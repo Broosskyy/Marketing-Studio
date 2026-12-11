@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marketing Studio · Produktvorschau</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff7e8;color:#402237;font:16px/1.5 system-ui}
+main{width:min(100% - 32px,880px);margin:36px auto}
+h1,h2{font-family:Georgia,serif;line-height:1.13}h1{font-size:clamp(36px,8vw,60px);margin:12px 0}
+header{margin-bottom:24px}button,a{display:inline-block;padding:10px 15px;border-radius:20px;background:#402237;color:#fff7e8;font:inherit;border:0}
+button{cursor:pointer}a:focus-visible,button:focus-visible{outline:3px solid #bd3d45;outline-offset:3px}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+article{background:white;border:1px solid #40223722;border-radius:22px;padding:20px}
+.hero{grid-column:1/-1;background:#fbe2da;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.hero img{width:100px;border-radius:8px}.hero div{flex:1;min-width:min(100%,210px)}
+</style>
+<main>
+<header>
+<button id="lang" type="button">English</button>
+<h1 data-en="Product previews">Produktvorschau</h1>
+<p data-en="Private review · sales pending">Interne Ansicht · Verkaufsstart ausstehend</p>
+</header>
+<section aria-label="Produkte">
+<article class="hero">
+<img src="../media/de.png" alt="">
+<div>
+<h2 data-en="Us Two">Wir zwei</h2>
+<p data-en="Try 25 of the 365 conversation cards for couples. Switch languages mid-conversation or pick a five-question round.">Probiert 25 von 365 Gesprächskarten für Paare. Wechselt mitten im Gespräch die Sprache oder wählt eine Runde mit fünf Fragen.</p>
+<a href="../shop/index.html" data-en="Try the cards">Karten ausprobieren</a>
+</div>
+</article>
+<article>
+<h2 data-en="The Night Train Star">Der Stern im Nachtzug</h2>
+<p data-en="Follow the clues through seven puzzles and find the missing star.">Folgt den Hinweisen durch sieben Rätsel und findet den verschwundenen Stern.</p>
+<a href="../stories/Stern.html" data-en="Investigate">Ermitteln</a>
+</article>
+<article>
+<h2 data-en="A Letter to the Moon">Ein Brief an den Mond</h2>
+<p data-en="A bedtime story with a personal dedication and two endings.">Eine Vorlesegeschichte mit persönlicher Widmung und zwei Enden.</p>
+<a href="../stories/Mond.html" data-en="Start the story">Geschichte starten</a>
+</article>
+<article>
+<h2 data-en="Bubble Bay">Blubberbucht</h2>
+<p data-en="Tap the bubbles and find six matching pairs.">Tippt auf die Blasen und findet sechs passende Paare.</p>
+<a href="../game.html" data-en="Play now">Jetzt spielen</a>
+</article>
+</section>
+</main>
+<script>
+const languageButton = document.querySelector('#lang');
+const localized = [...document.querySelectorAll('[data-en]')].map(element => ({
+  element, de: element.textContent, en: element.dataset.en,
+}));
+function showLanguage(language) {
+  document.documentElement.lang = language;
+  for (const translation of localized) {
+    translation.element.textContent = translation[language];
+  }
+  document.querySelector('section').setAttribute('aria-label', language === 'de' ? 'Produkte' : 'Products');
+  document.querySelector('.hero img').src = '../media/' + language + '.png';
+  languageButton.textContent = language === 'de' ? 'English' : 'Deutsch';
+  languageButton.lang = language === 'de' ? 'en' : 'de';
+}
+languageButton.addEventListener('click', () => showLanguage(document.documentElement.lang === 'de' ? 'en' : 'de'));
+showLanguage(navigator.language.startsWith('de') ? 'de' : 'en');
+</script>
+</html>

@@ -20,3 +20,5 @@ Keine privaten Zugangsdaten, Kundendaten oder rechtlichen Identitätsdaten einch
 Payhip Free als Kandidat, kein Konto verbunden. Geschäftstätigkeit, USt.-Status und ggf. USt-IdNr. getrennt klären. Anbieterangaben privat freigeben lassen. Namen und Rechte, Buchpreisbindung einschließlich Paketangebot, Datenschutz, Widerruf bei sofortigem Download, Preis inkl. Steuern, grenzüberschreitenden Vertrieb sowie Kauf und Download prüfen. Shop erst dann aktiv schalten. Freiwilligen Newsletter separat mit Double-Opt-in, Einwilligungsnachweis und Abmeldung je Sprache einrichten.
 
 Nach bestandenem Test erzeugt `python package_release.py ../shared/downloads` fünf geprüfte ZIP-Archive. Für das Buchangebot ausschließlich Wir-zwei-Buch.zip als Kaufdatei hochladen. Shop-Entwurf.zip ist ein internes Arbeitspaket.
+
+Die zweisprachige [Produktvorschau](preview/index.html) lokal im Browser öffnen. Sie verlinkt auf die Kartenprobe und drei spielbare Angebote.
