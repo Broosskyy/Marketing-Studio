@@ -1,0 +1,27 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wir zwei · Us Two</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:540px;padding:20px;background:#402237;color:#fff7e8;font:16px/1.5 system-ui}header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}i{font:italic 38px Georgia}button,select,a,input{font:inherit;padding:12px;border:1px solid #fff7e859;border-radius:22px;background:#402237;color:inherit;cursor:pointer}select,input{width:100%;margin:12px 0}article{border-radius:26px;background:#fff7e8;color:#402237;padding:26px;min-height:320px;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:16px}h1{font:normal clamp(23px,6.6vw,34px)/1.2 Georgia;overflow-wrap:anywhere}small{color:#a73540;font-weight:bold;letter-spacing:1px}strong{font:italic 19px Georgia}b{background:#ffb3aa;display:block;width:52px;height:52px;border-radius:50%;box-shadow:-31px 0 #bd3d45;margin-left:31px}#next,a{background:#ffb3aa;color:#402237;font-weight:600}a{display:inline-block}p{color:#ffe0db}summary{cursor:pointer;padding:12px 0}
+</style>
+<header><i id="brand"></i><button id="lang">EN</button></header>
+<select aria-label="Thema / Topic" id="topic"></select>
+<article aria-live="polite"><small id="tag"></small><strong id="note"></strong><h1 id="question"></h1><b></b></article>
+<footer><button id="prev" aria-label="Zurück / Back">←</button><button id="mix"></button><button id="next"></button></footer>
+<p id="guide"></p><details id="gift"><summary id="giftlabel"></summary><input maxlength="90" id="msg" aria-label="Widmung / Dedication"><button id="give"></button></details>
+<section id="offer"></section>
+<script>
+const data=DATASET,cats=CATEGORIES,$=id=>document.getElementById(id),demo=data.length===25;
+let en=Number(navigator.language.slice(0,2)!=='de'),pool=data.slice(),pos=0;
+function draw(){let [i,v]=pool[pos];$('tag').textContent=String(i+1).padStart(3,'0')+'   /   '+cats[en][Math.floor(i/25)].toUpperCase();$('question').textContent=v[en];$('note').textContent=$('msg').value}
+function ui(){
+ document.documentElement.lang=en?'en':'de';$('brand').textContent=en?'Us Two':'Wir zwei';$('lang').textContent=en?'DE':'EN';
+ let n=$('topic').selectedIndex;$('topic').replaceChildren(...[en?'All topics':'Alle Themen',...cats[en]].map(t=>new Option(t)));$('topic').selectedIndex=Math.max(n,0);
+ $('next').textContent=en?'Next →':'Weiter →';$('mix').textContent=en?'Shuffle':'Mischen';
+ $('guide').textContent=en?'Take turns. Ask for one tiny detail. Skip any question you like.':'Erzählt abwechselnd. Fragt nach einem kleinen Detail. Jede Frage darf übersprungen werden.';
+ $('gift').hidden=demo;$('giftlabel').textContent=en?'Add a dedication on this device':'Widmung auf diesem Gerät hinzufügen';$('give').textContent=en?'Show card':'Karte zeigen';
+ if(demo)$('offer').innerHTML=en?'<h2>25 free questions</h2><a href="en.pdf">Download sample PDF</a><p>Full edition · 365 questions across 15 themes, in German and English. Start with a childhood memory or dream up a place to live together. PDF + EPUB · €5.99. With interactive cards · €11.99.</p>':'<h2>25 kostenlose Fragen</h2><a href="de.pdf">Leseprobe als PDF</a><p>Vollversion · 365 Fragen in 15 Kapiteln auf Deutsch und Englisch. Beginnt mit einer Kindheitserinnerung oder erfindet euer gemeinsames Traumhaus. PDF + EPUB · 5,99 €. Mit interaktiven Karten · 11,99 €.</p>';draw()}
+$('give').onclick=()=>{$('gift').open=false;draw();scrollTo(0,0)};
+$('topic').onchange=()=>{let t=$('topic').selectedIndex;pool=data.filter(([i])=>!t||Math.floor(i/25)===t-1);pos=0;draw()};
+$('lang').onclick=()=>{en=1-en;ui()};$('prev').onclick=()=>{pos=(pos+pool.length-1)%pool.length;draw()};
+$('next').onclick=()=>{pos=(pos+1)%pool.length;draw()};
+$('mix').onclick=()=>{for(let i=pool.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}pos=0;draw()};ui()
+</script></html>

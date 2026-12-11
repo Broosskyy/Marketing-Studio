@@ -1,0 +1,56 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline'">
+<title>Winter</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#0d1826;color:#ffefd6;max-width:640px;padding:0 6vw 3rem;font:1.15rem/1.53 Georgia,serif;overflow-wrap:anywhere}body.sun{background:#113a3b;--gold:#ffce85}body{--gold:#f3b577}header,footer{display:flex;align-items:center;justify-content:space-between;margin:16px 0;color:var(--gold);font: bold .77rem system-ui;letter-spacing:.14em}svg{display:block;width:100%;border-radius:24px}button,input{color:inherit;display:block;width:100%;padding:14px 16px;border:1px solid #fff4;border-radius:15px;margin-top:10px;background:#ffffff09;font:600 1rem/1.36 system-ui;text-align:left}button{cursor:pointer}button:active,button:hover{background:#fff2}header button,footer button{padding:10px;width:auto;font-size:.88rem;margin:0}button.next{background:var(--gold);color:#112432}h1{font-size:clamp(2rem,7vw,3rem);line-height:1.08;margin:.7em 0 .45em;font-weight:400;letter-spacing:-.03em}p{margin:.65em 0;white-space:pre-line}label,aside{display:block;font:1rem/1.45 system-ui;color:var(--gold);margin:16px 0}input{color:white}footer{margin-top:24px} @media(min-width:650px){body{padding:0 32px 32px}}
+</style>
+<header><span id="counter"></span><button id="lang">EN</button></header>
+<svg viewBox="0 0 480 156" aria-hidden="true">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#214663"/><stop offset="1" stop-color="#ed9779"/></linearGradient><path id="pine" d="M0 0l11 22h-5l11 20h-7l10 18h-40l10-18h-7l11-20h-5z"/><path id="spark" d="M0-6Q0 0 5 0Q0 0 0 6Q0 0-5 0Q0 0 0-6" fill="#ffedaa"/></defs>
+<path fill="url(#sky)" d="M0 0h480v156H0z"/>
+<circle cx="330" cy="56" r="44" fill="#ffdea2" opacity=".14"/><circle cx="330" cy="56" r="34" fill="#ffdfa1"/>
+<g id="stars"></g>
+<path fill="#506784" d="M0 112L104 45 212 116 262 85 295 102 421 52 480 86V156H0"/>
+<path fill="#d2e2e8" d="M0 95Q113 125 218 115T480 92V156H0"/>
+<g fill="#20354b"><path d="M167 130V86l27-19 25 19v44z"/><path d="M162 85l32-25 32 25z" fill="#e1edeb"/><path d="M228 129V69h30v60zM221 69l22-44 22 44z"/><g fill="#ffb365"><circle cx="243" cy="84" r="8"/><path d="M178 97h9v12h-9zm19 0h9v12h-9zm43 6h7v19h-7z"/></g></g>
+<path d="M0 117Q151 102 255 130T480 100v56H0" fill="#7595ac"/>
+<g fill="#15283a"><use href="#pine" transform="translate(40 14) scale(2.4)"/><use href="#pine" transform="translate(99 63) scale(1.7)"/><use href="#pine" transform="translate(374 73) scale(1.5)"/><use href="#pine" transform="translate(429 30) scale(2.5)"/><path d="M0 126Q160 164 280 138T480 129v30H0"/></g></svg>
+<main></main><aside role="status"></aside><footer></footer>
+<script>
+const main=document.querySelector('main'),note=document.querySelector('aside'),foot=document.querySelector('footer'),lng=document.querySelector('#lang');
+for(let i=1;i<=38;i++)document.querySelector('#stars').insertAdjacentHTML('beforeend','<use href="#spark" transform="translate('+i*137%480+' '+i*51%91+') scale('+(i%6+1)/8+')"/>')
+let en=0,n=0,nameText='',gift='',buddy=0,way=0
+const T=(d,e)=>en?e:d
+function add(tag,t='',parent=main){let el=document.createElement(tag);el.textContent=t;parent.append(el);return el}
+function button(t,fn,parent=main){let b=add('button',t,parent);b.onclick=fn;return b}
+function go(k){n=k;draw();scrollTo(0,0)}
+function next(t=T('Weiter','Continue')){button(t+'  →',()=>go(n+1)).className='next'}
+function ask(arr,correct,clues){arr.forEach((v,i)=>button(v,()=>i===correct?go(n+1):note.textContent=clues[i]))}
+function page(h,...pars){document.title=h;add('h1',h);for(const p of pars)if(p)add('p',p)}
+function field(t,v,max,set){let inp=add('input','',add('label',t));inp.maxLength=max;inp.value=v;inp.autocomplete='off';inp.oninput=()=>set(inp.value)}
+lng.onclick=()=>{en=1-en;draw()}
+function draw(){
+document.documentElement.lang=T('de','en');lng.textContent=T('EN','DE');main.replaceChildren();foot.replaceChildren();note.textContent=''
+if(n){button(T('← Zurück','← Back'),()=>go(n-1),foot);button(T('Von vorn','Restart'),()=>go(0),foot)}
+document.body.className='sun'
+document.querySelector('#counter').textContent=T('MONDPOST','MOON MAIL')+'   /   0'+(n+1)+' · 05'
+let a=nameText.trim()||'Pip',b=buddy?T('Fuchs','Fox'):T('Eule','Owl')
+if(n)button(T('Alles löschen','Clear all'),()=>{nameText=gift='';buddy=way=0;go(0)},foot)
+if(!n){
+page(T('Ein Brief an den Mond','A Letter to the Moon'),T('Zum Vorlesen. Alles bleibt hier und verschwindet beim Neuladen.','Read aloud together. Your words stay here and disappear on reload.'))
+field(T('Spitzname (oder Pip)','Nickname (or Pip)'),nameText,24,x=>nameText=x)
+field(T('Geheime Widmung am Ende','Secret message at the end'),gift,180,x=>gift=x)
+next(T('Loslesen','Begin'))
+}else if(n===1){
+page(a+T(' und der leise Brief',' and the Quiet Letter'),T('Im Briefkasten liegt ein Brief aus Schnee. Er ist so leise, dass du sein Rascheln nur an der Nase spürst.','A letter made of snow waits in the mailbox. It is so quiet you can only feel it rustle against your nose.'),T('„Bitte bring mich zum Mond, '+a+'!“, kitzelt er. Wer hilft dir?','“Please take me to the moon, '+a+'!” it tickles. Who will help?'))
+button(T('Eule mit der Wollmütze','Owl in a woolly hat'),()=>{buddy=0;go(2)})
+button(T('Fuchs mit den roten Stiefeln','Fox in red boots'),()=>{buddy=1;go(2)})
+}else if(n===2){
+page(T('Hoch hinaus','Up we go'),buddy?T('Fuchs stampft mit den Stiefeln. Aus jedem Abdruck wächst eine Stufe aus Eis. Stampfst du mit?','Fox stomps. A step of ice grows from each footprint. Can you stomp too?'):T('Eule zieht einen Faden aus der Mütze. Er fliegt hoch und wickelt sich um ein Stück Himmel. Zieh uns hinauf!','Owl pulls a thread from the hat. It flies up and loops around a patch of sky. Pull us up!'),T('Kurz vor dem Mond schläft eine Wolke quer über dem Weg.','Just before the moon, a cloud sleeps across the path.'))
+button(T('Ein Lied summen','Hum a tune'),()=>{way=0;go(3)})
+button(T('Durch die Wolke krabbeln','Crawl through'),()=>{way=1;go(3)})
+}else if(n===3){
+page(T('Am Mondfenster','At the moon window'),way?T('Mitten in der Wolke ist ein Tunnel. Beim Krabbeln bleibt ein Wölkchen an deiner Nase kleben. Hatschi!','A tunnel runs through the cloud. A puff sticks to your nose as you crawl. Achoo!'):T('Die Wolke summt im Schlaf mit. Bei jedem Ton hebt sie sich ein Stück. Schon passt ihr durch.','The cloud hums in its sleep. Each note lifts it a little. Soon you can slip under.'),T('„Danke, '+a+'!“ Der Mond öffnet den Brief. „Aber der ist ja für dich!“','“Thank you, '+a+'!” The moon opens the letter. “But this is for you!”'))
+next(T('Vorlesen','Read aloud'))
+}else page(T('Für ','For ')+a,gift.trim()||T('Mit dir geht sogar der Mond ein Stück näher ans Fenster.','Even the moon leans closer to the window when you’re here.'),b+T(' gähnt. Der Mond faltet den Brief zu einem Boot. Darin segelt ihr direkt ins Bett. Gute Nacht, '+a+'!',' yawns. The moon folds the letter into a boat. You sail straight to bed. Good night, '+a+'!'))
+}draw()
+</script></html>

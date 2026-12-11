@@ -1,0 +1,51 @@
+Marke;Teilnische;Modell;Signal;Konkurrenz;Priorität;Konkreter Reichweitentest
+BetterLife;Paare mit wenig gemeinsamer Zeit;02;A;H;1;Ein Abend drei Fragen
+BetterLife;Deutsch-englische Paare;03;A;M;1;Geteiltes Bild mit beiden Sprachen
+BetterLife;Fernbeziehungen mit Zeitverschiebung;01;A;H;2;Frage als Sprachnachricht
+BetterLife;Langjährige Paare;04;B;H;2;Noch nie gefragt
+BetterLife;Freundschaften über Distanz;02;B;M;2;Erinnerung an erstes Treffen
+BetterLife;Selbstreflexion nach Feierabend;01;B;H;2;Drei-Minuten-Ritual
+BetterLife;Gewohnheiten im Schichtdienst;07;?;M;3;Ein Anker unabhängig von Uhrzeit
+BetterLife;Grenzen im Familienalltag;01;?;H;3;Eine Bitte höflich ablehnen
+WissensWelt;KI für Großeltern;06;C;M;2;Sprachassistent verstehen
+WissensWelt;KI für Vereinsarbeit;29;C;M;2;Anonyme Muster-Einladung
+WissensWelt;Sicher am Smartphone ab 60;07;?;H;3;Rechte einer App prüfen
+WissensWelt;Naturquiz für Pendler;02;D;H;2;Welcher Vogel ruft
+WissensWelt;Vergessene Erfindungen;04;D;M;2;Ein Objekt drei Geschichten
+WissensWelt;Astronomie vom Balkon;01;D;H;2;Mondphasen im Bild
+WissensWelt;Lernspiele für Sprachcafés;05;?;M;3;Zweisprachiges Bilderrätsel
+WunderKids;Geburtstagsreise mit Spitzname;11;E;H;1;Vorschau mit Fantasienamen
+WunderKids;Personalisierte Wintergeschichte;11;E;H;1;Eltern wählen das Ende
+WunderKids;Zweisprachiges Vorlesen;04;E;M;2;Eine Szene zwei Sprachen
+WunderKids;Erster Schultag;01;E;H;2;Mutige Nebenfigur vorstellen
+WunderKids;Geschwister als Detektive;23;E;M;2;Gemeinsam eine Spur entdecken
+WunderKids;Tierstimmen vor dem Schlafen;10;?;H;3;Hörprobe für Eltern
+WunderKids;Fahrtspiele ohne Netz;27;J;H;2;Farbspiel im Flugmodus
+SparWelt;Kostenlose Sonntage in Museen;19;?;M;3;Eine Stadt ein Termin
+SparWelt;Echte Rabatte für Familien;14;F;H;3;Endpreis mit Versand
+SparWelt;Gebrauchte Technik für Studierende;14;F;H;3;Preis versus Garantie
+SparWelt;Kostenfreie Lernkurse;16;C;H;3;Ein Kurs im Test
+SparWelt;Energiekosten von Haushaltsgeräten;29;?;H;3;Beispiel mit eigenem Tarif
+SparWelt;Kostenlose Ferienaktionen;16;?;M;3;Stadtteil der Woche
+SparWelt;Sparbrief für Singlehaushalte;08;F;H;3;Stückpreis bei Kleinpackungen
+LebensMomente;Regenausflüge mit Bahn;15;G;H;3;Ein Tagestrip mit Plan B
+LebensMomente;Kinderwagenfreundliche Touren;19;G;M;3;Vor Ort geprüfter Rundweg
+LebensMomente;Altstadtquiz für Paare;20;K;M;3;Ein Fassadendetail erraten
+LebensMomente;Resteküche für zwei;21;H;H;2;Zwei Gerichte ein Kürbis
+LebensMomente;Fünf-Zutaten-Campingküche;21;H;H;2;Ein Topf ein Kocher
+LebensMomente;Saisonmenüs ohne Backofen;22;H;M;3;Ein Dezemberrezept
+LebensMomente;Wochenendtouren für Großeltern;15;G;M;3;Drei Pausen unterwegs
+MysteryWorld;Weihnachtskrimi am Esstisch;23;I;H;1;Eine Spur vor dem Dessert
+MysteryWorld;Escape-Rätsel für zwei;23;I;H;2;Welche Uhr geht falsch
+MysteryWorld;Detektivserien zum Anhören;10;?;H;3;Hörbares Alibi
+MysteryWorld;Historische Legenden mit Faktencheck;04;D;M;2;Fakt oder Fiktion
+MysteryWorld;Krimis für internationale Teams;25;K;M;3;Englische Proberunde
+MysteryWorld;Mystery auf Zugreisen;09;?;H;3;Kurzfall bis zum nächsten Halt
+MysteryWorld;Interaktiver Adventskalender;24;I;H;3;Ein fertiges Probetürchen
+FunVerse;Ein-Finger-Spiel für Familien;26;J;H;1;Lautlose Demo im Elternbereich
+FunVerse;Reaktionsduelle an einem Handy;26;J;H;2;Zwei Daumen ein Ziel
+FunVerse;Entspannte Farbspiele ohne Timer;27;J;H;2;Ein Level ohne Zeitdruck
+FunVerse;Großschrift-Rätsel für Senioren;02;?;M;2;Eine gut lesbare Runde
+FunVerse;Persönliche Geburtstagsrätsel;11;E;M;2;Name wird zum Hinweis
+FunVerse;Spielbare Hochzeitsgrüße;11;?;M;2;Karte mit versteckter Botschaft
+FunVerse;Quizmodule für Lokalmedien;28;?;M;3;Eine Stadt fünf Fragen

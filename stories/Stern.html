@@ -1,0 +1,48 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline'">
+<title>Winter</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#0d1826;color:#ffefd6;max-width:640px;padding:0 6vw 3rem;font:1.15rem/1.53 Georgia,serif;overflow-wrap:anywhere}body.sun{background:#113a3b;--gold:#ffce85}body{--gold:#f3b577}header,footer{display:flex;align-items:center;justify-content:space-between;margin:16px 0;color:var(--gold);font: bold .77rem system-ui;letter-spacing:.14em}svg{display:block;width:100%;border-radius:24px}button,input{color:inherit;display:block;width:100%;padding:14px 16px;border:1px solid #fff4;border-radius:15px;margin-top:10px;background:#ffffff09;font:600 1rem/1.36 system-ui;text-align:left}button{cursor:pointer}button:active,button:hover{background:#fff2}header button,footer button{padding:10px;width:auto;font-size:.88rem;margin:0}button.next{background:var(--gold);color:#112432}h1{font-size:clamp(2rem,7vw,3rem);line-height:1.08;margin:.7em 0 .45em;font-weight:400;letter-spacing:-.03em}p{margin:.65em 0;white-space:pre-line}label,aside{display:block;font:1rem/1.45 system-ui;color:var(--gold);margin:16px 0}input{color:white}footer{margin-top:24px} @media(min-width:650px){body{padding:0 32px 32px}}
+</style>
+<header><span id="counter"></span><button id="lang">EN</button></header>
+<svg viewBox="0 0 480 156" aria-hidden="true">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#214663"/><stop offset="1" stop-color="#ed9779"/></linearGradient><path id="pine" d="M0 0l11 22h-5l11 20h-7l10 18h-40l10-18h-7l11-20h-5z"/><path id="spark" d="M0-6Q0 0 5 0Q0 0 0 6Q0 0-5 0Q0 0 0-6" fill="#ffedaa"/></defs>
+<path fill="url(#sky)" d="M0 0h480v156H0z"/>
+<circle cx="330" cy="56" r="44" fill="#ffdea2" opacity=".14"/><circle cx="330" cy="56" r="34" fill="#ffdfa1"/>
+<g id="stars"></g>
+<path fill="#506784" d="M0 112L104 45 212 116 262 85 295 102 421 52 480 86V156H0"/>
+<path fill="#d2e2e8" d="M0 95Q113 125 218 115T480 92V156H0"/>
+<g fill="#20354b"><path d="M167 130V86l27-19 25 19v44z"/><path d="M162 85l32-25 32 25z" fill="#e1edeb"/><path d="M228 129V69h30v60zM221 69l22-44 22 44z"/><g fill="#ffb365"><circle cx="243" cy="84" r="8"/><path d="M178 97h9v12h-9zm19 0h9v12h-9zm43 6h7v19h-7z"/></g></g>
+<path d="M0 117Q151 102 255 130T480 100v56H0" fill="#7595ac"/>
+<g fill="#15283a"><use href="#pine" transform="translate(40 14) scale(2.4)"/><use href="#pine" transform="translate(99 63) scale(1.7)"/><use href="#pine" transform="translate(374 73) scale(1.5)"/><use href="#pine" transform="translate(429 30) scale(2.5)"/><path d="M0 126Q160 164 280 138T480 129v30H0"/></g></svg>
+<main></main><aside role="status"></aside><footer></footer>
+<script>
+const main=document.querySelector('main'),note=document.querySelector('aside'),foot=document.querySelector('footer'),lng=document.querySelector('#lang');
+for(let i=1;i<=38;i++)document.querySelector('#stars').insertAdjacentHTML('beforeend','<use href="#spark" transform="translate('+i*137%480+' '+i*51%91+') scale('+(i%6+1)/8+')"/>')
+let en=0,n=0,nameText='',gift='',buddy=0,way=0
+const T=(d,e)=>en?e:d
+function add(tag,t='',parent=main){let el=document.createElement(tag);el.textContent=t;parent.append(el);return el}
+function button(t,fn,parent=main){let b=add('button',t,parent);b.onclick=fn;return b}
+function go(k){n=k;draw();scrollTo(0,0)}
+function next(t=T('Weiter','Continue')){button(t+'  →',()=>go(n+1)).className='next'}
+function ask(arr,correct,clues){arr.forEach((v,i)=>button(v,()=>i===correct?go(n+1):note.textContent=clues[i]))}
+function page(h,...pars){document.title=h;add('h1',h);for(const p of pars)if(p)add('p',p)}
+function field(t,v,max,set){let inp=add('input','',add('label',t));inp.maxLength=max;inp.value=v;inp.autocomplete='off';inp.oninput=()=>set(inp.value)}
+lng.onclick=()=>{en=1-en;draw()}
+function draw(){
+document.documentElement.lang=T('de','en');lng.textContent=T('EN','DE');main.replaceChildren();foot.replaceChildren();note.textContent=''
+if(n){button(T('← Zurück','← Back'),()=>go(n-1),foot);button(T('Von vorn','Restart'),()=>go(0),foot)}
+document.querySelector('#counter').textContent=T('WINTERAKTE','WINTER FILE')+'   /   0'+(n+1)+' · 05'
+if(!n){
+page(T('Der Stern im Nachtzug','The Night Train Star'),T('24. Dezember, 17.50 Uhr. Drei Kuriere stehen am Bahnsteig. Einer trägt den echten goldenen Stern aus der Turmuhr bei sich. Die beiden anderen tragen Kopien.','24 December, 5:50 pm. Three couriers wait on the platform. One carries the golden star from the clock tower. The other two carry replicas.'),T('„Ich habe die Adressen vertauscht“, flüstert die Uhrmacherin. „Ich wollte den Stern heimlich zum Hafen schicken. Aber jetzt wird der Falsche abgeholt!“','“I switched the addresses,” whispers the clockmaker. “I wanted to send the star to the harbour for safekeeping. But now they’re collecting the wrong one!”'),T('Löst gemeinsam drei Rätsel. Ihr könnt jederzeit zurückblättern.','Solve three puzzles together. Look back at any time.'));next(T('Pakete prüfen','Inspect parcels'))
+}else if(n===1){
+page(T('Der Wiegezettel','The weighing slip'),T('Leere Schachteln wiegen 80 g. Der echte Stern wiegt 300 g, jede Kopie 100 g. Bei genau einem Paket liegen zusätzlich 200 g Marzipan bei.','Empty boxes weigh 80 g. The original weighs 300 g and each copy 100 g. Exactly one parcel also contains 200 g of marzipan.'),T('Rot · 380 g    /    Blau · 180 g\nGrün · 380 g\nAuf der roten Schachtel klebt der einzige Mandelhinweis. Er ist laut Packliste Pflicht, sobald Marzipan dabei ist.','Red · 380 g    /    Blue · 180 g\nGreen · 380 g\nRed bears the only almond label. The packing rules require this label for marzipan.'),T('Wo ist das Original?','Which holds the original?'))
+ask(T(['Rot','Blau','Grün'],['Red','Blue','Green']),2,[T('Zieh auch das Marzipan ab.','Subtract the marzipan too.'),T('Der Stern allein wäre schwerer.','The star alone weighs more.')])
+}else if(n===2){
+page(T('Drei Abteile','Three compartments'),T('Im grünen Paket steckt der Stern. Die Kuriere sind schon eingestiegen, jeder in ein anderes Abteil. Im Gang liegen die abgerissenen Farbsiegel.','Green holds the star. The couriers have boarded, each in a different compartment. Torn colour seals litter the aisle.'),T('Der Schaffner erinnert sich genau.\n• Rot sitzt direkt links von Grün.\n• Blau sitzt außen.\n• In Abteil 1 sah er den Mandelhinweis.','The conductor remembers clearly.\n• Red sits immediately left of Green.\n• Blue sits at one end.\n• In compartment 1 he saw the almond label.'),T('Von links nach rechts sind es 1, 2 und 3. Wohin musst du?','From left to right the numbers are 1, 2 and 3. Where do you go?'))
+ask(['1','2','3'],1,[T('Die Mandeln gehören zu Rot.','The almonds belong to Red.'),'',T('Grün ist direkt neben Rot.','Green is right beside Red.')])
+}else if(n===3){
+page(T('Die falsche Adresse','The wrong address'),T('In Abteil 2 steht „Hafen“ auf Grün. Die beiden anderen Adressen sind „Turm“ und „Markt“. Die Uhrmacherin hat genau zwei Etiketten miteinander getauscht.','In compartment 2, Green reads “Harbour”. The other labels are “Tower” and “Market”. The clockmaker swapped exactly two labels.'),T('Im ursprünglichen Auftrag steht:\n• Rot zum Markt.\n• Die Kopie ohne Marzipan zum Hafen.\n• Das Original zur Turmuhr.','The original order reads:\n• Red to Market.\n• The copy without marzipan to Harbour.\n• Original to Tower.'),T('Wer hat jetzt das Etikett „Turm“?','Who now has the Tower label?'))
+ask(T(['Rot','Grün','Blau'],['Red','Green','Blue']),2,[T('Rot war nicht für den Hafen bestimmt.','Red was never bound for Harbour.'),T('Auf Grün steht Hafen.','Green says Harbour.')])
+}else page(T('Eine Minute vor sechs','One minute to six'),T('Du tauschst die Etiketten von Blau und Grün zurück. Der Bote vom Turm nimmt die grüne Schachtel entgegen. Der Zug pfeift.','You switch Blue and Green back. The tower messenger takes the green box. The train whistles.'),T('„Aber ich dachte, der Turm wird abgerissen!“, ruft die Uhrmacherin. Der Bote dreht den Auftrag um. Auf der Rückseite steht „Gerüst abbauen. Stern zur Eröffnung montieren.“','“But I thought the tower was coming down!” cries the clockmaker. The messenger turns the order over. “Remove scaffolding. Fit star for reopening.”'),T('Um sechs dreht der Stern seine erste Runde. Unten am Bahnsteig teilen sich zwei Menschen ein sehr kleines Stück Marzipan.','At six the star makes its first turn. On the platform two people share a very small piece of marzipan.'))
+}draw()
+</script></html>
