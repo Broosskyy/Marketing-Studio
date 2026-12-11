@@ -23,8 +23,19 @@ with sync_playwright() as pw:
   for i in [0,1]:
    assert tab.evaluate('''()=>{let s=new Set;for(let i=0;i<data.length;i++){s.add(document.querySelector('#question').textContent);if(document.body.scrollWidth>320)throw Error('overflow');document.querySelector('#next').click()}return s.size}''')==n
    tab.click('#lang')
-  tab.select_option('#topic',index=15);tab.click('#mix');tab.click('#prev')
+  tab.select_option('#topic',index=15)
+  assert tab.is_disabled('#next')==(n==25)
+  tab.select_option('#topic',index=1);tab.click('#mix');tab.click('#prev')
   if n==365:
-   tab.click('summary');tab.fill('input','Für uns');tab.click('#give');assert tab.inner_text('#note')=='Für uns'
+   tab.click('#giftlabel');tab.fill('input','Für uns');tab.click('#give');assert tab.inner_text('#note')=='Für uns'
+  for route in [16,17,18]:
+   tab.select_option('#topic',index=route)
+   assert tab.evaluate('pool.length===5 && pool.every(([i])=>!!hints[i])')
+   tab.click('#prompt');assert tab.is_visible('#detail')
+   tab.click('#save')
+  tab.select_option('#topic',index=19)
+  assert tab.evaluate('pool.length')==3
+  for _ in range(3):tab.click('#save')
+  assert tab.evaluate('pool.length')==n
   print(file,'OK')
  br.close()

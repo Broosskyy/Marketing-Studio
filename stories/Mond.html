@@ -1,19 +1,19 @@
 <!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline'">
 <title>Winter</title>
 <style>
-*{box-sizing:border-box}body{margin:0 auto;background:#0d1826;color:#ffefd6;max-width:640px;padding:0 6vw 3rem;font:1.15rem/1.53 Georgia,serif;overflow-wrap:anywhere}body.sun{background:#113a3b;--gold:#ffce85}body{--gold:#f3b577}header,footer{display:flex;align-items:center;justify-content:space-between;margin:16px 0;color:var(--gold);font: bold .77rem system-ui;letter-spacing:.14em}svg{display:block;width:100%;border-radius:24px}button,input{color:inherit;display:block;width:100%;padding:14px 16px;border:1px solid #fff4;border-radius:15px;margin-top:10px;background:#ffffff09;font:600 1rem/1.36 system-ui;text-align:left}button{cursor:pointer}button:active,button:hover{background:#fff2}header button,footer button{padding:10px;width:auto;font-size:.88rem;margin:0}button.next{background:var(--gold);color:#112432}h1{font-size:clamp(2rem,7vw,3rem);line-height:1.08;margin:.7em 0 .45em;font-weight:400;letter-spacing:-.03em}p{margin:.65em 0;white-space:pre-line}label,aside{display:block;font:1rem/1.45 system-ui;color:var(--gold);margin:16px 0}input{color:white}footer{margin-top:24px} @media(min-width:650px){body{padding:0 32px 32px}}
+*{box-sizing:border-box}body{margin:0 auto;background:#0d1826;color:#ffefd6;max-width:640px;padding:0 6vw 3rem;font:1.15rem/1.53 Georgia,serif;overflow-wrap:anywhere}body.sun{background:#113a3b;--gold:#ffce85}body{--gold:#f3b577}header,footer{display:flex;align-items:center;justify-content:space-between;margin:16px 0;color:var(--gold);font: bold .77rem system-ui;letter-spacing:.14em}svg{display:block;width:100%;border-radius:24px}button,input{color:inherit;display:block;width:100%;padding:14px 16px;border:1px solid #fff4;border-radius:15px;margin-top:10px;background:#ffffff09;font:600 1rem/1.36 system-ui;text-align:left}button{cursor:pointer}button:active,button:hover{background:#fff2}header button,footer button{padding:10px;width:auto;font-size:.88rem;margin:0}button.next{background:var(--gold);color:#112432}h1{font-size:clamp(2rem,7vw,3rem);line-height:1.08;margin:.7em 0 .45em;font-weight:400;letter-spacing:-.03em}p{margin:.65em 0;white-space:pre-line}label,aside{display:block;font:1rem/1.45 system-ui;color:var(--gold);margin:16px 0}input{color:white}footer{margin-top:24px;flex-wrap:wrap;gap:.45rem}#moon{transform-origin:330px 56px} @media(min-width:650px){body{padding:0 32px 32px}}
 </style>
 <header><span id="counter"></span><button id="lang">EN</button></header>
 <svg viewBox="0 0 480 156" aria-hidden="true">
 <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#214663"/><stop offset="1" stop-color="#ed9779"/></linearGradient><path id="pine" d="M0 0l11 22h-5l11 20h-7l10 18h-40l10-18h-7l11-20h-5z"/><path id="spark" d="M0-6Q0 0 5 0Q0 0 0 6Q0 0-5 0Q0 0 0-6" fill="#ffedaa"/></defs>
 <path fill="url(#sky)" d="M0 0h480v156H0z"/>
-<circle cx="330" cy="56" r="44" fill="#ffdea2" opacity=".14"/><circle cx="330" cy="56" r="34" fill="#ffdfa1"/>
+<g id="moon"><circle cx="330" cy="56" r="44" fill="#ffdea2" opacity=".14"/><circle cx="330" cy="56" r="34" fill="#ffdfa1"/><path d="M312 54q4 6 8 0m18 0q4 6 8 0m-21 7q4 4 8 0" fill="none" stroke="#996144" stroke-width="2" stroke-linecap="round"/><g fill="#f3ae78"><ellipse cx="314" cy="61" rx="5" ry="3"/><ellipse cx="344" cy="61" rx="5" ry="3"/></g></g>
 <g id="stars"></g>
 <path fill="#506784" d="M0 112L104 45 212 116 262 85 295 102 421 52 480 86V156H0"/>
 <path fill="#d2e2e8" d="M0 95Q113 125 218 115T480 92V156H0"/>
 <g fill="#20354b"><path d="M167 130V86l27-19 25 19v44z"/><path d="M162 85l32-25 32 25z" fill="#e1edeb"/><path d="M228 129V69h30v60zM221 69l22-44 22 44z"/><g fill="#ffb365"><circle cx="243" cy="84" r="8"/><path d="M178 97h9v12h-9zm19 0h9v12h-9zm43 6h7v19h-7z"/></g></g>
 <path d="M0 117Q151 102 255 130T480 100v56H0" fill="#7595ac"/>
-<g fill="#15283a"><use href="#pine" transform="translate(40 14) scale(2.4)"/><use href="#pine" transform="translate(99 63) scale(1.7)"/><use href="#pine" transform="translate(374 73) scale(1.5)"/><use href="#pine" transform="translate(429 30) scale(2.5)"/><path d="M0 126Q160 164 280 138T480 129v30H0"/></g></svg>
+<g fill="#15283a"><use href="#pine" transform="translate(40 14) scale(2.4)"/><use href="#pine" transform="translate(99 63) scale(1.7)"/><use href="#pine" transform="translate(374 73) scale(1.5)"/><use href="#pine" transform="translate(429 30) scale(2.5)"/><path d="M0 126Q160 164 280 138T480 129v30H0"/></g><g id="mist" fill="#e1edeb"><path d="M0 0Q-12-22 13-27C22-62 58-56 67-35Q100-39 99-12Q122-10 115 0Z"/><path d="M36-20q4 5 8 0m11 0q4 5 8 0" stroke="#56758d" stroke-width="2"/></g><g id="mail"><rect width="32" height="21" rx="3" fill="#fff5d8"/><path d="M0 1L16 13 32 1" stroke="#bf7854" fill="none"/><circle cx="16" cy="12" r="3" fill="#dc6a4e"/></g></svg>
 <main></main><aside role="status"></aside><footer></footer>
 <script>
 const main=document.querySelector('main'),note=document.querySelector('aside'),foot=document.querySelector('footer'),lng=document.querySelector('#lang');
@@ -31,8 +31,12 @@ lng.onclick=()=>{en=1-en;draw()}
 function draw(){
 document.documentElement.lang=T('de','en');lng.textContent=T('EN','DE');main.replaceChildren();foot.replaceChildren();note.textContent=''
 if(n){button(T('← Zurück','← Back'),()=>go(n-1),foot);button(T('Von vorn','Restart'),()=>go(0),foot)}
-document.body.className='sun'
-document.querySelector('#counter').textContent=T('MONDPOST','MOON MAIL')+'   /   0'+(n+1)+' · 05'
+document.body.className=n>=3&&n<7?'':'sun'
+document.querySelector('#moon').style.transform='scale('+(n>=5&&n<7?1.55:1)+')'
+document.querySelector('#mist').setAttribute('transform','translate(' + [55,90,145,260,way?185:255,45,20,78][n] + ' ' + (n===4&&!way?45:82) + ') scale(.85)')
+document.querySelector('#mail').setAttribute('transform','translate('+[119,142,170,215,257,286,320,165][n]+' '+[63,86,67,48,35,76,80,107][n]+') rotate(-14)')
+document.querySelector('#sky stop').setAttribute('stop-color', n>2?'#101e40':'#214663')
+document.querySelector('#counter').textContent=T('MONDPOST','MOON MAIL')+'   /   0'+(n+1)+' · 08'
 let a=nameText.trim()||'Pip',b=buddy?T('Fuchs','Fox'):T('Eule','Owl')
 if(n)button(T('Alles löschen','Clear all'),()=>{nameText=gift='';buddy=way=0;go(0)},foot)
 if(!n){
@@ -45,12 +49,39 @@ page(a+T(' und der leise Brief',' and the Quiet Letter'),T('Im Briefkasten liegt
 button(T('Eule mit der Wollmütze','Owl in a woolly hat'),()=>{buddy=0;go(2)})
 button(T('Fuchs mit den roten Stiefeln','Fox in red boots'),()=>{buddy=1;go(2)})
 }else if(n===2){
-page(T('Hoch hinaus','Up we go'),buddy?T('Fuchs stampft mit den Stiefeln. Aus jedem Abdruck wächst eine Stufe aus Eis. Stampfst du mit?','Fox stomps. A step of ice grows from each footprint. Can you stomp too?'):T('Eule zieht einen Faden aus der Mütze. Er fliegt hoch und wickelt sich um ein Stück Himmel. Zieh uns hinauf!','Owl pulls a thread from the hat. It flies up and loops around a patch of sky. Pull us up!'),T('Kurz vor dem Mond schläft eine Wolke quer über dem Weg.','Just before the moon, a cloud sleeps across the path.'))
-button(T('Ein Lied summen','Hum a tune'),()=>{way=0;go(3)})
-button(T('Durch die Wolke krabbeln','Crawl through'),()=>{way=1;go(3)})
+page(buddy?T('Die Treppe aus Eis','The staircase of ice'):T('Ein Faden in den Himmel','A thread into the sky'),
+buddy?T('Fuchs stampft mit den Stiefeln. Aus jedem Abdruck wächst eine Stufe aus Eis. Stampfst du mit den Füßen unter der Decke mit?','Fox stomps those red boots. A step of ice grows from each footprint. Can you stomp along under the covers?'):T('Eule zieht einen Faden aus der Mütze. Er fliegt hoch und wickelt sich um ein Stück Himmel. Ihr haltet euch daran fest. Zieh uns hinauf, Hand über Hand!','Owl pulls a thread from that woolly hat. It sails up and catches on a corner of the sky. You both take hold. Pull us up, hand over hand!'),
+buddy?T('Knirscheknack. Jede Stufe spielt einen Ton. Schon ist der Kirchturm so klein wie die Spitze eines Bleistifts.','Crunch, chink. Each step plays a note. Already the church tower is as tiny as a pencil tip.'):T('Mit jedem Zug wird die Mütze kleiner. Als ihr am letzten Knoten ankommt, trägt Eule nur noch einen winzigen Bommel auf dem Kopf.','With every tug the hat gets smaller. By the time you reach the last knot, all Owl has left to wear is a tiny pompom.'),
+T('Hoch über euch gähnt die Nacht. Und aus der Ferne kommt ein Geräusch.','High above you the night yawns. A sound drifts closer.'))
+next(T('Lauschen','Listen'))
 }else if(n===3){
-page(T('Am Mondfenster','At the moon window'),way?T('Mitten in der Wolke ist ein Tunnel. Beim Krabbeln bleibt ein Wölkchen an deiner Nase kleben. Hatschi!','A tunnel runs through the cloud. A puff sticks to your nose as you crawl. Achoo!'):T('Die Wolke summt im Schlaf mit. Bei jedem Ton hebt sie sich ein Stück. Schon passt ihr durch.','The cloud hums in its sleep. Each note lifts it a little. Soon you can slip under.'),T('„Danke, '+a+'!“ Der Mond öffnet den Brief. „Aber der ist ja für dich!“','“Thank you, '+a+'!” The moon opens the letter. “But this is for you!”'))
-next(T('Vorlesen','Read aloud'))
-}else page(T('Für ','For ')+a,gift.trim()||T('Mit dir geht sogar der Mond ein Stück näher ans Fenster.','Even the moon leans closer to the window when you’re here.'),b+T(' gähnt. Der Mond faltet den Brief zu einem Boot. Darin segelt ihr direkt ins Bett. Gute Nacht, '+a+'!',' yawns. The moon folds the letter into a boat. You sail straight to bed. Good night, '+a+'!'))
+page(T('Ein schnarchender Hügel','A snoring hill'),T('„Chrrr … pfff!“ Eine Wolke schläft quer über dem Weg. Sie hat sich ihre dickste Ecke als Kissen unter die Wange geschoben.','“Hrrrr … poof!” A cloud lies asleep across the path. She’s tucked her thickest corner under her cheek for a pillow.'),
+T('Der Brief zupft an deinem Ärmel. Ein Tropfen kullert über seine Kante. „Ich glaube, ich schmelze ein bisschen, '+a+'.“','The letter tugs on your sleeve. A drop rolls over its edge. “I think I’m melting a little, '+a+'.”'),
+T('Ihr müsst weiter. Aber wie kommt ihr vorbei, ohne die Wolke zu wecken?','You have to keep moving. How can you get past without waking the cloud?'))
+button(T('Ein Lied summen','Hum a tune'),()=>{way=0;go(4)})
+button(T('Durch die Wolke krabbeln','Crawl through the cloud'),()=>{way=1;go(4)})
+}else if(n===4){
+page(way?T('Die Wolkenwerkstatt','The cloud workshop'):T('Ein Ton in der Tasche','A note in your pocket'),
+way?T('Ihr krabbelt durch ein weiches Loch. Drinnen hängen an hundert Wäscheleinen die Schneeflocken für morgen. Eine hat sich verheddert.','You crawl through a soft little opening. Inside, tomorrow’s snowflakes hang on a hundred washing lines. One is tangled up.'):T('Summ einen tiefen Ton. Jetzt einen höheren. Noch einen! Die Wolke summt im Schlaf mit. Bei jedem Ton hebt sie sich ein Stück.','Hum a low note. Now a higher one. Higher still! The cloud hums in her sleep. Each note lifts her a little.'),
+way?(buddy?T('Fuchs hält die Leine mit den Zähnen fest. Du löst vorsichtig einen Knoten nach dem anderen.','Fox holds the line between sharp teeth. Gently you undo one knot after another.'):T('Eule kitzelt den Knoten mit einer Feder. Er kichert und lässt los.','Owl tickles the knot with a feather. It giggles and lets go.')):T('Gerade als ihr unten durchschlüpft, hüpft der tiefste Ton in deine Tasche. Er fühlt sich an wie eine kleine schnurrende Katze.','Just as you slip underneath, the lowest note hops into your pocket. It feels like a tiny purring cat.'),
+way?T('Die befreite Flocke setzt sich auf den Brief. Sofort hört er auf zu tropfen.','The little flake settles on the letter. At once it stops dripping.'):T('Der Brief rollt sich um den Ton. Vor lauter Zuhören vergisst er zu schmelzen.','The letter curls around the note. It’s listening so hard it forgets to melt.'))
+next()
+}else if(n===5){
+page(T('Am Mondfenster','At the moon window'),
+T('Klopf mit einem Finger ganz sacht an dein Kissen. Genau so klopfst du jetzt beim Mond.','Tap your pillow very gently with one finger. That’s exactly how you knock on the moon’s window.'),
+T('„Post für dich!“ Der Mond kramt seine runde Lesebrille hervor. Er dreht den Brief einmal um. Zweimal. „Aber da steht doch dein Name, '+a+'!“','“Mail for you!” The moon digs out a pair of round reading glasses. He turns the letter over once. Twice. “But that’s your name on it, '+a+'!”'),
+T('„Na endlich“, raschelt der Brief. „Meine Schrift kann man nur im Mondlicht lesen.“','“At last,” rustles the letter. “My writing only shows up in moonlight.”'))
+next(T('Den Brief öffnen','Open the letter'))
+}else if(n===6){
+page(T('Für ','For ')+a,gift.trim()||T('Wenn du heute die Augen schließt, bleibt ein kleines Licht für dich an. Es ist das Fenster auf der runden Seite des Mondes.','When you close your eyes tonight, a little light will stay on for you. It’s the window on the round side of the moon.'),
+T('Du liest die Worte noch einmal. Diesmal ganz leise, damit sie bei dir bleiben.','You read the words again. This time in a whisper, so they’ll stay with you.'))
+next(T('Nach Hause','Homeward'))
+}else{
+page(way?T('Unter einer Schneedecke','Under a quilt of snow'):T('Das Lied vom Heimweg','The song that takes you home'),
+way?T('Die Flocke ruft ihre Schwestern. Eine nach der anderen hakt sich ein, bis eine riesige Decke vor dem Fenster schwebt. Ihr kuschelt euch hinein und segelt langsam ins Tal.','The snowflake calls her sisters. One by one they link arms until a great white quilt floats outside the window. You snuggle in and sail slowly down into the valley.'):T('Der Mond gibt dir den ersten Ton. Du summst den zweiten. Mit jedem tieferen Ton sinkt ihr ein Stück, bis das Lied euch sanft ins Bett legt.','The moon sings the first note. You hum the next. With each lower note you float a little farther down, until the song lays you gently in bed.'),
+buddy?T('Fuchs zieht die Stiefel aus. In jedem glitzert noch eine winzige Stufe aus Eis.','Fox slips off those boots. A tiny step of ice still sparkles in each one.'):T('Eule wickelt den Himmelsfaden wieder auf. Die Mütze reicht jetzt bis über den Schnabel.','Owl winds up the thread of sky. The hat now reaches all the way down over that little beak.'),
+way?T('Am Fenster malt die kleine Flocke einen Stern aufs Glas. Gute Nacht, '+a+'.','At the window the little snowflake draws a star on the glass. Good night, '+a+'.'):T('Unter deinem Kissen schnurrt der letzte Ton. Gute Nacht, '+a+'.','Under your pillow the last note purrs. Good night, '+a+'.'))
+button(T('Den anderen Weg entdecken','Explore the other path'),()=>go(3))
+}
 }draw()
 </script></html>
