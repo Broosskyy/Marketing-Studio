@@ -22,7 +22,7 @@ Diesmal aber schob Ada den Hebel probeweise nach vorn, und aus der Tür kam ein 
 
 Ada zog sich aus dem Uhrwerk. Sie hatte einen schwarzen Streifen auf der Stirn.
 
-„Auf dem Weg zum Hafen.“
+„Ich wollte ihn zum Hafen schicken.“
 
 Juna wartete auf ein Lächeln. Ada setzte sich auf die unterste Sprosse der Leiter.
 
@@ -34,7 +34,7 @@ Ada nickte. „Das war der Plan.“
 
 Auf dem Arbeitstisch standen zwei Becher. Daneben lag ein roter Faden, zurechtgeschnitten für ein Paket.
 
-„Die Kopie lag in der blauen Schachtel“, sagte Ada. „Ich habe vorhin die Papieretiketten abgezogen, um sie neu zu beschriften. Dann rief unten jemand wegen der Uhr. Als ich wiederkam, waren alle drei Schachteln weg. Der Kurier hat sie anhand der alten Liste abgeholt.“
+„Ich habe das Original statt einer Kopie eingepackt. Dann rief unten jemand wegen der Uhr. Als ich wiederkam, waren alle drei Schachteln weg. Der Kurier hat sie nach der alten Liste beschriftet. Ich weiß nicht mehr, welche Farbe ich genommen habe.“
 
 Juna stellte die Tasse auf den Tisch. Ein Tropfen traf die leere Stelle auf dem Boden.
 
@@ -92,7 +92,7 @@ Juna sah zu dem niedrigen Fach. Darin lag ein abgerissenes Stück Bindfaden.
 
 „Sie hat es geschüttelt. Da hat es geraschelt, und sie sagte: Das ist meins.“
 
-Ruben zog den Faden durch den Knopf und reichte Ada die Empfangsliste. Unter Frau Lenz’ Unterschrift hatte jemand mit Bleistift notiert: **Stand 7, hinter der Bühne.**
+Draußen schlug eine Tür zu. Der Zugführer rief den letzten Einstieg aus. Ruben zog den Faden durch den Knopf und reichte Ada die Empfangsliste. Unter Frau Lenz’ Unterschrift hatte jemand mit Bleistift notiert: **Stand 7, hinter der Bühne.**
 
 Auf dem Markt gab es einen Stand 7, doch dort verkaufte niemand Gebäck. Der Platz war leer bis auf eine Kanne, einen Klappstuhl und drei Kartons, die vor Regen mit Zeitungen abgedeckt waren.
 
@@ -142,7 +142,7 @@ Ada legte den angefangenen Beutel beiseite. „Zeigen Sie mir das Werkzeug? Nach
 
 Juna nahm die Schachtel hoch. Von oben klopfte ein Musiker dreimal gegen den Bühnenboden.
 
-„Noch vierzehn Minuten“, sagte Frau Lenz.
+Die Uhr über der Tür zeigte 17.46 Uhr. „Noch vierzehn Minuten“, sagte Frau Lenz.
 
 # 5. Was sich drehen lässt
 
@@ -180,7 +180,7 @@ Juna nahm den Schlüssel. „Vom Probenraum aus sieht man den Stern kaum. Stell 
 
 Als die Uhr sechs schlug, fuhr der Stern nach draußen. Er drehte sich langsam, so langsam, dass Juna jeden Wechsel im Licht sehen konnte. Erst spiegelte er die roten Budendächer, dann etwas Weißes, dann die blauen Fenster über der Bäckerei. Bei der Kerbe sprang das Licht ein wenig.
 
-Auf dem Platz stand Ada neben Lilli und klatschte im falschen Takt. Nach dem Lied nahm die Dirigentin eine Schachtel an. Darin lag eine der Kopien, die Ruben persönlich aus dem Zug geholt hatte. Frau Lenz hatte die andere mit der nächsten Fahrt ans Museum geschickt. Auf das neue Etikett hatte sie **Für Maras Ausstellung** geschrieben.
+Auf dem Platz stand Ada neben Lilli und klatschte im falschen Takt. Nach dem Lied nahm die Dirigentin eine Schachtel an. Darin lag die Kopie aus dem Gepäckwagen, die Ruben vor der Abfahrt für sie zurückbehalten hatte. Die andere war bereits auf dem Weg zum Hafen. Am Morgen würde Frau Lenz mit Maras Werkzeug hinterherfahren.
 
 Juna blieb noch oben, bis der letzte Besucher vom Platz ging. Sie zog eine Schublade unter dem Arbeitstisch auf und suchte ein trockenes Stück Papier. Darauf schrieb sie, so groß es ging: **Mara.** Dann klemmte sie den Zettel von innen ans Fenster, mit der Schrift zum Platz. Von der Straße aus würde man ihn kaum lesen können. Das richtige Schild würde Arbeit machen und Tage dauern, vielleicht länger.
 
