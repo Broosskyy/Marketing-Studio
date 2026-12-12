@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kurze Detektivfälle · Short Mysteries</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2efe1;color:#182a24;font:16px/1.6 system-ui}
+main{width:min(100% - 28px,620px);margin:24px auto 48px}
+header{background:#17352d;color:#fff4d9;padding:24px;border-radius:20px}
+h1,h2{font-family:Georgia,serif;line-height:1.15}
+h1{font-size:clamp(29px,8vw,48px)}
+li{margin:8px 0}fieldset{border:1px solid #879990;border-radius:14px;padding:14px;margin-bottom:12px}
+legend{font-weight:bold}label{display:block;margin:8px 0}
+input,select,button{font:inherit;min-height:44px}
+input[type=text],select{display:block;width:100%;margin-bottom:10px;padding:7px;border:1px solid #647568;border-radius:8px}
+input[type=checkbox]{min-height:0;margin-right:8px}button{background:#17352d;color:#fff4d9;border:1px solid currentColor;border-radius:18px;padding:8px 14px;cursor:pointer}
+a{color:#14382c}:focus-visible{outline:3px solid #a95029;outline-offset:3px}
+#result:not(:empty){border-left:4px solid #52715c;background:#fffdf6;padding:12px}
+</style>
+<main>
+<header>
+<button id="lang" type="button"></button>
+<h1 id="title"></h1>
+<p id="setup"></p>
+</header>
+<h2 id="evidence"></h2>
+<ul id="clues"></ul>
+<form id="case">
+<fieldset><legend id="prompt"></legend><div id="fields"></div></fieldset>
+<button id="submit" type="submit"></button>
+</form>
+<p id="result" role="status"></p>
+<a id="back" href="cases.html"></a>
+</main>
+<script>
+const cases = {
+  locker: {
+    kind: "code", answer: "581",
+    de: {
+      title: "Das Fach ohne Schlüssel",
+      setup: "Um sieben beginnt die Ausstellung zur Stadtfähre. Das Messingmodell liegt in einem Zahlenfach. Die Restauratorin hat drei beschriftete Fundzettel und ihre Rechenregel hinterlassen.",
+      clues: [
+        "Fundzettel A: In der Schublade liegen 2 lange und 3 kurze Messingstifte. Der erste Wert ist die Gesamtzahl.",
+        "Fundzettel B: Auf dem Arbeitstisch liegen 12 Schrauben. 4 davon befinden sich in einem Umschlag. Der zweite Wert zählt nur die losen Schrauben.",
+        "Fundzettel C: Zwei Schilder stammen von 1906 und 1907. Der dritte Wert ist die Differenz der Jahreszahlen.",
+      ],
+      prompt: "Gib die drei Ziffern in der Reihenfolge A, B, C ein",
+      labels: ["Code"],
+      hint: "Zähle bei A beide Sorten, ziehe bei B die Schrauben im Umschlag ab und vergleiche bei C die Jahreszahlen.",
+      solved: "581. Das Fach springt auf. Im Boot steckt ein gefalteter Zettel. „Für meinen Vater, der mich früher immer ans andere Ufer mitgenommen hat.“ Die Restauratorin legt ihn neben das Modell in die Vitrine.",
+    },
+    en: {
+      title: "The Keyless Locker",
+      setup: "The town ferry exhibition opens at seven. Its brass model is in a locker with a keypad. The conservator left three find slips and a rule for each digit.",
+      clues: [
+        "Slip A: The drawer contains 2 long brass pins and 3 short ones. The first digit is the total.",
+        "Slip B: There are 12 screws on the workbench, 4 of them in an envelope. The second digit counts the loose screws only.",
+        "Slip C: Two plates are dated 1906 and 1907. The third digit is the difference between the years.",
+      ],
+      prompt: "Enter the three digits in the order A, B, C",
+      labels: ["Code"],
+      hint: "Count both sorts for A, subtract the screws in the envelope for B, and compare the years for C.",
+      solved: "581. The locker clicks open. A folded note is tucked into the boat. “For my father, who always took me across.” The conservator lays it beside the model in the display case.",
+    },
+  },
+  parcels: {
+    kind: "match", answer: ["blue", "yellow", "red"],
+    de: {
+      title: "Drei Pakete am Kai",
+      setup: "Der Regen hat die Zimmernummern auf drei Paketen aufgeweicht. Die Preise gehören zum heutigen Hafenfest. Bring die Pakete vor der Übergabe an die richtigen Orte.",
+      clues: [
+        "Die Laterne ist für den Turm bestimmt. Auf der Versandliste steht sie im blauen Paket.",
+        "Das gelbe Paket enthält die Keramikschale. Keramik gehört in die Werkstatt.",
+        "Das dritte Paket ist rot. Jeder Zielort bekommt genau ein Paket.",
+      ],
+      prompt: "Ordne jedem Zielort ein Paket zu",
+      labels: ["Turm", "Werkstatt", "Bühne"],
+      options: ["Bitte wählen", "Blau", "Gelb", "Rot"],
+      hint: "Ordne zuerst Laterne und Keramik zu. Für die Bühne bleibt danach genau eine Farbe übrig.",
+      solved: "Blau zum Turm, Gelb in die Werkstatt, Rot zur Bühne. Im roten Paket liegen kleine Papierboote. Als das Fest beginnt, verteilen die Kinder sie an die Leute, die am Kai auf den Einlass warten.",
+    },
+    en: {
+      title: "Three Parcels at the Quay",
+      setup: "Rain has smudged the delivery labels on three parcels. The prizes are for tonight’s harbour festival. Get each parcel to the right place before the ceremony starts.",
+      clues: [
+        "The lantern is meant for the tower. The packing list gives its parcel as blue.",
+        "The yellow parcel holds the ceramic bowl. Ceramics go to the workshop.",
+        "The third parcel is red. Every destination receives exactly one parcel.",
+      ],
+      prompt: "Match each destination with a parcel",
+      labels: ["Tower", "Workshop", "Stage"],
+      options: ["Choose a colour", "Blue", "Yellow", "Red"],
+      hint: "Place the lantern and the ceramic bowl first. That leaves exactly one colour for the stage.",
+      solved: "Blue to the tower, yellow to the workshop, red to the stage. The red parcel holds little paper boats. When the festival opens, the children hand them out to people waiting by the quay.",
+    },
+  },
+  photo: {
+    kind: "evidence", answer: [0, 3],
+    de: {
+      title: "Das Foto mit der falschen Uhr",
+      setup: "In der Ausstellung soll unter einem Foto stehen, wann es entstand. Auf der Rückseite steht „8:40 Uhr“. Uhrmacherin Ada meint, es müsse nach neun gewesen sein. Wähle die beiden Belege, die ihre Aussage gemeinsam stützen.",
+      clues: [
+        "Auf dem Foto hängt das grüne Marktsegel bereits zwischen den Pfosten.",
+        "Auf dem Foto steht eine Tasse neben dem Brunnen.",
+        "Der Fotograf trug an diesem Morgen einen blauen Mantel.",
+        "Das Aufbauprotokoll hält fest, dass das grüne Segel an diesem Tag um 9:05 Uhr aufgehängt und bis mittags nicht abgenommen wurde.",
+      ],
+      prompt: "Markiere die zwei passenden Belege",
+      labels: ["Grünes Segel auf dem Foto", "Tasse am Brunnen", "Blauer Mantel", "Zeit im Aufbauprotokoll"],
+      hint: "Verbinde ein sichtbares Merkmal des Fotos mit einem Beleg, der genau dieses Merkmal zeitlich einordnet.",
+      solved: "Das sichtbare Segel und das Protokoll ergeben zusammen: frühestens 9:05 Uhr. Ada streicht die Uhrzeit auf dem Schild durch und schreibt „nach neun“. Die genaue Minute lässt sich aus den Belegen nicht ablesen.",
+    },
+    en: {
+      title: "The Photograph with the Wrong Time",
+      setup: "The museum needs a time for a photograph in its exhibition. On the back someone wrote “8:40 a.m.” Ada the clockmaker thinks it was taken after nine. Choose the two pieces of evidence that support her claim together.",
+      clues: [
+        "The green market canopy is already stretched between the posts in the photo.",
+        "A cup sits beside the fountain in the photo.",
+        "The photographer wore a blue coat that morning.",
+        "The setup log records that the green canopy went up at 9:05 that day and stayed up until noon.",
+      ],
+      prompt: "Select the two relevant clues",
+      labels: ["Green canopy in the photo", "Cup by the fountain", "Blue coat", "Time in the setup log"],
+      hint: "Link a detail you can see in the image to a record that dates that same detail.",
+      solved: "The canopy and the log together give 9:05 a.m. at the earliest. Ada crosses out the time on the display card and writes “after nine”. The evidence gives no exact minute.",
+    },
+  },
+};
+const requested = new URLSearchParams(location.search).get("case");
+const game = Object.hasOwn(cases, requested) ? cases[requested] : cases.locker;
+const el = id => document.getElementById(id);
+let lang = navigator.language.startsWith("de") ? "de" : "en";
+let values = game.kind === "code" ? "" : [];
+let checked = false;
+
+function checkAnswer(copy) {
+  if (!checked) return "";
+  const correct = game.kind === "code"
+    ? values.trim() === game.answer
+    : JSON.stringify(values) === JSON.stringify(game.answer);
+  return correct ? copy.solved : copy.hint;
+}
+
+function render() {
+  const copy = game[lang];
+  document.documentElement.lang = lang;
+  document.title = copy.title;
+  for (const id of ["title", "setup", "prompt"]) el(id).textContent = copy[id];
+  el("lang").textContent = lang === "de" ? "English" : "Deutsch";
+  el("lang").lang = lang === "de" ? "en" : "de";
+  el("evidence").textContent = lang === "de" ? "Hinweise" : "Clues";
+  el("submit").textContent = lang === "de" ? "Lösung prüfen" : "Check solution";
+  el("back").textContent = lang === "de" ? "Zur Fallübersicht" : "Back to the cases";
+  el("clues").replaceChildren(...copy.clues.map(clue => {
+    const item = document.createElement("li");
+    item.textContent = clue;
+    return item;
+  }));
+  el("fields").replaceChildren(...copy.labels.map((text, index) => {
+    const label = document.createElement("label");
+    if (game.kind === "match") {
+      const field = document.createElement("select");
+      field.append(...copy.options.map((value, i) => new Option(value, ["", "blue", "yellow", "red"][i])));
+      field.value = values[index] || "";
+      field.addEventListener("change", () => { values[index] = field.value; clearResult(); });
+      label.append(text, field);
+    } else {
+      const field = document.createElement("input");
+      if (game.kind === "code") {
+        field.type = "text";
+        field.inputMode = "numeric";
+        field.maxLength = 3;
+        field.value = values;
+        field.addEventListener("input", () => { values = field.value; clearResult(); });
+        label.append(text, field);
+      } else {
+        field.type = "checkbox";
+        field.checked = values.includes(index);
+        field.addEventListener("change", () => {
+          values = field.checked ? [...values,index].sort((a,b) => a-b) : values.filter(i => i !== index);
+          clearResult();
+        });
+        label.append(field, text);
+      }
+    }
+    return label;
+  }));
+  el("result").textContent = checkAnswer(copy);
+}
+
+function clearResult() {
+  checked = false;
+  el("result").textContent = "";
+}
+el("case").addEventListener("submit", event => {
+  event.preventDefault();
+  checked = true;
+  el("result").textContent = checkAnswer(game[lang]);
+});
+el("lang").addEventListener("click", () => {
+  lang = lang === "de" ? "en" : "de";
+  render();
+});
+render();
+</script>
+</html>
