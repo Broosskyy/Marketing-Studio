@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die Stimme im Archiv · A Voice in the Archive</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1ede0;color:#242c36;font:16px/1.6 system-ui}
+main{width:min(100% - 28px,620px);margin:24px auto 48px}header{background:#242c36;color:#fff4d9;padding:24px;border-radius:20px}
+h1,h2{font-family:Georgia,serif;line-height:1.15}h1{font-size:clamp(29px,8vw,48px);margin:16px 0}
+blockquote{margin:18px 0;padding:14px 18px;background:#fffdf6;border-left:4px solid #8a6841;border-radius:4px 14px 14px 4px}
+button{font:inherit;background:#242c36;color:#fffdf6;border:1px solid currentColor;border-radius:16px;padding:9px 14px;cursor:pointer;min-height:44px}
+button:disabled{opacity:.55;cursor:default}#choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:7px}
+#actions{display:flex;flex-wrap:wrap;gap:8px}a{color:#193452}button:focus-visible,a:focus-visible{outline:3px solid #bb4926;outline-offset:3px}
+#result:not(:empty){padding:12px;background:#fffdf6;border-left:4px solid #8a6841}
+</style>
+<main>
+<header>
+<button id="lang" type="button"></button>
+<h1 id="title"></h1>
+<p id="setup"></p>
+</header>
+<h2 id="evidence"></h2>
+<blockquote id="memo"></blockquote>
+<h2 id="instructions"></h2>
+<div id="choices"></div>
+<ol id="order" aria-live="polite"></ol>
+<div id="actions">
+<button type="button" id="undo"></button>
+<button type="button" id="check"></button>
+</div>
+<p id="result" role="status"></p>
+<a id="back" href="cases.html"></a>
+</main>
+<script>
+const copy = {
+  de: {
+    title: "Die Stimme im Archiv",
+    setup: "Heute Abend soll im Heimatmuseum die erste Tonaufnahme des alten Fährmanns laufen. Das Band ist im Depot. Die Archivarin hat seinen Standort auf vier Arbeitskarten verteilt. Bringe sie in die Reihenfolge ihrer Arbeit und lies die Stempel.",
+    evidence: "Die Notiz der Archivarin",
+    memo: "„Ich habe das Band erst prüfen lassen und dann neu beschriftet. Gleich nach dem Reinigen kam es zum Abhören. Ins Regal legte ich es erst, als das neue Etikett trocken war.“",
+    instructions: "Tippe die Karten in zeitlicher Reihenfolge an",
+    cards: ["Band beschriftet · Fach", "Band gereinigt · Schrank", "Band ins Regal gelegt · B", "Band abgehört · 2"],
+    undo: "Letzte Karte zurück", check: "Reihenfolge prüfen", back: "Zur Fallübersicht",
+    incomplete: "Wähle alle vier Karten aus.",
+    hints: ["Welche Arbeit geschah unmittelbar vor dem Abhören?", "Nach dem Reinigen wurde das Band sofort geprüft.", "Das neue Etikett kam erst nach dem Abhören.", "Das Band kam nach dem Trocknen des Etiketts ins Regal."],
+    solved: "Schrank 2, Fach B. In einer grauen Schachtel liegt das Band. Auf dem Etikett steht „Fährmann, letzte Fahrt“. Die Vorführung beginnt mit leisem Wasserrauschen. Dann sagt der Fährmann: „Wer zu spät kommt, muss rudern.“ Im Saal lacht zuerst seine Tochter.",
+  },
+  en: {
+    title: "A Voice in the Archive",
+    setup: "Tonight the local museum will play the first recording of the old ferryman. The tape is in storage. The archivist split its location across four work cards. Put them in the order she worked and read their stamps.",
+    evidence: "The archivist’s note",
+    memo: "“I had the recording checked before I relabelled it. As soon as the tape was cleaned, it went for a listening check. I shelved it once the new label was dry.”",
+    instructions: "Tap the cards in the order they happened",
+    cards: ["Labelled the tape · shelf", "Cleaned the tape · cabinet", "Shelved the tape · B", "Listened to the tape · 2"],
+    undo: "Remove last card", check: "Check the order", back: "Back to the cases",
+    incomplete: "Choose all four cards.",
+    hints: ["What happened right before the listening check?", "The tape was checked as soon as it was clean.", "The label came after the listening check.", "The tape went on the shelf once the new label was dry."],
+    solved: "Cabinet 2, shelf B. Inside a grey case is a reel labelled “Ferryman, last crossing”. The recording opens with a soft rush of water. Then the ferryman says, “Anyone who’s late has to row.” His daughter is the first person in the room to laugh.",
+  },
+};
+const element = id => document.getElementById(id);
+const solution = [1, 3, 0, 2];
+let language = navigator.language.startsWith("de") ? "de" : "en";
+const order = [];
+let checked = false;
+function render() {
+  const text = copy[language];
+  document.documentElement.lang = language;
+  for (const id of ["title", "setup", "evidence", "memo", "instructions", "undo", "check", "back"]) {
+    element(id).textContent = text[id];
+  }
+  element("lang").textContent = language === "de" ? "English" : "Deutsch";
+  element("lang").lang = language === "de" ? "en" : "de";
+  element("choices").replaceChildren(...text.cards.map((label, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.disabled = order.includes(index);
+    button.addEventListener("click", () => {
+      order.push(index);
+      checked = false;
+      render();
+      (element("choices").querySelector("button:enabled") ?? element("check")).focus();
+    });
+    return button;
+  }));
+  element("order").replaceChildren(...order.map(index => {
+    const item = document.createElement("li");
+    item.textContent = text.cards[index];
+    return item;
+  }));
+  element("undo").disabled = order.length === 0;
+  let result = "";
+  if (checked) {
+    const mismatch = solution.findIndex((card, index) => card !== order[index]);
+    result = order.length < solution.length
+      ? text.incomplete : mismatch === -1 ? text.solved : text.hints[mismatch];
+  }
+  element("result").textContent = result;
+}
+element("undo").addEventListener("click", () => {
+  order.pop();
+  checked = false;
+  render();
+  if (order.length === 0) element("choices").querySelector("button").focus();
+});
+element("check").addEventListener("click", () => {
+  checked = true;
+  render();
+});
+element("lang").addEventListener("click", () => {
+  language = language === "de" ? "en" : "de";
+  render();
+});
+render();
+</script>
+</html>
