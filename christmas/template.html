@@ -14,6 +14,10 @@ button{font:inherit;background:#173830;color:#fff4dc;border:1px solid currentCol
 [data-edition=fantasy] header,[data-edition=fantasy] button{background:#362951}
 [data-edition=adults] header,[data-edition=adults] button{background:#552636}
 button:focus-visible,summary:focus-visible{outline:3px solid #b8610e;outline-offset:3px}
+.cover{display:block;width:100%;height:auto;max-height:340px;object-fit:cover;object-position:center;border-radius:12px}
+.case-card{display:grid;grid-template-columns:clamp(74px,20vw,135px) 1fr;gap:14px;align-items:start}
+.case-card .cover{aspect-ratio:2/3}
+.case-card h2{margin-top:0}
 #toolbar,#options{display:flex;flex-wrap:wrap;gap:8px}
 #toolbar{margin-bottom:18px}#options{flex-direction:column;align-items:stretch}
 #options button{text-align:left}#options button:disabled{opacity:.6;cursor:default}
@@ -31,6 +35,7 @@ summary{cursor:pointer;padding:7px 0}footer{margin-top:24px}
 </main>
 <script>
 const stories = __STORIES__;
+const artwork = __ART__;
 const strings = {
   de: {
     title: "Weihnachten mit einem Rätsel", tag: "Geschichten zum Lesen und Miträtseln",
@@ -86,7 +91,14 @@ function start(key, selectedMode) {
   tried = new Set();
   advanceFocus();
 }
+function cover(parent, key) {
+  const img = add(parent, "img");
+  img.className = "cover";
+  img.src = artwork[key];
+  img.alt = "";
+}
 function renderReading(content, story, labels) {
+  cover(content, edition);
   for (const scene of story.scenes) {
     const article = add(content, "article");
     add(article, "h2", scene.heading);
@@ -105,6 +117,7 @@ function renderPlay(content, story, labels) {
     button(article, labels.again, () => start(edition, "play"));
     return;
   }
+  if (step === 0) cover(article, edition);
   const scene = story.scenes[step];
   add(article, "p", `${labels.scene} ${step + 1} / ${story.scenes.length}`);
   add(article, "h2", scene.heading);
@@ -163,10 +176,13 @@ function render() {
     for (const [key, translations] of Object.entries(stories)) {
       const current = translations[language];
       const card = add(content, "article", null, key);
-      add(card, "h2", current.title);
-      add(card, "p", current.tag);
-      add(card, "p", current.blurb);
-      const actions = add(card, "div");
+      card.className = "case-card";
+      cover(card, key);
+      const details = add(card, "div");
+      add(details, "h2", current.title);
+      add(details, "p", current.tag);
+      add(details, "p", current.blurb);
+      const actions = add(details, "div");
       actions.style.display = "flex";
       actions.style.flexWrap = "wrap";
       actions.style.gap = "8px";

@@ -1,14 +1,18 @@
 {
   "de": {
     "title": "Die letzte Rille",
-    "tag": "Weihnachtskrimi für Erwachsene · 4 Rätsel",
+    "tag": "Weihnachtskrimi für Erwachsene · 8 Rätsel",
     "blurb": "Am Heiligabend soll eine verschollene Aufnahme zum ersten Mal seit 1954 im Radio laufen. Noch zwölf Minuten bis zur Sendung. Auf dem Plattenteller liegt eine Fälschung.",
     "scenes": [
       {
         "heading": "Zwölf Minuten vor acht",
         "story": "Es gibt Geräusche, die du als Tonmeisterin auch im Schlaf erkennst. Eine lockere Schraube am Mikrofon. Einen Ring, der gegen eine Kaffeetasse schlägt. Und ganz sicher die Stimme von Eva Winter, deiner Großmutter.\n\nAus dem Lautsprecher kommt ein Männerchor. Du hebst die Nadel. Auf dem roten Etikett steht in goldenen Buchstaben »Eva Winter · Weihnachtsnacht · 1954«. Jemand hat sich mit dem Etikett richtig Mühe gegeben. Mit der Musik weniger.\n\nUm 19.30 Uhr hast du die echte Platte im Studio geprüft und dort auf dem Teller gelassen. Zwischen diesem Test und deiner Rückkehr um 19.48 Uhr gab es genau drei Besuche. Die Kamera im Flur zeigt alle drei beim Verlassen des Studios. Ein Standbild aus dem Studio zeigt die echte Platte noch um 19.39 Uhr. Du erkennst den feinen Sprung im Lack, der dem Doppelgänger fehlt.\n\nAuf der Rückseite des Sendeplans notierst du, was du siehst. Niemand war zweimal im Studio.\n\n19.36 Uhr · Lena mit dem Blumenstrauß\n19.38 Uhr · Karl mit der Tortenhaube\n19.44 Uhr · Ruth mit der Mappe",
         "question": "Wer hatte als einzige Person Gelegenheit, die Platte auszutauschen?",
-        "options": ["Lena, die Moderatorin", "Karl, der Produzent", "Ruth, die Archivarin"],
+        "options": [
+          "Lena, die Moderatorin",
+          "Karl, der Produzent",
+          "Ruth, die Archivarin"
+        ],
         "answer": 2,
         "hint": "Die Uhrzeiten aus dem Flur zeigen jeweils das Ende eines Besuchs.",
         "reveal": "Um 19.39 Uhr waren Lena und Karl schon wieder draußen. Ruth ging erst fünf Minuten später. In ihrer Mappe hätte eine Platte bequem Platz."
@@ -17,7 +21,11 @@
         "heading": "Ein Fach im Keller",
         "story": "Ruth geht beim ersten Klingeln ans Telefon. Im Hintergrund rattert die Straßenbahn. »Gut, dass du es bist. Karl hat mich heute Nachmittag aus dem Archiv geworfen. Morgen soll ich meinen Schlüssel abgeben. Du hast noch deinen, oder?«\n\n»Ruth, du hast mir einen Männerchor auf den Teller gelegt.«\n\n»Den besten aus dem ganzen Landkreis. Hör zu, ich habe die Platte in Sicherheit gebracht. Ich will, dass du die Rückseite hörst, bevor du entscheidest, was heute auf Sendung geht.«\n\nIm Keller stehen drei Reihen Stahlschränke. Ruth hat dir immer beigebracht, Aufnahmen nach dem Tag der Einspielung abzulegen. Auf der Hülle steht der 24. Dezember 1954. Doch Ruth diktiert dir drei andere Hinweise.\n\n»Die Fachnummer hat drei Ziffern. In der Mitte steht die Hälfte der letzten Ziffer. Die erste Ziffer ist um eins größer als die mittlere. Zusammen ergeben alle drei dreizehn.«\n\nDann rauscht die Straßenbahn in einen Tunnel.",
         "question": "Welches Fach öffnest du?",
-        "options": ["Fach 436", "Fach 346", "Fach 538"],
+        "options": [
+          "Fach 436",
+          "Fach 346",
+          "Fach 538"
+        ],
         "answer": 0,
         "hint": "Probiere zuerst die Beziehung zwischen der mittleren und der letzten Ziffer aus.",
         "reveal": "Die Hälfte von 6 ist 3. Eins mehr ergibt 4. Und 4 + 3 + 6 ergibt 13. Im Fach liegt die Platte in einem Umschlag aus Seidenpapier."
@@ -26,7 +34,11 @@
         "heading": "Die Frau am Klavier",
         "story": "Auf der Rückseite der Platte steht mit Bleistift ein einziges Wort. »Probe«. Der kleine Plattenspieler im Archiv braucht zwei Anläufe, dann hörst du ein Streichholz aufflammen. Deine Großmutter lacht.\n\n»Nimm die Zigarette aus dem Mund, wenn du singst«, sagt eine zweite Frau. Jemand spielt vier Takte auf dem Klavier und bricht ab. »Der letzte Akkord muss offenbleiben. Ich hab das so geschrieben.«\n\nDiesen Satz sagt die Pianistin. Auf dem beiliegenden Aufnahmebogen ist die Spalte mit den Namen verrutscht. Drei Frauen waren im Raum, jede mit genau einer Aufgabe. Gesang, Klavier oder Tonaufnahme.\n\nDu erkennst Evas Gesang sofort. Die Technikerin hat am unteren Rand vermerkt, dass sie heute zum ersten Mal mit ihrer Schwester zusammenarbeitet. Unter einem Foto der drei steht »Die Schwestern Eva und Ida Winter mit ihrer Freundin Marta Stein«.\n\nAuf der Vorderseite der Hülle prangt seit siebzig Jahren derselbe Aufdruck. »Text und Musik von Eva Winter«.",
         "question": "Wem gehört die Stimme am Klavier?",
-        "options": ["Ida Winter", "Marta Stein", "Eva Winter"],
+        "options": [
+          "Ida Winter",
+          "Marta Stein",
+          "Eva Winter"
+        ],
         "answer": 1,
         "hint": "Welche der beiden Schwestern konnte noch am Aufnahmegerät sitzen, wenn Eva sang?",
         "reveal": "Eva sang. Nur Ida konnte als Technikerin mit ihrer Schwester arbeiten. Also saß Marta am Klavier. Der Satz über den Akkord ist ein erster Hinweis auf ihre Rolle beim Komponieren."
@@ -35,24 +47,84 @@
         "heading": "Die falsche Reihenfolge",
         "story": "Vier Minuten bis acht. In der Hülle steckt eine Quittung über das Honorar für die Komposition, ausgestellt auf Marta Stein. Darunter drei kurze Abschriften aus dem Probenmitschnitt. Die letzte trägt die Unterschrift deiner Großmutter.\n\nAuf dem Weg zurück ins Studio hörst du Karls fertigen Beitrag über Kopfhörer. Er spielt drei Ausschnitte direkt hintereinander. Dazu behauptet er, das Gespräch sei vollständig und in der ursprünglichen Reihenfolge zu hören.\n\nA · Eva sagt »Dann soll auf dem Etikett nur mein Name stehen.«\nB · Marta sagt »Mein Verlag darf von dieser Aufnahme vor Neujahr nichts wissen.«\nC · Eva sagt »Ab Januar nennen wir dich auf jeder Platte als Komponistin. Versprochen.«\n\nDu vergleichst die Sendefassung A, B, C mit Idas Notiz auf dem Aufnahmebogen. Alle drei Sätze kamen genau einmal vor. Marta sprach unmittelbar vor dem Satz über das Etikett. Evas Versprechen war der letzte Satz.\n\nKarl steht in der Tür. »Das ist die Geschichte deiner Familie. Sei froh, dass ich das für dich geschnitten habe.«",
         "question": "In welcher Reihenfolge fielen die Sätze bei der Probe?",
-        "options": ["A – B – C", "B – C – A", "B – A – C"],
+        "options": [
+          "A – B – C",
+          "B – C – A",
+          "B – A – C"
+        ],
         "answer": 2,
         "hint": "Platziere zuerst das Versprechen. Die beiden übrigen Sätze gehören direkt zusammen.",
         "reveal": "Auf Martas Bitte um vorläufige Diskretion folgte Evas Vorschlag für das Etikett. Ihr Versprechen kam zuletzt. Karl hat die ersten beiden Sätze vertauscht. So klingt es, als hätte Eva von sich aus den ganzen Ruhm beansprucht."
+      },
+      {
+        "heading": "Ein zweites Publikum",
+        "story": "Du ziehst Karls Beitrag aus der Sendeliste. Lena liest die Quittung, zieht eine Augenbraue hoch und setzt die Kopfhörer auf. Punkt acht geht das rote Licht an.\n\n»Sie hören jetzt Weihnachtsnacht, gesungen von Eva Winter. Die Musik schrieb Marta Stein.«\n\nDurch die Scheibe siehst du Karl den Mantel anziehen. Er lässt die Torte stehen. Erst als der letzte Akkord in der Luft hängt, atmest du aus.\n\nDas Hörertelefon blinkt. »Hier ist Nora Stein. Ich hab fast neunzig Weihnachten erlebt. Und heute höre ich zum ersten Mal den Namen meiner Mutter im Radio.«\n\nNora hat der Redaktion vor einer Woche eine Schachtel geschickt. Ein Beleg dafür, dass Eva ihr Versprechen halten wollte, liege darin. »Bei Karl kommt immer alles durcheinander. Ich habe ihm auf der Karte einen Hinweis in die Zeilenanfänge gepackt. Er liebt doch Rätsel.«\n\nNeben der Torte unter der Haube liegen drei kleine Blechdosen und eine Karte.\n\nEin Winter wie früher.\nIch wünsche mir den See zurück.\nSo glatt wie damals.",
+        "question": "Welche Dose hat Nora gemeint?",
+        "options": [
+          "Die mit dem Tannenbaum",
+          "Die mit den Schlittschuhen auf dem zugefrorenen See",
+          "Die mit der dampfenden Teekanne"
+        ],
+        "answer": 1,
+        "hint": "Lies den ersten Buchstaben jeder Zeile auf der Karte von oben nach unten.",
+        "reveal": "Die Anfangsbuchstaben ergeben EIS. In der Dose mit den Schlittschuhen steckt ein kleiner Schlüssel. Am Ring hängt die Nummer des alten Verlagsschranks im Archiv."
+      },
+      {
+        "heading": "Der erste Montag",
+        "story": "Diesmal kommt Lena mit in den Keller. Auf der Treppe reicht sie dir ein Stück Torte auf einer Serviette. »Ist übrigens eine Attrappe«, sagt sie, als dir das verdächtig leichte Stück fast aus der Hand fliegt. »Die Torte für unser Pressefoto.« Sie bricht selbst ein Stück ab. »Ich dachte, du wärst die Einzige hier, der ich das nicht erklären muss.«\n\nIm Verlagsschrank stehen Kopierbücher, in denen man damals jeden ausgehenden Brief festhielt. Marta hat später für den Verlag gearbeitet. Deshalb hatte Nora noch den Schlüssel. Auf dem Anhänger entdeckst du in blasser Tinte eine Notiz.\n\n»Eva bei uns im Büro. Erster Montag im Januar 1955. Ihren Antrag habe ich zwei Werktage später abgeschickt. M.«\n\nIm Deckel klebt ein Kalender. Der 1. Januar war ein Samstag. Für den Verlag zählen Montag bis Freitag als Werktage. In der ersten vollen Woche gab es keinen freien Tag. Die Briefe sind nach Versanddatum sortiert, jeder Tag in einem eigenen Umschlag.",
+        "question": "Welchen Umschlag brauchst du?",
+        "options": [
+          "Mittwoch, 5. Januar",
+          "Dienstag, 4. Januar",
+          "Mittwoch, 12. Januar"
+        ],
+        "answer": 0,
+        "hint": "Zähle ab dem Tag nach dem Besuch. Der erste Montag war der 3. Januar.",
+        "reveal": "Der Dienstag war der erste Werktag danach, der Mittwoch der zweite. Im Umschlag vom 5. Januar findest du Evas Antrag auf Änderung des Etiketts. Auf der Durchschrift fehlt ausgerechnet die Anlage mit dem neuen Text."
+      },
+      {
+        "heading": "Vorsicht, frische Farbe",
+        "story": "»Was ist das für ein Fleck?« Lena hält das Blatt gegen die Schreibtischlampe. Am oberen Rand ist ein Halbkreis aus grüner Druckfarbe zu sehen. Im Papier stecken noch ein paar Fasern von einem roten Faden.\n\nHinter den Kopierbüchern liegen die Andrucke der Plattenetiketten. Die Druckerei hat von jedem Entwurf genau ein Exemplar zurückgeschickt. Den passenden Andruck heftete der Verlag mit Garn direkt an den Antrag, noch bevor die Farbe trocken war.\n\nDrei Entwürfe für Weihnachtsnacht liegen vor dir. Alle haben oben dieselben beiden kleinen Löcher. An jedem hängt noch ein Rest des ursprünglichen Garns. Die Rückseite trägt die Nummer der Druckplatte, die Vorderseite verdeckt eine dünne Schicht Schutzpapier. Du willst nur das richtige Blatt lösen.\n\nRot und Grün sind die einzigen Druckfarben. Nur Nummer 18 hat einen roten Halbkreis. Genau zwei Entwürfe tragen rotes Garn, der dritte blaues. Die Farbe des Garns ist bei Nummer 18 und 19 dieselbe.\n\nJemand hat die Nummer 17 mit einem dicken Bleistiftstrich eingekreist.",
+        "question": "Welcher Andruck war an Evas Antrag befestigt?",
+        "options": [
+          "Nummer 17",
+          "Nummer 18",
+          "Nummer 19"
+        ],
+        "answer": 2,
+        "hint": "Der Bleistiftstrich lässt sich zeitlich nicht zuordnen. Welche zwei Spuren hat der Andruck direkt am Antrag hinterlassen?",
+        "reveal": "Das gleiche Garn an 18 und 19 muss rot sein, weil Blau nur einmal vorkommt. Nummer 18 hat aber rote Druckfarbe. Nur Nummer 19 passt zu Farbe und Faden. Unter dem Schutzpapier stehen die Worte »Text Eva Winter · Musik Marta Stein«. Eva hat ihr Versprechen schriftlich eingelöst. Aber warum trägt die Platte im Studio immer noch das alte Etikett?"
+      },
+      {
+        "heading": "Das stille Jahr",
+        "story": "In der untersten Schublade findest du das Auftragsbuch des Presswerks. Es riecht nach feuchter Wolle. Vielleicht liegt das auch an Lena, die sich den noch feuchten Schal um die Schultern gewickelt hat.\n\nUnter »Weihnachtsnacht« stehen drei Zeilen.\n\nDezember 1954 · 40 Exemplare für Rundfunkanstalten gepresst, alle ausgeliefert.\nJanuar 1955 · Etikett 19 verbindlich ab der nächsten Pressung.\nFebruar 1955 · Auftrag über 500 Exemplare vollständig storniert.\n\nDer Vermerk darunter bestätigt, dass dies sämtliche Aufträge für die Aufnahme waren. Bereits ausgelieferte Platten wurden nie neu beklebt.\n\n»Wir hätten also einen Skandal senden können«, sagt Lena. »Oder eine Weihnachtsgeschichte, in der deine Großmutter alles wiedergutmacht.« Sie schlägt das Buch zu. Oben läuft schon der Wetterbericht. Vor den Nachrichten bleiben noch zwanzig Sekunden für einen Nachtrag.\n\nDu schaust auf die drei möglichen Ansagen, die Lena auf der Treppe in ihr Handy tippt. Nur eine davon könnt ihr mit den Unterlagen belegen.",
+        "question": "Was kann Lena guten Gewissens sagen?",
+        "options": [
+          "Der Verlag ließ sämtliche korrigierten Platten vernichten.",
+          "Die Korrektur war beschlossen. Es gab aber keine weitere Pressung.",
+          "Eva bezahlte die Korrektur aus eigener Tasche."
+        ],
+        "answer": 1,
+        "hint": "Unterscheide zwischen einer Bestellung und tatsächlich hergestellten Platten. Steht irgendwo, wer die Rechnung übernahm?",
+        "reveal": "Nur die vierzig Exemplare vom Dezember wurden gepresst. Der spätere Auftrag wurde storniert. Nichts belegt eine Vernichtung oder eine Zahlung durch Eva."
       }
     ],
-    "ending": "Du schiebst Karls Beitrag aus der Sendeliste. Im Studio geht das rote Licht an. Lena schaut dich durch die Scheibe an. Du legst ihr die Quittung und einen Satz auf den Tisch, den du gerade auf die Rückseite des Sendeplans geschrieben hast.\n\n»Sie hören jetzt Weihnachtsnacht, gesungen von Eva Winter. Die Musik schrieb Marta Stein.«\n\nZum ersten Mal hörst du die Aufnahme bis zum Ende. Die letzte Harmonie bleibt in der Luft hängen wie ein Satz, auf den noch jemand antworten könnte. Dann hebt sich die Nadel.\n\nOb Eva je versucht hat, ihr Versprechen zu halten, weißt du nicht. Im Januar werdet ihr die Verlagsbriefe durchgehen. Die Redaktion bekommt heute noch beide Fassungen des Gesprächs und deinen Bericht über den Plattentausch.\n\nKurz nach acht schickt Ruth ein Foto aus der Straßenbahn. Auf der beschlagenen Scheibe stehen zwei Wörter, mit dem Finger ins Glas geschrieben. »Endlich Marta.«"
+    "ending": "Lena hat noch sieben Sekunden übrig, als sie mit der Erklärung fertig ist. »Frau Stein«, sagt sie ins Mikrofon, »wenn Sie noch zuhören, würden wir im neuen Jahr gern eine Sendung über Ihre Mutter machen.«\n\nKaum läuft die Nachrichtenmusik, blinkt die Leitung wieder. Nora will wissen, ob sie auch das Klavier mitbringen darf. Es habe Rollen.\n\nDu legst beide Fassungen des Gesprächs, die Belege und deinen Bericht über den Plattentausch ins Fach der Chefredaktion. Dann gehst du zurück ins Studio. Neben der Torte liegt ein winziger weißer Krümel. Du steckst ihn Lena in die Manteltasche.\n\nKurz nach neun schickt Ruth ein Foto aus der Straßenbahn. Auf der beschlagenen Scheibe stehen zwei Wörter, mit dem Finger ins Glas geschrieben. »Endlich Marta.«"
   },
   "en": {
     "title": "The Last Groove",
-    "tag": "A Christmas mystery for adults · 4 puzzles",
+    "tag": "A Christmas mystery for adults · 8 puzzles",
     "blurb": "On Christmas Eve, a lost recording is about to go on air for the first time since 1954. Twelve minutes to broadcast. The record on the turntable is a fake.",
     "scenes": [
       {
         "heading": "Twelve minutes to eight",
         "story": "There are sounds you could pick out in your sleep after all these years as a sound engineer. A loose screw on a microphone. A ring tapping a coffee cup. And certainly the voice of your grandmother, Eva Winter.\n\nA male choir comes pouring out of the speaker. You lift the needle. The red label reads “Eva Winter · Christmas Night · 1954” in gold lettering. Someone took great care over the label. Less so over the music.\n\nAt 7.30 pm you tested the genuine record in the studio and left it on the turntable. Between that test and your return at 7.48, exactly three people visited the studio. The corridor camera caught all three leaving. A still from inside the studio shows the original record in place at 7.39. You recognize the fine crack in the lacquer. The copy has no such mark.\n\nYou jot down what you see on the back of the running order. Nobody visited twice.\n\n7.36 pm · Lena carrying flowers\n7.38 pm · Karl carrying a cake dome\n7.44 pm · Ruth carrying a portfolio",
         "question": "Who was the only person with a chance to switch the records?",
-        "options": ["Lena, the presenter", "Karl, the producer", "Ruth, the archivist"],
+        "options": [
+          "Lena, the presenter",
+          "Karl, the producer",
+          "Ruth, the archivist"
+        ],
         "answer": 2,
         "hint": "Each corridor timestamp marks the end of a visit.",
         "reveal": "By 7.39 Lena and Karl had already left. Ruth walked out five minutes later. Her portfolio could easily hold a record."
@@ -61,7 +133,11 @@
         "heading": "A basement locker",
         "story": "Ruth answers on the first ring. A tram rattles in the background. “Thank goodness it’s you. Karl threw me out of the archive this afternoon. I have to hand in my key tomorrow. You still have yours, right?”\n\n“Ruth, you left me a male choir.”\n\n“Best one in the county. Listen, I put that record somewhere safe. I want you to hear the other side before you decide what goes on air tonight.”\n\nThree rows of steel lockers fill the basement. Ruth always taught you to file records by recording date. The sleeve says December 24, 1954. But Ruth gives you three quite different clues.\n\n“The locker number has three digits. The middle digit is half the last one. The first is one more than the middle one. All three add up to thirteen.”\n\nThen the tram dives into a tunnel.",
         "question": "Which locker do you open?",
-        "options": ["Locker 436", "Locker 346", "Locker 538"],
+        "options": [
+          "Locker 436",
+          "Locker 346",
+          "Locker 538"
+        ],
         "answer": 0,
         "hint": "Start by checking the relationship between the middle and last digits.",
         "reveal": "Half of 6 is 3. One more makes 4. And 4 + 3 + 6 makes 13. The record lies inside, wrapped in tissue paper."
@@ -70,7 +146,11 @@
         "heading": "The woman at the piano",
         "story": "A single word is penciled on the reverse of the record. “Rehearsal.” The little archive turntable takes two tries to get going. Then you hear a match strike. Your grandmother laughs.\n\n“Take that cigarette out of your mouth when you sing,” another woman says. Someone plays four bars on the piano and stops. “Leave that last chord unresolved. I wrote it that way.”\n\nThe pianist speaks that last line. On the enclosed session sheet, the column of names has slipped out of alignment. Three women were in the room. Each had exactly one job. Singing, playing piano or recording the session.\n\nYou recognize Eva’s singing at once. In the margin the recording engineer has noted that today is her first time working with her sister. A photo of the three is captioned “Sisters Eva and Ida Winter with their friend Marta Stein.”\n\nThe same credit has graced the front of the sleeve for seventy years. “Words and music by Eva Winter.”",
         "question": "Whose voice do you hear at the piano?",
-        "options": ["Ida Winter", "Marta Stein", "Eva Winter"],
+        "options": [
+          "Ida Winter",
+          "Marta Stein",
+          "Eva Winter"
+        ],
         "answer": 1,
         "hint": "If Eva sang, which sister was free to operate the recording equipment?",
         "reveal": "Eva sang. Only Ida could have worked as the engineer alongside her sister. That puts Marta at the piano. Her comment about the chord is the first clue to her role in composing the song."
@@ -79,12 +159,68 @@
         "heading": "Out of order",
         "story": "Four minutes to eight. Inside the sleeve you find a receipt for the composition fee made out to Marta Stein. Underneath are three short transcripts from the rehearsal recording. The last bears your grandmother’s signature.\n\nOn the way back to the studio you listen to Karl’s finished feature on headphones. He plays three clips back to back, claiming we’re hearing the complete exchange in its original order.\n\nA · Eva says, “Then let’s put only my name on the label.”\nB · Marta says, “My publisher mustn’t find out about this recording before the new year.”\nC · Eva says, “From January on, every record will credit you as the composer. I promise.”\n\nYou compare the broadcast sequence A, B, C with Ida’s session notes. Each line was spoken exactly once. Marta spoke immediately before the line about the label. Eva’s promise came last.\n\nKarl stands in the doorway. “It’s your family’s story. You should be grateful I edited it for you.”",
         "question": "In what order were the lines spoken at rehearsal?",
-        "options": ["A – B – C", "B – C – A", "B – A – C"],
+        "options": [
+          "A – B – C",
+          "B – C – A",
+          "B – A – C"
+        ],
         "answer": 2,
         "hint": "Place the promise first in your reasoning. The other two lines belong right next to each other.",
         "reveal": "Marta’s request for temporary discretion prompted Eva’s suggestion about the label. The promise came last. Karl swapped the first two lines, making it sound as if Eva wanted all the credit for herself."
+      },
+      {
+        "heading": "Another audience",
+        "story": "You pull Karl’s feature from the running order. Lena reads the receipt, raises an eyebrow and puts on her headphones. At eight sharp the red light comes on.\n\n“Here is Christmas Night, sung by Eva Winter. The music was written by Marta Stein.”\n\nThrough the glass you see Karl shrug into his coat. He leaves the cake behind. Only when the final chord hangs suspended in the air do you let out your breath.\n\nThe listeners’ line flashes. “This is Nora Stein. I’ve seen nearly ninety Christmases. And today I heard my mother’s name on the radio for the very first time.”\n\nNora sent a box to the station a week ago. Somewhere inside is a lead that could prove Eva meant to keep her promise. “Karl’s always getting things muddled. I left him a clue in the beginnings of the lines on the card. He does love a puzzle.”\n\nBeside the cake under the dome sit three little tins and a card.\n\nI miss those winters.\nCold enough to turn the lake to glass.\nEven our shadows could skate.",
+        "question": "Which tin did Nora mean?",
+        "options": [
+          "The one with a pine tree",
+          "The one with skates on a frozen lake",
+          "The one with a steaming teapot"
+        ],
+        "answer": 1,
+        "hint": "Read the first letter of each line on the card from top to bottom.",
+        "reveal": "The initials spell ICE. Inside the tin with the skates is a little key. Its tag bears the number of the old publisher’s cabinet in the archive."
+      },
+      {
+        "heading": "The first Monday",
+        "story": "This time Lena follows you downstairs. She hands you a slice of cake on a napkin. “It’s a prop, by the way,” she says as the suspiciously light slice nearly flies out of your hand. “For the publicity shot.” She breaks off a piece herself. “I thought you were the one person here I wouldn’t have to tell.”\n\nThe publisher’s cabinet holds letter books where the office kept copies of every outgoing letter. Marta later worked for the publisher. That explains why Nora still had the key. On the tag you spot a faded note.\n\n“Eva at the office. First Monday in January 1955. Sent off her request two working days later. M.”\n\nA calendar is pasted inside the lid. January 1 fell on a Saturday. At this office Monday through Friday counted as working days. Nobody had a day off in the first full week. The letters are filed by the date they went out, each day in a separate envelope.",
+        "question": "Which envelope do you need?",
+        "options": [
+          "Wednesday, January 5",
+          "Tuesday, January 4",
+          "Wednesday, January 12"
+        ],
+        "answer": 0,
+        "hint": "Start counting the day after the visit. The first Monday was January 3.",
+        "reveal": "Tuesday was the first working day after the visit. Wednesday was the second. The envelope for January 5 contains Eva’s request to change the label. The one thing missing from the copy is the attachment with the new wording."
+      },
+      {
+        "heading": "Wet ink",
+        "story": "“What’s that stain?” Lena holds the sheet up to the desk lamp. A semicircle of green ink shows along the top edge. A few fibers of red thread still cling to the paper.\n\nBehind the letter books lie the proofs of the record labels. The printer sent back exactly one copy of each design. The publisher stitched the chosen proof straight onto the request with thread, even before the ink dried.\n\nThree designs for Christmas Night lie before you. All have the same pair of tiny holes near the top. Each still has a scrap of its original thread. On the back is the number of the printing plate. A thin layer of protective tissue covers the front. You only want to peel back the right sheet.\n\nRed and green are the only ink colors. Only number 18 has a red semicircle. Exactly two designs have red thread, the third has blue. Numbers 18 and 19 share the same thread color.\n\nSomeone has drawn a heavy pencil circle around number 17.",
+        "question": "Which proof was attached to Eva’s request?",
+        "options": [
+          "Number 17",
+          "Number 18",
+          "Number 19"
+        ],
+        "answer": 2,
+        "hint": "There’s no way of dating the pencil mark. Which two traces did the proof leave on the request itself?",
+        "reveal": "The matching threads on 18 and 19 must be red because blue appears only once. But 18 has red ink. Only number 19 matches both ink and thread. Beneath the tissue are the words “Lyrics by Eva Winter · Music by Marta Stein.” Eva put her promise in writing. Why does the studio record still have the old label?"
+      },
+      {
+        "heading": "The silent year",
+        "story": "In the bottom drawer you find the pressing plant’s order book. It smells of damp wool. Then again, that might be Lena, who has draped her damp scarf around her shoulders.\n\nThere are three entries under “Christmas Night.”\n\nDecember 1954 · 40 copies pressed for radio stations, all delivered.\nJanuary 1955 · Label 19 mandatory from the next pressing.\nFebruary 1955 · Order for 500 copies canceled in full.\n\nA note below confirms these were all the orders ever placed for this recording. Records already delivered were never relabeled.\n\n“So we could have broadcast a scandal,” Lena says. “Or a Christmas story where your grandmother puts everything right.” She closes the book. Upstairs the weather forecast is already on. There are twenty seconds left for a follow-up before the news.\n\nYou look at the three possible announcements Lena types on her phone on the stairs. Only one of them is supported by the paperwork.",
+        "question": "What can Lena say with confidence?",
+        "options": [
+          "The publisher had all the corrected records destroyed.",
+          "The correction was approved, but there was no further pressing.",
+          "Eva paid for the correction out of her own pocket."
+        ],
+        "answer": 1,
+        "hint": "Separate a purchase order from the records actually made. Does anything say who paid the bill?",
+        "reveal": "Only the forty December copies were pressed. The later order was canceled. Nothing shows that any copies were destroyed or that Eva paid for the change."
       }
     ],
-    "ending": "You pull Karl’s feature from the running order. The red light comes on. Lena looks at you through the glass. You put the receipt on her desk beside a sentence you’ve just scrawled on the back of the schedule.\n\n“Here is Christmas Night, sung by Eva Winter. The music was written by Marta Stein.”\n\nFor the first time you let the recording play all the way through. The final chord hangs in the air like a sentence someone might yet answer. Then the needle lifts.\n\nDid Eva ever try to keep her promise? You don’t know. In January you’ll go through the publisher’s letters. Tonight the editorial team will get both versions of the conversation and your account of the switch.\n\nJust after eight Ruth sends a photo from the tram. Two words, traced with a fingertip on the misted glass. “Finally, Marta.”"
+    "ending": "Lena has seven seconds left when she finishes the explanation. “Ms. Stein,” she says into the microphone, “if you’re still listening, we’d love to do a program about your mother in the new year.”\n\nThe news theme has barely started when the line flashes again. Nora wants to know if she can bring the piano too. It’s on wheels.\n\nYou leave both versions of the conversation, the documents and your account of the switch in the editor’s tray. Then you go back into the studio. Beside the cake lies a tiny white crumb. You slip it into Lena’s coat pocket.\n\nJust after nine Ruth sends a photo from the tram. Two words, traced with a fingertip on the misted glass. “Finally, Marta.”"
   }
 }

@@ -1,4 +1,5 @@
 """Generate one self-contained offline edition from the three bilingual stories."""
+import base64
 import json
 from pathlib import Path
 
@@ -9,21 +10,33 @@ for name in ("kids", "fantasy", "adults"):
     assert set(story) == {"de", "en"}
     for translation in story.values():
         assert all(translation[key].strip() for key in ("title", "tag", "blurb", "ending"))
-        assert len(translation["scenes"]) == 4
+        assert len(translation["scenes"]) == 8
         for scene in translation["scenes"]:
             assert len(scene["options"]) == len(set(scene["options"])) == 3
             assert 0 <= scene["answer"] < 3
             assert all(scene[key].strip() for key in ("heading", "story", "question", "hint", "reveal"))
     assert [s["answer"] for s in story["de"]["scenes"]] == [s["answer"] for s in story["en"]["scenes"]]
     stories[name] = story
-data = json.dumps(stories, ensure_ascii=False).replace("<", "\\u003c")
-template = (root / "template.html").read_text(encoding="utf-8")
-(root / "index.html").write_text(template.replace("__STORIES__", data), encoding="utf-8")
-
-# The free sample contains only the first children's scene.
 def encode(data):
     return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
 
+
+def images(editions):
+    return {
+        name: "data:image/jpeg;base64," + base64.b64encode(
+            (root / "art" / (name + ".jpg")).read_bytes()
+        ).decode("ascii")
+        for name in editions
+    }
+
+
+template = (root / "template.html").read_text(encoding="utf-8")
+(root / "index.html").write_text(
+    template.replace("__STORIES__", encode(stories)).replace("__ART__", encode(images(stories))),
+    encoding="utf-8",
+)
+
+# The free sample contains only the first children's scene.
 sample = {}
 for lang, translation in stories["kids"].items():
     sample[lang] = {
@@ -39,7 +52,7 @@ for lang, translation in stories["kids"].items():
         ),
     }
 (root / "spielprobe.html").write_text(
-    template.replace("__STORIES__", encode({"kids": sample})).replace(
+    template.replace("__STORIES__", encode({"kids": sample})).replace("__ART__", encode(images(("kids",)))).replace(
         'title: "Weihnachten mit einem Rätsel"', 'title: "Weihnachten mit einem Rätsel · Spielprobe"'
     ).replace('title: "A Christmas Mystery"', 'title: "A Christmas Mystery · Preview"')
     .replace("Im Lesemodus könnt ihr die vollständige Geschichte mit Auflösung lesen.",
