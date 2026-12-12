@@ -1,0 +1,122 @@
+{
+  "de": {
+    "title": "Der Stern im Nachtzug",
+    "tag": "Weihnachten · Ab 6 Jahren",
+    "blurb": "Noch eine Stunde bis zum Weihnachtsläuten. Hilf Juna und Oma Ada, den goldenen Stern der Bahnhofsuhr zu finden.",
+    "scenes": [
+      {
+        "heading": "Das leere Türchen",
+        "story": "Pling! Ein Tropfen fiel durchs Dach des Bahnhofsturms in Junas Tasse. Plong! Schon wieder einer. „Unsere Uhr macht heute Musik“, sagte Juna.\n\nOma Ada öffnete das kleine Türchen über der Uhr. Dahinter war es leer. „Ach du dicke Schneeflocke! Ich habe den echten Stern mit den beiden Kopien in den Nachtzug geschickt!“\n\nDraußen warteten schon die ersten Kinder. An jedem Heiligabend um sechs kam der goldene Stern aus dem Türchen und tanzte einmal im Kreis.\n\nAm Schalter zeigte Emil ihnen die Packliste. „Jeder Stern hat eine eigene Schachtel. Die beiden Kopien wiegen gleich viel. Der echte Stern ist schwerer. Seht mal, ich habe nur die Gewichte der Sterne als kleine Punkte aufgemalt.“",
+        "question": "Welche Schachtel enthält den echten Stern?",
+        "options": [
+          "Blau · ● ●",
+          "Rot · ● ● ● ●",
+          "Grün · ● ●"
+        ],
+        "answer": 1,
+        "hint": "Je schwerer die Schachtel, desto mehr Punkte.",
+        "reveal": "Vier Punkte hat nur die rote Schachtel. Emil zeigte auf den Zug. „Den Gepäckwagen erwischen wir noch!“"
+      },
+      {
+        "heading": "Krümel im Gepäckwagen",
+        "story": "Ruben nähte gerade einen Knopf an seine Uniform. „Die rote Schachtel hat Frau Lenz abgeholt. Darin waren auch ihre Mandelkekse.“\n\nEr klopfte sich ein paar Krümel vom Bauch. „Sie hat mir einen geschenkt. Oder zwei.“\n\nAuf seinem Zettel stand, wo die Bäckerin jetzt war. Aber ausgerechnet auf der Nummer ihres Marktstands klebte ein dicker Klecks Schokolade.\n\n„Ich weiß noch, dass ihr Stand genau zwischen Stand sechs und Stand acht liegt“, sagte Ruben. „Die Stände stehen alle in einer Reihe, schön der Reihe nach.“",
+        "question": "Zu welchem Stand laufen Juna und Ada?",
+        "options": [
+          "Stand 5",
+          "Stand 9",
+          "Stand 7"
+        ],
+        "answer": 2,
+        "hint": "Zähle ab sechs einen Schritt weiter.",
+        "reveal": "Sechs, sieben, acht! Am siebten Stand lagen unter einer Zeitung drei dicke Hefte voller Noten."
+      },
+      {
+        "heading": "Die versteckte Tür",
+        "story": "„Da sind ja unsere Noten!“ Lilli kam mit ihrem Kontrabass um die Ecke. Unter ihrer Mütze blitzte ein Stück Papierkrone hervor.\n\n„Frau Lenz verteilt im Probenraum Kekse“, sagte sie. „Geht zu den drei Türen unter dem Turm. Unsere Tür hat einen runden Griff und kein Fenster.“\n\nJuna und Ada stapften los. An der ersten Tür hing ein runder Messingknauf. Die zweite Tür hatte auch so einen Knauf, aber durch ihr kleines Fenster sah Juna nur Besen. An der dritten Tür gab es bloß einen eckigen Griff.",
+        "question": "Welche Tür führt zum Probenraum?",
+        "options": [
+          "Die erste",
+          "Die zweite",
+          "Die dritte"
+        ],
+        "answer": 0,
+        "hint": "Die Tür mit den Besen hat ein Fenster. Welche andere Tür hat einen runden Griff?",
+        "reveal": "An der ersten Tür drehte Juna den Knauf. Ein ganzer Chor sang ihr „O Tannenbaum“ entgegen."
+      },
+      {
+        "heading": "Ein kleines Stück Gold",
+        "story": "„Endlich!“ Frau Lenz hob den Stern aus der roten Schachtel. „Ich dachte schon, ich soll den mit Schokolade überziehen!“\n\nAn einer Zacke fehlte eine winzige Ecke. „Da ist meiner Schwester Mara die Feile abgerutscht“, sagte Ada. „Sie hat den Stern gebaut. Ich wollte ihn ins Museum schicken, damit endlich alle ihren Namen erfahren.“\n\n„Ich hab eine Idee!“ Juna schnappte sich Papier und einen Stift. „Aber zuerst muss der Stern tanzen.“\n\nIm Turm zeigte Ada auf das Rad für den Sterntanz. „Der kurze Zeiger muss auf die Zacke mit der Kerbe zeigen.“ Die Kerbe war unten. Der Zeiger stand oben.",
+        "question": "Wie weit muss Ada das Rad drehen, damit der Zeiger nach unten zeigt?",
+        "options": [
+          "Eine Vierteldrehung",
+          "Eine halbe Drehung",
+          "Eine ganze Drehung"
+        ],
+        "answer": 1,
+        "hint": "Fahre mit dem Finger vom höchsten Punkt eines Kreises am Rand entlang bis ganz nach unten.",
+        "reveal": "Nach einer halben Runde zeigt der Zeiger genau nach unten. Klick! Der Stern saß fest."
+      }
+    ],
+    "ending": "Beim ersten Glockenschlag flog das Türchen auf. Der Stern tanzte. Ein goldener Lichtfleck hüpfte von Lillis Papierkrone bis auf Adas Nasenspitze.\n\nAm Turmfenster hing jetzt ein Schild. Juna hatte die Buchstaben so groß gemalt, dass sogar Ruben sie vom Bahnsteig aus lesen konnte.\n\n„Diesen Stern hat Mara gebaut.“\n\nVon unten rief Lilli „Danke, Mara!“ und der ganze Chor rief es noch einmal. Ada drückte Junas Hand.\n\nDann hörten sie aus der Ecke ein leises Pling. Juna kicherte. „Fast hätte ich die Zugabe vergessen.“ Sie holte eine zweite Tasse."
+  },
+  "en": {
+    "title": "The Star on the Night Train",
+    "tag": "Christmas · Ages 6+",
+    "blurb": "One hour until the Christmas bells ring. Help Juna and Grandma Ada find the golden star of the station clock.",
+    "scenes": [
+      {
+        "heading": "The empty little door",
+        "story": "Ping! A drop fell through the station tower roof into Juna’s cup. Plonk! Another one. “Our clock is making music today,” said Juna.\n\nGrandma Ada opened the little door above the clock face. It was empty. “Oh, snowflakes! I sent the real star off on the night train with the two copies!”\n\nOutside, the first children were already waiting. Every Christmas Eve at six, the golden star came out of that door and danced in a circle.\n\nAt the ticket window, Emil showed them the packing list. “Each star has its own box. The two copies weigh the same. The real star is heavier. Look, I drew little dots to show the weight of each star on its own.”",
+        "question": "Which box holds the real star?",
+        "options": [
+          "Blue · ● ●",
+          "Red · ● ● ● ●",
+          "Green · ● ●"
+        ],
+        "answer": 1,
+        "hint": "The heavier the box, the more dots it gets.",
+        "reveal": "Only the red box has four dots. Emil pointed to the train. “We can still catch the baggage car!”"
+      },
+      {
+        "heading": "Crumbs in the baggage car",
+        "story": "Ruben was sewing a button onto his uniform. “Mrs. Lenz picked up the red box. Her almond cookies were in it too.”\n\nHe brushed some crumbs off his tummy. “She gave me one. Or two.”\n\nHis note said where the baker had gone. But a big blob of chocolate covered the number of her market stall.\n\n“I remember her stall is right between stalls six and eight,” said Ruben. “The stalls are all in a row, in number order.”",
+        "question": "Which stall should Juna and Ada run to?",
+        "options": [
+          "Stall 5",
+          "Stall 9",
+          "Stall 7"
+        ],
+        "answer": 2,
+        "hint": "Count one step forward from six.",
+        "reveal": "Six, seven, eight! At the seventh stall, three thick books of music lay under a newspaper."
+      },
+      {
+        "heading": "The hidden door",
+        "story": "“There’s our music!” Lilli came around the corner with her double bass. A little paper crown peeked out from under her hat.\n\n“Mrs. Lenz is handing out cookies in the rehearsal room,” she said. “Find the three doors under the tower. Ours has a round handle and no window.”\n\nJuna and Ada trudged off. The first door had a round brass knob. The second had one too, but all Juna could see through its little window were brooms. The third door had just a square handle.",
+        "question": "Which door leads to the rehearsal room?",
+        "options": [
+          "The first",
+          "The second",
+          "The third"
+        ],
+        "answer": 0,
+        "hint": "The broom cupboard has a window. Which other door has a round handle?",
+        "reveal": "Juna turned the first knob. A whole choir greeted her with “O Christmas Tree.”"
+      },
+      {
+        "heading": "A tiny bit of gold",
+        "story": "“At last!” Mrs. Lenz lifted the star out of the red box. “I was beginning to think I was supposed to dip it in chocolate!”\n\nA tiny corner was missing from one point. “That’s where my sister Mara’s file slipped,” said Ada. “She made the star. I wanted to send it to the museum so everyone would finally learn her name.”\n\n“I have an idea!” Juna grabbed a pen and some paper. “But first the star needs to dance.”\n\nUp in the tower, Ada pointed to the wheel that made the star dance. “The little arrow must point to the tip with the notch.” The notch was at the bottom. The arrow pointed straight up.",
+        "question": "How far should Ada turn the wheel to make the arrow point down?",
+        "options": [
+          "A quarter turn",
+          "A half turn",
+          "A full turn"
+        ],
+        "answer": 1,
+        "hint": "Trace the edge of a circle from the very top to the very bottom with your finger.",
+        "reveal": "Halfway around, the arrow points straight down. Click! The star was in place."
+      }
+    ],
+    "ending": "At the first chime, the little door flew open. The star danced. A spot of golden light skipped from Lilli’s paper crown to the tip of Ada’s nose.\n\nA sign now hung in the tower window. Juna had drawn the letters so big that even Ruben could read them from the platform.\n\n“Mara made this star.”\n\n“Thank you, Mara!” called Lilli from below. The whole choir echoed her words. Ada squeezed Juna’s hand.\n\nThen came a quiet ping from the corner. Juna giggled. “I nearly forgot the encore.” She went to get a second cup."
+  }
+}

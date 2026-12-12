@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weihnachtsfälle</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6efdf;color:#252a32;font:17px/1.6 system-ui}
+main{width:min(100% - 28px,650px);margin:24px auto 50px}
+header{background:#173830;color:#fff4dc;border-radius:20px;padding:24px}
+h1,h2{font-family:Georgia,serif;line-height:1.16}h1{font-size:clamp(34px,8vw,56px);margin:12px 0}
+h2:focus{outline:none}header p{margin:8px 0}article{background:#fffaf0;border:1px solid #d5c6a9;border-radius:16px;margin:14px 0;padding:16px}
+button{font:inherit;background:#173830;color:#fff4dc;border:1px solid currentColor;border-radius:15px;min-height:44px;padding:8px 14px;cursor:pointer}
+[data-edition=fantasy] header,[data-edition=fantasy] button{background:#362951}
+[data-edition=adults] header,[data-edition=adults] button{background:#552636}
+button:focus-visible,summary:focus-visible{outline:3px solid #b8610e;outline-offset:3px}
+#toolbar,#options{display:flex;flex-wrap:wrap;gap:8px}
+#toolbar{margin-bottom:18px}#options{flex-direction:column;align-items:stretch}
+#options button{text-align:left}#options button:disabled{opacity:.6;cursor:default}
+#result:not(:empty),aside{background:#efe4cc;border-left:4px solid #906635;padding:12px;margin:16px 0}
+summary{cursor:pointer;padding:7px 0}footer{margin-top:24px}
+</style>
+<main>
+<header>
+<div id="toolbar"><button id="lang" type="button"></button><button id="home" type="button" hidden></button></div>
+<p id="tag"></p>
+<h1 id="title" tabindex="-1"></h1>
+<p id="blurb"></p>
+</header>
+<section id="content"></section>
+</main>
+<script>
+const stories = __STORIES__;
+const strings = {
+  de: {
+    title: "Weihnachten mit einem Rätsel", tag: "Geschichten zum Lesen und Miträtseln",
+    intro: "Wählt einen Fall und gebt ein Handy herum. Eine Person liest vor, alle beraten gemeinsam. Im Lesemodus könnt ihr die vollständige Geschichte mit Auflösung lesen.",
+    play: "Zusammen spielen", read: "Geschichte lesen", home: "Zur Auswahl",
+    hint: "Hinweis ansehen", wrong: "Diese Spur führt noch nicht weiter. Lest die Szene erneut oder öffnet den Hinweis.",
+    next: "Zur nächsten Szene", finish: "Zum Schluss", ending: "Auflösung", scene: "Szene",
+    again: "Fall erneut spielen",
+  },
+  en: {
+    title: "A Christmas Mystery", tag: "Stories to read or solve together",
+    intro: "Choose a case and share one phone. One person reads aloud and everyone can help solve the clues. Reading mode includes the full story and its ending.",
+    play: "Play together", read: "Read the story", home: "Back to stories",
+    hint: "Show a hint", wrong: "That clue does not lead you there. Read the scene again or open the hint.",
+    next: "Next scene", finish: "Read the ending", ending: "The ending", scene: "Scene",
+    again: "Play again",
+  },
+};
+const el = id => document.getElementById(id);
+let language = navigator.language.startsWith("de") ? "de" : "en";
+let edition = null;
+let mode = "home";
+let step = 0;
+let solved = false;
+let tried = new Set();
+
+function add(parent, name, text, id) {
+  const node = document.createElement(name);
+  if (text) node.textContent = text;
+  if (id) node.id = id;
+  parent.append(node);
+  return node;
+}
+function paragraphs(parent, text) {
+  for (const paragraph of text.split(/\n\s*\n/)) add(parent, "p", paragraph);
+}
+function button(parent, text, action, id) {
+  const control = add(parent, "button", text, id);
+  control.type = "button";
+  control.addEventListener("click", action);
+  return control;
+}
+function advanceFocus() {
+  render();
+  el("title").focus();
+  window.scrollTo(0, 0);
+}
+function start(key, selectedMode) {
+  edition = key;
+  mode = selectedMode;
+  step = 0;
+  solved = false;
+  tried = new Set();
+  advanceFocus();
+}
+function renderReading(content, story, labels) {
+  for (const scene of story.scenes) {
+    const article = add(content, "article");
+    add(article, "h2", scene.heading);
+    paragraphs(article, scene.story);
+    paragraphs(article, scene.reveal);
+  }
+  const ending = add(content, "article");
+  add(ending, "h2", labels.ending);
+  paragraphs(ending, story.ending);
+}
+function renderPlay(content, story, labels) {
+  const article = add(content, "article");
+  if (step === story.scenes.length) {
+    add(article, "h2", labels.ending);
+    paragraphs(article, story.ending);
+    button(article, labels.again, () => start(edition, "play"));
+    return;
+  }
+  const scene = story.scenes[step];
+  add(article, "p", `${labels.scene} ${step + 1} / ${story.scenes.length}`);
+  add(article, "h2", scene.heading);
+  paragraphs(article, scene.story);
+  add(article, "h2", scene.question);
+  const options = add(article, "div", null, "options");
+  const result = add(article, "div", null, "result");
+  result.setAttribute("role", "status");
+  function showSolution() {
+    options.querySelectorAll("button").forEach(control => control.disabled = true);
+    result.replaceChildren();
+    paragraphs(result, scene.reveal);
+    button(result, step + 1 === story.scenes.length ? labels.finish : labels.next, () => {
+      step++;
+      solved = false;
+      tried = new Set();
+      advanceFocus();
+    }, "next").focus();
+  }
+  scene.options.forEach((text, index) => {
+    const option = button(options, text, () => {
+      if (index === scene.answer) {
+        solved = true;
+        showSolution();
+      } else {
+        tried.add(index);
+        option.disabled = true;
+        result.textContent = labels.wrong;
+        options.querySelector("button:enabled").focus();
+      }
+    });
+    option.disabled = tried.has(index);
+  });
+  const hint = add(article, "details");
+  add(hint, "summary", labels.hint);
+  paragraphs(hint, scene.hint);
+  if (solved) showSolution();
+  else if (tried.size) result.textContent = labels.wrong;
+}
+function render() {
+  const labels = strings[language];
+  const story = edition ? stories[edition][language] : null;
+  document.documentElement.lang = language;
+  document.body.dataset.edition = edition || "";
+  el("lang").textContent = language === "de" ? "English" : "Deutsch";
+  el("lang").lang = language === "de" ? "en" : "de";
+  el("home").textContent = labels.home;
+  el("home").hidden = !edition;
+  el("tag").textContent = story?.tag || labels.tag;
+  el("title").textContent = story?.title || labels.title;
+  document.title = el("title").textContent;
+  el("blurb").textContent = story?.blurb || labels.intro;
+  const content = el("content");
+  content.replaceChildren();
+  if (mode === "home") {
+    for (const [key, translations] of Object.entries(stories)) {
+      const current = translations[language];
+      const card = add(content, "article", null, key);
+      add(card, "h2", current.title);
+      add(card, "p", current.tag);
+      add(card, "p", current.blurb);
+      const actions = add(card, "div");
+      actions.style.display = "flex";
+      actions.style.flexWrap = "wrap";
+      actions.style.gap = "8px";
+      button(actions, labels.play, () => start(key, "play"));
+      button(actions, labels.read, () => start(key, "read"));
+    }
+  } else if (mode === "read") renderReading(content, story, labels);
+  else renderPlay(content, story, labels);
+}
+el("home").addEventListener("click", () => start(null, "home"));
+el("lang").addEventListener("click", () => {
+  language = language === "de" ? "en" : "de";
+  render();
+});
+render();
+</script>
+</html>

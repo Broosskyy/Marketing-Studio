@@ -1,0 +1,90 @@
+{
+  "de": {
+    "title": "Die Laterne aus Winterlicht",
+    "tag": "Weihnachtsmärchen · 4 Rätsel",
+    "blurb": "Am Heiligen Abend fällt das Licht aus dem Leuchtturm. Mit einem winzigen Wal in der Manteltasche suchst du einen Weg, die Schiffe nach Hause zu holen.",
+    "scenes": [
+      {
+        "heading": "Ein Wal im Waschbecken",
+        "story": "Es ist Heiligabend. Du spülst gerade das Mehl von den Händen, als ein winziger Wal aus dem Wasserhahn plumpst. Er trägt einen gestrickten Schal. Den kennst du. Deine Schwester Liv strickt immer eine gelbe Reihe dazwischen, wenn ihr die blaue Wolle ausgeht.\n\n„Ich heiße Bo“, sagt der Wal. „Liv schickt mich. Die Fähre fährt seit einer Stunde im Kreis!“ Draußen ist der Leuchtturm dunkel. Nur alle paar Atemzüge streicht ein dünner grüner Schimmer über die Klippen. Das Winterlicht ist entwichen.\n\nDu steckst Bo in die feuchte Manteltasche und rennst zum Turm. Auf der Tür sind drei kleine Glocken aus Glas. Darunter hat jemand in den Reif geschrieben: „Spiel den Abfahrtsruf der Fähre. Drei Töne. Jeder genau einmal. Tief kommt vor hoch. Der mittlere Ton kommt direkt nach hoch.“",
+        "question": "In welcher Reihenfolge schlägst du die Glocken an?",
+        "options": ["Tief – mittel – hoch", "Tief – hoch – mittel", "Hoch – mittel – tief"],
+        "answer": 1,
+        "hint": "Hoch und mittel bilden zusammen ein Paar. Wo passt tief noch hin?",
+        "reveal": "Beim letzten Ton summt das Glas in deiner Hand. Aus dem Schloss wächst ein Schlüssel aus Eis. Er dreht sich von selbst."
+      },
+      {
+        "heading": "Der Riss im Glas",
+        "story": "Oben auf der Wendeltreppe steht eine Laterne, groß wie ein Puppenhaus. Eine Scheibe ist gesprungen. Auf dem Boden liegen grüne Lichttropfen, die bei jedem Schritt vor deinen Schuhen davonspringen.\n\n„Es friert“, flüstert Bo. „Winterlicht braucht ein dichtes Haus.“ Im Schrank lehnen drei Ersatzscheiben aus Zauberglas. Du kannst sie kürzen, aber keine Stücke aneinanderkleben. Jede Scheibe muss die Öffnung in einem Stück bedecken.\n\nDas Loch ist sechs Finger breit und vier Finger hoch. Der Rahmen braucht ringsum einen zusätzlichen Finger Glas, auch oben und unten. Bo streckt seine Flosse aus. „Falls du noch einen Finger brauchst.“",
+        "question": "Welche Scheibe reicht einschließlich Rand?",
+        "options": ["7 × 7 Finger", "9 × 5 Finger", "8 × 6 Finger"],
+        "answer": 2,
+        "hint": "Zähle zur Breite einen Finger links und einen rechts dazu. Mach es bei der Höhe genauso.",
+        "reveal": "Die Scheibe passt genau. Ein grüner Tropfen späht durch das Glas. Dann saust er die Treppe hinunter. Die anderen folgen ihm wie eine Schar aufgeregter Küken."
+      },
+      {
+        "heading": "Die Spur der grünen Füße",
+        "story": "Unten ist aus jedem Tropfen ein winziger leuchtender Fußabdruck geworden. Die Spur führt auf eine Terrasse mit neun quadratischen Fliesen. Dahinter hebt und senkt sich das schwarze Meer.\n\nIhr startet auf der Fliese in der Mitte. Du blickst zum Meer. So liegen die Fliesen vor dir, von der Meerseite bis zur Turmseite:\n\nStern · Muschel · Fisch\nFeder · Start · Herz\nBoot · Anker · Mond\n\nBo liest die Spur im Schnee. „Geh eine Fliese nach links, eine zum Meer, zwei nach rechts und eine zurück zum Turm. Schau dabei immer zum Meer.“ Unter der letzten Fliese hörst du ein leises Niesen.",
+        "question": "Welche Fliese hebst du an?",
+        "options": ["Herz", "Fisch", "Mond"],
+        "answer": 0,
+        "hint": "Nach den beiden Schritten nach rechts bist du beim Fisch. Es fehlt noch ein Schritt.",
+        "reveal": "Unter dem Herz kauert das ganze Winterlicht. Es hat die Gestalt eines grünen Fuchses angenommen. An seinem Schwanz hängen Eiszapfen. Bo wickelt ihm Livs Schal um die Pfoten."
+      },
+      {
+        "heading": "Was der Fuchs hört",
+        "story": "Du trägst den Fuchs hinauf. In der warmen Laterne rollt er sich zusammen. Ein grüner Strahl tastet über das Wasser. Drei Schiffe antworten mit ihren Hörnern. Welches davon ist Livs Fähre?\n\n„Die Fähre hat zwei Hörner“, sagt Bo. „Sie antwortet mit genau fünf Tönen. Der tiefe Ton kommt einmal öfter als der hohe. Zwei tiefe Töne direkt hintereinander schafft das alte Horn nicht.“\n\nDu hörst die Schiffe noch einmal. Der Fuchs stellt die Ohren auf. Sobald du ihm die richtige Richtung zeigst, kann er einen Lichtweg bis zur Fähre legen.",
+        "question": "Von wo kommt der Ruf der Fähre?",
+        "options": ["Links · tief, tief, hoch, tief, hoch", "Mitte · hoch, tief, hoch, tief, hoch", "Rechts · tief, hoch, tief, hoch, tief"],
+        "answer": 2,
+        "hint": "Du suchst drei tiefe und zwei hohe Töne. Zwischen zwei tiefen muss immer ein hoher liegen.",
+        "reveal": "Der Fuchs schüttelt sich. Tausend grüne Funken springen über die Wellen nach rechts. In der Ferne taucht der gelbe Bug der Fähre auf."
+      }
+    ],
+    "ending": "Als die Fähre anlegt, steht Liv mit einer einzigen Stricknadel im Haar an der Reling. „Habt ihr vielleicht meine zweite gesehen?“ Bo zieht sie aus dem Schal. „Mein Ruder“, sagt er ein bisschen verlegen.\n\nDie beiden anderen Schiffe folgen der Fähre in den Hafen. Aus den Häusern kommen Menschen mit heißen Töpfen und Klappstühlen. Ihr esst euer Weihnachtsessen auf dem Steg. Für Bo gibt es eine Untertasse voll Wasser mit einem winzigen Krümel Zimtstern am Rand.\n\nSpäter steigt ihr noch einmal zum Leuchtturm hinauf. Hinter der neuen Scheibe schläft der Fuchs. Mit jedem Atemzug wird der Himmel grün und wieder dunkel. Liv nimmt die Nadeln und strickt ihm eine Decke. Diesmal geht ihr die gelbe Wolle aus.\n\nSeitdem zieht sich in jeder Weihnachtsnacht ein einzelner blauer Streifen durch das Winterlicht."
+  },
+  "en": {
+    "title": "The Lantern of Winter Light",
+    "tag": "Christmas fairy tale · 4 puzzles",
+    "blurb": "On Christmas Eve the lighthouse goes dark. With a tiny whale in your coat pocket, can you find a way to bring the ships home?",
+    "scenes": [
+      {
+        "heading": "A whale in the sink",
+        "story": "It’s Christmas Eve. You’re washing flour off your hands when a tiny whale tumbles out of the tap. He’s wearing a knitted scarf. You’d know that scarf anywhere. Your sister Liv always knits a row of yellow when she runs out of blue yarn.\n\n“I’m Bo,” says the whale. “Liv sent me. The ferry’s been going round in circles for an hour!” Outside, the lighthouse is dark. Every few breaths, a faint green glow sweeps over the cliffs. The winter light has escaped.\n\nYou tuck Bo into your damp coat pocket and run to the tower. Three little glass bells hang on the door. Someone has written in the frost beneath them. “Play the ferry’s departure call. Three notes. Use each one exactly once. Low comes before high. The middle note comes immediately after high.”",
+        "question": "In what order do you ring the bells?",
+        "options": ["Low – middle – high", "Low – high – middle", "High – middle – low"],
+        "answer": 1,
+        "hint": "High and middle belong together, in that order. Where can low fit?",
+        "reveal": "On the last note, the glass hums in your hand. A key of ice grows out of the lock and turns all by itself."
+      },
+      {
+        "heading": "The cracked pane",
+        "story": "At the top of the spiral staircase stands a lantern the size of a doll’s house. One pane is cracked. Green drops of light scatter across the floor, darting away from your shoes with every step.\n\n“It’s cold,” Bo whispers. “Winter light needs a snug home.” Three spare panes of enchanted glass lean against the inside of a cupboard. You can trim them, but you can’t stick pieces together. One pane must cover the entire opening.\n\nThe gap is six fingers wide and four fingers high. The frame needs an extra finger of glass on every side, including the top and bottom. Bo sticks out a flipper. “In case you’re short a finger.”",
+        "question": "Which pane is big enough to fit the frame?",
+        "options": ["7 × 7 fingers", "9 × 5 fingers", "8 × 6 fingers"],
+        "answer": 2,
+        "hint": "Add a finger to the width on the left and another on the right. Do the same for the height.",
+        "reveal": "The pane fits perfectly. One green drop peeks through the glass. Then it shoots down the stairs. The others hurry after it like a flock of excited chicks."
+      },
+      {
+        "heading": "Little green footprints",
+        "story": "Downstairs, each drop has turned into a tiny glowing footprint. The trail leads onto a terrace paved with nine square tiles. Beyond it, the black sea rises and falls.\n\nYou start on the centre tile, facing the sea. Here’s how the tiles look from where you stand, starting with the row nearest the water.\n\nStar · Shell · Fish\nFeather · Start · Heart\nBoat · Anchor · Moon\n\nBo reads the trail in the snow. “Go one tile left, one towards the sea, two right and one back towards the tower. Keep facing the sea the whole time.” Under the last tile, you hear a tiny sneeze.",
+        "question": "Which tile do you lift?",
+        "options": ["Heart", "Fish", "Moon"],
+        "answer": 0,
+        "hint": "After the two steps to the right, you’re on the fish. You have one step left to take.",
+        "reveal": "All the winter light is huddled under the heart. It’s taken the shape of a green fox. Icicles hang from its tail. Bo wraps Liv’s scarf around its paws."
+      },
+      {
+        "heading": "What the fox hears",
+        "story": "You carry the fox upstairs. It curls up inside the warm lantern. A green beam feels its way across the water. Three ships answer with their horns. Which one is Liv’s ferry?\n\n“The ferry has two horns,” says Bo. “It answers with exactly five notes. It sounds the low note once more than the high one. The old horn can’t manage two low notes in a row.”\n\nYou listen again. The fox pricks up its ears. As soon as you point it in the right direction, it can lay a path of light all the way to the ferry.",
+        "question": "Where is the ferry calling from?",
+        "options": ["Left · low, low, high, low, high", "Centre · high, low, high, low, high", "Right · low, high, low, high, low"],
+        "answer": 2,
+        "hint": "You need three low notes and two high ones. A high note must separate each pair of low notes.",
+        "reveal": "The fox gives itself a shake. A thousand green sparks leap across the waves to the right. In the distance, the yellow bow of the ferry comes into view."
+      }
+    ],
+    "ending": "When the ferry docks, Liv stands at the rail with a single knitting needle in her hair. “Have you seen my other needle?” Bo pulls it out of the scarf. “My oar,” he says, looking a little sheepish.\n\nThe other two ships follow the ferry into the harbour. People come out of their houses carrying steaming pots and folding chairs. You eat Christmas dinner on the pier. Bo gets a saucer of water with a tiny crumb of cinnamon biscuit on the rim.\n\nLater, you climb the lighthouse stairs together. The fox is asleep behind the new pane. With each breath the sky turns green, then dark again. Liv picks up her needles and knits the fox a blanket. This time she runs out of yellow yarn.\n\nAnd that’s why, every Christmas Eve, a single blue stripe runs through the winter light."
+  }
+}
