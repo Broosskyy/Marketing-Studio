@@ -43,7 +43,8 @@ const strings = {
     play: "Zusammen spielen", read: "Geschichte lesen", home: "Zur Auswahl",
     hint: "Hinweis ansehen", wrong: "Diese Spur führt noch nicht weiter. Lest die Szene erneut oder öffnet den Hinweis.",
     next: "Zur nächsten Szene", finish: "Zum Schluss", ending: "Auflösung", scene: "Szene",
-    again: "Fall erneut spielen",
+    again: "Fall erneut spielen", resume: "Fortsetzen", completed: "Auflösung ansehen",
+    recap: "Gelöste Spuren ansehen",
   },
   en: {
     title: "A Christmas Mystery", tag: "Stories to read or solve together",
@@ -51,7 +52,8 @@ const strings = {
     play: "Play together", read: "Read the story", home: "Back to stories",
     hint: "Show a hint", wrong: "That clue does not lead you there. Read the scene again or open the hint.",
     next: "Next scene", finish: "Read the ending", ending: "The ending", scene: "Scene",
-    again: "Play again",
+    again: "Play again", resume: "Resume", completed: "Read the ending",
+    recap: "Review solved clues",
   },
 };
 const el = id => document.getElementById(id);
@@ -61,6 +63,29 @@ let mode = "home";
 let step = 0;
 let solved = false;
 let tried = new Set();
+const saveKey = "christmas-mystery/v1/" + (Object.keys(stories).length === 1 ? "sample" : "full");
+const progress = Object.create(null);
+try {
+  const saved = JSON.parse(localStorage.getItem(saveKey) || "{}");
+  for (const [key, story] of Object.entries(stories)) {
+    const sceneCount = story.de.scenes.length;
+    const entry = saved?.[key];
+    if (Number.isInteger(entry?.step) && entry.step >= 0 && entry.step <= sceneCount) {
+      progress[key] = {step: entry.step, solved: entry.step < sceneCount && entry.solved === true};
+    }
+  }
+} catch {
+  // File browsers and private browsing may block storage. Play still works in this tab.
+}
+
+function saveProgress() {
+  progress[edition] = {step, solved};
+  try {
+    localStorage.setItem(saveKey, JSON.stringify(progress));
+  } catch {
+    // The current tab retains progress when persistent storage is unavailable.
+  }
+}
 
 function add(parent, name, text, id) {
   const node = document.createElement(name);
@@ -83,11 +108,12 @@ function advanceFocus() {
   el("title").focus();
   window.scrollTo(0, 0);
 }
-function start(key, selectedMode) {
+function start(key, selectedMode, saved) {
   edition = key;
   mode = selectedMode;
-  step = 0;
-  solved = false;
+  step = saved?.step ?? 0;
+  solved = saved?.solved ?? false;
+  if (mode === "play") saveProgress();
   tried = new Set();
   advanceFocus();
 }
@@ -109,11 +135,23 @@ function renderReading(content, story, labels) {
   add(ending, "h2", labels.ending);
   paragraphs(ending, story.ending);
 }
+function recap(content, story, labels) {
+  if (!step) return;
+  const details = add(content, "details", null, "recap");
+  add(details, "summary", labels.recap);
+  const list = add(details, "ol");
+  for (const scene of story.scenes.slice(0, step)) {
+    const item = add(list, "li");
+    add(item, "strong", scene.heading);
+    paragraphs(item, scene.reveal);
+  }
+}
 function renderPlay(content, story, labels) {
   const article = add(content, "article");
   if (step === story.scenes.length) {
     add(article, "h2", labels.ending);
     paragraphs(article, story.ending);
+    recap(article, story, labels);
     button(article, labels.again, () => start(edition, "play"));
     return;
   }
@@ -122,6 +160,7 @@ function renderPlay(content, story, labels) {
   add(article, "p", `${labels.scene} ${step + 1} / ${story.scenes.length}`);
   add(article, "h2", scene.heading);
   paragraphs(article, scene.story);
+  recap(article, story, labels);
   add(article, "h2", scene.question);
   const options = add(article, "div", null, "options");
   const result = add(article, "div", null, "result");
@@ -134,6 +173,7 @@ function renderPlay(content, story, labels) {
       step++;
       solved = false;
       tried = new Set();
+      saveProgress();
       advanceFocus();
     }, "next").focus();
   }
@@ -141,6 +181,7 @@ function renderPlay(content, story, labels) {
     const option = button(options, text, () => {
       if (index === scene.answer) {
         solved = true;
+        saveProgress();
         showSolution();
       } else {
         tried.add(index);
@@ -186,7 +227,11 @@ function render() {
       actions.style.display = "flex";
       actions.style.flexWrap = "wrap";
       actions.style.gap = "8px";
-      button(actions, labels.play, () => start(key, "play"));
+      const saved = progress[key];
+      const begun = saved?.step > 0 || saved?.solved;
+      const playLabel = saved?.step === current.scenes.length
+        ? labels.completed : begun ? labels.resume : labels.play;
+      button(actions, playLabel, () => start(key, "play", saved));
       button(actions, labels.read, () => start(key, "read"));
     }
   } else if (mode === "read") renderReading(content, story, labels);

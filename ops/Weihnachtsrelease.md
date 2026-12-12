@@ -15,3 +15,9 @@ Wer findet den verschwundenen Stern? Am Weihnachtstisch liest eine Person vor, u
 
 **Dateien für den Shop**  
 Weihnachtsfaelle.zip ist die Kaufdatei. Die ZIP-Datei enthält das Spiel, zwei EPUBs, vier PDFs, Cover und Anleitung. Verkauf erst nach eingerichtetem Checkout und Freigabe der nötigen Anbieterangaben.
+
+## Erste Spielrunde auswerten
+
+Für einen Probelauf genügt ein Handy bei einer Gruppe, die die Geschichte noch nicht kennt. Eine Person liest vor und die anderen spielen mit. Die Spielleitung öffnet die Auflösungen nur bei Bedarf. Beobachten, ob die Gruppe ohne Hilfe den ersten Fall startet, die Hinweise versteht und nach einer Unterbrechung wieder einsteigen kann. Bei jeder unklaren Szene die genaue Stelle und die vermutete Lösung festhalten. Zum Schluss fragen, für welchen Anlass die Gruppe weiterspielen würde und ob ihr die vollständige Ausgabe 2,99 € wert wäre.
+
+Bei einem Verkaufsstart zusätzlich auf einem echten iPhone und Android-Gerät den Weg von der öffentlichen Probe über die Produktseite bis zum Öffnen der Kaufdatei prüfen. Erfolgreicher Download zählt erst, wenn der Inhalt im Browser läuft. Rückmeldungen der Proberunde, tatsächliche Checkout-Klicks und bezahlte Bestellungen getrennt dokumentieren. Eine Kaufabsicht im Gespräch ist noch keine Bestellung.

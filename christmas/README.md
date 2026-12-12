@@ -9,3 +9,5 @@ Zum Erstellen der HTML-Dateien im Projektordner `python christmas/build.py` ausf
 Die erweiterte Ausgabe umfasst acht Szenen pro Fall. Die eingebetteten Illustrationen sind auch offline verfügbar. `python christmas/export.py` erstellt die beiden EPUBs, die getrennten Rätsel- und Lösungsblätter und das ZIP-Paket. Die Druckblätter brauchen keine Farbillustrationen. Zum Umbau des illustrierten Covers lässt sich das Originalmotiv über `python christmas/prepare_art.py /pfad/zum/triptychon.png` einlesen.
 
 Die zweisprachigen Werbemotive und Hochkantclips liegen in `marketing/`. `python christmas/promo.py` rendert sie mit Pillow und FFmpeg und erstellt das Werbe-ZIP. Die Texte und vorgesehenen Linkziele stehen in `ops/Weihnachtskampagne.md`.
+
+Im Spielmodus lassen sich die bisher gelösten Spuren aufklappen. Die Wiedereinstiegsposition bleibt je Fall im Browser gespeichert, sofern dieser lokalen Speicher zulässt. Wenn er gesperrt ist, bleibt der Fortschritt während des geöffneten Tabs erhalten. Die Kaufdatei und die Spielprobe führen getrennte Spielstände.

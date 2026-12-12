@@ -26,8 +26,8 @@ with sync_playwright() as pw:
             for step in range(8):
                 assert page.evaluate("document.documentElement.scrollWidth") == 320
                 answer = page.evaluate(f"stories.{edition}.{language}.scenes[{step}].answer")
-                page.locator("summary").click()
-                assert page.locator("details").get_attribute("open") is not None
+                page.locator("article > details:not(#recap) > summary").click()
+                assert page.locator("article > details:not(#recap)").get_attribute("open") is not None
                 wrong = page.locator("#options button").nth((answer + 1) % 3)
                 wrong.click()
                 assert wrong.is_disabled()
@@ -48,4 +48,30 @@ with sync_playwright() as pw:
     assert preview.evaluate("Object.keys(stories)") == ["kids"]
     assert preview.evaluate("Object.values(stories.kids).every(story => story.scenes.length === 1)")
     assert preview.locator("#fantasy, #adults").count() == 0
+    persist = browser.new_page(viewport={"width": 320, "height": 650}, locale="de-DE")
+    persist.route("https://mystery.test/**", lambda route: route.fulfill(
+        content_type="text/html; charset=utf-8",
+        body=source if route.request.url.endswith("game") else
+            Path(__file__).with_name("spielprobe.html").read_text(encoding="utf-8"),
+    ))
+    persist.goto("https://mystery.test/game")
+    persist.locator("#kids button").first.click()
+    answer = persist.evaluate("stories.kids.de.scenes[0].answer")
+    persist.locator("#options button").nth(answer).click()
+    persist.reload()
+    persist.get_by_role("button", name="Fortsetzen").click()
+    assert persist.locator("#next").is_visible()
+    persist.locator("#next").click()
+    assert persist.locator("#recap li").count() == 1
+    persist.locator("#recap summary").click()
+    assert persist.locator("#recap li strong").inner_text() == persist.evaluate(
+        "stories.kids.de.scenes[0].heading"
+    )
+    persist.goto("https://mystery.test/sample")
+    assert persist.get_by_role("button", name="Fortsetzen").count() == 0
+    persist.goto("https://mystery.test/game")
+    persist.get_by_role("button", name="Fortsetzen").click()
+    assert persist.locator("#recap li").count() == 1
+    assert persist.locator("#next").count() == 0
+    print("Resume, clue recap and separate sample storage OK")
     assert not errors, errors
