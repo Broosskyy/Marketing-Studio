@@ -11,3 +11,8 @@ Digitale Kurzgeschichte auf Deutsch. Sechs Kapitel, rund 1.800 Wörter. Geeignet
 Vom Repository-Ordner aus zeichnet `python books/cover.py` das Cover mit Pillow und DejaVu. `pandoc books/nachtzug.md --toc --epub-cover-image=books/nachtzug-cover.jpg -o books/Der-Stern-im-Nachtzug.epub` erzeugt das EPUB. Die PDF-Ausgabe verwendet dieselbe Quelle mit XeLaTeX und einer vorangestellten Coverseite.
 
 EPUB-Inhaltsdateien und Kapitelanzahl wurden technisch geprüft. Das PDF enthält Cover und vollständigen Text. Freigabe und Sichtkontrolle in einer eigenständigen Lese-App stehen aus.
+
+**Leseprobe**  
+Die ersten zwei Kapitel stehen als separates EPUB und PDF bereit. Beide Dateien enden vor Kapitel drei. Die Probe eignet sich als kostenloser Einstieg vor dem Verkauf des vollständigen Buchs.
+
+`python books/make_sample.py` erstellt die Probe aus dem Manuskript. `python books/check_editions.py` prüft Kapitelumfang, EPUB-Inhaltsverzeichnis und die PDF-Ausgaben.
