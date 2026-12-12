@@ -2,7 +2,7 @@
 
 **Text für die Produktseite**
 
-Drei Weihnachtsgeschichten für einen gemeinsamen Abend. Wählt den Nachtzug für Kinder, ein Abenteuer in einer Winterwelt oder einen Krimi für Erwachsene. Eine Person liest vor. An acht Stellen beratet ihr gemeinsam, welcher Spur ihr folgt. Zu jedem Rätsel gibt es einen Hinweis. Im Lesemodus könnt ihr jede Geschichte bis zur Auflösung am Stück lesen.
+Drei Weihnachtsgeschichten für einen gemeinsamen Abend. Wählt den Nachtzug für Kinder, ein Abenteuer in einer Winterwelt oder einen Krimi für Erwachsene. Eine Person liest vor. An acht Stellen beratet ihr gemeinsam, welcher Spur ihr folgt. Im Fantasy-Fall schlagt ihr selbst die Glocken in der richtigen Reihenfolge an. Im Erwachsenenfall gebt ihr den erschlossenen Archivcode ein. Zu jedem Rätsel gibt es einen Hinweis. Im Lesemodus könnt ihr jede Geschichte bis zur Auflösung am Stück lesen.
 
 Ihr erhaltet ein illustriertes Offline-Spiel, zwei EPUB-Ausgaben und Druckblätter mit getrenntem Lösungsteil. Öffnet das Spiel im Browser. Ein Handy oder Tablet genügt. Die Geschichten sind auf Deutsch und Englisch spielbar. Keine Installation oder Anmeldung zum Spielen erforderlich.
 

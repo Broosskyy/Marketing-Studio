@@ -15,7 +15,15 @@
         ],
         "answer": 1,
         "hint": "Hoch und mittel bilden zusammen ein Paar. Wo passt tief noch hin?",
-        "reveal": "Beim letzten Ton summt das Glas in deiner Hand. Aus dem Schloss wächst ein Schlüssel aus Eis. Er dreht sich von selbst."
+        "reveal": "Beim letzten Ton summt das Glas in deiner Hand. Aus dem Schloss wächst ein Schlüssel aus Eis. Er dreht sich von selbst.",
+        "interaction": {
+          "kind": "bells",
+          "order": [
+            0,
+            2,
+            1
+          ]
+        }
       },
       {
         "heading": "Die Gezeitenkammer",
@@ -127,7 +135,15 @@
         ],
         "answer": 1,
         "hint": "High and middle belong together, in that order. Where can low fit?",
-        "reveal": "On the last note, the glass hums in your hand. A key of ice grows out of the lock and turns all by itself."
+        "reveal": "On the last note, the glass hums in your hand. A key of ice grows out of the lock and turns all by itself.",
+        "interaction": {
+          "kind": "bells",
+          "order": [
+            0,
+            2,
+            1
+          ]
+        }
       },
       {
         "heading": "The tide room",

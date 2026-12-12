@@ -11,3 +11,5 @@ Die erweiterte Ausgabe umfasst acht Szenen pro Fall. Die eingebetteten Illustrat
 Die zweisprachigen Werbemotive und Hochkantclips liegen in `marketing/`. `python christmas/promo.py` rendert sie mit Pillow und FFmpeg und erstellt das Werbe-ZIP. Die Texte und vorgesehenen Linkziele stehen in `ops/Weihnachtskampagne.md`.
 
 Im Spielmodus lassen sich die bisher gelösten Spuren aufklappen. Die Wiedereinstiegsposition bleibt je Fall im Browser gespeichert, sofern dieser lokalen Speicher zulässt. Wenn er gesperrt ist, bleibt der Fortschritt während des geöffneten Tabs erhalten. Die Kaufdatei und die Spielprobe führen getrennte Spielstände.
+
+Im Fantasy-Fall lässt sich der Abfahrtsruf auf drei beschrifteten Glocken spielen. Die Beschriftung reicht auch bei stummem Gerät. Im Erwachsenenfall wird die dreistellige Fachnummer über die Tastatur eingegeben. Die Druckblätter bieten für beide Aufgaben Auswahlantworten.

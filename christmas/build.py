@@ -14,6 +14,14 @@ for name in ("kids", "fantasy", "adults"):
         for scene in translation["scenes"]:
             assert len(scene["options"]) == len(set(scene["options"])) == 3
             assert 0 <= scene["answer"] < 3
+            if interaction := scene.get("interaction"):
+                if interaction["kind"] == "code":
+                    assert len(interaction["value"]) == 3 and interaction["value"].isascii()
+                    assert interaction["value"].isdigit()
+                    assert interaction["value"] in scene["options"][scene["answer"]]
+                else:
+                    assert interaction["kind"] == "bells"
+                    assert sorted(interaction["order"]) == [0, 1, 2]
             assert all(scene[key].strip() for key in ("heading", "story", "question", "hint", "reveal"))
     assert [s["answer"] for s in story["de"]["scenes"]] == [s["answer"] for s in story["en"]["scenes"]]
     stories[name] = story

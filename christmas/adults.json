@@ -28,7 +28,11 @@
         ],
         "answer": 0,
         "hint": "Probiere zuerst die Beziehung zwischen der mittleren und der letzten Ziffer aus.",
-        "reveal": "Die Hälfte von 6 ist 3. Eins mehr ergibt 4. Und 4 + 3 + 6 ergibt 13. Im Fach liegt die Platte in einem Umschlag aus Seidenpapier."
+        "reveal": "Die Hälfte von 6 ist 3. Eins mehr ergibt 4. Und 4 + 3 + 6 ergibt 13. Im Fach liegt die Platte in einem Umschlag aus Seidenpapier.",
+        "interaction": {
+          "kind": "code",
+          "value": "436"
+        }
       },
       {
         "heading": "Die Frau am Klavier",
@@ -140,7 +144,11 @@
         ],
         "answer": 0,
         "hint": "Start by checking the relationship between the middle and last digits.",
-        "reveal": "Half of 6 is 3. One more makes 4. And 4 + 3 + 6 makes 13. The record lies inside, wrapped in tissue paper."
+        "reveal": "Half of 6 is 3. One more makes 4. And 4 + 3 + 6 makes 13. The record lies inside, wrapped in tissue paper.",
+        "interaction": {
+          "kind": "code",
+          "value": "436"
+        }
       },
       {
         "heading": "The woman at the piano",

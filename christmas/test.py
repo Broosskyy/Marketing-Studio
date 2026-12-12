@@ -25,14 +25,39 @@ with sync_playwright() as pw:
             page.locator("#" + edition + " button").first.click()
             for step in range(8):
                 assert page.evaluate("document.documentElement.scrollWidth") == 320
-                answer = page.evaluate(f"stories.{edition}.{language}.scenes[{step}].answer")
+                scene = page.evaluate(f"stories.{edition}.{language}.scenes[{step}]")
                 page.locator("article > details:not(#recap) > summary").click()
                 assert page.locator("article > details:not(#recap)").get_attribute("open") is not None
-                wrong = page.locator("#options button").nth((answer + 1) % 3)
-                wrong.click()
-                assert wrong.is_disabled()
-                assert page.locator("#next").count() == 0
-                page.locator("#options button").nth(answer).click()
+                interaction = scene.get("interaction", {})
+                if interaction.get("kind") == "code":
+                    page.locator("#code").fill("111")
+                    page.locator("#code").press("Enter")
+                    assert page.locator("#result").inner_text()
+                    assert page.locator("#next").count() == 0
+                    page.locator("#code").fill(interaction["value"])
+                    page.locator("#code").press("Enter")
+                elif interaction.get("kind") == "bells":
+                    assert page.locator("#bell-check").is_disabled()
+                    for index in (0, 1, 2):
+                        page.locator("#bells button").nth(index).click()
+                    page.locator("#bell-check").click()
+                    assert page.locator("#result").inner_text()
+                    assert page.locator("#next").count() == 0
+                    for _ in range(2):
+                        page.locator("#bell-remove").click()
+                    page.locator("#lang").click()
+                    assert page.locator("#bells button").first.is_disabled()
+                    page.locator("#lang").click()
+                    for index in interaction["order"][1:]:
+                        page.locator("#bells button").nth(index).click()
+                    page.locator("#bell-check").click()
+                else:
+                    answer = scene["answer"]
+                    wrong = page.locator("#options button").nth((answer + 1) % 3)
+                    wrong.click()
+                    assert wrong.is_disabled()
+                    assert page.locator("#next").count() == 0
+                    page.locator("#options button").nth(answer).click()
                 if step == 0:
                     page.locator("#lang").click()
                     assert page.locator("#next").is_visible()
