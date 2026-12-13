@@ -35,6 +35,15 @@ var combo_value: Label
 var prestige_value: Label
 var settings_dialog: AcceptDialog
 var root_column: VBoxContainer
+var menu_layer: CenterContainer
+var collection_dialog: AcceptDialog
+var collection_grid: GridContainer
+var collection_summary: Label
+var weapon_picture: TextureRect
+var weapon_icons: Array[Texture2D] = []
+var weapon_swings: Array[TextureRect] = []
+var playing := false
+var started_once := false
 var icons: Array[Texture2D] = []
 var max_hp: Array[int] = []
 var item_specs: Array = []
@@ -101,7 +110,7 @@ func _ready() -> void:
 	heading.add_theme_constant_override("outline_size", 7)
 	heading.add_theme_color_override("font_outline_color", Color("#101c30"))
 	title_row.add_child(heading)
-	var settings := _button("SETTINGS", _open_settings)
+	var settings := _button("MENU", _show_menu)
 	settings.size_flags_horizontal = Control.SIZE_SHRINK_END
 	settings.custom_minimum_size = Vector2(102, 42)
 	settings.add_theme_font_size_override("font_size", 14)
@@ -128,6 +137,12 @@ func _ready() -> void:
 	info_row.add_child(status)
 	weapon_label = _label("", 17)
 	weapon_label.add_theme_color_override("font_color", Color("#a3f6cc"))
+	weapon_picture = TextureRect.new()
+	weapon_picture.custom_minimum_size = Vector2(42, 42)
+	weapon_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	weapon_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	weapon_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_row.add_child(weapon_picture)
 	info_row.add_child(weapon_label)
 	stage_bar = ProgressBar.new()
 	stage_bar.max_value = 20
@@ -197,7 +212,7 @@ func _ready() -> void:
 	prestige_dialog.confirmed.connect(_confirm_prestige)
 	add_child(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.5"
+	settings_dialog.title = "Settings • V0.6"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	var options := VBoxContainer.new()
@@ -222,8 +237,137 @@ func _ready() -> void:
 	add_child(tone)
 	_resize_board()
 	_new_board()
-	_apply_offline_reward()
 	_refresh()
+	_build_menu()
+	_show_menu()
+
+func _build_menu() -> void:
+	menu_layer = CenterContainer.new()
+	add_child(menu_layer)
+	menu_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = 480
+	panel.add_theme_stylebox_override("panel", Art.panel(Color(0.055, 0.095, 0.16, 0.97), Color("#e7b969"), 26, 5))
+	menu_layer.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 13)
+	panel.add_child(column)
+	var title := _label("DESTROY\nEVERYTHING", 48)
+	title.add_theme_color_override("font_color", Color("#ffe39a"))
+	title.add_theme_constant_override("outline_size", 8)
+	title.add_theme_color_override("font_outline_color", Color("#26314c"))
+	column.add_child(title)
+	var display := HBoxContainer.new()
+	display.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_child(display)
+	for texture in [icons[3], weapon_icons[0], boss_icons[0]]:
+		var picture := TextureRect.new()
+		picture.texture = texture
+		picture.custom_minimum_size = Vector2(120, 120)
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		display.add_child(picture)
+	column.add_child(_label("SMASH  •  EARN  •  UPGRADE", 20))
+	var play := _button("PLAY / CONTINUE", _start_play)
+	Art.action(play, Color("#6ed18d"))
+	column.add_child(play)
+	var collection := _button("COLLECTION", _open_collection)
+	Art.action(collection, Color("#e7b969"))
+	column.add_child(collection)
+	var settings := _button("SETTINGS", _open_settings)
+	Art.action(settings, Color("#79acd8"))
+	column.add_child(settings)
+	column.add_child(_label("V0.6  •  Local save  •  No purchases", 14))
+	collection_dialog = AcceptDialog.new()
+	collection_dialog.title = "Smash collection"
+	collection_dialog.ok_button_text = "Close"
+	add_child(collection_dialog)
+	var content := VBoxContainer.new()
+	collection_dialog.add_child(content)
+	collection_summary = _label("", 20)
+	content.add_child(collection_summary)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(490, 530)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	content.add_child(scroll)
+	collection_grid = GridContainer.new()
+	collection_grid.columns = 4
+	collection_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(collection_grid)
+
+func _show_menu() -> void:
+	if started_once:
+		_save()
+	playing = false
+	root_column.hide()
+	menu_layer.show()
+
+func _start_play() -> void:
+	menu_layer.hide()
+	root_column.show()
+	playing = true
+	if not started_once:
+		started_once = true
+		_apply_offline_reward()
+	_refresh()
+
+func _collection_count(id: int) -> int:
+	return int(data.collection.get(str(id), 0))
+
+func _open_collection() -> void:
+	for child in collection_grid.get_children():
+		collection_grid.remove_child(child)
+		child.queue_free()
+	var unlocked := 0
+	for id in range(25):
+		var is_boss := id >= 20
+		var world := id - 20 if is_boss else int(id / 4)
+		var spec: Array = ITEMS[world][id % 4]
+		var count := _collection_count(id)
+		var card := VBoxContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		collection_grid.add_child(card)
+		var picture := TextureRect.new()
+		picture.custom_minimum_size = Vector2(100, 92)
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.texture = boss_icons[world] if is_boss else icons[int(spec[1])]
+		if count == 0:
+			picture.modulate = Color(0.18, 0.21, 0.29, 0.85)
+		else:
+			unlocked += 1
+		card.add_child(picture)
+		card.add_child(_label((BOSS_NAMES[world] if is_boss else String(spec[0])) if count > 0 else "???", 14))
+		card.add_child(_label("x%d" % count if count > 0 else "Locked", 13))
+	collection_summary.text = "%d / 25 discovered" % unlocked
+	collection_dialog.popup_centered(Vector2i(530, 620))
+
+func _weapon_swing(at: Vector2) -> void:
+	if not data.effects:
+		return
+	if weapon_swings.size() >= 8:
+		var old: TextureRect = weapon_swings.pop_front()
+		if is_instance_valid(old):
+			old.queue_free()
+	var swing := TextureRect.new()
+	swing.texture = weapon_icons[_weapon_tier()]
+	swing.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	swing.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	swing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx.add_child(swing)
+	swing.size = Vector2(90, 90)
+	swing.pivot_offset = Vector2(45, 70)
+	swing.position = at - Vector2(48, 90)
+	swing.rotation = -0.75
+	weapon_swings.append(swing)
+	var animation := swing.create_tween().set_parallel(true)
+	animation.tween_property(swing, "rotation", 0.8, 0.18)
+	animation.tween_property(swing, "position", at - Vector2(45, 38), 0.18)
+	animation.tween_property(swing, "modulate:a", 0.0, 0.23)
+	animation.chain().tween_callback(func():
+		weapon_swings.erase(swing)
+		swing.queue_free()
+	)
 
 func _open_settings() -> void:
 	settings_dialog.popup_centered(Vector2i(430, 200))
@@ -300,6 +444,8 @@ func _build_icons() -> void:
 		icons.append(Art.texture(source))
 	for source in Art.BOSSES:
 		boss_icons.append(Art.texture(source))
+	for source in Art.WEAPONS:
+		weapon_icons.append(Art.texture(source))
 
 func _weapon_tier() -> int:
 	var tier := 0
@@ -366,6 +512,8 @@ func _hit(i: int, automatic: bool) -> void:
 		# Weapons are earned through power upgrades, not purchased separately.
 		damage += _weapon_tier()
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
+	if not automatic:
+		_weapon_swing(at)
 	hp[i] = maxi(0, hp[i] - damage)
 	_update_block(i)
 	if data.effects:
@@ -458,6 +606,8 @@ func _destroy(i: int) -> void:
 	remaining -= 1
 	data.broken = mini(Store.MAX_COINS, int(data.broken) + 1)
 	data.best_combo = mini(Store.MAX_COINS, maxi(data.best_combo, combo))
+	var collection_id := 20 + _world() if int(data.stage) % 5 == 0 and i == blocks.size() - 1 else _world() * 4 + (i + int(data.stage)) % 4
+	data.collection[str(collection_id)] = mini(Store.MAX_COINS, _collection_count(collection_id) + 1)
 	if int(data.broken) in MILESTONES:
 		var milestone_reward := int(data.broken) * 5
 		_credit(milestone_reward)
@@ -514,6 +664,7 @@ func _refresh() -> void:
 	var world := _world()
 	stage_bar.value = blocks.size() - remaining
 	var tier := _weapon_tier()
+	weapon_picture.texture = weapon_icons[tier]
 	weapon_label.text = "%s  •  %d DMG" % [WEAPONS[tier], int(data.power) + tier]
 	mission_label.text = "Total smashed: %d" % data.broken
 	for goal in MILESTONES:
@@ -567,6 +718,8 @@ func _beep(freq: float) -> void:
 	tone.play()
 
 func _process(delta: float) -> void:
+	if not playing:
+		return
 	if combo_timer > 0:
 		combo_timer -= delta
 		if combo_timer <= 0:
@@ -595,5 +748,5 @@ func _save() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
-		if data != null:
+		if data != null and started_once:
 			_save()
