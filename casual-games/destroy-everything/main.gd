@@ -8,7 +8,7 @@ var data: Dictionary
 var blocks: Array[Button] = []
 var hp: Array[int] = []
 var board: GridContainer
-var fx: Control
+var fx
 var status: Label
 var heading: Label
 var hint: Label
@@ -139,7 +139,7 @@ func _hit(i: int, automatic: bool) -> void:
 			var bonus := 25 * int(data.stage)
 			_credit(bonus)
 			data.stage = mini(1000, data.stage + 1)
-			fx.burst(board.position + board.size / 2, "STAGE CLEAR  +%d" % bonus, Color("#ffe28a"), true)
+			fx.burst(board.get_global_rect().get_center() - fx.global_position, "STAGE CLEAR  +%d" % bonus, Color("#ffe28a"), true)
 			_beep(780.0)
 			_new_board()
 	_refresh()
@@ -207,7 +207,7 @@ func _beep(freq: float) -> void:
 	samples.resize(1323)
 	for i in range(samples.size()):
 		var wave := sin(TAU * freq * i / 22050.0) * (1.0 - float(i) / samples.size())
-		samples[i] = int(128 + wave * 52)
+		samples[i] = int(wave * 52) & 255
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_8_BITS
 	stream.mix_rate = 22050
