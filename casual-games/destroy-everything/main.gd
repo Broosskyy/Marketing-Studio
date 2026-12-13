@@ -442,6 +442,10 @@ func _build_pass_dialog() -> void:
 	pass_rows.add_theme_constant_override("separation", 7)
 	scroll.add_child(pass_rows)
 
+func _open_pass_from_shop() -> void:
+	shop_dialog.hide()
+	_open_pass()
+
 func _open_pass() -> void:
 	_refresh_pass()
 	pass_dialog.popup_centered(Vector2i(580, 665))
@@ -544,6 +548,9 @@ func _build_rpg_dialogs() -> void:
 	Art.action(ad, Color("#65bdf4"))
 	offers.add_child(ad)
 	offers.add_child(_label("Earn all equipment through play. Purchases would grant fixed contents only.", 15))
+	var pass_offer := _button("DESTROYER PASS", _open_pass_from_shop)
+	Art.action(pass_offer, Color("#dba84a"))
+	offers.add_child(pass_offer)
 	records_dialog = AcceptDialog.new()
 	records_dialog.title = "Personal records • local"
 	records_dialog.ok_button_text = "Close"
@@ -616,7 +623,7 @@ func _equip_loot(slot: int, tier: int) -> void:
 	_refresh()
 
 func _open_shop() -> void:
-	shop_dialog.popup_centered(Vector2i(530, 470))
+	shop_dialog.popup_centered(Vector2i(530, 560))
 
 func _open_records() -> void:
 	records_dialog.dialog_text = tr("Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server.") % [data.hero.best_stage, data.best_combo, data.broken, Hero.level(data.hero), data.hero.opened]
