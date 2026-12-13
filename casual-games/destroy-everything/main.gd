@@ -12,6 +12,14 @@ var pass_rows: VBoxContainer
 var pass_summary: Label
 var pass_progress: ProgressBar
 var pass_button: Button
+var info_panel: PanelContainer
+var board_panel: PanelContainer
+var action_panel: PanelContainer
+var reward_summary: Label
+var navigation_row: HBoxContainer
+var reward_coins := 0
+var reward_count := 0
+var reward_timer := 0.0
 var hero_dialog: AcceptDialog
 var hero_rows: VBoxContainer
 var shop_dialog: AcceptDialog
@@ -131,7 +139,9 @@ func _ready() -> void:
 	margin.add_child(column)
 	var title_row := HBoxContainer.new()
 	column.add_child(title_row)
-	heading = _label("DESTROY EVERYTHING", 32)
+	heading = _label("DESTROY EVERYTHING", 26)
+	heading.autowrap_mode = TextServer.AUTOWRAP_OFF
+	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_theme_color_override("font_color", Color("#ffe39a"))
@@ -144,18 +154,26 @@ func _ready() -> void:
 	settings.add_theme_font_size_override("font_size", 14)
 	Art.action(settings, Color("#7192b5"))
 	title_row.add_child(settings)
+	navigation_row = HBoxContainer.new()
+	navigation_row.add_theme_constant_override("separation", 6)
+	column.add_child(navigation_row)
 	hero_button = _button("HERO", _open_hero)
 	hero_button.custom_minimum_size = Vector2(116, 42)
-	hero_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	hero_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hero_button.add_theme_font_size_override("font_size", 15)
 	Art.action(hero_button, Color("#c9a0f4"))
-	title_row.add_child(hero_button)
+	navigation_row.add_child(hero_button)
 	pass_button = _button("PASS", _open_pass)
 	pass_button.custom_minimum_size = Vector2(90, 42)
-	pass_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	pass_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pass_button.add_theme_font_size_override("font_size", 15)
 	Art.action(pass_button, Color("#dba84a"))
-	title_row.add_child(pass_button)
+	navigation_row.add_child(pass_button)
+	var store_button := _button("SHOP", _open_shop)
+	store_button.custom_minimum_size = Vector2(90, 42)
+	store_button.add_theme_font_size_override("font_size", 15)
+	Art.action(store_button, Color("#65bdf4"))
+	navigation_row.add_child(store_button)
 	var hud := HBoxContainer.new()
 	hud.add_theme_constant_override("separation", 6)
 	column.add_child(hud)
@@ -163,7 +181,7 @@ func _ready() -> void:
 	stage_value = _stat(hud, "STAGE", Color("#9addff"))
 	combo_value = _stat(hud, "COMBO", Color("#f9a273"))
 	prestige_value = _stat(hud, "PRESTIGE", Color("#d3afff"))
-	var info_panel := PanelContainer.new()
+	info_panel = PanelContainer.new()
 	info_panel.add_theme_stylebox_override("panel", Art.panel(Color(0.06, 0.12, 0.20, 0.94), Color("#5d7a93"), 14))
 	column.add_child(info_panel)
 	var info := VBoxContainer.new()
@@ -171,14 +189,20 @@ func _ready() -> void:
 	info_panel.add_child(info)
 	var info_row := HBoxContainer.new()
 	info.add_child(info_row)
-	status = _label("", 19)
+	status = _label("", 18)
+	status.autowrap_mode = TextServer.AUTOWRAP_OFF
+	status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	info_row.add_child(status)
 	weapon_label = _label("", 17)
+	weapon_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	weapon_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	weapon_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	weapon_label.add_theme_color_override("font_color", Color("#a3f6cc"))
 	weapon_picture = TextureRect.new()
-	weapon_picture.custom_minimum_size = Vector2(42, 42)
+	weapon_picture.custom_minimum_size = Vector2(36, 36)
 	weapon_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	weapon_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	weapon_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -192,12 +216,20 @@ func _ready() -> void:
 	stage_bar.add_theme_stylebox_override("fill", Art.panel(Color("#ffbe55"), Color("#ffeaa2"), 5))
 	info.add_child(stage_bar)
 	mission_label = _label("", 14)
+	mission_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	mission_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	mission_label.add_theme_color_override("font_color", Color("#c2d2e8"))
 	info.add_child(mission_label)
 	hint = _label("SMASH  •  EARN  •  UPGRADE", 14)
 	hint.add_theme_color_override("font_color", Color("#ffdc99"))
 	info.add_child(hint)
-	var board_panel := PanelContainer.new()
+	reward_summary = _label("", 18)
+	reward_summary.autowrap_mode = TextServer.AUTOWRAP_OFF
+	reward_summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	reward_summary.add_theme_color_override("font_color", Color("#ffe28a"))
+	info.add_child(reward_summary)
+	reward_summary.text = "+0"
+	board_panel = PanelContainer.new()
 	board_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	board_panel.add_theme_stylebox_override("panel", Art.panel(Color(0.06, 0.11, 0.18, 0.81), Color("#7590a8"), 19))
 	column.add_child(board_panel)
@@ -218,7 +250,7 @@ func _ready() -> void:
 		hp.append(0)
 		max_hp.append(0)
 		item_specs.append([])
-	var action_panel := PanelContainer.new()
+	action_panel = PanelContainer.new()
 	action_panel.add_theme_stylebox_override("panel", Art.panel(Color(0.07, 0.12, 0.20, 0.96), Color("#607d96"), 16))
 	column.add_child(action_panel)
 	var controls := VBoxContainer.new()
@@ -251,10 +283,12 @@ func _ready() -> void:
 	prestige_dialog.title = "Start a new run?"
 	prestige_dialog.confirmed.connect(_confirm_prestige)
 	add_child(prestige_dialog)
+	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.11"
+	settings_dialog.title = "Settings • V0.12"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
+	_style_dialog(settings_dialog)
 	var options := VBoxContainer.new()
 	options.add_theme_constant_override("separation", 14)
 	settings_dialog.add_child(options)
@@ -302,9 +336,9 @@ func _build_menu() -> void:
 	panel.add_theme_stylebox_override("panel", Art.panel(Color(0.055, 0.095, 0.16, 0.97), Color("#e7b969"), 26, 5))
 	menu_layer.add_child(panel)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 13)
+	column.add_theme_constant_override("separation", 8)
 	panel.add_child(column)
-	var title := _label("DESTROY\nEVERYTHING", 48)
+	var title := _label("DESTROY\nEVERYTHING", 42)
 	title.add_theme_color_override("font_color", Color("#ffe39a"))
 	title.add_theme_constant_override("outline_size", 8)
 	title.add_theme_color_override("font_outline_color", Color("#26314c"))
@@ -315,7 +349,7 @@ func _build_menu() -> void:
 	for texture in [icons[3], weapon_icons[0], boss_icons[0]]:
 		var picture := TextureRect.new()
 		picture.texture = texture
-		picture.custom_minimum_size = Vector2(120, 120)
+		picture.custom_minimum_size = Vector2(100, 100)
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		display.add_child(picture)
@@ -343,17 +377,18 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.11  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.12  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
 	add_child(collection_dialog)
+	_style_dialog(collection_dialog)
 	var content := VBoxContainer.new()
 	collection_dialog.add_child(content)
 	collection_summary = _label("", 20)
 	content.add_child(collection_summary)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(490, 530)
+	scroll.custom_minimum_size = Vector2(460, 420)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content.add_child(scroll)
 	collection_grid = GridContainer.new()
@@ -364,6 +399,7 @@ func _build_menu() -> void:
 	daily_dialog.title = "Daily missions • UTC reset"
 	daily_dialog.ok_button_text = "Close"
 	add_child(daily_dialog)
+	_style_dialog(daily_dialog)
 	daily_rows = VBoxContainer.new()
 	daily_rows.add_theme_constant_override("separation", 14)
 	daily_dialog.add_child(daily_rows)
@@ -385,7 +421,7 @@ func _open_daily() -> void:
 		dirty = true
 		_save()
 	_refresh_daily()
-	daily_dialog.popup_centered(Vector2i(530, 420))
+	_popup(daily_dialog, Vector2i(530, 420))
 
 func _refresh_daily() -> void:
 	for child in daily_rows.get_children():
@@ -419,6 +455,7 @@ func _build_pass_dialog() -> void:
 	pass_dialog.title = "Destroyer Pass • Season 1"
 	pass_dialog.ok_button_text = "Close"
 	add_child(pass_dialog)
+	_style_dialog(pass_dialog)
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 8)
 	pass_dialog.add_child(content)
@@ -434,7 +471,7 @@ func _build_pass_dialog() -> void:
 	content.add_child(_label("Earn pass XP by playing. Season 1 has no deadline.", 15))
 	content.add_child(_label("Premium preview: proposed 4.99 EUR • purchasing disabled", 15))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(535, 440)
+	scroll.custom_minimum_size = Vector2(480, 390)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content.add_child(scroll)
 	pass_rows = VBoxContainer.new()
@@ -448,7 +485,7 @@ func _open_pass_from_shop() -> void:
 
 func _open_pass() -> void:
 	_refresh_pass()
-	pass_dialog.popup_centered(Vector2i(580, 665))
+	_popup(pass_dialog, Vector2i(580, 665))
 
 func _pass_reward_text(tier: int, premium: bool) -> String:
 	var reward := Pass.reward(tier, premium)
@@ -523,8 +560,9 @@ func _build_rpg_dialogs() -> void:
 	hero_dialog.title = "Hero & loot"
 	hero_dialog.ok_button_text = "Close"
 	add_child(hero_dialog)
+	_style_dialog(hero_dialog)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(480, 610)
+	scroll.custom_minimum_size = Vector2(460, 470)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	hero_dialog.add_child(scroll)
 	hero_rows = VBoxContainer.new()
@@ -535,6 +573,7 @@ func _build_rpg_dialogs() -> void:
 	shop_dialog.title = "Shop • test catalog"
 	shop_dialog.ok_button_text = "Close"
 	add_child(shop_dialog)
+	_style_dialog(shop_dialog)
 	var offers := VBoxContainer.new()
 	shop_dialog.add_child(offers)
 	offers.add_child(_label("No real purchases or ads in this preview.", 18))
@@ -555,10 +594,11 @@ func _build_rpg_dialogs() -> void:
 	records_dialog.title = "Personal records • local"
 	records_dialog.ok_button_text = "Close"
 	add_child(records_dialog)
+	_style_dialog(records_dialog)
 
 func _open_hero() -> void:
 	_refresh_hero()
-	hero_dialog.popup_centered(Vector2i(530, 700))
+	_popup(hero_dialog, Vector2i(530, 700))
 
 func _refresh_hero() -> void:
 	for child in hero_rows.get_children():
@@ -623,11 +663,11 @@ func _equip_loot(slot: int, tier: int) -> void:
 	_refresh()
 
 func _open_shop() -> void:
-	shop_dialog.popup_centered(Vector2i(530, 560))
+	_popup(shop_dialog, Vector2i(530, 560))
 
 func _open_records() -> void:
 	records_dialog.dialog_text = tr("Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server.") % [data.hero.best_stage, data.best_combo, data.broken, Hero.level(data.hero), data.hero.opened]
-	records_dialog.popup_centered(Vector2i(530, 330))
+	_popup(records_dialog, Vector2i(530, 330))
 
 func _show_menu() -> void:
 	if started_once:
@@ -674,7 +714,7 @@ func _open_collection() -> void:
 		card.add_child(_label((BOSS_NAMES[world] if is_boss else String(spec[0])) if count > 0 else "???", 14))
 		card.add_child(_label("x%d" % count if count > 0 else "Locked", 13))
 	collection_summary.text = tr("%d / 30 discovered") % unlocked
-	collection_dialog.popup_centered(Vector2i(530, 620))
+	_popup(collection_dialog, Vector2i(530, 620))
 
 func _weapon_swing(at: Vector2) -> void:
 	if not data.effects:
@@ -703,8 +743,32 @@ func _weapon_swing(at: Vector2) -> void:
 		swing.queue_free()
 	)
 
+func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
+	var viewport_size := Vector2i(get_viewport_rect().size)
+	var width := mini(requested.x, maxi(300, viewport_size.x - 42))
+	var height := mini(requested.y, maxi(260, viewport_size.y - 90))
+	dialog.min_size = Vector2i(0, 0)
+	dialog.max_size = Vector2i(maxi(300, viewport_size.x - 24), maxi(260, viewport_size.y - 64))
+	var text_label := dialog.get_label()
+	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text_label.custom_minimum_size.x = maxi(200, width - 46)
+	dialog.popup_centered(Vector2i(width, height))
+
+func _style_dialog(dialog: AcceptDialog) -> void:
+	var panel := Art.panel(Color("#142337"), Color("#7799b5"), 15, 2)
+	dialog.add_theme_stylebox_override("embedded_border", panel)
+	dialog.add_theme_stylebox_override("embedded_unfocused_border", panel)
+	dialog.add_theme_stylebox_override("panel", panel)
+	dialog.add_theme_color_override("title_color", Color("#ffe39a"))
+	dialog.add_theme_color_override("font_color", Color("#eef4fa"))
+	dialog.add_theme_font_size_override("title_font_size", 19)
+	dialog.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	Art.action(dialog.get_ok_button(), Color("#67cb8c"))
+	if dialog is ConfirmationDialog:
+		Art.action(dialog.get_cancel_button(), Color("#7192b5"))
+
 func _open_settings() -> void:
-	settings_dialog.popup_centered(Vector2i(510, 300))
+	_popup(settings_dialog, Vector2i(510, 300))
 
 func _stat(parent: HBoxContainer, title: String, accent: Color) -> Label:
 	var panel := PanelContainer.new()
@@ -747,8 +811,8 @@ func _toggle_sound(on: bool) -> void:
 func _request_prestige() -> void:
 	if data.prestige >= 100 or data.stage < Store.prestige_requirement(data):
 		return
-	prestige_dialog.dialog_text = "Reset stage, coins, weapon and drones. Keep lifetime milestones and best combo. Permanently add +1 to the coin multiplier."
-	prestige_dialog.popup_centered(Vector2i(430, 200))
+	prestige_dialog.dialog_text = tr("Reset stage, coins, weapon and drones. Keep lifetime milestones and best combo. Permanently add +1 to the coin multiplier.")
+	_popup(prestige_dialog, Vector2i(580, 280))
 
 func _confirm_prestige() -> void:
 	var previous: Dictionary = data.duplicate(true)
@@ -772,6 +836,14 @@ func _confirm_prestige() -> void:
 func _resize_board() -> void:
 	if is_instance_valid(board):
 		board.columns = 5 if size.x > size.y * 1.15 else 4
+		for tile in blocks:
+			tile.custom_minimum_size.y = 58 if size.y < 980 else 72
+
+func _dialog_open() -> bool:
+	for child in get_children():
+		if child is Window and child.visible:
+			return true
+	return false
 
 func _build_icons() -> void:
 	for source in Art.OBJECTS:
@@ -996,10 +1068,14 @@ func _destroy(i: int) -> void:
 	_credit(reward)
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	var big := combo % 5 == 0 or reward >= 100
+	reward_coins += reward
+	reward_count += 1
+	reward_timer = 0.85
+	reward_summary.text = "+%s  •  %d %s" % [_short_number(reward_coins), reward_count, tr("objects")]
 	var material := _material(int(spec[1]))
 	fx.shatter(blocks[i].artwork, at, clampf(minf(blocks[i].size.x, blocks[i].size.y) * 0.75, 35, 100), material, big)
 	_play_impact(material)
-	fx.burst(at, (tr("COMBO x%d  +%d") % [multiplier, reward]) if big else "+%d" % reward, Color("#ffe28a") if big else _material_color(int(spec[1])), big)
+	fx.burst(at, "", Color("#ffe28a") if big else _material_color(int(spec[1])), big and combo % 10 == 0)
 	if big:
 		_beep(640.0)
 
@@ -1098,8 +1174,13 @@ func _beep(freq: float) -> void:
 	tone.play()
 
 func _process(delta: float) -> void:
-	if not playing:
+	if not playing or _dialog_open():
 		return
+	if reward_timer > 0:
+		reward_timer -= delta
+		if reward_timer <= 0:
+			reward_coins = 0
+			reward_count = 0
 	if combo_timer > 0:
 		combo_timer -= delta
 		if combo_timer <= 0:
