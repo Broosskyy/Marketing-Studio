@@ -212,7 +212,7 @@ func _run() -> void:
 	for i in range(20):
 		game.fx.burst(Vector2(100,100), "test", Color.WHITE, true)
 	check(game.fx.notices.size() <= 3 and game.fx.particles.size() <= 100 and game.fx.rings.size() <= 4, "reward visual clutter capped")
-	var loot_art_ok := game.gear_art.size() == 12 and game.chest_art.size() == 2
+	var loot_art_ok: bool = game.gear_art.size() == 12 and game.chest_art.size() == 2
 	for texture in game.gear_art:
 		if texture == null:
 			loot_art_ok = false
