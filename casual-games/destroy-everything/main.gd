@@ -33,6 +33,9 @@ const WEAPONS = ["Hammer", "Sledgehammer", "Jackhammer", "Plasma cutter", "Laser
 const WEAPON_LEVELS = [1, 3, 6, 12, 24, 48]
 const MILESTONES = [25, 100, 250, 500, 1000, 2500, 5000, 10000]
 const WORLD_COLORS = [Color("#202d33"), Color("#24213e"), Color("#172e40"), Color("#252b43"), Color("#201b3e")]
+var prestige_button: Button
+var prestige_dialog: ConfirmationDialog
+var focus_button: Button
 var weapon_label: Label
 var mission_label: Label
 var backdrop: ColorRect
@@ -65,6 +68,7 @@ var tone_cache: Dictionary = {}
 
 func _ready() -> void:
 	data = Store.load_state()
+	sound_enabled = data.sound
 	_build_icons()
 	backdrop = ColorRect.new()
 	backdrop.color = Color("#142132")
@@ -80,7 +84,7 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
 	margin.add_child(column)
-	heading = _label("DESTROY EVERYTHING  •  V0.3", 30)
+	heading = _label("DESTROY EVERYTHING  •  V0.4", 30)
 	heading.add_theme_color_override("font_color", Color("#ffdf89"))
 	column.add_child(heading)
 	status = _label("", 23)
@@ -125,8 +129,19 @@ func _ready() -> void:
 	auto_button = _button("Auto", _upgrade_auto)
 	upgrades.add_child(power_button)
 	upgrades.add_child(auto_button)
+	var abilities := HBoxContainer.new()
+	column.add_child(abilities)
 	blast_button = _button("MEGA BLAST", _mega_blast)
-	column.add_child(blast_button)
+	abilities.add_child(blast_button)
+	focus_button = _button("BOSS BUSTER", _boss_buster)
+	abilities.add_child(focus_button)
+	prestige_button = _button("Prestige", _request_prestige)
+	prestige_button.custom_minimum_size.y = 48
+	column.add_child(prestige_button)
+	prestige_dialog = ConfirmationDialog.new()
+	prestige_dialog.title = "Start a new run?"
+	prestige_dialog.confirmed.connect(_confirm_prestige)
+	add_child(prestige_dialog)
 	var options := HBoxContainer.new()
 	column.add_child(options)
 	var effects := CheckButton.new()
@@ -136,8 +151,8 @@ func _ready() -> void:
 	options.add_child(effects)
 	var sound := CheckButton.new()
 	sound.text = "Sound"
-	sound.button_pressed = true
-	sound.toggled.connect(func(on: bool): sound_enabled = on)
+	sound.button_pressed = sound_enabled
+	sound.toggled.connect(_toggle_sound)
 	options.add_child(sound)
 	fx = RewardFX.new()
 	add_child(fx)
@@ -148,6 +163,54 @@ func _ready() -> void:
 	add_child(tone)
 	_resize_board()
 	_new_board()
+	_apply_offline_reward()
+	_refresh()
+
+func _apply_offline_reward() -> void:
+	var now := int(Time.get_unix_time_from_system())
+	var amount: int = Store.offline_reward(data, now)
+	var previous_coins := int(data.coins)
+	var previous_time := int(data.last_seen)
+	data.last_seen = maxi(now, previous_time)
+	_credit(amount)
+	if Store.save_state(data):
+		dirty = false
+		if amount > 0:
+			fx.celebrate("WELCOME BACK!", "+%d coins from drones" % (int(data.coins) - previous_coins), Color("#8ee7bb"))
+	else:
+		data.coins = previous_coins
+		data.last_seen = previous_time
+		dirty = true
+		hint.text = "Save unavailable; offline reward not claimed."
+
+func _toggle_sound(on: bool) -> void:
+	sound_enabled = on
+	data.sound = on
+	dirty = true
+
+func _request_prestige() -> void:
+	if data.prestige >= 100 or data.stage < Store.prestige_requirement(data):
+		return
+	prestige_dialog.dialog_text = "Reset stage, coins, weapon and drones. Keep lifetime milestones and best combo. Permanently add +1 to the coin multiplier."
+	prestige_dialog.popup_centered(Vector2i(430, 200))
+
+func _confirm_prestige() -> void:
+	var previous: Dictionary = data.duplicate(true)
+	if not Store.prestige_reset(data):
+		return
+	data.last_seen = maxi(int(data.last_seen), int(Time.get_unix_time_from_system()))
+	if not Store.save_state(data):
+		data = previous
+		hint.text = "Prestige not saved. Try again."
+		return
+	dirty = false
+	combo = 0
+	combo_timer = 0.0
+	charge = 0
+	manual_hits = 0
+	auto_timer = 0.0
+	_new_board()
+	fx.celebrate("PRESTIGE!", "Permanent coin multiplier x%d" % (1 + int(data.prestige)), Color("#e0a6ff"))
 	_refresh()
 
 func _resize_board() -> void:
@@ -289,10 +352,29 @@ func _mega_blast() -> void:
 	_finish_board()
 	_refresh()
 
+func _boss_buster() -> void:
+	if charge < 12:
+		return
+	var target := -1
+	for i in range(hp.size()):
+		if hp[i] > 0 and (target == -1 or hp[i] > hp[target]):
+			target = i
+	if target == -1:
+		return
+	charge = 0
+	var damage := maxi(6, int(data.power) * 8)
+	hp[target] = maxi(0, hp[target] - damage)
+	_update_block(target)
+	fx.celebrate("BOSS BUSTER!", "-%d damage to strongest object" % damage, Color("#ff9a79"))
+	if hp[target] == 0:
+		_destroy(target)
+	_finish_board()
+	_refresh()
+
 func _finish_board() -> void:
 	if remaining != 0:
 		return
-	var bonus := 50 * int(data.stage)
+	var bonus := 50 * int(data.stage) * (1 + int(data.prestige))
 	_credit(bonus)
 	var old_world := _world()
 	data.stage = mini(1000, data.stage + 1)
@@ -315,7 +397,7 @@ func _destroy(i: int) -> void:
 		fx.celebrate("SMASH MILESTONE!", "%d objects  •  +%d coins" % [data.broken, milestone_reward], Color("#ffd15f"))
 	var multiplier := mini(10, 1 + int(combo / 5))
 	var spec: Array = item_specs[i]
-	var reward := 5 * int(data.stage) * multiplier * int(spec[3])
+	var reward := 5 * int(data.stage) * multiplier * int(spec[3]) * (1 + int(data.prestige))
 	if int(data.stage) % 5 == 0 and i == blocks.size() - 1:
 		reward *= 5
 	_credit(reward)
@@ -373,6 +455,10 @@ func _refresh() -> void:
 			break
 	blast_button.text = "MEGA BLAST!  READY" if charge == 12 else "MEGA BLAST  %d / 12" % charge
 	blast_button.disabled = charge < 12
+	focus_button.text = "BOSS BUSTER  %d/12" % charge
+	focus_button.disabled = charge < 12
+	prestige_button.text = "Prestige %d • Coins x%d • unlock at stage %d" % [data.prestige, 1 + int(data.prestige), Store.prestige_requirement(data)] if data.prestige < 100 else "Prestige MAX • Coins x101"
+	prestige_button.disabled = data.prestige >= 100 or data.stage < Store.prestige_requirement(data)
 	status.text = "%s  |  Stage %d\nCoins %d  ·  Combo %d  ·  Best %d" % [WORLDS[world], data.stage, data.coins, combo, data.best_combo]
 	power_button.text = "Power %d\n%d coins" % [data.power, _power_cost()] if data.power < 200 else "Power MAX"
 	auto_button.text = "Drone %d\n%d coins" % [data.auto, _auto_cost()] if data.auto < 100 else "Drone MAX"
@@ -420,7 +506,8 @@ func _process(delta: float) -> void:
 		_save()
 
 func _save() -> void:
-	if dirty:
+	if dirty or data.auto > 0:
+		data.last_seen = maxi(int(data.last_seen), int(Time.get_unix_time_from_system()))
 		if Store.save_state(data):
 			dirty = false
 		else:
