@@ -153,7 +153,7 @@ func _destroy(i: int) -> void:
 	var multiplier := mini(10, 1 + int(combo / 5))
 	var reward := 5 * int(data.stage) * multiplier
 	_credit(reward)
-	var at := blocks[i].get_global_rect().get_center() - fx.global_position
+	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	var big := combo % 5 == 0
 	fx.burst(at, ("COMBO x%d  +%d" % [multiplier, reward]) if big else "+%d" % reward, Color("#ffe28a") if big else COLORS[i % COLORS.size()], big)
 	_beep(640.0 if big else 320.0 + multiplier * 30.0)
