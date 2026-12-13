@@ -2,6 +2,8 @@ extends Control
 
 const Store = preload("res://core/progress_store.gd")
 const RewardFX = preload("res://core/reward_fx.gd")
+const Art = preload("res://ui/arcade_art.gd")
+const Tile = preload("res://ui/object_tile.gd")
 const COLORS = [Color("#8ee7bb"), Color("#75c7ff"), Color("#ffc66b"), Color("#eea6ff"), Color("#ff8b87")]
 const WORLDS = ["Junkyard", "Crystal cave", "Robot factory", "Moon base", "Cosmic scrapyard"]
 # Each world has its own objects, hit points and value. The final slot of every
@@ -13,22 +15,6 @@ const ITEMS = [
 	[["Satellite",10,2,4],["Moon rock",6,2,3],["Rocket",11,3,5],["Fuel tank",3,2,5]],
 	[["Planet",12,3,6],["Comet",13,2,4],["Alien bot",7,2,5],["Nova core",5,3,7]]
 ]
-const ART = [
-	'<rect x="14" y="16" width="72" height="70" rx="8" fill="#c17a3b"/><path d="M22 24h56v54H22zM24 26l52 50m0-50L24 76" fill="none" stroke="#f4b76b" stroke-width="8"/><path d="M15 38h70M15 65h70" stroke="#754627" stroke-width="5"/>',
-	'<circle cx="50" cy="50" r="37" fill="#394554"/><circle cx="50" cy="50" r="25" fill="#697887"/><circle cx="50" cy="50" r="15" fill="#182535"/><path d="M50 14v9M50 77v9M14 50h9m54 0h9M25 25l7 7m36 36 7 7m0-50-7 7M32 68l-7 7" stroke="#a1acb8" stroke-width="5"/>',
-	'<rect x="28" y="14" width="44" height="72" rx="12" fill="#ec595c"/><ellipse cx="50" cy="17" rx="21" ry="7" fill="#d5e0e8"/><path d="M29 43l42-12v29L29 72z" fill="#ffe4ac"/><path d="M54 15h-9" stroke="#6b7884" stroke-width="4"/>',
-	'<rect x="21" y="17" width="58" height="69" rx="12" fill="#ee833c"/><path d="M21 31h58M21 72h58" stroke="#773e29" stroke-width="8"/><path d="M43 40l-10 18h15l-5 16 24-25H51l6-9z" fill="#fff2a1"/>',
-	'<path d="M13 68 27 35 40 45 52 10 69 29 73 51 84 41 90 72 57 88z" fill="#63d9f9" stroke="#baf4ff" stroke-width="4"/><path d="M52 10v68L27 35m25 43 17-49" fill="none" stroke="#378fc4" stroke-width="4"/>',
-	'<path d="M50 10 85 34 78 71 50 91 22 71 15 34z" fill="#ed5d94" stroke="#ffb5d5" stroke-width="4"/><path d="M15 34h70L50 91z" fill="#bd3669"/><path d="M50 10 37 34l13 57 13-57z" fill="#ff9fc4"/>',
-	'<path d="M15 35 42 13 74 20 90 48 76 81 39 88 12 67z" fill="#8073aa"/><path d="M29 36 49 24 72 37 73 63 48 78 27 60z" fill="#3e325c"/><path d="M35 63 42 37 53 51 61 33 67 67 50 74z" fill="#bba4ff"/>',
-	'<rect x="20" y="24" width="60" height="55" rx="14" fill="#7cb6d5"/><path d="M50 24V10" stroke="#95c9dc" stroke-width="5"/><circle cx="50" cy="10" r="6" fill="#ffae56"/><rect x="30" y="36" width="40" height="25" rx="7" fill="#17283c"/><circle cx="41" cy="48" r="5" fill="#9effb9"/><circle cx="59" cy="48" r="5" fill="#9effb9"/><path d="M41 70h18" stroke="#24364a" stroke-width="4"/>',
-	'<rect x="23" y="21" width="54" height="65" rx="8" fill="#71c7a6"/><rect x="39" y="12" width="22" height="10" rx="3" fill="#d5e4d8"/><path d="M54 32 36 56h15l-6 18 23-26H52z" fill="#fff09e"/>',
-	'<path d="M41 9h18l3 13 10 5 12-5 9 16-10 10v10l10 10-9 16-13-5-9 5-3 10H41l-3-10-10-5-12 5-9-16 10-10V48L7 38l9-16 12 5 10-5z" fill="#9fa9ba"/><circle cx="50" cy="51" r="20" fill="#253346"/><circle cx="50" cy="51" r="11" fill="#566477"/>',
-	'<path d="M39 23 62 35 57 76 34 64z" fill="#a5b4cf"/><path d="M8 32l23-8 9 25-23 8zM61 49l23-8 9 25-23 8z" fill="#518fe0" stroke="#a5d6ff" stroke-width="3"/><path d="M50 32 74 12m-5 2 17 10" stroke="#e0e6f4" stroke-width="5"/>',
-	'<path d="M50 8C70 25 72 48 65 67H35C28 48 30 25 50 8z" fill="#e1e9f4"/><path d="M50 8 37 28h26zM35 55 21 78l18-6m26-17 14 23-18-6" fill="#ee7479"/><circle cx="50" cy="41" r="9" fill="#64c8ed"/><path d="M41 71l9 23 9-23" fill="#ffb64f"/>',
-	'<circle cx="50" cy="50" r="34" fill="#9278e5"/><path d="M20 39c19 9 38 12 63 3M22 60c22 9 40 9 59-2" stroke="#e3b2ff" stroke-width="8" fill="none"/><ellipse cx="50" cy="50" rx="47" ry="15" transform="rotate(-26 50 50)" fill="none" stroke="#f4cd82" stroke-width="5"/>',
-	'<path d="M13 13 74 34 87 59 65 84 37 78z" fill="#f3ab53"/><circle cx="63" cy="60" r="25" fill="#ec7655"/><circle cx="68" cy="64" r="10" fill="#b34747"/><path d="M19 19l43 28M30 43l25 13" stroke="#ffe59e" stroke-width="6"/>'
-]
 const WEAPONS = ["Hammer", "Sledgehammer", "Jackhammer", "Plasma cutter", "Laser cannon", "Nova blaster"]
 const WEAPON_LEVELS = [1, 3, 6, 12, 24, 48]
 const MILESTONES = [25, 100, 250, 500, 1000, 2500, 5000, 10000]
@@ -38,7 +24,17 @@ var prestige_dialog: ConfirmationDialog
 var focus_button: Button
 var weapon_label: Label
 var mission_label: Label
+const BOSS_NAMES = ["Scrap press", "Crystal titan", "Factory mech", "Space shuttle", "Solar titan"]
 var backdrop: ColorRect
+var world_art: TextureRect
+var background_cache: Dictionary = {}
+var boss_icons: Array[Texture2D] = []
+var coins_value: Label
+var stage_value: Label
+var combo_value: Label
+var prestige_value: Label
+var settings_dialog: AcceptDialog
+var root_column: VBoxContainer
 var icons: Array[Texture2D] = []
 var max_hp: Array[int] = []
 var item_specs: Array = []
@@ -47,7 +43,7 @@ var manual_hits := 0
 var blast_button: Button
 var stage_bar: ProgressBar
 var data: Dictionary
-var blocks: Array[Button] = []
+var blocks: Array[Tile] = []
 var hp: Array[int] = []
 var board: GridContainer
 var fx
@@ -75,82 +71,145 @@ func _ready() -> void:
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	world_art = TextureRect.new()
+	world_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	world_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	world_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(world_art)
+	world_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shade := ColorRect.new()
+	shade.color = Color(0.035, 0.06, 0.10, 0.22)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	resized.connect(_resize_board)
 	var margin := MarginContainer.new()
 	add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 22)
+		margin.add_theme_constant_override("margin_" + side, 14)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	root_column = column
+	column.add_theme_constant_override("separation", 7)
 	margin.add_child(column)
-	heading = _label("DESTROY EVERYTHING  •  V0.4", 30)
-	heading.add_theme_color_override("font_color", Color("#ffdf89"))
-	column.add_child(heading)
-	status = _label("", 23)
-	column.add_child(status)
-	weapon_label = _label("", 20)
-	weapon_label.add_theme_color_override("font_color", Color("#9ff4ce"))
-	column.add_child(weapon_label)
-	mission_label = _label("", 16)
-	column.add_child(mission_label)
+	var title_row := HBoxContainer.new()
+	column.add_child(title_row)
+	heading = _label("DESTROY EVERYTHING", 32)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_theme_color_override("font_color", Color("#ffe39a"))
+	heading.add_theme_constant_override("outline_size", 7)
+	heading.add_theme_color_override("font_outline_color", Color("#101c30"))
+	title_row.add_child(heading)
+	var settings := _button("SETTINGS", _open_settings)
+	settings.size_flags_horizontal = Control.SIZE_SHRINK_END
+	settings.custom_minimum_size = Vector2(102, 42)
+	settings.add_theme_font_size_override("font_size", 14)
+	Art.action(settings, Color("#7192b5"))
+	title_row.add_child(settings)
+	var hud := HBoxContainer.new()
+	hud.add_theme_constant_override("separation", 6)
+	column.add_child(hud)
+	coins_value = _stat(hud, "COINS", Color("#ffcf66"))
+	stage_value = _stat(hud, "STAGE", Color("#9addff"))
+	combo_value = _stat(hud, "COMBO", Color("#f9a273"))
+	prestige_value = _stat(hud, "PRESTIGE", Color("#d3afff"))
+	var info_panel := PanelContainer.new()
+	info_panel.add_theme_stylebox_override("panel", Art.panel(Color(0.06, 0.12, 0.20, 0.94), Color("#5d7a93"), 14))
+	column.add_child(info_panel)
+	var info := VBoxContainer.new()
+	info.add_theme_constant_override("separation", 2)
+	info_panel.add_child(info)
+	var info_row := HBoxContainer.new()
+	info.add_child(info_row)
+	status = _label("", 19)
+	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	info_row.add_child(status)
+	weapon_label = _label("", 17)
+	weapon_label.add_theme_color_override("font_color", Color("#a3f6cc"))
+	info_row.add_child(weapon_label)
 	stage_bar = ProgressBar.new()
 	stage_bar.max_value = 20
 	stage_bar.show_percentage = false
-	stage_bar.custom_minimum_size.y = 12
-	column.add_child(stage_bar)
-	hint = _label("Tap objects • charge the mega blast • clear the board!", 19)
-	column.add_child(hint)
+	stage_bar.custom_minimum_size.y = 10
+	stage_bar.add_theme_stylebox_override("background", Art.panel(Color("#0c1727"), Color("#354c60"), 5))
+	stage_bar.add_theme_stylebox_override("fill", Art.panel(Color("#ffbe55"), Color("#ffeaa2"), 5))
+	info.add_child(stage_bar)
+	mission_label = _label("", 14)
+	mission_label.add_theme_color_override("font_color", Color("#c2d2e8"))
+	info.add_child(mission_label)
+	hint = _label("SMASH  •  EARN  •  UPGRADE", 14)
+	hint.add_theme_color_override("font_color", Color("#ffdc99"))
+	info.add_child(hint)
+	var board_panel := PanelContainer.new()
+	board_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	board_panel.add_theme_stylebox_override("panel", Art.panel(Color(0.06, 0.11, 0.18, 0.81), Color("#7590a8"), 19))
+	column.add_child(board_panel)
 	board = GridContainer.new()
 	board.columns = 4
-	board.add_theme_constant_override("h_separation", 8)
-	board.add_theme_constant_override("v_separation", 8)
+	board.add_theme_constant_override("h_separation", 6)
+	board.add_theme_constant_override("v_separation", 6)
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(board)
+	board_panel.add_child(board)
 	for i in range(20):
-		var block := Button.new()
+		var block := Tile.new()
 		block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		block.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		block.add_theme_font_size_override("font_size", 18)
-		block.add_theme_constant_override("icon_max_width", 64)
-		block.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		block.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		block.expand_icon = true
-		block.custom_minimum_size = Vector2(44, 44)
+		block.custom_minimum_size = Vector2(44, 58)
 		block.pressed.connect(_hit.bind(i, false))
 		board.add_child(block)
 		blocks.append(block)
 		hp.append(0)
 		max_hp.append(0)
 		item_specs.append([])
+	var action_panel := PanelContainer.new()
+	action_panel.add_theme_stylebox_override("panel", Art.panel(Color(0.07, 0.12, 0.20, 0.96), Color("#607d96"), 16))
+	column.add_child(action_panel)
+	var controls := VBoxContainer.new()
+	controls.add_theme_constant_override("separation", 6)
+	action_panel.add_child(controls)
 	var upgrades := HBoxContainer.new()
-	column.add_child(upgrades)
+	upgrades.add_theme_constant_override("separation", 6)
+	controls.add_child(upgrades)
 	power_button = _button("Power", _upgrade_power)
 	auto_button = _button("Auto", _upgrade_auto)
+	Art.action(power_button, Color("#67cb8c"))
+	Art.action(auto_button, Color("#65bdf4"))
 	upgrades.add_child(power_button)
 	upgrades.add_child(auto_button)
 	var abilities := HBoxContainer.new()
-	column.add_child(abilities)
+	abilities.add_theme_constant_override("separation", 6)
+	controls.add_child(abilities)
 	blast_button = _button("MEGA BLAST", _mega_blast)
+	Art.action(blast_button, Color("#f6ac4f"))
 	abilities.add_child(blast_button)
 	focus_button = _button("BOSS BUSTER", _boss_buster)
+	Art.action(focus_button, Color("#ed7c72"))
 	abilities.add_child(focus_button)
 	prestige_button = _button("Prestige", _request_prestige)
-	prestige_button.custom_minimum_size.y = 48
-	column.add_child(prestige_button)
+	prestige_button.custom_minimum_size.y = 39
+	prestige_button.add_theme_font_size_override("font_size", 15)
+	Art.action(prestige_button, Color("#bd91ed"))
+	controls.add_child(prestige_button)
 	prestige_dialog = ConfirmationDialog.new()
 	prestige_dialog.title = "Start a new run?"
 	prestige_dialog.confirmed.connect(_confirm_prestige)
 	add_child(prestige_dialog)
-	var options := HBoxContainer.new()
-	column.add_child(options)
+	settings_dialog = AcceptDialog.new()
+	settings_dialog.title = "Settings • V0.5"
+	settings_dialog.ok_button_text = "Done"
+	add_child(settings_dialog)
+	var options := VBoxContainer.new()
+	options.add_theme_constant_override("separation", 14)
+	settings_dialog.add_child(options)
 	var effects := CheckButton.new()
-	effects.text = "Particles"
+	effects.text = "Particles and impact animations"
 	effects.button_pressed = data.effects
 	effects.toggled.connect(_toggle_effects)
 	options.add_child(effects)
 	var sound := CheckButton.new()
-	sound.text = "Sound"
+	sound.text = "Sound effects"
 	sound.button_pressed = sound_enabled
 	sound.toggled.connect(_toggle_sound)
 	options.add_child(sound)
@@ -165,6 +224,25 @@ func _ready() -> void:
 	_new_board()
 	_apply_offline_reward()
 	_refresh()
+
+func _open_settings() -> void:
+	settings_dialog.popup_centered(Vector2i(430, 200))
+
+func _stat(parent: HBoxContainer, title: String, accent: Color) -> Label:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel", Art.panel(Color("#142337"), accent.darkened(0.22), 13, 2))
+	parent.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 0)
+	panel.add_child(column)
+	var caption := _label(title, 13)
+	caption.add_theme_color_override("font_color", accent)
+	column.add_child(caption)
+	var value := _label("0", 25)
+	value.add_theme_color_override("font_color", Color("#fff6df"))
+	column.add_child(value)
+	return value
 
 func _apply_offline_reward() -> void:
 	var now := int(Time.get_unix_time_from_system())
@@ -218,13 +296,10 @@ func _resize_board() -> void:
 		board.columns = 5 if size.x > size.y * 1.15 else 4
 
 func _build_icons() -> void:
-	for body in ART:
-		var image := Image.new()
-		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">' + String(body) + "</svg>"
-		if image.load_svg_from_string(svg) == OK:
-			icons.append(ImageTexture.create_from_image(image))
-		else:
-			icons.append(null)
+	for source in Art.OBJECTS:
+		icons.append(Art.texture(source))
+	for source in Art.BOSSES:
+		boss_icons.append(Art.texture(source))
 
 func _weapon_tier() -> int:
 	var tier := 0
@@ -248,7 +323,7 @@ func _button(text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.custom_minimum_size.y = 68
+	button.custom_minimum_size.y = 58
 	button.add_theme_font_size_override("font_size", 18)
 	button.pressed.connect(action)
 	return button
@@ -258,6 +333,9 @@ func _new_board() -> void:
 	var base := 1 + int((data.stage - 1) / 3)
 	var world := _world()
 	backdrop.color = WORLD_COLORS[world]
+	if not background_cache.has(world):
+		background_cache[world] = Art.texture(Art.BACKGROUNDS[world])
+	world_art.texture = background_cache[world]
 	for i in range(blocks.size()):
 		var spec: Array = ITEMS[world][(i + int(data.stage)) % 4]
 		item_specs[i] = spec
@@ -269,23 +347,10 @@ func _new_board() -> void:
 func _update_block(i: int) -> void:
 	var spec: Array = item_specs[i]
 	var boss := int(data.stage) % 5 == 0 and i == blocks.size() - 1
-	var color: Color = Color("#ffd15f") if boss else COLORS[(i + int(data.stage)) % COLORS.size()]
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#1b2939") if hp[i] <= 0 else color.darkened(0.76)
-	style.border_color = color.darkened(0.55) if hp[i] <= 0 else color
-	style.set_border_width_all(3 if boss else 2)
-	style.set_corner_radius_all(12)
-	blocks[i].add_theme_stylebox_override("normal", style)
-	blocks[i].add_theme_stylebox_override("disabled", style)
-	var hover := style.duplicate() as StyleBoxFlat
-	hover.bg_color = color.darkened(0.60)
-	blocks[i].add_theme_stylebox_override("hover", hover)
-	var pressed := style.duplicate() as StyleBoxFlat
-	pressed.bg_color = color.darkened(0.40)
-	blocks[i].add_theme_stylebox_override("pressed", pressed)
-	blocks[i].icon = icons[int(spec[1])] if hp[i] > 0 else null
-	blocks[i].text = ("%s%s\n%d / %d" % ["BOSS " if boss else "", spec[0], hp[i], max_hp[i]]) if hp[i] > 0 else "SMASHED!"
-	blocks[i].disabled = hp[i] <= 0
+	var color: Color = COLORS[(i + int(data.stage)) % COLORS.size()]
+	var boom := int(spec[1]) == 3 or (i + int(data.stage)) % 4 == 3
+	var artwork: Texture2D = boss_icons[_world()] if boss else icons[int(spec[1])]
+	blocks[i].set_object(artwork, BOSS_NAMES[_world()] if boss else String(spec[0]), hp[i], max_hp[i], boss, boom, color)
 
 func _hit(i: int, automatic: bool) -> void:
 	if i < 0 or i >= hp.size() or hp[i] <= 0:
@@ -303,6 +368,8 @@ func _hit(i: int, automatic: bool) -> void:
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	hp[i] = maxi(0, hp[i] - damage)
 	_update_block(i)
+	if data.effects:
+		blocks[i].impact()
 	if critical or hp[i] > 0:
 		fx.burst(at, ("CRITICAL -%d" if critical else "-%d") % damage, Color("#ffcf66") if critical else Color("#dce8f9"), critical)
 		_beep(560.0 if critical else 240.0)
@@ -447,7 +514,7 @@ func _refresh() -> void:
 	var world := _world()
 	stage_bar.value = blocks.size() - remaining
 	var tier := _weapon_tier()
-	weapon_label.text = "%s  •  %d damage" % [WEAPONS[tier], int(data.power) + tier]
+	weapon_label.text = "%s  •  %d DMG" % [WEAPONS[tier], int(data.power) + tier]
 	mission_label.text = "Total smashed: %d" % data.broken
 	for goal in MILESTONES:
 		if int(data.broken) < int(goal):
@@ -459,11 +526,24 @@ func _refresh() -> void:
 	focus_button.disabled = charge < 12
 	prestige_button.text = "Prestige %d • Coins x%d • unlock at stage %d" % [data.prestige, 1 + int(data.prestige), Store.prestige_requirement(data)] if data.prestige < 100 else "Prestige MAX • Coins x101"
 	prestige_button.disabled = data.prestige >= 100 or data.stage < Store.prestige_requirement(data)
-	status.text = "%s  |  Stage %d\nCoins %d  ·  Combo %d  ·  Best %d" % [WORLDS[world], data.stage, data.coins, combo, data.best_combo]
-	power_button.text = "Power %d\n%d coins" % [data.power, _power_cost()] if data.power < 200 else "Power MAX"
-	auto_button.text = "Drone %d\n%d coins" % [data.auto, _auto_cost()] if data.auto < 100 else "Drone MAX"
+	status.text = WORLDS[world].to_upper() + (" • BOSS" if int(data.stage) % 5 == 0 else "")
+	coins_value.text = _short_number(int(data.coins))
+	stage_value.text = str(data.stage)
+	combo_value.text = "x%d" % combo
+	prestige_value.text = "x%d" % (1 + int(data.prestige))
+	power_button.text = "POWER %d  •  +1 DMG\n%d coins" % [data.power, _power_cost()] if data.power < 200 else "Power MAX"
+	auto_button.text = "DRONE %d  •  AUTO\n%d coins" % [data.auto, _auto_cost()] if data.auto < 100 else "Drone MAX"
 	power_button.disabled = data.power >= 200 or data.coins < _power_cost()
 	auto_button.disabled = data.auto >= 100 or data.coins < _auto_cost()
+
+func _short_number(value: int) -> String:
+	if value >= 1000000000:
+		return "%.1fB" % (float(value) / 1000000000.0)
+	if value >= 1000000:
+		return "%.1fM" % (float(value) / 1000000.0)
+	if value >= 10000:
+		return "%.1fK" % (float(value) / 1000.0)
+	return str(value)
 
 func _beep(freq: float) -> void:
 	if not sound_enabled:
