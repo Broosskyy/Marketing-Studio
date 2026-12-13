@@ -212,7 +212,7 @@ func _run() -> void:
 	for i in range(20):
 		game.fx.burst(Vector2(100,100), "test", Color.WHITE, true)
 	check(game.fx.notices.size() <= 3 and game.fx.particles.size() <= 100 and game.fx.rings.size() <= 4, "reward visual clutter capped")
-	var loot_art_ok := game.gear_art.size() == 12 and game.chest_art.size() == 2
+	var loot_art_ok: bool = game.gear_art.size() == 12 and game.chest_art.size() == 2
 	for texture in game.gear_art:
 		if texture == null:
 			loot_art_ok = false
@@ -223,6 +223,14 @@ func _run() -> void:
 	check(game.navigation_row.get_index() > game.action_panel.get_index() and game.navigation_row.get_child_count() == 4, "bottom navigation has hero loot pass shop")
 	game._refresh_hero()
 	check(game.loot_picture.texture != null and not game.chest_revealing, "hero loot panel loaded")
+	check(game.inventory_grid.get_child_count() == 12, "complete inventory grid")
+	game._filter_inventory(0)
+	check(game.inventory_grid.get_child_count() == 4, "weapon inventory filter")
+	game._filter_inventory(2)
+	check(game.inventory_grid.get_child_count() == 4 and game._gear_bonus_text(2, 3) == "+20% coins", "amulet filter and real stat label")
+	game._filter_inventory(-1)
+	check(game.inventory_grid.get_child_count() == 12, "all items restored")
+	check(game.shop_rows.get_child_count() == 7, "illustrated shop contains fixed offers and disabled ads")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
