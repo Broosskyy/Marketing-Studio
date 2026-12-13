@@ -1,0 +1,75 @@
+name: Casual Games web preview
+on:
+  push:
+    branches: [main, feature/casual-games-core]
+    paths:
+      - 'casual-games/**'
+      - '.github/workflows/casual-games-web.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: casual-games-web-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.8 stable and matching templates
+        shell: bash
+        run: |
+          set -euxo pipefail
+          base=https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+          curl --fail --location --retry 3 "$base/Godot_v4.8-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          curl --fail --location --retry 3 "$base/Godot_v4.8-stable_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          echo /tmp/godot >> "$GITHUB_PATH"
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv /tmp/godot-templates/templates "$HOME/.local/share/godot/export_templates/4.8.stable"
+      - name: Import, validate and export
+        shell: bash
+        run: |
+          set -euxo pipefail
+          engine=Godot_v4.8-stable_linux.x86_64
+          project="$GITHUB_WORKSPACE/casual-games/destroy-everything"
+          "$engine" --version
+          "$engine" --headless --path "$project" --editor --import --quit 2>&1 | tee /tmp/import.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log
+          "$engine" --headless --path "$project" --quit-after 120 2>&1 | tee /tmp/smoke.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/smoke.log
+          mkdir -p "$RUNNER_TEMP/casual-site"
+          "$engine" --headless --path "$project" --export-release Web "$RUNNER_TEMP/casual-site/index.html" 2>&1 | tee /tmp/export.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/export.log
+          test -s "$RUNNER_TEMP/casual-site/index.html"
+          test -s "$RUNNER_TEMP/casual-site/index.wasm"
+          test -s "$RUNNER_TEMP/casual-site/index.pck"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/casual-site/build.txt"
+          touch "$RUNNER_TEMP/casual-site/.nojekyll"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: destroy-everything-web
+          path: ${{ runner.temp }}/casual-site
+          retention-days: 7
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: ${{ runner.temp }}/casual-site
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish only exported game files
+        id: deployment
+        uses: actions/deploy-pages@v4
