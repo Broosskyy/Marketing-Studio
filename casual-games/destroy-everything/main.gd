@@ -335,6 +335,7 @@ func _change_language(index: int) -> void:
 func _open_daily() -> void:
 	if Store.daily_sync(data, _day()):
 		dirty = true
+		_save()
 	_refresh_daily()
 	daily_dialog.popup_centered(Vector2i(530, 420))
 
@@ -354,6 +355,7 @@ func _claim_daily(id: int) -> void:
 	var previous: Dictionary = data.duplicate(true)
 	var reward: int = Store.daily_claim(data, id, _day())
 	if reward <= 0:
+		data = previous
 		_refresh_daily()
 		return
 	if not Store.save_state(data):
@@ -835,7 +837,8 @@ func _process(delta: float) -> void:
 
 func _save() -> void:
 	if dirty or data.auto > 0:
-		data.last_seen = maxi(int(data.last_seen), int(Time.get_unix_time_from_system()))
+		if started_once:
+			data.last_seen = maxi(int(data.last_seen), int(Time.get_unix_time_from_system()))
 		if Store.save_state(data):
 			dirty = false
 		else:
