@@ -48,6 +48,34 @@ func _run() -> void:
 	game._toggle_effects(false)
 	check(not game.fx.enabled and not game.data.effects, "effects setting")
 	check(game.fx.particles.size() <= 240 and game.fx.rings.size() <= 8, "bounded effects")
+	# New saves keep the legacy schema and default old fields safely.
+	var legacy: Dictionary = game.Store.defaults()
+	legacy.erase("last_seen")
+	legacy.erase("prestige")
+	check(game.Store.offline_reward(legacy, 1000) == 0, "legacy save no retroactive reward")
+	var sample: Dictionary = game.Store.defaults()
+	sample.last_seen = 1000
+	sample.auto = 2
+	sample.stage = 3
+	sample.prestige = 1
+	check(game.Store.offline_reward(sample, 1100) == 120, "offline income calculation")
+	check(game.Store.offline_reward(sample, 999) == 0, "clock rollback no reward")
+	check(game.Store.offline_reward(sample, 50000) == 34560, "offline income eight-hour cap")
+	check(not game.Store.prestige_reset(sample), "early prestige rejected")
+	sample.stage = 30
+	sample.broken = 500
+	sample.best_combo = 40
+	sample.coins = 1234
+	sample.power = 12
+	check(game.Store.prestige_reset(sample), "eligible prestige accepted")
+	check(sample.stage == 1 and sample.power == 1 and sample.coins == 0 and sample.auto == 0 and sample.prestige == 2, "prestige reset and permanent multiplier")
+	check(sample.broken == 500 and sample.best_combo == 40, "lifetime milestones preserved")
+	game.data.stage = 5
+	game._new_board()
+	game.charge = 12
+	var boss_hp: int = game.hp[19]
+	game._boss_buster()
+	check(game.charge == 0 and game.hp[19] < boss_hp, "boss buster targets strongest object")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
