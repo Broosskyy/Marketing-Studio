@@ -16,3 +16,7 @@
 
 ## Release gates
 Provider sandbox tests, replay/duplicate callback tests, consent and store policy review, refund handling, cross-platform entitlement decisions, honest price/odds disclosure, stable Android signing, real-device QA. Do not claim production monetization or online rankings until these exist.
+
+
+## Destroyer Pass, V0.11
+Season 1 is permanent, 30 tiers at 100 pass XP per tier. Gameplay grants 1 XP per normal object, 16 per boss, 20 per cleared board and 40 per claimed daily mission. Free claims grant fixed coins and hero XP, plus an earned chest at each fifth tier and cosmetic color at tiers 10, 20 and 30. Premium preview: 4.99 EUR proposed, no checkout, fixed coins and hero XP only; no paid random chests. Premium claims always reject locally. Production entitlement must be verified server-side and grants idempotent by player, season, tier and track. No deadline, no paid skips, no misleading price or countdown.

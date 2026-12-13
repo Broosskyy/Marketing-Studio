@@ -8,28 +8,30 @@ var fragments: Array[Dictionary] = []
 var sparks: Array[Dictionary] = []
 var banner: Dictionary = {}
 var enabled := true
+var celebration_cooldown := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func burst(at: Vector2, text: String, color: Color, big := false) -> void:
-	if notices.size() >= 12:
-		notices.pop_front()
-	notices.append({"at": at, "text": text, "color": color, "life": 1.15,
-		"size": 28 if big else 19})
+	if not text.is_empty():
+		if notices.size() >= 3:
+			notices.pop_front()
+		notices.append({"at": at, "text": text, "color": color, "life": 0.55,
+			"size": 20 if big else 16})
 	if not enabled:
 		return
-	var count := 48 if big else 12
+	var count := 22 if big else 6
 	for i in range(count):
-		if particles.size() >= 240:
+		if particles.size() >= 100:
 			particles.pop_front()
 		var angle := randf_range(0.0, TAU)
 		particles.append({"at": at, "vel": Vector2.from_angle(angle) * randf_range(65, 340 if big else 180),
 			"life": randf_range(0.35, 0.9), "color": color, "radius": randf_range(3, 8),
 			"angle": angle, "spin": randf_range(-8, 8), "coin": big and i % 3 == 0})
-	if rings.size() >= 8:
+	if rings.size() >= 4:
 		rings.pop_front()
-	rings.append({"at": at, "color": color, "life": 0.48, "extent": 140.0 if big else 50.0})
+	rings.append({"at": at, "color": color, "life": 0.48, "extent": 76.0 if big else 32.0})
 
 # Texture fragments use the actual destroyed sprite, not generic squares.
 func shatter(texture: Texture2D, at: Vector2, extent: float, material: String, heavy: bool) -> void:
@@ -56,12 +58,16 @@ func shatter(texture: Texture2D, at: Vector2, extent: float, material: String, h
 			"color": spark_color, "life": randf_range(0.14, 0.40)})
 
 func celebrate(text: String, detail: String, color: Color) -> void:
-	banner = {"text": text, "detail": detail, "color": color, "life": 2.2}
+	if celebration_cooldown > 0:
+		return
+	celebration_cooldown = 2.0
+	banner = {"text": text, "detail": detail, "color": color, "life": 1.15}
 	if enabled:
 		for i in range(3):
-			burst(size * Vector2(0.25 + float(i) * 0.25, 0.38), "", color, true)
+			burst(size * Vector2(0.25 + float(i) * 0.25, 0.22), "", color, true)
 
 func _process(delta: float) -> void:
+	celebration_cooldown = maxf(0, celebration_cooldown - delta)
 	if not enabled:
 		particles.clear()
 		rings.clear()
@@ -159,9 +165,11 @@ func _draw() -> void:
 		color.a = alpha
 		var width := minf(size.x - 24, 620.0)
 		if width > 0:
-			var box := Rect2(Vector2((size.x - width) / 2.0, size.y * 0.33), Vector2(width, 92))
+			var box := Rect2(Vector2((size.x - width) / 2.0, size.y * 0.18), Vector2(width, 68))
 			draw_rect(box, Color(0.04, 0.07, 0.13, alpha * 0.92))
 			draw_rect(box, color, false, 3.0)
-			var title_size := 27 if size.x < 500 else 34
-			draw_string(font, box.position + Vector2(6, 37), banner.text, HORIZONTAL_ALIGNMENT_CENTER, width - 12, title_size, color)
-			draw_string(font, box.position + Vector2(6, 68), banner.detail, HORIZONTAL_ALIGNMENT_CENTER, width - 12, 19, Color(1, 1, 1, alpha))
+			var title_size := 23
+			while title_size > 13 and font.get_string_size(banner.text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > width - 18:
+				title_size -= 1
+			draw_string(font, box.position + Vector2(6, 29), banner.text, HORIZONTAL_ALIGNMENT_CENTER, width - 12, title_size, color)
+			draw_string(font, box.position + Vector2(6, 53), banner.detail, HORIZONTAL_ALIGNMENT_CENTER, width - 12, 19, Color(1, 1, 1, alpha))

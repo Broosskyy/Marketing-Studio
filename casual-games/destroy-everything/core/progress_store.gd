@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Hero = preload("res://core/hero_progress.gd")
+const DestroyerPass = preload("res://core/destroyer_pass.gd")
 
 # Per-title storage; no accounts or network. A backup survives a failed write.
 const PATH = "user://progress.json"
@@ -11,7 +12,7 @@ const MAX_COINS = 1000000000000
 static func defaults() -> Dictionary:
 	return {"version": 1, "coins": 0, "power": 1, "auto": 0, "stage": 1,
 		"broken": 0, "best_combo": 0, "effects": true, "sound": true,
-		"prestige": 0, "last_seen": 0, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "hero": Hero.defaults()}
+		"prestige": 0, "last_seen": 0, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults()}
 
 static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -54,6 +55,7 @@ static func _read(path: String) -> Dictionary:
 		for i in range(3):
 			data.daily_claimed[i] = claimed[i] == true and data.daily_counts[i] >= DAILY_GOALS[i]
 	data.hero = Hero.clean(parsed.get("hero", {}))
+	data.destroyer_pass = DestroyerPass.clean(parsed.get("destroyer_pass", {}))
 	return data
 
 static func load_state() -> Dictionary:

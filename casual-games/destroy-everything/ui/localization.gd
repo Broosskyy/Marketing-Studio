@@ -137,7 +137,26 @@ const GERMAN = {
 	"Earn all equipment through play. Purchases would grant fixed contents only.": "Alle Ausrüstung erspielbar. Käufe würden nur feste Inhalte enthalten.",
 	"V0.10  •  Local test  •  Purchases disabled": "V0.10 • Lokaler Test • Käufe deaktiviert",
 	"Settings • V0.10": "Einstellungen • V0.10",
-	"Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server.": "Höchstes Level: %d\nBeste Kombo: %d\nZerstörte Objekte: %d\nHeldenlevel: %d\nGeöffnete Truhen: %d\n\nNur lokale Rekorde. Online-Ranglisten benötigen einen verifizierten Server."
+	"Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server.": "Höchstes Level: %d\nBeste Kombo: %d\nZerstörte Objekte: %d\nHeldenlevel: %d\nGeöffnete Truhen: %d\n\nNur lokale Rekorde. Online-Ranglisten benötigen einen verifizierten Server.",
+	"PASS": "PASS",
+	"DESTROYER PASS": "DESTROYER PASS",
+	"Destroyer Pass • Season 1": "Destroyer Pass • Saison 1",
+	"Earn pass XP by playing. Season 1 has no deadline.": "Verdiene Pass-EP beim Spielen. Saison 1 hat kein Ablaufdatum.",
+	"Premium preview: proposed 4.99 EUR • purchasing disabled": "Premium-Vorschau: Preisvorschlag 4,99 € • Kauf deaktiviert",
+	"%d coins / %d hero XP": "%d Münzen / %d Helden-EP",
+	"+1 earned chest": "+1 erspielte Truhe",
+	"Skin: %s": "Design: %s",
+	"Tier %d / %d • %d / %d pass XP": "Stufe %d / %d • %d / %d Pass-EP",
+	"FREE": "KOSTENLOS",
+	"PREMIUM": "PREMIUM",
+	"Claim": "Abholen",
+	"Not available": "Nicht verfügbar",
+	"Original": "Original",
+	"Frost": "Frost",
+	"Nova": "Nova",
+	"Gold": "Gold",
+	"V0.11  •  Local test  •  Purchases disabled": "V0.11 • Lokaler Test • Käufe deaktiviert",
+	"Settings • V0.11": "Einstellungen • V0.11"
 }
 
 static func install() -> void:
