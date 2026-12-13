@@ -4,6 +4,10 @@ const Store = preload("res://core/progress_store.gd")
 const RewardFX = preload("res://core/reward_fx.gd")
 const Art = preload("res://ui/arcade_art.gd")
 const Tile = preload("res://ui/object_tile.gd")
+const Localization = preload("res://ui/localization.gd")
+const DAILY_LABELS = ["Smash 30 objects", "Clear 3 stages", "Use 3 special attacks"]
+var daily_dialog: AcceptDialog
+var daily_rows: VBoxContainer
 const COLORS = [Color("#8ee7bb"), Color("#75c7ff"), Color("#ffc66b"), Color("#eea6ff"), Color("#ff8b87")]
 const WORLDS = ["Junkyard", "Crystal cave", "Robot factory", "Moon base", "Cosmic scrapyard", "Winter workshop"]
 # Each world has its own objects, hit points and value. The final slot of every
@@ -74,6 +78,9 @@ var tone_cache: Dictionary = {}
 
 func _ready() -> void:
 	data = Store.load_state()
+	Localization.install()
+	TranslationServer.set_locale(data.language)
+	Store.daily_sync(data, _day())
 	sound_enabled = data.sound
 	_build_icons()
 	backdrop = ColorRect.new()
@@ -213,7 +220,7 @@ func _ready() -> void:
 	prestige_dialog.confirmed.connect(_confirm_prestige)
 	add_child(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.7"
+	settings_dialog.title = "Settings • V0.8"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	var options := VBoxContainer.new()
@@ -229,6 +236,13 @@ func _ready() -> void:
 	sound.button_pressed = sound_enabled
 	sound.toggled.connect(_toggle_sound)
 	options.add_child(sound)
+	options.add_child(_label("Language / Sprache", 16))
+	var language := OptionButton.new()
+	language.add_item("English")
+	language.add_item("Deutsch")
+	language.select(1 if data.language == "de" else 0)
+	language.item_selected.connect(_change_language)
+	options.add_child(language)
 	fx = RewardFX.new()
 	add_child(fx)
 	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -275,10 +289,13 @@ func _build_menu() -> void:
 	var collection := _button("COLLECTION", _open_collection)
 	Art.action(collection, Color("#e7b969"))
 	column.add_child(collection)
+	var daily := _button("DAILY MISSIONS", _open_daily)
+	Art.action(daily, Color("#cf91ef"))
+	column.add_child(daily)
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.7  •  Local save  •  No purchases", 14))
+	column.add_child(_label("V0.8  •  Local save  •  No purchases", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -295,6 +312,56 @@ func _build_menu() -> void:
 	collection_grid.columns = 4
 	collection_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(collection_grid)
+	daily_dialog = AcceptDialog.new()
+	daily_dialog.title = "Daily missions • UTC reset"
+	daily_dialog.ok_button_text = "Close"
+	add_child(daily_dialog)
+	daily_rows = VBoxContainer.new()
+	daily_rows.add_theme_constant_override("separation", 14)
+	daily_dialog.add_child(daily_rows)
+
+func _day() -> int:
+	return int(Time.get_unix_time_from_system() / 86400.0)
+
+func _change_language(index: int) -> void:
+	data.language = "de" if index == 1 else "en"
+	TranslationServer.set_locale(data.language)
+	dirty = true
+	for i in range(blocks.size()):
+		_update_block(i)
+	_refresh()
+	_save()
+
+func _open_daily() -> void:
+	if Store.daily_sync(data, _day()):
+		dirty = true
+	_refresh_daily()
+	daily_dialog.popup_centered(Vector2i(530, 420))
+
+func _refresh_daily() -> void:
+	for child in daily_rows.get_children():
+		daily_rows.remove_child(child)
+		child.queue_free()
+	for i in range(3):
+		var label := _label(tr(DAILY_LABELS[i]) + "  %d / %d" % [data.daily_counts[i], Store.DAILY_GOALS[i]], 20)
+		daily_rows.add_child(label)
+		var claim := _button(tr("Claimed") if data.daily_claimed[i] else tr("Claim +%d coins") % Store.DAILY_REWARDS[i], _claim_daily.bind(i))
+		Art.action(claim, Color("#e6bc69"))
+		claim.disabled = data.daily_claimed[i] or int(data.daily_counts[i]) < Store.DAILY_GOALS[i]
+		daily_rows.add_child(claim)
+
+func _claim_daily(id: int) -> void:
+	var previous: Dictionary = data.duplicate(true)
+	var reward: int = Store.daily_claim(data, id, _day())
+	if reward <= 0:
+		_refresh_daily()
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_refresh_daily()
+	_refresh()
 
 func _show_menu() -> void:
 	if started_once:
@@ -340,7 +407,7 @@ func _open_collection() -> void:
 		card.add_child(picture)
 		card.add_child(_label((BOSS_NAMES[world] if is_boss else String(spec[0])) if count > 0 else "???", 14))
 		card.add_child(_label("x%d" % count if count > 0 else "Locked", 13))
-	collection_summary.text = "%d / 30 discovered" % unlocked
+	collection_summary.text = tr("%d / 30 discovered") % unlocked
 	collection_dialog.popup_centered(Vector2i(530, 620))
 
 func _weapon_swing(at: Vector2) -> void:
@@ -371,7 +438,7 @@ func _weapon_swing(at: Vector2) -> void:
 	)
 
 func _open_settings() -> void:
-	settings_dialog.popup_centered(Vector2i(430, 200))
+	settings_dialog.popup_centered(Vector2i(510, 300))
 
 func _stat(parent: HBoxContainer, title: String, accent: Color) -> Label:
 	var panel := PanelContainer.new()
@@ -399,12 +466,12 @@ func _apply_offline_reward() -> void:
 	if Store.save_state(data):
 		dirty = false
 		if amount > 0:
-			fx.celebrate("WELCOME BACK!", "+%d coins from drones" % (int(data.coins) - previous_coins), Color("#8ee7bb"))
+			fx.celebrate(tr("WELCOME BACK!"), tr("+%d coins from drones") % (int(data.coins) - previous_coins), Color("#8ee7bb"))
 	else:
 		data.coins = previous_coins
 		data.last_seen = previous_time
 		dirty = true
-		hint.text = "Save unavailable; offline reward not claimed."
+		hint.text = tr("Save unavailable; offline reward not claimed.")
 
 func _toggle_sound(on: bool) -> void:
 	sound_enabled = on
@@ -424,7 +491,7 @@ func _confirm_prestige() -> void:
 	data.last_seen = maxi(int(data.last_seen), int(Time.get_unix_time_from_system()))
 	if not Store.save_state(data):
 		data = previous
-		hint.text = "Prestige not saved. Try again."
+		hint.text = tr("Prestige not saved. Try again.")
 		return
 	dirty = false
 	combo = 0
@@ -433,7 +500,7 @@ func _confirm_prestige() -> void:
 	manual_hits = 0
 	auto_timer = 0.0
 	_new_board()
-	fx.celebrate("PRESTIGE!", "Permanent coin multiplier x%d" % (1 + int(data.prestige)), Color("#e0a6ff"))
+	fx.celebrate(tr("PRESTIGE!"), tr("Permanent coin multiplier x%d") % (1 + int(data.prestige)), Color("#e0a6ff"))
 	_refresh()
 
 func _resize_board() -> void:
@@ -502,7 +569,7 @@ func _update_block(i: int) -> void:
 	var color: Color = COLORS[(i + int(data.stage)) % COLORS.size()]
 	var boom := int(spec[1]) == 3 or (i + int(data.stage)) % 4 == 3
 	var artwork: Texture2D = boss_icons[_world()] if boss else icons[int(spec[1])]
-	blocks[i].set_object(artwork, BOSS_NAMES[_world()] if boss else String(spec[0]), hp[i], max_hp[i], boss, boom, color)
+	blocks[i].set_object(artwork, tr(BOSS_NAMES[_world()] if boss else String(spec[0])), hp[i], max_hp[i], boss, boom, color)
 
 func _hit(i: int, automatic: bool) -> void:
 	if i < 0 or i >= hp.size() or hp[i] <= 0:
@@ -525,7 +592,7 @@ func _hit(i: int, automatic: bool) -> void:
 	if data.effects:
 		blocks[i].impact()
 	if critical or hp[i] > 0:
-		fx.burst(at, ("CRITICAL -%d" if critical else "-%d") % damage, Color("#ffcf66") if critical else Color("#dce8f9"), critical)
+		fx.burst(at, (tr("CRITICAL -%d") if critical else "-%d") % damage, Color("#ffcf66") if critical else Color("#dce8f9"), critical)
 		_beep(560.0 if critical else 240.0)
 	if hp[i] == 0:
 		_destroy(i)
@@ -559,8 +626,10 @@ func _mega_blast() -> void:
 	if charge < 12:
 		return
 	charge = 0
+	Store.daily_record(data, 2, _day())
+	dirty = true
 	var center: Vector2 = board.get_global_rect().get_center() - fx.global_position
-	fx.celebrate("MEGA BLAST!", "All objects take damage", Color("#ffb85c"))
+	fx.celebrate(tr("MEGA BLAST!"), tr("All objects take damage"), Color("#ffb85c"))
 	var damage := maxi(2, int(data.power) * 2)
 	for i in range(hp.size()):
 		if hp[i] <= 0:
@@ -583,10 +652,12 @@ func _boss_buster() -> void:
 	if target == -1:
 		return
 	charge = 0
+	Store.daily_record(data, 2, _day())
+	dirty = true
 	var damage := maxi(6, int(data.power) * 8)
 	hp[target] = maxi(0, hp[target] - damage)
 	_update_block(target)
-	fx.celebrate("BOSS BUSTER!", "-%d damage to strongest object" % damage, Color("#ff9a79"))
+	fx.celebrate(tr("BOSS BUSTER!"), tr("-%d damage to strongest object") % damage, Color("#ff9a79"))
 	if hp[target] == 0:
 		_destroy(target)
 	_finish_board()
@@ -595,14 +666,15 @@ func _boss_buster() -> void:
 func _finish_board() -> void:
 	if remaining != 0:
 		return
+	Store.daily_record(data, 1, _day())
 	var bonus := 50 * int(data.stage) * (1 + int(data.prestige))
 	_credit(bonus)
 	var old_world := _world()
 	data.stage = mini(1000, data.stage + 1)
-	var message := "STAGE CLEAR  +%d" % bonus
+	var message := tr("STAGE CLEAR  +%d") % bonus
 	if _world() != old_world:
-		message = "NEW WORLD: " + WORLDS[_world()].to_upper()
-	fx.celebrate(message, "+%d coins" % bonus, Color("#ffe28a"))
+		message = tr("NEW WORLD: ") + tr(WORLDS[_world()]).to_upper()
+	fx.celebrate(message, tr("+%d coins") % bonus, Color("#ffe28a"))
 	_beep(780.0)
 	_new_board()
 
@@ -626,6 +698,7 @@ func _destroy(i: int) -> void:
 	combo += 1
 	combo_timer = 4.0
 	remaining -= 1
+	Store.daily_record(data, 0, _day())
 	data.broken = mini(Store.MAX_COINS, int(data.broken) + 1)
 	data.best_combo = mini(Store.MAX_COINS, maxi(data.best_combo, combo))
 	var collection_id := _collection_id(i)
@@ -633,7 +706,7 @@ func _destroy(i: int) -> void:
 	if int(data.broken) in MILESTONES:
 		var milestone_reward := int(data.broken) * 5
 		_credit(milestone_reward)
-		fx.celebrate("SMASH MILESTONE!", "%d objects  •  +%d coins" % [data.broken, milestone_reward], Color("#ffd15f"))
+		fx.celebrate(tr("SMASH MILESTONE!"), tr("%d objects  •  +%d coins") % [data.broken, milestone_reward], Color("#ffd15f"))
 	var multiplier := mini(10, 1 + int(combo / 5))
 	var spec: Array = item_specs[i]
 	var reward := 5 * int(data.stage) * multiplier * int(spec[3]) * (1 + int(data.prestige))
@@ -642,7 +715,7 @@ func _destroy(i: int) -> void:
 	_credit(reward)
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	var big := combo % 5 == 0 or reward >= 100
-	fx.burst(at, ("COMBO x%d  +%d" % [multiplier, reward]) if big else "+%d" % reward, Color("#ffe28a") if big else _material_color(int(spec[1])), big)
+	fx.burst(at, (tr("COMBO x%d  +%d") % [multiplier, reward]) if big else "+%d" % reward, Color("#ffe28a") if big else _material_color(int(spec[1])), big)
 	_beep(640.0 if big else 320.0 + multiplier * 30.0)
 
 func _credit(amount: int) -> void:
@@ -663,9 +736,9 @@ func _upgrade_power() -> void:
 	data.power += 1
 	dirty = true
 	if _weapon_tier() != old_tier:
-		fx.celebrate("NEW WEAPON!", WEAPONS[_weapon_tier()], Color("#8ee7bb"))
+		fx.celebrate(tr("NEW WEAPON!"), tr(WEAPONS[_weapon_tier()]), Color("#8ee7bb"))
 	else:
-		fx.burst(size / 2, "POWER UP!", Color("#8ee7bb"), true)
+		fx.burst(size / 2, tr("POWER UP!"), Color("#8ee7bb"), true)
 	_refresh()
 
 func _upgrade_auto() -> void:
@@ -674,7 +747,7 @@ func _upgrade_auto() -> void:
 	data.coins -= _auto_cost()
 	data.auto += 1
 	dirty = true
-	fx.burst(size / 2, "DRONE UPGRADED!", Color("#75c7ff"), true)
+	fx.burst(size / 2, tr("DRONE UPGRADED!"), Color("#75c7ff"), true)
 	_refresh()
 
 func _toggle_effects(on: bool) -> void:
@@ -687,25 +760,25 @@ func _refresh() -> void:
 	stage_bar.value = blocks.size() - remaining
 	var tier := _weapon_tier()
 	weapon_picture.texture = weapon_icons[tier]
-	weapon_label.text = "%s  •  %d DMG" % [WEAPONS[tier], int(data.power) + tier]
-	mission_label.text = "Total smashed: %d" % data.broken
+	weapon_label.text = tr("%s  •  %d DMG") % [tr(WEAPONS[tier]), int(data.power) + tier]
+	mission_label.text = tr("Total smashed: %d") % data.broken
 	for goal in MILESTONES:
 		if int(data.broken) < int(goal):
-			mission_label.text = "Milestone: %d / %d  (+%d coins)" % [data.broken, goal, int(goal) * 5]
+			mission_label.text = tr("Milestone: %d / %d  (+%d coins)") % [data.broken, goal, int(goal) * 5]
 			break
-	blast_button.text = "MEGA BLAST!  READY" if charge == 12 else "MEGA BLAST  %d / 12" % charge
+	blast_button.text = tr("MEGA BLAST!  READY") if charge == 12 else tr("MEGA BLAST  %d / 12") % charge
 	blast_button.disabled = charge < 12
-	focus_button.text = "BOSS BUSTER  %d/12" % charge
+	focus_button.text = tr("BOSS BUSTER  %d/12") % charge
 	focus_button.disabled = charge < 12
-	prestige_button.text = "Prestige %d • Coins x%d • unlock at stage %d" % [data.prestige, 1 + int(data.prestige), Store.prestige_requirement(data)] if data.prestige < 100 else "Prestige MAX • Coins x101"
+	prestige_button.text = tr("Prestige %d • Coins x%d • unlock at stage %d") % [data.prestige, 1 + int(data.prestige), Store.prestige_requirement(data)] if data.prestige < 100 else tr("Prestige MAX • Coins x101")
 	prestige_button.disabled = data.prestige >= 100 or data.stage < Store.prestige_requirement(data)
-	status.text = WORLDS[world].to_upper() + (" • BOSS" if int(data.stage) % 5 == 0 else "")
+	status.text = tr(WORLDS[world]).to_upper() + (" • BOSS" if int(data.stage) % 5 == 0 else "")
 	coins_value.text = _short_number(int(data.coins))
 	stage_value.text = str(data.stage)
 	combo_value.text = "x%d" % combo
 	prestige_value.text = "x%d" % (1 + int(data.prestige))
-	power_button.text = "POWER %d  •  +1 DMG\n%d coins" % [data.power, _power_cost()] if data.power < 200 else "Power MAX"
-	auto_button.text = "DRONE %d  •  AUTO\n%d coins" % [data.auto, _auto_cost()] if data.auto < 100 else "Drone MAX"
+	power_button.text = tr("POWER %d  •  +1 DMG\n%d coins") % [data.power, _power_cost()] if data.power < 200 else tr("Power MAX")
+	auto_button.text = tr("DRONE %d  •  AUTO\n%d coins") % [data.auto, _auto_cost()] if data.auto < 100 else tr("Drone MAX")
 	power_button.disabled = data.power >= 200 or data.coins < _power_cost()
 	auto_button.disabled = data.auto >= 100 or data.coins < _auto_cost()
 
@@ -766,9 +839,9 @@ func _save() -> void:
 		if Store.save_state(data):
 			dirty = false
 		else:
-			hint.text = "Save failed. Keep the game open."
+			hint.text = tr("Save failed. Keep the game open.")
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
-		if data != null and started_once:
+		if data != null and (started_once or dirty):
 			_save()
