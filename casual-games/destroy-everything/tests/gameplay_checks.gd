@@ -21,7 +21,7 @@ func _run() -> void:
 	game.data = game.Store.defaults()
 	game._new_board()
 	game._refresh()
-	check(game.remaining == 20 and game.icons.size() == 14, "initial board and artwork")
+	check(game.remaining == 20 and game.icons.size() == 18, "initial board and artwork")
 	var art_ok := true
 	for texture in game.icons:
 		if texture == null:
@@ -29,14 +29,23 @@ func _run() -> void:
 	for texture in game.boss_icons:
 		if texture == null:
 			art_ok = false
-	check(art_ok and game.boss_icons.size() == 5, "all object and boss textures loaded")
+	check(art_ok and game.boss_icons.size() == 6, "all object and boss textures loaded")
 	var backgrounds_ok := true
-	for world in range(5):
+	for world in range(6):
 		game.data.stage = 1 + world * 5
 		game._new_board()
 		if game.world_art.texture == null:
 			backgrounds_ok = false
-	check(backgrounds_ok and game.background_cache.size() == 5, "five illustrated worlds loaded")
+	check(backgrounds_ok and game.background_cache.size() == 6, "six illustrated worlds loaded")
+	game.data.stage = 26
+	game._new_board()
+	check(game._world() == 5 and game._collection_id(0) == 27, "winter stage and stable collection IDs")
+	game.data.stage = 30
+	game._new_board()
+	check(game._collection_id(19) == 29 and game.blocks[19].artwork == game.boss_icons[5], "winter boss unique art")
+	game.data.stage = 31
+	game._new_board()
+	check(game._world() == 4, "cosmic endgame resumes after winter")
 	game.data.stage = 5
 	game._new_board()
 	check(game.blocks[19].is_boss and game.blocks[19].artwork == game.boss_icons[0], "boss card has unique art")
