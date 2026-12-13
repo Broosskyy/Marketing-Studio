@@ -2,6 +2,7 @@ extends Control
 
 const Store = preload("res://core/progress_store.gd")
 const RewardFX = preload("res://core/reward_fx.gd")
+const ArcadeAudio = preload("res://core/arcade_audio.gd")
 const Art = preload("res://ui/arcade_art.gd")
 const Tile = preload("res://ui/object_tile.gd")
 const Localization = preload("res://ui/localization.gd")
@@ -75,6 +76,8 @@ var dirty := false
 var tone: AudioStreamPlayer
 var sound_enabled := true
 var tone_cache: Dictionary = {}
+var impact_players: Array[AudioStreamPlayer] = []
+var impact_cursor := 0
 
 func _ready() -> void:
 	data = Store.load_state()
@@ -220,7 +223,7 @@ func _ready() -> void:
 	prestige_dialog.confirmed.connect(_confirm_prestige)
 	add_child(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.8"
+	settings_dialog.title = "Settings • V0.9"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	var options := VBoxContainer.new()
@@ -250,6 +253,11 @@ func _ready() -> void:
 	tone = AudioStreamPlayer.new()
 	tone.volume_db = -20
 	add_child(tone)
+	for i in range(4):
+		var player := AudioStreamPlayer.new()
+		player.volume_db = -22
+		add_child(player)
+		impact_players.append(player)
 	_resize_board()
 	_new_board()
 	_refresh()
@@ -295,7 +303,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.8  •  Local save  •  No purchases", 14))
+	column.add_child(_label("V0.9  •  Local save  •  No purchases", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -687,6 +695,15 @@ func _collection_id(i: int) -> int:
 		return 29 if boss else 25 + (i + int(data.stage)) % 4
 	return 20 + world if boss else world * 4 + (i + int(data.stage)) % 4
 
+func _material(art_id: int) -> String:
+	if art_id in [0, 15, 16]:
+		return "wood"
+	if art_id in [4, 5, 6, 12, 14]:
+		return "crystal"
+	if art_id in [3, 13, 17]:
+		return "explosive"
+	return "metal"
+
 func _material_color(art_id: int) -> Color:
 	if art_id in [0, 15, 16]:
 		return Color("#f0ba79")
@@ -717,8 +734,12 @@ func _destroy(i: int) -> void:
 	_credit(reward)
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	var big := combo % 5 == 0 or reward >= 100
+	var material := _material(int(spec[1]))
+	fx.shatter(blocks[i].artwork, at, clampf(minf(blocks[i].size.x, blocks[i].size.y) * 0.75, 35, 100), material, big)
+	_play_impact(material)
 	fx.burst(at, (tr("COMBO x%d  +%d") % [multiplier, reward]) if big else "+%d" % reward, Color("#ffe28a") if big else _material_color(int(spec[1])), big)
-	_beep(640.0 if big else 320.0 + multiplier * 30.0)
+	if big:
+		_beep(640.0)
 
 func _credit(amount: int) -> void:
 	data.coins = mini(Store.MAX_COINS, int(data.coins) + amount)
@@ -793,25 +814,23 @@ func _short_number(value: int) -> String:
 		return "%.1fK" % (float(value) / 1000.0)
 	return str(value)
 
+func _play_impact(kind: String) -> void:
+	if not sound_enabled or impact_players.is_empty():
+		return
+	if not tone_cache.has(kind):
+		tone_cache[kind] = ArcadeAudio.make_sound(kind)
+	var player := impact_players[impact_cursor]
+	impact_cursor = (impact_cursor + 1) % impact_players.size()
+	player.stream = tone_cache[kind]
+	player.play()
+
 func _beep(freq: float) -> void:
 	if not sound_enabled:
 		return
 	var key := int(freq)
-	if tone_cache.has(key):
-		tone.stream = tone_cache[key]
-		tone.play()
-		return
-	var samples := PackedByteArray()
-	samples.resize(1323)
-	for i in range(samples.size()):
-		var wave := sin(TAU * freq * i / 22050.0) * (1.0 - float(i) / samples.size())
-		samples[i] = int(wave * 52) & 255
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_8_BITS
-	stream.mix_rate = 22050
-	stream.data = samples
-	tone_cache[key] = stream
-	tone.stream = stream
+	if not tone_cache.has(key):
+		tone_cache[key] = ArcadeAudio.make_sound("reward" if freq >= 640.0 else "hit", freq)
+	tone.stream = tone_cache[key]
 	tone.play()
 
 func _process(delta: float) -> void:

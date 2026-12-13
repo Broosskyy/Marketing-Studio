@@ -142,6 +142,15 @@ func _run() -> void:
 	game._refresh()
 	check(game.tr("COINS") == "MÜNZEN" and game.status.text.begins_with("SCHROTTPLATZ"), "German translations and dynamic HUD")
 	TranslationServer.set_locale("en")
+	var audio = game.ArcadeAudio.make_sound("crystal")
+	check(audio.data.size() > 0 and audio.mix_rate == 22050, "material audio generated")
+	game.fx.enabled = true
+	for i in range(20):
+		game.fx.shatter(game.icons[0], Vector2(100, 100), 75, "wood", true)
+	check(game.fx.fragments.size() == 96 and game.fx.sparks.size() == 96, "sprite fragments and sparks bounded")
+	game.fx.enabled = false
+	game.fx._process(0.1)
+	check(game.fx.fragments.is_empty() and game.fx.sparks.is_empty(), "reduced effects clears fragments")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
