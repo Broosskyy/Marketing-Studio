@@ -212,6 +212,17 @@ func _run() -> void:
 	for i in range(20):
 		game.fx.burst(Vector2(100,100), "test", Color.WHITE, true)
 	check(game.fx.notices.size() <= 3 and game.fx.particles.size() <= 100 and game.fx.rings.size() <= 4, "reward visual clutter capped")
+	var loot_art_ok := game.gear_art.size() == 12 and game.chest_art.size() == 2
+	for texture in game.gear_art:
+		if texture == null:
+			loot_art_ok = false
+	for texture in game.chest_art:
+		if texture == null:
+			loot_art_ok = false
+	check(loot_art_ok, "illustrated loot and chest textures")
+	check(game.navigation_row.get_index() > game.action_panel.get_index() and game.navigation_row.get_child_count() == 4, "bottom navigation has hero loot pass shop")
+	game._refresh_hero()
+	check(game.loot_picture.texture != null and not game.chest_revealing, "hero loot panel loaded")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
