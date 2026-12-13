@@ -1,0 +1,88 @@
+name: Destroy Everything native test builds
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - feature/destroy-everything-v09
+    paths:
+      - casual-games/destroy-everything/**
+      - .github/workflows/destroy-everything-native.yml
+permissions:
+  contents: read
+concurrency:
+  group: destroy-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [windows, android]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and templates
+        shell: bash
+        run: |
+          set -euxo pipefail
+          base=https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+          curl -fsSL --retry 3 "$base/Godot_v4.8-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          curl -fsSL --retry 3 "$base/Godot_v4.8-stable_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv /tmp/templates/templates "$HOME/.local/share/godot/export_templates/4.8.stable"
+      - uses: actions/setup-java@v4
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android SDK and disposable test signing key
+        if: matrix.platform == 'android'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sdk="${ANDROID_HOME:?Android SDK missing}"
+          sdkmanager --sdk_root="$sdk" "platform-tools" "build-tools;35.0.1" "platforms;android-35"
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -keystore "$HOME/.android/destroy-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 365 -dname "CN=Destroy Everything CI Test"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$sdk" "$HOME/.android/destroy-debug.keystore" > "$HOME/.config/godot/editor_settings-4.8.tres"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/destroy-debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+      - name: Import and run gameplay checks
+        shell: bash
+        run: |
+          set -euxo pipefail
+          engine=/tmp/godot/Godot_v4.8-stable_linux.x86_64
+          project="$GITHUB_WORKSPACE/casual-games/destroy-everything"
+          "$engine" --headless --path "$project" --editor --import --quit 2>&1 | tee /tmp/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log; then exit 1; fi
+          timeout 90 "$engine" --headless --path "$project" --script res://tests/gameplay_checks.gd 2>&1 | tee /tmp/gameplay.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/gameplay.log; then exit 1; fi
+      - name: Native export
+        shell: bash
+        run: |
+          set -euxo pipefail
+          engine=/tmp/godot/Godot_v4.8-stable_linux.x86_64
+          project="$GITHUB_WORKSPACE/casual-games/destroy-everything"
+          mkdir -p "$RUNNER_TEMP/native"
+          cd "$RUNNER_TEMP/native"
+          if [ "${{ matrix.platform }}" = windows ]; then
+            "$engine" --headless --path "$project" --export-release "Windows Desktop" "$PWD/DestroyEverything.exe" 2>&1 | tee /tmp/native.log
+            test -s DestroyEverything.exe
+          else
+            "$engine" --headless --path "$project" --export-debug Android "$PWD/DestroyEverything-test.apk" 2>&1 | tee /tmp/native.log
+            test -s DestroyEverything-test.apk
+            "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify DestroyEverything-test.apk
+          fi
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/native.log; then exit 1; fi
+          sha256sum ./* > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: destroy-everything-${{ matrix.platform }}-test
+          path: ${{ runner.temp }}/native
+          retention-days: 7
