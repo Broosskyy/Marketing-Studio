@@ -1,8 +1,29 @@
 """Play all stories at narrow width and verify reading and hint behavior."""
 from pathlib import Path
+from shutil import copy2, copytree
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
 
-source = Path(__file__).with_name("index.html").read_text(encoding="utf-8")
+root = Path(__file__).resolve().parent
+source = (root / "index.html").read_text(encoding="utf-8")
+checkout = "https://checkout.example.invalid/christmas"
+with TemporaryDirectory() as fixture:
+    fixture = Path(fixture)
+    for name in ("build.py", "template.html", "kids.json", "fantasy.json", "adults.json"):
+        copy2(root / name, fixture / name)
+    copytree(root / "art", fixture / "art")
+    failed = subprocess.run(
+        [sys.executable, str(fixture / "build.py"), "--checkout-url", "javascript:alert(1)"],
+        capture_output=True,
+    )
+    assert failed.returncode != 0
+    subprocess.run([sys.executable, str(fixture / "build.py"), "--checkout-url", checkout],
+                   check=True, capture_output=True)
+    launch_sample = (fixture / "edition" / "Spielprobe-Release.html").read_text(encoding="utf-8")
+    assert checkout not in (fixture / "index.html").read_text(encoding="utf-8")
+    assert checkout not in (fixture / "spielprobe.html").read_text(encoding="utf-8")
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path="/usr/bin/chromium")
     errors = []
@@ -99,4 +120,26 @@ with sync_playwright() as pw:
     assert persist.locator("#recap li").count() == 1
     assert persist.locator("#next").count() == 0
     print("Resume, clue recap and separate sample storage OK")
+    for html, expected in (((root / "spielprobe.html").read_text(encoding="utf-8"), None),
+                           (launch_sample, checkout)):
+        sample = browser.new_page(viewport={"width": 320, "height": 650}, locale="de-DE")
+        sample.on("pageerror", lambda error: errors.append(str(error)))
+        sample.set_content(html)
+        assert sample.locator("#fantasy, #adults, #checkout-link").count() == 0
+        sample.locator("#kids button").first.click()
+        assert sample.locator("#checkout-link").count() == 0
+        answer = sample.evaluate("stories.kids.de.scenes[0].answer")
+        sample.locator("#options button").nth(answer).click()
+        sample.locator("#next").click()
+        assert sample.locator("#preview-offer h2").inner_text() == "Wie geht es weiter?"
+        if expected:
+            assert sample.locator("#checkout-link").get_attribute("href") == expected
+            sample.locator("#lang").click()
+            assert sample.locator("#checkout-link").inner_text() == "See the full edition"
+            assert sample.locator("#checkout-link").get_attribute("href") == expected
+        else:
+            assert sample.locator("#checkout-link").count() == 0
+        assert sample.evaluate("document.documentElement.scrollWidth") == 320
+        sample.close()
+    print("Sample offer and conditional checkout verified")
     assert not errors, errors

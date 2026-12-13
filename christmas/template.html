@@ -22,6 +22,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #b8610e;outline-off
 .puzzle-controls input{font:inherit;width:7ch;min-height:44px;padding:8px;color:#252a32;background:#fffdf6;border:1px solid #77674a;border-radius:12px}
 .puzzle-controls input:focus-visible{outline:3px solid #b8610e;outline-offset:3px}
 #bell-order{margin:8px 0;font-weight:600;min-height:1.6em}
+.offer{margin-top:22px;padding:16px;border:1px solid #d5c6a9;border-radius:12px}
+.offer-link{display:inline-block;color:#fff4dc;background:#173830;padding:9px 14px;border-radius:15px}
+.offer-link:focus-visible{outline:3px solid #b8610e;outline-offset:3px}
 #toolbar,#options{display:flex;flex-wrap:wrap;gap:8px}
 #toolbar{margin-bottom:18px}#options{flex-direction:column;align-items:stretch}
 #options button{text-align:left}#options button:disabled{opacity:.6;cursor:default}
@@ -40,6 +43,7 @@ summary{cursor:pointer;padding:7px 0}footer{margin-top:24px}
 <script>
 const stories = __STORIES__;
 const artwork = __ART__;
+const preview = __PREVIEW__;
 const strings = {
   de: {
     title: "Weihnachten mit einem Rätsel", tag: "Geschichten zum Lesen und Miträtseln",
@@ -50,6 +54,10 @@ const strings = {
     again: "Fall erneut spielen", resume: "Fortsetzen", completed: "Auflösung ansehen",
     recap: "Gelöste Spuren ansehen", check: "Prüfen", code: "Dreistellige Fachnummer",
     bellLabels: ["Tief", "Mittel", "Hoch"], remove: "Letzten Ton entfernen",
+    previewTitle: "Kostenlose Spielprobe", previewIntro: "Lest die erste Szene vor und löst den ersten Hinweis gemeinsam.",
+    previewEnd: "Spielprobe beendet", offerTitle: "Wie geht es weiter?",
+    offerText: "Die Vollversion enthält drei illustrierte Geschichten mit 24 Rätseln, zwei EPUBs und Druckblättern für Spielrunde und Spielleitung.",
+    checkout: "Vollversion ansehen",
     emptyBells: "Tippe die drei Glocken in deiner Reihenfolge an.",
   },
   en: {
@@ -61,6 +69,10 @@ const strings = {
     again: "Play again", resume: "Resume", completed: "Read the ending",
     recap: "Review solved clues", check: "Check", code: "Three-digit locker number",
     bellLabels: ["Low", "Middle", "High"], remove: "Remove last note",
+    previewTitle: "Free playable sample", previewIntro: "Read the opening scene aloud and solve the first clue together.",
+    previewEnd: "End of the preview", offerTitle: "What happens next?",
+    offerText: "The full collection has three illustrated stories with 24 puzzles, two EPUB editions and printable sheets for players and hosts.",
+    checkout: "See the full edition",
     emptyBells: "Tap the three bells in your chosen order.",
   },
 };
@@ -74,7 +86,7 @@ let tried = new Set();
 let codeValue = "";
 let bellOrder = [];
 let audioContext;
-const saveKey = "christmas-mystery/v1/" + (Object.keys(stories).length === 1 ? "sample" : "full");
+const saveKey = "christmas-mystery/v1/" + (preview ? "sample" : "full");
 const progress = Object.create(null);
 try {
   const saved = JSON.parse(localStorage.getItem(saveKey) || "{}");
@@ -139,6 +151,19 @@ function cover(parent, key) {
   img.src = artwork[key];
   img.alt = "";
 }
+function renderOffer(parent, labels) {
+  if (!preview) return;
+  const offer = add(parent, "section", null, "preview-offer");
+  offer.className = "offer";
+  add(offer, "h2", labels.offerTitle);
+  add(offer, "p", labels.offerText);
+  if (preview.checkoutUrl) {
+    const link = add(offer, "a", labels.checkout, "checkout-link");
+    link.className = "offer-link";
+    link.href = preview.checkoutUrl;
+    link.rel = "noreferrer";
+  }
+}
 function renderReading(content, story, labels) {
   cover(content, edition);
   for (const scene of story.scenes) {
@@ -148,8 +173,9 @@ function renderReading(content, story, labels) {
     paragraphs(article, scene.reveal);
   }
   const ending = add(content, "article");
-  add(ending, "h2", labels.ending);
+  add(ending, "h2", preview ? labels.previewEnd : labels.ending);
   paragraphs(ending, story.ending);
+  renderOffer(ending, labels);
 }
 function recap(content, story, labels) {
   if (!step) return;
@@ -239,8 +265,9 @@ function renderBells(parent, interaction, labels, submit, clear) {
 function renderPlay(content, story, labels) {
   const article = add(content, "article");
   if (step === story.scenes.length) {
-    add(article, "h2", labels.ending);
+    add(article, "h2", preview ? labels.previewEnd : labels.ending);
     paragraphs(article, story.ending);
+    renderOffer(article, labels);
     recap(article, story, labels);
     button(article, labels.again, () => start(edition, "play"));
     return;
@@ -308,9 +335,9 @@ function render() {
   el("home").textContent = labels.home;
   el("home").hidden = !edition;
   el("tag").textContent = story?.tag || labels.tag;
-  el("title").textContent = story?.title || labels.title;
+  el("title").textContent = story?.title || (preview ? labels.previewTitle : labels.title);
   document.title = el("title").textContent;
-  el("blurb").textContent = story?.blurb || labels.intro;
+  el("blurb").textContent = story?.blurb || (preview ? labels.previewIntro : labels.intro);
   const content = el("content");
   content.replaceChildren();
   if (mode === "home") {
