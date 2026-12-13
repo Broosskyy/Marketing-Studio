@@ -4,6 +4,12 @@ const Store = preload("res://core/progress_store.gd")
 const RewardFX = preload("res://core/reward_fx.gd")
 const ArcadeAudio = preload("res://core/arcade_audio.gd")
 const Hero = preload("res://core/hero_progress.gd")
+const LootArt = preload("res://ui/loot_art.gd")
+var gear_art: Array[Texture2D] = []
+var chest_art: Array[Texture2D] = []
+var last_loot: Dictionary = {}
+var loot_picture: TextureRect
+var chest_revealing := false
 const Pass = preload("res://core/destroyer_pass.gd")
 const SKIN_COLORS = [Color.WHITE, Color("#9deaff"), Color("#f0aaff"), Color("#ffda82")]
 const SKIN_NAMES = ["Original", "Frost", "Nova", "Gold"]
@@ -111,6 +117,10 @@ func _ready() -> void:
 	Store.daily_sync(data, _day())
 	sound_enabled = data.sound
 	_build_icons()
+	for slot in range(3):
+		for tier in range(4):
+			gear_art.append(LootArt.texture(slot, tier))
+	chest_art = [LootArt.chest(false), LootArt.chest(true)]
 	backdrop = ColorRect.new()
 	backdrop.color = Color("#142132")
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -279,13 +289,20 @@ func _ready() -> void:
 	prestige_button.add_theme_font_size_override("font_size", 15)
 	Art.action(prestige_button, Color("#bd91ed"))
 	controls.add_child(prestige_button)
+	column.move_child(navigation_row, -1)
+	var loot_nav := _button("LOOT", _open_collection)
+	loot_nav.custom_minimum_size = Vector2(70, 42)
+	loot_nav.add_theme_font_size_override("font_size", 15)
+	Art.action(loot_nav, Color("#e6bc69"))
+	navigation_row.add_child(loot_nav)
+	navigation_row.move_child(loot_nav, 1)
 	prestige_dialog = ConfirmationDialog.new()
 	prestige_dialog.title = "Start a new run?"
 	prestige_dialog.confirmed.connect(_confirm_prestige)
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.12"
+	settings_dialog.title = "Settings • V0.13"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -346,7 +363,7 @@ func _build_menu() -> void:
 	var display := HBoxContainer.new()
 	display.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(display)
-	for texture in [icons[3], weapon_icons[0], boss_icons[0]]:
+	for texture in [chest_art[0], hero_art, weapon_icons[5]]:
 		var picture := TextureRect.new()
 		picture.texture = texture
 		picture.custom_minimum_size = Vector2(100, 100)
@@ -377,7 +394,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.12  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.13  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -621,10 +638,36 @@ func _refresh_hero() -> void:
 		Art.action(skin, SKIN_COLORS[index].darkened(0.25))
 		skins.add_child(skin)
 	hero_rows.add_child(_label(tr("HERO LEVEL %d   •   %d XP") % [Hero.level(data.hero), data.hero.xp], 23))
+	var hero_level := Hero.level(data.hero)
+	var xp_bar := ProgressBar.new()
+	xp_bar.max_value = 50 * hero_level * hero_level - 50 * (hero_level - 1) * (hero_level - 1)
+	xp_bar.value = xp_bar.max_value if hero_level >= 100 else int(data.hero.xp) - 50 * (hero_level - 1) * (hero_level - 1)
+	xp_bar.custom_minimum_size.y = 12
+	xp_bar.show_percentage = false
+	xp_bar.add_theme_stylebox_override("background", Art.panel(Color("#192638"), Color("#58728a"), 5))
+	xp_bar.add_theme_stylebox_override("fill", Art.panel(Color("#7fbcf6"), Color("#c7e7ff"), 5))
+	hero_rows.add_child(xp_bar)
+	var loot_panel := PanelContainer.new()
+	loot_panel.add_theme_stylebox_override("panel", Art.panel(Color("#1b2b42"), Color("#cf9e49"), 18, 3))
+	hero_rows.add_child(loot_panel)
+	var loot_column := VBoxContainer.new()
+	loot_panel.add_child(loot_column)
+	loot_picture = TextureRect.new()
+	loot_picture.texture = chest_art[0] if last_loot.is_empty() else gear_art[int(last_loot.slot) * 4 + int(last_loot.tier)]
+	loot_picture.custom_minimum_size = Vector2(120, 132)
+	loot_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	loot_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	loot_column.add_child(loot_picture)
+	if not last_loot.is_empty():
+		var result_label := _label("%s • %s" % [tr(Hero.RARITY[last_loot.tier]), tr(Hero.SLOTS[last_loot.slot])], 20)
+		result_label.add_theme_color_override("font_color", Color(LootArt.COLORS[last_loot.tier]))
+		loot_column.add_child(result_label)
+		if last_loot.duplicate:
+			loot_column.add_child(_label(tr("+%d coins") % int(last_loot.coins), 15))
 	var chest := _button(tr("OPEN EARNED CHEST  •  %d") % data.hero.chests, _open_earned_chest)
-	chest.disabled = int(data.hero.chests) <= 0
+	chest.disabled = int(data.hero.chests) <= 0 or chest_revealing
 	Art.action(chest, Color("#e6bc69"))
-	hero_rows.add_child(chest)
+	loot_column.add_child(chest)
 	hero_rows.add_child(_label("Common 60% • Rare 30% • Epic 8% • Legendary 2%\nOne chest per cleared stage. Extra chest for bosses.", 15))
 	for slot in range(3):
 		hero_rows.add_child(_label(tr(Hero.SLOTS[slot]), 19))
@@ -634,10 +677,15 @@ func _refresh_hero() -> void:
 			var equipped := int(data.hero.gear[slot]) == tier
 			var entry := _button("%s +%d • %s" % [tr(Hero.RARITY[tier]), Hero.BONUS[tier], tr("Equipped" if equipped else "Equip")], _equip_loot.bind(slot, tier))
 			entry.disabled = equipped
+			entry.icon = gear_art[slot * 4 + tier]
+			entry.expand_icon = true
+			entry.add_theme_constant_override("icon_max_width", 48)
 			Art.action(entry, [Color("#8da6b6"), Color("#63b7f4"), Color("#b58af6"), Color("#eab849")][tier])
 			hero_rows.add_child(entry)
 
 func _open_earned_chest() -> void:
+	if chest_revealing:
+		return
 	var previous: Dictionary = data.duplicate(true)
 	var result: Dictionary = Hero.open_chest(data.hero, randi_range(0,99), randi_range(0,2))
 	if result.is_empty():
@@ -647,9 +695,21 @@ func _open_earned_chest() -> void:
 		data = previous
 		return
 	dirty = false
+	last_loot = result
+	chest_revealing = true
 	_refresh_hero()
 	_refresh()
-	hero_dialog.title = "%s %s%s" % [Hero.RARITY[result.tier], Hero.SLOTS[result.slot], " • duplicate coins" if result.duplicate else " • discovered!"]
+	loot_picture.texture = chest_art[1]
+	if data.effects:
+		var reveal := create_tween()
+		loot_picture.pivot_offset = loot_picture.size * 0.5
+		loot_picture.scale = Vector2(0.82, 0.82)
+		reveal.tween_property(loot_picture, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		await reveal.finished
+	else:
+		await get_tree().process_frame
+	chest_revealing = false
+	_refresh_hero()
 
 func _equip_loot(slot: int, tier: int) -> void:
 	var previous: Dictionary = data.duplicate(true)
