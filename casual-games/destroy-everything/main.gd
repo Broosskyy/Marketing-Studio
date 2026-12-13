@@ -567,6 +567,8 @@ func _claim_pass(tier: int) -> void:
 	_refresh()
 
 func _equip_skin(index: int) -> void:
+	if chest_revealing:
+		return
 	var previous: Dictionary = data.duplicate(true)
 	if not Pass.equip_skin(data.destroyer_pass, index):
 		return
@@ -611,7 +613,8 @@ func _build_rpg_dialogs() -> void:
 	_style_dialog(records_dialog)
 
 func _open_hero() -> void:
-	_refresh_hero()
+	if not chest_revealing:
+		_refresh_hero()
 	_popup(hero_dialog, Vector2i(530, 700))
 
 func _refresh_hero() -> void:
@@ -716,8 +719,10 @@ func _gear_bonus_text(slot: int, tier: int) -> String:
 	return tr("+%d%% coins") % amount
 
 func _filter_inventory(slot: int) -> void:
+	if chest_revealing:
+		return
 	inventory_filter = clampi(slot, -1, 2)
-	_populate_inventory()
+	_refresh_hero()
 
 func _populate_inventory() -> void:
 	for child in inventory_grid.get_children():
