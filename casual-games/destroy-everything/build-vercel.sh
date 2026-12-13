@@ -18,6 +18,8 @@ mv "$work/template/templates" "$XDG_DATA_HOME/godot/export_templates/4.8.stable"
 if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$work/import.log"; then exit 1; fi
 "$engine" --headless --path . --quit-after 120 2>&1 | tee "$work/smoke.log"
 if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$work/smoke.log"; then exit 1; fi
+"$engine" --headless --path . --script res://tests/gameplay_checks.gd 2>&1 | tee "$work/gameplay.log"
+if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$work/gameplay.log"; then exit 1; fi
 mkdir -p "$work/site"
 "$engine" --headless --path . --export-release Web "$work/site/index.html" 2>&1 | tee "$work/export.log"
 if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$work/export.log"; then exit 1; fi
