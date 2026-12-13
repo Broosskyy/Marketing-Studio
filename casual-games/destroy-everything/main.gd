@@ -43,7 +43,7 @@ var manual_hits := 0
 var blast_button: Button
 var stage_bar: ProgressBar
 var data: Dictionary
-var blocks: Array[Button] = []
+var blocks: Array[Tile] = []
 var hp: Array[int] = []
 var board: GridContainer
 var fx
