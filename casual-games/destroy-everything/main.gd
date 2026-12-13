@@ -3,6 +3,13 @@ extends Control
 const Store = preload("res://core/progress_store.gd")
 const RewardFX = preload("res://core/reward_fx.gd")
 const ArcadeAudio = preload("res://core/arcade_audio.gd")
+const Hero = preload("res://core/hero_progress.gd")
+var hero_dialog: AcceptDialog
+var hero_rows: VBoxContainer
+var shop_dialog: AcceptDialog
+var records_dialog: AcceptDialog
+var hero_button: Button
+var hero_art: Texture2D
 const Art = preload("res://ui/arcade_art.gd")
 const Tile = preload("res://ui/object_tile.gd")
 const Localization = preload("res://ui/localization.gd")
@@ -81,6 +88,8 @@ var impact_cursor := 0
 
 func _ready() -> void:
 	data = Store.load_state()
+	Hero.record_stage(data.hero, int(data.stage))
+	hero_art = Art.texture('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 100 100"><ellipse cx="50" cy="93" rx="35" ry="5" fill="#132339"/><g stroke="#28344d" stroke-width="3" stroke-linejoin="round"><path d="M25 51 9 82l15 7 11-27m40-11 16 31-15 7-11-27" fill="#6ba6c5"/><path d="M30 50h40l7 36H23Z" fill="#527eae"/><path d="M39 54h22l-5 24H44Z" fill="#f3bf58"/><rect x="22" y="12" width="56" height="43" rx="18" fill="#a5c7d7"/><path d="M20 31q0-24 30-24t30 24Z" fill="#efb84c"/><path d="M50 8v22" stroke="#ffe29d" stroke-width="7"/><rect x="32" y="32" width="36" height="15" rx="6" fill="#23344c"/><path d="M39 39h6m10 0h6" stroke="#a8f3da" stroke-width="5"/><path d="M31 86h15v9H27Zm23 0h15l4 9H54Z" fill="#33465d"/></g></svg>')
 	Localization.install()
 	TranslationServer.set_locale(data.language)
 	Store.daily_sync(data, _day())
@@ -127,6 +136,12 @@ func _ready() -> void:
 	settings.add_theme_font_size_override("font_size", 14)
 	Art.action(settings, Color("#7192b5"))
 	title_row.add_child(settings)
+	hero_button = _button("HERO", _open_hero)
+	hero_button.custom_minimum_size = Vector2(116, 42)
+	hero_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	hero_button.add_theme_font_size_override("font_size", 15)
+	Art.action(hero_button, Color("#c9a0f4"))
+	title_row.add_child(hero_button)
 	var hud := HBoxContainer.new()
 	hud.add_theme_constant_override("separation", 6)
 	column.add_child(hud)
@@ -223,7 +238,7 @@ func _ready() -> void:
 	prestige_dialog.confirmed.connect(_confirm_prestige)
 	add_child(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.9"
+	settings_dialog.title = "Settings • V0.10"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	var options := VBoxContainer.new()
@@ -300,10 +315,17 @@ func _build_menu() -> void:
 	var daily := _button("DAILY MISSIONS", _open_daily)
 	Art.action(daily, Color("#cf91ef"))
 	column.add_child(daily)
+	var nav := HBoxContainer.new()
+	column.add_child(nav)
+	for pair in [["HERO", _open_hero], ["SHOP", _open_shop], ["RECORDS", _open_records]]:
+		var entry := _button(pair[0], pair[1])
+		Art.action(entry, Color("#a2a3ef"))
+		nav.add_child(entry)
+	_build_rpg_dialogs()
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.9  •  Local save  •  No purchases", 14))
+	column.add_child(_label("V0.10  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -372,6 +394,104 @@ func _claim_daily(id: int) -> void:
 	dirty = false
 	_refresh_daily()
 	_refresh()
+
+func _build_rpg_dialogs() -> void:
+	hero_dialog = AcceptDialog.new()
+	hero_dialog.title = "Hero & loot"
+	hero_dialog.ok_button_text = "Close"
+	add_child(hero_dialog)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(480, 610)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	hero_dialog.add_child(scroll)
+	hero_rows = VBoxContainer.new()
+	hero_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero_rows.add_theme_constant_override("separation", 8)
+	scroll.add_child(hero_rows)
+	shop_dialog = AcceptDialog.new()
+	shop_dialog.title = "Shop • test catalog"
+	shop_dialog.ok_button_text = "Close"
+	add_child(shop_dialog)
+	var offers := VBoxContainer.new()
+	shop_dialog.add_child(offers)
+	offers.add_child(_label("No real purchases or ads in this preview.", 18))
+	for product in Hero.CATALOG:
+		var offer := _button("%s • %s\n%s" % [tr(product.name), product.price_hint, tr(product.detail)], _open_shop)
+		offer.disabled = true
+		Art.action(offer, Color("#e6bc69"))
+		offers.add_child(offer)
+	var ad := _button("Optional rewarded video: +250 coins\nUnavailable in this preview", _open_shop)
+	ad.disabled = true
+	Art.action(ad, Color("#65bdf4"))
+	offers.add_child(ad)
+	offers.add_child(_label("Earn all equipment through play. Purchases would grant fixed contents only.", 15))
+	records_dialog = AcceptDialog.new()
+	records_dialog.title = "Personal records • local"
+	records_dialog.ok_button_text = "Close"
+	add_child(records_dialog)
+
+func _open_hero() -> void:
+	_refresh_hero()
+	hero_dialog.popup_centered(Vector2i(530, 700))
+
+func _refresh_hero() -> void:
+	for child in hero_rows.get_children():
+		hero_rows.remove_child(child)
+		child.queue_free()
+	var picture := TextureRect.new()
+	picture.texture = hero_art
+	picture.custom_minimum_size = Vector2(120, 110)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hero_rows.add_child(picture)
+	hero_rows.add_child(_label(tr("HERO LEVEL %d   •   %d XP") % [Hero.level(data.hero), data.hero.xp], 23))
+	var chest := _button(tr("OPEN EARNED CHEST  •  %d") % data.hero.chests, _open_earned_chest)
+	chest.disabled = int(data.hero.chests) <= 0
+	Art.action(chest, Color("#e6bc69"))
+	hero_rows.add_child(chest)
+	hero_rows.add_child(_label("Common 60% • Rare 30% • Epic 8% • Legendary 2%\nOne chest per cleared stage. Extra chest for bosses.", 15))
+	for slot in range(3):
+		hero_rows.add_child(_label(tr(Hero.SLOTS[slot]), 19))
+		for tier in range(4):
+			if (int(data.hero.owned[slot]) & (1 << tier)) == 0:
+				continue
+			var equipped := int(data.hero.gear[slot]) == tier
+			var entry := _button("%s +%d • %s" % [tr(Hero.RARITY[tier]), Hero.BONUS[tier], tr("Equipped" if equipped else "Equip")], _equip_loot.bind(slot, tier))
+			entry.disabled = equipped
+			Art.action(entry, [Color("#8da6b6"), Color("#63b7f4"), Color("#b58af6"), Color("#eab849")][tier])
+			hero_rows.add_child(entry)
+
+func _open_earned_chest() -> void:
+	var previous: Dictionary = data.duplicate(true)
+	var result: Dictionary = Hero.open_chest(data.hero, randi_range(0,99), randi_range(0,2))
+	if result.is_empty():
+		return
+	_credit(int(result.coins))
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_refresh_hero()
+	_refresh()
+	hero_dialog.title = "%s %s%s" % [Hero.RARITY[result.tier], Hero.SLOTS[result.slot], " • duplicate coins" if result.duplicate else " • discovered!"]
+
+func _equip_loot(slot: int, tier: int) -> void:
+	var previous: Dictionary = data.duplicate(true)
+	if not Hero.equip(data.hero, slot, tier):
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_refresh_hero()
+	_refresh()
+
+func _open_shop() -> void:
+	shop_dialog.popup_centered(Vector2i(530, 470))
+
+func _open_records() -> void:
+	records_dialog.dialog_text = tr("Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server.") % [data.hero.best_stage, data.best_combo, data.broken, Hero.level(data.hero), data.hero.opened]
+	records_dialog.popup_centered(Vector2i(530, 330))
 
 func _show_menu() -> void:
 	if started_once:
@@ -593,7 +713,7 @@ func _hit(i: int, automatic: bool) -> void:
 		if critical:
 			damage *= 3
 		# Weapons are earned through power upgrades, not purchased separately.
-		damage += _weapon_tier()
+		damage += _weapon_tier() + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5)
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	if not automatic:
 		_weapon_swing(at)
@@ -640,7 +760,7 @@ func _mega_blast() -> void:
 	dirty = true
 	var center: Vector2 = board.get_global_rect().get_center() - fx.global_position
 	fx.celebrate(tr("MEGA BLAST!"), tr("All objects take damage"), Color("#ffb85c"))
-	var damage := maxi(2, int(data.power) * 2)
+	var damage := maxi(2, int(data.power) * 2 + Hero.bonus(data.hero, 1))
 	for i in range(hp.size()):
 		if hp[i] <= 0:
 			continue
@@ -664,7 +784,7 @@ func _boss_buster() -> void:
 	charge = 0
 	Store.daily_record(data, 2, _day())
 	dirty = true
-	var damage := maxi(6, int(data.power) * 8)
+	var damage := maxi(6, int(data.power) * 8 + Hero.bonus(data.hero, 1))
 	hp[target] = maxi(0, hp[target] - damage)
 	_update_block(target)
 	fx.celebrate(tr("BOSS BUSTER!"), tr("-%d damage to strongest object") % damage, Color("#ff9a79"))
@@ -680,7 +800,9 @@ func _finish_board() -> void:
 	var bonus := 50 * int(data.stage) * (1 + int(data.prestige))
 	_credit(bonus)
 	var old_world := _world()
+	Hero.earn(data.hero, 25, true)
 	data.stage = mini(1000, data.stage + 1)
+	Hero.record_stage(data.hero, int(data.stage))
 	var message := tr("STAGE CLEAR  +%d") % bonus
 	if _world() != old_world:
 		message = tr("NEW WORLD: ") + tr(WORLDS[_world()]).to_upper()
@@ -720,6 +842,7 @@ func _destroy(i: int) -> void:
 	Store.daily_record(data, 0, _day())
 	data.broken = mini(Store.MAX_COINS, int(data.broken) + 1)
 	data.best_combo = mini(Store.MAX_COINS, maxi(data.best_combo, combo))
+	Hero.earn(data.hero, 2, int(data.stage) % 5 == 0 and i == blocks.size() - 1)
 	var collection_id := _collection_id(i)
 	data.collection[str(collection_id)] = mini(Store.MAX_COINS, _collection_count(collection_id) + 1)
 	if int(data.broken) in MILESTONES:
@@ -731,6 +854,7 @@ func _destroy(i: int) -> void:
 	var reward := 5 * int(data.stage) * multiplier * int(spec[3]) * (1 + int(data.prestige))
 	if int(data.stage) % 5 == 0 and i == blocks.size() - 1:
 		reward *= 5
+	reward += int(float(reward) * Hero.bonus(data.hero, 2) / 100.0)
 	_credit(reward)
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	var big := combo % 5 == 0 or reward >= 100
@@ -783,7 +907,8 @@ func _refresh() -> void:
 	stage_bar.value = blocks.size() - remaining
 	var tier := _weapon_tier()
 	weapon_picture.texture = weapon_icons[tier]
-	weapon_label.text = tr("%s  •  %d DMG") % [tr(WEAPONS[tier]), int(data.power) + tier]
+	hero_button.text = tr("HERO %d") % Hero.level(data.hero)
+	weapon_label.text = tr("%s  •  %d DMG") % [tr(WEAPONS[tier]), int(data.power) + tier + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5)]
 	mission_label.text = tr("Total smashed: %d") % data.broken
 	for goal in MILESTONES:
 		if int(data.broken) < int(goal):

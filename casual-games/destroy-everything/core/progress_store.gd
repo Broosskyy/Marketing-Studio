@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Hero = preload("res://core/hero_progress.gd")
+
 # Per-title storage; no accounts or network. A backup survives a failed write.
 const PATH = "user://progress.json"
 const BACKUP = "user://progress.backup.json"
@@ -9,7 +11,7 @@ const MAX_COINS = 1000000000000
 static func defaults() -> Dictionary:
 	return {"version": 1, "coins": 0, "power": 1, "auto": 0, "stage": 1,
 		"broken": 0, "best_combo": 0, "effects": true, "sound": true,
-		"prestige": 0, "last_seen": 0, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false]}
+		"prestige": 0, "last_seen": 0, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "hero": Hero.defaults()}
 
 static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -51,6 +53,7 @@ static func _read(path: String) -> Dictionary:
 	if claimed is Array and claimed.size() == 3:
 		for i in range(3):
 			data.daily_claimed[i] = claimed[i] == true and data.daily_counts[i] >= DAILY_GOALS[i]
+	data.hero = Hero.clean(parsed.get("hero", {}))
 	return data
 
 static func load_state() -> Dictionary:
