@@ -9,7 +9,7 @@ const MAX_COINS = 1000000000000
 static func defaults() -> Dictionary:
 	return {"version": 1, "coins": 0, "power": 1, "auto": 0, "stage": 1,
 		"broken": 0, "best_combo": 0, "effects": true, "sound": true,
-		"prestige": 0, "last_seen": 0, "language": "en", "collection": {}}
+		"prestige": 0, "last_seen": 0, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false]}
 
 static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -39,6 +39,18 @@ static func _read(path: String) -> Dictionary:
 			var count: Variant = collection[key]
 			if id.is_valid_int() and int(id) >= 0 and int(id) < 30 and (count is int or count is float) and is_finite(float(count)):
 				data.collection[id] = int(clampf(float(count), 0.0, float(MAX_COINS)))
+	var day: Variant = parsed.get("daily_day", -1)
+	if (day is int or day is float) and is_finite(float(day)):
+		data.daily_day = int(clampf(float(day), -1.0, 100000000.0))
+	var counts: Variant = parsed.get("daily_counts", [])
+	var claimed: Variant = parsed.get("daily_claimed", [])
+	if counts is Array and counts.size() == 3:
+		for i in range(3):
+			if (counts[i] is int or counts[i] is float) and is_finite(float(counts[i])):
+				data.daily_counts[i] = clampi(int(counts[i]), 0, DAILY_GOALS[i])
+	if claimed is Array and claimed.size() == 3:
+		for i in range(3):
+			data.daily_claimed[i] = claimed[i] == true and data.daily_counts[i] >= DAILY_GOALS[i]
 	return data
 
 static func load_state() -> Dictionary:
@@ -86,3 +98,31 @@ static func prestige_reset(data: Dictionary) -> bool:
 	data.auto = 0
 	data.coins = 0
 	return true
+
+const DAILY_GOALS = [30, 3, 3]
+const DAILY_REWARDS = [300, 500, 250]
+
+static func daily_sync(data: Dictionary, day: int) -> bool:
+	if day <= int(data.daily_day):
+		return false
+	data.daily_day = day
+	data.daily_counts = [0, 0, 0]
+	data.daily_claimed = [false, false, false]
+	return true
+
+static func daily_record(data: Dictionary, id: int, day: int) -> void:
+	if id < 0 or id >= 3 or day < int(data.daily_day):
+		return
+	daily_sync(data, day)
+	data.daily_counts[id] = mini(DAILY_GOALS[id], int(data.daily_counts[id]) + 1)
+
+static func daily_claim(data: Dictionary, id: int, day: int) -> int:
+	if id < 0 or id >= 3 or day < int(data.daily_day):
+		return 0
+	daily_sync(data, day)
+	if data.daily_claimed[id] or int(data.daily_counts[id]) < DAILY_GOALS[id]:
+		return 0
+	data.daily_claimed[id] = true
+	var before := int(data.coins)
+	data.coins = mini(MAX_COINS, before + int(DAILY_REWARDS[id]))
+	return int(data.coins) - before
