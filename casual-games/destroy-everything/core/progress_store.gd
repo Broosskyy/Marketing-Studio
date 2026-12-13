@@ -37,7 +37,7 @@ static func _read(path: String) -> Dictionary:
 		for key in collection:
 			var id := String(key)
 			var count: Variant = collection[key]
-			if id.is_valid_int() and int(id) >= 0 and int(id) < 25 and (count is int or count is float) and is_finite(float(count)):
+			if id.is_valid_int() and int(id) >= 0 and int(id) < 30 and (count is int or count is float) and is_finite(float(count)):
 				data.collection[id] = int(clampf(float(count), 0.0, float(MAX_COINS)))
 	return data
 
