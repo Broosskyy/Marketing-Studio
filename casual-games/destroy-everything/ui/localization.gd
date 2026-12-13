@@ -156,7 +156,19 @@ const GERMAN = {
 	"Nova": "Nova",
 	"Gold": "Gold",
 	"V0.11  •  Local test  •  Purchases disabled": "V0.11 • Lokaler Test • Käufe deaktiviert",
-	"Settings • V0.11": "Einstellungen • V0.11"
+	"Settings • V0.11": "Einstellungen • V0.11",
+	"EQUIPPED": "AUSGERÜSTET",
+	"Empty": "Leer",
+	"ALL": "ALLE",
+	"+%d DMG": "+%d Schaden",
+	"+%d special DMG": "+%d Spezialschaden",
+	"+%d%% coins": "+%d%% Münzen",
+	"INVENTORY • %d / 12 discovered": "INVENTAR • %d / 12 entdeckt",
+	"Preview": "Vorschau",
+	"LOOT": "BEUTE",
+	"objects": "Objekte",
+	"Settings • V0.14": "Einstellungen • V0.14",
+	"V0.14  •  Local test  •  Purchases disabled": "V0.14 • Lokaler Test • Käufe deaktiviert"
 }
 
 static func install() -> void:
