@@ -27,7 +27,7 @@ static func make_sound(kind: String, frequency: float = 440.0) -> AudioStreamWAV
 				wave = filtered * 0.78 + sin(TAU * (100.0 - t * 170.0) * t) * 0.45
 			"reward":
 				var note := mini(3, int(t / 0.065))
-				var pitch := frequency * [1.0, 1.25, 1.5, 2.0][note]
+				var pitch: float = frequency * float([1.0, 1.25, 1.5, 2.0][note])
 				wave = sin(TAU * pitch * t) * 0.48 + sin(TAU * pitch * 2 * t) * 0.14
 			_:
 				wave = sin(TAU * frequency * t) * 0.45 + filtered * 0.15
