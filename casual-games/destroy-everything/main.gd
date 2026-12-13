@@ -5,7 +5,7 @@ const RewardFX = preload("res://core/reward_fx.gd")
 const Art = preload("res://ui/arcade_art.gd")
 const Tile = preload("res://ui/object_tile.gd")
 const COLORS = [Color("#8ee7bb"), Color("#75c7ff"), Color("#ffc66b"), Color("#eea6ff"), Color("#ff8b87")]
-const WORLDS = ["Junkyard", "Crystal cave", "Robot factory", "Moon base", "Cosmic scrapyard"]
+const WORLDS = ["Junkyard", "Crystal cave", "Robot factory", "Moon base", "Cosmic scrapyard", "Winter workshop"]
 # Each world has its own objects, hit points and value. The final slot of every
 # fifth stage is a reinforced boss object.
 const ITEMS = [
@@ -13,18 +13,19 @@ const ITEMS = [
 	[["Quartz",4,1,2],["Ruby",5,2,3],["Geode",6,3,4],["Blast crystal",4,2,4]],
 	[["Robot",7,2,3],["Battery",8,1,2],["Gear",9,2,3],["Overload core",5,3,5]],
 	[["Satellite",10,2,4],["Moon rock",6,2,3],["Rocket",11,3,5],["Fuel tank",3,2,5]],
-	[["Planet",12,3,6],["Comet",13,2,4],["Alien bot",7,2,5],["Nova core",5,3,7]]
+	[["Planet",12,3,6],["Comet",13,2,4],["Alien bot",7,2,5],["Nova core",5,3,7]],
+	[["Snowman",14,2,5],["Gift box",15,2,6],["Candy cane",16,1,4],["Boom ornament",17,3,8]]
 ]
 const WEAPONS = ["Hammer", "Sledgehammer", "Jackhammer", "Plasma cutter", "Laser cannon", "Nova blaster"]
 const WEAPON_LEVELS = [1, 3, 6, 12, 24, 48]
 const MILESTONES = [25, 100, 250, 500, 1000, 2500, 5000, 10000]
-const WORLD_COLORS = [Color("#202d33"), Color("#24213e"), Color("#172e40"), Color("#252b43"), Color("#201b3e")]
+const WORLD_COLORS = [Color("#202d33"), Color("#24213e"), Color("#172e40"), Color("#252b43"), Color("#201b3e"), Color("#254c4e")]
 var prestige_button: Button
 var prestige_dialog: ConfirmationDialog
 var focus_button: Button
 var weapon_label: Label
 var mission_label: Label
-const BOSS_NAMES = ["Scrap press", "Crystal titan", "Factory mech", "Space shuttle", "Solar titan"]
+const BOSS_NAMES = ["Scrap press", "Crystal titan", "Factory mech", "Space shuttle", "Solar titan", "Gift mech"]
 var backdrop: ColorRect
 var world_art: TextureRect
 var background_cache: Dictionary = {}
@@ -212,7 +213,7 @@ func _ready() -> void:
 	prestige_dialog.confirmed.connect(_confirm_prestige)
 	add_child(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.6"
+	settings_dialog.title = "Settings • V0.7"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	var options := VBoxContainer.new()
@@ -277,7 +278,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.6  •  Local save  •  No purchases", 14))
+	column.add_child(_label("V0.7  •  Local save  •  No purchases", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -319,10 +320,10 @@ func _open_collection() -> void:
 		collection_grid.remove_child(child)
 		child.queue_free()
 	var unlocked := 0
-	for id in range(25):
-		var is_boss := id >= 20
-		var world := id - 20 if is_boss else int(id / 4)
-		var spec: Array = ITEMS[world][id % 4]
+	for id in range(30):
+		var is_boss := (id >= 20 and id < 25) or id == 29
+		var world := 5 if id >= 25 else (id - 20 if is_boss else int(id / 4))
+		var spec: Array = ITEMS[world][(id - 25) % 4 if id >= 25 and not is_boss else id % 4]
 		var count := _collection_count(id)
 		var card := VBoxContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -339,7 +340,7 @@ func _open_collection() -> void:
 		card.add_child(picture)
 		card.add_child(_label((BOSS_NAMES[world] if is_boss else String(spec[0])) if count > 0 else "???", 14))
 		card.add_child(_label("x%d" % count if count > 0 else "Locked", 13))
-	collection_summary.text = "%d / 25 discovered" % unlocked
+	collection_summary.text = "%d / 30 discovered" % unlocked
 	collection_dialog.popup_centered(Vector2i(530, 620))
 
 func _weapon_swing(at: Vector2) -> void:
@@ -444,6 +445,9 @@ func _build_icons() -> void:
 		icons.append(Art.texture(source))
 	for source in Art.BOSSES:
 		boss_icons.append(Art.texture(source))
+	for source in Art.WINTER_OBJECTS:
+		icons.append(Art.texture(source))
+	boss_icons.append(Art.texture(Art.WINTER_BOSS))
 	for source in Art.WEAPONS:
 		weapon_icons.append(Art.texture(source))
 
@@ -455,7 +459,9 @@ func _weapon_tier() -> int:
 	return tier
 
 func _world() -> int:
-	return mini(WORLDS.size() - 1, int((data.stage - 1) / 5))
+	if int(data.stage) >= 26 and int(data.stage) <= 30:
+		return 5
+	return mini(4, int((data.stage - 1) / 5))
 
 func _label(text: String, font_size: int) -> Label:
 	var label := Label.new()
@@ -480,7 +486,7 @@ func _new_board() -> void:
 	var world := _world()
 	backdrop.color = WORLD_COLORS[world]
 	if not background_cache.has(world):
-		background_cache[world] = Art.texture(Art.BACKGROUNDS[world])
+		background_cache[world] = Art.texture(Art.WINTER_BACKGROUND if world == 5 else Art.BACKGROUNDS[world])
 	world_art.texture = background_cache[world]
 	for i in range(blocks.size()):
 		var spec: Array = ITEMS[world][(i + int(data.stage)) % 4]
@@ -600,13 +606,29 @@ func _finish_board() -> void:
 	_beep(780.0)
 	_new_board()
 
+func _collection_id(i: int) -> int:
+	var boss := int(data.stage) % 5 == 0 and i == blocks.size() - 1
+	var world := _world()
+	if world == 5:
+		return 29 if boss else 25 + (i + int(data.stage)) % 4
+	return 20 + world if boss else world * 4 + (i + int(data.stage)) % 4
+
+func _material_color(art_id: int) -> Color:
+	if art_id in [0, 15, 16]:
+		return Color("#f0ba79")
+	if art_id in [4, 5, 6, 12, 14]:
+		return Color("#a6edff")
+	if art_id in [3, 13, 17]:
+		return Color("#ff8754")
+	return Color("#adbad8")
+
 func _destroy(i: int) -> void:
 	combo += 1
 	combo_timer = 4.0
 	remaining -= 1
 	data.broken = mini(Store.MAX_COINS, int(data.broken) + 1)
 	data.best_combo = mini(Store.MAX_COINS, maxi(data.best_combo, combo))
-	var collection_id := 20 + _world() if int(data.stage) % 5 == 0 and i == blocks.size() - 1 else _world() * 4 + (i + int(data.stage)) % 4
+	var collection_id := _collection_id(i)
 	data.collection[str(collection_id)] = mini(Store.MAX_COINS, _collection_count(collection_id) + 1)
 	if int(data.broken) in MILESTONES:
 		var milestone_reward := int(data.broken) * 5
@@ -620,7 +642,7 @@ func _destroy(i: int) -> void:
 	_credit(reward)
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	var big := combo % 5 == 0 or reward >= 100
-	fx.burst(at, ("COMBO x%d  +%d" % [multiplier, reward]) if big else "+%d" % reward, Color("#ffe28a") if big else COLORS[i % COLORS.size()], big)
+	fx.burst(at, ("COMBO x%d  +%d" % [multiplier, reward]) if big else "+%d" % reward, Color("#ffe28a") if big else _material_color(int(spec[1])), big)
 	_beep(640.0 if big else 320.0 + multiplier * 30.0)
 
 func _credit(amount: int) -> void:
