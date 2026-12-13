@@ -45,6 +45,14 @@ func _run() -> void:
 	game._refresh()
 	check(game.stage_value.text == "1" and game.coins_value.text == "0", "HUD state binding")
 	check(game._short_number(25000) == "25.0K", "large coin totals fit")
+	check(game.menu_layer.visible and not game.root_column.visible and not game.playing, "main menu shown before playing")
+	var weapons_ok := true
+	for texture in game.weapon_icons:
+		if texture == null:
+			weapons_ok = false
+	check(weapons_ok and game.weapon_icons.size() == 6, "six illustrated weapons")
+	game.menu_layer.hide()
+	game.root_column.show()
 	check(game._weapon_tier() == 0, "starting weapon")
 	game.data.coins = 100000
 	game.data.power = 2
@@ -57,6 +65,9 @@ func _run() -> void:
 	game._hit(0, false)
 	check(game.data.broken >= 25 and game.data.coins >= coins + 125, "earned milestone bonus")
 	check(game.charge == 1, "manual charge")
+	check(game._collection_count(1) > 0, "destroyed item enters collection")
+	check(game.weapon_picture.texture == game.weapon_icons[game._weapon_tier()], "weapon HUD reflects tier")
+	check(game.weapon_swings.size() <= 8, "weapon animations bounded")
 	game.charge = 12
 	game._mega_blast()
 	check(game.charge == 0 and game.data.stage == 2, "mega blast clears board")
@@ -93,12 +104,19 @@ func _run() -> void:
 	check(game.Store.prestige_reset(sample), "eligible prestige accepted")
 	check(sample.stage == 1 and sample.power == 1 and sample.coins == 0 and sample.auto == 0 and sample.prestige == 2, "prestige reset and permanent multiplier")
 	check(sample.broken == 500 and sample.best_combo == 40, "lifetime milestones preserved")
+	sample.collection["2"] = 4
+	sample.stage = 35
+	game.Store.prestige_reset(sample)
+	check(sample.collection.get("2", 0) == 4, "collection survives prestige")
 	game.data.stage = 5
 	game._new_board()
 	game.charge = 12
 	var boss_hp: int = game.hp[19]
 	game._boss_buster()
 	check(game.charge == 0 and game.hp[19] < boss_hp, "boss buster targets strongest object")
+	check(game._collection_count(20) > 0, "boss recorded in collection")
+	game._show_menu()
+	check(game.menu_layer.visible and not game.playing, "return to menu pauses gameplay")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
