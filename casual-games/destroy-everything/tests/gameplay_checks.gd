@@ -188,6 +188,30 @@ func _run() -> void:
 	check(int(game.data.destroyer_pass.xp) > 0, "gameplay grants pass XP")
 	game._refresh_pass()
 	check(game.pass_rows.get_child_count() == 30, "pass UI renders both tracks")
+	# Reproduce mobile screenshot geometry, then check wide layout.
+	game.menu_layer.hide()
+	game.root_column.show()
+	game.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	for dimensions in [Vector2(720, 960), Vector2(720, 1190), Vector2(1280, 960)]:
+		game.size = dimensions
+		game.data.power = 88
+		game._refresh()
+		await process_frame
+		await process_frame
+		await process_frame
+		check(game.weapon_label.autowrap_mode == TextServer.AUTOWRAP_OFF and game.weapon_label.size.y < 55, "weapon label stays horizontal at " + str(dimensions))
+		check(game.info_panel.size.y < 210 and game.board_panel.size.y > 280, "board retains space at " + str(dimensions))
+		check(game.prestige_button.get_global_rect().end.y <= game.get_global_rect().end.y + 2, "bottom actions fit at " + str(dimensions))
+	game.size = Vector2(720, 1190)
+	await process_frame
+	game.prestige_dialog.dialog_text = "Reset stage, coins, weapon and drones. Keep lifetime milestones and best combo. Permanently add +1 to the coin multiplier."
+	game._popup(game.prestige_dialog, Vector2i(580,280))
+	await process_frame
+	check(game.prestige_dialog.get_label().autowrap_mode == TextServer.AUTOWRAP_WORD_SMART and game._dialog_open(), "prestige dialog wraps and pauses simulation")
+	game.prestige_dialog.hide()
+	for i in range(20):
+		game.fx.burst(Vector2(100,100), "test", Color.WHITE, true)
+	check(game.fx.notices.size() <= 3 and game.fx.particles.size() <= 100 and game.fx.rings.size() <= 4, "reward visual clutter capped")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
