@@ -10,6 +10,10 @@ var chest_art: Array[Texture2D] = []
 var last_loot: Dictionary = {}
 var loot_picture: TextureRect
 var chest_revealing := false
+var inventory_filter := -1
+var inventory_grid: GridContainer
+var inventory_stats: Label
+var shop_rows: VBoxContainer
 const Pass = preload("res://core/destroyer_pass.gd")
 const SKIN_COLORS = [Color.WHITE, Color("#9deaff"), Color("#f0aaff"), Color("#ffda82")]
 const SKIN_NAMES = ["Original", "Frost", "Nova", "Gold"]
@@ -302,7 +306,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.13"
+	settings_dialog.title = "Settings • V0.14"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -394,7 +398,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.13  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.14  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -591,22 +595,15 @@ func _build_rpg_dialogs() -> void:
 	shop_dialog.ok_button_text = "Close"
 	add_child(shop_dialog)
 	_style_dialog(shop_dialog)
-	var offers := VBoxContainer.new()
-	shop_dialog.add_child(offers)
-	offers.add_child(_label("No real purchases or ads in this preview.", 18))
-	for product in Hero.CATALOG:
-		var offer := _button("%s • %s\n%s" % [tr(product.name), product.price_hint, tr(product.detail)], _open_shop)
-		offer.disabled = true
-		Art.action(offer, Color("#e6bc69"))
-		offers.add_child(offer)
-	var ad := _button("Optional rewarded video: +250 coins\nUnavailable in this preview", _open_shop)
-	ad.disabled = true
-	Art.action(ad, Color("#65bdf4"))
-	offers.add_child(ad)
-	offers.add_child(_label("Earn all equipment through play. Purchases would grant fixed contents only.", 15))
-	var pass_offer := _button("DESTROYER PASS", _open_pass_from_shop)
-	Art.action(pass_offer, Color("#dba84a"))
-	offers.add_child(pass_offer)
+	var shop_scroll := ScrollContainer.new()
+	shop_scroll.custom_minimum_size = Vector2(460, 450)
+	shop_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	shop_dialog.add_child(shop_scroll)
+	shop_rows = VBoxContainer.new()
+	shop_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shop_rows.add_theme_constant_override("separation", 10)
+	shop_scroll.add_child(shop_rows)
+	_build_shop_cards()
 	records_dialog = AcceptDialog.new()
 	records_dialog.title = "Personal records • local"
 	records_dialog.ok_button_text = "Close"
@@ -669,19 +666,99 @@ func _refresh_hero() -> void:
 	Art.action(chest, Color("#e6bc69"))
 	loot_column.add_child(chest)
 	hero_rows.add_child(_label("Common 60% • Rare 30% • Epic 8% • Legendary 2%\nOne chest per cleared stage. Extra chest for bosses.", 15))
+	var equipment_title := _label("EQUIPPED", 20)
+	equipment_title.add_theme_color_override("font_color", Color("#e6bc69"))
+	hero_rows.add_child(equipment_title)
+	var equipped_row := HBoxContainer.new()
+	hero_rows.add_child(equipped_row)
 	for slot in range(3):
-		hero_rows.add_child(_label(tr(Hero.SLOTS[slot]), 19))
+		var tier := int(data.hero.gear[slot])
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var accent := Color(LootArt.COLORS[tier]) if tier >= 0 else Color("#526478")
+		card.add_theme_stylebox_override("panel", Art.panel(Color("#192c43"), accent, 12, 2))
+		equipped_row.add_child(card)
+		var content := VBoxContainer.new()
+		card.add_child(content)
+		content.add_child(_label(tr(Hero.SLOTS[slot]), 15))
+		var art := TextureRect.new()
+		art.texture = gear_art[slot * 4 + maxi(0, tier)]
+		art.modulate = Color.WHITE if tier >= 0 else Color("#526478")
+		art.custom_minimum_size = Vector2(70, 88)
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		content.add_child(art)
+		content.add_child(_label(tr("Empty") if tier < 0 else tr(Hero.RARITY[tier]), 14))
+		content.add_child(_label(_gear_bonus_text(slot, maxi(0,tier)) if tier >= 0 else "—", 13))
+	inventory_stats = _label("", 16)
+	hero_rows.add_child(inventory_stats)
+	var filters := HBoxContainer.new()
+	hero_rows.add_child(filters)
+	for index in range(-1, 3):
+		var filter := _button("ALL" if index == -1 else Hero.SLOTS[index], _filter_inventory.bind(index))
+		filter.add_theme_font_size_override("font_size", 14)
+		filter.custom_minimum_size.y = 42
+		Art.action(filter, Color("#e6bc69") if inventory_filter == index else Color("#7092b3"))
+		filters.add_child(filter)
+	inventory_grid = GridContainer.new()
+	inventory_grid.columns = 3
+	inventory_grid.add_theme_constant_override("h_separation", 6)
+	inventory_grid.add_theme_constant_override("v_separation", 8)
+	hero_rows.add_child(inventory_grid)
+	_populate_inventory()
+
+func _gear_bonus_text(slot: int, tier: int) -> String:
+	var amount: int = Hero.BONUS[tier]
+	if slot == 0:
+		return tr("+%d DMG") % amount
+	if slot == 1:
+		return tr("+%d special DMG") % amount
+	return tr("+%d%% coins") % amount
+
+func _filter_inventory(slot: int) -> void:
+	inventory_filter = clampi(slot, -1, 2)
+	_populate_inventory()
+
+func _populate_inventory() -> void:
+	for child in inventory_grid.get_children():
+		inventory_grid.remove_child(child)
+		child.queue_free()
+	var owned_count := 0
+	for slot in range(3):
 		for tier in range(4):
-			if (int(data.hero.owned[slot]) & (1 << tier)) == 0:
+			var owned := (int(data.hero.owned[slot]) & (1 << tier)) != 0
+			if owned:
+				owned_count += 1
+			if inventory_filter != -1 and slot != inventory_filter:
 				continue
 			var equipped := int(data.hero.gear[slot]) == tier
-			var entry := _button("%s +%d • %s" % [tr(Hero.RARITY[tier]), Hero.BONUS[tier], tr("Equipped" if equipped else "Equip")], _equip_loot.bind(slot, tier))
-			entry.disabled = equipped
-			entry.icon = gear_art[slot * 4 + tier]
-			entry.expand_icon = true
-			entry.add_theme_constant_override("icon_max_width", 48)
-			Art.action(entry, [Color("#8da6b6"), Color("#63b7f4"), Color("#b58af6"), Color("#eab849")][tier])
-			hero_rows.add_child(entry)
+			var card := PanelContainer.new()
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var accent := Color(LootArt.COLORS[tier]) if owned else Color("#405168")
+			card.add_theme_stylebox_override("panel", Art.panel(Color("#1b2b42"), accent, 12, 2))
+			inventory_grid.add_child(card)
+			var column := VBoxContainer.new()
+			card.add_child(column)
+			var art := TextureRect.new()
+			art.texture = gear_art[slot * 4 + tier]
+			art.custom_minimum_size = Vector2(80, 90)
+			art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			art.modulate = Color.WHITE if owned else Color("#485368")
+			column.add_child(art)
+			var rarity := _label(tr(Hero.RARITY[tier]), 15)
+			rarity.add_theme_color_override("font_color", accent)
+			column.add_child(rarity)
+			column.add_child(_label(tr(Hero.SLOTS[slot]), 14))
+			column.add_child(_label(_gear_bonus_text(slot,tier), 13))
+			var equip := _button("Equipped" if equipped else "Equip" if owned else "Locked", _equip_loot.bind(slot,tier))
+			equip.custom_minimum_size.y = 40
+			equip.add_theme_font_size_override("font_size", 13)
+			equip.disabled = not owned or equipped or chest_revealing
+			Art.action(equip, accent)
+			column.add_child(equip)
+	inventory_stats.text = tr("INVENTORY • %d / 12 discovered") % owned_count
+
 
 func _open_earned_chest() -> void:
 	if chest_revealing:
@@ -712,6 +789,8 @@ func _open_earned_chest() -> void:
 	_refresh_hero()
 
 func _equip_loot(slot: int, tier: int) -> void:
+	if chest_revealing:
+		return
 	var previous: Dictionary = data.duplicate(true)
 	if not Hero.equip(data.hero, slot, tier):
 		return
@@ -722,8 +801,47 @@ func _equip_loot(slot: int, tier: int) -> void:
 	_refresh_hero()
 	_refresh()
 
+func _build_shop_cards() -> void:
+	for child in shop_rows.get_children():
+		shop_rows.remove_child(child)
+		child.queue_free()
+	shop_rows.add_child(_label("No real purchases or ads in this preview.", 18))
+	var pass_offer := _button("DESTROYER PASS", _open_pass_from_shop)
+	Art.action(pass_offer, Color("#dba84a"))
+	shop_rows.add_child(pass_offer)
+	for i in range(Hero.CATALOG.size()):
+		var product: Dictionary = Hero.CATALOG[i]
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", Art.panel(Color("#1a2e45"), Color("#c39749"), 16, 3))
+		shop_rows.add_child(card)
+		var row := HBoxContainer.new()
+		card.add_child(row)
+		var art := TextureRect.new()
+		art.texture = [chest_art[0], chest_art[1], hero_art][i]
+		art.custom_minimum_size = Vector2(95, 105)
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(art)
+		var detail := VBoxContainer.new()
+		detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(detail)
+		detail.add_child(_label(tr(product.name), 21))
+		detail.add_child(_label(tr(product.detail), 16))
+		var price := _button(product.price_hint + " • " + tr("Preview"), _open_shop)
+		price.disabled = true
+		price.custom_minimum_size.y = 44
+		price.add_theme_font_size_override("font_size", 15)
+		Art.action(price, Color("#dba84a"))
+		detail.add_child(price)
+	var ad := _button("Optional rewarded video: +250 coins\nUnavailable in this preview", _open_shop)
+	ad.disabled = true
+	Art.action(ad, Color("#65bdf4"))
+	shop_rows.add_child(ad)
+	shop_rows.add_child(_label("Earn all equipment through play. Purchases would grant fixed contents only.", 15))
+
 func _open_shop() -> void:
-	_popup(shop_dialog, Vector2i(530, 560))
+	_build_shop_cards()
+	_popup(shop_dialog, Vector2i(530, 590))
 
 func _open_records() -> void:
 	records_dialog.dialog_text = tr("Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server.") % [data.hero.best_stage, data.best_combo, data.broken, Hero.level(data.hero), data.hero.opened]
