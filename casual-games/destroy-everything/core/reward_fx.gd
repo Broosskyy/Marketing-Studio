@@ -4,6 +4,8 @@ extends Control
 var particles: Array[Dictionary] = []
 var notices: Array[Dictionary] = []
 var rings: Array[Dictionary] = []
+var fragments: Array[Dictionary] = []
+var sparks: Array[Dictionary] = []
 var banner: Dictionary = {}
 var enabled := true
 
@@ -29,6 +31,30 @@ func burst(at: Vector2, text: String, color: Color, big := false) -> void:
 		rings.pop_front()
 	rings.append({"at": at, "color": color, "life": 0.48, "extent": 140.0 if big else 50.0})
 
+# Texture fragments use the actual destroyed sprite, not generic squares.
+func shatter(texture: Texture2D, at: Vector2, extent: float, material: String, heavy: bool) -> void:
+	if not enabled or texture == null:
+		return
+	var edge := 4 if heavy else 3
+	var tex_size := texture.get_size()
+	var cell := tex_size / float(edge)
+	for y in range(edge):
+		for x in range(edge):
+			if fragments.size() >= 96:
+				fragments.pop_front()
+			var offset := Vector2(x + 0.5, y + 0.5) / float(edge) - Vector2(0.5, 0.5)
+			var direction := (offset + Vector2(randf_range(-0.2, 0.2), randf_range(-0.2, 0.2))).normalized()
+			fragments.append({"texture": texture, "source": Rect2(Vector2(x,y)*cell, cell), "at": at + offset * extent,
+				"vel": direction * randf_range(70, 270 if heavy else 170) + Vector2(0,-70),
+				"size": extent / float(edge), "life": randf_range(0.45,0.95),
+				"angle": 0.0, "spin": randf_range(-9,9)})
+	var spark_color := Color("#ffd18b") if material == "metal" else Color("#bcf7ff") if material == "crystal" else Color("#ff9860") if material == "explosive" else Color("#e6bc8b")
+	for i in range(24 if heavy else 9):
+		if sparks.size() >= 96:
+			sparks.pop_front()
+		sparks.append({"at": at, "vel": Vector2.from_angle(randf_range(0, TAU)) * randf_range(100, 380),
+			"color": spark_color, "life": randf_range(0.14, 0.40)})
+
 func celebrate(text: String, detail: String, color: Color) -> void:
 	banner = {"text": text, "detail": detail, "color": color, "life": 2.2}
 	if enabled:
@@ -39,6 +65,25 @@ func _process(delta: float) -> void:
 	if not enabled:
 		particles.clear()
 		rings.clear()
+		fragments.clear()
+		sparks.clear()
+	for i in range(fragments.size() - 1, -1, -1):
+		var f = fragments[i]
+		f.life -= delta
+		if f.life <= 0:
+			fragments.remove_at(i)
+		else:
+			f.vel += Vector2(0, 420) * delta
+			f.at += f.vel * delta
+			f.angle += f.spin * delta
+	for i in range(sparks.size() - 1, -1, -1):
+		var spark = sparks[i]
+		spark.life -= delta
+		if spark.life <= 0:
+			sparks.remove_at(i)
+		else:
+			spark.at += spark.vel * delta
+			spark.vel *= maxf(0, 1.0 - delta * 3.0)
 	for i in range(particles.size() - 1, -1, -1):
 		var p = particles[i]
 		p.life -= delta
@@ -84,6 +129,18 @@ func _draw() -> void:
 			for k in range(4):
 				points.append(at + Vector2.from_angle(float(p.angle) + k * TAU / 4.0) * radius)
 			draw_colored_polygon(points, color)
+	for f in fragments:
+		var extent: float = f.size
+		var alpha := minf(1, float(f.life) * 3.5)
+		draw_set_transform(f.at, f.angle)
+		draw_texture_rect_region(f.texture, Rect2(Vector2(-extent/2,-extent/2), Vector2(extent,extent)), f.source, Color(1,1,1,alpha))
+	draw_set_transform(Vector2.ZERO)
+	for spark in sparks:
+		var color: Color = spark.color
+		color.a = minf(1, float(spark.life) * 4)
+		var point: Vector2 = spark.at
+		var velocity: Vector2 = spark.vel
+		draw_line(point, point - velocity * 0.035, color, 2.5, true)
 	var font := ThemeDB.fallback_font
 	for n in notices:
 		if String(n.text).is_empty():
