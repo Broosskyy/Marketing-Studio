@@ -9,7 +9,7 @@ const MAX_COINS = 1000000000000
 static func defaults() -> Dictionary:
 	return {"version": 1, "coins": 0, "power": 1, "auto": 0, "stage": 1,
 		"broken": 0, "best_combo": 0, "effects": true, "sound": true,
-		"prestige": 0, "last_seen": 0, "language": "en"}
+		"prestige": 0, "last_seen": 0, "language": "en", "collection": {}}
 
 static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -32,6 +32,13 @@ static func _read(path: String) -> Dictionary:
 	data.effects = parsed.get("effects", true) == true
 	data.sound = parsed.get("sound", true) == true
 	data.language = "de" if parsed.get("language", "en") == "de" else "en"
+		var collection: Variant = parsed.get("collection", {})
+	if collection is Dictionary:
+		for key in collection:
+			var id := String(key)
+			var count: Variant = collection[key]
+			if id.is_valid_int() and int(id) >= 0 and int(id) < 25 and (count is int or count is float) and is_finite(float(count)):
+				data.collection[id] = int(clampf(float(count), 0.0, float(MAX_COINS)))
 	return data
 
 static func load_state() -> Dictionary:
