@@ -4,6 +4,14 @@ const Store = preload("res://core/progress_store.gd")
 const RewardFX = preload("res://core/reward_fx.gd")
 const ArcadeAudio = preload("res://core/arcade_audio.gd")
 const Hero = preload("res://core/hero_progress.gd")
+const Pass = preload("res://core/destroyer_pass.gd")
+const SKIN_COLORS = [Color.WHITE, Color("#9deaff"), Color("#f0aaff"), Color("#ffda82")]
+const SKIN_NAMES = ["Original", "Frost", "Nova", "Gold"]
+var pass_dialog: AcceptDialog
+var pass_rows: VBoxContainer
+var pass_summary: Label
+var pass_progress: ProgressBar
+var pass_button: Button
 var hero_dialog: AcceptDialog
 var hero_rows: VBoxContainer
 var shop_dialog: AcceptDialog
@@ -142,6 +150,12 @@ func _ready() -> void:
 	hero_button.add_theme_font_size_override("font_size", 15)
 	Art.action(hero_button, Color("#c9a0f4"))
 	title_row.add_child(hero_button)
+	pass_button = _button("PASS", _open_pass)
+	pass_button.custom_minimum_size = Vector2(90, 42)
+	pass_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	pass_button.add_theme_font_size_override("font_size", 15)
+	Art.action(pass_button, Color("#dba84a"))
+	title_row.add_child(pass_button)
 	var hud := HBoxContainer.new()
 	hud.add_theme_constant_override("separation", 6)
 	column.add_child(hud)
@@ -238,7 +252,7 @@ func _ready() -> void:
 	prestige_dialog.confirmed.connect(_confirm_prestige)
 	add_child(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.10"
+	settings_dialog.title = "Settings • V0.11"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	var options := VBoxContainer.new()
@@ -315,6 +329,9 @@ func _build_menu() -> void:
 	var daily := _button("DAILY MISSIONS", _open_daily)
 	Art.action(daily, Color("#cf91ef"))
 	column.add_child(daily)
+	var season := _button("DESTROYER PASS", _open_pass)
+	Art.action(season, Color("#dba84a"))
+	column.add_child(season)
 	var nav := HBoxContainer.new()
 	column.add_child(nav)
 	for pair in [["HERO", _open_hero], ["SHOP", _open_shop], ["RECORDS", _open_records]]:
@@ -322,10 +339,11 @@ func _build_menu() -> void:
 		Art.action(entry, Color("#a2a3ef"))
 		nav.add_child(entry)
 	_build_rpg_dialogs()
+	_build_pass_dialog()
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.10  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.11  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -388,12 +406,113 @@ func _claim_daily(id: int) -> void:
 		data = previous
 		_refresh_daily()
 		return
+	Pass.earn(data.destroyer_pass, 40)
 	if not Store.save_state(data):
 		data = previous
 		return
 	dirty = false
 	_refresh_daily()
 	_refresh()
+
+func _build_pass_dialog() -> void:
+	pass_dialog = AcceptDialog.new()
+	pass_dialog.title = "Destroyer Pass • Season 1"
+	pass_dialog.ok_button_text = "Close"
+	add_child(pass_dialog)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	pass_dialog.add_child(content)
+	pass_summary = _label("", 20)
+	content.add_child(pass_summary)
+	pass_progress = ProgressBar.new()
+	pass_progress.max_value = Pass.MAX_XP
+	pass_progress.show_percentage = false
+	pass_progress.custom_minimum_size.y = 18
+	pass_progress.add_theme_stylebox_override("background", Art.panel(Color("#192638"), Color("#58728a"), 5))
+	pass_progress.add_theme_stylebox_override("fill", Art.panel(Color("#e7ad45"), Color("#ffe4a0"), 5))
+	content.add_child(pass_progress)
+	content.add_child(_label("Earn pass XP by playing. Season 1 has no deadline.", 15))
+	content.add_child(_label("Premium preview: proposed 4.99 EUR • purchasing disabled", 15))
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(535, 440)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	content.add_child(scroll)
+	pass_rows = VBoxContainer.new()
+	pass_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pass_rows.add_theme_constant_override("separation", 7)
+	scroll.add_child(pass_rows)
+
+func _open_pass() -> void:
+	_refresh_pass()
+	pass_dialog.popup_centered(Vector2i(580, 665))
+
+func _pass_reward_text(tier: int, premium: bool) -> String:
+	var reward := Pass.reward(tier, premium)
+	var result := tr("%d coins / %d hero XP") % [reward.coins, reward.hero_xp]
+	if reward.chests > 0:
+		result += "\n" + tr("+1 earned chest")
+	if reward.skin > 0:
+		result += "\n" + tr("Skin: %s") % tr(SKIN_NAMES[reward.skin])
+	return result
+
+func _refresh_pass() -> void:
+	var state: Dictionary = data.destroyer_pass
+	var level := Pass.unlocked(state)
+	pass_summary.text = tr("Tier %d / %d • %d / %d pass XP") % [level, Pass.TIERS, state.xp, Pass.MAX_XP]
+	pass_progress.value = state.xp
+	for child in pass_rows.get_children():
+		pass_rows.remove_child(child)
+		child.queue_free()
+	for tier in range(1, Pass.TIERS + 1):
+		var panel := PanelContainer.new()
+		panel.add_theme_stylebox_override("panel", Art.panel(Color("#22364d"), Color("#59718b"), 12))
+		pass_rows.add_child(panel)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 7)
+		panel.add_child(row)
+		var rank := _label("%02d" % tier, 23)
+		rank.custom_minimum_size.x = 40
+		row.add_child(rank)
+		var free_column := VBoxContainer.new()
+		free_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(free_column)
+		free_column.add_child(_label("FREE", 15))
+		free_column.add_child(_label(_pass_reward_text(tier, false), 15))
+		var claim := _button("Claimed" if Pass.is_claimed(state, tier) else "Claim" if tier <= level else "Locked", _claim_pass.bind(tier))
+		claim.custom_minimum_size.y = 40
+		claim.disabled = tier > level or Pass.is_claimed(state, tier)
+		Art.action(claim, Color("#67cb8c"))
+		free_column.add_child(claim)
+		var paid_column := VBoxContainer.new()
+		paid_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(paid_column)
+		paid_column.add_child(_label("PREMIUM", 15))
+		paid_column.add_child(_label(_pass_reward_text(tier, true), 15))
+		var locked := _label("Not available", 15)
+		locked.add_theme_color_override("font_color", Color("#e6bc69"))
+		paid_column.add_child(locked)
+
+func _claim_pass(tier: int) -> void:
+	var previous: Dictionary = data.duplicate(true)
+	var reward: Dictionary = Pass.claim(data, tier)
+	if reward.is_empty():
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_refresh_pass()
+	_refresh()
+
+func _equip_skin(index: int) -> void:
+	var previous: Dictionary = data.duplicate(true)
+	if not Pass.equip_skin(data.destroyer_pass, index):
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_refresh_hero()
 
 func _build_rpg_dialogs() -> void:
 	hero_dialog = AcceptDialog.new()
@@ -440,10 +559,20 @@ func _refresh_hero() -> void:
 		child.queue_free()
 	var picture := TextureRect.new()
 	picture.texture = hero_art
+	picture.modulate = SKIN_COLORS[int(data.destroyer_pass.skin)]
 	picture.custom_minimum_size = Vector2(120, 110)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	hero_rows.add_child(picture)
+	var skins := HBoxContainer.new()
+	hero_rows.add_child(skins)
+	for index in range(4):
+		var skin := _button(SKIN_NAMES[index], _equip_skin.bind(index))
+		skin.custom_minimum_size.y = 42
+		skin.add_theme_font_size_override("font_size", 14)
+		skin.disabled = (int(data.destroyer_pass.skin_mask) & (1 << index)) == 0 or int(data.destroyer_pass.skin) == index
+		Art.action(skin, SKIN_COLORS[index].darkened(0.25))
+		skins.add_child(skin)
 	hero_rows.add_child(_label(tr("HERO LEVEL %d   •   %d XP") % [Hero.level(data.hero), data.hero.xp], 23))
 	var chest := _button(tr("OPEN EARNED CHEST  •  %d") % data.hero.chests, _open_earned_chest)
 	chest.disabled = int(data.hero.chests) <= 0
@@ -801,6 +930,7 @@ func _finish_board() -> void:
 	_credit(bonus)
 	var old_world := _world()
 	Hero.earn(data.hero, 25, true)
+	Pass.earn(data.destroyer_pass, 20)
 	data.stage = mini(1000, data.stage + 1)
 	Hero.record_stage(data.hero, int(data.stage))
 	var message := tr("STAGE CLEAR  +%d") % bonus
@@ -843,6 +973,7 @@ func _destroy(i: int) -> void:
 	data.broken = mini(Store.MAX_COINS, int(data.broken) + 1)
 	data.best_combo = mini(Store.MAX_COINS, maxi(data.best_combo, combo))
 	Hero.earn(data.hero, 2, int(data.stage) % 5 == 0 and i == blocks.size() - 1)
+	Pass.earn(data.destroyer_pass, 16 if int(data.stage) % 5 == 0 and i == blocks.size() - 1 else 1)
 	var collection_id := _collection_id(i)
 	data.collection[str(collection_id)] = mini(Store.MAX_COINS, _collection_count(collection_id) + 1)
 	if int(data.broken) in MILESTONES:
@@ -908,6 +1039,7 @@ func _refresh() -> void:
 	var tier := _weapon_tier()
 	weapon_picture.texture = weapon_icons[tier]
 	hero_button.text = tr("HERO %d") % Hero.level(data.hero)
+	pass_button.text = "PASS %d" % Pass.unlocked(data.destroyer_pass)
 	weapon_label.text = tr("%s  •  %d DMG") % [tr(WEAPONS[tier]), int(data.power) + tier + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5)]
 	mission_label.text = tr("Total smashed: %d") % data.broken
 	for goal in MILESTONES:
