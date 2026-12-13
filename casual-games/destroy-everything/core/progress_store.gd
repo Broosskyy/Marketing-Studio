@@ -32,7 +32,7 @@ static func _read(path: String) -> Dictionary:
 	data.effects = parsed.get("effects", true) == true
 	data.sound = parsed.get("sound", true) == true
 	data.language = "de" if parsed.get("language", "en") == "de" else "en"
-		var collection: Variant = parsed.get("collection", {})
+	var collection: Variant = parsed.get("collection", {})
 	if collection is Dictionary:
 		for key in collection:
 			var id := String(key)
