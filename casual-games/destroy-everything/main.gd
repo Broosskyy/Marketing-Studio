@@ -29,6 +29,13 @@ const ART = [
 	'<circle cx="50" cy="50" r="34" fill="#9278e5"/><path d="M20 39c19 9 38 12 63 3M22 60c22 9 40 9 59-2" stroke="#e3b2ff" stroke-width="8" fill="none"/><ellipse cx="50" cy="50" rx="47" ry="15" transform="rotate(-26 50 50)" fill="none" stroke="#f4cd82" stroke-width="5"/>',
 	'<path d="M13 13 74 34 87 59 65 84 37 78z" fill="#f3ab53"/><circle cx="63" cy="60" r="25" fill="#ec7655"/><circle cx="68" cy="64" r="10" fill="#b34747"/><path d="M19 19l43 28M30 43l25 13" stroke="#ffe59e" stroke-width="6"/>'
 ]
+const WEAPONS = ["Hammer", "Sledgehammer", "Jackhammer", "Plasma cutter", "Laser cannon", "Nova blaster"]
+const WEAPON_LEVELS = [1, 3, 6, 12, 24, 48]
+const MILESTONES = [25, 100, 250, 500, 1000, 2500, 5000, 10000]
+const WORLD_COLORS = [Color("#202d33"), Color("#24213e"), Color("#172e40"), Color("#252b43"), Color("#201b3e")]
+var weapon_label: Label
+var mission_label: Label
+var backdrop: ColorRect
 var icons: Array[Texture2D] = []
 var max_hp: Array[int] = []
 var item_specs: Array = []
@@ -54,11 +61,12 @@ var save_timer := 0.0
 var dirty := false
 var tone: AudioStreamPlayer
 var sound_enabled := true
+var tone_cache: Dictionary = {}
 
 func _ready() -> void:
 	data = Store.load_state()
 	_build_icons()
-	var backdrop := ColorRect.new()
+	backdrop = ColorRect.new()
 	backdrop.color = Color("#142132")
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(backdrop)
@@ -72,11 +80,16 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
 	margin.add_child(column)
-	heading = _label("DESTROY EVERYTHING  •  V0.2", 30)
+	heading = _label("DESTROY EVERYTHING  •  V0.3", 30)
 	heading.add_theme_color_override("font_color", Color("#ffdf89"))
 	column.add_child(heading)
 	status = _label("", 23)
 	column.add_child(status)
+	weapon_label = _label("", 20)
+	weapon_label.add_theme_color_override("font_color", Color("#9ff4ce"))
+	column.add_child(weapon_label)
+	mission_label = _label("", 16)
+	column.add_child(mission_label)
 	stage_bar = ProgressBar.new()
 	stage_bar.max_value = 20
 	stage_bar.show_percentage = false
@@ -150,6 +163,13 @@ func _build_icons() -> void:
 		else:
 			icons.append(null)
 
+func _weapon_tier() -> int:
+	var tier := 0
+	for i in range(WEAPON_LEVELS.size()):
+		if int(data.power) >= int(WEAPON_LEVELS[i]):
+			tier = i
+	return tier
+
 func _world() -> int:
 	return mini(WORLDS.size() - 1, int((data.stage - 1) / 5))
 
@@ -174,6 +194,7 @@ func _new_board() -> void:
 	remaining = blocks.size()
 	var base := 1 + int((data.stage - 1) / 3)
 	var world := _world()
+	backdrop.color = WORLD_COLORS[world]
 	for i in range(blocks.size()):
 		var spec: Array = ITEMS[world][(i + int(data.stage)) % 4]
 		item_specs[i] = spec
@@ -214,6 +235,8 @@ func _hit(i: int, automatic: bool) -> void:
 		critical = manual_hits % 7 == 0
 		if critical:
 			damage *= 3
+		# Weapons are earned through power upgrades, not purchased separately.
+		damage += _weapon_tier()
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	hp[i] = maxi(0, hp[i] - damage)
 	_update_block(i)
@@ -253,7 +276,7 @@ func _mega_blast() -> void:
 		return
 	charge = 0
 	var center: Vector2 = board.get_global_rect().get_center() - fx.global_position
-	fx.burst(center, "MEGA BLAST!", Color("#ffb85c"), true)
+	fx.celebrate("MEGA BLAST!", "All objects take damage", Color("#ffb85c"))
 	var damage := maxi(2, int(data.power) * 2)
 	for i in range(hp.size()):
 		if hp[i] <= 0:
@@ -276,7 +299,7 @@ func _finish_board() -> void:
 	var message := "STAGE CLEAR  +%d" % bonus
 	if _world() != old_world:
 		message = "NEW WORLD: " + WORLDS[_world()].to_upper()
-	fx.burst(board.get_global_rect().get_center() - fx.global_position, message, Color("#ffe28a"), true)
+	fx.celebrate(message, "+%d coins" % bonus, Color("#ffe28a"))
 	_beep(780.0)
 	_new_board()
 
@@ -286,6 +309,10 @@ func _destroy(i: int) -> void:
 	remaining -= 1
 	data.broken = mini(Store.MAX_COINS, int(data.broken) + 1)
 	data.best_combo = mini(Store.MAX_COINS, maxi(data.best_combo, combo))
+	if int(data.broken) in MILESTONES:
+		var milestone_reward := int(data.broken) * 5
+		_credit(milestone_reward)
+		fx.celebrate("SMASH MILESTONE!", "%d objects  •  +%d coins" % [data.broken, milestone_reward], Color("#ffd15f"))
 	var multiplier := mini(10, 1 + int(combo / 5))
 	var spec: Array = item_specs[i]
 	var reward := 5 * int(data.stage) * multiplier * int(spec[3])
@@ -310,10 +337,14 @@ func _auto_cost() -> int:
 func _upgrade_power() -> void:
 	if data.power >= 200 or data.coins < _power_cost():
 		return
+	var old_tier := _weapon_tier()
 	data.coins -= _power_cost()
 	data.power += 1
 	dirty = true
-	fx.burst(size / 2, "POWER UP!", Color("#8ee7bb"), true)
+	if _weapon_tier() != old_tier:
+		fx.celebrate("NEW WEAPON!", WEAPONS[_weapon_tier()], Color("#8ee7bb"))
+	else:
+		fx.burst(size / 2, "POWER UP!", Color("#8ee7bb"), true)
 	_refresh()
 
 func _upgrade_auto() -> void:
@@ -333,6 +364,13 @@ func _toggle_effects(on: bool) -> void:
 func _refresh() -> void:
 	var world := _world()
 	stage_bar.value = blocks.size() - remaining
+	var tier := _weapon_tier()
+	weapon_label.text = "%s  •  %d damage" % [WEAPONS[tier], int(data.power) + tier]
+	mission_label.text = "Total smashed: %d" % data.broken
+	for goal in MILESTONES:
+		if int(data.broken) < int(goal):
+			mission_label.text = "Milestone: %d / %d  (+%d coins)" % [data.broken, goal, int(goal) * 5]
+			break
 	blast_button.text = "MEGA BLAST!  READY" if charge == 12 else "MEGA BLAST  %d / 12" % charge
 	blast_button.disabled = charge < 12
 	status.text = "%s  |  Stage %d\nCoins %d  ·  Combo %d  ·  Best %d" % [WORLDS[world], data.stage, data.coins, combo, data.best_combo]
@@ -344,6 +382,11 @@ func _refresh() -> void:
 func _beep(freq: float) -> void:
 	if not sound_enabled:
 		return
+	var key := int(freq)
+	if tone_cache.has(key):
+		tone.stream = tone_cache[key]
+		tone.play()
+		return
 	var samples := PackedByteArray()
 	samples.resize(1323)
 	for i in range(samples.size()):
@@ -353,6 +396,7 @@ func _beep(freq: float) -> void:
 	stream.format = AudioStreamWAV.FORMAT_8_BITS
 	stream.mix_rate = 22050
 	stream.data = samples
+	tone_cache[key] = stream
 	tone.stream = stream
 	tone.play()
 
