@@ -22,6 +22,29 @@ func _run() -> void:
 	game._new_board()
 	game._refresh()
 	check(game.remaining == 20 and game.icons.size() == 14, "initial board and artwork")
+	var art_ok := true
+	for texture in game.icons:
+		if texture == null:
+			art_ok = false
+	for texture in game.boss_icons:
+		if texture == null:
+			art_ok = false
+	check(art_ok and game.boss_icons.size() == 5, "all object and boss textures loaded")
+	var backgrounds_ok := true
+	for world in range(5):
+		game.data.stage = 1 + world * 5
+		game._new_board()
+		if game.world_art.texture == null:
+			backgrounds_ok = false
+	check(backgrounds_ok and game.background_cache.size() == 5, "five illustrated worlds loaded")
+	game.data.stage = 5
+	game._new_board()
+	check(game.blocks[19].is_boss and game.blocks[19].artwork == game.boss_icons[0], "boss card has unique art")
+	game.data.stage = 1
+	game._new_board()
+	game._refresh()
+	check(game.stage_value.text == "1" and game.coins_value.text == "0", "HUD state binding")
+	check(game._short_number(25000) == "25.0K", "large coin totals fit")
 	check(game._weapon_tier() == 0, "starting weapon")
 	game.data.coins = 100000
 	game.data.power = 2
