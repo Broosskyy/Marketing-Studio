@@ -15,12 +15,12 @@ mkdir -p "$XDG_DATA_HOME/godot/export_templates"
 mv "$work/template/templates" "$XDG_DATA_HOME/godot/export_templates/4.8.stable"
 "$engine" --version
 "$engine" --headless --path . --editor --import --quit 2>&1 | tee "$work/import.log"
-! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$work/import.log"
+if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$work/import.log"; then exit 1; fi
 "$engine" --headless --path . --quit-after 120 2>&1 | tee "$work/smoke.log"
-! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$work/smoke.log"
+if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$work/smoke.log"; then exit 1; fi
 mkdir -p "$work/site"
 "$engine" --headless --path . --export-release Web "$work/site/index.html" 2>&1 | tee "$work/export.log"
-! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$work/export.log"
+if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$work/export.log"; then exit 1; fi
 for f in index.html index.wasm index.pck; do test -s "$work/site/$f"; done
 mkdir -p dist
 cp -a "$work/site/." dist/
