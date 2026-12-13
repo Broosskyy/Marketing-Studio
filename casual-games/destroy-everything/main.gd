@@ -88,6 +88,7 @@ var impact_cursor := 0
 
 func _ready() -> void:
 	data = Store.load_state()
+	Hero.record_stage(data.hero, int(data.stage))
 	hero_art = Art.texture('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 100 100"><ellipse cx="50" cy="93" rx="35" ry="5" fill="#132339"/><g stroke="#28344d" stroke-width="3" stroke-linejoin="round"><path d="M25 51 9 82l15 7 11-27m40-11 16 31-15 7-11-27" fill="#6ba6c5"/><path d="M30 50h40l7 36H23Z" fill="#527eae"/><path d="M39 54h22l-5 24H44Z" fill="#f3bf58"/><rect x="22" y="12" width="56" height="43" rx="18" fill="#a5c7d7"/><path d="M20 31q0-24 30-24t30 24Z" fill="#efb84c"/><path d="M50 8v22" stroke="#ffe29d" stroke-width="7"/><rect x="32" y="32" width="36" height="15" rx="6" fill="#23344c"/><path d="M39 39h6m10 0h6" stroke="#a8f3da" stroke-width="5"/><path d="M31 86h15v9H27Zm23 0h15l4 9H54Z" fill="#33465d"/></g></svg>')
 	Localization.install()
 	TranslationServer.set_locale(data.language)
@@ -415,7 +416,7 @@ func _build_rpg_dialogs() -> void:
 	shop_dialog.add_child(offers)
 	offers.add_child(_label("No real purchases or ads in this preview.", 18))
 	for product in Hero.CATALOG:
-		var offer := _button("%s • %s\n%s" % [product.name, product.price_hint, product.detail], _open_shop)
+		var offer := _button("%s • %s\n%s" % [tr(product.name), product.price_hint, tr(product.detail)], _open_shop)
 		offer.disabled = true
 		Art.action(offer, Color("#e6bc69"))
 		offers.add_child(offer)
@@ -443,19 +444,19 @@ func _refresh_hero() -> void:
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	hero_rows.add_child(picture)
-	hero_rows.add_child(_label("HERO LEVEL %d   •   %d XP" % [Hero.level(data.hero), data.hero.xp], 23))
-	var chest := _button("OPEN EARNED CHEST  •  %d" % data.hero.chests, _open_earned_chest)
+	hero_rows.add_child(_label(tr("HERO LEVEL %d   •   %d XP") % [Hero.level(data.hero), data.hero.xp], 23))
+	var chest := _button(tr("OPEN EARNED CHEST  •  %d") % data.hero.chests, _open_earned_chest)
 	chest.disabled = int(data.hero.chests) <= 0
 	Art.action(chest, Color("#e6bc69"))
 	hero_rows.add_child(chest)
 	hero_rows.add_child(_label("Common 60% • Rare 30% • Epic 8% • Legendary 2%\nOne chest per cleared stage. Extra chest for bosses.", 15))
 	for slot in range(3):
-		hero_rows.add_child(_label(Hero.SLOTS[slot], 19))
+		hero_rows.add_child(_label(tr(Hero.SLOTS[slot]), 19))
 		for tier in range(4):
 			if (int(data.hero.owned[slot]) & (1 << tier)) == 0:
 				continue
 			var equipped := int(data.hero.gear[slot]) == tier
-			var entry := _button("%s +%d • %s" % [Hero.RARITY[tier], Hero.BONUS[tier], "Equipped" if equipped else "Equip"], _equip_loot.bind(slot, tier))
+			var entry := _button("%s +%d • %s" % [tr(Hero.RARITY[tier]), Hero.BONUS[tier], tr("Equipped" if equipped else "Equip")], _equip_loot.bind(slot, tier))
 			entry.disabled = equipped
 			Art.action(entry, [Color("#8da6b6"), Color("#63b7f4"), Color("#b58af6"), Color("#eab849")][tier])
 			hero_rows.add_child(entry)
@@ -489,7 +490,7 @@ func _open_shop() -> void:
 	shop_dialog.popup_centered(Vector2i(530, 470))
 
 func _open_records() -> void:
-	records_dialog.dialog_text = "Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server." % [data.hero.best_stage, data.best_combo, data.broken, Hero.level(data.hero), data.hero.opened]
+	records_dialog.dialog_text = tr("Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server.") % [data.hero.best_stage, data.best_combo, data.broken, Hero.level(data.hero), data.hero.opened]
 	records_dialog.popup_centered(Vector2i(530, 330))
 
 func _show_menu() -> void:
@@ -906,7 +907,7 @@ func _refresh() -> void:
 	stage_bar.value = blocks.size() - remaining
 	var tier := _weapon_tier()
 	weapon_picture.texture = weapon_icons[tier]
-	hero_button.text = "HERO %d" % Hero.level(data.hero)
+	hero_button.text = tr("HERO %d") % Hero.level(data.hero)
 	weapon_label.text = tr("%s  •  %d DMG") % [tr(WEAPONS[tier]), int(data.power) + tier + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5)]
 	mission_label.text = tr("Total smashed: %d") % data.broken
 	for goal in MILESTONES:
