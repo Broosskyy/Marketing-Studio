@@ -4,6 +4,7 @@ signal closed
 signal round_ended
 signal fullscreen_requested
 const Rules = preload("res://core/world_eater.gd")
+const Career = preload("res://core/eater_career.gd")
 const Art = preload("res://ui/arcade_art.gd")
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
 const Audio = preload("res://core/arcade_audio.gd")
@@ -62,6 +63,8 @@ var zoom := 1.0
 var camera := Vector2.ZERO
 var german := false
 var region_picker: OptionButton
+var loadout_picker: OptionButton
+var career: Dictionary = Career.defaults()
 var expedition_best := 0
 var expedition_wins := 0
 var choice_heading: Label
@@ -145,7 +148,21 @@ func _ready() -> void:
 	region_picker.add_item("Cargo Harbor")
 	region_picker.add_item("Expedition • 3 arenas")
 	region_picker.item_selected.connect(_preview_region)
-	col.add_child(region_picker)
+	var selection_row := HBoxContainer.new()
+	selection_row.add_theme_constant_override("separation",8)
+	col.add_child(selection_row)
+	region_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	region_picker.clip_text = true
+	selection_row.add_child(region_picker)
+	loadout_picker = OptionButton.new()
+	loadout_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	loadout_picker.custom_minimum_size.y = 60
+	loadout_picker.clip_text = true
+	loadout_picker.add_theme_font_size_override("font_size",22)
+	loadout_picker.get_popup().add_theme_font_size_override("font_size",22)
+	loadout_picker.item_selected.connect(_preview_loadout)
+	selection_row.add_child(loadout_picker)
+	_refresh_loadouts()
 	var hud := PanelContainer.new()
 	hud.add_theme_stylebox_override("panel",Art.panel(Color("#142337"),Color("#58738c"),12))
 	col.add_child(hud)
@@ -551,17 +568,37 @@ func _button(value: String, color: Color) -> Button:
 	Art.action(button,color)
 	return button
 
+func set_career(profile: Dictionary) -> void:
+	career = Career.clean(profile)
+	_refresh_loadouts()
+
+func _refresh_loadouts() -> void:
+	var selected := maxi(0,loadout_picker.selected)
+	loadout_picker.clear()
+	var names: Array = Career.KIT_NAMES_DE if german else Career.KIT_NAMES
+	for i in range(4):
+		var unlocked := Career.unlocked(career,i)
+		loadout_picker.add_item(names[i] if unlocked else names[i]+" 🔒",i)
+		loadout_picker.set_item_disabled(i,not unlocked)
+	loadout_picker.select(selected if Career.unlocked(career,selected) else 0)
+
+func _preview_loadout(index: int) -> void:
+	var descriptions := [say("Balanced starting build","Ausgewogener Start"),say("+40 speed • −3 damage","+40 Tempo • −3 Schaden"),say("+10 damage • −35 speed","+10 Schaden • −35 Tempo"),say("Orbit blades • −5 damage","Orbit-Klingen • −5 Schaden")]
+	feedback.text = descriptions[clampi(index,0,3)]
+
 func enter(record: int, victories: int, low_effects: bool, locale: String) -> void:
 	best = record
 	wins = victories
 	reduced = low_effects
 	german = locale == "de"
+	_refresh_loadouts()
 	run.cancel()
 	region_picker.set_item_text(0,say("Scrapyard","Schrottplatz"))
 	region_picker.set_item_text(1,say("Reactor Complex","Reaktorkomplex"))
 	region_picker.set_item_text(2,say("Cargo Harbor","Frachthafen"))
 	region_picker.set_item_text(3,say("Expedition • 3 arenas","Expedition • 3 Arenen"))
 	region_picker.show()
+	loadout_picker.show()
 	run.start(123,0 if region_picker.selected==3 else region_picker.selected)
 	run.running = false
 	visuals.clear()
@@ -603,10 +640,12 @@ func _start() -> void:
 		run.start_expedition(int(Time.get_ticks_usec()))
 	else:
 		run.start(int(Time.get_ticks_usec()),region_picker.selected)
+	run.apply_loadout(loadout_picker.selected,career)
 	field.show()
 	result_card.hide()
 	choice_box.hide()
 	region_picker.hide()
+	loadout_picker.hide()
 	sound_delay = 0.0
 	result_sent = false
 	shake = 0.0
@@ -822,6 +861,7 @@ func _choose(index: int) -> void:
 		damage_flash = 0.0
 		start_button.hide()
 		region_picker.hide()
+		loadout_picker.hide()
 		choice_box.hide()
 		field.show()
 		pulse_button.show()
@@ -854,6 +894,7 @@ func _finish() -> void:
 	start_button.show()
 	if run.expedition_pending:
 		region_picker.hide()
+		loadout_picker.hide()
 		field.hide()
 		choice_box.show()
 		choice_heading.text = say("SECTOR %d CLEARED • SUPPLY DROP","SEKTOR %d GESCHAFFT • NACHSCHUB") % (run.region+1)
@@ -868,6 +909,7 @@ func _finish() -> void:
 	choice_box.hide()
 	field.show()
 	region_picker.show()
+	loadout_picker.show()
 	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
 	status.text = say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
 	if not result_sent:

@@ -2,6 +2,7 @@ extends RefCounted
 
 # Fixed arena simulation. Every run starts equal; permanent rewards settle once.
 const Hero = preload("res://core/hero_progress.gd")
+const Career = preload("res://core/eater_career.gd")
 const Pass = preload("res://core/destroyer_pass.gd")
 const MAP = Vector2(1800, 1300)
 const HARBOR_MAP = Vector2(2400,1700)
@@ -45,6 +46,10 @@ var expedition := false
 var expedition_pending := false
 var expedition_clears := 0
 var expedition_time := 0.0
+var expedition_elites := 0
+var expedition_stations := 0
+var loadout := 0
+var loadout_applied := false
 var repair_used := 0
 var repair_pads: Array[Vector2] = []
 var vent_centers: Array[Vector2] = []
@@ -109,6 +114,10 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	expedition_pending = false
 	expedition_clears = 0
 	expedition_time = 0.0
+	expedition_elites = 0
+	expedition_stations = 0
+	loadout = 0
+	loadout_applied = false
 	repair_used = 0
 	repair_pads.clear()
 	vent_centers.clear()
@@ -212,6 +221,23 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	for i in range(5):
 		add_actor(pos + Vector2.from_angle(float(i) * TAU / 5.0) * 100, 14, 14, 0, i)
 
+func apply_loadout(id: int, profile: Dictionary) -> bool:
+	if not running or elapsed>0.0 or loadout_applied or not Career.unlocked(profile,id):
+		return false
+	loadout = id
+	loadout_applied = true
+	match id:
+		1:
+			speed += 40.0
+			damage -= 3.0
+		2:
+			damage += 10.0
+			speed -= 35.0
+		3:
+			orbit_blades = true
+			damage -= 5.0
+	return true
+
 func start_expedition(seed_value: int) -> void:
 	start(seed_value,0)
 	expedition = true
@@ -220,13 +246,17 @@ func advance_expedition(choice: int) -> bool:
 	if not expedition or not expedition_pending or running or settled or hp<=0 or choice<0 or choice>2:
 		return false
 	# Carry the entire earned build to the next arena. Reset local threats and mission clocks.
-	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears}
+	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"kit":loadout,"kit_applied":loadout_applied}
 	var seed_value := rng.randi()
 	var next_region := region+1
 	start(seed_value,next_region)
 	expedition = true
 	expedition_clears = int(carry.clears)
 	expedition_time = float(carry.time)
+	expedition_elites = int(carry.elites)
+	expedition_stations = int(carry.stations)
+	loadout = int(carry.kit)
+	loadout_applied = bool(carry.kit_applied)
 	mass = int(carry.mass)
 	hp = float(carry.hp)
 	score = int(carry.score)
@@ -921,4 +951,6 @@ func settle(data: Dictionary) -> Dictionary:
 	data.coins = mini(1000000000000,int(data.coins)+coins)
 	Hero.earn(data.hero,xp,chest)
 	Pass.earn(data.destroyer_pass,mini(260 if expedition else 100,mass+(90 if expedition and won else 30 if won else 0)))
-	return {"coins":coins,"xp":xp,"chest":chest,"expedition":expedition,"clears":expedition_clears}
+	data.eater_career = Career.clean(data.get("eater_career",{}))
+	var unlocks := Career.record(data.eater_career,{"bosses":expedition_clears if expedition else int(won),"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"expeditions":int(expedition and won),"best_mass":mass})
+	return {"coins":coins,"xp":xp,"chest":chest,"expedition":expedition,"clears":expedition_clears,"unlocks":unlocks}

@@ -901,6 +901,38 @@ func _run() -> void:
 	check(game.collection_page==1 and game.collection_grid.get_child(12).visible and not game.collection_grid.get_child(0).visible,"collection page navigation")
 	game.collection_dialog.hide()
 	check(game.eater_view.dash_button.custom_minimum_size.y>=84 and game.eater_view.region_picker.custom_minimum_size.y>=60,"larger gameplay touch controls")
+	var career_rules = load("res://core/eater_career.gd")
+	var career_save: Dictionary = game.Store.defaults()
+	var career_model = load("res://core/world_eater.gd").new()
+	check(career_save.eater_career.runs==0 and not career_rules.unlocked(career_save.eater_career,1),"new career starts with standard kit only")
+	var clean_career: Dictionary = career_rules.clean({"runs":-9,"elites":"bad","stations":5})
+	check(clean_career.runs==0 and clean_career.elites==0 and career_rules.unlocked(clean_career,3),"career data validated and unlock derived")
+	career_model.start(481,0)
+	check(not career_model.apply_loadout(1,career_save.eater_career),"locked kit rejected in simulation")
+	career_model.cancel()
+	check(career_model.settle(career_save).is_empty() and career_save.eater_career.runs==0,"cancel does not grant career progress")
+	for i in range(3):
+		career_model.start(482+i,0)
+		career_model.running=false
+		career_model.elite_kills=1
+		career_model.stations_captured=2
+		career_model.mass=15+i
+		career_model.settle(career_save)
+		check(career_model.settle(career_save).is_empty(),"career settlement cannot repeat")
+	check(career_save.eater_career.runs==3 and career_save.eater_career.elites==3 and career_save.eater_career.stations==6 and career_save.eater_career.best_mass==17,"career progress accumulates across runs")
+	check(career_rules.unlocked(career_save.eater_career,1) and career_rules.unlocked(career_save.eater_career,2) and career_rules.unlocked(career_save.eater_career,3),"three distinct kits unlocked")
+	career_model.start(486,0)
+	check(career_model.apply_loadout(1,career_save.eater_career) and career_model.speed==265.0 and career_model.damage==15.0 and not career_model.apply_loadout(2,career_save.eater_career),"scout tradeoff and one kit per run")
+	career_model.start_expedition(487)
+	check(career_model.apply_loadout(3,career_save.eater_career) and career_model.orbit_blades and career_model.damage==13.0,"engineer starts with orbit blades and damage tradeoff")
+	career_model.elite_kills=1
+	career_model.stations_captured=2
+	career_model.expedition_pending=true
+	career_model.expedition_clears=1
+	career_model.running=false
+	check(career_model.advance_expedition(0) and career_model.loadout==3 and career_model.loadout_applied and career_model.expedition_elites==1 and career_model.expedition_stations==2,"expedition carries kit and career activity")
+	game.eater_view.set_career(career_save.eater_career)
+	check(game.eater_view.loadout_picker.item_count==4 and not game.eater_view.loadout_picker.is_item_disabled(3),"unlocked starting kits available in picker")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

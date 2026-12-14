@@ -1,6 +1,7 @@
 extends Control
 
 const Store = preload("res://core/progress_store.gd")
+const Career = preload("res://core/eater_career.gd")
 const RewardFX = preload("res://core/reward_fx.gd")
 const ArcadeAudio = preload("res://core/arcade_audio.gd")
 const Hero = preload("res://core/hero_progress.gd")
@@ -415,7 +416,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.47"
+	settings_dialog.title = "Settings • V0.48"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -572,7 +573,7 @@ func _build_menu() -> void:
 		menu_nav.add_child(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.47  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.48  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -1202,7 +1203,12 @@ func _open_shop() -> void:
 
 func _open_records() -> void:
 	records_dialog.dialog_text = tr("Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server.") % [data.hero.best_stage, data.best_combo, data.broken, Hero.level(data.hero), data.hero.opened]
-	_popup(records_dialog, Vector2i(720,500))
+	var career := Career.clean(data.eater_career)
+	if data.language=="de":
+		records_dialog.dialog_text = "WORLD EATER • KARRIERE\nRuns: %d • Bosse: %d\nElite: %d • Stationen: %d\nExpeditionssiege: %d • Beste Masse: %d\n\nSTARTAUSRÜSTUNGEN\nSpäher: %d/3 Runs\nBastion: %d/3 Elite\nTechniker: %d/5 Stationen\n\nCLASSIC • Stufe %d • Rekordcombo %d" % [career.runs,career.bosses,career.elites,career.stations,career.expeditions,career.best_mass,mini(3,career.runs),mini(3,career.elites),mini(5,career.stations),data.hero.best_stage,data.best_combo]
+	else:
+		records_dialog.dialog_text = "WORLD EATER • CAREER\nRuns: %d • Bosses: %d\nElites: %d • Stations: %d\nExpedition wins: %d • Best mass: %d\n\nSTARTING LOADOUTS\nScout: %d/3 runs\nBulwark: %d/3 elites\nEngineer: %d/5 stations\n\nCLASSIC • Stage %d • Best combo %d" % [career.runs,career.bosses,career.elites,career.stations,career.expeditions,career.best_mass,mini(3,career.runs),mini(3,career.elites),mini(5,career.stations),data.hero.best_stage,data.best_combo]
+	_popup(records_dialog, Vector2i(720,650))
 
 func _build_eater() -> void:
 	eater_view = EaterView.new()
@@ -1235,6 +1241,7 @@ func _open_eater() -> void:
 	eater_view.sound_on = sound_enabled
 	eater_view.expedition_best = int(data.eater_expedition_best)
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
+	eater_view.set_career(data.eater_career)
 	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
 
 func _settle_eater() -> void:
@@ -1254,6 +1261,9 @@ func _settle_eater() -> void:
 		message += " • +1 Truhe" if data.language == "de" else " • +1 chest"
 	eater_view.expedition_best = int(data.eater_expedition_best)
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
+	eater_view.set_career(data.eater_career)
+	for id in reward.unlocks:
+		message += "\n"+("Freigeschaltet: "+Career.KIT_NAMES_DE[id] if data.language=="de" else "Unlocked: "+Career.KIT_NAMES[id])
 	eater_view.report(message,int(data.eater_best),int(data.eater_wins))
 	_refresh()
 

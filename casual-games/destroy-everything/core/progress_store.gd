@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Hero = preload("res://core/hero_progress.gd")
+const Career = preload("res://core/eater_career.gd")
 const DestroyerPass = preload("res://core/destroyer_pass.gd")
 
 # Per-title storage; no accounts or network. A backup survives a failed write.
@@ -12,7 +13,7 @@ const MAX_COINS = 1000000000000
 static func defaults() -> Dictionary:
 	return {"version": 1, "coins": 0, "power": 1, "auto": 0, "stage": 1,
 		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "effects": true, "sound": true,
-		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults()}
+		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults()}
 
 static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -56,6 +57,7 @@ static func _read(path: String) -> Dictionary:
 			data.daily_claimed[i] = claimed[i] == true and data.daily_counts[i] >= DAILY_GOALS[i]
 	data.drone_paused = parsed.get("drone_paused", false) == true
 	data.board_state = clean_board(parsed.get("board_state", {}), int(data.stage))
+	data.eater_career = Career.clean(parsed.get("eater_career",{}))
 	data.hero = Hero.clean(parsed.get("hero", {}))
 	data.destroyer_pass = DestroyerPass.clean(parsed.get("destroyer_pass", {}))
 	return data
