@@ -69,7 +69,7 @@ var records_dialog: AcceptDialog
 var hero_button: Button
 var hero_art: Texture2D
 const Art = preload("res://ui/arcade_art.gd")
-const Skin = preload("res://ui/world_eater_skin.gd")
+const AtlasSkin = preload("res://ui/world_eater_skin.gd")
 const Tile = preload("res://ui/object_tile.gd")
 const Localization = preload("res://ui/localization.gd")
 const DAILY_LABELS = ["Smash 30 objects", "Clear 3 stages", "Use 3 special attacks"]
@@ -450,7 +450,7 @@ func _build_menu() -> void:
 	menu_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.x = 480
-	panel.add_theme_stylebox_override("panel", Skin.frame("menu_panel",Art.panel(Color(0.055, 0.095, 0.16, 0.97), Color("#e7b969"), 26, 5)))
+	panel.add_theme_stylebox_override("panel", AtlasSkin.frame("menu_panel",Art.panel(Color(0.055, 0.095, 0.16, 0.97), Color("#e7b969"), 26, 5)))
 	menu_layer.add_child(panel)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
@@ -485,22 +485,22 @@ func _build_menu() -> void:
 	column.add_child(rush)
 	var collection := _button("COLLECTION", _open_collection)
 	Art.action(collection, Color("#e7b969"))
-	Skin.icon(collection,"nav_collection")
+	AtlasSkin.icon(collection,"nav_collection")
 	column.add_child(collection)
 	var daily := _button("DAILY MISSIONS", _open_daily)
 	Art.action(daily, Color("#cf91ef"))
-	Skin.icon(daily,"nav_missions")
+	AtlasSkin.icon(daily,"nav_missions")
 	column.add_child(daily)
 	var season := _button("DESTROYER PASS", _open_pass)
 	Art.action(season, Color("#dba84a"))
-	Skin.icon(season,"pass_badge")
+	AtlasSkin.icon(season,"pass_badge")
 	column.add_child(season)
 	var nav := HBoxContainer.new()
 	column.add_child(nav)
 	for pair in [["HERO", _open_hero], ["SHOP", _open_shop], ["RECORDS", _open_records]]:
 		var entry := _button(pair[0], pair[1])
 		Art.action(entry, Color("#a2a3ef"))
-		Skin.icon(entry,{"HERO":"player_mk1","SHOP":"nav_shop","RECORDS":"nav_records"}[pair[0]])
+		AtlasSkin.icon(entry,{"HERO":"player_mk1","SHOP":"nav_shop","RECORDS":"nav_records"}[pair[0]])
 		nav.add_child(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
@@ -625,7 +625,7 @@ func _pass_reward_text(tier: int, premium: bool) -> String:
 	if reward.chests > 0:
 		result += "\n" + tr("+1 earned chest")
 	if reward.skin > 0:
-		result += "\n" + tr("Skin: %s") % tr(SKIN_NAMES[reward.skin])
+		result += "\n" + tr("AtlasSkin: %s") % tr(SKIN_NAMES[reward.skin])
 	return result
 
 func _refresh_pass() -> void:
@@ -638,7 +638,7 @@ func _refresh_pass() -> void:
 		child.queue_free()
 	for tier in range(1, Pass.TIERS + 1):
 		var panel := PanelContainer.new()
-		panel.add_theme_stylebox_override("panel", Skin.frame("free_cell",Art.panel(Color("#22364d"), Color("#59718b"), 12)))
+		panel.add_theme_stylebox_override("panel", AtlasSkin.frame("free_cell",Art.panel(Color("#22364d"), Color("#59718b"), 12)))
 		pass_rows.add_child(panel)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 7)
@@ -881,7 +881,7 @@ func _populate_inventory() -> void:
 			var card := PanelContainer.new()
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var accent := Color(LootArt.COLORS[tier]) if owned else Color("#405168")
-			card.add_theme_stylebox_override("panel", Skin.frame(["slot_common","slot_rare","slot_epic","slot_legendary"][tier] if owned else "slot_locked",Art.panel(Color("#1b2b42"), accent, 12, 2)))
+			card.add_theme_stylebox_override("panel", AtlasSkin.frame(["slot_common","slot_rare","slot_epic","slot_legendary"][tier] if owned else "slot_locked",Art.panel(Color("#1b2b42"), accent, 12, 2)))
 			inventory_grid.add_child(card)
 			var column := VBoxContainer.new()
 			card.add_child(column)
@@ -998,7 +998,7 @@ func _build_shop_cards() -> void:
 	for i in range(Hero.CATALOG.size()):
 		var product: Dictionary = Hero.CATALOG[i]
 		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", Skin.frame("product_card",Art.panel(Color("#1a2e45"), Color("#c39749"), 16, 3)))
+		card.add_theme_stylebox_override("panel", AtlasSkin.frame("product_card",Art.panel(Color("#1a2e45"), Color("#c39749"), 16, 3)))
 		shop_rows.add_child(card)
 		var row := HBoxContainer.new()
 		card.add_child(row)
