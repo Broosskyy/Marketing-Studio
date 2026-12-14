@@ -819,6 +819,59 @@ func _run() -> void:
 	check(tactical.actors[0].p.x>100.0 and tactical.actors[0].p.x<102.0,"cargo actually moves at reduced speed")
 	tactical.start(454,0)
 	check(tactical.stations.size()==2 and tactical.stations_captured==0 and tactical.cargo_jam==0.0 and tactical.vent_shutdown==0.0,"station effects reset between arenas")
+	var elite = load("res://core/world_eater.gd").new()
+	elite.start(461,0)
+	elite.actors.clear()
+	elite.elapsed=27.0
+	elite._elite_spawn_tick()
+	check(elite.actors.is_empty(),"elite does not spawn early")
+	elite.elapsed=28.0
+	elite._elite_spawn_tick()
+	check(elite.actors.size()==1 and elite.actors[0].elite and elite.actors[0].art==0,"scrapyard elite rammer spawns")
+	elite.elapsed=53.0
+	elite._elite_spawn_tick()
+	check(elite.actors.size()==1,"only one living elite at a time")
+	var rammer: Dictionary = elite.actors[0]
+	rammer.p=Vector2(500,500)
+	elite.pos=Vector2(700,500)
+	rammer.attack=0.0
+	elite._elite_tick(rammer,0.01)
+	check(rammer.warning>0.0,"rammer telegraphs charge")
+	elite._elite_tick(rammer,1.0)
+	check(elite.hp==82.0 and rammer.recovery>0,"rammer damages along warned lane")
+	elite._kill(0)
+	check(elite.elite_kills==1 and elite.mass==8 and elite.score==795 and elite.hp==94.0,"elite defeat grants bonus loot once")
+	elite._elite_spawn_tick()
+	check(elite.elite_spawned==2 and elite.actors[0].art==1,"second elite variation available")
+	elite.start(462,1)
+	elite.actors.clear()
+	elite.elapsed=28.0
+	elite._elite_spawn_tick()
+	var barrage: Dictionary = elite.actors[0]
+	barrage.p=Vector2(500,500)
+	elite.pos=Vector2(700,500)
+	barrage.attack=0.0
+	elite._elite_tick(barrage,0.01)
+	elite._elite_tick(barrage,1.0)
+	check(elite.shots.size()==5 and barrage.recovery>0,"reactor elite fires five spread shots")
+	elite.start(463,2)
+	elite.actors.clear()
+	elite.elapsed=28.0
+	elite._elite_spawn_tick()
+	var bulwark: Dictionary = elite.actors[0]
+	bulwark.p=Vector2(500,500)
+	elite.pos=Vector2(580,500)
+	elite._damage_actor(bulwark,20.0)
+	check(is_equal_approx(float(bulwark.hp),207.0),"bulwark armor reduces incoming damage")
+	bulwark.attack=0.0
+	elite._elite_tick(bulwark,0.01)
+	elite.dash_time=0.1
+	elite._elite_tick(bulwark,1.0)
+	check(elite.hp==100.0 and bulwark.recovery>0,"dash avoids elite slam")
+	elite._damage_actor(bulwark,20.0)
+	check(is_equal_approx(float(bulwark.hp),177.0),"bulwark vulnerable after attack")
+	elite.start(464,0)
+	check(elite.elite_kills==0 and elite.elite_spawned==0,"elite tracking resets for new arena")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

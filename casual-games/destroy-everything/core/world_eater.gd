@@ -60,6 +60,10 @@ var station_contested := false
 var stations_captured := 0
 var vent_shutdown := 0.0
 var cargo_jam := 0.0
+const ELITE_LIMIT = 2
+var elite_spawned := 0
+var elite_kills := 0
+var elite_next := 28.0
 const REGION_NAMES = ["Scrapyard","Reactor Complex","Cargo Harbor"]
 var contract := 0
 var contract_done := false
@@ -115,6 +119,9 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	stations_captured = 0
 	vent_shutdown = 0.0
 	cargo_jam = 0.0
+	elite_spawned = 0
+	elite_kills = 0
+	elite_next = 28.0
 	stations.clear()
 	var station_sites: Array[Vector2] = []
 	match region:
@@ -262,6 +269,75 @@ func _spawn_enemy(boss: bool = false) -> void:
 	var subtype := 0 if elapsed<8.0 else rng.randi_range(0,2)
 	add_actor(at,52.0 if boss else (27.0 if subtype==2 else 20.0),(1450.0 if region==2 else 1000.0 if region==1 else 850.0) if boss else (70.0 if subtype==2 else 38.0)+elapsed*0.7,2 if boss else 1,subtype)
 
+func _elite_spawn_tick() -> void:
+	if elapsed<elite_next or elite_spawned>=ELITE_LIMIT or boss_spawned or actors.size()>=MAX_ACTORS-1:
+		return
+	if actors.any(func(a: Dictionary) -> bool: return bool(a.get("elite",false)) and float(a.hp)>0):
+		return
+	var at := (pos+Vector2.from_angle(rng.randf_range(0,TAU))*350.0).clamp(Vector2(70,70),map_size-Vector2(70,70))
+	var subtype := (region+elite_spawned)%3
+	var health := [165.0,145.0,220.0]
+	add_actor(at,36.0 if subtype==2 else 29.0,float(health[subtype]),1,subtype)
+	var unit: Dictionary = actors[-1]
+	unit.elite = true
+	unit.warning = 0.0
+	unit.recovery = 0.0
+	unit.aim = at
+	unit.attack = 1.0
+	elite_spawned += 1
+	elite_next = elapsed+24.0
+	_event(at,120.0,5,Vector2.ZERO,"elite_spawn")
+
+func _elite_tick(a: Dictionary,dt: float) -> void:
+	var offset: Vector2 = pos-Vector2(a.p)
+	var distance := offset.length()
+	var subtype: int = a.art
+	a.attack = maxf(0.0,float(a.attack)-dt)
+	if float(a.recovery)>0.0:
+		a.recovery = maxf(0.0,float(a.recovery)-dt)
+		return
+	if float(a.warning)>0.0:
+		a.warning = maxf(0.0,float(a.warning)-dt)
+		if float(a.warning)>0.0:
+			return
+		var origin: Vector2 = a.p
+		var aim: Vector2 = a.aim
+		match subtype:
+			0:
+				var end := (origin+(aim-origin).normalized()*minf(300.0,origin.distance_to(aim)+55.0)).clamp(Vector2(30,30),map_size-Vector2(30,30))
+				if pos.distance_to(Geometry2D.get_closest_point_to_segment(pos,origin,end))<radius+24.0 and dash_time<=0:
+					hp = maxf(0.0,hp-18.0)
+					_event(pos,radius*2.0,3)
+				a.p = end
+				_event(end,75.0,4,origin,"dash")
+			1:
+				var angle := (aim-origin).angle()
+				for i in range(5):
+					if shots.size()>=40:
+						break
+					var direction := Vector2.from_angle(angle+float(i-2)*0.20)
+					shots.append({"p":origin+direction*28.0,"v":direction*315.0,"life":1.8,"damage":12.0})
+				_event(origin,60.0,5,Vector2.ZERO,"elite_volley")
+			2:
+				if pos.distance_to(origin)<120.0+radius*0.3 and dash_time<=0:
+					hp = maxf(0.0,hp-22.0)
+					_event(pos,radius*2.0,3)
+				_event(origin,120.0,2)
+		a.recovery = 1.15
+		a.attack = 2.8
+		return
+	var reach := 310.0 if subtype==0 else 360.0 if subtype==1 else 140.0
+	if distance<reach and float(a.attack)<=0.0:
+		a.aim = pos
+		a.warning = 0.85
+		a.v = Vector2.ZERO
+		return
+	var pace := 145.0 if subtype==0 else 95.0 if subtype==1 else 80.0
+	var move := 1.0
+	if subtype==1:
+		move = 1.0 if distance>270.0 else -1.0 if distance<190.0 else 0.0
+	a.p += offset.normalized()*move*pace*dt
+
 func _kill(index: int) -> void:
 	var a: Dictionary = actors[index]
 	actors.remove_at(index)
@@ -319,6 +395,13 @@ func _kill(index: int) -> void:
 		kills += 1
 		mass += 3
 		score += 140 if int(a.kind) == 1 else 2500
+		if bool(a.get("elite",false)):
+			elite_kills += 1
+			mass += 5
+			score += 650
+			energy = mini(100,energy+25)
+			hp = minf(100.0,hp+12.0)
+			_event(a.p,110.0,5,Vector2.ZERO,"elite_defeated")
 		if int(a.kind) == 2:
 			boss_health = 0.0
 			boss_warning = 0.0
@@ -450,11 +533,13 @@ func _attack() -> void:
 
 func _damage_actor(a: Dictionary, amount: float) -> void:
 	var mitigation := (0.45 if boss_warning>0 else 1.65 if boss_recover>0 else 1.0) if int(a.kind)==2 else 1.0
+	if bool(a.get("elite",false)) and int(a.art)==2:
+		mitigation = 1.5 if float(a.get("recovery",0.0))>0.0 else 0.65
 	var actual := amount*mitigation*(2.0 if overdrive_left>0.0 else 1.0)
 	a.hp -= actual
 	if int(a.kind) in [1,2,3,4] and events.size()<38:
 		events.append({"p":a.p,"r":actual,"kind":7,"from":Vector2.ZERO})
-	if int(a.kind) not in [3,4]:
+	if int(a.kind) not in [3,4] and not bool(a.get("elite",false)):
 		a.v += (Vector2(a.p)-pos).normalized()*100.0
 
 func dash() -> bool:
@@ -525,6 +610,9 @@ func _vault_tick() -> void:
 		vault_until = 0.0
 
 func _enemy_tick(a: Dictionary,dt: float) -> void:
+	if bool(a.get("elite",false)):
+		_elite_tick(a,dt)
+		return
 	var offset: Vector2 = pos-Vector2(a.p)
 	var distance := offset.length()
 	var subtype: int = a.art
@@ -736,6 +824,7 @@ func _step(dt: float, direction: Vector2) -> void:
 		boss_spawned = true
 		boss_health = 1450.0 if region==2 else 1000.0 if region==1 else 850.0
 		boss_max_health = boss_health
+	_elite_spawn_tick()
 	if spawn_cd <= 0:
 		_spawn_enemy()
 		spawn_cd = maxf(0.65, 2.4 - elapsed * 0.023)

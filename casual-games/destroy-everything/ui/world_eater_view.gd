@@ -688,6 +688,10 @@ func _process(delta: float) -> void:
 	for e in run.events:
 		if e.get("fx","")=="station":
 			feedback.text = _station_name()+" • "+_station_reward()
+		if e.get("fx","")=="elite_spawn":
+			feedback.text = say("Elite detected • bonus loot","Elite entdeckt • Bonusbeute")
+		elif e.get("fx","")=="elite_defeated":
+			feedback.text = say("Elite defeated • +650 bonus score","Elite besiegt • +650 Bonuspunkte")
 		_remember_destruction(e)
 		if int(e.kind)==3:
 			damage_flash = 0.75
@@ -943,6 +947,31 @@ func _draw_stations() -> void:
 		field.draw_string_outline(font,at+Vector2(-66,Rules.STATION_RADIUS+17),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,4,Color("#12202a"))
 		field.draw_string(font,at+Vector2(-66,Rules.STATION_RADIUS+17),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,active_color)
 
+func _elite_name(subtype: int) -> String:
+	return [say("RAMMER","RAMMBOT"),say("BARRAGE","SALVENBOT"),say("BULWARK","BASTION")][clampi(subtype,0,2)]
+
+func _draw_elite_warning(unit: Dictionary) -> void:
+	if float(unit.get("warning",0.0))<=0.0:
+		return
+	var at: Vector2 = unit.p
+	var aim: Vector2 = unit.aim
+	var subtype: int = unit.art
+	var color := Color(1.0,0.42,0.24,0.42)
+	match subtype:
+		0:
+			var end := (at+(aim-at).normalized()*minf(300.0,at.distance_to(aim)+55.0)).clamp(Vector2(30,30),run.map_size-Vector2(30,30))
+			field.draw_line(at,end,color,48,true)
+			field.draw_line(at,end,Color("#ffc586"),3,true)
+		1:
+			var angle := (aim-at).angle()
+			for i in range(5):
+				var direction := Vector2.from_angle(angle+float(i-2)*0.20)
+				field.draw_line(at,at+direction*360.0,color,4,true)
+		2:
+			field.draw_circle(at,120.0,Color(1.0,0.35,0.16,0.20))
+			field.draw_arc(at,120.0,0,TAU,40,Color("#ffb16b"),4,true)
+			field.draw_arc(at,120.0*(1.0-float(unit.warning)/0.85),0,TAU,40,Color("#ffe3a2"),3,true)
+
 func _draw_field() -> void:
 	zoom = clampf(minf(field.size.x,field.size.y)/640.0,0.42,1.3)
 	camera = field.size*0.5-run.pos*zoom
@@ -998,6 +1027,9 @@ func _draw_field() -> void:
 				field.draw_rect(Rect2(x,y-4,38,8),Color("#e0aa63"))
 	_draw_floor_detail()
 	_draw_stations()
+	for unit in run.actors:
+		if bool(unit.get("elite",false)) and float(unit.hp)>0.0:
+			_draw_elite_warning(unit)
 	for meteor in run.meteors:
 		var at: Vector2 = meteor.p
 		if not reduced:
@@ -1063,6 +1095,8 @@ func _draw_field() -> void:
 		elif kind==5 and loot_core_art!=null:
 			tex = loot_core_art
 		var tint := Color("#ffc276") if kind==1 and int(a.art)==2 else Color("#da9bff") if kind==1 and int(a.art)==1 else Color.WHITE
+		if bool(a.get("elite",false)):
+			tint = Color("#fff0a1") if float(a.get("recovery",0.0))<=0 else Color("#b5ffe0")
 		if kind==2 and run.boss_phase==3:
 			tint = Color("#ffb18a")
 		if kind==6 and tex!=null:
@@ -1077,6 +1111,12 @@ func _draw_field() -> void:
 			field.draw_arc(at,r*1.35,0,TAU,32,Color("#a8ffd2"),4,true)
 		if kind==4 or kind==5:
 			field.draw_arc(at,r*1.6,0,TAU,32,Color("#ffdc75"),4,true)
+		if bool(a.get("elite",false)):
+			var ring_color := Color("#acffd4") if float(a.get("recovery",0.0))>0.0 else Color("#ffe083")
+			field.draw_arc(at,r*1.35,0,TAU,32,ring_color,4,true)
+			var caption := _elite_name(int(a.art))
+			field.draw_string_outline(ThemeDB.fallback_font,at+Vector2(-65,-r-24),caption,HORIZONTAL_ALIGNMENT_CENTER,130,16,5,Color("#14202b"))
+			field.draw_string(ThemeDB.fallback_font,at+Vector2(-65,-r-24),caption,HORIZONTAL_ALIGNMENT_CENTER,130,16,ring_color)
 		if kind==1 and int(a.art)==1:
 			field.draw_arc(at,r*1.1,0,TAU,20,Color("#d49aff"),2,true)
 		if kind==3 and float(a.hp)<float(a.max_hp)*0.65:
@@ -1216,7 +1256,9 @@ func _draw_field() -> void:
 	field.draw_circle(map_center,52,Color(0.04,0.10,0.15,0.92))
 	field.draw_arc(map_center,50,0,TAU,48,Color("#7194a1"),2,true)
 	for actor in run.actors:
-		if int(actor.kind) in [2,3,4,5,6]:
+		if bool(actor.get("elite",false)):
+			field.draw_circle(_minimap_point(actor.p,map_center),4.5,Color("#ffdb68"))
+		elif int(actor.kind) in [2,3,4,5,6]:
 			field.draw_circle(_minimap_point(actor.p,map_center),4.0 if int(actor.kind)==4 else 3.0,Color("#ff785a") if int(actor.kind)==2 else Color("#fff18a") if int(actor.kind)==4 else Color("#dbb171"))
 	for pad in run.repair_pads:
 		field.draw_circle(_minimap_point(pad,map_center),3.0,Color("#84ffc1"))
@@ -1248,7 +1290,7 @@ func _draw_objective_arrow() -> void:
 	var color := Color("#ffd978")
 	var best_distance := INF
 	for actor in run.actors:
-		if int(actor.kind) not in [2,4,6] or float(actor.hp)<=0:
+		if (int(actor.kind) not in [2,4,6] and not bool(actor.get("elite",false))) or float(actor.hp)<=0:
 			continue
 		var distance := run.pos.distance_squared_to(actor.p)
 		if int(actor.kind)==2:
