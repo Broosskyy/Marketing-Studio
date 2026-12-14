@@ -148,6 +148,7 @@ func _ready() -> void:
 	region_picker.add_item("Reactor Complex")
 	region_picker.add_item("Cargo Harbor")
 	region_picker.add_item("Expedition • 3 arenas")
+	region_picker.add_item("Frost Foundry")
 	region_picker.item_selected.connect(_preview_region)
 	var selection_row := HBoxContainer.new()
 	selection_row.add_theme_constant_override("separation",8)
@@ -376,7 +377,7 @@ func _update_scene_fx(dt: float) -> void:
 	if run.boss_spawned and run.running and not seen_boss:
 		seen_boss = true
 		var art := harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
-		var name := say("HARBOR LEVIATHAN","HAFENLEVIATHAN") if run.region==2 else say("REACTOR SENTINEL","REAKTORWÄCHTER") if run.region==1 else say("IRON COLOSSUS","EISENKOLOSS")
+		var name := say("FROST WARDEN","FROSTWÄCHTER") if run.region==3 else say("HARBOR LEVIATHAN","HAFENLEVIATHAN") if run.region==2 else say("REACTOR SENTINEL","REAKTORWÄCHTER") if run.region==1 else say("IRON COLOSSUS","EISENKOLOSS")
 		_notice(name,say("BOSS INCOMING • KEEP MOVING","BOSS IM ANMARSCH • IN BEWEGUNG BLEIBEN"),art,2.4)
 	elif run.boss_phase>seen_phase and run.running:
 		_notice(say("BOSS PHASE %d","BOSS-PHASE %d") % run.boss_phase,say("New attack pattern","Neues Angriffsmuster"),null,1.7)
@@ -511,18 +512,23 @@ func _build_harbor_art() -> void:
 		var source := '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><g stroke="#263641" stroke-width="5" stroke-linejoin="round"><path d="M20 88 126 27 236 84V184L126 241 20 183Z" fill="#344c58"/><path d="M20 88 126 145 236 84 126 27Z" fill="%s"/><path d="M126 145V241M36 103V178M57 114V189M78 126V201M99 137V212M146 144V218M168 132V207M190 120V196M212 108V184" stroke="#73919a" fill="none"/><path d="M20 88 126 145 236 84" fill="none" stroke="#d4d7be"/><path d="M62 64 126 101 194 64" fill="none" stroke="#ede2bf" stroke-width="4"/></g></svg>' % accent
 		harbor_buildings.append(Art.texture(source))
 
+func _selected_region(index: int) -> int:
+	return 3 if index==4 else -1 if index==3 else index
+
 func _preview_region(index: int) -> void:
 	if run.running:
 		return
 	result_card.hide()
 	_refresh_expert()
-	run.start(123,0 if index==3 else index)
+	run.start(123,maxi(0,_selected_region(index)))
 	run.running = false
 	run.settled = true
 	_reset_scene_fx()
 	contract_label.text = say("Reactor: repair pads and dangerous energy vents.","Reaktor: Reparaturstationen und gefährliche Energiezonen.") if index==1 else say("Scrapyard: demolish buildings and hunt the Colossus.","Schrottplatz: Gebäude zerstören und den Koloss jagen.")
 	if index==2:
 		contract_label.text = say("Harbor: intercept supply trucks and dodge shockwaves.","Hafen: Versorgungstransporter abfangen und Schockwellen ausweichen.")
+	if index==4:
+		contract_label.text = say("Frost Foundry: freezing vents, heat relays and the Frost Warden.","Frostgießerei: Eisfontänen, Wärmerelais und der Frostwächter.")
 	if index!=3:
 		contract_label.text += "\n"+_station_name()+" • "+_station_reward()
 	if index==3:
@@ -591,9 +597,9 @@ func _refresh_loadouts() -> void:
 	loadout_picker.select(selected if Career.unlocked(career,selected) else 0)
 
 func _refresh_expert() -> void:
-	var index := region_picker.selected
+	var index := _selected_region(region_picker.selected)
 	var unlocked := Career.expert_unlocked(career,index)
-	expert_toggle.visible = region_picker.visible and index<3 and index>=0
+	expert_toggle.visible = region_picker.visible and index>=0 and index<4
 	expert_toggle.disabled = not unlocked
 	if not unlocked:
 		expert_toggle.set_pressed_no_signal(false)
@@ -602,8 +608,8 @@ func _refresh_expert() -> void:
 func _refresh_mastery_preview() -> void:
 	if run.running or not region_picker.visible:
 		return
-	var index := region_picker.selected
-	if index<0 or index>=3:
+	var index := _selected_region(region_picker.selected)
+	if index<0 or index>=4:
 		return
 	var record: Dictionary = career.regions[index]
 	stats.text = say("MEDALS %d/4 • BEST %d","MEDAILLEN %d/4 • REKORD %d") % [Career.medal_count(record),int(record.expert_best if expert_toggle.button_pressed else record.best)]
@@ -623,10 +629,11 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	region_picker.set_item_text(1,say("Reactor Complex","Reaktorkomplex"))
 	region_picker.set_item_text(2,say("Cargo Harbor","Frachthafen"))
 	region_picker.set_item_text(3,say("Expedition • 3 arenas","Expedition • 3 Arenen"))
+	region_picker.set_item_text(4,say("Frost Foundry","Frostgießerei"))
 	region_picker.show()
 	loadout_picker.show()
 	_refresh_expert()
-	run.start(123,0 if region_picker.selected==3 else region_picker.selected)
+	run.start(123,maxi(0,_selected_region(region_picker.selected)))
 	run.running = false
 	visuals.clear()
 	debris.clear()
@@ -666,7 +673,7 @@ func _start() -> void:
 	if region_picker.selected==3:
 		run.start_expedition(int(Time.get_ticks_usec()))
 	else:
-		run.start(int(Time.get_ticks_usec()),region_picker.selected)
+		run.start(int(Time.get_ticks_usec()),_selected_region(region_picker.selected))
 	if expert_toggle.button_pressed:
 		run.apply_expert(career)
 	run.apply_loadout(loadout_picker.selected,career)
@@ -822,7 +829,7 @@ func _pulse() -> void:
 
 func _refresh() -> void:
 	status.text = say("%ds • MASS %d • SCORE %d","%ds • MASSE %d • PUNKTE %d") % [ceili(Rules.LIMIT-run.elapsed),run.mass,run.score]
-	stats.text = say("Buildings %d/%d • %s","Gebäude %d/%d • %s") % [run.structures,8 if run.region==2 else 6,say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else (say("BOSS ACTIVE","BOSS AKTIV") if run.boss_spawned else say("GROW & SURVIVE","WACHSEN & ÜBERLEBEN"))]
+	stats.text = say("Buildings %d/%d • %s","Gebäude %d/%d • %s") % [run.structures,9 if run.region==3 else 8 if run.region==2 else 6,say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else (say("BOSS ACTIVE","BOSS AKTIV") if run.boss_spawned else say("GROW & SURVIVE","WACHSEN & ÜBERLEBEN"))]
 	dash_button.disabled = not run.running or run.choosing or run.dash_cd>0
 	dash_button.text = say("DASH\nREADY","SPRINT\nBEREIT") if run.dash_cd<=0 else say("DASH\n%.1fs","SPRINT\n%.1fs") % run.dash_cd
 	health.value = run.hp
@@ -836,7 +843,7 @@ func _refresh() -> void:
 	if show_boss:
 		boss_bar.max_value = run.boss_max_health
 		boss_bar.value = run.boss_health
-		boss_title.text = (say("HARBOR LEVIATHAN • PHASE %d/3","HAFENLEVIATHAN • PHASE %d/3") if run.region==2 else say("REACTOR SENTINEL • PHASE %d/3","REAKTORWÄCHTER • PHASE %d/3") if run.region==1 else say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3")) % run.boss_phase
+		boss_title.text = (say("FROST WARDEN • PHASE %d/3","FROSTWÄCHTER • PHASE %d/3") if run.region==3 else say("HARBOR LEVIATHAN • PHASE %d/3","HAFENLEVIATHAN • PHASE %d/3") if run.region==2 else say("REACTOR SENTINEL • PHASE %d/3","REAKTORWÄCHTER • PHASE %d/3") if run.region==1 else say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3")) % run.boss_phase
 		if run.boss_recover>0:
 			boss_title.text += say(" • EXPOSED"," • VERWUNDBAR")
 		elif run.boss_warning>0:
@@ -1009,12 +1016,14 @@ func _station_name() -> String:
 	match run.region:
 		0: return say("RECYCLER","RECYCLER")
 		1: return say("POWER RELAY","ENERGIERELAIS")
+		3: return say("HEAT RELAY","WÄRMERELAIS")
 		_: return say("CARGO CONTROL","FRACHTKONTROLLE")
 
 func _station_reward() -> String:
 	match run.region:
 		0: return say("+6 damage • +20 energy","+6 Schaden • +20 Energie")
 		1: return say("Vents off 12s • +35 energy","Energiezonen 12s aus • +35 Energie")
+		3: return say("Freeze vents off 15s • +15 HP","Eisfontänen 15s aus • +15 LP")
 		_: return say("Trucks slowed 14s • +20 HP","LKW 14s langsamer • +20 LP")
 
 func _station_color() -> Color:
@@ -1074,7 +1083,7 @@ func _draw_field() -> void:
 		camera += Vector2(sin(run.elapsed*79.0),cos(run.elapsed*61.0))*shake
 	field.draw_rect(Rect2(Vector2.ZERO,field.size),Color("#142d36"))
 	field.draw_set_transform(camera,0,Vector2.ONE*zoom)
-	field.draw_rect(Rect2(Vector2.ZERO,run.map_size),Color("#334754") if run.region==2 else Color("#202d47") if run.region==1 else Color("#293d42"))
+	field.draw_rect(Rect2(Vector2.ZERO,run.map_size),Color("#334961") if run.region==3 else Color("#334754") if run.region==2 else Color("#202d47") if run.region==1 else Color("#293d42"))
 	if ground_art != null:
 		field.draw_texture_rect(ground_art,Rect2(Vector2.ZERO,run.map_size),false,Color(0.8,0.9,0.9,0.45))
 	if run.region==0:
@@ -1087,7 +1096,7 @@ func _draw_field() -> void:
 			field.draw_rect(Rect2(x,0,80,run.map_size.y),Color("#344952"))
 			for y in range(20,int(run.map_size.y),95):
 				field.draw_rect(Rect2(x+39,y,4,44),Color("#b4a779"))
-	elif run.region==1:
+	elif run.region in [1,3]:
 		for x in range(0,int(run.map_size.x),150):
 			field.draw_line(Vector2(x,0),Vector2(x,run.map_size.y),Color(0.28,0.65,0.90,0.14),2)
 		for y in range(0,int(run.map_size.y),150):
@@ -1095,7 +1104,7 @@ func _draw_field() -> void:
 		for at in run.vent_centers:
 			var hot := run.vent_clock>=3.0 and run.vent_shutdown<=0.0
 			var warning := run.vent_clock>=2.0 and run.vent_shutdown<=0.0
-			var color := Color("#ff8054") if hot else Color("#ffce69") if warning else Color("#527fba")
+			var color := (Color("#b7ecff") if hot else Color("#75b5ff") if warning else Color("#425c8c")) if run.region==3 else Color("#ff8054") if hot else Color("#ffce69") if warning else Color("#527fba")
 			if vent_art!=null:
 				_sprite(vent_art,at,Rules.VENT_RADIUS*1.1)
 			field.draw_circle(at,Rules.VENT_RADIUS,Color(color,0.20))
@@ -1194,6 +1203,8 @@ func _draw_field() -> void:
 			tint = Color("#fff0a1") if float(a.get("recovery",0.0))<=0 else Color("#b5ffe0")
 		if kind==2 and run.boss_phase==3:
 			tint = Color("#ffb18a")
+		if run.region==3 and kind in [0,2,3]:
+			tint = Color("#b5e3ff") if kind!=2 else Color("#8bd5ff")
 		if kind==6 and tex!=null:
 			# Source truck faces left; flip only for rightward travel.
 			field.draw_set_transform(camera+at*zoom,0,Vector2((-1.0 if int(a.art)==0 else 1.0)*zoom,zoom))
