@@ -492,6 +492,8 @@ func _preview_region(index: int) -> void:
 	contract_label.text = say("Reactor: repair pads and dangerous energy vents.","Reaktor: Reparaturstationen und gefährliche Energiezonen.") if index==1 else say("Scrapyard: demolish buildings and hunt the Colossus.","Schrottplatz: Gebäude zerstören und den Koloss jagen.")
 	if index==2:
 		contract_label.text = say("Harbor: intercept supply trucks and dodge shockwaves.","Hafen: Versorgungstransporter abfangen und Schockwellen ausweichen.")
+	if index!=3:
+		contract_label.text += "\n"+_station_name()+" • "+_station_reward()
 	if index==3:
 		contract_label.text = say("Expedition: three bosses, one evolving build.","Expedition: drei Bosse, ein wachsender Build.")
 		stats.text = say("EXPEDITION BEST %d • WINS %d","EXPEDITIONSREKORD %d • SIEGE %d") % [expedition_best,expedition_wins]
@@ -610,7 +612,7 @@ func _start() -> void:
 	pulse_button.show()
 	dash_button.show()
 	overdrive_button.show()
-	feedback.text = say("Move! Grow! Survive!","Bewegen! Wachsen! Überleben!")
+	feedback.text = say("Hold a station for 2s without enemies nearby.","Station 2s halten, ohne Gegner in der Nähe.")
 	set_process(true)
 	_refresh()
 
@@ -684,6 +686,8 @@ func _process(delta: float) -> void:
 	shake = maxf(0.0,shake-delta*36.0)
 	damage_flash = maxf(0.0,damage_flash-delta*2.6)
 	for e in run.events:
+		if e.get("fx","")=="station":
+			feedback.text = _station_name()+" • "+_station_reward()
 		_remember_destruction(e)
 		if int(e.kind)==3:
 			damage_flash = 0.75
@@ -761,6 +765,13 @@ func _refresh() -> void:
 	contract_label.text = say("CONTRACT COMPLETE • BOSS UNLOCKED","AUFTRAG ERFÜLLT • BOSS FREI") if run.contract_done else "%s %d/%d" % [names[run.contract],mini(run.contract_progress(),int(Rules.CONTRACT_GOALS[run.contract])),Rules.CONTRACT_GOALS[run.contract]]
 	if run.vault_until>0:
 		contract_label.text += say(" • VAULT %ds"," • TRESOR %ds") % ceili(run.vault_until-run.elapsed)
+	if run.station_focus>=0:
+		var station: Dictionary = run.stations[run.station_focus]
+		contract_label.text += " • "+(say("CONTESTED","UMKÄMPFT") if run.station_contested else "%s %d%%" % [_station_name(),roundi(100.0*float(station.progress)/Rules.STATION_HOLD)])
+	elif run.vent_shutdown>0:
+		contract_label.text += say(" • VENTS OFF %ds"," • ENERGIEZONEN AUS %ds") % ceili(run.vent_shutdown)
+	elif run.cargo_jam>0:
+		contract_label.text += say(" • CARGO SLOW %ds"," • LKW LANGSAM %ds") % ceili(run.cargo_jam)
 	if run.combo>=3:
 		stats.text += " • x%d" % run.combo
 	if run.form>0:
@@ -895,6 +906,43 @@ func _sprite(tex: Texture2D, at: Vector2, extent: float, tint: Color = Color.WHI
 	var display := source_size*(extent/maxf(source_size.x,source_size.y))
 	field.draw_texture_rect(tex,Rect2(at-display*0.5,display),false,tint)
 
+func _station_name() -> String:
+	match run.region:
+		0: return say("RECYCLER","RECYCLER")
+		1: return say("POWER RELAY","ENERGIERELAIS")
+		_: return say("CARGO CONTROL","FRACHTKONTROLLE")
+
+func _station_reward() -> String:
+	match run.region:
+		0: return say("+6 damage • +20 energy","+6 Schaden • +20 Energie")
+		1: return say("Vents off 12s • +35 energy","Energiezonen 12s aus • +35 Energie")
+		_: return say("Trucks slowed 14s • +20 HP","LKW 14s langsamer • +20 LP")
+
+func _station_color() -> Color:
+	return Color("#ffd179") if run.region==0 else Color("#81e5ff") if run.region==1 else Color("#b2ffc0")
+
+func _draw_stations() -> void:
+	var color := _station_color()
+	var art: Texture2D = AtlasSkin.art("crusher" if run.region==0 else "console" if run.region==1 else "shipping_crate")
+	var font := ThemeDB.fallback_font
+	for i in range(run.stations.size()):
+		var station: Dictionary = run.stations[i]
+		var at: Vector2 = station.p
+		if not Rect2(-Vector2.ONE*100,field.size+Vector2.ONE*200).has_point(at*zoom+camera):
+			continue
+		var used: bool = station.used
+		var ready := run.elapsed>=6.0
+		var active_color := Color("#72858b") if used or not ready else color
+		var focus := run.station_focus==i
+		field.draw_circle(at,Rules.STATION_RADIUS,Color(active_color,0.12))
+		field.draw_arc(at,Rules.STATION_RADIUS,0,TAU,40,Color(active_color,0.85),3,true)
+		if focus:
+			field.draw_arc(at,Rules.STATION_RADIUS+7,-PI*0.5,-PI*0.5+TAU*float(station.progress)/Rules.STATION_HOLD,40,Color("#ff856d") if run.station_contested else color,6,true)
+		_sprite(art,at,58,Color(0.65,0.72,0.76) if used else Color.WHITE)
+		var caption := say("USED","BENUTZT") if used else say("OFFLINE","OFFLINE") if not ready else say("CONTESTED","UMKÄMPFT") if focus and run.station_contested else _station_name()
+		field.draw_string_outline(font,at+Vector2(-66,Rules.STATION_RADIUS+17),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,4,Color("#12202a"))
+		field.draw_string(font,at+Vector2(-66,Rules.STATION_RADIUS+17),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,active_color)
+
 func _draw_field() -> void:
 	zoom = clampf(minf(field.size.x,field.size.y)/640.0,0.42,1.3)
 	camera = field.size*0.5-run.pos*zoom
@@ -921,8 +969,8 @@ func _draw_field() -> void:
 		for y in range(0,int(run.map_size.y),150):
 			field.draw_line(Vector2(0,y),Vector2(run.map_size.x,y),Color(0.28,0.65,0.90,0.14),2)
 		for at in run.vent_centers:
-			var hot := run.vent_clock>=3.0
-			var warning := run.vent_clock>=2.0
+			var hot := run.vent_clock>=3.0 and run.vent_shutdown<=0.0
+			var warning := run.vent_clock>=2.0 and run.vent_shutdown<=0.0
 			var color := Color("#ff8054") if hot else Color("#ffce69") if warning else Color("#527fba")
 			if vent_art!=null:
 				_sprite(vent_art,at,Rules.VENT_RADIUS*1.1)
@@ -949,6 +997,7 @@ func _draw_field() -> void:
 			for x in range(30,int(run.map_size.x),85):
 				field.draw_rect(Rect2(x,y-4,38,8),Color("#e0aa63"))
 	_draw_floor_detail()
+	_draw_stations()
 	for meteor in run.meteors:
 		var at: Vector2 = meteor.p
 		if not reduced:
@@ -1171,6 +1220,10 @@ func _draw_field() -> void:
 			field.draw_circle(_minimap_point(actor.p,map_center),4.0 if int(actor.kind)==4 else 3.0,Color("#ff785a") if int(actor.kind)==2 else Color("#fff18a") if int(actor.kind)==4 else Color("#dbb171"))
 	for pad in run.repair_pads:
 		field.draw_circle(_minimap_point(pad,map_center),3.0,Color("#84ffc1"))
+	for station in run.stations:
+		if not bool(station.used):
+			var marker := _minimap_point(station.p,map_center)
+			field.draw_rect(Rect2(marker-Vector2(2.5,2.5),Vector2(5,5)),_station_color())
 	field.draw_circle(_minimap_point(run.pos,map_center),3.5,Color("#93ffe3"))
 	_sprite(minimap_art,map_center,124.0)
 	if run.running and run.combo>=3 and combo_art!=null:
@@ -1205,6 +1258,16 @@ func _draw_objective_arrow() -> void:
 			target = actor.p
 			found = true
 			color = Color("#ff8e69") if int(actor.kind)==2 else Color("#ffdd73")
+	if not found and run.elapsed>=6.0:
+		for station in run.stations:
+			if bool(station.used):
+				continue
+			var distance := run.pos.distance_squared_to(station.p)
+			if distance<best_distance:
+				best_distance = distance
+				target = station.p
+				found = true
+				color = _station_color()
 	if not found:
 		return
 	var screen := target*zoom+camera

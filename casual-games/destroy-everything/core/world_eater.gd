@@ -52,6 +52,14 @@ var vent_clock := 0.0
 var vent_damage_cd := 0.0
 var beam_angle := 0.0
 const VENT_RADIUS = 88.0
+const STATION_RADIUS = 68.0
+const STATION_HOLD = 2.0
+var stations: Array[Dictionary] = []
+var station_focus := -1
+var station_contested := false
+var stations_captured := 0
+var vent_shutdown := 0.0
+var cargo_jam := 0.0
 const REGION_NAMES = ["Scrapyard","Reactor Complex","Cargo Harbor"]
 var contract := 0
 var contract_done := false
@@ -102,6 +110,19 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	vent_centers.clear()
 	vent_clock = 0.0
 	vent_damage_cd = 0.0
+	station_focus = -1
+	station_contested = false
+	stations_captured = 0
+	vent_shutdown = 0.0
+	cargo_jam = 0.0
+	stations.clear()
+	var station_sites: Array[Vector2] = []
+	match region:
+		0: station_sites.assign([Vector2(420,650),Vector2(1380,650)])
+		1: station_sites.assign([Vector2(550,360),Vector2(1250,940)])
+		2: station_sites.assign([Vector2(850,420),Vector2(1550,1280)])
+	for site in station_sites:
+		stations.append({"p":site,"progress":0.0,"used":false})
 	beam_angle = 0.0
 	pos = map_size * 0.5
 	mass = 0
@@ -539,6 +560,46 @@ func _tick_shots(dt: float) -> void:
 		elif float(shot.life)<=0:
 			shots.remove_at(i)
 
+func _station_tick(dt: float) -> void:
+	vent_shutdown = maxf(0.0,vent_shutdown-dt)
+	cargo_jam = maxf(0.0,cargo_jam-dt)
+	station_focus = -1
+	station_contested = false
+	if elapsed<6.0:
+		return
+	for i in range(stations.size()):
+		var station: Dictionary = stations[i]
+		if bool(station.used):
+			continue
+		var inside := pos.distance_to(station.p)<=STATION_RADIUS
+		if not inside:
+			station.progress = maxf(0.0,float(station.progress)-dt*0.75)
+			continue
+		station_focus = i
+		for a in actors:
+			if int(a.kind) in [1,2] and float(a.hp)>0.0 and Vector2(a.p).distance_to(station.p)<STATION_RADIUS+35.0:
+				station_contested = true
+				break
+		if station_contested:
+			continue
+		station.progress = minf(STATION_HOLD,float(station.progress)+dt)
+		if float(station.progress)+0.00001>=STATION_HOLD:
+			station.used = true
+			stations_captured += 1
+			score += 250
+			match region:
+				0:
+					damage += 6.0
+					energy = mini(100,energy+20)
+				1:
+					vent_shutdown = 12.0
+					energy = mini(100,energy+35)
+				2:
+					cargo_jam = 14.0
+					hp = minf(100.0,hp+20.0)
+			_event(station.p,100.0,5,Vector2.ZERO,"station")
+			station_focus = -1
+
 func _region_tick(dt: float) -> void:
 	if region!=1:
 		return
@@ -552,7 +613,7 @@ func _region_tick(dt: float) -> void:
 			hp = minf(100.0,hp+25.0)
 			energy = mini(100,energy+20)
 			score += 150
-	if vent_clock>=3.0 and vent_damage_cd<=0.0 and dash_time<=0.0:
+	if vent_shutdown<=0.0 and vent_clock>=3.0 and vent_damage_cd<=0.0 and dash_time<=0.0:
 		for at in vent_centers:
 			if pos.distance_to(at)<VENT_RADIUS+radius*0.25:
 				hp = maxf(0.0,hp-9.0)
@@ -655,6 +716,7 @@ func _step(dt: float, direction: Vector2) -> void:
 		running = false
 		return
 	_move_player(dt,direction)
+	_station_tick(dt)
 	_region_tick(dt)
 	dash_cd = maxf(0.0,dash_cd-dt)
 	dash_time = maxf(0.0,dash_time-dt)
@@ -693,7 +755,7 @@ func _step(dt: float, direction: Vector2) -> void:
 		elif kind==6:
 			var direction_x := 1.0 if int(a.art)==0 else -1.0
 			var truck_position: Vector2 = a.p
-			truck_position.x += direction_x*92.0*dt
+			truck_position.x += direction_x*(23.0 if cargo_jam>0.0 else 92.0)*dt
 			if truck_position.x>map_size.x-65.0 or truck_position.x<65.0:
 				truck_position.x = clampf(truck_position.x,65.0,map_size.x-65.0)
 				a.art = 1-int(a.art)

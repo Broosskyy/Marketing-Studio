@@ -773,6 +773,52 @@ func _run() -> void:
 	presentation._update_scene_fx(0.01)
 	check(presentation.seen_phase==2 and presentation.intro_title.contains("2"),"boss phase notification")
 	presentation._leave()
+	var tactical = load("res://core/world_eater.gd").new()
+	tactical.start(451,0)
+	tactical.actors.clear()
+	tactical.pos=tactical.stations[0].p
+	tactical._station_tick(2.0)
+	check(tactical.stations_captured==0,"stations activate after initial six seconds")
+	tactical.elapsed=6.0
+	tactical.add_actor(tactical.pos,20,50,1)
+	tactical._station_tick(2.0)
+	check(tactical.station_contested and tactical.stations_captured==0,"enemy proximity contests tactical station")
+	tactical.actors.clear()
+	tactical._station_tick(1.0)
+	check(tactical.station_focus==0 and tactical.stations[0].progress==1.0,"station capture tracks hold time")
+	tactical.pos=Vector2(900,650)
+	tactical._station_tick(1.0)
+	check(tactical.stations[0].progress<1.0,"abandoned station loses partial progress")
+	tactical.pos=tactical.stations[0].p
+	tactical._station_tick(2.0)
+	check(tactical.damage==24.0 and tactical.energy==20 and tactical.stations_captured==1 and tactical.score==250,"scrapyard recycler grants run damage and energy")
+	tactical._station_tick(5.0)
+	check(tactical.damage==24.0 and tactical.score==250,"captured station cannot pay twice")
+	tactical.start(452,1)
+	tactical.elapsed=6.0
+	tactical.actors.clear()
+	tactical.pos=tactical.stations[0].p
+	tactical._station_tick(2.0)
+	check(tactical.vent_shutdown==12.0 and tactical.energy==35,"reactor relay shuts down vents")
+	tactical.pos=tactical.vent_centers[0]
+	tactical.vent_clock=3.0
+	tactical._region_tick(0.01)
+	check(tactical.hp==100.0,"disabled vent deals no damage")
+	tactical._station_tick(12.0)
+	tactical._region_tick(0.01)
+	check(tactical.hp==91.0,"vent hazard resumes after shutdown")
+	tactical.start(453,2)
+	tactical.elapsed=6.0
+	tactical.actors.clear()
+	tactical.hp=50
+	tactical.pos=tactical.stations[0].p
+	tactical._station_tick(2.0)
+	check(tactical.cargo_jam==14.0 and tactical.hp==70.0,"harbor station slows cargo and repairs hero")
+	tactical.add_actor(Vector2(100,580),34,115,6,0)
+	tactical._step(0.05,Vector2.ZERO)
+	check(tactical.actors[0].p.x>100.0 and tactical.actors[0].p.x<102.0,"cargo actually moves at reduced speed")
+	tactical.start(454,0)
+	check(tactical.stations.size()==2 and tactical.stations_captured==0 and tactical.cargo_jam==0.0 and tactical.vent_shutdown==0.0,"station effects reset between arenas")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

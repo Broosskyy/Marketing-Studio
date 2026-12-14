@@ -253,8 +253,8 @@ const GERMAN = {
 	"V0.36  •  Local test  •  Purchases disabled": "V0.36 • Lokaler Test • Käufe deaktiviert",
 	"Settings • V0.42": "Einstellungen • V0.42",
 	"V0.42  •  Local test  •  Purchases disabled": "V0.42 • Lokaler Test • Käufe deaktiviert",
-	"Settings • V0.44": "Einstellungen • V0.44",
-	"V0.44  •  Local test  •  Purchases disabled": "V0.44 • Lokaler Test • Käufe deaktiviert",
+	"Settings • V0.45": "Einstellungen • V0.45",
+	"V0.45  •  Local test  •  Purchases disabled": "V0.45 • Lokaler Test • Käufe deaktiviert",
 	"3 ARENAS • 3 BOSSES • 4 EVOLUTIONS": "3 ARENEN • 3 BOSSE • 4 EVOLUTIONEN",
 	"%s coins • Hero Lv %d • Expedition wins %d": "%s Münzen • Held Lv %d • Expeditionssiege %d"
 }
