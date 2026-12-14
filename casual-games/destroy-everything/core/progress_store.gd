@@ -109,7 +109,7 @@ static func save_state(data: Dictionary) -> bool:
 # Pure calculation: at most 8 hours, no credit for clock rollback or old saves.
 static func offline_reward(data: Dictionary, now: int) -> int:
 	var previous := int(data.get("last_seen", 0))
-	if previous <= 0 or now <= previous or int(data.get("auto", 0)) <= 0:
+	if previous <= 0 or now <= previous or int(data.get("auto", 0)) <= 0 or data.get("drone_paused", false) == true:
 		return 0
 	var seconds := mini(28800, now - previous)
 	return mini(MAX_COINS, int(seconds / 10) * int(data.auto) * int(data.stage) * (1 + int(data.get("prestige", 0))))

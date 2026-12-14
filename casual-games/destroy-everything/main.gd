@@ -1028,8 +1028,8 @@ func _open_shop() -> void:
 	_popup(shop_dialog, Vector2i(530, 590))
 
 func _open_records() -> void:
-	records_dialog.dialog_text = tr("Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server.") % [data.hero.best_stage, data.best_combo, data.broken, Hero.level(data.hero), data.hero.opened]
-	_popup(records_dialog, Vector2i(530, 330))
+	records_dialog.dialog_text = tr("Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\nRush best score: %d\nRush victories: %d\n\nLocal personal records only. Online rankings require a verified server.") % [data.hero.best_stage, data.best_combo, data.broken, Hero.level(data.hero), data.hero.opened, data.rush_best, data.rush_wins]
+	_popup(records_dialog, Vector2i(530, 410))
 
 func _build_rush() -> void:
 	rush_view = RushView.new()

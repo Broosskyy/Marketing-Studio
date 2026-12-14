@@ -137,7 +137,7 @@ const GERMAN = {
 	"Earn all equipment through play. Purchases would grant fixed contents only.": "Alle Ausrüstung erspielbar. Käufe würden nur feste Inhalte enthalten.",
 	"V0.10  •  Local test  •  Purchases disabled": "V0.10 • Lokaler Test • Käufe deaktiviert",
 	"Settings • V0.10": "Einstellungen • V0.10",
-	"Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server.": "Höchstes Level: %d\nBeste Kombo: %d\nZerstörte Objekte: %d\nHeldenlevel: %d\nGeöffnete Truhen: %d\n\nNur lokale Rekorde. Online-Ranglisten benötigen einen verifizierten Server.",
+	"Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\nRush best score: %d\nRush victories: %d\n\nLocal personal records only. Online rankings require a verified server.": "Höchstes Level: %d\nBeste Kombo: %d\nZerstörte Objekte: %d\nHeldenlevel: %d\nGeöffnete Truhen: %d\nRush-Bestpunktzahl: %d\nRush-Siege: %d\n\nNur lokale Rekorde. Online-Ranglisten benötigen einen verifizierten Server.",
 	"PASS": "PASS",
 	"DESTROYER PASS": "DESTROYER PASS",
 	"Destroyer Pass • Season 1": "Destroyer Pass • Saison 1",

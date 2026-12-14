@@ -105,6 +105,13 @@ func _run() -> void:
 	check(game.Store.offline_reward(sample, 1100) == 120, "offline income calculation")
 	check(game.Store.offline_reward(sample, 999) == 0, "clock rollback no reward")
 	check(game.Store.offline_reward(sample, 50000) == 34560, "offline income eight-hour cap")
+	sample.drone_paused = true
+	check(game.Store.offline_reward(sample, 1100) == 0, "paused drones do not earn offline coins")
+	sample.drone_paused = false
+	check(game.Store.offline_reward(sample, 1100) == 120, "resumed drones earn offline coins")
+	var old_drone_save: Dictionary = sample.duplicate(true)
+	old_drone_save.erase("drone_paused")
+	check(game.Store.offline_reward(old_drone_save, 1100) == 120, "legacy drones retain offline income")
 	check(not game.Store.prestige_reset(sample), "early prestige rejected")
 	sample.stage = 30
 	sample.broken = 500
