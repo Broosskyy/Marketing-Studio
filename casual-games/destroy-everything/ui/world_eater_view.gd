@@ -610,9 +610,14 @@ func _leave() -> void:
 	hide()
 	closed.emit()
 
-func _sprite(texture: Texture2D, at: Vector2, extent: float, tint: Color = Color.WHITE) -> void:
-	if texture != null:
-		field.draw_texture_rect(texture,Rect2(at-Vector2.ONE*extent*0.5,Vector2.ONE*extent),false,tint)
+func _sprite(tex: Texture2D, at: Vector2, extent: float, tint: Color = Color.WHITE) -> void:
+	if tex==null:
+		return
+	var source_size := tex.get_size()
+	if source_size.x<=0 or source_size.y<=0:
+		return
+	var display := source_size*(extent/maxf(source_size.x,source_size.y))
+	field.draw_texture_rect(tex,Rect2(at-display*0.5,display),false,tint)
 
 func _draw_field() -> void:
 	zoom = clampf(minf(field.size.x,field.size.y)/640.0,0.42,1.3)
@@ -761,10 +766,10 @@ func _draw_field() -> void:
 			field.draw_line(at-Vector2.from_angle(angle)*12,at+Vector2.from_angle(angle)*12,Color("#fff5d5"),5,true)
 	var hero_texture: Texture2D = form_art[run.form-1] if run.form>0 and run.form<=form_art.size() else player_art
 	var animated := false
-	if run.form==0 and run.dash_time>0 and not dash_frames.is_empty():
+	if run.form==2 and run.dash_time>0 and not dash_frames.is_empty():
 		hero_texture = dash_frames[mini(3,int((0.22-run.dash_time)*18.0))]
 		animated = true
-	elif run.form==0 and player_moving and not run_frames.is_empty():
+	elif run.form==2 and player_moving and not run_frames.is_empty():
 		hero_texture = run_frames[int(run.elapsed*12.0)%run_frames.size()]
 		animated = true
 	if animated and hero_texture!=null:

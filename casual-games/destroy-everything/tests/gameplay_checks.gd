@@ -691,6 +691,7 @@ func _run() -> void:
 	check(game.eater_view.dash_button.get_theme_stylebox("normal") is StyleBoxTexture and game.eater_view.dash_button.get_theme_stylebox("disabled") is StyleBoxTexture, "nine-slice interactive button states")
 	check(game.eater_view.props.size()==12 and game.eater_view.reactor_props.size()==12 and game.eater_view.harbor_props.size()==12, "asset kit mapping preserves object IDs and fallbacks")
 	check(atlas_skin.art("nonexistent_test_asset",game.eater_view.player_art)==game.eater_view.player_art, "missing optional art uses existing fallback")
+	check(atlas_skin.art("player_mk1")==game.eater_view.player_art and atlas_skin.art("colossus")==game.eater_view.boss_art and atlas_skin.art("sentinel")==game.eater_view.reactor_art and atlas_skin.art("leviathan")==game.eater_view.harbor_art, "generated player and all three boss sprites assigned")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

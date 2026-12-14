@@ -3,6 +3,8 @@ extends RefCounted
 const ROOT = "res://art/world_eater/"
 const BLUE = preload("res://art/world_eater/preview_button.webp")
 const ACTIONS = preload("res://art/world_eater/preview_actions.webp")
+const BOSSES = preload("res://art/world_eater/preview_bosses.webp")
+const BOSS_NAMES = ["player_mk1","colossus","sentinel","leviathan"]
 const ACTION_NAMES = ["dash_icon","pulse_icon","overdrive_icon","nav_home"]
 static var cache: Dictionary = {}
 static var styles: Dictionary = {}
@@ -20,6 +22,13 @@ static func art(name: String, fallback: Texture2D = null) -> Texture2D:
 			var atlas := AtlasTexture.new()
 			atlas.atlas = ACTIONS
 			atlas.region = Rect2((index%2)*48,int(index/2)*48,48,48)
+			atlas.filter_clip = true
+			tex = atlas
+		elif name in BOSS_NAMES:
+			var index := BOSS_NAMES.find(name)
+			var atlas := AtlasTexture.new()
+			atlas.atlas = BOSSES
+			atlas.region = Rect2((index%2)*56,int(index/2)*56,56,56)
 			atlas.filter_clip = true
 			tex = atlas
 		cache[name] = tex
