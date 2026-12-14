@@ -395,9 +395,12 @@ func _run() -> void:
 	eater.tick(0.05,Vector2.RIGHT)
 	check(eater.pos.x > start_position.x, "world eater moves freely")
 	eater.actors.clear()
+	var eater_mass_before: int = eater.mass
+	var eater_destroyed_before: int = eater.destroyed
+	var eater_radius_before: float = eater.radius
 	eater.add_actor(eater.pos,14,14,0)
 	eater.tick(0.05,Vector2.ZERO)
-	check(eater.mass == 1 and eater.destroyed == 1 and eater.radius > 25, "consume grows hero")
+	check(eater.mass == eater_mass_before + 1 and eater.destroyed == eater_destroyed_before + 1 and eater.radius > eater_radius_before, "consume grows hero")
 	eater.add_actor(eater.pos + Vector2(100,0),30,100,0)
 	check(eater.pulse() and not eater.pulse(), "pulse has cooldown")
 	check(float(eater.actors[0].hp) == 15, "pulse damages objects")
@@ -418,6 +421,18 @@ func _run() -> void:
 	check(eater_reward.chest and eater_save.hero.chests == 1 and eater_save.eater_wins == 1, "world eater earns persistent loot")
 	check(eater.settle(eater_save).is_empty(), "world eater cannot double claim")
 	check(is_instance_valid(game.eater_view) and game.eater_view.props.size() == 12, "world eater uses existing generated sprites")
+	game._open_eater()
+	check(game.eater_view.visible and not game.playing and not game.root_column.visible, "world eater opens and pauses Classic")
+	game.eater_view._start()
+	await process_frame
+	check(game.eater_view.run.running and game.eater_view.field.visible and game.eater_view.pulse_button.visible, "world eater active arena renders")
+	game.eater_view.run.mass = 12
+	game.eater_view._process(0.01)
+	check(game.eater_view.choice_box.visible and not game.eater_view.field.visible, "world eater choice screen reachable")
+	game.eater_view._choose(0)
+	check(game.eater_view.field.visible and not game.eater_view.choice_box.visible, "world eater returns to arena")
+	game.eater_view._leave()
+	check(not game.eater_view.visible and game.menu_layer.visible, "world eater returns to menu")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

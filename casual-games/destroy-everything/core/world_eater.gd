@@ -185,9 +185,11 @@ func tick(delta: float, direction: Vector2) -> void:
 		choosing = true
 		next_upgrade += 18
 		offers.clear()
-		var start_index := rng.randi_range(0,5)
+		var pool: Array[int] = [0,1,2,3,4,5]
 		for i in range(3):
-			offers.append((start_index + i * 2) % 6)
+			var pick := rng.randi_range(0,pool.size()-1)
+			offers.append(pool[pick])
+			pool.remove_at(pick)
 
 func choose(index: int) -> bool:
 	if not choosing or not running or index < 0 or index >= offers.size():
