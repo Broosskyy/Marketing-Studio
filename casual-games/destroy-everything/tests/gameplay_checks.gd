@@ -47,6 +47,33 @@ func _run() -> void:
 	game.data.stage = 31
 	game._new_board()
 	check(game._world() == 4, "cosmic endgame resumes after winter")
+	check(game.Store.world_for_stage(36) == 0 and game.Store.world_for_stage(41) == 1 and game.Store.world_for_stage(46) == 2 and game.Store.world_for_stage(51) == 3 and game.Store.world_for_stage(56) == 4, "endgame rotates five permanent worlds")
+	check(game.Store.circuit_number(30) == 0 and game.Store.circuit_number(31) == 1 and game.Store.circuit_number(56) == 2, "circuit numbering boundaries")
+	check(game.Store.circuit_reward(54).is_empty() and game.Store.circuit_reward(56).is_empty() and game.Store.circuit_reward(1000).is_empty(), "no reward outside circuit completion")
+	check(game.Store.circuit_reward(55).coins == 5000 and game.Store.circuit_reward(80).crystals == 6, "circuit rewards scale")
+	game.data.stage = 36
+	game._new_board()
+	check(game._world() == 0 and game.data.board_state.world == 0, "new endgame board records its world")
+	var old_endgame: Dictionary = game.data.board_state.duplicate(true)
+	old_endgame.erase("world")
+	check(game.Store.clean_board(old_endgame, 36).world == 4, "legacy cosmic board remains cosmic")
+	game.legacy_world_stage = 36
+	game._new_board()
+	var cosmic_board: Dictionary = game.data.board_state.duplicate(true)
+	check(game._world() == 4 and game._restore_board(cosmic_board), "legacy board restored in original world")
+	game.legacy_world_stage = -1
+	game.data.stage = 55
+	game._new_board()
+	var old_crystals: int = game.data.hero.crystals
+	var old_scrap: int = game.data.hero.scrap
+	var old_chests: int = game.data.hero.chests
+	var old_circuit_coins: int = game.data.coins
+	game.remaining = 0
+	game._finish_board()
+	check(game.data.stage == 56 and game._world() == 4 and game.data.hero.crystals == old_crystals + 3 and game.data.hero.scrap == old_scrap + 10 and game.data.hero.chests == old_chests + 2 and game.data.coins == old_circuit_coins + 7750, "circuit clear grants bonus once and advances")
+	game._finish_board()
+	check(game.data.hero.crystals == old_crystals + 3, "circuit reward cannot repeat on fresh board")
+	game.data = game.Store.defaults()
 	game.data.stage = 5
 	game._new_board()
 	check(game.blocks[19].is_boss and game.blocks[19].artwork == game.boss_icons[0], "boss card has unique art")
@@ -89,6 +116,23 @@ func _run() -> void:
 	var old_power: int = game.data.power
 	game._upgrade_power()
 	check(game.data.power == old_power, "unaffordable upgrade rejected")
+	var bulk_save: Dictionary = game.Store.defaults()
+	bulk_save.coins = 350
+	var bulk_quote: Dictionary = game.Store.upgrade_quote(bulk_save, false, 10)
+	check(bulk_quote.count == 3 and bulk_quote.cost == 350 and bulk_save.power == 1, "bulk quote is exact and nonmutating")
+	var purchase: Dictionary = game.Store.buy_upgrades(bulk_save, false, 10)
+	check(purchase.count == 3 and bulk_save.power == 4 and bulk_save.coins == 0, "bulk purchase spends exact affordable amount")
+	check(game.Store.buy_upgrades(bulk_save, false, 0).count == 0, "bulk max cannot overspend")
+	bulk_save.auto = 99
+	bulk_save.coins = 2000000
+	purchase = game.Store.buy_upgrades(bulk_save, true, 0)
+	check(purchase.count == 1 and bulk_save.auto == 100 and bulk_save.coins == 1000000, "drone max respects cap")
+	game._cycle_bulk_mode()
+	check(game.bulk_mode == 10 and game.bulk_button.text == "x10", "bulk UI selects ten")
+	game._cycle_bulk_mode()
+	check(game.bulk_mode == 0 and game.bulk_button.text == "MAX", "bulk UI selects max")
+	game._cycle_bulk_mode()
+	check(game.bulk_mode == 1, "bulk UI returns to single")
 	game._toggle_effects(false)
 	check(not game.fx.enabled and not game.data.effects, "effects setting")
 	check(game.fx.particles.size() <= 240 and game.fx.rings.size() <= 8, "bounded effects")
@@ -105,6 +149,13 @@ func _run() -> void:
 	check(game.Store.offline_reward(sample, 1100) == 120, "offline income calculation")
 	check(game.Store.offline_reward(sample, 999) == 0, "clock rollback no reward")
 	check(game.Store.offline_reward(sample, 50000) == 34560, "offline income eight-hour cap")
+	sample.drone_paused = true
+	check(game.Store.offline_reward(sample, 1100) == 0, "paused drones do not earn offline coins")
+	sample.drone_paused = false
+	check(game.Store.offline_reward(sample, 1100) == 120, "resumed drones earn offline coins")
+	var old_drone_save: Dictionary = sample.duplicate(true)
+	old_drone_save.erase("drone_paused")
+	check(game.Store.offline_reward(old_drone_save, 1100) == 120, "legacy drones retain offline income")
 	check(not game.Store.prestige_reset(sample), "early prestige rejected")
 	sample.stage = 30
 	sample.broken = 500
@@ -137,6 +188,26 @@ func _run() -> void:
 	check(game.Store.daily_claim(daily, 0, 100) == 0, "daily reward cannot be claimed twice")
 	check(not game.Store.daily_sync(daily, 99) and daily.daily_claimed[0], "daily clock rollback rejected")
 	check(game.Store.daily_sync(daily, 101) and daily.daily_counts[0] == 0 and not daily.daily_claimed[0], "new UTC day resets missions")
+	var weekly_save: Dictionary = game.Store.defaults()
+	check(game.Store.week_for_day(3) == 0 and game.Store.week_for_day(4) == 1 and game.Store.week_for_day(10) == 1 and game.Store.week_for_day(11) == 2, "weekly boundaries are Monday UTC")
+	check(game.Store.weekly_claim(weekly_save, 0, 4).is_empty(), "unfinished weekly cannot claim")
+	for i in range(260):
+		game.Store.daily_record(weekly_save, 0, 4)
+	check(weekly_save.weekly.counts[0] == 250 and weekly_save.daily_counts[0] == 30, "weekly counts continue beyond daily cap")
+	game.Store.daily_record(weekly_save, 1, 5)
+	game.Store.daily_record(weekly_save, 2, 5)
+	game.Store.weekly_record(weekly_save, 3, 5)
+	check(weekly_save.weekly.counts == [250,1,1,1], "all weekly event types counted")
+	var weekly_grant: Dictionary = game.Store.weekly_claim(weekly_save, 0, 5)
+	check(weekly_grant.coins == 2500 and weekly_save.hero.crystals == 1 and weekly_save.hero.chests == 1 and weekly_save.hero.xp == 100 and weekly_save.destroyer_pass.xp == 100, "weekly reward exact contents")
+	check(game.Store.weekly_claim(weekly_save, 0, 5).is_empty(), "weekly reward cannot repeat")
+	check(game.Store.clean_weekly(weekly_save.weekly).claimed[0], "weekly claim persists")
+	check(game.Store.clean_weekly({}).week == -1, "legacy weekly migration")
+	game.Store.weekly_record(weekly_save, 3, 3)
+	check(weekly_save.weekly.counts[3] == 1, "weekly clock rollback rejected")
+	check(not game.Store.weekly_sync(weekly_save, 10) and game.Store.weekly_sync(weekly_save, 11) and weekly_save.weekly.counts == [0,0,0,0] and not weekly_save.weekly.claimed[0], "only Monday resets weekly")
+	game._refresh_weekly()
+	check(game.weekly_rows.get_child_count() == 6, "weekly mission menu renders four cards")
 	check(int(game.data.daily_counts[0]) > 0 and int(game.data.daily_counts[1]) > 0 and int(game.data.daily_counts[2]) > 0, "gameplay records all three mission types")
 	TranslationServer.set_locale("de")
 	game._refresh()
@@ -153,6 +224,44 @@ func _run() -> void:
 	check(game.fx.fragments.is_empty() and game.fx.sparks.is_empty(), "reduced effects clears fragments")
 	var hero: Dictionary = game.Hero.defaults()
 	check(game.Hero.level(hero) == 1, "new character level one")
+	var set_hero: Dictionary = game.Hero.defaults()
+	check(game.Hero.set_bonuses(set_hero).tier == -1, "empty equipment has no set")
+	for slot in range(3):
+		game.Hero.earn(set_hero, 0, true)
+		game.Hero.open_chest(set_hero, 99, slot)
+	check(game.Hero.set_pieces(set_hero, 3) == 0, "owned unequipped pieces do not count")
+	game.Hero.equip(set_hero, 0, 3)
+	check(game.Hero.set_bonuses(set_hero).damage == 0, "single piece has no bonus")
+	game.Hero.equip(set_hero, 1, 3)
+	check(game.Hero.set_bonuses(set_hero).damage == 8 and game.Hero.set_bonuses(set_hero).special == 16 and game.Hero.set_bonuses(set_hero).coins == 0, "two Nova pieces grant damage only")
+	game.Hero.equip(set_hero, 2, 3)
+	check(game.Hero.set_bonuses(set_hero).coins == 20 and game.Hero.set_bonuses(set_hero).pieces == 3, "full Nova set grants coin bonus")
+	game.Hero.earn(set_hero, 0, true)
+	game.Hero.open_chest(set_hero, 0, 2)
+	game.Hero.equip(set_hero, 2, 0)
+	check(game.Hero.set_bonuses(set_hero).coins == 0 and game.Hero.set_bonuses(set_hero).damage == 8, "mixed set removes full bonus")
+	check(game.Hero.set_bonuses(game.Hero.clean(set_hero)).pieces == 2, "set derived from existing save")
+	check(game.Hero.set_pieces(set_hero, -1) == 0 and game.Hero.set_pieces(set_hero, 4) == 0, "invalid set IDs rejected")
+	var set_panel: PanelContainer = game._equipment_set_panel()
+	check(set_panel.get_child_count() == 1, "equipment set panel builds")
+	set_panel.free()
+	var talent_save: Dictionary = game.Store.defaults()
+	check(game.Hero.talent_points(talent_save.hero) == 0 and not game.Hero.spend_talent(talent_save.hero, 0), "talents require earned points")
+	game.Hero.earn(talent_save.hero, 5000)
+	check(game.Hero.level(talent_save.hero) == 11 and game.Hero.talent_points(talent_save.hero) == 5, "talent points follow lifetime levels")
+	check(game.Hero.spend_talent(talent_save.hero, 0) and game.Hero.spend_talent(talent_save.hero, 0) and game.Hero.talent_points(talent_save.hero) == 2, "talent ranks cost increasing points")
+	check(game.Hero.spend_talent(talent_save.hero, 1) and game.Hero.spend_talent(talent_save.hero, 2) and game.Hero.talent_points(talent_save.hero) == 0, "three branches share a point budget")
+	check(game.Hero.talent_bonus(talent_save.hero, 0) == 4 and game.Hero.talent_bonus(talent_save.hero, 1) == 2 and game.Hero.talent_bonus(talent_save.hero, 2) == 5, "real talent bonuses")
+	check(not game.Hero.spend_talent(talent_save.hero, -1) and not game.Hero.spend_talent(talent_save.hero, 3), "invalid talent branches rejected")
+	check(game.Hero.clean(talent_save.hero).talents == [2,1,1], "talent ranks persist")
+	check(game.Hero.clean({"xp":0,"talents":[5,5,5]}).talents == [0,0,0], "invalid overbudget save normalized")
+	check(game.Hero.clean({"xp":5000}).talents == [0,0,0], "legacy hero gains unspent talent points")
+	talent_save.stage = 25
+	check(game.Store.prestige_reset(talent_save) and talent_save.hero.talents == [2,1,1], "prestige preserves talents")
+	var max_talents: Dictionary = game.Hero.clean({"xp":1000000000,"talents":[5,5,5]})
+	check(game.Hero.talent_rank(max_talents, 0) == 5 and not game.Hero.spend_talent(max_talents, 0), "max talent rank enforced")
+	game._refresh_talents()
+	check(game.talent_rows.get_child_count() == 6, "talent menu builds all three branches")
 	check(game.Hero.open_chest(hero, 99, 0).is_empty(), "chest cannot open without earned token")
 	game.Hero.earn(hero, 200, true)
 	check(game.Hero.level(hero) == 3 and hero.chests == 1, "character XP and chest earned")
@@ -337,6 +446,33 @@ func _run() -> void:
 	rush.cancel()
 	check(rush.settle(rush_data).is_empty(), "abandon grants no reward")
 	check(is_instance_valid(game.rush_view) and game.rush_view.target_art.size() == 3, "rush screen uses game artwork")
+	var boss_run = load("res://core/destroyer_rush.gd").new()
+	var boss_save: Dictionary = game.Store.defaults()
+	boss_run.start(47, true)
+	check(boss_run.remaining == 60.0 and boss_run.goal() == 4 and boss_run.armored(), "boss rush starts with armored bosses")
+	boss_run.tap(boss_run.target)
+	check(boss_run.armor == 1 and boss_run.completed == 0, "first boss requires two hits")
+	for i in range(7):
+		boss_run.tap(boss_run.target)
+	check(boss_run.phase == 1 and boss_run.choosing, "first boss defeated")
+	boss_run.choose(2)
+	for i in range(5):
+		boss_run.tap(boss_run.target)
+	check(boss_run.phase == 2 and boss_run.choosing, "second boss defeated")
+	boss_run.choose(1)
+	for i in range(6):
+		boss_run.tap(boss_run.target)
+	check(boss_run.won, "third boss defeated")
+	var boss_grant: Dictionary = boss_run.settle(boss_save)
+	check(boss_grant.coins > 4000 and boss_save.hero.chests == 2 and boss_save.hero.crystals == 2 and boss_save.hero.scrap == 10 and boss_save.hero.xp == 200 and boss_save.destroyer_pass.xp == 100, "boss rush rewards")
+	check(boss_save.boss_rush_wins == 1 and boss_save.boss_rush_best > 0 and boss_save.rush_wins == 0 and boss_save.rush_best == 0, "boss rush records independent")
+	check(boss_run.settle(boss_save).is_empty(), "boss rush cannot settle twice")
+	boss_run.start(48, true)
+	boss_run.tick(61)
+	check(boss_run.settle(boss_save).coins == 0 and boss_save.boss_rush_wins == 1, "boss timeout has no win reward")
+	check(game.rush_view.boss_lineup.size() == 3, "three boss textures integrated")
+	boss_run.start(49)
+	check(not boss_run.boss_mode and boss_run.remaining == 45.0 and boss_run.goal() == 6, "normal rush remains unchanged")
 	rush.start(45)
 	var previous_slot: int = rush.target
 	rush.tap(previous_slot)
@@ -749,7 +885,7 @@ func _run() -> void:
 	check(not game.eater_view.result_card.visible,"new run clears result overlay")
 	game.eater_view._leave()
 	game._refresh_daily()
-	check(game.daily_rows.get_child_count()==3 and game.daily_rows.get_child(0) is PanelContainer,"daily missions use individual graphic cards with progress")
+	check(game.daily_rows.get_child_count()==4 and game.daily_rows.get_child(0) is PanelContainer,"daily missions use individual graphic cards with progress")
 	game._open_eater()
 	game.eater_view._start()
 	var presentation = game.eater_view
@@ -1018,12 +1154,41 @@ func _run() -> void:
 	check(repeat_mastery.medals.is_empty() and repeat_mastery.mastery_coins==0,"repeat victories cannot farm mastery bonus")
 	mastery_run.start_expedition(504)
 	check(not mastery_run.apply_expert(mastery_save.eater_career),"expert restricted to individual arenas")
-	var migrated: Dictionary = career_rules.clean({"runs":7})
-	check(migrated.runs==7 and migrated.regions.size()==3 and career_rules.medal_count(migrated.regions[0])==0,"existing career migration preserves old counters")
+	var migrated_career: Dictionary = career_rules.clean({"runs":7})
+	check(migrated_career.runs==7 and migrated_career.regions.size()==3 and career_rules.medal_count(migrated_career.regions[0])==0,"existing career migration preserves old counters")
 	game.eater_view.set_career(mastery_save.eater_career)
 	game.eater_view.region_picker.select(0)
 	game.eater_view._refresh_expert()
 	check(not game.eater_view.expert_toggle.disabled,"expert control unlocks")
+	game.data = game.Store.defaults()
+	game.data.stage = 100
+	game.data.hero.xp = 5000
+	game.Hero.spend_talent(game.data.hero, 0)
+	game.Hero.spend_talent(game.data.hero, 0)
+	game.Hero.spend_talent(game.data.hero, 1)
+	game._new_board()
+	game.manual_hits = 0
+	var talent_hp: int = game.hp[0]
+	game._hit(0, false)
+	check(game.hp[0] == talent_hp - 7, "manual mastery changes real board damage")
+	talent_hp = game.hp[0]
+	game._hit(0, true)
+	check(game.hp[0] == talent_hp - 3, "drone talent changes real board damage")
+	game.data = game.Store.defaults()
+	game.data.stage = 100
+	for slot in range(3):
+		game.Hero.earn(game.data.hero, 0, true)
+		game.Hero.open_chest(game.data.hero, 0, slot)
+		game.Hero.equip(game.data.hero, slot, 0)
+	game._new_board()
+	game.manual_hits = 0
+	var set_hp: int = game.hp[0]
+	game._hit(0, false)
+	check(game.hp[0] == set_hp - 5, "two piece damage applied to board")
+	game.charge = 12
+	set_hp = game.hp[0]
+	game._mega_blast()
+	check(game.hp[0] == set_hp - 8, "set special damage applied to board")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

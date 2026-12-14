@@ -4,6 +4,10 @@ extends RefCounted
 const DURATION = 45.0
 const GOALS = [6, 4, 6]
 const MOVE_TIME = [2.4, 2.0, 1.5]
+const BOSS_DURATION = 60.0
+const BOSS_GOALS = [4,5,6]
+const BOSS_MOVE_TIME = [2.2,1.8,1.4]
+var boss_mode := false
 const HERO = preload("res://core/hero_progress.gd")
 const PASS = preload("res://core/destroyer_pass.gd")
 var phase := 0
@@ -28,12 +32,22 @@ var bonus_score := false
 var upgrades: Array[int] = []
 var rng := RandomNumberGenerator.new()
 
-func start(seed_value: int) -> void:
+func duration() -> float:
+	return BOSS_DURATION if boss_mode else DURATION
+
+func goal() -> int:
+	return int(BOSS_GOALS[phase] if boss_mode else GOALS[phase])
+
+func armored() -> bool:
+	return phase == 1 or boss_mode
+
+func start(seed_value: int, bosses: bool = false) -> void:
+	boss_mode = bosses
 	rng.seed = seed_value
 	phase = 0
 	completed = 0
 	armor = 2
-	remaining = DURATION
+	remaining = duration()
 	streak = 0
 	best_streak = 0
 	score = 0
@@ -58,7 +72,7 @@ func _move() -> void:
 		target = (target + 1) % 9
 	hazard = (target + rng.randi_range(1, 8)) % 9
 	armor = 2
-	move_left = MOVE_TIME[phase] + (0.8 if slow_targets else 0.0)
+	move_left = float(BOSS_MOVE_TIME[phase] if boss_mode else MOVE_TIME[phase]) + (0.8 if slow_targets else 0.0)
 	serial += 1
 
 func tick(delta: float) -> void:
@@ -72,7 +86,7 @@ func tick(delta: float) -> void:
 	move_left -= step
 	if move_left <= 0:
 		streak = 0
-		if phase == 2:
+		if phase == 2 or boss_mode:
 			remaining = maxf(0, remaining - 1.0)
 			if remaining <= 0:
 				running = false
@@ -96,12 +110,12 @@ func tap(slot: int) -> String:
 	best_streak = maxi(best_streak, streak)
 	var points := 100 + mini(streak, 10) * 15 + phase * 25
 	score += points + (int(points * 0.5) if bonus_score else 0)
-	if phase == 1 and armor == 2 and not armor_breaker:
+	if armored() and armor == 2 and not armor_breaker:
 		armor = 1
 		return "armor"
 	armor = 2
 	completed += 1
-	if completed >= GOALS[phase]:
+	if completed >= goal():
 		if phase == 2:
 			score += int(remaining * 20)
 			won = true
@@ -119,7 +133,7 @@ func choose(index: int) -> bool:
 		return false
 	upgrades.append((phase - 1) * 3 + index)
 	if index == 0:
-		remaining = minf(DURATION, remaining + 8.0)
+		remaining = minf(duration(), remaining + 8.0)
 	elif phase == 1:
 		if index == 1:
 			shields += 2
@@ -144,12 +158,20 @@ func settle(data: Dictionary) -> Dictionary:
 	if running or settled:
 		return {}
 	settled = true
-	data.rush_best = maxi(int(data.get("rush_best", 0)), score)
+	var best_key := "boss_rush_best" if boss_mode else "rush_best"
+	var wins_key := "boss_rush_wins" if boss_mode else "rush_wins"
+	data[best_key] = maxi(int(data.get(best_key, 0)), score)
 	if not won:
 		return {"coins":0, "xp":0, "chests":0, "pass_xp":0}
-	var coins := 2000 + score
-	data.rush_wins = mini(1000000000, int(data.get("rush_wins",0)) + 1)
+	var coins := (4000 if boss_mode else 2000) + score
+	data[wins_key] = mini(1000000000, int(data.get(wins_key,0)) + 1)
 	data.coins = mini(1000000000000, int(data.coins) + coins)
-	HERO.earn(data.hero, 100, true)
-	PASS.earn(data.destroyer_pass, 50)
-	return {"coins":coins, "xp":100, "chests":1, "pass_xp":50}
+	var xp := 200 if boss_mode else 100
+	var pass_xp := 100 if boss_mode else 50
+	HERO.earn(data.hero, xp, true)
+	PASS.earn(data.destroyer_pass, pass_xp)
+	if boss_mode:
+		HERO.earn(data.hero, 0, true)
+		HERO.add_crystals(data.hero, 2)
+		HERO.add_scrap(data.hero, 10)
+	return {"coins":coins, "xp":xp, "chests":2 if boss_mode else 1, "pass_xp":pass_xp}
