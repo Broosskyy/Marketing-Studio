@@ -4,6 +4,10 @@ extends RefCounted
 const Hero = preload("res://core/hero_progress.gd")
 const Pass = preload("res://core/destroyer_pass.gd")
 const MAP = Vector2(1800, 1300)
+const HARBOR_MAP = Vector2(2400,1700)
+var map_size := MAP
+var cargo_destroyed := 0
+var extracted := false
 const LIMIT = 90.0
 const MAX_ACTORS = 100
 var rng := RandomNumberGenerator.new()
@@ -48,7 +52,7 @@ var vent_clock := 0.0
 var vent_damage_cd := 0.0
 var beam_angle := 0.0
 const VENT_RADIUS = 88.0
-const REGION_NAMES = ["Scrapyard","Reactor Complex"]
+const REGION_NAMES = ["Scrapyard","Reactor Complex","Cargo Harbor"]
 var contract := 0
 var contract_done := false
 var vault_spawned := false
@@ -71,7 +75,7 @@ var event_left := 0.0
 var meteor_cd := 0.0
 var meteors: Array[Dictionary] = []
 const FORM_THRESHOLDS = [20,50,90]
-const CONTRACT_GOALS = [3,20,8,3]
+const CONTRACT_GOALS = [3,20,8,3,3]
 var choosing := false
 var next_upgrade := 12
 var offers: Array[int] = []
@@ -85,7 +89,10 @@ const UPGRADES = ["Plasma spread", "Chain lightning", "Heavy rounds", "Repair +4
 
 func start(seed_value: int, region_id: int = 0) -> void:
 	rng.seed = seed_value
-	region = clampi(region_id,0,1)
+	region = clampi(region_id,0,2)
+	map_size = HARBOR_MAP if region==2 else MAP
+	cargo_destroyed = 0
+	extracted = false
 	expedition = false
 	expedition_pending = false
 	expedition_clears = 0
@@ -96,7 +103,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	vent_clock = 0.0
 	vent_damage_cd = 0.0
 	beam_angle = 0.0
-	pos = MAP * 0.5
+	pos = map_size * 0.5
 	mass = 0
 	hp = 100.0
 	elapsed = 0.0
@@ -125,7 +132,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	boss_origin = Vector2.ZERO
 	boss_health = 0.0
 	boss_max_health = 850.0
-	contract = rng.randi_range(0,2) if region==0 else rng.randi_range(0,3)
+	contract = rng.randi_range(0,2) if region==0 else rng.randi_range(0,3) if region==1 else 4
 	contract_done = false
 	vault_spawned = false
 	vault_opened = false
@@ -155,19 +162,24 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	settled = false
 	actors.clear()
 	events.clear()
-	for i in range(60):
-		var at := Vector2(rng.randf_range(70, MAP.x - 70), rng.randf_range(70, MAP.y - 70))
+	for i in range(72 if region==2 else 60):
+		var at := Vector2(rng.randf_range(70, map_size.x - 70), rng.randf_range(70, map_size.y - 70))
 		if at.distance_to(pos) < 120:
 			at.x = 100
 		var size := rng.randf_range(13, 37)
 		add_actor(at, size, size * 1.4, 0, i % 12)
 	# Larger structures form landmarks, rather than a uniform scattering of icons.
-	for i in range(6):
+	for i in range(8 if region==2 else 6):
 		var landmark := Vector2(280 + (i % 3) * 620, 250 + int(i / 3) * 800) if region==0 else Vector2(350+float(i%2)*1100,220+float(int(i/2))*430)
-		add_actor(landmark,58.0+float(i%3)*7.0,115.0+float(i%3)*35.0+(35.0 if region==1 else 0.0),3,i%3)
+		if region==2:
+			landmark = Vector2(300+float(i%4)*600,260+float(int(i/4))*1180)
+		add_actor(landmark,58.0+float(i%3)*7.0,115.0+float(i%3)*35.0+(55.0 if region==2 else 35.0 if region==1 else 0.0),3,i%3)
 	if region==1:
 		repair_pads.assign([Vector2(650,210),Vector2(1150,1090),Vector2(900,825)])
 		vent_centers.assign([Vector2(900,300),Vector2(520,650),Vector2(1280,650),Vector2(900,1000)])
+	if region==2:
+		for i in range(4):
+			add_actor(Vector2(400+float(i%2)*1400,580+float(int(i/2))*540),34.0,115.0,6,i%2)
 	# Starter objects nearby: immediate active destruction.
 	for i in range(5):
 		add_actor(pos + Vector2.from_angle(float(i) * TAU / 5.0) * 100, 14, 14, 0, i)
@@ -182,7 +194,8 @@ func advance_expedition(choice: int) -> bool:
 	# Carry the entire earned build to the next arena. Reset local threats and mission clocks.
 	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears}
 	var seed_value := rng.randi()
-	start(seed_value,1)
+	var next_region := region+1
+	start(seed_value,next_region)
 	expedition = true
 	expedition_clears = int(carry.clears)
 	expedition_time = float(carry.time)
@@ -209,6 +222,7 @@ func extract_expedition() -> bool:
 	if not expedition_pending or running or settled or hp<=0:
 		return false
 	expedition_pending = false
+	extracted = true
 	return true
 
 func add_actor(at: Vector2, extent: float, health: float, kind: int, art: int = 0) -> void:
@@ -223,9 +237,9 @@ func _event(at: Vector2, extent: float, kind: int, origin: Vector2 = Vector2.ZER
 
 func _spawn_enemy(boss: bool = false) -> void:
 	var at := pos + Vector2.from_angle(rng.randf_range(0, TAU)) * 430.0
-	at = at.clamp(Vector2(50,50), MAP - Vector2(50,50))
+	at = at.clamp(Vector2(50,50), map_size - Vector2(50,50))
 	var subtype := 0 if elapsed<8.0 else rng.randi_range(0,2)
-	add_actor(at,52.0 if boss else (27.0 if subtype==2 else 20.0),(1000.0 if region==1 else 850.0) if boss else (70.0 if subtype==2 else 38.0)+elapsed*0.7,2 if boss else 1,subtype)
+	add_actor(at,52.0 if boss else (27.0 if subtype==2 else 20.0),(1450.0 if region==2 else 1000.0 if region==1 else 850.0) if boss else (70.0 if subtype==2 else 38.0)+elapsed*0.7,2 if boss else 1,subtype)
 
 func _kill(index: int) -> void:
 	var a: Dictionary = actors[index]
@@ -235,7 +249,15 @@ func _kill(index: int) -> void:
 	combo_time = 2.8
 	score += combo*5
 	energy = mini(100,energy+(18 if int(a.kind) in [2,3,4] else 10))
-	if int(a.kind)==5:
+	if int(a.kind)==6:
+		cargo_destroyed += 1
+		destroyed += 1
+		mass += 7
+		score += 450
+		energy = mini(100,energy+20)
+		hp = minf(100.0,hp+10.0)
+		_event(a.p,110,5)
+	elif int(a.kind)==5:
 		score += 150
 		mass += 4
 		hp = minf(100.0,hp+8.0)
@@ -282,8 +304,8 @@ func _kill(index: int) -> void:
 			boss_recover = 0.0
 			if expedition:
 				expedition_clears += 1
-				expedition_pending = region==0 and hp>0
-			won = not expedition or (region==1 and expedition_clears==2)
+				expedition_pending = region<2 and hp>0
+			won = not expedition or (region==2 and expedition_clears==3)
 			running = false
 	_grow()
 
@@ -340,13 +362,13 @@ func _world_event(dt: float) -> void:
 		meteor_cd = 0.0
 		if event_type==1:
 			for i in range(6):
-				var at := (pos+Vector2.from_angle(float(i)*TAU/6.0)*240.0).clamp(Vector2(50,50),MAP-Vector2(50,50))
+				var at := (pos+Vector2.from_angle(float(i)*TAU/6.0)*240.0).clamp(Vector2(50,50),map_size-Vector2(50,50))
 				add_actor(at,16.0,1.0,5,i)
 	if event_left>0.0:
 		event_left = maxf(0.0,event_left-dt)
 		meteor_cd -= dt
 		if event_type==0 and meteor_cd<=0.0 and meteors.size()<8:
-			var at := (pos+Vector2.from_angle(rng.randf_range(0.0,TAU))*rng.randf_range(90.0,250.0)).clamp(Vector2(60,60),MAP-Vector2(60,60))
+			var at := (pos+Vector2.from_angle(rng.randf_range(0.0,TAU))*rng.randf_range(90.0,250.0)).clamp(Vector2(60,60),map_size-Vector2(60,60))
 			meteors.append({"p":at,"left":1.1})
 			meteor_cd = 0.85
 		if event_left<=0.0 and event_type==1:
@@ -428,7 +450,7 @@ func _move_player(dt: float, direction: Vector2) -> void:
 	if direction.length_squared()>0.05:
 		last_dir = direction.normalized()
 	var movement := dash_dir*760.0 if dash_time>0 else direction.limit_length(1.0)*speed
-	var target := (pos+movement*dt).clamp(Vector2(radius,radius),MAP-Vector2(radius,radius))
+	var target := (pos+movement*dt).clamp(Vector2(radius,radius),map_size-Vector2(radius,radius))
 	# Walls are solid until demolished. Sliding axes avoid sticky corner collisions.
 	for a in actors:
 		if int(a.kind)!=3 or float(a.hp)<=0:
@@ -457,7 +479,8 @@ func contract_progress() -> int:
 		0: return structures
 		1: return destroyed
 		2: return kills
-		_: return repair_used
+		3: return repair_used
+		_: return cargo_destroyed
 
 func _contract_tick() -> void:
 	if not contract_done and contract_progress()>=int(CONTRACT_GOALS[contract]):
@@ -469,7 +492,7 @@ func _contract_tick() -> void:
 
 func _vault_tick() -> void:
 	if not vault_spawned and elapsed>=15.0 and actors.size()<MAX_ACTORS-1:
-		var at := (pos+Vector2.from_angle(rng.randf_range(0,TAU))*330.0).clamp(Vector2(100,100),MAP-Vector2(100,100))
+		var at := (pos+Vector2.from_angle(rng.randf_range(0,TAU))*330.0).clamp(Vector2(100,100),map_size-Vector2(100,100))
 		add_actor(at,35.0,155.0,4)
 		vault_spawned = true
 		vault_until = elapsed+20.0
@@ -553,6 +576,12 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 	if boss_warning>0:
 		boss_warning = maxf(0.0,boss_warning-dt)
 		if boss_warning<=0:
+			if boss_pattern in [5,6]:
+				var distance := pos.distance_to(boss_origin)
+				if distance>90.0-radius*0.25 and distance<270.0+radius*0.25 and dash_time<=0:
+					hp = maxf(0.0,hp-30.0)
+					_event(pos,radius*2.0,3)
+				_event(boss_origin,270.0,9)
 			if boss_pattern==3 or boss_pattern==4:
 				var hit := _beam_hits(pos,boss_origin,beam_angle)
 				if boss_pattern==4:
@@ -571,8 +600,8 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 					hp = maxf(0.0,hp-28.0)
 					_event(pos,radius*2.0,3)
 				_event(boss_aim,extent,2)
-			if boss_pattern==1 or boss_pattern==2:
-				var count := 12 if boss_pattern==2 else 8
+			if boss_pattern in [1,2,6]:
+				var count := 12 if boss_pattern in [2,6] else 8
 				var heading := (boss_aim-boss_origin).angle()
 				for i in range(count):
 					if shots.size()>=40:
@@ -580,7 +609,7 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 					var aim := Vector2.from_angle(heading+float(i)*TAU/float(count))
 					shots.append({"p":boss_origin+aim*56.0,"v":aim*330.0,"life":2.1,"damage":14.0,"boss":true})
 				_event(boss_origin,100.0,2)
-			boss_recover = 1.65 if boss_pattern in [2,4] else 1.15
+			boss_recover = 1.65 if boss_pattern in [2,4,6] else 1.15
 			boss_attack_cd = 2.5 if boss_phase==1 else 1.8
 		return
 	if boss_recover>0:
@@ -591,6 +620,8 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 		boss_aim = pos
 		boss_origin = a.p
 		boss_pattern = (3 if boss_phase==1 else (3 if boss_cycle%2==0 else 1) if boss_phase==2 else 4) if region==1 else (0 if boss_phase==1 else (boss_cycle%2 if boss_phase==2 else 2))
+		if region==2:
+			boss_pattern = 5 if boss_phase==1 else (5 if boss_cycle%2==0 else 1) if boss_phase==2 else 6
 		beam_angle = (boss_aim-boss_origin).angle()
 		boss_cycle += 1
 		boss_warning = 0.95
@@ -641,7 +672,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	if (elapsed>=45.0 or (contract_done and elapsed>=12.0)) and not boss_spawned and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		boss_spawned = true
-		boss_health = 1000.0 if region==1 else 850.0
+		boss_health = 1450.0 if region==2 else 1000.0 if region==1 else 850.0
 		boss_max_health = boss_health
 	if spawn_cd <= 0:
 		_spawn_enemy()
@@ -659,13 +690,21 @@ func _step(dt: float, direction: Vector2) -> void:
 			_boss_tick(a,dt)
 		elif kind == 1:
 			_enemy_tick(a,dt)
+		elif kind==6:
+			var direction_x := 1.0 if int(a.art)==0 else -1.0
+			var truck_position: Vector2 = a.p
+			truck_position.x += direction_x*92.0*dt
+			if truck_position.x>map_size.x-65.0 or truck_position.x<65.0:
+				truck_position.x = clampf(truck_position.x,65.0,map_size.x-65.0)
+				a.art = 1-int(a.art)
+			a.p = truck_position
 		elif kind==5 and distance<radius+30.0:
 			a.hp = 0.0
 		elif kind == 0 and distance < radius + float(a.r) * 0.6 and radius >= float(a.r) * 1.12:
 			a.hp = 0.0
 		if kind in [3,4]:
 			continue
-		a.p = (Vector2(a.p) + Vector2(a.v) * dt).clamp(Vector2(25,25),MAP - Vector2(25,25))
+		a.p = (Vector2(a.p) + Vector2(a.v) * dt).clamp(Vector2(25,25),map_size - Vector2(25,25))
 		a.v = Vector2(a.v).move_toward(Vector2.ZERO, 330.0 * dt)
 	_tick_shots(dt)
 	for i in range(actors.size()-1,-1,-1):
@@ -725,10 +764,10 @@ func settle(data: Dictionary) -> Dictionary:
 		data.eater_expedition_best = maxi(int(data.get("eater_expedition_best",0)),score)
 		if won:
 			data.eater_expedition_wins = mini(1000000000,int(data.get("eater_expedition_wins",0))+1)
-	var chest := won or (expedition and expedition_clears>0 and hp>0)
-	var coins := mini(20000 if expedition else 10000,score+(3000 if expedition and won else 1500 if won else 0))
-	var xp := mini(650 if expedition else 350,mass*3+(200 if expedition and won else 100 if won else 0))
+	var chest := won or (expedition and extracted)
+	var coins := mini(30000 if expedition else 10000,score+(4500 if expedition and won else 1500 if won else 0))
+	var xp := mini(900 if expedition else 350,mass*3+(300 if expedition and won else 100 if won else 0))
 	data.coins = mini(1000000000000,int(data.coins)+coins)
 	Hero.earn(data.hero,xp,chest)
-	Pass.earn(data.destroyer_pass,mini(180 if expedition else 100,mass+(60 if expedition and won else 30 if won else 0)))
+	Pass.earn(data.destroyer_pass,mini(260 if expedition else 100,mass+(90 if expedition and won else 30 if won else 0)))
 	return {"coins":coins,"xp":xp,"chest":chest,"expedition":expedition,"clears":expedition_clears}

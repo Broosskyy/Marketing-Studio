@@ -250,7 +250,9 @@ const GERMAN = {
 	"Settings • V0.35": "Einstellungen • V0.35",
 	"V0.35  •  Local test  •  Purchases disabled": "V0.35 • Lokaler Test • Käufe deaktiviert",
 	"Settings • V0.36": "Einstellungen • V0.36",
-	"V0.36  •  Local test  •  Purchases disabled": "V0.36 • Lokaler Test • Käufe deaktiviert"
+	"V0.36  •  Local test  •  Purchases disabled": "V0.36 • Lokaler Test • Käufe deaktiviert",
+	"Settings • V0.37": "Einstellungen • V0.37",
+	"V0.37  •  Local test  •  Purchases disabled": "V0.37 • Lokaler Test • Käufe deaktiviert"
 }
 
 static func install() -> void:

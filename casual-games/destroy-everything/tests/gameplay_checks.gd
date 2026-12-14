@@ -603,7 +603,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==4 and game.eater_view.region_picker.item_count==3, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==4 and game.eater_view.region_picker.item_count==4, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -627,7 +627,12 @@ func _run() -> void:
 	expedition_run.actors.clear()
 	expedition_run.add_actor(expedition_run.pos+Vector2(200,0),52,1000,2)
 	expedition_run._kill(0)
-	check(expedition_run.won and expedition_run.expedition_clears==2, "second boss completes expedition")
+	check(expedition_run.expedition_pending and not expedition_run.won and expedition_run.expedition_clears==2, "second boss opens harbor intermission")
+	check(expedition_run.advance_expedition(1) and expedition_run.region==2 and expedition_run.map_size==Vector2(2400,1700), "third expedition sector expands map")
+	expedition_run.actors.clear()
+	expedition_run.add_actor(expedition_run.pos+Vector2(200,0),52,1450,2)
+	expedition_run._kill(0)
+	check(expedition_run.won and expedition_run.expedition_clears==3, "third boss completes expedition")
 	var expedition_reward: Dictionary = expedition_run.settle(expedition_save)
 	check(expedition_reward.chest and expedition_save.eater_expedition_wins==1 and expedition_run.settle(expedition_save).is_empty(), "expedition victory rewards settle once")
 	expedition_run.start_expedition(136)
@@ -637,7 +642,7 @@ func _run() -> void:
 	check(expedition_run.extract_expedition() and not expedition_run.extract_expedition(), "early extraction allowed only once")
 	check(expedition_run.settle(expedition_save).chest and expedition_save.eater_expedition_wins==1, "extraction banks loot but not campaign victory")
 	game._open_eater()
-	game.eater_view.region_picker.select(2)
+	game.eater_view.region_picker.select(3)
 	game.eater_view._start()
 	game.eater_view.run.actors.clear()
 	game.eater_view.run.add_actor(game.eater_view.run.pos+Vector2(200,0),52,850,2)
@@ -647,6 +652,38 @@ func _run() -> void:
 	game.eater_view._choose(1)
 	check(game.eater_view.run.region==1 and game.eater_view.field.visible and game.eater_view.run.running, "expedition UI advances into next arena")
 	game.eater_view._leave()
+	var harbor_run = load("res://core/world_eater.gd").new()
+	harbor_run.start(140,2)
+	var harbor_trucks := 0
+	var harbor_structures := 0
+	for actor in harbor_run.actors:
+		if actor.kind==6:
+			harbor_trucks += 1
+		elif actor.kind==3:
+			harbor_structures += 1
+	check(harbor_trucks==4 and harbor_structures==8 and harbor_run.map_size==Vector2(2400,1700), "harbor expands world with mobile cargo and eight structures")
+	harbor_run.actors.clear()
+	harbor_run.add_actor(Vector2(100,580),34,115,6,0)
+	harbor_run.tick(0.05,Vector2.ZERO)
+	check(harbor_run.actors[0].p.x>100.0, "cargo truck moves along lane")
+	harbor_run._kill(0)
+	check(harbor_run.cargo_destroyed==1 and harbor_run.contract_progress()==1 and harbor_run.mass==7, "cargo truck grants objective and loot")
+	harbor_run.actors.clear()
+	harbor_run.pos=Vector2(1200,850)
+	harbor_run.add_actor(harbor_run.pos+Vector2(200,0),52,1450,2)
+	harbor_run.boss_attack_cd=0.0
+	harbor_run._boss_tick(harbor_run.actors[0],0.01)
+	check(harbor_run.boss_pattern==5 and harbor_run.boss_warning>0, "harbor leviathan telegraphs shockwave ring")
+	harbor_run._boss_tick(harbor_run.actors[0],1.0)
+	check(harbor_run.hp==70, "shockwave damages player in ring")
+	harbor_run.hp=100
+	harbor_run.pos=harbor_run.boss_origin
+	harbor_run.boss_warning=0.1
+	harbor_run._boss_tick(harbor_run.actors[0],1.0)
+	check(harbor_run.hp==100, "shockwave safe center is safe")
+	harbor_run.start(141,0)
+	check(harbor_run.map_size==Vector2(1800,1300) and harbor_run.cargo_destroyed==0, "harbor reset restores original map")
+	check(game.eater_view.harbor_buildings.size()==3 and game.eater_view.harbor_art!=null and game.eater_view.cargo_art!=null, "five new harbor textures loaded")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

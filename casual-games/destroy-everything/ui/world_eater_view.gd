@@ -54,6 +54,9 @@ var expedition_best := 0
 var expedition_wins := 0
 var choice_heading: Label
 var reactor_art: Texture2D
+var harbor_art: Texture2D
+var cargo_art: Texture2D
+var harbor_buildings: Array[Texture2D] = []
 var reactor_buildings: Array[Texture2D] = []
 var sound_on := true
 var audio_bank: Dictionary = {}
@@ -90,7 +93,8 @@ func _ready() -> void:
 	region_picker.add_theme_font_size_override("font_size",18)
 	region_picker.add_item("Scrapyard")
 	region_picker.add_item("Reactor Complex")
-	region_picker.add_item("Expedition • 2 arenas")
+	region_picker.add_item("Cargo Harbor")
+	region_picker.add_item("Expedition • 3 arenas")
 	region_picker.item_selected.connect(_preview_region)
 	col.add_child(region_picker)
 	status = _label("",19)
@@ -169,6 +173,7 @@ func _ready() -> void:
 	_build_forms()
 	_build_enemies()
 	_build_reactor_art()
+	_build_harbor_art()
 	audio_player = AudioStreamPlayer.new()
 	audio_player.max_polyphony = 4
 	audio_player.volume_db = -13.0
@@ -184,15 +189,25 @@ func _build_reactor_art() -> void:
 		var source := '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><g stroke="#142638" stroke-width="6" stroke-linejoin="round"><path d="M36 68 128 24 220 68V191L128 237 36 191Z" fill="#30495d"/><path d="M36 68 128 112 220 68 128 24Z" fill="#718a9f"/><path d="M128 112V237M36 191 128 237 220 191" fill="none"/><path d="M54 95 108 122V198L54 171Z M148 122 202 95V171L148 198Z" fill="%s"/><path d="M88 64 128 45 168 64 128 83Z" fill="%s"/><path d="M54 132 108 159 M148 159 202 132" fill="none" stroke="#e8ffff" stroke-width="5"/><path d="M36 68 128 112 220 68" fill="none" stroke="#b5dcea"/></g></svg>' % [accent,accent]
 		reactor_buildings.append(Art.texture(source))
 
+func _build_harbor_art() -> void:
+	harbor_art = Art.texture('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><defs><linearGradient id="a" x2="0.9" y2="1"><stop stop-color="#f8c36c"/><stop offset="1" stop-color="#73473e"/></linearGradient><radialGradient id="b"><stop stop-color="#fffad5"/><stop offset=".5" stop-color="#ffad54"/><stop offset="1" stop-color="#cb5738"/></radialGradient></defs><g stroke="#192a39" stroke-width="8" stroke-linejoin="round"><path d="M75 91 160 25 245 91 267 208 212 285H108L53 208Z" fill="url(#a)"/><path d="M15 90 66 64 105 109 88 232 33 264 13 206Z M305 90 254 64 215 109 232 232 287 264 307 206Z" fill="#728491"/><path d="M25 108 73 91 82 121 32 146Z M295 108 247 91 238 121 288 146Z" fill="#ffd185"/><path d="M95 110 160 72 225 110 206 222 160 254 114 222Z" fill="#31465c"/><circle cx="160" cy="158" r="52" fill="url(#b)"/><path d="M121 55 160 13 199 55M31 175 66 157 57 210M289 175 254 157 263 210" stroke="#ffe0a2" fill="none"/></g></svg>')
+	cargo_art = Art.texture('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><g stroke="#172c3c" stroke-width="7" stroke-linejoin="round"><path d="M12 47H219L242 68 305 88V159H12Z" fill="#344c60"/><rect x="17" y="34" width="196" height="105" rx="8" fill="#b85b39"/><path d="M35 42V130M58 42V130M81 42V130M104 42V130M127 42V130M150 42V130M173 42V130M196 42V130" stroke="#df9563" stroke-width="5"/><path d="M222 59H264L300 93V139H222Z" fill="#e7b45b"/><path d="M240 69H262L287 95H240Z" fill="#90dbef"/><circle cx="57" cy="157" r="24" fill="#1e2b37"/><circle cx="182" cy="157" r="24" fill="#1e2b37"/><circle cx="270" cy="157" r="24" fill="#1e2b37"/><circle cx="57" cy="157" r="9" fill="#9bb3c1"/><circle cx="182" cy="157" r="9" fill="#9bb3c1"/><circle cx="270" cy="157" r="9" fill="#9bb3c1"/></g></svg>')
+	for i in range(3):
+		var accent: String = ["#d2934d","#538b9d","#8f8276"][i]
+		var source := '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><g stroke="#263641" stroke-width="5" stroke-linejoin="round"><path d="M20 88 126 27 236 84V184L126 241 20 183Z" fill="#344c58"/><path d="M20 88 126 145 236 84 126 27Z" fill="%s"/><path d="M126 145V241M36 103V178M57 114V189M78 126V201M99 137V212M146 144V218M168 132V207M190 120V196M212 108V184" stroke="#73919a" fill="none"/><path d="M20 88 126 145 236 84" fill="none" stroke="#d4d7be"/><path d="M62 64 126 101 194 64" fill="none" stroke="#ede2bf" stroke-width="4"/></g></svg>' % accent
+		harbor_buildings.append(Art.texture(source))
+
 func _preview_region(index: int) -> void:
 	if run.running:
 		return
-	run.start(123,0 if index==2 else index)
+	run.start(123,0 if index==3 else index)
 	run.running = false
 	run.settled = true
 	contract_label.text = say("Reactor: repair pads and dangerous energy vents.","Reaktor: Reparaturstationen und gefährliche Energiezonen.") if index==1 else say("Scrapyard: demolish buildings and hunt the Colossus.","Schrottplatz: Gebäude zerstören und den Koloss jagen.")
 	if index==2:
-		contract_label.text = say("Expedition: two bosses, one evolving build.","Expedition: zwei Bosse, ein wachsender Build.")
+		contract_label.text = say("Harbor: intercept supply trucks and dodge shockwaves.","Hafen: Versorgungstransporter abfangen und Schockwellen ausweichen.")
+	if index==3:
+		contract_label.text = say("Expedition: three bosses, one evolving build.","Expedition: drei Bosse, ein wachsender Build.")
 		stats.text = say("EXPEDITION BEST %d • WINS %d","EXPEDITIONSREKORD %d • SIEGE %d") % [expedition_best,expedition_wins]
 	else:
 		stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
@@ -201,7 +216,7 @@ func _preview_region(index: int) -> void:
 func _play_event_sound(kind: int) -> void:
 	if not sound_on or sound_delay>0.0:
 		return
-	var key := "explosive" if kind in [2,6,8] else "reward" if kind==5 else "metal" if kind==3 else "hit"
+	var key := "explosive" if kind in [2,6,8,9] else "reward" if kind==5 else "metal" if kind==3 else "hit"
 	audio_player.stream = audio_bank[key]
 	audio_player.play()
 	sound_delay = 0.085
@@ -249,9 +264,10 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	run.cancel()
 	region_picker.set_item_text(0,say("Scrapyard","Schrottplatz"))
 	region_picker.set_item_text(1,say("Reactor Complex","Reaktorkomplex"))
-	region_picker.set_item_text(2,say("Expedition • 2 arenas","Expedition • 2 Arenen"))
+	region_picker.set_item_text(2,say("Cargo Harbor","Frachthafen"))
+	region_picker.set_item_text(3,say("Expedition • 3 arenas","Expedition • 3 Arenen"))
 	region_picker.show()
-	run.start(123,0 if region_picker.selected==2 else region_picker.selected)
+	run.start(123,0 if region_picker.selected==3 else region_picker.selected)
 	run.running = false
 	visuals.clear()
 	debris.clear()
@@ -282,7 +298,7 @@ func _start() -> void:
 		if run.extract_expedition():
 			_finish()
 		return
-	if region_picker.selected==2:
+	if region_picker.selected==3:
 		run.start_expedition(int(Time.get_ticks_usec()))
 	else:
 		run.start(int(Time.get_ticks_usec()),region_picker.selected)
@@ -363,7 +379,7 @@ func _process(delta: float) -> void:
 	pulse_key = next_pulse
 	run.tick(delta,direction)
 	sound_delay = maxf(0.0,sound_delay-delta)
-	for kind in [8,6,2,5,3,0]:
+	for kind in [9,8,6,2,5,3,0]:
 		if run.events.any(func(e: Dictionary) -> bool: return int(e.kind)==kind):
 			_play_event_sound(kind)
 			break
@@ -372,7 +388,7 @@ func _process(delta: float) -> void:
 	for e in run.events:
 		if int(e.kind)==3:
 			damage_flash = 0.75
-		if not reduced and int(e.kind) in [2,3,6]:
+		if not reduced and int(e.kind) in [2,3,6,9]:
 			shake = maxf(shake,7.0 if int(e.kind)!=3 else 10.0)
 		if not reduced or int(e.kind) == 0:
 			if visuals.size() >= 40:
@@ -423,7 +439,7 @@ func _pulse() -> void:
 
 func _refresh() -> void:
 	status.text = say("%ds • MASS %d • SCORE %d","%ds • MASSE %d • PUNKTE %d") % [ceili(Rules.LIMIT-run.elapsed),run.mass,run.score]
-	stats.text = say("HP %d • Buildings %d/6 • %s","LP %d • Gebäude %d/6 • %s") % [ceili(run.hp),run.structures,say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else (say("BOSS ACTIVE","BOSS AKTIV") if run.boss_spawned else say("GROW & SURVIVE","WACHSEN & ÜBERLEBEN"))]
+	stats.text = say("HP %d • Buildings %d/%d • %s","LP %d • Gebäude %d/%d • %s") % [ceili(run.hp),run.structures,8 if run.region==2 else 6,say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else (say("BOSS ACTIVE","BOSS AKTIV") if run.boss_spawned else say("GROW & SURVIVE","WACHSEN & ÜBERLEBEN"))]
 	dash_button.disabled = not run.running or run.choosing or run.dash_cd>0
 	dash_button.text = say("DASH • READY","SPRINT • BEREIT") if run.dash_cd<=0 else say("DASH • %.1fs","SPRINT • %.1fs") % run.dash_cd
 	health.value = run.hp
@@ -433,12 +449,12 @@ func _refresh() -> void:
 	if show_boss:
 		boss_bar.max_value = run.boss_max_health
 		boss_bar.value = run.boss_health
-		boss_title.text = (say("REACTOR SENTINEL • PHASE %d/3","REAKTORWÄCHTER • PHASE %d/3") if run.region==1 else say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3")) % run.boss_phase
+		boss_title.text = (say("HARBOR LEVIATHAN • PHASE %d/3","HAFENLEVIATHAN • PHASE %d/3") if run.region==2 else say("REACTOR SENTINEL • PHASE %d/3","REAKTORWÄCHTER • PHASE %d/3") if run.region==1 else say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3")) % run.boss_phase
 		if run.boss_recover>0:
 			boss_title.text += say(" • EXPOSED"," • VERWUNDBAR")
 		elif run.boss_warning>0:
 			boss_title.text += say(" • DODGE"," • AUSWEICHEN")
-	var names := [say("DEMOLISH BUILDINGS","GEBÄUDE ZERSTÖREN"),say("SMASH OBJECTS","OBJEKTE ZERSTÖREN"),say("DEFEAT ENEMIES","GEGNER BESIEGEN"),say("COLLECT REPAIR CELLS","REPARATURZELLEN SAMMELN")]
+	var names := [say("DEMOLISH BUILDINGS","GEBÄUDE ZERSTÖREN"),say("SMASH OBJECTS","OBJEKTE ZERSTÖREN"),say("DEFEAT ENEMIES","GEGNER BESIEGEN"),say("COLLECT REPAIR CELLS","REPARATURZELLEN SAMMELN"),say("INTERCEPT CARGO TRUCKS","TRANSPORTER ABFANGEN")]
 	contract_label.text = say("CONTRACT COMPLETE • BOSS UNLOCKED","AUFTRAG ERFÜLLT • BOSS FREI") if run.contract_done else "%s %d/%d" % [names[run.contract],mini(run.contract_progress(),int(Rules.CONTRACT_GOALS[run.contract])),Rules.CONTRACT_GOALS[run.contract]]
 	if run.vault_until>0:
 		contract_label.text += say(" • VAULT %ds"," • TRESOR %ds") % ceili(run.vault_until-run.elapsed)
@@ -447,7 +463,7 @@ func _refresh() -> void:
 	if run.form>0:
 		status.text += " • MK %d" % (run.form+1)
 	if run.expedition:
-		status.text = say("SECTOR %d/2 • ","SEKTOR %d/2 • ") % (run.region+1)+status.text
+		status.text = say("SECTOR %d/3 • ","SEKTOR %d/3 • ") % (run.region+1)+status.text
 	if run.event_left>0:
 		contract_label.text = (say("METEOR STORM","METEORITENSTURM") if run.event_type==0 else say("GOLD RUSH","GOLDRAUSCH"))+" %ds" % ceili(run.event_left)+" • "+contract_label.text
 	overdrive_button.disabled = not run.running or run.choosing or run.energy<100 or run.overdrive_left>0.0
@@ -485,7 +501,7 @@ func _choose(index: int) -> void:
 		pulse_button.show()
 		dash_button.show()
 		overdrive_button.show()
-		feedback.text = say("Sector 2: Reactor Complex","Sektor 2: Reaktorkomplex")
+		feedback.text = say("Sector 3: Cargo Harbor","Sektor 3: Frachthafen") if run.region==2 else say("Sector 2: Reactor Complex","Sektor 2: Reaktorkomplex")
 		_refresh()
 		field.queue_redraw()
 		set_process(true)
@@ -513,12 +529,12 @@ func _finish() -> void:
 		region_picker.hide()
 		field.hide()
 		choice_box.show()
-		choice_heading.text = say("SECTOR 1 CLEARED • SUPPLY DROP","SEKTOR 1 GESCHAFFT • NACHSCHUB")
+		choice_heading.text = say("SECTOR %d CLEARED • SUPPLY DROP","SEKTOR %d GESCHAFFT • NACHSCHUB") % (run.region+1)
 		var options := [say("REPAIR • +40 HP","REPARATUR • +40 LP"),say("HEAVY AMMO • +12 damage","SCHWERE MUNITION • +12 Schaden"),say("TURBO • +38 speed","TURBO • +38 Tempo")]
 		for i in range(3):
 			choice_buttons[i].text = options[i]
 		start_button.text = say("EXTRACT • BANK LOOT","EXTRAHIEREN • BEUTE SICHERN")
-		status.text = say("COLOSSUS DEFEATED!","KOLOSS BESIEGT!")
+		status.text = say("SENTINEL DEFEATED!","WÄCHTER BESIEGT!") if run.region==1 else say("COLOSSUS DEFEATED!","KOLOSS BESIEGT!")
 		stats.text = say("MASS %d • SCORE %d","MASSE %d • PUNKTE %d") % [run.mass,run.score]
 		feedback.text = say("Choose supplies and continue, or secure your loot now.","Nachschub wählen und weiterkämpfen oder Beute jetzt sichern.")
 		return
@@ -526,7 +542,7 @@ func _finish() -> void:
 	field.show()
 	region_picker.show()
 	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
-	status.text = say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.expedition_clears>0 and run.hp>0 else say("RUN OVER","RUN BEENDET")
+	status.text = say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
 	if not result_sent:
 		result_sent = true
 		round_ended.emit()
@@ -556,24 +572,24 @@ func _draw_field() -> void:
 		camera += Vector2(sin(run.elapsed*79.0),cos(run.elapsed*61.0))*shake
 	field.draw_rect(Rect2(Vector2.ZERO,field.size),Color("#142d36"))
 	field.draw_set_transform(camera,0,Vector2.ONE*zoom)
-	field.draw_rect(Rect2(Vector2.ZERO,Rules.MAP),Color("#202d47") if run.region==1 else Color("#293d42"))
+	field.draw_rect(Rect2(Vector2.ZERO,run.map_size),Color("#334754") if run.region==2 else Color("#202d47") if run.region==1 else Color("#293d42"))
 	if ground_art != null:
-		field.draw_texture_rect(ground_art,Rect2(Vector2.ZERO,Rules.MAP),false,Color(0.8,0.9,0.9,0.45))
+		field.draw_texture_rect(ground_art,Rect2(Vector2.ZERO,run.map_size),false,Color(0.8,0.9,0.9,0.45))
 	if run.region==0:
 		# Roads and industrial yards give the scrolling map distinct silhouettes.
 		for y in [535,770]:
-			field.draw_rect(Rect2(0,y,Rules.MAP.x,90),Color("#344952"))
-			for x in range(20,int(Rules.MAP.x),95):
+			field.draw_rect(Rect2(0,y,run.map_size.x,90),Color("#344952"))
+			for x in range(20,int(run.map_size.x),95):
 				field.draw_rect(Rect2(x,y+43,44,4),Color("#b4a779"))
 		for x in [565,1190]:
-			field.draw_rect(Rect2(x,0,80,Rules.MAP.y),Color("#344952"))
-			for y in range(20,int(Rules.MAP.y),95):
+			field.draw_rect(Rect2(x,0,80,run.map_size.y),Color("#344952"))
+			for y in range(20,int(run.map_size.y),95):
 				field.draw_rect(Rect2(x+39,y,4,44),Color("#b4a779"))
-	else:
-		for x in range(0,int(Rules.MAP.x),150):
-			field.draw_line(Vector2(x,0),Vector2(x,Rules.MAP.y),Color(0.28,0.65,0.90,0.14),2)
-		for y in range(0,int(Rules.MAP.y),150):
-			field.draw_line(Vector2(0,y),Vector2(Rules.MAP.x,y),Color(0.28,0.65,0.90,0.14),2)
+	elif run.region==1:
+		for x in range(0,int(run.map_size.x),150):
+			field.draw_line(Vector2(x,0),Vector2(x,run.map_size.y),Color(0.28,0.65,0.90,0.14),2)
+		for y in range(0,int(run.map_size.y),150):
+			field.draw_line(Vector2(0,y),Vector2(run.map_size.x,y),Color(0.28,0.65,0.90,0.14),2)
 		for at in run.vent_centers:
 			var hot := run.vent_clock>=3.0
 			var warning := run.vent_clock>=2.0
@@ -587,12 +603,28 @@ func _draw_field() -> void:
 			field.draw_arc(at,32,0,TAU,32,Color("#82ffc1"),3,true)
 			field.draw_rect(Rect2(at+Vector2(-5,-19),Vector2(10,38)),Color("#c6ffe0"))
 			field.draw_rect(Rect2(at+Vector2(-19,-5),Vector2(38,10)),Color("#c6ffe0"))
+	else:
+		for y in [580,1120]:
+			field.draw_rect(Rect2(0,y-58,run.map_size.x,116),Color("#48575b"))
+			for x in range(30,int(run.map_size.x),115):
+				field.draw_rect(Rect2(x,y-2,58,4),Color("#e4c47f"))
+		for x in range(0,int(run.map_size.x),200):
+			field.draw_line(Vector2(x,0),Vector2(x,run.map_size.y),Color(0.7,0.83,0.86,0.09),2)
+		for y in [64,run.map_size.y-64]:
+			field.draw_rect(Rect2(0,y-16,run.map_size.x,32),Color("#34647a"))
+			for x in range(30,int(run.map_size.x),85):
+				field.draw_rect(Rect2(x,y-4,38,8),Color("#e0aa63"))
 	for meteor in run.meteors:
 		var at: Vector2 = meteor.p
 		field.draw_circle(at,125.0,Color(1.0,0.3,0.12,0.23))
 		field.draw_arc(at,125.0,0,TAU,36,Color("#ffac66"),4,true)
 		field.draw_arc(at,125.0*(1.0-float(meteor.left)/1.1),0,TAU,36,Color("#ffdc99"),3,true)
 	if run.boss_warning>0:
+		if run.boss_pattern in [5,6]:
+			for r in range(96,271,14):
+				field.draw_arc(run.boss_origin,float(r),0,TAU,48,Color(1.0,0.48,0.16,0.23),14,true)
+			field.draw_arc(run.boss_origin,90.0,0,TAU,48,Color("#a9ffce"),4,true)
+			field.draw_arc(run.boss_origin,270.0,0,TAU,48,Color("#ffbc72"),5,true)
 		if run.boss_pattern in [3,4]:
 			var beam := Vector2.from_angle(run.beam_angle)*650.0
 			field.draw_line(run.boss_origin-beam,run.boss_origin+beam,Color(0.8,0.3,1.0,0.25),50,true)
@@ -606,13 +638,13 @@ func _draw_field() -> void:
 			field.draw_circle(run.boss_aim,extent,Color(0.96,0.22,0.14,0.23))
 			field.draw_arc(run.boss_aim,extent,0,TAU,48,Color("#ff765e"),5,true)
 			field.draw_arc(run.boss_aim,extent*(1.0-run.boss_warning/0.95),0,TAU,48,Color("#ffd38b"),4,true)
-		if run.boss_pattern in [1,2]:
-			var count := 12 if run.boss_pattern==2 else 8
+		if run.boss_pattern in [1,2,6]:
+			var count := 12 if run.boss_pattern in [2,6] else 8
 			var angle := (run.boss_aim-run.boss_origin).angle()
 			for i in range(count):
 				var direction := Vector2.from_angle(angle+float(i)*TAU/float(count))
 				field.draw_line(run.boss_origin+direction*56.0,run.boss_origin+direction*420.0,Color(1.0,0.47,0.22,0.50),4,true)
-	field.draw_rect(Rect2(Vector2.ZERO,Rules.MAP),Color("#e9b86c"),false,5)
+	field.draw_rect(Rect2(Vector2.ZERO,run.map_size),Color("#e9b86c"),false,5)
 	for a in run.actors:
 		var at: Vector2 = a.p
 		var r: float = a.r
@@ -625,10 +657,20 @@ func _draw_field() -> void:
 			tex = reactor_buildings[int(a.art)%3]
 		elif run.region==1 and kind==2:
 			tex = reactor_art
+		if run.region==2 and kind==3 and harbor_buildings.size()==3:
+			tex = harbor_buildings[int(a.art)%3]
+		elif run.region==2 and kind==2:
+			tex = harbor_art
+		elif kind==6:
+			tex = cargo_art
 		var tint := Color("#ffc276") if kind==1 and int(a.art)==2 else Color("#da9bff") if kind==1 and int(a.art)==1 else Color.WHITE
 		if kind==2 and run.boss_phase==3:
 			tint = Color("#ffb18a")
-		_sprite(tex,at,r*2.7,tint)
+		if kind==6 and tex!=null:
+			field.draw_texture_rect(tex,Rect2(at-Vector2(r*1.7,r),Vector2(r*3.4,r*2)),false,tint)
+			field.draw_arc(at,r*1.6,0,TAU,24,Color("#ffe08c"),2,true)
+		else:
+			_sprite(tex,at,r*2.7,tint)
 		if kind==2 and run.boss_recover>0:
 			field.draw_arc(at,r*1.35,0,TAU,32,Color("#a8ffd2"),4,true)
 		if kind==4 or kind==5:
@@ -676,6 +718,9 @@ func _draw_field() -> void:
 			field.draw_polyline(line,Color(0.75,0.7,1.0,alpha),6,true)
 		elif int(e.kind)==0:
 			field.draw_line(e.from,at,Color(0.45,0.9,1,alpha),4,true)
+		elif int(e.kind)==9:
+			field.draw_arc(at,extent*(1.1-alpha*0.45),0,TAU,48,Color(1.0,0.67,0.22,alpha),18,true)
+			field.draw_arc(at,90.0,0,TAU,48,Color(0.6,1.0,0.75,alpha),4,true)
 		elif int(e.kind)==8:
 			field.draw_line(e.from,at,Color(0.69,0.35,1.0,alpha*0.5),50,true)
 			field.draw_line(e.from,at,Color(0.9,0.92,1.0,alpha),10,true)
@@ -706,11 +751,11 @@ func _draw_field() -> void:
 	field.draw_rect(Rect2(map_pos,map_size),Color(0.04,0.10,0.15,0.85))
 	field.draw_rect(Rect2(map_pos,map_size),Color("#7194a1"),false,1.5)
 	for a in run.actors:
-		if int(a.kind) in [2,3,4,5]:
-			field.draw_circle(map_pos+Vector2(a.p)/Rules.MAP*map_size,4.0 if int(a.kind)==4 else 3.0,Color("#ff785a") if int(a.kind)==2 else Color("#fff18a") if int(a.kind)==4 else Color("#dbb171"))
+		if int(a.kind) in [2,3,4,5,6]:
+			field.draw_circle(map_pos+Vector2(a.p)/run.map_size*map_size,4.0 if int(a.kind)==4 else 3.0,Color("#ff785a") if int(a.kind)==2 else Color("#fff18a") if int(a.kind)==4 else Color("#dbb171"))
 	for pad in run.repair_pads:
-		field.draw_circle(map_pos+pad/Rules.MAP*map_size,3.0,Color("#84ffc1"))
-	field.draw_circle(map_pos+run.pos/Rules.MAP*map_size,3.5,Color("#93ffe3"))
+		field.draw_circle(map_pos+pad/run.map_size*map_size,3.0,Color("#84ffc1"))
+	field.draw_circle(map_pos+run.pos/run.map_size*map_size,3.5,Color("#93ffe3"))
 	if pointer != -2:
 		field.draw_circle(touch_origin,56,Color(0.6,0.85,1,0.16))
 		field.draw_circle(touch_origin+stick*44,20,Color(0.65,0.9,1,0.65))
@@ -721,7 +766,7 @@ func _draw_objective_arrow() -> void:
 	var color := Color("#ffd978")
 	var best_distance := INF
 	for actor in run.actors:
-		if int(actor.kind) not in [2,4] or float(actor.hp)<=0:
+		if int(actor.kind) not in [2,4,6] or float(actor.hp)<=0:
 			continue
 		var distance := run.pos.distance_squared_to(actor.p)
 		if int(actor.kind)==2:
