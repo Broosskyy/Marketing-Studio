@@ -10,6 +10,9 @@ var generated_objects: Array[Texture2D] = []
 var generated_rewards: Array[Texture2D] = []
 var expansion_art: Array[Texture2D] = []
 var extra_fx_art: Array[Texture2D] = []
+var junk_art: Array[Texture2D] = []
+var reward_fx2_art: Array[Texture2D] = []
+const JUNK_EXTRA = [["Car door",18,2,2],["Engine block",19,3,3],["Toolbox",20,2,2],["Dumpster",21,3,3]]
 const RevealAura = preload("res://ui/reveal_aura.gd")
 var gear_art: Array[Texture2D] = []
 var chest_art: Array[Texture2D] = []
@@ -140,6 +143,8 @@ func _ready() -> void:
 	generated_rewards = GeneratedArt.load_set(GeneratedArt.REWARDS, GeneratedArt.REWARD_NAMES)
 	expansion_art = GeneratedArt.load_set(GeneratedArt.EXPANSION, GeneratedArt.EXPANSION_NAMES)
 	extra_fx_art = GeneratedArt.load_set(GeneratedArt.EXTRA_FX, GeneratedArt.EXTRA_FX_NAMES)
+	junk_art = GeneratedArt.load_set(GeneratedArt.JUNK_VARIANTS, GeneratedArt.JUNK_NAMES)
+	reward_fx2_art = GeneratedArt.load_set(GeneratedArt.REWARD_FX2, GeneratedArt.REWARD_FX2_NAMES)
 	_build_icons()
 	for slot in range(3):
 		for tier in range(4):
@@ -338,7 +343,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.17"
+	settings_dialog.title = "Settings • V0.18"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -365,6 +370,8 @@ func _ready() -> void:
 	fx = RewardFX.new()
 	fx.sprite_art = GeneratedArt.load_set(GeneratedArt.EFFECTS, GeneratedArt.FX_NAMES)
 	fx.sprite_art.append_array(extra_fx_art)
+	for index in range(1,4):
+		fx.sprite_art.append(reward_fx2_art[index])
 	add_child(fx)
 	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fx.enabled = data.effects
@@ -432,7 +439,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.17  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.18  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -817,6 +824,8 @@ func _reveal_chest_texture(tier: int) -> Texture2D:
 		return expansion_art[2]
 	if tier == 3:
 		return expansion_art[3]
+	if tier == 2:
+		return reward_fx2_art[0]
 	return chest_art[1]
 
 func _open_earned_chest() -> void:
@@ -948,10 +957,10 @@ func _open_collection() -> void:
 		collection_grid.remove_child(child)
 		child.queue_free()
 	var unlocked := 0
-	for id in range(30):
+	for id in range(34):
 		var is_boss := (id >= 20 and id < 25) or id == 29
-		var world := 5 if id >= 25 else (id - 20 if is_boss else int(id / 4))
-		var spec: Array = ITEMS[world][(id - 25) % 4 if id >= 25 and not is_boss else id % 4]
+		var world := 0 if id >= 30 else (5 if id >= 25 else (id - 20 if is_boss else int(id / 4)))
+		var spec: Array = JUNK_EXTRA[id - 30] if id >= 30 else ITEMS[world][(id - 25) % 4 if id >= 25 and not is_boss else id % 4]
 		var count := _collection_count(id)
 		var card := VBoxContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -968,7 +977,7 @@ func _open_collection() -> void:
 		card.add_child(picture)
 		card.add_child(_label((BOSS_NAMES[world] if is_boss else String(spec[0])) if count > 0 else "???", 14))
 		card.add_child(_label("x%d" % count if count > 0 else "Locked", 13))
-	collection_summary.text = tr("%d / 30 discovered") % unlocked
+	collection_summary.text = tr("%d / 34 discovered") % unlocked
 	_popup(collection_dialog, Vector2i(530, 620))
 
 func _weapon_swing(at: Vector2) -> void:
@@ -1112,6 +1121,7 @@ func _build_icons() -> void:
 	for source in Art.WINTER_OBJECTS:
 		icons.append(Art.texture(source))
 	boss_icons.append(Art.texture(Art.WINTER_BOSS))
+	icons.append_array(junk_art)
 	for source in Art.WEAPONS:
 		weapon_icons.append(Art.texture(source))
 
@@ -1160,6 +1170,8 @@ func _new_board() -> void:
 	world_art.texture = background_cache[world]
 	for i in range(blocks.size()):
 		var spec: Array = ITEMS[world][(i + int(data.stage)) % 4]
+		if world == 0 and int(data.stage) >= 2 and int(i / 4) % 2 == 1:
+			spec = JUNK_EXTRA[(i + int(data.stage)) % 4]
 		item_specs[i] = spec
 		var boss := int(data.stage) % 5 == 0 and i == blocks.size() - 1
 		hp[i] = base + int(spec[2]) - 1 + (base * 3 + 4 if boss else 0)
@@ -1233,7 +1245,8 @@ func _mega_blast() -> void:
 	Store.daily_record(data, 2, _day())
 	dirty = true
 	var center: Vector2 = board.get_global_rect().get_center() - fx.global_position
-	fx.play_sprite(1, center, 250, 0.55)
+	fx.play_sprite(9, center, 260, 0.55)
+	fx.play_sprite(1, center, 220, 0.45)
 	fx.celebrate(tr("MEGA BLAST!"), tr("All objects take damage"), Color("#ffb85c"))
 	var damage := maxi(2, int(data.power) * 2 + Hero.bonus(data.hero, 1))
 	for i in range(hp.size()):
@@ -1276,7 +1289,10 @@ func _finish_board() -> void:
 	var bonus := 50 * int(data.stage) * (1 + int(data.prestige))
 	_credit(bonus)
 	var old_world := _world()
+	var previous_level := Hero.level(data.hero)
 	Hero.earn(data.hero, 25, true)
+	if Hero.level(data.hero) > previous_level:
+		fx.play_sprite(10, board.get_global_rect().get_center() - fx.global_position, 140, 0.65)
 	Pass.earn(data.destroyer_pass, 20)
 	data.stage = mini(1000, data.stage + 1)
 	Hero.record_stage(data.hero, int(data.stage))
@@ -1290,6 +1306,8 @@ func _finish_board() -> void:
 func _collection_id(i: int) -> int:
 	var boss := int(data.stage) % 5 == 0 and i == blocks.size() - 1
 	var world := _world()
+	if world == 0 and not boss and int(item_specs[i][1]) >= 18:
+		return 30 + int(item_specs[i][1]) - 18
 	if world == 5:
 		return 29 if boss else 25 + (i + int(data.stage)) % 4
 	return 20 + world if boss else world * 4 + (i + int(data.stage)) % 4
@@ -1344,6 +1362,7 @@ func _destroy(i: int) -> void:
 	reward_summary.text = "+%s  •  %d %s" % [_short_number(reward_coins), reward_count, tr("objects")]
 	var material := _material(int(spec[1]))
 	if material == "explosive":
+		fx.play_sprite(8, at, 110, 0.70)
 		fx.play_sprite(1, at, 132, 0.42)
 	elif combo % 5 == 0:
 		fx.play_sprite(2 if material == "crystal" else 0, at, 86, 0.30)

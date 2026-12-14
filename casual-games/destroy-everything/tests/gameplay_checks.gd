@@ -22,7 +22,7 @@ func _run() -> void:
 	TranslationServer.set_locale("en")
 	game._new_board()
 	game._refresh()
-	check(game.remaining == 20 and game.icons.size() == 18, "initial board and artwork")
+	check(game.remaining == 20 and game.icons.size() == 22, "initial board and artwork")
 	var art_ok := true
 	for texture in game.icons:
 		if texture == null:
@@ -256,7 +256,7 @@ func _run() -> void:
 	check(game.ui_icons.size() == 6 and game.power_button.icon != null and game.loot_nav_button.icon != null, "illustrated HUD and actions")
 	check(game.generated_objects.size() == 4 and game.icons[0] == game.generated_objects[0] and game.icons[3] == game.generated_objects[3], "real generated junkyard artwork in gameplay")
 	check(game.generated_rewards.size() == 4 and game.chest_art[0] == game.generated_rewards[0] and game.pass_button.icon == game.generated_rewards[2], "generated reward art in menus")
-	check(game.fx.sprite_art.size() == 8, "eight actual VFX sprites loaded")
+	check(game.fx.sprite_art.size() == 11, "eleven actual VFX sprites loaded")
 	game.fx.enabled = true
 	for i in range(20):
 		game.fx.play_sprite(1, Vector2(100,100), 132, 0.42)
@@ -269,8 +269,21 @@ func _run() -> void:
 	check(game.fx.sprites.is_empty(), "effects setting disables sprite effects")
 	check(game.expansion_art.size() == 4 and game.icons[8] == game.expansion_art[0] and game.icons[9] == game.expansion_art[1], "generated factory sprites used")
 	check(game._reveal_chest_texture(1) == game.expansion_art[2] and game._reveal_chest_texture(3) == game.expansion_art[3], "rare and legendary chest art selected after roll")
-	check(game._reveal_chest_texture(0) == game.chest_art[1] and game._reveal_chest_texture(2) == game.chest_art[1], "generic chest fallback")
+	check(game._reveal_chest_texture(0) == game.chest_art[1] and game._reveal_chest_texture(2) == game.reward_fx2_art[0], "common and epic chest reveal art")
 	check(game.fx.sprite_art[5] == game.extra_fx_art[1] and game.fx.sprite_art[6] == game.extra_fx_art[2], "critical and coin effects wired")
+	game.data.stage = 2
+	game._new_board()
+	var variants_ok := true
+	for i in range(4,8):
+		var art_id: int = int(game.item_specs[i][1])
+		if art_id < 18 or art_id >= 22 or game._collection_id(i) != 30 + art_id - 18 or game.blocks[i].artwork != game.icons[art_id]:
+			variants_ok = false
+	check(variants_ok, "four new junkyard objects have stable collection IDs")
+	check(game._collection_id(0) == 2, "original junkyard collection ID retained")
+	game._open_collection()
+	check(game.collection_grid.get_child_count() == 34, "expanded collection contains 34 entries")
+	game.collection_dialog.hide()
+	check(game.fx.sprite_art[8] == game.reward_fx2_art[1] and game.fx.sprite_art[9] == game.reward_fx2_art[2] and game.fx.sprite_art[10] == game.reward_fx2_art[3], "smoke shockwave and levelup sprites wired")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

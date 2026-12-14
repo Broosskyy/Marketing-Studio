@@ -168,7 +168,14 @@ const GERMAN = {
 	"LOOT": "BEUTE",
 	"objects": "Objekte",
 	"Settings • V0.14": "Einstellungen • V0.14",
-	"V0.14  •  Local test  •  Purchases disabled": "V0.14 • Lokaler Test • Käufe deaktiviert"
+	"V0.14  •  Local test  •  Purchases disabled": "V0.14 • Lokaler Test • Käufe deaktiviert",
+	"Car door": "Autotür",
+	"Engine block": "Motorblock",
+	"Toolbox": "Werkzeugkiste",
+	"Dumpster": "Müllcontainer",
+	"%d / 34 discovered": "%d / 34 entdeckt",
+	"Settings • V0.18": "Einstellungen • V0.18",
+	"V0.18  •  Local test  •  Purchases disabled": "V0.18 • Lokaler Test • Käufe deaktiviert"
 }
 
 static func install() -> void:
