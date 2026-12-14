@@ -822,6 +822,8 @@ func _refresh() -> void:
 		contract_label.text += say(" • VENTS OFF %ds"," • ENERGIEZONEN AUS %ds") % ceili(run.vent_shutdown)
 	elif run.cargo_jam>0:
 		contract_label.text += say(" • CARGO SLOW %ds"," • LKW LANGSAM %ds") % ceili(run.cargo_jam)
+	if run.fusions!=0:
+		stats.text += say(" • FUSIONS %d"," • FUSIONEN %d") % (int(run.has_fusion(Rules.FUSION_ARC))+int(run.has_fusion(Rules.FUSION_SIEGE))+int(run.has_fusion(Rules.FUSION_CYCLONE)))
 	if run.combo>=3:
 		stats.text += " • x%d" % run.combo
 	if run.form>0:
@@ -844,10 +846,16 @@ func _show_choices() -> void:
 	dash_button.hide()
 	overdrive_button.hide()
 	set_process(false)
-	var german_names := ["Plasma-Fächer • 3 Ziele","Kettenblitz • springt zwischen Zielen","Schwere Munition • +12 Schaden","Reparatur • +40 LP","Turbo • +Tempo","Impuls sofort laden","Orbit-Klingen • Nahbereich","Raketen • Flächenschaden"]
-	var english_names := ["Plasma spread • 3 targets","Chain lightning • jumps between targets","Heavy rounds • +12 damage","Repair • +40 HP","Turbo • faster movement","Recharge pulse now","Orbit blades • close range","Rockets • splash damage"]
+	var german_names := ["Plasma-Fächer • 3 Ziele","Kettenblitz • springt zwischen Zielen","Schwere Munition • +12 Schaden","Reparatur • +40 LP","Turbo • +Tempo","Impuls sofort laden","Orbit-Klingen • Nahbereich","Raketen • Flächenschaden","FUSION: Ionensturm\n4 Ziele • 3 Blitzsprünge","FUSION: Belagerungsraketen\nGrößere Explosionen • Gebäudebonus","FUSION: Klingenzyklon\nSchnellere Klingen • größerer Radius"]
+	var english_names := ["Plasma spread • 3 targets","Chain lightning • jumps between targets","Heavy rounds • +12 damage","Repair • +40 HP","Turbo • faster movement","Recharge pulse now","Orbit blades • close range","Rockets • splash damage","FUSION: Ion storm\n4 targets • 3 chain jumps","FUSION: Siege rockets\nLarger blasts • structure bonus","FUSION: Blade cyclone\nFaster blades • wider radius"]
+	var icons := ["plasma","lightning","critical","repair","exhaust","pulse","orbit","rocket","lightning","rocket","orbit"]
 	for i in range(3):
-		choice_buttons[i].text = german_names[run.offers[i]] if german else english_names[run.offers[i]]
+		var id: int = run.offers[i]
+		choice_buttons[i].text = german_names[id] if german else english_names[id]
+		choice_buttons[i].icon = null
+		AtlasSkin.icon(choice_buttons[i],icons[id],40)
+		Art.action(choice_buttons[i],Color("#e9bf65") if id>=8 else Color("#bf98f0"))
+		choice_buttons[i].add_theme_font_size_override("font_size",22)
 	feedback.text = say("Choose one upgrade. Time paused.","Wähle ein Upgrade. Zeit pausiert.")
 
 func _choose(index: int) -> void:
@@ -872,6 +880,7 @@ func _choose(index: int) -> void:
 		field.queue_redraw()
 		set_process(true)
 		return
+	var selected: int = run.offers[index] if index>=0 and index<run.offers.size() else -1
 	if not run.choose(index):
 		return
 	choice_box.hide()
@@ -879,7 +888,7 @@ func _choose(index: int) -> void:
 	pulse_button.show()
 	dash_button.show()
 	overdrive_button.show()
-	feedback.text = say("Upgrade equipped!","Upgrade aktiv!")
+	feedback.text = say("Weapon fusion active!","Waffenfusion aktiv!") if selected>=8 else say("Upgrade equipped!","Upgrade aktiv!")
 	set_process(true)
 
 func _finish() -> void:
@@ -901,6 +910,8 @@ func _finish() -> void:
 		var options := [say("REPAIR • +40 HP","REPARATUR • +40 LP"),say("HEAVY AMMO • +12 damage","SCHWERE MUNITION • +12 Schaden"),say("TURBO • +38 speed","TURBO • +38 Tempo")]
 		for i in range(3):
 			choice_buttons[i].text = options[i]
+			choice_buttons[i].icon = null
+			Art.action(choice_buttons[i],Color("#bf98f0"))
 		start_button.text = say("EXTRACT • BANK LOOT","EXTRAHIEREN • BEUTE SICHERN")
 		status.text = say("SENTINEL DEFEATED!","WÄCHTER BESIEGT!") if run.region==1 else say("COLOSSUS DEFEATED!","KOLOSS BESIEGT!")
 		stats.text = say("MASS %d • SCORE %d","MASSE %d • PUNKTE %d") % [run.mass,run.score]
@@ -1193,9 +1204,11 @@ func _draw_field() -> void:
 		field.draw_circle(run.pos,run.radius*1.7,Color(0.9,0.46,1.0,0.20))
 		field.draw_arc(run.pos,run.radius*1.6,run.elapsed*4.0,run.elapsed*4.0+TAU*0.82,36,Color("#edb2ff"),5,true)
 	if run.orbit_blades:
-		for i in range(3):
-			var angle := run.elapsed*4.0+float(i)*TAU/3.0
-			var at := run.pos+Vector2.from_angle(angle)*(run.radius+44.0)
+		var cyclone: bool = run.has_fusion(Rules.FUSION_CYCLONE)
+		var blades := 5 if cyclone else 3
+		for i in range(blades):
+			var angle := run.elapsed*(6.0 if cyclone else 4.0)+float(i)*TAU/float(blades)
+			var at := run.pos+Vector2.from_angle(angle)*(run.radius+(84.0 if cyclone else 44.0))
 			if not reduced:
 				_fx_direction("orbit",at,angle+PI*0.5,50.0)
 			field.draw_circle(at,10.0,Color("#95f5ff"))
@@ -1239,14 +1252,14 @@ func _draw_field() -> void:
 			var from: Vector2 = e.from
 			var line: PackedVector2Array = [from,from.lerp(at,0.33)+Vector2(8,-12),from.lerp(at,0.66)+Vector2(-8,12),at]
 			field.draw_polyline(line,Color(0.75,0.7,1.0,alpha),6,true)
-			if e.get("fx","")=="orbit":
-				_fx("orbit",at,55.0,alpha)
+			if e.get("fx","") in ["orbit","cyclone"]:
+				_fx("orbit",at,75.0 if e.get("fx","")=="cyclone" else 55.0,alpha)
 			elif e.get("fx","")=="dash":
 				_fx_direction("exhaust",from,(from-at).angle(),80.0,alpha)
 			else:
 				_fx_direction("lightning",(from+at)*0.5,(at-from).angle(),minf(from.distance_to(at),180.0),alpha)
 		elif int(e.kind)==0:
-			field.draw_line(e.from,at,Color(0.45,0.9,1,alpha),4,true)
+			field.draw_line(e.from,at,Color(1.0,0.85,0.4,alpha) if e.get("fx","")=="arc" else Color(0.45,0.9,1,alpha),6 if e.get("fx","")=="arc" else 4,true)
 			if not reduced:
 				var origin: Vector2 = e.from
 				var heading := (at-origin).angle()

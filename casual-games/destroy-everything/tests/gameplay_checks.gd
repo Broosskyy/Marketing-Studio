@@ -933,6 +933,60 @@ func _run() -> void:
 	check(career_model.advance_expedition(0) and career_model.loadout==3 and career_model.loadout_applied and career_model.expedition_elites==1 and career_model.expedition_stations==2,"expedition carries kit and career activity")
 	game.eater_view.set_career(career_save.eater_career)
 	check(game.eater_view.loadout_picker.item_count==4 and not game.eater_view.loadout_picker.is_item_disabled(3),"unlocked starting kits available in picker")
+	var fusion = load("res://core/world_eater.gd").new()
+	fusion.start(491,0)
+	check(fusion.available_fusions().is_empty(),"weapon fusion needs prerequisites")
+	fusion.choosing=true
+	fusion.offers.assign([8,2,3])
+	check(not fusion.choose(0) and fusion.fusions==0,"invalid fusion rejected")
+	fusion.weapon=3
+	fusion.orbit_blades=true
+	fusion.rocket_launcher=true
+	check(fusion.available_fusions()==[8,9,10],"all three weapon recipes recognized")
+	fusion.choose(0)
+	check(fusion.has_fusion(1) and not fusion.available_fusions().has(8),"ion storm acquired only once")
+	fusion.actors.clear()
+	for i in range(5):
+		fusion.add_actor(fusion.pos+Vector2(70+i*60,0),20,500,0)
+	fusion._attack()
+	var damaged := 0
+	for actor in fusion.actors:
+		if actor.hp<500:
+			damaged+=1
+	check(damaged==5,"evolved plasma hits four targets and chains onward")
+	fusion.choosing=true
+	fusion.offers.assign([9,10,2])
+	check(fusion.choose(0) and fusion.has_fusion(2),"siege fusion equipped")
+	fusion.actors.clear()
+	fusion.orbit_cd=100.0
+	fusion.rocket_cd=0.0
+	fusion.add_actor(fusion.pos+Vector2(250,0),20,500,3)
+	fusion.add_actor(fusion.pos+Vector2(390,0),20,500,0)
+	fusion._aux_weapons(0.01)
+	check(fusion.actors[0].hp<460.0 and fusion.actors[1].hp<500.0 and fusion.rocket_cd==1.8,"siege rocket deals structure bonus and wider splash")
+	fusion.choosing=true
+	fusion.offers.assign([10,2,3])
+	check(fusion.choose(0) and fusion.fusions==7,"all three fusions can coexist")
+	fusion.actors.clear()
+	fusion.orbit_cd=0
+	fusion.rocket_cd=100
+	fusion.add_actor(fusion.pos+Vector2(115,0),20,500,1)
+	fusion._aux_weapons(0.01)
+	check(fusion.actors[0].hp<500.0 and fusion.orbit_cd==0.32,"cyclone extends range and attack speed")
+	fusion.start_expedition(492)
+	fusion.weapon=3
+	fusion.orbit_blades=true
+	fusion.fusions=5
+	fusion.expedition_pending=true
+	fusion.expedition_clears=1
+	fusion.running=false
+	check(fusion.advance_expedition(0) and fusion.fusions==5,"expedition carries acquired weapon fusions")
+	fusion.start(493,0)
+	fusion.weapon=3
+	fusion.mass=12
+	fusion.actors.clear()
+	fusion._step(0.01,Vector2.ZERO)
+	check(fusion.fusions==0 and fusion.choosing and fusion.offers.size()==3 and fusion.offers.has(8),"new run resets fusions and guarantees available evolution choice")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

@@ -84,6 +84,10 @@ var energy := 0
 var overdrive_left := 0.0
 var orbit_blades := false
 var rocket_launcher := false
+const FUSION_ARC = 1
+const FUSION_SIEGE = 2
+const FUSION_CYCLONE = 4
+var fusions := 0
 var orbit_cd := 0.0
 var rocket_cd := 0.0
 var event_type := 0
@@ -183,6 +187,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	overdrive_left = 0.0
 	orbit_blades = false
 	rocket_launcher = false
+	fusions = 0
 	orbit_cd = 0.0
 	rocket_cd = 0.0
 	event_type = rng.randi_range(0,1)
@@ -246,7 +251,7 @@ func advance_expedition(choice: int) -> bool:
 	if not expedition or not expedition_pending or running or settled or hp<=0 or choice<0 or choice>2:
 		return false
 	# Carry the entire earned build to the next arena. Reset local threats and mission clocks.
-	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"kit":loadout,"kit_applied":loadout_applied}
+	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions}
 	var seed_value := rng.randi()
 	var next_region := region+1
 	start(seed_value,next_region)
@@ -268,6 +273,7 @@ func advance_expedition(choice: int) -> bool:
 	energy = int(carry.energy)
 	orbit_blades = bool(carry.orbit)
 	rocket_launcher = bool(carry.rocket)
+	fusions = int(carry.fusions)
 	next_upgrade = int(carry.next_upgrade)
 	match choice:
 		0: hp = minf(100.0,hp+40.0)
@@ -461,20 +467,35 @@ func activate_overdrive() -> bool:
 	_event(pos,radius*3.0,5)
 	return true
 
+func has_fusion(flag: int) -> bool:
+	return (fusions & flag)!=0
+
+func available_fusions() -> Array[int]:
+	var result: Array[int] = []
+	if (weapon & 3)==3 and not has_fusion(FUSION_ARC):
+		result.append(8)
+	if rocket_launcher and (weapon & 1)!=0 and not has_fusion(FUSION_SIEGE):
+		result.append(9)
+	if orbit_blades and (weapon & 2)!=0 and not has_fusion(FUSION_CYCLONE):
+		result.append(10)
+	return result
+
 func _aux_weapons(dt: float) -> void:
 	orbit_cd -= dt
 	rocket_cd -= dt
 	if orbit_blades and orbit_cd<=0.0:
-		orbit_cd = 0.45
+		var cyclone := has_fusion(FUSION_CYCLONE)
+		orbit_cd = 0.32 if cyclone else 0.45
 		for a in actors:
-			if int(a.kind)!=5 and float(a.hp)>0 and pos.distance_to(a.p)<radius+65.0+float(a.r)*0.4:
-				_damage_actor(a,damage*0.7)
-				_event(a.p,30,4,pos,"orbit")
+			if int(a.kind)!=5 and float(a.hp)>0 and pos.distance_to(a.p)<radius+(105.0 if cyclone else 65.0)+float(a.r)*0.4:
+				_damage_actor(a,damage*(0.90 if cyclone else 0.7))
+				_event(a.p,40 if cyclone else 30,4,pos,"cyclone" if cyclone else "orbit")
 	if rocket_launcher and rocket_cd<=0.0:
-		rocket_cd = 2.2
+		var siege := has_fusion(FUSION_SIEGE)
+		rocket_cd = 1.8 if siege else 2.2
 		var target := Vector2.ZERO
 		var found := false
-		var nearest := 370.0
+		var nearest := 450.0 if siege else 370.0
 		for a in actors:
 			if int(a.kind)==5 or float(a.hp)<=0:
 				continue
@@ -484,10 +505,11 @@ func _aux_weapons(dt: float) -> void:
 				target = a.p
 				found = true
 		if found:
-			_event(target,90,6,pos,"rocket")
+			var blast_radius := 155.0 if siege else 110.0
+			_event(target,blast_radius,6,pos,"siege" if siege else "rocket")
 			for a in actors:
-				if int(a.kind)!=5 and float(a.hp)>0 and target.distance_to(a.p)<110.0:
-					_damage_actor(a,damage*1.35)
+				if int(a.kind)!=5 and float(a.hp)>0 and target.distance_to(a.p)<blast_radius:
+					_damage_actor(a,damage*(1.9 if siege else 1.35)*(1.25 if siege and int(a.kind) in [2,3,6] else 1.0))
 
 func _world_event(dt: float) -> void:
 	if not event_started and elapsed>=24.0 and elapsed<40.0:
@@ -535,19 +557,28 @@ func _attack() -> void:
 		var aa: Dictionary = actors[a]
 		var bb: Dictionary = actors[b]
 		return pos.distance_squared_to(aa.p) - (4500.0 if int(aa.kind) in [1,2] else 0.0) < pos.distance_squared_to(bb.p) - (4500.0 if int(bb.kind) in [1,2] else 0.0))
-	var count := mini(candidates.size(), 3 if (weapon & 1)!=0 else 1)
+	var arc := has_fusion(FUSION_ARC)
+	var count := mini(candidates.size(), 4 if arc else 3 if (weapon & 1)!=0 else 1)
 	var origin := pos
+	var arc_hit: Array[int] = []
+	# Direct plasma targets are reserved first, so evolved arcs seek new targets.
+	if arc:
+		for i in range(count):
+			arc_hit.append(candidates[i])
 	for i in range(count):
-		var a: Dictionary = actors[candidates[i]]
-		_damage_actor(a,damage * (0.75 if (weapon & 1)!=0 else 1.0))
-		_event(a.p,36,0,origin)
+		var target_index: int = candidates[i]
+		var a: Dictionary = actors[target_index]
+		if float(a.hp)<=0:
+			continue
+		_damage_actor(a,damage * (0.95 if arc else 0.75 if (weapon & 1)!=0 else 1.0))
+		_event(a.p,42 if arc else 36,0,origin,"arc" if arc else "")
 		if (weapon & 2)!=0:
-			var previous: int = candidates[i]
-			for jump in range(2):
+			var visited: Array[int] = [target_index]
+			for jump in range(3 if arc else 2):
 				var nearest := -1
-				var distance := 155.0 * 155.0
+				var distance := pow(200.0 if arc else 155.0,2)
 				for j in range(actors.size()):
-					if j == previous or j == candidates[i] or int(actors[j].kind)==5 or float(actors[j].hp) <= 0:
+					if visited.has(j) or (arc and arc_hit.has(j)) or int(actors[j].kind)==5 or float(actors[j].hp)<=0:
 						continue
 					var d := Vector2(actors[j].p).distance_squared_to(a.p)
 					if d < distance:
@@ -556,10 +587,12 @@ func _attack() -> void:
 				if nearest < 0:
 					break
 				var other: Dictionary = actors[nearest]
-				_damage_actor(other,damage * 0.7)
-				_event(other.p,36,4,a.p)
+				_damage_actor(other,damage*(0.85 if arc else 0.7))
+				_event(other.p,46 if arc else 36,4,a.p,"arc" if arc else "")
 				a = other
-				previous = nearest
+				visited.append(nearest)
+				if arc:
+					arc_hit.append(nearest)
 
 func _damage_actor(a: Dictionary, amount: float) -> void:
 	var mitigation := (0.45 if boss_warning>0 else 1.65 if boss_recover>0 else 1.0) if int(a.kind)==2 else 1.0
@@ -908,15 +941,27 @@ func _step(dt: float, direction: Vector2) -> void:
 			pool.erase(6)
 		if rocket_launcher:
 			pool.erase(7)
-		for i in range(3):
+		var evolutions := available_fusions()
+		if not evolutions.is_empty():
+			offers.append(evolutions[rng.randi_range(0,evolutions.size()-1)])
+		while offers.size()<3:
 			var pick := rng.randi_range(0,pool.size()-1)
 			offers.append(pool[pick])
 			pool.remove_at(pick)
+		# Shuffle the three cards, including the guaranteed eligible fusion.
+		for i in range(2,0,-1):
+			var j := rng.randi_range(0,i)
+			var value: int = offers[i]
+			offers[i] = offers[j]
+			offers[j] = value
 
 func choose(index: int) -> bool:
 	if not choosing or not running or index < 0 or index >= offers.size():
 		return false
-	match offers[index]:
+	var upgrade: int = offers[index]
+	if upgrade>=8 and not available_fusions().has(upgrade):
+		return false
+	match upgrade:
 		0: weapon = weapon | 1
 		1: weapon = weapon | 2
 		2: damage += 12.0
@@ -925,6 +970,12 @@ func choose(index: int) -> bool:
 		5: pulse_cd = 0.0
 		6: orbit_blades = true
 		7: rocket_launcher = true
+		8: fusions |= FUSION_ARC
+		9: fusions |= FUSION_SIEGE
+		10: fusions |= FUSION_CYCLONE
+		_: return false
+	if upgrade>=8:
+		_event(pos,radius*3.0,5,Vector2.ZERO,"fusion")
 	choosing = false
 	return true
 
