@@ -18,6 +18,12 @@ var stats: Label
 var feedback: Label
 var health: ProgressBar
 var pulse_button: Button
+var dash_button: Button
+var dash_key := false
+var pulse_key := false
+var building_art: Array[Texture2D] = []
+var debris: Array[Dictionary] = []
+var fx_rng := RandomNumberGenerator.new()
 var start_button: Button
 var choice_box: VBoxContainer
 var choice_buttons: Array[Button] = []
@@ -95,12 +101,26 @@ func _ready() -> void:
 	pulse_button = _button("PULSE",Color("#6ccce9"))
 	pulse_button.custom_minimum_size.y = 60
 	pulse_button.pressed.connect(_pulse)
-	col.add_child(pulse_button)
+	var actions := HBoxContainer.new()
+	col.add_child(actions)
+	pulse_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.add_child(pulse_button)
+	dash_button = _button("DASH",Color("#e9ad58"))
+	dash_button.custom_minimum_size.y = 60
+	dash_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dash_button.pressed.connect(_dash)
+	actions.add_child(dash_button)
 	start_button = _button("START",Color("#7ad59f"))
 	start_button.custom_minimum_size.y = 58
 	start_button.pressed.connect(_start)
 	col.add_child(start_button)
+	_build_landmarks()
 	set_process(false)
+
+func _build_landmarks() -> void:
+	for palette in [["#665d61","#cf8c50","#ffd69b"],["#385a68","#6cb4c5","#c2f5ee"],["#4a465b","#9a8ec7","#e8cdf5"]]:
+		var source := '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><defs><linearGradient id="r" x2="0.8" y2="1"><stop stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient></defs><g stroke="#172632" stroke-width="5" stroke-linejoin="round"><path d="M22 83L119 24 218 75 218 170 120 222 22 169Z" fill="%s"/><path d="M22 83 120 140 218 75 119 24Z" fill="url(#r)"/><path d="M120 140V222L22 169V83Z" fill="#35414b"/><path d="M218 75V170L120 222V140Z" fill="#263741"/><path d="M43 101 43 150 66 164 66 114Z M83 124 83 172 105 185 105 137Z M139 149 139 196 166 181 166 135Z M181 123 181 171 201 159 201 111Z" fill="%s"/><path d="M65 82 119 50 176 80 120 112Z" fill="#304653"/><path d="M65 82 65 65 119 34 176 64 176 80 120 112Z" fill="#718996"/><path d="M91 67 119 50 147 66 120 83Z" fill="%s"/><path d="M23 83 120 140 218 75" stroke="%s" stroke-width="4" fill="none"/></g></svg>' % [palette[2],palette[1],palette[0],palette[1],palette[2],palette[2]]
+		building_art.append(Art.texture(source))
 
 func _label(value: String, extent: int) -> Label:
 	var label := Label.new()
@@ -127,6 +147,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	run.start(123)
 	run.running = false
 	visuals.clear()
+	debris.clear()
 	_reset_input()
 	show()
 	field.show()
@@ -134,9 +155,10 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	start_button.show()
 	start_button.text = say("START RUN","RUN STARTEN")
 	pulse_button.hide()
+	dash_button.hide()
 	status.text = say("90 seconds • defeat the arena boss","90 Sekunden • besiege den Arena-Boss")
 	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
-	feedback.text = say("Drag to move / WASD. Eat small objects, auto-fire at larger targets, dodge enemies and use Pulse.","Ziehen / WASD: bewegen. Kleine Objekte verschlingen, größere automatisch beschießen, Gegnern ausweichen und Impuls nutzen.")
+	feedback.text = say("Drag / WASD to move. Break buildings, eat debris, dash out of boss attacks.","Ziehen / WASD: bewegen. Gebäude zerlegen, Trümmer verschlingen, Bossangriffen ausweichen.")
 	health.value = 100
 	field.queue_redraw()
 	set_process(false)
@@ -145,9 +167,11 @@ func _start() -> void:
 	run.start(int(Time.get_ticks_usec()))
 	result_sent = false
 	visuals.clear()
+	debris.clear()
 	_reset_input()
 	start_button.hide()
 	pulse_button.show()
+	dash_button.show()
 	feedback.text = say("Move! Grow! Survive!","Bewegen! Wachsen! Überleben!")
 	set_process(true)
 	_refresh()
@@ -188,6 +212,14 @@ func _process(delta: float) -> void:
 		direction = Vector2.ZERO
 	if pointer == -2:
 		direction = Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
+	var next_dash := Input.is_physical_key_pressed(KEY_SHIFT)
+	var next_pulse := Input.is_physical_key_pressed(KEY_SPACE)
+	if next_dash and not dash_key:
+		run.dash()
+	if next_pulse and not pulse_key:
+		run.pulse()
+	dash_key = next_dash
+	pulse_key = next_pulse
 	run.tick(delta,direction)
 	for e in run.events:
 		if not reduced or int(e.kind) == 0:
@@ -196,11 +228,21 @@ func _process(delta: float) -> void:
 			var copy: Dictionary = e.duplicate()
 			copy.life = 0.32
 			visuals.append(copy)
+			if int(e.kind)==1 and not reduced:
+				_spawn_debris(e.p,float(e.r))
 	run.events.clear()
 	for i in range(visuals.size()-1,-1,-1):
 		visuals[i].life -= delta
 		if float(visuals[i].life) <= 0:
 			visuals.remove_at(i)
+	for i in range(debris.size()-1,-1,-1):
+		var part: Dictionary = debris[i]
+		part.life -= delta
+		part.p += Vector2(part.v)*delta
+		part.v = Vector2(part.v).move_toward(Vector2.ZERO,300.0*delta)
+		part.angle += float(part.spin)*delta
+		if float(part.life)<=0:
+			debris.remove_at(i)
 	_refresh()
 	field.queue_redraw()
 	if run.choosing:
@@ -208,13 +250,26 @@ func _process(delta: float) -> void:
 	elif not run.running:
 		_finish()
 
+func _spawn_debris(at: Vector2, extent: float) -> void:
+	for i in range(6):
+		if debris.size()>=72:
+			debris.pop_front()
+		var direction := Vector2.from_angle(fx_rng.randf_range(0,TAU))
+		debris.append({"p":at,"v":direction*fx_rng.randf_range(90,240),"life":0.65,"angle":fx_rng.randf_range(0,TAU),"spin":fx_rng.randf_range(-6,6),"r":clampf(extent*0.12,4,11),"color":Color("#b7c8ce") if i%2==0 else Color("#dcaa6a")})
+
+func _dash() -> void:
+	run.dash()
+	_refresh()
+
 func _pulse() -> void:
 	run.pulse()
 	_refresh()
 
 func _refresh() -> void:
 	status.text = say("%ds • MASS %d • SCORE %d","%ds • MASSE %d • PUNKTE %d") % [ceili(Rules.LIMIT-run.elapsed),run.mass,run.score]
-	stats.text = say("HP %d • %d destroyed • %s","LP %d • %d zerstört • %s") % [ceili(run.hp),run.destroyed,say("BOSS ACTIVE","BOSS AKTIV") if run.boss_spawned else say("GROW & SURVIVE","WACHSEN & ÜBERLEBEN")]
+	stats.text = say("HP %d • Buildings %d/6 • %s","LP %d • Gebäude %d/6 • %s") % [ceili(run.hp),run.structures,say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else (say("BOSS ACTIVE","BOSS AKTIV") if run.boss_spawned else say("GROW & SURVIVE","WACHSEN & ÜBERLEBEN"))]
+	dash_button.disabled = not run.running or run.choosing or run.dash_cd>0
+	dash_button.text = say("DASH • READY","SPRINT • BEREIT") if run.dash_cd<=0 else say("DASH • %.1fs","SPRINT • %.1fs") % run.dash_cd
 	health.value = run.hp
 	pulse_button.disabled = not run.running or run.choosing or run.pulse_cd > 0
 	pulse_button.text = say("PULSE • READY","IMPULS • BEREIT") if run.pulse_cd <= 0 else say("PULSE • %.1fs","IMPULS • %.1fs") % run.pulse_cd
@@ -224,9 +279,10 @@ func _show_choices() -> void:
 	field.hide()
 	choice_box.show()
 	pulse_button.hide()
+	dash_button.hide()
 	set_process(false)
-	var german_names := ["Plasma-Fächer • 3 Ziele","Kettenblitz • 2 Ziele","Schwere Munition • +12 Schaden","Reparatur • +40 LP","Turbo • +Tempo","Impuls sofort laden"]
-	var english_names := ["Plasma spread • 3 targets","Chain lightning • 2 targets","Heavy rounds • +12 damage","Repair • +40 HP","Turbo • faster movement","Recharge pulse now"]
+	var german_names := ["Plasma-Fächer • 3 Ziele","Kettenblitz • springt zwischen Zielen","Schwere Munition • +12 Schaden","Reparatur • +40 LP","Turbo • +Tempo","Impuls sofort laden"]
+	var english_names := ["Plasma spread • 3 targets","Chain lightning • jumps between targets","Heavy rounds • +12 damage","Repair • +40 HP","Turbo • faster movement","Recharge pulse now"]
 	for i in range(3):
 		choice_buttons[i].text = german_names[run.offers[i]] if german else english_names[run.offers[i]]
 	feedback.text = say("Choose one upgrade. Time paused.","Wähle ein Upgrade. Zeit pausiert.")
@@ -237,6 +293,7 @@ func _choose(index: int) -> void:
 	choice_box.hide()
 	field.show()
 	pulse_button.show()
+	dash_button.show()
 	feedback.text = say("Upgrade equipped!","Upgrade aktiv!")
 	set_process(true)
 
@@ -244,6 +301,7 @@ func _finish() -> void:
 	set_process(false)
 	_reset_input()
 	pulse_button.hide()
+	dash_button.hide()
 	start_button.show()
 	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
 	status.text = say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("RUN OVER","RUN BEENDET")
@@ -273,13 +331,22 @@ func _draw_field() -> void:
 	camera = field.size*0.5-run.pos*zoom
 	field.draw_rect(Rect2(Vector2.ZERO,field.size),Color("#142d36"))
 	field.draw_set_transform(camera,0,Vector2.ONE*zoom)
-	field.draw_rect(Rect2(Vector2.ZERO,Rules.MAP),Color("#27474b"))
+	field.draw_rect(Rect2(Vector2.ZERO,Rules.MAP),Color("#293d42"))
 	if ground_art != null:
 		field.draw_texture_rect(ground_art,Rect2(Vector2.ZERO,Rules.MAP),false,Color(0.8,0.9,0.9,0.45))
-	for x in range(0,int(Rules.MAP.x),120):
-		field.draw_line(Vector2(x,0),Vector2(x,Rules.MAP.y),Color(0.7,0.9,0.8,0.10),2)
-	for y in range(0,int(Rules.MAP.y),120):
-		field.draw_line(Vector2(0,y),Vector2(Rules.MAP.x,y),Color(0.7,0.9,0.8,0.10),2)
+	# Roads and industrial yards give the scrolling map distinct silhouettes.
+	for y in [535,770]:
+		field.draw_rect(Rect2(0,y,Rules.MAP.x,90),Color("#344952"))
+		for x in range(20,int(Rules.MAP.x),95):
+			field.draw_rect(Rect2(x,y+43,44,4),Color("#b4a779"))
+	for x in [565,1190]:
+		field.draw_rect(Rect2(x,0,80,Rules.MAP.y),Color("#344952"))
+		for y in range(20,int(Rules.MAP.y),95):
+			field.draw_rect(Rect2(x+39,y,4,44),Color("#b4a779"))
+	if run.boss_warning>0:
+		field.draw_circle(run.boss_aim,135.0,Color(0.96,0.22,0.14,0.23))
+		field.draw_arc(run.boss_aim,135.0,0,TAU,48,Color("#ff765e"),5,true)
+		field.draw_arc(run.boss_aim,135.0*(1.0-run.boss_warning/0.95),0,TAU,48,Color("#ffd38b"),4,true)
 	field.draw_rect(Rect2(Vector2.ZERO,Rules.MAP),Color("#e9b86c"),false,5)
 	for a in run.actors:
 		var at: Vector2 = a.p
@@ -288,8 +355,10 @@ func _draw_field() -> void:
 		if not Rect2(-Vector2.ONE*100,field.size+Vector2.ONE*200).has_point(at*zoom+camera):
 			continue
 		field.draw_circle(at+Vector2(0,r*0.28),r*1.05,Color(0,0,0,0.28))
-		var tex: Texture2D = boss_art if kind == 2 else enemy_art if kind == 1 else props[int(a.art)%props.size()] if not props.is_empty() else null
+		var tex: Texture2D = building_art[int(a.art)%building_art.size()] if kind==3 and not building_art.is_empty() else boss_art if kind == 2 else enemy_art if kind == 1 else props[int(a.art)%props.size()] if not props.is_empty() else null
 		_sprite(tex,at,r*2.7)
+		if kind==3 and float(a.hp)<float(a.max_hp)*0.65:
+			field.draw_polyline(PackedVector2Array([at+Vector2(-r*0.6,-r*0.5),at+Vector2(0,-r*0.1),at+Vector2(-r*0.12,r*0.3),at+Vector2(r*0.48,r*0.63)]),Color("#17232c"),5,true)
 		if kind > 0 or float(a.hp)<float(a.max_hp):
 			field.draw_rect(Rect2(at+Vector2(-r,-r-12),Vector2(r*2,5)),Color("#342331"))
 			field.draw_rect(Rect2(at+Vector2(-r,-r-12),Vector2(r*2*clampf(float(a.hp)/float(a.max_hp),0,1),5)),Color("#f18b76") if kind>0 else Color("#81dfb4"))
@@ -302,13 +371,34 @@ func _draw_field() -> void:
 		var alpha := clampf(float(e.life)/0.32,0,1)
 		var at: Vector2 = e.p
 		var extent: float = e.r
-		if int(e.kind)==0:
+		if int(e.kind)==4:
+			var from: Vector2 = e.from
+			var line: PackedVector2Array = [from,from.lerp(at,0.33)+Vector2(8,-12),from.lerp(at,0.66)+Vector2(-8,12),at]
+			field.draw_polyline(line,Color(0.75,0.7,1.0,alpha),6,true)
+		elif int(e.kind)==0:
 			field.draw_line(e.from,at,Color(0.45,0.9,1,alpha),4,true)
 		elif int(e.kind)==2:
 			field.draw_arc(at,extent*(1.15-alpha*0.7),0,TAU,48,Color(0.5,0.95,1,alpha),5,true)
 		else:
 			_sprite(impact_art,at,extent*2.0,Color(1,0.8,0.6,alpha))
+	for part in debris:
+		var r: float = part.r
+		var center: Vector2 = part.p
+		var alpha := clampf(float(part.life)/0.65,0,1)
+		var points := PackedVector2Array()
+		for k in range(4):
+			points.append(center+Vector2.from_angle(float(part.angle)+k*TAU/4.0)*r)
+		field.draw_colored_polygon(points,Color(part.color,alpha))
 	field.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	# Small orientation map, not a clickable board.
+	var map_size := Vector2(104,75)
+	var map_pos := Vector2(field.size.x-map_size.x-8,8)
+	field.draw_rect(Rect2(map_pos,map_size),Color(0.04,0.10,0.15,0.85))
+	field.draw_rect(Rect2(map_pos,map_size),Color("#7194a1"),false,1.5)
+	for a in run.actors:
+		if int(a.kind)==2 or int(a.kind)==3:
+			field.draw_circle(map_pos+Vector2(a.p)/Rules.MAP*map_size,3.0,Color("#ff785a") if int(a.kind)==2 else Color("#dbb171"))
+	field.draw_circle(map_pos+run.pos/Rules.MAP*map_size,3.5,Color("#93ffe3"))
 	if pointer != -2:
 		field.draw_circle(touch_origin,56,Color(0.6,0.85,1,0.16))
 		field.draw_circle(touch_origin+stick*44,20,Color(0.65,0.9,1,0.65))

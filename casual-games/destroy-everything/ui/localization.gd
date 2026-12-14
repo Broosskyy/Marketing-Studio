@@ -238,7 +238,9 @@ const GERMAN = {
 	"CLASSIC / CONTINUE": "CLASSIC / FORTSETZEN",
 	"WORLD EATER • ACTION REBOOT": "WORLD EATER • ACTION-NEUSTART",
 	"Settings • V0.30": "Einstellungen • V0.30",
-	"V0.30  •  Local test  •  Purchases disabled": "V0.30 • Lokaler Test • Käufe deaktiviert"
+	"V0.30  •  Local test  •  Purchases disabled": "V0.30 • Lokaler Test • Käufe deaktiviert",
+	"Settings • V0.31": "Einstellungen • V0.31",
+	"V0.31  •  Local test  •  Purchases disabled": "V0.31 • Lokaler Test • Käufe deaktiviert"
 }
 
 static func install() -> void:

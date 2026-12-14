@@ -390,7 +390,7 @@ func _run() -> void:
 	check(game.Store.prestige_reset(paused_sample) and paused_sample.board_state.is_empty(), "prestige discards old board snapshot")
 	var eater = load("res://core/world_eater.gd").new()
 	eater.start(81)
-	check(eater.actors.size() == 65 and eater.running, "world eater populated free arena")
+	check(eater.actors.size() == 71 and eater.running, "world eater populated free arena")
 	var start_position: Vector2 = eater.pos
 	eater.tick(0.05,Vector2.RIGHT)
 	check(eater.pos.x > start_position.x, "world eater moves freely")
@@ -433,6 +433,34 @@ func _run() -> void:
 	check(game.eater_view.field.visible and not game.eater_view.choice_box.visible, "world eater returns to arena")
 	game.eater_view._leave()
 	check(not game.eater_view.visible and game.menu_layer.visible, "world eater returns to menu")
+	var demolition = load("res://core/world_eater.gd").new()
+	demolition.start(52)
+	var building_count := 0
+	for actor in demolition.actors:
+		if actor.kind == 3:
+			building_count += 1
+	check(building_count == 6, "six multi-part buildings in world")
+	demolition.actors.clear()
+	demolition.add_actor(demolition.pos+Vector2(100,0),58,20,3)
+	demolition.pulse()
+	demolition.tick(0.01,Vector2.ZERO)
+	check(demolition.structures == 1 and demolition.actors.size() == 4 and demolition.mass == 5, "building collapse creates four collectible moving pieces")
+	demolition.actors.clear()
+	demolition.add_actor(demolition.pos+Vector2(90,0),58,200,3)
+	var before_wall: Vector2 = demolition.pos
+	demolition._move_player(0.5,Vector2.RIGHT)
+	check(demolition.pos == before_wall, "solid building blocks movement")
+	check(demolition.dash() and not demolition.dash(), "dash cooldown prevents repeated invulnerability")
+	demolition.actors.clear()
+	demolition.add_actor(demolition.pos+Vector2(200,0),52,850,2)
+	demolition.boss_attack_cd = 0
+	demolition._boss_tick(demolition.actors[0],0.01)
+	check(demolition.boss_warning>0, "boss telegraphs target position")
+	demolition.dash_time = 0
+	var before_slam: float = demolition.hp
+	demolition._boss_tick(demolition.actors[0],1.0)
+	check(demolition.hp == before_slam-28 and demolition.boss_recover>0, "boss slam damage and recovery")
+	check(game.eater_view.building_art.size() == 3, "three original building textures loaded")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
