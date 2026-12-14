@@ -271,6 +271,17 @@ const GERMAN = {
 	"Equip two matching pieces for damage, three for extra coins.": "Zwei passende Teile für mehr Schaden, drei für zusätzliche Münzen.",
 	"Settings • V0.27": "Einstellungen • V0.27",
 	"V0.27  •  Local test  •  Purchases disabled": "V0.27 • Lokaler Test • Käufe deaktiviert",
+	"DAILY / WEEKLY MISSIONS": "TAGES- / WOCHENMISSIONEN",
+	"WEEKLY MISSIONS": "WOCHENMISSIONEN",
+	"Weekly missions • Monday UTC": "Wochenmissionen • Montag UTC",
+	"Resets Monday at 00:00 UTC": "Reset montags um 00:00 UTC",
+	"Smash 250 objects": "250 Objekte zerstören",
+	"Clear 15 stages": "15 Level abschließen",
+	"Use 20 special attacks": "20 Spezialangriffe einsetzen",
+	"Win 3 Destroyer Rush runs": "3 Destroyer-Rush-Runden gewinnen",
+	"+%d coins • +%d crystals • +1 chest • +100 XP": "+%d Münzen • +%d Kristalle • +1 Truhe • +100 EP",
+	"Settings • V0.28": "Einstellungen • V0.28",
+	"V0.28  •  Local test  •  Purchases disabled": "V0.28 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

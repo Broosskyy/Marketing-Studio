@@ -12,7 +12,7 @@ const MAX_COINS = 1000000000000
 static func defaults() -> Dictionary:
 	return {"version": 1, "coins": 0, "power": 1, "auto": 0, "stage": 1,
 		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "effects": true, "sound": true,
-		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults()}
+		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults()}
 
 static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -56,6 +56,7 @@ static func _read(path: String) -> Dictionary:
 			data.daily_claimed[i] = claimed[i] == true and data.daily_counts[i] >= DAILY_GOALS[i]
 	data.drone_paused = parsed.get("drone_paused", false) == true
 	data.board_state = clean_board(parsed.get("board_state", {}), int(data.stage))
+	data.weekly = clean_weekly(parsed.get("weekly", {}))
 	data.hero = Hero.clean(parsed.get("hero", {}))
 	data.destroyer_pass = DestroyerPass.clean(parsed.get("destroyer_pass", {}))
 	return data
@@ -193,6 +194,7 @@ static func daily_record(data: Dictionary, id: int, day: int) -> void:
 		return
 	daily_sync(data, day)
 	data.daily_counts[id] = mini(DAILY_GOALS[id], int(data.daily_counts[id]) + 1)
+	weekly_record(data, id, day)
 
 static func daily_claim(data: Dictionary, id: int, day: int) -> int:
 	if id < 0 or id >= 3 or day < int(data.daily_day):
@@ -204,3 +206,62 @@ static func daily_claim(data: Dictionary, id: int, day: int) -> int:
 	var before := int(data.coins)
 	data.coins = mini(MAX_COINS, before + int(DAILY_REWARDS[id]))
 	return int(data.coins) - before
+
+# Monday 00:00 UTC. Unix epoch day zero was Thursday.
+const WEEKLY_GOALS = [250, 15, 20, 3]
+const WEEKLY_COINS = [2500, 4000, 3000, 5000]
+const WEEKLY_CRYSTALS = [1, 2, 1, 3]
+
+static func weekly_defaults() -> Dictionary:
+	return {"week":-1, "counts":[0,0,0,0], "claimed":[false,false,false,false]}
+
+static func clean_weekly(raw: Variant) -> Dictionary:
+	var state := weekly_defaults()
+	if not raw is Dictionary:
+		return state
+	var week: Variant = raw.get("week", -1)
+	if not (week is int or week is float) or not is_finite(float(week)) or week < 0 or week > 100000000 or float(week) != floor(float(week)):
+		return state
+	state.week = int(week)
+	var counts: Variant = raw.get("counts", [])
+	var claimed: Variant = raw.get("claimed", [])
+	if counts is Array and counts.size() == WEEKLY_GOALS.size():
+		for i in range(WEEKLY_GOALS.size()):
+			var value: Variant = counts[i]
+			if (value is int or value is float) and is_finite(float(value)):
+				state.counts[i] = int(clampf(float(value), 0.0, float(WEEKLY_GOALS[i])))
+	if claimed is Array and claimed.size() == WEEKLY_GOALS.size():
+		for i in range(WEEKLY_GOALS.size()):
+			state.claimed[i] = claimed[i] == true and int(state.counts[i]) >= WEEKLY_GOALS[i]
+	return state
+
+static func week_for_day(day: int) -> int:
+	return -1 if day < 0 else int((day + 3) / 7)
+
+static func weekly_sync(data: Dictionary, day: int) -> bool:
+	var week := week_for_day(day)
+	if week <= int(data.weekly.week):
+		return false
+	data.weekly = weekly_defaults()
+	data.weekly.week = week
+	return true
+
+static func weekly_record(data: Dictionary, id: int, day: int) -> void:
+	if id < 0 or id >= WEEKLY_GOALS.size() or day < 0 or week_for_day(day) < int(data.weekly.week):
+		return
+	weekly_sync(data, day)
+	data.weekly.counts[id] = mini(WEEKLY_GOALS[id], int(data.weekly.counts[id]) + 1)
+
+static func weekly_claim(data: Dictionary, id: int, day: int) -> Dictionary:
+	if id < 0 or id >= WEEKLY_GOALS.size() or day < 0 or week_for_day(day) < int(data.weekly.week):
+		return {}
+	weekly_sync(data, day)
+	if data.weekly.claimed[id] or int(data.weekly.counts[id]) < WEEKLY_GOALS[id]:
+		return {}
+	data.weekly.claimed[id] = true
+	var before := int(data.coins)
+	data.coins = mini(MAX_COINS, before + WEEKLY_COINS[id])
+	Hero.add_crystals(data.hero, WEEKLY_CRYSTALS[id])
+	Hero.earn(data.hero, 100, true)
+	DestroyerPass.earn(data.destroyer_pass, 100)
+	return {"coins":int(data.coins) - before, "crystals":WEEKLY_CRYSTALS[id], "xp":100, "chests":1, "pass_xp":100}

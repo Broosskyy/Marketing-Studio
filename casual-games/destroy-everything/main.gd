@@ -75,6 +75,9 @@ const Localization = preload("res://ui/localization.gd")
 const DAILY_LABELS = ["Smash 30 objects", "Clear 3 stages", "Use 3 special attacks"]
 var daily_dialog: AcceptDialog
 var daily_rows: VBoxContainer
+var weekly_dialog: AcceptDialog
+var weekly_rows: VBoxContainer
+const WEEKLY_LABELS = ["Smash 250 objects", "Clear 15 stages", "Use 20 special attacks", "Win 3 Destroyer Rush runs"]
 const COLORS = [Color("#8ee7bb"), Color("#75c7ff"), Color("#ffc66b"), Color("#eea6ff"), Color("#ff8b87")]
 const WORLDS = ["Junkyard", "Crystal cave", "Robot factory", "Moon base", "Cosmic scrapyard", "Winter workshop"]
 # Each world has its own objects, hit points and value. The final slot of every
@@ -154,6 +157,7 @@ func _ready() -> void:
 	Localization.install()
 	TranslationServer.set_locale(data.language)
 	Store.daily_sync(data, _day())
+	Store.weekly_sync(data, _day())
 	sound_enabled = data.sound
 	generated_objects = GeneratedArt.load_set(GeneratedArt.OBJECTS, GeneratedArt.OBJECT_NAMES)
 	generated_rewards = GeneratedArt.load_set(GeneratedArt.REWARDS, GeneratedArt.REWARD_NAMES)
@@ -400,7 +404,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.27"
+	settings_dialog.title = "Settings • V0.28"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -493,7 +497,7 @@ func _build_menu() -> void:
 	var collection := _button("COLLECTION", _open_collection)
 	Art.action(collection, Color("#e7b969"))
 	column.add_child(collection)
-	var daily := _button("DAILY MISSIONS", _open_daily)
+	var daily := _button("DAILY / WEEKLY MISSIONS", _open_daily)
 	Art.action(daily, Color("#cf91ef"))
 	column.add_child(daily)
 	var season := _button("DESTROYER PASS", _open_pass)
@@ -510,7 +514,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.27  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.28  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -537,6 +541,14 @@ func _build_menu() -> void:
 	daily_rows = VBoxContainer.new()
 	daily_rows.add_theme_constant_override("separation", 14)
 	daily_dialog.add_child(daily_rows)
+	weekly_dialog = AcceptDialog.new()
+	weekly_dialog.title = "Weekly missions • Monday UTC"
+	weekly_dialog.ok_button_text = "Close"
+	add_child(weekly_dialog)
+	_style_dialog(weekly_dialog)
+	weekly_rows = VBoxContainer.new()
+	weekly_rows.add_theme_constant_override("separation", 6)
+	weekly_dialog.add_child(weekly_rows)
 
 func _day() -> int:
 	return int(Time.get_unix_time_from_system() / 86400.0)
@@ -555,7 +567,7 @@ func _open_daily() -> void:
 		dirty = true
 		_save()
 	_refresh_daily()
-	_popup(daily_dialog, Vector2i(530, 420))
+	_popup(daily_dialog, Vector2i(530, 490))
 
 func _refresh_daily() -> void:
 	for child in daily_rows.get_children():
@@ -568,6 +580,63 @@ func _refresh_daily() -> void:
 		Art.action(claim, Color("#e6bc69"))
 		claim.disabled = data.daily_claimed[i] or int(data.daily_counts[i]) < Store.DAILY_GOALS[i]
 		daily_rows.add_child(claim)
+	var weekly := _button("WEEKLY MISSIONS", _open_weekly)
+	Art.action(weekly, Color("#bd91ed"))
+	daily_rows.add_child(weekly)
+
+func _open_weekly() -> void:
+	daily_dialog.hide()
+	if Store.weekly_sync(data, _day()):
+		dirty = true
+		_save()
+	_refresh_weekly()
+	_popup(weekly_dialog, Vector2i(530, 650))
+
+func _refresh_weekly() -> void:
+	for child in weekly_rows.get_children():
+		weekly_rows.remove_child(child)
+		child.queue_free()
+	weekly_rows.add_child(_label("Resets Monday at 00:00 UTC", 16))
+	for i in range(Store.WEEKLY_GOALS.size()):
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", Art.panel(Color("#192c43"), Color("#bd91ed"), 12, 2))
+		weekly_rows.add_child(card)
+		var column := VBoxContainer.new()
+		card.add_child(column)
+		column.add_child(_label(tr(WEEKLY_LABELS[i]) + "  %d/%d" % [data.weekly.counts[i], Store.WEEKLY_GOALS[i]], 17))
+		var progress := ProgressBar.new()
+		progress.max_value = Store.WEEKLY_GOALS[i]
+		progress.value = int(data.weekly.counts[i])
+		progress.show_percentage = false
+		progress.custom_minimum_size.y = 10
+		column.add_child(progress)
+		column.add_child(_label(tr("+%d coins • +%d crystals • +1 chest • +100 XP") % [Store.WEEKLY_COINS[i], Store.WEEKLY_CRYSTALS[i]], 14))
+		var claim := _button("Claimed" if data.weekly.claimed[i] else "Claim", _claim_weekly.bind(i))
+		claim.custom_minimum_size.y = 40
+		claim.disabled = data.weekly.claimed[i] or int(data.weekly.counts[i]) < Store.WEEKLY_GOALS[i]
+		Art.action(claim, Color("#e6bc69"))
+		column.add_child(claim)
+	var back := _button("DAILY MISSIONS", _return_daily)
+	Art.action(back, Color("#79acd8"))
+	weekly_rows.add_child(back)
+
+func _return_daily() -> void:
+	weekly_dialog.hide()
+	_open_daily()
+
+func _claim_weekly(id: int) -> void:
+	var previous: Dictionary = data.duplicate(true)
+	var reward := Store.weekly_claim(data, id, _day())
+	if reward.is_empty():
+		_refresh_weekly()
+		return
+	if not Store.save_state(data):
+		data = previous
+		_refresh_weekly()
+		return
+	dirty = false
+	_refresh_weekly()
+	_refresh()
 
 func _claim_daily(id: int) -> void:
 	var previous: Dictionary = data.duplicate(true)
@@ -1181,6 +1250,8 @@ func _settle_rush() -> void:
 	var reward: Dictionary = rush_view.run.settle(data)
 	if reward.is_empty():
 		return
+	if rush_view.run.won:
+		Store.weekly_record(data, 3, _day())
 	if not Store.save_state(data):
 		data = previous
 		rush_view.report(tr("Save failed. No reward granted."), int(data.rush_best), int(data.rush_wins))
