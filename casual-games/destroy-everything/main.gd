@@ -400,7 +400,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.26"
+	settings_dialog.title = "Settings • V0.27"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -510,7 +510,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.26  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.27  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -836,6 +836,7 @@ func _refresh_hero() -> void:
 		content.add_child(art)
 		content.add_child(_label(tr("Empty") if tier < 0 else tr(Hero.RARITY[tier]), 14))
 		content.add_child(_label(_gear_bonus_text(slot, maxi(0,tier)) if tier >= 0 else "—", 13))
+	hero_rows.add_child(_equipment_set_panel())
 	inventory_stats = _label("", 16)
 	hero_rows.add_child(inventory_stats)
 	var filters := HBoxContainer.new()
@@ -914,6 +915,42 @@ func _equipped_badge(slot: int) -> PanelContainer:
 	column.add_child(_label(tr(Hero.SLOTS[slot]), 12))
 	column.add_child(_label("+" + str(Hero.bonus(data.hero, slot)) if tier >= 0 else "—", 13))
 	return card
+
+func _equipment_set_panel() -> PanelContainer:
+	var bonuses := Hero.set_bonuses(data.hero)
+	var active := int(bonuses.tier)
+	var panel := PanelContainer.new()
+	var accent := Color(LootArt.COLORS[active]) if active >= 0 else Color("#607d96")
+	panel.add_theme_stylebox_override("panel", Art.panel(Color("#192c43"), accent, 14, 2))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	panel.add_child(column)
+	column.add_child(_label("EQUIPMENT SETS", 20))
+	if active >= 0:
+		column.add_child(_illustrated_label(gear_art[active], tr(Hero.SET_NAMES[active]) + "  %d/3" % int(bonuses.pieces), 19))
+		column.add_child(_label(tr("+%d manual DMG • +%d special DMG") % [bonuses.damage, bonuses.special], 16))
+		column.add_child(_label(tr("+%d%% object coins") % int(bonuses.coins), 16))
+	else:
+		column.add_child(_label("No active set", 18))
+	column.add_child(_label("Equip two matching pieces for damage, three for extra coins.", 15))
+	for tier in range(Hero.SET_NAMES.size()):
+		var pieces := Hero.set_pieces(data.hero, tier)
+		var row := HBoxContainer.new()
+		column.add_child(row)
+		row.add_child(_badge_picture(gear_art[tier], 32))
+		var label := _label(tr(Hero.SET_NAMES[tier]) + "  %d/3" % pieces, 15)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.add_child(label)
+		var progress := ProgressBar.new()
+		progress.max_value = 3
+		progress.value = pieces
+		progress.show_percentage = false
+		progress.custom_minimum_size = Vector2(70, 12)
+		progress.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		progress.add_theme_stylebox_override("fill", Art.panel(Color(LootArt.COLORS[tier]), Color(LootArt.COLORS[tier]), 4))
+		row.add_child(progress)
+	return panel
 
 func _gear_bonus_text(slot: int, tier: int) -> String:
 	var amount: int = Hero.item_bonus(data.hero, slot, tier)
@@ -1514,7 +1551,7 @@ func _hit(i: int, automatic: bool) -> void:
 		if critical:
 			damage *= 3
 		# Weapons are earned through power upgrades, not purchased separately.
-		damage += _weapon_tier() + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5) + Hero.talent_bonus(data.hero, 0)
+		damage += _weapon_tier() + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5) + Hero.talent_bonus(data.hero, 0) + int(Hero.set_bonuses(data.hero).damage)
 	if precision:
 		damage *= 3
 	dirty = true
@@ -1587,7 +1624,7 @@ func _mega_blast() -> void:
 	fx.play_sprite(9, center, 260, 0.55)
 	fx.play_sprite(1, center, 220, 0.45)
 	fx.celebrate(tr("MEGA BLAST!"), tr("All objects take damage"), Color("#ffb85c"))
-	var damage := maxi(2, int(data.power) * 2 + Hero.bonus(data.hero, 1) + 2 * Hero.talent_bonus(data.hero, 0))
+	var damage := maxi(2, int(data.power) * 2 + Hero.bonus(data.hero, 1) + 2 * Hero.talent_bonus(data.hero, 0) + int(Hero.set_bonuses(data.hero).special))
 	for i in range(hp.size()):
 		if hp[i] <= 0:
 			continue
@@ -1614,7 +1651,7 @@ func _boss_buster() -> void:
 	charge = 0
 	Store.daily_record(data, 2, _day())
 	dirty = true
-	var damage := maxi(6, int(data.power) * 8 + Hero.bonus(data.hero, 1) + 2 * Hero.talent_bonus(data.hero, 0))
+	var damage := maxi(6, int(data.power) * 8 + Hero.bonus(data.hero, 1) + 2 * Hero.talent_bonus(data.hero, 0) + int(Hero.set_bonuses(data.hero).special))
 	hp[target] = maxi(0, hp[target] - damage)
 	_update_block(target)
 	fx.play_sprite(3, blocks[target].get_global_rect().get_center() - fx.global_position, 175, 0.50)
@@ -1708,7 +1745,7 @@ func _destroy(i: int) -> void:
 	var reward := 5 * int(data.stage) * multiplier * int(spec[3]) * (1 + int(data.prestige))
 	if int(data.stage) % 5 == 0 and i == blocks.size() - 1:
 		reward *= 5
-	reward += int(float(reward) * (Hero.bonus(data.hero, 2) + Hero.talent_bonus(data.hero, 2)) / 100.0)
+	reward += int(float(reward) * (Hero.bonus(data.hero, 2) + Hero.talent_bonus(data.hero, 2) + int(Hero.set_bonuses(data.hero).coins)) / 100.0)
 	_credit(reward)
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	var big := combo % 5 == 0 or reward >= 100
@@ -1782,7 +1819,7 @@ func _refresh() -> void:
 	if is_instance_valid(loot_nav_button):
 		loot_nav_button.text = tr("LOOT") + " %d" % int(data.hero.chests)
 	pass_button.text = "PASS %d" % Pass.unlocked(data.destroyer_pass)
-	weapon_label.text = tr("%s  •  %d DMG") % [tr(WEAPONS[tier]), int(data.power) + tier + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5) + Hero.talent_bonus(data.hero, 0)]
+	weapon_label.text = tr("%s  •  %d DMG") % [tr(WEAPONS[tier]), int(data.power) + tier + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5) + Hero.talent_bonus(data.hero, 0) + int(Hero.set_bonuses(data.hero).damage)]
 	mission_label.text = tr("Total smashed: %d") % data.broken
 	for goal in MILESTONES:
 		if int(data.broken) < int(goal):

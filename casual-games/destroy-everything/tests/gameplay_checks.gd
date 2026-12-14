@@ -204,6 +204,27 @@ func _run() -> void:
 	check(game.fx.fragments.is_empty() and game.fx.sparks.is_empty(), "reduced effects clears fragments")
 	var hero: Dictionary = game.Hero.defaults()
 	check(game.Hero.level(hero) == 1, "new character level one")
+	var set_hero: Dictionary = game.Hero.defaults()
+	check(game.Hero.set_bonuses(set_hero).tier == -1, "empty equipment has no set")
+	for slot in range(3):
+		game.Hero.earn(set_hero, 0, true)
+		game.Hero.open_chest(set_hero, 99, slot)
+	check(game.Hero.set_pieces(set_hero, 3) == 0, "owned unequipped pieces do not count")
+	game.Hero.equip(set_hero, 0, 3)
+	check(game.Hero.set_bonuses(set_hero).damage == 0, "single piece has no bonus")
+	game.Hero.equip(set_hero, 1, 3)
+	check(game.Hero.set_bonuses(set_hero).damage == 8 and game.Hero.set_bonuses(set_hero).special == 16 and game.Hero.set_bonuses(set_hero).coins == 0, "two Nova pieces grant damage only")
+	game.Hero.equip(set_hero, 2, 3)
+	check(game.Hero.set_bonuses(set_hero).coins == 20 and game.Hero.set_bonuses(set_hero).pieces == 3, "full Nova set grants coin bonus")
+	game.Hero.earn(set_hero, 0, true)
+	game.Hero.open_chest(set_hero, 0, 2)
+	game.Hero.equip(set_hero, 2, 0)
+	check(game.Hero.set_bonuses(set_hero).coins == 0 and game.Hero.set_bonuses(set_hero).damage == 8, "mixed set removes full bonus")
+	check(game.Hero.set_bonuses(game.Hero.clean(set_hero)).pieces == 2, "set derived from existing save")
+	check(game.Hero.set_pieces(set_hero, -1) == 0 and game.Hero.set_pieces(set_hero, 4) == 0, "invalid set IDs rejected")
+	var set_panel: PanelContainer = game._equipment_set_panel()
+	check(set_panel.get_child_count() == 1, "equipment set panel builds")
+	set_panel.free()
 	var talent_save: Dictionary = game.Store.defaults()
 	check(game.Hero.talent_points(talent_save.hero) == 0 and not game.Hero.spend_talent(talent_save.hero, 0), "talents require earned points")
 	game.Hero.earn(talent_save.hero, 5000)
@@ -470,6 +491,21 @@ func _run() -> void:
 	talent_hp = game.hp[0]
 	game._hit(0, true)
 	check(game.hp[0] == talent_hp - 3, "drone talent changes real board damage")
+	game.data = game.Store.defaults()
+	game.data.stage = 100
+	for slot in range(3):
+		game.Hero.earn(game.data.hero, 0, true)
+		game.Hero.open_chest(game.data.hero, 0, slot)
+		game.Hero.equip(game.data.hero, slot, 0)
+	game._new_board()
+	game.manual_hits = 0
+	var set_hp: int = game.hp[0]
+	game._hit(0, false)
+	check(game.hp[0] == set_hp - 5, "two piece damage applied to board")
+	game.charge = 12
+	set_hp = game.hp[0]
+	game._mega_blast()
+	check(game.hp[0] == set_hp - 8, "set special damage applied to board")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

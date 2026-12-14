@@ -261,6 +261,16 @@ const GERMAN = {
 	"BACK TO HERO": "ZURÜCK ZUM HELDEN",
 	"Settings • V0.26": "Einstellungen • V0.26",
 	"V0.26  •  Local test  •  Purchases disabled": "V0.26 • Lokaler Test • Käufe deaktiviert",
+	"Scrapper set": "Schrottsammler-Set",
+	"Titanium set": "Titanium-Set",
+	"Plasma set": "Plasma-Set",
+	"Nova set": "Nova-Set",
+	"EQUIPMENT SETS": "AUSRÜSTUNGSSETS",
+	"No active set": "Kein aktives Set",
+	"+%d manual DMG • +%d special DMG": "+%d Angriffsschaden • +%d Spezialschaden",
+	"Equip two matching pieces for damage, three for extra coins.": "Zwei passende Teile für mehr Schaden, drei für zusätzliche Münzen.",
+	"Settings • V0.27": "Einstellungen • V0.27",
+	"V0.27  •  Local test  •  Purchases disabled": "V0.27 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:
