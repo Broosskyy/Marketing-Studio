@@ -4,9 +4,14 @@ const LIMIT = 1000000000
 const KEYS = ["runs","bosses","elites","stations","expeditions","best_mass"]
 const KIT_NAMES = ["Standard","Scout","Bulwark","Engineer"]
 const KIT_NAMES_DE = ["Standard","Späher","Bastion","Techniker"]
+const MEDAL_REWARDS = [1000,750,1250,2500]
+const REGION_KEYS = ["runs","wins","elites","stations","best","expert_best","expert_wins"]
 
 static func defaults() -> Dictionary:
-	return {"runs":0,"bosses":0,"elites":0,"stations":0,"expeditions":0,"best_mass":0}
+	return {"runs":0,"bosses":0,"elites":0,"stations":0,"expeditions":0,"best_mass":0,"regions":[region_defaults(),region_defaults(),region_defaults()]}
+
+static func region_defaults() -> Dictionary:
+	return {"runs":0,"wins":0,"elites":0,"stations":0,"best":0,"expert_best":0,"expert_wins":0}
 
 static func clean(raw: Variant) -> Dictionary:
 	var result := defaults()
@@ -16,7 +21,57 @@ static func clean(raw: Variant) -> Dictionary:
 		var value: Variant = raw.get(key,0)
 		if (value is int or value is float) and is_finite(float(value)):
 			result[key] = int(clampf(float(value),0.0,float(LIMIT)))
+	var regions: Variant = raw.get("regions",[])
+	if regions is Array:
+		for i in range(mini(3,regions.size())):
+			if not regions[i] is Dictionary:
+				continue
+			for key in REGION_KEYS:
+				var value: Variant = regions[i].get(key,0)
+				if (value is int or value is float) and is_finite(float(value)):
+					result.regions[i][key] = int(clampf(float(value),0.0,float(LIMIT)))
 	return result
+
+static func expert_unlocked(profile: Dictionary, region: int) -> bool:
+	return region>=0 and region<3 and int(profile.regions[region].wins)>0
+
+static func medal_mask(stats: Dictionary) -> int:
+	return int(int(stats.wins)>=1) | (int(int(stats.stations)>=3)<<1) | (int(int(stats.elites)>=2)<<2) | (int(int(stats.expert_wins)>=1)<<3)
+
+static func medal_count(stats: Dictionary) -> int:
+	var count := 0
+	var mask := medal_mask(stats)
+	for i in range(4):
+		if (mask & (1<<i))!=0:
+			count += 1
+	return count
+
+static func record_region(profile: Dictionary, region: int, summary: Dictionary) -> Dictionary:
+	if region<0 or region>=3:
+		return {"coins":0,"medals":[]}
+	var stats: Dictionary = profile.regions[region]
+	var before := medal_mask(stats)
+	stats.runs = mini(LIMIT,int(stats.runs)+1)
+	stats.elites = mini(LIMIT,int(stats.elites)+maxi(0,int(summary.get("elites",0))))
+	stats.stations = mini(LIMIT,int(stats.stations)+maxi(0,int(summary.get("stations",0))))
+	var expert: bool = summary.get("expert",false)==true
+	var won: bool = summary.get("won",false)==true
+	if expert:
+		stats.expert_best = mini(LIMIT,maxi(int(stats.expert_best),int(summary.get("score",0))))
+		if won:
+			stats.expert_wins = mini(LIMIT,int(stats.expert_wins)+1)
+	else:
+		stats.best = mini(LIMIT,maxi(int(stats.best),int(summary.get("score",0))))
+		if won:
+			stats.wins = mini(LIMIT,int(stats.wins)+1)
+	var changed := medal_mask(stats) & ~before
+	var medals: Array[int] = []
+	var coins := 0
+	for i in range(4):
+		if (changed & (1<<i))!=0:
+			medals.append(i)
+			coins += int(MEDAL_REWARDS[i])
+	return {"coins":coins,"medals":medals}
 
 static func unlocked(profile: Dictionary, kit: int) -> bool:
 	match kit:

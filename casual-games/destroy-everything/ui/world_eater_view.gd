@@ -64,6 +64,7 @@ var camera := Vector2.ZERO
 var german := false
 var region_picker: OptionButton
 var loadout_picker: OptionButton
+var expert_toggle: CheckButton
 var career: Dictionary = Career.defaults()
 var expedition_best := 0
 var expedition_wins := 0
@@ -162,6 +163,11 @@ func _ready() -> void:
 	loadout_picker.get_popup().add_theme_font_size_override("font_size",22)
 	loadout_picker.item_selected.connect(_preview_loadout)
 	selection_row.add_child(loadout_picker)
+	expert_toggle = CheckButton.new()
+	expert_toggle.custom_minimum_size.y = 54
+	expert_toggle.add_theme_font_size_override("font_size",22)
+	expert_toggle.toggled.connect(func(_value: bool): _refresh_mastery_preview())
+	col.add_child(expert_toggle)
 	_refresh_loadouts()
 	var hud := PanelContainer.new()
 	hud.add_theme_stylebox_override("panel",Art.panel(Color("#142337"),Color("#58738c"),12))
@@ -509,6 +515,7 @@ func _preview_region(index: int) -> void:
 	if run.running:
 		return
 	result_card.hide()
+	_refresh_expert()
 	run.start(123,0 if index==3 else index)
 	run.running = false
 	run.settled = true
@@ -522,7 +529,7 @@ func _preview_region(index: int) -> void:
 		contract_label.text = say("Expedition: three bosses, one evolving build.","Expedition: drei Bosse, ein wachsender Build.")
 		stats.text = say("EXPEDITION BEST %d • WINS %d","EXPEDITIONSREKORD %d • SIEGE %d") % [expedition_best,expedition_wins]
 	else:
-		stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
+		_refresh_mastery_preview()
 	field.queue_redraw()
 
 func _play_event_sound(kind: int) -> void:
@@ -571,6 +578,7 @@ func _button(value: String, color: Color) -> Button:
 func set_career(profile: Dictionary) -> void:
 	career = Career.clean(profile)
 	_refresh_loadouts()
+	_refresh_expert()
 
 func _refresh_loadouts() -> void:
 	var selected := maxi(0,loadout_picker.selected)
@@ -581,6 +589,24 @@ func _refresh_loadouts() -> void:
 		loadout_picker.add_item(names[i] if unlocked else names[i]+" 🔒",i)
 		loadout_picker.set_item_disabled(i,not unlocked)
 	loadout_picker.select(selected if Career.unlocked(career,selected) else 0)
+
+func _refresh_expert() -> void:
+	var index := region_picker.selected
+	var unlocked := Career.expert_unlocked(career,index)
+	expert_toggle.visible = region_picker.visible and index<3 and index>=0
+	expert_toggle.disabled = not unlocked
+	if not unlocked:
+		expert_toggle.set_pressed_no_signal(false)
+	expert_toggle.text = say("EXPERT • +30% rewards","EXPERTE • +30% Belohnung") if unlocked else say("EXPERT • defeat boss first","EXPERTE • zuerst Boss besiegen")
+
+func _refresh_mastery_preview() -> void:
+	if run.running or not region_picker.visible:
+		return
+	var index := region_picker.selected
+	if index<0 or index>=3:
+		return
+	var record: Dictionary = career.regions[index]
+	stats.text = say("MEDALS %d/4 • BEST %d","MEDAILLEN %d/4 • REKORD %d") % [Career.medal_count(record),int(record.expert_best if expert_toggle.button_pressed else record.best)]
 
 func _preview_loadout(index: int) -> void:
 	var descriptions := [say("Balanced starting build","Ausgewogener Start"),say("+40 speed • −3 damage","+40 Tempo • −3 Schaden"),say("+10 damage • −35 speed","+10 Schaden • −35 Tempo"),say("Orbit blades • −5 damage","Orbit-Klingen • −5 Schaden")]
@@ -599,6 +625,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	region_picker.set_item_text(3,say("Expedition • 3 arenas","Expedition • 3 Arenen"))
 	region_picker.show()
 	loadout_picker.show()
+	_refresh_expert()
 	run.start(123,0 if region_picker.selected==3 else region_picker.selected)
 	run.running = false
 	visuals.clear()
@@ -640,12 +667,15 @@ func _start() -> void:
 		run.start_expedition(int(Time.get_ticks_usec()))
 	else:
 		run.start(int(Time.get_ticks_usec()),region_picker.selected)
+	if expert_toggle.button_pressed:
+		run.apply_expert(career)
 	run.apply_loadout(loadout_picker.selected,career)
 	field.show()
 	result_card.hide()
 	choice_box.hide()
 	region_picker.hide()
 	loadout_picker.hide()
+	expert_toggle.hide()
 	sound_delay = 0.0
 	result_sent = false
 	shake = 0.0
@@ -828,6 +858,8 @@ func _refresh() -> void:
 		stats.text += " • x%d" % run.combo
 	if run.form>0:
 		status.text += " • MK %d" % (run.form+1)
+	if run.expert:
+		status.text = say("EXPERT • ","EXPERTE • ")+status.text
 	if run.expedition:
 		status.text = say("SECTOR %d/3 • ","SEKTOR %d/3 • ") % (run.region+1)+status.text
 	if run.event_left>0:
@@ -870,6 +902,7 @@ func _choose(index: int) -> void:
 		start_button.hide()
 		region_picker.hide()
 		loadout_picker.hide()
+		expert_toggle.hide()
 		choice_box.hide()
 		field.show()
 		pulse_button.show()
@@ -904,6 +937,7 @@ func _finish() -> void:
 	if run.expedition_pending:
 		region_picker.hide()
 		loadout_picker.hide()
+		expert_toggle.hide()
 		field.hide()
 		choice_box.show()
 		choice_heading.text = say("SECTOR %d CLEARED • SUPPLY DROP","SEKTOR %d GESCHAFFT • NACHSCHUB") % (run.region+1)
@@ -921,6 +955,7 @@ func _finish() -> void:
 	field.show()
 	region_picker.show()
 	loadout_picker.show()
+	_refresh_expert()
 	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
 	status.text = say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
 	if not result_sent:

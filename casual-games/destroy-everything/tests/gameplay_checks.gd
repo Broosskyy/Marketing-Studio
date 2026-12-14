@@ -987,6 +987,43 @@ func _run() -> void:
 	fusion.actors.clear()
 	fusion._step(0.01,Vector2.ZERO)
 	check(fusion.fusions==0 and fusion.choosing and fusion.offers.size()==3 and fusion.offers.has(8),"new run resets fusions and guarantees available evolution choice")
+	var mastery_save: Dictionary = game.Store.defaults()
+	var mastery_run = load("res://core/world_eater.gd").new()
+	mastery_run.start(501,0)
+	check(not mastery_run.apply_expert(mastery_save.eater_career),"expert requires regional normal win")
+	mastery_run.running=false
+	mastery_run.won=true
+	mastery_run.score=4000
+	mastery_run.elite_kills=2
+	mastery_run.stations_captured=3
+	var first_mastery: Dictionary = mastery_run.settle(mastery_save)
+	check(first_mastery.medals.size()==3 and first_mastery.mastery_coins==3000 and mastery_save.eater_career.regions[0].best==4000,"three mastery rewards earned once")
+	check(mastery_run.settle(mastery_save).is_empty(),"mastery cannot double settle")
+	check(career_rules.expert_unlocked(mastery_save.eater_career,0) and not career_rules.expert_unlocked(mastery_save.eater_career,1),"expert unlock is region specific")
+	mastery_run.start(502,0)
+	check(mastery_run.apply_expert(mastery_save.eater_career),"expert mode enabled after normal victory")
+	mastery_run.actors.clear()
+	mastery_run.add_actor(mastery_run.pos+Vector2(200,0),20,100,1)
+	check(is_equal_approx(float(mastery_run.actors[0].hp),140.0),"expert enemy health increased")
+	mastery_run.running=false
+	mastery_run.won=true
+	mastery_run.score=5000
+	var expert_reward: Dictionary = mastery_run.settle(mastery_save)
+	check(expert_reward.medals==[3] and expert_reward.mastery_coins==2500 and expert_reward.coins==10950,"expert reward and final mastery medal")
+	check(mastery_save.eater_career.regions[0].best==4000 and mastery_save.eater_career.regions[0].expert_best==5000 and mastery_save.eater_wins==1,"expert and normal records separate")
+	mastery_run.start(503,0)
+	mastery_run.running=false
+	mastery_run.won=true
+	var repeat_mastery: Dictionary = mastery_run.settle(mastery_save)
+	check(repeat_mastery.medals.is_empty() and repeat_mastery.mastery_coins==0,"repeat victories cannot farm mastery bonus")
+	mastery_run.start_expedition(504)
+	check(not mastery_run.apply_expert(mastery_save.eater_career),"expert restricted to individual arenas")
+	var migrated: Dictionary = career_rules.clean({"runs":7})
+	check(migrated.runs==7 and migrated.regions.size()==3 and career_rules.medal_count(migrated.regions[0])==0,"existing career migration preserves old counters")
+	game.eater_view.set_career(mastery_save.eater_career)
+	game.eater_view.region_picker.select(0)
+	game.eater_view._refresh_expert()
+	check(not game.eater_view.expert_toggle.disabled,"expert control unlocks")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

@@ -67,6 +67,8 @@ var hero_dialog: AcceptDialog
 var hero_rows: VBoxContainer
 var shop_dialog: AcceptDialog
 var records_dialog: AcceptDialog
+var records_tabs: OptionButton
+var records_text: Label
 var hero_button: Button
 var hero_art: Texture2D
 const Art = preload("res://ui/arcade_art.gd")
@@ -416,7 +418,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.49"
+	settings_dialog.title = "Settings • V0.50"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -573,7 +575,7 @@ func _build_menu() -> void:
 		menu_nav.add_child(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.49  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.50  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -857,6 +859,17 @@ func _build_rpg_dialogs() -> void:
 	records_dialog.ok_button_text = "Close"
 	add_child(records_dialog)
 	_style_dialog(records_dialog)
+	var record_content := VBoxContainer.new()
+	records_dialog.add_child(record_content)
+	records_tabs = OptionButton.new()
+	records_tabs.custom_minimum_size.y = 60
+	records_tabs.add_theme_font_size_override("font_size",22)
+	for name in ["CAREER","SCRAPYARD","REACTOR","HARBOR"]:
+		records_tabs.add_item(name)
+	records_tabs.item_selected.connect(_refresh_records)
+	record_content.add_child(records_tabs)
+	records_text = _label("",24)
+	record_content.add_child(records_text)
 
 func _select_hero_section(index: int) -> void:
 	if chest_revealing and index!=1:
@@ -1202,13 +1215,21 @@ func _open_shop() -> void:
 	_popup(shop_dialog, Vector2i(850,850))
 
 func _open_records() -> void:
-	records_dialog.dialog_text = tr("Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server.") % [data.hero.best_stage, data.best_combo, data.broken, Hero.level(data.hero), data.hero.opened]
-	var career := Career.clean(data.eater_career)
-	if data.language=="de":
-		records_dialog.dialog_text = "WORLD EATER • KARRIERE\nRuns: %d • Bosse: %d\nElite: %d • Stationen: %d\nExpeditionssiege: %d • Beste Masse: %d\n\nSTARTAUSRÜSTUNGEN\nSpäher: %d/3 Runs\nBastion: %d/3 Elite\nTechniker: %d/5 Stationen\n\nCLASSIC • Stufe %d • Rekordcombo %d" % [career.runs,career.bosses,career.elites,career.stations,career.expeditions,career.best_mass,mini(3,career.runs),mini(3,career.elites),mini(5,career.stations),data.hero.best_stage,data.best_combo]
-	else:
-		records_dialog.dialog_text = "WORLD EATER • CAREER\nRuns: %d • Bosses: %d\nElites: %d • Stations: %d\nExpedition wins: %d • Best mass: %d\n\nSTARTING LOADOUTS\nScout: %d/3 runs\nBulwark: %d/3 elites\nEngineer: %d/5 stations\n\nCLASSIC • Stage %d • Best combo %d" % [career.runs,career.bosses,career.elites,career.stations,career.expeditions,career.best_mass,mini(3,career.runs),mini(3,career.elites),mini(5,career.stations),data.hero.best_stage,data.best_combo]
+	var german: bool = data.language=="de"
+	var names := ["KARRIERE","SCHROTTPLATZ","REAKTOR","HAFEN"] if german else ["CAREER","SCRAPYARD","REACTOR","HARBOR"]
+	for i in range(4):
+		records_tabs.set_item_text(i,names[i])
+	_refresh_records(records_tabs.selected)
 	_popup(records_dialog, Vector2i(720,650))
+
+func _refresh_records(index: int) -> void:
+	var profile := Career.clean(data.eater_career)
+	var german: bool = data.language=="de"
+	if index<=0:
+		records_text.text = ("Runs: %d • Bosse: %d\nElite: %d • Stationen: %d\nExpeditionssiege: %d • Beste Masse: %d\n\nSTARTAUSRÜSTUNGEN\nSpäher: %d/3 Runs\nBastion: %d/3 Elite\nTechniker: %d/5 Stationen\n\nCLASSIC • Stufe %d • Rekordcombo %d" if german else "Runs: %d • Bosses: %d\nElites: %d • Stations: %d\nExpedition wins: %d • Best mass: %d\n\nSTARTING LOADOUTS\nScout: %d/3 runs\nBulwark: %d/3 elites\nEngineer: %d/5 stations\n\nCLASSIC • Stage %d • Best combo %d") % [profile.runs,profile.bosses,profile.elites,profile.stations,profile.expeditions,profile.best_mass,mini(3,profile.runs),mini(3,profile.elites),mini(5,profile.stations),data.hero.best_stage,data.best_combo]
+		return
+	var stats: Dictionary = profile.regions[clampi(index-1,0,2)]
+	records_text.text = ("MEDAILLEN %d/4\n\nBoss besiegen: %d/1 • 1000 Münzen\nStationen erobern: %d/3 • 750 Münzen\nElite besiegen: %d/2 • 1250 Münzen\nExperten-Sieg: %d/1 • 2500 Münzen\n\nRekord normal: %d\nRekord Experte: %d" if german else "MEDALS %d/4\n\nDefeat boss: %d/1 • 1000 coins\nCapture stations: %d/3 • 750 coins\nDefeat elites: %d/2 • 1250 coins\nExpert victory: %d/1 • 2500 coins\n\nNormal best: %d\nExpert best: %d") % [Career.medal_count(stats),mini(1,int(stats.wins)),mini(3,int(stats.stations)),mini(2,int(stats.elites)),mini(1,int(stats.expert_wins)),stats.best,stats.expert_best]
 
 func _build_eater() -> void:
 	eater_view = EaterView.new()
@@ -1262,6 +1283,8 @@ func _settle_eater() -> void:
 	eater_view.expedition_best = int(data.eater_expedition_best)
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
 	eater_view.set_career(data.eater_career)
+	if not reward.medals.is_empty():
+		message += "\n"+ ("%d Medaillen • +%d Bonusmünzen" if data.language=="de" else "%d medals • +%d bonus coins") % [reward.medals.size(),reward.mastery_coins]
 	for id in reward.unlocks:
 		message += "\n"+("Freigeschaltet: "+Career.KIT_NAMES_DE[id] if data.language=="de" else "Unlocked: "+Career.KIT_NAMES[id])
 	eater_view.report(message,int(data.eater_best),int(data.eater_wins))
