@@ -14,6 +14,16 @@ var inventory_filter := -1
 var inventory_grid: GridContainer
 var inventory_stats: Label
 var shop_rows: VBoxContainer
+var loot_nav_button: Button
+var ui_icons: Array[Texture2D] = []
+const UI_ICON_SOURCES = [
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"m8 34 24-20 24 20-8 9-16-13-16 13Z M8 18 32 2l24 16-8 9-16-11-16 11Z\" fill=\"#9cf9a0\"/></g></svg>",
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M17 25h30l8 13-9 13H18L9 38Z\" fill=\"url(#b)\"/><path d=\"M19 30 8 15m37 15 11-15\" stroke=\"#abdfff\" stroke-width=\"5\"/><ellipse cx=\"9\" cy=\"12\" rx=\"8\" ry=\"3\" fill=\"#b9ddff\"/><ellipse cx=\"55\" cy=\"12\" rx=\"8\" ry=\"3\" fill=\"#b9ddff\"/><circle cx=\"32\" cy=\"38\" r=\"9\" fill=\"#214d9c\"/><circle cx=\"32\" cy=\"38\" r=\"5\" fill=\"#a5ffff\"/></g></svg>",
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"m32 3 6 16 16-9-5 18 13 5-15 9 7 15-17-7-5 12-6-12-17 7 7-15L2 33l13-5-5-18 16 9Z\" fill=\"url(#a)\"/><circle cx=\"32\" cy=\"32\" r=\"12\" fill=\"#fff1b1\"/></g></svg>",
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"m17 18-8-13 18 7h10L55 5l-8 13 8 17-11 13-4 12H24l-4-12L9 35Z\" fill=\"#ff86a3\"/><path d=\"m17 29 11 4-6 7Zm30 0-11 4 6 7Z\" fill=\"#672b4f\"/><path d=\"M29 48h6\" stroke=\"#6b3255\" stroke-width=\"4\"/></g></svg>",
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M7 17h50v32H7l5-8-5-8 5-8Z\" fill=\"url(#a)\"/><path d=\"m32 22 4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1Z\" fill=\"#fff2b5\"/></g></svg>",
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M4 13h8l6 30h32l8-23H15\" fill=\"url(#b)\" stroke-width=\"4\"/><circle cx=\"23\" cy=\"52\" r=\"6\" fill=\"#a6eaff\"/><circle cx=\"47\" cy=\"52\" r=\"6\" fill=\"#a6eaff\"/></g></svg>"
+]
 const Pass = preload("res://core/destroyer_pass.gd")
 const SKIN_COLORS = [Color.WHITE, Color("#9deaff"), Color("#f0aaff"), Color("#ffda82")]
 const SKIN_NAMES = ["Original", "Frost", "Nova", "Gold"]
@@ -115,7 +125,7 @@ var impact_cursor := 0
 func _ready() -> void:
 	data = Store.load_state()
 	Hero.record_stage(data.hero, int(data.stage))
-	hero_art = Art.texture('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 100 100"><ellipse cx="50" cy="93" rx="35" ry="5" fill="#132339"/><g stroke="#28344d" stroke-width="3" stroke-linejoin="round"><path d="M25 51 9 82l15 7 11-27m40-11 16 31-15 7-11-27" fill="#6ba6c5"/><path d="M30 50h40l7 36H23Z" fill="#527eae"/><path d="M39 54h22l-5 24H44Z" fill="#f3bf58"/><rect x="22" y="12" width="56" height="43" rx="18" fill="#a5c7d7"/><path d="M20 31q0-24 30-24t30 24Z" fill="#efb84c"/><path d="M50 8v22" stroke="#ffe29d" stroke-width="7"/><rect x="32" y="32" width="36" height="15" rx="6" fill="#23344c"/><path d="M39 39h6m10 0h6" stroke="#a8f3da" stroke-width="5"/><path d="M31 86h15v9H27Zm23 0h15l4 9H54Z" fill="#33465d"/></g></svg>')
+	hero_art = Art.texture('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 160 160"><defs><linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#fff5a6"/><stop offset=".35" stop-color="#ffbf3e"/><stop offset="1" stop-color="#a96015"/></linearGradient><linearGradient id="metal" x2=".8" y2="1"><stop stop-color="#b9ddf9"/><stop offset=".35" stop-color="#527aa2"/><stop offset="1" stop-color="#1b2b48"/></linearGradient><radialGradient id="glow"><stop stop-color="#36c8ff" stop-opacity=".45"/><stop offset="1" stop-color="#36c8ff" stop-opacity="0"/></radialGradient></defs><circle cx="80" cy="79" r="77" fill="url(#glow)"/><ellipse cx="80" cy="150" rx="54" ry="7" fill="#121d32"/><g stroke="#17243a" stroke-width="3" stroke-linejoin="round"><path d="M56 108 50 145h26l6-33 7 33h26l-8-37Z" fill="url(#metal)"/><path d="M48 139h29v13H43Z M89 139h28l6 13H89Z" fill="#324b69"/><path d="m43 66-17 8-11 38 16 15 18-21 7-26m58-14 17 8 14 36-16 17-18-22-9-24" fill="url(#metal)"/><path d="M22 76 41 61 57 77 48 92 20 90Z M103 77l16-16 20 15 2 14-29 2Z" fill="url(#gold)"/><path d="M51 62 80 54 109 62 114 103 97 120H63l-17-17Z" fill="url(#metal)"/><path d="M51 64 66 66 71 106 54 100Z M109 64 94 66 89 106 106 100Z" fill="url(#gold)"/><circle cx="80" cy="89" r="16" fill="#182c49" stroke="#f8c454" stroke-width="5"/><circle cx="80" cy="89" r="9" fill="#7cf6ff"/><path d="M48 38Q48 12 80 12t32 26v14L100 67H60L48 52Z" fill="url(#metal)"/><path d="M45 36Q47 8 80 8t35 28l-9 5H54Z" fill="url(#gold)"/><path d="M74 10h12l4 24H70Z" fill="#fff1a7"/><path d="M55 42h50v14l-9 5H64l-9-5Z" fill="#10243c"/><path d="m62 48 13 3m10 0 13-3" stroke="#7cf6ff" stroke-width="5" stroke-linecap="round"/><path d="M27 107l13-5 7 12-10 15-14-6Z M133 107l-13-5-7 12 10 15 14-6Z" fill="url(#gold)"/></g></svg>')
 	Localization.install()
 	TranslationServer.set_locale(data.language)
 	Store.daily_sync(data, _day())
@@ -125,6 +135,8 @@ func _ready() -> void:
 		for tier in range(4):
 			gear_art.append(LootArt.texture(slot, tier))
 	chest_art = [LootArt.chest(false), LootArt.chest(true)]
+	for source in UI_ICON_SOURCES:
+		ui_icons.append(Art.texture(source))
 	backdrop = ColorRect.new()
 	backdrop.color = Color("#142132")
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -176,17 +188,20 @@ func _ready() -> void:
 	hero_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hero_button.add_theme_font_size_override("font_size", 15)
 	Art.action(hero_button, Color("#c9a0f4"))
+	_decorate_button(hero_button, hero_art, 24)
 	navigation_row.add_child(hero_button)
 	pass_button = _button("PASS", _open_pass)
 	pass_button.custom_minimum_size = Vector2(90, 42)
 	pass_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pass_button.add_theme_font_size_override("font_size", 15)
 	Art.action(pass_button, Color("#dba84a"))
+	_decorate_button(pass_button, ui_icons[4], 24)
 	navigation_row.add_child(pass_button)
 	var store_button := _button("SHOP", _open_shop)
 	store_button.custom_minimum_size = Vector2(90, 42)
 	store_button.add_theme_font_size_override("font_size", 15)
 	Art.action(store_button, Color("#65bdf4"))
+	_decorate_button(store_button, ui_icons[5], 24)
 	navigation_row.add_child(store_button)
 	var hud := HBoxContainer.new()
 	hud.add_theme_constant_override("separation", 6)
@@ -276,7 +291,9 @@ func _ready() -> void:
 	power_button = _button("Power", _upgrade_power)
 	auto_button = _button("Auto", _upgrade_auto)
 	Art.action(power_button, Color("#67cb8c"))
+	_decorate_button(power_button, ui_icons[0])
 	Art.action(auto_button, Color("#65bdf4"))
+	_decorate_button(auto_button, ui_icons[1])
 	upgrades.add_child(power_button)
 	upgrades.add_child(auto_button)
 	var abilities := HBoxContainer.new()
@@ -284,9 +301,11 @@ func _ready() -> void:
 	controls.add_child(abilities)
 	blast_button = _button("MEGA BLAST", _mega_blast)
 	Art.action(blast_button, Color("#f6ac4f"))
+	_decorate_button(blast_button, ui_icons[2])
 	abilities.add_child(blast_button)
 	focus_button = _button("BOSS BUSTER", _boss_buster)
 	Art.action(focus_button, Color("#ed7c72"))
+	_decorate_button(focus_button, ui_icons[3])
 	abilities.add_child(focus_button)
 	prestige_button = _button("Prestige", _request_prestige)
 	prestige_button.custom_minimum_size.y = 39
@@ -294,10 +313,12 @@ func _ready() -> void:
 	Art.action(prestige_button, Color("#bd91ed"))
 	controls.add_child(prestige_button)
 	column.move_child(navigation_row, -1)
-	var loot_nav := _button("LOOT", _open_collection)
+	var loot_nav := _button("LOOT", _open_hero)
+	loot_nav_button = loot_nav
 	loot_nav.custom_minimum_size = Vector2(70, 42)
 	loot_nav.add_theme_font_size_override("font_size", 15)
 	Art.action(loot_nav, Color("#e6bc69"))
+	_decorate_button(loot_nav, chest_art[0], 24)
 	navigation_row.add_child(loot_nav)
 	navigation_row.move_child(loot_nav, 1)
 	prestige_dialog = ConfirmationDialog.new()
@@ -306,7 +327,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.14"
+	settings_dialog.title = "Settings • V0.15"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -398,7 +419,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.14  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.15  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -410,6 +431,7 @@ func _build_menu() -> void:
 	content.add_child(collection_summary)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(460, 420)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content.add_child(scroll)
 	collection_grid = GridContainer.new()
@@ -493,6 +515,7 @@ func _build_pass_dialog() -> void:
 	content.add_child(_label("Premium preview: proposed 4.99 EUR • purchasing disabled", 15))
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(480, 390)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content.add_child(scroll)
 	pass_rows = VBoxContainer.new()
@@ -586,6 +609,7 @@ func _build_rpg_dialogs() -> void:
 	_style_dialog(hero_dialog)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(460, 470)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	hero_dialog.add_child(scroll)
 	hero_rows = VBoxContainer.new()
@@ -599,6 +623,7 @@ func _build_rpg_dialogs() -> void:
 	_style_dialog(shop_dialog)
 	var shop_scroll := ScrollContainer.new()
 	shop_scroll.custom_minimum_size = Vector2(460, 450)
+	shop_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shop_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	shop_dialog.add_child(shop_scroll)
 	shop_rows = VBoxContainer.new()
@@ -624,7 +649,7 @@ func _refresh_hero() -> void:
 	var picture := TextureRect.new()
 	picture.texture = hero_art
 	picture.modulate = SKIN_COLORS[int(data.destroyer_pass.skin)]
-	picture.custom_minimum_size = Vector2(120, 110)
+	picture.custom_minimum_size = Vector2(180, 190)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	hero_rows.add_child(picture)
@@ -647,6 +672,7 @@ func _refresh_hero() -> void:
 	xp_bar.add_theme_stylebox_override("background", Art.panel(Color("#192638"), Color("#58728a"), 5))
 	xp_bar.add_theme_stylebox_override("fill", Art.panel(Color("#7fbcf6"), Color("#c7e7ff"), 5))
 	hero_rows.add_child(xp_bar)
+	hero_rows.add_child(_label(tr("SCRAP %d • Earn from bosses and duplicate loot") % int(data.hero.scrap), 17))
 	var loot_panel := PanelContainer.new()
 	loot_panel.add_theme_stylebox_override("panel", Art.panel(Color("#1b2b42"), Color("#cf9e49"), 18, 3))
 	hero_rows.add_child(loot_panel)
@@ -663,7 +689,7 @@ func _refresh_hero() -> void:
 		result_label.add_theme_color_override("font_color", Color(LootArt.COLORS[last_loot.tier]))
 		loot_column.add_child(result_label)
 		if last_loot.duplicate:
-			loot_column.add_child(_label(tr("+%d coins") % int(last_loot.coins), 15))
+			loot_column.add_child(_label(tr("+%d coins") % int(last_loot.coins) + " • " + tr("+%d scrap") % int(last_loot.get("scrap",0)), 15))
 	var chest := _button(tr("OPEN EARNED CHEST  •  %d") % data.hero.chests, _open_earned_chest)
 	chest.disabled = int(data.hero.chests) <= 0 or chest_revealing
 	Art.action(chest, Color("#e6bc69"))
@@ -711,7 +737,7 @@ func _refresh_hero() -> void:
 	_populate_inventory()
 
 func _gear_bonus_text(slot: int, tier: int) -> String:
-	var amount: int = Hero.BONUS[tier]
+	var amount: int = Hero.item_bonus(data.hero, slot, tier)
 	if slot == 0:
 		return tr("+%d DMG") % amount
 	if slot == 1:
@@ -754,7 +780,7 @@ func _populate_inventory() -> void:
 			var rarity := _label(tr(Hero.RARITY[tier]), 15)
 			rarity.add_theme_color_override("font_color", accent)
 			column.add_child(rarity)
-			column.add_child(_label(tr(Hero.SLOTS[slot]), 14))
+			column.add_child(_label(tr(Hero.SLOTS[slot]) + (" • Lv %d" % Hero.rank(data.hero,slot,tier) if owned else ""), 14))
 			column.add_child(_label(_gear_bonus_text(slot,tier), 13))
 			var equip := _button("Equipped" if equipped else "Equip" if owned else "Locked", _equip_loot.bind(slot,tier))
 			equip.custom_minimum_size.y = 40
@@ -762,6 +788,14 @@ func _populate_inventory() -> void:
 			equip.disabled = not owned or equipped or chest_revealing
 			Art.action(equip, accent)
 			column.add_child(equip)
+			if owned:
+				var cost: Dictionary = Hero.upgrade_cost(data.hero, slot, tier)
+				var enhance := _button(tr("MAX") if cost.is_empty() else tr("Upgrade\n%d scrap / %s coins") % [cost.scrap, _short_number(int(cost.coins))], _upgrade_gear.bind(slot,tier))
+				enhance.custom_minimum_size.y = 48
+				enhance.add_theme_font_size_override("font_size", 12)
+				enhance.disabled = cost.is_empty() or chest_revealing or int(data.hero.scrap) < int(cost.get("scrap",0)) or int(data.coins) < int(cost.get("coins",0))
+				Art.action(enhance, Color("#6ed18d"))
+				column.add_child(enhance)
 	inventory_stats.text = tr("INVENTORY • %d / 12 discovered") % owned_count
 
 
@@ -792,6 +826,19 @@ func _open_earned_chest() -> void:
 		await get_tree().process_frame
 	chest_revealing = false
 	_refresh_hero()
+
+func _upgrade_gear(slot: int, tier: int) -> void:
+	if chest_revealing:
+		return
+	var previous: Dictionary = data.duplicate(true)
+	if not Hero.upgrade(data, slot, tier):
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_refresh_hero()
+	_refresh()
 
 func _equip_loot(slot: int, tier: int) -> void:
 	if chest_revealing:
@@ -1059,6 +1106,12 @@ func _label(text: String, font_size: int) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	return label
 
+func _decorate_button(button: Button, texture: Texture2D, width: int = 36) -> void:
+	button.icon = texture
+	button.expand_icon = true
+	button.add_theme_constant_override("icon_max_width", width)
+	button.add_theme_constant_override("h_separation", 6)
+
 func _button(text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
@@ -1235,6 +1288,8 @@ func _destroy(i: int) -> void:
 	data.broken = mini(Store.MAX_COINS, int(data.broken) + 1)
 	data.best_combo = mini(Store.MAX_COINS, maxi(data.best_combo, combo))
 	Hero.earn(data.hero, 2, int(data.stage) % 5 == 0 and i == blocks.size() - 1)
+	if int(data.stage) % 5 == 0 and i == blocks.size() - 1:
+		Hero.add_scrap(data.hero, 5 + int(data.stage / 5))
 	Pass.earn(data.destroyer_pass, 16 if int(data.stage) % 5 == 0 and i == blocks.size() - 1 else 1)
 	var collection_id := _collection_id(i)
 	data.collection[str(collection_id)] = mini(Store.MAX_COINS, _collection_count(collection_id) + 1)
@@ -1305,6 +1360,8 @@ func _refresh() -> void:
 	var tier := _weapon_tier()
 	weapon_picture.texture = weapon_icons[tier]
 	hero_button.text = tr("HERO %d") % Hero.level(data.hero)
+	if is_instance_valid(loot_nav_button):
+		loot_nav_button.text = tr("LOOT") + " %d" % int(data.hero.chests)
 	pass_button.text = "PASS %d" % Pass.unlocked(data.destroyer_pass)
 	weapon_label.text = tr("%s  •  %d DMG") % [tr(WEAPONS[tier]), int(data.power) + tier + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5)]
 	mission_label.text = tr("Total smashed: %d") % data.broken
