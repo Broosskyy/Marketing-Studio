@@ -114,6 +114,32 @@ static func offline_reward(data: Dictionary, now: int) -> int:
 	var seconds := mini(28800, now - previous)
 	return mini(MAX_COINS, int(seconds / 10) * int(data.auto) * int(data.stage) * (1 + int(data.get("prestige", 0))))
 
+# Quote up to the requested number of affordable upgrades without changing the save.
+# A request of zero means buy the maximum affordable amount.
+static func upgrade_quote(data: Dictionary, drone: bool, requested: int) -> Dictionary:
+	var level := int(data.auto if drone else data.power)
+	var cap := 100 if drone else 200
+	var budget := maxi(0, int(data.coins))
+	var limit := cap - level if requested == 0 else mini(cap - level, maxi(0, requested))
+	var count := 0
+	var cost := 0
+	for i in range(limit):
+		var step := level + i + (1 if drone else 0)
+		var price := (100 if drone else 25) * step * step
+		if price > budget - cost:
+			break
+		cost += price
+		count += 1
+	return {"count":count, "cost":cost}
+
+static func buy_upgrades(data: Dictionary, drone: bool, requested: int) -> Dictionary:
+	var quote := upgrade_quote(data, drone, requested)
+	if int(quote.count) > 0:
+		data.coins -= int(quote.cost)
+		var key := "auto" if drone else "power"
+		data[key] = int(data[key]) + int(quote.count)
+	return quote
+
 static func prestige_requirement(data: Dictionary) -> int:
 	return 25 + int(data.get("prestige", 0)) * 5
 

@@ -89,6 +89,23 @@ func _run() -> void:
 	var old_power: int = game.data.power
 	game._upgrade_power()
 	check(game.data.power == old_power, "unaffordable upgrade rejected")
+	var bulk_save: Dictionary = game.Store.defaults()
+	bulk_save.coins = 350
+	var bulk_quote: Dictionary = game.Store.upgrade_quote(bulk_save, false, 10)
+	check(bulk_quote.count == 3 and bulk_quote.cost == 350 and bulk_save.power == 1, "bulk quote is exact and nonmutating")
+	var purchase: Dictionary = game.Store.buy_upgrades(bulk_save, false, 10)
+	check(purchase.count == 3 and bulk_save.power == 4 and bulk_save.coins == 0, "bulk purchase spends exact affordable amount")
+	check(game.Store.buy_upgrades(bulk_save, false, 0).count == 0, "bulk max cannot overspend")
+	bulk_save.auto = 99
+	bulk_save.coins = 2000000
+	purchase = game.Store.buy_upgrades(bulk_save, true, 0)
+	check(purchase.count == 1 and bulk_save.auto == 100 and bulk_save.coins == 1000000, "drone max respects cap")
+	game._cycle_bulk_mode()
+	check(game.bulk_mode == 10 and game.bulk_button.text == "x10", "bulk UI selects ten")
+	game._cycle_bulk_mode()
+	check(game.bulk_mode == 0 and game.bulk_button.text == "MAX", "bulk UI selects max")
+	game._cycle_bulk_mode()
+	check(game.bulk_mode == 1, "bulk UI returns to single")
 	game._toggle_effects(false)
 	check(not game.fx.enabled and not game.data.effects, "effects setting")
 	check(game.fx.particles.size() <= 240 and game.fx.rings.size() <= 8, "bounded effects")

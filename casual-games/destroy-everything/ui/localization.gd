@@ -234,7 +234,13 @@ const GERMAN = {
 	"TARGET: %s • x3 DMG": "ZIEL: %s • 3× SCHADEN",
 	"WEAK POINT! +%d coins": "SCHWACHSTELLE! +%d Münzen",
 	"Settings • V0.23": "Einstellungen • V0.23",
-	"V0.23  •  Local test  •  Purchases disabled": "V0.23 • Lokaler Test • Käufe deaktiviert"
+	"V0.23  •  Local test  •  Purchases disabled": "V0.23 • Lokaler Test • Käufe deaktiviert",
+	"POWER %d  •  +%d DMG\n%d coins": "KRAFT %d • +%d SCHADEN\n%d Münzen",
+	"DRONE %d  •  +%d AUTO\n%d coins": "DROHNE %d • +%d AUTO\n%d Münzen",
+	"Upgrade amount: x1, x10 or MAX": "Verbesserungsmenge: x1, x10 oder MAX",
+	"Toggle fullscreen": "Vollbild umschalten",
+	"Settings • V0.24": "Einstellungen • V0.24",
+	"V0.24  •  Local test  •  Purchases disabled": "V0.24 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

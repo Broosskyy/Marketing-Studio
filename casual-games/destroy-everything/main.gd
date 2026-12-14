@@ -130,6 +130,8 @@ var heading: Label
 var hint: Label
 var power_button: Button
 var auto_button: Button
+var bulk_button: Button
+var bulk_mode := 1
 var combo := 0
 var remaining := 0
 var combo_timer := 0.0
@@ -357,6 +359,12 @@ func _ready() -> void:
 	_decorate_button(auto_button, ui_icons[1])
 	upgrades.add_child(power_button)
 	upgrades.add_child(auto_button)
+	bulk_button = _button("x1", _cycle_bulk_mode)
+	bulk_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	bulk_button.custom_minimum_size.x = 76
+	bulk_button.tooltip_text = "Upgrade amount: x1, x10 or MAX"
+	Art.action(bulk_button, Color("#d9b36b"))
+	upgrades.add_child(bulk_button)
 	var abilities := HBoxContainer.new()
 	abilities.add_theme_constant_override("separation", 6)
 	controls.add_child(abilities)
@@ -389,7 +397,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.23"
+	settings_dialog.title = "Settings • V0.24"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -406,6 +414,9 @@ func _ready() -> void:
 	sound.button_pressed = sound_enabled
 	sound.toggled.connect(_toggle_sound)
 	options.add_child(sound)
+	if not OS.has_feature("mobile") and not OS.has_feature("android") and not OS.has_feature("ios"):
+		var fullscreen := _button("Toggle fullscreen", _toggle_fullscreen)
+		options.add_child(fullscreen)
 	options.add_child(_label("Language / Sprache", 16))
 	var language := OptionButton.new()
 	language.add_item("English")
@@ -494,7 +505,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.23  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.24  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -1178,7 +1189,18 @@ func _style_dialog(dialog: AcceptDialog) -> void:
 		Art.action(dialog.get_cancel_button(), Color("#7192b5"))
 
 func _open_settings() -> void:
-	_popup(settings_dialog, Vector2i(510, 300))
+	_popup(settings_dialog, Vector2i(510, 370))
+
+func _toggle_fullscreen() -> void:
+	var current := DisplayServer.window_get_mode()
+	if current == DisplayServer.WINDOW_MODE_FULLSCREEN or current == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+func _cycle_bulk_mode() -> void:
+	bulk_mode = 10 if bulk_mode == 1 else (0 if bulk_mode == 10 else 1)
+	_refresh()
 
 func _stat(parent: HBoxContainer, title: String, accent: Color) -> Label:
 	var panel := PanelContainer.new()
@@ -1649,11 +1671,10 @@ func _auto_cost() -> int:
 	return 100 * (int(data.auto) + 1) * (int(data.auto) + 1)
 
 func _upgrade_power() -> void:
-	if data.power >= 200 or data.coins < _power_cost():
-		return
 	var old_tier := _weapon_tier()
-	data.coins -= _power_cost()
-	data.power += 1
+	var quote := Store.buy_upgrades(data, false, bulk_mode)
+	if int(quote.count) == 0:
+		return
 	dirty = true
 	if _weapon_tier() != old_tier:
 		fx.celebrate(tr("NEW WEAPON!"), tr(WEAPONS[_weapon_tier()]), Color("#8ee7bb"))
@@ -1662,10 +1683,9 @@ func _upgrade_power() -> void:
 	_refresh()
 
 func _upgrade_auto() -> void:
-	if data.auto >= 100 or data.coins < _auto_cost():
+	var quote := Store.buy_upgrades(data, true, bulk_mode)
+	if int(quote.count) == 0:
 		return
-	data.coins -= _auto_cost()
-	data.auto += 1
 	dirty = true
 	fx.burst(size / 2, tr("DRONE UPGRADED!"), Color("#75c7ff"), true)
 	_refresh()
@@ -1705,10 +1725,16 @@ func _refresh() -> void:
 	stage_value.text = str(data.stage)
 	combo_value.text = "x%d" % combo
 	prestige_value.text = "x%d" % (1 + int(data.prestige))
-	power_button.text = tr("POWER %d  •  +1 DMG\n%d coins") % [data.power, _power_cost()] if data.power < 200 else tr("Power MAX")
-	auto_button.text = tr("DRONE %d  •  AUTO\n%d coins") % [data.auto, _auto_cost()] if data.auto < 100 else tr("Drone MAX")
-	power_button.disabled = data.power >= 200 or data.coins < _power_cost()
-	auto_button.disabled = data.auto >= 100 or data.coins < _auto_cost()
+	var power_quote := Store.upgrade_quote(data, false, bulk_mode)
+	var auto_quote := Store.upgrade_quote(data, true, bulk_mode)
+	var power_count := int(power_quote.count)
+	var auto_count := int(auto_quote.count)
+	power_button.text = tr("POWER %d  •  +%d DMG\n%d coins") % [data.power, maxi(1, power_count), int(power_quote.cost) if power_count > 0 else _power_cost()] if data.power < 200 else tr("Power MAX")
+	auto_button.text = tr("DRONE %d  •  +%d AUTO\n%d coins") % [data.auto, maxi(1, auto_count), int(auto_quote.cost) if auto_count > 0 else _auto_cost()] if data.auto < 100 else tr("Drone MAX")
+	power_button.disabled = power_count == 0
+	auto_button.disabled = auto_count == 0
+	bulk_button.text = "MAX" if bulk_mode == 0 else "x%d" % bulk_mode
+
 
 func _short_number(value: int) -> String:
 	if value >= 1000000000:
