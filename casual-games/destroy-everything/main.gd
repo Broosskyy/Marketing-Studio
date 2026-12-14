@@ -15,6 +15,15 @@ var inventory_grid: GridContainer
 var inventory_stats: Label
 var shop_rows: VBoxContainer
 var loot_nav_button: Button
+var ui_icons: Array[Texture2D] = []
+const UI_ICON_SOURCES = [
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"m8 34 24-20 24 20-8 9-16-13-16 13Z M8 18 32 2l24 16-8 9-16-11-16 11Z\" fill=\"#9cf9a0\"/></g></svg>",
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M17 25h30l8 13-9 13H18L9 38Z\" fill=\"url(#b)\"/><path d=\"M19 30 8 15m37 15 11-15\" stroke=\"#abdfff\" stroke-width=\"5\"/><ellipse cx=\"9\" cy=\"12\" rx=\"8\" ry=\"3\" fill=\"#b9ddff\"/><ellipse cx=\"55\" cy=\"12\" rx=\"8\" ry=\"3\" fill=\"#b9ddff\"/><circle cx=\"32\" cy=\"38\" r=\"9\" fill=\"#214d9c\"/><circle cx=\"32\" cy=\"38\" r=\"5\" fill=\"#a5ffff\"/></g></svg>",
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"m32 3 6 16 16-9-5 18 13 5-15 9 7 15-17-7-5 12-6-12-17 7 7-15L2 33l13-5-5-18 16 9Z\" fill=\"url(#a)\"/><circle cx=\"32\" cy=\"32\" r=\"12\" fill=\"#fff1b1\"/></g></svg>",
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"m17 18-8-13 18 7h10L55 5l-8 13 8 17-11 13-4 12H24l-4-12L9 35Z\" fill=\"#ff86a3\"/><path d=\"m17 29 11 4-6 7Zm30 0-11 4 6 7Z\" fill=\"#672b4f\"/><path d=\"M29 48h6\" stroke=\"#6b3255\" stroke-width=\"4\"/></g></svg>",
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M7 17h50v32H7l5-8-5-8 5-8Z\" fill=\"url(#a)\"/><path d=\"m32 22 4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1Z\" fill=\"#fff2b5\"/></g></svg>",
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M4 13h8l6 30h32l8-23H15\" fill=\"url(#b)\" stroke-width=\"4\"/><circle cx=\"23\" cy=\"52\" r=\"6\" fill=\"#a6eaff\"/><circle cx=\"47\" cy=\"52\" r=\"6\" fill=\"#a6eaff\"/></g></svg>"
+]
 const Pass = preload("res://core/destroyer_pass.gd")
 const SKIN_COLORS = [Color.WHITE, Color("#9deaff"), Color("#f0aaff"), Color("#ffda82")]
 const SKIN_NAMES = ["Original", "Frost", "Nova", "Gold"]
@@ -126,6 +135,8 @@ func _ready() -> void:
 		for tier in range(4):
 			gear_art.append(LootArt.texture(slot, tier))
 	chest_art = [LootArt.chest(false), LootArt.chest(true)]
+	for source in UI_ICON_SOURCES:
+		ui_icons.append(Art.texture(source))
 	backdrop = ColorRect.new()
 	backdrop.color = Color("#142132")
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -177,17 +188,20 @@ func _ready() -> void:
 	hero_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hero_button.add_theme_font_size_override("font_size", 15)
 	Art.action(hero_button, Color("#c9a0f4"))
+	_decorate_button(hero_button, hero_art, 24)
 	navigation_row.add_child(hero_button)
 	pass_button = _button("PASS", _open_pass)
 	pass_button.custom_minimum_size = Vector2(90, 42)
 	pass_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pass_button.add_theme_font_size_override("font_size", 15)
 	Art.action(pass_button, Color("#dba84a"))
+	_decorate_button(pass_button, ui_icons[4], 24)
 	navigation_row.add_child(pass_button)
 	var store_button := _button("SHOP", _open_shop)
 	store_button.custom_minimum_size = Vector2(90, 42)
 	store_button.add_theme_font_size_override("font_size", 15)
 	Art.action(store_button, Color("#65bdf4"))
+	_decorate_button(store_button, ui_icons[5], 24)
 	navigation_row.add_child(store_button)
 	var hud := HBoxContainer.new()
 	hud.add_theme_constant_override("separation", 6)
@@ -277,7 +291,9 @@ func _ready() -> void:
 	power_button = _button("Power", _upgrade_power)
 	auto_button = _button("Auto", _upgrade_auto)
 	Art.action(power_button, Color("#67cb8c"))
+	_decorate_button(power_button, ui_icons[0])
 	Art.action(auto_button, Color("#65bdf4"))
+	_decorate_button(auto_button, ui_icons[1])
 	upgrades.add_child(power_button)
 	upgrades.add_child(auto_button)
 	var abilities := HBoxContainer.new()
@@ -285,9 +301,11 @@ func _ready() -> void:
 	controls.add_child(abilities)
 	blast_button = _button("MEGA BLAST", _mega_blast)
 	Art.action(blast_button, Color("#f6ac4f"))
+	_decorate_button(blast_button, ui_icons[2])
 	abilities.add_child(blast_button)
 	focus_button = _button("BOSS BUSTER", _boss_buster)
 	Art.action(focus_button, Color("#ed7c72"))
+	_decorate_button(focus_button, ui_icons[3])
 	abilities.add_child(focus_button)
 	prestige_button = _button("Prestige", _request_prestige)
 	prestige_button.custom_minimum_size.y = 39
@@ -300,6 +318,7 @@ func _ready() -> void:
 	loot_nav.custom_minimum_size = Vector2(70, 42)
 	loot_nav.add_theme_font_size_override("font_size", 15)
 	Art.action(loot_nav, Color("#e6bc69"))
+	_decorate_button(loot_nav, chest_art[0], 24)
 	navigation_row.add_child(loot_nav)
 	navigation_row.move_child(loot_nav, 1)
 	prestige_dialog = ConfirmationDialog.new()
@@ -496,6 +515,7 @@ func _build_pass_dialog() -> void:
 	content.add_child(_label("Premium preview: proposed 4.99 EUR • purchasing disabled", 15))
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(480, 390)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content.add_child(scroll)
 	pass_rows = VBoxContainer.new()
@@ -589,6 +609,7 @@ func _build_rpg_dialogs() -> void:
 	_style_dialog(hero_dialog)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(460, 470)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	hero_dialog.add_child(scroll)
 	hero_rows = VBoxContainer.new()
@@ -602,6 +623,7 @@ func _build_rpg_dialogs() -> void:
 	_style_dialog(shop_dialog)
 	var shop_scroll := ScrollContainer.new()
 	shop_scroll.custom_minimum_size = Vector2(460, 450)
+	shop_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shop_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	shop_dialog.add_child(shop_scroll)
 	shop_rows = VBoxContainer.new()
@@ -1083,6 +1105,12 @@ func _label(text: String, font_size: int) -> Label:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override("font_size", font_size)
 	return label
+
+func _decorate_button(button: Button, texture: Texture2D, width: int = 36) -> void:
+	button.icon = texture
+	button.expand_icon = true
+	button.add_theme_constant_override("icon_max_width", width)
+	button.add_theme_constant_override("h_separation", 6)
 
 func _button(text: String, action: Callable) -> Button:
 	var button := Button.new()
