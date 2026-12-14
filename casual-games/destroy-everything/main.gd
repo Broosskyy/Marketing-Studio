@@ -12,6 +12,8 @@ var expansion_art: Array[Texture2D] = []
 var extra_fx_art: Array[Texture2D] = []
 var junk_art: Array[Texture2D] = []
 var reward_fx2_art: Array[Texture2D] = []
+var aura_art: Array[Texture2D] = []
+var badge_art: Array[Texture2D] = []
 const JUNK_EXTRA = [["Car door",18,2,2],["Engine block",19,3,3],["Toolbox",20,2,2],["Dumpster",21,3,3]]
 const RevealAura = preload("res://ui/reveal_aura.gd")
 var gear_art: Array[Texture2D] = []
@@ -145,6 +147,8 @@ func _ready() -> void:
 	extra_fx_art = GeneratedArt.load_set(GeneratedArt.EXTRA_FX, GeneratedArt.EXTRA_FX_NAMES)
 	junk_art = GeneratedArt.load_set(GeneratedArt.JUNK_VARIANTS, GeneratedArt.JUNK_NAMES)
 	reward_fx2_art = GeneratedArt.load_set(GeneratedArt.REWARD_FX2, GeneratedArt.REWARD_FX2_NAMES)
+	aura_art = GeneratedArt.load_set(GeneratedArt.AURAS, GeneratedArt.AURA_NAMES)
+	badge_art = GeneratedArt.load_set(GeneratedArt.BADGES, GeneratedArt.BADGE_NAMES)
 	_build_icons()
 	for slot in range(3):
 		for tier in range(4):
@@ -224,6 +228,16 @@ func _ready() -> void:
 	coins_value = _stat(hud, "COINS", Color("#ffcf66"))
 	stage_value = _stat(hud, "STAGE", Color("#9addff"))
 	combo_value = _stat(hud, "COMBO", Color("#f9a273"))
+	var combo_column := combo_value.get_parent()
+	var combo_caption := combo_column.get_child(0)
+	combo_column.remove_child(combo_caption)
+	var combo_header := HBoxContainer.new()
+	combo_header.alignment = BoxContainer.ALIGNMENT_CENTER
+	combo_header.add_theme_constant_override("separation", 3)
+	combo_column.add_child(combo_header)
+	combo_column.move_child(combo_header, 0)
+	combo_header.add_child(_badge_picture(badge_art[2], 18))
+	combo_header.add_child(combo_caption)
 	prestige_value = _stat(hud, "PRESTIGE", Color("#d3afff"))
 	info_panel = PanelContainer.new()
 	info_panel.add_theme_stylebox_override("panel", Art.panel(Color(0.06, 0.12, 0.20, 0.94), Color("#5d7a93"), 14))
@@ -285,6 +299,7 @@ func _ready() -> void:
 	board_panel.add_child(board)
 	for i in range(20):
 		var block := Tile.new()
+		block.boss_badge = badge_art[3]
 		block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		block.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		block.custom_minimum_size = Vector2(44, 58)
@@ -320,7 +335,7 @@ func _ready() -> void:
 	abilities.add_child(blast_button)
 	focus_button = _button("BOSS BUSTER", _boss_buster)
 	Art.action(focus_button, Color("#ed7c72"))
-	_decorate_button(focus_button, ui_icons[3])
+	_decorate_button(focus_button, badge_art[3])
 	abilities.add_child(focus_button)
 	prestige_button = _button("Prestige", _request_prestige)
 	_decorate_button(prestige_button, generated_rewards[3], 24)
@@ -343,7 +358,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.18"
+	settings_dialog.title = "Settings • V0.19"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -372,6 +387,7 @@ func _ready() -> void:
 	fx.sprite_art.append_array(extra_fx_art)
 	for index in range(1,4):
 		fx.sprite_art.append(reward_fx2_art[index])
+	fx.sprite_art.append(aura_art[3])
 	add_child(fx)
 	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fx.enabled = data.effects
@@ -439,7 +455,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.18  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.19  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -682,7 +698,7 @@ func _refresh_hero() -> void:
 		skin.disabled = (int(data.destroyer_pass.skin_mask) & (1 << index)) == 0 or int(data.destroyer_pass.skin) == index
 		Art.action(skin, SKIN_COLORS[index].darkened(0.25))
 		skins.add_child(skin)
-	hero_rows.add_child(_label(tr("HERO LEVEL %d   •   %d XP") % [Hero.level(data.hero), data.hero.xp], 23))
+	hero_rows.add_child(_illustrated_label(badge_art[1], tr("HERO LEVEL %d   •   %d XP") % [Hero.level(data.hero), data.hero.xp], 23))
 	var hero_level := Hero.level(data.hero)
 	var xp_bar := ProgressBar.new()
 	xp_bar.max_value = 50 * hero_level * hero_level - 50 * (hero_level - 1) * (hero_level - 1)
@@ -692,7 +708,7 @@ func _refresh_hero() -> void:
 	xp_bar.add_theme_stylebox_override("background", Art.panel(Color("#192638"), Color("#58728a"), 5))
 	xp_bar.add_theme_stylebox_override("fill", Art.panel(Color("#7fbcf6"), Color("#c7e7ff"), 5))
 	hero_rows.add_child(xp_bar)
-	hero_rows.add_child(_label(tr("SCRAP %d • Earn from bosses and duplicate loot") % int(data.hero.scrap), 17))
+	hero_rows.add_child(_illustrated_label(badge_art[0], tr("SCRAP %d • Earn from bosses and duplicate loot") % int(data.hero.scrap), 16))
 	var loot_panel := PanelContainer.new()
 	loot_panel.add_theme_stylebox_override("panel", Art.panel(Color("#1b2b42"), Color("#cf9e49"), 18, 3))
 	hero_rows.add_child(loot_panel)
@@ -848,7 +864,7 @@ func _open_earned_chest() -> void:
 	if data.effects:
 		var aura := RevealAura.new()
 		aura.tint = Color(LootArt.COLORS[int(result.tier)])
-		aura.rays = extra_fx_art[3]
+		aura.rays = _rarity_aura(int(result.tier))
 		loot_picture.add_child(aura)
 		aura.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		var reveal := create_tween()
@@ -1145,6 +1161,29 @@ func _label(text: String, font_size: int) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	return label
 
+func _badge_picture(texture: Texture2D, extent: int) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.texture = texture
+	picture.custom_minimum_size = Vector2(extent, extent)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return picture
+
+func _illustrated_label(texture: Texture2D, title: String, font_size: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(_badge_picture(texture, 32))
+	var label := _label(title, font_size)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	return row
+
+func _rarity_aura(tier: int) -> Texture2D:
+	if tier >= 1 and tier <= 3:
+		return aura_art[tier - 1]
+	return extra_fx_art[3]
+
 func _decorate_button(button: Button, texture: Texture2D, width: int = 36) -> void:
 	button.icon = texture
 	button.expand_icon = true
@@ -1366,6 +1405,8 @@ func _destroy(i: int) -> void:
 		fx.play_sprite(1, at, 132, 0.42)
 	elif combo % 5 == 0:
 		fx.play_sprite(2 if material == "crystal" else 0, at, 86, 0.30)
+	if combo % 5 == 0 or blocks[i].is_boss:
+		fx.play_sprite(11, at, 108, 0.40)
 	fx.shatter(blocks[i].artwork, at, clampf(minf(blocks[i].size.x, blocks[i].size.y) * 0.75, 35, 100), material, big)
 	_play_impact(material)
 	fx.burst(at, "", Color("#ffe28a") if big else _material_color(int(spec[1])), big and combo % 10 == 0)
