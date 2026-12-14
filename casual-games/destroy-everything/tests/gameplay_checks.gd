@@ -359,6 +359,35 @@ func _run() -> void:
 	var shield_time: float = rush.remaining
 	rush.tap(rush.hazard)
 	check(rush.shields == 1 and rush.remaining == shield_time, "shield blocks trap")
+	game.data = game.Store.defaults()
+	game.data.stage = 3
+	game._new_board()
+	check(game.weak_target >= 0 and game.blocks[game.weak_target].weak_point, "classic has highlighted active target")
+	var precision_slot: int = game.weak_target
+	game.charge = 0
+	var old_precision_hp: int = game.hp[precision_slot]
+	game._hit(precision_slot, false)
+	check(game.charge == 3 and game.hp[precision_slot] < old_precision_hp, "precision hits charge abilities faster")
+	var board_snapshot: Dictionary = game.data.board_state.duplicate(true)
+	var saved_health: Array = game.hp.duplicate()
+	game._new_board()
+	check(game._restore_board(board_snapshot) and game.hp == saved_health and game.charge == 3, "partial board and charge restored without replay")
+	check(game.Store.clean_board(board_snapshot, 4).is_empty(), "wrong-stage snapshot rejected")
+	var invalid_board: Dictionary = board_snapshot.duplicate(true)
+	invalid_board.hp[0] = 99999
+	check(game.Store.clean_board(invalid_board, 3).is_empty(), "invalid board HP rejected")
+	game.data.stage = 3
+	game._new_board()
+	for index in range(game.item_specs.size()):
+		if game.item_specs[index][0] == "Steel beams" or game.item_specs[index][0] == "Scrap pile":
+			check(not game._is_explosive(index), "nonexplosive scrap cannot become a barrel")
+	game.data.stage = 5
+	game._new_board()
+	check(game.weak_target == 19, "boss prioritized as weak point")
+	var paused_sample: Dictionary = game.Store.defaults()
+	paused_sample.stage = 25
+	paused_sample.board_state = board_snapshot
+	check(game.Store.prestige_reset(paused_sample) and paused_sample.board_state.is_empty(), "prestige discards old board snapshot")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

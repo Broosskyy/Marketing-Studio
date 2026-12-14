@@ -228,7 +228,13 @@ const GERMAN = {
 	"SLOW FIELD": "ZEITFELD",
 	"SCORE BOOST": "PUNKTEBOOST",
 	"Settings • V0.22": "Einstellungen • V0.22",
-	"V0.22  •  Local test  •  Purchases disabled": "V0.22 • Lokaler Test • Käufe deaktiviert"
+	"V0.22  •  Local test  •  Purchases disabled": "V0.22 • Lokaler Test • Käufe deaktiviert",
+	"DRONE OFF": "DROHNE AUS",
+	"DRONE ON": "DROHNE AN",
+	"TARGET: %s • x3 DMG": "ZIEL: %s • 3× SCHADEN",
+	"WEAK POINT! +%d coins": "SCHWACHSTELLE! +%d Münzen",
+	"Settings • V0.23": "Einstellungen • V0.23",
+	"V0.23  •  Local test  •  Purchases disabled": "V0.23 • Lokaler Test • Käufe deaktiviert"
 }
 
 static func install() -> void:

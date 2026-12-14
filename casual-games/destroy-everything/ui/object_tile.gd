@@ -11,6 +11,12 @@ var explosive := false
 var hit_time := 0.0
 var tile_accent := Color("#7590a8")
 var styled := false
+var weak_point := false
+
+func set_weak_point(value: bool) -> void:
+	if weak_point != value:
+		weak_point = value
+		queue_redraw()
 
 func _ready() -> void:
 	text = ""
@@ -101,6 +107,12 @@ func _draw() -> void:
 	if is_boss and boss_badge != null:
 		var badge_size := minf(26.0, h * 0.28)
 		draw_texture_rect(boss_badge, Rect2(5, 23, badge_size, badge_size), false)
+	if weak_point:
+		var rim := Color("#73f7e0")
+		draw_rect(Rect2(3,3,w-6,h-6), rim, false, 3.0)
+		draw_circle(center, art_size * 0.48, Color(0.35,0.95,0.85,0.10))
+		draw_string_outline(font, Vector2(4, h - 29), "x3", HORIZONTAL_ALIGNMENT_RIGHT, w - 10, 15, 4, Color("#102435"))
+		draw_string(font, Vector2(4, h - 29), "x3", HORIZONTAL_ALIGNMENT_RIGHT, w - 10, 15, rim)
 	if health > 1:
 		draw_string_outline(font, Vector2(w - 45, 20), str(health), HORIZONTAL_ALIGNMENT_RIGHT, 38, 15, 4, Color("#162135"))
 		draw_string(font, Vector2(w - 45, 20), str(health), HORIZONTAL_ALIGNMENT_RIGHT, 38, 15, Color.WHITE)

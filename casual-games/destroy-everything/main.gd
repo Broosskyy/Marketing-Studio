@@ -19,6 +19,9 @@ const AmbientArt = preload("res://ui/ambient_art.gd")
 const RushView = preload("res://ui/destroyer_rush_view.gd")
 var rush_view: Control
 var rush_return_playing := false
+var weak_target := -1
+var drone_toggle: Button
+var weak_hint := ""
 var ambient: Control
 const JUNK_FINAL = [["Steel beams",22,3,3],["Scrap pile",23,2,2]]
 const JUNK_EXTRA = [["Car door",18,2,2],["Engine block",19,3,3],["Toolbox",20,2,2],["Dumpster",21,3,3]]
@@ -298,7 +301,18 @@ func _ready() -> void:
 	info.add_child(mission_label)
 	hint = _label("SMASH  •  EARN  •  UPGRADE", 14)
 	hint.add_theme_color_override("font_color", Color("#ffdc99"))
-	info.add_child(hint)
+	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var hint_row := HBoxContainer.new()
+	info.add_child(hint_row)
+	hint_row.add_child(hint)
+	drone_toggle = _button("DRONE ON", _toggle_drone_pause)
+	drone_toggle.custom_minimum_size = Vector2(106, 34)
+	drone_toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
+	drone_toggle.add_theme_font_size_override("font_size", 13)
+	Art.action(drone_toggle, Color("#65bdf4"))
+	hint_row.add_child(drone_toggle)
 	reward_summary = _label("", 18)
 	reward_summary.autowrap_mode = TextServer.AUTOWRAP_OFF
 	reward_summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -321,7 +335,7 @@ func _ready() -> void:
 		block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		block.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		block.custom_minimum_size = Vector2(44, 58)
-		block.pressed.connect(_hit.bind(i, false))
+		block.pressed.connect(_manual_input.bind(i))
 		board.add_child(block)
 		blocks.append(block)
 		hp.append(0)
@@ -376,7 +390,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.22"
+	settings_dialog.title = "Settings • V0.23"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -419,7 +433,9 @@ func _ready() -> void:
 		add_child(player)
 		impact_players.append(player)
 	_resize_board()
+	var saved_board: Dictionary = data.board_state.duplicate(true)
 	_new_board()
+	_restore_board(saved_board)
 	_refresh()
 	_build_menu()
 	_build_rush()
@@ -479,7 +495,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.22  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.23  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -1342,7 +1358,7 @@ func _update_block(i: int) -> void:
 	var spec: Array = item_specs[i]
 	var boss := int(data.stage) % 5 == 0 and i == blocks.size() - 1
 	var color: Color = COLORS[(i + int(data.stage)) % COLORS.size()]
-	var boom := int(spec[1]) == 3 or (i + int(data.stage)) % 4 == 3
+	var boom := _is_explosive(i) and not boss
 	var artwork: Texture2D = boss_icons[_world()] if boss else icons[int(spec[1])]
 	blocks[i].set_object(artwork, tr(BOSS_NAMES[_world()] if boss else String(spec[0])), hp[i], max_hp[i], boss, boom, color)
 
@@ -1351,14 +1367,18 @@ func _hit(i: int, automatic: bool) -> void:
 		return
 	var damage := maxi(1, int(data.power / 2)) if automatic else int(data.power)
 	var critical := false
+	var precision := not automatic and i == weak_target
 	if not automatic:
 		manual_hits += 1
-		charge = mini(12, charge + 1)
+		charge = mini(12, charge + (3 if precision else 1))
 		critical = manual_hits % 7 == 0
 		if critical:
 			damage *= 3
 		# Weapons are earned through power upgrades, not purchased separately.
 		damage += _weapon_tier() + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5)
+	if precision:
+		damage *= 3
+	dirty = true
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	if not automatic:
 		_weapon_swing(at)
@@ -1367,36 +1387,56 @@ func _hit(i: int, automatic: bool) -> void:
 	_update_block(i)
 	if data.effects:
 		blocks[i].impact()
+	if precision:
+		fx.play_sprite(5, at, 125, 0.30)
 	if critical or hp[i] > 0:
 		fx.burst(at, (tr("CRITICAL -%d") if critical else "-%d") % damage, Color("#ffcf66") if critical else Color("#dce8f9"), critical)
 		_beep(560.0 if critical else 240.0)
 	if hp[i] == 0:
 		_destroy(i)
 		# Explosive objects and combo milestones trigger adjacent damage.
-		var spec: Array = item_specs[i]
-		var explosive := int(spec[1]) == 3 or (i + int(data.stage)) % 4 == 3
-		if explosive or combo % 5 == 0:
+		var explosive := _is_explosive(i)
+		if precision:
+			var bonus := 100 * int(data.stage) * (1 + int(data.prestige))
+			_credit(bonus)
+			reward_summary.text = tr("WEAK POINT! +%d coins") % bonus
+			Pass.earn(data.destroyer_pass, 3)
+		if explosive or combo % 5 == 0 or precision:
 			_chain(i, damage + int(data.stage), explosive)
+	if weak_target >= 0 and hp[weak_target] <= 0:
+		_select_weak_target()
 	_finish_board()
+	_snapshot_board()
 	_refresh()
 
 func _chain(i: int, damage: int, explosive: bool) -> void:
+	# Bounded cascade: an exploded object is never awarded twice.
+	var pending: Array[int] = [i]
+	var visited: Dictionary = {}
 	var columns := board.columns
-	var candidates := [i - columns, i + columns]
-	if i % columns > 0:
-		candidates.append(i - 1)
-	if i % columns < columns - 1:
-		candidates.append(i + 1)
-	for value in candidates:
-		var j := int(value)
-		if j < 0 or j >= hp.size() or hp[j] <= 0:
+	while not pending.is_empty():
+		var origin: int = pending.pop_front()
+		if visited.has(origin):
 			continue
-		hp[j] = maxi(0, hp[j] - damage)
-		_update_block(j)
-		if hp[j] == 0:
-			_destroy(j)
-		if not explosive:
-			break
+		visited[origin] = true
+		var splash := explosive if origin == i else true
+		var candidates := [origin - columns, origin + columns]
+		if origin % columns > 0:
+			candidates.append(origin - 1)
+		if origin % columns < columns - 1:
+			candidates.append(origin + 1)
+		for value in candidates:
+			var j := int(value)
+			if j < 0 or j >= hp.size() or hp[j] <= 0:
+				continue
+			hp[j] = maxi(0, hp[j] - damage)
+			_update_block(j)
+			if hp[j] == 0:
+				_destroy(j)
+				if _is_explosive(j):
+					pending.append(j)
+			if not splash:
+				break
 
 func _mega_blast() -> void:
 	if charge < 12:
@@ -1417,7 +1457,10 @@ func _mega_blast() -> void:
 		if hp[i] == 0:
 			_destroy(i)
 	_beep(880.0)
+	if weak_target >= 0 and hp[weak_target] <= 0:
+		_select_weak_target()
 	_finish_board()
+	_snapshot_board()
 	_refresh()
 
 func _boss_buster() -> void:
@@ -1439,7 +1482,10 @@ func _boss_buster() -> void:
 	fx.celebrate(tr("BOSS BUSTER!"), tr("-%d damage to strongest object") % damage, Color("#ff9a79"))
 	if hp[target] == 0:
 		_destroy(target)
+	if weak_target >= 0 and hp[weak_target] <= 0:
+		_select_weak_target()
 	_finish_board()
+	_snapshot_board()
 	_refresh()
 
 func _finish_board() -> void:
@@ -1521,8 +1567,8 @@ func _destroy(i: int) -> void:
 	reward_count += 1
 	reward_timer = 0.85
 	reward_summary.text = "+%s  •  %d %s" % [_short_number(reward_coins), reward_count, tr("objects")]
-	var material := _material(int(spec[1]))
-	if material == "explosive":
+	var material := "explosive" if _is_explosive(i) else _material(int(spec[1]))
+	if _is_explosive(i):
 		fx.play_sprite(8, at, 110, 0.70)
 		fx.play_sprite(1, at, 132, 0.42)
 	elif combo % 5 == 0:
@@ -1580,6 +1626,9 @@ func _toggle_effects(on: bool) -> void:
 func _refresh() -> void:
 	var world := _world()
 	stage_bar.value = blocks.size() - remaining
+	drone_toggle.text = tr("DRONE OFF") if data.drone_paused else tr("DRONE ON")
+	drone_toggle.disabled = int(data.auto) == 0
+	hint.text = tr("TARGET: %s • x3 DMG") % tr(String(item_specs[weak_target][0])) if weak_target >= 0 else tr("SMASH  •  EARN  •  UPGRADE")
 	var tier := _weapon_tier()
 	weapon_picture.texture = weapon_icons[tier]
 	hero_button.text = tr("HERO %d") % Hero.level(data.hero)
@@ -1644,19 +1693,25 @@ func _process(delta: float) -> void:
 		if reward_timer <= 0:
 			reward_coins = 0
 			reward_count = 0
+			reward_summary.text = "—"
 	if combo_timer > 0:
 		combo_timer -= delta
 		if combo_timer <= 0:
 			combo = 0
 			_refresh()
-	if data.auto > 0:
+	if data.auto > 0 and not data.drone_paused:
 		auto_timer += delta
 		if auto_timer >= maxf(0.15, 2.0 / float(data.auto)):
 			auto_timer = 0.0
+			var target := -1
 			for i in range(hp.size()):
-				if hp[i] > 0:
-					_hit(i, true)
+				if hp[i] > 0 and i != weak_target:
+					target = i
 					break
+			if target < 0:
+				target = weak_target
+			if target >= 0:
+				_hit(target, true)
 	save_timer += delta
 	if save_timer >= 5:
 		save_timer = 0.0
