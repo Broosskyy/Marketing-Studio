@@ -8,6 +8,9 @@ const LootArt = preload("res://ui/loot_art.gd")
 const GeneratedArt = preload("res://ui/generated_art.gd")
 var generated_objects: Array[Texture2D] = []
 var generated_rewards: Array[Texture2D] = []
+var expansion_art: Array[Texture2D] = []
+var extra_fx_art: Array[Texture2D] = []
+const RevealAura = preload("res://ui/reveal_aura.gd")
 var gear_art: Array[Texture2D] = []
 var chest_art: Array[Texture2D] = []
 var last_loot: Dictionary = {}
@@ -135,6 +138,8 @@ func _ready() -> void:
 	sound_enabled = data.sound
 	generated_objects = GeneratedArt.load_set(GeneratedArt.OBJECTS, GeneratedArt.OBJECT_NAMES)
 	generated_rewards = GeneratedArt.load_set(GeneratedArt.REWARDS, GeneratedArt.REWARD_NAMES)
+	expansion_art = GeneratedArt.load_set(GeneratedArt.EXPANSION, GeneratedArt.EXPANSION_NAMES)
+	extra_fx_art = GeneratedArt.load_set(GeneratedArt.EXTRA_FX, GeneratedArt.EXTRA_FX_NAMES)
 	_build_icons()
 	for slot in range(3):
 		for tier in range(4):
@@ -333,7 +338,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.16"
+	settings_dialog.title = "Settings • V0.17"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -359,6 +364,7 @@ func _ready() -> void:
 	options.add_child(language)
 	fx = RewardFX.new()
 	fx.sprite_art = GeneratedArt.load_set(GeneratedArt.EFFECTS, GeneratedArt.FX_NAMES)
+	fx.sprite_art.append_array(extra_fx_art)
 	add_child(fx)
 	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fx.enabled = data.effects
@@ -426,7 +432,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.16  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.17  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -686,12 +692,12 @@ func _refresh_hero() -> void:
 	var loot_column := VBoxContainer.new()
 	loot_panel.add_child(loot_column)
 	loot_picture = TextureRect.new()
-	loot_picture.texture = chest_art[0] if last_loot.is_empty() else gear_art[int(last_loot.slot) * 4 + int(last_loot.tier)]
-	loot_picture.custom_minimum_size = Vector2(120, 132)
+	loot_picture.texture = chest_art[0] if last_loot.is_empty() or chest_revealing else gear_art[int(last_loot.slot) * 4 + int(last_loot.tier)]
+	loot_picture.custom_minimum_size = Vector2(150, 164)
 	loot_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	loot_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	loot_column.add_child(loot_picture)
-	if not last_loot.is_empty():
+	if not last_loot.is_empty() and not chest_revealing:
 		var result_label := _label("%s • %s" % [tr(Hero.RARITY[last_loot.tier]), tr(Hero.SLOTS[last_loot.slot])], 20)
 		result_label.add_theme_color_override("font_color", Color(LootArt.COLORS[last_loot.tier]))
 		loot_column.add_child(result_label)
@@ -806,6 +812,13 @@ func _populate_inventory() -> void:
 	inventory_stats.text = tr("INVENTORY • %d / 12 discovered") % owned_count
 
 
+func _reveal_chest_texture(tier: int) -> Texture2D:
+	if tier == 1:
+		return expansion_art[2]
+	if tier == 3:
+		return expansion_art[3]
+	return chest_art[1]
+
 func _open_earned_chest() -> void:
 	if chest_revealing:
 		return
@@ -822,12 +835,17 @@ func _open_earned_chest() -> void:
 	chest_revealing = true
 	_refresh_hero()
 	_refresh()
-	loot_picture.texture = chest_art[1]
+	loot_picture.texture = _reveal_chest_texture(int(result.tier))
 	if data.effects:
+		var aura := RevealAura.new()
+		aura.tint = Color(LootArt.COLORS[int(result.tier)])
+		aura.rays = extra_fx_art[3]
+		loot_picture.add_child(aura)
+		aura.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		var reveal := create_tween()
 		loot_picture.pivot_offset = loot_picture.size * 0.5
 		loot_picture.scale = Vector2(0.72, 0.72)
-		reveal.tween_property(loot_picture, "scale", Vector2.ONE, 0.48).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		reveal.tween_property(loot_picture, "scale", Vector2.ONE, 0.70).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		await reveal.finished
 	else:
 		await get_tree().process_frame
@@ -1087,6 +1105,8 @@ func _build_icons() -> void:
 		icons.append(Art.texture(source))
 	for i in range(generated_objects.size()):
 		icons[i] = generated_objects[i]
+	icons[8] = expansion_art[0]
+	icons[9] = expansion_art[1]
 	for source in Art.BOSSES:
 		boss_icons.append(Art.texture(source))
 	for source in Art.WINTER_OBJECTS:
@@ -1170,7 +1190,7 @@ func _hit(i: int, automatic: bool) -> void:
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	if not automatic:
 		_weapon_swing(at)
-		fx.play_sprite(2 if critical or _weapon_tier() >= 3 else 0, at, 125 if critical else 72, 0.26)
+		fx.play_sprite(5 if critical else (2 if _weapon_tier() >= 3 else 4), at, 125 if critical else 82, 0.30)
 	hp[i] = maxi(0, hp[i] - damage)
 	_update_block(i)
 	if data.effects:
@@ -1330,6 +1350,8 @@ func _destroy(i: int) -> void:
 	fx.shatter(blocks[i].artwork, at, clampf(minf(blocks[i].size.x, blocks[i].size.y) * 0.75, 35, 100), material, big)
 	_play_impact(material)
 	fx.burst(at, "", Color("#ffe28a") if big else _material_color(int(spec[1])), big and combo % 10 == 0)
+	if combo % 10 == 0:
+		fx.play_sprite(6, at, 94, 0.40)
 	if big:
 		_beep(640.0)
 

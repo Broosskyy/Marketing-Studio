@@ -6,6 +6,10 @@ extends RefCounted
 const OBJECTS = preload("res://art/generated/objects.webp")
 const EFFECTS = preload("res://art/generated/effects.webp")
 const REWARDS = preload("res://art/generated/rewards.webp")
+const EXPANSION = preload("res://art/generated/expansion.webp")
+const EXTRA_FX = preload("res://art/generated/extra_fx.webp")
+const EXPANSION_NAMES = ["battery", "gear", "chest_rare", "chest_legendary"]
+const EXTRA_FX_NAMES = ["hammer", "critical", "coins", "chest_rays"]
 const OBJECT_NAMES = ["crate", "tire", "soda", "barrel"]
 const FX_NAMES = ["hit", "explosion", "electric", "boss_buster"]
 const REWARD_NAMES = ["chest_closed", "chest_open", "pass", "prestige"]
