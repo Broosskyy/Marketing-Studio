@@ -212,7 +212,23 @@ const GERMAN = {
 	"New record saved. Try again!": "Ergebnis gespeichert. Versuch es erneut!",
 	"+%d coins • +100 XP • +1 chest • +50 pass XP": "+%d Münzen • +100 EP • +1 Truhe • +50 Pass-EP",
 	"Settings • V0.21": "Einstellungen • V0.21",
-	"V0.21  •  Local test  •  Purchases disabled": "V0.21 • Lokaler Test • Käufe deaktiviert"
+	"V0.21  •  Local test  •  Purchases disabled": "V0.21 • Lokaler Test • Käufe deaktiviert",
+	"CHOOSE YOUR UPGRADE": "WÄHLE DEIN UPGRADE",
+	"TIME CELL\n+8 seconds": "ZEITZELLE\n+8 Sekunden",
+	"SHIELD\nBlock two traps": "SCHILD\nBlockt zwei Fallen",
+	"BREAKER\nArmor needs one hit": "BRECHER\nRüstung mit einem Treffer",
+	"SLOW FIELD\nWeak points stay longer": "ZEITFELD\nSchwachstellen bleiben länger",
+	"SCORE BOOST\n+50% hit points": "PUNKTEBOOST\n+50% Trefferpunkte",
+	"Timer paused. Choose one upgrade.": "Zeit pausiert. Wähle ein Upgrade.",
+	"Upgrade activated!": "Upgrade aktiviert!",
+	"Boss counterattack! -1 second": "Boss-Gegenangriff! -1 Sekunde",
+	"SHIELD BLOCK!": "SCHILD BLOCKT!",
+	"SHIELDS %d": "SCHILDE %d",
+	"BREAKER": "BRECHER",
+	"SLOW FIELD": "ZEITFELD",
+	"SCORE BOOST": "PUNKTEBOOST",
+	"Settings • V0.22": "Einstellungen • V0.22",
+	"V0.22  •  Local test  •  Purchases disabled": "V0.22 • Lokaler Test • Käufe deaktiviert"
 }
 
 static func install() -> void:

@@ -20,6 +20,12 @@ var serial := 0
 var running := false
 var won := false
 var settled := false
+var choosing := false
+var shields := 0
+var armor_breaker := false
+var slow_targets := false
+var bonus_score := false
+var upgrades: Array[int] = []
 var rng := RandomNumberGenerator.new()
 
 func start(seed_value: int) -> void:
@@ -37,6 +43,12 @@ func start(seed_value: int) -> void:
 	running = true
 	won = false
 	settled = false
+	choosing = false
+	shields = 0
+	armor_breaker = false
+	slow_targets = false
+	bonus_score = false
+	upgrades.clear()
 	_move()
 
 func _move() -> void:
@@ -45,11 +57,12 @@ func _move() -> void:
 	if target == old:
 		target = (target + 1) % 9
 	hazard = (target + rng.randi_range(1, 8)) % 9
-	move_left = MOVE_TIME[phase]
+	armor = 2
+	move_left = MOVE_TIME[phase] + (0.8 if slow_targets else 0.0)
 	serial += 1
 
 func tick(delta: float) -> void:
-	if not running:
+	if not running or choosing:
 		return
 	var step := maxf(0, delta)
 	remaining = maxf(0, remaining - step)
@@ -59,21 +72,31 @@ func tick(delta: float) -> void:
 	move_left -= step
 	if move_left <= 0:
 		streak = 0
+		if phase == 2:
+			remaining = maxf(0, remaining - 1.0)
+			if remaining <= 0:
+				running = false
+				return
 		_move()
 
 func tap(slot: int) -> String:
-	if not running:
+	if not running or choosing:
 		return ""
 	if slot != target:
 		streak = 0
+		if slot == hazard and shields > 0:
+			shields -= 1
+			_move()
+			return "shield"
 		remaining = maxf(0, remaining - (2.0 if slot == hazard else 0.5))
 		if remaining <= 0:
 			running = false
 		return "hazard" if slot == hazard else "miss"
 	streak += 1
 	best_streak = maxi(best_streak, streak)
-	score += 100 + mini(streak, 10) * 15 + phase * 25
-	if phase == 1 and armor == 2:
+	var points := 100 + mini(streak, 10) * 15 + phase * 25
+	score += points + (int(points * 0.5) if bonus_score else 0)
+	if phase == 1 and armor == 2 and not armor_breaker:
 		armor = 1
 		return "armor"
 	armor = 2
@@ -86,10 +109,33 @@ func tap(slot: int) -> String:
 			return "win"
 		phase += 1
 		completed = 0
+		choosing = true
+		return "choice"
 	_move()
 	return "hit"
 
+func choose(index: int) -> bool:
+	if not running or not choosing or index < 0 or index > 2:
+		return false
+	upgrades.append((phase - 1) * 3 + index)
+	if index == 0:
+		remaining = minf(DURATION, remaining + 8.0)
+	elif phase == 1:
+		if index == 1:
+			shields += 2
+		else:
+			armor_breaker = true
+	else:
+		if index == 1:
+			slow_targets = true
+		else:
+			bonus_score = true
+	choosing = false
+	_move()
+	return true
+
 func cancel() -> void:
+	choosing = false
 	running = false
 	won = false
 	settled = true
