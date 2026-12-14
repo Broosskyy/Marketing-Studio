@@ -21,7 +21,6 @@ var rush_view: Control
 var rush_return_playing := false
 var weak_target := -1
 var drone_toggle: Button
-var weak_hint := ""
 var ambient: Control
 const JUNK_FINAL = [["Steel beams",22,3,3],["Scrap pile",23,2,2]]
 const JUNK_EXTRA = [["Car door",18,2,2],["Engine block",19,3,3],["Toolbox",20,2,2],["Dumpster",21,3,3]]
@@ -1353,6 +1352,60 @@ func _new_board() -> void:
 		hp[i] = base + int(spec[2]) - 1 + (base * 3 + 4 if boss else 0)
 		max_hp[i] = hp[i]
 		_update_block(i)
+	_select_weak_target()
+	_snapshot_board()
+
+func _snapshot_board() -> void:
+	data.board_state = {"stage":int(data.stage), "hp":hp.duplicate(), "charge":charge}
+
+func _restore_board(raw: Dictionary) -> bool:
+	var saved := Store.clean_board(raw, int(data.stage))
+	if saved.is_empty():
+		return false
+	for i in range(hp.size()):
+		if int(saved.hp[i]) > max_hp[i]:
+			return false
+	remaining = 0
+	for i in range(hp.size()):
+		hp[i] = int(saved.hp[i])
+		if hp[i] > 0:
+			remaining += 1
+		_update_block(i)
+	charge = int(saved.charge)
+	_select_weak_target()
+	_snapshot_board()
+	return true
+
+func _select_weak_target() -> void:
+	weak_target = -1
+	if int(data.stage) >= 2:
+		if int(data.stage) % 5 == 0 and hp[hp.size() - 1] > 0:
+			weak_target = hp.size() - 1
+		else:
+			var start := (int(data.stage) * 7 + int(data.broken)) % hp.size()
+			for offset in range(hp.size()):
+				var index := (start + offset) % hp.size()
+				if hp[index] > 0:
+					weak_target = index
+					break
+	for i in range(blocks.size()):
+		blocks[i].set_weak_point(i == weak_target)
+
+func _manual_input(i: int) -> void:
+	if playing and not _dialog_open() and not rush_view.visible:
+		_hit(i, false)
+
+func _toggle_drone_pause() -> void:
+	data.drone_paused = not data.drone_paused
+	auto_timer = 0.0
+	dirty = true
+	_save()
+	_refresh()
+
+func _is_explosive(i: int) -> bool:
+	if int(data.stage) % 5 == 0 and i == blocks.size() - 1:
+		return false
+	return String(item_specs[i][0]) in ["Boom barrel", "Blast crystal", "Overload core", "Fuel tank", "Nova core", "Boom ornament"]
 
 func _update_block(i: int) -> void:
 	var spec: Array = item_specs[i]
