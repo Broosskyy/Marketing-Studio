@@ -175,7 +175,9 @@ const GERMAN = {
 	"Dumpster": "Müllcontainer",
 	"%d / 34 discovered": "%d / 34 entdeckt",
 	"Settings • V0.18": "Einstellungen • V0.18",
-	"V0.18  •  Local test  •  Purchases disabled": "V0.18 • Lokaler Test • Käufe deaktiviert"
+	"V0.18  •  Local test  •  Purchases disabled": "V0.18 • Lokaler Test • Käufe deaktiviert",
+	"Settings • V0.19": "Einstellungen • V0.19",
+	"V0.19  •  Local test  •  Purchases disabled": "V0.19 • Lokaler Test • Käufe deaktiviert"
 }
 
 static func install() -> void:

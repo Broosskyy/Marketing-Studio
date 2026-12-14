@@ -2,6 +2,7 @@ extends Button
 
 const Art = preload("res://ui/arcade_art.gd")
 var artwork: Texture2D
+var boss_badge: Texture2D
 var object_name := ""
 var health := 0
 var maximum := 1
@@ -87,6 +88,9 @@ func _draw() -> void:
 		var color := Color("#ffcf66") if is_boss else Color("#ff9166")
 		draw_rect(Rect2(5, 5, 39, 15), Color("#152036"))
 		draw_string(font, Vector2(5, 16), tag, HORIZONTAL_ALIGNMENT_CENTER, 39, 10, color)
+	if is_boss and boss_badge != null:
+		var badge_size := minf(26.0, h * 0.28)
+		draw_texture_rect(boss_badge, Rect2(5, 23, badge_size, badge_size), false)
 	if health > 1:
 		draw_string_outline(font, Vector2(w - 45, 20), str(health), HORIZONTAL_ALIGNMENT_RIGHT, 38, 15, 4, Color("#162135"))
 		draw_string(font, Vector2(w - 45, 20), str(health), HORIZONTAL_ALIGNMENT_RIGHT, 38, 15, Color.WHITE)

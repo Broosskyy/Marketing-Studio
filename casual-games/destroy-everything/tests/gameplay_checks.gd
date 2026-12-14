@@ -256,7 +256,7 @@ func _run() -> void:
 	check(game.ui_icons.size() == 6 and game.power_button.icon != null and game.loot_nav_button.icon != null, "illustrated HUD and actions")
 	check(game.generated_objects.size() == 4 and game.icons[0] == game.generated_objects[0] and game.icons[3] == game.generated_objects[3], "real generated junkyard artwork in gameplay")
 	check(game.generated_rewards.size() == 4 and game.chest_art[0] == game.generated_rewards[0] and game.pass_button.icon == game.generated_rewards[2], "generated reward art in menus")
-	check(game.fx.sprite_art.size() == 11, "eleven actual VFX sprites loaded")
+	check(game.fx.sprite_art.size() == 12, "twelve actual VFX sprites loaded")
 	game.fx.enabled = true
 	for i in range(20):
 		game.fx.play_sprite(1, Vector2(100,100), 132, 0.42)
@@ -284,6 +284,10 @@ func _run() -> void:
 	check(game.collection_grid.get_child_count() == 34, "expanded collection contains 34 entries")
 	game.collection_dialog.hide()
 	check(game.fx.sprite_art[8] == game.reward_fx2_art[1] and game.fx.sprite_art[9] == game.reward_fx2_art[2] and game.fx.sprite_art[10] == game.reward_fx2_art[3], "smoke shockwave and levelup sprites wired")
+	check(game.aura_art.size() == 4 and game.badge_art.size() == 4, "eight new aura and badge textures loaded")
+	check(game._rarity_aura(0) == game.extra_fx_art[3] and game._rarity_aura(1) == game.aura_art[0] and game._rarity_aura(2) == game.aura_art[1] and game._rarity_aura(3) == game.aura_art[2], "distinct aura per rarity")
+	check(game.fx.sprite_art[11] == game.aura_art[3] and game.focus_button.icon == game.badge_art[3], "debris and boss icon wired")
+	check(game.blocks[19].boss_badge == game.badge_art[3], "boss tile badge wired")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
