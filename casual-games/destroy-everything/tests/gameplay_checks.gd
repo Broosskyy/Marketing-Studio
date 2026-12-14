@@ -706,6 +706,15 @@ func _run() -> void:
 	for frames in [game.eater_view.run_frames,game.eater_view.dash_frames,game.eater_view.blast_frames]:
 		for frame in frames:
 			check(frame!=null and frame.get_width()>96 and frame.get_height()>96, "high-resolution animation texture")
+	for atlas_name in ["crate","tire","soda","explosive","toolbox","engine","barrel","dumpster","battery","gears","scrap","shipping_crate","bollard","fuel_tank","buoy","chest_legendary","console","coolant","plasma_battery","hazard_barrel","reactor_core","cables","beam_emitter","containment","reactor_wall","pillar","shack","crusher","workshop","container_blue","container_red","warehouse","hit"]:
+		var packed_texture: Texture2D = atlas_skin.art(atlas_name)
+		check(packed_texture is AtlasTexture, "packed original environment art "+atlas_name)
+		if packed_texture is AtlasTexture:
+			var packed_region: Rect2 = packed_texture.region
+			check(Rect2(Vector2.ZERO,packed_texture.atlas.get_size()).encloses(packed_region), "atlas crop bounds "+atlas_name)
+	check(game.eater_view.props[0]==atlas_skin.art("crate") and game.eater_view.reactor_props[0]==atlas_skin.art("console") and game.eater_view.harbor_props[0]==atlas_skin.art("shipping_crate"), "all three regions use generated environment textures")
+	check(game.eater_view.building_art[0]==atlas_skin.art("shack") and game.eater_view.reactor_buildings[0]==atlas_skin.art("reactor_core") and game.eater_view.harbor_buildings[0]==atlas_skin.art("container_blue"), "all three regions use generated structure textures")
+	check(game.eater_view.impact_art==atlas_skin.art("hit") and game.eater_view.vault_art==atlas_skin.art("chest_legendary"), "generated impact and vault textures assigned")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

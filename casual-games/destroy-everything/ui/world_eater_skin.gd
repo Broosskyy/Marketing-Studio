@@ -7,6 +7,42 @@ const BOSSES = preload("res://art/world_eater/preview_bosses.webp")
 const EVOLUTION = preload("res://art/world_eater/preview_evolution.webp")
 const EVOLUTION_NAMES = ["player_mk2","player_mk3","player_mk4","truck"]
 const BOSS_NAMES = ["player_mk1","colossus","sentinel","leviathan"]
+const WORLD_ATLASES = [preload("res://art/world_eater/world_props.webp"), preload("res://art/world_eater/world_structures.webp")]
+const WORLD_RECTS = {
+	"crate": [0,7,4,242,248],
+	"tire": [0,267,4,233,248],
+	"soda": [0,556,4,167,248],
+	"explosive": [0,811,4,169,248],
+	"toolbox": [0,4,288,248,192],
+	"engine": [0,260,277,248,214],
+	"barrel": [0,557,260,165,248],
+	"dumpster": [0,772,280,248,208],
+	"battery": [0,4,528,248,224],
+	"gears": [0,260,525,248,230],
+	"scrap": [0,516,529,248,222],
+	"shipping_crate": [0,776,516,239,248],
+	"bollard": [0,4,790,248,211],
+	"fuel_tank": [0,260,798,248,196],
+	"buoy": [0,551,772,177,248],
+	"chest_legendary": [0,772,787,248,218],
+	"console": [1,4,16,248,223],
+	"coolant": [1,260,24,248,208],
+	"plasma_battery": [1,542,4,196,248],
+	"hazard_barrel": [1,813,4,166,248],
+	"reactor_core": [1,1028,10,248,235],
+	"cables": [1,14,260,228,248],
+	"beam_emitter": [1,260,269,248,229],
+	"containment": [1,516,282,248,204],
+	"reactor_wall": [1,772,271,248,225],
+	"pillar": [1,1075,260,153,248],
+	"shack": [1,4,521,248,237],
+	"crusher": [1,265,516,238,248],
+	"workshop": [1,516,516,248,247],
+	"container_blue": [1,794,516,204,248],
+	"container_red": [1,1055,516,194,248],
+	"warehouse": [1,4,825,248,141],
+	"hit": [1,262,772,243,248]
+}
 const ACTION_NAMES = ["dash_icon","pulse_icon","overdrive_icon","nav_home"]
 static var cache: Dictionary = {}
 static var styles: Dictionary = {}
@@ -19,6 +55,13 @@ static func art(name: String, fallback: Texture2D = null) -> Texture2D:
 			tex = load(path) as Texture2D
 		elif ResourceLoader.exists(ROOT+name+".webp"):
 			tex = load(ROOT+name+".webp") as Texture2D
+		elif name in WORLD_RECTS:
+			var coords: Array = WORLD_RECTS[name]
+			var atlas := AtlasTexture.new()
+			atlas.atlas = WORLD_ATLASES[int(coords[0])]
+			atlas.region = Rect2(coords[1],coords[2],coords[3],coords[4])
+			atlas.filter_clip = true
+			tex = atlas
 		elif name=="button_blue":
 			tex = BLUE
 		elif name in ACTION_NAMES:
