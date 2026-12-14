@@ -254,6 +254,19 @@ func _run() -> void:
 	upgrade_save.hero.ranks[3] = 10
 	check(not game.Hero.upgrade(upgrade_save, 0, 3), "maximum rank cannot upgrade")
 	check(game.ui_icons.size() == 6 and game.power_button.icon != null and game.loot_nav_button.icon != null, "illustrated HUD and actions")
+	check(game.generated_objects.size() == 4 and game.icons[0] == game.generated_objects[0] and game.icons[3] == game.generated_objects[3], "real generated junkyard artwork in gameplay")
+	check(game.generated_rewards.size() == 4 and game.chest_art[0] == game.generated_rewards[0] and game.pass_button.icon == game.generated_rewards[2], "generated reward art in menus")
+	check(game.fx.sprite_art.size() == 4, "four actual VFX sprites loaded")
+	game.fx.enabled = true
+	for i in range(20):
+		game.fx.play_sprite(1, Vector2(100,100), 132, 0.42)
+	check(game.fx.sprites.size() == game.fx.MAX_SPRITES, "sprite effects bounded")
+	game.fx._process(0.5)
+	check(game.fx.sprites.is_empty(), "sprite effects expire")
+	game.fx.play_sprite(3, Vector2(100,100), 175, 0.5)
+	game.fx.enabled = false
+	game.fx._process(0.01)
+	check(game.fx.sprites.is_empty(), "effects setting disables sprite effects")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
