@@ -5,6 +5,9 @@ const RewardFX = preload("res://core/reward_fx.gd")
 const ArcadeAudio = preload("res://core/arcade_audio.gd")
 const Hero = preload("res://core/hero_progress.gd")
 const LootArt = preload("res://ui/loot_art.gd")
+const GeneratedArt = preload("res://ui/generated_art.gd")
+var generated_objects: Array[Texture2D] = []
+var generated_rewards: Array[Texture2D] = []
 var gear_art: Array[Texture2D] = []
 var chest_art: Array[Texture2D] = []
 var last_loot: Dictionary = {}
@@ -130,11 +133,13 @@ func _ready() -> void:
 	TranslationServer.set_locale(data.language)
 	Store.daily_sync(data, _day())
 	sound_enabled = data.sound
+	generated_objects = GeneratedArt.load_set(GeneratedArt.OBJECTS, GeneratedArt.OBJECT_NAMES)
+	generated_rewards = GeneratedArt.load_set(GeneratedArt.REWARDS, GeneratedArt.REWARD_NAMES)
 	_build_icons()
 	for slot in range(3):
 		for tier in range(4):
 			gear_art.append(LootArt.texture(slot, tier))
-	chest_art = [LootArt.chest(false), LootArt.chest(true)]
+	chest_art = [generated_rewards[0], generated_rewards[1]]
 	for source in UI_ICON_SOURCES:
 		ui_icons.append(Art.texture(source))
 	backdrop = ColorRect.new()
@@ -195,7 +200,7 @@ func _ready() -> void:
 	pass_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pass_button.add_theme_font_size_override("font_size", 15)
 	Art.action(pass_button, Color("#dba84a"))
-	_decorate_button(pass_button, ui_icons[4], 24)
+	_decorate_button(pass_button, generated_rewards[2], 24)
 	navigation_row.add_child(pass_button)
 	var store_button := _button("SHOP", _open_shop)
 	store_button.custom_minimum_size = Vector2(90, 42)
@@ -308,6 +313,7 @@ func _ready() -> void:
 	_decorate_button(focus_button, ui_icons[3])
 	abilities.add_child(focus_button)
 	prestige_button = _button("Prestige", _request_prestige)
+	_decorate_button(prestige_button, generated_rewards[3], 24)
 	prestige_button.custom_minimum_size.y = 39
 	prestige_button.add_theme_font_size_override("font_size", 15)
 	Art.action(prestige_button, Color("#bd91ed"))
@@ -327,7 +333,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.15"
+	settings_dialog.title = "Settings • V0.16"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -352,6 +358,7 @@ func _ready() -> void:
 	language.item_selected.connect(_change_language)
 	options.add_child(language)
 	fx = RewardFX.new()
+	fx.sprite_art = GeneratedArt.load_set(GeneratedArt.EFFECTS, GeneratedArt.FX_NAMES)
 	add_child(fx)
 	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fx.enabled = data.effects
@@ -419,7 +426,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.15  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.16  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -819,8 +826,8 @@ func _open_earned_chest() -> void:
 	if data.effects:
 		var reveal := create_tween()
 		loot_picture.pivot_offset = loot_picture.size * 0.5
-		loot_picture.scale = Vector2(0.82, 0.82)
-		reveal.tween_property(loot_picture, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		loot_picture.scale = Vector2(0.72, 0.72)
+		reveal.tween_property(loot_picture, "scale", Vector2.ONE, 0.48).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		await reveal.finished
 	else:
 		await get_tree().process_frame
@@ -1078,6 +1085,8 @@ func _dialog_open() -> bool:
 func _build_icons() -> void:
 	for source in Art.OBJECTS:
 		icons.append(Art.texture(source))
+	for i in range(generated_objects.size()):
+		icons[i] = generated_objects[i]
 	for source in Art.BOSSES:
 		boss_icons.append(Art.texture(source))
 	for source in Art.WINTER_OBJECTS:
@@ -1161,6 +1170,7 @@ func _hit(i: int, automatic: bool) -> void:
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	if not automatic:
 		_weapon_swing(at)
+		fx.play_sprite(2 if critical or _weapon_tier() >= 3 else 0, at, 125 if critical else 72, 0.26)
 	hp[i] = maxi(0, hp[i] - damage)
 	_update_block(i)
 	if data.effects:
@@ -1203,6 +1213,7 @@ func _mega_blast() -> void:
 	Store.daily_record(data, 2, _day())
 	dirty = true
 	var center: Vector2 = board.get_global_rect().get_center() - fx.global_position
+	fx.play_sprite(1, center, 250, 0.55)
 	fx.celebrate(tr("MEGA BLAST!"), tr("All objects take damage"), Color("#ffb85c"))
 	var damage := maxi(2, int(data.power) * 2 + Hero.bonus(data.hero, 1))
 	for i in range(hp.size()):
@@ -1231,6 +1242,7 @@ func _boss_buster() -> void:
 	var damage := maxi(6, int(data.power) * 8 + Hero.bonus(data.hero, 1))
 	hp[target] = maxi(0, hp[target] - damage)
 	_update_block(target)
+	fx.play_sprite(3, blocks[target].get_global_rect().get_center() - fx.global_position, 175, 0.50)
 	fx.celebrate(tr("BOSS BUSTER!"), tr("-%d damage to strongest object") % damage, Color("#ff9a79"))
 	if hp[target] == 0:
 		_destroy(target)
@@ -1311,6 +1323,10 @@ func _destroy(i: int) -> void:
 	reward_timer = 0.85
 	reward_summary.text = "+%s  •  %d %s" % [_short_number(reward_coins), reward_count, tr("objects")]
 	var material := _material(int(spec[1]))
+	if material == "explosive":
+		fx.play_sprite(1, at, 132, 0.42)
+	elif combo % 5 == 0:
+		fx.play_sprite(2 if material == "crystal" else 0, at, 86, 0.30)
 	fx.shatter(blocks[i].artwork, at, clampf(minf(blocks[i].size.x, blocks[i].size.y) * 0.75, 35, 100), material, big)
 	_play_impact(material)
 	fx.burst(at, "", Color("#ffe28a") if big else _material_color(int(spec[1])), big and combo % 10 == 0)

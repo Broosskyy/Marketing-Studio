@@ -9,9 +9,20 @@ var sparks: Array[Dictionary] = []
 var banner: Dictionary = {}
 var enabled := true
 var celebration_cooldown := 0.0
+var sprite_art: Array[Texture2D] = []
+var sprites: Array[Dictionary] = []
+const MAX_SPRITES = 6
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func play_sprite(index: int, at: Vector2, extent: float, duration: float) -> void:
+	if not enabled or index < 0 or index >= sprite_art.size() or sprite_art[index] == null:
+		return
+	if sprites.size() >= MAX_SPRITES:
+		sprites.pop_front()
+	var life := clampf(duration, 0.12, 0.8)
+	sprites.append({"index":index, "at":at, "extent":clampf(extent, 24.0, 260.0), "life":life, "duration":life})
 
 func burst(at: Vector2, text: String, color: Color, big := false) -> void:
 	if not text.is_empty():
@@ -73,6 +84,11 @@ func _process(delta: float) -> void:
 		rings.clear()
 		fragments.clear()
 		sparks.clear()
+		sprites.clear()
+	for i in range(sprites.size() - 1, -1, -1):
+		sprites[i].life -= delta
+		if sprites[i].life <= 0:
+			sprites.remove_at(i)
 	for i in range(fragments.size() - 1, -1, -1):
 		var f = fragments[i]
 		f.life -= delta
@@ -117,6 +133,12 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	for effect in sprites:
+		var progress := 1.0 - float(effect.life) / float(effect.duration)
+		var extent: float = float(effect.extent) * (0.50 + progress * 0.65)
+		var opacity := clampf((1.0 - progress) * 1.8, 0.0, 1.0) * minf(1.0, 0.4 + progress * 8.0)
+		var center: Vector2 = effect.at
+		draw_texture_rect(sprite_art[int(effect.index)], Rect2(center - Vector2.ONE * extent / 2.0, Vector2.ONE * extent), false, Color(1, 1, 1, opacity))
 	for ring in rings:
 		var color: Color = ring.color
 		var progress := 1.0 - float(ring.life) / 0.48
