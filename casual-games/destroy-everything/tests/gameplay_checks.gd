@@ -256,7 +256,7 @@ func _run() -> void:
 	check(game.ui_icons.size() == 6 and game.power_button.icon != null and game.loot_nav_button.icon != null, "illustrated HUD and actions")
 	check(game.generated_objects.size() == 4 and game.icons[0] == game.generated_objects[0] and game.icons[3] == game.generated_objects[3], "real generated junkyard artwork in gameplay")
 	check(game.generated_rewards.size() == 4 and game.chest_art[0] == game.generated_rewards[0] and game.pass_button.icon == game.generated_rewards[2], "generated reward art in menus")
-	check(game.fx.sprite_art.size() == 4, "four actual VFX sprites loaded")
+	check(game.fx.sprite_art.size() == 8, "eight actual VFX sprites loaded")
 	game.fx.enabled = true
 	for i in range(20):
 		game.fx.play_sprite(1, Vector2(100,100), 132, 0.42)
@@ -267,6 +267,10 @@ func _run() -> void:
 	game.fx.enabled = false
 	game.fx._process(0.01)
 	check(game.fx.sprites.is_empty(), "effects setting disables sprite effects")
+	check(game.expansion_art.size() == 4 and game.icons[8] == game.expansion_art[0] and game.icons[9] == game.expansion_art[1], "generated factory sprites used")
+	check(game._reveal_chest_texture(1) == game.expansion_art[2] and game._reveal_chest_texture(3) == game.expansion_art[3], "rare and legendary chest art selected after roll")
+	check(game._reveal_chest_texture(0) == game.chest_art[1] and game._reveal_chest_texture(2) == game.chest_art[1], "generic chest fallback")
+	check(game.fx.sprite_art[5] == game.extra_fx_art[1] and game.fx.sprite_art[6] == game.extra_fx_art[2], "critical and coin effects wired")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
