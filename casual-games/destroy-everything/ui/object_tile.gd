@@ -72,10 +72,18 @@ func _draw() -> void:
 	draw_circle(center, art_size * 0.43, glow)
 	draw_arc(center, art_size * 0.43, 0.0, TAU, 28, Color(glow, 0.25), 1.5, true)
 	var punch := 1.0 + 0.12 * sin(hit_time / 0.19 * PI)
+	var highlight := tile_accent.lightened(0.35)
+	highlight.a = 0.22
+	draw_line(Vector2(15, 5), Vector2(w - 15, 5), highlight, 2.0, true)
 	var extent := art_size * punch
 	if artwork != null:
 		var position := center - Vector2(extent, extent) / 2.0
 		draw_texture_rect(artwork, Rect2(position, Vector2(extent, extent)), false)
+	if health < maximum:
+		var crack := Color("#dce8f9")
+		crack.a = 0.25 + 0.35 * (1.0 - float(health) / maximum)
+		var joint := center + Vector2(0, -extent * 0.10)
+		draw_polyline(PackedVector2Array([joint + Vector2(-extent * 0.28, -extent * 0.23), joint, joint + Vector2(-extent * 0.05, extent * 0.16), joint + Vector2(extent * 0.27, extent * 0.30)]), crack, 2.0, true)
 	var label := object_name
 	draw_string_outline(font, Vector2(3, h - 13), label, HORIZONTAL_ALIGNMENT_CENTER, w - 6, title_size, 3, Color("#101a28"))
 	draw_string(font, Vector2(3, h - 13), label, HORIZONTAL_ALIGNMENT_CENTER, w - 6, title_size, Color("#f4f3e7"))

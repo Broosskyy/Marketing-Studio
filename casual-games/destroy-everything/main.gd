@@ -14,6 +14,10 @@ var junk_art: Array[Texture2D] = []
 var reward_fx2_art: Array[Texture2D] = []
 var aura_art: Array[Texture2D] = []
 var badge_art: Array[Texture2D] = []
+var final_art: Array[Texture2D] = []
+const AmbientArt = preload("res://ui/ambient_art.gd")
+var ambient: Control
+const JUNK_FINAL = [["Steel beams",22,3,3],["Scrap pile",23,2,2]]
 const JUNK_EXTRA = [["Car door",18,2,2],["Engine block",19,3,3],["Toolbox",20,2,2],["Dumpster",21,3,3]]
 const RevealAura = preload("res://ui/reveal_aura.gd")
 var gear_art: Array[Texture2D] = []
@@ -149,6 +153,7 @@ func _ready() -> void:
 	reward_fx2_art = GeneratedArt.load_set(GeneratedArt.REWARD_FX2, GeneratedArt.REWARD_FX2_NAMES)
 	aura_art = GeneratedArt.load_set(GeneratedArt.AURAS, GeneratedArt.AURA_NAMES)
 	badge_art = GeneratedArt.load_set(GeneratedArt.BADGES, GeneratedArt.BADGE_NAMES)
+	final_art = GeneratedArt.load_set(GeneratedArt.FINAL_ART, GeneratedArt.FINAL_NAMES)
 	_build_icons()
 	for slot in range(3):
 		for tier in range(4):
@@ -167,8 +172,12 @@ func _ready() -> void:
 	world_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(world_art)
 	world_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ambient = AmbientArt.new()
+	ambient.enabled = data.effects
+	add_child(ambient)
+	ambient.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()
-	shade.color = Color(0.035, 0.06, 0.10, 0.22)
+	shade.color = Color(0.035, 0.06, 0.10, 0.12)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -358,7 +367,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.19"
+	settings_dialog.title = "Settings • V0.20"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -388,6 +397,7 @@ func _ready() -> void:
 	for index in range(1,4):
 		fx.sprite_art.append(reward_fx2_art[index])
 	fx.sprite_art.append(aura_art[3])
+	fx.sprite_art.append(final_art[3])
 	add_child(fx)
 	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fx.enabled = data.effects
@@ -455,7 +465,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.19  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.20  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -597,7 +607,7 @@ func _refresh_pass() -> void:
 		var free_column := VBoxContainer.new()
 		free_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(free_column)
-		free_column.add_child(_label("FREE", 15))
+		free_column.add_child(_illustrated_label(chest_art[0] if tier % 5 == 0 else badge_art[1], tr("FREE"), 15))
 		free_column.add_child(_label(_pass_reward_text(tier, false), 15))
 		var claim := _button("Claimed" if Pass.is_claimed(state, tier) else "Claim" if tier <= level else "Locked", _claim_pass.bind(tier))
 		claim.custom_minimum_size.y = 40
@@ -607,7 +617,7 @@ func _refresh_pass() -> void:
 		var paid_column := VBoxContainer.new()
 		paid_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(paid_column)
-		paid_column.add_child(_label("PREMIUM", 15))
+		paid_column.add_child(_illustrated_label(generated_rewards[2], tr("PREMIUM"), 15))
 		paid_column.add_child(_label(_pass_reward_text(tier, true), 15))
 		var locked := _label("Not available", 15)
 		locked.add_theme_color_override("font_color", Color("#e6bc69"))
@@ -688,7 +698,19 @@ func _refresh_hero() -> void:
 	picture.custom_minimum_size = Vector2(180, 190)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hero_rows.add_child(picture)
+	var hero_display := HBoxContainer.new()
+	hero_display.alignment = BoxContainer.ALIGNMENT_CENTER
+	hero_rows.add_child(hero_display)
+	var left_gear := VBoxContainer.new()
+	left_gear.alignment = BoxContainer.ALIGNMENT_CENTER
+	hero_display.add_child(left_gear)
+	left_gear.add_child(_equipped_badge(0))
+	left_gear.add_child(_equipped_badge(2))
+	hero_display.add_child(picture)
+	var right_gear := VBoxContainer.new()
+	right_gear.alignment = BoxContainer.ALIGNMENT_CENTER
+	hero_display.add_child(right_gear)
+	right_gear.add_child(_equipped_badge(1))
 	var skins := HBoxContainer.new()
 	hero_rows.add_child(skins)
 	for index in range(4):
@@ -709,6 +731,7 @@ func _refresh_hero() -> void:
 	xp_bar.add_theme_stylebox_override("fill", Art.panel(Color("#7fbcf6"), Color("#c7e7ff"), 5))
 	hero_rows.add_child(xp_bar)
 	hero_rows.add_child(_illustrated_label(badge_art[0], tr("SCRAP %d • Earn from bosses and duplicate loot") % int(data.hero.scrap), 16))
+	hero_rows.add_child(_illustrated_label(final_art[2], tr("CRYSTALS %d • Earn one per boss") % int(data.hero.crystals), 16))
 	var loot_panel := PanelContainer.new()
 	loot_panel.add_theme_stylebox_override("panel", Art.panel(Color("#1b2b42"), Color("#cf9e49"), 18, 3))
 	hero_rows.add_child(loot_panel)
@@ -771,6 +794,20 @@ func _refresh_hero() -> void:
 	inventory_grid.add_theme_constant_override("v_separation", 8)
 	hero_rows.add_child(inventory_grid)
 	_populate_inventory()
+
+func _equipped_badge(slot: int) -> PanelContainer:
+	var tier := int(data.hero.gear[slot])
+	var accent := Color(LootArt.COLORS[tier]) if tier >= 0 else Color("#526478")
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", Art.panel(Color("#192c43"), accent, 10, 2))
+	var column := VBoxContainer.new()
+	card.add_child(column)
+	var picture := _badge_picture(gear_art[slot * 4 + maxi(0, tier)], 54)
+	picture.modulate = Color.WHITE if tier >= 0 else Color("#526478")
+	column.add_child(picture)
+	column.add_child(_label(tr(Hero.SLOTS[slot]), 12))
+	column.add_child(_label("+" + str(Hero.bonus(data.hero, slot)) if tier >= 0 else "—", 13))
+	return card
 
 func _gear_bonus_text(slot: int, tier: int) -> String:
 	var amount: int = Hero.item_bonus(data.hero, slot, tier)
@@ -911,6 +948,11 @@ func _build_shop_cards() -> void:
 	var pass_offer := _button("DESTROYER PASS", _open_pass_from_shop)
 	Art.action(pass_offer, Color("#dba84a"))
 	shop_rows.add_child(pass_offer)
+	var exchange := _button(tr("5 crystals → 10 scrap • Balance: %d") % int(data.hero.crystals), _exchange_crystals)
+	_decorate_button(exchange, final_art[2], 40)
+	Art.action(exchange, Color("#b68aff"))
+	exchange.disabled = int(data.hero.crystals) < 5 or int(data.hero.scrap) > Hero.LIMIT - 10
+	shop_rows.add_child(exchange)
 	for i in range(Hero.CATALOG.size()):
 		var product: Dictionary = Hero.CATALOG[i]
 		var card := PanelContainer.new()
@@ -940,6 +982,17 @@ func _build_shop_cards() -> void:
 	Art.action(ad, Color("#65bdf4"))
 	shop_rows.add_child(ad)
 	shop_rows.add_child(_label("Earn all equipment through play. Purchases would grant fixed contents only.", 15))
+
+func _exchange_crystals() -> void:
+	var previous: Dictionary = data.duplicate(true)
+	if not Hero.exchange_scrap(data.hero):
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_build_shop_cards()
+	_refresh()
 
 func _open_shop() -> void:
 	_build_shop_cards()
@@ -973,10 +1026,10 @@ func _open_collection() -> void:
 		collection_grid.remove_child(child)
 		child.queue_free()
 	var unlocked := 0
-	for id in range(34):
+	for id in range(36):
 		var is_boss := (id >= 20 and id < 25) or id == 29
 		var world := 0 if id >= 30 else (5 if id >= 25 else (id - 20 if is_boss else int(id / 4)))
-		var spec: Array = JUNK_EXTRA[id - 30] if id >= 30 else ITEMS[world][(id - 25) % 4 if id >= 25 and not is_boss else id % 4]
+		var spec: Array = JUNK_FINAL[id - 34] if id >= 34 else (JUNK_EXTRA[id - 30] if id >= 30 else ITEMS[world][(id - 25) % 4 if id >= 25 and not is_boss else id % 4])
 		var count := _collection_count(id)
 		var card := VBoxContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -993,7 +1046,7 @@ func _open_collection() -> void:
 		card.add_child(picture)
 		card.add_child(_label((BOSS_NAMES[world] if is_boss else String(spec[0])) if count > 0 else "???", 14))
 		card.add_child(_label("x%d" % count if count > 0 else "Locked", 13))
-	collection_summary.text = tr("%d / 34 discovered") % unlocked
+	collection_summary.text = tr("%d / 36 discovered") % unlocked
 	_popup(collection_dialog, Vector2i(530, 620))
 
 func _weapon_swing(at: Vector2) -> void:
@@ -1044,6 +1097,7 @@ func _style_dialog(dialog: AcceptDialog) -> void:
 	dialog.add_theme_font_size_override("title_font_size", 19)
 	dialog.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Art.action(dialog.get_ok_button(), Color("#67cb8c"))
+	dialog.get_ok_button().custom_minimum_size = Vector2(132, 44)
 	if dialog is ConfirmationDialog:
 		Art.action(dialog.get_cancel_button(), Color("#7192b5"))
 
@@ -1138,6 +1192,8 @@ func _build_icons() -> void:
 		icons.append(Art.texture(source))
 	boss_icons.append(Art.texture(Art.WINTER_BOSS))
 	icons.append_array(junk_art)
+	icons.append(final_art[0])
+	icons.append(final_art[1])
 	for source in Art.WEAPONS:
 		weapon_icons.append(Art.texture(source))
 
@@ -1207,10 +1263,14 @@ func _new_board() -> void:
 	if not background_cache.has(world):
 		background_cache[world] = Art.texture(Art.WINTER_BACKGROUND if world == 5 else Art.BACKGROUNDS[world])
 	world_art.texture = background_cache[world]
+	ambient.world = world
+	ambient.queue_redraw()
 	for i in range(blocks.size()):
 		var spec: Array = ITEMS[world][(i + int(data.stage)) % 4]
 		if world == 0 and int(data.stage) >= 2 and int(i / 4) % 2 == 1:
 			spec = JUNK_EXTRA[(i + int(data.stage)) % 4]
+		if world == 0 and int(data.stage) >= 3 and i >= 8 and i < 12:
+			spec = JUNK_FINAL[(i + int(data.stage)) % 2]
 		item_specs[i] = spec
 		var boss := int(data.stage) % 5 == 0 and i == blocks.size() - 1
 		hp[i] = base + int(spec[2]) - 1 + (base * 3 + 4 if boss else 0)
@@ -1379,6 +1439,7 @@ func _destroy(i: int) -> void:
 	Hero.earn(data.hero, 2, int(data.stage) % 5 == 0 and i == blocks.size() - 1)
 	if int(data.stage) % 5 == 0 and i == blocks.size() - 1:
 		Hero.add_scrap(data.hero, 5 + int(data.stage / 5))
+		Hero.add_crystals(data.hero, 1)
 	Pass.earn(data.destroyer_pass, 16 if int(data.stage) % 5 == 0 and i == blocks.size() - 1 else 1)
 	var collection_id := _collection_id(i)
 	data.collection[str(collection_id)] = mini(Store.MAX_COINS, _collection_count(collection_id) + 1)
@@ -1412,6 +1473,8 @@ func _destroy(i: int) -> void:
 	fx.burst(at, "", Color("#ffe28a") if big else _material_color(int(spec[1])), big and combo % 10 == 0)
 	if combo % 10 == 0:
 		fx.play_sprite(6, at, 94, 0.40)
+	if combo % 25 == 0:
+		fx.play_sprite(12, at, 112, 0.50)
 	if big:
 		_beep(640.0)
 
@@ -1450,6 +1513,7 @@ func _upgrade_auto() -> void:
 func _toggle_effects(on: bool) -> void:
 	data.effects = on
 	fx.enabled = on
+	ambient.enabled = on
 	dirty = true
 
 func _refresh() -> void:
