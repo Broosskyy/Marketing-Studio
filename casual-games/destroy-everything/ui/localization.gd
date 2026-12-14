@@ -234,7 +234,11 @@ const GERMAN = {
 	"TARGET: %s • x3 DMG": "ZIEL: %s • 3× SCHADEN",
 	"WEAK POINT! +%d coins": "SCHWACHSTELLE! +%d Münzen",
 	"Settings • V0.23": "Einstellungen • V0.23",
-	"V0.23  •  Local test  •  Purchases disabled": "V0.23 • Lokaler Test • Käufe deaktiviert"
+	"V0.23  •  Local test  •  Purchases disabled": "V0.23 • Lokaler Test • Käufe deaktiviert",
+	"CLASSIC / CONTINUE": "CLASSIC / FORTSETZEN",
+	"WORLD EATER • ACTION REBOOT": "WORLD EATER • ACTION-NEUSTART",
+	"Settings • V0.30": "Einstellungen • V0.30",
+	"V0.30  •  Local test  •  Purchases disabled": "V0.30 • Lokaler Test • Käufe deaktiviert"
 }
 
 static func install() -> void:

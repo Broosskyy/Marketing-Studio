@@ -17,6 +17,8 @@ var badge_art: Array[Texture2D] = []
 var final_art: Array[Texture2D] = []
 const AmbientArt = preload("res://ui/ambient_art.gd")
 const RushView = preload("res://ui/destroyer_rush_view.gd")
+const EaterView = preload("res://ui/world_eater_view.gd")
+var eater_view: Control
 var rush_view: Control
 var rush_return_playing := false
 var weak_target := -1
@@ -389,7 +391,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.23"
+	settings_dialog.title = "Settings • V0.30"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -438,6 +440,7 @@ func _ready() -> void:
 	_refresh()
 	_build_menu()
 	_build_rush()
+	_build_eater()
 	_show_menu()
 
 func _build_menu() -> void:
@@ -466,8 +469,13 @@ func _build_menu() -> void:
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		display.add_child(picture)
-	column.add_child(_label("SMASH  •  EARN  •  UPGRADE", 20))
-	var play := _button("PLAY / CONTINUE", _start_play)
+	column.add_child(_label("WORLD EATER • ACTION REBOOT", 20))
+	var eater := _button("WORLD EATER", _open_eater)
+	eater.custom_minimum_size.y = 74
+	_decorate_button(eater, hero_art, 46)
+	Art.action(eater, Color("#6ed18d"))
+	column.add_child(eater)
+	var play := _button("CLASSIC / CONTINUE", _start_play)
 	Art.action(play, Color("#6ed18d"))
 	column.add_child(play)
 	var rush := _button("DESTROYER RUSH • ACTION MODE", _open_rush)
@@ -494,7 +502,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.23  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.30  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -1030,6 +1038,52 @@ func _open_shop() -> void:
 func _open_records() -> void:
 	records_dialog.dialog_text = tr("Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server.") % [data.hero.best_stage, data.best_combo, data.broken, Hero.level(data.hero), data.hero.opened]
 	_popup(records_dialog, Vector2i(530, 330))
+
+func _build_eater() -> void:
+	eater_view = EaterView.new()
+	var sprites: Array[Texture2D] = []
+	sprites.append_array(generated_objects)
+	sprites.append_array(junk_art)
+	sprites.append_array(expansion_art.slice(0,2))
+	sprites.append(final_art[0])
+	sprites.append(final_art[1])
+	eater_view.props = sprites
+	eater_view.player_art = hero_art
+	eater_view.enemy_art = boss_icons[1]
+	eater_view.boss_art = boss_icons[0]
+	eater_view.impact_art = extra_fx_art[1]
+	eater_view.ground_art = world_art.texture
+	add_child(eater_view)
+	eater_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	eater_view.closed.connect(_show_menu)
+	eater_view.round_ended.connect(_settle_eater)
+	eater_view.hide()
+
+func _open_eater() -> void:
+	if started_once:
+		_save()
+	playing = false
+	menu_layer.hide()
+	root_column.hide()
+	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
+
+func _settle_eater() -> void:
+	var previous: Dictionary = data.duplicate(true)
+	var reward: Dictionary = eater_view.run.settle(data)
+	if reward.is_empty():
+		return
+	if not Store.save_state(data):
+		data = previous
+		eater_view.report(tr("Save failed. No reward granted."),int(data.eater_best),int(data.eater_wins))
+		return
+	dirty = false
+	var message := "+%d coins • +%d XP" % [reward.coins,reward.xp]
+	if data.language == "de":
+		message = "+%d Münzen • +%d EP" % [reward.coins,reward.xp]
+	if reward.chest:
+		message += " • +1 Truhe" if data.language == "de" else " • +1 chest"
+	eater_view.report(message,int(data.eater_best),int(data.eater_wins))
+	_refresh()
 
 func _build_rush() -> void:
 	rush_view = RushView.new()

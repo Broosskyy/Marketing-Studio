@@ -388,6 +388,36 @@ func _run() -> void:
 	paused_sample.stage = 25
 	paused_sample.board_state = board_snapshot
 	check(game.Store.prestige_reset(paused_sample) and paused_sample.board_state.is_empty(), "prestige discards old board snapshot")
+	var eater = load("res://core/world_eater.gd").new()
+	eater.start(81)
+	check(eater.actors.size() == 65 and eater.running, "world eater populated free arena")
+	var start_position: Vector2 = eater.pos
+	eater.tick(0.05,Vector2.RIGHT)
+	check(eater.pos.x > start_position.x, "world eater moves freely")
+	eater.actors.clear()
+	eater.add_actor(eater.pos,14,14,0)
+	eater.tick(0.05,Vector2.ZERO)
+	check(eater.mass == 1 and eater.destroyed == 1 and eater.radius > 25, "consume grows hero")
+	eater.add_actor(eater.pos + Vector2(100,0),30,100,0)
+	check(eater.pulse() and not eater.pulse(), "pulse has cooldown")
+	check(float(eater.actors[0].hp) == 15, "pulse damages objects")
+	eater.mass = 12
+	eater.tick(0.05,Vector2.ZERO)
+	check(eater.choosing and eater.offers.size() == 3, "roguelite choice opens")
+	var eater_time: float = eater.elapsed
+	eater.tick(0.05,Vector2.RIGHT)
+	check(eater.elapsed == eater_time and eater.choose(0), "upgrade pauses time and resumes")
+	eater.actors.clear()
+	eater.elapsed = 45
+	eater.tick(0.05,Vector2.ZERO)
+	check(eater.boss_spawned and eater.actors.size() > 0, "boss spawns")
+	eater.running = false
+	eater.won = true
+	var eater_save: Dictionary = game.Store.defaults()
+	var eater_reward: Dictionary = eater.settle(eater_save)
+	check(eater_reward.chest and eater_save.hero.chests == 1 and eater_save.eater_wins == 1, "world eater earns persistent loot")
+	check(eater.settle(eater_save).is_empty(), "world eater cannot double claim")
+	check(is_instance_valid(game.eater_view) and game.eater_view.props.size() == 12, "world eater uses existing generated sprites")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
