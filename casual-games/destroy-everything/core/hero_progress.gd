@@ -13,13 +13,13 @@ const CATALOG = [
 ]
 
 static func defaults() -> Dictionary:
-	return {"xp":0,"chests":0,"opened":0,"gear":[-1,-1,-1],"owned":[0,0,0],"best_stage":1,"ranked_score":0,"scrap":0,"ranks":[0,0,0,0,0,0,0,0,0,0,0,0]}
+	return {"xp":0,"chests":0,"opened":0,"gear":[-1,-1,-1],"owned":[0,0,0],"best_stage":1,"ranked_score":0,"scrap":0,"crystals":0,"ranks":[0,0,0,0,0,0,0,0,0,0,0,0]}
 
 static func clean(raw: Variant) -> Dictionary:
 	var result := defaults()
 	if not raw is Dictionary:
 		return result
-	for key in ["xp","chests","opened","best_stage","ranked_score","scrap"]:
+	for key in ["xp","chests","opened","best_stage","ranked_score","scrap","crystals"]:
 		var value: Variant = raw.get(key, result[key])
 		if (value is int or value is float) and is_finite(float(value)):
 			result[key] = int(clampf(float(value), 0.0, float(LIMIT)))
@@ -128,4 +128,15 @@ static func upgrade(data: Dictionary, slot: int, tier: int) -> bool:
 	hero.scrap -= int(cost.scrap)
 	data.coins -= int(cost.coins)
 	hero.ranks[slot * 4 + tier] += 1
+	return true
+
+# Earned currency only; no cash value or live purchase path.
+static func add_crystals(hero: Dictionary, amount: int) -> void:
+	hero.crystals = mini(LIMIT, int(hero.crystals) + maxi(0, amount))
+
+static func exchange_scrap(hero: Dictionary) -> bool:
+	if int(hero.crystals) < 5 or int(hero.scrap) > LIMIT - 10:
+		return false
+	hero.crystals -= 5
+	add_scrap(hero, 10)
 	return true

@@ -177,7 +177,14 @@ const GERMAN = {
 	"Settings • V0.18": "Einstellungen • V0.18",
 	"V0.18  •  Local test  •  Purchases disabled": "V0.18 • Lokaler Test • Käufe deaktiviert",
 	"Settings • V0.19": "Einstellungen • V0.19",
-	"V0.19  •  Local test  •  Purchases disabled": "V0.19 • Lokaler Test • Käufe deaktiviert"
+	"V0.19  •  Local test  •  Purchases disabled": "V0.19 • Lokaler Test • Käufe deaktiviert",
+	"Steel beams": "Stahlträger",
+	"Scrap pile": "Schrotthaufen",
+	"%d / 36 discovered": "%d / 36 entdeckt",
+	"CRYSTALS %d • Earn one per boss": "KRISTALLE %d • Einer pro Boss",
+	"5 crystals → 10 scrap • Balance: %d": "5 Kristalle → 10 Schrott • Bestand: %d",
+	"Settings • V0.20": "Einstellungen • V0.20",
+	"V0.20  •  Local test  •  Purchases disabled": "V0.20 • Lokaler Test • Käufe deaktiviert"
 }
 
 static func install() -> void:
