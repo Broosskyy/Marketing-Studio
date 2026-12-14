@@ -47,6 +47,33 @@ func _run() -> void:
 	game.data.stage = 31
 	game._new_board()
 	check(game._world() == 4, "cosmic endgame resumes after winter")
+	check(game.Store.world_for_stage(36) == 0 and game.Store.world_for_stage(41) == 1 and game.Store.world_for_stage(46) == 2 and game.Store.world_for_stage(51) == 3 and game.Store.world_for_stage(56) == 4, "endgame rotates five permanent worlds")
+	check(game.Store.circuit_number(30) == 0 and game.Store.circuit_number(31) == 1 and game.Store.circuit_number(56) == 2, "circuit numbering boundaries")
+	check(game.Store.circuit_reward(54).is_empty() and game.Store.circuit_reward(56).is_empty() and game.Store.circuit_reward(1000).is_empty(), "no reward outside circuit completion")
+	check(game.Store.circuit_reward(55).coins == 5000 and game.Store.circuit_reward(80).crystals == 6, "circuit rewards scale")
+	game.data.stage = 36
+	game._new_board()
+	check(game._world() == 0 and game.data.board_state.world == 0, "new endgame board records its world")
+	var old_endgame: Dictionary = game.data.board_state.duplicate(true)
+	old_endgame.erase("world")
+	check(game.Store.clean_board(old_endgame, 36).world == 4, "legacy cosmic board remains cosmic")
+	game.legacy_world_stage = 36
+	game._new_board()
+	var cosmic_board: Dictionary = game.data.board_state.duplicate(true)
+	check(game._world() == 4 and game._restore_board(cosmic_board), "legacy board restored in original world")
+	game.legacy_world_stage = -1
+	game.data.stage = 55
+	game._new_board()
+	var old_crystals: int = game.data.hero.crystals
+	var old_scrap: int = game.data.hero.scrap
+	var old_chests: int = game.data.hero.chests
+	var old_circuit_coins: int = game.data.coins
+	game.remaining = 0
+	game._finish_board()
+	check(game.data.stage == 56 and game._world() == 4 and game.data.hero.crystals == old_crystals + 3 and game.data.hero.scrap == old_scrap + 10 and game.data.hero.chests == old_chests + 2 and game.data.coins == old_circuit_coins + 7750, "circuit clear grants bonus once and advances")
+	game._finish_board()
+	check(game.data.hero.crystals == old_crystals + 3, "circuit reward cannot repeat on fresh board")
+	game.data = game.Store.defaults()
 	game.data.stage = 5
 	game._new_board()
 	check(game.blocks[19].is_boss and game.blocks[19].artwork == game.boss_icons[0], "boss card has unique art")
@@ -89,6 +116,23 @@ func _run() -> void:
 	var old_power: int = game.data.power
 	game._upgrade_power()
 	check(game.data.power == old_power, "unaffordable upgrade rejected")
+	var bulk_save: Dictionary = game.Store.defaults()
+	bulk_save.coins = 350
+	var bulk_quote: Dictionary = game.Store.upgrade_quote(bulk_save, false, 10)
+	check(bulk_quote.count == 3 and bulk_quote.cost == 350 and bulk_save.power == 1, "bulk quote is exact and nonmutating")
+	var purchase: Dictionary = game.Store.buy_upgrades(bulk_save, false, 10)
+	check(purchase.count == 3 and bulk_save.power == 4 and bulk_save.coins == 0, "bulk purchase spends exact affordable amount")
+	check(game.Store.buy_upgrades(bulk_save, false, 0).count == 0, "bulk max cannot overspend")
+	bulk_save.auto = 99
+	bulk_save.coins = 2000000
+	purchase = game.Store.buy_upgrades(bulk_save, true, 0)
+	check(purchase.count == 1 and bulk_save.auto == 100 and bulk_save.coins == 1000000, "drone max respects cap")
+	game._cycle_bulk_mode()
+	check(game.bulk_mode == 10 and game.bulk_button.text == "x10", "bulk UI selects ten")
+	game._cycle_bulk_mode()
+	check(game.bulk_mode == 0 and game.bulk_button.text == "MAX", "bulk UI selects max")
+	game._cycle_bulk_mode()
+	check(game.bulk_mode == 1, "bulk UI returns to single")
 	game._toggle_effects(false)
 	check(not game.fx.enabled and not game.data.effects, "effects setting")
 	check(game.fx.particles.size() <= 240 and game.fx.rings.size() <= 8, "bounded effects")
@@ -105,6 +149,13 @@ func _run() -> void:
 	check(game.Store.offline_reward(sample, 1100) == 120, "offline income calculation")
 	check(game.Store.offline_reward(sample, 999) == 0, "clock rollback no reward")
 	check(game.Store.offline_reward(sample, 50000) == 34560, "offline income eight-hour cap")
+	sample.drone_paused = true
+	check(game.Store.offline_reward(sample, 1100) == 0, "paused drones do not earn offline coins")
+	sample.drone_paused = false
+	check(game.Store.offline_reward(sample, 1100) == 120, "resumed drones earn offline coins")
+	var old_drone_save: Dictionary = sample.duplicate(true)
+	old_drone_save.erase("drone_paused")
+	check(game.Store.offline_reward(old_drone_save, 1100) == 120, "legacy drones retain offline income")
 	check(not game.Store.prestige_reset(sample), "early prestige rejected")
 	sample.stage = 30
 	sample.broken = 500
@@ -137,6 +188,26 @@ func _run() -> void:
 	check(game.Store.daily_claim(daily, 0, 100) == 0, "daily reward cannot be claimed twice")
 	check(not game.Store.daily_sync(daily, 99) and daily.daily_claimed[0], "daily clock rollback rejected")
 	check(game.Store.daily_sync(daily, 101) and daily.daily_counts[0] == 0 and not daily.daily_claimed[0], "new UTC day resets missions")
+	var weekly_save: Dictionary = game.Store.defaults()
+	check(game.Store.week_for_day(3) == 0 and game.Store.week_for_day(4) == 1 and game.Store.week_for_day(10) == 1 and game.Store.week_for_day(11) == 2, "weekly boundaries are Monday UTC")
+	check(game.Store.weekly_claim(weekly_save, 0, 4).is_empty(), "unfinished weekly cannot claim")
+	for i in range(260):
+		game.Store.daily_record(weekly_save, 0, 4)
+	check(weekly_save.weekly.counts[0] == 250 and weekly_save.daily_counts[0] == 30, "weekly counts continue beyond daily cap")
+	game.Store.daily_record(weekly_save, 1, 5)
+	game.Store.daily_record(weekly_save, 2, 5)
+	game.Store.weekly_record(weekly_save, 3, 5)
+	check(weekly_save.weekly.counts == [250,1,1,1], "all weekly event types counted")
+	var weekly_grant: Dictionary = game.Store.weekly_claim(weekly_save, 0, 5)
+	check(weekly_grant.coins == 2500 and weekly_save.hero.crystals == 1 and weekly_save.hero.chests == 1 and weekly_save.hero.xp == 100 and weekly_save.destroyer_pass.xp == 100, "weekly reward exact contents")
+	check(game.Store.weekly_claim(weekly_save, 0, 5).is_empty(), "weekly reward cannot repeat")
+	check(game.Store.clean_weekly(weekly_save.weekly).claimed[0], "weekly claim persists")
+	check(game.Store.clean_weekly({}).week == -1, "legacy weekly migration")
+	game.Store.weekly_record(weekly_save, 3, 3)
+	check(weekly_save.weekly.counts[3] == 1, "weekly clock rollback rejected")
+	check(not game.Store.weekly_sync(weekly_save, 10) and game.Store.weekly_sync(weekly_save, 11) and weekly_save.weekly.counts == [0,0,0,0] and not weekly_save.weekly.claimed[0], "only Monday resets weekly")
+	game._refresh_weekly()
+	check(game.weekly_rows.get_child_count() == 6, "weekly mission menu renders four cards")
 	check(int(game.data.daily_counts[0]) > 0 and int(game.data.daily_counts[1]) > 0 and int(game.data.daily_counts[2]) > 0, "gameplay records all three mission types")
 	TranslationServer.set_locale("de")
 	game._refresh()
@@ -153,6 +224,44 @@ func _run() -> void:
 	check(game.fx.fragments.is_empty() and game.fx.sparks.is_empty(), "reduced effects clears fragments")
 	var hero: Dictionary = game.Hero.defaults()
 	check(game.Hero.level(hero) == 1, "new character level one")
+	var set_hero: Dictionary = game.Hero.defaults()
+	check(game.Hero.set_bonuses(set_hero).tier == -1, "empty equipment has no set")
+	for slot in range(3):
+		game.Hero.earn(set_hero, 0, true)
+		game.Hero.open_chest(set_hero, 99, slot)
+	check(game.Hero.set_pieces(set_hero, 3) == 0, "owned unequipped pieces do not count")
+	game.Hero.equip(set_hero, 0, 3)
+	check(game.Hero.set_bonuses(set_hero).damage == 0, "single piece has no bonus")
+	game.Hero.equip(set_hero, 1, 3)
+	check(game.Hero.set_bonuses(set_hero).damage == 8 and game.Hero.set_bonuses(set_hero).special == 16 and game.Hero.set_bonuses(set_hero).coins == 0, "two Nova pieces grant damage only")
+	game.Hero.equip(set_hero, 2, 3)
+	check(game.Hero.set_bonuses(set_hero).coins == 20 and game.Hero.set_bonuses(set_hero).pieces == 3, "full Nova set grants coin bonus")
+	game.Hero.earn(set_hero, 0, true)
+	game.Hero.open_chest(set_hero, 0, 2)
+	game.Hero.equip(set_hero, 2, 0)
+	check(game.Hero.set_bonuses(set_hero).coins == 0 and game.Hero.set_bonuses(set_hero).damage == 8, "mixed set removes full bonus")
+	check(game.Hero.set_bonuses(game.Hero.clean(set_hero)).pieces == 2, "set derived from existing save")
+	check(game.Hero.set_pieces(set_hero, -1) == 0 and game.Hero.set_pieces(set_hero, 4) == 0, "invalid set IDs rejected")
+	var set_panel: PanelContainer = game._equipment_set_panel()
+	check(set_panel.get_child_count() == 1, "equipment set panel builds")
+	set_panel.free()
+	var talent_save: Dictionary = game.Store.defaults()
+	check(game.Hero.talent_points(talent_save.hero) == 0 and not game.Hero.spend_talent(talent_save.hero, 0), "talents require earned points")
+	game.Hero.earn(talent_save.hero, 5000)
+	check(game.Hero.level(talent_save.hero) == 11 and game.Hero.talent_points(talent_save.hero) == 5, "talent points follow lifetime levels")
+	check(game.Hero.spend_talent(talent_save.hero, 0) and game.Hero.spend_talent(talent_save.hero, 0) and game.Hero.talent_points(talent_save.hero) == 2, "talent ranks cost increasing points")
+	check(game.Hero.spend_talent(talent_save.hero, 1) and game.Hero.spend_talent(talent_save.hero, 2) and game.Hero.talent_points(talent_save.hero) == 0, "three branches share a point budget")
+	check(game.Hero.talent_bonus(talent_save.hero, 0) == 4 and game.Hero.talent_bonus(talent_save.hero, 1) == 2 and game.Hero.talent_bonus(talent_save.hero, 2) == 5, "real talent bonuses")
+	check(not game.Hero.spend_talent(talent_save.hero, -1) and not game.Hero.spend_talent(talent_save.hero, 3), "invalid talent branches rejected")
+	check(game.Hero.clean(talent_save.hero).talents == [2,1,1], "talent ranks persist")
+	check(game.Hero.clean({"xp":0,"talents":[5,5,5]}).talents == [0,0,0], "invalid overbudget save normalized")
+	check(game.Hero.clean({"xp":5000}).talents == [0,0,0], "legacy hero gains unspent talent points")
+	talent_save.stage = 25
+	check(game.Store.prestige_reset(talent_save) and talent_save.hero.talents == [2,1,1], "prestige preserves talents")
+	var max_talents: Dictionary = game.Hero.clean({"xp":1000000000,"talents":[5,5,5]})
+	check(game.Hero.talent_rank(max_talents, 0) == 5 and not game.Hero.spend_talent(max_talents, 0), "max talent rank enforced")
+	game._refresh_talents()
+	check(game.talent_rows.get_child_count() == 6, "talent menu builds all three branches")
 	check(game.Hero.open_chest(hero, 99, 0).is_empty(), "chest cannot open without earned token")
 	game.Hero.earn(hero, 200, true)
 	check(game.Hero.level(hero) == 3 and hero.chests == 1, "character XP and chest earned")
@@ -255,7 +364,7 @@ func _run() -> void:
 	check(not game.Hero.upgrade(upgrade_save, 0, 3), "maximum rank cannot upgrade")
 	check(game.ui_icons.size() == 6 and game.power_button.icon != null and game.loot_nav_button.icon != null, "illustrated HUD and actions")
 	check(game.generated_objects.size() == 4 and game.icons[0] == game.generated_objects[0] and game.icons[3] == game.generated_objects[3], "real generated junkyard artwork in gameplay")
-	check(game.generated_rewards.size() == 4 and game.chest_art[0] == game.generated_rewards[0] and game.pass_button.icon == game.generated_rewards[2], "generated reward art in menus")
+	check(game.generated_rewards.size() == 4 and game.chest_art[0] == game.AtlasSkin.art("chest_common") and game.pass_button.icon == game.generated_rewards[2], "generated reward art in menus")
 	check(game.fx.sprite_art.size() == 13, "thirteen actual VFX sprites loaded")
 	game.fx.enabled = true
 	for i in range(20):
@@ -268,8 +377,8 @@ func _run() -> void:
 	game.fx._process(0.01)
 	check(game.fx.sprites.is_empty(), "effects setting disables sprite effects")
 	check(game.expansion_art.size() == 4 and game.icons[8] == game.expansion_art[0] and game.icons[9] == game.expansion_art[1], "generated factory sprites used")
-	check(game._reveal_chest_texture(1) == game.expansion_art[2] and game._reveal_chest_texture(3) == game.expansion_art[3], "rare and legendary chest art selected after roll")
-	check(game._reveal_chest_texture(0) == game.chest_art[1] and game._reveal_chest_texture(2) == game.reward_fx2_art[0], "common and epic chest reveal art")
+	check(game._reveal_chest_texture(1) == game.AtlasSkin.art("chest_rare") and game._reveal_chest_texture(3) == game.AtlasSkin.art("chest_legendary"), "rare and legendary chest art selected after roll")
+	check(game._reveal_chest_texture(0) == game.AtlasSkin.art("chest_common") and game._reveal_chest_texture(2) == game.AtlasSkin.art("chest_epic"), "common and epic chest reveal art")
 	check(game.fx.sprite_art[5] == game.extra_fx_art[1] and game.fx.sprite_art[6] == game.extra_fx_art[2], "critical and coin effects wired")
 	game.data.stage = 2
 	game._new_board()
@@ -337,6 +446,33 @@ func _run() -> void:
 	rush.cancel()
 	check(rush.settle(rush_data).is_empty(), "abandon grants no reward")
 	check(is_instance_valid(game.rush_view) and game.rush_view.target_art.size() == 3, "rush screen uses game artwork")
+	var boss_run = load("res://core/destroyer_rush.gd").new()
+	var boss_save: Dictionary = game.Store.defaults()
+	boss_run.start(47, true)
+	check(boss_run.remaining == 60.0 and boss_run.goal() == 4 and boss_run.armored(), "boss rush starts with armored bosses")
+	boss_run.tap(boss_run.target)
+	check(boss_run.armor == 1 and boss_run.completed == 0, "first boss requires two hits")
+	for i in range(7):
+		boss_run.tap(boss_run.target)
+	check(boss_run.phase == 1 and boss_run.choosing, "first boss defeated")
+	boss_run.choose(2)
+	for i in range(5):
+		boss_run.tap(boss_run.target)
+	check(boss_run.phase == 2 and boss_run.choosing, "second boss defeated")
+	boss_run.choose(1)
+	for i in range(6):
+		boss_run.tap(boss_run.target)
+	check(boss_run.won, "third boss defeated")
+	var boss_grant: Dictionary = boss_run.settle(boss_save)
+	check(boss_grant.coins > 4000 and boss_save.hero.chests == 2 and boss_save.hero.crystals == 2 and boss_save.hero.scrap == 10 and boss_save.hero.xp == 200 and boss_save.destroyer_pass.xp == 100, "boss rush rewards")
+	check(boss_save.boss_rush_wins == 1 and boss_save.boss_rush_best > 0 and boss_save.rush_wins == 0 and boss_save.rush_best == 0, "boss rush records independent")
+	check(boss_run.settle(boss_save).is_empty(), "boss rush cannot settle twice")
+	boss_run.start(48, true)
+	boss_run.tick(61)
+	check(boss_run.settle(boss_save).coins == 0 and boss_save.boss_rush_wins == 1, "boss timeout has no win reward")
+	check(game.rush_view.boss_lineup.size() == 3, "three boss textures integrated")
+	boss_run.start(49)
+	check(not boss_run.boss_mode and boss_run.remaining == 45.0 and boss_run.goal() == 6, "normal rush remains unchanged")
 	rush.start(45)
 	var previous_slot: int = rush.target
 	rush.tap(previous_slot)
@@ -388,6 +524,671 @@ func _run() -> void:
 	paused_sample.stage = 25
 	paused_sample.board_state = board_snapshot
 	check(game.Store.prestige_reset(paused_sample) and paused_sample.board_state.is_empty(), "prestige discards old board snapshot")
+	var eater = load("res://core/world_eater.gd").new()
+	eater.start(81)
+	check(eater.actors.size() == 71 and eater.running, "world eater populated free arena")
+	var start_position: Vector2 = eater.pos
+	eater.tick(0.05,Vector2.RIGHT)
+	check(eater.pos.x > start_position.x, "world eater moves freely")
+	eater.actors.clear()
+	var eater_mass_before: int = eater.mass
+	var eater_destroyed_before: int = eater.destroyed
+	var eater_radius_before: float = eater.radius
+	eater.add_actor(eater.pos,14,14,0)
+	eater.tick(0.05,Vector2.ZERO)
+	check(eater.mass == eater_mass_before + 1 and eater.destroyed == eater_destroyed_before + 1 and eater.radius > eater_radius_before, "consume grows hero")
+	eater.add_actor(eater.pos + Vector2(100,0),30,100,0)
+	check(eater.pulse() and not eater.pulse(), "pulse has cooldown")
+	check(float(eater.actors[0].hp) == 15, "pulse damages objects")
+	eater.mass = 12
+	eater.tick(0.05,Vector2.ZERO)
+	check(eater.choosing and eater.offers.size() == 3, "roguelite choice opens")
+	var eater_time: float = eater.elapsed
+	eater.tick(0.05,Vector2.RIGHT)
+	check(eater.elapsed == eater_time and eater.choose(0), "upgrade pauses time and resumes")
+	eater.actors.clear()
+	eater.elapsed = 45
+	eater.tick(0.05,Vector2.ZERO)
+	check(eater.boss_spawned and eater.actors.size() > 0, "boss spawns")
+	eater.running = false
+	eater.won = true
+	var eater_save: Dictionary = game.Store.defaults()
+	var eater_reward: Dictionary = eater.settle(eater_save)
+	check(eater_reward.chest and eater_save.hero.chests == 1 and eater_save.eater_wins == 1, "world eater earns persistent loot")
+	check(eater.settle(eater_save).is_empty(), "world eater cannot double claim")
+	check(is_instance_valid(game.eater_view) and game.eater_view.props.size() == 12, "world eater uses existing generated sprites")
+	game._open_eater()
+	check(game.eater_view.visible and not game.playing and not game.root_column.visible, "world eater opens and pauses Classic")
+	game.eater_view._start()
+	await process_frame
+	check(game.eater_view.run.running and game.eater_view.field.visible and game.eater_view.pulse_button.visible, "world eater active arena renders")
+	game.eater_view.run.mass = 12
+	game.eater_view._process(0.01)
+	check(game.eater_view.choice_box.visible and not game.eater_view.field.visible, "world eater choice screen reachable")
+	game.eater_view._choose(0)
+	check(game.eater_view.field.visible and not game.eater_view.choice_box.visible, "world eater returns to arena")
+	game.eater_view._leave()
+	check(not game.eater_view.visible and game.menu_layer.visible, "world eater returns to menu")
+	var demolition = load("res://core/world_eater.gd").new()
+	demolition.start(52)
+	var building_count := 0
+	for actor in demolition.actors:
+		if actor.kind == 3:
+			building_count += 1
+	check(building_count == 6, "six multi-part buildings in world")
+	demolition.actors.clear()
+	demolition.add_actor(demolition.pos+Vector2(100,0),58,20,3)
+	demolition.pulse()
+	demolition.tick(0.01,Vector2.ZERO)
+	check(demolition.structures == 1 and demolition.actors.size() == 4 and demolition.mass == 5, "building collapse creates four collectible moving pieces")
+	demolition.actors.clear()
+	demolition.add_actor(demolition.pos+Vector2(90,0),58,200,3)
+	var before_wall: Vector2 = demolition.pos
+	demolition._move_player(0.5,Vector2.RIGHT)
+	check(demolition.pos == before_wall, "solid building blocks movement")
+	check(demolition.dash() and not demolition.dash(), "dash cooldown prevents repeated invulnerability")
+	demolition.actors.clear()
+	demolition.add_actor(demolition.pos+Vector2(200,0),52,850,2)
+	demolition.boss_attack_cd = 0
+	demolition._boss_tick(demolition.actors[0],0.01)
+	check(demolition.boss_warning>0, "boss telegraphs target position")
+	demolition.dash_time = 0
+	var before_slam: float = demolition.hp
+	demolition._boss_tick(demolition.actors[0],1.0)
+	check(demolition.hp == before_slam-28 and demolition.boss_recover>0, "boss slam damage and recovery")
+	check(game.eater_view.building_art.size() == 3, "three original building textures loaded")
+	var action_run = load("res://core/world_eater.gd").new()
+	action_run.start(77)
+	action_run.actors.clear()
+	action_run.contract = 0
+	action_run.structures = 3
+	action_run.hp = 60
+	action_run.elapsed = 12
+	action_run.tick(0.01,Vector2.ZERO)
+	check(action_run.contract_done and action_run.boss_spawned and action_run.hp == 80, "contract summons early boss and heals")
+	action_run.actors.clear()
+	action_run.elapsed = 15
+	action_run._vault_tick()
+	check(action_run.vault_spawned and action_run.actors.size()==1 and action_run.actors[0].kind==4, "timed vault appears")
+	action_run.actors[0].hp = 0
+	action_run.tick(0.01,Vector2.ZERO)
+	check(action_run.vault_opened and action_run.hp==100 and action_run.mass>=8, "vault destruction grants loot and healing")
+	action_run.start(78)
+	action_run.actors.clear()
+	action_run.elapsed=15
+	action_run._vault_tick()
+	action_run.elapsed=36
+	action_run._vault_tick()
+	check(action_run.actors.is_empty() and not action_run.vault_opened, "unopened vault expires without loot")
+	action_run.start(79)
+	action_run.actors.clear()
+	action_run.add_actor(action_run.pos+Vector2(70,0),20,100,0)
+	action_run.dash()
+	action_run._move_player(0.05,Vector2.RIGHT)
+	var ram_health: float = action_run.actors[0].hp
+	action_run._move_player(0.02,Vector2.RIGHT)
+	check(ram_health<100 and action_run.actors[0].hp==ram_health, "dash ram hits a target only once")
+	action_run.start(80)
+	action_run.actors.clear()
+	action_run.add_actor(action_run.pos+Vector2(230,0),20,100,1,1)
+	action_run._enemy_tick(action_run.actors[0],0.01)
+	check(action_run.shots.size()==1, "ranged enemy launches projectile")
+	action_run.shots[0].p = action_run.pos+Vector2(10,0)
+	action_run._tick_shots(0.05)
+	check(action_run.hp==89 and action_run.shots.is_empty(), "enemy projectile collision")
+	action_run.shots.append({"p":action_run.pos+Vector2(10,0),"v":Vector2(-285,0),"life":1.0})
+	action_run.dash_time=0.2
+	action_run._tick_shots(0.05)
+	check(action_run.hp==89 and action_run.shots.is_empty(), "dash evades projectile")
+	var evolution_run = load("res://core/world_eater.gd").new()
+	evolution_run.start(90)
+	evolution_run.mass=20
+	evolution_run._grow()
+	check(evolution_run.form==1 and evolution_run.damage==26 and evolution_run.radius>40, "first evolution changes power and size")
+	evolution_run.mass=95
+	evolution_run._grow()
+	check(evolution_run.form==3 and evolution_run.damage==42 and evolution_run.radius>60, "all three evolution stages applied exactly once")
+	evolution_run._grow()
+	check(evolution_run.damage==42, "evolution cannot grant stats twice")
+	evolution_run.choosing=true
+	evolution_run.offers.assign([0,1,6])
+	evolution_run.choose(0)
+	evolution_run.choosing=true
+	evolution_run.choose(1)
+	check(evolution_run.weapon==3, "plasma and lightning stack")
+	evolution_run.choosing=true
+	evolution_run.choose(2)
+	check(evolution_run.orbit_blades, "orbit blades selectable")
+	evolution_run.energy=100
+	check(evolution_run.activate_overdrive() and not evolution_run.activate_overdrive() and evolution_run.energy==0, "overdrive consumes earned energy once")
+	evolution_run.actors.clear()
+	evolution_run.add_actor(evolution_run.pos+Vector2(100,0),25,100,0)
+	evolution_run._damage_actor(evolution_run.actors[0],10)
+	check(evolution_run.actors[0].hp==80, "overdrive doubles damage")
+	evolution_run.start(91)
+	evolution_run.actors.clear()
+	evolution_run.elapsed=24
+	evolution_run.event_type=1
+	evolution_run._world_event(0.01)
+	check(evolution_run.event_started and evolution_run.actors.size()==6, "gold rush spawns six collectable cores")
+	evolution_run.actors[0].p=evolution_run.pos
+	evolution_run.tick(0.01,Vector2.ZERO)
+	var remaining_cores := 0
+	for actor in evolution_run.actors:
+		if actor.kind==5:
+			remaining_cores += 1
+	check(evolution_run.mass>=4 and remaining_cores==5 and evolution_run.vault_spawned, "gold core rewards active collection alongside timed vault")
+	evolution_run.start(92)
+	evolution_run.actors.clear()
+	evolution_run.elapsed=24
+	evolution_run.event_type=0
+	evolution_run._world_event(0.01)
+	check(evolution_run.meteors.size()==1 and evolution_run.meteors[0].left>1.0, "meteor visibly telegraphed")
+	evolution_run.meteors[0].p=evolution_run.pos
+	evolution_run.meteors[0].left=0.01
+	evolution_run._world_event(0.02)
+	check(evolution_run.hp==82 and evolution_run.meteors.is_empty(), "meteor impact has gameplay damage")
+	check(game.eater_view.form_art.size()==3 and is_instance_valid(game.eater_view.overdrive_button), "evolution artwork and active control loaded")
+	var colossus = load("res://core/world_eater.gd").new()
+	colossus.start(111)
+	colossus.actors.clear()
+	colossus.add_actor(colossus.pos+Vector2(200,0),52,850,2)
+	colossus.actors[0].hp=500
+	colossus.boss_attack_cd=0.0
+	colossus.boss_cycle=1
+	colossus._boss_tick(colossus.actors[0],0.01)
+	check(colossus.boss_phase==2 and colossus.boss_pattern==1 and colossus.boss_warning>0, "colossus phase two telegraphs radial volley")
+	colossus._boss_tick(colossus.actors[0],1.0)
+	check(colossus.shots.size()==8 and colossus.hp==100 and colossus.boss_recover>0, "radial volley creates eight dodgeable projectiles")
+	colossus.shots.clear()
+	colossus.actors[0].hp=200
+	colossus.boss_recover=0.0
+	colossus.boss_attack_cd=0.0
+	colossus._boss_tick(colossus.actors[0],0.01)
+	check(colossus.boss_phase==3 and colossus.boss_pattern==2, "colossus final phase combines attack patterns")
+	colossus._boss_tick(colossus.actors[0],1.0)
+	check(colossus.hp==72 and colossus.shots.size()==12, "final phase slam and radial volley")
+	colossus.start(112)
+	colossus.actors.clear()
+	colossus.spawn_cd=100.0
+	colossus.tick(0.2,Vector2.RIGHT)
+	check(is_equal_approx(colossus.elapsed,0.2) and is_equal_approx(colossus.pos.x,945.0), "low frame rate simulates bounded substeps")
+	check(game.eater_view.enemy_variants.size()==3 and is_instance_valid(game.eater_view.boss_bar), "distinct enemy artwork and boss HUD loaded")
+	var reactor_run = load("res://core/world_eater.gd").new()
+	reactor_run.start(123,1)
+	check(reactor_run.region==1 and reactor_run.repair_pads.size()==3 and reactor_run.vent_centers.size()==4, "reactor region has unique hazards and pickups")
+	reactor_run.hp=50
+	reactor_run.pos=reactor_run.repair_pads[0]
+	reactor_run._region_tick(0.01)
+	check(reactor_run.hp==75 and reactor_run.repair_used==1 and reactor_run.repair_pads.size()==2, "repair pad heals exactly once")
+	reactor_run._region_tick(0.01)
+	check(reactor_run.hp==75, "used repair pad cannot heal again")
+	reactor_run.pos=reactor_run.vent_centers[0]
+	reactor_run.vent_clock=3.0
+	reactor_run._region_tick(0.01)
+	check(reactor_run.hp==66, "active reactor vent damages player")
+	reactor_run._region_tick(0.01)
+	check(reactor_run.hp==66, "vent damage cooldown")
+	reactor_run.actors.clear()
+	reactor_run.add_actor(reactor_run.pos+Vector2(200,0),52,1000,2)
+	reactor_run.boss_attack_cd=0.0
+	reactor_run._boss_tick(reactor_run.actors[0],0.01)
+	check(reactor_run.boss_pattern==3 and reactor_run.boss_warning>0, "sentinel telegraphs laser")
+	var before_beam: float = reactor_run.hp
+	reactor_run._boss_tick(reactor_run.actors[0],1.0)
+	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
+	reactor_run.start(124,0)
+	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==4 and game.eater_view.region_picker.item_count==4, "region graphics audio and picker loaded")
+	var expedition_run = load("res://core/world_eater.gd").new()
+	expedition_run.start_expedition(135)
+	expedition_run.actors.clear()
+	expedition_run.mass=30
+	expedition_run._grow()
+	expedition_run.weapon=3
+	expedition_run.orbit_blades=true
+	expedition_run.hp=30
+	expedition_run.elapsed=31
+	expedition_run.add_actor(expedition_run.pos+Vector2(200,0),52,850,2)
+	expedition_run._kill(0)
+	var expedition_save: Dictionary = game.Store.defaults()
+	check(expedition_run.expedition_pending and not expedition_run.won and expedition_run.expedition_clears==1, "first expedition boss opens intermission")
+	check(expedition_run.settle(expedition_save).is_empty(), "intermission cannot duplicate rewards")
+	var carried_mass: int = expedition_run.mass
+	var carried_score: int = expedition_run.score
+	var carried_power: float = expedition_run.damage
+	check(expedition_run.advance_expedition(0), "expedition continues into reactor")
+	check(expedition_run.region==1 and expedition_run.mass==carried_mass and expedition_run.score==carried_score and expedition_run.weapon==3 and expedition_run.orbit_blades and expedition_run.damage==carried_power and expedition_run.form==1, "evolved arsenal and score carry between arenas")
+	check(expedition_run.hp==70 and expedition_run.elapsed==0 and expedition_run.expedition_time==31 and not expedition_run.advance_expedition(0), "supply choice once and stage clock reset")
+	expedition_run.actors.clear()
+	expedition_run.add_actor(expedition_run.pos+Vector2(200,0),52,1000,2)
+	expedition_run._kill(0)
+	check(expedition_run.expedition_pending and not expedition_run.won and expedition_run.expedition_clears==2, "second boss opens harbor intermission")
+	check(expedition_run.advance_expedition(1) and expedition_run.region==2 and expedition_run.map_size==Vector2(2400,1700), "third expedition sector expands map")
+	expedition_run.actors.clear()
+	expedition_run.add_actor(expedition_run.pos+Vector2(200,0),52,1450,2)
+	expedition_run._kill(0)
+	check(expedition_run.won and expedition_run.expedition_clears==3, "third boss completes expedition")
+	var expedition_reward: Dictionary = expedition_run.settle(expedition_save)
+	check(expedition_reward.chest and expedition_save.eater_expedition_wins==1 and expedition_run.settle(expedition_save).is_empty(), "expedition victory rewards settle once")
+	expedition_run.start_expedition(136)
+	expedition_run.actors.clear()
+	expedition_run.add_actor(expedition_run.pos+Vector2(200,0),52,850,2)
+	expedition_run._kill(0)
+	check(expedition_run.extract_expedition() and not expedition_run.extract_expedition(), "early extraction allowed only once")
+	check(expedition_run.settle(expedition_save).chest and expedition_save.eater_expedition_wins==1, "extraction banks loot but not campaign victory")
+	game._open_eater()
+	game.eater_view.region_picker.select(3)
+	game.eater_view._start()
+	game.eater_view.run.actors.clear()
+	game.eater_view.run.add_actor(game.eater_view.run.pos+Vector2(200,0),52,850,2)
+	game.eater_view.run._kill(0)
+	game.eater_view._finish()
+	check(game.eater_view.choice_box.visible and not game.eater_view.result_sent, "expedition intermission UI shows without reward settlement")
+	game.eater_view._choose(1)
+	check(game.eater_view.run.region==1 and game.eater_view.field.visible and game.eater_view.run.running, "expedition UI advances into next arena")
+	game.eater_view._leave()
+	var harbor_run = load("res://core/world_eater.gd").new()
+	harbor_run.start(140,2)
+	var harbor_trucks := 0
+	var harbor_structures := 0
+	for actor in harbor_run.actors:
+		if actor.kind==6:
+			harbor_trucks += 1
+		elif actor.kind==3:
+			harbor_structures += 1
+	check(harbor_trucks==4 and harbor_structures==8 and harbor_run.map_size==Vector2(2400,1700), "harbor expands world with mobile cargo and eight structures")
+	harbor_run.actors.clear()
+	harbor_run.add_actor(Vector2(100,580),34,115,6,0)
+	harbor_run.tick(0.05,Vector2.ZERO)
+	check(harbor_run.actors[0].p.x>100.0, "cargo truck moves along lane")
+	harbor_run._kill(0)
+	check(harbor_run.cargo_destroyed==1 and harbor_run.contract_progress()==1 and harbor_run.mass==7, "cargo truck grants objective and loot")
+	harbor_run.actors.clear()
+	harbor_run.pos=Vector2(1200,850)
+	harbor_run.add_actor(harbor_run.pos+Vector2(200,0),52,1450,2)
+	harbor_run.boss_attack_cd=0.0
+	harbor_run._boss_tick(harbor_run.actors[0],0.01)
+	check(harbor_run.boss_pattern==5 and harbor_run.boss_warning>0, "harbor leviathan telegraphs shockwave ring")
+	harbor_run._boss_tick(harbor_run.actors[0],1.0)
+	check(harbor_run.hp==70, "shockwave damages player in ring")
+	harbor_run.hp=100
+	harbor_run.pos=harbor_run.boss_origin
+	harbor_run.boss_warning=0.1
+	harbor_run._boss_tick(harbor_run.actors[0],1.0)
+	check(harbor_run.hp==100, "shockwave safe center is safe")
+	harbor_run.start(141,0)
+	check(harbor_run.map_size==Vector2(1800,1300) and harbor_run.cargo_destroyed==0, "harbor reset restores original map")
+	check(game.eater_view.harbor_buildings.size()==3 and game.eater_view.harbor_art!=null and game.eater_view.cargo_art!=null, "five new harbor textures loaded")
+	var atlas_skin = load("res://ui/world_eater_skin.gd")
+	check(atlas_skin.art("button_blue")!=null, "generated blank button imported")
+	check(atlas_skin.art("dash_icon")!=null and atlas_skin.art("pulse_icon")!=null and atlas_skin.art("overdrive_icon")!=null and atlas_skin.art("nav_home")!=null, "generated combat and navigation icons imported")
+	check(game.eater_view.dash_button.icon!=null and game.eater_view.pulse_button.icon!=null and game.eater_view.overdrive_button.icon!=null, "new art assigned to actual combat buttons")
+	check(game.eater_view.dash_button.get_theme_stylebox("normal") is StyleBoxTexture and game.eater_view.dash_button.get_theme_stylebox("disabled") is StyleBoxTexture, "nine-slice interactive button states")
+	check(game.eater_view.props.size()==12 and game.eater_view.reactor_props.size()==12 and game.eater_view.harbor_props.size()==12, "asset kit mapping preserves object IDs and fallbacks")
+	check(atlas_skin.art("nonexistent_test_asset",game.eater_view.player_art)==game.eater_view.player_art, "missing optional art uses existing fallback")
+	check(atlas_skin.art("player_mk1")==game.eater_view.player_art and atlas_skin.art("colossus")==game.eater_view.boss_art and atlas_skin.art("sentinel")==game.eater_view.reactor_art and atlas_skin.art("leviathan")==game.eater_view.harbor_art, "generated player and all three boss sprites assigned")
+	check(atlas_skin.art("player_mk2")==game.eater_view.form_art[0] and atlas_skin.art("player_mk3")==game.eater_view.form_art[1] and atlas_skin.art("player_mk4")==game.eater_view.form_art[2], "generated evolution forms assigned")
+	check(atlas_skin.art("truck")==game.eater_view.cargo_art, "generated cargo sprite assigned")
+	game.eater_view.run.energy=67
+	game.eater_view._refresh()
+	check(game.eater_view.energy_bar.value==67, "energy bar displays live model value")
+	for sprite_name in ["player_mk1","player_mk2","player_mk3","player_mk4","scout","shooter","heavy","colossus","sentinel","leviathan","truck","repair","vent","loot_energy","joystick_base","joystick_knob"]:
+		var texture_path: String = "res://art/world_eater/"+sprite_name+".webp"
+		check(ResourceLoader.exists(texture_path) and atlas_skin.art(sprite_name)==load(texture_path), "high-resolution imported sprite "+sprite_name)
+	check(game.eater_view.joystick_base!=null and game.eater_view.joystick_knob!=null and game.eater_view.repair_art!=null and game.eater_view.vent_art!=null, "new touch and reactor sprites assigned")
+	check(game.eater_view.enemy_variants[0]==atlas_skin.art("scout") and game.eater_view.enemy_variants[1]==atlas_skin.art("shooter") and game.eater_view.enemy_variants[2]==atlas_skin.art("heavy"), "distinct high-resolution enemy art assigned")
+	check(game.eater_view.run_frames.size()==8 and game.eater_view.dash_frames.size()==4 and game.eater_view.blast_frames.size()==12, "all 24 generated animation frames loaded")
+	for frames in [game.eater_view.run_frames,game.eater_view.dash_frames,game.eater_view.blast_frames]:
+		for frame in frames:
+			check(frame!=null and frame.get_width()>96 and frame.get_height()>96, "high-resolution animation texture")
+	for atlas_name in ["crate","tire","soda","explosive","toolbox","engine","barrel","dumpster","battery","gears","scrap","shipping_crate","bollard","fuel_tank","buoy","chest_legendary","console","coolant","plasma_battery","hazard_barrel","reactor_core","cables","beam_emitter","containment","reactor_wall","pillar","shack","crusher","workshop","container_blue","container_red","warehouse","hit"]:
+		var packed_texture: Texture2D = atlas_skin.art(atlas_name)
+		check(packed_texture is AtlasTexture, "packed original environment art "+atlas_name)
+		if packed_texture is AtlasTexture:
+			var packed_region: Rect2 = packed_texture.region
+			check(Rect2(Vector2.ZERO,packed_texture.atlas.get_size()).encloses(packed_region), "atlas crop bounds "+atlas_name)
+	check(game.eater_view.props[0]==atlas_skin.art("crate") and game.eater_view.reactor_props[0]==atlas_skin.art("console") and game.eater_view.harbor_props[0]==atlas_skin.art("shipping_crate"), "all three regions use generated environment textures")
+	check(game.eater_view.building_art[0]==atlas_skin.art("shack") and game.eater_view.reactor_buildings[0]==atlas_skin.art("reactor_core") and game.eater_view.harbor_buildings[0]==atlas_skin.art("container_blue"), "all three regions use generated structure textures")
+	check(game.eater_view.impact_art==atlas_skin.art("hit") and game.eater_view.vault_art==atlas_skin.art("chest_legendary"), "generated impact and vault textures assigned")
+	for ui_name in atlas_skin.UI_FX_RECTS:
+		var ui_texture: Texture2D = atlas_skin.art(ui_name)
+		check(ui_texture is AtlasTexture, "packed UI and VFX "+ui_name)
+		if ui_texture is AtlasTexture:
+			check(Rect2(Vector2.ZERO,ui_texture.atlas.get_size()).encloses(ui_texture.region), "UI and VFX crop bounds "+ui_name)
+	check(game.eater_view.fx_art.size()==20 and game.eater_view.fx_art["plasma"]==atlas_skin.art("plasma"), "combat texture bank loaded")
+	check(game.eater_view.health.get_theme_stylebox("fill") is StyleBoxTexture and game.eater_view.energy_bar.get_theme_stylebox("fill") is StyleBoxTexture and game.eater_view.boss_bar.get_theme_stylebox("fill") is StyleBoxTexture, "generated dynamic bar fills")
+	game.eater_view.run.hp=47
+	game.eater_view.run.energy=23
+	game.eater_view._refresh()
+	check(game.eater_view.health.value==47 and game.eater_view.energy_bar.value==23, "live meters remain tied to model")
+	check(game.eater_view.victory_art==atlas_skin.art("victory_banner") and game.eater_view.defeat_art==atlas_skin.art("defeat_banner"), "result artwork assigned")
+	check(game.chest_art[0]==atlas_skin.art("chest_common") and game.chest_art[1]==atlas_skin.art("chest_rare"), "generated reward chest artwork assigned")
+	check(game.menu_layer is ScrollContainer and game.menu_nav.get_child_count()==7,"scrollable main menu contains all seven navigation destinations")
+	check(game.menu_panel.custom_minimum_size.x<=1120,"main menu panel bounded on wide screens")
+	game._open_eater()
+	game.eater_view._start()
+	game.eater_view.run.hp=63
+	game.eater_view.run.energy=45
+	game.eater_view.run.boss_spawned=true
+	game.eater_view.run.boss_health=500
+	game.eater_view._refresh()
+	check(game.eater_view.hp_text.text.contains("63") and game.eater_view.energy_text.text.contains("45"),"compact HUD shows live meter numbers")
+	check(game.eater_view.boss_hud.visible and game.eater_view.boss_hud.get_parent()==game.eater_view.field and game.eater_view.boss_hud.mouse_filter==Control.MOUSE_FILTER_IGNORE,"boss HUD overlays arena without blocking input")
+	var map_corner: Vector2 = game.eater_view._minimap_point(game.eater_view.run.map_size,Vector2.ZERO)
+	check(map_corner.length()<50.0 and game.eater_view.minimap_art==atlas_skin.art("minimap_ring"),"minimap coordinates stay inside generated frame")
+	game.eater_view.run.running=false
+	game.eater_view.run.settled=true
+	game.eater_view._finish()
+	check(game.eater_view.result_card.visible and game.eater_view.result_image.texture==game.eater_view.defeat_art,"result overlay presents actual outcome art")
+	game.eater_view._start()
+	check(not game.eater_view.result_card.visible,"new run clears result overlay")
+	game.eater_view._leave()
+	game._refresh_daily()
+	check(game.daily_rows.get_child_count()==4 and game.daily_rows.get_child(0) is PanelContainer,"daily missions use individual graphic cards with progress")
+	game._open_eater()
+	game.eater_view._start()
+	var presentation = game.eater_view
+	check(presentation.floor_details.size()==90 and presentation.light_texture!=null and presentation.vignette_texture!=null,"arena detail and lighting textures initialized")
+	var rng_before: int = presentation.run.rng.state
+	presentation._reset_scene_fx()
+	check(presentation.run.rng.state==rng_before,"decoration uses independent randomness")
+	presentation.reduced=false
+	for i in range(60):
+		presentation._remember_destruction({"kind":2,"p":Vector2(200,200),"r":100.0})
+	check(presentation.scars.size()==32 and presentation.smoke_puffs.size()==18,"destruction visuals bounded")
+	presentation.reduced=true
+	presentation._reset_scene_fx()
+	presentation._remember_destruction({"kind":2,"p":Vector2(200,200),"r":100.0})
+	check(presentation.scars.is_empty() and presentation.smoke_puffs.is_empty(),"reduced effects skip optional debris")
+	presentation.run.boss_spawned=true
+	var elapsed_before: float = presentation.run.elapsed
+	presentation._update_scene_fx(0.01)
+	check(presentation.intro_left>0 and presentation.seen_boss and presentation.run.elapsed==elapsed_before,"boss announcement does not change model clock")
+	presentation.run.boss_phase=2
+	presentation._update_scene_fx(0.01)
+	check(presentation.seen_phase==2 and presentation.intro_title.contains("2"),"boss phase notification")
+	presentation._leave()
+	var tactical = load("res://core/world_eater.gd").new()
+	tactical.start(451,0)
+	tactical.actors.clear()
+	tactical.pos=tactical.stations[0].p
+	tactical._station_tick(2.0)
+	check(tactical.stations_captured==0,"stations activate after initial six seconds")
+	tactical.elapsed=6.0
+	tactical.add_actor(tactical.pos,20,50,1)
+	tactical._station_tick(2.0)
+	check(tactical.station_contested and tactical.stations_captured==0,"enemy proximity contests tactical station")
+	tactical.actors.clear()
+	tactical._station_tick(1.0)
+	check(tactical.station_focus==0 and tactical.stations[0].progress==1.0,"station capture tracks hold time")
+	tactical.pos=Vector2(900,650)
+	tactical._station_tick(1.0)
+	check(tactical.stations[0].progress<1.0,"abandoned station loses partial progress")
+	tactical.pos=tactical.stations[0].p
+	tactical._station_tick(2.0)
+	check(tactical.damage==24.0 and tactical.energy==20 and tactical.stations_captured==1 and tactical.score==250,"scrapyard recycler grants run damage and energy")
+	tactical._station_tick(5.0)
+	check(tactical.damage==24.0 and tactical.score==250,"captured station cannot pay twice")
+	tactical.start(452,1)
+	tactical.elapsed=6.0
+	tactical.actors.clear()
+	tactical.pos=tactical.stations[0].p
+	tactical._station_tick(2.0)
+	check(tactical.vent_shutdown==12.0 and tactical.energy==35,"reactor relay shuts down vents")
+	tactical.pos=tactical.vent_centers[0]
+	tactical.vent_clock=3.0
+	tactical._region_tick(0.01)
+	check(tactical.hp==100.0,"disabled vent deals no damage")
+	tactical._station_tick(12.0)
+	tactical._region_tick(0.01)
+	check(tactical.hp==91.0,"vent hazard resumes after shutdown")
+	tactical.start(453,2)
+	tactical.elapsed=6.0
+	tactical.actors.clear()
+	tactical.hp=50
+	tactical.pos=tactical.stations[0].p
+	tactical._station_tick(2.0)
+	check(tactical.cargo_jam==14.0 and tactical.hp==70.0,"harbor station slows cargo and repairs hero")
+	tactical.add_actor(Vector2(100,580),34,115,6,0)
+	tactical._step(0.05,Vector2.ZERO)
+	check(tactical.actors[0].p.x>100.0 and tactical.actors[0].p.x<102.0,"cargo actually moves at reduced speed")
+	tactical.start(454,0)
+	check(tactical.stations.size()==2 and tactical.stations_captured==0 and tactical.cargo_jam==0.0 and tactical.vent_shutdown==0.0,"station effects reset between arenas")
+	var elite = load("res://core/world_eater.gd").new()
+	elite.start(461,0)
+	elite.actors.clear()
+	elite.elapsed=27.0
+	elite._elite_spawn_tick()
+	check(elite.actors.is_empty(),"elite does not spawn early")
+	elite.elapsed=28.0
+	elite._elite_spawn_tick()
+	check(elite.actors.size()==1 and elite.actors[0].elite and elite.actors[0].art==0,"scrapyard elite rammer spawns")
+	elite.elapsed=53.0
+	elite._elite_spawn_tick()
+	check(elite.actors.size()==1,"only one living elite at a time")
+	var rammer: Dictionary = elite.actors[0]
+	rammer.p=Vector2(500,500)
+	elite.pos=Vector2(700,500)
+	rammer.attack=0.0
+	elite._elite_tick(rammer,0.01)
+	check(rammer.warning>0.0,"rammer telegraphs charge")
+	elite._elite_tick(rammer,1.0)
+	check(elite.hp==82.0 and rammer.recovery>0,"rammer damages along warned lane")
+	elite._kill(0)
+	check(elite.elite_kills==1 and elite.mass==8 and elite.score==795 and elite.hp==94.0,"elite defeat grants bonus loot once")
+	elite._elite_spawn_tick()
+	check(elite.elite_spawned==2 and elite.actors[0].art==1,"second elite variation available")
+	elite.start(462,1)
+	elite.actors.clear()
+	elite.elapsed=28.0
+	elite._elite_spawn_tick()
+	var barrage: Dictionary = elite.actors[0]
+	barrage.p=Vector2(500,500)
+	elite.pos=Vector2(700,500)
+	barrage.attack=0.0
+	elite._elite_tick(barrage,0.01)
+	elite._elite_tick(barrage,1.0)
+	check(elite.shots.size()==5 and barrage.recovery>0,"reactor elite fires five spread shots")
+	elite.start(463,2)
+	elite.actors.clear()
+	elite.elapsed=28.0
+	elite._elite_spawn_tick()
+	var bulwark: Dictionary = elite.actors[0]
+	bulwark.p=Vector2(500,500)
+	elite.pos=Vector2(580,500)
+	elite._damage_actor(bulwark,20.0)
+	check(is_equal_approx(float(bulwark.hp),207.0),"bulwark armor reduces incoming damage")
+	bulwark.attack=0.0
+	elite._elite_tick(bulwark,0.01)
+	elite.dash_time=0.1
+	elite._elite_tick(bulwark,1.0)
+	check(elite.hp==100.0 and bulwark.recovery>0,"dash avoids elite slam")
+	elite._damage_actor(bulwark,20.0)
+	check(is_equal_approx(float(bulwark.hp),177.0),"bulwark vulnerable after attack")
+	elite.start(464,0)
+	check(elite.elite_kills==0 and elite.elite_spawned==0,"elite tracking resets for new arena")
+	game._show_menu()
+	game.size = Vector2(640,900)
+	await process_frame
+	await process_frame
+	check(game.menu_body.vertical and game.menu_nav.columns==2,"portrait menu uses two-column navigation")
+	check(game.menu_nav.get_child(0).custom_minimum_size.y>=68,"main menu has enlarged touch targets")
+	game.size = Vector2(1280,900)
+	await process_frame
+	await process_frame
+	check(not game.menu_body.vertical and game.menu_panel.custom_minimum_size.x>760,"landscape menu uses available width")
+	game._refresh_hero()
+	game._select_hero_section(2)
+	check(game.hero_pages.size()==3 and game.hero_pages[2].visible and not game.hero_pages[0].visible and not game.hero_pages[1].visible,"hero inventory directly reachable without profile scrolling")
+	game._select_hero_section(1)
+	check(game.hero_pages[1].visible and not game.hero_pages[2].visible,"chest page directly accessible")
+	game._refresh_pass()
+	var visible_pass := 0
+	for child in game.pass_rows.get_children():
+		if child.visible:
+			visible_pass += 1
+	check(visible_pass==3,"pass displays three tiers per page")
+	game.pass_page=0
+	game._change_pass_page(1)
+	check(game.pass_page==1 and game.pass_rows.get_child(3).visible and not game.pass_rows.get_child(0).visible,"pass page navigation")
+	game._open_collection()
+	game._change_collection_page(1)
+	check(game.collection_page==1 and game.collection_grid.get_child(12).visible and not game.collection_grid.get_child(0).visible,"collection page navigation")
+	game.collection_dialog.hide()
+	check(game.eater_view.dash_button.custom_minimum_size.y>=84 and game.eater_view.region_picker.custom_minimum_size.y>=60,"larger gameplay touch controls")
+	var career_rules = load("res://core/eater_career.gd")
+	var career_save: Dictionary = game.Store.defaults()
+	var career_model = load("res://core/world_eater.gd").new()
+	check(career_save.eater_career.runs==0 and not career_rules.unlocked(career_save.eater_career,1),"new career starts with standard kit only")
+	var clean_career: Dictionary = career_rules.clean({"runs":-9,"elites":"bad","stations":5})
+	check(clean_career.runs==0 and clean_career.elites==0 and career_rules.unlocked(clean_career,3),"career data validated and unlock derived")
+	career_model.start(481,0)
+	check(not career_model.apply_loadout(1,career_save.eater_career),"locked kit rejected in simulation")
+	career_model.cancel()
+	check(career_model.settle(career_save).is_empty() and career_save.eater_career.runs==0,"cancel does not grant career progress")
+	for i in range(3):
+		career_model.start(482+i,0)
+		career_model.running=false
+		career_model.elite_kills=1
+		career_model.stations_captured=2
+		career_model.mass=15+i
+		career_model.settle(career_save)
+		check(career_model.settle(career_save).is_empty(),"career settlement cannot repeat")
+	check(career_save.eater_career.runs==3 and career_save.eater_career.elites==3 and career_save.eater_career.stations==6 and career_save.eater_career.best_mass==17,"career progress accumulates across runs")
+	check(career_rules.unlocked(career_save.eater_career,1) and career_rules.unlocked(career_save.eater_career,2) and career_rules.unlocked(career_save.eater_career,3),"three distinct kits unlocked")
+	career_model.start(486,0)
+	check(career_model.apply_loadout(1,career_save.eater_career) and career_model.speed==265.0 and career_model.damage==15.0 and not career_model.apply_loadout(2,career_save.eater_career),"scout tradeoff and one kit per run")
+	career_model.start_expedition(487)
+	check(career_model.apply_loadout(3,career_save.eater_career) and career_model.orbit_blades and career_model.damage==13.0,"engineer starts with orbit blades and damage tradeoff")
+	career_model.elite_kills=1
+	career_model.stations_captured=2
+	career_model.expedition_pending=true
+	career_model.expedition_clears=1
+	career_model.running=false
+	check(career_model.advance_expedition(0) and career_model.loadout==3 and career_model.loadout_applied and career_model.expedition_elites==1 and career_model.expedition_stations==2,"expedition carries kit and career activity")
+	game.eater_view.set_career(career_save.eater_career)
+	check(game.eater_view.loadout_picker.item_count==4 and not game.eater_view.loadout_picker.is_item_disabled(3),"unlocked starting kits available in picker")
+	var fusion = load("res://core/world_eater.gd").new()
+	fusion.start(491,0)
+	check(fusion.available_fusions().is_empty(),"weapon fusion needs prerequisites")
+	fusion.choosing=true
+	fusion.offers.assign([8,2,3])
+	check(not fusion.choose(0) and fusion.fusions==0,"invalid fusion rejected")
+	fusion.weapon=3
+	fusion.orbit_blades=true
+	fusion.rocket_launcher=true
+	check(fusion.available_fusions()==[8,9,10],"all three weapon recipes recognized")
+	fusion.choose(0)
+	check(fusion.has_fusion(1) and not fusion.available_fusions().has(8),"ion storm acquired only once")
+	fusion.actors.clear()
+	for i in range(5):
+		fusion.add_actor(fusion.pos+Vector2(70+i*60,0),20,500,0)
+	fusion._attack()
+	var damaged := 0
+	for actor in fusion.actors:
+		if actor.hp<500:
+			damaged+=1
+	check(damaged==5,"evolved plasma hits four targets and chains onward")
+	fusion.choosing=true
+	fusion.offers.assign([9,10,2])
+	check(fusion.choose(0) and fusion.has_fusion(2),"siege fusion equipped")
+	fusion.actors.clear()
+	fusion.orbit_cd=100.0
+	fusion.rocket_cd=0.0
+	fusion.add_actor(fusion.pos+Vector2(250,0),20,500,3)
+	fusion.add_actor(fusion.pos+Vector2(390,0),20,500,0)
+	fusion._aux_weapons(0.01)
+	check(fusion.actors[0].hp<460.0 and fusion.actors[1].hp<500.0 and fusion.rocket_cd==1.8,"siege rocket deals structure bonus and wider splash")
+	fusion.choosing=true
+	fusion.offers.assign([10,2,3])
+	check(fusion.choose(0) and fusion.fusions==7,"all three fusions can coexist")
+	fusion.actors.clear()
+	fusion.orbit_cd=0
+	fusion.rocket_cd=100
+	fusion.add_actor(fusion.pos+Vector2(115,0),20,500,1)
+	fusion._aux_weapons(0.01)
+	check(fusion.actors[0].hp<500.0 and fusion.orbit_cd==0.32,"cyclone extends range and attack speed")
+	fusion.start_expedition(492)
+	fusion.weapon=3
+	fusion.orbit_blades=true
+	fusion.fusions=5
+	fusion.expedition_pending=true
+	fusion.expedition_clears=1
+	fusion.running=false
+	check(fusion.advance_expedition(0) and fusion.fusions==5,"expedition carries acquired weapon fusions")
+	fusion.start(493,0)
+	fusion.weapon=3
+	fusion.mass=12
+	fusion.actors.clear()
+	fusion._step(0.01,Vector2.ZERO)
+	check(fusion.fusions==0 and fusion.choosing and fusion.offers.size()==3 and fusion.offers.has(8),"new run resets fusions and guarantees available evolution choice")
+	var mastery_save: Dictionary = game.Store.defaults()
+	var mastery_run = load("res://core/world_eater.gd").new()
+	mastery_run.start(501,0)
+	check(not mastery_run.apply_expert(mastery_save.eater_career),"expert requires regional normal win")
+	mastery_run.running=false
+	mastery_run.won=true
+	mastery_run.score=4000
+	mastery_run.elite_kills=2
+	mastery_run.stations_captured=3
+	var first_mastery: Dictionary = mastery_run.settle(mastery_save)
+	check(first_mastery.medals.size()==3 and first_mastery.mastery_coins==3000 and mastery_save.eater_career.regions[0].best==4000,"three mastery rewards earned once")
+	check(mastery_run.settle(mastery_save).is_empty(),"mastery cannot double settle")
+	check(career_rules.expert_unlocked(mastery_save.eater_career,0) and not career_rules.expert_unlocked(mastery_save.eater_career,1),"expert unlock is region specific")
+	mastery_run.start(502,0)
+	check(mastery_run.apply_expert(mastery_save.eater_career),"expert mode enabled after normal victory")
+	mastery_run.actors.clear()
+	mastery_run.add_actor(mastery_run.pos+Vector2(200,0),20,100,1)
+	check(is_equal_approx(float(mastery_run.actors[0].hp),140.0),"expert enemy health increased")
+	mastery_run.running=false
+	mastery_run.won=true
+	mastery_run.score=5000
+	var expert_reward: Dictionary = mastery_run.settle(mastery_save)
+	check(expert_reward.medals==[3] and expert_reward.mastery_coins==2500 and expert_reward.coins==10950,"expert reward and final mastery medal")
+	check(mastery_save.eater_career.regions[0].best==4000 and mastery_save.eater_career.regions[0].expert_best==5000 and mastery_save.eater_wins==1,"expert and normal records separate")
+	mastery_run.start(503,0)
+	mastery_run.running=false
+	mastery_run.won=true
+	var repeat_mastery: Dictionary = mastery_run.settle(mastery_save)
+	check(repeat_mastery.medals.is_empty() and repeat_mastery.mastery_coins==0,"repeat victories cannot farm mastery bonus")
+	mastery_run.start_expedition(504)
+	check(not mastery_run.apply_expert(mastery_save.eater_career),"expert restricted to individual arenas")
+	var migrated_career: Dictionary = career_rules.clean({"runs":7})
+	check(migrated_career.runs==7 and migrated_career.regions.size()==3 and career_rules.medal_count(migrated_career.regions[0])==0,"existing career migration preserves old counters")
+	game.eater_view.set_career(mastery_save.eater_career)
+	game.eater_view.region_picker.select(0)
+	game.eater_view._refresh_expert()
+	check(not game.eater_view.expert_toggle.disabled,"expert control unlocks")
+	game.data = game.Store.defaults()
+	game.data.stage = 100
+	game.data.hero.xp = 5000
+	game.Hero.spend_talent(game.data.hero, 0)
+	game.Hero.spend_talent(game.data.hero, 0)
+	game.Hero.spend_talent(game.data.hero, 1)
+	game._new_board()
+	game.manual_hits = 0
+	var talent_hp: int = game.hp[0]
+	game._hit(0, false)
+	check(game.hp[0] == talent_hp - 7, "manual mastery changes real board damage")
+	talent_hp = game.hp[0]
+	game._hit(0, true)
+	check(game.hp[0] == talent_hp - 3, "drone talent changes real board damage")
+	game.data = game.Store.defaults()
+	game.data.stage = 100
+	for slot in range(3):
+		game.Hero.earn(game.data.hero, 0, true)
+		game.Hero.open_chest(game.data.hero, 0, slot)
+		game.Hero.equip(game.data.hero, slot, 0)
+	game._new_board()
+	game.manual_hits = 0
+	var set_hp: int = game.hp[0]
+	game._hit(0, false)
+	check(game.hp[0] == set_hp - 5, "two piece damage applied to board")
+	game.charge = 12
+	set_hp = game.hp[0]
+	game._mega_blast()
+	check(game.hp[0] == set_hp - 8, "set special damage applied to board")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

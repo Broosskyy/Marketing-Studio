@@ -4,8 +4,12 @@ extends RefCounted
 const RARITY = ["Common", "Rare", "Epic", "Legendary"]
 const SLOTS = ["Weapon", "Armor", "Amulet"]
 const BONUS = [2, 5, 10, 20]
+const SET_NAMES = ["Scrapper set", "Titanium set", "Plasma set", "Nova set"]
 const LIMIT = 1000000000
 const MAX_RANK = 10
+const TALENT_MAX = 5
+const TALENT_NAMES = ["Impact mastery", "Drone engineering", "Salvage expert"]
+const TALENT_PER_RANK = [2, 2, 5]
 const CATALOG = [
 	{"id":"starter_pack","name":"Starter pack","detail":"5000 coins + 250 XP","price_hint":"1.99 EUR","coins":5000,"xp":250},
 	{"id":"coin_pack","name":"Coin pack","detail":"25000 coins","price_hint":"4.99 EUR","coins":25000,"xp":0},
@@ -13,7 +17,7 @@ const CATALOG = [
 ]
 
 static func defaults() -> Dictionary:
-	return {"xp":0,"chests":0,"opened":0,"gear":[-1,-1,-1],"owned":[0,0,0],"best_stage":1,"ranked_score":0,"scrap":0,"crystals":0,"ranks":[0,0,0,0,0,0,0,0,0,0,0,0]}
+	return {"xp":0,"chests":0,"opened":0,"gear":[-1,-1,-1],"owned":[0,0,0],"best_stage":1,"ranked_score":0,"scrap":0,"crystals":0,"talents":[0,0,0],"ranks":[0,0,0,0,0,0,0,0,0,0,0,0]}
 
 static func clean(raw: Variant) -> Dictionary:
 	var result := defaults()
@@ -47,10 +51,68 @@ static func clean(raw: Variant) -> Dictionary:
 				var rank: Variant = ranks[index]
 				if (rank is int or rank is float) and is_finite(float(rank)):
 					result.ranks[index] = int(clampf(float(rank), 1.0, float(MAX_RANK)))
+	var talents: Variant = raw.get("talents", [])
+	if talents is Array and talents.size() == 3:
+		for branch in range(3):
+			var value: Variant = talents[branch]
+			if not (value is int or value is float) or not is_finite(float(value)):
+				continue
+			var target := int(clampf(float(value), 0.0, float(TALENT_MAX)))
+			for step in range(target):
+				if not spend_talent(result, branch):
+					break
 	return result
 
 static func level(hero: Dictionary) -> int:
 	return mini(100, 1 + int(sqrt(float(hero.xp) / 50.0)))
+
+# Points are derived from lifetime XP, not a second mutable currency.
+static func talent_rank(hero: Dictionary, branch: int) -> int:
+	if branch < 0 or branch >= TALENT_NAMES.size():
+		return 0
+	return int(hero.get("talents", [0,0,0])[branch])
+
+static func talent_points(hero: Dictionary) -> int:
+	var spent := 0
+	for branch in range(TALENT_NAMES.size()):
+		var current := talent_rank(hero, branch)
+		spent += int(current * (current + 1) / 2)
+	return maxi(0, int((level(hero) - 1) / 2) - spent)
+
+static func talent_cost(hero: Dictionary, branch: int) -> int:
+	if branch < 0 or branch >= TALENT_NAMES.size():
+		return 0
+	var current := talent_rank(hero, branch)
+	return 0 if current >= TALENT_MAX else current + 1
+
+static func spend_talent(hero: Dictionary, branch: int) -> bool:
+	var cost := talent_cost(hero, branch)
+	if cost <= 0 or talent_points(hero) < cost:
+		return false
+	hero.talents[branch] = talent_rank(hero, branch) + 1
+	return true
+
+static func talent_bonus(hero: Dictionary, branch: int) -> int:
+	if branch < 0 or branch >= TALENT_NAMES.size():
+		return 0
+	return talent_rank(hero, branch) * int(TALENT_PER_RANK[branch])
+
+# Matching equipped rarity pieces form a set. Owned but unequipped gear never counts.
+static func set_pieces(hero: Dictionary, tier: int) -> int:
+	if tier < 0 or tier >= SET_NAMES.size():
+		return 0
+	var count := 0
+	for slot in range(SLOTS.size()):
+		if int(hero.gear[slot]) == tier and (int(hero.owned[slot]) & (1 << tier)) != 0:
+			count += 1
+	return count
+
+static func set_bonuses(hero: Dictionary) -> Dictionary:
+	for tier in range(SET_NAMES.size()):
+		var pieces := set_pieces(hero, tier)
+		if pieces >= 2:
+			return {"tier":tier, "pieces":pieces, "damage":2 * (tier + 1), "special":4 * (tier + 1), "coins":5 * (tier + 1) if pieces == 3 else 0}
+	return {"tier":-1, "pieces":0, "damage":0, "special":0, "coins":0}
 
 static func bonus(hero: Dictionary, slot: int) -> int:
 	var tier := int(hero.gear[slot])

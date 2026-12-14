@@ -1,6 +1,7 @@
 extends Control
 
 const Store = preload("res://core/progress_store.gd")
+const Career = preload("res://core/eater_career.gd")
 const RewardFX = preload("res://core/reward_fx.gd")
 const ArcadeAudio = preload("res://core/arcade_audio.gd")
 const Hero = preload("res://core/hero_progress.gd")
@@ -17,9 +18,12 @@ var badge_art: Array[Texture2D] = []
 var final_art: Array[Texture2D] = []
 const AmbientArt = preload("res://ui/ambient_art.gd")
 const RushView = preload("res://ui/destroyer_rush_view.gd")
+const EaterView = preload("res://ui/world_eater_view.gd")
+var eater_view: Control
 var rush_view: Control
 var rush_return_playing := false
 var weak_target := -1
+var legacy_world_stage := -1
 var drone_toggle: Button
 var ambient: Control
 const JUNK_FINAL = [["Steel beams",22,3,3],["Scrap pile",23,2,2]]
@@ -61,17 +65,25 @@ var reward_coins := 0
 var reward_count := 0
 var reward_timer := 0.0
 var hero_dialog: AcceptDialog
+var talent_dialog: AcceptDialog
+var talent_rows: VBoxContainer
 var hero_rows: VBoxContainer
 var shop_dialog: AcceptDialog
 var records_dialog: AcceptDialog
+var records_tabs: OptionButton
+var records_text: Label
 var hero_button: Button
 var hero_art: Texture2D
 const Art = preload("res://ui/arcade_art.gd")
+const AtlasSkin = preload("res://ui/world_eater_skin.gd")
 const Tile = preload("res://ui/object_tile.gd")
 const Localization = preload("res://ui/localization.gd")
 const DAILY_LABELS = ["Smash 30 objects", "Clear 3 stages", "Use 3 special attacks"]
 var daily_dialog: AcceptDialog
 var daily_rows: VBoxContainer
+var weekly_dialog: AcceptDialog
+var weekly_rows: VBoxContainer
+const WEEKLY_LABELS = ["Smash 250 objects", "Clear 15 stages", "Use 20 special attacks", "Win 3 Destroyer Rush runs"]
 const COLORS = [Color("#8ee7bb"), Color("#75c7ff"), Color("#ffc66b"), Color("#eea6ff"), Color("#ff8b87")]
 const WORLDS = ["Junkyard", "Crystal cave", "Robot factory", "Moon base", "Cosmic scrapyard", "Winter workshop"]
 # Each world has its own objects, hit points and value. The final slot of every
@@ -86,7 +98,7 @@ const ITEMS = [
 ]
 const WEAPONS = ["Hammer", "Sledgehammer", "Jackhammer", "Plasma cutter", "Laser cannon", "Nova blaster"]
 const WEAPON_LEVELS = [1, 3, 6, 12, 24, 48]
-const MILESTONES = [25, 100, 250, 500, 1000, 2500, 5000, 10000]
+const MILESTONES = [25, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000]
 const WORLD_COLORS = [Color("#202d33"), Color("#24213e"), Color("#172e40"), Color("#252b43"), Color("#201b3e"), Color("#254c4e")]
 var prestige_button: Button
 var prestige_dialog: ConfirmationDialog
@@ -104,7 +116,27 @@ var combo_value: Label
 var prestige_value: Label
 var settings_dialog: AcceptDialog
 var root_column: VBoxContainer
-var menu_layer: CenterContainer
+var menu_layer: ScrollContainer
+var menu_panel: PanelContainer
+var menu_nav: GridContainer
+var menu_record: Label
+var menu_body: BoxContainer
+var menu_feature: VBoxContainer
+var menu_art: Array[TextureRect] = []
+var hero_section := 0
+var hero_pages: Array[VBoxContainer] = []
+var hero_tabs: Array[Button] = []
+var hero_scroll: ScrollContainer
+var pass_page := 0
+var pass_page_label: Label
+var pass_previous: Button
+var pass_next: Button
+var collection_page := 0
+var collection_page_label: Label
+var collection_previous: Button
+var collection_next: Button
+const PASS_PAGE_SIZE = 3
+const COLLECTION_PAGE_SIZE = 12
 var collection_dialog: AcceptDialog
 var collection_grid: GridContainer
 var collection_summary: Label
@@ -130,6 +162,8 @@ var heading: Label
 var hint: Label
 var power_button: Button
 var auto_button: Button
+var bulk_button: Button
+var bulk_mode := 1
 var combo := 0
 var remaining := 0
 var combo_timer := 0.0
@@ -149,6 +183,7 @@ func _ready() -> void:
 	Localization.install()
 	TranslationServer.set_locale(data.language)
 	Store.daily_sync(data, _day())
+	Store.weekly_sync(data, _day())
 	sound_enabled = data.sound
 	generated_objects = GeneratedArt.load_set(GeneratedArt.OBJECTS, GeneratedArt.OBJECT_NAMES)
 	generated_rewards = GeneratedArt.load_set(GeneratedArt.REWARDS, GeneratedArt.REWARD_NAMES)
@@ -163,7 +198,10 @@ func _ready() -> void:
 	for slot in range(3):
 		for tier in range(4):
 			gear_art.append(LootArt.texture(slot, tier))
-	chest_art = [generated_rewards[0], generated_rewards[1]]
+	chest_art = [AtlasSkin.art("chest_common",generated_rewards[0]),AtlasSkin.art("chest_rare",generated_rewards[1])]
+	badge_art[0] = AtlasSkin.art("loot_scrap",badge_art[0])
+	badge_art[1] = AtlasSkin.art("loot_xp",badge_art[1])
+	badge_art[3] = AtlasSkin.art("boss_token",badge_art[3])
 	for source in UI_ICON_SOURCES:
 		ui_icons.append(Art.texture(source))
 	backdrop = ColorRect.new()
@@ -291,7 +329,7 @@ func _ready() -> void:
 	stage_bar.show_percentage = false
 	stage_bar.custom_minimum_size.y = 10
 	stage_bar.add_theme_stylebox_override("background", Art.panel(Color("#0c1727"), Color("#354c60"), 5))
-	stage_bar.add_theme_stylebox_override("fill", Art.panel(Color("#ffbe55"), Color("#ffeaa2"), 5))
+	stage_bar.add_theme_stylebox_override("fill", AtlasSkin.bar_fill("energy_fill",Art.panel(Color("#ffbe55"), Color("#ffeaa2"), 5)))
 	info.add_child(stage_bar)
 	mission_label = _label("", 14)
 	mission_label.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -357,6 +395,12 @@ func _ready() -> void:
 	_decorate_button(auto_button, ui_icons[1])
 	upgrades.add_child(power_button)
 	upgrades.add_child(auto_button)
+	bulk_button = _button("x1", _cycle_bulk_mode)
+	bulk_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	bulk_button.custom_minimum_size.x = 76
+	bulk_button.tooltip_text = "Upgrade amount: x1, x10 or MAX"
+	Art.action(bulk_button, Color("#d9b36b"))
+	upgrades.add_child(bulk_button)
 	var abilities := HBoxContainer.new()
 	abilities.add_theme_constant_override("separation", 6)
 	controls.add_child(abilities)
@@ -375,7 +419,7 @@ func _ready() -> void:
 	Art.action(prestige_button, Color("#bd91ed"))
 	controls.add_child(prestige_button)
 	column.move_child(navigation_row, -1)
-	var loot_nav := _button("LOOT", _open_hero)
+	var loot_nav := _button("LOOT", _open_loot)
 	loot_nav_button = loot_nav
 	loot_nav.custom_minimum_size = Vector2(70, 42)
 	loot_nav.add_theme_font_size_override("font_size", 15)
@@ -389,7 +433,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.23"
+	settings_dialog.title = "Settings • V0.51"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -397,22 +441,31 @@ func _ready() -> void:
 	options.add_theme_constant_override("separation", 14)
 	settings_dialog.add_child(options)
 	var effects := CheckButton.new()
+	effects.custom_minimum_size.y = 54
+	effects.add_theme_font_size_override("font_size",20)
 	effects.text = "Particles and impact animations"
 	effects.button_pressed = data.effects
 	effects.toggled.connect(_toggle_effects)
 	options.add_child(effects)
 	var sound := CheckButton.new()
+	sound.custom_minimum_size.y = 54
+	sound.add_theme_font_size_override("font_size",20)
 	sound.text = "Sound effects"
 	sound.button_pressed = sound_enabled
 	sound.toggled.connect(_toggle_sound)
 	options.add_child(sound)
 	options.add_child(_label("Language / Sprache", 16))
 	var language := OptionButton.new()
+	language.custom_minimum_size.y = 54
+	language.add_theme_font_size_override("font_size",22)
 	language.add_item("English")
 	language.add_item("Deutsch")
 	language.select(1 if data.language == "de" else 0)
 	language.item_selected.connect(_change_language)
 	options.add_child(language)
+	var full := _button("FULLSCREEN / WINDOW",_toggle_fullscreen)
+	Art.action(full,Color("#65bdf4"))
+	options.add_child(full)
 	fx = RewardFX.new()
 	fx.sprite_art = GeneratedArt.load_set(GeneratedArt.EFFECTS, GeneratedArt.FX_NAMES)
 	fx.sprite_art.append_array(extra_fx_art)
@@ -433,68 +486,119 @@ func _ready() -> void:
 		impact_players.append(player)
 	_resize_board()
 	var saved_board: Dictionary = data.board_state.duplicate(true)
+	if int(data.stage) > 30 and int(saved_board.get("world", -1)) == 4 and Store.world_for_stage(int(data.stage)) != 4:
+		legacy_world_stage = int(data.stage)
 	_new_board()
 	_restore_board(saved_board)
 	_refresh()
 	_build_menu()
 	_build_rush()
+	_build_eater()
 	_show_menu()
 
 func _build_menu() -> void:
-	menu_layer = CenterContainer.new()
+	menu_layer = ScrollContainer.new()
 	add_child(menu_layer)
 	menu_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size.x = 480
-	panel.add_theme_stylebox_override("panel", Art.panel(Color(0.055, 0.095, 0.16, 0.97), Color("#e7b969"), 26, 5))
-	menu_layer.add_child(panel)
+	menu_layer.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var center := CenterContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	menu_layer.add_child(center)
+	menu_panel = PanelContainer.new()
+	menu_panel.custom_minimum_size.x = 560
+	menu_panel.add_theme_stylebox_override("panel", AtlasSkin.frame("menu_panel",Art.panel(Color(0.055,0.095,0.16,0.97),Color("#e7b969"),26,5)))
+	center.add_child(menu_panel)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
-	panel.add_child(column)
-	var title := _label("DESTROY\nEVERYTHING", 42)
-	title.add_theme_color_override("font_color", Color("#ffe39a"))
-	title.add_theme_constant_override("outline_size", 8)
-	title.add_theme_color_override("font_outline_color", Color("#26314c"))
+	column.add_theme_constant_override("separation",8)
+	menu_panel.add_child(column)
+	var title := _label("DESTROY EVERYTHING",40)
+	title.add_theme_color_override("font_color",Color("#ffe39a"))
+	title.add_theme_constant_override("outline_size",6)
+	title.add_theme_color_override("font_outline_color",Color("#26314c"))
 	column.add_child(title)
+	menu_record = _label("",22)
+	column.add_child(menu_record)
+	var top_actions := HBoxContainer.new()
+	column.add_child(top_actions)
+	var full := _button("FULLSCREEN / WINDOW",_toggle_fullscreen)
+	full.custom_minimum_size.y = 56
+	Art.action(full,Color("#65bdf4"))
+	top_actions.add_child(full)
+	menu_body = BoxContainer.new()
+	menu_body.vertical = true
+	menu_body.add_theme_constant_override("separation",12)
+	column.add_child(menu_body)
+	menu_feature = VBoxContainer.new()
+	menu_feature.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_feature.add_theme_constant_override("separation",8)
+	menu_body.add_child(menu_feature)
+	var featured := PanelContainer.new()
+	featured.add_theme_stylebox_override("panel",AtlasSkin.frame("product_card",Art.panel(Color("#142337"),Color("#e7b969"),16)))
+	menu_feature.add_child(featured)
+	var feature_content := VBoxContainer.new()
+	feature_content.add_theme_constant_override("separation",4)
+	featured.add_child(feature_content)
 	var display := HBoxContainer.new()
 	display.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_child(display)
-	for texture in [chest_art[0], hero_art, weapon_icons[5]]:
+	feature_content.add_child(display)
+	for tex in [AtlasSkin.art("player_mk3",hero_art),AtlasSkin.art("colossus",boss_icons[0]),AtlasSkin.art("sentinel",boss_icons[1]),AtlasSkin.art("leviathan",boss_icons[2])]:
 		var picture := TextureRect.new()
-		picture.texture = texture
-		picture.custom_minimum_size = Vector2(100, 100)
+		picture.texture = tex
+		picture.custom_minimum_size = Vector2(76,92)
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		display.add_child(picture)
-	column.add_child(_label("SMASH  •  EARN  •  UPGRADE", 20))
-	var play := _button("PLAY / CONTINUE", _start_play)
-	Art.action(play, Color("#6ed18d"))
-	column.add_child(play)
-	var rush := _button("DESTROYER RUSH • ACTION MODE", _open_rush)
-	_decorate_button(rush, badge_art[3], 40)
-	Art.action(rush, Color("#f0a755"))
-	column.add_child(rush)
-	var collection := _button("COLLECTION", _open_collection)
-	Art.action(collection, Color("#e7b969"))
-	column.add_child(collection)
-	var daily := _button("DAILY MISSIONS", _open_daily)
-	Art.action(daily, Color("#cf91ef"))
-	column.add_child(daily)
-	var season := _button("DESTROYER PASS", _open_pass)
-	Art.action(season, Color("#dba84a"))
-	column.add_child(season)
-	var nav := HBoxContainer.new()
-	column.add_child(nav)
-	for pair in [["HERO", _open_hero], ["SHOP", _open_shop], ["RECORDS", _open_records]]:
-		var entry := _button(pair[0], pair[1])
-		Art.action(entry, Color("#a2a3ef"))
-		nav.add_child(entry)
+		menu_art.append(picture)
+	feature_content.add_child(_label("3 ARENAS • 3 BOSSES • 4 EVOLUTIONS",21))
+	var eater := _button("WORLD EATER",_open_eater)
+	eater.custom_minimum_size.y = 82
+	eater.add_theme_font_size_override("font_size",30)
+	Art.action(eater,Color("#6ed18d"))
+	feature_content.add_child(eater)
+	var modes := HBoxContainer.new()
+	menu_feature.add_child(modes)
+	var play := _button("CLASSIC / CONTINUE",_start_play)
+	play.add_theme_font_size_override("font_size",20)
+	play.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	Art.action(play,Color("#6ed18d"))
+	modes.add_child(play)
+	var rush := _button("DESTROYER RUSH",_open_rush)
+	rush.add_theme_font_size_override("font_size",20)
+	rush.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	Art.action(rush,Color("#f0a755"))
+	modes.add_child(rush)
+	var bosses := _button("BOSS RUSH • 3 BOSSES", _open_boss_rush)
+	bosses.custom_minimum_size.y = 58
+	Art.action(bosses, Color("#de8075"))
+	_decorate_button(bosses, badge_art[3], 32)
+	menu_feature.add_child(bosses)
+	menu_nav = GridContainer.new()
+	menu_nav.columns = 2
+	menu_nav.add_theme_constant_override("h_separation",8)
+	menu_nav.add_theme_constant_override("v_separation",6)
+	menu_nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_body.add_child(menu_nav)
+	for entry_data in [
+		["HERO",_open_hero,"player_mk1",Color("#a2a3ef")],
+		["SHOP",_open_shop,"nav_shop",Color("#65bdf4")],
+		["COLLECTION",_open_collection,"nav_collection",Color("#e7b969")],
+		["DAILY / WEEKLY MISSIONS",_open_daily,"nav_missions",Color("#cf91ef")],
+		["DESTROYER PASS",_open_pass,"pass_badge",Color("#dba84a")],
+		["RECORDS",_open_records,"nav_records",Color("#a2a3ef")],
+		["SETTINGS",_open_settings,"nav_settings",Color("#79acd8")]]:
+		var entry := _button(entry_data[0],entry_data[1])
+		entry.custom_minimum_size.y = 68
+		entry.add_theme_font_size_override("font_size",22)
+		entry.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		Art.action(entry,entry_data[3])
+		AtlasSkin.icon(entry,entry_data[2],36)
+		menu_nav.add_child(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	var settings := _button("SETTINGS", _open_settings)
-	Art.action(settings, Color("#79acd8"))
-	column.add_child(settings)
-	column.add_child(_label("V0.23  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.51  •  Local test  •  Purchases disabled",13))
+	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -502,15 +606,27 @@ func _build_menu() -> void:
 	_style_dialog(collection_dialog)
 	var content := VBoxContainer.new()
 	collection_dialog.add_child(content)
-	collection_summary = _label("", 20)
+	collection_summary = _label("",24)
 	content.add_child(collection_summary)
+	var pages := HBoxContainer.new()
+	content.add_child(pages)
+	collection_previous = _button("‹",_change_collection_page.bind(-1))
+	collection_next = _button("›",_change_collection_page.bind(1))
+	collection_page_label = _label("",22)
+	collection_page_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for button in [collection_previous,collection_next]:
+		button.custom_minimum_size = Vector2(80,54)
+		Art.action(button,Color("#65bdf4"))
+	pages.add_child(collection_previous)
+	pages.add_child(collection_page_label)
+	pages.add_child(collection_next)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(460, 420)
+	scroll.custom_minimum_size = Vector2(0,240)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content.add_child(scroll)
 	collection_grid = GridContainer.new()
-	collection_grid.columns = 4
+	collection_grid.columns = 4 if size.x>=900 else 3
 	collection_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(collection_grid)
 	daily_dialog = AcceptDialog.new()
@@ -521,6 +637,14 @@ func _build_menu() -> void:
 	daily_rows = VBoxContainer.new()
 	daily_rows.add_theme_constant_override("separation", 14)
 	daily_dialog.add_child(daily_rows)
+	weekly_dialog = AcceptDialog.new()
+	weekly_dialog.title = "Weekly missions • Monday UTC"
+	weekly_dialog.ok_button_text = "Close"
+	add_child(weekly_dialog)
+	_style_dialog(weekly_dialog)
+	weekly_rows = VBoxContainer.new()
+	weekly_rows.add_theme_constant_override("separation", 6)
+	weekly_dialog.add_child(weekly_rows)
 
 func _day() -> int:
 	return int(Time.get_unix_time_from_system() / 86400.0)
@@ -539,19 +663,88 @@ func _open_daily() -> void:
 		dirty = true
 		_save()
 	_refresh_daily()
-	_popup(daily_dialog, Vector2i(530, 420))
+	_popup(daily_dialog, Vector2i(720,650))
 
 func _refresh_daily() -> void:
 	for child in daily_rows.get_children():
 		daily_rows.remove_child(child)
 		child.queue_free()
 	for i in range(3):
-		var label := _label(tr(DAILY_LABELS[i]) + "  %d / %d" % [data.daily_counts[i], Store.DAILY_GOALS[i]], 20)
-		daily_rows.add_child(label)
+		var mission_card := PanelContainer.new()
+		mission_card.add_theme_stylebox_override("panel",AtlasSkin.frame("free_cell",Art.panel(Color("#142337"),Color("#e6bc69"),12)))
+		daily_rows.add_child(mission_card)
+		var mission_content := VBoxContainer.new()
+		mission_card.add_child(mission_content)
+		var label := _label(tr(DAILY_LABELS[i])+"  %d / %d" % [data.daily_counts[i],Store.DAILY_GOALS[i]],18)
+		mission_content.add_child(label)
+		var meter := ProgressBar.new()
+		meter.max_value = Store.DAILY_GOALS[i]
+		meter.value = mini(int(data.daily_counts[i]),int(Store.DAILY_GOALS[i]))
+		meter.show_percentage = false
+		meter.custom_minimum_size.y = 10
+		meter.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("energy_fill",Art.panel(Color("#65bdf4"),Color("#aadfff"),4)))
+		mission_content.add_child(meter)
 		var claim := _button(tr("Claimed") if data.daily_claimed[i] else tr("Claim +%d coins") % Store.DAILY_REWARDS[i], _claim_daily.bind(i))
 		Art.action(claim, Color("#e6bc69"))
 		claim.disabled = data.daily_claimed[i] or int(data.daily_counts[i]) < Store.DAILY_GOALS[i]
-		daily_rows.add_child(claim)
+		mission_content.add_child(claim)
+	var weekly := _button("WEEKLY MISSIONS", _open_weekly)
+	Art.action(weekly, Color("#bd91ed"))
+	daily_rows.add_child(weekly)
+
+func _open_weekly() -> void:
+	daily_dialog.hide()
+	if Store.weekly_sync(data, _day()):
+		dirty = true
+		_save()
+	_refresh_weekly()
+	_popup(weekly_dialog, Vector2i(530, 650))
+
+func _refresh_weekly() -> void:
+	for child in weekly_rows.get_children():
+		weekly_rows.remove_child(child)
+		child.queue_free()
+	weekly_rows.add_child(_label("Resets Monday at 00:00 UTC", 16))
+	for i in range(Store.WEEKLY_GOALS.size()):
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", Art.panel(Color("#192c43"), Color("#bd91ed"), 12, 2))
+		weekly_rows.add_child(card)
+		var column := VBoxContainer.new()
+		card.add_child(column)
+		column.add_child(_label(tr(WEEKLY_LABELS[i]) + "  %d/%d" % [data.weekly.counts[i], Store.WEEKLY_GOALS[i]], 17))
+		var progress := ProgressBar.new()
+		progress.max_value = Store.WEEKLY_GOALS[i]
+		progress.value = int(data.weekly.counts[i])
+		progress.show_percentage = false
+		progress.custom_minimum_size.y = 10
+		column.add_child(progress)
+		column.add_child(_label(tr("+%d coins • +%d crystals • +1 chest • +100 XP") % [Store.WEEKLY_COINS[i], Store.WEEKLY_CRYSTALS[i]], 14))
+		var claim := _button("Claimed" if data.weekly.claimed[i] else "Claim", _claim_weekly.bind(i))
+		claim.custom_minimum_size.y = 40
+		claim.disabled = data.weekly.claimed[i] or int(data.weekly.counts[i]) < Store.WEEKLY_GOALS[i]
+		Art.action(claim, Color("#e6bc69"))
+		column.add_child(claim)
+	var back := _button("DAILY MISSIONS", _return_daily)
+	Art.action(back, Color("#79acd8"))
+	weekly_rows.add_child(back)
+
+func _return_daily() -> void:
+	weekly_dialog.hide()
+	_open_daily()
+
+func _claim_weekly(id: int) -> void:
+	var previous: Dictionary = data.duplicate(true)
+	var reward := Store.weekly_claim(data, id, _day())
+	if reward.is_empty():
+		_refresh_weekly()
+		return
+	if not Store.save_state(data):
+		data = previous
+		_refresh_weekly()
+		return
+	dirty = false
+	_refresh_weekly()
+	_refresh()
 
 func _claim_daily(id: int) -> void:
 	var previous: Dictionary = data.duplicate(true)
@@ -584,12 +777,24 @@ func _build_pass_dialog() -> void:
 	pass_progress.show_percentage = false
 	pass_progress.custom_minimum_size.y = 18
 	pass_progress.add_theme_stylebox_override("background", Art.panel(Color("#192638"), Color("#58728a"), 5))
-	pass_progress.add_theme_stylebox_override("fill", Art.panel(Color("#e7ad45"), Color("#ffe4a0"), 5))
+	pass_progress.add_theme_stylebox_override("fill", AtlasSkin.bar_fill("energy_fill",Art.panel(Color("#e7ad45"), Color("#ffe4a0"), 5)))
 	content.add_child(pass_progress)
 	content.add_child(_label("Earn pass XP by playing. Season 1 has no deadline.", 15))
 	content.add_child(_label("Premium preview: proposed 4.99 EUR • purchasing disabled", 15))
+	var page_nav := HBoxContainer.new()
+	content.add_child(page_nav)
+	pass_previous = _button("‹",_change_pass_page.bind(-1))
+	pass_next = _button("›",_change_pass_page.bind(1))
+	pass_page_label = _label("",22)
+	pass_page_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for button in [pass_previous,pass_next]:
+		button.custom_minimum_size = Vector2(80,54)
+		Art.action(button,Color("#65bdf4"))
+	page_nav.add_child(pass_previous)
+	page_nav.add_child(pass_page_label)
+	page_nav.add_child(pass_next)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(480, 390)
+	scroll.custom_minimum_size = Vector2(0,220)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content.add_child(scroll)
@@ -603,8 +808,23 @@ func _open_pass_from_shop() -> void:
 	_open_pass()
 
 func _open_pass() -> void:
+	pass_page = clampi(int(maxi(0,Pass.unlocked(data.destroyer_pass)-1)/PASS_PAGE_SIZE),0,ceili(float(Pass.TIERS)/PASS_PAGE_SIZE)-1)
 	_refresh_pass()
-	_popup(pass_dialog, Vector2i(580, 665))
+	_popup(pass_dialog, Vector2i(900,850))
+
+func _change_pass_page(delta: int) -> void:
+	pass_page = clampi(pass_page+delta,0,ceili(float(Pass.TIERS)/PASS_PAGE_SIZE)-1)
+	_apply_pass_page()
+
+func _apply_pass_page() -> void:
+	var pages := ceili(float(Pass.TIERS)/PASS_PAGE_SIZE)
+	for i in range(pass_rows.get_child_count()):
+		pass_rows.get_child(i).visible = int(i/PASS_PAGE_SIZE)==pass_page
+	pass_page_label.text = "%d / %d" % [pass_page+1,pages]
+	pass_previous.disabled = pass_page==0
+	pass_next.disabled = pass_page>=pages-1
+	var scroll := pass_rows.get_parent() as ScrollContainer
+	scroll.scroll_vertical = 0
 
 func _pass_reward_text(tier: int, premium: bool) -> String:
 	var reward := Pass.reward(tier, premium)
@@ -625,7 +845,7 @@ func _refresh_pass() -> void:
 		child.queue_free()
 	for tier in range(1, Pass.TIERS + 1):
 		var panel := PanelContainer.new()
-		panel.add_theme_stylebox_override("panel", Art.panel(Color("#22364d"), Color("#59718b"), 12))
+		panel.add_theme_stylebox_override("panel", AtlasSkin.frame("free_cell",Art.panel(Color("#22364d"), Color("#59718b"), 12)))
 		pass_rows.add_child(panel)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 7)
@@ -639,18 +859,22 @@ func _refresh_pass() -> void:
 		free_column.add_child(_illustrated_label(chest_art[0] if tier % 5 == 0 else badge_art[1], tr("FREE"), 15))
 		free_column.add_child(_label(_pass_reward_text(tier, false), 15))
 		var claim := _button("Claimed" if Pass.is_claimed(state, tier) else "Claim" if tier <= level else "Locked", _claim_pass.bind(tier))
-		claim.custom_minimum_size.y = 40
+		claim.custom_minimum_size.y = 54
 		claim.disabled = tier > level or Pass.is_claimed(state, tier)
 		Art.action(claim, Color("#67cb8c"))
 		free_column.add_child(claim)
+		var premium_panel := PanelContainer.new()
+		premium_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		premium_panel.add_theme_stylebox_override("panel",AtlasSkin.frame("premium_cell",Art.panel(Color("#192c43"),Color("#b28ae6"),10)))
+		row.add_child(premium_panel)
 		var paid_column := VBoxContainer.new()
-		paid_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(paid_column)
+		premium_panel.add_child(paid_column)
 		paid_column.add_child(_illustrated_label(generated_rewards[2], tr("PREMIUM"), 15))
 		paid_column.add_child(_label(_pass_reward_text(tier, true), 15))
 		var locked := _label("Not available", 15)
 		locked.add_theme_color_override("font_color", Color("#e6bc69"))
 		paid_column.add_child(locked)
+	_apply_pass_page()
 
 func _claim_pass(tier: int) -> void:
 	var previous: Dictionary = data.duplicate(true)
@@ -682,22 +906,41 @@ func _build_rpg_dialogs() -> void:
 	hero_dialog.ok_button_text = "Close"
 	add_child(hero_dialog)
 	_style_dialog(hero_dialog)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(460, 470)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	hero_dialog.add_child(scroll)
+	var hero_content := VBoxContainer.new()
+	hero_dialog.add_child(hero_content)
+	var tabs := HBoxContainer.new()
+	hero_content.add_child(tabs)
+	for i in range(3):
+		var tab := _button(["PROFILE","CHESTS","INVENTORY"][i],_select_hero_section.bind(i))
+		tab.custom_minimum_size.y = 62
+		tab.add_theme_font_size_override("font_size",20)
+		Art.action(tab,Color("#65bdf4"))
+		tabs.add_child(tab)
+		hero_tabs.append(tab)
+	hero_scroll = ScrollContainer.new()
+	hero_scroll.custom_minimum_size = Vector2(0,220)
+	hero_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hero_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	hero_content.add_child(hero_scroll)
 	hero_rows = VBoxContainer.new()
 	hero_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hero_rows.add_theme_constant_override("separation", 8)
-	scroll.add_child(hero_rows)
+	hero_rows.add_theme_constant_override("separation",8)
+	hero_scroll.add_child(hero_rows)
+	talent_dialog = AcceptDialog.new()
+	talent_dialog.title = "Permanent talents"
+	talent_dialog.ok_button_text = "Close"
+	add_child(talent_dialog)
+	_style_dialog(talent_dialog)
+	talent_rows = VBoxContainer.new()
+	talent_rows.add_theme_constant_override("separation", 10)
+	talent_dialog.add_child(talent_rows)
 	shop_dialog = AcceptDialog.new()
 	shop_dialog.title = "Shop • test catalog"
 	shop_dialog.ok_button_text = "Close"
 	add_child(shop_dialog)
 	_style_dialog(shop_dialog)
 	var shop_scroll := ScrollContainer.new()
-	shop_scroll.custom_minimum_size = Vector2(460, 450)
+	shop_scroll.custom_minimum_size = Vector2(0,220)
 	shop_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shop_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	shop_dialog.add_child(shop_scroll)
@@ -711,16 +954,53 @@ func _build_rpg_dialogs() -> void:
 	records_dialog.ok_button_text = "Close"
 	add_child(records_dialog)
 	_style_dialog(records_dialog)
+	var record_content := VBoxContainer.new()
+	records_dialog.add_child(record_content)
+	records_tabs = OptionButton.new()
+	records_tabs.custom_minimum_size.y = 60
+	records_tabs.add_theme_font_size_override("font_size",22)
+	for name in ["CAREER","SCRAPYARD","REACTOR","HARBOR"]:
+		records_tabs.add_item(name)
+	records_tabs.item_selected.connect(_refresh_records)
+	record_content.add_child(records_tabs)
+	records_text = _label("",24)
+	record_content.add_child(records_text)
+
+func _select_hero_section(index: int) -> void:
+	if chest_revealing and index!=1:
+		return
+	hero_section = clampi(index,0,2)
+	for i in range(hero_pages.size()):
+		hero_pages[i].visible = i==hero_section
+	for i in range(hero_tabs.size()):
+		hero_tabs[i].disabled = i==hero_section or chest_revealing
+	hero_scroll.scroll_vertical = 0
 
 func _open_hero() -> void:
 	if not chest_revealing:
+		hero_section = 0
 		_refresh_hero()
-	_popup(hero_dialog, Vector2i(530, 700))
+	_popup(hero_dialog, Vector2i(760, 850))
+
+func _open_loot() -> void:
+	hero_section = 1
+	if not chest_revealing:
+		_refresh_hero()
+	_popup(hero_dialog, Vector2i(760,850))
 
 func _refresh_hero() -> void:
 	for child in hero_rows.get_children():
 		hero_rows.remove_child(child)
 		child.queue_free()
+	hero_pages.clear()
+	for i in range(3):
+		var page := VBoxContainer.new()
+		page.add_theme_constant_override("separation",8)
+		hero_rows.add_child(page)
+		hero_pages.append(page)
+	var profile := hero_pages[0]
+	var chests := hero_pages[1]
+	var inventory := hero_pages[2]
 	var picture := TextureRect.new()
 	picture.texture = hero_art
 	picture.modulate = SKIN_COLORS[int(data.destroyer_pass.skin)]
@@ -729,7 +1009,7 @@ func _refresh_hero() -> void:
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var hero_display := HBoxContainer.new()
 	hero_display.alignment = BoxContainer.ALIGNMENT_CENTER
-	hero_rows.add_child(hero_display)
+	profile.add_child(hero_display)
 	var left_gear := VBoxContainer.new()
 	left_gear.alignment = BoxContainer.ALIGNMENT_CENTER
 	hero_display.add_child(left_gear)
@@ -740,16 +1020,17 @@ func _refresh_hero() -> void:
 	right_gear.alignment = BoxContainer.ALIGNMENT_CENTER
 	hero_display.add_child(right_gear)
 	right_gear.add_child(_equipped_badge(1))
-	var skins := HBoxContainer.new()
-	hero_rows.add_child(skins)
+	var skins := GridContainer.new()
+	skins.columns = 2
+	profile.add_child(skins)
 	for index in range(4):
 		var skin := _button(SKIN_NAMES[index], _equip_skin.bind(index))
-		skin.custom_minimum_size.y = 42
-		skin.add_theme_font_size_override("font_size", 14)
+		skin.custom_minimum_size.y = 54
+		skin.add_theme_font_size_override("font_size",20)
 		skin.disabled = (int(data.destroyer_pass.skin_mask) & (1 << index)) == 0 or int(data.destroyer_pass.skin) == index
 		Art.action(skin, SKIN_COLORS[index].darkened(0.25))
 		skins.add_child(skin)
-	hero_rows.add_child(_illustrated_label(badge_art[1], tr("HERO LEVEL %d   •   %d XP") % [Hero.level(data.hero), data.hero.xp], 23))
+	profile.add_child(_illustrated_label(badge_art[1], tr("HERO LEVEL %d   •   %d XP") % [Hero.level(data.hero), data.hero.xp], 23))
 	var hero_level := Hero.level(data.hero)
 	var xp_bar := ProgressBar.new()
 	xp_bar.max_value = 50 * hero_level * hero_level - 50 * (hero_level - 1) * (hero_level - 1)
@@ -757,13 +1038,18 @@ func _refresh_hero() -> void:
 	xp_bar.custom_minimum_size.y = 12
 	xp_bar.show_percentage = false
 	xp_bar.add_theme_stylebox_override("background", Art.panel(Color("#192638"), Color("#58728a"), 5))
-	xp_bar.add_theme_stylebox_override("fill", Art.panel(Color("#7fbcf6"), Color("#c7e7ff"), 5))
-	hero_rows.add_child(xp_bar)
-	hero_rows.add_child(_illustrated_label(badge_art[0], tr("SCRAP %d • Earn from bosses and duplicate loot") % int(data.hero.scrap), 16))
-	hero_rows.add_child(_illustrated_label(final_art[2], tr("CRYSTALS %d • Earn one per boss") % int(data.hero.crystals), 16))
+	xp_bar.add_theme_stylebox_override("fill", AtlasSkin.bar_fill("energy_fill",Art.panel(Color("#7fbcf6"), Color("#c7e7ff"), 5)))
+	profile.add_child(xp_bar)
+	var talents := _button(tr("TALENTS • %d points available") % Hero.talent_points(data.hero), _open_talents)
+	_decorate_button(talents, badge_art[1], 32)
+	Art.action(talents, Color("#bd91ed"))
+	talents.disabled = chest_revealing
+	profile.add_child(talents)
+	profile.add_child(_illustrated_label(badge_art[0], tr("SCRAP %d • Earn from bosses and duplicate loot") % int(data.hero.scrap), 16))
+	profile.add_child(_illustrated_label(final_art[2], tr("CRYSTALS %d • Earn one per boss") % int(data.hero.crystals), 16))
 	var loot_panel := PanelContainer.new()
-	loot_panel.add_theme_stylebox_override("panel", Art.panel(Color("#1b2b42"), Color("#cf9e49"), 18, 3))
-	hero_rows.add_child(loot_panel)
+	loot_panel.add_theme_stylebox_override("panel", AtlasSkin.frame("chest_panel",Art.panel(Color("#1b2b42"), Color("#cf9e49"), 18, 3)))
+	chests.add_child(loot_panel)
 	var loot_column := VBoxContainer.new()
 	loot_panel.add_child(loot_column)
 	loot_picture = TextureRect.new()
@@ -782,12 +1068,12 @@ func _refresh_hero() -> void:
 	chest.disabled = int(data.hero.chests) <= 0 or chest_revealing
 	Art.action(chest, Color("#e6bc69"))
 	loot_column.add_child(chest)
-	hero_rows.add_child(_label("Common 60% • Rare 30% • Epic 8% • Legendary 2%\nOne chest per cleared stage. Extra chest for bosses.", 15))
+	chests.add_child(_label("Common 60% • Rare 30% • Epic 8% • Legendary 2%\nOne chest per cleared stage. Extra chest for bosses.", 15))
 	var equipment_title := _label("EQUIPPED", 20)
 	equipment_title.add_theme_color_override("font_color", Color("#e6bc69"))
-	hero_rows.add_child(equipment_title)
+	profile.add_child(equipment_title)
 	var equipped_row := HBoxContainer.new()
-	hero_rows.add_child(equipped_row)
+	profile.add_child(equipped_row)
 	for slot in range(3):
 		var tier := int(data.hero.gear[slot])
 		var card := PanelContainer.new()
@@ -807,28 +1093,79 @@ func _refresh_hero() -> void:
 		content.add_child(art)
 		content.add_child(_label(tr("Empty") if tier < 0 else tr(Hero.RARITY[tier]), 14))
 		content.add_child(_label(_gear_bonus_text(slot, maxi(0,tier)) if tier >= 0 else "—", 13))
+	inventory.add_child(_equipment_set_panel())
 	inventory_stats = _label("", 16)
-	hero_rows.add_child(inventory_stats)
-	var filters := HBoxContainer.new()
-	hero_rows.add_child(filters)
+	inventory.add_child(inventory_stats)
+	var filters := GridContainer.new()
+	filters.columns = 2
+	inventory.add_child(filters)
 	for index in range(-1, 3):
 		var filter := _button("ALL" if index == -1 else Hero.SLOTS[index], _filter_inventory.bind(index))
-		filter.add_theme_font_size_override("font_size", 14)
-		filter.custom_minimum_size.y = 42
+		filter.add_theme_font_size_override("font_size",20)
+		filter.custom_minimum_size.y = 54
 		Art.action(filter, Color("#e6bc69") if inventory_filter == index else Color("#7092b3"))
 		filters.add_child(filter)
 	inventory_grid = GridContainer.new()
-	inventory_grid.columns = 3
+	inventory_grid.columns = 3 if size.x>=900 else 2
 	inventory_grid.add_theme_constant_override("h_separation", 6)
 	inventory_grid.add_theme_constant_override("v_separation", 8)
-	hero_rows.add_child(inventory_grid)
+	inventory.add_child(inventory_grid)
 	_populate_inventory()
+	_select_hero_section(hero_section)
+
+func _open_talents() -> void:
+	if chest_revealing:
+		return
+	hero_dialog.hide()
+	_refresh_talents()
+	_popup(talent_dialog, Vector2i(530, 560))
+
+func _refresh_talents() -> void:
+	for child in talent_rows.get_children():
+		talent_rows.remove_child(child)
+		child.queue_free()
+	talent_rows.add_child(_label(tr("%d talent points available") % Hero.talent_points(data.hero), 24))
+	talent_rows.add_child(_label("Earn one point every two hero levels. Talents survive prestige.", 16))
+	var descriptions := ["+%d manual damage • +%d special damage", "+%d drone damage", "+%d%% object coins"]
+	for branch in range(Hero.TALENT_NAMES.size()):
+		var current := Hero.talent_rank(data.hero, branch)
+		var cost := Hero.talent_cost(data.hero, branch)
+		var amount := Hero.talent_bonus(data.hero, branch)
+		var panel := PanelContainer.new()
+		panel.add_theme_stylebox_override("panel", Art.panel(Color("#192c43"), Color("#bd91ed"), 12, 2))
+		talent_rows.add_child(panel)
+		var content := VBoxContainer.new()
+		panel.add_child(content)
+		content.add_child(_illustrated_label(ui_icons[0] if branch == 0 else (ui_icons[1] if branch == 1 else badge_art[0]), tr(Hero.TALENT_NAMES[branch]) + "  %d/%d" % [current, Hero.TALENT_MAX], 19))
+		content.add_child(_label(tr(descriptions[branch]) % ([amount, amount * 2] if branch == 0 else [amount]), 16))
+		var buy := _button(tr("MAX RANK") if cost == 0 else tr("NEXT RANK • %d points") % cost, _buy_talent.bind(branch))
+		buy.disabled = cost == 0 or Hero.talent_points(data.hero) < cost
+		Art.action(buy, Color("#bd91ed"))
+		content.add_child(buy)
+	var back := _button("BACK TO HERO", _return_from_talents)
+	Art.action(back, Color("#79acd8"))
+	talent_rows.add_child(back)
+
+func _return_from_talents() -> void:
+	talent_dialog.hide()
+	_open_hero()
+
+func _buy_talent(branch: int) -> void:
+	var previous: Dictionary = data.duplicate(true)
+	if not Hero.spend_talent(data.hero, branch):
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_refresh_talents()
+	_refresh()
 
 func _equipped_badge(slot: int) -> PanelContainer:
 	var tier := int(data.hero.gear[slot])
 	var accent := Color(LootArt.COLORS[tier]) if tier >= 0 else Color("#526478")
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", Art.panel(Color("#192c43"), accent, 10, 2))
+	card.add_theme_stylebox_override("panel", AtlasSkin.frame("slot_selected" if tier>=0 else "slot_empty",Art.panel(Color("#192c43"), accent, 10, 2)))
 	var column := VBoxContainer.new()
 	card.add_child(column)
 	var picture := _badge_picture(gear_art[slot * 4 + maxi(0, tier)], 54)
@@ -837,6 +1174,42 @@ func _equipped_badge(slot: int) -> PanelContainer:
 	column.add_child(_label(tr(Hero.SLOTS[slot]), 12))
 	column.add_child(_label("+" + str(Hero.bonus(data.hero, slot)) if tier >= 0 else "—", 13))
 	return card
+
+func _equipment_set_panel() -> PanelContainer:
+	var bonuses := Hero.set_bonuses(data.hero)
+	var active := int(bonuses.tier)
+	var panel := PanelContainer.new()
+	var accent := Color(LootArt.COLORS[active]) if active >= 0 else Color("#607d96")
+	panel.add_theme_stylebox_override("panel", Art.panel(Color("#192c43"), accent, 14, 2))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	panel.add_child(column)
+	column.add_child(_label("EQUIPMENT SETS", 20))
+	if active >= 0:
+		column.add_child(_illustrated_label(gear_art[active], tr(Hero.SET_NAMES[active]) + "  %d/3" % int(bonuses.pieces), 19))
+		column.add_child(_label(tr("+%d manual DMG • +%d special DMG") % [bonuses.damage, bonuses.special], 16))
+		column.add_child(_label(tr("+%d%% object coins") % int(bonuses.coins), 16))
+	else:
+		column.add_child(_label("No active set", 18))
+	column.add_child(_label("Equip two matching pieces for damage, three for extra coins.", 15))
+	for tier in range(Hero.SET_NAMES.size()):
+		var pieces := Hero.set_pieces(data.hero, tier)
+		var row := HBoxContainer.new()
+		column.add_child(row)
+		row.add_child(_badge_picture(gear_art[tier], 32))
+		var label := _label(tr(Hero.SET_NAMES[tier]) + "  %d/3" % pieces, 15)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.add_child(label)
+		var progress := ProgressBar.new()
+		progress.max_value = 3
+		progress.value = pieces
+		progress.show_percentage = false
+		progress.custom_minimum_size = Vector2(70, 12)
+		progress.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		progress.add_theme_stylebox_override("fill", Art.panel(Color(LootArt.COLORS[tier]), Color(LootArt.COLORS[tier]), 4))
+		row.add_child(progress)
+	return panel
 
 func _gear_bonus_text(slot: int, tier: int) -> String:
 	var amount: int = Hero.item_bonus(data.hero, slot, tier)
@@ -868,7 +1241,7 @@ func _populate_inventory() -> void:
 			var card := PanelContainer.new()
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var accent := Color(LootArt.COLORS[tier]) if owned else Color("#405168")
-			card.add_theme_stylebox_override("panel", Art.panel(Color("#1b2b42"), accent, 12, 2))
+			card.add_theme_stylebox_override("panel", AtlasSkin.frame("slot_selected" if equipped else ["slot_common","slot_rare","slot_epic","slot_legendary"][tier] if owned else "slot_locked",Art.panel(Color("#1b2b42"), accent, 12, 2)))
 			inventory_grid.add_child(card)
 			var column := VBoxContainer.new()
 			card.add_child(column)
@@ -885,16 +1258,16 @@ func _populate_inventory() -> void:
 			column.add_child(_label(tr(Hero.SLOTS[slot]) + (" • Lv %d" % Hero.rank(data.hero,slot,tier) if owned else ""), 14))
 			column.add_child(_label(_gear_bonus_text(slot,tier), 13))
 			var equip := _button("Equipped" if equipped else "Equip" if owned else "Locked", _equip_loot.bind(slot,tier))
-			equip.custom_minimum_size.y = 40
-			equip.add_theme_font_size_override("font_size", 13)
+			equip.custom_minimum_size.y = 54
+			equip.add_theme_font_size_override("font_size",18)
 			equip.disabled = not owned or equipped or chest_revealing
 			Art.action(equip, accent)
 			column.add_child(equip)
 			if owned:
 				var cost: Dictionary = Hero.upgrade_cost(data.hero, slot, tier)
 				var enhance := _button(tr("MAX") if cost.is_empty() else tr("Upgrade\n%d scrap / %s coins") % [cost.scrap, _short_number(int(cost.coins))], _upgrade_gear.bind(slot,tier))
-				enhance.custom_minimum_size.y = 48
-				enhance.add_theme_font_size_override("font_size", 12)
+				enhance.custom_minimum_size.y = 62
+				enhance.add_theme_font_size_override("font_size",17)
 				enhance.disabled = cost.is_empty() or chest_revealing or int(data.hero.scrap) < int(cost.get("scrap",0)) or int(data.coins) < int(cost.get("coins",0))
 				Art.action(enhance, Color("#6ed18d"))
 				column.add_child(enhance)
@@ -902,13 +1275,11 @@ func _populate_inventory() -> void:
 
 
 func _reveal_chest_texture(tier: int) -> Texture2D:
-	if tier == 1:
-		return expansion_art[2]
-	if tier == 3:
-		return expansion_art[3]
-	if tier == 2:
-		return reward_fx2_art[0]
-	return chest_art[1]
+	match tier:
+		1: return AtlasSkin.art("chest_rare",expansion_art[2])
+		2: return AtlasSkin.art("chest_epic",reward_fx2_art[0])
+		3: return AtlasSkin.art("chest_legendary",expansion_art[3])
+		_: return chest_art[0]
 
 func _open_earned_chest() -> void:
 	if chest_revealing:
@@ -924,6 +1295,7 @@ func _open_earned_chest() -> void:
 	dirty = false
 	last_loot = result
 	chest_revealing = true
+	hero_section = 1
 	_refresh_hero()
 	_refresh()
 	loot_picture.texture = _reveal_chest_texture(int(result.tier))
@@ -985,7 +1357,7 @@ func _build_shop_cards() -> void:
 	for i in range(Hero.CATALOG.size()):
 		var product: Dictionary = Hero.CATALOG[i]
 		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", Art.panel(Color("#1a2e45"), Color("#c39749"), 16, 3))
+		card.add_theme_stylebox_override("panel", AtlasSkin.frame("product_card",Art.panel(Color("#1a2e45"), Color("#c39749"), 16, 3)))
 		shop_rows.add_child(card)
 		var row := HBoxContainer.new()
 		card.add_child(row)
@@ -1002,8 +1374,8 @@ func _build_shop_cards() -> void:
 		detail.add_child(_label(tr(product.detail), 16))
 		var price := _button(product.price_hint + " • " + tr("Preview"), _open_shop)
 		price.disabled = true
-		price.custom_minimum_size.y = 44
-		price.add_theme_font_size_override("font_size", 15)
+		price.custom_minimum_size.y = 54
+		price.add_theme_font_size_override("font_size",20)
 		Art.action(price, Color("#dba84a"))
 		detail.add_child(price)
 	var ad := _button("Optional rewarded video: +250 coins\nUnavailable in this preview", _open_shop)
@@ -1025,11 +1397,84 @@ func _exchange_crystals() -> void:
 
 func _open_shop() -> void:
 	_build_shop_cards()
-	_popup(shop_dialog, Vector2i(530, 590))
+	_popup(shop_dialog, Vector2i(850,850))
 
 func _open_records() -> void:
-	records_dialog.dialog_text = tr("Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server.") % [data.hero.best_stage, data.best_combo, data.broken, Hero.level(data.hero), data.hero.opened]
-	_popup(records_dialog, Vector2i(530, 330))
+	var german: bool = data.language=="de"
+	var names := ["KARRIERE","SCHROTTPLATZ","REAKTOR","HAFEN"] if german else ["CAREER","SCRAPYARD","REACTOR","HARBOR"]
+	for i in range(4):
+		records_tabs.set_item_text(i,names[i])
+	_refresh_records(records_tabs.selected)
+	_popup(records_dialog, Vector2i(720,650))
+
+func _refresh_records(index: int) -> void:
+	var profile := Career.clean(data.eater_career)
+	var german: bool = data.language=="de"
+	if index<=0:
+		records_text.text = ("Runs: %d • Bosse: %d\nElite: %d • Stationen: %d\nExpeditionssiege: %d • Beste Masse: %d\n\nSTARTAUSRÜSTUNGEN\nSpäher: %d/3 Runs\nBastion: %d/3 Elite\nTechniker: %d/5 Stationen\n\nCLASSIC • Stufe %d • Rekordcombo %d" if german else "Runs: %d • Bosses: %d\nElites: %d • Stations: %d\nExpedition wins: %d • Best mass: %d\n\nSTARTING LOADOUTS\nScout: %d/3 runs\nBulwark: %d/3 elites\nEngineer: %d/5 stations\n\nCLASSIC • Stage %d • Best combo %d") % [profile.runs,profile.bosses,profile.elites,profile.stations,profile.expeditions,profile.best_mass,mini(3,profile.runs),mini(3,profile.elites),mini(5,profile.stations),data.hero.best_stage,data.best_combo]
+		records_text.text += "\n" + tr("BEST %d  •  WINS %d") % [data.rush_best, data.rush_wins] + "\n" + tr("Boss Rush: %d best score • %d wins") % [data.boss_rush_best, data.boss_rush_wins]
+		return
+	var stats: Dictionary = profile.regions[clampi(index-1,0,2)]
+	records_text.text = ("MEDAILLEN %d/4\n\nBoss besiegen: %d/1 • 1000 Münzen\nStationen erobern: %d/3 • 750 Münzen\nElite besiegen: %d/2 • 1250 Münzen\nExperten-Sieg: %d/1 • 2500 Münzen\n\nRekord normal: %d\nRekord Experte: %d" if german else "MEDALS %d/4\n\nDefeat boss: %d/1 • 1000 coins\nCapture stations: %d/3 • 750 coins\nDefeat elites: %d/2 • 1250 coins\nExpert victory: %d/1 • 2500 coins\n\nNormal best: %d\nExpert best: %d") % [Career.medal_count(stats),mini(1,int(stats.wins)),mini(3,int(stats.stations)),mini(2,int(stats.elites)),mini(1,int(stats.expert_wins)),stats.best,stats.expert_best]
+
+func _build_eater() -> void:
+	eater_view = EaterView.new()
+	var sprites: Array[Texture2D] = []
+	sprites.append_array(generated_objects)
+	sprites.append_array(junk_art)
+	sprites.append_array(expansion_art.slice(0,2))
+	sprites.append(final_art[0])
+	sprites.append(final_art[1])
+	eater_view.props = sprites
+	eater_view.player_art = hero_art
+	eater_view.enemy_art = boss_icons[1]
+	eater_view.boss_art = boss_icons[0]
+	eater_view.impact_art = extra_fx_art[1]
+	eater_view.vault_art = expansion_art[3]
+	eater_view.ground_art = world_art.texture
+	add_child(eater_view)
+	eater_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	eater_view.closed.connect(_show_menu)
+	eater_view.fullscreen_requested.connect(_toggle_fullscreen)
+	eater_view.round_ended.connect(_settle_eater)
+	eater_view.hide()
+
+func _open_eater() -> void:
+	if started_once:
+		_save()
+	playing = false
+	menu_layer.hide()
+	root_column.hide()
+	eater_view.sound_on = sound_enabled
+	eater_view.expedition_best = int(data.eater_expedition_best)
+	eater_view.expedition_wins = int(data.eater_expedition_wins)
+	eater_view.set_career(data.eater_career)
+	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
+
+func _settle_eater() -> void:
+	var previous: Dictionary = data.duplicate(true)
+	var reward: Dictionary = eater_view.run.settle(data)
+	if reward.is_empty():
+		return
+	if not Store.save_state(data):
+		data = previous
+		eater_view.report(tr("Save failed. No reward granted."),int(data.eater_best),int(data.eater_wins))
+		return
+	dirty = false
+	var message := "+%d coins • +%d XP" % [reward.coins,reward.xp]
+	if data.language == "de":
+		message = "+%d Münzen • +%d EP" % [reward.coins,reward.xp]
+	if reward.chest:
+		message += " • +1 Truhe" if data.language == "de" else " • +1 chest"
+	eater_view.expedition_best = int(data.eater_expedition_best)
+	eater_view.expedition_wins = int(data.eater_expedition_wins)
+	eater_view.set_career(data.eater_career)
+	if not reward.medals.is_empty():
+		message += "\n"+ ("%d Medaillen • +%d Bonusmünzen" if data.language=="de" else "%d medals • +%d bonus coins") % [reward.medals.size(),reward.mastery_coins]
+	for id in reward.unlocks:
+		message += "\n"+("Freigeschaltet: "+Career.KIT_NAMES_DE[id] if data.language=="de" else "Unlocked: "+Career.KIT_NAMES[id])
+	eater_view.report(message,int(data.eater_best),int(data.eater_wins))
+	_refresh()
 
 func _build_rush() -> void:
 	rush_view = RushView.new()
@@ -1037,6 +1482,8 @@ func _build_rush() -> void:
 	rush_view.target_art = rush_art
 	rush_view.hazard_art = generated_objects[3]
 	rush_view.boss_art = boss_icons[_world()]
+	var lineup: Array[Texture2D] = [boss_icons[0], boss_icons[1], boss_icons[2]]
+	rush_view.boss_lineup = lineup
 	rush_view.hit_art = extra_fx_art[1]
 	add_child(rush_view)
 	rush_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1044,7 +1491,13 @@ func _build_rush() -> void:
 	rush_view.round_ended.connect(_settle_rush)
 	rush_view.hide()
 
+func _open_boss_rush() -> void:
+	_enter_rush(true)
+
 func _open_rush() -> void:
+	_enter_rush(false)
+
+func _enter_rush(bosses: bool) -> void:
 	rush_return_playing = playing
 	if started_once:
 		_save()
@@ -1052,7 +1505,7 @@ func _open_rush() -> void:
 	root_column.hide()
 	menu_layer.hide()
 	rush_view.boss_art = boss_icons[_world()]
-	rush_view.enter(int(data.rush_best), int(data.rush_wins), not data.effects)
+	rush_view.enter(int(data.boss_rush_best if bosses else data.rush_best), int(data.boss_rush_wins if bosses else data.rush_wins), not data.effects, bosses)
 
 func _close_rush() -> void:
 	if rush_return_playing:
@@ -1061,28 +1514,47 @@ func _close_rush() -> void:
 		_refresh()
 	else:
 		menu_layer.show()
+	menu_layer.scroll_vertical = 0
 
 func _settle_rush() -> void:
 	var previous: Dictionary = data.duplicate(true)
 	var reward: Dictionary = rush_view.run.settle(data)
 	if reward.is_empty():
 		return
+	var bosses: bool = rush_view.run.boss_mode
+	if rush_view.run.won and not bosses:
+		Store.weekly_record(data, 3, _day())
 	if not Store.save_state(data):
 		data = previous
-		rush_view.report(tr("Save failed. No reward granted."), int(data.rush_best), int(data.rush_wins))
+		rush_view.report(tr("Save failed. No reward granted."), int(data.boss_rush_best if bosses else data.rush_best), int(data.boss_rush_wins if bosses else data.rush_wins))
 		return
 	dirty = false
 	var message := tr("New record saved. Try again!")
 	if reward.coins > 0:
-		message = tr("+%d coins • +100 XP • +1 chest • +50 pass XP") % int(reward.coins)
-	rush_view.report(message, int(data.rush_best), int(data.rush_wins))
+		message = tr("+%d coins • +200 XP • +2 chests • +2 crystals • +10 scrap • +100 pass XP") % int(reward.coins) if bosses else tr("+%d coins • +100 XP • +1 chest • +50 pass XP") % int(reward.coins)
+	rush_view.report(message, int(data.boss_rush_best if bosses else data.rush_best), int(data.boss_rush_wins if bosses else data.rush_wins))
 	_refresh()
+
+func _resize_menu() -> void:
+	if not is_instance_valid(menu_panel):
+		return
+	var wide := size.x>size.y*1.1 and size.x>=1000
+	menu_panel.custom_minimum_size.x = clampf(size.x-24.0,320.0,1120.0 if wide else 760.0)
+	menu_body.vertical = not wide
+	menu_nav.columns = 2 if size.x>=440 else 1
+	for picture in menu_art:
+		picture.custom_minimum_size = Vector2(94,112) if wide or size.y>=880 else Vector2(76,80)
+	if is_instance_valid(inventory_grid):
+		inventory_grid.columns = 3 if size.x>=900 else 2
+	if is_instance_valid(collection_grid):
+		collection_grid.columns = 4 if size.x>=900 else 3
 
 func _show_menu() -> void:
 	if started_once:
 		_save()
 	playing = false
 	root_column.hide()
+	menu_record.text = tr("%s coins • Hero Lv %d • Expedition wins %d") % [_short_number(int(data.coins)),Hero.level(data.hero),int(data.eater_expedition_wins)]
 	menu_layer.show()
 
 func _start_play() -> void:
@@ -1123,7 +1595,21 @@ func _open_collection() -> void:
 		card.add_child(_label((BOSS_NAMES[world] if is_boss else String(spec[0])) if count > 0 else "???", 14))
 		card.add_child(_label("x%d" % count if count > 0 else "Locked", 13))
 	collection_summary.text = tr("%d / 36 discovered") % unlocked
-	_popup(collection_dialog, Vector2i(530, 620))
+	_apply_collection_page()
+	_popup(collection_dialog, Vector2i(850,850))
+
+func _change_collection_page(delta: int) -> void:
+	collection_page = clampi(collection_page+delta,0,2)
+	_apply_collection_page()
+
+func _apply_collection_page() -> void:
+	for i in range(collection_grid.get_child_count()):
+		collection_grid.get_child(i).visible = int(i/COLLECTION_PAGE_SIZE)==collection_page
+	collection_page_label.text = "%d / 3" % (collection_page+1)
+	collection_previous.disabled = collection_page==0
+	collection_next.disabled = collection_page==2
+	var scroll := collection_grid.get_parent() as ScrollContainer
+	scroll.scroll_vertical = 0
 
 func _weapon_swing(at: Vector2) -> void:
 	if not data.effects:
@@ -1154,8 +1640,8 @@ func _weapon_swing(at: Vector2) -> void:
 
 func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
 	var viewport_size := Vector2i(get_viewport_rect().size)
-	var width := mini(requested.x, maxi(300, viewport_size.x - 42))
-	var height := mini(requested.y, maxi(260, viewport_size.y - 90))
+	var width := mini(requested.x, maxi(300, viewport_size.x - 24))
+	var height := mini(requested.y, maxi(260, viewport_size.y - 64))
 	dialog.min_size = Vector2i(0, 0)
 	dialog.max_size = Vector2i(maxi(300, viewport_size.x - 24), maxi(260, viewport_size.y - 64))
 	var text_label := dialog.get_label()
@@ -1164,26 +1650,45 @@ func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
 	dialog.popup_centered(Vector2i(width, height))
 
 func _style_dialog(dialog: AcceptDialog) -> void:
-	var panel := Art.panel(Color("#142337"), Color("#7799b5"), 15, 2)
+	var panel := AtlasSkin.frame("popup",Art.panel(Color("#142337"), Color("#7799b5"), 15, 2))
 	dialog.add_theme_stylebox_override("embedded_border", panel)
 	dialog.add_theme_stylebox_override("embedded_unfocused_border", panel)
 	dialog.add_theme_stylebox_override("panel", panel)
 	dialog.add_theme_color_override("title_color", Color("#ffe39a"))
 	dialog.add_theme_color_override("font_color", Color("#eef4fa"))
-	dialog.add_theme_font_size_override("title_font_size", 19)
+	dialog.add_theme_font_size_override("title_font_size", 24)
 	dialog.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Art.action(dialog.get_ok_button(), Color("#67cb8c"))
-	dialog.get_ok_button().custom_minimum_size = Vector2(132, 44)
+	AtlasSkin.icon(dialog.get_ok_button(),"nav_close",22)
+	dialog.get_ok_button().custom_minimum_size = Vector2(160,56)
+	dialog.get_ok_button().add_theme_font_size_override("font_size",22)
+	dialog.get_label().add_theme_font_size_override("font_size",22)
 	if dialog is ConfirmationDialog:
 		Art.action(dialog.get_cancel_button(), Color("#7192b5"))
 
+func _toggle_fullscreen() -> void:
+	var mode := DisplayServer.window_get_mode()
+	if mode in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F11:
+		_toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+
 func _open_settings() -> void:
-	_popup(settings_dialog, Vector2i(510, 300))
+	_popup(settings_dialog, Vector2i(600, 450))
+
+func _cycle_bulk_mode() -> void:
+	bulk_mode = 10 if bulk_mode == 1 else (0 if bulk_mode == 10 else 1)
+	_refresh()
 
 func _stat(parent: HBoxContainer, title: String, accent: Color) -> Label:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", Art.panel(Color("#142337"), accent.darkened(0.22), 13, 2))
+	panel.add_theme_stylebox_override("panel", AtlasSkin.frame("stat_capsule",Art.panel(Color("#142337"), accent.darkened(0.22), 13, 2)))
 	parent.add_child(panel)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 0)
@@ -1244,6 +1749,7 @@ func _confirm_prestige() -> void:
 	_refresh()
 
 func _resize_board() -> void:
+	_resize_menu()
 	if is_instance_valid(board):
 		board.columns = 5 if size.x > size.y * 1.15 else 4
 		for tile in blocks:
@@ -1281,9 +1787,7 @@ func _weapon_tier() -> int:
 	return tier
 
 func _world() -> int:
-	if int(data.stage) >= 26 and int(data.stage) <= 30:
-		return 5
-	return mini(4, int((data.stage - 1) / 5))
+	return 4 if int(data.stage) == legacy_world_stage else Store.world_for_stage(int(data.stage))
 
 func _label(text: String, font_size: int) -> Label:
 	var label := Label.new()
@@ -1327,7 +1831,7 @@ func _button(text: String, action: Callable) -> Button:
 	button.text = text
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.custom_minimum_size.y = 58
-	button.add_theme_font_size_override("font_size", 18)
+	button.add_theme_font_size_override("font_size",22)
 	button.pressed.connect(action)
 	return button
 
@@ -1356,11 +1860,11 @@ func _new_board() -> void:
 	_snapshot_board()
 
 func _snapshot_board() -> void:
-	data.board_state = {"stage":int(data.stage), "hp":hp.duplicate(), "charge":charge}
+	data.board_state = {"stage":int(data.stage), "hp":hp.duplicate(), "charge":charge, "world":_world()}
 
 func _restore_board(raw: Dictionary) -> bool:
 	var saved := Store.clean_board(raw, int(data.stage))
-	if saved.is_empty():
+	if saved.is_empty() or int(saved.world) != _world():
 		return false
 	for i in range(hp.size()):
 		if int(saved.hp[i]) > max_hp[i]:
@@ -1418,7 +1922,7 @@ func _update_block(i: int) -> void:
 func _hit(i: int, automatic: bool) -> void:
 	if i < 0 or i >= hp.size() or hp[i] <= 0:
 		return
-	var damage := maxi(1, int(data.power / 2)) if automatic else int(data.power)
+	var damage := maxi(1, int(data.power / 2)) + Hero.talent_bonus(data.hero, 1) if automatic else int(data.power)
 	var critical := false
 	var precision := not automatic and i == weak_target
 	if not automatic:
@@ -1428,7 +1932,7 @@ func _hit(i: int, automatic: bool) -> void:
 		if critical:
 			damage *= 3
 		# Weapons are earned through power upgrades, not purchased separately.
-		damage += _weapon_tier() + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5)
+		damage += _weapon_tier() + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5) + Hero.talent_bonus(data.hero, 0) + int(Hero.set_bonuses(data.hero).damage)
 	if precision:
 		damage *= 3
 	dirty = true
@@ -1501,7 +2005,7 @@ func _mega_blast() -> void:
 	fx.play_sprite(9, center, 260, 0.55)
 	fx.play_sprite(1, center, 220, 0.45)
 	fx.celebrate(tr("MEGA BLAST!"), tr("All objects take damage"), Color("#ffb85c"))
-	var damage := maxi(2, int(data.power) * 2 + Hero.bonus(data.hero, 1))
+	var damage := maxi(2, int(data.power) * 2 + Hero.bonus(data.hero, 1) + 2 * Hero.talent_bonus(data.hero, 0) + int(Hero.set_bonuses(data.hero).special))
 	for i in range(hp.size()):
 		if hp[i] <= 0:
 			continue
@@ -1528,7 +2032,7 @@ func _boss_buster() -> void:
 	charge = 0
 	Store.daily_record(data, 2, _day())
 	dirty = true
-	var damage := maxi(6, int(data.power) * 8 + Hero.bonus(data.hero, 1))
+	var damage := maxi(6, int(data.power) * 8 + Hero.bonus(data.hero, 1) + 2 * Hero.talent_bonus(data.hero, 0) + int(Hero.set_bonuses(data.hero).special))
 	hp[target] = maxi(0, hp[target] - damage)
 	_update_block(target)
 	fx.play_sprite(3, blocks[target].get_global_rect().get_center() - fx.global_position, 175, 0.50)
@@ -1553,12 +2057,22 @@ func _finish_board() -> void:
 	if Hero.level(data.hero) > previous_level:
 		fx.play_sprite(10, board.get_global_rect().get_center() - fx.global_position, 140, 0.65)
 	Pass.earn(data.destroyer_pass, 20)
+	var circuit := Store.circuit_reward(int(data.stage))
+	if not circuit.is_empty():
+		_credit(int(circuit.coins))
+		Hero.add_crystals(data.hero, int(circuit.crystals))
+		Hero.add_scrap(data.hero, int(circuit.scrap))
+		Hero.earn(data.hero, 0, true)
+	legacy_world_stage = -1
 	data.stage = mini(1000, data.stage + 1)
 	Hero.record_stage(data.hero, int(data.stage))
 	var message := tr("STAGE CLEAR  +%d") % bonus
 	if _world() != old_world:
 		message = tr("NEW WORLD: ") + tr(WORLDS[_world()]).to_upper()
-	fx.celebrate(message, tr("+%d coins") % bonus, Color("#ffe28a"))
+	if not circuit.is_empty():
+		fx.celebrate(tr("CIRCUIT COMPLETE!"), tr("+%d coins • +%d crystals • +%d scrap • +1 chest") % [bonus + int(circuit.coins), circuit.crystals, circuit.scrap], Color("#e0a6ff"))
+	else:
+		fx.celebrate(message, tr("+%d coins") % bonus, Color("#ffe28a"))
 	_beep(780.0)
 	_new_board()
 
@@ -1612,7 +2126,7 @@ func _destroy(i: int) -> void:
 	var reward := 5 * int(data.stage) * multiplier * int(spec[3]) * (1 + int(data.prestige))
 	if int(data.stage) % 5 == 0 and i == blocks.size() - 1:
 		reward *= 5
-	reward += int(float(reward) * Hero.bonus(data.hero, 2) / 100.0)
+	reward += int(float(reward) * (Hero.bonus(data.hero, 2) + Hero.talent_bonus(data.hero, 2) + int(Hero.set_bonuses(data.hero).coins)) / 100.0)
 	_credit(reward)
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	var big := combo % 5 == 0 or reward >= 100
@@ -1649,11 +2163,10 @@ func _auto_cost() -> int:
 	return 100 * (int(data.auto) + 1) * (int(data.auto) + 1)
 
 func _upgrade_power() -> void:
-	if data.power >= 200 or data.coins < _power_cost():
-		return
 	var old_tier := _weapon_tier()
-	data.coins -= _power_cost()
-	data.power += 1
+	var quote := Store.buy_upgrades(data, false, bulk_mode)
+	if int(quote.count) == 0:
+		return
 	dirty = true
 	if _weapon_tier() != old_tier:
 		fx.celebrate(tr("NEW WEAPON!"), tr(WEAPONS[_weapon_tier()]), Color("#8ee7bb"))
@@ -1662,10 +2175,9 @@ func _upgrade_power() -> void:
 	_refresh()
 
 func _upgrade_auto() -> void:
-	if data.auto >= 100 or data.coins < _auto_cost():
+	var quote := Store.buy_upgrades(data, true, bulk_mode)
+	if int(quote.count) == 0:
 		return
-	data.coins -= _auto_cost()
-	data.auto += 1
 	dirty = true
 	fx.burst(size / 2, tr("DRONE UPGRADED!"), Color("#75c7ff"), true)
 	_refresh()
@@ -1688,7 +2200,7 @@ func _refresh() -> void:
 	if is_instance_valid(loot_nav_button):
 		loot_nav_button.text = tr("LOOT") + " %d" % int(data.hero.chests)
 	pass_button.text = "PASS %d" % Pass.unlocked(data.destroyer_pass)
-	weapon_label.text = tr("%s  •  %d DMG") % [tr(WEAPONS[tier]), int(data.power) + tier + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5)]
+	weapon_label.text = tr("%s  •  %d DMG") % [tr(WEAPONS[tier]), int(data.power) + tier + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5) + Hero.talent_bonus(data.hero, 0) + int(Hero.set_bonuses(data.hero).damage)]
 	mission_label.text = tr("Total smashed: %d") % data.broken
 	for goal in MILESTONES:
 		if int(data.broken) < int(goal):
@@ -1701,14 +2213,24 @@ func _refresh() -> void:
 	prestige_button.text = tr("Prestige %d • Coins x%d • unlock at stage %d") % [data.prestige, 1 + int(data.prestige), Store.prestige_requirement(data)] if data.prestige < 100 else tr("Prestige MAX • Coins x101")
 	prestige_button.disabled = data.prestige >= 100 or data.stage < Store.prestige_requirement(data)
 	status.text = tr(WORLDS[world]).to_upper() + (" • BOSS" if int(data.stage) % 5 == 0 else "")
+	if int(data.stage) > 30:
+		var cycle := Store.circuit_number(int(data.stage))
+		var step := 1 + (int(data.stage) - 31) % 25
+		mission_label.text = tr("Circuit %d • Stage %d/25 • %d bonus coins") % [cycle, step, 5000 * cycle]
 	coins_value.text = _short_number(int(data.coins))
 	stage_value.text = str(data.stage)
 	combo_value.text = "x%d" % combo
 	prestige_value.text = "x%d" % (1 + int(data.prestige))
-	power_button.text = tr("POWER %d  •  +1 DMG\n%d coins") % [data.power, _power_cost()] if data.power < 200 else tr("Power MAX")
-	auto_button.text = tr("DRONE %d  •  AUTO\n%d coins") % [data.auto, _auto_cost()] if data.auto < 100 else tr("Drone MAX")
-	power_button.disabled = data.power >= 200 or data.coins < _power_cost()
-	auto_button.disabled = data.auto >= 100 or data.coins < _auto_cost()
+	var power_quote := Store.upgrade_quote(data, false, bulk_mode)
+	var auto_quote := Store.upgrade_quote(data, true, bulk_mode)
+	var power_count := int(power_quote.count)
+	var auto_count := int(auto_quote.count)
+	power_button.text = tr("POWER %d  •  +%d DMG\n%d coins") % [data.power, maxi(1, power_count), int(power_quote.cost) if power_count > 0 else _power_cost()] if data.power < 200 else tr("Power MAX")
+	auto_button.text = tr("DRONE %d  •  +%d AUTO\n%d coins") % [data.auto, maxi(1, auto_count), int(auto_quote.cost) if auto_count > 0 else _auto_cost()] if data.auto < 100 else tr("Drone MAX")
+	power_button.disabled = power_count == 0
+	auto_button.disabled = auto_count == 0
+	bulk_button.text = "MAX" if bulk_mode == 0 else "x%d" % bulk_mode
+
 
 func _short_number(value: int) -> String:
 	if value >= 1000000000:

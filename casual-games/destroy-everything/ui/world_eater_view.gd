@@ -1,0 +1,1419 @@
+extends Control
+
+signal closed
+signal round_ended
+signal fullscreen_requested
+const Rules = preload("res://core/world_eater.gd")
+const Career = preload("res://core/eater_career.gd")
+const Art = preload("res://ui/arcade_art.gd")
+const AtlasSkin = preload("res://ui/world_eater_skin.gd")
+const Audio = preload("res://core/arcade_audio.gd")
+var run := Rules.new()
+var props: Array[Texture2D] = []
+var enemy_art: Texture2D
+var boss_art: Texture2D
+var player_art: Texture2D
+var impact_art: Texture2D
+var ground_art: Texture2D
+var vault_art: Texture2D
+var contract_label: Label
+var reduced := false
+var field: Control
+var status: Label
+var stats: Label
+var feedback: Label
+var health: ProgressBar
+var energy_bar: ProgressBar
+var boss_bar: ProgressBar
+var boss_title: Label
+var boss_hud: PanelContainer
+var hp_text: Label
+var energy_text: Label
+var minimap_art: Texture2D
+var combo_art: Texture2D
+var result_card: PanelContainer
+var result_image: TextureRect
+var result_headline: Label
+var result_reward: Label
+var enemy_variants: Array[Texture2D] = []
+var shake := 0.0
+var damage_flash := 0.0
+var pulse_button: Button
+var dash_button: Button
+var overdrive_button: Button
+var overdrive_key := false
+var form_art: Array[Texture2D] = []
+var dash_key := false
+var pulse_key := false
+var building_art: Array[Texture2D] = []
+var debris: Array[Dictionary] = []
+var fx_rng := RandomNumberGenerator.new()
+var start_button: Button
+var choice_box: VBoxContainer
+var choice_buttons: Array[Button] = []
+var pointer := -2
+var touch_origin := Vector2.ZERO
+var touch_point := Vector2.ZERO
+var stick := Vector2.ZERO
+var visuals: Array[Dictionary] = []
+var best := 0
+var wins := 0
+var result_sent := false
+var zoom := 1.0
+var camera := Vector2.ZERO
+var german := false
+var region_picker: OptionButton
+var loadout_picker: OptionButton
+var expert_toggle: CheckButton
+var career: Dictionary = Career.defaults()
+var expedition_best := 0
+var expedition_wins := 0
+var choice_heading: Label
+var reactor_art: Texture2D
+var harbor_art: Texture2D
+var cargo_art: Texture2D
+var harbor_buildings: Array[Texture2D] = []
+var reactor_buildings: Array[Texture2D] = []
+var sound_on := true
+var audio_bank: Dictionary = {}
+var audio_player: AudioStreamPlayer
+var sound_delay := 0.0
+var fx_art: Dictionary = {}
+var victory_art: Texture2D
+var defeat_art: Texture2D
+var run_frames: Array[Texture2D] = []
+var dash_frames: Array[Texture2D] = []
+var blast_frames: Array[Texture2D] = []
+var reactor_props: Array[Texture2D] = []
+var harbor_props: Array[Texture2D] = []
+var joystick_base: Texture2D
+var joystick_knob: Texture2D
+var repair_art: Texture2D
+var vent_art: Texture2D
+var loot_core_art: Texture2D
+var player_moving := false
+var player_facing := 1.0
+# Presentation-only state. It never advances or modifies the combat model.
+const MAX_SCARS = 32
+const MAX_SMOKE = 18
+var scars: Array[Dictionary] = []
+var smoke_puffs: Array[Dictionary] = []
+var floor_details: Array[Dictionary] = []
+var intro_left := 0.0
+var intro_title := ""
+var intro_subtitle := ""
+var seen_boss := false
+var seen_phase := 1
+var seen_form := 0
+var intro_art: Texture2D
+var light_texture: Texture2D
+var vignette_texture: Texture2D
+
+func say(en: String, de: String) -> String:
+	return de if german else en
+
+func _ready() -> void:
+	var bg := ColorRect.new()
+	bg.color = Color("#101d2c")
+	add_child(bg)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var margin := MarginContainer.new()
+	add_child(margin)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for edge in ["left","right","top","bottom"]:
+		margin.add_theme_constant_override("margin_" + edge,12)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation",7)
+	margin.add_child(col)
+	var header := HBoxContainer.new()
+	col.add_child(header)
+	var title := _label("WORLD EATER",30)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_color_override("font_color",Color("#ffe09b"))
+	header.add_child(title)
+	var back := _button("MENU",Color("#7192b5"))
+	header.add_child(back)
+	back.pressed.connect(_leave)
+	AtlasSkin.icon(back,"nav_home",32)
+	var fullscreen := _button("⛶",Color("#65bdf4"))
+	fullscreen.custom_minimum_size = Vector2(64,54)
+	fullscreen.tooltip_text = "Fullscreen / window"
+	fullscreen.pressed.connect(func(): fullscreen_requested.emit())
+	header.add_child(fullscreen)
+	region_picker = OptionButton.new()
+	region_picker.custom_minimum_size.y = 60
+	region_picker.add_theme_font_size_override("font_size",24)
+	region_picker.get_popup().add_theme_font_size_override("font_size",24)
+	region_picker.add_item("Scrapyard")
+	region_picker.add_item("Reactor Complex")
+	region_picker.add_item("Cargo Harbor")
+	region_picker.add_item("Expedition • 3 arenas")
+	region_picker.item_selected.connect(_preview_region)
+	var selection_row := HBoxContainer.new()
+	selection_row.add_theme_constant_override("separation",8)
+	col.add_child(selection_row)
+	region_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	region_picker.clip_text = true
+	selection_row.add_child(region_picker)
+	loadout_picker = OptionButton.new()
+	loadout_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	loadout_picker.custom_minimum_size.y = 60
+	loadout_picker.clip_text = true
+	loadout_picker.add_theme_font_size_override("font_size",22)
+	loadout_picker.get_popup().add_theme_font_size_override("font_size",22)
+	loadout_picker.item_selected.connect(_preview_loadout)
+	selection_row.add_child(loadout_picker)
+	expert_toggle = CheckButton.new()
+	expert_toggle.custom_minimum_size.y = 54
+	expert_toggle.add_theme_font_size_override("font_size",22)
+	expert_toggle.toggled.connect(func(_value: bool): _refresh_mastery_preview())
+	col.add_child(expert_toggle)
+	_refresh_loadouts()
+	var hud := PanelContainer.new()
+	hud.add_theme_stylebox_override("panel",Art.panel(Color("#142337"),Color("#58738c"),12))
+	col.add_child(hud)
+	var hud_col := VBoxContainer.new()
+	hud_col.add_theme_constant_override("separation",2)
+	hud.add_child(hud_col)
+	status = _label("",22)
+	hud_col.add_child(status)
+	stats = _label("",18)
+	hud_col.add_child(stats)
+	contract_label = _label("",19)
+	contract_label.add_theme_color_override("font_color",Color("#ffd78a"))
+	hud_col.add_child(contract_label)
+	var meter_row := HBoxContainer.new()
+	meter_row.add_theme_constant_override("separation",10)
+	hud_col.add_child(meter_row)
+	var hp_column := VBoxContainer.new()
+	hp_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	meter_row.add_child(hp_column)
+	hp_text = _label("",18)
+	hp_column.add_child(hp_text)
+	health = ProgressBar.new()
+	health.max_value = 100
+	health.show_percentage = false
+	health.custom_minimum_size.y = 18
+	health.add_theme_stylebox_override("background",Art.panel(Color("#542b36"),Color("#7e4c59"),5))
+	health.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("hp_fill",Art.panel(Color("#63d6a0"),Color("#a8f3c1"),5)))
+	hp_column.add_child(health)
+	var energy_column := VBoxContainer.new()
+	energy_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	meter_row.add_child(energy_column)
+	energy_text = _label("",18)
+	energy_column.add_child(energy_text)
+	energy_bar = ProgressBar.new()
+	energy_bar.max_value = 100
+	energy_bar.show_percentage = false
+	energy_bar.custom_minimum_size.y = 18
+	energy_bar.add_theme_stylebox_override("background",Art.panel(Color("#1b2944"),Color("#635982"),4))
+	energy_bar.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("energy_fill",Art.panel(Color("#ab83ec"),Color("#e4c1ff"),4)))
+	energy_column.add_child(energy_bar)
+	boss_title = _label("",16)
+	boss_title.add_theme_color_override("font_color",Color("#ffb56f"))
+	boss_bar = ProgressBar.new()
+	boss_bar.max_value = 850.0
+	boss_bar.show_percentage = false
+	boss_bar.custom_minimum_size.y = 12
+	boss_bar.add_theme_stylebox_override("background",Art.panel(Color("#422632"),Color("#79434b"),5))
+	boss_bar.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("boss_fill",Art.panel(Color("#e67b47"),Color("#ffd387"),5)))
+	boss_title.hide()
+	boss_bar.hide()
+	field = Control.new()
+	field.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	field.custom_minimum_size = Vector2(260,200)
+	field.clip_contents = true
+	field.mouse_filter = Control.MOUSE_FILTER_STOP
+	col.add_child(field)
+	field.draw.connect(_draw_field)
+	field.gui_input.connect(_field_input)
+	field.resized.connect(field.queue_redraw)
+	# Overlay the boss HUD without resizing the arena or intercepting touch input.
+	boss_hud = PanelContainer.new()
+	boss_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_hud.add_theme_stylebox_override("panel",Art.panel(Color(0.08,0.12,0.2,0.93),Color("#b95a47"),10))
+	field.add_child(boss_hud)
+	boss_hud.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	boss_hud.offset_left = 8
+	boss_hud.offset_right = -134
+	boss_hud.offset_top = 8
+	var boss_col := VBoxContainer.new()
+	boss_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_hud.add_child(boss_col)
+	boss_title.add_theme_font_size_override("font_size",14)
+	boss_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_col.add_child(boss_title)
+	boss_col.add_child(boss_bar)
+	boss_hud.hide()
+	result_card = PanelContainer.new()
+	result_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_card.add_theme_stylebox_override("panel",Art.panel(Color(0.05,0.09,0.16,0.96),Color("#d5aa64"),16))
+	field.add_child(result_card)
+	result_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	result_card.offset_left = -138
+	result_card.offset_right = 138
+	result_card.offset_top = -110
+	result_card.offset_bottom = 110
+	var result_col := VBoxContainer.new()
+	result_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_card.add_child(result_col)
+	result_image = TextureRect.new()
+	result_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	result_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	result_image.custom_minimum_size = Vector2(220,100)
+	result_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_col.add_child(result_image)
+	result_headline = _label("",21)
+	result_headline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_col.add_child(result_headline)
+	result_reward = _label("",16)
+	result_reward.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_col.add_child(result_reward)
+	result_card.hide()
+	choice_box = VBoxContainer.new()
+	choice_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(choice_box)
+	choice_heading = _label("UPGRADE",26)
+	choice_box.add_child(choice_heading)
+	for i in range(3):
+		var b := _button("",Color("#bf98f0"))
+		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 78
+		b.pressed.connect(_choose.bind(i))
+		choice_box.add_child(b)
+		choice_buttons.append(b)
+	choice_box.hide()
+	feedback = _label("",19)
+	col.add_child(feedback)
+	pulse_button = _button("PULSE",Color("#6ccce9"))
+	pulse_button.custom_minimum_size.y = 84
+	pulse_button.pressed.connect(_pulse)
+	var actions := HBoxContainer.new()
+	col.add_child(actions)
+	pulse_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.add_child(pulse_button)
+	dash_button = _button("DASH",Color("#e9ad58"))
+	dash_button.custom_minimum_size.y = 84
+	dash_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dash_button.pressed.connect(_dash)
+	actions.add_child(dash_button)
+	overdrive_button = _button("OVERDRIVE",Color("#cf8df7"))
+	overdrive_button.custom_minimum_size.y = 84
+	overdrive_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	overdrive_button.add_theme_font_size_override("font_size",20)
+	overdrive_button.pressed.connect(_overdrive)
+	actions.add_child(overdrive_button)
+	start_button = _button("START",Color("#7ad59f"))
+	start_button.custom_minimum_size.y = 76
+	start_button.pressed.connect(_start)
+	col.add_child(start_button)
+	_build_landmarks()
+	_build_forms()
+	_build_enemies()
+	_build_reactor_art()
+	_build_harbor_art()
+	_apply_asset_kit()
+	_build_lighting()
+	audio_player = AudioStreamPlayer.new()
+	audio_player.max_polyphony = 4
+	audio_player.volume_db = -13.0
+	add_child(audio_player)
+	for kind in ["hit","explosive","reward","metal"]:
+		audio_bank[kind] = Audio.make_sound(kind,520.0)
+	set_process(false)
+
+func _build_lighting() -> void:
+	var glow := Gradient.new()
+	glow.colors = PackedColorArray([Color(1,1,1,0.28),Color(1,1,1,0.08),Color(1,1,1,0)])
+	glow.offsets = PackedFloat32Array([0.0,0.48,1.0])
+	var tex := GradientTexture2D.new()
+	tex.gradient = glow
+	tex.width = 128
+	tex.height = 128
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5,0.5)
+	tex.fill_to = Vector2(1,0.5)
+	light_texture = tex
+	var shade := Gradient.new()
+	shade.colors = PackedColorArray([Color(0,0,0,0),Color(0,0,0,0),Color(0.015,0.025,0.06,0.37)])
+	shade.offsets = PackedFloat32Array([0.0,0.60,1.0])
+	var edge := GradientTexture2D.new()
+	edge.gradient = shade
+	edge.width = 256
+	edge.height = 256
+	edge.fill = GradientTexture2D.FILL_RADIAL
+	edge.fill_from = Vector2(0.5,0.5)
+	edge.fill_to = Vector2(1,1)
+	vignette_texture = edge
+
+func _reset_scene_fx() -> void:
+	scars.clear()
+	smoke_puffs.clear()
+	floor_details.clear()
+	seen_boss = false
+	seen_phase = 1
+	seen_form = run.form
+	intro_left = 0.0
+	intro_title = ""
+	intro_subtitle = ""
+	intro_art = null
+	# Separate deterministic RNG: floor decoration cannot change gameplay randomness.
+	var layout_rng := RandomNumberGenerator.new()
+	layout_rng.seed = 4200+run.region
+	for i in range(90):
+		var at := Vector2(layout_rng.randf_range(45,run.map_size.x-45),layout_rng.randf_range(45,run.map_size.y-45))
+		floor_details.append({"p":at,"angle":layout_rng.randf_range(0,TAU),"size":layout_rng.randf_range(10,32),"variant":i%3})
+
+func _notice(title_text: String, subtitle_text: String, tex: Texture2D, duration: float = 2.2) -> void:
+	intro_title = title_text
+	intro_subtitle = subtitle_text
+	intro_art = tex
+	intro_left = duration
+
+func _update_scene_fx(dt: float) -> void:
+	intro_left = maxf(0.0,intro_left-dt)
+	if run.boss_spawned and run.running and not seen_boss:
+		seen_boss = true
+		var art := harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
+		var name := say("HARBOR LEVIATHAN","HAFENLEVIATHAN") if run.region==2 else say("REACTOR SENTINEL","REAKTORWÄCHTER") if run.region==1 else say("IRON COLOSSUS","EISENKOLOSS")
+		_notice(name,say("BOSS INCOMING • KEEP MOVING","BOSS IM ANMARSCH • IN BEWEGUNG BLEIBEN"),art,2.4)
+	elif run.boss_phase>seen_phase and run.running:
+		_notice(say("BOSS PHASE %d","BOSS-PHASE %d") % run.boss_phase,say("New attack pattern","Neues Angriffsmuster"),null,1.7)
+	elif run.form>seen_form and run.running and intro_left<=0:
+		_notice(say("EVOLUTION MK %d","EVOLUTION MK %d") % (run.form+1),say("More power • larger frame","Mehr Kraft • größerer Körper"),form_art[run.form-1],1.6)
+	seen_phase = run.boss_phase
+	seen_form = run.form
+	for i in range(smoke_puffs.size()-1,-1,-1):
+		var puff: Dictionary = smoke_puffs[i]
+		puff.life -= dt
+		puff.p += Vector2(puff.v)*dt
+		if puff.life<=0:
+			smoke_puffs.remove_at(i)
+
+func _remember_destruction(event: Dictionary) -> void:
+	if reduced:
+		return
+	var kind := int(event.kind)
+	if kind!=1 and kind!=2 and kind!=6:
+		return
+	if event.get("fx","")=="pulse":
+		return
+	var extent := clampf(float(event.r),12.0,150.0)
+	var at: Vector2 = event.p
+	if scars.size()>=MAX_SCARS:
+		scars.pop_front()
+	scars.append({"p":at,"r":extent*0.52,"angle":fx_rng.randf_range(0,TAU)})
+	if kind in [2,6]:
+		for i in range(3):
+			if smoke_puffs.size()>=MAX_SMOKE:
+				smoke_puffs.pop_front()
+			smoke_puffs.append({"p":at+Vector2.from_angle(float(i)*TAU/3.0)*extent*0.18,"v":Vector2(fx_rng.randf_range(-18,18),-24),"r":extent,"life":1.4+float(i)*0.15,"max_life":1.4+float(i)*0.15})
+
+func _draw_floor_detail() -> void:
+	var region_color := Color("#6a8189") if run.region==2 else Color("#557e9e") if run.region==1 else Color("#68726c")
+	for detail in floor_details:
+		var at: Vector2 = detail.p
+		if not Rect2(-Vector2.ONE*45,field.size+Vector2.ONE*90).has_point(at*zoom+camera):
+			continue
+		var r: float = detail.size
+		var axis := Vector2.from_angle(float(detail.angle))
+		match int(detail.variant):
+			0:
+				field.draw_line(at-axis*r,at+axis*r,Color(region_color,0.23),2,true)
+				field.draw_line(at+axis.orthogonal()*4-axis*r*0.7,at+axis.orthogonal()*4+axis*r*0.7,Color(0.02,0.04,0.05,0.22),2,true)
+			1:
+				field.draw_rect(Rect2(at-Vector2(r,r*0.5),Vector2(r*2,r)),Color(region_color,0.13),false,2)
+				for k in range(3):
+					field.draw_line(at+Vector2(-r+5,-r*0.33+k*r*0.3),at+Vector2(r-5,-r*0.33+k*r*0.3),Color(region_color,0.18),2)
+			2:
+				field.draw_circle(at,3.0,Color(region_color,0.35))
+				field.draw_arc(at,6.0,0,TAU,12,Color(0.05,0.08,0.1,0.33),2)
+	if not reduced:
+		for scar in scars:
+			var at: Vector2 = scar.p
+			var r: float = scar.r
+			field.draw_circle(at,r,Color(0.025,0.035,0.045,0.30))
+			field.draw_arc(at,r,0,TAU,24,Color(0.10,0.12,0.13,0.24),3,true)
+			_fx_direction("dust",at,float(scar.angle),r*2.7,0.18)
+
+func _light(at: Vector2, extent: float, color: Color) -> void:
+	if not reduced and light_texture!=null:
+		_sprite(light_texture,at,extent,color)
+
+func _draw_notice() -> void:
+	if intro_left<=0 or not run.running:
+		return
+	var alpha := minf(1.0,intro_left*3.0)
+	var width := minf(field.size.x-24,400.0)
+	var box := Rect2(Vector2((field.size.x-width)*0.5,field.size.y*0.62),Vector2(width,86))
+	field.draw_rect(box,Color(0.035,0.07,0.12,0.90*alpha))
+	field.draw_rect(box,Color(0.91,0.67,0.34,alpha),false,2)
+	var inset := 12.0
+	if intro_art!=null:
+		_sprite(intro_art,box.position+Vector2(39,43),66,Color(1,1,1,alpha))
+		inset = 76.0
+	var font := ThemeDB.fallback_font
+	var text_width := width-inset-8
+	var title_size := 21 if text_width>=280 else 16
+	field.draw_string(font,box.position+Vector2(inset,32),intro_title,HORIZONTAL_ALIGNMENT_LEFT,text_width,title_size,Color(1,0.86,0.57,alpha))
+	field.draw_string(font,box.position+Vector2(inset,58),intro_subtitle,HORIZONTAL_ALIGNMENT_LEFT,text_width,12,Color(0.81,0.9,1,alpha))
+
+func _apply_asset_kit() -> void:
+	# The original model and its IDs remain unchanged; only the artwork is replaced.
+	props = AtlasSkin.replace_set(props,["crate","tire","soda","explosive","toolbox","engine","barrel","dumpster","battery","gears","scrap","scrap"])
+	reactor_props = AtlasSkin.replace_set(props,["console","coolant","plasma_battery","hazard_barrel","reactor_core","cables","beam_emitter","containment","battery","gears","reactor_wall","pillar"])
+	harbor_props = AtlasSkin.replace_set(props,["shipping_crate","tire","bollard","fuel_tank","buoy","engine","barrel","dumpster","battery","gears","scrap","scrap"])
+	building_art = AtlasSkin.replace_set(building_art,["shack","crusher","workshop"])
+	reactor_buildings = AtlasSkin.replace_set(reactor_buildings,["reactor_core","containment","pillar"])
+	harbor_buildings = AtlasSkin.replace_set(harbor_buildings,["container_blue","container_red","warehouse"])
+	enemy_variants = AtlasSkin.replace_set(enemy_variants,["scout","shooter","heavy"])
+	form_art = AtlasSkin.replace_set(form_art,["player_mk2","player_mk3","player_mk4"])
+	player_art = AtlasSkin.art("player_mk1",player_art)
+	boss_art = AtlasSkin.art("colossus",boss_art)
+	reactor_art = AtlasSkin.art("sentinel",reactor_art)
+	harbor_art = AtlasSkin.art("leviathan",harbor_art)
+	cargo_art = AtlasSkin.art("truck",cargo_art)
+	vault_art = AtlasSkin.art("chest_legendary",vault_art)
+	impact_art = AtlasSkin.art("hit",impact_art)
+	repair_art = AtlasSkin.art("repair")
+	vent_art = AtlasSkin.art("vent")
+	loot_core_art = AtlasSkin.art("loot_energy")
+	joystick_base = AtlasSkin.art("joystick_base")
+	joystick_knob = AtlasSkin.art("joystick_knob")
+	run_frames = AtlasSkin.complete_set("run",8)
+	dash_frames = AtlasSkin.complete_set("dash",4)
+	blast_frames = AtlasSkin.complete_set("blast",12)
+	for fx_name in ["plasma","lightning","rocket","overdrive","pulse","orbit","muzzle","meteor_impact","meteor_warning","exhaust","critical","sparks","smoke","debris","shockwave","dust","levelup","explosion_small","explosion_large","beam_charge"]:
+		fx_art[fx_name] = AtlasSkin.art(fx_name)
+	minimap_art = AtlasSkin.art("minimap_ring")
+	combo_art = AtlasSkin.art("combo_capsule")
+	victory_art = AtlasSkin.art("victory_banner")
+	defeat_art = AtlasSkin.art("defeat_banner")
+	AtlasSkin.icon(dash_button,"dash_icon")
+	AtlasSkin.icon(pulse_button,"pulse_icon")
+	AtlasSkin.icon(overdrive_button,"overdrive_icon")
+	for button in [dash_button,pulse_button,overdrive_button]:
+		button.add_theme_font_size_override("font_size",20)
+
+func _build_reactor_art() -> void:
+	reactor_art = Art.texture('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs><radialGradient id="c"><stop stop-color="#f8ffff"/><stop offset=".45" stop-color="#83f7ff"/><stop offset="1" stop-color="#317fc6"/></radialGradient></defs><g stroke="#14283b" stroke-width="6" stroke-linejoin="round"><path d="M25 105 53 33 104 66H152L203 33 231 105 210 197 164 229H92L46 197Z" fill="#47627f"/><path d="M11 96 48 73 66 103 43 171 12 160Z M245 96 208 73 190 103 213 171 244 160Z" fill="#5f9cb5"/><path d="M72 91 128 53 184 91 175 163 128 203 81 163Z" fill="#263a56"/><circle cx="128" cy="128" r="44" fill="url(#c)"/><path d="M60 187 97 209M196 187 159 209M82 42 128 16 174 42" stroke="#90fbff" fill="none"/></g></svg>')
+	for i in range(3):
+		var accent: String = ["#6ce0f7","#b29af8","#f4bb69"][i]
+		var source := '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><g stroke="#142638" stroke-width="6" stroke-linejoin="round"><path d="M36 68 128 24 220 68V191L128 237 36 191Z" fill="#30495d"/><path d="M36 68 128 112 220 68 128 24Z" fill="#718a9f"/><path d="M128 112V237M36 191 128 237 220 191" fill="none"/><path d="M54 95 108 122V198L54 171Z M148 122 202 95V171L148 198Z" fill="%s"/><path d="M88 64 128 45 168 64 128 83Z" fill="%s"/><path d="M54 132 108 159 M148 159 202 132" fill="none" stroke="#e8ffff" stroke-width="5"/><path d="M36 68 128 112 220 68" fill="none" stroke="#b5dcea"/></g></svg>' % [accent,accent]
+		reactor_buildings.append(Art.texture(source))
+
+func _build_harbor_art() -> void:
+	harbor_art = Art.texture('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><defs><linearGradient id="a" x2="0.9" y2="1"><stop stop-color="#f8c36c"/><stop offset="1" stop-color="#73473e"/></linearGradient><radialGradient id="b"><stop stop-color="#fffad5"/><stop offset=".5" stop-color="#ffad54"/><stop offset="1" stop-color="#cb5738"/></radialGradient></defs><g stroke="#192a39" stroke-width="8" stroke-linejoin="round"><path d="M75 91 160 25 245 91 267 208 212 285H108L53 208Z" fill="url(#a)"/><path d="M15 90 66 64 105 109 88 232 33 264 13 206Z M305 90 254 64 215 109 232 232 287 264 307 206Z" fill="#728491"/><path d="M25 108 73 91 82 121 32 146Z M295 108 247 91 238 121 288 146Z" fill="#ffd185"/><path d="M95 110 160 72 225 110 206 222 160 254 114 222Z" fill="#31465c"/><circle cx="160" cy="158" r="52" fill="url(#b)"/><path d="M121 55 160 13 199 55M31 175 66 157 57 210M289 175 254 157 263 210" stroke="#ffe0a2" fill="none"/></g></svg>')
+	cargo_art = Art.texture('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><g stroke="#172c3c" stroke-width="7" stroke-linejoin="round"><path d="M12 47H219L242 68 305 88V159H12Z" fill="#344c60"/><rect x="17" y="34" width="196" height="105" rx="8" fill="#b85b39"/><path d="M35 42V130M58 42V130M81 42V130M104 42V130M127 42V130M150 42V130M173 42V130M196 42V130" stroke="#df9563" stroke-width="5"/><path d="M222 59H264L300 93V139H222Z" fill="#e7b45b"/><path d="M240 69H262L287 95H240Z" fill="#90dbef"/><circle cx="57" cy="157" r="24" fill="#1e2b37"/><circle cx="182" cy="157" r="24" fill="#1e2b37"/><circle cx="270" cy="157" r="24" fill="#1e2b37"/><circle cx="57" cy="157" r="9" fill="#9bb3c1"/><circle cx="182" cy="157" r="9" fill="#9bb3c1"/><circle cx="270" cy="157" r="9" fill="#9bb3c1"/></g></svg>')
+	for i in range(3):
+		var accent: String = ["#d2934d","#538b9d","#8f8276"][i]
+		var source := '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><g stroke="#263641" stroke-width="5" stroke-linejoin="round"><path d="M20 88 126 27 236 84V184L126 241 20 183Z" fill="#344c58"/><path d="M20 88 126 145 236 84 126 27Z" fill="%s"/><path d="M126 145V241M36 103V178M57 114V189M78 126V201M99 137V212M146 144V218M168 132V207M190 120V196M212 108V184" stroke="#73919a" fill="none"/><path d="M20 88 126 145 236 84" fill="none" stroke="#d4d7be"/><path d="M62 64 126 101 194 64" fill="none" stroke="#ede2bf" stroke-width="4"/></g></svg>' % accent
+		harbor_buildings.append(Art.texture(source))
+
+func _preview_region(index: int) -> void:
+	if run.running:
+		return
+	result_card.hide()
+	_refresh_expert()
+	run.start(123,0 if index==3 else index)
+	run.running = false
+	run.settled = true
+	_reset_scene_fx()
+	contract_label.text = say("Reactor: repair pads and dangerous energy vents.","Reaktor: Reparaturstationen und gefährliche Energiezonen.") if index==1 else say("Scrapyard: demolish buildings and hunt the Colossus.","Schrottplatz: Gebäude zerstören und den Koloss jagen.")
+	if index==2:
+		contract_label.text = say("Harbor: intercept supply trucks and dodge shockwaves.","Hafen: Versorgungstransporter abfangen und Schockwellen ausweichen.")
+	if index!=3:
+		contract_label.text += "\n"+_station_name()+" • "+_station_reward()
+	if index==3:
+		contract_label.text = say("Expedition: three bosses, one evolving build.","Expedition: drei Bosse, ein wachsender Build.")
+		stats.text = say("EXPEDITION BEST %d • WINS %d","EXPEDITIONSREKORD %d • SIEGE %d") % [expedition_best,expedition_wins]
+	else:
+		_refresh_mastery_preview()
+	field.queue_redraw()
+
+func _play_event_sound(kind: int) -> void:
+	if not sound_on or sound_delay>0.0:
+		return
+	var key := "explosive" if kind in [2,6,8,9] else "reward" if kind==5 else "metal" if kind==3 else "hit"
+	audio_player.stream = audio_bank[key]
+	audio_player.play()
+	sound_delay = 0.085
+
+func _build_enemies() -> void:
+	var bodies: Array[String] = [
+		'<path d="M56 137 28 85 61 48 94 82 162 82 195 48 228 85 200 137 169 196 128 218 87 196Z" fill="#b65c39"/><path d="M39 86 13 61 24 113 55 139M217 86 243 61 232 113 201 139" fill="#efb06b"/>',
+		'<path d="M28 117 62 47 104 70 152 70 194 47 228 117 203 181 128 222 53 181Z" fill="#754ac0"/><path d="M29 117 17 95 17 49 48 33 68 61 58 110Z M227 117 239 95 239 49 208 33 188 61 198 110Z" fill="#bca2ed"/><circle cx="128" cy="170" r="22" fill="#f2bcff"/>',
+		'<path d="M25 67 70 38 186 38 231 67 239 183 204 217 52 217 17 183Z" fill="#676f76"/><path d="M20 88H64V201H30Z M236 88H192V201H226Z" fill="#c6a463"/><path d="M73 151H183V202H73Z" fill="#404b54"/>']
+	for i in range(bodies.size()):
+		var source := '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><g stroke="#172330" stroke-width="7" stroke-linejoin="round">%s<path d="M76 84 99 62H157L180 84 166 130H90Z" fill="#24354c"/><path d="M96 91H160L149 107H107Z" fill="%s"/><path d="M88 137H168L155 151H101Z" fill="#273949"/></g></svg>' % [bodies[i],["#ffce87","#f2bbff","#fff0aa"][i]]
+		enemy_variants.append(Art.texture(source))
+
+func _build_forms() -> void:
+	for colors in [["#4ea5c9","#baf9ff","#f0b65e"],["#8b5ed4","#e0baff","#71e2cb"],["#d37638","#fff3ab","#ff7b5c"]]:
+		var source := '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs><linearGradient id="m" x2="0.8" y2="1"><stop stop-color="%s"/><stop offset="1" stop-color="#293b52"/></linearGradient><radialGradient id="c"><stop stop-color="#fff"/><stop offset=".45" stop-color="%s"/><stop offset="1" stop-color="%s"/></radialGradient></defs><g stroke="#162335" stroke-width="5" stroke-linejoin="round"><path d="M37 180 19 99 59 48 93 71 163 71 197 48 237 99 219 180 185 214 159 181 97 181 71 214Z" fill="url(#m)"/><path d="M29 115 56 82 75 110 67 166 48 185Z M227 115 200 82 181 110 189 166 208 185Z" fill="%s"/><path d="M74 95 96 53 160 53 182 95 164 161 92 161Z" fill="#435a70"/><path d="M91 85 105 68 151 68 165 85 153 115 103 115Z" fill="#17283c"/><path d="M106 86H150L144 99H112Z" fill="%s"/><path d="M99 143 128 127 157 143 150 178 128 191 106 178Z" fill="url(#c)"/><path d="M30 102 51 77 63 89 M226 102 205 77 193 89 M89 199 128 223 167 199" fill="none" stroke="%s" stroke-width="6"/></g></svg>' % [colors[0],colors[1],colors[2],colors[0],colors[1],colors[2]]
+		form_art.append(Art.texture(source))
+
+func _build_landmarks() -> void:
+	for palette in [["#665d61","#cf8c50","#ffd69b"],["#385a68","#6cb4c5","#c2f5ee"],["#4a465b","#9a8ec7","#e8cdf5"]]:
+		var source := '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><defs><linearGradient id="r" x2="0.8" y2="1"><stop stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient></defs><g stroke="#172632" stroke-width="5" stroke-linejoin="round"><path d="M22 83L119 24 218 75 218 170 120 222 22 169Z" fill="%s"/><path d="M22 83 120 140 218 75 119 24Z" fill="url(#r)"/><path d="M120 140V222L22 169V83Z" fill="#35414b"/><path d="M218 75V170L120 222V140Z" fill="#263741"/><path d="M43 101 43 150 66 164 66 114Z M83 124 83 172 105 185 105 137Z M139 149 139 196 166 181 166 135Z M181 123 181 171 201 159 201 111Z" fill="%s"/><path d="M65 82 119 50 176 80 120 112Z" fill="#304653"/><path d="M65 82 65 65 119 34 176 64 176 80 120 112Z" fill="#718996"/><path d="M91 67 119 50 147 66 120 83Z" fill="%s"/><path d="M23 83 120 140 218 75" stroke="%s" stroke-width="4" fill="none"/></g></svg>' % [palette[2],palette[1],palette[0],palette[1],palette[2],palette[2]]
+		building_art.append(Art.texture(source))
+
+func _label(value: String, extent: int) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size",extent)
+	return label
+
+func _button(value: String, color: Color) -> Button:
+	var button := Button.new()
+	button.text = value
+	button.custom_minimum_size = Vector2(84,54)
+	button.add_theme_font_size_override("font_size",22)
+	Art.action(button,color)
+	return button
+
+func set_career(profile: Dictionary) -> void:
+	career = Career.clean(profile)
+	_refresh_loadouts()
+	_refresh_expert()
+
+func _refresh_loadouts() -> void:
+	var selected := maxi(0,loadout_picker.selected)
+	loadout_picker.clear()
+	var names: Array = Career.KIT_NAMES_DE if german else Career.KIT_NAMES
+	for i in range(4):
+		var unlocked := Career.unlocked(career,i)
+		loadout_picker.add_item(names[i] if unlocked else names[i]+" 🔒",i)
+		loadout_picker.set_item_disabled(i,not unlocked)
+	loadout_picker.select(selected if Career.unlocked(career,selected) else 0)
+
+func _refresh_expert() -> void:
+	var index := region_picker.selected
+	var unlocked := Career.expert_unlocked(career,index)
+	expert_toggle.visible = region_picker.visible and index<3 and index>=0
+	expert_toggle.disabled = not unlocked
+	if not unlocked:
+		expert_toggle.set_pressed_no_signal(false)
+	expert_toggle.text = say("EXPERT • +30% rewards","EXPERTE • +30% Belohnung") if unlocked else say("EXPERT • defeat boss first","EXPERTE • zuerst Boss besiegen")
+
+func _refresh_mastery_preview() -> void:
+	if run.running or not region_picker.visible:
+		return
+	var index := region_picker.selected
+	if index<0 or index>=3:
+		return
+	var record: Dictionary = career.regions[index]
+	stats.text = say("MEDALS %d/4 • BEST %d","MEDAILLEN %d/4 • REKORD %d") % [Career.medal_count(record),int(record.expert_best if expert_toggle.button_pressed else record.best)]
+
+func _preview_loadout(index: int) -> void:
+	var descriptions := [say("Balanced starting build","Ausgewogener Start"),say("+40 speed • −3 damage","+40 Tempo • −3 Schaden"),say("+10 damage • −35 speed","+10 Schaden • −35 Tempo"),say("Orbit blades • −5 damage","Orbit-Klingen • −5 Schaden")]
+	feedback.text = descriptions[clampi(index,0,3)]
+
+func enter(record: int, victories: int, low_effects: bool, locale: String) -> void:
+	best = record
+	wins = victories
+	reduced = low_effects
+	german = locale == "de"
+	_refresh_loadouts()
+	run.cancel()
+	region_picker.set_item_text(0,say("Scrapyard","Schrottplatz"))
+	region_picker.set_item_text(1,say("Reactor Complex","Reaktorkomplex"))
+	region_picker.set_item_text(2,say("Cargo Harbor","Frachthafen"))
+	region_picker.set_item_text(3,say("Expedition • 3 arenas","Expedition • 3 Arenen"))
+	region_picker.show()
+	loadout_picker.show()
+	_refresh_expert()
+	run.start(123,0 if region_picker.selected==3 else region_picker.selected)
+	run.running = false
+	visuals.clear()
+	debris.clear()
+	_reset_scene_fx()
+	_reset_input()
+	show()
+	field.show()
+	choice_box.hide()
+	start_button.show()
+	start_button.text = say("START RUN","RUN STARTEN")
+	pulse_button.hide()
+	dash_button.hide()
+	overdrive_button.hide()
+	status.text = say("90 seconds • defeat the arena boss","90 Sekunden • besiege den Arena-Boss")
+	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
+	contract_label.text = say("Complete a contract to summon the boss early.","Erfülle den Auftrag, um den Boss frühzeitig zu rufen.")
+	feedback.text = say("Drag / WASD to move. Ram targets with Dash. Find the golden vault!","Ziehen / WASD: bewegen. Mit Sprint rammen. Finde den goldenen Tresor!")
+	health.value = 100
+	energy_bar.value = 0
+	hp_text.text = say("HP 100/100","LP 100/100")
+	energy_text.text = say("ENERGY 0%","ENERGIE 0%")
+	boss_hud.hide()
+	result_card.hide()
+	boss_title.hide()
+	boss_bar.hide()
+	shake = 0.0
+	damage_flash = 0.0
+	field.queue_redraw()
+	set_process(false)
+	_preview_region(region_picker.selected)
+
+func _start() -> void:
+	if run.expedition_pending:
+		if run.extract_expedition():
+			_finish()
+		return
+	if region_picker.selected==3:
+		run.start_expedition(int(Time.get_ticks_usec()))
+	else:
+		run.start(int(Time.get_ticks_usec()),region_picker.selected)
+	if expert_toggle.button_pressed:
+		run.apply_expert(career)
+	run.apply_loadout(loadout_picker.selected,career)
+	field.show()
+	result_card.hide()
+	choice_box.hide()
+	region_picker.hide()
+	loadout_picker.hide()
+	expert_toggle.hide()
+	sound_delay = 0.0
+	result_sent = false
+	shake = 0.0
+	damage_flash = 0.0
+	visuals.clear()
+	debris.clear()
+	_reset_scene_fx()
+	_reset_input()
+	start_button.hide()
+	pulse_button.show()
+	dash_button.show()
+	overdrive_button.show()
+	feedback.text = say("Hold a station for 2s without enemies nearby.","Station 2s halten, ohne Gegner in der Nähe.")
+	set_process(true)
+	_refresh()
+
+func _reset_input() -> void:
+	pointer = -2
+	stick = Vector2.ZERO
+
+func _input(event: InputEvent) -> void:
+	# A release can occur outside the arena (e.g. on an ability button).
+	if not visible:
+		return
+	if event is InputEventScreenTouch and not event.pressed and pointer==event.index:
+		_reset_input()
+	elif event is InputEventMouseButton and not event.pressed and event.button_index==MOUSE_BUTTON_LEFT and pointer==-1:
+		_reset_input()
+
+func _field_input(event: InputEvent) -> void:
+	if not run.running or run.choosing:
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed and pointer == -2:
+			pointer = event.index
+			touch_origin = event.position
+			touch_point = touch_origin
+		elif not event.pressed and pointer == event.index:
+			_reset_input()
+	elif event is InputEventScreenDrag and pointer == event.index:
+		touch_point = event.position
+		stick = ((touch_point-touch_origin)/70.0).limit_length(1)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed and pointer == -2:
+			pointer = -1
+			touch_origin = event.position
+			touch_point = touch_origin
+		elif not event.pressed and pointer == -1:
+			_reset_input()
+	elif event is InputEventMouseMotion and pointer == -1:
+		touch_point = event.position
+		stick = ((touch_point-touch_origin)/70.0).limit_length(1)
+	field.accept_event()
+
+func _process(delta: float) -> void:
+	var direction := stick
+	if pointer == -1 and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_reset_input()
+		direction = Vector2.ZERO
+	if pointer == -2:
+		direction = Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
+	var next_dash := Input.is_physical_key_pressed(KEY_SHIFT)
+	var next_pulse := Input.is_physical_key_pressed(KEY_SPACE)
+	if next_dash and not dash_key:
+		run.dash()
+	if next_pulse and not pulse_key:
+		run.pulse()
+	var next_overdrive := Input.is_physical_key_pressed(KEY_E)
+	if next_overdrive and not overdrive_key:
+		run.activate_overdrive()
+	overdrive_key = next_overdrive
+	dash_key = next_dash
+	pulse_key = next_pulse
+	player_moving = direction.length_squared()>0.05 or run.dash_time>0
+	if absf(direction.x)>0.1:
+		player_facing = 1.0 if direction.x>0 else -1.0
+	run.tick(delta,direction)
+	_update_scene_fx(delta)
+	sound_delay = maxf(0.0,sound_delay-delta)
+	for kind in [9,8,6,2,5,3,0]:
+		if run.events.any(func(e: Dictionary) -> bool: return int(e.kind)==kind):
+			_play_event_sound(kind)
+			break
+	shake = maxf(0.0,shake-delta*36.0)
+	damage_flash = maxf(0.0,damage_flash-delta*2.6)
+	for e in run.events:
+		if e.get("fx","")=="station":
+			feedback.text = _station_name()+" • "+_station_reward()
+		if e.get("fx","")=="elite_spawn":
+			feedback.text = say("Elite detected • bonus loot","Elite entdeckt • Bonusbeute")
+		elif e.get("fx","")=="elite_defeated":
+			feedback.text = say("Elite defeated • +650 bonus score","Elite besiegt • +650 Bonuspunkte")
+		_remember_destruction(e)
+		if int(e.kind)==3:
+			damage_flash = 0.75
+		if not reduced and int(e.kind) in [2,3,6,9]:
+			shake = maxf(shake,7.0 if int(e.kind)!=3 else 10.0)
+		if not reduced or int(e.kind) == 0:
+			if visuals.size() >= 40:
+				visuals.pop_front()
+			var copy: Dictionary = e.duplicate()
+			copy.life = 0.65 if int(e.kind)==7 or (int(e.kind)==2 and not blast_frames.is_empty()) else 0.32
+			visuals.append(copy)
+			if int(e.kind)==1 and not reduced:
+				_spawn_debris(e.p,float(e.r))
+	run.events.clear()
+	for i in range(visuals.size()-1,-1,-1):
+		visuals[i].life -= delta
+		if float(visuals[i].life) <= 0:
+			visuals.remove_at(i)
+	for i in range(debris.size()-1,-1,-1):
+		var part: Dictionary = debris[i]
+		part.life -= delta
+		part.p += Vector2(part.v)*delta
+		part.v = Vector2(part.v).move_toward(Vector2.ZERO,300.0*delta)
+		part.angle += float(part.spin)*delta
+		if float(part.life)<=0:
+			debris.remove_at(i)
+	_refresh()
+	field.queue_redraw()
+	if run.choosing:
+		_show_choices()
+	elif not run.running:
+		_finish()
+
+func _spawn_debris(at: Vector2, extent: float) -> void:
+	for i in range(6):
+		if debris.size()>=72:
+			debris.pop_front()
+		var direction := Vector2.from_angle(fx_rng.randf_range(0,TAU))
+		debris.append({"p":at,"v":direction*fx_rng.randf_range(90,240),"life":0.65,"angle":fx_rng.randf_range(0,TAU),"spin":fx_rng.randf_range(-6,6),"r":clampf(extent*0.12,4,11),"color":Color("#b7c8ce") if i%2==0 else Color("#dcaa6a")})
+
+func _overdrive() -> void:
+	run.activate_overdrive()
+	_refresh()
+
+func _dash() -> void:
+	run.dash()
+	_refresh()
+
+func _pulse() -> void:
+	run.pulse()
+	_refresh()
+
+func _refresh() -> void:
+	status.text = say("%ds • MASS %d • SCORE %d","%ds • MASSE %d • PUNKTE %d") % [ceili(Rules.LIMIT-run.elapsed),run.mass,run.score]
+	stats.text = say("Buildings %d/%d • %s","Gebäude %d/%d • %s") % [run.structures,8 if run.region==2 else 6,say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else (say("BOSS ACTIVE","BOSS AKTIV") if run.boss_spawned else say("GROW & SURVIVE","WACHSEN & ÜBERLEBEN"))]
+	dash_button.disabled = not run.running or run.choosing or run.dash_cd>0
+	dash_button.text = say("DASH\nREADY","SPRINT\nBEREIT") if run.dash_cd<=0 else say("DASH\n%.1fs","SPRINT\n%.1fs") % run.dash_cd
+	health.value = run.hp
+	energy_bar.value = run.energy
+	hp_text.text = say("HP %d/100","LP %d/100") % ceili(run.hp)
+	energy_text.text = say("ENERGY %d%%","ENERGIE %d%%") % run.energy
+	var show_boss := run.boss_spawned and run.running and run.boss_health>0
+	boss_hud.visible = show_boss
+	boss_bar.visible = show_boss
+	boss_title.visible = show_boss
+	if show_boss:
+		boss_bar.max_value = run.boss_max_health
+		boss_bar.value = run.boss_health
+		boss_title.text = (say("HARBOR LEVIATHAN • PHASE %d/3","HAFENLEVIATHAN • PHASE %d/3") if run.region==2 else say("REACTOR SENTINEL • PHASE %d/3","REAKTORWÄCHTER • PHASE %d/3") if run.region==1 else say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3")) % run.boss_phase
+		if run.boss_recover>0:
+			boss_title.text += say(" • EXPOSED"," • VERWUNDBAR")
+		elif run.boss_warning>0:
+			boss_title.text += say(" • DODGE"," • AUSWEICHEN")
+	var names := [say("DEMOLISH BUILDINGS","GEBÄUDE ZERSTÖREN"),say("SMASH OBJECTS","OBJEKTE ZERSTÖREN"),say("DEFEAT ENEMIES","GEGNER BESIEGEN"),say("COLLECT REPAIR CELLS","REPARATURZELLEN SAMMELN"),say("INTERCEPT CARGO TRUCKS","TRANSPORTER ABFANGEN")]
+	contract_label.text = say("CONTRACT COMPLETE • BOSS UNLOCKED","AUFTRAG ERFÜLLT • BOSS FREI") if run.contract_done else "%s %d/%d" % [names[run.contract],mini(run.contract_progress(),int(Rules.CONTRACT_GOALS[run.contract])),Rules.CONTRACT_GOALS[run.contract]]
+	if run.vault_until>0:
+		contract_label.text += say(" • VAULT %ds"," • TRESOR %ds") % ceili(run.vault_until-run.elapsed)
+	if run.station_focus>=0:
+		var station: Dictionary = run.stations[run.station_focus]
+		contract_label.text += " • "+(say("CONTESTED","UMKÄMPFT") if run.station_contested else "%s %d%%" % [_station_name(),roundi(100.0*float(station.progress)/Rules.STATION_HOLD)])
+	elif run.vent_shutdown>0:
+		contract_label.text += say(" • VENTS OFF %ds"," • ENERGIEZONEN AUS %ds") % ceili(run.vent_shutdown)
+	elif run.cargo_jam>0:
+		contract_label.text += say(" • CARGO SLOW %ds"," • LKW LANGSAM %ds") % ceili(run.cargo_jam)
+	if run.fusions!=0:
+		stats.text += say(" • FUSIONS %d"," • FUSIONEN %d") % (int(run.has_fusion(Rules.FUSION_ARC))+int(run.has_fusion(Rules.FUSION_SIEGE))+int(run.has_fusion(Rules.FUSION_CYCLONE)))
+	if run.combo>=3:
+		stats.text += " • x%d" % run.combo
+	if run.form>0:
+		status.text += " • MK %d" % (run.form+1)
+	if run.expert:
+		status.text = say("EXPERT • ","EXPERTE • ")+status.text
+	if run.expedition:
+		status.text = say("SECTOR %d/3 • ","SEKTOR %d/3 • ") % (run.region+1)+status.text
+	if run.event_left>0:
+		contract_label.text = (say("METEOR STORM","METEORITENSTURM") if run.event_type==0 else say("GOLD RUSH","GOLDRAUSCH"))+" %ds" % ceili(run.event_left)+" • "+contract_label.text
+	overdrive_button.disabled = not run.running or run.choosing or run.energy<100 or run.overdrive_left>0.0
+	overdrive_button.text = say("POWER %.1fs","POWER %.1fs") % run.overdrive_left if run.overdrive_left>0 else ("OVERDRIVE!" if run.energy>=100 else "OVERDRIVE\n%d%%" % run.energy)
+	pulse_button.disabled = not run.running or run.choosing or run.pulse_cd > 0
+	pulse_button.text = say("PULSE\nREADY","IMPULS\nBEREIT") if run.pulse_cd <= 0 else say("PULSE\n%.1fs","IMPULS\n%.1fs") % run.pulse_cd
+
+func _show_choices() -> void:
+	choice_heading.text = say("CHOOSE UPGRADE","UPGRADE WÄHLEN")
+	_reset_input()
+	field.hide()
+	choice_box.show()
+	pulse_button.hide()
+	dash_button.hide()
+	overdrive_button.hide()
+	set_process(false)
+	var german_names := ["Plasma-Fächer • 3 Ziele","Kettenblitz • springt zwischen Zielen","Schwere Munition • +12 Schaden","Reparatur • +40 LP","Turbo • +Tempo","Impuls sofort laden","Orbit-Klingen • Nahbereich","Raketen • Flächenschaden","FUSION: Ionensturm\n4 Ziele • 3 Blitzsprünge","FUSION: Belagerungsraketen\nGrößere Explosionen • Gebäudebonus","FUSION: Klingenzyklon\nSchnellere Klingen • größerer Radius"]
+	var english_names := ["Plasma spread • 3 targets","Chain lightning • jumps between targets","Heavy rounds • +12 damage","Repair • +40 HP","Turbo • faster movement","Recharge pulse now","Orbit blades • close range","Rockets • splash damage","FUSION: Ion storm\n4 targets • 3 chain jumps","FUSION: Siege rockets\nLarger blasts • structure bonus","FUSION: Blade cyclone\nFaster blades • wider radius"]
+	var icons := ["plasma","lightning","critical","repair","exhaust","pulse","orbit","rocket","lightning","rocket","orbit"]
+	for i in range(3):
+		var id: int = run.offers[i]
+		choice_buttons[i].text = german_names[id] if german else english_names[id]
+		choice_buttons[i].icon = null
+		AtlasSkin.icon(choice_buttons[i],icons[id],40)
+		Art.action(choice_buttons[i],Color("#e9bf65") if id>=8 else Color("#bf98f0"))
+		choice_buttons[i].add_theme_font_size_override("font_size",22)
+	feedback.text = say("Choose one upgrade. Time paused.","Wähle ein Upgrade. Zeit pausiert.")
+
+func _choose(index: int) -> void:
+	if run.expedition_pending:
+		if not run.advance_expedition(index):
+			return
+		visuals.clear()
+		debris.clear()
+		_reset_scene_fx()
+		shake = 0.0
+		damage_flash = 0.0
+		start_button.hide()
+		region_picker.hide()
+		loadout_picker.hide()
+		expert_toggle.hide()
+		choice_box.hide()
+		field.show()
+		pulse_button.show()
+		dash_button.show()
+		overdrive_button.show()
+		feedback.text = say("Sector 3: Cargo Harbor","Sektor 3: Frachthafen") if run.region==2 else say("Sector 2: Reactor Complex","Sektor 2: Reaktorkomplex")
+		_refresh()
+		field.queue_redraw()
+		set_process(true)
+		return
+	var selected: int = run.offers[index] if index>=0 and index<run.offers.size() else -1
+	if not run.choose(index):
+		return
+	choice_box.hide()
+	field.show()
+	pulse_button.show()
+	dash_button.show()
+	overdrive_button.show()
+	feedback.text = say("Weapon fusion active!","Waffenfusion aktiv!") if selected>=8 else say("Upgrade equipped!","Upgrade aktiv!")
+	set_process(true)
+
+func _finish() -> void:
+	set_process(false)
+	_reset_input()
+	boss_hud.hide()
+	boss_bar.hide()
+	boss_title.hide()
+	pulse_button.hide()
+	dash_button.hide()
+	overdrive_button.hide()
+	start_button.show()
+	if run.expedition_pending:
+		region_picker.hide()
+		loadout_picker.hide()
+		expert_toggle.hide()
+		field.hide()
+		choice_box.show()
+		choice_heading.text = say("SECTOR %d CLEARED • SUPPLY DROP","SEKTOR %d GESCHAFFT • NACHSCHUB") % (run.region+1)
+		var options := [say("REPAIR • +40 HP","REPARATUR • +40 LP"),say("HEAVY AMMO • +12 damage","SCHWERE MUNITION • +12 Schaden"),say("TURBO • +38 speed","TURBO • +38 Tempo")]
+		for i in range(3):
+			choice_buttons[i].text = options[i]
+			choice_buttons[i].icon = null
+			Art.action(choice_buttons[i],Color("#bf98f0"))
+		start_button.text = say("EXTRACT • BANK LOOT","EXTRAHIEREN • BEUTE SICHERN")
+		status.text = say("SENTINEL DEFEATED!","WÄCHTER BESIEGT!") if run.region==1 else say("COLOSSUS DEFEATED!","KOLOSS BESIEGT!")
+		stats.text = say("MASS %d • SCORE %d","MASSE %d • PUNKTE %d") % [run.mass,run.score]
+		feedback.text = say("Choose supplies and continue, or secure your loot now.","Nachschub wählen und weiterkämpfen oder Beute jetzt sichern.")
+		return
+	choice_box.hide()
+	field.show()
+	region_picker.show()
+	loadout_picker.show()
+	_refresh_expert()
+	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
+	status.text = say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
+	if not result_sent:
+		result_sent = true
+		result_image.texture = victory_art if run.won or run.extracted else defeat_art
+		result_headline.text = status.text
+		result_reward.text = say("SCORE %d • MASS %d","PUNKTE %d • MASSE %d") % [run.score,run.mass]
+		result_card.show()
+		field.queue_redraw()
+		round_ended.emit()
+
+func report(text: String, record: int, victories: int) -> void:
+	best = record
+	wins = victories
+	feedback.text = text
+	if result_card.visible:
+		result_reward.text = text+"\n"+say("SCORE %d","PUNKTE %d") % run.score
+	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
+
+func _leave() -> void:
+	run.cancel()
+	set_process(false)
+	audio_player.stop()
+	_reset_input()
+	hide()
+	closed.emit()
+
+func _fx(name: String, at: Vector2, extent: float, opacity: float = 1.0) -> void:
+	var tex: Texture2D = fx_art.get(name)
+	if tex!=null:
+		_sprite(tex,at,extent,Color(1,1,1,clampf(opacity,0,1)))
+
+func _fx_direction(name: String, at: Vector2, angle: float, extent: float, opacity: float = 1.0) -> void:
+	var tex: Texture2D = fx_art.get(name)
+	if tex==null:
+		return
+	field.draw_set_transform(camera+at*zoom,angle,Vector2.ONE*zoom)
+	_sprite(tex,Vector2.ZERO,extent,Color(1,1,1,clampf(opacity,0,1)))
+	field.draw_set_transform(camera,0,Vector2.ONE*zoom)
+
+func _sprite(tex: Texture2D, at: Vector2, extent: float, tint: Color = Color.WHITE) -> void:
+	if tex==null:
+		return
+	var source_size := tex.get_size()
+	if source_size.x<=0 or source_size.y<=0:
+		return
+	var display := source_size*(extent/maxf(source_size.x,source_size.y))
+	field.draw_texture_rect(tex,Rect2(at-display*0.5,display),false,tint)
+
+func _station_name() -> String:
+	match run.region:
+		0: return say("RECYCLER","RECYCLER")
+		1: return say("POWER RELAY","ENERGIERELAIS")
+		_: return say("CARGO CONTROL","FRACHTKONTROLLE")
+
+func _station_reward() -> String:
+	match run.region:
+		0: return say("+6 damage • +20 energy","+6 Schaden • +20 Energie")
+		1: return say("Vents off 12s • +35 energy","Energiezonen 12s aus • +35 Energie")
+		_: return say("Trucks slowed 14s • +20 HP","LKW 14s langsamer • +20 LP")
+
+func _station_color() -> Color:
+	return Color("#ffd179") if run.region==0 else Color("#81e5ff") if run.region==1 else Color("#b2ffc0")
+
+func _draw_stations() -> void:
+	var color := _station_color()
+	var art: Texture2D = AtlasSkin.art("crusher" if run.region==0 else "console" if run.region==1 else "shipping_crate")
+	var font := ThemeDB.fallback_font
+	for i in range(run.stations.size()):
+		var station: Dictionary = run.stations[i]
+		var at: Vector2 = station.p
+		if not Rect2(-Vector2.ONE*100,field.size+Vector2.ONE*200).has_point(at*zoom+camera):
+			continue
+		var used: bool = station.used
+		var ready := run.elapsed>=6.0
+		var active_color := Color("#72858b") if used or not ready else color
+		var focus := run.station_focus==i
+		field.draw_circle(at,Rules.STATION_RADIUS,Color(active_color,0.12))
+		field.draw_arc(at,Rules.STATION_RADIUS,0,TAU,40,Color(active_color,0.85),3,true)
+		if focus:
+			field.draw_arc(at,Rules.STATION_RADIUS+7,-PI*0.5,-PI*0.5+TAU*float(station.progress)/Rules.STATION_HOLD,40,Color("#ff856d") if run.station_contested else color,6,true)
+		_sprite(art,at,58,Color(0.65,0.72,0.76) if used else Color.WHITE)
+		var caption := say("USED","BENUTZT") if used else say("OFFLINE","OFFLINE") if not ready else say("CONTESTED","UMKÄMPFT") if focus and run.station_contested else _station_name()
+		field.draw_string_outline(font,at+Vector2(-66,Rules.STATION_RADIUS+17),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,4,Color("#12202a"))
+		field.draw_string(font,at+Vector2(-66,Rules.STATION_RADIUS+17),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,active_color)
+
+func _elite_name(subtype: int) -> String:
+	return [say("RAMMER","RAMMBOT"),say("BARRAGE","SALVENBOT"),say("BULWARK","BASTION")][clampi(subtype,0,2)]
+
+func _draw_elite_warning(unit: Dictionary) -> void:
+	if float(unit.get("warning",0.0))<=0.0:
+		return
+	var at: Vector2 = unit.p
+	var aim: Vector2 = unit.aim
+	var subtype: int = unit.art
+	var color := Color(1.0,0.42,0.24,0.42)
+	match subtype:
+		0:
+			var end := (at+(aim-at).normalized()*minf(300.0,at.distance_to(aim)+55.0)).clamp(Vector2(30,30),run.map_size-Vector2(30,30))
+			field.draw_line(at,end,color,48,true)
+			field.draw_line(at,end,Color("#ffc586"),3,true)
+		1:
+			var angle := (aim-at).angle()
+			for i in range(5):
+				var direction := Vector2.from_angle(angle+float(i-2)*0.20)
+				field.draw_line(at,at+direction*360.0,color,4,true)
+		2:
+			field.draw_circle(at,120.0,Color(1.0,0.35,0.16,0.20))
+			field.draw_arc(at,120.0,0,TAU,40,Color("#ffb16b"),4,true)
+			field.draw_arc(at,120.0*(1.0-float(unit.warning)/0.85),0,TAU,40,Color("#ffe3a2"),3,true)
+
+func _draw_field() -> void:
+	zoom = clampf(minf(field.size.x,field.size.y)/640.0,0.42,1.3)
+	camera = field.size*0.5-run.pos*zoom
+	if not reduced and shake>0:
+		camera += Vector2(sin(run.elapsed*79.0),cos(run.elapsed*61.0))*shake
+	field.draw_rect(Rect2(Vector2.ZERO,field.size),Color("#142d36"))
+	field.draw_set_transform(camera,0,Vector2.ONE*zoom)
+	field.draw_rect(Rect2(Vector2.ZERO,run.map_size),Color("#334754") if run.region==2 else Color("#202d47") if run.region==1 else Color("#293d42"))
+	if ground_art != null:
+		field.draw_texture_rect(ground_art,Rect2(Vector2.ZERO,run.map_size),false,Color(0.8,0.9,0.9,0.45))
+	if run.region==0:
+		# Roads and industrial yards give the scrolling map distinct silhouettes.
+		for y in [535,770]:
+			field.draw_rect(Rect2(0,y,run.map_size.x,90),Color("#344952"))
+			for x in range(20,int(run.map_size.x),95):
+				field.draw_rect(Rect2(x,y+43,44,4),Color("#b4a779"))
+		for x in [565,1190]:
+			field.draw_rect(Rect2(x,0,80,run.map_size.y),Color("#344952"))
+			for y in range(20,int(run.map_size.y),95):
+				field.draw_rect(Rect2(x+39,y,4,44),Color("#b4a779"))
+	elif run.region==1:
+		for x in range(0,int(run.map_size.x),150):
+			field.draw_line(Vector2(x,0),Vector2(x,run.map_size.y),Color(0.28,0.65,0.90,0.14),2)
+		for y in range(0,int(run.map_size.y),150):
+			field.draw_line(Vector2(0,y),Vector2(run.map_size.x,y),Color(0.28,0.65,0.90,0.14),2)
+		for at in run.vent_centers:
+			var hot := run.vent_clock>=3.0 and run.vent_shutdown<=0.0
+			var warning := run.vent_clock>=2.0 and run.vent_shutdown<=0.0
+			var color := Color("#ff8054") if hot else Color("#ffce69") if warning else Color("#527fba")
+			if vent_art!=null:
+				_sprite(vent_art,at,Rules.VENT_RADIUS*1.1)
+			field.draw_circle(at,Rules.VENT_RADIUS,Color(color,0.20))
+			field.draw_arc(at,Rules.VENT_RADIUS,0,TAU,32,color,4,true)
+			for i in range(5):
+				field.draw_line(at+Vector2(-45,-42+i*21),at+Vector2(45,-42+i*21),Color(color,0.45),3)
+		for at in run.repair_pads:
+			if repair_art!=null:
+				_sprite(repair_art,at,68)
+			field.draw_circle(at,30,Color(0.35,1.0,0.67,0.22))
+			field.draw_arc(at,32,0,TAU,32,Color("#82ffc1"),3,true)
+			field.draw_rect(Rect2(at+Vector2(-5,-19),Vector2(10,38)),Color("#c6ffe0"))
+			field.draw_rect(Rect2(at+Vector2(-19,-5),Vector2(38,10)),Color("#c6ffe0"))
+	else:
+		for y in [580,1120]:
+			field.draw_rect(Rect2(0,y-58,run.map_size.x,116),Color("#48575b"))
+			for x in range(30,int(run.map_size.x),115):
+				field.draw_rect(Rect2(x,y-2,58,4),Color("#e4c47f"))
+		for x in range(0,int(run.map_size.x),200):
+			field.draw_line(Vector2(x,0),Vector2(x,run.map_size.y),Color(0.7,0.83,0.86,0.09),2)
+		for y in [64,run.map_size.y-64]:
+			field.draw_rect(Rect2(0,y-16,run.map_size.x,32),Color("#34647a"))
+			for x in range(30,int(run.map_size.x),85):
+				field.draw_rect(Rect2(x,y-4,38,8),Color("#e0aa63"))
+	_draw_floor_detail()
+	_draw_stations()
+	for unit in run.actors:
+		if bool(unit.get("elite",false)) and float(unit.hp)>0.0:
+			_draw_elite_warning(unit)
+	for meteor in run.meteors:
+		var at: Vector2 = meteor.p
+		if not reduced:
+			_fx("meteor_warning",at,250.0,0.52)
+		field.draw_circle(at,125.0,Color(1.0,0.3,0.12,0.23))
+		field.draw_arc(at,125.0,0,TAU,36,Color("#ffac66"),4,true)
+		field.draw_arc(at,125.0*(1.0-float(meteor.left)/1.1),0,TAU,36,Color("#ffdc99"),3,true)
+	if run.boss_warning>0:
+		if not reduced:
+			_fx("beam_charge",run.boss_origin,112.0,0.70)
+			_light(run.boss_origin,240.0,Color("#ff8b69"))
+		if run.boss_pattern in [5,6]:
+			for r in range(96,271,14):
+				field.draw_arc(run.boss_origin,float(r),0,TAU,48,Color(1.0,0.48,0.16,0.23),14,true)
+			field.draw_arc(run.boss_origin,90.0,0,TAU,48,Color("#a9ffce"),4,true)
+			field.draw_arc(run.boss_origin,270.0,0,TAU,48,Color("#ffbc72"),5,true)
+		if run.boss_pattern in [3,4]:
+			var beam := Vector2.from_angle(run.beam_angle)*650.0
+			field.draw_line(run.boss_origin-beam,run.boss_origin+beam,Color(0.8,0.3,1.0,0.25),50,true)
+			field.draw_line(run.boss_origin-beam,run.boss_origin+beam,Color("#e8b3ff"),4,true)
+			if run.boss_pattern==4:
+				beam = beam.orthogonal()
+				field.draw_line(run.boss_origin-beam,run.boss_origin+beam,Color(0.8,0.3,1.0,0.25),50,true)
+				field.draw_line(run.boss_origin-beam,run.boss_origin+beam,Color("#e8b3ff"),4,true)
+		if run.boss_pattern in [0,2]:
+			var extent := 165.0 if run.boss_pattern==2 else 135.0
+			field.draw_circle(run.boss_aim,extent,Color(0.96,0.22,0.14,0.23))
+			field.draw_arc(run.boss_aim,extent,0,TAU,48,Color("#ff765e"),5,true)
+			field.draw_arc(run.boss_aim,extent*(1.0-run.boss_warning/0.95),0,TAU,48,Color("#ffd38b"),4,true)
+		if run.boss_pattern in [1,2,6]:
+			var count := 12 if run.boss_pattern in [2,6] else 8
+			var angle := (run.boss_aim-run.boss_origin).angle()
+			for i in range(count):
+				var direction := Vector2.from_angle(angle+float(i)*TAU/float(count))
+				field.draw_line(run.boss_origin+direction*56.0,run.boss_origin+direction*420.0,Color(1.0,0.47,0.22,0.50),4,true)
+	field.draw_rect(Rect2(Vector2.ZERO,run.map_size),Color("#e9b86c"),false,5)
+	for a in run.actors:
+		var at: Vector2 = a.p
+		var r: float = a.r
+		var kind: int = a.kind
+		if not Rect2(-Vector2.ONE*100,field.size+Vector2.ONE*200).has_point(at*zoom+camera):
+			continue
+		field.draw_set_transform(camera+(at+Vector2(0,r*0.32))*zoom,0,Vector2(1.18,0.56)*zoom)
+		field.draw_circle(Vector2.ZERO,r*1.15,Color(0,0,0,0.30))
+		field.draw_set_transform(camera,0,Vector2.ONE*zoom)
+		if kind in [2,4,5]:
+			_light(at,r*4.3,Color("#ffae65") if kind==2 else Color("#ffe18a"))
+		var tex: Texture2D = vault_art if kind==4 or kind==5 else building_art[int(a.art)%building_art.size()] if kind==3 and not building_art.is_empty() else boss_art if kind == 2 else enemy_variants[int(a.art)%enemy_variants.size()] if kind==1 and not enemy_variants.is_empty() else enemy_art if kind == 1 else props[int(a.art)%props.size()] if not props.is_empty() else null
+		if run.region==1 and kind==3 and reactor_buildings.size()==3:
+			tex = reactor_buildings[int(a.art)%3]
+		elif run.region==1 and kind==2:
+			tex = reactor_art
+		if run.region==2 and kind==3 and harbor_buildings.size()==3:
+			tex = harbor_buildings[int(a.art)%3]
+		elif run.region==2 and kind==2:
+			tex = harbor_art
+		elif kind==6:
+			tex = cargo_art
+		if kind==0 and run.region==1 and not reactor_props.is_empty():
+			tex = reactor_props[int(a.art)%reactor_props.size()]
+		elif kind==0 and run.region==2 and not harbor_props.is_empty():
+			tex = harbor_props[int(a.art)%harbor_props.size()]
+		elif kind==5 and loot_core_art!=null:
+			tex = loot_core_art
+		var tint := Color("#ffc276") if kind==1 and int(a.art)==2 else Color("#da9bff") if kind==1 and int(a.art)==1 else Color.WHITE
+		if bool(a.get("elite",false)):
+			tint = Color("#fff0a1") if float(a.get("recovery",0.0))<=0 else Color("#b5ffe0")
+		if kind==2 and run.boss_phase==3:
+			tint = Color("#ffb18a")
+		if kind==6 and tex!=null:
+			# Source truck faces left; flip only for rightward travel.
+			field.draw_set_transform(camera+at*zoom,0,Vector2((-1.0 if int(a.art)==0 else 1.0)*zoom,zoom))
+			_sprite(tex,Vector2.ZERO,r*3.4,tint)
+			field.draw_set_transform(camera,0,Vector2.ONE*zoom)
+			field.draw_arc(at,r*1.6,0,TAU,24,Color("#ffe08c"),2,true)
+		else:
+			_sprite(tex,at,r*2.7,tint)
+		if kind==2 and run.boss_recover>0:
+			field.draw_arc(at,r*1.35,0,TAU,32,Color("#a8ffd2"),4,true)
+		if kind==4 or kind==5:
+			field.draw_arc(at,r*1.6,0,TAU,32,Color("#ffdc75"),4,true)
+		if bool(a.get("elite",false)):
+			var ring_color := Color("#acffd4") if float(a.get("recovery",0.0))>0.0 else Color("#ffe083")
+			field.draw_arc(at,r*1.35,0,TAU,32,ring_color,4,true)
+			var caption := _elite_name(int(a.art))
+			field.draw_string_outline(ThemeDB.fallback_font,at+Vector2(-65,-r-24),caption,HORIZONTAL_ALIGNMENT_CENTER,130,16,5,Color("#14202b"))
+			field.draw_string(ThemeDB.fallback_font,at+Vector2(-65,-r-24),caption,HORIZONTAL_ALIGNMENT_CENTER,130,16,ring_color)
+		if kind==1 and int(a.art)==1:
+			field.draw_arc(at,r*1.1,0,TAU,20,Color("#d49aff"),2,true)
+		if kind==3 and float(a.hp)<float(a.max_hp)*0.65:
+			if not reduced and float(a.hp)<float(a.max_hp)*0.30:
+				_fx("smoke",at+Vector2(0,-r*0.65),r*1.45,0.36+0.12*sin(run.elapsed*3.0))
+			field.draw_polyline(PackedVector2Array([at+Vector2(-r*0.6,-r*0.5),at+Vector2(0,-r*0.1),at+Vector2(-r*0.12,r*0.3),at+Vector2(r*0.48,r*0.63)]),Color("#17232c"),5,true)
+		if kind!=5 and (kind > 0 or float(a.hp)<float(a.max_hp)):
+			field.draw_rect(Rect2(at+Vector2(-r,-r-12),Vector2(r*2,5)),Color("#342331"))
+			field.draw_rect(Rect2(at+Vector2(-r,-r-12),Vector2(r*2*clampf(float(a.hp)/float(a.max_hp),0,1),5)),Color("#f18b76") if kind>0 else Color("#81dfb4"))
+		if kind == 0 and run.radius >= r*1.12:
+			field.draw_arc(at,r*1.15,0,TAU,20,Color(0.45,0.95,0.72,0.5),1.5,true)
+	for shot in run.shots:
+		var at: Vector2 = shot.p
+		var shot_color := Color("#ff974f") if shot.get("boss",false) else Color("#ed85ff")
+		field.draw_line(at-Vector2(shot.v).normalized()*20,at,shot_color,5,true)
+		field.draw_circle(at,7,shot_color.lightened(0.45))
+		if not reduced and not shot.get("boss",false):
+			_fx_direction("plasma",at,Vector2(shot.v).angle(),34.0)
+	_light(run.pos,run.radius*5.0,Color("#70e7db"))
+	field.draw_circle(run.pos,run.radius*1.3,Color(0.12,0.92,0.8,0.13))
+	field.draw_arc(run.pos,run.radius*1.12,0,TAU,40,Color("#82e9ca"),2.5,true)
+	if run.overdrive_left>0:
+		if not reduced:
+			_fx("overdrive",run.pos,run.radius*4.4,0.75)
+		field.draw_circle(run.pos,run.radius*1.7,Color(0.9,0.46,1.0,0.20))
+		field.draw_arc(run.pos,run.radius*1.6,run.elapsed*4.0,run.elapsed*4.0+TAU*0.82,36,Color("#edb2ff"),5,true)
+	if run.orbit_blades:
+		var cyclone: bool = run.has_fusion(Rules.FUSION_CYCLONE)
+		var blades := 5 if cyclone else 3
+		for i in range(blades):
+			var angle := run.elapsed*(6.0 if cyclone else 4.0)+float(i)*TAU/float(blades)
+			var at := run.pos+Vector2.from_angle(angle)*(run.radius+(84.0 if cyclone else 44.0))
+			if not reduced:
+				_fx_direction("orbit",at,angle+PI*0.5,50.0)
+			field.draw_circle(at,10.0,Color("#95f5ff"))
+			field.draw_line(at-Vector2.from_angle(angle)*12,at+Vector2.from_angle(angle)*12,Color("#fff5d5"),5,true)
+	if run.dash_time>0 and not reduced:
+		_fx_direction("exhaust",run.pos-run.dash_dir*run.radius*1.8,run.dash_dir.angle()+PI,run.radius*2.7,0.8)
+	var hero_texture: Texture2D = form_art[run.form-1] if run.form>0 and run.form<=form_art.size() else player_art
+	var animated := false
+	if run.form==2 and run.dash_time>0 and not dash_frames.is_empty():
+		hero_texture = dash_frames[mini(3,int((0.22-run.dash_time)*18.0))]
+		animated = true
+	elif run.form==2 and player_moving and not run_frames.is_empty():
+		hero_texture = run_frames[int(run.elapsed*12.0)%run_frames.size()]
+		animated = true
+	if animated and hero_texture!=null:
+		field.draw_set_transform(camera+run.pos*zoom,0,Vector2(player_facing*zoom,zoom))
+		_sprite(hero_texture,Vector2.ZERO,run.radius*2.8)
+		field.draw_set_transform(camera,0,Vector2.ONE*zoom)
+	else:
+		# Procedural motion for all four forms, without borrowing another form's frames.
+		var bob := sin(run.elapsed*15.0)*3.0 if player_moving and run.running and not reduced else 0.0
+		var tilt := sin(run.elapsed*7.5)*0.035*player_facing if player_moving and not reduced else 0.0
+		if run.dash_time>0 and not reduced:
+			tilt = player_facing*0.15
+			for i in range(3,0,-1):
+				_sprite(hero_texture,run.pos-run.dash_dir*float(i)*18.0,run.radius*2.8,Color(0.55,0.86,1.0,0.10*float(4-i)))
+		field.draw_set_transform(camera+(run.pos+Vector2(0,bob))*zoom,tilt,Vector2(player_facing*zoom,zoom))
+		_sprite(hero_texture,Vector2.ZERO,run.radius*2.8)
+		field.draw_set_transform(camera,0,Vector2.ONE*zoom)
+	for e in visuals:
+		var alpha := clampf(float(e.life)/0.32,0,1)
+		var at: Vector2 = e.p
+		var extent: float = e.r
+		if int(e.kind)==7:
+			var font := ThemeDB.fallback_font
+			var label := str(roundi(extent))
+			var label_at := at+Vector2(-10,-34-(0.65-float(e.life))*55)
+			field.draw_string_outline(font,label_at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,22,5,Color(0.05,0.1,0.17,clampf(float(e.life)/0.65,0,1)))
+			field.draw_string(font,label_at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color(1.0,0.86,0.48,clampf(float(e.life)/0.65,0,1)))
+		elif int(e.kind)==4:
+			var from: Vector2 = e.from
+			var line: PackedVector2Array = [from,from.lerp(at,0.33)+Vector2(8,-12),from.lerp(at,0.66)+Vector2(-8,12),at]
+			field.draw_polyline(line,Color(0.75,0.7,1.0,alpha),6,true)
+			if e.get("fx","") in ["orbit","cyclone"]:
+				_fx("orbit",at,75.0 if e.get("fx","")=="cyclone" else 55.0,alpha)
+			elif e.get("fx","")=="dash":
+				_fx_direction("exhaust",from,(from-at).angle(),80.0,alpha)
+			else:
+				_fx_direction("lightning",(from+at)*0.5,(at-from).angle(),minf(from.distance_to(at),180.0),alpha)
+		elif int(e.kind)==0:
+			field.draw_line(e.from,at,Color(1.0,0.85,0.4,alpha) if e.get("fx","")=="arc" else Color(0.45,0.9,1,alpha),6 if e.get("fx","")=="arc" else 4,true)
+			if not reduced:
+				var origin: Vector2 = e.from
+				var heading := (at-origin).angle()
+				_fx_direction("plasma",origin.lerp(at,1.0-alpha),heading,42.0,alpha)
+				_fx_direction("muzzle",origin,heading,36.0,alpha)
+		elif int(e.kind)==9:
+			field.draw_arc(at,extent*(1.1-alpha*0.45),0,TAU,48,Color(1.0,0.67,0.22,alpha),18,true)
+			field.draw_arc(at,90.0,0,TAU,48,Color(0.6,1.0,0.75,alpha),4,true)
+			_fx("shockwave",at,extent*2.0,alpha*0.65)
+		elif int(e.kind)==8:
+			field.draw_line(e.from,at,Color(0.69,0.35,1.0,alpha*0.5),50,true)
+			field.draw_line(e.from,at,Color(0.9,0.92,1.0,alpha),10,true)
+		elif int(e.kind)==6:
+			if e.get("fx","")=="meteor":
+				_fx("meteor_impact",at,extent*2.0,alpha)
+			else:
+				var origin: Vector2 = e.from
+				_fx_direction("rocket",origin.lerp(at,1.0-alpha),(at-origin).angle(),68.0,alpha)
+				_fx("explosion_large",at,extent*2.0,1.0-alpha)
+			_sprite(impact_art,at,extent*1.4,Color(1.0,0.65,0.3,alpha*0.5))
+		elif int(e.kind)==5:
+			field.draw_arc(at,extent*(1.15-alpha*0.5),0,TAU,32,Color(1.0,0.83,0.32,alpha),6,true)
+			_fx("levelup",at,extent*1.4,alpha)
+		elif int(e.kind)==2:
+			if e.get("fx","")=="pulse":
+				_fx("pulse",at,extent*2.0,alpha*0.85)
+			elif not blast_frames.is_empty():
+				var index := clampi(int((0.65-float(e.life))*18.0),0,11)
+				_sprite(blast_frames[index],at,extent*2.0)
+			field.draw_arc(at,extent*(1.15-alpha*0.7),0,TAU,48,Color(0.5,0.95,1,alpha),5,true)
+		else:
+			_sprite(impact_art,at,extent*2.0,Color(1,0.8,0.6,alpha))
+			_fx("sparks" if int(e.kind)==1 else "critical",at,extent*1.6,alpha)
+	for puff in smoke_puffs:
+		var ratio := clampf(float(puff.life)/float(puff.max_life),0,1)
+		_fx("smoke",puff.p,float(puff.r)*(1.2+(1.0-ratio)*1.1),ratio*0.42)
+	for part in debris:
+		var r: float = part.r
+		var center: Vector2 = part.p
+		var alpha := clampf(float(part.life)/0.65,0,1)
+		var points := PackedVector2Array()
+		for k in range(4):
+			points.append(center+Vector2.from_angle(float(part.angle)+k*TAU/4.0)*r)
+		field.draw_colored_polygon(points,Color(part.color,alpha))
+		if not reduced:
+			_fx_direction("debris",center,float(part.angle),r*2.5,alpha*0.8)
+	field.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	if not reduced and vignette_texture!=null:
+		field.draw_texture_rect(vignette_texture,Rect2(Vector2.ZERO,field.size),false)
+	if not reduced and damage_flash>0:
+		field.draw_rect(Rect2(Vector2.ZERO,field.size),Color(1.0,0.18,0.13,damage_flash*0.14))
+	_draw_objective_arrow()
+	_draw_notice()
+	# Round minimap uses a shared coordinate transform, keeping all markers inside its frame.
+	var map_center := Vector2(field.size.x-65,65)
+	field.draw_circle(map_center,52,Color(0.04,0.10,0.15,0.92))
+	field.draw_arc(map_center,50,0,TAU,48,Color("#7194a1"),2,true)
+	for actor in run.actors:
+		if bool(actor.get("elite",false)):
+			field.draw_circle(_minimap_point(actor.p,map_center),4.5,Color("#ffdb68"))
+		elif int(actor.kind) in [2,3,4,5,6]:
+			field.draw_circle(_minimap_point(actor.p,map_center),4.0 if int(actor.kind)==4 else 3.0,Color("#ff785a") if int(actor.kind)==2 else Color("#fff18a") if int(actor.kind)==4 else Color("#dbb171"))
+	for pad in run.repair_pads:
+		field.draw_circle(_minimap_point(pad,map_center),3.0,Color("#84ffc1"))
+	for station in run.stations:
+		if not bool(station.used):
+			var marker := _minimap_point(station.p,map_center)
+			field.draw_rect(Rect2(marker-Vector2(2.5,2.5),Vector2(5,5)),_station_color())
+	field.draw_circle(_minimap_point(run.pos,map_center),3.5,Color("#93ffe3"))
+	_sprite(minimap_art,map_center,124.0)
+	if run.running and run.combo>=3 and combo_art!=null:
+		var combo_at := Vector2(field.size.x-70,136)
+		_sprite(combo_art,combo_at,122.0)
+		var combo_label := "x%d" % run.combo
+		field.draw_string(ThemeDB.fallback_font,combo_at+Vector2(-2,6),combo_label,HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color.WHITE)
+	if pointer != -2:
+		if joystick_base!=null and joystick_knob!=null:
+			_sprite(joystick_base,touch_origin,120,Color(1,1,1,0.72))
+			_sprite(joystick_knob,touch_origin+stick*44,44)
+		else:
+			field.draw_circle(touch_origin,56,Color(0.6,0.85,1,0.16))
+			field.draw_circle(touch_origin+stick*44,20,Color(0.65,0.9,1,0.65))
+
+func _minimap_point(world_point: Vector2, center: Vector2) -> Vector2:
+	return center+(world_point/run.map_size-Vector2(0.5,0.5)).clamp(Vector2(-0.5,-0.5),Vector2(0.5,0.5))*64.0
+
+func _draw_objective_arrow() -> void:
+	var target := Vector2.ZERO
+	var found := false
+	var color := Color("#ffd978")
+	var best_distance := INF
+	for actor in run.actors:
+		if (int(actor.kind) not in [2,4,6] and not bool(actor.get("elite",false))) or float(actor.hp)<=0:
+			continue
+		var distance := run.pos.distance_squared_to(actor.p)
+		if int(actor.kind)==2:
+			distance -= 10000000.0
+		if distance<best_distance:
+			best_distance = distance
+			target = actor.p
+			found = true
+			color = Color("#ff8e69") if int(actor.kind)==2 else Color("#ffdd73")
+	if not found and run.elapsed>=6.0:
+		for station in run.stations:
+			if bool(station.used):
+				continue
+			var distance := run.pos.distance_squared_to(station.p)
+			if distance<best_distance:
+				best_distance = distance
+				target = station.p
+				found = true
+				color = _station_color()
+	if not found:
+		return
+	var screen := target*zoom+camera
+	var bounds := Rect2(Vector2(24,24),field.size-Vector2(48,48))
+	if bounds.has_point(screen):
+		return
+	var direction := (screen-field.size*0.5).normalized()
+	var at := screen.clamp(Vector2(24,24),field.size-Vector2(24,24))
+	var side := direction.orthogonal()
+	field.draw_colored_polygon(PackedVector2Array([at+direction*12.0,at-direction*10.0+side*9.0,at-direction*10.0-side*9.0]),color)

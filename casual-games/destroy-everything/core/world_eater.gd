@@ -1,0 +1,1025 @@
+extends RefCounted
+
+# Fixed arena simulation. Every run starts equal; permanent rewards settle once.
+const Hero = preload("res://core/hero_progress.gd")
+const Career = preload("res://core/eater_career.gd")
+const Pass = preload("res://core/destroyer_pass.gd")
+const MAP = Vector2(1800, 1300)
+const HARBOR_MAP = Vector2(2400,1700)
+var map_size := MAP
+var cargo_destroyed := 0
+var extracted := false
+const LIMIT = 90.0
+const MAX_ACTORS = 100
+var rng := RandomNumberGenerator.new()
+var pos := MAP * 0.5
+var mass := 0
+var hp := 100.0
+var elapsed := 0.0
+var score := 0
+var destroyed := 0
+var kills := 0
+var weapon := 0
+var damage := 18.0
+var speed := 225.0
+var radius := 25.0
+var cooldown := 0.0
+var pulse_cd := 0.0
+var spawn_cd := 1.0
+var dash_cd := 0.0
+var dash_time := 0.0
+var dash_dir := Vector2.RIGHT
+var last_dir := Vector2.RIGHT
+var structures := 0
+var boss_warning := 0.0
+var boss_recover := 0.0
+var boss_attack_cd := 0.0
+var boss_aim := Vector2.ZERO
+var boss_phase := 1
+var boss_pattern := 0
+var boss_cycle := 0
+var boss_origin := Vector2.ZERO
+var boss_health := 0.0
+var boss_max_health := 850.0
+var region := 0
+var expedition := false
+var expedition_pending := false
+var expedition_clears := 0
+var expedition_time := 0.0
+var expedition_elites := 0
+var expedition_stations := 0
+var loadout := 0
+var loadout_applied := false
+var expert := false
+var repair_used := 0
+var repair_pads: Array[Vector2] = []
+var vent_centers: Array[Vector2] = []
+var vent_clock := 0.0
+var vent_damage_cd := 0.0
+var beam_angle := 0.0
+const VENT_RADIUS = 88.0
+const STATION_RADIUS = 68.0
+const STATION_HOLD = 2.0
+var stations: Array[Dictionary] = []
+var station_focus := -1
+var station_contested := false
+var stations_captured := 0
+var vent_shutdown := 0.0
+var cargo_jam := 0.0
+const ELITE_LIMIT = 2
+var elite_spawned := 0
+var elite_kills := 0
+var elite_next := 28.0
+const REGION_NAMES = ["Scrapyard","Reactor Complex","Cargo Harbor"]
+var contract := 0
+var contract_done := false
+var vault_spawned := false
+var vault_opened := false
+var vault_until := 0.0
+var dash_hits: Array[Dictionary] = []
+var shots: Array[Dictionary] = []
+var combo := 0
+var combo_time := 0.0
+var form := 0
+var energy := 0
+var overdrive_left := 0.0
+var orbit_blades := false
+var rocket_launcher := false
+const FUSION_ARC = 1
+const FUSION_SIEGE = 2
+const FUSION_CYCLONE = 4
+var fusions := 0
+var orbit_cd := 0.0
+var rocket_cd := 0.0
+var event_type := 0
+var event_started := false
+var event_left := 0.0
+var meteor_cd := 0.0
+var meteors: Array[Dictionary] = []
+const FORM_THRESHOLDS = [20,50,90]
+const CONTRACT_GOALS = [3,20,8,3,3]
+var choosing := false
+var next_upgrade := 12
+var offers: Array[int] = []
+var running := false
+var won := false
+var boss_spawned := false
+var settled := false
+var actors: Array[Dictionary] = []
+var events: Array[Dictionary] = []
+const UPGRADES = ["Plasma spread", "Chain lightning", "Heavy rounds", "Repair +40 HP", "Turbo engine", "Pulse recharge"]
+
+func start(seed_value: int, region_id: int = 0) -> void:
+	rng.seed = seed_value
+	region = clampi(region_id,0,2)
+	map_size = HARBOR_MAP if region==2 else MAP
+	cargo_destroyed = 0
+	extracted = false
+	expedition = false
+	expedition_pending = false
+	expedition_clears = 0
+	expedition_time = 0.0
+	expedition_elites = 0
+	expedition_stations = 0
+	loadout = 0
+	loadout_applied = false
+	expert = false
+	repair_used = 0
+	repair_pads.clear()
+	vent_centers.clear()
+	vent_clock = 0.0
+	vent_damage_cd = 0.0
+	station_focus = -1
+	station_contested = false
+	stations_captured = 0
+	vent_shutdown = 0.0
+	cargo_jam = 0.0
+	elite_spawned = 0
+	elite_kills = 0
+	elite_next = 28.0
+	stations.clear()
+	var station_sites: Array[Vector2] = []
+	match region:
+		0: station_sites.assign([Vector2(420,650),Vector2(1380,650)])
+		1: station_sites.assign([Vector2(550,360),Vector2(1250,940)])
+		2: station_sites.assign([Vector2(850,420),Vector2(1550,1280)])
+	for site in station_sites:
+		stations.append({"p":site,"progress":0.0,"used":false})
+	beam_angle = 0.0
+	pos = map_size * 0.5
+	mass = 0
+	hp = 100.0
+	elapsed = 0.0
+	score = 0
+	destroyed = 0
+	kills = 0
+	weapon = 0
+	damage = 18.0
+	speed = 225.0
+	radius = 25.0
+	cooldown = 0.0
+	pulse_cd = 0.0
+	spawn_cd = 1.0
+	dash_cd = 0.0
+	dash_time = 0.0
+	dash_dir = Vector2.RIGHT
+	last_dir = Vector2.RIGHT
+	structures = 0
+	boss_warning = 0.0
+	boss_recover = 0.0
+	boss_attack_cd = 2.0
+	boss_aim = Vector2.ZERO
+	boss_phase = 1
+	boss_pattern = 0
+	boss_cycle = 0
+	boss_origin = Vector2.ZERO
+	boss_health = 0.0
+	boss_max_health = 850.0
+	contract = rng.randi_range(0,2) if region==0 else rng.randi_range(0,3) if region==1 else 4
+	contract_done = false
+	vault_spawned = false
+	vault_opened = false
+	vault_until = 0.0
+	dash_hits.clear()
+	shots.clear()
+	combo = 0
+	combo_time = 0.0
+	form = 0
+	energy = 0
+	overdrive_left = 0.0
+	orbit_blades = false
+	rocket_launcher = false
+	fusions = 0
+	orbit_cd = 0.0
+	rocket_cd = 0.0
+	event_type = rng.randi_range(0,1)
+	event_started = false
+	event_left = 0.0
+	meteor_cd = 0.0
+	meteors.clear()
+	choosing = false
+	next_upgrade = 12
+	offers.clear()
+	running = true
+	won = false
+	boss_spawned = false
+	settled = false
+	actors.clear()
+	events.clear()
+	for i in range(72 if region==2 else 60):
+		var at := Vector2(rng.randf_range(70, map_size.x - 70), rng.randf_range(70, map_size.y - 70))
+		if at.distance_to(pos) < 120:
+			at.x = 100
+		var size := rng.randf_range(13, 37)
+		add_actor(at, size, size * 1.4, 0, i % 12)
+	# Larger structures form landmarks, rather than a uniform scattering of icons.
+	for i in range(8 if region==2 else 6):
+		var landmark := Vector2(280 + (i % 3) * 620, 250 + int(i / 3) * 800) if region==0 else Vector2(350+float(i%2)*1100,220+float(int(i/2))*430)
+		if region==2:
+			landmark = Vector2(300+float(i%4)*600,260+float(int(i/4))*1180)
+		add_actor(landmark,58.0+float(i%3)*7.0,115.0+float(i%3)*35.0+(55.0 if region==2 else 35.0 if region==1 else 0.0),3,i%3)
+	if region==1:
+		repair_pads.assign([Vector2(650,210),Vector2(1150,1090),Vector2(900,825)])
+		vent_centers.assign([Vector2(900,300),Vector2(520,650),Vector2(1280,650),Vector2(900,1000)])
+	if region==2:
+		for i in range(4):
+			add_actor(Vector2(400+float(i%2)*1400,580+float(int(i/2))*540),34.0,115.0,6,i%2)
+	# Starter objects nearby: immediate active destruction.
+	for i in range(5):
+		add_actor(pos + Vector2.from_angle(float(i) * TAU / 5.0) * 100, 14, 14, 0, i)
+
+func apply_expert(profile: Dictionary) -> bool:
+	if not running or elapsed>0.0 or expedition or expert or not Career.expert_unlocked(profile,region):
+		return false
+	expert = true
+	return true
+
+func apply_loadout(id: int, profile: Dictionary) -> bool:
+	if not running or elapsed>0.0 or loadout_applied or not Career.unlocked(profile,id):
+		return false
+	loadout = id
+	loadout_applied = true
+	match id:
+		1:
+			speed += 40.0
+			damage -= 3.0
+		2:
+			damage += 10.0
+			speed -= 35.0
+		3:
+			orbit_blades = true
+			damage -= 5.0
+	return true
+
+func start_expedition(seed_value: int) -> void:
+	start(seed_value,0)
+	expedition = true
+
+func advance_expedition(choice: int) -> bool:
+	if not expedition or not expedition_pending or running or settled or hp<=0 or choice<0 or choice>2:
+		return false
+	# Carry the entire earned build to the next arena. Reset local threats and mission clocks.
+	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions}
+	var seed_value := rng.randi()
+	var next_region := region+1
+	start(seed_value,next_region)
+	expedition = true
+	expedition_clears = int(carry.clears)
+	expedition_time = float(carry.time)
+	expedition_elites = int(carry.elites)
+	expedition_stations = int(carry.stations)
+	loadout = int(carry.kit)
+	loadout_applied = bool(carry.kit_applied)
+	mass = int(carry.mass)
+	hp = float(carry.hp)
+	score = int(carry.score)
+	weapon = int(carry.weapon)
+	damage = float(carry.damage)
+	speed = float(carry.speed)
+	radius = float(carry.radius)
+	form = int(carry.form)
+	energy = int(carry.energy)
+	orbit_blades = bool(carry.orbit)
+	rocket_launcher = bool(carry.rocket)
+	fusions = int(carry.fusions)
+	next_upgrade = int(carry.next_upgrade)
+	match choice:
+		0: hp = minf(100.0,hp+40.0)
+		1: damage += 12.0
+		2: speed += 38.0
+	_event(pos,140.0,5)
+	return true
+
+func extract_expedition() -> bool:
+	if not expedition_pending or running or settled or hp<=0:
+		return false
+	expedition_pending = false
+	extracted = true
+	return true
+
+func add_actor(at: Vector2, extent: float, health: float, kind: int, art: int = 0) -> void:
+	if actors.size() >= MAX_ACTORS or (kind != 2 and actors.size() >= MAX_ACTORS - 1):
+		return
+	var actual_health := health*(1.4 if expert and kind in [1,2] else 1.0)
+	actors.append({"p":at, "v":Vector2.ZERO, "r":extent, "hp":actual_health, "max_hp":actual_health, "kind":kind, "art":art, "attack":0.0})
+
+func _event(at: Vector2, extent: float, kind: int, origin: Vector2 = Vector2.ZERO, fx: String = "") -> void:
+	if events.size() >= 48:
+		events.pop_front()
+	events.append({"p":at,"r":extent,"kind":kind,"from":origin,"fx":fx})
+
+func _spawn_enemy(boss: bool = false) -> void:
+	var at := pos + Vector2.from_angle(rng.randf_range(0, TAU)) * 430.0
+	at = at.clamp(Vector2(50,50), map_size - Vector2(50,50))
+	var subtype := 0 if elapsed<8.0 else rng.randi_range(0,2)
+	add_actor(at,52.0 if boss else (27.0 if subtype==2 else 20.0),(1450.0 if region==2 else 1000.0 if region==1 else 850.0) if boss else (70.0 if subtype==2 else 38.0)+elapsed*0.7,2 if boss else 1,subtype)
+
+func _elite_spawn_tick() -> void:
+	if elapsed<elite_next or elite_spawned>=ELITE_LIMIT or boss_spawned or actors.size()>=MAX_ACTORS-1:
+		return
+	if actors.any(func(a: Dictionary) -> bool: return bool(a.get("elite",false)) and float(a.hp)>0):
+		return
+	var at := (pos+Vector2.from_angle(rng.randf_range(0,TAU))*350.0).clamp(Vector2(70,70),map_size-Vector2(70,70))
+	var subtype := (region+elite_spawned)%3
+	var health := [165.0,145.0,220.0]
+	add_actor(at,36.0 if subtype==2 else 29.0,float(health[subtype]),1,subtype)
+	var unit: Dictionary = actors[-1]
+	unit.elite = true
+	unit.warning = 0.0
+	unit.recovery = 0.0
+	unit.aim = at
+	unit.attack = 1.0
+	elite_spawned += 1
+	elite_next = elapsed+24.0
+	_event(at,120.0,5,Vector2.ZERO,"elite_spawn")
+
+func _elite_tick(a: Dictionary,dt: float) -> void:
+	var offset: Vector2 = pos-Vector2(a.p)
+	var distance := offset.length()
+	var subtype: int = a.art
+	a.attack = maxf(0.0,float(a.attack)-dt)
+	if float(a.recovery)>0.0:
+		a.recovery = maxf(0.0,float(a.recovery)-dt)
+		return
+	if float(a.warning)>0.0:
+		a.warning = maxf(0.0,float(a.warning)-dt)
+		if float(a.warning)>0.0:
+			return
+		var origin: Vector2 = a.p
+		var aim: Vector2 = a.aim
+		match subtype:
+			0:
+				var end := (origin+(aim-origin).normalized()*minf(300.0,origin.distance_to(aim)+55.0)).clamp(Vector2(30,30),map_size-Vector2(30,30))
+				if pos.distance_to(Geometry2D.get_closest_point_to_segment(pos,origin,end))<radius+24.0 and dash_time<=0:
+					hp = maxf(0.0,hp-18.0)
+					_event(pos,radius*2.0,3)
+				a.p = end
+				_event(end,75.0,4,origin,"dash")
+			1:
+				var angle := (aim-origin).angle()
+				for i in range(5):
+					if shots.size()>=40:
+						break
+					var direction := Vector2.from_angle(angle+float(i-2)*0.20)
+					shots.append({"p":origin+direction*28.0,"v":direction*315.0,"life":1.8,"damage":12.0})
+				_event(origin,60.0,5,Vector2.ZERO,"elite_volley")
+			2:
+				if pos.distance_to(origin)<120.0+radius*0.3 and dash_time<=0:
+					hp = maxf(0.0,hp-22.0)
+					_event(pos,radius*2.0,3)
+				_event(origin,120.0,2)
+		a.recovery = 1.15
+		a.attack = 2.8
+		return
+	var reach := 310.0 if subtype==0 else 360.0 if subtype==1 else 140.0
+	if distance<reach and float(a.attack)<=0.0:
+		a.aim = pos
+		a.warning = 0.85
+		a.v = Vector2.ZERO
+		return
+	var pace := 145.0 if subtype==0 else 95.0 if subtype==1 else 80.0
+	var move := 1.0
+	if subtype==1:
+		move = 1.0 if distance>270.0 else -1.0 if distance<190.0 else 0.0
+	a.p += offset.normalized()*move*pace*dt
+
+func _kill(index: int) -> void:
+	var a: Dictionary = actors[index]
+	actors.remove_at(index)
+	_event(a.p, float(a.r) * 2.0, 1)
+	combo = mini(30,combo+1)
+	combo_time = 2.8
+	score += combo*5
+	energy = mini(100,energy+(18 if int(a.kind) in [2,3,4] else 10))
+	if int(a.kind)==6:
+		cargo_destroyed += 1
+		destroyed += 1
+		mass += 7
+		score += 450
+		energy = mini(100,energy+20)
+		hp = minf(100.0,hp+10.0)
+		_event(a.p,110,5)
+	elif int(a.kind)==5:
+		score += 150
+		mass += 4
+		hp = minf(100.0,hp+8.0)
+		_event(a.p,70,5)
+	elif int(a.kind)==4:
+		vault_opened = true
+		vault_until = 0.0
+		score += 900
+		mass += 8
+		hp = minf(100.0,hp+25.0)
+		_event(a.p,150,5)
+	elif int(a.kind) == 3:
+		structures += 1
+		destroyed += 1
+		mass += 5
+		score += 250
+		_event(a.p,float(a.r)*2.8,2)
+		# Break the building into four physical-moving, collectible chunks.
+		for k in range(4):
+			var direction := Vector2.from_angle(float(k)*TAU/4.0+0.6)
+			var previous_count := actors.size()
+			add_actor(Vector2(a.p)+direction*float(a.r)*0.45,17.0,12.0,0,10+k%2)
+			if actors.size()>previous_count:
+				actors[-1].v = direction*250.0
+	elif int(a.kind) == 0:
+		destroyed += 1
+		mass += 1 if float(a.r) < 23 else 3
+		score += 20 + int(a.r)
+		# Explosive barrels push and damage nearby actors.
+		if int(a.art) == 3:
+			for other in actors:
+				var offset: Vector2 = other.p - a.p
+				if int(other.kind)!=5 and offset.length() < 140:
+					other.hp -= 30.0
+					other.v += offset.normalized() * 240
+			_event(a.p, 145, 2)
+	else:
+		kills += 1
+		mass += 3
+		score += 140 if int(a.kind) == 1 else 2500
+		if bool(a.get("elite",false)):
+			elite_kills += 1
+			mass += 5
+			score += 650
+			energy = mini(100,energy+25)
+			hp = minf(100.0,hp+12.0)
+			_event(a.p,110.0,5,Vector2.ZERO,"elite_defeated")
+		if int(a.kind) == 2:
+			boss_health = 0.0
+			boss_warning = 0.0
+			boss_recover = 0.0
+			if expedition:
+				expedition_clears += 1
+				expedition_pending = region<2 and hp>0
+			won = not expedition or (region==2 and expedition_clears==3)
+			running = false
+	_grow()
+
+func _grow() -> void:
+	radius = minf(110.0,25.0+sqrt(float(mass))*4.2)
+	while form<FORM_THRESHOLDS.size() and mass>=int(FORM_THRESHOLDS[form]):
+		form += 1
+		damage += 8.0
+		hp = minf(100.0,hp+15.0)
+		_event(pos,radius*3.0,5)
+
+func activate_overdrive() -> bool:
+	if not running or choosing or energy<100 or overdrive_left>0.0:
+		return false
+	energy = 0
+	overdrive_left = 6.0
+	dash_cd = 0.0
+	pulse_cd = 0.0
+	_event(pos,radius*3.0,5)
+	return true
+
+func has_fusion(flag: int) -> bool:
+	return (fusions & flag)!=0
+
+func available_fusions() -> Array[int]:
+	var result: Array[int] = []
+	if (weapon & 3)==3 and not has_fusion(FUSION_ARC):
+		result.append(8)
+	if rocket_launcher and (weapon & 1)!=0 and not has_fusion(FUSION_SIEGE):
+		result.append(9)
+	if orbit_blades and (weapon & 2)!=0 and not has_fusion(FUSION_CYCLONE):
+		result.append(10)
+	return result
+
+func _aux_weapons(dt: float) -> void:
+	orbit_cd -= dt
+	rocket_cd -= dt
+	if orbit_blades and orbit_cd<=0.0:
+		var cyclone := has_fusion(FUSION_CYCLONE)
+		orbit_cd = 0.32 if cyclone else 0.45
+		for a in actors:
+			if int(a.kind)!=5 and float(a.hp)>0 and pos.distance_to(a.p)<radius+(105.0 if cyclone else 65.0)+float(a.r)*0.4:
+				_damage_actor(a,damage*(0.90 if cyclone else 0.7))
+				_event(a.p,40 if cyclone else 30,4,pos,"cyclone" if cyclone else "orbit")
+	if rocket_launcher and rocket_cd<=0.0:
+		var siege := has_fusion(FUSION_SIEGE)
+		rocket_cd = 1.8 if siege else 2.2
+		var target := Vector2.ZERO
+		var found := false
+		var nearest := 450.0 if siege else 370.0
+		for a in actors:
+			if int(a.kind)==5 or float(a.hp)<=0:
+				continue
+			var distance := pos.distance_to(a.p)
+			if distance<nearest:
+				nearest = distance
+				target = a.p
+				found = true
+		if found:
+			var blast_radius := 155.0 if siege else 110.0
+			_event(target,blast_radius,6,pos,"siege" if siege else "rocket")
+			for a in actors:
+				if int(a.kind)!=5 and float(a.hp)>0 and target.distance_to(a.p)<blast_radius:
+					_damage_actor(a,damage*(1.9 if siege else 1.35)*(1.25 if siege and int(a.kind) in [2,3,6] else 1.0))
+
+func _world_event(dt: float) -> void:
+	if not event_started and elapsed>=24.0 and elapsed<40.0:
+		event_started = true
+		event_left = 10.0
+		meteor_cd = 0.0
+		if event_type==1:
+			for i in range(6):
+				var at := (pos+Vector2.from_angle(float(i)*TAU/6.0)*240.0).clamp(Vector2(50,50),map_size-Vector2(50,50))
+				add_actor(at,16.0,1.0,5,i)
+	if event_left>0.0:
+		event_left = maxf(0.0,event_left-dt)
+		meteor_cd -= dt
+		if event_type==0 and meteor_cd<=0.0 and meteors.size()<8:
+			var at := (pos+Vector2.from_angle(rng.randf_range(0.0,TAU))*rng.randf_range(90.0,250.0)).clamp(Vector2(60,60),map_size-Vector2(60,60))
+			meteors.append({"p":at,"left":1.1})
+			meteor_cd = 0.85
+		if event_left<=0.0 and event_type==1:
+			for i in range(actors.size()-1,-1,-1):
+				if int(actors[i].kind)==5:
+					actors.remove_at(i)
+	for i in range(meteors.size()-1,-1,-1):
+		var meteor: Dictionary = meteors[i]
+		meteor.left -= dt
+		if float(meteor.left)>0:
+			continue
+		var at: Vector2 = meteor.p
+		for a in actors:
+			if int(a.kind)!=5 and float(a.hp)>0 and at.distance_to(a.p)<125.0:
+				_damage_actor(a,110.0)
+		if pos.distance_to(at)<125.0+radius*0.25 and dash_time<=0:
+			hp = maxf(0.0,hp-18.0)
+		_event(at,130,6,at-Vector2(65,180),"meteor")
+		meteors.remove_at(i)
+
+func _attack() -> void:
+	var candidates: Array[int] = []
+	for i in range(actors.size()):
+		var a: Dictionary = actors[i]
+		if int(a.kind)!=5 and float(a.hp)>0 and pos.distance_to(a.p) < 220.0 + radius:
+			candidates.append(i)
+	if candidates.is_empty():
+		return
+	candidates.sort_custom(func(a: int,b: int) -> bool:
+		var aa: Dictionary = actors[a]
+		var bb: Dictionary = actors[b]
+		return pos.distance_squared_to(aa.p) - (4500.0 if int(aa.kind) in [1,2] else 0.0) < pos.distance_squared_to(bb.p) - (4500.0 if int(bb.kind) in [1,2] else 0.0))
+	var arc := has_fusion(FUSION_ARC)
+	var count := mini(candidates.size(), 4 if arc else 3 if (weapon & 1)!=0 else 1)
+	var origin := pos
+	var arc_hit: Array[int] = []
+	# Direct plasma targets are reserved first, so evolved arcs seek new targets.
+	if arc:
+		for i in range(count):
+			arc_hit.append(candidates[i])
+	for i in range(count):
+		var target_index: int = candidates[i]
+		var a: Dictionary = actors[target_index]
+		if float(a.hp)<=0:
+			continue
+		_damage_actor(a,damage * (0.95 if arc else 0.75 if (weapon & 1)!=0 else 1.0))
+		_event(a.p,42 if arc else 36,0,origin,"arc" if arc else "")
+		if (weapon & 2)!=0:
+			var visited: Array[int] = [target_index]
+			for jump in range(3 if arc else 2):
+				var nearest := -1
+				var distance := pow(200.0 if arc else 155.0,2)
+				for j in range(actors.size()):
+					if visited.has(j) or (arc and arc_hit.has(j)) or int(actors[j].kind)==5 or float(actors[j].hp)<=0:
+						continue
+					var d := Vector2(actors[j].p).distance_squared_to(a.p)
+					if d < distance:
+						distance = d
+						nearest = j
+				if nearest < 0:
+					break
+				var other: Dictionary = actors[nearest]
+				_damage_actor(other,damage*(0.85 if arc else 0.7))
+				_event(other.p,46 if arc else 36,4,a.p,"arc" if arc else "")
+				a = other
+				visited.append(nearest)
+				if arc:
+					arc_hit.append(nearest)
+
+func _damage_actor(a: Dictionary, amount: float) -> void:
+	var mitigation := (0.45 if boss_warning>0 else 1.65 if boss_recover>0 else 1.0) if int(a.kind)==2 else 1.0
+	if bool(a.get("elite",false)) and int(a.art)==2:
+		mitigation = 1.5 if float(a.get("recovery",0.0))>0.0 else 0.65
+	var actual := amount*mitigation*(2.0 if overdrive_left>0.0 else 1.0)
+	a.hp -= actual
+	if int(a.kind) in [1,2,3,4] and events.size()<38:
+		events.append({"p":a.p,"r":actual,"kind":7,"from":Vector2.ZERO})
+	if int(a.kind) not in [3,4] and not bool(a.get("elite",false)):
+		a.v += (Vector2(a.p)-pos).normalized()*100.0
+
+func dash() -> bool:
+	if not running or choosing or dash_cd > 0:
+		return false
+	dash_cd = 3.5
+	dash_time = 0.22
+	dash_dir = last_dir
+	dash_hits.clear()
+	_event(pos,radius*1.6,4,pos-dash_dir*90.0,"dash")
+	return true
+
+func _move_player(dt: float, direction: Vector2) -> void:
+	if direction.length_squared()>0.05:
+		last_dir = direction.normalized()
+	var movement := dash_dir*760.0 if dash_time>0 else direction.limit_length(1.0)*speed
+	var target := (pos+movement*dt).clamp(Vector2(radius,radius),map_size-Vector2(radius,radius))
+	# Walls are solid until demolished. Sliding axes avoid sticky corner collisions.
+	for a in actors:
+		if int(a.kind)!=3 or float(a.hp)<=0:
+			continue
+		var distance := radius+float(a.r)*0.72
+		var center: Vector2 = a.p
+		if target.distance_to(center)<distance and target.distance_to(center)<pos.distance_to(center):
+			var slide := Vector2(target.x,pos.y)
+			if slide.distance_to(center)>=distance:
+				target = slide
+			else:
+				slide = Vector2(pos.x,target.y)
+				target = slide if slide.distance_to(center)>=distance else pos
+	pos = target
+	if dash_time>0:
+		for a in actors:
+			if int(a.kind)==5 or float(a.hp)<=0 or dash_hits.has(a):
+				continue
+			if pos.distance_to(a.p)<radius+float(a.r)*0.85+24.0:
+				dash_hits.append(a)
+				_damage_actor(a,65.0+mass*0.4)
+				_event(a.p,float(a.r)*2.0,2)
+
+func contract_progress() -> int:
+	match contract:
+		0: return structures
+		1: return destroyed
+		2: return kills
+		3: return repair_used
+		_: return cargo_destroyed
+
+func _contract_tick() -> void:
+	if not contract_done and contract_progress()>=int(CONTRACT_GOALS[contract]):
+		contract_done = true
+		score += 600
+		hp = minf(100.0,hp+20.0)
+		pulse_cd = 0.0
+		_event(pos,130,5)
+
+func _vault_tick() -> void:
+	if not vault_spawned and elapsed>=15.0 and actors.size()<MAX_ACTORS-1:
+		var at := (pos+Vector2.from_angle(rng.randf_range(0,TAU))*330.0).clamp(Vector2(100,100),map_size-Vector2(100,100))
+		add_actor(at,35.0,155.0,4)
+		vault_spawned = true
+		vault_until = elapsed+20.0
+		_event(at,100,5)
+	if vault_spawned and not vault_opened and vault_until>0 and elapsed>=vault_until:
+		for i in range(actors.size()-1,-1,-1):
+			if int(actors[i].kind)==4:
+				actors.remove_at(i)
+		vault_until = 0.0
+
+func _enemy_tick(a: Dictionary,dt: float) -> void:
+	if bool(a.get("elite",false)):
+		_elite_tick(a,dt)
+		return
+	var offset: Vector2 = pos-Vector2(a.p)
+	var distance := offset.length()
+	var subtype: int = a.art
+	a.attack = maxf(0.0,float(a.attack)-dt)
+	if subtype==1:
+		# Ranged units keep their distance and fire dodgeable projectiles.
+		var move := 1.0 if distance>270.0 else -1.0 if distance<180.0 else 0.0
+		a.p += offset.normalized()*move*110.0*dt
+		if distance<360.0 and float(a.attack)<=0 and shots.size()<40:
+			shots.append({"p":a.p,"v":offset.normalized()*285.0,"life":1.65})
+			a.attack = 1.8
+			_event(a.p,32,5)
+	else:
+		var pace := 165.0 if subtype==0 else 78.0
+		a.p += offset.normalized()*(pace+elapsed*0.4)*dt
+		if distance<radius+float(a.r) and float(a.attack)<=0 and dash_time<=0:
+			hp = maxf(0.0,hp-(14.0 if subtype==2 else 7.0))
+			a.attack = 0.95
+			_event(pos,radius*2.0,3)
+
+func _tick_shots(dt: float) -> void:
+	for i in range(shots.size()-1,-1,-1):
+		var shot: Dictionary = shots[i]
+		var before: Vector2 = shot.p
+		shot.p += Vector2(shot.v)*dt
+		shot.life -= dt
+		var closest := Geometry2D.get_closest_point_to_segment(pos,before,shot.p)
+		if closest.distance_to(pos)<radius+6.0:
+			if dash_time<=0:
+				hp = maxf(0.0,hp-float(shot.get("damage",11.0)))
+				_event(pos,radius*2.0,3)
+			shots.remove_at(i)
+		elif float(shot.life)<=0:
+			shots.remove_at(i)
+
+func _station_tick(dt: float) -> void:
+	vent_shutdown = maxf(0.0,vent_shutdown-dt)
+	cargo_jam = maxf(0.0,cargo_jam-dt)
+	station_focus = -1
+	station_contested = false
+	if elapsed<6.0:
+		return
+	for i in range(stations.size()):
+		var station: Dictionary = stations[i]
+		if bool(station.used):
+			continue
+		var inside := pos.distance_to(station.p)<=STATION_RADIUS
+		if not inside:
+			station.progress = maxf(0.0,float(station.progress)-dt*0.75)
+			continue
+		station_focus = i
+		for a in actors:
+			if int(a.kind) in [1,2] and float(a.hp)>0.0 and Vector2(a.p).distance_to(station.p)<STATION_RADIUS+35.0:
+				station_contested = true
+				break
+		if station_contested:
+			continue
+		station.progress = minf(STATION_HOLD,float(station.progress)+dt)
+		if float(station.progress)+0.00001>=STATION_HOLD:
+			station.used = true
+			stations_captured += 1
+			score += 250
+			match region:
+				0:
+					damage += 6.0
+					energy = mini(100,energy+20)
+				1:
+					vent_shutdown = 12.0
+					energy = mini(100,energy+35)
+				2:
+					cargo_jam = 14.0
+					hp = minf(100.0,hp+20.0)
+			_event(station.p,100.0,5,Vector2.ZERO,"station")
+			station_focus = -1
+
+func _region_tick(dt: float) -> void:
+	if region!=1:
+		return
+	vent_clock = fposmod(vent_clock+dt,5.0)
+	vent_damage_cd = maxf(0.0,vent_damage_cd-dt)
+	for i in range(repair_pads.size()-1,-1,-1):
+		if pos.distance_to(repair_pads[i])<radius+24.0:
+			_event(repair_pads[i],70.0,5)
+			repair_pads.remove_at(i)
+			repair_used += 1
+			hp = minf(100.0,hp+25.0)
+			energy = mini(100,energy+20)
+			score += 150
+	if vent_shutdown<=0.0 and vent_clock>=3.0 and vent_damage_cd<=0.0 and dash_time<=0.0:
+		for at in vent_centers:
+			if pos.distance_to(at)<VENT_RADIUS+radius*0.25:
+				hp = maxf(0.0,hp-9.0)
+				vent_damage_cd = 0.75
+				_event(pos,radius*2.0,3)
+				break
+
+func _beam_hits(at: Vector2, origin: Vector2, angle: float, width: float = 25.0) -> bool:
+	var relative := at-origin
+	var forward := Vector2.from_angle(angle)
+	return absf(relative.cross(forward))<width+radius*0.25 and absf(relative.dot(forward))<650.0
+
+func _boss_tick(a: Dictionary, dt: float) -> void:
+	boss_max_health = float(a.max_hp)
+	boss_health = maxf(0.0,float(a.hp))
+	var fraction := boss_health/maxf(1.0,boss_max_health)
+	var next_phase := 3 if fraction<=0.30 else 2 if fraction<=0.65 else 1
+	if next_phase>boss_phase:
+		boss_phase = next_phase
+		_event(a.p,160.0,5)
+	if boss_warning>0:
+		boss_warning = maxf(0.0,boss_warning-dt)
+		if boss_warning<=0:
+			if boss_pattern in [5,6]:
+				var distance := pos.distance_to(boss_origin)
+				if distance>90.0-radius*0.25 and distance<270.0+radius*0.25 and dash_time<=0:
+					hp = maxf(0.0,hp-30.0)
+					_event(pos,radius*2.0,3)
+				_event(boss_origin,270.0,9)
+			if boss_pattern==3 or boss_pattern==4:
+				var hit := _beam_hits(pos,boss_origin,beam_angle)
+				if boss_pattern==4:
+					hit = hit or _beam_hits(pos,boss_origin,beam_angle+PI*0.5)
+				if hit and dash_time<=0:
+					hp = maxf(0.0,hp-32.0)
+					_event(pos,radius*2.0,3)
+				var axis := Vector2.from_angle(beam_angle)*650.0
+				_event(boss_origin+axis,45.0,8,boss_origin-axis)
+				if boss_pattern==4:
+					axis = axis.orthogonal()
+					_event(boss_origin+axis,45.0,8,boss_origin-axis)
+			if boss_pattern==0 or boss_pattern==2:
+				var extent := 165.0 if boss_pattern==2 else 135.0
+				if pos.distance_to(boss_aim)<extent+radius*0.4 and dash_time<=0:
+					hp = maxf(0.0,hp-28.0)
+					_event(pos,radius*2.0,3)
+				_event(boss_aim,extent,2)
+			if boss_pattern in [1,2,6]:
+				var count := 12 if boss_pattern in [2,6] else 8
+				var heading := (boss_aim-boss_origin).angle()
+				for i in range(count):
+					if shots.size()>=40:
+						break
+					var aim := Vector2.from_angle(heading+float(i)*TAU/float(count))
+					shots.append({"p":boss_origin+aim*56.0,"v":aim*330.0,"life":2.1,"damage":14.0,"boss":true})
+				_event(boss_origin,100.0,2)
+			boss_recover = 1.65 if boss_pattern in [2,4,6] else 1.15
+			boss_attack_cd = (2.5 if boss_phase==1 else 1.8)*(0.8 if expert else 1.0)
+		return
+	if boss_recover>0:
+		boss_recover = maxf(0.0,boss_recover-dt)
+		return
+	boss_attack_cd = maxf(0.0,boss_attack_cd-dt)
+	if boss_attack_cd<=0 and pos.distance_to(a.p)<350.0:
+		boss_aim = pos
+		boss_origin = a.p
+		boss_pattern = (3 if boss_phase==1 else (3 if boss_cycle%2==0 else 1) if boss_phase==2 else 4) if region==1 else (0 if boss_phase==1 else (boss_cycle%2 if boss_phase==2 else 2))
+		if region==2:
+			boss_pattern = 5 if boss_phase==1 else (5 if boss_cycle%2==0 else 1) if boss_phase==2 else 6
+		beam_angle = (boss_aim-boss_origin).angle()
+		boss_cycle += 1
+		boss_warning = 0.95
+		return
+	a.p += (pos-Vector2(a.p)).normalized()*(95.0+float(boss_phase-1)*15.0)*dt
+
+func pulse() -> bool:
+	if not running or choosing or pulse_cd > 0:
+		return false
+	pulse_cd = 7.0
+	for a in actors:
+		var offset: Vector2 = a.p - pos
+		if int(a.kind)!=5 and offset.length() < 185 + radius:
+			_damage_actor(a,85.0)
+			if int(a.kind) not in [3,4]:
+				a.v += offset.normalized() * 390
+	_event(pos,185+radius,2,Vector2.ZERO,"pulse")
+	return true
+
+func tick(delta: float, direction: Vector2) -> void:
+	# Bounded substeps preserve movement, cooldowns and collisions on slower devices.
+	var remaining := clampf(delta,0.0,0.25)
+	while remaining>0.00001 and running and not choosing:
+		var step := minf(remaining,0.05)
+		_step(step,direction)
+		remaining -= step
+
+func _step(dt: float, direction: Vector2) -> void:
+	elapsed += dt
+	if elapsed >= LIMIT:
+		running = false
+		return
+	_move_player(dt,direction)
+	_station_tick(dt)
+	_region_tick(dt)
+	dash_cd = maxf(0.0,dash_cd-dt)
+	dash_time = maxf(0.0,dash_time-dt)
+	pulse_cd = maxf(0.0,pulse_cd-dt)
+	cooldown -= dt
+	spawn_cd -= dt
+	overdrive_left = maxf(0.0,overdrive_left-dt)
+	_world_event(dt)
+	_aux_weapons(dt)
+	combo_time = maxf(0.0,combo_time-dt)
+	if combo_time<=0:
+		combo = 0
+	_contract_tick()
+	_vault_tick()
+	if (elapsed>=45.0 or (contract_done and elapsed>=12.0)) and not boss_spawned and actors.size()<MAX_ACTORS:
+		_spawn_enemy(true)
+		boss_spawned = true
+		boss_health = (1450.0 if region==2 else 1000.0 if region==1 else 850.0)*(1.4 if expert else 1.0)
+		boss_max_health = boss_health
+	_elite_spawn_tick()
+	if spawn_cd <= 0:
+		_spawn_enemy()
+		spawn_cd = maxf(0.65, 2.4 - elapsed * 0.023)*(0.85 if expert else 1.0)
+	if cooldown <= 0:
+		_attack()
+		cooldown = (0.38 if (weapon & 2)!=0 else 0.48)*(0.55 if overdrive_left>0 else 1.0)
+	for a in actors:
+		var offset: Vector2 = pos - a.p
+		var distance := offset.length()
+		var kind: int = a.kind
+		if float(a.hp)<=0:
+			continue
+		if kind == 2:
+			_boss_tick(a,dt)
+		elif kind == 1:
+			_enemy_tick(a,dt)
+		elif kind==6:
+			var direction_x := 1.0 if int(a.art)==0 else -1.0
+			var truck_position: Vector2 = a.p
+			truck_position.x += direction_x*(23.0 if cargo_jam>0.0 else 92.0)*dt
+			if truck_position.x>map_size.x-65.0 or truck_position.x<65.0:
+				truck_position.x = clampf(truck_position.x,65.0,map_size.x-65.0)
+				a.art = 1-int(a.art)
+			a.p = truck_position
+		elif kind==5 and distance<radius+30.0:
+			a.hp = 0.0
+		elif kind == 0 and distance < radius + float(a.r) * 0.6 and radius >= float(a.r) * 1.12:
+			a.hp = 0.0
+		if kind in [3,4]:
+			continue
+		a.p = (Vector2(a.p) + Vector2(a.v) * dt).clamp(Vector2(25,25),map_size - Vector2(25,25))
+		a.v = Vector2(a.v).move_toward(Vector2.ZERO, 330.0 * dt)
+	_tick_shots(dt)
+	for i in range(actors.size()-1,-1,-1):
+		if float(actors[i].hp) <= 0:
+			_kill(i)
+	if hp <= 0:
+		won = false
+		expedition_pending = false
+		running = false
+	if running and mass >= next_upgrade:
+		choosing = true
+		next_upgrade += 18
+		offers.clear()
+		var pool: Array[int] = [0,1,2,3,4,5,6,7]
+		if (weapon & 1)!=0:
+			pool.erase(0)
+		if (weapon & 2)!=0:
+			pool.erase(1)
+		if orbit_blades:
+			pool.erase(6)
+		if rocket_launcher:
+			pool.erase(7)
+		var evolutions := available_fusions()
+		if not evolutions.is_empty():
+			offers.append(evolutions[rng.randi_range(0,evolutions.size()-1)])
+		while offers.size()<3:
+			var pick := rng.randi_range(0,pool.size()-1)
+			offers.append(pool[pick])
+			pool.remove_at(pick)
+		# Shuffle the three cards, including the guaranteed eligible fusion.
+		for i in range(2,0,-1):
+			var j := rng.randi_range(0,i)
+			var value: int = offers[i]
+			offers[i] = offers[j]
+			offers[j] = value
+
+func choose(index: int) -> bool:
+	if not choosing or not running or index < 0 or index >= offers.size():
+		return false
+	var upgrade: int = offers[index]
+	if upgrade>=8 and not available_fusions().has(upgrade):
+		return false
+	match upgrade:
+		0: weapon = weapon | 1
+		1: weapon = weapon | 2
+		2: damage += 12.0
+		3: hp = minf(100.0,hp+40.0)
+		4: speed += 38.0
+		5: pulse_cd = 0.0
+		6: orbit_blades = true
+		7: rocket_launcher = true
+		8: fusions |= FUSION_ARC
+		9: fusions |= FUSION_SIEGE
+		10: fusions |= FUSION_CYCLONE
+		_: return false
+	if upgrade>=8:
+		_event(pos,radius*3.0,5,Vector2.ZERO,"fusion")
+	choosing = false
+	return true
+
+func cancel() -> void:
+	expedition_pending = false
+	running = false
+	choosing = false
+	settled = true
+
+func settle(data: Dictionary) -> Dictionary:
+	if running or settled or expedition_pending:
+		return {}
+	settled = true
+	if not expert:
+		data.eater_best = maxi(int(data.get("eater_best",0)),score)
+	if won and not expert:
+		data.eater_wins = mini(1000000000,int(data.get("eater_wins",0))+1)
+	if expedition:
+		data.eater_expedition_best = maxi(int(data.get("eater_expedition_best",0)),score)
+		if won:
+			data.eater_expedition_wins = mini(1000000000,int(data.get("eater_expedition_wins",0))+1)
+	var chest := won or (expedition and extracted)
+	var coins := mini(30000 if expedition else 10000,score+(4500 if expedition and won else 1500 if won else 0))
+	var xp := mini(900 if expedition else 350,mass*3+(300 if expedition and won else 100 if won else 0))
+	if expert:
+		coins = mini(13000,roundi(coins*1.3))
+		xp = mini(455,roundi(xp*1.3))
+	var before_coins := int(data.coins)
+	data.coins = mini(1000000000000,before_coins+coins)
+	Hero.earn(data.hero,xp,chest)
+	Pass.earn(data.destroyer_pass,mini(260 if expedition else 100,mass+(90 if expedition and won else 30 if won else 0)))
+	data.eater_career = Career.clean(data.get("eater_career",{}))
+	var unlocks := Career.record(data.eater_career,{"bosses":expedition_clears if expedition else int(won),"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"expeditions":int(expedition and won),"best_mass":mass})
+	var mastery: Dictionary = {"coins":0,"medals":[]}
+	if not expedition:
+		mastery = Career.record_region(data.eater_career,region,{"won":won,"expert":expert,"score":score,"elites":elite_kills,"stations":stations_captured})
+	data.coins = mini(1000000000000,int(data.coins)+int(mastery.coins))
+	return {"coins":int(data.coins)-before_coins,"xp":xp,"chest":chest,"expedition":expedition,"clears":expedition_clears,"unlocks":unlocks,"medals":mastery.medals,"mastery_coins":mastery.coins}

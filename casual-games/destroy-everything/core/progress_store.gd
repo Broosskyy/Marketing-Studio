@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Hero = preload("res://core/hero_progress.gd")
+const Career = preload("res://core/eater_career.gd")
 const DestroyerPass = preload("res://core/destroyer_pass.gd")
 
 # Per-title storage; no accounts or network. A backup survives a failed write.
@@ -11,8 +12,8 @@ const MAX_COINS = 1000000000000
 
 static func defaults() -> Dictionary:
 	return {"version": 1, "coins": 0, "power": 1, "auto": 0, "stage": 1,
-		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "effects": true, "sound": true,
-		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults()}
+		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "effects": true, "sound": true,
+		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults()}
 
 static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -23,7 +24,7 @@ static func _read(path: String) -> Dictionary:
 	if parsed.get("version", 0) != 1:
 		return {}
 	var data = defaults()
-	for key in ["coins", "power", "auto", "stage", "broken", "best_combo", "prestige", "last_seen", "rush_best", "rush_wins"]:
+	for key in ["coins", "power", "auto", "stage", "broken", "best_combo", "prestige", "last_seen", "rush_best", "rush_wins", "boss_rush_best", "boss_rush_wins", "eater_best", "eater_wins", "eater_expedition_best", "eater_expedition_wins"]:
 		var value: Variant = parsed.get(key, data[key])
 		if value is int or value is float:
 			if is_finite(float(value)):
@@ -56,9 +57,27 @@ static func _read(path: String) -> Dictionary:
 			data.daily_claimed[i] = claimed[i] == true and data.daily_counts[i] >= DAILY_GOALS[i]
 	data.drone_paused = parsed.get("drone_paused", false) == true
 	data.board_state = clean_board(parsed.get("board_state", {}), int(data.stage))
+	data.weekly = clean_weekly(parsed.get("weekly", {}))
+	data.eater_career = Career.clean(parsed.get("eater_career",{}))
 	data.hero = Hero.clean(parsed.get("hero", {}))
 	data.destroyer_pass = DestroyerPass.clean(parsed.get("destroyer_pass", {}))
 	return data
+
+# Keep the initial campaign and the seasonal workshop intact. Endgame rotates
+# through the five permanent worlds, starting with the original cosmic map.
+static func world_for_stage(stage: int) -> int:
+	if stage <= 30:
+		return clampi(int((stage - 1) / 5), 0, 5)
+	return (4 + int((stage - 31) / 5)) % 5
+
+static func circuit_number(stage: int) -> int:
+	return 0 if stage <= 30 else 1 + int((stage - 31) / 25)
+
+static func circuit_reward(stage: int) -> Dictionary:
+	if stage <= 30 or (stage - 30) % 25 != 0:
+		return {}
+	var circuit := circuit_number(stage)
+	return {"coins":5000 * circuit, "crystals":3 * circuit, "scrap":10 * circuit, "chests":1}
 
 static func clean_board(raw: Variant, stage: int) -> Dictionary:
 	if not raw is Dictionary or raw.get("stage", -1) != stage:
@@ -79,7 +98,14 @@ static func clean_board(raw: Variant, stage: int) -> Dictionary:
 	var charge: Variant = raw.get("charge", 0)
 	if not (charge is int or charge is float) or not is_finite(float(charge)):
 		charge = 0
-	return {"stage":stage, "hp":health, "charge":clampi(int(charge),0,12)}
+	var expected := world_for_stage(stage)
+	# Old saves after stage 30 always used world 4. Finish that board first.
+	var world: Variant = raw.get("world", 4 if stage > 30 else expected)
+	if not (world is int or world is float) or not is_finite(float(world)) or float(world) != floor(float(world)):
+		return {}
+	if int(world) != expected and not (stage > 30 and int(world) == 4):
+		return {}
+	return {"stage":stage, "hp":health, "charge":clampi(int(charge),0,12), "world":int(world)}
 
 static func load_state() -> Dictionary:
 	var data = _read(PATH)
@@ -109,10 +135,36 @@ static func save_state(data: Dictionary) -> bool:
 # Pure calculation: at most 8 hours, no credit for clock rollback or old saves.
 static func offline_reward(data: Dictionary, now: int) -> int:
 	var previous := int(data.get("last_seen", 0))
-	if previous <= 0 or now <= previous or int(data.get("auto", 0)) <= 0:
+	if previous <= 0 or now <= previous or int(data.get("auto", 0)) <= 0 or data.get("drone_paused", false) == true:
 		return 0
 	var seconds := mini(28800, now - previous)
 	return mini(MAX_COINS, int(seconds / 10) * int(data.auto) * int(data.stage) * (1 + int(data.get("prestige", 0))))
+
+# Quote up to the requested number of affordable upgrades without changing the save.
+# A request of zero means buy the maximum affordable amount.
+static func upgrade_quote(data: Dictionary, drone: bool, requested: int) -> Dictionary:
+	var level := int(data.auto if drone else data.power)
+	var cap := 100 if drone else 200
+	var budget := maxi(0, int(data.coins))
+	var limit := cap - level if requested == 0 else mini(cap - level, maxi(0, requested))
+	var count := 0
+	var cost := 0
+	for i in range(limit):
+		var step := level + i + (1 if drone else 0)
+		var price := (100 if drone else 25) * step * step
+		if price > budget - cost:
+			break
+		cost += price
+		count += 1
+	return {"count":count, "cost":cost}
+
+static func buy_upgrades(data: Dictionary, drone: bool, requested: int) -> Dictionary:
+	var quote := upgrade_quote(data, drone, requested)
+	if int(quote.count) > 0:
+		data.coins -= int(quote.cost)
+		var key := "auto" if drone else "power"
+		data[key] = int(data[key]) + int(quote.count)
+	return quote
 
 static func prestige_requirement(data: Dictionary) -> int:
 	return 25 + int(data.get("prestige", 0)) * 5
@@ -144,6 +196,7 @@ static func daily_record(data: Dictionary, id: int, day: int) -> void:
 		return
 	daily_sync(data, day)
 	data.daily_counts[id] = mini(DAILY_GOALS[id], int(data.daily_counts[id]) + 1)
+	weekly_record(data, id, day)
 
 static func daily_claim(data: Dictionary, id: int, day: int) -> int:
 	if id < 0 or id >= 3 or day < int(data.daily_day):
@@ -155,3 +208,62 @@ static func daily_claim(data: Dictionary, id: int, day: int) -> int:
 	var before := int(data.coins)
 	data.coins = mini(MAX_COINS, before + int(DAILY_REWARDS[id]))
 	return int(data.coins) - before
+
+# Monday 00:00 UTC. Unix epoch day zero was Thursday.
+const WEEKLY_GOALS = [250, 15, 20, 3]
+const WEEKLY_COINS = [2500, 4000, 3000, 5000]
+const WEEKLY_CRYSTALS = [1, 2, 1, 3]
+
+static func weekly_defaults() -> Dictionary:
+	return {"week":-1, "counts":[0,0,0,0], "claimed":[false,false,false,false]}
+
+static func clean_weekly(raw: Variant) -> Dictionary:
+	var state := weekly_defaults()
+	if not raw is Dictionary:
+		return state
+	var week: Variant = raw.get("week", -1)
+	if not (week is int or week is float) or not is_finite(float(week)) or week < 0 or week > 100000000 or float(week) != floor(float(week)):
+		return state
+	state.week = int(week)
+	var counts: Variant = raw.get("counts", [])
+	var claimed: Variant = raw.get("claimed", [])
+	if counts is Array and counts.size() == WEEKLY_GOALS.size():
+		for i in range(WEEKLY_GOALS.size()):
+			var value: Variant = counts[i]
+			if (value is int or value is float) and is_finite(float(value)):
+				state.counts[i] = int(clampf(float(value), 0.0, float(WEEKLY_GOALS[i])))
+	if claimed is Array and claimed.size() == WEEKLY_GOALS.size():
+		for i in range(WEEKLY_GOALS.size()):
+			state.claimed[i] = claimed[i] == true and int(state.counts[i]) >= WEEKLY_GOALS[i]
+	return state
+
+static func week_for_day(day: int) -> int:
+	return -1 if day < 0 else int((day + 3) / 7)
+
+static func weekly_sync(data: Dictionary, day: int) -> bool:
+	var week := week_for_day(day)
+	if week <= int(data.weekly.week):
+		return false
+	data.weekly = weekly_defaults()
+	data.weekly.week = week
+	return true
+
+static func weekly_record(data: Dictionary, id: int, day: int) -> void:
+	if id < 0 or id >= WEEKLY_GOALS.size() or day < 0 or week_for_day(day) < int(data.weekly.week):
+		return
+	weekly_sync(data, day)
+	data.weekly.counts[id] = mini(WEEKLY_GOALS[id], int(data.weekly.counts[id]) + 1)
+
+static func weekly_claim(data: Dictionary, id: int, day: int) -> Dictionary:
+	if id < 0 or id >= WEEKLY_GOALS.size() or day < 0 or week_for_day(day) < int(data.weekly.week):
+		return {}
+	weekly_sync(data, day)
+	if data.weekly.claimed[id] or int(data.weekly.counts[id]) < WEEKLY_GOALS[id]:
+		return {}
+	data.weekly.claimed[id] = true
+	var before := int(data.coins)
+	data.coins = mini(MAX_COINS, before + WEEKLY_COINS[id])
+	Hero.add_crystals(data.hero, WEEKLY_CRYSTALS[id])
+	Hero.earn(data.hero, 100, true)
+	DestroyerPass.earn(data.destroyer_pass, 100)
+	return {"coins":int(data.coins) - before, "crystals":WEEKLY_CRYSTALS[id], "xp":100, "chests":1, "pass_xp":100}
