@@ -248,7 +248,7 @@ func _update_targets() -> void:
 	target_button.text = tr(["SMASH","ARMOR %d","WEAK POINT"][run.phase])
 	if run.armored() and not run.armor_breaker:
 		target_button.text = tr("ARMOR %d") % run.armor
-	elif boss_mode:
+	elif boss_mode or run.phase == 1:
 		target_button.text = tr("WEAK POINT")
 	hazard_button.icon = hazard_art
 	boss_picture.texture = boss_lineup[run.phase] if boss_mode and boss_lineup.size() == 3 else boss_art

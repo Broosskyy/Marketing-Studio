@@ -1263,7 +1263,7 @@ func _settle_rush() -> void:
 	var reward: Dictionary = rush_view.run.settle(data)
 	if reward.is_empty():
 		return
-	var bosses := rush_view.run.boss_mode
+	var bosses: bool = rush_view.run.boss_mode
 	if rush_view.run.won and not bosses:
 		Store.weekly_record(data, 3, _day())
 	if not Store.save_state(data):
