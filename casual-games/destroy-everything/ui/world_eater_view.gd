@@ -19,6 +19,11 @@ var status: Label
 var stats: Label
 var feedback: Label
 var health: ProgressBar
+var boss_bar: ProgressBar
+var boss_title: Label
+var enemy_variants: Array[Texture2D] = []
+var shake := 0.0
+var damage_flash := 0.0
 var pulse_button: Button
 var dash_button: Button
 var overdrive_button: Button
@@ -83,6 +88,18 @@ func _ready() -> void:
 	health.add_theme_stylebox_override("background",Art.panel(Color("#542b36"),Color("#7e4c59"),5))
 	health.add_theme_stylebox_override("fill",Art.panel(Color("#63d6a0"),Color("#a8f3c1"),5))
 	col.add_child(health)
+	boss_title = _label("",16)
+	boss_title.add_theme_color_override("font_color",Color("#ffb56f"))
+	col.add_child(boss_title)
+	boss_bar = ProgressBar.new()
+	boss_bar.max_value = 850.0
+	boss_bar.show_percentage = false
+	boss_bar.custom_minimum_size.y = 12
+	boss_bar.add_theme_stylebox_override("background",Art.panel(Color("#422632"),Color("#79434b"),5))
+	boss_bar.add_theme_stylebox_override("fill",Art.panel(Color("#e67b47"),Color("#ffd387"),5))
+	col.add_child(boss_bar)
+	boss_title.hide()
+	boss_bar.hide()
 	field = Control.new()
 	field.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	field.custom_minimum_size = Vector2(280,300)
@@ -130,7 +147,17 @@ func _ready() -> void:
 	col.add_child(start_button)
 	_build_landmarks()
 	_build_forms()
+	_build_enemies()
 	set_process(false)
+
+func _build_enemies() -> void:
+	var bodies: Array[String] = [
+		'<path d="M56 137 28 85 61 48 94 82 162 82 195 48 228 85 200 137 169 196 128 218 87 196Z" fill="#b65c39"/><path d="M39 86 13 61 24 113 55 139M217 86 243 61 232 113 201 139" fill="#efb06b"/>',
+		'<path d="M28 117 62 47 104 70 152 70 194 47 228 117 203 181 128 222 53 181Z" fill="#754ac0"/><path d="M29 117 17 95 17 49 48 33 68 61 58 110Z M227 117 239 95 239 49 208 33 188 61 198 110Z" fill="#bca2ed"/><circle cx="128" cy="170" r="22" fill="#f2bcff"/>',
+		'<path d="M25 67 70 38 186 38 231 67 239 183 204 217 52 217 17 183Z" fill="#676f76"/><path d="M20 88H64V201H30Z M236 88H192V201H226Z" fill="#c6a463"/><path d="M73 151H183V202H73Z" fill="#404b54"/>']
+	for i in range(bodies.size()):
+		var source := '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><g stroke="#172330" stroke-width="7" stroke-linejoin="round">%s<path d="M76 84 99 62H157L180 84 166 130H90Z" fill="#24354c"/><path d="M96 91H160L149 107H107Z" fill="%s"/><path d="M88 137H168L155 151H101Z" fill="#273949"/></g></svg>' % [bodies[i],["#ffce87","#f2bbff","#fff0aa"][i]]
+		enemy_variants.append(Art.texture(source))
 
 func _build_forms() -> void:
 	for colors in [["#4ea5c9","#baf9ff","#f0b65e"],["#8b5ed4","#e0baff","#71e2cb"],["#d37638","#fff3ab","#ff7b5c"]]:
@@ -182,12 +209,18 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	contract_label.text = say("Complete a contract to summon the boss early.","Erfülle den Auftrag, um den Boss frühzeitig zu rufen.")
 	feedback.text = say("Drag / WASD to move. Ram targets with Dash. Find the golden vault!","Ziehen / WASD: bewegen. Mit Sprint rammen. Finde den goldenen Tresor!")
 	health.value = 100
+	boss_title.hide()
+	boss_bar.hide()
+	shake = 0.0
+	damage_flash = 0.0
 	field.queue_redraw()
 	set_process(false)
 
 func _start() -> void:
 	run.start(int(Time.get_ticks_usec()))
 	result_sent = false
+	shake = 0.0
+	damage_flash = 0.0
 	visuals.clear()
 	debris.clear()
 	_reset_input()
@@ -257,12 +290,18 @@ func _process(delta: float) -> void:
 	dash_key = next_dash
 	pulse_key = next_pulse
 	run.tick(delta,direction)
+	shake = maxf(0.0,shake-delta*36.0)
+	damage_flash = maxf(0.0,damage_flash-delta*2.6)
 	for e in run.events:
+		if int(e.kind)==3:
+			damage_flash = 0.75
+		if not reduced and int(e.kind) in [2,3,6]:
+			shake = maxf(shake,7.0 if int(e.kind)!=3 else 10.0)
 		if not reduced or int(e.kind) == 0:
 			if visuals.size() >= 40:
 				visuals.pop_front()
 			var copy: Dictionary = e.duplicate()
-			copy.life = 0.32
+			copy.life = 0.65 if int(e.kind)==7 else 0.32
 			visuals.append(copy)
 			if int(e.kind)==1 and not reduced:
 				_spawn_debris(e.p,float(e.r))
@@ -311,6 +350,17 @@ func _refresh() -> void:
 	dash_button.disabled = not run.running or run.choosing or run.dash_cd>0
 	dash_button.text = say("DASH • READY","SPRINT • BEREIT") if run.dash_cd<=0 else say("DASH • %.1fs","SPRINT • %.1fs") % run.dash_cd
 	health.value = run.hp
+	var show_boss := run.boss_spawned and run.running and run.boss_health>0
+	boss_bar.visible = show_boss
+	boss_title.visible = show_boss
+	if show_boss:
+		boss_bar.max_value = run.boss_max_health
+		boss_bar.value = run.boss_health
+		boss_title.text = say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3") % run.boss_phase
+		if run.boss_recover>0:
+			boss_title.text += say(" • EXPOSED"," • VERWUNDBAR")
+		elif run.boss_warning>0:
+			boss_title.text += say(" • DODGE"," • AUSWEICHEN")
 	var names := [say("DEMOLISH BUILDINGS","GEBÄUDE ZERSTÖREN"),say("SMASH OBJECTS","OBJEKTE ZERSTÖREN"),say("DEFEAT ENEMIES","GEGNER BESIEGEN")]
 	contract_label.text = say("CONTRACT COMPLETE • BOSS UNLOCKED","AUFTRAG ERFÜLLT • BOSS FREI") if run.contract_done else "%s %d/%d" % [names[run.contract],mini(run.contract_progress(),int(Rules.CONTRACT_GOALS[run.contract])),Rules.CONTRACT_GOALS[run.contract]]
 	if run.vault_until>0:
@@ -354,6 +404,8 @@ func _choose(index: int) -> void:
 func _finish() -> void:
 	set_process(false)
 	_reset_input()
+	boss_bar.hide()
+	boss_title.hide()
 	pulse_button.hide()
 	dash_button.hide()
 	overdrive_button.hide()
@@ -384,6 +436,8 @@ func _sprite(texture: Texture2D, at: Vector2, extent: float, tint: Color = Color
 func _draw_field() -> void:
 	zoom = clampf(minf(field.size.x,field.size.y)/640.0,0.42,1.3)
 	camera = field.size*0.5-run.pos*zoom
+	if not reduced and shake>0:
+		camera += Vector2(sin(run.elapsed*79.0),cos(run.elapsed*61.0))*shake
 	field.draw_rect(Rect2(Vector2.ZERO,field.size),Color("#142d36"))
 	field.draw_set_transform(camera,0,Vector2.ONE*zoom)
 	field.draw_rect(Rect2(Vector2.ZERO,Rules.MAP),Color("#293d42"))
@@ -404,9 +458,17 @@ func _draw_field() -> void:
 		field.draw_arc(at,125.0,0,TAU,36,Color("#ffac66"),4,true)
 		field.draw_arc(at,125.0*(1.0-float(meteor.left)/1.1),0,TAU,36,Color("#ffdc99"),3,true)
 	if run.boss_warning>0:
-		field.draw_circle(run.boss_aim,135.0,Color(0.96,0.22,0.14,0.23))
-		field.draw_arc(run.boss_aim,135.0,0,TAU,48,Color("#ff765e"),5,true)
-		field.draw_arc(run.boss_aim,135.0*(1.0-run.boss_warning/0.95),0,TAU,48,Color("#ffd38b"),4,true)
+		if run.boss_pattern!=1:
+			var extent := 165.0 if run.boss_pattern==2 else 135.0
+			field.draw_circle(run.boss_aim,extent,Color(0.96,0.22,0.14,0.23))
+			field.draw_arc(run.boss_aim,extent,0,TAU,48,Color("#ff765e"),5,true)
+			field.draw_arc(run.boss_aim,extent*(1.0-run.boss_warning/0.95),0,TAU,48,Color("#ffd38b"),4,true)
+		if run.boss_pattern!=0:
+			var count := 12 if run.boss_pattern==2 else 8
+			var angle := (run.boss_aim-run.boss_origin).angle()
+			for i in range(count):
+				var direction := Vector2.from_angle(angle+float(i)*TAU/float(count))
+				field.draw_line(run.boss_origin+direction*56.0,run.boss_origin+direction*420.0,Color(1.0,0.47,0.22,0.50),4,true)
 	field.draw_rect(Rect2(Vector2.ZERO,Rules.MAP),Color("#e9b86c"),false,5)
 	for a in run.actors:
 		var at: Vector2 = a.p
@@ -415,9 +477,13 @@ func _draw_field() -> void:
 		if not Rect2(-Vector2.ONE*100,field.size+Vector2.ONE*200).has_point(at*zoom+camera):
 			continue
 		field.draw_circle(at+Vector2(0,r*0.28),r*1.05,Color(0,0,0,0.28))
-		var tex: Texture2D = vault_art if kind==4 or kind==5 else building_art[int(a.art)%building_art.size()] if kind==3 and not building_art.is_empty() else boss_art if kind == 2 else enemy_art if kind == 1 else props[int(a.art)%props.size()] if not props.is_empty() else null
+		var tex: Texture2D = vault_art if kind==4 or kind==5 else building_art[int(a.art)%building_art.size()] if kind==3 and not building_art.is_empty() else boss_art if kind == 2 else enemy_variants[int(a.art)%enemy_variants.size()] if kind==1 and not enemy_variants.is_empty() else enemy_art if kind == 1 else props[int(a.art)%props.size()] if not props.is_empty() else null
 		var tint := Color("#ffc276") if kind==1 and int(a.art)==2 else Color("#da9bff") if kind==1 and int(a.art)==1 else Color.WHITE
+		if kind==2 and run.boss_phase==3:
+			tint = Color("#ffb18a")
 		_sprite(tex,at,r*2.7,tint)
+		if kind==2 and run.boss_recover>0:
+			field.draw_arc(at,r*1.35,0,TAU,32,Color("#a8ffd2"),4,true)
 		if kind==4 or kind==5:
 			field.draw_arc(at,r*1.6,0,TAU,32,Color("#ffdc75"),4,true)
 		if kind==1 and int(a.art)==1:
@@ -431,8 +497,9 @@ func _draw_field() -> void:
 			field.draw_arc(at,r*1.15,0,TAU,20,Color(0.45,0.95,0.72,0.5),1.5,true)
 	for shot in run.shots:
 		var at: Vector2 = shot.p
-		field.draw_line(at-Vector2(shot.v).normalized()*20,at,Color("#ed85ff"),5,true)
-		field.draw_circle(at,7,Color("#ffd6ff"))
+		var shot_color := Color("#ff974f") if shot.get("boss",false) else Color("#ed85ff")
+		field.draw_line(at-Vector2(shot.v).normalized()*20,at,shot_color,5,true)
+		field.draw_circle(at,7,shot_color.lightened(0.45))
 	field.draw_circle(run.pos,run.radius*1.3,Color(0.12,0.92,0.8,0.13))
 	field.draw_arc(run.pos,run.radius*1.12,0,TAU,40,Color("#82e9ca"),2.5,true)
 	if run.overdrive_left>0:
@@ -450,7 +517,13 @@ func _draw_field() -> void:
 		var alpha := clampf(float(e.life)/0.32,0,1)
 		var at: Vector2 = e.p
 		var extent: float = e.r
-		if int(e.kind)==4:
+		if int(e.kind)==7:
+			var font := ThemeDB.fallback_font
+			var label := str(roundi(extent))
+			var label_at := at+Vector2(-10,-34-(0.65-float(e.life))*55)
+			field.draw_string_outline(font,label_at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,22,5,Color(0.05,0.1,0.17,clampf(float(e.life)/0.65,0,1)))
+			field.draw_string(font,label_at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color(1.0,0.86,0.48,clampf(float(e.life)/0.65,0,1)))
+		elif int(e.kind)==4:
 			var from: Vector2 = e.from
 			var line: PackedVector2Array = [from,from.lerp(at,0.33)+Vector2(8,-12),from.lerp(at,0.66)+Vector2(-8,12),at]
 			field.draw_polyline(line,Color(0.75,0.7,1.0,alpha),6,true)
@@ -474,6 +547,9 @@ func _draw_field() -> void:
 			points.append(center+Vector2.from_angle(float(part.angle)+k*TAU/4.0)*r)
 		field.draw_colored_polygon(points,Color(part.color,alpha))
 	field.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	if not reduced and damage_flash>0:
+		field.draw_rect(Rect2(Vector2.ZERO,field.size),Color(1.0,0.18,0.13,damage_flash*0.14))
+	_draw_objective_arrow()
 	# Small orientation map, not a clickable board.
 	var map_size := Vector2(104,75)
 	var map_pos := Vector2(field.size.x-map_size.x-8,8)
@@ -486,3 +562,30 @@ func _draw_field() -> void:
 	if pointer != -2:
 		field.draw_circle(touch_origin,56,Color(0.6,0.85,1,0.16))
 		field.draw_circle(touch_origin+stick*44,20,Color(0.65,0.9,1,0.65))
+
+func _draw_objective_arrow() -> void:
+	var target := Vector2.ZERO
+	var found := false
+	var color := Color("#ffd978")
+	var best_distance := INF
+	for actor in run.actors:
+		if int(actor.kind) not in [2,4] or float(actor.hp)<=0:
+			continue
+		var distance := run.pos.distance_squared_to(actor.p)
+		if int(actor.kind)==2:
+			distance -= 10000000.0
+		if distance<best_distance:
+			best_distance = distance
+			target = actor.p
+			found = true
+			color = Color("#ff8e69") if int(actor.kind)==2 else Color("#ffdd73")
+	if not found:
+		return
+	var screen := target*zoom+camera
+	var bounds := Rect2(Vector2(24,24),field.size-Vector2(48,48))
+	if bounds.has_point(screen):
+		return
+	var direction := (screen-field.size*0.5).normalized()
+	var at := screen.clamp(Vector2(24,24),field.size-Vector2(24,24))
+	var side := direction.orthogonal()
+	field.draw_colored_polygon(PackedVector2Array([at+direction*12.0,at-direction*10.0+side*9.0,at-direction*10.0-side*9.0]),color)

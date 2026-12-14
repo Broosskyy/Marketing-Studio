@@ -30,6 +30,12 @@ var boss_warning := 0.0
 var boss_recover := 0.0
 var boss_attack_cd := 0.0
 var boss_aim := Vector2.ZERO
+var boss_phase := 1
+var boss_pattern := 0
+var boss_cycle := 0
+var boss_origin := Vector2.ZERO
+var boss_health := 0.0
+var boss_max_health := 850.0
 var contract := 0
 var contract_done := false
 var vault_spawned := false
@@ -89,6 +95,12 @@ func start(seed_value: int) -> void:
 	boss_recover = 0.0
 	boss_attack_cd = 2.0
 	boss_aim = Vector2.ZERO
+	boss_phase = 1
+	boss_pattern = 0
+	boss_cycle = 0
+	boss_origin = Vector2.ZERO
+	boss_health = 0.0
+	boss_max_health = 850.0
 	contract = rng.randi_range(0,2)
 	contract_done = false
 	vault_spawned = false
@@ -199,6 +211,9 @@ func _kill(index: int) -> void:
 		mass += 3
 		score += 140 if int(a.kind) == 1 else 2500
 		if int(a.kind) == 2:
+			boss_health = 0.0
+			boss_warning = 0.0
+			boss_recover = 0.0
 			won = true
 			running = false
 	_grow()
@@ -323,7 +338,10 @@ func _attack() -> void:
 
 func _damage_actor(a: Dictionary, amount: float) -> void:
 	var mitigation := (0.45 if boss_warning>0 else 1.65 if boss_recover>0 else 1.0) if int(a.kind)==2 else 1.0
-	a.hp -= amount*mitigation*(2.0 if overdrive_left>0.0 else 1.0)
+	var actual := amount*mitigation*(2.0 if overdrive_left>0.0 else 1.0)
+	a.hp -= actual
+	if int(a.kind) in [1,2,3,4] and events.size()<38:
+		events.append({"p":a.p,"r":actual,"kind":7,"from":Vector2.ZERO})
 	if int(a.kind) not in [3,4]:
 		a.v += (Vector2(a.p)-pos).normalized()*100.0
 
@@ -422,22 +440,40 @@ func _tick_shots(dt: float) -> void:
 		var closest := Geometry2D.get_closest_point_to_segment(pos,before,shot.p)
 		if closest.distance_to(pos)<radius+6.0:
 			if dash_time<=0:
-				hp = maxf(0.0,hp-11.0)
+				hp = maxf(0.0,hp-float(shot.get("damage",11.0)))
 				_event(pos,radius*2.0,3)
 			shots.remove_at(i)
 		elif float(shot.life)<=0:
 			shots.remove_at(i)
 
 func _boss_tick(a: Dictionary, dt: float) -> void:
+	boss_max_health = float(a.max_hp)
+	boss_health = maxf(0.0,float(a.hp))
+	var fraction := boss_health/maxf(1.0,boss_max_health)
+	var next_phase := 3 if fraction<=0.30 else 2 if fraction<=0.65 else 1
+	if next_phase>boss_phase:
+		boss_phase = next_phase
+		_event(a.p,160.0,5)
 	if boss_warning>0:
 		boss_warning = maxf(0.0,boss_warning-dt)
 		if boss_warning<=0:
-			if pos.distance_to(boss_aim)<135.0+radius*0.4 and dash_time<=0:
-				hp = maxf(0.0,hp-28.0)
-				_event(pos,radius*2.0,3)
-			_event(boss_aim,135.0,2)
-			boss_recover = 1.15
-			boss_attack_cd = 2.5
+			if boss_pattern==0 or boss_pattern==2:
+				var extent := 165.0 if boss_pattern==2 else 135.0
+				if pos.distance_to(boss_aim)<extent+radius*0.4 and dash_time<=0:
+					hp = maxf(0.0,hp-28.0)
+					_event(pos,radius*2.0,3)
+				_event(boss_aim,extent,2)
+			if boss_pattern==1 or boss_pattern==2:
+				var count := 12 if boss_pattern==2 else 8
+				var heading := (boss_aim-boss_origin).angle()
+				for i in range(count):
+					if shots.size()>=40:
+						break
+					var aim := Vector2.from_angle(heading+float(i)*TAU/float(count))
+					shots.append({"p":boss_origin+aim*56.0,"v":aim*330.0,"life":2.1,"damage":14.0,"boss":true})
+				_event(boss_origin,100.0,2)
+			boss_recover = 1.65 if boss_pattern==2 else 1.15
+			boss_attack_cd = 2.5 if boss_phase==1 else 1.8
 		return
 	if boss_recover>0:
 		boss_recover = maxf(0.0,boss_recover-dt)
@@ -445,9 +481,12 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 	boss_attack_cd = maxf(0.0,boss_attack_cd-dt)
 	if boss_attack_cd<=0 and pos.distance_to(a.p)<350.0:
 		boss_aim = pos
+		boss_origin = a.p
+		boss_pattern = 0 if boss_phase==1 else (boss_cycle%2 if boss_phase==2 else 2)
+		boss_cycle += 1
 		boss_warning = 0.95
 		return
-	a.p += (pos-Vector2(a.p)).normalized()*95.0*dt
+	a.p += (pos-Vector2(a.p)).normalized()*(95.0+float(boss_phase-1)*15.0)*dt
 
 func pulse() -> bool:
 	if not running or choosing or pulse_cd > 0:
@@ -463,9 +502,14 @@ func pulse() -> bool:
 	return true
 
 func tick(delta: float, direction: Vector2) -> void:
-	if not running or choosing:
-		return
-	var dt := clampf(delta, 0.0, 0.05)
+	# Bounded substeps preserve movement, cooldowns and collisions on slower devices.
+	var remaining := clampf(delta,0.0,0.25)
+	while remaining>0.00001 and running and not choosing:
+		var step := minf(remaining,0.05)
+		_step(step,direction)
+		remaining -= step
+
+func _step(dt: float, direction: Vector2) -> void:
 	elapsed += dt
 	if elapsed >= LIMIT:
 		running = false
@@ -487,6 +531,7 @@ func tick(delta: float, direction: Vector2) -> void:
 	if (elapsed>=45.0 or (contract_done and elapsed>=12.0)) and not boss_spawned and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		boss_spawned = true
+		boss_health = 850.0
 	if spawn_cd <= 0:
 		_spawn_enemy()
 		spawn_cd = maxf(0.65, 2.4 - elapsed * 0.023)

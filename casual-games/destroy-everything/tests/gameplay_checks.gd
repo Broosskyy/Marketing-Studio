@@ -537,7 +537,11 @@ func _run() -> void:
 	check(evolution_run.event_started and evolution_run.actors.size()==6, "gold rush spawns six collectable cores")
 	evolution_run.actors[0].p=evolution_run.pos
 	evolution_run.tick(0.01,Vector2.ZERO)
-	check(evolution_run.mass>=4 and evolution_run.actors.size()==5, "gold core rewards active collection")
+	var remaining_cores := 0
+	for actor in evolution_run.actors:
+		if actor.kind==5:
+			remaining_cores += 1
+	check(evolution_run.mass>=4 and remaining_cores==5 and evolution_run.vault_spawned, "gold core rewards active collection alongside timed vault")
 	evolution_run.start(92)
 	evolution_run.actors.clear()
 	evolution_run.elapsed=24
@@ -549,6 +553,31 @@ func _run() -> void:
 	evolution_run._world_event(0.02)
 	check(evolution_run.hp==82 and evolution_run.meteors.is_empty(), "meteor impact has gameplay damage")
 	check(game.eater_view.form_art.size()==3 and is_instance_valid(game.eater_view.overdrive_button), "evolution artwork and active control loaded")
+	var colossus = load("res://core/world_eater.gd").new()
+	colossus.start(111)
+	colossus.actors.clear()
+	colossus.add_actor(colossus.pos+Vector2(200,0),52,850,2)
+	colossus.actors[0].hp=500
+	colossus.boss_attack_cd=0.0
+	colossus.boss_cycle=1
+	colossus._boss_tick(colossus.actors[0],0.01)
+	check(colossus.boss_phase==2 and colossus.boss_pattern==1 and colossus.boss_warning>0, "colossus phase two telegraphs radial volley")
+	colossus._boss_tick(colossus.actors[0],1.0)
+	check(colossus.shots.size()==8 and colossus.hp==100 and colossus.boss_recover>0, "radial volley creates eight dodgeable projectiles")
+	colossus.shots.clear()
+	colossus.actors[0].hp=200
+	colossus.boss_recover=0.0
+	colossus.boss_attack_cd=0.0
+	colossus._boss_tick(colossus.actors[0],0.01)
+	check(colossus.boss_phase==3 and colossus.boss_pattern==2, "colossus final phase combines attack patterns")
+	colossus._boss_tick(colossus.actors[0],1.0)
+	check(colossus.hp==72 and colossus.shots.size()==12, "final phase slam and radial volley")
+	colossus.start(112)
+	colossus.actors.clear()
+	colossus.spawn_cd=100.0
+	colossus.tick(0.2,Vector2.RIGHT)
+	check(is_equal_approx(colossus.elapsed,0.2) and is_equal_approx(colossus.pos.x,945.0), "low frame rate simulates bounded substeps")
+	check(game.eater_view.enemy_variants.size()==3 and is_instance_valid(game.eater_view.boss_bar), "distinct enemy artwork and boss HUD loaded")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
