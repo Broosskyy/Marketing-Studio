@@ -24,6 +24,15 @@ var health: ProgressBar
 var energy_bar: ProgressBar
 var boss_bar: ProgressBar
 var boss_title: Label
+var boss_hud: PanelContainer
+var hp_text: Label
+var energy_text: Label
+var minimap_art: Texture2D
+var combo_art: Texture2D
+var result_card: PanelContainer
+var result_image: TextureRect
+var result_headline: Label
+var result_reward: Label
 var enemy_variants: Array[Texture2D] = []
 var shake := 0.0
 var damage_flash := 0.0
@@ -115,48 +124,108 @@ func _ready() -> void:
 	region_picker.add_item("Expedition • 3 arenas")
 	region_picker.item_selected.connect(_preview_region)
 	col.add_child(region_picker)
-	status = _label("",19)
-	col.add_child(status)
-	stats = _label("",17)
-	col.add_child(stats)
+	var hud := PanelContainer.new()
+	hud.add_theme_stylebox_override("panel",Art.panel(Color("#142337"),Color("#58738c"),12))
+	col.add_child(hud)
+	var hud_col := VBoxContainer.new()
+	hud_col.add_theme_constant_override("separation",2)
+	hud.add_child(hud_col)
+	status = _label("",18)
+	hud_col.add_child(status)
+	stats = _label("",15)
+	hud_col.add_child(stats)
 	contract_label = _label("",16)
 	contract_label.add_theme_color_override("font_color",Color("#ffd78a"))
-	col.add_child(contract_label)
+	hud_col.add_child(contract_label)
+	var meter_row := HBoxContainer.new()
+	meter_row.add_theme_constant_override("separation",10)
+	hud_col.add_child(meter_row)
+	var hp_column := VBoxContainer.new()
+	hp_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	meter_row.add_child(hp_column)
+	hp_text = _label("",14)
+	hp_column.add_child(hp_text)
 	health = ProgressBar.new()
 	health.max_value = 100
 	health.show_percentage = false
 	health.custom_minimum_size.y = 14
 	health.add_theme_stylebox_override("background",Art.panel(Color("#542b36"),Color("#7e4c59"),5))
 	health.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("hp_fill",Art.panel(Color("#63d6a0"),Color("#a8f3c1"),5)))
-	col.add_child(health)
+	hp_column.add_child(health)
+	var energy_column := VBoxContainer.new()
+	energy_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	meter_row.add_child(energy_column)
+	energy_text = _label("",14)
+	energy_column.add_child(energy_text)
 	energy_bar = ProgressBar.new()
 	energy_bar.max_value = 100
 	energy_bar.show_percentage = false
-	energy_bar.custom_minimum_size.y = 10
+	energy_bar.custom_minimum_size.y = 14
 	energy_bar.add_theme_stylebox_override("background",Art.panel(Color("#1b2944"),Color("#635982"),4))
 	energy_bar.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("energy_fill",Art.panel(Color("#ab83ec"),Color("#e4c1ff"),4)))
-	col.add_child(energy_bar)
+	energy_column.add_child(energy_bar)
 	boss_title = _label("",16)
 	boss_title.add_theme_color_override("font_color",Color("#ffb56f"))
-	col.add_child(boss_title)
 	boss_bar = ProgressBar.new()
 	boss_bar.max_value = 850.0
 	boss_bar.show_percentage = false
 	boss_bar.custom_minimum_size.y = 12
 	boss_bar.add_theme_stylebox_override("background",Art.panel(Color("#422632"),Color("#79434b"),5))
 	boss_bar.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("boss_fill",Art.panel(Color("#e67b47"),Color("#ffd387"),5)))
-	col.add_child(boss_bar)
 	boss_title.hide()
 	boss_bar.hide()
 	field = Control.new()
 	field.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	field.custom_minimum_size = Vector2(280,300)
+	field.custom_minimum_size = Vector2(260,200)
 	field.clip_contents = true
 	field.mouse_filter = Control.MOUSE_FILTER_STOP
 	col.add_child(field)
 	field.draw.connect(_draw_field)
 	field.gui_input.connect(_field_input)
 	field.resized.connect(field.queue_redraw)
+	# Overlay the boss HUD without resizing the arena or intercepting touch input.
+	boss_hud = PanelContainer.new()
+	boss_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_hud.add_theme_stylebox_override("panel",Art.panel(Color(0.08,0.12,0.2,0.93),Color("#b95a47"),10))
+	field.add_child(boss_hud)
+	boss_hud.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	boss_hud.offset_left = 8
+	boss_hud.offset_right = -134
+	boss_hud.offset_top = 8
+	var boss_col := VBoxContainer.new()
+	boss_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_hud.add_child(boss_col)
+	boss_title.add_theme_font_size_override("font_size",14)
+	boss_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_col.add_child(boss_title)
+	boss_col.add_child(boss_bar)
+	boss_hud.hide()
+	result_card = PanelContainer.new()
+	result_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_card.add_theme_stylebox_override("panel",Art.panel(Color(0.05,0.09,0.16,0.96),Color("#d5aa64"),16))
+	field.add_child(result_card)
+	result_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	result_card.offset_left = -138
+	result_card.offset_right = 138
+	result_card.offset_top = -110
+	result_card.offset_bottom = 110
+	var result_col := VBoxContainer.new()
+	result_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_card.add_child(result_col)
+	result_image = TextureRect.new()
+	result_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	result_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	result_image.custom_minimum_size = Vector2(220,100)
+	result_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_col.add_child(result_image)
+	result_headline = _label("",21)
+	result_headline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_col.add_child(result_headline)
+	result_reward = _label("",16)
+	result_reward.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_col.add_child(result_reward)
+	result_card.hide()
 	choice_box = VBoxContainer.new()
 	choice_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(choice_box)
@@ -235,6 +304,8 @@ func _apply_asset_kit() -> void:
 	blast_frames = AtlasSkin.complete_set("blast",12)
 	for fx_name in ["plasma","lightning","rocket","overdrive","pulse","orbit","muzzle","meteor_impact","meteor_warning","exhaust","critical","sparks","smoke","debris","shockwave","dust","levelup","explosion_small","explosion_large","beam_charge"]:
 		fx_art[fx_name] = AtlasSkin.art(fx_name)
+	minimap_art = AtlasSkin.art("minimap_ring")
+	combo_art = AtlasSkin.art("combo_capsule")
 	victory_art = AtlasSkin.art("victory_banner")
 	defeat_art = AtlasSkin.art("defeat_banner")
 	AtlasSkin.icon(dash_button,"dash_icon")
@@ -261,6 +332,7 @@ func _build_harbor_art() -> void:
 func _preview_region(index: int) -> void:
 	if run.running:
 		return
+	result_card.hide()
 	run.start(123,0 if index==3 else index)
 	run.running = false
 	run.settled = true
@@ -347,6 +419,10 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	feedback.text = say("Drag / WASD to move. Ram targets with Dash. Find the golden vault!","Ziehen / WASD: bewegen. Mit Sprint rammen. Finde den goldenen Tresor!")
 	health.value = 100
 	energy_bar.value = 0
+	hp_text.text = say("HP 100/100","LP 100/100")
+	energy_text.text = say("ENERGY 0%","ENERGIE 0%")
+	boss_hud.hide()
+	result_card.hide()
 	boss_title.hide()
 	boss_bar.hide()
 	shake = 0.0
@@ -365,6 +441,7 @@ func _start() -> void:
 	else:
 		run.start(int(Time.get_ticks_usec()),region_picker.selected)
 	field.show()
+	result_card.hide()
 	choice_box.hide()
 	region_picker.hide()
 	sound_delay = 0.0
@@ -509,7 +586,10 @@ func _refresh() -> void:
 	dash_button.text = say("DASH\nREADY","SPRINT\nBEREIT") if run.dash_cd<=0 else say("DASH\n%.1fs","SPRINT\n%.1fs") % run.dash_cd
 	health.value = run.hp
 	energy_bar.value = run.energy
+	hp_text.text = say("HP %d/100","LP %d/100") % ceili(run.hp)
+	energy_text.text = say("ENERGY %d%%","ENERGIE %d%%") % run.energy
 	var show_boss := run.boss_spawned and run.running and run.boss_health>0
+	boss_hud.visible = show_boss
 	boss_bar.visible = show_boss
 	boss_title.visible = show_boss
 	if show_boss:
@@ -585,6 +665,7 @@ func _choose(index: int) -> void:
 func _finish() -> void:
 	set_process(false)
 	_reset_input()
+	boss_hud.hide()
 	boss_bar.hide()
 	boss_title.hide()
 	pulse_button.hide()
@@ -611,6 +692,10 @@ func _finish() -> void:
 	status.text = say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
 	if not result_sent:
 		result_sent = true
+		result_image.texture = victory_art if run.won or run.extracted else defeat_art
+		result_headline.text = status.text
+		result_reward.text = say("SCORE %d • MASS %d","PUNKTE %d • MASSE %d") % [run.score,run.mass]
+		result_card.show()
 		field.queue_redraw()
 		round_ended.emit()
 
@@ -618,6 +703,8 @@ func report(text: String, record: int, victories: int) -> void:
 	best = record
 	wins = victories
 	feedback.text = text
+	if result_card.visible:
+		result_reward.text = text+"\n"+say("SCORE %d","PUNKTE %d") % run.score
 	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
 
 func _leave() -> void:
@@ -898,20 +985,22 @@ func _draw_field() -> void:
 	if not reduced and damage_flash>0:
 		field.draw_rect(Rect2(Vector2.ZERO,field.size),Color(1.0,0.18,0.13,damage_flash*0.14))
 	_draw_objective_arrow()
-	if result_sent and not run.running and not run.expedition_pending:
-		var result_art := victory_art if run.won or run.extracted else defeat_art
-		_sprite(result_art,field.size*0.5,minf(field.size.x*0.72,340.0))
-	# Small orientation map, not a clickable board.
-	var map_size := Vector2(104,75)
-	var map_pos := Vector2(field.size.x-map_size.x-8,8)
-	field.draw_rect(Rect2(map_pos,map_size),Color(0.04,0.10,0.15,0.85))
-	field.draw_rect(Rect2(map_pos,map_size),Color("#7194a1"),false,1.5)
-	for a in run.actors:
-		if int(a.kind) in [2,3,4,5,6]:
-			field.draw_circle(map_pos+Vector2(a.p)/run.map_size*map_size,4.0 if int(a.kind)==4 else 3.0,Color("#ff785a") if int(a.kind)==2 else Color("#fff18a") if int(a.kind)==4 else Color("#dbb171"))
+	# Round minimap uses a shared coordinate transform, keeping all markers inside its frame.
+	var map_center := Vector2(field.size.x-65,65)
+	field.draw_circle(map_center,52,Color(0.04,0.10,0.15,0.92))
+	field.draw_arc(map_center,50,0,TAU,48,Color("#7194a1"),2,true)
+	for actor in run.actors:
+		if int(actor.kind) in [2,3,4,5,6]:
+			field.draw_circle(_minimap_point(actor.p,map_center),4.0 if int(actor.kind)==4 else 3.0,Color("#ff785a") if int(actor.kind)==2 else Color("#fff18a") if int(actor.kind)==4 else Color("#dbb171"))
 	for pad in run.repair_pads:
-		field.draw_circle(map_pos+pad/run.map_size*map_size,3.0,Color("#84ffc1"))
-	field.draw_circle(map_pos+run.pos/run.map_size*map_size,3.5,Color("#93ffe3"))
+		field.draw_circle(_minimap_point(pad,map_center),3.0,Color("#84ffc1"))
+	field.draw_circle(_minimap_point(run.pos,map_center),3.5,Color("#93ffe3"))
+	_sprite(minimap_art,map_center,124.0)
+	if run.running and run.combo>=3 and combo_art!=null:
+		var combo_at := Vector2(field.size.x-70,136)
+		_sprite(combo_art,combo_at,122.0)
+		var combo_label := "x%d" % run.combo
+		field.draw_string(ThemeDB.fallback_font,combo_at+Vector2(-2,6),combo_label,HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color.WHITE)
 	if pointer != -2:
 		if joystick_base!=null and joystick_knob!=null:
 			_sprite(joystick_base,touch_origin,120,Color(1,1,1,0.72))
@@ -919,6 +1008,9 @@ func _draw_field() -> void:
 		else:
 			field.draw_circle(touch_origin,56,Color(0.6,0.85,1,0.16))
 			field.draw_circle(touch_origin+stick*44,20,Color(0.65,0.9,1,0.65))
+
+func _minimap_point(world_point: Vector2, center: Vector2) -> Vector2:
+	return center+(world_point/run.map_size-Vector2(0.5,0.5)).clamp(Vector2(-0.5,-0.5),Vector2(0.5,0.5))*64.0
 
 func _draw_objective_arrow() -> void:
 	var target := Vector2.ZERO

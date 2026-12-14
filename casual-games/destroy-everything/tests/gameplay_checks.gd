@@ -728,6 +728,28 @@ func _run() -> void:
 	check(game.eater_view.health.value==47 and game.eater_view.energy_bar.value==23, "live meters remain tied to model")
 	check(game.eater_view.victory_art==atlas_skin.art("victory_banner") and game.eater_view.defeat_art==atlas_skin.art("defeat_banner"), "result artwork assigned")
 	check(game.chest_art[0]==atlas_skin.art("chest_common") and game.chest_art[1]==atlas_skin.art("chest_rare"), "generated reward chest artwork assigned")
+	check(game.menu_layer is ScrollContainer and game.menu_nav.get_child_count()==7,"scrollable main menu contains all seven navigation destinations")
+	check(game.menu_panel.custom_minimum_size.x<=650,"main menu panel bounded on wide screens")
+	game._open_eater()
+	game.eater_view._start()
+	game.eater_view.run.hp=63
+	game.eater_view.run.energy=45
+	game.eater_view.run.boss_spawned=true
+	game.eater_view.run.boss_health=500
+	game.eater_view._refresh()
+	check(game.eater_view.hp_text.text.contains("63") and game.eater_view.energy_text.text.contains("45"),"compact HUD shows live meter numbers")
+	check(game.eater_view.boss_hud.visible and game.eater_view.boss_hud.get_parent()==game.eater_view.field and game.eater_view.boss_hud.mouse_filter==Control.MOUSE_FILTER_IGNORE,"boss HUD overlays arena without blocking input")
+	var map_corner: Vector2 = game.eater_view._minimap_point(game.eater_view.run.map_size,Vector2.ZERO)
+	check(map_corner.length()<50.0 and game.eater_view.minimap_art==atlas_skin.art("minimap_ring"),"minimap coordinates stay inside generated frame")
+	game.eater_view.run.running=false
+	game.eater_view.run.settled=true
+	game.eater_view._finish()
+	check(game.eater_view.result_card.visible and game.eater_view.result_image.texture==game.eater_view.defeat_art,"result overlay presents actual outcome art")
+	game.eater_view._start()
+	check(not game.eater_view.result_card.visible,"new run clears result overlay")
+	game.eater_view._leave()
+	game._refresh_daily()
+	check(game.daily_rows.get_child_count()==3 and game.daily_rows.get_child(0) is PanelContainer,"daily missions use individual graphic cards with progress")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
