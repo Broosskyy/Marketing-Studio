@@ -16,6 +16,9 @@ var aura_art: Array[Texture2D] = []
 var badge_art: Array[Texture2D] = []
 var final_art: Array[Texture2D] = []
 const AmbientArt = preload("res://ui/ambient_art.gd")
+const RushView = preload("res://ui/destroyer_rush_view.gd")
+var rush_view: Control
+var rush_return_playing := false
 var ambient: Control
 const JUNK_FINAL = [["Steel beams",22,3,3],["Scrap pile",23,2,2]]
 const JUNK_EXTRA = [["Car door",18,2,2],["Engine block",19,3,3],["Toolbox",20,2,2],["Dumpster",21,3,3]]
@@ -207,6 +210,12 @@ func _ready() -> void:
 	settings.custom_minimum_size = Vector2(102, 42)
 	settings.add_theme_font_size_override("font_size", 14)
 	Art.action(settings, Color("#7192b5"))
+	var rush_button := _button("RUSH", _open_rush)
+	rush_button.custom_minimum_size = Vector2(82, 42)
+	rush_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	rush_button.add_theme_font_size_override("font_size", 14)
+	Art.action(rush_button, Color("#f0a755"))
+	title_row.add_child(rush_button)
 	title_row.add_child(settings)
 	navigation_row = HBoxContainer.new()
 	navigation_row.add_theme_constant_override("separation", 6)
@@ -367,7 +376,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.20"
+	settings_dialog.title = "Settings • V0.21"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -413,6 +422,7 @@ func _ready() -> void:
 	_new_board()
 	_refresh()
 	_build_menu()
+	_build_rush()
 	_show_menu()
 
 func _build_menu() -> void:
@@ -445,6 +455,10 @@ func _build_menu() -> void:
 	var play := _button("PLAY / CONTINUE", _start_play)
 	Art.action(play, Color("#6ed18d"))
 	column.add_child(play)
+	var rush := _button("DESTROYER RUSH • ACTION MODE", _open_rush)
+	_decorate_button(rush, badge_art[3], 40)
+	Art.action(rush, Color("#f0a755"))
+	column.add_child(rush)
 	var collection := _button("COLLECTION", _open_collection)
 	Art.action(collection, Color("#e7b969"))
 	column.add_child(collection)
@@ -465,7 +479,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.20  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.21  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -1001,6 +1015,52 @@ func _open_shop() -> void:
 func _open_records() -> void:
 	records_dialog.dialog_text = tr("Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server.") % [data.hero.best_stage, data.best_combo, data.broken, Hero.level(data.hero), data.hero.opened]
 	_popup(records_dialog, Vector2i(530, 330))
+
+func _build_rush() -> void:
+	rush_view = RushView.new()
+	rush_view.target_art = [generated_objects[0], junk_art[1], extra_fx_art[1]]
+	rush_view.hazard_art = generated_objects[3]
+	rush_view.boss_art = boss_icons[_world()]
+	rush_view.hit_art = extra_fx_art[1]
+	add_child(rush_view)
+	rush_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rush_view.closed.connect(_close_rush)
+	rush_view.round_ended.connect(_settle_rush)
+	rush_view.hide()
+
+func _open_rush() -> void:
+	rush_return_playing = playing
+	if started_once:
+		_save()
+	playing = false
+	root_column.hide()
+	menu_layer.hide()
+	rush_view.boss_art = boss_icons[_world()]
+	rush_view.enter(int(data.rush_best), int(data.rush_wins), not data.effects)
+
+func _close_rush() -> void:
+	if rush_return_playing:
+		root_column.show()
+		playing = true
+		_refresh()
+	else:
+		menu_layer.show()
+
+func _settle_rush() -> void:
+	var previous: Dictionary = data.duplicate(true)
+	var reward: Dictionary = rush_view.run.settle(data)
+	if reward.is_empty():
+		return
+	if not Store.save_state(data):
+		data = previous
+		rush_view.report(tr("Save failed. No reward granted."), int(data.rush_best), int(data.rush_wins))
+		return
+	dirty = false
+	var message := tr("New record saved. Try again!")
+	if reward.coins > 0:
+		message = tr("+%d coins • +100 XP • +1 chest • +50 pass XP") % int(reward.coins)
+	rush_view.report(message, int(data.rush_best), int(data.rush_wins))
+	_refresh()
 
 func _show_menu() -> void:
 	if started_once:

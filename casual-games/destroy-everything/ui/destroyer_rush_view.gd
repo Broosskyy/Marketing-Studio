@@ -1,0 +1,263 @@
+extends Control
+
+signal closed
+signal round_ended
+const Art = preload("res://ui/arcade_art.gd")
+const Rules = preload("res://core/destroyer_rush.gd")
+var run := Rules.new()
+var target_art: Array[Texture2D] = []
+var hazard_art: Texture2D
+var boss_art: Texture2D
+var hit_art: Texture2D
+var reduced := false
+var arena: Control
+var boss_picture: TextureRect
+var hit_picture: TextureRect
+var target_button: Button
+var hazard_button: Button
+var status: Label
+var scoreboard: Label
+var feedback: Label
+var record: Label
+var clock: ProgressBar
+var start_button: Button
+var hit_tween: Tween
+var announced := false
+var saved_best := 0
+var saved_wins := 0
+
+func _ready() -> void:
+	var shade := ColorRect.new()
+	shade.color = Color(0.035,0.07,0.13,0.94)
+	add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var margin := MarginContainer.new()
+	add_child(margin)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["top","bottom","left","right"]:
+		margin.add_theme_constant_override("margin_" + side, 18)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 9)
+	margin.add_child(column)
+	var header := HBoxContainer.new()
+	column.add_child(header)
+	var title := _label("DESTROYER RUSH", 29)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_color_override("font_color", Color("#ffe39a"))
+	header.add_child(title)
+	var close := _button("BACK", Color("#7899bf"))
+	close.pressed.connect(_leave)
+	header.add_child(close)
+	record = _label("", 16)
+	column.add_child(record)
+	status = _label("", 21)
+	column.add_child(status)
+	clock = ProgressBar.new()
+	clock.max_value = Rules.DURATION
+	clock.show_percentage = false
+	clock.custom_minimum_size.y = 18
+	clock.add_theme_stylebox_override("background", Art.panel(Color("#142337"), Color("#435b75"), 8))
+	clock.add_theme_stylebox_override("fill", Art.panel(Color("#e8aa45"), Color("#ffe5a0"), 8))
+	column.add_child(clock)
+	scoreboard = _label("", 20)
+	column.add_child(scoreboard)
+	var panel := PanelContainer.new()
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel", Art.panel(Color("#11263d"), Color("#688eac"), 20, 3))
+	column.add_child(panel)
+	arena = Control.new()
+	arena.custom_minimum_size = Vector2(280, 300)
+	arena.clip_contents = true
+	panel.add_child(arena)
+	arena.resized.connect(_position_targets)
+	arena.gui_input.connect(_arena_input)
+	boss_picture = _picture()
+	arena.add_child(boss_picture)
+	boss_picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	boss_picture.modulate = Color(0.60,0.75,0.90,0.48)
+	boss_picture.hide()
+	target_button = _button("", Color("#4bcda5"))
+	target_button.expand_icon = true
+	target_button.add_theme_constant_override("icon_max_width", 78)
+	target_button.pressed.connect(_tap_target)
+	arena.add_child(target_button)
+	hazard_button = _button("!", Color("#d46b68"))
+	hazard_button.expand_icon = true
+	hazard_button.add_theme_constant_override("icon_max_width", 60)
+	hazard_button.pressed.connect(_tap_hazard)
+	arena.add_child(hazard_button)
+	hit_picture = _picture()
+	arena.add_child(hit_picture)
+	hit_picture.hide()
+	feedback = _label("", 18)
+	column.add_child(feedback)
+	start_button = _button("START 45s RUSH", Color("#6ed18d"))
+	start_button.custom_minimum_size.y = 58
+	start_button.pressed.connect(_start)
+	column.add_child(start_button)
+	set_process(false)
+	_show_intro()
+
+func _picture() -> TextureRect:
+	var picture := TextureRect.new()
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return picture
+
+func _label(value: String, extent: int) -> Label:
+	var label := Label.new()
+	label.text = tr(value)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", extent)
+	return label
+
+func _button(value: String, accent: Color) -> Button:
+	var button := Button.new()
+	button.text = tr(value)
+	button.custom_minimum_size = Vector2(88, 46)
+	button.add_theme_font_size_override("font_size", 17)
+	Art.action(button, accent)
+	return button
+
+func enter(best: int, wins: int, low_effects: bool) -> void:
+	saved_best = best
+	saved_wins = wins
+	reduced = low_effects
+	show()
+	_show_intro()
+
+func _show_intro() -> void:
+	run.cancel()
+	set_process(false)
+	target_button.hide()
+	hazard_button.hide()
+	boss_picture.hide()
+	hit_picture.hide()
+	start_button.show()
+	start_button.text = tr("START 45s RUSH")
+	status.text = tr("3 waves • 45 seconds • no drones")
+	clock.value = Rules.DURATION
+	scoreboard.text = tr("SCORE 0")
+	feedback.text = tr("Hit green targets. Avoid red traps. Crack armor twice, then hit the boss weak points.")
+	record.text = tr("BEST %d  •  WINS %d") % [saved_best,saved_wins]
+
+func _start() -> void:
+	run.start(int(Time.get_ticks_usec()))
+	announced = false
+	start_button.hide()
+	feedback.text = tr("SMASH!")
+	set_process(true)
+	_update_targets()
+	_refresh()
+
+func _process(delta: float) -> void:
+	var previous := run.serial
+	run.tick(delta)
+	if previous != run.serial:
+		feedback.text = tr("Target escaped!")
+		_update_targets()
+	_refresh()
+	if not run.running:
+		_finish()
+
+func _position_targets() -> void:
+	if not is_instance_valid(target_button) or not run.running:
+		return
+	var cell := arena.size / 3.0
+	var extent := Vector2(minf(160.0, cell.x - 8.0), minf(128.0, cell.y - 8.0))
+	extent = extent.max(Vector2(50,50))
+	for pair in [[target_button, run.target], [hazard_button, run.hazard]]:
+		var button: Button = pair[0]
+		var slot: int = pair[1]
+		button.size = extent
+		button.position = Vector2(float(slot % 3), float(int(slot / 3))) * cell + (cell - extent) * 0.5
+
+func _update_targets() -> void:
+	if not run.running:
+		return
+	target_button.icon = target_art[run.phase] if target_art.size() == 3 else null
+	target_button.text = tr(["SMASH","ARMOR %d","WEAK POINT"][run.phase])
+	if run.phase == 1:
+		target_button.text = tr("ARMOR %d") % run.armor
+	hazard_button.icon = hazard_art
+	boss_picture.texture = boss_art
+	boss_picture.visible = run.phase == 2
+	target_button.show()
+	hazard_button.show()
+	_position_targets()
+
+func _tap_target() -> void:
+	_tap(run.target)
+
+func _tap_hazard() -> void:
+	_tap(run.hazard)
+
+func _arena_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_tap(-1)
+
+func _tap(slot: int) -> void:
+	if not run.running:
+		return
+	var at := target_button.position + target_button.size * 0.5
+	var result := run.tap(slot)
+	match result:
+		"hazard":
+			feedback.text = tr("TRAP! -2 seconds")
+		"miss":
+			feedback.text = tr("MISS! -0.5 seconds")
+		"armor":
+			feedback.text = tr("ARMOR CRACKED! Hit again.")
+		"hit", "win":
+			feedback.text = tr("GREAT HIT! x%d") % run.streak
+	if result in ["armor","hit","win"] and not reduced:
+		_impact(at)
+	_update_targets()
+	_refresh()
+	if not run.running:
+		_finish()
+
+func _impact(at: Vector2) -> void:
+	if hit_tween != null and hit_tween.is_valid():
+		hit_tween.kill()
+	hit_picture.texture = hit_art
+	hit_picture.size = Vector2(138,138)
+	hit_picture.position = at - hit_picture.size * 0.5
+	hit_picture.pivot_offset = hit_picture.size * 0.5
+	hit_picture.scale = Vector2(0.5,0.5)
+	hit_picture.modulate = Color.WHITE
+	hit_picture.show()
+	hit_tween = create_tween().set_parallel(true)
+	hit_tween.tween_property(hit_picture, "scale", Vector2(1.3,1.3), 0.24)
+	hit_tween.tween_property(hit_picture, "modulate:a", 0.0, 0.24)
+
+func _refresh() -> void:
+	clock.value = run.remaining
+	status.text = tr("WAVE %d / 3  •  %s  •  %d / %d") % [run.phase + 1,tr(["DEMOLITION","ARMORED TARGETS","BOSS WEAK POINTS"][run.phase]),run.completed,Rules.GOALS[run.phase]]
+	scoreboard.text = tr("%d s  •  SCORE %d  •  COMBO x%d") % [ceili(run.remaining),run.score,run.streak]
+
+func _finish() -> void:
+	set_process(false)
+	target_button.hide()
+	hazard_button.hide()
+	boss_picture.hide()
+	start_button.show()
+	start_button.text = tr("PLAY AGAIN")
+	status.text = tr("BOSS DEFEATED!") if run.won else tr("TIME UP!")
+	if not announced:
+		announced = true
+		round_ended.emit()
+
+func report(text: String, best: int, wins: int) -> void:
+	saved_best = best
+	saved_wins = wins
+	record.text = tr("BEST %d  •  WINS %d") % [best,wins]
+	feedback.text = text
+
+func _leave() -> void:
+	run.cancel()
+	set_process(false)
+	hide()
+	closed.emit()
