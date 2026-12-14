@@ -158,7 +158,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 		var landmark := Vector2(280 + (i % 3) * 620, 250 + int(i / 3) * 800) if region==0 else Vector2(350+float(i%2)*1100,220+float(int(i/2))*430)
 		add_actor(landmark,58.0+float(i%3)*7.0,115.0+float(i%3)*35.0+(35.0 if region==1 else 0.0),3,i%3)
 	if region==1:
-		repair_pads.assign([Vector2(650,210),Vector2(1150,1090),Vector2(900,650)])
+		repair_pads.assign([Vector2(650,210),Vector2(1150,1090),Vector2(900,825)])
 		vent_centers.assign([Vector2(900,300),Vector2(520,650),Vector2(1280,650),Vector2(900,1000)])
 	# Starter objects nearby: immediate active destruction.
 	for i in range(5):
