@@ -715,6 +715,19 @@ func _run() -> void:
 	check(game.eater_view.props[0]==atlas_skin.art("crate") and game.eater_view.reactor_props[0]==atlas_skin.art("console") and game.eater_view.harbor_props[0]==atlas_skin.art("shipping_crate"), "all three regions use generated environment textures")
 	check(game.eater_view.building_art[0]==atlas_skin.art("shack") and game.eater_view.reactor_buildings[0]==atlas_skin.art("reactor_core") and game.eater_view.harbor_buildings[0]==atlas_skin.art("container_blue"), "all three regions use generated structure textures")
 	check(game.eater_view.impact_art==atlas_skin.art("hit") and game.eater_view.vault_art==atlas_skin.art("chest_legendary"), "generated impact and vault textures assigned")
+	for ui_name in atlas_skin.UI_FX_RECTS:
+		var ui_texture: Texture2D = atlas_skin.art(ui_name)
+		check(ui_texture is AtlasTexture, "packed UI and VFX "+ui_name)
+		if ui_texture is AtlasTexture:
+			check(Rect2(Vector2.ZERO,ui_texture.atlas.get_size()).encloses(ui_texture.region), "UI and VFX crop bounds "+ui_name)
+	check(game.eater_view.fx_art.size()==20 and game.eater_view.fx_art["plasma"]==atlas_skin.art("plasma"), "combat texture bank loaded")
+	check(game.eater_view.health.get_theme_stylebox("fill") is StyleBoxTexture and game.eater_view.energy_bar.get_theme_stylebox("fill") is StyleBoxTexture and game.eater_view.boss_bar.get_theme_stylebox("fill") is StyleBoxTexture, "generated dynamic bar fills")
+	game.eater_view.run.hp=47
+	game.eater_view.run.energy=23
+	game.eater_view._refresh()
+	check(game.eater_view.health.value==47 and game.eater_view.energy_bar.value==23, "live meters remain tied to model")
+	check(game.eater_view.victory_art==atlas_skin.art("victory_banner") and game.eater_view.defeat_art==atlas_skin.art("defeat_banner"), "result artwork assigned")
+	check(game.chest_art[0]==atlas_skin.art("chest_common") and game.chest_art[1]==atlas_skin.art("chest_rare"), "generated reward chest artwork assigned")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

@@ -64,6 +64,9 @@ var sound_on := true
 var audio_bank: Dictionary = {}
 var audio_player: AudioStreamPlayer
 var sound_delay := 0.0
+var fx_art: Dictionary = {}
+var victory_art: Texture2D
+var defeat_art: Texture2D
 var run_frames: Array[Texture2D] = []
 var dash_frames: Array[Texture2D] = []
 var blast_frames: Array[Texture2D] = []
@@ -123,15 +126,15 @@ func _ready() -> void:
 	health.max_value = 100
 	health.show_percentage = false
 	health.custom_minimum_size.y = 14
-	health.add_theme_stylebox_override("background",AtlasSkin.frame("health_frame",Art.panel(Color("#542b36"),Color("#7e4c59"),5)))
-	health.add_theme_stylebox_override("fill",Art.panel(Color("#63d6a0"),Color("#a8f3c1"),5))
+	health.add_theme_stylebox_override("background",Art.panel(Color("#542b36"),Color("#7e4c59"),5))
+	health.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("hp_fill",Art.panel(Color("#63d6a0"),Color("#a8f3c1"),5)))
 	col.add_child(health)
 	energy_bar = ProgressBar.new()
 	energy_bar.max_value = 100
 	energy_bar.show_percentage = false
 	energy_bar.custom_minimum_size.y = 10
 	energy_bar.add_theme_stylebox_override("background",Art.panel(Color("#1b2944"),Color("#635982"),4))
-	energy_bar.add_theme_stylebox_override("fill",Art.panel(Color("#ab83ec"),Color("#e4c1ff"),4))
+	energy_bar.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("energy_fill",Art.panel(Color("#ab83ec"),Color("#e4c1ff"),4)))
 	col.add_child(energy_bar)
 	boss_title = _label("",16)
 	boss_title.add_theme_color_override("font_color",Color("#ffb56f"))
@@ -141,7 +144,7 @@ func _ready() -> void:
 	boss_bar.show_percentage = false
 	boss_bar.custom_minimum_size.y = 12
 	boss_bar.add_theme_stylebox_override("background",Art.panel(Color("#422632"),Color("#79434b"),5))
-	boss_bar.add_theme_stylebox_override("fill",Art.panel(Color("#e67b47"),Color("#ffd387"),5))
+	boss_bar.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("boss_fill",Art.panel(Color("#e67b47"),Color("#ffd387"),5)))
 	col.add_child(boss_bar)
 	boss_title.hide()
 	boss_bar.hide()
@@ -230,6 +233,10 @@ func _apply_asset_kit() -> void:
 	run_frames = AtlasSkin.complete_set("run",8)
 	dash_frames = AtlasSkin.complete_set("dash",4)
 	blast_frames = AtlasSkin.complete_set("blast",12)
+	for fx_name in ["plasma","lightning","rocket","overdrive","pulse","orbit","muzzle","meteor_impact","meteor_warning","exhaust","critical","sparks","smoke","debris","shockwave","dust","levelup","explosion_small","explosion_large","beam_charge"]:
+		fx_art[fx_name] = AtlasSkin.art(fx_name)
+	victory_art = AtlasSkin.art("victory_banner")
+	defeat_art = AtlasSkin.art("defeat_banner")
 	AtlasSkin.icon(dash_button,"dash_icon")
 	AtlasSkin.icon(pulse_button,"pulse_icon")
 	AtlasSkin.icon(overdrive_button,"overdrive_icon")
@@ -604,6 +611,7 @@ func _finish() -> void:
 	status.text = say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
 	if not result_sent:
 		result_sent = true
+		field.queue_redraw()
 		round_ended.emit()
 
 func report(text: String, record: int, victories: int) -> void:
@@ -619,6 +627,19 @@ func _leave() -> void:
 	_reset_input()
 	hide()
 	closed.emit()
+
+func _fx(name: String, at: Vector2, extent: float, opacity: float = 1.0) -> void:
+	var tex: Texture2D = fx_art.get(name)
+	if tex!=null:
+		_sprite(tex,at,extent,Color(1,1,1,clampf(opacity,0,1)))
+
+func _fx_direction(name: String, at: Vector2, angle: float, extent: float, opacity: float = 1.0) -> void:
+	var tex: Texture2D = fx_art.get(name)
+	if tex==null:
+		return
+	field.draw_set_transform(camera+at*zoom,angle,Vector2.ONE*zoom)
+	_sprite(tex,Vector2.ZERO,extent,Color(1,1,1,clampf(opacity,0,1)))
+	field.draw_set_transform(camera,0,Vector2.ONE*zoom)
 
 func _sprite(tex: Texture2D, at: Vector2, extent: float, tint: Color = Color.WHITE) -> void:
 	if tex==null:
@@ -684,6 +705,8 @@ func _draw_field() -> void:
 				field.draw_rect(Rect2(x,y-4,38,8),Color("#e0aa63"))
 	for meteor in run.meteors:
 		var at: Vector2 = meteor.p
+		if not reduced:
+			_fx("meteor_warning",at,250.0,0.52)
 		field.draw_circle(at,125.0,Color(1.0,0.3,0.12,0.23))
 		field.draw_arc(at,125.0,0,TAU,36,Color("#ffac66"),4,true)
 		field.draw_arc(at,125.0*(1.0-float(meteor.left)/1.1),0,TAU,36,Color("#ffdc99"),3,true)
@@ -766,17 +789,25 @@ func _draw_field() -> void:
 		var shot_color := Color("#ff974f") if shot.get("boss",false) else Color("#ed85ff")
 		field.draw_line(at-Vector2(shot.v).normalized()*20,at,shot_color,5,true)
 		field.draw_circle(at,7,shot_color.lightened(0.45))
+		if not reduced and not shot.get("boss",false):
+			_fx_direction("plasma",at,Vector2(shot.v).angle(),34.0)
 	field.draw_circle(run.pos,run.radius*1.3,Color(0.12,0.92,0.8,0.13))
 	field.draw_arc(run.pos,run.radius*1.12,0,TAU,40,Color("#82e9ca"),2.5,true)
 	if run.overdrive_left>0:
+		if not reduced:
+			_fx("overdrive",run.pos,run.radius*4.4,0.75)
 		field.draw_circle(run.pos,run.radius*1.7,Color(0.9,0.46,1.0,0.20))
 		field.draw_arc(run.pos,run.radius*1.6,run.elapsed*4.0,run.elapsed*4.0+TAU*0.82,36,Color("#edb2ff"),5,true)
 	if run.orbit_blades:
 		for i in range(3):
 			var angle := run.elapsed*4.0+float(i)*TAU/3.0
 			var at := run.pos+Vector2.from_angle(angle)*(run.radius+44.0)
+			if not reduced:
+				_fx_direction("orbit",at,angle+PI*0.5,50.0)
 			field.draw_circle(at,10.0,Color("#95f5ff"))
 			field.draw_line(at-Vector2.from_angle(angle)*12,at+Vector2.from_angle(angle)*12,Color("#fff5d5"),5,true)
+	if run.dash_time>0 and not reduced:
+		_fx_direction("exhaust",run.pos-run.dash_dir*run.radius*1.8,run.dash_dir.angle()+PI,run.radius*2.7,0.8)
 	var hero_texture: Texture2D = form_art[run.form-1] if run.form>0 and run.form<=form_art.size() else player_art
 	var animated := false
 	if run.form==2 and run.dash_time>0 and not dash_frames.is_empty():
@@ -814,26 +845,47 @@ func _draw_field() -> void:
 			var from: Vector2 = e.from
 			var line: PackedVector2Array = [from,from.lerp(at,0.33)+Vector2(8,-12),from.lerp(at,0.66)+Vector2(-8,12),at]
 			field.draw_polyline(line,Color(0.75,0.7,1.0,alpha),6,true)
+			if e.get("fx","")=="orbit":
+				_fx("orbit",at,55.0,alpha)
+			elif e.get("fx","")=="dash":
+				_fx_direction("exhaust",from,(from-at).angle(),80.0,alpha)
+			else:
+				_fx_direction("lightning",(from+at)*0.5,(at-from).angle(),minf(from.distance_to(at),180.0),alpha)
 		elif int(e.kind)==0:
 			field.draw_line(e.from,at,Color(0.45,0.9,1,alpha),4,true)
+			if not reduced:
+				var origin: Vector2 = e.from
+				var heading := (at-origin).angle()
+				_fx_direction("plasma",origin.lerp(at,1.0-alpha),heading,42.0,alpha)
+				_fx_direction("muzzle",origin,heading,36.0,alpha)
 		elif int(e.kind)==9:
 			field.draw_arc(at,extent*(1.1-alpha*0.45),0,TAU,48,Color(1.0,0.67,0.22,alpha),18,true)
 			field.draw_arc(at,90.0,0,TAU,48,Color(0.6,1.0,0.75,alpha),4,true)
+			_fx("shockwave",at,extent*2.0,alpha*0.65)
 		elif int(e.kind)==8:
 			field.draw_line(e.from,at,Color(0.69,0.35,1.0,alpha*0.5),50,true)
 			field.draw_line(e.from,at,Color(0.9,0.92,1.0,alpha),10,true)
 		elif int(e.kind)==6:
-			field.draw_line(e.from,at,Color(1.0,0.67,0.2,alpha),6,true)
-			_sprite(impact_art,at,extent*2.4,Color(1.0,0.65,0.3,alpha))
+			if e.get("fx","")=="meteor":
+				_fx("meteor_impact",at,extent*2.0,alpha)
+			else:
+				var origin: Vector2 = e.from
+				_fx_direction("rocket",origin.lerp(at,1.0-alpha),(at-origin).angle(),68.0,alpha)
+				_fx("explosion_large",at,extent*2.0,1.0-alpha)
+			_sprite(impact_art,at,extent*1.4,Color(1.0,0.65,0.3,alpha*0.5))
 		elif int(e.kind)==5:
 			field.draw_arc(at,extent*(1.15-alpha*0.5),0,TAU,32,Color(1.0,0.83,0.32,alpha),6,true)
+			_fx("levelup",at,extent*1.4,alpha)
 		elif int(e.kind)==2:
-			if not blast_frames.is_empty():
+			if e.get("fx","")=="pulse":
+				_fx("pulse",at,extent*2.0,alpha*0.85)
+			elif not blast_frames.is_empty():
 				var index := clampi(int((0.65-float(e.life))*18.0),0,11)
 				_sprite(blast_frames[index],at,extent*2.0)
 			field.draw_arc(at,extent*(1.15-alpha*0.7),0,TAU,48,Color(0.5,0.95,1,alpha),5,true)
 		else:
 			_sprite(impact_art,at,extent*2.0,Color(1,0.8,0.6,alpha))
+			_fx("sparks" if int(e.kind)==1 else "critical",at,extent*1.6,alpha)
 	for part in debris:
 		var r: float = part.r
 		var center: Vector2 = part.p
@@ -846,6 +898,9 @@ func _draw_field() -> void:
 	if not reduced and damage_flash>0:
 		field.draw_rect(Rect2(Vector2.ZERO,field.size),Color(1.0,0.18,0.13,damage_flash*0.14))
 	_draw_objective_arrow()
+	if result_sent and not run.running and not run.expedition_pending:
+		var result_art := victory_art if run.won or run.extracted else defeat_art
+		_sprite(result_art,field.size*0.5,minf(field.size.x*0.72,340.0))
 	# Small orientation map, not a clickable board.
 	var map_size := Vector2(104,75)
 	var map_pos := Vector2(field.size.x-map_size.x-8,8)

@@ -43,6 +43,74 @@ const WORLD_RECTS = {
 	"warehouse": [1,4,825,248,141],
 	"hit": [1,262,772,243,248]
 }
+const UI_FX_ATLASES = [preload("res://art/world_eater/ui_frames.webp"),preload("res://art/world_eater/ui_icons.webp"),preload("res://art/world_eater/combat_fx.webp")]
+const UI_FX_RECTS = {
+	"button_blue": [0,4,79,248,97],
+	"button_green": [0,260,75,248,105],
+	"button_gold": [0,516,69,248,117],
+	"tab_purple": [0,772,107,248,42],
+	"button_disabled": [0,1028,85,248,86],
+	"menu_panel": [0,4,315,248,138],
+	"slot_common": [0,260,267,248,234],
+	"slot_rare": [0,516,266,248,235],
+	"slot_epic": [0,772,268,248,232],
+	"slot_legendary": [0,1028,266,248,235],
+	"slot_locked": [0,4,522,248,236],
+	"product_card": [0,271,516,226,248],
+	"free_cell": [0,516,572,248,136],
+	"premium_cell": [0,772,563,248,154],
+	"chest_panel": [0,1028,545,248,189],
+	"popup": [0,4,826,248,139],
+	"hp_fill": [0,260,882,248,27],
+	"energy_fill": [0,516,882,248,28],
+	"boss_fill": [0,772,881,248,30],
+	"victory_banner": [0,1028,828,248,135],
+	"defeat_banner": [0,4,1088,248,128],
+	"stat_capsule": [0,260,1108,248,88],
+	"slot_empty": [0,516,1034,248,235],
+	"slot_selected": [0,772,1032,248,239],
+	"nav_home": [1,9,4,174,184],
+	"nav_collection": [1,196,5,184,182],
+	"nav_missions": [1,388,5,184,181],
+	"nav_shop": [1,584,4,176,184],
+	"nav_records": [1,772,4,183,184],
+	"nav_settings": [1,9,196,174,184],
+	"nav_close": [1,200,196,176,184],
+	"dash_icon": [1,388,200,184,176],
+	"pulse_icon": [1,580,200,184,175],
+	"overdrive_icon": [1,772,201,184,174],
+	"pass_badge": [1,4,389,184,182],
+	"loot_coins": [1,196,388,184,183],
+	"loot_scrap": [1,388,392,184,176],
+	"loot_xp": [1,580,405,184,150],
+	"loot_crystals": [1,772,388,183,184],
+	"chest_common": [1,4,597,184,149],
+	"chest_rare": [1,196,593,184,158],
+	"chest_epic": [1,388,593,184,157],
+	"boss_token": [1,580,580,184,183],
+	"combo_capsule": [1,772,633,184,78],
+	"minimap_ring": [1,4,772,183,184],
+	"plasma": [2,4,51,184,90],
+	"lightning": [2,196,38,184,115],
+	"rocket": [2,388,46,184,99],
+	"overdrive": [2,580,8,184,176],
+	"pulse": [2,772,5,184,182],
+	"orbit": [2,4,224,184,128],
+	"muzzle": [2,196,211,184,154],
+	"meteor_impact": [2,388,211,184,153],
+	"meteor_warning": [2,580,211,184,153],
+	"exhaust": [2,772,241,184,94],
+	"critical": [2,4,400,184,159],
+	"sparks": [2,214,388,148,184],
+	"smoke": [2,388,391,184,178],
+	"debris": [2,580,407,184,146],
+	"shockwave": [2,772,399,184,162],
+	"dust": [2,4,615,184,113],
+	"levelup": [2,196,591,184,161],
+	"explosion_small": [2,388,588,184,167],
+	"explosion_large": [2,580,598,184,147],
+	"beam_charge": [2,772,583,184,177]
+}
 const ACTION_NAMES = ["dash_icon","pulse_icon","overdrive_icon","nav_home"]
 static var cache: Dictionary = {}
 static var styles: Dictionary = {}
@@ -55,6 +123,13 @@ static func art(name: String, fallback: Texture2D = null) -> Texture2D:
 			tex = load(path) as Texture2D
 		elif ResourceLoader.exists(ROOT+name+".webp"):
 			tex = load(ROOT+name+".webp") as Texture2D
+		elif name in UI_FX_RECTS:
+			var coords: Array = UI_FX_RECTS[name]
+			var atlas := AtlasTexture.new()
+			atlas.atlas = UI_FX_ATLASES[int(coords[0])]
+			atlas.region = Rect2(coords[1],coords[2],coords[3],coords[4])
+			atlas.filter_clip = true
+			tex = atlas
 		elif name in WORLD_RECTS:
 			var coords: Array = WORLD_RECTS[name]
 			var atlas := AtlasTexture.new()
@@ -118,9 +193,17 @@ static func _slice(tex: Texture2D, tint: Color, panel_mode: bool = false) -> Sty
 	return style
 
 static func _resized(tex: Texture2D, extent: Vector2i) -> ImageTexture:
-	var img := tex.get_image()
-	if img.is_compressed():
-		img.decompress()
+	var img: Image
+	if tex is AtlasTexture:
+		var region_texture := tex as AtlasTexture
+		img = region_texture.atlas.get_image()
+		if img.is_compressed():
+			img.decompress()
+		img = img.get_region(Rect2i(region_texture.region))
+	else:
+		img = tex.get_image()
+		if img.is_compressed():
+			img.decompress()
 	img.resize(extent.x,extent.y,Image.INTERPOLATE_LANCZOS)
 	return ImageTexture.create_from_image(img)
 
@@ -172,3 +255,19 @@ static func icon(button_node: Button, name: String, extent: int = 28) -> void:
 	button_node.icon = tex
 	button_node.expand_icon = true
 	button_node.add_theme_constant_override("icon_max_width",extent)
+
+# Progress values remain controlled by the ProgressBar, not painted into the background.
+static func bar_fill(name: String, fallback: StyleBox) -> StyleBox:
+	var tex := art(name)
+	if tex==null:
+		return fallback
+	var key := "bar:"+name
+	if not styles.has(key):
+		var style := StyleBoxTexture.new()
+		style.texture = _resized(tex,Vector2i(128,12))
+		for side in [SIDE_LEFT,SIDE_RIGHT]:
+			style.set_texture_margin(side,6.0)
+		for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+			style.set_content_margin(side,0.0)
+		styles[key] = style
+	return styles[key]

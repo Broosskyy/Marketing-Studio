@@ -230,10 +230,10 @@ func add_actor(at: Vector2, extent: float, health: float, kind: int, art: int = 
 		return
 	actors.append({"p":at, "v":Vector2.ZERO, "r":extent, "hp":health, "max_hp":health, "kind":kind, "art":art, "attack":0.0})
 
-func _event(at: Vector2, extent: float, kind: int, origin: Vector2 = Vector2.ZERO) -> void:
+func _event(at: Vector2, extent: float, kind: int, origin: Vector2 = Vector2.ZERO, fx: String = "") -> void:
 	if events.size() >= 48:
 		events.pop_front()
-	events.append({"p":at,"r":extent,"kind":kind,"from":origin})
+	events.append({"p":at,"r":extent,"kind":kind,"from":origin,"fx":fx})
 
 func _spawn_enemy(boss: bool = false) -> void:
 	var at := pos + Vector2.from_angle(rng.randf_range(0, TAU)) * 430.0
@@ -335,7 +335,7 @@ func _aux_weapons(dt: float) -> void:
 		for a in actors:
 			if int(a.kind)!=5 and float(a.hp)>0 and pos.distance_to(a.p)<radius+65.0+float(a.r)*0.4:
 				_damage_actor(a,damage*0.7)
-				_event(a.p,30,4,pos)
+				_event(a.p,30,4,pos,"orbit")
 	if rocket_launcher and rocket_cd<=0.0:
 		rocket_cd = 2.2
 		var target := Vector2.ZERO
@@ -350,7 +350,7 @@ func _aux_weapons(dt: float) -> void:
 				target = a.p
 				found = true
 		if found:
-			_event(target,90,6,pos)
+			_event(target,90,6,pos,"rocket")
 			for a in actors:
 				if int(a.kind)!=5 and float(a.hp)>0 and target.distance_to(a.p)<110.0:
 					_damage_actor(a,damage*1.35)
@@ -386,7 +386,7 @@ func _world_event(dt: float) -> void:
 				_damage_actor(a,110.0)
 		if pos.distance_to(at)<125.0+radius*0.25 and dash_time<=0:
 			hp = maxf(0.0,hp-18.0)
-		_event(at,130,6,at-Vector2(65,180))
+		_event(at,130,6,at-Vector2(65,180),"meteor")
 		meteors.remove_at(i)
 
 func _attack() -> void:
@@ -443,7 +443,7 @@ func dash() -> bool:
 	dash_time = 0.22
 	dash_dir = last_dir
 	dash_hits.clear()
-	_event(pos,radius*1.6,4,pos-dash_dir*90.0)
+	_event(pos,radius*1.6,4,pos-dash_dir*90.0,"dash")
 	return true
 
 func _move_player(dt: float, direction: Vector2) -> void:
@@ -638,7 +638,7 @@ func pulse() -> bool:
 			_damage_actor(a,85.0)
 			if int(a.kind) not in [3,4]:
 				a.v += offset.normalized() * 390
-	_event(pos, 185 + radius, 2)
+	_event(pos,185+radius,2,Vector2.ZERO,"pulse")
 	return true
 
 func tick(delta: float, direction: Vector2) -> void:

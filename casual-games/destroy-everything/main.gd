@@ -166,7 +166,10 @@ func _ready() -> void:
 	for slot in range(3):
 		for tier in range(4):
 			gear_art.append(LootArt.texture(slot, tier))
-	chest_art = [generated_rewards[0], generated_rewards[1]]
+	chest_art = [AtlasSkin.art("chest_common",generated_rewards[0]),AtlasSkin.art("chest_rare",generated_rewards[1])]
+	badge_art[0] = AtlasSkin.art("loot_scrap",badge_art[0])
+	badge_art[1] = AtlasSkin.art("loot_xp",badge_art[1])
+	badge_art[3] = AtlasSkin.art("boss_token",badge_art[3])
 	for source in UI_ICON_SOURCES:
 		ui_icons.append(Art.texture(source))
 	backdrop = ColorRect.new()
@@ -294,7 +297,7 @@ func _ready() -> void:
 	stage_bar.show_percentage = false
 	stage_bar.custom_minimum_size.y = 10
 	stage_bar.add_theme_stylebox_override("background", Art.panel(Color("#0c1727"), Color("#354c60"), 5))
-	stage_bar.add_theme_stylebox_override("fill", Art.panel(Color("#ffbe55"), Color("#ffeaa2"), 5))
+	stage_bar.add_theme_stylebox_override("fill", AtlasSkin.bar_fill("energy_fill",Art.panel(Color("#ffbe55"), Color("#ffeaa2"), 5)))
 	info.add_child(stage_bar)
 	mission_label = _label("", 14)
 	mission_label.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -392,7 +395,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.41"
+	settings_dialog.title = "Settings • V0.42"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -506,8 +509,9 @@ func _build_menu() -> void:
 	_build_pass_dialog()
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
+	AtlasSkin.icon(settings,"nav_settings")
 	column.add_child(settings)
-	column.add_child(_label("V0.41  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.42  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -597,7 +601,7 @@ func _build_pass_dialog() -> void:
 	pass_progress.show_percentage = false
 	pass_progress.custom_minimum_size.y = 18
 	pass_progress.add_theme_stylebox_override("background", Art.panel(Color("#192638"), Color("#58728a"), 5))
-	pass_progress.add_theme_stylebox_override("fill", Art.panel(Color("#e7ad45"), Color("#ffe4a0"), 5))
+	pass_progress.add_theme_stylebox_override("fill", AtlasSkin.bar_fill("energy_fill",Art.panel(Color("#e7ad45"), Color("#ffe4a0"), 5)))
 	content.add_child(pass_progress)
 	content.add_child(_label("Earn pass XP by playing. Season 1 has no deadline.", 15))
 	content.add_child(_label("Premium preview: proposed 4.99 EUR • purchasing disabled", 15))
@@ -770,12 +774,12 @@ func _refresh_hero() -> void:
 	xp_bar.custom_minimum_size.y = 12
 	xp_bar.show_percentage = false
 	xp_bar.add_theme_stylebox_override("background", Art.panel(Color("#192638"), Color("#58728a"), 5))
-	xp_bar.add_theme_stylebox_override("fill", Art.panel(Color("#7fbcf6"), Color("#c7e7ff"), 5))
+	xp_bar.add_theme_stylebox_override("fill", AtlasSkin.bar_fill("energy_fill",Art.panel(Color("#7fbcf6"), Color("#c7e7ff"), 5)))
 	hero_rows.add_child(xp_bar)
 	hero_rows.add_child(_illustrated_label(badge_art[0], tr("SCRAP %d • Earn from bosses and duplicate loot") % int(data.hero.scrap), 16))
 	hero_rows.add_child(_illustrated_label(final_art[2], tr("CRYSTALS %d • Earn one per boss") % int(data.hero.crystals), 16))
 	var loot_panel := PanelContainer.new()
-	loot_panel.add_theme_stylebox_override("panel", Art.panel(Color("#1b2b42"), Color("#cf9e49"), 18, 3))
+	loot_panel.add_theme_stylebox_override("panel", AtlasSkin.frame("free_cell",Art.panel(Color("#1b2b42"), Color("#cf9e49"), 18, 3)))
 	hero_rows.add_child(loot_panel)
 	var loot_column := VBoxContainer.new()
 	loot_panel.add_child(loot_column)
@@ -1229,7 +1233,7 @@ func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
 	dialog.popup_centered(Vector2i(width, height))
 
 func _style_dialog(dialog: AcceptDialog) -> void:
-	var panel := Art.panel(Color("#142337"), Color("#7799b5"), 15, 2)
+	var panel := AtlasSkin.frame("menu_panel",Art.panel(Color("#142337"), Color("#7799b5"), 15, 2))
 	dialog.add_theme_stylebox_override("embedded_border", panel)
 	dialog.add_theme_stylebox_override("embedded_unfocused_border", panel)
 	dialog.add_theme_stylebox_override("panel", panel)
@@ -1238,6 +1242,7 @@ func _style_dialog(dialog: AcceptDialog) -> void:
 	dialog.add_theme_font_size_override("title_font_size", 19)
 	dialog.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Art.action(dialog.get_ok_button(), Color("#67cb8c"))
+	AtlasSkin.icon(dialog.get_ok_button(),"nav_close",22)
 	dialog.get_ok_button().custom_minimum_size = Vector2(132, 44)
 	if dialog is ConfirmationDialog:
 		Art.action(dialog.get_cancel_button(), Color("#7192b5"))
@@ -1248,7 +1253,7 @@ func _open_settings() -> void:
 func _stat(parent: HBoxContainer, title: String, accent: Color) -> Label:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", Art.panel(Color("#142337"), accent.darkened(0.22), 13, 2))
+	panel.add_theme_stylebox_override("panel", AtlasSkin.frame("stat_capsule",Art.panel(Color("#142337"), accent.darkened(0.22), 13, 2)))
 	parent.add_child(panel)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 0)
