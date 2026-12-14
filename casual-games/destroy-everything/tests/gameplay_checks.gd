@@ -301,6 +301,37 @@ func _run() -> void:
 	check(not game.ambient.enabled and not game.fx.enabled, "reduced effects disables ambient")
 	game._toggle_effects(true)
 	check(game.ambient.enabled and game.ambient.world == game._world(), "ambient world synchronized")
+	var rush = load("res://core/destroyer_rush.gd").new()
+	var rush_data: Dictionary = game.Store.defaults()
+	rush.start(42)
+	check(rush.running and rush.target != rush.hazard, "rush starts with separate target and trap")
+	var before_target: int = rush.target
+	rush.tick(3.0)
+	check(rush.target != before_target and rush.streak == 0, "rush targets move on timer")
+	var before_time: float = rush.remaining
+	rush.tap(rush.hazard)
+	check(is_equal_approx(rush.remaining, before_time - 2.0), "rush trap penalizes time")
+	for i in range(6):
+		rush.tap(rush.target)
+	check(rush.phase == 1, "rush demolition wave completed")
+	rush.tap(rush.target)
+	check(rush.armor == 1 and rush.completed == 0, "armored target requires two hits")
+	for i in range(7):
+		rush.tap(rush.target)
+	check(rush.phase == 2, "rush armored wave completed")
+	for i in range(6):
+		rush.tap(rush.target)
+	check(rush.won and not rush.running and rush.score > 0, "rush boss weak points defeated")
+	var rush_reward: Dictionary = rush.settle(rush_data)
+	check(rush_reward.coins > 2000 and rush_data.hero.chests == 1 and rush_data.rush_wins == 1, "rush successful reward")
+	check(rush.settle(rush_data).is_empty() and rush_data.hero.chests == 1, "rush reward one time only")
+	rush.start(43)
+	rush.tick(46)
+	check(not rush.won and rush.settle(rush_data).coins == 0, "timeout grants no win reward")
+	rush.start(44)
+	rush.cancel()
+	check(rush.settle(rush_data).is_empty(), "abandon grants no reward")
+	check(is_instance_valid(game.rush_view) and game.rush_view.target_art.size() == 3, "rush screen uses game artwork")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

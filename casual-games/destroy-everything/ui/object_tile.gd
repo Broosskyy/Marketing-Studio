@@ -68,9 +68,11 @@ func _draw() -> void:
 	var art_size := maxf(12, minf(w - 12, h - 27))
 	var center := Vector2(w / 2.0, (h - 22) / 2.0)
 	var glow := tile_accent
-	glow.a = 0.10
+	glow.a = 0.15 if not is_boss else 0.25
 	draw_circle(center, art_size * 0.43, glow)
-	draw_arc(center, art_size * 0.43, 0.0, TAU, 28, Color(glow, 0.25), 1.5, true)
+	draw_arc(center, art_size * 0.43, 0.0, TAU, 28, Color(glow, 0.34), 1.5, true)
+	if is_boss:
+		draw_arc(center, art_size * 0.48, 0.0, TAU, 32, Color("#ffcf66"), 2.0, true)
 	var punch := 1.0 + 0.12 * sin(hit_time / 0.19 * PI)
 	var highlight := tile_accent.lightened(0.35)
 	highlight.a = 0.22
