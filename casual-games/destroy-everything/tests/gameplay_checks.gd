@@ -456,6 +456,20 @@ func _run() -> void:
 	paused_sample.stage = 25
 	paused_sample.board_state = board_snapshot
 	check(game.Store.prestige_reset(paused_sample) and paused_sample.board_state.is_empty(), "prestige discards old board snapshot")
+	game.data = game.Store.defaults()
+	game.data.stage = 100
+	game.data.hero.xp = 5000
+	game.Hero.spend_talent(game.data.hero, 0)
+	game.Hero.spend_talent(game.data.hero, 0)
+	game.Hero.spend_talent(game.data.hero, 1)
+	game._new_board()
+	game.manual_hits = 0
+	var talent_hp: int = game.hp[0]
+	game._hit(0, false)
+	check(game.hp[0] == talent_hp - 7, "manual mastery changes real board damage")
+	talent_hp = game.hp[0]
+	game._hit(0, true)
+	check(game.hp[0] == talent_hp - 3, "drone talent changes real board damage")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

@@ -257,6 +257,7 @@ const GERMAN = {
 	"+%d drone damage": "+%d Drohnenschaden",
 	"+%d%% object coins": "+%d%% Objektmünzen",
 	"NEXT RANK • %d points": "NÄCHSTER RANG • %d Punkte",
+	"MAX RANK": "MAXIMALRANG",
 	"BACK TO HERO": "ZURÜCK ZUM HELDEN",
 	"Settings • V0.26": "Einstellungen • V0.26",
 	"V0.26  •  Local test  •  Purchases disabled": "V0.26 • Lokaler Test • Käufe deaktiviert",
