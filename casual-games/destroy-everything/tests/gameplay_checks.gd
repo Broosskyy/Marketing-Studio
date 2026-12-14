@@ -692,6 +692,11 @@ func _run() -> void:
 	check(game.eater_view.props.size()==12 and game.eater_view.reactor_props.size()==12 and game.eater_view.harbor_props.size()==12, "asset kit mapping preserves object IDs and fallbacks")
 	check(atlas_skin.art("nonexistent_test_asset",game.eater_view.player_art)==game.eater_view.player_art, "missing optional art uses existing fallback")
 	check(atlas_skin.art("player_mk1")==game.eater_view.player_art and atlas_skin.art("colossus")==game.eater_view.boss_art and atlas_skin.art("sentinel")==game.eater_view.reactor_art and atlas_skin.art("leviathan")==game.eater_view.harbor_art, "generated player and all three boss sprites assigned")
+	check(atlas_skin.art("player_mk2")==game.eater_view.form_art[0] and atlas_skin.art("player_mk3")==game.eater_view.form_art[1] and atlas_skin.art("player_mk4")==game.eater_view.form_art[2], "generated evolution forms assigned")
+	check(atlas_skin.art("truck")==game.eater_view.cargo_art, "generated cargo sprite assigned")
+	game.eater_view.run.energy=67
+	game.eater_view._refresh()
+	check(game.eater_view.energy_bar.value==67, "energy bar displays live model value")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

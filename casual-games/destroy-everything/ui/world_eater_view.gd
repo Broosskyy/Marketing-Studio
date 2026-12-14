@@ -21,6 +21,7 @@ var status: Label
 var stats: Label
 var feedback: Label
 var health: ProgressBar
+var energy_bar: ProgressBar
 var boss_bar: ProgressBar
 var boss_title: Label
 var enemy_variants: Array[Texture2D] = []
@@ -122,9 +123,16 @@ func _ready() -> void:
 	health.max_value = 100
 	health.show_percentage = false
 	health.custom_minimum_size.y = 14
-	health.add_theme_stylebox_override("background",Art.panel(Color("#542b36"),Color("#7e4c59"),5))
+	health.add_theme_stylebox_override("background",AtlasSkin.frame("health_frame",Art.panel(Color("#542b36"),Color("#7e4c59"),5)))
 	health.add_theme_stylebox_override("fill",Art.panel(Color("#63d6a0"),Color("#a8f3c1"),5))
 	col.add_child(health)
+	energy_bar = ProgressBar.new()
+	energy_bar.max_value = 100
+	energy_bar.show_percentage = false
+	energy_bar.custom_minimum_size.y = 10
+	energy_bar.add_theme_stylebox_override("background",Art.panel(Color("#1b2944"),Color("#635982"),4))
+	energy_bar.add_theme_stylebox_override("fill",Art.panel(Color("#ab83ec"),Color("#e4c1ff"),4))
+	col.add_child(energy_bar)
 	boss_title = _label("",16)
 	boss_title.add_theme_color_override("font_color",Color("#ffb56f"))
 	col.add_child(boss_title)
@@ -331,6 +339,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	contract_label.text = say("Complete a contract to summon the boss early.","Erfülle den Auftrag, um den Boss frühzeitig zu rufen.")
 	feedback.text = say("Drag / WASD to move. Ram targets with Dash. Find the golden vault!","Ziehen / WASD: bewegen. Mit Sprint rammen. Finde den goldenen Tresor!")
 	health.value = 100
+	energy_bar.value = 0
 	boss_title.hide()
 	boss_bar.hide()
 	shake = 0.0
@@ -492,6 +501,7 @@ func _refresh() -> void:
 	dash_button.disabled = not run.running or run.choosing or run.dash_cd>0
 	dash_button.text = say("DASH\nREADY","SPRINT\nBEREIT") if run.dash_cd<=0 else say("DASH\n%.1fs","SPRINT\n%.1fs") % run.dash_cd
 	health.value = run.hp
+	energy_bar.value = run.energy
 	var show_boss := run.boss_spawned and run.running and run.boss_health>0
 	boss_bar.visible = show_boss
 	boss_title.visible = show_boss
@@ -731,7 +741,10 @@ func _draw_field() -> void:
 		if kind==2 and run.boss_phase==3:
 			tint = Color("#ffb18a")
 		if kind==6 and tex!=null:
-			field.draw_texture_rect(tex,Rect2(at-Vector2(r*1.7,r),Vector2(r*3.4,r*2)),false,tint)
+			# Source truck faces left; flip only for rightward travel.
+			field.draw_set_transform(camera+at*zoom,0,Vector2((-1.0 if int(a.art)==0 else 1.0)*zoom,zoom))
+			_sprite(tex,Vector2.ZERO,r*3.4,tint)
+			field.draw_set_transform(camera,0,Vector2.ONE*zoom)
 			field.draw_arc(at,r*1.6,0,TAU,24,Color("#ffe08c"),2,true)
 		else:
 			_sprite(tex,at,r*2.7,tint)
@@ -777,7 +790,16 @@ func _draw_field() -> void:
 		_sprite(hero_texture,Vector2.ZERO,run.radius*2.8)
 		field.draw_set_transform(camera,0,Vector2.ONE*zoom)
 	else:
-		_sprite(hero_texture,run.pos,run.radius*2.8)
+		# Procedural motion for all four forms, without borrowing another form's frames.
+		var bob := sin(run.elapsed*15.0)*3.0 if player_moving and run.running and not reduced else 0.0
+		var tilt := sin(run.elapsed*7.5)*0.035*player_facing if player_moving and not reduced else 0.0
+		if run.dash_time>0 and not reduced:
+			tilt = player_facing*0.15
+			for i in range(3,0,-1):
+				_sprite(hero_texture,run.pos-run.dash_dir*float(i)*18.0,run.radius*2.8,Color(0.55,0.86,1.0,0.10*float(4-i)))
+		field.draw_set_transform(camera+(run.pos+Vector2(0,bob))*zoom,tilt,Vector2(player_facing*zoom,zoom))
+		_sprite(hero_texture,Vector2.ZERO,run.radius*2.8)
+		field.draw_set_transform(camera,0,Vector2.ONE*zoom)
 	for e in visuals:
 		var alpha := clampf(float(e.life)/0.32,0,1)
 		var at: Vector2 = e.p

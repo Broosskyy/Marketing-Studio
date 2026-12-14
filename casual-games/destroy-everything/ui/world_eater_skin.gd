@@ -4,6 +4,8 @@ const ROOT = "res://art/world_eater/"
 const BLUE = preload("res://art/world_eater/preview_button.webp")
 const ACTIONS = preload("res://art/world_eater/preview_actions.webp")
 const BOSSES = preload("res://art/world_eater/preview_bosses.webp")
+const EVOLUTION = preload("res://art/world_eater/preview_evolution.webp")
+const EVOLUTION_NAMES = ["player_mk2","player_mk3","player_mk4","truck"]
 const BOSS_NAMES = ["player_mk1","colossus","sentinel","leviathan"]
 const ACTION_NAMES = ["dash_icon","pulse_icon","overdrive_icon","nav_home"]
 static var cache: Dictionary = {}
@@ -15,6 +17,8 @@ static func art(name: String, fallback: Texture2D = null) -> Texture2D:
 		var tex: Texture2D = null
 		if ResourceLoader.exists(path):
 			tex = load(path) as Texture2D
+		elif ResourceLoader.exists(ROOT+name+".webp"):
+			tex = load(ROOT+name+".webp") as Texture2D
 		elif name=="button_blue":
 			tex = BLUE
 		elif name in ACTION_NAMES:
@@ -28,6 +32,13 @@ static func art(name: String, fallback: Texture2D = null) -> Texture2D:
 			var index := BOSS_NAMES.find(name)
 			var atlas := AtlasTexture.new()
 			atlas.atlas = BOSSES
+			atlas.region = Rect2((index%2)*56,int(index/2)*56,56,56)
+			atlas.filter_clip = true
+			tex = atlas
+		elif name in EVOLUTION_NAMES:
+			var index := EVOLUTION_NAMES.find(name)
+			var atlas := AtlasTexture.new()
+			atlas.atlas = EVOLUTION
 			atlas.region = Rect2((index%2)*56,int(index/2)*56,56,56)
 			atlas.filter_clip = true
 			tex = atlas

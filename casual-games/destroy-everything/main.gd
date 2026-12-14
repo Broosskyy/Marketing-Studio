@@ -392,7 +392,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.38"
+	settings_dialog.title = "Settings • V0.39"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -507,7 +507,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.38  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.39  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -625,7 +625,7 @@ func _pass_reward_text(tier: int, premium: bool) -> String:
 	if reward.chests > 0:
 		result += "\n" + tr("+1 earned chest")
 	if reward.skin > 0:
-		result += "\n" + tr("AtlasSkin: %s") % tr(SKIN_NAMES[reward.skin])
+		result += "\n" + tr("Skin: %s") % tr(SKIN_NAMES[reward.skin])
 	return result
 
 func _refresh_pass() -> void:
