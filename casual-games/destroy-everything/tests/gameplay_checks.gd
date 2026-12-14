@@ -702,6 +702,10 @@ func _run() -> void:
 		check(ResourceLoader.exists(texture_path) and atlas_skin.art(sprite_name)==load(texture_path), "high-resolution imported sprite "+sprite_name)
 	check(game.eater_view.joystick_base!=null and game.eater_view.joystick_knob!=null and game.eater_view.repair_art!=null and game.eater_view.vent_art!=null, "new touch and reactor sprites assigned")
 	check(game.eater_view.enemy_variants[0]==atlas_skin.art("scout") and game.eater_view.enemy_variants[1]==atlas_skin.art("shooter") and game.eater_view.enemy_variants[2]==atlas_skin.art("heavy"), "distinct high-resolution enemy art assigned")
+	check(game.eater_view.run_frames.size()==8 and game.eater_view.dash_frames.size()==4 and game.eater_view.blast_frames.size()==12, "all 24 generated animation frames loaded")
+	for frames in [game.eater_view.run_frames,game.eater_view.dash_frames,game.eater_view.blast_frames]:
+		for frame in frames:
+			check(frame!=null and frame.get_width()>96 and frame.get_height()>96, "high-resolution animation texture")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
