@@ -39,6 +39,19 @@ var dash_hits: Array[Dictionary] = []
 var shots: Array[Dictionary] = []
 var combo := 0
 var combo_time := 0.0
+var form := 0
+var energy := 0
+var overdrive_left := 0.0
+var orbit_blades := false
+var rocket_launcher := false
+var orbit_cd := 0.0
+var rocket_cd := 0.0
+var event_type := 0
+var event_started := false
+var event_left := 0.0
+var meteor_cd := 0.0
+var meteors: Array[Dictionary] = []
+const FORM_THRESHOLDS = [20,50,90]
 const CONTRACT_GOALS = [3,20,8]
 var choosing := false
 var next_upgrade := 12
@@ -85,6 +98,18 @@ func start(seed_value: int) -> void:
 	shots.clear()
 	combo = 0
 	combo_time = 0.0
+	form = 0
+	energy = 0
+	overdrive_left = 0.0
+	orbit_blades = false
+	rocket_launcher = false
+	orbit_cd = 0.0
+	rocket_cd = 0.0
+	event_type = rng.randi_range(0,1)
+	event_started = false
+	event_left = 0.0
+	meteor_cd = 0.0
+	meteors.clear()
 	choosing = false
 	next_upgrade = 12
 	offers.clear()
@@ -131,7 +156,13 @@ func _kill(index: int) -> void:
 	combo = mini(30,combo+1)
 	combo_time = 2.8
 	score += combo*5
-	if int(a.kind)==4:
+	energy = mini(100,energy+(18 if int(a.kind) in [2,3,4] else 10))
+	if int(a.kind)==5:
+		score += 150
+		mass += 4
+		hp = minf(100.0,hp+8.0)
+		_event(a.p,70,5)
+	elif int(a.kind)==4:
 		vault_opened = true
 		vault_until = 0.0
 		score += 900
@@ -159,7 +190,7 @@ func _kill(index: int) -> void:
 		if int(a.art) == 3:
 			for other in actors:
 				var offset: Vector2 = other.p - a.p
-				if offset.length() < 140:
+				if int(other.kind)!=5 and offset.length() < 140:
 					other.hp -= 30.0
 					other.v += offset.normalized() * 240
 			_event(a.p, 145, 2)
@@ -170,13 +201,93 @@ func _kill(index: int) -> void:
 		if int(a.kind) == 2:
 			won = true
 			running = false
-	radius = minf(75.0, 25.0 + sqrt(float(mass)) * 3.2)
+	_grow()
+
+func _grow() -> void:
+	radius = minf(110.0,25.0+sqrt(float(mass))*4.2)
+	while form<FORM_THRESHOLDS.size() and mass>=int(FORM_THRESHOLDS[form]):
+		form += 1
+		damage += 8.0
+		hp = minf(100.0,hp+15.0)
+		_event(pos,radius*3.0,5)
+
+func activate_overdrive() -> bool:
+	if not running or choosing or energy<100 or overdrive_left>0.0:
+		return false
+	energy = 0
+	overdrive_left = 6.0
+	dash_cd = 0.0
+	pulse_cd = 0.0
+	_event(pos,radius*3.0,5)
+	return true
+
+func _aux_weapons(dt: float) -> void:
+	orbit_cd -= dt
+	rocket_cd -= dt
+	if orbit_blades and orbit_cd<=0.0:
+		orbit_cd = 0.45
+		for a in actors:
+			if int(a.kind)!=5 and float(a.hp)>0 and pos.distance_to(a.p)<radius+65.0+float(a.r)*0.4:
+				_damage_actor(a,damage*0.7)
+				_event(a.p,30,4,pos)
+	if rocket_launcher and rocket_cd<=0.0:
+		rocket_cd = 2.2
+		var target := Vector2.ZERO
+		var found := false
+		var nearest := 370.0
+		for a in actors:
+			if int(a.kind)==5 or float(a.hp)<=0:
+				continue
+			var distance := pos.distance_to(a.p)
+			if distance<nearest:
+				nearest = distance
+				target = a.p
+				found = true
+		if found:
+			_event(target,90,6,pos)
+			for a in actors:
+				if int(a.kind)!=5 and float(a.hp)>0 and target.distance_to(a.p)<110.0:
+					_damage_actor(a,damage*1.35)
+
+func _world_event(dt: float) -> void:
+	if not event_started and elapsed>=24.0 and elapsed<40.0:
+		event_started = true
+		event_left = 10.0
+		meteor_cd = 0.0
+		if event_type==1:
+			for i in range(6):
+				var at := (pos+Vector2.from_angle(float(i)*TAU/6.0)*240.0).clamp(Vector2(50,50),MAP-Vector2(50,50))
+				add_actor(at,16.0,1.0,5,i)
+	if event_left>0.0:
+		event_left = maxf(0.0,event_left-dt)
+		meteor_cd -= dt
+		if event_type==0 and meteor_cd<=0.0 and meteors.size()<8:
+			var at := (pos+Vector2.from_angle(rng.randf_range(0.0,TAU))*rng.randf_range(90.0,250.0)).clamp(Vector2(60,60),MAP-Vector2(60,60))
+			meteors.append({"p":at,"left":1.1})
+			meteor_cd = 0.85
+		if event_left<=0.0 and event_type==1:
+			for i in range(actors.size()-1,-1,-1):
+				if int(actors[i].kind)==5:
+					actors.remove_at(i)
+	for i in range(meteors.size()-1,-1,-1):
+		var meteor: Dictionary = meteors[i]
+		meteor.left -= dt
+		if float(meteor.left)>0:
+			continue
+		var at: Vector2 = meteor.p
+		for a in actors:
+			if int(a.kind)!=5 and float(a.hp)>0 and at.distance_to(a.p)<125.0:
+				_damage_actor(a,110.0)
+		if pos.distance_to(at)<125.0+radius*0.25 and dash_time<=0:
+			hp = maxf(0.0,hp-18.0)
+		_event(at,130,6,at-Vector2(65,180))
+		meteors.remove_at(i)
 
 func _attack() -> void:
 	var candidates: Array[int] = []
 	for i in range(actors.size()):
 		var a: Dictionary = actors[i]
-		if float(a.hp)>0 and pos.distance_to(a.p) < 220.0 + radius:
+		if int(a.kind)!=5 and float(a.hp)>0 and pos.distance_to(a.p) < 220.0 + radius:
 			candidates.append(i)
 	if candidates.is_empty():
 		return
@@ -184,19 +295,19 @@ func _attack() -> void:
 		var aa: Dictionary = actors[a]
 		var bb: Dictionary = actors[b]
 		return pos.distance_squared_to(aa.p) - (4500.0 if int(aa.kind) in [1,2] else 0.0) < pos.distance_squared_to(bb.p) - (4500.0 if int(bb.kind) in [1,2] else 0.0))
-	var count := mini(candidates.size(), 3 if weapon == 1 else 1)
+	var count := mini(candidates.size(), 3 if (weapon & 1)!=0 else 1)
 	var origin := pos
 	for i in range(count):
 		var a: Dictionary = actors[candidates[i]]
-		_damage_actor(a,damage * (0.75 if weapon == 1 else 1.0))
+		_damage_actor(a,damage * (0.75 if (weapon & 1)!=0 else 1.0))
 		_event(a.p,36,0,origin)
-		if weapon == 2:
+		if (weapon & 2)!=0:
 			var previous: int = candidates[i]
 			for jump in range(2):
 				var nearest := -1
 				var distance := 155.0 * 155.0
 				for j in range(actors.size()):
-					if j == previous or j == candidates[i] or float(actors[j].hp) <= 0:
+					if j == previous or j == candidates[i] or int(actors[j].kind)==5 or float(actors[j].hp) <= 0:
 						continue
 					var d := Vector2(actors[j].p).distance_squared_to(a.p)
 					if d < distance:
@@ -212,7 +323,7 @@ func _attack() -> void:
 
 func _damage_actor(a: Dictionary, amount: float) -> void:
 	var mitigation := (0.45 if boss_warning>0 else 1.65 if boss_recover>0 else 1.0) if int(a.kind)==2 else 1.0
-	a.hp -= amount*mitigation
+	a.hp -= amount*mitigation*(2.0 if overdrive_left>0.0 else 1.0)
 	if int(a.kind) not in [3,4]:
 		a.v += (Vector2(a.p)-pos).normalized()*100.0
 
@@ -247,7 +358,7 @@ func _move_player(dt: float, direction: Vector2) -> void:
 	pos = target
 	if dash_time>0:
 		for a in actors:
-			if float(a.hp)<=0 or dash_hits.has(a):
+			if int(a.kind)==5 or float(a.hp)<=0 or dash_hits.has(a):
 				continue
 			if pos.distance_to(a.p)<radius+float(a.r)*0.85+24.0:
 				dash_hits.append(a)
@@ -344,7 +455,7 @@ func pulse() -> bool:
 	pulse_cd = 7.0
 	for a in actors:
 		var offset: Vector2 = a.p - pos
-		if offset.length() < 185 + radius:
+		if int(a.kind)!=5 and offset.length() < 185 + radius:
 			_damage_actor(a,85.0)
 			if int(a.kind) not in [3,4]:
 				a.v += offset.normalized() * 390
@@ -365,6 +476,9 @@ func tick(delta: float, direction: Vector2) -> void:
 	pulse_cd = maxf(0.0,pulse_cd-dt)
 	cooldown -= dt
 	spawn_cd -= dt
+	overdrive_left = maxf(0.0,overdrive_left-dt)
+	_world_event(dt)
+	_aux_weapons(dt)
 	combo_time = maxf(0.0,combo_time-dt)
 	if combo_time<=0:
 		combo = 0
@@ -378,7 +492,7 @@ func tick(delta: float, direction: Vector2) -> void:
 		spawn_cd = maxf(0.65, 2.4 - elapsed * 0.023)
 	if cooldown <= 0:
 		_attack()
-		cooldown = 0.38 if weapon == 2 else 0.48
+		cooldown = (0.38 if (weapon & 2)!=0 else 0.48)*(0.55 if overdrive_left>0 else 1.0)
 	for a in actors:
 		var offset: Vector2 = pos - a.p
 		var distance := offset.length()
@@ -389,6 +503,8 @@ func tick(delta: float, direction: Vector2) -> void:
 			_boss_tick(a,dt)
 		elif kind == 1:
 			_enemy_tick(a,dt)
+		elif kind==5 and distance<radius+30.0:
+			a.hp = 0.0
 		elif kind == 0 and distance < radius + float(a.r) * 0.6 and radius >= float(a.r) * 1.12:
 			a.hp = 0.0
 		if kind in [3,4]:
@@ -406,9 +522,15 @@ func tick(delta: float, direction: Vector2) -> void:
 		choosing = true
 		next_upgrade += 18
 		offers.clear()
-		var pool: Array[int] = [0,1,2,3,4,5]
-		if weapon>0:
-			pool.erase(weapon-1)
+		var pool: Array[int] = [0,1,2,3,4,5,6,7]
+		if (weapon & 1)!=0:
+			pool.erase(0)
+		if (weapon & 2)!=0:
+			pool.erase(1)
+		if orbit_blades:
+			pool.erase(6)
+		if rocket_launcher:
+			pool.erase(7)
 		for i in range(3):
 			var pick := rng.randi_range(0,pool.size()-1)
 			offers.append(pool[pick])
@@ -418,12 +540,14 @@ func choose(index: int) -> bool:
 	if not choosing or not running or index < 0 or index >= offers.size():
 		return false
 	match offers[index]:
-		0: weapon = 1
-		1: weapon = 2
+		0: weapon = weapon | 1
+		1: weapon = weapon | 2
 		2: damage += 12.0
 		3: hp = minf(100.0,hp+40.0)
 		4: speed += 38.0
 		5: pulse_cd = 0.0
+		6: orbit_blades = true
+		7: rocket_launcher = true
 	choosing = false
 	return true
 

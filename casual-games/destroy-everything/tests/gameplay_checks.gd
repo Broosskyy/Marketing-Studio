@@ -504,6 +504,51 @@ func _run() -> void:
 	action_run.dash_time=0.2
 	action_run._tick_shots(0.05)
 	check(action_run.hp==89 and action_run.shots.is_empty(), "dash evades projectile")
+	var evolution_run = load("res://core/world_eater.gd").new()
+	evolution_run.start(90)
+	evolution_run.mass=20
+	evolution_run._grow()
+	check(evolution_run.form==1 and evolution_run.damage==26 and evolution_run.radius>40, "first evolution changes power and size")
+	evolution_run.mass=95
+	evolution_run._grow()
+	check(evolution_run.form==3 and evolution_run.damage==42 and evolution_run.radius>60, "all three evolution stages applied exactly once")
+	evolution_run._grow()
+	check(evolution_run.damage==42, "evolution cannot grant stats twice")
+	evolution_run.choosing=true
+	evolution_run.offers.assign([0,1,6])
+	evolution_run.choose(0)
+	evolution_run.choosing=true
+	evolution_run.choose(1)
+	check(evolution_run.weapon==3, "plasma and lightning stack")
+	evolution_run.choosing=true
+	evolution_run.choose(2)
+	check(evolution_run.orbit_blades, "orbit blades selectable")
+	evolution_run.energy=100
+	check(evolution_run.activate_overdrive() and not evolution_run.activate_overdrive() and evolution_run.energy==0, "overdrive consumes earned energy once")
+	evolution_run.actors.clear()
+	evolution_run.add_actor(evolution_run.pos+Vector2(100,0),25,100,0)
+	evolution_run._damage_actor(evolution_run.actors[0],10)
+	check(evolution_run.actors[0].hp==80, "overdrive doubles damage")
+	evolution_run.start(91)
+	evolution_run.actors.clear()
+	evolution_run.elapsed=24
+	evolution_run.event_type=1
+	evolution_run._world_event(0.01)
+	check(evolution_run.event_started and evolution_run.actors.size()==6, "gold rush spawns six collectable cores")
+	evolution_run.actors[0].p=evolution_run.pos
+	evolution_run.tick(0.01,Vector2.ZERO)
+	check(evolution_run.mass>=4 and evolution_run.actors.size()==5, "gold core rewards active collection")
+	evolution_run.start(92)
+	evolution_run.actors.clear()
+	evolution_run.elapsed=24
+	evolution_run.event_type=0
+	evolution_run._world_event(0.01)
+	check(evolution_run.meteors.size()==1 and evolution_run.meteors[0].left>1.0, "meteor visibly telegraphed")
+	evolution_run.meteors[0].p=evolution_run.pos
+	evolution_run.meteors[0].left=0.01
+	evolution_run._world_event(0.02)
+	check(evolution_run.hp==82 and evolution_run.meteors.is_empty(), "meteor impact has gameplay damage")
+	check(game.eater_view.form_art.size()==3 and is_instance_valid(game.eater_view.overdrive_button), "evolution artwork and active control loaded")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

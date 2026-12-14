@@ -21,6 +21,9 @@ var feedback: Label
 var health: ProgressBar
 var pulse_button: Button
 var dash_button: Button
+var overdrive_button: Button
+var overdrive_key := false
+var form_art: Array[Texture2D] = []
 var dash_key := false
 var pulse_key := false
 var building_art: Array[Texture2D] = []
@@ -115,12 +118,24 @@ func _ready() -> void:
 	dash_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dash_button.pressed.connect(_dash)
 	actions.add_child(dash_button)
+	overdrive_button = _button("OVERDRIVE",Color("#cf8df7"))
+	overdrive_button.custom_minimum_size.y = 60
+	overdrive_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	overdrive_button.add_theme_font_size_override("font_size",15)
+	overdrive_button.pressed.connect(_overdrive)
+	actions.add_child(overdrive_button)
 	start_button = _button("START",Color("#7ad59f"))
 	start_button.custom_minimum_size.y = 58
 	start_button.pressed.connect(_start)
 	col.add_child(start_button)
 	_build_landmarks()
+	_build_forms()
 	set_process(false)
+
+func _build_forms() -> void:
+	for colors in [["#4ea5c9","#baf9ff","#f0b65e"],["#8b5ed4","#e0baff","#71e2cb"],["#d37638","#fff3ab","#ff7b5c"]]:
+		var source := '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs><linearGradient id="m" x2="0.8" y2="1"><stop stop-color="%s"/><stop offset="1" stop-color="#293b52"/></linearGradient><radialGradient id="c"><stop stop-color="#fff"/><stop offset=".45" stop-color="%s"/><stop offset="1" stop-color="%s"/></radialGradient></defs><g stroke="#162335" stroke-width="5" stroke-linejoin="round"><path d="M37 180 19 99 59 48 93 71 163 71 197 48 237 99 219 180 185 214 159 181 97 181 71 214Z" fill="url(#m)"/><path d="M29 115 56 82 75 110 67 166 48 185Z M227 115 200 82 181 110 189 166 208 185Z" fill="%s"/><path d="M74 95 96 53 160 53 182 95 164 161 92 161Z" fill="#435a70"/><path d="M91 85 105 68 151 68 165 85 153 115 103 115Z" fill="#17283c"/><path d="M106 86H150L144 99H112Z" fill="%s"/><path d="M99 143 128 127 157 143 150 178 128 191 106 178Z" fill="url(#c)"/><path d="M30 102 51 77 63 89 M226 102 205 77 193 89 M89 199 128 223 167 199" fill="none" stroke="%s" stroke-width="6"/></g></svg>' % [colors[0],colors[1],colors[2],colors[0],colors[1],colors[2]]
+		form_art.append(Art.texture(source))
 
 func _build_landmarks() -> void:
 	for palette in [["#665d61","#cf8c50","#ffd69b"],["#385a68","#6cb4c5","#c2f5ee"],["#4a465b","#9a8ec7","#e8cdf5"]]:
@@ -161,6 +176,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	start_button.text = say("START RUN","RUN STARTEN")
 	pulse_button.hide()
 	dash_button.hide()
+	overdrive_button.hide()
 	status.text = say("90 seconds • defeat the arena boss","90 Sekunden • besiege den Arena-Boss")
 	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
 	contract_label.text = say("Complete a contract to summon the boss early.","Erfülle den Auftrag, um den Boss frühzeitig zu rufen.")
@@ -178,6 +194,7 @@ func _start() -> void:
 	start_button.hide()
 	pulse_button.show()
 	dash_button.show()
+	overdrive_button.show()
 	feedback.text = say("Move! Grow! Survive!","Bewegen! Wachsen! Überleben!")
 	set_process(true)
 	_refresh()
@@ -233,6 +250,10 @@ func _process(delta: float) -> void:
 		run.dash()
 	if next_pulse and not pulse_key:
 		run.pulse()
+	var next_overdrive := Input.is_physical_key_pressed(KEY_E)
+	if next_overdrive and not overdrive_key:
+		run.activate_overdrive()
+	overdrive_key = next_overdrive
 	dash_key = next_dash
 	pulse_key = next_pulse
 	run.tick(delta,direction)
@@ -272,6 +293,10 @@ func _spawn_debris(at: Vector2, extent: float) -> void:
 		var direction := Vector2.from_angle(fx_rng.randf_range(0,TAU))
 		debris.append({"p":at,"v":direction*fx_rng.randf_range(90,240),"life":0.65,"angle":fx_rng.randf_range(0,TAU),"spin":fx_rng.randf_range(-6,6),"r":clampf(extent*0.12,4,11),"color":Color("#b7c8ce") if i%2==0 else Color("#dcaa6a")})
 
+func _overdrive() -> void:
+	run.activate_overdrive()
+	_refresh()
+
 func _dash() -> void:
 	run.dash()
 	_refresh()
@@ -292,6 +317,12 @@ func _refresh() -> void:
 		contract_label.text += say(" • VAULT %ds"," • TRESOR %ds") % ceili(run.vault_until-run.elapsed)
 	if run.combo>=3:
 		stats.text += " • x%d" % run.combo
+	if run.form>0:
+		status.text += " • MK %d" % (run.form+1)
+	if run.event_left>0:
+		contract_label.text = (say("METEOR STORM","METEORITENSTURM") if run.event_type==0 else say("GOLD RUSH","GOLDRAUSCH"))+" %ds" % ceili(run.event_left)+" • "+contract_label.text
+	overdrive_button.disabled = not run.running or run.choosing or run.energy<100 or run.overdrive_left>0.0
+	overdrive_button.text = say("POWER %.1fs","POWER %.1fs") % run.overdrive_left if run.overdrive_left>0 else ("OVERDRIVE!" if run.energy>=100 else "OVERDRIVE %d%%" % run.energy)
 	pulse_button.disabled = not run.running or run.choosing or run.pulse_cd > 0
 	pulse_button.text = say("PULSE • READY","IMPULS • BEREIT") if run.pulse_cd <= 0 else say("PULSE • %.1fs","IMPULS • %.1fs") % run.pulse_cd
 
@@ -301,9 +332,10 @@ func _show_choices() -> void:
 	choice_box.show()
 	pulse_button.hide()
 	dash_button.hide()
+	overdrive_button.hide()
 	set_process(false)
-	var german_names := ["Plasma-Fächer • 3 Ziele","Kettenblitz • springt zwischen Zielen","Schwere Munition • +12 Schaden","Reparatur • +40 LP","Turbo • +Tempo","Impuls sofort laden"]
-	var english_names := ["Plasma spread • 3 targets","Chain lightning • jumps between targets","Heavy rounds • +12 damage","Repair • +40 HP","Turbo • faster movement","Recharge pulse now"]
+	var german_names := ["Plasma-Fächer • 3 Ziele","Kettenblitz • springt zwischen Zielen","Schwere Munition • +12 Schaden","Reparatur • +40 LP","Turbo • +Tempo","Impuls sofort laden","Orbit-Klingen • Nahbereich","Raketen • Flächenschaden"]
+	var english_names := ["Plasma spread • 3 targets","Chain lightning • jumps between targets","Heavy rounds • +12 damage","Repair • +40 HP","Turbo • faster movement","Recharge pulse now","Orbit blades • close range","Rockets • splash damage"]
 	for i in range(3):
 		choice_buttons[i].text = german_names[run.offers[i]] if german else english_names[run.offers[i]]
 	feedback.text = say("Choose one upgrade. Time paused.","Wähle ein Upgrade. Zeit pausiert.")
@@ -315,6 +347,7 @@ func _choose(index: int) -> void:
 	field.show()
 	pulse_button.show()
 	dash_button.show()
+	overdrive_button.show()
 	feedback.text = say("Upgrade equipped!","Upgrade aktiv!")
 	set_process(true)
 
@@ -323,6 +356,7 @@ func _finish() -> void:
 	_reset_input()
 	pulse_button.hide()
 	dash_button.hide()
+	overdrive_button.hide()
 	start_button.show()
 	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
 	status.text = say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("RUN OVER","RUN BEENDET")
@@ -364,6 +398,11 @@ func _draw_field() -> void:
 		field.draw_rect(Rect2(x,0,80,Rules.MAP.y),Color("#344952"))
 		for y in range(20,int(Rules.MAP.y),95):
 			field.draw_rect(Rect2(x+39,y,4,44),Color("#b4a779"))
+	for meteor in run.meteors:
+		var at: Vector2 = meteor.p
+		field.draw_circle(at,125.0,Color(1.0,0.3,0.12,0.23))
+		field.draw_arc(at,125.0,0,TAU,36,Color("#ffac66"),4,true)
+		field.draw_arc(at,125.0*(1.0-float(meteor.left)/1.1),0,TAU,36,Color("#ffdc99"),3,true)
 	if run.boss_warning>0:
 		field.draw_circle(run.boss_aim,135.0,Color(0.96,0.22,0.14,0.23))
 		field.draw_arc(run.boss_aim,135.0,0,TAU,48,Color("#ff765e"),5,true)
@@ -376,16 +415,16 @@ func _draw_field() -> void:
 		if not Rect2(-Vector2.ONE*100,field.size+Vector2.ONE*200).has_point(at*zoom+camera):
 			continue
 		field.draw_circle(at+Vector2(0,r*0.28),r*1.05,Color(0,0,0,0.28))
-		var tex: Texture2D = vault_art if kind==4 else building_art[int(a.art)%building_art.size()] if kind==3 and not building_art.is_empty() else boss_art if kind == 2 else enemy_art if kind == 1 else props[int(a.art)%props.size()] if not props.is_empty() else null
+		var tex: Texture2D = vault_art if kind==4 or kind==5 else building_art[int(a.art)%building_art.size()] if kind==3 and not building_art.is_empty() else boss_art if kind == 2 else enemy_art if kind == 1 else props[int(a.art)%props.size()] if not props.is_empty() else null
 		var tint := Color("#ffc276") if kind==1 and int(a.art)==2 else Color("#da9bff") if kind==1 and int(a.art)==1 else Color.WHITE
 		_sprite(tex,at,r*2.7,tint)
-		if kind==4:
+		if kind==4 or kind==5:
 			field.draw_arc(at,r*1.6,0,TAU,32,Color("#ffdc75"),4,true)
 		if kind==1 and int(a.art)==1:
 			field.draw_arc(at,r*1.1,0,TAU,20,Color("#d49aff"),2,true)
 		if kind==3 and float(a.hp)<float(a.max_hp)*0.65:
 			field.draw_polyline(PackedVector2Array([at+Vector2(-r*0.6,-r*0.5),at+Vector2(0,-r*0.1),at+Vector2(-r*0.12,r*0.3),at+Vector2(r*0.48,r*0.63)]),Color("#17232c"),5,true)
-		if kind > 0 or float(a.hp)<float(a.max_hp):
+		if kind!=5 and (kind > 0 or float(a.hp)<float(a.max_hp)):
 			field.draw_rect(Rect2(at+Vector2(-r,-r-12),Vector2(r*2,5)),Color("#342331"))
 			field.draw_rect(Rect2(at+Vector2(-r,-r-12),Vector2(r*2*clampf(float(a.hp)/float(a.max_hp),0,1),5)),Color("#f18b76") if kind>0 else Color("#81dfb4"))
 		if kind == 0 and run.radius >= r*1.12:
@@ -396,7 +435,17 @@ func _draw_field() -> void:
 		field.draw_circle(at,7,Color("#ffd6ff"))
 	field.draw_circle(run.pos,run.radius*1.3,Color(0.12,0.92,0.8,0.13))
 	field.draw_arc(run.pos,run.radius*1.12,0,TAU,40,Color("#82e9ca"),2.5,true)
-	_sprite(player_art,run.pos,run.radius*2.8)
+	if run.overdrive_left>0:
+		field.draw_circle(run.pos,run.radius*1.7,Color(0.9,0.46,1.0,0.20))
+		field.draw_arc(run.pos,run.radius*1.6,run.elapsed*4.0,run.elapsed*4.0+TAU*0.82,36,Color("#edb2ff"),5,true)
+	if run.orbit_blades:
+		for i in range(3):
+			var angle := run.elapsed*4.0+float(i)*TAU/3.0
+			var at := run.pos+Vector2.from_angle(angle)*(run.radius+44.0)
+			field.draw_circle(at,10.0,Color("#95f5ff"))
+			field.draw_line(at-Vector2.from_angle(angle)*12,at+Vector2.from_angle(angle)*12,Color("#fff5d5"),5,true)
+	var hero_texture: Texture2D = form_art[run.form-1] if run.form>0 and run.form<=form_art.size() else player_art
+	_sprite(hero_texture,run.pos,run.radius*2.8)
 	for e in visuals:
 		var alpha := clampf(float(e.life)/0.32,0,1)
 		var at: Vector2 = e.p
@@ -407,6 +456,9 @@ func _draw_field() -> void:
 			field.draw_polyline(line,Color(0.75,0.7,1.0,alpha),6,true)
 		elif int(e.kind)==0:
 			field.draw_line(e.from,at,Color(0.45,0.9,1,alpha),4,true)
+		elif int(e.kind)==6:
+			field.draw_line(e.from,at,Color(1.0,0.67,0.2,alpha),6,true)
+			_sprite(impact_art,at,extent*2.4,Color(1.0,0.65,0.3,alpha))
 		elif int(e.kind)==5:
 			field.draw_arc(at,extent*(1.15-alpha*0.5),0,TAU,32,Color(1.0,0.83,0.32,alpha),6,true)
 		elif int(e.kind)==2:
@@ -428,7 +480,7 @@ func _draw_field() -> void:
 	field.draw_rect(Rect2(map_pos,map_size),Color(0.04,0.10,0.15,0.85))
 	field.draw_rect(Rect2(map_pos,map_size),Color("#7194a1"),false,1.5)
 	for a in run.actors:
-		if int(a.kind) in [2,3,4]:
+		if int(a.kind) in [2,3,4,5]:
 			field.draw_circle(map_pos+Vector2(a.p)/Rules.MAP*map_size,4.0 if int(a.kind)==4 else 3.0,Color("#ff785a") if int(a.kind)==2 else Color("#fff18a") if int(a.kind)==4 else Color("#dbb171"))
 	field.draw_circle(map_pos+run.pos/Rules.MAP*map_size,3.5,Color("#93ffe3"))
 	if pointer != -2:
