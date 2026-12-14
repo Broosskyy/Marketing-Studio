@@ -697,6 +697,11 @@ func _run() -> void:
 	game.eater_view.run.energy=67
 	game.eater_view._refresh()
 	check(game.eater_view.energy_bar.value==67, "energy bar displays live model value")
+	for sprite_name in ["player_mk1","player_mk2","player_mk3","player_mk4","scout","shooter","heavy","colossus","sentinel","leviathan","truck","repair","vent","loot_energy","joystick_base","joystick_knob"]:
+		var texture_path: String = "res://art/world_eater/"+sprite_name+".webp"
+		check(ResourceLoader.exists(texture_path) and atlas_skin.art(sprite_name)==load(texture_path), "high-resolution imported sprite "+sprite_name)
+	check(game.eater_view.joystick_base!=null and game.eater_view.joystick_knob!=null and game.eater_view.repair_art!=null and game.eater_view.vent_art!=null, "new touch and reactor sprites assigned")
+	check(game.eater_view.enemy_variants[0]==atlas_skin.art("scout") and game.eater_view.enemy_variants[1]==atlas_skin.art("shooter") and game.eater_view.enemy_variants[2]==atlas_skin.art("heavy"), "distinct high-resolution enemy art assigned")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
