@@ -20,6 +20,7 @@ const RushView = preload("res://ui/destroyer_rush_view.gd")
 var rush_view: Control
 var rush_return_playing := false
 var weak_target := -1
+var legacy_world_stage := -1
 var drone_toggle: Button
 var ambient: Control
 const JUNK_FINAL = [["Steel beams",22,3,3],["Scrap pile",23,2,2]]
@@ -86,7 +87,7 @@ const ITEMS = [
 ]
 const WEAPONS = ["Hammer", "Sledgehammer", "Jackhammer", "Plasma cutter", "Laser cannon", "Nova blaster"]
 const WEAPON_LEVELS = [1, 3, 6, 12, 24, 48]
-const MILESTONES = [25, 100, 250, 500, 1000, 2500, 5000, 10000]
+const MILESTONES = [25, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000]
 const WORLD_COLORS = [Color("#202d33"), Color("#24213e"), Color("#172e40"), Color("#252b43"), Color("#201b3e"), Color("#254c4e")]
 var prestige_button: Button
 var prestige_dialog: ConfirmationDialog
@@ -397,7 +398,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.24"
+	settings_dialog.title = "Settings • V0.25"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -444,6 +445,8 @@ func _ready() -> void:
 		impact_players.append(player)
 	_resize_board()
 	var saved_board: Dictionary = data.board_state.duplicate(true)
+	if int(data.stage) > 30 and int(saved_board.get("world", -1)) == 4 and Store.world_for_stage(int(data.stage)) != 4:
+		legacy_world_stage = int(data.stage)
 	_new_board()
 	_restore_board(saved_board)
 	_refresh()
@@ -505,7 +508,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.24  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.25  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -1303,9 +1306,7 @@ func _weapon_tier() -> int:
 	return tier
 
 func _world() -> int:
-	if int(data.stage) >= 26 and int(data.stage) <= 30:
-		return 5
-	return mini(4, int((data.stage - 1) / 5))
+	return 4 if int(data.stage) == legacy_world_stage else Store.world_for_stage(int(data.stage))
 
 func _label(text: String, font_size: int) -> Label:
 	var label := Label.new()
@@ -1378,11 +1379,11 @@ func _new_board() -> void:
 	_snapshot_board()
 
 func _snapshot_board() -> void:
-	data.board_state = {"stage":int(data.stage), "hp":hp.duplicate(), "charge":charge}
+	data.board_state = {"stage":int(data.stage), "hp":hp.duplicate(), "charge":charge, "world":_world()}
 
 func _restore_board(raw: Dictionary) -> bool:
 	var saved := Store.clean_board(raw, int(data.stage))
-	if saved.is_empty():
+	if saved.is_empty() or int(saved.world) != _world():
 		return false
 	for i in range(hp.size()):
 		if int(saved.hp[i]) > max_hp[i]:
@@ -1575,12 +1576,22 @@ func _finish_board() -> void:
 	if Hero.level(data.hero) > previous_level:
 		fx.play_sprite(10, board.get_global_rect().get_center() - fx.global_position, 140, 0.65)
 	Pass.earn(data.destroyer_pass, 20)
+	var circuit := Store.circuit_reward(int(data.stage))
+	if not circuit.is_empty():
+		_credit(int(circuit.coins))
+		Hero.add_crystals(data.hero, int(circuit.crystals))
+		Hero.add_scrap(data.hero, int(circuit.scrap))
+		Hero.earn(data.hero, 0, true)
+	legacy_world_stage = -1
 	data.stage = mini(1000, data.stage + 1)
 	Hero.record_stage(data.hero, int(data.stage))
 	var message := tr("STAGE CLEAR  +%d") % bonus
 	if _world() != old_world:
 		message = tr("NEW WORLD: ") + tr(WORLDS[_world()]).to_upper()
-	fx.celebrate(message, tr("+%d coins") % bonus, Color("#ffe28a"))
+	if not circuit.is_empty():
+		fx.celebrate(tr("CIRCUIT COMPLETE!"), tr("+%d coins • +%d crystals • +%d scrap • +1 chest") % [bonus + int(circuit.coins), circuit.crystals, circuit.scrap], Color("#e0a6ff"))
+	else:
+		fx.celebrate(message, tr("+%d coins") % bonus, Color("#ffe28a"))
 	_beep(780.0)
 	_new_board()
 
@@ -1721,6 +1732,10 @@ func _refresh() -> void:
 	prestige_button.text = tr("Prestige %d • Coins x%d • unlock at stage %d") % [data.prestige, 1 + int(data.prestige), Store.prestige_requirement(data)] if data.prestige < 100 else tr("Prestige MAX • Coins x101")
 	prestige_button.disabled = data.prestige >= 100 or data.stage < Store.prestige_requirement(data)
 	status.text = tr(WORLDS[world]).to_upper() + (" • BOSS" if int(data.stage) % 5 == 0 else "")
+	if int(data.stage) > 30:
+		var cycle := Store.circuit_number(int(data.stage))
+		var step := 1 + (int(data.stage) - 31) % 25
+		mission_label.text = tr("Circuit %d • Stage %d/25 • %d bonus coins") % [cycle, step, 5000 * cycle]
 	coins_value.text = _short_number(int(data.coins))
 	stage_value.text = str(data.stage)
 	combo_value.text = "x%d" % combo

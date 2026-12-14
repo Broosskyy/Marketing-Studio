@@ -47,6 +47,33 @@ func _run() -> void:
 	game.data.stage = 31
 	game._new_board()
 	check(game._world() == 4, "cosmic endgame resumes after winter")
+	check(game.Store.world_for_stage(36) == 0 and game.Store.world_for_stage(41) == 1 and game.Store.world_for_stage(46) == 2 and game.Store.world_for_stage(51) == 3 and game.Store.world_for_stage(56) == 4, "endgame rotates five permanent worlds")
+	check(game.Store.circuit_number(30) == 0 and game.Store.circuit_number(31) == 1 and game.Store.circuit_number(56) == 2, "circuit numbering boundaries")
+	check(game.Store.circuit_reward(54).is_empty() and game.Store.circuit_reward(56).is_empty() and game.Store.circuit_reward(1000).is_empty(), "no reward outside circuit completion")
+	check(game.Store.circuit_reward(55).coins == 5000 and game.Store.circuit_reward(80).crystals == 6, "circuit rewards scale")
+	game.data.stage = 36
+	game._new_board()
+	check(game._world() == 0 and game.data.board_state.world == 0, "new endgame board records its world")
+	var old_endgame: Dictionary = game.data.board_state.duplicate(true)
+	old_endgame.erase("world")
+	check(game.Store.clean_board(old_endgame, 36).world == 4, "legacy cosmic board remains cosmic")
+	game.legacy_world_stage = 36
+	game._new_board()
+	var cosmic_board: Dictionary = game.data.board_state.duplicate(true)
+	check(game._world() == 4 and game._restore_board(cosmic_board), "legacy board restored in original world")
+	game.legacy_world_stage = -1
+	game.data.stage = 55
+	game._new_board()
+	var old_crystals: int = game.data.hero.crystals
+	var old_scrap: int = game.data.hero.scrap
+	var old_chests: int = game.data.hero.chests
+	var old_circuit_coins: int = game.data.coins
+	game.remaining = 0
+	game._finish_board()
+	check(game.data.stage == 56 and game._world() == 4 and game.data.hero.crystals == old_crystals + 3 and game.data.hero.scrap == old_scrap + 10 and game.data.hero.chests == old_chests + 2 and game.data.coins == old_circuit_coins + 7750, "circuit clear grants bonus once and advances")
+	game._finish_board()
+	check(game.data.hero.crystals == old_crystals + 3, "circuit reward cannot repeat on fresh board")
+	game.data = game.Store.defaults()
 	game.data.stage = 5
 	game._new_board()
 	check(game.blocks[19].is_boss and game.blocks[19].artwork == game.boss_icons[0], "boss card has unique art")

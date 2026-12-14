@@ -241,6 +241,11 @@ const GERMAN = {
 	"Toggle fullscreen": "Vollbild umschalten",
 	"Settings • V0.24": "Einstellungen • V0.24",
 	"V0.24  •  Local test  •  Purchases disabled": "V0.24 • Lokaler Test • Käufe deaktiviert",
+	"Circuit %d • Stage %d/25 • %d bonus coins": "Rundgang %d • Level %d/25 • %d Bonusmünzen",
+	"CIRCUIT COMPLETE!": "RUNDGANG GESCHAFFT!",
+	"+%d coins • +%d crystals • +%d scrap • +1 chest": "+%d Münzen • +%d Kristalle • +%d Schrott • +1 Truhe",
+	"Settings • V0.25": "Einstellungen • V0.25",
+	"V0.25  •  Local test  •  Purchases disabled": "V0.25 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

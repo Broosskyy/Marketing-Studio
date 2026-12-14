@@ -60,6 +60,22 @@ static func _read(path: String) -> Dictionary:
 	data.destroyer_pass = DestroyerPass.clean(parsed.get("destroyer_pass", {}))
 	return data
 
+# Keep the initial campaign and the seasonal workshop intact. Endgame rotates
+# through the five permanent worlds, starting with the original cosmic map.
+static func world_for_stage(stage: int) -> int:
+	if stage <= 30:
+		return clampi(int((stage - 1) / 5), 0, 5)
+	return (4 + int((stage - 31) / 5)) % 5
+
+static func circuit_number(stage: int) -> int:
+	return 0 if stage <= 30 else 1 + int((stage - 31) / 25)
+
+static func circuit_reward(stage: int) -> Dictionary:
+	if stage <= 30 or (stage - 30) % 25 != 0:
+		return {}
+	var circuit := circuit_number(stage)
+	return {"coins":5000 * circuit, "crystals":3 * circuit, "scrap":10 * circuit, "chests":1}
+
 static func clean_board(raw: Variant, stage: int) -> Dictionary:
 	if not raw is Dictionary or raw.get("stage", -1) != stage:
 		return {}
@@ -79,7 +95,14 @@ static func clean_board(raw: Variant, stage: int) -> Dictionary:
 	var charge: Variant = raw.get("charge", 0)
 	if not (charge is int or charge is float) or not is_finite(float(charge)):
 		charge = 0
-	return {"stage":stage, "hp":health, "charge":clampi(int(charge),0,12)}
+	var expected := world_for_stage(stage)
+	# Old saves after stage 30 always used world 4. Finish that board first.
+	var world: Variant = raw.get("world", 4 if stage > 30 else expected)
+	if not (world is int or world is float) or not is_finite(float(world)) or float(world) != floor(float(world)):
+		return {}
+	if int(world) != expected and not (stage > 30 and int(world) == 4):
+		return {}
+	return {"stage":stage, "hp":health, "charge":clampi(int(charge),0,12), "world":int(world)}
 
 static func load_state() -> Dictionary:
 	var data = _read(PATH)
