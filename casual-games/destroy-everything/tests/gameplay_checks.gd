@@ -578,6 +578,32 @@ func _run() -> void:
 	colossus.tick(0.2,Vector2.RIGHT)
 	check(is_equal_approx(colossus.elapsed,0.2) and is_equal_approx(colossus.pos.x,945.0), "low frame rate simulates bounded substeps")
 	check(game.eater_view.enemy_variants.size()==3 and is_instance_valid(game.eater_view.boss_bar), "distinct enemy artwork and boss HUD loaded")
+	var reactor_run = load("res://core/world_eater.gd").new()
+	reactor_run.start(123,1)
+	check(reactor_run.region==1 and reactor_run.repair_pads.size()==3 and reactor_run.vent_centers.size()==4, "reactor region has unique hazards and pickups")
+	reactor_run.hp=50
+	reactor_run.pos=reactor_run.repair_pads[0]
+	reactor_run._region_tick(0.01)
+	check(reactor_run.hp==75 and reactor_run.repair_used==1 and reactor_run.repair_pads.size()==2, "repair pad heals exactly once")
+	reactor_run._region_tick(0.01)
+	check(reactor_run.hp==75, "used repair pad cannot heal again")
+	reactor_run.pos=reactor_run.vent_centers[0]
+	reactor_run.vent_clock=3.0
+	reactor_run._region_tick(0.01)
+	check(reactor_run.hp==66, "active reactor vent damages player")
+	reactor_run._region_tick(0.01)
+	check(reactor_run.hp==66, "vent damage cooldown")
+	reactor_run.actors.clear()
+	reactor_run.add_actor(reactor_run.pos+Vector2(200,0),52,1000,2)
+	reactor_run.boss_attack_cd=0.0
+	reactor_run._boss_tick(reactor_run.actors[0],0.01)
+	check(reactor_run.boss_pattern==3 and reactor_run.boss_warning>0, "sentinel telegraphs laser")
+	var before_beam: float = reactor_run.hp
+	reactor_run._boss_tick(reactor_run.actors[0],1.0)
+	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
+	reactor_run.start(124,0)
+	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==4 and game.eater_view.region_picker.item_count==2, "region graphics audio and picker loaded")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

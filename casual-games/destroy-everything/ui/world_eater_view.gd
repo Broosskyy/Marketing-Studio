@@ -4,6 +4,7 @@ signal closed
 signal round_ended
 const Rules = preload("res://core/world_eater.gd")
 const Art = preload("res://ui/arcade_art.gd")
+const Audio = preload("res://core/arcade_audio.gd")
 var run := Rules.new()
 var props: Array[Texture2D] = []
 var enemy_art: Texture2D
@@ -48,6 +49,13 @@ var result_sent := false
 var zoom := 1.0
 var camera := Vector2.ZERO
 var german := false
+var region_picker: OptionButton
+var reactor_art: Texture2D
+var reactor_buildings: Array[Texture2D] = []
+var sound_on := true
+var audio_bank: Dictionary = {}
+var audio_player: AudioStreamPlayer
+var sound_delay := 0.0
 
 func say(en: String, de: String) -> String:
 	return de if german else en
@@ -74,6 +82,13 @@ func _ready() -> void:
 	var back := _button("MENU",Color("#7192b5"))
 	header.add_child(back)
 	back.pressed.connect(_leave)
+	region_picker = OptionButton.new()
+	region_picker.custom_minimum_size.y = 44
+	region_picker.add_theme_font_size_override("font_size",18)
+	region_picker.add_item("Scrapyard")
+	region_picker.add_item("Reactor Complex")
+	region_picker.item_selected.connect(_preview_region)
+	col.add_child(region_picker)
 	status = _label("",19)
 	col.add_child(status)
 	stats = _label("",17)
@@ -148,7 +163,38 @@ func _ready() -> void:
 	_build_landmarks()
 	_build_forms()
 	_build_enemies()
+	_build_reactor_art()
+	audio_player = AudioStreamPlayer.new()
+	audio_player.max_polyphony = 4
+	audio_player.volume_db = -13.0
+	add_child(audio_player)
+	for kind in ["hit","explosive","reward","metal"]:
+		audio_bank[kind] = Audio.make_sound(kind,520.0)
 	set_process(false)
+
+func _build_reactor_art() -> void:
+	reactor_art = Art.texture('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs><radialGradient id="c"><stop stop-color="#f8ffff"/><stop offset=".45" stop-color="#83f7ff"/><stop offset="1" stop-color="#317fc6"/></radialGradient></defs><g stroke="#14283b" stroke-width="6" stroke-linejoin="round"><path d="M25 105 53 33 104 66H152L203 33 231 105 210 197 164 229H92L46 197Z" fill="#47627f"/><path d="M11 96 48 73 66 103 43 171 12 160Z M245 96 208 73 190 103 213 171 244 160Z" fill="#5f9cb5"/><path d="M72 91 128 53 184 91 175 163 128 203 81 163Z" fill="#263a56"/><circle cx="128" cy="128" r="44" fill="url(#c)"/><path d="M60 187 97 209M196 187 159 209M82 42 128 16 174 42" stroke="#90fbff" fill="none"/></g></svg>')
+	for i in range(3):
+		var accent: String = ["#6ce0f7","#b29af8","#f4bb69"][i]
+		var source := '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><g stroke="#142638" stroke-width="6" stroke-linejoin="round"><path d="M36 68 128 24 220 68V191L128 237 36 191Z" fill="#30495d"/><path d="M36 68 128 112 220 68 128 24Z" fill="#718a9f"/><path d="M128 112V237M36 191 128 237 220 191" fill="none"/><path d="M54 95 108 122V198L54 171Z M148 122 202 95V171L148 198Z" fill="%s"/><path d="M88 64 128 45 168 64 128 83Z" fill="%s"/><path d="M54 132 108 159 M148 159 202 132" fill="none" stroke="#e8ffff" stroke-width="5"/><path d="M36 68 128 112 220 68" fill="none" stroke="#b5dcea"/></g></svg>' % [accent,accent]
+		reactor_buildings.append(Art.texture(source))
+
+func _preview_region(index: int) -> void:
+	if run.running:
+		return
+	run.start(123,index)
+	run.running = false
+	run.settled = true
+	contract_label.text = say("Reactor: repair pads and dangerous energy vents.","Reaktor: Reparaturstationen und gefährliche Energiezonen.") if index==1 else say("Scrapyard: demolish buildings and hunt the Colossus.","Schrottplatz: Gebäude zerstören und den Koloss jagen.")
+	field.queue_redraw()
+
+func _play_event_sound(kind: int) -> void:
+	if not sound_on or sound_delay>0.0:
+		return
+	var key := "explosive" if kind in [2,6,8] else "reward" if kind==5 else "metal" if kind==3 else "hit"
+	audio_player.stream = audio_bank[key]
+	audio_player.play()
+	sound_delay = 0.085
 
 func _build_enemies() -> void:
 	var bodies: Array[String] = [
@@ -191,7 +237,10 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	reduced = low_effects
 	german = locale == "de"
 	run.cancel()
-	run.start(123)
+	region_picker.set_item_text(0,say("Scrapyard","Schrottplatz"))
+	region_picker.set_item_text(1,say("Reactor Complex","Reaktorkomplex"))
+	region_picker.show()
+	run.start(123,region_picker.selected)
 	run.running = false
 	visuals.clear()
 	debris.clear()
@@ -217,7 +266,9 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	set_process(false)
 
 func _start() -> void:
-	run.start(int(Time.get_ticks_usec()))
+	run.start(int(Time.get_ticks_usec()),region_picker.selected)
+	region_picker.hide()
+	sound_delay = 0.0
 	result_sent = false
 	shake = 0.0
 	damage_flash = 0.0
@@ -290,6 +341,11 @@ func _process(delta: float) -> void:
 	dash_key = next_dash
 	pulse_key = next_pulse
 	run.tick(delta,direction)
+	sound_delay = maxf(0.0,sound_delay-delta)
+	for kind in [8,6,2,5,3,0]:
+		if run.events.any(func(e: Dictionary) -> bool: return int(e.kind)==kind):
+			_play_event_sound(kind)
+			break
 	shake = maxf(0.0,shake-delta*36.0)
 	damage_flash = maxf(0.0,damage_flash-delta*2.6)
 	for e in run.events:
@@ -356,12 +412,12 @@ func _refresh() -> void:
 	if show_boss:
 		boss_bar.max_value = run.boss_max_health
 		boss_bar.value = run.boss_health
-		boss_title.text = say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3") % run.boss_phase
+		boss_title.text = (say("REACTOR SENTINEL • PHASE %d/3","REAKTORWÄCHTER • PHASE %d/3") if run.region==1 else say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3")) % run.boss_phase
 		if run.boss_recover>0:
 			boss_title.text += say(" • EXPOSED"," • VERWUNDBAR")
 		elif run.boss_warning>0:
 			boss_title.text += say(" • DODGE"," • AUSWEICHEN")
-	var names := [say("DEMOLISH BUILDINGS","GEBÄUDE ZERSTÖREN"),say("SMASH OBJECTS","OBJEKTE ZERSTÖREN"),say("DEFEAT ENEMIES","GEGNER BESIEGEN")]
+	var names := [say("DEMOLISH BUILDINGS","GEBÄUDE ZERSTÖREN"),say("SMASH OBJECTS","OBJEKTE ZERSTÖREN"),say("DEFEAT ENEMIES","GEGNER BESIEGEN"),say("COLLECT REPAIR CELLS","REPARATURZELLEN SAMMELN")]
 	contract_label.text = say("CONTRACT COMPLETE • BOSS UNLOCKED","AUFTRAG ERFÜLLT • BOSS FREI") if run.contract_done else "%s %d/%d" % [names[run.contract],mini(run.contract_progress(),int(Rules.CONTRACT_GOALS[run.contract])),Rules.CONTRACT_GOALS[run.contract]]
 	if run.vault_until>0:
 		contract_label.text += say(" • VAULT %ds"," • TRESOR %ds") % ceili(run.vault_until-run.elapsed)
@@ -410,6 +466,7 @@ func _finish() -> void:
 	dash_button.hide()
 	overdrive_button.hide()
 	start_button.show()
+	region_picker.show()
 	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
 	status.text = say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("RUN OVER","RUN BEENDET")
 	if not result_sent:
@@ -425,6 +482,7 @@ func report(text: String, record: int, victories: int) -> void:
 func _leave() -> void:
 	run.cancel()
 	set_process(false)
+	audio_player.stop()
 	_reset_input()
 	hide()
 	closed.emit()
@@ -440,30 +498,57 @@ func _draw_field() -> void:
 		camera += Vector2(sin(run.elapsed*79.0),cos(run.elapsed*61.0))*shake
 	field.draw_rect(Rect2(Vector2.ZERO,field.size),Color("#142d36"))
 	field.draw_set_transform(camera,0,Vector2.ONE*zoom)
-	field.draw_rect(Rect2(Vector2.ZERO,Rules.MAP),Color("#293d42"))
+	field.draw_rect(Rect2(Vector2.ZERO,Rules.MAP),Color("#202d47") if run.region==1 else Color("#293d42"))
 	if ground_art != null:
 		field.draw_texture_rect(ground_art,Rect2(Vector2.ZERO,Rules.MAP),false,Color(0.8,0.9,0.9,0.45))
-	# Roads and industrial yards give the scrolling map distinct silhouettes.
-	for y in [535,770]:
-		field.draw_rect(Rect2(0,y,Rules.MAP.x,90),Color("#344952"))
-		for x in range(20,int(Rules.MAP.x),95):
-			field.draw_rect(Rect2(x,y+43,44,4),Color("#b4a779"))
-	for x in [565,1190]:
-		field.draw_rect(Rect2(x,0,80,Rules.MAP.y),Color("#344952"))
-		for y in range(20,int(Rules.MAP.y),95):
-			field.draw_rect(Rect2(x+39,y,4,44),Color("#b4a779"))
+	if run.region==0:
+		# Roads and industrial yards give the scrolling map distinct silhouettes.
+		for y in [535,770]:
+			field.draw_rect(Rect2(0,y,Rules.MAP.x,90),Color("#344952"))
+			for x in range(20,int(Rules.MAP.x),95):
+				field.draw_rect(Rect2(x,y+43,44,4),Color("#b4a779"))
+		for x in [565,1190]:
+			field.draw_rect(Rect2(x,0,80,Rules.MAP.y),Color("#344952"))
+			for y in range(20,int(Rules.MAP.y),95):
+				field.draw_rect(Rect2(x+39,y,4,44),Color("#b4a779"))
+	else:
+		for x in range(0,int(Rules.MAP.x),150):
+			field.draw_line(Vector2(x,0),Vector2(x,Rules.MAP.y),Color(0.28,0.65,0.90,0.14),2)
+		for y in range(0,int(Rules.MAP.y),150):
+			field.draw_line(Vector2(0,y),Vector2(Rules.MAP.x,y),Color(0.28,0.65,0.90,0.14),2)
+		for at in run.vent_centers:
+			var hot := run.vent_clock>=3.0
+			var warning := run.vent_clock>=2.0
+			var color := Color("#ff8054") if hot else Color("#ffce69") if warning else Color("#527fba")
+			field.draw_circle(at,Rules.VENT_RADIUS,Color(color,0.20))
+			field.draw_arc(at,Rules.VENT_RADIUS,0,TAU,32,color,4,true)
+			for i in range(5):
+				field.draw_line(at+Vector2(-45,-42+i*21),at+Vector2(45,-42+i*21),Color(color,0.45),3)
+		for at in run.repair_pads:
+			field.draw_circle(at,30,Color(0.35,1.0,0.67,0.22))
+			field.draw_arc(at,32,0,TAU,32,Color("#82ffc1"),3,true)
+			field.draw_rect(Rect2(at+Vector2(-5,-19),Vector2(10,38)),Color("#c6ffe0"))
+			field.draw_rect(Rect2(at+Vector2(-19,-5),Vector2(38,10)),Color("#c6ffe0"))
 	for meteor in run.meteors:
 		var at: Vector2 = meteor.p
 		field.draw_circle(at,125.0,Color(1.0,0.3,0.12,0.23))
 		field.draw_arc(at,125.0,0,TAU,36,Color("#ffac66"),4,true)
 		field.draw_arc(at,125.0*(1.0-float(meteor.left)/1.1),0,TAU,36,Color("#ffdc99"),3,true)
 	if run.boss_warning>0:
-		if run.boss_pattern!=1:
+		if run.boss_pattern in [3,4]:
+			var beam := Vector2.from_angle(run.beam_angle)*650.0
+			field.draw_line(run.boss_origin-beam,run.boss_origin+beam,Color(0.8,0.3,1.0,0.25),50,true)
+			field.draw_line(run.boss_origin-beam,run.boss_origin+beam,Color("#e8b3ff"),4,true)
+			if run.boss_pattern==4:
+				beam = beam.orthogonal()
+				field.draw_line(run.boss_origin-beam,run.boss_origin+beam,Color(0.8,0.3,1.0,0.25),50,true)
+				field.draw_line(run.boss_origin-beam,run.boss_origin+beam,Color("#e8b3ff"),4,true)
+		if run.boss_pattern in [0,2]:
 			var extent := 165.0 if run.boss_pattern==2 else 135.0
 			field.draw_circle(run.boss_aim,extent,Color(0.96,0.22,0.14,0.23))
 			field.draw_arc(run.boss_aim,extent,0,TAU,48,Color("#ff765e"),5,true)
 			field.draw_arc(run.boss_aim,extent*(1.0-run.boss_warning/0.95),0,TAU,48,Color("#ffd38b"),4,true)
-		if run.boss_pattern!=0:
+		if run.boss_pattern in [1,2]:
 			var count := 12 if run.boss_pattern==2 else 8
 			var angle := (run.boss_aim-run.boss_origin).angle()
 			for i in range(count):
@@ -478,6 +563,10 @@ func _draw_field() -> void:
 			continue
 		field.draw_circle(at+Vector2(0,r*0.28),r*1.05,Color(0,0,0,0.28))
 		var tex: Texture2D = vault_art if kind==4 or kind==5 else building_art[int(a.art)%building_art.size()] if kind==3 and not building_art.is_empty() else boss_art if kind == 2 else enemy_variants[int(a.art)%enemy_variants.size()] if kind==1 and not enemy_variants.is_empty() else enemy_art if kind == 1 else props[int(a.art)%props.size()] if not props.is_empty() else null
+		if run.region==1 and kind==3 and reactor_buildings.size()==3:
+			tex = reactor_buildings[int(a.art)%3]
+		elif run.region==1 and kind==2:
+			tex = reactor_art
 		var tint := Color("#ffc276") if kind==1 and int(a.art)==2 else Color("#da9bff") if kind==1 and int(a.art)==1 else Color.WHITE
 		if kind==2 and run.boss_phase==3:
 			tint = Color("#ffb18a")
@@ -529,6 +618,9 @@ func _draw_field() -> void:
 			field.draw_polyline(line,Color(0.75,0.7,1.0,alpha),6,true)
 		elif int(e.kind)==0:
 			field.draw_line(e.from,at,Color(0.45,0.9,1,alpha),4,true)
+		elif int(e.kind)==8:
+			field.draw_line(e.from,at,Color(0.69,0.35,1.0,alpha*0.5),50,true)
+			field.draw_line(e.from,at,Color(0.9,0.92,1.0,alpha),10,true)
 		elif int(e.kind)==6:
 			field.draw_line(e.from,at,Color(1.0,0.67,0.2,alpha),6,true)
 			_sprite(impact_art,at,extent*2.4,Color(1.0,0.65,0.3,alpha))
@@ -558,6 +650,8 @@ func _draw_field() -> void:
 	for a in run.actors:
 		if int(a.kind) in [2,3,4,5]:
 			field.draw_circle(map_pos+Vector2(a.p)/Rules.MAP*map_size,4.0 if int(a.kind)==4 else 3.0,Color("#ff785a") if int(a.kind)==2 else Color("#fff18a") if int(a.kind)==4 else Color("#dbb171"))
+	for pad in run.repair_pads:
+		field.draw_circle(map_pos+pad/Rules.MAP*map_size,3.0,Color("#84ffc1"))
 	field.draw_circle(map_pos+run.pos/Rules.MAP*map_size,3.5,Color("#93ffe3"))
 	if pointer != -2:
 		field.draw_circle(touch_origin,56,Color(0.6,0.85,1,0.16))
