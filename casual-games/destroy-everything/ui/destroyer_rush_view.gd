@@ -25,6 +25,10 @@ var hit_tween: Tween
 var announced := false
 var saved_best := 0
 var saved_wins := 0
+var choice_panel: VBoxContainer
+var choice_buttons: Array[Button] = []
+var buff_label: Label
+var arena_panel: PanelContainer
 
 func _ready() -> void:
 	var shade := ColorRect.new()
@@ -61,7 +65,10 @@ func _ready() -> void:
 	column.add_child(clock)
 	scoreboard = _label("", 20)
 	column.add_child(scoreboard)
+	buff_label = _label("", 15)
+	column.add_child(buff_label)
 	var panel := PanelContainer.new()
+	arena_panel = panel
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel.add_theme_stylebox_override("panel", Art.panel(Color("#11263d"), Color("#688eac"), 20, 3))
 	column.add_child(panel)
@@ -71,6 +78,8 @@ func _ready() -> void:
 	panel.add_child(arena)
 	arena.resized.connect(_position_targets)
 	arena.gui_input.connect(_arena_input)
+	arena.draw.connect(_draw_arena)
+	arena.resized.connect(arena.queue_redraw)
 	boss_picture = _picture()
 	arena.add_child(boss_picture)
 	boss_picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -91,12 +100,58 @@ func _ready() -> void:
 	hit_picture.hide()
 	feedback = _label("", 18)
 	column.add_child(feedback)
+	choice_panel = VBoxContainer.new()
+	choice_panel.add_theme_constant_override("separation", 12)
+	choice_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(choice_panel)
+	var choice_title := _label("CHOOSE YOUR UPGRADE", 26)
+	choice_title.add_theme_color_override("font_color", Color("#ffe39a"))
+	choice_panel.add_child(choice_title)
+	for index in range(3):
+		var choice := _button("", [Color("#56bcd8"),Color("#85c987"),Color("#c293f4")][index])
+		choice.custom_minimum_size.y = 76
+		choice.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		choice.pressed.connect(_choose.bind(index))
+		choice_panel.add_child(choice)
+		choice_buttons.append(choice)
+	choice_panel.hide()
 	start_button = _button("START 45s RUSH", Color("#6ed18d"))
 	start_button.custom_minimum_size.y = 58
 	start_button.pressed.connect(_start)
 	column.add_child(start_button)
 	set_process(false)
 	_show_intro()
+
+func _draw_arena() -> void:
+	var cell := arena.size / 3.0
+	for i in range(9):
+		var origin := Vector2(float(i % 3), float(int(i / 3))) * cell
+		var rect := Rect2(origin + Vector2(4,4), cell - Vector2(8,8))
+		arena.draw_rect(rect, Color("#1c344b"), true)
+		arena.draw_rect(rect, Color("#3d5874"), false, 1.5)
+		var center := origin + cell * 0.5
+		arena.draw_circle(center, minf(cell.x, cell.y) * 0.19, Color(0.38,0.64,0.85,0.08))
+		arena.draw_arc(center, minf(cell.x, cell.y) * 0.19, 0.0, TAU, 28, Color(0.38,0.64,0.85,0.16), 1.0, true)
+
+func _show_choices() -> void:
+	arena_panel.hide()
+	choice_panel.show()
+	var choices := ["TIME CELL\n+8 seconds", "SHIELD\nBlock two traps", "BREAKER\nArmor needs one hit"] if run.phase == 1 else ["TIME CELL\n+8 seconds", "SLOW FIELD\nWeak points stay longer", "SCORE BOOST\n+50% hit points"]
+	for i in range(3):
+		choice_buttons[i].text = tr(choices[i])
+		choice_buttons[i].icon = target_art[i] if target_art.size() == 3 else null
+		choice_buttons[i].expand_icon = true
+		choice_buttons[i].add_theme_constant_override("icon_max_width", 48)
+	feedback.text = tr("Timer paused. Choose one upgrade.")
+
+func _choose(index: int) -> void:
+	if not run.choose(index):
+		return
+	choice_panel.hide()
+	arena_panel.show()
+	feedback.text = tr("Upgrade activated!")
+	_update_targets()
+	_refresh()
 
 func _picture() -> TextureRect:
 	var picture := TextureRect.new()
@@ -131,6 +186,9 @@ func enter(best: int, wins: int, low_effects: bool) -> void:
 func _show_intro() -> void:
 	run.cancel()
 	set_process(false)
+	choice_panel.hide()
+	arena_panel.show()
+	buff_label.text = ""
 	target_button.hide()
 	hazard_button.hide()
 	boss_picture.hide()
@@ -156,14 +214,14 @@ func _process(delta: float) -> void:
 	var previous := run.serial
 	run.tick(delta)
 	if previous != run.serial:
-		feedback.text = tr("Target escaped!")
+		feedback.text = tr("Boss counterattack! -1 second") if run.phase == 2 else tr("Target escaped!")
 		_update_targets()
 	_refresh()
 	if not run.running:
 		_finish()
 
 func _position_targets() -> void:
-	if not is_instance_valid(target_button) or not run.running:
+	if not is_instance_valid(target_button) or not run.running or run.choosing:
 		return
 	var cell := arena.size / 3.0
 	var extent := Vector2(minf(160.0, cell.x - 8.0), minf(128.0, cell.y - 8.0))
@@ -176,6 +234,9 @@ func _position_targets() -> void:
 
 func _update_targets() -> void:
 	if not run.running:
+		return
+	if run.choosing:
+		_show_choices()
 		return
 	target_button.icon = target_art[run.phase] if target_art.size() == 3 else null
 	target_button.text = tr(["SMASH","ARMOR %d","WEAK POINT"][run.phase])
@@ -204,6 +265,8 @@ func _tap(slot: int) -> void:
 	var at := target_button.position + target_button.size * 0.5
 	var result := run.tap(slot)
 	match result:
+		"shield":
+			feedback.text = tr("SHIELD BLOCK!")
 		"hazard":
 			feedback.text = tr("TRAP! -2 seconds")
 		"miss":
@@ -212,7 +275,7 @@ func _tap(slot: int) -> void:
 			feedback.text = tr("ARMOR CRACKED! Hit again.")
 		"hit", "win":
 			feedback.text = tr("GREAT HIT! x%d") % run.streak
-	if result in ["armor","hit","win"] and not reduced:
+	if result in ["armor","hit","win","choice"] and not reduced:
 		_impact(at)
 	_update_targets()
 	_refresh()
@@ -235,11 +298,21 @@ func _impact(at: Vector2) -> void:
 
 func _refresh() -> void:
 	clock.value = run.remaining
+	var buffs := tr("SHIELDS %d") % run.shields
+	if run.armor_breaker:
+		buffs += " • " + tr("BREAKER")
+	if run.slow_targets:
+		buffs += " • " + tr("SLOW FIELD")
+	if run.bonus_score:
+		buffs += " • " + tr("SCORE BOOST")
+	buff_label.text = buffs
 	status.text = tr("WAVE %d / 3  •  %s  •  %d / %d") % [run.phase + 1,tr(["DEMOLITION","ARMORED TARGETS","BOSS WEAK POINTS"][run.phase]),run.completed,Rules.GOALS[run.phase]]
 	scoreboard.text = tr("%d s  •  SCORE %d  •  COMBO x%d") % [ceili(run.remaining),run.score,run.streak]
 
 func _finish() -> void:
 	set_process(false)
+	choice_panel.hide()
+	arena_panel.show()
 	target_button.hide()
 	hazard_button.hide()
 	boss_picture.hide()

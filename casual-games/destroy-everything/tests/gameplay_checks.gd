@@ -313,12 +313,17 @@ func _run() -> void:
 	check(is_equal_approx(rush.remaining, before_time - 2.0), "rush trap penalizes time")
 	for i in range(6):
 		rush.tap(rush.target)
-	check(rush.phase == 1, "rush demolition wave completed")
+	check(rush.phase == 1 and rush.choosing, "rush demolition wave completed; choice opens")
+	var paused_time: float = rush.remaining
+	rush.tick(10)
+	check(rush.remaining == paused_time and rush.tap(rush.target) == "", "upgrade choice pauses time and input")
+	check(rush.choose(1) and rush.shields == 2 and not rush.choose(0), "one tactical upgrade per wave")
 	rush.tap(rush.target)
 	check(rush.armor == 1 and rush.completed == 0, "armored target requires two hits")
 	for i in range(7):
 		rush.tap(rush.target)
-	check(rush.phase == 2, "rush armored wave completed")
+	check(rush.phase == 2 and rush.choosing, "rush armored wave completed")
+	check(rush.choose(2) and rush.bonus_score, "boss score upgrade selected")
 	for i in range(6):
 		rush.tap(rush.target)
 	check(rush.won and not rush.running and rush.score > 0, "rush boss weak points defeated")
@@ -332,6 +337,28 @@ func _run() -> void:
 	rush.cancel()
 	check(rush.settle(rush_data).is_empty(), "abandon grants no reward")
 	check(is_instance_valid(game.rush_view) and game.rush_view.target_art.size() == 3, "rush screen uses game artwork")
+	rush.start(45)
+	var previous_slot: int = rush.target
+	rush.tap(previous_slot)
+	check(rush.target != previous_slot, "each destroyed target relocates")
+	for i in range(5):
+		rush.tap(rush.target)
+	check(rush.choose(2) and rush.armor_breaker, "breaker upgrade")
+	rush.tap(rush.target)
+	check(rush.completed == 1, "breaker destroys armor in one hit")
+	for i in range(3):
+		rush.tap(rush.target)
+	check(rush.choose(1) and rush.slow_targets and rush.move_left > 2.0, "slow field extends weak point duration")
+	var old_time: float = rush.remaining
+	rush.tick(3)
+	check(is_equal_approx(rush.remaining, old_time - 4.0), "boss counterattack after missed target")
+	rush.start(46)
+	for i in range(6):
+		rush.tap(rush.target)
+	rush.choose(1)
+	var shield_time: float = rush.remaining
+	rush.tap(rush.hazard)
+	check(rush.shields == 1 and rush.remaining == shield_time, "shield blocks trap")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
