@@ -62,6 +62,8 @@ var reward_coins := 0
 var reward_count := 0
 var reward_timer := 0.0
 var hero_dialog: AcceptDialog
+var talent_dialog: AcceptDialog
+var talent_rows: VBoxContainer
 var hero_rows: VBoxContainer
 var shop_dialog: AcceptDialog
 var records_dialog: AcceptDialog
@@ -398,7 +400,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.25"
+	settings_dialog.title = "Settings • V0.26"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -508,7 +510,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.25  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.26  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -705,6 +707,14 @@ func _build_rpg_dialogs() -> void:
 	hero_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hero_rows.add_theme_constant_override("separation", 8)
 	scroll.add_child(hero_rows)
+	talent_dialog = AcceptDialog.new()
+	talent_dialog.title = "Permanent talents"
+	talent_dialog.ok_button_text = "Close"
+	add_child(talent_dialog)
+	_style_dialog(talent_dialog)
+	talent_rows = VBoxContainer.new()
+	talent_rows.add_theme_constant_override("separation", 10)
+	talent_dialog.add_child(talent_rows)
 	shop_dialog = AcceptDialog.new()
 	shop_dialog.title = "Shop • test catalog"
 	shop_dialog.ok_button_text = "Close"
@@ -773,6 +783,11 @@ func _refresh_hero() -> void:
 	xp_bar.add_theme_stylebox_override("background", Art.panel(Color("#192638"), Color("#58728a"), 5))
 	xp_bar.add_theme_stylebox_override("fill", Art.panel(Color("#7fbcf6"), Color("#c7e7ff"), 5))
 	hero_rows.add_child(xp_bar)
+	var talents := _button(tr("TALENTS • %d points available") % Hero.talent_points(data.hero), _open_talents)
+	_decorate_button(talents, badge_art[1], 32)
+	Art.action(talents, Color("#bd91ed"))
+	talents.disabled = chest_revealing
+	hero_rows.add_child(talents)
 	hero_rows.add_child(_illustrated_label(badge_art[0], tr("SCRAP %d • Earn from bosses and duplicate loot") % int(data.hero.scrap), 16))
 	hero_rows.add_child(_illustrated_label(final_art[2], tr("CRYSTALS %d • Earn one per boss") % int(data.hero.crystals), 16))
 	var loot_panel := PanelContainer.new()
@@ -837,6 +852,54 @@ func _refresh_hero() -> void:
 	inventory_grid.add_theme_constant_override("v_separation", 8)
 	hero_rows.add_child(inventory_grid)
 	_populate_inventory()
+
+func _open_talents() -> void:
+	if chest_revealing:
+		return
+	hero_dialog.hide()
+	_refresh_talents()
+	_popup(talent_dialog, Vector2i(530, 560))
+
+func _refresh_talents() -> void:
+	for child in talent_rows.get_children():
+		talent_rows.remove_child(child)
+		child.queue_free()
+	talent_rows.add_child(_label(tr("%d talent points available") % Hero.talent_points(data.hero), 24))
+	talent_rows.add_child(_label("Earn one point every two hero levels. Talents survive prestige.", 16))
+	var descriptions := ["+%d manual damage • +%d special damage", "+%d drone damage", "+%d%% object coins"]
+	for branch in range(Hero.TALENT_NAMES.size()):
+		var current := Hero.talent_rank(data.hero, branch)
+		var cost := Hero.talent_cost(data.hero, branch)
+		var amount := Hero.talent_bonus(data.hero, branch)
+		var panel := PanelContainer.new()
+		panel.add_theme_stylebox_override("panel", Art.panel(Color("#192c43"), Color("#bd91ed"), 12, 2))
+		talent_rows.add_child(panel)
+		var content := VBoxContainer.new()
+		panel.add_child(content)
+		content.add_child(_illustrated_label(ui_icons[0] if branch == 0 else (ui_icons[1] if branch == 1 else badge_art[0]), tr(Hero.TALENT_NAMES[branch]) + "  %d/%d" % [current, Hero.TALENT_MAX], 19))
+		content.add_child(_label(tr(descriptions[branch]) % ([amount, amount * 2] if branch == 0 else [amount]), 16))
+		var buy := _button(tr("MAX RANK") if cost == 0 else tr("NEXT RANK • %d points") % cost, _buy_talent.bind(branch))
+		buy.disabled = cost == 0 or Hero.talent_points(data.hero) < cost
+		Art.action(buy, Color("#bd91ed"))
+		content.add_child(buy)
+	var back := _button("BACK TO HERO", _return_from_talents)
+	Art.action(back, Color("#79acd8"))
+	talent_rows.add_child(back)
+
+func _return_from_talents() -> void:
+	talent_dialog.hide()
+	_open_hero()
+
+func _buy_talent(branch: int) -> void:
+	var previous: Dictionary = data.duplicate(true)
+	if not Hero.spend_talent(data.hero, branch):
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_refresh_talents()
+	_refresh()
 
 func _equipped_badge(slot: int) -> PanelContainer:
 	var tier := int(data.hero.gear[slot])
@@ -1441,7 +1504,7 @@ func _update_block(i: int) -> void:
 func _hit(i: int, automatic: bool) -> void:
 	if i < 0 or i >= hp.size() or hp[i] <= 0:
 		return
-	var damage := maxi(1, int(data.power / 2)) if automatic else int(data.power)
+	var damage := maxi(1, int(data.power / 2)) + Hero.talent_bonus(data.hero, 1) if automatic else int(data.power)
 	var critical := false
 	var precision := not automatic and i == weak_target
 	if not automatic:
@@ -1451,7 +1514,7 @@ func _hit(i: int, automatic: bool) -> void:
 		if critical:
 			damage *= 3
 		# Weapons are earned through power upgrades, not purchased separately.
-		damage += _weapon_tier() + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5)
+		damage += _weapon_tier() + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5) + Hero.talent_bonus(data.hero, 0)
 	if precision:
 		damage *= 3
 	dirty = true
@@ -1524,7 +1587,7 @@ func _mega_blast() -> void:
 	fx.play_sprite(9, center, 260, 0.55)
 	fx.play_sprite(1, center, 220, 0.45)
 	fx.celebrate(tr("MEGA BLAST!"), tr("All objects take damage"), Color("#ffb85c"))
-	var damage := maxi(2, int(data.power) * 2 + Hero.bonus(data.hero, 1))
+	var damage := maxi(2, int(data.power) * 2 + Hero.bonus(data.hero, 1) + 2 * Hero.talent_bonus(data.hero, 0))
 	for i in range(hp.size()):
 		if hp[i] <= 0:
 			continue
@@ -1551,7 +1614,7 @@ func _boss_buster() -> void:
 	charge = 0
 	Store.daily_record(data, 2, _day())
 	dirty = true
-	var damage := maxi(6, int(data.power) * 8 + Hero.bonus(data.hero, 1))
+	var damage := maxi(6, int(data.power) * 8 + Hero.bonus(data.hero, 1) + 2 * Hero.talent_bonus(data.hero, 0))
 	hp[target] = maxi(0, hp[target] - damage)
 	_update_block(target)
 	fx.play_sprite(3, blocks[target].get_global_rect().get_center() - fx.global_position, 175, 0.50)
@@ -1645,7 +1708,7 @@ func _destroy(i: int) -> void:
 	var reward := 5 * int(data.stage) * multiplier * int(spec[3]) * (1 + int(data.prestige))
 	if int(data.stage) % 5 == 0 and i == blocks.size() - 1:
 		reward *= 5
-	reward += int(float(reward) * Hero.bonus(data.hero, 2) / 100.0)
+	reward += int(float(reward) * (Hero.bonus(data.hero, 2) + Hero.talent_bonus(data.hero, 2)) / 100.0)
 	_credit(reward)
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	var big := combo % 5 == 0 or reward >= 100
@@ -1719,7 +1782,7 @@ func _refresh() -> void:
 	if is_instance_valid(loot_nav_button):
 		loot_nav_button.text = tr("LOOT") + " %d" % int(data.hero.chests)
 	pass_button.text = "PASS %d" % Pass.unlocked(data.destroyer_pass)
-	weapon_label.text = tr("%s  •  %d DMG") % [tr(WEAPONS[tier]), int(data.power) + tier + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5)]
+	weapon_label.text = tr("%s  •  %d DMG") % [tr(WEAPONS[tier]), int(data.power) + tier + Hero.bonus(data.hero, 0) + int((Hero.level(data.hero) - 1) / 5) + Hero.talent_bonus(data.hero, 0)]
 	mission_label.text = tr("Total smashed: %d") % data.broken
 	for goal in MILESTONES:
 		if int(data.broken) < int(goal):

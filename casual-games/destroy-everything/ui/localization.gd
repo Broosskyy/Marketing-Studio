@@ -246,6 +246,20 @@ const GERMAN = {
 	"+%d coins • +%d crystals • +%d scrap • +1 chest": "+%d Münzen • +%d Kristalle • +%d Schrott • +1 Truhe",
 	"Settings • V0.25": "Einstellungen • V0.25",
 	"V0.25  •  Local test  •  Purchases disabled": "V0.25 • Lokaler Test • Käufe deaktiviert",
+	"Permanent talents": "Permanente Talente",
+	"Impact mastery": "Schlagmeisterschaft",
+	"Drone engineering": "Drohnentechnik",
+	"Salvage expert": "Schrottmeister",
+	"TALENTS • %d points available": "TALENTE • %d Punkte verfügbar",
+	"%d talent points available": "%d Talentpunkte verfügbar",
+	"Earn one point every two hero levels. Talents survive prestige.": "Alle zwei Heldenlevel gibt es einen Punkt. Talente bleiben bei Prestige.",
+	"+%d manual damage • +%d special damage": "+%d Angriffsschaden • +%d Spezialschaden",
+	"+%d drone damage": "+%d Drohnenschaden",
+	"+%d%% object coins": "+%d%% Objektmünzen",
+	"NEXT RANK • %d points": "NÄCHSTER RANG • %d Punkte",
+	"BACK TO HERO": "ZURÜCK ZUM HELDEN",
+	"Settings • V0.26": "Einstellungen • V0.26",
+	"V0.26  •  Local test  •  Purchases disabled": "V0.26 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:
