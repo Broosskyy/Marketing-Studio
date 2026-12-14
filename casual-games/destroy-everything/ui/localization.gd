@@ -282,6 +282,19 @@ const GERMAN = {
 	"+%d coins • +%d crystals • +1 chest • +100 XP": "+%d Münzen • +%d Kristalle • +1 Truhe • +100 EP",
 	"Settings • V0.28": "Einstellungen • V0.28",
 	"V0.28  •  Local test  •  Purchases disabled": "V0.28 • Lokaler Test • Käufe deaktiviert",
+	"BOSS RUSH": "BOSS-RUSH",
+	"BOSS RUSH • 3 BOSSES": "BOSS-RUSH • 3 BOSSE",
+	"START 60s BOSS RUSH": "60 SEKUNDEN BOSS-RUSH STARTEN",
+	"3 bosses • 60 seconds • no drones": "3 Bosse • 60 Sekunden • keine Drohnen",
+	"Defeat three armored bosses. Avoid traps and choose tactical upgrades.": "Besiege drei gepanzerte Bosse. Meide Fallen und wähle taktische Upgrades.",
+	"SCRAP PRESS": "SCHROTTPRESSE",
+	"CRYSTAL TITAN": "KRISTALLTITAN",
+	"FACTORY MECH": "FABRIK-MECH",
+	"ALL BOSSES DEFEATED!": "ALLE BOSSE BESIEGT!",
+	"Boss Rush: %d best score • %d wins": "Boss-Rush: %d Bestpunkte • %d Siege",
+	"+%d coins • +200 XP • +2 chests • +2 crystals • +10 scrap • +100 pass XP": "+%d Münzen • +200 EP • +2 Truhen • +2 Kristalle • +10 Schrott • +100 Pass-EP",
+	"Settings • V0.29": "Einstellungen • V0.29",
+	"V0.29  •  Local test  •  Purchases disabled": "V0.29 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

@@ -404,7 +404,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.28"
+	settings_dialog.title = "Settings • V0.29"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -494,6 +494,10 @@ func _build_menu() -> void:
 	_decorate_button(rush, badge_art[3], 40)
 	Art.action(rush, Color("#f0a755"))
 	column.add_child(rush)
+	var bosses := _button("BOSS RUSH • 3 BOSSES", _open_boss_rush)
+	_decorate_button(bosses, badge_art[3], 40)
+	Art.action(bosses, Color("#de8075"))
+	column.add_child(bosses)
 	var collection := _button("COLLECTION", _open_collection)
 	Art.action(collection, Color("#e7b969"))
 	column.add_child(collection)
@@ -514,7 +518,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.28  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.29  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -1212,7 +1216,8 @@ func _open_shop() -> void:
 
 func _open_records() -> void:
 	records_dialog.dialog_text = tr("Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\nRush best score: %d\nRush victories: %d\n\nLocal personal records only. Online rankings require a verified server.") % [data.hero.best_stage, data.best_combo, data.broken, Hero.level(data.hero), data.hero.opened, data.rush_best, data.rush_wins]
-	_popup(records_dialog, Vector2i(530, 410))
+	records_dialog.dialog_text += "\n" + tr("Boss Rush: %d best score • %d wins") % [data.boss_rush_best, data.boss_rush_wins]
+	_popup(records_dialog, Vector2i(530, 450))
 
 func _build_rush() -> void:
 	rush_view = RushView.new()
@@ -1220,6 +1225,8 @@ func _build_rush() -> void:
 	rush_view.target_art = rush_art
 	rush_view.hazard_art = generated_objects[3]
 	rush_view.boss_art = boss_icons[_world()]
+	var lineup: Array[Texture2D] = [boss_icons[0], boss_icons[1], boss_icons[2]]
+	rush_view.boss_lineup = lineup
 	rush_view.hit_art = extra_fx_art[1]
 	add_child(rush_view)
 	rush_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1227,7 +1234,13 @@ func _build_rush() -> void:
 	rush_view.round_ended.connect(_settle_rush)
 	rush_view.hide()
 
+func _open_boss_rush() -> void:
+	_enter_rush(true)
+
 func _open_rush() -> void:
+	_enter_rush(false)
+
+func _enter_rush(bosses: bool) -> void:
 	rush_return_playing = playing
 	if started_once:
 		_save()
@@ -1235,7 +1248,7 @@ func _open_rush() -> void:
 	root_column.hide()
 	menu_layer.hide()
 	rush_view.boss_art = boss_icons[_world()]
-	rush_view.enter(int(data.rush_best), int(data.rush_wins), not data.effects)
+	rush_view.enter(int(data.boss_rush_best if bosses else data.rush_best), int(data.boss_rush_wins if bosses else data.rush_wins), not data.effects, bosses)
 
 func _close_rush() -> void:
 	if rush_return_playing:
@@ -1250,17 +1263,18 @@ func _settle_rush() -> void:
 	var reward: Dictionary = rush_view.run.settle(data)
 	if reward.is_empty():
 		return
-	if rush_view.run.won:
+	var bosses := rush_view.run.boss_mode
+	if rush_view.run.won and not bosses:
 		Store.weekly_record(data, 3, _day())
 	if not Store.save_state(data):
 		data = previous
-		rush_view.report(tr("Save failed. No reward granted."), int(data.rush_best), int(data.rush_wins))
+		rush_view.report(tr("Save failed. No reward granted."), int(data.boss_rush_best if bosses else data.rush_best), int(data.boss_rush_wins if bosses else data.rush_wins))
 		return
 	dirty = false
 	var message := tr("New record saved. Try again!")
 	if reward.coins > 0:
-		message = tr("+%d coins • +100 XP • +1 chest • +50 pass XP") % int(reward.coins)
-	rush_view.report(message, int(data.rush_best), int(data.rush_wins))
+		message = tr("+%d coins • +200 XP • +2 chests • +2 crystals • +10 scrap • +100 pass XP") % int(reward.coins) if bosses else tr("+%d coins • +100 XP • +1 chest • +50 pass XP") % int(reward.coins)
+	rush_view.report(message, int(data.boss_rush_best if bosses else data.rush_best), int(data.boss_rush_wins if bosses else data.rush_wins))
 	_refresh()
 
 func _show_menu() -> void:

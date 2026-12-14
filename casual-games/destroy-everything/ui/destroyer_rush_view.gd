@@ -10,6 +10,9 @@ var hazard_art: Texture2D
 var boss_art: Texture2D
 var hit_art: Texture2D
 var reduced := false
+var boss_mode := false
+var boss_lineup: Array[Texture2D] = []
+var title_label: Label
 var arena: Control
 var boss_picture: TextureRect
 var hit_picture: TextureRect
@@ -45,10 +48,10 @@ func _ready() -> void:
 	margin.add_child(column)
 	var header := HBoxContainer.new()
 	column.add_child(header)
-	var title := _label("DESTROYER RUSH", 29)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_color_override("font_color", Color("#ffe39a"))
-	header.add_child(title)
+	title_label = _label("DESTROYER RUSH", 29)
+	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_label.add_theme_color_override("font_color", Color("#ffe39a"))
+	header.add_child(title_label)
 	var close := _button("BACK", Color("#7899bf"))
 	close.pressed.connect(_leave)
 	header.add_child(close)
@@ -176,7 +179,8 @@ func _button(value: String, accent: Color) -> Button:
 	Art.action(button, accent)
 	return button
 
-func enter(best: int, wins: int, low_effects: bool) -> void:
+func enter(best: int, wins: int, low_effects: bool, bosses: bool = false) -> void:
+	boss_mode = bosses
 	saved_best = best
 	saved_wins = wins
 	reduced = low_effects
@@ -194,15 +198,17 @@ func _show_intro() -> void:
 	boss_picture.hide()
 	hit_picture.hide()
 	start_button.show()
-	start_button.text = tr("START 45s RUSH")
-	status.text = tr("3 waves • 45 seconds • no drones")
-	clock.value = Rules.DURATION
+	title_label.text = tr("BOSS RUSH") if boss_mode else tr("DESTROYER RUSH")
+	start_button.text = tr("START 60s BOSS RUSH") if boss_mode else tr("START 45s RUSH")
+	status.text = tr("3 bosses • 60 seconds • no drones") if boss_mode else tr("3 waves • 45 seconds • no drones")
+	clock.max_value = Rules.BOSS_DURATION if boss_mode else Rules.DURATION
+	clock.value = clock.max_value
 	scoreboard.text = tr("SCORE 0")
-	feedback.text = tr("Hit green targets. Avoid red traps. Crack armor twice, then hit the boss weak points.")
+	feedback.text = tr("Defeat three armored bosses. Avoid traps and choose tactical upgrades.") if boss_mode else tr("Hit green targets. Avoid red traps. Crack armor twice, then hit the boss weak points.")
 	record.text = tr("BEST %d  •  WINS %d") % [saved_best,saved_wins]
 
 func _start() -> void:
-	run.start(int(Time.get_ticks_usec()))
+	run.start(int(Time.get_ticks_usec()), boss_mode)
 	announced = false
 	start_button.hide()
 	feedback.text = tr("SMASH!")
@@ -214,7 +220,7 @@ func _process(delta: float) -> void:
 	var previous := run.serial
 	run.tick(delta)
 	if previous != run.serial:
-		feedback.text = tr("Boss counterattack! -1 second") if run.phase == 2 else tr("Target escaped!")
+		feedback.text = tr("Boss counterattack! -1 second") if run.phase == 2 or boss_mode else tr("Target escaped!")
 		_update_targets()
 	_refresh()
 	if not run.running:
@@ -240,11 +246,13 @@ func _update_targets() -> void:
 		return
 	target_button.icon = target_art[run.phase] if target_art.size() == 3 else null
 	target_button.text = tr(["SMASH","ARMOR %d","WEAK POINT"][run.phase])
-	if run.phase == 1:
+	if run.armored() and not run.armor_breaker:
 		target_button.text = tr("ARMOR %d") % run.armor
+	elif boss_mode:
+		target_button.text = tr("WEAK POINT")
 	hazard_button.icon = hazard_art
-	boss_picture.texture = boss_art
-	boss_picture.visible = run.phase == 2
+	boss_picture.texture = boss_lineup[run.phase] if boss_mode and boss_lineup.size() == 3 else boss_art
+	boss_picture.visible = boss_mode or run.phase == 2
 	target_button.show()
 	hazard_button.show()
 	_position_targets()
@@ -306,7 +314,8 @@ func _refresh() -> void:
 	if run.bonus_score:
 		buffs += " • " + tr("SCORE BOOST")
 	buff_label.text = buffs
-	status.text = tr("WAVE %d / 3  •  %s  •  %d / %d") % [run.phase + 1,tr(["DEMOLITION","ARMORED TARGETS","BOSS WEAK POINTS"][run.phase]),run.completed,Rules.GOALS[run.phase]]
+	var wave_name := tr(["SCRAP PRESS","CRYSTAL TITAN","FACTORY MECH"][run.phase]) if boss_mode else tr(["DEMOLITION","ARMORED TARGETS","BOSS WEAK POINTS"][run.phase])
+	status.text = tr("WAVE %d / 3  •  %s  •  %d / %d") % [run.phase + 1,wave_name,run.completed,run.goal()]
 	scoreboard.text = tr("%d s  •  SCORE %d  •  COMBO x%d") % [ceili(run.remaining),run.score,run.streak]
 
 func _finish() -> void:
@@ -318,7 +327,7 @@ func _finish() -> void:
 	boss_picture.hide()
 	start_button.show()
 	start_button.text = tr("PLAY AGAIN")
-	status.text = tr("BOSS DEFEATED!") if run.won else tr("TIME UP!")
+	status.text = tr("ALL BOSSES DEFEATED!" if boss_mode else "BOSS DEFEATED!") if run.won else tr("TIME UP!")
 	if not announced:
 		announced = true
 		round_ended.emit()
