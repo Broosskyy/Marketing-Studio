@@ -919,13 +919,11 @@ func _populate_inventory() -> void:
 
 
 func _reveal_chest_texture(tier: int) -> Texture2D:
-	if tier == 1:
-		return expansion_art[2]
-	if tier == 3:
-		return expansion_art[3]
-	if tier == 2:
-		return reward_fx2_art[0]
-	return chest_art[1]
+	match tier:
+		1: return AtlasSkin.art("chest_rare",expansion_art[2])
+		2: return AtlasSkin.art("chest_epic",reward_fx2_art[0])
+		3: return AtlasSkin.art("chest_legendary",expansion_art[3])
+		_: return chest_art[0]
 
 func _open_earned_chest() -> void:
 	if chest_revealing:

@@ -255,7 +255,7 @@ func _run() -> void:
 	check(not game.Hero.upgrade(upgrade_save, 0, 3), "maximum rank cannot upgrade")
 	check(game.ui_icons.size() == 6 and game.power_button.icon != null and game.loot_nav_button.icon != null, "illustrated HUD and actions")
 	check(game.generated_objects.size() == 4 and game.icons[0] == game.generated_objects[0] and game.icons[3] == game.generated_objects[3], "real generated junkyard artwork in gameplay")
-	check(game.generated_rewards.size() == 4 and game.chest_art[0] == game.generated_rewards[0] and game.pass_button.icon == game.generated_rewards[2], "generated reward art in menus")
+	check(game.generated_rewards.size() == 4 and game.chest_art[0] == game.AtlasSkin.art("chest_common") and game.pass_button.icon == game.generated_rewards[2], "generated reward art in menus")
 	check(game.fx.sprite_art.size() == 13, "thirteen actual VFX sprites loaded")
 	game.fx.enabled = true
 	for i in range(20):
@@ -268,8 +268,8 @@ func _run() -> void:
 	game.fx._process(0.01)
 	check(game.fx.sprites.is_empty(), "effects setting disables sprite effects")
 	check(game.expansion_art.size() == 4 and game.icons[8] == game.expansion_art[0] and game.icons[9] == game.expansion_art[1], "generated factory sprites used")
-	check(game._reveal_chest_texture(1) == game.expansion_art[2] and game._reveal_chest_texture(3) == game.expansion_art[3], "rare and legendary chest art selected after roll")
-	check(game._reveal_chest_texture(0) == game.chest_art[1] and game._reveal_chest_texture(2) == game.reward_fx2_art[0], "common and epic chest reveal art")
+	check(game._reveal_chest_texture(1) == game.AtlasSkin.art("chest_rare") and game._reveal_chest_texture(3) == game.AtlasSkin.art("chest_legendary"), "rare and legendary chest art selected after roll")
+	check(game._reveal_chest_texture(0) == game.AtlasSkin.art("chest_common") and game._reveal_chest_texture(2) == game.AtlasSkin.art("chest_epic"), "common and epic chest reveal art")
 	check(game.fx.sprite_art[5] == game.extra_fx_art[1] and game.fx.sprite_art[6] == game.extra_fx_art[2], "critical and coin effects wired")
 	game.data.stage = 2
 	game._new_board()
