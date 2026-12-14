@@ -684,6 +684,13 @@ func _run() -> void:
 	harbor_run.start(141,0)
 	check(harbor_run.map_size==Vector2(1800,1300) and harbor_run.cargo_destroyed==0, "harbor reset restores original map")
 	check(game.eater_view.harbor_buildings.size()==3 and game.eater_view.harbor_art!=null and game.eater_view.cargo_art!=null, "five new harbor textures loaded")
+	var atlas_skin = load("res://ui/world_eater_skin.gd")
+	check(atlas_skin.art("button_blue")!=null, "generated blank button imported")
+	check(atlas_skin.art("dash_icon")!=null and atlas_skin.art("pulse_icon")!=null and atlas_skin.art("overdrive_icon")!=null and atlas_skin.art("nav_home")!=null, "generated combat and navigation icons imported")
+	check(game.eater_view.dash_button.icon!=null and game.eater_view.pulse_button.icon!=null and game.eater_view.overdrive_button.icon!=null, "new art assigned to actual combat buttons")
+	check(game.eater_view.dash_button.get_theme_stylebox("normal") is StyleBoxTexture and game.eater_view.dash_button.get_theme_stylebox("disabled") is StyleBoxTexture, "nine-slice interactive button states")
+	check(game.eater_view.props.size()==12 and game.eater_view.reactor_props.size()==12 and game.eater_view.harbor_props.size()==12, "asset kit mapping preserves object IDs and fallbacks")
+	check(atlas_skin.art("nonexistent_test_asset",game.eater_view.player_art)==game.eater_view.player_art, "missing optional art uses existing fallback")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

@@ -4,6 +4,7 @@ signal closed
 signal round_ended
 const Rules = preload("res://core/world_eater.gd")
 const Art = preload("res://ui/arcade_art.gd")
+const Skin = preload("res://ui/world_eater_skin.gd")
 const Audio = preload("res://core/arcade_audio.gd")
 var run := Rules.new()
 var props: Array[Texture2D] = []
@@ -62,6 +63,18 @@ var sound_on := true
 var audio_bank: Dictionary = {}
 var audio_player: AudioStreamPlayer
 var sound_delay := 0.0
+var run_frames: Array[Texture2D] = []
+var dash_frames: Array[Texture2D] = []
+var blast_frames: Array[Texture2D] = []
+var reactor_props: Array[Texture2D] = []
+var harbor_props: Array[Texture2D] = []
+var joystick_base: Texture2D
+var joystick_knob: Texture2D
+var repair_art: Texture2D
+var vent_art: Texture2D
+var loot_core_art: Texture2D
+var player_moving := false
+var player_facing := 1.0
 
 func say(en: String, de: String) -> String:
 	return de if german else en
@@ -88,6 +101,7 @@ func _ready() -> void:
 	var back := _button("MENU",Color("#7192b5"))
 	header.add_child(back)
 	back.pressed.connect(_leave)
+	Skin.icon(back,"nav_home",26)
 	region_picker = OptionButton.new()
 	region_picker.custom_minimum_size.y = 44
 	region_picker.add_theme_font_size_override("font_size",18)
@@ -174,6 +188,7 @@ func _ready() -> void:
 	_build_enemies()
 	_build_reactor_art()
 	_build_harbor_art()
+	_apply_asset_kit()
 	audio_player = AudioStreamPlayer.new()
 	audio_player.max_polyphony = 4
 	audio_player.volume_db = -13.0
@@ -181,6 +196,37 @@ func _ready() -> void:
 	for kind in ["hit","explosive","reward","metal"]:
 		audio_bank[kind] = Audio.make_sound(kind,520.0)
 	set_process(false)
+
+func _apply_asset_kit() -> void:
+	# The original model and its IDs remain unchanged; only the artwork is replaced.
+	props = Skin.replace_set(props,["crate","tire","soda","explosive","toolbox","engine","barrel","dumpster","battery","gears","scrap","scrap"])
+	reactor_props = Skin.replace_set(props,["console","coolant","plasma_battery","hazard_barrel","reactor_core","cables","beam_emitter","containment","battery","gears","reactor_wall","pillar"])
+	harbor_props = Skin.replace_set(props,["shipping_crate","tire","bollard","fuel_tank","buoy","engine","barrel","dumpster","battery","gears","scrap","scrap"])
+	building_art = Skin.replace_set(building_art,["shack","crusher","workshop"])
+	reactor_buildings = Skin.replace_set(reactor_buildings,["reactor_core","containment","pillar"])
+	harbor_buildings = Skin.replace_set(harbor_buildings,["container_blue","container_red","warehouse"])
+	enemy_variants = Skin.replace_set(enemy_variants,["scout","shooter","heavy"])
+	form_art = Skin.replace_set(form_art,["player_mk2","player_mk3","player_mk4"])
+	player_art = Skin.art("player_mk1",player_art)
+	boss_art = Skin.art("colossus",boss_art)
+	reactor_art = Skin.art("sentinel",reactor_art)
+	harbor_art = Skin.art("leviathan",harbor_art)
+	cargo_art = Skin.art("truck",cargo_art)
+	vault_art = Skin.art("chest_legendary",vault_art)
+	impact_art = Skin.art("hit",impact_art)
+	repair_art = Skin.art("repair")
+	vent_art = Skin.art("vent")
+	loot_core_art = Skin.art("loot_energy")
+	joystick_base = Skin.art("joystick_base")
+	joystick_knob = Skin.art("joystick_knob")
+	run_frames = Skin.complete_set("run",8)
+	dash_frames = Skin.complete_set("dash",4)
+	blast_frames = Skin.complete_set("blast",12)
+	Skin.icon(dash_button,"dash_icon")
+	Skin.icon(pulse_button,"pulse_icon")
+	Skin.icon(overdrive_button,"overdrive_icon")
+	for button in [dash_button,pulse_button,overdrive_button]:
+		button.add_theme_font_size_override("font_size",15)
 
 func _build_reactor_art() -> void:
 	reactor_art = Art.texture('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs><radialGradient id="c"><stop stop-color="#f8ffff"/><stop offset=".45" stop-color="#83f7ff"/><stop offset="1" stop-color="#317fc6"/></radialGradient></defs><g stroke="#14283b" stroke-width="6" stroke-linejoin="round"><path d="M25 105 53 33 104 66H152L203 33 231 105 210 197 164 229H92L46 197Z" fill="#47627f"/><path d="M11 96 48 73 66 103 43 171 12 160Z M245 96 208 73 190 103 213 171 244 160Z" fill="#5f9cb5"/><path d="M72 91 128 53 184 91 175 163 128 203 81 163Z" fill="#263a56"/><circle cx="128" cy="128" r="44" fill="url(#c)"/><path d="M60 187 97 209M196 187 159 209M82 42 128 16 174 42" stroke="#90fbff" fill="none"/></g></svg>')
@@ -377,6 +423,9 @@ func _process(delta: float) -> void:
 	overdrive_key = next_overdrive
 	dash_key = next_dash
 	pulse_key = next_pulse
+	player_moving = direction.length_squared()>0.05 or run.dash_time>0
+	if absf(direction.x)>0.1:
+		player_facing = 1.0 if direction.x>0 else -1.0
 	run.tick(delta,direction)
 	sound_delay = maxf(0.0,sound_delay-delta)
 	for kind in [9,8,6,2,5,3,0]:
@@ -394,7 +443,7 @@ func _process(delta: float) -> void:
 			if visuals.size() >= 40:
 				visuals.pop_front()
 			var copy: Dictionary = e.duplicate()
-			copy.life = 0.65 if int(e.kind)==7 else 0.32
+			copy.life = 0.65 if int(e.kind)==7 or (int(e.kind)==2 and not blast_frames.is_empty()) else 0.32
 			visuals.append(copy)
 			if int(e.kind)==1 and not reduced:
 				_spawn_debris(e.p,float(e.r))
@@ -441,7 +490,7 @@ func _refresh() -> void:
 	status.text = say("%ds • MASS %d • SCORE %d","%ds • MASSE %d • PUNKTE %d") % [ceili(Rules.LIMIT-run.elapsed),run.mass,run.score]
 	stats.text = say("HP %d • Buildings %d/%d • %s","LP %d • Gebäude %d/%d • %s") % [ceili(run.hp),run.structures,8 if run.region==2 else 6,say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else (say("BOSS ACTIVE","BOSS AKTIV") if run.boss_spawned else say("GROW & SURVIVE","WACHSEN & ÜBERLEBEN"))]
 	dash_button.disabled = not run.running or run.choosing or run.dash_cd>0
-	dash_button.text = say("DASH • READY","SPRINT • BEREIT") if run.dash_cd<=0 else say("DASH • %.1fs","SPRINT • %.1fs") % run.dash_cd
+	dash_button.text = say("DASH\nREADY","SPRINT\nBEREIT") if run.dash_cd<=0 else say("DASH\n%.1fs","SPRINT\n%.1fs") % run.dash_cd
 	health.value = run.hp
 	var show_boss := run.boss_spawned and run.running and run.boss_health>0
 	boss_bar.visible = show_boss
@@ -467,9 +516,9 @@ func _refresh() -> void:
 	if run.event_left>0:
 		contract_label.text = (say("METEOR STORM","METEORITENSTURM") if run.event_type==0 else say("GOLD RUSH","GOLDRAUSCH"))+" %ds" % ceili(run.event_left)+" • "+contract_label.text
 	overdrive_button.disabled = not run.running or run.choosing or run.energy<100 or run.overdrive_left>0.0
-	overdrive_button.text = say("POWER %.1fs","POWER %.1fs") % run.overdrive_left if run.overdrive_left>0 else ("OVERDRIVE!" if run.energy>=100 else "OVERDRIVE %d%%" % run.energy)
+	overdrive_button.text = say("POWER %.1fs","POWER %.1fs") % run.overdrive_left if run.overdrive_left>0 else ("OVERDRIVE!" if run.energy>=100 else "OVERDRIVE\n%d%%" % run.energy)
 	pulse_button.disabled = not run.running or run.choosing or run.pulse_cd > 0
-	pulse_button.text = say("PULSE • READY","IMPULS • BEREIT") if run.pulse_cd <= 0 else say("PULSE • %.1fs","IMPULS • %.1fs") % run.pulse_cd
+	pulse_button.text = say("PULSE\nREADY","IMPULS\nBEREIT") if run.pulse_cd <= 0 else say("PULSE\n%.1fs","IMPULS\n%.1fs") % run.pulse_cd
 
 func _show_choices() -> void:
 	choice_heading.text = say("CHOOSE UPGRADE","UPGRADE WÄHLEN")
@@ -594,11 +643,15 @@ func _draw_field() -> void:
 			var hot := run.vent_clock>=3.0
 			var warning := run.vent_clock>=2.0
 			var color := Color("#ff8054") if hot else Color("#ffce69") if warning else Color("#527fba")
+			if vent_art!=null:
+				_sprite(vent_art,at,Rules.VENT_RADIUS*1.1)
 			field.draw_circle(at,Rules.VENT_RADIUS,Color(color,0.20))
 			field.draw_arc(at,Rules.VENT_RADIUS,0,TAU,32,color,4,true)
 			for i in range(5):
 				field.draw_line(at+Vector2(-45,-42+i*21),at+Vector2(45,-42+i*21),Color(color,0.45),3)
 		for at in run.repair_pads:
+			if repair_art!=null:
+				_sprite(repair_art,at,68)
 			field.draw_circle(at,30,Color(0.35,1.0,0.67,0.22))
 			field.draw_arc(at,32,0,TAU,32,Color("#82ffc1"),3,true)
 			field.draw_rect(Rect2(at+Vector2(-5,-19),Vector2(10,38)),Color("#c6ffe0"))
@@ -663,6 +716,12 @@ func _draw_field() -> void:
 			tex = harbor_art
 		elif kind==6:
 			tex = cargo_art
+		if kind==0 and run.region==1 and not reactor_props.is_empty():
+			tex = reactor_props[int(a.art)%reactor_props.size()]
+		elif kind==0 and run.region==2 and not harbor_props.is_empty():
+			tex = harbor_props[int(a.art)%harbor_props.size()]
+		elif kind==5 and loot_core_art!=null:
+			tex = loot_core_art
 		var tint := Color("#ffc276") if kind==1 and int(a.art)==2 else Color("#da9bff") if kind==1 and int(a.art)==1 else Color.WHITE
 		if kind==2 and run.boss_phase==3:
 			tint = Color("#ffb18a")
@@ -701,7 +760,19 @@ func _draw_field() -> void:
 			field.draw_circle(at,10.0,Color("#95f5ff"))
 			field.draw_line(at-Vector2.from_angle(angle)*12,at+Vector2.from_angle(angle)*12,Color("#fff5d5"),5,true)
 	var hero_texture: Texture2D = form_art[run.form-1] if run.form>0 and run.form<=form_art.size() else player_art
-	_sprite(hero_texture,run.pos,run.radius*2.8)
+	var animated := false
+	if run.form==0 and run.dash_time>0 and not dash_frames.is_empty():
+		hero_texture = dash_frames[mini(3,int((0.22-run.dash_time)*18.0))]
+		animated = true
+	elif run.form==0 and player_moving and not run_frames.is_empty():
+		hero_texture = run_frames[int(run.elapsed*12.0)%run_frames.size()]
+		animated = true
+	if animated and hero_texture!=null:
+		field.draw_set_transform(camera+run.pos*zoom,0,Vector2(player_facing*zoom,zoom))
+		_sprite(hero_texture,Vector2.ZERO,run.radius*2.8)
+		field.draw_set_transform(camera,0,Vector2.ONE*zoom)
+	else:
+		_sprite(hero_texture,run.pos,run.radius*2.8)
 	for e in visuals:
 		var alpha := clampf(float(e.life)/0.32,0,1)
 		var at: Vector2 = e.p
@@ -730,6 +801,9 @@ func _draw_field() -> void:
 		elif int(e.kind)==5:
 			field.draw_arc(at,extent*(1.15-alpha*0.5),0,TAU,32,Color(1.0,0.83,0.32,alpha),6,true)
 		elif int(e.kind)==2:
+			if not blast_frames.is_empty():
+				var index := clampi(int((0.65-float(e.life))*18.0),0,11)
+				_sprite(blast_frames[index],at,extent*2.0)
 			field.draw_arc(at,extent*(1.15-alpha*0.7),0,TAU,48,Color(0.5,0.95,1,alpha),5,true)
 		else:
 			_sprite(impact_art,at,extent*2.0,Color(1,0.8,0.6,alpha))
@@ -757,8 +831,12 @@ func _draw_field() -> void:
 		field.draw_circle(map_pos+pad/run.map_size*map_size,3.0,Color("#84ffc1"))
 	field.draw_circle(map_pos+run.pos/run.map_size*map_size,3.5,Color("#93ffe3"))
 	if pointer != -2:
-		field.draw_circle(touch_origin,56,Color(0.6,0.85,1,0.16))
-		field.draw_circle(touch_origin+stick*44,20,Color(0.65,0.9,1,0.65))
+		if joystick_base!=null and joystick_knob!=null:
+			_sprite(joystick_base,touch_origin,120,Color(1,1,1,0.72))
+			_sprite(joystick_knob,touch_origin+stick*44,44)
+		else:
+			field.draw_circle(touch_origin,56,Color(0.6,0.85,1,0.16))
+			field.draw_circle(touch_origin+stick*44,20,Color(0.65,0.9,1,0.65))
 
 func _draw_objective_arrow() -> void:
 	var target := Vector2.ZERO

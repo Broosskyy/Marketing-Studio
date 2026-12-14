@@ -70,10 +70,7 @@ static func panel(fill: Color, edge: Color, radius: int = 16, depth: int = 0) ->
 	return style
 
 static func action(button: Button, accent: Color) -> void:
-	button.add_theme_stylebox_override("normal", panel(accent.darkened(0.52), accent, 15, 4))
-	button.add_theme_stylebox_override("hover", panel(accent.darkened(0.36), accent.lightened(0.25), 15, 4))
-	button.add_theme_stylebox_override("pressed", panel(accent.darkened(0.67), accent, 15))
-	button.add_theme_stylebox_override("disabled", panel(Color("#263448"), Color("#435269"), 15, 2))
+	preload("res://ui/world_eater_skin.gd").button(button,accent)
 	button.add_theme_color_override("font_color", Color("#fff9e8"))
 	button.add_theme_color_override("font_disabled_color", Color("#a2afc2"))
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
