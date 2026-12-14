@@ -1018,7 +1018,8 @@ func _open_records() -> void:
 
 func _build_rush() -> void:
 	rush_view = RushView.new()
-	rush_view.target_art = [generated_objects[0], junk_art[1], extra_fx_art[1]]
+	var rush_art: Array[Texture2D] = [generated_objects[0], junk_art[1], extra_fx_art[1]]
+	rush_view.target_art = rush_art
 	rush_view.hazard_art = generated_objects[3]
 	rush_view.boss_art = boss_icons[_world()]
 	rush_view.hit_art = extra_fx_art[1]
