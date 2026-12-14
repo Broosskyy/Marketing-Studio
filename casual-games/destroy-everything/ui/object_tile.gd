@@ -8,6 +8,8 @@ var maximum := 1
 var is_boss := false
 var explosive := false
 var hit_time := 0.0
+var tile_accent := Color("#7590a8")
+var styled := false
 
 func _ready() -> void:
 	text = ""
@@ -25,7 +27,12 @@ func set_object(texture: Texture2D, title: String, hp: int, max_hp: int, boss: b
 	disabled = hp <= 0
 	tooltip_text = title + " • %d / %d HP" % [hp, maximum]
 	var edge := Color("#ffd15f") if boss else accent
-	add_theme_stylebox_override("normal", Art.panel(Color("#24374d"), edge.darkened(0.25), 13, 3))
+	if styled and tile_accent == edge:
+		queue_redraw()
+		return
+	styled = true
+	tile_accent = edge
+	add_theme_stylebox_override("normal", Art.panel(Color("#20334a"), edge.darkened(0.35), 13, 4))
 	add_theme_stylebox_override("hover", Art.panel(Color("#344e66"), edge, 13, 3))
 	add_theme_stylebox_override("pressed", Art.panel(Color("#405575"), edge.lightened(0.2), 13))
 	add_theme_stylebox_override("disabled", Art.panel(Color(0.08, 0.13, 0.20, 0.72), Color("#34485b"), 13))
@@ -54,24 +61,32 @@ func _draw() -> void:
 		draw_line(center + Vector2(-7, 0), center + Vector2(-2, 6), Color("#7db99d"), 4, true)
 		draw_line(center + Vector2(-2, 6), center + Vector2(9, -7), Color("#7db99d"), 4, true)
 		return
-	var title_size := clampi(int(w / 8.3), 12, 19)
-	var art_size := maxf(12, minf(w - 18, h - 39))
+	var title_size := clampi(int(w / 9.0), 11, 17)
+	while title_size > 10 and font.get_string_size(object_name, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > w - 12:
+		title_size -= 1
+	var art_size := maxf(12, minf(w - 12, h - 27))
+	var center := Vector2(w / 2.0, (h - 22) / 2.0)
+	var glow := tile_accent
+	glow.a = 0.10
+	draw_circle(center, art_size * 0.43, glow)
+	draw_arc(center, art_size * 0.43, 0.0, TAU, 28, Color(glow, 0.25), 1.5, true)
 	var punch := 1.0 + 0.12 * sin(hit_time / 0.19 * PI)
 	var extent := art_size * punch
 	if artwork != null:
-		var position := Vector2(w / 2.0 - extent / 2.0, 3.0 + (art_size - extent) / 2.0)
+		var position := center - Vector2(extent, extent) / 2.0
 		draw_texture_rect(artwork, Rect2(position, Vector2(extent, extent)), false)
 	var label := object_name
-	draw_string(font, Vector2(3, h - 20), label, HORIZONTAL_ALIGNMENT_CENTER, w - 6, title_size, Color("#f4f3e7"))
-	var bar := Rect2(9, h - 13, maxf(1, w - 18), 6)
+	draw_string_outline(font, Vector2(3, h - 13), label, HORIZONTAL_ALIGNMENT_CENTER, w - 6, title_size, 3, Color("#101a28"))
+	draw_string(font, Vector2(3, h - 13), label, HORIZONTAL_ALIGNMENT_CENTER, w - 6, title_size, Color("#f4f3e7"))
+	var bar := Rect2(9, h - 8, maxf(1, w - 18), 4)
 	draw_rect(bar, Color("#111c2c"))
 	var fraction := clampf(float(health) / maximum, 0, 1)
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * fraction, bar.size.y)), Color("#7ce49d") if fraction > 0.35 else Color("#ff985e"))
 	if is_boss or explosive:
 		var tag := "BOSS" if is_boss else "BOOM"
 		var color := Color("#ffcf66") if is_boss else Color("#ff9166")
-		draw_rect(Rect2(7, 7, 48, 19), Color("#152036"))
-		draw_string(font, Vector2(8, 21), tag, HORIZONTAL_ALIGNMENT_CENTER, 46, 12, color)
+		draw_rect(Rect2(5, 5, 39, 15), Color("#152036"))
+		draw_string(font, Vector2(5, 16), tag, HORIZONTAL_ALIGNMENT_CENTER, 39, 10, color)
 	if health > 1:
 		draw_string_outline(font, Vector2(w - 45, 20), str(health), HORIZONTAL_ALIGNMENT_RIGHT, 38, 15, 4, Color("#162135"))
 		draw_string(font, Vector2(w - 45, 20), str(health), HORIZONTAL_ALIGNMENT_RIGHT, 38, 15, Color.WHITE)
