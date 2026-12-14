@@ -126,7 +126,7 @@ var collection_page := 0
 var collection_page_label: Label
 var collection_previous: Button
 var collection_next: Button
-const PASS_PAGE_SIZE = 5
+const PASS_PAGE_SIZE = 3
 const COLLECTION_PAGE_SIZE = 12
 var collection_dialog: AcceptDialog
 var collection_grid: GridContainer
@@ -505,7 +505,8 @@ func _build_menu() -> void:
 	full.custom_minimum_size.y = 56
 	Art.action(full,Color("#65bdf4"))
 	top_actions.add_child(full)
-	menu_body = VBoxContainer.new()
+	menu_body = BoxContainer.new()
+	menu_body.vertical = true
 	menu_body.add_theme_constant_override("separation",12)
 	column.add_child(menu_body)
 	menu_feature = VBoxContainer.new()
@@ -540,10 +541,12 @@ func _build_menu() -> void:
 	menu_feature.add_child(modes)
 	var play := _button("CLASSIC / CONTINUE",_start_play)
 	play.add_theme_font_size_override("font_size",20)
+	play.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	Art.action(play,Color("#6ed18d"))
 	modes.add_child(play)
 	var rush := _button("DESTROYER RUSH",_open_rush)
 	rush.add_theme_font_size_override("font_size",20)
+	rush.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	Art.action(rush,Color("#f0a755"))
 	modes.add_child(rush)
 	menu_nav = GridContainer.new()
@@ -563,6 +566,7 @@ func _build_menu() -> void:
 		var entry := _button(entry_data[0],entry_data[1])
 		entry.custom_minimum_size.y = 68
 		entry.add_theme_font_size_override("font_size",22)
+		entry.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		Art.action(entry,entry_data[3])
 		AtlasSkin.icon(entry,entry_data[2],36)
 		menu_nav.add_child(entry)
@@ -1406,8 +1410,8 @@ func _weapon_swing(at: Vector2) -> void:
 
 func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
 	var viewport_size := Vector2i(get_viewport_rect().size)
-	var width := mini(requested.x, maxi(300, viewport_size.x - 20))
-	var height := mini(requested.y, maxi(260, viewport_size.y - 48))
+	var width := mini(requested.x, maxi(300, viewport_size.x - 24))
+	var height := mini(requested.y, maxi(260, viewport_size.y - 64))
 	dialog.min_size = Vector2i(0, 0)
 	dialog.max_size = Vector2i(maxi(300, viewport_size.x - 24), maxi(260, viewport_size.y - 64))
 	var text_label := dialog.get_label()

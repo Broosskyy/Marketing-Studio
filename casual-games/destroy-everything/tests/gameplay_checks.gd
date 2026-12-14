@@ -892,10 +892,10 @@ func _run() -> void:
 	for child in game.pass_rows.get_children():
 		if child.visible:
 			visible_pass += 1
-	check(visible_pass==5,"pass displays five tiers per page")
+	check(visible_pass==3,"pass displays three tiers per page")
 	game.pass_page=0
 	game._change_pass_page(1)
-	check(game.pass_page==1 and game.pass_rows.get_child(5).visible and not game.pass_rows.get_child(0).visible,"pass page navigation")
+	check(game.pass_page==1 and game.pass_rows.get_child(3).visible and not game.pass_rows.get_child(0).visible,"pass page navigation")
 	game._open_collection()
 	game._change_collection_page(1)
 	check(game.collection_page==1 and game.collection_grid.get_child(12).visible and not game.collection_grid.get_child(0).visible,"collection page navigation")
