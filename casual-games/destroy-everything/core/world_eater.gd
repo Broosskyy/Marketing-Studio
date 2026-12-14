@@ -37,6 +37,10 @@ var boss_origin := Vector2.ZERO
 var boss_health := 0.0
 var boss_max_health := 850.0
 var region := 0
+var expedition := false
+var expedition_pending := false
+var expedition_clears := 0
+var expedition_time := 0.0
 var repair_used := 0
 var repair_pads: Array[Vector2] = []
 var vent_centers: Array[Vector2] = []
@@ -82,6 +86,10 @@ const UPGRADES = ["Plasma spread", "Chain lightning", "Heavy rounds", "Repair +4
 func start(seed_value: int, region_id: int = 0) -> void:
 	rng.seed = seed_value
 	region = clampi(region_id,0,1)
+	expedition = false
+	expedition_pending = false
+	expedition_clears = 0
+	expedition_time = 0.0
 	repair_used = 0
 	repair_pads.clear()
 	vent_centers.clear()
@@ -164,6 +172,45 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	for i in range(5):
 		add_actor(pos + Vector2.from_angle(float(i) * TAU / 5.0) * 100, 14, 14, 0, i)
 
+func start_expedition(seed_value: int) -> void:
+	start(seed_value,0)
+	expedition = true
+
+func advance_expedition(choice: int) -> bool:
+	if not expedition or not expedition_pending or running or settled or hp<=0 or choice<0 or choice>2:
+		return false
+	# Carry the entire earned build to the next arena. Reset local threats and mission clocks.
+	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears}
+	var seed_value := rng.randi()
+	start(seed_value,1)
+	expedition = true
+	expedition_clears = int(carry.clears)
+	expedition_time = float(carry.time)
+	mass = int(carry.mass)
+	hp = float(carry.hp)
+	score = int(carry.score)
+	weapon = int(carry.weapon)
+	damage = float(carry.damage)
+	speed = float(carry.speed)
+	radius = float(carry.radius)
+	form = int(carry.form)
+	energy = int(carry.energy)
+	orbit_blades = bool(carry.orbit)
+	rocket_launcher = bool(carry.rocket)
+	next_upgrade = int(carry.next_upgrade)
+	match choice:
+		0: hp = minf(100.0,hp+40.0)
+		1: damage += 12.0
+		2: speed += 38.0
+	_event(pos,140.0,5)
+	return true
+
+func extract_expedition() -> bool:
+	if not expedition_pending or running or settled or hp<=0:
+		return false
+	expedition_pending = false
+	return true
+
 func add_actor(at: Vector2, extent: float, health: float, kind: int, art: int = 0) -> void:
 	if actors.size() >= MAX_ACTORS or (kind != 2 and actors.size() >= MAX_ACTORS - 1):
 		return
@@ -233,7 +280,10 @@ func _kill(index: int) -> void:
 			boss_health = 0.0
 			boss_warning = 0.0
 			boss_recover = 0.0
-			won = true
+			if expedition:
+				expedition_clears += 1
+				expedition_pending = region==0 and hp>0
+			won = not expedition or (region==1 and expedition_clears==2)
 			running = false
 	_grow()
 
@@ -623,6 +673,7 @@ func _step(dt: float, direction: Vector2) -> void:
 			_kill(i)
 	if hp <= 0:
 		won = false
+		expedition_pending = false
 		running = false
 	if running and mass >= next_upgrade:
 		choosing = true
@@ -658,20 +709,26 @@ func choose(index: int) -> bool:
 	return true
 
 func cancel() -> void:
+	expedition_pending = false
 	running = false
 	choosing = false
 	settled = true
 
 func settle(data: Dictionary) -> Dictionary:
-	if running or settled:
+	if running or settled or expedition_pending:
 		return {}
 	settled = true
 	data.eater_best = maxi(int(data.get("eater_best",0)),score)
 	if won:
 		data.eater_wins = mini(1000000000,int(data.get("eater_wins",0))+1)
-	var coins := mini(10000, score + (1500 if won else 0))
-	var xp := mini(350, mass * 3 + (100 if won else 0))
+	if expedition:
+		data.eater_expedition_best = maxi(int(data.get("eater_expedition_best",0)),score)
+		if won:
+			data.eater_expedition_wins = mini(1000000000,int(data.get("eater_expedition_wins",0))+1)
+	var chest := won or (expedition and expedition_clears>0 and hp>0)
+	var coins := mini(20000 if expedition else 10000,score+(3000 if expedition and won else 1500 if won else 0))
+	var xp := mini(650 if expedition else 350,mass*3+(200 if expedition and won else 100 if won else 0))
 	data.coins = mini(1000000000000,int(data.coins)+coins)
-	Hero.earn(data.hero,xp,won)
-	Pass.earn(data.destroyer_pass,mini(100,mass + (30 if won else 0)))
-	return {"coins":coins,"xp":xp,"chest":won}
+	Hero.earn(data.hero,xp,chest)
+	Pass.earn(data.destroyer_pass,mini(180 if expedition else 100,mass+(60 if expedition and won else 30 if won else 0)))
+	return {"coins":coins,"xp":xp,"chest":chest,"expedition":expedition,"clears":expedition_clears}

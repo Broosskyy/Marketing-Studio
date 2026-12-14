@@ -391,7 +391,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.35"
+	settings_dialog.title = "Settings • V0.36"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -502,7 +502,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.35  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.36  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -1067,6 +1067,8 @@ func _open_eater() -> void:
 	menu_layer.hide()
 	root_column.hide()
 	eater_view.sound_on = sound_enabled
+	eater_view.expedition_best = int(data.eater_expedition_best)
+	eater_view.expedition_wins = int(data.eater_expedition_wins)
 	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
 
 func _settle_eater() -> void:
@@ -1084,6 +1086,8 @@ func _settle_eater() -> void:
 		message = "+%d Münzen • +%d EP" % [reward.coins,reward.xp]
 	if reward.chest:
 		message += " • +1 Truhe" if data.language == "de" else " • +1 chest"
+	eater_view.expedition_best = int(data.eater_expedition_best)
+	eater_view.expedition_wins = int(data.eater_expedition_wins)
 	eater_view.report(message,int(data.eater_best),int(data.eater_wins))
 	_refresh()
 

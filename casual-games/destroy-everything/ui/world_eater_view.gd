@@ -50,6 +50,9 @@ var zoom := 1.0
 var camera := Vector2.ZERO
 var german := false
 var region_picker: OptionButton
+var expedition_best := 0
+var expedition_wins := 0
+var choice_heading: Label
 var reactor_art: Texture2D
 var reactor_buildings: Array[Texture2D] = []
 var sound_on := true
@@ -87,6 +90,7 @@ func _ready() -> void:
 	region_picker.add_theme_font_size_override("font_size",18)
 	region_picker.add_item("Scrapyard")
 	region_picker.add_item("Reactor Complex")
+	region_picker.add_item("Expedition • 2 arenas")
 	region_picker.item_selected.connect(_preview_region)
 	col.add_child(region_picker)
 	status = _label("",19)
@@ -127,7 +131,8 @@ func _ready() -> void:
 	choice_box = VBoxContainer.new()
 	choice_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(choice_box)
-	choice_box.add_child(_label("UPGRADE",26))
+	choice_heading = _label("UPGRADE",26)
+	choice_box.add_child(choice_heading)
 	for i in range(3):
 		var b := _button("",Color("#bf98f0"))
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -182,10 +187,15 @@ func _build_reactor_art() -> void:
 func _preview_region(index: int) -> void:
 	if run.running:
 		return
-	run.start(123,index)
+	run.start(123,0 if index==2 else index)
 	run.running = false
 	run.settled = true
 	contract_label.text = say("Reactor: repair pads and dangerous energy vents.","Reaktor: Reparaturstationen und gefährliche Energiezonen.") if index==1 else say("Scrapyard: demolish buildings and hunt the Colossus.","Schrottplatz: Gebäude zerstören und den Koloss jagen.")
+	if index==2:
+		contract_label.text = say("Expedition: two bosses, one evolving build.","Expedition: zwei Bosse, ein wachsender Build.")
+		stats.text = say("EXPEDITION BEST %d • WINS %d","EXPEDITIONSREKORD %d • SIEGE %d") % [expedition_best,expedition_wins]
+	else:
+		stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
 	field.queue_redraw()
 
 func _play_event_sound(kind: int) -> void:
@@ -239,8 +249,9 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	run.cancel()
 	region_picker.set_item_text(0,say("Scrapyard","Schrottplatz"))
 	region_picker.set_item_text(1,say("Reactor Complex","Reaktorkomplex"))
+	region_picker.set_item_text(2,say("Expedition • 2 arenas","Expedition • 2 Arenen"))
 	region_picker.show()
-	run.start(123,region_picker.selected)
+	run.start(123,0 if region_picker.selected==2 else region_picker.selected)
 	run.running = false
 	visuals.clear()
 	debris.clear()
@@ -264,9 +275,19 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	damage_flash = 0.0
 	field.queue_redraw()
 	set_process(false)
+	_preview_region(region_picker.selected)
 
 func _start() -> void:
-	run.start(int(Time.get_ticks_usec()),region_picker.selected)
+	if run.expedition_pending:
+		if run.extract_expedition():
+			_finish()
+		return
+	if region_picker.selected==2:
+		run.start_expedition(int(Time.get_ticks_usec()))
+	else:
+		run.start(int(Time.get_ticks_usec()),region_picker.selected)
+	field.show()
+	choice_box.hide()
 	region_picker.hide()
 	sound_delay = 0.0
 	result_sent = false
@@ -425,6 +446,8 @@ func _refresh() -> void:
 		stats.text += " • x%d" % run.combo
 	if run.form>0:
 		status.text += " • MK %d" % (run.form+1)
+	if run.expedition:
+		status.text = say("SECTOR %d/2 • ","SEKTOR %d/2 • ") % (run.region+1)+status.text
 	if run.event_left>0:
 		contract_label.text = (say("METEOR STORM","METEORITENSTURM") if run.event_type==0 else say("GOLD RUSH","GOLDRAUSCH"))+" %ds" % ceili(run.event_left)+" • "+contract_label.text
 	overdrive_button.disabled = not run.running or run.choosing or run.energy<100 or run.overdrive_left>0.0
@@ -433,6 +456,7 @@ func _refresh() -> void:
 	pulse_button.text = say("PULSE • READY","IMPULS • BEREIT") if run.pulse_cd <= 0 else say("PULSE • %.1fs","IMPULS • %.1fs") % run.pulse_cd
 
 func _show_choices() -> void:
+	choice_heading.text = say("CHOOSE UPGRADE","UPGRADE WÄHLEN")
 	_reset_input()
 	field.hide()
 	choice_box.show()
@@ -447,6 +471,25 @@ func _show_choices() -> void:
 	feedback.text = say("Choose one upgrade. Time paused.","Wähle ein Upgrade. Zeit pausiert.")
 
 func _choose(index: int) -> void:
+	if run.expedition_pending:
+		if not run.advance_expedition(index):
+			return
+		visuals.clear()
+		debris.clear()
+		shake = 0.0
+		damage_flash = 0.0
+		start_button.hide()
+		region_picker.hide()
+		choice_box.hide()
+		field.show()
+		pulse_button.show()
+		dash_button.show()
+		overdrive_button.show()
+		feedback.text = say("Sector 2: Reactor Complex","Sektor 2: Reaktorkomplex")
+		_refresh()
+		field.queue_redraw()
+		set_process(true)
+		return
 	if not run.choose(index):
 		return
 	choice_box.hide()
@@ -466,9 +509,24 @@ func _finish() -> void:
 	dash_button.hide()
 	overdrive_button.hide()
 	start_button.show()
+	if run.expedition_pending:
+		region_picker.hide()
+		field.hide()
+		choice_box.show()
+		choice_heading.text = say("SECTOR 1 CLEARED • SUPPLY DROP","SEKTOR 1 GESCHAFFT • NACHSCHUB")
+		var options := [say("REPAIR • +40 HP","REPARATUR • +40 LP"),say("HEAVY AMMO • +12 damage","SCHWERE MUNITION • +12 Schaden"),say("TURBO • +38 speed","TURBO • +38 Tempo")]
+		for i in range(3):
+			choice_buttons[i].text = options[i]
+		start_button.text = say("EXTRACT • BANK LOOT","EXTRAHIEREN • BEUTE SICHERN")
+		status.text = say("COLOSSUS DEFEATED!","KOLOSS BESIEGT!")
+		stats.text = say("MASS %d • SCORE %d","MASSE %d • PUNKTE %d") % [run.mass,run.score]
+		feedback.text = say("Choose supplies and continue, or secure your loot now.","Nachschub wählen und weiterkämpfen oder Beute jetzt sichern.")
+		return
+	choice_box.hide()
+	field.show()
 	region_picker.show()
 	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
-	status.text = say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("RUN OVER","RUN BEENDET")
+	status.text = say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.expedition_clears>0 and run.hp>0 else say("RUN OVER","RUN BEENDET")
 	if not result_sent:
 		result_sent = true
 		round_ended.emit()

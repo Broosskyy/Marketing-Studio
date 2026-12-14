@@ -603,7 +603,50 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==4 and game.eater_view.region_picker.item_count==2, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==4 and game.eater_view.region_picker.item_count==3, "region graphics audio and picker loaded")
+	var expedition_run = load("res://core/world_eater.gd").new()
+	expedition_run.start_expedition(135)
+	expedition_run.actors.clear()
+	expedition_run.mass=30
+	expedition_run._grow()
+	expedition_run.weapon=3
+	expedition_run.orbit_blades=true
+	expedition_run.hp=30
+	expedition_run.elapsed=31
+	expedition_run.add_actor(expedition_run.pos+Vector2(200,0),52,850,2)
+	expedition_run._kill(0)
+	var expedition_save: Dictionary = game.Store.defaults()
+	check(expedition_run.expedition_pending and not expedition_run.won and expedition_run.expedition_clears==1, "first expedition boss opens intermission")
+	check(expedition_run.settle(expedition_save).is_empty(), "intermission cannot duplicate rewards")
+	var carried_mass: int = expedition_run.mass
+	var carried_score: int = expedition_run.score
+	var carried_power: float = expedition_run.damage
+	check(expedition_run.advance_expedition(0), "expedition continues into reactor")
+	check(expedition_run.region==1 and expedition_run.mass==carried_mass and expedition_run.score==carried_score and expedition_run.weapon==3 and expedition_run.orbit_blades and expedition_run.damage==carried_power and expedition_run.form==1, "evolved arsenal and score carry between arenas")
+	check(expedition_run.hp==70 and expedition_run.elapsed==0 and expedition_run.expedition_time==31 and not expedition_run.advance_expedition(0), "supply choice once and stage clock reset")
+	expedition_run.actors.clear()
+	expedition_run.add_actor(expedition_run.pos+Vector2(200,0),52,1000,2)
+	expedition_run._kill(0)
+	check(expedition_run.won and expedition_run.expedition_clears==2, "second boss completes expedition")
+	var expedition_reward: Dictionary = expedition_run.settle(expedition_save)
+	check(expedition_reward.chest and expedition_save.eater_expedition_wins==1 and expedition_run.settle(expedition_save).is_empty(), "expedition victory rewards settle once")
+	expedition_run.start_expedition(136)
+	expedition_run.actors.clear()
+	expedition_run.add_actor(expedition_run.pos+Vector2(200,0),52,850,2)
+	expedition_run._kill(0)
+	check(expedition_run.extract_expedition() and not expedition_run.extract_expedition(), "early extraction allowed only once")
+	check(expedition_run.settle(expedition_save).chest and expedition_save.eater_expedition_wins==1, "extraction banks loot but not campaign victory")
+	game._open_eater()
+	game.eater_view.region_picker.select(2)
+	game.eater_view._start()
+	game.eater_view.run.actors.clear()
+	game.eater_view.run.add_actor(game.eater_view.run.pos+Vector2(200,0),52,850,2)
+	game.eater_view.run._kill(0)
+	game.eater_view._finish()
+	check(game.eater_view.choice_box.visible and not game.eater_view.result_sent, "expedition intermission UI shows without reward settlement")
+	game.eater_view._choose(1)
+	check(game.eater_view.run.region==1 and game.eater_view.field.visible and game.eater_view.run.running, "expedition UI advances into next arena")
+	game.eater_view._leave()
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
