@@ -253,10 +253,14 @@ const GERMAN = {
 	"V0.36  •  Local test  •  Purchases disabled": "V0.36 • Lokaler Test • Käufe deaktiviert",
 	"Settings • V0.42": "Einstellungen • V0.42",
 	"V0.42  •  Local test  •  Purchases disabled": "V0.42 • Lokaler Test • Käufe deaktiviert",
-	"Settings • V0.46": "Einstellungen • V0.46",
-	"V0.46  •  Local test  •  Purchases disabled": "V0.46 • Lokaler Test • Käufe deaktiviert",
+	"Settings • V0.47": "Einstellungen • V0.47",
+	"V0.47  •  Local test  •  Purchases disabled": "V0.47 • Lokaler Test • Käufe deaktiviert",
 	"3 ARENAS • 3 BOSSES • 4 EVOLUTIONS": "3 ARENEN • 3 BOSSE • 4 EVOLUTIONEN",
-	"%s coins • Hero Lv %d • Expedition wins %d": "%s Münzen • Held Lv %d • Expeditionssiege %d"
+	"%s coins • Hero Lv %d • Expedition wins %d": "%s Münzen • Held Lv %d • Expeditionssiege %d",
+	"FULLSCREEN / WINDOW": "VOLLBILD / FENSTER",
+	"PROFILE": "PROFIL",
+	"CHESTS": "TRUHEN",
+	"INVENTORY": "INVENTAR"
 }
 
 static func install() -> void:

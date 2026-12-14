@@ -2,6 +2,7 @@ extends Control
 
 signal closed
 signal round_ended
+signal fullscreen_requested
 const Rules = preload("res://core/world_eater.gd")
 const Art = preload("res://ui/arcade_art.gd")
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
@@ -122,17 +123,23 @@ func _ready() -> void:
 	margin.add_child(col)
 	var header := HBoxContainer.new()
 	col.add_child(header)
-	var title := _label("WORLD EATER",27)
+	var title := _label("WORLD EATER",30)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_color_override("font_color",Color("#ffe09b"))
 	header.add_child(title)
 	var back := _button("MENU",Color("#7192b5"))
 	header.add_child(back)
 	back.pressed.connect(_leave)
-	AtlasSkin.icon(back,"nav_home",26)
+	AtlasSkin.icon(back,"nav_home",32)
+	var fullscreen := _button("⛶",Color("#65bdf4"))
+	fullscreen.custom_minimum_size = Vector2(64,54)
+	fullscreen.tooltip_text = "Fullscreen / window"
+	fullscreen.pressed.connect(func(): fullscreen_requested.emit())
+	header.add_child(fullscreen)
 	region_picker = OptionButton.new()
-	region_picker.custom_minimum_size.y = 44
-	region_picker.add_theme_font_size_override("font_size",18)
+	region_picker.custom_minimum_size.y = 60
+	region_picker.add_theme_font_size_override("font_size",24)
+	region_picker.get_popup().add_theme_font_size_override("font_size",24)
 	region_picker.add_item("Scrapyard")
 	region_picker.add_item("Reactor Complex")
 	region_picker.add_item("Cargo Harbor")
@@ -145,11 +152,11 @@ func _ready() -> void:
 	var hud_col := VBoxContainer.new()
 	hud_col.add_theme_constant_override("separation",2)
 	hud.add_child(hud_col)
-	status = _label("",18)
+	status = _label("",22)
 	hud_col.add_child(status)
-	stats = _label("",15)
+	stats = _label("",18)
 	hud_col.add_child(stats)
-	contract_label = _label("",16)
+	contract_label = _label("",19)
 	contract_label.add_theme_color_override("font_color",Color("#ffd78a"))
 	hud_col.add_child(contract_label)
 	var meter_row := HBoxContainer.new()
@@ -158,24 +165,24 @@ func _ready() -> void:
 	var hp_column := VBoxContainer.new()
 	hp_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	meter_row.add_child(hp_column)
-	hp_text = _label("",14)
+	hp_text = _label("",18)
 	hp_column.add_child(hp_text)
 	health = ProgressBar.new()
 	health.max_value = 100
 	health.show_percentage = false
-	health.custom_minimum_size.y = 14
+	health.custom_minimum_size.y = 18
 	health.add_theme_stylebox_override("background",Art.panel(Color("#542b36"),Color("#7e4c59"),5))
 	health.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("hp_fill",Art.panel(Color("#63d6a0"),Color("#a8f3c1"),5)))
 	hp_column.add_child(health)
 	var energy_column := VBoxContainer.new()
 	energy_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	meter_row.add_child(energy_column)
-	energy_text = _label("",14)
+	energy_text = _label("",18)
 	energy_column.add_child(energy_text)
 	energy_bar = ProgressBar.new()
 	energy_bar.max_value = 100
 	energy_bar.show_percentage = false
-	energy_bar.custom_minimum_size.y = 14
+	energy_bar.custom_minimum_size.y = 18
 	energy_bar.add_theme_stylebox_override("background",Art.panel(Color("#1b2944"),Color("#635982"),4))
 	energy_bar.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("energy_fill",Art.panel(Color("#ab83ec"),Color("#e4c1ff"),4)))
 	energy_column.add_child(energy_bar)
@@ -249,33 +256,33 @@ func _ready() -> void:
 	for i in range(3):
 		var b := _button("",Color("#bf98f0"))
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = 62
+		b.custom_minimum_size.y = 78
 		b.pressed.connect(_choose.bind(i))
 		choice_box.add_child(b)
 		choice_buttons.append(b)
 	choice_box.hide()
-	feedback = _label("",16)
+	feedback = _label("",19)
 	col.add_child(feedback)
 	pulse_button = _button("PULSE",Color("#6ccce9"))
-	pulse_button.custom_minimum_size.y = 60
+	pulse_button.custom_minimum_size.y = 84
 	pulse_button.pressed.connect(_pulse)
 	var actions := HBoxContainer.new()
 	col.add_child(actions)
 	pulse_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(pulse_button)
 	dash_button = _button("DASH",Color("#e9ad58"))
-	dash_button.custom_minimum_size.y = 60
+	dash_button.custom_minimum_size.y = 84
 	dash_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dash_button.pressed.connect(_dash)
 	actions.add_child(dash_button)
 	overdrive_button = _button("OVERDRIVE",Color("#cf8df7"))
-	overdrive_button.custom_minimum_size.y = 60
+	overdrive_button.custom_minimum_size.y = 84
 	overdrive_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	overdrive_button.add_theme_font_size_override("font_size",15)
+	overdrive_button.add_theme_font_size_override("font_size",20)
 	overdrive_button.pressed.connect(_overdrive)
 	actions.add_child(overdrive_button)
 	start_button = _button("START",Color("#7ad59f"))
-	start_button.custom_minimum_size.y = 58
+	start_button.custom_minimum_size.y = 76
 	start_button.pressed.connect(_start)
 	col.add_child(start_button)
 	_build_landmarks()
@@ -464,7 +471,7 @@ func _apply_asset_kit() -> void:
 	AtlasSkin.icon(pulse_button,"pulse_icon")
 	AtlasSkin.icon(overdrive_button,"overdrive_icon")
 	for button in [dash_button,pulse_button,overdrive_button]:
-		button.add_theme_font_size_override("font_size",15)
+		button.add_theme_font_size_override("font_size",20)
 
 func _build_reactor_art() -> void:
 	reactor_art = Art.texture('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs><radialGradient id="c"><stop stop-color="#f8ffff"/><stop offset=".45" stop-color="#83f7ff"/><stop offset="1" stop-color="#317fc6"/></radialGradient></defs><g stroke="#14283b" stroke-width="6" stroke-linejoin="round"><path d="M25 105 53 33 104 66H152L203 33 231 105 210 197 164 229H92L46 197Z" fill="#47627f"/><path d="M11 96 48 73 66 103 43 171 12 160Z M245 96 208 73 190 103 213 171 244 160Z" fill="#5f9cb5"/><path d="M72 91 128 53 184 91 175 163 128 203 81 163Z" fill="#263a56"/><circle cx="128" cy="128" r="44" fill="url(#c)"/><path d="M60 187 97 209M196 187 159 209M82 42 128 16 174 42" stroke="#90fbff" fill="none"/></g></svg>')
@@ -539,8 +546,8 @@ func _label(value: String, extent: int) -> Label:
 func _button(value: String, color: Color) -> Button:
 	var button := Button.new()
 	button.text = value
-	button.custom_minimum_size = Vector2(84,42)
-	button.add_theme_font_size_override("font_size",18)
+	button.custom_minimum_size = Vector2(84,54)
+	button.add_theme_font_size_override("font_size",22)
 	Art.action(button,color)
 	return button
 
@@ -746,7 +753,7 @@ func _pulse() -> void:
 
 func _refresh() -> void:
 	status.text = say("%ds • MASS %d • SCORE %d","%ds • MASSE %d • PUNKTE %d") % [ceili(Rules.LIMIT-run.elapsed),run.mass,run.score]
-	stats.text = say("HP %d • Buildings %d/%d • %s","LP %d • Gebäude %d/%d • %s") % [ceili(run.hp),run.structures,8 if run.region==2 else 6,say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else (say("BOSS ACTIVE","BOSS AKTIV") if run.boss_spawned else say("GROW & SURVIVE","WACHSEN & ÜBERLEBEN"))]
+	stats.text = say("Buildings %d/%d • %s","Gebäude %d/%d • %s") % [run.structures,8 if run.region==2 else 6,say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else (say("BOSS ACTIVE","BOSS AKTIV") if run.boss_spawned else say("GROW & SURVIVE","WACHSEN & ÜBERLEBEN"))]
 	dash_button.disabled = not run.running or run.choosing or run.dash_cd>0
 	dash_button.text = say("DASH\nREADY","SPRINT\nBEREIT") if run.dash_cd<=0 else say("DASH\n%.1fs","SPRINT\n%.1fs") % run.dash_cd
 	health.value = run.hp

@@ -729,7 +729,7 @@ func _run() -> void:
 	check(game.eater_view.victory_art==atlas_skin.art("victory_banner") and game.eater_view.defeat_art==atlas_skin.art("defeat_banner"), "result artwork assigned")
 	check(game.chest_art[0]==atlas_skin.art("chest_common") and game.chest_art[1]==atlas_skin.art("chest_rare"), "generated reward chest artwork assigned")
 	check(game.menu_layer is ScrollContainer and game.menu_nav.get_child_count()==7,"scrollable main menu contains all seven navigation destinations")
-	check(game.menu_panel.custom_minimum_size.x<=650,"main menu panel bounded on wide screens")
+	check(game.menu_panel.custom_minimum_size.x<=1120,"main menu panel bounded on wide screens")
 	game._open_eater()
 	game.eater_view._start()
 	game.eater_view.run.hp=63
@@ -872,6 +872,35 @@ func _run() -> void:
 	check(is_equal_approx(float(bulwark.hp),177.0),"bulwark vulnerable after attack")
 	elite.start(464,0)
 	check(elite.elite_kills==0 and elite.elite_spawned==0,"elite tracking resets for new arena")
+	game._show_menu()
+	game.size = Vector2(640,900)
+	await process_frame
+	await process_frame
+	check(game.menu_body.vertical and game.menu_nav.columns==2,"portrait menu uses two-column navigation")
+	check(game.menu_nav.get_child(0).custom_minimum_size.y>=68,"main menu has enlarged touch targets")
+	game.size = Vector2(1280,900)
+	await process_frame
+	await process_frame
+	check(not game.menu_body.vertical and game.menu_panel.custom_minimum_size.x>760,"landscape menu uses available width")
+	game._refresh_hero()
+	game._select_hero_section(2)
+	check(game.hero_pages.size()==3 and game.hero_pages[2].visible and not game.hero_pages[0].visible and not game.hero_pages[1].visible,"hero inventory directly reachable without profile scrolling")
+	game._select_hero_section(1)
+	check(game.hero_pages[1].visible and not game.hero_pages[2].visible,"chest page directly accessible")
+	game._refresh_pass()
+	var visible_pass := 0
+	for child in game.pass_rows.get_children():
+		if child.visible:
+			visible_pass += 1
+	check(visible_pass==5,"pass displays five tiers per page")
+	game.pass_page=0
+	game._change_pass_page(1)
+	check(game.pass_page==1 and game.pass_rows.get_child(5).visible and not game.pass_rows.get_child(0).visible,"pass page navigation")
+	game._open_collection()
+	game._change_collection_page(1)
+	check(game.collection_page==1 and game.collection_grid.get_child(12).visible and not game.collection_grid.get_child(0).visible,"collection page navigation")
+	game.collection_dialog.hide()
+	check(game.eater_view.dash_button.custom_minimum_size.y>=84 and game.eater_view.region_picker.custom_minimum_size.y>=60,"larger gameplay touch controls")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

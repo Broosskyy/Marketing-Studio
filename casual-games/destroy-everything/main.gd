@@ -111,6 +111,23 @@ var menu_layer: ScrollContainer
 var menu_panel: PanelContainer
 var menu_nav: GridContainer
 var menu_record: Label
+var menu_body: BoxContainer
+var menu_feature: VBoxContainer
+var menu_art: Array[TextureRect] = []
+var hero_section := 0
+var hero_pages: Array[VBoxContainer] = []
+var hero_tabs: Array[Button] = []
+var hero_scroll: ScrollContainer
+var pass_page := 0
+var pass_page_label: Label
+var pass_previous: Button
+var pass_next: Button
+var collection_page := 0
+var collection_page_label: Label
+var collection_previous: Button
+var collection_next: Button
+const PASS_PAGE_SIZE = 5
+const COLLECTION_PAGE_SIZE = 12
 var collection_dialog: AcceptDialog
 var collection_grid: GridContainer
 var collection_summary: Label
@@ -384,7 +401,7 @@ func _ready() -> void:
 	Art.action(prestige_button, Color("#bd91ed"))
 	controls.add_child(prestige_button)
 	column.move_child(navigation_row, -1)
-	var loot_nav := _button("LOOT", _open_hero)
+	var loot_nav := _button("LOOT", _open_loot)
 	loot_nav_button = loot_nav
 	loot_nav.custom_minimum_size = Vector2(70, 42)
 	loot_nav.add_theme_font_size_override("font_size", 15)
@@ -398,7 +415,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.46"
+	settings_dialog.title = "Settings • V0.47"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -406,22 +423,31 @@ func _ready() -> void:
 	options.add_theme_constant_override("separation", 14)
 	settings_dialog.add_child(options)
 	var effects := CheckButton.new()
+	effects.custom_minimum_size.y = 54
+	effects.add_theme_font_size_override("font_size",20)
 	effects.text = "Particles and impact animations"
 	effects.button_pressed = data.effects
 	effects.toggled.connect(_toggle_effects)
 	options.add_child(effects)
 	var sound := CheckButton.new()
+	sound.custom_minimum_size.y = 54
+	sound.add_theme_font_size_override("font_size",20)
 	sound.text = "Sound effects"
 	sound.button_pressed = sound_enabled
 	sound.toggled.connect(_toggle_sound)
 	options.add_child(sound)
 	options.add_child(_label("Language / Sprache", 16))
 	var language := OptionButton.new()
+	language.custom_minimum_size.y = 54
+	language.add_theme_font_size_override("font_size",22)
 	language.add_item("English")
 	language.add_item("Deutsch")
 	language.select(1 if data.language == "de" else 0)
 	language.item_selected.connect(_change_language)
 	options.add_child(language)
+	var full := _button("FULLSCREEN / WINDOW",_toggle_fullscreen)
+	Art.action(full,Color("#65bdf4"))
+	options.add_child(full)
 	fx = RewardFX.new()
 	fx.sprite_art = GeneratedArt.load_set(GeneratedArt.EFFECTS, GeneratedArt.FX_NAMES)
 	fx.sprite_art.append_array(extra_fx_art)
@@ -466,16 +492,29 @@ func _build_menu() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation",8)
 	menu_panel.add_child(column)
-	var title := _label("DESTROY EVERYTHING",34)
+	var title := _label("DESTROY EVERYTHING",40)
 	title.add_theme_color_override("font_color",Color("#ffe39a"))
 	title.add_theme_constant_override("outline_size",6)
 	title.add_theme_color_override("font_outline_color",Color("#26314c"))
 	column.add_child(title)
-	menu_record = _label("",16)
+	menu_record = _label("",22)
 	column.add_child(menu_record)
+	var top_actions := HBoxContainer.new()
+	column.add_child(top_actions)
+	var full := _button("FULLSCREEN / WINDOW",_toggle_fullscreen)
+	full.custom_minimum_size.y = 56
+	Art.action(full,Color("#65bdf4"))
+	top_actions.add_child(full)
+	menu_body = VBoxContainer.new()
+	menu_body.add_theme_constant_override("separation",12)
+	column.add_child(menu_body)
+	menu_feature = VBoxContainer.new()
+	menu_feature.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_feature.add_theme_constant_override("separation",8)
+	menu_body.add_child(menu_feature)
 	var featured := PanelContainer.new()
 	featured.add_theme_stylebox_override("panel",AtlasSkin.frame("product_card",Art.panel(Color("#142337"),Color("#e7b969"),16)))
-	column.add_child(featured)
+	menu_feature.add_child(featured)
 	var feature_content := VBoxContainer.new()
 	feature_content.add_theme_constant_override("separation",4)
 	featured.add_child(feature_content)
@@ -490,27 +529,29 @@ func _build_menu() -> void:
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		display.add_child(picture)
-	feature_content.add_child(_label("3 ARENAS • 3 BOSSES • 4 EVOLUTIONS",17))
+		menu_art.append(picture)
+	feature_content.add_child(_label("3 ARENAS • 3 BOSSES • 4 EVOLUTIONS",21))
 	var eater := _button("WORLD EATER",_open_eater)
-	eater.custom_minimum_size.y = 68
-	eater.add_theme_font_size_override("font_size",24)
+	eater.custom_minimum_size.y = 82
+	eater.add_theme_font_size_override("font_size",30)
 	Art.action(eater,Color("#6ed18d"))
 	feature_content.add_child(eater)
 	var modes := HBoxContainer.new()
-	column.add_child(modes)
+	menu_feature.add_child(modes)
 	var play := _button("CLASSIC / CONTINUE",_start_play)
-	play.add_theme_font_size_override("font_size",16)
+	play.add_theme_font_size_override("font_size",20)
 	Art.action(play,Color("#6ed18d"))
 	modes.add_child(play)
 	var rush := _button("DESTROYER RUSH",_open_rush)
-	rush.add_theme_font_size_override("font_size",16)
+	rush.add_theme_font_size_override("font_size",20)
 	Art.action(rush,Color("#f0a755"))
 	modes.add_child(rush)
 	menu_nav = GridContainer.new()
 	menu_nav.columns = 2
 	menu_nav.add_theme_constant_override("h_separation",8)
 	menu_nav.add_theme_constant_override("v_separation",6)
-	column.add_child(menu_nav)
+	menu_nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_body.add_child(menu_nav)
 	for entry_data in [
 		["HERO",_open_hero,"player_mk1",Color("#a2a3ef")],
 		["SHOP",_open_shop,"nav_shop",Color("#65bdf4")],
@@ -520,14 +561,14 @@ func _build_menu() -> void:
 		["RECORDS",_open_records,"nav_records",Color("#a2a3ef")],
 		["SETTINGS",_open_settings,"nav_settings",Color("#79acd8")]]:
 		var entry := _button(entry_data[0],entry_data[1])
-		entry.custom_minimum_size.y = 49
-		entry.add_theme_font_size_override("font_size",16)
+		entry.custom_minimum_size.y = 68
+		entry.add_theme_font_size_override("font_size",22)
 		Art.action(entry,entry_data[3])
-		AtlasSkin.icon(entry,entry_data[2],28)
+		AtlasSkin.icon(entry,entry_data[2],36)
 		menu_nav.add_child(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.46  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.47  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -536,15 +577,27 @@ func _build_menu() -> void:
 	_style_dialog(collection_dialog)
 	var content := VBoxContainer.new()
 	collection_dialog.add_child(content)
-	collection_summary = _label("", 20)
+	collection_summary = _label("",24)
 	content.add_child(collection_summary)
+	var pages := HBoxContainer.new()
+	content.add_child(pages)
+	collection_previous = _button("‹",_change_collection_page.bind(-1))
+	collection_next = _button("›",_change_collection_page.bind(1))
+	collection_page_label = _label("",22)
+	collection_page_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for button in [collection_previous,collection_next]:
+		button.custom_minimum_size = Vector2(80,54)
+		Art.action(button,Color("#65bdf4"))
+	pages.add_child(collection_previous)
+	pages.add_child(collection_page_label)
+	pages.add_child(collection_next)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(460, 420)
+	scroll.custom_minimum_size = Vector2(0,240)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content.add_child(scroll)
 	collection_grid = GridContainer.new()
-	collection_grid.columns = 4
+	collection_grid.columns = 4 if size.x>=900 else 3
 	collection_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(collection_grid)
 	daily_dialog = AcceptDialog.new()
@@ -573,7 +626,7 @@ func _open_daily() -> void:
 		dirty = true
 		_save()
 	_refresh_daily()
-	_popup(daily_dialog, Vector2i(530, 420))
+	_popup(daily_dialog, Vector2i(720,650))
 
 func _refresh_daily() -> void:
 	for child in daily_rows.get_children():
@@ -634,8 +687,20 @@ func _build_pass_dialog() -> void:
 	content.add_child(pass_progress)
 	content.add_child(_label("Earn pass XP by playing. Season 1 has no deadline.", 15))
 	content.add_child(_label("Premium preview: proposed 4.99 EUR • purchasing disabled", 15))
+	var page_nav := HBoxContainer.new()
+	content.add_child(page_nav)
+	pass_previous = _button("‹",_change_pass_page.bind(-1))
+	pass_next = _button("›",_change_pass_page.bind(1))
+	pass_page_label = _label("",22)
+	pass_page_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for button in [pass_previous,pass_next]:
+		button.custom_minimum_size = Vector2(80,54)
+		Art.action(button,Color("#65bdf4"))
+	page_nav.add_child(pass_previous)
+	page_nav.add_child(pass_page_label)
+	page_nav.add_child(pass_next)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(480, 390)
+	scroll.custom_minimum_size = Vector2(0,220)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content.add_child(scroll)
@@ -649,8 +714,23 @@ func _open_pass_from_shop() -> void:
 	_open_pass()
 
 func _open_pass() -> void:
+	pass_page = clampi(int(maxi(0,Pass.unlocked(data.destroyer_pass)-1)/PASS_PAGE_SIZE),0,ceili(float(Pass.TIERS)/PASS_PAGE_SIZE)-1)
 	_refresh_pass()
-	_popup(pass_dialog, Vector2i(580, 665))
+	_popup(pass_dialog, Vector2i(900,850))
+
+func _change_pass_page(delta: int) -> void:
+	pass_page = clampi(pass_page+delta,0,ceili(float(Pass.TIERS)/PASS_PAGE_SIZE)-1)
+	_apply_pass_page()
+
+func _apply_pass_page() -> void:
+	var pages := ceili(float(Pass.TIERS)/PASS_PAGE_SIZE)
+	for i in range(pass_rows.get_child_count()):
+		pass_rows.get_child(i).visible = int(i/PASS_PAGE_SIZE)==pass_page
+	pass_page_label.text = "%d / %d" % [pass_page+1,pages]
+	pass_previous.disabled = pass_page==0
+	pass_next.disabled = pass_page>=pages-1
+	var scroll := pass_rows.get_parent() as ScrollContainer
+	scroll.scroll_vertical = 0
 
 func _pass_reward_text(tier: int, premium: bool) -> String:
 	var reward := Pass.reward(tier, premium)
@@ -685,7 +765,7 @@ func _refresh_pass() -> void:
 		free_column.add_child(_illustrated_label(chest_art[0] if tier % 5 == 0 else badge_art[1], tr("FREE"), 15))
 		free_column.add_child(_label(_pass_reward_text(tier, false), 15))
 		var claim := _button("Claimed" if Pass.is_claimed(state, tier) else "Claim" if tier <= level else "Locked", _claim_pass.bind(tier))
-		claim.custom_minimum_size.y = 40
+		claim.custom_minimum_size.y = 54
 		claim.disabled = tier > level or Pass.is_claimed(state, tier)
 		Art.action(claim, Color("#67cb8c"))
 		free_column.add_child(claim)
@@ -700,6 +780,7 @@ func _refresh_pass() -> void:
 		var locked := _label("Not available", 15)
 		locked.add_theme_color_override("font_color", Color("#e6bc69"))
 		paid_column.add_child(locked)
+	_apply_pass_page()
 
 func _claim_pass(tier: int) -> void:
 	var previous: Dictionary = data.duplicate(true)
@@ -731,22 +812,33 @@ func _build_rpg_dialogs() -> void:
 	hero_dialog.ok_button_text = "Close"
 	add_child(hero_dialog)
 	_style_dialog(hero_dialog)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(460, 470)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	hero_dialog.add_child(scroll)
+	var hero_content := VBoxContainer.new()
+	hero_dialog.add_child(hero_content)
+	var tabs := HBoxContainer.new()
+	hero_content.add_child(tabs)
+	for i in range(3):
+		var tab := _button(["PROFILE","CHESTS","INVENTORY"][i],_select_hero_section.bind(i))
+		tab.custom_minimum_size.y = 62
+		tab.add_theme_font_size_override("font_size",20)
+		Art.action(tab,Color("#65bdf4"))
+		tabs.add_child(tab)
+		hero_tabs.append(tab)
+	hero_scroll = ScrollContainer.new()
+	hero_scroll.custom_minimum_size = Vector2(0,220)
+	hero_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hero_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	hero_content.add_child(hero_scroll)
 	hero_rows = VBoxContainer.new()
 	hero_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hero_rows.add_theme_constant_override("separation", 8)
-	scroll.add_child(hero_rows)
+	hero_rows.add_theme_constant_override("separation",8)
+	hero_scroll.add_child(hero_rows)
 	shop_dialog = AcceptDialog.new()
 	shop_dialog.title = "Shop • test catalog"
 	shop_dialog.ok_button_text = "Close"
 	add_child(shop_dialog)
 	_style_dialog(shop_dialog)
 	var shop_scroll := ScrollContainer.new()
-	shop_scroll.custom_minimum_size = Vector2(460, 450)
+	shop_scroll.custom_minimum_size = Vector2(0,220)
 	shop_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shop_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	shop_dialog.add_child(shop_scroll)
@@ -761,15 +853,41 @@ func _build_rpg_dialogs() -> void:
 	add_child(records_dialog)
 	_style_dialog(records_dialog)
 
+func _select_hero_section(index: int) -> void:
+	if chest_revealing and index!=1:
+		return
+	hero_section = clampi(index,0,2)
+	for i in range(hero_pages.size()):
+		hero_pages[i].visible = i==hero_section
+	for i in range(hero_tabs.size()):
+		hero_tabs[i].disabled = i==hero_section or chest_revealing
+	hero_scroll.scroll_vertical = 0
+
 func _open_hero() -> void:
 	if not chest_revealing:
+		hero_section = 0
 		_refresh_hero()
-	_popup(hero_dialog, Vector2i(530, 700))
+	_popup(hero_dialog, Vector2i(760, 850))
+
+func _open_loot() -> void:
+	hero_section = 1
+	if not chest_revealing:
+		_refresh_hero()
+	_popup(hero_dialog, Vector2i(760,850))
 
 func _refresh_hero() -> void:
 	for child in hero_rows.get_children():
 		hero_rows.remove_child(child)
 		child.queue_free()
+	hero_pages.clear()
+	for i in range(3):
+		var page := VBoxContainer.new()
+		page.add_theme_constant_override("separation",8)
+		hero_rows.add_child(page)
+		hero_pages.append(page)
+	var profile := hero_pages[0]
+	var chests := hero_pages[1]
+	var inventory := hero_pages[2]
 	var picture := TextureRect.new()
 	picture.texture = hero_art
 	picture.modulate = SKIN_COLORS[int(data.destroyer_pass.skin)]
@@ -778,7 +896,7 @@ func _refresh_hero() -> void:
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var hero_display := HBoxContainer.new()
 	hero_display.alignment = BoxContainer.ALIGNMENT_CENTER
-	hero_rows.add_child(hero_display)
+	profile.add_child(hero_display)
 	var left_gear := VBoxContainer.new()
 	left_gear.alignment = BoxContainer.ALIGNMENT_CENTER
 	hero_display.add_child(left_gear)
@@ -789,16 +907,17 @@ func _refresh_hero() -> void:
 	right_gear.alignment = BoxContainer.ALIGNMENT_CENTER
 	hero_display.add_child(right_gear)
 	right_gear.add_child(_equipped_badge(1))
-	var skins := HBoxContainer.new()
-	hero_rows.add_child(skins)
+	var skins := GridContainer.new()
+	skins.columns = 2
+	profile.add_child(skins)
 	for index in range(4):
 		var skin := _button(SKIN_NAMES[index], _equip_skin.bind(index))
-		skin.custom_minimum_size.y = 42
-		skin.add_theme_font_size_override("font_size", 14)
+		skin.custom_minimum_size.y = 54
+		skin.add_theme_font_size_override("font_size",20)
 		skin.disabled = (int(data.destroyer_pass.skin_mask) & (1 << index)) == 0 or int(data.destroyer_pass.skin) == index
 		Art.action(skin, SKIN_COLORS[index].darkened(0.25))
 		skins.add_child(skin)
-	hero_rows.add_child(_illustrated_label(badge_art[1], tr("HERO LEVEL %d   •   %d XP") % [Hero.level(data.hero), data.hero.xp], 23))
+	profile.add_child(_illustrated_label(badge_art[1], tr("HERO LEVEL %d   •   %d XP") % [Hero.level(data.hero), data.hero.xp], 23))
 	var hero_level := Hero.level(data.hero)
 	var xp_bar := ProgressBar.new()
 	xp_bar.max_value = 50 * hero_level * hero_level - 50 * (hero_level - 1) * (hero_level - 1)
@@ -807,12 +926,12 @@ func _refresh_hero() -> void:
 	xp_bar.show_percentage = false
 	xp_bar.add_theme_stylebox_override("background", Art.panel(Color("#192638"), Color("#58728a"), 5))
 	xp_bar.add_theme_stylebox_override("fill", AtlasSkin.bar_fill("energy_fill",Art.panel(Color("#7fbcf6"), Color("#c7e7ff"), 5)))
-	hero_rows.add_child(xp_bar)
-	hero_rows.add_child(_illustrated_label(badge_art[0], tr("SCRAP %d • Earn from bosses and duplicate loot") % int(data.hero.scrap), 16))
-	hero_rows.add_child(_illustrated_label(final_art[2], tr("CRYSTALS %d • Earn one per boss") % int(data.hero.crystals), 16))
+	profile.add_child(xp_bar)
+	profile.add_child(_illustrated_label(badge_art[0], tr("SCRAP %d • Earn from bosses and duplicate loot") % int(data.hero.scrap), 16))
+	profile.add_child(_illustrated_label(final_art[2], tr("CRYSTALS %d • Earn one per boss") % int(data.hero.crystals), 16))
 	var loot_panel := PanelContainer.new()
 	loot_panel.add_theme_stylebox_override("panel", AtlasSkin.frame("chest_panel",Art.panel(Color("#1b2b42"), Color("#cf9e49"), 18, 3)))
-	hero_rows.add_child(loot_panel)
+	chests.add_child(loot_panel)
 	var loot_column := VBoxContainer.new()
 	loot_panel.add_child(loot_column)
 	loot_picture = TextureRect.new()
@@ -831,12 +950,12 @@ func _refresh_hero() -> void:
 	chest.disabled = int(data.hero.chests) <= 0 or chest_revealing
 	Art.action(chest, Color("#e6bc69"))
 	loot_column.add_child(chest)
-	hero_rows.add_child(_label("Common 60% • Rare 30% • Epic 8% • Legendary 2%\nOne chest per cleared stage. Extra chest for bosses.", 15))
+	chests.add_child(_label("Common 60% • Rare 30% • Epic 8% • Legendary 2%\nOne chest per cleared stage. Extra chest for bosses.", 15))
 	var equipment_title := _label("EQUIPPED", 20)
 	equipment_title.add_theme_color_override("font_color", Color("#e6bc69"))
-	hero_rows.add_child(equipment_title)
+	profile.add_child(equipment_title)
 	var equipped_row := HBoxContainer.new()
-	hero_rows.add_child(equipped_row)
+	profile.add_child(equipped_row)
 	for slot in range(3):
 		var tier := int(data.hero.gear[slot])
 		var card := PanelContainer.new()
@@ -857,21 +976,23 @@ func _refresh_hero() -> void:
 		content.add_child(_label(tr("Empty") if tier < 0 else tr(Hero.RARITY[tier]), 14))
 		content.add_child(_label(_gear_bonus_text(slot, maxi(0,tier)) if tier >= 0 else "—", 13))
 	inventory_stats = _label("", 16)
-	hero_rows.add_child(inventory_stats)
-	var filters := HBoxContainer.new()
-	hero_rows.add_child(filters)
+	inventory.add_child(inventory_stats)
+	var filters := GridContainer.new()
+	filters.columns = 2
+	inventory.add_child(filters)
 	for index in range(-1, 3):
 		var filter := _button("ALL" if index == -1 else Hero.SLOTS[index], _filter_inventory.bind(index))
-		filter.add_theme_font_size_override("font_size", 14)
-		filter.custom_minimum_size.y = 42
+		filter.add_theme_font_size_override("font_size",20)
+		filter.custom_minimum_size.y = 54
 		Art.action(filter, Color("#e6bc69") if inventory_filter == index else Color("#7092b3"))
 		filters.add_child(filter)
 	inventory_grid = GridContainer.new()
-	inventory_grid.columns = 3
+	inventory_grid.columns = 3 if size.x>=900 else 2
 	inventory_grid.add_theme_constant_override("h_separation", 6)
 	inventory_grid.add_theme_constant_override("v_separation", 8)
-	hero_rows.add_child(inventory_grid)
+	inventory.add_child(inventory_grid)
 	_populate_inventory()
+	_select_hero_section(hero_section)
 
 func _equipped_badge(slot: int) -> PanelContainer:
 	var tier := int(data.hero.gear[slot])
@@ -934,16 +1055,16 @@ func _populate_inventory() -> void:
 			column.add_child(_label(tr(Hero.SLOTS[slot]) + (" • Lv %d" % Hero.rank(data.hero,slot,tier) if owned else ""), 14))
 			column.add_child(_label(_gear_bonus_text(slot,tier), 13))
 			var equip := _button("Equipped" if equipped else "Equip" if owned else "Locked", _equip_loot.bind(slot,tier))
-			equip.custom_minimum_size.y = 40
-			equip.add_theme_font_size_override("font_size", 13)
+			equip.custom_minimum_size.y = 54
+			equip.add_theme_font_size_override("font_size",18)
 			equip.disabled = not owned or equipped or chest_revealing
 			Art.action(equip, accent)
 			column.add_child(equip)
 			if owned:
 				var cost: Dictionary = Hero.upgrade_cost(data.hero, slot, tier)
 				var enhance := _button(tr("MAX") if cost.is_empty() else tr("Upgrade\n%d scrap / %s coins") % [cost.scrap, _short_number(int(cost.coins))], _upgrade_gear.bind(slot,tier))
-				enhance.custom_minimum_size.y = 48
-				enhance.add_theme_font_size_override("font_size", 12)
+				enhance.custom_minimum_size.y = 62
+				enhance.add_theme_font_size_override("font_size",17)
 				enhance.disabled = cost.is_empty() or chest_revealing or int(data.hero.scrap) < int(cost.get("scrap",0)) or int(data.coins) < int(cost.get("coins",0))
 				Art.action(enhance, Color("#6ed18d"))
 				column.add_child(enhance)
@@ -971,6 +1092,7 @@ func _open_earned_chest() -> void:
 	dirty = false
 	last_loot = result
 	chest_revealing = true
+	hero_section = 1
 	_refresh_hero()
 	_refresh()
 	loot_picture.texture = _reveal_chest_texture(int(result.tier))
@@ -1049,8 +1171,8 @@ func _build_shop_cards() -> void:
 		detail.add_child(_label(tr(product.detail), 16))
 		var price := _button(product.price_hint + " • " + tr("Preview"), _open_shop)
 		price.disabled = true
-		price.custom_minimum_size.y = 44
-		price.add_theme_font_size_override("font_size", 15)
+		price.custom_minimum_size.y = 54
+		price.add_theme_font_size_override("font_size",20)
 		Art.action(price, Color("#dba84a"))
 		detail.add_child(price)
 	var ad := _button("Optional rewarded video: +250 coins\nUnavailable in this preview", _open_shop)
@@ -1072,11 +1194,11 @@ func _exchange_crystals() -> void:
 
 func _open_shop() -> void:
 	_build_shop_cards()
-	_popup(shop_dialog, Vector2i(530, 590))
+	_popup(shop_dialog, Vector2i(850,850))
 
 func _open_records() -> void:
 	records_dialog.dialog_text = tr("Highest stage: %d\nBest combo: %d\nObjects smashed: %d\nHero level: %d\nChests opened: %d\n\nLocal personal records only. Online rankings require a verified server.") % [data.hero.best_stage, data.best_combo, data.broken, Hero.level(data.hero), data.hero.opened]
-	_popup(records_dialog, Vector2i(530, 330))
+	_popup(records_dialog, Vector2i(720,500))
 
 func _build_eater() -> void:
 	eater_view = EaterView.new()
@@ -1096,6 +1218,7 @@ func _build_eater() -> void:
 	add_child(eater_view)
 	eater_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	eater_view.closed.connect(_show_menu)
+	eater_view.fullscreen_requested.connect(_toggle_fullscreen)
 	eater_view.round_ended.connect(_settle_eater)
 	eater_view.hide()
 
@@ -1160,6 +1283,7 @@ func _close_rush() -> void:
 		_refresh()
 	else:
 		menu_layer.show()
+	menu_layer.scroll_vertical = 0
 
 func _settle_rush() -> void:
 	var previous: Dictionary = data.duplicate(true)
@@ -1180,8 +1304,16 @@ func _settle_rush() -> void:
 func _resize_menu() -> void:
 	if not is_instance_valid(menu_panel):
 		return
-	menu_panel.custom_minimum_size.x = clampf(size.x-32.0,360.0,650.0)
-	menu_nav.columns = 1 if size.x<470.0 else 2
+	var wide := size.x>size.y*1.1 and size.x>=1000
+	menu_panel.custom_minimum_size.x = clampf(size.x-24.0,320.0,1120.0 if wide else 760.0)
+	menu_body.vertical = not wide
+	menu_nav.columns = 2 if size.x>=440 else 1
+	for picture in menu_art:
+		picture.custom_minimum_size = Vector2(94,112) if wide or size.y>=880 else Vector2(76,80)
+	if is_instance_valid(inventory_grid):
+		inventory_grid.columns = 3 if size.x>=900 else 2
+	if is_instance_valid(collection_grid):
+		collection_grid.columns = 4 if size.x>=900 else 3
 
 func _show_menu() -> void:
 	if started_once:
@@ -1229,7 +1361,21 @@ func _open_collection() -> void:
 		card.add_child(_label((BOSS_NAMES[world] if is_boss else String(spec[0])) if count > 0 else "???", 14))
 		card.add_child(_label("x%d" % count if count > 0 else "Locked", 13))
 	collection_summary.text = tr("%d / 36 discovered") % unlocked
-	_popup(collection_dialog, Vector2i(530, 620))
+	_apply_collection_page()
+	_popup(collection_dialog, Vector2i(850,850))
+
+func _change_collection_page(delta: int) -> void:
+	collection_page = clampi(collection_page+delta,0,2)
+	_apply_collection_page()
+
+func _apply_collection_page() -> void:
+	for i in range(collection_grid.get_child_count()):
+		collection_grid.get_child(i).visible = int(i/COLLECTION_PAGE_SIZE)==collection_page
+	collection_page_label.text = "%d / 3" % (collection_page+1)
+	collection_previous.disabled = collection_page==0
+	collection_next.disabled = collection_page==2
+	var scroll := collection_grid.get_parent() as ScrollContainer
+	scroll.scroll_vertical = 0
 
 func _weapon_swing(at: Vector2) -> void:
 	if not data.effects:
@@ -1260,8 +1406,8 @@ func _weapon_swing(at: Vector2) -> void:
 
 func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
 	var viewport_size := Vector2i(get_viewport_rect().size)
-	var width := mini(requested.x, maxi(300, viewport_size.x - 42))
-	var height := mini(requested.y, maxi(260, viewport_size.y - 90))
+	var width := mini(requested.x, maxi(300, viewport_size.x - 20))
+	var height := mini(requested.y, maxi(260, viewport_size.y - 48))
 	dialog.min_size = Vector2i(0, 0)
 	dialog.max_size = Vector2i(maxi(300, viewport_size.x - 24), maxi(260, viewport_size.y - 64))
 	var text_label := dialog.get_label()
@@ -1276,16 +1422,30 @@ func _style_dialog(dialog: AcceptDialog) -> void:
 	dialog.add_theme_stylebox_override("panel", panel)
 	dialog.add_theme_color_override("title_color", Color("#ffe39a"))
 	dialog.add_theme_color_override("font_color", Color("#eef4fa"))
-	dialog.add_theme_font_size_override("title_font_size", 19)
+	dialog.add_theme_font_size_override("title_font_size", 24)
 	dialog.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Art.action(dialog.get_ok_button(), Color("#67cb8c"))
 	AtlasSkin.icon(dialog.get_ok_button(),"nav_close",22)
-	dialog.get_ok_button().custom_minimum_size = Vector2(132, 44)
+	dialog.get_ok_button().custom_minimum_size = Vector2(160,56)
+	dialog.get_ok_button().add_theme_font_size_override("font_size",22)
+	dialog.get_label().add_theme_font_size_override("font_size",22)
 	if dialog is ConfirmationDialog:
 		Art.action(dialog.get_cancel_button(), Color("#7192b5"))
 
+func _toggle_fullscreen() -> void:
+	var mode := DisplayServer.window_get_mode()
+	if mode in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F11:
+		_toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+
 func _open_settings() -> void:
-	_popup(settings_dialog, Vector2i(510, 300))
+	_popup(settings_dialog, Vector2i(600, 450))
 
 func _stat(parent: HBoxContainer, title: String, accent: Color) -> Label:
 	var panel := PanelContainer.new()
@@ -1435,7 +1595,7 @@ func _button(text: String, action: Callable) -> Button:
 	button.text = text
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.custom_minimum_size.y = 58
-	button.add_theme_font_size_override("font_size", 18)
+	button.add_theme_font_size_override("font_size",22)
 	button.pressed.connect(action)
 	return button
 
