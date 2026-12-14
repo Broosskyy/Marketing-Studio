@@ -12,7 +12,7 @@ const MAX_COINS = 1000000000000
 static func defaults() -> Dictionary:
 	return {"version": 1, "coins": 0, "power": 1, "auto": 0, "stage": 1,
 		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "effects": true, "sound": true,
-		"prestige": 0, "last_seen": 0, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults()}
+		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults()}
 
 static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -54,9 +54,32 @@ static func _read(path: String) -> Dictionary:
 	if claimed is Array and claimed.size() == 3:
 		for i in range(3):
 			data.daily_claimed[i] = claimed[i] == true and data.daily_counts[i] >= DAILY_GOALS[i]
+	data.drone_paused = parsed.get("drone_paused", false) == true
+	data.board_state = clean_board(parsed.get("board_state", {}), int(data.stage))
 	data.hero = Hero.clean(parsed.get("hero", {}))
 	data.destroyer_pass = DestroyerPass.clean(parsed.get("destroyer_pass", {}))
 	return data
+
+static func clean_board(raw: Variant, stage: int) -> Dictionary:
+	if not raw is Dictionary or raw.get("stage", -1) != stage:
+		return {}
+	var cells: Variant = raw.get("hp", [])
+	if not cells is Array or cells.size() != 20:
+		return {}
+	var health: Array[int] = []
+	var living := 0
+	for value in cells:
+		if not (value is int or value is float) or not is_finite(float(value)) or float(value) != floor(float(value)) or value < 0 or value > 2000:
+			return {}
+		health.append(int(value))
+		if value > 0:
+			living += 1
+	if living == 0:
+		return {}
+	var charge: Variant = raw.get("charge", 0)
+	if not (charge is int or charge is float) or not is_finite(float(charge)):
+		charge = 0
+	return {"stage":stage, "hp":health, "charge":clampi(int(charge),0,12)}
 
 static func load_state() -> Dictionary:
 	var data = _read(PATH)
@@ -102,6 +125,7 @@ static func prestige_reset(data: Dictionary) -> bool:
 	data.power = 1
 	data.auto = 0
 	data.coins = 0
+	data.board_state = {}
 	return true
 
 const DAILY_GOALS = [30, 3, 3]
