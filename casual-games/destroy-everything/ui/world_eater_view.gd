@@ -11,6 +11,8 @@ var boss_art: Texture2D
 var player_art: Texture2D
 var impact_art: Texture2D
 var ground_art: Texture2D
+var vault_art: Texture2D
+var contract_label: Label
 var reduced := false
 var field: Control
 var status: Label
@@ -68,6 +70,9 @@ func _ready() -> void:
 	col.add_child(status)
 	stats = _label("",17)
 	col.add_child(stats)
+	contract_label = _label("",16)
+	contract_label.add_theme_color_override("font_color",Color("#ffd78a"))
+	col.add_child(contract_label)
 	health = ProgressBar.new()
 	health.max_value = 100
 	health.show_percentage = false
@@ -158,7 +163,8 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	dash_button.hide()
 	status.text = say("90 seconds • defeat the arena boss","90 Sekunden • besiege den Arena-Boss")
 	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
-	feedback.text = say("Drag / WASD to move. Break buildings, eat debris, dash out of boss attacks.","Ziehen / WASD: bewegen. Gebäude zerlegen, Trümmer verschlingen, Bossangriffen ausweichen.")
+	contract_label.text = say("Complete a contract to summon the boss early.","Erfülle den Auftrag, um den Boss frühzeitig zu rufen.")
+	feedback.text = say("Drag / WASD to move. Ram targets with Dash. Find the golden vault!","Ziehen / WASD: bewegen. Mit Sprint rammen. Finde den goldenen Tresor!")
 	health.value = 100
 	field.queue_redraw()
 	set_process(false)
@@ -179,6 +185,15 @@ func _start() -> void:
 func _reset_input() -> void:
 	pointer = -2
 	stick = Vector2.ZERO
+
+func _input(event: InputEvent) -> void:
+	# A release can occur outside the arena (e.g. on an ability button).
+	if not visible:
+		return
+	if event is InputEventScreenTouch and not event.pressed and pointer==event.index:
+		_reset_input()
+	elif event is InputEventMouseButton and not event.pressed and event.button_index==MOUSE_BUTTON_LEFT and pointer==-1:
+		_reset_input()
 
 func _field_input(event: InputEvent) -> void:
 	if not run.running or run.choosing:
@@ -271,6 +286,12 @@ func _refresh() -> void:
 	dash_button.disabled = not run.running or run.choosing or run.dash_cd>0
 	dash_button.text = say("DASH • READY","SPRINT • BEREIT") if run.dash_cd<=0 else say("DASH • %.1fs","SPRINT • %.1fs") % run.dash_cd
 	health.value = run.hp
+	var names := [say("DEMOLISH BUILDINGS","GEBÄUDE ZERSTÖREN"),say("SMASH OBJECTS","OBJEKTE ZERSTÖREN"),say("DEFEAT ENEMIES","GEGNER BESIEGEN")]
+	contract_label.text = say("CONTRACT COMPLETE • BOSS UNLOCKED","AUFTRAG ERFÜLLT • BOSS FREI") if run.contract_done else "%s %d/%d" % [names[run.contract],mini(run.contract_progress(),int(Rules.CONTRACT_GOALS[run.contract])),Rules.CONTRACT_GOALS[run.contract]]
+	if run.vault_until>0:
+		contract_label.text += say(" • VAULT %ds"," • TRESOR %ds") % ceili(run.vault_until-run.elapsed)
+	if run.combo>=3:
+		stats.text += " • x%d" % run.combo
 	pulse_button.disabled = not run.running or run.choosing or run.pulse_cd > 0
 	pulse_button.text = say("PULSE • READY","IMPULS • BEREIT") if run.pulse_cd <= 0 else say("PULSE • %.1fs","IMPULS • %.1fs") % run.pulse_cd
 
@@ -355,8 +376,13 @@ func _draw_field() -> void:
 		if not Rect2(-Vector2.ONE*100,field.size+Vector2.ONE*200).has_point(at*zoom+camera):
 			continue
 		field.draw_circle(at+Vector2(0,r*0.28),r*1.05,Color(0,0,0,0.28))
-		var tex: Texture2D = building_art[int(a.art)%building_art.size()] if kind==3 and not building_art.is_empty() else boss_art if kind == 2 else enemy_art if kind == 1 else props[int(a.art)%props.size()] if not props.is_empty() else null
-		_sprite(tex,at,r*2.7)
+		var tex: Texture2D = vault_art if kind==4 else building_art[int(a.art)%building_art.size()] if kind==3 and not building_art.is_empty() else boss_art if kind == 2 else enemy_art if kind == 1 else props[int(a.art)%props.size()] if not props.is_empty() else null
+		var tint := Color("#ffc276") if kind==1 and int(a.art)==2 else Color("#da9bff") if kind==1 and int(a.art)==1 else Color.WHITE
+		_sprite(tex,at,r*2.7,tint)
+		if kind==4:
+			field.draw_arc(at,r*1.6,0,TAU,32,Color("#ffdc75"),4,true)
+		if kind==1 and int(a.art)==1:
+			field.draw_arc(at,r*1.1,0,TAU,20,Color("#d49aff"),2,true)
 		if kind==3 and float(a.hp)<float(a.max_hp)*0.65:
 			field.draw_polyline(PackedVector2Array([at+Vector2(-r*0.6,-r*0.5),at+Vector2(0,-r*0.1),at+Vector2(-r*0.12,r*0.3),at+Vector2(r*0.48,r*0.63)]),Color("#17232c"),5,true)
 		if kind > 0 or float(a.hp)<float(a.max_hp):
@@ -364,6 +390,10 @@ func _draw_field() -> void:
 			field.draw_rect(Rect2(at+Vector2(-r,-r-12),Vector2(r*2*clampf(float(a.hp)/float(a.max_hp),0,1),5)),Color("#f18b76") if kind>0 else Color("#81dfb4"))
 		if kind == 0 and run.radius >= r*1.12:
 			field.draw_arc(at,r*1.15,0,TAU,20,Color(0.45,0.95,0.72,0.5),1.5,true)
+	for shot in run.shots:
+		var at: Vector2 = shot.p
+		field.draw_line(at-Vector2(shot.v).normalized()*20,at,Color("#ed85ff"),5,true)
+		field.draw_circle(at,7,Color("#ffd6ff"))
 	field.draw_circle(run.pos,run.radius*1.3,Color(0.12,0.92,0.8,0.13))
 	field.draw_arc(run.pos,run.radius*1.12,0,TAU,40,Color("#82e9ca"),2.5,true)
 	_sprite(player_art,run.pos,run.radius*2.8)
@@ -377,6 +407,8 @@ func _draw_field() -> void:
 			field.draw_polyline(line,Color(0.75,0.7,1.0,alpha),6,true)
 		elif int(e.kind)==0:
 			field.draw_line(e.from,at,Color(0.45,0.9,1,alpha),4,true)
+		elif int(e.kind)==5:
+			field.draw_arc(at,extent*(1.15-alpha*0.5),0,TAU,32,Color(1.0,0.83,0.32,alpha),6,true)
 		elif int(e.kind)==2:
 			field.draw_arc(at,extent*(1.15-alpha*0.7),0,TAU,48,Color(0.5,0.95,1,alpha),5,true)
 		else:
@@ -396,8 +428,8 @@ func _draw_field() -> void:
 	field.draw_rect(Rect2(map_pos,map_size),Color(0.04,0.10,0.15,0.85))
 	field.draw_rect(Rect2(map_pos,map_size),Color("#7194a1"),false,1.5)
 	for a in run.actors:
-		if int(a.kind)==2 or int(a.kind)==3:
-			field.draw_circle(map_pos+Vector2(a.p)/Rules.MAP*map_size,3.0,Color("#ff785a") if int(a.kind)==2 else Color("#dbb171"))
+		if int(a.kind) in [2,3,4]:
+			field.draw_circle(map_pos+Vector2(a.p)/Rules.MAP*map_size,4.0 if int(a.kind)==4 else 3.0,Color("#ff785a") if int(a.kind)==2 else Color("#fff18a") if int(a.kind)==4 else Color("#dbb171"))
 	field.draw_circle(map_pos+run.pos/Rules.MAP*map_size,3.5,Color("#93ffe3"))
 	if pointer != -2:
 		field.draw_circle(touch_origin,56,Color(0.6,0.85,1,0.16))

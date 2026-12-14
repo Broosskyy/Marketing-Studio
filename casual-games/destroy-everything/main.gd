@@ -391,7 +391,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.31"
+	settings_dialog.title = "Settings • V0.32"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -502,7 +502,7 @@ func _build_menu() -> void:
 	var settings := _button("SETTINGS", _open_settings)
 	Art.action(settings, Color("#79acd8"))
 	column.add_child(settings)
-	column.add_child(_label("V0.31  •  Local test  •  Purchases disabled", 14))
+	column.add_child(_label("V0.32  •  Local test  •  Purchases disabled", 14))
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
 	collection_dialog.ok_button_text = "Close"
@@ -1052,6 +1052,7 @@ func _build_eater() -> void:
 	eater_view.enemy_art = boss_icons[1]
 	eater_view.boss_art = boss_icons[0]
 	eater_view.impact_art = extra_fx_art[1]
+	eater_view.vault_art = expansion_art[3]
 	eater_view.ground_art = world_art.texture
 	add_child(eater_view)
 	eater_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

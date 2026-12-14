@@ -461,6 +461,49 @@ func _run() -> void:
 	demolition._boss_tick(demolition.actors[0],1.0)
 	check(demolition.hp == before_slam-28 and demolition.boss_recover>0, "boss slam damage and recovery")
 	check(game.eater_view.building_art.size() == 3, "three original building textures loaded")
+	var action_run = load("res://core/world_eater.gd").new()
+	action_run.start(77)
+	action_run.actors.clear()
+	action_run.contract = 0
+	action_run.structures = 3
+	action_run.hp = 60
+	action_run.elapsed = 12
+	action_run.tick(0.01,Vector2.ZERO)
+	check(action_run.contract_done and action_run.boss_spawned and action_run.hp == 80, "contract summons early boss and heals")
+	action_run.actors.clear()
+	action_run.elapsed = 15
+	action_run._vault_tick()
+	check(action_run.vault_spawned and action_run.actors.size()==1 and action_run.actors[0].kind==4, "timed vault appears")
+	action_run.actors[0].hp = 0
+	action_run.tick(0.01,Vector2.ZERO)
+	check(action_run.vault_opened and action_run.hp==100 and action_run.mass>=8, "vault destruction grants loot and healing")
+	action_run.start(78)
+	action_run.actors.clear()
+	action_run.elapsed=15
+	action_run._vault_tick()
+	action_run.elapsed=36
+	action_run._vault_tick()
+	check(action_run.actors.is_empty() and not action_run.vault_opened, "unopened vault expires without loot")
+	action_run.start(79)
+	action_run.actors.clear()
+	action_run.add_actor(action_run.pos+Vector2(70,0),20,100,0)
+	action_run.dash()
+	action_run._move_player(0.05,Vector2.RIGHT)
+	var ram_health: float = action_run.actors[0].hp
+	action_run._move_player(0.02,Vector2.RIGHT)
+	check(ram_health<100 and action_run.actors[0].hp==ram_health, "dash ram hits a target only once")
+	action_run.start(80)
+	action_run.actors.clear()
+	action_run.add_actor(action_run.pos+Vector2(230,0),20,100,1,1)
+	action_run._enemy_tick(action_run.actors[0],0.01)
+	check(action_run.shots.size()==1, "ranged enemy launches projectile")
+	action_run.shots[0].p = action_run.pos+Vector2(10,0)
+	action_run._tick_shots(0.05)
+	check(action_run.hp==89 and action_run.shots.is_empty(), "enemy projectile collision")
+	action_run.shots.append({"p":action_run.pos+Vector2(10,0),"v":Vector2(-285,0),"life":1.0})
+	action_run.dash_time=0.2
+	action_run._tick_shots(0.05)
+	check(action_run.hp==89 and action_run.shots.is_empty(), "dash evades projectile")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

@@ -30,6 +30,16 @@ var boss_warning := 0.0
 var boss_recover := 0.0
 var boss_attack_cd := 0.0
 var boss_aim := Vector2.ZERO
+var contract := 0
+var contract_done := false
+var vault_spawned := false
+var vault_opened := false
+var vault_until := 0.0
+var dash_hits: Array[Dictionary] = []
+var shots: Array[Dictionary] = []
+var combo := 0
+var combo_time := 0.0
+const CONTRACT_GOALS = [3,20,8]
 var choosing := false
 var next_upgrade := 12
 var offers: Array[int] = []
@@ -66,6 +76,15 @@ func start(seed_value: int) -> void:
 	boss_recover = 0.0
 	boss_attack_cd = 2.0
 	boss_aim = Vector2.ZERO
+	contract = rng.randi_range(0,2)
+	contract_done = false
+	vault_spawned = false
+	vault_opened = false
+	vault_until = 0.0
+	dash_hits.clear()
+	shots.clear()
+	combo = 0
+	combo_time = 0.0
 	choosing = false
 	next_upgrade = 12
 	offers.clear()
@@ -102,13 +121,24 @@ func _event(at: Vector2, extent: float, kind: int, origin: Vector2 = Vector2.ZER
 func _spawn_enemy(boss: bool = false) -> void:
 	var at := pos + Vector2.from_angle(rng.randf_range(0, TAU)) * 430.0
 	at = at.clamp(Vector2(50,50), MAP - Vector2(50,50))
-	add_actor(at, 52.0 if boss else 22.0, 850.0 if boss else 45.0 + elapsed * 0.7, 2 if boss else 1, rng.randi_range(0,3))
+	var subtype := 0 if elapsed<8.0 else rng.randi_range(0,2)
+	add_actor(at,52.0 if boss else (27.0 if subtype==2 else 20.0),850.0 if boss else (70.0 if subtype==2 else 38.0)+elapsed*0.7,2 if boss else 1,subtype)
 
 func _kill(index: int) -> void:
 	var a: Dictionary = actors[index]
 	actors.remove_at(index)
 	_event(a.p, float(a.r) * 2.0, 1)
-	if int(a.kind) == 3:
+	combo = mini(30,combo+1)
+	combo_time = 2.8
+	score += combo*5
+	if int(a.kind)==4:
+		vault_opened = true
+		vault_until = 0.0
+		score += 900
+		mass += 8
+		hp = minf(100.0,hp+25.0)
+		_event(a.p,150,5)
+	elif int(a.kind) == 3:
 		structures += 1
 		destroyed += 1
 		mass += 5
@@ -146,7 +176,7 @@ func _attack() -> void:
 	var candidates: Array[int] = []
 	for i in range(actors.size()):
 		var a: Dictionary = actors[i]
-		if pos.distance_to(a.p) < 220.0 + radius:
+		if float(a.hp)>0 and pos.distance_to(a.p) < 220.0 + radius:
 			candidates.append(i)
 	if candidates.is_empty():
 		return
@@ -181,9 +211,9 @@ func _attack() -> void:
 				previous = nearest
 
 func _damage_actor(a: Dictionary, amount: float) -> void:
-	var mitigation := 0.45 if int(a.kind)==2 and boss_warning>0 else 1.0
+	var mitigation := (0.45 if boss_warning>0 else 1.65 if boss_recover>0 else 1.0) if int(a.kind)==2 else 1.0
 	a.hp -= amount*mitigation
-	if int(a.kind)!=3:
+	if int(a.kind) not in [3,4]:
 		a.v += (Vector2(a.p)-pos).normalized()*100.0
 
 func dash() -> bool:
@@ -192,6 +222,7 @@ func dash() -> bool:
 	dash_cd = 3.5
 	dash_time = 0.22
 	dash_dir = last_dir
+	dash_hits.clear()
 	_event(pos,radius*1.6,4,pos-dash_dir*90.0)
 	return true
 
@@ -214,6 +245,77 @@ func _move_player(dt: float, direction: Vector2) -> void:
 				slide = Vector2(pos.x,target.y)
 				target = slide if slide.distance_to(center)>=distance else pos
 	pos = target
+	if dash_time>0:
+		for a in actors:
+			if float(a.hp)<=0 or dash_hits.has(a):
+				continue
+			if pos.distance_to(a.p)<radius+float(a.r)*0.85+24.0:
+				dash_hits.append(a)
+				_damage_actor(a,65.0+mass*0.4)
+				_event(a.p,float(a.r)*2.0,2)
+
+func contract_progress() -> int:
+	match contract:
+		0: return structures
+		1: return destroyed
+		_: return kills
+
+func _contract_tick() -> void:
+	if not contract_done and contract_progress()>=int(CONTRACT_GOALS[contract]):
+		contract_done = true
+		score += 600
+		hp = minf(100.0,hp+20.0)
+		pulse_cd = 0.0
+		_event(pos,130,5)
+
+func _vault_tick() -> void:
+	if not vault_spawned and elapsed>=15.0 and actors.size()<MAX_ACTORS-1:
+		var at := (pos+Vector2.from_angle(rng.randf_range(0,TAU))*330.0).clamp(Vector2(100,100),MAP-Vector2(100,100))
+		add_actor(at,35.0,155.0,4)
+		vault_spawned = true
+		vault_until = elapsed+20.0
+		_event(at,100,5)
+	if vault_spawned and not vault_opened and vault_until>0 and elapsed>=vault_until:
+		for i in range(actors.size()-1,-1,-1):
+			if int(actors[i].kind)==4:
+				actors.remove_at(i)
+		vault_until = 0.0
+
+func _enemy_tick(a: Dictionary,dt: float) -> void:
+	var offset: Vector2 = pos-Vector2(a.p)
+	var distance := offset.length()
+	var subtype: int = a.art
+	a.attack = maxf(0.0,float(a.attack)-dt)
+	if subtype==1:
+		# Ranged units keep their distance and fire dodgeable projectiles.
+		var move := 1.0 if distance>270.0 else -1.0 if distance<180.0 else 0.0
+		a.p += offset.normalized()*move*110.0*dt
+		if distance<360.0 and float(a.attack)<=0 and shots.size()<40:
+			shots.append({"p":a.p,"v":offset.normalized()*285.0,"life":1.65})
+			a.attack = 1.8
+			_event(a.p,32,5)
+	else:
+		var pace := 165.0 if subtype==0 else 78.0
+		a.p += offset.normalized()*(pace+elapsed*0.4)*dt
+		if distance<radius+float(a.r) and float(a.attack)<=0 and dash_time<=0:
+			hp = maxf(0.0,hp-(14.0 if subtype==2 else 7.0))
+			a.attack = 0.95
+			_event(pos,radius*2.0,3)
+
+func _tick_shots(dt: float) -> void:
+	for i in range(shots.size()-1,-1,-1):
+		var shot: Dictionary = shots[i]
+		var before: Vector2 = shot.p
+		shot.p += Vector2(shot.v)*dt
+		shot.life -= dt
+		var closest := Geometry2D.get_closest_point_to_segment(pos,before,shot.p)
+		if closest.distance_to(pos)<radius+6.0:
+			if dash_time<=0:
+				hp = maxf(0.0,hp-11.0)
+				_event(pos,radius*2.0,3)
+			shots.remove_at(i)
+		elif float(shot.life)<=0:
+			shots.remove_at(i)
 
 func _boss_tick(a: Dictionary, dt: float) -> void:
 	if boss_warning>0:
@@ -244,7 +346,7 @@ func pulse() -> bool:
 		var offset: Vector2 = a.p - pos
 		if offset.length() < 185 + radius:
 			_damage_actor(a,85.0)
-			if int(a.kind)!=3:
+			if int(a.kind) not in [3,4]:
 				a.v += offset.normalized() * 390
 	_event(pos, 185 + radius, 2)
 	return true
@@ -263,7 +365,12 @@ func tick(delta: float, direction: Vector2) -> void:
 	pulse_cd = maxf(0.0,pulse_cd-dt)
 	cooldown -= dt
 	spawn_cd -= dt
-	if elapsed >= 45.0 and not boss_spawned and actors.size() < MAX_ACTORS:
+	combo_time = maxf(0.0,combo_time-dt)
+	if combo_time<=0:
+		combo = 0
+	_contract_tick()
+	_vault_tick()
+	if (elapsed>=45.0 or (contract_done and elapsed>=12.0)) and not boss_spawned and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		boss_spawned = true
 	if spawn_cd <= 0:
@@ -281,18 +388,14 @@ func tick(delta: float, direction: Vector2) -> void:
 		if kind == 2:
 			_boss_tick(a,dt)
 		elif kind == 1:
-			a.p += offset.normalized() * (110.0 + elapsed * 0.4) * dt
-			a.attack = maxf(0.0,float(a.attack)-dt)
-			if distance < radius + float(a.r) and float(a.attack) <= 0 and dash_time<=0:
-				hp = maxf(0.0, hp - (22.0 if kind == 2 else 8.0))
-				a.attack = 0.95
-				_event(pos, radius * 2.0, 3)
+			_enemy_tick(a,dt)
 		elif kind == 0 and distance < radius + float(a.r) * 0.6 and radius >= float(a.r) * 1.12:
 			a.hp = 0.0
-		if kind == 3:
+		if kind in [3,4]:
 			continue
 		a.p = (Vector2(a.p) + Vector2(a.v) * dt).clamp(Vector2(25,25),MAP - Vector2(25,25))
 		a.v = Vector2(a.v).move_toward(Vector2.ZERO, 330.0 * dt)
+	_tick_shots(dt)
 	for i in range(actors.size()-1,-1,-1):
 		if float(actors[i].hp) <= 0:
 			_kill(i)
