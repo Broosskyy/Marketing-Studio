@@ -88,6 +88,21 @@ var vent_art: Texture2D
 var loot_core_art: Texture2D
 var player_moving := false
 var player_facing := 1.0
+# Presentation-only state. It never advances or modifies the combat model.
+const MAX_SCARS = 32
+const MAX_SMOKE = 18
+var scars: Array[Dictionary] = []
+var smoke_puffs: Array[Dictionary] = []
+var floor_details: Array[Dictionary] = []
+var intro_left := 0.0
+var intro_title := ""
+var intro_subtitle := ""
+var seen_boss := false
+var seen_phase := 1
+var seen_form := 0
+var intro_art: Texture2D
+var light_texture: Texture2D
+var vignette_texture: Texture2D
 
 func say(en: String, de: String) -> String:
 	return de if german else en
@@ -269,6 +284,7 @@ func _ready() -> void:
 	_build_reactor_art()
 	_build_harbor_art()
 	_apply_asset_kit()
+	_build_lighting()
 	audio_player = AudioStreamPlayer.new()
 	audio_player.max_polyphony = 4
 	audio_player.volume_db = -13.0
@@ -276,6 +292,142 @@ func _ready() -> void:
 	for kind in ["hit","explosive","reward","metal"]:
 		audio_bank[kind] = Audio.make_sound(kind,520.0)
 	set_process(false)
+
+func _build_lighting() -> void:
+	var glow := Gradient.new()
+	glow.colors = PackedColorArray([Color(1,1,1,0.28),Color(1,1,1,0.08),Color(1,1,1,0)])
+	glow.offsets = PackedFloat32Array([0.0,0.48,1.0])
+	var tex := GradientTexture2D.new()
+	tex.gradient = glow
+	tex.width = 128
+	tex.height = 128
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5,0.5)
+	tex.fill_to = Vector2(1,0.5)
+	light_texture = tex
+	var shade := Gradient.new()
+	shade.colors = PackedColorArray([Color(0,0,0,0),Color(0,0,0,0),Color(0.015,0.025,0.06,0.37)])
+	shade.offsets = PackedFloat32Array([0.0,0.60,1.0])
+	var edge := GradientTexture2D.new()
+	edge.gradient = shade
+	edge.width = 256
+	edge.height = 256
+	edge.fill = GradientTexture2D.FILL_RADIAL
+	edge.fill_from = Vector2(0.5,0.5)
+	edge.fill_to = Vector2(1,1)
+	vignette_texture = edge
+
+func _reset_scene_fx() -> void:
+	scars.clear()
+	smoke_puffs.clear()
+	floor_details.clear()
+	seen_boss = false
+	seen_phase = 1
+	seen_form = run.form
+	intro_left = 0.0
+	intro_title = ""
+	intro_subtitle = ""
+	intro_art = null
+	# Separate deterministic RNG: floor decoration cannot change gameplay randomness.
+	var layout_rng := RandomNumberGenerator.new()
+	layout_rng.seed = 4200+run.region
+	for i in range(90):
+		var at := Vector2(layout_rng.randf_range(45,run.map_size.x-45),layout_rng.randf_range(45,run.map_size.y-45))
+		floor_details.append({"p":at,"angle":layout_rng.randf_range(0,TAU),"size":layout_rng.randf_range(10,32),"variant":i%3})
+
+func _notice(title_text: String, subtitle_text: String, tex: Texture2D, duration: float = 2.2) -> void:
+	intro_title = title_text
+	intro_subtitle = subtitle_text
+	intro_art = tex
+	intro_left = duration
+
+func _update_scene_fx(dt: float) -> void:
+	intro_left = maxf(0.0,intro_left-dt)
+	if run.boss_spawned and run.running and not seen_boss:
+		seen_boss = true
+		var art := harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
+		var name := say("HARBOR LEVIATHAN","HAFENLEVIATHAN") if run.region==2 else say("REACTOR SENTINEL","REAKTORWÄCHTER") if run.region==1 else say("IRON COLOSSUS","EISENKOLOSS")
+		_notice(name,say("BOSS INCOMING • KEEP MOVING","BOSS IM ANMARSCH • IN BEWEGUNG BLEIBEN"),art,2.4)
+	elif run.boss_phase>seen_phase and run.running:
+		_notice(say("BOSS PHASE %d","BOSS-PHASE %d") % run.boss_phase,say("New attack pattern","Neues Angriffsmuster"),null,1.7)
+	elif run.form>seen_form and run.running and intro_left<=0:
+		_notice(say("EVOLUTION MK %d","EVOLUTION MK %d") % (run.form+1),say("More power • larger frame","Mehr Kraft • größerer Körper"),form_art[run.form-1],1.6)
+	seen_phase = run.boss_phase
+	seen_form = run.form
+	for i in range(smoke_puffs.size()-1,-1,-1):
+		var puff: Dictionary = smoke_puffs[i]
+		puff.life -= dt
+		puff.p += Vector2(puff.v)*dt
+		if puff.life<=0:
+			smoke_puffs.remove_at(i)
+
+func _remember_destruction(event: Dictionary) -> void:
+	if reduced:
+		return
+	var kind := int(event.kind)
+	if kind!=1 and kind!=2 and kind!=6:
+		return
+	if event.get("fx","")=="pulse":
+		return
+	var extent := clampf(float(event.r),12.0,150.0)
+	var at: Vector2 = event.p
+	if scars.size()>=MAX_SCARS:
+		scars.pop_front()
+	scars.append({"p":at,"r":extent*0.52,"angle":fx_rng.randf_range(0,TAU)})
+	if kind in [2,6]:
+		for i in range(3):
+			if smoke_puffs.size()>=MAX_SMOKE:
+				smoke_puffs.pop_front()
+			smoke_puffs.append({"p":at+Vector2.from_angle(float(i)*TAU/3.0)*extent*0.18,"v":Vector2(fx_rng.randf_range(-18,18),-24),"r":extent,"life":1.4+float(i)*0.15,"max_life":1.4+float(i)*0.15})
+
+func _draw_floor_detail() -> void:
+	var region_color := Color("#6a8189") if run.region==2 else Color("#557e9e") if run.region==1 else Color("#68726c")
+	for detail in floor_details:
+		var at: Vector2 = detail.p
+		if not Rect2(-Vector2.ONE*45,field.size+Vector2.ONE*90).has_point(at*zoom+camera):
+			continue
+		var r: float = detail.size
+		var axis := Vector2.from_angle(float(detail.angle))
+		match int(detail.variant):
+			0:
+				field.draw_line(at-axis*r,at+axis*r,Color(region_color,0.23),2,true)
+				field.draw_line(at+axis.orthogonal()*4-axis*r*0.7,at+axis.orthogonal()*4+axis*r*0.7,Color(0.02,0.04,0.05,0.22),2,true)
+			1:
+				field.draw_rect(Rect2(at-Vector2(r,r*0.5),Vector2(r*2,r)),Color(region_color,0.13),false,2)
+				for k in range(3):
+					field.draw_line(at+Vector2(-r+5,-r*0.33+k*r*0.3),at+Vector2(r-5,-r*0.33+k*r*0.3),Color(region_color,0.18),2)
+			2:
+				field.draw_circle(at,3.0,Color(region_color,0.35))
+				field.draw_arc(at,6.0,0,TAU,12,Color(0.05,0.08,0.1,0.33),2)
+	if not reduced:
+		for scar in scars:
+			var at: Vector2 = scar.p
+			var r: float = scar.r
+			field.draw_circle(at,r,Color(0.025,0.035,0.045,0.30))
+			field.draw_arc(at,r,0,TAU,24,Color(0.10,0.12,0.13,0.24),3,true)
+			_fx_direction("dust",at,float(scar.angle),r*2.7,0.18)
+
+func _light(at: Vector2, extent: float, color: Color) -> void:
+	if not reduced and light_texture!=null:
+		_sprite(light_texture,at,extent,color)
+
+func _draw_notice() -> void:
+	if intro_left<=0 or not run.running:
+		return
+	var alpha := minf(1.0,intro_left*3.0)
+	var width := minf(field.size.x-24,400.0)
+	var box := Rect2(Vector2((field.size.x-width)*0.5,field.size.y*0.62),Vector2(width,86))
+	field.draw_rect(box,Color(0.035,0.07,0.12,0.90*alpha))
+	field.draw_rect(box,Color(0.91,0.67,0.34,alpha),false,2)
+	var inset := 12.0
+	if intro_art!=null:
+		_sprite(intro_art,box.position+Vector2(39,43),66,Color(1,1,1,alpha))
+		inset = 76.0
+	var font := ThemeDB.fallback_font
+	var text_width := width-inset-8
+	var title_size := 21 if text_width>=280 else 16
+	field.draw_string(font,box.position+Vector2(inset,32),intro_title,HORIZONTAL_ALIGNMENT_LEFT,text_width,title_size,Color(1,0.86,0.57,alpha))
+	field.draw_string(font,box.position+Vector2(inset,58),intro_subtitle,HORIZONTAL_ALIGNMENT_LEFT,text_width,12,Color(0.81,0.9,1,alpha))
 
 func _apply_asset_kit() -> void:
 	# The original model and its IDs remain unchanged; only the artwork is replaced.
@@ -336,6 +488,7 @@ func _preview_region(index: int) -> void:
 	run.start(123,0 if index==3 else index)
 	run.running = false
 	run.settled = true
+	_reset_scene_fx()
 	contract_label.text = say("Reactor: repair pads and dangerous energy vents.","Reaktor: Reparaturstationen und gefährliche Energiezonen.") if index==1 else say("Scrapyard: demolish buildings and hunt the Colossus.","Schrottplatz: Gebäude zerstören und den Koloss jagen.")
 	if index==2:
 		contract_label.text = say("Harbor: intercept supply trucks and dodge shockwaves.","Hafen: Versorgungstransporter abfangen und Schockwellen ausweichen.")
@@ -404,6 +557,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	run.running = false
 	visuals.clear()
 	debris.clear()
+	_reset_scene_fx()
 	_reset_input()
 	show()
 	field.show()
@@ -450,6 +604,7 @@ func _start() -> void:
 	damage_flash = 0.0
 	visuals.clear()
 	debris.clear()
+	_reset_scene_fx()
 	_reset_input()
 	start_button.hide()
 	pulse_button.show()
@@ -520,6 +675,7 @@ func _process(delta: float) -> void:
 	if absf(direction.x)>0.1:
 		player_facing = 1.0 if direction.x>0 else -1.0
 	run.tick(delta,direction)
+	_update_scene_fx(delta)
 	sound_delay = maxf(0.0,sound_delay-delta)
 	for kind in [9,8,6,2,5,3,0]:
 		if run.events.any(func(e: Dictionary) -> bool: return int(e.kind)==kind):
@@ -528,6 +684,7 @@ func _process(delta: float) -> void:
 	shake = maxf(0.0,shake-delta*36.0)
 	damage_flash = maxf(0.0,damage_flash-delta*2.6)
 	for e in run.events:
+		_remember_destruction(e)
 		if int(e.kind)==3:
 			damage_flash = 0.75
 		if not reduced and int(e.kind) in [2,3,6,9]:
@@ -638,6 +795,7 @@ func _choose(index: int) -> void:
 			return
 		visuals.clear()
 		debris.clear()
+		_reset_scene_fx()
 		shake = 0.0
 		damage_flash = 0.0
 		start_button.hide()
@@ -790,6 +948,7 @@ func _draw_field() -> void:
 			field.draw_rect(Rect2(0,y-16,run.map_size.x,32),Color("#34647a"))
 			for x in range(30,int(run.map_size.x),85):
 				field.draw_rect(Rect2(x,y-4,38,8),Color("#e0aa63"))
+	_draw_floor_detail()
 	for meteor in run.meteors:
 		var at: Vector2 = meteor.p
 		if not reduced:
@@ -798,6 +957,9 @@ func _draw_field() -> void:
 		field.draw_arc(at,125.0,0,TAU,36,Color("#ffac66"),4,true)
 		field.draw_arc(at,125.0*(1.0-float(meteor.left)/1.1),0,TAU,36,Color("#ffdc99"),3,true)
 	if run.boss_warning>0:
+		if not reduced:
+			_fx("beam_charge",run.boss_origin,112.0,0.70)
+			_light(run.boss_origin,240.0,Color("#ff8b69"))
 		if run.boss_pattern in [5,6]:
 			for r in range(96,271,14):
 				field.draw_arc(run.boss_origin,float(r),0,TAU,48,Color(1.0,0.48,0.16,0.23),14,true)
@@ -829,7 +991,11 @@ func _draw_field() -> void:
 		var kind: int = a.kind
 		if not Rect2(-Vector2.ONE*100,field.size+Vector2.ONE*200).has_point(at*zoom+camera):
 			continue
-		field.draw_circle(at+Vector2(0,r*0.28),r*1.05,Color(0,0,0,0.28))
+		field.draw_set_transform(camera+(at+Vector2(0,r*0.32))*zoom,0,Vector2(1.18,0.56)*zoom)
+		field.draw_circle(Vector2.ZERO,r*1.15,Color(0,0,0,0.30))
+		field.draw_set_transform(camera,0,Vector2.ONE*zoom)
+		if kind in [2,4,5]:
+			_light(at,r*4.3,Color("#ffae65") if kind==2 else Color("#ffe18a"))
 		var tex: Texture2D = vault_art if kind==4 or kind==5 else building_art[int(a.art)%building_art.size()] if kind==3 and not building_art.is_empty() else boss_art if kind == 2 else enemy_variants[int(a.art)%enemy_variants.size()] if kind==1 and not enemy_variants.is_empty() else enemy_art if kind == 1 else props[int(a.art)%props.size()] if not props.is_empty() else null
 		if run.region==1 and kind==3 and reactor_buildings.size()==3:
 			tex = reactor_buildings[int(a.art)%3]
@@ -865,6 +1031,8 @@ func _draw_field() -> void:
 		if kind==1 and int(a.art)==1:
 			field.draw_arc(at,r*1.1,0,TAU,20,Color("#d49aff"),2,true)
 		if kind==3 and float(a.hp)<float(a.max_hp)*0.65:
+			if not reduced and float(a.hp)<float(a.max_hp)*0.30:
+				_fx("smoke",at+Vector2(0,-r*0.65),r*1.45,0.36+0.12*sin(run.elapsed*3.0))
 			field.draw_polyline(PackedVector2Array([at+Vector2(-r*0.6,-r*0.5),at+Vector2(0,-r*0.1),at+Vector2(-r*0.12,r*0.3),at+Vector2(r*0.48,r*0.63)]),Color("#17232c"),5,true)
 		if kind!=5 and (kind > 0 or float(a.hp)<float(a.max_hp)):
 			field.draw_rect(Rect2(at+Vector2(-r,-r-12),Vector2(r*2,5)),Color("#342331"))
@@ -878,6 +1046,7 @@ func _draw_field() -> void:
 		field.draw_circle(at,7,shot_color.lightened(0.45))
 		if not reduced and not shot.get("boss",false):
 			_fx_direction("plasma",at,Vector2(shot.v).angle(),34.0)
+	_light(run.pos,run.radius*5.0,Color("#70e7db"))
 	field.draw_circle(run.pos,run.radius*1.3,Color(0.12,0.92,0.8,0.13))
 	field.draw_arc(run.pos,run.radius*1.12,0,TAU,40,Color("#82e9ca"),2.5,true)
 	if run.overdrive_left>0:
@@ -973,6 +1142,9 @@ func _draw_field() -> void:
 		else:
 			_sprite(impact_art,at,extent*2.0,Color(1,0.8,0.6,alpha))
 			_fx("sparks" if int(e.kind)==1 else "critical",at,extent*1.6,alpha)
+	for puff in smoke_puffs:
+		var ratio := clampf(float(puff.life)/float(puff.max_life),0,1)
+		_fx("smoke",puff.p,float(puff.r)*(1.2+(1.0-ratio)*1.1),ratio*0.42)
 	for part in debris:
 		var r: float = part.r
 		var center: Vector2 = part.p
@@ -981,10 +1153,15 @@ func _draw_field() -> void:
 		for k in range(4):
 			points.append(center+Vector2.from_angle(float(part.angle)+k*TAU/4.0)*r)
 		field.draw_colored_polygon(points,Color(part.color,alpha))
+		if not reduced:
+			_fx_direction("debris",center,float(part.angle),r*2.5,alpha*0.8)
 	field.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	if not reduced and vignette_texture!=null:
+		field.draw_texture_rect(vignette_texture,Rect2(Vector2.ZERO,field.size),false)
 	if not reduced and damage_flash>0:
 		field.draw_rect(Rect2(Vector2.ZERO,field.size),Color(1.0,0.18,0.13,damage_flash*0.14))
 	_draw_objective_arrow()
+	_draw_notice()
 	# Round minimap uses a shared coordinate transform, keeping all markers inside its frame.
 	var map_center := Vector2(field.size.x-65,65)
 	field.draw_circle(map_center,52,Color(0.04,0.10,0.15,0.92))

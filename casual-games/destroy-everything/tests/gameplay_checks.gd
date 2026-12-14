@@ -750,6 +750,29 @@ func _run() -> void:
 	game.eater_view._leave()
 	game._refresh_daily()
 	check(game.daily_rows.get_child_count()==3 and game.daily_rows.get_child(0) is PanelContainer,"daily missions use individual graphic cards with progress")
+	game._open_eater()
+	game.eater_view._start()
+	var presentation = game.eater_view
+	check(presentation.floor_details.size()==90 and presentation.light_texture!=null and presentation.vignette_texture!=null,"arena detail and lighting textures initialized")
+	var rng_before: int = presentation.run.rng.state
+	presentation._reset_scene_fx()
+	check(presentation.run.rng.state==rng_before,"decoration uses independent randomness")
+	presentation.reduced=false
+	for i in range(60):
+		presentation._remember_destruction({"kind":2,"p":Vector2(200,200),"r":100.0})
+	check(presentation.scars.size()==32 and presentation.smoke_puffs.size()==18,"destruction visuals bounded")
+	presentation.reduced=true
+	presentation._reset_scene_fx()
+	presentation._remember_destruction({"kind":2,"p":Vector2(200,200),"r":100.0})
+	check(presentation.scars.is_empty() and presentation.smoke_puffs.is_empty(),"reduced effects skip optional debris")
+	presentation.run.boss_spawned=true
+	var elapsed_before: float = presentation.run.elapsed
+	presentation._update_scene_fx(0.01)
+	check(presentation.intro_left>0 and presentation.seen_boss and presentation.run.elapsed==elapsed_before,"boss announcement does not change model clock")
+	presentation.run.boss_phase=2
+	presentation._update_scene_fx(0.01)
+	check(presentation.seen_phase==2 and presentation.intro_title.contains("2"),"boss phase notification")
+	presentation._leave()
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
