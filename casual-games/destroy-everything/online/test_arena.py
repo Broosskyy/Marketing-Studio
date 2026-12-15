@@ -51,4 +51,52 @@ class ArenaTests(unittest.TestCase):
         self.assertIsNone(self.h.rooms[self.rid]["winner"])
         for _ in range(2401): self.h.tick()
         self.assertNotIn(self.rid,self.h.rooms)
+    def test_tdm_team_respawn_score(self):
+        rid=self.h.create([(3,"Cara"),(4,"Dan"),(5,"Eve"),(6,"Finn")],"tdm")
+        r=self.h.rooms[rid]
+        p,q,ally,_=r["players"].values()
+        p["x"],p["y"]=480,300
+        ally["x"],ally["y"]=490,300
+        q["x"],q["y"]=520,300
+        q["hp"]=18
+        self.h.input(3,{"id":rid,"seq":1,"x":0,"y":0,"attack":True})
+        self.h.tick()
+        self.assertEqual(ally["hp"],100)
+        self.assertEqual(q["hp"],0)
+        self.assertEqual(r["team_scores"],[1,0])
+        self.assertEqual(q["deaths"],1)
+        self.assertEqual(p["kills"],1)
+        for _ in range(61): self.h.tick()
+        self.assertEqual(q["hp"],100)
+        self.assertEqual((q["x"],q["y"]),(q["spawn_x"],q["spawn_y"]))
+        r["team_scores"]=[10,1]
+        self.h.tick()
+        self.assertEqual(r["winner_team"],0)
+        self.assertEqual(r["status"],"done")
+        self.assertEqual(self.h.input(3,{"id":rid})["arena"]["status"],"done")
+    def test_abilities(self):
+        r=self.h.rooms[self.rid]
+        p,q=r["players"].values()
+        q["x"],q["y"]=p["x"]+150,p["y"]
+        self.h.input(1,{"id":self.rid,"seq":1,"x":0,"y":0,"attack":False,"pulse":True})
+        self.h.tick()
+        self.assertEqual(q["hp"],72)
+        self.assertEqual(p["pulse_cd"],7)
+        self.h.tick()
+        self.assertEqual(q["hp"],72)
+        x=p["x"]
+        self.h.input(1,{"id":self.rid,"seq":2,"x":-1,"y":0,"attack":False,"dash":True})
+        self.h.tick()
+        self.assertAlmostEqual(p["x"],x-24)
+        self.assertEqual(p["dash_cd"],3)
+        with self.assertRaises(ArenaError): self.h.input(1,{"id":self.rid,"seq":3,"x":0,"y":0,"attack":False,"pulse":42})
+    def test_tdm_leave_no_respawn(self):
+        rid=self.h.create([(3,"Cara"),(4,"Dan"),(5,"Eve"),(6,"Finn")],"tdm")
+        self.h.leave(4)
+        self.h.leave(6)
+        self.h.tick()
+        self.assertEqual(self.h.rooms[rid]["winner_team"],0)
+        self.assertEqual(self.h.rooms[rid]["status"],"done")
+    def test_tdm_requires_four(self):
+        with self.assertRaises(ArenaError): self.h.create([(7,"Gail"),(8,"Hank")],"tdm")
 if __name__=="__main__": unittest.main()

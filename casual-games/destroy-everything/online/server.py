@@ -150,7 +150,7 @@ class Game:
     def _lobby_view(self,db,pid,now):
         lobby=self._lobby(db,pid,now)
         invites=db.execute("SELECT l.id,p.name,l.expires FROM lobby_invites i JOIN lobbies l ON l.id=i.lobby JOIN players p ON p.id=l.owner WHERE i.player=? AND i.expires>? AND l.expires>? ORDER BY l.id LIMIT 30",(pid,now,now)).fetchall()
-        if not lobby: return {"lobby":None,"invites":[dict(x) for x in invites]}
+        if not lobby: return {"lobby":None,"invites":[dict(x) for x in invites],"arena_active":self.arena.active(pid)}
         members=db.execute("SELECT p.id,p.name,m.ready FROM lobby_members m JOIN players p ON p.id=m.player WHERE m.lobby=? ORDER BY CASE WHEN p.id=? THEN 0 ELSE 1 END,p.name",(lobby["id"],lobby["owner"])).fetchall()
         return {"lobby":dict(lobby,you=pid,members=[dict(x) for x in members]),"invites":[dict(x) for x in invites]}
     def _clear_lobbies(self,db,now):
@@ -229,9 +229,9 @@ class Game:
                 elif path=="/lobby/arena":
                     if lobby["owner"]!=pid: fail(403,"Host required")
                     mode=body.get("mode")
-                    if mode not in ("pvp","coop"): fail(400,"Invalid arena mode")
+                    if mode not in ("pvp","coop","tdm"): fail(400,"Invalid arena mode")
                     members=db.execute("SELECT p.id,p.name,m.ready FROM lobby_members m JOIN players p ON p.id=m.player WHERE m.lobby=? ORDER BY p.id",(lid,)).fetchall()
-                    if not 2<=len(members)<=4 or not all(m["ready"] for m in members): fail(409,"Arena requires two to four ready players")
+                    if not 2<=len(members)<=4 or (mode=="tdm" and len(members)!=4) or not all(m["ready"] for m in members): fail(409,"Arena requires two to four ready players; TDM requires four")
                     db.execute("UPDATE matches SET status='cancelled' WHERE status='waiting' AND deadline<=?",(now,))
                     if any(self._match(db,m["id"]) for m in members): fail(409,"Player already in matchmaking or a match")
                     try: self.arena.create([(m["id"],m["name"]) for m in members],mode)
