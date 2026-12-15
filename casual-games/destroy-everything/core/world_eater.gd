@@ -228,7 +228,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 		repair_pads.assign([Vector2(650,210),Vector2(1150,1090),Vector2(900,825)])
 		vent_centers.assign([Vector2(900,300),Vector2(520,650),Vector2(1280,650),Vector2(900,1000)])
 	if region==3:
-		repair_pads.assign([Vector2(220,800),Vector2(1980,800)])
+		repair_pads.assign([Vector2(220,800),Vector2(1980,800),Vector2(1100,1450)])
 		vent_centers.assign([Vector2(550,800),Vector2(1650,800),Vector2(1100,330),Vector2(1100,1250),Vector2(1100,800)])
 	if region==2:
 		for i in range(4):
@@ -321,7 +321,9 @@ func _spawn_enemy(boss: bool = false) -> void:
 	var at := pos + Vector2.from_angle(rng.randf_range(0, TAU)) * 430.0
 	at = at.clamp(Vector2(50,50), map_size - Vector2(50,50))
 	var subtype := 0 if elapsed<8.0 else rng.randi_range(0,2)
-	add_actor(at,52.0 if boss else (27.0 if subtype==2 else 20.0),(1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0) if boss else (70.0 if subtype==2 else 38.0)+elapsed*0.7,2 if boss else 1,subtype)
+	if not boss and elapsed>=24.0 and (region==3 or expert) and rng.randf()<0.22:
+		subtype = 3
+	add_actor(at,52.0 if boss else (27.0 if subtype==2 else 23.0 if subtype==3 else 20.0),(1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0) if boss else (70.0 if subtype==2 else 55.0 if subtype==3 else 38.0)+elapsed*0.7,2 if boss else 1,subtype)
 
 func _elite_spawn_tick() -> void:
 	if elapsed<elite_next or elite_spawned>=ELITE_LIMIT or boss_spawned or actors.size()>=MAX_ACTORS-1:
@@ -731,6 +733,25 @@ func _enemy_tick(a: Dictionary,dt: float) -> void:
 	var distance := offset.length()
 	var subtype: int = a.art
 	a.attack = maxf(0.0,float(a.attack)-dt)
+	if subtype==3:
+		# Repair drones keep their distance and restore the most damaged nearby ally.
+		var move := 1.0 if distance>310.0 else -1.0 if distance<210.0 else 0.0
+		a.p += offset.normalized()*move*100.0*dt
+		if float(a.attack)<=0.0:
+			var target: Dictionary = {}
+			var lowest := 1.0
+			for ally in actors:
+				if int(ally.kind)!=1 or int(ally.art)==3 or float(ally.hp)<=0.0 or Vector2(a.p).distance_to(ally.p)>200.0:
+					continue
+				var fraction := float(ally.hp)/maxf(1.0,float(ally.max_hp))
+				if fraction<lowest:
+					lowest = fraction
+					target = ally
+			if not target.is_empty():
+				target.hp = minf(float(target.max_hp),float(target.hp)+18.0)
+				_event(target.p,45.0,4,a.p,"repair_drone")
+				a.attack = 2.4
+		return
 	if subtype==1:
 		# Ranged units keep their distance and fire dodgeable projectiles.
 		var move := 1.0 if distance>270.0 else -1.0 if distance<180.0 else 0.0
@@ -831,6 +852,11 @@ func _beam_hits(at: Vector2, origin: Vector2, angle: float, width: float = 25.0)
 	var forward := Vector2.from_angle(angle)
 	return absf(relative.cross(forward))<width+radius*0.25 and absf(relative.dot(forward))<650.0
 
+func frost_blast_sites() -> Array[Vector2]:
+	var side := Vector2.from_angle(beam_angle).orthogonal()*145.0
+	var sites: Array[Vector2] = [boss_aim,boss_aim+side,boss_aim-side]
+	return sites
+
 func _boss_tick(a: Dictionary, dt: float) -> void:
 	boss_max_health = float(a.max_hp)
 	boss_health = maxf(0.0,float(a.hp))
@@ -842,6 +868,15 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 	if boss_warning>0:
 		boss_warning = maxf(0.0,boss_warning-dt)
 		if boss_warning<=0:
+			if boss_pattern==7:
+				var hit := false
+				for at in frost_blast_sites():
+					if pos.distance_to(at)<78.0+radius*0.25:
+						hit = true
+					_event(at,78.0,2,Vector2.ZERO,"frost_blast")
+				if hit and dash_time<=0:
+					hp = maxf(0.0,hp-26.0)
+					_event(pos,radius*2.0,3)
 			if boss_pattern in [5,6]:
 				var distance := pos.distance_to(boss_origin)
 				if distance>90.0-radius*0.25 and distance<270.0+radius*0.25 and dash_time<=0:
@@ -875,7 +910,7 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 					var aim := Vector2.from_angle(heading+float(i)*TAU/float(count))
 					shots.append({"p":boss_origin+aim*56.0,"v":aim*330.0,"life":2.1,"damage":14.0,"boss":true})
 				_event(boss_origin,100.0,2)
-			boss_recover = 1.65 if boss_pattern in [2,4,6] else 1.15
+			boss_recover = 1.65 if boss_pattern in [2,4,6,7] else 1.15
 			boss_attack_cd = (2.5 if boss_phase==1 else 1.8)*(0.8 if expert else 1.0)
 		return
 	if boss_recover>0:
@@ -889,7 +924,7 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 		if region==2:
 			boss_pattern = 5 if boss_phase==1 else (5 if boss_cycle%2==0 else 1) if boss_phase==2 else 6
 		elif region==3:
-			boss_pattern = 4 if boss_phase==1 else (6 if boss_cycle%2==0 else 3) if boss_phase==2 else 6
+			boss_pattern = 4 if boss_phase==1 else (7 if boss_cycle%2==0 else 3) if boss_phase==2 else (7 if boss_cycle%2==0 else 6)
 		beam_angle = (boss_aim-boss_origin).angle()
 		boss_cycle += 1
 		boss_warning = 0.95

@@ -241,7 +241,7 @@ func _run() -> void:
 	game.Hero.equip(set_hero, 2, 0)
 	check(game.Hero.set_bonuses(set_hero).coins == 0 and game.Hero.set_bonuses(set_hero).damage == 8, "mixed set removes full bonus")
 	check(game.Hero.set_bonuses(game.Hero.clean(set_hero)).pieces == 2, "set derived from existing save")
-	check(game.Hero.set_pieces(set_hero, -1) == 0 and game.Hero.set_pieces(set_hero, 4) == 0, "invalid set IDs rejected")
+	check(game.Hero.set_pieces(set_hero, -1) == 0 and game.Hero.set_pieces(set_hero, 5) == 0, "invalid set IDs rejected")
 	var set_panel: PanelContainer = game._equipment_set_panel()
 	check(set_panel.get_child_count() == 1, "equipment set panel builds")
 	set_panel.free()
@@ -321,7 +321,7 @@ func _run() -> void:
 	for i in range(20):
 		game.fx.burst(Vector2(100,100), "test", Color.WHITE, true)
 	check(game.fx.notices.size() <= 3 and game.fx.particles.size() <= 100 and game.fx.rings.size() <= 4, "reward visual clutter capped")
-	var loot_art_ok: bool = game.gear_art.size() == 12 and game.chest_art.size() == 2
+	var loot_art_ok: bool = game.gear_art.size() == 15 and game.chest_art.size() == 2
 	for texture in game.gear_art:
 		if texture == null:
 			loot_art_ok = false
@@ -332,13 +332,13 @@ func _run() -> void:
 	check(game.navigation_row.get_index() > game.action_panel.get_index() and game.navigation_row.get_child_count() == 4, "bottom navigation has hero loot pass shop")
 	game._refresh_hero()
 	check(game.loot_picture.texture != null and not game.chest_revealing, "hero loot panel loaded")
-	check(game.inventory_grid.get_child_count() == 12, "complete inventory grid")
+	check(game.inventory_grid.get_child_count() == 15, "complete inventory grid")
 	game._filter_inventory(0)
-	check(game.inventory_grid.get_child_count() == 4, "weapon inventory filter")
+	check(game.inventory_grid.get_child_count() == 5, "weapon inventory filter")
 	game._filter_inventory(2)
-	check(game.inventory_grid.get_child_count() == 4 and game._gear_bonus_text(2, 3) == "+20% coins", "amulet filter and real stat label")
+	check(game.inventory_grid.get_child_count() == 5 and game._gear_bonus_text(2, 3) == "+20% coins", "amulet filter and real stat label")
 	game._filter_inventory(-1)
-	check(game.inventory_grid.get_child_count() == 12, "all items restored")
+	check(game.inventory_grid.get_child_count() == 15, "all items restored")
 	check(game.shop_rows.get_child_count() == 8, "illustrated shop contains fixed offers and disabled ads")
 	var upgrade_save: Dictionary = game.Store.defaults()
 	upgrade_save.coins = 100000
@@ -1222,7 +1222,7 @@ func _run() -> void:
 	check(game.hp[0] == set_hp - 8, "set special damage applied to board")
 	var frost_run = load("res://core/world_eater.gd").new()
 	frost_run.start(601,3)
-	check(frost_run.region==3 and frost_run.map_size==Vector2(2200,1600) and frost_run.stations.size()==3 and frost_run.vent_centers.size()==5 and frost_run.repair_pads.size()==2,"frost arena unique layout")
+	check(frost_run.region==3 and frost_run.map_size==Vector2(2200,1600) and frost_run.stations.size()==3 and frost_run.vent_centers.size()==5 and frost_run.repair_pads.size()==3,"frost arena unique layout")
 	check(frost_run.actors.size()==92,"frost destructible population")
 	frost_run.pos = frost_run.vent_centers[0]
 	frost_run.vent_clock = 3.0
@@ -1236,6 +1236,58 @@ func _run() -> void:
 	var frost_medal: Dictionary = career_rules.record_region(frost_profile,3,{"won":true,"score":3000})
 	check(frost_medal.coins==1000 and career_rules.expert_unlocked(frost_profile,3),"frost mastery and expert unlock")
 	check(game.eater_view._selected_region(3)==-1 and game.eater_view._selected_region(4)==3,"expedition selector remains compatible")
+	var forge_save: Dictionary = game.Store.defaults()
+	forge_save.coins = 75000
+	forge_save.hero.scrap = 360
+	forge_save.hero.crystals = 45
+	check(not game.Hero.craft_mythic(forge_save,0),"forge requires legendary prerequisite")
+	for slot in range(3):
+		game.Hero.earn(forge_save.hero,0,true)
+		game.Hero.open_chest(forge_save.hero,99,slot)
+		forge_save.hero.ranks[game.Hero.item_index(slot,3)] = 5
+		check(game.Hero.craft_mythic(forge_save,slot),"mythic crafted for slot "+str(slot))
+		check(game.Hero.equip(forge_save.hero,slot,4),"mythic equips "+str(slot))
+	check(forge_save.coins==0 and forge_save.hero.scrap==0 and forge_save.hero.crystals==0,"forge exact material costs")
+	check(not game.Hero.craft_mythic(forge_save,0) and game.Hero.rank(forge_save.hero,0,3)==5,"no duplicate craft and legendary preserved")
+	check(game.Hero.set_bonuses(forge_save.hero).coins==25 and game.Hero.bonus(forge_save.hero,0)==35,"mythic gear and full set bonuses")
+	var forge_clean: Dictionary = game.Hero.clean(forge_save.hero)
+	check(forge_clean.gear==[4,4,4] and forge_clean.ranks.size()==15 and game.Hero.rank(forge_clean,2,4)==1,"mythic save round trip")
+	var legacy_ranks: Dictionary = game.Hero.defaults()
+	legacy_ranks.owned=[8,8,8]
+	legacy_ranks.ranks=[0,0,0,3,0,0,0,4,0,0,0,5]
+	var legacy_gear: Dictionary = game.Hero.clean(legacy_ranks)
+	check(game.Hero.rank(legacy_gear,0,3)==3 and game.Hero.rank(legacy_gear,1,3)==4 and game.Hero.rank(legacy_gear,2,3)==5,"original rank indices preserved")
+	var repair_run = load("res://core/world_eater.gd").new()
+	repair_run.start(701,3)
+	repair_run.actors.clear()
+	repair_run.add_actor(repair_run.pos+Vector2(250,0),23,55,1,3)
+	repair_run.add_actor(repair_run.pos+Vector2(275,0),20,50,1,0)
+	repair_run.add_actor(repair_run.pos+Vector2(300,0),20,50,1,1)
+	repair_run.actors[1].hp = 20.0
+	repair_run.actors[2].hp = 35.0
+	repair_run._enemy_tick(repair_run.actors[0],0.01)
+	check(repair_run.actors[1].hp==38.0 and repair_run.actors[2].hp==35.0,"repair drone heals most injured ally")
+	repair_run._enemy_tick(repair_run.actors[0],0.01)
+	check(repair_run.actors[1].hp==38.0,"repair drone cooldown")
+	repair_run.actors[0].attack = 0.0
+	repair_run.actors[1].hp = 45.0
+	repair_run.actors[2].hp = 49.0
+	repair_run._enemy_tick(repair_run.actors[0],0.01)
+	check(repair_run.actors[1].hp==50.0,"repair drone cannot exceed max health")
+	repair_run.actors.clear()
+	repair_run.add_actor(repair_run.pos+Vector2(200,0),52,1750,2)
+	var frost_boss: Dictionary = repair_run.actors[0]
+	frost_boss.hp = 700.0
+	repair_run.boss_attack_cd = 0.0
+	repair_run._boss_tick(frost_boss,0.01)
+	check(repair_run.boss_phase==2 and repair_run.boss_pattern==7 and repair_run.frost_blast_sites().size()==3,"frost boss telegraphs triple strike")
+	repair_run._boss_tick(frost_boss,1.0)
+	check(repair_run.hp==74.0 and repair_run.boss_recover>0,"frost strike damages once")
+	repair_run.boss_pattern = 7
+	repair_run.boss_warning = 0.1
+	repair_run.dash_time = 0.2
+	repair_run._boss_tick(frost_boss,0.2)
+	check(repair_run.hp==74.0,"dash avoids frost strike")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

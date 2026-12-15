@@ -1145,6 +1145,11 @@ func _draw_field() -> void:
 		if not reduced:
 			_fx("beam_charge",run.boss_origin,112.0,0.70)
 			_light(run.boss_origin,240.0,Color("#ff8b69"))
+		if run.boss_pattern==7:
+			for at in run.frost_blast_sites():
+				field.draw_circle(at,78.0,Color(0.35,0.68,1.0,0.24))
+				field.draw_arc(at,78.0,0,TAU,40,Color("#98dfff"),4,true)
+				field.draw_arc(at,78.0*(1.0-run.boss_warning/0.95),0,TAU,40,Color("#ebf9ff"),3,true)
 		if run.boss_pattern in [5,6]:
 			for r in range(96,271,14):
 				field.draw_arc(run.boss_origin,float(r),0,TAU,48,Color(1.0,0.48,0.16,0.23),14,true)
@@ -1201,6 +1206,8 @@ func _draw_field() -> void:
 		var tint := Color("#ffc276") if kind==1 and int(a.art)==2 else Color("#da9bff") if kind==1 and int(a.art)==1 else Color.WHITE
 		if bool(a.get("elite",false)):
 			tint = Color("#fff0a1") if float(a.get("recovery",0.0))<=0 else Color("#b5ffe0")
+		if kind==1 and int(a.art)==3:
+			tint = Color("#82ffbd")
 		if kind==2 and run.boss_phase==3:
 			tint = Color("#ffb18a")
 		if run.region==3 and kind in [0,2,3]:
@@ -1223,6 +1230,9 @@ func _draw_field() -> void:
 			var caption := _elite_name(int(a.art))
 			field.draw_string_outline(ThemeDB.fallback_font,at+Vector2(-65,-r-24),caption,HORIZONTAL_ALIGNMENT_CENTER,130,16,5,Color("#14202b"))
 			field.draw_string(ThemeDB.fallback_font,at+Vector2(-65,-r-24),caption,HORIZONTAL_ALIGNMENT_CENTER,130,16,ring_color)
+		if kind==1 and int(a.art)==3:
+			field.draw_arc(at,r*1.35,0,TAU,24,Color("#82ffbd"),3,true)
+			field.draw_string(ThemeDB.fallback_font,at+Vector2(-45,-r-24),say("REPAIR","REPARATUR"),HORIZONTAL_ALIGNMENT_CENTER,90,14,Color("#a8ffce"))
 		if kind==1 and int(a.art)==1:
 			field.draw_arc(at,r*1.1,0,TAU,20,Color("#d49aff"),2,true)
 		if kind==3 and float(a.hp)<float(a.max_hp)*0.65:
@@ -1300,7 +1310,7 @@ func _draw_field() -> void:
 		elif int(e.kind)==4:
 			var from: Vector2 = e.from
 			var line: PackedVector2Array = [from,from.lerp(at,0.33)+Vector2(8,-12),from.lerp(at,0.66)+Vector2(-8,12),at]
-			field.draw_polyline(line,Color(1.0,0.85,0.35,alpha) if e.get("fx","")=="thunder" else Color(0.75,0.7,1.0,alpha),6,true)
+			field.draw_polyline(line,Color(0.4,1.0,0.65,alpha) if e.get("fx","")=="repair_drone" else Color(1.0,0.85,0.35,alpha) if e.get("fx","")=="thunder" else Color(0.75,0.7,1.0,alpha),6,true)
 			if e.get("fx","") in ["orbit","cyclone"]:
 				_fx("orbit",at,75.0 if e.get("fx","")=="cyclone" else 55.0,alpha)
 			elif e.get("fx","")=="dash":
