@@ -5,6 +5,7 @@ on:
       - destroy-everything/v0.24-polish
       - feature/world-eater-v030
       - feature/destroy-everything-v055
+      - feature/destroy-everything-v058
     paths:
       - 'casual-games/destroy-everything/**'
       - '.github/workflows/destroy-everything-development.yml'
