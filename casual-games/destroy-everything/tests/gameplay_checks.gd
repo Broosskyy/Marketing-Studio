@@ -1740,6 +1740,63 @@ func _run() -> void:
 	check(game.online_view.arena_field.display_positions[1]==Vector2(100,200),"arena interpolation starts at server position")
 	game.online_view.arena_field.update_state({"id":45,"players":[]})
 	check(game.online_view.arena_field.display_positions.is_empty(),"arena interpolation clears on room change")
+	# V1.06 revive, workshop and double reward.
+	var second = load("res://core/world_eater.gd").new()
+	second.start(901)
+	second.hp = 0
+	second.tick(0.05,Vector2.ZERO)
+	check(second.running and second.revive_offer, "death offers one revive instead of ending")
+	var revive_pause: float = second.elapsed
+	second.tick(0.5,Vector2.RIGHT)
+	check(second.elapsed==revive_pause, "revive offer pauses the run")
+	check(second.revive() and second.hp==70.0 and not second.revive_offer and not second.revive_available, "revive restores health once")
+	second.hp = 0
+	second.tick(0.05,Vector2.ZERO)
+	check(not second.running and not second.revive_offer, "second death ends the run")
+	var declined = load("res://core/world_eater.gd").new()
+	declined.start(902)
+	declined.hp = 0
+	declined.tick(0.05,Vector2.ZERO)
+	declined.decline_revive()
+	check(not declined.running and not declined.won, "declining revive ends the run without penalty")
+	var shop_run = load("res://core/world_eater.gd").new()
+	shop_run.start(903)
+	var base_damage: float = shop_run.damage
+	var base_speed: float = shop_run.speed
+	shop_run.apply_workshop([2,10,5,3])
+	check(is_equal_approx(shop_run.damage,base_damage*1.1) and is_equal_approx(shop_run.speed,base_speed*1.3) and shop_run.energy==40 and is_equal_approx(shop_run.coin_bonus,0.18), "workshop levels apply at run start")
+	shop_run.apply_workshop([99,99,99,99])
+	check(is_equal_approx(shop_run.damage,base_damage*1.1), "workshop cannot be reapplied")
+	check(shop_run.workshop_cost(0)==1500 and shop_run.workshop_cost(1)==2400, "workshop cost curve")
+	var bonus_data: Dictionary = load("res://core/progress_store.gd").defaults()
+	var plain_data: Dictionary = bonus_data.duplicate(true)
+	var bonus_run = load("res://core/world_eater.gd").new()
+	bonus_run.start(904)
+	bonus_run.apply_workshop([0,0,0,10])
+	bonus_run.score = 5000
+	bonus_run.cancel()
+	bonus_run.settled = false
+	var plain_run = load("res://core/world_eater.gd").new()
+	plain_run.start(904)
+	plain_run.score = 5000
+	plain_run.cancel()
+	plain_run.settled = false
+	var with_bonus: int = int(bonus_run.settle(bonus_data).get("coins",0))
+	var without_bonus: int = int(plain_run.settle(plain_data).get("coins",0))
+	check(with_bonus==roundi(without_bonus*1.6), "salvage scanner raises coin reward")
+	game.data.coins = 1500
+	game.data.eater_workshop = [0,0,0,0]
+	game._open_workshop()
+	game._buy_workshop(0)
+	check(int(game.data.eater_workshop[0])==1 and int(game.data.coins)==0 and game.eater_view.workshop_levels[0]==1, "buying a workshop level spends coins")
+	game._buy_workshop(0)
+	check(int(game.data.eater_workshop[0])==1, "workshop purchase requires coins")
+	game.workshop_dialog.hide()
+	game.last_eater_coins = 700
+	var coins_before: int = int(game.data.coins)
+	game._grant_eater_double()
+	game._grant_eater_double()
+	check(int(game.data.coins)==coins_before+700, "double reward grants exactly once")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

@@ -3,6 +3,9 @@ extends Control
 signal closed
 signal round_ended
 signal fullscreen_requested
+signal workshop_requested
+signal double_requested
+const Ads = preload("res://core/ads.gd")
 const Rules = preload("res://core/world_eater.gd")
 const Career = preload("res://core/eater_career.gd")
 const Art = preload("res://ui/arcade_art.gd")
@@ -65,6 +68,9 @@ var building_art: Array[Texture2D] = []
 var debris: Array[Dictionary] = []
 var fx_rng := RandomNumberGenerator.new()
 var start_button: Button
+var workshop_button: Button
+var double_button: Button
+var workshop_levels: Array = [0,0,0,0]
 var choice_box: VBoxContainer
 var choice_buttons: Array[Button] = []
 var pointer := -2
@@ -369,6 +375,15 @@ func _ready() -> void:
 	start_button.custom_minimum_size.y = 76
 	start_button.pressed.connect(_start)
 	col.add_child(start_button)
+	double_button = _button("",Color("#ffb52e"))
+	double_button.custom_minimum_size.y = 64
+	double_button.pressed.connect(_double_reward)
+	col.add_child(double_button)
+	double_button.hide()
+	workshop_button = _button("",Color("#2f3f60"))
+	workshop_button.custom_minimum_size.y = 60
+	workshop_button.pressed.connect(func() -> void: workshop_requested.emit())
+	col.add_child(workshop_button)
 	_build_landmarks()
 	_build_forms()
 	_build_enemies()
@@ -772,6 +787,9 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	choice_box.hide()
 	start_button.show()
 	start_button.text = say("START RUN","RUN STARTEN")
+	workshop_button.text = say("WORKSHOP • PERMANENT UPGRADES","WERKSTATT • DAUERHAFTE UPGRADES")
+	workshop_button.show()
+	double_button.hide()
 	pulse_button.hide()
 	dash_button.hide()
 	overdrive_button.hide()
@@ -808,6 +826,9 @@ func _start() -> void:
 	if expert_toggle.button_pressed:
 		run.apply_expert(career)
 	run.apply_loadout(loadout_picker.selected,career)
+	run.apply_workshop(workshop_levels)
+	workshop_button.hide()
+	double_button.hide()
 	field.show()
 	result_card.hide()
 	choice_box.hide()
@@ -930,7 +951,9 @@ func _process(delta: float) -> void:
 		_refresh()
 		hud_refresh_left = HUD_INTERVAL
 	field.queue_redraw()
-	if run.choosing:
+	if run.revive_offer:
+		_show_revive()
+	elif run.choosing:
 		_show_choices()
 	elif not run.running:
 		_finish()
@@ -1053,6 +1076,7 @@ func _show_choices() -> void:
 	var german_names := ["Plasma-Fächer • 3 Ziele","Kettenblitz • springt zwischen Zielen","Schwere Munition • +12 Schaden","Reparatur • +40 LP","Turbo • +Tempo","Impuls sofort laden","Orbit-Klingen • Nahbereich","Raketen • Flächenschaden","FUSION: Ionensturm\n4 Ziele • 3 Blitzsprünge","FUSION: Belagerungsraketen\nGrößere Explosionen • Gebäudebonus","FUSION: Klingenzyklon\nSchnellere Klingen • größerer Radius","FUSION: Plasma-Halo\nZusätzlicher Schadensring","FUSION: Donnerraketen\nBis zu 3 Ziele außerhalb der Explosion","FUSION: Orbitalsalve\nRaketen erzeugen zweite Druckwelle","Impulsreaktor • 5s • 115 Schaden • größerer Radius","Sprintmodul • 2,5s Abklingzeit"]
 	var english_names := ["Plasma spread • 3 targets","Chain lightning • jumps between targets","Heavy rounds • +12 damage","Repair • +40 HP","Turbo • faster movement","Recharge pulse now","Orbit blades • close range","Rockets • splash damage","FUSION: Ion storm\n4 targets • 3 chain jumps","FUSION: Siege rockets\nLarger blasts • structure bonus","FUSION: Blade cyclone\nFaster blades • wider radius","FUSION: Plasma halo\nExtra outer damage ring","FUSION: Thunder rockets\nUp to 3 targets outside the blast","FUSION: Orbital salvo\nRockets trigger a second shockwave","Pulse reactor • 5s • 115 damage • larger radius","Dash module • 2.5s cooldown"]
 	var icons := ["plasma","lightning","critical","repair","exhaust","pulse","orbit","rocket","lightning","rocket","orbit","plasma","lightning","shockwave","pulse","exhaust"]
+	choice_buttons[2].show()
 	for i in range(3):
 		var id: int = run.offers[i]
 		choice_buttons[i].text = german_names[id] if german else english_names[id]
@@ -1062,7 +1086,66 @@ func _show_choices() -> void:
 		choice_buttons[i].add_theme_font_size_override("font_size",22)
 	feedback.text = say("Choose one upgrade. Time paused.","Wähle ein Upgrade. Zeit pausiert.")
 
+func _show_revive() -> void:
+	_reset_input()
+	set_process(false)
+	field.show()
+	field.modulate = Color(0.5,0.42,0.45)
+	choice_box.show()
+	pulse_button.hide()
+	dash_button.hide()
+	overdrive_button.hide()
+	choice_heading.text = say("SECOND CHANCE?","ZWEITE CHANCE?")
+	choice_buttons[0].text = say("REVIVE • WATCH AD","WIEDERBELEBEN • WERBUNG")
+	choice_buttons[0].icon = null
+	AtlasSkin.icon(choice_buttons[0],"pulse_icon",56)
+	Art.action(choice_buttons[0],Color("#3fd174"))
+	choice_buttons[1].text = say("NO THANKS","NEIN DANKE")
+	choice_buttons[1].icon = null
+	Art.action(choice_buttons[1],Color("#2f3f60"))
+	choice_buttons[2].hide()
+	feedback.text = say("Optional • you keep your loot either way.","Freiwillig • deine Beute behältst du so oder so.")
+
+func _resume_after_revive() -> void:
+	field.modulate = Color.WHITE
+	choice_box.hide()
+	choice_buttons[2].show()
+	if run.running:
+		pulse_button.show()
+		dash_button.show()
+		overdrive_button.show()
+		feedback.text = say("Back in action!","Zurück im Kampf!")
+	set_process(true)
+
+func _double_reward() -> void:
+	double_button.disabled = true
+	Ads.show_rewarded("double_coins",func(ok: bool) -> void:
+		if ok:
+			double_requested.emit()
+		else:
+			double_button.disabled = false)
+
+func offer_double(coins: int) -> void:
+	if coins<=0:
+		double_button.hide()
+		return
+	double_button.text = say("x2 COINS • WATCH AD (+%d)","x2 MÜNZEN • WERBUNG (+%d)") % coins
+	double_button.disabled = false
+	double_button.show()
+
 func _choose(index: int) -> void:
+	if run.revive_offer:
+		if index==0:
+			Ads.show_rewarded("revive",func(ok: bool) -> void:
+				if ok:
+					run.revive()
+				else:
+					run.decline_revive()
+				_resume_after_revive())
+		else:
+			run.decline_revive()
+			_resume_after_revive()
+		return
 	field.modulate = Color.WHITE
 	if run.expedition_pending:
 		if not run.advance_expedition(index):
@@ -1133,6 +1216,7 @@ func _finish() -> void:
 	loadout_picker.show()
 	_refresh_expert()
 	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
+	workshop_button.show()
 	status.text = say("SURVIVAL COMPLETE!","ÜBERLEBEN GESCHAFFT!") if run.survival and run.won else say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
 	if not result_sent:
 		result_sent = true

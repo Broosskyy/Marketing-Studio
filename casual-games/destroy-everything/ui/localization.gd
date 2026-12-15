@@ -206,6 +206,7 @@ const GERMAN = {
 	"BOSS WEAK POINTS": "BOSS-SCHWACHSTELLEN",
 	"%d s  •  SCORE %d  •  COMBO x%d": "%d s • PUNKTE %d • KOMBO x%d",
 	"PLAY AGAIN": "NOCH EINMAL",
+	"Workshop": "Werkstatt",
 	"▶  PLAY": "▶  SPIELEN",
 	"BOSS DEFEATED!": "BOSS BESIEGT!",
 	"TIME UP!": "ZEIT ABGELAUFEN!",

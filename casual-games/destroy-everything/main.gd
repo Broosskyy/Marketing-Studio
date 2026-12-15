@@ -104,6 +104,10 @@ var hero_button: Button
 var hero_art: Texture2D
 const Art = preload("res://ui/arcade_art.gd")
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
+const EaterRules = preload("res://core/world_eater.gd")
+var workshop_dialog: AcceptDialog
+var workshop_rows: VBoxContainer
+var last_eater_coins := 0
 const Tile = preload("res://ui/object_tile.gd")
 const Localization = preload("res://ui/localization.gd")
 const DAILY_LABELS = ["Smash 30 objects", "Clear 3 stages", "Use 3 special attacks"]
@@ -2055,6 +2059,8 @@ func _build_eater() -> void:
 	eater_view.closed.connect(_show_menu)
 	eater_view.fullscreen_requested.connect(_toggle_fullscreen)
 	eater_view.round_ended.connect(_settle_eater)
+	eater_view.workshop_requested.connect(_open_workshop)
+	eater_view.double_requested.connect(_grant_eater_double)
 	eater_view.hide()
 
 func _open_online() -> void:
@@ -2080,6 +2086,7 @@ func _open_eater() -> void:
 	eater_view.survival_wins = int(data.survival_wins)
 	eater_view.survival_boss_best = int(data.survival_boss_best)
 	eater_view.set_career(data.eater_career)
+	eater_view.workshop_levels = data.eater_workshop.duplicate()
 	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
 
 func _settle_eater() -> void:
@@ -2113,6 +2120,89 @@ func _settle_eater() -> void:
 	for id in reward.unlocks:
 		message += "\n"+("Freigeschaltet: "+Career.KIT_NAMES_DE[id] if data.language=="de" else "Unlocked: "+Career.KIT_NAMES[id])
 	eater_view.report(message,int(data.eater_best),int(data.eater_wins))
+	last_eater_coins = int(reward.coins)
+	eater_view.offer_double(last_eater_coins)
+	_refresh()
+
+# Rewarded double: grants the coins of the last settled run exactly once.
+func _grant_eater_double() -> void:
+	if last_eater_coins<=0:
+		return
+	var amount := last_eater_coins
+	last_eater_coins = 0
+	data.coins = mini(1000000000000,int(data.coins)+amount)
+	Store.save_state(data)
+	eater_view.double_button.hide()
+	eater_view.feedback.text = tr("+%d coins") % amount if data.language!="de" else "+%d Münzen" % amount
+	_refresh()
+
+func _open_workshop() -> void:
+	if not is_instance_valid(workshop_dialog):
+		workshop_dialog = AcceptDialog.new()
+		workshop_dialog.title = tr("Workshop")
+		workshop_dialog.ok_button_text = tr("Close")
+		add_child(workshop_dialog)
+		_style_dialog(workshop_dialog)
+		workshop_rows = VBoxContainer.new()
+		workshop_rows.add_theme_constant_override("separation",10)
+		workshop_dialog.add_child(workshop_rows)
+	_refresh_workshop()
+	_popup(workshop_dialog,Vector2i(560,620))
+
+func _refresh_workshop() -> void:
+	for child in workshop_rows.get_children():
+		child.queue_free()
+	var german: bool = data.language=="de"
+	var wallet := _label(("%s Münzen" if german else "%s coins") % _short_number(int(data.coins)),26)
+	wallet.add_theme_color_override("font_color",Color("#ffd37c"))
+	workshop_rows.add_child(wallet)
+	var names: Array = EaterRules.WORKSHOP_NAMES_DE if german else EaterRules.WORKSHOP_NAMES
+	for i in range(4):
+		var level: int = int(data.eater_workshop[i])
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel",AtlasSkin.card(Color("#1a2640"),Color("#2c3d5f"),16))
+		workshop_rows.add_child(row)
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation",10)
+		row.add_child(line)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(info)
+		var title := _label(String(names[i]),19)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		info.add_child(title)
+		var bar := ProgressBar.new()
+		bar.max_value = EaterRules.WORKSHOP_MAX
+		bar.value = level
+		bar.show_percentage = false
+		bar.custom_minimum_size.y = 12
+		bar.add_theme_stylebox_override("background",AtlasSkin.card(Color("#0e1524"),Color("#0e1524"),6))
+		bar.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("energy_fill",null))
+		info.add_child(bar)
+		var buy: Button
+		if level>=EaterRules.WORKSHOP_MAX:
+			buy = _button("MAX",func() -> void: pass)
+			buy.disabled = true
+		else:
+			var cost: int = EaterRules.workshop_cost(level)
+			buy = _button(_short_number(cost),_buy_workshop.bind(i))
+			buy.disabled = int(data.coins)<cost
+			Art.action(buy,Color("#3fd174"))
+		buy.custom_minimum_size = Vector2(130,60)
+		line.add_child(buy)
+
+func _buy_workshop(id: int) -> void:
+	var level: int = int(data.eater_workshop[id])
+	if level>=EaterRules.WORKSHOP_MAX:
+		return
+	var cost: int = EaterRules.workshop_cost(level)
+	if int(data.coins)<cost:
+		return
+	data.coins = int(data.coins)-cost
+	data.eater_workshop[id] = level+1
+	Store.save_state(data)
+	eater_view.workshop_levels = data.eater_workshop.duplicate()
+	_refresh_workshop()
 	_refresh()
 
 func _build_rush() -> void:
@@ -2439,8 +2529,14 @@ func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
 
 func _style_dialog(dialog: AcceptDialog) -> void:
 	var panel := AtlasSkin.frame("popup",Art.panel(Color("#142337"), Color("#7799b5"), 15, 2))
-	dialog.add_theme_stylebox_override("embedded_border", panel)
-	dialog.add_theme_stylebox_override("embedded_unfocused_border", panel)
+	# The window border must also cover the title bar, otherwise underlying UI shows through.
+	var border: StyleBoxFlat = AtlasSkin.card(Color("#121b2e"),Color("#2a3a5c"),26).duplicate()
+	border.expand_margin_top = 48
+	border.expand_margin_left = 6
+	border.expand_margin_right = 6
+	border.expand_margin_bottom = 6
+	dialog.add_theme_stylebox_override("embedded_border", border)
+	dialog.add_theme_stylebox_override("embedded_unfocused_border", border)
 	dialog.add_theme_stylebox_override("panel", panel)
 	dialog.add_theme_color_override("title_color", Color("#ffe39a"))
 	dialog.add_theme_color_override("font_color", Color("#eef4fa"))

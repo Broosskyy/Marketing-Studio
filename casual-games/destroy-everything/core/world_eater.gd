@@ -122,6 +122,15 @@ var running := false
 var won := false
 var boss_spawned := false
 var settled := false
+# One second chance per run (offered after an opt-in rewarded ad; declining loses nothing).
+var revive_available := true
+var revive_offer := false
+# Permanent workshop levels bought with coins between runs.
+const WORKSHOP_NAMES = ["Weapon core • +5% damage", "Servo motors • +3% speed", "Reactor core • +8 start energy", "Salvage scanner • +6% coins"]
+const WORKSHOP_NAMES_DE = ["Waffenkern • +5% Schaden", "Servomotoren • +3% Tempo", "Reaktorkern • +8 Startenergie", "Bergungsscanner • +6% Münzen"]
+const WORKSHOP_MAX = 10
+var coin_bonus := 0.0
+var workshop_applied := false
 var actors: Array[Dictionary] = []
 var events: Array[Dictionary] = []
 const UPGRADES = ["Plasma spread", "Chain lightning", "Heavy rounds", "Repair +40 HP", "Turbo engine", "Pulse recharge"]
@@ -145,6 +154,10 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	expedition_destroyed = 0
 	loadout = 0
 	loadout_applied = false
+	revive_available = true
+	revive_offer = false
+	coin_bonus = 0.0
+	workshop_applied = false
 	expert = false
 	repair_used = 0
 	repair_pads.clear()
@@ -1091,7 +1104,7 @@ func pulse() -> bool:
 func tick(delta: float, direction: Vector2) -> void:
 	# Bounded substeps preserve movement, cooldowns and collisions on slower devices.
 	var remaining := clampf(delta,0.0,0.25)
-	while remaining>0.00001 and running and not choosing:
+	while remaining>0.00001 and running and not choosing and not revive_offer:
 		var step := minf(remaining,0.05)
 		_step(step,direction)
 		remaining -= step
@@ -1163,6 +1176,9 @@ func _step(dt: float, direction: Vector2) -> void:
 		if float(actors[i].hp) <= 0:
 			_kill(i)
 	if hp <= 0:
+		if revive_available and not survival:
+			revive_offer = true
+			return
 		won = false
 		expedition_pending = false
 		running = false
@@ -1234,6 +1250,45 @@ func choose(index: int) -> bool:
 	choosing = false
 	return true
 
+func revive() -> bool:
+	if not revive_offer:
+		return false
+	revive_offer = false
+	revive_available = false
+	hp = 70.0
+	energy = 100
+	# Shove nearby enemies away and give a short dash of invulnerability-like breathing room.
+	for a in actors:
+		if int(a.kind)==1:
+			var away: Vector2 = Vector2(a.p)-pos
+			a.p = (pos+away.normalized()*maxf(away.length(),320.0)).clamp(Vector2(40,40),map_size-Vector2(40,40))
+	_event(pos,220,2,Vector2.ZERO,"pulse")
+	return true
+
+func decline_revive() -> void:
+	if not revive_offer:
+		return
+	revive_offer = false
+	revive_available = false
+	won = false
+	expedition_pending = false
+	running = false
+
+static func workshop_cost(level: int) -> int:
+	return roundi(1500.0*pow(1.6,level))
+
+func apply_workshop(levels: Array) -> void:
+	if not running or elapsed>0.0 or workshop_applied:
+		return
+	workshop_applied = true
+	var lv: Array[int] = []
+	for i in range(4):
+		lv.append(clampi(int(levels[i]) if i<levels.size() else 0,0,WORKSHOP_MAX))
+	damage *= 1.0+0.05*float(lv[0])
+	speed *= 1.0+0.03*float(lv[1])
+	energy = mini(100,energy+8*lv[2])
+	coin_bonus = 0.06*float(lv[3])
+
 func cancel() -> void:
 	expedition_pending = false
 	running = false
@@ -1263,6 +1318,7 @@ func settle(data: Dictionary) -> Dictionary:
 	if expert:
 		coins = mini(13000,roundi(coins*1.3))
 		xp = mini(455,roundi(xp*1.3))
+	coins = roundi(coins*(1.0+coin_bonus))
 	var before_coins := int(data.coins)
 	data.coins = mini(1000000000000,before_coins+coins)
 	Hero.earn(data.hero,xp,chest)
