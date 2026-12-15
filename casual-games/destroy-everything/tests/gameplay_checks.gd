@@ -1719,6 +1719,11 @@ func _run() -> void:
 	check(game.online_view.visible and not game.menu_layer.visible,"online screen opens")
 	game.online_view._back()
 	check(game.menu_layer.visible and not game.online_view.visible,"online back navigation")
+	check(game.online_view.hp_bars.size()==2 and game.online_view.move_buttons.size()==3,"PvP health and action controls")
+	check(game.online_view.poll.wait_time==3.0 and game.online_view.member_id!=null,"online polling and guild role panel")
+	game.online_view.token=""
+	game.online_view._set_busy(false)
+	check(game.online_view.move_buttons[0].disabled,"PvP action disabled without session")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

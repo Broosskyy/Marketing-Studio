@@ -17,6 +17,10 @@ var actions: Array[Button] = []
 var tabs: Array[Button] = []
 var pages: Array[VBoxContainer] = []
 var current_page := 0
+var poll: Timer
+var hp_bars: Array[ProgressBar] = []
+var move_buttons: Array[Button] = []
+var member_id: LineEdit
 
 func say(en: String,de: String) -> String:
 	return de if german else en
@@ -89,20 +93,35 @@ func _ready() -> void:
 	_button(pages[0],"SIGN IN","ANMELDEN",_auth.bind("/login"))
 	_button(pages[0],"PROFILE","PROFIL",_send.bind("/me",{},false))
 	_button(pages[0],"SIGN OUT","ABMELDEN",_send.bind("/logout",{},true))
+	_button(pages[1],"SEASON RANKING","SAISONRANGLISTE",_send.bind("/ranked",{},false))
 	_button(pages[1],"REFRESH RANKINGS","RANGLISTEN AKTUALISIEREN",_send.bind("/leaderboards",{},false))
 	guild_name=_make_input(pages[2],"Guild / Gildenname")
 	_button(pages[2],"CREATE GUILD","GILDE GRÜNDEN",_create_guild)
 	guild_id=_make_input(pages[2],"Guild ID / Gilden-ID")
 	_button(pages[2],"JOIN GUILD","GILDE BEITRETEN",_join_guild)
 	_button(pages[2],"LIST GUILDS","GILDEN ANZEIGEN",_send.bind("/guilds",{},false))
+	_button(pages[2],"MY GUILD ROSTER","MEINE MITGLIEDER",_send.bind("/guild/roster",{},false))
+	member_id=_make_input(pages[2],"Player ID / Spieler-ID")
+	var roles := HBoxContainer.new()
+	pages[2].add_child(roles)
+	_button(roles,"PROMOTE","BEFÖRDERN",_guild_role.bind("promote"))
+	_button(roles,"DEMOTE","ABSTUFEN",_guild_role.bind("demote"))
+	_button(roles,"KICK","ENTFERNEN",_guild_role.bind("kick"))
 	_button(pages[2],"LEAVE GUILD","GILDE VERLASSEN",_send.bind("/guild/leave",{},true))
 	_button(pages[3],"FIND OPPONENT","GEGNER SUCHEN",_send.bind("/match/find",{},true))
 	_button(pages[3],"REFRESH MATCH","MATCH AKTUALISIEREN",_send.bind("/match/current",{},false))
+	for i in range(2):
+		var bar:=ProgressBar.new()
+		bar.max_value=100
+		bar.custom_minimum_size.y=26
+		bar.show_percentage=true
+		pages[3].add_child(bar)
+		hp_bars.append(bar)
 	var moves := HBoxContainer.new()
 	pages[3].add_child(moves)
-	_button(moves,"ATTACK","ANGRIFF",_move.bind("attack"))
-	_button(moves,"GUARD","BLOCK",_move.bind("guard"))
-	_button(moves,"CHARGE","LADEN",_move.bind("charge"))
+	move_buttons.append(_button(moves,"ATTACK","ANGRIFF",_move.bind("attack")))
+	move_buttons.append(_button(moves,"GUARD","BLOCK",_move.bind("guard")))
+	move_buttons.append(_button(moves,"CHARGE","LADEN",_move.bind("charge")))
 	_button(pages[3],"CLAIM TIMEOUT","ZEITLIMIT PRÜFEN",_match_command.bind("/match/timeout"))
 	_button(pages[3],"LEAVE / FORFEIT","VERLASSEN / AUFGEBEN",_match_command.bind("/match/leave"))
 	output=_label("",18)
@@ -114,7 +133,13 @@ func _ready() -> void:
 	request.body_size_limit=65536
 	add_child(request)
 	request.request_completed.connect(_completed)
+	poll=Timer.new()
+	poll.wait_time=3.0
+	add_child(poll)
+	poll.timeout.connect(_poll_match)
+	poll.start()
 	_select_page(0)
+	_set_busy(false)
 
 func open(language: String) -> void:
 	german=language=="de"
@@ -148,6 +173,18 @@ func _endpoint_changed(_value: String) -> void:
 func _set_busy(busy: bool) -> void:
 	for button in actions:
 		button.disabled=busy
+	for button in move_buttons:
+		button.disabled=busy or token.is_empty() or match_data.get("status","")!="active" or match_data.get("you",-1)!=match_data.get("next",-2)
+
+func _poll_match() -> void:
+	if visible and current_page==3 and not token.is_empty() and active_path.is_empty() and match_data.get("status","") in ["waiting","active"]:
+		_send("/match/current",{},false)
+
+func _guild_role(action: String) -> void:
+	if not member_id.text.is_valid_int():
+		status.text=say("Enter a player ID","Spieler-ID eingeben")
+		return
+	_send("/guild/"+action,{"player":member_id.text.to_int()},true)
 
 func _auth(path: String) -> void:
 	var payload: Dictionary={"name":username.text.strip_edges(),"password":password.text}
@@ -209,6 +246,8 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 		status.text=str(raw.get("error","HTTP "+str(code)))
 		if code==401:
 			token=""
+			match_data.clear()
+			_set_busy(false)
 		return
 	status.text=say("Updated","Aktualisiert")
 	if raw.has("token"):
@@ -217,9 +256,13 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 	elif path=="/logout":
 		token=""
 		match_data.clear()
+		_set_busy(false)
 		output.text=""
 	elif raw.has("match"):
 		match_data=raw.match if raw.match is Dictionary else {}
+		_set_busy(false)
+		for i in range(hp_bars.size()):
+			hp_bars[i].value=float(match_data.get("hp_a" if i==0 else "hp_b",0))
 		if match_data.is_empty():
 			output.text=say("No match","Kein Match")
 			return
@@ -229,6 +272,20 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 	elif raw.has("player"):
 		var player: Dictionary=raw.player
 		output.text="%s • %d W / %d L\n%s: %s" % [player.name,int(player.wins),int(player.losses),say("Guild","Gilde"),raw.guild.name if raw.guild is Dictionary else "—"]
+		if raw.has("rank"):
+			output.text+="\n%s • %s • %d ELO" % [raw.season,raw.rank.league,int(raw.rank.rating)]
+	elif raw.has("ranked"):
+		var ranked_lines:=PackedStringArray([say("SEASON ","SAISON ")+str(raw.season)])
+		var rank:=0
+		for player in raw.ranked:
+			rank+=1
+			ranked_lines.append("%d. %s • %d ELO • %s" % [rank,player.name,int(player.rating),player.league])
+		output.text="\n".join(ranked_lines)
+	elif raw.has("roster"):
+		var roster_lines:=PackedStringArray([str(raw.guild.name)])
+		for member in raw.roster:
+			roster_lines.append("#%d • %s • %s • %d W" % [int(member.id),member.name,member.role,int(member.wins)])
+		output.text="\n".join(roster_lines)
 	elif raw.has("guilds"):
 		var lines:=PackedStringArray()
 		if raw.has("players"):
