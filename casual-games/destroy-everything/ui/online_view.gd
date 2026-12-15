@@ -41,7 +41,7 @@ func _button(parent: Container,en: String,de: String,callback: Callable) -> Butt
 	actions.append(button)
 	return button
 
-func _input(parent: Container,hint: String,secret: bool=false) -> LineEdit:
+func _make_input(parent: Container,hint: String,secret: bool=false) -> LineEdit:
 	var field := LineEdit.new()
 	field.placeholder_text=hint
 	field.secret=secret
@@ -70,7 +70,7 @@ func _ready() -> void:
 	column.add_child(_label("DESTROY EVERYTHING • ONLINE",25))
 	status=_label("",17)
 	column.add_child(status)
-	endpoint=_input(column,"https://your-online-server.example")
+	endpoint=_make_input(column,"https://your-online-server.example")
 	endpoint.text=String(ProjectSettings.get_setting("destroy_online/base_url",""))
 	endpoint.text_changed.connect(_endpoint_changed)
 	var nav := GridContainer.new()
@@ -83,16 +83,16 @@ func _ready() -> void:
 		page.add_theme_constant_override("separation",8)
 		column.add_child(page)
 		pages.append(page)
-	username=_input(pages[0],"Name (3–20)")
-	password=_input(pages[0],"Password / Passwort (10+)",true)
+	username=_make_input(pages[0],"Name (3–20)")
+	password=_make_input(pages[0],"Password / Passwort (10+)",true)
 	_button(pages[0],"REGISTER","REGISTRIEREN",_auth.bind("/register"))
 	_button(pages[0],"SIGN IN","ANMELDEN",_auth.bind("/login"))
 	_button(pages[0],"PROFILE","PROFIL",_send.bind("/me",{},false))
 	_button(pages[0],"SIGN OUT","ABMELDEN",_send.bind("/logout",{},true))
 	_button(pages[1],"REFRESH RANKINGS","RANGLISTEN AKTUALISIEREN",_send.bind("/leaderboards",{},false))
-	guild_name=_input(pages[2],"Guild / Gildenname")
+	guild_name=_make_input(pages[2],"Guild / Gildenname")
 	_button(pages[2],"CREATE GUILD","GILDE GRÜNDEN",_create_guild)
-	guild_id=_input(pages[2],"Guild ID / Gilden-ID")
+	guild_id=_make_input(pages[2],"Guild ID / Gilden-ID")
 	_button(pages[2],"JOIN GUILD","GILDE BEITRETEN",_join_guild)
 	_button(pages[2],"LIST GUILDS","GILDEN ANZEIGEN",_send.bind("/guilds",{},false))
 	_button(pages[2],"LEAVE GUILD","GILDE VERLASSEN",_send.bind("/guild/leave",{},true))
