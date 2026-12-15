@@ -29,7 +29,7 @@ Die Blätter werden nicht an festen Linien geschnitten. Jedes Objekt wird anhand
 Lieferung weicht vom Plan ab: Variante angeben, z. B. `python3 tools/asset_pipeline.py wave 1 --spec geliefert` (liest `docs/assets/welle_01_geliefert.json`).
 
 ## Tests
-- `python3 -m unittest tools/test_asset_pipeline.py` (7 Tests): Spezifikation vollständig (10 Blätter, alle Pflichtfelder, eindeutige Namen); transparentes Blatt; Magenta-Blatt; leere Zelle wird abgelehnt; Randberührung warnt; vorhandene Manifest-Einträge bleiben erhalten; uneinheitlicher Hintergrund wird abgelehnt.
+- `python3 -m unittest tools/test_asset_pipeline.py` (10 Tests): Spezifikation vollständig (10 Blätter, alle Pflichtfelder, eindeutige Namen); Lieferungs-Zuordnung eindeutig; transparentes Blatt; Magenta-Blatt; leere Zelle wird abgelehnt; Randberührung warnt; Objekte über Rasterlinien bleiben ganz; vorhandene Manifest-Einträge bleiben erhalten; uneinheitlicher Hintergrund wird abgelehnt.
 - Godot `tests/gameplay_checks.gd`: Jeder Manifest-Eintrag lädt und ist quadratisch; unbekannte Schlüssel fallen auf die bisherige Grafik zurück; Sprite-Tests akzeptieren das Manifest und prüfen weiter, dass das Original vorhanden ist.
 - `python3 tools/asset_pipeline.py check`: Manifest gegen die Dateien prüfen.
 
