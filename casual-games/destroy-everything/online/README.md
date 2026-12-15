@@ -1,0 +1,7 @@
+# Destroy Everything online prototype
+Separate service; never uses Loot Launch accounts, database, or infrastructure.
+Run locally: `python3 server.py --db destroy-online.sqlite3 --port 8080`.
+Use the Online tab and `http://127.0.0.1:8080` for local native testing. Browser builds require an HTTPS endpoint with exact allowed origins configured through DESTROY_ORIGINS (comma separated). Passwords are hashed with scrypt; bearer sessions expire after 24 hours and are not saved by the client. Never reuse a Loot Launch password for testing.
+Features: account registration/login/logout, public player and guild rankings, open guild membership (30 players maximum, ownership transfer), matchmaking, server-authoritative asynchronous turn-based 1v1 with attack/guard/charge, timeouts and forfeits. All rankings derive from server match results, never from local Classic or World Eater saves. Guild ranking sums current members' lifetime PvP wins, not a separate guild-war ranking.
+Prototype only: no internet hosting provisioned, email/account recovery, moderation, persistent rate limiting, TLS termination, backups or real-time simulation. Before public deployment configure TLS, reverse proxy request/auth rate limits and connection limits, persistent storage, backups, monitoring and abuse protections. SQLite supports one service instance; a multi-instance deployment needs a shared database and concurrency tests. No real-time PvP, co-op or cross-device local progression sync yet.
+Tests: `python3 -m unittest -v test_server`.

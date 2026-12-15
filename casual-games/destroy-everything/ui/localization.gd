@@ -491,6 +491,8 @@ const GERMAN = {
 	"Mode victories": "Modus-Siege",
 	"Settings • V0.85": "Einstellungen • V0.85",
 	"V0.85  •  Local test  •  Purchases disabled": "V0.85 • Lokaler Test • Käufe deaktiviert",
+	"Settings • V0.90": "Einstellungen • V0.90",
+	"V0.90  •  Local test  •  Purchases disabled": "V0.90 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:
