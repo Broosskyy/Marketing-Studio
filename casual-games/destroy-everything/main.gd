@@ -567,6 +567,9 @@ func _ready() -> void:
 	online_view.closed.connect(_show_menu)
 	online_view.hide()
 	_show_menu()
+	# First launch: drop new players straight into the core mode instead of a menu wall.
+	if int(data.eater_wins)==0 and int(data.eater_best)==0 and DisplayServer.get_name()!="headless":
+		_open_eater.call_deferred()
 
 func _build_menu() -> void:
 	menu_layer = ScrollContainer.new()
@@ -622,6 +625,23 @@ func _build_menu() -> void:
 	menu_modes.columns = 2
 	menu_modes.add_theme_constant_override("h_separation",8)
 	menu_modes.add_theme_constant_override("v_separation",8)
+	var hero_row := HBoxContainer.new()
+	hero_row.add_theme_constant_override("separation",8)
+	menu_feature.add_child(hero_row)
+	var play_main := _button("▶  PLAY",_open_eater)
+	play_main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	play_main.size_flags_stretch_ratio = 1.6
+	play_main.custom_minimum_size.y = 88
+	play_main.add_theme_font_size_override("font_size",32)
+	Art.action(play_main,Color("#6ed18d"))
+	hero_row.add_child(play_main)
+	var online_main := _button("ONLINE",_open_online)
+	online_main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	online_main.custom_minimum_size.y = 88
+	online_main.add_theme_font_size_override("font_size",24)
+	Art.action(online_main,Color("#de8075"))
+	AtlasSkin.icon(online_main,"nav_records",36)
+	hero_row.add_child(online_main)
 	menu_feature.add_child(menu_modes)
 	_add_mode_card("WORLD EATER","5 ARENAS • 6 FUSIONS",AtlasSkin.art("player_mk3",hero_art),Color("#6ed18d"),_open_eater)
 	_add_mode_card("CLASSIC","SMASH • UPGRADE • PRESTIGE",weapon_icons[2],Color("#65bdf4"),_start_play)
