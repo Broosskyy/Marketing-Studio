@@ -75,6 +75,9 @@ var workshop_levels: Array = [0,0,0,0]
 var hitstop_left := 0.0
 var outro_left := -1.0
 var haptics := true
+# Coaching for the first runs: short contextual hints and a glow on the relevant button.
+var coaching := false
+var coach_step := -1
 var choice_box: VBoxContainer
 var choice_buttons: Array[Button] = []
 var pointer := -2
@@ -843,6 +846,8 @@ func _start() -> void:
 	result_sent = false
 	hitstop_left = 0.0
 	outro_left = -1.0
+	coaching = wins==0 and best<3000 and region_picker.selected==0
+	coach_step = -1
 	shake = 0.0
 	damage_flash = 0.0
 	visuals.clear()
@@ -964,6 +969,8 @@ func _process(delta: float) -> void:
 		part.angle += float(part.spin)*delta
 		if float(part.life)<=0:
 			debris.remove_at(i)
+	if coaching:
+		_coach()
 	hud_refresh_left -= delta
 	if hud_refresh_left<=0.0 or run.choosing or not run.running:
 		_refresh()
@@ -984,6 +991,30 @@ func _process(delta: float) -> void:
 				return
 			outro_left = 0.0
 		_finish()
+
+func _coach() -> void:
+	var step := 0
+	if run.boss_spawned:
+		step = 4
+	elif run.energy>=100 and run.overdrive_left<=0.0:
+		step = 3
+	elif run.elapsed>=14.0:
+		step = 2
+	elif run.elapsed>=6.0:
+		step = 1
+	var glow_on: Button = [null,dash_button,pulse_button,overdrive_button,null][step]
+	var pulse := 1.0+0.35*(0.5+0.5*sin(run.elapsed*8.0))
+	for b in [dash_button,pulse_button,overdrive_button]:
+		b.modulate = Color(pulse,pulse,pulse) if b==glow_on else Color.WHITE
+	if step==coach_step:
+		return
+	coach_step = step
+	feedback.text = [
+		say("Drag anywhere to move • smash everything to grow!","Irgendwo ziehen zum Bewegen • zerstöre alles, um zu wachsen!"),
+		say("Tap DASH to ram through enemies","Tippe SPRINT, um Gegner zu rammen"),
+		say("Surrounded? PULSE blasts everything nearby","Umzingelt? IMPULS sprengt alles in der Nähe"),
+		say("Energy full! OVERDRIVE doubles your damage","Energie voll! OVERDRIVE verdoppelt deinen Schaden"),
+		say("BOSS! Dodge the red zones, hit it when it's exposed","BOSS! Weiche roten Zonen aus, triff ihn, wenn er verwundbar ist")][step]
 
 func _buzz(ms: int) -> void:
 	if haptics and not reduced and OS.has_feature("mobile"):
@@ -1214,6 +1245,8 @@ func _choose(index: int) -> void:
 
 func _finish() -> void:
 	set_process(false)
+	for b in [dash_button,pulse_button,overdrive_button]:
+		b.modulate = Color.WHITE
 	_reset_input()
 	boss_hud.hide()
 	boss_bar.hide()

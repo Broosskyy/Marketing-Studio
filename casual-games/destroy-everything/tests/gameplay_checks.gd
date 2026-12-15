@@ -1809,6 +1809,17 @@ func _run() -> void:
 			game.eater_view._process(0.1)
 	check(game.eater_view.result_card.visible and not game.eater_view.is_processing(), "outro ends in result screen")
 	game.eater_view._leave()
+	game.eater_view.wins = 0
+	game.eater_view.best = 0
+	game.eater_view.region_picker.selected = 0
+	game.eater_view._start()
+	game.eater_view.run.elapsed = 7.0
+	game.eater_view._coach()
+	check(game.eater_view.coaching and game.eater_view.coach_step==1 and game.eater_view.dash_button.modulate!=Color.WHITE, "first run coaches dash with glowing button")
+	game.eater_view.wins = 3
+	game.eater_view._start()
+	check(not game.eater_view.coaching, "experienced players get no coaching")
+	game.eater_view._leave()
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
