@@ -1,0 +1,81 @@
+import os,tempfile,unittest
+from server import Game,APIError
+class OnlineTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.game=Game(os.path.join(self.tmp.name,"test.db"))
+        self.now=2000000
+        self.a=self.post("/register",{"name":"Alice","password":"correct-password"})["token"]
+        self.b=self.post("/register",{"name":"Bobby","password":"another-password"})["token"]
+    def tearDown(self): self.tmp.cleanup()
+    def post(self,path,body,token=""): return self.game.dispatch("POST",path,body,token,self.now)
+    def get(self,path,token=""): return self.game.dispatch("GET",path,token=token,now=self.now)
+    def test_auth(self):
+        with self.assertRaises(APIError): self.get("/me")
+        with self.assertRaises(APIError): self.post("/login",{"name":"Alice","password":"wrong-password"})
+        token=self.post("/login",{"name":"alice","password":"correct-password"})["token"]
+        self.assertEqual(self.get("/me",token)["player"]["name"],"Alice")
+        self.post("/logout",{},token)
+        with self.assertRaises(APIError): self.get("/me",token)
+        self.now+=86401
+        with self.assertRaises(APIError): self.get("/me",self.a)
+    def test_guilds(self):
+        gid=self.post("/guild/create",{"name":"Forge Team"},self.a)["guild_id"]
+        self.post("/guild/join",{"id":gid},self.b)
+        self.assertEqual(self.get("/guilds",self.b)["guilds"][0]["members"],2)
+        with self.assertRaises(APIError): self.post("/guild/create",{"name":"Other"},self.b)
+        self.post("/guild/leave",{},self.a)
+        self.assertEqual(self.get("/me",self.b)["guild"]["owner"],self.get("/me",self.b)["player"]["id"])
+        self.post("/guild/leave",{},self.b)
+        self.assertEqual(self.get("/guilds",self.b)["guilds"],[])
+    def match(self):
+        waiting=self.post("/match/find",{},self.a)["match"]
+        self.assertEqual(waiting["status"],"waiting")
+        active=self.post("/match/find",{},self.b)["match"]
+        self.assertEqual(waiting["id"],active["id"])
+        return active
+    def test_match(self):
+        m=self.match()
+        aid=self.get("/me",self.a)["player"]["id"]
+        auth={aid:self.a,self.get("/me",self.b)["player"]["id"]:self.b}
+        self.assertEqual(self.post("/match/find",{},self.a)["match"]["id"],m["id"])
+        wrong=self.b if auth[m["next"]]==self.a else self.a
+        with self.assertRaises(APIError): self.post("/match/action",{"id":m["id"],"turn":m["turn"],"action":"attack"},wrong)
+        for i in range(12):
+            if m["status"]!="active": break
+            actor=auth[m["next"]]
+            request={"id":m["id"],"turn":m["turn"],"action":"attack","damage":999999}
+            m=self.post("/match/action",request,actor)["match"]
+            with self.assertRaises(APIError): self.post("/match/action",request,actor)
+        self.assertEqual(m["status"],"done")
+        leaders=self.get("/leaderboards")["players"]
+        self.assertEqual(leaders[0]["wins"],1)
+        self.assertEqual(sum(p["wins"] for p in leaders),1)
+        self.assertEqual(sum(p["losses"] for p in leaders),1)
+        self.assertEqual(leaders[0]["points"],3)
+    def test_timeout(self):
+        m=self.match()
+        aid=self.get("/me",self.a)["player"]["id"]
+        winner=self.b if m["next"]==aid else self.a
+        with self.assertRaises(APIError): self.post("/match/timeout",{"id":m["id"]},winner)
+        self.now+=90
+        self.assertEqual(self.post("/match/timeout",{"id":m["id"]},winner)["match"]["status"],"done")
+        self.assertEqual(self.get("/leaderboards")["players"][0]["wins"],1)
+    def test_guard_charge_and_forfeit(self):
+        m=self.match()
+        aid=self.get("/me",self.a)["player"]["id"]
+        first=self.a if m["next"]==aid else self.b
+        second=self.b if first==self.a else self.a
+        m=self.post("/match/action",{"id":m["id"],"turn":m["turn"],"action":"guard"},first)["match"]
+        m=self.post("/match/action",{"id":m["id"],"turn":m["turn"],"action":"charge"},second)["match"]
+        m=self.post("/match/action",{"id":m["id"],"turn":m["turn"],"action":"charge"},first)["match"]
+        m=self.post("/match/action",{"id":m["id"],"turn":m["turn"],"action":"attack"},second)["match"]
+        self.assertEqual(min(m["hp_a"],m["hp_b"]),87)
+        self.assertEqual(self.post("/match/leave",{"id":m["id"]},first)["match"]["status"],"done")
+    def test_queue_expiry(self):
+        old=self.post("/match/find",{},self.a)["match"]
+        self.now+=301
+        new=self.post("/match/find",{},self.b)["match"]
+        self.assertNotEqual(old["id"],new["id"])
+        self.assertEqual(new["status"],"waiting")
+if __name__=="__main__": unittest.main()

@@ -1,0 +1,21 @@
+name: Destroy Everything online backend checks
+on:
+  push:
+    branches:
+      - main
+      - feature/destroy-everything-v090
+    paths:
+      - 'casual-games/destroy-everything/online/**'
+      - '.github/workflows/destroy-everything-online.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: casual-games/destroy-everything/online
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest -v test_server

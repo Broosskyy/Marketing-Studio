@@ -1,0 +1,253 @@
+extends Control
+signal closed
+var request: HTTPRequest
+var endpoint: LineEdit
+var username: LineEdit
+var password: LineEdit
+var guild_name: LineEdit
+var guild_id: LineEdit
+var output: Label
+var status: Label
+var token := ""
+var connected_base := ""
+var active_path := ""
+var match_data: Dictionary = {}
+var german := false
+var actions: Array[Button] = []
+var tabs: Array[Button] = []
+var pages: Array[VBoxContainer] = []
+var current_page := 0
+
+func say(en: String,de: String) -> String:
+	return de if german else en
+
+func _label(value: String,points: int=20) -> Label:
+	var label := Label.new()
+	label.text=value
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size",points)
+	return label
+
+func _button(parent: Container,en: String,de: String,callback: Callable) -> Button:
+	var button := Button.new()
+	button.text=en
+	button.set_meta("en",en)
+	button.set_meta("de",de)
+	button.custom_minimum_size.y=54
+	button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size",18)
+	button.pressed.connect(callback)
+	parent.add_child(button)
+	actions.append(button)
+	return button
+
+func _make_input(parent: Container,hint: String,secret: bool=false) -> LineEdit:
+	var field := LineEdit.new()
+	field.placeholder_text=hint
+	field.secret=secret
+	field.custom_minimum_size.y=52
+	field.add_theme_font_size_override("font_size",19)
+	parent.add_child(field)
+	return field
+
+func _ready() -> void:
+	var bg := ColorRect.new()
+	bg.color=Color("#101b2c")
+	add_child(bg)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var scroll := ScrollContainer.new()
+	add_child(scroll)
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	for side in ["top","bottom","left","right"]:
+		margin.add_theme_constant_override("margin_"+side,14)
+	scroll.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",10)
+	margin.add_child(column)
+	column.add_child(_label("DESTROY EVERYTHING • ONLINE",25))
+	status=_label("",17)
+	column.add_child(status)
+	endpoint=_make_input(column,"https://your-online-server.example")
+	endpoint.text=String(ProjectSettings.get_setting("destroy_online/base_url",""))
+	endpoint.text_changed.connect(_endpoint_changed)
+	var nav := GridContainer.new()
+	nav.columns=2
+	column.add_child(nav)
+	for id in range(4):
+		var button := _button(nav,["ACCOUNT","RANKINGS","GUILDS","PVP"][id],["KONTO","RANGLISTEN","GILDEN","PVP"][id],_select_page.bind(id))
+		tabs.append(button)
+		var page := VBoxContainer.new()
+		page.add_theme_constant_override("separation",8)
+		column.add_child(page)
+		pages.append(page)
+	username=_make_input(pages[0],"Name (3–20)")
+	password=_make_input(pages[0],"Password / Passwort (10+)",true)
+	_button(pages[0],"REGISTER","REGISTRIEREN",_auth.bind("/register"))
+	_button(pages[0],"SIGN IN","ANMELDEN",_auth.bind("/login"))
+	_button(pages[0],"PROFILE","PROFIL",_send.bind("/me",{},false))
+	_button(pages[0],"SIGN OUT","ABMELDEN",_send.bind("/logout",{},true))
+	_button(pages[1],"REFRESH RANKINGS","RANGLISTEN AKTUALISIEREN",_send.bind("/leaderboards",{},false))
+	guild_name=_make_input(pages[2],"Guild / Gildenname")
+	_button(pages[2],"CREATE GUILD","GILDE GRÜNDEN",_create_guild)
+	guild_id=_make_input(pages[2],"Guild ID / Gilden-ID")
+	_button(pages[2],"JOIN GUILD","GILDE BEITRETEN",_join_guild)
+	_button(pages[2],"LIST GUILDS","GILDEN ANZEIGEN",_send.bind("/guilds",{},false))
+	_button(pages[2],"LEAVE GUILD","GILDE VERLASSEN",_send.bind("/guild/leave",{},true))
+	_button(pages[3],"FIND OPPONENT","GEGNER SUCHEN",_send.bind("/match/find",{},true))
+	_button(pages[3],"REFRESH MATCH","MATCH AKTUALISIEREN",_send.bind("/match/current",{},false))
+	var moves := HBoxContainer.new()
+	pages[3].add_child(moves)
+	_button(moves,"ATTACK","ANGRIFF",_move.bind("attack"))
+	_button(moves,"GUARD","BLOCK",_move.bind("guard"))
+	_button(moves,"CHARGE","LADEN",_move.bind("charge"))
+	_button(pages[3],"CLAIM TIMEOUT","ZEITLIMIT PRÜFEN",_match_command.bind("/match/timeout"))
+	_button(pages[3],"LEAVE / FORFEIT","VERLASSEN / AUFGEBEN",_match_command.bind("/match/leave"))
+	output=_label("",18)
+	column.add_child(output)
+	_button(column,"BACK","ZURÜCK",_back)
+	request=HTTPRequest.new()
+	request.timeout=12.0
+	request.max_redirects=0
+	request.body_size_limit=65536
+	add_child(request)
+	request.request_completed.connect(_completed)
+	_select_page(0)
+
+func open(language: String) -> void:
+	german=language=="de"
+	for button in actions:
+		button.text=String(button.get_meta("de" if german else "en"))
+	_select_page(current_page)
+	show()
+
+func _select_page(id: int) -> void:
+	current_page=clampi(id,0,3)
+	for i in range(pages.size()):
+		pages[i].visible=i==current_page
+		tabs[i].modulate=Color("#a8e8ff") if i==current_page else Color.WHITE
+	output.text=""
+	status.text=say("Test server required • local progress is separate","Testserver erforderlich • lokaler Fortschritt bleibt getrennt") if token.is_empty() else say("Signed in","Angemeldet")
+
+func valid_endpoint(value: String) -> bool:
+	var regex:=RegEx.new()
+	regex.compile("^(https://[A-Za-z0-9.-]+(:[0-9]+)?|http://(localhost|127\\.0\\.0\\.1)(:[0-9]+)?)/?$")
+	return regex.search(value)!=null
+
+func _endpoint_changed(_value: String) -> void:
+	token=""
+	match_data.clear()
+	if is_instance_valid(request):
+		request.cancel_request()
+		active_path=""
+		_set_busy(false)
+	status.text=say("Server changed • sign in again","Server geändert • erneut anmelden")
+
+func _set_busy(busy: bool) -> void:
+	for button in actions:
+		button.disabled=busy
+
+func _auth(path: String) -> void:
+	var payload: Dictionary={"name":username.text.strip_edges(),"password":password.text}
+	password.clear()
+	_send(path,payload,true)
+
+func _create_guild() -> void:
+	_send("/guild/create",{"name":guild_name.text.strip_edges()},true)
+
+func _join_guild() -> void:
+	if not guild_id.text.is_valid_int():
+		status.text=say("Enter a guild ID","Gilden-ID eingeben")
+		return
+	_send("/guild/join",{"id":guild_id.text.to_int()},true)
+
+func _move(action: String) -> void:
+	if match_data.get("status","")!="active" or match_data.get("you",-1)!=match_data.get("next",-2):
+		status.text=say("Refresh the match or wait for your turn","Match aktualisieren oder auf deinen Zug warten")
+		return
+	_send("/match/action",{"id":int(match_data.id),"turn":int(match_data.turn),"action":action},true)
+
+func _match_command(path: String) -> void:
+	if not match_data.has("id"):
+		return
+	_send(path,{"id":int(match_data.id)},true)
+
+func _send(path: String,body: Dictionary,post: bool) -> void:
+	if not active_path.is_empty():
+		return
+	var address:=endpoint.text.strip_edges().trim_suffix("/")
+	if not valid_endpoint(address):
+		status.text=say("Set a valid HTTPS server address first","Zuerst eine gültige HTTPS-Serveradresse einstellen")
+		return
+	if address!=connected_base:
+		token=""
+		match_data.clear()
+		connected_base=address
+	var headers:=PackedStringArray(["Content-Type: application/json"])
+	if not token.is_empty():
+		headers.append("Authorization: Bearer "+token)
+	active_path=path
+	_set_busy(true)
+	status.text=say("Connecting…","Verbinde…")
+	var err:=request.request(address+path,headers,HTTPClient.METHOD_POST if post else HTTPClient.METHOD_GET,JSON.stringify(body) if post else "")
+	if err!=OK:
+		active_path=""
+		_set_busy(false)
+		status.text=say("Connection failed","Verbindung fehlgeschlagen")
+
+func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedByteArray) -> void:
+	var path:=active_path
+	active_path=""
+	_set_busy(false)
+	var raw: Variant=JSON.parse_string(body.get_string_from_utf8())
+	if result!=HTTPRequest.RESULT_SUCCESS or not raw is Dictionary:
+		status.text=say("Server unavailable","Server nicht erreichbar")
+		return
+	if code!=200:
+		status.text=str(raw.get("error","HTTP "+str(code)))
+		if code==401:
+			token=""
+		return
+	status.text=say("Updated","Aktualisiert")
+	if raw.has("token"):
+		token=str(raw.token)
+		_send("/me",{},false)
+	elif path=="/logout":
+		token=""
+		match_data.clear()
+		output.text=""
+	elif raw.has("match"):
+		match_data=raw.match if raw.match is Dictionary else {}
+		if match_data.is_empty():
+			output.text=say("No match","Kein Match")
+			return
+		output.text="%s • %s\n%s: %d LP | %s: %d LP\n%s %d • %s" % [say("Match","Match"),str(match_data.status),match_data.name_a,int(match_data.hp_a),match_data.name_b,int(match_data.hp_b),say("Turn","Zug"),int(match_data.turn)+1,say("Your turn","Dein Zug") if match_data.you==match_data.next else say("Waiting","Warten")]
+		if match_data.status=="done":
+			output.text+="\n"+(say("DRAW","UNENTSCHIEDEN") if match_data.winner==null else say("VICTORY","SIEG") if match_data.winner==match_data.you else say("DEFEAT","NIEDERLAGE"))
+	elif raw.has("player"):
+		var player: Dictionary=raw.player
+		output.text="%s • %d W / %d L\n%s: %s" % [player.name,int(player.wins),int(player.losses),say("Guild","Gilde"),raw.guild.name if raw.guild is Dictionary else "—"]
+	elif raw.has("guilds"):
+		var lines:=PackedStringArray()
+		if raw.has("players"):
+			lines.append(say("PLAYER RANKING","SPIELERRANGLISTE"))
+			var rank:=0
+			for player in raw.players:
+				rank+=1
+				lines.append("%d. %s • %d P • %d W / %d L" % [rank,player.name,int(player.points),int(player.wins),int(player.losses)])
+		lines.append(say("GUILDS","GILDEN"))
+		for guild in raw.guilds:
+			lines.append("#%d • %s • %d %s%s" % [int(guild.id),guild.name,int(guild.members),say("members","Mitglieder")," • "+str(int(guild.get("wins",0)))+" W" if guild.has("wins") else ""])
+		output.text="\n".join(lines)
+	else:
+		_send("/me",{},false)
+
+func _back() -> void:
+	request.cancel_request()
+	active_path=""
+	_set_busy(false)
+	password.clear()
+	hide()
+	closed.emit()

@@ -19,6 +19,8 @@ var final_art: Array[Texture2D] = []
 const AmbientArt = preload("res://ui/ambient_art.gd")
 const RushView = preload("res://ui/destroyer_rush_view.gd")
 const EaterView = preload("res://ui/world_eater_view.gd")
+const OnlineView = preload("res://ui/online_view.gd")
+var online_view: Control
 var eater_view: Control
 var rush_view: Control
 var rush_return_playing := false
@@ -497,7 +499,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.85"
+	settings_dialog.title = "Settings • V0.90"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -559,6 +561,11 @@ func _ready() -> void:
 	_build_menu()
 	_build_rush()
 	_build_eater()
+	online_view=OnlineView.new()
+	add_child(online_view)
+	online_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	online_view.closed.connect(_show_menu)
+	online_view.hide()
 	_show_menu()
 
 func _build_menu() -> void:
@@ -643,7 +650,8 @@ func _build_menu() -> void:
 		["MISSIONS",_open_daily,"nav_missions",Color("#cf91ef")],
 		["DESTROYER PASS",_open_pass,"pass_badge",Color("#dba84a")],
 		["RECORDS",_open_records,"nav_records",Color("#a2a3ef")],
-		["SETTINGS",_open_settings,"nav_settings",Color("#79acd8")]]:
+		["SETTINGS",_open_settings,"nav_settings",Color("#79acd8")],
+		["ONLINE",_open_online,"nav_records",Color("#6ed18d")]]:
 		var entry := _button(entry_data[0],entry_data[1])
 		entry.custom_minimum_size.y = 68
 		entry.add_theme_font_size_override("font_size",22)
@@ -655,7 +663,7 @@ func _build_menu() -> void:
 	_build_rpg_dialogs()
 	_build_pass_dialog()
 	_build_reward_center()
-	column.add_child(_label("V0.85  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.90  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -2027,6 +2035,14 @@ func _build_eater() -> void:
 	eater_view.fullscreen_requested.connect(_toggle_fullscreen)
 	eater_view.round_ended.connect(_settle_eater)
 	eater_view.hide()
+
+func _open_online() -> void:
+	if started_once:
+		_save()
+	playing=false
+	menu_layer.hide()
+	root_column.hide()
+	online_view.open(String(data.language))
 
 func _open_eater() -> void:
 	if started_once:
