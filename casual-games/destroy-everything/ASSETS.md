@@ -6,38 +6,45 @@ Neue Grafiken: Blatt nach `art/incoming/`, dann `python3 tools/asset_pipeline.py
 
 | Kat. | Asset | Datei / Quelle | Status | Welle |
 |---|---|---|---|---|
-| **A Spieler** | Mech MK1–MK4 | `art/world_eater/player_mk1..4.webp` (256 px) | 🔧 zu klein | 1 |
+| **A Spieler** | Mech MK1–MK4 | `art/wave01/player/player_mk1..4.webp` (512 px, gelbe Linie) | ✅ Welle 1 | 1 |
+| A | Skin-Linie Blau MK1–MK4 | `art/wave01/player/player_alt_mk1..4.webp` | 📦 für Kosmetik | 1 |
 | A | Mech MK5, MK6 (Endless) | – | ❌ | 1 |
 | A | Laufanimation 8 Frames | `art/world_eater/run_00..07.webp` | 🔧 | 2 |
-| A | Dash 4 Frames | `art/world_eater/dash_00..03.webp` | 🔧 → Pose | 1 |
+| A | Lauf-/Dash-Frames alt | `art/world_eater/run_*, dash_*` | 🗑 mit neuem Mech abgeschaltet (Code-Animation) | – |
 | A | Treffer-Pose | – | ❌ | 1 |
-| **B Helden** | Kits Scout/Bulwark/Engineer/Demolisher/Reactor/Phantom | `art/kits_v076/*.svg` | 🔧 Stilbruch | 4 |
+| **B Helden** | Kits Scout/Bulwark/Engineer/Demolisher/Reactor/Phantom | `art/wave01/heroes/hero_*.webp` | ✅ Welle 1 | 1 |
+| B | Ranger, Titan | `art/wave01/heroes/` | 📦 für V1.40 | 1 |
 | B | Helden 7–30, Porträts, Evolutionen | – | ❌ | 4, 9 |
-| **C Gegner** | Scout, Shooter, Heavy | `art/world_eater/*.webp` | 🔧 | 1 |
-| C | Schildwache, Mörser | `art/expansion_v070/*.svg` | 🔧 Stilbruch | 1 |
+| **C Gegner** | Scout, Shooter | `art/wave01/enemies/` | ✅ Welle 1 | 1 |
+| C | Heavy | `art/world_eater/heavy.webp` | 🔧 nicht geliefert | 2 |
+| C | Schildwache, Mörser | `art/wave01/enemies/` | ✅ Welle 1 | 1 |
 | C | Reparaturdrohne | `world_eater/repair.webp`, `arena_v060/repair_drone.svg` | 🔧 doppelt | 1 |
-| C | Schwarm, Bomber | – | ❌ | 1 |
+| C | Schwarm, Bomber, Transportdrohne, Läufer | `art/wave01/enemies/` | 📦 Gegnertypen fehlen im Code | 1 |
 | C | Elite-Varianten | – | ❌ | 2 |
-| **D Bosse** | Eisenkoloss, Reaktorwächter, Leviathan | `art/world_eater/*.webp` | 🔧 | 1 |
-| D | Frostwächter, Magmatitan | `arena_v060/frost_warden.svg`, `arena_v062/magma_titan.svg` | 🔧 Stilbruch | 1 |
+| **D Bosse** | Eisenkoloss, Reaktorwächter, Leviathan | `art/wave01/bosses/` | ✅ Welle 1 | 1 |
+| D | Frostwächter, Magmatitan | `art/wave01/bosses/` | ✅ Welle 1 | 1 |
+| D | Overlord | `art/wave01/bosses/boss_overlord.webp` | 📦 für Boss Hunt | 1 |
 | D | Tresor-Miniboss | Kreis im Code | ❌ | 1 |
 | D | Boss-Hunt-, Raid-Bosse | – | ❌ | 3, 7 |
 | D | Classic-Bosse | Inline-SVG `ui/classic_expansion.gd` | ✅ | – |
-| **E Props** | Requisiten-Atlas (21) | `art/world_eater/world_props.webp` | ✅ (wird ersetzt) | 1 |
+| **E Props** | 16 Requisiten Schrottplatz/Hafen/Reaktor | `art/wave01/props/` | ✅ Welle 1 | 1 |
+| E | Rest des alten Atlas (barrel, gears, scrap, reactor_core, cables, containment, pillar) | `world_props.webp` | 🔧 | 2 |
 | E | LKW, Ventil | `truck.webp`, `vent.webp` | 🔧 | 1 |
 | E | Schrott/Objekte Classic | `art/generated/junk_variants.webp`, `objects.webp` | ✅ | – |
 | E | Explosivfass, Tank, Crusher, Gabelstapler, Kran | – | ❌ | 1 |
 | E | Materialvarianten | – | ❌ | 3 |
-| **F Gebäude** | Strukturen-Atlas | `art/world_eater/world_structures.webp` | ✅ (wird ersetzt) | 1 |
+| **F Gebäude** | Werkstatt, Halle, Brecher, Hütte, Container ×2, Reaktorwand, Strahlturm | `art/wave01/buildings/` | ✅ Welle 1 | 1 |
 | F | Frost-/Magma-Türme, Relais, Kristall | `arena_v060/*`, `arena_v062/*` | 🔧 | 1, 2 |
 | F | Festung, Megastrukturen | – | ❌ | 1, 3 |
 | **G Welten** | Böden Schrott/Reaktor/Hafen/Frost/Magma | `arena_v06x/*_floor.svg` | 🔧 flach | 2 |
 | G | Welten 6–10 | – | ❌ | 9 |
 | G | Classic-Hintergründe (8) | Inline im Code | ✅ | – |
 | **H Beute** | Energie | `art/world_eater/loot_energy.webp` | 🔧 | 1 |
-| H | Belohnungen, Truhen, Abzeichen | `art/generated/rewards.webp`, `reward_fx2.webp`, `badges.webp` | ✅ | 1 |
+| H | Truhen normal/selten/episch, Schrott-Icon | `art/wave01/icons/` | ✅ Welle 1 | 1 |
+| H | Gold, Kristalle, Bossmaterial, Bauplan, Chip, Boss-Emblem | `art/wave01/icons/` | 📦 für Wirtschaft V1.40 | 1 |
 | H | Magnet, Einzel-Pickups | – | ❌ | 1 |
-| **I Effekte** | Kampf-FX-Atlas (20) | `art/world_eater/combat_fx.webp` | ✅ | 1 ergänzt |
+| **I Effekte** | Meteor, Warnung, Kritisch, Schockwelle, Explosion, Strahl | `art/wave01/fx/` | ✅ Welle 1 | 1 |
+| I | Plasma, Blitz, Raketen, Orbit, Mündung, Düse | `art/wave01/fx/` | 📦 noch nicht im Code | 1 |
 | I | Explosion 12 Frames | `art/world_eater/blast_00..11.webp` | ✅ | – |
 | I | Effekte, Auren, Extra | `art/generated/effects/auras/extra_fx.webp` | ✅ | – |
 | I | Frost-, Elektro-, Feuer-, Gravitations-FX | – | ❌ | 1, 3 |
@@ -47,7 +54,7 @@ Neue Grafiken: Blatt nach `art/incoming/`, dann `python3 tools/asset_pipeline.py
 | **K Icons** | Icon-Atlas | `art/world_eater/ui_icons.webp` | 🔧 | 1 |
 | K | Währungs-/Navi-Icons | Unicode/Emoji | 🔧 plattformabhängig | 1 |
 | K | Fähigkeits-, Talent-, Forschungsicons | – | ❌ | 4, 5, 8 |
-| **L Ausrüstung** | 3 Slots × 5 Seltenheiten | Code-Symbole | 🔧 | 4 |
+| **L Ausrüstung** | 8 Slot-Icons (Waffe, Panzerung, Schild, Reaktor, Antrieb, Drohne, Modul, Artefakt) | `art/wave01/gear/` | 📦 für 6-Slot-System V1.40 | 1 |
 | L | 6 Slots, Sockel, Set-Embleme | – | ❌ | 4 |
 | **M Basis** | Werkstatt | nur Dialog | 🔧 | 8 |
 | M | 8 Gebäude × 3 Stufen | – | ❌ | 8 |

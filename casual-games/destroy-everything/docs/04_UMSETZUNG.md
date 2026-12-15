@@ -47,3 +47,27 @@ Spielinhalte, Balancing und Speicherstände sind unverändert. Das Manifest ist 
 ### Bekannt / nächster Schritt
 - Dialoge nutzen die volle Höhe auch bei wenig Inhalt → Dialog-Redesign in V1.20.
 - `game/meta_ui.gd` ist mit 1293 Zeilen noch die größte Schicht. Weiter zerlegen, wenn Helden und Ausrüstung in V1.40 umgebaut werden.
+
+## Paket 3 · Grafikwelle 1 integriert · 2026-12-15
+
+Geliefert: `Destroy_All_Asset_Welle_01.zip`, 10 Blätter. Inhalt und Raster weichen vom Plan ab (Heldenkits statt Mech-Stufen, Ausrüstung statt Upgrade-Icons, Blätter 09 und 10 im 4×3-Raster). Darum gibt es die Spezifikation „wie geliefert“ `docs/assets/welle_01_geliefert.json` (Quelle: `DELIVERED` in `tools/wave_specs.py`) mit der Zuordnung jedes Motivs zum Spiel-Schlüssel.
+
+| Änderung | Details |
+|---|---|
+| Pipeline: Schneiden nach Objekten | Die Motive ragten über die gedachten Rasterlinien. Jetzt wird jedes Objekt (deckende Pixel) über seinen Schwerpunkt der Zelle zugeordnet. Weiche Ränder und Glow wachsen dem nächsten Objekt zu. So bleiben Objekte ganz, und es kommen keine Teile der Nachbarn mit. |
+| Übernommen | 86 Assets, 0 Fehler: 8 Helden, 8 Mechs (gelb = Spieler MK1–4, blau = Skin-Linie), 8 Gegner, 6 Bosse, 8 Gebäude, 16 Requisiten, 8 Ausrüstung, 12 Ressourcen/Truhen, 12 Effekte |
+| Im Spiel sichtbar | Spieler-Mech MK1–4, Kits, Scout, Shooter, Schildwache, Mörser, alle 5 Arena-Bosse, alle Gebäude, 16 Requisiten, Truhen, Energie, 6 Effekte |
+| Fest eingebundene SVGs | Frostwächter, Magmatitan, Schildwache, Mörser und Kits laufen jetzt über das Manifest (mit SVG als Rückfall) |
+| Alte Lauf- und Dash-Frames | abgeschaltet, sobald der neue Mech aktiv ist (sonst blitzte das alte Design auf) |
+| Vorrätig, noch ohne Spiellogik | Ranger, Titan, blaue Mech-Linie, Overlord-Boss, 4 neue Gegnertypen, 8 Ausrüstungs-Icons, 6 Ressourcen-Icons, 6 Effekte |
+| Nicht geliefert, bleibt alt | Heavy, LKW, Ventil, Reparaturdrohne, Bodenkacheln, Frost-/Magma-Türme, einige Atlas-Requisiten |
+
+### Testergebnisse
+| Suite | Ergebnis |
+|---|---|
+| Godot | **876 PASS, 0 FAIL**. Weniger als die 910 vorher, weil 34 Zuschnittprüfungen nur für Atlas-Ausschnitte gelten und bei Einzeldateien entfallen (geprüft per Vergleich mit leerem Manifest: identische Liste bis auf diese). Neu: Manifest mit 86 Einträgen, jedes lädt und ist quadratisch. |
+| Pipeline | 10/10 Unit-Tests (neu: Objekte über Rasterlinien bleiben ganz, Zuordnung der Lieferung eindeutig) |
+| `asset_pipeline.py check` | 86 Einträge, 0 Probleme |
+| Screenshots | Schrottplatz-Lauf (Mech, Brecher, Requisiten), Frostgießerei mit Frostwächter und Schildwache |
+
+Rohblätter liegen nur lokal in `art/incoming/` (18 MB, nicht im Git). Die Originale hat das Grafikteam.

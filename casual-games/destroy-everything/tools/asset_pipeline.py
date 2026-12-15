@@ -26,12 +26,14 @@ MANIFEST = "art/asset_manifest.gd"
 INCOMING = "art/incoming"
 MARGIN = 0.06          # empty border around the object in the final square
 ALPHA_ON = 24          # alpha above this counts as object
+SOLID = 160            # alpha above this separates objects from each other
 KEY_TOLERANCE = 70     # RGB distance to the background colour that gets keyed out
 EDGE_PX = 2            # object closer than this to a cell edge -> probably cut off / overlapping
 
 
-def load_spec(root: Path, wave: int) -> dict:
-    return json.loads((root / f"docs/assets/welle_{wave:02d}.json").read_text())
+def load_spec(root: Path, wave: int, variant: str = "") -> dict:
+    suffix = f"_{variant}" if variant else ""
+    return json.loads((root / f"docs/assets/welle_{wave:02d}{suffix}.json").read_text())
 
 
 def _dist(a, b):
@@ -60,12 +62,73 @@ def remove_background(img: Image.Image):
     return img, "key %02x%02x%02x" % key[:3]
 
 
+def label_components(mask: np.ndarray):
+    """4-connected labels of a boolean mask (small images only; no scipy needed)."""
+    h, w = mask.shape
+    labels = np.zeros((h, w), np.int32)
+    current = 0
+    for y0, x0 in zip(*np.nonzero(mask)):
+        if labels[y0, x0]:
+            continue
+        current += 1
+        stack = [(y0, x0)]
+        labels[y0, x0] = current
+        while stack:
+            y, x = stack.pop()
+            for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not labels[ny, nx]:
+                    labels[ny, nx] = current
+                    stack.append((ny, nx))
+    return labels, current
+
+
+def split_by_objects(img: Image.Image, cols: int, rows: int, scale: int = 4):
+    """Cut a sheet into cols*rows images by object, not by fixed lines: every connected
+    blob goes to the grid cell holding its centre of mass, so objects that cross the
+    nominal grid lines stay whole and neighbours' parts are masked out."""
+    alpha = np.asarray(img.getchannel("A"))
+    hp, wp = -(-alpha.shape[0] // scale) * scale, -(-alpha.shape[1] // scale) * scale
+    padded = np.zeros((hp, wp), alpha.dtype)
+    padded[:alpha.shape[0], :alpha.shape[1]] = alpha
+    # block "any" pooling: a block counts if any pixel in it is opaque, so no edge pixel is lost
+    blocks = padded.reshape(hp // scale, scale, wp // scale, scale).max(axis=(1, 3))
+    # objects are found on solid pixels only, so soft glows/halos cannot bridge two objects
+    labels, count = label_components(blocks > SOLID)
+    cw, ch = img.width / cols, img.height / rows
+    owner = np.full(count + 1, -1, np.int32)
+    for lab in range(1, count + 1):
+        ys, xs = np.nonzero(labels == lab)
+        cx, cy = (xs.mean() + 0.5) * scale, (ys.mean() + 0.5) * scale  # block centres
+        owner[lab] = min(rows - 1, int(cy // ch)) * cols + min(cols - 1, int(cx // cw))
+    cell_of_pixel = owner[labels]  # -1 for background
+    # then soft edge blocks join the neighbouring object (a few growth steps)
+    faint = (blocks > ALPHA_ON) & (cell_of_pixel < 0)
+    for _ in range(6):
+        if not faint.any():
+            break
+        grown = cell_of_pixel.copy()
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            shifted = np.roll(cell_of_pixel, (dy, dx), axis=(0, 1))
+            take = faint & (grown < 0) & (shifted >= 0)
+            grown[take] = shifted[take]
+        cell_of_pixel = grown
+        faint = faint & (cell_of_pixel < 0)
+    full = np.kron(cell_of_pixel, np.ones((scale, scale), np.int32))[:img.height, :img.width]
+    rgba = np.asarray(img).copy()
+    cells = []
+    for index in range(cols * rows):
+        part = rgba.copy()
+        part[..., 3] = np.where(full == index, part[..., 3], 0)
+        cells.append(Image.fromarray(part, "RGBA"))
+    return cells
+
+
 def parse_anchor(text: str):
     nums = re.findall(r"[0-9.]+", text)
     return [float(nums[0]), float(nums[1])] if len(nums) >= 2 else [0.5, 0.5]
 
 
-def process_cell(cell: Image.Image, size: int):
+def process_cell(cell: Image.Image, size: int, edge_check: bool = True):
     """Trim and fit one cell. Returns (image or None, problems list, info)."""
     problems = []
     mask = cell.getchannel("A").point(lambda v: 255 if v > ALPHA_ON else 0)
@@ -73,12 +136,12 @@ def process_cell(cell: Image.Image, size: int):
     w, h = cell.size
     if box is None:
         return None, ["FEHLER leer: kein Objekt in der Zelle"], {}
-    coverage = mask.histogram()[255] / (w * h)
+    coverage = mask.histogram()[255] / (w * h if edge_check else max(1, (box[2]-box[0]) * (box[3]-box[1])))
     if coverage < 0.01:
         problems.append("FEHLER fast leer (%.1f %% Fläche)" % (coverage * 100))
-    if box[0] < EDGE_PX or box[1] < EDGE_PX or box[2] > w - EDGE_PX or box[3] > h - EDGE_PX:
+    if edge_check and (box[0] < EDGE_PX or box[1] < EDGE_PX or box[2] > w - EDGE_PX or box[3] > h - EDGE_PX):
         problems.append("WARNUNG berührt Zellrand: evtl. angeschnitten oder überlappt Nachbarzelle")
-    if coverage > 0.85:
+    if coverage > 0.85 and edge_check:
         problems.append("WARNUNG füllt fast die ganze Zelle: Hintergrund evtl. nicht entfernt")
     obj = cell.crop(box)
     inner = int(size * (1 - 2 * MARGIN))
@@ -115,8 +178,8 @@ def write_manifest(root: Path, entries: dict):
     (root / MANIFEST).write_text("\n".join(lines) + "\n")
 
 
-def run_wave(root: Path, wave: int, only_sheet=None) -> int:
-    spec = load_spec(root, wave)
+def run_wave(root: Path, wave: int, only_sheet=None, variant: str = "") -> int:
+    spec = load_spec(root, wave, variant)
     entries = read_manifest(root)
     incoming = root / INCOMING
     report = {"wave": wave, "sheets": []}
@@ -133,12 +196,10 @@ def run_wave(root: Path, wave: int, only_sheet=None) -> int:
         cols, rows = sheet["grid"]
         if abs(img.width / img.height - 1.5) > 0.05:
             print(f"  HINWEIS Blatt {sheet['no']}: Seitenverhältnis {img.width}x{img.height} statt 3:2")
-        cw, ch = img.width / cols, img.height / rows
+        cells = split_by_objects(img, cols, rows)
         done = []
         for asset in sheet["assets"]:
-            r, c = divmod(asset["slot"] - 1, cols)
-            cell = img.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch)))
-            out, problems, info = process_cell(cell, int(asset["res"]))
+            out, problems, info = process_cell(cells[asset["slot"] - 1], int(asset["res"]), edge_check=False)
             status = "ok"
             if any(p.startswith("FEHLER") for p in problems):
                 status = "fehler"
@@ -204,10 +265,11 @@ def main(argv=None):
     w = sub.add_parser("wave")
     w.add_argument("number", type=int)
     w.add_argument("--sheet", type=int)
+    w.add_argument("--spec", default="", help="variant, e.g. geliefert -> welle_01_geliefert.json")
     sub.add_parser("check")
     a = ap.parse_args(argv)
     if a.cmd == "wave":
-        return run_wave(a.root, a.number, a.sheet)
+        return run_wave(a.root, a.number, a.sheet, a.spec)
     return check(a.root)
 
 

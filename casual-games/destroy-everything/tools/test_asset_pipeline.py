@@ -45,7 +45,7 @@ class PipelineTest(unittest.TestCase):
         names = set()
         for s in self.spec["sheets"]:
             c, r = s["grid"]
-            self.assertIn((c, r), [(3, 2), (4, 2)])
+            self.assertIn((c, r), [(3, 2), (4, 2), (4, 3)])
             self.assertEqual(len(s["assets"]), c * r)
             self.assertEqual([a["slot"] for a in s["assets"]], list(range(1, c * r + 1)))
             self.assertNotIn("text", s["prompt"].lower().replace("no text", ""))
@@ -87,11 +87,24 @@ class PipelineTest(unittest.TestCase):
         slot2 = report["sheets"][0]["assets"][1]
         self.assertEqual(slot2["status"], "fehler")
 
-    def test_edge_touch_warns(self):
-        fake_sheet(4, 2, (0, 0, 0, 0), touch=(5,)).save(self.root / "art/incoming/wave01_sheet07.png")
-        ap.run_wave(self.root, 1, 7)
-        report = json.loads((self.root / "art/incoming/report_wave01.json").read_text())
-        self.assertTrue(any("Zellrand" in p for p in report["sheets"][0]["assets"][4]["problems"]))
+    def test_edge_touch_warns_for_fixed_cells(self):
+        cell = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
+        ImageDraw.Draw(cell).ellipse([0, 30, 150, 170], fill=(200, 80, 40, 255))
+        _, problems, _ = ap.process_cell(cell, 128)
+        self.assertTrue(any("Zellrand" in p for p in problems))
+
+    def test_objects_crossing_grid_lines_stay_whole(self):
+        img = Image.new("RGBA", (1536, 1024), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        # object 1 spills 60 px into cell 2; object 2 sits in cell 2
+        d.rectangle([100, 100, 444, 400], fill=(255, 0, 0, 255))
+        d.rectangle([600, 150, 700, 350], fill=(0, 0, 255, 255))
+        cells = ap.split_by_objects(img, 4, 2)
+        b1 = cells[0].getchannel("A").getbbox()
+        b2 = cells[1].getchannel("A").getbbox()
+        self.assertEqual(b1, (100, 100, 445, 401), "spilled object kept whole")
+        self.assertEqual(b2, (600, 150, 701, 351), "neighbour gets only its own object")
+        self.assertIsNone(cells[2].getchannel("A").getbbox())
 
     def test_missing_sheets_listed_and_manifest_kept(self):
         ap.write_manifest(self.root, {"old": {"path": "res://x.webp", "name": "old", "anchor": [0.5, 0.5], "wave": 0}})
@@ -103,6 +116,16 @@ class PipelineTest(unittest.TestCase):
         ImageDraw.Draw(img).rectangle([1500, 990, 1536, 1024], fill=(0, 255, 0, 255))
         with self.assertRaises(ValueError):
             ap.remove_background(img)
+
+
+class DeliveredSpecTest(unittest.TestCase):
+    def test_delivered_wave1_mapping(self):
+        spec = ap.load_spec(REAL, 1, "geliefert")
+        keys = [a["game_key"] for sh in spec["sheets"] for a in sh["assets"]]
+        self.assertEqual(len(keys), len(set(keys)), "every in-game key mapped once")
+        self.assertEqual(sum(len(sh["assets"]) for sh in spec["sheets"]), 86)
+        for sh in spec["sheets"]:
+            self.assertEqual(len(sh["assets"]), sh["grid"][0] * sh["grid"][1])
 
 
 if __name__ == "__main__":

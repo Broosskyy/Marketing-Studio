@@ -220,3 +220,76 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# ---------------------------------------------------------------------------
+# Wave 1 as actually delivered by the art team (Destroy_All_Asset_Welle_01.zip).
+# (file, grid, res, folder, [(name, game_key, purpose), ...]) in reading order.
+DELIVERED = [
+    ("01_hero_mechs.png", (4, 2), 384, "art/wave01/heroes", [
+        ("hero_scout", "kit_scout", "Kit Scout"), ("hero_demolisher", "kit_demolisher", "Kit Demolisher"),
+        ("hero_bulwark", "kit_bulwark", "Kit Bulwark"), ("hero_engineer", "kit_engineer", "Kit Engineer"),
+        ("hero_phantom", "kit_phantom", "Kit Phantom"), ("hero_reactor", "kit_reactor", "Kit Reactor"),
+        ("hero_ranger", "hero_ranger", "Held Ranger (V1.40)"), ("hero_titan", "hero_titan", "Held Titan (V1.40)")]),
+    ("02_mech_evolutionen.png", (4, 2), 512, "art/wave01/player", [
+        ("player_alt_mk1", "player_alt_mk1", "Skin-Linie Blau MK1"), ("player_alt_mk2", "player_alt_mk2", "Skin-Linie Blau MK2"),
+        ("player_alt_mk3", "player_alt_mk3", "Skin-Linie Blau MK3"), ("player_alt_mk4", "player_alt_mk4", "Skin-Linie Blau MK4"),
+        ("player_mk1", "player_mk1", "Spieler MK1"), ("player_mk2", "player_mk2", "Spieler MK2"),
+        ("player_mk3", "player_mk3", "Spieler MK3"), ("player_mk4", "player_mk4", "Spieler MK4")]),
+    ("03_gegner.png", (4, 2), 384, "art/wave01/enemies", [
+        ("enemy_scout", "scout", "Scout"), ("enemy_carrier", "enemy_carrier", "Transportdrohne (neu)"),
+        ("enemy_shooter", "shooter", "Fernkämpfer"), ("enemy_bomber", "enemy_bomber", "Bomber (neu)"),
+        ("enemy_shield_guard", "shield_guard", "Schildwache"), ("enemy_swarm", "enemy_swarm", "Schwarmdrohne (neu)"),
+        ("enemy_mortar", "mortar_unit", "Mörser"), ("enemy_runner", "enemy_runner", "Läufer (neu)")]),
+    ("04_bosse.png", (3, 2), 512, "art/wave01/bosses", [
+        ("boss_colossus", "colossus", "Boss Schrottplatz"), ("boss_sentinel", "sentinel", "Boss Reaktor"),
+        ("boss_leviathan", "leviathan", "Boss Hafen"), ("boss_frost_warden", "frost_warden", "Boss Frost"),
+        ("boss_magma_titan", "magma_titan", "Boss Magma"), ("boss_overlord", "boss_overlord", "Boss (neu, Boss Hunt)")]),
+    ("05_industriegebaeude.png", (4, 2), 384, "art/wave01/buildings", [
+        ("building_workshop", "workshop", "Gebäude Schrottplatz"), ("building_warehouse", "warehouse", "Gebäude Hafen"),
+        ("building_crusher", "crusher", "Gebäude Schrottplatz"), ("building_shack", "shack", "Gebäude Schrottplatz"),
+        ("building_container_blue", "container_blue", "Hafen"), ("building_container_red", "container_red", "Hafen"),
+        ("building_reactor_wall", "reactor_wall", "Reaktor"), ("building_beam_emitter", "beam_emitter", "Reaktor")]),
+    ("06_schrottplatz_objekte.png", (4, 2), 384, "art/wave01/props", [
+        ("prop_crate", "crate", "Kiste"), ("prop_tires", "tire", "Reifen"), ("prop_vending", "soda", "Automat"),
+        ("prop_explosive", "explosive", "Explosivfass"), ("prop_toolbox", "toolbox", "Werkzeugkiste"),
+        ("prop_engine", "engine", "Motor"), ("prop_dumpster", "dumpster", "Container"), ("prop_battery", "battery", "Batterie")]),
+    ("07_hafen_reaktor_objekte.png", (4, 2), 384, "art/wave01/props", [
+        ("prop_shipping_crate", "shipping_crate", "Frachtkiste"), ("prop_bollard", "bollard", "Poller"),
+        ("prop_buoy", "buoy", "Boje"), ("prop_fuel_tank", "fuel_tank", "Tank"), ("prop_console", "console", "Konsole"),
+        ("prop_coolant", "coolant", "Kühlmittel"), ("prop_plasma_battery", "plasma_battery", "Plasmabatterie"),
+        ("prop_hazard_barrel", "hazard_barrel", "Gefahrfass")]),
+    ("08_ausruestung.png", (4, 2), 256, "art/wave01/gear", [
+        ("gear_weapon", "gear_weapon", "Slot Waffe"), ("gear_armor", "gear_armor", "Slot Panzerung"),
+        ("gear_shield", "gear_shield", "Schild"), ("gear_reactor", "gear_reactor", "Slot Reaktor"),
+        ("gear_thrusters", "gear_thrusters", "Slot Antrieb"), ("gear_drone", "gear_drone", "Slot Drohne"),
+        ("gear_module", "gear_module", "Modul/Sockel"), ("gear_artifact", "gear_artifact", "Slot Artefakt")]),
+    ("09_ressourcen_icons.png", (4, 3), 256, "art/wave01/icons", [
+        ("icon_gold", "icon_coin", "Münzen"), ("icon_scrap", "loot_scrap", "Schrott"), ("icon_crystal", "icon_crystal", "Kristalle"),
+        ("icon_crystal_epic", "icon_crystal_epic", "Kristall episch"), ("icon_energy", "loot_energy", "Energie"),
+        ("icon_boss_core", "icon_boss_core", "Bossmaterial"), ("icon_blueprint", "icon_blueprint", "Bauplan"),
+        ("icon_chip", "icon_chip", "Modul-Chip"), ("chest_common", "chest_common", "Truhe normal"),
+        ("chest_rare", "chest_rare", "Truhe selten"), ("chest_epic", "chest_epic", "Truhe episch"),
+        ("icon_boss_emblem", "icon_boss_emblem", "Boss-Emblem")]),
+    ("10_kampfeffekte.png", (4, 3), 384, "art/wave01/fx", [
+        ("fx_plasma", "fx_plasma", "Plasmaschuss"), ("fx_lightning", "fx_lightning", "Blitz"),
+        ("fx_rockets", "fx_rockets", "Raketen"), ("fx_beam", "beam_charge", "Strahl"),
+        ("fx_shockwave", "shockwave", "Schockwelle"), ("fx_orbit", "fx_orbit", "Orbit-Drohnen"),
+        ("fx_muzzle", "fx_muzzle", "Mündungsfeuer"), ("fx_meteor", "meteor_impact", "Meteor"),
+        ("fx_warning", "meteor_warning", "Warnmarker"), ("fx_thruster", "fx_thruster", "Düse"),
+        ("fx_critical", "critical", "Kritischer Treffer"), ("fx_explosion", "explosion_large", "Explosion")]),
+]
+
+
+def write_delivered():
+    sheets = []
+    for no, (file, grid, res, folder, items) in enumerate(DELIVERED, 1):
+        sheets.append({"no": no, "file": file, "grid": list(grid), "title": file[3:-4], "assets": [
+            {"slot": i + 1, "name": n, "game_key": k, "purpose": p, "res": res, "folder": folder,
+             "anchor": "(0.5, 0.5)", "collision": "Code"} for i, (n, k, p) in enumerate(items)]})
+    (ROOT / "docs/assets/welle_01_geliefert.json").write_text(
+        json.dumps({"wave": 1, "delivered": True, "sheets": sheets}, indent=1, ensure_ascii=False) + "\n")
+
+
+if __name__ == "__main__":
+    write_delivered()

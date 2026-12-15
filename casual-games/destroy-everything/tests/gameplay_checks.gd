@@ -885,13 +885,14 @@ func _run() -> void:
 		check(ResourceLoader.exists(texture_path) and atlas_skin.art(sprite_name)==load(expected), "high-resolution imported sprite "+sprite_name+" (manifest first, original kept as fallback)")
 	check(game.eater_view.joystick_base!=null and game.eater_view.joystick_knob!=null and game.eater_view.repair_art!=null and game.eater_view.vent_art!=null, "new touch and reactor sprites assigned")
 	check(game.eater_view.enemy_variants[0]==atlas_skin.art("scout") and game.eater_view.enemy_variants[1]==atlas_skin.art("shooter") and game.eater_view.enemy_variants[2]==atlas_skin.art("heavy"), "distinct high-resolution enemy art assigned")
-	check(game.eater_view.run_frames.size()==8 and game.eater_view.dash_frames.size()==4 and game.eater_view.blast_frames.size()==12, "all 24 generated animation frames loaded")
+	var new_mech: bool = atlas_skin.manifest_path("player_mk2")!=""
+	check(game.eater_view.blast_frames.size()==12 and (game.eater_view.run_frames.size()==(0 if new_mech else 8)) and (game.eater_view.dash_frames.size()==(0 if new_mech else 4)), "animation frames: blast loaded; old run/dash frames only with the old mech")
 	for frames in [game.eater_view.run_frames,game.eater_view.dash_frames,game.eater_view.blast_frames]:
 		for frame in frames:
 			check(frame!=null and frame.get_width()>96 and frame.get_height()>96, "high-resolution animation texture")
 	for atlas_name in ["crate","tire","soda","explosive","toolbox","engine","barrel","dumpster","battery","gears","scrap","shipping_crate","bollard","fuel_tank","buoy","chest_legendary","console","coolant","plasma_battery","hazard_barrel","reactor_core","cables","beam_emitter","containment","reactor_wall","pillar","shack","crusher","workshop","container_blue","container_red","warehouse","hit"]:
 		var packed_texture: Texture2D = atlas_skin.art(atlas_name)
-		check(packed_texture is AtlasTexture, "packed original environment art "+atlas_name)
+		check(packed_texture is AtlasTexture or (atlas_skin.manifest_path(atlas_name)!="" and packed_texture==load(atlas_skin.manifest_path(atlas_name))), "environment art "+atlas_name+" (atlas or wave asset)")
 		if packed_texture is AtlasTexture:
 			var packed_region: Rect2 = packed_texture.region
 			check(Rect2(Vector2.ZERO,packed_texture.atlas.get_size()).encloses(packed_region), "atlas crop bounds "+atlas_name)
@@ -900,7 +901,7 @@ func _run() -> void:
 	check(game.eater_view.impact_art==atlas_skin.art("hit") and game.eater_view.vault_art==atlas_skin.art("chest_legendary"), "generated impact and vault textures assigned")
 	for ui_name in atlas_skin.UI_FX_RECTS:
 		var ui_texture: Texture2D = atlas_skin.art(ui_name)
-		check(ui_texture is AtlasTexture, "packed UI and VFX "+ui_name)
+		check(ui_texture is AtlasTexture or (atlas_skin.manifest_path(ui_name)!="" and ui_texture==load(atlas_skin.manifest_path(ui_name))), "UI and VFX "+ui_name+" (atlas or wave asset)")
 		if ui_texture is AtlasTexture:
 			check(Rect2(Vector2.ZERO,ui_texture.atlas.get_size()).encloses(ui_texture.region), "UI and VFX crop bounds "+ui_name)
 	check(game.eater_view.fx_art.size()==20 and game.eater_view.fx_art["plasma"]==atlas_skin.art("plasma"), "combat texture bank loaded")
@@ -1700,7 +1701,7 @@ func _run() -> void:
 	check(game.eater_view.loadout_picker.item_count==7 and not game.eater_view.loadout_picker.is_item_disabled(6),"advanced kit picker")
 	game.eater_view.loadout_picker.select(6)
 	game.eater_view._preview_loadout(6)
-	check(game.eater_view.kit_picture.texture==game.eater_view.KIT_ART[5] and game.eater_view.kit_description.text.contains("7/7"),"kit portrait and progress")
+	check(game.eater_view.kit_picture.texture==game.eater_view.AtlasSkin.art("kit_phantom",game.eater_view.KIT_ART[5]) and game.eater_view.kit_picture.texture!=null and game.eater_view.kit_description.text.contains("7/7"),"kit portrait and progress")
 	for tex in game.eater_view.KIT_ART:
 		check(tex!=null and tex.get_size()==Vector2(192,192),"kit portrait texture loaded")
 	var survival_model = load("res://core/world_eater.gd").new()

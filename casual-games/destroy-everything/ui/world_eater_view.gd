@@ -99,10 +99,15 @@ var zoom := 1.0
 var camera := Vector2.ZERO
 var german := false
 var region_picker: OptionButton
+var magma_boss_art: Texture2D = MAGMA_BOSS_ART
+var frost_warden_art: Texture2D = FROST_WARDEN_ART
+var guard_art: Texture2D = GUARD_ART
+var mortar_art: Texture2D = MORTAR_ART
 var loadout_picker: OptionButton
 var kit_preview: PanelContainer
 var kit_picture: TextureRect
 var kit_description: Label
+const KIT_KEYS = ["scout","bulwark","engineer","demolisher","reactor","phantom"]
 const KIT_ART = [preload("res://art/kits_v076/scout.svg"),preload("res://art/kits_v076/bulwark.svg"),preload("res://art/kits_v076/engineer.svg"),preload("res://art/kits_v076/demolisher.svg"),preload("res://art/kits_v076/reactor.svg"),preload("res://art/kits_v076/phantom.svg")]
 const KIT_COLORS = [Color("#82e9ca"),Color("#69cfff"),Color("#e6bd77"),Color("#91e4aa"),Color("#ff9f69"),Color("#bba4ff"),Color("#e59ee9")]
 var expert_toggle: CheckButton
@@ -477,7 +482,7 @@ func _update_scene_fx(dt: float) -> void:
 		seen_phase=1
 	if run.boss_spawned and run.running and not seen_boss:
 		seen_boss = true
-		var art := MAGMA_BOSS_ART if run.region==4 else FROST_WARDEN_ART if run.region==3 else harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
+		var art := magma_boss_art if run.region==4 else frost_warden_art if run.region==3 else harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
 		var name := say("MAGMA TITAN","MAGMATITAN") if run.region==4 else say("FROST WARDEN","FROSTWÄCHTER") if run.region==3 else say("HARBOR LEVIATHAN","HAFENLEVIATHAN") if run.region==2 else say("REACTOR SENTINEL","REAKTORWÄCHTER") if run.region==1 else say("IRON COLOSSUS","EISENKOLOSS")
 		_notice(name,say("BOSS INCOMING • KEEP MOVING","BOSS IM ANMARSCH • IN BEWEGUNG BLEIBEN"),art,2.4)
 	elif run.boss_phase>seen_phase and run.running:
@@ -584,9 +589,17 @@ func _apply_asset_kit() -> void:
 	vent_art = AtlasSkin.art("vent")
 	loot_core_art = AtlasSkin.art("loot_energy")
 	joystick_base = AtlasSkin.art("joystick_base")
+	magma_boss_art = AtlasSkin.art("magma_titan",MAGMA_BOSS_ART)
+	frost_warden_art = AtlasSkin.art("frost_warden",FROST_WARDEN_ART)
+	guard_art = AtlasSkin.art("shield_guard",GUARD_ART)
+	mortar_art = AtlasSkin.art("mortar_unit",MORTAR_ART)
 	joystick_knob = AtlasSkin.art("joystick_knob")
 	run_frames = AtlasSkin.complete_set("run",8)
 	dash_frames = AtlasSkin.complete_set("dash",4)
+	if AtlasSkin.manifest_path("player_mk2")!="":
+		# Old run/dash frames show the previous mech design; the new wave art animates in code.
+		run_frames.clear()
+		dash_frames.clear()
 	blast_frames = AtlasSkin.complete_set("blast",12)
 	for fx_name in ["plasma","lightning","rocket","overdrive","pulse","orbit","muzzle","meteor_impact","meteor_warning","exhaust","critical","sparks","smoke","debris","shockwave","dust","levelup","explosion_small","explosion_large","beam_charge"]:
 		fx_art[fx_name] = AtlasSkin.art(fx_name)
@@ -767,7 +780,7 @@ func _sync_kit_preview() -> void:
 		kit_preview.visible = loadout_picker.visible
 
 func _kit_texture(index: int) -> Texture2D:
-	return KIT_ART[index-1] if index>0 and index<Career.KIT_COUNT else player_art
+	return AtlasSkin.art("kit_"+KIT_KEYS[index-1],KIT_ART[index-1]) if index>0 and index<Career.KIT_COUNT else player_art
 
 func _preview_loadout(index: int) -> void:
 	if not is_instance_valid(kit_description):
@@ -1611,11 +1624,11 @@ func _draw_field() -> void:
 		elif kind==6:
 			tex = cargo_art
 		if run.region==4 and kind==2:
-			tex = MAGMA_BOSS_ART
+			tex = magma_boss_art
 		elif run.region==4 and kind==3:
 			tex = MAGMA_TOWER_ART
 		elif run.region==3 and kind==2:
-			tex = FROST_WARDEN_ART
+			tex = frost_warden_art
 		elif run.region==3 and kind==3:
 			tex = FROST_TOWER_ART if int(a.art)%2==0 else FROST_RELAY_ART
 		elif run.region==3 and kind==0 and int(a.art)%3==0:
@@ -1623,9 +1636,9 @@ func _draw_field() -> void:
 		if kind==1 and int(a.art)==3:
 			tex = REPAIR_DRONE_ART
 		elif kind==1 and int(a.art)==4:
-			tex = GUARD_ART
+			tex = guard_art
 		elif kind==1 and int(a.art)==5:
-			tex = MORTAR_ART
+			tex = mortar_art
 		if kind==0 and run.region==1 and not reactor_props.is_empty():
 			tex = reactor_props[int(a.art)%reactor_props.size()]
 		elif kind==0 and run.region==2 and not harbor_props.is_empty():

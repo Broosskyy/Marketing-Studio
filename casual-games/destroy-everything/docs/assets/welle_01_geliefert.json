@@ -1,0 +1,976 @@
+{
+ "wave": 1,
+ "delivered": true,
+ "sheets": [
+  {
+   "no": 1,
+   "file": "01_hero_mechs.png",
+   "grid": [
+    4,
+    2
+   ],
+   "title": "hero_mechs",
+   "assets": [
+    {
+     "slot": 1,
+     "name": "hero_scout",
+     "game_key": "kit_scout",
+     "purpose": "Kit Scout",
+     "res": 384,
+     "folder": "art/wave01/heroes",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 2,
+     "name": "hero_demolisher",
+     "game_key": "kit_demolisher",
+     "purpose": "Kit Demolisher",
+     "res": 384,
+     "folder": "art/wave01/heroes",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 3,
+     "name": "hero_bulwark",
+     "game_key": "kit_bulwark",
+     "purpose": "Kit Bulwark",
+     "res": 384,
+     "folder": "art/wave01/heroes",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 4,
+     "name": "hero_engineer",
+     "game_key": "kit_engineer",
+     "purpose": "Kit Engineer",
+     "res": 384,
+     "folder": "art/wave01/heroes",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 5,
+     "name": "hero_phantom",
+     "game_key": "kit_phantom",
+     "purpose": "Kit Phantom",
+     "res": 384,
+     "folder": "art/wave01/heroes",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 6,
+     "name": "hero_reactor",
+     "game_key": "kit_reactor",
+     "purpose": "Kit Reactor",
+     "res": 384,
+     "folder": "art/wave01/heroes",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 7,
+     "name": "hero_ranger",
+     "game_key": "hero_ranger",
+     "purpose": "Held Ranger (V1.40)",
+     "res": 384,
+     "folder": "art/wave01/heroes",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 8,
+     "name": "hero_titan",
+     "game_key": "hero_titan",
+     "purpose": "Held Titan (V1.40)",
+     "res": 384,
+     "folder": "art/wave01/heroes",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    }
+   ]
+  },
+  {
+   "no": 2,
+   "file": "02_mech_evolutionen.png",
+   "grid": [
+    4,
+    2
+   ],
+   "title": "mech_evolutionen",
+   "assets": [
+    {
+     "slot": 1,
+     "name": "player_alt_mk1",
+     "game_key": "player_alt_mk1",
+     "purpose": "Skin-Linie Blau MK1",
+     "res": 512,
+     "folder": "art/wave01/player",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 2,
+     "name": "player_alt_mk2",
+     "game_key": "player_alt_mk2",
+     "purpose": "Skin-Linie Blau MK2",
+     "res": 512,
+     "folder": "art/wave01/player",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 3,
+     "name": "player_alt_mk3",
+     "game_key": "player_alt_mk3",
+     "purpose": "Skin-Linie Blau MK3",
+     "res": 512,
+     "folder": "art/wave01/player",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 4,
+     "name": "player_alt_mk4",
+     "game_key": "player_alt_mk4",
+     "purpose": "Skin-Linie Blau MK4",
+     "res": 512,
+     "folder": "art/wave01/player",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 5,
+     "name": "player_mk1",
+     "game_key": "player_mk1",
+     "purpose": "Spieler MK1",
+     "res": 512,
+     "folder": "art/wave01/player",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 6,
+     "name": "player_mk2",
+     "game_key": "player_mk2",
+     "purpose": "Spieler MK2",
+     "res": 512,
+     "folder": "art/wave01/player",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 7,
+     "name": "player_mk3",
+     "game_key": "player_mk3",
+     "purpose": "Spieler MK3",
+     "res": 512,
+     "folder": "art/wave01/player",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 8,
+     "name": "player_mk4",
+     "game_key": "player_mk4",
+     "purpose": "Spieler MK4",
+     "res": 512,
+     "folder": "art/wave01/player",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    }
+   ]
+  },
+  {
+   "no": 3,
+   "file": "03_gegner.png",
+   "grid": [
+    4,
+    2
+   ],
+   "title": "gegner",
+   "assets": [
+    {
+     "slot": 1,
+     "name": "enemy_scout",
+     "game_key": "scout",
+     "purpose": "Scout",
+     "res": 384,
+     "folder": "art/wave01/enemies",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 2,
+     "name": "enemy_carrier",
+     "game_key": "enemy_carrier",
+     "purpose": "Transportdrohne (neu)",
+     "res": 384,
+     "folder": "art/wave01/enemies",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 3,
+     "name": "enemy_shooter",
+     "game_key": "shooter",
+     "purpose": "Fernkämpfer",
+     "res": 384,
+     "folder": "art/wave01/enemies",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 4,
+     "name": "enemy_bomber",
+     "game_key": "enemy_bomber",
+     "purpose": "Bomber (neu)",
+     "res": 384,
+     "folder": "art/wave01/enemies",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 5,
+     "name": "enemy_shield_guard",
+     "game_key": "shield_guard",
+     "purpose": "Schildwache",
+     "res": 384,
+     "folder": "art/wave01/enemies",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 6,
+     "name": "enemy_swarm",
+     "game_key": "enemy_swarm",
+     "purpose": "Schwarmdrohne (neu)",
+     "res": 384,
+     "folder": "art/wave01/enemies",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 7,
+     "name": "enemy_mortar",
+     "game_key": "mortar_unit",
+     "purpose": "Mörser",
+     "res": 384,
+     "folder": "art/wave01/enemies",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 8,
+     "name": "enemy_runner",
+     "game_key": "enemy_runner",
+     "purpose": "Läufer (neu)",
+     "res": 384,
+     "folder": "art/wave01/enemies",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    }
+   ]
+  },
+  {
+   "no": 4,
+   "file": "04_bosse.png",
+   "grid": [
+    3,
+    2
+   ],
+   "title": "bosse",
+   "assets": [
+    {
+     "slot": 1,
+     "name": "boss_colossus",
+     "game_key": "colossus",
+     "purpose": "Boss Schrottplatz",
+     "res": 512,
+     "folder": "art/wave01/bosses",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 2,
+     "name": "boss_sentinel",
+     "game_key": "sentinel",
+     "purpose": "Boss Reaktor",
+     "res": 512,
+     "folder": "art/wave01/bosses",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 3,
+     "name": "boss_leviathan",
+     "game_key": "leviathan",
+     "purpose": "Boss Hafen",
+     "res": 512,
+     "folder": "art/wave01/bosses",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 4,
+     "name": "boss_frost_warden",
+     "game_key": "frost_warden",
+     "purpose": "Boss Frost",
+     "res": 512,
+     "folder": "art/wave01/bosses",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 5,
+     "name": "boss_magma_titan",
+     "game_key": "magma_titan",
+     "purpose": "Boss Magma",
+     "res": 512,
+     "folder": "art/wave01/bosses",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 6,
+     "name": "boss_overlord",
+     "game_key": "boss_overlord",
+     "purpose": "Boss (neu, Boss Hunt)",
+     "res": 512,
+     "folder": "art/wave01/bosses",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    }
+   ]
+  },
+  {
+   "no": 5,
+   "file": "05_industriegebaeude.png",
+   "grid": [
+    4,
+    2
+   ],
+   "title": "industriegebaeude",
+   "assets": [
+    {
+     "slot": 1,
+     "name": "building_workshop",
+     "game_key": "workshop",
+     "purpose": "Gebäude Schrottplatz",
+     "res": 384,
+     "folder": "art/wave01/buildings",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 2,
+     "name": "building_warehouse",
+     "game_key": "warehouse",
+     "purpose": "Gebäude Hafen",
+     "res": 384,
+     "folder": "art/wave01/buildings",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 3,
+     "name": "building_crusher",
+     "game_key": "crusher",
+     "purpose": "Gebäude Schrottplatz",
+     "res": 384,
+     "folder": "art/wave01/buildings",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 4,
+     "name": "building_shack",
+     "game_key": "shack",
+     "purpose": "Gebäude Schrottplatz",
+     "res": 384,
+     "folder": "art/wave01/buildings",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 5,
+     "name": "building_container_blue",
+     "game_key": "container_blue",
+     "purpose": "Hafen",
+     "res": 384,
+     "folder": "art/wave01/buildings",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 6,
+     "name": "building_container_red",
+     "game_key": "container_red",
+     "purpose": "Hafen",
+     "res": 384,
+     "folder": "art/wave01/buildings",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 7,
+     "name": "building_reactor_wall",
+     "game_key": "reactor_wall",
+     "purpose": "Reaktor",
+     "res": 384,
+     "folder": "art/wave01/buildings",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 8,
+     "name": "building_beam_emitter",
+     "game_key": "beam_emitter",
+     "purpose": "Reaktor",
+     "res": 384,
+     "folder": "art/wave01/buildings",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    }
+   ]
+  },
+  {
+   "no": 6,
+   "file": "06_schrottplatz_objekte.png",
+   "grid": [
+    4,
+    2
+   ],
+   "title": "schrottplatz_objekte",
+   "assets": [
+    {
+     "slot": 1,
+     "name": "prop_crate",
+     "game_key": "crate",
+     "purpose": "Kiste",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 2,
+     "name": "prop_tires",
+     "game_key": "tire",
+     "purpose": "Reifen",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 3,
+     "name": "prop_vending",
+     "game_key": "soda",
+     "purpose": "Automat",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 4,
+     "name": "prop_explosive",
+     "game_key": "explosive",
+     "purpose": "Explosivfass",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 5,
+     "name": "prop_toolbox",
+     "game_key": "toolbox",
+     "purpose": "Werkzeugkiste",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 6,
+     "name": "prop_engine",
+     "game_key": "engine",
+     "purpose": "Motor",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 7,
+     "name": "prop_dumpster",
+     "game_key": "dumpster",
+     "purpose": "Container",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 8,
+     "name": "prop_battery",
+     "game_key": "battery",
+     "purpose": "Batterie",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    }
+   ]
+  },
+  {
+   "no": 7,
+   "file": "07_hafen_reaktor_objekte.png",
+   "grid": [
+    4,
+    2
+   ],
+   "title": "hafen_reaktor_objekte",
+   "assets": [
+    {
+     "slot": 1,
+     "name": "prop_shipping_crate",
+     "game_key": "shipping_crate",
+     "purpose": "Frachtkiste",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 2,
+     "name": "prop_bollard",
+     "game_key": "bollard",
+     "purpose": "Poller",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 3,
+     "name": "prop_buoy",
+     "game_key": "buoy",
+     "purpose": "Boje",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 4,
+     "name": "prop_fuel_tank",
+     "game_key": "fuel_tank",
+     "purpose": "Tank",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 5,
+     "name": "prop_console",
+     "game_key": "console",
+     "purpose": "Konsole",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 6,
+     "name": "prop_coolant",
+     "game_key": "coolant",
+     "purpose": "Kühlmittel",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 7,
+     "name": "prop_plasma_battery",
+     "game_key": "plasma_battery",
+     "purpose": "Plasmabatterie",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 8,
+     "name": "prop_hazard_barrel",
+     "game_key": "hazard_barrel",
+     "purpose": "Gefahrfass",
+     "res": 384,
+     "folder": "art/wave01/props",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    }
+   ]
+  },
+  {
+   "no": 8,
+   "file": "08_ausruestung.png",
+   "grid": [
+    4,
+    2
+   ],
+   "title": "ausruestung",
+   "assets": [
+    {
+     "slot": 1,
+     "name": "gear_weapon",
+     "game_key": "gear_weapon",
+     "purpose": "Slot Waffe",
+     "res": 256,
+     "folder": "art/wave01/gear",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 2,
+     "name": "gear_armor",
+     "game_key": "gear_armor",
+     "purpose": "Slot Panzerung",
+     "res": 256,
+     "folder": "art/wave01/gear",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 3,
+     "name": "gear_shield",
+     "game_key": "gear_shield",
+     "purpose": "Schild",
+     "res": 256,
+     "folder": "art/wave01/gear",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 4,
+     "name": "gear_reactor",
+     "game_key": "gear_reactor",
+     "purpose": "Slot Reaktor",
+     "res": 256,
+     "folder": "art/wave01/gear",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 5,
+     "name": "gear_thrusters",
+     "game_key": "gear_thrusters",
+     "purpose": "Slot Antrieb",
+     "res": 256,
+     "folder": "art/wave01/gear",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 6,
+     "name": "gear_drone",
+     "game_key": "gear_drone",
+     "purpose": "Slot Drohne",
+     "res": 256,
+     "folder": "art/wave01/gear",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 7,
+     "name": "gear_module",
+     "game_key": "gear_module",
+     "purpose": "Modul/Sockel",
+     "res": 256,
+     "folder": "art/wave01/gear",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 8,
+     "name": "gear_artifact",
+     "game_key": "gear_artifact",
+     "purpose": "Slot Artefakt",
+     "res": 256,
+     "folder": "art/wave01/gear",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    }
+   ]
+  },
+  {
+   "no": 9,
+   "file": "09_ressourcen_icons.png",
+   "grid": [
+    4,
+    3
+   ],
+   "title": "ressourcen_icons",
+   "assets": [
+    {
+     "slot": 1,
+     "name": "icon_gold",
+     "game_key": "icon_coin",
+     "purpose": "Münzen",
+     "res": 256,
+     "folder": "art/wave01/icons",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 2,
+     "name": "icon_scrap",
+     "game_key": "loot_scrap",
+     "purpose": "Schrott",
+     "res": 256,
+     "folder": "art/wave01/icons",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 3,
+     "name": "icon_crystal",
+     "game_key": "icon_crystal",
+     "purpose": "Kristalle",
+     "res": 256,
+     "folder": "art/wave01/icons",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 4,
+     "name": "icon_crystal_epic",
+     "game_key": "icon_crystal_epic",
+     "purpose": "Kristall episch",
+     "res": 256,
+     "folder": "art/wave01/icons",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 5,
+     "name": "icon_energy",
+     "game_key": "loot_energy",
+     "purpose": "Energie",
+     "res": 256,
+     "folder": "art/wave01/icons",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 6,
+     "name": "icon_boss_core",
+     "game_key": "icon_boss_core",
+     "purpose": "Bossmaterial",
+     "res": 256,
+     "folder": "art/wave01/icons",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 7,
+     "name": "icon_blueprint",
+     "game_key": "icon_blueprint",
+     "purpose": "Bauplan",
+     "res": 256,
+     "folder": "art/wave01/icons",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 8,
+     "name": "icon_chip",
+     "game_key": "icon_chip",
+     "purpose": "Modul-Chip",
+     "res": 256,
+     "folder": "art/wave01/icons",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 9,
+     "name": "chest_common",
+     "game_key": "chest_common",
+     "purpose": "Truhe normal",
+     "res": 256,
+     "folder": "art/wave01/icons",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 10,
+     "name": "chest_rare",
+     "game_key": "chest_rare",
+     "purpose": "Truhe selten",
+     "res": 256,
+     "folder": "art/wave01/icons",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 11,
+     "name": "chest_epic",
+     "game_key": "chest_epic",
+     "purpose": "Truhe episch",
+     "res": 256,
+     "folder": "art/wave01/icons",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 12,
+     "name": "icon_boss_emblem",
+     "game_key": "icon_boss_emblem",
+     "purpose": "Boss-Emblem",
+     "res": 256,
+     "folder": "art/wave01/icons",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    }
+   ]
+  },
+  {
+   "no": 10,
+   "file": "10_kampfeffekte.png",
+   "grid": [
+    4,
+    3
+   ],
+   "title": "kampfeffekte",
+   "assets": [
+    {
+     "slot": 1,
+     "name": "fx_plasma",
+     "game_key": "fx_plasma",
+     "purpose": "Plasmaschuss",
+     "res": 384,
+     "folder": "art/wave01/fx",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 2,
+     "name": "fx_lightning",
+     "game_key": "fx_lightning",
+     "purpose": "Blitz",
+     "res": 384,
+     "folder": "art/wave01/fx",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 3,
+     "name": "fx_rockets",
+     "game_key": "fx_rockets",
+     "purpose": "Raketen",
+     "res": 384,
+     "folder": "art/wave01/fx",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 4,
+     "name": "fx_beam",
+     "game_key": "beam_charge",
+     "purpose": "Strahl",
+     "res": 384,
+     "folder": "art/wave01/fx",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 5,
+     "name": "fx_shockwave",
+     "game_key": "shockwave",
+     "purpose": "Schockwelle",
+     "res": 384,
+     "folder": "art/wave01/fx",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 6,
+     "name": "fx_orbit",
+     "game_key": "fx_orbit",
+     "purpose": "Orbit-Drohnen",
+     "res": 384,
+     "folder": "art/wave01/fx",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 7,
+     "name": "fx_muzzle",
+     "game_key": "fx_muzzle",
+     "purpose": "Mündungsfeuer",
+     "res": 384,
+     "folder": "art/wave01/fx",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 8,
+     "name": "fx_meteor",
+     "game_key": "meteor_impact",
+     "purpose": "Meteor",
+     "res": 384,
+     "folder": "art/wave01/fx",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 9,
+     "name": "fx_warning",
+     "game_key": "meteor_warning",
+     "purpose": "Warnmarker",
+     "res": 384,
+     "folder": "art/wave01/fx",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 10,
+     "name": "fx_thruster",
+     "game_key": "fx_thruster",
+     "purpose": "Düse",
+     "res": 384,
+     "folder": "art/wave01/fx",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 11,
+     "name": "fx_critical",
+     "game_key": "critical",
+     "purpose": "Kritischer Treffer",
+     "res": 384,
+     "folder": "art/wave01/fx",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    },
+    {
+     "slot": 12,
+     "name": "fx_explosion",
+     "game_key": "explosion_large",
+     "purpose": "Explosion",
+     "res": 384,
+     "folder": "art/wave01/fx",
+     "anchor": "(0.5, 0.5)",
+     "collision": "Code"
+    }
+   ]
+  }
+ ]
+}
