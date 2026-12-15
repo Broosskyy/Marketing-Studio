@@ -21,6 +21,8 @@ const MAGMA_RELAY_ART = preload("res://art/arena_v062/cooling_relay.svg")
 const MAGMA_TOWER_ART = preload("res://art/arena_v062/magma_tower.svg")
 const FROST_WARDEN_ART = preload("res://art/arena_v060/frost_warden.svg")
 const REPAIR_DRONE_ART = preload("res://art/arena_v060/repair_drone.svg")
+const GUARD_ART = preload("res://art/expansion_v070/shield_guard.svg")
+const MORTAR_ART = preload("res://art/expansion_v070/mortar_unit.svg")
 const FROST_RELAY_ART = preload("res://art/arena_v060/frost_relay.svg")
 const FROST_CRYSTAL_ART = preload("res://art/arena_v060/frost_crystal.svg")
 const FROST_TOWER_ART = preload("res://art/arena_v060/frost_tower.svg")
@@ -1319,6 +1321,10 @@ func _draw_field() -> void:
 			tex = FROST_CRYSTAL_ART
 		if kind==1 and int(a.art)==3:
 			tex = REPAIR_DRONE_ART
+		elif kind==1 and int(a.art)==4:
+			tex = GUARD_ART
+		elif kind==1 and int(a.art)==5:
+			tex = MORTAR_ART
 		if kind==0 and run.region==1 and not reactor_props.is_empty():
 			tex = reactor_props[int(a.art)%reactor_props.size()]
 		elif kind==0 and run.region==2 and not harbor_props.is_empty():
@@ -1355,6 +1361,9 @@ func _draw_field() -> void:
 		if kind==1 and int(a.art)==3:
 			field.draw_arc(at,r*1.35,0,TAU,24,Color("#82ffbd"),3,true)
 			field.draw_string(ThemeDB.fallback_font,at+Vector2(-45,-r-24),say("REPAIR","REPARATUR"),HORIZONTAL_ALIGNMENT_CENTER,90,14,Color("#a8ffce"))
+		if kind==1 and int(a.art)==4:
+			var guard_color := Color("#6edbff") if float(a.attack)<=0.0 else Color("#ffcf85")
+			field.draw_arc(at,r*1.35,0,TAU,24,guard_color,3,true)
 		if kind==1 and int(a.art)==1:
 			field.draw_arc(at,r*1.1,0,TAU,20,Color("#d49aff"),2,true)
 		if kind==3 and float(a.hp)<float(a.max_hp)*0.65:
@@ -1366,6 +1375,14 @@ func _draw_field() -> void:
 			field.draw_rect(Rect2(at+Vector2(-r,-r-12),Vector2(r*2*clampf(float(a.hp)/float(a.max_hp),0,1),5)),Color("#f18b76") if kind>0 else Color("#81dfb4"))
 		if kind == 0 and run.radius >= r*1.12:
 			field.draw_arc(at,r*1.15,0,TAU,20,Color(0.45,0.95,0.72,0.5),1.5,true)
+	# Draw mortar warnings independently of the shooter being in view.
+	for actor in run.actors:
+		if int(actor.kind)==1 and int(actor.art)==5 and float(actor.get("windup",0.0))>0.0:
+			var aim: Vector2 = actor.aim
+			if _in_view(aim,100.0):
+				field.draw_circle(aim,75.0,Color(1.0,0.28,0.10,0.22))
+				field.draw_arc(aim,75.0,0,TAU,32,Color("#ffb66c"),4,true)
+				field.draw_arc(aim,75.0*(1.0-float(actor.windup)/0.9),0,TAU,32,Color("#ffe6b0"),3,true)
 	for shot in run.shots:
 		var at: Vector2 = shot.p
 		if not _in_view(at,60.0):

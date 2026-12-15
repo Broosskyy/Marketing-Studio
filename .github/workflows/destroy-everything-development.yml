@@ -12,6 +12,7 @@ on:
       - feature/destroy-everything-v063
       - feature/destroy-everything-v064
       - feature/destroy-everything-v066
+      - feature/destroy-everything-v070
     paths:
       - 'casual-games/destroy-everything/**'
       - '.github/workflows/destroy-everything-development.yml'

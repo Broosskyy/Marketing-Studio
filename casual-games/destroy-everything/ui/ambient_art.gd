@@ -9,7 +9,7 @@ var enabled := true:
 var world := 0
 var elapsed := 0.0
 var tick := 0.0
-const TINTS = [Color("#ffc96d"), Color("#82d8ff"), Color("#a7ffcf"), Color("#c2d9ff"), Color("#c4a0ff"), Color("#e6faff")]
+const TINTS = [Color("#ffc96d"), Color("#82d8ff"), Color("#a7ffcf"), Color("#c2d9ff"), Color("#c4a0ff"), Color("#e6faff"),Color("#ff9a54"),Color("#63dfda")]
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

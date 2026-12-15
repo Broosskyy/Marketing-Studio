@@ -24,6 +24,8 @@ var rush_view: Control
 var rush_return_playing := false
 var weak_target := -1
 var legacy_world_stage := -1
+var legacy_world_id := 4
+const EXTRA_CLASSIC = preload("res://ui/classic_expansion.gd")
 var drone_toggle: Button
 var ambient: Control
 const JUNK_FINAL = [["Steel beams",22,3,3],["Scrap pile",23,2,2]]
@@ -95,7 +97,7 @@ var career_previous: Button
 var career_next: Button
 var career_page := 0
 var career_open_button: Button
-const CAREER_LABELS = ["Smash 1,000 Classic objects","Smash 10,000 Classic objects","Reach Classic stage 100","Prestige 5 times","Win 10 Destroyer Rush runs","Win 10 Boss Rush runs","Defeat 10 World Eater bosses","Capture 25 stations","Win 3 expeditions","Earn 10 arena medals","Earn 20 arena medals","Forge all 3 mythic items"]
+const CAREER_LABELS = ["Smash 1,000 Classic objects","Smash 10,000 Classic objects","Reach Classic stage 100","Prestige 5 times","Win 10 Destroyer Rush runs","Win 10 Boss Rush runs","Defeat 10 World Eater bosses","Capture 25 stations","Win 3 expeditions","Earn 10 arena medals","Earn 20 arena medals","Forge all 3 mythic items","Discover 20 objects","Discover 36 objects","Discover all 46 objects"]
 var hero_button: Button
 var hero_art: Texture2D
 const Art = preload("res://ui/arcade_art.gd")
@@ -117,7 +119,7 @@ var weekly_bonus_label: Label
 var weekly_cards: Array[PanelContainer] = []
 const WEEKLY_LABELS = ["Smash 250 objects", "Clear 15 stages", "Use 20 special attacks", "Win 3 Destroyer Rush runs","Win 5 World Eater runs","Win 2 Boss Rush runs"]
 const COLORS = [Color("#8ee7bb"), Color("#75c7ff"), Color("#ffc66b"), Color("#eea6ff"), Color("#ff8b87")]
-const WORLDS = ["Junkyard", "Crystal cave", "Robot factory", "Moon base", "Cosmic scrapyard", "Winter workshop"]
+const WORLDS = ["Junkyard", "Crystal cave", "Robot factory", "Moon base", "Cosmic scrapyard", "Winter workshop", "Magma works", "Sunken laboratory"]
 # Each world has its own objects, hit points and value. The final slot of every
 # fifth stage is a reinforced boss object.
 const ITEMS = [
@@ -126,18 +128,20 @@ const ITEMS = [
 	[["Robot",7,2,3],["Battery",8,1,2],["Gear",9,2,3],["Overload core",5,3,5]],
 	[["Satellite",10,2,4],["Moon rock",6,2,3],["Rocket",11,3,5],["Fuel tank",3,2,5]],
 	[["Planet",12,3,6],["Comet",13,2,4],["Alien bot",7,2,5],["Nova core",5,3,7]],
-	[["Snowman",14,2,5],["Gift box",15,2,6],["Candy cane",16,1,4],["Boom ornament",17,3,8]]
+	[["Snowman",14,2,5],["Gift box",15,2,6],["Candy cane",16,1,4],["Boom ornament",17,3,8]],
+	[["Lava crystal",24,3,7],["Forge anvil",25,4,8],["Heat cell",26,2,6],["Magma barrel",27,3,9]],
+	[["Diving pod",28,3,8],["Coral cluster",29,2,6],["Research console",30,3,8],["Pressure tank",31,4,10]]
 ]
 const WEAPONS = ["Hammer", "Sledgehammer", "Jackhammer", "Plasma cutter", "Laser cannon", "Nova blaster"]
 const WEAPON_LEVELS = [1, 3, 6, 12, 24, 48]
 const MILESTONES = [25, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000]
-const WORLD_COLORS = [Color("#202d33"), Color("#24213e"), Color("#172e40"), Color("#252b43"), Color("#201b3e"), Color("#254c4e")]
+const WORLD_COLORS = [Color("#202d33"), Color("#24213e"), Color("#172e40"), Color("#252b43"), Color("#201b3e"), Color("#254c4e"),Color("#462a26"),Color("#173c46")]
 var prestige_button: Button
 var prestige_dialog: ConfirmationDialog
 var focus_button: Button
 var weapon_label: Label
 var mission_label: Label
-const BOSS_NAMES = ["Scrap press", "Crystal titan", "Factory mech", "Space shuttle", "Solar titan", "Gift mech"]
+const BOSS_NAMES = ["Scrap press", "Crystal titan", "Factory mech", "Space shuttle", "Solar titan", "Gift mech", "Forge guardian", "Abyssal sentinel"]
 var backdrop: ColorRect
 var world_art: TextureRect
 var background_cache: Dictionary = {}
@@ -482,7 +486,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.67"
+	settings_dialog.title = "Settings • V0.70"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -535,8 +539,9 @@ func _ready() -> void:
 		impact_players.append(player)
 	_resize_board()
 	var saved_board: Dictionary = data.board_state.duplicate(true)
-	if int(data.stage) > 30 and int(saved_board.get("world", -1)) == 4 and Store.world_for_stage(int(data.stage)) != 4:
+	if not saved_board.is_empty() and int(saved_board.world)!=Store.world_for_stage(int(data.stage)):
 		legacy_world_stage = int(data.stage)
+		legacy_world_id = int(saved_board.world)
 	_new_board()
 	_restore_board(saved_board)
 	_refresh()
@@ -628,7 +633,7 @@ func _build_menu() -> void:
 		menu_navigation_buttons.append(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.67  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.70  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -1757,7 +1762,7 @@ func _open_career() -> void:
 	_popup(career_dialog,Vector2i(760,780))
 
 func _change_career_page(delta: int) -> void:
-	career_page = clampi(career_page+delta,0,3)
+	career_page = clampi(career_page+delta,0,4)
 	_refresh_career()
 
 func _refresh_career() -> void:
@@ -1768,10 +1773,10 @@ func _refresh_career() -> void:
 	var count := 0
 	for i in range(Store.CAREER_GOALS.size()):
 		count += int(Store.career_claimed(data,i))
-	career_summary.text = tr("%d / 12 career rewards claimed") % count
-	career_page_label.text = "%s • %d/4" % [tr(["CLASSIC","RUSH & BOSSES","WORLD EATER","MASTERY"][career_page]),career_page+1]
+	career_summary.text = tr("%d / 15 career rewards claimed") % count
+	career_page_label.text = "%s • %d/5" % [tr(["CLASSIC","RUSH & BOSSES","WORLD EATER","MASTERY","COLLECTION"][career_page]),career_page+1]
 	career_previous.disabled = career_page==0
-	career_next.disabled = career_page==3
+	career_next.disabled = career_page==4
 	for id in range(career_page*3,career_page*3+3):
 		var claimed := Store.career_claimed(data,id)
 		var ready: bool = values[id]>=Store.CAREER_GOALS[id]
@@ -2093,10 +2098,14 @@ func _open_collection() -> void:
 		collection_grid.remove_child(child)
 		child.queue_free()
 	var unlocked := 0
-	for id in range(36):
+	for id in range(46):
 		var is_boss := (id >= 20 and id < 25) or id == 29
 		var world := 0 if id >= 30 else (5 if id >= 25 else (id - 20 if is_boss else int(id / 4)))
-		var spec: Array = JUNK_FINAL[id - 34] if id >= 34 else (JUNK_EXTRA[id - 30] if id >= 30 else ITEMS[world][(id - 25) % 4 if id >= 25 and not is_boss else id % 4])
+		var spec: Array = ITEMS[0][0] if id>=36 else JUNK_FINAL[id - 34] if id >= 34 else (JUNK_EXTRA[id - 30] if id >= 30 else ITEMS[world][(id - 25) % 4 if id >= 25 and not is_boss else id % 4])
+		if id>=36:
+			world = 6+int((id-36)/5)
+			is_boss = (id-36)%5==4
+			spec = ITEMS[world][(id-36)%5] if not is_boss else ITEMS[world][0]
 		var count := _collection_count(id)
 		var card := VBoxContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2113,20 +2122,20 @@ func _open_collection() -> void:
 		card.add_child(picture)
 		card.add_child(_label((BOSS_NAMES[world] if is_boss else String(spec[0])) if count > 0 else "???", 14))
 		card.add_child(_label("x%d" % count if count > 0 else "Locked", 13))
-	collection_summary.text = tr("%d / 36 discovered") % unlocked
+	collection_summary.text = tr("%d / 46 discovered") % unlocked
 	_apply_collection_page()
 	_popup(collection_dialog, Vector2i(850,850))
 
 func _change_collection_page(delta: int) -> void:
-	collection_page = clampi(collection_page+delta,0,2)
+	collection_page = clampi(collection_page+delta,0,3)
 	_apply_collection_page()
 
 func _apply_collection_page() -> void:
 	for i in range(collection_grid.get_child_count()):
 		collection_grid.get_child(i).visible = int(i/COLLECTION_PAGE_SIZE)==collection_page
-	collection_page_label.text = "%d / 3" % (collection_page+1)
+	collection_page_label.text = "%d / 4" % (collection_page+1)
 	collection_previous.disabled = collection_page==0
-	collection_next.disabled = collection_page==2
+	collection_next.disabled = collection_page==3
 	var scroll := collection_grid.get_parent() as ScrollContainer
 	scroll.scroll_vertical = 0
 
@@ -2263,6 +2272,7 @@ func _confirm_prestige() -> void:
 	charge = 0
 	manual_hits = 0
 	auto_timer = 0.0
+	legacy_world_stage = -1
 	_new_board()
 	fx.celebrate(tr("PRESTIGE!"), tr("Permanent coin multiplier x%d") % (1 + int(data.prestige)), Color("#e0a6ff"))
 	_refresh()
@@ -2307,6 +2317,10 @@ func _build_icons() -> void:
 	icons.append_array(junk_art)
 	icons.append(final_art[0])
 	icons.append(final_art[1])
+	for source in EXTRA_CLASSIC.OBJECTS:
+		icons.append(Art.texture(source))
+	for source in EXTRA_CLASSIC.BOSSES:
+		boss_icons.append(Art.texture(source))
 	for source in Art.WEAPONS:
 		weapon_icons.append(Art.texture(source))
 
@@ -2318,7 +2332,7 @@ func _weapon_tier() -> int:
 	return tier
 
 func _world() -> int:
-	return 4 if int(data.stage) == legacy_world_stage else Store.world_for_stage(int(data.stage))
+	return legacy_world_id if int(data.stage) == legacy_world_stage else Store.world_for_stage(int(data.stage))
 
 func _label(text: String, font_size: int) -> Label:
 	var label := Label.new()
@@ -2372,7 +2386,7 @@ func _new_board() -> void:
 	var world := _world()
 	backdrop.color = WORLD_COLORS[world]
 	if not background_cache.has(world):
-		background_cache[world] = Art.texture(Art.WINTER_BACKGROUND if world == 5 else Art.BACKGROUNDS[world])
+		background_cache[world] = Art.texture(EXTRA_CLASSIC.BACKGROUNDS[world-6] if world>=6 else Art.WINTER_BACKGROUND if world == 5 else Art.BACKGROUNDS[world])
 	world_art.texture = background_cache[world]
 	ambient.world = world
 	ambient.queue_redraw()
@@ -2440,7 +2454,7 @@ func _toggle_drone_pause() -> void:
 func _is_explosive(i: int) -> bool:
 	if int(data.stage) % 5 == 0 and i == blocks.size() - 1:
 		return false
-	return String(item_specs[i][0]) in ["Boom barrel", "Blast crystal", "Overload core", "Fuel tank", "Nova core", "Boom ornament"]
+	return String(item_specs[i][0]) in ["Boom barrel", "Blast crystal", "Overload core", "Fuel tank", "Nova core", "Boom ornament", "Magma barrel", "Pressure tank"]
 
 func _update_block(i: int) -> void:
 	var spec: Array = item_specs[i]
@@ -2612,6 +2626,8 @@ func _collection_id(i: int) -> int:
 	var world := _world()
 	if world == 0 and not boss and int(item_specs[i][1]) >= 18:
 		return 30 + int(item_specs[i][1]) - 18
+	if world>=6:
+		return 36+(world-6)*5+(4 if boss else (i+int(data.stage))%4)
 	if world == 5:
 		return 29 if boss else 25 + (i + int(data.stage)) % 4
 	return 20 + world if boss else world * 4 + (i + int(data.stage)) % 4
@@ -2619,18 +2635,18 @@ func _collection_id(i: int) -> int:
 func _material(art_id: int) -> String:
 	if art_id in [0, 15, 16]:
 		return "wood"
-	if art_id in [4, 5, 6, 12, 14]:
+	if art_id in [4, 5, 6, 12, 14,24,29]:
 		return "crystal"
-	if art_id in [3, 13, 17]:
+	if art_id in [3, 13, 17,27,31]:
 		return "explosive"
 	return "metal"
 
 func _material_color(art_id: int) -> Color:
 	if art_id in [0, 15, 16]:
 		return Color("#f0ba79")
-	if art_id in [4, 5, 6, 12, 14]:
+	if art_id in [4, 5, 6, 12, 14,24,29]:
 		return Color("#a6edff")
-	if art_id in [3, 13, 17]:
+	if art_id in [3, 13, 17,27,31]:
 		return Color("#ff8754")
 	return Color("#adbad8")
 
@@ -2750,8 +2766,8 @@ func _refresh() -> void:
 	status.text = tr(WORLDS[world]).to_upper() + (" • BOSS" if int(data.stage) % 5 == 0 else "")
 	if int(data.stage) > 30:
 		var cycle := Store.circuit_number(int(data.stage))
-		var step := 1 + (int(data.stage) - 31) % 25
-		mission_label.text = tr("Circuit %d • Stage %d/25 • %d bonus coins") % [cycle, step, 5000 * cycle]
+		var step := Store.circuit_step(int(data.stage))
+		mission_label.text = tr("Circuit %d • Stage %d/%d • %d bonus coins") % [cycle,step,Store.circuit_length(int(data.stage)),5000*cycle]
 	coins_value.text = _short_number(int(data.coins))
 	stage_value.text = str(data.stage)
 	combo_value.text = "x%d" % combo
