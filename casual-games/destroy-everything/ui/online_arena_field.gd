@@ -1,10 +1,29 @@
 extends Control
 var snapshot: Dictionary={}
+var display_positions: Dictionary={}
+var room_id := -1
 func _ready() -> void:
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size=Vector2(0,220)
 func update_state(value: Dictionary) -> void:
+	if int(value.get("id",-1))!=room_id:
+		display_positions.clear()
+		room_id=int(value.get("id",-1))
 	snapshot=value
+	for player in snapshot.get("players",[]):
+		var id:=int(player.id)
+		var target:=Vector2(float(player.x),float(player.y))
+		if not display_positions.has(id) or (display_positions[id] as Vector2).distance_to(target)>150.0:
+			display_positions[id]=target
+	queue_redraw()
+func _process(delta: float) -> void:
+	if not is_visible_in_tree() or snapshot.get("status","")!="active":
+		return
+	for player in snapshot.get("players",[]):
+		var id:=int(player.id)
+		var target:=Vector2(float(player.x),float(player.y))
+		var previous: Vector2=display_positions.get(id,target)
+		display_positions[id]=previous.lerp(target,1.0-exp(-delta*15.0))
 	queue_redraw()
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size),Color("#142b39"))
@@ -21,9 +40,12 @@ func _draw() -> void:
 	for player in snapshot.get("players",[]):
 		if int(player.hp)<=0:
 			continue
-		var at:=offset+Vector2(float(player.x),float(player.y))*scale_factor
+		var position_in_arena: Vector2=display_positions.get(int(player.id),Vector2(float(player.x),float(player.y)))
+		var at:=offset+position_in_arena*scale_factor
 		var own: bool=player.id==snapshot.get("you")
-		var tint:=Color("#83e7c2") if own else Color("#81baff") if snapshot.get("mode")=="coop" else Color("#ffb470")
+		var tint:=Color("#83e7c2") if own else Color("#81baff") if snapshot.get("mode")=="coop" else Color("#81baff") if snapshot.get("mode")=="tdm" and int(player.get("team",0))==0 else Color("#ffb470")
+		if float(player.get("dash_time",0))>0:
+			draw_arc(at,22,0,TAU,24,Color("#d1f6ff"),3)
 		draw_circle(at,12,tint)
 		draw_arc(at,16,0,TAU,24,tint,2)
 		draw_rect(Rect2(at+Vector2(-16,-23),Vector2(32,5)),Color("#28313c"))

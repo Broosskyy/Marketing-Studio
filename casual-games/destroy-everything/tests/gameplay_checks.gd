@@ -1734,6 +1734,11 @@ func _run() -> void:
 	check(game.online_view.arena_hold.get("attack",false),"arena touch input")
 	game.online_view._select_page(0)
 	check(game.online_view.arena_hold.is_empty(),"arena controls reset on page switch")
+	check(game.online_view.arena_pulse.max_value==7 and game.online_view.arena_dash.max_value==3,"arena ability HUD")
+	game.online_view.arena_field.update_state({"id":44,"status":"active","players":[{"id":1,"x":100,"y":200,"hp":100}]})
+	check(game.online_view.arena_field.display_positions[1]==Vector2(100,200),"arena interpolation starts at server position")
+	game.online_view.arena_field.update_state({"id":45,"players":[]})
+	check(game.online_view.arena_field.display_positions.is_empty(),"arena interpolation clears on room change")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

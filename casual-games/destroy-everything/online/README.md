@@ -14,3 +14,6 @@ Mutual friend requests, exact player name lookup, removal/decline, private invit
 
 ## V1.01
 Private lobby hosts may launch experimental live FFA or cooperative arenas with 2–4 ready members. The Python server advances an in-memory simulation at 20 Hz; authenticated clients send movement/attack inputs and receive snapshots over HTTP approximately every 150 ms. This is not a WebSocket transport, persistent ranked mode, or full World Eater port. Players who stop sending inputs stop moving after 0.6 seconds and are eliminated after 20 seconds. Active rooms are lost on service restart; finished rooms expire after two minutes. No score or inventory rewards. Deploy only as a private prototype until load tests, security hardening, TLS, and hosting are complete.
+
+## V1.05
+Adds experimental 2v2 Team Deathmatch (four ready players, first to ten eliminations or 90-second limit, three-second respawn). Teams alternate by sorted player ID; no friendly fire. Pulse (28 damage, 170 radius, 7s cooldown) and directional dash (3s cooldown) are server-authoritative in all live modes. HUD includes ability bars, K/D and team score. Interpolation smooths player snapshots, not client-side prediction. Room completion replies are recoverable from the final input request. Still HTTP, in-memory, private and unranked; no public host or real-device/network load test.

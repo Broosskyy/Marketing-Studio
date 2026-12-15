@@ -32,6 +32,9 @@ var arena_data: Dictionary={}
 var arena_seq:=0
 var arena_timer: Timer
 var arena_hold: Dictionary={}
+var arena_hud: Label
+var arena_pulse: ProgressBar
+var arena_dash: ProgressBar
 
 func say(en: String,de: String) -> String:
 	return de if german else en
@@ -156,15 +159,29 @@ func _ready() -> void:
 	_button(pages[5],"LEAVE LOBBY","LOBBY VERLASSEN",_send.bind("/lobby/leave",{},true))
 	_button(pages[5],"START LIVE FFA","ECHTZEIT FFA STARTEN",_send.bind("/lobby/arena",{"mode":"pvp"},true))
 	_button(pages[5],"START CO-OP","KOOP STARTEN",_send.bind("/lobby/arena",{"mode":"coop"},true))
+	_button(pages[5],"START 2V2 TDM","2 GEGEN 2 STARTEN",_send.bind("/lobby/arena",{"mode":"tdm"},true))
 	arena_field=ArenaField.new()
 	pages[6].add_child(arena_field)
+	arena_hud=_label("",19)
+	pages[6].add_child(arena_hud)
+	var ability_row:=HBoxContainer.new()
+	pages[6].add_child(ability_row)
+	arena_pulse=ProgressBar.new()
+	arena_dash=ProgressBar.new()
+	for bar in [arena_pulse,arena_dash]:
+		bar.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		bar.custom_minimum_size.y=22
+		ability_row.add_child(bar)
+	arena_pulse.max_value=7
+	arena_dash.max_value=3
 	var arena_controls:=GridContainer.new()
 	arena_controls.columns=3
 	pages[6].add_child(arena_controls)
-	for key in ["left","up","right","down","attack"]:
+	for key in ["left","up","right","down","attack","pulse","dash"]:
 		var control:=Button.new()
-		control.text={"left":"←","up":"↑","right":"→","down":"↓","attack":"⚔"}[key]
+		control.text={"left":"←","up":"↑","right":"→","down":"↓","attack":"⚔","pulse":"PULSE / Q","dash":"DASH / E"}[key]
 		control.custom_minimum_size=Vector2(60,55)
+		control.add_theme_font_size_override("font_size",18)
 		control.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		control.button_down.connect(_arena_hold.bind(key,true))
 		control.button_up.connect(_arena_hold.bind(key,false))
@@ -262,7 +279,7 @@ func _arena_poll() -> void:
 	var dx:=float(int(arena_hold.get("right",false) or Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-int(arena_hold.get("left",false) or Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)))
 	var dy:=float(int(arena_hold.get("down",false) or Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-int(arena_hold.get("up",false) or Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
 	arena_seq+=1
-	_send("/arena/input",{"id":int(arena_data.id),"seq":arena_seq,"x":dx,"y":dy,"attack":arena_hold.get("attack",false) or Input.is_physical_key_pressed(KEY_SPACE)},true)
+	_send("/arena/input",{"id":int(arena_data.id),"seq":arena_seq,"x":dx,"y":dy,"attack":arena_hold.get("attack",false) or Input.is_physical_key_pressed(KEY_SPACE),"pulse":arena_hold.get("pulse",false) or Input.is_physical_key_pressed(KEY_Q),"dash":arena_hold.get("dash",false) or Input.is_physical_key_pressed(KEY_E)},true)
 
 func _search_friend() -> void:
 	_send("/friends/search",{"name":friend_name.text.strip_edges()},true)
@@ -349,6 +366,9 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 		if code==401:
 			token=""
 			match_data.clear()
+			arena_data.clear()
+			arena_hold.clear()
+			arena_field.update_state({})
 			_set_busy(false)
 		return
 	status.text=say("Updated","Aktualisiert")
@@ -358,6 +378,9 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 	elif path=="/logout":
 		token=""
 		match_data.clear()
+		arena_data.clear()
+		arena_hold.clear()
+		arena_field.update_state({})
 		_set_busy(false)
 		output.text=""
 	elif raw.has("arena"):
@@ -372,12 +395,25 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 		if arena_data.is_empty():
 			output.text=say("No active arena","Keine Arena")
 			return
+		var own_team:=-1
 		for player in arena_data.players:
 			if player.id==arena_data.you:
 				arena_seq=maxi(arena_seq,int(player.seq))
-		output.text="%s • %ds • %s %d/3 • %s %d" % [str(arena_data.mode).to_upper(),int(arena_data.remaining),say("Wave","Welle"),int(arena_data.wave),say("Kills","Kills"),int(arena_data.kills)]
+				own_team=int(player.get("team",-1))
+				arena_pulse.value=7.0-float(player.get("pulse_cd",0))
+				arena_dash.value=3.0-float(player.get("dash_cd",0))
+				arena_hud.text=say("HP %d • K/D %d/%d","LP %d • K/D %d/%d") % [int(player.hp),int(player.get("kills",0)),int(player.get("deaths",0))]
+				if float(player.get("respawn",0))>0:
+					arena_hud.text+=" • "+say("Respawn %ds","Wiederbelebung %ds") % ceili(float(player.respawn))
+		if arena_data.mode=="tdm":
+			output.text="TDM • %ds • BLUE %d : %d ORANGE" % [int(arena_data.remaining),int(arena_data.team_scores[0]),int(arena_data.team_scores[1])]
+		elif arena_data.mode=="coop":
+			output.text="CO-OP • %ds • %s %d/3 • Kills %d" % [int(arena_data.remaining),say("Wave","Welle"),int(arena_data.wave),int(arena_data.kills)]
+		else:
+			output.text="FFA • %ds" % int(arena_data.remaining)
 		if arena_data.status=="done":
-			output.text+="\n"+(say("Victory","Sieg") if arena_data.success or arena_data.winner==arena_data.you else say("Arena ended","Arena beendet"))
+			var victory: bool=arena_data.success or arena_data.winner==arena_data.you or (arena_data.mode=="tdm" and arena_data.get("winner_team")!=null and int(arena_data.winner_team)==own_team)
+			output.text+="\n"+(say("Victory","Sieg") if victory else say("Arena ended","Arena beendet"))
 	elif raw.has("match"):
 		match_data=raw.match if raw.match is Dictionary else {}
 		if path=="/lobby/start" and not match_data.is_empty():
@@ -416,6 +452,9 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 		output.text="\n".join(friend_lines)
 	elif raw.has("lobby"):
 		lobby_data=raw.lobby if raw.lobby is Dictionary else {}
+		if raw.get("arena_active",false):
+			_select_page(6)
+			return
 		var lobby_lines:=PackedStringArray()
 		if not lobby_data.is_empty():
 			lobby_lines.append("LOBBY #%d • %d/4" % [int(lobby_data.id),lobby_data.members.size()])
