@@ -325,20 +325,18 @@ func _ready() -> void:
 	result_col.add_child(result_reward)
 	result_card.hide()
 	choice_box = VBoxContainer.new()
-	choice_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	choice_box.size_flags_vertical = Control.SIZE_SHRINK_END
 	col.add_child(choice_box)
 	choice_heading = _label("UPGRADE",26)
 	choice_box.add_child(choice_heading)
 	layout_choices = BoxContainer.new()
 	layout_choices.vertical = true
-	layout_choices.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout_choices.add_theme_constant_override("separation",8)
 	choice_box.add_child(layout_choices)
 	for i in range(3):
 		var b := _button("",Color("#bf98f0"))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = 78
+		b.custom_minimum_size.y = 96
 		b.pressed.connect(_choose.bind(i))
 		layout_choices.add_child(b)
 		choice_buttons.append(b)
@@ -766,6 +764,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	_reset_input()
 	show()
 	field.show()
+	field.modulate = Color.WHITE
 	choice_box.hide()
 	start_button.show()
 	start_button.text = say("START RUN","RUN STARTEN")
@@ -1035,7 +1034,9 @@ func _refresh() -> void:
 func _show_choices() -> void:
 	choice_heading.text = say("CHOOSE UPGRADE","UPGRADE WÄHLEN")
 	_reset_input()
-	field.hide()
+	# Keep the paused arena visible above the cards so the choice has context.
+	field.show()
+	field.modulate = Color(0.55,0.55,0.62)
 	choice_box.show()
 	pulse_button.hide()
 	dash_button.hide()
@@ -1048,12 +1049,13 @@ func _show_choices() -> void:
 		var id: int = run.offers[i]
 		choice_buttons[i].text = german_names[id] if german else english_names[id]
 		choice_buttons[i].icon = null
-		AtlasSkin.icon(choice_buttons[i],icons[id],40)
+		AtlasSkin.icon(choice_buttons[i],icons[id],64)
 		Art.action(choice_buttons[i],Color("#e9bf65") if id in range(8,14) else Color("#65bdf4") if id>=14 else Color("#bf98f0"))
 		choice_buttons[i].add_theme_font_size_override("font_size",22)
 	feedback.text = say("Choose one upgrade. Time paused.","Wähle ein Upgrade. Zeit pausiert.")
 
 func _choose(index: int) -> void:
+	field.modulate = Color.WHITE
 	if run.expedition_pending:
 		if not run.advance_expedition(index):
 			return
@@ -1242,6 +1244,13 @@ func _draw_elite_warning(unit: Dictionary) -> void:
 func _draw_field() -> void:
 	zoom = clampf(minf(field.size.x,field.size.y)/640.0,0.42,1.3)
 	camera = field.size*0.5-run.pos*zoom
+	# Keep the camera inside the arena so map edges never show empty space.
+	var world_px: Vector2 = run.map_size*zoom
+	for axis in 2:
+		if world_px[axis] <= field.size[axis]:
+			camera[axis] = (field.size[axis]-world_px[axis])*0.5
+		else:
+			camera[axis] = clampf(camera[axis],field.size[axis]-world_px[axis],0.0)
 	if not reduced and shake>0:
 		camera += Vector2(sin(run.elapsed*79.0),cos(run.elapsed*61.0))*shake
 	visible_world = Rect2(-camera/zoom,field.size/zoom)
@@ -1431,7 +1440,7 @@ func _draw_field() -> void:
 			field.draw_arc(at,r*1.1,0,TAU,20,Color("#d49aff"),2,true)
 		if kind==3 and float(a.hp)<float(a.max_hp)*0.65:
 			if not reduced and float(a.hp)<float(a.max_hp)*0.30:
-				_fx("smoke",at+Vector2(0,-r*0.65),r*1.45,0.36+0.12*sin(run.elapsed*3.0))
+				_fx("smoke",at+Vector2(0,-r*0.65),r*1.45,0.2+0.07*sin(run.elapsed*3.0))
 			field.draw_polyline(PackedVector2Array([at+Vector2(-r*0.6,-r*0.5),at+Vector2(0,-r*0.1),at+Vector2(-r*0.12,r*0.3),at+Vector2(r*0.48,r*0.63)]),Color("#17232c"),5,true)
 		if kind!=5 and (kind > 0 or float(a.hp)<float(a.max_hp)):
 			field.draw_rect(Rect2(at+Vector2(-r,-r-12),Vector2(r*2,5)),Color("#342331"))
@@ -1594,7 +1603,7 @@ func _draw_field() -> void:
 		if not _in_view(puff.p,float(puff.r)*3.0):
 			continue
 		var ratio := clampf(float(puff.life)/float(puff.max_life),0,1)
-		_fx("smoke",puff.p,float(puff.r)*(1.2+(1.0-ratio)*1.1),ratio*0.42)
+		_fx("smoke",puff.p,float(puff.r)*(1.2+(1.0-ratio)*1.1),ratio*0.24)
 	for part in debris:
 		var r: float = part.r
 		var center: Vector2 = part.p
