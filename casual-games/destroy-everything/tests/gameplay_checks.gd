@@ -1713,7 +1713,7 @@ func _run() -> void:
 	game._open_mastery()
 	check(game.mastery_picker.item_count==7 and game.mastery_rows.get_child_count()==3,"mastery selector and tier cards")
 	game.mastery_dialog.hide()
-	check(game.online_view.pages.size()==4 and game.online_view.tabs.size()==4,"online menus account rankings guilds PvP")
+	check(game.online_view.pages.size()==6 and game.online_view.tabs.size()==6,"online menus include friends and lobby")
 	check(game.online_view.valid_endpoint("https://example.com") and game.online_view.valid_endpoint("http://127.0.0.1:8080") and not game.online_view.valid_endpoint("http://example.com") and not game.online_view.valid_endpoint("https://example.com/path"),"online endpoint validation")
 	game._open_online()
 	check(game.online_view.visible and not game.menu_layer.visible,"online screen opens")
@@ -1724,6 +1724,10 @@ func _run() -> void:
 	game.online_view.token=""
 	game.online_view._set_busy(false)
 	check(game.online_view.move_buttons[0].disabled,"PvP action disabled without session")
+	check(game.online_view.friend_name!=null and game.online_view.friend_id!=null and game.online_view.invite_id!=null and game.online_view.lobby_id!=null,"social input controls")
+	game.online_view._select_page(5)
+	check(game.online_view.current_page==5 and game.online_view.pages[5].visible and not game.online_view.pages[3].visible,"lobby page navigation")
+	game.online_view._select_page(0)
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

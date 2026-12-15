@@ -8,3 +8,6 @@ Tests: `python3 -m unittest -v test_server`.
 
 ## V0.93
 UTC calendar-month ranked ladder starts each player at 1000 Elo (K=32). Season is fixed at match activation, including matches finishing in a later month. Lifetime statistics are preserved. Guild roster, leader/officer/member permissions, promotion, demotion and kick added. Old databases receive additive migrations; pre-existing matches without a season affect lifetime stats only. Polling updates active PvP matches every 3 seconds while the PvP page is visible. No public hosting or realtime combat yet.
+
+## V0.98
+Mutual friend requests, exact player name lookup, removal/decline, private invited lobbies with up to four members, ready flags, host transfer and expiring invitations. Exactly two ready members can launch a server-authoritative private turn-based duel; these matches do not modify lifetime or seasonal rankings. Four-person rooms are a social lobby only, not a playable four-player battle. No public server or real-time simulation. Clients poll lobby and PvP pages every three seconds; the invited player can switch to PvP to see a launched match. Friendships and rooms are separate from local saves.

@@ -5,6 +5,7 @@ on:
       - main
       - feature/destroy-everything-v090
       - feature/destroy-everything-v093
+      - feature/destroy-everything-v098
     paths:
       - 'casual-games/destroy-everything/online/**'
       - '.github/workflows/destroy-everything-online.yml'

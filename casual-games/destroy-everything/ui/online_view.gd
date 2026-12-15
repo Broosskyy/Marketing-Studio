@@ -21,6 +21,11 @@ var poll: Timer
 var hp_bars: Array[ProgressBar] = []
 var move_buttons: Array[Button] = []
 var member_id: LineEdit
+var friend_name: LineEdit
+var friend_id: LineEdit
+var invite_id: LineEdit
+var lobby_id: LineEdit
+var lobby_data: Dictionary = {}
 
 func say(en: String,de: String) -> String:
 	return de if german else en
@@ -80,8 +85,8 @@ func _ready() -> void:
 	var nav := GridContainer.new()
 	nav.columns=2
 	column.add_child(nav)
-	for id in range(4):
-		var button := _button(nav,["ACCOUNT","RANKINGS","GUILDS","PVP"][id],["KONTO","RANGLISTEN","GILDEN","PVP"][id],_select_page.bind(id))
+	for id in range(6):
+		var button := _button(nav,["ACCOUNT","RANKINGS","GUILDS","PVP","FRIENDS","LOBBY"][id],["KONTO","RANGLISTEN","GILDEN","PVP","FREUNDE","LOBBY"][id],_select_page.bind(id))
 		tabs.append(button)
 		var page := VBoxContainer.new()
 		page.add_theme_constant_override("separation",8)
@@ -124,6 +129,25 @@ func _ready() -> void:
 	move_buttons.append(_button(moves,"CHARGE","LADEN",_move.bind("charge")))
 	_button(pages[3],"CLAIM TIMEOUT","ZEITLIMIT PRÜFEN",_match_command.bind("/match/timeout"))
 	_button(pages[3],"LEAVE / FORFEIT","VERLASSEN / AUFGEBEN",_match_command.bind("/match/leave"))
+	friend_name=_make_input(pages[4],"Player name / Spielername")
+	_button(pages[4],"FIND PLAYER","SPIELER SUCHEN",_search_friend)
+	friend_id=_make_input(pages[4],"Player ID / Spieler-ID")
+	_button(pages[4],"SEND FRIEND REQUEST","FREUNDSCHAFTSANFRAGE",_friend_action.bind("request"))
+	_button(pages[4],"ACCEPT REQUEST","ANFRAGE ANNEHMEN",_friend_action.bind("accept"))
+	_button(pages[4],"REMOVE / DECLINE","ENTFERNEN / ABLEHNEN",_friend_action.bind("remove"))
+	_button(pages[4],"FRIENDS & REQUESTS","FREUNDE & ANFRAGEN",_send.bind("/friends",{},false))
+	_button(pages[5],"CREATE PRIVATE LOBBY","PRIVATE LOBBY ERSTELLEN",_send.bind("/lobby/create",{},true))
+	invite_id=_make_input(pages[5],"Friend ID / Freund-ID")
+	_button(pages[5],"INVITE FRIEND","FREUND EINLADEN",_invite_friend)
+	lobby_id=_make_input(pages[5],"Lobby ID / Lobby-ID")
+	_button(pages[5],"JOIN INVITED LOBBY","EINLADUNG ANNEHMEN",_join_lobby)
+	_button(pages[5],"LOBBY & INVITATIONS","LOBBY & EINLADUNGEN",_send.bind("/lobby/current",{},false))
+	var ready_row:=HBoxContainer.new()
+	pages[5].add_child(ready_row)
+	_button(ready_row,"READY","BEREIT",_send.bind("/lobby/ready",{"ready":true},true))
+	_button(ready_row,"NOT READY","NICHT BEREIT",_send.bind("/lobby/ready",{"ready":false},true))
+	_button(pages[5],"START PRIVATE DUEL","PRIVATES DUELL STARTEN",_send.bind("/lobby/start",{},true))
+	_button(pages[5],"LEAVE LOBBY","LOBBY VERLASSEN",_send.bind("/lobby/leave",{},true))
 	output=_label("",18)
 	column.add_child(output)
 	_button(column,"BACK","ZURÜCK",_back)
@@ -149,12 +173,19 @@ func open(language: String) -> void:
 	show()
 
 func _select_page(id: int) -> void:
-	current_page=clampi(id,0,3)
+	current_page=clampi(id,0,5)
 	for i in range(pages.size()):
 		pages[i].visible=i==current_page
 		tabs[i].modulate=Color("#a8e8ff") if i==current_page else Color.WHITE
 	output.text=""
 	status.text=say("Test server required • local progress is separate","Testserver erforderlich • lokaler Fortschritt bleibt getrennt") if token.is_empty() else say("Signed in","Angemeldet")
+	if not token.is_empty() and is_instance_valid(request):
+		if id==4:
+			_send("/friends",{},false)
+		elif id==5:
+			_send("/lobby/current",{},false)
+		elif id==3:
+			_send("/match/current",{},false)
 
 func valid_endpoint(value: String) -> bool:
 	var regex:=RegEx.new()
@@ -164,6 +195,7 @@ func valid_endpoint(value: String) -> bool:
 func _endpoint_changed(_value: String) -> void:
 	token=""
 	match_data.clear()
+	lobby_data.clear()
 	if is_instance_valid(request):
 		request.cancel_request()
 		active_path=""
@@ -177,8 +209,29 @@ func _set_busy(busy: bool) -> void:
 		button.disabled=busy or token.is_empty() or match_data.get("status","")!="active" or match_data.get("you",-1)!=match_data.get("next",-2)
 
 func _poll_match() -> void:
-	if visible and current_page==3 and not token.is_empty() and active_path.is_empty() and match_data.get("status","") in ["waiting","active"]:
+	if not visible or token.is_empty() or not active_path.is_empty():
+		return
+	if current_page==3:
 		_send("/match/current",{},false)
+	elif current_page==5:
+		_send("/lobby/current",{},false)
+
+func _search_friend() -> void:
+	_send("/friends/search",{"name":friend_name.text.strip_edges()},true)
+
+func _friend_action(action: String) -> void:
+	if not friend_id.text.is_valid_int():
+		status.text=say("Enter a player ID","Spieler-ID eingeben")
+		return
+	_send("/friends/"+action,{"player":friend_id.text.to_int()},true)
+
+func _invite_friend() -> void:
+	if invite_id.text.is_valid_int():
+		_send("/lobby/invite",{"player":invite_id.text.to_int()},true)
+
+func _join_lobby() -> void:
+	if lobby_id.text.is_valid_int():
+		_send("/lobby/join",{"id":lobby_id.text.to_int()},true)
 
 func _guild_role(action: String) -> void:
 	if not member_id.text.is_valid_int():
@@ -260,6 +313,12 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 		output.text=""
 	elif raw.has("match"):
 		match_data=raw.match if raw.match is Dictionary else {}
+		if path=="/lobby/start" and not match_data.is_empty():
+			lobby_data.clear()
+			current_page=3
+			for i in range(pages.size()):
+				pages[i].visible=i==3
+				tabs[i].modulate=Color("#a8e8ff") if i==3 else Color.WHITE
 		_set_busy(false)
 		for i in range(hp_bars.size()):
 			hp_bars[i].value=float(match_data.get("hp_a" if i==0 else "hp_b",0))
@@ -267,6 +326,8 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 			output.text=say("No match","Kein Match")
 			return
 		output.text="%s • %s\n%s: %d LP | %s: %d LP\n%s %d • %s" % [say("Match","Match"),str(match_data.status),match_data.name_a,int(match_data.hp_a),match_data.name_b,int(match_data.hp_b),say("Turn","Zug"),int(match_data.turn)+1,say("Your turn","Dein Zug") if match_data.you==match_data.next else say("Waiting","Warten")]
+		if match_data.get("private",false):
+			output.text+="\n"+say("Private duel • no ranking points","Privates Duell • keine Ranglistenpunkte")
 		if match_data.status=="done":
 			output.text+="\n"+(say("DRAW","UNENTSCHIEDEN") if match_data.winner==null else say("VICTORY","SIEG") if match_data.winner==match_data.you else say("DEFEAT","NIEDERLAGE"))
 	elif raw.has("player"):
@@ -274,6 +335,31 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 		output.text="%s • %d W / %d L\n%s: %s" % [player.name,int(player.wins),int(player.losses),say("Guild","Gilde"),raw.guild.name if raw.guild is Dictionary else "—"]
 		if raw.has("rank"):
 			output.text+="\n%s • %s • %d ELO" % [raw.season,raw.rank.league,int(raw.rank.rating)]
+	elif raw.has("found"):
+		if raw.found is Dictionary:
+			friend_id.text=str(int(raw.found.id))
+			output.text="#%d • %s" % [int(raw.found.id),raw.found.name]
+		else:
+			output.text=say("Player not found","Spieler nicht gefunden")
+	elif raw.has("friends"):
+		var friend_lines:=PackedStringArray([say("FRIENDS & REQUESTS","FREUNDE & ANFRAGEN")])
+		for friend in raw.friends:
+			var state:=say("Friend","Freund") if friend.state=="accepted" else say("Incoming","Eingehend") if friend.state=="incoming" else say("Outgoing","Gesendet")
+			friend_lines.append("#%d • %s • %s" % [int(friend.id),friend.name,state])
+		output.text="\n".join(friend_lines)
+	elif raw.has("lobby"):
+		lobby_data=raw.lobby if raw.lobby is Dictionary else {}
+		var lobby_lines:=PackedStringArray()
+		if not lobby_data.is_empty():
+			lobby_lines.append("LOBBY #%d • %d/4" % [int(lobby_data.id),lobby_data.members.size()])
+			for member in lobby_data.members:
+				lobby_lines.append("%s%s • %s" % [member.name," ★" if member.id==lobby_data.owner else "",say("Ready","Bereit") if int(member.ready)==1 else say("Not ready","Nicht bereit")])
+			lobby_lines.append(say("Private duel: exactly two ready players","Privates Duell: genau zwei bereite Spieler"))
+		else:
+			lobby_lines.append(say("No active lobby","Keine aktive Lobby"))
+		for invite in raw.invites:
+			lobby_lines.append(say("Invitation","Einladung")+" #%d • %s" % [int(invite.id),invite.name])
+		output.text="\n".join(lobby_lines)
 	elif raw.has("ranked"):
 		var ranked_lines:=PackedStringArray([say("SEASON ","SAISON ")+str(raw.season)])
 		var rank:=0
@@ -299,7 +385,10 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 			lines.append("#%d • %s • %d %s%s" % [int(guild.id),guild.name,int(guild.members),say("members","Mitglieder")," • "+str(int(guild.get("wins",0)))+" W" if guild.has("wins") else ""])
 		output.text="\n".join(lines)
 	else:
-		_send("/me",{},false)
+		if path.begins_with("/friends/"):
+			_send("/friends",{},false)
+		else:
+			_send("/me",{},false)
 
 func _back() -> void:
 	request.cancel_request()
