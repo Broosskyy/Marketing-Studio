@@ -1,10 +1,10 @@
 extends RefCounted
 
 # Earned chests only. Purchases never buy randomized loot.
-const RARITY = ["Common", "Rare", "Epic", "Legendary"]
+const RARITY = ["Common", "Rare", "Epic", "Legendary", "Mythic"]
 const SLOTS = ["Weapon", "Armor", "Amulet"]
-const BONUS = [2, 5, 10, 20]
-const SET_NAMES = ["Scrapper set", "Titanium set", "Plasma set", "Nova set"]
+const BONUS = [2, 5, 10, 20, 35]
+const SET_NAMES = ["Scrapper set", "Titanium set", "Plasma set", "Nova set", "Ascendant set"]
 const LIMIT = 1000000000
 const MAX_RANK = 10
 const TALENT_MAX = 5
@@ -17,7 +17,7 @@ const CATALOG = [
 ]
 
 static func defaults() -> Dictionary:
-	return {"xp":0,"chests":0,"opened":0,"gear":[-1,-1,-1],"owned":[0,0,0],"best_stage":1,"ranked_score":0,"scrap":0,"crystals":0,"talents":[0,0,0],"ranks":[0,0,0,0,0,0,0,0,0,0,0,0]}
+	return {"xp":0,"chests":0,"opened":0,"gear":[-1,-1,-1],"owned":[0,0,0],"best_stage":1,"ranked_score":0,"scrap":0,"crystals":0,"talents":[0,0,0],"ranks":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
 
 static func clean(raw: Variant) -> Dictionary:
 	var result := defaults()
@@ -33,21 +33,21 @@ static func clean(raw: Variant) -> Dictionary:
 	if owned is Array and owned.size() == 3:
 		for i in range(3):
 			if owned[i] is int or owned[i] is float:
-				result.owned[i] = clampi(int(owned[i]),0,15)
+				result.owned[i] = clampi(int(owned[i]),0,31)
 	if gear is Array and gear.size() == 3:
 		for i in range(3):
 			if gear[i] is int or gear[i] is float:
-				var tier := clampi(int(gear[i]),-1,3)
+				var tier := clampi(int(gear[i]),-1,4)
 				if tier >= 0 and (int(result.owned[i]) & (1 << tier)) != 0:
 					result.gear[i] = tier
 	var ranks: Variant = raw.get("ranks", [])
 	for slot in range(3):
-		for tier in range(4):
+		for tier in range(RARITY.size()):
 			if (int(result.owned[slot]) & (1 << tier)) == 0:
 				continue
-			var index := slot * 4 + tier
+			var index := item_index(slot,tier)
 			result.ranks[index] = 1
-			if ranks is Array and ranks.size() == 12:
+			if ranks is Array and ranks.size() in [12,15] and index < ranks.size():
 				var rank: Variant = ranks[index]
 				if (rank is int or rank is float) and is_finite(float(rank)):
 					result.ranks[index] = int(clampf(float(rank), 1.0, float(MAX_RANK)))
@@ -141,13 +141,13 @@ static func open_chest(hero: Dictionary, roll: int, slot: int) -> Dictionary:
 	var duplicate := (int(hero.owned[slot]) & (1 << tier)) != 0
 	hero.owned[slot] = int(hero.owned[slot]) | (1 << tier)
 	if not duplicate:
-		hero.ranks[slot * 4 + tier] = 1
+		hero.ranks[item_index(slot,tier)] = 1
 	var scrap := 2 * (tier + 1) if duplicate else 0
 	add_scrap(hero, scrap)
 	return {"slot":slot,"tier":tier,"duplicate":duplicate,"coins":100 * (tier + 1) if duplicate else 0,"scrap":scrap}
 
 static func equip(hero: Dictionary, slot: int, tier: int) -> bool:
-	if slot < 0 or slot >= 3 or tier < 0 or tier > 3 or (int(hero.owned[slot]) & (1 << tier)) == 0:
+	if slot < 0 or slot >= 3 or tier < 0 or tier >= RARITY.size() or (int(hero.owned[slot]) & (1 << tier)) == 0:
 		return false
 	hero.gear[slot] = tier
 	return true
@@ -164,13 +164,38 @@ static func commerce_enabled() -> bool:
 static func add_scrap(hero: Dictionary, amount: int) -> void:
 	hero.scrap = mini(LIMIT, int(hero.scrap) + maxi(0, amount))
 
+# Preserve the original twelve storage positions. Mythic items are appended.
+static func item_index(slot: int, tier: int) -> int:
+	return 12 + slot if tier == 4 else slot * 4 + tier
+
+static func craft_cost() -> Dictionary:
+	return {"coins":25000,"scrap":120,"crystals":15,"rank":5}
+
+static func can_craft(data: Dictionary, slot: int) -> bool:
+	if slot < 0 or slot >= 3:
+		return false
+	var hero: Dictionary = data.hero
+	var cost := craft_cost()
+	return (int(hero.owned[slot]) & 8) != 0 and (int(hero.owned[slot]) & 16) == 0 and rank(hero,slot,3)>=int(cost.rank) and int(data.coins)>=int(cost.coins) and int(hero.scrap)>=int(cost.scrap) and int(hero.crystals)>=int(cost.crystals)
+
+static func craft_mythic(data: Dictionary, slot: int) -> bool:
+	if not can_craft(data,slot):
+		return false
+	var cost := craft_cost()
+	data.coins -= int(cost.coins)
+	data.hero.scrap -= int(cost.scrap)
+	data.hero.crystals -= int(cost.crystals)
+	data.hero.owned[slot] = int(data.hero.owned[slot]) | 16
+	data.hero.ranks[item_index(slot,4)] = 1
+	return true
+
 static func rank(hero: Dictionary, slot: int, tier: int) -> int:
-	if slot < 0 or slot >= 3 or tier < 0 or tier >= 4:
+	if slot < 0 or slot >= 3 or tier < 0 or tier >= RARITY.size():
 		return 0
-	return int(hero.ranks[slot * 4 + tier])
+	return int(hero.ranks[item_index(slot,tier)])
 
 static func item_bonus(hero: Dictionary, slot: int, tier: int) -> int:
-	if slot < 0 or slot >= 3 or tier < 0 or tier >= 4:
+	if slot < 0 or slot >= 3 or tier < 0 or tier >= RARITY.size():
 		return 0
 	return int(BONUS[tier]) + maxi(0, rank(hero, slot, tier) - 1) * (tier + 1)
 
@@ -189,7 +214,7 @@ static func upgrade(data: Dictionary, slot: int, tier: int) -> bool:
 		return false
 	hero.scrap -= int(cost.scrap)
 	data.coins -= int(cost.coins)
-	hero.ranks[slot * 4 + tier] += 1
+	hero.ranks[item_index(slot,tier)] += 1
 	return true
 
 # Earned currency only; no cash value or live purchase path.

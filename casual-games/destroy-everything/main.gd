@@ -198,6 +198,8 @@ func _ready() -> void:
 	for slot in range(3):
 		for tier in range(4):
 			gear_art.append(LootArt.texture(slot, tier))
+	for slot in range(3):
+		gear_art.append(LootArt.texture(slot,4))
 	chest_art = [AtlasSkin.art("chest_common",generated_rewards[0]),AtlasSkin.art("chest_rare",generated_rewards[1])]
 	badge_art[0] = AtlasSkin.art("loot_scrap",badge_art[0])
 	badge_art[1] = AtlasSkin.art("loot_xp",badge_art[1])
@@ -433,7 +435,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.53"
+	settings_dialog.title = "Settings • V0.54"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -597,7 +599,7 @@ func _build_menu() -> void:
 		menu_nav.add_child(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.53  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.54  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -1085,7 +1087,7 @@ func _refresh_hero() -> void:
 		card.add_child(content)
 		content.add_child(_label(tr(Hero.SLOTS[slot]), 15))
 		var art := TextureRect.new()
-		art.texture = gear_art[slot * 4 + maxi(0, tier)]
+		art.texture = gear_art[Hero.item_index(slot,maxi(0,tier))]
 		art.modulate = Color.WHITE if tier >= 0 else Color("#526478")
 		art.custom_minimum_size = Vector2(70, 88)
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1168,7 +1170,7 @@ func _equipped_badge(slot: int) -> PanelContainer:
 	card.add_theme_stylebox_override("panel", AtlasSkin.frame("slot_selected" if tier>=0 else "slot_empty",Art.panel(Color("#192c43"), accent, 10, 2)))
 	var column := VBoxContainer.new()
 	card.add_child(column)
-	var picture := _badge_picture(gear_art[slot * 4 + maxi(0, tier)], 54)
+	var picture := _badge_picture(gear_art[Hero.item_index(slot,maxi(0,tier))], 54)
 	picture.modulate = Color.WHITE if tier >= 0 else Color("#526478")
 	column.add_child(picture)
 	column.add_child(_label(tr(Hero.SLOTS[slot]), 12))
@@ -1186,7 +1188,7 @@ func _equipment_set_panel() -> PanelContainer:
 	panel.add_child(column)
 	column.add_child(_label("EQUIPMENT SETS", 20))
 	if active >= 0:
-		column.add_child(_illustrated_label(gear_art[active], tr(Hero.SET_NAMES[active]) + "  %d/3" % int(bonuses.pieces), 19))
+		column.add_child(_illustrated_label(gear_art[Hero.item_index(0,active)], tr(Hero.SET_NAMES[active]) + "  %d/3" % int(bonuses.pieces), 19))
 		column.add_child(_label(tr("+%d manual DMG • +%d special DMG") % [bonuses.damage, bonuses.special], 16))
 		column.add_child(_label(tr("+%d%% object coins") % int(bonuses.coins), 16))
 	else:
@@ -1196,7 +1198,7 @@ func _equipment_set_panel() -> PanelContainer:
 		var pieces := Hero.set_pieces(data.hero, tier)
 		var row := HBoxContainer.new()
 		column.add_child(row)
-		row.add_child(_badge_picture(gear_art[tier], 32))
+		row.add_child(_badge_picture(gear_art[Hero.item_index(0,tier)], 32))
 		var label := _label(tr(Hero.SET_NAMES[tier]) + "  %d/3" % pieces, 15)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1231,7 +1233,7 @@ func _populate_inventory() -> void:
 		child.queue_free()
 	var owned_count := 0
 	for slot in range(3):
-		for tier in range(4):
+		for tier in range(Hero.RARITY.size()):
 			var owned := (int(data.hero.owned[slot]) & (1 << tier)) != 0
 			if owned:
 				owned_count += 1
@@ -1241,12 +1243,12 @@ func _populate_inventory() -> void:
 			var card := PanelContainer.new()
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var accent := Color(LootArt.COLORS[tier]) if owned else Color("#405168")
-			card.add_theme_stylebox_override("panel", AtlasSkin.frame("slot_selected" if equipped else ["slot_common","slot_rare","slot_epic","slot_legendary"][tier] if owned else "slot_locked",Art.panel(Color("#1b2b42"), accent, 12, 2)))
+			card.add_theme_stylebox_override("panel", AtlasSkin.frame("slot_selected" if equipped else ["slot_common","slot_rare","slot_epic","slot_legendary","slot_legendary"][tier] if owned else "slot_locked",Art.panel(Color("#1b2b42"), accent, 12, 2)))
 			inventory_grid.add_child(card)
 			var column := VBoxContainer.new()
 			card.add_child(column)
 			var art := TextureRect.new()
-			art.texture = gear_art[slot * 4 + tier]
+			art.texture = gear_art[Hero.item_index(slot,tier)]
 			art.custom_minimum_size = Vector2(80, 90)
 			art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1263,6 +1265,14 @@ func _populate_inventory() -> void:
 			equip.disabled = not owned or equipped or chest_revealing
 			Art.action(equip, accent)
 			column.add_child(equip)
+			if tier==4 and not owned:
+				var craft := _button("FORGE MYTHIC", _craft_mythic.bind(slot))
+				craft.custom_minimum_size.y = 62
+				craft.add_theme_font_size_override("font_size",18)
+				craft.disabled = chest_revealing or not Hero.can_craft(data,slot)
+				Art.action(craft,Color("#ff7596"))
+				column.add_child(_label("Legendary Lv 5 • 25k coins • 120 scrap • 15 crystals",15))
+				column.add_child(craft)
 			if owned:
 				var cost: Dictionary = Hero.upgrade_cost(data.hero, slot, tier)
 				var enhance := _button(tr("MAX") if cost.is_empty() else tr("Upgrade\n%d scrap / %s coins") % [cost.scrap, _short_number(int(cost.coins))], _upgrade_gear.bind(slot,tier))
@@ -1271,7 +1281,7 @@ func _populate_inventory() -> void:
 				enhance.disabled = cost.is_empty() or chest_revealing or int(data.hero.scrap) < int(cost.get("scrap",0)) or int(data.coins) < int(cost.get("coins",0))
 				Art.action(enhance, Color("#6ed18d"))
 				column.add_child(enhance)
-	inventory_stats.text = tr("INVENTORY • %d / 12 discovered") % owned_count
+	inventory_stats.text = tr("INVENTORY • %d / 15 discovered") % owned_count
 
 
 func _reveal_chest_texture(tier: int) -> Texture2D:
@@ -1314,6 +1324,19 @@ func _open_earned_chest() -> void:
 		await get_tree().process_frame
 	chest_revealing = false
 	_refresh_hero()
+
+func _craft_mythic(slot: int) -> void:
+	if chest_revealing:
+		return
+	var previous: Dictionary = data.duplicate(true)
+	if not Hero.craft_mythic(data,slot):
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_refresh_hero()
+	_refresh()
 
 func _upgrade_gear(slot: int, tier: int) -> void:
 	if chest_revealing:

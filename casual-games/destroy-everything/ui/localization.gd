@@ -329,6 +329,13 @@ const GERMAN = {
 	"V0.52  •  Local test  •  Purchases disabled": "V0.52 • Lokaler Test • Käufe deaktiviert",
 	"Settings • V0.53": "Einstellungen • V0.53",
 	"V0.53  •  Local test  •  Purchases disabled": "V0.53 • Lokaler Test • Käufe deaktiviert",
+	"Mythic": "Mythisch",
+	"Ascendant set": "Aszendenten-Set",
+	"FORGE MYTHIC": "MYTHISCH SCHMIEDEN",
+	"Legendary Lv 5 • 25k coins • 120 scrap • 15 crystals": "Legendär Stufe 5 • 25.000 Münzen • 120 Schrott • 15 Kristalle",
+	"INVENTORY • %d / 15 discovered": "INVENTAR • %d / 15 entdeckt",
+	"Settings • V0.54": "Einstellungen • V0.54",
+	"V0.54  •  Local test  •  Purchases disabled": "V0.54 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:
