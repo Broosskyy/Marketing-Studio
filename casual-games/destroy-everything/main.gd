@@ -468,7 +468,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.60"
+	settings_dialog.title = "Settings • V0.61"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -614,7 +614,7 @@ func _build_menu() -> void:
 		menu_navigation_buttons.append(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.60  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.61  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"

@@ -89,6 +89,9 @@ var sound_on := true
 var audio_bank: Dictionary = {}
 var audio_player: AudioStreamPlayer
 var sound_delay := 0.0
+var hud_refresh_left := 0.0
+const HUD_INTERVAL := 1.0/15.0
+var visible_world := Rect2()
 var fx_art: Dictionary = {}
 var victory_art: Texture2D
 var defeat_art: Texture2D
@@ -342,7 +345,7 @@ func _ready() -> void:
 	audio_player.max_polyphony = 4
 	audio_player.volume_db = -13.0
 	add_child(audio_player)
-	for kind in ["hit","explosive","reward","metal"]:
+	for kind in ["hit","explosive","reward","metal","pulse","dash","frost","repair"]:
 		audio_bank[kind] = Audio.make_sound(kind,520.0)
 	resized.connect(_responsive_layout)
 	_responsive_layout()
@@ -376,6 +379,8 @@ func _reset_scene_fx() -> void:
 	scars.clear()
 	smoke_puffs.clear()
 	floor_details.clear()
+	hud_refresh_left = 0.0
+	visible_world = Rect2()
 	seen_boss = false
 	seen_phase = 1
 	seen_form = run.form
@@ -400,7 +405,7 @@ func _update_scene_fx(dt: float) -> void:
 	intro_left = maxf(0.0,intro_left-dt)
 	if run.boss_spawned and run.running and not seen_boss:
 		seen_boss = true
-		var art := harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
+		var art := FROST_WARDEN_ART if run.region==3 else harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
 		var name := say("FROST WARDEN","FROSTWÄCHTER") if run.region==3 else say("HARBOR LEVIATHAN","HAFENLEVIATHAN") if run.region==2 else say("REACTOR SENTINEL","REAKTORWÄCHTER") if run.region==1 else say("IRON COLOSSUS","EISENKOLOSS")
 		_notice(name,say("BOSS INCOMING • KEEP MOVING","BOSS IM ANMARSCH • IN BEWEGUNG BLEIBEN"),art,2.4)
 	elif run.boss_phase>seen_phase and run.running:
@@ -458,6 +463,8 @@ func _draw_floor_detail() -> void:
 		for scar in scars:
 			var at: Vector2 = scar.p
 			var r: float = scar.r
+			if not _in_view(at,r*3.0):
+				continue
 			field.draw_circle(at,r,Color(0.025,0.035,0.045,0.30))
 			field.draw_arc(at,r,0,TAU,24,Color(0.10,0.12,0.13,0.24),3,true)
 			_fx_direction("dust",at,float(scar.angle),r*2.7,0.18)
@@ -562,13 +569,33 @@ func _preview_region(index: int) -> void:
 		_refresh_mastery_preview()
 	field.queue_redraw()
 
-func _play_event_sound(kind: int) -> void:
-	if not sound_on or sound_delay>0.0:
+func _event_sound_key(event: Dictionary) -> String:
+	match String(event.get("fx","")):
+		"frost_blast": return "frost"
+		"repair_drone": return "repair"
+		"dash": return "dash"
+		"pulse": return "pulse"
+		"fusion","station","elite_defeated": return "reward"
+	match int(event.kind):
+		2,6,8,9: return "explosive"
+		5: return "reward"
+		3: return "metal"
+		0,1,4: return "hit"
+	return ""
+
+func _select_event_sound(events: Array) -> String:
+	var keys := ["hit","repair","dash","metal","reward","pulse","explosive","frost"]
+	var priority := -1
+	for event in events:
+		priority = maxi(priority,keys.find(_event_sound_key(event)))
+	return keys[priority] if priority>=0 else ""
+
+func _play_event_sound(key: String) -> void:
+	if not sound_on or sound_delay>0.0 or not audio_bank.has(key):
 		return
-	var key := "explosive" if kind in [2,6,8,9] else "reward" if kind==5 else "metal" if kind==3 else "hit"
 	audio_player.stream = audio_bank[key]
 	audio_player.play()
-	sound_delay = 0.085
+	sound_delay = 0.12 if key in ["frost","explosive","pulse"] else 0.085
 
 func _build_enemies() -> void:
 	var bodies: Array[String] = [
@@ -786,10 +813,8 @@ func _process(delta: float) -> void:
 	run.tick(delta,direction)
 	_update_scene_fx(delta)
 	sound_delay = maxf(0.0,sound_delay-delta)
-	for kind in [9,8,6,2,5,3,0]:
-		if run.events.any(func(e: Dictionary) -> bool: return int(e.kind)==kind):
-			_play_event_sound(kind)
-			break
+	if sound_on and sound_delay<=0.0:
+		_play_event_sound(_select_event_sound(run.events))
 	shake = maxf(0.0,shake-delta*36.0)
 	damage_flash = maxf(0.0,damage_flash-delta*2.6)
 	for e in run.events:
@@ -804,14 +829,9 @@ func _process(delta: float) -> void:
 			damage_flash = 0.75
 		if not reduced and int(e.kind) in [2,3,6,9]:
 			shake = maxf(shake,7.0 if int(e.kind)!=3 else 10.0)
-		if not reduced or int(e.kind) == 0:
-			if visuals.size() >= 40:
-				visuals.pop_front()
-			var copy: Dictionary = e.duplicate()
-			copy.life = 0.65 if int(e.kind)==7 or (int(e.kind)==2 and not blast_frames.is_empty()) else 0.32
-			visuals.append(copy)
-			if int(e.kind)==1 and not reduced:
-				_spawn_debris(e.p,float(e.r))
+		_add_combat_visual(e)
+		if int(e.kind)==1 and not reduced and _in_view(e.p,float(e.r)*2.0):
+			_spawn_debris(e.p,float(e.r))
 	run.events.clear()
 	for i in range(visuals.size()-1,-1,-1):
 		visuals[i].life -= delta
@@ -825,16 +845,45 @@ func _process(delta: float) -> void:
 		part.angle += float(part.spin)*delta
 		if float(part.life)<=0:
 			debris.remove_at(i)
-	_refresh()
+	hud_refresh_left -= delta
+	if hud_refresh_left<=0.0 or run.choosing or not run.running:
+		_refresh()
+		hud_refresh_left = HUD_INTERVAL
 	field.queue_redraw()
 	if run.choosing:
 		_show_choices()
 	elif not run.running:
 		_finish()
 
+func _in_view(at: Vector2, extent: float = 0.0) -> bool:
+	# Presentation-only culling. Never modify simulation events or actors.
+	return visible_world.grow(maxf(0.0,extent)).has_point(at) or visible_world.size==Vector2.ZERO
+
+func _visual_in_view(event: Dictionary) -> bool:
+	var at: Vector2 = event.p
+	var origin: Vector2 = event.get("from",at)
+	var extent := maxf(32.0,float(event.r)*2.0)
+	var bounds := Rect2(at,Vector2.ZERO).expand(origin).grow(extent)
+	return visible_world.size==Vector2.ZERO or visible_world.intersects(bounds,true)
+
+func _add_combat_visual(event: Dictionary) -> void:
+	var kind := int(event.kind)
+	# Essential combat feedback stays visible in low-effects mode.
+	if reduced and kind not in [0,2,3,4,6,8,9]:
+		return
+	if not _visual_in_view(event):
+		return
+	var budget := 20 if reduced else 48
+	if visuals.size()>=budget:
+		visuals.pop_front()
+	var copy: Dictionary = event.duplicate()
+	copy.life = 0.65 if kind==7 or kind==2 or kind==6 else 0.32
+	copy.max_life = copy.life
+	visuals.append(copy)
+
 func _spawn_debris(at: Vector2, extent: float) -> void:
-	for i in range(6):
-		if debris.size()>=72:
+	for i in range(4):
+		if debris.size()>=56:
 			debris.pop_front()
 		var direction := Vector2.from_angle(fx_rng.randf_range(0,TAU))
 		debris.append({"p":at,"v":direction*fx_rng.randf_range(90,240),"life":0.65,"angle":fx_rng.randf_range(0,TAU),"spin":fx_rng.randf_range(-6,6),"r":clampf(extent*0.12,4,11),"color":Color("#b7c8ce") if i%2==0 else Color("#dcaa6a")})
@@ -953,6 +1002,7 @@ func _choose(index: int) -> void:
 	dash_button.show()
 	overdrive_button.show()
 	feedback.text = say("Weapon fusion active!","Waffenfusion aktiv!") if selected>=8 else say("Upgrade equipped!","Upgrade aktiv!")
+	_refresh()
 	set_process(true)
 
 func _finish() -> void:
@@ -1107,6 +1157,7 @@ func _draw_field() -> void:
 	camera = field.size*0.5-run.pos*zoom
 	if not reduced and shake>0:
 		camera += Vector2(sin(run.elapsed*79.0),cos(run.elapsed*61.0))*shake
+	visible_world = Rect2(-camera/zoom,field.size/zoom)
 	field.draw_rect(Rect2(Vector2.ZERO,field.size),Color("#142d36"))
 	field.draw_set_transform(camera,0,Vector2.ONE*zoom)
 	field.draw_rect(Rect2(Vector2.ZERO,run.map_size),Color("#334961") if run.region==3 else Color("#334754") if run.region==2 else Color("#202d47") if run.region==1 else Color("#293d42"))
@@ -1206,7 +1257,7 @@ func _draw_field() -> void:
 		var at: Vector2 = a.p
 		var r: float = a.r
 		var kind: int = a.kind
-		if not Rect2(-Vector2.ONE*100,field.size+Vector2.ONE*200).has_point(at*zoom+camera):
+		if not _in_view(at,r*2.7+40.0):
 			continue
 		field.draw_set_transform(camera+(at+Vector2(0,r*0.32))*zoom,0,Vector2(1.18,0.56)*zoom)
 		field.draw_circle(Vector2.ZERO,r*1.15,Color(0,0,0,0.30))
@@ -1281,6 +1332,8 @@ func _draw_field() -> void:
 			field.draw_arc(at,r*1.15,0,TAU,20,Color(0.45,0.95,0.72,0.5),1.5,true)
 	for shot in run.shots:
 		var at: Vector2 = shot.p
+		if not _in_view(at,60.0):
+			continue
 		var shot_color := Color("#ff974f") if shot.get("boss",false) else Color("#ed85ff")
 		field.draw_line(at-Vector2(shot.v).normalized()*20,at,shot_color,5,true)
 		field.draw_circle(at,7,shot_color.lightened(0.45))
@@ -1333,7 +1386,9 @@ func _draw_field() -> void:
 		_sprite(hero_texture,Vector2.ZERO,run.radius*2.8)
 		field.draw_set_transform(camera,0,Vector2.ONE*zoom)
 	for e in visuals:
-		var alpha := clampf(float(e.life)/0.32,0,1)
+		if not _visual_in_view(e):
+			continue
+		var alpha := clampf(float(e.life)/float(e.get("max_life",0.32)),0,1)
 		var at: Vector2 = e.p
 		var extent: float = e.r
 		if int(e.kind)==7:
@@ -1346,6 +1401,8 @@ func _draw_field() -> void:
 			var from: Vector2 = e.from
 			var line: PackedVector2Array = [from,from.lerp(at,0.33)+Vector2(8,-12),from.lerp(at,0.66)+Vector2(-8,12),at]
 			field.draw_polyline(line,Color(0.4,1.0,0.65,alpha) if e.get("fx","")=="repair_drone" else Color(1.0,0.85,0.35,alpha) if e.get("fx","")=="thunder" else Color(0.75,0.7,1.0,alpha),6,true)
+			if reduced:
+				continue
 			if e.get("fx","") in ["orbit","cyclone"]:
 				_fx("orbit",at,75.0 if e.get("fx","")=="cyclone" else 55.0,alpha)
 			elif e.get("fx","")=="dash":
@@ -1362,11 +1419,15 @@ func _draw_field() -> void:
 		elif int(e.kind)==9:
 			field.draw_arc(at,extent*(1.1-alpha*0.45),0,TAU,48,Color(1.0,0.67,0.22,alpha),18,true)
 			field.draw_arc(at,90.0,0,TAU,48,Color(0.6,1.0,0.75,alpha),4,true)
-			_fx("shockwave",at,extent*2.0,alpha*0.65)
+			if not reduced:
+				_fx("shockwave",at,extent*2.0,alpha*0.65)
 		elif int(e.kind)==8:
 			field.draw_line(e.from,at,Color(0.69,0.35,1.0,alpha*0.5),50,true)
 			field.draw_line(e.from,at,Color(0.9,0.92,1.0,alpha),10,true)
 		elif int(e.kind)==6:
+			field.draw_arc(at,extent*(0.6+0.65*(1.0-alpha)),0,TAU,32,Color(1.0,0.65,0.3,alpha),5,true)
+			if reduced:
+				continue
 			if e.get("fx","")=="meteor":
 				_fx("meteor_impact",at,extent*2.0,alpha)
 			else:
@@ -1378,6 +1439,18 @@ func _draw_field() -> void:
 			field.draw_arc(at,extent*(1.15-alpha*0.5),0,TAU,32,Color(1.0,0.83,0.32,alpha),6,true)
 			_fx("levelup",at,extent*1.4,alpha)
 		elif int(e.kind)==2:
+			if e.get("fx","")=="frost_blast":
+				field.draw_circle(at,extent*(0.7+0.3*(1.0-alpha)),Color(0.58,0.85,1.0,alpha*0.32))
+				field.draw_arc(at,extent*(0.6+0.75*(1.0-alpha)),0,TAU,36,Color(0.78,0.95,1.0,alpha),5,true)
+				if not reduced:
+					for shard in range(6):
+						var axis := Vector2.from_angle(float(shard)*TAU/6.0)
+						var point := at+axis*extent*(0.35+0.7*(1.0-alpha))
+						field.draw_line(point,point+axis*18.0,Color(0.8,0.96,1.0,alpha),4,true)
+				continue
+			if reduced:
+				field.draw_arc(at,extent*(1.15-alpha*0.7),0,TAU,32,Color(0.5,0.95,1,alpha),4,true)
+				continue
 			if e.get("fx","")=="pulse":
 				_fx("pulse",at,extent*2.0,alpha*0.85)
 			elif not blast_frames.is_empty():
@@ -1385,14 +1458,21 @@ func _draw_field() -> void:
 				_sprite(blast_frames[index],at,extent*2.0)
 			field.draw_arc(at,extent*(1.15-alpha*0.7),0,TAU,48,Color(0.5,0.95,1,alpha),5,true)
 		else:
-			_sprite(impact_art,at,extent*2.0,Color(1,0.8,0.6,alpha))
-			_fx("sparks" if int(e.kind)==1 else "critical",at,extent*1.6,alpha)
+			if reduced:
+				field.draw_arc(at,extent,0,TAU,16,Color(1.0,0.65,0.45,alpha),3,true)
+			else:
+				_sprite(impact_art,at,extent*2.0,Color(1,0.8,0.6,alpha))
+				_fx("sparks" if int(e.kind)==1 else "critical",at,extent*1.6,alpha)
 	for puff in smoke_puffs:
+		if not _in_view(puff.p,float(puff.r)*3.0):
+			continue
 		var ratio := clampf(float(puff.life)/float(puff.max_life),0,1)
 		_fx("smoke",puff.p,float(puff.r)*(1.2+(1.0-ratio)*1.1),ratio*0.42)
 	for part in debris:
 		var r: float = part.r
 		var center: Vector2 = part.p
+		if not _in_view(center,r*3.0):
+			continue
 		var alpha := clampf(float(part.life)/0.65,0,1)
 		var points := PackedVector2Array()
 		for k in range(4):

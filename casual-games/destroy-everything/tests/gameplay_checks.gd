@@ -739,7 +739,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==4 and game.eater_view.region_picker.item_count==5, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==5, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -1385,6 +1385,30 @@ func _run() -> void:
 		check(tex!=null and tex.get_size()==Vector2(256,256),"arena tile loaded at full size")
 	check(arena_art_check.FROST_WARDEN_ART!=null and arena_art_check.REPAIR_DRONE_ART!=null and arena_art_check.FROST_WARDEN_ART!=arena_art_check.REPAIR_DRONE_ART,"distinct frost boss and repair drone textures")
 	check(arena_art_check.FROST_TOWER_ART!=null and arena_art_check.FROST_CRYSTAL_ART!=null and arena_art_check.FROST_RELAY_ART!=null,"frost structures and crystal props loaded")
+	var combat_view = game.eater_view
+	combat_view.visible_world = Rect2(0,0,500,500)
+	combat_view.visuals.clear()
+	combat_view.reduced = false
+	var frost_event := {"kind":2,"p":Vector2(200,200),"r":78.0,"from":Vector2.ZERO,"fx":"frost_blast"}
+	var offscreen_event := {"kind":1,"p":Vector2(1500,1500),"r":10.0,"from":Vector2(1500,1500),"fx":""}
+	check(combat_view._event_sound_key(frost_event)=="frost" and combat_view._select_event_sound([{"kind":0},frost_event])=="frost","distinct frost sound priority")
+	check(combat_view.audio_bank["frost"].data!=combat_view.audio_bank["pulse"].data,"distinct synthesized combat sounds")
+	combat_view._add_combat_visual(offscreen_event)
+	check(combat_view.visuals.is_empty(),"offscreen particles culled")
+	check(combat_view._visual_in_view({"p":Vector2(900,200),"from":Vector2(100,200),"r":10.0}),"cross-screen beam preserved")
+	for i in range(60):
+		combat_view._add_combat_visual(frost_event)
+	check(combat_view.visuals.size()==48,"full effects budget")
+	combat_view.visuals.clear()
+	combat_view.reduced=true
+	for i in range(30):
+		combat_view._add_combat_visual(frost_event)
+	check(combat_view.visuals.size()==20 and combat_view.visuals[0].fx=="frost_blast","reduced effects preserve essential frost feedback")
+	combat_view.visuals.clear()
+	combat_view._add_combat_visual({"kind":1,"p":Vector2(200,200),"from":Vector2(200,200),"r":10.0})
+	check(combat_view.visuals.is_empty(),"reduced effects omit optional fragments")
+	combat_view.reduced=false
+	combat_view.visible_world=Rect2()
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

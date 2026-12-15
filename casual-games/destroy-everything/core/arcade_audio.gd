@@ -3,7 +3,7 @@ extends RefCounted
 # Original synthesized audio, no external samples or paid services.
 static func make_sound(kind: String, frequency: float = 440.0) -> AudioStreamWAV:
 	var rate := 22050
-	var duration := 0.30 if kind == "reward" else 0.18 if kind == "explosive" else 0.12
+	var duration := 0.30 if kind in ["reward","frost"] else 0.24 if kind in ["explosive","pulse","repair"] else 0.14 if kind=="dash" else 0.12
 	var length := int(duration * rate)
 	var samples := PackedByteArray()
 	samples.resize(length * 2)
@@ -25,6 +25,14 @@ static func make_sound(kind: String, frequency: float = 440.0) -> AudioStreamWAV
 				wave = sin(TAU * 620.0 * t) * 0.28 + sin(TAU * 937.0 * t) * 0.26 + filtered * 0.25
 			"explosive":
 				wave = filtered * 0.78 + sin(TAU * (100.0 - t * 170.0) * t) * 0.45
+			"pulse":
+				wave = sin(TAU*(240.0*t+950.0*t*t))*0.48 + sin(TAU*85.0*t)*0.20 + filtered*0.14
+			"dash":
+				wave = filtered*0.50 + sin(TAU*(700.0*t-1350.0*t*t))*0.27
+			"frost":
+				wave = sin(TAU*1320.0*t)*0.24 + sin(TAU*1777.0*t)*0.21 + filtered*0.42
+			"repair":
+				wave = sin(TAU*(550.0*t+420.0*t*t))*0.35 + sin(TAU*1100.0*t)*0.12
 			"reward":
 				var note := mini(3, int(t / 0.065))
 				var pitch: float = frequency * float([1.0, 1.25, 1.5, 2.0][note])
