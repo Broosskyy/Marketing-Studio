@@ -142,6 +142,12 @@ var menu_record: Label
 var menu_body: BoxContainer
 var menu_feature: VBoxContainer
 var menu_art: Array[TextureRect] = []
+var menu_modes: GridContainer
+var menu_mode_buttons: Array[Button] = []
+var menu_mode_stats: Array[Label] = []
+var menu_mode_descriptions: Array[Label] = []
+var menu_resource_labels: Array[Label] = []
+var menu_navigation_buttons: Array[Button] = []
 var hero_section := 0
 var hero_pages: Array[VBoxContainer] = []
 var hero_tabs: Array[Button] = []
@@ -462,7 +468,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.58"
+	settings_dialog.title = "Settings • V0.59"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -560,6 +566,13 @@ func _build_menu() -> void:
 	top_actions.add_child(full)
 	menu_record = _label("",20)
 	column.add_child(menu_record)
+	var wallet := HBoxContainer.new()
+	wallet.add_theme_constant_override("separation",6)
+	column.add_child(wallet)
+	menu_resource_labels.append(_menu_resource(wallet,AtlasSkin.art("loot_coins",badge_art[0]),Color("#ffd37c")))
+	menu_resource_labels.append(_menu_resource(wallet,final_art[2],Color("#94d8ff")))
+	menu_resource_labels.append(_menu_resource(wallet,badge_art[0],Color("#b4c6df")))
+	menu_resource_labels.append(_menu_resource(wallet,chest_art[0],Color("#e6bc69")))
 	menu_body = BoxContainer.new()
 	menu_body.vertical = true
 	menu_body.add_theme_constant_override("separation",12)
@@ -568,47 +581,15 @@ func _build_menu() -> void:
 	menu_feature.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	menu_feature.add_theme_constant_override("separation",8)
 	menu_body.add_child(menu_feature)
-	var featured := PanelContainer.new()
-	featured.add_theme_stylebox_override("panel",AtlasSkin.frame("product_card",Art.panel(Color("#142337"),Color("#e7b969"),16)))
-	menu_feature.add_child(featured)
-	var feature_content := VBoxContainer.new()
-	feature_content.add_theme_constant_override("separation",4)
-	featured.add_child(feature_content)
-	var display := HBoxContainer.new()
-	display.alignment = BoxContainer.ALIGNMENT_CENTER
-	feature_content.add_child(display)
-	for tex in [AtlasSkin.art("player_mk3",hero_art),AtlasSkin.art("colossus",boss_icons[0]),AtlasSkin.art("sentinel",boss_icons[1]),AtlasSkin.art("leviathan",boss_icons[2])]:
-		var picture := TextureRect.new()
-		picture.texture = tex
-		picture.custom_minimum_size = Vector2(76,92)
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		display.add_child(picture)
-		menu_art.append(picture)
-	feature_content.add_child(_label("4 ARENAS • 4 BOSSES • 4 EVOLUTIONS",21))
-	var eater := _button("WORLD EATER",_open_eater)
-	eater.custom_minimum_size.y = 82
-	eater.add_theme_font_size_override("font_size",30)
-	Art.action(eater,Color("#6ed18d"))
-	feature_content.add_child(eater)
-	var modes := HBoxContainer.new()
-	menu_feature.add_child(modes)
-	var play := _button("CLASSIC / CONTINUE",_start_play)
-	play.add_theme_font_size_override("font_size",20)
-	play.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	Art.action(play,Color("#6ed18d"))
-	modes.add_child(play)
-	var rush := _button("DESTROYER RUSH",_open_rush)
-	rush.add_theme_font_size_override("font_size",20)
-	rush.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	Art.action(rush,Color("#f0a755"))
-	modes.add_child(rush)
-	var bosses := _button("BOSS RUSH • 3 BOSSES", _open_boss_rush)
-	bosses.custom_minimum_size.y = 58
-	Art.action(bosses, Color("#de8075"))
-	_decorate_button(bosses, badge_art[3], 32)
-	menu_feature.add_child(bosses)
+	menu_modes = GridContainer.new()
+	menu_modes.columns = 2
+	menu_modes.add_theme_constant_override("h_separation",8)
+	menu_modes.add_theme_constant_override("v_separation",8)
+	menu_feature.add_child(menu_modes)
+	_add_mode_card("WORLD EATER","4 ARENAS • 5 FUSIONS",AtlasSkin.art("player_mk3",hero_art),Color("#6ed18d"),_open_eater)
+	_add_mode_card("CLASSIC","SMASH • UPGRADE • PRESTIGE",weapon_icons[2],Color("#65bdf4"),_start_play)
+	_add_mode_card("DESTROYER RUSH","45 SECONDS • 3 WAVES",generated_objects[3],Color("#f0a755"),_open_rush)
+	_add_mode_card("BOSS RUSH","60 SECONDS • 3 BOSSES",AtlasSkin.art("colossus",boss_icons[0]),Color("#de8075"),_open_boss_rush)
 	menu_nav = GridContainer.new()
 	menu_nav.columns = 2
 	menu_nav.add_theme_constant_override("h_separation",8)
@@ -619,7 +600,7 @@ func _build_menu() -> void:
 		["HERO",_open_hero,"player_mk1",Color("#a2a3ef")],
 		["SHOP",_open_shop,"nav_shop",Color("#65bdf4")],
 		["COLLECTION",_open_collection,"nav_collection",Color("#e7b969")],
-		["DAILY / WEEKLY MISSIONS",_open_daily,"nav_missions",Color("#cf91ef")],
+		["MISSIONS",_open_daily,"nav_missions",Color("#cf91ef")],
 		["DESTROYER PASS",_open_pass,"pass_badge",Color("#dba84a")],
 		["RECORDS",_open_records,"nav_records",Color("#a2a3ef")],
 		["SETTINGS",_open_settings,"nav_settings",Color("#79acd8")]]:
@@ -630,9 +611,10 @@ func _build_menu() -> void:
 		Art.action(entry,entry_data[3])
 		AtlasSkin.icon(entry,entry_data[2],36)
 		menu_nav.add_child(entry)
+		menu_navigation_buttons.append(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.58  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.59  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -1719,6 +1701,82 @@ func _settle_rush() -> void:
 	rush_view.report(message, int(data.boss_rush_best if bosses else data.rush_best), int(data.boss_rush_wins if bosses else data.rush_wins))
 	_refresh()
 
+func _menu_resource(parent: HBoxContainer,texture: Texture2D,accent: Color) -> Label:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel",Art.panel(Color("#142337"),accent.darkened(0.55),10))
+	parent.add_child(panel)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation",4)
+	panel.add_child(row)
+	row.add_child(_badge_picture(texture,24))
+	var value := _label("0",18)
+	value.autowrap_mode = TextServer.AUTOWRAP_OFF
+	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	value.add_theme_color_override("font_color",accent)
+	row.add_child(value)
+	return value
+
+func _add_mode_card(title: String,description: String,texture: Texture2D,accent: Color,action: Callable) -> void:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel",Art.panel(Color("#192c43").lerp(accent,0.06),accent.darkened(0.3),16,2))
+	menu_modes.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",4)
+	panel.add_child(column)
+	var picture := TextureRect.new()
+	picture.texture = texture
+	picture.custom_minimum_size = Vector2(64,92)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(picture)
+	menu_art.append(picture)
+	var sub := _label(description,14)
+	sub.add_theme_color_override("font_color",accent.lightened(0.2))
+	column.add_child(sub)
+	menu_mode_descriptions.append(sub)
+	var stats := _label("",16)
+	stats.add_theme_color_override("font_color",Color("#dce8f7"))
+	column.add_child(stats)
+	menu_mode_stats.append(stats)
+	var play := _button(title,action)
+	play.custom_minimum_size.y = 64
+	play.add_theme_font_size_override("font_size",20)
+	play.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	Art.action(play,accent)
+	column.add_child(play)
+	menu_mode_buttons.append(play)
+
+func _refresh_menu_summary() -> void:
+	if menu_mode_stats.size()!=4 or menu_resource_labels.size()!=4:
+		return
+	menu_record.text = tr("Hero Lv %d • Pass %d/30") % [Hero.level(data.hero),Pass.unlocked(data.destroyer_pass)]
+	var amounts := [int(data.coins),int(data.hero.crystals),int(data.hero.scrap),int(data.hero.chests)]
+	var names := ["COINS","Crystals","Scrap","CHESTS"]
+	for i in range(4):
+		menu_resource_labels[i].text = _short_number(amounts[i])
+		menu_resource_labels[i].tooltip_text = tr(names[i]) + ": " + str(amounts[i])
+	menu_mode_stats[0].text = tr("%d wins • Best %s") % [data.eater_wins,_short_number(int(data.eater_best))]
+	menu_mode_stats[1].text = tr("Stage %d • Prestige %d") % [data.stage,data.prestige]
+	menu_mode_stats[2].text = tr("%d wins • Best %s") % [data.rush_wins,_short_number(int(data.rush_best))]
+	menu_mode_stats[3].text = tr("%d wins • Best %s") % [data.boss_rush_wins,_short_number(int(data.boss_rush_best))]
+	var available := 0
+	var today := _day()
+	if int(data.daily_day)==today:
+		for i in range(Store.DAILY_GOALS.size()):
+			available += int(not data.daily_claimed[i] and int(data.daily_counts[i])>=Store.DAILY_GOALS[i])
+	if int(data.weekly.week)==Store.week_for_day(today):
+		for i in range(Store.WEEKLY_GOALS.size()):
+			available += int(not data.weekly.claimed[i] and int(data.weekly.counts[i])>=Store.WEEKLY_GOALS[i])
+		available += int(Store.weekly_bonus_ready(data))
+	menu_navigation_buttons[3].text = tr("MISSIONS") + (" • %d" % available if available>0 else "")
+	var pass_count := Pass.claimable_count(data.destroyer_pass)
+	menu_navigation_buttons[4].text = tr("DESTROYER PASS") + (" • %d" % pass_count if pass_count>0 else "")
+
 func _resize_menu() -> void:
 	if not is_instance_valid(menu_panel):
 		return
@@ -1727,10 +1785,18 @@ func _resize_menu() -> void:
 	menu_body.vertical = not wide
 	menu_nav.columns = 2 if size.x>=440 else 1
 	var compact := size.y<760
+	menu_modes.columns = 2 if size.x>=440 else 1
+	for button in menu_mode_buttons:
+		button.custom_minimum_size.y = 58 if compact else 64
+		button.add_theme_font_size_override("font_size",18 if compact else 20)
+	for label in menu_mode_descriptions:
+		label.add_theme_font_size_override("font_size",12 if compact else 14)
+	for label in menu_mode_stats:
+		label.add_theme_font_size_override("font_size",14 if compact else 16)
 	menu_title.add_theme_font_size_override("font_size",28 if size.x<540 else 36)
 	menu_record.add_theme_font_size_override("font_size",16 if compact else 20)
 	for picture in menu_art:
-		picture.custom_minimum_size = Vector2(72,70) if compact else Vector2(94,112) if wide or size.y>=880 else Vector2(76,80)
+		picture.custom_minimum_size = Vector2(64,56) if compact else Vector2(64,90) if size.y>=880 else Vector2(64,72)
 	if is_instance_valid(inventory_grid):
 		inventory_grid.columns = 3 if size.x>=900 else 2
 	if is_instance_valid(collection_grid):
@@ -1741,7 +1807,7 @@ func _show_menu() -> void:
 		_save()
 	playing = false
 	root_column.hide()
-	menu_record.text = tr("%s coins • Hero Lv %d • Expedition wins %d") % [_short_number(int(data.coins)),Hero.level(data.hero),int(data.eater_expedition_wins)]
+	_refresh_menu_summary()
 	menu_layer.show()
 
 func _start_play() -> void:
@@ -2429,6 +2495,7 @@ func _refresh() -> void:
 	power_button.disabled = power_count == 0
 	auto_button.disabled = auto_count == 0
 	bulk_button.text = "MAX" if bulk_mode == 0 else "x%d" % bulk_mode
+	_refresh_menu_summary()
 
 
 func _short_number(value: int) -> String:

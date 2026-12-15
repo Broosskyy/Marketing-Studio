@@ -362,6 +362,15 @@ const GERMAN = {
 	"CRYSTALS %d": "KRISTALLE %d",
 	"Settings • V0.58": "Einstellungen • V0.58",
 	"V0.58  •  Local test  •  Purchases disabled": "V0.58 • Lokaler Test • Käufe deaktiviert",
+	"4 ARENAS • 5 FUSIONS": "4 ARENEN • 5 FUSIONEN",
+	"SMASH • UPGRADE • PRESTIGE": "ZERSTÖREN • VERBESSERN • PRESTIGE",
+	"45 SECONDS • 3 WAVES": "45 SEKUNDEN • 3 WELLEN",
+	"60 SECONDS • 3 BOSSES": "60 SEKUNDEN • 3 BOSSE",
+	"Hero Lv %d • Pass %d/30": "Held Stufe %d • Pass %d/30",
+	"%d wins • Best %s": "%d Siege • Rekord %s",
+	"Stage %d • Prestige %d": "Stufe %d • Prestige %d",
+	"Settings • V0.59": "Einstellungen • V0.59",
+	"V0.59  •  Local test  •  Purchases disabled": "V0.59 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

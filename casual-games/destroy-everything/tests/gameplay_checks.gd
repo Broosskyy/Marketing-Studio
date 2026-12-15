@@ -1360,6 +1360,25 @@ func _run() -> void:
 	game._toggle_pass_premium(true)
 	check(game.pass_premium_cards[0].visible,"premium preview remains accessible")
 	game._toggle_pass_premium(false)
+	game.data = game.Store.defaults()
+	game.data.coins = 1234
+	game.data.stage = 12
+	game.data.rush_wins = 7
+	game.data.boss_rush_wins = 4
+	game.data.hero.crystals = 15
+	game.Pass.earn(game.data.destroyer_pass,300)
+	game.Store.daily_sync(game.data,game._day())
+	game.data.daily_counts[0]=30
+	game._refresh_menu_summary()
+	check(game.menu_modes.get_child_count()==4 and game.menu_mode_buttons.size()==4 and game.menu_art.size()==4,"four illustrated mode cards")
+	check(game.menu_mode_stats[1].text.contains("12") and game.menu_mode_stats[2].text.contains("7") and game.menu_mode_stats[3].text.contains("4"),"mode cards reflect independent records")
+	check(game.menu_resource_labels[1].text=="15" and game.menu_navigation_buttons[3].text.ends_with("1") and game.menu_navigation_buttons[4].text.ends_with("3"),"wallet and reward notifications")
+	game.size = Vector2(640,900)
+	game._resize_menu()
+	check(game.menu_modes.columns==2 and game.menu_mode_buttons[0].custom_minimum_size.y>=64,"portrait mode cards")
+	game.size = Vector2(1280,700)
+	game._resize_menu()
+	check(not game.menu_body.vertical and game.menu_mode_buttons[0].custom_minimum_size.y>=58,"compact landscape mode cards")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
