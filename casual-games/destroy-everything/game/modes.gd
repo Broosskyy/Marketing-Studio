@@ -1,0 +1,272 @@
+extends "res://game/meta_ui.gd"
+# Layer 4/5: game modes (World Eater, Rush, workshop, settlement).
+
+func _build_eater() -> void:
+	eater_view = EaterView.new()
+	var sprites: Array[Texture2D] = []
+	sprites.append_array(generated_objects)
+	sprites.append_array(junk_art)
+	sprites.append_array(expansion_art.slice(0,2))
+	sprites.append(final_art[0])
+	sprites.append(final_art[1])
+	eater_view.props = sprites
+	eater_view.player_art = hero_art
+	eater_view.enemy_art = boss_icons[1]
+	eater_view.boss_art = boss_icons[0]
+	eater_view.impact_art = extra_fx_art[1]
+	eater_view.vault_art = expansion_art[3]
+	eater_view.ground_art = world_art.texture
+	add_child(eater_view)
+	eater_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	eater_view.closed.connect(_show_menu)
+	eater_view.fullscreen_requested.connect(_toggle_fullscreen)
+	eater_view.round_ended.connect(_settle_eater)
+	eater_view.workshop_requested.connect(_open_workshop)
+	eater_view.double_requested.connect(_grant_eater_double)
+	eater_view.hide()
+
+
+func _open_online() -> void:
+	if started_once:
+		_save()
+	playing=false
+	menu_layer.hide()
+	root_column.hide()
+	online_view.open(String(data.language))
+
+
+func _open_eater() -> void:
+	if started_once:
+		_save()
+	playing = false
+	menu_layer.hide()
+	root_column.hide()
+	eater_view.sound_on = sound_enabled
+	eater_view.expedition_best = int(data.eater_expedition_best)
+	eater_view.expedition_wins = int(data.eater_expedition_wins)
+	eater_view.grand_best = int(data.eater_grand_best)
+	eater_view.grand_wins = int(data.eater_grand_wins)
+	eater_view.survival_best = int(data.survival_best)
+	eater_view.survival_wins = int(data.survival_wins)
+	eater_view.survival_boss_best = int(data.survival_boss_best)
+	eater_view.endless_best = int(data.eater_endless_best)
+	eater_view.endless_score = int(data.eater_endless_score)
+	eater_view.daily_best = int(data.eater_daily_best)
+	eater_view.daily_score = int(data.eater_daily_score)
+	eater_view.daily_day = int(data.eater_daily_day)
+	eater_view.set_career(data.eater_career)
+	eater_view.workshop_levels = data.eater_workshop.duplicate()
+	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
+
+
+func _settle_eater() -> void:
+	var previous: Dictionary = data.duplicate(true)
+	var reward: Dictionary = eater_view.run.settle(data)
+	if reward.is_empty():
+		return
+	Store.record_eater_missions(data,_day(),int(reward.destroyed),bool(eater_view.run.won and not eater_view.run.survival))
+	if not Store.save_state(data):
+		data = previous
+		eater_view.report(tr("Save failed. No reward granted."),int(data.eater_best),int(data.eater_wins))
+		return
+	dirty = false
+	var message := "+%d coins • +%d XP" % [reward.coins,reward.xp]
+	if data.language == "de":
+		message = "+%d Münzen • +%d EP" % [reward.coins,reward.xp]
+	if reward.chest:
+		message += (" • +%d Truhen" if data.language == "de" else " • +%d chests") % (2 if reward.bonus_chest else 1)
+	if int(reward.crystals)>0 or int(reward.scrap)>0:
+		message += "\n" + tr("+%d crystals • +%d scrap") % [reward.crystals,reward.scrap]
+	eater_view.expedition_best = int(data.eater_expedition_best)
+	eater_view.expedition_wins = int(data.eater_expedition_wins)
+	eater_view.grand_best = int(data.eater_grand_best)
+	eater_view.grand_wins = int(data.eater_grand_wins)
+	eater_view.survival_best = int(data.survival_best)
+	eater_view.survival_wins = int(data.survival_wins)
+	eater_view.survival_boss_best = int(data.survival_boss_best)
+	eater_view.endless_best = int(data.eater_endless_best)
+	eater_view.endless_score = int(data.eater_endless_score)
+	eater_view.daily_best = int(data.eater_daily_best)
+	eater_view.daily_score = int(data.eater_daily_score)
+	eater_view.daily_day = int(data.eater_daily_day)
+	eater_view.set_career(data.eater_career)
+	if not reward.medals.is_empty():
+		message += "\n"+ ("%d Medaillen • +%d Bonusmünzen" if data.language=="de" else "%d medals • +%d bonus coins") % [reward.medals.size(),reward.mastery_coins]
+	for id in reward.unlocks:
+		message += "\n"+("Freigeschaltet: "+Career.KIT_NAMES_DE[id] if data.language=="de" else "Unlocked: "+Career.KIT_NAMES[id])
+	eater_view.report(message,int(data.eater_best),int(data.eater_wins))
+	last_eater_coins = int(reward.coins)
+	eater_view.offer_double(last_eater_coins)
+	_refresh()
+
+
+# Rewarded double: grants the coins of the last settled run exactly once.
+func _grant_eater_double() -> void:
+	if last_eater_coins<=0:
+		return
+	var amount := last_eater_coins
+	last_eater_coins = 0
+	data.coins = mini(1000000000000,int(data.coins)+amount)
+	Store.save_state(data)
+	eater_view.double_button.hide()
+	eater_view.feedback.text = tr("+%d coins") % amount if data.language!="de" else "+%d Münzen" % amount
+	_refresh()
+
+
+func _open_workshop() -> void:
+	if not is_instance_valid(workshop_dialog):
+		workshop_dialog = AcceptDialog.new()
+		workshop_dialog.title = tr("Workshop")
+		workshop_dialog.ok_button_text = tr("Close")
+		add_child(workshop_dialog)
+		_style_dialog(workshop_dialog)
+		workshop_rows = VBoxContainer.new()
+		workshop_rows.add_theme_constant_override("separation",10)
+		workshop_dialog.add_child(workshop_rows)
+	_refresh_workshop()
+	_popup(workshop_dialog,Vector2i(560,620))
+
+
+func _refresh_workshop() -> void:
+	for child in workshop_rows.get_children():
+		child.queue_free()
+	var german: bool = data.language=="de"
+	var wallet := _label(("%s Münzen" if german else "%s coins") % _short_number(int(data.coins)),26)
+	wallet.add_theme_color_override("font_color",Color("#ffd37c"))
+	workshop_rows.add_child(wallet)
+	var names: Array = EaterRules.WORKSHOP_NAMES_DE if german else EaterRules.WORKSHOP_NAMES
+	for i in range(4):
+		var level: int = int(data.eater_workshop[i])
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel",AtlasSkin.card(Color("#1a2640"),Color("#2c3d5f"),16))
+		workshop_rows.add_child(row)
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation",10)
+		row.add_child(line)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(info)
+		var title := _label(String(names[i]),19)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		info.add_child(title)
+		var bar := ProgressBar.new()
+		bar.max_value = EaterRules.WORKSHOP_MAX
+		bar.value = level
+		bar.show_percentage = false
+		bar.custom_minimum_size.y = 12
+		bar.add_theme_stylebox_override("background",AtlasSkin.card(Color("#0e1524"),Color("#0e1524"),6))
+		bar.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("energy_fill",null))
+		info.add_child(bar)
+		var buy: Button
+		if level>=EaterRules.WORKSHOP_MAX:
+			buy = _button("MAX",func() -> void: pass)
+			buy.disabled = true
+		else:
+			var cost: int = EaterRules.workshop_cost(level)
+			buy = _button(_short_number(cost),_buy_workshop.bind(i))
+			buy.disabled = int(data.coins)<cost
+			Art.action(buy,Color("#3fd174"))
+		buy.custom_minimum_size = Vector2(130,60)
+		line.add_child(buy)
+
+
+func _buy_workshop(id: int) -> void:
+	var level: int = int(data.eater_workshop[id])
+	if level>=EaterRules.WORKSHOP_MAX:
+		return
+	var cost: int = EaterRules.workshop_cost(level)
+	if int(data.coins)<cost:
+		return
+	data.coins = int(data.coins)-cost
+	data.eater_workshop[id] = level+1
+	Store.save_state(data)
+	eater_view.workshop_levels = data.eater_workshop.duplicate()
+	_refresh_workshop()
+	_refresh()
+
+
+func _build_rush() -> void:
+	rush_view = RushView.new()
+	var rush_art: Array[Texture2D] = [generated_objects[0], junk_art[1], extra_fx_art[1]]
+	rush_view.target_art = rush_art
+	rush_view.hazard_art = generated_objects[3]
+	rush_view.boss_art = boss_icons[_world()]
+	var lineup: Array[Texture2D] = [boss_icons[0], boss_icons[1], boss_icons[2]]
+	rush_view.boss_lineup = lineup
+	rush_view.hit_art = extra_fx_art[1]
+	add_child(rush_view)
+	rush_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rush_view.closed.connect(_close_rush)
+	rush_view.round_ended.connect(_settle_rush)
+	rush_view.hide()
+
+
+func _open_boss_rush() -> void:
+	_enter_rush(true)
+
+
+func _open_rush() -> void:
+	_enter_rush(false)
+
+
+func _open_daily_rush() -> void:
+	if is_instance_valid(daily_dialog):
+		daily_dialog.hide()
+	_enter_rush(false,true)
+
+
+func _enter_rush(bosses: bool,daily_challenge: bool = false) -> void:
+	rush_return_playing = playing
+	if started_once:
+		_save()
+	playing = false
+	root_column.hide()
+	menu_layer.hide()
+	rush_view.boss_art = boss_icons[_world()]
+	if daily_challenge:
+		var today := _day()
+		var same_day := int(data.daily_rush_day)==today
+		rush_view.enter(int(data.daily_rush_best) if same_day else 0,int(data.daily_rush_wins),not data.effects,false,today,today<int(data.daily_rush_day) or (same_day and data.daily_rush_claimed))
+	else:
+		rush_view.enter(int(data.boss_rush_best if bosses else data.rush_best),int(data.boss_rush_wins if bosses else data.rush_wins),not data.effects,bosses)
+
+
+func _close_rush() -> void:
+	if rush_return_playing:
+		root_column.show()
+		playing = true
+		_refresh()
+	else:
+		menu_layer.show()
+	menu_layer.scroll_vertical = 0
+
+
+func _settle_rush() -> void:
+	var previous: Dictionary = data.duplicate(true)
+	var reward: Dictionary = rush_view.run.settle(data,_day())
+	if reward.is_empty():
+		return
+	var bosses: bool = rush_view.run.boss_mode
+	var daily_challenge: bool = rush_view.run.daily_day>=0
+	var best_key := "daily_rush_best" if daily_challenge else "boss_rush_best" if bosses else "rush_best"
+	var wins_key := "daily_rush_wins" if daily_challenge else "boss_rush_wins" if bosses else "rush_wins"
+	if rush_view.run.won and not daily_challenge:
+		Store.weekly_record(data,5 if bosses else 3,_day())
+	if not Store.save_state(data):
+		data=previous
+		rush_view.report(tr("Save failed. No reward granted."),int(data[best_key]),int(data[wins_key]))
+		return
+	dirty=false
+	var message := tr("New record saved. Try again!")
+	if daily_challenge:
+		rush_view.challenge_claimed = int(data.daily_rush_day)==rush_view.run.daily_day and data.daily_rush_claimed
+		if int(reward.coins)>0:
+			message = tr("+%d coins • +250 XP • +2 chests • +3 crystals • +15 scrap • +150 pass XP") % int(reward.coins)
+		elif rush_view.run.daily_day!=_day():
+			message=tr("Daily challenge expired. Return to the menu for today's run.")
+		elif rush_view.challenge_claimed:
+			message=tr("Daily reward already earned. Practice or improve your record.")
+	elif reward.coins>0:
+		message=tr("+%d coins • +200 XP • +2 chests • +2 crystals • +10 scrap • +100 pass XP") % int(reward.coins) if bosses else tr("+%d coins • +100 XP • +1 chest • +50 pass XP") % int(reward.coins)
+	rush_view.report(message,int(data[best_key]),int(data[wins_key]))
+	_refresh()

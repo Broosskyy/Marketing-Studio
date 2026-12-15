@@ -10,10 +10,11 @@ const MAX_RANK = 10
 const TALENT_MAX = 5
 const TALENT_NAMES = ["Impact mastery", "Drone engineering", "Salvage expert"]
 const TALENT_PER_RANK = [2, 2, 5]
+# Store preview: cosmetics only (no coins, XP, gear or random contents for money).
 const CATALOG = [
-	{"id":"starter_pack","name":"Starter pack","detail":"5000 coins + 250 XP","price_hint":"1.99 EUR","coins":5000,"xp":250},
-	{"id":"coin_pack","name":"Coin pack","detail":"25000 coins","price_hint":"4.99 EUR","coins":25000,"xp":0},
-	{"id":"hero_pack","name":"Hero pack","detail":"100000 coins + 1500 XP","price_hint":"9.99 EUR","coins":100000,"xp":1500}
+	{"id":"founder_pack","kind":"cosmetic","name":"Founder pack","detail":"Gold mech paint + Founder title","price_hint":"2.99 EUR"},
+	{"id":"skin_chrome","kind":"cosmetic","name":"Chrome mech skin","detail":"Cosmetic only • no stat bonus","price_hint":"1.99 EUR"},
+	{"id":"fx_neon","kind":"cosmetic","name":"Neon explosions","detail":"Cosmetic only • no stat bonus","price_hint":"1.99 EUR"}
 ]
 
 static func defaults() -> Dictionary:

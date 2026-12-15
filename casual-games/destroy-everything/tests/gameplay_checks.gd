@@ -831,6 +831,41 @@ func _run() -> void:
 	check(atlas_skin.art("player_mk1")==game.eater_view.player_art and atlas_skin.art("colossus")==game.eater_view.boss_art and atlas_skin.art("sentinel")==game.eater_view.reactor_art and atlas_skin.art("leviathan")==game.eater_view.harbor_art, "generated player and all three boss sprites assigned")
 	check(atlas_skin.art("player_mk2")==game.eater_view.form_art[0] and atlas_skin.art("player_mk3")==game.eater_view.form_art[1] and atlas_skin.art("player_mk4")==game.eater_view.form_art[2], "generated evolution forms assigned")
 	check(atlas_skin.art("truck")==game.eater_view.cargo_art, "generated cargo sprite assigned")
+	var daily_today: int = game._day()
+	game.data.daily_rush_day = daily_today-1
+	game.data.eater_daily_day = daily_today-1
+	check(game._daily_challenges_open(daily_today)==2, "daily challenges: both open on a new day")
+	game.data.daily_rush_day = daily_today
+	game.data.daily_rush_claimed = true
+	game.data.eater_daily_day = daily_today
+	check(game._daily_challenges_open(daily_today)==0, "daily challenges: none open after both played")
+	game._open_daily_challenges()
+	check(game.challenge_dialog.visible and game.daily_choice_buttons.size()==2, "daily challenges: one entry offers Daily Rush and Daily Endless")
+	game._start_daily_challenge(1)
+	check(not game.challenge_dialog.visible and game.eater_view.visible and game.eater_view.region_picker.selected==9, "daily challenges: Daily Endless opens World Eater on the daily seed")
+	game._show_menu()
+	var store_script = load("res://core/progress_store.gd")
+	var no_paid_power := true
+	for product in game.Hero.CATALOG:
+		if product.get("kind","")!="cosmetic" or product.has("coins") or product.has("xp") or product.has("gear"):
+			no_paid_power = false
+	check(no_paid_power and game.Hero.CATALOG.size()==3, "store catalog is cosmetic only (no pay-to-win)")
+	var bump := func(d: Dictionary) -> Dictionary:
+		d["new_field"] = int(d.coins)*2
+		return d
+	var migrated_save: Dictionary = store_script.migrate({"version":1,"coins":21,"custom":"kept"},2,{1:bump})
+	check(migrated_save.version==2 and migrated_save.new_field==42 and migrated_save.custom=="kept" and migrated_save.coins==21, "save migration runs steps in order and keeps unknown data")
+	check(store_script.migrate({"version":1,"coins":1},3,{1:bump}).is_empty(), "save migration refuses a gap instead of guessing")
+	check(store_script.migrate({"version":1,"coins":5}).coins==5, "current saves pass migration unchanged")
+	var had_future := FileAccess.file_exists(store_script.FUTURE)
+	var probe := FileAccess.open("user://zz_future_probe.json",FileAccess.WRITE)
+	probe.store_string(JSON.stringify({"version":store_script.SAVE_VERSION+1,"coins":999}))
+	probe.close()
+	check(store_script._read("user://zz_future_probe.json").is_empty(), "save from a newer build is not misread")
+	check(FileAccess.file_exists(store_script.FUTURE), "save from a newer build is preserved as a copy")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://zz_future_probe.json"))
+	if not had_future:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(store_script.FUTURE))
 	var manifest = load("res://art/asset_manifest.gd")
 	var manifest_ok := true
 	for key in manifest.ENTRIES:

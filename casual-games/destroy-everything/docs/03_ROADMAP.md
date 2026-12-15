@@ -4,7 +4,7 @@ Reihenfolge nach technischen Abhängigkeiten. Jedes Paket endet mit grünen Test
 
 | Version | Paket | Inhalt | Abhängig von | Grafikwellen |
 |---|---|---|---|---|
-| **V1.10** | Foundation & Consolidation | `main.gd` in Module aufteilen (Menü, Dialoge, Classic, Shop, Pass); Speicherstand-Migrationsgerüst mit Versionsnummern; Asset-Manifest und Lader mit Fallback; Asset-Pipeline (Blätter schneiden, prüfen, einsortieren); Shop-Katalog auf Kosmetik umstellen; „Tägliche Herausforderungen“ zusammenfassen; Deploy-Trigger manuell (erledigt) | – | – |
+| **V1.10** 🟡 | Foundation & Consolidation | ✅ main.gd aufgeteilt, ✅ Spielstand-Migration, ✅ Asset-Pipeline + Manifest, ✅ Shop nur Kosmetik, ✅ Tagesaufgaben zusammengelegt, ✅ Deploy manuell. Ursprünglich: `main.gd` in Module aufteilen (Menü, Dialoge, Classic, Shop, Pass); Speicherstand-Migrationsgerüst mit Versionsnummern; Asset-Manifest und Lader mit Fallback; Asset-Pipeline (Blätter schneiden, prüfen, einsortieren); Shop-Katalog auf Kosmetik umstellen; „Tägliche Herausforderungen“ zusammenfassen; Deploy-Trigger manuell (erledigt) | – | – |
 | **V1.20** | Visual & Interface | Welle 1 + 2 integrieren (Mech, Bosse, Gegner, UI-Icons); Ergebnisbildschirm, Pause-Menü, Ladebildschirm, Modusauswahl als Karten; Musik und Soundpaket | V1.10 (Manifest) | W1, W2 |
 | **V1.30** | World Eater Expansion | Materialien, Kettenreaktionen, Zufallsherausforderungen; Adventure mit Weltkarte (ersetzt Expedition); Hardcore; Boss Hunt; Nightmare | V1.20 | W3 |
 | **V1.40** | Hero, RPG & Farming | 12 Helden mit Level/Sternen/Evolution/Fähigkeiten; 6 Ausrüstungsslots mit Migration; Sockel, Zerlegen, Baupläne; Heldensplitter, Bossmaterial; Farming-Modus; Pity-System | V1.30 | W4, W5 |

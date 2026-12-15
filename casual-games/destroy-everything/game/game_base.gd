@@ -1,0 +1,765 @@
+extends Control
+# Layer 1/5 of the main scene script: shared state, constants and UI helpers.
+# Split from main.gd; layers extend each other so behaviour and node paths are unchanged.
+
+const Store = preload("res://core/progress_store.gd")
+const Career = preload("res://core/eater_career.gd")
+const RewardFX = preload("res://core/reward_fx.gd")
+const ArcadeAudio = preload("res://core/arcade_audio.gd")
+const Hero = preload("res://core/hero_progress.gd")
+const LootArt = preload("res://ui/loot_art.gd")
+const GeneratedArt = preload("res://ui/generated_art.gd")
+var generated_objects: Array[Texture2D] = []
+var generated_rewards: Array[Texture2D] = []
+var expansion_art: Array[Texture2D] = []
+var extra_fx_art: Array[Texture2D] = []
+var junk_art: Array[Texture2D] = []
+var reward_fx2_art: Array[Texture2D] = []
+var aura_art: Array[Texture2D] = []
+var badge_art: Array[Texture2D] = []
+var final_art: Array[Texture2D] = []
+const AmbientArt = preload("res://ui/ambient_art.gd")
+const RushView = preload("res://ui/destroyer_rush_view.gd")
+const EaterView = preload("res://ui/world_eater_view.gd")
+const OnlineView = preload("res://ui/online_view.gd")
+var online_view: Control
+var eater_view: Control
+var rush_view: Control
+var rush_return_playing := false
+var weak_target := -1
+var legacy_world_stage := -1
+var legacy_world_id := 4
+const EXTRA_CLASSIC = preload("res://ui/classic_expansion.gd")
+var drone_toggle: Button
+var ambient: Control
+const JUNK_FINAL = [["Steel beams",22,3,3],["Scrap pile",23,2,2]]
+const JUNK_EXTRA = [["Car door",18,2,2],["Engine block",19,3,3],["Toolbox",20,2,2],["Dumpster",21,3,3]]
+const RevealAura = preload("res://ui/reveal_aura.gd")
+var gear_art: Array[Texture2D] = []
+var chest_art: Array[Texture2D] = []
+var last_loot: Dictionary = {}
+var loot_picture: TextureRect
+var chest_revealing := false
+var inventory_filter := -1
+var inventory_grid: GridContainer
+var inventory_stats: Label
+var shop_rows: VBoxContainer
+var shop_tabs: Array[Button] = []
+var shop_page := 0
+var shop_forge_slot := 0
+var shop_wallet: Label
+var loot_nav_button: Button
+var ui_icons: Array[Texture2D] = []
+const UI_ICON_SOURCES = [
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"m8 34 24-20 24 20-8 9-16-13-16 13Z M8 18 32 2l24 16-8 9-16-11-16 11Z\" fill=\"#9cf9a0\"/></g></svg>",
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M17 25h30l8 13-9 13H18L9 38Z\" fill=\"url(#b)\"/><path d=\"M19 30 8 15m37 15 11-15\" stroke=\"#abdfff\" stroke-width=\"5\"/><ellipse cx=\"9\" cy=\"12\" rx=\"8\" ry=\"3\" fill=\"#b9ddff\"/><ellipse cx=\"55\" cy=\"12\" rx=\"8\" ry=\"3\" fill=\"#b9ddff\"/><circle cx=\"32\" cy=\"38\" r=\"9\" fill=\"#214d9c\"/><circle cx=\"32\" cy=\"38\" r=\"5\" fill=\"#a5ffff\"/></g></svg>",
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"m32 3 6 16 16-9-5 18 13 5-15 9 7 15-17-7-5 12-6-12-17 7 7-15L2 33l13-5-5-18 16 9Z\" fill=\"url(#a)\"/><circle cx=\"32\" cy=\"32\" r=\"12\" fill=\"#fff1b1\"/></g></svg>",
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"m17 18-8-13 18 7h10L55 5l-8 13 8 17-11 13-4 12H24l-4-12L9 35Z\" fill=\"#ff86a3\"/><path d=\"m17 29 11 4-6 7Zm30 0-11 4 6 7Z\" fill=\"#672b4f\"/><path d=\"M29 48h6\" stroke=\"#6b3255\" stroke-width=\"4\"/></g></svg>",
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M7 17h50v32H7l5-8-5-8 5-8Z\" fill=\"url(#a)\"/><path d=\"m32 22 4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1Z\" fill=\"#fff2b5\"/></g></svg>",
+	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M4 13h8l6 30h32l8-23H15\" fill=\"url(#b)\" stroke-width=\"4\"/><circle cx=\"23\" cy=\"52\" r=\"6\" fill=\"#a6eaff\"/><circle cx=\"47\" cy=\"52\" r=\"6\" fill=\"#a6eaff\"/></g></svg>"
+]
+const Pass = preload("res://core/destroyer_pass.gd")
+const SKIN_COLORS = [Color.WHITE, Color("#9deaff"), Color("#f0aaff"), Color("#ffda82")]
+const SKIN_NAMES = ["Original", "Frost", "Nova", "Gold"]
+var pass_dialog: AcceptDialog
+var pass_rows: VBoxContainer
+var pass_summary: Label
+var pass_progress: ProgressBar
+var pass_claim_all: Button
+var pass_show_premium := false
+var pass_premium_cards: Array[PanelContainer] = []
+var pass_button: Button
+var info_panel: PanelContainer
+var board_panel: PanelContainer
+var action_panel: PanelContainer
+var classic_body: BoxContainer
+var classic_upgrades: BoxContainer
+var classic_abilities: BoxContainer
+var inventory_owned_only := false
+var inventory_sets_expanded := false
+var inventory_set_card: PanelContainer
+var inventory_set_toggle: Button
+var menu_title: Label
+var reward_summary: Label
+var navigation_row: HBoxContainer
+var reward_coins := 0
+var reward_count := 0
+var reward_timer := 0.0
+var hero_dialog: AcceptDialog
+var talent_dialog: AcceptDialog
+var talent_rows: VBoxContainer
+var hero_rows: VBoxContainer
+var shop_dialog: AcceptDialog
+var records_dialog: AcceptDialog
+var records_tabs: OptionButton
+var records_text: Label
+var career_dialog: AcceptDialog
+var career_rows: VBoxContainer
+var career_summary: Label
+var career_page_label: Label
+var career_previous: Button
+var career_next: Button
+var career_page := 0
+var career_open_button: Button
+const CAREER_LABELS = ["Smash 1,000 Classic objects","Smash 10,000 Classic objects","Reach Classic stage 100","Prestige 5 times","Win 10 Destroyer Rush runs","Win 10 Boss Rush runs","Defeat 10 World Eater bosses","Capture 25 stations","Win 3 expeditions","Earn 10 arena medals","Earn 20 arena medals","Forge all 3 mythic items","Discover 20 objects","Discover 36 objects","Discover all 46 objects","Win Daily Rush on 5 days","Win Daily Rush on 15 days","Win Daily Rush on 30 days","Complete a run with every kit","Win with 3 different kits","Win with all 7 kits","Defeat 3 bosses in Survival","Win 5 Survival runs","Win 20 Survival runs"]
+var hero_button: Button
+var hero_art: Texture2D
+const Art = preload("res://ui/arcade_art.gd")
+const AtlasSkin = preload("res://ui/world_eater_skin.gd")
+const EaterRules = preload("res://core/world_eater.gd")
+var workshop_dialog: AcceptDialog
+var workshop_rows: VBoxContainer
+var last_eater_coins := 0
+const Tile = preload("res://ui/object_tile.gd")
+const Localization = preload("res://ui/localization.gd")
+const DAILY_LABELS = ["Smash 30 objects", "Clear 3 stages", "Use 3 special attacks"]
+var daily_dialog: AcceptDialog
+var daily_rows: VBoxContainer
+var weekly_dialog: AcceptDialog
+var weekly_rows: VBoxContainer
+var weekly_page := 0
+var weekly_page_label: Label
+var weekly_previous: Button
+var weekly_next: Button
+var weekly_summary: Label
+var weekly_bonus_button: Button
+var weekly_bonus_label: Label
+var weekly_cards: Array[PanelContainer] = []
+const WEEKLY_LABELS = ["Smash 250 objects", "Clear 15 stages", "Use 20 special attacks", "Win 3 Destroyer Rush runs","Win 5 World Eater runs","Win 2 Boss Rush runs"]
+const COLORS = [Color("#8ee7bb"), Color("#75c7ff"), Color("#ffc66b"), Color("#eea6ff"), Color("#ff8b87")]
+const WORLDS = ["Junkyard", "Crystal cave", "Robot factory", "Moon base", "Cosmic scrapyard", "Winter workshop", "Magma works", "Sunken laboratory"]
+# Each world has its own objects, hit points and value. The final slot of every
+# fifth stage is a reinforced boss object.
+const ITEMS = [
+	[["Crate",0,1,1],["Tire",1,2,2],["Soda can",2,1,1],["Boom barrel",3,2,3]],
+	[["Quartz",4,1,2],["Ruby",5,2,3],["Geode",6,3,4],["Blast crystal",4,2,4]],
+	[["Robot",7,2,3],["Battery",8,1,2],["Gear",9,2,3],["Overload core",5,3,5]],
+	[["Satellite",10,2,4],["Moon rock",6,2,3],["Rocket",11,3,5],["Fuel tank",3,2,5]],
+	[["Planet",12,3,6],["Comet",13,2,4],["Alien bot",7,2,5],["Nova core",5,3,7]],
+	[["Snowman",14,2,5],["Gift box",15,2,6],["Candy cane",16,1,4],["Boom ornament",17,3,8]],
+	[["Lava crystal",24,3,7],["Forge anvil",25,4,8],["Heat cell",26,2,6],["Magma barrel",27,3,9]],
+	[["Diving pod",28,3,8],["Coral cluster",29,2,6],["Research console",30,3,8],["Pressure tank",31,4,10]]
+]
+const WEAPONS = ["Hammer", "Sledgehammer", "Jackhammer", "Plasma cutter", "Laser cannon", "Nova blaster"]
+const WEAPON_LEVELS = [1, 3, 6, 12, 24, 48]
+const MILESTONES = [25, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000]
+const WORLD_COLORS = [Color("#202d33"), Color("#24213e"), Color("#172e40"), Color("#252b43"), Color("#201b3e"), Color("#254c4e"),Color("#462a26"),Color("#173c46")]
+var prestige_button: Button
+var prestige_dialog: ConfirmationDialog
+var focus_button: Button
+var weapon_label: Label
+var mission_label: Label
+const BOSS_NAMES = ["Scrap press", "Crystal titan", "Factory mech", "Space shuttle", "Solar titan", "Gift mech", "Forge guardian", "Abyssal sentinel"]
+var backdrop: ColorRect
+var world_art: TextureRect
+var background_cache: Dictionary = {}
+var boss_icons: Array[Texture2D] = []
+var coins_value: Label
+var stage_value: Label
+var combo_value: Label
+var prestige_value: Label
+var settings_dialog: AcceptDialog
+var root_column: VBoxContainer
+var menu_layer: ScrollContainer
+var menu_fade: Tween
+var menu_panel: PanelContainer
+var menu_nav: GridContainer
+var menu_record: Label
+var daily_rush_button: Button
+var challenge_dialog: AcceptDialog
+var daily_choice_buttons: Array[Button] = []
+var reward_button: Button
+var reward_dialog: AcceptDialog
+var center_summary: Label
+var reward_status: Label
+var reward_claim_button: Button
+var reward_category_buttons: Array[Button] = []
+var mastery_dialog: AcceptDialog
+var mastery_picker: OptionButton
+var mastery_rows: VBoxContainer
+var mastery_info: Label
+var menu_body: BoxContainer
+var menu_feature: VBoxContainer
+var menu_art: Array[TextureRect] = []
+var menu_modes: GridContainer
+var menu_mode_buttons: Array[Button] = []
+var menu_mode_stats: Array[Label] = []
+var menu_mode_descriptions: Array[Label] = []
+var menu_resource_labels: Array[Label] = []
+var menu_navigation_buttons: Array[Button] = []
+var hero_section := 0
+var hero_pages: Array[VBoxContainer] = []
+var hero_tabs: Array[Button] = []
+var hero_scroll: ScrollContainer
+var pass_page := 0
+var pass_page_label: Label
+var pass_previous: Button
+var pass_next: Button
+var collection_page := 0
+var collection_page_label: Label
+var collection_previous: Button
+var collection_next: Button
+const PASS_PAGE_SIZE = 3
+const COLLECTION_PAGE_SIZE = 12
+var collection_dialog: AcceptDialog
+var collection_grid: GridContainer
+var collection_summary: Label
+var weapon_picture: TextureRect
+var weapon_icons: Array[Texture2D] = []
+var weapon_swings: Array[TextureRect] = []
+var playing := false
+var started_once := false
+var icons: Array[Texture2D] = []
+var max_hp: Array[int] = []
+var item_specs: Array = []
+var charge := 0
+var manual_hits := 0
+var blast_button: Button
+var stage_bar: ProgressBar
+var data: Dictionary
+var blocks: Array[Tile] = []
+var hp: Array[int] = []
+var board: GridContainer
+var fx
+var status: Label
+var heading: Label
+var hint: Label
+var power_button: Button
+var auto_button: Button
+var bulk_button: Button
+var bulk_mode := 1
+var combo := 0
+var remaining := 0
+var combo_timer := 0.0
+var auto_timer := 0.0
+var save_timer := 0.0
+var dirty := false
+var tone: AudioStreamPlayer
+var sound_enabled := true
+var tone_cache: Dictionary = {}
+var impact_players: Array[AudioStreamPlayer] = []
+var impact_cursor := 0
+
+# Overridden in a later layer; declared here so earlier layers can call them.
+func _refresh() -> void:
+	pass
+
+func _destroy(i: int) -> void:
+	pass
+
+func _refresh_daily() -> void:
+	pass
+
+func _refresh_hero() -> void:
+	pass
+
+func _open_daily_rush() -> void:
+	pass
+
+func _select_hero_section(index: int) -> void:
+	pass
+
+func _build_career_dialog() -> void:
+	pass
+
+func _open_career() -> void:
+	pass
+
+func _build_shop_cards() -> void:
+	pass
+
+func _select_shop_page(page: int) -> void:
+	pass
+
+func _show_menu() -> void:
+	pass
+
+func _apply_offline_reward() -> void:
+	pass
+
+func _resize_menu() -> void:
+	pass
+
+func _hit(i: int, automatic: bool) -> void:
+	pass
+
+func _material_color(art_id: int) -> Color:
+	return Color()
+
+func _material(art_id: int) -> String:
+	return ""
+
+func _collection_id(i: int) -> int:
+	return 0
+
+func _collection_count(id: int) -> int:
+	return 0
+
+func _weapon_tier() -> int:
+	return 0
+
+
+func _day() -> int:
+	return int(Time.get_unix_time_from_system() / 86400.0)
+
+
+func _change_language(index: int) -> void:
+	data.language = "de" if index == 1 else "en"
+	TranslationServer.set_locale(data.language)
+	dirty = true
+	for i in range(blocks.size()):
+		_update_block(i)
+	_refresh()
+	_save()
+
+
+func _build_rpg_dialogs() -> void:
+	hero_dialog = AcceptDialog.new()
+	hero_dialog.title = "Hero & loot"
+	hero_dialog.ok_button_text = "Close"
+	add_child(hero_dialog)
+	_style_dialog(hero_dialog)
+	var hero_content := VBoxContainer.new()
+	hero_dialog.add_child(hero_content)
+	var tabs := HBoxContainer.new()
+	hero_content.add_child(tabs)
+	for i in range(3):
+		var tab := _button(["PROFILE","CHESTS","INVENTORY"][i],_select_hero_section.bind(i))
+		tab.custom_minimum_size.y = 62
+		tab.add_theme_font_size_override("font_size",20)
+		Art.action(tab,Color("#65bdf4"))
+		tabs.add_child(tab)
+		hero_tabs.append(tab)
+	hero_scroll = ScrollContainer.new()
+	hero_scroll.custom_minimum_size = Vector2(0,220)
+	hero_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hero_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	hero_content.add_child(hero_scroll)
+	hero_rows = VBoxContainer.new()
+	hero_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero_rows.add_theme_constant_override("separation",8)
+	hero_scroll.add_child(hero_rows)
+	talent_dialog = AcceptDialog.new()
+	talent_dialog.title = "Permanent talents"
+	talent_dialog.ok_button_text = "Close"
+	add_child(talent_dialog)
+	_style_dialog(talent_dialog)
+	talent_rows = VBoxContainer.new()
+	talent_rows.add_theme_constant_override("separation", 10)
+	talent_dialog.add_child(talent_rows)
+	shop_dialog = AcceptDialog.new()
+	shop_dialog.title = "Workshop & shop"
+	shop_dialog.ok_button_text = "Close"
+	add_child(shop_dialog)
+	_style_dialog(shop_dialog)
+	var shop_content := VBoxContainer.new()
+	shop_dialog.add_child(shop_content)
+	shop_wallet = _label("",19)
+	shop_content.add_child(shop_wallet)
+	var shop_tab_row := HBoxContainer.new()
+	shop_content.add_child(shop_tab_row)
+	for i in range(3):
+		var tab := _button(["MATERIALS","FORGE","PREVIEW"][i],_select_shop_page.bind(i))
+		tab.custom_minimum_size.y = 56
+		tab.add_theme_font_size_override("font_size",18)
+		shop_tab_row.add_child(tab)
+		shop_tabs.append(tab)
+	var shop_scroll := ScrollContainer.new()
+	shop_scroll.custom_minimum_size = Vector2(0,220)
+	shop_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	shop_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	shop_content.add_child(shop_scroll)
+	shop_rows = VBoxContainer.new()
+	shop_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shop_rows.add_theme_constant_override("separation", 10)
+	shop_scroll.add_child(shop_rows)
+	_build_shop_cards()
+	records_dialog = AcceptDialog.new()
+	records_dialog.title = "Personal records • local"
+	records_dialog.ok_button_text = "Close"
+	add_child(records_dialog)
+	_style_dialog(records_dialog)
+	var record_content := VBoxContainer.new()
+	records_dialog.add_child(record_content)
+	records_tabs = OptionButton.new()
+	records_tabs.custom_minimum_size.y = 60
+	records_tabs.add_theme_font_size_override("font_size",22)
+	for name in ["CAREER","SCRAPYARD","REACTOR","HARBOR","FROST","MAGMA"]:
+		records_tabs.add_item(name)
+	records_tabs.item_selected.connect(_refresh_records)
+	record_content.add_child(records_tabs)
+	records_text = _label("",24)
+	record_content.add_child(records_text)
+	career_open_button = _button("CAREER CHALLENGES",_open_career)
+	Art.action(career_open_button,Color("#e6bc69"))
+	record_content.add_child(career_open_button)
+	_build_career_dialog()
+
+
+func _open_loot() -> void:
+	hero_section = 1
+	if not chest_revealing:
+		_refresh_hero()
+	_popup(hero_dialog, Vector2i(760,850))
+
+
+func _craft_mythic(slot: int) -> void:
+	if chest_revealing:
+		return
+	var previous: Dictionary = data.duplicate(true)
+	if not Hero.craft_mythic(data,slot):
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_refresh_hero()
+	_refresh()
+
+
+func _return_records() -> void:
+	career_dialog.hide()
+	_open_records()
+
+
+func _open_records() -> void:
+	var german: bool = data.language=="de"
+	var names := ["KARRIERE","SCHROTTPLATZ","REAKTOR","HAFEN","FROST","MAGMA"] if german else ["CAREER","SCRAPYARD","REACTOR","HARBOR","FROST","MAGMA"]
+	for i in range(names.size()):
+		records_tabs.set_item_text(i,names[i])
+	_refresh_records(records_tabs.selected)
+	var available := Store.career_available(data)
+	career_open_button.text = tr("CAREER CHALLENGES") + (" • %d" % available if available>0 else "")
+	_popup(records_dialog, Vector2i(720,720))
+
+
+func _refresh_records(index: int) -> void:
+	var profile := Career.clean(data.eater_career)
+	var german: bool = data.language=="de"
+	if index<=0:
+		records_text.text = ("Runs: %d • Bosse: %d\nElite: %d • Stationen: %d\nExpeditionssiege: %d • Beste Masse: %d\n\nSTARTAUSRÜSTUNGEN\nSpäher: %d/3 Runs\nBastion: %d/3 Elite\nTechniker: %d/5 Stationen\n\nCLASSIC • Stufe %d • Rekordcombo %d" if german else "Runs: %d • Bosses: %d\nElites: %d • Stations: %d\nExpedition wins: %d • Best mass: %d\n\nSTARTING LOADOUTS\nScout: %d/3 runs\nBulwark: %d/3 elites\nEngineer: %d/5 stations\n\nCLASSIC • Stage %d • Best combo %d") % [profile.runs,profile.bosses,profile.elites,profile.stations,profile.expeditions,profile.best_mass,mini(3,profile.runs),mini(3,profile.elites),mini(5,profile.stations),data.hero.best_stage,data.best_combo]
+		records_text.text += "\n" + tr("Demolisher %d/5 bosses • Reactor %d/1 expedition • Phantom %d/100 mass") % [mini(5,int(profile.bosses)),mini(1,int(profile.expeditions)),mini(100,int(profile.best_mass))]
+		records_text.text += "\n" + tr("Kits played %d/7 • Kits victorious %d/7") % [Career.kit_count(profile,"kit_runs"),Career.kit_count(profile,"kit_wins")]
+		records_text.text += "\n" + tr("Grand expedition: %d best score • %d wins") % [data.eater_grand_best,data.eater_grand_wins]
+		records_text.text += "\n" + tr("Survival: %d best score • %d wins • %d/3 bosses") % [data.survival_best,data.survival_wins,data.survival_boss_best]
+		records_text.text += "\n" + tr("BEST %d  •  WINS %d") % [data.rush_best, data.rush_wins] + "\n" + tr("Boss Rush: %d best score • %d wins") % [data.boss_rush_best, data.boss_rush_wins]
+		records_text.text += "\n" + tr("Daily Rush: %d best score • %d rewarded days") % [data.daily_rush_lifetime_best,data.daily_rush_wins]
+		return
+	var stats: Dictionary = profile.regions[clampi(index-1,0,4)]
+	records_text.text = ("MEDAILLEN %d/4\n\nBoss besiegen: %d/1 • 1000 Münzen\nStationen erobern: %d/3 • 750 Münzen\nElite besiegen: %d/2 • 1250 Münzen\nExperten-Sieg: %d/1 • 2500 Münzen\n\nRekord normal: %d\nRekord Experte: %d" if german else "MEDALS %d/4\n\nDefeat boss: %d/1 • 1000 coins\nCapture stations: %d/3 • 750 coins\nDefeat elites: %d/2 • 1250 coins\nExpert victory: %d/1 • 2500 coins\n\nNormal best: %d\nExpert best: %d") % [Career.medal_count(stats),mini(1,int(stats.wins)),mini(3,int(stats.stations)),mini(2,int(stats.elites)),mini(1,int(stats.expert_wins)),stats.best,stats.expert_best]
+
+
+func _add_mode_card(title: String,description: String,texture: Texture2D,accent: Color,action: Callable) -> void:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel",Art.panel(Color("#192c43").lerp(accent,0.06),accent.darkened(0.3),16,2))
+	menu_modes.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",4)
+	panel.add_child(column)
+	var picture := TextureRect.new()
+	picture.texture = texture
+	picture.custom_minimum_size = Vector2(64,92)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(picture)
+	menu_art.append(picture)
+	var sub := _label(description,14)
+	sub.add_theme_color_override("font_color",accent.lightened(0.2))
+	column.add_child(sub)
+	menu_mode_descriptions.append(sub)
+	var stats := _label("",16)
+	stats.add_theme_color_override("font_color",Color("#dce8f7"))
+	column.add_child(stats)
+	menu_mode_stats.append(stats)
+	var play := _button(title,action)
+	play.custom_minimum_size.y = 64
+	accent = Color("#3d9bff")
+	play.add_theme_font_size_override("font_size",20)
+	play.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	Art.action(play,accent)
+	column.add_child(play)
+	menu_mode_buttons.append(play)
+
+
+func _start_play() -> void:
+	menu_layer.hide()
+	root_column.show()
+	playing = true
+	if not started_once:
+		started_once = true
+		_apply_offline_reward()
+	_refresh()
+
+
+func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
+	var viewport_size := Vector2i(get_viewport_rect().size)
+	var width := mini(requested.x, maxi(300, viewport_size.x - 24))
+	var height := mini(requested.y, maxi(260, viewport_size.y - 64))
+	dialog.min_size = Vector2i(0, 0)
+	dialog.max_size = Vector2i(maxi(300, viewport_size.x - 24), maxi(260, viewport_size.y - 64))
+	var text_label := dialog.get_label()
+	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text_label.custom_minimum_size.x = maxi(200, width - 46)
+	dialog.popup_centered(Vector2i(width, height))
+
+
+func _style_dialog(dialog: AcceptDialog) -> void:
+	var panel := AtlasSkin.frame("popup",Art.panel(Color("#142337"), Color("#7799b5"), 15, 2))
+	# The window border must also cover the title bar, otherwise underlying UI shows through.
+	var border: StyleBoxFlat = AtlasSkin.card(Color("#121b2e"),Color("#2a3a5c"),26).duplicate()
+	border.expand_margin_top = 48
+	border.expand_margin_left = 6
+	border.expand_margin_right = 6
+	border.expand_margin_bottom = 6
+	dialog.add_theme_stylebox_override("embedded_border", border)
+	dialog.add_theme_stylebox_override("embedded_unfocused_border", border)
+	dialog.add_theme_stylebox_override("panel", panel)
+	dialog.add_theme_color_override("title_color", Color("#ffe39a"))
+	dialog.add_theme_color_override("font_color", Color("#eef4fa"))
+	dialog.add_theme_font_size_override("title_font_size", 28)
+	dialog.add_theme_constant_override("title_height", 44)
+	dialog.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	Art.action(dialog.get_ok_button(), Color("#2f3f60"))
+	dialog.get_ok_button().custom_minimum_size = Vector2(240,64)
+	dialog.add_theme_constant_override("buttons_min_width",240)
+	dialog.add_theme_constant_override("buttons_min_height",64)
+	dialog.get_ok_button().add_theme_font_size_override("font_size",24)
+	dialog.get_label().add_theme_font_size_override("font_size",22)
+	if dialog is ConfirmationDialog:
+		Art.action(dialog.get_cancel_button(), Color("#7192b5"))
+
+
+func _toggle_fullscreen() -> void:
+	var mode := DisplayServer.window_get_mode()
+	if mode in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+func _open_settings() -> void:
+	_popup(settings_dialog, Vector2i(600, 450))
+
+
+func _cycle_bulk_mode() -> void:
+	bulk_mode = 10 if bulk_mode == 1 else (0 if bulk_mode == 10 else 1)
+	_refresh()
+
+
+func _stat(parent: HBoxContainer, title: String, accent: Color) -> Label:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel", AtlasSkin.frame("stat_capsule",Art.panel(Color("#142337"), accent.darkened(0.22), 13, 2)))
+	parent.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 0)
+	panel.add_child(column)
+	var caption := _label(title, 13)
+	caption.add_theme_color_override("font_color", accent)
+	column.add_child(caption)
+	var value := _label("0", 25)
+	value.add_theme_color_override("font_color", Color("#fff6df"))
+	column.add_child(value)
+	return value
+
+
+func _toggle_sound(on: bool) -> void:
+	sound_enabled = on
+	data.sound = on
+	dirty = true
+
+
+func _dialog_open() -> bool:
+	for child in get_children():
+		if child is Window and child.visible:
+			return true
+	return false
+
+
+func _world() -> int:
+	return legacy_world_id if int(data.stage) == legacy_world_stage else Store.world_for_stage(int(data.stage))
+
+
+func _label(text: String, font_size: int) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", font_size)
+	return label
+
+
+func _badge_picture(texture: Texture2D, extent: int) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.texture = texture
+	picture.custom_minimum_size = Vector2(extent, extent)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return picture
+
+
+func _illustrated_label(texture: Texture2D, title: String, font_size: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(_badge_picture(texture, 32))
+	var label := _label(title, font_size)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	return row
+
+
+func _rarity_aura(tier: int) -> Texture2D:
+	if tier >= 1 and tier <= 3:
+		return aura_art[tier - 1]
+	return extra_fx_art[3]
+
+
+func _decorate_button(button: Button, texture: Texture2D, width: int = 36) -> void:
+	button.icon = texture
+	button.expand_icon = true
+	button.add_theme_constant_override("icon_max_width", width)
+	button.add_theme_constant_override("h_separation", 6)
+
+
+func _button(text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size.y = 58
+	button.add_theme_font_size_override("font_size",22)
+	button.pressed.connect(action)
+	return button
+
+
+func _select_weak_target() -> void:
+	weak_target = -1
+	if int(data.stage) >= 2:
+		if int(data.stage) % 5 == 0 and hp[hp.size() - 1] > 0:
+			weak_target = hp.size() - 1
+		else:
+			var start := (int(data.stage) * 7 + int(data.broken)) % hp.size()
+			for offset in range(hp.size()):
+				var index := (start + offset) % hp.size()
+				if hp[index] > 0:
+					weak_target = index
+					break
+	for i in range(blocks.size()):
+		blocks[i].set_weak_point(i == weak_target)
+
+
+func _manual_input(i: int) -> void:
+	if playing and not _dialog_open() and not rush_view.visible:
+		_hit(i, false)
+
+
+func _toggle_drone_pause() -> void:
+	data.drone_paused = not data.drone_paused
+	auto_timer = 0.0
+	dirty = true
+	_save()
+	_refresh()
+
+
+func _is_explosive(i: int) -> bool:
+	if int(data.stage) % 5 == 0 and i == blocks.size() - 1:
+		return false
+	return String(item_specs[i][0]) in ["Boom barrel", "Blast crystal", "Overload core", "Fuel tank", "Nova core", "Boom ornament", "Magma barrel", "Pressure tank"]
+
+
+func _update_block(i: int) -> void:
+	var spec: Array = item_specs[i]
+	var boss := int(data.stage) % 5 == 0 and i == blocks.size() - 1
+	var color: Color = COLORS[(i + int(data.stage)) % COLORS.size()]
+	var boom := _is_explosive(i) and not boss
+	var artwork: Texture2D = boss_icons[_world()] if boss else icons[int(spec[1])]
+	blocks[i].set_object(artwork, tr(BOSS_NAMES[_world()] if boss else String(spec[0])), hp[i], max_hp[i], boss, boom, color)
+
+
+func _credit(amount: int) -> void:
+	data.coins = mini(Store.MAX_COINS, int(data.coins) + amount)
+	dirty = true
+
+
+func _power_cost() -> int:
+	return 25 * int(data.power) * int(data.power)
+
+
+func _auto_cost() -> int:
+	return 100 * (int(data.auto) + 1) * (int(data.auto) + 1)
+
+
+func _upgrade_power() -> void:
+	var old_tier := _weapon_tier()
+	var quote := Store.buy_upgrades(data, false, bulk_mode)
+	if int(quote.count) == 0:
+		return
+	dirty = true
+	if _weapon_tier() != old_tier:
+		fx.celebrate(tr("NEW WEAPON!"), tr(WEAPONS[_weapon_tier()]), Color("#8ee7bb"))
+	else:
+		fx.burst(size / 2, tr("POWER UP!"), Color("#8ee7bb"), true)
+	_refresh()
+
+
+func _upgrade_auto() -> void:
+	var quote := Store.buy_upgrades(data, true, bulk_mode)
+	if int(quote.count) == 0:
+		return
+	dirty = true
+	fx.burst(size / 2, tr("DRONE UPGRADED!"), Color("#75c7ff"), true)
+	_refresh()
+
+
+func _toggle_effects(on: bool) -> void:
+	data.effects = on
+	fx.enabled = on
+	ambient.enabled = on
+	if not on and is_instance_valid(menu_layer):
+		if is_instance_valid(menu_fade):
+			menu_fade.kill()
+		menu_layer.modulate = Color.WHITE
+	dirty = true
+
+
+func _short_number(value: int) -> String:
+	if value >= 1000000000:
+		return "%.1fB" % (float(value) / 1000000000.0)
+	if value >= 1000000:
+		return "%.1fM" % (float(value) / 1000000.0)
+	if value >= 10000:
+		return "%.1fK" % (float(value) / 1000.0)
+	return str(value)
+
+
+func _play_impact(kind: String) -> void:
+	if not sound_enabled or impact_players.is_empty():
+		return
+	if not tone_cache.has(kind):
+		tone_cache[kind] = ArcadeAudio.make_sound(kind)
+	var player := impact_players[impact_cursor]
+	impact_cursor = (impact_cursor + 1) % impact_players.size()
+	player.stream = tone_cache[kind]
+	player.play()
+
+
+func _beep(freq: float) -> void:
+	if not sound_enabled:
+		return
+	var key := int(freq)
+	if not tone_cache.has(key):
+		tone_cache[key] = ArcadeAudio.make_sound("reward" if freq >= 640.0 else "hit", freq)
+	tone.stream = tone_cache[key]
+	tone.play()
+
+
+func _save() -> void:
+	if dirty or data.auto > 0:
+		if started_once:
+			data.last_seen = maxi(int(data.last_seen), int(Time.get_unix_time_from_system()))
+		if Store.save_state(data):
+			dirty = false
+		else:
+			hint.text = tr("Save failed. Keep the game open.")

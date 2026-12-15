@@ -9,9 +9,12 @@ const PATH = "user://progress.json"
 const BACKUP = "user://progress.backup.json"
 const TEMP = "user://progress.tmp"
 const MAX_COINS = 1000000000000
+# Save format. Bump only together with a step in migrate(); never drop old data.
+const SAVE_VERSION = 1
+const FUTURE = "user://progress.future.json"
 
 static func defaults() -> Dictionary:
-	return {"version": 1, "coins": 0, "power": 1, "auto": 0, "stage": 1,
+	return {"version": SAVE_VERSION, "coins": 0, "power": 1, "auto": 0, "stage": 1,
 		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "daily_rush_day":-1, "daily_rush_claimed":false, "daily_rush_best":0, "daily_rush_lifetime_best":0, "daily_rush_wins":0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_workshop": [0,0,0,0], "eater_endless_best": 0, "eater_endless_score": 0, "eater_daily_day": 0, "eater_daily_best": 0, "eater_daily_score": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "survival_best":0,"survival_wins":0,"survival_boss_best":0,"effects": true, "sound": true,
 		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0}
 
@@ -21,8 +24,15 @@ static func _read(path: String) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not parsed is Dictionary:
 		return {}
-	if parsed.get("version", 0) != 1:
+	var version: Variant = parsed.get("version", 0)
+	if not (version is int or version is float) or int(version) < 1:
 		return {}
+	if int(version) > SAVE_VERSION:
+		# Written by a newer build: keep an untouched copy so a downgrade can never destroy it.
+		if not FileAccess.file_exists(FUTURE):
+			DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(FUTURE))
+		return {}
+	parsed = migrate(parsed)
 	var data = defaults()
 	for key in ["coins", "power", "auto", "stage", "broken", "best_combo", "prestige", "last_seen", "rush_best", "rush_wins", "daily_rush_best", "daily_rush_lifetime_best", "daily_rush_wins", "boss_rush_best", "boss_rush_wins", "eater_best", "eater_wins", "eater_expedition_best", "eater_expedition_wins", "eater_grand_best", "eater_grand_wins", "eater_endless_best", "eater_endless_score", "eater_daily_day", "eater_daily_best", "eater_daily_score","survival_best","survival_wins","survival_boss_best"]:
 		var value: Variant = parsed.get(key, data[key])
@@ -74,6 +84,26 @@ static func _read(path: String) -> Dictionary:
 	data.destroyer_pass = DestroyerPass.clean(parsed.get("destroyer_pass", {}))
 	data.career_claimed = clean_career_claimed(parsed.get("career_claimed",0))
 	return data
+
+# Upgrades an older save one version at a time. Each step only adds or renames
+# fields; unknown keys are kept so nothing written by the player is lost.
+static func migrate(raw: Dictionary, target: int = SAVE_VERSION, steps: Dictionary = {}) -> Dictionary:
+	var result := raw.duplicate(true)
+	var from := int(result.get("version", 1))
+	while from < target:
+		if steps.has(from):
+			result = (steps[from] as Callable).call(result)
+		elif not MIGRATIONS.has(from):
+			push_error("missing save migration from version %d" % from)
+			return {}
+		else:
+			result = load("res://core/progress_store.gd").call(MIGRATIONS[from], result)
+		from += 1
+		result["version"] = from
+	return result
+
+# version -> static function name that upgrades to version+1, e.g. {1: "_migrate_1_to_2"}
+const MIGRATIONS := {}
 
 # Keep the initial campaign and the seasonal workshop intact. Endgame rotates
 # through the five permanent worlds, starting with the original cosmic map.
