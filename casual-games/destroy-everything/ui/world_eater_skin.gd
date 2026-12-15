@@ -329,7 +329,7 @@ static func bar_fill(name: String, _fallback: StyleBox) -> StyleBox:
 		styles[key] = st
 	return styles[key]
 
-# Fonts (SIL OFL, see ui/fonts/OFL.txt): Lilita One for buttons, titles and numbers
+# Fonts (SIL OFL, see ui/fonts/OFL-*.txt): Lilita One for buttons, titles and numbers
 # that should punch; Nunito Black for readable body text. The engine font stays as
 # fallback for symbols neither font has.
 static var display_font: Font
