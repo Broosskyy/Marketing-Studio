@@ -1068,7 +1068,7 @@ func _run() -> void:
 	career_model.running=false
 	check(career_model.advance_expedition(0) and career_model.loadout==3 and career_model.loadout_applied and career_model.expedition_elites==1 and career_model.expedition_stations==2,"expedition carries kit and career activity")
 	game.eater_view.set_career(career_save.eater_career)
-	check(game.eater_view.loadout_picker.item_count==4 and not game.eater_view.loadout_picker.is_item_disabled(3),"unlocked starting kits available in picker")
+	check(game.eater_view.loadout_picker.item_count==7 and not game.eater_view.loadout_picker.is_item_disabled(3),"unlocked starting kits available in picker")
 	var fusion = load("res://core/world_eater.gd").new()
 	fusion.start(491,0)
 	check(fusion.available_fusions().is_empty(),"weapon fusion needs prerequisites")
@@ -1436,7 +1436,7 @@ func _run() -> void:
 	challenge_save.broken=10000
 	check(game.Store.career_available(challenge_save)==2,"old destruction statistics unlock career rewards")
 	check(game.Store.claim_career(challenge_save,0) and challenge_save.coins==2500 and challenge_save.hero.crystals==1 and challenge_save.hero.scrap==10 and challenge_save.hero.xp==150 and challenge_save.hero.chests==1 and challenge_save.destroyer_pass.xp==100,"career reward exact")
-	check(not game.Store.claim_career(challenge_save,0) and not game.Store.claim_career(challenge_save,-1) and not game.Store.claim_career(challenge_save,18),"career claim duplicate and invalid ids rejected")
+	check(not game.Store.claim_career(challenge_save,0) and not game.Store.claim_career(challenge_save,-1) and not game.Store.claim_career(challenge_save,21),"career claim duplicate and invalid ids rejected")
 	check(game.Store.clean_career_claimed(challenge_save.career_claimed)==1 and game.Store.clean_career_claimed(null)==0,"career migration and persisted mask")
 	challenge_save.hero.owned=[16,16,16]
 	for record in challenge_save.eater_career.regions:
@@ -1620,6 +1620,39 @@ func _run() -> void:
 	game.rush_view.enter(0,0,true,false,21002,true)
 	check(game.rush_view.challenge_day==21002 and game.rush_view.clock.max_value==55,"daily rush UI")
 	game.rush_view.hide()
+	var kit_save: Dictionary = game.Store.defaults()
+	var kit_model = load("res://core/world_eater.gd").new()
+	kit_model.start(1076)
+	check(not kit_model.apply_loadout(4,kit_save.eater_career) and not kit_model.apply_loadout(5,kit_save.eater_career) and not kit_model.apply_loadout(6,kit_save.eater_career),"advanced kits locked")
+	kit_save.eater_career.bosses=5
+	kit_save.eater_career.expeditions=1
+	kit_save.eater_career.best_mass=100
+	check(kit_model.apply_loadout(4,kit_save.eater_career) and kit_model.rocket_launcher and kit_model.speed==195.0 and kit_model.damage==15.0,"demolisher starts with rockets")
+	kit_model.start(1077)
+	check(kit_model.apply_loadout(5,kit_save.eater_career) and kit_model.pulse_evolved and kit_model.damage==14.0,"reactor starts with evolved pulse")
+	kit_model.start_expedition(1078,true)
+	check(kit_model.apply_loadout(6,kit_save.eater_career) and kit_model.dash_evolved and kit_model.speed==245.0 and kit_model.damage==12.0,"phantom starts with evolved dash")
+	kit_model.running=false
+	kit_model.expedition_pending=true
+	kit_model.expedition_clears=1
+	check(kit_model.advance_expedition(0) and kit_model.loadout==6 and kit_model.dash_evolved,"character kit carries across sectors")
+	kit_model.running=false
+	kit_model.won=true
+	kit_model.settle(kit_save)
+	check(kit_save.eater_career.kit_runs[6]==1 and kit_save.eater_career.kit_wins[6]==1 and kit_model.settle(kit_save).is_empty(),"kit wins recorded once")
+	var kit_legacy: Dictionary = game.Career.clean({"runs":12,"kit_runs":[4],"kit_wins":[9]})
+	check(kit_legacy.runs==12 and kit_legacy.kit_runs.size()==7 and kit_legacy.kit_wins[0]==4 and kit_legacy.kit_wins[6]==0,"legacy kit migration clamps wins")
+	for id in range(7):
+		kit_save.eater_career.kit_runs[id]=1
+		kit_save.eater_career.kit_wins[id]=1
+	check(game.Store.career_values(kit_save)[18]==7 and game.Store.career_values(kit_save)[20]==7 and game.Store.claim_career(kit_save,20),"all-kit mastery reward")
+	game.eater_view.set_career(kit_save.eater_career)
+	check(game.eater_view.loadout_picker.item_count==7 and not game.eater_view.loadout_picker.is_item_disabled(6),"advanced kit picker")
+	game.eater_view.loadout_picker.select(6)
+	game.eater_view._preview_loadout(6)
+	check(game.eater_view.kit_picture.texture==game.eater_view.KIT_ART[5] and game.eater_view.kit_description.text.contains("7/7"),"kit portrait and progress")
+	for tex in game.eater_view.KIT_ART:
+		check(tex!=null and tex.get_size()==Vector2(192,192),"kit portrait texture loaded")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

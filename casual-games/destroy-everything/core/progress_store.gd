@@ -313,10 +313,10 @@ static func weekly_bonus_claim(data: Dictionary,day: int) -> bool:
 	return true
 
 # Permanent achievements use existing lifetime statistics; no daily reset.
-const CAREER_GOALS = [1000,10000,100,5,10,10,10,25,3,10,20,3,20,36,46,5,15,30]
-const CAREER_COINS = [2500,10000,5000,10000,5000,7500,7500,5000,15000,10000,25000,25000,5000,15000,30000,10000,30000,60000]
-const CAREER_CRYSTALS = [1,3,2,3,2,3,3,2,5,4,8,5,2,5,10,3,7,12]
-const CAREER_SCRAP = [10,30,15,30,15,20,20,15,40,30,60,50,20,40,80,20,50,100]
+const CAREER_GOALS = [1000,10000,100,5,10,10,10,25,3,10,20,3,20,36,46,5,15,30,7,3,7]
+const CAREER_COINS = [2500,10000,5000,10000,5000,7500,7500,5000,15000,10000,25000,25000,5000,15000,30000,10000,30000,60000,15000,25000,50000]
+const CAREER_CRYSTALS = [1,3,2,3,2,3,3,2,5,4,8,5,2,5,10,3,7,12,4,6,12]
+const CAREER_SCRAP = [10,30,15,30,15,20,20,15,40,30,60,50,20,40,80,20,50,100,30,50,100]
 
 static func clean_career_claimed(raw: Variant) -> int:
 	if not (raw is int or raw is float) or not is_finite(float(raw)):
@@ -333,7 +333,7 @@ static func career_values(data: Dictionary) -> Array[int]:
 	var collected := 0
 	for id in range(46):
 		collected += int(int(data.collection.get(str(id),0))>0)
-	var values: Array[int] = [int(data.broken),int(data.broken),int(data.hero.best_stage),int(data.prestige),int(data.rush_wins),int(data.boss_rush_wins),int(data.eater_career.bosses),int(data.eater_career.stations),int(data.eater_expedition_wins)+int(data.eater_grand_wins),medals,medals,mythic,collected,collected,collected,int(data.daily_rush_wins),int(data.daily_rush_wins),int(data.daily_rush_wins)]
+	var values: Array[int] = [int(data.broken),int(data.broken),int(data.hero.best_stage),int(data.prestige),int(data.rush_wins),int(data.boss_rush_wins),int(data.eater_career.bosses),int(data.eater_career.stations),int(data.eater_expedition_wins)+int(data.eater_grand_wins),medals,medals,mythic,collected,collected,collected,int(data.daily_rush_wins),int(data.daily_rush_wins),int(data.daily_rush_wins),Career.kit_count(data.eater_career,"kit_runs"),Career.kit_count(data.eater_career,"kit_wins"),Career.kit_count(data.eater_career,"kit_wins")]
 	return values
 
 static func career_claimed(data: Dictionary,id: int) -> bool:

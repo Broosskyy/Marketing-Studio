@@ -274,6 +274,17 @@ func apply_loadout(id: int, profile: Dictionary) -> bool:
 		3:
 			orbit_blades = true
 			damage -= 5.0
+		4:
+			rocket_launcher = true
+			speed -= 30.0
+			damage -= 3.0
+		5:
+			pulse_evolved = true
+			damage -= 4.0
+		6:
+			dash_evolved = true
+			speed += 20.0
+			damage -= 6.0
 	return true
 
 func start_expedition(seed_value: int, extended: bool = false) -> void:
@@ -1213,7 +1224,7 @@ func settle(data: Dictionary) -> Dictionary:
 	scrap = int(data.hero.scrap)-old_scrap
 	Pass.earn(data.destroyer_pass,mini(420 if extended else 260 if expedition else 100,mass+(160 if extended and won else 90 if expedition and won else 30 if won else 0)))
 	data.eater_career = Career.clean(data.get("eater_career",{}))
-	var unlocks := Career.record(data.eater_career,{"bosses":expedition_clears if expedition else int(won),"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"expeditions":int(expedition and won),"best_mass":mass})
+	var unlocks := Career.record(data.eater_career,{"bosses":expedition_clears if expedition else int(won),"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"expeditions":int(expedition and won),"best_mass":mass,"kit":loadout,"won":won})
 	var mastery: Dictionary = {"coins":0,"medals":[]}
 	if not expedition:
 		mastery = Career.record_region(data.eater_career,region,{"won":won,"expert":expert,"score":score,"elites":elite_kills,"stations":stations_captured})

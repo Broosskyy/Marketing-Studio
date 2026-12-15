@@ -459,6 +459,15 @@ const GERMAN = {
 	"Win Daily Rush on 30 days": "Tages-Rush an 30 Tagen gewinnen",
 	"Settings • V0.73": "Einstellungen • V0.73",
 	"V0.73  •  Local test  •  Purchases disabled": "V0.73 • Lokaler Test • Käufe deaktiviert",
+	"CHARACTERS": "CHARAKTERE",
+	"Complete a run with every kit": "Mit jedem Kit eine Runde beenden",
+	"Win with 3 different kits": "Mit 3 verschiedenen Kits gewinnen",
+	"Win with all 7 kits": "Mit allen 7 Kits gewinnen",
+	"%d / 21 career rewards claimed": "%d / 21 Karrierebelohnungen abgeholt",
+	"Demolisher %d/5 bosses • Reactor %d/1 expedition • Phantom %d/100 mass": "Sprengmeister %d/5 Bosse • Reaktor %d/1 Expedition • Phantom %d/100 Masse",
+	"Kits played %d/7 • Kits victorious %d/7": "Kits gespielt %d/7 • Kits mit Sieg %d/7",
+	"Settings • V0.76": "Einstellungen • V0.76",
+	"V0.76  •  Local test  •  Purchases disabled": "V0.76 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

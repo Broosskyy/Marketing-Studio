@@ -80,6 +80,11 @@ var camera := Vector2.ZERO
 var german := false
 var region_picker: OptionButton
 var loadout_picker: OptionButton
+var kit_preview: PanelContainer
+var kit_picture: TextureRect
+var kit_description: Label
+const KIT_ART = [preload("res://art/kits_v076/scout.svg"),preload("res://art/kits_v076/bulwark.svg"),preload("res://art/kits_v076/engineer.svg"),preload("res://art/kits_v076/demolisher.svg"),preload("res://art/kits_v076/reactor.svg"),preload("res://art/kits_v076/phantom.svg")]
+const KIT_COLORS = [Color("#82e9ca"),Color("#69cfff"),Color("#e6bd77"),Color("#91e4aa"),Color("#ff9f69"),Color("#bba4ff"),Color("#e59ee9")]
 var expert_toggle: CheckButton
 var career: Dictionary = Career.defaults()
 var expedition_best := 0
@@ -192,6 +197,21 @@ func _ready() -> void:
 	loadout_picker.get_popup().add_theme_font_size_override("font_size",22)
 	loadout_picker.item_selected.connect(_preview_loadout)
 	selection_row.add_child(loadout_picker)
+	kit_preview = PanelContainer.new()
+	kit_preview.add_theme_stylebox_override("panel",Art.panel(Color("#142337"),Color("#59778e"),12))
+	col.add_child(kit_preview)
+	var kit_row := HBoxContainer.new()
+	kit_preview.add_child(kit_row)
+	kit_picture = TextureRect.new()
+	kit_picture.custom_minimum_size = Vector2(70,68)
+	kit_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	kit_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	kit_row.add_child(kit_picture)
+	kit_description = _label("",16)
+	kit_description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	kit_description.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	kit_row.add_child(kit_description)
+	loadout_picker.visibility_changed.connect(_sync_kit_preview)
 	expert_toggle = CheckButton.new()
 	expert_toggle.custom_minimum_size.y = 54
 	expert_toggle.add_theme_font_size_override("font_size",22)
@@ -349,6 +369,7 @@ func _ready() -> void:
 	_build_reactor_art()
 	_build_harbor_art()
 	_apply_asset_kit()
+	_preview_loadout(loadout_picker.selected)
 	_build_lighting()
 	audio_player = AudioStreamPlayer.new()
 	audio_player.max_polyphony = 4
@@ -655,11 +676,12 @@ func _refresh_loadouts() -> void:
 	var selected := maxi(0,loadout_picker.selected)
 	loadout_picker.clear()
 	var names: Array = Career.KIT_NAMES_DE if german else Career.KIT_NAMES
-	for i in range(4):
+	for i in range(Career.KIT_COUNT):
 		var unlocked := Career.unlocked(career,i)
 		loadout_picker.add_item(names[i] if unlocked else names[i]+" 🔒",i)
 		loadout_picker.set_item_disabled(i,not unlocked)
 	loadout_picker.select(selected if Career.unlocked(career,selected) else 0)
+	_preview_loadout(loadout_picker.selected)
 
 func _refresh_expert() -> void:
 	var index := _selected_region(region_picker.selected)
@@ -679,9 +701,31 @@ func _refresh_mastery_preview() -> void:
 	var record: Dictionary = career.regions[index]
 	stats.text = say("MEDALS %d/4 • BEST %d","MEDAILLEN %d/4 • REKORD %d") % [Career.medal_count(record),int(record.expert_best if expert_toggle.button_pressed else record.best)]
 
+func _sync_kit_preview() -> void:
+	if is_instance_valid(kit_preview):
+		kit_preview.visible = loadout_picker.visible
+
+func _kit_texture(index: int) -> Texture2D:
+	return KIT_ART[index-1] if index>0 and index<Career.KIT_COUNT else player_art
+
 func _preview_loadout(index: int) -> void:
-	var descriptions := [say("Balanced starting build","Ausgewogener Start"),say("+40 speed • −3 damage","+40 Tempo • −3 Schaden"),say("+10 damage • −35 speed","+10 Schaden • −35 Tempo"),say("Orbit blades • −5 damage","Orbit-Klingen • −5 Schaden")]
-	feedback.text = descriptions[clampi(index,0,3)]
+	if not is_instance_valid(kit_description):
+		return
+	var id := clampi(index,0,Career.KIT_COUNT-1)
+	var descriptions := [say("Balanced starting build","Ausgewogener Start"),say("+40 speed • −3 damage","+40 Tempo • −3 Schaden"),say("+10 damage • −35 speed","+10 Schaden • −35 Tempo"),say("Orbit blades • −5 damage","Orbit-Klingen • −5 Schaden"),say("Rockets • −30 speed • −3 damage","Raketen • −30 Tempo • −3 Schaden"),say("Pulse+ • −4 damage","Impuls+ • −4 Schaden"),say("Dash+ • +20 speed • −6 damage","Sprint+ • +20 Tempo • −6 Schaden")]
+	var requirements := [say("Available","Verfügbar"),say("3 runs","3 Runden"),say("3 elites","3 Elitegegner"),say("5 stations","5 Stationen"),say("5 bosses","5 Bosse"),say("1 expedition victory","1 Expeditionssieg"),say("100 best mass","100 Rekordmasse")]
+	var unlocked_count := 0
+	for i in range(Career.KIT_COUNT):
+		unlocked_count += int(Career.unlocked(career,i))
+	kit_picture.texture = _kit_texture(id)
+	kit_description.text = descriptions[id]+"\n"+say("Runs %d • Wins %d • Kits %d/7","Runden %d • Siege %d • Kits %d/7") % [career.kit_runs[id],career.kit_wins[id],unlocked_count]
+	if id==0:
+		kit_description.text += "\n"+say("Next kits: %d/3 runs • %d/3 elites • %d/5 stations","Nächste Kits: %d/3 Runden • %d/3 Elite • %d/5 Stationen") % [mini(3,int(career.runs)),mini(3,int(career.elites)),mini(5,int(career.stations))]
+	else:
+		kit_description.text += "\n"+say("Unlocked by: ","Freigeschaltet durch: ")+requirements[id]
+	kit_preview.add_theme_stylebox_override("panel",Art.panel(Color("#142337"),KIT_COLORS[id],12))
+	if is_instance_valid(field):
+		field.queue_redraw()
 
 func enter(record: int, victories: int, low_effects: bool, locale: String) -> void:
 	best = record
@@ -1415,7 +1459,10 @@ func _draw_field() -> void:
 			field.draw_line(at-Vector2.from_angle(angle)*12,at+Vector2.from_angle(angle)*12,Color("#fff5d5"),5,true)
 	if run.dash_time>0 and not reduced:
 		_fx_direction("exhaust",run.pos-run.dash_dir*run.radius*1.8,run.dash_dir.angle()+PI,run.radius*2.7,0.8)
-	var hero_texture: Texture2D = form_art[run.form-1] if run.form>0 and run.form<=form_art.size() else player_art
+	var selected_kit := int(run.loadout) if run.running or result_card.visible else maxi(0,loadout_picker.selected)
+	var hero_texture: Texture2D = form_art[run.form-1] if run.form>0 and run.form<=form_art.size() else _kit_texture(selected_kit)
+	if selected_kit>0 and selected_kit<Career.KIT_COUNT:
+		field.draw_arc(run.pos,run.radius*1.35,0,TAU,32,KIT_COLORS[selected_kit],3,true)
 	var animated := false
 	if run.form==2 and run.dash_time>0 and not dash_frames.is_empty():
 		hero_texture = dash_frames[mini(3,int((0.22-run.dash_time)*18.0))]
@@ -1633,5 +1680,7 @@ func _responsive_layout() -> void:
 	contract_label.add_theme_font_size_override("font_size",15 if compact else 19)
 	feedback.add_theme_font_size_override("font_size",16 if compact else 19)
 	field.custom_minimum_size.y = 140 if compact else 200
+	kit_picture.custom_minimum_size = Vector2(48,48) if compact else Vector2(70,68)
+	kit_description.add_theme_font_size_override("font_size",14 if compact else 16)
 	for b in choice_buttons:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
