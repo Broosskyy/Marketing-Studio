@@ -948,6 +948,10 @@ func _refresh() -> void:
 		contract_label.text += say(" • CARGO SLOW %ds"," • LKW LANGSAM %ds") % ceili(run.cargo_jam)
 	if run.fusions!=0:
 		stats.text += say(" • FUSIONS %d"," • FUSIONEN %d") % run.fusion_count()
+	if run.pulse_evolved:
+		stats.text += say(" • PULSE+"," • IMPULS+")
+	if run.dash_evolved:
+		stats.text += say(" • DASH+"," • SPRINT+")
 	if run.combo>=3:
 		stats.text += " • x%d" % run.combo
 	if run.form>0:
@@ -972,15 +976,15 @@ func _show_choices() -> void:
 	dash_button.hide()
 	overdrive_button.hide()
 	set_process(false)
-	var german_names := ["Plasma-Fächer • 3 Ziele","Kettenblitz • springt zwischen Zielen","Schwere Munition • +12 Schaden","Reparatur • +40 LP","Turbo • +Tempo","Impuls sofort laden","Orbit-Klingen • Nahbereich","Raketen • Flächenschaden","FUSION: Ionensturm\n4 Ziele • 3 Blitzsprünge","FUSION: Belagerungsraketen\nGrößere Explosionen • Gebäudebonus","FUSION: Klingenzyklon\nSchnellere Klingen • größerer Radius","FUSION: Plasma-Halo\nZusätzlicher Schadensring","FUSION: Donnerraketen\nBis zu 3 Ziele außerhalb der Explosion"]
-	var english_names := ["Plasma spread • 3 targets","Chain lightning • jumps between targets","Heavy rounds • +12 damage","Repair • +40 HP","Turbo • faster movement","Recharge pulse now","Orbit blades • close range","Rockets • splash damage","FUSION: Ion storm\n4 targets • 3 chain jumps","FUSION: Siege rockets\nLarger blasts • structure bonus","FUSION: Blade cyclone\nFaster blades • wider radius","FUSION: Plasma halo\nExtra outer damage ring","FUSION: Thunder rockets\nUp to 3 targets outside the blast"]
-	var icons := ["plasma","lightning","critical","repair","exhaust","pulse","orbit","rocket","lightning","rocket","orbit","plasma","lightning"]
+	var german_names := ["Plasma-Fächer • 3 Ziele","Kettenblitz • springt zwischen Zielen","Schwere Munition • +12 Schaden","Reparatur • +40 LP","Turbo • +Tempo","Impuls sofort laden","Orbit-Klingen • Nahbereich","Raketen • Flächenschaden","FUSION: Ionensturm\n4 Ziele • 3 Blitzsprünge","FUSION: Belagerungsraketen\nGrößere Explosionen • Gebäudebonus","FUSION: Klingenzyklon\nSchnellere Klingen • größerer Radius","FUSION: Plasma-Halo\nZusätzlicher Schadensring","FUSION: Donnerraketen\nBis zu 3 Ziele außerhalb der Explosion","FUSION: Orbitalsalve\nRaketen erzeugen zweite Druckwelle","Impulsreaktor • 5s • 115 Schaden • größerer Radius","Sprintmodul • 2,5s Abklingzeit"]
+	var english_names := ["Plasma spread • 3 targets","Chain lightning • jumps between targets","Heavy rounds • +12 damage","Repair • +40 HP","Turbo • faster movement","Recharge pulse now","Orbit blades • close range","Rockets • splash damage","FUSION: Ion storm\n4 targets • 3 chain jumps","FUSION: Siege rockets\nLarger blasts • structure bonus","FUSION: Blade cyclone\nFaster blades • wider radius","FUSION: Plasma halo\nExtra outer damage ring","FUSION: Thunder rockets\nUp to 3 targets outside the blast","FUSION: Orbital salvo\nRockets trigger a second shockwave","Pulse reactor • 5s • 115 damage • larger radius","Dash module • 2.5s cooldown"]
+	var icons := ["plasma","lightning","critical","repair","exhaust","pulse","orbit","rocket","lightning","rocket","orbit","plasma","lightning","shockwave","pulse","exhaust"]
 	for i in range(3):
 		var id: int = run.offers[i]
 		choice_buttons[i].text = german_names[id] if german else english_names[id]
 		choice_buttons[i].icon = null
 		AtlasSkin.icon(choice_buttons[i],icons[id],40)
-		Art.action(choice_buttons[i],Color("#e9bf65") if id>=8 else Color("#bf98f0"))
+		Art.action(choice_buttons[i],Color("#e9bf65") if id in range(8,14) else Color("#65bdf4") if id>=14 else Color("#bf98f0"))
 		choice_buttons[i].add_theme_font_size_override("font_size",22)
 	feedback.text = say("Choose one upgrade. Time paused.","Wähle ein Upgrade. Zeit pausiert.")
 
@@ -1015,7 +1019,7 @@ func _choose(index: int) -> void:
 	pulse_button.show()
 	dash_button.show()
 	overdrive_button.show()
-	feedback.text = say("Weapon fusion active!","Waffenfusion aktiv!") if selected>=8 else say("Upgrade equipped!","Upgrade aktiv!")
+	feedback.text = say("Weapon fusion active!","Waffenfusion aktiv!") if selected in range(8,14) else say("Upgrade equipped!","Upgrade aktiv!")
 	_refresh()
 	set_process(true)
 
@@ -1471,6 +1475,10 @@ func _draw_field() -> void:
 			field.draw_arc(at,extent*(1.15-alpha*0.5),0,TAU,32,Color(1.0,0.83,0.32,alpha),6,true)
 			_fx("levelup",at,extent*1.4,alpha)
 		elif int(e.kind)==2:
+			if e.get("fx","")=="orbital":
+				field.draw_arc(at,extent*(0.6+0.65*(1.0-alpha)),0,TAU,40,Color(1.0,0.75,0.28,alpha),6,true)
+				field.draw_arc(at,extent*(0.4+0.6*(1.0-alpha)),0,TAU,40,Color(0.5,0.85,1.0,alpha),3,true)
+				continue
 			if e.get("fx","")=="magma_blast":
 				field.draw_circle(at,extent*(0.6+0.4*(1.0-alpha)),Color(1.0,0.30,0.04,alpha*0.4))
 				field.draw_arc(at,extent*(0.6+0.75*(1.0-alpha)),0,TAU,36,Color(1.0,0.70,0.25,alpha),6,true)

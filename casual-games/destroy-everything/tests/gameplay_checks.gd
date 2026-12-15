@@ -1475,6 +1475,36 @@ func _run() -> void:
 	var extracted_grand: Dictionary = grand_run.settle(grand_save)
 	check(extracted_grand.crystals==1 and extracted_grand.scrap==5 and not extracted_grand.bonus_chest and grand_save.eater_grand_wins==1,"grand extraction no victory")
 	check(game.eater_view._selected_region(6)==-1 and game.eater_view._selected_region(5)==4,"grand selector isolated from arena IDs")
+	var evolved_run = load("res://core/world_eater.gd").new()
+	evolved_run.start_expedition(1066,true)
+	evolved_run.orbit_blades=true
+	evolved_run.rocket_launcher=true
+	evolved_run.choosing=true
+	evolved_run.offers.assign([13,14,15])
+	check(evolved_run.available_fusions().has(13) and evolved_run.choose(0) and evolved_run.fusion_count()==1,"orbital fusion prerequisites")
+	evolved_run.actors.clear()
+	evolved_run.orbit_cd=100
+	evolved_run.rocket_cd=0
+	evolved_run.add_actor(evolved_run.pos+Vector2(70,0),20,500,0)
+	evolved_run.add_actor(evolved_run.pos+Vector2(-80,0),20,500,0)
+	evolved_run._aux_weapons(0.01)
+	check(is_equal_approx(evolved_run.actors[0].hp,475.7) and is_equal_approx(evolved_run.actors[1].hp,484.7),"orbital salvo excludes primary blast victims")
+	evolved_run.choosing=true
+	check(evolved_run.choose(1) and evolved_run.pulse_evolved,"pulse upgrade")
+	evolved_run.actors.clear()
+	evolved_run.add_actor(evolved_run.pos+Vector2(240,0),20,500,0)
+	check(evolved_run.pulse() and evolved_run.pulse_cd==5.0 and evolved_run.actors[0].hp==385.0,"evolved pulse range damage cooldown")
+	evolved_run.choosing=true
+	check(evolved_run.choose(2) and evolved_run.dash() and evolved_run.dash_cd==2.5,"evolved dash cooldown")
+	evolved_run.choosing=true
+	check(not evolved_run.choose(1) and not evolved_run.choose(2),"ability upgrades cannot repeat")
+	evolved_run.choosing=false
+	evolved_run.running=false
+	evolved_run.expedition_pending=true
+	evolved_run.expedition_clears=1
+	check(evolved_run.advance_expedition(0) and evolved_run.pulse_evolved and evolved_run.dash_evolved and evolved_run.has_fusion(32),"new upgrades carry into expedition")
+	evolved_run.start(1067)
+	check(not evolved_run.pulse_evolved and not evolved_run.dash_evolved and evolved_run.fusions==0,"ability upgrades reset with new run")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

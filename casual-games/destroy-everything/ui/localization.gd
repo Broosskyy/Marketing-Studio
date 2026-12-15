@@ -402,6 +402,9 @@ const GERMAN = {
 	"Grand expedition: %d best score • %d wins": "Großexpedition: Rekord %d • %d Siege",
 	"Settings • V0.64": "Einstellungen • V0.64",
 	"V0.64  •  Local test  •  Purchases disabled": "V0.64 • Lokaler Test • Käufe deaktiviert",
+	"5 ARENAS • 6 FUSIONS": "5 ARENEN • 6 FUSIONEN",
+	"Settings • V0.65": "Einstellungen • V0.65",
+	"V0.65  •  Local test  •  Purchases disabled": "V0.65 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

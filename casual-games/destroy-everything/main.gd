@@ -477,7 +477,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.64"
+	settings_dialog.title = "Settings • V0.65"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -595,7 +595,7 @@ func _build_menu() -> void:
 	menu_modes.add_theme_constant_override("h_separation",8)
 	menu_modes.add_theme_constant_override("v_separation",8)
 	menu_feature.add_child(menu_modes)
-	_add_mode_card("WORLD EATER","5 ARENAS • 5 FUSIONS",AtlasSkin.art("player_mk3",hero_art),Color("#6ed18d"),_open_eater)
+	_add_mode_card("WORLD EATER","5 ARENAS • 6 FUSIONS",AtlasSkin.art("player_mk3",hero_art),Color("#6ed18d"),_open_eater)
 	_add_mode_card("CLASSIC","SMASH • UPGRADE • PRESTIGE",weapon_icons[2],Color("#65bdf4"),_start_play)
 	_add_mode_card("DESTROYER RUSH","45 SECONDS • 3 WAVES",generated_objects[3],Color("#f0a755"),_open_rush)
 	_add_mode_card("BOSS RUSH","60 SECONDS • 3 BOSSES",AtlasSkin.art("colossus",boss_icons[0]),Color("#de8075"),_open_boss_rush)
@@ -623,7 +623,7 @@ func _build_menu() -> void:
 		menu_navigation_buttons.append(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.64  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.65  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
