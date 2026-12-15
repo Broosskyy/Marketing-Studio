@@ -26,6 +26,12 @@ var friend_id: LineEdit
 var invite_id: LineEdit
 var lobby_id: LineEdit
 var lobby_data: Dictionary = {}
+const ArenaField=preload("res://ui/online_arena_field.gd")
+var arena_field: Control
+var arena_data: Dictionary={}
+var arena_seq:=0
+var arena_timer: Timer
+var arena_hold: Dictionary={}
 
 func say(en: String,de: String) -> String:
 	return de if german else en
@@ -85,8 +91,8 @@ func _ready() -> void:
 	var nav := GridContainer.new()
 	nav.columns=2
 	column.add_child(nav)
-	for id in range(6):
-		var button := _button(nav,["ACCOUNT","RANKINGS","GUILDS","PVP","FRIENDS","LOBBY"][id],["KONTO","RANGLISTEN","GILDEN","PVP","FREUNDE","LOBBY"][id],_select_page.bind(id))
+	for id in range(7):
+		var button := _button(nav,["ACCOUNT","RANKINGS","GUILDS","PVP","FRIENDS","LOBBY","ARENA"][id],["KONTO","RANGLISTEN","GILDEN","PVP","FREUNDE","LOBBY","ARENA"][id],_select_page.bind(id))
 		tabs.append(button)
 		var page := VBoxContainer.new()
 		page.add_theme_constant_override("separation",8)
@@ -148,6 +154,23 @@ func _ready() -> void:
 	_button(ready_row,"NOT READY","NICHT BEREIT",_send.bind("/lobby/ready",{"ready":false},true))
 	_button(pages[5],"START PRIVATE DUEL","PRIVATES DUELL STARTEN",_send.bind("/lobby/start",{},true))
 	_button(pages[5],"LEAVE LOBBY","LOBBY VERLASSEN",_send.bind("/lobby/leave",{},true))
+	_button(pages[5],"START LIVE FFA","ECHTZEIT FFA STARTEN",_send.bind("/lobby/arena",{"mode":"pvp"},true))
+	_button(pages[5],"START CO-OP","KOOP STARTEN",_send.bind("/lobby/arena",{"mode":"coop"},true))
+	arena_field=ArenaField.new()
+	pages[6].add_child(arena_field)
+	var arena_controls:=GridContainer.new()
+	arena_controls.columns=3
+	pages[6].add_child(arena_controls)
+	for key in ["left","up","right","down","attack"]:
+		var control:=Button.new()
+		control.text={"left":"←","up":"↑","right":"→","down":"↓","attack":"⚔"}[key]
+		control.custom_minimum_size=Vector2(60,55)
+		control.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		control.button_down.connect(_arena_hold.bind(key,true))
+		control.button_up.connect(_arena_hold.bind(key,false))
+		arena_controls.add_child(control)
+	_button(pages[6],"REFRESH ARENA","ARENA AKTUALISIEREN",_send.bind("/arena/current",{},false))
+	_button(pages[6],"LEAVE ARENA","ARENA VERLASSEN",_send.bind("/arena/leave",{},true))
 	output=_label("",18)
 	column.add_child(output)
 	_button(column,"BACK","ZURÜCK",_back)
@@ -162,6 +185,11 @@ func _ready() -> void:
 	add_child(poll)
 	poll.timeout.connect(_poll_match)
 	poll.start()
+	arena_timer=Timer.new()
+	arena_timer.wait_time=0.15
+	add_child(arena_timer)
+	arena_timer.timeout.connect(_arena_poll)
+	arena_timer.start()
 	_select_page(0)
 	_set_busy(false)
 
@@ -173,7 +201,8 @@ func open(language: String) -> void:
 	show()
 
 func _select_page(id: int) -> void:
-	current_page=clampi(id,0,5)
+	arena_hold.clear()
+	current_page=clampi(id,0,6)
 	for i in range(pages.size()):
 		pages[i].visible=i==current_page
 		tabs[i].modulate=Color("#a8e8ff") if i==current_page else Color.WHITE
@@ -186,6 +215,8 @@ func _select_page(id: int) -> void:
 			_send("/lobby/current",{},false)
 		elif id==3:
 			_send("/match/current",{},false)
+		elif id==6:
+			_send("/arena/current",{},false)
 
 func valid_endpoint(value: String) -> bool:
 	var regex:=RegEx.new()
@@ -196,6 +227,10 @@ func _endpoint_changed(_value: String) -> void:
 	token=""
 	match_data.clear()
 	lobby_data.clear()
+	arena_data.clear()
+	arena_hold.clear()
+	if is_instance_valid(arena_field):
+		arena_field.update_state({})
 	if is_instance_valid(request):
 		request.cancel_request()
 		active_path=""
@@ -215,6 +250,19 @@ func _poll_match() -> void:
 		_send("/match/current",{},false)
 	elif current_page==5:
 		_send("/lobby/current",{},false)
+	elif current_page==6 and arena_data.get("status","")!="active":
+		_send("/arena/current",{},false)
+
+func _arena_hold(key: String,held: bool) -> void:
+	arena_hold[key]=held
+
+func _arena_poll() -> void:
+	if not visible or current_page!=6 or token.is_empty() or not active_path.is_empty() or arena_data.get("status","")!="active":
+		return
+	var dx:=float(int(arena_hold.get("right",false) or Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-int(arena_hold.get("left",false) or Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)))
+	var dy:=float(int(arena_hold.get("down",false) or Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-int(arena_hold.get("up",false) or Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
+	arena_seq+=1
+	_send("/arena/input",{"id":int(arena_data.id),"seq":arena_seq,"x":dx,"y":dy,"attack":arena_hold.get("attack",false) or Input.is_physical_key_pressed(KEY_SPACE)},true)
 
 func _search_friend() -> void:
 	_send("/friends/search",{"name":friend_name.text.strip_edges()},true)
@@ -279,8 +327,9 @@ func _send(path: String,body: Dictionary,post: bool) -> void:
 	if not token.is_empty():
 		headers.append("Authorization: Bearer "+token)
 	active_path=path
-	_set_busy(true)
-	status.text=say("Connecting…","Verbinde…")
+	if path!="/arena/input":
+		_set_busy(true)
+		status.text=say("Connecting…","Verbinde…")
 	var err:=request.request(address+path,headers,HTTPClient.METHOD_POST if post else HTTPClient.METHOD_GET,JSON.stringify(body) if post else "")
 	if err!=OK:
 		active_path=""
@@ -311,6 +360,24 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 		match_data.clear()
 		_set_busy(false)
 		output.text=""
+	elif raw.has("arena"):
+		arena_data=raw.arena if raw.arena is Dictionary else {}
+		if path=="/lobby/arena":
+			lobby_data.clear()
+			current_page=6
+			for i in range(pages.size()):
+				pages[i].visible=i==6
+				tabs[i].modulate=Color("#a8e8ff") if i==6 else Color.WHITE
+		arena_field.update_state(arena_data)
+		if arena_data.is_empty():
+			output.text=say("No active arena","Keine Arena")
+			return
+		for player in arena_data.players:
+			if player.id==arena_data.you:
+				arena_seq=maxi(arena_seq,int(player.seq))
+		output.text="%s • %ds • %s %d/3 • %s %d" % [str(arena_data.mode).to_upper(),int(arena_data.remaining),say("Wave","Welle"),int(arena_data.wave),say("Kills","Kills"),int(arena_data.kills)]
+		if arena_data.status=="done":
+			output.text+="\n"+(say("Victory","Sieg") if arena_data.success or arena_data.winner==arena_data.you else say("Arena ended","Arena beendet"))
 	elif raw.has("match"):
 		match_data=raw.match if raw.match is Dictionary else {}
 		if path=="/lobby/start" and not match_data.is_empty():
@@ -395,5 +462,6 @@ func _back() -> void:
 	active_path=""
 	_set_busy(false)
 	password.clear()
+	arena_hold.clear()
 	hide()
 	closed.emit()
