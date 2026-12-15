@@ -1797,6 +1797,18 @@ func _run() -> void:
 	game._grant_eater_double()
 	game._grant_eater_double()
 	check(int(game.data.coins)==coins_before+700, "double reward grants exactly once")
+	game._open_eater()
+	game.eater_view.reduced = false
+	game.eater_view._start()
+	game.eater_view.run.won = true
+	game.eater_view.run.running = false
+	game.eater_view._process(0.1)
+	check(not game.eater_view.result_card.visible and game.eater_view.outro_left>0.0, "boss win plays slow-motion outro first")
+	for i in range(20):
+		if game.eater_view.is_processing():
+			game.eater_view._process(0.1)
+	check(game.eater_view.result_card.visible and not game.eater_view.is_processing(), "outro ends in result screen")
+	game.eater_view._leave()
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

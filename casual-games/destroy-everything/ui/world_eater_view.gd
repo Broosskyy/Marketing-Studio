@@ -71,6 +71,10 @@ var start_button: Button
 var workshop_button: Button
 var double_button: Button
 var workshop_levels: Array = [0,0,0,0]
+# Game feel: brief hit-stop on heavy kills, slow-motion outro after a boss win, haptics.
+var hitstop_left := 0.0
+var outro_left := -1.0
+var haptics := true
 var choice_box: VBoxContainer
 var choice_buttons: Array[Button] = []
 var pointer := -2
@@ -837,6 +841,8 @@ func _start() -> void:
 	expert_toggle.hide()
 	sound_delay = 0.0
 	result_sent = false
+	hitstop_left = 0.0
+	outro_left = -1.0
 	shake = 0.0
 	damage_flash = 0.0
 	visuals.clear()
@@ -911,7 +917,13 @@ func _process(delta: float) -> void:
 	player_moving = direction.length_squared()>0.05 or run.dash_time>0
 	if absf(direction.x)>0.1:
 		player_facing = 1.0 if direction.x>0 else -1.0
-	run.tick(delta,direction)
+	var sim_delta := delta
+	if hitstop_left>0.0:
+		hitstop_left -= delta
+		sim_delta = 0.0
+	if outro_left>0.0:
+		delta *= 0.3
+	run.tick(sim_delta,direction)
 	_update_scene_fx(delta)
 	sound_delay = maxf(0.0,sound_delay-delta)
 	if sound_on and sound_delay<=0.0:
@@ -928,6 +940,12 @@ func _process(delta: float) -> void:
 		_remember_destruction(e)
 		if int(e.kind)==3:
 			damage_flash = 0.75
+			_buzz(45)
+		elif int(e.kind)==1 and float(e.r)>=38.0 and not reduced:
+			hitstop_left = maxf(hitstop_left,0.045)
+			_buzz(20)
+		elif int(e.kind)==9:
+			_buzz(70)
 		if not reduced and int(e.kind) in [2,3,6,9]:
 			shake = maxf(shake,7.0 if int(e.kind)!=3 else 10.0)
 		_add_combat_visual(e)
@@ -956,7 +974,20 @@ func _process(delta: float) -> void:
 	elif run.choosing:
 		_show_choices()
 	elif not run.running:
+		if outro_left<0.0 and run.won and not reduced and not run.expedition_pending:
+			outro_left = 1.1
+			shake = maxf(shake,12.0)
+			_buzz(120)
+		if outro_left>0.0:
+			outro_left -= delta/0.3
+			if outro_left>0.0:
+				return
+			outro_left = 0.0
 		_finish()
+
+func _buzz(ms: int) -> void:
+	if haptics and not reduced and OS.has_feature("mobile"):
+		Input.vibrate_handheld(ms)
 
 func _in_view(at: Vector2, extent: float = 0.0) -> bool:
 	# Presentation-only culling. Never modify simulation events or actors.
