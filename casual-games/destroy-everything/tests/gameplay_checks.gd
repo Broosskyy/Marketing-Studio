@@ -547,7 +547,7 @@ func _run() -> void:
 	eater.tick(0.05,Vector2.RIGHT)
 	check(eater.elapsed == eater_time and eater.choose(0), "upgrade pauses time and resumes")
 	eater.actors.clear()
-	eater.elapsed = 45
+	eater.elapsed = eater.BOSS_TIME
 	eater.tick(0.05,Vector2.ZERO)
 	check(eater.boss_spawned and eater.actors.size() > 0, "boss spawns")
 	eater.running = false
@@ -603,10 +603,11 @@ func _run() -> void:
 	action_run.contract = 0
 	action_run.structures = 3
 	action_run.hp = 60
-	action_run.elapsed = 12
+	action_run.elapsed = action_run.BOSS_TIME_CONTRACT
 	action_run.tick(0.01,Vector2.ZERO)
 	check(action_run.contract_done and action_run.boss_spawned and action_run.hp == 80, "contract summons early boss and heals")
 	action_run.actors.clear()
+	action_run.vault_spawned = false
 	action_run.elapsed = 15
 	action_run._vault_tick()
 	check(action_run.vault_spawned and action_run.actors.size()==1 and action_run.actors[0].kind==4, "timed vault appears")

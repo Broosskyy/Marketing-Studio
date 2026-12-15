@@ -4,3 +4,5 @@ private/
 *.key
 
 christmas/edition/
+.godot/
+zz_*

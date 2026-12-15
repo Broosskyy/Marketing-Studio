@@ -12,6 +12,9 @@ var map_size := MAP
 var cargo_destroyed := 0
 var extracted := false
 const LIMIT = 90.0
+# Pacing: the boss arrives after the player has seen forms and upgrades.
+const BOSS_TIME = 55.0
+const BOSS_TIME_CONTRACT = 38.0
 const SURVIVAL_LIMIT = 180.0
 const SURVIVAL_BOSS_TIMES = [45.0,90.0,135.0]
 var survival := false
@@ -1117,7 +1120,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	_vault_tick()
 	if survival:
 		_survival_tick()
-	elif (elapsed>=45.0 or (contract_done and elapsed>=12.0)) and not boss_spawned and actors.size()<MAX_ACTORS:
+	elif (elapsed>=BOSS_TIME or (contract_done and elapsed>=BOSS_TIME_CONTRACT)) and not boss_spawned and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		boss_spawned = true
 		boss_health = (2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0)*(1.4 if expert else 1.0)
