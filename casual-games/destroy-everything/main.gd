@@ -59,6 +59,14 @@ var pass_button: Button
 var info_panel: PanelContainer
 var board_panel: PanelContainer
 var action_panel: PanelContainer
+var classic_body: BoxContainer
+var classic_upgrades: BoxContainer
+var classic_abilities: BoxContainer
+var inventory_owned_only := false
+var inventory_sets_expanded := false
+var inventory_set_card: PanelContainer
+var inventory_set_toggle: Button
+var menu_title: Label
 var reward_summary: Label
 var navigation_row: HBoxContainer
 var reward_coins := 0
@@ -358,10 +366,16 @@ func _ready() -> void:
 	reward_summary.add_theme_color_override("font_color", Color("#ffe28a"))
 	info.add_child(reward_summary)
 	reward_summary.text = "+0"
+	classic_body = BoxContainer.new()
+	classic_body.vertical = true
+	classic_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	classic_body.add_theme_constant_override("separation",8)
+	column.add_child(classic_body)
 	board_panel = PanelContainer.new()
 	board_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	board_panel.add_theme_stylebox_override("panel", Art.panel(Color(0.06, 0.11, 0.18, 0.81), Color("#7590a8"), 19))
-	column.add_child(board_panel)
+	board_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	classic_body.add_child(board_panel)
 	board = GridContainer.new()
 	board.columns = 4
 	board.add_theme_constant_override("h_separation", 6)
@@ -382,11 +396,12 @@ func _ready() -> void:
 		item_specs.append([])
 	action_panel = PanelContainer.new()
 	action_panel.add_theme_stylebox_override("panel", Art.panel(Color(0.07, 0.12, 0.20, 0.96), Color("#607d96"), 16))
-	column.add_child(action_panel)
+	classic_body.add_child(action_panel)
 	var controls := VBoxContainer.new()
 	controls.add_theme_constant_override("separation", 6)
 	action_panel.add_child(controls)
-	var upgrades := HBoxContainer.new()
+	var upgrades := BoxContainer.new()
+	classic_upgrades = upgrades
 	upgrades.add_theme_constant_override("separation", 6)
 	controls.add_child(upgrades)
 	power_button = _button("Power", _upgrade_power)
@@ -403,7 +418,8 @@ func _ready() -> void:
 	bulk_button.tooltip_text = "Upgrade amount: x1, x10 or MAX"
 	Art.action(bulk_button, Color("#d9b36b"))
 	upgrades.add_child(bulk_button)
-	var abilities := HBoxContainer.new()
+	var abilities := BoxContainer.new()
+	classic_abilities = abilities
 	abilities.add_theme_constant_override("separation", 6)
 	controls.add_child(abilities)
 	blast_button = _button("MEGA BLAST", _mega_blast)
@@ -435,7 +451,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.56"
+	settings_dialog.title = "Settings • V0.57"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -514,19 +530,25 @@ func _build_menu() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation",8)
 	menu_panel.add_child(column)
-	var title := _label("DESTROY EVERYTHING",40)
+	var title := _label("DESTROY EVERYTHING",36)
+	menu_title = title
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.add_theme_color_override("font_color",Color("#ffe39a"))
 	title.add_theme_constant_override("outline_size",6)
 	title.add_theme_color_override("font_outline_color",Color("#26314c"))
-	column.add_child(title)
-	menu_record = _label("",22)
-	column.add_child(menu_record)
 	var top_actions := HBoxContainer.new()
 	column.add_child(top_actions)
-	var full := _button("FULLSCREEN / WINDOW",_toggle_fullscreen)
-	full.custom_minimum_size.y = 56
+	top_actions.add_child(title)
+	var full := _button("⛶",_toggle_fullscreen)
+	full.tooltip_text = tr("FULLSCREEN / WINDOW")
+	full.size_flags_horizontal = Control.SIZE_SHRINK_END
+	full.custom_minimum_size = Vector2(58,54)
 	Art.action(full,Color("#65bdf4"))
 	top_actions.add_child(full)
+	menu_record = _label("",20)
+	column.add_child(menu_record)
 	menu_body = BoxContainer.new()
 	menu_body.vertical = true
 	menu_body.add_theme_constant_override("separation",12)
@@ -599,7 +621,7 @@ func _build_menu() -> void:
 		menu_nav.add_child(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.56  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.57  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -1116,9 +1138,22 @@ func _refresh_hero() -> void:
 		content.add_child(art)
 		content.add_child(_label(tr("Empty") if tier < 0 else tr(Hero.RARITY[tier]), 14))
 		content.add_child(_label(_gear_bonus_text(slot, maxi(0,tier)) if tier >= 0 else "—", 13))
-	inventory.add_child(_equipment_set_panel())
+	inventory_set_toggle = _button("EQUIPMENT SETS ▾" if inventory_sets_expanded else "EQUIPMENT SETS ▸",_toggle_inventory_sets)
+	inventory_set_toggle.custom_minimum_size.y = 52
+	Art.action(inventory_set_toggle,Color("#bd91ed"))
+	inventory.add_child(inventory_set_toggle)
+	inventory_set_card = _equipment_set_panel()
+	inventory_set_card.visible = inventory_sets_expanded
+	inventory.add_child(inventory_set_card)
 	inventory_stats = _label("", 16)
 	inventory.add_child(inventory_stats)
+	var owned_filter := CheckButton.new()
+	owned_filter.text = tr("Owned items only")
+	owned_filter.custom_minimum_size.y = 48
+	owned_filter.add_theme_font_size_override("font_size",20)
+	owned_filter.set_pressed_no_signal(inventory_owned_only)
+	owned_filter.toggled.connect(_toggle_inventory_owned)
+	inventory.add_child(owned_filter)
 	var filters := GridContainer.new()
 	filters.columns = 2
 	inventory.add_child(filters)
@@ -1242,6 +1277,15 @@ func _gear_bonus_text(slot: int, tier: int) -> String:
 		return tr("+%d special DMG") % amount
 	return tr("+%d%% coins") % amount
 
+func _toggle_inventory_sets() -> void:
+	inventory_sets_expanded = not inventory_sets_expanded
+	inventory_set_card.visible = inventory_sets_expanded
+	inventory_set_toggle.text = tr("EQUIPMENT SETS ▾" if inventory_sets_expanded else "EQUIPMENT SETS ▸")
+
+func _toggle_inventory_owned(enabled: bool) -> void:
+	inventory_owned_only = enabled
+	_populate_inventory()
+
 func _filter_inventory(slot: int) -> void:
 	if chest_revealing:
 		return
@@ -1260,6 +1304,8 @@ func _populate_inventory() -> void:
 				owned_count += 1
 			if inventory_filter != -1 and slot != inventory_filter:
 				continue
+			if inventory_owned_only and not owned:
+				continue
 			var equipped := int(data.hero.gear[slot]) == tier
 			var card := PanelContainer.new()
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1270,16 +1316,16 @@ func _populate_inventory() -> void:
 			card.add_child(column)
 			var art := TextureRect.new()
 			art.texture = gear_art[Hero.item_index(slot,tier)]
-			art.custom_minimum_size = Vector2(80, 90)
+			art.custom_minimum_size = Vector2(90, 110)
 			art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			art.modulate = Color.WHITE if owned else Color("#485368")
 			column.add_child(art)
-			var rarity := _label(tr(Hero.RARITY[tier]), 15)
+			var rarity := _label(tr(Hero.RARITY[tier]), 18)
 			rarity.add_theme_color_override("font_color", accent)
 			column.add_child(rarity)
 			column.add_child(_label(tr(Hero.SLOTS[slot]) + (" • Lv %d" % Hero.rank(data.hero,slot,tier) if owned else ""), 14))
-			column.add_child(_label(_gear_bonus_text(slot,tier), 13))
+			column.add_child(_label(_gear_bonus_text(slot,tier), 17))
 			var equip := _button("Equipped" if equipped else "Equip" if owned else "Locked", _equip_loot.bind(slot,tier))
 			equip.custom_minimum_size.y = 54
 			equip.add_theme_font_size_override("font_size",18)
@@ -1303,6 +1349,8 @@ func _populate_inventory() -> void:
 				Art.action(enhance, Color("#6ed18d"))
 				column.add_child(enhance)
 	inventory_stats.text = tr("INVENTORY • %d / 15 discovered") % owned_count
+	if inventory_grid.get_child_count()==0:
+		inventory_stats.text += "\n" + tr("No owned items in this filter")
 
 
 func _reveal_chest_texture(tier: int) -> Texture2D:
@@ -1589,8 +1637,11 @@ func _resize_menu() -> void:
 	menu_panel.custom_minimum_size.x = clampf(size.x-24.0,320.0,1120.0 if wide else 760.0)
 	menu_body.vertical = not wide
 	menu_nav.columns = 2 if size.x>=440 else 1
+	var compact := size.y<760
+	menu_title.add_theme_font_size_override("font_size",28 if size.x<540 else 36)
+	menu_record.add_theme_font_size_override("font_size",16 if compact else 20)
 	for picture in menu_art:
-		picture.custom_minimum_size = Vector2(94,112) if wide or size.y>=880 else Vector2(76,80)
+		picture.custom_minimum_size = Vector2(72,70) if compact else Vector2(94,112) if wide or size.y>=880 else Vector2(76,80)
 	if is_instance_valid(inventory_grid):
 		inventory_grid.columns = 3 if size.x>=900 else 2
 	if is_instance_valid(collection_grid):
@@ -1797,10 +1848,22 @@ func _confirm_prestige() -> void:
 
 func _resize_board() -> void:
 	_resize_menu()
-	if is_instance_valid(board):
-		board.columns = 5 if size.x > size.y * 1.15 else 4
+	if is_instance_valid(board) and is_instance_valid(classic_abilities):
+		var wide := size.x>=1000 and size.x>size.y*1.1
+		var compact := size.y<760
+		classic_body.vertical = not wide
+		classic_upgrades.vertical = wide
+		classic_abilities.vertical = wide
+		action_panel.custom_minimum_size.x = 280 if wide else 0
+		action_panel.size_flags_horizontal = Control.SIZE_SHRINK_END if wide else Control.SIZE_EXPAND_FILL
+		bulk_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL if wide else Control.SIZE_SHRINK_END
+		board.columns = 5 if wide else 4
+		root_column.add_theme_constant_override("separation",4 if compact else 7)
 		for tile in blocks:
-			tile.custom_minimum_size.y = 58 if size.y < 980 else 72
+			tile.custom_minimum_size.y = 44 if compact else 58 if size.y<980 else 72
+		for button in [power_button,auto_button,blast_button,focus_button]:
+			button.custom_minimum_size.y = 50 if compact else 62
+			button.add_theme_font_size_override("font_size",18 if compact else 22)
 
 func _dialog_open() -> bool:
 	for child in get_children():

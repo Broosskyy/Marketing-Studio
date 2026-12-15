@@ -346,6 +346,12 @@ const GERMAN = {
 	"+%d crystals • +%d scrap": "+%d Kristalle • +%d Schrott",
 	"Settings • V0.56": "Einstellungen • V0.56",
 	"V0.56  •  Local test  •  Purchases disabled": "V0.56 • Lokaler Test • Käufe deaktiviert",
+	"EQUIPMENT SETS ▾": "AUSRÜSTUNGSSETS ▾",
+	"EQUIPMENT SETS ▸": "AUSRÜSTUNGSSETS ▸",
+	"Owned items only": "Nur eigene Gegenstände",
+	"No owned items in this filter": "Keine eigenen Gegenstände in diesem Filter",
+	"Settings • V0.57": "Einstellungen • V0.57",
+	"V0.57  •  Local test  •  Purchases disabled": "V0.57 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:
