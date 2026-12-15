@@ -197,7 +197,7 @@ func _run() -> void:
 	game.Store.daily_record(weekly_save, 1, 5)
 	game.Store.daily_record(weekly_save, 2, 5)
 	game.Store.weekly_record(weekly_save, 3, 5)
-	check(weekly_save.weekly.counts == [250,1,1,1], "all weekly event types counted")
+	check(weekly_save.weekly.counts == [250,1,1,1,0,0], "all weekly event types counted")
 	var weekly_grant: Dictionary = game.Store.weekly_claim(weekly_save, 0, 5)
 	check(weekly_grant.coins == 2500 and weekly_save.hero.crystals == 1 and weekly_save.hero.chests == 1 and weekly_save.hero.xp == 100 and weekly_save.destroyer_pass.xp == 100, "weekly reward exact contents")
 	check(game.Store.weekly_claim(weekly_save, 0, 5).is_empty(), "weekly reward cannot repeat")
@@ -205,9 +205,9 @@ func _run() -> void:
 	check(game.Store.clean_weekly({}).week == -1, "legacy weekly migration")
 	game.Store.weekly_record(weekly_save, 3, 3)
 	check(weekly_save.weekly.counts[3] == 1, "weekly clock rollback rejected")
-	check(not game.Store.weekly_sync(weekly_save, 10) and game.Store.weekly_sync(weekly_save, 11) and weekly_save.weekly.counts == [0,0,0,0] and not weekly_save.weekly.claimed[0], "only Monday resets weekly")
+	check(not game.Store.weekly_sync(weekly_save, 10) and game.Store.weekly_sync(weekly_save, 11) and weekly_save.weekly.counts == [0,0,0,0,0,0] and not weekly_save.weekly.claimed[0], "only Monday resets weekly")
 	game._refresh_weekly()
-	check(game.weekly_rows.get_child_count() == 6, "weekly mission menu renders four cards")
+	check(game.weekly_rows.get_child_count() == 10, "weekly menu renders six missions and bonus")
 	check(int(game.data.daily_counts[0]) > 0 and int(game.data.daily_counts[1]) > 0 and int(game.data.daily_counts[2]) > 0, "gameplay records all three mission types")
 	TranslationServer.set_locale("de")
 	game._refresh()
@@ -1288,6 +1288,35 @@ func _run() -> void:
 	repair_run.dash_time = 0.2
 	repair_run._boss_tick(frost_boss,0.2)
 	check(repair_run.hp==74.0,"dash avoids frost strike")
+	var shared_save: Dictionary = game.Store.defaults()
+	shared_save.weekly = game.Store.clean_weekly({"week":1,"counts":[250,15,20,3],"claimed":[true,true,true,true]})
+	check(shared_save.weekly.counts==[250,15,20,3,0,0] and shared_save.weekly.claimed==[true,true,true,true,false,false],"old weekly progress preserved")
+	check(not game.Store.weekly_bonus_claim(shared_save,5),"all-mode bonus locked until all six claims")
+	game.Store.record_eater_missions(shared_save,5,45,true)
+	check(shared_save.daily_counts[0]==30 and shared_save.weekly.counts[4]==1,"world eater destruction and victory count")
+	game.Store.weekly_record(shared_save,4,5,4)
+	game.Store.weekly_record(shared_save,5,5,2)
+	game.Store.weekly_claim(shared_save,4,5)
+	game.Store.weekly_claim(shared_save,5,5)
+	check(game.Store.weekly_bonus_ready(shared_save),"all-mode reward unlocks")
+	var shared_coins: int = shared_save.coins
+	check(game.Store.weekly_bonus_claim(shared_save,5) and shared_save.coins==shared_coins+10000 and shared_save.hero.scrap==40 and shared_save.hero.crystals==12,"all-mode reward correct")
+	check(not game.Store.weekly_bonus_claim(shared_save,5) and game.Store.clean_weekly(shared_save.weekly).bonus_claimed,"bonus once and persists")
+	check(game.Store.weekly_sync(shared_save,11) and not shared_save.weekly.bonus_claimed,"weekly bonus resets")
+	var shared_run = load("res://core/world_eater.gd").new()
+	shared_run.start(802)
+	shared_run.won=true
+	shared_run.running=false
+	shared_run.destroyed=17
+	var shared_reward: Dictionary = shared_run.settle(shared_save)
+	check(shared_reward.crystals==2 and shared_reward.scrap==8 and shared_reward.destroyed==17,"world eater grants forge materials")
+	check(shared_run.settle(shared_save).is_empty(),"forge rewards cannot duplicate")
+	shared_run.start_expedition(803)
+	shared_run.destroyed=19
+	shared_run.expedition_pending=true
+	shared_run.running=false
+	shared_run.expedition_clears=1
+	check(shared_run.advance_expedition(0) and shared_run.expedition_destroyed==19,"expedition destruction carries over")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

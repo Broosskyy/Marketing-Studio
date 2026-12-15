@@ -210,12 +210,12 @@ static func daily_claim(data: Dictionary, id: int, day: int) -> int:
 	return int(data.coins) - before
 
 # Monday 00:00 UTC. Unix epoch day zero was Thursday.
-const WEEKLY_GOALS = [250, 15, 20, 3]
-const WEEKLY_COINS = [2500, 4000, 3000, 5000]
-const WEEKLY_CRYSTALS = [1, 2, 1, 3]
+const WEEKLY_GOALS = [250, 15, 20, 3, 5, 2]
+const WEEKLY_COINS = [2500, 4000, 3000, 5000, 7500, 6000]
+const WEEKLY_CRYSTALS = [1, 2, 1, 3, 4, 3]
 
 static func weekly_defaults() -> Dictionary:
-	return {"week":-1, "counts":[0,0,0,0], "claimed":[false,false,false,false]}
+	return {"week":-1, "counts":[0,0,0,0,0,0], "claimed":[false,false,false,false,false,false], "bonus_claimed":false}
 
 static func clean_weekly(raw: Variant) -> Dictionary:
 	var state := weekly_defaults()
@@ -227,14 +227,15 @@ static func clean_weekly(raw: Variant) -> Dictionary:
 	state.week = int(week)
 	var counts: Variant = raw.get("counts", [])
 	var claimed: Variant = raw.get("claimed", [])
-	if counts is Array and counts.size() == WEEKLY_GOALS.size():
-		for i in range(WEEKLY_GOALS.size()):
+	if counts is Array and counts.size() in [4,WEEKLY_GOALS.size()]:
+		for i in range(counts.size()):
 			var value: Variant = counts[i]
 			if (value is int or value is float) and is_finite(float(value)):
 				state.counts[i] = int(clampf(float(value), 0.0, float(WEEKLY_GOALS[i])))
-	if claimed is Array and claimed.size() == WEEKLY_GOALS.size():
-		for i in range(WEEKLY_GOALS.size()):
+	if claimed is Array and claimed.size() in [4,WEEKLY_GOALS.size()]:
+		for i in range(claimed.size()):
 			state.claimed[i] = claimed[i] == true and int(state.counts[i]) >= WEEKLY_GOALS[i]
+	state.bonus_claimed = raw.get("bonus_claimed",false)==true and not state.claimed.has(false)
 	return state
 
 static func week_for_day(day: int) -> int:
@@ -248,11 +249,11 @@ static func weekly_sync(data: Dictionary, day: int) -> bool:
 	data.weekly.week = week
 	return true
 
-static func weekly_record(data: Dictionary, id: int, day: int) -> void:
+static func weekly_record(data: Dictionary, id: int, day: int, amount: int = 1) -> void:
 	if id < 0 or id >= WEEKLY_GOALS.size() or day < 0 or week_for_day(day) < int(data.weekly.week):
 		return
 	weekly_sync(data, day)
-	data.weekly.counts[id] = mini(WEEKLY_GOALS[id], int(data.weekly.counts[id]) + 1)
+	data.weekly.counts[id] = mini(WEEKLY_GOALS[id], int(data.weekly.counts[id]) + clampi(amount,0,WEEKLY_GOALS[id]))
 
 static func weekly_claim(data: Dictionary, id: int, day: int) -> Dictionary:
 	if id < 0 or id >= WEEKLY_GOALS.size() or day < 0 or week_for_day(day) < int(data.weekly.week):
@@ -267,3 +268,30 @@ static func weekly_claim(data: Dictionary, id: int, day: int) -> Dictionary:
 	Hero.earn(data.hero, 100, true)
 	DestroyerPass.earn(data.destroyer_pass, 100)
 	return {"coins":int(data.coins) - before, "crystals":WEEKLY_CRYSTALS[id], "xp":100, "chests":1, "pass_xp":100}
+
+# A settled World Eater run contributes its real destruction total, once.
+static func record_eater_missions(data: Dictionary, day: int, destroyed: int, won: bool) -> void:
+	if day<0 or day<int(data.daily_day) or week_for_day(day)<int(data.weekly.week):
+		return
+	daily_sync(data,day)
+	data.daily_counts[0] = mini(DAILY_GOALS[0],int(data.daily_counts[0])+clampi(destroyed,0,DAILY_GOALS[0]))
+	weekly_record(data,0,day,destroyed)
+	if won:
+		weekly_record(data,4,day)
+
+static func weekly_bonus_ready(data: Dictionary) -> bool:
+	return not data.weekly.bonus_claimed and not data.weekly.claimed.has(false)
+
+static func weekly_bonus_claim(data: Dictionary,day: int) -> bool:
+	if day<0 or week_for_day(day)<int(data.weekly.week):
+		return false
+	weekly_sync(data,day)
+	if not weekly_bonus_ready(data):
+		return false
+	data.weekly.bonus_claimed = true
+	data.coins = mini(MAX_COINS,int(data.coins)+10000)
+	Hero.add_scrap(data.hero,40)
+	Hero.add_crystals(data.hero,5)
+	Hero.earn(data.hero,250,true)
+	DestroyerPass.earn(data.destroyer_pass,150)
+	return true

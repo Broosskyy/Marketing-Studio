@@ -83,7 +83,7 @@ var daily_dialog: AcceptDialog
 var daily_rows: VBoxContainer
 var weekly_dialog: AcceptDialog
 var weekly_rows: VBoxContainer
-const WEEKLY_LABELS = ["Smash 250 objects", "Clear 15 stages", "Use 20 special attacks", "Win 3 Destroyer Rush runs"]
+const WEEKLY_LABELS = ["Smash 250 objects", "Clear 15 stages", "Use 20 special attacks", "Win 3 Destroyer Rush runs","Win 5 World Eater runs","Win 2 Boss Rush runs"]
 const COLORS = [Color("#8ee7bb"), Color("#75c7ff"), Color("#ffc66b"), Color("#eea6ff"), Color("#ff8b87")]
 const WORLDS = ["Junkyard", "Crystal cave", "Robot factory", "Moon base", "Cosmic scrapyard", "Winter workshop"]
 # Each world has its own objects, hit points and value. The final slot of every
@@ -435,7 +435,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.55"
+	settings_dialog.title = "Settings • V0.56"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -599,7 +599,7 @@ func _build_menu() -> void:
 		menu_nav.add_child(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.55  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.56  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -644,9 +644,15 @@ func _build_menu() -> void:
 	weekly_dialog.ok_button_text = "Close"
 	add_child(weekly_dialog)
 	_style_dialog(weekly_dialog)
+	var weekly_scroll := ScrollContainer.new()
+	weekly_scroll.custom_minimum_size = Vector2(0,240)
+	weekly_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	weekly_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	weekly_dialog.add_child(weekly_scroll)
 	weekly_rows = VBoxContainer.new()
+	weekly_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	weekly_rows.add_theme_constant_override("separation", 6)
-	weekly_dialog.add_child(weekly_rows)
+	weekly_scroll.add_child(weekly_rows)
 
 func _day() -> int:
 	return int(Time.get_unix_time_from_system() / 86400.0)
@@ -726,6 +732,11 @@ func _refresh_weekly() -> void:
 		claim.disabled = data.weekly.claimed[i] or int(data.weekly.counts[i]) < Store.WEEKLY_GOALS[i]
 		Art.action(claim, Color("#e6bc69"))
 		column.add_child(claim)
+	var bonus := _button("WEEKLY BONUS CLAIMED" if data.weekly.bonus_claimed else "CLAIM ALL-MODE BONUS", _claim_weekly_bonus)
+	bonus.disabled = not Store.weekly_bonus_ready(data)
+	Art.action(bonus,Color("#6ed18d"))
+	weekly_rows.add_child(_label("All 6 missions: 10k coins • 40 scrap • 5 crystals • 1 chest • 250 XP • 150 pass XP",15))
+	weekly_rows.add_child(bonus)
 	var back := _button("DAILY MISSIONS", _return_daily)
 	Art.action(back, Color("#79acd8"))
 	weekly_rows.add_child(back)
@@ -733,6 +744,16 @@ func _refresh_weekly() -> void:
 func _return_daily() -> void:
 	weekly_dialog.hide()
 	_open_daily()
+
+func _claim_weekly_bonus() -> void:
+	var previous: Dictionary = data.duplicate(true)
+	if Store.weekly_bonus_claim(data,_day()):
+		if not Store.save_state(data):
+			data = previous
+		else:
+			dirty = false
+	_refresh_weekly()
+	_refresh()
 
 func _claim_weekly(id: int) -> void:
 	var previous: Dictionary = data.duplicate(true)
@@ -1479,6 +1500,7 @@ func _settle_eater() -> void:
 	var reward: Dictionary = eater_view.run.settle(data)
 	if reward.is_empty():
 		return
+	Store.record_eater_missions(data,_day(),int(reward.destroyed),bool(eater_view.run.won))
 	if not Store.save_state(data):
 		data = previous
 		eater_view.report(tr("Save failed. No reward granted."),int(data.eater_best),int(data.eater_wins))
@@ -1489,6 +1511,8 @@ func _settle_eater() -> void:
 		message = "+%d Münzen • +%d EP" % [reward.coins,reward.xp]
 	if reward.chest:
 		message += " • +1 Truhe" if data.language == "de" else " • +1 chest"
+	if int(reward.crystals)>0 or int(reward.scrap)>0:
+		message += "\n" + tr("+%d crystals • +%d scrap") % [reward.crystals,reward.scrap]
 	eater_view.expedition_best = int(data.eater_expedition_best)
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
 	eater_view.set_career(data.eater_career)
@@ -1545,8 +1569,8 @@ func _settle_rush() -> void:
 	if reward.is_empty():
 		return
 	var bosses: bool = rush_view.run.boss_mode
-	if rush_view.run.won and not bosses:
-		Store.weekly_record(data, 3, _day())
+	if rush_view.run.won:
+		Store.weekly_record(data, 5 if bosses else 3, _day())
 	if not Store.save_state(data):
 		data = previous
 		rush_view.report(tr("Save failed. No reward granted."), int(data.boss_rush_best if bosses else data.rush_best), int(data.boss_rush_wins if bosses else data.rush_wins))
