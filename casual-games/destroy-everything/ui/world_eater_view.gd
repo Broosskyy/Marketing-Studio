@@ -78,6 +78,8 @@ var outro_left := -1.0
 var haptics := true
 # Coaching for the first runs: short contextual hints and a glow on the relevant button.
 var coaching := false
+var endless_best := 0
+var endless_score := 0
 var paused_run := false
 var coach_step := -1
 var choice_box: VBoxContainer
@@ -202,6 +204,7 @@ func _ready() -> void:
 	region_picker.add_item("Magma Forge")
 	region_picker.add_item("Grand Expedition • 5 arenas")
 	region_picker.add_item("Survival • 180s")
+	region_picker.add_item("Endless • grow forever")
 	region_picker.item_selected.connect(_preview_region)
 	var selection_row := HBoxContainer.new()
 	selection_row.add_theme_constant_override("separation",8)
@@ -609,7 +612,7 @@ func _build_harbor_art() -> void:
 		harbor_buildings.append(Art.texture(source))
 
 func _selected_region(index: int) -> int:
-	return -1 if index in [3,6,7] else index-1 if index>=4 else index
+	return -1 if index in [3,6,7,8] else index-1 if index>=4 else index
 
 func _preview_region(index: int) -> void:
 	if run.running:
@@ -627,7 +630,7 @@ func _preview_region(index: int) -> void:
 		contract_label.text = say("Frost Foundry: freezing vents, heat relays and the Frost Warden.","Frostgießerei: Eisfontänen, Wärmerelais und der Frostwächter.")
 	if index==5:
 		contract_label.text = say("Magma Forge: cool the vents and defeat the Magma Titan.","Magmaschmiede: Lavazonen kühlen und Magmatitan besiegen.")
-	if index not in [3,6,7]:
+	if index not in [3,6,7,8]:
 		contract_label.text += "\n"+_station_name()+" • "+_station_reward()
 	if index==3:
 		contract_label.text = say("Expedition: three bosses, one evolving build.","Expedition: drei Bosse, ein wachsender Build.")
@@ -635,6 +638,9 @@ func _preview_region(index: int) -> void:
 	elif index==6:
 		contract_label.text = say("Grand Expedition: five bosses, four supply drops. Extract after each sector.","Großexpedition: fünf Bosse, vier Nachschubstopps. Nach jedem Sektor extrahieren.")
 		stats.text = say("GRAND BEST %d • WINS %d","GROSSREKORD %d • SIEGE %d") % [grand_best,grand_wins]
+	elif index==8:
+		contract_label.text = say("Endless: boss after boss, every sector bigger. You keep growing. Extract any time after a boss.","Endlos: Boss für Boss, jeder Sektor größer. Du wächst immer weiter. Nach jedem Boss extrahieren.")
+		stats.text = say("BEST SECTOR %d • BEST SCORE %d","BESTER SEKTOR %d • REKORD %d") % [endless_best,endless_score]
 	elif index==7:
 		contract_label.text = say("Survive 180s and defeat all three bosses. Supply drops every 30s.","180s überleben und drei Bosse besiegen. Nachschub alle 30s.")
 		stats.text = say("BEST %d • WINS %d • BOSSES %d/3","REKORD %d • SIEGE %d • BOSSE %d/3") % [survival_best,survival_wins,survival_boss_best]
@@ -793,6 +799,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	region_picker.set_item_text(5,say("Magma Forge","Magmaschmiede"))
 	region_picker.set_item_text(6,say("Grand Expedition • 5 arenas","Großexpedition • 5 Arenen"))
 	region_picker.set_item_text(7,say("Survival • 180s","Überleben • 180s"))
+	region_picker.set_item_text(8,say("ENDLESS • grow forever","ENDLOS • wachse für immer"))
 	region_picker.show()
 	loadout_picker.show()
 	_refresh_expert()
@@ -868,6 +875,8 @@ func _start() -> void:
 		return
 	if region_picker.selected==7:
 		run.start_survival(int(Time.get_ticks_usec()))
+	elif region_picker.selected==8:
+		run.start_endless(int(Time.get_ticks_usec()))
 	elif region_picker.selected in [3,6]:
 		run.start_expedition(int(Time.get_ticks_usec()),region_picker.selected==6)
 	else:
@@ -1158,7 +1167,7 @@ func _refresh() -> void:
 		status.text = say("WAVE %d/6 • ","WELLE %d/6 • ") % run.survival_wave+status.text
 		stats.text = say("BOSSES %d/3   %s","BOSSE %d/3   %s") % [run.survival_bosses,stats.text]
 	if run.expedition:
-		status.text = say("SECTOR %d/%d • ","SEKTOR %d/%d • ") % [run.region+1,run.expedition_length]+status.text
+		status.text = (say("SECTOR %d   ","SEKTOR %d   ") % (run.endless_depth+1) if run.endless else say("SECTOR %d/%d • ","SEKTOR %d/%d • ") % [run.region+1,run.expedition_length])+status.text
 	if run.event_left>0:
 		contract_label.text = (say("METEOR STORM","METEORITENSTURM") if run.event_type==0 else say("GOLD RUSH","GOLDRAUSCH"))+" %ds" % ceili(run.event_left)+" • "+contract_label.text
 	stats.visible = stats.text!="" or not run.running
@@ -1311,9 +1320,11 @@ func _finish() -> void:
 			choice_buttons[i].icon = null
 			Art.action(choice_buttons[i],Color("#bf98f0"))
 		start_button.text = say("EXTRACT • BANK LOOT","EXTRAHIEREN • BEUTE SICHERN")
-		status.text = say("BOSS DEFEATED • %d/%d","BOSS BESIEGT • %d/%d") % [run.expedition_clears,run.expedition_length]
+		status.text = say("SECTOR %d CLEARED • NEXT MAP +%d%%","SEKTOR %d GESCHAFFT • NÄCHSTE KARTE +%d%%") % [run.expedition_clears,roundi((Rules.endless_scale(run.endless_depth+1)-1.0)*100.0)] if run.endless else say("BOSS DEFEATED • %d/%d","BOSS BESIEGT • %d/%d") % [run.expedition_clears,run.expedition_length]
 		stats.text = say("MASS %d • SCORE %d","MASSE %d • PUNKTE %d") % [run.mass,run.score]
 		feedback.text = say("Choose supplies and continue, or secure your loot now.","Nachschub wählen und weiterkämpfen oder Beute jetzt sichern.")
+		if run.endless:
+			feedback.text = say("Next sector: bigger map, stronger enemies, you grow too. Or bank your loot."," Nächster Sektor: größere Karte, stärkere Gegner, du wächst mit. Oder Beute sichern.").strip_edges()
 		if run.expedition_length==5:
 			feedback.text += say(" • Extraction: %d crystals / %d scrap"," • Extraktion: %d Kristalle / %d Schrott") % [run.expedition_clears,run.expedition_clears*5]
 		return
@@ -1445,6 +1456,9 @@ func _draw_elite_warning(unit: Dictionary) -> void:
 
 func _draw_field() -> void:
 	zoom = clampf(minf(field.size.x,field.size.y)/640.0,0.42,1.3)
+	# Pull the camera back as the mech outgrows the screen.
+	if run.radius>60.0:
+		zoom *= clampf(sqrt(60.0/run.radius),0.45,1.0)
 	camera = field.size*0.5-run.pos*zoom
 	# Keep the camera inside the arena so map edges never show empty space.
 	var world_px: Vector2 = run.map_size*zoom

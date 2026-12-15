@@ -2086,6 +2086,8 @@ func _open_eater() -> void:
 	eater_view.survival_best = int(data.survival_best)
 	eater_view.survival_wins = int(data.survival_wins)
 	eater_view.survival_boss_best = int(data.survival_boss_best)
+	eater_view.endless_best = int(data.eater_endless_best)
+	eater_view.endless_score = int(data.eater_endless_score)
 	eater_view.set_career(data.eater_career)
 	eater_view.workshop_levels = data.eater_workshop.duplicate()
 	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
@@ -2115,6 +2117,8 @@ func _settle_eater() -> void:
 	eater_view.survival_best = int(data.survival_best)
 	eater_view.survival_wins = int(data.survival_wins)
 	eater_view.survival_boss_best = int(data.survival_boss_best)
+	eater_view.endless_best = int(data.eater_endless_best)
+	eater_view.endless_score = int(data.eater_endless_score)
 	eater_view.set_career(data.eater_career)
 	if not reward.medals.is_empty():
 		message += "\n"+ ("%d Medaillen • +%d Bonusmünzen" if data.language=="de" else "%d medals • +%d bonus coins") % [reward.medals.size(),reward.mastery_coins]

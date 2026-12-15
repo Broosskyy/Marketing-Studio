@@ -740,7 +740,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==8, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==9, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -1685,7 +1685,7 @@ func _run() -> void:
 	survival_model.start(1082)
 	check(not survival_model.survival and survival_model.time_limit()==90.0,"normal arena unchanged")
 	check(game.Store.career_values(survival_save)[21]==3 and game.Store.claim_career(survival_save,21),"survival achievement")
-	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==8,"survival selector")
+	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==9 and game.eater_view._selected_region(8)==-1,"survival and endless selectors")
 	var reward_center_save: Dictionary = game.Store.defaults()
 	var day_center := 21000
 	game.Store.daily_sync(reward_center_save,day_center)
@@ -1828,6 +1828,28 @@ func _run() -> void:
 	game.eater_view._start()
 	check(not game.eater_view.paused_run and game.eater_view.is_processing() and game.eater_view.run.elapsed==frozen and game.eater_view.run.running, "resume continues the same run")
 	game.eater_view._leave()
+	var deep = load("res://core/world_eater.gd").new()
+	deep.start_endless(77)
+	deep.expedition_clears = 1
+	deep.expedition_pending = true
+	deep.running = false
+	var small_map: Vector2 = deep.map_size
+	var start_radius: float = deep.radius
+	check(deep.advance_expedition(1) and deep.endless and deep.endless_depth==1 and deep.region==1, "endless advances to next region")
+	check(deep.map_size.x>small_map.x and deep.threat>1.0 and deep.radius>=start_radius, "endless sector grows map, threat and player")
+	for i in range(6):
+		deep.expedition_pending = true
+		deep.running = false
+		deep.advance_expedition(0)
+	check(deep.endless_depth==7 and deep.region==2 and deep.expedition, "endless cycles regions past the last arena")
+	deep.expedition_pending = true
+	deep.running = false
+	check(deep.extract_expedition() and deep.extracted, "endless can bank loot after a sector")
+	var endless_data: Dictionary = load("res://core/progress_store.gd").defaults()
+	deep.expedition_clears = 7
+	deep.score = 90000
+	var endless_reward: Dictionary = deep.settle(endless_data)
+	check(int(endless_data.eater_endless_best)==7 and int(endless_reward.coins)==mini(20000+12000*7,90000+2500*7) and endless_reward.chest, "endless records best sector and scales rewards")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
