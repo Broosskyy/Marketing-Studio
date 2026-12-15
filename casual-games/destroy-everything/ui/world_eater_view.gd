@@ -67,6 +67,7 @@ var pulse_key := false
 var building_art: Array[Texture2D] = []
 var debris: Array[Dictionary] = []
 var fx_rng := RandomNumberGenerator.new()
+var sound_players: Dictionary = {}
 var start_button: Button
 var workshop_button: Button
 var double_button: Button
@@ -402,6 +403,8 @@ func _ready() -> void:
 	audio_player = AudioStreamPlayer.new()
 	audio_player.max_polyphony = 4
 	audio_player.volume_db = -13.0
+	# Overlapping sounds instead of cutting each other off.
+	audio_player.max_polyphony = 6
 	add_child(audio_player)
 	for kind in ["hit","explosive","reward","metal","pulse","dash","frost","repair"]:
 		audio_bank[kind] = Audio.make_sound(kind,520.0)
@@ -662,9 +665,19 @@ func _select_event_sound(events: Array) -> String:
 func _play_event_sound(key: String) -> void:
 	if not sound_on or sound_delay>0.0 or not audio_bank.has(key):
 		return
-	audio_player.stream = audio_bank[key]
-	audio_player.play()
-	sound_delay = 0.12 if key in ["frost","explosive","pulse"] else 0.085
+	# One polyphonic player per sound so different sounds never cut each other off.
+	if not sound_players.has(key):
+		var player := AudioStreamPlayer.new()
+		player.stream = audio_bank[key]
+		player.volume_db = audio_player.volume_db
+		player.max_polyphony = 4
+		add_child(player)
+		sound_players[key] = player
+	var voice: AudioStreamPlayer = sound_players[key]
+	# Slight random pitch keeps repeated hits from sounding mechanical.
+	voice.pitch_scale = fx_rng.randf_range(0.9,1.12)
+	voice.play()
+	sound_delay = 0.1 if key in ["frost","explosive","pulse"] else 0.055
 
 func _build_enemies() -> void:
 	var bodies: Array[String] = [
@@ -1303,6 +1316,8 @@ func _leave() -> void:
 	run.cancel()
 	set_process(false)
 	audio_player.stop()
+	for voice in sound_players.values():
+		voice.stop()
 	_reset_input()
 	hide()
 	closed.emit()
