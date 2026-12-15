@@ -79,6 +79,9 @@ var haptics := true
 # Coaching for the first runs: short contextual hints and a glow on the relevant button.
 var coaching := false
 var endless_best := 0
+var daily_best := 0
+var daily_score := 0
+var daily_day := 0
 var endless_score := 0
 var paused_run := false
 var coach_step := -1
@@ -205,6 +208,7 @@ func _ready() -> void:
 	region_picker.add_item("Grand Expedition • 5 arenas")
 	region_picker.add_item("Survival • 180s")
 	region_picker.add_item("Endless • grow forever")
+	region_picker.add_item("Daily Endless")
 	region_picker.item_selected.connect(_preview_region)
 	var selection_row := HBoxContainer.new()
 	selection_row.add_theme_constant_override("separation",8)
@@ -612,7 +616,7 @@ func _build_harbor_art() -> void:
 		harbor_buildings.append(Art.texture(source))
 
 func _selected_region(index: int) -> int:
-	return -1 if index in [3,6,7,8] else index-1 if index>=4 else index
+	return -1 if index in [3,6,7,8,9] else index-1 if index>=4 else index
 
 func _preview_region(index: int) -> void:
 	if run.running:
@@ -630,7 +634,7 @@ func _preview_region(index: int) -> void:
 		contract_label.text = say("Frost Foundry: freezing vents, heat relays and the Frost Warden.","Frostgießerei: Eisfontänen, Wärmerelais und der Frostwächter.")
 	if index==5:
 		contract_label.text = say("Magma Forge: cool the vents and defeat the Magma Titan.","Magmaschmiede: Lavazonen kühlen und Magmatitan besiegen.")
-	if index not in [3,6,7,8]:
+	if index not in [3,6,7,8,9]:
 		contract_label.text += "\n"+_station_name()+" • "+_station_reward()
 	if index==3:
 		contract_label.text = say("Expedition: three bosses, one evolving build.","Expedition: drei Bosse, ein wachsender Build.")
@@ -638,6 +642,9 @@ func _preview_region(index: int) -> void:
 	elif index==6:
 		contract_label.text = say("Grand Expedition: five bosses, four supply drops. Extract after each sector.","Großexpedition: fünf Bosse, vier Nachschubstopps. Nach jedem Sektor extrahieren.")
 		stats.text = say("GRAND BEST %d • WINS %d","GROSSREKORD %d • SIEGE %d") % [grand_best,grand_wins]
+	elif index==9:
+		contract_label.text = say("Daily Endless: everyone gets today's sectors. No workshop bonuses. New map every day.","Täglich Endlos: Alle spielen heute dieselben Sektoren. Ohne Werkstatt-Boni. Jeden Tag neu.")
+		stats.text = say("TODAY: SECTOR %d • SCORE %d","HEUTE: SEKTOR %d • PUNKTE %d") % [daily_best if daily_day==today() else 0,daily_score if daily_day==today() else 0]
 	elif index==8:
 		contract_label.text = say("Endless: boss after boss, every sector bigger. You keep growing. Extract any time after a boss.","Endlos: Boss für Boss, jeder Sektor größer. Du wächst immer weiter. Nach jedem Boss extrahieren.")
 		stats.text = say("BEST SECTOR %d • BEST SCORE %d","BESTER SEKTOR %d • REKORD %d") % [endless_best,endless_score]
@@ -800,6 +807,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	region_picker.set_item_text(6,say("Grand Expedition • 5 arenas","Großexpedition • 5 Arenen"))
 	region_picker.set_item_text(7,say("Survival • 180s","Überleben • 180s"))
 	region_picker.set_item_text(8,say("ENDLESS • grow forever","ENDLOS • wachse für immer"))
+	region_picker.set_item_text(9,say("DAILY ENDLESS • same map for all","TÄGLICH ENDLOS • gleiche Karte für alle"))
 	region_picker.show()
 	loadout_picker.show()
 	_refresh_expert()
@@ -877,6 +885,8 @@ func _start() -> void:
 		run.start_survival(int(Time.get_ticks_usec()))
 	elif region_picker.selected==8:
 		run.start_endless(int(Time.get_ticks_usec()))
+	elif region_picker.selected==9:
+		run.start_endless(0,today())
 	elif region_picker.selected in [3,6]:
 		run.start_expedition(int(Time.get_ticks_usec()),region_picker.selected==6)
 	else:
@@ -1067,6 +1077,9 @@ func _coach() -> void:
 		say("Surrounded? PULSE blasts everything nearby","Umzingelt? IMPULS sprengt alles in der Nähe"),
 		say("Energy full! OVERDRIVE doubles your damage","Energie voll! OVERDRIVE verdoppelt deinen Schaden"),
 		say("BOSS! Dodge the red zones, hit it when it's exposed","BOSS! Weiche roten Zonen aus, triff ihn, wenn er verwundbar ist")][step]
+
+static func today() -> int:
+	return int(Time.get_unix_time_from_system()/86400.0)
 
 func _buzz(ms: int) -> void:
 	if haptics and not reduced and OS.has_feature("mobile"):

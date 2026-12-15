@@ -64,6 +64,9 @@ var expedition_destroyed := 0
 # threats scale up and the player keeps growing past the normal size cap.
 var endless := false
 var endless_depth := 0
+# Daily endless: same seed for everyone that day, no workshop bonuses, so scores compare fairly.
+var endless_daily := false
+var daily_day := 0
 var pending_scale := 1.0
 var threat := 1.0
 var loadout := 0
@@ -159,6 +162,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	expedition_stations = 0
 	expedition_destroyed = 0
 	endless = false
+	endless_daily = false
 	endless_depth = 0
 	threat = 1.0
 	loadout = 0
@@ -357,10 +361,15 @@ func start_expedition(seed_value: int, extended: bool = false) -> void:
 	expedition = true
 	expedition_length = 5 if extended else 3
 
-func start_endless(seed_value: int) -> void:
-	start(seed_value,0)
+static func daily_seed(day: int) -> int:
+	return day*7919+13
+
+func start_endless(seed_value: int, daily_on: int = -1) -> void:
+	start(daily_seed(daily_on) if daily_on>=0 else seed_value,0)
 	expedition = true
 	endless = true
+	endless_daily = daily_on>=0
+	daily_day = maxi(0,daily_on)
 	endless_depth = 0
 	expedition_length = 1000000
 
@@ -377,6 +386,7 @@ func advance_expedition(choice: int) -> bool:
 	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions,"pulse_evolved":pulse_evolved,"dash_evolved":dash_evolved}
 	var seed_value := rng.randi()
 	var was_endless := endless
+	var was_daily := endless_daily
 	var depth := endless_depth+1
 	var next_region := depth%5 if was_endless else region+1
 	pending_scale = endless_scale(depth) if was_endless else 1.0
@@ -385,6 +395,7 @@ func advance_expedition(choice: int) -> bool:
 	expedition = true
 	if was_endless:
 		endless = true
+		endless_daily = was_daily
 		endless_depth = depth
 		threat = endless_threat(depth)
 	expedition_clears = int(carry.clears)
@@ -1317,7 +1328,7 @@ static func workshop_cost(level: int) -> int:
 	return roundi(1500.0*pow(1.6,level))
 
 func apply_workshop(levels: Array) -> void:
-	if not running or elapsed>0.0 or workshop_applied:
+	if not running or elapsed>0.0 or workshop_applied or endless_daily:
 		return
 	workshop_applied = true
 	var lv: Array[int] = []
@@ -1345,6 +1356,13 @@ func settle(data: Dictionary) -> Dictionary:
 	if won and not expert:
 		data.eater_wins = mini(1000000000,int(data.get("eater_wins",0))+1)
 	var extended := expedition and expedition_length==5
+	if endless_daily:
+		if int(data.get("eater_daily_day",0))!=daily_day:
+			data.eater_daily_day = daily_day
+			data.eater_daily_best = 0
+			data.eater_daily_score = 0
+		data.eater_daily_best = maxi(int(data.eater_daily_best),expedition_clears)
+		data.eater_daily_score = maxi(int(data.eater_daily_score),score)
 	if endless:
 		data.eater_endless_best = maxi(int(data.get("eater_endless_best",0)),expedition_clears)
 		data.eater_endless_score = maxi(int(data.get("eater_endless_score",0)),score)

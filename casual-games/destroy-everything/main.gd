@@ -505,7 +505,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V1.05"
+	settings_dialog.title = "Settings • V1.06"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -650,7 +650,7 @@ func _build_menu() -> void:
 	AtlasSkin.icon(online_main,"nav_records",36)
 	hero_row.add_child(online_main)
 	menu_feature.add_child(menu_modes)
-	_add_mode_card("WORLD EATER","5 ARENAS • 6 FUSIONS",AtlasSkin.art("player_mk3",hero_art),Color("#6ed18d"),_open_eater)
+	_add_mode_card("WORLD EATER","5 ARENAS • ENDLESS MODE",AtlasSkin.art("player_mk3",hero_art),Color("#6ed18d"),_open_eater)
 	_add_mode_card("CLASSIC","SMASH • UPGRADE • PRESTIGE",weapon_icons[2],Color("#65bdf4"),_start_play)
 	_add_mode_card("DESTROYER RUSH","45 SECONDS • 3 WAVES",generated_objects[3],Color("#f0a755"),_open_rush)
 	_add_mode_card("BOSS RUSH","60 SECONDS • 3 BOSSES",AtlasSkin.art("colossus",boss_icons[0]),Color("#de8075"),_open_boss_rush)
@@ -689,7 +689,7 @@ func _build_menu() -> void:
 	_build_rpg_dialogs()
 	_build_pass_dialog()
 	_build_reward_center()
-	column.add_child(_label("V1.05  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V1.06  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -2088,6 +2088,9 @@ func _open_eater() -> void:
 	eater_view.survival_boss_best = int(data.survival_boss_best)
 	eater_view.endless_best = int(data.eater_endless_best)
 	eater_view.endless_score = int(data.eater_endless_score)
+	eater_view.daily_best = int(data.eater_daily_best)
+	eater_view.daily_score = int(data.eater_daily_score)
+	eater_view.daily_day = int(data.eater_daily_day)
 	eater_view.set_career(data.eater_career)
 	eater_view.workshop_levels = data.eater_workshop.duplicate()
 	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
@@ -2119,6 +2122,9 @@ func _settle_eater() -> void:
 	eater_view.survival_boss_best = int(data.survival_boss_best)
 	eater_view.endless_best = int(data.eater_endless_best)
 	eater_view.endless_score = int(data.eater_endless_score)
+	eater_view.daily_best = int(data.eater_daily_best)
+	eater_view.daily_score = int(data.eater_daily_score)
+	eater_view.daily_day = int(data.eater_daily_day)
 	eater_view.set_career(data.eater_career)
 	if not reward.medals.is_empty():
 		message += "\n"+ ("%d Medaillen • +%d Bonusmünzen" if data.language=="de" else "%d medals • +%d bonus coins") % [reward.medals.size(),reward.mastery_coins]
@@ -2351,6 +2357,8 @@ func _refresh_menu_summary() -> void:
 		menu_resource_labels[i].text = _short_number(amounts[i])
 		menu_resource_labels[i].tooltip_text = tr(names[i]) + ": " + str(amounts[i])
 	menu_mode_stats[0].text = tr("%d wins • Best %s") % [data.eater_wins,_short_number(int(data.eater_best))]
+	if int(data.eater_endless_best)>0:
+		menu_mode_stats[0].text += "\n" + (tr("Endless: sector %d") % int(data.eater_endless_best))
 	menu_mode_stats[1].text = tr("Stage %d • Prestige %d") % [data.stage,data.prestige]
 	menu_mode_stats[2].text = tr("%d wins • Best %s") % [data.rush_wins,_short_number(int(data.rush_best))]
 	menu_mode_stats[3].text = tr("%d wins • Best %s") % [data.boss_rush_wins,_short_number(int(data.boss_rush_best))]

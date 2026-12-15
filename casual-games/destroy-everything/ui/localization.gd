@@ -207,6 +207,8 @@ const GERMAN = {
 	"%d s  •  SCORE %d  •  COMBO x%d": "%d s • PUNKTE %d • KOMBO x%d",
 	"PLAY AGAIN": "NOCH EINMAL",
 	"Workshop": "Werkstatt",
+	"Endless: sector %d": "Endlos: Sektor %d",
+	"5 ARENAS • ENDLESS MODE": "5 ARENEN • ENDLOS-MODUS",
 	"▶  PLAY": "▶  SPIELEN",
 	"BOSS DEFEATED!": "BOSS BESIEGT!",
 	"TIME UP!": "ZEIT ABGELAUFEN!",
@@ -493,8 +495,8 @@ const GERMAN = {
 	"Mode victories": "Modus-Siege",
 	"Settings • V0.85": "Einstellungen • V0.85",
 	"V0.85  •  Local test  •  Purchases disabled": "V0.85 • Lokaler Test • Käufe deaktiviert",
-	"Settings • V1.05": "Einstellungen • V1.05",
-	"V1.05  •  Local test  •  Purchases disabled": "V1.05 • Lokaler Test • Käufe deaktiviert",
+	"Settings • V1.06": "Einstellungen • V1.06",
+	"V1.06  •  Local test  •  Purchases disabled": "V1.06 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

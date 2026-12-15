@@ -740,7 +740,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==9, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==10, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -1685,7 +1685,7 @@ func _run() -> void:
 	survival_model.start(1082)
 	check(not survival_model.survival and survival_model.time_limit()==90.0,"normal arena unchanged")
 	check(game.Store.career_values(survival_save)[21]==3 and game.Store.claim_career(survival_save,21),"survival achievement")
-	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==9 and game.eater_view._selected_region(8)==-1,"survival and endless selectors")
+	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==10 and game.eater_view._selected_region(8)==-1,"survival and endless selectors")
 	var reward_center_save: Dictionary = game.Store.defaults()
 	var day_center := 21000
 	game.Store.daily_sync(reward_center_save,day_center)
@@ -1850,6 +1850,28 @@ func _run() -> void:
 	deep.score = 90000
 	var endless_reward: Dictionary = deep.settle(endless_data)
 	check(int(endless_data.eater_endless_best)==7 and int(endless_reward.coins)==mini(20000+12000*7,90000+2500*7) and endless_reward.chest, "endless records best sector and scales rewards")
+	var daily_a = load("res://core/world_eater.gd").new()
+	var daily_b = load("res://core/world_eater.gd").new()
+	daily_a.start_endless(1,20500)
+	daily_b.start_endless(999,20500)
+	check(daily_a.endless_daily and daily_a.actors.size()==daily_b.actors.size() and daily_a.actors[3].p==daily_b.actors[3].p, "daily endless gives everyone the same map")
+	var daily_damage: float = daily_a.damage
+	daily_a.apply_workshop([10,10,10,10])
+	check(daily_a.damage==daily_damage and daily_a.coin_bonus==0.0, "daily endless ignores workshop bonuses")
+	daily_a.expedition_clears = 1
+	daily_a.expedition_pending = true
+	daily_a.running = false
+	check(daily_a.advance_expedition(0) and daily_a.endless_daily, "daily flag survives sector change")
+	var daily_data: Dictionary = load("res://core/progress_store.gd").defaults()
+	daily_data.eater_daily_day = 20499
+	daily_data.eater_daily_best = 9
+	daily_a.expedition_clears = 2
+	daily_a.score = 5000
+	daily_a.expedition_pending = false
+	daily_a.cancel()
+	daily_a.settled = false
+	daily_a.settle(daily_data)
+	check(int(daily_data.eater_daily_day)==20500 and int(daily_data.eater_daily_best)==2, "daily best resets on a new day")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
