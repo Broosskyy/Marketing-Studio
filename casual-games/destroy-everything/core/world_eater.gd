@@ -94,7 +94,10 @@ const FUSION_SIEGE = 2
 const FUSION_CYCLONE = 4
 const FUSION_HALO = 8
 const FUSION_THUNDER = 16
+const FUSION_ORBITAL = 32
 var fusions := 0
+var pulse_evolved := false
+var dash_evolved := false
 var orbit_cd := 0.0
 var rocket_cd := 0.0
 var event_type := 0
@@ -200,6 +203,8 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	orbit_blades = false
 	rocket_launcher = false
 	fusions = 0
+	pulse_evolved = false
+	dash_evolved = false
 	orbit_cd = 0.0
 	rocket_cd = 0.0
 	event_type = rng.randi_range(0,1)
@@ -280,7 +285,7 @@ func advance_expedition(choice: int) -> bool:
 	if not expedition or not expedition_pending or running or settled or hp<=0 or region>=expedition_length-1 or choice<0 or choice>2:
 		return false
 	# Carry the entire earned build to the next arena. Reset local threats and mission clocks.
-	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions}
+	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions,"pulse_evolved":pulse_evolved,"dash_evolved":dash_evolved}
 	var seed_value := rng.randi()
 	var next_region := region+1
 	start(seed_value,next_region)
@@ -305,6 +310,8 @@ func advance_expedition(choice: int) -> bool:
 	orbit_blades = bool(carry.orbit)
 	rocket_launcher = bool(carry.rocket)
 	fusions = int(carry.fusions)
+	pulse_evolved = bool(carry.pulse_evolved)
+	dash_evolved = bool(carry.dash_evolved)
 	next_upgrade = int(carry.next_upgrade)
 	match choice:
 		0: hp = minf(100.0,hp+40.0)
@@ -506,7 +513,7 @@ func has_fusion(flag: int) -> bool:
 
 func fusion_count() -> int:
 	var count := 0
-	for flag in [FUSION_ARC,FUSION_SIEGE,FUSION_CYCLONE,FUSION_HALO,FUSION_THUNDER]:
+	for flag in [FUSION_ARC,FUSION_SIEGE,FUSION_CYCLONE,FUSION_HALO,FUSION_THUNDER,FUSION_ORBITAL]:
 		if has_fusion(flag):
 			count += 1
 	return count
@@ -523,6 +530,8 @@ func available_fusions() -> Array[int]:
 		result.append(11)
 	if rocket_launcher and (weapon & 2)!=0 and not has_fusion(FUSION_THUNDER):
 		result.append(12)
+	if orbit_blades and rocket_launcher and not has_fusion(FUSION_ORBITAL):
+		result.append(13)
 	return result
 
 func _aux_weapons(dt: float) -> void:
@@ -563,6 +572,13 @@ func _aux_weapons(dt: float) -> void:
 			for a in actors:
 				if int(a.kind)!=5 and float(a.hp)>0 and target.distance_to(a.p)<blast_radius:
 					_damage_actor(a,damage*(1.9 if siege else 1.35)*(1.25 if siege and int(a.kind) in [2,3,6] else 1.0))
+			if has_fusion(FUSION_ORBITAL):
+				# Secondary shockwave centered on the hero. Excludes the primary blast.
+				var wave_radius := radius+155.0
+				_event(pos,wave_radius,2,Vector2.ZERO,"orbital")
+				for a in actors:
+					if int(a.kind)!=5 and float(a.hp)>0 and target.distance_to(a.p)>=blast_radius and pos.distance_to(a.p)<wave_radius:
+						_damage_actor(a,damage*0.85)
 			if has_fusion(FUSION_THUNDER):
 				# Up to three additional targets outside the explosion, no double hits.
 				var secondary: Array[int] = []
@@ -675,7 +691,7 @@ func _damage_actor(a: Dictionary, amount: float) -> void:
 func dash() -> bool:
 	if not running or choosing or dash_cd > 0:
 		return false
-	dash_cd = 3.5
+	dash_cd = 2.5 if dash_evolved else 3.5
 	dash_time = 0.22
 	dash_dir = last_dir
 	dash_hits.clear()
@@ -968,14 +984,15 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 func pulse() -> bool:
 	if not running or choosing or pulse_cd > 0:
 		return false
-	pulse_cd = 7.0
+	pulse_cd = 5.0 if pulse_evolved else 7.0
+	var extent := (235.0 if pulse_evolved else 185.0)+radius
 	for a in actors:
 		var offset: Vector2 = a.p - pos
-		if int(a.kind)!=5 and offset.length() < 185 + radius:
-			_damage_actor(a,85.0)
+		if int(a.kind)!=5 and offset.length() < extent:
+			_damage_actor(a,115.0 if pulse_evolved else 85.0)
 			if int(a.kind) not in [3,4]:
 				a.v += offset.normalized() * 390
-	_event(pos,185+radius,2,Vector2.ZERO,"pulse")
+	_event(pos,extent,2,Vector2.ZERO,"pulse")
 	return true
 
 func tick(delta: float, direction: Vector2) -> void:
@@ -1058,6 +1075,10 @@ func _step(dt: float, direction: Vector2) -> void:
 		next_upgrade += 18
 		offers.clear()
 		var pool: Array[int] = [0,1,2,3,4,5,6,7]
+		if not pulse_evolved:
+			pool.append(14)
+		if not dash_evolved:
+			pool.append(15)
 		if (weapon & 1)!=0:
 			pool.erase(0)
 		if (weapon & 2)!=0:
@@ -1084,7 +1105,7 @@ func choose(index: int) -> bool:
 	if not choosing or not running or index < 0 or index >= offers.size():
 		return false
 	var upgrade: int = offers[index]
-	if upgrade>=8 and not available_fusions().has(upgrade):
+	if upgrade in range(8,14) and not available_fusions().has(upgrade):
 		return false
 	match upgrade:
 		0: weapon = weapon | 1
@@ -1100,8 +1121,19 @@ func choose(index: int) -> bool:
 		10: fusions |= FUSION_CYCLONE
 		11: fusions |= FUSION_HALO
 		12: fusions |= FUSION_THUNDER
+		13: fusions |= FUSION_ORBITAL
+		14:
+			if pulse_evolved:
+				return false
+			pulse_evolved = true
+			pulse_cd = minf(pulse_cd,5.0)
+		15:
+			if dash_evolved:
+				return false
+			dash_evolved = true
+			dash_cd = minf(dash_cd,2.5)
 		_: return false
-	if upgrade>=8:
+	if upgrade in range(8,14):
 		_event(pos,radius*3.0,5,Vector2.ZERO,"fusion")
 	choosing = false
 	return true

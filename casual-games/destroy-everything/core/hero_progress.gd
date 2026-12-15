@@ -227,3 +227,46 @@ static func exchange_scrap(hero: Dictionary) -> bool:
 	hero.crystals -= 5
 	add_scrap(hero, 10)
 	return true
+
+# Deterministic crafting and fixed material purchases, earned coins only.
+const MATERIAL_OFFERS = [{"coins":2500,"scrap":10,"crystals":0},{"coins":4000,"scrap":0,"crystals":2},{"coins":18000,"scrap":60,"crystals":0}]
+static func can_buy_materials(data: Dictionary,id: int) -> bool:
+	if id<0 or id>=MATERIAL_OFFERS.size():
+		return false
+	var offer: Dictionary = MATERIAL_OFFERS[id]
+	return int(data.coins)>=int(offer.coins) and int(data.hero.scrap)<=LIMIT-int(offer.scrap) and int(data.hero.crystals)<=LIMIT-int(offer.crystals)
+
+static func buy_materials(data: Dictionary,id: int) -> bool:
+	if not can_buy_materials(data,id):
+		return false
+	var offer: Dictionary = MATERIAL_OFFERS[id]
+	data.coins -= int(offer.coins)
+	add_scrap(data.hero,int(offer.scrap))
+	add_crystals(data.hero,int(offer.crystals))
+	return true
+
+static func recipe(tier: int) -> Dictionary:
+	match tier:
+		1: return {"coins":1500,"scrap":10,"crystals":0,"rank":2}
+		2: return {"coins":5000,"scrap":30,"crystals":2,"rank":3}
+		3: return {"coins":12000,"scrap":60,"crystals":5,"rank":3}
+		4: return craft_cost()
+	return {}
+
+static func can_forge(data: Dictionary,slot: int,tier: int) -> bool:
+	if slot<0 or slot>=3 or tier<1 or tier>=RARITY.size():
+		return false
+	var cost := recipe(tier)
+	var hero: Dictionary = data.hero
+	return (int(hero.owned[slot])&(1<<(tier-1)))!=0 and (int(hero.owned[slot])&(1<<tier))==0 and rank(hero,slot,tier-1)>=int(cost.rank) and int(data.coins)>=int(cost.coins) and int(hero.scrap)>=int(cost.scrap) and int(hero.crystals)>=int(cost.crystals)
+
+static func forge(data: Dictionary,slot: int,tier: int) -> bool:
+	if not can_forge(data,slot,tier):
+		return false
+	var cost := recipe(tier)
+	data.coins -= int(cost.coins)
+	data.hero.scrap -= int(cost.scrap)
+	data.hero.crystals -= int(cost.crystals)
+	data.hero.owned[slot] = int(data.hero.owned[slot]) | (1<<tier)
+	data.hero.ranks[item_index(slot,tier)] = 1
+	return true
