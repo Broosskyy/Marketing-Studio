@@ -1685,6 +1685,34 @@ func _run() -> void:
 	check(not survival_model.survival and survival_model.time_limit()==90.0,"normal arena unchanged")
 	check(game.Store.career_values(survival_save)[21]==3 and game.Store.claim_career(survival_save,21),"survival achievement")
 	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==8,"survival selector")
+	var reward_center_save: Dictionary = game.Store.defaults()
+	var day_center := 21000
+	game.Store.daily_sync(reward_center_save,day_center)
+	reward_center_save.daily_counts=[30,3,3]
+	game.Store.weekly_sync(reward_center_save,day_center)
+	reward_center_save.weekly.counts=game.Store.WEEKLY_GOALS.duplicate()
+	reward_center_save.broken=1000
+	reward_center_save.eater_career.kit_runs[0]=25
+	reward_center_save.eater_career.kit_wins[0]=25
+	check(game.Career.mastery_available(reward_center_save.eater_career)==3,"three kit mastery rewards")
+	check(not game.Store.claim_kit_mastery(reward_center_save,1,0) and not game.Store.claim_kit_mastery(reward_center_save,0,3),"locked and invalid mastery rewards")
+	check(game.Store.reward_counts(reward_center_save,day_center)==[3,7,1,0,3],"combined reward categories and weekly bonus")
+	var center_grant: Dictionary = game.Store.claim_all_rewards(reward_center_save,day_center)
+	check(center_grant.count>=14 and reward_center_save.weekly.bonus_claimed and reward_center_save.eater_career.kit_mastery[0]==7,"bulk reward claims all categories and earned pass tiers")
+	check(center_grant.coins==reward_center_save.coins and center_grant.crystals==reward_center_save.hero.crystals and center_grant.chests==reward_center_save.hero.chests,"reward center reports actual balance differences")
+	check(game.Store.claim_all_rewards(reward_center_save,day_center).count==0,"reward center cannot duplicate grants")
+	var migrated_mastery: Dictionary=game.Career.clean({"kit_runs":[3],"kit_wins":[3],"kit_mastery":[7]})
+	check(migrated_mastery.kit_mastery[0]==1 and migrated_mastery.kit_mastery.size()==7,"mastery migration clamps claim flags")
+	var expired_center: Dictionary=game.Store.defaults()
+	game.Store.daily_sync(expired_center,day_center)
+	expired_center.daily_counts=[30,3,3]
+	check(game.Store.claim_all_rewards(expired_center,day_center+1).count==0,"old daily rewards not claimed")
+	game.data=reward_center_save
+	game._refresh_reward_center()
+	check(game.reward_category_buttons.size()==5 and game.reward_claim_button.disabled,"reward center empty state")
+	game._open_mastery()
+	check(game.mastery_picker.item_count==7 and game.mastery_rows.get_child_count()==3,"mastery selector and tier cards")
+	game.mastery_dialog.hide()
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

@@ -476,6 +476,21 @@ const GERMAN = {
 	"Survival: %d best score • %d wins • %d/3 bosses": "Überleben: Rekord %d • %d Siege • %d/3 Bosse",
 	"Settings • V0.80": "Einstellungen • V0.80",
 	"V0.80  •  Local test  •  Purchases disabled": "V0.80 • Lokaler Test • Käufe deaktiviert",
+	"Rewards": "Belohnungen",
+	"REWARDS": "BELOHNUNGEN",
+	"CHARACTER MASTERY": "CHARAKTERMEISTERSCHAFT",
+	"Character mastery": "Charaktermeisterschaft",
+	"CLAIM ALL REWARDS": "ALLE BELOHNUNGEN ABHOLEN",
+	"%d rewards ready": "%d Belohnungen verfügbar",
+	"%d victories • %d rewards ready": "%d Siege • %d Belohnungen verfügbar",
+	"Claimed %d rewards • +%d coins • +%d crystals • +%d scrap • +%d chests • +%d XP": "%d Belohnungen abgeholt • +%d Münzen • +%d Kristalle • +%d Schrott • +%d Truhen • +%d EP",
+	"BRONZE": "BRONZE",
+	"SILVER": "SILBER",
+	"GOLD": "GOLD",
+	"Classic missions": "Classic-Missionen",
+	"Mode victories": "Modus-Siege",
+	"Settings • V0.85": "Einstellungen • V0.85",
+	"V0.85  •  Local test  •  Purchases disabled": "V0.85 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

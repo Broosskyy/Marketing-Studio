@@ -360,3 +360,58 @@ static func claim_career(data: Dictionary,id: int) -> bool:
 	Hero.earn(data.hero,150,true)
 	DestroyerPass.earn(data.destroyer_pass,100)
 	return true
+
+# Shared reward center. Use the same claim routines as the individual panels.
+static func daily_available(data: Dictionary,day: int) -> int:
+	if int(data.daily_day)!=day:
+		return 0
+	var count := 0
+	for i in range(DAILY_GOALS.size()):
+		count += int(not data.daily_claimed[i] and int(data.daily_counts[i])>=DAILY_GOALS[i])
+	return count
+
+static func weekly_available(data: Dictionary,day: int) -> int:
+	if int(data.weekly.week)!=week_for_day(day):
+		return 0
+	var count := 0
+	var complete := true
+	for i in range(WEEKLY_GOALS.size()):
+		count += int(not data.weekly.claimed[i] and int(data.weekly.counts[i])>=WEEKLY_GOALS[i])
+		complete = complete and int(data.weekly.counts[i])>=WEEKLY_GOALS[i]
+	return count+int(complete and not data.weekly.bonus_claimed)
+
+static func claim_kit_mastery(data: Dictionary,kit: int,tier: int) -> bool:
+	if not Career.mastery_claim(data.eater_career,kit,tier):
+		return false
+	data.coins = mini(MAX_COINS,int(data.coins)+Career.MASTERY_COINS[tier])
+	Hero.add_crystals(data.hero,Career.MASTERY_CRYSTALS[tier])
+	Hero.add_scrap(data.hero,Career.MASTERY_SCRAP[tier])
+	Hero.earn(data.hero,100*(tier+1),true)
+	DestroyerPass.earn(data.destroyer_pass,75*(tier+1))
+	return true
+
+static func reward_counts(data: Dictionary,day: int) -> Array[int]:
+	return [daily_available(data,day),weekly_available(data,day),career_available(data),DestroyerPass.claimable_count(data.destroyer_pass),Career.mastery_available(data.eater_career)]
+
+static func claim_all_rewards(data: Dictionary,day: int) -> Dictionary:
+	var before := {"coins":int(data.coins),"crystals":int(data.hero.crystals),"scrap":int(data.hero.scrap),"chests":int(data.hero.chests),"xp":int(data.hero.xp)}
+	var count := 0
+	if day==int(data.daily_day):
+		for id in range(DAILY_GOALS.size()):
+			if not data.daily_claimed[id] and int(data.daily_counts[id])>=DAILY_GOALS[id]:
+				daily_claim(data,id,day)
+				DestroyerPass.earn(data.destroyer_pass,40)
+				count += 1
+	if week_for_day(day)==int(data.weekly.week):
+		for id in range(WEEKLY_GOALS.size()):
+			if not weekly_claim(data,id,day).is_empty():
+				count += 1
+		if weekly_bonus_claim(data,day):
+			count += 1
+	for id in range(CAREER_GOALS.size()):
+		count += int(claim_career(data,id))
+	for kit in range(Career.KIT_COUNT):
+		for tier in range(Career.MASTERY_GOALS.size()):
+			count += int(claim_kit_mastery(data,kit,tier))
+	count += int(DestroyerPass.claim_all(data).count)
+	return {"count":count,"coins":int(data.coins)-int(before.coins),"crystals":int(data.hero.crystals)-int(before.crystals),"scrap":int(data.hero.scrap)-int(before.scrap),"chests":int(data.hero.chests)-int(before.chests),"xp":int(data.hero.xp)-int(before.xp)}

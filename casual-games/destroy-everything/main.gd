@@ -158,6 +158,16 @@ var menu_panel: PanelContainer
 var menu_nav: GridContainer
 var menu_record: Label
 var daily_rush_button: Button
+var reward_button: Button
+var reward_dialog: AcceptDialog
+var center_summary: Label
+var reward_status: Label
+var reward_claim_button: Button
+var reward_category_buttons: Array[Button] = []
+var mastery_dialog: AcceptDialog
+var mastery_picker: OptionButton
+var mastery_rows: VBoxContainer
+var mastery_info: Label
 var menu_body: BoxContainer
 var menu_feature: VBoxContainer
 var menu_art: Array[TextureRect] = []
@@ -487,7 +497,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.80"
+	settings_dialog.title = "Settings • V0.85"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -615,6 +625,11 @@ func _build_menu() -> void:
 	Art.action(daily_rush_button,Color("#bd91ed"))
 	AtlasSkin.icon(daily_rush_button,"nav_missions",36)
 	menu_feature.add_child(daily_rush_button)
+	reward_button = _button("REWARDS",_open_reward_center)
+	reward_button.custom_minimum_size.y=60
+	Art.action(reward_button,Color("#e6bc69"))
+	AtlasSkin.icon(reward_button,"pass_badge",36)
+	menu_feature.add_child(reward_button)
 	menu_nav = GridContainer.new()
 	menu_nav.columns = 2
 	menu_nav.add_theme_constant_override("h_separation",8)
@@ -639,7 +654,8 @@ func _build_menu() -> void:
 		menu_navigation_buttons.append(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.80  •  Local test  •  Purchases disabled",13))
+	_build_reward_center()
+	column.add_child(_label("V0.85  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -829,7 +845,7 @@ func _apply_weekly_page() -> void:
 	weekly_page = clampi(weekly_page,0,1)
 	for i in range(weekly_cards.size()):
 		weekly_cards[i].visible = int(i/3)==weekly_page
-	weekly_page_label.text = tr("Classic & Rush") if weekly_page==0 else tr("More challenges")
+	weekly_page_label.text = tr("Classic missions") if weekly_page==0 else tr("Mode victories")
 	weekly_page_label.text += "  %d/2" % (weekly_page+1)
 	weekly_previous.disabled = weekly_page==0
 	weekly_next.disabled = weekly_page==1
@@ -1723,6 +1739,149 @@ func _open_shop() -> void:
 	_build_shop_cards()
 	_popup(shop_dialog, Vector2i(850,850))
 
+func _build_reward_center() -> void:
+	reward_dialog=AcceptDialog.new()
+	reward_dialog.title="Rewards"
+	reward_dialog.ok_button_text="Close"
+	add_child(reward_dialog)
+	_style_dialog(reward_dialog)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation",7)
+	reward_dialog.add_child(content)
+	center_summary=_label("",21)
+	content.add_child(center_summary)
+	var names := ["DAILY MISSIONS","WEEKLY MISSIONS","CAREER CHALLENGES","DESTROYER PASS","CHARACTER MASTERY"]
+	var callbacks := [_open_daily,_open_weekly,_open_career,_open_pass,_open_mastery]
+	var accents := [Color("#65bdf4"),Color("#bd91ed"),Color("#6ed18d"),Color("#e6bc69"),Color("#f098c1")]
+	for i in range(5):
+		var button := _button(names[i],_reward_navigate.bind(callbacks[i]))
+		button.custom_minimum_size.y=56
+		button.add_theme_font_size_override("font_size",19)
+		Art.action(button,accents[i])
+		content.add_child(button)
+		reward_category_buttons.append(button)
+	reward_claim_button=_button("CLAIM ALL REWARDS",_claim_reward_center)
+	reward_claim_button.custom_minimum_size.y=64
+	Art.action(reward_claim_button,Color("#6ed18d"))
+	content.add_child(reward_claim_button)
+	reward_status=_label("",16)
+	content.add_child(reward_status)
+	mastery_dialog=AcceptDialog.new()
+	mastery_dialog.title="Character mastery"
+	mastery_dialog.ok_button_text="Close"
+	add_child(mastery_dialog)
+	_style_dialog(mastery_dialog)
+	var mastery_content := VBoxContainer.new()
+	mastery_dialog.add_child(mastery_content)
+	mastery_picker=OptionButton.new()
+	mastery_picker.custom_minimum_size.y=58
+	mastery_picker.add_theme_font_size_override("font_size",20)
+	mastery_picker.item_selected.connect(func(_id: int): _refresh_mastery())
+	mastery_content.add_child(mastery_picker)
+	mastery_info=_label("",20)
+	mastery_content.add_child(mastery_info)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.y=200
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	mastery_content.add_child(scroll)
+	mastery_rows=VBoxContainer.new()
+	mastery_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(mastery_rows)
+	var back := _button("REWARDS",_return_reward_center)
+	mastery_content.add_child(back)
+
+func _reward_navigate(callback: Callable) -> void:
+	reward_dialog.hide()
+	callback.call()
+
+func _return_reward_center() -> void:
+	mastery_dialog.hide()
+	_open_reward_center()
+
+func _open_reward_center() -> void:
+	reward_status.text=""
+	_refresh_reward_center()
+	_popup(reward_dialog,Vector2i(700,720))
+
+func _refresh_reward_center() -> void:
+	var counts := Store.reward_counts(data,_day())
+	var names := ["DAILY MISSIONS","WEEKLY MISSIONS","CAREER CHALLENGES","DESTROYER PASS","CHARACTER MASTERY"]
+	var total := 0
+	for i in range(counts.size()):
+		total+=counts[i]
+		reward_category_buttons[i].text=tr(names[i])+" • "+str(counts[i])
+	center_summary.text=tr("%d rewards ready") % total
+	reward_claim_button.disabled=total==0
+	reward_claim_button.text=tr("CLAIM ALL REWARDS")+" • "+str(total)
+
+func _claim_reward_center() -> void:
+	var previous: Dictionary=data.duplicate(true)
+	var reward := Store.claim_all_rewards(data,_day())
+	if int(reward.count)==0:
+		_refresh_reward_center()
+		return
+	if not Store.save_state(data):
+		data=previous
+		reward_status.text=tr("Save failed. No reward granted.")
+		return
+	dirty=false
+	reward_status.text=tr("Claimed %d rewards • +%d coins • +%d crystals • +%d scrap • +%d chests • +%d XP") % [reward.count,reward.coins,reward.crystals,reward.scrap,reward.chests,reward.xp]
+	_refresh_reward_center()
+	_refresh()
+
+func _open_mastery() -> void:
+	mastery_picker.clear()
+	var names: Array=Career.KIT_NAMES_DE if data.language=="de" else Career.KIT_NAMES
+	for id in range(Career.KIT_COUNT):
+		mastery_picker.add_item(names[id],id)
+	mastery_picker.select(0)
+	_refresh_mastery()
+	_popup(mastery_dialog,Vector2i(720,740))
+
+func _refresh_mastery() -> void:
+	var kit := clampi(mastery_picker.selected,0,Career.KIT_COUNT-1)
+	var wins := int(data.eater_career.kit_wins[kit])
+	var names: Array=Career.KIT_NAMES_DE if data.language=="de" else Career.KIT_NAMES
+	mastery_info.text=names[kit]+" • "+tr("%d victories • %d rewards ready") % [wins,Career.mastery_available(data.eater_career,kit)]
+	for child in mastery_rows.get_children():
+		mastery_rows.remove_child(child)
+		child.queue_free()
+	for tier in range(Career.MASTERY_GOALS.size()):
+		var claimed := (int(data.eater_career.kit_mastery[kit])&(1<<tier))!=0
+		var ready := wins>=int(Career.MASTERY_GOALS[tier])
+		var accent := Color("#6ed18d") if claimed else Color("#e6bc69") if ready else Color("#7899bf")
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel",Art.panel(Color("#192c43"),accent,12,2))
+		mastery_rows.add_child(card)
+		var col := VBoxContainer.new()
+		card.add_child(col)
+		col.add_child(_label(tr(["BRONZE","SILVER","GOLD"][tier])+" • %d/%d" % [mini(wins,int(Career.MASTERY_GOALS[tier])),Career.MASTERY_GOALS[tier]],20))
+		var meter := ProgressBar.new()
+		meter.max_value=Career.MASTERY_GOALS[tier]
+		meter.value=mini(wins,int(Career.MASTERY_GOALS[tier]))
+		meter.show_percentage=false
+		meter.custom_minimum_size.y=10
+		meter.add_theme_stylebox_override("fill",Art.panel(accent,accent.lightened(0.2),4))
+		col.add_child(meter)
+		col.add_child(_label(tr("+%d coins • +%d crystals • +%d scrap") % [Career.MASTERY_COINS[tier],Career.MASTERY_CRYSTALS[tier],Career.MASTERY_SCRAP[tier]],16))
+		var claim := _button("Claimed" if claimed else "Claim",_claim_mastery.bind(kit,tier))
+		claim.custom_minimum_size.y=52
+		claim.disabled=claimed or not ready
+		Art.action(claim,accent)
+		col.add_child(claim)
+
+func _claim_mastery(kit: int,tier: int) -> void:
+	var previous: Dictionary=data.duplicate(true)
+	if not Store.claim_kit_mastery(data,kit,tier):
+		return
+	if not Store.save_state(data):
+		data=previous
+		return
+	dirty=false
+	_refresh_mastery()
+	_refresh()
+
 func _build_career_dialog() -> void:
 	career_dialog = AcceptDialog.new()
 	career_dialog.title = "Career challenges"
@@ -2077,6 +2236,11 @@ func _refresh_menu_summary() -> void:
 	menu_navigation_buttons[4].text = tr("DESTROYER PASS") + (" • %d" % pass_count if pass_count>0 else "")
 	var career_count := Store.career_available(data)
 	menu_navigation_buttons[5].text = tr("RECORDS") + (" • %d" % career_count if career_count>0 else "")
+	var total := 0
+	for count in Store.reward_counts(data,today):
+		total += count
+	reward_button.text = tr("REWARDS")+" • "+str(total)
+	Art.action(reward_button,Color("#e6bc69") if total>0 else Color("#7192b5"))
 
 func _resize_menu() -> void:
 	if not is_instance_valid(menu_panel):
@@ -2098,6 +2262,9 @@ func _resize_menu() -> void:
 	menu_record.add_theme_font_size_override("font_size",16 if compact else 20)
 	for picture in menu_art:
 		picture.custom_minimum_size = Vector2(64,56) if compact else Vector2(64,90) if size.y>=880 else Vector2(64,72)
+	if is_instance_valid(reward_button):
+		reward_button.custom_minimum_size.y=54 if compact else 60
+		daily_rush_button.custom_minimum_size.y=54 if compact else 60
 	if is_instance_valid(inventory_grid):
 		inventory_grid.columns = 3 if size.x>=900 else 2
 	if is_instance_valid(collection_grid):
