@@ -1,6 +1,7 @@
 extends RefCounted
 # Optional full-resolution atlas kit and a bundled, checksum-verified compact UI.
 const ROOT = "res://art/world_eater/"
+const Manifest = preload("res://art/asset_manifest.gd")
 const BLUE = preload("res://art/world_eater/preview_button.webp")
 const ACTIONS = preload("res://art/world_eater/preview_actions.webp")
 const BOSSES = preload("res://art/world_eater/preview_bosses.webp")
@@ -119,7 +120,10 @@ static func art(name: String, fallback: Texture2D = null) -> Texture2D:
 	if not cache.has(name):
 		var path := ROOT+name+".png"
 		var tex: Texture2D = null
-		if ResourceLoader.exists(path):
+		var managed := manifest_path(name)
+		if managed!="":
+			tex = load(managed) as Texture2D
+		elif ResourceLoader.exists(path):
 			tex = load(path) as Texture2D
 		elif ResourceLoader.exists(ROOT+name+".webp"):
 			tex = load(ROOT+name+".webp") as Texture2D
@@ -163,6 +167,16 @@ static func art(name: String, fallback: Texture2D = null) -> Texture2D:
 		cache[name] = tex
 	var result: Texture2D = cache[name]
 	return result if result!=null else fallback
+
+# Pipeline-managed asset for a key (tools/asset_pipeline.py), or "" to use the built-in art.
+static func manifest_path(name: String) -> String:
+	if not Manifest.ENTRIES.has(name):
+		return ""
+	var path: String = Manifest.ENTRIES[name]["path"]
+	return path if ResourceLoader.exists(path) else ""
+
+static func manifest_anchor(name: String) -> Vector2:
+	return Manifest.ENTRIES[name]["anchor"] if Manifest.ENTRIES.has(name) else Vector2(0.5,0.5)
 
 static func replace_set(original: Array[Texture2D], names: Array[String]) -> Array[Texture2D]:
 	var result: Array[Texture2D] = []

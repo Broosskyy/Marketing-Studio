@@ -831,12 +831,23 @@ func _run() -> void:
 	check(atlas_skin.art("player_mk1")==game.eater_view.player_art and atlas_skin.art("colossus")==game.eater_view.boss_art and atlas_skin.art("sentinel")==game.eater_view.reactor_art and atlas_skin.art("leviathan")==game.eater_view.harbor_art, "generated player and all three boss sprites assigned")
 	check(atlas_skin.art("player_mk2")==game.eater_view.form_art[0] and atlas_skin.art("player_mk3")==game.eater_view.form_art[1] and atlas_skin.art("player_mk4")==game.eater_view.form_art[2], "generated evolution forms assigned")
 	check(atlas_skin.art("truck")==game.eater_view.cargo_art, "generated cargo sprite assigned")
+	var manifest = load("res://art/asset_manifest.gd")
+	var manifest_ok := true
+	for key in manifest.ENTRIES:
+		var entry: Dictionary = manifest.ENTRIES[key]
+		var tex: Texture2D = atlas_skin.art(key)
+		if not ResourceLoader.exists(entry["path"]) or tex==null or tex.get_width()!=tex.get_height():
+			manifest_ok = false
+			push_error("asset manifest entry broken: "+key)
+	check(manifest_ok, "asset manifest: every pipeline asset loads, square, ("+str(manifest.ENTRIES.size())+" entries)")
+	check(atlas_skin.manifest_path("nonexistent_test_asset")=="" and atlas_skin.manifest_anchor("nonexistent_test_asset")==Vector2(0.5,0.5), "asset manifest: unknown keys fall back to built-in art")
 	game.eater_view.run.energy=67
 	game.eater_view._refresh()
 	check(game.eater_view.energy_bar.value==67, "energy bar displays live model value")
 	for sprite_name in ["player_mk1","player_mk2","player_mk3","player_mk4","scout","shooter","heavy","colossus","sentinel","leviathan","truck","repair","vent","loot_energy","joystick_base","joystick_knob"]:
 		var texture_path: String = "res://art/world_eater/"+sprite_name+".webp"
-		check(ResourceLoader.exists(texture_path) and atlas_skin.art(sprite_name)==load(texture_path), "high-resolution imported sprite "+sprite_name)
+		var expected: String = atlas_skin.manifest_path(sprite_name) if atlas_skin.manifest_path(sprite_name)!="" else texture_path
+		check(ResourceLoader.exists(texture_path) and atlas_skin.art(sprite_name)==load(expected), "high-resolution imported sprite "+sprite_name+" (manifest first, original kept as fallback)")
 	check(game.eater_view.joystick_base!=null and game.eater_view.joystick_knob!=null and game.eater_view.repair_art!=null and game.eater_view.vent_art!=null, "new touch and reactor sprites assigned")
 	check(game.eater_view.enemy_variants[0]==atlas_skin.art("scout") and game.eater_view.enemy_variants[1]==atlas_skin.art("shooter") and game.eater_view.enemy_variants[2]==atlas_skin.art("heavy"), "distinct high-resolution enemy art assigned")
 	check(game.eater_view.run_frames.size()==8 and game.eater_view.dash_frames.size()==4 and game.eater_view.blast_frames.size()==12, "all 24 generated animation frames loaded")

@@ -62,7 +62,9 @@ jobs:
         with:
           path: ${{ runner.temp }}/casual-site
   deploy:
-    if: github.ref == 'refs/heads/main'
+    # Publishing is manual only: run this workflow from the Actions tab ("Run workflow" on main).
+    # Pushes still build and test the web export but never publish it.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20

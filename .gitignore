@@ -6,3 +6,8 @@ private/
 christmas/edition/
 .godot/
 zz_*
+
+# Asset pipeline: raw sheets and reports stay local
+casual-games/destroy-everything/art/incoming/*
+!casual-games/destroy-everything/art/incoming/.gdignore
+__pycache__/
