@@ -33,6 +33,12 @@ CREATE TABLE IF NOT EXISTS matches(
  charge_b INTEGER NOT NULL DEFAULT 0, deadline INTEGER NOT NULL,
  winner INTEGER REFERENCES players(id), last TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS match_queue ON matches(status,id);
+CREATE TABLE IF NOT EXISTS season_stats(
+ season TEXT NOT NULL, player INTEGER NOT NULL REFERENCES players(id),
+ rating INTEGER NOT NULL DEFAULT 1000, wins INTEGER NOT NULL DEFAULT 0,
+ losses INTEGER NOT NULL DEFAULT 0, draws INTEGER NOT NULL DEFAULT 0,
+ PRIMARY KEY(season,player));
+CREATE INDEX IF NOT EXISTS season_ranking ON season_stats(season,rating DESC);
 """
 class APIError(Exception):
     def __init__(self,status,message):
@@ -46,11 +52,19 @@ def token_hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
 def public_player(row):
     return {"id":row["id"],"name":row["name"],"wins":row["wins"],"losses":row["losses"],"points":row["wins"]*3}
+def season_id(now):
+    return time.strftime("%Y-%m",time.gmtime(now))
+def league(rating):
+    return next(name for threshold,name in [(2400,"Legend"),(2100,"Champion"),(1800,"Master"),(1550,"Diamond"),(1350,"Platinum"),(1150,"Gold"),(1000,"Silver"),(0,"Bronze")] if rating>=threshold)
 class Game:
     def __init__(self,path):
         self.path=path
         with self.connect() as db:
             db.executescript(SCHEMA)
+            if 'season' not in {r[1] for r in db.execute('PRAGMA table_info(matches)')}:
+                db.execute("ALTER TABLE matches ADD COLUMN season TEXT")
+            if 'officer' not in {r[1] for r in db.execute('PRAGMA table_info(members)')}:
+                db.execute('ALTER TABLE members ADD COLUMN officer INTEGER NOT NULL DEFAULT 0')
     def connect(self):
         db=sqlite3.connect(self.path,timeout=10)
         db.row_factory=sqlite3.Row
@@ -72,12 +86,18 @@ class Game:
     def _match_view(self,db,row,pid):
         if not row: return {"match":None}
         result={key:row[key] for key in ("id","status","turn","next","hp_a","hp_b","charge_a","charge_b","guard_a","guard_b","deadline","winner","last")}
+        result["season"]=row["season"]
         result["a"]=row["a"]
         result["b"]=row["b"]
         result["you"]=pid
         result["name_a"]=db.execute("SELECT name FROM players WHERE id=?",(row["a"],)).fetchone()[0]
         result["name_b"]=db.execute("SELECT name FROM players WHERE id=?",(row["b"],)).fetchone()[0] if row["b"] else ""
         return {"match":result}
+    def _rank(self,db,pid,season):
+        row=db.execute("SELECT rating,wins,losses,draws FROM season_stats WHERE season=? AND player=?",(season,pid)).fetchone()
+        result=dict(row) if row else {"rating":1000,"wins":0,"losses":0,"draws":0}
+        result["league"]=league(result["rating"])
+        return result
     def _finish(self,db,row,winner,reason):
         if row["status"]!="active": fail(409,"Match already ended")
         db.execute("UPDATE matches SET status='done',winner=?,next=NULL,last=? WHERE id=?",(winner,reason,row["id"]))
@@ -85,8 +105,17 @@ class Game:
             loser=row["b"] if winner==row["a"] else row["a"]
             db.execute("UPDATE players SET wins=wins+1 WHERE id=?",(winner,))
             db.execute("UPDATE players SET losses=losses+1 WHERE id=?",(loser,))
+        if row["season"]:
+            season=row["season"]
+            ra=self._rank(db,row["a"],season)["rating"]
+            rb=self._rank(db,row["b"],season)["rating"]
+            score=0.5 if winner is None else float(winner==row["a"])
+            expected=1/(1+10**max(-8,min(8,(rb-ra)/400)))
+            delta=round(32*(score-expected))
+            for pid,rating in ((row["a"],max(0,ra+delta)),(row["b"],max(0,rb-delta))):
+                db.execute("INSERT INTO season_stats(season,player,rating,wins,losses,draws) VALUES(?,?,?,?,?,?) ON CONFLICT(season,player) DO UPDATE SET rating=excluded.rating,wins=wins+excluded.wins,losses=losses+excluded.losses,draws=draws+excluded.draws",(season,pid,rating,int(winner==pid),int(winner is not None and winner!=pid),int(winner is None)))
     def _member(self,db,pid):
-        return db.execute("SELECT g.id,g.name,g.owner FROM guilds g JOIN members m ON g.id=m.guild WHERE m.player=?",(pid,)).fetchone()
+        return db.execute("SELECT g.id,g.name,g.owner,CASE WHEN g.owner=m.player THEN 'leader' WHEN m.officer=1 THEN 'officer' ELSE 'member' END role FROM guilds g JOIN members m ON g.id=m.guild WHERE m.player=?",(pid,)).fetchone()
     def dispatch(self,method,path,body=None,token="",now=None):
         body={} if body is None else body
         if not isinstance(body,dict): fail(400,"Invalid request")
@@ -94,6 +123,10 @@ class Game:
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE" if method=="POST" else "BEGIN")
             if method=="GET" and path=="/health": return {"status":"ok","protocol":1}
+            if method=="GET" and path=="/ranked":
+                season=season_id(now)
+                rows=db.execute("SELECT p.id,p.name,s.rating,s.wins,s.losses,s.draws FROM season_stats s JOIN players p ON p.id=s.player WHERE season=? ORDER BY rating DESC,wins DESC,p.id LIMIT 50",(season,)).fetchall()
+                return {"season":season,"ranked":[dict(x,league=league(x["rating"])) for x in rows]}
             if method=="GET" and path=="/leaderboards":
                 players=db.execute("SELECT id,name,wins,losses FROM players WHERE wins+losses>0 ORDER BY wins DESC,losses ASC,id LIMIT 50").fetchall()
                 guilds=db.execute("SELECT g.id,g.name,COUNT(m.player) members,COALESCE(SUM(p.wins),0) wins FROM guilds g JOIN members m ON m.guild=g.id JOIN players p ON p.id=m.player GROUP BY g.id ORDER BY wins DESC,g.id LIMIT 50").fetchall()
@@ -117,7 +150,7 @@ class Game:
             if method=="GET" and path=="/me":
                 row=db.execute("SELECT * FROM players WHERE id=?",(pid,)).fetchone()
                 guild=self._member(db,pid)
-                return {"player":public_player(row),"guild":dict(guild) if guild else None}
+                return {"player":public_player(row),"guild":dict(guild) if guild else None,"season":season_id(now),"rank":self._rank(db,pid,season_id(now))}
             if method=="POST" and path=="/logout":
                 db.execute("DELETE FROM sessions WHERE token=?",(token_hash(token),))
                 return {"ok":True}
@@ -130,7 +163,7 @@ class Game:
                 if self._member(db,pid): fail(409,"Already in a guild")
                 if db.execute("SELECT id FROM guilds WHERE name=?",(name,)).fetchone(): fail(409,"Guild name unavailable")
                 gid=db.execute("INSERT INTO guilds(name,owner) VALUES(?,?)",(name,pid)).lastrowid
-                db.execute("INSERT INTO members VALUES(?,?)",(pid,gid))
+                db.execute("INSERT INTO members(player,guild) VALUES(?,?)",(pid,gid))
                 return {"ok":True,"guild_id":gid}
             if method=="POST" and path=="/guild/join":
                 gid=body.get("id")
@@ -138,15 +171,36 @@ class Game:
                 if self._member(db,pid): fail(409,"Already in a guild")
                 if not db.execute("SELECT id FROM guilds WHERE id=?",(gid,)).fetchone(): fail(404,"Guild not found")
                 if db.execute("SELECT COUNT(*) FROM members WHERE guild=?",(gid,)).fetchone()[0]>=30: fail(409,"Guild full")
-                db.execute("INSERT INTO members VALUES(?,?)",(pid,gid))
+                db.execute("INSERT INTO members(player,guild) VALUES(?,?)",(pid,gid))
+                return {"ok":True}
+            if method=="GET" and path=="/guild/roster":
+                guild=self._member(db,pid)
+                if not guild: fail(404,"Not in a guild")
+                rows=db.execute("SELECT p.id,p.name,p.wins,CASE WHEN g.owner=p.id THEN 'leader' WHEN m.officer=1 THEN 'officer' ELSE 'member' END role FROM members m JOIN players p ON p.id=m.player JOIN guilds g ON g.id=m.guild WHERE m.guild=? ORDER BY CASE WHEN g.owner=p.id THEN 0 WHEN m.officer=1 THEN 1 ELSE 2 END,p.name",(guild["id"],)).fetchall()
+                return {"guild":dict(guild),"roster":[dict(x) for x in rows]}
+            if method=="POST" and path in ("/guild/promote","/guild/demote","/guild/kick"):
+                guild=self._member(db,pid)
+                target=body.get("player")
+                if not guild or guild["role"]=="member": fail(403,"Guild permission required")
+                if type(target) is not int or target==pid: fail(400,"Invalid member")
+                member=db.execute("SELECT officer FROM members WHERE player=? AND guild=?",(target,guild["id"])).fetchone()
+                if not member or target==guild["owner"]: fail(403,"Target not allowed")
+                if path=="/guild/kick":
+                    if guild["role"]=="officer" and member["officer"]: fail(403,"Cannot kick another officer")
+                    db.execute("DELETE FROM members WHERE player=? AND guild=?",(target,guild["id"]))
+                else:
+                    if guild["role"]!="leader": fail(403,"Leader required")
+                    db.execute("UPDATE members SET officer=? WHERE player=? AND guild=?",(int(path=="/guild/promote"),target,guild["id"]))
                 return {"ok":True}
             if method=="POST" and path=="/guild/leave":
                 guild=self._member(db,pid)
                 if not guild: fail(409,"Not in a guild")
                 db.execute("DELETE FROM members WHERE player=?",(pid,))
                 if guild["owner"]==pid:
-                    successor=db.execute("SELECT player FROM members WHERE guild=? ORDER BY player LIMIT 1",(guild["id"],)).fetchone()
-                    if successor: db.execute("UPDATE guilds SET owner=? WHERE id=?",(successor[0],guild["id"]))
+                    successor=db.execute("SELECT player FROM members WHERE guild=? ORDER BY officer DESC,player LIMIT 1",(guild["id"],)).fetchone()
+                    if successor:
+                        db.execute("UPDATE guilds SET owner=? WHERE id=?",(successor[0],guild["id"]))
+                        db.execute("UPDATE members SET officer=0 WHERE player=?",(successor[0],))
                     else: db.execute("DELETE FROM guilds WHERE id=?",(guild["id"],))
                 return {"ok":True}
             if method=="GET" and path=="/match/current":
@@ -158,7 +212,7 @@ class Game:
                 waiting=db.execute("SELECT * FROM matches WHERE status='waiting' AND a!=? ORDER BY id LIMIT 1",(pid,)).fetchone()
                 if waiting:
                     mid=waiting["id"]
-                    db.execute("UPDATE matches SET b=?,status='active',next=?,deadline=? WHERE id=?",(pid,secrets.choice([pid,waiting["a"]]),now+90,mid))
+                    db.execute("UPDATE matches SET b=?,status='active',next=?,deadline=?,season=? WHERE id=?",(pid,secrets.choice([pid,waiting["a"]]),now+90,season_id(now),mid))
                 else: mid=db.execute("INSERT INTO matches(a,deadline) VALUES(?,?)",(pid,now+300)).lastrowid
                 return self._match_view(db,db.execute("SELECT * FROM matches WHERE id=?",(mid,)).fetchone(),pid)
             if method=="POST" and path in ("/match/action","/match/leave","/match/timeout"):

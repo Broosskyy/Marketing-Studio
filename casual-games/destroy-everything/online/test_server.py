@@ -78,4 +78,42 @@ class OnlineTests(unittest.TestCase):
         new=self.post("/match/find",{},self.b)["match"]
         self.assertNotEqual(old["id"],new["id"])
         self.assertEqual(new["status"],"waiting")
+    def test_season_rating(self):
+        m=self.match()
+        season=m["season"]
+        aid=self.get("/me",self.a)["player"]["id"]
+        self.post("/match/leave",{"id":m["id"]},self.b)
+        ranked=self.get("/ranked")
+        self.assertEqual(ranked["season"],season)
+        self.assertEqual([(p["rating"],p["wins"]) for p in ranked["ranked"]],[(1016,1),(984,0)])
+        self.assertEqual(self.get("/me",self.a)["rank"]["rating"],1016)
+        self.now+=40*86400
+        self.assertEqual(self.get("/ranked")["ranked"],[])
+        self.assertEqual(self.get("/me",self.a)["rank"]["rating"],1000)
+        self.assertEqual(self.get("/me",self.a)["player"]["wins"],1)
+    def test_season_pinned_to_match(self):
+        m=self.match()
+        self.now+=40*86400
+        self.post("/match/leave",{"id":m["id"]},self.b)
+        self.assertEqual(self.get("/ranked")["ranked"],[])
+        self.assertEqual(self.get("/me",self.a)["player"]["wins"],1)
+    def test_guild_roles(self):
+        c=self.post("/register",{"name":"Charlie","password":"third-password"})["token"]
+        d=self.post("/register",{"name":"David","password":"fourth-password"})["token"]
+        gid=self.post("/guild/create",{"name":"Guild Roles"},self.a)["guild_id"]
+        self.post("/guild/join",{"id":gid},self.b)
+        self.post("/guild/join",{"id":gid},c)
+        bid=self.get("/me",self.b)["player"]["id"]
+        cid=self.get("/me",c)["player"]["id"]
+        did=self.get("/me",d)["player"]["id"]
+        with self.assertRaises(APIError): self.post("/guild/promote",{"player":cid},self.b)
+        self.post("/guild/promote",{"player":bid},self.a)
+        self.assertEqual(self.get("/me",self.b)["guild"]["role"],"officer")
+        with self.assertRaises(APIError): self.post("/guild/kick",{"player":did},self.b)
+        with self.assertRaises(APIError): self.post("/guild/promote",{"player":cid},self.b)
+        self.post("/guild/kick",{"player":cid},self.b)
+        self.assertIsNone(self.get("/me",c)["guild"])
+        self.assertEqual(len(self.get("/guild/roster",self.a)["roster"]),2)
+        self.post("/guild/leave",{},self.a)
+        self.assertEqual(self.get("/me",self.b)["guild"]["role"],"leader")
 if __name__=="__main__": unittest.main()
