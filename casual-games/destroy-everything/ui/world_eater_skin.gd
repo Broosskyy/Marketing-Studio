@@ -207,45 +207,105 @@ static func _resized(tex: Texture2D, extent: Vector2i) -> ImageTexture:
 	img.resize(extent.x,extent.y,Image.INTERPOLATE_LANCZOS)
 	return ImageTexture.create_from_image(img)
 
-static func button(button_node: Button, accent: Color) -> void:
-	var family := "button_blue"
-	if accent.s>0.23:
-		if accent.h<0.16 or accent.h>0.93:
-			family = "button_gold"
-		elif accent.h<0.46:
-			family = "button_green"
-		elif accent.h>0.65:
-			family = "tab_purple"
-	var key := family+":"+str(roundi(accent.h*24.0))
-	if not styles.has(key):
-		var source := art(family)
-		var tex: Texture2D
-		if source!=null:
-			tex = _resized(source,Vector2i(112,44))
-		else:
-			var img := BLUE.get_image()
-			if img.is_compressed():
-				img.decompress()
-			for y in range(img.get_height()):
-				for x in range(img.get_width()):
-					var c := img.get_pixel(x,y)
-					if c.a>0 and c.s>0.32 and c.h>0.48 and c.h<0.73:
-						img.set_pixel(x,y,Color.from_hsv(accent.h,c.s,c.v,c.a))
-			tex = ImageTexture.create_from_image(img)
-		var disabled_tex := art("button_disabled")
-		var disabled_style := _slice(_resized(disabled_tex,Vector2i(112,44)) if disabled_tex!=null else tex,Color.WHITE if disabled_tex!=null else Color(0.52,0.57,0.64))
-		styles[key] = [_slice(tex,Color.WHITE),_slice(tex,Color(1.13,1.13,1.13)),_slice(tex,Color(0.73,0.73,0.73)),disabled_style]
-	var group: Array = styles[key]
-	for i in range(4):
-		button_node.add_theme_stylebox_override(["normal","hover","pressed","disabled"][i],group[i])
+# Unified flat "casual arcade" design system. Buttons are chunky rounded slabs with a
+# darker base edge that collapses when pressed; panels are calm navy cards. Colors come
+# from one fixed palette so every screen reads as the same game.
+const PALETTE = {
+	"green": [Color("#3fd174"), Color("#1d8a45")],
+	"gold": [Color("#ffb52e"), Color("#c46f06")],
+	"blue": [Color("#3d9bff"), Color("#1a5bc2")],
+	"purple": [Color("#9b6dff"), Color("#5a35bd")],
+	"red": [Color("#ff5d62"), Color("#b3263a")],
+	"slate": [Color("#2f3f60"), Color("#1a2439")],
+	"disabled": [Color("#566279"), Color("#363f52")],
+}
 
-static func frame(name: String, fallback: StyleBox) -> StyleBox:
-	var tex := art(name)
-	if tex==null:
-		return fallback
-	var key := "frame:"+name
+static func family_for(accent: Color) -> String:
+	if accent.s<=0.23 or accent.v<0.45:
+		return "slate"
+	var h := accent.h
+	if h<0.045 or h>0.93:
+		return "red"
+	if h<0.17:
+		return "gold"
+	if h<0.46:
+		return "green"
+	if h>0.69:
+		return "purple"
+	return "blue"
+
+static func _slab(top: Color, base: Color, depth: int, radius: int = 16) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = top
+	st.border_color = base
+	st.set_border_width_all(0)
+	st.border_width_bottom = depth
+	st.set_corner_radius_all(radius)
+	st.anti_aliasing = true
+	st.shadow_color = Color(0,0,0,0.28)
+	st.shadow_size = 2
+	st.shadow_offset = Vector2(0,2)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 6 + (6-depth)
+	st.content_margin_bottom = 6
+	return st
+
+static func button(button_node: Button, accent: Color) -> void:
+	var family := family_for(accent)
+	var key := "slab:"+family
 	if not styles.has(key):
-		styles[key] = _slice(_resized(tex,Vector2i(128,96)),Color.WHITE,true)
+		var c: Array = PALETTE[family]
+		var d: Array = PALETTE["disabled"]
+		styles[key] = [_slab(c[0],c[1],6),_slab(Color(c[0]).lightened(0.1),c[1],6),_slab(Color(c[0]).darkened(0.08),c[1],2),_slab(d[0],d[1],4),_slab(c[0],c[1],6)]
+		var focus: StyleBoxFlat = styles[key][4].duplicate()
+		focus.draw_center = false
+		focus.set_border_width_all(3)
+		focus.border_color = Color(1,1,1,0.3)
+		focus.shadow_size = 0
+		styles[key][4] = focus
+	var group: Array = styles[key]
+	for i in range(5):
+		button_node.add_theme_stylebox_override(["normal","hover","pressed","disabled","focus"][i],group[i])
+
+static func card(fill: Color = Color("#172238"), edge: Color = Color("#2c3d5f"), radius: int = 20) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = fill
+	st.border_color = edge
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(radius)
+	st.anti_aliasing = true
+	st.shadow_color = Color(0,0,0,0.35)
+	st.shadow_size = 6
+	st.shadow_offset = Vector2(0,4)
+	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+		st.set_content_margin(side,14.0)
+	return st
+
+static func frame(name: String, _fallback: StyleBox) -> StyleBox:
+	var key := "card:"+name
+	if not styles.has(key):
+		match name:
+			"menu_panel","popup":
+				styles[key] = card(Color("#121b2e"),Color("#2a3a5c"),26)
+			"victory_banner":
+				styles[key] = card(Color("#1d3a2a"),Color("#3fd174"),22)
+			"defeat_banner":
+				styles[key] = card(Color("#3a1d24"),Color("#ff5d62"),22)
+			"slot_rare":
+				styles[key] = card(Color("#16264a"),Color("#3d9bff"),16)
+			"slot_epic":
+				styles[key] = card(Color("#24184a"),Color("#9b6dff"),16)
+			"slot_legendary":
+				styles[key] = card(Color("#3a2a10"),Color("#ffb52e"),16)
+			"slot_selected":
+				styles[key] = card(Color("#1c2c48"),Color("#ffffff"),16)
+			"slot_common","slot_empty","slot_locked","free_cell","stat_capsule":
+				styles[key] = card(Color("#1a2640"),Color("#2c3d5f"),16)
+			"premium_cell","product_card","chest_panel":
+				styles[key] = card(Color("#2a2140"),Color("#ffb52e"),18)
+			_:
+				styles[key] = card()
 	return styles[key]
 
 static func icon(button_node: Button, name: String, extent: int = 28) -> void:
@@ -257,17 +317,45 @@ static func icon(button_node: Button, name: String, extent: int = 28) -> void:
 	button_node.add_theme_constant_override("icon_max_width",extent)
 
 # Progress values remain controlled by the ProgressBar, not painted into the background.
-static func bar_fill(name: String, fallback: StyleBox) -> StyleBox:
-	var tex := art(name)
-	if tex==null:
-		return fallback
+static func bar_fill(name: String, _fallback: StyleBox) -> StyleBox:
 	var key := "bar:"+name
 	if not styles.has(key):
-		var style := StyleBoxTexture.new()
-		style.texture = _resized(tex,Vector2i(128,12))
-		for side in [SIDE_LEFT,SIDE_RIGHT]:
-			style.set_texture_margin(side,6.0)
-		for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
-			style.set_content_margin(side,0.0)
-		styles[key] = style
+		var st := StyleBoxFlat.new()
+		st.bg_color = {"hp_fill":Color("#ff4f5e"),"energy_fill":Color("#35c8ff"),"boss_fill":Color("#ffb52e")}.get(name,Color("#3fd174"))
+		st.set_corner_radius_all(8)
+		st.anti_aliasing = true
+		st.border_color = Color(1,1,1,0.22)
+		st.border_width_top = 2
+		styles[key] = st
 	return styles[key]
+
+# Fonts (SIL OFL, see ui/fonts/OFL.txt): Lilita One for buttons, titles and numbers
+# that should punch; Nunito Black for readable body text. The engine font stays as
+# fallback for symbols neither font has.
+static var display_font: Font
+
+static func install_font() -> void:
+	if display_font!=null:
+		return
+	var lilita: FontFile = load("res://ui/fonts/LilitaOne-Regular.ttf")
+	var nunito_file: FontFile = load("res://ui/fonts/Nunito.ttf")
+	if lilita==null or nunito_file==null:
+		return
+	var fallbacks: Array[Font] = [ThemeDB.fallback_font]
+	lilita.fallbacks = fallbacks
+	var body := FontVariation.new()
+	body.base_font = nunito_file
+	body.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 900}
+	body.fallbacks = fallbacks
+	display_font = lilita
+	var theme := ThemeDB.get_default_theme()
+	theme.default_font = body
+	ThemeDB.fallback_font = body
+	for type in ["Button","OptionButton","CheckButton"]:
+		theme.set_font("font",type,lilita)
+	for type in ["Window","AcceptDialog","ConfirmationDialog"]:
+		theme.set_font("title_font",type,lilita)
+
+static func display(node: Control) -> void:
+	if display_font!=null:
+		node.add_theme_font_override("font",display_font)

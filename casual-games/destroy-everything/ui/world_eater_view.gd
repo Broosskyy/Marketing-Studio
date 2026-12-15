@@ -159,6 +159,7 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	col.add_child(header)
 	var title := _label("WORLD EATER",30)
+	AtlasSkin.display(title)
 	layout_title = title
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -328,6 +329,7 @@ func _ready() -> void:
 	choice_box.size_flags_vertical = Control.SIZE_SHRINK_END
 	col.add_child(choice_box)
 	choice_heading = _label("UPGRADE",26)
+	AtlasSkin.display(choice_heading)
 	choice_box.add_child(choice_heading)
 	layout_choices = BoxContainer.new()
 	layout_choices.vertical = true

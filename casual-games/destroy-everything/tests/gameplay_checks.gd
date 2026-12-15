@@ -825,7 +825,7 @@ func _run() -> void:
 	check(atlas_skin.art("button_blue")!=null, "generated blank button imported")
 	check(atlas_skin.art("dash_icon")!=null and atlas_skin.art("pulse_icon")!=null and atlas_skin.art("overdrive_icon")!=null and atlas_skin.art("nav_home")!=null, "generated combat and navigation icons imported")
 	check(game.eater_view.dash_button.icon!=null and game.eater_view.pulse_button.icon!=null and game.eater_view.overdrive_button.icon!=null, "new art assigned to actual combat buttons")
-	check(game.eater_view.dash_button.get_theme_stylebox("normal") is StyleBoxTexture and game.eater_view.dash_button.get_theme_stylebox("disabled") is StyleBoxTexture, "nine-slice interactive button states")
+	check(game.eater_view.dash_button.get_theme_stylebox("normal") is StyleBoxFlat and game.eater_view.dash_button.get_theme_stylebox("pressed").border_width_bottom < game.eater_view.dash_button.get_theme_stylebox("normal").border_width_bottom, "slab button press states")
 	check(game.eater_view.props.size()==12 and game.eater_view.reactor_props.size()==12 and game.eater_view.harbor_props.size()==12, "asset kit mapping preserves object IDs and fallbacks")
 	check(atlas_skin.art("nonexistent_test_asset",game.eater_view.player_art)==game.eater_view.player_art, "missing optional art uses existing fallback")
 	check(atlas_skin.art("player_mk1")==game.eater_view.player_art and atlas_skin.art("colossus")==game.eater_view.boss_art and atlas_skin.art("sentinel")==game.eater_view.reactor_art and atlas_skin.art("leviathan")==game.eater_view.harbor_art, "generated player and all three boss sprites assigned")
@@ -858,14 +858,14 @@ func _run() -> void:
 		if ui_texture is AtlasTexture:
 			check(Rect2(Vector2.ZERO,ui_texture.atlas.get_size()).encloses(ui_texture.region), "UI and VFX crop bounds "+ui_name)
 	check(game.eater_view.fx_art.size()==20 and game.eater_view.fx_art["plasma"]==atlas_skin.art("plasma"), "combat texture bank loaded")
-	check(game.eater_view.health.get_theme_stylebox("fill") is StyleBoxTexture and game.eater_view.energy_bar.get_theme_stylebox("fill") is StyleBoxTexture and game.eater_view.boss_bar.get_theme_stylebox("fill") is StyleBoxTexture, "generated dynamic bar fills")
+	check(game.eater_view.health.get_theme_stylebox("fill") is StyleBoxFlat and game.eater_view.energy_bar.get_theme_stylebox("fill") is StyleBoxFlat and game.eater_view.boss_bar.get_theme_stylebox("fill") is StyleBoxFlat, "styled dynamic bar fills")
 	game.eater_view.run.hp=47
 	game.eater_view.run.energy=23
 	game.eater_view._refresh()
 	check(game.eater_view.health.value==47 and game.eater_view.energy_bar.value==23, "live meters remain tied to model")
 	check(game.eater_view.victory_art==atlas_skin.art("victory_banner") and game.eater_view.defeat_art==atlas_skin.art("defeat_banner"), "result artwork assigned")
 	check(game.chest_art[0]==atlas_skin.art("chest_common") and game.chest_art[1]==atlas_skin.art("chest_rare"), "generated reward chest artwork assigned")
-	check(game.menu_layer is ScrollContainer and game.menu_nav.get_child_count()==8,"scrollable main menu contains all eight navigation destinations")
+	check(game.menu_layer is ScrollContainer and game.menu_nav.get_child_count()==7,"scrollable main menu contains all seven secondary destinations (online sits next to PLAY)")
 	check(game.menu_panel.custom_minimum_size.x<=1120,"main menu panel bounded on wide screens")
 	game._open_eater()
 	game.eater_view._start()
