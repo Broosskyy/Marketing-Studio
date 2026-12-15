@@ -237,6 +237,7 @@ var impact_players: Array[AudioStreamPlayer] = []
 var impact_cursor := 0
 
 func _ready() -> void:
+	get_tree().set_quit_on_go_back(false)
 	AtlasSkin.install_font()
 	data = Store.load_state()
 	Hero.record_stage(data.hero, int(data.stage))
@@ -3215,3 +3216,16 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
 		if data != null and (started_once or dirty):
 			_save()
+	# Android Back: World Eater handles itself; other screens return to the menu; menu quits.
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(menu_layer):
+		if is_instance_valid(eater_view) and eater_view.visible:
+			return
+		if is_instance_valid(online_view) and online_view.visible:
+			online_view.hide()
+			_show_menu()
+		elif menu_layer.visible:
+			if data != null:
+				_save()
+			get_tree().quit()
+		else:
+			_show_menu()

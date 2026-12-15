@@ -78,6 +78,7 @@ var outro_left := -1.0
 var haptics := true
 # Coaching for the first runs: short contextual hints and a glow on the relevant button.
 var coaching := false
+var paused_run := false
 var coach_step := -1
 var choice_box: VBoxContainer
 var choice_buttons: Array[Button] = []
@@ -832,7 +833,35 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	set_process(false)
 	_preview_region(region_picker.selected)
 
+func _notification(what: int) -> void:
+	# Mobile: leaving the app or pressing Back pauses a live run instead of losing it.
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_GO_BACK_REQUEST]:
+		if visible and run.running and not run.choosing and not run.revive_offer and is_processing():
+			_pause_run()
+		elif what==NOTIFICATION_WM_GO_BACK_REQUEST and visible and not run.running and not run.expedition_pending:
+			_leave()
+
+func _pause_run() -> void:
+	paused_run = true
+	set_process(false)
+	_reset_input()
+	pulse_button.hide()
+	dash_button.hide()
+	overdrive_button.hide()
+	start_button.text = say("RESUME","WEITER")
+	start_button.show()
+	feedback.text = say("Paused","Pausiert")
+
 func _start() -> void:
+	if paused_run:
+		paused_run = false
+		start_button.hide()
+		pulse_button.show()
+		dash_button.show()
+		overdrive_button.show()
+		feedback.text = ""
+		set_process(true)
+		return
 	if run.expedition_pending:
 		if run.extract_expedition():
 			_finish()
@@ -859,6 +888,7 @@ func _start() -> void:
 	result_sent = false
 	hitstop_left = 0.0
 	outro_left = -1.0
+	paused_run = false
 	coaching = wins==0 and best<3000 and region_picker.selected==0
 	coach_step = -1
 	shake = 0.0
@@ -1313,6 +1343,7 @@ func report(text: String, record: int, victories: int) -> void:
 	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
 
 func _leave() -> void:
+	paused_run = false
 	run.cancel()
 	set_process(false)
 	audio_player.stop()

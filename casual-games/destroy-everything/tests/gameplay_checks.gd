@@ -1820,6 +1820,14 @@ func _run() -> void:
 	game.eater_view._start()
 	check(not game.eater_view.coaching, "experienced players get no coaching")
 	game.eater_view._leave()
+	game._open_eater()
+	game.eater_view._start()
+	game.eater_view._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var frozen: float = game.eater_view.run.elapsed
+	check(game.eater_view.paused_run and not game.eater_view.is_processing() and game.eater_view.start_button.visible, "leaving the app pauses a live run")
+	game.eater_view._start()
+	check(not game.eater_view.paused_run and game.eater_view.is_processing() and game.eater_view.run.elapsed==frozen and game.eater_view.run.running, "resume continues the same run")
+	game.eater_view._leave()
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
