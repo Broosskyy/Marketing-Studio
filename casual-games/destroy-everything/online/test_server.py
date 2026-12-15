@@ -88,12 +88,16 @@ class OnlineTests(unittest.TestCase):
         self.assertEqual([(p["rating"],p["wins"]) for p in ranked["ranked"]],[(1016,1),(984,0)])
         self.assertEqual(self.get("/me",self.a)["rank"]["rating"],1016)
         self.now+=40*86400
+        self.a=self.post("/login",{"name":"Alice","password":"correct-password"})["token"]
+        self.b=self.post("/login",{"name":"Bobby","password":"another-password"})["token"]
         self.assertEqual(self.get("/ranked")["ranked"],[])
         self.assertEqual(self.get("/me",self.a)["rank"]["rating"],1000)
         self.assertEqual(self.get("/me",self.a)["player"]["wins"],1)
     def test_season_pinned_to_match(self):
         m=self.match()
         self.now+=40*86400
+        self.a=self.post("/login",{"name":"Alice","password":"correct-password"})["token"]
+        self.b=self.post("/login",{"name":"Bobby","password":"another-password"})["token"]
         self.post("/match/leave",{"id":m["id"]},self.b)
         self.assertEqual(self.get("/ranked")["ranked"],[])
         self.assertEqual(self.get("/me",self.a)["player"]["wins"],1)

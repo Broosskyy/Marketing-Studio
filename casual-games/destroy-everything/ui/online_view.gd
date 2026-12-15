@@ -246,6 +246,8 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 		status.text=str(raw.get("error","HTTP "+str(code)))
 		if code==401:
 			token=""
+			match_data.clear()
+			_set_busy(false)
 		return
 	status.text=say("Updated","Aktualisiert")
 	if raw.has("token"):
@@ -254,6 +256,7 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 	elif path=="/logout":
 		token=""
 		match_data.clear()
+		_set_busy(false)
 		output.text=""
 	elif raw.has("match"):
 		match_data=raw.match if raw.match is Dictionary else {}
