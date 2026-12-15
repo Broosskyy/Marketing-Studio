@@ -338,6 +338,14 @@ const GERMAN = {
 	"V0.54  •  Local test  •  Purchases disabled": "V0.54 • Lokaler Test • Käufe deaktiviert",
 	"Settings • V0.55": "Einstellungen • V0.55",
 	"V0.55  •  Local test  •  Purchases disabled": "V0.55 • Lokaler Test • Käufe deaktiviert",
+	"Win 5 World Eater runs": "5 World-Eater-Runden gewinnen",
+	"Win 2 Boss Rush runs": "2 Boss-Rush-Runden gewinnen",
+	"WEEKLY BONUS CLAIMED": "WOCHENBONUS ABGEHOLT",
+	"CLAIM ALL-MODE BONUS": "ALLE-MODI-BONUS ABHOLEN",
+	"All 6 missions: 10k coins • 40 scrap • 5 crystals • 1 chest • 250 XP • 150 pass XP": "Alle 6 Missionen: 10.000 Münzen • 40 Schrott • 5 Kristalle • 1 Truhe • 250 EP • 150 Pass-EP",
+	"+%d crystals • +%d scrap": "+%d Kristalle • +%d Schrott",
+	"Settings • V0.56": "Einstellungen • V0.56",
+	"V0.56  •  Local test  •  Purchases disabled": "V0.56 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

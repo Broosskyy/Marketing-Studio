@@ -49,6 +49,7 @@ var expedition_clears := 0
 var expedition_time := 0.0
 var expedition_elites := 0
 var expedition_stations := 0
+var expedition_destroyed := 0
 var loadout := 0
 var loadout_applied := false
 var expert := false
@@ -124,6 +125,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	expedition_time = 0.0
 	expedition_elites = 0
 	expedition_stations = 0
+	expedition_destroyed = 0
 	loadout = 0
 	loadout_applied = false
 	expert = false
@@ -268,7 +270,7 @@ func advance_expedition(choice: int) -> bool:
 	if not expedition or not expedition_pending or running or settled or hp<=0 or choice<0 or choice>2:
 		return false
 	# Carry the entire earned build to the next arena. Reset local threats and mission clocks.
-	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions}
+	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions}
 	var seed_value := rng.randi()
 	var next_region := region+1
 	start(seed_value,next_region)
@@ -277,6 +279,7 @@ func advance_expedition(choice: int) -> bool:
 	expedition_time = float(carry.time)
 	expedition_elites = int(carry.elites)
 	expedition_stations = int(carry.stations)
+	expedition_destroyed = int(carry.destroyed)
 	loadout = int(carry.kit)
 	loadout_applied = bool(carry.kit_applied)
 	mass = int(carry.mass)
@@ -1099,6 +1102,14 @@ func settle(data: Dictionary) -> Dictionary:
 	var before_coins := int(data.coins)
 	data.coins = mini(1000000000000,before_coins+coins)
 	Hero.earn(data.hero,xp,chest)
+	var crystals := (5 if expedition else 3 if expert else 2) if won else 1 if expedition and extracted else 0
+	var scrap := (20 if expedition else 12 if expert else 8) if won else 5 if expedition and extracted else 0
+	var old_crystals := int(data.hero.crystals)
+	var old_scrap := int(data.hero.scrap)
+	Hero.add_crystals(data.hero,crystals)
+	Hero.add_scrap(data.hero,scrap)
+	crystals = int(data.hero.crystals)-old_crystals
+	scrap = int(data.hero.scrap)-old_scrap
 	Pass.earn(data.destroyer_pass,mini(260 if expedition else 100,mass+(90 if expedition and won else 30 if won else 0)))
 	data.eater_career = Career.clean(data.get("eater_career",{}))
 	var unlocks := Career.record(data.eater_career,{"bosses":expedition_clears if expedition else int(won),"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"expeditions":int(expedition and won),"best_mass":mass})
@@ -1106,4 +1117,4 @@ func settle(data: Dictionary) -> Dictionary:
 	if not expedition:
 		mastery = Career.record_region(data.eater_career,region,{"won":won,"expert":expert,"score":score,"elites":elite_kills,"stations":stations_captured})
 	data.coins = mini(1000000000000,int(data.coins)+int(mastery.coins))
-	return {"coins":int(data.coins)-before_coins,"xp":xp,"chest":chest,"expedition":expedition,"clears":expedition_clears,"unlocks":unlocks,"medals":mastery.medals,"mastery_coins":mastery.coins}
+	return {"coins":int(data.coins)-before_coins,"xp":xp,"chest":chest,"expedition":expedition,"clears":expedition_clears,"unlocks":unlocks,"medals":mastery.medals,"mastery_coins":mastery.coins,"crystals":crystals,"scrap":scrap,"destroyed":expedition_destroyed+destroyed}
