@@ -564,7 +564,7 @@ func _run() -> void:
 	check(game.eater_view.run.running and game.eater_view.field.visible and game.eater_view.pulse_button.visible, "world eater active arena renders")
 	game.eater_view.run.mass = 12
 	game.eater_view._process(0.01)
-	check(game.eater_view.choice_box.visible and not game.eater_view.field.visible, "world eater choice screen reachable")
+	check(game.eater_view.choice_box.visible and game.eater_view.field.visible, "world eater choice screen reachable")
 	game.eater_view._choose(0)
 	check(game.eater_view.field.visible and not game.eater_view.choice_box.visible, "world eater returns to arena")
 	game.eater_view._leave()
