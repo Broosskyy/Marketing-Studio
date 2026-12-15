@@ -468,6 +468,14 @@ const GERMAN = {
 	"Kits played %d/7 • Kits victorious %d/7": "Kits gespielt %d/7 • Kits mit Sieg %d/7",
 	"Settings • V0.76": "Einstellungen • V0.76",
 	"V0.76  •  Local test  •  Purchases disabled": "V0.76 • Lokaler Test • Käufe deaktiviert",
+	"SURVIVAL": "ÜBERLEBEN",
+	"Defeat 3 bosses in Survival": "3 Bosse im Überleben besiegen",
+	"Win 5 Survival runs": "5 Überlebenssiege",
+	"Win 20 Survival runs": "20 Überlebenssiege",
+	"%d / 24 career rewards claimed": "%d / 24 Karrierebelohnungen abgeholt",
+	"Survival: %d best score • %d wins • %d/3 bosses": "Überleben: Rekord %d • %d Siege • %d/3 Bosse",
+	"Settings • V0.80": "Einstellungen • V0.80",
+	"V0.80  •  Local test  •  Purchases disabled": "V0.80 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

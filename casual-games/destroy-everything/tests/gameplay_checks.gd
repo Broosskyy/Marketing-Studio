@@ -739,7 +739,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==7, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==8, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -1436,7 +1436,7 @@ func _run() -> void:
 	challenge_save.broken=10000
 	check(game.Store.career_available(challenge_save)==2,"old destruction statistics unlock career rewards")
 	check(game.Store.claim_career(challenge_save,0) and challenge_save.coins==2500 and challenge_save.hero.crystals==1 and challenge_save.hero.scrap==10 and challenge_save.hero.xp==150 and challenge_save.hero.chests==1 and challenge_save.destroyer_pass.xp==100,"career reward exact")
-	check(not game.Store.claim_career(challenge_save,0) and not game.Store.claim_career(challenge_save,-1) and not game.Store.claim_career(challenge_save,21),"career claim duplicate and invalid ids rejected")
+	check(not game.Store.claim_career(challenge_save,0) and not game.Store.claim_career(challenge_save,-1) and not game.Store.claim_career(challenge_save,24),"career claim duplicate and invalid ids rejected")
 	check(game.Store.clean_career_claimed(challenge_save.career_claimed)==1 and game.Store.clean_career_claimed(null)==0,"career migration and persisted mask")
 	challenge_save.hero.owned=[16,16,16]
 	for record in challenge_save.eater_career.regions:
@@ -1656,6 +1656,35 @@ func _run() -> void:
 	check(game.eater_view.kit_picture.texture==game.eater_view.KIT_ART[5] and game.eater_view.kit_description.text.contains("7/7"),"kit portrait and progress")
 	for tex in game.eater_view.KIT_ART:
 		check(tex!=null and tex.get_size()==Vector2(192,192),"kit portrait texture loaded")
+	var survival_model = load("res://core/world_eater.gd").new()
+	var survival_save: Dictionary = game.Store.defaults()
+	survival_model.start_survival(1080)
+	check(survival_model.survival and survival_model.time_limit()==180.0 and survival_model.survival_wave==1,"survival starts")
+	survival_model.hp=50
+	survival_model.elapsed=30
+	survival_model._survival_tick()
+	check(survival_model.survival_wave==2 and survival_model.hp==62,"wave supplies")
+	for boss_number in range(3):
+		survival_model.actors.clear()
+		survival_model.elapsed=float(survival_model.SURVIVAL_BOSS_TIMES[boss_number])
+		survival_model._survival_tick()
+		check(survival_model.boss_spawned and survival_model.actors[-1].hp==850+250*boss_number,"survival escalating boss "+str(boss_number))
+		survival_model._kill(survival_model.actors.size()-1)
+		check(survival_model.running and not survival_model.won and survival_model.survival_bosses==boss_number+1,"survival continues after boss")
+	survival_model.elapsed=179.99
+	survival_model.tick(0.02,Vector2.ZERO)
+	check(survival_model.won and not survival_model.running,"survive full time and three bosses")
+	var survival_reward: Dictionary = survival_model.settle(survival_save)
+	check(survival_reward.crystals==6 and survival_reward.scrap==30 and survival_save.hero.chests==2 and survival_save.survival_wins==1 and survival_save.eater_wins==0,"survival reward and separate records")
+	check(survival_save.eater_career.bosses==3 and survival_model.settle(survival_save).is_empty(),"survival career recorded once")
+	survival_model.start_survival(1081)
+	survival_model.elapsed=179.99
+	survival_model.tick(0.02,Vector2.ZERO)
+	check(not survival_model.won and survival_model.settle(survival_save).crystals==0,"survival requires all bosses")
+	survival_model.start(1082)
+	check(not survival_model.survival and survival_model.time_limit()==90.0,"normal arena unchanged")
+	check(game.Store.career_values(survival_save)[21]==3 and game.Store.claim_career(survival_save,21),"survival achievement")
+	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==8,"survival selector")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

@@ -91,6 +91,9 @@ var expedition_best := 0
 var expedition_wins := 0
 var grand_best := 0
 var grand_wins := 0
+var survival_best := 0
+var survival_wins := 0
+var survival_boss_best := 0
 var choice_heading: Label
 var reactor_art: Texture2D
 var harbor_art: Texture2D
@@ -182,6 +185,7 @@ func _ready() -> void:
 	region_picker.add_item("Frost Foundry")
 	region_picker.add_item("Magma Forge")
 	region_picker.add_item("Grand Expedition • 5 arenas")
+	region_picker.add_item("Survival • 180s")
 	region_picker.item_selected.connect(_preview_region)
 	var selection_row := HBoxContainer.new()
 	selection_row.add_theme_constant_override("separation",8)
@@ -433,6 +437,9 @@ func _notice(title_text: String, subtitle_text: String, tex: Texture2D, duration
 
 func _update_scene_fx(dt: float) -> void:
 	intro_left = maxf(0.0,intro_left-dt)
+	if run.survival and not run.boss_spawned:
+		seen_boss=false
+		seen_phase=1
 	if run.boss_spawned and run.running and not seen_boss:
 		seen_boss = true
 		var art := MAGMA_BOSS_ART if run.region==4 else FROST_WARDEN_ART if run.region==3 else harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
@@ -574,7 +581,7 @@ func _build_harbor_art() -> void:
 		harbor_buildings.append(Art.texture(source))
 
 func _selected_region(index: int) -> int:
-	return -1 if index in [3,6] else index-1 if index>=4 else index
+	return -1 if index in [3,6,7] else index-1 if index>=4 else index
 
 func _preview_region(index: int) -> void:
 	if run.running:
@@ -592,7 +599,7 @@ func _preview_region(index: int) -> void:
 		contract_label.text = say("Frost Foundry: freezing vents, heat relays and the Frost Warden.","Frostgießerei: Eisfontänen, Wärmerelais und der Frostwächter.")
 	if index==5:
 		contract_label.text = say("Magma Forge: cool the vents and defeat the Magma Titan.","Magmaschmiede: Lavazonen kühlen und Magmatitan besiegen.")
-	if index not in [3,6]:
+	if index not in [3,6,7]:
 		contract_label.text += "\n"+_station_name()+" • "+_station_reward()
 	if index==3:
 		contract_label.text = say("Expedition: three bosses, one evolving build.","Expedition: drei Bosse, ein wachsender Build.")
@@ -600,6 +607,9 @@ func _preview_region(index: int) -> void:
 	elif index==6:
 		contract_label.text = say("Grand Expedition: five bosses, four supply drops. Extract after each sector.","Großexpedition: fünf Bosse, vier Nachschubstopps. Nach jedem Sektor extrahieren.")
 		stats.text = say("GRAND BEST %d • WINS %d","GROSSREKORD %d • SIEGE %d") % [grand_best,grand_wins]
+	elif index==7:
+		contract_label.text = say("Survive 180s and defeat all three bosses. Supply drops every 30s.","180s überleben und drei Bosse besiegen. Nachschub alle 30s.")
+		stats.text = say("BEST %d • WINS %d • BOSSES %d/3","REKORD %d • SIEGE %d • BOSSE %d/3") % [survival_best,survival_wins,survival_boss_best]
 	else:
 		_refresh_mastery_preview()
 	field.queue_redraw()
@@ -741,6 +751,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	region_picker.set_item_text(4,say("Frost Foundry","Frostgießerei"))
 	region_picker.set_item_text(5,say("Magma Forge","Magmaschmiede"))
 	region_picker.set_item_text(6,say("Grand Expedition • 5 arenas","Großexpedition • 5 Arenen"))
+	region_picker.set_item_text(7,say("Survival • 180s","Überleben • 180s"))
 	region_picker.show()
 	loadout_picker.show()
 	_refresh_expert()
@@ -781,7 +792,9 @@ func _start() -> void:
 		if run.extract_expedition():
 			_finish()
 		return
-	if region_picker.selected in [3,6]:
+	if region_picker.selected==7:
+		run.start_survival(int(Time.get_ticks_usec()))
+	elif region_picker.selected in [3,6]:
 		run.start_expedition(int(Time.get_ticks_usec()),region_picker.selected==6)
 	else:
 		run.start(int(Time.get_ticks_usec()),_selected_region(region_picker.selected))
@@ -961,7 +974,7 @@ func _pulse() -> void:
 	_refresh()
 
 func _refresh() -> void:
-	status.text = say("%ds • MASS %d • SCORE %d","%ds • MASSE %d • PUNKTE %d") % [ceili(Rules.LIMIT-run.elapsed),run.mass,run.score]
+	status.text = say("%ds • MASS %d • SCORE %d","%ds • MASSE %d • PUNKTE %d") % [ceili(run.time_limit()-run.elapsed),run.mass,run.score]
 	stats.text = say("Buildings %d/%d • %s","Gebäude %d/%d • %s") % [run.structures,10 if run.region==4 else 9 if run.region==3 else 8 if run.region==2 else 6,say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else (say("BOSS ACTIVE","BOSS AKTIV") if run.boss_spawned else say("GROW & SURVIVE","WACHSEN & ÜBERLEBEN"))]
 	dash_button.disabled = not run.running or run.choosing or run.dash_cd>0
 	dash_button.text = say("DASH\nREADY","SPRINT\nBEREIT") if run.dash_cd<=0 else say("DASH\n%.1fs","SPRINT\n%.1fs") % run.dash_cd
@@ -1004,6 +1017,9 @@ func _refresh() -> void:
 		status.text += " • MK %d" % (run.form+1)
 	if run.expert:
 		status.text = say("EXPERT • ","EXPERTE • ")+status.text
+	if run.survival:
+		status.text = say("WAVE %d/6 • ","WELLE %d/6 • ") % run.survival_wave+status.text
+		stats.text = say("BOSSES %d/3 • %s","BOSSE %d/3 • %s") % [run.survival_bosses,stats.text]
 	if run.expedition:
 		status.text = say("SECTOR %d/%d • ","SEKTOR %d/%d • ") % [run.region+1,run.expedition_length]+status.text
 	if run.event_left>0:
@@ -1104,7 +1120,7 @@ func _finish() -> void:
 	loadout_picker.show()
 	_refresh_expert()
 	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
-	status.text = say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
+	status.text = say("SURVIVAL COMPLETE!","ÜBERLEBEN GESCHAFFT!") if run.survival and run.won else say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
 	if not result_sent:
 		result_sent = true
 		result_image.texture = victory_art if run.won or run.extracted else defeat_art

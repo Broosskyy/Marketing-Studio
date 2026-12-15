@@ -12,6 +12,11 @@ var map_size := MAP
 var cargo_destroyed := 0
 var extracted := false
 const LIMIT = 90.0
+const SURVIVAL_LIMIT = 180.0
+const SURVIVAL_BOSS_TIMES = [45.0,90.0,135.0]
+var survival := false
+var survival_wave := 1
+var survival_bosses := 0
 const MAX_ACTORS = 100
 var rng := RandomNumberGenerator.new()
 var pos := MAP * 0.5
@@ -124,6 +129,9 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	map_size = MAGMA_MAP if region==4 else FROST_MAP if region==3 else HARBOR_MAP if region==2 else MAP
 	cargo_destroyed = 0
 	extracted = false
+	survival = false
+	survival_wave = 1
+	survival_bosses = 0
 	expedition = false
 	expedition_pending = false
 	expedition_clears = 0
@@ -287,6 +295,38 @@ func apply_loadout(id: int, profile: Dictionary) -> bool:
 			damage -= 6.0
 	return true
 
+func start_survival(seed_value: int) -> void:
+	start(seed_value,0)
+	survival = true
+
+func time_limit() -> float:
+	return SURVIVAL_LIMIT if survival else LIMIT
+
+func _survival_tick() -> void:
+	var wave := mini(6,1+int(elapsed/30.0))
+	if wave>survival_wave:
+		survival_wave=wave
+		hp=minf(100.0,hp+12.0)
+		# Replenish collectible objects without exceeding the actor budget.
+		for i in range(6):
+			var at := (pos+Vector2.from_angle(float(i)*TAU/6.0)*210.0).clamp(Vector2(50,50),map_size-Vector2(50,50))
+			add_actor(at,16.0,20.0,0,i)
+		_event(pos,120.0,5)
+	if survival_bosses<3 and not boss_spawned and elapsed>=float(SURVIVAL_BOSS_TIMES[survival_bosses]) and actors.size()<MAX_ACTORS:
+		_spawn_enemy(true)
+		var boss: Dictionary = actors[-1]
+		boss.hp=850.0+250.0*survival_bosses
+		boss.max_hp=boss.hp
+		boss_health=boss.hp
+		boss_max_health=boss.hp
+		boss_phase=1
+		boss_cycle=0
+		boss_pattern=0
+		boss_attack_cd=2.0
+		boss_warning=0.0
+		boss_recover=0.0
+		boss_spawned=true
+
 func start_expedition(seed_value: int, extended: bool = false) -> void:
 	start(seed_value,0)
 	expedition = true
@@ -353,9 +393,9 @@ func _spawn_enemy(boss: bool = false) -> void:
 	var at := pos + Vector2.from_angle(rng.randf_range(0, TAU)) * 430.0
 	at = at.clamp(Vector2(50,50), map_size - Vector2(50,50))
 	var subtype := 0 if elapsed<8.0 else rng.randi_range(0,2)
-	if not boss and elapsed>=24.0 and (region in [3,4] or expert) and rng.randf()<0.22:
+	if not boss and elapsed>=24.0 and (region in [3,4] or expert or survival) and rng.randf()<0.22:
 		subtype = 3
-	elif not boss and elapsed>=30.0 and (region>=2 or expert) and rng.randf()<0.30:
+	elif not boss and elapsed>=30.0 and (region>=2 or expert or survival) and rng.randf()<0.30:
 		subtype = 4 if rng.randf()<0.5 else 5
 	add_actor(at,52.0 if boss else (29.0 if subtype==4 else 24.0 if subtype==5 else 27.0 if subtype==2 else 23.0 if subtype==3 else 20.0),(2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0) if boss else (105.0 if subtype==4 else 65.0 if subtype==5 else 70.0 if subtype==2 else 55.0 if subtype==3 else 38.0)+elapsed*0.7,2 if boss else 1,subtype)
 
@@ -496,6 +536,13 @@ func _kill(index: int) -> void:
 			boss_health = 0.0
 			boss_warning = 0.0
 			boss_recover = 0.0
+			if survival:
+				survival_bosses += 1
+				boss_spawned=false
+				hp=minf(100.0,hp+15.0)
+				_event(pos,150.0,5)
+				_grow()
+				return
 			if expedition:
 				expedition_clears += 1
 				expedition_pending = region<expedition_length-1 and hp>0
@@ -1048,7 +1095,8 @@ func tick(delta: float, direction: Vector2) -> void:
 
 func _step(dt: float, direction: Vector2) -> void:
 	elapsed += dt
-	if elapsed >= LIMIT:
+	if elapsed >= time_limit():
+		won = survival and hp>0 and survival_bosses==3
 		running = false
 		return
 	_move_player(dt,direction)
@@ -1067,7 +1115,9 @@ func _step(dt: float, direction: Vector2) -> void:
 		combo = 0
 	_contract_tick()
 	_vault_tick()
-	if (elapsed>=45.0 or (contract_done and elapsed>=12.0)) and not boss_spawned and actors.size()<MAX_ACTORS:
+	if survival:
+		_survival_tick()
+	elif (elapsed>=45.0 or (contract_done and elapsed>=12.0)) and not boss_spawned and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		boss_spawned = true
 		boss_health = (2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0)*(1.4 if expert else 1.0)
@@ -1075,7 +1125,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	_elite_spawn_tick()
 	if spawn_cd <= 0:
 		_spawn_enemy()
-		spawn_cd = maxf(0.65, 2.4 - elapsed * 0.023)*(0.85 if expert else 1.0)
+		spawn_cd = maxf(0.48,2.1-0.25*survival_wave) if survival else maxf(0.65, 2.4 - elapsed * 0.023)*(0.85 if expert else 1.0)
 	if cooldown <= 0:
 		_attack()
 		cooldown = (0.38 if (weapon & 2)!=0 else 0.48)*(0.55 if overdrive_left>0 else 1.0)
@@ -1191,6 +1241,8 @@ func settle(data: Dictionary) -> Dictionary:
 	if running or settled or expedition_pending:
 		return {}
 	settled = true
+	if survival:
+		return _settle_survival(data)
 	if not expert:
 		data.eater_best = maxi(int(data.get("eater_best",0)),score)
 	if won and not expert:
@@ -1230,3 +1282,26 @@ func settle(data: Dictionary) -> Dictionary:
 		mastery = Career.record_region(data.eater_career,region,{"won":won,"expert":expert,"score":score,"elites":elite_kills,"stations":stations_captured})
 	data.coins = mini(1000000000000,int(data.coins)+int(mastery.coins))
 	return {"coins":int(data.coins)-before_coins,"xp":xp,"chest":chest,"bonus_chest":bonus_chest,"expedition":expedition,"clears":expedition_clears,"unlocks":unlocks,"medals":mastery.medals,"mastery_coins":mastery.coins,"crystals":crystals,"scrap":scrap,"destroyed":expedition_destroyed+destroyed}
+
+func _settle_survival(data: Dictionary) -> Dictionary:
+	data.survival_best = maxi(int(data.get("survival_best",0)),score)
+	data.survival_boss_best = maxi(int(data.get("survival_boss_best",0)),survival_bosses)
+	if won:
+		data.survival_wins = mini(1000000000,int(data.get("survival_wins",0))+1)
+	var before := int(data.coins)
+	var coins := mini(40000,score+(10000 if won else 0))
+	var xp := mini(1200,mass*3+100*survival_bosses+(250 if won else 0))
+	var crystals := 6 if won else survival_bosses
+	var scrap := 30 if won else 5*survival_bosses
+	data.coins=mini(1000000000000,before+coins)
+	Hero.earn(data.hero,xp,won)
+	if won:
+		Hero.earn(data.hero,0,true)
+	var old_crystals := int(data.hero.crystals)
+	var old_scrap := int(data.hero.scrap)
+	Hero.add_crystals(data.hero,crystals)
+	Hero.add_scrap(data.hero,scrap)
+	Pass.earn(data.destroyer_pass,mini(350,mass+50*survival_bosses+(100 if won else 0)))
+	data.eater_career=Career.clean(data.get("eater_career",{}))
+	var unlocks := Career.record(data.eater_career,{"bosses":survival_bosses,"elites":elite_kills,"stations":stations_captured,"best_mass":mass,"kit":loadout,"won":won})
+	return {"coins":int(data.coins)-before,"xp":xp,"chest":won,"bonus_chest":won,"expedition":false,"clears":survival_bosses,"unlocks":unlocks,"medals":[],"mastery_coins":0,"crystals":int(data.hero.crystals)-old_crystals,"scrap":int(data.hero.scrap)-old_scrap,"destroyed":destroyed}
