@@ -1431,21 +1431,21 @@ func _run() -> void:
 	var magma_profile: Dictionary = career_rules.defaults()
 	career_rules.record_region(magma_profile,4,{"won":true,"score":4000})
 	check(career_rules.expert_unlocked(magma_profile,4) and game.eater_view._selected_region(5)==4,"magma records and picker")
-	var career_save: Dictionary = game.Store.defaults()
-	check(game.Store.career_available(career_save)==0 and not game.Store.claim_career(career_save,0),"career starts locked")
-	career_save.broken=10000
-	check(game.Store.career_available(career_save)==2,"old destruction statistics unlock career rewards")
-	check(game.Store.claim_career(career_save,0) and career_save.coins==2500 and career_save.hero.crystals==1 and career_save.hero.scrap==10 and career_save.hero.xp==150 and career_save.hero.chests==1 and career_save.destroyer_pass.xp==100,"career reward exact")
-	check(not game.Store.claim_career(career_save,0) and not game.Store.claim_career(career_save,-1) and not game.Store.claim_career(career_save,12),"career claim duplicate and invalid ids rejected")
-	check(game.Store.clean_career_claimed(career_save.career_claimed)==1 and game.Store.clean_career_claimed(null)==0,"career migration and persisted mask")
-	career_save.hero.owned=[16,16,16]
-	for record in career_save.eater_career.regions:
+	var challenge_save: Dictionary = game.Store.defaults()
+	check(game.Store.career_available(challenge_save)==0 and not game.Store.claim_career(challenge_save,0),"career starts locked")
+	challenge_save.broken=10000
+	check(game.Store.career_available(challenge_save)==2,"old destruction statistics unlock career rewards")
+	check(game.Store.claim_career(challenge_save,0) and challenge_save.coins==2500 and challenge_save.hero.crystals==1 and challenge_save.hero.scrap==10 and challenge_save.hero.xp==150 and challenge_save.hero.chests==1 and challenge_save.destroyer_pass.xp==100,"career reward exact")
+	check(not game.Store.claim_career(challenge_save,0) and not game.Store.claim_career(challenge_save,-1) and not game.Store.claim_career(challenge_save,12),"career claim duplicate and invalid ids rejected")
+	check(game.Store.clean_career_claimed(challenge_save.career_claimed)==1 and game.Store.clean_career_claimed(null)==0,"career migration and persisted mask")
+	challenge_save.hero.owned=[16,16,16]
+	for record in challenge_save.eater_career.regions:
 		record.wins=1
 		record.expert_wins=1
 		record.elites=2
 		record.stations=3
-	check(game.Store.career_values(career_save)[10]==20 and game.Store.career_values(career_save)[11]==3,"all five arenas and mythic collection counted")
-	game.data=career_save
+	check(game.Store.career_values(challenge_save)[10]==20 and game.Store.career_values(challenge_save)[11]==3,"all five arenas and mythic collection counted")
+	game.data=challenge_save
 	game.career_page=0
 	game._refresh_career()
 	check(game.career_rows.get_child_count()==3 and game.career_previous.disabled,"career UI paginated")
