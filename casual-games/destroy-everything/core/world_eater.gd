@@ -12,6 +12,9 @@ var map_size := MAP
 var cargo_destroyed := 0
 var extracted := false
 const LIMIT = 90.0
+# Pacing: the boss arrives after the player has seen forms and upgrades.
+const BOSS_TIME = 55.0
+const BOSS_TIME_CONTRACT = 38.0
 const SURVIVAL_LIMIT = 180.0
 const SURVIVAL_BOSS_TIMES = [45.0,90.0,135.0]
 var survival := false
@@ -57,6 +60,12 @@ var expedition_time := 0.0
 var expedition_elites := 0
 var expedition_stations := 0
 var expedition_destroyed := 0
+# Endless: sectors chain forever. Each sector cycles the five regions, the map grows,
+# threats scale up and the player keeps growing past the normal size cap.
+var endless := false
+var endless_depth := 0
+var pending_scale := 1.0
+var threat := 1.0
 var loadout := 0
 var loadout_applied := false
 var expert := false
@@ -119,6 +128,15 @@ var running := false
 var won := false
 var boss_spawned := false
 var settled := false
+# One second chance per run (offered after an opt-in rewarded ad; declining loses nothing).
+var revive_available := true
+var revive_offer := false
+# Permanent workshop levels bought with coins between runs.
+const WORKSHOP_NAMES = ["Weapon core • +5% damage", "Servo motors • +3% speed", "Reactor core • +8 start energy", "Salvage scanner • +6% coins"]
+const WORKSHOP_NAMES_DE = ["Waffenkern • +5% Schaden", "Servomotoren • +3% Tempo", "Reaktorkern • +8 Startenergie", "Bergungsscanner • +6% Münzen"]
+const WORKSHOP_MAX = 10
+var coin_bonus := 0.0
+var workshop_applied := false
 var actors: Array[Dictionary] = []
 var events: Array[Dictionary] = []
 const UPGRADES = ["Plasma spread", "Chain lightning", "Heavy rounds", "Repair +40 HP", "Turbo engine", "Pulse recharge"]
@@ -126,7 +144,7 @@ const UPGRADES = ["Plasma spread", "Chain lightning", "Heavy rounds", "Repair +4
 func start(seed_value: int, region_id: int = 0) -> void:
 	rng.seed = seed_value
 	region = clampi(region_id,0,4)
-	map_size = MAGMA_MAP if region==4 else FROST_MAP if region==3 else HARBOR_MAP if region==2 else MAP
+	map_size = (MAGMA_MAP if region==4 else FROST_MAP if region==3 else HARBOR_MAP if region==2 else MAP)*pending_scale
 	cargo_destroyed = 0
 	extracted = false
 	survival = false
@@ -140,8 +158,15 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	expedition_elites = 0
 	expedition_stations = 0
 	expedition_destroyed = 0
+	endless = false
+	endless_depth = 0
+	threat = 1.0
 	loadout = 0
 	loadout_applied = false
+	revive_available = true
+	revive_offer = false
+	coin_bonus = 0.0
+	workshop_applied = false
 	expert = false
 	repair_used = 0
 	repair_pads.clear()
@@ -229,7 +254,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	settled = false
 	actors.clear()
 	events.clear()
-	for i in range(76 if region==4 else 78 if region==3 else 72 if region==2 else 60):
+	for i in range(roundi((76 if region==4 else 78 if region==3 else 72 if region==2 else 60)*pending_scale*pending_scale)):
 		var at := Vector2(rng.randf_range(70, map_size.x - 70), rng.randf_range(70, map_size.y - 70))
 		if at.distance_to(pos) < 120:
 			at.x = 100
@@ -332,15 +357,36 @@ func start_expedition(seed_value: int, extended: bool = false) -> void:
 	expedition = true
 	expedition_length = 5 if extended else 3
 
+func start_endless(seed_value: int) -> void:
+	start(seed_value,0)
+	expedition = true
+	endless = true
+	endless_depth = 0
+	expedition_length = 1000000
+
+static func endless_scale(depth: int) -> float:
+	return 1.0+0.12*float(mini(depth,12))
+
+static func endless_threat(depth: int) -> float:
+	return 1.0+0.55*float(depth)+0.09*float(depth*depth)
+
 func advance_expedition(choice: int) -> bool:
-	if not expedition or not expedition_pending or running or settled or hp<=0 or region>=expedition_length-1 or choice<0 or choice>2:
+	if not expedition or not expedition_pending or running or settled or hp<=0 or (region>=expedition_length-1 and not endless) or choice<0 or choice>2:
 		return false
 	# Carry the entire earned build to the next arena. Reset local threats and mission clocks.
 	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions,"pulse_evolved":pulse_evolved,"dash_evolved":dash_evolved}
 	var seed_value := rng.randi()
-	var next_region := region+1
+	var was_endless := endless
+	var depth := endless_depth+1
+	var next_region := depth%5 if was_endless else region+1
+	pending_scale = endless_scale(depth) if was_endless else 1.0
 	start(seed_value,next_region)
+	pending_scale = 1.0
 	expedition = true
+	if was_endless:
+		endless = true
+		endless_depth = depth
+		threat = endless_threat(depth)
 	expedition_clears = int(carry.clears)
 	expedition_length = int(carry.length)
 	expedition_time = float(carry.time)
@@ -368,8 +414,15 @@ func advance_expedition(choice: int) -> bool:
 		0: hp = minf(100.0,hp+40.0)
 		1: damage += 12.0
 		2: speed += 38.0
+	if endless:
+		# Sector evolution: bigger frame, more power, so growth stays visible forever.
+		damage *= 1.12
+		radius = minf(_radius_cap(),radius*1.08)
 	_event(pos,140.0,5)
 	return true
+
+func _radius_cap() -> float:
+	return 110.0+18.0*float(endless_depth) if endless else 110.0
 
 func extract_expedition() -> bool:
 	if not expedition_pending or running or settled or hp<=0:
@@ -398,6 +451,8 @@ func _spawn_enemy(boss: bool = false) -> void:
 	elif not boss and elapsed>=30.0 and (region>=2 or expert or survival) and rng.randf()<0.30:
 		subtype = 4 if rng.randf()<0.5 else 5
 	add_actor(at,52.0 if boss else (29.0 if subtype==4 else 24.0 if subtype==5 else 27.0 if subtype==2 else 23.0 if subtype==3 else 20.0),(2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0) if boss else (105.0 if subtype==4 else 65.0 if subtype==5 else 70.0 if subtype==2 else 55.0 if subtype==3 else 38.0)+elapsed*0.7,2 if boss else 1,subtype)
+	if threat>1.0 and not actors.is_empty():
+		actors[actors.size()-1].hp = float(actors[actors.size()-1].hp)*threat
 
 func _elite_spawn_tick() -> void:
 	if elapsed<elite_next or elite_spawned>=ELITE_LIMIT or boss_spawned or actors.size()>=MAX_ACTORS-1:
@@ -545,13 +600,13 @@ func _kill(index: int) -> void:
 				return
 			if expedition:
 				expedition_clears += 1
-				expedition_pending = region<expedition_length-1 and hp>0
+				expedition_pending = (endless or region<expedition_length-1) and hp>0
 			won = not expedition or (region==expedition_length-1 and expedition_clears==expedition_length)
 			running = false
 	_grow()
 
 func _grow() -> void:
-	radius = minf(110.0,25.0+sqrt(float(mass))*4.2)
+	radius = maxf(radius if endless else 0.0,minf(_radius_cap(),25.0+sqrt(float(mass))*4.2))
 	while form<FORM_THRESHOLDS.size() and mass>=int(FORM_THRESHOLDS[form]):
 		form += 1
 		damage += 8.0
@@ -1088,7 +1143,7 @@ func pulse() -> bool:
 func tick(delta: float, direction: Vector2) -> void:
 	# Bounded substeps preserve movement, cooldowns and collisions on slower devices.
 	var remaining := clampf(delta,0.0,0.25)
-	while remaining>0.00001 and running and not choosing:
+	while remaining>0.00001 and running and not choosing and not revive_offer:
 		var step := minf(remaining,0.05)
 		_step(step,direction)
 		remaining -= step
@@ -1117,15 +1172,15 @@ func _step(dt: float, direction: Vector2) -> void:
 	_vault_tick()
 	if survival:
 		_survival_tick()
-	elif (elapsed>=45.0 or (contract_done and elapsed>=12.0)) and not boss_spawned and actors.size()<MAX_ACTORS:
+	elif (elapsed>=BOSS_TIME or (contract_done and elapsed>=BOSS_TIME_CONTRACT)) and not boss_spawned and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		boss_spawned = true
-		boss_health = (2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0)*(1.4 if expert else 1.0)
+		boss_health = (2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0)*(1.4 if expert else 1.0)*threat
 		boss_max_health = boss_health
 	_elite_spawn_tick()
 	if spawn_cd <= 0:
 		_spawn_enemy()
-		spawn_cd = maxf(0.48,2.1-0.25*survival_wave) if survival else maxf(0.65, 2.4 - elapsed * 0.023)*(0.85 if expert else 1.0)
+		spawn_cd = maxf(0.48,2.1-0.25*survival_wave) if survival else maxf(0.65, 2.4 - elapsed * 0.023)*(0.85 if expert else 1.0)/(1.0+0.1*float(endless_depth) if endless else 1.0)
 	if cooldown <= 0:
 		_attack()
 		cooldown = (0.38 if (weapon & 2)!=0 else 0.48)*(0.55 if overdrive_left>0 else 1.0)
@@ -1160,6 +1215,9 @@ func _step(dt: float, direction: Vector2) -> void:
 		if float(actors[i].hp) <= 0:
 			_kill(i)
 	if hp <= 0:
+		if revive_available and not survival:
+			revive_offer = true
+			return
 		won = false
 		expedition_pending = false
 		running = false
@@ -1231,6 +1289,45 @@ func choose(index: int) -> bool:
 	choosing = false
 	return true
 
+func revive() -> bool:
+	if not revive_offer:
+		return false
+	revive_offer = false
+	revive_available = false
+	hp = 70.0
+	energy = 100
+	# Shove nearby enemies away and give a short dash of invulnerability-like breathing room.
+	for a in actors:
+		if int(a.kind)==1:
+			var away: Vector2 = Vector2(a.p)-pos
+			a.p = (pos+away.normalized()*maxf(away.length(),320.0)).clamp(Vector2(40,40),map_size-Vector2(40,40))
+	_event(pos,220,2,Vector2.ZERO,"pulse")
+	return true
+
+func decline_revive() -> void:
+	if not revive_offer:
+		return
+	revive_offer = false
+	revive_available = false
+	won = false
+	expedition_pending = false
+	running = false
+
+static func workshop_cost(level: int) -> int:
+	return roundi(1500.0*pow(1.6,level))
+
+func apply_workshop(levels: Array) -> void:
+	if not running or elapsed>0.0 or workshop_applied:
+		return
+	workshop_applied = true
+	var lv: Array[int] = []
+	for i in range(4):
+		lv.append(clampi(int(levels[i]) if i<levels.size() else 0,0,WORKSHOP_MAX))
+	damage *= 1.0+0.05*float(lv[0])
+	speed *= 1.0+0.03*float(lv[1])
+	energy = mini(100,energy+8*lv[2])
+	coin_bonus = 0.06*float(lv[3])
+
 func cancel() -> void:
 	expedition_pending = false
 	running = false
@@ -1248,18 +1345,24 @@ func settle(data: Dictionary) -> Dictionary:
 	if won and not expert:
 		data.eater_wins = mini(1000000000,int(data.get("eater_wins",0))+1)
 	var extended := expedition and expedition_length==5
-	if expedition:
+	if endless:
+		data.eater_endless_best = maxi(int(data.get("eater_endless_best",0)),expedition_clears)
+		data.eater_endless_score = maxi(int(data.get("eater_endless_score",0)),score)
+	elif expedition:
 		var best_key := "eater_grand_best" if extended else "eater_expedition_best"
 		var wins_key := "eater_grand_wins" if extended else "eater_expedition_wins"
 		data[best_key] = maxi(int(data.get(best_key,0)),score)
 		if won:
 			data[wins_key] = mini(1000000000,int(data.get(wins_key,0))+1)
-	var chest := won or (expedition and extracted)
+	var chest := won or (expedition and extracted) or (endless and expedition_clears>0)
 	var coins := mini(50000 if extended else 30000 if expedition else 10000,score+(8500 if extended and won else 4500 if expedition and won else 1500 if won else 0))
+	if endless:
+		coins = mini(20000+12000*expedition_clears,score+2500*expedition_clears)
 	var xp := mini(1500 if extended else 900 if expedition else 350,mass*3+(500 if extended and won else 300 if expedition and won else 100 if won else 0))
 	if expert:
 		coins = mini(13000,roundi(coins*1.3))
 		xp = mini(455,roundi(xp*1.3))
+	coins = roundi(coins*(1.0+coin_bonus))
 	var before_coins := int(data.coins)
 	data.coins = mini(1000000000000,before_coins+coins)
 	Hero.earn(data.hero,xp,chest)

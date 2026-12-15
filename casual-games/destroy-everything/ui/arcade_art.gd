@@ -57,16 +57,21 @@ static func texture(source: String) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 static func panel(fill: Color, edge: Color, radius: int = 16, depth: int = 0) -> StyleBoxFlat:
+	# Calm cards: muted edge, soft shadow, generous rounding (see world_eater_skin.gd).
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
-	style.border_color = edge
-	style.set_corner_radius_all(radius)
+	style.border_color = edge.lerp(fill,0.45)
+	style.set_corner_radius_all(maxi(radius,14))
 	style.set_border_width_all(2)
-	style.border_width_bottom = 2 + depth
-	style.content_margin_left = 10
-	style.content_margin_right = 10
-	style.content_margin_top = 6
-	style.content_margin_bottom = 6
+	style.border_width_bottom = 2 + mini(depth,3)
+	style.anti_aliasing = true
+	style.shadow_color = Color(0,0,0,0.3)
+	style.shadow_size = 4
+	style.shadow_offset = Vector2(0,3)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
 	return style
 
 static func action(button: Button, accent: Color) -> void:
@@ -75,5 +80,21 @@ static func action(button: Button, accent: Color) -> void:
 	button.add_theme_color_override("font_disabled_color", Color("#a2afc2"))
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
 	button.add_theme_color_override("font_pressed_color", Color.WHITE)
-	button.add_theme_constant_override("outline_size", 3)
-	button.add_theme_color_override("font_outline_color", Color("#172338"))
+	button.add_theme_constant_override("outline_size", 5)
+	button.add_theme_color_override("font_outline_color", Color(0,0,0,0.38))
+	button.add_theme_constant_override("h_separation", 10)
+	_add_press_juice(button)
+
+# Tactile feedback: buttons squash slightly on press and spring back on release.
+static func _add_press_juice(button: Button) -> void:
+	if button.has_meta("juice"):
+		return
+	button.set_meta("juice", true)
+	button.button_down.connect(func() -> void:
+		button.pivot_offset = button.size * 0.5
+		var tw := button.create_tween()
+		tw.tween_property(button, "scale", Vector2(0.94, 0.94), 0.05))
+	button.button_up.connect(func() -> void:
+		button.pivot_offset = button.size * 0.5
+		var tw := button.create_tween()
+		tw.tween_property(button, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))

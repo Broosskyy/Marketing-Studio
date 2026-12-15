@@ -12,7 +12,7 @@ const MAX_COINS = 1000000000000
 
 static func defaults() -> Dictionary:
 	return {"version": 1, "coins": 0, "power": 1, "auto": 0, "stage": 1,
-		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "daily_rush_day":-1, "daily_rush_claimed":false, "daily_rush_best":0, "daily_rush_lifetime_best":0, "daily_rush_wins":0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "survival_best":0,"survival_wins":0,"survival_boss_best":0,"effects": true, "sound": true,
+		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "daily_rush_day":-1, "daily_rush_claimed":false, "daily_rush_best":0, "daily_rush_lifetime_best":0, "daily_rush_wins":0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_workshop": [0,0,0,0], "eater_endless_best": 0, "eater_endless_score": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "survival_best":0,"survival_wins":0,"survival_boss_best":0,"effects": true, "sound": true,
 		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0}
 
 static func _read(path: String) -> Dictionary:
@@ -24,12 +24,18 @@ static func _read(path: String) -> Dictionary:
 	if parsed.get("version", 0) != 1:
 		return {}
 	var data = defaults()
-	for key in ["coins", "power", "auto", "stage", "broken", "best_combo", "prestige", "last_seen", "rush_best", "rush_wins", "daily_rush_best", "daily_rush_lifetime_best", "daily_rush_wins", "boss_rush_best", "boss_rush_wins", "eater_best", "eater_wins", "eater_expedition_best", "eater_expedition_wins", "eater_grand_best", "eater_grand_wins","survival_best","survival_wins","survival_boss_best"]:
+	for key in ["coins", "power", "auto", "stage", "broken", "best_combo", "prestige", "last_seen", "rush_best", "rush_wins", "daily_rush_best", "daily_rush_lifetime_best", "daily_rush_wins", "boss_rush_best", "boss_rush_wins", "eater_best", "eater_wins", "eater_expedition_best", "eater_expedition_wins", "eater_grand_best", "eater_grand_wins", "eater_endless_best", "eater_endless_score","survival_best","survival_wins","survival_boss_best"]:
 		var value: Variant = parsed.get(key, data[key])
 		if value is int or value is float:
 			if is_finite(float(value)):
 				data[key] = int(clampf(float(value), 0.0, float(MAX_COINS)))
 	data.survival_boss_best=clampi(int(data.survival_boss_best),0,3)
+	var workshop: Variant = parsed.get("eater_workshop", [])
+	data.eater_workshop = [0,0,0,0]
+	if workshop is Array:
+		for i in range(mini(4,workshop.size())):
+			if workshop[i] is int or workshop[i] is float:
+				data.eater_workshop[i] = clampi(int(workshop[i]),0,10)
 	data.power = clampi(data.power, 1, 200)
 	data.auto = clampi(data.auto, 0, 100)
 	data.stage = clampi(data.stage, 1, 1000)

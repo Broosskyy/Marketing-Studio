@@ -547,7 +547,7 @@ func _run() -> void:
 	eater.tick(0.05,Vector2.RIGHT)
 	check(eater.elapsed == eater_time and eater.choose(0), "upgrade pauses time and resumes")
 	eater.actors.clear()
-	eater.elapsed = 45
+	eater.elapsed = eater.BOSS_TIME
 	eater.tick(0.05,Vector2.ZERO)
 	check(eater.boss_spawned and eater.actors.size() > 0, "boss spawns")
 	eater.running = false
@@ -564,7 +564,7 @@ func _run() -> void:
 	check(game.eater_view.run.running and game.eater_view.field.visible and game.eater_view.pulse_button.visible, "world eater active arena renders")
 	game.eater_view.run.mass = 12
 	game.eater_view._process(0.01)
-	check(game.eater_view.choice_box.visible and not game.eater_view.field.visible, "world eater choice screen reachable")
+	check(game.eater_view.choice_box.visible and game.eater_view.field.visible, "world eater choice screen reachable")
 	game.eater_view._choose(0)
 	check(game.eater_view.field.visible and not game.eater_view.choice_box.visible, "world eater returns to arena")
 	game.eater_view._leave()
@@ -603,10 +603,11 @@ func _run() -> void:
 	action_run.contract = 0
 	action_run.structures = 3
 	action_run.hp = 60
-	action_run.elapsed = 12
+	action_run.elapsed = action_run.BOSS_TIME_CONTRACT
 	action_run.tick(0.01,Vector2.ZERO)
 	check(action_run.contract_done and action_run.boss_spawned and action_run.hp == 80, "contract summons early boss and heals")
 	action_run.actors.clear()
+	action_run.vault_spawned = false
 	action_run.elapsed = 15
 	action_run._vault_tick()
 	check(action_run.vault_spawned and action_run.actors.size()==1 and action_run.actors[0].kind==4, "timed vault appears")
@@ -739,7 +740,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==8, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==9, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -824,7 +825,7 @@ func _run() -> void:
 	check(atlas_skin.art("button_blue")!=null, "generated blank button imported")
 	check(atlas_skin.art("dash_icon")!=null and atlas_skin.art("pulse_icon")!=null and atlas_skin.art("overdrive_icon")!=null and atlas_skin.art("nav_home")!=null, "generated combat and navigation icons imported")
 	check(game.eater_view.dash_button.icon!=null and game.eater_view.pulse_button.icon!=null and game.eater_view.overdrive_button.icon!=null, "new art assigned to actual combat buttons")
-	check(game.eater_view.dash_button.get_theme_stylebox("normal") is StyleBoxTexture and game.eater_view.dash_button.get_theme_stylebox("disabled") is StyleBoxTexture, "nine-slice interactive button states")
+	check(game.eater_view.dash_button.get_theme_stylebox("normal") is StyleBoxFlat and game.eater_view.dash_button.get_theme_stylebox("pressed").border_width_bottom < game.eater_view.dash_button.get_theme_stylebox("normal").border_width_bottom, "slab button press states")
 	check(game.eater_view.props.size()==12 and game.eater_view.reactor_props.size()==12 and game.eater_view.harbor_props.size()==12, "asset kit mapping preserves object IDs and fallbacks")
 	check(atlas_skin.art("nonexistent_test_asset",game.eater_view.player_art)==game.eater_view.player_art, "missing optional art uses existing fallback")
 	check(atlas_skin.art("player_mk1")==game.eater_view.player_art and atlas_skin.art("colossus")==game.eater_view.boss_art and atlas_skin.art("sentinel")==game.eater_view.reactor_art and atlas_skin.art("leviathan")==game.eater_view.harbor_art, "generated player and all three boss sprites assigned")
@@ -857,14 +858,14 @@ func _run() -> void:
 		if ui_texture is AtlasTexture:
 			check(Rect2(Vector2.ZERO,ui_texture.atlas.get_size()).encloses(ui_texture.region), "UI and VFX crop bounds "+ui_name)
 	check(game.eater_view.fx_art.size()==20 and game.eater_view.fx_art["plasma"]==atlas_skin.art("plasma"), "combat texture bank loaded")
-	check(game.eater_view.health.get_theme_stylebox("fill") is StyleBoxTexture and game.eater_view.energy_bar.get_theme_stylebox("fill") is StyleBoxTexture and game.eater_view.boss_bar.get_theme_stylebox("fill") is StyleBoxTexture, "generated dynamic bar fills")
+	check(game.eater_view.health.get_theme_stylebox("fill") is StyleBoxFlat and game.eater_view.energy_bar.get_theme_stylebox("fill") is StyleBoxFlat and game.eater_view.boss_bar.get_theme_stylebox("fill") is StyleBoxFlat, "styled dynamic bar fills")
 	game.eater_view.run.hp=47
 	game.eater_view.run.energy=23
 	game.eater_view._refresh()
 	check(game.eater_view.health.value==47 and game.eater_view.energy_bar.value==23, "live meters remain tied to model")
 	check(game.eater_view.victory_art==atlas_skin.art("victory_banner") and game.eater_view.defeat_art==atlas_skin.art("defeat_banner"), "result artwork assigned")
 	check(game.chest_art[0]==atlas_skin.art("chest_common") and game.chest_art[1]==atlas_skin.art("chest_rare"), "generated reward chest artwork assigned")
-	check(game.menu_layer is ScrollContainer and game.menu_nav.get_child_count()==8,"scrollable main menu contains all eight navigation destinations")
+	check(game.menu_layer is ScrollContainer and game.menu_nav.get_child_count()==7,"scrollable main menu contains all seven secondary destinations (online sits next to PLAY)")
 	check(game.menu_panel.custom_minimum_size.x<=1120,"main menu panel bounded on wide screens")
 	game._open_eater()
 	game.eater_view._start()
@@ -1684,7 +1685,7 @@ func _run() -> void:
 	survival_model.start(1082)
 	check(not survival_model.survival and survival_model.time_limit()==90.0,"normal arena unchanged")
 	check(game.Store.career_values(survival_save)[21]==3 and game.Store.claim_career(survival_save,21),"survival achievement")
-	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==8,"survival selector")
+	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==9 and game.eater_view._selected_region(8)==-1,"survival and endless selectors")
 	var reward_center_save: Dictionary = game.Store.defaults()
 	var day_center := 21000
 	game.Store.daily_sync(reward_center_save,day_center)
@@ -1734,6 +1735,121 @@ func _run() -> void:
 	check(game.online_view.arena_hold.get("attack",false),"arena touch input")
 	game.online_view._select_page(0)
 	check(game.online_view.arena_hold.is_empty(),"arena controls reset on page switch")
+	check(game.online_view.arena_pulse.max_value==7 and game.online_view.arena_dash.max_value==3,"arena ability HUD")
+	game.online_view.arena_field.update_state({"id":44,"status":"active","players":[{"id":1,"x":100,"y":200,"hp":100}]})
+	check(game.online_view.arena_field.display_positions[1]==Vector2(100,200),"arena interpolation starts at server position")
+	game.online_view.arena_field.update_state({"id":45,"players":[]})
+	check(game.online_view.arena_field.display_positions.is_empty(),"arena interpolation clears on room change")
+	# V1.06 revive, workshop and double reward.
+	var second = load("res://core/world_eater.gd").new()
+	second.start(901)
+	second.hp = 0
+	second.tick(0.05,Vector2.ZERO)
+	check(second.running and second.revive_offer, "death offers one revive instead of ending")
+	var revive_pause: float = second.elapsed
+	second.tick(0.5,Vector2.RIGHT)
+	check(second.elapsed==revive_pause, "revive offer pauses the run")
+	check(second.revive() and second.hp==70.0 and not second.revive_offer and not second.revive_available, "revive restores health once")
+	second.hp = 0
+	second.tick(0.05,Vector2.ZERO)
+	check(not second.running and not second.revive_offer, "second death ends the run")
+	var declined = load("res://core/world_eater.gd").new()
+	declined.start(902)
+	declined.hp = 0
+	declined.tick(0.05,Vector2.ZERO)
+	declined.decline_revive()
+	check(not declined.running and not declined.won, "declining revive ends the run without penalty")
+	var shop_run = load("res://core/world_eater.gd").new()
+	shop_run.start(903)
+	var base_damage: float = shop_run.damage
+	var base_speed: float = shop_run.speed
+	shop_run.apply_workshop([2,10,5,3])
+	check(is_equal_approx(shop_run.damage,base_damage*1.1) and is_equal_approx(shop_run.speed,base_speed*1.3) and shop_run.energy==40 and is_equal_approx(shop_run.coin_bonus,0.18), "workshop levels apply at run start")
+	shop_run.apply_workshop([99,99,99,99])
+	check(is_equal_approx(shop_run.damage,base_damage*1.1), "workshop cannot be reapplied")
+	check(shop_run.workshop_cost(0)==1500 and shop_run.workshop_cost(1)==2400, "workshop cost curve")
+	var bonus_data: Dictionary = load("res://core/progress_store.gd").defaults()
+	var plain_data: Dictionary = bonus_data.duplicate(true)
+	var bonus_run = load("res://core/world_eater.gd").new()
+	bonus_run.start(904)
+	bonus_run.apply_workshop([0,0,0,10])
+	bonus_run.score = 5000
+	bonus_run.cancel()
+	bonus_run.settled = false
+	var plain_run = load("res://core/world_eater.gd").new()
+	plain_run.start(904)
+	plain_run.score = 5000
+	plain_run.cancel()
+	plain_run.settled = false
+	var with_bonus: int = int(bonus_run.settle(bonus_data).get("coins",0))
+	var without_bonus: int = int(plain_run.settle(plain_data).get("coins",0))
+	check(with_bonus==roundi(without_bonus*1.6), "salvage scanner raises coin reward")
+	game.data.coins = 1500
+	game.data.eater_workshop = [0,0,0,0]
+	game._open_workshop()
+	game._buy_workshop(0)
+	check(int(game.data.eater_workshop[0])==1 and int(game.data.coins)==0 and game.eater_view.workshop_levels[0]==1, "buying a workshop level spends coins")
+	game._buy_workshop(0)
+	check(int(game.data.eater_workshop[0])==1, "workshop purchase requires coins")
+	game.workshop_dialog.hide()
+	game.last_eater_coins = 700
+	var coins_before: int = int(game.data.coins)
+	game._grant_eater_double()
+	game._grant_eater_double()
+	check(int(game.data.coins)==coins_before+700, "double reward grants exactly once")
+	game._open_eater()
+	game.eater_view.reduced = false
+	game.eater_view._start()
+	game.eater_view.run.won = true
+	game.eater_view.run.running = false
+	game.eater_view._process(0.1)
+	check(not game.eater_view.result_card.visible and game.eater_view.outro_left>0.0, "boss win plays slow-motion outro first")
+	for i in range(20):
+		if game.eater_view.is_processing():
+			game.eater_view._process(0.1)
+	check(game.eater_view.result_card.visible and not game.eater_view.is_processing(), "outro ends in result screen")
+	game.eater_view._leave()
+	game.eater_view.wins = 0
+	game.eater_view.best = 0
+	game.eater_view.region_picker.selected = 0
+	game.eater_view._start()
+	game.eater_view.run.elapsed = 7.0
+	game.eater_view._coach()
+	check(game.eater_view.coaching and game.eater_view.coach_step==1 and game.eater_view.dash_button.modulate!=Color.WHITE, "first run coaches dash with glowing button")
+	game.eater_view.wins = 3
+	game.eater_view._start()
+	check(not game.eater_view.coaching, "experienced players get no coaching")
+	game.eater_view._leave()
+	game._open_eater()
+	game.eater_view._start()
+	game.eater_view._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var frozen: float = game.eater_view.run.elapsed
+	check(game.eater_view.paused_run and not game.eater_view.is_processing() and game.eater_view.start_button.visible, "leaving the app pauses a live run")
+	game.eater_view._start()
+	check(not game.eater_view.paused_run and game.eater_view.is_processing() and game.eater_view.run.elapsed==frozen and game.eater_view.run.running, "resume continues the same run")
+	game.eater_view._leave()
+	var deep = load("res://core/world_eater.gd").new()
+	deep.start_endless(77)
+	deep.expedition_clears = 1
+	deep.expedition_pending = true
+	deep.running = false
+	var small_map: Vector2 = deep.map_size
+	var start_radius: float = deep.radius
+	check(deep.advance_expedition(1) and deep.endless and deep.endless_depth==1 and deep.region==1, "endless advances to next region")
+	check(deep.map_size.x>small_map.x and deep.threat>1.0 and deep.radius>=start_radius, "endless sector grows map, threat and player")
+	for i in range(6):
+		deep.expedition_pending = true
+		deep.running = false
+		deep.advance_expedition(0)
+	check(deep.endless_depth==7 and deep.region==2 and deep.expedition, "endless cycles regions past the last arena")
+	deep.expedition_pending = true
+	deep.running = false
+	check(deep.extract_expedition() and deep.extracted, "endless can bank loot after a sector")
+	var endless_data: Dictionary = load("res://core/progress_store.gd").defaults()
+	deep.expedition_clears = 7
+	deep.score = 90000
+	var endless_reward: Dictionary = deep.settle(endless_data)
+	check(int(endless_data.eater_endless_best)==7 and int(endless_reward.coins)==mini(20000+12000*7,90000+2500*7) and endless_reward.chest, "endless records best sector and scales rewards")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

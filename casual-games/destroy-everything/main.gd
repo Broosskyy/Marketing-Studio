@@ -104,6 +104,10 @@ var hero_button: Button
 var hero_art: Texture2D
 const Art = preload("res://ui/arcade_art.gd")
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
+const EaterRules = preload("res://core/world_eater.gd")
+var workshop_dialog: AcceptDialog
+var workshop_rows: VBoxContainer
+var last_eater_coins := 0
 const Tile = preload("res://ui/object_tile.gd")
 const Localization = preload("res://ui/localization.gd")
 const DAILY_LABELS = ["Smash 30 objects", "Clear 3 stages", "Use 3 special attacks"]
@@ -233,6 +237,8 @@ var impact_players: Array[AudioStreamPlayer] = []
 var impact_cursor := 0
 
 func _ready() -> void:
+	get_tree().set_quit_on_go_back(false)
+	AtlasSkin.install_font()
 	data = Store.load_state()
 	Hero.record_stage(data.hero, int(data.stage))
 	hero_art = Art.texture('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 160 160"><defs><linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#fff5a6"/><stop offset=".35" stop-color="#ffbf3e"/><stop offset="1" stop-color="#a96015"/></linearGradient><linearGradient id="metal" x2=".8" y2="1"><stop stop-color="#b9ddf9"/><stop offset=".35" stop-color="#527aa2"/><stop offset="1" stop-color="#1b2b48"/></linearGradient><radialGradient id="glow"><stop stop-color="#36c8ff" stop-opacity=".45"/><stop offset="1" stop-color="#36c8ff" stop-opacity="0"/></radialGradient></defs><circle cx="80" cy="79" r="77" fill="url(#glow)"/><ellipse cx="80" cy="150" rx="54" ry="7" fill="#121d32"/><g stroke="#17243a" stroke-width="3" stroke-linejoin="round"><path d="M56 108 50 145h26l6-33 7 33h26l-8-37Z" fill="url(#metal)"/><path d="M48 139h29v13H43Z M89 139h28l6 13H89Z" fill="#324b69"/><path d="m43 66-17 8-11 38 16 15 18-21 7-26m58-14 17 8 14 36-16 17-18-22-9-24" fill="url(#metal)"/><path d="M22 76 41 61 57 77 48 92 20 90Z M103 77l16-16 20 15 2 14-29 2Z" fill="url(#gold)"/><path d="M51 62 80 54 109 62 114 103 97 120H63l-17-17Z" fill="url(#metal)"/><path d="M51 64 66 66 71 106 54 100Z M109 64 94 66 89 106 106 100Z" fill="url(#gold)"/><circle cx="80" cy="89" r="16" fill="#182c49" stroke="#f8c454" stroke-width="5"/><circle cx="80" cy="89" r="9" fill="#7cf6ff"/><path d="M48 38Q48 12 80 12t32 26v14L100 67H60L48 52Z" fill="url(#metal)"/><path d="M45 36Q47 8 80 8t35 28l-9 5H54Z" fill="url(#gold)"/><path d="M74 10h12l4 24H70Z" fill="#fff1a7"/><path d="M55 42h50v14l-9 5H64l-9-5Z" fill="#10243c"/><path d="m62 48 13 3m10 0 13-3" stroke="#7cf6ff" stroke-width="5" stroke-linecap="round"/><path d="M27 107l13-5 7 12-10 15-14-6Z M133 107l-13-5-7 12 10 15 14-6Z" fill="url(#gold)"/></g></svg>')
@@ -499,7 +505,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V1.01"
+	settings_dialog.title = "Settings • V1.05"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -567,6 +573,9 @@ func _ready() -> void:
 	online_view.closed.connect(_show_menu)
 	online_view.hide()
 	_show_menu()
+	# First launch: drop new players straight into the core mode instead of a menu wall.
+	if int(data.eater_wins)==0 and int(data.eater_best)==0 and DisplayServer.get_name()!="headless":
+		_open_eater.call_deferred()
 
 func _build_menu() -> void:
 	menu_layer = ScrollContainer.new()
@@ -585,6 +594,7 @@ func _build_menu() -> void:
 	column.add_theme_constant_override("separation",8)
 	menu_panel.add_child(column)
 	var title := _label("DESTROY EVERYTHING",36)
+	AtlasSkin.display(title)
 	menu_title = title
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -622,6 +632,23 @@ func _build_menu() -> void:
 	menu_modes.columns = 2
 	menu_modes.add_theme_constant_override("h_separation",8)
 	menu_modes.add_theme_constant_override("v_separation",8)
+	var hero_row := HBoxContainer.new()
+	hero_row.add_theme_constant_override("separation",8)
+	menu_feature.add_child(hero_row)
+	var play_main := _button("▶  PLAY",_open_eater)
+	play_main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	play_main.size_flags_stretch_ratio = 1.6
+	play_main.custom_minimum_size.y = 88
+	play_main.add_theme_font_size_override("font_size",32)
+	Art.action(play_main,Color("#6ed18d"))
+	hero_row.add_child(play_main)
+	var online_main := _button("ONLINE",_open_online)
+	online_main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	online_main.custom_minimum_size.y = 88
+	online_main.add_theme_font_size_override("font_size",24)
+	Art.action(online_main,Color("#9b6dff"))
+	AtlasSkin.icon(online_main,"nav_records",36)
+	hero_row.add_child(online_main)
 	menu_feature.add_child(menu_modes)
 	_add_mode_card("WORLD EATER","5 ARENAS • 6 FUSIONS",AtlasSkin.art("player_mk3",hero_art),Color("#6ed18d"),_open_eater)
 	_add_mode_card("CLASSIC","SMASH • UPGRADE • PRESTIGE",weapon_icons[2],Color("#65bdf4"),_start_play)
@@ -650,20 +677,19 @@ func _build_menu() -> void:
 		["MISSIONS",_open_daily,"nav_missions",Color("#cf91ef")],
 		["DESTROYER PASS",_open_pass,"pass_badge",Color("#dba84a")],
 		["RECORDS",_open_records,"nav_records",Color("#a2a3ef")],
-		["SETTINGS",_open_settings,"nav_settings",Color("#79acd8")],
-		["ONLINE",_open_online,"nav_records",Color("#6ed18d")]]:
+		["SETTINGS",_open_settings,"nav_settings",Color("#79acd8")]]:
 		var entry := _button(entry_data[0],entry_data[1])
 		entry.custom_minimum_size.y = 68
 		entry.add_theme_font_size_override("font_size",22)
 		entry.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		Art.action(entry,entry_data[3])
+		Art.action(entry,Color("#2f3f60"))
 		AtlasSkin.icon(entry,entry_data[2],36)
 		menu_nav.add_child(entry)
 		menu_navigation_buttons.append(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
 	_build_reward_center()
-	column.add_child(_label("V1.01  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V1.05  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -2034,6 +2060,8 @@ func _build_eater() -> void:
 	eater_view.closed.connect(_show_menu)
 	eater_view.fullscreen_requested.connect(_toggle_fullscreen)
 	eater_view.round_ended.connect(_settle_eater)
+	eater_view.workshop_requested.connect(_open_workshop)
+	eater_view.double_requested.connect(_grant_eater_double)
 	eater_view.hide()
 
 func _open_online() -> void:
@@ -2058,7 +2086,10 @@ func _open_eater() -> void:
 	eater_view.survival_best = int(data.survival_best)
 	eater_view.survival_wins = int(data.survival_wins)
 	eater_view.survival_boss_best = int(data.survival_boss_best)
+	eater_view.endless_best = int(data.eater_endless_best)
+	eater_view.endless_score = int(data.eater_endless_score)
 	eater_view.set_career(data.eater_career)
+	eater_view.workshop_levels = data.eater_workshop.duplicate()
 	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
 
 func _settle_eater() -> void:
@@ -2086,12 +2117,97 @@ func _settle_eater() -> void:
 	eater_view.survival_best = int(data.survival_best)
 	eater_view.survival_wins = int(data.survival_wins)
 	eater_view.survival_boss_best = int(data.survival_boss_best)
+	eater_view.endless_best = int(data.eater_endless_best)
+	eater_view.endless_score = int(data.eater_endless_score)
 	eater_view.set_career(data.eater_career)
 	if not reward.medals.is_empty():
 		message += "\n"+ ("%d Medaillen • +%d Bonusmünzen" if data.language=="de" else "%d medals • +%d bonus coins") % [reward.medals.size(),reward.mastery_coins]
 	for id in reward.unlocks:
 		message += "\n"+("Freigeschaltet: "+Career.KIT_NAMES_DE[id] if data.language=="de" else "Unlocked: "+Career.KIT_NAMES[id])
 	eater_view.report(message,int(data.eater_best),int(data.eater_wins))
+	last_eater_coins = int(reward.coins)
+	eater_view.offer_double(last_eater_coins)
+	_refresh()
+
+# Rewarded double: grants the coins of the last settled run exactly once.
+func _grant_eater_double() -> void:
+	if last_eater_coins<=0:
+		return
+	var amount := last_eater_coins
+	last_eater_coins = 0
+	data.coins = mini(1000000000000,int(data.coins)+amount)
+	Store.save_state(data)
+	eater_view.double_button.hide()
+	eater_view.feedback.text = tr("+%d coins") % amount if data.language!="de" else "+%d Münzen" % amount
+	_refresh()
+
+func _open_workshop() -> void:
+	if not is_instance_valid(workshop_dialog):
+		workshop_dialog = AcceptDialog.new()
+		workshop_dialog.title = tr("Workshop")
+		workshop_dialog.ok_button_text = tr("Close")
+		add_child(workshop_dialog)
+		_style_dialog(workshop_dialog)
+		workshop_rows = VBoxContainer.new()
+		workshop_rows.add_theme_constant_override("separation",10)
+		workshop_dialog.add_child(workshop_rows)
+	_refresh_workshop()
+	_popup(workshop_dialog,Vector2i(560,620))
+
+func _refresh_workshop() -> void:
+	for child in workshop_rows.get_children():
+		child.queue_free()
+	var german: bool = data.language=="de"
+	var wallet := _label(("%s Münzen" if german else "%s coins") % _short_number(int(data.coins)),26)
+	wallet.add_theme_color_override("font_color",Color("#ffd37c"))
+	workshop_rows.add_child(wallet)
+	var names: Array = EaterRules.WORKSHOP_NAMES_DE if german else EaterRules.WORKSHOP_NAMES
+	for i in range(4):
+		var level: int = int(data.eater_workshop[i])
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel",AtlasSkin.card(Color("#1a2640"),Color("#2c3d5f"),16))
+		workshop_rows.add_child(row)
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation",10)
+		row.add_child(line)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(info)
+		var title := _label(String(names[i]),19)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		info.add_child(title)
+		var bar := ProgressBar.new()
+		bar.max_value = EaterRules.WORKSHOP_MAX
+		bar.value = level
+		bar.show_percentage = false
+		bar.custom_minimum_size.y = 12
+		bar.add_theme_stylebox_override("background",AtlasSkin.card(Color("#0e1524"),Color("#0e1524"),6))
+		bar.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("energy_fill",null))
+		info.add_child(bar)
+		var buy: Button
+		if level>=EaterRules.WORKSHOP_MAX:
+			buy = _button("MAX",func() -> void: pass)
+			buy.disabled = true
+		else:
+			var cost: int = EaterRules.workshop_cost(level)
+			buy = _button(_short_number(cost),_buy_workshop.bind(i))
+			buy.disabled = int(data.coins)<cost
+			Art.action(buy,Color("#3fd174"))
+		buy.custom_minimum_size = Vector2(130,60)
+		line.add_child(buy)
+
+func _buy_workshop(id: int) -> void:
+	var level: int = int(data.eater_workshop[id])
+	if level>=EaterRules.WORKSHOP_MAX:
+		return
+	var cost: int = EaterRules.workshop_cost(level)
+	if int(data.coins)<cost:
+		return
+	data.coins = int(data.coins)-cost
+	data.eater_workshop[id] = level+1
+	Store.save_state(data)
+	eater_view.workshop_levels = data.eater_workshop.duplicate()
+	_refresh_workshop()
 	_refresh()
 
 func _build_rush() -> void:
@@ -2218,6 +2334,7 @@ func _add_mode_card(title: String,description: String,texture: Texture2D,accent:
 	menu_mode_stats.append(stats)
 	var play := _button(title,action)
 	play.custom_minimum_size.y = 64
+	accent = Color("#3d9bff")
 	play.add_theme_font_size_override("font_size",20)
 	play.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Art.action(play,accent)
@@ -2295,6 +2412,20 @@ func _animate_menu() -> void:
 	menu_layer.modulate.a = 0.65
 	menu_fade = create_tween()
 	menu_fade.tween_property(menu_layer,"modulate:a",1.0,0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# Staggered pop-in so the menu feels alive instead of appearing as a static wall.
+	var items: Array[Control] = []
+	for parent in [menu_modes,menu_nav]:
+		for child in parent.get_children():
+			if child is Control:
+				items.append(child)
+	for i in items.size():
+		var item: Control = items[i]
+		item.pivot_offset = item.size*0.5
+		item.scale = Vector2(0.86,0.86)
+		item.modulate.a = 0.0
+		var tw := item.create_tween().set_parallel(true)
+		tw.tween_property(item,"scale",Vector2.ONE,0.28).set_delay(0.03*i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(item,"modulate:a",1.0,0.18).set_delay(0.03*i)
 
 func _show_menu() -> void:
 	if started_once:
@@ -2403,17 +2534,25 @@ func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
 
 func _style_dialog(dialog: AcceptDialog) -> void:
 	var panel := AtlasSkin.frame("popup",Art.panel(Color("#142337"), Color("#7799b5"), 15, 2))
-	dialog.add_theme_stylebox_override("embedded_border", panel)
-	dialog.add_theme_stylebox_override("embedded_unfocused_border", panel)
+	# The window border must also cover the title bar, otherwise underlying UI shows through.
+	var border: StyleBoxFlat = AtlasSkin.card(Color("#121b2e"),Color("#2a3a5c"),26).duplicate()
+	border.expand_margin_top = 48
+	border.expand_margin_left = 6
+	border.expand_margin_right = 6
+	border.expand_margin_bottom = 6
+	dialog.add_theme_stylebox_override("embedded_border", border)
+	dialog.add_theme_stylebox_override("embedded_unfocused_border", border)
 	dialog.add_theme_stylebox_override("panel", panel)
 	dialog.add_theme_color_override("title_color", Color("#ffe39a"))
 	dialog.add_theme_color_override("font_color", Color("#eef4fa"))
-	dialog.add_theme_font_size_override("title_font_size", 24)
+	dialog.add_theme_font_size_override("title_font_size", 28)
+	dialog.add_theme_constant_override("title_height", 44)
 	dialog.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	Art.action(dialog.get_ok_button(), Color("#67cb8c"))
-	AtlasSkin.icon(dialog.get_ok_button(),"nav_close",22)
-	dialog.get_ok_button().custom_minimum_size = Vector2(160,56)
-	dialog.get_ok_button().add_theme_font_size_override("font_size",22)
+	Art.action(dialog.get_ok_button(), Color("#2f3f60"))
+	dialog.get_ok_button().custom_minimum_size = Vector2(240,64)
+	dialog.add_theme_constant_override("buttons_min_width",240)
+	dialog.add_theme_constant_override("buttons_min_height",64)
+	dialog.get_ok_button().add_theme_font_size_override("font_size",24)
 	dialog.get_label().add_theme_font_size_override("font_size",22)
 	if dialog is ConfirmationDialog:
 		Art.action(dialog.get_cancel_button(), Color("#7192b5"))
@@ -3081,3 +3220,16 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
 		if data != null and (started_once or dirty):
 			_save()
+	# Android Back: World Eater handles itself; other screens return to the menu; menu quits.
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(menu_layer):
+		if is_instance_valid(eater_view) and eater_view.visible:
+			return
+		if is_instance_valid(online_view) and online_view.visible:
+			online_view.hide()
+			_show_menu()
+		elif menu_layer.visible:
+			if data != null:
+				_save()
+			get_tree().quit()
+		else:
+			_show_menu()

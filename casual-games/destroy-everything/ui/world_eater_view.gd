@@ -3,6 +3,9 @@ extends Control
 signal closed
 signal round_ended
 signal fullscreen_requested
+signal workshop_requested
+signal double_requested
+const Ads = preload("res://core/ads.gd")
 const Rules = preload("res://core/world_eater.gd")
 const Career = preload("res://core/eater_career.gd")
 const Art = preload("res://ui/arcade_art.gd")
@@ -64,7 +67,21 @@ var pulse_key := false
 var building_art: Array[Texture2D] = []
 var debris: Array[Dictionary] = []
 var fx_rng := RandomNumberGenerator.new()
+var sound_players: Dictionary = {}
 var start_button: Button
+var workshop_button: Button
+var double_button: Button
+var workshop_levels: Array = [0,0,0,0]
+# Game feel: brief hit-stop on heavy kills, slow-motion outro after a boss win, haptics.
+var hitstop_left := 0.0
+var outro_left := -1.0
+var haptics := true
+# Coaching for the first runs: short contextual hints and a glow on the relevant button.
+var coaching := false
+var endless_best := 0
+var endless_score := 0
+var paused_run := false
+var coach_step := -1
 var choice_box: VBoxContainer
 var choice_buttons: Array[Button] = []
 var pointer := -2
@@ -159,6 +176,7 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	col.add_child(header)
 	var title := _label("WORLD EATER",30)
+	AtlasSkin.display(title)
 	layout_title = title
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -186,6 +204,7 @@ func _ready() -> void:
 	region_picker.add_item("Magma Forge")
 	region_picker.add_item("Grand Expedition • 5 arenas")
 	region_picker.add_item("Survival • 180s")
+	region_picker.add_item("Endless • grow forever")
 	region_picker.item_selected.connect(_preview_region)
 	var selection_row := HBoxContainer.new()
 	selection_row.add_theme_constant_override("separation",8)
@@ -223,16 +242,18 @@ func _ready() -> void:
 	col.add_child(expert_toggle)
 	_refresh_loadouts()
 	var hud := PanelContainer.new()
-	hud.add_theme_stylebox_override("panel",Art.panel(Color("#142337"),Color("#58738c"),12))
+	hud.add_theme_stylebox_override("panel",AtlasSkin.card(Color("#121b2e"),Color("#2a3a5c"),18))
 	col.add_child(hud)
 	var hud_col := VBoxContainer.new()
 	hud_col.add_theme_constant_override("separation",2)
 	hud.add_child(hud_col)
-	status = _label("",22)
+	status = _label("",36)
+	AtlasSkin.display(status)
 	hud_col.add_child(status)
-	stats = _label("",18)
+	stats = _label("",17)
+	stats.add_theme_color_override("font_color",Color("#ffb52e"))
 	hud_col.add_child(stats)
-	contract_label = _label("",19)
+	contract_label = _label("",16)
 	contract_label.add_theme_color_override("font_color",Color("#ffd78a"))
 	hud_col.add_child(contract_label)
 	var meter_row := HBoxContainer.new()
@@ -241,7 +262,7 @@ func _ready() -> void:
 	var hp_column := VBoxContainer.new()
 	hp_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	meter_row.add_child(hp_column)
-	hp_text = _label("",18)
+	hp_text = _label("",14)
 	hp_column.add_child(hp_text)
 	health = ProgressBar.new()
 	health.max_value = 100
@@ -253,7 +274,7 @@ func _ready() -> void:
 	var energy_column := VBoxContainer.new()
 	energy_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	meter_row.add_child(energy_column)
-	energy_text = _label("",18)
+	energy_text = _label("",14)
 	energy_column.add_child(energy_text)
 	energy_bar = ProgressBar.new()
 	energy_bar.max_value = 100
@@ -325,20 +346,19 @@ func _ready() -> void:
 	result_col.add_child(result_reward)
 	result_card.hide()
 	choice_box = VBoxContainer.new()
-	choice_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	choice_box.size_flags_vertical = Control.SIZE_SHRINK_END
 	col.add_child(choice_box)
 	choice_heading = _label("UPGRADE",26)
+	AtlasSkin.display(choice_heading)
 	choice_box.add_child(choice_heading)
 	layout_choices = BoxContainer.new()
 	layout_choices.vertical = true
-	layout_choices.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout_choices.add_theme_constant_override("separation",8)
 	choice_box.add_child(layout_choices)
 	for i in range(3):
 		var b := _button("",Color("#bf98f0"))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = 78
+		b.custom_minimum_size.y = 96
 		b.pressed.connect(_choose.bind(i))
 		layout_choices.add_child(b)
 		choice_buttons.append(b)
@@ -367,6 +387,15 @@ func _ready() -> void:
 	start_button.custom_minimum_size.y = 76
 	start_button.pressed.connect(_start)
 	col.add_child(start_button)
+	double_button = _button("",Color("#ffb52e"))
+	double_button.custom_minimum_size.y = 64
+	double_button.pressed.connect(_double_reward)
+	col.add_child(double_button)
+	double_button.hide()
+	workshop_button = _button("",Color("#2f3f60"))
+	workshop_button.custom_minimum_size.y = 60
+	workshop_button.pressed.connect(func() -> void: workshop_requested.emit())
+	col.add_child(workshop_button)
 	_build_landmarks()
 	_build_forms()
 	_build_enemies()
@@ -378,6 +407,8 @@ func _ready() -> void:
 	audio_player = AudioStreamPlayer.new()
 	audio_player.max_polyphony = 4
 	audio_player.volume_db = -13.0
+	# Overlapping sounds instead of cutting each other off.
+	audio_player.max_polyphony = 6
 	add_child(audio_player)
 	for kind in ["hit","explosive","reward","metal","pulse","dash","frost","repair"]:
 		audio_bank[kind] = Audio.make_sound(kind,520.0)
@@ -581,7 +612,7 @@ func _build_harbor_art() -> void:
 		harbor_buildings.append(Art.texture(source))
 
 func _selected_region(index: int) -> int:
-	return -1 if index in [3,6,7] else index-1 if index>=4 else index
+	return -1 if index in [3,6,7,8] else index-1 if index>=4 else index
 
 func _preview_region(index: int) -> void:
 	if run.running:
@@ -599,7 +630,7 @@ func _preview_region(index: int) -> void:
 		contract_label.text = say("Frost Foundry: freezing vents, heat relays and the Frost Warden.","Frostgießerei: Eisfontänen, Wärmerelais und der Frostwächter.")
 	if index==5:
 		contract_label.text = say("Magma Forge: cool the vents and defeat the Magma Titan.","Magmaschmiede: Lavazonen kühlen und Magmatitan besiegen.")
-	if index not in [3,6,7]:
+	if index not in [3,6,7,8]:
 		contract_label.text += "\n"+_station_name()+" • "+_station_reward()
 	if index==3:
 		contract_label.text = say("Expedition: three bosses, one evolving build.","Expedition: drei Bosse, ein wachsender Build.")
@@ -607,6 +638,9 @@ func _preview_region(index: int) -> void:
 	elif index==6:
 		contract_label.text = say("Grand Expedition: five bosses, four supply drops. Extract after each sector.","Großexpedition: fünf Bosse, vier Nachschubstopps. Nach jedem Sektor extrahieren.")
 		stats.text = say("GRAND BEST %d • WINS %d","GROSSREKORD %d • SIEGE %d") % [grand_best,grand_wins]
+	elif index==8:
+		contract_label.text = say("Endless: boss after boss, every sector bigger. You keep growing. Extract any time after a boss.","Endlos: Boss für Boss, jeder Sektor größer. Du wächst immer weiter. Nach jedem Boss extrahieren.")
+		stats.text = say("BEST SECTOR %d • BEST SCORE %d","BESTER SEKTOR %d • REKORD %d") % [endless_best,endless_score]
 	elif index==7:
 		contract_label.text = say("Survive 180s and defeat all three bosses. Supply drops every 30s.","180s überleben und drei Bosse besiegen. Nachschub alle 30s.")
 		stats.text = say("BEST %d • WINS %d • BOSSES %d/3","REKORD %d • SIEGE %d • BOSSE %d/3") % [survival_best,survival_wins,survival_boss_best]
@@ -638,9 +672,19 @@ func _select_event_sound(events: Array) -> String:
 func _play_event_sound(key: String) -> void:
 	if not sound_on or sound_delay>0.0 or not audio_bank.has(key):
 		return
-	audio_player.stream = audio_bank[key]
-	audio_player.play()
-	sound_delay = 0.12 if key in ["frost","explosive","pulse"] else 0.085
+	# One polyphonic player per sound so different sounds never cut each other off.
+	if not sound_players.has(key):
+		var player := AudioStreamPlayer.new()
+		player.stream = audio_bank[key]
+		player.volume_db = audio_player.volume_db
+		player.max_polyphony = 4
+		add_child(player)
+		sound_players[key] = player
+	var voice: AudioStreamPlayer = sound_players[key]
+	# Slight random pitch keeps repeated hits from sounding mechanical.
+	voice.pitch_scale = fx_rng.randf_range(0.9,1.12)
+	voice.play()
+	sound_delay = 0.1 if key in ["frost","explosive","pulse"] else 0.055
 
 func _build_enemies() -> void:
 	var bodies: Array[String] = [
@@ -755,6 +799,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	region_picker.set_item_text(5,say("Magma Forge","Magmaschmiede"))
 	region_picker.set_item_text(6,say("Grand Expedition • 5 arenas","Großexpedition • 5 Arenen"))
 	region_picker.set_item_text(7,say("Survival • 180s","Überleben • 180s"))
+	region_picker.set_item_text(8,say("ENDLESS • grow forever","ENDLOS • wachse für immer"))
 	region_picker.show()
 	loadout_picker.show()
 	_refresh_expert()
@@ -766,14 +811,19 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	_reset_input()
 	show()
 	field.show()
+	field.modulate = Color.WHITE
 	choice_box.hide()
 	start_button.show()
 	start_button.text = say("START RUN","RUN STARTEN")
+	workshop_button.text = say("WORKSHOP • PERMANENT UPGRADES","WERKSTATT • DAUERHAFTE UPGRADES")
+	workshop_button.show()
+	double_button.hide()
 	pulse_button.hide()
 	dash_button.hide()
 	overdrive_button.hide()
 	status.text = say("90 seconds • defeat the arena boss","90 Sekunden • besiege den Arena-Boss")
 	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
+	stats.show()
 	contract_label.text = say("Complete a contract to summon the boss early.","Erfülle den Auftrag, um den Boss frühzeitig zu rufen.")
 	feedback.text = say("Drag / WASD to move. Ram targets with Dash. Find the golden vault!","Ziehen / WASD: bewegen. Mit Sprint rammen. Finde den goldenen Tresor!")
 	health.value = 100
@@ -790,13 +840,43 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	set_process(false)
 	_preview_region(region_picker.selected)
 
+func _notification(what: int) -> void:
+	# Mobile: leaving the app or pressing Back pauses a live run instead of losing it.
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_GO_BACK_REQUEST]:
+		if visible and run.running and not run.choosing and not run.revive_offer and is_processing():
+			_pause_run()
+		elif what==NOTIFICATION_WM_GO_BACK_REQUEST and visible and not run.running and not run.expedition_pending:
+			_leave()
+
+func _pause_run() -> void:
+	paused_run = true
+	set_process(false)
+	_reset_input()
+	pulse_button.hide()
+	dash_button.hide()
+	overdrive_button.hide()
+	start_button.text = say("RESUME","WEITER")
+	start_button.show()
+	feedback.text = say("Paused","Pausiert")
+
 func _start() -> void:
+	if paused_run:
+		paused_run = false
+		start_button.hide()
+		pulse_button.show()
+		dash_button.show()
+		overdrive_button.show()
+		feedback.text = ""
+		set_process(true)
+		return
 	if run.expedition_pending:
 		if run.extract_expedition():
 			_finish()
 		return
 	if region_picker.selected==7:
 		run.start_survival(int(Time.get_ticks_usec()))
+	elif region_picker.selected==8:
+		run.start_endless(int(Time.get_ticks_usec()))
 	elif region_picker.selected in [3,6]:
 		run.start_expedition(int(Time.get_ticks_usec()),region_picker.selected==6)
 	else:
@@ -804,6 +884,9 @@ func _start() -> void:
 	if expert_toggle.button_pressed:
 		run.apply_expert(career)
 	run.apply_loadout(loadout_picker.selected,career)
+	run.apply_workshop(workshop_levels)
+	workshop_button.hide()
+	double_button.hide()
 	field.show()
 	result_card.hide()
 	choice_box.hide()
@@ -812,6 +895,11 @@ func _start() -> void:
 	expert_toggle.hide()
 	sound_delay = 0.0
 	result_sent = false
+	hitstop_left = 0.0
+	outro_left = -1.0
+	paused_run = false
+	coaching = wins==0 and best<3000 and region_picker.selected==0
+	coach_step = -1
 	shake = 0.0
 	damage_flash = 0.0
 	visuals.clear()
@@ -886,7 +974,13 @@ func _process(delta: float) -> void:
 	player_moving = direction.length_squared()>0.05 or run.dash_time>0
 	if absf(direction.x)>0.1:
 		player_facing = 1.0 if direction.x>0 else -1.0
-	run.tick(delta,direction)
+	var sim_delta := delta
+	if hitstop_left>0.0:
+		hitstop_left -= delta
+		sim_delta = 0.0
+	if outro_left>0.0:
+		delta *= 0.3
+	run.tick(sim_delta,direction)
 	_update_scene_fx(delta)
 	sound_delay = maxf(0.0,sound_delay-delta)
 	if sound_on and sound_delay<=0.0:
@@ -903,6 +997,12 @@ func _process(delta: float) -> void:
 		_remember_destruction(e)
 		if int(e.kind)==3:
 			damage_flash = 0.75
+			_buzz(45)
+		elif int(e.kind)==1 and float(e.r)>=38.0 and not reduced:
+			hitstop_left = maxf(hitstop_left,0.045)
+			_buzz(20)
+		elif int(e.kind)==9:
+			_buzz(70)
 		if not reduced and int(e.kind) in [2,3,6,9]:
 			shake = maxf(shake,7.0 if int(e.kind)!=3 else 10.0)
 		_add_combat_visual(e)
@@ -921,15 +1021,56 @@ func _process(delta: float) -> void:
 		part.angle += float(part.spin)*delta
 		if float(part.life)<=0:
 			debris.remove_at(i)
+	if coaching:
+		_coach()
 	hud_refresh_left -= delta
 	if hud_refresh_left<=0.0 or run.choosing or not run.running:
 		_refresh()
 		hud_refresh_left = HUD_INTERVAL
 	field.queue_redraw()
-	if run.choosing:
+	if run.revive_offer:
+		_show_revive()
+	elif run.choosing:
 		_show_choices()
 	elif not run.running:
+		if outro_left<0.0 and run.won and not reduced and not run.expedition_pending:
+			outro_left = 1.1
+			shake = maxf(shake,12.0)
+			_buzz(120)
+		if outro_left>0.0:
+			outro_left -= delta/0.3
+			if outro_left>0.0:
+				return
+			outro_left = 0.0
 		_finish()
+
+func _coach() -> void:
+	var step := 0
+	if run.boss_spawned:
+		step = 4
+	elif run.energy>=100 and run.overdrive_left<=0.0:
+		step = 3
+	elif run.elapsed>=14.0:
+		step = 2
+	elif run.elapsed>=6.0:
+		step = 1
+	var glow_on: Button = [null,dash_button,pulse_button,overdrive_button,null][step]
+	var pulse := 1.0+0.35*(0.5+0.5*sin(run.elapsed*8.0))
+	for b in [dash_button,pulse_button,overdrive_button]:
+		b.modulate = Color(pulse,pulse,pulse) if b==glow_on else Color.WHITE
+	if step==coach_step:
+		return
+	coach_step = step
+	feedback.text = [
+		say("Drag anywhere to move • smash everything to grow!","Irgendwo ziehen zum Bewegen • zerstöre alles, um zu wachsen!"),
+		say("Tap DASH to ram through enemies","Tippe SPRINT, um Gegner zu rammen"),
+		say("Surrounded? PULSE blasts everything nearby","Umzingelt? IMPULS sprengt alles in der Nähe"),
+		say("Energy full! OVERDRIVE doubles your damage","Energie voll! OVERDRIVE verdoppelt deinen Schaden"),
+		say("BOSS! Dodge the red zones, hit it when it's exposed","BOSS! Weiche roten Zonen aus, triff ihn, wenn er verwundbar ist")][step]
+
+func _buzz(ms: int) -> void:
+	if haptics and not reduced and OS.has_feature("mobile"):
+		Input.vibrate_handheld(ms)
 
 func _in_view(at: Vector2, extent: float = 0.0) -> bool:
 	# Presentation-only culling. Never modify simulation events or actors.
@@ -976,14 +1117,22 @@ func _pulse() -> void:
 	run.pulse()
 	_refresh()
 
+func _compact(value: int) -> String:
+	if value>=1000000:
+		return "%.1fM" % (value/1000000.0)
+	if value>=10000:
+		return "%.1fK" % (value/1000.0)
+	return str(value)
+
 func _refresh() -> void:
-	status.text = say("%ds • MASS %d • SCORE %d","%ds • MASSE %d • PUNKTE %d") % [ceili(run.time_limit()-run.elapsed),run.mass,run.score]
-	stats.text = say("Buildings %d/%d • %s","Gebäude %d/%d • %s") % [run.structures,10 if run.region==4 else 9 if run.region==3 else 8 if run.region==2 else 6,say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else (say("BOSS ACTIVE","BOSS AKTIV") if run.boss_spawned else say("GROW & SURVIVE","WACHSEN & ÜBERLEBEN"))]
+	# Compact HUD: one punchy headline (time • score • form), one short line for extras.
+	status.text = "%ds     %s" % [ceili(run.time_limit()-run.elapsed),_compact(run.score)]
+	stats.text = say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else ""
 	dash_button.disabled = not run.running or run.choosing or run.dash_cd>0
 	dash_button.text = say("DASH\nREADY","SPRINT\nBEREIT") if run.dash_cd<=0 else say("DASH\n%.1fs","SPRINT\n%.1fs") % run.dash_cd
 	health.value = run.hp
 	energy_bar.value = run.energy
-	hp_text.text = say("HP %d/100","LP %d/100") % ceili(run.hp)
+	hp_text.text = say("HP %d","LP %d") % ceili(run.hp)
 	energy_text.text = say("ENERGY %d%%","ENERGIE %d%%") % run.energy
 	var show_boss := run.boss_spawned and run.running and run.boss_health>0
 	boss_hud.visible = show_boss
@@ -1008,25 +1157,20 @@ func _refresh() -> void:
 		contract_label.text += say(" • VENTS OFF %ds"," • ENERGIEZONEN AUS %ds") % ceili(run.vent_shutdown)
 	elif run.cargo_jam>0:
 		contract_label.text += say(" • CARGO SLOW %ds"," • LKW LANGSAM %ds") % ceili(run.cargo_jam)
-	if run.fusions!=0:
-		stats.text += say(" • FUSIONS %d"," • FUSIONEN %d") % run.fusion_count()
-	if run.pulse_evolved:
-		stats.text += say(" • PULSE+"," • IMPULS+")
-	if run.dash_evolved:
-		stats.text += say(" • DASH+"," • SPRINT+")
 	if run.combo>=3:
-		stats.text += " • x%d" % run.combo
+		stats.text = ("COMBO x%d" % run.combo) + ("   " + stats.text if stats.text!="" else "")
 	if run.form>0:
-		status.text += " • MK %d" % (run.form+1)
+		status.text += "     MK%d" % (run.form+1)
 	if run.expert:
 		status.text = say("EXPERT • ","EXPERTE • ")+status.text
 	if run.survival:
 		status.text = say("WAVE %d/6 • ","WELLE %d/6 • ") % run.survival_wave+status.text
-		stats.text = say("BOSSES %d/3 • %s","BOSSE %d/3 • %s") % [run.survival_bosses,stats.text]
+		stats.text = say("BOSSES %d/3   %s","BOSSE %d/3   %s") % [run.survival_bosses,stats.text]
 	if run.expedition:
-		status.text = say("SECTOR %d/%d • ","SEKTOR %d/%d • ") % [run.region+1,run.expedition_length]+status.text
+		status.text = (say("SECTOR %d   ","SEKTOR %d   ") % (run.endless_depth+1) if run.endless else say("SECTOR %d/%d • ","SEKTOR %d/%d • ") % [run.region+1,run.expedition_length])+status.text
 	if run.event_left>0:
 		contract_label.text = (say("METEOR STORM","METEORITENSTURM") if run.event_type==0 else say("GOLD RUSH","GOLDRAUSCH"))+" %ds" % ceili(run.event_left)+" • "+contract_label.text
+	stats.visible = stats.text!="" or not run.running
 	overdrive_button.disabled = not run.running or run.choosing or run.energy<100 or run.overdrive_left>0.0
 	overdrive_button.text = say("POWER %.1fs","POWER %.1fs") % run.overdrive_left if run.overdrive_left>0 else ("OVERDRIVE!" if run.energy>=100 else "OVERDRIVE\n%d%%" % run.energy)
 	pulse_button.disabled = not run.running or run.choosing or run.pulse_cd > 0
@@ -1035,7 +1179,9 @@ func _refresh() -> void:
 func _show_choices() -> void:
 	choice_heading.text = say("CHOOSE UPGRADE","UPGRADE WÄHLEN")
 	_reset_input()
-	field.hide()
+	# Keep the paused arena visible above the cards so the choice has context.
+	field.show()
+	field.modulate = Color(0.55,0.55,0.62)
 	choice_box.show()
 	pulse_button.hide()
 	dash_button.hide()
@@ -1044,16 +1190,77 @@ func _show_choices() -> void:
 	var german_names := ["Plasma-Fächer • 3 Ziele","Kettenblitz • springt zwischen Zielen","Schwere Munition • +12 Schaden","Reparatur • +40 LP","Turbo • +Tempo","Impuls sofort laden","Orbit-Klingen • Nahbereich","Raketen • Flächenschaden","FUSION: Ionensturm\n4 Ziele • 3 Blitzsprünge","FUSION: Belagerungsraketen\nGrößere Explosionen • Gebäudebonus","FUSION: Klingenzyklon\nSchnellere Klingen • größerer Radius","FUSION: Plasma-Halo\nZusätzlicher Schadensring","FUSION: Donnerraketen\nBis zu 3 Ziele außerhalb der Explosion","FUSION: Orbitalsalve\nRaketen erzeugen zweite Druckwelle","Impulsreaktor • 5s • 115 Schaden • größerer Radius","Sprintmodul • 2,5s Abklingzeit"]
 	var english_names := ["Plasma spread • 3 targets","Chain lightning • jumps between targets","Heavy rounds • +12 damage","Repair • +40 HP","Turbo • faster movement","Recharge pulse now","Orbit blades • close range","Rockets • splash damage","FUSION: Ion storm\n4 targets • 3 chain jumps","FUSION: Siege rockets\nLarger blasts • structure bonus","FUSION: Blade cyclone\nFaster blades • wider radius","FUSION: Plasma halo\nExtra outer damage ring","FUSION: Thunder rockets\nUp to 3 targets outside the blast","FUSION: Orbital salvo\nRockets trigger a second shockwave","Pulse reactor • 5s • 115 damage • larger radius","Dash module • 2.5s cooldown"]
 	var icons := ["plasma","lightning","critical","repair","exhaust","pulse","orbit","rocket","lightning","rocket","orbit","plasma","lightning","shockwave","pulse","exhaust"]
+	choice_buttons[2].show()
 	for i in range(3):
 		var id: int = run.offers[i]
 		choice_buttons[i].text = german_names[id] if german else english_names[id]
 		choice_buttons[i].icon = null
-		AtlasSkin.icon(choice_buttons[i],icons[id],40)
+		AtlasSkin.icon(choice_buttons[i],icons[id],64)
 		Art.action(choice_buttons[i],Color("#e9bf65") if id in range(8,14) else Color("#65bdf4") if id>=14 else Color("#bf98f0"))
 		choice_buttons[i].add_theme_font_size_override("font_size",22)
 	feedback.text = say("Choose one upgrade. Time paused.","Wähle ein Upgrade. Zeit pausiert.")
 
+func _show_revive() -> void:
+	_reset_input()
+	set_process(false)
+	field.show()
+	field.modulate = Color(0.5,0.42,0.45)
+	choice_box.show()
+	pulse_button.hide()
+	dash_button.hide()
+	overdrive_button.hide()
+	choice_heading.text = say("SECOND CHANCE?","ZWEITE CHANCE?")
+	choice_buttons[0].text = say("REVIVE • WATCH AD","WIEDERBELEBEN • WERBUNG")
+	choice_buttons[0].icon = null
+	AtlasSkin.icon(choice_buttons[0],"pulse_icon",56)
+	Art.action(choice_buttons[0],Color("#3fd174"))
+	choice_buttons[1].text = say("NO THANKS","NEIN DANKE")
+	choice_buttons[1].icon = null
+	Art.action(choice_buttons[1],Color("#2f3f60"))
+	choice_buttons[2].hide()
+	feedback.text = say("Optional • you keep your loot either way.","Freiwillig • deine Beute behältst du so oder so.")
+
+func _resume_after_revive() -> void:
+	field.modulate = Color.WHITE
+	choice_box.hide()
+	choice_buttons[2].show()
+	if run.running:
+		pulse_button.show()
+		dash_button.show()
+		overdrive_button.show()
+		feedback.text = say("Back in action!","Zurück im Kampf!")
+	set_process(true)
+
+func _double_reward() -> void:
+	double_button.disabled = true
+	Ads.show_rewarded("double_coins",func(ok: bool) -> void:
+		if ok:
+			double_requested.emit()
+		else:
+			double_button.disabled = false)
+
+func offer_double(coins: int) -> void:
+	if coins<=0:
+		double_button.hide()
+		return
+	double_button.text = say("x2 COINS • WATCH AD (+%d)","x2 MÜNZEN • WERBUNG (+%d)") % coins
+	double_button.disabled = false
+	double_button.show()
+
 func _choose(index: int) -> void:
+	if run.revive_offer:
+		if index==0:
+			Ads.show_rewarded("revive",func(ok: bool) -> void:
+				if ok:
+					run.revive()
+				else:
+					run.decline_revive()
+				_resume_after_revive())
+		else:
+			run.decline_revive()
+			_resume_after_revive()
+		return
+	field.modulate = Color.WHITE
 	if run.expedition_pending:
 		if not run.advance_expedition(index):
 			return
@@ -1090,6 +1297,8 @@ func _choose(index: int) -> void:
 
 func _finish() -> void:
 	set_process(false)
+	for b in [dash_button,pulse_button,overdrive_button]:
+		b.modulate = Color.WHITE
 	_reset_input()
 	boss_hud.hide()
 	boss_bar.hide()
@@ -1111,9 +1320,11 @@ func _finish() -> void:
 			choice_buttons[i].icon = null
 			Art.action(choice_buttons[i],Color("#bf98f0"))
 		start_button.text = say("EXTRACT • BANK LOOT","EXTRAHIEREN • BEUTE SICHERN")
-		status.text = say("BOSS DEFEATED • %d/%d","BOSS BESIEGT • %d/%d") % [run.expedition_clears,run.expedition_length]
+		status.text = say("SECTOR %d CLEARED • NEXT MAP +%d%%","SEKTOR %d GESCHAFFT • NÄCHSTE KARTE +%d%%") % [run.expedition_clears,roundi((Rules.endless_scale(run.endless_depth+1)-1.0)*100.0)] if run.endless else say("BOSS DEFEATED • %d/%d","BOSS BESIEGT • %d/%d") % [run.expedition_clears,run.expedition_length]
 		stats.text = say("MASS %d • SCORE %d","MASSE %d • PUNKTE %d") % [run.mass,run.score]
 		feedback.text = say("Choose supplies and continue, or secure your loot now.","Nachschub wählen und weiterkämpfen oder Beute jetzt sichern.")
+		if run.endless:
+			feedback.text = say("Next sector: bigger map, stronger enemies, you grow too. Or bank your loot."," Nächster Sektor: größere Karte, stärkere Gegner, du wächst mit. Oder Beute sichern.").strip_edges()
 		if run.expedition_length==5:
 			feedback.text += say(" • Extraction: %d crystals / %d scrap"," • Extraktion: %d Kristalle / %d Schrott") % [run.expedition_clears,run.expedition_clears*5]
 		return
@@ -1123,6 +1334,7 @@ func _finish() -> void:
 	loadout_picker.show()
 	_refresh_expert()
 	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
+	workshop_button.show()
 	status.text = say("SURVIVAL COMPLETE!","ÜBERLEBEN GESCHAFFT!") if run.survival and run.won else say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
 	if not result_sent:
 		result_sent = true
@@ -1142,9 +1354,12 @@ func report(text: String, record: int, victories: int) -> void:
 	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
 
 func _leave() -> void:
+	paused_run = false
 	run.cancel()
 	set_process(false)
 	audio_player.stop()
+	for voice in sound_players.values():
+		voice.stop()
 	_reset_input()
 	hide()
 	closed.emit()
@@ -1241,7 +1456,17 @@ func _draw_elite_warning(unit: Dictionary) -> void:
 
 func _draw_field() -> void:
 	zoom = clampf(minf(field.size.x,field.size.y)/640.0,0.42,1.3)
+	# Pull the camera back as the mech outgrows the screen.
+	if run.radius>60.0:
+		zoom *= clampf(sqrt(60.0/run.radius),0.45,1.0)
 	camera = field.size*0.5-run.pos*zoom
+	# Keep the camera inside the arena so map edges never show empty space.
+	var world_px: Vector2 = run.map_size*zoom
+	for axis in 2:
+		if world_px[axis] <= field.size[axis]:
+			camera[axis] = (field.size[axis]-world_px[axis])*0.5
+		else:
+			camera[axis] = clampf(camera[axis],field.size[axis]-world_px[axis],0.0)
 	if not reduced and shake>0:
 		camera += Vector2(sin(run.elapsed*79.0),cos(run.elapsed*61.0))*shake
 	visible_world = Rect2(-camera/zoom,field.size/zoom)
@@ -1431,7 +1656,7 @@ func _draw_field() -> void:
 			field.draw_arc(at,r*1.1,0,TAU,20,Color("#d49aff"),2,true)
 		if kind==3 and float(a.hp)<float(a.max_hp)*0.65:
 			if not reduced and float(a.hp)<float(a.max_hp)*0.30:
-				_fx("smoke",at+Vector2(0,-r*0.65),r*1.45,0.36+0.12*sin(run.elapsed*3.0))
+				_fx("smoke",at+Vector2(0,-r*0.65),r*1.45,0.2+0.07*sin(run.elapsed*3.0))
 			field.draw_polyline(PackedVector2Array([at+Vector2(-r*0.6,-r*0.5),at+Vector2(0,-r*0.1),at+Vector2(-r*0.12,r*0.3),at+Vector2(r*0.48,r*0.63)]),Color("#17232c"),5,true)
 		if kind!=5 and (kind > 0 or float(a.hp)<float(a.max_hp)):
 			field.draw_rect(Rect2(at+Vector2(-r,-r-12),Vector2(r*2,5)),Color("#342331"))
@@ -1594,7 +1819,7 @@ func _draw_field() -> void:
 		if not _in_view(puff.p,float(puff.r)*3.0):
 			continue
 		var ratio := clampf(float(puff.life)/float(puff.max_life),0,1)
-		_fx("smoke",puff.p,float(puff.r)*(1.2+(1.0-ratio)*1.1),ratio*0.42)
+		_fx("smoke",puff.p,float(puff.r)*(1.2+(1.0-ratio)*1.1),ratio*0.24)
 	for part in debris:
 		var r: float = part.r
 		var center: Vector2 = part.p
