@@ -1624,6 +1624,9 @@ func _run() -> void:
 	var kit_model = load("res://core/world_eater.gd").new()
 	kit_model.start(1076)
 	check(not kit_model.apply_loadout(4,kit_save.eater_career) and not kit_model.apply_loadout(5,kit_save.eater_career) and not kit_model.apply_loadout(6,kit_save.eater_career),"advanced kits locked")
+	kit_save.eater_career.runs=3
+	kit_save.eater_career.elites=3
+	kit_save.eater_career.stations=5
 	kit_save.eater_career.bosses=5
 	kit_save.eater_career.expeditions=1
 	kit_save.eater_career.best_mass=100
