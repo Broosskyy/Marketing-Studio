@@ -97,7 +97,7 @@ var career_previous: Button
 var career_next: Button
 var career_page := 0
 var career_open_button: Button
-const CAREER_LABELS = ["Smash 1,000 Classic objects","Smash 10,000 Classic objects","Reach Classic stage 100","Prestige 5 times","Win 10 Destroyer Rush runs","Win 10 Boss Rush runs","Defeat 10 World Eater bosses","Capture 25 stations","Win 3 expeditions","Earn 10 arena medals","Earn 20 arena medals","Forge all 3 mythic items","Discover 20 objects","Discover 36 objects","Discover all 46 objects","Win Daily Rush on 5 days","Win Daily Rush on 15 days","Win Daily Rush on 30 days"]
+const CAREER_LABELS = ["Smash 1,000 Classic objects","Smash 10,000 Classic objects","Reach Classic stage 100","Prestige 5 times","Win 10 Destroyer Rush runs","Win 10 Boss Rush runs","Defeat 10 World Eater bosses","Capture 25 stations","Win 3 expeditions","Earn 10 arena medals","Earn 20 arena medals","Forge all 3 mythic items","Discover 20 objects","Discover 36 objects","Discover all 46 objects","Win Daily Rush on 5 days","Win Daily Rush on 15 days","Win Daily Rush on 30 days","Complete a run with every kit","Win with 3 different kits","Win with all 7 kits","Defeat 3 bosses in Survival","Win 5 Survival runs","Win 20 Survival runs"]
 var hero_button: Button
 var hero_art: Texture2D
 const Art = preload("res://ui/arcade_art.gd")
@@ -487,7 +487,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.73"
+	settings_dialog.title = "Settings • V0.80"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -639,7 +639,7 @@ func _build_menu() -> void:
 		menu_navigation_buttons.append(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.73  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.80  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -1771,7 +1771,7 @@ func _open_career() -> void:
 	_popup(career_dialog,Vector2i(760,780))
 
 func _change_career_page(delta: int) -> void:
-	career_page = clampi(career_page+delta,0,5)
+	career_page = clampi(career_page+delta,0,7)
 	_refresh_career()
 
 func _refresh_career() -> void:
@@ -1782,10 +1782,10 @@ func _refresh_career() -> void:
 	var count := 0
 	for i in range(Store.CAREER_GOALS.size()):
 		count += int(Store.career_claimed(data,i))
-	career_summary.text = tr("%d / 18 career rewards claimed") % count
-	career_page_label.text = "%s • %d/6" % [tr(["CLASSIC","RUSH & BOSSES","WORLD EATER","MASTERY","COLLECTION","DAILY RUSH"][career_page]),career_page+1]
+	career_summary.text = tr("%d / 24 career rewards claimed") % count
+	career_page_label.text = "%s • %d/8" % [tr(["CLASSIC","RUSH & BOSSES","WORLD EATER","MASTERY","COLLECTION","DAILY RUSH","CHARACTERS","SURVIVAL"][career_page]),career_page+1]
 	career_previous.disabled = career_page==0
-	career_next.disabled = career_page==5
+	career_next.disabled = career_page==7
 	for id in range(career_page*3,career_page*3+3):
 		var claimed := Store.career_claimed(data,id)
 		var ready: bool = values[id]>=Store.CAREER_GOALS[id]
@@ -1837,7 +1837,10 @@ func _refresh_records(index: int) -> void:
 	var german: bool = data.language=="de"
 	if index<=0:
 		records_text.text = ("Runs: %d • Bosse: %d\nElite: %d • Stationen: %d\nExpeditionssiege: %d • Beste Masse: %d\n\nSTARTAUSRÜSTUNGEN\nSpäher: %d/3 Runs\nBastion: %d/3 Elite\nTechniker: %d/5 Stationen\n\nCLASSIC • Stufe %d • Rekordcombo %d" if german else "Runs: %d • Bosses: %d\nElites: %d • Stations: %d\nExpedition wins: %d • Best mass: %d\n\nSTARTING LOADOUTS\nScout: %d/3 runs\nBulwark: %d/3 elites\nEngineer: %d/5 stations\n\nCLASSIC • Stage %d • Best combo %d") % [profile.runs,profile.bosses,profile.elites,profile.stations,profile.expeditions,profile.best_mass,mini(3,profile.runs),mini(3,profile.elites),mini(5,profile.stations),data.hero.best_stage,data.best_combo]
+		records_text.text += "\n" + tr("Demolisher %d/5 bosses • Reactor %d/1 expedition • Phantom %d/100 mass") % [mini(5,int(profile.bosses)),mini(1,int(profile.expeditions)),mini(100,int(profile.best_mass))]
+		records_text.text += "\n" + tr("Kits played %d/7 • Kits victorious %d/7") % [Career.kit_count(profile,"kit_runs"),Career.kit_count(profile,"kit_wins")]
 		records_text.text += "\n" + tr("Grand expedition: %d best score • %d wins") % [data.eater_grand_best,data.eater_grand_wins]
+		records_text.text += "\n" + tr("Survival: %d best score • %d wins • %d/3 bosses") % [data.survival_best,data.survival_wins,data.survival_boss_best]
 		records_text.text += "\n" + tr("BEST %d  •  WINS %d") % [data.rush_best, data.rush_wins] + "\n" + tr("Boss Rush: %d best score • %d wins") % [data.boss_rush_best, data.boss_rush_wins]
 		records_text.text += "\n" + tr("Daily Rush: %d best score • %d rewarded days") % [data.daily_rush_lifetime_best,data.daily_rush_wins]
 		return
@@ -1877,6 +1880,9 @@ func _open_eater() -> void:
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
 	eater_view.grand_best = int(data.eater_grand_best)
 	eater_view.grand_wins = int(data.eater_grand_wins)
+	eater_view.survival_best = int(data.survival_best)
+	eater_view.survival_wins = int(data.survival_wins)
+	eater_view.survival_boss_best = int(data.survival_boss_best)
 	eater_view.set_career(data.eater_career)
 	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
 
@@ -1885,7 +1891,7 @@ func _settle_eater() -> void:
 	var reward: Dictionary = eater_view.run.settle(data)
 	if reward.is_empty():
 		return
-	Store.record_eater_missions(data,_day(),int(reward.destroyed),bool(eater_view.run.won))
+	Store.record_eater_missions(data,_day(),int(reward.destroyed),bool(eater_view.run.won and not eater_view.run.survival))
 	if not Store.save_state(data):
 		data = previous
 		eater_view.report(tr("Save failed. No reward granted."),int(data.eater_best),int(data.eater_wins))
@@ -1902,6 +1908,9 @@ func _settle_eater() -> void:
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
 	eater_view.grand_best = int(data.eater_grand_best)
 	eater_view.grand_wins = int(data.eater_grand_wins)
+	eater_view.survival_best = int(data.survival_best)
+	eater_view.survival_wins = int(data.survival_wins)
+	eater_view.survival_boss_best = int(data.survival_boss_best)
 	eater_view.set_career(data.eater_career)
 	if not reward.medals.is_empty():
 		message += "\n"+ ("%d Medaillen • +%d Bonusmünzen" if data.language=="de" else "%d medals • +%d bonus coins") % [reward.medals.size(),reward.mastery_coins]
