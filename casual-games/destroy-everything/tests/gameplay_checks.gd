@@ -885,7 +885,7 @@ func _run() -> void:
 	check(not game.eater_view.result_card.visible,"new run clears result overlay")
 	game.eater_view._leave()
 	game._refresh_daily()
-	check(game.daily_rows.get_child_count()==4 and game.daily_rows.get_child(0) is PanelContainer,"daily missions use individual graphic cards with progress")
+	check(game.daily_rows.get_child_count()==5 and game.daily_rows.get_child(0) is PanelContainer,"daily missions include challenge shortcut and graphic cards")
 	game._open_eater()
 	game.eater_view._start()
 	var presentation = game.eater_view
