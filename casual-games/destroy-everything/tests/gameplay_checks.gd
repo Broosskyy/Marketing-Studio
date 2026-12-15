@@ -1078,7 +1078,7 @@ func _run() -> void:
 	fusion.weapon=3
 	fusion.orbit_blades=true
 	fusion.rocket_launcher=true
-	check(fusion.available_fusions()==[8,9,10,11,12],"all five weapon recipes recognized")
+	check(fusion.available_fusions()==[8,9,10,11,12,13],"all six weapon recipes recognized")
 	fusion.choose(0)
 	check(fusion.has_fusion(1) and not fusion.available_fusions().has(8),"ion storm acquired only once")
 	fusion.actors.clear()
