@@ -120,4 +120,74 @@ class OnlineTests(unittest.TestCase):
         self.assertEqual(len(self.get("/guild/roster",self.a)["roster"]),2)
         self.post("/guild/leave",{},self.a)
         self.assertEqual(self.get("/me",self.b)["guild"]["role"],"leader")
+    def add_friend(self):
+        aid=self.get("/me",self.a)["player"]["id"]
+        bid=self.get("/me",self.b)["player"]["id"]
+        self.post("/friends/request",{"player":bid},self.a)
+        self.post("/friends/accept",{"player":aid},self.b)
+        return aid,bid
+    def test_friend_consent(self):
+        aid=self.get("/me",self.a)["player"]["id"]
+        bid=self.get("/me",self.b)["player"]["id"]
+        self.assertEqual(self.post("/friends/search",{"name":"bobby"},self.a)["found"]["id"],bid)
+        self.post("/friends/request",{"player":bid},self.a)
+        self.assertEqual(self.get("/friends",self.b)["friends"][0]["state"],"incoming")
+        with self.assertRaises(APIError): self.post("/friends/accept",{"player":bid},self.a)
+        self.post("/friends/accept",{"player":aid},self.b)
+        self.assertEqual(self.get("/friends",self.a)["friends"][0]["state"],"accepted")
+        self.post("/friends/remove",{"player":bid},self.a)
+        self.assertEqual(self.get("/friends",self.b)["friends"],[])
+    def test_private_duel(self):
+        aid,bid=self.add_friend()
+        c=self.post("/register",{"name":"Charlie","password":"third-password"})["token"]
+        lobby=self.post("/lobby/create",{},self.a)["lobby"]
+        self.post("/lobby/invite",{"player":bid},self.a)
+        with self.assertRaises(APIError): self.post("/lobby/join",{"id":lobby["id"]},c)
+        self.assertEqual(len(self.get("/lobby/current",self.b)["invites"]),1)
+        self.post("/lobby/join",{"id":lobby["id"]},self.b)
+        with self.assertRaises(APIError): self.post("/lobby/start",{},self.a)
+        self.post("/lobby/ready",{"ready":True},self.a)
+        self.post("/lobby/ready",{"ready":True},self.b)
+        with self.assertRaises(APIError): self.post("/lobby/start",{},self.b)
+        m=self.post("/lobby/start",{},self.a)["match"]
+        self.assertTrue(m["private"])
+        self.assertIsNone(self.get("/lobby/current",self.b)["lobby"])
+        self.assertEqual(self.get("/match/current",self.b)["match"]["id"],m["id"])
+        self.post("/match/leave",{"id":m["id"]},self.b)
+        self.assertEqual(self.get("/leaderboards")["players"],[])
+        self.assertEqual(self.get("/ranked")["ranked"],[])
+        self.assertEqual(self.get("/me",self.a)["player"]["wins"],0)
+    def test_lobby_invite_expiry_and_host_transfer(self):
+        aid,bid=self.add_friend()
+        lobby=self.post("/lobby/create",{},self.a)["lobby"]
+        self.post("/lobby/invite",{"player":bid},self.a)
+        self.now+=301
+        with self.assertRaises(APIError): self.post("/lobby/join",{"id":lobby["id"]},self.b)
+        self.post("/lobby/invite",{"player":bid},self.a)
+        self.post("/lobby/join",{"id":lobby["id"]},self.b)
+        self.post("/lobby/ready",{"ready":True},self.b)
+        self.post("/lobby/leave",{},self.a)
+        current=self.get("/lobby/current",self.b)["lobby"]
+        self.assertEqual(current["owner"],bid)
+        self.assertEqual(current["members"][0]["ready"],0)
+        self.now+=1800
+        self.assertIsNone(self.get("/lobby/current",self.b)["lobby"])
+        self.assertIsNotNone(self.post("/lobby/create",{},self.b)["lobby"])
+    def test_lobby_no_ranked_overlap(self):
+        aid,bid=self.add_friend()
+        lobby=self.post("/lobby/create",{},self.a)["lobby"]
+        self.post("/lobby/invite",{"player":bid},self.a)
+        self.post("/lobby/join",{"id":lobby["id"]},self.b)
+        self.post("/lobby/ready",{"ready":True},self.a)
+        self.post("/lobby/ready",{"ready":True},self.b)
+        self.post("/match/find",{},self.a)
+        with self.assertRaises(APIError): self.post("/lobby/start",{},self.a)
+    def test_lobby_invites_need_friendship(self):
+        bid=self.get("/me",self.b)["player"]["id"]
+        lobby=self.post("/lobby/create",{},self.a)["lobby"]
+        with self.assertRaises(APIError): self.post("/lobby/invite",{"player":bid},self.a)
+        self.add_friend()
+        self.post("/lobby/invite",{"player":bid},self.a)
+        self.post("/friends/remove",{"player":bid},self.a)
+        with self.assertRaises(APIError): self.post("/lobby/join",{"id":lobby["id"]},self.b)
 if __name__=="__main__": unittest.main()

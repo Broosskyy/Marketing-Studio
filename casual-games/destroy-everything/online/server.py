@@ -39,6 +39,20 @@ CREATE TABLE IF NOT EXISTS season_stats(
  losses INTEGER NOT NULL DEFAULT 0, draws INTEGER NOT NULL DEFAULT 0,
  PRIMARY KEY(season,player));
 CREATE INDEX IF NOT EXISTS season_ranking ON season_stats(season,rating DESC);
+CREATE TABLE IF NOT EXISTS friends(
+ lo INTEGER NOT NULL REFERENCES players(id), hi INTEGER NOT NULL REFERENCES players(id),
+ sender INTEGER NOT NULL REFERENCES players(id), accepted INTEGER NOT NULL DEFAULT 0,
+ PRIMARY KEY(lo,hi), CHECK(lo<hi), CHECK(sender=lo OR sender=hi));
+CREATE TABLE IF NOT EXISTS lobbies(
+ id INTEGER PRIMARY KEY, owner INTEGER NOT NULL REFERENCES players(id), expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS lobby_members(
+ player INTEGER PRIMARY KEY REFERENCES players(id), lobby INTEGER NOT NULL REFERENCES lobbies(id) ON DELETE CASCADE,
+ ready INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS lobby_roster ON lobby_members(lobby);
+CREATE TABLE IF NOT EXISTS lobby_invites(
+ lobby INTEGER NOT NULL REFERENCES lobbies(id) ON DELETE CASCADE,
+ player INTEGER NOT NULL REFERENCES players(id), expires INTEGER NOT NULL, PRIMARY KEY(lobby,player));
+CREATE INDEX IF NOT EXISTS lobby_invitee ON lobby_invites(player);
 """
 class APIError(Exception):
     def __init__(self,status,message):
@@ -63,6 +77,8 @@ class Game:
             db.executescript(SCHEMA)
             if 'season' not in {r[1] for r in db.execute('PRAGMA table_info(matches)')}:
                 db.execute("ALTER TABLE matches ADD COLUMN season TEXT")
+            if 'private' not in {r[1] for r in db.execute('PRAGMA table_info(matches)')}:
+                db.execute('ALTER TABLE matches ADD COLUMN private INTEGER NOT NULL DEFAULT 0')
             if 'officer' not in {r[1] for r in db.execute('PRAGMA table_info(members)')}:
                 db.execute('ALTER TABLE members ADD COLUMN officer INTEGER NOT NULL DEFAULT 0')
     def connect(self):
@@ -87,6 +103,7 @@ class Game:
         if not row: return {"match":None}
         result={key:row[key] for key in ("id","status","turn","next","hp_a","hp_b","charge_a","charge_b","guard_a","guard_b","deadline","winner","last")}
         result["season"]=row["season"]
+        result["private"]=bool(row["private"])
         result["a"]=row["a"]
         result["b"]=row["b"]
         result["you"]=pid
@@ -101,6 +118,7 @@ class Game:
     def _finish(self,db,row,winner,reason):
         if row["status"]!="active": fail(409,"Match already ended")
         db.execute("UPDATE matches SET status='done',winner=?,next=NULL,last=? WHERE id=?",(winner,reason,row["id"]))
+        if row["private"]: return
         if winner is not None:
             loser=row["b"] if winner==row["a"] else row["a"]
             db.execute("UPDATE players SET wins=wins+1 WHERE id=?",(winner,))
@@ -116,13 +134,115 @@ class Game:
                 db.execute("INSERT INTO season_stats(season,player,rating,wins,losses,draws) VALUES(?,?,?,?,?,?) ON CONFLICT(season,player) DO UPDATE SET rating=excluded.rating,wins=wins+excluded.wins,losses=losses+excluded.losses,draws=draws+excluded.draws",(season,pid,rating,int(winner==pid),int(winner is not None and winner!=pid),int(winner is None)))
     def _member(self,db,pid):
         return db.execute("SELECT g.id,g.name,g.owner,CASE WHEN g.owner=m.player THEN 'leader' WHEN m.officer=1 THEN 'officer' ELSE 'member' END role FROM guilds g JOIN members m ON g.id=m.guild WHERE m.player=?",(pid,)).fetchone()
+    def _friend(self,db,pid,target):
+        lo,hi=sorted((pid,target))
+        return db.execute("SELECT * FROM friends WHERE lo=? AND hi=?",(lo,hi)).fetchone()
+    def _target(self,db,body,pid):
+        target=body.get("player")
+        if type(target) is not int or target==pid or not 1<=target<=2**53-1: fail(400,"Invalid player ID")
+        if not db.execute("SELECT id FROM players WHERE id=?",(target,)).fetchone(): fail(404,"Player not found")
+        return target
+    def _lobby(self,db,pid,now):
+        return db.execute("SELECT l.* FROM lobbies l JOIN lobby_members m ON l.id=m.lobby WHERE m.player=? AND l.expires>?",(pid,now)).fetchone()
+    def _lobby_view(self,db,pid,now):
+        lobby=self._lobby(db,pid,now)
+        invites=db.execute("SELECT l.id,p.name,l.expires FROM lobby_invites i JOIN lobbies l ON l.id=i.lobby JOIN players p ON p.id=l.owner WHERE i.player=? AND i.expires>? AND l.expires>? ORDER BY l.id LIMIT 30",(pid,now,now)).fetchall()
+        if not lobby: return {"lobby":None,"invites":[dict(x) for x in invites]}
+        members=db.execute("SELECT p.id,p.name,m.ready FROM lobby_members m JOIN players p ON p.id=m.player WHERE m.lobby=? ORDER BY CASE WHEN p.id=? THEN 0 ELSE 1 END,p.name",(lobby["id"],lobby["owner"])).fetchall()
+        return {"lobby":dict(lobby,you=pid,members=[dict(x) for x in members]),"invites":[dict(x) for x in invites]}
+    def _clear_lobbies(self,db,now):
+        db.execute("DELETE FROM lobby_invites WHERE expires<=?",(now,))
+        db.execute("DELETE FROM lobbies WHERE expires<=?",(now,))
+    def _social(self,db,method,path,body,pid,now):
+        if method=="GET" and path=="/friends":
+            rows=db.execute("SELECT p.id,p.name,f.sender,f.accepted FROM friends f JOIN players p ON p.id=CASE WHEN f.lo=? THEN f.hi ELSE f.lo END WHERE f.lo=? OR f.hi=? ORDER BY p.name",(pid,pid,pid)).fetchall()
+            return {"friends":[{"id":r["id"],"name":r["name"],"state":"accepted" if r["accepted"] else "outgoing" if r["sender"]==pid else "incoming"} for r in rows]}
+        if method=="POST" and path=="/friends/search":
+            name=body.get("name")
+            if not isinstance(name,str) or not re.fullmatch(r"[A-Za-z0-9_]{3,20}",name): fail(400,"Invalid player name")
+            row=db.execute("SELECT id,name FROM players WHERE name=? AND id!=?",(name,pid)).fetchone()
+            return {"found":dict(row) if row else None}
+        if method=="POST" and path in ("/friends/request","/friends/accept","/friends/remove"):
+            target=self._target(db,body,pid)
+            row=self._friend(db,pid,target)
+            lo,hi=sorted((pid,target))
+            if path=="/friends/request":
+                if row: fail(409,"Friend request already exists")
+                for person in (pid,target):
+                    if db.execute("SELECT COUNT(*) FROM friends WHERE lo=? OR hi=?",(person,person)).fetchone()[0]>=100: fail(409,"Friend list full")
+                db.execute("INSERT INTO friends VALUES(?,?,?,0)",(lo,hi,pid))
+            elif path=="/friends/accept":
+                if not row or row["accepted"] or row["sender"]==pid: fail(409,"No incoming request")
+                db.execute("UPDATE friends SET accepted=1 WHERE lo=? AND hi=?",(lo,hi))
+            else:
+                if not row: fail(404,"Friend not found")
+                db.execute("DELETE FROM friends WHERE lo=? AND hi=?",(lo,hi))
+                db.execute("DELETE FROM lobby_invites WHERE (player=? AND lobby IN (SELECT id FROM lobbies WHERE owner=?)) OR (player=? AND lobby IN (SELECT id FROM lobbies WHERE owner=?))",(pid,target,target,pid))
+            return {"ok":True}
+        if method=="GET" and path=="/lobby/current": return self._lobby_view(db,pid,now)
+        if method=="POST" and path.startswith("/lobby/"):
+            self._clear_lobbies(db,now)
+            lobby=self._lobby(db,pid,now)
+            if path=="/lobby/create":
+                if lobby: fail(409,"Already in a lobby")
+                lid=db.execute("INSERT INTO lobbies(owner,expires) VALUES(?,?)",(pid,now+1800)).lastrowid
+                db.execute("INSERT INTO lobby_members(player,lobby) VALUES(?,?)",(pid,lid))
+            elif path=="/lobby/join":
+                lid=body.get("id")
+                if type(lid) is not int or not 1<=lid<=2**53-1: fail(400,"Invalid lobby ID")
+                if lobby: fail(409,"Already in a lobby")
+                invited=db.execute("SELECT l.owner FROM lobby_invites i JOIN lobbies l ON i.lobby=l.id WHERE i.player=? AND i.lobby=? AND i.expires>? AND l.expires>?",(pid,lid,now,now)).fetchone()
+                if not invited: fail(403,"Invitation required")
+                friendship=self._friend(db,pid,invited["owner"])
+                if not friendship or not friendship["accepted"]: fail(403,"Friendship required")
+                if db.execute("SELECT COUNT(*) FROM lobby_members WHERE lobby=?",(lid,)).fetchone()[0]>=4: fail(409,"Lobby full")
+                db.execute("INSERT INTO lobby_members(player,lobby) VALUES(?,?)",(pid,lid))
+                db.execute("DELETE FROM lobby_invites WHERE lobby=? AND player=?",(lid,pid))
+                db.execute("UPDATE lobby_members SET ready=0 WHERE lobby=?",(lid,))
+            else:
+                if not lobby: fail(404,"No lobby")
+                lid=lobby["id"]
+                if path=="/lobby/invite":
+                    if lobby["owner"]!=pid: fail(403,"Host required")
+                    target=self._target(db,body,pid)
+                    friend=self._friend(db,pid,target)
+                    if not friend or not friend["accepted"]: fail(403,"Accepted friend required")
+                    if self._lobby(db,target,now): fail(409,"Player already in a lobby")
+                    if db.execute("SELECT COUNT(*) FROM lobby_invites WHERE lobby=?",(lid,)).fetchone()[0]>=30 and not db.execute("SELECT 1 FROM lobby_invites WHERE lobby=? AND player=?",(lid,target)).fetchone(): fail(409,"Invitation limit")
+                    db.execute("INSERT INTO lobby_invites VALUES(?,?,?) ON CONFLICT(lobby,player) DO UPDATE SET expires=excluded.expires",(lid,target,min(now+300,lobby["expires"])))
+                elif path=="/lobby/ready":
+                    ready=body.get("ready")
+                    if type(ready) is not bool: fail(400,"Invalid ready state")
+                    db.execute("UPDATE lobby_members SET ready=? WHERE player=?",(int(ready),pid))
+                elif path=="/lobby/leave":
+                    db.execute("DELETE FROM lobby_members WHERE player=?",(pid,))
+                    if lobby["owner"]==pid:
+                        # Old invitations do not transfer to a new host.
+                        db.execute("DELETE FROM lobby_invites WHERE lobby=?",(lid,))
+                        successor=db.execute("SELECT player FROM lobby_members WHERE lobby=? ORDER BY player LIMIT 1",(lid,)).fetchone()
+                        if successor: db.execute("UPDATE lobbies SET owner=? WHERE id=?",(successor[0],lid))
+                        else: db.execute("DELETE FROM lobbies WHERE id=?",(lid,))
+                    db.execute("UPDATE lobby_members SET ready=0 WHERE lobby=?",(lid,))
+                elif path=="/lobby/start":
+                    if lobby["owner"]!=pid: fail(403,"Host required")
+                    members=db.execute("SELECT player,ready FROM lobby_members WHERE lobby=? ORDER BY player",(lid,)).fetchall()
+                    if len(members)!=2 or not all(m["ready"] for m in members): fail(409,"Private duel requires exactly two ready players")
+                    db.execute("UPDATE matches SET status='cancelled' WHERE status='waiting' AND deadline<=?",(now,))
+                    if any(self._match(db,m["player"]) for m in members): fail(409,"Player already in matchmaking or a match")
+                    first,second=[m["player"] for m in members]
+                    mid=db.execute("INSERT INTO matches(a,b,status,next,deadline,private) VALUES(?,?,'active',?,?,1)",(first,second,secrets.choice([first,second]),now+90)).lastrowid
+                    db.execute("DELETE FROM lobbies WHERE id=?",(lid,))
+                    return self._match_view(db,db.execute("SELECT * FROM matches WHERE id=?",(mid,)).fetchone(),pid)
+                else: fail(404,"Unknown lobby endpoint")
+            return self._lobby_view(db,pid,now)
+        fail(404,"Unknown social endpoint")
     def dispatch(self,method,path,body=None,token="",now=None):
         body={} if body is None else body
         if not isinstance(body,dict): fail(400,"Invalid request")
         now=int(time.time()) if now is None else now
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE" if method=="POST" else "BEGIN")
-            if method=="GET" and path=="/health": return {"status":"ok","protocol":1}
+            if method=="GET" and path=="/health": return {"status":"ok","protocol":2}
             if method=="GET" and path=="/ranked":
                 season=season_id(now)
                 rows=db.execute("SELECT p.id,p.name,s.rating,s.wins,s.losses,s.draws FROM season_stats s JOIN players p ON p.id=s.player WHERE s.season=? ORDER BY s.rating DESC,s.wins DESC,p.id LIMIT 50",(season,)).fetchall()
@@ -147,6 +267,8 @@ class Game:
                     pid=row["id"]
                 return self._session(db,pid,now)
             pid=self._identity(db,token,now)
+            if path.startswith(("/friends","/lobby/")):
+                return self._social(db,method,path,body,pid,now)
             if method=="GET" and path=="/me":
                 row=db.execute("SELECT * FROM players WHERE id=?",(pid,)).fetchone()
                 guild=self._member(db,pid)
@@ -217,7 +339,7 @@ class Game:
                 return self._match_view(db,db.execute("SELECT * FROM matches WHERE id=?",(mid,)).fetchone(),pid)
             if method=="POST" and path in ("/match/action","/match/leave","/match/timeout"):
                 row=self._match(db,pid)
-                if not row or body.get("id")!=row["id"]: fail(404,"Active match not found")
+                if not row or type(body.get("id")) is not int or body["id"]!=row["id"]: fail(404,"Active match not found")
                 if path=="/match/leave":
                     if row["status"]=="waiting": db.execute("UPDATE matches SET status='cancelled' WHERE id=?",(row["id"],))
                     else: self._finish(db,row,row["b"] if pid==row["a"] else row["a"],"forfeit")
@@ -287,7 +409,7 @@ def serve(path,host,port,origins):
                 token=auth[7:] if auth.startswith("Bearer ") else ""
                 self._send(200,game.dispatch(self.command,path,body,token))
             except APIError as e: self._send(e.status,{"error":e.message})
-            except (ValueError,UnicodeError): self._send(400,{"error":"Invalid request"})
+            except (ValueError,UnicodeError,OverflowError): self._send(400,{"error":"Invalid request"})
             except sqlite3.Error: self._send(503,{"error":"Database unavailable"})
         do_GET=do_POST=_handle
     ThreadingHTTPServer((host,port),Handler).serve_forever()
