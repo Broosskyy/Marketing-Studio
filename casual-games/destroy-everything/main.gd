@@ -160,7 +160,7 @@ var menu_record: Label
 var daily_rush_button: Button
 var reward_button: Button
 var reward_dialog: AcceptDialog
-var reward_summary: Label
+var center_summary: Label
 var reward_status: Label
 var reward_claim_button: Button
 var reward_category_buttons: Array[Button] = []
@@ -1748,8 +1748,8 @@ func _build_reward_center() -> void:
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation",7)
 	reward_dialog.add_child(content)
-	reward_summary=_label("",21)
-	content.add_child(reward_summary)
+	center_summary=_label("",21)
+	content.add_child(center_summary)
 	var names := ["DAILY MISSIONS","WEEKLY MISSIONS","CAREER CHALLENGES","DESTROYER PASS","CHARACTER MASTERY"]
 	var callbacks := [_open_daily,_open_weekly,_open_career,_open_pass,_open_mastery]
 	var accents := [Color("#65bdf4"),Color("#bd91ed"),Color("#6ed18d"),Color("#e6bc69"),Color("#f098c1")]
@@ -1811,7 +1811,7 @@ func _refresh_reward_center() -> void:
 	for i in range(counts.size()):
 		total+=counts[i]
 		reward_category_buttons[i].text=tr(names[i])+" • "+str(counts[i])
-	reward_summary.text=tr("%d rewards ready") % total
+	center_summary.text=tr("%d rewards ready") % total
 	reward_claim_button.disabled=total==0
 	reward_claim_button.text=tr("CLAIM ALL REWARDS")+" • "+str(total)
 
