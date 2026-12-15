@@ -2317,6 +2317,20 @@ func _animate_menu() -> void:
 	menu_layer.modulate.a = 0.65
 	menu_fade = create_tween()
 	menu_fade.tween_property(menu_layer,"modulate:a",1.0,0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# Staggered pop-in so the menu feels alive instead of appearing as a static wall.
+	var items: Array[Control] = []
+	for parent in [menu_modes,menu_nav]:
+		for child in parent.get_children():
+			if child is Control:
+				items.append(child)
+	for i in items.size():
+		var item: Control = items[i]
+		item.pivot_offset = item.size*0.5
+		item.scale = Vector2(0.86,0.86)
+		item.modulate.a = 0.0
+		var tw := item.create_tween().set_parallel(true)
+		tw.tween_property(item,"scale",Vector2.ONE,0.28).set_delay(0.03*i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(item,"modulate:a",1.0,0.18).set_delay(0.03*i)
 
 func _show_menu() -> void:
 	if started_once:

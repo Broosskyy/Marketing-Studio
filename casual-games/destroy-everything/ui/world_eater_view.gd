@@ -224,16 +224,18 @@ func _ready() -> void:
 	col.add_child(expert_toggle)
 	_refresh_loadouts()
 	var hud := PanelContainer.new()
-	hud.add_theme_stylebox_override("panel",Art.panel(Color("#142337"),Color("#58738c"),12))
+	hud.add_theme_stylebox_override("panel",AtlasSkin.card(Color("#121b2e"),Color("#2a3a5c"),18))
 	col.add_child(hud)
 	var hud_col := VBoxContainer.new()
 	hud_col.add_theme_constant_override("separation",2)
 	hud.add_child(hud_col)
-	status = _label("",22)
+	status = _label("",36)
+	AtlasSkin.display(status)
 	hud_col.add_child(status)
-	stats = _label("",18)
+	stats = _label("",17)
+	stats.add_theme_color_override("font_color",Color("#ffb52e"))
 	hud_col.add_child(stats)
-	contract_label = _label("",19)
+	contract_label = _label("",16)
 	contract_label.add_theme_color_override("font_color",Color("#ffd78a"))
 	hud_col.add_child(contract_label)
 	var meter_row := HBoxContainer.new()
@@ -242,7 +244,7 @@ func _ready() -> void:
 	var hp_column := VBoxContainer.new()
 	hp_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	meter_row.add_child(hp_column)
-	hp_text = _label("",18)
+	hp_text = _label("",14)
 	hp_column.add_child(hp_text)
 	health = ProgressBar.new()
 	health.max_value = 100
@@ -254,7 +256,7 @@ func _ready() -> void:
 	var energy_column := VBoxContainer.new()
 	energy_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	meter_row.add_child(energy_column)
-	energy_text = _label("",18)
+	energy_text = _label("",14)
 	energy_column.add_child(energy_text)
 	energy_bar = ProgressBar.new()
 	energy_bar.max_value = 100
@@ -775,6 +777,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	overdrive_button.hide()
 	status.text = say("90 seconds • defeat the arena boss","90 Sekunden • besiege den Arena-Boss")
 	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
+	stats.show()
 	contract_label.text = say("Complete a contract to summon the boss early.","Erfülle den Auftrag, um den Boss frühzeitig zu rufen.")
 	feedback.text = say("Drag / WASD to move. Ram targets with Dash. Find the golden vault!","Ziehen / WASD: bewegen. Mit Sprint rammen. Finde den goldenen Tresor!")
 	health.value = 100
@@ -977,14 +980,22 @@ func _pulse() -> void:
 	run.pulse()
 	_refresh()
 
+func _compact(value: int) -> String:
+	if value>=1000000:
+		return "%.1fM" % (value/1000000.0)
+	if value>=10000:
+		return "%.1fK" % (value/1000.0)
+	return str(value)
+
 func _refresh() -> void:
-	status.text = say("%ds • MASS %d • SCORE %d","%ds • MASSE %d • PUNKTE %d") % [ceili(run.time_limit()-run.elapsed),run.mass,run.score]
-	stats.text = say("Buildings %d/%d • %s","Gebäude %d/%d • %s") % [run.structures,10 if run.region==4 else 9 if run.region==3 else 8 if run.region==2 else 6,say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else (say("BOSS ACTIVE","BOSS AKTIV") if run.boss_spawned else say("GROW & SURVIVE","WACHSEN & ÜBERLEBEN"))]
+	# Compact HUD: one punchy headline (time • score • form), one short line for extras.
+	status.text = "%ds     %s" % [ceili(run.time_limit()-run.elapsed),_compact(run.score)]
+	stats.text = say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else ""
 	dash_button.disabled = not run.running or run.choosing or run.dash_cd>0
 	dash_button.text = say("DASH\nREADY","SPRINT\nBEREIT") if run.dash_cd<=0 else say("DASH\n%.1fs","SPRINT\n%.1fs") % run.dash_cd
 	health.value = run.hp
 	energy_bar.value = run.energy
-	hp_text.text = say("HP %d/100","LP %d/100") % ceili(run.hp)
+	hp_text.text = say("HP %d","LP %d") % ceili(run.hp)
 	energy_text.text = say("ENERGY %d%%","ENERGIE %d%%") % run.energy
 	var show_boss := run.boss_spawned and run.running and run.boss_health>0
 	boss_hud.visible = show_boss
@@ -1009,25 +1020,20 @@ func _refresh() -> void:
 		contract_label.text += say(" • VENTS OFF %ds"," • ENERGIEZONEN AUS %ds") % ceili(run.vent_shutdown)
 	elif run.cargo_jam>0:
 		contract_label.text += say(" • CARGO SLOW %ds"," • LKW LANGSAM %ds") % ceili(run.cargo_jam)
-	if run.fusions!=0:
-		stats.text += say(" • FUSIONS %d"," • FUSIONEN %d") % run.fusion_count()
-	if run.pulse_evolved:
-		stats.text += say(" • PULSE+"," • IMPULS+")
-	if run.dash_evolved:
-		stats.text += say(" • DASH+"," • SPRINT+")
 	if run.combo>=3:
-		stats.text += " • x%d" % run.combo
+		stats.text = ("COMBO x%d" % run.combo) + ("   " + stats.text if stats.text!="" else "")
 	if run.form>0:
-		status.text += " • MK %d" % (run.form+1)
+		status.text += "     MK%d" % (run.form+1)
 	if run.expert:
 		status.text = say("EXPERT • ","EXPERTE • ")+status.text
 	if run.survival:
 		status.text = say("WAVE %d/6 • ","WELLE %d/6 • ") % run.survival_wave+status.text
-		stats.text = say("BOSSES %d/3 • %s","BOSSE %d/3 • %s") % [run.survival_bosses,stats.text]
+		stats.text = say("BOSSES %d/3   %s","BOSSE %d/3   %s") % [run.survival_bosses,stats.text]
 	if run.expedition:
 		status.text = say("SECTOR %d/%d • ","SEKTOR %d/%d • ") % [run.region+1,run.expedition_length]+status.text
 	if run.event_left>0:
 		contract_label.text = (say("METEOR STORM","METEORITENSTURM") if run.event_type==0 else say("GOLD RUSH","GOLDRAUSCH"))+" %ds" % ceili(run.event_left)+" • "+contract_label.text
+	stats.visible = stats.text!="" or not run.running
 	overdrive_button.disabled = not run.running or run.choosing or run.energy<100 or run.overdrive_left>0.0
 	overdrive_button.text = say("POWER %.1fs","POWER %.1fs") % run.overdrive_left if run.overdrive_left>0 else ("OVERDRIVE!" if run.energy>=100 else "OVERDRIVE\n%d%%" % run.energy)
 	pulse_button.disabled = not run.running or run.choosing or run.pulse_cd > 0

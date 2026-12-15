@@ -83,3 +83,18 @@ static func action(button: Button, accent: Color) -> void:
 	button.add_theme_constant_override("outline_size", 5)
 	button.add_theme_color_override("font_outline_color", Color(0,0,0,0.38))
 	button.add_theme_constant_override("h_separation", 10)
+	_add_press_juice(button)
+
+# Tactile feedback: buttons squash slightly on press and spring back on release.
+static func _add_press_juice(button: Button) -> void:
+	if button.has_meta("juice"):
+		return
+	button.set_meta("juice", true)
+	button.button_down.connect(func() -> void:
+		button.pivot_offset = button.size * 0.5
+		var tw := button.create_tween()
+		tw.tween_property(button, "scale", Vector2(0.94, 0.94), 0.05))
+	button.button_up.connect(func() -> void:
+		button.pivot_offset = button.size * 0.5
+		var tw := button.create_tween()
+		tw.tween_property(button, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
