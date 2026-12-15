@@ -420,6 +420,8 @@ const GERMAN = {
 	"OPEN FORGE": "SCHMIEDE ÖFFNEN",
 	"Settings • V0.66": "Einstellungen • V0.66",
 	"V0.66  •  Local test  •  Purchases disabled": "V0.66 • Lokaler Test • Käufe deaktiviert",
+	"Settings • V0.67": "Einstellungen • V0.67",
+	"V0.67  •  Local test  •  Purchases disabled": "V0.67 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

@@ -1530,6 +1530,23 @@ func _run() -> void:
 	game._select_shop_page(2)
 	check(game.shop_rows.get_child_count()==6 and not game.Hero.commerce_enabled(),"purchase preview remains disabled")
 	game._select_shop_page(0)
+	check(game.LootArt.WEAPON_FORMS.size()==5 and game.LootArt.ARMOR_FORMS.size()==5 and game.LootArt.AMULET_FORMS.size()==5,"five distinct designs per equipment slot")
+	var forms_seen: Dictionary = {}
+	for designs in [game.LootArt.WEAPON_FORMS,game.LootArt.ARMOR_FORMS,game.LootArt.AMULET_FORMS]:
+		for design in designs:
+			forms_seen[design]=true
+	check(forms_seen.size()==15,"all equipment silhouettes unique")
+	for texture in game.gear_art:
+		check(texture!=null and texture.get_size()==Vector2(192,192),"gear art loads at full resolution")
+	game.data.effects=false
+	game._animate_menu()
+	check(game.menu_layer.modulate==Color.WHITE and game._gear_frame(4,true,true).shadow_size==0,"reduced effects disables menu animation and frame glow")
+	check(game._gear_frame(4,true,true).border_color!=game._gear_frame(3,true,true).border_color,"mythic and legendary frames distinct")
+	game.data.effects=true
+	game._animate_menu()
+	check(is_instance_valid(game.menu_fade) and game.menu_layer.modulate.a<1.0,"short menu transition")
+	game._toggle_effects(false)
+	check(game.menu_layer.modulate==Color.WHITE,"disabling effects restores menu opacity")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

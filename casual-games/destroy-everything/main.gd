@@ -149,6 +149,7 @@ var prestige_value: Label
 var settings_dialog: AcceptDialog
 var root_column: VBoxContainer
 var menu_layer: ScrollContainer
+var menu_fade: Tween
 var menu_panel: PanelContainer
 var menu_nav: GridContainer
 var menu_record: Label
@@ -481,7 +482,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.66"
+	settings_dialog.title = "Settings • V0.67"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -627,7 +628,7 @@ func _build_menu() -> void:
 		menu_navigation_buttons.append(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.66  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.67  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -1321,11 +1322,20 @@ func _buy_talent(branch: int) -> void:
 	_refresh_talents()
 	_refresh()
 
+func _gear_frame(tier: int,owned: bool,equipped: bool) -> StyleBoxFlat:
+	var accent := Color(LootArt.COLORS[clampi(tier,0,4)]) if owned else Color("#405168")
+	var style := Art.panel(Color("#18283d").lerp(accent,0.10 if owned else 0.02),accent,12,2)
+	style.shadow_color = Color(accent,0.22 if owned and data.effects else 0.0)
+	style.shadow_size = 5 if owned and data.effects else 0
+	if equipped:
+		style.set_border_width_all(3)
+		style.border_color = accent.lightened(0.35)
+	return style
+
 func _equipped_badge(slot: int) -> PanelContainer:
 	var tier := int(data.hero.gear[slot])
-	var accent := Color(LootArt.COLORS[tier]) if tier >= 0 else Color("#526478")
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", AtlasSkin.frame("slot_selected" if tier>=0 else "slot_empty",Art.panel(Color("#192c43"), accent, 10, 2)))
+	card.add_theme_stylebox_override("panel",_gear_frame(maxi(0,tier),tier>=0,tier>=0))
 	var column := VBoxContainer.new()
 	card.add_child(column)
 	var picture := _badge_picture(gear_art[Hero.item_index(slot,maxi(0,tier))], 54)
@@ -1413,7 +1423,7 @@ func _populate_inventory() -> void:
 			var card := PanelContainer.new()
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var accent := Color(LootArt.COLORS[tier]) if owned else Color("#405168")
-			card.add_theme_stylebox_override("panel", AtlasSkin.frame("slot_selected" if equipped else ["slot_common","slot_rare","slot_epic","slot_legendary","slot_legendary"][tier] if owned else "slot_locked",Art.panel(Color("#1b2b42"), accent, 12, 2)))
+			card.add_theme_stylebox_override("panel",_gear_frame(tier,owned,equipped))
 			inventory_grid.add_child(card)
 			var column := VBoxContainer.new()
 			card.add_child(column)
@@ -1427,7 +1437,15 @@ func _populate_inventory() -> void:
 			var rarity := _label(tr(Hero.RARITY[tier]), 18)
 			rarity.add_theme_color_override("font_color", accent)
 			column.add_child(rarity)
-			column.add_child(_label(tr(Hero.SLOTS[slot]) + (" • Lv %d" % Hero.rank(data.hero,slot,tier) if owned else ""), 14))
+			column.add_child(_label(tr(Hero.SLOTS[slot]) + (" • Lv %d" % Hero.rank(data.hero,slot,tier) if owned else ""), 16))
+			if owned:
+				var rank_meter := ProgressBar.new()
+				rank_meter.max_value = Hero.MAX_RANK
+				rank_meter.value = Hero.rank(data.hero,slot,tier)
+				rank_meter.show_percentage = false
+				rank_meter.custom_minimum_size.y = 8
+				rank_meter.add_theme_stylebox_override("fill",Art.panel(accent,accent.lightened(0.2),3))
+				column.add_child(rank_meter)
 			column.add_child(_label(_gear_bonus_text(slot,tier), 17))
 			var equip := _button("Equipped" if equipped else "Equip" if owned else "Locked", _equip_loot.bind(slot,tier))
 			equip.custom_minimum_size.y = 54
@@ -2039,6 +2057,16 @@ func _resize_menu() -> void:
 	if is_instance_valid(collection_grid):
 		collection_grid.columns = 4 if size.x>=900 else 3
 
+func _animate_menu() -> void:
+	if is_instance_valid(menu_fade):
+		menu_fade.kill()
+	menu_layer.modulate = Color.WHITE
+	if not data.effects:
+		return
+	menu_layer.modulate.a = 0.65
+	menu_fade = create_tween()
+	menu_fade.tween_property(menu_layer,"modulate:a",1.0,0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
 func _show_menu() -> void:
 	if started_once:
 		_save()
@@ -2046,6 +2074,7 @@ func _show_menu() -> void:
 	root_column.hide()
 	_refresh_menu_summary()
 	menu_layer.show()
+	_animate_menu()
 
 func _start_play() -> void:
 	menu_layer.hide()
@@ -2688,6 +2717,10 @@ func _toggle_effects(on: bool) -> void:
 	data.effects = on
 	fx.enabled = on
 	ambient.enabled = on
+	if not on and is_instance_valid(menu_layer):
+		if is_instance_valid(menu_fade):
+			menu_fade.kill()
+		menu_layer.modulate = Color.WHITE
 	dirty = true
 
 func _refresh() -> void:
