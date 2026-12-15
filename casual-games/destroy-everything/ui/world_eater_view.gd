@@ -82,6 +82,8 @@ var expert_toggle: CheckButton
 var career: Dictionary = Career.defaults()
 var expedition_best := 0
 var expedition_wins := 0
+var grand_best := 0
+var grand_wins := 0
 var choice_heading: Label
 var reactor_art: Texture2D
 var harbor_art: Texture2D
@@ -172,6 +174,7 @@ func _ready() -> void:
 	region_picker.add_item("Expedition • 3 arenas")
 	region_picker.add_item("Frost Foundry")
 	region_picker.add_item("Magma Forge")
+	region_picker.add_item("Grand Expedition • 5 arenas")
 	region_picker.item_selected.connect(_preview_region)
 	var selection_row := HBoxContainer.new()
 	selection_row.add_theme_constant_override("separation",8)
@@ -548,7 +551,7 @@ func _build_harbor_art() -> void:
 		harbor_buildings.append(Art.texture(source))
 
 func _selected_region(index: int) -> int:
-	return index-1 if index>=4 else -1 if index==3 else index
+	return -1 if index in [3,6] else index-1 if index>=4 else index
 
 func _preview_region(index: int) -> void:
 	if run.running:
@@ -566,11 +569,14 @@ func _preview_region(index: int) -> void:
 		contract_label.text = say("Frost Foundry: freezing vents, heat relays and the Frost Warden.","Frostgießerei: Eisfontänen, Wärmerelais und der Frostwächter.")
 	if index==5:
 		contract_label.text = say("Magma Forge: cool the vents and defeat the Magma Titan.","Magmaschmiede: Lavazonen kühlen und Magmatitan besiegen.")
-	if index!=3:
+	if index not in [3,6]:
 		contract_label.text += "\n"+_station_name()+" • "+_station_reward()
 	if index==3:
 		contract_label.text = say("Expedition: three bosses, one evolving build.","Expedition: drei Bosse, ein wachsender Build.")
 		stats.text = say("EXPEDITION BEST %d • WINS %d","EXPEDITIONSREKORD %d • SIEGE %d") % [expedition_best,expedition_wins]
+	elif index==6:
+		contract_label.text = say("Grand Expedition: five bosses, four supply drops. Extract after each sector.","Großexpedition: fünf Bosse, vier Nachschubstopps. Nach jedem Sektor extrahieren.")
+		stats.text = say("GRAND BEST %d • WINS %d","GROSSREKORD %d • SIEGE %d") % [grand_best,grand_wins]
 	else:
 		_refresh_mastery_preview()
 	field.queue_redraw()
@@ -688,6 +694,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	region_picker.set_item_text(3,say("Expedition • 3 arenas","Expedition • 3 Arenen"))
 	region_picker.set_item_text(4,say("Frost Foundry","Frostgießerei"))
 	region_picker.set_item_text(5,say("Magma Forge","Magmaschmiede"))
+	region_picker.set_item_text(6,say("Grand Expedition • 5 arenas","Großexpedition • 5 Arenen"))
 	region_picker.show()
 	loadout_picker.show()
 	_refresh_expert()
@@ -728,8 +735,8 @@ func _start() -> void:
 		if run.extract_expedition():
 			_finish()
 		return
-	if region_picker.selected==3:
-		run.start_expedition(int(Time.get_ticks_usec()))
+	if region_picker.selected in [3,6]:
+		run.start_expedition(int(Time.get_ticks_usec()),region_picker.selected==6)
 	else:
 		run.start(int(Time.get_ticks_usec()),_selected_region(region_picker.selected))
 	if expert_toggle.button_pressed:
@@ -948,7 +955,7 @@ func _refresh() -> void:
 	if run.expert:
 		status.text = say("EXPERT • ","EXPERTE • ")+status.text
 	if run.expedition:
-		status.text = say("SECTOR %d/3 • ","SEKTOR %d/3 • ") % (run.region+1)+status.text
+		status.text = say("SECTOR %d/%d • ","SEKTOR %d/%d • ") % [run.region+1,run.expedition_length]+status.text
 	if run.event_left>0:
 		contract_label.text = (say("METEOR STORM","METEORITENSTURM") if run.event_type==0 else say("GOLD RUSH","GOLDRAUSCH"))+" %ds" % ceili(run.event_left)+" • "+contract_label.text
 	overdrive_button.disabled = not run.running or run.choosing or run.energy<100 or run.overdrive_left>0.0
@@ -995,7 +1002,7 @@ func _choose(index: int) -> void:
 		pulse_button.show()
 		dash_button.show()
 		overdrive_button.show()
-		feedback.text = say("Sector 3: Cargo Harbor","Sektor 3: Frachthafen") if run.region==2 else say("Sector 2: Reactor Complex","Sektor 2: Reaktorkomplex")
+		feedback.text = say("Sector %d: %s","Sektor %d: %s") % [run.region+1,say(Rules.REGION_NAMES[run.region],["Schrottplatz","Reaktorkomplex","Frachthafen","Frostgießerei","Magmaschmiede"][run.region])]
 		_refresh()
 		field.queue_redraw()
 		set_process(true)
@@ -1035,9 +1042,11 @@ func _finish() -> void:
 			choice_buttons[i].icon = null
 			Art.action(choice_buttons[i],Color("#bf98f0"))
 		start_button.text = say("EXTRACT • BANK LOOT","EXTRAHIEREN • BEUTE SICHERN")
-		status.text = say("SENTINEL DEFEATED!","WÄCHTER BESIEGT!") if run.region==1 else say("COLOSSUS DEFEATED!","KOLOSS BESIEGT!")
+		status.text = say("BOSS DEFEATED • %d/%d","BOSS BESIEGT • %d/%d") % [run.expedition_clears,run.expedition_length]
 		stats.text = say("MASS %d • SCORE %d","MASSE %d • PUNKTE %d") % [run.mass,run.score]
 		feedback.text = say("Choose supplies and continue, or secure your loot now.","Nachschub wählen und weiterkämpfen oder Beute jetzt sichern.")
+		if run.expedition_length==5:
+			feedback.text += say(" • Extraction: %d crystals / %d scrap"," • Extraktion: %d Kristalle / %d Schrott") % [run.expedition_clears,run.expedition_clears*5]
 		return
 	choice_box.hide()
 	field.show()

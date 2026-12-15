@@ -739,7 +739,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==6, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==7, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -1431,6 +1431,50 @@ func _run() -> void:
 	var magma_profile: Dictionary = career_rules.defaults()
 	career_rules.record_region(magma_profile,4,{"won":true,"score":4000})
 	check(career_rules.expert_unlocked(magma_profile,4) and game.eater_view._selected_region(5)==4,"magma records and picker")
+	var challenge_save: Dictionary = game.Store.defaults()
+	check(game.Store.career_available(challenge_save)==0 and not game.Store.claim_career(challenge_save,0),"career starts locked")
+	challenge_save.broken=10000
+	check(game.Store.career_available(challenge_save)==2,"old destruction statistics unlock career rewards")
+	check(game.Store.claim_career(challenge_save,0) and challenge_save.coins==2500 and challenge_save.hero.crystals==1 and challenge_save.hero.scrap==10 and challenge_save.hero.xp==150 and challenge_save.hero.chests==1 and challenge_save.destroyer_pass.xp==100,"career reward exact")
+	check(not game.Store.claim_career(challenge_save,0) and not game.Store.claim_career(challenge_save,-1) and not game.Store.claim_career(challenge_save,12),"career claim duplicate and invalid ids rejected")
+	check(game.Store.clean_career_claimed(challenge_save.career_claimed)==1 and game.Store.clean_career_claimed(null)==0,"career migration and persisted mask")
+	challenge_save.hero.owned=[16,16,16]
+	for record in challenge_save.eater_career.regions:
+		record.wins=1
+		record.expert_wins=1
+		record.elites=2
+		record.stations=3
+	check(game.Store.career_values(challenge_save)[10]==20 and game.Store.career_values(challenge_save)[11]==3,"all five arenas and mythic collection counted")
+	game.data=challenge_save
+	game.career_page=0
+	game._refresh_career()
+	check(game.career_rows.get_child_count()==3 and game.career_previous.disabled,"career UI paginated")
+	game._change_career_page(3)
+	check(game.career_page==3 and game.career_next.disabled and game.career_rows.get_child_count()==3,"career mastery page")
+	var grand_run = load("res://core/world_eater.gd").new()
+	var grand_save: Dictionary = game.Store.defaults()
+	grand_run.start_expedition(1064,true)
+	check(grand_run.expedition_length==5 and grand_run.region==0,"grand expedition route")
+	for sector in range(5):
+		check(grand_run.region==sector and grand_run.expedition_length==5,"grand expedition sector "+str(sector))
+		grand_run.actors.clear()
+		grand_run.add_actor(grand_run.pos+Vector2(100,0),52,1,2)
+		grand_run._kill(0)
+		if sector<4:
+			check(grand_run.expedition_pending and not grand_run.won and grand_run.settle(grand_save).is_empty(),"grand intermediate reward locked")
+			check(grand_run.advance_expedition(1),"grand next sector")
+	check(grand_run.won and grand_run.expedition_clears==5,"grand expedition fifth boss wins")
+	var grand_reward: Dictionary = grand_run.settle(grand_save)
+	check(grand_reward.crystals==9 and grand_reward.scrap==40 and grand_reward.bonus_chest and grand_save.hero.chests==2,"grand reward materials and two chests")
+	check(grand_save.eater_grand_wins==1 and grand_save.eater_expedition_wins==0 and grand_run.settle(grand_save).is_empty(),"grand separate records and once-only reward")
+	grand_run.start_expedition(1065,true)
+	grand_run.actors.clear()
+	grand_run.add_actor(grand_run.pos+Vector2(100,0),52,1,2)
+	grand_run._kill(0)
+	check(grand_run.extract_expedition(),"grand extraction first sector")
+	var extracted_grand: Dictionary = grand_run.settle(grand_save)
+	check(extracted_grand.crystals==1 and extracted_grand.scrap==5 and not extracted_grand.bonus_chest and grand_save.eater_grand_wins==1,"grand extraction no victory")
+	check(game.eater_view._selected_region(6)==-1 and game.eater_view._selected_region(5)==4,"grand selector isolated from arena IDs")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

@@ -83,6 +83,15 @@ var shop_dialog: AcceptDialog
 var records_dialog: AcceptDialog
 var records_tabs: OptionButton
 var records_text: Label
+var career_dialog: AcceptDialog
+var career_rows: VBoxContainer
+var career_summary: Label
+var career_page_label: Label
+var career_previous: Button
+var career_next: Button
+var career_page := 0
+var career_open_button: Button
+const CAREER_LABELS = ["Smash 1,000 Classic objects","Smash 10,000 Classic objects","Reach Classic stage 100","Prestige 5 times","Win 10 Destroyer Rush runs","Win 10 Boss Rush runs","Defeat 10 World Eater bosses","Capture 25 stations","Win 3 expeditions","Earn 10 arena medals","Earn 20 arena medals","Forge all 3 mythic items"]
 var hero_button: Button
 var hero_art: Texture2D
 const Art = preload("res://ui/arcade_art.gd")
@@ -468,7 +477,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.62"
+	settings_dialog.title = "Settings • V0.64"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -614,7 +623,7 @@ func _build_menu() -> void:
 		menu_navigation_buttons.append(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.62  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.64  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -1090,6 +1099,10 @@ func _build_rpg_dialogs() -> void:
 	record_content.add_child(records_tabs)
 	records_text = _label("",24)
 	record_content.add_child(records_text)
+	career_open_button = _button("CAREER CHALLENGES",_open_career)
+	Art.action(career_open_button,Color("#e6bc69"))
+	record_content.add_child(career_open_button)
+	_build_career_dialog()
 
 func _select_hero_section(index: int) -> void:
 	if chest_revealing and index!=1:
@@ -1562,19 +1575,121 @@ func _open_shop() -> void:
 	_build_shop_cards()
 	_popup(shop_dialog, Vector2i(850,850))
 
+func _build_career_dialog() -> void:
+	career_dialog = AcceptDialog.new()
+	career_dialog.title = "Career challenges"
+	career_dialog.ok_button_text = "Close"
+	add_child(career_dialog)
+	_style_dialog(career_dialog)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation",8)
+	career_dialog.add_child(content)
+	career_summary = _label("",20)
+	content.add_child(career_summary)
+	var nav := HBoxContainer.new()
+	content.add_child(nav)
+	career_previous = _button("‹",_change_career_page.bind(-1))
+	career_next = _button("›",_change_career_page.bind(1))
+	career_page_label = _label("",20)
+	career_page_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for button in [career_previous,career_next]:
+		button.custom_minimum_size = Vector2(70,50)
+		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		Art.action(button,Color("#65bdf4"))
+	nav.add_child(career_previous)
+	nav.add_child(career_page_label)
+	nav.add_child(career_next)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0,240)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	content.add_child(scroll)
+	career_rows = VBoxContainer.new()
+	career_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	career_rows.add_theme_constant_override("separation",8)
+	scroll.add_child(career_rows)
+	content.add_child(_label("Every goal also grants 1 chest • 150 hero XP • 100 pass XP",15))
+	var back := _button("RECORDS",_return_records)
+	content.add_child(back)
+
+func _return_records() -> void:
+	career_dialog.hide()
+	_open_records()
+
+func _open_career() -> void:
+	records_dialog.hide()
+	career_page = 0
+	_refresh_career()
+	_popup(career_dialog,Vector2i(760,780))
+
+func _change_career_page(delta: int) -> void:
+	career_page = clampi(career_page+delta,0,3)
+	_refresh_career()
+
+func _refresh_career() -> void:
+	for child in career_rows.get_children():
+		career_rows.remove_child(child)
+		child.queue_free()
+	var values := Store.career_values(data)
+	var count := 0
+	for i in range(Store.CAREER_GOALS.size()):
+		count += int(Store.career_claimed(data,i))
+	career_summary.text = tr("%d / 12 career rewards claimed") % count
+	career_page_label.text = "%s • %d/4" % [tr(["CLASSIC","RUSH & BOSSES","WORLD EATER","MASTERY"][career_page]),career_page+1]
+	career_previous.disabled = career_page==0
+	career_next.disabled = career_page==3
+	for id in range(career_page*3,career_page*3+3):
+		var claimed := Store.career_claimed(data,id)
+		var ready: bool = values[id]>=Store.CAREER_GOALS[id]
+		var accent := Color("#6ed18d") if claimed else Color("#e6bc69") if ready else Color("#7899bf")
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel",Art.panel(Color("#192c43"),accent,12,2))
+		career_rows.add_child(card)
+		var col := VBoxContainer.new()
+		card.add_child(col)
+		col.add_child(_label(tr(CAREER_LABELS[id])+"  %d/%d" % [mini(values[id],Store.CAREER_GOALS[id]),Store.CAREER_GOALS[id]],19))
+		var meter := ProgressBar.new()
+		meter.max_value = Store.CAREER_GOALS[id]
+		meter.value = mini(values[id],Store.CAREER_GOALS[id])
+		meter.custom_minimum_size.y = 12
+		meter.show_percentage = false
+		meter.add_theme_stylebox_override("fill",Art.panel(accent,accent.lightened(0.25),4))
+		col.add_child(meter)
+		col.add_child(_label(tr("+%d coins • +%d crystals • +%d scrap") % [Store.CAREER_COINS[id],Store.CAREER_CRYSTALS[id],Store.CAREER_SCRAP[id]],15))
+		var claim := _button("Claimed" if claimed else "Claim",_claim_career.bind(id))
+		claim.disabled = claimed or not ready
+		claim.custom_minimum_size.y = 54
+		Art.action(claim,accent)
+		col.add_child(claim)
+	(career_rows.get_parent() as ScrollContainer).scroll_vertical = 0
+
+func _claim_career(id: int) -> void:
+	var previous: Dictionary = data.duplicate(true)
+	if not Store.claim_career(data,id):
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_refresh_career()
+	_refresh()
+
 func _open_records() -> void:
 	var german: bool = data.language=="de"
 	var names := ["KARRIERE","SCHROTTPLATZ","REAKTOR","HAFEN","FROST","MAGMA"] if german else ["CAREER","SCRAPYARD","REACTOR","HARBOR","FROST","MAGMA"]
 	for i in range(names.size()):
 		records_tabs.set_item_text(i,names[i])
 	_refresh_records(records_tabs.selected)
-	_popup(records_dialog, Vector2i(720,650))
+	var available := Store.career_available(data)
+	career_open_button.text = tr("CAREER CHALLENGES") + (" • %d" % available if available>0 else "")
+	_popup(records_dialog, Vector2i(720,720))
 
 func _refresh_records(index: int) -> void:
 	var profile := Career.clean(data.eater_career)
 	var german: bool = data.language=="de"
 	if index<=0:
 		records_text.text = ("Runs: %d • Bosse: %d\nElite: %d • Stationen: %d\nExpeditionssiege: %d • Beste Masse: %d\n\nSTARTAUSRÜSTUNGEN\nSpäher: %d/3 Runs\nBastion: %d/3 Elite\nTechniker: %d/5 Stationen\n\nCLASSIC • Stufe %d • Rekordcombo %d" if german else "Runs: %d • Bosses: %d\nElites: %d • Stations: %d\nExpedition wins: %d • Best mass: %d\n\nSTARTING LOADOUTS\nScout: %d/3 runs\nBulwark: %d/3 elites\nEngineer: %d/5 stations\n\nCLASSIC • Stage %d • Best combo %d") % [profile.runs,profile.bosses,profile.elites,profile.stations,profile.expeditions,profile.best_mass,mini(3,profile.runs),mini(3,profile.elites),mini(5,profile.stations),data.hero.best_stage,data.best_combo]
+		records_text.text += "\n" + tr("Grand expedition: %d best score • %d wins") % [data.eater_grand_best,data.eater_grand_wins]
 		records_text.text += "\n" + tr("BEST %d  •  WINS %d") % [data.rush_best, data.rush_wins] + "\n" + tr("Boss Rush: %d best score • %d wins") % [data.boss_rush_best, data.boss_rush_wins]
 		return
 	var stats: Dictionary = profile.regions[clampi(index-1,0,4)]
@@ -1611,6 +1726,8 @@ func _open_eater() -> void:
 	eater_view.sound_on = sound_enabled
 	eater_view.expedition_best = int(data.eater_expedition_best)
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
+	eater_view.grand_best = int(data.eater_grand_best)
+	eater_view.grand_wins = int(data.eater_grand_wins)
 	eater_view.set_career(data.eater_career)
 	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
 
@@ -1629,11 +1746,13 @@ func _settle_eater() -> void:
 	if data.language == "de":
 		message = "+%d Münzen • +%d EP" % [reward.coins,reward.xp]
 	if reward.chest:
-		message += " • +1 Truhe" if data.language == "de" else " • +1 chest"
+		message += (" • +%d Truhen" if data.language == "de" else " • +%d chests") % (2 if reward.bonus_chest else 1)
 	if int(reward.crystals)>0 or int(reward.scrap)>0:
 		message += "\n" + tr("+%d crystals • +%d scrap") % [reward.crystals,reward.scrap]
 	eater_view.expedition_best = int(data.eater_expedition_best)
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
+	eater_view.grand_best = int(data.eater_grand_best)
+	eater_view.grand_wins = int(data.eater_grand_wins)
 	eater_view.set_career(data.eater_career)
 	if not reward.medals.is_empty():
 		message += "\n"+ ("%d Medaillen • +%d Bonusmünzen" if data.language=="de" else "%d medals • +%d bonus coins") % [reward.medals.size(),reward.mastery_coins]
@@ -1776,6 +1895,8 @@ func _refresh_menu_summary() -> void:
 	menu_navigation_buttons[3].text = tr("MISSIONS") + (" • %d" % available if available>0 else "")
 	var pass_count := Pass.claimable_count(data.destroyer_pass)
 	menu_navigation_buttons[4].text = tr("DESTROYER PASS") + (" • %d" % pass_count if pass_count>0 else "")
+	var career_count := Store.career_available(data)
+	menu_navigation_buttons[5].text = tr("RECORDS") + (" • %d" % career_count if career_count>0 else "")
 
 func _resize_menu() -> void:
 	if not is_instance_valid(menu_panel):

@@ -12,8 +12,8 @@ const MAX_COINS = 1000000000000
 
 static func defaults() -> Dictionary:
 	return {"version": 1, "coins": 0, "power": 1, "auto": 0, "stage": 1,
-		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "effects": true, "sound": true,
-		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults()}
+		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "effects": true, "sound": true,
+		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0}
 
 static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -24,7 +24,7 @@ static func _read(path: String) -> Dictionary:
 	if parsed.get("version", 0) != 1:
 		return {}
 	var data = defaults()
-	for key in ["coins", "power", "auto", "stage", "broken", "best_combo", "prestige", "last_seen", "rush_best", "rush_wins", "boss_rush_best", "boss_rush_wins", "eater_best", "eater_wins", "eater_expedition_best", "eater_expedition_wins"]:
+	for key in ["coins", "power", "auto", "stage", "broken", "best_combo", "prestige", "last_seen", "rush_best", "rush_wins", "boss_rush_best", "boss_rush_wins", "eater_best", "eater_wins", "eater_expedition_best", "eater_expedition_wins", "eater_grand_best", "eater_grand_wins"]:
 		var value: Variant = parsed.get(key, data[key])
 		if value is int or value is float:
 			if is_finite(float(value)):
@@ -61,6 +61,7 @@ static func _read(path: String) -> Dictionary:
 	data.eater_career = Career.clean(parsed.get("eater_career",{}))
 	data.hero = Hero.clean(parsed.get("hero", {}))
 	data.destroyer_pass = DestroyerPass.clean(parsed.get("destroyer_pass", {}))
+	data.career_claimed = clean_career_claimed(parsed.get("career_claimed",0))
 	return data
 
 # Keep the initial campaign and the seasonal workshop intact. Endgame rotates
@@ -294,4 +295,49 @@ static func weekly_bonus_claim(data: Dictionary,day: int) -> bool:
 	Hero.add_crystals(data.hero,5)
 	Hero.earn(data.hero,250,true)
 	DestroyerPass.earn(data.destroyer_pass,150)
+	return true
+
+# Permanent achievements use existing lifetime statistics; no daily reset.
+const CAREER_GOALS = [1000,10000,100,5,10,10,10,25,3,10,20,3]
+const CAREER_COINS = [2500,10000,5000,10000,5000,7500,7500,5000,15000,10000,25000,25000]
+const CAREER_CRYSTALS = [1,3,2,3,2,3,3,2,5,4,8,5]
+const CAREER_SCRAP = [10,30,15,30,15,20,20,15,40,30,60,50]
+
+static func clean_career_claimed(raw: Variant) -> int:
+	if not (raw is int or raw is float) or not is_finite(float(raw)):
+		return 0
+	return int(clampf(float(raw),0.0,float((1<<CAREER_GOALS.size())-1)))
+
+static func career_values(data: Dictionary) -> Array[int]:
+	var medals := 0
+	for region in data.eater_career.regions:
+		medals += Career.medal_count(region)
+	var mythic := 0
+	for owned in data.hero.owned:
+		mythic += int((int(owned)&16)!=0)
+	var values: Array[int] = [int(data.broken),int(data.broken),int(data.hero.best_stage),int(data.prestige),int(data.rush_wins),int(data.boss_rush_wins),int(data.eater_career.bosses),int(data.eater_career.stations),int(data.eater_expedition_wins)+int(data.eater_grand_wins),medals,medals,mythic]
+	return values
+
+static func career_claimed(data: Dictionary,id: int) -> bool:
+	return id>=0 and id<CAREER_GOALS.size() and (int(data.get("career_claimed",0))&(1<<id))!=0
+
+static func career_available(data: Dictionary) -> int:
+	var values := career_values(data)
+	var count := 0
+	for id in range(CAREER_GOALS.size()):
+		if not career_claimed(data,id) and values[id]>=CAREER_GOALS[id]:
+			count += 1
+	return count
+
+static func claim_career(data: Dictionary,id: int) -> bool:
+	if id<0 or id>=CAREER_GOALS.size() or career_claimed(data,id):
+		return false
+	if career_values(data)[id]<CAREER_GOALS[id]:
+		return false
+	data.career_claimed = int(data.get("career_claimed",0)) | (1<<id)
+	data.coins = mini(MAX_COINS,int(data.coins)+CAREER_COINS[id])
+	Hero.add_crystals(data.hero,CAREER_CRYSTALS[id])
+	Hero.add_scrap(data.hero,CAREER_SCRAP[id])
+	Hero.earn(data.hero,150,true)
+	DestroyerPass.earn(data.destroyer_pass,100)
 	return true
