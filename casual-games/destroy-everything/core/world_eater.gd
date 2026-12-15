@@ -91,6 +91,16 @@ const ELITE_LIMIT = 2
 var elite_spawned := 0
 var elite_kills := 0
 var elite_next := 28.0
+# Wave-1 enemy types: 6 bomber, 7 swarm, 8 carrier (loot drone), 9 runner
+const NEW_ENEMY_FROM := 18.0
+const OVERLORD_HEALTH := 1.25
+
+# Endless: every third sector (3, 6, 9 …) the Overlord takes the boss slot.
+static func is_overlord_sector(is_endless: bool, depth: int) -> bool:
+	return is_endless and depth%3==2
+var carrier_spawned := false
+var carriers_caught := 0
+var overlord := false
 const REGION_NAMES = ["Scrapyard","Reactor Complex","Cargo Harbor","Frost Foundry","Magma Forge"]
 var contract := 0
 var contract_done := false
@@ -185,6 +195,9 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	elite_spawned = 0
 	elite_kills = 0
 	elite_next = 28.0
+	carrier_spawned = false
+	carriers_caught = 0
+	overlord = false
 	stations.clear()
 	var station_sites: Array[Vector2] = []
 	match region:
@@ -461,9 +474,31 @@ func _spawn_enemy(boss: bool = false) -> void:
 		subtype = 3
 	elif not boss and elapsed>=30.0 and (region>=2 or expert or survival) and rng.randf()<0.30:
 		subtype = 4 if rng.randf()<0.5 else 5
-	add_actor(at,52.0 if boss else (29.0 if subtype==4 else 24.0 if subtype==5 else 27.0 if subtype==2 else 23.0 if subtype==3 else 20.0),(2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0) if boss else (105.0 if subtype==4 else 65.0 if subtype==5 else 70.0 if subtype==2 else 55.0 if subtype==3 else 38.0)+elapsed*0.7,2 if boss else 1,subtype)
-	if threat>1.0 and not actors.is_empty():
-		actors[actors.size()-1].hp = float(actors[actors.size()-1].hp)*threat
+	elif not boss and elapsed>=NEW_ENEMY_FROM and rng.randf()<0.30:
+		subtype = [6,7,9][rng.randi_range(0,2)]
+	var count := 3 if subtype==7 else 1
+	for n in range(count):
+		var spot := at+Vector2(n*26.0,(n%2)*22.0)
+		add_actor(spot,52.0 if boss else enemy_extent(subtype),(2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0) if boss else enemy_health(subtype)+elapsed*(0.3 if subtype==7 else 0.7),2 if boss else 1,subtype)
+		if threat>1.0 and not actors.is_empty():
+			actors[actors.size()-1].hp = float(actors[actors.size()-1].hp)*threat
+			actors[actors.size()-1].max_hp = float(actors[actors.size()-1].hp)
+
+static func enemy_extent(subtype: int) -> float:
+	return [20.0,20.0,27.0,23.0,29.0,24.0,22.0,14.0,26.0,21.0][clampi(subtype,0,9)]
+
+static func enemy_health(subtype: int) -> float:
+	return [38.0,38.0,70.0,55.0,105.0,65.0,62.0,30.0,90.0,60.0][clampi(subtype,0,9)]
+
+# One loot drone per run: it flees, and catching it before it leaves pays out.
+func _carrier_tick() -> void:
+	if carrier_spawned or boss_spawned or survival or elapsed<34.0 or actors.size()>=MAX_ACTORS-1:
+		return
+	carrier_spawned = true
+	var at := (pos+Vector2.from_angle(rng.randf_range(0,TAU))*300.0).clamp(Vector2(80,80),map_size-Vector2(80,80))
+	add_actor(at,enemy_extent(8),enemy_health(8)*maxf(1.0,threat),1,8)
+	actors[actors.size()-1].leave = elapsed+14.0
+	_event(at,100,5,Vector2.ZERO,"carrier")
 
 func _elite_spawn_tick() -> void:
 	if elapsed<elite_next or elite_spawned>=ELITE_LIMIT or boss_spawned or actors.size()>=MAX_ACTORS-1:
@@ -537,11 +572,22 @@ func _elite_tick(a: Dictionary,dt: float) -> void:
 func _kill(index: int) -> void:
 	var a: Dictionary = actors[index]
 	actors.remove_at(index)
+	if bool(a.get("escaped",false)) or bool(a.get("exploded",false)):
+		# Left the map or blew itself up: gone, but no reward and no kill credit.
+		_event(a.p,60,5,Vector2.ZERO,"carrier_escaped" if bool(a.get("escaped",false)) else "")
+		return
 	_event(a.p, float(a.r) * 2.0, 1)
 	combo = mini(30,combo+1)
 	combo_time = 2.8
 	score += combo*5
 	energy = mini(100,energy+(18 if int(a.kind) in [2,3,4] else 10))
+	if int(a.kind)==1 and int(a.art)==8:
+		carriers_caught += 1
+		score += 700
+		mass += 6
+		energy = mini(100,energy+25)
+		hp = minf(100.0,hp+6.0)
+		_event(a.p,140,5,Vector2.ZERO,"carrier_caught")
 	if int(a.kind)==6:
 		cargo_destroyed += 1
 		destroyed += 1
@@ -891,6 +937,46 @@ func _enemy_tick(a: Dictionary,dt: float) -> void:
 	var distance := offset.length()
 	var subtype: int = a.art
 	a.attack = maxf(0.0,float(a.attack)-dt)
+	if subtype==6:
+		# Bomber: lights a fuse when close, then explodes; ram or outrun it.
+		var fuse := float(a.get("fuse",0.0))
+		if fuse>0.0:
+			a.fuse = fuse-dt
+			if float(a.fuse)<=0.0:
+				_event(a.p,110.0,2,a.p,"bomber")
+				if distance<110.0+radius*0.3 and dash_time<=0:
+					hp = maxf(0.0,hp-30.0)
+					_event(pos,radius*2.0,3)
+				a.hp = 0.0
+				a.exploded = true
+			return
+		a.p += offset.normalized()*120.0*dt
+		if distance<radius+70.0:
+			a.fuse = 0.85
+		return
+	if subtype==9:
+		# Runner: pauses, then lunges in a straight line.
+		var lunge := float(a.get("lunge",0.0))
+		if lunge>0.0:
+			a.lunge = lunge-dt
+			a.p += Vector2(a.dir)*390.0*dt
+			if distance<radius+float(a.r) and float(a.attack)<=0.0 and dash_time<=0:
+				hp = maxf(0.0,hp-13.0)
+				a.attack = 0.9
+				_event(pos,radius*2.0,3)
+			return
+		if float(a.attack)<=0.0 and distance<520.0:
+			a.dir = offset.normalized()
+			a.lunge = 0.5
+			a.attack = 1.3
+		return
+	if subtype==8:
+		# Carrier flees and leaves after a while.
+		a.p -= offset.normalized()*(70.0 if distance<420.0 else 20.0)*dt
+		if elapsed>=float(a.get("leave",INF)):
+			a.hp = 0.0
+			a.escaped = true
+		return
 	if subtype==4:
 		# Shield guard is exposed briefly after its melee attack.
 		a.p += offset.normalized()*92.0*dt
@@ -947,10 +1033,10 @@ func _enemy_tick(a: Dictionary,dt: float) -> void:
 			a.attack = 1.8
 			_event(a.p,32,5)
 	else:
-		var pace := 165.0 if subtype==0 else 78.0
+		var pace := 205.0 if subtype==7 else 165.0 if subtype==0 else 78.0
 		a.p += offset.normalized()*(pace+elapsed*0.4)*dt
 		if distance<radius+float(a.r) and float(a.attack)<=0 and dash_time<=0:
-			hp = maxf(0.0,hp-(14.0 if subtype==2 else 7.0))
+			hp = maxf(0.0,hp-(14.0 if subtype==2 else 6.0 if subtype==7 else 7.0))
 			a.attack = 0.95
 			_event(pos,radius*2.0,3)
 
@@ -1187,8 +1273,16 @@ func _step(dt: float, direction: Vector2) -> void:
 		_spawn_enemy(true)
 		boss_spawned = true
 		boss_health = (2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0)*(1.4 if expert else 1.0)*threat
+		overlord = is_overlord_sector(endless, endless_depth)
+		if overlord:
+			boss_health *= OVERLORD_HEALTH
+			for b in actors:
+				if int(b.kind)==2:
+					b.hp = float(b.hp)*OVERLORD_HEALTH
+					b.max_hp = float(b.max_hp)*OVERLORD_HEALTH
 		boss_max_health = boss_health
 	_elite_spawn_tick()
+	_carrier_tick()
 	if spawn_cd <= 0:
 		_spawn_enemy()
 		spawn_cd = maxf(0.48,2.1-0.25*survival_wave) if survival else maxf(0.65, 2.4 - elapsed * 0.023)*(0.85 if expert else 1.0)/(1.0+0.1*float(endless_depth) if endless else 1.0)

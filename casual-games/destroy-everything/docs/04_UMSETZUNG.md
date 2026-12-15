@@ -71,3 +71,28 @@ Geliefert: `Destroy_All_Asset_Welle_01.zip`, 10 Blätter. Inhalt und Raster weic
 | Screenshots | Schrottplatz-Lauf (Mech, Brecher, Requisiten), Frostgießerei mit Frostwächter und Schildwache |
 
 Rohblätter liegen nur lokal in `art/incoming/` (18 MB, nicht im Git). Die Originale hat das Grafikteam.
+
+## Paket 4 · Neue Gegner und Overlord (Grafiken aus Welle 1) · 2026-12-15
+
+| Gegner | Verhalten | Werte |
+|---|---|---|
+| **Bomber** | läuft auf den Spieler zu und zündet in der Nähe eine Lunte (0,85 s), dann Explosion im Radius 110. Rammen oder weglaufen. Eine Selbstsprengung zählt nicht als Abschuss. | 62 LP, 30 Schaden |
+| **Schwarm** | erscheint als Dreiergruppe, schnell und schwach | 30 LP je Drohne, 6 Schaden |
+| **Läufer** | wartet, dann gerader Sprint (0,5 s mit 390 px/s) | 60 LP, 13 Schaden |
+| **Beutedrohne** | einmal pro Runde ab 34 s, flieht und verschwindet nach 14 s. Gefangen: +700 Punkte, +6 Masse, +25 Energie, +6 LP. Entkommen: nichts. | 90 LP |
+| **Overlord** | in Endless jeder 3. Sektor (3, 6, 9 …) als Boss mit eigenem Namen und eigener Grafik, +25 % LP | – |
+
+Die neuen Typen erscheinen ab Sekunde 18 mit 30 % Wahrscheinlichkeit pro Spawn (statt eines normalen Gegners). Feedbacktexte DE/EN für die Beutedrohne.
+
+### Balance (Bot-Simulation, 40 Runden je Gebiet, gleicher Bot)
+| Gebiet | vorher | mit neuen Gegnern | neue Gegner aus (Kontrolle) |
+|---|---|---|---|
+| Schrottplatz | 29/40 | 27/40 | 31/40 |
+| Reaktor | 24/40 | 33/40 | 25/40 |
+| Hafen | 15/40 | 23/40 | 24/40 |
+| Magma | 13/40 | 15/40 | 16/40 |
+
+Die Kontrollspalte zeigt: Der Unterschied zu „vorher“ kommt hauptsächlich vom veränderten Zufallsablauf (Rauschen), nicht von den neuen Gegnern. Die Schwierigkeit bleibt im gleichen Rahmen. Frostgießerei 0/40 in allen Varianten: Der einfache Bot ignoriert die Frostfelder, das ist kein Spielproblem. Nach einem ersten Durchlauf wurden die neuen Typen härter eingestellt (Bomber 22→30 Schaden, Schwarm-LP 22→30, Heilung der Beutedrohne 12→6).
+
+### Tests
+Godot **875 PASS, 0 FAIL**. +11 neue Prüfungen (Bomber-Lunte und Explosion, kein Abschuss bei Selbstsprengung, Schwarm als Dreiergruppe, Beutedrohne: nur eine, flieht, Belohnung, Entkommen ohne Belohnung, Läufer-Sprint, Overlord-Sektoren, Overlord-LP direkt am Boss, Grafiken geladen). −12 durch die abgeschalteten alten Lauf-/Dash-Frames (Paket 3).

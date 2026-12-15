@@ -844,6 +844,68 @@ func _run() -> void:
 	game._start_daily_challenge(1)
 	check(not game.challenge_dialog.visible and game.eater_view.visible and game.eater_view.region_picker.selected==9, "daily challenges: Daily Endless opens World Eater on the daily seed")
 	game._show_menu()
+	var wave_run = load("res://core/world_eater.gd").new()
+	wave_run.start(501,0)
+	wave_run.actors.clear()
+	wave_run.add_actor(wave_run.pos+Vector2(60,0),22.0,50.0,1,6)
+	var bomber: Dictionary = wave_run.actors[0]
+	var hp_before: float = wave_run.hp
+	for i in range(80):
+		wave_run._enemy_tick(bomber,1.0/60.0)
+	check(bool(bomber.get("exploded",false)) and wave_run.hp<hp_before, "bomber: lights a fuse near the player and explodes")
+	var kills_before: int = wave_run.kills
+	wave_run._kill(0)
+	check(wave_run.kills==kills_before, "bomber: self-detonation gives no kill credit")
+	wave_run.actors.clear()
+	wave_run.elapsed = 40.0
+	wave_run.rng.seed = 7
+	var swarm_found := false
+	for i in range(200):
+		wave_run.actors.clear()
+		wave_run._spawn_enemy()
+		if wave_run.actors.size()==3 and wave_run.actors.all(func(a): return int(a.art)==7):
+			swarm_found = true
+			break
+	check(swarm_found, "swarm: spawns as a group of three")
+	wave_run.actors.clear()
+	wave_run.boss_spawned = false
+	wave_run.carrier_spawned = false
+	wave_run._carrier_tick()
+	var carrier: Dictionary = wave_run.actors[0]
+	var gap_before: float = wave_run.pos.distance_to(carrier.p)
+	for i in range(30):
+		wave_run._enemy_tick(carrier,1.0/60.0)
+	check(int(carrier.art)==8 and wave_run.pos.distance_to(carrier.p)>gap_before, "carrier: one loot drone per run that flees")
+	wave_run._carrier_tick()
+	check(wave_run.actors.size()==1, "carrier: never more than one per run")
+	var score_before: int = wave_run.score
+	wave_run._kill(0)
+	check(wave_run.carriers_caught==1 and wave_run.score>=score_before+700, "carrier: catching it pays out")
+	wave_run.add_actor(wave_run.pos+Vector2(500,0),26.0,90.0,1,8)
+	wave_run.actors[0].leave = wave_run.elapsed
+	wave_run._enemy_tick(wave_run.actors[0],0.016)
+	score_before = wave_run.score
+	wave_run._kill(0)
+	check(wave_run.score==score_before and wave_run.carriers_caught==1, "carrier: escaping gives nothing")
+	wave_run.add_actor(wave_run.pos+Vector2(300,0),21.0,48.0,1,9)
+	var runner: Dictionary = wave_run.actors[0]
+	var start_gap: float = wave_run.pos.distance_to(runner.p)
+	wave_run._enemy_tick(runner,0.016)
+	for i in range(20):
+		wave_run._enemy_tick(runner,0.016)
+	check(float(runner.lunge)>0.0 and wave_run.pos.distance_to(runner.p)<start_gap-90.0, "runner: lunges toward the player")
+	check(not wave_run.is_overlord_sector(false,2) and not wave_run.is_overlord_sector(true,0) and wave_run.is_overlord_sector(true,2) and wave_run.is_overlord_sector(true,5), "overlord: every third endless sector only")
+	var lord_run = load("res://core/world_eater.gd").new()
+	lord_run.start_endless(77)
+	lord_run.endless_depth = 2
+	lord_run.elapsed = lord_run.BOSS_TIME+0.1
+	lord_run.tick(0.016,Vector2.ZERO)
+	var lord_boss_hp := 0.0
+	for a in lord_run.actors:
+		if int(a.kind)==2:
+			lord_boss_hp = float(a.max_hp)
+	check(lord_run.overlord and lord_run.boss_max_health>0.0 and is_equal_approx(lord_boss_hp,lord_run.boss_max_health), "overlord: takes the boss slot with +25% health on the boss itself")
+	check(game.eater_view.overlord_art!=null and game.eater_view.new_enemy_art.size()==4, "wave 1 art for overlord and four new enemies loaded")
 	var store_script = load("res://core/progress_store.gd")
 	var no_paid_power := true
 	for product in game.Hero.CATALOG:

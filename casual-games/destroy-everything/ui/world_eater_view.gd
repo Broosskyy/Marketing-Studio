@@ -103,6 +103,8 @@ var magma_boss_art: Texture2D = MAGMA_BOSS_ART
 var frost_warden_art: Texture2D = FROST_WARDEN_ART
 var guard_art: Texture2D = GUARD_ART
 var mortar_art: Texture2D = MORTAR_ART
+var overlord_art: Texture2D
+var new_enemy_art: Dictionary = {}
 var loadout_picker: OptionButton
 var kit_preview: PanelContainer
 var kit_picture: TextureRect
@@ -484,6 +486,9 @@ func _update_scene_fx(dt: float) -> void:
 		seen_boss = true
 		var art := magma_boss_art if run.region==4 else frost_warden_art if run.region==3 else harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
 		var name := say("MAGMA TITAN","MAGMATITAN") if run.region==4 else say("FROST WARDEN","FROSTWÄCHTER") if run.region==3 else say("HARBOR LEVIATHAN","HAFENLEVIATHAN") if run.region==2 else say("REACTOR SENTINEL","REAKTORWÄCHTER") if run.region==1 else say("IRON COLOSSUS","EISENKOLOSS")
+		if run.overlord:
+			art = overlord_art
+			name = say("THE OVERLORD","DER OVERLORD")
 		_notice(name,say("BOSS INCOMING • KEEP MOVING","BOSS IM ANMARSCH • IN BEWEGUNG BLEIBEN"),art,2.4)
 	elif run.boss_phase>seen_phase and run.running:
 		_notice(say("BOSS PHASE %d","BOSS-PHASE %d") % run.boss_phase,say("New attack pattern","Neues Angriffsmuster"),null,1.7)
@@ -593,6 +598,9 @@ func _apply_asset_kit() -> void:
 	frost_warden_art = AtlasSkin.art("frost_warden",FROST_WARDEN_ART)
 	guard_art = AtlasSkin.art("shield_guard",GUARD_ART)
 	mortar_art = AtlasSkin.art("mortar_unit",MORTAR_ART)
+	overlord_art = AtlasSkin.art("boss_overlord",boss_art)
+	# Wave-1 enemy types fall back to existing sprites if their art is missing.
+	new_enemy_art = {6:AtlasSkin.art("enemy_bomber",enemy_art),7:AtlasSkin.art("enemy_swarm",enemy_art),8:AtlasSkin.art("enemy_carrier",enemy_art),9:AtlasSkin.art("enemy_runner",enemy_art)}
 	joystick_knob = AtlasSkin.art("joystick_knob")
 	run_frames = AtlasSkin.complete_set("run",8)
 	dash_frames = AtlasSkin.complete_set("dash",4)
@@ -674,7 +682,8 @@ func _event_sound_key(event: Dictionary) -> String:
 		"repair_drone": return "repair"
 		"dash": return "dash"
 		"pulse": return "pulse"
-		"fusion","station","elite_defeated": return "reward"
+		"fusion","station","elite_defeated","carrier_caught": return "reward"
+		"bomber": return "explosive"
 	match int(event.kind):
 		2,6,8,9: return "explosive"
 		5: return "reward"
@@ -1017,6 +1026,12 @@ func _process(delta: float) -> void:
 			feedback.text = say("Elite detected • bonus loot","Elite entdeckt • Bonusbeute")
 		elif e.get("fx","")=="elite_defeated":
 			feedback.text = say("Elite defeated • +650 bonus score","Elite besiegt • +650 Bonuspunkte")
+		elif e.get("fx","")=="carrier":
+			feedback.text = say("Loot drone spotted • catch it before it flies off!","Beutedrohne entdeckt • fang sie, bevor sie abhaut!")
+		elif e.get("fx","")=="carrier_caught":
+			feedback.text = say("Loot drone caught • +700 score, repair","Beutedrohne gefangen • +700 Punkte, Reparatur")
+		elif e.get("fx","")=="carrier_escaped":
+			feedback.text = say("The loot drone escaped","Die Beutedrohne ist entkommen")
 		_remember_destruction(e)
 		if int(e.kind)==3:
 			damage_flash = 0.75
@@ -1167,7 +1182,7 @@ func _refresh() -> void:
 	if show_boss:
 		boss_bar.max_value = run.boss_max_health
 		boss_bar.value = run.boss_health
-		boss_title.text = (say("MAGMA TITAN • PHASE %d/3","MAGMATITAN • PHASE %d/3") if run.region==4 else say("FROST WARDEN • PHASE %d/3","FROSTWÄCHTER • PHASE %d/3") if run.region==3 else say("HARBOR LEVIATHAN • PHASE %d/3","HAFENLEVIATHAN • PHASE %d/3") if run.region==2 else say("REACTOR SENTINEL • PHASE %d/3","REAKTORWÄCHTER • PHASE %d/3") if run.region==1 else say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3")) % run.boss_phase
+		boss_title.text = say("THE OVERLORD • PHASE %d/3","DER OVERLORD • PHASE %d/3") % run.boss_phase if run.overlord else (say("MAGMA TITAN • PHASE %d/3","MAGMATITAN • PHASE %d/3") if run.region==4 else say("FROST WARDEN • PHASE %d/3","FROSTWÄCHTER • PHASE %d/3") if run.region==3 else say("HARBOR LEVIATHAN • PHASE %d/3","HAFENLEVIATHAN • PHASE %d/3") if run.region==2 else say("REACTOR SENTINEL • PHASE %d/3","REAKTORWÄCHTER • PHASE %d/3") if run.region==1 else say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3")) % run.boss_phase
 		if run.boss_recover>0:
 			boss_title.text += say(" • EXPOSED"," • VERWUNDBAR")
 		elif run.boss_warning>0:
@@ -1633,6 +1648,10 @@ func _draw_field() -> void:
 			tex = FROST_TOWER_ART if int(a.art)%2==0 else FROST_RELAY_ART
 		elif run.region==3 and kind==0 and int(a.art)%3==0:
 			tex = FROST_CRYSTAL_ART
+		if kind==2 and run.overlord and overlord_art!=null:
+			tex = overlord_art
+		if kind==1 and int(a.art)>=6 and new_enemy_art.has(int(a.art)):
+			tex = new_enemy_art[int(a.art)]
 		if kind==1 and int(a.art)==3:
 			tex = REPAIR_DRONE_ART
 		elif kind==1 and int(a.art)==4:
