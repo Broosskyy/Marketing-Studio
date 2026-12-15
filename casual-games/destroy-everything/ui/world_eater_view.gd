@@ -860,7 +860,7 @@ func _refresh() -> void:
 	elif run.cargo_jam>0:
 		contract_label.text += say(" • CARGO SLOW %ds"," • LKW LANGSAM %ds") % ceili(run.cargo_jam)
 	if run.fusions!=0:
-		stats.text += say(" • FUSIONS %d"," • FUSIONEN %d") % (int(run.has_fusion(Rules.FUSION_ARC))+int(run.has_fusion(Rules.FUSION_SIEGE))+int(run.has_fusion(Rules.FUSION_CYCLONE)))
+		stats.text += say(" • FUSIONS %d"," • FUSIONEN %d") % run.fusion_count()
 	if run.combo>=3:
 		stats.text += " • x%d" % run.combo
 	if run.form>0:
@@ -885,9 +885,9 @@ func _show_choices() -> void:
 	dash_button.hide()
 	overdrive_button.hide()
 	set_process(false)
-	var german_names := ["Plasma-Fächer • 3 Ziele","Kettenblitz • springt zwischen Zielen","Schwere Munition • +12 Schaden","Reparatur • +40 LP","Turbo • +Tempo","Impuls sofort laden","Orbit-Klingen • Nahbereich","Raketen • Flächenschaden","FUSION: Ionensturm\n4 Ziele • 3 Blitzsprünge","FUSION: Belagerungsraketen\nGrößere Explosionen • Gebäudebonus","FUSION: Klingenzyklon\nSchnellere Klingen • größerer Radius"]
-	var english_names := ["Plasma spread • 3 targets","Chain lightning • jumps between targets","Heavy rounds • +12 damage","Repair • +40 HP","Turbo • faster movement","Recharge pulse now","Orbit blades • close range","Rockets • splash damage","FUSION: Ion storm\n4 targets • 3 chain jumps","FUSION: Siege rockets\nLarger blasts • structure bonus","FUSION: Blade cyclone\nFaster blades • wider radius"]
-	var icons := ["plasma","lightning","critical","repair","exhaust","pulse","orbit","rocket","lightning","rocket","orbit"]
+	var german_names := ["Plasma-Fächer • 3 Ziele","Kettenblitz • springt zwischen Zielen","Schwere Munition • +12 Schaden","Reparatur • +40 LP","Turbo • +Tempo","Impuls sofort laden","Orbit-Klingen • Nahbereich","Raketen • Flächenschaden","FUSION: Ionensturm\n4 Ziele • 3 Blitzsprünge","FUSION: Belagerungsraketen\nGrößere Explosionen • Gebäudebonus","FUSION: Klingenzyklon\nSchnellere Klingen • größerer Radius","FUSION: Plasma-Halo\nZusätzlicher Schadensring","FUSION: Donnerraketen\nBis zu 3 Ziele außerhalb der Explosion"]
+	var english_names := ["Plasma spread • 3 targets","Chain lightning • jumps between targets","Heavy rounds • +12 damage","Repair • +40 HP","Turbo • faster movement","Recharge pulse now","Orbit blades • close range","Rockets • splash damage","FUSION: Ion storm\n4 targets • 3 chain jumps","FUSION: Siege rockets\nLarger blasts • structure bonus","FUSION: Blade cyclone\nFaster blades • wider radius","FUSION: Plasma halo\nExtra outer damage ring","FUSION: Thunder rockets\nUp to 3 targets outside the blast"]
+	var icons := ["plasma","lightning","critical","repair","exhaust","pulse","orbit","rocket","lightning","rocket","orbit","plasma","lightning"]
 	for i in range(3):
 		var id: int = run.offers[i]
 		choice_buttons[i].text = german_names[id] if german else english_names[id]
@@ -1251,6 +1251,9 @@ func _draw_field() -> void:
 		field.draw_arc(run.pos,run.radius*1.6,run.elapsed*4.0,run.elapsed*4.0+TAU*0.82,36,Color("#edb2ff"),5,true)
 	if run.orbit_blades:
 		var cyclone: bool = run.has_fusion(Rules.FUSION_CYCLONE)
+		if run.has_fusion(Rules.FUSION_HALO):
+			var halo_radius: float = run.radius+(180.0 if cyclone else 140.0)
+			field.draw_arc(run.pos,halo_radius,0,TAU,48,Color(0.35,0.84,1.0,0.45),3,true)
 		var blades := 5 if cyclone else 3
 		for i in range(blades):
 			var angle := run.elapsed*(6.0 if cyclone else 4.0)+float(i)*TAU/float(blades)
@@ -1297,7 +1300,7 @@ func _draw_field() -> void:
 		elif int(e.kind)==4:
 			var from: Vector2 = e.from
 			var line: PackedVector2Array = [from,from.lerp(at,0.33)+Vector2(8,-12),from.lerp(at,0.66)+Vector2(-8,12),at]
-			field.draw_polyline(line,Color(0.75,0.7,1.0,alpha),6,true)
+			field.draw_polyline(line,Color(1.0,0.85,0.35,alpha) if e.get("fx","")=="thunder" else Color(0.75,0.7,1.0,alpha),6,true)
 			if e.get("fx","") in ["orbit","cyclone"]:
 				_fx("orbit",at,75.0 if e.get("fx","")=="cyclone" else 55.0,alpha)
 			elif e.get("fx","")=="dash":

@@ -89,6 +89,8 @@ var rocket_launcher := false
 const FUSION_ARC = 1
 const FUSION_SIEGE = 2
 const FUSION_CYCLONE = 4
+const FUSION_HALO = 8
+const FUSION_THUNDER = 16
 var fusions := 0
 var orbit_cd := 0.0
 var rocket_cd := 0.0
@@ -486,6 +488,13 @@ func activate_overdrive() -> bool:
 func has_fusion(flag: int) -> bool:
 	return (fusions & flag)!=0
 
+func fusion_count() -> int:
+	var count := 0
+	for flag in [FUSION_ARC,FUSION_SIEGE,FUSION_CYCLONE,FUSION_HALO,FUSION_THUNDER]:
+		if has_fusion(flag):
+			count += 1
+	return count
+
 func available_fusions() -> Array[int]:
 	var result: Array[int] = []
 	if (weapon & 3)==3 and not has_fusion(FUSION_ARC):
@@ -494,6 +503,10 @@ func available_fusions() -> Array[int]:
 		result.append(9)
 	if orbit_blades and (weapon & 2)!=0 and not has_fusion(FUSION_CYCLONE):
 		result.append(10)
+	if orbit_blades and (weapon & 1)!=0 and not has_fusion(FUSION_HALO):
+		result.append(11)
+	if rocket_launcher and (weapon & 2)!=0 and not has_fusion(FUSION_THUNDER):
+		result.append(12)
 	return result
 
 func _aux_weapons(dt: float) -> void:
@@ -501,11 +514,19 @@ func _aux_weapons(dt: float) -> void:
 	rocket_cd -= dt
 	if orbit_blades and orbit_cd<=0.0:
 		var cyclone := has_fusion(FUSION_CYCLONE)
+		var halo := has_fusion(FUSION_HALO)
 		orbit_cd = 0.32 if cyclone else 0.45
 		for a in actors:
-			if int(a.kind)!=5 and float(a.hp)>0 and pos.distance_to(a.p)<radius+(105.0 if cyclone else 65.0)+float(a.r)*0.4:
+			if int(a.kind)==5 or float(a.hp)<=0:
+				continue
+			var distance := pos.distance_to(a.p)
+			var inner := radius+(105.0 if cyclone else 65.0)+float(a.r)*0.4
+			if distance<inner:
 				_damage_actor(a,damage*(0.90 if cyclone else 0.7))
 				_event(a.p,40 if cyclone else 30,4,pos,"cyclone" if cyclone else "orbit")
+			elif halo and distance<inner+75.0:
+				_damage_actor(a,damage*0.55)
+				_event(a.p,44,0,pos,"halo")
 	if rocket_launcher and rocket_cd<=0.0:
 		var siege := has_fusion(FUSION_SIEGE)
 		rocket_cd = 1.8 if siege else 2.2
@@ -526,6 +547,20 @@ func _aux_weapons(dt: float) -> void:
 			for a in actors:
 				if int(a.kind)!=5 and float(a.hp)>0 and target.distance_to(a.p)<blast_radius:
 					_damage_actor(a,damage*(1.9 if siege else 1.35)*(1.25 if siege and int(a.kind) in [2,3,6] else 1.0))
+			if has_fusion(FUSION_THUNDER):
+				# Up to three additional targets outside the explosion, no double hits.
+				var secondary: Array[int] = []
+				for i in range(actors.size()):
+					var a: Dictionary = actors[i]
+					var distance := target.distance_to(a.p)
+					if int(a.kind)!=5 and float(a.hp)>0 and distance>=blast_radius and distance<blast_radius+140.0:
+						secondary.append(i)
+				secondary.sort_custom(func(a: int,b: int) -> bool:
+					return target.distance_squared_to(actors[a].p)<target.distance_squared_to(actors[b].p))
+				for i in range(mini(3,secondary.size())):
+					var a: Dictionary = actors[secondary[i]]
+					_damage_actor(a,damage*0.85)
+					_event(a.p,50,4,target,"thunder")
 
 func _world_event(dt: float) -> void:
 	if not event_started and elapsed>=24.0 and elapsed<40.0:
@@ -994,6 +1029,8 @@ func choose(index: int) -> bool:
 		8: fusions |= FUSION_ARC
 		9: fusions |= FUSION_SIEGE
 		10: fusions |= FUSION_CYCLONE
+		11: fusions |= FUSION_HALO
+		12: fusions |= FUSION_THUNDER
 		_: return false
 	if upgrade>=8:
 		_event(pos,radius*3.0,5,Vector2.ZERO,"fusion")
