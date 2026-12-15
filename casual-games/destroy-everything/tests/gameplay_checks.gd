@@ -339,7 +339,7 @@ func _run() -> void:
 	check(game.inventory_grid.get_child_count() == 5 and game._gear_bonus_text(2, 3) == "+20% coins", "amulet filter and real stat label")
 	game._filter_inventory(-1)
 	check(game.inventory_grid.get_child_count() == 15, "all items restored")
-	check(game.shop_rows.get_child_count() == 8, "illustrated shop contains fixed offers and disabled ads")
+	check(game.shop_rows.get_child_count() == 6 and game.shop_tabs.size()==3, "earned material shop and three tabs")
 	var upgrade_save: Dictionary = game.Store.defaults()
 	upgrade_save.coins = 100000
 	check(not game.Hero.upgrade(upgrade_save, 0, 3), "unowned gear cannot upgrade")
@@ -1505,6 +1505,31 @@ func _run() -> void:
 	check(evolved_run.advance_expedition(0) and evolved_run.pulse_evolved and evolved_run.dash_evolved and evolved_run.has_fusion(32),"new upgrades carry into expedition")
 	evolved_run.start(1067)
 	check(not evolved_run.pulse_evolved and not evolved_run.dash_evolved and evolved_run.fusions==0,"ability upgrades reset with new run")
+	var workshop_save: Dictionary = game.Store.defaults()
+	check(not game.Hero.buy_materials(workshop_save,0) and not game.Hero.buy_materials(workshop_save,-1),"shop rejects unavailable offers")
+	workshop_save.coins=100000
+	check(game.Hero.buy_materials(workshop_save,0) and workshop_save.coins==97500 and workshop_save.hero.scrap==10,"fixed scrap purchase")
+	check(game.Hero.buy_materials(workshop_save,1) and workshop_save.coins==93500 and workshop_save.hero.crystals==2,"fixed crystal purchase")
+	check(not game.Hero.forge(workshop_save,0,1),"forge requires prior rarity")
+	game.Hero.earn(workshop_save.hero,0,true)
+	game.Hero.open_chest(workshop_save.hero,0,0)
+	workshop_save.hero.scrap=300
+	workshop_save.hero.crystals=30
+	check(not game.Hero.forge(workshop_save,0,1),"forge requires prior rank")
+	game.Hero.upgrade(workshop_save,0,0)
+	check(game.Hero.forge(workshop_save,0,1) and game.Hero.rank(workshop_save.hero,0,1)==1 and game.Hero.rank(workshop_save.hero,0,0)==2,"rare forge keeps source gear")
+	check(not game.Hero.forge(workshop_save,0,1),"duplicate forge rejected")
+	for tier in [1,2]:
+		game.Hero.upgrade(workshop_save,0,tier)
+		game.Hero.upgrade(workshop_save,0,tier)
+		check(game.Hero.forge(workshop_save,0,tier+1),"deterministic forge rarity "+str(tier+1))
+	check(game.Hero.clean(workshop_save.hero).owned[0]==15,"crafted gear persists")
+	game.data=workshop_save
+	game._select_shop_page(1)
+	check(game.shop_rows.get_child_count()==6,"forge shows four recipes and slot picker")
+	game._select_shop_page(2)
+	check(game.shop_rows.get_child_count()==6 and not game.Hero.commerce_enabled(),"purchase preview remains disabled")
+	game._select_shop_page(0)
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

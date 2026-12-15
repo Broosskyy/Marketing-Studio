@@ -38,6 +38,10 @@ var inventory_filter := -1
 var inventory_grid: GridContainer
 var inventory_stats: Label
 var shop_rows: VBoxContainer
+var shop_tabs: Array[Button] = []
+var shop_page := 0
+var shop_forge_slot := 0
+var shop_wallet: Label
 var loot_nav_button: Button
 var ui_icons: Array[Texture2D] = []
 const UI_ICON_SOURCES = [
@@ -477,7 +481,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.65"
+	settings_dialog.title = "Settings • V0.66"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -623,7 +627,7 @@ func _build_menu() -> void:
 		menu_navigation_buttons.append(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.65  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.66  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -1069,15 +1073,27 @@ func _build_rpg_dialogs() -> void:
 	talent_rows.add_theme_constant_override("separation", 10)
 	talent_dialog.add_child(talent_rows)
 	shop_dialog = AcceptDialog.new()
-	shop_dialog.title = "Shop • test catalog"
+	shop_dialog.title = "Workshop & shop"
 	shop_dialog.ok_button_text = "Close"
 	add_child(shop_dialog)
 	_style_dialog(shop_dialog)
+	var shop_content := VBoxContainer.new()
+	shop_dialog.add_child(shop_content)
+	shop_wallet = _label("",19)
+	shop_content.add_child(shop_wallet)
+	var shop_tab_row := HBoxContainer.new()
+	shop_content.add_child(shop_tab_row)
+	for i in range(3):
+		var tab := _button(["MATERIALS","FORGE","PREVIEW"][i],_select_shop_page.bind(i))
+		tab.custom_minimum_size.y = 56
+		tab.add_theme_font_size_override("font_size",18)
+		shop_tab_row.add_child(tab)
+		shop_tabs.append(tab)
 	var shop_scroll := ScrollContainer.new()
 	shop_scroll.custom_minimum_size = Vector2(0,220)
 	shop_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shop_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	shop_dialog.add_child(shop_scroll)
+	shop_content.add_child(shop_scroll)
 	shop_rows = VBoxContainer.new()
 	shop_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	shop_rows.add_theme_constant_override("separation", 10)
@@ -1225,6 +1241,9 @@ func _refresh_hero() -> void:
 	inventory_set_toggle.custom_minimum_size.y = 52
 	Art.action(inventory_set_toggle,Color("#bd91ed"))
 	inventory.add_child(inventory_set_toggle)
+	var workshop := _button(tr("OPEN FORGE"),_open_forge_from_inventory)
+	Art.action(workshop,Color("#e6bc69"))
+	inventory.add_child(workshop)
 	inventory_set_card = _equipment_set_panel()
 	inventory_set_card.visible = inventory_sets_expanded
 	inventory.add_child(inventory_set_card)
@@ -1517,19 +1536,115 @@ func _equip_loot(slot: int, tier: int) -> void:
 	_refresh_hero()
 	_refresh()
 
+func _select_shop_page(page: int) -> void:
+	shop_page = clampi(page,0,2)
+	_build_shop_cards()
+
+func _select_forge_slot(index: int) -> void:
+	shop_forge_slot = clampi(index,0,2)
+	_build_shop_cards()
+
+func _buy_materials(id: int) -> void:
+	if chest_revealing:
+		return
+	var previous: Dictionary = data.duplicate(true)
+	if not Hero.buy_materials(data,id):
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_build_shop_cards()
+	_refresh()
+
+func _forge_item(slot: int,tier: int) -> void:
+	if chest_revealing:
+		return
+	var previous: Dictionary = data.duplicate(true)
+	if not Hero.forge(data,slot,tier):
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_build_shop_cards()
+	if hero_dialog.visible:
+		_refresh_hero()
+	_refresh()
+
+func _open_forge_from_inventory() -> void:
+	hero_dialog.hide()
+	shop_page = 1
+	_build_shop_cards()
+	_popup(shop_dialog,Vector2i(850,850))
+
 func _build_shop_cards() -> void:
 	for child in shop_rows.get_children():
 		shop_rows.remove_child(child)
 		child.queue_free()
-	shop_rows.add_child(_label("No real purchases or ads in this preview.", 18))
-	var pass_offer := _button("DESTROYER PASS", _open_pass_from_shop)
-	Art.action(pass_offer, Color("#dba84a"))
-	shop_rows.add_child(pass_offer)
-	var exchange := _button(tr("5 crystals → 10 scrap • Balance: %d") % int(data.hero.crystals), _exchange_crystals)
-	_decorate_button(exchange, final_art[2], 40)
-	Art.action(exchange, Color("#b68aff"))
-	exchange.disabled = int(data.hero.crystals) < 5 or int(data.hero.scrap) > Hero.LIMIT - 10
-	shop_rows.add_child(exchange)
+	shop_wallet.text = tr("%s coins • %s scrap • %s crystals") % [_short_number(int(data.coins)),_short_number(int(data.hero.scrap)),_short_number(int(data.hero.crystals))]
+	for i in range(shop_tabs.size()):
+		shop_tabs[i].text = tr(["MATERIALS","FORGE","PREVIEW"][i])
+		Art.action(shop_tabs[i],Color("#e6bc69") if shop_page==i else Color("#7092b3"))
+	if shop_page==0:
+		shop_rows.add_child(_label(tr("Earned coins only • fixed rewards"),19))
+		for id in range(Hero.MATERIAL_OFFERS.size()):
+			var offer: Dictionary = Hero.MATERIAL_OFFERS[id]
+			var buy := _button(tr("%d scrap • %d crystals / %s coins") % [offer.scrap,offer.crystals,_short_number(int(offer.coins))],_buy_materials.bind(id))
+			buy.custom_minimum_size.y = 72
+			buy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_decorate_button(buy,badge_art[0] if int(offer.scrap)>0 else final_art[2],44)
+			Art.action(buy,Color("#6ed18d"))
+			buy.disabled = not Hero.can_buy_materials(data,id)
+			shop_rows.add_child(buy)
+		var exchange := _button(tr("5 crystals → 10 scrap • Balance: %d") % int(data.hero.crystals), _exchange_crystals)
+		_decorate_button(exchange,final_art[2],40)
+		Art.action(exchange,Color("#b68aff"))
+		exchange.disabled = int(data.hero.crystals)<5 or int(data.hero.scrap)>Hero.LIMIT-10
+		shop_rows.add_child(exchange)
+		var pass_offer := _button(tr("DESTROYER PASS"),_open_pass_from_shop)
+		Art.action(pass_offer,Color("#dba84a"))
+		shop_rows.add_child(pass_offer)
+		return
+	if shop_page==1:
+		shop_rows.add_child(_label(tr("Craft the next rarity. Keep your previous gear."),18))
+		var slots := HBoxContainer.new()
+		shop_rows.add_child(slots)
+		for slot in range(3):
+			var button := _button(tr(Hero.SLOTS[slot]),_select_forge_slot.bind(slot))
+			button.add_theme_font_size_override("font_size",18)
+			Art.action(button,Color("#e6bc69") if slot==shop_forge_slot else Color("#7092b3"))
+			slots.add_child(button)
+		for tier in range(1,Hero.RARITY.size()):
+			var cost := Hero.recipe(tier)
+			var owned := (int(data.hero.owned[shop_forge_slot])&(1<<tier))!=0
+			var accent := Color(LootArt.COLORS[tier])
+			var card := PanelContainer.new()
+			card.add_theme_stylebox_override("panel",Art.panel(Color("#192c43"),accent,12,2))
+			shop_rows.add_child(card)
+			var row := HBoxContainer.new()
+			card.add_child(row)
+			var art := TextureRect.new()
+			art.texture = gear_art[Hero.item_index(shop_forge_slot,tier)]
+			art.custom_minimum_size = Vector2(90,106)
+			art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			row.add_child(art)
+			var col := VBoxContainer.new()
+			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(col)
+			var title := _label(tr(Hero.RARITY[tier])+" • "+tr(Hero.SLOTS[shop_forge_slot]),21)
+			title.add_theme_color_override("font_color",accent)
+			col.add_child(title)
+			col.add_child(_label(tr("Requires %s Lv %d • Current Lv %d") % [tr(Hero.RARITY[tier-1]),cost.rank,Hero.rank(data.hero,shop_forge_slot,tier-1)],15))
+			col.add_child(_label(tr("%d coins • %d scrap • %d crystals") % [cost.coins,cost.scrap,cost.crystals],15))
+			var craft := _button(tr("Already owned") if owned else tr("FORGE ITEM"),_forge_item.bind(shop_forge_slot,tier))
+			craft.custom_minimum_size.y = 54
+			Art.action(craft,accent)
+			craft.disabled = owned or not Hero.can_forge(data,shop_forge_slot,tier)
+			col.add_child(craft)
+		return
+	shop_rows.add_child(_label(tr("No real purchases or ads in this preview."),18))
 	for i in range(Hero.CATALOG.size()):
 		var product: Dictionary = Hero.CATALOG[i]
 		var card := PanelContainer.new()
@@ -1572,6 +1687,7 @@ func _exchange_crystals() -> void:
 	_refresh()
 
 func _open_shop() -> void:
+	shop_page = 0
 	_build_shop_cards()
 	_popup(shop_dialog, Vector2i(850,850))
 

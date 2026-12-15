@@ -405,6 +405,21 @@ const GERMAN = {
 	"5 ARENAS • 6 FUSIONS": "5 ARENEN • 6 FUSIONEN",
 	"Settings • V0.65": "Einstellungen • V0.65",
 	"V0.65  •  Local test  •  Purchases disabled": "V0.65 • Lokaler Test • Käufe deaktiviert",
+	"Workshop & shop": "Werkstatt & Shop",
+	"MATERIALS": "MATERIALIEN",
+	"FORGE": "SCHMIEDE",
+	"PREVIEW": "VORSCHAU",
+	"%s coins • %s scrap • %s crystals": "%s Münzen • %s Schrott • %s Kristalle",
+	"Earned coins only • fixed rewards": "Nur erspielte Münzen • feste Belohnungen",
+	"%d scrap • %d crystals / %s coins": "%d Schrott • %d Kristalle / %s Münzen",
+	"Craft the next rarity. Keep your previous gear.": "Nächste Seltenheit herstellen. Bisherige Ausrüstung behalten.",
+	"Requires %s Lv %d • Current Lv %d": "Benötigt %s Stufe %d • Aktuell Stufe %d",
+	"%d coins • %d scrap • %d crystals": "%d Münzen • %d Schrott • %d Kristalle",
+	"Already owned": "Bereits vorhanden",
+	"FORGE ITEM": "HERSTELLEN",
+	"OPEN FORGE": "SCHMIEDE ÖFFNEN",
+	"Settings • V0.66": "Einstellungen • V0.66",
+	"V0.66  •  Local test  •  Purchases disabled": "V0.66 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:
