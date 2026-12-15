@@ -6,6 +6,7 @@ on:
       - feature/destroy-everything-v090
       - feature/destroy-everything-v093
       - feature/destroy-everything-v098
+      - feature/destroy-everything-v101
     paths:
       - 'casual-games/destroy-everything/online/**'
       - '.github/workflows/destroy-everything-online.yml'
@@ -20,4 +21,4 @@ jobs:
         working-directory: casual-games/destroy-everything/online
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m unittest -v test_server
+      - run: python3 -m unittest -v test_server test_arena

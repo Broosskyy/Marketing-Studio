@@ -190,4 +190,19 @@ class OnlineTests(unittest.TestCase):
         self.post("/lobby/invite",{"player":bid},self.a)
         self.post("/friends/remove",{"player":bid},self.a)
         with self.assertRaises(APIError): self.post("/lobby/join",{"id":lobby["id"]},self.b)
+    def test_live_arena_launch(self):
+        aid,bid=self.add_friend()
+        lobby=self.post("/lobby/create",{},self.a)["lobby"]
+        self.post("/lobby/invite",{"player":bid},self.a)
+        self.post("/lobby/join",{"id":lobby["id"]},self.b)
+        self.post("/lobby/ready",{"ready":True},self.a)
+        self.post("/lobby/ready",{"ready":True},self.b)
+        room=self.post("/lobby/arena",{"mode":"coop"},self.a)["arena"]
+        self.assertEqual(room["mode"],"coop")
+        self.assertEqual(self.get("/arena/current",self.b)["arena"]["id"],room["id"])
+        with self.assertRaises(APIError): self.post("/match/find",{},self.a)
+        self.post("/arena/input",{"id":room["id"],"seq":1,"x":1,"y":0,"attack":True},self.a)
+        self.game.arena.tick()
+        self.assertEqual(self.get("/arena/current",self.a)["arena"]["wave"],1)
+        self.assertEqual(self.get("/ranked")["ranked"],[])
 if __name__=="__main__": unittest.main()

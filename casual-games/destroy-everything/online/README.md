@@ -11,3 +11,6 @@ UTC calendar-month ranked ladder starts each player at 1000 Elo (K=32). Season i
 
 ## V0.98
 Mutual friend requests, exact player name lookup, removal/decline, private invited lobbies with up to four members, ready flags, host transfer and expiring invitations. Exactly two ready members can launch a server-authoritative private turn-based duel; these matches do not modify lifetime or seasonal rankings. Four-person rooms are a social lobby only, not a playable four-player battle. No public server or real-time simulation. Clients poll lobby and PvP pages every three seconds; the invited player can switch to PvP to see a launched match. Friendships and rooms are separate from local saves.
+
+## V1.01
+Private lobby hosts may launch experimental live FFA or cooperative arenas with 2–4 ready members. The Python server advances an in-memory simulation at 20 Hz; authenticated clients send movement/attack inputs and receive snapshots over HTTP approximately every 150 ms. This is not a WebSocket transport, persistent ranked mode, or full World Eater port. Players who stop sending inputs stop moving after 0.6 seconds and are eliminated after 20 seconds. Active rooms are lost on service restart; finished rooms expire after two minutes. No score or inventory rewards. Deploy only as a private prototype until load tests, security hardening, TLS, and hosting are complete.

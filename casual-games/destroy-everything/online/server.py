@@ -8,6 +8,8 @@ import re
 import secrets
 import sqlite3
 import time
+import threading
+from arena import ArenaHub,ArenaError
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
@@ -73,6 +75,7 @@ def league(rating):
 class Game:
     def __init__(self,path):
         self.path=path
+        self.arena=ArenaHub()
         with self.connect() as db:
             db.executescript(SCHEMA)
             if 'season' not in {r[1] for r in db.execute('PRAGMA table_info(matches)')}:
@@ -223,12 +226,24 @@ class Game:
                         if successor: db.execute("UPDATE lobbies SET owner=? WHERE id=?",(successor[0],lid))
                         else: db.execute("DELETE FROM lobbies WHERE id=?",(lid,))
                     db.execute("UPDATE lobby_members SET ready=0 WHERE lobby=?",(lid,))
+                elif path=="/lobby/arena":
+                    if lobby["owner"]!=pid: fail(403,"Host required")
+                    mode=body.get("mode")
+                    if mode not in ("pvp","coop"): fail(400,"Invalid arena mode")
+                    members=db.execute("SELECT p.id,p.name,m.ready FROM lobby_members m JOIN players p ON p.id=m.player WHERE m.lobby=? ORDER BY p.id",(lid,)).fetchall()
+                    if not 2<=len(members)<=4 or not all(m["ready"] for m in members): fail(409,"Arena requires two to four ready players")
+                    db.execute("UPDATE matches SET status='cancelled' WHERE status='waiting' AND deadline<=?",(now,))
+                    if any(self._match(db,m["id"]) for m in members): fail(409,"Player already in matchmaking or a match")
+                    try: self.arena.create([(m["id"],m["name"]) for m in members],mode)
+                    except ArenaError as e: fail(409,str(e))
+                    db.execute("DELETE FROM lobbies WHERE id=?",(lid,))
+                    return self.arena.snapshot(pid)
                 elif path=="/lobby/start":
                     if lobby["owner"]!=pid: fail(403,"Host required")
                     members=db.execute("SELECT player,ready FROM lobby_members WHERE lobby=? ORDER BY player",(lid,)).fetchall()
                     if len(members)!=2 or not all(m["ready"] for m in members): fail(409,"Private duel requires exactly two ready players")
                     db.execute("UPDATE matches SET status='cancelled' WHERE status='waiting' AND deadline<=?",(now,))
-                    if any(self._match(db,m["player"]) for m in members): fail(409,"Player already in matchmaking or a match")
+                    if any(self._match(db,m["player"]) or self.arena.active(m["player"]) for m in members): fail(409,"Player already in matchmaking or a match")
                     first,second=[m["player"] for m in members]
                     mid=db.execute("INSERT INTO matches(a,b,status,next,deadline,private) VALUES(?,?,'active',?,?,1)",(first,second,secrets.choice([first,second]),now+90)).lastrowid
                     db.execute("DELETE FROM lobbies WHERE id=?",(lid,))
@@ -242,7 +257,7 @@ class Game:
         now=int(time.time()) if now is None else now
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE" if method=="POST" else "BEGIN")
-            if method=="GET" and path=="/health": return {"status":"ok","protocol":2}
+            if method=="GET" and path=="/health": return {"status":"ok","protocol":3}
             if method=="GET" and path=="/ranked":
                 season=season_id(now)
                 rows=db.execute("SELECT p.id,p.name,s.rating,s.wins,s.losses,s.draws FROM season_stats s JOIN players p ON p.id=s.player WHERE s.season=? ORDER BY s.rating DESC,s.wins DESC,p.id LIMIT 50",(season,)).fetchall()
@@ -267,6 +282,13 @@ class Game:
                     pid=row["id"]
                 return self._session(db,pid,now)
             pid=self._identity(db,token,now)
+            if path.startswith("/arena/"):
+                try:
+                    if method=="GET" and path=="/arena/current": return self.arena.snapshot(pid)
+                    if method=="POST" and path=="/arena/input": return self.arena.input(pid,body)
+                    if method=="POST" and path=="/arena/leave": return self.arena.leave(pid)
+                except ArenaError as e: fail(409,str(e))
+                fail(404,"Unknown arena endpoint")
             if path.startswith(("/friends","/lobby/")):
                 return self._social(db,method,path,body,pid,now)
             if method=="GET" and path=="/me":
@@ -328,6 +350,7 @@ class Game:
             if method=="GET" and path=="/match/current":
                 return self._match_view(db,self._latest(db,pid),pid)
             if method=="POST" and path=="/match/find":
+                if self.arena.active(pid): fail(409,"Already in an arena")
                 db.execute("UPDATE matches SET status='cancelled' WHERE status='waiting' AND deadline<=?",(now,))
                 existing=self._match(db,pid)
                 if existing: return self._match_view(db,existing,pid)
@@ -412,7 +435,14 @@ def serve(path,host,port,origins):
             except (ValueError,UnicodeError,OverflowError): self._send(400,{"error":"Invalid request"})
             except sqlite3.Error: self._send(503,{"error":"Database unavailable"})
         do_GET=do_POST=_handle
-    ThreadingHTTPServer((host,port),Handler).serve_forever()
+    stop=threading.Event()
+    worker=threading.Thread(target=game.arena.run,args=(stop,),daemon=True)
+    worker.start()
+    try:
+        ThreadingHTTPServer((host,port),Handler).serve_forever()
+    finally:
+        stop.set()
+        worker.join(timeout=2)
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--db",default=os.getenv("DESTROY_DB","destroy-online.sqlite3"))
