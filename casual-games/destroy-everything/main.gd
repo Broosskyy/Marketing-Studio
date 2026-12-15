@@ -468,7 +468,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.61"
+	settings_dialog.title = "Settings • V0.62"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -586,7 +586,7 @@ func _build_menu() -> void:
 	menu_modes.add_theme_constant_override("h_separation",8)
 	menu_modes.add_theme_constant_override("v_separation",8)
 	menu_feature.add_child(menu_modes)
-	_add_mode_card("WORLD EATER","4 ARENAS • 5 FUSIONS",AtlasSkin.art("player_mk3",hero_art),Color("#6ed18d"),_open_eater)
+	_add_mode_card("WORLD EATER","5 ARENAS • 5 FUSIONS",AtlasSkin.art("player_mk3",hero_art),Color("#6ed18d"),_open_eater)
 	_add_mode_card("CLASSIC","SMASH • UPGRADE • PRESTIGE",weapon_icons[2],Color("#65bdf4"),_start_play)
 	_add_mode_card("DESTROYER RUSH","45 SECONDS • 3 WAVES",generated_objects[3],Color("#f0a755"),_open_rush)
 	_add_mode_card("BOSS RUSH","60 SECONDS • 3 BOSSES",AtlasSkin.art("colossus",boss_icons[0]),Color("#de8075"),_open_boss_rush)
@@ -614,7 +614,7 @@ func _build_menu() -> void:
 		menu_navigation_buttons.append(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.61  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.62  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -1084,7 +1084,7 @@ func _build_rpg_dialogs() -> void:
 	records_tabs = OptionButton.new()
 	records_tabs.custom_minimum_size.y = 60
 	records_tabs.add_theme_font_size_override("font_size",22)
-	for name in ["CAREER","SCRAPYARD","REACTOR","HARBOR","FROST"]:
+	for name in ["CAREER","SCRAPYARD","REACTOR","HARBOR","FROST","MAGMA"]:
 		records_tabs.add_item(name)
 	records_tabs.item_selected.connect(_refresh_records)
 	record_content.add_child(records_tabs)
@@ -1564,7 +1564,7 @@ func _open_shop() -> void:
 
 func _open_records() -> void:
 	var german: bool = data.language=="de"
-	var names := ["KARRIERE","SCHROTTPLATZ","REAKTOR","HAFEN","FROST"] if german else ["CAREER","SCRAPYARD","REACTOR","HARBOR","FROST"]
+	var names := ["KARRIERE","SCHROTTPLATZ","REAKTOR","HAFEN","FROST","MAGMA"] if german else ["CAREER","SCRAPYARD","REACTOR","HARBOR","FROST","MAGMA"]
 	for i in range(names.size()):
 		records_tabs.set_item_text(i,names[i])
 	_refresh_records(records_tabs.selected)
@@ -1577,7 +1577,7 @@ func _refresh_records(index: int) -> void:
 		records_text.text = ("Runs: %d • Bosse: %d\nElite: %d • Stationen: %d\nExpeditionssiege: %d • Beste Masse: %d\n\nSTARTAUSRÜSTUNGEN\nSpäher: %d/3 Runs\nBastion: %d/3 Elite\nTechniker: %d/5 Stationen\n\nCLASSIC • Stufe %d • Rekordcombo %d" if german else "Runs: %d • Bosses: %d\nElites: %d • Stations: %d\nExpedition wins: %d • Best mass: %d\n\nSTARTING LOADOUTS\nScout: %d/3 runs\nBulwark: %d/3 elites\nEngineer: %d/5 stations\n\nCLASSIC • Stage %d • Best combo %d") % [profile.runs,profile.bosses,profile.elites,profile.stations,profile.expeditions,profile.best_mass,mini(3,profile.runs),mini(3,profile.elites),mini(5,profile.stations),data.hero.best_stage,data.best_combo]
 		records_text.text += "\n" + tr("BEST %d  •  WINS %d") % [data.rush_best, data.rush_wins] + "\n" + tr("Boss Rush: %d best score • %d wins") % [data.boss_rush_best, data.boss_rush_wins]
 		return
-	var stats: Dictionary = profile.regions[clampi(index-1,0,3)]
+	var stats: Dictionary = profile.regions[clampi(index-1,0,4)]
 	records_text.text = ("MEDAILLEN %d/4\n\nBoss besiegen: %d/1 • 1000 Münzen\nStationen erobern: %d/3 • 750 Münzen\nElite besiegen: %d/2 • 1250 Münzen\nExperten-Sieg: %d/1 • 2500 Münzen\n\nRekord normal: %d\nRekord Experte: %d" if german else "MEDALS %d/4\n\nDefeat boss: %d/1 • 1000 coins\nCapture stations: %d/3 • 750 coins\nDefeat elites: %d/2 • 1250 coins\nExpert victory: %d/1 • 2500 coins\n\nNormal best: %d\nExpert best: %d") % [Career.medal_count(stats),mini(1,int(stats.wins)),mini(3,int(stats.stations)),mini(2,int(stats.elites)),mini(1,int(stats.expert_wins)),stats.best,stats.expert_best]
 
 func _build_eater() -> void:

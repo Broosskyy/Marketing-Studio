@@ -7,6 +7,7 @@ const Pass = preload("res://core/destroyer_pass.gd")
 const MAP = Vector2(1800, 1300)
 const HARBOR_MAP = Vector2(2400,1700)
 const FROST_MAP = Vector2(2200,1600)
+const MAGMA_MAP = Vector2(2600,1800)
 var map_size := MAP
 var cargo_destroyed := 0
 var extracted := false
@@ -72,7 +73,7 @@ const ELITE_LIMIT = 2
 var elite_spawned := 0
 var elite_kills := 0
 var elite_next := 28.0
-const REGION_NAMES = ["Scrapyard","Reactor Complex","Cargo Harbor","Frost Foundry"]
+const REGION_NAMES = ["Scrapyard","Reactor Complex","Cargo Harbor","Frost Foundry","Magma Forge"]
 var contract := 0
 var contract_done := false
 var vault_spawned := false
@@ -115,8 +116,8 @@ const UPGRADES = ["Plasma spread", "Chain lightning", "Heavy rounds", "Repair +4
 
 func start(seed_value: int, region_id: int = 0) -> void:
 	rng.seed = seed_value
-	region = clampi(region_id,0,3)
-	map_size = FROST_MAP if region==3 else HARBOR_MAP if region==2 else MAP
+	region = clampi(region_id,0,4)
+	map_size = MAGMA_MAP if region==4 else FROST_MAP if region==3 else HARBOR_MAP if region==2 else MAP
 	cargo_destroyed = 0
 	extracted = false
 	expedition = false
@@ -149,6 +150,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 		1: station_sites.assign([Vector2(550,360),Vector2(1250,940)])
 		2: station_sites.assign([Vector2(850,420),Vector2(1550,1280)])
 		3: station_sites.assign([Vector2(500,400),Vector2(1700,400),Vector2(1100,1320)])
+		4: station_sites.assign([Vector2(420,420),Vector2(2180,420),Vector2(1300,1450)])
 	for site in station_sites:
 		stations.append({"p":site,"progress":0.0,"used":false})
 	beam_angle = 0.0
@@ -181,7 +183,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	boss_origin = Vector2.ZERO
 	boss_health = 0.0
 	boss_max_health = 850.0
-	contract = rng.randi_range(0,2) if region==0 else rng.randi_range(0,3) if region==1 else 3 if region==3 else 4
+	contract = rng.randi_range(0,2) if region==0 else rng.randi_range(0,3) if region==1 else 3 if region in [3,4] else 4
 	contract_done = false
 	vault_spawned = false
 	vault_opened = false
@@ -212,26 +214,31 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	settled = false
 	actors.clear()
 	events.clear()
-	for i in range(78 if region==3 else 72 if region==2 else 60):
+	for i in range(76 if region==4 else 78 if region==3 else 72 if region==2 else 60):
 		var at := Vector2(rng.randf_range(70, map_size.x - 70), rng.randf_range(70, map_size.y - 70))
 		if at.distance_to(pos) < 120:
 			at.x = 100
 		var size := rng.randf_range(13, 37)
 		add_actor(at, size, size * 1.4, 0, i % 12)
 	# Larger structures form landmarks, rather than a uniform scattering of icons.
-	for i in range(9 if region==3 else 8 if region==2 else 6):
+	for i in range(10 if region==4 else 9 if region==3 else 8 if region==2 else 6):
 		var landmark := Vector2(280 + (i % 3) * 620, 250 + int(i / 3) * 800) if region==0 else Vector2(350+float(i%2)*1100,220+float(int(i/2))*430)
 		if region==2:
 			landmark = Vector2(300+float(i%4)*600,260+float(int(i/4))*1180)
 		elif region==3:
 			landmark = Vector2(350+float(i%3)*750,260+float(int(i/3))*540)
-		add_actor(landmark,58.0+float(i%3)*7.0,115.0+float(i%3)*35.0+(80.0 if region==3 else 55.0 if region==2 else 35.0 if region==1 else 0.0),3,i%3)
+		elif region==4:
+			landmark = Vector2(300+float(i%5)*500,230+float(int(i/5))*1340)
+		add_actor(landmark,58.0+float(i%3)*7.0,115.0+float(i%3)*35.0+(100.0 if region==4 else 80.0 if region==3 else 55.0 if region==2 else 35.0 if region==1 else 0.0),3,i%3)
 	if region==1:
 		repair_pads.assign([Vector2(650,210),Vector2(1150,1090),Vector2(900,825)])
 		vent_centers.assign([Vector2(900,300),Vector2(520,650),Vector2(1280,650),Vector2(900,1000)])
 	if region==3:
 		repair_pads.assign([Vector2(220,800),Vector2(1980,800),Vector2(1100,1450)])
 		vent_centers.assign([Vector2(550,800),Vector2(1650,800),Vector2(1100,330),Vector2(1100,1250),Vector2(1100,800)])
+	if region==4:
+		repair_pads.assign([Vector2(240,900),Vector2(2360,900),Vector2(1300,1650)])
+		vent_centers.assign([Vector2(650,520),Vector2(1300,520),Vector2(1950,520),Vector2(650,1250),Vector2(1300,1250),Vector2(1950,1250)])
 	if region==2:
 		for i in range(4):
 			add_actor(Vector2(400+float(i%2)*1400,580+float(int(i/2))*540),34.0,115.0,6,i%2)
@@ -324,9 +331,9 @@ func _spawn_enemy(boss: bool = false) -> void:
 	var at := pos + Vector2.from_angle(rng.randf_range(0, TAU)) * 430.0
 	at = at.clamp(Vector2(50,50), map_size - Vector2(50,50))
 	var subtype := 0 if elapsed<8.0 else rng.randi_range(0,2)
-	if not boss and elapsed>=24.0 and (region==3 or expert) and rng.randf()<0.22:
+	if not boss and elapsed>=24.0 and (region in [3,4] or expert) and rng.randf()<0.22:
 		subtype = 3
-	add_actor(at,52.0 if boss else (27.0 if subtype==2 else 23.0 if subtype==3 else 20.0),(1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0) if boss else (70.0 if subtype==2 else 55.0 if subtype==3 else 38.0)+elapsed*0.7,2 if boss else 1,subtype)
+	add_actor(at,52.0 if boss else (27.0 if subtype==2 else 23.0 if subtype==3 else 20.0),(2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0) if boss else (70.0 if subtype==2 else 55.0 if subtype==3 else 38.0)+elapsed*0.7,2 if boss else 1,subtype)
 
 func _elite_spawn_tick() -> void:
 	if elapsed<elite_next or elite_spawned>=ELITE_LIMIT or boss_spawned or actors.size()>=MAX_ACTORS-1:
@@ -826,13 +833,16 @@ func _station_tick(dt: float) -> void:
 				3:
 					vent_shutdown = 15.0
 					hp = minf(100.0,hp+15.0)
+				4:
+					vent_shutdown = 18.0
+					energy = mini(100,energy+25)
 			_event(station.p,100.0,5,Vector2.ZERO,"station")
 			station_focus = -1
 
 func _region_tick(dt: float) -> void:
-	if region not in [1,3]:
+	if region not in [1,3,4]:
 		return
-	vent_clock = fposmod(vent_clock+dt*(1.25 if region==3 else 1.0),5.0)
+	vent_clock = fposmod(vent_clock+dt*(1.4 if region==4 else 1.25 if region==3 else 1.0),5.0)
 	vent_damage_cd = maxf(0.0,vent_damage_cd-dt)
 	for i in range(repair_pads.size()-1,-1,-1):
 		if pos.distance_to(repair_pads[i])<radius+24.0:
@@ -845,7 +855,7 @@ func _region_tick(dt: float) -> void:
 	if vent_shutdown<=0.0 and vent_clock>=3.0 and vent_damage_cd<=0.0 and dash_time<=0.0:
 		for at in vent_centers:
 			if pos.distance_to(at)<VENT_RADIUS+radius*0.25:
-				hp = maxf(0.0,hp-(12.0 if region==3 else 9.0))
+				hp = maxf(0.0,hp-(15.0 if region==4 else 12.0 if region==3 else 9.0))
 				vent_damage_cd = 0.75
 				_event(pos,radius*2.0,3)
 				break
@@ -860,6 +870,12 @@ func frost_blast_sites() -> Array[Vector2]:
 	var sites: Array[Vector2] = [boss_aim,boss_aim+side,boss_aim-side]
 	return sites
 
+func magma_blast_sites() -> Array[Vector2]:
+	var sites: Array[Vector2] = [boss_aim]
+	for i in range(4):
+		sites.append(boss_aim+Vector2.from_angle(beam_angle+float(i)*PI*0.5)*155.0)
+	return sites
+
 func _boss_tick(a: Dictionary, dt: float) -> void:
 	boss_max_health = float(a.max_hp)
 	boss_health = maxf(0.0,float(a.hp))
@@ -871,6 +887,15 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 	if boss_warning>0:
 		boss_warning = maxf(0.0,boss_warning-dt)
 		if boss_warning<=0:
+			if boss_pattern==8:
+				var hit := false
+				for at in magma_blast_sites():
+					if pos.distance_to(at)<72.0+radius*0.25:
+						hit = true
+					_event(at,72.0,2,Vector2.ZERO,"magma_blast")
+				if hit and dash_time<=0:
+					hp = maxf(0.0,hp-30.0)
+					_event(pos,radius*2.0,3)
 			if boss_pattern==7:
 				var hit := false
 				for at in frost_blast_sites():
@@ -913,7 +938,7 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 					var aim := Vector2.from_angle(heading+float(i)*TAU/float(count))
 					shots.append({"p":boss_origin+aim*56.0,"v":aim*330.0,"life":2.1,"damage":14.0,"boss":true})
 				_event(boss_origin,100.0,2)
-			boss_recover = 1.65 if boss_pattern in [2,4,6,7] else 1.15
+			boss_recover = 1.65 if boss_pattern in [2,4,6,7,8] else 1.15
 			boss_attack_cd = (2.5 if boss_phase==1 else 1.8)*(0.8 if expert else 1.0)
 		return
 	if boss_recover>0:
@@ -928,6 +953,8 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 			boss_pattern = 5 if boss_phase==1 else (5 if boss_cycle%2==0 else 1) if boss_phase==2 else 6
 		elif region==3:
 			boss_pattern = 4 if boss_phase==1 else (7 if boss_cycle%2==0 else 3) if boss_phase==2 else (7 if boss_cycle%2==0 else 6)
+		elif region==4:
+			boss_pattern = 8 if boss_phase==1 else (8 if boss_cycle%2==0 else 4) if boss_phase==2 else (8 if boss_cycle%2==0 else 6)
 		beam_angle = (boss_aim-boss_origin).angle()
 		boss_cycle += 1
 		boss_warning = 0.95
@@ -979,7 +1006,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	if (elapsed>=45.0 or (contract_done and elapsed>=12.0)) and not boss_spawned and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		boss_spawned = true
-		boss_health = (1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0)*(1.4 if expert else 1.0)
+		boss_health = (2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0)*(1.4 if expert else 1.0)
 		boss_max_health = boss_health
 	_elite_spawn_tick()
 	if spawn_cd <= 0:
