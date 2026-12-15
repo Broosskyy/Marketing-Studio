@@ -733,6 +733,9 @@ func _preview_loadout(index: int) -> void:
 		kit_description.text += "\n"+say("Next kits: %d/3 runs • %d/3 elites • %d/5 stations","Nächste Kits: %d/3 Runden • %d/3 Elite • %d/5 Stationen") % [mini(3,int(career.runs)),mini(3,int(career.elites)),mini(5,int(career.stations))]
 	else:
 		kit_description.text += "\n"+say("Unlocked by: ","Freigeschaltet durch: ")+requirements[id]
+	var mastery := Career.mastery_available(career,id)
+	if mastery>0:
+		kit_description.text += "\n"+say("Mastery rewards: %d","Meisterschaftsbelohnungen: %d") % mastery
 	kit_preview.add_theme_stylebox_override("panel",Art.panel(Color("#142337"),KIT_COLORS[id],12))
 	if is_instance_valid(field):
 		field.queue_redraw()

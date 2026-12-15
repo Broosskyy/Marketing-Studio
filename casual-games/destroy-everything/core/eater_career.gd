@@ -5,11 +5,15 @@ const KEYS = ["runs","bosses","elites","stations","expeditions","best_mass"]
 const KIT_NAMES = ["Standard","Scout","Bulwark","Engineer","Demolisher","Reactor","Phantom"]
 const KIT_NAMES_DE = ["Standard","Späher","Bastion","Techniker","Sprengmeister","Reaktor","Phantom"]
 const KIT_COUNT = 7
+const MASTERY_GOALS = [3,10,25]
+const MASTERY_COINS = [5000,15000,40000]
+const MASTERY_CRYSTALS = [2,5,10]
+const MASTERY_SCRAP = [10,30,70]
 const MEDAL_REWARDS = [1000,750,1250,2500]
 const REGION_KEYS = ["runs","wins","elites","stations","best","expert_best","expert_wins"]
 
 static func defaults() -> Dictionary:
-	return {"runs":0,"bosses":0,"elites":0,"stations":0,"expeditions":0,"best_mass":0,"kit_runs":[0,0,0,0,0,0,0],"kit_wins":[0,0,0,0,0,0,0],"regions":[region_defaults(),region_defaults(),region_defaults(),region_defaults(),region_defaults()]}
+	return {"runs":0,"bosses":0,"elites":0,"stations":0,"expeditions":0,"best_mass":0,"kit_runs":[0,0,0,0,0,0,0],"kit_wins":[0,0,0,0,0,0,0],"kit_mastery":[0,0,0,0,0,0,0],"regions":[region_defaults(),region_defaults(),region_defaults(),region_defaults(),region_defaults()]}
 
 static func region_defaults() -> Dictionary:
 	return {"runs":0,"wins":0,"elites":0,"stations":0,"best":0,"expert_best":0,"expert_wins":0}
@@ -31,6 +35,12 @@ static func clean(raw: Variant) -> Dictionary:
 					result[key][i] = int(clampf(float(count),0.0,float(LIMIT)))
 	for i in range(KIT_COUNT):
 		result.kit_wins[i] = mini(int(result.kit_wins[i]),int(result.kit_runs[i]))
+	var mastery: Variant = raw.get("kit_mastery",[])
+	if mastery is Array:
+		for i in range(mini(KIT_COUNT,mastery.size())):
+			var mask: Variant = mastery[i]
+			if (mask is int or mask is float) and is_finite(float(mask)):
+				result.kit_mastery[i] = int(clampf(float(mask),0.0,7.0)) & mastery_mask(result,i)
 	var regions: Variant = raw.get("regions",[])
 	if regions is Array:
 		for i in range(mini(5,regions.size())):
@@ -121,3 +131,31 @@ static func kit_count(profile: Dictionary,key: String) -> int:
 	for value in profile.get(key,[]):
 		count += int(int(value)>0)
 	return count
+
+static func mastery_mask(profile: Dictionary,kit: int) -> int:
+	if kit<0 or kit>=KIT_COUNT:
+		return 0
+	var mask := 0
+	for tier in range(MASTERY_GOALS.size()):
+		if int(profile.kit_wins[kit])>=MASTERY_GOALS[tier]:
+			mask |= 1<<tier
+	return mask
+
+static func mastery_available(profile: Dictionary,kit: int = -1) -> int:
+	var count := 0
+	for id in range(KIT_COUNT):
+		if kit>=0 and id!=kit:
+			continue
+		var ready := mastery_mask(profile,id) & ~int(profile.kit_mastery[id])
+		for tier in range(MASTERY_GOALS.size()):
+			count += int((ready & (1<<tier))!=0)
+	return count
+
+static func mastery_claim(profile: Dictionary,kit: int,tier: int) -> bool:
+	if kit<0 or kit>=KIT_COUNT or tier<0 or tier>=MASTERY_GOALS.size():
+		return false
+	var bit := 1<<tier
+	if (mastery_mask(profile,kit)&bit)==0 or (int(profile.kit_mastery[kit])&bit)!=0:
+		return false
+	profile.kit_mastery[kit] = int(profile.kit_mastery[kit]) | bit
+	return true
