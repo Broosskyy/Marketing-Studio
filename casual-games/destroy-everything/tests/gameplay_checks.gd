@@ -1222,7 +1222,7 @@ func _run() -> void:
 	check(game.hp[0] == set_hp - 8, "set special damage applied to board")
 	var frost_run = load("res://core/world_eater.gd").new()
 	frost_run.start(601,3)
-	check(frost_run.region==3 and frost_run.map_size==Vector2(2200,1600) and frost_run.stations.size()==3 and frost_run.vent_centers.size()==5 and frost_run.repair_pads.size()==2,"frost arena unique layout")
+	check(frost_run.region==3 and frost_run.map_size==Vector2(2200,1600) and frost_run.stations.size()==3 and frost_run.vent_centers.size()==5 and frost_run.repair_pads.size()==3,"frost arena unique layout")
 	check(frost_run.actors.size()==92,"frost destructible population")
 	frost_run.pos = frost_run.vent_centers[0]
 	frost_run.vent_clock = 3.0
@@ -1257,6 +1257,37 @@ func _run() -> void:
 	legacy_ranks.ranks=[0,0,0,3,0,0,0,4,0,0,0,5]
 	var legacy_gear: Dictionary = game.Hero.clean(legacy_ranks)
 	check(game.Hero.rank(legacy_gear,0,3)==3 and game.Hero.rank(legacy_gear,1,3)==4 and game.Hero.rank(legacy_gear,2,3)==5,"original rank indices preserved")
+	var repair_run = load("res://core/world_eater.gd").new()
+	repair_run.start(701,3)
+	repair_run.actors.clear()
+	repair_run.add_actor(repair_run.pos+Vector2(250,0),23,55,1,3)
+	repair_run.add_actor(repair_run.pos+Vector2(275,0),20,50,1,0)
+	repair_run.add_actor(repair_run.pos+Vector2(300,0),20,50,1,1)
+	repair_run.actors[1].hp = 20.0
+	repair_run.actors[2].hp = 35.0
+	repair_run._enemy_tick(repair_run.actors[0],0.01)
+	check(repair_run.actors[1].hp==38.0 and repair_run.actors[2].hp==35.0,"repair drone heals most injured ally")
+	repair_run._enemy_tick(repair_run.actors[0],0.01)
+	check(repair_run.actors[1].hp==38.0,"repair drone cooldown")
+	repair_run.actors[0].attack = 0.0
+	repair_run.actors[1].hp = 45.0
+	repair_run.actors[2].hp = 49.0
+	repair_run._enemy_tick(repair_run.actors[0],0.01)
+	check(repair_run.actors[1].hp==50.0,"repair drone cannot exceed max health")
+	repair_run.actors.clear()
+	repair_run.add_actor(repair_run.pos+Vector2(200,0),52,1750,2)
+	var frost_boss: Dictionary = repair_run.actors[0]
+	frost_boss.hp = 700.0
+	repair_run.boss_attack_cd = 0.0
+	repair_run._boss_tick(frost_boss,0.01)
+	check(repair_run.boss_phase==2 and repair_run.boss_pattern==7 and repair_run.frost_blast_sites().size()==3,"frost boss telegraphs triple strike")
+	repair_run._boss_tick(frost_boss,1.0)
+	check(repair_run.hp==74.0 and repair_run.boss_recover>0,"frost strike damages once")
+	repair_run.boss_pattern = 7
+	repair_run.boss_warning = 0.1
+	repair_run.dash_time = 0.2
+	repair_run._boss_tick(frost_boss,0.2)
+	check(repair_run.hp==74.0,"dash avoids frost strike")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

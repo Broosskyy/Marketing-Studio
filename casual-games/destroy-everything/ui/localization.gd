@@ -336,6 +336,8 @@ const GERMAN = {
 	"INVENTORY • %d / 15 discovered": "INVENTAR • %d / 15 entdeckt",
 	"Settings • V0.54": "Einstellungen • V0.54",
 	"V0.54  •  Local test  •  Purchases disabled": "V0.54 • Lokaler Test • Käufe deaktiviert",
+	"Settings • V0.55": "Einstellungen • V0.55",
+	"V0.55  •  Local test  •  Purchases disabled": "V0.55 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:
