@@ -15,6 +15,16 @@ var boss_art: Texture2D
 var player_art: Texture2D
 var impact_art: Texture2D
 var ground_art: Texture2D
+const REGION_FLOORS = [preload("res://art/arena_v060/scrapyard_floor.svg"),preload("res://art/arena_v060/reactor_floor.svg"),preload("res://art/arena_v060/harbor_floor.svg"),preload("res://art/arena_v060/frost_floor.svg"),preload("res://art/arena_v062/magma_floor.svg")]
+const MAGMA_BOSS_ART = preload("res://art/arena_v062/magma_titan.svg")
+const MAGMA_RELAY_ART = preload("res://art/arena_v062/cooling_relay.svg")
+const MAGMA_TOWER_ART = preload("res://art/arena_v062/magma_tower.svg")
+const FROST_WARDEN_ART = preload("res://art/arena_v060/frost_warden.svg")
+const REPAIR_DRONE_ART = preload("res://art/arena_v060/repair_drone.svg")
+const FROST_RELAY_ART = preload("res://art/arena_v060/frost_relay.svg")
+const FROST_CRYSTAL_ART = preload("res://art/arena_v060/frost_crystal.svg")
+const FROST_TOWER_ART = preload("res://art/arena_v060/frost_tower.svg")
+const REGION_LIGHTS = [Color("#e9bf81"),Color("#69d5ff"),Color("#ffd098"),Color("#a3e6ff"),Color("#ff9a54")]
 var vault_art: Texture2D
 var contract_label: Label
 var reduced := false
@@ -82,6 +92,9 @@ var sound_on := true
 var audio_bank: Dictionary = {}
 var audio_player: AudioStreamPlayer
 var sound_delay := 0.0
+var hud_refresh_left := 0.0
+const HUD_INTERVAL := 1.0/15.0
+var visible_world := Rect2()
 var fx_art: Dictionary = {}
 var victory_art: Texture2D
 var defeat_art: Texture2D
@@ -158,6 +171,7 @@ func _ready() -> void:
 	region_picker.add_item("Cargo Harbor")
 	region_picker.add_item("Expedition • 3 arenas")
 	region_picker.add_item("Frost Foundry")
+	region_picker.add_item("Magma Forge")
 	region_picker.item_selected.connect(_preview_region)
 	var selection_row := HBoxContainer.new()
 	selection_row.add_theme_constant_override("separation",8)
@@ -335,7 +349,7 @@ func _ready() -> void:
 	audio_player.max_polyphony = 4
 	audio_player.volume_db = -13.0
 	add_child(audio_player)
-	for kind in ["hit","explosive","reward","metal"]:
+	for kind in ["hit","explosive","reward","metal","pulse","dash","frost","repair"]:
 		audio_bank[kind] = Audio.make_sound(kind,520.0)
 	resized.connect(_responsive_layout)
 	_responsive_layout()
@@ -369,6 +383,8 @@ func _reset_scene_fx() -> void:
 	scars.clear()
 	smoke_puffs.clear()
 	floor_details.clear()
+	hud_refresh_left = 0.0
+	visible_world = Rect2()
 	seen_boss = false
 	seen_phase = 1
 	seen_form = run.form
@@ -393,8 +409,8 @@ func _update_scene_fx(dt: float) -> void:
 	intro_left = maxf(0.0,intro_left-dt)
 	if run.boss_spawned and run.running and not seen_boss:
 		seen_boss = true
-		var art := harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
-		var name := say("FROST WARDEN","FROSTWÄCHTER") if run.region==3 else say("HARBOR LEVIATHAN","HAFENLEVIATHAN") if run.region==2 else say("REACTOR SENTINEL","REAKTORWÄCHTER") if run.region==1 else say("IRON COLOSSUS","EISENKOLOSS")
+		var art := MAGMA_BOSS_ART if run.region==4 else FROST_WARDEN_ART if run.region==3 else harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
+		var name := say("MAGMA TITAN","MAGMATITAN") if run.region==4 else say("FROST WARDEN","FROSTWÄCHTER") if run.region==3 else say("HARBOR LEVIATHAN","HAFENLEVIATHAN") if run.region==2 else say("REACTOR SENTINEL","REAKTORWÄCHTER") if run.region==1 else say("IRON COLOSSUS","EISENKOLOSS")
 		_notice(name,say("BOSS INCOMING • KEEP MOVING","BOSS IM ANMARSCH • IN BEWEGUNG BLEIBEN"),art,2.4)
 	elif run.boss_phase>seen_phase and run.running:
 		_notice(say("BOSS PHASE %d","BOSS-PHASE %d") % run.boss_phase,say("New attack pattern","Neues Angriffsmuster"),null,1.7)
@@ -429,7 +445,7 @@ func _remember_destruction(event: Dictionary) -> void:
 			smoke_puffs.append({"p":at+Vector2.from_angle(float(i)*TAU/3.0)*extent*0.18,"v":Vector2(fx_rng.randf_range(-18,18),-24),"r":extent,"life":1.4+float(i)*0.15,"max_life":1.4+float(i)*0.15})
 
 func _draw_floor_detail() -> void:
-	var region_color := Color("#6a8189") if run.region==2 else Color("#557e9e") if run.region==1 else Color("#68726c")
+	var region_color := Color("#d49c76") if run.region==4 else Color("#a5d5ef") if run.region==3 else Color("#6a8189") if run.region==2 else Color("#557e9e") if run.region==1 else Color("#68726c")
 	for detail in floor_details:
 		var at: Vector2 = detail.p
 		if not Rect2(-Vector2.ONE*45,field.size+Vector2.ONE*90).has_point(at*zoom+camera):
@@ -451,6 +467,8 @@ func _draw_floor_detail() -> void:
 		for scar in scars:
 			var at: Vector2 = scar.p
 			var r: float = scar.r
+			if not _in_view(at,r*3.0):
+				continue
 			field.draw_circle(at,r,Color(0.025,0.035,0.045,0.30))
 			field.draw_arc(at,r,0,TAU,24,Color(0.10,0.12,0.13,0.24),3,true)
 			_fx_direction("dust",at,float(scar.angle),r*2.7,0.18)
@@ -530,7 +548,7 @@ func _build_harbor_art() -> void:
 		harbor_buildings.append(Art.texture(source))
 
 func _selected_region(index: int) -> int:
-	return 3 if index==4 else -1 if index==3 else index
+	return index-1 if index>=4 else -1 if index==3 else index
 
 func _preview_region(index: int) -> void:
 	if run.running:
@@ -546,6 +564,8 @@ func _preview_region(index: int) -> void:
 		contract_label.text = say("Harbor: intercept supply trucks and dodge shockwaves.","Hafen: Versorgungstransporter abfangen und Schockwellen ausweichen.")
 	if index==4:
 		contract_label.text = say("Frost Foundry: freezing vents, heat relays and the Frost Warden.","Frostgießerei: Eisfontänen, Wärmerelais und der Frostwächter.")
+	if index==5:
+		contract_label.text = say("Magma Forge: cool the vents and defeat the Magma Titan.","Magmaschmiede: Lavazonen kühlen und Magmatitan besiegen.")
 	if index!=3:
 		contract_label.text += "\n"+_station_name()+" • "+_station_reward()
 	if index==3:
@@ -555,13 +575,33 @@ func _preview_region(index: int) -> void:
 		_refresh_mastery_preview()
 	field.queue_redraw()
 
-func _play_event_sound(kind: int) -> void:
-	if not sound_on or sound_delay>0.0:
+func _event_sound_key(event: Dictionary) -> String:
+	match String(event.get("fx","")):
+		"frost_blast": return "frost"
+		"repair_drone": return "repair"
+		"dash": return "dash"
+		"pulse": return "pulse"
+		"fusion","station","elite_defeated": return "reward"
+	match int(event.kind):
+		2,6,8,9: return "explosive"
+		5: return "reward"
+		3: return "metal"
+		0,1,4: return "hit"
+	return ""
+
+func _select_event_sound(events: Array) -> String:
+	var keys := ["hit","repair","dash","metal","reward","pulse","explosive","frost"]
+	var priority := -1
+	for event in events:
+		priority = maxi(priority,keys.find(_event_sound_key(event)))
+	return keys[priority] if priority>=0 else ""
+
+func _play_event_sound(key: String) -> void:
+	if not sound_on or sound_delay>0.0 or not audio_bank.has(key):
 		return
-	var key := "explosive" if kind in [2,6,8,9] else "reward" if kind==5 else "metal" if kind==3 else "hit"
 	audio_player.stream = audio_bank[key]
 	audio_player.play()
-	sound_delay = 0.085
+	sound_delay = 0.12 if key in ["frost","explosive","pulse"] else 0.085
 
 func _build_enemies() -> void:
 	var bodies: Array[String] = [
@@ -616,7 +656,7 @@ func _refresh_loadouts() -> void:
 func _refresh_expert() -> void:
 	var index := _selected_region(region_picker.selected)
 	var unlocked := Career.expert_unlocked(career,index)
-	expert_toggle.visible = region_picker.visible and index>=0 and index<4
+	expert_toggle.visible = region_picker.visible and index>=0 and index<5
 	expert_toggle.disabled = not unlocked
 	if not unlocked:
 		expert_toggle.set_pressed_no_signal(false)
@@ -626,7 +666,7 @@ func _refresh_mastery_preview() -> void:
 	if run.running or not region_picker.visible:
 		return
 	var index := _selected_region(region_picker.selected)
-	if index<0 or index>=4:
+	if index<0 or index>=5:
 		return
 	var record: Dictionary = career.regions[index]
 	stats.text = say("MEDALS %d/4 • BEST %d","MEDAILLEN %d/4 • REKORD %d") % [Career.medal_count(record),int(record.expert_best if expert_toggle.button_pressed else record.best)]
@@ -647,6 +687,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	region_picker.set_item_text(2,say("Cargo Harbor","Frachthafen"))
 	region_picker.set_item_text(3,say("Expedition • 3 arenas","Expedition • 3 Arenen"))
 	region_picker.set_item_text(4,say("Frost Foundry","Frostgießerei"))
+	region_picker.set_item_text(5,say("Magma Forge","Magmaschmiede"))
 	region_picker.show()
 	loadout_picker.show()
 	_refresh_expert()
@@ -779,10 +820,8 @@ func _process(delta: float) -> void:
 	run.tick(delta,direction)
 	_update_scene_fx(delta)
 	sound_delay = maxf(0.0,sound_delay-delta)
-	for kind in [9,8,6,2,5,3,0]:
-		if run.events.any(func(e: Dictionary) -> bool: return int(e.kind)==kind):
-			_play_event_sound(kind)
-			break
+	if sound_on and sound_delay<=0.0:
+		_play_event_sound(_select_event_sound(run.events))
 	shake = maxf(0.0,shake-delta*36.0)
 	damage_flash = maxf(0.0,damage_flash-delta*2.6)
 	for e in run.events:
@@ -797,14 +836,9 @@ func _process(delta: float) -> void:
 			damage_flash = 0.75
 		if not reduced and int(e.kind) in [2,3,6,9]:
 			shake = maxf(shake,7.0 if int(e.kind)!=3 else 10.0)
-		if not reduced or int(e.kind) == 0:
-			if visuals.size() >= 40:
-				visuals.pop_front()
-			var copy: Dictionary = e.duplicate()
-			copy.life = 0.65 if int(e.kind)==7 or (int(e.kind)==2 and not blast_frames.is_empty()) else 0.32
-			visuals.append(copy)
-			if int(e.kind)==1 and not reduced:
-				_spawn_debris(e.p,float(e.r))
+		_add_combat_visual(e)
+		if int(e.kind)==1 and not reduced and _in_view(e.p,float(e.r)*2.0):
+			_spawn_debris(e.p,float(e.r))
 	run.events.clear()
 	for i in range(visuals.size()-1,-1,-1):
 		visuals[i].life -= delta
@@ -818,16 +852,45 @@ func _process(delta: float) -> void:
 		part.angle += float(part.spin)*delta
 		if float(part.life)<=0:
 			debris.remove_at(i)
-	_refresh()
+	hud_refresh_left -= delta
+	if hud_refresh_left<=0.0 or run.choosing or not run.running:
+		_refresh()
+		hud_refresh_left = HUD_INTERVAL
 	field.queue_redraw()
 	if run.choosing:
 		_show_choices()
 	elif not run.running:
 		_finish()
 
+func _in_view(at: Vector2, extent: float = 0.0) -> bool:
+	# Presentation-only culling. Never modify simulation events or actors.
+	return visible_world.grow(maxf(0.0,extent)).has_point(at) or visible_world.size==Vector2.ZERO
+
+func _visual_in_view(event: Dictionary) -> bool:
+	var at: Vector2 = event.p
+	var origin: Vector2 = event.get("from",at)
+	var extent := maxf(32.0,float(event.r)*2.0)
+	var bounds := Rect2(at,Vector2.ZERO).expand(origin).grow(extent)
+	return visible_world.size==Vector2.ZERO or visible_world.intersects(bounds,true)
+
+func _add_combat_visual(event: Dictionary) -> void:
+	var kind := int(event.kind)
+	# Essential combat feedback stays visible in low-effects mode.
+	if reduced and kind not in [0,2,3,4,6,8,9]:
+		return
+	if not _visual_in_view(event):
+		return
+	var budget := 20 if reduced else 48
+	if visuals.size()>=budget:
+		visuals.pop_front()
+	var copy: Dictionary = event.duplicate()
+	copy.life = 0.65 if kind==7 or kind==2 or kind==6 else 0.32
+	copy.max_life = copy.life
+	visuals.append(copy)
+
 func _spawn_debris(at: Vector2, extent: float) -> void:
-	for i in range(6):
-		if debris.size()>=72:
+	for i in range(4):
+		if debris.size()>=56:
 			debris.pop_front()
 		var direction := Vector2.from_angle(fx_rng.randf_range(0,TAU))
 		debris.append({"p":at,"v":direction*fx_rng.randf_range(90,240),"life":0.65,"angle":fx_rng.randf_range(0,TAU),"spin":fx_rng.randf_range(-6,6),"r":clampf(extent*0.12,4,11),"color":Color("#b7c8ce") if i%2==0 else Color("#dcaa6a")})
@@ -846,7 +909,7 @@ func _pulse() -> void:
 
 func _refresh() -> void:
 	status.text = say("%ds • MASS %d • SCORE %d","%ds • MASSE %d • PUNKTE %d") % [ceili(Rules.LIMIT-run.elapsed),run.mass,run.score]
-	stats.text = say("Buildings %d/%d • %s","Gebäude %d/%d • %s") % [run.structures,9 if run.region==3 else 8 if run.region==2 else 6,say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else (say("BOSS ACTIVE","BOSS AKTIV") if run.boss_spawned else say("GROW & SURVIVE","WACHSEN & ÜBERLEBEN"))]
+	stats.text = say("Buildings %d/%d • %s","Gebäude %d/%d • %s") % [run.structures,10 if run.region==4 else 9 if run.region==3 else 8 if run.region==2 else 6,say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else (say("BOSS ACTIVE","BOSS AKTIV") if run.boss_spawned else say("GROW & SURVIVE","WACHSEN & ÜBERLEBEN"))]
 	dash_button.disabled = not run.running or run.choosing or run.dash_cd>0
 	dash_button.text = say("DASH\nREADY","SPRINT\nBEREIT") if run.dash_cd<=0 else say("DASH\n%.1fs","SPRINT\n%.1fs") % run.dash_cd
 	health.value = run.hp
@@ -860,7 +923,7 @@ func _refresh() -> void:
 	if show_boss:
 		boss_bar.max_value = run.boss_max_health
 		boss_bar.value = run.boss_health
-		boss_title.text = (say("FROST WARDEN • PHASE %d/3","FROSTWÄCHTER • PHASE %d/3") if run.region==3 else say("HARBOR LEVIATHAN • PHASE %d/3","HAFENLEVIATHAN • PHASE %d/3") if run.region==2 else say("REACTOR SENTINEL • PHASE %d/3","REAKTORWÄCHTER • PHASE %d/3") if run.region==1 else say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3")) % run.boss_phase
+		boss_title.text = (say("MAGMA TITAN • PHASE %d/3","MAGMATITAN • PHASE %d/3") if run.region==4 else say("FROST WARDEN • PHASE %d/3","FROSTWÄCHTER • PHASE %d/3") if run.region==3 else say("HARBOR LEVIATHAN • PHASE %d/3","HAFENLEVIATHAN • PHASE %d/3") if run.region==2 else say("REACTOR SENTINEL • PHASE %d/3","REAKTORWÄCHTER • PHASE %d/3") if run.region==1 else say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3")) % run.boss_phase
 		if run.boss_recover>0:
 			boss_title.text += say(" • EXPOSED"," • VERWUNDBAR")
 		elif run.boss_warning>0:
@@ -946,6 +1009,7 @@ func _choose(index: int) -> void:
 	dash_button.show()
 	overdrive_button.show()
 	feedback.text = say("Weapon fusion active!","Waffenfusion aktiv!") if selected>=8 else say("Upgrade equipped!","Upgrade aktiv!")
+	_refresh()
 	set_process(true)
 
 func _finish() -> void:
@@ -1034,6 +1098,7 @@ func _station_name() -> String:
 		0: return say("RECYCLER","RECYCLER")
 		1: return say("POWER RELAY","ENERGIERELAIS")
 		3: return say("HEAT RELAY","WÄRMERELAIS")
+		4: return say("COOLING RELAY","KÜHLRELAIS")
 		_: return say("CARGO CONTROL","FRACHTKONTROLLE")
 
 func _station_reward() -> String:
@@ -1041,14 +1106,15 @@ func _station_reward() -> String:
 		0: return say("+6 damage • +20 energy","+6 Schaden • +20 Energie")
 		1: return say("Vents off 12s • +35 energy","Energiezonen 12s aus • +35 Energie")
 		3: return say("Freeze vents off 15s • +15 HP","Eisfontänen 15s aus • +15 LP")
+		4: return say("Vents off 18s • +25 energy","Lavazonen 18s aus • +25 Energie")
 		_: return say("Trucks slowed 14s • +20 HP","LKW 14s langsamer • +20 LP")
 
 func _station_color() -> Color:
-	return Color("#ffd179") if run.region==0 else Color("#81e5ff") if run.region==1 else Color("#b2ffc0")
+	return Color("#ffd179") if run.region in [0,3] else Color("#81e5ff") if run.region==1 else Color("#b2ffc0")
 
 func _draw_stations() -> void:
 	var color := _station_color()
-	var art: Texture2D = AtlasSkin.art("crusher" if run.region==0 else "console" if run.region==1 else "shipping_crate")
+	var art: Texture2D = MAGMA_RELAY_ART if run.region==4 else FROST_RELAY_ART if run.region==3 else AtlasSkin.art("crusher" if run.region==0 else "console" if run.region==1 else "shipping_crate")
 	var font := ThemeDB.fallback_font
 	for i in range(run.stations.size()):
 		var station: Dictionary = run.stations[i]
@@ -1059,6 +1125,8 @@ func _draw_stations() -> void:
 		var ready := run.elapsed>=6.0
 		var active_color := Color("#72858b") if used or not ready else color
 		var focus := run.station_focus==i
+		if ready and not used:
+			_light(at,Rules.STATION_RADIUS*3.0,active_color)
 		field.draw_circle(at,Rules.STATION_RADIUS,Color(active_color,0.12))
 		field.draw_arc(at,Rules.STATION_RADIUS,0,TAU,40,Color(active_color,0.85),3,true)
 		if focus:
@@ -1098,11 +1166,11 @@ func _draw_field() -> void:
 	camera = field.size*0.5-run.pos*zoom
 	if not reduced and shake>0:
 		camera += Vector2(sin(run.elapsed*79.0),cos(run.elapsed*61.0))*shake
+	visible_world = Rect2(-camera/zoom,field.size/zoom)
 	field.draw_rect(Rect2(Vector2.ZERO,field.size),Color("#142d36"))
 	field.draw_set_transform(camera,0,Vector2.ONE*zoom)
 	field.draw_rect(Rect2(Vector2.ZERO,run.map_size),Color("#334961") if run.region==3 else Color("#334754") if run.region==2 else Color("#202d47") if run.region==1 else Color("#293d42"))
-	if ground_art != null:
-		field.draw_texture_rect(ground_art,Rect2(Vector2.ZERO,run.map_size),false,Color(0.8,0.9,0.9,0.45))
+	field.draw_texture_rect(REGION_FLOORS[clampi(run.region,0,4)],Rect2(Vector2.ZERO,run.map_size),true)
 	if run.region==0:
 		# Roads and industrial yards give the scrolling map distinct silhouettes.
 		for y in [535,770]:
@@ -1113,11 +1181,18 @@ func _draw_field() -> void:
 			field.draw_rect(Rect2(x,0,80,run.map_size.y),Color("#344952"))
 			for y in range(20,int(run.map_size.y),95):
 				field.draw_rect(Rect2(x+39,y,4,44),Color("#b4a779"))
-	elif run.region in [1,3]:
-		for x in range(0,int(run.map_size.x),150):
-			field.draw_line(Vector2(x,0),Vector2(x,run.map_size.y),Color(0.28,0.65,0.90,0.14),2)
-		for y in range(0,int(run.map_size.y),150):
-			field.draw_line(Vector2(0,y),Vector2(run.map_size.x,y),Color(0.28,0.65,0.90,0.14),2)
+	elif run.region in [1,3,4]:
+		if run.region==3:
+			for x in [450,1750]:
+				field.draw_rect(Rect2(x-30,0,60,run.map_size.y),Color(0.32,0.56,0.71,0.4))
+				field.draw_line(Vector2(x,0),Vector2(x,run.map_size.y),Color(0.65,0.86,1.0,0.38),3)
+			for y in [390,1210]:
+				field.draw_rect(Rect2(0,y-18,run.map_size.x,36),Color(0.42,0.69,0.82,0.30))
+		if run.region==4:
+			for y in [520,1250]:
+				field.draw_rect(Rect2(0,y-48,run.map_size.x,96),Color("#573429"))
+				field.draw_line(Vector2(0,y-48),Vector2(run.map_size.x,y-48),Color("#dd8650"),4)
+				field.draw_line(Vector2(0,y+48),Vector2(run.map_size.x,y+48),Color("#dd8650"),4)
 		for at in run.vent_centers:
 			var hot := run.vent_clock>=3.0 and run.vent_shutdown<=0.0
 			var warning := run.vent_clock>=2.0 and run.vent_shutdown<=0.0
@@ -1162,6 +1237,11 @@ func _draw_field() -> void:
 		if not reduced:
 			_fx("beam_charge",run.boss_origin,112.0,0.70)
 			_light(run.boss_origin,240.0,Color("#ff8b69"))
+		if run.boss_pattern==8:
+			for at in run.magma_blast_sites():
+				field.draw_circle(at,72.0,Color(1.0,0.28,0.04,0.25))
+				field.draw_arc(at,72.0,0,TAU,36,Color("#ffba72"),4,true)
+				field.draw_arc(at,72.0*(1.0-run.boss_warning/0.95),0,TAU,36,Color("#ffe1a0"),3,true)
 		if run.boss_pattern==7:
 			for at in run.frost_blast_sites():
 				field.draw_circle(at,78.0,Color(0.35,0.68,1.0,0.24))
@@ -1196,13 +1276,13 @@ func _draw_field() -> void:
 		var at: Vector2 = a.p
 		var r: float = a.r
 		var kind: int = a.kind
-		if not Rect2(-Vector2.ONE*100,field.size+Vector2.ONE*200).has_point(at*zoom+camera):
+		if not _in_view(at,r*2.7+40.0):
 			continue
 		field.draw_set_transform(camera+(at+Vector2(0,r*0.32))*zoom,0,Vector2(1.18,0.56)*zoom)
 		field.draw_circle(Vector2.ZERO,r*1.15,Color(0,0,0,0.30))
 		field.draw_set_transform(camera,0,Vector2.ONE*zoom)
 		if kind in [2,4,5]:
-			_light(at,r*4.3,Color("#ffae65") if kind==2 else Color("#ffe18a"))
+			_light(at,r*4.3,REGION_LIGHTS[clampi(run.region,0,4)] if kind==2 else Color("#ffe18a"))
 		var tex: Texture2D = vault_art if kind==4 or kind==5 else building_art[int(a.art)%building_art.size()] if kind==3 and not building_art.is_empty() else boss_art if kind == 2 else enemy_variants[int(a.art)%enemy_variants.size()] if kind==1 and not enemy_variants.is_empty() else enemy_art if kind == 1 else props[int(a.art)%props.size()] if not props.is_empty() else null
 		if run.region==1 and kind==3 and reactor_buildings.size()==3:
 			tex = reactor_buildings[int(a.art)%3]
@@ -1214,6 +1294,18 @@ func _draw_field() -> void:
 			tex = harbor_art
 		elif kind==6:
 			tex = cargo_art
+		if run.region==4 and kind==2:
+			tex = MAGMA_BOSS_ART
+		elif run.region==4 and kind==3:
+			tex = MAGMA_TOWER_ART
+		elif run.region==3 and kind==2:
+			tex = FROST_WARDEN_ART
+		elif run.region==3 and kind==3:
+			tex = FROST_TOWER_ART if int(a.art)%2==0 else FROST_RELAY_ART
+		elif run.region==3 and kind==0 and int(a.art)%3==0:
+			tex = FROST_CRYSTAL_ART
+		if kind==1 and int(a.art)==3:
+			tex = REPAIR_DRONE_ART
 		if kind==0 and run.region==1 and not reactor_props.is_empty():
 			tex = reactor_props[int(a.art)%reactor_props.size()]
 		elif kind==0 and run.region==2 and not harbor_props.is_empty():
@@ -1227,8 +1319,8 @@ func _draw_field() -> void:
 			tint = Color("#82ffbd")
 		if kind==2 and run.boss_phase==3:
 			tint = Color("#ffb18a")
-		if run.region==3 and kind in [0,2,3]:
-			tint = Color("#b5e3ff") if kind!=2 else Color("#8bd5ff")
+		if run.region==3 and kind==0 and int(a.art)%3!=0:
+			tint = Color("#b5e3ff")
 		if kind==6 and tex!=null:
 			# Source truck faces left; flip only for rightward travel.
 			field.draw_set_transform(camera+at*zoom,0,Vector2((-1.0 if int(a.art)==0 else 1.0)*zoom,zoom))
@@ -1263,6 +1355,8 @@ func _draw_field() -> void:
 			field.draw_arc(at,r*1.15,0,TAU,20,Color(0.45,0.95,0.72,0.5),1.5,true)
 	for shot in run.shots:
 		var at: Vector2 = shot.p
+		if not _in_view(at,60.0):
+			continue
 		var shot_color := Color("#ff974f") if shot.get("boss",false) else Color("#ed85ff")
 		field.draw_line(at-Vector2(shot.v).normalized()*20,at,shot_color,5,true)
 		field.draw_circle(at,7,shot_color.lightened(0.45))
@@ -1315,7 +1409,9 @@ func _draw_field() -> void:
 		_sprite(hero_texture,Vector2.ZERO,run.radius*2.8)
 		field.draw_set_transform(camera,0,Vector2.ONE*zoom)
 	for e in visuals:
-		var alpha := clampf(float(e.life)/0.32,0,1)
+		if not _visual_in_view(e):
+			continue
+		var alpha := clampf(float(e.life)/float(e.get("max_life",0.32)),0,1)
 		var at: Vector2 = e.p
 		var extent: float = e.r
 		if int(e.kind)==7:
@@ -1328,6 +1424,8 @@ func _draw_field() -> void:
 			var from: Vector2 = e.from
 			var line: PackedVector2Array = [from,from.lerp(at,0.33)+Vector2(8,-12),from.lerp(at,0.66)+Vector2(-8,12),at]
 			field.draw_polyline(line,Color(0.4,1.0,0.65,alpha) if e.get("fx","")=="repair_drone" else Color(1.0,0.85,0.35,alpha) if e.get("fx","")=="thunder" else Color(0.75,0.7,1.0,alpha),6,true)
+			if reduced:
+				continue
 			if e.get("fx","") in ["orbit","cyclone"]:
 				_fx("orbit",at,75.0 if e.get("fx","")=="cyclone" else 55.0,alpha)
 			elif e.get("fx","")=="dash":
@@ -1344,11 +1442,15 @@ func _draw_field() -> void:
 		elif int(e.kind)==9:
 			field.draw_arc(at,extent*(1.1-alpha*0.45),0,TAU,48,Color(1.0,0.67,0.22,alpha),18,true)
 			field.draw_arc(at,90.0,0,TAU,48,Color(0.6,1.0,0.75,alpha),4,true)
-			_fx("shockwave",at,extent*2.0,alpha*0.65)
+			if not reduced:
+				_fx("shockwave",at,extent*2.0,alpha*0.65)
 		elif int(e.kind)==8:
 			field.draw_line(e.from,at,Color(0.69,0.35,1.0,alpha*0.5),50,true)
 			field.draw_line(e.from,at,Color(0.9,0.92,1.0,alpha),10,true)
 		elif int(e.kind)==6:
+			field.draw_arc(at,extent*(0.6+0.65*(1.0-alpha)),0,TAU,32,Color(1.0,0.65,0.3,alpha),5,true)
+			if reduced:
+				continue
 			if e.get("fx","")=="meteor":
 				_fx("meteor_impact",at,extent*2.0,alpha)
 			else:
@@ -1360,6 +1462,22 @@ func _draw_field() -> void:
 			field.draw_arc(at,extent*(1.15-alpha*0.5),0,TAU,32,Color(1.0,0.83,0.32,alpha),6,true)
 			_fx("levelup",at,extent*1.4,alpha)
 		elif int(e.kind)==2:
+			if e.get("fx","")=="magma_blast":
+				field.draw_circle(at,extent*(0.6+0.4*(1.0-alpha)),Color(1.0,0.30,0.04,alpha*0.4))
+				field.draw_arc(at,extent*(0.6+0.75*(1.0-alpha)),0,TAU,36,Color(1.0,0.70,0.25,alpha),6,true)
+				continue
+			if e.get("fx","")=="frost_blast":
+				field.draw_circle(at,extent*(0.7+0.3*(1.0-alpha)),Color(0.58,0.85,1.0,alpha*0.32))
+				field.draw_arc(at,extent*(0.6+0.75*(1.0-alpha)),0,TAU,36,Color(0.78,0.95,1.0,alpha),5,true)
+				if not reduced:
+					for shard in range(6):
+						var axis := Vector2.from_angle(float(shard)*TAU/6.0)
+						var point := at+axis*extent*(0.35+0.7*(1.0-alpha))
+						field.draw_line(point,point+axis*18.0,Color(0.8,0.96,1.0,alpha),4,true)
+				continue
+			if reduced:
+				field.draw_arc(at,extent*(1.15-alpha*0.7),0,TAU,32,Color(0.5,0.95,1,alpha),4,true)
+				continue
 			if e.get("fx","")=="pulse":
 				_fx("pulse",at,extent*2.0,alpha*0.85)
 			elif not blast_frames.is_empty():
@@ -1367,14 +1485,21 @@ func _draw_field() -> void:
 				_sprite(blast_frames[index],at,extent*2.0)
 			field.draw_arc(at,extent*(1.15-alpha*0.7),0,TAU,48,Color(0.5,0.95,1,alpha),5,true)
 		else:
-			_sprite(impact_art,at,extent*2.0,Color(1,0.8,0.6,alpha))
-			_fx("sparks" if int(e.kind)==1 else "critical",at,extent*1.6,alpha)
+			if reduced:
+				field.draw_arc(at,extent,0,TAU,16,Color(1.0,0.65,0.45,alpha),3,true)
+			else:
+				_sprite(impact_art,at,extent*2.0,Color(1,0.8,0.6,alpha))
+				_fx("sparks" if int(e.kind)==1 else "critical",at,extent*1.6,alpha)
 	for puff in smoke_puffs:
+		if not _in_view(puff.p,float(puff.r)*3.0):
+			continue
 		var ratio := clampf(float(puff.life)/float(puff.max_life),0,1)
 		_fx("smoke",puff.p,float(puff.r)*(1.2+(1.0-ratio)*1.1),ratio*0.42)
 	for part in debris:
 		var r: float = part.r
 		var center: Vector2 = part.p
+		if not _in_view(center,r*3.0):
+			continue
 		var alpha := clampf(float(part.life)/0.65,0,1)
 		var points := PackedVector2Array()
 		for k in range(4):

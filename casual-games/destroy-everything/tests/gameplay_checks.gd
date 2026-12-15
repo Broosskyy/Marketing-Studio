@@ -739,7 +739,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==4 and game.eater_view.region_picker.item_count==5, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==6, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -1186,7 +1186,7 @@ func _run() -> void:
 	mastery_run.start_expedition(504)
 	check(not mastery_run.apply_expert(mastery_save.eater_career),"expert restricted to individual arenas")
 	var migrated_career: Dictionary = career_rules.clean({"runs":7})
-	check(migrated_career.runs==7 and migrated_career.regions.size()==4 and career_rules.medal_count(migrated_career.regions[0])==0,"existing career migration preserves old counters")
+	check(migrated_career.runs==7 and migrated_career.regions.size()==5 and career_rules.medal_count(migrated_career.regions[0])==0,"existing career migration preserves old counters")
 	game.eater_view.set_career(mastery_save.eater_career)
 	game.eater_view.region_picker.select(0)
 	game.eater_view._refresh_expert()
@@ -1379,6 +1379,58 @@ func _run() -> void:
 	game.size = Vector2(1280,700)
 	game._resize_menu()
 	check(not game.menu_body.vertical and game.menu_mode_buttons[0].custom_minimum_size.y>=58,"compact landscape mode cards")
+	var arena_art_check = game.eater_view
+	check(arena_art_check.REGION_FLOORS.size()==5 and arena_art_check.REGION_FLOORS[0]!=arena_art_check.REGION_FLOORS[3],"four independent arena floor textures")
+	for tex in arena_art_check.REGION_FLOORS:
+		check(tex!=null and tex.get_size()==Vector2(256,256),"arena tile loaded at full size")
+	check(arena_art_check.FROST_WARDEN_ART!=null and arena_art_check.REPAIR_DRONE_ART!=null and arena_art_check.FROST_WARDEN_ART!=arena_art_check.REPAIR_DRONE_ART,"distinct frost boss and repair drone textures")
+	check(arena_art_check.FROST_TOWER_ART!=null and arena_art_check.FROST_CRYSTAL_ART!=null and arena_art_check.FROST_RELAY_ART!=null,"frost structures and crystal props loaded")
+	var combat_view = game.eater_view
+	combat_view.visible_world = Rect2(0,0,500,500)
+	combat_view.visuals.clear()
+	combat_view.reduced = false
+	var frost_event := {"kind":2,"p":Vector2(200,200),"r":78.0,"from":Vector2.ZERO,"fx":"frost_blast"}
+	var offscreen_event := {"kind":1,"p":Vector2(1500,1500),"r":10.0,"from":Vector2(1500,1500),"fx":""}
+	check(combat_view._event_sound_key(frost_event)=="frost" and combat_view._select_event_sound([{"kind":0},frost_event])=="frost","distinct frost sound priority")
+	check(combat_view.audio_bank["frost"].data!=combat_view.audio_bank["pulse"].data,"distinct synthesized combat sounds")
+	combat_view._add_combat_visual(offscreen_event)
+	check(combat_view.visuals.is_empty(),"offscreen particles culled")
+	check(combat_view._visual_in_view({"p":Vector2(900,200),"from":Vector2(100,200),"r":10.0}),"cross-screen beam preserved")
+	for i in range(60):
+		combat_view._add_combat_visual(frost_event)
+	check(combat_view.visuals.size()==48,"full effects budget")
+	combat_view.visuals.clear()
+	combat_view.reduced=true
+	for i in range(30):
+		combat_view._add_combat_visual(frost_event)
+	check(combat_view.visuals.size()==20 and combat_view.visuals[0].fx=="frost_blast","reduced effects preserve essential frost feedback")
+	combat_view.visuals.clear()
+	combat_view._add_combat_visual({"kind":1,"p":Vector2(200,200),"from":Vector2(200,200),"r":10.0})
+	check(combat_view.visuals.is_empty(),"reduced effects omit optional fragments")
+	combat_view.reduced=false
+	combat_view.visible_world=Rect2()
+	var magma_run = load("res://core/world_eater.gd").new()
+	magma_run.start(962,4)
+	check(magma_run.region==4 and magma_run.map_size==Vector2(2600,1800) and magma_run.actors.size()==91,"magma arena population")
+	check(magma_run.vent_centers.size()==6 and magma_run.repair_pads.size()==3 and magma_run.stations.size()==3,"magma hazards and stations")
+	magma_run.pos=magma_run.vent_centers[0]
+	magma_run.vent_clock=3.0
+	magma_run._region_tick(0.01)
+	check(magma_run.hp==85.0,"magma vent damage")
+	magma_run.actors.clear()
+	magma_run.elapsed=10.0
+	magma_run.pos=magma_run.stations[0].p
+	magma_run._station_tick(2.1)
+	check(magma_run.vent_shutdown==18.0 and magma_run.energy==25,"magma cooling relay")
+	magma_run.add_actor(magma_run.pos+Vector2(200,0),52,2000,2)
+	magma_run.boss_attack_cd=0.0
+	magma_run._boss_tick(magma_run.actors[0],0.01)
+	check(magma_run.boss_pattern==8 and magma_run.magma_blast_sites().size()==5,"magma titan telegraph")
+	magma_run._boss_tick(magma_run.actors[0],1.0)
+	check(magma_run.hp==55.0,"magma eruption damages once")
+	var magma_profile: Dictionary = career_rules.defaults()
+	career_rules.record_region(magma_profile,4,{"won":true,"score":4000})
+	check(career_rules.expert_unlocked(magma_profile,4) and game.eater_view._selected_region(5)==4,"magma records and picker")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
