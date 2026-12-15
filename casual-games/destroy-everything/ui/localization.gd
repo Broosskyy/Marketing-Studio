@@ -442,6 +442,23 @@ const GERMAN = {
 	"Circuit %d • Stage %d/%d • %d bonus coins": "Zyklus %d • Stufe %d/%d • %d Bonusmünzen",
 	"Settings • V0.70": "Einstellungen • V0.70",
 	"V0.70  •  Local test  •  Purchases disabled": "V0.70 • Lokaler Test • Käufe deaktiviert",
+	"DAILY RUSH": "TAGES-RUSH",
+	"START 55s DAILY RUSH": "55s TAGES-RUSH STARTEN",
+	"3 waves • 55 seconds • fixed daily layout": "3 Wellen • 55 Sekunden • festes Tageslayout",
+	"Daily reward already earned. Practice or improve your record.": "Tagesbelohnung bereits erhalten. Üben oder Rekord verbessern.",
+	"Win once today for 2 chests, 3 crystals, 15 scrap and bonus XP.": "Heute einmal gewinnen: 2 Truhen, 3 Kristalle, 15 Schrott und Bonus-EP.",
+	"DAILY CHALLENGE COMPLETE!": "TAGES-HERAUSFORDERUNG GESCHAFFT!",
+	"Reward available": "Belohnung verfügbar",
+	"Practice": "Training",
+	"+%d coins • +250 XP • +2 chests • +3 crystals • +15 scrap • +150 pass XP": "+%d Münzen • +250 EP • +2 Truhen • +3 Kristalle • +15 Schrott • +150 Pass-EP",
+	"Daily challenge expired. Return to the menu for today's run.": "Tagesaufgabe abgelaufen. Starte die neue Runde im Hauptmenü.",
+	"Daily Rush: %d best score • %d rewarded days": "Tages-Rush: Rekord %d • %d belohnte Tage",
+	"%d / 18 career rewards claimed": "%d / 18 Karrierebelohnungen abgeholt",
+	"Win Daily Rush on 5 days": "Tages-Rush an 5 Tagen gewinnen",
+	"Win Daily Rush on 15 days": "Tages-Rush an 15 Tagen gewinnen",
+	"Win Daily Rush on 30 days": "Tages-Rush an 30 Tagen gewinnen",
+	"Settings • V0.73": "Einstellungen • V0.73",
+	"V0.73  •  Local test  •  Purchases disabled": "V0.73 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

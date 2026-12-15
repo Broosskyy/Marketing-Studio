@@ -1436,7 +1436,7 @@ func _run() -> void:
 	challenge_save.broken=10000
 	check(game.Store.career_available(challenge_save)==2,"old destruction statistics unlock career rewards")
 	check(game.Store.claim_career(challenge_save,0) and challenge_save.coins==2500 and challenge_save.hero.crystals==1 and challenge_save.hero.scrap==10 and challenge_save.hero.xp==150 and challenge_save.hero.chests==1 and challenge_save.destroyer_pass.xp==100,"career reward exact")
-	check(not game.Store.claim_career(challenge_save,0) and not game.Store.claim_career(challenge_save,-1) and not game.Store.claim_career(challenge_save,15),"career claim duplicate and invalid ids rejected")
+	check(not game.Store.claim_career(challenge_save,0) and not game.Store.claim_career(challenge_save,-1) and not game.Store.claim_career(challenge_save,18),"career claim duplicate and invalid ids rejected")
 	check(game.Store.clean_career_claimed(challenge_save.career_claimed)==1 and game.Store.clean_career_claimed(null)==0,"career migration and persisted mask")
 	challenge_save.hero.owned=[16,16,16]
 	for record in challenge_save.eater_career.regions:
@@ -1584,6 +1584,42 @@ func _run() -> void:
 	enemy_pack.pos+=Vector2(150,0)
 	enemy_pack._enemy_tick(enemy_pack.actors[0],1.0)
 	check(enemy_pack.hp==82.0,"mortar warning can be dodged")
+	var daily_challenge_run = load("res://core/destroyer_rush.gd").new()
+	var daily_challenge_copy = load("res://core/destroyer_rush.gd").new()
+	var daily_challenge_save: Dictionary = game.Store.defaults()
+	daily_challenge_run.start(123,false,21000)
+	daily_challenge_copy.start(987,false,21000)
+	check(daily_challenge_run.remaining==55.0 and daily_challenge_run.goal()==8 and daily_challenge_run.target==daily_challenge_copy.target and daily_challenge_run.hazard==daily_challenge_copy.hazard,"daily seeded challenge")
+	for wave in range(3):
+		while daily_challenge_run.running and not daily_challenge_run.choosing:
+			daily_challenge_run.tap(daily_challenge_run.target)
+		if daily_challenge_run.choosing:
+			daily_challenge_run.choose(2)
+	check(daily_challenge_run.won,"daily challenge can finish all waves")
+	var daily_challenge_reward: Dictionary = daily_challenge_run.settle(daily_challenge_save,21000)
+	check(daily_challenge_reward.coins>6000 and daily_challenge_save.hero.crystals==3 and daily_challenge_save.hero.scrap==15 and daily_challenge_save.hero.chests==2 and daily_challenge_save.daily_rush_wins==1,"daily exact reward")
+	check(daily_challenge_save.rush_wins==0 and daily_challenge_save.boss_rush_wins==0,"daily isolated mode records")
+	daily_challenge_copy.running=false
+	daily_challenge_copy.won=true
+	daily_challenge_copy.score=daily_challenge_run.score+100
+	check(daily_challenge_copy.settle(daily_challenge_save,21000).coins==0 and daily_challenge_save.daily_rush_best==daily_challenge_copy.score,"daily replay improves record without extra reward")
+	daily_challenge_copy.start(1,false,20999)
+	daily_challenge_copy.running=false
+	daily_challenge_copy.won=true
+	check(daily_challenge_copy.settle(daily_challenge_save,20999).coins==0 and daily_challenge_save.daily_rush_day==21000,"daily rollback rejected")
+	daily_challenge_copy.start(1,false,21001)
+	daily_challenge_copy.running=false
+	daily_challenge_copy.won=true
+	check(daily_challenge_copy.settle(daily_challenge_save,21002).coins==0,"expired daily run rejected")
+	daily_challenge_copy.start(1,false,21002)
+	daily_challenge_copy.running=false
+	daily_challenge_copy.won=true
+	check(daily_challenge_copy.settle(daily_challenge_save,21002).coins>0 and daily_challenge_save.daily_rush_wins==2,"next day unlocks reward")
+	daily_challenge_save.daily_rush_wins=30
+	check(game.Store.career_values(daily_challenge_save)[17]==30 and game.Store.claim_career(daily_challenge_save,17),"daily career rewards")
+	game.rush_view.enter(0,0,true,false,21002,true)
+	check(game.rush_view.challenge_day==21002 and game.rush_view.clock.max_value==55,"daily rush UI")
+	game.rush_view.hide()
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

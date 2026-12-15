@@ -97,7 +97,7 @@ var career_previous: Button
 var career_next: Button
 var career_page := 0
 var career_open_button: Button
-const CAREER_LABELS = ["Smash 1,000 Classic objects","Smash 10,000 Classic objects","Reach Classic stage 100","Prestige 5 times","Win 10 Destroyer Rush runs","Win 10 Boss Rush runs","Defeat 10 World Eater bosses","Capture 25 stations","Win 3 expeditions","Earn 10 arena medals","Earn 20 arena medals","Forge all 3 mythic items","Discover 20 objects","Discover 36 objects","Discover all 46 objects"]
+const CAREER_LABELS = ["Smash 1,000 Classic objects","Smash 10,000 Classic objects","Reach Classic stage 100","Prestige 5 times","Win 10 Destroyer Rush runs","Win 10 Boss Rush runs","Defeat 10 World Eater bosses","Capture 25 stations","Win 3 expeditions","Earn 10 arena medals","Earn 20 arena medals","Forge all 3 mythic items","Discover 20 objects","Discover 36 objects","Discover all 46 objects","Win Daily Rush on 5 days","Win Daily Rush on 15 days","Win Daily Rush on 30 days"]
 var hero_button: Button
 var hero_art: Texture2D
 const Art = preload("res://ui/arcade_art.gd")
@@ -157,6 +157,7 @@ var menu_fade: Tween
 var menu_panel: PanelContainer
 var menu_nav: GridContainer
 var menu_record: Label
+var daily_rush_button: Button
 var menu_body: BoxContainer
 var menu_feature: VBoxContainer
 var menu_art: Array[TextureRect] = []
@@ -486,7 +487,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.70"
+	settings_dialog.title = "Settings • V0.73"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -609,6 +610,11 @@ func _build_menu() -> void:
 	_add_mode_card("CLASSIC","SMASH • UPGRADE • PRESTIGE",weapon_icons[2],Color("#65bdf4"),_start_play)
 	_add_mode_card("DESTROYER RUSH","45 SECONDS • 3 WAVES",generated_objects[3],Color("#f0a755"),_open_rush)
 	_add_mode_card("BOSS RUSH","60 SECONDS • 3 BOSSES",AtlasSkin.art("colossus",boss_icons[0]),Color("#de8075"),_open_boss_rush)
+	daily_rush_button = _button("DAILY RUSH",_open_daily_rush)
+	daily_rush_button.custom_minimum_size.y=60
+	Art.action(daily_rush_button,Color("#bd91ed"))
+	AtlasSkin.icon(daily_rush_button,"nav_missions",36)
+	menu_feature.add_child(daily_rush_button)
 	menu_nav = GridContainer.new()
 	menu_nav.columns = 2
 	menu_nav.add_theme_constant_override("h_separation",8)
@@ -633,7 +639,7 @@ func _build_menu() -> void:
 		menu_navigation_buttons.append(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.70  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.73  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -759,6 +765,9 @@ func _refresh_daily() -> void:
 	var weekly := _button("WEEKLY MISSIONS", _open_weekly)
 	Art.action(weekly, Color("#bd91ed"))
 	daily_rows.add_child(weekly)
+	var challenge := _button("DAILY RUSH",_open_daily_rush)
+	Art.action(challenge,Color("#65bdf4"))
+	daily_rows.add_child(challenge)
 
 func _open_weekly() -> void:
 	daily_dialog.hide()
@@ -1762,7 +1771,7 @@ func _open_career() -> void:
 	_popup(career_dialog,Vector2i(760,780))
 
 func _change_career_page(delta: int) -> void:
-	career_page = clampi(career_page+delta,0,4)
+	career_page = clampi(career_page+delta,0,5)
 	_refresh_career()
 
 func _refresh_career() -> void:
@@ -1773,10 +1782,10 @@ func _refresh_career() -> void:
 	var count := 0
 	for i in range(Store.CAREER_GOALS.size()):
 		count += int(Store.career_claimed(data,i))
-	career_summary.text = tr("%d / 15 career rewards claimed") % count
-	career_page_label.text = "%s • %d/5" % [tr(["CLASSIC","RUSH & BOSSES","WORLD EATER","MASTERY","COLLECTION"][career_page]),career_page+1]
+	career_summary.text = tr("%d / 18 career rewards claimed") % count
+	career_page_label.text = "%s • %d/6" % [tr(["CLASSIC","RUSH & BOSSES","WORLD EATER","MASTERY","COLLECTION","DAILY RUSH"][career_page]),career_page+1]
 	career_previous.disabled = career_page==0
-	career_next.disabled = career_page==4
+	career_next.disabled = career_page==5
 	for id in range(career_page*3,career_page*3+3):
 		var claimed := Store.career_claimed(data,id)
 		var ready: bool = values[id]>=Store.CAREER_GOALS[id]
@@ -1830,6 +1839,7 @@ func _refresh_records(index: int) -> void:
 		records_text.text = ("Runs: %d • Bosse: %d\nElite: %d • Stationen: %d\nExpeditionssiege: %d • Beste Masse: %d\n\nSTARTAUSRÜSTUNGEN\nSpäher: %d/3 Runs\nBastion: %d/3 Elite\nTechniker: %d/5 Stationen\n\nCLASSIC • Stufe %d • Rekordcombo %d" if german else "Runs: %d • Bosses: %d\nElites: %d • Stations: %d\nExpedition wins: %d • Best mass: %d\n\nSTARTING LOADOUTS\nScout: %d/3 runs\nBulwark: %d/3 elites\nEngineer: %d/5 stations\n\nCLASSIC • Stage %d • Best combo %d") % [profile.runs,profile.bosses,profile.elites,profile.stations,profile.expeditions,profile.best_mass,mini(3,profile.runs),mini(3,profile.elites),mini(5,profile.stations),data.hero.best_stage,data.best_combo]
 		records_text.text += "\n" + tr("Grand expedition: %d best score • %d wins") % [data.eater_grand_best,data.eater_grand_wins]
 		records_text.text += "\n" + tr("BEST %d  •  WINS %d") % [data.rush_best, data.rush_wins] + "\n" + tr("Boss Rush: %d best score • %d wins") % [data.boss_rush_best, data.boss_rush_wins]
+		records_text.text += "\n" + tr("Daily Rush: %d best score • %d rewarded days") % [data.daily_rush_lifetime_best,data.daily_rush_wins]
 		return
 	var stats: Dictionary = profile.regions[clampi(index-1,0,4)]
 	records_text.text = ("MEDAILLEN %d/4\n\nBoss besiegen: %d/1 • 1000 Münzen\nStationen erobern: %d/3 • 750 Münzen\nElite besiegen: %d/2 • 1250 Münzen\nExperten-Sieg: %d/1 • 2500 Münzen\n\nRekord normal: %d\nRekord Experte: %d" if german else "MEDALS %d/4\n\nDefeat boss: %d/1 • 1000 coins\nCapture stations: %d/3 • 750 coins\nDefeat elites: %d/2 • 1250 coins\nExpert victory: %d/1 • 2500 coins\n\nNormal best: %d\nExpert best: %d") % [Career.medal_count(stats),mini(1,int(stats.wins)),mini(3,int(stats.stations)),mini(2,int(stats.elites)),mini(1,int(stats.expert_wins)),stats.best,stats.expert_best]
@@ -1921,7 +1931,12 @@ func _open_boss_rush() -> void:
 func _open_rush() -> void:
 	_enter_rush(false)
 
-func _enter_rush(bosses: bool) -> void:
+func _open_daily_rush() -> void:
+	if is_instance_valid(daily_dialog):
+		daily_dialog.hide()
+	_enter_rush(false,true)
+
+func _enter_rush(bosses: bool,daily_challenge: bool = false) -> void:
 	rush_return_playing = playing
 	if started_once:
 		_save()
@@ -1929,7 +1944,12 @@ func _enter_rush(bosses: bool) -> void:
 	root_column.hide()
 	menu_layer.hide()
 	rush_view.boss_art = boss_icons[_world()]
-	rush_view.enter(int(data.boss_rush_best if bosses else data.rush_best), int(data.boss_rush_wins if bosses else data.rush_wins), not data.effects, bosses)
+	if daily_challenge:
+		var today := _day()
+		var same_day := int(data.daily_rush_day)==today
+		rush_view.enter(int(data.daily_rush_best) if same_day else 0,int(data.daily_rush_wins),not data.effects,false,today,today<int(data.daily_rush_day) or (same_day and data.daily_rush_claimed))
+	else:
+		rush_view.enter(int(data.boss_rush_best if bosses else data.rush_best),int(data.boss_rush_wins if bosses else data.rush_wins),not data.effects,bosses)
 
 func _close_rush() -> void:
 	if rush_return_playing:
@@ -1942,21 +1962,32 @@ func _close_rush() -> void:
 
 func _settle_rush() -> void:
 	var previous: Dictionary = data.duplicate(true)
-	var reward: Dictionary = rush_view.run.settle(data)
+	var reward: Dictionary = rush_view.run.settle(data,_day())
 	if reward.is_empty():
 		return
 	var bosses: bool = rush_view.run.boss_mode
-	if rush_view.run.won:
-		Store.weekly_record(data, 5 if bosses else 3, _day())
+	var daily_challenge: bool = rush_view.run.daily_day>=0
+	var best_key := "daily_rush_best" if daily_challenge else "boss_rush_best" if bosses else "rush_best"
+	var wins_key := "daily_rush_wins" if daily_challenge else "boss_rush_wins" if bosses else "rush_wins"
+	if rush_view.run.won and not daily_challenge:
+		Store.weekly_record(data,5 if bosses else 3,_day())
 	if not Store.save_state(data):
-		data = previous
-		rush_view.report(tr("Save failed. No reward granted."), int(data.boss_rush_best if bosses else data.rush_best), int(data.boss_rush_wins if bosses else data.rush_wins))
+		data=previous
+		rush_view.report(tr("Save failed. No reward granted."),int(data[best_key]),int(data[wins_key]))
 		return
-	dirty = false
+	dirty=false
 	var message := tr("New record saved. Try again!")
-	if reward.coins > 0:
-		message = tr("+%d coins • +200 XP • +2 chests • +2 crystals • +10 scrap • +100 pass XP") % int(reward.coins) if bosses else tr("+%d coins • +100 XP • +1 chest • +50 pass XP") % int(reward.coins)
-	rush_view.report(message, int(data.boss_rush_best if bosses else data.rush_best), int(data.boss_rush_wins if bosses else data.rush_wins))
+	if daily_challenge:
+		rush_view.challenge_claimed = int(data.daily_rush_day)==rush_view.run.daily_day and data.daily_rush_claimed
+		if int(reward.coins)>0:
+			message = tr("+%d coins • +250 XP • +2 chests • +3 crystals • +15 scrap • +150 pass XP") % int(reward.coins)
+		elif rush_view.run.daily_day!=_day():
+			message=tr("Daily challenge expired. Return to the menu for today's run.")
+		elif rush_view.challenge_claimed:
+			message=tr("Daily reward already earned. Practice or improve your record.")
+	elif reward.coins>0:
+		message=tr("+%d coins • +200 XP • +2 chests • +2 crystals • +10 scrap • +100 pass XP") % int(reward.coins) if bosses else tr("+%d coins • +100 XP • +1 chest • +50 pass XP") % int(reward.coins)
+	rush_view.report(message,int(data[best_key]),int(data[wins_key]))
 	_refresh()
 
 func _menu_resource(parent: HBoxContainer,texture: Texture2D,accent: Color) -> Label:
@@ -2024,6 +2055,7 @@ func _refresh_menu_summary() -> void:
 	menu_mode_stats[3].text = tr("%d wins • Best %s") % [data.boss_rush_wins,_short_number(int(data.boss_rush_best))]
 	var available := 0
 	var today := _day()
+	daily_rush_button.text = tr("DAILY RUSH") + " • " + tr("Reward available" if today>int(data.daily_rush_day) or (today==int(data.daily_rush_day) and not data.daily_rush_claimed) else "Practice")
 	if int(data.daily_day)==today:
 		for i in range(Store.DAILY_GOALS.size()):
 			available += int(not data.daily_claimed[i] and int(data.daily_counts[i])>=Store.DAILY_GOALS[i])
