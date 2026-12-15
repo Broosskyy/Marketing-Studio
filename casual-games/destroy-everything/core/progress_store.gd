@@ -94,7 +94,7 @@ static func migrate(raw: Dictionary, target: int = SAVE_VERSION, steps: Dictiona
 		if steps.has(from):
 			result = (steps[from] as Callable).call(result)
 		elif not MIGRATIONS.has(from):
-			push_error("missing save migration from version %d" % from)
+			# Missing step: refuse (load_state then falls back to the backup) instead of guessing.
 			return {}
 		else:
 			result = load("res://core/progress_store.gd").call(MIGRATIONS[from], result)
