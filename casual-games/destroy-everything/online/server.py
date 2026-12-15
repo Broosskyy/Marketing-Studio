@@ -125,7 +125,7 @@ class Game:
             if method=="GET" and path=="/health": return {"status":"ok","protocol":1}
             if method=="GET" and path=="/ranked":
                 season=season_id(now)
-                rows=db.execute("SELECT p.id,p.name,s.rating,s.wins,s.losses,s.draws FROM season_stats s JOIN players p ON p.id=s.player WHERE season=? ORDER BY rating DESC,wins DESC,p.id LIMIT 50",(season,)).fetchall()
+                rows=db.execute("SELECT p.id,p.name,s.rating,s.wins,s.losses,s.draws FROM season_stats s JOIN players p ON p.id=s.player WHERE s.season=? ORDER BY s.rating DESC,s.wins DESC,p.id LIMIT 50",(season,)).fetchall()
                 return {"season":season,"ranked":[dict(x,league=league(x["rating"])) for x in rows]}
             if method=="GET" and path=="/leaderboards":
                 players=db.execute("SELECT id,name,wins,losses FROM players WHERE wins+losses>0 ORDER BY wins DESC,losses ASC,id LIMIT 50").fetchall()
