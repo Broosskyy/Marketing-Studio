@@ -32,6 +32,9 @@ var choice_panel: VBoxContainer
 var choice_buttons: Array[Button] = []
 var buff_label: Label
 var arena_panel: PanelContainer
+var layout_margin: MarginContainer
+var layout_column: VBoxContainer
+var layout_choices: BoxContainer
 
 func _ready() -> void:
 	var shade := ColorRect.new()
@@ -39,11 +42,13 @@ func _ready() -> void:
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin := MarginContainer.new()
+	layout_margin = margin
 	add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["top","bottom","left","right"]:
 		margin.add_theme_constant_override("margin_" + side, 18)
 	var column := VBoxContainer.new()
+	layout_column = column
 	column.add_theme_constant_override("separation", 9)
 	margin.add_child(column)
 	var header := HBoxContainer.new()
@@ -110,18 +115,27 @@ func _ready() -> void:
 	var choice_title := _label("CHOOSE YOUR UPGRADE", 26)
 	choice_title.add_theme_color_override("font_color", Color("#ffe39a"))
 	choice_panel.add_child(choice_title)
+	layout_choices = BoxContainer.new()
+	layout_choices.vertical = true
+	layout_choices.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout_choices.add_theme_constant_override("separation",8)
+	choice_panel.add_child(layout_choices)
 	for index in range(3):
 		var choice := _button("", [Color("#56bcd8"),Color("#85c987"),Color("#c293f4")][index])
 		choice.custom_minimum_size.y = 76
 		choice.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		choice.pressed.connect(_choose.bind(index))
-		choice_panel.add_child(choice)
+		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		choice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		layout_choices.add_child(choice)
 		choice_buttons.append(choice)
 	choice_panel.hide()
 	start_button = _button("START 45s RUSH", Color("#6ed18d"))
 	start_button.custom_minimum_size.y = 58
 	start_button.pressed.connect(_start)
 	column.add_child(start_button)
+	resized.connect(_responsive_layout)
+	_responsive_layout()
 	set_process(false)
 	_show_intro()
 
@@ -343,3 +357,15 @@ func _leave() -> void:
 	set_process(false)
 	hide()
 	closed.emit()
+
+func _responsive_layout() -> void:
+	if not is_instance_valid(layout_choices):
+		return
+	var compact := size.y<760
+	layout_choices.vertical = not (size.x>=900 and size.x>size.y*1.1)
+	layout_column.add_theme_constant_override("separation",5 if compact else 9)
+	for edge in ["left","right","top","bottom"]:
+		layout_margin.add_theme_constant_override("margin_"+edge,8 if compact else 18)
+	arena.custom_minimum_size.y = 180 if compact else 300
+	title_label.add_theme_font_size_override("font_size",23 if compact else 29)
+	feedback.add_theme_font_size_override("font_size",15 if compact else 18)

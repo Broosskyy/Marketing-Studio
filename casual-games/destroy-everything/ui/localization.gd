@@ -346,6 +346,22 @@ const GERMAN = {
 	"+%d crystals • +%d scrap": "+%d Kristalle • +%d Schrott",
 	"Settings • V0.56": "Einstellungen • V0.56",
 	"V0.56  •  Local test  •  Purchases disabled": "V0.56 • Lokaler Test • Käufe deaktiviert",
+	"EQUIPMENT SETS ▾": "AUSRÜSTUNGSSETS ▾",
+	"EQUIPMENT SETS ▸": "AUSRÜSTUNGSSETS ▸",
+	"Owned items only": "Nur eigene Gegenstände",
+	"No owned items in this filter": "Keine eigenen Gegenstände in diesem Filter",
+	"Settings • V0.57": "Einstellungen • V0.57",
+	"V0.57  •  Local test  •  Purchases disabled": "V0.57 • Lokaler Test • Käufe deaktiviert",
+	"%d / 6 rewards claimed": "%d / 6 Belohnungen abgeholt",
+	"Classic & Rush": "Classic & Rush",
+	"More challenges": "Weitere Aufgaben",
+	"CLAIM ALL FREE REWARDS": "ALLE FREIEN BELOHNUNGEN",
+	"CLAIM ALL FREE REWARDS (%d)": "ALLE ABHOLEN (%d)",
+	"Show premium preview (purchases disabled)": "Premium-Vorschau (Käufe deaktiviert)",
+	"SCRAP %d": "SCHROTT %d",
+	"CRYSTALS %d": "KRISTALLE %d",
+	"Settings • V0.58": "Einstellungen • V0.58",
+	"V0.58  •  Local test  •  Purchases disabled": "V0.58 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

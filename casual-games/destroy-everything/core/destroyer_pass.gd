@@ -67,3 +67,22 @@ static func equip_skin(state: Dictionary, skin: int) -> bool:
 
 static func premium_enabled() -> bool:
 	return false
+
+# Free rewards only; use the existing claim validation for each tier.
+static func claimable_count(state: Dictionary) -> int:
+	var count := 0
+	for tier in range(1,unlocked(state)+1):
+		if not is_claimed(state,tier):
+			count += 1
+	return count
+
+static func claim_all(data: Dictionary) -> Dictionary:
+	var total := {"count":0,"coins":0,"hero_xp":0,"chests":0}
+	for tier in range(1,unlocked(data.destroyer_pass)+1):
+		var grant := claim(data,tier)
+		if grant.is_empty():
+			continue
+		total.count += 1
+		for key in ["coins","hero_xp","chests"]:
+			total[key] += int(grant[key])
+	return total

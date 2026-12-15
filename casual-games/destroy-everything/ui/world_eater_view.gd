@@ -19,6 +19,10 @@ var vault_art: Texture2D
 var contract_label: Label
 var reduced := false
 var field: Control
+var layout_margin: MarginContainer
+var layout_column: VBoxContainer
+var layout_choices: BoxContainer
+var layout_title: Label
 var status: Label
 var stats: Label
 var feedback: Label
@@ -118,16 +122,21 @@ func _ready() -> void:
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin := MarginContainer.new()
+	layout_margin = margin
 	add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for edge in ["left","right","top","bottom"]:
 		margin.add_theme_constant_override("margin_" + edge,12)
 	var col := VBoxContainer.new()
+	layout_column = col
 	col.add_theme_constant_override("separation",7)
 	margin.add_child(col)
 	var header := HBoxContainer.new()
 	col.add_child(header)
 	var title := _label("WORLD EATER",30)
+	layout_title = title
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_color_override("font_color",Color("#ffe09b"))
 	header.add_child(title)
@@ -277,12 +286,18 @@ func _ready() -> void:
 	col.add_child(choice_box)
 	choice_heading = _label("UPGRADE",26)
 	choice_box.add_child(choice_heading)
+	layout_choices = BoxContainer.new()
+	layout_choices.vertical = true
+	layout_choices.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout_choices.add_theme_constant_override("separation",8)
+	choice_box.add_child(layout_choices)
 	for i in range(3):
 		var b := _button("",Color("#bf98f0"))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 78
 		b.pressed.connect(_choose.bind(i))
-		choice_box.add_child(b)
+		layout_choices.add_child(b)
 		choice_buttons.append(b)
 	choice_box.hide()
 	feedback = _label("",19)
@@ -322,6 +337,8 @@ func _ready() -> void:
 	add_child(audio_player)
 	for kind in ["hit","explosive","reward","metal"]:
 		audio_bank[kind] = Audio.make_sound(kind,520.0)
+	resized.connect(_responsive_layout)
+	_responsive_layout()
 	set_process(false)
 
 func _build_lighting() -> void:
@@ -1441,3 +1458,21 @@ func _draw_objective_arrow() -> void:
 	var at := screen.clamp(Vector2(24,24),field.size-Vector2(24,24))
 	var side := direction.orthogonal()
 	field.draw_colored_polygon(PackedVector2Array([at+direction*12.0,at-direction*10.0+side*9.0,at-direction*10.0-side*9.0]),color)
+
+func _responsive_layout() -> void:
+	if not is_instance_valid(layout_choices):
+		return
+	var compact := size.y<760
+	var wide := size.x>=900 and size.x>size.y*1.1
+	layout_choices.vertical = not wide
+	layout_column.add_theme_constant_override("separation",4 if compact else 7)
+	for edge in ["left","right","top","bottom"]:
+		layout_margin.add_theme_constant_override("margin_"+edge,6 if compact else 12)
+	layout_title.add_theme_font_size_override("font_size",24 if compact else 30)
+	status.add_theme_font_size_override("font_size",18 if compact else 22)
+	stats.add_theme_font_size_override("font_size",15 if compact else 18)
+	contract_label.add_theme_font_size_override("font_size",15 if compact else 19)
+	feedback.add_theme_font_size_override("font_size",16 if compact else 19)
+	field.custom_minimum_size.y = 140 if compact else 200
+	for b in choice_buttons:
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
