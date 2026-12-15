@@ -399,6 +399,9 @@ const GERMAN = {
 	"Forge all 3 mythic items": "Alle 3 mythischen Teile schmieden",
 	"Settings • V0.63": "Einstellungen • V0.63",
 	"V0.63  •  Local test  •  Purchases disabled": "V0.63 • Lokaler Test • Käufe deaktiviert",
+	"Grand expedition: %d best score • %d wins": "Großexpedition: Rekord %d • %d Siege",
+	"Settings • V0.64": "Einstellungen • V0.64",
+	"V0.64  •  Local test  •  Purchases disabled": "V0.64 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

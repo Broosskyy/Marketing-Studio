@@ -477,7 +477,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.63"
+	settings_dialog.title = "Settings • V0.64"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -623,7 +623,7 @@ func _build_menu() -> void:
 		menu_navigation_buttons.append(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.63  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.64  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -1689,6 +1689,7 @@ func _refresh_records(index: int) -> void:
 	var german: bool = data.language=="de"
 	if index<=0:
 		records_text.text = ("Runs: %d • Bosse: %d\nElite: %d • Stationen: %d\nExpeditionssiege: %d • Beste Masse: %d\n\nSTARTAUSRÜSTUNGEN\nSpäher: %d/3 Runs\nBastion: %d/3 Elite\nTechniker: %d/5 Stationen\n\nCLASSIC • Stufe %d • Rekordcombo %d" if german else "Runs: %d • Bosses: %d\nElites: %d • Stations: %d\nExpedition wins: %d • Best mass: %d\n\nSTARTING LOADOUTS\nScout: %d/3 runs\nBulwark: %d/3 elites\nEngineer: %d/5 stations\n\nCLASSIC • Stage %d • Best combo %d") % [profile.runs,profile.bosses,profile.elites,profile.stations,profile.expeditions,profile.best_mass,mini(3,profile.runs),mini(3,profile.elites),mini(5,profile.stations),data.hero.best_stage,data.best_combo]
+		records_text.text += "\n" + tr("Grand expedition: %d best score • %d wins") % [data.eater_grand_best,data.eater_grand_wins]
 		records_text.text += "\n" + tr("BEST %d  •  WINS %d") % [data.rush_best, data.rush_wins] + "\n" + tr("Boss Rush: %d best score • %d wins") % [data.boss_rush_best, data.boss_rush_wins]
 		return
 	var stats: Dictionary = profile.regions[clampi(index-1,0,4)]
@@ -1725,6 +1726,8 @@ func _open_eater() -> void:
 	eater_view.sound_on = sound_enabled
 	eater_view.expedition_best = int(data.eater_expedition_best)
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
+	eater_view.grand_best = int(data.eater_grand_best)
+	eater_view.grand_wins = int(data.eater_grand_wins)
 	eater_view.set_career(data.eater_career)
 	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
 
@@ -1743,11 +1746,13 @@ func _settle_eater() -> void:
 	if data.language == "de":
 		message = "+%d Münzen • +%d EP" % [reward.coins,reward.xp]
 	if reward.chest:
-		message += " • +1 Truhe" if data.language == "de" else " • +1 chest"
+		message += (" • +%d Truhen" if data.language == "de" else " • +%d chests") % (2 if reward.bonus_chest else 1)
 	if int(reward.crystals)>0 or int(reward.scrap)>0:
 		message += "\n" + tr("+%d crystals • +%d scrap") % [reward.crystals,reward.scrap]
 	eater_view.expedition_best = int(data.eater_expedition_best)
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
+	eater_view.grand_best = int(data.eater_grand_best)
+	eater_view.grand_wins = int(data.eater_grand_wins)
 	eater_view.set_career(data.eater_career)
 	if not reward.medals.is_empty():
 		message += "\n"+ ("%d Medaillen • +%d Bonusmünzen" if data.language=="de" else "%d medals • +%d bonus coins") % [reward.medals.size(),reward.mastery_coins]
