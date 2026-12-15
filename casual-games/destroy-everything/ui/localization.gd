@@ -371,6 +371,8 @@ const GERMAN = {
 	"Stage %d • Prestige %d": "Stufe %d • Prestige %d",
 	"Settings • V0.59": "Einstellungen • V0.59",
 	"V0.59  •  Local test  •  Purchases disabled": "V0.59 • Lokaler Test • Käufe deaktiviert",
+	"Settings • V0.60": "Einstellungen • V0.60",
+	"V0.60  •  Local test  •  Purchases disabled": "V0.60 • Lokaler Test • Käufe deaktiviert",
 }
 
 static func install() -> void:

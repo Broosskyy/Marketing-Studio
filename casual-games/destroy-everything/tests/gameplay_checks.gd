@@ -1379,6 +1379,12 @@ func _run() -> void:
 	game.size = Vector2(1280,700)
 	game._resize_menu()
 	check(not game.menu_body.vertical and game.menu_mode_buttons[0].custom_minimum_size.y>=58,"compact landscape mode cards")
+	var arena_art_check = game.eater_view
+	check(arena_art_check.REGION_FLOORS.size()==4 and arena_art_check.REGION_FLOORS[0]!=arena_art_check.REGION_FLOORS[3],"four independent arena floor textures")
+	for tex in arena_art_check.REGION_FLOORS:
+		check(tex!=null and tex.get_size()==Vector2(256,256),"arena tile loaded at full size")
+	check(arena_art_check.FROST_WARDEN_ART!=null and arena_art_check.REPAIR_DRONE_ART!=null and arena_art_check.FROST_WARDEN_ART!=arena_art_check.REPAIR_DRONE_ART,"distinct frost boss and repair drone textures")
+	check(arena_art_check.FROST_TOWER_ART!=null and arena_art_check.FROST_CRYSTAL_ART!=null and arena_art_check.FROST_RELAY_ART!=null,"frost structures and crystal props loaded")
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

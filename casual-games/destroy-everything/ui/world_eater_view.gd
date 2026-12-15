@@ -15,6 +15,13 @@ var boss_art: Texture2D
 var player_art: Texture2D
 var impact_art: Texture2D
 var ground_art: Texture2D
+const REGION_FLOORS = [preload("res://art/arena_v060/scrapyard_floor.svg"),preload("res://art/arena_v060/reactor_floor.svg"),preload("res://art/arena_v060/harbor_floor.svg"),preload("res://art/arena_v060/frost_floor.svg")]
+const FROST_WARDEN_ART = preload("res://art/arena_v060/frost_warden.svg")
+const REPAIR_DRONE_ART = preload("res://art/arena_v060/repair_drone.svg")
+const FROST_RELAY_ART = preload("res://art/arena_v060/frost_relay.svg")
+const FROST_CRYSTAL_ART = preload("res://art/arena_v060/frost_crystal.svg")
+const FROST_TOWER_ART = preload("res://art/arena_v060/frost_tower.svg")
+const REGION_LIGHTS = [Color("#e9bf81"),Color("#69d5ff"),Color("#ffd098"),Color("#a3e6ff")]
 var vault_art: Texture2D
 var contract_label: Label
 var reduced := false
@@ -429,7 +436,7 @@ func _remember_destruction(event: Dictionary) -> void:
 			smoke_puffs.append({"p":at+Vector2.from_angle(float(i)*TAU/3.0)*extent*0.18,"v":Vector2(fx_rng.randf_range(-18,18),-24),"r":extent,"life":1.4+float(i)*0.15,"max_life":1.4+float(i)*0.15})
 
 func _draw_floor_detail() -> void:
-	var region_color := Color("#6a8189") if run.region==2 else Color("#557e9e") if run.region==1 else Color("#68726c")
+	var region_color := Color("#a5d5ef") if run.region==3 else Color("#6a8189") if run.region==2 else Color("#557e9e") if run.region==1 else Color("#68726c")
 	for detail in floor_details:
 		var at: Vector2 = detail.p
 		if not Rect2(-Vector2.ONE*45,field.size+Vector2.ONE*90).has_point(at*zoom+camera):
@@ -1044,11 +1051,11 @@ func _station_reward() -> String:
 		_: return say("Trucks slowed 14s • +20 HP","LKW 14s langsamer • +20 LP")
 
 func _station_color() -> Color:
-	return Color("#ffd179") if run.region==0 else Color("#81e5ff") if run.region==1 else Color("#b2ffc0")
+	return Color("#ffd179") if run.region in [0,3] else Color("#81e5ff") if run.region==1 else Color("#b2ffc0")
 
 func _draw_stations() -> void:
 	var color := _station_color()
-	var art: Texture2D = AtlasSkin.art("crusher" if run.region==0 else "console" if run.region==1 else "shipping_crate")
+	var art: Texture2D = FROST_RELAY_ART if run.region==3 else AtlasSkin.art("crusher" if run.region==0 else "console" if run.region==1 else "shipping_crate")
 	var font := ThemeDB.fallback_font
 	for i in range(run.stations.size()):
 		var station: Dictionary = run.stations[i]
@@ -1059,6 +1066,8 @@ func _draw_stations() -> void:
 		var ready := run.elapsed>=6.0
 		var active_color := Color("#72858b") if used or not ready else color
 		var focus := run.station_focus==i
+		if ready and not used:
+			_light(at,Rules.STATION_RADIUS*3.0,active_color)
 		field.draw_circle(at,Rules.STATION_RADIUS,Color(active_color,0.12))
 		field.draw_arc(at,Rules.STATION_RADIUS,0,TAU,40,Color(active_color,0.85),3,true)
 		if focus:
@@ -1101,8 +1110,7 @@ func _draw_field() -> void:
 	field.draw_rect(Rect2(Vector2.ZERO,field.size),Color("#142d36"))
 	field.draw_set_transform(camera,0,Vector2.ONE*zoom)
 	field.draw_rect(Rect2(Vector2.ZERO,run.map_size),Color("#334961") if run.region==3 else Color("#334754") if run.region==2 else Color("#202d47") if run.region==1 else Color("#293d42"))
-	if ground_art != null:
-		field.draw_texture_rect(ground_art,Rect2(Vector2.ZERO,run.map_size),false,Color(0.8,0.9,0.9,0.45))
+	field.draw_texture_rect(REGION_FLOORS[clampi(run.region,0,3)],Rect2(Vector2.ZERO,run.map_size),true)
 	if run.region==0:
 		# Roads and industrial yards give the scrolling map distinct silhouettes.
 		for y in [535,770]:
@@ -1114,10 +1122,12 @@ func _draw_field() -> void:
 			for y in range(20,int(run.map_size.y),95):
 				field.draw_rect(Rect2(x+39,y,4,44),Color("#b4a779"))
 	elif run.region in [1,3]:
-		for x in range(0,int(run.map_size.x),150):
-			field.draw_line(Vector2(x,0),Vector2(x,run.map_size.y),Color(0.28,0.65,0.90,0.14),2)
-		for y in range(0,int(run.map_size.y),150):
-			field.draw_line(Vector2(0,y),Vector2(run.map_size.x,y),Color(0.28,0.65,0.90,0.14),2)
+		if run.region==3:
+			for x in [450,1750]:
+				field.draw_rect(Rect2(x-30,0,60,run.map_size.y),Color(0.32,0.56,0.71,0.4))
+				field.draw_line(Vector2(x,0),Vector2(x,run.map_size.y),Color(0.65,0.86,1.0,0.38),3)
+			for y in [390,1210]:
+				field.draw_rect(Rect2(0,y-18,run.map_size.x,36),Color(0.42,0.69,0.82,0.30))
 		for at in run.vent_centers:
 			var hot := run.vent_clock>=3.0 and run.vent_shutdown<=0.0
 			var warning := run.vent_clock>=2.0 and run.vent_shutdown<=0.0
@@ -1202,7 +1212,7 @@ func _draw_field() -> void:
 		field.draw_circle(Vector2.ZERO,r*1.15,Color(0,0,0,0.30))
 		field.draw_set_transform(camera,0,Vector2.ONE*zoom)
 		if kind in [2,4,5]:
-			_light(at,r*4.3,Color("#ffae65") if kind==2 else Color("#ffe18a"))
+			_light(at,r*4.3,REGION_LIGHTS[clampi(run.region,0,3)] if kind==2 else Color("#ffe18a"))
 		var tex: Texture2D = vault_art if kind==4 or kind==5 else building_art[int(a.art)%building_art.size()] if kind==3 and not building_art.is_empty() else boss_art if kind == 2 else enemy_variants[int(a.art)%enemy_variants.size()] if kind==1 and not enemy_variants.is_empty() else enemy_art if kind == 1 else props[int(a.art)%props.size()] if not props.is_empty() else null
 		if run.region==1 and kind==3 and reactor_buildings.size()==3:
 			tex = reactor_buildings[int(a.art)%3]
@@ -1214,6 +1224,14 @@ func _draw_field() -> void:
 			tex = harbor_art
 		elif kind==6:
 			tex = cargo_art
+		if run.region==3 and kind==2:
+			tex = FROST_WARDEN_ART
+		elif run.region==3 and kind==3:
+			tex = FROST_TOWER_ART if int(a.art)%2==0 else FROST_RELAY_ART
+		elif run.region==3 and kind==0 and int(a.art)%3==0:
+			tex = FROST_CRYSTAL_ART
+		if kind==1 and int(a.art)==3:
+			tex = REPAIR_DRONE_ART
 		if kind==0 and run.region==1 and not reactor_props.is_empty():
 			tex = reactor_props[int(a.art)%reactor_props.size()]
 		elif kind==0 and run.region==2 and not harbor_props.is_empty():
@@ -1227,8 +1245,8 @@ func _draw_field() -> void:
 			tint = Color("#82ffbd")
 		if kind==2 and run.boss_phase==3:
 			tint = Color("#ffb18a")
-		if run.region==3 and kind in [0,2,3]:
-			tint = Color("#b5e3ff") if kind!=2 else Color("#8bd5ff")
+		if run.region==3 and kind==0 and int(a.art)%3!=0:
+			tint = Color("#b5e3ff")
 		if kind==6 and tex!=null:
 			# Source truck faces left; flip only for rightward travel.
 			field.draw_set_transform(camera+at*zoom,0,Vector2((-1.0 if int(a.art)==0 else 1.0)*zoom,zoom))
