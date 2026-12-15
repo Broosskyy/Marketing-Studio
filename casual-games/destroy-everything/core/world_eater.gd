@@ -344,7 +344,9 @@ func _spawn_enemy(boss: bool = false) -> void:
 	var subtype := 0 if elapsed<8.0 else rng.randi_range(0,2)
 	if not boss and elapsed>=24.0 and (region in [3,4] or expert) and rng.randf()<0.22:
 		subtype = 3
-	add_actor(at,52.0 if boss else (27.0 if subtype==2 else 23.0 if subtype==3 else 20.0),(2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0) if boss else (70.0 if subtype==2 else 55.0 if subtype==3 else 38.0)+elapsed*0.7,2 if boss else 1,subtype)
+	elif not boss and elapsed>=30.0 and (region>=2 or expert) and rng.randf()<0.30:
+		subtype = 4 if rng.randf()<0.5 else 5
+	add_actor(at,52.0 if boss else (29.0 if subtype==4 else 24.0 if subtype==5 else 27.0 if subtype==2 else 23.0 if subtype==3 else 20.0),(2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0) if boss else (105.0 if subtype==4 else 65.0 if subtype==5 else 70.0 if subtype==2 else 55.0 if subtype==3 else 38.0)+elapsed*0.7,2 if boss else 1,subtype)
 
 func _elite_spawn_tick() -> void:
 	if elapsed<elite_next or elite_spawned>=ELITE_LIMIT or boss_spawned or actors.size()>=MAX_ACTORS-1:
@@ -681,6 +683,8 @@ func _damage_actor(a: Dictionary, amount: float) -> void:
 	var mitigation := (0.45 if boss_warning>0 else 1.65 if boss_recover>0 else 1.0) if int(a.kind)==2 else 1.0
 	if bool(a.get("elite",false)) and int(a.art)==2:
 		mitigation = 1.5 if float(a.get("recovery",0.0))>0.0 else 0.65
+	if int(a.kind)==1 and int(a.art)==4 and float(a.attack)<=0.0:
+		mitigation *= 0.5
 	var actual := amount*mitigation*(2.0 if overdrive_left>0.0 else 1.0)
 	a.hp -= actual
 	if int(a.kind) in [1,2,3,4] and events.size()<38:
@@ -763,6 +767,34 @@ func _enemy_tick(a: Dictionary,dt: float) -> void:
 	var distance := offset.length()
 	var subtype: int = a.art
 	a.attack = maxf(0.0,float(a.attack)-dt)
+	if subtype==4:
+		# Shield guard is exposed briefly after its melee attack.
+		a.p += offset.normalized()*92.0*dt
+		if distance<radius+float(a.r) and float(a.attack)<=0.0:
+			if dash_time<=0:
+				hp = maxf(0.0,hp-16.0)
+				_event(pos,radius*2.0,3)
+			a.attack = 1.6
+		return
+	if subtype==5:
+		# Mortar unit marks a fixed target, allowing the player to leave the warning zone.
+		var windup := float(a.get("windup",0.0))
+		if windup>0.0:
+			a.windup = maxf(0.0,windup-dt)
+			if float(a.windup)<=0.0:
+				var aim: Vector2 = a.aim
+				_event(aim,75.0,2,aim,"mortar")
+				if pos.distance_to(aim)<75.0+radius*0.25 and dash_time<=0:
+					hp = maxf(0.0,hp-18.0)
+					_event(pos,radius*2.0,3)
+				a.attack = 3.0
+			return
+		var move := 1.0 if distance>380.0 else -1.0 if distance<250.0 else 0.0
+		a.p += offset.normalized()*move*85.0*dt
+		if distance<460.0 and float(a.attack)<=0.0:
+			a.aim = pos
+			a.windup = 0.9
+		return
 	if subtype==3:
 		# Repair drones keep their distance and restore the most damaged nearby ally.
 		var move := 1.0 if distance>310.0 else -1.0 if distance<210.0 else 0.0

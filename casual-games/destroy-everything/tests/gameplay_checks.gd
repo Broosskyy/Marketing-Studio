@@ -22,7 +22,7 @@ func _run() -> void:
 	TranslationServer.set_locale("en")
 	game._new_board()
 	game._refresh()
-	check(game.remaining == 20 and game.icons.size() == 24, "initial board and artwork")
+	check(game.remaining == 20 and game.icons.size() == 32, "initial board and artwork")
 	var art_ok := true
 	for texture in game.icons:
 		if texture == null:
@@ -30,7 +30,7 @@ func _run() -> void:
 	for texture in game.boss_icons:
 		if texture == null:
 			art_ok = false
-	check(art_ok and game.boss_icons.size() == 6, "all object and boss textures loaded")
+	check(art_ok and game.boss_icons.size() == 8, "all object and boss textures loaded")
 	var backgrounds_ok := true
 	for world in range(6):
 		game.data.stage = 1 + world * 5
@@ -390,7 +390,7 @@ func _run() -> void:
 	check(variants_ok, "four new junkyard objects have stable collection IDs")
 	check(game._collection_id(0) == 2, "original junkyard collection ID retained")
 	game._open_collection()
-	check(game.collection_grid.get_child_count() == 36, "expanded collection contains 36 entries")
+	check(game.collection_grid.get_child_count() == 46, "expanded collection contains 36 entries")
 	game.collection_dialog.hide()
 	check(game.fx.sprite_art[8] == game.reward_fx2_art[1] and game.fx.sprite_art[9] == game.reward_fx2_art[2] and game.fx.sprite_art[10] == game.reward_fx2_art[3], "smoke shockwave and levelup sprites wired")
 	check(game.aura_art.size() == 4 and game.badge_art.size() == 4, "eight new aura and badge textures loaded")
@@ -885,7 +885,7 @@ func _run() -> void:
 	check(not game.eater_view.result_card.visible,"new run clears result overlay")
 	game.eater_view._leave()
 	game._refresh_daily()
-	check(game.daily_rows.get_child_count()==4 and game.daily_rows.get_child(0) is PanelContainer,"daily missions use individual graphic cards with progress")
+	check(game.daily_rows.get_child_count()==5 and game.daily_rows.get_child(0) is PanelContainer,"daily missions include challenge shortcut and graphic cards")
 	game._open_eater()
 	game.eater_view._start()
 	var presentation = game.eater_view
@@ -1436,7 +1436,7 @@ func _run() -> void:
 	challenge_save.broken=10000
 	check(game.Store.career_available(challenge_save)==2,"old destruction statistics unlock career rewards")
 	check(game.Store.claim_career(challenge_save,0) and challenge_save.coins==2500 and challenge_save.hero.crystals==1 and challenge_save.hero.scrap==10 and challenge_save.hero.xp==150 and challenge_save.hero.chests==1 and challenge_save.destroyer_pass.xp==100,"career reward exact")
-	check(not game.Store.claim_career(challenge_save,0) and not game.Store.claim_career(challenge_save,-1) and not game.Store.claim_career(challenge_save,12),"career claim duplicate and invalid ids rejected")
+	check(not game.Store.claim_career(challenge_save,0) and not game.Store.claim_career(challenge_save,-1) and not game.Store.claim_career(challenge_save,18),"career claim duplicate and invalid ids rejected")
 	check(game.Store.clean_career_claimed(challenge_save.career_claimed)==1 and game.Store.clean_career_claimed(null)==0,"career migration and persisted mask")
 	challenge_save.hero.owned=[16,16,16]
 	for record in challenge_save.eater_career.regions:
@@ -1450,7 +1450,7 @@ func _run() -> void:
 	game._refresh_career()
 	check(game.career_rows.get_child_count()==3 and game.career_previous.disabled,"career UI paginated")
 	game._change_career_page(3)
-	check(game.career_page==3 and game.career_next.disabled and game.career_rows.get_child_count()==3,"career mastery page")
+	check(game.career_page==3 and not game.career_next.disabled and game.career_rows.get_child_count()==3,"career mastery page")
 	var grand_run = load("res://core/world_eater.gd").new()
 	var grand_save: Dictionary = game.Store.defaults()
 	grand_run.start_expedition(1064,true)
@@ -1530,6 +1530,96 @@ func _run() -> void:
 	game._select_shop_page(2)
 	check(game.shop_rows.get_child_count()==6 and not game.Hero.commerce_enabled(),"purchase preview remains disabled")
 	game._select_shop_page(0)
+	check(game.LootArt.WEAPON_FORMS.size()==5 and game.LootArt.ARMOR_FORMS.size()==5 and game.LootArt.AMULET_FORMS.size()==5,"five distinct designs per equipment slot")
+	var forms_seen: Dictionary = {}
+	for designs in [game.LootArt.WEAPON_FORMS,game.LootArt.ARMOR_FORMS,game.LootArt.AMULET_FORMS]:
+		for design in designs:
+			forms_seen[design]=true
+	check(forms_seen.size()==15,"all equipment silhouettes unique")
+	for texture in game.gear_art:
+		check(texture!=null and texture.get_size()==Vector2(192,192),"gear art loads at full resolution")
+	game.data.effects=false
+	game._animate_menu()
+	check(game.menu_layer.modulate==Color.WHITE and game._gear_frame(4,true,true).shadow_size==0,"reduced effects disables menu animation and frame glow")
+	check(game._gear_frame(4,true,true).border_color!=game._gear_frame(3,true,true).border_color,"mythic and legendary frames distinct")
+	game.data.effects=true
+	game._animate_menu()
+	check(is_instance_valid(game.menu_fade) and game.menu_layer.modulate.a<1.0,"short menu transition")
+	game._toggle_effects(false)
+	check(game.menu_layer.modulate==Color.WHITE,"disabling effects restores menu opacity")
+	check(game.Store.world_for_stage(81)==6 and game.Store.world_for_stage(86)==7 and game.Store.world_for_stage(91)==4,"expanded classic circuit route")
+	check(game.Store.circuit_reward(115).coins==15000 and game.Store.circuit_length(81)==35,"expanded circuit reward and length")
+	var new_world_save: Dictionary = game.Store.defaults()
+	game.data=new_world_save
+	game.data.stage=81
+	game.legacy_world_stage=-1
+	game._new_board()
+	check(game._world()==6 and game._collection_id(0)==37 and game.icons[24]!=null,"magma works actual board")
+	game.data.stage=90
+	game._new_board()
+	check(game._world()==7 and game._collection_id(19)==45 and game.blocks[19].artwork==game.boss_icons[7],"sunken laboratory boss")
+	var previous_board: Dictionary = game.data.board_state.duplicate(true)
+	previous_board.world=game.Store.legacy_endgame_world(90)
+	check(not game.Store.clean_board(previous_board,90).is_empty(),"old circuit board remains loadable")
+	for id in range(46):
+		new_world_save.collection[str(id)]=1
+	check(game.Store.career_values(new_world_save)[14]==46 and game.Store.claim_career(new_world_save,14),"collection career reward")
+	var enemy_pack = load("res://core/world_eater.gd").new()
+	enemy_pack.start(1070,4)
+	enemy_pack.actors.clear()
+	enemy_pack.add_actor(enemy_pack.pos+Vector2(120,0),29,100,1,4)
+	enemy_pack._damage_actor(enemy_pack.actors[0],20.0)
+	check(enemy_pack.actors[0].hp==90.0,"guard shield mitigates damage")
+	enemy_pack.actors[0].attack=1.0
+	enemy_pack._damage_actor(enemy_pack.actors[0],20.0)
+	check(enemy_pack.actors[0].hp==70.0,"guard exposed during cooldown")
+	enemy_pack.actors.clear()
+	enemy_pack.add_actor(enemy_pack.pos+Vector2(300,0),24,65,1,5)
+	enemy_pack._enemy_tick(enemy_pack.actors[0],0.01)
+	check(enemy_pack.actors[0].windup==0.9,"mortar telegraph")
+	enemy_pack._enemy_tick(enemy_pack.actors[0],1.0)
+	check(enemy_pack.hp==82.0,"mortar impact")
+	enemy_pack.actors[0].attack=0.0
+	enemy_pack._enemy_tick(enemy_pack.actors[0],0.01)
+	enemy_pack.pos+=Vector2(150,0)
+	enemy_pack._enemy_tick(enemy_pack.actors[0],1.0)
+	check(enemy_pack.hp==82.0,"mortar warning can be dodged")
+	var daily_challenge_run = load("res://core/destroyer_rush.gd").new()
+	var daily_challenge_copy = load("res://core/destroyer_rush.gd").new()
+	var daily_challenge_save: Dictionary = game.Store.defaults()
+	daily_challenge_run.start(123,false,21000)
+	daily_challenge_copy.start(987,false,21000)
+	check(daily_challenge_run.remaining==55.0 and daily_challenge_run.goal()==8 and daily_challenge_run.target==daily_challenge_copy.target and daily_challenge_run.hazard==daily_challenge_copy.hazard,"daily seeded challenge")
+	for wave in range(3):
+		while daily_challenge_run.running and not daily_challenge_run.choosing:
+			daily_challenge_run.tap(daily_challenge_run.target)
+		if daily_challenge_run.choosing:
+			daily_challenge_run.choose(2)
+	check(daily_challenge_run.won,"daily challenge can finish all waves")
+	var daily_challenge_reward: Dictionary = daily_challenge_run.settle(daily_challenge_save,21000)
+	check(daily_challenge_reward.coins>6000 and daily_challenge_save.hero.crystals==3 and daily_challenge_save.hero.scrap==15 and daily_challenge_save.hero.chests==2 and daily_challenge_save.daily_rush_wins==1,"daily exact reward")
+	check(daily_challenge_save.rush_wins==0 and daily_challenge_save.boss_rush_wins==0,"daily isolated mode records")
+	daily_challenge_copy.running=false
+	daily_challenge_copy.won=true
+	daily_challenge_copy.score=daily_challenge_run.score+100
+	check(daily_challenge_copy.settle(daily_challenge_save,21000).coins==0 and daily_challenge_save.daily_rush_best==daily_challenge_copy.score,"daily replay improves record without extra reward")
+	daily_challenge_copy.start(1,false,20999)
+	daily_challenge_copy.running=false
+	daily_challenge_copy.won=true
+	check(daily_challenge_copy.settle(daily_challenge_save,20999).coins==0 and daily_challenge_save.daily_rush_day==21000,"daily rollback rejected")
+	daily_challenge_copy.start(1,false,21001)
+	daily_challenge_copy.running=false
+	daily_challenge_copy.won=true
+	check(daily_challenge_copy.settle(daily_challenge_save,21002).coins==0,"expired daily run rejected")
+	daily_challenge_copy.start(1,false,21002)
+	daily_challenge_copy.running=false
+	daily_challenge_copy.won=true
+	check(daily_challenge_copy.settle(daily_challenge_save,21002).coins>0 and daily_challenge_save.daily_rush_wins==2,"next day unlocks reward")
+	daily_challenge_save.daily_rush_wins=30
+	check(game.Store.career_values(daily_challenge_save)[17]==30 and game.Store.claim_career(daily_challenge_save,17),"daily career rewards")
+	game.rush_view.enter(0,0,true,false,21002,true)
+	check(game.rush_view.challenge_day==21002 and game.rush_view.clock.max_value==55,"daily rush UI")
+	game.rush_view.hide()
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

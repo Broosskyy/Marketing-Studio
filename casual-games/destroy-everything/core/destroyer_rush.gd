@@ -7,6 +7,10 @@ const MOVE_TIME = [2.4, 2.0, 1.5]
 const BOSS_DURATION = 60.0
 const BOSS_GOALS = [4,5,6]
 const BOSS_MOVE_TIME = [2.2,1.8,1.4]
+const DAILY_DURATION = 55.0
+const DAILY_GOALS = [8,6,8]
+const DAILY_MOVE_TIME = [2.1,1.8,1.35]
+var daily_day := -1
 var boss_mode := false
 const HERO = preload("res://core/hero_progress.gd")
 const PASS = preload("res://core/destroyer_pass.gd")
@@ -33,17 +37,18 @@ var upgrades: Array[int] = []
 var rng := RandomNumberGenerator.new()
 
 func duration() -> float:
-	return BOSS_DURATION if boss_mode else DURATION
+	return DAILY_DURATION if daily_day>=0 else BOSS_DURATION if boss_mode else DURATION
 
 func goal() -> int:
-	return int(BOSS_GOALS[phase] if boss_mode else GOALS[phase])
+	return int(DAILY_GOALS[phase] if daily_day>=0 else BOSS_GOALS[phase] if boss_mode else GOALS[phase])
 
 func armored() -> bool:
 	return phase == 1 or boss_mode
 
-func start(seed_value: int, bosses: bool = false) -> void:
-	boss_mode = bosses
-	rng.seed = seed_value
+func start(seed_value: int, bosses: bool = false, challenge_day: int = -1) -> void:
+	daily_day = challenge_day
+	boss_mode = bosses and daily_day<0
+	rng.seed = daily_day*7919+2026071 if daily_day>=0 else seed_value
 	phase = 0
 	completed = 0
 	armor = 2
@@ -72,7 +77,7 @@ func _move() -> void:
 		target = (target + 1) % 9
 	hazard = (target + rng.randi_range(1, 8)) % 9
 	armor = 2
-	move_left = float(BOSS_MOVE_TIME[phase] if boss_mode else MOVE_TIME[phase]) + (0.8 if slow_targets else 0.0)
+	move_left = float(DAILY_MOVE_TIME[phase] if daily_day>=0 else BOSS_MOVE_TIME[phase] if boss_mode else MOVE_TIME[phase]) + (0.8 if slow_targets else 0.0)
 	serial += 1
 
 func tick(delta: float) -> void:
@@ -154,10 +159,12 @@ func cancel() -> void:
 	won = false
 	settled = true
 
-func settle(data: Dictionary) -> Dictionary:
+func settle(data: Dictionary, today: int = -1) -> Dictionary:
 	if running or settled:
 		return {}
 	settled = true
+	if daily_day>=0:
+		return _settle_daily(data,today)
 	var best_key := "boss_rush_best" if boss_mode else "rush_best"
 	var wins_key := "boss_rush_wins" if boss_mode else "rush_wins"
 	data[best_key] = maxi(int(data.get(best_key, 0)), score)
@@ -175,3 +182,27 @@ func settle(data: Dictionary) -> Dictionary:
 		HERO.add_crystals(data.hero, 2)
 		HERO.add_scrap(data.hero, 10)
 	return {"coins":coins, "xp":xp, "chests":2 if boss_mode else 1, "pass_xp":pass_xp}
+
+# Local daily competition: deterministic targets, rewards once per UTC day.
+func _settle_daily(data: Dictionary,today: int) -> Dictionary:
+	var result := {"coins":0,"xp":0,"chests":0,"pass_xp":0,"crystals":0,"scrap":0}
+	if today!=daily_day or today<int(data.get("daily_rush_day",-1)):
+		return result
+	if today>int(data.get("daily_rush_day",-1)):
+		data.daily_rush_day=today
+		data.daily_rush_claimed=false
+		data.daily_rush_best=0
+	data.daily_rush_best=maxi(int(data.daily_rush_best),score)
+	data.daily_rush_lifetime_best=maxi(int(data.daily_rush_lifetime_best),score)
+	if not won or data.daily_rush_claimed:
+		return result
+	data.daily_rush_claimed=true
+	data.daily_rush_wins=mini(1000000000,int(data.daily_rush_wins)+1)
+	result={"coins":6000+score,"xp":250,"chests":2,"pass_xp":150,"crystals":3,"scrap":15}
+	data.coins=mini(1000000000000,int(data.coins)+int(result.coins))
+	HERO.earn(data.hero,250,true)
+	HERO.earn(data.hero,0,true)
+	HERO.add_crystals(data.hero,3)
+	HERO.add_scrap(data.hero,15)
+	PASS.earn(data.destroyer_pass,150)
+	return result

@@ -12,7 +12,7 @@ const MAX_COINS = 1000000000000
 
 static func defaults() -> Dictionary:
 	return {"version": 1, "coins": 0, "power": 1, "auto": 0, "stage": 1,
-		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "effects": true, "sound": true,
+		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "daily_rush_day":-1, "daily_rush_claimed":false, "daily_rush_best":0, "daily_rush_lifetime_best":0, "daily_rush_wins":0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "effects": true, "sound": true,
 		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0}
 
 static func _read(path: String) -> Dictionary:
@@ -24,7 +24,7 @@ static func _read(path: String) -> Dictionary:
 	if parsed.get("version", 0) != 1:
 		return {}
 	var data = defaults()
-	for key in ["coins", "power", "auto", "stage", "broken", "best_combo", "prestige", "last_seen", "rush_best", "rush_wins", "boss_rush_best", "boss_rush_wins", "eater_best", "eater_wins", "eater_expedition_best", "eater_expedition_wins", "eater_grand_best", "eater_grand_wins"]:
+	for key in ["coins", "power", "auto", "stage", "broken", "best_combo", "prestige", "last_seen", "rush_best", "rush_wins", "daily_rush_best", "daily_rush_lifetime_best", "daily_rush_wins", "boss_rush_best", "boss_rush_wins", "eater_best", "eater_wins", "eater_expedition_best", "eater_expedition_wins", "eater_grand_best", "eater_grand_wins"]:
 		var value: Variant = parsed.get(key, data[key])
 		if value is int or value is float:
 			if is_finite(float(value)):
@@ -41,7 +41,7 @@ static func _read(path: String) -> Dictionary:
 		for key in collection:
 			var id := String(key)
 			var count: Variant = collection[key]
-			if id.is_valid_int() and int(id) >= 0 and int(id) < 36 and (count is int or count is float) and is_finite(float(count)):
+			if id.is_valid_int() and int(id) >= 0 and int(id) < 46 and (count is int or count is float) and is_finite(float(count)):
 				data.collection[id] = int(clampf(float(count), 0.0, float(MAX_COINS)))
 	var day: Variant = parsed.get("daily_day", -1)
 	if (day is int or day is float) and is_finite(float(day)):
@@ -55,6 +55,10 @@ static func _read(path: String) -> Dictionary:
 	if claimed is Array and claimed.size() == 3:
 		for i in range(3):
 			data.daily_claimed[i] = claimed[i] == true and data.daily_counts[i] >= DAILY_GOALS[i]
+	var rush_day: Variant = parsed.get("daily_rush_day",-1)
+	if (rush_day is int or rush_day is float) and is_finite(float(rush_day)):
+		data.daily_rush_day = int(clampf(float(rush_day),-1.0,100000000.0))
+	data.daily_rush_claimed = data.daily_rush_day>=0 and parsed.get("daily_rush_claimed",false)==true
 	data.drone_paused = parsed.get("drone_paused", false) == true
 	data.board_state = clean_board(parsed.get("board_state", {}), int(data.stage))
 	data.weekly = clean_weekly(parsed.get("weekly", {}))
@@ -69,13 +73,24 @@ static func _read(path: String) -> Dictionary:
 static func world_for_stage(stage: int) -> int:
 	if stage <= 30:
 		return clampi(int((stage - 1) / 5), 0, 5)
-	return (4 + int((stage - 31) / 5)) % 5
+	if stage<=80:
+		return legacy_endgame_world(stage)
+	return [6,7,4,0,1,2,3][int((stage-81)/5)%7]
+
+static func legacy_endgame_world(stage: int) -> int:
+	return (4 + int((stage-31)/5))%5
+
+static func circuit_length(stage: int) -> int:
+	return 35 if stage>80 else 25
+
+static func circuit_step(stage: int) -> int:
+	return 1+(stage-81)%35 if stage>80 else 1+(stage-31)%25
 
 static func circuit_number(stage: int) -> int:
-	return 0 if stage <= 30 else 1 + int((stage - 31) / 25)
+	return 0 if stage<=30 else 3+int((stage-81)/35) if stage>80 else 1+int((stage-31)/25)
 
 static func circuit_reward(stage: int) -> Dictionary:
-	if stage <= 30 or (stage - 30) % 25 != 0:
+	if stage<=30 or circuit_step(stage)!=circuit_length(stage):
 		return {}
 	var circuit := circuit_number(stage)
 	return {"coins":5000 * circuit, "crystals":3 * circuit, "scrap":10 * circuit, "chests":1}
@@ -104,7 +119,7 @@ static func clean_board(raw: Variant, stage: int) -> Dictionary:
 	var world: Variant = raw.get("world", 4 if stage > 30 else expected)
 	if not (world is int or world is float) or not is_finite(float(world)) or float(world) != floor(float(world)):
 		return {}
-	if int(world) != expected and not (stage > 30 and int(world) == 4):
+	if int(world) != expected and not (stage>30 and int(world) in [4,legacy_endgame_world(stage)]):
 		return {}
 	return {"stage":stage, "hp":health, "charge":clampi(int(charge),0,12), "world":int(world)}
 
@@ -298,10 +313,10 @@ static func weekly_bonus_claim(data: Dictionary,day: int) -> bool:
 	return true
 
 # Permanent achievements use existing lifetime statistics; no daily reset.
-const CAREER_GOALS = [1000,10000,100,5,10,10,10,25,3,10,20,3]
-const CAREER_COINS = [2500,10000,5000,10000,5000,7500,7500,5000,15000,10000,25000,25000]
-const CAREER_CRYSTALS = [1,3,2,3,2,3,3,2,5,4,8,5]
-const CAREER_SCRAP = [10,30,15,30,15,20,20,15,40,30,60,50]
+const CAREER_GOALS = [1000,10000,100,5,10,10,10,25,3,10,20,3,20,36,46,5,15,30]
+const CAREER_COINS = [2500,10000,5000,10000,5000,7500,7500,5000,15000,10000,25000,25000,5000,15000,30000,10000,30000,60000]
+const CAREER_CRYSTALS = [1,3,2,3,2,3,3,2,5,4,8,5,2,5,10,3,7,12]
+const CAREER_SCRAP = [10,30,15,30,15,20,20,15,40,30,60,50,20,40,80,20,50,100]
 
 static func clean_career_claimed(raw: Variant) -> int:
 	if not (raw is int or raw is float) or not is_finite(float(raw)):
@@ -315,7 +330,10 @@ static func career_values(data: Dictionary) -> Array[int]:
 	var mythic := 0
 	for owned in data.hero.owned:
 		mythic += int((int(owned)&16)!=0)
-	var values: Array[int] = [int(data.broken),int(data.broken),int(data.hero.best_stage),int(data.prestige),int(data.rush_wins),int(data.boss_rush_wins),int(data.eater_career.bosses),int(data.eater_career.stations),int(data.eater_expedition_wins)+int(data.eater_grand_wins),medals,medals,mythic]
+	var collected := 0
+	for id in range(46):
+		collected += int(int(data.collection.get(str(id),0))>0)
+	var values: Array[int] = [int(data.broken),int(data.broken),int(data.hero.best_stage),int(data.prestige),int(data.rush_wins),int(data.boss_rush_wins),int(data.eater_career.bosses),int(data.eater_career.stations),int(data.eater_expedition_wins)+int(data.eater_grand_wins),medals,medals,mythic,collected,collected,collected,int(data.daily_rush_wins),int(data.daily_rush_wins),int(data.daily_rush_wins)]
 	return values
 
 static func career_claimed(data: Dictionary,id: int) -> bool:

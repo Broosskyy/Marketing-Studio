@@ -24,6 +24,8 @@ var rush_view: Control
 var rush_return_playing := false
 var weak_target := -1
 var legacy_world_stage := -1
+var legacy_world_id := 4
+const EXTRA_CLASSIC = preload("res://ui/classic_expansion.gd")
 var drone_toggle: Button
 var ambient: Control
 const JUNK_FINAL = [["Steel beams",22,3,3],["Scrap pile",23,2,2]]
@@ -95,7 +97,7 @@ var career_previous: Button
 var career_next: Button
 var career_page := 0
 var career_open_button: Button
-const CAREER_LABELS = ["Smash 1,000 Classic objects","Smash 10,000 Classic objects","Reach Classic stage 100","Prestige 5 times","Win 10 Destroyer Rush runs","Win 10 Boss Rush runs","Defeat 10 World Eater bosses","Capture 25 stations","Win 3 expeditions","Earn 10 arena medals","Earn 20 arena medals","Forge all 3 mythic items"]
+const CAREER_LABELS = ["Smash 1,000 Classic objects","Smash 10,000 Classic objects","Reach Classic stage 100","Prestige 5 times","Win 10 Destroyer Rush runs","Win 10 Boss Rush runs","Defeat 10 World Eater bosses","Capture 25 stations","Win 3 expeditions","Earn 10 arena medals","Earn 20 arena medals","Forge all 3 mythic items","Discover 20 objects","Discover 36 objects","Discover all 46 objects","Win Daily Rush on 5 days","Win Daily Rush on 15 days","Win Daily Rush on 30 days"]
 var hero_button: Button
 var hero_art: Texture2D
 const Art = preload("res://ui/arcade_art.gd")
@@ -117,7 +119,7 @@ var weekly_bonus_label: Label
 var weekly_cards: Array[PanelContainer] = []
 const WEEKLY_LABELS = ["Smash 250 objects", "Clear 15 stages", "Use 20 special attacks", "Win 3 Destroyer Rush runs","Win 5 World Eater runs","Win 2 Boss Rush runs"]
 const COLORS = [Color("#8ee7bb"), Color("#75c7ff"), Color("#ffc66b"), Color("#eea6ff"), Color("#ff8b87")]
-const WORLDS = ["Junkyard", "Crystal cave", "Robot factory", "Moon base", "Cosmic scrapyard", "Winter workshop"]
+const WORLDS = ["Junkyard", "Crystal cave", "Robot factory", "Moon base", "Cosmic scrapyard", "Winter workshop", "Magma works", "Sunken laboratory"]
 # Each world has its own objects, hit points and value. The final slot of every
 # fifth stage is a reinforced boss object.
 const ITEMS = [
@@ -126,18 +128,20 @@ const ITEMS = [
 	[["Robot",7,2,3],["Battery",8,1,2],["Gear",9,2,3],["Overload core",5,3,5]],
 	[["Satellite",10,2,4],["Moon rock",6,2,3],["Rocket",11,3,5],["Fuel tank",3,2,5]],
 	[["Planet",12,3,6],["Comet",13,2,4],["Alien bot",7,2,5],["Nova core",5,3,7]],
-	[["Snowman",14,2,5],["Gift box",15,2,6],["Candy cane",16,1,4],["Boom ornament",17,3,8]]
+	[["Snowman",14,2,5],["Gift box",15,2,6],["Candy cane",16,1,4],["Boom ornament",17,3,8]],
+	[["Lava crystal",24,3,7],["Forge anvil",25,4,8],["Heat cell",26,2,6],["Magma barrel",27,3,9]],
+	[["Diving pod",28,3,8],["Coral cluster",29,2,6],["Research console",30,3,8],["Pressure tank",31,4,10]]
 ]
 const WEAPONS = ["Hammer", "Sledgehammer", "Jackhammer", "Plasma cutter", "Laser cannon", "Nova blaster"]
 const WEAPON_LEVELS = [1, 3, 6, 12, 24, 48]
 const MILESTONES = [25, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000]
-const WORLD_COLORS = [Color("#202d33"), Color("#24213e"), Color("#172e40"), Color("#252b43"), Color("#201b3e"), Color("#254c4e")]
+const WORLD_COLORS = [Color("#202d33"), Color("#24213e"), Color("#172e40"), Color("#252b43"), Color("#201b3e"), Color("#254c4e"),Color("#462a26"),Color("#173c46")]
 var prestige_button: Button
 var prestige_dialog: ConfirmationDialog
 var focus_button: Button
 var weapon_label: Label
 var mission_label: Label
-const BOSS_NAMES = ["Scrap press", "Crystal titan", "Factory mech", "Space shuttle", "Solar titan", "Gift mech"]
+const BOSS_NAMES = ["Scrap press", "Crystal titan", "Factory mech", "Space shuttle", "Solar titan", "Gift mech", "Forge guardian", "Abyssal sentinel"]
 var backdrop: ColorRect
 var world_art: TextureRect
 var background_cache: Dictionary = {}
@@ -149,9 +153,11 @@ var prestige_value: Label
 var settings_dialog: AcceptDialog
 var root_column: VBoxContainer
 var menu_layer: ScrollContainer
+var menu_fade: Tween
 var menu_panel: PanelContainer
 var menu_nav: GridContainer
 var menu_record: Label
+var daily_rush_button: Button
 var menu_body: BoxContainer
 var menu_feature: VBoxContainer
 var menu_art: Array[TextureRect] = []
@@ -481,7 +487,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V0.66"
+	settings_dialog.title = "Settings • V0.73"
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -534,8 +540,9 @@ func _ready() -> void:
 		impact_players.append(player)
 	_resize_board()
 	var saved_board: Dictionary = data.board_state.duplicate(true)
-	if int(data.stage) > 30 and int(saved_board.get("world", -1)) == 4 and Store.world_for_stage(int(data.stage)) != 4:
+	if not saved_board.is_empty() and int(saved_board.world)!=Store.world_for_stage(int(data.stage)):
 		legacy_world_stage = int(data.stage)
+		legacy_world_id = int(saved_board.world)
 	_new_board()
 	_restore_board(saved_board)
 	_refresh()
@@ -603,6 +610,11 @@ func _build_menu() -> void:
 	_add_mode_card("CLASSIC","SMASH • UPGRADE • PRESTIGE",weapon_icons[2],Color("#65bdf4"),_start_play)
 	_add_mode_card("DESTROYER RUSH","45 SECONDS • 3 WAVES",generated_objects[3],Color("#f0a755"),_open_rush)
 	_add_mode_card("BOSS RUSH","60 SECONDS • 3 BOSSES",AtlasSkin.art("colossus",boss_icons[0]),Color("#de8075"),_open_boss_rush)
+	daily_rush_button = _button("DAILY RUSH",_open_daily_rush)
+	daily_rush_button.custom_minimum_size.y=60
+	Art.action(daily_rush_button,Color("#bd91ed"))
+	AtlasSkin.icon(daily_rush_button,"nav_missions",36)
+	menu_feature.add_child(daily_rush_button)
 	menu_nav = GridContainer.new()
 	menu_nav.columns = 2
 	menu_nav.add_theme_constant_override("h_separation",8)
@@ -627,7 +639,7 @@ func _build_menu() -> void:
 		menu_navigation_buttons.append(entry)
 	_build_rpg_dialogs()
 	_build_pass_dialog()
-	column.add_child(_label("V0.66  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V0.73  •  Local test  •  Purchases disabled",13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -753,6 +765,9 @@ func _refresh_daily() -> void:
 	var weekly := _button("WEEKLY MISSIONS", _open_weekly)
 	Art.action(weekly, Color("#bd91ed"))
 	daily_rows.add_child(weekly)
+	var challenge := _button("DAILY RUSH",_open_daily_rush)
+	Art.action(challenge,Color("#65bdf4"))
+	daily_rows.add_child(challenge)
 
 func _open_weekly() -> void:
 	daily_dialog.hide()
@@ -1321,11 +1336,20 @@ func _buy_talent(branch: int) -> void:
 	_refresh_talents()
 	_refresh()
 
+func _gear_frame(tier: int,owned: bool,equipped: bool) -> StyleBoxFlat:
+	var accent := Color(LootArt.COLORS[clampi(tier,0,4)]) if owned else Color("#405168")
+	var style := Art.panel(Color("#18283d").lerp(accent,0.10 if owned else 0.02),accent,12,2)
+	style.shadow_color = Color(accent,0.22 if owned and data.effects else 0.0)
+	style.shadow_size = 5 if owned and data.effects else 0
+	if equipped:
+		style.set_border_width_all(3)
+		style.border_color = accent.lightened(0.35)
+	return style
+
 func _equipped_badge(slot: int) -> PanelContainer:
 	var tier := int(data.hero.gear[slot])
-	var accent := Color(LootArt.COLORS[tier]) if tier >= 0 else Color("#526478")
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", AtlasSkin.frame("slot_selected" if tier>=0 else "slot_empty",Art.panel(Color("#192c43"), accent, 10, 2)))
+	card.add_theme_stylebox_override("panel",_gear_frame(maxi(0,tier),tier>=0,tier>=0))
 	var column := VBoxContainer.new()
 	card.add_child(column)
 	var picture := _badge_picture(gear_art[Hero.item_index(slot,maxi(0,tier))], 54)
@@ -1413,7 +1437,7 @@ func _populate_inventory() -> void:
 			var card := PanelContainer.new()
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var accent := Color(LootArt.COLORS[tier]) if owned else Color("#405168")
-			card.add_theme_stylebox_override("panel", AtlasSkin.frame("slot_selected" if equipped else ["slot_common","slot_rare","slot_epic","slot_legendary","slot_legendary"][tier] if owned else "slot_locked",Art.panel(Color("#1b2b42"), accent, 12, 2)))
+			card.add_theme_stylebox_override("panel",_gear_frame(tier,owned,equipped))
 			inventory_grid.add_child(card)
 			var column := VBoxContainer.new()
 			card.add_child(column)
@@ -1427,7 +1451,15 @@ func _populate_inventory() -> void:
 			var rarity := _label(tr(Hero.RARITY[tier]), 18)
 			rarity.add_theme_color_override("font_color", accent)
 			column.add_child(rarity)
-			column.add_child(_label(tr(Hero.SLOTS[slot]) + (" • Lv %d" % Hero.rank(data.hero,slot,tier) if owned else ""), 14))
+			column.add_child(_label(tr(Hero.SLOTS[slot]) + (" • Lv %d" % Hero.rank(data.hero,slot,tier) if owned else ""), 16))
+			if owned:
+				var rank_meter := ProgressBar.new()
+				rank_meter.max_value = Hero.MAX_RANK
+				rank_meter.value = Hero.rank(data.hero,slot,tier)
+				rank_meter.show_percentage = false
+				rank_meter.custom_minimum_size.y = 8
+				rank_meter.add_theme_stylebox_override("fill",Art.panel(accent,accent.lightened(0.2),3))
+				column.add_child(rank_meter)
 			column.add_child(_label(_gear_bonus_text(slot,tier), 17))
 			var equip := _button("Equipped" if equipped else "Equip" if owned else "Locked", _equip_loot.bind(slot,tier))
 			equip.custom_minimum_size.y = 54
@@ -1739,7 +1771,7 @@ func _open_career() -> void:
 	_popup(career_dialog,Vector2i(760,780))
 
 func _change_career_page(delta: int) -> void:
-	career_page = clampi(career_page+delta,0,3)
+	career_page = clampi(career_page+delta,0,5)
 	_refresh_career()
 
 func _refresh_career() -> void:
@@ -1750,10 +1782,10 @@ func _refresh_career() -> void:
 	var count := 0
 	for i in range(Store.CAREER_GOALS.size()):
 		count += int(Store.career_claimed(data,i))
-	career_summary.text = tr("%d / 12 career rewards claimed") % count
-	career_page_label.text = "%s • %d/4" % [tr(["CLASSIC","RUSH & BOSSES","WORLD EATER","MASTERY"][career_page]),career_page+1]
+	career_summary.text = tr("%d / 18 career rewards claimed") % count
+	career_page_label.text = "%s • %d/6" % [tr(["CLASSIC","RUSH & BOSSES","WORLD EATER","MASTERY","COLLECTION","DAILY RUSH"][career_page]),career_page+1]
 	career_previous.disabled = career_page==0
-	career_next.disabled = career_page==3
+	career_next.disabled = career_page==5
 	for id in range(career_page*3,career_page*3+3):
 		var claimed := Store.career_claimed(data,id)
 		var ready: bool = values[id]>=Store.CAREER_GOALS[id]
@@ -1807,6 +1839,7 @@ func _refresh_records(index: int) -> void:
 		records_text.text = ("Runs: %d • Bosse: %d\nElite: %d • Stationen: %d\nExpeditionssiege: %d • Beste Masse: %d\n\nSTARTAUSRÜSTUNGEN\nSpäher: %d/3 Runs\nBastion: %d/3 Elite\nTechniker: %d/5 Stationen\n\nCLASSIC • Stufe %d • Rekordcombo %d" if german else "Runs: %d • Bosses: %d\nElites: %d • Stations: %d\nExpedition wins: %d • Best mass: %d\n\nSTARTING LOADOUTS\nScout: %d/3 runs\nBulwark: %d/3 elites\nEngineer: %d/5 stations\n\nCLASSIC • Stage %d • Best combo %d") % [profile.runs,profile.bosses,profile.elites,profile.stations,profile.expeditions,profile.best_mass,mini(3,profile.runs),mini(3,profile.elites),mini(5,profile.stations),data.hero.best_stage,data.best_combo]
 		records_text.text += "\n" + tr("Grand expedition: %d best score • %d wins") % [data.eater_grand_best,data.eater_grand_wins]
 		records_text.text += "\n" + tr("BEST %d  •  WINS %d") % [data.rush_best, data.rush_wins] + "\n" + tr("Boss Rush: %d best score • %d wins") % [data.boss_rush_best, data.boss_rush_wins]
+		records_text.text += "\n" + tr("Daily Rush: %d best score • %d rewarded days") % [data.daily_rush_lifetime_best,data.daily_rush_wins]
 		return
 	var stats: Dictionary = profile.regions[clampi(index-1,0,4)]
 	records_text.text = ("MEDAILLEN %d/4\n\nBoss besiegen: %d/1 • 1000 Münzen\nStationen erobern: %d/3 • 750 Münzen\nElite besiegen: %d/2 • 1250 Münzen\nExperten-Sieg: %d/1 • 2500 Münzen\n\nRekord normal: %d\nRekord Experte: %d" if german else "MEDALS %d/4\n\nDefeat boss: %d/1 • 1000 coins\nCapture stations: %d/3 • 750 coins\nDefeat elites: %d/2 • 1250 coins\nExpert victory: %d/1 • 2500 coins\n\nNormal best: %d\nExpert best: %d") % [Career.medal_count(stats),mini(1,int(stats.wins)),mini(3,int(stats.stations)),mini(2,int(stats.elites)),mini(1,int(stats.expert_wins)),stats.best,stats.expert_best]
@@ -1898,7 +1931,12 @@ func _open_boss_rush() -> void:
 func _open_rush() -> void:
 	_enter_rush(false)
 
-func _enter_rush(bosses: bool) -> void:
+func _open_daily_rush() -> void:
+	if is_instance_valid(daily_dialog):
+		daily_dialog.hide()
+	_enter_rush(false,true)
+
+func _enter_rush(bosses: bool,daily_challenge: bool = false) -> void:
 	rush_return_playing = playing
 	if started_once:
 		_save()
@@ -1906,7 +1944,12 @@ func _enter_rush(bosses: bool) -> void:
 	root_column.hide()
 	menu_layer.hide()
 	rush_view.boss_art = boss_icons[_world()]
-	rush_view.enter(int(data.boss_rush_best if bosses else data.rush_best), int(data.boss_rush_wins if bosses else data.rush_wins), not data.effects, bosses)
+	if daily_challenge:
+		var today := _day()
+		var same_day := int(data.daily_rush_day)==today
+		rush_view.enter(int(data.daily_rush_best) if same_day else 0,int(data.daily_rush_wins),not data.effects,false,today,today<int(data.daily_rush_day) or (same_day and data.daily_rush_claimed))
+	else:
+		rush_view.enter(int(data.boss_rush_best if bosses else data.rush_best),int(data.boss_rush_wins if bosses else data.rush_wins),not data.effects,bosses)
 
 func _close_rush() -> void:
 	if rush_return_playing:
@@ -1919,21 +1962,32 @@ func _close_rush() -> void:
 
 func _settle_rush() -> void:
 	var previous: Dictionary = data.duplicate(true)
-	var reward: Dictionary = rush_view.run.settle(data)
+	var reward: Dictionary = rush_view.run.settle(data,_day())
 	if reward.is_empty():
 		return
 	var bosses: bool = rush_view.run.boss_mode
-	if rush_view.run.won:
-		Store.weekly_record(data, 5 if bosses else 3, _day())
+	var daily_challenge: bool = rush_view.run.daily_day>=0
+	var best_key := "daily_rush_best" if daily_challenge else "boss_rush_best" if bosses else "rush_best"
+	var wins_key := "daily_rush_wins" if daily_challenge else "boss_rush_wins" if bosses else "rush_wins"
+	if rush_view.run.won and not daily_challenge:
+		Store.weekly_record(data,5 if bosses else 3,_day())
 	if not Store.save_state(data):
-		data = previous
-		rush_view.report(tr("Save failed. No reward granted."), int(data.boss_rush_best if bosses else data.rush_best), int(data.boss_rush_wins if bosses else data.rush_wins))
+		data=previous
+		rush_view.report(tr("Save failed. No reward granted."),int(data[best_key]),int(data[wins_key]))
 		return
-	dirty = false
+	dirty=false
 	var message := tr("New record saved. Try again!")
-	if reward.coins > 0:
-		message = tr("+%d coins • +200 XP • +2 chests • +2 crystals • +10 scrap • +100 pass XP") % int(reward.coins) if bosses else tr("+%d coins • +100 XP • +1 chest • +50 pass XP") % int(reward.coins)
-	rush_view.report(message, int(data.boss_rush_best if bosses else data.rush_best), int(data.boss_rush_wins if bosses else data.rush_wins))
+	if daily_challenge:
+		rush_view.challenge_claimed = int(data.daily_rush_day)==rush_view.run.daily_day and data.daily_rush_claimed
+		if int(reward.coins)>0:
+			message = tr("+%d coins • +250 XP • +2 chests • +3 crystals • +15 scrap • +150 pass XP") % int(reward.coins)
+		elif rush_view.run.daily_day!=_day():
+			message=tr("Daily challenge expired. Return to the menu for today's run.")
+		elif rush_view.challenge_claimed:
+			message=tr("Daily reward already earned. Practice or improve your record.")
+	elif reward.coins>0:
+		message=tr("+%d coins • +200 XP • +2 chests • +2 crystals • +10 scrap • +100 pass XP") % int(reward.coins) if bosses else tr("+%d coins • +100 XP • +1 chest • +50 pass XP") % int(reward.coins)
+	rush_view.report(message,int(data[best_key]),int(data[wins_key]))
 	_refresh()
 
 func _menu_resource(parent: HBoxContainer,texture: Texture2D,accent: Color) -> Label:
@@ -2001,6 +2055,7 @@ func _refresh_menu_summary() -> void:
 	menu_mode_stats[3].text = tr("%d wins • Best %s") % [data.boss_rush_wins,_short_number(int(data.boss_rush_best))]
 	var available := 0
 	var today := _day()
+	daily_rush_button.text = tr("DAILY RUSH") + " • " + tr("Reward available" if today>int(data.daily_rush_day) or (today==int(data.daily_rush_day) and not data.daily_rush_claimed) else "Practice")
 	if int(data.daily_day)==today:
 		for i in range(Store.DAILY_GOALS.size()):
 			available += int(not data.daily_claimed[i] and int(data.daily_counts[i])>=Store.DAILY_GOALS[i])
@@ -2039,6 +2094,16 @@ func _resize_menu() -> void:
 	if is_instance_valid(collection_grid):
 		collection_grid.columns = 4 if size.x>=900 else 3
 
+func _animate_menu() -> void:
+	if is_instance_valid(menu_fade):
+		menu_fade.kill()
+	menu_layer.modulate = Color.WHITE
+	if not data.effects:
+		return
+	menu_layer.modulate.a = 0.65
+	menu_fade = create_tween()
+	menu_fade.tween_property(menu_layer,"modulate:a",1.0,0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
 func _show_menu() -> void:
 	if started_once:
 		_save()
@@ -2046,6 +2111,7 @@ func _show_menu() -> void:
 	root_column.hide()
 	_refresh_menu_summary()
 	menu_layer.show()
+	_animate_menu()
 
 func _start_play() -> void:
 	menu_layer.hide()
@@ -2064,10 +2130,14 @@ func _open_collection() -> void:
 		collection_grid.remove_child(child)
 		child.queue_free()
 	var unlocked := 0
-	for id in range(36):
+	for id in range(46):
 		var is_boss := (id >= 20 and id < 25) or id == 29
 		var world := 0 if id >= 30 else (5 if id >= 25 else (id - 20 if is_boss else int(id / 4)))
-		var spec: Array = JUNK_FINAL[id - 34] if id >= 34 else (JUNK_EXTRA[id - 30] if id >= 30 else ITEMS[world][(id - 25) % 4 if id >= 25 and not is_boss else id % 4])
+		var spec: Array = ITEMS[0][0] if id>=36 else JUNK_FINAL[id - 34] if id >= 34 else (JUNK_EXTRA[id - 30] if id >= 30 else ITEMS[world][(id - 25) % 4 if id >= 25 and not is_boss else id % 4])
+		if id>=36:
+			world = 6+int((id-36)/5)
+			is_boss = (id-36)%5==4
+			spec = ITEMS[world][(id-36)%5] if not is_boss else ITEMS[world][0]
 		var count := _collection_count(id)
 		var card := VBoxContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2084,20 +2154,20 @@ func _open_collection() -> void:
 		card.add_child(picture)
 		card.add_child(_label((BOSS_NAMES[world] if is_boss else String(spec[0])) if count > 0 else "???", 14))
 		card.add_child(_label("x%d" % count if count > 0 else "Locked", 13))
-	collection_summary.text = tr("%d / 36 discovered") % unlocked
+	collection_summary.text = tr("%d / 46 discovered") % unlocked
 	_apply_collection_page()
 	_popup(collection_dialog, Vector2i(850,850))
 
 func _change_collection_page(delta: int) -> void:
-	collection_page = clampi(collection_page+delta,0,2)
+	collection_page = clampi(collection_page+delta,0,3)
 	_apply_collection_page()
 
 func _apply_collection_page() -> void:
 	for i in range(collection_grid.get_child_count()):
 		collection_grid.get_child(i).visible = int(i/COLLECTION_PAGE_SIZE)==collection_page
-	collection_page_label.text = "%d / 3" % (collection_page+1)
+	collection_page_label.text = "%d / 4" % (collection_page+1)
 	collection_previous.disabled = collection_page==0
-	collection_next.disabled = collection_page==2
+	collection_next.disabled = collection_page==3
 	var scroll := collection_grid.get_parent() as ScrollContainer
 	scroll.scroll_vertical = 0
 
@@ -2234,6 +2304,7 @@ func _confirm_prestige() -> void:
 	charge = 0
 	manual_hits = 0
 	auto_timer = 0.0
+	legacy_world_stage = -1
 	_new_board()
 	fx.celebrate(tr("PRESTIGE!"), tr("Permanent coin multiplier x%d") % (1 + int(data.prestige)), Color("#e0a6ff"))
 	_refresh()
@@ -2278,6 +2349,10 @@ func _build_icons() -> void:
 	icons.append_array(junk_art)
 	icons.append(final_art[0])
 	icons.append(final_art[1])
+	for source in EXTRA_CLASSIC.OBJECTS:
+		icons.append(Art.texture(source))
+	for source in EXTRA_CLASSIC.BOSSES:
+		boss_icons.append(Art.texture(source))
 	for source in Art.WEAPONS:
 		weapon_icons.append(Art.texture(source))
 
@@ -2289,7 +2364,7 @@ func _weapon_tier() -> int:
 	return tier
 
 func _world() -> int:
-	return 4 if int(data.stage) == legacy_world_stage else Store.world_for_stage(int(data.stage))
+	return legacy_world_id if int(data.stage) == legacy_world_stage else Store.world_for_stage(int(data.stage))
 
 func _label(text: String, font_size: int) -> Label:
 	var label := Label.new()
@@ -2343,7 +2418,7 @@ func _new_board() -> void:
 	var world := _world()
 	backdrop.color = WORLD_COLORS[world]
 	if not background_cache.has(world):
-		background_cache[world] = Art.texture(Art.WINTER_BACKGROUND if world == 5 else Art.BACKGROUNDS[world])
+		background_cache[world] = Art.texture(EXTRA_CLASSIC.BACKGROUNDS[world-6] if world>=6 else Art.WINTER_BACKGROUND if world == 5 else Art.BACKGROUNDS[world])
 	world_art.texture = background_cache[world]
 	ambient.world = world
 	ambient.queue_redraw()
@@ -2411,7 +2486,7 @@ func _toggle_drone_pause() -> void:
 func _is_explosive(i: int) -> bool:
 	if int(data.stage) % 5 == 0 and i == blocks.size() - 1:
 		return false
-	return String(item_specs[i][0]) in ["Boom barrel", "Blast crystal", "Overload core", "Fuel tank", "Nova core", "Boom ornament"]
+	return String(item_specs[i][0]) in ["Boom barrel", "Blast crystal", "Overload core", "Fuel tank", "Nova core", "Boom ornament", "Magma barrel", "Pressure tank"]
 
 func _update_block(i: int) -> void:
 	var spec: Array = item_specs[i]
@@ -2583,6 +2658,8 @@ func _collection_id(i: int) -> int:
 	var world := _world()
 	if world == 0 and not boss and int(item_specs[i][1]) >= 18:
 		return 30 + int(item_specs[i][1]) - 18
+	if world>=6:
+		return 36+(world-6)*5+(4 if boss else (i+int(data.stage))%4)
 	if world == 5:
 		return 29 if boss else 25 + (i + int(data.stage)) % 4
 	return 20 + world if boss else world * 4 + (i + int(data.stage)) % 4
@@ -2590,18 +2667,18 @@ func _collection_id(i: int) -> int:
 func _material(art_id: int) -> String:
 	if art_id in [0, 15, 16]:
 		return "wood"
-	if art_id in [4, 5, 6, 12, 14]:
+	if art_id in [4, 5, 6, 12, 14,24,29]:
 		return "crystal"
-	if art_id in [3, 13, 17]:
+	if art_id in [3, 13, 17,27,31]:
 		return "explosive"
 	return "metal"
 
 func _material_color(art_id: int) -> Color:
 	if art_id in [0, 15, 16]:
 		return Color("#f0ba79")
-	if art_id in [4, 5, 6, 12, 14]:
+	if art_id in [4, 5, 6, 12, 14,24,29]:
 		return Color("#a6edff")
-	if art_id in [3, 13, 17]:
+	if art_id in [3, 13, 17,27,31]:
 		return Color("#ff8754")
 	return Color("#adbad8")
 
@@ -2688,6 +2765,10 @@ func _toggle_effects(on: bool) -> void:
 	data.effects = on
 	fx.enabled = on
 	ambient.enabled = on
+	if not on and is_instance_valid(menu_layer):
+		if is_instance_valid(menu_fade):
+			menu_fade.kill()
+		menu_layer.modulate = Color.WHITE
 	dirty = true
 
 func _refresh() -> void:
@@ -2717,8 +2798,8 @@ func _refresh() -> void:
 	status.text = tr(WORLDS[world]).to_upper() + (" • BOSS" if int(data.stage) % 5 == 0 else "")
 	if int(data.stage) > 30:
 		var cycle := Store.circuit_number(int(data.stage))
-		var step := 1 + (int(data.stage) - 31) % 25
-		mission_label.text = tr("Circuit %d • Stage %d/25 • %d bonus coins") % [cycle, step, 5000 * cycle]
+		var step := Store.circuit_step(int(data.stage))
+		mission_label.text = tr("Circuit %d • Stage %d/%d • %d bonus coins") % [cycle,step,Store.circuit_length(int(data.stage)),5000*cycle]
 	coins_value.text = _short_number(int(data.coins))
 	stage_value.text = str(data.stage)
 	combo_value.text = "x%d" % combo

@@ -11,6 +11,8 @@ var boss_art: Texture2D
 var hit_art: Texture2D
 var reduced := false
 var boss_mode := false
+var challenge_day := -1
+var challenge_claimed := false
 var boss_lineup: Array[Texture2D] = []
 var title_label: Label
 var arena: Control
@@ -193,8 +195,10 @@ func _button(value: String, accent: Color) -> Button:
 	Art.action(button, accent)
 	return button
 
-func enter(best: int, wins: int, low_effects: bool, bosses: bool = false) -> void:
-	boss_mode = bosses
+func enter(best: int, wins: int, low_effects: bool, bosses: bool = false, day: int = -1, claimed: bool = false) -> void:
+	challenge_day = day
+	challenge_claimed = claimed
+	boss_mode = bosses and day<0
 	saved_best = best
 	saved_wins = wins
 	reduced = low_effects
@@ -216,13 +220,20 @@ func _show_intro() -> void:
 	start_button.text = tr("START 60s BOSS RUSH") if boss_mode else tr("START 45s RUSH")
 	status.text = tr("3 bosses • 60 seconds • no drones") if boss_mode else tr("3 waves • 45 seconds • no drones")
 	clock.max_value = Rules.BOSS_DURATION if boss_mode else Rules.DURATION
+	if challenge_day>=0:
+		title_label.text = tr("DAILY RUSH")
+		start_button.text = tr("START 55s DAILY RUSH")
+		status.text = tr("3 waves • 55 seconds • fixed daily layout")
+		clock.max_value = Rules.DAILY_DURATION
 	clock.value = clock.max_value
 	scoreboard.text = tr("SCORE 0")
 	feedback.text = tr("Defeat three armored bosses. Avoid traps and choose tactical upgrades.") if boss_mode else tr("Hit green targets. Avoid red traps. Crack armor twice, then hit the boss weak points.")
+	if challenge_day>=0:
+		feedback.text = tr("Daily reward already earned. Practice or improve your record.") if challenge_claimed else tr("Win once today for 2 chests, 3 crystals, 15 scrap and bonus XP.")
 	record.text = tr("BEST %d  •  WINS %d") % [saved_best,saved_wins]
 
 func _start() -> void:
-	run.start(int(Time.get_ticks_usec()), boss_mode)
+	run.start(int(Time.get_ticks_usec()), boss_mode, challenge_day)
 	announced = false
 	start_button.hide()
 	feedback.text = tr("SMASH!")
@@ -341,7 +352,7 @@ func _finish() -> void:
 	boss_picture.hide()
 	start_button.show()
 	start_button.text = tr("PLAY AGAIN")
-	status.text = tr("ALL BOSSES DEFEATED!" if boss_mode else "BOSS DEFEATED!") if run.won else tr("TIME UP!")
+	status.text = tr("DAILY CHALLENGE COMPLETE!" if challenge_day>=0 else "ALL BOSSES DEFEATED!" if boss_mode else "BOSS DEFEATED!") if run.won else tr("TIME UP!")
 	if not announced:
 		announced = true
 		round_ended.emit()
