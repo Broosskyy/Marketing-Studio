@@ -1078,7 +1078,7 @@ func _run() -> void:
 	fusion.weapon=3
 	fusion.orbit_blades=true
 	fusion.rocket_launcher=true
-	check(fusion.available_fusions()==[8,9,10],"all three weapon recipes recognized")
+	check(fusion.available_fusions()==[8,9,10,11,12],"all five weapon recipes recognized")
 	fusion.choose(0)
 	check(fusion.has_fusion(1) and not fusion.available_fusions().has(8),"ion storm acquired only once")
 	fusion.actors.clear()
@@ -1123,6 +1123,37 @@ func _run() -> void:
 	fusion.actors.clear()
 	fusion._step(0.01,Vector2.ZERO)
 	check(fusion.fusions==0 and fusion.choosing and fusion.offers.size()==3 and fusion.offers.has(8),"new run resets fusions and guarantees available evolution choice")
+	var new_fusion = load("res://core/world_eater.gd").new()
+	new_fusion.start(603,0)
+	new_fusion.weapon=3
+	new_fusion.orbit_blades=true
+	new_fusion.rocket_launcher=true
+	new_fusion.choosing=true
+	new_fusion.offers.assign([11,12,2])
+	check(new_fusion.choose(0) and new_fusion.has_fusion(8),"plasma halo unlock")
+	new_fusion.choosing=true
+	check(new_fusion.choose(1) and new_fusion.has_fusion(16) and new_fusion.fusion_count()==2,"thunder rockets unlock")
+	check(not new_fusion.available_fusions().has(11) and not new_fusion.available_fusions().has(12),"new fusions cannot repeat")
+	new_fusion.actors.clear()
+	new_fusion.rocket_cd=100
+	new_fusion.orbit_cd=0
+	new_fusion.add_actor(new_fusion.pos+Vector2(50,0),20,500,0)
+	new_fusion.add_actor(new_fusion.pos+Vector2(130,0),20,500,0)
+	new_fusion.add_actor(new_fusion.pos+Vector2(210,0),20,500,0)
+	new_fusion._aux_weapons(0.01)
+	check(is_equal_approx(new_fusion.actors[0].hp,487.4) and is_equal_approx(new_fusion.actors[1].hp,490.1) and new_fusion.actors[2].hp==500,"halo hits outer ring without stacking inner damage")
+	new_fusion.actors.clear()
+	new_fusion.rocket_cd=0
+	new_fusion.orbit_cd=100
+	for i in range(5):
+		new_fusion.add_actor(new_fusion.pos+Vector2(150+i*35,0),20,500,0)
+	new_fusion.add_actor(new_fusion.pos+Vector2(150,180),20,500,0)
+	new_fusion.add_actor(new_fusion.pos+Vector2(150,-180),20,500,0)
+	new_fusion.add_actor(new_fusion.pos+Vector2(150,220),20,500,0)
+	new_fusion._aux_weapons(0.01)
+	check(is_equal_approx(new_fusion.actors[0].hp,475.7) and is_equal_approx(new_fusion.actors[4].hp,484.7) and new_fusion.actors[7].hp==500,"thunder rockets strike three extra targets without double blast damage")
+	new_fusion.start(604)
+	check(new_fusion.fusion_count()==0,"new fusion flags reset on new run")
 	var mastery_save: Dictionary = game.Store.defaults()
 	var mastery_run = load("res://core/world_eater.gd").new()
 	mastery_run.start(501,0)
