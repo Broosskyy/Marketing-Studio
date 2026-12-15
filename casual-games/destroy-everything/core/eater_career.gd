@@ -8,7 +8,7 @@ const MEDAL_REWARDS = [1000,750,1250,2500]
 const REGION_KEYS = ["runs","wins","elites","stations","best","expert_best","expert_wins"]
 
 static func defaults() -> Dictionary:
-	return {"runs":0,"bosses":0,"elites":0,"stations":0,"expeditions":0,"best_mass":0,"regions":[region_defaults(),region_defaults(),region_defaults()]}
+	return {"runs":0,"bosses":0,"elites":0,"stations":0,"expeditions":0,"best_mass":0,"regions":[region_defaults(),region_defaults(),region_defaults(),region_defaults()]}
 
 static func region_defaults() -> Dictionary:
 	return {"runs":0,"wins":0,"elites":0,"stations":0,"best":0,"expert_best":0,"expert_wins":0}
@@ -23,7 +23,7 @@ static func clean(raw: Variant) -> Dictionary:
 			result[key] = int(clampf(float(value),0.0,float(LIMIT)))
 	var regions: Variant = raw.get("regions",[])
 	if regions is Array:
-		for i in range(mini(3,regions.size())):
+		for i in range(mini(4,regions.size())):
 			if not regions[i] is Dictionary:
 				continue
 			for key in REGION_KEYS:
@@ -33,7 +33,7 @@ static func clean(raw: Variant) -> Dictionary:
 	return result
 
 static func expert_unlocked(profile: Dictionary, region: int) -> bool:
-	return region>=0 and region<3 and int(profile.regions[region].wins)>0
+	return region>=0 and region<4 and int(profile.regions[region].wins)>0
 
 static func medal_mask(stats: Dictionary) -> int:
 	return int(int(stats.wins)>=1) | (int(int(stats.stations)>=3)<<1) | (int(int(stats.elites)>=2)<<2) | (int(int(stats.expert_wins)>=1)<<3)
@@ -47,7 +47,7 @@ static func medal_count(stats: Dictionary) -> int:
 	return count
 
 static func record_region(profile: Dictionary, region: int, summary: Dictionary) -> Dictionary:
-	if region<0 or region>=3:
+	if region<0 or region>=4:
 		return {"coins":0,"medals":[]}
 	var stats: Dictionary = profile.regions[region]
 	var before := medal_mask(stats)
