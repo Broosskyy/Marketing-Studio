@@ -131,3 +131,8 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 ## Paket 8 – Dialoghöhen
 - `_popup()` behandelt die angefragte Höhe als Obergrenze: Dialoge schrumpfen auf ihren Inhalt (Einstellungen, Tagesaufgaben, Talente, Herausforderungen). Inhalt in ScrollContainern wird mitgemessen, lange Listen bleiben groß. Der Shop behält mit seinen Reitern eine feste Höhe, damit beim Wechseln nichts springt.
 - Test: Einstellungen < volle Höhe (895 PASS).
+
+## Paket 9 – Materialien & Kettenreaktionen (V1.30, Teil 1)
+- Objekte haben ein Material nach Bildtyp: explosiv (Sprengkisten, Fässer, Tanks), elektrisch (Batterien: Blitz in die 3 nächsten Ziele), schwer (Motoren, Container: +2 Masse), zerbrechlich (Splitterbonus).
+- Von einem Materialeffekt zerstörte Objekte zählen als Kette; ab ×3 erscheint „KETTENREAKTION ×N", jedes Glied gibt 30×N Punkte. Beste Kette erscheint im Ergebnisbildschirm.
+- Tests: Materialzuordnung, Explosionskette, Blitz trifft genau 3 Ziele (899 PASS).

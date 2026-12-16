@@ -932,6 +932,32 @@ func _run() -> void:
 	view_cards._pick_mode(8)
 	check(view_cards.region_picker.selected==8 and not view_cards.mode_sheet.visible, "Picking a mode card selects it and closes the sheet")
 	view_cards._pick_mode(0)
+	var chain_run = load("res://core/world_eater.gd").new()
+	chain_run.start(4242,0)
+	chain_run.actors.clear()
+	check(chain_run.prop_material(3)==chain_run.PropMaterial.EXPLOSIVE and chain_run.prop_material(8)==chain_run.PropMaterial.ELECTRIC and chain_run.prop_material(0)==chain_run.PropMaterial.PLAIN, "Props have materials by art type")
+	for k in range(4):
+		chain_run.add_actor(Vector2(300+k*70,300),15.0,15.0,0,3)
+	chain_run.add_actor(Vector2(900,900),15.0,15.0,0,0)
+	chain_run.actors[0].hp = 0.0
+	chain_run.pos = Vector2(1500,1100)
+	for f in range(10):
+		chain_run.tick(0.05,Vector2.ZERO)
+	check(chain_run.best_chain>=3 and chain_run.chains_triggered>=1, "A row of explosive props sets off a chain reaction (best %d)" % chain_run.best_chain)
+	check(chain_run.actors.size()==1, "The far plain prop survives the chain")
+	var arc_run = load("res://core/world_eater.gd").new()
+	arc_run.start(4243,0)
+	arc_run.actors.clear()
+	arc_run.add_actor(Vector2(300,300),15.0,15.0,0,8)
+	for k in range(5):
+		arc_run.add_actor(Vector2(360+k*30,300),15.0,60.0,0,0)
+	arc_run.pos = Vector2(1500,1100)
+	arc_run.actors[0].hp = 0.0
+	arc_run.tick(0.05,Vector2.ZERO)
+	var arced := 0
+	for prop in arc_run.actors:
+		if float(prop.hp)<60.0: arced += 1
+	check(arced==3, "A battery arcs into exactly three nearby props")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")

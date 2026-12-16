@@ -766,6 +766,7 @@ func _event_sound_key(event: Dictionary) -> String:
 		"dash": return "dash"
 		"pulse": return "pulse"
 		"fusion","station","elite_defeated","carrier_caught": return "reward"
+		"chain": return "explosive"
 		"bomber": return "explosive"
 	match int(event.kind):
 		2,6,8,9: return "explosive"
@@ -1120,6 +1121,8 @@ func _process(delta: float) -> void:
 			feedback.text = say("Loot drone spotted • catch it before it flies off!","Beutedrohne entdeckt • fang sie, bevor sie abhaut!")
 		elif e.get("fx","")=="carrier_caught":
 			feedback.text = say("Loot drone caught • +700 score, repair","Beutedrohne gefangen • +700 Punkte, Reparatur")
+		elif e.get("fx","")=="chain":
+			feedback.text = say("CHAIN REACTION ×%d","KETTENREAKTION ×%d") % run.chain_length
 		elif e.get("fx","")=="carrier_escaped":
 			feedback.text = say("The loot drone escaped","Die Beutedrohne ist entkommen")
 		_remember_destruction(e)
@@ -1553,6 +1556,16 @@ func _fill_result_chips(reward: Dictionary) -> void:
 		amount.custom_minimum_size = Vector2.ZERO
 		line.add_child(amount)
 		result_chips.add_child(chip)
+	if run.best_chain>=3:
+		var chain_chip := PanelContainer.new()
+		chain_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chain_chip.add_theme_stylebox_override("panel",AtlasSkin.card(Color("#2a1d14"),Color("#ff9a3d"),14))
+		var chain_label := _label(say("Best chain ×%d","Beste Kette ×%d") % run.best_chain,20)
+		chain_label.add_theme_color_override("font_color",Color("#ffb766"))
+		chain_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		chain_label.custom_minimum_size = Vector2.ZERO
+		chain_chip.add_child(chain_label)
+		result_chips.add_child(chain_chip)
 
 # Mode sheet: big illustrated cards, grouped. region_picker stays the single source of the choice.
 const MODE_GROUPS := [[0,1,2,4,5],[8,9,7,3,6]]

@@ -100,6 +100,15 @@ static func is_overlord_sector(is_endless: bool, depth: int) -> bool:
 	return is_endless and depth%3==2
 var carrier_spawned := false
 var carriers_caught := 0
+# Materials: what a prop is made of decides what happens when it breaks.
+# Props hit by another prop's material effect are "chained"; a chain that keeps
+# going pays a growing bonus. Chains never touch bosses, vaults or buildings' hp beyond the blast.
+enum PropMaterial { PLAIN, EXPLOSIVE, ELECTRIC, HEAVY, FRAGILE }
+const CHAIN_WINDOW := 1.2
+var chain_length := 0
+var chain_time := 0.0
+var best_chain := 0
+var chains_triggered := 0
 var overlord := false
 const REGION_NAMES = ["Scrapyard","Reactor Complex","Cargo Harbor","Frost Foundry","Magma Forge"]
 var contract := 0
@@ -197,6 +206,10 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	elite_next = 28.0
 	carrier_spawned = false
 	carriers_caught = 0
+	chain_length = 0
+	chain_time = 0.0
+	best_chain = 0
+	chains_triggered = 0
 	overlord = false
 	stations.clear()
 	var station_sites: Array[Vector2] = []
@@ -625,14 +638,9 @@ func _kill(index: int) -> void:
 		destroyed += 1
 		mass += 1 if float(a.r) < 23 else 3
 		score += 20 + int(a.r)
-		# Explosive barrels push and damage nearby actors.
-		if int(a.art) == 3:
-			for other in actors:
-				var offset: Vector2 = other.p - a.p
-				if int(other.kind)!=5 and offset.length() < 140:
-					other.hp -= 30.0
-					other.v += offset.normalized() * 240
-			_event(a.p, 145, 2)
+		if bool(a.get("chained",false)):
+			_chain_link(a.p)
+		_material_effect(a)
 	else:
 		kills += 1
 		mass += 3
@@ -661,6 +669,56 @@ func _kill(index: int) -> void:
 			won = not expedition or (region==expedition_length-1 and expedition_clears==expedition_length)
 			running = false
 	_grow()
+
+static func prop_material(art: int) -> int:
+	match art % 12:
+		3, 6: return PropMaterial.EXPLOSIVE   # explosive crate / hazard barrel / fuel tank, oil barrel
+		8: return PropMaterial.ELECTRIC       # batteries
+		5, 7: return PropMaterial.HEAVY       # engines, dumpsters
+		2: return PropMaterial.FRAGILE        # soda machines, plasma cells, bollards
+	return PropMaterial.PLAIN
+
+func _material_effect(a: Dictionary) -> void:
+	match prop_material(int(a.art)):
+		PropMaterial.EXPLOSIVE:
+			# Explosives push and damage nearby actors and can set off further props.
+			var reach := 140.0 if int(a.art)%12==3 else 105.0
+			for other in actors:
+				var offset: Vector2 = other.p - a.p
+				if int(other.kind)!=5 and offset.length() < reach:
+					other.hp -= 30.0 if int(a.art)%12==3 else 22.0
+					other.v += offset.normalized() * 240
+					if int(other.kind)==0:
+						other["chained"] = true
+			_event(a.p, reach+5.0, 2)
+		PropMaterial.ELECTRIC:
+			# Batteries arc into up to three nearby props or enemies.
+			var targets: Array = []
+			for other in actors:
+				if int(other.kind) in [0,1] and Vector2(other.p).distance_to(a.p) < 230.0:
+					targets.append(other)
+			targets.sort_custom(func(x, y): return Vector2(x.p).distance_squared_to(a.p) < Vector2(y.p).distance_squared_to(a.p))
+			for other in targets.slice(0,3):
+				other.hp -= 26.0
+				if int(other.kind)==0:
+					other["chained"] = true
+				_event(other.p,22.0,8,a.p)
+		PropMaterial.HEAVY:
+			mass += 2
+			score += 40
+		PropMaterial.FRAGILE:
+			score += 15
+			_event(a.p,60.0,1)
+
+func _chain_link(at: Vector2) -> void:
+	chain_length = chain_length+1 if chain_time>0.0 else 2
+	chain_time = CHAIN_WINDOW
+	if chain_length==3:
+		chains_triggered += 1
+	best_chain = maxi(best_chain,chain_length)
+	score += 30*chain_length
+	if chain_length>=3 and events.size()<38:
+		_event(at,80.0,5,Vector2.ZERO,"chain")
 
 func _grow() -> void:
 	radius = maxf(radius if endless else 0.0,minf(_radius_cap(),25.0+sqrt(float(mass))*4.2))
@@ -1315,6 +1373,9 @@ func _step(dt: float, direction: Vector2) -> void:
 			continue
 		a.p = (Vector2(a.p) + Vector2(a.v) * dt).clamp(Vector2(25,25),map_size - Vector2(25,25))
 		a.v = Vector2(a.v).move_toward(Vector2.ZERO, 330.0 * dt)
+	chain_time = maxf(0.0,chain_time-dt)
+	if chain_time<=0.0:
+		chain_length = 0
 	_tick_shots(dt)
 	for i in range(actors.size()-1,-1,-1):
 		if float(actors[i].hp) <= 0:
