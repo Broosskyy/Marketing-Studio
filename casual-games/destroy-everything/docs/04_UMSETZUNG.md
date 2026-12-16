@@ -321,3 +321,7 @@ Beim automatischen Durchspielen gefunden:
 - Neue Tests: jede Belohnung (Wochenmission, Wochenbonus, Anmeldebonus, Karriereziel, Kit-Meisterschaft, Pass-Stufe, Belohnungszentrale) zahlt bei einem zweiten Tipp nichts mehr aus. Geldbörse (Münzen, Kristalle, Schrott, Truhen, XP, Kerne, Pass-XP) bleibt beim zweiten Aufruf exakt gleich. Ergebnis: alle sicher, kein Fehler gefunden.
 - Ausgabe-Fuzz: 3000 zufällige Käufe/Verbesserungen/Schmieden/Zerlegen/Truhen auf 30 zufälligen kleinen Geldbörsen, keine Währung wird je negativ (189 echte Ausgaben im Lauf).
 - Werkstatt-Kauf nimmt den Kauf jetzt zurück, wenn das Speichern scheitert (wie alle anderen Käufe schon).
+
+## Paket 39 – Play-Store-Anforderung Ziel-API 36
+- Google Play verlangt für neue Apps seit 31.08.2026 Ziel-API 36 (Android 16). Godot 4.8 nutzt standardmäßig 36; jetzt fest im Export-Preset (`gradle_build/target_sdk="36"`, `min_sdk="24"`) und per Test abgesichert.
+- CI installiert SDK 36 + Build-Tools 36.1.0 (vorher 35, Gradle hat 36 stillschweigend nachgeladen) und prüft am gebauten APK per `aapt2 dump badging`, dass `targetSdkVersion:'36'` drinsteht. Lauf 6a59dec: bestanden.
