@@ -20,8 +20,11 @@ var english_words: Dictionary = {}
 var lang_hits: Dictionary = {}
 
 func _initialize():
-	lang_mode = "lang" in OS.get_cmdline_user_args()
-	if lang_mode:
+	lang_mode = "lang" in OS.get_cmdline_user_args() or "lang_en" in OS.get_cmdline_user_args()
+	if "lang_en" in OS.get_cmdline_user_args():
+		cases.append(["en",1])
+		_collect_german_words()
+	elif lang_mode:
 		cases.append(["de",1])
 		_collect_english_words()
 	else:
@@ -49,8 +52,25 @@ func _collect_english_words():
 	for keep in ["world","eater","destroy","everything","destroyer","rush","online","boss","bosse","standard","phantom","frost","magma","combo","shop","level","prestige","pass","classic","english","deutsch","beta","expert","hardcore","kits","start"]:
 		english_words.erase(keep)
 
+# Reverse check for English screens: words only found in German translations.
+func _collect_german_words():
+	var Localization = load("res://ui/localization.gd")
+	var en_words := {}
+	var de_list: Array = []
+	var regex := RegEx.create_from_string("[A-Za-zÄÖÜäöüß]{4,}")
+	for key in Localization.GERMAN.keys():
+		for m in regex.search_all(str(key)):
+			en_words[m.get_string().to_lower()] = true
+		for m in regex.search_all(str(Localization.GERMAN[key])):
+			de_list.append(m.get_string().to_lower())
+	for w in de_list:
+		if not en_words.has(w):
+			english_words[w] = true
+	for keep in ["kits","start","standard","phantom","frost","magma"]:
+		english_words.erase(keep)
+
 func _scan_language(label: String):
-	var regex := RegEx.create_from_string("[A-Za-z]{4,}")
+	var regex := RegEx.create_from_string("[A-Za-zÄÖÜäöüß]{4,}")
 	for node in game.find_children("*","Control",true,false):
 		var c := node as Control
 		if not c.is_visible_in_tree():
