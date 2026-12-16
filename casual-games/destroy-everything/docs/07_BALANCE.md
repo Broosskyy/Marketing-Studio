@@ -34,3 +34,17 @@ Bewertung: Standard bleibt zugänglich (Casual-Kern). Gefahrenstufen bilden eine
 - Tests: „first-arena expedition loss pays no more than a region win", „expedition loss after half the arenas pays half way to the cap", „finished expedition pays the full cap".
 - **Survival** genauso: Niederlage zahlt `lerp(10 000, 40 000, besiegte Bosse / 3)` Münzen (EP 350 → 1 200). Vorher brachte ein Tod nach einem Boss bereits ~40 000. Test: „survival loss after one boss pays a third of the way to the cap".
 - Zwischen den Arenen zeigt der Nachschub-Bildschirm jetzt den exakten Münzwert einer Extraktion („Jetzt extrahieren: 26 000 Münzen"); Vorschau und Auszahlung nutzen dieselbe Funktion `coin_payout()`.
+
+## Fortschrittstempo (Kostensumme aus dem Code, Stand 16.12.)
+| Senke | Münzen | Schrott | Kerne |
+|---|---|---|---|
+| Werkstatt 4 × Stufe 10 (`1500·1,6^L`) | 1,09 Mio | – | – |
+| Ausrüstung 3 Slots × 5 Seltenheiten × Rang 10 | 3,21 Mio | 4 050 | – |
+| Mythisch herstellen 3 × | 75 000 | 360 | 18 |
+| Sockel 3 × Stufe 50 (Endspiel) | 15,3 Mio | 59 625 | 1 014 |
+
+Einnahmen: Region ~10–12 k Münzen + ~11 Schrott (8 + Truhen-Duplikate), Expedition 30–50 k + 20–40.
+- Nach 10 Runden (~100 k) sind alle vier Werkstatt-Linien auf Stufe 5 erreichbar → spürbarer Fortschritt in der ersten Stunde.
+- Ausrüstung komplett: Schrott ist die Grenze (~370 Regionsrunden bzw. ~130 Expeditionen).
+- Sockel bis 50 sind bewusst eine lange Endspiel-Senke; Sockel 10 auf allen drei Slots kosten ~2 900 Schrott (~100 Expeditionen).
+- Kein Kauf beschleunigt Schrott, Kerne oder Sockel (kein Pay-to-win). Nach der Beta mit echten Spielzeiten nachjustieren.
