@@ -132,6 +132,7 @@ var expedition_wins := 0
 var grand_best := 0
 var grand_wins := 0
 var hunt_best := 0
+var hero_state: Dictionary = {}
 var hunt_wins := 0
 var survival_best := 0
 var survival_wins := 0
@@ -1044,6 +1045,8 @@ func _start() -> void:
 			run.apply_danger(danger_level,career)
 	run.apply_loadout(loadout_picker.selected,career)
 	run.apply_workshop(workshop_levels)
+	if hero_state is Dictionary and not hero_state.is_empty():
+		run.apply_gear(hero_state)
 	workshop_button.hide()
 	double_button.hide()
 	field.show()

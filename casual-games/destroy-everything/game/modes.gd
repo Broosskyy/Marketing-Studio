@@ -47,6 +47,7 @@ func _open_eater() -> void:
 	eater_view.grand_best = int(data.eater_grand_best)
 	eater_view.grand_wins = int(data.eater_grand_wins)
 	eater_view.hunt_best = int(data.eater_hunt_best)
+	eater_view.hero_state = data.hero
 	eater_view.hunt_wins = int(data.eater_hunt_wins)
 	eater_view.survival_best = int(data.survival_best)
 	eater_view.survival_wins = int(data.survival_wins)
@@ -84,6 +85,7 @@ func _settle_eater() -> void:
 	eater_view.grand_best = int(data.eater_grand_best)
 	eater_view.grand_wins = int(data.eater_grand_wins)
 	eater_view.hunt_best = int(data.eater_hunt_best)
+	eater_view.hero_state = data.hero
 	eater_view.hunt_wins = int(data.eater_hunt_wins)
 	eater_view.survival_best = int(data.survival_best)
 	eater_view.survival_wins = int(data.survival_wins)

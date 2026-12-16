@@ -196,6 +196,12 @@ const WORKSHOP_NAMES = ["Weapon core • +5% damage", "Servo motors • +3% spee
 const WORKSHOP_NAMES_DE = ["Waffenkern • +5% Schaden", "Servomotoren • +3% Tempo", "Reaktorkern • +8 Startenergie", "Bergungsscanner • +6% Münzen"]
 const WORKSHOP_MAX = 10
 var coin_bonus := 0.0
+# Equipment in World Eater: weapon adds damage, armor reduces damage taken, amulet adds coins.
+const GEAR_DAMAGE_PER_POINT := 0.2
+const GEAR_GUARD_CAP := 0.25
+const GEAR_COIN_CAP := 0.60
+var gear_applied := false
+var gear_guard := 0.0
 var workshop_applied := false
 var actors: Array[Dictionary] = []
 var events: Array[Dictionary] = []
@@ -229,6 +235,8 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	revive_available = true
 	revive_offer = false
 	coin_bonus = 0.0
+	gear_applied = false
+	gear_guard = 0.0
 	workshop_applied = false
 	expert = false
 	danger = 0
@@ -528,7 +536,7 @@ func advance_expedition(choice: int) -> bool:
 	if not expedition or not expedition_pending or running or settled or hp<=0 or (stage()>=expedition_length-1 and not endless) or choice<0 or choice>2:
 		return false
 	# Carry the entire earned build to the next arena. Reset local threats and mission clocks.
-	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions,"pulse_evolved":pulse_evolved,"dash_evolved":dash_evolved}
+	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions,"pulse_evolved":pulse_evolved,"dash_evolved":dash_evolved,"coin_bonus":coin_bonus,"gear_guard":gear_guard,"ability":ability,"second_wind":second_wind_used,"danger":danger,"expert":expert}
 	var seed_value := rng.randi()
 	var was_endless := endless
 	var was_hunt := boss_hunt
@@ -582,6 +590,12 @@ func advance_expedition(choice: int) -> bool:
 	pulse_evolved = bool(carry.pulse_evolved)
 	dash_evolved = bool(carry.dash_evolved)
 	next_upgrade = int(carry.next_upgrade)
+	coin_bonus = float(carry.coin_bonus)
+	gear_guard = float(carry.gear_guard)
+	gear_applied = true
+	workshop_applied = true
+	ability = int(carry.ability)
+	second_wind_used = bool(carry.second_wind)
 	if was_adventure:
 		match String(node.kind):
 			"fight":
@@ -911,8 +925,7 @@ func _ability_guard(hp_before: float) -> void:
 		if ability==6 and phase_left>0.0:
 			hp = hp_before
 			return
-		if ability==2:
-			hp = hp_before-loss*0.85
+		hp = hp_before-loss*(1.0-gear_guard)*(0.85 if ability==2 else 1.0)
 	if ability==0 and not second_wind_used and hp>0.0 and hp<25.0:
 		second_wind_used = true
 		hp = minf(100.0,hp+35.0)
@@ -1709,6 +1722,16 @@ func apply_workshop(levels: Array) -> void:
 	speed *= 1.0+0.03*float(lv[1])
 	energy = mini(100,energy+8*lv[2])
 	coin_bonus = 0.06*float(lv[3])
+
+func apply_gear(hero: Dictionary) -> bool:
+	if not running or elapsed>0.0 or gear_applied or endless_daily:
+		return false
+	gear_applied = true
+	var sets := Hero.set_bonuses(hero)
+	damage += GEAR_DAMAGE_PER_POINT*float(Hero.bonus(hero,0)+int(sets.damage))
+	gear_guard = minf(GEAR_GUARD_CAP,0.003*float(Hero.bonus(hero,1)+int(sets.special)))
+	coin_bonus += minf(GEAR_COIN_CAP,0.01*float(Hero.bonus(hero,2)+int(sets.coins)))
+	return true
 
 func cancel() -> void:
 	expedition_pending = false

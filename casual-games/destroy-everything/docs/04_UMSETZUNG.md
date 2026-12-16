@@ -187,3 +187,10 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Schutzfähigkeiten wirken einheitlich: Der Schaden eines Simulationsschritts wird am Ende des Schritts verrechnet (`_ability_guard`), egal aus welcher Quelle.
 - Nicht in Täglich Endlos. Anzeige auf der Heldenkarte (gesperrt mit Vorschau, freigeschaltet in Gold).
 - Tests: 945 PASS.
+
+## Paket 18 – Ausrüstung wirkt in World Eater + Kernsockel (V1.40)
+- **Fund:** Ausrüstung wirkte bisher nur im Classic-Modus. Jetzt auch in World Eater (`apply_gear`): Waffe +0,2 Schaden je Bonuspunkt, Panzerung −0,3 % Schaden je Punkt (max. 25 %), Amulett +1 % Münzen je Punkt (max. 60 %); Set-Boni zählen mit. Nicht in Täglich Endlos. Rüstungs- und Münzbonus (auch der Werkstatt-Münzbonus) sowie Fähigkeit bleiben über Abenteuer-/Expeditionsetappen erhalten.
+- **Kernsockel** (Endspiel-Verbraucher): je Ausrüstungsplatz 50 Stufen; Kosten Stufe L: 4000·(L+1) Münzen, 30+15·L Schrott, 1+⌊L/4⌋ Bosskerne. Je 2 Stufen +1 Bonus auf den Platz (wirkt in Classic und World Eater). Karte oben in der Schmiede.
+- Shop-Kopfzeile zeigt Bosskerne; Mythisch-Kostentext nennt die 6 Bosskerne.
+- Alte Spielstände: `sockets` startet bei [0,0,0].
+- Tests: 955 PASS.

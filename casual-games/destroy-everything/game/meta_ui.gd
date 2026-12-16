@@ -695,7 +695,7 @@ func _populate_inventory() -> void:
 				craft.add_theme_font_size_override("font_size",18)
 				craft.disabled = chest_revealing or not Hero.can_craft(data,slot)
 				Art.action(craft,Color("#ff7596"))
-				column.add_child(_label("Legendary Lv 5 • 25k coins • 120 scrap • 15 crystals",15))
+				column.add_child(_label("Legendary Lv 5 • 25k coins • 120 scrap • 15 crystals • 6 boss cores",15))
 				column.add_child(craft)
 			if owned:
 				var cost: Dictionary = Hero.upgrade_cost(data.hero, slot, tier)
@@ -805,6 +805,18 @@ func _buy_materials(id: int) -> void:
 	_refresh()
 
 
+func _socket_up(slot: int) -> void:
+	var previous: Dictionary = data.duplicate(true)
+	if not Hero.socket_up(data,slot):
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_build_shop_cards()
+	_refresh()
+
+
 func _salvage_item(slot: int, tier: int) -> void:
 	var previous: Dictionary = data.duplicate(true)
 	if Hero.salvage(data.hero,slot,tier)<=0:
@@ -845,7 +857,7 @@ func _build_shop_cards() -> void:
 	for child in shop_rows.get_children():
 		shop_rows.remove_child(child)
 		child.queue_free()
-	shop_wallet.text = tr("%s coins • %s scrap • %s crystals") % [_short_number(int(data.coins)),_short_number(int(data.hero.scrap)),_short_number(int(data.hero.crystals))]
+	shop_wallet.text = tr("%s coins • %s scrap • %s crystals") % [_short_number(int(data.coins)),_short_number(int(data.hero.scrap)),_short_number(int(data.hero.crystals))] + " • " + tr("%s boss cores") % _short_number(int(data.hero.get("cores",0)))
 	for i in range(shop_tabs.size()):
 		shop_tabs[i].text = tr(["MATERIALS","FORGE","PREVIEW"][i])
 		Art.action(shop_tabs[i],Color("#e6bc69") if shop_page==i else Color("#7092b3"))
@@ -871,6 +883,21 @@ func _build_shop_cards() -> void:
 		return
 	if shop_page==1:
 		shop_rows.add_child(_label(tr("Craft the next rarity. Keep your previous gear."),18))
+		var socket_card := PanelContainer.new()
+		socket_card.add_theme_stylebox_override("panel",Art.panel(Color("#21183a"),Color("#ff9a5c"),12,2))
+		shop_rows.add_child(socket_card)
+		var socket_col := VBoxContainer.new()
+		socket_card.add_child(socket_col)
+		var socket_level := Hero.socket_level(data.hero,shop_forge_slot)
+		socket_col.add_child(_label(tr("CORE SOCKET • %s • Lv %d/%d • +%d bonus") % [tr(Hero.SLOTS[shop_forge_slot]),socket_level,Hero.SOCKET_MAX,Hero.socket_bonus(data.hero,shop_forge_slot)],19))
+		var socket_cost := Hero.socket_cost(data.hero,shop_forge_slot)
+		if not socket_cost.is_empty():
+			socket_col.add_child(_label(tr("%d coins • %d scrap • %d boss cores (you have %d)") % [socket_cost.coins,socket_cost.scrap,socket_cost.cores,int(data.hero.get("cores",0))],15))
+		var socket_button := _button(tr("MAXED") if socket_cost.is_empty() else tr("REINFORCE SOCKET"),_socket_up.bind(shop_forge_slot))
+		socket_button.custom_minimum_size.y = 52
+		socket_button.disabled = socket_cost.is_empty() or int(data.coins)<int(socket_cost.get("coins",0)) or int(data.hero.scrap)<int(socket_cost.get("scrap",0)) or int(data.hero.get("cores",0))<int(socket_cost.get("cores",0))
+		Art.action(socket_button,Color("#ff9a5c"))
+		socket_col.add_child(socket_button)
 		var slots := HBoxContainer.new()
 		shop_rows.add_child(slots)
 		for slot in range(3):

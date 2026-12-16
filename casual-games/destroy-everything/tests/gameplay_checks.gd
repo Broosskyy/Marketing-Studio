@@ -1136,6 +1136,39 @@ func _run() -> void:
 	ab.apply_loadout(1,ab_profile)
 	ab.dash()
 	check(ab.dash_cd<3.5*0.71, "Quickstep shortens the dash cooldown")
+	var gear_hero: Dictionary = HeroT.defaults()
+	gear_hero.owned = [16,16,16]
+	gear_hero.gear = [4,4,4]
+	for gslot in range(3):
+		gear_hero.ranks[HeroT.item_index(gslot,4)] = 10
+	var geared = load("res://core/world_eater.gd").new()
+	geared.start(81,0)
+	var plain_damage: float = geared.damage
+	check(geared.apply_gear(gear_hero) and not geared.apply_gear(gear_hero), "Gear applies once per run")
+	check(geared.damage>plain_damage+10.0 and geared.gear_guard>0.1 and geared.gear_guard<=0.25 and geared.coin_bonus>0.3, "Mythic gear adds damage, armor and coins in World Eater")
+	geared.hp = 70.0
+	geared._ability_guard(100.0)
+	check(geared.hp>70.0+30.0*0.1, "Armor reduces damage taken")
+	var geared_daily = load("res://core/world_eater.gd").new()
+	geared_daily.start_endless(0,20001)
+	check(not geared_daily.apply_gear(gear_hero), "Daily Endless ignores gear")
+	var carry_run = load("res://core/world_eater.gd").new()
+	carry_run.start_adventure(5)
+	carry_run.apply_gear(gear_hero)
+	var carried_guard: float = carry_run.gear_guard
+	carry_run.expedition_pending = true
+	carry_run.running = false
+	carry_run.advance_expedition(0)
+	check(is_equal_approx(carry_run.gear_guard,carried_guard) and carry_run.coin_bonus>0.3, "Armor and coin bonus carry into the next stage")
+	var sock_save: Dictionary = load("res://core/progress_store.gd").defaults()
+	sock_save.coins = 20000
+	sock_save.hero.scrap = 100
+	check(not HeroT.socket_up(sock_save,0), "Socket needs a boss core")
+	HeroT.add_cores(sock_save.hero,2)
+	check(HeroT.socket_up(sock_save,0) and HeroT.socket_up(sock_save,0) and HeroT.socket_bonus(sock_save.hero,0)==1, "Two socket levels add +1 bonus")
+	check(HeroT.socket_level(sock_save.hero,0)==2 and int(sock_save.hero.scrap)==100-30-45 and int(sock_save.hero.cores)==0 and int(sock_save.coins)==20000-4000-8000, "Socket costs coins, scrap and cores exactly")
+	check(HeroT.socket_cost(sock_save.hero,0).cores==1 and HeroT.socket_cost({"sockets":[49,0,0]},0).cores==13 and HeroT.socket_cost({"sockets":[50,0,0]},0).is_empty(), "Socket cost rises and stops at 50")
+	check(HeroT.clean({"sockets":[99,-1,"x"]}).sockets==[50,0,0] and HeroT.clean({}).sockets==[0,0,0], "Sockets are sanitized; old saves start at zero")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")
@@ -1881,7 +1914,7 @@ func _run() -> void:
 	check(game.Hero.clean(workshop_save.hero).owned[0]==15,"crafted gear persists")
 	game.data=workshop_save
 	game._select_shop_page(1)
-	check(game.shop_rows.get_child_count()==6,"forge shows four recipes and slot picker")
+	check(game.shop_rows.get_child_count()==7,"forge shows socket card, four recipes and slot picker")
 	game._select_shop_page(2)
 	check(game.shop_rows.get_child_count()==6 and not game.Hero.commerce_enabled(),"purchase preview remains disabled")
 	game._select_shop_page(0)

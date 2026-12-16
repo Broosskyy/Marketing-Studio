@@ -18,7 +18,7 @@ const CATALOG = [
 ]
 
 static func defaults() -> Dictionary:
-	return {"xp":0,"chests":0,"opened":0,"gear":[-1,-1,-1],"owned":[0,0,0],"best_stage":1,"ranked_score":0,"scrap":0,"crystals":0,"talents":[0,0,0],"pity":[0,0],"cores":0,"ranks":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+	return {"xp":0,"chests":0,"opened":0,"gear":[-1,-1,-1],"owned":[0,0,0],"best_stage":1,"ranked_score":0,"scrap":0,"crystals":0,"talents":[0,0,0],"pity":[0,0],"cores":0,"sockets":[0,0,0],"ranks":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
 
 static func clean(raw: Variant) -> Dictionary:
 	var result := defaults()
@@ -52,6 +52,11 @@ static func clean(raw: Variant) -> Dictionary:
 				var rank: Variant = ranks[index]
 				if (rank is int or rank is float) and is_finite(float(rank)):
 					result.ranks[index] = int(clampf(float(rank), 1.0, float(MAX_RANK)))
+	var sockets: Variant = raw.get("sockets", [])
+	if sockets is Array and sockets.size() == 3:
+		for i in range(3):
+			if (sockets[i] is int or sockets[i] is float) and is_finite(float(sockets[i])):
+				result.sockets[i] = clampi(int(sockets[i]), 0, SOCKET_MAX)
 	var pity: Variant = raw.get("pity", [])
 	if pity is Array and pity.size() == 2:
 		for i in range(2):
@@ -122,7 +127,36 @@ static func set_bonuses(hero: Dictionary) -> Dictionary:
 
 static func bonus(hero: Dictionary, slot: int) -> int:
 	var tier := int(hero.gear[slot])
-	return item_bonus(hero, slot, tier) if tier >= 0 else 0
+	return (item_bonus(hero, slot, tier) if tier >= 0 else 0) + socket_bonus(hero, slot)
+
+# Core sockets: the long-term sink. Each slot has a socket with 50 levels of rising cost
+# (coins, scrap, boss cores). Every 2 levels add +1 to that slot's bonus.
+const SOCKET_MAX := 50
+
+static func socket_level(hero: Dictionary, slot: int) -> int:
+	return int(hero.get("sockets",[0,0,0])[slot]) if slot>=0 and slot<3 else 0
+
+static func socket_bonus(hero: Dictionary, slot: int) -> int:
+	return int(socket_level(hero,slot)/2)
+
+static func socket_cost(hero: Dictionary, slot: int) -> Dictionary:
+	var level := socket_level(hero,slot)
+	if slot<0 or slot>=3 or level>=SOCKET_MAX:
+		return {}
+	return {"coins":4000*(level+1),"scrap":30+15*level,"cores":1+int(level/4)}
+
+static func socket_up(data: Dictionary, slot: int) -> bool:
+	var hero: Dictionary = data.hero
+	var cost := socket_cost(hero,slot)
+	if cost.is_empty() or int(data.coins)<int(cost.coins) or int(hero.scrap)<int(cost.scrap) or int(hero.get("cores",0))<int(cost.cores):
+		return false
+	data.coins -= int(cost.coins)
+	hero.scrap -= int(cost.scrap)
+	hero.cores = int(hero.cores)-int(cost.cores)
+	if not hero.has("sockets"):
+		hero["sockets"] = [0,0,0]
+	hero.sockets[slot] = int(hero.sockets[slot])+1
+	return true
 
 static func earn(hero: Dictionary, xp: int, chest: bool = false) -> void:
 	hero.xp = mini(LIMIT, int(hero.xp) + maxi(0,xp))
