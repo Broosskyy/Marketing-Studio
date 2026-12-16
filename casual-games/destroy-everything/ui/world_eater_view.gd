@@ -224,7 +224,7 @@ func _ready() -> void:
 	region_picker.add_item("Scrapyard")
 	region_picker.add_item("Reactor Complex")
 	region_picker.add_item("Cargo Harbor")
-	region_picker.add_item("Expedition • 3 arenas")
+	region_picker.add_item("Adventure • world map")
 	region_picker.add_item("Frost Foundry")
 	region_picker.add_item("Magma Forge")
 	region_picker.add_item("Grand Expedition • 5 arenas")
@@ -750,8 +750,8 @@ func _preview_region(index: int) -> void:
 	if index not in [3,6,7,8,9,10]:
 		contract_label.text += "\n"+_station_name()+" • "+_station_reward()
 	if index==3:
-		contract_label.text = say("Expedition: three bosses, one evolving build.","Expedition: drei Bosse, ein wachsender Build.")
-		stats.text = say("EXPEDITION BEST %d • WINS %d","EXPEDITIONSREKORD %d • SIEGE %d") % [expedition_best,expedition_wins]
+		contract_label.text = say("Adventure: four stages on a branching map. After each boss pick battle, elite, rest, forge or treasure.","Abenteuer: vier Etappen auf einer verzweigten Karte. Nach jedem Boss Kampf, Elite, Rast, Schmiede oder Schatz wählen.")
+		stats.text = say("ADVENTURE BEST %d • WINS %d","ABENTEUERREKORD %d • SIEGE %d") % [expedition_best,expedition_wins]
 	elif index==6:
 		contract_label.text = say("Grand Expedition: five bosses, four supply drops. Extract after each sector.","Großexpedition: fünf Bosse, vier Nachschubstopps. Nach jedem Sektor extrahieren.")
 		stats.text = say("GRAND BEST %d • WINS %d","GROSSREKORD %d • SIEGE %d") % [grand_best,grand_wins]
@@ -1031,8 +1031,10 @@ func _start() -> void:
 		run.start_endless(0,today())
 	elif region_picker.selected==10:
 		run.start_boss_hunt(int(Time.get_ticks_usec()))
-	elif region_picker.selected in [3,6]:
-		run.start_expedition(int(Time.get_ticks_usec()),region_picker.selected==6)
+	elif region_picker.selected==3:
+		run.start_adventure(int(Time.get_ticks_usec()))
+	elif region_picker.selected==6:
+		run.start_expedition(int(Time.get_ticks_usec()),true)
 	else:
 		run.start(int(Time.get_ticks_usec()),_selected_region(region_picker.selected))
 	if expert_toggle.button_pressed:
@@ -1348,7 +1350,7 @@ func _refresh() -> void:
 		status.text = say("WAVE %d/6 • ","WELLE %d/6 • ") % run.survival_wave+status.text
 		stats.text = say("BOSSES %d/3   %s","BOSSE %d/3   %s") % [run.survival_bosses,stats.text]
 	if run.expedition:
-		status.text = (say("SECTOR %d   ","SEKTOR %d   ") % (run.endless_depth+1) if run.endless else say("SECTOR %d/%d • ","SEKTOR %d/%d • ") % [run.region+1,run.expedition_length])+status.text
+		status.text = (say("SECTOR %d   ","SEKTOR %d   ") % (run.endless_depth+1) if run.endless else say("SECTOR %d/%d • ","SEKTOR %d/%d • ") % [run.stage()+1,run.expedition_length])+status.text
 	if run.event_left>0:
 		contract_label.text = (say("METEOR STORM","METEORITENSTURM") if run.event_type==0 else say("GOLD RUSH","GOLDRAUSCH"))+" %ds" % ceili(run.event_left)+" • "+contract_label.text
 	stats.visible = stats.text!="" or not run.running
@@ -1371,7 +1373,8 @@ func _show_choices() -> void:
 	var german_names := ["Plasma-Fächer • 3 Ziele","Kettenblitz • springt zwischen Zielen","Schwere Munition • +12 Schaden","Reparatur • +40 LP","Turbo • +Tempo","Impuls sofort laden","Orbit-Klingen • Nahbereich","Raketen • Flächenschaden","FUSION: Ionensturm\n4 Ziele • 3 Blitzsprünge","FUSION: Belagerungsraketen\nGrößere Explosionen • Gebäudebonus","FUSION: Klingenzyklon\nSchnellere Klingen • größerer Radius","FUSION: Plasma-Halo\nZusätzlicher Schadensring","FUSION: Donnerraketen\nBis zu 3 Ziele außerhalb der Explosion","FUSION: Orbitalsalve\nRaketen erzeugen zweite Druckwelle","Impulsreaktor • 5s • 115 Schaden • größerer Radius","Sprintmodul • 2,5s Abklingzeit"]
 	var english_names := ["Plasma spread • 3 targets","Chain lightning • jumps between targets","Heavy rounds • +12 damage","Repair • +40 HP","Turbo • faster movement","Recharge pulse now","Orbit blades • close range","Rockets • splash damage","FUSION: Ion storm\n4 targets • 3 chain jumps","FUSION: Siege rockets\nLarger blasts • structure bonus","FUSION: Blade cyclone\nFaster blades • wider radius","FUSION: Plasma halo\nExtra outer damage ring","FUSION: Thunder rockets\nUp to 3 targets outside the blast","FUSION: Orbital salvo\nRockets trigger a second shockwave","Pulse reactor • 5s • 115 damage • larger radius","Dash module • 2.5s cooldown"]
 	var icons := ["plasma","lightning","critical","repair","exhaust","pulse","orbit","rocket","lightning","rocket","orbit","plasma","lightning","shockwave","pulse","exhaust"]
-	choice_buttons[2].show()
+	for shown in choice_buttons:
+		shown.show()
 	for i in range(3):
 		var id: int = run.offers[i]
 		choice_buttons[i].text = german_names[id] if german else english_names[id]
@@ -1404,7 +1407,8 @@ func _show_revive() -> void:
 func _resume_after_revive() -> void:
 	field.modulate = Color.WHITE
 	choice_box.hide()
-	choice_buttons[2].show()
+	for shown in choice_buttons:
+		shown.show()
 	if run.running:
 		pulse_button.show()
 		dash_button.show()
@@ -1477,6 +1481,37 @@ func _choose(index: int) -> void:
 	_refresh()
 	set_process(true)
 
+const NODE_COLORS := {"fight":"#65bdf4","elite":"#e2556a","rest":"#3fd174","forge":"#e9bf65","treasure":"#bf98f0"}
+
+func _node_text(node: Dictionary) -> String:
+	var kinds := {"fight":say("BATTLE • +15 HP, +20 speed","KAMPF • +15 LP, +20 Tempo"),"elite":say("ELITE • harder, +1200, +10 dmg","ELITE • härter, +1200, +10 Schaden"),"rest":say("REST • +50 HP","RAST • +50 LP"),"forge":say("FORGE • +16 damage","SCHMIEDE • +16 Schaden"),"treasure":say("TREASURE • +900, energy","SCHATZ • +900, Energie")}
+	var region_name: String = say(Rules.REGION_NAMES[int(node.region)],["Schrottplatz","Reaktorkomplex","Frachthafen","Frostgießerei","Magmaschmiede"][int(node.region)])
+	return "%s\n%s" % [kinds[String(node.kind)],region_name]
+
+func _adventure_route_text() -> String:
+	var marks := {"fight":"K","elite":"E","rest":"R","forge":"S","treasure":"$"} if german else {"fight":"B","elite":"E","rest":"R","forge":"F","treasure":"$"}
+	var lines: Array[String] = []
+	for r in range(run.adventure_map.size()):
+		var parts: Array[String] = []
+		for c in range((run.adventure_map[r] as Array).size()):
+			var mark: String = marks[String(run.adventure_map[r][c].kind)]
+			parts.append("[%s]" % mark if r==run.adventure_row and c==run.adventure_col else (" %s " % mark if r>run.adventure_row else " · "))
+		lines.append(" ".join(parts))
+	lines.reverse()
+	lines.append(say("B battle • E elite • R rest • F forge • $ treasure","K Kampf • E Elite • R Rast • S Schmiede • $ Schatz"))
+	return "\n".join(lines)
+
+func _show_adventure_choices() -> void:
+	var options: Array[int] = run.adventure_options()
+	choice_heading.text = say("CHOOSE YOUR ROUTE • STAGE %d/%d","ROUTE WÄHLEN • ETAPPE %d/%d") % [run.adventure_row+2,run.expedition_length]
+	for i in range(3):
+		choice_buttons[i].visible = i<options.size()
+		if i<options.size():
+			var node: Dictionary = run.adventure_map[run.adventure_row+1][options[i]]
+			choice_buttons[i].text = _node_text(node)
+			Art.action(choice_buttons[i],Color(NODE_COLORS[String(node.kind)]))
+	feedback.text = _adventure_route_text()
+
 func _finish() -> void:
 	set_process(false)
 	_music("menu")
@@ -1500,6 +1535,7 @@ func _finish() -> void:
 		choice_heading.text = say("SECTOR %d CLEARED • SUPPLY DROP","SEKTOR %d GESCHAFFT • NACHSCHUB") % (run.region+1)
 		var options := [say("REPAIR • +40 HP","REPARATUR • +40 LP"),say("HEAVY AMMO • +12 damage","SCHWERE MUNITION • +12 Schaden"),say("TURBO • +38 speed","TURBO • +38 Tempo")]
 		for i in range(3):
+			choice_buttons[i].show()
 			choice_buttons[i].text = options[i]
 			choice_buttons[i].icon = null
 			Art.action(choice_buttons[i],Color("#bf98f0"))
@@ -1509,6 +1545,8 @@ func _finish() -> void:
 		feedback.text = say("Choose supplies and continue, or secure your loot now.","Nachschub wählen und weiterkämpfen oder Beute jetzt sichern.")
 		if run.endless:
 			feedback.text = say("Next sector: bigger map, stronger enemies, you grow too. Or bank your loot."," Nächster Sektor: größere Karte, stärkere Gegner, du wächst mit. Oder Beute sichern.").strip_edges()
+		if run.adventure:
+			_show_adventure_choices()
 		if run.expedition_length==5:
 			feedback.text += say(" • Extraction: %d crystals / %d scrap"," • Extraktion: %d Kristalle / %d Schrott") % [run.expedition_clears,run.expedition_clears*5]
 		return
@@ -1624,7 +1662,7 @@ func _mode_info(index: int) -> Array:
 		0: return [boss_art,say("Scrapyard","Schrottplatz"),say("Boss: Iron Colossus","Boss: Eisenkoloss")]
 		1: return [reactor_art,say("Reactor Complex","Reaktorkomplex"),say("Boss: Reactor Sentinel","Boss: Reaktorwächter")]
 		2: return [harbor_art,say("Cargo Harbor","Frachthafen"),say("Boss: Harbor Leviathan","Boss: Hafenleviathan")]
-		3: return [form_art[0] if not form_art.is_empty() else player_art,say("Expedition","Expedition"),say("3 arenas in a row • best %d","3 Arenen am Stück • Rekord %d") % expedition_best]
+		3: return [form_art[0] if not form_art.is_empty() else player_art,say("Adventure","Abenteuer"),say("Pick your route • 4 stages • best %d","Route wählen • 4 Etappen • Rekord %d") % expedition_best]
 		4: return [frost_warden_art,say("Frost Foundry","Frostgießerei"),say("Boss: Frost Warden","Boss: Frostwächter")]
 		5: return [magma_boss_art,say("Magma Forge","Magmaschmiede"),say("Boss: Magma Titan","Boss: Magmatitan")]
 		6: return [form_art[2] if form_art.size()>2 else player_art,say("Grand Expedition","Großexpedition"),say("5 arenas • best %d","5 Arenen • Rekord %d") % grand_best]

@@ -153,3 +153,10 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Hardcore: keine Wiederbelebung, Gegner/Boss ×1,25 HP, mehr Gegner, Belohnung ×1,6. Albtraum: ×1,6 HP, noch mehr Gegner, schnellere Bossangriffe, Belohnung ×2,0.
 - Umschalter erscheint unter dem Experten-Schalter. Neue Karrierefelder `hardcore_wins`/`nightmare_wins`; alte Spielstände bekommen sie über `clean()` mit 0.
 - Tests: Freischaltung, keine Wiederbelebung, alte Spielstände, Gegnerstärke (913 PASS).
+
+## Paket 13 – Abenteuer mit Weltkarte (V1.30, ersetzt Expedition)
+- Modus 3 heißt jetzt „Abenteuer": 4 Etappen auf einer verzweigten Karte (Startknoten, dann 3/3/2 Knoten). Nach jedem Boss wählt man einen erreichbaren Knoten: Kampf (+15 LP, +20 Tempo), Elite (härter, +1200, +10 Schaden), Rast (+50 LP), Schmiede (+16 Schaden), Schatz (+900, Energie).
+- Jede Reihe hat mindestens Rast oder Schmiede; Regionen steigen mit der Etappe. Karte ist pro Seed deterministisch.
+- Rekorde und Belohnungen nutzen weiter `eater_expedition_*` – alte Spielstände bleiben gültig.
+- `stage()` ersetzt die Annahme „Region = Etappe" in Sieg/Weiter-Logik.
+- Tests: Kartenregeln, Determinismus, Routenwahl, Ablehnung unerreichbarer Knoten, UI-Fluss (919 PASS).

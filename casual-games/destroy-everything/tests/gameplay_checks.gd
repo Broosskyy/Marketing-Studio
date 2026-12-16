@@ -787,7 +787,7 @@ func _run() -> void:
 	game.eater_view._finish()
 	check(game.eater_view.choice_box.visible and not game.eater_view.result_sent, "expedition intermission UI shows without reward settlement")
 	game.eater_view._choose(1)
-	check(game.eater_view.run.region==1 and game.eater_view.field.visible and game.eater_view.run.running, "expedition UI advances into next arena")
+	check(game.eater_view.run.adventure and game.eater_view.run.adventure_row==1 and game.eater_view.run.region>=1 and game.eater_view.field.visible and game.eater_view.run.running, "Adventure UI advances into the chosen arena")
 	game.eater_view._leave()
 	var harbor_run = load("res://core/world_eater.gd").new()
 	harbor_run.start(140,2)
@@ -1014,6 +1014,32 @@ func _run() -> void:
 	nm.apply_danger(2,danger_profile)
 	nm.add_actor(Vector2(50,50),30.0,100.0,1,0)
 	check(is_equal_approx(float(nm.actors[-1].max_hp),100.0*1.4*1.6), "Nightmare enemies are tougher than Expert")
+	var amap: Array = load("res://core/world_eater.gd").build_adventure_map(31)
+	var amap_ok: bool = amap.size()==4 and (amap[0] as Array).size()==1
+	for r in range(1,amap.size()):
+		var has_help := false
+		for node in amap[r]:
+			has_help = has_help or node.kind in ["rest","forge"]
+			amap_ok = amap_ok and int(node.region)>=r and int(node.region)<=4
+		amap_ok = amap_ok and has_help
+	check(amap_ok, "Adventure map: 4 rows, rising regions, a rest or forge in every row")
+	check(str(amap)==str(load("res://core/world_eater.gd").build_adventure_map(31)), "Adventure map is deterministic per seed")
+	var adv = load("res://core/world_eater.gd").new()
+	adv.start_adventure(31)
+	check(adv.adventure and adv.expedition_length==4 and adv.adventure_options().size()>=2, "Adventure starts with at least two route choices")
+	adv.expedition_pending = true
+	adv.running = false
+	adv.hp = 40.0
+	var adv_pick: int = adv.adventure_options()[0]
+	var adv_node: Dictionary = adv.adventure_map[1][adv_pick]
+	check(adv.advance_expedition(0) and adv.adventure and adv.adventure_row==1 and adv.region==int(adv_node.region) and adv.adventure_col==adv_pick, "Choosing a route moves to that node and its arena")
+	check(adv.stage()==1 and not adv.advance_expedition(0), "Cannot advance twice without clearing the boss")
+	adv.expedition_pending = true
+	adv.running = false
+	adv.adventure_row = 2
+	adv.adventure_col = 0
+	var last_options: Array = adv.adventure_options()
+	check(last_options.size()<=2 and not adv.advance_expedition(2), "A route choice outside the reachable nodes is refused")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")

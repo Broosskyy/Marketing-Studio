@@ -18,6 +18,14 @@ const BOSS_TIME_CONTRACT = 38.0
 # Boss Hunt: all five bosses in a row, each arena opens straight into its boss.
 const BOSS_HUNT_TIME = 6.0
 var boss_hunt := false
+# Adventure: a small branching world map. Row r holds 1-3 nodes; from column c you may go to
+# columns c-1..c+1 of the next row. Each node is an arena (region) plus a stop effect.
+const ADVENTURE_ROWS := 4
+const NODE_KINDS := ["fight","elite","rest","forge","treasure"]
+var adventure := false
+var adventure_map: Array = []
+var adventure_row := 0
+var adventure_col := 0
 const SURVIVAL_LIMIT = 180.0
 const SURVIVAL_BOSS_TIMES = [45.0,90.0,135.0]
 var survival := false
@@ -195,6 +203,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	survival_bosses = 0
 	expedition = false
 	boss_hunt = false
+	adventure = false
 	expedition_pending = false
 	expedition_clears = 0
 	expedition_length = 3
@@ -416,6 +425,59 @@ func _survival_tick() -> void:
 		boss_recover=0.0
 		boss_spawned=true
 
+static func build_adventure_map(seed_value: int) -> Array:
+	var map_rng := RandomNumberGenerator.new()
+	map_rng.seed = seed_value
+	var rows: Array = [[{"region":0,"kind":"fight"}]]
+	for r in range(1,ADVENTURE_ROWS):
+		var row: Array = []
+		var count := 3 if r<ADVENTURE_ROWS-1 else 2
+		for c in range(count):
+			var region_id := mini(4,r+map_rng.randi_range(0,1))
+			var kind := "fight"
+			var roll := map_rng.randf()
+			if roll<0.25: kind = "elite"
+			elif roll<0.45: kind = "rest"
+			elif roll<0.65: kind = "forge"
+			elif roll<0.80: kind = "treasure"
+			row.append({"region":region_id,"kind":kind})
+		# Every row offers at least one way to heal or power up.
+		var helpful := false
+		for node in row:
+			helpful = helpful or node.kind in ["rest","forge"]
+		if not helpful:
+			row[map_rng.randi_range(0,row.size()-1)].kind = "rest"
+		rows.append(row)
+	return rows
+
+func start_adventure(seed_value: int) -> void:
+	start_expedition(seed_value,false)
+	expedition_length = ADVENTURE_ROWS
+	adventure = true
+	adventure_map = build_adventure_map(seed_value)
+	adventure_row = 0
+	adventure_col = 0
+
+# Columns of the next row the player can reach from the current node.
+func adventure_options() -> Array[int]:
+	var result: Array[int] = []
+	if not adventure or adventure_row+1>=adventure_map.size():
+		return result
+	var next_row: Array = adventure_map[adventure_row+1]
+	if (adventure_map[adventure_row] as Array).size()==1:
+		for c in range(next_row.size()):
+			result.append(c)
+		return result
+	var from := float(adventure_col)*float(next_row.size()-1)/maxf(1.0,float((adventure_map[adventure_row] as Array).size()-1))
+	for c in range(next_row.size()):
+		if absf(float(c)-from)<=1.01:
+			result.append(c)
+	return result
+
+# Position in a multi-arena run: the map row in Adventure, otherwise the region.
+func stage() -> int:
+	return adventure_row if adventure else region
+
 func start_boss_hunt(seed_value: int) -> void:
 	start_expedition(seed_value,true)
 	boss_hunt = true
@@ -444,21 +506,35 @@ static func endless_threat(depth: int) -> float:
 	return 1.0+0.55*float(depth)+0.09*float(depth*depth)
 
 func advance_expedition(choice: int) -> bool:
-	if not expedition or not expedition_pending or running or settled or hp<=0 or (region>=expedition_length-1 and not endless) or choice<0 or choice>2:
+	if not expedition or not expedition_pending or running or settled or hp<=0 or (stage()>=expedition_length-1 and not endless) or choice<0 or choice>2:
 		return false
 	# Carry the entire earned build to the next arena. Reset local threats and mission clocks.
 	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions,"pulse_evolved":pulse_evolved,"dash_evolved":dash_evolved}
 	var seed_value := rng.randi()
 	var was_endless := endless
 	var was_hunt := boss_hunt
+	var was_adventure := adventure
+	var node: Dictionary = {}
+	if was_adventure:
+		var options := adventure_options()
+		if choice>=options.size():
+			return false
+		node = adventure_map[adventure_row+1][options[choice]]
+		node["col"] = options[choice]
+	var adventure_state := [adventure_map,adventure_row]
 	var was_daily := endless_daily
 	var depth := endless_depth+1
-	var next_region := depth%5 if was_endless else region+1
+	var next_region := depth%5 if was_endless else int(node.region) if was_adventure else region+1
 	pending_scale = endless_scale(depth) if was_endless else 1.0
 	start(seed_value,next_region)
 	pending_scale = 1.0
 	expedition = true
 	boss_hunt = was_hunt
+	if was_adventure:
+		adventure = true
+		adventure_map = adventure_state[0]
+		adventure_row = int(adventure_state[1])+1
+		adventure_col = int(node.col)
 	if was_endless:
 		endless = true
 		endless_daily = was_daily
@@ -487,10 +563,28 @@ func advance_expedition(choice: int) -> bool:
 	pulse_evolved = bool(carry.pulse_evolved)
 	dash_evolved = bool(carry.dash_evolved)
 	next_upgrade = int(carry.next_upgrade)
-	match choice:
-		0: hp = minf(100.0,hp+40.0)
-		1: damage += 12.0
-		2: speed += 38.0
+	if was_adventure:
+		match String(node.kind):
+			"fight":
+				hp = minf(100.0,hp+15.0)
+				speed += 20.0
+			"elite":
+				# Harder arena, bigger payout: elites come early and the stop pays up front.
+				damage += 10.0
+				score += 1200
+				elite_next = 8.0
+				threat = 1.25
+			"rest": hp = minf(100.0,hp+50.0)
+			"forge": damage += 16.0
+			"treasure":
+				score += 900
+				energy = mini(100,energy+40)
+				hp = minf(100.0,hp+10.0)
+	else:
+		match choice:
+			0: hp = minf(100.0,hp+40.0)
+			1: damage += 12.0
+			2: speed += 38.0
 	if endless:
 		# Sector evolution: bigger frame, more power, so growth stays visible forever.
 		damage *= 1.12
@@ -705,8 +799,8 @@ func _kill(index: int) -> void:
 				return
 			if expedition:
 				expedition_clears += 1
-				expedition_pending = (endless or region<expedition_length-1) and hp>0
-			won = not expedition or (region==expedition_length-1 and expedition_clears==expedition_length)
+				expedition_pending = (endless or stage()<expedition_length-1) and hp>0
+			won = not expedition or (stage()==expedition_length-1 and expedition_clears==expedition_length)
 			running = false
 	_grow()
 
