@@ -2426,7 +2426,7 @@ func _responsive_layout() -> void:
 	stats.add_theme_font_size_override("font_size",15 if compact else 18)
 	contract_label.add_theme_font_size_override("font_size",15 if compact else 19)
 	feedback.add_theme_font_size_override("font_size",16 if compact else 19)
-	field.custom_minimum_size.y = 140 if compact else 170
+	field.custom_minimum_size.y = 110 if compact else 170
 	kit_picture.custom_minimum_size = Vector2(48,48) if compact else Vector2(70,68)
 	kit_description.add_theme_font_size_override("font_size",14 if compact else 16)
 	for b in choice_buttons:

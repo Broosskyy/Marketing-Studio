@@ -115,6 +115,21 @@ func _process(_d):
 	n += 1
 	if n<8:
 		return false
+	if n==8:
+		# Self-test: a deliberately too-wide label must be reported, otherwise the window
+		# metrics are not real (e.g. headless) and a clean result would mean nothing.
+		var probe := Label.new()
+		probe.text = "LAYOUT SELFTEST " + "W".repeat(200)
+		game.add_child(probe)
+		var before := problems
+		_scan("selftest")
+		var caught := problems>before
+		problems = before
+		probe.queue_free()
+		print("LAYOUT selftest %s (viewport %s)" % ["ok" if caught else "FAILED",root.get_visible_rect().size])
+		if not caught:
+			problems += 1
+		return false
 	if wait>0:
 		wait -= 1
 		return false

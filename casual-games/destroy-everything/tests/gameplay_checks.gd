@@ -2040,7 +2040,7 @@ func _run() -> void:
 	check(game.inventory_set_card.visible,"equipment sets expand on demand")
 	game.eater_view.size=Vector2(1280,700)
 	game.eater_view._responsive_layout()
-	check(not game.eater_view.layout_choices.vertical and game.eater_view.field.custom_minimum_size.y==140,"world eater compact landscape layout")
+	check(not game.eater_view.layout_choices.vertical and game.eater_view.field.custom_minimum_size.y==110,"world eater compact landscape layout")
 	game.rush_view.size=Vector2(1280,700)
 	game.rush_view._responsive_layout()
 	check(not game.rush_view.layout_choices.vertical and game.rush_view.arena.custom_minimum_size.y==180,"rush compact landscape layout")

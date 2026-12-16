@@ -503,6 +503,9 @@ func _start_play() -> void:
 	menu_layer.hide()
 	root_column.show()
 	playing = true
+	# The board fits itself by measuring, which only works while it is visible.
+	if has_method("_resize_board"):
+		call("_resize_board")
 	if not started_once:
 		started_once = true
 		_apply_offline_reward()

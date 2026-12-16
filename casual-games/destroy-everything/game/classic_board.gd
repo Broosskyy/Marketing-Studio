@@ -57,30 +57,63 @@ func _confirm_prestige() -> void:
 	_refresh()
 
 
+var board_fit_pass := 0
+
 func _resize_board() -> void:
 	_resize_menu()
 	if is_instance_valid(board) and is_instance_valid(classic_abilities):
-		var wide := size.x>=1000 and size.x>size.y*1.1
-		# Narrow screens (large interface) wrap the upgrade buttons, so they need the compact rows too.
-		var compact := size.y<760 or (size.x<560 and size.y<960)
-		classic_body.vertical = not wide
-		classic_upgrades.vertical = wide
-		classic_abilities.vertical = wide
-		action_panel.custom_minimum_size.x = 280 if wide else 0
-		action_panel.size_flags_horizontal = Control.SIZE_SHRINK_END if wide else Control.SIZE_EXPAND_FILL
-		bulk_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL if wide else Control.SIZE_SHRINK_END
-		board.columns = 5 if wide else 4
-		root_column.add_theme_constant_override("separation",4 if compact else 7)
-		for tile in blocks:
-			tile.custom_minimum_size.y = 44 if compact else 58 if size.y<980 else 72
-		for value in stat_values:
-			value.add_theme_font_size_override("font_size",20 if size.x<560 else 25)
-		var narrow := size.x<560
-		for button in [power_button,auto_button,blast_button,focus_button]:
-			button.custom_minimum_size.y = (44 if wide else 50) if compact else 62
-			button.add_theme_font_size_override("font_size",17 if narrow else 18 if compact else 22)
-			# Long German labels wrap instead of pushing the board past the screen edge.
-			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# Measure instead of guessing by aspect ratio: start roomy and tighten step by step
+		# until the board fits (4:3 tablets, foldables, large interface on small phones).
+		board_fit_pass += 1
+		_layout_board(0)
+		_fit_board(board_fit_pass)
+
+
+# Container minimum sizes settle a frame later, so each step is measured after layout.
+func _fit_board(pass_id: int) -> void:
+	if not is_inside_tree():
+		return
+	for level in range(1,4):
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if pass_id!=board_fit_pass or not is_instance_valid(root_column) or not root_column.is_visible_in_tree():
+			return
+		var outer := root_column.get_parent() as Control
+		if outer==null or outer.size.y<=size.y+1.0:
+			return
+		_layout_board(level)
+
+
+# level 0 = roomy, 1 = compact, 2 = tight (five columns, slimmer rows, smaller margins),
+# 3 = tight without the informational last-gain line
+func _layout_board(level: int) -> void:
+	var wide := size.x>=1000 and size.x>size.y*1.1
+	var compact := level>=1 or size.y<760
+	var tight := level>=2
+	var narrow := size.x<560
+	reward_summary.visible = level<3
+	classic_body.vertical = not wide
+	classic_upgrades.vertical = wide
+	classic_abilities.vertical = wide
+	action_panel.custom_minimum_size.x = 280 if wide else 0
+	action_panel.size_flags_horizontal = Control.SIZE_SHRINK_END if wide else Control.SIZE_EXPAND_FILL
+	bulk_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL if wide else Control.SIZE_SHRINK_END
+	# Five columns save a whole row of height when space is tight.
+	board.columns = 5 if wide or tight else 4
+	root_column.add_theme_constant_override("separation",4 if compact else 7)
+	var outer := root_column.get_parent() as MarginContainer
+	if outer!=null:
+		for side in ["left","right","top","bottom"]:
+			outer.add_theme_constant_override("margin_"+side,8 if tight else 14)
+	for tile in blocks:
+		tile.custom_minimum_size.y = (40 if tight else 44) if compact else 58 if size.y<980 else 72
+	for value in stat_values:
+		value.add_theme_font_size_override("font_size",20 if narrow or tight else 25)
+	for button in [power_button,auto_button,blast_button,focus_button]:
+		button.custom_minimum_size.y = (44 if wide or tight else 50) if compact else 62
+		button.add_theme_font_size_override("font_size",17 if narrow else 18 if compact else 22)
+		# Long German labels wrap instead of pushing the board past the screen edge.
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 func _build_icons() -> void:
