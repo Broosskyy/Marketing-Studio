@@ -1340,6 +1340,9 @@ func _run() -> void:
 	var nav_size: int = game.menu_navigation_buttons[4].get_theme_font_size("font_size")
 	check(nav_size<22 and (nav_font.get_string_size("ZERSTÖRER-PASS • 12",HORIZONTAL_ALIGNMENT_LEFT,-1,nav_size).x<=200-80 or nav_size==15), "Long menu labels shrink instead of being cut off")
 	game._refresh_menu_summary()
+	game._change_language(1)
+	check(game.settings_dialog.title.begins_with("Einstellungen"), "Settings title follows a language switch")
+	game._change_language(0)
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
 	var spawn_safe := true

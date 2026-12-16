@@ -315,6 +315,9 @@ func _change_language(index: int) -> void:
 	dirty = true
 	for i in range(blocks.size()):
 		_update_block(i)
+	# Composite titles are not auto-translated; rebuild the one that is open right now.
+	if is_instance_valid(settings_dialog):
+		settings_dialog.title = tr("Settings") + " • V" + preload("res://core/build_info.gd").VERSION
 	_refresh()
 	_save()
 
