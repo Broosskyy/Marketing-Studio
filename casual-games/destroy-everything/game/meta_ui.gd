@@ -1345,16 +1345,16 @@ func _apply_collection_page() -> void:
 func _apply_offline_reward() -> void:
 	var now := int(Time.get_unix_time_from_system())
 	var amount: int = Store.offline_reward(data, now)
-	var previous_coins := int(data.coins)
+	var previous_coins := int(data.classic_coins)
 	var previous_time := int(data.last_seen)
 	data.last_seen = maxi(now, previous_time)
-	_credit(amount)
+	_credit_classic(amount)
 	if Store.save_state(data):
 		dirty = false
 		if amount > 0:
-			fx.celebrate(tr("WELCOME BACK!"), tr("+%d coins from drones") % (int(data.coins) - previous_coins), Color("#8ee7bb"))
+			fx.celebrate(tr("WELCOME BACK!"), tr("+%d coins from drones") % (int(data.classic_coins) - previous_coins), Color("#8ee7bb"))
 	else:
-		data.coins = previous_coins
+		data.classic_coins = previous_coins
 		data.last_seen = previous_time
 		dirty = true
 		hint.text = tr("Save unavailable; offline reward not claimed.")

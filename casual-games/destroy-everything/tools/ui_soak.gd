@@ -15,6 +15,8 @@ var frames := 0
 var problems: Array[String] = []
 var log_lines: Array[String] = []
 var rng := RandomNumberGenerator.new()
+var extra_i := 0
+var extra_modes := ["rush","boss_rush","daily_rush"]
 
 func _initialize():
 	var args := OS.get_cmdline_user_args()
@@ -41,7 +43,7 @@ func _process(_d):
 				mode_i = 0
 				round += 1
 				if round>=rounds:
-					_report(); quit(); return false
+					state = "rush"; extra_i = 0; return false
 			_close_dialogs()
 			game._open_eater()
 			v.region_picker.select(modes[mode_i])
@@ -72,6 +74,47 @@ func _process(_d):
 			if frames>6000:
 				problems.append("mode %d: run did not end" % modes[mode_i])
 				state = "next"
+		"rush":
+			if extra_i>=extra_modes.size():
+				state = "classic"; frames = 0; return false
+			_close_dialogs()
+			match extra_modes[extra_i]:
+				"rush": game._open_rush()
+				"boss_rush": game._open_boss_rush()
+				"daily_rush": game._open_daily_rush()
+			game.rush_view._start()
+			frames = 0
+			state = "rush_play"
+		"rush_play":
+			var rv = game.rush_view
+			frames += 1
+			if rv.run.choosing:
+				rv._choose(rng.randi_range(0,2))
+			elif rv.run.running:
+				if rng.randf()<0.8 and rv.run.target>=0:
+					rv._tap(rv.run.target)
+				rv._process(0.1)
+			else:
+				log_lines.append("%-10s won %-5s score %d" % [extra_modes[extra_i], str(rv.run.won), rv.run.score])
+				extra_i += 1
+				state = "rush"
+			if frames>4000:
+				problems.append(extra_modes[extra_i]+": did not end")
+				extra_i += 1
+				state = "rush"
+		"classic":
+			if frames==0:
+				_close_dialogs()
+				if is_instance_valid(game.rush_view): game.rush_view.hide()
+				game._start_play()
+			frames += 1
+			for k in range(5):
+				game._hit(rng.randi_range(0,game.hp.size()-1), false)
+			if frames%20==0 and game.has_method("_process"):
+				game._process(0.1)
+			if frames>=400:
+				log_lines.append("classic    stage %d coins %d" % [int(game.data.stage), int(game.data.coins)])
+				_report(); quit()
 		"next":
 			var r = v.run
 			log_lines.append("mode %2d won %-5s score %7d arenas %d t %.0f" % [modes[mode_i], str(r.won), r.score, r.expedition_clears if r.expedition else 0, r.elapsed])

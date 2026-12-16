@@ -128,6 +128,8 @@ func _ready() -> void:
 	combo_column.add_child(combo_header)
 	combo_column.move_child(combo_header, 0)
 	combo_header.add_child(_badge_picture(badge_art[2], 18))
+	# Inside an HBox a wrapping label gets no width and stacks one letter per line.
+	(combo_caption as Label).autowrap_mode = TextServer.AUTOWRAP_OFF
 	combo_header.add_child(combo_caption)
 	prestige_value = _stat(hud, "PRESTIGE", Color("#d3afff"))
 	info_panel = PanelContainer.new()
@@ -715,7 +717,7 @@ func _refresh() -> void:
 		var cycle := Store.circuit_number(int(data.stage))
 		var step := Store.circuit_step(int(data.stage))
 		mission_label.text = tr("Circuit %d • Stage %d/%d • %d bonus coins") % [cycle,step,Store.circuit_length(int(data.stage)),5000*cycle]
-	coins_value.text = _short_number(int(data.coins))
+	coins_value.text = _short_number(int(data.classic_coins))
 	stage_value.text = str(data.stage)
 	combo_value.text = "x%d" % combo
 	prestige_value.text = "x%d" % (1 + int(data.prestige))

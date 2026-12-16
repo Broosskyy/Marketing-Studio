@@ -745,6 +745,12 @@ func _credit(amount: int) -> void:
 	dirty = true
 
 
+# Classic wallet: per-object rewards, stage bonuses, weak points and drones. Spent on Classic upgrades.
+func _credit_classic(amount: int) -> void:
+	data.classic_coins = mini(Store.MAX_COINS, int(data.classic_coins) + amount)
+	dirty = true
+
+
 func _power_cost() -> int:
 	return 25 * int(data.power) * int(data.power)
 

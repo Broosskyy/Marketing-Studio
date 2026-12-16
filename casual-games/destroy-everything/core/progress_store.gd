@@ -15,7 +15,7 @@ const SAVE_VERSION = 1
 const FUTURE = "user://progress.future.json"
 
 static func defaults() -> Dictionary:
-	return {"version": SAVE_VERSION, "coins": 0, "power": 1, "auto": 0, "stage": 1,
+	return {"version": SAVE_VERSION, "coins": 0, "classic_coins": 0, "power": 1, "auto": 0, "stage": 1,
 		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "daily_rush_day":-1, "daily_rush_claimed":false, "daily_rush_best":0, "daily_rush_lifetime_best":0, "daily_rush_wins":0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_workshop": [0,0,0,0], "eater_endless_best": 0, "eater_endless_score": 0, "eater_daily_day": 0, "eater_daily_best": 0, "eater_daily_score": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "eater_hunt_best":0, "eater_hunt_wins":0, "survival_best":0,"survival_wins":0,"survival_boss_best":0,"effects": true, "sound": true, "music": true, "vibration": true,
 		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0, "login": Login.defaults(), "tips_seen":0}
 
@@ -41,6 +41,10 @@ static func _read(path: String) -> Dictionary:
 			if is_finite(float(value)):
 				data[key] = int(clampf(float(value), 0.0, float(MAX_COINS)))
 	data.survival_boss_best=clampi(int(data.survival_boss_best),0,3)
+	# Classic has its own wallet (idle loop with exponential numbers). Saves from before the split
+	# start it with a copy of their coins, so nobody loses Classic progress or meta coins.
+	var classic_value: Variant = parsed.get("classic_coins", parsed.get("coins", 0))
+	data.classic_coins = int(clampf(float(classic_value), 0.0, float(MAX_COINS))) if (classic_value is int or classic_value is float) and is_finite(float(classic_value)) else 0
 	var workshop: Variant = parsed.get("eater_workshop", [])
 	data.eater_workshop = [0,0,0,0]
 	if workshop is Array:
@@ -204,7 +208,7 @@ static func offline_reward(data: Dictionary, now: int) -> int:
 static func upgrade_quote(data: Dictionary, drone: bool, requested: int) -> Dictionary:
 	var level := int(data.auto if drone else data.power)
 	var cap := 100 if drone else 200
-	var budget := maxi(0, int(data.coins))
+	var budget := maxi(0, int(data.classic_coins))
 	var limit := cap - level if requested == 0 else mini(cap - level, maxi(0, requested))
 	var count := 0
 	var cost := 0
@@ -220,7 +224,7 @@ static func upgrade_quote(data: Dictionary, drone: bool, requested: int) -> Dict
 static func buy_upgrades(data: Dictionary, drone: bool, requested: int) -> Dictionary:
 	var quote := upgrade_quote(data, drone, requested)
 	if int(quote.count) > 0:
-		data.coins -= int(quote.cost)
+		data.classic_coins -= int(quote.cost)
 		var key := "auto" if drone else "power"
 		data[key] = int(data[key]) + int(quote.count)
 	return quote
@@ -235,7 +239,7 @@ static func prestige_reset(data: Dictionary) -> bool:
 	data.stage = 1
 	data.power = 1
 	data.auto = 0
-	data.coins = 0
+	data.classic_coins = 0
 	data.board_state = {}
 	return true
 

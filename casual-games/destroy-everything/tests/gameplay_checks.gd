@@ -68,9 +68,10 @@ func _run() -> void:
 	var old_scrap: int = game.data.hero.scrap
 	var old_chests: int = game.data.hero.chests
 	var old_circuit_coins: int = game.data.coins
+	var old_circuit_classic: int = game.data.classic_coins
 	game.remaining = 0
 	game._finish_board()
-	check(game.data.stage == 56 and game._world() == 4 and game.data.hero.crystals == old_crystals + 3 and game.data.hero.scrap == old_scrap + 10 and game.data.hero.chests == old_chests + 2 and game.data.coins == old_circuit_coins + 7750, "circuit clear grants bonus once and advances")
+	check(game.data.stage == 56 and game._world() == 4 and game.data.hero.crystals == old_crystals + 3 and game.data.hero.scrap == old_scrap + 10 and game.data.hero.chests == old_chests + 2 and game.data.coins == old_circuit_coins + 5000 and game.data.classic_coins == old_circuit_classic + 2750, "circuit clear grants bonus once and advances (circuit coins to the shared wallet, stage bonus to Classic)")
 	game._finish_board()
 	check(game.data.hero.crystals == old_crystals + 3, "circuit reward cannot repeat on fresh board")
 	game.data = game.Store.defaults()
@@ -91,11 +92,11 @@ func _run() -> void:
 	game.menu_layer.hide()
 	game.root_column.show()
 	check(game._weapon_tier() == 0, "starting weapon")
-	game.data.coins = 100000
+	game.data.classic_coins = 100000
 	game.data.power = 2
 	var cost: int = game._power_cost()
 	game._upgrade_power()
-	check(game.data.power == 3 and game._weapon_tier() == 1 and game.data.coins == 100000 - cost, "weapon unlock and purchase cost")
+	check(game.data.power == 3 and game._weapon_tier() == 1 and game.data.classic_coins == 100000 - cost, "weapon unlock and purchase cost")
 	game.data.power = 20
 	game.data.broken = 24
 	var coins: int = game.data.coins
@@ -112,21 +113,21 @@ func _run() -> void:
 	var old_hp: int = game.hp[0]
 	game._hit(0, true)
 	check(game.charge == 0 and game.hp[0] < old_hp, "automatic attack does not charge blast")
-	game.data.coins = 0
+	game.data.classic_coins = 0
 	var old_power: int = game.data.power
 	game._upgrade_power()
 	check(game.data.power == old_power, "unaffordable upgrade rejected")
 	var bulk_save: Dictionary = game.Store.defaults()
-	bulk_save.coins = 350
+	bulk_save.classic_coins = 350
 	var bulk_quote: Dictionary = game.Store.upgrade_quote(bulk_save, false, 10)
 	check(bulk_quote.count == 3 and bulk_quote.cost == 350 and bulk_save.power == 1, "bulk quote is exact and nonmutating")
 	var purchase: Dictionary = game.Store.buy_upgrades(bulk_save, false, 10)
-	check(purchase.count == 3 and bulk_save.power == 4 and bulk_save.coins == 0, "bulk purchase spends exact affordable amount")
+	check(purchase.count == 3 and bulk_save.power == 4 and bulk_save.classic_coins == 0, "bulk purchase spends exact affordable amount")
 	check(game.Store.buy_upgrades(bulk_save, false, 0).count == 0, "bulk max cannot overspend")
 	bulk_save.auto = 99
-	bulk_save.coins = 2000000
+	bulk_save.classic_coins = 2000000
 	purchase = game.Store.buy_upgrades(bulk_save, true, 0)
-	check(purchase.count == 1 and bulk_save.auto == 100 and bulk_save.coins == 1000000, "drone max respects cap")
+	check(purchase.count == 1 and bulk_save.auto == 100 and bulk_save.classic_coins == 1000000, "drone max respects cap")
 	game._cycle_bulk_mode()
 	check(game.bulk_mode == 10 and game.bulk_button.text == "x10", "bulk UI selects ten")
 	game._cycle_bulk_mode()
@@ -161,9 +162,10 @@ func _run() -> void:
 	sample.broken = 500
 	sample.best_combo = 40
 	sample.coins = 1234
+	sample.classic_coins = 4321
 	sample.power = 12
 	check(game.Store.prestige_reset(sample), "eligible prestige accepted")
-	check(sample.stage == 1 and sample.power == 1 and sample.coins == 0 and sample.auto == 0 and sample.prestige == 2, "prestige reset and permanent multiplier")
+	check(sample.stage == 1 and sample.power == 1 and sample.classic_coins == 0 and sample.coins == 1234 and sample.auto == 0 and sample.prestige == 2, "prestige reset and permanent multiplier (keeps shared coins)")
 	check(sample.broken == 500 and sample.best_combo == 40, "lifetime milestones preserved")
 	sample.collection["2"] = 4
 	sample.stage = 35
@@ -1355,6 +1357,18 @@ func _run() -> void:
 			roomy_ok = false
 	check(roomy_ok, "Deep endless sectors keep their buildings and room for enemies")
 	roomy.actors.clear()
+	var wallet_dir := "user://wallet_probe.json"
+	var legacy_wallet := FileAccess.open(wallet_dir,FileAccess.WRITE)
+	legacy_wallet.store_string(JSON.stringify({"version":game.Store.SAVE_VERSION,"coins":777777,"stage":12}))
+	legacy_wallet.close()
+	var migrated_wallet: Dictionary = game.Store._read(wallet_dir)
+	check(int(migrated_wallet.coins)==777777 and int(migrated_wallet.classic_coins)==777777, "Saves from before the wallet split keep their coins and seed the Classic wallet")
+	var split_save: Dictionary = game.Store.defaults()
+	game.data = split_save
+	game.data.stage = 20
+	var shared_before: int = int(game.data.coins)
+	game._credit_classic(5000)
+	check(int(game.data.coins)==shared_before and int(game.data.classic_coins)==5000, "Classic rewards do not inflate the shared wallet")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")

@@ -249,3 +249,10 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Endlos: Schlote/Stationen/Wahrzeichen skalieren mit der Karte, Schlote halten Abstand zum Start (vorher startete man in Sektor 5 auf einem Schlot). Endlos-Bosse regionsneutral. 2 neue Tests (prüfen alle 5 Regionen und 20 Endlos-Sektoren).
 - Balance-Bot weicht Mörsern und Projektilen aus; Ergebnisse in `docs/07_BALANCE.md`.
 - **Nachtrag Paket 28:** In Endlos ab Sektor 3 füllten Objekte alle 100 Plätze. Dadurch fehlten Gebäude/Wahrzeichen, und Gegner konnten erst spawnen, wenn Platz gefressen war. Jetzt höchstens 78 Objekte (größte normale Region), und auf größeren Endlos-Karten wachsen die Objekte mit der Karte statt auszudünnen. Test prüft 12 Sektoren.
+
+## Paket 29 – Getrennte Classic-Kasse (Wirtschaft)
+- **Problem (per Bot gemessen):** Classic ist eine Idle-/Prestige-Schleife mit exponentiell wachsenden Zahlen und brachte ~1 Mio. Münzen pro Minute – ohne ein einziges Upgrade. Dieselben Münzen kaufen Schrott (18 000 → 60), Werkstatt-Stufen und Schmiede. 10 Minuten Classic hätten den gesamten Ausrüstungs-Fortschritt (Schrott ist der gewollte Engpass) sofort erledigt. Außerdem löschte Classic-Prestige **alle** Münzen, auch die aus World Eater.
+- **Lösung:** Classic hat eine eigene Kasse (`classic_coins`): Objekt-Belohnungen, Stufen-Bonus, Schwachpunkte und Drohnen (offline) fließen dorthin; Classic-Upgrades (Kraft/Drohne) werden davon bezahlt; Prestige setzt nur diese Kasse zurück.
+- Classic belohnt den gemeinsamen Fortschritt weiter – begrenzt: Rundkurs-Abschlüsse und Zerstörungs-Meilensteine geben gemeinsame Münzen, Boss-Stufen Schrott/Kristalle, dazu Helden-XP und Pass-XP. Gemessen: 10 Minuten Classic = +5 000 gemeinsame Münzen statt +10 Mio.
+- **Spielstände:** Alte Saves behalten ihre Münzen unverändert; die Classic-Kasse startet mit einer Kopie davon (niemand verliert Classic-Fortschritt). Test vorhanden.
+- Nebenbei: Die Überschrift „COMBO" im Classic-HUD stand Buchstabe für Buchstabe untereinander – behoben.

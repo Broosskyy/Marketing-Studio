@@ -192,7 +192,7 @@ func _hit(i: int, automatic: bool) -> void:
 		var explosive := _is_explosive(i)
 		if precision:
 			var bonus := 100 * int(data.stage) * (1 + int(data.prestige))
-			_credit(bonus)
+			_credit_classic(bonus)
 			reward_summary.text = tr("WEAK POINT! +%d coins") % bonus
 			Pass.earn(data.destroyer_pass, 3)
 		if explosive or combo % 5 == 0 or precision:
@@ -291,7 +291,7 @@ func _finish_board() -> void:
 		return
 	Store.daily_record(data, 1, _day())
 	var bonus := 50 * int(data.stage) * (1 + int(data.prestige))
-	_credit(bonus)
+	_credit_classic(bonus)
 	var old_world := _world()
 	var previous_level := Hero.level(data.hero)
 	Hero.earn(data.hero, 25, true)
@@ -342,7 +342,7 @@ func _destroy(i: int) -> void:
 	if int(data.stage) % 5 == 0 and i == blocks.size() - 1:
 		reward *= 5
 	reward += int(float(reward) * (Hero.bonus(data.hero, 2) + Hero.talent_bonus(data.hero, 2) + int(Hero.set_bonuses(data.hero).coins)) / 100.0)
-	_credit(reward)
+	_credit_classic(reward)
 	var at: Vector2 = blocks[i].get_global_rect().get_center() - fx.global_position
 	var big := combo % 5 == 0 or reward >= 100
 	reward_coins += reward
