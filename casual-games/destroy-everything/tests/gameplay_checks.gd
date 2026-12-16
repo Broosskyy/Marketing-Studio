@@ -1418,6 +1418,29 @@ func _run() -> void:
 	check(game._login_prompt_due(), "Login calendar is offered after the first run")
 	game.login_prompted = true
 	check(not game._login_prompt_due(), "Login calendar pops up at most once per session")
+	# Expedition rewards scale with progress: an early loss pays like one region, a win the full cap.
+	var cap_rules = load("res://core/world_eater.gd").new()
+	var cap_data: Dictionary = load("res://core/progress_store.gd").defaults()
+	cap_rules.start_expedition(11)
+	cap_rules.expedition = true
+	cap_rules.expedition_length = 4
+	cap_rules.running = false
+	cap_rules.settled = false
+	cap_rules.expedition_pending = false
+	cap_rules.won = false
+	cap_rules.expedition_clears = 0
+	cap_rules.score = 150000
+	var cap_loss: Dictionary = cap_rules.settle(cap_data)
+	check(int(cap_loss.coins)<=roundi(10000*(1.0+cap_rules.coin_bonus)), "first-arena expedition loss pays no more than a region win")
+	cap_rules.settled = false
+	cap_rules.expedition_clears = 2
+	var cap_half: Dictionary = cap_rules.settle(cap_data)
+	check(int(cap_half.coins)==roundi(20000*(1.0+cap_rules.coin_bonus)), "expedition loss after half the arenas pays half way to the cap")
+	cap_rules.settled = false
+	cap_rules.won = true
+	cap_rules.expedition_clears = 4
+	var cap_win: Dictionary = cap_rules.settle(cap_data)
+	check(int(cap_win.coins)==roundi(30000*(1.0+cap_rules.coin_bonus)), "finished expedition pays the full cap")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")
@@ -2493,7 +2516,7 @@ func _run() -> void:
 	deep.expedition_clears = 7
 	deep.score = 90000
 	var endless_reward: Dictionary = deep.settle(endless_data)
-	check(int(endless_data.eater_endless_best)==7 and int(endless_reward.coins)==mini(20000+12000*7,90000+2500*7) and endless_reward.chest, "endless records best sector and scales rewards")
+	check(int(endless_data.eater_endless_best)==7 and int(endless_reward.coins)==mini(10000+12000*7,90000+2500*7) and endless_reward.chest, "endless records best sector and scales rewards")
 	var daily_a = load("res://core/world_eater.gd").new()
 	var daily_b = load("res://core/world_eater.gd").new()
 	daily_a.start_endless(1,20500)

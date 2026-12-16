@@ -1884,10 +1884,15 @@ func settle(data: Dictionary) -> Dictionary:
 		if won:
 			data[wins_key] = mini(1000000000,int(data.get(wins_key,0))+1)
 	var chest := won or (expedition and extracted) or (endless and expedition_clears>0)
-	var coins := mini(50000 if extended else 30000 if expedition else 10000,score+(8500 if extended and won else 4500 if expedition and won else 1500 if won else 0))
+	# Expedition caps grow with the arenas cleared: falling in the first arena must not pay
+	# more than winning a single region, only a finished expedition earns the full cap.
+	var progress := 1.0 if won or not expedition or endless else float(expedition_clears)/float(maxi(1,expedition_length))
+	var coin_cap := roundi(lerpf(10000.0,50000.0 if extended else 30000.0 if expedition else 10000.0,progress))
+	var coins := mini(coin_cap,score+(8500 if extended and won else 4500 if expedition and won else 1500 if won else 0))
 	if endless:
-		coins = mini(20000+12000*expedition_clears,score+2500*expedition_clears)
-	var xp := mini(1500 if extended else 900 if expedition else 350,mass*3+(500 if extended and won else 300 if expedition and won else 100 if won else 0))
+		coins = mini(10000+12000*expedition_clears,score+2500*expedition_clears)
+	var xp_cap := roundi(lerpf(350.0,1500.0 if extended else 900.0 if expedition else 350.0,progress))
+	var xp := mini(xp_cap,mass*3+(500 if extended and won else 300 if expedition and won else 100 if won else 0))
 	if expert:
 		var factor := float(DANGER_REWARD[danger])
 		coins = mini(roundi(10000*factor),roundi(coins*factor))

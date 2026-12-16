@@ -26,3 +26,9 @@ Bewertung: Standard bleibt zugänglich (Casual-Kern). Gefahrenstufen bilden eine
 - Der Bot weicht jetzt auch Mörser-Zielzonen und Projektilen seitlich aus (wie ein Mensch, der die Warnungen sieht). **Survival** gewinnt er damit in 9–12 von 20 Läufen statt 3–5 – Survival war fair, der alte Bot hat nur die Warnungen ignoriert. Keine Spieländerung.
 - **Endlos, Sektor 5:** 8 von 20 Läufen endeten genau dort. Ursache: Schlote und Reparaturstationen lagen auf festen Koordinaten, während Endlos-Karten mitwachsen – in Sektor 5 (Magma, 1,48×) startete man direkt auf einem Schlot. Jetzt werden Schlote, Stationen und Wahrzeichen mit der Karte skaliert, und jeder Schlot hält Abstand zum Startpunkt (`SPAWN_CLEARANCE`). Danach: 1 statt 8 Tode in Sektor 5, Median ~14 Sektoren.
 - Endlos-Bosse haben jetzt dieselbe Basis-LP in jeder Region (`ENDLESS_BOSS_BASE = 1400`), damit die Reihenfolge der Regionen keine Sprünge erzeugt.
+
+## Nachtrag: Belohnungen bei Niederlage (UI-Soak, 3 Durchgänge)
+- **Problem:** Münzen = min(Deckel, Punkte). In Expeditionen liegt die Punktzahl schnell über dem Deckel, daher brachte ein Tod in der **ersten** Abenteuer-Arena 30 000 Münzen – dreimal so viel wie ein Regionssieg (10 000). Große Expedition: 50 000, Boss-Jagd: 30 000, Endlos ohne Sektor: 20 000.
+- **Neu:** Bei Niederlage oder Extraktion wächst der Deckel mit dem Fortschritt: `lerp(10 000, voller Deckel, geschaffte Arenen / Länge)`, ebenso für EP (350 → voller EP-Deckel). Nur ein vollständiger Sieg zahlt den vollen Deckel. Endlos startet bei 10 000 + 12 000 je Sektor (vorher 20 000 + 12 000).
+- Beispiele: Große Expedition, Tod nach 3/5 → 34 000 statt 50 000. Abenteuer, Tod in Arena 1 → 10 000 statt 30 000. Siege unverändert.
+- Tests: „first-arena expedition loss pays no more than a region win", „expedition loss after half the arenas pays half way to the cap", „finished expedition pays the full cap".
