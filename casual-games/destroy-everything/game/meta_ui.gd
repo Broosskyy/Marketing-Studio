@@ -1390,3 +1390,82 @@ func _material_color(art_id: int) -> Color:
 	if art_id in [3, 13, 17,27,31]:
 		return Color("#ff8754")
 	return Color("#adbad8")
+
+
+# 7-day login calendar dialog (built on first use).
+const Login = preload("res://core/login_calendar.gd")
+
+func _login_reward_text(reward: Dictionary) -> String:
+	var parts: Array[String] = []
+	if int(reward.get("coins",0))>0: parts.append(tr("+%d coins") % int(reward.coins))
+	if int(reward.get("scrap",0))>0: parts.append(tr("+%d scrap") % int(reward.scrap))
+	if int(reward.get("crystals",0))>0: parts.append(tr("+%d crystals") % int(reward.crystals))
+	if int(reward.get("cores",0))>0: parts.append(tr("%s boss cores") % ("+"+str(int(reward.cores))))
+	if int(reward.get("chests",0))>0: parts.append(tr("+%d chests") % int(reward.chests))
+	return "\n".join(parts)
+
+func _build_login_dialog() -> void:
+	login_dialog = AcceptDialog.new()
+	login_dialog.title = tr("DAILY LOGIN")
+	login_dialog.ok_button_text = tr("Close")
+	add_child(login_dialog)
+	_style_dialog(login_dialog)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",10)
+	login_dialog.add_child(column)
+	column.add_child(_label(tr("Come back any day. Breaks never reset your calendar."),16))
+	login_tiles = GridContainer.new()
+	login_tiles.columns = 4
+	login_tiles.add_theme_constant_override("h_separation",8)
+	login_tiles.add_theme_constant_override("v_separation",8)
+	column.add_child(login_tiles)
+	login_claim = _button(tr("CLAIM TODAY'S REWARD"),_claim_login)
+	login_claim.custom_minimum_size.y = 64
+	Art.action(login_claim,Color("#3fd174"))
+	column.add_child(login_claim)
+	login_status = _label("",16)
+	column.add_child(login_status)
+
+func _refresh_login() -> void:
+	for child in login_tiles.get_children():
+		login_tiles.remove_child(child)
+		child.queue_free()
+	var login: Dictionary = data.get("login",Login.defaults())
+	var ready := Login.available(login,_day())
+	for i in range(Login.DAYS):
+		var done := i<int(login.step)
+		var today := i==int(login.step) and ready
+		var accent := Color("#6ed18d") if done else Color("#ffd36b") if today else Color("#4a5d80")
+		var tile := PanelContainer.new()
+		tile.custom_minimum_size = Vector2(118,118)
+		tile.add_theme_stylebox_override("panel",Art.panel(Color("#1d2a45") if not today else Color("#2c3350"),accent,12,3 if today else 2))
+		var box := VBoxContainer.new()
+		tile.add_child(box)
+		var head := _label(tr("DAY %d") % (i+1) + (" ✓" if done else ""),17)
+		head.add_theme_color_override("font_color",accent)
+		box.add_child(head)
+		box.add_child(_label(_login_reward_text(Login.REWARDS[i]),13))
+		login_tiles.add_child(tile)
+	login_claim.disabled = not ready
+	login_claim.text = tr("CLAIM TODAY'S REWARD") if ready else tr("COME BACK TOMORROW")
+
+func _open_login() -> void:
+	if login_dialog==null:
+		_build_login_dialog()
+	login_status.text = ""
+	_refresh_login()
+	_popup(login_dialog,Vector2i(620,620))
+
+func _claim_login() -> void:
+	var previous: Dictionary = data.duplicate(true)
+	var reward := Login.claim(data,_day())
+	if reward.is_empty():
+		return
+	if not Store.save_state(data):
+		data = previous
+		login_status.text = tr("Save failed. No reward granted.")
+		return
+	dirty = false
+	login_status.text = tr("Day %d claimed!") % int(reward.day) + "\n" + _login_reward_text(reward)
+	_refresh_login()
+	_refresh()

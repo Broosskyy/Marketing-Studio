@@ -667,6 +667,8 @@ func _show_menu() -> void:
 	_refresh_menu_summary()
 	menu_layer.show()
 	_animate_menu()
+	if DisplayServer.get_name()!="headless" and Login.available(data.get("login",{}),_day()):
+		_open_login.call_deferred()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

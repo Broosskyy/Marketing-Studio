@@ -202,6 +202,10 @@ var collection_next: Button
 const PASS_PAGE_SIZE = 3
 const COLLECTION_PAGE_SIZE = 12
 var collection_dialog: AcceptDialog
+var login_dialog: AcceptDialog
+var login_tiles: GridContainer
+var login_claim: Button
+var login_status: Label
 var collection_grid: GridContainer
 var collection_summary: Label
 var weapon_picture: TextureRect

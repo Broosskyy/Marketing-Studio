@@ -201,3 +201,10 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Seitenanzahl und Zusammenfassung „x / 48" sind dynamisch.
 - Schmiede: Bei < 120 Schrott erscheint „Wenig Schrott? Münzen gegen Schrott tauschen" und springt zum Materialtausch (Befund aus der Fortschritts-Simulation).
 - Tests: 960 PASS.
+
+## Paket 20 – 7-Tage-Login-Kalender
+- Neues Modul `core/login_calendar.gd`: ein Abruf pro UTC-Tag; Belohnungen Tag 1–7: 2000 Münzen · 25 Schrott · 3 Kristalle · 1 Truhe · 2 Bosskerne · 5000 Münzen + 50 Schrott · 2 Truhen + 10 Kristalle + 3 Bosskerne; danach von vorn.
+- **Fair:** Pausen setzen nichts zurück, es geht mit dem nächsten Kalendertag weiter. Keine Kaufoption.
+- Dialog öffnet sich automatisch im Hauptmenü, wenn heute noch nichts abgeholt wurde (nicht im Headless-Test). Speichern schlägt fehl → keine Belohnung.
+- Spielstand: neues Feld `login` mit Bereinigung; alte Spielstände starten bei Tag 1.
+- Tests: 966 PASS.
