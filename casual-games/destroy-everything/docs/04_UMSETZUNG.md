@@ -122,3 +122,8 @@ Godot **887 PASS, 0 FAIL** (+12: Musik 9, Pause-Menü 3). Screenshot des Pause-M
 
 ### Tests
 Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Runde neu, Rekord-Abzeichen, Auswahlmenüs ohne Überbreite; zwei bestehende Prüfungen um die Abdunklung ergänzt). Hinweis: Headless rendert Schrift schmaler, deshalb prüft der Breitentest die Ursache direkt und nicht die Pixelbreite.
+
+## Paket 7 – Modusauswahl als Karten
+- Tippen auf die Modusauswahl öffnet ein Kartenblatt (Arenen / Herausforderungen) mit Boss-Bild, Titel und Rekord statt einer Textliste.
+- `region_picker` bleibt die einzige Datenquelle; Karten rufen `select()` + `_preview_region()` auf. Während eines Laufs öffnet sich das Blatt nicht.
+- Tests: Blatt öffnet mit 10 Karten, Auswahl setzt den Modus und schließt das Blatt (894 PASS).

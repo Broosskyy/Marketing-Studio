@@ -104,6 +104,8 @@ var zoom := 1.0
 var camera := Vector2.ZERO
 var german := false
 var region_picker: OptionButton
+var mode_sheet: PanelContainer
+var mode_cards: Dictionary = {}
 var pause_card: PanelContainer
 var pause_info: Label
 var pause_resume: Button
@@ -226,6 +228,8 @@ func _ready() -> void:
 	region_picker.add_item("Endless • grow forever")
 	region_picker.add_item("Daily Endless")
 	region_picker.item_selected.connect(_preview_region)
+	# Tapping the picker opens the illustrated mode sheet instead of a plain list.
+	region_picker.get_popup().about_to_popup.connect(_open_mode_sheet)
 	var selection_row := HBoxContainer.new()
 	selection_row.add_theme_constant_override("separation",8)
 	col.add_child(selection_row)
@@ -1549,6 +1553,119 @@ func _fill_result_chips(reward: Dictionary) -> void:
 		amount.custom_minimum_size = Vector2.ZERO
 		line.add_child(amount)
 		result_chips.add_child(chip)
+
+# Mode sheet: big illustrated cards, grouped. region_picker stays the single source of the choice.
+const MODE_GROUPS := [[0,1,2,4,5],[8,9,7,3,6]]
+
+func _mode_info(index: int) -> Array:
+	match index:
+		0: return [boss_art,say("Scrapyard","Schrottplatz"),say("Boss: Iron Colossus","Boss: Eisenkoloss")]
+		1: return [reactor_art,say("Reactor Complex","Reaktorkomplex"),say("Boss: Reactor Sentinel","Boss: Reaktorwächter")]
+		2: return [harbor_art,say("Cargo Harbor","Frachthafen"),say("Boss: Harbor Leviathan","Boss: Hafenleviathan")]
+		3: return [form_art[0] if not form_art.is_empty() else player_art,say("Expedition","Expedition"),say("3 arenas in a row • best %d","3 Arenen am Stück • Rekord %d") % expedition_best]
+		4: return [frost_warden_art,say("Frost Foundry","Frostgießerei"),say("Boss: Frost Warden","Boss: Frostwächter")]
+		5: return [magma_boss_art,say("Magma Forge","Magmaschmiede"),say("Boss: Magma Titan","Boss: Magmatitan")]
+		6: return [form_art[2] if form_art.size()>2 else player_art,say("Grand Expedition","Großexpedition"),say("5 arenas • best %d","5 Arenen • Rekord %d") % grand_best]
+		7: return [guard_art,say("Survival","Überleben"),say("180 s of waves • best %d","180 s Wellen • Rekord %d") % survival_best]
+		8: return [overlord_art if overlord_art!=null else boss_art,say("Endless","Endlos"),say("Grow forever • best sector %d","Wachse ewig • bester Sektor %d") % endless_best]
+		9: return [AtlasSkin.art("icon_boss_emblem",boss_art),say("Daily Endless","Täglich Endlos"),say("Same map for everyone today","Heute für alle dieselbe Karte")]
+	return [null,"",""]
+
+func _build_mode_sheet() -> void:
+	mode_sheet = PanelContainer.new()
+	mode_sheet.add_theme_stylebox_override("panel",AtlasSkin.card(Color(0.04,0.06,0.11,0.98),Color("#2f3f60"),0))
+	add_child(mode_sheet)
+	mode_sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	mode_sheet.add_child(scroll)
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation",12)
+	scroll.add_child(column)
+	var top := HBoxContainer.new()
+	column.add_child(top)
+	var heading := Label.new()
+	heading.text = say("CHOOSE MODE","MODUS WÄHLEN")
+	heading.add_theme_font_size_override("font_size",32)
+	heading.add_theme_color_override("font_color",Color("#ffe09b"))
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	AtlasSkin.display(heading)
+	top.add_child(heading)
+	var close := _button("✕",Color("#7192b5"))
+	close.pressed.connect(_close_mode_sheet)
+	top.add_child(close)
+	for g in range(MODE_GROUPS.size()):
+		var section := Label.new()
+		section.text = say("ARENAS • defeat the boss","ARENEN • besiege den Boss") if g==0 else say("CHALLENGES","HERAUSFORDERUNGEN")
+		section.add_theme_font_size_override("font_size",18)
+		section.add_theme_color_override("font_color",Color("#9fb0cf"))
+		column.add_child(section)
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation",10)
+		grid.add_theme_constant_override("v_separation",10)
+		column.add_child(grid)
+		for index in MODE_GROUPS[g]:
+			var card := Button.new()
+			card.custom_minimum_size = Vector2(0,176)
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			card.pressed.connect(_pick_mode.bind(index))
+			grid.add_child(card)
+			var inner := VBoxContainer.new()
+			inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT,Control.PRESET_MODE_MINSIZE,10)
+			card.add_child(inner)
+			var picture := TextureRect.new()
+			picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			picture.custom_minimum_size = Vector2(0,96)
+			picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			inner.add_child(picture)
+			var title := Label.new()
+			title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			title.add_theme_font_size_override("font_size",22)
+			title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			AtlasSkin.display(title)
+			inner.add_child(title)
+			var sub := Label.new()
+			sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sub.add_theme_font_size_override("font_size",14)
+			sub.add_theme_color_override("font_color",Color("#b9c6e0"))
+			sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			inner.add_child(sub)
+			mode_cards[index] = [card,picture,title,sub]
+	mode_sheet.hide()
+
+func _open_mode_sheet() -> void:
+	region_picker.get_popup().call_deferred("hide")
+	if run.running:
+		return
+	if mode_sheet==null:
+		_build_mode_sheet()
+	for index in mode_cards:
+		var parts: Array = mode_cards[index]
+		var info := _mode_info(index)
+		parts[1].texture = info[0]
+		parts[2].text = info[1]
+		parts[3].text = info[2]
+		var selected: bool = index==region_picker.selected
+		var accent := Color("#3fd174") if selected else Color("#2f3f60")
+		for state in ["normal","hover","pressed","focus"]:
+			parts[0].add_theme_stylebox_override(state,AtlasSkin.card(Color("#1b2a45") if selected else Color("#16213a"),accent,18))
+	mode_sheet.show()
+	mode_sheet.move_to_front()
+
+func _close_mode_sheet() -> void:
+	if mode_sheet!=null:
+		mode_sheet.hide()
+
+func _pick_mode(index: int) -> void:
+	region_picker.select(index)
+	_preview_region(index)
+	_close_mode_sheet()
 
 # MENU during a live run pauses first, so a stray tap never throws a run away.
 func _menu_pressed() -> void:

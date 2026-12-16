@@ -926,6 +926,12 @@ func _run() -> void:
 	# Headless fonts are narrower than real ones, so check the cause directly:
 	# OptionButtons sized to their longest item pushed the view 32 px past 640.
 	check(not game.eater_view.region_picker.fit_to_longest_item and not game.eater_view.loadout_picker.fit_to_longest_item, "World Eater pickers do not grow to their longest item (no overflow on narrow phones)")
+	var view_cards = game.eater_view
+	view_cards._open_mode_sheet()
+	check(view_cards.mode_sheet.visible and view_cards.mode_cards.size()==10, "Mode sheet opens with a card for all 10 modes")
+	view_cards._pick_mode(8)
+	check(view_cards.region_picker.selected==8 and not view_cards.mode_sheet.visible, "Picking a mode card selects it and closes the sheet")
+	view_cards._pick_mode(0)
 	var view = game.eater_view
 	check(view._grouped(18130)=="18 130" and view._grouped(83)=="83" and view._grouped(1000000)=="1 000 000", "result: score shown with digit groups")
 	view._fill_result_chips({"coins":10000,"xp":109,"chest":true,"bonus_chest":false,"crystals":2,"scrap":0})
