@@ -1177,6 +1177,8 @@ func _process(delta: float) -> void:
 			var mutators := [say("POWDER KEG • explosives everywhere","PULVERFASS • überall Sprengstoff"),say("STORM CELLS • batteries arc in chains","GEWITTERZELLEN • Batterien blitzen in Ketten"),say("GIANTS • bigger enemies, more mass","GIGANTEN • größere Gegner, mehr Masse"),say("FRENZY • more enemies, +50% kill score","RASEREI • mehr Gegner, +50% Punkte")]
 			feedback.text = say("MUTATOR: ","MUTATOR: ")+mutators[clampi(run.mutator,0,3)]
 			_tip(TIP_MUTATOR)
+		elif e.get("fx","")=="surge":
+			feedback.text = say("POWER SURGE • +50% damage for 10s","ENERGIESCHUB • 10 s lang +50% Schaden")
 		elif e.get("fx","")=="second_wind":
 			feedback.text = say("SECOND WIND • +35 HP","ZWEITER ATEM • +35 LP")
 		elif e.get("fx","")=="blitz_start":
