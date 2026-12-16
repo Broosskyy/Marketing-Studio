@@ -65,6 +65,10 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log; then exit 1; fi
           timeout 90 "$engine" --headless --path "$project" --script res://tests/gameplay_checks.gd 2>&1 | tee /tmp/gameplay.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/gameplay.log; then exit 1; fi
+          # UI soak: a bot plays every World Eater mode through the real screens once.
+          timeout 240 "$engine" --headless --path "$project" --script res://tools/ui_soak.gd -- 1 2>&1 | tee /tmp/soak.log
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/soak.log; then exit 1; fi
+          grep -q 'SOAK problems: 0' /tmp/soak.log
       - name: Native export
         shell: bash
         run: |

@@ -1,0 +1,93 @@
+extends SceneTree
+# UI soak test: a bot plays every World Eater mode through the real view (start, upgrade cards,
+# revive, route choices, result card) and checks the save stays valid. Headless:
+# godot --headless --path . --script res://tools/ui_soak.gd [-- rounds]
+const Bot = preload("res://tools/balance_bot.gd")
+var game
+var bot
+var n := 0
+var modes := [0,1,2,4,5,3,6,7,8,9,10]
+var mode_i := 0
+var round := 0
+var rounds := 1
+var state := "idle"
+var frames := 0
+var problems: Array[String] = []
+var log_lines: Array[String] = []
+var rng := RandomNumberGenerator.new()
+
+func _initialize():
+	var args := OS.get_cmdline_user_args()
+	if args.size()>0: rounds = int(args[0])
+	bot = Bot.new()
+	rng.seed = 77
+	game = load("res://main.tscn").instantiate()
+	root.add_child(game)
+	game.sound_enabled = false
+	game.data = game.Store.defaults()
+	game.data.coins = 50000
+
+func _close_dialogs():
+	for w in game.find_children("*","AcceptDialog",true,false):
+		if w.visible: w.hide()
+
+func _process(_d):
+	n += 1
+	if n<5: return false
+	var v = game.eater_view
+	match state:
+		"idle":
+			if mode_i>=modes.size():
+				mode_i = 0
+				round += 1
+				if round>=rounds:
+					_report(); quit(); return false
+			_close_dialogs()
+			game._open_eater()
+			v.region_picker.select(modes[mode_i])
+			v._start()
+			frames = 0
+			state = "play"
+		"play":
+			frames += 1
+			if v.choice_box.visible:
+				var visible_choices: Array = []
+				for i in range(3):
+					if v.choice_buttons[i].visible: visible_choices.append(i)
+				if visible_choices.is_empty():
+					problems.append("mode %d: choice box without buttons" % modes[mode_i])
+					state = "next"; return false
+				v._choose(visible_choices[rng.randi_range(0,visible_choices.size()-1)])
+				return false
+			if v.run.running:
+				v.pointer = 0
+				v.stick = bot._bot_dir(v.run)
+				if v.run.pulse_cd<=0: v.run.pulse()
+				if v.run.energy>=100: v.run.activate_overdrive()
+				for k in range(6): v._process(0.05)
+			elif v.run.expedition_pending:
+				pass
+			elif frames>3:
+				state = "next"
+			if frames>6000:
+				problems.append("mode %d: run did not end" % modes[mode_i])
+				state = "next"
+		"next":
+			var r = v.run
+			log_lines.append("mode %2d won %-5s score %7d arenas %d t %.0f" % [modes[mode_i], str(r.won), r.score, r.expedition_clears if r.expedition else 0, r.elapsed])
+			var f := FileAccess.open("user://soak_check.json",FileAccess.WRITE)
+			f.store_string(JSON.stringify(game.data))
+			f.close()
+			var cleaned: Dictionary = game.Store._read("user://soak_check.json")
+			for key in ["eater_best","eater_wins"]:
+				if int(game.data[key])<0: problems.append("negative "+key)
+			if cleaned.is_empty() or int(cleaned.coins)!=int(game.data.coins) or int(cleaned.eater_wins)!=int(game.data.eater_wins):
+				problems.append("save does not round-trip after mode %d" % modes[mode_i])
+			mode_i += 1
+			state = "idle"
+	return false
+
+func _report():
+	for l in log_lines: print(l)
+	print("SOAK problems: ", problems.size())
+	for p in problems: print("  ", p)
