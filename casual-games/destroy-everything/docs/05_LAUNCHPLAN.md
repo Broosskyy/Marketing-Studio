@@ -1,0 +1,37 @@
+# Launchplan · Ziel: Start der geschlossenen Beta am 24./25.12.2026
+
+Stand 16.12.2026. Danach 14 Tage geschlossener Test mit mindestens 12 Testern (Google-Vorgabe für neue Privatkonten, bitte bei Kontoanlage gegenprüfen), dann öffentliche Veröffentlichung.
+
+## Arbeitsteilung
+
+| Wer | Was |
+|---|---|
+| Claude | Code, Systeme, Balance, Tests, Einbau der Grafiken, Release-Konfiguration, Store-Texte, Datenschutzerklärung (Entwurf) |
+| Du | Grafikwelle 2 erzeugen (`docs/assets/WELLE_02.md`), Konten bei Google/Apple, Upload-Schlüssel erzeugen (nie ins Repo), Tester einladen, Freigaben (Server-Anbieter, Veröffentlichung) |
+
+## Tagesplan
+
+| Tag | Spiel (Claude) | Grafik / du |
+|---|---|---|
+| Mi 16.12. | ✅ Grafikwelle 2 spezifiziert, Launchplan | Welle 2 starten: Priorität A zuerst (Blätter 1, 2, 5, 6, 7, 8, 9) |
+| Do 17.12. | Bossmaterialien + Zerlegen; Kits werden Helden (Level, Sterne) | Welle 2 weiter |
+| Fr 18.12. | Heldenfähigkeiten; Fortschrittskurve über alle Modi (Belohnungen, Freischaltungen, Pass) | Welle 2 Priorität B, Einzelbilder (Böden, App-Icon, Store-Grafik) |
+| Sa 19.12. | Balance-Simulation aller Modi inkl. Kette/Blitz/Hardcore; Erklärhinweise für neue Modi | – |
+| So 20.12. | Welle 2 einbauen (Pipeline), Abenteuerkarte grafisch, Modusbilder, HUD-Knöpfe | Nachlieferungen, falls Blätter unbrauchbar |
+| Mo 21.12. | Android-Release: Paketname, Versionscode, Icon, signierter AAB-Build (Schlüssel per Umgebungsvariable), Release-Build ohne Kauf-/Werbe-Platzhalter | Upload-Schlüssel erzeugen |
+| Di 22.12. | Server/Cloud-Speicher nach deiner Anbieter-Freigabe; sonst offline-Start | Anbieter entscheiden |
+| Mi 23.12. | Gesamttest, Performance auf schwachen Geräten, Store-Screenshots, Store-Texte DE/EN, Datenschutzerklärung | Texte freigeben |
+| Do 24.12. / Fr 25.12. | Letzte Fixes, Build hochladen | Konto anlegen, App anlegen, geschlossenen Test starten |
+
+## Feste Regeln bis zum Start
+
+- Kein Merge nach `main` und keine Veröffentlichung ohne deine ausdrückliche Anweisung.
+- Keine Käufe/Werbung live zum Beta-Start (Masterplan: serverseitige Kaufprüfung nötig). Platzhalter werden im Release-Build ausgeblendet.
+- Kein Pay-to-Win, keine bezahlten Zufallsbelohnungen; Truhen nur erspielt (mit Garantie-Zählung).
+- Spielstände dürfen nie beschädigt werden: jede Datenänderung mit Migration bzw. Standardwert und Test.
+
+## Offene Entscheidungen
+
+1. iOS gleichzeitig oder später? (braucht Mac oder Mac-Build-Dienst)
+2. Server-Anbieter für Cloud-Speicher/Ranglisten (kostenlos vs. bezahlt)
+3. Endgültiger App-Name und Paketname (Vorschlag: „Destroy Everything", `com.<dein-name>.destroyeverything`)
