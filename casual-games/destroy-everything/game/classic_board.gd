@@ -58,6 +58,7 @@ func _confirm_prestige() -> void:
 
 
 var board_fit_pass := 0
+var last_buzz_ms := 0
 
 func _resize_board() -> void:
 	_resize_menu()
@@ -354,10 +355,19 @@ func _finish_board() -> void:
 	else:
 		fx.celebrate(message, tr("+%d coins") % bonus, Color("#ffe28a"))
 	_beep(780.0)
+	_buzz(70)
 	_new_board()
 
 
+# Short vibration, only for breaks and clears (never per tap) and only when enabled.
+func _buzz(ms: int) -> void:
+	last_buzz_ms = ms
+	if bool(data.get("vibration",true)) and data.effects and OS.has_feature("mobile"):
+		Input.vibrate_handheld(ms)
+
+
 func _destroy(i: int) -> void:
+	_buzz(10)
 	combo += 1
 	combo_timer = 4.0
 	remaining -= 1

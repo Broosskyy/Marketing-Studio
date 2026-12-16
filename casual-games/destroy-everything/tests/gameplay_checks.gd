@@ -1375,6 +1375,9 @@ func _run() -> void:
 		rush_tries += 1
 	check(game.rush_view.last_sound!="" and game.rush_view.sound_players.has(game.rush_view.last_sound) and game.rush_view.sound_players[game.rush_view.last_sound].bus=="SFX", "Rush hits play a sound on the SFX bus")
 	game.rush_view._leave()
+	game.last_buzz_ms = 0
+	game._destroy(0)
+	check(game.last_buzz_ms==10, "Classic block break requests a short vibration")
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
 	var spawn_safe := true
