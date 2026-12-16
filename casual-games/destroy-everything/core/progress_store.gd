@@ -23,7 +23,11 @@ static func defaults() -> Dictionary:
 static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	# JSON.new().parse() reports a damaged file through its return value instead of an engine error.
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK:
+		return {}
+	var parsed: Variant = json.data
 	if not parsed is Dictionary:
 		return {}
 	var version: Variant = parsed.get("version", 0)
