@@ -236,6 +236,7 @@ var save_timer := 0.0
 var dirty := false
 var tone: AudioStreamPlayer
 var sound_enabled := true
+var music: Node
 var tone_cache: Dictionary = {}
 var impact_players: Array[AudioStreamPlayer] = []
 var impact_cursor := 0
@@ -569,6 +570,13 @@ func _toggle_sound(on: bool) -> void:
 	sound_enabled = on
 	data.sound = on
 	dirty = true
+
+
+func _toggle_music(on: bool) -> void:
+	data.music = on
+	dirty = true
+	if music!=null:
+		music.set_enabled(on)
 
 
 func _dialog_open() -> bool:

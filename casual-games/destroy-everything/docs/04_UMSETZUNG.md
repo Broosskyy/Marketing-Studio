@@ -96,3 +96,18 @@ Die Kontrollspalte zeigt: Der Unterschied zu „vorher“ kommt hauptsächlich v
 
 ### Tests
 Godot **875 PASS, 0 FAIL**. +11 neue Prüfungen (Bomber-Lunte und Explosion, kein Abschuss bei Selbstsprengung, Schwarm als Dreiergruppe, Beutedrohne: nur eine, flieht, Belohnung, Entkommen ohne Belohnung, Läufer-Sprint, Overlord-Sektoren, Overlord-LP direkt am Boss, Grafiken geladen). −12 durch die abgeschalteten alten Lauf-/Dash-Frames (Paket 3).
+
+## Paket 5 · Musik und Pause-Menü (V1.20) · 2026-12-16
+
+| Änderung | Details |
+|---|---|
+| **Musik** | 3 eigene Loops, per Code komponiert (`tools/music_gen.py`, ohne Samples, ohne Lizenzfragen): Menü (96 BPM, 20 s), Kampf (128 BPM, 30 s), Boss (144 BPM, 27 s). OGG, zusammen etwa 0,6 MB. Kein Clipping, Spitzenpegel 0,87–0,93; an der Loop-Naht 5 ms Rampen (Sprung von 0,06 auf ≤ 0,004 gesenkt) |
+| Musikplayer | `core/music_player.gd`: Überblendung 0,8 s, Wechsel automatisch: Menü → Kampf beim Rundenstart → Boss beim Boss-Auftritt → Menü am Ende. In Survival nach dem Boss zurück zur Kampfmusik |
+| Einstellung | neuer Schalter „Musik“ (separat von Soundeffekten), gespeichert als `music` (Standard an, alte Spielstände bekommen „an“) |
+| **Pause-Menü** | Karte mit Restzeit, Punkten und MK-Stufe, Knöpfe WEITER und RUNDE VERLASSEN, mit Hinweis, dass Verlassen keine Belohnung gibt |
+| **MENU-Knopf sicher** | Bisher brach MENU eine laufende Runde sofort ab. Jetzt pausiert MENU zuerst |
+
+Hinweis: Die Musik ist nicht probegehört (keine Audioausgabe in dieser Umgebung), nur technisch geprüft. Bitte einmal reinhören. Tempo, Tonart und Instrumente lassen sich in `tools/music_gen.py` ändern und in 3 Sekunden neu erzeugen.
+
+### Tests
+Godot **887 PASS, 0 FAIL** (+12: Musik 9, Pause-Menü 3). Screenshot des Pause-Menüs geprüft.

@@ -906,6 +906,23 @@ func _run() -> void:
 			lord_boss_hp = float(a.max_hp)
 	check(lord_run.overlord and lord_run.boss_max_health>0.0 and is_equal_approx(lord_boss_hp,lord_run.boss_max_health), "overlord: takes the boss slot with +25% health on the boss itself")
 	check(game.eater_view.overlord_art!=null and game.eater_view.new_enemy_art.size()==4, "wave 1 art for overlord and four new enemies loaded")
+	var music_node = game.music
+	check(music_node!=null and music_node.is_in_group("music") and music_node.TRACKS.size()==3, "music: player with menu, battle and boss loops")
+	for track_name in music_node.TRACKS:
+		var track: AudioStreamOggVorbis = music_node.TRACKS[track_name]
+		check(track!=null and track.get_length()>=19.0, "music: loop "+track_name+" loaded ("+str(snappedf(track.get_length(),0.1))+"s)")
+	music_node.enabled = true
+	music_node.current = ""
+	music_node.play("battle")
+	check(music_node.current=="battle" and music_node.players[music_node.active].stream==music_node.TRACKS["battle"], "music: switching track crossfades to the new loop")
+	music_node.play("nonexistent")
+	check(music_node.current=="battle", "music: unknown track is ignored")
+	game._toggle_music(false)
+	check(not game.data.music and not music_node.enabled and not music_node.players[0].playing and not music_node.players[1].playing, "music: setting off stops playback and is saved")
+	game._toggle_music(true)
+	check(game.data.music and music_node.current=="battle", "music: setting on resumes the current track")
+	music_node.set_enabled(false)
+	check(game.Store._read("user://__none__.json").is_empty() and game.Store.defaults().music==true, "music: default on for new and old saves")
 	var store_script = load("res://core/progress_store.gd")
 	var no_paid_power := true
 	for product in game.Hero.CATALOG:
@@ -1933,9 +1950,17 @@ func _run() -> void:
 	game.eater_view._start()
 	game.eater_view._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	var frozen: float = game.eater_view.run.elapsed
-	check(game.eater_view.paused_run and not game.eater_view.is_processing() and game.eater_view.start_button.visible, "leaving the app pauses a live run")
+	check(game.eater_view.paused_run and not game.eater_view.is_processing() and game.eater_view.pause_card.visible and game.eater_view.pause_info.text!="", "leaving the app pauses a live run and shows the pause menu")
 	game.eater_view._start()
-	check(not game.eater_view.paused_run and game.eater_view.is_processing() and game.eater_view.run.elapsed==frozen and game.eater_view.run.running, "resume continues the same run")
+	check(not game.eater_view.paused_run and not game.eater_view.pause_card.visible and game.eater_view.is_processing() and game.eater_view.run.elapsed==frozen and game.eater_view.run.running, "resume continues the same run")
+	game.eater_view._menu_pressed()
+	check(game.eater_view.visible and game.eater_view.paused_run and game.eater_view.run.running, "MENU during a run pauses instead of quitting")
+	game.eater_view.pause_resume.pressed.emit()
+	check(not game.eater_view.paused_run and game.eater_view.run.running, "pause menu: resume button continues")
+	game.eater_view._menu_pressed()
+	game.eater_view.pause_leave.pressed.emit()
+	check(not game.eater_view.visible and not game.eater_view.run.running and not game.eater_view.pause_card.visible, "pause menu: leave ends the run")
+	game._open_eater()
 	game.eater_view._leave()
 	var deep = load("res://core/world_eater.gd").new()
 	deep.start_endless(77)

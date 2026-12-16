@@ -5,6 +5,9 @@ func _ready() -> void:
 	get_tree().set_quit_on_go_back(false)
 	AtlasSkin.install_font()
 	data = Store.load_state()
+	music = load("res://core/music_player.gd").new()
+	add_child(music)
+	music.enabled = bool(data.music) and DisplayServer.get_name()!="headless"
 	Hero.record_stage(data.hero, int(data.stage))
 	hero_art = Art.texture('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 160 160"><defs><linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#fff5a6"/><stop offset=".35" stop-color="#ffbf3e"/><stop offset="1" stop-color="#a96015"/></linearGradient><linearGradient id="metal" x2=".8" y2="1"><stop stop-color="#b9ddf9"/><stop offset=".35" stop-color="#527aa2"/><stop offset="1" stop-color="#1b2b48"/></linearGradient><radialGradient id="glow"><stop stop-color="#36c8ff" stop-opacity=".45"/><stop offset="1" stop-color="#36c8ff" stop-opacity="0"/></radialGradient></defs><circle cx="80" cy="79" r="77" fill="url(#glow)"/><ellipse cx="80" cy="150" rx="54" ry="7" fill="#121d32"/><g stroke="#17243a" stroke-width="3" stroke-linejoin="round"><path d="M56 108 50 145h26l6-33 7 33h26l-8-37Z" fill="url(#metal)"/><path d="M48 139h29v13H43Z M89 139h28l6 13H89Z" fill="#324b69"/><path d="m43 66-17 8-11 38 16 15 18-21 7-26m58-14 17 8 14 36-16 17-18-22-9-24" fill="url(#metal)"/><path d="M22 76 41 61 57 77 48 92 20 90Z M103 77l16-16 20 15 2 14-29 2Z" fill="url(#gold)"/><path d="M51 62 80 54 109 62 114 103 97 120H63l-17-17Z" fill="url(#metal)"/><path d="M51 64 66 66 71 106 54 100Z M109 64 94 66 89 106 106 100Z" fill="url(#gold)"/><circle cx="80" cy="89" r="16" fill="#182c49" stroke="#f8c454" stroke-width="5"/><circle cx="80" cy="89" r="9" fill="#7cf6ff"/><path d="M48 38Q48 12 80 12t32 26v14L100 67H60L48 52Z" fill="url(#metal)"/><path d="M45 36Q47 8 80 8t35 28l-9 5H54Z" fill="url(#gold)"/><path d="M74 10h12l4 24H70Z" fill="#fff1a7"/><path d="M55 42h50v14l-9 5H64l-9-5Z" fill="#10243c"/><path d="m62 48 13 3m10 0 13-3" stroke="#7cf6ff" stroke-width="5" stroke-linecap="round"/><path d="M27 107l13-5 7 12-10 15-14-6Z M133 107l-13-5-7 12 10 15 14-6Z" fill="url(#gold)"/></g></svg>')
 	Localization.install()
@@ -291,6 +294,13 @@ func _ready() -> void:
 	sound.button_pressed = sound_enabled
 	sound.toggled.connect(_toggle_sound)
 	options.add_child(sound)
+	var music_toggle := CheckButton.new()
+	music_toggle.custom_minimum_size.y = 54
+	music_toggle.add_theme_font_size_override("font_size",20)
+	music_toggle.text = "Music"
+	music_toggle.button_pressed = data.music
+	music_toggle.toggled.connect(_toggle_music)
+	options.add_child(music_toggle)
 	options.add_child(_label("Language / Sprache", 16))
 	var language := OptionButton.new()
 	language.custom_minimum_size.y = 54
@@ -648,6 +658,8 @@ func _animate_menu() -> void:
 
 
 func _show_menu() -> void:
+	if music!=null:
+		music.play("menu")
 	if started_once:
 		_save()
 	playing = false

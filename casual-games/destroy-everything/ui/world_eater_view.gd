@@ -99,6 +99,10 @@ var zoom := 1.0
 var camera := Vector2.ZERO
 var german := false
 var region_picker: OptionButton
+var pause_card: PanelContainer
+var pause_info: Label
+var pause_resume: Button
+var pause_leave: Button
 var magma_boss_art: Texture2D = MAGMA_BOSS_ART
 var frost_warden_art: Texture2D = FROST_WARDEN_ART
 var guard_art: Texture2D = GUARD_ART
@@ -195,7 +199,7 @@ func _ready() -> void:
 	header.add_child(title)
 	var back := _button("MENU",Color("#7192b5"))
 	header.add_child(back)
-	back.pressed.connect(_leave)
+	back.pressed.connect(_menu_pressed)
 	AtlasSkin.icon(back,"nav_home",32)
 	var fullscreen := _button("⛶",Color("#65bdf4"))
 	fullscreen.custom_minimum_size = Vector2(64,54)
@@ -331,6 +335,44 @@ func _ready() -> void:
 	boss_col.add_child(boss_title)
 	boss_col.add_child(boss_bar)
 	boss_hud.hide()
+	pause_card = PanelContainer.new()
+	pause_card.add_theme_stylebox_override("panel",AtlasSkin.card(Color(0.05,0.08,0.15,0.97),Color("#3d9bff"),22))
+	field.add_child(pause_card)
+	pause_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	pause_card.offset_left = -170
+	pause_card.offset_right = 170
+	pause_card.offset_top = -150
+	pause_card.offset_bottom = 150
+	var pause_col := VBoxContainer.new()
+	pause_col.add_theme_constant_override("separation",12)
+	pause_card.add_child(pause_col)
+	var pause_title := Label.new()
+	pause_title.text = say("PAUSED","PAUSE")
+	pause_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_title.add_theme_font_size_override("font_size",34)
+	pause_title.add_theme_color_override("font_color",Color("#ffe09b"))
+	AtlasSkin.display(pause_title)
+	pause_col.add_child(pause_title)
+	pause_info = Label.new()
+	pause_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_info.add_theme_font_size_override("font_size",18)
+	pause_col.add_child(pause_info)
+	pause_resume = _button(say("RESUME","WEITER"),Color("#3fd174"))
+	pause_resume.custom_minimum_size.y = 70
+	pause_resume.pressed.connect(_start)
+	pause_col.add_child(pause_resume)
+	pause_leave = _button(say("LEAVE RUN","RUNDE VERLASSEN"),Color("#ff5d62"))
+	pause_leave.custom_minimum_size.y = 56
+	pause_leave.pressed.connect(_leave)
+	pause_col.add_child(pause_leave)
+	var pause_hint := Label.new()
+	pause_hint.text = say("Leaving ends the run without rewards.","Verlassen beendet die Runde ohne Belohnung.")
+	pause_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pause_hint.add_theme_font_size_override("font_size",14)
+	pause_hint.add_theme_color_override("font_color",Color("#9fb0cf"))
+	pause_col.add_child(pause_hint)
+	pause_card.hide()
 	result_card = PanelContainer.new()
 	result_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	result_card.add_theme_stylebox_override("panel",Art.panel(Color(0.05,0.09,0.16,0.96),Color("#d5aa64"),16))
@@ -458,6 +500,7 @@ func _reset_scene_fx() -> void:
 	hud_refresh_left = 0.0
 	visible_world = Rect2()
 	seen_boss = false
+	_music("battle")
 	seen_phase = 1
 	seen_form = run.form
 	intro_left = 0.0
@@ -480,10 +523,13 @@ func _notice(title_text: String, subtitle_text: String, tex: Texture2D, duration
 func _update_scene_fx(dt: float) -> void:
 	intro_left = maxf(0.0,intro_left-dt)
 	if run.survival and not run.boss_spawned:
+		if seen_boss:
+			_music("battle")
 		seen_boss=false
 		seen_phase=1
 	if run.boss_spawned and run.running and not seen_boss:
 		seen_boss = true
+		_music("boss")
 		var art := magma_boss_art if run.region==4 else frost_warden_art if run.region==3 else harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
 		var name := say("MAGMA TITAN","MAGMATITAN") if run.region==4 else say("FROST WARDEN","FROSTWÄCHTER") if run.region==3 else say("HARBOR LEVIATHAN","HAFENLEVIATHAN") if run.region==2 else say("REACTOR SENTINEL","REAKTORWÄCHTER") if run.region==1 else say("IRON COLOSSUS","EISENKOLOSS")
 		if run.overlord:
@@ -878,6 +924,11 @@ func _notification(what: int) -> void:
 		elif what==NOTIFICATION_WM_GO_BACK_REQUEST and visible and not run.running and not run.expedition_pending:
 			_leave()
 
+func _music(track: String) -> void:
+	var player = get_tree().get_first_node_in_group("music") if is_inside_tree() else null
+	if player!=null:
+		player.play(track)
+
 func _pause_run() -> void:
 	paused_run = true
 	set_process(false)
@@ -885,13 +936,15 @@ func _pause_run() -> void:
 	pulse_button.hide()
 	dash_button.hide()
 	overdrive_button.hide()
-	start_button.text = say("RESUME","WEITER")
-	start_button.show()
+	start_button.hide()
+	pause_info.text = say("%ds left • %d points • MK%d","Noch %ds • %d Punkte • MK%d") % [maxi(0,ceili(run.time_limit()-run.elapsed)),run.score,run.form+1]
+	pause_card.show()
 	feedback.text = say("Paused","Pausiert")
 
 func _start() -> void:
 	if paused_run:
 		paused_run = false
+		pause_card.hide()
 		start_button.hide()
 		pulse_button.show()
 		dash_button.show()
@@ -1338,6 +1391,7 @@ func _choose(index: int) -> void:
 
 func _finish() -> void:
 	set_process(false)
+	_music("menu")
 	for b in [dash_button,pulse_button,overdrive_button]:
 		b.modulate = Color.WHITE
 	_reset_input()
@@ -1394,8 +1448,17 @@ func report(text: String, record: int, victories: int) -> void:
 		result_reward.text = text+"\n"+say("SCORE %d","PUNKTE %d") % run.score
 	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
 
+# MENU during a live run pauses first, so a stray tap never throws a run away.
+func _menu_pressed() -> void:
+	if visible and run.running and not run.choosing and not run.revive_offer and not paused_run and is_processing():
+		_pause_run()
+		return
+	_leave()
+
 func _leave() -> void:
 	paused_run = false
+	if pause_card!=null:
+		pause_card.hide()
 	run.cancel()
 	set_process(false)
 	audio_player.stop()
