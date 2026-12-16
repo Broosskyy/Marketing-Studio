@@ -48,7 +48,7 @@ jobs:
           sdk="${ANDROID_HOME:?Android SDK missing}"
           manager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
           test -n "$manager" || { echo "Android command line tools unavailable"; exit 1; }
-          "$manager" --sdk_root="$sdk" "platform-tools" "build-tools;35.0.1" "platforms;android-35"
+          "$manager" --sdk_root="$sdk" "platform-tools" "build-tools;36.1.0" "platforms;android-36"
           mkdir -p "$HOME/.config/godot" "$HOME/.android"
           keytool -genkeypair -keystore "$HOME/.android/destroy-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 365 -dname "CN=Destroy Everything CI Test"
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$sdk" "$HOME/.android/destroy-debug.keystore" > "$HOME/.config/godot/editor_settings-4.8.tres"
@@ -104,7 +104,10 @@ jobs:
           else
             "$engine" --headless --path "$project" --export-debug Android "$PWD/DestroyEverything-test.apk" 2>&1 | tee /tmp/native.log
             test -s DestroyEverything-test.apk
-            "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify DestroyEverything-test.apk
+            "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify DestroyEverything-test.apk
+            # Google Play: new apps must target Android 16 (API 36) since 31.08.2026.
+            "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump badging DestroyEverything-test.apk | tee /tmp/badging.txt | grep -E "^package:|sdkVersion|targetSdkVersion"
+            grep -q "targetSdkVersion:'36'" /tmp/badging.txt
           fi
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/native.log; then exit 1; fi
           sha256sum ./* > SHA256SUMS

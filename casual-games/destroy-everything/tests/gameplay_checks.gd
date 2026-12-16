@@ -1492,6 +1492,7 @@ func _run() -> void:
 					fuzz_bad = "%s=%d in round %d step %d" % [pair[0],pair[1],round_id,step_id]
 	check(fuzz_bad == "" and fuzz_spent > 100, "Spending fuzz: no currency ever goes negative (%s, %d spends)" % [fuzz_bad if fuzz_bad != "" else "ok", fuzz_spent])
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
+	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
 	var spawn_safe := true
 	var spawn_probe = load("res://core/world_eater.gd").new()
