@@ -69,6 +69,17 @@ jobs:
           timeout 240 "$engine" --headless --path "$project" --script res://tools/ui_soak.gd -- 1 2>&1 | tee /tmp/soak.log
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/soak.log; then exit 1; fi
           grep -q 'SOAK problems: 0' /tmp/soak.log
+      - name: Layout check (all screens, smallest phone, EN/DE, normal/large)
+        # Trial run: needs a virtual display for real window metrics. Non-blocking until proven on the runner.
+        if: matrix.platform == 'android'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euxo pipefail
+          engine=/tmp/godot/Godot_v4.8-stable_linux.x86_64
+          project="$GITHUB_WORKSPACE/casual-games/destroy-everything"
+          timeout 300 xvfb-run -a -s "-screen 0 1280x1024x24" "$engine" --path "$project" --rendering-driver opengl3 --resolution 320x568 --script res://tools/layout_check.gd 2>&1 | tee /tmp/layout.log
+          grep -q 'LAYOUT problems: 0' /tmp/layout.log
       - name: Native export
         shell: bash
         run: |
