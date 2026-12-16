@@ -35,6 +35,7 @@ var survival := false
 var survival_wave := 1
 var survival_bosses := 0
 const MAX_ACTORS = 100
+const PROP_RESERVE := 22
 var rng := RandomNumberGenerator.new()
 var pos := MAP * 0.5
 var mass := 0
@@ -362,11 +363,15 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	settled = false
 	actors.clear()
 	events.clear()
-	for i in range(roundi((76 if region==4 else 78 if region==3 else 72 if region==2 else 60)*pending_scale*pending_scale)):
+	# Props leave PROP_RESERVE actor slots free for landmarks, trucks, starter objects and enemies
+	# (larger endless maps used to fill all 100 slots: no buildings, no enemy spawns). On scaled
+	# endless maps props grow with the map instead of thinning out.
+	var prop_count := mini(roundi((76 if region==4 else 78 if region==3 else 72 if region==2 else 60)*pending_scale*pending_scale), MAX_ACTORS-PROP_RESERVE)
+	for i in range(prop_count):
 		var at := Vector2(rng.randf_range(70, map_size.x - 70), rng.randf_range(70, map_size.y - 70))
 		if at.distance_to(pos) < 120:
 			at.x = 100
-		var size := rng.randf_range(13, 37)
+		var size := rng.randf_range(13, 37)*pending_scale
 		add_actor(at, size, size * 1.4, 0, i % 12)
 	# Larger structures form landmarks, rather than a uniform scattering of icons.
 	for i in range(10 if region==4 else 9 if region==3 else 8 if region==2 else 6):

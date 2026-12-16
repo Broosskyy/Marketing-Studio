@@ -1339,6 +1339,22 @@ func _run() -> void:
 		if vent_at.x>spawn_probe.map_size.x or vent_at.y>spawn_probe.map_size.y:
 			scaled_vents = false
 	check(scaled_vents and spawn_probe.map_size.x>3000.0, "Endless hazards stay inside the scaled map")
+	var roomy = load("res://core/world_eater.gd").new()
+	roomy.start_endless(4720)
+	var roomy_ok := true
+	for depth_room in range(1,13):
+		roomy.hp = 100.0
+		roomy.running = false
+		roomy.expedition_pending = true
+		roomy.advance_expedition(0)
+		var landmarks := 0
+		for actor in roomy.actors:
+			if int(actor.kind)==3:
+				landmarks += 1
+		if landmarks==0 or roomy.actors.size()>roomy.MAX_ACTORS-5:
+			roomy_ok = false
+	check(roomy_ok, "Deep endless sectors keep their buildings and room for enemies")
+	roomy.actors.clear()
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")
