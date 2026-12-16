@@ -141,3 +141,9 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Ab 20 s erscheint alle ~22 s eine kurze Zufallsaufgabe: 12 Objekte zerstören, Kette ×3, 4 Gegner besiegen oder 12 s ohne Schaden. Nicht während Bosskampf oder Survival.
 - Erfolg: +400 Punkte, +20 Energie, +5 HP. Verpassen hat keine Strafe, nur Abklingzeit. Anzeige in der Auftragszeile mit Restzeit.
 - Tests: Start, Belohnung, Abbruch bei Schaden (902 PASS).
+
+## Paket 11 – Bossjagd (V1.30)
+- Neuer Modus 10 „Bossjagd": alle fünf Bosse hintereinander, jeder erscheint nach 6 s. Keine Blitz-Aufgaben. Build und Ausbau laufen wie in der Expedition weiter, Extrahieren nach jedem Boss.
+- Eigene Rekorde (`eater_hunt_best`, `eater_hunt_wins`, neue Standardwerte, keine Migration nötig). Belohnung wie normale Expedition, nicht wie Großexpedition, weil kürzer.
+- Karte im Modusblatt unter Herausforderungen. Bild ist vorläufig der Magmatitan, eigenes Motiv kommt mit Grafikwelle 2.
+- Tests: 907 PASS.

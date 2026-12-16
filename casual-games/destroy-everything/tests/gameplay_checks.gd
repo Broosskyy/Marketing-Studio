@@ -740,7 +740,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==10, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==11, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -928,7 +928,7 @@ func _run() -> void:
 	check(not game.eater_view.region_picker.fit_to_longest_item and not game.eater_view.loadout_picker.fit_to_longest_item, "World Eater pickers do not grow to their longest item (no overflow on narrow phones)")
 	var view_cards = game.eater_view
 	view_cards._open_mode_sheet()
-	check(view_cards.mode_sheet.visible and view_cards.mode_cards.size()==10, "Mode sheet opens with a card for all 10 modes")
+	check(view_cards.mode_sheet.visible and view_cards.mode_cards.size()==11, "Mode sheet opens with a card for all 11 modes")
 	view_cards._pick_mode(8)
 	check(view_cards.region_picker.selected==8 and not view_cards.mode_sheet.visible, "Picking a mode card selects it and closes the sheet")
 	view_cards._pick_mode(0)
@@ -978,6 +978,21 @@ func _run() -> void:
 	blitz_run.hp -= 5.0
 	blitz_run._blitz_tick(0.05)
 	check(blitz_run.blitz_done==1 and blitz_run.blitz_kind==-1, "Taking damage fails a no-damage blitz without other penalty")
+	var hunt = load("res://core/world_eater.gd").new()
+	hunt.start_boss_hunt(99)
+	check(hunt.boss_hunt and hunt.expedition and hunt.expedition_length==5, "Boss Hunt is a five-boss expedition")
+	for f in range(140):
+		if hunt.choosing:
+			hunt.choose(0)
+		hunt.tick(0.05,Vector2.ZERO)
+	check(hunt.boss_spawned and hunt.blitz_kind==-1, "Boss Hunt opens into the boss after 6 s, without blitz goals")
+	hunt.expedition_pending = true
+	hunt.running = false
+	hunt.hp = 80.0
+	check(hunt.advance_expedition(0) and hunt.boss_hunt and hunt.region==1, "Boss Hunt carries over to the next arena")
+	var hunt_save: Dictionary = load("res://core/progress_store.gd").defaults() if load("res://core/progress_store.gd").has_method("defaults") else {}
+	check(hunt_save.is_empty() or hunt_save.has("eater_hunt_best"), "Save has Boss Hunt records")
+	check(game.eater_view._selected_region(10)==-1, "Boss Hunt is not a single region")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")
@@ -1879,7 +1894,7 @@ func _run() -> void:
 	survival_model.start(1082)
 	check(not survival_model.survival and survival_model.time_limit()==90.0,"normal arena unchanged")
 	check(game.Store.career_values(survival_save)[21]==3 and game.Store.claim_career(survival_save,21),"survival achievement")
-	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==10 and game.eater_view._selected_region(8)==-1,"survival and endless selectors")
+	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==11 and game.eater_view._selected_region(8)==-1,"survival and endless selectors")
 	var reward_center_save: Dictionary = game.Store.defaults()
 	var day_center := 21000
 	game.Store.daily_sync(reward_center_save,day_center)

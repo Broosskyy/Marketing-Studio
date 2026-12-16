@@ -129,6 +129,8 @@ var expedition_best := 0
 var expedition_wins := 0
 var grand_best := 0
 var grand_wins := 0
+var hunt_best := 0
+var hunt_wins := 0
 var survival_best := 0
 var survival_wins := 0
 var survival_boss_best := 0
@@ -227,6 +229,7 @@ func _ready() -> void:
 	region_picker.add_item("Survival • 180s")
 	region_picker.add_item("Endless • grow forever")
 	region_picker.add_item("Daily Endless")
+	region_picker.add_item("Boss Hunt • 5 bosses")
 	region_picker.item_selected.connect(_preview_region)
 	# Tapping the picker opens the illustrated mode sheet instead of a plain list.
 	region_picker.get_popup().about_to_popup.connect(_open_mode_sheet)
@@ -720,7 +723,7 @@ func _build_harbor_art() -> void:
 		harbor_buildings.append(Art.texture(source))
 
 func _selected_region(index: int) -> int:
-	return -1 if index in [3,6,7,8,9] else index-1 if index>=4 else index
+	return -1 if index in [3,6,7,8,9,10] else index-1 if index>=4 else index
 
 func _preview_region(index: int) -> void:
 	if run.running:
@@ -738,7 +741,7 @@ func _preview_region(index: int) -> void:
 		contract_label.text = say("Frost Foundry: freezing vents, heat relays and the Frost Warden.","Frostgießerei: Eisfontänen, Wärmerelais und der Frostwächter.")
 	if index==5:
 		contract_label.text = say("Magma Forge: cool the vents and defeat the Magma Titan.","Magmaschmiede: Lavazonen kühlen und Magmatitan besiegen.")
-	if index not in [3,6,7,8,9]:
+	if index not in [3,6,7,8,9,10]:
 		contract_label.text += "\n"+_station_name()+" • "+_station_reward()
 	if index==3:
 		contract_label.text = say("Expedition: three bosses, one evolving build.","Expedition: drei Bosse, ein wachsender Build.")
@@ -746,6 +749,9 @@ func _preview_region(index: int) -> void:
 	elif index==6:
 		contract_label.text = say("Grand Expedition: five bosses, four supply drops. Extract after each sector.","Großexpedition: fünf Bosse, vier Nachschubstopps. Nach jedem Sektor extrahieren.")
 		stats.text = say("GRAND BEST %d • WINS %d","GROSSREKORD %d • SIEGE %d") % [grand_best,grand_wins]
+	elif index==10:
+		contract_label.text = say("Boss Hunt: all five bosses in a row. Each one arrives after 6 s. Extract after any boss.","Bossjagd: alle fünf Bosse hintereinander. Jeder kommt nach 6 s. Nach jedem Boss extrahieren.")
+		stats.text = say("HUNT BEST %d • WINS %d","JAGDREKORD %d • SIEGE %d") % [hunt_best,hunt_wins]
 	elif index==9:
 		contract_label.text = say("Daily Endless: everyone gets today's sectors. No workshop bonuses. New map every day.","Täglich Endlos: Alle spielen heute dieselben Sektoren. Ohne Werkstatt-Boni. Jeden Tag neu.")
 		stats.text = say("TODAY: SECTOR %d • SCORE %d","HEUTE: SEKTOR %d • PUNKTE %d") % [daily_best if daily_day==today() else 0,daily_score if daily_day==today() else 0]
@@ -1001,6 +1007,8 @@ func _start() -> void:
 		run.start_endless(int(Time.get_ticks_usec()))
 	elif region_picker.selected==9:
 		run.start_endless(0,today())
+	elif region_picker.selected==10:
+		run.start_boss_hunt(int(Time.get_ticks_usec()))
 	elif region_picker.selected in [3,6]:
 		run.start_expedition(int(Time.get_ticks_usec()),region_picker.selected==6)
 	else:
@@ -1582,7 +1590,7 @@ func _fill_result_chips(reward: Dictionary) -> void:
 		result_chips.add_child(chain_chip)
 
 # Mode sheet: big illustrated cards, grouped. region_picker stays the single source of the choice.
-const MODE_GROUPS := [[0,1,2,4,5],[8,9,7,3,6]]
+const MODE_GROUPS := [[0,1,2,4,5],[8,9,10,7,3,6]]
 
 func _mode_info(index: int) -> Array:
 	match index:
@@ -1595,6 +1603,7 @@ func _mode_info(index: int) -> Array:
 		6: return [form_art[2] if form_art.size()>2 else player_art,say("Grand Expedition","Großexpedition"),say("5 arenas • best %d","5 Arenen • Rekord %d") % grand_best]
 		7: return [guard_art,say("Survival","Überleben"),say("180 s of waves • best %d","180 s Wellen • Rekord %d") % survival_best]
 		8: return [overlord_art if overlord_art!=null else boss_art,say("Endless","Endlos"),say("Grow forever • best sector %d","Wachse ewig • bester Sektor %d") % endless_best]
+		10: return [magma_boss_art,say("Boss Hunt","Bossjagd"),say("5 bosses back to back • best %d","5 Bosse am Stück • Rekord %d") % hunt_best]
 		9: return [AtlasSkin.art("icon_boss_emblem",boss_art),say("Daily Endless","Täglich Endlos"),say("Same map for everyone today","Heute für alle dieselbe Karte")]
 	return [null,"",""]
 

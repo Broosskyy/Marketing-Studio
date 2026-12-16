@@ -15,6 +15,9 @@ const LIMIT = 90.0
 # Pacing: the boss arrives after the player has seen forms and upgrades.
 const BOSS_TIME = 55.0
 const BOSS_TIME_CONTRACT = 38.0
+# Boss Hunt: all five bosses in a row, each arena opens straight into its boss.
+const BOSS_HUNT_TIME = 6.0
+var boss_hunt := false
 const SURVIVAL_LIMIT = 180.0
 const SURVIVAL_BOSS_TIMES = [45.0,90.0,135.0]
 var survival := false
@@ -186,6 +189,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	survival_wave = 1
 	survival_bosses = 0
 	expedition = false
+	boss_hunt = false
 	expedition_pending = false
 	expedition_clears = 0
 	expedition_length = 3
@@ -399,6 +403,10 @@ func _survival_tick() -> void:
 		boss_recover=0.0
 		boss_spawned=true
 
+func start_boss_hunt(seed_value: int) -> void:
+	start_expedition(seed_value,true)
+	boss_hunt = true
+
 func start_expedition(seed_value: int, extended: bool = false) -> void:
 	start(seed_value,0)
 	expedition = true
@@ -429,6 +437,7 @@ func advance_expedition(choice: int) -> bool:
 	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions,"pulse_evolved":pulse_evolved,"dash_evolved":dash_evolved}
 	var seed_value := rng.randi()
 	var was_endless := endless
+	var was_hunt := boss_hunt
 	var was_daily := endless_daily
 	var depth := endless_depth+1
 	var next_region := depth%5 if was_endless else region+1
@@ -436,6 +445,7 @@ func advance_expedition(choice: int) -> bool:
 	start(seed_value,next_region)
 	pending_scale = 1.0
 	expedition = true
+	boss_hunt = was_hunt
 	if was_endless:
 		endless = true
 		endless_daily = was_daily
@@ -737,7 +747,7 @@ func blitz_progress() -> int:
 
 func _blitz_tick(dt: float) -> void:
 	if blitz_kind<0:
-		if elapsed>=blitz_next and not boss_spawned and not survival:
+		if elapsed>=blitz_next and not boss_spawned and not survival and not boss_hunt:
 			blitz_kind = rng.randi_range(0,3)
 			blitz_left = float(BLITZ_TIME[blitz_kind])
 			blitz_base = destroyed if blitz_kind==0 else kills if blitz_kind==2 else 0
@@ -1388,7 +1398,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	_vault_tick()
 	if survival:
 		_survival_tick()
-	elif (elapsed>=BOSS_TIME or (contract_done and elapsed>=BOSS_TIME_CONTRACT)) and not boss_spawned and actors.size()<MAX_ACTORS:
+	elif ((boss_hunt and elapsed>=BOSS_HUNT_TIME) or elapsed>=BOSS_TIME or (contract_done and elapsed>=BOSS_TIME_CONTRACT)) and not boss_spawned and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		boss_spawned = true
 		boss_health = (2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0)*(1.4 if expert else 1.0)*threat
@@ -1571,7 +1581,8 @@ func settle(data: Dictionary) -> Dictionary:
 		data.eater_best = maxi(int(data.get("eater_best",0)),score)
 	if won and not expert:
 		data.eater_wins = mini(1000000000,int(data.get("eater_wins",0))+1)
-	var extended := expedition and expedition_length==5
+	# Boss Hunt is shorter than the Grand Expedition, so it pays like a regular expedition.
+	var extended := expedition and expedition_length==5 and not boss_hunt
 	if endless_daily:
 		if int(data.get("eater_daily_day",0))!=daily_day:
 			data.eater_daily_day = daily_day
@@ -1583,8 +1594,8 @@ func settle(data: Dictionary) -> Dictionary:
 		data.eater_endless_best = maxi(int(data.get("eater_endless_best",0)),expedition_clears)
 		data.eater_endless_score = maxi(int(data.get("eater_endless_score",0)),score)
 	elif expedition:
-		var best_key := "eater_grand_best" if extended else "eater_expedition_best"
-		var wins_key := "eater_grand_wins" if extended else "eater_expedition_wins"
+		var best_key := "eater_hunt_best" if boss_hunt else "eater_grand_best" if extended else "eater_expedition_best"
+		var wins_key := "eater_hunt_wins" if boss_hunt else "eater_grand_wins" if extended else "eater_expedition_wins"
 		data[best_key] = maxi(int(data.get(best_key,0)),score)
 		if won:
 			data[wins_key] = mini(1000000000,int(data.get(wins_key,0))+1)
