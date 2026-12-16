@@ -81,6 +81,10 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/layout.log; then exit 1; fi
           grep -q 'LAYOUT selftest ok (viewport (640.0, 1136.0))' /tmp/layout.log
           grep -q 'LAYOUT problems: 0' /tmp/layout.log
+          # German screens must not show English words.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x1024x24" "$engine" --path "$project" --rendering-driver opengl3 --resolution 360x780 --script res://tools/layout_check.gd -- lang 2>&1 | tee /tmp/lang.log
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/lang.log; then exit 1; fi
+          grep -q 'LANG english texts: 0' /tmp/lang.log
       - name: Native export
         shell: bash
         run: |
