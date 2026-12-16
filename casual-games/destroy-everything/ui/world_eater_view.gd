@@ -779,7 +779,7 @@ func _preview_region(index: int) -> void:
 		contract_label.text = say("Endless: boss after boss, every sector bigger. You keep growing. Extract any time after a boss.","Endlos: Boss für Boss, jeder Sektor größer. Du wächst immer weiter. Nach jedem Boss extrahieren.")
 		stats.text = say("BEST SECTOR %d • BEST SCORE %d","BESTER SEKTOR %d • REKORD %d") % [endless_best,endless_score]
 	elif index==7:
-		contract_label.text = say("Survive 180s and defeat all three bosses. Supply drops every 30s.","180s überleben und drei Bosse besiegen. Nachschub alle 30s.")
+		contract_label.text = say("Survival: last 180 s and defeat all three bosses. Supply drops every 30 s.","Überleben: 180 s durchhalten und drei Bosse besiegen. Nachschub alle 30 s.")
 		stats.text = say("BEST %d • WINS %d • BOSSES %d/3","REKORD %d • SIEGE %d • BOSSE %d/3") % [survival_best,survival_wins,survival_boss_best]
 	else:
 		_refresh_mastery_preview()
