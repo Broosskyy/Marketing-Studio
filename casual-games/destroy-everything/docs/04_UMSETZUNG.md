@@ -306,3 +306,7 @@ Beim automatischen Durchspielen gefunden:
 - Bisher: Speichern über Temp-Datei + Umbenennen, Sicherungskopie, beim Laden Rückfall auf die Sicherung. Lücke: waren beide unlesbar, startete das Spiel neu und überschrieb die beschädigte Datei beim nächsten Speichern endgültig.
 - Neu: eine unlesbare `progress.json` wird vor dem Überschreiben einmalig als `progress.corrupt.json` aufbewahrt (für Analyse/Rettung von Hand). Test: „An unreadable save is kept as progress.corrupt.json before it is replaced".
 - Tests und UI-Soak räumen ihre Prüfdateien im Nutzerordner wieder auf.
+
+## Paket 37 – Sprachprüfung
+- `tools/layout_check.gd -- lang`: öffnet alle 22 Bildschirme auf Deutsch und meldet sichtbare Texte mit englischen Wörtern (Wörter, die in englischen Quelltexten, aber in keiner deutschen Übersetzung vorkommen; Eigennamen wie World Eater/Destroyer Rush ausgenommen).
+- Funde und Korrekturen: Menüknopf „MISSIONS" → „MISSIONEN"; Schmiede-Knopf „Upgrade / scrap / coins" → „Verbessern / Schrott / Münzen"; „NEW BEST!" auf der Ergebniskarte blieb nach einem Sprachwechsel englisch → wird jetzt bei jeder Anzeige neu gesetzt. Danach 0 Funde.

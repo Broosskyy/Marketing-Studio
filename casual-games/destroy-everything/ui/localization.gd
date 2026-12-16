@@ -20,6 +20,8 @@ const GERMAN = {
 	"Music": "Musik",
 	"Vibration": "Vibration",
 	"Interface size": "Oberflächengröße",
+	"MISSIONS": "MISSIONEN",
+	"Upgrade\n%d scrap / %s coins": "Verbessern\n%d Schrott / %s Münzen",
 	"Music volume": "Musik-Lautstärke",
 	"Sound volume": "Effekt-Lautstärke",
 	"Auto": "Automatisch",

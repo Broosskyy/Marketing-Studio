@@ -1620,6 +1620,7 @@ func _finish() -> void:
 		result_headline.text = status.text
 		result_headline.add_theme_color_override("font_color",Color("#5ee38c") if run.won or run.extracted else Color("#ff7a7e"))
 		result_new_best = run.score>best and run.score>0
+		result_best_badge.text = say("NEW BEST!","NEUER REKORD!")
 		result_best_badge.visible = result_new_best
 		result_reward.text = say("MASS %d","MASSE %d") % run.mass
 		for chip in result_chips.get_children():

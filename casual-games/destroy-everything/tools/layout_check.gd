@@ -3,6 +3,7 @@
 # Run under a display (font metrics):
 # xvfb-run -a -s "-screen 0 1280x1024x24" godot --path . --rendering-driver opengl3 --resolution 360x780 --script res://tools/layout_check.gd
 # Writes to the local user:// save of the machine it runs on (language / interface size).
+# With "-- lang" it instead reports English words still visible on German screens.
 extends SceneTree
 
 var game
@@ -14,12 +15,57 @@ var wait := 0
 var problems := 0
 const SCREENS := ["menu","eater","eater_run","eater_supply","eater_result","workshop","shop","hero","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","rush","rush_run","daily_rush","classic"]
 
+var lang_mode := false
+var english_words: Dictionary = {}
+var lang_hits: Dictionary = {}
+
 func _initialize():
-	for lang in ["en","de"]:
-		for ui_size in [1,2]:
-			cases.append([lang,ui_size])
+	lang_mode = "lang" in OS.get_cmdline_user_args()
+	if lang_mode:
+		cases.append(["de",1])
+		_collect_english_words()
+	else:
+		for lang in ["en","de"]:
+			for ui_size in [1,2]:
+				cases.append([lang,ui_size])
 	game = load("res://main.tscn").instantiate()
 	root.add_child(game)
+
+# Words that occur in English source texts but in no German translation.
+func _collect_english_words():
+	var Localization = load("res://ui/localization.gd")
+	var de_words := {}
+	var en_list: Array = []
+	var regex := RegEx.create_from_string("[A-Za-zÄÖÜäöüß]{4,}")
+	for key in Localization.GERMAN.keys():
+		for m in regex.search_all(str(Localization.GERMAN[key])):
+			de_words[m.get_string().to_lower()] = true
+		for m in regex.search_all(str(key)):
+			en_list.append(m.get_string().to_lower())
+	for w in en_list:
+		if not de_words.has(w):
+			english_words[w] = true
+	# Names that stay English on purpose.
+	for keep in ["world","eater","destroy","everything","destroyer","rush","online","boss","bosse","standard","phantom","frost","magma","combo","shop","level","prestige","pass","classic","english","deutsch","beta","expert","hardcore","kits","start"]:
+		english_words.erase(keep)
+
+func _scan_language(label: String):
+	var regex := RegEx.create_from_string("[A-Za-z]{4,}")
+	for node in game.find_children("*","Control",true,false):
+		var c := node as Control
+		if not c.is_visible_in_tree():
+			continue
+		var raw = c.get("text")
+		if raw==null or str(raw)=="":
+			continue
+		var shown: String = c.tr(str(raw)) if c.auto_translate_mode!=Node.AUTO_TRANSLATE_MODE_DISABLED else str(raw)
+		for m in regex.search_all(shown):
+			if english_words.has(m.get_string().to_lower()):
+				var key := shown.substr(0,70).replace("\n"," / ")
+				if not lang_hits.has(key):
+					lang_hits[key] = label
+					print("ENGLISH %s [%s]: %s" % [label,m.get_string(),key])
+				break
 
 func _close_all():
 	for w in game.find_children("*","AcceptDialog",true,false):
@@ -134,6 +180,8 @@ func _process(_d):
 		wait -= 1
 		return false
 	if case_i>=cases.size():
+		if lang_mode:
+			print("LANG english texts: %d" % lang_hits.size())
 		print("LAYOUT problems: %d" % problems)
 		quit()
 		return false
@@ -159,6 +207,9 @@ func _process(_d):
 		_open(screen)
 		wait = 45 if screen=="eater_result" else 8
 	else:
-		_scan("%s/%s/%s" % [lang,"large" if ui_size==2 else "normal",screen])
+		if lang_mode:
+			_scan_language(screen)
+		else:
+			_scan("%s/%s/%s" % [lang,"large" if ui_size==2 else "normal",screen])
 	screen_i += 1
 	return false
