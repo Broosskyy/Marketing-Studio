@@ -589,7 +589,7 @@ func _toggle_fullscreen() -> void:
 
 
 func _open_settings() -> void:
-	_popup(settings_dialog, Vector2i(600, 580))
+	_popup(settings_dialog, Vector2i(600, 650))
 
 
 func _cycle_bulk_mode() -> void:
@@ -619,6 +619,33 @@ func _toggle_sound(on: bool) -> void:
 	data.sound = on
 	dirty = true
 
+
+# Interface size: 0 auto (larger on phones), 1 normal, 2 large. The layout is built for a
+# 640 px wide canvas; on a 360 dp phone that leaves body text around 8-10 dp, so phones get
+# a 1.2x canvas scale. The arena keeps showing the same world width (its zoom follows).
+const UI_SCALES := [1.0, 1.0, 1.25]
+func _ui_scale(mode: int) -> float:
+	if mode==1 or mode==2:
+		return UI_SCALES[mode]
+	var dpi := DisplayServer.screen_get_dpi()
+	var window := get_window()
+	if dpi<=0 or window==null or not (OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")):
+		return 1.0
+	var short_dp := float(mini(window.size.x,window.size.y))*160.0/float(dpi)
+	return 1.2 if short_dp<600.0 else 1.0
+
+func _apply_ui_scale() -> void:
+	var window := get_window()
+	if window!=null:
+		window.content_scale_factor = _ui_scale(int(data.get("ui_size",0)))
+
+func _change_ui_size(index: int) -> void:
+	data.ui_size = clampi(index,0,2)
+	dirty = true
+	_apply_ui_scale()
+	# Refit the open settings dialog to the new canvas size.
+	if is_instance_valid(settings_dialog) and settings_dialog.visible:
+		call_deferred("_open_settings")
 
 func _toggle_vibration(on: bool) -> void:
 	data.vibration = on

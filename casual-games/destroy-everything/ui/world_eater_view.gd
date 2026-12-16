@@ -279,10 +279,13 @@ func _ready() -> void:
 	expert_toggle = CheckButton.new()
 	expert_toggle.custom_minimum_size.y = 54
 	expert_toggle.add_theme_font_size_override("font_size",22)
+	# Long danger texts (German) must wrap instead of widening the whole view past the screen.
+	expert_toggle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	expert_toggle.toggled.connect(func(_value: bool): _refresh_mastery_preview(); _refresh_danger())
 	col.add_child(expert_toggle)
 	danger_button = _button("",Color("#8a2b3a"))
 	danger_button.pressed.connect(_cycle_danger)
+	danger_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	danger_button.hide()
 	col.add_child(danger_button)
 	_refresh_loadouts()

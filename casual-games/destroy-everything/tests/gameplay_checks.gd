@@ -1318,6 +1318,28 @@ func _run() -> void:
 	game._toggle_vibration(false)
 	check(game.data.vibration==false and game.eater_view.haptics==false, "Vibration can be switched off")
 	game._toggle_vibration(true)
+	check(int(game.Store.defaults().ui_size)==0, "Interface size defaults to auto")
+	check(is_equal_approx(game._ui_scale(2),1.25) and is_equal_approx(game._ui_scale(1),1.0) and is_equal_approx(game._ui_scale(0),1.0), "Interface size: large scales up, auto stays 1.0 off mobile")
+	var ui_probe_path := "user://ui_size_probe.json"
+	var ui_probe := FileAccess.open(ui_probe_path,FileAccess.WRITE)
+	ui_probe.store_string(JSON.stringify({"version":game.Store.SAVE_VERSION,"coins":5,"ui_size":7}))
+	ui_probe.close()
+	check(int(game.Store._read(ui_probe_path).ui_size)==2, "Out-of-range interface size is clamped on load")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(ui_probe_path))
+	var ui_before: int = int(game.data.get("ui_size",0))
+	game._change_ui_size(2)
+	await process_frame
+	check(is_equal_approx(game.get_window().content_scale_factor,1.25) and int(game.data.ui_size)==2, "Choosing Large scales the interface")
+	game._change_ui_size(ui_before)
+	await process_frame
+	check(is_equal_approx(game.get_window().content_scale_factor,1.0), "Back to auto restores the normal scale")
+	game.menu_navigation_buttons[4].text = "ZERSTÖRER-PASS • 12"
+	game.menu_navigation_buttons[4].size.x = 200
+	game._fit_nav_text()
+	var nav_font: Font = game.menu_navigation_buttons[4].get_theme_font("font")
+	var nav_size: int = game.menu_navigation_buttons[4].get_theme_font_size("font_size")
+	check(nav_size<22 and (nav_font.get_string_size("ZERSTÖRER-PASS • 12",HORIZONTAL_ALIGNMENT_LEFT,-1,nav_size).x<=200-80 or nav_size==15), "Long menu labels shrink instead of being cut off")
+	game._refresh_menu_summary()
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
 	var spawn_safe := true

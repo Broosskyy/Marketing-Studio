@@ -6,6 +6,7 @@ func _ready() -> void:
 	get_tree().set_quit_on_go_back(false)
 	AtlasSkin.install_font()
 	data = Store.load_state()
+	_apply_ui_scale()
 	music = load("res://core/music_player.gd").new()
 	add_child(music)
 	music.enabled = bool(data.music) and DisplayServer.get_name()!="headless"
@@ -311,6 +312,15 @@ func _ready() -> void:
 	vibration_toggle.button_pressed = data.vibration
 	vibration_toggle.toggled.connect(_toggle_vibration)
 	options.add_child(vibration_toggle)
+	options.add_child(_label("Interface size", 16))
+	var ui_size := OptionButton.new()
+	ui_size.custom_minimum_size.y = 54
+	ui_size.add_theme_font_size_override("font_size",22)
+	for item in ["Auto","Normal","Large"]:
+		ui_size.add_item(item)
+	ui_size.select(int(data.get("ui_size",0)))
+	ui_size.item_selected.connect(_change_ui_size)
+	options.add_child(ui_size)
 	options.add_child(_label("Language / Sprache", 16))
 	var language := OptionButton.new()
 	language.custom_minimum_size.y = 54
@@ -473,6 +483,7 @@ func _build_menu() -> void:
 		AtlasSkin.icon(entry,entry_data[2],36)
 		menu_nav.add_child(entry)
 		menu_navigation_buttons.append(entry)
+		entry.resized.connect(_fit_nav_button.bind(entry))
 	_build_rpg_dialogs()
 	_build_pass_dialog()
 	_build_reward_center()
@@ -612,11 +623,32 @@ func _refresh_menu_summary() -> void:
 		total += count
 	reward_button.text = tr("REWARDS")+" • "+str(total)
 	Art.action(reward_button,Color("#e6bc69") if total>0 else Color("#7192b5"))
+	call_deferred("_fit_nav_text")
+
+
+# Shrink long navigation labels (e.g. "ZERSTÖRER-PASS • 3") instead of cutting them off.
+func _fit_nav_text() -> void:
+	for button in menu_navigation_buttons:
+		_fit_nav_button(button)
+
+
+func _fit_nav_button(button: Button) -> void:
+	if not is_instance_valid(button) or button.size.x<=0:
+		return
+	var font: Font = button.get_theme_font("font")
+	# icon (36) + icon gap + the button's own content margins
+	var available := button.size.x-36.0-float(button.get_theme_constant("h_separation"))-button.get_theme_stylebox("normal").get_minimum_size().x-6.0
+	var font_size := 22
+	while font_size>15 and font.get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>available:
+		font_size -= 1
+	if button.get_theme_font_size("font_size")!=font_size:
+		button.add_theme_font_size_override("font_size",font_size)
 
 
 func _resize_menu() -> void:
 	if not is_instance_valid(menu_panel):
 		return
+	call_deferred("_fit_nav_text")
 	var wide := size.x>size.y*1.1 and size.x>=1000
 	menu_panel.custom_minimum_size.x = clampf(size.x-24.0,320.0,1120.0 if wide else 760.0)
 	menu_body.vertical = not wide

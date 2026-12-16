@@ -274,3 +274,15 @@ Beim automatischen Durchspielen gefunden:
 - Der Login-Kalender sprang beim allerersten Start sofort über das Spiel. Jetzt erscheint er erst nach dem ersten World-Eater-Lauf und höchstens einmal pro Sitzung (vorher bei jeder Rückkehr ins Menü, solange nicht abgeholt).
 - Auf Touch-Geräten heißt der Starthinweis „Ziehen zum Bewegen" statt „Ziehen / WASD".
 - „+1 Bosskern" statt „+1 Bosskerne". 3 neue Tests. Ablauf neuer Spieler per Screenshots geprüft: Start → World Eater → erster Lauf → Ergebnis → Menü → Kalender.
+
+## Paket 33 – Faire Belohnungen bei Niederlage
+- Expeditionen, Abenteuer, Boss-Jagd, Survival: der Münz-/EP-Deckel wächst mit geschafften Arenen bzw. Bossen. Vorher zahlte ein Tod in Arena 1 das Dreifache eines Regionssiegs. Siege unverändert.
+- Nachschub-Bildschirm zeigt den exakten Extraktionswert („Jetzt extrahieren: 26 000 Münzen"), gleiche Funktion wie die Auszahlung.
+- Details und Zahlen: `07_BALANCE.md`.
+
+## Paket 34 – Lesbarkeit auf Handys (Oberflächengröße)
+- Das Layout ist auf 640 px Breite ausgelegt; auf einem 360-dp-Handy waren Texte nur ~8–12 dp groß.
+- Neu: Einstellung **Oberflächengröße** (Automatisch / Normal / Groß). Automatisch = 1,2× auf Mobilgeräten mit kurzer Seite < 600 dp, sonst 1,0. Groß = 1,25×. Gespeichert als `ui_size` (alte Spielstände → Automatisch; ungültige Werte werden begrenzt).
+- Die Arena zeigt weiterhin dieselbe Weltbreite (Zoom folgt), Spielbalance unverändert.
+- Gefunden und behoben: der EXPERTE-Schalter (deutsch) brach nicht um und schob die World-Eater-Ansicht über den Bildschirmrand; lange Menübeschriftungen („DESTROYER PASS • 3") werden verkleinert statt abgeschnitten.
+- Geprüft per Screenshots 360×780 (EN 1,0/1,2, DE 1,25). **Noch offen:** die automatische Erkennung (DPI unter Android) ist nicht auf einem echten Gerät getestet – in der Beta prüfen; notfalls stellt der Spieler „Groß" manuell ein.
