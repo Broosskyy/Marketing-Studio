@@ -45,6 +45,6 @@ Bewertung: Standard bleibt zugänglich (Casual-Kern). Gefahrenstufen bilden eine
 
 Einnahmen: Region ~10–12 k Münzen + ~11 Schrott (8 + Truhen-Duplikate), Expedition 30–50 k + 20–40.
 - Nach 10 Runden (~100 k) sind alle vier Werkstatt-Linien auf Stufe 5 erreichbar → spürbarer Fortschritt in der ersten Stunde.
-- Ausrüstung komplett: Schrott ist die Grenze (~370 Regionsrunden bzw. ~130 Expeditionen).
+- Ausrüstung komplett: allein über Runden-Schrott ~370 Regionsrunden; fehlender Schrott lässt sich im Laden gegen verdiente Münzen tauschen (18 000 → 60, also 300 Münzen je Schrott), Münzen bleiben damit die eigentliche Grenze.
 - Sockel bis 50 sind bewusst eine lange Endspiel-Senke; Sockel 10 auf allen drei Slots kosten ~2 900 Schrott (~100 Expeditionen).
-- Kein Kauf beschleunigt Schrott, Kerne oder Sockel (kein Pay-to-win). Nach der Beta mit echten Spielzeiten nachjustieren.
+- Material-Tausch nur gegen verdiente Münzen; Bosskerne nur durch Bosssiege. Kein Echtgeld-Kauf beschleunigt Fortschritt (kein Pay-to-win). Nach der Beta mit echten Spielzeiten nachjustieren.
