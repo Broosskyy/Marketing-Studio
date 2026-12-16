@@ -95,6 +95,9 @@ var danger := 0
 # 6 Phase Shift (no damage for 0.6 s after a dash).
 const ABILITY_LEVEL := 10
 var ability := -1
+# Endless mutators from sector 2 on: 0 Powder Keg, 1 Storm Cells, 2 Giants, 3 Frenzy.
+const MUTATOR_COUNT := 4
+var mutator := -1
 var second_wind_used := false
 var phase_left := 0.0
 var repair_used := 0
@@ -241,6 +244,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	expert = false
 	danger = 0
 	ability = -1
+	mutator = -1
 	second_wind_used = false
 	phase_left = 0.0
 	repair_used = 0
@@ -622,8 +626,21 @@ func advance_expedition(choice: int) -> bool:
 		# Sector evolution: bigger frame, more power, so growth stays visible forever.
 		damage *= 1.12
 		radius = minf(_radius_cap(),radius*1.08)
+		_apply_mutator(rng.randi_range(0,MUTATOR_COUNT-1))
 	_event(pos,140.0,5)
 	return true
+
+func _apply_mutator(id: int) -> void:
+	mutator = id
+	if id in [0,1]:
+		# Re-type a share of the plain props so chain reactions dominate the sector.
+		var target_art := 3 if id==0 else 8
+		var turned := 0
+		for a in actors:
+			if int(a.kind)==0 and int(a.art)<10 and int(a.art)!=target_art and rng.randf()<0.4:
+				a.art = target_art
+				turned += 1
+	_event(pos,90.0,5,Vector2.ZERO,"mutator")
 
 func _radius_cap() -> float:
 	return 110.0+18.0*float(endless_depth) if endless else 110.0
@@ -639,6 +656,9 @@ func add_actor(at: Vector2, extent: float, health: float, kind: int, art: int = 
 	if actors.size() >= MAX_ACTORS or (kind != 2 and actors.size() >= MAX_ACTORS - 1):
 		return
 	var actual_health := health*(1.4*float(DANGER_HEALTH[danger]) if expert and kind in [1,2] else 1.0)
+	if mutator==2 and kind==1:
+		actual_health *= 1.6
+		extent *= 1.25
 	actors.append({"p":at, "v":Vector2.ZERO, "r":extent, "hp":actual_health, "max_hp":actual_health, "kind":kind, "art":art, "attack":0.0})
 
 func _event(at: Vector2, extent: float, kind: int, origin: Vector2 = Vector2.ZERO, fx: String = "") -> void:
@@ -810,8 +830,8 @@ func _kill(index: int) -> void:
 		_material_effect(a)
 	else:
 		kills += 1
-		mass += 3
-		score += 140 if int(a.kind) == 1 else 2500
+		mass += 3+(3 if mutator==2 and int(a.kind)==1 else 0)
+		score += 210 if mutator==3 and int(a.kind)==1 else 140 if int(a.kind)==1 else 2500
 		if bool(a.get("elite",false)):
 			elite_kills += 1
 			mass += 5
@@ -1571,7 +1591,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	_carrier_tick()
 	if spawn_cd <= 0:
 		_spawn_enemy()
-		spawn_cd = maxf(0.48,2.1-0.25*survival_wave) if survival else maxf(0.65, 2.4 - elapsed * 0.023)*(0.85*float(DANGER_SPAWN[danger]) if expert else 1.0)/(1.0+0.1*float(endless_depth) if endless else 1.0)
+		spawn_cd = maxf(0.48,2.1-0.25*survival_wave) if survival else maxf(0.65, 2.4 - elapsed * 0.023)*(0.85*float(DANGER_SPAWN[danger]) if expert else 1.0)/(1.0+0.1*float(endless_depth) if endless else 1.0)*(0.7 if mutator==3 else 1.0)
 	if cooldown <= 0:
 		_attack()
 		cooldown = (0.38 if (weapon & 2)!=0 else 0.48)*(0.55 if overdrive_left>0 else 1.0)

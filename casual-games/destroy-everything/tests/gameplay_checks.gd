@@ -1194,6 +1194,29 @@ func _run() -> void:
 	game._open_login()
 	check(game.login_dialog.visible and game.login_tiles.get_child_count()==7, "Login dialog shows seven days")
 	game.login_dialog.hide()
+	var mut = load("res://core/world_eater.gd").new()
+	mut.start_endless(42)
+	check(mut.mutator==-1, "First endless sector has no mutator")
+	mut.expedition_pending = true
+	mut.running = false
+	mut.advance_expedition(0)
+	check(mut.mutator>=0 and mut.mutator<4, "Later endless sectors roll a mutator")
+	var keg = load("res://core/world_eater.gd").new()
+	keg.start(43,0)
+	var plain_before := 0
+	for a in keg.actors:
+		plain_before += int(int(a.kind)==0 and int(a.art)==3)
+	keg._apply_mutator(0)
+	var kegs_after := 0
+	for a in keg.actors:
+		kegs_after += int(int(a.kind)==0 and int(a.art)==3)
+	check(kegs_after>plain_before+5, "Powder Keg turns many props explosive (%d -> %d)" % [plain_before,kegs_after])
+	keg._apply_mutator(2)
+	keg.add_actor(Vector2(100,100),30.0,100.0,1,0)
+	check(is_equal_approx(float(keg.actors[-1].max_hp),160.0) and is_equal_approx(float(keg.actors[-1].r),37.5), "Giants are bigger and tougher")
+	var single = load("res://core/world_eater.gd").new()
+	single.start(44,0)
+	check(single.mutator==-1, "Single arenas have no mutator")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")

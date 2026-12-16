@@ -208,3 +208,8 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Dialog öffnet sich automatisch im Hauptmenü, wenn heute noch nichts abgeholt wurde (nicht im Headless-Test). Speichern schlägt fehl → keine Belohnung.
 - Spielstand: neues Feld `login` mit Bereinigung; alte Spielstände starten bei Tag 1.
 - Tests: 966 PASS.
+
+## Paket 21 – Endlos-Mutatoren
+- Ab Sektor 2 bekommt jeder Endlos-Sektor (auch Täglich Endlos, dort per Seed für alle gleich) einen Mutator: **Pulverfass** (40 % der Objekte werden explosiv), **Gewitterzellen** (40 % werden Batterien), **Giganten** (Gegner ×1,6 LP, ×1,25 Größe, +3 Masse), **Raserei** (30 % schnellere Gegnerwellen, +50 % Punkte pro Gegner).
+- Meldung beim Sektorstart, dauerhaft in der Auftragszeile. Einzelarenen und erster Sektor ohne Mutator.
+- Tests: 971 PASS.

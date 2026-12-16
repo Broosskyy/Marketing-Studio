@@ -1161,6 +1161,9 @@ func _process(delta: float) -> void:
 			feedback.text = say("Loot drone spotted • catch it before it flies off!","Beutedrohne entdeckt • fang sie, bevor sie abhaut!")
 		elif e.get("fx","")=="carrier_caught":
 			feedback.text = say("Loot drone caught • +700 score, repair","Beutedrohne gefangen • +700 Punkte, Reparatur")
+		elif e.get("fx","")=="mutator":
+			var mutators := [say("POWDER KEG • explosives everywhere","PULVERFASS • überall Sprengstoff"),say("STORM CELLS • batteries arc in chains","GEWITTERZELLEN • Batterien blitzen in Ketten"),say("GIANTS • bigger enemies, more mass","GIGANTEN • größere Gegner, mehr Masse"),say("FRENZY • more enemies, +50% kill score","RASEREI • mehr Gegner, +50% Punkte")]
+			feedback.text = say("MUTATOR: ","MUTATOR: ")+mutators[clampi(run.mutator,0,3)]
 		elif e.get("fx","")=="second_wind":
 			feedback.text = say("SECOND WIND • +35 HP","ZWEITER ATEM • +35 LP")
 		elif e.get("fx","")=="blitz_start":
@@ -1330,6 +1333,8 @@ func _refresh() -> void:
 			boss_title.text += say(" • DODGE"," • AUSWEICHEN")
 	var names := [say("DEMOLISH BUILDINGS","GEBÄUDE ZERSTÖREN"),say("SMASH OBJECTS","OBJEKTE ZERSTÖREN"),say("DEFEAT ENEMIES","GEGNER BESIEGEN"),say("COLLECT REPAIR CELLS","REPARATURZELLEN SAMMELN"),say("INTERCEPT CARGO TRUCKS","TRANSPORTER ABFANGEN")]
 	contract_label.text = say("CONTRACT COMPLETE • BOSS UNLOCKED","AUFTRAG ERFÜLLT • BOSS FREI") if run.contract_done else "%s %d/%d" % [names[run.contract],mini(run.contract_progress(),int(Rules.CONTRACT_GOALS[run.contract])),Rules.CONTRACT_GOALS[run.contract]]
+	if run.mutator>=0:
+		contract_label.text += "\n☢ " + [say("POWDER KEG","PULVERFASS"),say("STORM CELLS","GEWITTERZELLEN"),say("GIANTS","GIGANTEN"),say("FRENZY","RASEREI")][clampi(run.mutator,0,3)]
 	if run.blitz_kind>=0:
 		var blitz_names := [say("BLITZ: smash %d objects","BLITZ: %d Objekte zerstören"),say("BLITZ: chain ×%d","BLITZ: Kette ×%d"),say("BLITZ: defeat %d enemies","BLITZ: %d Gegner besiegen"),say("BLITZ: no damage","BLITZ: kein Schaden")]
 		var goal: int = 3 if run.blitz_kind==1 else int(Rules.BLITZ_GOALS[run.blitz_kind])
