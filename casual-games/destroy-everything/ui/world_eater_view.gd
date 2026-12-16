@@ -1646,6 +1646,10 @@ func report(text: String, record: int, victories: int, reward: Dictionary = {}) 
 
 func _show_result_card() -> void:
 	result_dim.show()
+	# Fit narrow screens (large interface on a small phone): never wider than the view.
+	var half := minf(280.0,(result_card.get_parent() as Control).size.x*0.5-10.0)
+	result_card.offset_left = -half
+	result_card.offset_right = half
 	result_card.show()
 	result_card.pivot_offset = result_card.size*0.5
 	result_card.scale = Vector2(0.82,0.82)
@@ -2422,7 +2426,7 @@ func _responsive_layout() -> void:
 	stats.add_theme_font_size_override("font_size",15 if compact else 18)
 	contract_label.add_theme_font_size_override("font_size",15 if compact else 19)
 	feedback.add_theme_font_size_override("font_size",16 if compact else 19)
-	field.custom_minimum_size.y = 140 if compact else 200
+	field.custom_minimum_size.y = 140 if compact else 170
 	kit_picture.custom_minimum_size = Vector2(48,48) if compact else Vector2(70,68)
 	kit_description.add_theme_font_size_override("font_size",14 if compact else 16)
 	for b in choice_buttons:

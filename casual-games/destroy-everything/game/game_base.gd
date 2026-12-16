@@ -398,7 +398,13 @@ func _build_rpg_dialogs() -> void:
 	records_tabs.item_selected.connect(_refresh_records)
 	record_content.add_child(records_tabs)
 	records_text = _label("",24)
-	record_content.add_child(records_text)
+	records_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Long career lists scroll on short screens instead of pushing the button off the dialog.
+	var records_scroll := ScrollContainer.new()
+	records_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	records_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	records_scroll.add_child(records_text)
+	record_content.add_child(records_scroll)
 	career_open_button = _button("CAREER CHALLENGES",_open_career)
 	Art.action(career_open_button,Color("#e6bc69"))
 	record_content.add_child(career_open_button)

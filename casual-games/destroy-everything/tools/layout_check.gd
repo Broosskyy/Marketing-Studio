@@ -12,7 +12,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_run","workshop","shop","hero","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","rush"]
+const SCREENS := ["menu","eater","eater_run","eater_supply","eater_result","workshop","shop","hero","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","rush"]
 
 func _initialize():
 	for lang in ["en","de"]:
@@ -25,7 +25,10 @@ func _close_all():
 	for w in game.find_children("*","AcceptDialog",true,false):
 		w.hide()
 	if game.eater_view.visible:
+		game.eater_view.run.expedition_pending = false
+		game.eater_view.run.settled = true
 		game.eater_view.run.cancel()
+		game.eater_view._hide_result_card()
 		game.eater_view.hide()
 	if game.rush_view.visible:
 		game.rush_view._leave()
@@ -36,6 +39,24 @@ func _open(screen: String):
 		"eater_run":
 			game._open_eater()
 			game.eater_view._start()
+		"eater_supply":
+			game._open_eater()
+			game.eater_view.region_picker.select(6)
+			game.eater_view._start()
+			var r = game.eater_view.run
+			r.running = false
+			r.expedition_pending = true
+			r.expedition_clears = 2
+			r.score = 90000
+			game.eater_view._finish()
+		"eater_result":
+			game._open_eater()
+			game.eater_view._start()
+			var r = game.eater_view.run
+			r.running = false
+			r.won = true
+			r.score = 123456
+			game.eater_view._finish()
 		"workshop": game._open_workshop()
 		"shop": game._open_shop()
 		"hero": game._open_hero()
@@ -69,9 +90,9 @@ func _scan(label: String):
 			continue
 		var bounds: Rect2 = c.get_viewport().get_visible_rect()
 		var r := c.get_global_rect()
-		if r.position.x < bounds.position.x-2.0 or r.end.x > bounds.end.x+2.0:
+		if r.position.x < bounds.position.x-2.0 or r.end.x > bounds.end.x+2.0 or r.position.y < bounds.position.y-2.0 or r.end.y > bounds.end.y+2.0:
 			var text: String = str(c.get("text")) if c.get("text")!=null else ""
-			print("OVERFLOW %s %s %s x=[%.0f..%.0f] bound=%.0f %s" % [label,c.get_class(),c.name,r.position.x,r.end.x,bounds.end.x,text.substr(0,60)])
+			print("OVERFLOW %s %s %s x=[%.0f..%.0f] y=[%.0f..%.0f] bound=%s %s" % [label,c.get_class(),c.name,r.position.x,r.end.x,r.position.y,r.end.y,bounds.size,text.substr(0,60)])
 			reported += 1
 			problems += 1
 			if reported>=6:
@@ -114,7 +135,7 @@ func _process(_d):
 	if idx%2==0:
 		_close_all()
 		_open(screen)
-		wait = 8
+		wait = 45 if screen=="eater_result" else 8
 	else:
 		_scan("%s/%s/%s" % [lang,"large" if ui_size==2 else "normal",screen])
 	screen_i += 1
