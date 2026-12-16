@@ -16,6 +16,8 @@ var problems: Array[String] = []
 var log_lines: Array[String] = []
 var rng := RandomNumberGenerator.new()
 var extra_i := 0
+var coins_before := 0
+var scrap_before := 0
 var extra_modes := ["rush","boss_rush","daily_rush"]
 
 func _initialize():
@@ -49,6 +51,8 @@ func _process(_d):
 			v.region_picker.select(modes[mode_i])
 			v._start()
 			frames = 0
+			coins_before = int(game.data.coins)
+			scrap_before = int(game.data.hero.scrap)
 			state = "play"
 		"play":
 			frames += 1
@@ -69,8 +73,10 @@ func _process(_d):
 				for k in range(6): v._process(0.05)
 			elif v.run.expedition_pending:
 				pass
-			elif frames>3:
+			elif v.run.settled:
 				state = "next"
+			else:
+				v._process(0.1)
 			if frames>6000:
 				problems.append("mode %d: run did not end" % modes[mode_i])
 				state = "next"
@@ -117,7 +123,7 @@ func _process(_d):
 				_report(); quit()
 		"next":
 			var r = v.run
-			log_lines.append("mode %2d won %-5s score %7d arenas %d t %.0f" % [modes[mode_i], str(r.won), r.score, r.expedition_clears if r.expedition else 0, r.elapsed])
+			log_lines.append("mode %2d won %-5s score %7d arenas %d t %.0f coins +%d scrap +%d" % [modes[mode_i], str(r.won), r.score, r.expedition_clears if r.expedition else 0, r.elapsed, int(game.data.coins)-coins_before, int(game.data.hero.scrap)-scrap_before])
 			var f := FileAccess.open("user://soak_check.json",FileAccess.WRITE)
 			f.store_string(JSON.stringify(game.data))
 			f.close()

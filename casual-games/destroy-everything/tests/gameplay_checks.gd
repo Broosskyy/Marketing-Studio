@@ -100,6 +100,7 @@ func _run() -> void:
 	game.data.power = 20
 	game.data.broken = 24
 	var coins: int = game.data.coins
+	game.weak_target = -1
 	game._hit(0, false)
 	check(game.data.broken >= 25 and game.data.coins >= coins + 125, "earned milestone bonus")
 	check(game.charge == 1, "manual charge")
@@ -1369,6 +1370,37 @@ func _run() -> void:
 	var shared_before: int = int(game.data.coins)
 	game._credit_classic(5000)
 	check(int(game.data.coins)==shared_before and int(game.data.classic_coins)==5000, "Classic rewards do not inflate the shared wallet")
+	game.data = game.Store.defaults()
+	game._open_eater()
+	game.eater_view.region_picker.select(0)
+	game.eater_view._start()
+	var outro_run = game.eater_view.run
+	var outro_wins_before: int = int(game.data.eater_wins)
+	outro_run.running = false
+	outro_run.won = true
+	game.eater_view.outro_left = 0.8
+	game.eater_view._menu_pressed()
+	check(outro_run.settled and int(game.data.eater_wins)==outro_wins_before+1, "Leaving during the victory outro still pays the win")
+	game._open_eater()
+	game.eater_view.region_picker.select(6)
+	game.eater_view._start()
+	var leave_run = game.eater_view.run
+	leave_run.running = false
+	leave_run.won = true
+	leave_run.expedition_pending = true
+	leave_run.expedition_clears = 1
+	var leave_coins: int = int(game.data.coins)
+	game.eater_view._menu_pressed()
+	check(leave_run.settled and leave_run.extracted and int(game.data.coins)>leave_coins, "Leaving between expedition arenas secures the loot")
+	game._open_eater()
+	game.eater_view.region_picker.select(0)
+	game.eater_view._start()
+	var card_run = game.eater_view.run
+	card_run.choosing = true
+	card_run.offers.assign([0,1,2])
+	game.eater_view._menu_pressed()
+	check(card_run.running and game.eater_view.paused_run and game.eater_view.visible, "MENU on the upgrade cards pauses instead of ending the run")
+	game.eater_view._leave()
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")

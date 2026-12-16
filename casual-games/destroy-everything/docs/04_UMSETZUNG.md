@@ -256,3 +256,11 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Classic belohnt den gemeinsamen Fortschritt weiter – begrenzt: Rundkurs-Abschlüsse und Zerstörungs-Meilensteine geben gemeinsame Münzen, Boss-Stufen Schrott/Kristalle, dazu Helden-XP und Pass-XP. Gemessen: 10 Minuten Classic = +5 000 gemeinsame Münzen statt +10 Mio.
 - **Spielstände:** Alte Saves behalten ihre Münzen unverändert; die Classic-Kasse startet mit einer Kopie davon (niemand verliert Classic-Fortschritt). Test vorhanden.
 - Nebenbei: Die Überschrift „COMBO" im Classic-HUD stand Buchstabe für Buchstabe untereinander – behoben.
+
+## Paket 30 – Keine verlorenen Belohnungen beim Verlassen
+Beim automatischen Durchspielen gefunden:
+- **Sieg-Outro:** Nach einem Bosssieg läuft eine kurze Zeitlupe; der Lauf ist vorbei, die Belohnung aber noch nicht gebucht. MENÜ in diesem Moment verwarf den Sieg komplett. Jetzt wird der Lauf beim Verlassen erst abgeschlossen und ausgezahlt.
+- **Zwischen zwei Arenen** (Expedition, Abenteuer, Endlos, Boss-Jagd) verwarf MENÜ die bisher gesammelte Beute ohne Nachfrage. Jetzt wird die Beute gesichert – genau wie mit dem „Beute sichern"-Knopf.
+- **Upgrade-Karten / Wiederbelebung:** MENÜ beendete den Lauf sofort. Jetzt pausiert es wie im normalen Lauf.
+- Ein zufällig fehlschlagender Test („manual charge": Schwachpunkt lag manchmal zufällig auf dem getesteten Feld) ist deterministisch gemacht. 3 neue Tests.
+- Wirtschaft je Lauf (Bot, `tools/ui_soak.gd`): Region-Sieg ~10–12 k Münzen + 8 Schrott (~1 min); Abenteuer 30 k + 20; Große Expedition 50 k + 40; Survival 40 k + 30; Boss-Jagd 30 k + 20; Endlos ~13–16 k Münzen pro Minute, kein Schrott.

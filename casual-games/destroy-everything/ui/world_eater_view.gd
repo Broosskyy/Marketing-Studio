@@ -1016,6 +1016,7 @@ func _pause_run() -> void:
 	dash_button.hide()
 	overdrive_button.hide()
 	start_button.hide()
+	choice_box.hide()
 	pause_info.text = say("%ds left • %d points • MK%d","Noch %ds • %d Punkte • MK%d") % [maxi(0,ceili(run.time_limit()-run.elapsed)),run.score,run.form+1]
 	pause_card.show()
 	feedback.text = say("Paused","Pausiert")
@@ -1819,13 +1820,21 @@ func _pick_mode(index: int) -> void:
 	_close_mode_sheet()
 
 # MENU during a live run pauses first, so a stray tap never throws a run away.
+# Upgrade cards and the revive offer count as live too: they pause instead of ending the run.
 func _menu_pressed() -> void:
-	if visible and run.running and not run.choosing and not run.revive_offer and not paused_run and is_processing():
+	if visible and run.running and not paused_run and (is_processing() or run.choosing or run.revive_offer):
 		_pause_run()
 		return
 	_leave()
 
 func _leave() -> void:
+	# Never drop earned rewards on the way out: a won run still in its slow-motion outro is
+	# finished and paid, and loot between arenas is secured like the extract button does.
+	if visible and not run.running and not run.settled:
+		if run.expedition_pending:
+			run.extract_expedition()
+		outro_left = 0.0
+		_finish()
 	paused_run = false
 	if pause_card!=null:
 		pause_card.hide()
