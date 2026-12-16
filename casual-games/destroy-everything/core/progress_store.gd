@@ -9,6 +9,7 @@ const DestroyerPass = preload("res://core/destroyer_pass.gd")
 const PATH = "user://progress.json"
 const BACKUP = "user://progress.backup.json"
 const TEMP = "user://progress.tmp"
+const CORRUPT = "user://progress.corrupt.json"
 const MAX_COINS = 1000000000000
 # Save format. Bump only together with a step in migrate(); never drop old data.
 const SAVE_VERSION = 1
@@ -198,6 +199,10 @@ static func save_state(data: Dictionary) -> bool:
 		if not _read(PATH).is_empty():
 			if DirAccess.copy_absolute(target, backup) != OK:
 				return false
+		elif not FileAccess.file_exists(CORRUPT):
+			# Unreadable save: keep the damaged file once instead of overwriting it, so it
+			# can still be inspected or rescued by hand.
+			DirAccess.copy_absolute(target, ProjectSettings.globalize_path(CORRUPT))
 	return DirAccess.rename_absolute(temp, target) == OK
 
 # Pure calculation: at most 8 hours, no credit for clock rollback or old saves.

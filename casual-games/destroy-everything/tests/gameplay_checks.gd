@@ -1378,6 +1378,29 @@ func _run() -> void:
 	game.last_buzz_ms = 0
 	game._destroy(0)
 	check(game.last_buzz_ms==10, "Classic block break requests a short vibration")
+	# Unreadable save: the damaged file is kept once before a fresh save replaces it.
+	var corrupt_store = game.Store
+	var had_save: bool = FileAccess.file_exists(corrupt_store.PATH)
+	var old_save: String = FileAccess.get_file_as_string(corrupt_store.PATH) if had_save else ""
+	var had_corrupt: bool = FileAccess.file_exists(corrupt_store.CORRUPT)
+	var old_corrupt: String = FileAccess.get_file_as_string(corrupt_store.CORRUPT) if had_corrupt else ""
+	if had_corrupt:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(corrupt_store.CORRUPT))
+	var broken := FileAccess.open(corrupt_store.PATH,FileAccess.WRITE)
+	broken.store_string("{\"coins\": 12345, \"stage\": 7")
+	broken.close()
+	check(corrupt_store.save_state(corrupt_store.defaults()) and FileAccess.get_file_as_string(corrupt_store.CORRUPT).begins_with("{\"coins\": 12345"), "An unreadable save is kept as progress.corrupt.json before it is replaced")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(corrupt_store.CORRUPT))
+	if had_corrupt:
+		var restore_corrupt := FileAccess.open(corrupt_store.CORRUPT,FileAccess.WRITE)
+		restore_corrupt.store_string(old_corrupt)
+		restore_corrupt.close()
+	if had_save:
+		var restore_save := FileAccess.open(corrupt_store.PATH,FileAccess.WRITE)
+		restore_save.store_string(old_save)
+		restore_save.close()
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(corrupt_store.PATH))
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
 	var spawn_safe := true
@@ -1423,6 +1446,7 @@ func _run() -> void:
 	legacy_wallet.store_string(JSON.stringify({"version":game.Store.SAVE_VERSION,"coins":777777,"stage":12}))
 	legacy_wallet.close()
 	var migrated_wallet: Dictionary = game.Store._read(wallet_dir)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(wallet_dir))
 	check(int(migrated_wallet.coins)==777777 and int(migrated_wallet.classic_coins)==777777, "Saves from before the wallet split keep their coins and seed the Classic wallet")
 	var split_save: Dictionary = game.Store.defaults()
 	game.data = split_save

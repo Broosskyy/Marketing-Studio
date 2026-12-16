@@ -128,6 +128,7 @@ func _process(_d):
 			f.store_string(JSON.stringify(game.data))
 			f.close()
 			var cleaned: Dictionary = game.Store._read("user://soak_check.json")
+			DirAccess.remove_absolute(ProjectSettings.globalize_path("user://soak_check.json"))
 			for key in ["eater_best","eater_wins"]:
 				if int(game.data[key])<0: problems.append("negative "+key)
 			if cleaned.is_empty() or int(cleaned.coins)!=int(game.data.coins) or int(cleaned.eater_wins)!=int(game.data.eater_wins):

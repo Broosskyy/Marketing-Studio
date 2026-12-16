@@ -301,3 +301,8 @@ Beim automatischen Durchspielen gefunden:
 - Tests: 8 neue Prüfungen (Standardwerte, Migration, Busse, Stummschaltung, halbe Lautstärke, Buszuordnung). Echte Klangprüfung am Gerät steht aus (Server hat keine Audioausgabe).
 - **Destroyer Rush hatte keine Töne und keine Vibration.** Jetzt: Treffer, Panzerung/Schild (Metall), Falle (Explosion), Sieg/Auswahl (Belohnung) auf dem SFX-Bus; kurze Vibration je nach Ereignis (12–80 ms). Folgt den Schaltern für Sound und Vibration. Test: „Rush hits play a sound on the SFX bus".
 - Classic vibriert jetzt kurz beim Zerstören eines Blocks (10 ms) und beim Stufenabschluss (70 ms) – nie pro Tipp; aus, wenn Vibration oder Effekte abgeschaltet sind.
+
+## Paket 36 – Spielstand-Sicherheit
+- Bisher: Speichern über Temp-Datei + Umbenennen, Sicherungskopie, beim Laden Rückfall auf die Sicherung. Lücke: waren beide unlesbar, startete das Spiel neu und überschrieb die beschädigte Datei beim nächsten Speichern endgültig.
+- Neu: eine unlesbare `progress.json` wird vor dem Überschreiben einmalig als `progress.corrupt.json` aufbewahrt (für Analyse/Rettung von Hand). Test: „An unreadable save is kept as progress.corrupt.json before it is replaced".
+- Tests und UI-Soak räumen ihre Prüfdateien im Nutzerordner wieder auf.
