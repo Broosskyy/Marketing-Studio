@@ -187,9 +187,12 @@ func _buy_workshop(id: int) -> void:
 	var cost: int = EaterRules.workshop_cost(level)
 	if int(data.coins)<cost:
 		return
+	var previous: Dictionary = data.duplicate(true)
 	data.coins = int(data.coins)-cost
 	data.eater_workshop[id] = level+1
-	Store.save_state(data)
+	if not Store.save_state(data):
+		data = previous
+		return
 	eater_view.workshop_levels = data.eater_workshop.duplicate()
 	_refresh_workshop()
 	_refresh()

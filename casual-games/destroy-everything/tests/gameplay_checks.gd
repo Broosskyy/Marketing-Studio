@@ -1406,6 +1406,91 @@ func _run() -> void:
 	game.eater_view.enter(0,0,false,"en")
 	check(game.eater_view.pause_title.text=="PAUSED", "Pause menu switches back to English")
 	game.eater_view.hide()
+	# Double taps: every reward must pay exactly once, even if its button is pressed again before the screen refreshes.
+	var tap_store = load("res://core/progress_store.gd")
+	var tap_login = load("res://core/login_calendar.gd")
+	var tap_day := 400
+	var tap_wallet := func(d: Dictionary) -> String:
+		return "%d/%d/%d/%d/%d/%d/%d" % [int(d.coins),int(d.hero.crystals),int(d.hero.scrap),int(d.hero.chests),int(d.hero.xp),int(d.hero.get("cores",0)),int(d.destroyer_pass.xp)]
+	var tap_rich := func() -> Dictionary:
+		var d: Dictionary = tap_store.defaults()
+		d.daily_day = tap_day
+		d.daily_counts = [999,999,999]
+		tap_store.weekly_sync(d,tap_day)
+		for i in range(d.weekly.counts.size()):
+			d.weekly.counts[i] = 9999
+		for key in ["runs","bosses","elites","stations","expeditions","best_mass","best_chain","blitz","cores_total"]:
+			d.eater_career[key] = 99999
+		for key in ["kit_runs","kit_wins","kit_xp","kit_stars"]:
+			for k in range(d.eater_career[key].size()):
+				d.eater_career[key][k] = 99999
+		d.destroyer_pass.xp = 1000000
+		return d
+	var tap_data: Dictionary = tap_rich.call()
+	var tap_before: String = tap_wallet.call(tap_data)
+	check(not tap_store.weekly_claim(tap_data,0,tap_day).is_empty() and tap_wallet.call(tap_data)!=tap_before, "Double tap probe: weekly mission pays the first time")
+	var tap_after: String = tap_wallet.call(tap_data)
+	check(tap_store.weekly_claim(tap_data,0,tap_day).is_empty() and tap_wallet.call(tap_data)==tap_after, "Double tap: weekly mission pays only once")
+	for i in range(1,tap_data.weekly.counts.size()):
+		tap_store.weekly_claim(tap_data,i,tap_day)
+	check(tap_store.weekly_bonus_claim(tap_data,tap_day), "Double tap probe: weekly bonus ready after all missions")
+	tap_after = tap_wallet.call(tap_data)
+	check(not tap_store.weekly_bonus_claim(tap_data,tap_day) and tap_wallet.call(tap_data)==tap_after, "Double tap: weekly bonus pays only once")
+	check(not tap_login.claim(tap_data,tap_day).is_empty(), "Double tap probe: login reward pays the first time")
+	tap_after = tap_wallet.call(tap_data)
+	check(tap_login.claim(tap_data,tap_day).is_empty() and tap_wallet.call(tap_data)==tap_after, "Double tap: login reward pays only once per day")
+	var tap_goal := -1
+	var tap_values: Array[int] = tap_store.career_values(tap_data)
+	for i in range(tap_values.size()):
+		if tap_values[i]>=tap_store.CAREER_GOALS[i] and not tap_store.career_claimed(tap_data,i):
+			tap_goal = i
+			break
+	check(tap_goal>=0 and tap_store.claim_career(tap_data,tap_goal), "Double tap probe: career goal pays the first time")
+	tap_after = tap_wallet.call(tap_data)
+	check(not tap_store.claim_career(tap_data,tap_goal) and tap_wallet.call(tap_data)==tap_after, "Double tap: career goal pays only once")
+	check(tap_store.claim_kit_mastery(tap_data,0,0), "Double tap probe: kit mastery pays the first time")
+	tap_after = tap_wallet.call(tap_data)
+	check(not tap_store.claim_kit_mastery(tap_data,0,0) and tap_wallet.call(tap_data)==tap_after, "Double tap: kit mastery pays only once")
+	check(not game.Pass.claim(tap_data,1).is_empty(), "Double tap probe: pass tier pays the first time")
+	tap_after = tap_wallet.call(tap_data)
+	check(game.Pass.claim(tap_data,1).is_empty() and tap_wallet.call(tap_data)==tap_after, "Double tap: pass tier pays only once")
+	var tap_all: Dictionary = tap_rich.call()
+	check(int(tap_store.claim_all_rewards(tap_all,tap_day).count)>3, "Double tap probe: reward center collects several rewards")
+	tap_after = tap_wallet.call(tap_all)
+	check(int(tap_store.claim_all_rewards(tap_all,tap_day).count)==0 and tap_wallet.call(tap_all)==tap_after, "Double tap: reward center pays only once")
+	# Spending fuzz: 3000 random purchases/upgrades/forges on small random wallets never drive a currency negative.
+	var fuzz_hero = load("res://core/hero_progress.gd")
+	var fuzz_rng := RandomNumberGenerator.new()
+	fuzz_rng.seed = 20261216
+	var fuzz_bad := ""
+	var fuzz_spent := 0
+	for round_id in range(30):
+		var fd: Dictionary = load("res://core/progress_store.gd").defaults()
+		fd.coins = fuzz_rng.randi_range(0,60000)
+		fd.hero.crystals = fuzz_rng.randi_range(0,30)
+		fd.hero.scrap = fuzz_rng.randi_range(0,200)
+		fd.hero.chests = fuzz_rng.randi_range(0,5)
+		fd.hero.cores = fuzz_rng.randi_range(0,5)
+		fd.hero.xp = fuzz_rng.randi_range(0,40000)
+		for step_id in range(100):
+			var before_total := int(fd.coins)+int(fd.hero.crystals)+int(fd.hero.scrap)
+			var slot := fuzz_rng.randi_range(0,2)
+			var tier := fuzz_rng.randi_range(0,4)
+			match fuzz_rng.randi_range(0,7):
+				0: fuzz_hero.buy_materials(fd,fuzz_rng.randi_range(0,2))
+				1: fuzz_hero.socket_up(fd,slot)
+				2: fuzz_hero.forge(fd,slot,tier)
+				3: fuzz_hero.upgrade(fd,slot,tier)
+				4: fuzz_hero.exchange_scrap(fd.hero)
+				5: fuzz_hero.spend_talent(fd.hero,fuzz_rng.randi_range(0,2))
+				6: fuzz_hero.salvage(fd.hero,slot,tier)
+				7: fuzz_hero.open_chest(fd.hero,fuzz_rng.randi_range(0,99),slot)
+			if int(fd.coins)+int(fd.hero.crystals)+int(fd.hero.scrap) < before_total:
+				fuzz_spent += 1
+			for pair in [["coins",int(fd.coins)],["crystals",int(fd.hero.crystals)],["scrap",int(fd.hero.scrap)],["chests",int(fd.hero.chests)],["cores",int(fd.hero.cores)]]:
+				if pair[1] < 0 and fuzz_bad == "":
+					fuzz_bad = "%s=%d in round %d step %d" % [pair[0],pair[1],round_id,step_id]
+	check(fuzz_bad == "" and fuzz_spent > 100, "Spending fuzz: no currency ever goes negative (%s, %d spends)" % [fuzz_bad if fuzz_bad != "" else "ok", fuzz_spent])
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
 	var spawn_safe := true

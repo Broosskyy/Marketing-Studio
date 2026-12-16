@@ -316,3 +316,8 @@ Beim automatischen Durchspielen gefunden:
 - Gegenrichtung `-- lang_en`: englische Bildschirme dürfen keine deutschen Wörter zeigen → 0 Funde; Gegenprobe (deutsche Bildschirme mit dieser Wortliste) liefert 253 Treffer, der Detektor funktioniert. Beide Sprachprüfungen laufen in CI.
 - **Fehler gefunden in CI: Sprachwechsel Deutsch → Englisch ließ 4 Texte deutsch** (Zurück-Knopf in Destroyer Rush, Anmeldebonus-Hinweis und Schließen-Knopf, Premium-Vorschau-Schalter im Pass). Ursache: diese Texte wurden beim Aufbau einmal mit `tr()` übersetzt und danach nie neu gesetzt. Jetzt steht dort der Originaltext, die automatische Übersetzung folgt jedem Sprachwechsel. Lokal nachgestellt (DE → EN → DE ohne Zurücksetzen): überall 0 Funde. CI prüft die englische Seite absichtlich direkt nach der deutschen auf demselben Spielstand.
 - Spielstand-Lesen nutzt `JSON.new().parse()`: ein beschädigter Spielstand erzeugt keine Engine-Fehlermeldung mehr im Log (die CI-Logprüfung schlug deswegen an), Verhalten sonst unverändert.
+
+## Paket 38 – Doppeltipp- und Ausgabe-Sicherheit
+- Neue Tests: jede Belohnung (Wochenmission, Wochenbonus, Anmeldebonus, Karriereziel, Kit-Meisterschaft, Pass-Stufe, Belohnungszentrale) zahlt bei einem zweiten Tipp nichts mehr aus. Geldbörse (Münzen, Kristalle, Schrott, Truhen, XP, Kerne, Pass-XP) bleibt beim zweiten Aufruf exakt gleich. Ergebnis: alle sicher, kein Fehler gefunden.
+- Ausgabe-Fuzz: 3000 zufällige Käufe/Verbesserungen/Schmieden/Zerlegen/Truhen auf 30 zufälligen kleinen Geldbörsen, keine Währung wird je negativ (189 echte Ausgaben im Lauf).
+- Werkstatt-Kauf nimmt den Kauf jetzt zurück, wenn das Speichern scheitert (wie alle anderen Käufe schon).
