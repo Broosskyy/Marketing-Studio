@@ -105,6 +105,19 @@ var carriers_caught := 0
 # going pays a growing bonus. Chains never touch bosses, vaults or buildings' hp beyond the blast.
 enum PropMaterial { PLAIN, EXPLOSIVE, ELECTRIC, HEAVY, FRAGILE }
 const CHAIN_WINDOW := 1.2
+# Blitz challenges: short random side goals during a run. Optional, never punish:
+# expiring just starts a cooldown. Kinds: 0 smash objects, 1 chain x3, 2 defeat enemies, 3 take no damage.
+const BLITZ_FIRST := 20.0
+const BLITZ_GAP := 22.0
+const BLITZ_TIME := [15.0,14.0,15.0,12.0]
+const BLITZ_GOALS := [12,3,4,1]
+var blitz_kind := -1
+var blitz_left := 0.0
+var blitz_next := BLITZ_FIRST
+var blitz_base := 0
+var blitz_last_hp := 100.0
+var blitz_done := 0
+var blitz_chain := 0
 var chain_length := 0
 var chain_time := 0.0
 var best_chain := 0
@@ -209,6 +222,10 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	chain_length = 0
 	chain_time = 0.0
 	best_chain = 0
+	blitz_kind = -1
+	blitz_left = 0.0
+	blitz_next = BLITZ_FIRST
+	blitz_done = 0
 	chains_triggered = 0
 	overlord = false
 	stations.clear()
@@ -710,12 +727,55 @@ func _material_effect(a: Dictionary) -> void:
 			score += 15
 			_event(a.p,60.0,1)
 
+func blitz_progress() -> int:
+	match blitz_kind:
+		0: return destroyed-blitz_base
+		1: return blitz_chain
+		2: return kills-blitz_base
+		3: return int(blitz_left<=0.0)
+	return 0
+
+func _blitz_tick(dt: float) -> void:
+	if blitz_kind<0:
+		if elapsed>=blitz_next and not boss_spawned and not survival:
+			blitz_kind = rng.randi_range(0,3)
+			blitz_left = float(BLITZ_TIME[blitz_kind])
+			blitz_base = destroyed if blitz_kind==0 else kills if blitz_kind==2 else 0
+			blitz_chain = 0
+			blitz_last_hp = hp
+			_event(pos,60.0,5,Vector2.ZERO,"blitz_start")
+		return
+	blitz_left -= dt
+	if blitz_kind==3 and hp<blitz_last_hp-0.01:
+		_end_blitz(false)
+		return
+	blitz_last_hp = hp
+	var goal := int(BLITZ_GOALS[blitz_kind])
+	if blitz_kind==1:
+		goal = 3
+	if (blitz_kind!=3 and blitz_progress()>=goal) or (blitz_kind==3 and blitz_left<=0.0):
+		_end_blitz(true)
+	elif blitz_left<=0.0:
+		_end_blitz(false)
+
+func _end_blitz(success: bool) -> void:
+	if success:
+		blitz_done += 1
+		score += 400
+		energy = mini(100,energy+20)
+		hp = minf(100.0,hp+5.0)
+	_event(pos,90.0 if success else 40.0,5,Vector2.ZERO,"blitz_won" if success else "blitz_lost")
+	blitz_kind = -1
+	blitz_left = 0.0
+	blitz_next = elapsed+BLITZ_GAP
+
 func _chain_link(at: Vector2) -> void:
 	chain_length = chain_length+1 if chain_time>0.0 else 2
 	chain_time = CHAIN_WINDOW
 	if chain_length==3:
 		chains_triggered += 1
 	best_chain = maxi(best_chain,chain_length)
+	blitz_chain = maxi(blitz_chain,chain_length)
 	score += 30*chain_length
 	if chain_length>=3 and events.size()<38:
 		_event(at,80.0,5,Vector2.ZERO,"chain")
@@ -1324,6 +1384,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	if combo_time<=0:
 		combo = 0
 	_contract_tick()
+	_blitz_tick(dt)
 	_vault_tick()
 	if survival:
 		_survival_tick()

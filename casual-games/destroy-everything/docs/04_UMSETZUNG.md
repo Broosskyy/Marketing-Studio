@@ -136,3 +136,8 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Objekte haben ein Material nach Bildtyp: explosiv (Sprengkisten, Fässer, Tanks), elektrisch (Batterien: Blitz in die 3 nächsten Ziele), schwer (Motoren, Container: +2 Masse), zerbrechlich (Splitterbonus).
 - Von einem Materialeffekt zerstörte Objekte zählen als Kette; ab ×3 erscheint „KETTENREAKTION ×N", jedes Glied gibt 30×N Punkte. Beste Kette erscheint im Ergebnisbildschirm.
 - Tests: Materialzuordnung, Explosionskette, Blitz trifft genau 3 Ziele (899 PASS).
+
+## Paket 10 – Blitz-Herausforderungen (V1.30, Zufallsherausforderungen)
+- Ab 20 s erscheint alle ~22 s eine kurze Zufallsaufgabe: 12 Objekte zerstören, Kette ×3, 4 Gegner besiegen oder 12 s ohne Schaden. Nicht während Bosskampf oder Survival.
+- Erfolg: +400 Punkte, +20 Energie, +5 HP. Verpassen hat keine Strafe, nur Abklingzeit. Anzeige in der Auftragszeile mit Restzeit.
+- Tests: Start, Belohnung, Abbruch bei Schaden (902 PASS).

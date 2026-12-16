@@ -958,6 +958,26 @@ func _run() -> void:
 	for prop in arc_run.actors:
 		if float(prop.hp)<60.0: arced += 1
 	check(arced==3, "A battery arcs into exactly three nearby props")
+	var blitz_run = load("res://core/world_eater.gd").new()
+	blitz_run.start(777,0)
+	blitz_run.elapsed = 19.99
+	blitz_run.tick(0.05,Vector2.ZERO)
+	check(blitz_run.blitz_kind>=0 and blitz_run.blitz_left>0.0, "A blitz challenge starts after 20 s")
+	blitz_run.blitz_kind = 0
+	blitz_run.blitz_base = blitz_run.destroyed
+	blitz_run.blitz_left = 10.0
+	var blitz_score: int = blitz_run.score
+	blitz_run.destroyed += 12
+	blitz_run._blitz_tick(0.05)
+	check(blitz_run.blitz_done==1 and blitz_run.blitz_kind==-1 and blitz_run.score>=blitz_score+400, "Completing a blitz pays a bonus and ends it")
+	blitz_run.blitz_next = 0.0
+	blitz_run._blitz_tick(0.05)
+	blitz_run.blitz_kind = 3
+	blitz_run.blitz_left = 5.0
+	blitz_run.blitz_last_hp = blitz_run.hp
+	blitz_run.hp -= 5.0
+	blitz_run._blitz_tick(0.05)
+	check(blitz_run.blitz_done==1 and blitz_run.blitz_kind==-1, "Taking damage fails a no-damage blitz without other penalty")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")

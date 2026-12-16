@@ -767,6 +767,7 @@ func _event_sound_key(event: Dictionary) -> String:
 		"pulse": return "pulse"
 		"fusion","station","elite_defeated","carrier_caught": return "reward"
 		"chain": return "explosive"
+		"blitz_won": return "reward"
 		"bomber": return "explosive"
 	match int(event.kind):
 		2,6,8,9: return "explosive"
@@ -1121,6 +1122,12 @@ func _process(delta: float) -> void:
 			feedback.text = say("Loot drone spotted • catch it before it flies off!","Beutedrohne entdeckt • fang sie, bevor sie abhaut!")
 		elif e.get("fx","")=="carrier_caught":
 			feedback.text = say("Loot drone caught • +700 score, repair","Beutedrohne gefangen • +700 Punkte, Reparatur")
+		elif e.get("fx","")=="blitz_start":
+			feedback.text = say("BLITZ CHALLENGE • bonus for a quick goal","BLITZ-HERAUSFORDERUNG • Bonus für ein schnelles Ziel")
+		elif e.get("fx","")=="blitz_won":
+			feedback.text = say("Blitz complete • +400 score, energy","Blitz geschafft • +400 Punkte, Energie")
+		elif e.get("fx","")=="blitz_lost":
+			feedback.text = say("Blitz missed • next one soon","Blitz verpasst • bald kommt der nächste")
 		elif e.get("fx","")=="chain":
 			feedback.text = say("CHAIN REACTION ×%d","KETTENREAKTION ×%d") % run.chain_length
 		elif e.get("fx","")=="carrier_escaped":
@@ -1282,6 +1289,13 @@ func _refresh() -> void:
 			boss_title.text += say(" • DODGE"," • AUSWEICHEN")
 	var names := [say("DEMOLISH BUILDINGS","GEBÄUDE ZERSTÖREN"),say("SMASH OBJECTS","OBJEKTE ZERSTÖREN"),say("DEFEAT ENEMIES","GEGNER BESIEGEN"),say("COLLECT REPAIR CELLS","REPARATURZELLEN SAMMELN"),say("INTERCEPT CARGO TRUCKS","TRANSPORTER ABFANGEN")]
 	contract_label.text = say("CONTRACT COMPLETE • BOSS UNLOCKED","AUFTRAG ERFÜLLT • BOSS FREI") if run.contract_done else "%s %d/%d" % [names[run.contract],mini(run.contract_progress(),int(Rules.CONTRACT_GOALS[run.contract])),Rules.CONTRACT_GOALS[run.contract]]
+	if run.blitz_kind>=0:
+		var blitz_names := [say("BLITZ: smash %d objects","BLITZ: %d Objekte zerstören"),say("BLITZ: chain ×%d","BLITZ: Kette ×%d"),say("BLITZ: defeat %d enemies","BLITZ: %d Gegner besiegen"),say("BLITZ: no damage","BLITZ: kein Schaden")]
+		var goal: int = 3 if run.blitz_kind==1 else int(Rules.BLITZ_GOALS[run.blitz_kind])
+		var line: String = blitz_names[run.blitz_kind] % goal if run.blitz_kind!=3 else blitz_names[3]
+		if run.blitz_kind in [0,2]:
+			line += " %d/%d" % [mini(run.blitz_progress(),goal),goal]
+		contract_label.text += "\n⚡ %s • %ds" % [line,ceili(run.blitz_left)]
 	if run.vault_until>0:
 		contract_label.text += say(" • VAULT %ds"," • TRESOR %ds") % ceili(run.vault_until-run.elapsed)
 	if run.station_focus>=0:
