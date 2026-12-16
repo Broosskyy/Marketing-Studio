@@ -5,6 +5,7 @@ signal round_ended
 signal fullscreen_requested
 signal workshop_requested
 signal double_requested
+signal tips_changed(mask: int)
 const Ads = preload("res://core/ads.gd")
 const Rules = preload("res://core/world_eater.gd")
 const Career = preload("res://core/eater_career.gd")
@@ -90,6 +91,14 @@ var daily_day := 0
 var endless_score := 0
 var paused_run := false
 var coach_step := -1
+# One-time tips for systems beyond the basics. Bit per tip, stored in the save.
+var tips_seen := 0
+const TIP_CHAIN := 0
+const TIP_BLITZ := 1
+const TIP_ROUTE := 2
+const TIP_MUTATOR := 3
+const TIP_DANGER := 4
+const TIP_ABILITY := 5
 var choice_box: VBoxContainer
 var choice_buttons: Array[Button] = []
 var pointer := -2
@@ -886,6 +895,7 @@ func _refresh_danger() -> void:
 		danger_button.text += say(" • win to unlock next"," • Sieg schaltet nächste Stufe frei") if danger_level==allowed else ""
 
 func _cycle_danger() -> void:
+	_tip(TIP_DANGER)
 	var allowed := Career.danger_unlocked(career,_selected_region(region_picker.selected))
 	danger_level = 0 if danger_level>=allowed else danger_level+1
 	_refresh_danger()
@@ -1047,6 +1057,8 @@ func _start() -> void:
 	run.apply_workshop(workshop_levels)
 	if hero_state is Dictionary and not hero_state.is_empty():
 		run.apply_gear(hero_state)
+	if run.ability>=0:
+		_tip(TIP_ABILITY)
 	workshop_button.hide()
 	double_button.hide()
 	field.show()
@@ -1164,16 +1176,19 @@ func _process(delta: float) -> void:
 		elif e.get("fx","")=="mutator":
 			var mutators := [say("POWDER KEG • explosives everywhere","PULVERFASS • überall Sprengstoff"),say("STORM CELLS • batteries arc in chains","GEWITTERZELLEN • Batterien blitzen in Ketten"),say("GIANTS • bigger enemies, more mass","GIGANTEN • größere Gegner, mehr Masse"),say("FRENZY • more enemies, +50% kill score","RASEREI • mehr Gegner, +50% Punkte")]
 			feedback.text = say("MUTATOR: ","MUTATOR: ")+mutators[clampi(run.mutator,0,3)]
+			_tip(TIP_MUTATOR)
 		elif e.get("fx","")=="second_wind":
 			feedback.text = say("SECOND WIND • +35 HP","ZWEITER ATEM • +35 LP")
 		elif e.get("fx","")=="blitz_start":
 			feedback.text = say("BLITZ CHALLENGE • bonus for a quick goal","BLITZ-HERAUSFORDERUNG • Bonus für ein schnelles Ziel")
+			_tip(TIP_BLITZ)
 		elif e.get("fx","")=="blitz_won":
 			feedback.text = say("Blitz complete • +400 score, energy","Blitz geschafft • +400 Punkte, Energie")
 		elif e.get("fx","")=="blitz_lost":
 			feedback.text = say("Blitz missed • next one soon","Blitz verpasst • bald kommt der nächste")
 		elif e.get("fx","")=="chain":
 			feedback.text = say("CHAIN REACTION ×%d","KETTENREAKTION ×%d") % run.chain_length
+			_tip(TIP_CHAIN)
 		elif e.get("fx","")=="carrier_escaped":
 			feedback.text = say("The loot drone escaped","Die Beutedrohne ist entkommen")
 		_remember_destruction(e)
@@ -1225,6 +1240,20 @@ func _process(delta: float) -> void:
 				return
 			outro_left = 0.0
 		_finish()
+
+func _tip(id: int) -> bool:
+	if (tips_seen & (1<<id))!=0:
+		return false
+	tips_seen |= 1<<id
+	feedback.text = [
+		say("TIP • Explosive and electric objects set off their neighbours. Line them up for big chain bonuses!","TIPP • Explosive und elektrische Objekte reißen Nachbarn mit. Kettenreaktionen bringen große Boni!"),
+		say("TIP • Blitz: an optional quick goal. Finish in time for score, energy and repair. Missing it costs nothing.","TIPP • Blitz: ein freiwilliges Kurzziel. Rechtzeitig geschafft gibt es Punkte, Energie und Reparatur. Verpassen kostet nichts."),
+		say("TIP • Pick your next stop. Elite is harder but pays more; rest and forge make you stronger.","TIPP • Wähle deinen nächsten Halt. Elite ist härter, zahlt aber mehr; Rast und Schmiede machen dich stärker."),
+		say("TIP • Each new sector has a mutator that changes the rules. Check the line under your HP.","TIPP • Jeder neue Sektor hat einen Mutator, der die Regeln ändert. Er steht unter deinen LP."),
+		say("TIP • Danger levels: Hardcore and Nightmare pay far more and give extra boss cores. No revive on Hardcore!","TIPP • Gefahrenstufen: Hardcore und Albtraum zahlen viel mehr und geben extra Bosskerne. Keine Wiederbelebung auf Hardcore!"),
+		say("TIP • Your hero's ability is active this run. See it in the hero mastery card.","TIPP • Die Fähigkeit deines Helden ist in diesem Lauf aktiv. Details auf der Heldenkarte.")][id]
+	tips_changed.emit(tips_seen)
+	return true
 
 func _coach() -> void:
 	var step := 0
@@ -1522,6 +1551,8 @@ func _show_adventure_choices() -> void:
 			choice_buttons[i].text = _node_text(node)
 			Art.action(choice_buttons[i],Color(NODE_COLORS[String(node.kind)]))
 	feedback.text = _adventure_route_text()
+	if _tip(TIP_ROUTE):
+		feedback.text += "\n" + _adventure_route_text()
 
 func _finish() -> void:
 	set_process(false)

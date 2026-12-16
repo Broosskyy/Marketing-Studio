@@ -213,3 +213,8 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Ab Sektor 2 bekommt jeder Endlos-Sektor (auch Täglich Endlos, dort per Seed für alle gleich) einen Mutator: **Pulverfass** (40 % der Objekte werden explosiv), **Gewitterzellen** (40 % werden Batterien), **Giganten** (Gegner ×1,6 LP, ×1,25 Größe, +3 Masse), **Raserei** (30 % schnellere Gegnerwellen, +50 % Punkte pro Gegner).
 - Meldung beim Sektorstart, dauerhaft in der Auftragszeile. Einzelarenen und erster Sektor ohne Mutator.
 - Tests: 971 PASS.
+
+## Paket 22 – Einmalige Tipps für neue Systeme
+- Beim ersten Kontakt erklärt ein Tipp: Kettenreaktion, Blitz, Abenteuer-Routenwahl, Mutator, Gefahrenstufe (beim ersten Umschalten), aktive Heldenfähigkeit (Laufstart).
+- Jeder Tipp erscheint genau einmal; Speicherung als Bitmaske `tips_seen` im Spielstand (bereinigt, alte Spielstände 0).
+- Tests: 974 PASS.

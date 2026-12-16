@@ -1217,6 +1217,11 @@ func _run() -> void:
 	var single = load("res://core/world_eater.gd").new()
 	single.start(44,0)
 	check(single.mutator==-1, "Single arenas have no mutator")
+	var tip_view = game.eater_view
+	tip_view.tips_seen = 0
+	check(tip_view._tip(tip_view.TIP_CHAIN) and not tip_view._tip(tip_view.TIP_CHAIN) and tip_view.tips_seen==1, "A tip shows only once")
+	check(int(game.data.tips_seen)==1, "Seen tips are written to the save")
+	check(StoreT.defaults().tips_seen==0, "Fresh saves have no tips seen")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")

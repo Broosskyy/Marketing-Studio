@@ -23,6 +23,7 @@ func _build_eater() -> void:
 	eater_view.round_ended.connect(_settle_eater)
 	eater_view.workshop_requested.connect(_open_workshop)
 	eater_view.double_requested.connect(_grant_eater_double)
+	eater_view.tips_changed.connect(_store_tips)
 	eater_view.hide()
 
 
@@ -48,6 +49,7 @@ func _open_eater() -> void:
 	eater_view.grand_wins = int(data.eater_grand_wins)
 	eater_view.hunt_best = int(data.eater_hunt_best)
 	eater_view.hero_state = data.hero
+	eater_view.tips_seen = int(data.get("tips_seen",0))
 	eater_view.hunt_wins = int(data.eater_hunt_wins)
 	eater_view.survival_best = int(data.survival_best)
 	eater_view.survival_wins = int(data.survival_wins)
@@ -86,6 +88,7 @@ func _settle_eater() -> void:
 	eater_view.grand_wins = int(data.eater_grand_wins)
 	eater_view.hunt_best = int(data.eater_hunt_best)
 	eater_view.hero_state = data.hero
+	eater_view.tips_seen = int(data.get("tips_seen",0))
 	eater_view.hunt_wins = int(data.eater_hunt_wins)
 	eater_view.survival_best = int(data.survival_best)
 	eater_view.survival_wins = int(data.survival_wins)
@@ -276,3 +279,8 @@ func _settle_rush() -> void:
 		message=tr("+%d coins • +200 XP • +2 chests • +2 crystals • +10 scrap • +100 pass XP") % int(reward.coins) if bosses else tr("+%d coins • +100 XP • +1 chest • +50 pass XP") % int(reward.coins)
 	rush_view.report(message,int(data[best_key]),int(data[wins_key]))
 	_refresh()
+
+
+func _store_tips(mask: int) -> void:
+	data.tips_seen = mask
+	dirty = true
