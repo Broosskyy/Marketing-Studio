@@ -1855,15 +1855,16 @@ func cancel() -> void:
 	choosing = false
 	settled = true
 
-# Expedition caps grow with the arenas cleared: falling in the first arena must not pay
-# more than winning a single region, only a finished expedition earns the full cap.
+# A loss pays LOSS_COIN_BASE (below a region win), growing with the arenas cleared;
+# only a win earns the full cap, so winning always pays more than losing.
+const LOSS_COIN_BASE := 7500.0
 func _reward_progress() -> float:
-	return 1.0 if won or not expedition or endless else float(expedition_clears)/float(maxi(1,expedition_length))
+	return 1.0 if won or endless else float(expedition_clears)/float(maxi(1,expedition_length)) if expedition else 0.0
 
 # Coins this run pays if it ends now (used by settle and by the extract preview).
 func coin_payout() -> int:
 	var extended := expedition and expedition_length==5 and not boss_hunt
-	var coin_cap := roundi(lerpf(10000.0,50000.0 if extended else 30000.0 if expedition else 10000.0,_reward_progress()))
+	var coin_cap := roundi(lerpf(LOSS_COIN_BASE,50000.0 if extended else 30000.0 if expedition else 10000.0,_reward_progress()))
 	var coins := mini(coin_cap,score+(8500 if extended and won else 4500 if expedition and won else 1500 if won else 0))
 	if endless:
 		coins = mini(10000+12000*expedition_clears,score+2500*expedition_clears)
@@ -1952,7 +1953,7 @@ func _settle_survival(data: Dictionary) -> Dictionary:
 	var before := int(data.coins)
 	# Like expeditions: the cap grows with bosses beaten, only a full survival pays 40 000.
 	var survival_progress := 1.0 if won else clampf(float(survival_bosses)/3.0,0.0,1.0)
-	var coins := mini(roundi(lerpf(10000.0,40000.0,survival_progress)),score+(10000 if won else 0))
+	var coins := mini(roundi(lerpf(LOSS_COIN_BASE,40000.0,survival_progress)),score+(10000 if won else 0))
 	var xp := mini(roundi(lerpf(350.0,1200.0,survival_progress)),mass*3+100*survival_bosses+(250 if won else 0))
 	var crystals := 6 if won else survival_bosses
 	var scrap := 30 if won else 5*survival_bosses

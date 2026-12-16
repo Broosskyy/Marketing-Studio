@@ -1495,7 +1495,7 @@ func _run() -> void:
 	cap_rules.settled = false
 	cap_rules.expedition_clears = 2
 	var cap_half: Dictionary = cap_rules.settle(cap_data)
-	check(int(cap_half.coins)==roundi(20000*(1.0+cap_rules.coin_bonus)), "expedition loss after half the arenas pays half way to the cap")
+	check(int(cap_half.coins)==roundi(18750*(1.0+cap_rules.coin_bonus)), "expedition loss after half the arenas pays half way to the cap")
 	cap_rules.settled = false
 	cap_rules.won = true
 	cap_rules.expedition_clears = 4
@@ -1511,6 +1511,17 @@ func _run() -> void:
 	preview_rules.extract_expedition()
 	var preview_reward: Dictionary = preview_rules.settle(load("res://core/progress_store.gd").defaults())
 	check(preview_coins>0 and int(preview_reward.coins)==preview_coins, "extract preview shows exactly the coins extraction pays")
+	var region_loss = load("res://core/world_eater.gd").new()
+	region_loss.start(21)
+	region_loss.running = false
+	region_loss.won = false
+	region_loss.score = 60000
+	var region_win = load("res://core/world_eater.gd").new()
+	region_win.start(21)
+	region_win.running = false
+	region_win.won = true
+	region_win.score = 60000
+	check(region_win.coin_payout()>region_loss.coin_payout() and region_loss.coin_payout()==7500, "A won region pays more coins than a lost one")
 	var surv_cap = load("res://core/world_eater.gd").new()
 	surv_cap.start_survival(13)
 	surv_cap.running = false
@@ -1518,7 +1529,7 @@ func _run() -> void:
 	surv_cap.survival_bosses = 1
 	surv_cap.score = 120000
 	var surv_cap_reward: Dictionary = surv_cap.settle(load("res://core/progress_store.gd").defaults())
-	check(int(surv_cap_reward.coins)==20000, "survival loss after one boss pays a third of the way to the cap")
+	check(int(surv_cap_reward.coins)==18333, "survival loss after one boss pays a third of the way to the cap")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")
