@@ -20,6 +20,8 @@ const GERMAN = {
 	"Music": "Musik",
 	"Vibration": "Vibration",
 	"Interface size": "Oberflächengröße",
+	"Music volume": "Musik-Lautstärke",
+	"Sound volume": "Effekt-Lautstärke",
 	"Auto": "Automatisch",
 	"Normal": "Normal",
 	"Large": "Groß",

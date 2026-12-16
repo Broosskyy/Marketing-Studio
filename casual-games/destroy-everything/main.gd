@@ -7,6 +7,7 @@ func _ready() -> void:
 	AtlasSkin.install_font()
 	data = Store.load_state()
 	_apply_ui_scale()
+	_setup_audio_buses()
 	music = load("res://core/music_player.gd").new()
 	add_child(music)
 	music.enabled = bool(data.music) and DisplayServer.get_name()!="headless"
@@ -283,7 +284,12 @@ func _ready() -> void:
 	_style_dialog(settings_dialog)
 	var options := VBoxContainer.new()
 	options.add_theme_constant_override("separation", 14)
-	settings_dialog.add_child(options)
+	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Scrolls on short screens (landscape, large interface) instead of running off the dialog.
+	var options_scroll := ScrollContainer.new()
+	options_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	options_scroll.add_child(options)
+	settings_dialog.add_child(options_scroll)
 	var effects := CheckButton.new()
 	effects.custom_minimum_size.y = 54
 	effects.add_theme_font_size_override("font_size",20)
@@ -305,6 +311,8 @@ func _ready() -> void:
 	music_toggle.button_pressed = data.music
 	music_toggle.toggled.connect(_toggle_music)
 	options.add_child(music_toggle)
+	options.add_child(_volume_slider("Music volume","music_volume"))
+	options.add_child(_volume_slider("Sound volume","sound_volume"))
 	var vibration_toggle := CheckButton.new()
 	vibration_toggle.custom_minimum_size.y = 54
 	vibration_toggle.add_theme_font_size_override("font_size",20)
@@ -345,10 +353,12 @@ func _ready() -> void:
 	fx.enabled = data.effects
 	tone = AudioStreamPlayer.new()
 	tone.volume_db = -20
+	tone.bus = "SFX"
 	add_child(tone)
 	for i in range(4):
 		var player := AudioStreamPlayer.new()
 		player.volume_db = -22
+		player.bus = "SFX"
 		add_child(player)
 		impact_players.append(player)
 	_resize_board()
@@ -487,7 +497,8 @@ func _build_menu() -> void:
 	_build_rpg_dialogs()
 	_build_pass_dialog()
 	_build_reward_center()
-	column.add_child(_label("V%s  •  %s  •  %s" % [BuildInfo.VERSION,tr(BuildInfo.CHANNEL),tr("No purchases")],13))
+	version_label = _label("",13)
+	column.add_child(version_label)
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
@@ -589,6 +600,8 @@ func _menu_resource(parent: HBoxContainer,texture: Texture2D,accent: Color) -> L
 
 
 func _refresh_menu_summary() -> void:
+	if is_instance_valid(version_label):
+		version_label.text = "V%s  •  %s  •  %s" % [BuildInfo.VERSION,tr(BuildInfo.CHANNEL),tr("No purchases")]
 	if menu_mode_stats.size()!=4 or menu_resource_labels.size()!=4:
 		return
 	menu_record.text = tr("Hero Lv %d • Pass %d/30") % [Hero.level(data.hero),Pass.unlocked(data.destroyer_pass)]

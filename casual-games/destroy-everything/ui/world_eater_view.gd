@@ -517,6 +517,7 @@ func _ready() -> void:
 	_preview_loadout(loadout_picker.selected)
 	_build_lighting()
 	audio_player = AudioStreamPlayer.new()
+	audio_player.bus = "SFX"
 	audio_player.max_polyphony = 4
 	audio_player.volume_db = -13.0
 	# Overlapping sounds instead of cutting each other off.
@@ -816,6 +817,7 @@ func _play_event_sound(key: String) -> void:
 		var player := AudioStreamPlayer.new()
 		player.stream = audio_bank[key]
 		player.volume_db = audio_player.volume_db
+		player.bus = "SFX"
 		player.max_polyphony = 4
 		add_child(player)
 		sound_players[key] = player

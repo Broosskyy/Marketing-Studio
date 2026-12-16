@@ -293,3 +293,9 @@ Beim automatischen Durchspielen gefunden:
 - Classic passt sich jetzt durch **Messen** an statt über Schwellenwerte: Stufe 0 (großzügig) → 1 (kompakt) → 2 (eng: 5 Spalten, flachere Reihen, kleinere Ränder) → 3 (zusätzlich ohne die informative „+N"-Zeile), jeweils nach einem Layout-Frame geprüft. Gefunden: auf 4:3-Tablets und Foldables ragte Classic schon bei Normalgröße 11–37 px über den unteren Rand (Navigationsleiste HELD/BEUTE/PASS/SHOP teilweise verdeckt).
 - Arena-Vorschau im kompakten Modus mindestens 110 px (vorher 140), damit der Startbildschirm auch auf Tablets mit „Groß" passt.
 - Layout-Check mit Selbsttest (ein absichtlich zu breites Element muss gefunden werden) und läuft jetzt **blockierend in CI** auf 320×568 unter xvfb. Lokal geprüft: 320×568, 360×780, 412×915, 640×900, 720×720, 768×1024, 884×1104, 900×900, 1280×720 → überall 0 Funde.
+
+## Paket 35 – Lautstärke-Regler
+- Eigene Audio-Busse „Music" und „SFX" (beim Start angelegt); Musik, World-Eater-Effekte und Classic-Treffer laufen über ihren Bus.
+- Einstellungen: Regler **Musik-Lautstärke** (Standard 80) und **Effekt-Lautstärke** (Standard 100), 0 = stumm. Die bisherigen Schalter bleiben. Gespeichert als `music_volume`/`sound_volume`; alte Spielstände bekommen die Standardwerte, kaputte Werte werden begrenzt bzw. zurückgesetzt.
+- Einstellungen scrollen jetzt auf niedrigen Bildschirmen (Querformat, „Groß"). Menü-Fußzeile folgt einem Sprachwechsel.
+- Tests: 8 neue Prüfungen (Standardwerte, Migration, Busse, Stummschaltung, halbe Lautstärke, Buszuordnung). Echte Klangprüfung am Gerät steht aus (Server hat keine Audioausgabe).

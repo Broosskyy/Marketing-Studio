@@ -92,6 +92,7 @@ var hero_rows: VBoxContainer
 var shop_dialog: AcceptDialog
 var records_dialog: AcceptDialog
 var stat_values: Array[Label] = []
+var version_label: Label
 var records_tabs: OptionButton
 var records_text: Label
 var career_dialog: AcceptDialog
@@ -602,7 +603,7 @@ func _toggle_fullscreen() -> void:
 
 
 func _open_settings() -> void:
-	_popup(settings_dialog, Vector2i(600, 650))
+	_popup(settings_dialog, Vector2i(600, 760))
 
 
 func _cycle_bulk_mode() -> void:
@@ -665,6 +666,50 @@ func _change_ui_size(index: int) -> void:
 	# Refit the open settings dialog to the new canvas size.
 	if is_instance_valid(settings_dialog) and settings_dialog.visible:
 		call_deferred("_open_settings")
+
+# Separate Music and SFX buses so both can be balanced in the settings.
+func _setup_audio_buses() -> void:
+	for bus_name in ["Music","SFX"]:
+		if AudioServer.get_bus_index(bus_name)==-1:
+			AudioServer.add_bus()
+			var index := AudioServer.bus_count-1
+			AudioServer.set_bus_name(index,bus_name)
+			AudioServer.set_bus_send(index,"Master")
+	_apply_volume("music_volume")
+	_apply_volume("sound_volume")
+
+func _apply_volume(key: String) -> void:
+	var index := AudioServer.get_bus_index("Music" if key=="music_volume" else "SFX")
+	if index==-1:
+		return
+	var level := clampf(float(data.get(key,100))/100.0,0.0,1.0)
+	AudioServer.set_bus_mute(index,level<=0.001)
+	AudioServer.set_bus_volume_db(index,linear_to_db(maxf(level,0.001)))
+
+func _change_volume(value: float, key: String) -> void:
+	data[key] = clampi(roundi(value),0,100)
+	dirty = true
+	_apply_volume(key)
+
+func _volume_slider(title: String, key: String) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",10)
+	var caption := _label(title,20)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	caption.autowrap_mode = TextServer.AUTOWRAP_OFF
+	caption.custom_minimum_size.x = 170
+	row.add_child(caption)
+	var slider := HSlider.new()
+	slider.min_value = 0
+	slider.max_value = 100
+	slider.step = 5
+	slider.value = float(data.get(key,100))
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.custom_minimum_size.y = 40
+	slider.value_changed.connect(_change_volume.bind(key))
+	row.add_child(slider)
+	return row
 
 func _toggle_vibration(on: bool) -> void:
 	data.vibration = on
