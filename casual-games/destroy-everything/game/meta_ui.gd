@@ -686,6 +686,7 @@ func _populate_inventory() -> void:
 			var equip := _button("Equipped" if equipped else "Equip" if owned else "Locked", _equip_loot.bind(slot,tier))
 			equip.custom_minimum_size.y = 54
 			equip.add_theme_font_size_override("font_size",18)
+			equip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			equip.disabled = not owned or equipped or chest_revealing
 			Art.action(equip, accent)
 			column.add_child(equip)
@@ -693,6 +694,7 @@ func _populate_inventory() -> void:
 				var craft := _button("FORGE MYTHIC", _craft_mythic.bind(slot))
 				craft.custom_minimum_size.y = 62
 				craft.add_theme_font_size_override("font_size",18)
+				craft.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				craft.disabled = chest_revealing or not Hero.can_craft(data,slot)
 				Art.action(craft,Color("#ff7596"))
 				column.add_child(_label("Legendary Lv 5 • 25k coins • 120 scrap • 15 crystals • 6 boss cores",15))
@@ -702,6 +704,7 @@ func _populate_inventory() -> void:
 				var enhance := _button(tr("MAX") if cost.is_empty() else tr("Upgrade\n%d scrap / %s coins") % [cost.scrap, _short_number(int(cost.coins))], _upgrade_gear.bind(slot,tier))
 				enhance.custom_minimum_size.y = 62
 				enhance.add_theme_font_size_override("font_size",17)
+				enhance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				enhance.disabled = cost.is_empty() or chest_revealing or int(data.hero.scrap) < int(cost.get("scrap",0)) or int(data.coins) < int(cost.get("coins",0))
 				Art.action(enhance, Color("#6ed18d"))
 				column.add_child(enhance)
@@ -968,11 +971,13 @@ func _build_shop_cards() -> void:
 		detail.add_child(_label(tr(product.detail), 16))
 		var price := _button(product.price_hint + " • " + tr("Preview"), _open_shop)
 		price.disabled = true
+		price.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		price.custom_minimum_size.y = 54
 		price.add_theme_font_size_override("font_size",20)
 		Art.action(price, Color("#dba84a"))
 		detail.add_child(price)
 	var ad := _button(tr("Optional videos only after a run: revive or double coins"), _open_shop)
+	ad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ad.disabled = true
 	Art.action(ad, Color("#65bdf4"))
 	shop_rows.add_child(ad)

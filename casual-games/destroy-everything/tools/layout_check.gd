@@ -13,7 +13,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_run","eater_supply","eater_result","workshop","shop","hero","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","rush","rush_run","daily_rush","classic"]
+const SCREENS := ["menu","eater","eater_run","eater_supply","eater_result","workshop","shop","shop_forge","shop_preview","hero","hero_chests","hero_inventory","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","rush","rush_run","daily_rush","classic"]
 
 var lang_mode := false
 var english_words: Dictionary = {}
@@ -107,6 +107,18 @@ func _open(screen: String):
 			game.eater_view._finish()
 		"workshop": game._open_workshop()
 		"shop": game._open_shop()
+		"shop_forge":
+			game._open_shop()
+			game._select_shop_page(1)
+		"shop_preview":
+			game._open_shop()
+			game._select_shop_page(2)
+		"hero_chests":
+			game._open_hero()
+			game._select_hero_section(1)
+		"hero_inventory":
+			game._open_hero()
+			game._select_hero_section(2)
 		"hero": game._open_hero()
 		"talents": game._open_talents()
 		"pass": game._open_pass()
