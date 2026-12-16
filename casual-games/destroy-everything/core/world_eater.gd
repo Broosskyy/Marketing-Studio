@@ -1796,7 +1796,7 @@ func settle(data: Dictionary) -> Dictionary:
 	scrap = int(data.hero.scrap)-old_scrap
 	Pass.earn(data.destroyer_pass,mini(420 if extended else 260 if expedition else 100,mass+(160 if extended and won else 90 if expedition and won else 30 if won else 0)))
 	data.eater_career = Career.clean(data.get("eater_career",{}))
-	var unlocks := Career.record(data.eater_career,{"bosses":expedition_clears if expedition else int(won),"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"expeditions":int(expedition and won),"best_mass":mass,"kit":loadout,"won":won,"hero_xp":hero_xp()})
+	var unlocks := Career.record(data.eater_career,{"bosses":expedition_clears if expedition else int(won),"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"expeditions":int(expedition and won),"best_mass":mass,"kit":loadout,"won":won,"hero_xp":hero_xp(),"best_chain":best_chain,"blitz":blitz_done,"cores":boss_cores()})
 	var mastery: Dictionary = {"coins":0,"medals":[]}
 	if not expedition:
 		mastery = Career.record_region(data.eater_career,region,{"won":won,"expert":expert,"danger":danger,"score":score,"elites":elite_kills,"stations":stations_captured})
@@ -1835,5 +1835,5 @@ func _settle_survival(data: Dictionary) -> Dictionary:
 	Hero.add_cores(data.hero,boss_cores())
 	Pass.earn(data.destroyer_pass,mini(350,mass+50*survival_bosses+(100 if won else 0)))
 	data.eater_career=Career.clean(data.get("eater_career",{}))
-	var unlocks := Career.record(data.eater_career,{"bosses":survival_bosses,"elites":elite_kills,"stations":stations_captured,"best_mass":mass,"kit":loadout,"won":won,"hero_xp":hero_xp()})
+	var unlocks := Career.record(data.eater_career,{"bosses":survival_bosses,"elites":elite_kills,"stations":stations_captured,"best_mass":mass,"kit":loadout,"won":won,"hero_xp":hero_xp(),"best_chain":best_chain,"blitz":blitz_done,"cores":boss_cores()})
 	return {"coins":int(data.coins)-before,"xp":xp,"chest":won,"bonus_chest":won,"expedition":false,"clears":survival_bosses,"unlocks":unlocks,"medals":[],"mastery_coins":0,"crystals":int(data.hero.crystals)-old_crystals,"scrap":int(data.hero.scrap)-old_scrap,"cores":int(data.hero.cores)-old_cores,"destroyed":destroyed}

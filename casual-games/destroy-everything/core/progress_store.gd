@@ -351,10 +351,10 @@ static func weekly_bonus_claim(data: Dictionary,day: int) -> bool:
 	return true
 
 # Permanent achievements use existing lifetime statistics; no daily reset.
-const CAREER_GOALS = [1000,10000,100,5,10,10,10,25,3,10,20,3,20,36,46,5,15,30,7,3,7,3,5,20]
-const CAREER_COINS = [2500,10000,5000,10000,5000,7500,7500,5000,15000,10000,25000,25000,5000,15000,30000,10000,30000,60000,15000,25000,50000,15000,40000,100000]
-const CAREER_CRYSTALS = [1,3,2,3,2,3,3,2,5,4,8,5,2,5,10,3,7,12,4,6,12,4,8,15]
-const CAREER_SCRAP = [10,30,15,30,15,20,20,15,40,30,60,50,20,40,80,20,50,100,30,50,100,30,75,150]
+const CAREER_GOALS = [1000,10000,100,5,10,10,10,25,3,10,20,3,20,36,46,5,15,30,7,3,7,3,5,20, 4,6,8, 5,25,100, 1,5,20, 1,1,5, 10,20,10, 1,3,7, 25,100,500, 10,50,150]
+const CAREER_COINS = [2500,10000,5000,10000,5000,7500,7500,5000,15000,10000,25000,25000,5000,15000,30000,10000,30000,60000,15000,25000,50000,15000,40000,100000, 5000,15000,40000, 5000,20000,60000, 10000,25000,75000, 15000,30000,80000, 10000,40000,25000, 15000,40000,100000, 10000,30000,80000, 15000,40000,120000]
+const CAREER_CRYSTALS = [1,3,2,3,2,3,3,2,5,4,8,5,2,5,10,3,7,12,4,6,12,4,8,15, 2,4,8, 2,5,12, 3,6,12, 4,8,15, 3,8,5, 4,8,15, 3,6,12, 4,8,20]
+const CAREER_SCRAP = [10,30,15,30,15,20,20,15,40,30,60,50,20,40,80,20,50,100,30,50,100,30,75,150, 15,40,100, 15,50,120, 20,60,150, 30,80,200, 20,80,50, 30,80,200, 20,60,150, 40,100,300]
 
 static func clean_career_claimed(raw: Variant) -> int:
 	if not (raw is int or raw is float) or not is_finite(float(raw)):
@@ -371,7 +371,27 @@ static func career_values(data: Dictionary) -> Array[int]:
 	var collected := 0
 	for id in range(46):
 		collected += int(int(data.collection.get(str(id),0))>0)
+	var hardcore := 0
+	var nightmare := 0
+	for region in data.eater_career.regions:
+		hardcore += int(region.get("hardcore_wins",0))
+		nightmare += int(region.get("nightmare_wins",0))
+	var best_level := 0
+	var stars := 0
+	var five_star := 0
+	for kit in range(Career.KIT_COUNT):
+		best_level = maxi(best_level,Career.kit_level(data.eater_career,kit))
+		stars += Career.kit_stars(data.eater_career,kit)
+		five_star += int(Career.kit_stars(data.eater_career,kit)>=Career.MAX_STARS)
+	var sockets := 0
+	for slot in range(3):
+		sockets += Hero.socket_level(data.hero,slot)
 	var values: Array[int] = [int(data.broken),int(data.broken),int(data.hero.best_stage),int(data.prestige),int(data.rush_wins),int(data.boss_rush_wins),int(data.eater_career.bosses),int(data.eater_career.stations),int(data.eater_expedition_wins)+int(data.eater_grand_wins),medals,medals,mythic,collected,collected,collected,int(data.daily_rush_wins),int(data.daily_rush_wins),int(data.daily_rush_wins),Career.kit_count(data.eater_career,"kit_runs"),Career.kit_count(data.eater_career,"kit_wins"),Career.kit_count(data.eater_career,"kit_wins"),int(data.survival_boss_best),int(data.survival_wins),int(data.survival_wins)]
+	var chain := int(data.eater_career.get("best_chain",0))
+	var blitz := int(data.eater_career.get("blitz",0))
+	var hunts := int(data.get("eater_hunt_wins",0))
+	var cores := int(data.eater_career.get("cores_total",0))
+	values.append_array([chain,chain,chain, blitz,blitz,blitz, hunts,hunts,hunts, hardcore,nightmare,nightmare, best_level,best_level,stars, five_star,five_star,five_star, cores,cores,cores, sockets,sockets,sockets])
 	return values
 
 static func career_claimed(data: Dictionary,id: int) -> bool:

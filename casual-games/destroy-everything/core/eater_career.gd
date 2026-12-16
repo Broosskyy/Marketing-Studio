@@ -1,7 +1,7 @@
 extends RefCounted
 
 const LIMIT = 1000000000
-const KEYS = ["runs","bosses","elites","stations","expeditions","best_mass"]
+const KEYS = ["runs","bosses","elites","stations","expeditions","best_mass","best_chain","blitz","cores_total"]
 const KIT_NAMES = ["Standard","Scout","Bulwark","Engineer","Demolisher","Reactor","Phantom"]
 const KIT_NAMES_DE = ["Standard","Späher","Bastion","Techniker","Sprengmeister","Reaktor","Phantom"]
 const KIT_COUNT = 7
@@ -13,7 +13,7 @@ const MEDAL_REWARDS = [1000,750,1250,2500]
 const REGION_KEYS = ["runs","wins","elites","stations","best","expert_best","expert_wins","hardcore_wins","nightmare_wins"]
 
 static func defaults() -> Dictionary:
-	return {"runs":0,"bosses":0,"elites":0,"stations":0,"expeditions":0,"best_mass":0,"kit_runs":[0,0,0,0,0,0,0],"kit_wins":[0,0,0,0,0,0,0],"kit_mastery":[0,0,0,0,0,0,0],"kit_xp":[0,0,0,0,0,0,0],"kit_shards":[0,0,0,0,0,0,0],"kit_stars":[0,0,0,0,0,0,0],"regions":[region_defaults(),region_defaults(),region_defaults(),region_defaults(),region_defaults()]}
+	return {"runs":0,"bosses":0,"elites":0,"stations":0,"expeditions":0,"best_mass":0,"best_chain":0,"blitz":0,"cores_total":0,"kit_runs":[0,0,0,0,0,0,0],"kit_wins":[0,0,0,0,0,0,0],"kit_mastery":[0,0,0,0,0,0,0],"kit_xp":[0,0,0,0,0,0,0],"kit_shards":[0,0,0,0,0,0,0],"kit_stars":[0,0,0,0,0,0,0],"regions":[region_defaults(),region_defaults(),region_defaults(),region_defaults(),region_defaults()]}
 
 static func region_defaults() -> Dictionary:
 	return {"runs":0,"wins":0,"elites":0,"stations":0,"best":0,"expert_best":0,"expert_wins":0,"hardcore_wins":0,"nightmare_wins":0}
@@ -175,6 +175,9 @@ static func record(profile: Dictionary, summary: Dictionary) -> Array[int]:
 	for key in ["bosses","elites","stations","expeditions"]:
 		profile[key] = mini(LIMIT,int(profile.get(key,0))+maxi(0,int(summary.get(key,0))))
 	profile.best_mass = mini(LIMIT,maxi(int(profile.get("best_mass",0)),int(summary.get("best_mass",0))))
+	profile.best_chain = mini(LIMIT,maxi(int(profile.get("best_chain",0)),int(summary.get("best_chain",0))))
+	profile.blitz = mini(LIMIT,int(profile.get("blitz",0))+maxi(0,int(summary.get("blitz",0))))
+	profile.cores_total = mini(LIMIT,int(profile.get("cores_total",0))+maxi(0,int(summary.get("cores",0))))
 	var kit := int(summary.get("kit",-1))
 	if kit>=0 and kit<KIT_COUNT and unlocked(profile,kit):
 		profile.kit_runs[kit] = mini(LIMIT,int(profile.kit_runs[kit])+1)

@@ -194,3 +194,10 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Shop-Kopfzeile zeigt Bosskerne; Mythisch-Kostentext nennt die 6 Bosskerne.
 - Alte Spielstände: `sockets` startet bei [0,0,0].
 - Tests: 955 PASS.
+
+## Paket 19 – 24 neue Karriere-Herausforderungen + Schrott-Abkürzung
+- Karriere von 24 auf **48 Herausforderungen** (16 Seiten): Kettenreaktion ×4/×6/×8, Blitz 5/25/100, Bossjagd 1/5/20, Hardcore-Sieg, Albtraum-Sieg 1/5, Heldenstufe 10/20, 10 Heldensterne, 1/3/7 Helden auf 5 Sternen, Bosskerne 25/100/500, Sockel 10/50/150.
+- Neue Karriere-Lebenszeitwerte `best_chain`, `blitz`, `cores_total` (in `Career.record` aus dem Laufergebnis). Alte Spielstände starten bei 0; die Abholmaske nutzt nun 48 Bits.
+- Seitenanzahl und Zusammenfassung „x / 48" sind dynamisch.
+- Schmiede: Bei < 120 Schrott erscheint „Wenig Schrott? Münzen gegen Schrott tauschen" und springt zum Materialtausch (Befund aus der Fortschritts-Simulation).
+- Tests: 960 PASS.

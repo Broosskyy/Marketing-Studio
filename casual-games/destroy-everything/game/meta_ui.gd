@@ -898,6 +898,11 @@ func _build_shop_cards() -> void:
 		socket_button.disabled = socket_cost.is_empty() or int(data.coins)<int(socket_cost.get("coins",0)) or int(data.hero.scrap)<int(socket_cost.get("scrap",0)) or int(data.hero.get("cores",0))<int(socket_cost.get("cores",0))
 		Art.action(socket_button,Color("#ff9a5c"))
 		socket_col.add_child(socket_button)
+		if int(data.hero.scrap)<120 and int(data.coins)>=int(Hero.MATERIAL_OFFERS[0].coins):
+			var scrap_shortcut := _button(tr("LOW ON SCRAP? TRADE COINS FOR SCRAP"),_select_shop_page.bind(0))
+			scrap_shortcut.custom_minimum_size.y = 48
+			Art.action(scrap_shortcut,Color("#3fd174"))
+			shop_rows.add_child(scrap_shortcut)
 		var slots := HBoxContainer.new()
 		shop_rows.add_child(slots)
 		for slot in range(3):
@@ -1229,7 +1234,7 @@ func _open_career() -> void:
 
 
 func _change_career_page(delta: int) -> void:
-	career_page = clampi(career_page+delta,0,7)
+	career_page = clampi(career_page+delta,0,Store.CAREER_GOALS.size()/3-1)
 	_refresh_career()
 
 
@@ -1241,10 +1246,11 @@ func _refresh_career() -> void:
 	var count := 0
 	for i in range(Store.CAREER_GOALS.size()):
 		count += int(Store.career_claimed(data,i))
-	career_summary.text = tr("%d / 24 career rewards claimed") % count
-	career_page_label.text = "%s • %d/8" % [tr(["CLASSIC","RUSH & BOSSES","WORLD EATER","MASTERY","COLLECTION","DAILY RUSH","CHARACTERS","SURVIVAL"][career_page]),career_page+1]
+	var pages: int = Store.CAREER_GOALS.size()/3
+	career_summary.text = tr("%d / %d career rewards claimed") % [count,Store.CAREER_GOALS.size()]
+	career_page_label.text = "%s • %d/%d" % [tr(["CLASSIC","RUSH & BOSSES","WORLD EATER","MASTERY","COLLECTION","DAILY RUSH","CHARACTERS","SURVIVAL","CHAIN REACTIONS","BLITZ","BOSS HUNT","DANGER","HERO LEVELS","HERO STARS","BOSS CORES","SOCKETS"][career_page]),career_page+1,pages]
 	career_previous.disabled = career_page==0
-	career_next.disabled = career_page==7
+	career_next.disabled = career_page==pages-1
 	for id in range(career_page*3,career_page*3+3):
 		var claimed := Store.career_claimed(data,id)
 		var ready: bool = values[id]>=Store.CAREER_GOALS[id]
