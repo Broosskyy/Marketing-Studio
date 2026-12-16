@@ -1950,8 +1950,10 @@ func _settle_survival(data: Dictionary) -> Dictionary:
 	if won:
 		data.survival_wins = mini(1000000000,int(data.get("survival_wins",0))+1)
 	var before := int(data.coins)
-	var coins := mini(40000,score+(10000 if won else 0))
-	var xp := mini(1200,mass*3+100*survival_bosses+(250 if won else 0))
+	# Like expeditions: the cap grows with bosses beaten, only a full survival pays 40 000.
+	var survival_progress := 1.0 if won else clampf(float(survival_bosses)/3.0,0.0,1.0)
+	var coins := mini(roundi(lerpf(10000.0,40000.0,survival_progress)),score+(10000 if won else 0))
+	var xp := mini(roundi(lerpf(350.0,1200.0,survival_progress)),mass*3+100*survival_bosses+(250 if won else 0))
 	var crystals := 6 if won else survival_bosses
 	var scrap := 30 if won else 5*survival_bosses
 	data.coins=mini(1000000000000,before+coins)

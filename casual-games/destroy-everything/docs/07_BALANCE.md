@@ -32,3 +32,5 @@ Bewertung: Standard bleibt zugänglich (Casual-Kern). Gefahrenstufen bilden eine
 - **Neu:** Bei Niederlage oder Extraktion wächst der Deckel mit dem Fortschritt: `lerp(10 000, voller Deckel, geschaffte Arenen / Länge)`, ebenso für EP (350 → voller EP-Deckel). Nur ein vollständiger Sieg zahlt den vollen Deckel. Endlos startet bei 10 000 + 12 000 je Sektor (vorher 20 000 + 12 000).
 - Beispiele: Große Expedition, Tod nach 3/5 → 34 000 statt 50 000. Abenteuer, Tod in Arena 1 → 10 000 statt 30 000. Siege unverändert.
 - Tests: „first-arena expedition loss pays no more than a region win", „expedition loss after half the arenas pays half way to the cap", „finished expedition pays the full cap".
+- **Survival** genauso: Niederlage zahlt `lerp(10 000, 40 000, besiegte Bosse / 3)` Münzen (EP 350 → 1 200). Vorher brachte ein Tod nach einem Boss bereits ~40 000. Test: „survival loss after one boss pays a third of the way to the cap".
+- Zwischen den Arenen zeigt der Nachschub-Bildschirm jetzt den exakten Münzwert einer Extraktion („Jetzt extrahieren: 26 000 Münzen"); Vorschau und Auszahlung nutzen dieselbe Funktion `coin_payout()`.
