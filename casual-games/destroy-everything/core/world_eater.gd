@@ -180,6 +180,10 @@ var rocket_cd := 0.0
 var event_type := 0
 var event_started := false
 var event_left := 0.0
+# Events 2 and 3 (no new art): Power Surge = +50% damage, Bounty = +120 score per enemy kill.
+const EVENT_COUNT := 4
+var event_surge := 0.0
+var event_bounties := 0
 var meteor_cd := 0.0
 var meteors: Array[Dictionary] = []
 const FORM_THRESHOLDS = [20,50,90]
@@ -330,7 +334,9 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	dash_evolved = false
 	orbit_cd = 0.0
 	rocket_cd = 0.0
-	event_type = rng.randi_range(0,1)
+	event_type = rng.randi_range(0,EVENT_COUNT-1)
+	event_surge = 0.0
+	event_bounties = 0
 	event_started = false
 	event_left = 0.0
 	meteor_cd = 0.0
@@ -831,6 +837,9 @@ func _kill(index: int) -> void:
 	else:
 		kills += 1
 		mass += 3+(3 if mutator==2 and int(a.kind)==1 else 0)
+		if event_type==3 and event_left>0.0 and int(a.kind)==1:
+			score += 120
+			event_bounties += 1
 		score += 210 if mutator==3 and int(a.kind)==1 else 140 if int(a.kind)==1 else 2500
 		if bool(a.get("elite",false)):
 			elite_kills += 1
@@ -1076,6 +1085,10 @@ func _world_event(dt: float) -> void:
 			for i in range(6):
 				var at := (pos+Vector2.from_angle(float(i)*TAU/6.0)*240.0).clamp(Vector2(50,50),map_size-Vector2(50,50))
 				add_actor(at,16.0,1.0,5,i)
+		elif event_type==2:
+			event_surge = damage*0.5
+			damage += event_surge
+			_event(pos,140.0,5,Vector2.ZERO,"surge")
 	if event_left>0.0:
 		event_left = maxf(0.0,event_left-dt)
 		meteor_cd -= dt
@@ -1083,6 +1096,9 @@ func _world_event(dt: float) -> void:
 			var at := (pos+Vector2.from_angle(rng.randf_range(0.0,TAU))*rng.randf_range(90.0,250.0)).clamp(Vector2(60,60),map_size-Vector2(60,60))
 			meteors.append({"p":at,"left":1.1})
 			meteor_cd = 0.85
+		if event_left<=0.0 and event_surge>0.0:
+			damage = maxf(1.0,damage-event_surge)
+			event_surge = 0.0
 		if event_left<=0.0 and event_type==1:
 			for i in range(actors.size()-1,-1,-1):
 				if int(actors[i].kind)==5:

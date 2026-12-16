@@ -1392,7 +1392,7 @@ func _refresh() -> void:
 	if run.expedition:
 		status.text = (say("SECTOR %d   ","SEKTOR %d   ") % (run.endless_depth+1) if run.endless else say("SECTOR %d/%d • ","SEKTOR %d/%d • ") % [run.stage()+1,run.expedition_length])+status.text
 	if run.event_left>0:
-		contract_label.text = (say("METEOR STORM","METEORITENSTURM") if run.event_type==0 else say("GOLD RUSH","GOLDRAUSCH"))+" %ds" % ceili(run.event_left)+" • "+contract_label.text
+		contract_label.text = (say("METEOR STORM","METEORITENSTURM") if run.event_type==0 else say("GOLD RUSH","GOLDRAUSCH") if run.event_type==1 else say("POWER SURGE +50%","ENERGIESCHUB +50%") if run.event_type==2 else say("BOUNTY +120/KILL","KOPFGELD +120/KILL"))+" %ds" % ceili(run.event_left)+" • "+contract_label.text
 	stats.visible = stats.text!="" or not run.running
 	overdrive_button.disabled = not run.running or run.choosing or run.energy<100 or run.overdrive_left>0.0
 	overdrive_button.text = say("POWER %.1fs","POWER %.1fs") % run.overdrive_left if run.overdrive_left>0 else ("OVERDRIVE!" if run.energy>=100 else "OVERDRIVE\n%d%%" % run.energy)

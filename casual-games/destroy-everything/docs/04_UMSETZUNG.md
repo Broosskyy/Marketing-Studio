@@ -224,3 +224,7 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Ehrliche Werbe-Texte: Solange kein Werbeanbieter eingebunden ist (`Ads.provider_ready()` = false), heißt die Wiederbelebung „einmal pro Lauf" statt „Werbung", und „×2 Münzen" wird gar nicht angeboten.
 - Neues Export-Preset „Android Release AAB" (Gradle, App Bundle); das Test-APK-Preset bleibt unverändert.
 - Neuer Workflow `destroy-everything-release.yml`: nur manuell (plus Build-Probe bei Änderung der Datei auf dem Entwicklungs-Branch), Tests → Android-Build-Template → signiertes AAB als Artefakt. Signiert mit deinem Upload-Schlüssel aus den Secrets `DE_UPLOAD_KEYSTORE_BASE64`, `DE_UPLOAD_KEY_ALIAS`, `DE_UPLOAD_KEY_PASSWORD`; ohne Secrets mit Wegwerf-Schlüssel (nur zum Testen, nicht für Google Play). **Lädt nichts hoch, veröffentlicht nichts.**
+
+## Paket 24 – Zwei neue Welt-Events (ohne neue Grafik)
+- Events werden jetzt aus 4 statt 2 gewählt: Meteoritensturm, Goldrausch, **Energieschub** (10 s lang +50 % Schaden, danach exakt zurück) und **Kopfgeld** (10 s lang +120 Punkte pro besiegtem Gegner).
+- HUD zeigt Name und Restzeit (DE/EN). 3 neue Tests.

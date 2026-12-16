@@ -1227,6 +1227,26 @@ func _run() -> void:
 	check(presets.contains('version/name="%s"' % BuildT.VERSION) and presets.contains("version/code=%d" % BuildT.CODE), "Android preset version matches build info")
 	game.eater_view.offer_double(500)
 	check(not game.eater_view.double_button.visible, "No x2 ad offer while no ad provider is integrated")
+	var surge_run = load("res://core/world_eater.gd").new()
+	surge_run.start(4401)
+	surge_run.actors.clear()
+	surge_run.elapsed=24
+	surge_run.event_type=2
+	var surge_base: float = surge_run.damage
+	surge_run._world_event(0.01)
+	check(is_equal_approx(surge_run.damage,surge_base*1.5), "Power surge raises damage by half")
+	surge_run._world_event(11.0)
+	check(is_equal_approx(surge_run.damage,surge_base) and surge_run.event_surge==0.0, "Power surge damage returns to normal afterwards")
+	var bounty_run = load("res://core/world_eater.gd").new()
+	bounty_run.start(4402)
+	bounty_run.actors.clear()
+	bounty_run.elapsed=24
+	bounty_run.event_type=3
+	bounty_run._world_event(0.01)
+	bounty_run.add_actor(bounty_run.pos+Vector2(300,0),20,1,1,0)
+	var bounty_score: int = bounty_run.score
+	bounty_run._kill(bounty_run.actors.size()-1)
+	check(bounty_run.event_bounties==1 and bounty_run.score-bounty_score>=260, "Bounty event pays extra per enemy kill")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")
