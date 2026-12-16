@@ -17,6 +17,9 @@ const BOSS_TIME = 55.0
 const BOSS_TIME_CONTRACT = 38.0
 # Boss Hunt: all five bosses in a row, each arena opens straight into its boss.
 const BOSS_HUNT_TIME = 6.0
+# Boss toughness on top of the per-region base. Calibrated with tools/balance_bot.gd so a fight lasts
+# long enough to show the phase patterns (docs/07_BALANCE.md); before this, bosses fell in ~3 s.
+const BOSS_VITALITY := 5.0
 var boss_hunt := false
 # Adventure: a small branching world map. Row r holds 1-3 nodes; from column c you may go to
 # columns c-1..c+1 of the next row. Each node is an arena (region) plus a stop effect.
@@ -82,6 +85,8 @@ var endless_daily := false
 var daily_day := 0
 var pending_scale := 1.0
 var threat := 1.0
+# Boss Hunt is the endgame gauntlet: each later boss is tougher (balance bot, docs/07_BALANCE.md).
+const HUNT_THREAT := [1.0,1.3,1.6,1.9,2.2]
 var loadout := 0
 var loadout_applied := false
 var expert := false
@@ -90,7 +95,7 @@ const DANGER_HEALTH := [1.0,1.25,1.6]
 const DANGER_SPAWN := [1.0,0.85,0.72]
 const DANGER_REWARD := [1.3,1.6,2.0]
 # Incoming damage on Expert (index = danger); tuned with the balance bot (docs/07_BALANCE.md).
-const DANGER_HURT := [1.3,1.45,1.65]
+const DANGER_HURT := [1.15,1.25,1.4]
 var danger := 0
 # Hero abilities unlock at hero level ABILITY_LEVEL, one per kit:
 # 0 Second Wind (once per run, heal 35 at low HP), 1 Quickstep (dash cooldown -30%),
@@ -455,7 +460,7 @@ func _survival_tick() -> void:
 	if survival_bosses<3 and not boss_spawned and elapsed>=float(SURVIVAL_BOSS_TIMES[survival_bosses]) and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		var boss: Dictionary = actors[-1]
-		boss.hp=850.0+250.0*survival_bosses
+		boss.hp=(850.0+250.0*survival_bosses)*BOSS_VITALITY
 		boss.max_hp=boss.hp
 		boss_health=boss.hp
 		boss_max_health=boss.hp
@@ -578,6 +583,10 @@ func advance_expedition(choice: int) -> bool:
 		adventure_map = adventure_state[0]
 		adventure_row = int(adventure_state[1])+1
 		adventure_col = int(node.col)
+	if was_hunt:
+		threat = HUNT_THREAT[clampi(next_region,0,HUNT_THREAT.size()-1)]
+	elif not was_adventure and not was_endless:
+		threat = 1.0+0.1*float(next_region)
 	if was_endless:
 		endless = true
 		endless_daily = was_daily
@@ -691,7 +700,7 @@ func _spawn_enemy(boss: bool = false) -> void:
 	var count := 3 if subtype==7 else 1
 	for n in range(count):
 		var spot := at+Vector2(n*26.0,(n%2)*22.0)
-		add_actor(spot,52.0 if boss else enemy_extent(subtype),(2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0) if boss else enemy_health(subtype)+elapsed*(0.3 if subtype==7 else 0.7),2 if boss else 1,subtype)
+		add_actor(spot,52.0 if boss else enemy_extent(subtype),(2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0)*BOSS_VITALITY if boss else enemy_health(subtype)+elapsed*(0.3 if subtype==7 else 0.7),2 if boss else 1,subtype)
 		if threat>1.0 and not actors.is_empty():
 			actors[actors.size()-1].hp = float(actors[actors.size()-1].hp)*threat
 			actors[actors.size()-1].max_hp = float(actors[actors.size()-1].hp)
@@ -1636,7 +1645,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	elif ((boss_hunt and elapsed>=BOSS_HUNT_TIME) or elapsed>=BOSS_TIME or (contract_done and elapsed>=BOSS_TIME_CONTRACT)) and not boss_spawned and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		boss_spawned = true
-		boss_health = (2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0)*(1.4*float(DANGER_HEALTH[danger]) if expert else 1.0)*threat
+		boss_health = (2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0)*BOSS_VITALITY*(1.4*float(DANGER_HEALTH[danger]) if expert else 1.0)*threat
 		overlord = is_overlord_sector(endless, endless_depth)
 		if overlord:
 			boss_health *= OVERLORD_HEALTH

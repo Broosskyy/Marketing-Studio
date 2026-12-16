@@ -1755,7 +1755,7 @@ func _run() -> void:
 	check(frost_run.hp==88.0,"frost vents damage player")
 	frost_run.actors.clear()
 	frost_run._spawn_enemy(true)
-	check(frost_run.actors[-1].hp==1750.0,"frost boss distinct health")
+	check(frost_run.actors[-1].hp==1750.0*frost_run.BOSS_VITALITY,"frost boss distinct health")
 	var frost_profile: Dictionary = career_rules.defaults()
 	check(not career_rules.expert_unlocked(frost_profile,3),"frost expert locked")
 	var frost_medal: Dictionary = career_rules.record_region(frost_profile,3,{"won":true,"score":3000})
@@ -2195,7 +2195,7 @@ func _run() -> void:
 		survival_model.actors.clear()
 		survival_model.elapsed=float(survival_model.SURVIVAL_BOSS_TIMES[boss_number])
 		survival_model._survival_tick()
-		check(survival_model.boss_spawned and survival_model.actors[-1].hp==850+250*boss_number,"survival escalating boss "+str(boss_number))
+		check(survival_model.boss_spawned and survival_model.actors[-1].hp==(850+250*boss_number)*survival_model.BOSS_VITALITY,"survival escalating boss "+str(boss_number))
 		survival_model._kill(survival_model.actors.size()-1)
 		check(survival_model.running and not survival_model.won and survival_model.survival_bosses==boss_number+1,"survival continues after boss")
 	survival_model.elapsed=179.99

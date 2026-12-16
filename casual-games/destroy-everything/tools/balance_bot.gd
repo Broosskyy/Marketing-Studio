@@ -1,6 +1,6 @@
 extends SceneTree
 # Balance bot: plays World Eater headless with a simple heuristic and prints win rates per region and difficulty.
-# Run: godot --headless --path . --script res://tools/balance_bot.gd
+# Run: godot --headless --path . --script res://tools/balance_bot.gd   (append `-- --modes` for multi-arena modes)
 const WE = preload("res://core/world_eater.gd")
 var rng := RandomNumberGenerator.new()
 
@@ -43,6 +43,11 @@ func sim(seed: int, region: int, expert: bool, danger: int, skill: float) -> Dic
 		run.expert = true
 		run.danger = danger
 		if danger>0: run.revive_available = false
+	# BOT_GEAR=1 approximates a mid-game profile (hero lv 10, 2 stars, epic gear).
+	if OS.get_environment("BOT_GEAR")!="":
+		run.damage += 25.0
+		run.speed += 15.0
+		run.gear_guard = 0.12
 	rng.seed = seed
 	var t := 0.0
 	var revived := 0
@@ -61,19 +66,84 @@ func sim(seed: int, region: int, expert: bool, danger: int, skill: float) -> Dic
 		t += 0.1
 	return {"won":run.won,"t":run.elapsed,"boss":run.boss_spawned,"bhp":run.boss_health/maxf(1.0,run.boss_max_health),"hp":run.hp,"rev":revived}
 
-func _initialize():
+func play(run, skill: float) -> void:
+	var t := 0.0
+	while run.running and t<400.0:
+		if run.revive_offer: run.revive()
+		if run.choosing: run.choose(rng.randi_range(0,run.offers.size()-1))
+		var d := _bot_dir(run)
+		if rng.randf()>skill: d = Vector2.from_angle(rng.randf()*TAU)
+		if run.boss_warning>0 and run.boss_warning<0.3 and rng.randf()<skill: run.dash()
+		if run.pulse_cd<=0: run.pulse()
+		if run.energy>=100: run.activate_overdrive()
+		run.tick(0.1, d)
+		t += 0.1
+
+# Multi-arena modes: returns arenas cleared.
+func chain(run, skill: float) -> int:
+	var cleared := 0
+	while true:
+		play(run, skill)
+		if not run.won and not run.expedition_pending:
+			return cleared
+		cleared += 1
+		if OS.get_environment("BOT_DEBUG")!="": print("  arena ",run.stage()," region ",run.region," threat ",run.threat," bossmax ",int(run.boss_max_health)," t ",snappedf(run.elapsed,0.1)," hp ",int(run.hp)," dmg ",int(run.damage)," r ",int(run.radius))
+		if not run.expedition_pending:
+			return cleared
+		var opts: Array = run.adventure_options() if run.adventure else [0]
+		if not run.advance_expedition(int(opts[rng.randi_range(0,opts.size()-1)]) if run.adventure else rng.randi_range(0,2)):
+			return cleared
+		if cleared>30: return cleared
+	return cleared
+
+func regions() -> void:
 	for cfg in [[false,0],[true,0],[true,1],[true,2]]:
 		for skill in [0.7,0.95]:
 			var line := "expert=%s danger=%d skill=%.2f |" % [cfg[0],cfg[1],skill]
 			for region in range(5):
-				var w := 0; var hpw := 0.0; var rv := 0; var tt := 0.0; var reach := 0; var bhp := 0.0
+				var w := 0; var hpw := 0.0; var rv := 0
 				var N := 24
 				for s in range(N):
 					var r := sim(1000+s*7, region, cfg[0], cfg[1], skill)
 					if r.won: w+=1; hpw += r.hp
 					rv += r.rev
-					tt += r.t
-					if r.boss: reach+=1; bhp += r.bhp
 				line += " R%d %d%% hp%.0f rev%d" % [region, 100*w/N, hpw/maxf(1,w), rv]
 			print(line)
+
+func _initialize():
+	if "--modes" in OS.get_cmdline_user_args():
+		modes()
+	else:
+		regions()
 	quit()
+
+func modes() -> void:
+	var modes := ["survival","adventure","grand","hunt","endless"]
+	for skill in [0.7,0.95]:
+		var line := "skill %.2f |" % skill
+		for m in modes:
+			var N := 20
+			var total := 0; var wins := 0; var hist := {}
+			for s in range(N):
+				rng.seed = 5000+s
+				var run = WE.new()
+				var c := 0
+				match m:
+					"survival":
+						run.start_survival(5000+s*11); play(run,skill); c = run.survival_bosses
+					"adventure":
+						run.start_adventure(5000+s*11); c = chain(run,skill)
+					"grand":
+						run.start_expedition(5000+s*11,true); c = chain(run,skill)
+					"hunt":
+						run.start_boss_hunt(5000+s*11); c = chain(run,skill)
+					"endless":
+						run.start_endless(5000+s*11); c = chain(run,skill)
+				total += c
+				hist[c] = int(hist.get(c,0))+1
+				if run.won and not run.expedition_pending: wins += 1
+			var keys := hist.keys(); keys.sort()
+			var hs := ""
+			for k in keys: hs += "%d:%d " % [k,hist[k]]
+			line += " %s avg %.1f wins %d [%s] |" % [m, float(total)/N, wins, hs.strip_edges()]
+		print(line)

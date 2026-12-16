@@ -881,7 +881,7 @@ func _refresh_expert() -> void:
 	expert_toggle.disabled = not unlocked
 	if not unlocked:
 		expert_toggle.set_pressed_no_signal(false)
-	expert_toggle.text = say("EXPERT • +30% damage taken • +30% rewards","EXPERTE • +30% erlittener Schaden • +30% Belohnung") if unlocked else say("EXPERT • defeat boss first","EXPERTE • zuerst Boss besiegen")
+	expert_toggle.text = say("EXPERT • +15% damage taken • +30% rewards","EXPERTE • +15% erlittener Schaden • +30% Belohnung") if unlocked else say("EXPERT • defeat boss first","EXPERTE • zuerst Boss besiegen")
 	_refresh_danger()
 
 func _refresh_danger() -> void:
@@ -889,7 +889,7 @@ func _refresh_danger() -> void:
 	var allowed := Career.danger_unlocked(career,index)
 	danger_level = mini(danger_level,allowed)
 	danger_button.visible = expert_toggle.visible and expert_toggle.button_pressed
-	var names := [say("DANGER: EXPERT","GEFAHR: EXPERTE"),say("DANGER: HARDCORE • no revive • +45% dmg • +60%","GEFAHR: HARDCORE • keine Wiederbelebung • +45% Schaden • +60%"),say("DANGER: NIGHTMARE • +65% dmg • +100%","GEFAHR: ALBTRAUM • +65% Schaden • +100%")]
+	var names := [say("DANGER: EXPERT","GEFAHR: EXPERTE"),say("DANGER: HARDCORE • no revive • +25% dmg • +60%","GEFAHR: HARDCORE • keine Wiederbelebung • +25% Schaden • +60%"),say("DANGER: NIGHTMARE • +40% dmg • +100%","GEFAHR: ALBTRAUM • +40% Schaden • +100%")]
 	danger_button.text = names[danger_level]
 	if allowed<2:
 		danger_button.text += say(" • win to unlock next"," • Sieg schaltet nächste Stufe frei") if danger_level==allowed else ""

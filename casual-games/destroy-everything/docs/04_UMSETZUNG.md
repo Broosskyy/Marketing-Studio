@@ -236,4 +236,4 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 
 ## Paket 26 – Balancing-Durchgang mit Bot
 - `tools/balance_bot.gd` simuliert Läufe je Region und Gefahrenstufe; Ergebnisse in `docs/07_BALANCE.md`.
-- Frost-Startfehler behoben (Spieler startete auf einem Schlot), Experte/Hardcore/Albtraum erhöhen den erlittenen Schaden (+30/45/65 %), Texte angepasst. `tools/*` wird nicht mehr in Desktop/Android-Exporte gepackt. 3 neue Tests.
+- Frost-Startfehler behoben (Spieler startete auf einem Schlot). Bosse 5× zäher (Kämpfe 10–15 s statt ~3 s). Experte/Hardcore/Albtraum erhöhen den erlittenen Schaden (+15/25/40 %). Boss-Jagd und Große Expedition steigern spätere Bosse. Texte angepasst. `tools/*` wird nicht mehr in Desktop/Android-Exporte gepackt. 3 neue Tests.
