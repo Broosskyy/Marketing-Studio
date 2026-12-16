@@ -49,3 +49,6 @@ Einnahmen: Region ~10–12 k Münzen + ~11 Schrott (8 + Truhen-Duplikate), Exped
 - Sockel bis 50 sind bewusst eine lange Endspiel-Senke; Sockel 10 auf allen drei Slots kosten ~2 900 Schrott (~100 Expeditionen).
 - Material-Tausch nur gegen verdiente Münzen; Bosskerne nur durch Bosssiege. Kein Echtgeld-Kauf beschleunigt Fortschritt (kein Pay-to-win). Nach der Beta mit echten Spielzeiten nachjustieren.
 - **Sieg muss sich lohnen (UI-Soak, 2 Durchgänge):** In Einzelregionen zahlte eine Niederlage gleich viel wie ein Sieg (beide 10 000, da die Punkte fast immer darüber liegen). Neu: jede Niederlage startet bei `LOSS_COIN_BASE = 7 500` und wächst mit dem Fortschritt (Expeditionen: Arenen, Survival: Bosse); nur ein Sieg zahlt den vollen Deckel. Siege unverändert. Test: „A won region pays more coins than a lost one".
+
+## Leistung tiefer Endlos-Sektoren (16.12.)
+Gemessen unter xvfb mit Software-Rendering (llvmpipe), 540×1170, ohne VSync, 300 Frames: Sektor 0 (64 Objekte) 29,9 ms/Frame, Sektor 14 (Karte 2,44×, 93 Objekte) 31,5 ms/Frame → +5 %. Die Kosten wachsen also kaum mit der Tiefe (Zeichnen nur des sichtbaren Ausschnitts). Absolute Werte gelten nicht für echte GPUs; die Gerätemessung folgt in der Beta.
