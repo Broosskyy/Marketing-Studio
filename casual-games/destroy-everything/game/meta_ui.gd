@@ -184,7 +184,7 @@ func _build_pass_dialog() -> void:
 	Art.action(pass_claim_all,Color("#6ed18d"))
 	content.add_child(pass_claim_all)
 	var premium_toggle := CheckButton.new()
-	premium_toggle.text = tr("Show premium preview (purchases disabled)")
+	premium_toggle.text = "Show premium preview (purchases disabled)"
 	premium_toggle.custom_minimum_size.y = 46
 	premium_toggle.add_theme_font_size_override("font_size",18)
 	premium_toggle.set_pressed_no_signal(pass_show_premium)
@@ -1412,13 +1412,13 @@ func _login_reward_text(reward: Dictionary) -> String:
 func _build_login_dialog() -> void:
 	login_dialog = AcceptDialog.new()
 	login_dialog.title = tr("DAILY LOGIN")
-	login_dialog.ok_button_text = tr("Close")
+	login_dialog.ok_button_text = "Close"
 	add_child(login_dialog)
 	_style_dialog(login_dialog)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation",10)
 	login_dialog.add_child(column)
-	column.add_child(_label(tr("Come back any day. Breaks never reset your calendar."),16))
+	column.add_child(_label("Come back any day. Breaks never reset your calendar.",16))
 	login_tiles = GridContainer.new()
 	login_tiles.columns = 4
 	login_tiles.add_theme_constant_override("h_separation",8)

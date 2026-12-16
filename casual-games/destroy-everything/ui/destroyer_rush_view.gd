@@ -187,7 +187,7 @@ func _picture() -> TextureRect:
 
 func _label(value: String, extent: int) -> Label:
 	var label := Label.new()
-	label.text = tr(value)
+	label.text = value # raw key: auto-translation follows later language switches
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override("font_size", extent)
@@ -195,7 +195,7 @@ func _label(value: String, extent: int) -> Label:
 
 func _button(value: String, accent: Color) -> Button:
 	var button := Button.new()
-	button.text = tr(value)
+	button.text = value # raw key: auto-translation follows later language switches
 	button.custom_minimum_size = Vector2(88, 46)
 	button.add_theme_font_size_override("font_size", 17)
 	Art.action(button, accent)

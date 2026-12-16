@@ -858,7 +858,7 @@ func _open_daily_challenges() -> void:
 	if challenge_dialog==null:
 		challenge_dialog = AcceptDialog.new()
 		challenge_dialog.title = tr("Daily challenges")
-		challenge_dialog.ok_button_text = tr("Close")
+		challenge_dialog.ok_button_text = "Close"
 		add_child(challenge_dialog)
 		_style_dialog(challenge_dialog)
 		var column := VBoxContainer.new()

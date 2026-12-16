@@ -127,7 +127,7 @@ func _open_workshop() -> void:
 	if not is_instance_valid(workshop_dialog):
 		workshop_dialog = AcceptDialog.new()
 		workshop_dialog.title = tr("Workshop")
-		workshop_dialog.ok_button_text = tr("Close")
+		workshop_dialog.ok_button_text = "Close"
 		add_child(workshop_dialog)
 		_style_dialog(workshop_dialog)
 		workshop_rows = VBoxContainer.new()

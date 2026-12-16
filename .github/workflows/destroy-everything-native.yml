@@ -86,6 +86,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/lang.log; then exit 1; fi
           grep -q 'LANG english texts: 0' /tmp/lang.log
           # And English screens must not show German words.
+          # Runs after the German pass on the same save on purpose: catches texts that stay German after switching DE -> EN.
           timeout 300 xvfb-run -a -s "-screen 0 1280x1024x24" "$engine" --path "$project" --rendering-driver opengl3 --resolution 360x780 --script res://tools/layout_check.gd -- lang_en 2>&1 | tee /tmp/lang_en.log
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/lang_en.log; then exit 1; fi
           grep -q 'LANG english texts: 0' /tmp/lang_en.log
