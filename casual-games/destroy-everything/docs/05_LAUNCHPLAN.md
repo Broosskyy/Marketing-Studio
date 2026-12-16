@@ -35,3 +35,9 @@ Stand 16.12.2026. Danach 14 Tage geschlossener Test mit mindestens 12 Testern (G
 1. iOS gleichzeitig oder später? (braucht Mac oder Mac-Build-Dienst)
 2. Server-Anbieter für Cloud-Speicher/Ranglisten (kostenlos vs. bezahlt)
 3. Endgültiger App-Name und Paketname (Vorschlag: „Destroy Everything", `com.<dein-name>.destroyeverything`)
+
+## Stand Abend 16.12.
+- Werbe-/Kauf-Platzhalter geprüft: ohne Werbeanbieter wird „x2 Münzen" nicht angezeigt; Wiederbeleben heißt ehrlich „einmal pro Lauf" (gratis); Premium-Vorschau ist als „Käufe deaktiviert" beschriftet; ONLINE ist ausgeblendet.
+- Belohnungen bei Niederlage fair gedeckelt (Pakete 33), Oberflächengröße + Handy-Layout auf 320–360 dp geprüft (Paket 34, `tools/layout_check.gd`).
+- Tests: 1016 Prüfungen grün, UI-Soak 0 Probleme, CI grün.
+- Unverändert offen: Grafikwelle 2 (App-Icon, Feature-Grafik final), Entscheidungen 1–3 oben, Kontaktdaten für Datenschutz/Store.
