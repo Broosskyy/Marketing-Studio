@@ -147,3 +147,9 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Eigene Rekorde (`eater_hunt_best`, `eater_hunt_wins`, neue Standardwerte, keine Migration nötig). Belohnung wie normale Expedition, nicht wie Großexpedition, weil kürzer.
 - Karte im Modusblatt unter Herausforderungen. Bild ist vorläufig der Magmatitan, eigenes Motiv kommt mit Grafikwelle 2.
 - Tests: 907 PASS.
+
+## Paket 12 – Hardcore & Albtraum (V1.30)
+- Gefahrenstufen über Experte, pro Arena freigeschaltet: Hardcore nach Experten-Sieg, Albtraum nach Hardcore-Sieg.
+- Hardcore: keine Wiederbelebung, Gegner/Boss ×1,25 HP, mehr Gegner, Belohnung ×1,6. Albtraum: ×1,6 HP, noch mehr Gegner, schnellere Bossangriffe, Belohnung ×2,0.
+- Umschalter erscheint unter dem Experten-Schalter. Neue Karrierefelder `hardcore_wins`/`nightmare_wins`; alte Spielstände bekommen sie über `clean()` mit 0.
+- Tests: Freischaltung, keine Wiederbelebung, alte Spielstände, Gegnerstärke (913 PASS).

@@ -124,6 +124,8 @@ const KIT_KEYS = ["scout","bulwark","engineer","demolisher","reactor","phantom"]
 const KIT_ART = [preload("res://art/kits_v076/scout.svg"),preload("res://art/kits_v076/bulwark.svg"),preload("res://art/kits_v076/engineer.svg"),preload("res://art/kits_v076/demolisher.svg"),preload("res://art/kits_v076/reactor.svg"),preload("res://art/kits_v076/phantom.svg")]
 const KIT_COLORS = [Color("#82e9ca"),Color("#69cfff"),Color("#e6bd77"),Color("#91e4aa"),Color("#ff9f69"),Color("#bba4ff"),Color("#e59ee9")]
 var expert_toggle: CheckButton
+var danger_button: Button
+var danger_level := 0
 var career: Dictionary = Career.defaults()
 var expedition_best := 0
 var expedition_wins := 0
@@ -267,8 +269,12 @@ func _ready() -> void:
 	expert_toggle = CheckButton.new()
 	expert_toggle.custom_minimum_size.y = 54
 	expert_toggle.add_theme_font_size_override("font_size",22)
-	expert_toggle.toggled.connect(func(_value: bool): _refresh_mastery_preview())
+	expert_toggle.toggled.connect(func(_value: bool): _refresh_mastery_preview(); _refresh_danger())
 	col.add_child(expert_toggle)
+	danger_button = _button("",Color("#8a2b3a"))
+	danger_button.pressed.connect(_cycle_danger)
+	danger_button.hide()
+	col.add_child(danger_button)
 	_refresh_loadouts()
 	var hud := PanelContainer.new()
 	hud.add_theme_stylebox_override("panel",AtlasSkin.card(Color("#121b2e"),Color("#2a3a5c"),18))
@@ -865,6 +871,22 @@ func _refresh_expert() -> void:
 	if not unlocked:
 		expert_toggle.set_pressed_no_signal(false)
 	expert_toggle.text = say("EXPERT • +30% rewards","EXPERTE • +30% Belohnung") if unlocked else say("EXPERT • defeat boss first","EXPERTE • zuerst Boss besiegen")
+	_refresh_danger()
+
+func _refresh_danger() -> void:
+	var index := _selected_region(region_picker.selected)
+	var allowed := Career.danger_unlocked(career,index)
+	danger_level = mini(danger_level,allowed)
+	danger_button.visible = expert_toggle.visible and expert_toggle.button_pressed
+	var names := [say("DANGER: EXPERT","GEFAHR: EXPERTE"),say("DANGER: HARDCORE • no revive • +60%","GEFAHR: HARDCORE • keine Wiederbelebung • +60%"),say("DANGER: NIGHTMARE • +100%","GEFAHR: ALBTRAUM • +100%")]
+	danger_button.text = names[danger_level]
+	if allowed<2:
+		danger_button.text += say(" • win to unlock next"," • Sieg schaltet nächste Stufe frei") if danger_level==allowed else ""
+
+func _cycle_danger() -> void:
+	var allowed := Career.danger_unlocked(career,_selected_region(region_picker.selected))
+	danger_level = 0 if danger_level>=allowed else danger_level+1
+	_refresh_danger()
 
 func _refresh_mastery_preview() -> void:
 	if run.running or not region_picker.visible:
@@ -1015,6 +1037,8 @@ func _start() -> void:
 		run.start(int(Time.get_ticks_usec()),_selected_region(region_picker.selected))
 	if expert_toggle.button_pressed:
 		run.apply_expert(career)
+		if danger_level>0:
+			run.apply_danger(danger_level,career)
 	run.apply_loadout(loadout_picker.selected,career)
 	run.apply_workshop(workshop_levels)
 	workshop_button.hide()
@@ -1025,6 +1049,7 @@ func _start() -> void:
 	region_picker.hide()
 	loadout_picker.hide()
 	expert_toggle.hide()
+	danger_button.hide()
 	sound_delay = 0.0
 	result_sent = false
 	hitstop_left = 0.0
@@ -1429,6 +1454,7 @@ func _choose(index: int) -> void:
 		region_picker.hide()
 		loadout_picker.hide()
 		expert_toggle.hide()
+		danger_button.hide()
 		choice_box.hide()
 		field.show()
 		pulse_button.show()
@@ -1468,6 +1494,7 @@ func _finish() -> void:
 		region_picker.hide()
 		loadout_picker.hide()
 		expert_toggle.hide()
+		danger_button.hide()
 		field.hide()
 		choice_box.show()
 		choice_heading.text = say("SECTOR %d CLEARED • SUPPLY DROP","SEKTOR %d GESCHAFFT • NACHSCHUB") % (run.region+1)

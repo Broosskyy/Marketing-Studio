@@ -75,6 +75,11 @@ var threat := 1.0
 var loadout := 0
 var loadout_applied := false
 var expert := false
+# Danger on top of Expert: 1 Hardcore (no revive, tougher enemies), 2 Nightmare (even tougher, faster bosses).
+const DANGER_HEALTH := [1.0,1.25,1.6]
+const DANGER_SPAWN := [1.0,0.85,0.72]
+const DANGER_REWARD := [1.3,1.6,2.0]
+var danger := 0
 var repair_used := 0
 var repair_pads: Array[Vector2] = []
 var vent_centers: Array[Vector2] = []
@@ -208,6 +213,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	coin_bonus = 0.0
 	workshop_applied = false
 	expert = false
+	danger = 0
 	repair_used = 0
 	repair_pads.clear()
 	vent_centers.clear()
@@ -341,6 +347,13 @@ func apply_expert(profile: Dictionary) -> bool:
 	if not running or elapsed>0.0 or expedition or expert or not Career.expert_unlocked(profile,region):
 		return false
 	expert = true
+	return true
+
+func apply_danger(level: int, profile: Dictionary) -> bool:
+	if not expert or elapsed>0.0 or level<1 or level>2 or level>Career.danger_unlocked(profile,region):
+		return false
+	danger = level
+	revive_available = false
 	return true
 
 func apply_loadout(id: int, profile: Dictionary) -> bool:
@@ -498,7 +511,7 @@ func extract_expedition() -> bool:
 func add_actor(at: Vector2, extent: float, health: float, kind: int, art: int = 0) -> void:
 	if actors.size() >= MAX_ACTORS or (kind != 2 and actors.size() >= MAX_ACTORS - 1):
 		return
-	var actual_health := health*(1.4 if expert and kind in [1,2] else 1.0)
+	var actual_health := health*(1.4*float(DANGER_HEALTH[danger]) if expert and kind in [1,2] else 1.0)
 	actors.append({"p":at, "v":Vector2.ZERO, "r":extent, "hp":actual_health, "max_hp":actual_health, "kind":kind, "art":art, "attack":0.0})
 
 func _event(at: Vector2, extent: float, kind: int, origin: Vector2 = Vector2.ZERO, fx: String = "") -> void:
@@ -1329,7 +1342,7 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 					shots.append({"p":boss_origin+aim*56.0,"v":aim*330.0,"life":2.1,"damage":14.0,"boss":true})
 				_event(boss_origin,100.0,2)
 			boss_recover = 1.65 if boss_pattern in [2,4,6,7,8] else 1.15
-			boss_attack_cd = (2.5 if boss_phase==1 else 1.8)*(0.8 if expert else 1.0)
+			boss_attack_cd = (2.5 if boss_phase==1 else 1.8)*(0.8 if expert else 1.0)*(0.8 if danger==2 else 1.0)
 		return
 	if boss_recover>0:
 		boss_recover = maxf(0.0,boss_recover-dt)
@@ -1401,7 +1414,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	elif ((boss_hunt and elapsed>=BOSS_HUNT_TIME) or elapsed>=BOSS_TIME or (contract_done and elapsed>=BOSS_TIME_CONTRACT)) and not boss_spawned and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		boss_spawned = true
-		boss_health = (2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0)*(1.4 if expert else 1.0)*threat
+		boss_health = (2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0)*(1.4*float(DANGER_HEALTH[danger]) if expert else 1.0)*threat
 		overlord = is_overlord_sector(endless, endless_depth)
 		if overlord:
 			boss_health *= OVERLORD_HEALTH
@@ -1414,7 +1427,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	_carrier_tick()
 	if spawn_cd <= 0:
 		_spawn_enemy()
-		spawn_cd = maxf(0.48,2.1-0.25*survival_wave) if survival else maxf(0.65, 2.4 - elapsed * 0.023)*(0.85 if expert else 1.0)/(1.0+0.1*float(endless_depth) if endless else 1.0)
+		spawn_cd = maxf(0.48,2.1-0.25*survival_wave) if survival else maxf(0.65, 2.4 - elapsed * 0.023)*(0.85*float(DANGER_SPAWN[danger]) if expert else 1.0)/(1.0+0.1*float(endless_depth) if endless else 1.0)
 	if cooldown <= 0:
 		_attack()
 		cooldown = (0.38 if (weapon & 2)!=0 else 0.48)*(0.55 if overdrive_left>0 else 1.0)
@@ -1605,8 +1618,9 @@ func settle(data: Dictionary) -> Dictionary:
 		coins = mini(20000+12000*expedition_clears,score+2500*expedition_clears)
 	var xp := mini(1500 if extended else 900 if expedition else 350,mass*3+(500 if extended and won else 300 if expedition and won else 100 if won else 0))
 	if expert:
-		coins = mini(13000,roundi(coins*1.3))
-		xp = mini(455,roundi(xp*1.3))
+		var factor := float(DANGER_REWARD[danger])
+		coins = mini(roundi(10000*factor),roundi(coins*factor))
+		xp = mini(roundi(350*factor),roundi(xp*factor))
 	coins = roundi(coins*(1.0+coin_bonus))
 	var before_coins := int(data.coins)
 	data.coins = mini(1000000000000,before_coins+coins)
@@ -1627,7 +1641,7 @@ func settle(data: Dictionary) -> Dictionary:
 	var unlocks := Career.record(data.eater_career,{"bosses":expedition_clears if expedition else int(won),"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"expeditions":int(expedition and won),"best_mass":mass,"kit":loadout,"won":won})
 	var mastery: Dictionary = {"coins":0,"medals":[]}
 	if not expedition:
-		mastery = Career.record_region(data.eater_career,region,{"won":won,"expert":expert,"score":score,"elites":elite_kills,"stations":stations_captured})
+		mastery = Career.record_region(data.eater_career,region,{"won":won,"expert":expert,"danger":danger,"score":score,"elites":elite_kills,"stations":stations_captured})
 	data.coins = mini(1000000000000,int(data.coins)+int(mastery.coins))
 	return {"coins":int(data.coins)-before_coins,"xp":xp,"chest":chest,"bonus_chest":bonus_chest,"expedition":expedition,"clears":expedition_clears,"unlocks":unlocks,"medals":mastery.medals,"mastery_coins":mastery.coins,"crystals":crystals,"scrap":scrap,"destroyed":expedition_destroyed+destroyed}
 
