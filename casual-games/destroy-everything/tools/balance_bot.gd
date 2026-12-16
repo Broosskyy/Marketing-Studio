@@ -31,7 +31,17 @@ func _bot_dir(run) -> Vector2:
 		elif k==5 or (k==0 and run.radius>=float(a.r)*1.12) or k in [3,4]:
 			if d<best_d: best_d=d; best=Vector2(a.p)
 	for s in run.shots:
-		if p.distance_to(s.p)<70.0: flee += (p-Vector2(s.p)).normalized()
+		var rel: Vector2 = p-Vector2(s.p)
+		var vel: Vector2 = s.v
+		# Sidestep shots heading at us (perpendicular to their flight), like a player would.
+		if rel.length()<160.0 and vel.length()>1.0 and rel.dot(vel)>0.0:
+			var side := vel.orthogonal().normalized()
+			flee += (side if side.dot(rel)>=0.0 else -side)*1.5
+	for a in run.actors:
+		if int(a.kind)==1 and float(a.get("windup",0.0))>0.0:
+			var aim: Vector2 = a.aim
+			if p.distance_to(aim)<75.0+run.radius*0.25+30.0:
+				flee += (p-aim).normalized()*3.0
 	if flee.length()>0.1: return flee.normalized()
 	if best_d<1e8: return (best-p).normalized()
 	return (run.map_size*0.5-p).normalized()

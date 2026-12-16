@@ -1317,6 +1317,28 @@ func _run() -> void:
 	game._toggle_vibration(true)
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
+	var spawn_safe := true
+	var spawn_probe = load("res://core/world_eater.gd").new()
+	for region_probe in range(5):
+		spawn_probe.start(4700+region_probe,region_probe)
+		for vent_at in spawn_probe.vent_centers:
+			if spawn_probe.pos.distance_to(vent_at)<spawn_probe.VENT_RADIUS+spawn_probe.radius+60.0:
+				spawn_safe = false
+	spawn_probe.start_endless(4710)
+	for depth_probe in range(1,21):
+		spawn_probe.hp = 100.0
+		spawn_probe.running = false
+		spawn_probe.expedition_pending = true
+		spawn_probe.advance_expedition(0)
+		for vent_at in spawn_probe.vent_centers:
+			if spawn_probe.pos.distance_to(vent_at)<spawn_probe.VENT_RADIUS+spawn_probe.radius+60.0:
+				spawn_safe = false
+	check(spawn_safe and spawn_probe.endless_depth==20, "No region or endless sector spawns the player on a vent")
+	var scaled_vents: bool = true
+	for vent_at in spawn_probe.vent_centers:
+		if vent_at.x>spawn_probe.map_size.x or vent_at.y>spawn_probe.map_size.y:
+			scaled_vents = false
+	check(scaled_vents and spawn_probe.map_size.x>3000.0, "Endless hazards stay inside the scaled map")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")

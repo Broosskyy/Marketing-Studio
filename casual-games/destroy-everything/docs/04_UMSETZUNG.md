@@ -243,3 +243,8 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - **Vibration funktioniert jetzt auf Android:** Die VIBRATE-Berechtigung fehlte in beiden Android-Presets, dadurch vibrierte nie etwas. Zusätzlich neuer Schalter „Vibration" in den Einstellungen (Standard an, wird gespeichert; alte Spielstände bekommen „an").
 - **Dialog-Fehler behoben:** Einstellungen (und potenziell andere Dialoge) öffneten sich viel zu hoch, der Schließen-Knopf lag außerhalb des Bildschirms. Ursache: umbrechende Texte melden vor dem ersten Layout eine riesige Mindesthöhe. Dialoge werden jetzt nach dem Layout erneut eingepasst. Alle 9 Menü-Dialoge per Screenshot geprüft.
 - Neu: `docs/store/STORE_TEXTE.md` (DE/EN, Längen geprüft) und `docs/store/DATENSCHUTZ.md` (Entwurf + Antworten für das Play-Formular „Datensicherheit"). 4 neue Tests.
+
+## Paket 28 – Automatisches Durchspielen und Endlos-Fix
+- `tools/ui_soak.gd`: Ein Bot spielt jeden World-Eater-Modus durch die echten Bildschirme (Start, Upgrade-Karten, Wiederbelebung, Routenwahl, Ergebnis) und prüft, dass der Spielstand gültig bleibt. 33 Läufe ohne Fehler; eine Runde läuft jetzt bei jedem CI-Lauf mit.
+- Endlos: Schlote/Stationen/Wahrzeichen skalieren mit der Karte, Schlote halten Abstand zum Start (vorher startete man in Sektor 5 auf einem Schlot). Endlos-Bosse regionsneutral. 2 neue Tests (prüfen alle 5 Regionen und 20 Endlos-Sektoren).
+- Balance-Bot weicht Mörsern und Projektilen aus; Ergebnisse in `docs/07_BALANCE.md`.

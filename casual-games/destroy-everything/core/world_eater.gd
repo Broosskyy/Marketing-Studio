@@ -116,6 +116,8 @@ var vent_clock := 0.0
 var vent_damage_cd := 0.0
 var beam_angle := 0.0
 const VENT_RADIUS = 88.0
+# Minimum gap between the spawn point and the edge of any vent.
+const SPAWN_CLEARANCE := 120.0
 const STATION_RADIUS = 68.0
 const STATION_HOLD = 2.0
 var stations: Array[Dictionary] = []
@@ -388,6 +390,20 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	if region==2:
 		for i in range(4):
 			add_actor(Vector2(400+float(i%2)*1400,580+float(int(i/2))*540),34.0,115.0,6,i%2)
+	# Endless sectors use larger maps: hazards, pads and landmarks are laid out for scale 1, so
+	# stretch them with the map. Then keep every vent clear of the spawn point.
+	if pending_scale!=1.0:
+		for i in range(vent_centers.size()):
+			vent_centers[i] = vent_centers[i]*pending_scale
+		for i in range(repair_pads.size()):
+			repair_pads[i] = repair_pads[i]*pending_scale
+		for a in actors:
+			if int(a.kind) in [3,6]:
+				a.p = Vector2(a.p)*pending_scale
+	for i in range(vent_centers.size()):
+		var offset: Vector2 = vent_centers[i]-pos
+		if offset.length()<VENT_RADIUS+SPAWN_CLEARANCE:
+			vent_centers[i] = pos+(offset.normalized() if offset.length()>1.0 else Vector2.RIGHT)*(VENT_RADIUS+SPAWN_CLEARANCE)
 	# Starter objects nearby: immediate active destruction.
 	for i in range(5):
 		add_actor(pos + Vector2.from_angle(float(i) * TAU / 5.0) * 100, 14, 14, 0, i)
@@ -673,6 +689,14 @@ func extract_expedition() -> bool:
 	extracted = true
 	return true
 
+# Base boss health per region. Endless uses one value for all regions so the sector order does not
+# create spikes (Magma at depth 4 used to be 2.3x tougher than the sector after it).
+const ENDLESS_BOSS_BASE := 1400.0
+func boss_base() -> float:
+	if endless:
+		return ENDLESS_BOSS_BASE
+	return 2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0
+
 func add_actor(at: Vector2, extent: float, health: float, kind: int, art: int = 0) -> void:
 	if actors.size() >= MAX_ACTORS or (kind != 2 and actors.size() >= MAX_ACTORS - 1):
 		return
@@ -700,7 +724,7 @@ func _spawn_enemy(boss: bool = false) -> void:
 	var count := 3 if subtype==7 else 1
 	for n in range(count):
 		var spot := at+Vector2(n*26.0,(n%2)*22.0)
-		add_actor(spot,52.0 if boss else enemy_extent(subtype),(2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0)*BOSS_VITALITY if boss else enemy_health(subtype)+elapsed*(0.3 if subtype==7 else 0.7),2 if boss else 1,subtype)
+		add_actor(spot,52.0 if boss else enemy_extent(subtype),boss_base()*BOSS_VITALITY if boss else enemy_health(subtype)+elapsed*(0.3 if subtype==7 else 0.7),2 if boss else 1,subtype)
 		if threat>1.0 and not actors.is_empty():
 			actors[actors.size()-1].hp = float(actors[actors.size()-1].hp)*threat
 			actors[actors.size()-1].max_hp = float(actors[actors.size()-1].hp)
@@ -1645,7 +1669,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	elif ((boss_hunt and elapsed>=BOSS_HUNT_TIME) or elapsed>=BOSS_TIME or (contract_done and elapsed>=BOSS_TIME_CONTRACT)) and not boss_spawned and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		boss_spawned = true
-		boss_health = (2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0)*BOSS_VITALITY*(1.4*float(DANGER_HEALTH[danger]) if expert else 1.0)*threat
+		boss_health = boss_base()*BOSS_VITALITY*(1.4*float(DANGER_HEALTH[danger]) if expert else 1.0)*threat
 		overlord = is_overlord_sector(endless, endless_depth)
 		if overlord:
 			boss_health *= OVERLORD_HEALTH

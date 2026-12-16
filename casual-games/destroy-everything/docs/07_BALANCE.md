@@ -21,3 +21,8 @@ Der Bot spielt mit einfacher Heuristik: frisst erreichbare Objekte, weicht Bosse
 Mehrarena-Modi (Skill 0.95, 20 Läufe): Abenteuer 14/20, Große Expedition 19/20, Boss-Jagd 20/20, Endlos Ø 6,7 Sektoren, Survival 3/20 Siege (Ø 1,6 von 3 Bossen).
 
 Bewertung: Standard bleibt zugänglich (Casual-Kern). Gefahrenstufen bilden eine klare Kurve, und Ausrüstung macht einen spürbaren Unterschied – Fortschritt lohnt sich. Survival ist für den Bot am härtesten (er weicht Wellen schlecht aus); Daten aus der Beta abwarten, bevor dort geändert wird. Boss-Jagd ist eher eine Schau-Herausforderung als eine Hürde. Feintuning nach der Beta mit echten Spielerdaten, nicht nach dem Bot allein.
+
+## Nachtrag: Survival und Endlos (Bot 2)
+- Der Bot weicht jetzt auch Mörser-Zielzonen und Projektilen seitlich aus (wie ein Mensch, der die Warnungen sieht). **Survival** gewinnt er damit in 9–12 von 20 Läufen statt 3–5 – Survival war fair, der alte Bot hat nur die Warnungen ignoriert. Keine Spieländerung.
+- **Endlos, Sektor 5:** 8 von 20 Läufen endeten genau dort. Ursache: Schlote und Reparaturstationen lagen auf festen Koordinaten, während Endlos-Karten mitwachsen – in Sektor 5 (Magma, 1,48×) startete man direkt auf einem Schlot. Jetzt werden Schlote, Stationen und Wahrzeichen mit der Karte skaliert, und jeder Schlot hält Abstand zum Startpunkt (`SPAWN_CLEARANCE`). Danach: 1 statt 8 Tode in Sektor 5, Median ~14 Sektoren.
+- Endlos-Bosse haben jetzt dieselbe Basis-LP in jeder Region (`ENDLESS_BOSS_BASE = 1400`), damit die Reihenfolge der Regionen keine Sprünge erzeugt.
