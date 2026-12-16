@@ -1437,7 +1437,7 @@ func _refresh_login() -> void:
 		var today := i==int(login.step) and ready
 		var accent := Color("#6ed18d") if done else Color("#ffd36b") if today else Color("#4a5d80")
 		var tile := PanelContainer.new()
-		tile.custom_minimum_size = Vector2(118,118)
+		tile.custom_minimum_size = Vector2(100,112)
 		tile.add_theme_stylebox_override("panel",Art.panel(Color("#1d2a45") if not today else Color("#2c3350"),accent,12,3 if today else 2))
 		var box := VBoxContainer.new()
 		tile.add_child(box)

@@ -286,3 +286,5 @@ Beim automatischen Durchspielen gefunden:
 - Die Arena zeigt weiterhin dieselbe Weltbreite (Zoom folgt), Spielbalance unverändert.
 - Gefunden und behoben: der EXPERTE-Schalter (deutsch) brach nicht um und schob die World-Eater-Ansicht über den Bildschirmrand; lange Menübeschriftungen („DESTROYER PASS • 3") werden verkleinert statt abgeschnitten.
 - Geprüft per Screenshots 360×780 (EN 1,0/1,2, DE 1,25). **Noch offen:** die automatische Erkennung (DPI unter Android) ist nicht auf einem echten Gerät getestet – in der Beta prüfen; notfalls stellt der Spieler „Groß" manuell ein.
+- Neues Werkzeug `tools/layout_check.gd`: öffnet 19 Bildschirme (Menü, World Eater vor/während Run, Werkstatt, Shop, Held, Talente, Pass, Sammlung, Rekorde, Einstellungen, Missionen, Wochenaufgaben, Tagesaufgaben, Belohnungen, Meisterschaft, Karriere, Login, Rush) in EN/DE × Normal/Groß und meldet jedes sichtbare Element, das über den Fensterrand ragt. Braucht ein Display (xvfb); headless sind die Fenstermaße nicht echt und es findet nichts.
+- Fund: Login-Kalender bei „Groß" 22 px zu breit (Kacheln 118 px) → Kacheln 100 px. Danach 0 Funde bei 360×780, 320×568 und 1280×720.
