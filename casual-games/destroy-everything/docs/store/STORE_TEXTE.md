@@ -33,6 +33,7 @@ FAIR
 • Kein Pay-to-win
 • Spielt komplett offline, dein Fortschritt bleibt auf deinem Gerät
 • Deutsch und Englisch
+• Einstellbar: Oberflächengröße, Musik- und Effekt-Lautstärke, Vibration, reduzierte Effekte
 
 ## English
 **Title:** Destroy Everything
@@ -64,6 +65,7 @@ FAIR
 • No pay-to-win
 • Fully offline, your progress stays on your device
 • English and German
+• Adjustable interface size, music and effect volume, vibration, reduced effects
 
 ## Einordnung (Play Console)
 - Kategorie: Spiele → Action (alternativ Arcade)
