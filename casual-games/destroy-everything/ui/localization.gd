@@ -118,6 +118,8 @@ const GERMAN = {
 	"HERO LEVEL %d   •   %d XP": "HELD LEVEL %d • %d EP",
 	"HERO %d": "HELD %d",
 	"OPEN EARNED CHEST  •  %d": "ERSPIELTE TRUHE ÖFFNEN • %d",
+	"Epic+ guaranteed within %d chests • Legendary within %d": "Episch+ garantiert in spätestens %d Truhen • Legendär in %d",
+	"Guaranteed by the pity counter": "Durch die Garantie-Zählung sicher",
 	"Common 60% • Rare 30% • Epic 8% • Legendary 2%\nOne chest per cleared stage. Extra chest for bosses.": "Normal 60% • Selten 30% • Episch 8% • Legendär 2%\nEine Truhe pro Level, zusätzliche Truhe pro Boss.",
 	"Weapon": "Waffe",
 	"Armor": "Rüstung",

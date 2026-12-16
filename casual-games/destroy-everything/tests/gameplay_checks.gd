@@ -1040,6 +1040,20 @@ func _run() -> void:
 	adv.adventure_col = 0
 	var last_options: Array = adv.adventure_options()
 	check(last_options.size()<=2 and not adv.advance_expedition(2), "A route choice outside the reachable nodes is refused")
+	var HeroT = load("res://core/hero_progress.gd")
+	var pity_hero: Dictionary = HeroT.defaults()
+	pity_hero.chests = 60
+	var tiers: Array = []
+	for n in range(40):
+		tiers.append(int(HeroT.open_chest(pity_hero,0,n%3).tier))
+	check(tiers.slice(0,11).max()==0 and tiers[11]==2, "Twelfth unlucky chest is guaranteed Epic")
+	check(tiers[23]==2 and tiers[39]==3, "Epic pity repeats; fortieth chest is guaranteed Legendary")
+	var lucky: Dictionary = HeroT.defaults()
+	lucky.chests = 2
+	HeroT.open_chest(lucky,95,0)
+	check(int(lucky.pity[0])==0 and int(lucky.pity[1])==1, "A natural Epic resets the Epic counter only")
+	var old_hero: Dictionary = HeroT.clean({"xp":10,"pity":[999,-5]})
+	check(old_hero.pity==[HeroT.PITY_EPIC,0] and HeroT.clean({"xp":1}).pity==[0,0], "Pity counters are sanitized; old saves start at zero")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")

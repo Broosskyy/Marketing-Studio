@@ -18,7 +18,7 @@ const CATALOG = [
 ]
 
 static func defaults() -> Dictionary:
-	return {"xp":0,"chests":0,"opened":0,"gear":[-1,-1,-1],"owned":[0,0,0],"best_stage":1,"ranked_score":0,"scrap":0,"crystals":0,"talents":[0,0,0],"ranks":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+	return {"xp":0,"chests":0,"opened":0,"gear":[-1,-1,-1],"owned":[0,0,0],"best_stage":1,"ranked_score":0,"scrap":0,"crystals":0,"talents":[0,0,0],"pity":[0,0],"ranks":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
 
 static func clean(raw: Variant) -> Dictionary:
 	var result := defaults()
@@ -52,6 +52,11 @@ static func clean(raw: Variant) -> Dictionary:
 				var rank: Variant = ranks[index]
 				if (rank is int or rank is float) and is_finite(float(rank)):
 					result.ranks[index] = int(clampf(float(rank), 1.0, float(MAX_RANK)))
+	var pity: Variant = raw.get("pity", [])
+	if pity is Array and pity.size() == 2:
+		for i in range(2):
+			if (pity[i] is int or pity[i] is float) and is_finite(float(pity[i])):
+				result.pity[i] = clampi(int(pity[i]), 0, [PITY_EPIC, PITY_LEGENDARY][i])
 	var talents: Variant = raw.get("talents", [])
 	if talents is Array and talents.size() == 3:
 		for branch in range(3):
@@ -133,10 +138,30 @@ static func rarity_for(roll: int) -> int:
 		return 2
 	return 3
 
+# Pity: chests are only earned, never sold. After PITY_EPIC chests without Epic+ the next
+# one is at least Epic; after PITY_LEGENDARY without Legendary the next is Legendary.
+const PITY_EPIC := 12
+const PITY_LEGENDARY := 40
+
+static func pity_left(hero: Dictionary) -> Array[int]:
+	var pity: Array = hero.get("pity",[0,0])
+	return [maxi(1,PITY_EPIC-int(pity[0])),maxi(1,PITY_LEGENDARY-int(pity[1]))]
+
 static func open_chest(hero: Dictionary, roll: int, slot: int) -> Dictionary:
 	if int(hero.chests) <= 0 or roll < 0 or roll >= 100 or slot < 0 or slot >= 3:
 		return {}
 	var tier := rarity_for(roll)
+	if not hero.has("pity"):
+		hero["pity"] = [0,0]
+	var pity_hit := false
+	if int(hero.pity[1])+1>=PITY_LEGENDARY and tier<3:
+		tier = 3
+		pity_hit = true
+	elif int(hero.pity[0])+1>=PITY_EPIC and tier<2:
+		tier = 2
+		pity_hit = true
+	hero.pity[0] = 0 if tier>=2 else int(hero.pity[0])+1
+	hero.pity[1] = 0 if tier>=3 else int(hero.pity[1])+1
 	hero.chests -= 1
 	hero.opened = mini(LIMIT, int(hero.opened) + 1)
 	var duplicate := (int(hero.owned[slot]) & (1 << tier)) != 0
@@ -145,7 +170,7 @@ static func open_chest(hero: Dictionary, roll: int, slot: int) -> Dictionary:
 		hero.ranks[item_index(slot,tier)] = 1
 	var scrap := 2 * (tier + 1) if duplicate else 0
 	add_scrap(hero, scrap)
-	return {"slot":slot,"tier":tier,"duplicate":duplicate,"coins":100 * (tier + 1) if duplicate else 0,"scrap":scrap}
+	return {"slot":slot,"tier":tier,"pity":pity_hit,"duplicate":duplicate,"coins":100 * (tier + 1) if duplicate else 0,"scrap":scrap}
 
 static func equip(hero: Dictionary, slot: int, tier: int) -> bool:
 	if slot < 0 or slot >= 3 or tier < 0 or tier >= RARITY.size() or (int(hero.owned[slot]) & (1 << tier)) == 0:

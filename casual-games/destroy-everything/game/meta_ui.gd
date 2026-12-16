@@ -449,6 +449,8 @@ func _refresh_hero() -> void:
 		var result_label := _label("%s • %s" % [tr(Hero.RARITY[last_loot.tier]), tr(Hero.SLOTS[last_loot.slot])], 20)
 		result_label.add_theme_color_override("font_color", Color(LootArt.COLORS[last_loot.tier]))
 		loot_column.add_child(result_label)
+		if bool(last_loot.get("pity",false)):
+			loot_column.add_child(_label(tr("Guaranteed by the pity counter"), 15))
 		if last_loot.duplicate:
 			loot_column.add_child(_label(tr("+%d coins") % int(last_loot.coins) + " • " + tr("+%d scrap") % int(last_loot.get("scrap",0)), 15))
 	var chest := _button(tr("OPEN EARNED CHEST  •  %d") % data.hero.chests, _open_earned_chest)
@@ -456,6 +458,10 @@ func _refresh_hero() -> void:
 	Art.action(chest, Color("#e6bc69"))
 	loot_column.add_child(chest)
 	chests.add_child(_label("Common 60% • Rare 30% • Epic 8% • Legendary 2%\nOne chest per cleared stage. Extra chest for bosses.", 15))
+	var pity_left: Array[int] = Hero.pity_left(data.hero)
+	var pity_label := _label(tr("Epic+ guaranteed within %d chests • Legendary within %d") % pity_left, 15)
+	pity_label.add_theme_color_override("font_color", Color("#c9a4ff"))
+	chests.add_child(pity_label)
 	inventory_set_toggle = _button("EQUIPMENT SETS ▾" if inventory_sets_expanded else "EQUIPMENT SETS ▸",_toggle_inventory_sets)
 	inventory_set_toggle.custom_minimum_size.y = 52
 	Art.action(inventory_set_toggle,Color("#bd91ed"))

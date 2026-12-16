@@ -160,3 +160,9 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Rekorde und Belohnungen nutzen weiter `eater_expedition_*` – alte Spielstände bleiben gültig.
 - `stage()` ersetzt die Annahme „Region = Etappe" in Sieg/Weiter-Logik.
 - Tests: Kartenregeln, Determinismus, Routenwahl, Ablehnung unerreichbarer Knoten, UI-Fluss (919 PASS).
+
+## Paket 14 – Truhen-Garantie (V1.40, Pity-System)
+- Truhen gibt es nur durchs Spielen. Nach 11 Truhen ohne Episch+ ist die 12. mindestens Episch; nach 39 ohne Legendär ist die 40. Legendär. Ein natürlicher Treffer setzt den jeweiligen Zähler zurück.
+- Anzeige im Truhenbereich („Episch+ garantiert in spätestens N Truhen …") und Hinweis beim garantierten Fund.
+- Neues Feld `hero.pity` [episch, legendär], von `clean()` begrenzt; alte Spielstände starten bei 0.
+- Tests: Garantiepunkte, Rücksetzen, Bereinigung (923 PASS).
