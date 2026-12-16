@@ -218,3 +218,9 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Beim ersten Kontakt erklärt ein Tipp: Kettenreaktion, Blitz, Abenteuer-Routenwahl, Mutator, Gefahrenstufe (beim ersten Umschalten), aktive Heldenfähigkeit (Laufstart).
 - Jeder Tipp erscheint genau einmal; Speicherung als Bitmaske `tips_seen` im Spielstand (bereinigt, alte Spielstände 0).
 - Tests: 974 PASS.
+
+## Paket 23 – Release-Vorbereitung Android
+- Zentrale Version `core/build_info.gd` (1.0.0-beta.1, Code 10); Menü-Fußzeile und Einstellungen lesen daraus. Ein Test prüft, dass `export_presets.cfg` dieselbe Version hat.
+- Ehrliche Werbe-Texte: Solange kein Werbeanbieter eingebunden ist (`Ads.provider_ready()` = false), heißt die Wiederbelebung „einmal pro Lauf" statt „Werbung", und „×2 Münzen" wird gar nicht angeboten.
+- Neues Export-Preset „Android Release AAB" (Gradle, App Bundle); das Test-APK-Preset bleibt unverändert.
+- Neuer Workflow `destroy-everything-release.yml`: nur manuell (plus Build-Probe bei Änderung der Datei auf dem Entwicklungs-Branch), Tests → Android-Build-Template → signiertes AAB als Artefakt. Signiert mit deinem Upload-Schlüssel aus den Secrets `DE_UPLOAD_KEYSTORE_BASE64`, `DE_UPLOAD_KEY_ALIAS`, `DE_UPLOAD_KEY_PASSWORD`; ohne Secrets mit Wegwerf-Schlüssel (nur zum Testen, nicht für Google Play). **Lädt nichts hoch, veröffentlicht nichts.**

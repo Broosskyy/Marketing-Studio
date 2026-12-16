@@ -1,0 +1,99 @@
+name: Destroy Everything Android release (AAB)
+# Manual only. Builds a signed Android App Bundle and stores it as a workflow artifact.
+# It never uploads to Google Play and never publishes anything.
+#
+# Store signing: add these repository secrets (Settings > Secrets and variables > Actions):
+#   DE_UPLOAD_KEYSTORE_BASE64  base64 of your upload keystore (.jks / .keystore)
+#   DE_UPLOAD_KEY_ALIAS        key alias
+#   DE_UPLOAD_KEY_PASSWORD     keystore/key password
+# Without them the bundle is signed with a throwaway key: fine to test the build,
+# NOT accepted by Google Play.
+on:
+  workflow_dispatch:
+  # Build check on the development branch when this file changes (still no publishing).
+  push:
+    branches: [claude/serene-tesla-m4znho]
+    paths: [.github/workflows/destroy-everything-release.yml]
+permissions:
+  contents: read
+concurrency:
+  group: destroy-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and templates
+        shell: bash
+        run: |
+          set -euxo pipefail
+          base=https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+          curl -fsSL --retry 3 "$base/Godot_v4.8-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          curl -fsSL --retry 3 "$base/Godot_v4.8-stable_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv /tmp/templates/templates "$HOME/.local/share/godot/export_templates/4.8.stable"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK and signing
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.DE_UPLOAD_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.DE_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.DE_UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:?Android SDK missing}"
+          manager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          test -n "$manager" || { echo "Android command line tools unavailable"; exit 1; }
+          yes | "$manager" --sdk_root="$sdk" --licenses >/dev/null || true
+          "$manager" --sdk_root="$sdk" "platform-tools" "build-tools;35.0.1" "platforms;android-35"
+          mkdir -p "$HOME/.config/godot" "$HOME/.android" "$RUNNER_TEMP/keys"
+          keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 365 -dname "CN=Debug" >/dev/null
+          if [ -n "${KEYSTORE_B64}" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/keys/upload.keystore"
+            echo "SIGNING=store" >> "$GITHUB_ENV"
+            alias="$KEY_ALIAS"; pass="$KEY_PASSWORD"
+          else
+            echo "::warning::No upload key secrets set - signing with a throwaway key (not accepted by Google Play)."
+            alias="throwaway"; pass="throwaway-$RANDOM$RANDOM"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/keys/upload.keystore" -storepass "$pass" -keypass "$pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Throwaway" >/dev/null
+            echo "SIGNING=throwaway" >> "$GITHUB_ENV"
+          fi
+          echo "::add-mask::$pass"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$sdk" "$HOME/.android/debug.keystore" > "$HOME/.config/godot/editor_settings-4.8.tres"
+          {
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/keys/upload.keystore"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$alias"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$pass"
+          } >> "$GITHUB_ENV"
+      - name: Tests, build template, export AAB
+        shell: bash
+        run: |
+          set -euxo pipefail
+          engine=/tmp/godot/Godot_v4.8-stable_linux.x86_64
+          project="$GITHUB_WORKSPACE/casual-games/destroy-everything"
+          "$engine" --headless --path "$project" --editor --import --quit 2>&1 | tee /tmp/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/import.log; then exit 1; fi
+          timeout 300 "$engine" --headless --path "$project" --script res://tests/gameplay_checks.gd 2>&1 | tee /tmp/gameplay.log
+          if grep -E 'SCRIPT ERROR|Parse Error|FAIL:' /tmp/gameplay.log; then exit 1; fi
+          "$engine" --headless --path "$project" --install-android-build-template --quit 2>&1 | tee /tmp/template.log
+          test -d "$project/android/build"
+          mkdir -p "$RUNNER_TEMP/release"
+          "$engine" --headless --path "$project" --export-release "Android Release AAB" "$RUNNER_TEMP/release/DestroyEverything.aab" 2>&1 | tee /tmp/export.log
+          test -s "$RUNNER_TEMP/release/DestroyEverything.aab"
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/export.log; then exit 1; fi
+          cd "$RUNNER_TEMP/release"
+          echo "signing: $SIGNING" > SIGNING.txt
+          sha256sum ./* > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: destroy-everything-aab-${{ env.SIGNING }}
+          path: ${{ runner.temp }}/release
+          retention-days: 14

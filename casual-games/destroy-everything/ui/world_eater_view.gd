@@ -1434,7 +1434,8 @@ func _show_revive() -> void:
 	dash_button.hide()
 	overdrive_button.hide()
 	choice_heading.text = say("SECOND CHANCE?","ZWEITE CHANCE?")
-	choice_buttons[0].text = say("REVIVE • WATCH AD","WIEDERBELEBEN • WERBUNG")
+	# Without an ad provider the revive is simply free once per run; never claim an ad is shown.
+	choice_buttons[0].text = say("REVIVE • WATCH AD","WIEDERBELEBEN • WERBUNG") if Ads.provider_ready() else say("REVIVE • once per run","WIEDERBELEBEN • einmal pro Lauf")
 	choice_buttons[0].icon = null
 	AtlasSkin.icon(choice_buttons[0],"pulse_icon",56)
 	Art.action(choice_buttons[0],Color("#3fd174"))
@@ -1465,7 +1466,8 @@ func _double_reward() -> void:
 			double_button.disabled = false)
 
 func offer_double(coins: int) -> void:
-	if coins<=0:
+	# Doubling is an ad reward only; without a provider it is not offered at all.
+	if coins<=0 or not Ads.provider_ready():
 		double_button.hide()
 		return
 	double_button.text = say("x2 COINS • WATCH AD (+%d)","x2 MÜNZEN • WERBUNG (+%d)") % coins

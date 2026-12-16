@@ -1,5 +1,6 @@
 extends "res://game/modes.gd"
 # Layer 5/5: scene entry, main menu, frame loop.
+const BuildInfo = preload("res://core/build_info.gd")
 
 func _ready() -> void:
 	get_tree().set_quit_on_go_back(false)
@@ -273,7 +274,7 @@ func _ready() -> void:
 	add_child(prestige_dialog)
 	_style_dialog(prestige_dialog)
 	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings • V1.06"
+	settings_dialog.title = tr("Settings") + " • V" + BuildInfo.VERSION
 	settings_dialog.ok_button_text = "Done"
 	add_child(settings_dialog)
 	_style_dialog(settings_dialog)
@@ -465,7 +466,7 @@ func _build_menu() -> void:
 	_build_rpg_dialogs()
 	_build_pass_dialog()
 	_build_reward_center()
-	column.add_child(_label("V1.06  •  Local test  •  Purchases disabled",13))
+	column.add_child(_label("V%s  •  %s  •  %s" % [BuildInfo.VERSION,tr(BuildInfo.CHANNEL),tr("No purchases")],13))
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
 	collection_dialog.title = "Smash collection"
