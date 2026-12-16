@@ -4,7 +4,13 @@ signal closed
 signal round_ended
 const Art = preload("res://ui/arcade_art.gd")
 const Rules = preload("res://core/destroyer_rush.gd")
+const Audio = preload("res://core/arcade_audio.gd")
 var run := Rules.new()
+# Feedback (set by the game when the round opens): sounds on the SFX bus, short vibrations.
+var sound_on := true
+var haptics := true
+var sound_players := {}
+var last_sound := ""
 var target_art: Array[Texture2D] = []
 var hazard_art: Texture2D
 var boss_art: Texture2D
@@ -328,12 +334,33 @@ func _tap(slot: int) -> void:
 			feedback.text = tr("ARMOR CRACKED! Hit again.")
 		"hit", "win":
 			feedback.text = tr("GREAT HIT! x%d") % run.streak
+	_feedback_for(result)
 	if result in ["armor","hit","win","choice"] and not reduced:
 		_impact(at)
 	_update_targets()
 	_refresh()
 	if not run.running:
 		_finish()
+
+const RESULT_SOUNDS := {"hit":"hit","armor":"metal","shield":"metal","hazard":"explosive","win":"reward","choice":"reward"}
+const RESULT_BUZZ := {"hit":12,"armor":20,"shield":20,"hazard":60,"win":80}
+
+func _feedback_for(result: String) -> void:
+	last_sound = str(RESULT_SOUNDS.get(result,""))
+	if sound_on and last_sound!="":
+		if not sound_players.has(last_sound):
+			var player := AudioStreamPlayer.new()
+			player.stream = Audio.make_sound(last_sound,520.0)
+			player.bus = "SFX"
+			player.volume_db = -13.0
+			player.max_polyphony = 4
+			add_child(player)
+			sound_players[last_sound] = player
+		var voice: AudioStreamPlayer = sound_players[last_sound]
+		voice.pitch_scale = 0.85 if result=="shield" else randf_range(0.92,1.1)
+		voice.play()
+	if haptics and not reduced and RESULT_BUZZ.has(result) and OS.has_feature("mobile"):
+		Input.vibrate_handheld(int(RESULT_BUZZ[result]))
 
 func _impact(at: Vector2) -> void:
 	if hit_tween != null and hit_tween.is_valid():

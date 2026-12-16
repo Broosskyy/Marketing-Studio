@@ -233,6 +233,8 @@ func _enter_rush(bosses: bool,daily_challenge: bool = false) -> void:
 	root_column.hide()
 	menu_layer.hide()
 	rush_view.boss_art = boss_icons[_world()]
+	rush_view.sound_on = sound_enabled
+	rush_view.haptics = bool(data.get("vibration",true))
 	if daily_challenge:
 		var today := _day()
 		var same_day := int(data.daily_rush_day)==today

@@ -299,3 +299,4 @@ Beim automatischen Durchspielen gefunden:
 - Einstellungen: Regler **Musik-Lautstärke** (Standard 80) und **Effekt-Lautstärke** (Standard 100), 0 = stumm. Die bisherigen Schalter bleiben. Gespeichert als `music_volume`/`sound_volume`; alte Spielstände bekommen die Standardwerte, kaputte Werte werden begrenzt bzw. zurückgesetzt.
 - Einstellungen scrollen jetzt auf niedrigen Bildschirmen (Querformat, „Groß"). Menü-Fußzeile folgt einem Sprachwechsel.
 - Tests: 8 neue Prüfungen (Standardwerte, Migration, Busse, Stummschaltung, halbe Lautstärke, Buszuordnung). Echte Klangprüfung am Gerät steht aus (Server hat keine Audioausgabe).
+- **Destroyer Rush hatte keine Töne und keine Vibration.** Jetzt: Treffer, Panzerung/Schild (Metall), Falle (Explosion), Sieg/Auswahl (Belohnung) auf dem SFX-Bus; kurze Vibration je nach Ereignis (12–80 ms). Folgt den Schaltern für Sound und Vibration. Test: „Rush hits play a sound on the SFX bus".

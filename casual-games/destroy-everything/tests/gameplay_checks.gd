@@ -1363,6 +1363,18 @@ func _run() -> void:
 	game._change_volume(float(vol_before),"sound_volume")
 	check(game.music.players.size()==0 or game.music.players[0].bus=="Music", "Music plays on the Music bus")
 	check(game.eater_view.audio_player.bus=="SFX", "World Eater sounds play on the SFX bus")
+	game._open_rush()
+	check(game.rush_view.sound_on==game.sound_enabled and game.rush_view.haptics==bool(game.data.vibration), "Rush takes the sound and vibration settings")
+	game.rush_view._start()
+	game.rush_view.sound_on = true
+	var rush_tries := 0
+	while game.rush_view.last_sound=="" and rush_tries<20 and game.rush_view.run.running:
+		if game.rush_view.run.choosing:
+			game.rush_view._choose(0)
+		game.rush_view._tap(game.rush_view.run.target)
+		rush_tries += 1
+	check(game.rush_view.last_sound!="" and game.rush_view.sound_players.has(game.rush_view.last_sound) and game.rush_view.sound_players[game.rush_view.last_sound].bus=="SFX", "Rush hits play a sound on the SFX bus")
+	game.rush_view._leave()
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
 	var spawn_safe := true
