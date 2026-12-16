@@ -1054,6 +1054,29 @@ func _run() -> void:
 	check(int(lucky.pity[0])==0 and int(lucky.pity[1])==1, "A natural Epic resets the Epic counter only")
 	var old_hero: Dictionary = HeroT.clean({"xp":10,"pity":[999,-5]})
 	check(old_hero.pity==[HeroT.PITY_EPIC,0] and HeroT.clean({"xp":1}).pity==[0,0], "Pity counters are sanitized; old saves start at zero")
+	var core_save: Dictionary = load("res://core/progress_store.gd").defaults()
+	core_save.coins = 100000
+	core_save.hero.scrap = 500
+	core_save.hero.crystals = 50
+	core_save.hero.owned[0] = 15
+	core_save.hero.ranks[HeroT.item_index(0,2)] = 5
+	core_save.hero.owned[0] = 7
+	check(not HeroT.can_forge(core_save,0,3), "Legendary forge needs boss cores")
+	HeroT.add_cores(core_save.hero,3)
+	check(HeroT.can_forge(core_save,0,3) and HeroT.forge(core_save,0,3) and int(core_save.hero.cores)==0, "Three boss cores forge a Legendary")
+	var salvage_hero: Dictionary = HeroT.defaults()
+	salvage_hero.owned[1] = 3
+	salvage_hero.ranks[HeroT.item_index(1,1)] = 4
+	salvage_hero.gear[1] = 0
+	check(HeroT.salvage_value(salvage_hero,1,0)==0, "Equipped items cannot be salvaged")
+	check(HeroT.salvage(salvage_hero,1,1)==32 and (int(salvage_hero.owned[1])&2)==0 and int(salvage_hero.scrap)==32, "Salvaging a Rare Lv4 returns 32 scrap and removes it")
+	var core_run = load("res://core/world_eater.gd").new()
+	core_run.start(5,0)
+	core_run.won = true
+	core_run.expert = true
+	core_run.danger = 1
+	check(core_run.boss_cores()==3, "Hardcore boss win pays 3 boss cores")
+	check(HeroT.clean({"cores":-4}).cores==0 and HeroT.clean({}).cores==0, "Boss cores are sanitized; old saves start at zero")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")
@@ -1511,6 +1534,7 @@ func _run() -> void:
 	forge_save.coins = 75000
 	forge_save.hero.scrap = 360
 	forge_save.hero.crystals = 45
+	forge_save.hero.cores = 18
 	check(not game.Hero.craft_mythic(forge_save,0),"forge requires legendary prerequisite")
 	for slot in range(3):
 		game.Hero.earn(forge_save.hero,0,true)
@@ -1518,7 +1542,7 @@ func _run() -> void:
 		forge_save.hero.ranks[game.Hero.item_index(slot,3)] = 5
 		check(game.Hero.craft_mythic(forge_save,slot),"mythic crafted for slot "+str(slot))
 		check(game.Hero.equip(forge_save.hero,slot,4),"mythic equips "+str(slot))
-	check(forge_save.coins==0 and forge_save.hero.scrap==0 and forge_save.hero.crystals==0,"forge exact material costs")
+	check(forge_save.coins==0 and forge_save.hero.scrap==0 and forge_save.hero.crystals==0 and int(forge_save.hero.cores)==0,"forge exact material costs incl. boss cores")
 	check(not game.Hero.craft_mythic(forge_save,0) and game.Hero.rank(forge_save.hero,0,3)==5,"no duplicate craft and legendary preserved")
 	check(game.Hero.set_bonuses(forge_save.hero).coins==25 and game.Hero.bonus(forge_save.hero,0)==35,"mythic gear and full set bonuses")
 	var forge_clean: Dictionary = game.Hero.clean(forge_save.hero)
@@ -1790,6 +1814,7 @@ func _run() -> void:
 	game.Hero.upgrade(workshop_save,0,0)
 	check(game.Hero.forge(workshop_save,0,1) and game.Hero.rank(workshop_save.hero,0,1)==1 and game.Hero.rank(workshop_save.hero,0,0)==2,"rare forge keeps source gear")
 	check(not game.Hero.forge(workshop_save,0,1),"duplicate forge rejected")
+	game.Hero.add_cores(workshop_save.hero,game.Hero.CORE_COST[3])
 	for tier in [1,2]:
 		game.Hero.upgrade(workshop_save,0,tier)
 		game.Hero.upgrade(workshop_save,0,tier)

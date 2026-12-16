@@ -166,3 +166,10 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Anzeige im Truhenbereich („Episch+ garantiert in spätestens N Truhen …") und Hinweis beim garantierten Fund.
 - Neues Feld `hero.pity` [episch, legendär], von `clean()` begrenzt; alte Spielstände starten bei 0.
 - Tests: Garantiepunkte, Rücksetzen, Bereinigung (923 PASS).
+
+## Paket 15 – Bosskerne & Zerlegen (V1.40)
+- Neues Material `hero.cores`: 1 Bosskern pro besiegtem Boss (alle Modi), +1 auf Experte, +1 je Gefahrenstufe (Hardcore +1, Albtraum +2). Anzeige im Ergebnis.
+- Schmieden: Legendär braucht 3, Mythisch 6 Bosskerne zusätzlich. Kosten stehen auf der Schmiedekarte mit aktuellem Bestand.
+- Zerlegen: nicht ausgerüstete Teile (bis Legendär) werden zu Schrott, Wert 4 × (Seltenheit+1) × Stufe. Knopf erscheint in der Schmiede, wenn die nächste Seltenheit schon im Besitz ist, damit man sich nicht den Schmiedeweg verbaut.
+- Alte Spielstände: `cores` startet bei 0 (über `clean()`).
+- Tests: 929 PASS (bestehende Schmiede-Tests um Bosskerne ergänzt).

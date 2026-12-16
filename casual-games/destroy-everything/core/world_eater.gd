@@ -1728,6 +1728,9 @@ func settle(data: Dictionary) -> Dictionary:
 	var old_scrap := int(data.hero.scrap)
 	Hero.add_crystals(data.hero,crystals)
 	Hero.add_scrap(data.hero,scrap)
+	var old_cores := int(data.hero.get("cores",0))
+	Hero.add_cores(data.hero,boss_cores())
+	var cores := int(data.hero.cores)-old_cores
 	crystals = int(data.hero.crystals)-old_crystals
 	scrap = int(data.hero.scrap)-old_scrap
 	Pass.earn(data.destroyer_pass,mini(420 if extended else 260 if expedition else 100,mass+(160 if extended and won else 90 if expedition and won else 30 if won else 0)))
@@ -1737,7 +1740,12 @@ func settle(data: Dictionary) -> Dictionary:
 	if not expedition:
 		mastery = Career.record_region(data.eater_career,region,{"won":won,"expert":expert,"danger":danger,"score":score,"elites":elite_kills,"stations":stations_captured})
 	data.coins = mini(1000000000000,int(data.coins)+int(mastery.coins))
-	return {"coins":int(data.coins)-before_coins,"xp":xp,"chest":chest,"bonus_chest":bonus_chest,"expedition":expedition,"clears":expedition_clears,"unlocks":unlocks,"medals":mastery.medals,"mastery_coins":mastery.coins,"crystals":crystals,"scrap":scrap,"destroyed":expedition_destroyed+destroyed}
+	return {"coins":int(data.coins)-before_coins,"xp":xp,"chest":chest,"bonus_chest":bonus_chest,"expedition":expedition,"clears":expedition_clears,"unlocks":unlocks,"medals":mastery.medals,"mastery_coins":mastery.coins,"crystals":crystals,"scrap":scrap,"cores":cores,"destroyed":expedition_destroyed+destroyed}
+
+# One boss core per boss defeated, more on harder settings.
+func boss_cores() -> int:
+	var bosses := survival_bosses if survival else expedition_clears if expedition else int(won)
+	return bosses*(1+(1 if expert else 0)+danger)
 
 func _settle_survival(data: Dictionary) -> Dictionary:
 	data.survival_best = maxi(int(data.get("survival_best",0)),score)
@@ -1757,7 +1765,9 @@ func _settle_survival(data: Dictionary) -> Dictionary:
 	var old_scrap := int(data.hero.scrap)
 	Hero.add_crystals(data.hero,crystals)
 	Hero.add_scrap(data.hero,scrap)
+	var old_cores := int(data.hero.get("cores",0))
+	Hero.add_cores(data.hero,boss_cores())
 	Pass.earn(data.destroyer_pass,mini(350,mass+50*survival_bosses+(100 if won else 0)))
 	data.eater_career=Career.clean(data.get("eater_career",{}))
 	var unlocks := Career.record(data.eater_career,{"bosses":survival_bosses,"elites":elite_kills,"stations":stations_captured,"best_mass":mass,"kit":loadout,"won":won})
-	return {"coins":int(data.coins)-before,"xp":xp,"chest":won,"bonus_chest":won,"expedition":false,"clears":survival_bosses,"unlocks":unlocks,"medals":[],"mastery_coins":0,"crystals":int(data.hero.crystals)-old_crystals,"scrap":int(data.hero.scrap)-old_scrap,"destroyed":destroyed}
+	return {"coins":int(data.coins)-before,"xp":xp,"chest":won,"bonus_chest":won,"expedition":false,"clears":survival_bosses,"unlocks":unlocks,"medals":[],"mastery_coins":0,"crystals":int(data.hero.crystals)-old_crystals,"scrap":int(data.hero.scrap)-old_scrap,"cores":int(data.hero.cores)-old_cores,"destroyed":destroyed}

@@ -805,6 +805,19 @@ func _buy_materials(id: int) -> void:
 	_refresh()
 
 
+func _salvage_item(slot: int, tier: int) -> void:
+	var previous: Dictionary = data.duplicate(true)
+	if Hero.salvage(data.hero,slot,tier)<=0:
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_build_shop_cards()
+	if hero_dialog.visible:
+		_refresh_hero()
+	_refresh()
+
 func _forge_item(slot: int,tier: int) -> void:
 	if chest_revealing:
 		return
@@ -887,7 +900,15 @@ func _build_shop_cards() -> void:
 			title.add_theme_color_override("font_color",accent)
 			col.add_child(title)
 			col.add_child(_label(tr("Requires %s Lv %d • Current Lv %d") % [tr(Hero.RARITY[tier-1]),cost.rank,Hero.rank(data.hero,shop_forge_slot,tier-1)],15))
-			col.add_child(_label(tr("%d coins • %d scrap • %d crystals") % [cost.coins,cost.scrap,cost.crystals],15))
+			var cost_text: String = tr("%d coins • %d scrap • %d crystals") % [cost.coins,cost.scrap,cost.crystals]
+			if int(cost.get("cores",0))>0:
+				cost_text += " • " + tr("%d boss cores (you have %d)") % [int(cost.cores),int(data.hero.get("cores",0))]
+			col.add_child(_label(cost_text,15))
+			if (int(data.hero.owned[shop_forge_slot])&(1<<(tier-1)))!=0 and Hero.salvage_value(data.hero,shop_forge_slot,tier-1)>0 and owned:
+				var salvage_button := _button(tr("SALVAGE %s • +%d scrap") % [tr(Hero.RARITY[tier-1]),Hero.salvage_value(data.hero,shop_forge_slot,tier-1)],_salvage_item.bind(shop_forge_slot,tier-1))
+				salvage_button.custom_minimum_size.y = 48
+				Art.action(salvage_button,Color("#7192b5"))
+				col.add_child(salvage_button)
 			var craft := _button(tr("Already owned") if owned else tr("FORGE ITEM"),_forge_item.bind(shop_forge_slot,tier))
 			craft.custom_minimum_size.y = 54
 			Art.action(craft,accent)

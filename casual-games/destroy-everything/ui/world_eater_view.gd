@@ -1618,7 +1618,7 @@ func _fill_result_chips(reward: Dictionary) -> void:
 	for chip in result_chips.get_children():
 		chip.queue_free()
 	var chest_count := (2 if bool(reward.get("bonus_chest",false)) else 1) if bool(reward.get("chest",false)) else 0
-	var rows := [["icon_coin",int(reward.get("coins",0)),Color("#ffd36b")],["",int(reward.get("xp",0)),Color("#9ad7ff")],["chest_common",chest_count,Color("#e9eefb")],["icon_crystal",int(reward.get("crystals",0)),Color("#b9a4ff")],["loot_scrap",int(reward.get("scrap",0)),Color("#c9d3e6")]]
+	var rows := [["icon_coin",int(reward.get("coins",0)),Color("#ffd36b")],["",int(reward.get("xp",0)),Color("#9ad7ff")],["chest_common",chest_count,Color("#e9eefb")],["icon_crystal",int(reward.get("crystals",0)),Color("#b9a4ff")],["loot_scrap",int(reward.get("scrap",0)),Color("#c9d3e6")],["core_colossus",int(reward.get("cores",0)),Color("#ff9a5c")]]
 	for row in rows:
 		if int(row[1])<=0:
 			continue
@@ -1638,6 +1638,8 @@ func _fill_result_chips(reward: Dictionary) -> void:
 			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			line.add_child(icon)
 		var amount := _label(("+%s XP" % _grouped(int(row[1]))) if String(row[0])=="" else "+"+_grouped(int(row[1])),20)
+		if String(row[0])=="core_colossus" and tex==null:
+			amount.text = say("+%d boss cores","+%d Bosskerne") % int(row[1])
 		amount.add_theme_color_override("font_color",row[2])
 		amount.autowrap_mode = TextServer.AUTOWRAP_OFF
 		amount.custom_minimum_size = Vector2.ZERO

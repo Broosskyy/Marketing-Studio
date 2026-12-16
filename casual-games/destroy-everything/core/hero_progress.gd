@@ -18,13 +18,13 @@ const CATALOG = [
 ]
 
 static func defaults() -> Dictionary:
-	return {"xp":0,"chests":0,"opened":0,"gear":[-1,-1,-1],"owned":[0,0,0],"best_stage":1,"ranked_score":0,"scrap":0,"crystals":0,"talents":[0,0,0],"pity":[0,0],"ranks":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+	return {"xp":0,"chests":0,"opened":0,"gear":[-1,-1,-1],"owned":[0,0,0],"best_stage":1,"ranked_score":0,"scrap":0,"crystals":0,"talents":[0,0,0],"pity":[0,0],"cores":0,"ranks":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
 
 static func clean(raw: Variant) -> Dictionary:
 	var result := defaults()
 	if not raw is Dictionary:
 		return result
-	for key in ["xp","chests","opened","best_stage","ranked_score","scrap","crystals"]:
+	for key in ["xp","chests","opened","best_stage","ranked_score","scrap","crystals","cores"]:
 		var value: Variant = raw.get(key, result[key])
 		if (value is int or value is float) and is_finite(float(value)):
 			result[key] = int(clampf(float(value), 0.0, float(LIMIT)))
@@ -202,7 +202,7 @@ static func can_craft(data: Dictionary, slot: int) -> bool:
 		return false
 	var hero: Dictionary = data.hero
 	var cost := craft_cost()
-	return (int(hero.owned[slot]) & 8) != 0 and (int(hero.owned[slot]) & 16) == 0 and rank(hero,slot,3)>=int(cost.rank) and int(data.coins)>=int(cost.coins) and int(hero.scrap)>=int(cost.scrap) and int(hero.crystals)>=int(cost.crystals)
+	return (int(hero.owned[slot]) & 8) != 0 and (int(hero.owned[slot]) & 16) == 0 and rank(hero,slot,3)>=int(cost.rank) and int(data.coins)>=int(cost.coins) and int(hero.scrap)>=int(cost.scrap) and int(hero.crystals)>=int(cost.crystals) and int(hero.get("cores",0))>=CORE_COST[4]
 
 static func craft_mythic(data: Dictionary, slot: int) -> bool:
 	if not can_craft(data,slot):
@@ -211,6 +211,7 @@ static func craft_mythic(data: Dictionary, slot: int) -> bool:
 	data.coins -= int(cost.coins)
 	data.hero.scrap -= int(cost.scrap)
 	data.hero.crystals -= int(cost.crystals)
+	data.hero.cores = int(data.hero.get("cores",0)) - CORE_COST[4]
 	data.hero.owned[slot] = int(data.hero.owned[slot]) | 16
 	data.hero.ranks[item_index(slot,4)] = 1
 	return true
@@ -271,20 +272,45 @@ static func buy_materials(data: Dictionary,id: int) -> bool:
 	add_crystals(data.hero,int(offer.crystals))
 	return true
 
+# Boss cores: earned only by defeating World Eater bosses; needed for the top two rarities.
+const CORE_COST := [0,0,0,3,6]
+
+static func add_cores(hero: Dictionary, amount: int) -> void:
+	hero.cores = mini(LIMIT, int(hero.get("cores",0)) + maxi(0, amount))
+
 static func recipe(tier: int) -> Dictionary:
 	match tier:
-		1: return {"coins":1500,"scrap":10,"crystals":0,"rank":2}
-		2: return {"coins":5000,"scrap":30,"crystals":2,"rank":3}
-		3: return {"coins":12000,"scrap":60,"crystals":5,"rank":3}
-		4: return craft_cost()
+		1: return {"coins":1500,"scrap":10,"crystals":0,"rank":2,"cores":0}
+		2: return {"coins":5000,"scrap":30,"crystals":2,"rank":3,"cores":0}
+		3: return {"coins":12000,"scrap":60,"crystals":5,"rank":3,"cores":CORE_COST[3]}
+		4:
+			var cost := craft_cost()
+			cost["cores"] = CORE_COST[4]
+			return cost
 	return {}
+
+# Salvage: turn an owned, unequipped, non-Mythic item back into scrap. Higher rarity and
+# rank return more. The item can be found or forged again later.
+static func salvage_value(hero: Dictionary, slot: int, tier: int) -> int:
+	if slot<0 or slot>=3 or tier<0 or tier>=4 or (int(hero.owned[slot])&(1<<tier))==0 or int(hero.gear[slot])==tier:
+		return 0
+	return 4*(tier+1)*maxi(1,rank(hero,slot,tier))
+
+static func salvage(hero: Dictionary, slot: int, tier: int) -> int:
+	var value := salvage_value(hero,slot,tier)
+	if value<=0:
+		return 0
+	hero.owned[slot] = int(hero.owned[slot]) & ~(1<<tier)
+	hero.ranks[item_index(slot,tier)] = 0
+	add_scrap(hero,value)
+	return value
 
 static func can_forge(data: Dictionary,slot: int,tier: int) -> bool:
 	if slot<0 or slot>=3 or tier<1 or tier>=RARITY.size():
 		return false
 	var cost := recipe(tier)
 	var hero: Dictionary = data.hero
-	return (int(hero.owned[slot])&(1<<(tier-1)))!=0 and (int(hero.owned[slot])&(1<<tier))==0 and rank(hero,slot,tier-1)>=int(cost.rank) and int(data.coins)>=int(cost.coins) and int(hero.scrap)>=int(cost.scrap) and int(hero.crystals)>=int(cost.crystals)
+	return (int(hero.owned[slot])&(1<<(tier-1)))!=0 and (int(hero.owned[slot])&(1<<tier))==0 and rank(hero,slot,tier-1)>=int(cost.rank) and int(data.coins)>=int(cost.coins) and int(hero.scrap)>=int(cost.scrap) and int(hero.crystals)>=int(cost.crystals) and int(hero.get("cores",0))>=int(cost.get("cores",0))
 
 static func forge(data: Dictionary,slot: int,tier: int) -> bool:
 	if not can_forge(data,slot,tier):
@@ -293,6 +319,7 @@ static func forge(data: Dictionary,slot: int,tier: int) -> bool:
 	data.coins -= int(cost.coins)
 	data.hero.scrap -= int(cost.scrap)
 	data.hero.crystals -= int(cost.crystals)
+	data.hero.cores = int(data.hero.get("cores",0)) - int(cost.get("cores",0))
 	data.hero.owned[slot] = int(data.hero.owned[slot]) | (1<<tier)
 	data.hero.ranks[item_index(slot,tier)] = 1
 	return true
