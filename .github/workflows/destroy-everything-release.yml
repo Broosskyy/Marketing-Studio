@@ -83,7 +83,14 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/import.log; then exit 1; fi
           timeout 300 "$engine" --headless --path "$project" --script res://tests/gameplay_checks.gd 2>&1 | tee /tmp/gameplay.log
           if grep -E 'SCRIPT ERROR|Parse Error|FAIL:' /tmp/gameplay.log; then exit 1; fi
-          "$engine" --headless --path "$project" --install-android-build-template --quit 2>&1 | tee /tmp/template.log
+          # Install the Gradle build template by hand (same layout the editor creates).
+          src="$(find "$HOME/.local/share/godot/export_templates" -name android_source.zip -print -quit)"
+          test -n "$src"
+          rm -rf "$project/android"
+          mkdir -p "$project/android/build"
+          unzip -q "$src" -d "$project/android/build"
+          printf '%s' "$(cat "$(dirname "$src")/version.txt")" > "$project/android/.build_version"
+          touch "$project/android/build/.gdignore"
           test -d "$project/android/build"
           mkdir -p "$RUNNER_TEMP/release"
           "$engine" --headless --path "$project" --export-release "Android Release AAB" "$RUNNER_TEMP/release/DestroyEverything.aab" 2>&1 | tee /tmp/export.log
