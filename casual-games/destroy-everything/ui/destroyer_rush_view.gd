@@ -232,7 +232,27 @@ func _show_intro() -> void:
 		feedback.text = tr("Daily reward already earned. Practice or improve your record.") if challenge_claimed else tr("Win once today for 2 chests, 3 crystals, 15 scrap and bonus XP.")
 	record.text = tr("BEST %d  •  WINS %d") % [saved_best,saved_wins]
 
+var paused := false
+
+# Leaving the app mid-round (call, app switch) pauses the 45-second clock instead of burning it.
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and visible and run.running and not paused:
+		pause()
+
+func pause() -> void:
+	paused = true
+	set_process(false)
+	start_button.text = tr("CONTINUE")
+	start_button.show()
+	feedback.text = tr("Paused")
+
 func _start() -> void:
+	if paused:
+		paused = false
+		start_button.hide()
+		feedback.text = tr("SMASH!")
+		set_process(true)
+		return
 	run.start(int(Time.get_ticks_usec()), boss_mode, challenge_day)
 	announced = false
 	start_button.hide()
@@ -364,6 +384,7 @@ func report(text: String, best: int, wins: int) -> void:
 	feedback.text = text
 
 func _leave() -> void:
+	paused = false
 	run.cancel()
 	set_process(false)
 	hide()

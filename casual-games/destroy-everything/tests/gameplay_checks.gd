@@ -316,7 +316,7 @@ func _run() -> void:
 		check(game.prestige_button.get_global_rect().end.y <= game.get_global_rect().end.y + 2, "bottom actions fit at " + str(dimensions))
 	game.size = Vector2(720, 1190)
 	await process_frame
-	game.prestige_dialog.dialog_text = "Reset stage, coins, weapon and drones. Keep lifetime milestones and best combo. Permanently add +1 to the coin multiplier."
+	game.prestige_dialog.dialog_text = "Reset stage, Classic coins, weapon and drones. Your shared coins, gear and records stay. Permanently add +1 to the Classic coin multiplier."
 	game._popup(game.prestige_dialog, Vector2i(580,280))
 	await process_frame
 	check(game.prestige_dialog.get_label().autowrap_mode == TextServer.AUTOWRAP_WORD_SMART and game._dialog_open(), "prestige dialog wraps and pauses simulation")
@@ -1401,6 +1401,16 @@ func _run() -> void:
 	game.eater_view._menu_pressed()
 	check(card_run.running and game.eater_view.paused_run and game.eater_view.visible, "MENU on the upgrade cards pauses instead of ending the run")
 	game.eater_view._leave()
+	game._open_rush()
+	game.rush_view._start()
+	game.rush_view._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var rush_left: float = game.rush_view.run.remaining
+	game.rush_view._process(0.0)
+	check(game.rush_view.paused and not game.rush_view.is_processing() and game.rush_view.run.running, "Rush pauses when the app loses focus")
+	game.rush_view._start()
+	check(not game.rush_view.paused and game.rush_view.is_processing() and is_equal_approx(game.rush_view.run.remaining,rush_left), "Rush continues where it paused")
+	game._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(not game.rush_view.visible and not game.rush_view.run.running and game.menu_layer.visible, "Android Back leaves Rush cleanly to the menu")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")

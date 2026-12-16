@@ -32,7 +32,7 @@ func _weapon_swing(at: Vector2) -> void:
 func _request_prestige() -> void:
 	if data.prestige >= 100 or data.stage < Store.prestige_requirement(data):
 		return
-	prestige_dialog.dialog_text = tr("Reset stage, coins, weapon and drones. Keep lifetime milestones and best combo. Permanently add +1 to the coin multiplier.")
+	prestige_dialog.dialog_text = tr("Reset stage, Classic coins, weapon and drones. Your shared coins, gear and records stay. Permanently add +1 to the Classic coin multiplier.")
 	_popup(prestige_dialog, Vector2i(580, 280))
 
 

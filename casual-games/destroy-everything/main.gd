@@ -774,7 +774,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(menu_layer):
 		if is_instance_valid(eater_view) and eater_view.visible:
 			return
-		if is_instance_valid(online_view) and online_view.visible:
+		if is_instance_valid(rush_view) and rush_view.visible:
+			rush_view._leave()
+		elif is_instance_valid(online_view) and online_view.visible:
 			online_view.hide()
 			_show_menu()
 		elif menu_layer.visible:

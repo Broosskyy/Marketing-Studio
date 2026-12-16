@@ -264,3 +264,8 @@ Beim automatischen Durchspielen gefunden:
 - **Upgrade-Karten / Wiederbelebung:** MENÜ beendete den Lauf sofort. Jetzt pausiert es wie im normalen Lauf.
 - Ein zufällig fehlschlagender Test („manual charge": Schwachpunkt lag manchmal zufällig auf dem getesteten Feld) ist deterministisch gemacht. 3 neue Tests.
 - Wirtschaft je Lauf (Bot, `tools/ui_soak.gd`): Region-Sieg ~10–12 k Münzen + 8 Schrott (~1 min); Abenteuer 30 k + 20; Große Expedition 50 k + 40; Survival 40 k + 30; Boss-Jagd 30 k + 20; Endlos ~13–16 k Münzen pro Minute, kein Schrott.
+
+## Paket 31 – Destroyer Rush: Pause und Zurück-Taste
+- Android-Zurück während eines Rush öffnete das Hauptmenü, während der Rush dahinter weiterlief (Timer lief ab, Bildschirme überlagert). Jetzt verlässt Zurück den Rush sauber.
+- App im Hintergrund (Anruf, App-Wechsel) pausiert den 45-Sekunden-Timer; „WEITER" setzt genau dort fort.
+- Prestige-Text sagt jetzt, dass nur Classic-Münzen zurückgesetzt werden. 3 neue Tests.
