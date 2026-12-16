@@ -89,6 +89,8 @@ var expert := false
 const DANGER_HEALTH := [1.0,1.25,1.6]
 const DANGER_SPAWN := [1.0,0.85,0.72]
 const DANGER_REWARD := [1.3,1.6,2.0]
+# Incoming damage on Expert (index = danger); tuned with the balance bot (docs/07_BALANCE.md).
+const DANGER_HURT := [1.3,1.45,1.65]
 var danger := 0
 # Hero abilities unlock at hero level ABILITY_LEVEL, one per kit:
 # 0 Second Wind (once per run, heal 35 at low HP), 1 Quickstep (dash cooldown -30%),
@@ -374,7 +376,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 		vent_centers.assign([Vector2(900,300),Vector2(520,650),Vector2(1280,650),Vector2(900,1000)])
 	if region==3:
 		repair_pads.assign([Vector2(220,800),Vector2(1980,800),Vector2(1100,1450)])
-		vent_centers.assign([Vector2(550,800),Vector2(1650,800),Vector2(1100,330),Vector2(1100,1250),Vector2(1100,800)])
+		vent_centers.assign([Vector2(550,800),Vector2(1650,800),Vector2(1100,330),Vector2(1100,1250),Vector2(820,1060)])
 	if region==4:
 		repair_pads.assign([Vector2(240,900),Vector2(2360,900),Vector2(1300,1650)])
 		vent_centers.assign([Vector2(650,520),Vector2(1300,520),Vector2(1950,520),Vector2(650,1250),Vector2(1300,1250),Vector2(1950,1250)])
@@ -958,7 +960,7 @@ func _ability_guard(hp_before: float) -> void:
 		if ability==6 and phase_left>0.0:
 			hp = hp_before
 			return
-		hp = hp_before-loss*(1.0-gear_guard)*(0.85 if ability==2 else 1.0)
+		hp = maxf(0.0,hp_before-loss*(1.0-gear_guard)*(0.85 if ability==2 else 1.0)*(float(DANGER_HURT[danger]) if expert else 1.0))
 	if ability==0 and not second_wind_used and hp>0.0 and hp<25.0:
 		second_wind_used = true
 		hp = minf(100.0,hp+35.0)

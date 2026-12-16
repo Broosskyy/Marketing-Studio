@@ -1289,6 +1289,25 @@ func _run() -> void:
 	calm_run.boss_attack_cd = 0.0
 	calm_run._boss_tick(calm_run.actors[-1],0.01)
 	check(calm_run.boss_pattern!=9, "Normal danger bosses never summon escorts")
+	var frost_spawn = load("res://core/world_eater.gd").new()
+	frost_spawn.start(4601,3)
+	var frost_clear := true
+	for vent_at in frost_spawn.vent_centers:
+		if frost_spawn.pos.distance_to(vent_at)<frost_spawn.VENT_RADIUS+frost_spawn.radius+60.0:
+			frost_clear = false
+	check(frost_clear and frost_spawn.vent_centers.size()==5, "Frost run never starts on top of a vent")
+	var hurt_expert = load("res://core/world_eater.gd").new()
+	hurt_expert.start(4602)
+	hurt_expert.expert = true
+	hurt_expert.danger = 2
+	hurt_expert.hp = 90.0
+	hurt_expert._ability_guard(100.0)
+	check(is_equal_approx(hurt_expert.hp,100.0-10.0*hurt_expert.DANGER_HURT[2]), "Nightmare scales incoming damage")
+	var hurt_std = load("res://core/world_eater.gd").new()
+	hurt_std.start(4603)
+	hurt_std.hp = 90.0
+	hurt_std._ability_guard(100.0)
+	check(is_equal_approx(hurt_std.hp,90.0), "Standard runs take unscaled damage")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")

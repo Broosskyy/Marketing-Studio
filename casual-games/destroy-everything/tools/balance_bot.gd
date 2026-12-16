@@ -1,0 +1,79 @@
+extends SceneTree
+# Balance bot: plays World Eater headless with a simple heuristic and prints win rates per region and difficulty.
+# Run: godot --headless --path . --script res://tools/balance_bot.gd
+const WE = preload("res://core/world_eater.gd")
+var rng := RandomNumberGenerator.new()
+
+func _bot_dir(run) -> Vector2:
+	var p: Vector2 = run.pos
+	if run.boss_warning>0.0:
+		var away: Vector2 = p-run.boss_aim
+		if run.boss_pattern in [3,4,10]:
+			away = (p-run.boss_origin).orthogonal()
+		if away.length()<1: away = Vector2.RIGHT
+		return away.normalized()
+	var best := Vector2.ZERO
+	var best_d := 1e9
+	var flee := Vector2.ZERO
+	if run.vent_clock>2.3 and run.vent_shutdown<=0.0:
+		for at in run.vent_centers:
+			if p.distance_to(at)<run.VENT_RADIUS+run.radius*0.25+40.0:
+				flee += (p-at).normalized()*3.0
+	for a in run.actors:
+		if float(a.hp)<=0: continue
+		var d: float = p.distance_to(a.p)
+		var k: int = a.kind
+		if k==1 and d<90.0+run.radius:
+			flee += (p-Vector2(a.p)).normalized()
+		elif k==2:
+			if d<170.0: flee += (p-Vector2(a.p)).normalized()*1.5
+			elif d<best_d: best_d=d; best=Vector2(a.p)
+		elif k==5 or (k==0 and run.radius>=float(a.r)*1.12) or k in [3,4]:
+			if d<best_d: best_d=d; best=Vector2(a.p)
+	for s in run.shots:
+		if p.distance_to(s.p)<70.0: flee += (p-Vector2(s.p)).normalized()
+	if flee.length()>0.1: return flee.normalized()
+	if best_d<1e8: return (best-p).normalized()
+	return (run.map_size*0.5-p).normalized()
+
+func sim(seed: int, region: int, expert: bool, danger: int, skill: float) -> Dictionary:
+	var run = WE.new()
+	run.start(seed, region)
+	if expert:
+		run.expert = true
+		run.danger = danger
+		if danger>0: run.revive_available = false
+	rng.seed = seed
+	var t := 0.0
+	var revived := 0
+	while run.running and t<400.0:
+		if run.revive_offer:
+			revived += 1
+			run.revive()
+		if run.choosing:
+			run.choose(rng.randi_range(0,run.offers.size()-1))
+		var d := _bot_dir(run)
+		if rng.randf()>skill: d = Vector2.from_angle(rng.randf()*TAU)
+		if run.boss_warning>0 and run.boss_warning<0.3 and rng.randf()<skill: run.dash()
+		if run.pulse_cd<=0: run.pulse()
+		if run.energy>=100: run.activate_overdrive()
+		run.tick(0.1, d)
+		t += 0.1
+	return {"won":run.won,"t":run.elapsed,"boss":run.boss_spawned,"bhp":run.boss_health/maxf(1.0,run.boss_max_health),"hp":run.hp,"rev":revived}
+
+func _initialize():
+	for cfg in [[false,0],[true,0],[true,1],[true,2]]:
+		for skill in [0.7,0.95]:
+			var line := "expert=%s danger=%d skill=%.2f |" % [cfg[0],cfg[1],skill]
+			for region in range(5):
+				var w := 0; var hpw := 0.0; var rv := 0; var tt := 0.0; var reach := 0; var bhp := 0.0
+				var N := 24
+				for s in range(N):
+					var r := sim(1000+s*7, region, cfg[0], cfg[1], skill)
+					if r.won: w+=1; hpw += r.hp
+					rv += r.rev
+					tt += r.t
+					if r.boss: reach+=1; bhp += r.bhp
+				line += " R%d %d%% hp%.0f rev%d" % [region, 100*w/N, hpw/maxf(1,w), rv]
+			print(line)
+	quit()
