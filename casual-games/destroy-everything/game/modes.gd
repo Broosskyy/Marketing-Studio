@@ -94,7 +94,7 @@ func _settle_eater() -> void:
 		message += "\n"+ ("%d Medaillen • +%d Bonusmünzen" if data.language=="de" else "%d medals • +%d bonus coins") % [reward.medals.size(),reward.mastery_coins]
 	for id in reward.unlocks:
 		message += "\n"+("Freigeschaltet: "+Career.KIT_NAMES_DE[id] if data.language=="de" else "Unlocked: "+Career.KIT_NAMES[id])
-	eater_view.report(message,int(data.eater_best),int(data.eater_wins))
+	eater_view.report(message,int(data.eater_best),int(data.eater_wins),reward)
 	last_eater_coins = int(reward.coins)
 	eater_view.offer_double(last_eater_coins)
 	_refresh()

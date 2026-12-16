@@ -111,3 +111,14 @@ Hinweis: Die Musik ist nicht probegehört (keine Audioausgabe in dieser Umgebung
 
 ### Tests
 Godot **887 PASS, 0 FAIL** (+12: Musik 9, Pause-Menü 3). Screenshot des Pause-Menüs geprüft.
+
+## Paket 6 · Ergebnisbildschirm und Layout-Fix (V1.20) · 2026-12-16
+
+| Änderung | Details |
+|---|---|
+| **Layout-Fehler behoben** | Die World-Eater-Ansicht war 32 px breiter als das Design (640 px). Auf schmalen Handys wurden MENU- und Vollbild-Knopf abgeschnitten, sichtbar auch in allen früheren Screenshots. Ursache: Die Auswahlmenüs (Gebiet, Kit) wuchsen auf ihren längsten Eintrag. Mit echter Darstellung nachgemessen: Menü, Shop, Held, Tagesaufgaben, Werkstatt und World Eater enden jetzt alle bei 640/640. |
+| **Ergebnisbildschirm neu** | abgedunkeltes Spielfeld, größere Karte mit Pop-in-Animation, Ergebnis in Grün/Rot, große Punktzahl mit Zifferngruppen, die hochzählt, „NEUER REKORD!“-Abzeichen, Belohnungen als Chips mit den Welle-1-Icons (Münzen, XP, Truhen, Kristalle, Schrott; leere Beträge ausgeblendet), Freischaltungen und Medaillen als Zusatzzeile. Die doppelte Belohnungszeile unter dem Spielfeld entfällt. |
+| Datenfluss | `report()` erhält die Belohnungen jetzt als Daten statt nur als Text, die Chips sind also sprachunabhängig |
+
+### Tests
+Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Runde neu, Rekord-Abzeichen, Auswahlmenüs ohne Überbreite; zwei bestehende Prüfungen um die Abdunklung ergänzt). Hinweis: Headless rendert Schrift schmaler, deshalb prüft der Breitentest die Ursache direkt und nicht die Pixelbreite.

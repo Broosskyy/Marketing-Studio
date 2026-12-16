@@ -54,6 +54,11 @@ var result_card: PanelContainer
 var result_image: TextureRect
 var result_headline: Label
 var result_reward: Label
+var result_dim: ColorRect
+var result_score: Label
+var result_best_badge: Label
+var result_chips: HFlowContainer
+var result_new_best := false
 var enemy_variants: Array[Texture2D] = []
 var shake := 0.0
 var damage_flash := 0.0
@@ -226,11 +231,13 @@ func _ready() -> void:
 	col.add_child(selection_row)
 	region_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	region_picker.clip_text = true
+	region_picker.fit_to_longest_item = false
 	selection_row.add_child(region_picker)
 	loadout_picker = OptionButton.new()
 	loadout_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	loadout_picker.custom_minimum_size.y = 60
 	loadout_picker.clip_text = true
+	loadout_picker.fit_to_longest_item = false
 	loadout_picker.add_theme_font_size_override("font_size",22)
 	loadout_picker.get_popup().add_theme_font_size_override("font_size",22)
 	loadout_picker.item_selected.connect(_preview_loadout)
@@ -373,31 +380,57 @@ func _ready() -> void:
 	pause_hint.add_theme_color_override("font_color",Color("#9fb0cf"))
 	pause_col.add_child(pause_hint)
 	pause_card.hide()
+	result_dim = ColorRect.new()
+	result_dim.color = Color(0.02,0.04,0.08,0.62)
+	result_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	field.add_child(result_dim)
+	result_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	result_dim.hide()
 	result_card = PanelContainer.new()
 	result_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	result_card.add_theme_stylebox_override("panel",Art.panel(Color(0.05,0.09,0.16,0.96),Color("#d5aa64"),16))
+	result_card.add_theme_stylebox_override("panel",AtlasSkin.card(Color(0.05,0.08,0.15,0.97),Color("#d5aa64"),24))
 	field.add_child(result_card)
 	result_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	result_card.offset_left = -138
-	result_card.offset_right = 138
-	result_card.offset_top = -110
-	result_card.offset_bottom = 110
+	result_card.offset_left = -280
+	result_card.offset_right = 280
+	result_card.offset_top = -205
+	result_card.offset_bottom = 175
 	var result_col := VBoxContainer.new()
 	result_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_col.add_theme_constant_override("separation",8)
 	result_card.add_child(result_col)
 	result_image = TextureRect.new()
 	result_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	result_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	result_image.custom_minimum_size = Vector2(220,100)
+	result_image.custom_minimum_size = Vector2(300,96)
 	result_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	result_col.add_child(result_image)
-	result_headline = _label("",21)
+	result_headline = _label("",32)
 	result_headline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	AtlasSkin.display(result_headline)
 	result_col.add_child(result_headline)
-	result_reward = _label("",16)
+	result_score = _label("0",52)
+	result_score.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_score.add_theme_color_override("font_color",Color("#fff6df"))
+	AtlasSkin.display(result_score)
+	result_col.add_child(result_score)
+	result_best_badge = _label(say("NEW BEST!","NEUER REKORD!"),22)
+	result_best_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_best_badge.add_theme_color_override("font_color",Color("#ffb52e"))
+	AtlasSkin.display(result_best_badge)
+	result_best_badge.hide()
+	result_col.add_child(result_best_badge)
+	result_chips = HFlowContainer.new()
+	result_chips.alignment = FlowContainer.ALIGNMENT_CENTER
+	result_chips.add_theme_constant_override("h_separation",10)
+	result_chips.add_theme_constant_override("v_separation",8)
+	result_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_col.add_child(result_chips)
+	result_reward = _label("",17)
 	result_reward.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_reward.add_theme_color_override("font_color",Color("#b9c6e0"))
 	result_col.add_child(result_reward)
-	result_card.hide()
+	_hide_result_card()
 	choice_box = VBoxContainer.new()
 	choice_box.size_flags_vertical = Control.SIZE_SHRINK_END
 	col.add_child(choice_box)
@@ -688,7 +721,7 @@ func _selected_region(index: int) -> int:
 func _preview_region(index: int) -> void:
 	if run.running:
 		return
-	result_card.hide()
+	_hide_result_card()
 	_refresh_expert()
 	run.start(123,maxi(0,_selected_region(index)))
 	run.running = false
@@ -907,7 +940,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	hp_text.text = say("HP 100/100","LP 100/100")
 	energy_text.text = say("ENERGY 0%","ENERGIE 0%")
 	boss_hud.hide()
-	result_card.hide()
+	_hide_result_card()
 	boss_title.hide()
 	boss_bar.hide()
 	shake = 0.0
@@ -973,7 +1006,7 @@ func _start() -> void:
 	workshop_button.hide()
 	double_button.hide()
 	field.show()
-	result_card.hide()
+	_hide_result_card()
 	choice_box.hide()
 	region_picker.hide()
 	loadout_picker.hide()
@@ -1435,18 +1468,87 @@ func _finish() -> void:
 		result_sent = true
 		result_image.texture = victory_art if run.won or run.extracted else defeat_art
 		result_headline.text = status.text
-		result_reward.text = say("SCORE %d • MASS %d","PUNKTE %d • MASSE %d") % [run.score,run.mass]
-		result_card.show()
+		result_headline.add_theme_color_override("font_color",Color("#5ee38c") if run.won or run.extracted else Color("#ff7a7e"))
+		result_new_best = run.score>best and run.score>0
+		result_best_badge.visible = result_new_best
+		result_reward.text = say("MASS %d","MASSE %d") % run.mass
+		for chip in result_chips.get_children():
+			chip.queue_free()
+		_show_result_card()
 		field.queue_redraw()
 		round_ended.emit()
 
-func report(text: String, record: int, victories: int) -> void:
+func report(text: String, record: int, victories: int, reward: Dictionary = {}) -> void:
 	best = record
 	wins = victories
 	feedback.text = text
 	if result_card.visible:
-		result_reward.text = text+"\n"+say("SCORE %d","PUNKTE %d") % run.score
+		if reward.is_empty():
+			result_reward.text = text
+		else:
+			feedback.text = ""
+			_fill_result_chips(reward)
+			# keep only extra lines (unlocks, medals); amounts are shown as chips
+			var extra: PackedStringArray = []
+			for line in text.split("\n"):
+				if not line.begins_with("+"):
+					extra.append(line)
+			result_reward.text = "\n".join(extra)
 	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
+
+func _show_result_card() -> void:
+	result_dim.show()
+	result_card.show()
+	result_card.pivot_offset = result_card.size*0.5
+	result_card.scale = Vector2(0.82,0.82)
+	result_card.modulate.a = 0.0
+	var tween := create_tween().set_parallel(true)
+	tween.tween_property(result_card,"scale",Vector2.ONE,0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(result_card,"modulate:a",1.0,0.2)
+	tween.tween_method(func(v: float) -> void: result_score.text = _grouped(int(v)),0.0,float(run.score),0.9 if not reduced else 0.01).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+
+func _hide_result_card() -> void:
+	result_card.hide()
+	if result_dim!=null:
+		result_dim.hide()
+
+static func _grouped(value: int) -> String:
+	var digits := str(absi(value))
+	var out := ""
+	while digits.length()>3:
+		out = " "+digits.substr(digits.length()-3)+out
+		digits = digits.substr(0,digits.length()-3)
+	return ("-" if value<0 else "")+digits+out
+
+func _fill_result_chips(reward: Dictionary) -> void:
+	for chip in result_chips.get_children():
+		chip.queue_free()
+	var chest_count := (2 if bool(reward.get("bonus_chest",false)) else 1) if bool(reward.get("chest",false)) else 0
+	var rows := [["icon_coin",int(reward.get("coins",0)),Color("#ffd36b")],["",int(reward.get("xp",0)),Color("#9ad7ff")],["chest_common",chest_count,Color("#e9eefb")],["icon_crystal",int(reward.get("crystals",0)),Color("#b9a4ff")],["loot_scrap",int(reward.get("scrap",0)),Color("#c9d3e6")]]
+	for row in rows:
+		if int(row[1])<=0:
+			continue
+		var chip := PanelContainer.new()
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_theme_stylebox_override("panel",AtlasSkin.card(Color("#18243d"),Color("#2f3f60"),14))
+		var line := HBoxContainer.new()
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_child(line)
+		var tex: Texture2D = AtlasSkin.art(String(row[0])) if String(row[0])!="" else null
+		if tex!=null:
+			var icon := TextureRect.new()
+			icon.texture = tex
+			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.custom_minimum_size = Vector2(34,34)
+			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			line.add_child(icon)
+		var amount := _label(("+%s XP" % _grouped(int(row[1]))) if String(row[0])=="" else "+"+_grouped(int(row[1])),20)
+		amount.add_theme_color_override("font_color",row[2])
+		amount.autowrap_mode = TextServer.AUTOWRAP_OFF
+		amount.custom_minimum_size = Vector2.ZERO
+		line.add_child(amount)
+		result_chips.add_child(chip)
 
 # MENU during a live run pauses first, so a stray tap never throws a run away.
 func _menu_pressed() -> void:

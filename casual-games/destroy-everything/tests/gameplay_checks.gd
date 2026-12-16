@@ -923,6 +923,17 @@ func _run() -> void:
 	check(game.data.music and music_node.current=="battle", "music: setting on resumes the current track")
 	music_node.set_enabled(false)
 	check(game.Store._read("user://__none__.json").is_empty() and game.Store.defaults().music==true, "music: default on for new and old saves")
+	# Headless fonts are narrower than real ones, so check the cause directly:
+	# OptionButtons sized to their longest item pushed the view 32 px past 640.
+	check(not game.eater_view.region_picker.fit_to_longest_item and not game.eater_view.loadout_picker.fit_to_longest_item, "World Eater pickers do not grow to their longest item (no overflow on narrow phones)")
+	var view = game.eater_view
+	check(view._grouped(18130)=="18 130" and view._grouped(83)=="83" and view._grouped(1000000)=="1 000 000", "result: score shown with digit groups")
+	view._fill_result_chips({"coins":10000,"xp":109,"chest":true,"bonus_chest":false,"crystals":2,"scrap":0})
+	await process_frame
+	check(view.result_chips.get_child_count()==4, "result: one chip per reward, zero amounts hidden")
+	view._fill_result_chips({"coins":83,"xp":6})
+	await process_frame
+	check(view.result_chips.get_child_count()==2, "result: chips rebuilt for each run")
 	var store_script = load("res://core/progress_store.gd")
 	var no_paid_power := true
 	for product in game.Hero.CATALOG:
@@ -1007,9 +1018,10 @@ func _run() -> void:
 	game.eater_view.run.running=false
 	game.eater_view.run.settled=true
 	game.eater_view._finish()
-	check(game.eater_view.result_card.visible and game.eater_view.result_image.texture==game.eater_view.defeat_art,"result overlay presents actual outcome art")
+	check(game.eater_view.result_card.visible and game.eater_view.result_dim.visible and game.eater_view.result_image.texture==game.eater_view.defeat_art,"result overlay presents actual outcome art over a dimmed field")
+	check(game.eater_view.result_best_badge.visible==game.eater_view.result_new_best, "result: new-best badge matches the record check")
 	game.eater_view._start()
-	check(not game.eater_view.result_card.visible,"new run clears result overlay")
+	check(not game.eater_view.result_card.visible and not game.eater_view.result_dim.visible,"new run clears result overlay")
 	game.eater_view._leave()
 	game._refresh_daily()
 	check(game.daily_rows.get_child_count()==5 and game.daily_rows.get_child(0) is PanelContainer,"daily missions include challenge shortcut and graphic cards")
