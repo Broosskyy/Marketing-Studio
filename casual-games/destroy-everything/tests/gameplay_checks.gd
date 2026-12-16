@@ -1102,6 +1102,40 @@ func _run() -> void:
 	check(int(CareerT.clean(veteran).kit_xp[0])==1040, "Credit is not applied twice")
 	var old_profile: Dictionary = CareerT.clean({"runs":3,"kit_stars":[99]})
 	check(int(old_profile.kit_stars[0])==CareerT.MAX_STARS and int(old_profile.kit_xp[0])==0, "Old careers gain hero fields; stars are capped")
+	var ab_profile: Dictionary = CareerT.defaults()
+	for k in range(7):
+		ab_profile.kit_xp[k] = CareerT.level_threshold(10)
+	ab_profile.runs = 99; ab_profile.elites = 99; ab_profile.stations = 99; ab_profile.bosses = 99; ab_profile.expeditions = 9; ab_profile.best_mass = 999
+	var low_profile: Dictionary = CareerT.defaults()
+	var ab = load("res://core/world_eater.gd").new()
+	ab.start(70,0)
+	ab.apply_loadout(0,low_profile)
+	check(ab.ability==-1, "No ability below hero level 10")
+	ab.start(71,0)
+	ab.apply_loadout(0,ab_profile)
+	ab.hp = 30.0
+	var before_hit: float = ab.hp
+	ab.hp -= 10.0
+	ab._ability_guard(before_hit)
+	check(ab.ability==0 and ab.second_wind_used and is_equal_approx(ab.hp,55.0), "Second Wind heals once below 25 HP")
+	ab.hp = 10.0
+	ab._ability_guard(12.0)
+	check(is_equal_approx(ab.hp,10.0), "Second Wind triggers only once per run")
+	ab.start(72,0)
+	ab.apply_loadout(2,ab_profile)
+	ab.hp = 80.0
+	ab._ability_guard(100.0)
+	check(is_equal_approx(ab.hp,83.0), "Iron Hide reduces damage by 15%")
+	ab.start(73,0)
+	ab.apply_loadout(6,ab_profile)
+	ab.dash()
+	ab.hp = 70.0
+	ab._ability_guard(100.0)
+	check(is_equal_approx(ab.hp,100.0), "Phase Shift blocks damage right after a dash")
+	ab.start(74,0)
+	ab.apply_loadout(1,ab_profile)
+	ab.dash()
+	check(ab.dash_cd<3.5*0.71, "Quickstep shortens the dash cooldown")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")

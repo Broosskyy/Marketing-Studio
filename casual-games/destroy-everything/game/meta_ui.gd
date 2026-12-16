@@ -1094,6 +1094,12 @@ func _refresh_mastery() -> void:
 		level_text += " • %d/%d XP" % [xp_now,Career.level_threshold(level+1)]
 	hero_col.add_child(_label(level_text+" • "+"★".repeat(stars)+"☆".repeat(Career.MAX_STARS-stars),20))
 	hero_col.add_child(_label(tr("+%d damage • +%d speed") % [roundi(power.damage),roundi(power.speed)],16))
+	var german_ui: bool = data.language=="de"
+	var ability_name: String = (Career.ABILITY_NAMES_DE if german_ui else Career.ABILITY_NAMES)[kit]
+	var ability_text: String = (Career.ABILITY_TEXT_DE if german_ui else Career.ABILITY_TEXT)[kit]
+	var ability_label := _label(("★ %s: %s" % [ability_name,ability_text]) if level>=10 else (tr("Ability at hero level 10: %s") % ability_name)+" • "+ability_text,15)
+	ability_label.add_theme_color_override("font_color",Color("#ffd36b") if level>=10 else Color("#8fa3c4"))
+	hero_col.add_child(ability_label)
 	var cost := Career.star_cost(data.eater_career,kit)
 	var star_button := _button(tr("MAX STARS") if cost==0 else tr("STAR UP • %d/%d shards") % [int(data.eater_career.kit_shards[kit]),cost],_star_up.bind(kit))
 	star_button.custom_minimum_size.y=52

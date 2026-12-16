@@ -115,6 +115,10 @@ static func record_region(profile: Dictionary, region: int, summary: Dictionary)
 # Heroes: every kit is a hero with a level (XP from runs played with it) and stars
 # (bought with that hero's shards, earned only by playing it). Small permanent bonuses.
 const LEVEL_CAP := 20
+const ABILITY_NAMES = ["Second Wind","Quickstep","Iron Hide","Overclock","Blast Expert","Fast Pulse","Phase Shift"]
+const ABILITY_NAMES_DE = ["Zweiter Atem","Schnellschritt","Eisenhaut","Übertakten","Sprengexperte","Schnellimpuls","Phasensprung"]
+const ABILITY_TEXT = ["Once per run: +35 HP when below 25 HP","Dash cooldown −30%","−15% damage taken","Orbit blades and rockets +40% damage","Explosive objects: +40% radius and damage","Pulse cooldown −25%","No damage for 0.6 s after a dash"]
+const ABILITY_TEXT_DE = ["Einmal pro Lauf: +35 LP unter 25 LP","Dash-Abklingzeit −30%","−15% erlittener Schaden","Orbitklingen und Raketen +40% Schaden","Explosive Objekte: +40% Radius und Schaden","Impuls-Abklingzeit −25%","0,6 s kein Schaden nach einem Dash"]
 const MAX_STARS := 5
 const STAR_COST := [5,12,25,40,60]
 

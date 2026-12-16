@@ -1158,6 +1158,8 @@ func _process(delta: float) -> void:
 			feedback.text = say("Loot drone spotted • catch it before it flies off!","Beutedrohne entdeckt • fang sie, bevor sie abhaut!")
 		elif e.get("fx","")=="carrier_caught":
 			feedback.text = say("Loot drone caught • +700 score, repair","Beutedrohne gefangen • +700 Punkte, Reparatur")
+		elif e.get("fx","")=="second_wind":
+			feedback.text = say("SECOND WIND • +35 HP","ZWEITER ATEM • +35 LP")
 		elif e.get("fx","")=="blitz_start":
 			feedback.text = say("BLITZ CHALLENGE • bonus for a quick goal","BLITZ-HERAUSFORDERUNG • Bonus für ein schnelles Ziel")
 		elif e.get("fx","")=="blitz_won":

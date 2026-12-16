@@ -123,6 +123,7 @@ const GERMAN = {
 	"SALVAGE %s • +%d scrap": "%s ZERLEGEN • +%d Schrott",
 	"HERO LEVEL %d": "HELDENSTUFE %d",
 	"+%d damage • +%d speed": "+%d Schaden • +%d Tempo",
+	"Ability at hero level 10: %s": "Fähigkeit ab Heldenstufe 10: %s",
 	"MAX STARS": "MAXIMALE STERNE",
 	"STAR UP • %d/%d shards": "STERN AUFWERTEN • %d/%d Splitter",
 	"Shards: +1 per run, +3 per win with this hero": "Splitter: +1 pro Lauf, +3 pro Sieg mit diesem Helden",

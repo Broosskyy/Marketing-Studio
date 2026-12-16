@@ -181,3 +181,9 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Anzeige: Heldenkarte oben im Meisterschaftsdialog (Stufe, EP, Sterne, Bonus, „Stern aufwerten"); Kit-Auswahl zeigt „Lv N ★M".
 - Alte Spielstände: einmalige Gutschrift aus bisherigen Läufen (80 EP je Lauf + 60 je Sieg; Splitter = Läufe + 2 × Siege).
 - Tests: 939 PASS.
+
+## Paket 17 – Heldenfähigkeiten (V1.40)
+- Ab Heldenstufe 10 hat jeder Held eine eigene Fähigkeit: Standard „Zweiter Atem" (einmal pro Lauf +35 LP unter 25 LP), Späher „Schnellschritt" (Dash −30 % Abklingzeit), Bastion „Eisenhaut" (−15 % Schaden), Techniker „Übertakten" (Orbitklingen/Raketen +40 %), Sprengmeister „Sprengexperte" (explosive Objekte +40 % Radius/Schaden), Reaktor „Schnellimpuls" (Impuls −25 % Abklingzeit), Phantom „Phasensprung" (0,6 s kein Schaden nach Dash).
+- Schutzfähigkeiten wirken einheitlich: Der Schaden eines Simulationsschritts wird am Ende des Schritts verrechnet (`_ability_guard`), egal aus welcher Quelle.
+- Nicht in Täglich Endlos. Anzeige auf der Heldenkarte (gesperrt mit Vorschau, freigeschaltet in Gold).
+- Tests: 945 PASS.

@@ -88,6 +88,15 @@ const DANGER_HEALTH := [1.0,1.25,1.6]
 const DANGER_SPAWN := [1.0,0.85,0.72]
 const DANGER_REWARD := [1.3,1.6,2.0]
 var danger := 0
+# Hero abilities unlock at hero level ABILITY_LEVEL, one per kit:
+# 0 Second Wind (once per run, heal 35 at low HP), 1 Quickstep (dash cooldown -30%),
+# 2 Iron Hide (-15% damage taken), 3 Overclock (orbit/rocket damage +40%),
+# 4 Blast Expert (explosive props +40% radius and damage), 5 Fast Pulse (pulse cooldown -25%),
+# 6 Phase Shift (no damage for 0.6 s after a dash).
+const ABILITY_LEVEL := 10
+var ability := -1
+var second_wind_used := false
+var phase_left := 0.0
 var repair_used := 0
 var repair_pads: Array[Vector2] = []
 var vent_centers: Array[Vector2] = []
@@ -223,6 +232,9 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	workshop_applied = false
 	expert = false
 	danger = 0
+	ability = -1
+	second_wind_used = false
+	phase_left = 0.0
 	repair_used = 0
 	repair_pads.clear()
 	vent_centers.clear()
@@ -372,6 +384,8 @@ func apply_loadout(id: int, profile: Dictionary) -> bool:
 	loadout_applied = true
 	# Hero level and stars; not in Daily Endless, where everyone plays the same conditions.
 	if not endless_daily:
+		if Career.kit_level(profile,id)>=ABILITY_LEVEL:
+			ability = id
 		var power := Career.hero_power(profile,id)
 		damage += float(power.damage)
 		speed += float(power.speed)
@@ -821,11 +835,11 @@ func _material_effect(a: Dictionary) -> void:
 	match prop_material(int(a.art)):
 		PropMaterial.EXPLOSIVE:
 			# Explosives push and damage nearby actors and can set off further props.
-			var reach := 140.0 if int(a.art)%12==3 else 105.0
+			var reach := (140.0 if int(a.art)%12==3 else 105.0)*(1.4 if ability==4 else 1.0)
 			for other in actors:
 				var offset: Vector2 = other.p - a.p
 				if int(other.kind)!=5 and offset.length() < reach:
-					other.hp -= 30.0 if int(a.art)%12==3 else 22.0
+					other.hp -= (30.0 if int(a.art)%12==3 else 22.0)*(1.4 if ability==4 else 1.0)
 					other.v += offset.normalized() * 240
 					if int(other.kind)==0:
 						other["chained"] = true
@@ -891,6 +905,19 @@ func _end_blitz(success: bool) -> void:
 	blitz_left = 0.0
 	blitz_next = elapsed+BLITZ_GAP
 
+func _ability_guard(hp_before: float) -> void:
+	if hp<hp_before:
+		var loss := hp_before-hp
+		if ability==6 and phase_left>0.0:
+			hp = hp_before
+			return
+		if ability==2:
+			hp = hp_before-loss*0.85
+	if ability==0 and not second_wind_used and hp>0.0 and hp<25.0:
+		second_wind_used = true
+		hp = minf(100.0,hp+35.0)
+		_event(pos,120.0,5,Vector2.ZERO,"second_wind")
+
 func _chain_link(at: Vector2) -> void:
 	chain_length = chain_length+1 if chain_time>0.0 else 2
 	chain_time = CHAIN_WINDOW
@@ -947,6 +974,7 @@ func available_fusions() -> Array[int]:
 	return result
 
 func _aux_weapons(dt: float) -> void:
+	var aux := damage*(1.4 if ability==3 else 1.0)
 	orbit_cd -= dt
 	rocket_cd -= dt
 	if orbit_blades and orbit_cd<=0.0:
@@ -959,10 +987,10 @@ func _aux_weapons(dt: float) -> void:
 			var distance := pos.distance_to(a.p)
 			var inner := radius+(105.0 if cyclone else 65.0)+float(a.r)*0.4
 			if distance<inner:
-				_damage_actor(a,damage*(0.90 if cyclone else 0.7))
+				_damage_actor(a,aux*(0.90 if cyclone else 0.7))
 				_event(a.p,40 if cyclone else 30,4,pos,"cyclone" if cyclone else "orbit")
 			elif halo and distance<inner+75.0:
-				_damage_actor(a,damage*0.55)
+				_damage_actor(a,aux*0.55)
 				_event(a.p,44,0,pos,"halo")
 	if rocket_launcher and rocket_cd<=0.0:
 		var siege := has_fusion(FUSION_SIEGE)
@@ -983,14 +1011,14 @@ func _aux_weapons(dt: float) -> void:
 			_event(target,blast_radius,6,pos,"siege" if siege else "rocket")
 			for a in actors:
 				if int(a.kind)!=5 and float(a.hp)>0 and target.distance_to(a.p)<blast_radius:
-					_damage_actor(a,damage*(1.9 if siege else 1.35)*(1.25 if siege and int(a.kind) in [2,3,6] else 1.0))
+					_damage_actor(a,aux*(1.9 if siege else 1.35)*(1.25 if siege and int(a.kind) in [2,3,6] else 1.0))
 			if has_fusion(FUSION_ORBITAL):
 				# Secondary shockwave centered on the hero. Excludes the primary blast.
 				var wave_radius := radius+155.0
 				_event(pos,wave_radius,2,Vector2.ZERO,"orbital")
 				for a in actors:
 					if int(a.kind)!=5 and float(a.hp)>0 and target.distance_to(a.p)>=blast_radius and pos.distance_to(a.p)<wave_radius:
-						_damage_actor(a,damage*0.85)
+						_damage_actor(a,aux*0.85)
 			if has_fusion(FUSION_THUNDER):
 				# Up to three additional targets outside the explosion, no double hits.
 				var secondary: Array[int] = []
@@ -1003,7 +1031,7 @@ func _aux_weapons(dt: float) -> void:
 					return target.distance_squared_to(actors[a].p)<target.distance_squared_to(actors[b].p))
 				for i in range(mini(3,secondary.size())):
 					var a: Dictionary = actors[secondary[i]]
-					_damage_actor(a,damage*0.85)
+					_damage_actor(a,aux*0.85)
 					_event(a.p,50,4,target,"thunder")
 
 func _world_event(dt: float) -> void:
@@ -1105,7 +1133,9 @@ func _damage_actor(a: Dictionary, amount: float) -> void:
 func dash() -> bool:
 	if not running or choosing or dash_cd > 0:
 		return false
-	dash_cd = 2.5 if dash_evolved else 3.5
+	dash_cd = (2.5 if dash_evolved else 3.5)*(0.7 if ability==1 else 1.0)
+	if ability==6:
+		phase_left = 0.6
 	dash_time = 0.22
 	dash_dir = last_dir
 	dash_hits.clear()
@@ -1466,7 +1496,7 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 func pulse() -> bool:
 	if not running or choosing or pulse_cd > 0:
 		return false
-	pulse_cd = 5.0 if pulse_evolved else 7.0
+	pulse_cd = (5.0 if pulse_evolved else 7.0)*(0.75 if ability==5 else 1.0)
 	var extent := (235.0 if pulse_evolved else 185.0)+radius
 	for a in actors:
 		var offset: Vector2 = a.p - pos
@@ -1486,6 +1516,8 @@ func tick(delta: float, direction: Vector2) -> void:
 		remaining -= step
 
 func _step(dt: float, direction: Vector2) -> void:
+	var hp_before := hp
+	phase_left = maxf(0.0,phase_left-dt)
 	elapsed += dt
 	if elapsed >= time_limit():
 		won = survival and hp>0 and survival_bosses==3
@@ -1563,6 +1595,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	for i in range(actors.size()-1,-1,-1):
 		if float(actors[i].hp) <= 0:
 			_kill(i)
+	_ability_guard(hp_before)
 	if hp <= 0:
 		if revive_available and not survival:
 			revive_offer = true
