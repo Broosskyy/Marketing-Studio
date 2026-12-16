@@ -1149,6 +1149,9 @@ func _run() -> void:
 	var plain_damage: float = geared.damage
 	check(geared.apply_gear(gear_hero) and not geared.apply_gear(gear_hero), "Gear applies once per run")
 	check(geared.damage>plain_damage+10.0 and geared.gear_guard>0.1 and geared.gear_guard<=0.25 and geared.coin_bonus>0.3, "Mythic gear adds damage, armor and coins in World Eater")
+	var gear_shown: Dictionary = load("res://core/world_eater.gd").gear_effect(gear_hero)
+	check(gear_shown.damage==roundi(100.0*(geared.damage-plain_damage)/18.0) and gear_shown.guard==roundi(100.0*geared.gear_guard) and gear_shown.coins==roundi(100.0*(geared.coin_bonus-0.06*float(geared.workshop_levels[3] if "workshop_levels" in geared else 0))), "Hero screen shows the real World Eater gear effect (%s)" % str(gear_shown))
+	check(load("res://core/world_eater.gd").gear_effect(HeroT.defaults()).damage==0, "Hero screen shows no gear effect without gear")
 	geared.hp = 70.0
 	geared._ability_guard(100.0)
 	check(geared.hp>70.0+30.0*0.1, "Armor reduces damage taken")

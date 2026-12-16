@@ -426,6 +426,10 @@ func _refresh_hero() -> void:
 	var crystal_label := _illustrated_label(final_art[2],tr("CRYSTALS %d") % int(data.hero.crystals),19)
 	crystal_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	resources.add_child(crystal_label)
+	var gear_now: Dictionary = EaterRules.gear_effect(data.hero)
+	var gear_hint := _label(tr("Your gear in World Eater: +%d%% damage • +%d%% guard • +%d%% coins") % [gear_now.damage,gear_now.guard,gear_now.coins] + "\n" + tr("Scrap and crystals upgrade and forge gear (Inventory, Forge). Boss cores reinforce sockets."),15)
+	gear_hint.add_theme_color_override("font_color", Color("#bcd3ea"))
+	profile.add_child(gear_hint)
 	var shortcuts := HBoxContainer.new()
 	profile.add_child(shortcuts)
 	var inv := _button("INVENTORY",_select_hero_section.bind(2))

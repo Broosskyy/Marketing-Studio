@@ -1839,6 +1839,14 @@ func apply_workshop(levels: Array) -> void:
 	energy = mini(100,energy+8*lv[2])
 	coin_bonus = 0.06*float(lv[3])
 
+# What the equipped gear does in World Eater, in percent of the base values (shown on the hero screen).
+static func gear_effect(hero: Dictionary) -> Dictionary:
+	var sets := Hero.set_bonuses(hero)
+	var damage_points := float(Hero.bonus(hero,0)+int(sets.damage))
+	var guard_points := float(Hero.bonus(hero,1)+int(sets.special))
+	var coin_points := float(Hero.bonus(hero,2)+int(sets.coins))
+	return {"damage":roundi(100.0*GEAR_DAMAGE_PER_POINT*damage_points/18.0),"guard":roundi(100.0*minf(GEAR_GUARD_CAP,0.003*guard_points)),"coins":roundi(100.0*minf(GEAR_COIN_CAP,0.01*coin_points))}
+
 func apply_gear(hero: Dictionary) -> bool:
 	if not running or elapsed>0.0 or gear_applied or endless_daily:
 		return false
