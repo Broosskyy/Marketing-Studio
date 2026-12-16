@@ -269,3 +269,8 @@ Beim automatischen Durchspielen gefunden:
 - Android-Zurück während eines Rush öffnete das Hauptmenü, während der Rush dahinter weiterlief (Timer lief ab, Bildschirme überlagert). Jetzt verlässt Zurück den Rush sauber.
 - App im Hintergrund (Anruf, App-Wechsel) pausiert den 45-Sekunden-Timer; „WEITER" setzt genau dort fort.
 - Prestige-Text sagt jetzt, dass nur Classic-Münzen zurückgesetzt werden. 3 neue Tests.
+
+## Paket 32 – Erster Start (neuer Spieler, frisches Profil getestet)
+- Der Login-Kalender sprang beim allerersten Start sofort über das Spiel. Jetzt erscheint er erst nach dem ersten World-Eater-Lauf und höchstens einmal pro Sitzung (vorher bei jeder Rückkehr ins Menü, solange nicht abgeholt).
+- Auf Touch-Geräten heißt der Starthinweis „Ziehen zum Bewegen" statt „Ziehen / WASD".
+- „+1 Bosskern" statt „+1 Bosskerne". 3 neue Tests. Ablauf neuer Spieler per Screenshots geprüft: Start → World Eater → erster Lauf → Ergebnis → Menü → Kalender.

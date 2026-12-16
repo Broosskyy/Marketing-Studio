@@ -980,7 +980,8 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
 	stats.show()
 	contract_label.text = say("Complete a contract to summon the boss early.","Erfülle den Auftrag, um den Boss frühzeitig zu rufen.")
-	feedback.text = say("Drag / WASD to move. Ram targets with Dash. Find the golden vault!","Ziehen / WASD: bewegen. Mit Sprint rammen. Finde den goldenen Tresor!")
+	var touch := OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+	feedback.text = say("Drag to move. Ram targets with Dash. Find the golden vault!","Ziehen zum Bewegen. Mit Sprint rammen. Finde den goldenen Tresor!") if touch else say("Drag / WASD to move. Ram targets with Dash. Find the golden vault!","Ziehen / WASD: bewegen. Mit Sprint rammen. Finde den goldenen Tresor!")
 	health.value = 100
 	energy_bar.value = 0
 	hp_text.text = say("HP 100/100","LP 100/100")
@@ -1688,7 +1689,7 @@ func _fill_result_chips(reward: Dictionary) -> void:
 			line.add_child(icon)
 		var amount := _label(("+%s XP" % _grouped(int(row[1]))) if String(row[0])=="" else "+"+_grouped(int(row[1])),20)
 		if String(row[0])=="core_colossus" and tex==null:
-			amount.text = say("+%d boss cores","+%d Bosskerne") % int(row[1])
+			amount.text = (say("+%d boss core","+%d Bosskern") if int(row[1])==1 else say("+%d boss cores","+%d Bosskerne")) % int(row[1])
 		amount.add_theme_color_override("font_color",row[2])
 		amount.autowrap_mode = TextServer.AUTOWRAP_OFF
 		amount.custom_minimum_size = Vector2.ZERO

@@ -678,8 +678,17 @@ func _show_menu() -> void:
 	_refresh_menu_summary()
 	menu_layer.show()
 	_animate_menu()
-	if DisplayServer.get_name()!="headless" and Login.available(data.get("login",{}),_day()):
+	# Offer the calendar once per session, and only after the first World Eater run, so a brand
+	# new player meets the game before any reward popup.
+	if DisplayServer.get_name()!="headless" and _login_prompt_due():
+		login_prompted = true
 		_open_login.call_deferred()
+
+
+func _login_prompt_due() -> bool:
+	var career: Variant = data.get("eater_career",{})
+	var runs := int((career as Dictionary).get("runs",0)) if career is Dictionary else 0
+	return not login_prompted and runs>0 and Login.available(data.get("login",{}),_day())
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

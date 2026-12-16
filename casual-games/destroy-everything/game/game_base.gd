@@ -203,6 +203,7 @@ const PASS_PAGE_SIZE = 3
 const COLLECTION_PAGE_SIZE = 12
 var collection_dialog: AcceptDialog
 var login_dialog: AcceptDialog
+var login_prompted := false
 var login_tiles: GridContainer
 var login_claim: Button
 var login_status: Label

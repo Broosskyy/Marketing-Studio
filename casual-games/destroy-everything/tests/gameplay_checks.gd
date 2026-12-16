@@ -1411,6 +1411,13 @@ func _run() -> void:
 	check(not game.rush_view.paused and game.rush_view.is_processing() and is_equal_approx(game.rush_view.run.remaining,rush_left), "Rush continues where it paused")
 	game._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	check(not game.rush_view.visible and not game.rush_view.run.running and game.menu_layer.visible, "Android Back leaves Rush cleanly to the menu")
+	game.data = game.Store.defaults()
+	game.login_prompted = false
+	check(not game._login_prompt_due(), "No login popup before the first World Eater run")
+	game.data.eater_career.runs = 1
+	check(game._login_prompt_due(), "Login calendar is offered after the first run")
+	game.login_prompted = true
+	check(not game._login_prompt_due(), "Login calendar pops up at most once per session")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")
