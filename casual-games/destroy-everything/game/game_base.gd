@@ -503,7 +503,37 @@ func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
 	var text_label := dialog.get_label()
 	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text_label.custom_minimum_size.x = maxi(200, width - 46)
+	dialog.size = Vector2i(width, height)
 	dialog.popup_centered(Vector2i(width, height))
+	_fit_dialog_height.call_deferred(dialog, height)
+
+
+# Requested heights are upper bounds: a dialog with little content shrinks to it
+# instead of filling the screen. Scroll containers report a small minimum, so
+# their own content height is measured to keep long lists at full height.
+func _fit_dialog_height(dialog: AcceptDialog, limit: int) -> void:
+	if not is_instance_valid(dialog) or not dialog.visible:
+		return
+	var needed := int(dialog.get_contents_minimum_size().y) + _scroll_overflow(dialog)
+	var target := clampi(needed + 8, 220, limit)
+	if target != dialog.size.y:
+		dialog.size.y = target
+		dialog.position.y = int((get_viewport_rect().size.y - target) / 2.0)
+
+
+func _scroll_overflow(node: Node) -> int:
+	var extra := 0
+	for child in node.get_children():
+		if child is ScrollContainer:
+			var scroll: ScrollContainer = child
+			var inner := 0
+			for item in scroll.get_children():
+				if item is Control:
+					inner = maxi(inner, int(item.get_combined_minimum_size().y))
+			extra += maxi(0, inner - int(scroll.get_combined_minimum_size().y))
+		else:
+			extra += _scroll_overflow(child)
+	return extra
 
 
 func _style_dialog(dialog: AcceptDialog) -> void:

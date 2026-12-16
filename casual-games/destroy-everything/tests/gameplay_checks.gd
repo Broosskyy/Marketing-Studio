@@ -932,6 +932,10 @@ func _run() -> void:
 	view_cards._pick_mode(8)
 	check(view_cards.region_picker.selected==8 and not view_cards.mode_sheet.visible, "Picking a mode card selects it and closes the sheet")
 	view_cards._pick_mode(0)
+	game._open_settings()
+	game._fit_dialog_height(game.settings_dialog, 1200)
+	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")
+	game.settings_dialog.hide()
 	var view = game.eater_view
 	check(view._grouped(18130)=="18 130" and view._grouped(83)=="83" and view._grouped(1000000)=="1 000 000", "result: score shown with digit groups")
 	view._fill_result_chips({"coins":10000,"xp":109,"chest":true,"bonus_chest":false,"crystals":2,"scrap":0})

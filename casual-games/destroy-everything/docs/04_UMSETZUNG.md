@@ -127,3 +127,7 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Tippen auf die Modusauswahl öffnet ein Kartenblatt (Arenen / Herausforderungen) mit Boss-Bild, Titel und Rekord statt einer Textliste.
 - `region_picker` bleibt die einzige Datenquelle; Karten rufen `select()` + `_preview_region()` auf. Während eines Laufs öffnet sich das Blatt nicht.
 - Tests: Blatt öffnet mit 10 Karten, Auswahl setzt den Modus und schließt das Blatt (894 PASS).
+
+## Paket 8 – Dialoghöhen
+- `_popup()` behandelt die angefragte Höhe als Obergrenze: Dialoge schrumpfen auf ihren Inhalt (Einstellungen, Tagesaufgaben, Talente, Herausforderungen). Inhalt in ScrollContainern wird mitgemessen, lange Listen bleiben groß. Der Shop behält mit seinen Reitern eine feste Höhe, damit beim Wechseln nichts springt.
+- Test: Einstellungen < volle Höhe (895 PASS).
