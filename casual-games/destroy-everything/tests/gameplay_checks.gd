@@ -1401,6 +1401,11 @@ func _run() -> void:
 		restore_save.close()
 	else:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(corrupt_store.PATH))
+	game.eater_view.enter(0,0,false,"de")
+	check(game.eater_view.pause_title.text=="PAUSE" and game.eater_view.pause_resume.text=="WEITER" and game.eater_view.pause_leave.text=="RUNDE VERLASSEN", "Pause menu is German for German players")
+	game.eater_view.enter(0,0,false,"en")
+	check(game.eater_view.pause_title.text=="PAUSED", "Pause menu switches back to English")
+	game.eater_view.hide()
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
 	var spawn_safe := true

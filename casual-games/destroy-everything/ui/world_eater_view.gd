@@ -118,6 +118,8 @@ var mode_cards: Dictionary = {}
 var pause_card: PanelContainer
 var pause_info: Label
 var pause_resume: Button
+var pause_title: Label
+var pause_hint: Label
 var pause_leave: Button
 var magma_boss_art: Texture2D = MAGMA_BOSS_ART
 var frost_warden_art: Texture2D = FROST_WARDEN_ART
@@ -379,7 +381,7 @@ func _ready() -> void:
 	var pause_col := VBoxContainer.new()
 	pause_col.add_theme_constant_override("separation",12)
 	pause_card.add_child(pause_col)
-	var pause_title := Label.new()
+	pause_title = Label.new()
 	pause_title.text = say("PAUSED","PAUSE")
 	pause_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pause_title.add_theme_font_size_override("font_size",34)
@@ -398,7 +400,7 @@ func _ready() -> void:
 	pause_leave.custom_minimum_size.y = 56
 	pause_leave.pressed.connect(_leave)
 	pause_col.add_child(pause_leave)
-	var pause_hint := Label.new()
+	pause_hint = Label.new()
 	pause_hint.text = say("Leaving ends the run without rewards.","Verlassen beendet die Runde ohne Belohnung.")
 	pause_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pause_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -948,6 +950,12 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	wins = victories
 	reduced = low_effects
 	german = locale == "de"
+	# Built in _ready before the language is known: set these texts again here.
+	pause_title.text = say("PAUSED","PAUSE")
+	pause_resume.text = say("RESUME","WEITER")
+	pause_leave.text = say("LEAVE RUN","RUNDE VERLASSEN")
+	pause_hint.text = say("Leaving ends the run without rewards.","Verlassen beendet die Runde ohne Belohnung.")
+	result_best_badge.text = say("NEW BEST!","NEUER REKORD!")
 	_refresh_loadouts()
 	run.cancel()
 	region_picker.set_item_text(0,say("Scrapyard","Schrottplatz"))

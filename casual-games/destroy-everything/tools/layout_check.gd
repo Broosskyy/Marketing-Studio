@@ -13,7 +13,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_run","eater_supply","eater_result","workshop","shop","shop_forge","shop_preview","hero","hero_chests","hero_inventory","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","rush","rush_run","daily_rush","classic"]
+const SCREENS := ["menu","eater","eater_run","eater_pause","eater_upgrade","eater_revive","eater_supply","adventure_route","eater_result","workshop","shop","shop_forge","shop_preview","hero","hero_chests","hero_inventory","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","rush","rush_run","daily_rush","classic"]
 
 var lang_mode := false
 var english_words: Dictionary = {}
@@ -71,6 +71,9 @@ func _close_all():
 	for w in game.find_children("*","AcceptDialog",true,false):
 		w.hide()
 	if game.eater_view.visible:
+		game.eater_view.paused_run = false
+		game.eater_view.run.choosing = false
+		game.eater_view.run.revive_offer = false
 		game.eater_view.run.expedition_pending = false
 		game.eater_view.run.settled = true
 		game.eater_view.run.cancel()
@@ -87,6 +90,32 @@ func _open(screen: String):
 		"eater_run":
 			game._open_eater()
 			game.eater_view._start()
+		"eater_pause":
+			game._open_eater()
+			game.eater_view._start()
+			game.eater_view._menu_pressed()
+		"eater_upgrade":
+			game._open_eater()
+			game.eater_view._start()
+			game.eater_view.run.choosing = true
+			# Longest real option texts (plain, fusion, evolution).
+			game.eater_view.run.offers.assign([1,12,14])
+			game.eater_view._show_choices()
+		"eater_revive":
+			game._open_eater()
+			game.eater_view._start()
+			game.eater_view.run.revive_offer = true
+			game.eater_view._show_revive()
+		"adventure_route":
+			game._open_eater()
+			game.eater_view.region_picker.select(3)
+			game.eater_view._start()
+			var ar = game.eater_view.run
+			ar.running = false
+			ar.expedition_pending = true
+			ar.expedition_clears = 1
+			ar.score = 40000
+			game.eater_view._finish()
 		"eater_supply":
 			game._open_eater()
 			game.eater_view.region_picker.select(6)
