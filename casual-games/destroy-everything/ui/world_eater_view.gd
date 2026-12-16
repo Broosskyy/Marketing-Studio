@@ -858,7 +858,8 @@ func _refresh_loadouts() -> void:
 	var names: Array = Career.KIT_NAMES_DE if german else Career.KIT_NAMES
 	for i in range(Career.KIT_COUNT):
 		var unlocked := Career.unlocked(career,i)
-		loadout_picker.add_item(names[i] if unlocked else names[i]+" 🔒",i)
+		var tag := " • Lv %d%s" % [Career.kit_level(career,i)," ★%d" % Career.kit_stars(career,i) if Career.kit_stars(career,i)>0 else ""]
+		loadout_picker.add_item(names[i]+tag if unlocked else names[i]+" 🔒",i)
 		loadout_picker.set_item_disabled(i,not unlocked)
 	loadout_picker.select(selected if Career.unlocked(career,selected) else 0)
 	_preview_loadout(loadout_picker.selected)

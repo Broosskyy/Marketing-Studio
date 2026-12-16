@@ -1080,6 +1080,27 @@ func _refresh_mastery() -> void:
 	for child in mastery_rows.get_children():
 		mastery_rows.remove_child(child)
 		child.queue_free()
+	var level := Career.kit_level(data.eater_career,kit)
+	var stars := Career.kit_stars(data.eater_career,kit)
+	var power := Career.hero_power(data.eater_career,kit)
+	var hero_card := PanelContainer.new()
+	hero_card.add_theme_stylebox_override("panel",Art.panel(Color("#1d2440"),Color("#9b6dff"),12,2))
+	mastery_rows.add_child(hero_card)
+	var hero_col := VBoxContainer.new()
+	hero_card.add_child(hero_col)
+	var xp_now := int(data.eater_career.kit_xp[kit])
+	var level_text := tr("HERO LEVEL %d") % level
+	if level<Career.LEVEL_CAP:
+		level_text += " • %d/%d XP" % [xp_now,Career.level_threshold(level+1)]
+	hero_col.add_child(_label(level_text+" • "+"★".repeat(stars)+"☆".repeat(Career.MAX_STARS-stars),20))
+	hero_col.add_child(_label(tr("+%d damage • +%d speed") % [roundi(power.damage),roundi(power.speed)],16))
+	var cost := Career.star_cost(data.eater_career,kit)
+	var star_button := _button(tr("MAX STARS") if cost==0 else tr("STAR UP • %d/%d shards") % [int(data.eater_career.kit_shards[kit]),cost],_star_up.bind(kit))
+	star_button.custom_minimum_size.y=52
+	star_button.disabled=cost==0 or int(data.eater_career.kit_shards[kit])<cost or not Career.unlocked(data.eater_career,kit)
+	Art.action(star_button,Color("#9b6dff"))
+	hero_col.add_child(star_button)
+	hero_col.add_child(_label(tr("Shards: +1 per run, +3 per win with this hero"),14))
 	for tier in range(Career.MASTERY_GOALS.size()):
 		var claimed := (int(data.eater_career.kit_mastery[kit])&(1<<tier))!=0
 		var ready := wins>=int(Career.MASTERY_GOALS[tier])
@@ -1103,6 +1124,18 @@ func _refresh_mastery() -> void:
 		claim.disabled=claimed or not ready
 		Art.action(claim,accent)
 		col.add_child(claim)
+
+
+func _star_up(kit: int) -> void:
+	var previous: Dictionary=data.duplicate(true)
+	if not Career.star_up(data.eater_career,kit):
+		return
+	if not Store.save_state(data):
+		data=previous
+		return
+	dirty=false
+	_refresh_mastery()
+	_refresh()
 
 
 func _claim_mastery(kit: int,tier: int) -> void:

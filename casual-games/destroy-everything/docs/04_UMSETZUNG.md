@@ -173,3 +173,11 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 - Zerlegen: nicht ausgerüstete Teile (bis Legendär) werden zu Schrott, Wert 4 × (Seltenheit+1) × Stufe. Knopf erscheint in der Schmiede, wenn die nächste Seltenheit schon im Besitz ist, damit man sich nicht den Schmiedeweg verbaut.
 - Alte Spielstände: `cores` startet bei 0 (über `clean()`).
 - Tests: 929 PASS (bestehende Schmiede-Tests um Bosskerne ergänzt).
+
+## Paket 16 – Kits werden Helden: Stufe & Sterne (V1.40)
+- Jedes der 7 Kits ist ein Held mit **Heldenstufe 1–20** (EP = Masse + 60 je Boss, max. 2000 pro Lauf; Schwelle 60·(L−1)·L) und **0–5 Sternen** (Kosten 5/12/25/40/60 Heldensplitter).
+- Splitter nur durchs Spielen: +1 pro Lauf, +3 pro Sieg mit diesem Helden.
+- Bonus: +0,5 Schaden und +0,8 Tempo je Stufe über 1, +2 Schaden und +3 Tempo je Stern. Gilt nicht in Täglich Endlos (gleiche Bedingungen für alle).
+- Anzeige: Heldenkarte oben im Meisterschaftsdialog (Stufe, EP, Sterne, Bonus, „Stern aufwerten"); Kit-Auswahl zeigt „Lv N ★M".
+- Alte Spielstände: einmalige Gutschrift aus bisherigen Läufen (80 EP je Lauf + 60 je Sieg; Splitter = Läufe + 2 × Siege).
+- Tests: 939 PASS.

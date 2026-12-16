@@ -1077,6 +1077,31 @@ func _run() -> void:
 	core_run.danger = 1
 	check(core_run.boss_cores()==3, "Hardcore boss win pays 3 boss cores")
 	check(HeroT.clean({"cores":-4}).cores==0 and HeroT.clean({}).cores==0, "Boss cores are sanitized; old saves start at zero")
+	var hero_profile: Dictionary = CareerT.defaults()
+	check(CareerT.kit_level(hero_profile,0)==1 and CareerT.level_threshold(2)==120, "Heroes start at level 1")
+	CareerT.record(hero_profile,{"kit":0,"won":true,"hero_xp":400})
+	check(CareerT.kit_level(hero_profile,0)==3 and int(hero_profile.kit_shards[0])==3, "Hero XP levels the played hero; a win gives 3 shards")
+	hero_profile.kit_xp[0] = 10000000
+	check(CareerT.kit_level(hero_profile,0)==CareerT.LEVEL_CAP, "Hero level is capped")
+	hero_profile.kit_shards[0] = 4
+	check(not CareerT.star_up(hero_profile,0), "Not enough shards for a star")
+	hero_profile.kit_shards[0] = 17
+	check(CareerT.star_up(hero_profile,0) and CareerT.star_up(hero_profile,0) and CareerT.kit_stars(hero_profile,0)==2 and int(hero_profile.kit_shards[0])==0, "Stars cost 5 then 12 shards")
+	var powered = load("res://core/world_eater.gd").new()
+	powered.start(9,0)
+	var hero_base_damage: float = powered.damage
+	powered.apply_loadout(0,hero_profile)
+	check(is_equal_approx(powered.damage,hero_base_damage+0.5*19.0+4.0), "Hero level and stars add damage in a run")
+	var daily_hero = load("res://core/world_eater.gd").new()
+	daily_hero.start_endless(0,20000)
+	var daily_hero_damage: float = daily_hero.damage
+	daily_hero.apply_loadout(0,hero_profile)
+	check(is_equal_approx(daily_hero.damage,daily_hero_damage), "Daily Endless ignores hero power")
+	var veteran: Dictionary = CareerT.clean({"runs":10,"kit_runs":[10,0,0,0,0,0,0],"kit_wins":[4,0,0,0,0,0,0]})
+	check(int(veteran.kit_xp[0])==1040 and int(veteran.kit_shards[0])==18 and int(veteran.kit_xp[1])==0, "Old saves get hero XP and shards credited from past runs once")
+	check(int(CareerT.clean(veteran).kit_xp[0])==1040, "Credit is not applied twice")
+	var old_profile: Dictionary = CareerT.clean({"runs":3,"kit_stars":[99]})
+	check(int(old_profile.kit_stars[0])==CareerT.MAX_STARS and int(old_profile.kit_xp[0])==0, "Old careers gain hero fields; stars are capped")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")
@@ -2007,7 +2032,7 @@ func _run() -> void:
 	game._refresh_reward_center()
 	check(game.reward_category_buttons.size()==5 and game.reward_claim_button.disabled,"reward center empty state")
 	game._open_mastery()
-	check(game.mastery_picker.item_count==7 and game.mastery_rows.get_child_count()==3,"mastery selector and tier cards")
+	check(game.mastery_picker.item_count==7 and game.mastery_rows.get_child_count()==4,"mastery selector, hero card and three tier cards")
 	game.mastery_dialog.hide()
 	check(game.online_view.pages.size()==7 and game.online_view.tabs.size()==7,"online menus include friends and lobby")
 	check(game.online_view.valid_endpoint("https://example.com") and game.online_view.valid_endpoint("http://127.0.0.1:8080") and not game.online_view.valid_endpoint("http://example.com") and not game.online_view.valid_endpoint("https://example.com/path"),"online endpoint validation")

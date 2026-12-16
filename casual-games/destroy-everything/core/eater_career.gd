@@ -13,7 +13,7 @@ const MEDAL_REWARDS = [1000,750,1250,2500]
 const REGION_KEYS = ["runs","wins","elites","stations","best","expert_best","expert_wins","hardcore_wins","nightmare_wins"]
 
 static func defaults() -> Dictionary:
-	return {"runs":0,"bosses":0,"elites":0,"stations":0,"expeditions":0,"best_mass":0,"kit_runs":[0,0,0,0,0,0,0],"kit_wins":[0,0,0,0,0,0,0],"kit_mastery":[0,0,0,0,0,0,0],"regions":[region_defaults(),region_defaults(),region_defaults(),region_defaults(),region_defaults()]}
+	return {"runs":0,"bosses":0,"elites":0,"stations":0,"expeditions":0,"best_mass":0,"kit_runs":[0,0,0,0,0,0,0],"kit_wins":[0,0,0,0,0,0,0],"kit_mastery":[0,0,0,0,0,0,0],"kit_xp":[0,0,0,0,0,0,0],"kit_shards":[0,0,0,0,0,0,0],"kit_stars":[0,0,0,0,0,0,0],"regions":[region_defaults(),region_defaults(),region_defaults(),region_defaults(),region_defaults()]}
 
 static func region_defaults() -> Dictionary:
 	return {"runs":0,"wins":0,"elites":0,"stations":0,"best":0,"expert_best":0,"expert_wins":0,"hardcore_wins":0,"nightmare_wins":0}
@@ -26,7 +26,7 @@ static func clean(raw: Variant) -> Dictionary:
 		var value: Variant = raw.get(key,0)
 		if (value is int or value is float) and is_finite(float(value)):
 			result[key] = int(clampf(float(value),0.0,float(LIMIT)))
-	for key in ["kit_runs","kit_wins"]:
+	for key in ["kit_runs","kit_wins","kit_xp","kit_shards","kit_stars"]:
 		var values: Variant = raw.get(key,[])
 		if values is Array:
 			for i in range(mini(KIT_COUNT,values.size())):
@@ -35,6 +35,11 @@ static func clean(raw: Variant) -> Dictionary:
 					result[key][i] = int(clampf(float(count),0.0,float(LIMIT)))
 	for i in range(KIT_COUNT):
 		result.kit_wins[i] = mini(int(result.kit_wins[i]),int(result.kit_runs[i]))
+		result.kit_stars[i] = mini(int(result.kit_stars[i]),MAX_STARS)
+		# Saves from before heroes: credit past runs once, so veterans do not start from zero.
+		if not raw.has("kit_xp"):
+			result.kit_xp[i] = mini(LIMIT,int(result.kit_runs[i])*80+int(result.kit_wins[i])*60)
+			result.kit_shards[i] = mini(LIMIT,int(result.kit_runs[i])+2*int(result.kit_wins[i]))
 	var mastery: Variant = raw.get("kit_mastery",[])
 	if mastery is Array:
 		for i in range(mini(KIT_COUNT,mastery.size())):
@@ -107,6 +112,45 @@ static func record_region(profile: Dictionary, region: int, summary: Dictionary)
 			coins += int(MEDAL_REWARDS[i])
 	return {"coins":coins,"medals":medals}
 
+# Heroes: every kit is a hero with a level (XP from runs played with it) and stars
+# (bought with that hero's shards, earned only by playing it). Small permanent bonuses.
+const LEVEL_CAP := 20
+const MAX_STARS := 5
+const STAR_COST := [5,12,25,40,60]
+
+static func level_threshold(level: int) -> int:
+	return 60*(level-1)*level
+
+static func kit_level(profile: Dictionary, kit: int) -> int:
+	if kit<0 or kit>=KIT_COUNT:
+		return 1
+	var xp := int(profile.get("kit_xp",[0,0,0,0,0,0,0])[kit])
+	var level := 1
+	while level<LEVEL_CAP and xp>=level_threshold(level+1):
+		level += 1
+	return level
+
+static func kit_stars(profile: Dictionary, kit: int) -> int:
+	return int(profile.get("kit_stars",[0,0,0,0,0,0,0])[kit]) if kit>=0 and kit<KIT_COUNT else 0
+
+static func star_cost(profile: Dictionary, kit: int) -> int:
+	var stars := kit_stars(profile,kit)
+	return int(STAR_COST[stars]) if stars<MAX_STARS else 0
+
+static func star_up(profile: Dictionary, kit: int) -> bool:
+	var cost := star_cost(profile,kit)
+	if cost<=0 or not unlocked(profile,kit) or int(profile.kit_shards[kit])<cost:
+		return false
+	profile.kit_shards[kit] = int(profile.kit_shards[kit])-cost
+	profile.kit_stars[kit] = int(profile.kit_stars[kit])+1
+	return true
+
+# Flat bonuses on top of the kit's own trade-offs.
+static func hero_power(profile: Dictionary, kit: int) -> Dictionary:
+	var level := kit_level(profile,kit)
+	var stars := kit_stars(profile,kit)
+	return {"damage":0.5*float(level-1)+2.0*float(stars),"speed":0.8*float(level-1)+3.0*float(stars)}
+
 static func unlocked(profile: Dictionary, kit: int) -> bool:
 	match kit:
 		0: return true
@@ -132,6 +176,8 @@ static func record(profile: Dictionary, summary: Dictionary) -> Array[int]:
 		profile.kit_runs[kit] = mini(LIMIT,int(profile.kit_runs[kit])+1)
 		if summary.get("won",false)==true:
 			profile.kit_wins[kit] = mini(LIMIT,int(profile.kit_wins[kit])+1)
+		profile.kit_xp[kit] = mini(LIMIT,int(profile.kit_xp[kit])+maxi(0,int(summary.get("hero_xp",0))))
+		profile.kit_shards[kit] = mini(LIMIT,int(profile.kit_shards[kit])+1+(2 if summary.get("won",false)==true else 0))
 	var earned: Array[int] = []
 	for i in before:
 		if unlocked(profile,i):
