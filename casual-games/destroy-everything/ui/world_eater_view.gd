@@ -1597,8 +1597,9 @@ func _finish() -> void:
 			feedback.text = say("Next sector: bigger map, stronger enemies, you grow too. Or bank your loot."," Nächster Sektor: größere Karte, stärkere Gegner, du wächst mit. Oder Beute sichern.").strip_edges()
 		if run.adventure:
 			_show_adventure_choices()
+		feedback.text += say("\nExtract now: %s coins","\nJetzt extrahieren: %s Münzen") % _grouped(run.coin_payout())
 		if run.expedition_length==5:
-			feedback.text += say(" • Extraction: %d crystals / %d scrap"," • Extraktion: %d Kristalle / %d Schrott") % [run.expedition_clears,run.expedition_clears*5]
+			feedback.text += say(" • %d crystals / %d scrap"," • %d Kristalle / %d Schrott") % [run.expedition_clears,run.expedition_clears*5]
 		return
 	choice_box.hide()
 	field.show()

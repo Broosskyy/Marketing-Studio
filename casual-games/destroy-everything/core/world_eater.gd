@@ -1855,6 +1855,23 @@ func cancel() -> void:
 	choosing = false
 	settled = true
 
+# Expedition caps grow with the arenas cleared: falling in the first arena must not pay
+# more than winning a single region, only a finished expedition earns the full cap.
+func _reward_progress() -> float:
+	return 1.0 if won or not expedition or endless else float(expedition_clears)/float(maxi(1,expedition_length))
+
+# Coins this run pays if it ends now (used by settle and by the extract preview).
+func coin_payout() -> int:
+	var extended := expedition and expedition_length==5 and not boss_hunt
+	var coin_cap := roundi(lerpf(10000.0,50000.0 if extended else 30000.0 if expedition else 10000.0,_reward_progress()))
+	var coins := mini(coin_cap,score+(8500 if extended and won else 4500 if expedition and won else 1500 if won else 0))
+	if endless:
+		coins = mini(10000+12000*expedition_clears,score+2500*expedition_clears)
+	if expert:
+		var factor := float(DANGER_REWARD[danger])
+		coins = mini(roundi(10000*factor),roundi(coins*factor))
+	return roundi(coins*(1.0+coin_bonus))
+
 func settle(data: Dictionary) -> Dictionary:
 	if running or settled or expedition_pending:
 		return {}
@@ -1884,20 +1901,13 @@ func settle(data: Dictionary) -> Dictionary:
 		if won:
 			data[wins_key] = mini(1000000000,int(data.get(wins_key,0))+1)
 	var chest := won or (expedition and extracted) or (endless and expedition_clears>0)
-	# Expedition caps grow with the arenas cleared: falling in the first arena must not pay
-	# more than winning a single region, only a finished expedition earns the full cap.
-	var progress := 1.0 if won or not expedition or endless else float(expedition_clears)/float(maxi(1,expedition_length))
-	var coin_cap := roundi(lerpf(10000.0,50000.0 if extended else 30000.0 if expedition else 10000.0,progress))
-	var coins := mini(coin_cap,score+(8500 if extended and won else 4500 if expedition and won else 1500 if won else 0))
-	if endless:
-		coins = mini(10000+12000*expedition_clears,score+2500*expedition_clears)
+	var progress := _reward_progress()
+	var coins := coin_payout()
 	var xp_cap := roundi(lerpf(350.0,1500.0 if extended else 900.0 if expedition else 350.0,progress))
 	var xp := mini(xp_cap,mass*3+(500 if extended and won else 300 if expedition and won else 100 if won else 0))
 	if expert:
 		var factor := float(DANGER_REWARD[danger])
-		coins = mini(roundi(10000*factor),roundi(coins*factor))
 		xp = mini(roundi(350*factor),roundi(xp*factor))
-	coins = roundi(coins*(1.0+coin_bonus))
 	var before_coins := int(data.coins)
 	data.coins = mini(1000000000000,before_coins+coins)
 	Hero.earn(data.hero,xp,chest)

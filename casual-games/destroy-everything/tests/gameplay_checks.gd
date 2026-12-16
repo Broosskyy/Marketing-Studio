@@ -1441,6 +1441,16 @@ func _run() -> void:
 	cap_rules.expedition_clears = 4
 	var cap_win: Dictionary = cap_rules.settle(cap_data)
 	check(int(cap_win.coins)==roundi(30000*(1.0+cap_rules.coin_bonus)), "finished expedition pays the full cap")
+	var preview_rules = load("res://core/world_eater.gd").new()
+	preview_rules.start_expedition(12,true)
+	preview_rules.running = false
+	preview_rules.expedition_pending = true
+	preview_rules.expedition_clears = 2
+	preview_rules.score = 80000
+	var preview_coins: int = preview_rules.coin_payout()
+	preview_rules.extract_expedition()
+	var preview_reward: Dictionary = preview_rules.settle(load("res://core/progress_store.gd").defaults())
+	check(preview_coins>0 and int(preview_reward.coins)==preview_coins, "extract preview shows exactly the coins extraction pays")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")
