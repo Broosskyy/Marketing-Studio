@@ -12,7 +12,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_run","eater_supply","eater_result","workshop","shop","hero","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","rush"]
+const SCREENS := ["menu","eater","eater_run","eater_supply","eater_result","workshop","shop","hero","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","rush","rush_run","daily_rush","classic"]
 
 func _initialize():
 	for lang in ["en","de"]:
@@ -32,6 +32,8 @@ func _close_all():
 		game.eater_view.hide()
 	if game.rush_view.visible:
 		game.rush_view._leave()
+	if not game.menu_layer.visible:
+		game._show_menu()
 
 func _open(screen: String):
 	match screen:
@@ -73,6 +75,11 @@ func _open(screen: String):
 		"career": game._open_career()
 		"login": game._open_login()
 		"rush": game._open_rush()
+		"rush_run":
+			game._open_boss_rush()
+			game.rush_view._start()
+		"daily_rush": game._open_daily_rush()
+		"classic": game._start_play()
 
 func _inside_scroll(node: Node) -> bool:
 	var p := node.get_parent()

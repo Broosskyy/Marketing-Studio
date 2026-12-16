@@ -91,6 +91,7 @@ var talent_rows: VBoxContainer
 var hero_rows: VBoxContainer
 var shop_dialog: AcceptDialog
 var records_dialog: AcceptDialog
+var stat_values: Array[Label] = []
 var records_tabs: OptionButton
 var records_text: Label
 var career_dialog: AcceptDialog
@@ -616,10 +617,16 @@ func _stat(parent: HBoxContainer, title: String, accent: Color) -> Label:
 	panel.add_child(column)
 	var caption := _label(title, 13)
 	caption.add_theme_color_override("font_color", accent)
+	# Single line that may shrink: four tiles share one row even on narrow phones.
+	caption.autowrap_mode = TextServer.AUTOWRAP_OFF
+	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	column.add_child(caption)
 	var value := _label("0", 25)
 	value.add_theme_color_override("font_color", Color("#fff6df"))
+	value.autowrap_mode = TextServer.AUTOWRAP_OFF
+	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	column.add_child(value)
+	stat_values.append(value)
 	return value
 
 

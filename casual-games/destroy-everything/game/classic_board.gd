@@ -61,7 +61,8 @@ func _resize_board() -> void:
 	_resize_menu()
 	if is_instance_valid(board) and is_instance_valid(classic_abilities):
 		var wide := size.x>=1000 and size.x>size.y*1.1
-		var compact := size.y<760
+		# Narrow screens (large interface) wrap the upgrade buttons, so they need the compact rows too.
+		var compact := size.y<760 or (size.x<560 and size.y<960)
 		classic_body.vertical = not wide
 		classic_upgrades.vertical = wide
 		classic_abilities.vertical = wide
@@ -72,9 +73,14 @@ func _resize_board() -> void:
 		root_column.add_theme_constant_override("separation",4 if compact else 7)
 		for tile in blocks:
 			tile.custom_minimum_size.y = 44 if compact else 58 if size.y<980 else 72
+		for value in stat_values:
+			value.add_theme_font_size_override("font_size",20 if size.x<560 else 25)
+		var narrow := size.x<560
 		for button in [power_button,auto_button,blast_button,focus_button]:
-			button.custom_minimum_size.y = 50 if compact else 62
-			button.add_theme_font_size_override("font_size",18 if compact else 22)
+			button.custom_minimum_size.y = (44 if wide else 50) if compact else 62
+			button.add_theme_font_size_override("font_size",17 if narrow else 18 if compact else 22)
+			# Long German labels wrap instead of pushing the board past the screen edge.
+			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 func _build_icons() -> void:
