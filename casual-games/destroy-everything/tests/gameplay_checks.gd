@@ -1247,6 +1247,48 @@ func _run() -> void:
 	var bounty_score: int = bounty_run.score
 	bounty_run._kill(bounty_run.actors.size()-1)
 	check(bounty_run.event_bounties==1 and bounty_run.score-bounty_score>=260, "Bounty event pays extra per enemy kill")
+	var charge_run = load("res://core/world_eater.gd").new()
+	charge_run.start(4501)
+	charge_run.actors.clear()
+	charge_run.add_actor(charge_run.pos+Vector2(200,0),52.0,1000.0,2,0)
+	var charger: Dictionary = charge_run.actors[-1]
+	charger.hp = 200.0
+	charge_run.boss_phase = 3
+	charge_run.boss_final_attacks = 2
+	charge_run.boss_attack_cd = 0.0
+	charge_run.boss_recover = 0.0
+	charge_run.boss_warning = 0.0
+	charge_run._boss_tick(charger,0.01)
+	check(charge_run.boss_pattern==10 and charge_run.boss_warning>0, "Final phase boss telegraphs a charge")
+	var charge_hp: float = charge_run.hp
+	var charge_from: Vector2 = charger.p
+	charge_run._boss_tick(charger,1.0)
+	check(charge_run.hp<charge_hp and Vector2(charger.p).distance_to(charge_from)>200.0, "Boss charge moves the boss and hits a player in its path")
+	var summon_run = load("res://core/world_eater.gd").new()
+	summon_run.start(4502)
+	summon_run.danger = 1
+	summon_run.actors.clear()
+	summon_run.add_actor(summon_run.pos+Vector2(200,0),52.0,1000.0,2,0)
+	var summoner: Dictionary = summon_run.actors[-1]
+	summoner.hp = 500.0
+	summon_run.boss_phase = 2
+	summon_run.boss_cycle = 3
+	summon_run.boss_attack_cd = 0.0
+	summon_run.boss_recover = 0.0
+	summon_run.boss_warning = 0.0
+	summon_run._boss_tick(summoner,0.01)
+	summon_run._boss_tick(summoner,1.0)
+	check(summon_run.boss_pattern==9 and summon_run.actors.size()==3, "Hardcore boss summons two escorts")
+	var calm_run = load("res://core/world_eater.gd").new()
+	calm_run.start(4503)
+	calm_run.boss_phase = 2
+	calm_run.boss_cycle = 3
+	calm_run.actors.clear()
+	calm_run.add_actor(calm_run.pos+Vector2(200,0),52.0,1000.0,2,0)
+	calm_run.actors[-1].hp = 500.0
+	calm_run.boss_attack_cd = 0.0
+	calm_run._boss_tick(calm_run.actors[-1],0.01)
+	check(calm_run.boss_pattern!=9, "Normal danger bosses never summon escorts")
 	game._open_settings()
 	game._fit_dialog_height(game.settings_dialog, 1200)
 	check(game.settings_dialog.size.y < 900, "Short dialogs shrink to their content instead of filling the screen")

@@ -228,3 +228,8 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 ## Paket 24 – Zwei neue Welt-Events (ohne neue Grafik)
 - Events werden jetzt aus 4 statt 2 gewählt: Meteoritensturm, Goldrausch, **Energieschub** (10 s lang +50 % Schaden, danach exakt zurück) und **Kopfgeld** (10 s lang +120 Punkte pro besiegtem Gegner).
 - HUD zeigt Name und Restzeit (DE/EN). 3 neue Tests.
+
+## Paket 25 – Neue Boss-Angriffe (ohne neue Grafik)
+- **Sturmangriff** (alle Bosse, Phase 3): Jeder dritte Angriff in der Schlussphase ist ein angekündigter Ansturm, 300 px lang. Er wird als roter Korridor mit Füllbalken und Zielkreis angezeigt. Ein Treffer kostet 34 LP; Ausweichen per Dash geht. Danach steht der Boss am Zielpunkt und ist 1,65 s angreifbar.
+- **Verstärkung** (nur Hardcore/Nightmare, ab Phase 2): Jeder vierte Angriff ruft zwei zähere Begleiter. Auf normaler Gefahr gibt es das nie.
+- Die bestehenden Signatur-Angriffe jedes Bosses bleiben unverändert und eröffnen weiterhin jede Phase. 3 neue Tests; Telegraph per Screenshot geprüft.

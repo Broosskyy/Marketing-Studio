@@ -1177,6 +1177,8 @@ func _process(delta: float) -> void:
 			var mutators := [say("POWDER KEG • explosives everywhere","PULVERFASS • überall Sprengstoff"),say("STORM CELLS • batteries arc in chains","GEWITTERZELLEN • Batterien blitzen in Ketten"),say("GIANTS • bigger enemies, more mass","GIGANTEN • größere Gegner, mehr Masse"),say("FRENZY • more enemies, +50% kill score","RASEREI • mehr Gegner, +50% Punkte")]
 			feedback.text = say("MUTATOR: ","MUTATOR: ")+mutators[clampi(run.mutator,0,3)]
 			_tip(TIP_MUTATOR)
+		elif e.get("fx","")=="boss_summon":
+			feedback.text = say("The boss calls escorts!","Der Boss ruft Verstärkung!")
 		elif e.get("fx","")=="surge":
 			feedback.text = say("POWER SURGE • +50% damage for 10s","ENERGIESCHUB • 10 s lang +50% Schaden")
 		elif e.get("fx","")=="second_wind":
@@ -2040,6 +2042,13 @@ func _draw_field() -> void:
 			field.draw_circle(run.boss_aim,extent,Color(0.96,0.22,0.14,0.23))
 			field.draw_arc(run.boss_aim,extent,0,TAU,48,Color("#ff765e"),5,true)
 			field.draw_arc(run.boss_aim,extent*(1.0-run.boss_warning/0.95),0,TAU,48,Color("#ffd38b"),4,true)
+		if run.boss_pattern==10:
+			var charge_end: Vector2 = run.boss_charge_end()
+			field.draw_line(run.boss_origin,charge_end,Color(1.0,0.25,0.15,0.25),run.BOSS_CHARGE_WIDTH*2.0,true)
+			field.draw_line(run.boss_origin,run.boss_origin.lerp(charge_end,1.0-run.boss_warning/0.95),Color("#ffd38b"),6,true)
+			field.draw_arc(charge_end,run.BOSS_CHARGE_WIDTH,0,TAU,32,Color("#ff765e"),4,true)
+		if run.boss_pattern==9:
+			field.draw_arc(run.boss_origin,120.0,0,TAU,40,Color(0.75,0.45,1.0,0.6),4,true)
 		if run.boss_pattern in [1,2,6]:
 			var count := 12 if run.boss_pattern in [2,6] else 8
 			var angle := (run.boss_aim-run.boss_origin).angle()

@@ -59,6 +59,8 @@ var boss_aim := Vector2.ZERO
 var boss_phase := 1
 var boss_pattern := 0
 var boss_cycle := 0
+# Final-phase attacks so far; every third one is a charge, so phase 3 opens with its signature attack.
+var boss_final_attacks := 0
 var boss_origin := Vector2.ZERO
 var boss_health := 0.0
 var boss_max_health := 850.0
@@ -312,6 +314,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	boss_phase = 1
 	boss_pattern = 0
 	boss_cycle = 0
+	boss_final_attacks = 0
 	boss_origin = Vector2.ZERO
 	boss_health = 0.0
 	boss_max_health = 850.0
@@ -456,6 +459,7 @@ func _survival_tick() -> void:
 		boss_max_health=boss.hp
 		boss_phase=1
 		boss_cycle=0
+		boss_final_attacks=0
 		boss_pattern=0
 		boss_attack_cd=2.0
 		boss_warning=0.0
@@ -1457,6 +1461,22 @@ func magma_blast_sites() -> Array[Vector2]:
 		sites.append(boss_aim+Vector2.from_angle(beam_angle+float(i)*PI*0.5)*155.0)
 	return sites
 
+# Pattern 9 (Hardcore/Nightmare, phase 2+): summons two escorts. Pattern 10 (phase 3): telegraphed charge.
+const BOSS_CHARGE_LENGTH := 300.0
+const BOSS_CHARGE_WIDTH := 46.0
+
+func boss_charge_end() -> Vector2:
+	var direction := (boss_aim-boss_origin).normalized()
+	if direction==Vector2.ZERO:
+		direction = Vector2.RIGHT
+	return (boss_origin+direction*BOSS_CHARGE_LENGTH).clamp(Vector2(60,60),map_size-Vector2(60,60))
+
+func _charge_hits(at: Vector2) -> bool:
+	var end := boss_charge_end()
+	var segment := end-boss_origin
+	var t := clampf((at-boss_origin).dot(segment)/maxf(1.0,segment.length_squared()),0.0,1.0)
+	return at.distance_to(boss_origin+segment*t)<BOSS_CHARGE_WIDTH+radius*0.4
+
 func _boss_tick(a: Dictionary, dt: float) -> void:
 	boss_max_health = float(a.max_hp)
 	boss_health = maxf(0.0,float(a.hp))
@@ -1468,6 +1488,20 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 	if boss_warning>0:
 		boss_warning = maxf(0.0,boss_warning-dt)
 		if boss_warning<=0:
+			if boss_pattern==10:
+				var end := boss_charge_end()
+				if _charge_hits(pos) and dash_time<=0:
+					hp = maxf(0.0,hp-34.0)
+					_event(pos,radius*2.0,3)
+				_event(end,90.0,4,boss_origin,"dash")
+				a.p = end
+			if boss_pattern==9:
+				for i in range(2):
+					if actors.size()>=MAX_ACTORS:
+						break
+					var at := (boss_origin+Vector2.from_angle(beam_angle+PI*0.5+float(i)*PI)*120.0).clamp(Vector2(50,50),map_size-Vector2(50,50))
+					add_actor(at,enemy_extent(0),enemy_health(0)*1.5,1,0)
+				_event(boss_origin,130.0,5,Vector2.ZERO,"boss_summon")
 			if boss_pattern==8:
 				var hit := false
 				for at in magma_blast_sites():
@@ -1519,7 +1553,7 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 					var aim := Vector2.from_angle(heading+float(i)*TAU/float(count))
 					shots.append({"p":boss_origin+aim*56.0,"v":aim*330.0,"life":2.1,"damage":14.0,"boss":true})
 				_event(boss_origin,100.0,2)
-			boss_recover = 1.65 if boss_pattern in [2,4,6,7,8] else 1.15
+			boss_recover = 1.65 if boss_pattern in [2,4,6,7,8,10] else 1.15
 			boss_attack_cd = (2.5 if boss_phase==1 else 1.8)*(0.8 if expert else 1.0)*(0.8 if danger==2 else 1.0)
 		return
 	if boss_recover>0:
@@ -1536,6 +1570,12 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 			boss_pattern = 4 if boss_phase==1 else (7 if boss_cycle%2==0 else 3) if boss_phase==2 else (7 if boss_cycle%2==0 else 6)
 		elif region==4:
 			boss_pattern = 8 if boss_phase==1 else (8 if boss_cycle%2==0 else 4) if boss_phase==2 else (8 if boss_cycle%2==0 else 6)
+		if boss_phase==3:
+			boss_final_attacks += 1
+		if boss_phase==3 and boss_final_attacks%3==0:
+			boss_pattern = 10
+		elif boss_phase>=2 and danger>=1 and boss_cycle%4==3:
+			boss_pattern = 9
 		beam_angle = (boss_aim-boss_origin).angle()
 		boss_cycle += 1
 		boss_warning = 0.95
