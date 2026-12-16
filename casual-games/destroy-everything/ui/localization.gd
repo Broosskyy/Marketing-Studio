@@ -18,6 +18,7 @@ const GERMAN = {
 	"Particles and impact animations": "Partikel und Trefferanimationen",
 	"Sound effects": "Soundeffekte",
 	"Music": "Musik",
+	"Vibration": "Vibration",
 	"Start a new run?": "Neuen Durchlauf starten?",
 	"Reset stage, coins, weapon and drones. Keep lifetime milestones and best combo. Permanently add +1 to the coin multiplier.": "Level, Münzen, Waffe und Drohnen zurücksetzen. Sammlung und Rekorde bleiben. Münzmultiplikator dauerhaft +1.",
 	"V0.8  •  Local save  •  No purchases": "V0.8  •  Lokaler Spielstand  •  Keine Käufe",

@@ -43,6 +43,7 @@ func _open_eater() -> void:
 	menu_layer.hide()
 	root_column.hide()
 	eater_view.sound_on = sound_enabled
+	eater_view.haptics = bool(data.get("vibration",true))
 	eater_view.expedition_best = int(data.eater_expedition_best)
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
 	eater_view.grand_best = int(data.eater_grand_best)

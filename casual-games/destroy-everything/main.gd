@@ -302,6 +302,13 @@ func _ready() -> void:
 	music_toggle.button_pressed = data.music
 	music_toggle.toggled.connect(_toggle_music)
 	options.add_child(music_toggle)
+	var vibration_toggle := CheckButton.new()
+	vibration_toggle.custom_minimum_size.y = 54
+	vibration_toggle.add_theme_font_size_override("font_size",20)
+	vibration_toggle.text = "Vibration"
+	vibration_toggle.button_pressed = data.vibration
+	vibration_toggle.toggled.connect(_toggle_vibration)
+	options.add_child(vibration_toggle)
 	options.add_child(_label("Language / Sprache", 16))
 	var language := OptionButton.new()
 	language.custom_minimum_size.y = 54
@@ -419,13 +426,14 @@ func _build_menu() -> void:
 	play_main.add_theme_font_size_override("font_size",32)
 	Art.action(play_main,Color("#6ed18d"))
 	hero_row.add_child(play_main)
-	var online_main := _button("ONLINE",_open_online)
-	online_main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	online_main.custom_minimum_size.y = 88
-	online_main.add_theme_font_size_override("font_size",24)
-	Art.action(online_main,Color("#9b6dff"))
-	AtlasSkin.icon(online_main,"nav_records",36)
-	hero_row.add_child(online_main)
+	if BuildInfo.ONLINE_ENABLED:
+		var online_main := _button("ONLINE",_open_online)
+		online_main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		online_main.custom_minimum_size.y = 88
+		online_main.add_theme_font_size_override("font_size",24)
+		Art.action(online_main,Color("#9b6dff"))
+		AtlasSkin.icon(online_main,"nav_records",36)
+		hero_row.add_child(online_main)
 	menu_feature.add_child(menu_modes)
 	_add_mode_card("WORLD EATER","5 ARENAS • ENDLESS MODE",AtlasSkin.art("player_mk3",hero_art),Color("#6ed18d"),_open_eater)
 	_add_mode_card("CLASSIC","SMASH • UPGRADE • PRESTIGE",weapon_icons[2],Color("#65bdf4"),_start_play)

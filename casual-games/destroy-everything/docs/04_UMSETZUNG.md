@@ -237,3 +237,9 @@ Godot **892 PASS, 0 FAIL** (+5: Zifferngruppen, Chips je Belohnung, Chips je Run
 ## Paket 26 – Balancing-Durchgang mit Bot
 - `tools/balance_bot.gd` simuliert Läufe je Region und Gefahrenstufe; Ergebnisse in `docs/07_BALANCE.md`.
 - Frost-Startfehler behoben (Spieler startete auf einem Schlot). Bosse 5× zäher (Kämpfe 10–15 s statt ~3 s). Experte/Hardcore/Albtraum erhöhen den erlittenen Schaden (+15/25/40 %). Boss-Jagd und Große Expedition steigern spätere Bosse. Texte angepasst. `tools/*` wird nicht mehr in Desktop/Android-Exporte gepackt. 3 neue Tests.
+
+## Paket 27 – Store-Vorbereitung und ehrliche Funktionen
+- **ONLINE aus dem Menü entfernt**, solange kein Server existiert (`BuildInfo.ONLINE_ENABLED = false`). Vorher führte ein großer Button auf einen Entwickler-Bildschirm mit Platzhalter-Server und Passwortfeld; im Android-Build fehlte zudem die Internet-Berechtigung. Der Online-Code bleibt unverändert und wird mit dem Server wieder eingeschaltet.
+- **Vibration funktioniert jetzt auf Android:** Die VIBRATE-Berechtigung fehlte in beiden Android-Presets, dadurch vibrierte nie etwas. Zusätzlich neuer Schalter „Vibration" in den Einstellungen (Standard an, wird gespeichert; alte Spielstände bekommen „an").
+- **Dialog-Fehler behoben:** Einstellungen (und potenziell andere Dialoge) öffneten sich viel zu hoch, der Schließen-Knopf lag außerhalb des Bildschirms. Ursache: umbrechende Texte melden vor dem ersten Layout eine riesige Mindesthöhe. Dialoge werden jetzt nach dem Layout erneut eingepasst. Alle 9 Menü-Dialoge per Screenshot geprüft.
+- Neu: `docs/store/STORE_TEXTE.md` (DE/EN, Längen geprüft) und `docs/store/DATENSCHUTZ.md` (Entwurf + Antworten für das Play-Formular „Datensicherheit"). 4 neue Tests.

@@ -510,6 +510,19 @@ func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
 	dialog.size = Vector2i(width, height)
 	dialog.popup_centered(Vector2i(width, height))
 	_fit_dialog_height.call_deferred(dialog, height)
+	_fit_dialog_settled(dialog, height)
+
+
+# Autowrapped labels report a huge minimum height until they have their final width, which
+# held the window at that height (e.g. Settings ran off-screen). Fit again once layout settled.
+func _fit_dialog_settled(dialog: AcceptDialog, limit: int) -> void:
+	if not is_inside_tree():
+		return
+	for i in range(2):
+		await get_tree().process_frame
+	if is_instance_valid(dialog) and dialog.visible:
+		dialog.size.y = 0
+		_fit_dialog_height(dialog, limit)
 
 
 # Requested heights are upper bounds: a dialog with little content shrinks to it
@@ -575,7 +588,7 @@ func _toggle_fullscreen() -> void:
 
 
 func _open_settings() -> void:
-	_popup(settings_dialog, Vector2i(600, 450))
+	_popup(settings_dialog, Vector2i(600, 580))
 
 
 func _cycle_bulk_mode() -> void:
@@ -604,6 +617,13 @@ func _toggle_sound(on: bool) -> void:
 	sound_enabled = on
 	data.sound = on
 	dirty = true
+
+
+func _toggle_vibration(on: bool) -> void:
+	data.vibration = on
+	dirty = true
+	if is_instance_valid(eater_view):
+		eater_view.haptics = on
 
 
 func _toggle_music(on: bool) -> void:
