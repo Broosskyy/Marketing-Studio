@@ -390,3 +390,8 @@ Beim automatischen Durchspielen gefunden:
 - Held: Ausrüstungsfelder breiter und Umbruch nur zwischen Wörtern (auf dem Handy stand vorher „Legend / är … schade / n").
 - Destroyer Rush: vor dem Start zeigt das Feld Beispielziele mit grünem Ring und eine Falle mit rotem Ring statt neun leerer Kästen.
 - 1153 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 13 Modi ohne Fehler.
+
+## Paket 51 – Ergebniskarte sagt warum und was als Nächstes
+- Nach dem Lauf standen oben noch Auftrag, Blitz und Tresor des beendeten Laufs. Jetzt: Rekord und Siege.
+- Ergebniskarte mit Grund + Tipp: zerstört (Sprint ausweichen, Reparaturen), Zeit ab ohne Boss (Auftrag ruft ihn früher), Zeit ab mit Boss (Rest-% + Ausrüstung verbessern), Wochenboss (Schaden zählt für Stufen), Sieg (Experte/andere Arena/Dungeon).
+- 1155 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 13 Modi ohne Fehler.

@@ -1815,6 +1815,15 @@ func _run() -> void:
 	game._refresh_records(1)
 	check(not game.records_cards.visible and game.records_text.visible and game.records_text.text.length()>20, "Arena records stay a short text page")
 	game.records_dialog.hide()
+	# The result card says why a run ended and what to try next.
+	var reason_view = game.eater_view
+	reason_view.run.start(5)
+	reason_view.run.hp = 0.0
+	check(reason_view._result_reason().length()>10 and reason_view._result_reason()!=(func(): reason_view.run.hp=50.0; reason_view.run.boss_spawned=false; return reason_view._result_reason()).call(), "Result reason differs for destroyed and time-up runs")
+	reason_view.run.won = true
+	check(reason_view._result_reason().length()>10, "Win shows a next step")
+	reason_view.run.won = false
+	reason_view.run.cancel()
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")

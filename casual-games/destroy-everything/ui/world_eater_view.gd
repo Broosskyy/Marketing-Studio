@@ -59,6 +59,8 @@ var result_dim: ColorRect
 var result_score: Label
 var result_best_badge: Label
 var result_chips: HFlowContainer
+# Why the run ended and one concrete tip, so a loss always says what to try next.
+var result_reason: Label
 var result_new_best := false
 var enemy_variants: Array[Texture2D] = []
 var shake := 0.0
@@ -450,6 +452,10 @@ func _ready() -> void:
 	result_headline.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	AtlasSkin.display(result_headline)
 	result_col.add_child(result_headline)
+	result_reason = _label("",16)
+	result_reason.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_reason.add_theme_color_override("font_color",Color("#d5e2f2"))
+	result_col.add_child(result_reason)
 	result_score = _label("0",52)
 	result_score.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	result_score.add_theme_color_override("font_color",Color("#fff6df"))
@@ -1711,11 +1717,28 @@ func _finish() -> void:
 		result_best_badge.text = say("NEW BEST!","NEUER REKORD!")
 		result_best_badge.visible = result_new_best
 		result_reward.text = say("MASS %d","MASSE %d") % run.mass
+		result_reason.text = _result_reason()
+		# The in-run lines (contract, blitz, vault) are stale now: show the record instead.
+		contract_label.text = ""
+		stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [maxi(best,run.score),wins]
 		for chip in result_chips.get_children():
 			chip.queue_free()
 		_show_result_card()
 		field.queue_redraw()
 		round_ended.emit()
+
+func _result_reason() -> String:
+	if run.weekly_boss:
+		return say("Damage counts for this week's reward tiers. Better gear = more damage.","Schaden zählt für die Wochenstufen. Bessere Ausrüstung = mehr Schaden.")
+	if run.won or run.extracted:
+		return say("Next: try Expert, another arena or the Dungeon.","Weiter: Experte, eine andere Arena oder den Dungeon probieren.")
+	if run.hp<=0.0:
+		return say("Destroyed! Tip: dash through attacks and grab repair kits.","Zerstört! Tipp: Mit Sprint durch Angriffe und Reparaturen einsammeln.")
+	if not run.boss_spawned:
+		return say("Time up, the boss never came. Tip: finish the contract to call it early.","Zeit abgelaufen, der Boss kam nicht. Tipp: Auftrag erfüllen ruft ihn früher.")
+	var left := roundi(100.0*run.boss_health/maxf(1.0,run.boss_max_health))
+	return say("Time up, boss had %d%% left. Tip: upgrade your gear (Hero).","Zeit abgelaufen, Boss hatte noch %d%%. Tipp: Ausrüstung verbessern (Held).") % left
+
 
 func report(text: String, record: int, victories: int, reward: Dictionary = {}) -> void:
 	best = record
