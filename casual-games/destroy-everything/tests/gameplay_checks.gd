@@ -1336,11 +1336,11 @@ func _run() -> void:
 	game._change_ui_size(ui_before)
 	await process_frame
 	check(is_equal_approx(game.get_window().content_scale_factor,1.0), "Back to auto restores the normal scale")
-	game.menu_navigation_buttons[4].text = "ZERSTÖRER-PASS • 12"
-	game.menu_navigation_buttons[4].size.x = 200
+	game.menu_navigation_buttons[3].text = "ZERSTÖRER-PASS • 12"
+	game.menu_navigation_buttons[3].size.x = 200
 	game._fit_nav_text()
-	var nav_font: Font = game.menu_navigation_buttons[4].get_theme_font("font")
-	var nav_size: int = game.menu_navigation_buttons[4].get_theme_font_size("font_size")
+	var nav_font: Font = game.menu_navigation_buttons[3].get_theme_font("font")
+	var nav_size: int = game.menu_navigation_buttons[3].get_theme_font_size("font_size")
 	check(nav_size<22 and (nav_font.get_string_size("ZERSTÖRER-PASS • 12",HORIZONTAL_ALIGNMENT_LEFT,-1,nav_size).x<=200-80 or nav_size==15), "Long menu labels shrink instead of being cut off")
 	game._refresh_menu_summary()
 	game._change_language(1)
@@ -1609,6 +1609,31 @@ func _run() -> void:
 	check(wk_dead.settle(load("res://core/progress_store.gd").defaults()).weekly_tiers.is_empty(), "Dying before the boss arrives pays no tier")
 	var wk_clean: Dictionary = wk_rules.weekly_boss_clean({"week":"x","best":-5,"tiers":255})
 	check(int(wk_clean.week)==-1 and int(wk_clean.best)==0 and int(wk_clean.tiers)==7, "Damaged weekly boss save data is cleaned")
+	# Main menu: one clear next goal that leads to the right screen.
+	var goal_save: Dictionary = game.data.duplicate(true)
+	game.data = game.Store.defaults()
+	check(String(game._next_goal(3)[0])=="rewards", "Next goal: ready rewards come first")
+	game.data.hero.chests = 2
+	check(String(game._next_goal(0)[0])=="hero", "Next goal: unopened chests")
+	game.data.hero.chests = 0
+	game.data.eater_wins = 1
+	check(String(game._next_goal(0)[0])=="weekly", "Next goal: weekly boss after the first win")
+	game.data.weekly_boss = {"week":game.Store.week_for_day(game._day()),"best":1,"tiers":7}
+	check(String(game._next_goal(0)[0])=="dungeon", "Next goal: dungeon once the weekly boss is done")
+	game.data.eater_dungeon_wins = 1
+	check(String(game._next_goal(0)[0])=="play", "Next goal: beat your best when everything is done")
+	game.data.hero.owned = [1,0,0]
+	game.data.hero.gear = [0,-1,-1]
+	game.data.hero.ranks[0] = 1
+	game.data.hero.scrap = 500
+	game.data.coins = 100000
+	check(String(game._next_goal(0)[0])=="hero" and String(game._next_goal(0)[1]).length()>5, "Next goal: affordable gear upgrade")
+	game.data = goal_save
+	game._refresh_menu_summary()
+	var nav_names: Array[String] = []
+	for b in game.menu_navigation_buttons:
+		nav_names.append(b.text)
+	check(not " ".join(nav_names).contains("MISSION"), "Missions live in the reward center, not as a separate menu button")
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
@@ -1843,7 +1868,7 @@ func _run() -> void:
 	check(game.eater_view.health.value==47 and game.eater_view.energy_bar.value==23, "live meters remain tied to model")
 	check(game.eater_view.victory_art==atlas_skin.art("victory_banner") and game.eater_view.defeat_art==atlas_skin.art("defeat_banner"), "result artwork assigned")
 	check(game.chest_art[0]==atlas_skin.art("chest_common") and game.chest_art[1]==atlas_skin.art("chest_rare"), "generated reward chest artwork assigned")
-	check(game.menu_layer is ScrollContainer and game.menu_nav.get_child_count()==7,"scrollable main menu contains all seven secondary destinations")
+	check(game.menu_layer is ScrollContainer and game.menu_nav.get_child_count()==6,"scrollable main menu contains all six secondary destinations (missions live in the reward center)")
 	check(game.menu_panel.custom_minimum_size.x<=1120,"main menu panel bounded on wide screens")
 	game._open_eater()
 	game.eater_view._start()
@@ -2353,7 +2378,7 @@ func _run() -> void:
 	game._refresh_menu_summary()
 	check(game.menu_modes.get_child_count()==4 and game.menu_mode_buttons.size()==4 and game.menu_art.size()==4,"four illustrated mode cards")
 	check(game.menu_mode_stats[1].text.contains("12") and game.menu_mode_stats[2].text.contains("7") and game.menu_mode_stats[3].text.contains("4"),"mode cards reflect independent records")
-	check(game.menu_resource_labels[1].text=="15" and game.menu_navigation_buttons[3].text.ends_with("1") and game.menu_navigation_buttons[4].text.ends_with("3"),"wallet and reward notifications")
+	check(game.menu_resource_labels[1].text=="15" and game.menu_navigation_buttons[3].text.ends_with("3") and game.reward_button.text.ends_with("4") and game.next_goal_button.text.contains("4"),"wallet, reward notifications and next goal")
 	game.size = Vector2(640,900)
 	game._resize_menu()
 	check(game.menu_modes.columns==2 and game.menu_mode_buttons[0].custom_minimum_size.y>=64,"portrait mode cards")

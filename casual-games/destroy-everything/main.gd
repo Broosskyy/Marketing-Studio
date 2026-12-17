@@ -456,8 +456,14 @@ func _build_menu() -> void:
 		Art.action(online_main,Color("#9b6dff"))
 		AtlasSkin.icon(online_main,"nav_records",36)
 		hero_row.add_child(online_main)
+	next_goal_button = _button("",_follow_next_goal)
+	next_goal_button.custom_minimum_size.y = 52
+	next_goal_button.add_theme_font_size_override("font_size",18)
+	next_goal_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	Art.action(next_goal_button,Color("#e6bc69"))
+	menu_feature.add_child(next_goal_button)
 	menu_feature.add_child(menu_modes)
-	_add_mode_card("WORLD EATER","5 ARENAS • ENDLESS MODE",AtlasSkin.art("player_mk3",hero_art),Color("#6ed18d"),_open_eater)
+	_add_mode_card("WORLD EATER","DUNGEON • WEEKLY BOSS • ENDLESS",AtlasSkin.art("player_mk3",hero_art),Color("#6ed18d"),_open_eater)
 	_add_mode_card("CLASSIC","SMASH • UPGRADE • PRESTIGE",weapon_icons[2],Color("#65bdf4"),_start_play)
 	_add_mode_card("DESTROYER RUSH","45 SECONDS • 3 WAVES",generated_objects[3],Color("#f0a755"),_open_rush)
 	_add_mode_card("BOSS RUSH","60 SECONDS • 3 BOSSES",AtlasSkin.art("colossus",boss_icons[0]),Color("#de8075"),_open_boss_rush)
@@ -481,7 +487,6 @@ func _build_menu() -> void:
 		["HERO",_open_hero,"player_mk1",Color("#a2a3ef")],
 		["SHOP",_open_shop,"nav_shop",Color("#65bdf4")],
 		["COLLECTION",_open_collection,"nav_collection",Color("#e7b969")],
-		["MISSIONS",_open_daily,"nav_missions",Color("#cf91ef")],
 		["DESTROYER PASS",_open_pass,"pass_badge",Color("#dba84a")],
 		["RECORDS",_open_records,"nav_records",Color("#a2a3ef")],
 		["SETTINGS",_open_settings,"nav_settings",Color("#79acd8")]]:
@@ -626,15 +631,15 @@ func _refresh_menu_summary() -> void:
 		for i in range(Store.WEEKLY_GOALS.size()):
 			available += int(not data.weekly.claimed[i] and int(data.weekly.counts[i])>=Store.WEEKLY_GOALS[i])
 		available += int(Store.weekly_bonus_ready(data))
-	menu_navigation_buttons[3].text = tr("MISSIONS") + (" • %d" % available if available>0 else "")
 	var pass_count := Pass.claimable_count(data.destroyer_pass)
-	menu_navigation_buttons[4].text = tr("DESTROYER PASS") + (" • %d" % pass_count if pass_count>0 else "")
+	menu_navigation_buttons[3].text = tr("DESTROYER PASS") + (" • %d" % pass_count if pass_count>0 else "")
 	var career_count := Store.career_available(data)
-	menu_navigation_buttons[5].text = tr("RECORDS") + (" • %d" % career_count if career_count>0 else "")
+	menu_navigation_buttons[4].text = tr("RECORDS") + (" • %d" % career_count if career_count>0 else "")
 	var total := 0
 	for count in Store.reward_counts(data,today):
 		total += count
 	reward_button.text = tr("REWARDS")+" • "+str(total)
+	_refresh_next_goal(total)
 	Art.action(reward_button,Color("#e6bc69") if total>0 else Color("#7192b5"))
 	call_deferred("_fit_nav_text")
 
@@ -887,3 +892,43 @@ func _start_daily_challenge(index: int) -> void:
 	eater_view.region_picker.select(9)
 	eater_view._preview_region(9)
 
+
+# One clear next step on the main menu, tapping it goes straight there.
+func _next_goal(rewards_ready: int) -> Array:
+	if rewards_ready>0:
+		return ["rewards",tr("NEXT: collect %d rewards") % rewards_ready]
+	if int(data.hero.chests)>0:
+		return ["hero",tr("NEXT: open %d chests") % int(data.hero.chests)]
+	for slot in range(3):
+		var tier := int(data.hero.gear[slot])
+		if tier<0:
+			continue
+		var cost := Hero.upgrade_cost(data.hero,slot,tier)
+		if not cost.is_empty() and int(data.hero.scrap)>=int(cost.scrap) and int(data.coins)>=int(cost.coins):
+			return ["hero",tr("NEXT: upgrade your %s (enough scrap)") % tr(Hero.SLOTS[slot])]
+	var weekly: Dictionary = data.get("weekly_boss",{})
+	var week := Store.week_for_day(_day())
+	var mask := int(weekly.get("tiers",0)) if int(weekly.get("week",-1))==week else 0
+	var tiers := int(mask&1!=0)+int(mask&2!=0)+int(mask&4!=0)
+	if int(data.eater_wins)>0 and tiers<3:
+		return ["weekly",tr("NEXT: Weekly Boss • rewards %d/3") % tiers]
+	if int(data.eater_wins)>0 and int(data.get("eater_dungeon_wins",0))==0:
+		return ["dungeon",tr("NEXT: Dungeon • deepest floor %d/5") % int(data.get("eater_dungeon_floors",0))]
+	return ["play",tr("NEXT: beat your World Eater best (%s)") % _short_number(int(data.eater_best))]
+
+func _refresh_next_goal(rewards_ready: int) -> void:
+	var goal := _next_goal(rewards_ready)
+	next_goal_kind = String(goal[0])
+	next_goal_button.text = String(goal[1])
+
+func _follow_next_goal() -> void:
+	match next_goal_kind:
+		"rewards": _open_reward_center()
+		"hero": _open_hero()
+		"weekly":
+			_open_eater()
+			eater_view._pick_mode(12)
+		"dungeon":
+			_open_eater()
+			eater_view._pick_mode(11)
+		_: _open_eater()

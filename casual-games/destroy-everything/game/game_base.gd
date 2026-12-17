@@ -176,6 +176,8 @@ var center_summary: Label
 var reward_status: Label
 var reward_claim_button: Button
 var reward_category_buttons: Array[Button] = []
+var next_goal_button: Button
+var next_goal_kind := "play"
 var mastery_dialog: AcceptDialog
 var mastery_picker: OptionButton
 var mastery_rows: VBoxContainer
