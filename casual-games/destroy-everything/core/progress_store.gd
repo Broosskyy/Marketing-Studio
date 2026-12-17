@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Login = preload("res://core/login_calendar.gd")
+const EaterRun = preload("res://core/world_eater.gd")
 const Hero = preload("res://core/hero_progress.gd")
 const Career = preload("res://core/eater_career.gd")
 const DestroyerPass = preload("res://core/destroyer_pass.gd")
@@ -18,7 +19,7 @@ const FUTURE = "user://progress.future.json"
 static func defaults() -> Dictionary:
 	return {"version": SAVE_VERSION, "coins": 0, "classic_coins": 0, "power": 1, "auto": 0, "stage": 1,
 		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "daily_rush_day":-1, "daily_rush_claimed":false, "daily_rush_best":0, "daily_rush_lifetime_best":0, "daily_rush_wins":0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_workshop": [0,0,0,0], "eater_endless_best": 0, "eater_endless_score": 0, "eater_daily_day": 0, "eater_daily_best": 0, "eater_daily_score": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "eater_hunt_best":0, "eater_hunt_wins":0, "eater_dungeon_best":0, "eater_dungeon_wins":0, "eater_dungeon_floors":0, "survival_best":0,"survival_wins":0,"survival_boss_best":0,"effects": true, "sound": true, "music": true, "vibration": true, "ui_size": 0, "music_volume": 80, "sound_volume": 100,
-		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0, "login": Login.defaults(), "tips_seen":0}
+		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0, "login": Login.defaults(), "tips_seen":0, "weekly_boss": {"week":-1,"best":0,"tiers":0}}
 
 static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -101,6 +102,7 @@ static func _read(path: String) -> Dictionary:
 	data.destroyer_pass = DestroyerPass.clean(parsed.get("destroyer_pass", {}))
 	data.career_claimed = clean_career_claimed(parsed.get("career_claimed",0))
 	data.login = Login.clean(parsed.get("login",{}))
+	data.weekly_boss = EaterRun.weekly_boss_clean(parsed.get("weekly_boss",{}))
 	var tips: Variant = parsed.get("tips_seen",0)
 	data.tips_seen = int(clampf(float(tips),0.0,1023.0)) if (tips is int or tips is float) and is_finite(float(tips)) else 0
 	return data

@@ -55,6 +55,7 @@ func _open_eater() -> void:
 	eater_view.dungeon_best = int(data.eater_dungeon_best)
 	eater_view.dungeon_wins = int(data.eater_dungeon_wins)
 	eater_view.dungeon_floors = int(data.eater_dungeon_floors)
+	eater_view.weekly_state = data.weekly_boss.duplicate()
 	eater_view.survival_best = int(data.survival_best)
 	eater_view.survival_wins = int(data.survival_wins)
 	eater_view.survival_boss_best = int(data.survival_boss_best)
@@ -86,6 +87,9 @@ func _settle_eater() -> void:
 		message += (" • +%d Truhen" if data.language == "de" else " • +%d chests") % (2 if reward.bonus_chest else 1)
 	if int(reward.crystals)>0 or int(reward.scrap)>0:
 		message += "\n" + tr("+%d crystals • +%d scrap") % [reward.crystals,reward.scrap]
+	if reward.has("weekly_tiers"):
+		for tier in reward.weekly_tiers:
+			message += "\n" + tr("Weekly boss reward %d/3 unlocked!") % (int(tier)+1)
 	eater_view.expedition_best = int(data.eater_expedition_best)
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
 	eater_view.grand_best = int(data.eater_grand_best)
@@ -97,6 +101,7 @@ func _settle_eater() -> void:
 	eater_view.dungeon_best = int(data.eater_dungeon_best)
 	eater_view.dungeon_wins = int(data.eater_dungeon_wins)
 	eater_view.dungeon_floors = int(data.eater_dungeon_floors)
+	eater_view.weekly_state = data.weekly_boss.duplicate()
 	eater_view.survival_best = int(data.survival_best)
 	eater_view.survival_wins = int(data.survival_wins)
 	eater_view.survival_boss_best = int(data.survival_boss_best)

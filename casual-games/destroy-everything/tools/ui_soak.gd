@@ -6,7 +6,7 @@ const Bot = preload("res://tools/balance_bot.gd")
 var game
 var bot
 var n := 0
-var modes := [0,1,2,4,5,3,6,7,8,9,10,11]
+var modes := [0,1,2,4,5,3,6,7,8,9,10,11,12]
 var mode_i := 0
 var round := 0
 var rounds := 1
@@ -124,6 +124,8 @@ func _process(_d):
 		"next":
 			var r = v.run
 			log_lines.append("mode %2d won %-5s score %7d arenas %d t %.0f coins +%d scrap +%d" % [modes[mode_i], str(r.won), r.score, r.expedition_clears if r.expedition else 0, r.elapsed, int(game.data.coins)-coins_before, int(game.data.hero.scrap)-scrap_before])
+			if r.weekly_boss:
+				log_lines[-1] += " weekly %d%%" % roundi(100.0*r.weekly_fraction())
 			var f := FileAccess.open("user://soak_check.json",FileAccess.WRITE)
 			f.store_string(JSON.stringify(game.data))
 			f.close()

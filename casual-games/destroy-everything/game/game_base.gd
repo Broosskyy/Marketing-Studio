@@ -458,6 +458,7 @@ func _refresh_records(index: int) -> void:
 		records_text.text += "\n" + tr("Demolisher %d/5 bosses • Reactor %d/1 expedition • Phantom %d/100 mass") % [mini(5,int(profile.bosses)),mini(1,int(profile.expeditions)),mini(100,int(profile.best_mass))]
 		records_text.text += "\n" + tr("Kits played %d/7 • Kits victorious %d/7") % [Career.kit_count(profile,"kit_runs"),Career.kit_count(profile,"kit_wins")]
 		records_text.text += "\n" + tr("Grand expedition: %d best score • %d wins") % [data.eater_grand_best,data.eater_grand_wins]
+		records_text.text += "\n" + tr("Weekly boss: best %d damage this week") % (int(data.weekly_boss.best) if int(data.weekly_boss.week)==int((_day()+3)/7) else 0)
 		records_text.text += "\n" + tr("Dungeon: %d best score • deepest floor %d/5 • %d clears") % [data.eater_dungeon_best,data.eater_dungeon_floors,data.eater_dungeon_wins]
 		records_text.text += "\n" + tr("Survival: %d best score • %d wins • %d/3 bosses") % [data.survival_best,data.survival_wins,data.survival_boss_best]
 		records_text.text += "\n" + tr("BEST %d  •  WINS %d") % [data.rush_best, data.rush_wins] + "\n" + tr("Boss Rush: %d best score • %d wins") % [data.boss_rush_best, data.boss_rush_wins]

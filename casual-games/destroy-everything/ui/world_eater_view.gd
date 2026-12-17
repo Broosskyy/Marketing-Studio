@@ -148,6 +148,7 @@ var hunt_wins := 0
 var dungeon_best := 0
 var dungeon_wins := 0
 var dungeon_floors := 0
+var weekly_state: Dictionary = {"week":-1,"best":0,"tiers":0}
 var survival_best := 0
 var survival_wins := 0
 var survival_boss_best := 0
@@ -248,6 +249,7 @@ func _ready() -> void:
 	region_picker.add_item("Daily Endless")
 	region_picker.add_item("Boss Hunt • 5 bosses")
 	region_picker.add_item("Dungeon • 5 floors")
+	region_picker.add_item("Weekly Boss")
 	region_picker.item_selected.connect(_preview_region)
 	# Tapping the picker opens the illustrated mode sheet instead of a plain list.
 	region_picker.get_popup().about_to_popup.connect(_open_mode_sheet)
@@ -749,7 +751,7 @@ func _build_harbor_art() -> void:
 		harbor_buildings.append(Art.texture(source))
 
 func _selected_region(index: int) -> int:
-	return -1 if index in [3,6,7,8,9,10,11] else index-1 if index>=4 else index
+	return -1 if index in [3,6,7,8,9,10,11,12] else index-1 if index>=4 else index
 
 func _preview_region(index: int) -> void:
 	if run.running:
@@ -767,11 +769,15 @@ func _preview_region(index: int) -> void:
 		contract_label.text = say("Frost Foundry: freezing vents, heat relays and the Frost Warden.","Frostgießerei: Eisfontänen, Wärmerelais und der Frostwächter.")
 	if index==5:
 		contract_label.text = say("Magma Forge: cool the vents and defeat the Magma Titan.","Magmaschmiede: Lavazonen kühlen und Magmatitan besiegen.")
-	if index not in [3,6,7,8,9,10,11]:
+	if index not in [3,6,7,8,9,10,11,12]:
 		contract_label.text += "\n"+_station_name()+" • "+_station_reward()
 	if index==3:
 		contract_label.text = say("Adventure: four stages on a branching map. After each boss pick battle, elite, rest, forge or treasure.","Abenteuer: vier Etappen auf einer verzweigten Karte. Nach jedem Boss Kampf, Elite, Rast, Schmiede oder Schatz wählen.")
 		stats.text = say("ADVENTURE BEST %d • WINS %d","ABENTEUERREKORD %d • SIEGE %d") % [expedition_best,expedition_wins]
+	elif index==12:
+		var tiers_now := _weekly_tiers_now()
+		contract_label.text = say("Weekly Boss: huge boss, 120 s. Damage unlocks 3 weekly rewards: 20%, 50%, kill.","Wochenboss: Riesenboss, 120 s. Schaden schaltet 3 Wochenbelohnungen frei: 20%, 50%, Sieg.")
+		stats.text = say("THIS WEEK %d/3 • NEW BOSS IN %d DAYS","DIESE WOCHE %d/3 • NEU IN %d TAGEN") % [tiers_now,_days_to_new_week()]
 	elif index==11:
 		contract_label.text = say("Dungeon: 5 floors, each harder. After each boss pick a relic. More scrap and crystals.","Dungeon: 5 Etagen, jede härter. Nach jedem Boss ein Relikt wählen. Mehr Schrott und Kristalle.")
 		stats.text = say("DUNGEON BEST %d • DEEPEST FLOOR %d/5 • CLEARS %d","DUNGEONREKORD %d • TIEFSTE ETAGE %d/5 • GESCHAFFT %d") % [dungeon_best,dungeon_floors,dungeon_wins]
@@ -1071,9 +1077,11 @@ func _start() -> void:
 		run.start_expedition(int(Time.get_ticks_usec()),true)
 	elif region_picker.selected==11:
 		run.start_dungeon(int(Time.get_ticks_usec()))
+	elif region_picker.selected==12:
+		run.start_weekly_boss(this_week())
 	else:
 		run.start(int(Time.get_ticks_usec()),_selected_region(region_picker.selected))
-	if expert_toggle.button_pressed:
+	if expert_toggle.button_pressed and not run.weekly_boss:
 		run.apply_expert(career)
 		if danger_level>0:
 			run.apply_danger(danger_level,career)
@@ -1307,6 +1315,18 @@ func _coach() -> void:
 		say("Energy full! OVERDRIVE doubles your damage","Energie voll! OVERDRIVE verdoppelt deinen Schaden"),
 		say("BOSS! Dodge the red zones, hit it when it's exposed","BOSS! Weiche roten Zonen aus, triff ihn, wenn er verwundbar ist")][step]
 
+static func this_week() -> int:
+	return int((today()+3)/7)
+
+func _days_to_new_week() -> int:
+	return 7-posmod(today()+3,7)
+
+func _weekly_tiers_now() -> int:
+	if int(weekly_state.get("week",-1))!=this_week():
+		return 0
+	var mask := int(weekly_state.get("tiers",0))
+	return int(mask&1!=0)+int(mask&2!=0)+int(mask&4!=0)
+
 static func today() -> int:
 	return int(Time.get_unix_time_from_system()/86400.0)
 
@@ -1384,6 +1404,8 @@ func _refresh() -> void:
 		boss_bar.max_value = run.boss_max_health
 		boss_bar.value = run.boss_health
 		boss_title.text = say("THE OVERLORD • PHASE %d/3","DER OVERLORD • PHASE %d/3") % run.boss_phase if run.overlord else (say("MAGMA TITAN • PHASE %d/3","MAGMATITAN • PHASE %d/3") if run.region==4 else say("FROST WARDEN • PHASE %d/3","FROSTWÄCHTER • PHASE %d/3") if run.region==3 else say("HARBOR LEVIATHAN • PHASE %d/3","HAFENLEVIATHAN • PHASE %d/3") if run.region==2 else say("REACTOR SENTINEL • PHASE %d/3","REAKTORWÄCHTER • PHASE %d/3") if run.region==1 else say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3")) % run.boss_phase
+		if run.weekly_boss:
+			boss_title.text = say("WEEKLY BOSS • %d%% DAMAGE","WOCHENBOSS • %d%% SCHADEN") % roundi(100.0*run.weekly_fraction())
 		if run.boss_recover>0:
 			boss_title.text += say(" • EXPOSED"," • VERWUNDBAR")
 		elif run.boss_warning>0:
@@ -1665,7 +1687,7 @@ func _finish() -> void:
 	_refresh_expert()
 	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
 	workshop_button.show()
-	status.text = say("DUNGEON CLEARED!","DUNGEON GESCHAFFT!") if run.dungeon and run.won else say("SURVIVAL COMPLETE!","ÜBERLEBEN GESCHAFFT!") if run.survival and run.won else say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
+	status.text = say("WEEKLY BOSS DEFEATED!","WOCHENBOSS BESIEGT!") if run.weekly_boss and run.won else say("WEEKLY BOSS: %d%% DAMAGE","WOCHENBOSS: %d%% SCHADEN") % roundi(100.0*run.weekly_fraction()) if run.weekly_boss else say("DUNGEON CLEARED!","DUNGEON GESCHAFFT!") if run.dungeon and run.won else say("SURVIVAL COMPLETE!","ÜBERLEBEN GESCHAFFT!") if run.survival and run.won else say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
 	if not result_sent:
 		result_sent = true
 		result_image.texture = victory_art if run.won or run.extracted else defeat_art
@@ -1770,7 +1792,7 @@ func _fill_result_chips(reward: Dictionary) -> void:
 		result_chips.add_child(chain_chip)
 
 # Mode sheet: big illustrated cards, grouped. region_picker stays the single source of the choice.
-const MODE_GROUPS := [[0,1,2,4,5],[11,8,9,10,7,3,6]]
+const MODE_GROUPS := [[0,1,2,4,5],[12,11,8,9,10,7,3,6]]
 
 func _mode_info(index: int) -> Array:
 	match index:
@@ -1784,6 +1806,7 @@ func _mode_info(index: int) -> Array:
 		7: return [guard_art,say("Survival","Überleben"),say("180 s of waves • best %d","180 s Wellen • Rekord %d") % survival_best]
 		8: return [overlord_art if overlord_art!=null else boss_art,say("Endless","Endlos"),say("Grow forever • best sector %d","Wachse ewig • bester Sektor %d") % endless_best]
 		10: return [magma_boss_art,say("Boss Hunt","Bossjagd"),say("5 bosses back to back • best %d","5 Bosse am Stück • Rekord %d") % hunt_best]
+		12: return [[boss_art,reactor_art,harbor_art,frost_warden_art,magma_boss_art][Rules.weekly_boss_region(this_week())],say("Weekly Boss","Wochenboss"),say("Rewards this week %d/3","Belohnungen diese Woche %d/3") % _weekly_tiers_now()]
 		11: return [vault_art if vault_art!=null else boss_art,say("Dungeon","Dungeon"),say("5 floors • relics • deepest %d/5","5 Etagen • Relikte • tiefste %d/5") % dungeon_floors]
 		9: return [AtlasSkin.art("icon_boss_emblem",boss_art),say("Daily Endless","Täglich Endlos"),say("Same map for everyone today","Heute für alle dieselbe Karte")]
 	return [null,"",""]

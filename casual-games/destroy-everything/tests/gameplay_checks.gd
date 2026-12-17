@@ -743,7 +743,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==12, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==13, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -931,7 +931,7 @@ func _run() -> void:
 	check(not game.eater_view.region_picker.fit_to_longest_item and not game.eater_view.loadout_picker.fit_to_longest_item, "World Eater pickers do not grow to their longest item (no overflow on narrow phones)")
 	var view_cards = game.eater_view
 	view_cards._open_mode_sheet()
-	check(view_cards.mode_sheet.visible and view_cards.mode_cards.size()==12, "Mode sheet opens with a card for all 12 modes")
+	check(view_cards.mode_sheet.visible and view_cards.mode_cards.size()==13, "Mode sheet opens with a card for all 13 modes")
 	view_cards._pick_mode(8)
 	check(view_cards.region_picker.selected==8 and not view_cards.mode_sheet.visible, "Picking a mode card selects it and closes the sheet")
 	view_cards._pick_mode(0)
@@ -1557,6 +1557,58 @@ func _run() -> void:
 	check(int(dx_reward.scrap)>=24 and int(dx_save.eater_dungeon_wins)==0 and int(dx_save.eater_dungeon_floors)==2, "Leaving the dungeon after 2 floors pays partial loot, no win")
 	var dl = load("res://core/progress_store.gd")
 	check(int(dl.defaults().eater_dungeon_best)==0, "New saves start with empty dungeon records")
+	# Weekly boss: same boss for the whole week, 5x health, 120 s, three reward tiers once per week.
+	var wk_rules = load("res://core/world_eater.gd")
+	var wk = wk_rules.new()
+	wk.start_weekly_boss(2930)
+	check(wk.weekly_boss and wk.time_limit()==120.0 and wk.region==wk_rules.weekly_boss_region(2930), "Weekly boss: 120 s in this week's arena")
+	var wk_guard := 0
+	while not wk.boss_spawned and wk_guard<400:
+		wk.hp = 100.0
+		wk._step(0.05,Vector2.ZERO)
+		wk_guard += 1
+	check(wk.boss_spawned and wk.elapsed<=6.5, "Weekly boss arrives after about 6 s (%.1f s)" % wk.elapsed)
+	var wk_normal = wk_rules.new()
+	wk_normal.start(1,wk.region)
+	check(wk.boss_max_health>=wk_normal.boss_base()*wk_rules.BOSS_VITALITY*4.9, "Weekly boss has 5x boss health")
+	wk.boss_health = wk.boss_max_health*0.45
+	wk.running = false
+	var wk_save: Dictionary = load("res://core/progress_store.gd").defaults()
+	var wk_coins_before := int(wk_save.coins)
+	var wk_reward: Dictionary = wk.settle(wk_save)
+	check(roundi(100.0*wk.weekly_fraction())==55 and wk_reward.weekly_tiers==[0,1] and int(wk_save.weekly_boss.tiers)==3 and int(wk_save.weekly_boss.week)==2930, "55% damage unlocks tiers 1 and 2")
+	check(int(wk_save.coins)-wk_coins_before>=12000 and int(wk_reward.scrap)==45 and int(wk_reward.cores)==1, "Weekly boss tiers pay coins, scrap and a boss core")
+	var wk2 = wk_rules.new()
+	wk2.start_weekly_boss(2930)
+	wk2.boss_spawned = true
+	wk2.boss_max_health = 1000.0
+	wk2.boss_health = 400.0
+	wk2.running = false
+	var wk2_reward: Dictionary = wk2.settle(wk_save)
+	check(wk2_reward.weekly_tiers.is_empty() and int(wk2_reward.scrap)==0, "Same tiers do not pay twice in one week")
+	var wk3 = wk_rules.new()
+	wk3.start_weekly_boss(2930)
+	wk3.boss_spawned = true
+	wk3.boss_max_health = 1000.0
+	wk3.won = true
+	wk3.running = false
+	var wk3_reward: Dictionary = wk3.settle(wk_save)
+	check(wk3_reward.weekly_tiers==[2] and wk3_reward.chest and int(wk_save.weekly_boss.tiers)==7, "Killing the weekly boss unlocks the top tier with a chest")
+	var wk4 = wk_rules.new()
+	wk4.start_weekly_boss(2931)
+	wk4.boss_spawned = true
+	wk4.boss_max_health = 1000.0
+	wk4.boss_health = 700.0
+	wk4.running = false
+	var wk4_reward: Dictionary = wk4.settle(wk_save)
+	check(wk4_reward.weekly_tiers==[0] and int(wk_save.weekly_boss.week)==2931 and int(wk_save.weekly_boss.tiers)==1, "A new week starts fresh rewards")
+	check(wk_rules.weekly_boss_region(2930)!=wk_rules.weekly_boss_region(2931), "The weekly boss changes every week")
+	var wk_dead = wk_rules.new()
+	wk_dead.start_weekly_boss(2932)
+	wk_dead.running = false
+	check(wk_dead.settle(load("res://core/progress_store.gd").defaults()).weekly_tiers.is_empty(), "Dying before the boss arrives pays no tier")
+	var wk_clean: Dictionary = wk_rules.weekly_boss_clean({"week":"x","best":-5,"tiers":255})
+	check(int(wk_clean.week)==-1 and int(wk_clean.best)==0 and int(wk_clean.tiers)==7, "Damaged weekly boss save data is cleaned")
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
@@ -2614,7 +2666,7 @@ func _run() -> void:
 	survival_model.start(1082)
 	check(not survival_model.survival and survival_model.time_limit()==90.0,"normal arena unchanged")
 	check(game.Store.career_values(survival_save)[21]==3 and game.Store.claim_career(survival_save,21),"survival achievement")
-	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==12 and game.eater_view._selected_region(8)==-1,"survival and endless selectors")
+	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==13 and game.eater_view._selected_region(8)==-1,"survival and endless selectors")
 	var reward_center_save: Dictionary = game.Store.defaults()
 	var day_center := 21000
 	game.Store.daily_sync(reward_center_save,day_center)

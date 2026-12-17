@@ -25,6 +25,9 @@ var boss_hunt := false
 var dungeon := false
 var relics: Array[int] = []
 var relic_offer: Array[int] = []
+# Weekly boss: one huge boss per week (same for everyone, offline). Damage dealt unlocks three reward tiers once per week.
+var weekly_boss := false
+var weekly_week := 0
 # Adventure: a small branching world map. Row r holds 1-3 nodes; from column c you may go to
 # columns c-1..c+1 of the next row. Each node is an arena (region) plus a stop effect.
 const ADVENTURE_ROWS := 4
@@ -244,6 +247,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	dungeon = false
 	relics = []
 	relic_offer = []
+	weekly_boss = false
 	adventure = false
 	expedition_pending = false
 	expedition_clears = 0
@@ -473,7 +477,7 @@ func start_survival(seed_value: int) -> void:
 	survival = true
 
 func time_limit() -> float:
-	return SURVIVAL_LIMIT if survival else LIMIT
+	return WEEKLY_BOSS_LIMIT if weekly_boss else SURVIVAL_LIMIT if survival else LIMIT
 
 func _survival_tick() -> void:
 	var wave := mini(6,1+int(elapsed/30.0))
@@ -599,6 +603,40 @@ func dungeon_loot() -> Dictionary:
 	var factor := 1.5 if relics.has(2) else 1.0
 	var floors := expedition_clears
 	return {"scrap":roundi(float(12*floors+(30 if won else 0))*factor),"crystals":roundi(float(2*floors+(4 if won else 0))*factor)}
+
+const WEEKLY_BOSS_LIMIT := 120.0
+const WEEKLY_BOSS_HEALTH := 5.0
+const WEEKLY_BOSS_TIERS := [0.2,0.5,1.0]
+const WEEKLY_BOSS_REWARDS := [{"coins":4000,"scrap":15,"crystals":0,"cores":0,"chests":0},{"coins":8000,"scrap":30,"crystals":4,"cores":1,"chests":0},{"coins":12000,"scrap":50,"crystals":8,"cores":2,"chests":1}]
+const WEEKLY_BOSS_BASE_COINS := 6000
+
+static func weekly_boss_region(week: int) -> int:
+	return posmod(week,5)
+
+func start_weekly_boss(week: int) -> void:
+	start(week*104729+17,weekly_boss_region(week))
+	weekly_boss = true
+	weekly_week = week
+
+# Boss damage dealt this run (the full health once the boss is down).
+func weekly_damage() -> float:
+	if not weekly_boss or boss_max_health<=0.0 or not boss_spawned:
+		return 0.0
+	return boss_max_health if won else clampf(boss_max_health-boss_health,0.0,boss_max_health)
+
+func weekly_fraction() -> float:
+	return weekly_damage()/boss_max_health if boss_max_health>0.0 else 0.0
+
+static func weekly_boss_clean(raw: Variant) -> Dictionary:
+	var result := {"week":-1,"best":0,"tiers":0}
+	if raw is Dictionary:
+		for key in result.keys():
+			var value: Variant = raw.get(key,result[key])
+			if (value is int or value is float) and is_finite(float(value)):
+				result[key] = int(value)
+	result.tiers = int(result.tiers) & 7
+	result.best = maxi(0,int(result.best))
+	return result
 
 func start_boss_hunt(seed_value: int) -> void:
 	start_expedition(seed_value,true)
@@ -1742,7 +1780,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	_vault_tick()
 	if survival:
 		_survival_tick()
-	elif ((boss_hunt and elapsed>=BOSS_HUNT_TIME) or elapsed>=BOSS_TIME or (contract_done and elapsed>=BOSS_TIME_CONTRACT)) and not boss_spawned and actors.size()<MAX_ACTORS:
+	elif (((boss_hunt or weekly_boss) and elapsed>=BOSS_HUNT_TIME) or elapsed>=BOSS_TIME or (contract_done and elapsed>=BOSS_TIME_CONTRACT)) and not boss_spawned and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		boss_spawned = true
 		boss_health = boss_base()*BOSS_VITALITY*(1.4*float(DANGER_HEALTH[danger]) if expert else 1.0)*threat
@@ -1753,6 +1791,12 @@ func _step(dt: float, direction: Vector2) -> void:
 				if int(b.kind)==2:
 					b.hp = float(b.hp)*OVERLORD_HEALTH
 					b.max_hp = float(b.max_hp)*OVERLORD_HEALTH
+		if weekly_boss:
+			boss_health *= WEEKLY_BOSS_HEALTH
+			for b in actors:
+				if int(b.kind)==2:
+					b.hp = float(b.hp)*WEEKLY_BOSS_HEALTH
+					b.max_hp = float(b.max_hp)*WEEKLY_BOSS_HEALTH
 		boss_max_health = boss_health
 	_elite_spawn_tick()
 	_carrier_tick()
@@ -1958,6 +2002,8 @@ func settle(data: Dictionary) -> Dictionary:
 	settled = true
 	if survival:
 		return _settle_survival(data)
+	if weekly_boss:
+		return _settle_weekly_boss(data)
 	if not expert:
 		data.eater_best = maxi(int(data.get("eater_best",0)),score)
 	if won and not expert:
@@ -2029,6 +2075,39 @@ func hero_xp() -> int:
 func boss_cores() -> int:
 	var bosses := survival_bosses if survival else expedition_clears if expedition else int(won)
 	return bosses*(1+(1 if expert else 0)+danger)
+
+func _settle_weekly_boss(data: Dictionary) -> Dictionary:
+	var state := weekly_boss_clean(data.get("weekly_boss",{}))
+	if int(state.week)!=weekly_week:
+		state = {"week":weekly_week,"best":0,"tiers":0}
+	var dealt := roundi(weekly_damage())
+	state.best = maxi(int(state.best),dealt)
+	var fraction := weekly_fraction()
+	var newly: Array[int] = []
+	var before := int(data.coins)
+	var old_crystals := int(data.hero.crystals)
+	var old_scrap := int(data.hero.scrap)
+	var old_cores := int(data.hero.get("cores",0))
+	var chests := 0
+	for t in range(WEEKLY_BOSS_TIERS.size()):
+		if fraction>=float(WEEKLY_BOSS_TIERS[t])-0.0001 and (int(state.tiers)&(1<<t))==0:
+			state.tiers = int(state.tiers)|(1<<t)
+			newly.append(t)
+			var grant: Dictionary = WEEKLY_BOSS_REWARDS[t]
+			data.coins = mini(1000000000000,int(data.coins)+int(grant.coins))
+			Hero.add_scrap(data.hero,int(grant.scrap))
+			Hero.add_crystals(data.hero,int(grant.crystals))
+			Hero.add_cores(data.hero,int(grant.cores))
+			chests += int(grant.chests)
+	data.weekly_boss = state
+	var coins := roundi(float(mini(WEEKLY_BOSS_BASE_COINS,score))*(1.0+coin_bonus))
+	data.coins = mini(1000000000000,int(data.coins)+coins)
+	var xp := mini(500,mass*3+roundi(300.0*fraction))
+	Hero.earn(data.hero,xp,chests>0)
+	Pass.earn(data.destroyer_pass,mini(200,mass+roundi(100.0*fraction)))
+	data.eater_career = Career.clean(data.get("eater_career",{}))
+	var unlocks := Career.record(data.eater_career,{"bosses":int(won),"elites":elite_kills,"stations":stations_captured,"best_mass":mass,"kit":loadout,"won":won,"hero_xp":hero_xp(),"best_chain":best_chain,"blitz":blitz_done,"cores":0})
+	return {"coins":int(data.coins)-before,"xp":xp,"chest":chests>0,"bonus_chest":false,"expedition":false,"clears":int(won),"unlocks":unlocks,"medals":[],"mastery_coins":0,"crystals":int(data.hero.crystals)-old_crystals,"scrap":int(data.hero.scrap)-old_scrap,"cores":int(data.hero.cores)-old_cores,"destroyed":destroyed,"weekly_tiers":newly,"weekly_damage":dealt,"weekly_percent":roundi(100.0*fraction)}
 
 func _settle_survival(data: Dictionary) -> Dictionary:
 	data.survival_best = maxi(int(data.get("survival_best",0)),score)
