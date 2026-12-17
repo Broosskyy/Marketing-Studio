@@ -411,7 +411,9 @@ func _build_menu() -> void:
 	var top_actions := HBoxContainer.new()
 	column.add_child(top_actions)
 	top_actions.add_child(title)
-	var full := _button("⛶",_toggle_fullscreen)
+	var full := _button("",_toggle_fullscreen)
+	full.icon = Art.fullscreen_icon()
+	full.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	full.tooltip_text = tr("FULLSCREEN / WINDOW")
 	full.size_flags_horizontal = Control.SIZE_SHRINK_END
 	full.custom_minimum_size = Vector2(58,54)
@@ -449,7 +451,7 @@ func _build_menu() -> void:
 	var hero_row := HBoxContainer.new()
 	hero_row.add_theme_constant_override("separation",8)
 	menu_feature.add_child(hero_row)
-	var play_main := _button("▶  PLAY",_open_eater)
+	var play_main := _button("PLAY",_play_pressed)
 	play_main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	play_main.size_flags_stretch_ratio = 1.6
 	play_main.custom_minimum_size.y = 88
@@ -490,6 +492,9 @@ func _build_menu() -> void:
 	minigames_column.add_child(daily_rush_button)
 	# World Eater is PLAY on the menu; the page only lists the side games.
 	menu_modes.get_child(0).hide()
+	# Boss Rush felt flat next to World Eater's bosses (player feedback): off the page; its weekly
+	# mission now counts Boss Hunt and Dungeon wins instead.
+	menu_modes.get_child(3).hide()
 	for card_button in menu_mode_buttons:
 		card_button.pressed.connect(minigames_dialog.hide)
 	daily_rush_button.pressed.connect(minigames_dialog.hide)
@@ -507,15 +512,16 @@ func _build_menu() -> void:
 	for entry_data in [
 		["HERO",_open_hero,"player_mk1",Color("#a2a3ef")],
 		["SHOP",_open_shop,"nav_shop",Color("#65bdf4")],
-		["COLLECTION",_open_collection,"nav_collection",Color("#e7b969")],
+		["COLLECTION",_open_collection,"nav_collection",Color("#e58bb8")],
 		["DESTROYER PASS",_open_pass,"pass_badge",Color("#dba84a")],
-		["RECORDS",_open_records,"nav_records",Color("#a2a3ef")],
-		["MINIGAMES",_open_minigames,"nav_missions",Color("#79acd8")]]:
+		["RECORDS",_open_records,"nav_records",Color("#4fc3b0")],
+		["MINIGAMES",_open_minigames,"nav_missions",Color("#5fc49a")]]:
 		var entry := _button(entry_data[0],entry_data[1])
 		entry.custom_minimum_size.y = 68
 		entry.add_theme_font_size_override("font_size",22)
 		entry.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		Art.action(entry,Color("#2f3f60"))
+		# Each tile keeps its own colour (darkened) so the six are told apart at a glance.
+		Art.action(entry,(entry_data[3] as Color).darkened(0.35))
 		AtlasSkin.icon(entry,entry_data[2],36)
 		menu_nav.add_child(entry)
 		menu_navigation_buttons.append(entry)
@@ -949,6 +955,15 @@ func _refresh_next_goal(rewards_ready: int) -> void:
 	var goal := _next_goal(rewards_ready)
 	next_goal_kind = String(goal[0])
 	next_goal_button.text = String(goal[1])
+
+# PLAY shows every World Eater mode as a picture card first (arenas, dungeon, weekly boss,
+# endless...), so the content is visible instead of hidden in a dropdown. Brand-new players
+# skip the choice and start in the Scrapyard.
+func _play_pressed() -> void:
+	_open_eater()
+	if Unlocks.wins(data)>0:
+		eater_view._open_mode_sheet()
+
 
 func _open_minigames() -> void:
 	_refresh_menu_summary()

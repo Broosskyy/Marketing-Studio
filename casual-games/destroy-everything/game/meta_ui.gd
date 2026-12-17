@@ -486,7 +486,7 @@ func _refresh_hero() -> void:
 	var pity_label := _label(tr("Epic+ guaranteed within %d chests • Legendary within %d") % pity_left, 15)
 	pity_label.add_theme_color_override("font_color", Color("#c9a4ff"))
 	chests.add_child(pity_label)
-	inventory_set_toggle = _button("EQUIPMENT SETS ▾" if inventory_sets_expanded else "EQUIPMENT SETS ▸",_toggle_inventory_sets)
+	inventory_set_toggle = _button("EQUIPMENT SETS −" if inventory_sets_expanded else "EQUIPMENT SETS +",_toggle_inventory_sets)
 	inventory_set_toggle.custom_minimum_size.y = 52
 	Art.action(inventory_set_toggle,Color("#bd91ed"))
 	inventory.add_child(inventory_set_toggle)
@@ -650,7 +650,7 @@ func _gear_bonus_text(slot: int, tier: int) -> String:
 func _toggle_inventory_sets() -> void:
 	inventory_sets_expanded = not inventory_sets_expanded
 	inventory_set_card.visible = inventory_sets_expanded
-	inventory_set_toggle.text = tr("EQUIPMENT SETS ▾" if inventory_sets_expanded else "EQUIPMENT SETS ▸")
+	inventory_set_toggle.text = tr("EQUIPMENT SETS −" if inventory_sets_expanded else "EQUIPMENT SETS +")
 
 
 func _toggle_inventory_owned(enabled: bool) -> void:
@@ -880,6 +880,76 @@ func _open_forge_from_inventory() -> void:
 	_popup(shop_dialog,Vector2i(850,850))
 
 
+# One offer = one card: what you get (big), what it costs, and a button that either buys or
+# says how many coins are still missing, instead of a greyed-out bar.
+func _material_offer_card(id: int) -> PanelContainer:
+	var offer: Dictionary = Hero.MATERIAL_OFFERS[id]
+	var affordable := Hero.can_buy_materials(data,id)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel",Art.panel(Color("#1a2e45"),Color("#6ed18d") if affordable else Color("#4a5d80"),14,3 if affordable else 2))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",10)
+	card.add_child(row)
+	var picture := TextureRect.new()
+	picture.texture = badge_art[0] if int(offer.scrap)>0 else final_art[2]
+	picture.custom_minimum_size = Vector2(56,56)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(picture)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(info)
+	var gains: Array[String] = []
+	if int(offer.scrap)>0:
+		gains.append(tr("+%d SCRAP") % int(offer.scrap))
+	if int(offer.crystals)>0:
+		gains.append(tr("+%d CRYSTALS") % int(offer.crystals))
+	var title := _label(" • ".join(gains),22)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	title.add_theme_color_override("font_color",Color("#ffe39a"))
+	info.add_child(title)
+	var price := _label(tr("Price: %s coins") % _short_number(int(offer.coins)),16)
+	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	info.add_child(price)
+	var missing := maxi(0,int(offer.coins)-int(data.coins))
+	var buy := _button(tr("BUY") if affordable else (tr("%s coins missing") % _short_number(missing) if missing>0 else tr("FULL")),_buy_materials.bind(id))
+	buy.size_flags_horizontal = Control.SIZE_SHRINK_END
+	buy.custom_minimum_size = Vector2(150,56)
+	buy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	buy.add_theme_font_size_override("font_size",18 if affordable else 14)
+	Art.action(buy,Color("#3fd174") if affordable else Color("#4a5d80"))
+	buy.disabled = not affordable
+	row.add_child(buy)
+	return card
+
+
+# Costs without zero entries ("1500 coins • 10 scrap" instead of "… • 0 crystals").
+func _cost_text(cost: Dictionary) -> String:
+	var parts: Array[String] = []
+	if int(cost.get("coins",0))>0: parts.append(tr("%s coins") % _short_number(int(cost.coins)))
+	if int(cost.get("scrap",0))>0: parts.append(tr("%d scrap") % int(cost.scrap))
+	if int(cost.get("crystals",0))>0: parts.append(tr("%d crystals") % int(cost.crystals))
+	if int(cost.get("cores",0))>0: parts.append(tr("%d boss cores") % int(cost.cores))
+	return " • ".join(parts)
+
+
+# Why the forge button is off, in words, so a grey button never leaves the player guessing.
+func _forge_block_reason(slot: int, tier: int) -> String:
+	var cost := Hero.recipe(tier)
+	var hero: Dictionary = data.hero
+	if (int(hero.owned[slot])&(1<<tier))!=0:
+		return tr("Already owned")
+	if (int(hero.owned[slot])&(1<<(tier-1)))==0:
+		return tr("First get %s") % tr(Hero.RARITY[tier-1])
+	var current := Hero.rank(hero,slot,tier-1)
+	if current<int(cost.rank):
+		return tr("Upgrade %s to Lv %d (now %d)") % [tr(Hero.RARITY[tier-1]),int(cost.rank),current]
+	var missing := {"coins":maxi(0,int(cost.coins)-int(data.coins)),"scrap":maxi(0,int(cost.scrap)-int(hero.scrap)),"crystals":maxi(0,int(cost.crystals)-int(hero.crystals)),"cores":maxi(0,int(cost.get("cores",0))-int(hero.get("cores",0)))}
+	var text := _cost_text(missing)
+	return "" if text=="" else tr("Missing: %s") % text
+
+
 func _build_shop_cards() -> void:
 	for child in shop_rows.get_children():
 		shop_rows.remove_child(child)
@@ -889,17 +959,10 @@ func _build_shop_cards() -> void:
 		shop_tabs[i].text = tr(["MATERIALS","FORGE","PREVIEW"][i])
 		Art.action(shop_tabs[i],Color("#e6bc69") if shop_page==i else Color("#7092b3"))
 	if shop_page==0:
-		shop_rows.add_child(_label(tr("Earned coins only • fixed rewards"),19))
+		shop_rows.add_child(_label(tr("Scrap and crystals upgrade your gear. Paid with earned coins only."),17))
 		for id in range(Hero.MATERIAL_OFFERS.size()):
-			var offer: Dictionary = Hero.MATERIAL_OFFERS[id]
-			var buy := _button(tr("%d scrap • %d crystals / %s coins") % [offer.scrap,offer.crystals,_short_number(int(offer.coins))],_buy_materials.bind(id))
-			buy.custom_minimum_size.y = 72
-			buy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_decorate_button(buy,badge_art[0] if int(offer.scrap)>0 else final_art[2],44)
-			Art.action(buy,Color("#6ed18d"))
-			buy.disabled = not Hero.can_buy_materials(data,id)
-			shop_rows.add_child(buy)
-		var exchange := _button(tr("5 crystals → 10 scrap • Balance: %d") % int(data.hero.crystals), _exchange_crystals)
+			shop_rows.add_child(_material_offer_card(id))
+		var exchange := _button(tr("5 crystals » 10 scrap • Balance: %d") % int(data.hero.crystals), _exchange_crystals)
 		_decorate_button(exchange,final_art[2],40)
 		Art.action(exchange,Color("#b68aff"))
 		exchange.disabled = int(data.hero.crystals)<5 or int(data.hero.scrap)>Hero.LIMIT-10
@@ -923,7 +986,10 @@ func _build_shop_cards() -> void:
 		var socket_button := _button(tr("MAXED") if socket_cost.is_empty() else tr("REINFORCE SOCKET"),_socket_up.bind(shop_forge_slot))
 		socket_button.custom_minimum_size.y = 52
 		socket_button.disabled = socket_cost.is_empty() or int(data.coins)<int(socket_cost.get("coins",0)) or int(data.hero.scrap)<int(socket_cost.get("scrap",0)) or int(data.hero.get("cores",0))<int(socket_cost.get("cores",0))
-		Art.action(socket_button,Color("#ff9a5c"))
+		if socket_button.disabled and not socket_cost.is_empty():
+			socket_button.text = tr("Missing: %s") % _cost_text({"coins":maxi(0,int(socket_cost.coins)-int(data.coins)),"scrap":maxi(0,int(socket_cost.scrap)-int(data.hero.scrap)),"cores":maxi(0,int(socket_cost.cores)-int(data.hero.get("cores",0)))})
+			socket_button.add_theme_font_size_override("font_size",16)
+		Art.action(socket_button,Color("#ff9a5c") if not socket_button.disabled else Color("#4a5d80"))
 		socket_col.add_child(socket_button)
 		if int(data.hero.scrap)<120 and int(data.coins)>=int(Hero.MATERIAL_OFFERS[0].coins):
 			var scrap_shortcut := _button(tr("LOW ON SCRAP? TRADE COINS FOR SCRAP"),_select_shop_page.bind(0))
@@ -959,18 +1025,19 @@ func _build_shop_cards() -> void:
 			title.add_theme_color_override("font_color",accent)
 			col.add_child(title)
 			col.add_child(_label(tr("Requires %s Lv %d • Current Lv %d") % [tr(Hero.RARITY[tier-1]),cost.rank,Hero.rank(data.hero,shop_forge_slot,tier-1)],15))
-			var cost_text: String = tr("%d coins • %d scrap • %d crystals") % [cost.coins,cost.scrap,cost.crystals]
-			if int(cost.get("cores",0))>0:
-				cost_text += " • " + tr("%d boss cores (you have %d)") % [int(cost.cores),int(data.hero.get("cores",0))]
-			col.add_child(_label(cost_text,15))
+			col.add_child(_label(tr("Cost: %s") % _cost_text(cost),15))
 			if (int(data.hero.owned[shop_forge_slot])&(1<<(tier-1)))!=0 and Hero.salvage_value(data.hero,shop_forge_slot,tier-1)>0 and owned:
 				var salvage_button := _button(tr("SALVAGE %s • +%d scrap") % [tr(Hero.RARITY[tier-1]),Hero.salvage_value(data.hero,shop_forge_slot,tier-1)],_salvage_item.bind(shop_forge_slot,tier-1))
 				salvage_button.custom_minimum_size.y = 48
 				Art.action(salvage_button,Color("#7192b5"))
 				col.add_child(salvage_button)
-			var craft := _button(tr("Already owned") if owned else tr("FORGE ITEM"),_forge_item.bind(shop_forge_slot,tier))
+			var blocked := _forge_block_reason(shop_forge_slot,tier)
+			var craft := _button(tr("FORGE ITEM") if blocked=="" else blocked,_forge_item.bind(shop_forge_slot,tier))
 			craft.custom_minimum_size.y = 54
-			Art.action(craft,accent)
+			craft.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			if blocked!="":
+				craft.add_theme_font_size_override("font_size",16)
+			Art.action(craft,accent if blocked=="" else Color("#4a5d80"))
 			craft.disabled = owned or not Hero.can_forge(data,shop_forge_slot,tier)
 			col.add_child(craft)
 		return
@@ -1103,15 +1170,24 @@ func _open_reward_center() -> void:
 func _refresh_reward_center() -> void:
 	var counts := Store.reward_counts(data,_day())
 	var names := ["DAILY MISSIONS","WEEKLY MISSIONS","CAREER CHALLENGES","DESTROYER PASS","CHARACTER MASTERY"]
+	var accents := [Color("#65bdf4"),Color("#bd91ed"),Color("#6ed18d"),Color("#e6bc69"),Color("#f098c1")]
 	var total := 0
 	for i in range(counts.size()):
 		total+=counts[i]
-		reward_category_buttons[i].text=tr(names[i])+" • "+str(counts[i])
+		_reward_row(reward_category_buttons[i],tr(names[i]),counts[i],accents[i])
 	var login_open := int(Login.available(data.get("login",{}),_day()))
-	reward_login_button.text=tr("DAILY LOGIN")+" • "+str(login_open)
+	_reward_row(reward_login_button,tr("DAILY LOGIN"),login_open,Color("#e88f5c"))
 	center_summary.text=tr("%d rewards ready") % (total+login_open)
 	reward_claim_button.disabled=total==0
 	reward_claim_button.text=tr("CLAIM ALL REWARDS")+" • "+str(total)
+
+
+# Rows with something to claim are bright and say how much; empty rows are muted, so the eye
+# goes straight to what is waiting.
+func _reward_row(button: Button, title: String, count: int, accent: Color) -> void:
+	button.text = title + (" • %d" % count if count>0 else "")
+	Art.action(button,accent if count>0 else Color("#2a3854"))
+	button.modulate = Color.WHITE if count>0 else Color(1,1,1,0.75)
 
 
 func _claim_reward_center() -> void:
@@ -1160,12 +1236,12 @@ func _refresh_mastery() -> void:
 	var level_text := tr("HERO LEVEL %d") % level
 	if level<Career.LEVEL_CAP:
 		level_text += " • %d/%d XP" % [xp_now,Career.level_threshold(level+1)]
-	hero_col.add_child(_label(level_text+" • "+"★".repeat(stars)+"☆".repeat(Career.MAX_STARS-stars),20))
+	hero_col.add_child(_label(level_text+" • "+tr("Stars %d/%d") % [stars,Career.MAX_STARS],20))
 	hero_col.add_child(_label(tr("+%d damage • +%d speed") % [roundi(power.damage),roundi(power.speed)],16))
 	var german_ui: bool = data.language=="de"
 	var ability_name: String = (Career.ABILITY_NAMES_DE if german_ui else Career.ABILITY_NAMES)[kit]
 	var ability_text: String = (Career.ABILITY_TEXT_DE if german_ui else Career.ABILITY_TEXT)[kit]
-	var ability_label := _label(("★ %s: %s" % [ability_name,ability_text]) if level>=10 else (tr("Ability at hero level 10: %s") % ability_name)+" • "+ability_text,15)
+	var ability_label := _label(("%s: %s" % [ability_name,ability_text]) if level>=10 else (tr("Ability at hero level 10: %s") % ability_name)+" • "+ability_text,15)
 	ability_label.add_theme_color_override("font_color",Color("#ffd36b") if level>=10 else Color("#8fa3c4"))
 	hero_col.add_child(ability_label)
 	var cost := Career.star_cost(data.eater_career,kit)
@@ -1483,10 +1559,10 @@ func _refresh_login() -> void:
 		tile.modulate.a = 1.0 if done or today else 0.7
 		var box := VBoxContainer.new()
 		tile.add_child(box)
-		var head := _label((tr("TODAY") if today else tr("DAY %d") % (i+1)) + (" ✓" if done else ""),18 if today else 17)
+		var head := _label(tr("TODAY") if today else tr("DAY %d") % (i+1),18 if today else 17)
 		head.add_theme_color_override("font_color",Color("#2a1a05") if today else accent)
 		box.add_child(head)
-		var gift := _label(_login_reward_text(Login.REWARDS[i]),14 if today else 13)
+		var gift := _label(tr("Claimed") if done else _login_reward_text(Login.REWARDS[i]),14 if today else 13)
 		if today:
 			gift.add_theme_color_override("font_color",Color("#2a1a05"))
 		box.add_child(gift)

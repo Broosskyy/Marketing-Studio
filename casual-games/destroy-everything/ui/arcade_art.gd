@@ -98,3 +98,47 @@ static func _add_press_juice(button: Button) -> void:
 		button.pivot_offset = button.size * 0.5
 		var tw := button.create_tween()
 		tw.tween_property(button, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+
+
+# Drawn icons for symbols the bundled fonts do not contain (a missing glyph shows as an
+# empty box on phones and in the browser). Built once, no text in the images.
+static var _icon_cache := {}
+
+static func close_icon() -> ImageTexture:
+	if _icon_cache.has("close"):
+		return _icon_cache.close
+	var size := 40
+	var image := Image.create(size,size,false,Image.FORMAT_RGBA8)
+	var center := Vector2(size,size)*0.5
+	for y in range(size):
+		for x in range(size):
+			var p := Vector2(x+0.5,y+0.5)
+			var d := p.distance_to(center)
+			var alpha := clampf(19.5-d,0.0,1.0)
+			if alpha<=0.0:
+				continue
+			var color := Color("#e3504a") if d<17.0 else Color("#ffffff")
+			var q := p-center
+			var diag := minf(absf(q.x-q.y),absf(q.x+q.y))/sqrt(2.0)
+			if d<11.5 and diag<2.2:
+				color = Color.WHITE
+			color.a = alpha
+			image.set_pixel(x,y,color)
+	_icon_cache.close = ImageTexture.create_from_image(image)
+	return _icon_cache.close
+
+static func fullscreen_icon() -> ImageTexture:
+	if _icon_cache.has("full"):
+		return _icon_cache.full
+	var size := 32
+	var image := Image.create(size,size,false,Image.FORMAT_RGBA8)
+	# Four white corner brackets.
+	for corner in [Vector2i(3,3),Vector2i(size-4,3),Vector2i(3,size-4),Vector2i(size-4,size-4)]:
+		var dx := 1 if corner.x<size/2 else -1
+		var dy := 1 if corner.y<size/2 else -1
+		for i in range(10):
+			for t in range(3):
+				image.set_pixel(corner.x+dx*i,corner.y+dy*t,Color.WHITE)
+				image.set_pixel(corner.x+dx*t,corner.y+dy*i,Color.WHITE)
+	_icon_cache.full = ImageTexture.create_from_image(image)
+	return _icon_cache.full

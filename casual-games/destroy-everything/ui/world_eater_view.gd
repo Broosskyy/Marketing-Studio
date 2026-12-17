@@ -233,7 +233,9 @@ func _ready() -> void:
 	header.add_child(back)
 	back.pressed.connect(_menu_pressed)
 	AtlasSkin.icon(back,"nav_home",32)
-	var fullscreen := _button("⛶",Color("#65bdf4"))
+	var fullscreen := _button("",Color("#65bdf4"))
+	fullscreen.icon = Art.fullscreen_icon()
+	fullscreen.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	fullscreen.custom_minimum_size = Vector2(64,54)
 	fullscreen.tooltip_text = "Fullscreen / window"
 	fullscreen.pressed.connect(func(): fullscreen_requested.emit())
@@ -891,8 +893,8 @@ func _refresh_loadouts() -> void:
 	var names: Array = Career.KIT_NAMES_DE if german else Career.KIT_NAMES
 	for i in range(Career.KIT_COUNT):
 		var unlocked := Career.unlocked(career,i)
-		var tag := " • Lv %d%s" % [Career.kit_level(career,i)," ★%d" % Career.kit_stars(career,i) if Career.kit_stars(career,i)>0 else ""]
-		loadout_picker.add_item(names[i]+tag if unlocked else names[i]+" 🔒",i)
+		var tag := " • Lv %d%s" % [Career.kit_level(career,i),say(" • %d stars"," • %d Sterne") % Career.kit_stars(career,i) if Career.kit_stars(career,i)>0 else ""]
+		loadout_picker.add_item(names[i]+tag if unlocked else names[i]+say(" • locked"," • gesperrt"),i)
 		loadout_picker.set_item_disabled(i,not unlocked)
 	loadout_picker.select(selected if Career.unlocked(career,selected) else 0)
 	_preview_loadout(loadout_picker.selected)
@@ -1424,14 +1426,14 @@ func _refresh() -> void:
 			relic_names.append(_relic_text(int(r)).get_slice("\n",0))
 		contract_label.text += "\n" + say("FLOOR %d/%d","ETAGE %d/%d") % [run.region+1,run.expedition_length] + (" • " + ", ".join(relic_names) if not relic_names.is_empty() else "")
 	if run.mutator>=0:
-		contract_label.text += "\n☢ " + [say("POWDER KEG","PULVERFASS"),say("STORM CELLS","GEWITTERZELLEN"),say("GIANTS","GIGANTEN"),say("FRENZY","RASEREI")][clampi(run.mutator,0,3)]
+		contract_label.text += "\n" + [say("POWDER KEG","PULVERFASS"),say("STORM CELLS","GEWITTERZELLEN"),say("GIANTS","GIGANTEN"),say("FRENZY","RASEREI")][clampi(run.mutator,0,3)]
 	if run.blitz_kind>=0:
 		var blitz_names := [say("BLITZ: smash %d objects","BLITZ: %d Objekte zerstören"),say("BLITZ: chain ×%d","BLITZ: Kette ×%d"),say("BLITZ: defeat %d enemies","BLITZ: %d Gegner besiegen"),say("BLITZ: no damage","BLITZ: kein Schaden")]
 		var goal: int = 3 if run.blitz_kind==1 else int(Rules.BLITZ_GOALS[run.blitz_kind])
 		var line: String = blitz_names[run.blitz_kind] % goal if run.blitz_kind!=3 else blitz_names[3]
 		if run.blitz_kind in [0,2]:
 			line += " %d/%d" % [mini(run.blitz_progress(),goal),goal]
-		contract_label.text += "\n⚡ %s • %ds" % [line,ceili(run.blitz_left)]
+		contract_label.text += "\n%s • %ds" % [line,ceili(run.blitz_left)]
 	if run.vault_until>0:
 		contract_label.text += say(" • VAULT %ds"," • TRESOR %ds") % ceili(run.vault_until-run.elapsed)
 	if run.station_focus>=0:
@@ -1844,7 +1846,9 @@ func _build_mode_sheet() -> void:
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	AtlasSkin.display(heading)
 	top.add_child(heading)
-	var close := _button("✕",Color("#7192b5"))
+	var close := _button("",Color("#e3504a"))
+	close.icon = Art.close_icon()
+	close.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	close.pressed.connect(_close_mode_sheet)
 	top.add_child(close)
 	for g in range(MODE_GROUPS.size()):

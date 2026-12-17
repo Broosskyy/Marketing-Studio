@@ -179,7 +179,7 @@ func _ready() -> void:
 	pages[6].add_child(arena_controls)
 	for key in ["left","up","right","down","attack","pulse","dash"]:
 		var control:=Button.new()
-		control.text={"left":"←","up":"↑","right":"→","down":"↓","attack":"⚔","pulse":"PULSE / Q","dash":"DASH / E"}[key]
+		control.text={"left":"<","up":"^","right":">","down":"v","attack":"HIT","pulse":"PULSE / Q","dash":"DASH / E"}[key]
 		control.custom_minimum_size=Vector2(60,55)
 		control.add_theme_font_size_override("font_size",18)
 		control.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -459,7 +459,7 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 		if not lobby_data.is_empty():
 			lobby_lines.append("LOBBY #%d • %d/4" % [int(lobby_data.id),lobby_data.members.size()])
 			for member in lobby_data.members:
-				lobby_lines.append("%s%s • %s" % [member.name," ★" if member.id==lobby_data.owner else "",say("Ready","Bereit") if int(member.ready)==1 else say("Not ready","Nicht bereit")])
+				lobby_lines.append("%s%s • %s" % [member.name," (Host)" if member.id==lobby_data.owner else "",say("Ready","Bereit") if int(member.ready)==1 else say("Not ready","Nicht bereit")])
 			lobby_lines.append(say("Private duel: exactly two ready players","Privates Duell: genau zwei bereite Spieler"))
 		else:
 			lobby_lines.append(say("No active lobby","Keine aktive Lobby"))

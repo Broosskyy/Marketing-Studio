@@ -1756,6 +1756,57 @@ func _run() -> void:
 	check(game.settings_dialog.get_theme_icon("close")==game._close_icon() and game._close_icon().get_width()==40, "Windows use the large close circle")
 	game.settings_dialog.hide()
 	check(not game.dialog_dim.visible, "Backdrop disappears when the window closes")
+	# Shop explains every disabled button instead of leaving it grey.
+	var shop_backup: Dictionary = game.data.duplicate(true)
+	game.data = game.Store.defaults()
+	game.data.coins = 3000
+	var offer_cheap: PanelContainer = game._material_offer_card(0)
+	var offer_big: PanelContainer = game._material_offer_card(2)
+	check(offer_cheap.find_children("*","Button",true,false)[0].text==game.tr("BUY"), "Affordable offer shows BUY")
+	check(offer_big.find_children("*","Button",true,false)[0].text.contains("15"), "Unaffordable offer names the missing coins")
+	offer_cheap.free()
+	offer_big.free()
+	check(game._cost_text({"coins":1500,"scrap":10,"crystals":0})==game.tr("%s coins") % game._short_number(1500)+" • "+game.tr("%d scrap") % 10, "Costs skip zero entries")
+	check(game._forge_block_reason(0,2)==game.tr("First get %s") % game.tr(game.Hero.RARITY[1]), "Forge names the missing previous item")
+	game.data = shop_backup
+	# Every non-ASCII character in game code must exist in both bundled fonts: phones and the
+	# browser have no system fallback, a missing glyph shows as an empty box.
+	var glyph_fonts := [load("res://ui/fonts/Nunito.ttf"),load("res://ui/fonts/LilitaOne-Regular.ttf")]
+	var glyph_missing: Array[String] = []
+	for glyph_dir in ["res://game","res://ui","res://core","res://"]:
+		for glyph_file in DirAccess.get_files_at(glyph_dir):
+			if not glyph_file.ends_with(".gd"):
+				continue
+			var glyph_path: String = glyph_dir.path_join(glyph_file)
+			for glyph_line in FileAccess.get_file_as_string(glyph_path).split("\n"):
+				if glyph_line.strip_edges().begins_with("#"):
+					continue
+				for glyph_i in range(glyph_line.length()):
+					var glyph_code := glyph_line.unicode_at(glyph_i)
+					if glyph_code>127:
+						for glyph_font in glyph_fonts:
+							if not glyph_font.has_char(glyph_code):
+								glyph_missing.append("%s %s" % [glyph_file,String.chr(glyph_code)])
+								break
+	check(glyph_missing.is_empty(), "All UI characters exist in the bundled fonts %s" % str(glyph_missing.slice(0,5)))
+	# PLAY shows the mode cards (dungeon, weekly boss...) once the player has a win.
+	var play_backup: Dictionary = game.data.duplicate(true)
+	game.data = game.Store.defaults()
+	game._play_pressed()
+	check(game.eater_view.visible and (game.eater_view.mode_sheet==null or not game.eater_view.mode_sheet.visible), "New player PLAY goes straight to the Scrapyard")
+	game.eater_view._leave()
+	game.data.eater_wins = 2
+	game.data.eater_career.runs = 3
+	game._play_pressed()
+	check(game.eater_view.mode_sheet!=null and game.eater_view.mode_sheet.visible and game.eater_view.mode_cards.has(11) and game.eater_view.mode_cards.has(12), "PLAY shows all modes incl. dungeon and weekly boss")
+	game.eater_view._close_mode_sheet()
+	game.eater_view._leave()
+	game.data = play_backup
+	game._show_menu()
+	check(not game.menu_modes.get_child(3).visible and game.menu_modes.get_child(1).visible and game.menu_modes.get_child(2).visible, "Boss Rush is off the minigames page")
+	var bosshunt_week: Dictionary = game.Store.defaults()
+	game.Store.weekly_record(bosshunt_week,5,game._day())
+	check(bosshunt_week.weekly.counts[5]==1, "Boss Hunt/Dungeon wins fill the former Boss Rush mission")
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")

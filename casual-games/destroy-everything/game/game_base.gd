@@ -127,7 +127,7 @@ var weekly_summary: Label
 var weekly_bonus_button: Button
 var weekly_bonus_label: Label
 var weekly_cards: Array[PanelContainer] = []
-const WEEKLY_LABELS = ["Smash 250 objects", "Clear 15 stages or arenas", "Use 20 specials or Overdrives", "Win 3 Destroyer Rush runs","Win 5 World Eater runs","Win 2 Boss Rush runs"]
+const WEEKLY_LABELS = ["Smash 250 objects", "Clear 15 stages or arenas", "Use 20 specials or Overdrives", "Win 3 Destroyer Rush runs","Win 5 World Eater runs","Win 2 Boss Hunts or Dungeons"]
 const COLORS = [Color("#8ee7bb"), Color("#75c7ff"), Color("#ffc66b"), Color("#eea6ff"), Color("#ff8b87")]
 const WORLDS = ["Junkyard", "Crystal cave", "Robot factory", "Moon base", "Cosmic scrapyard", "Winter workshop", "Magma works", "Sunken laboratory"]
 # Each world has its own objects, hit points and value. The final slot of every
@@ -652,32 +652,8 @@ func _style_dialog(dialog: AcceptDialog) -> void:
 		Art.action(dialog.get_cancel_button(), Color("#7192b5"))
 
 
-static var close_icon_cache: ImageTexture
-
-# Red circle with a white cross, drawn once in code (no text or extra asset needed).
 static func _close_icon() -> ImageTexture:
-	if close_icon_cache!=null:
-		return close_icon_cache
-	var size := 40
-	var image := Image.create(size,size,false,Image.FORMAT_RGBA8)
-	var center := Vector2(size,size)*0.5
-	for y in range(size):
-		for x in range(size):
-			var p := Vector2(x+0.5,y+0.5)
-			var d := p.distance_to(center)
-			var alpha := clampf(19.5-d,0.0,1.0)
-			if alpha<=0.0:
-				continue
-			var color := Color("#e3504a") if d<17.0 else Color("#ffffff")
-			# Cross: distance to both diagonals through the centre.
-			var q := p-center
-			var diag := minf(absf(q.x-q.y),absf(q.x+q.y))/sqrt(2.0)
-			if d<11.5 and diag<2.2:
-				color = Color.WHITE
-			color.a = alpha
-			image.set_pixel(x,y,color)
-	close_icon_cache = ImageTexture.create_from_image(image)
-	return close_icon_cache
+	return Art.close_icon()
 
 
 func _sync_dialog_dim() -> void:

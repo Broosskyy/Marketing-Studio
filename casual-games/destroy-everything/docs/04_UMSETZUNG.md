@@ -374,3 +374,13 @@ Beim automatischen Durchspielen gefunden:
 - Alle Fenster: goldener Rahmen mit Schatten, abgedunkelter Hintergrund solange ein Fenster offen ist, großer roter ✕-Kreis oben rechts (im Code gezeichnet, kein Text im Bild), „Schließen" als kräftiger roter Knopf statt grau-blau.
 - Täglicher Login: große Zeile „HEUTE: TAG x" mit Belohnung, heutiges Feld goldgelb gefüllt, erledigte Tage grün mit ✓, kommende Tage gedämpft.
 - 1142 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 13 Modi ohne Fehler.
+
+## Paket 49 – Inhalte sichtbar, fehlende Zeichen, Shop/Schmiede erklärt, Boss-Rush raus
+- Rückmeldung mit Handy-Screenshots: „Wo sind Dungeons?", Boss-Rush langweilig, alles schwach angezeigt, Kästchen statt Zeichen.
+- 16 Zeichen (▶ → ⛶ ✓ ★ 🔒 …) fehlten in beiden Spielschriften und erschienen im Browser/Handy als leere Kästchen. Ersetzt durch Zeichen der Schrift bzw. gezeichnete Symbole (Vollbild, Schließen). Neuer Test prüft jede Textzeile im Code gegen beide Schriften.
+- SPIELEN zeigt (ab dem ersten Sieg) sofort alle Modi als Bildkarten: Arenen, Wochenboss, Dungeon, Endlos, Täglich Endlos, Bossjagd, Überleben, Abenteuer, Großexpedition. Neuspieler starten weiterhin direkt im Schrottplatz.
+- Boss-Rush von der Minispiele-Seite genommen (Spielstand bleibt). Die Wochenmission dafür zählt jetzt Bossjagd- und Dungeon-Siege.
+- Belohnungen: Zeilen mit Abholbarem leuchten mit Anzahl, leere Zeilen gedämpft. Menükacheln farbig statt einheitlich grau.
+- Shop: Materialangebote als Karten (Bild, „+10 SCHROTT", Preis, Knopf „KAUFEN" oder „Noch X Münzen"). Schmiede/Sockel: Knöpfe nennen den Grund („Zuerst Normal besitzen", „Fehlt: …"), Kosten ohne Nullwerte.
+- Ranglisten, Gilden, echter Weltboss: brauchen den Server (Code und Tests vorhanden, Betrieb kostenpflichtig, Freigabe offen). Offline wird nichts davon vorgetäuscht.
+- 1151 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 13 Modi ohne Fehler.
