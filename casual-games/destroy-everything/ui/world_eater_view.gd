@@ -1412,6 +1412,11 @@ func _refresh() -> void:
 			boss_title.text += say(" • DODGE"," • AUSWEICHEN")
 	var names := [say("DEMOLISH BUILDINGS","GEBÄUDE ZERSTÖREN"),say("SMASH OBJECTS","OBJEKTE ZERSTÖREN"),say("DEFEAT ENEMIES","GEGNER BESIEGEN"),say("COLLECT REPAIR CELLS","REPARATURZELLEN SAMMELN"),say("INTERCEPT CARGO TRUCKS","TRANSPORTER ABFANGEN")]
 	contract_label.text = say("CONTRACT COMPLETE • BOSS UNLOCKED","AUFTRAG ERFÜLLT • BOSS FREI") if run.contract_done else "%s %d/%d" % [names[run.contract],mini(run.contract_progress(),int(Rules.CONTRACT_GOALS[run.contract])),Rules.CONTRACT_GOALS[run.contract]]
+	if run.dungeon:
+		var relic_names: Array[String] = []
+		for r in run.relics:
+			relic_names.append(_relic_text(int(r)).get_slice("\n",0))
+		contract_label.text += "\n" + say("FLOOR %d/%d","ETAGE %d/%d") % [run.region+1,run.expedition_length] + (" • " + ", ".join(relic_names) if not relic_names.is_empty() else "")
 	if run.mutator>=0:
 		contract_label.text += "\n☢ " + [say("POWDER KEG","PULVERFASS"),say("STORM CELLS","GEWITTERZELLEN"),say("GIANTS","GIGANTEN"),say("FRENZY","RASEREI")][clampi(run.mutator,0,3)]
 	if run.blitz_kind>=0:

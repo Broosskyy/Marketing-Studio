@@ -1634,6 +1634,37 @@ func _run() -> void:
 	for b in game.menu_navigation_buttons:
 		nav_names.append(b.text)
 	check(not " ".join(nav_names).contains("MISSION"), "Missions live in the reward center, not as a separate menu button")
+	# Saves from before the dungeon / weekly boss update load with empty new records and keep everything else.
+	var old_store = load("res://core/progress_store.gd")
+	var old_had: bool = FileAccess.file_exists(old_store.PATH)
+	var old_text: String = FileAccess.get_file_as_string(old_store.PATH) if old_had else ""
+	var old_backup_had: bool = FileAccess.file_exists(old_store.BACKUP)
+	var old_backup_text: String = FileAccess.get_file_as_string(old_store.BACKUP) if old_backup_had else ""
+	var legacy_save: Dictionary = old_store.defaults()
+	legacy_save.coins = 123456
+	legacy_save.eater_wins = 9
+	legacy_save.hero.scrap = 77
+	for new_key in ["weekly_boss","eater_dungeon_best","eater_dungeon_wins","eater_dungeon_floors","ui_size","music_volume","sound_volume"]:
+		legacy_save.erase(new_key)
+	var legacy_file := FileAccess.open(old_store.PATH,FileAccess.WRITE)
+	legacy_file.store_string(JSON.stringify(legacy_save))
+	legacy_file.close()
+	var loaded_legacy: Dictionary = old_store.load_state()
+	check(int(loaded_legacy.coins)==123456 and int(loaded_legacy.eater_wins)==9 and int(loaded_legacy.hero.scrap)==77, "Old save keeps coins, wins and scrap after the update")
+	check(int(loaded_legacy.weekly_boss.week)==-1 and int(loaded_legacy.weekly_boss.tiers)==0 and int(loaded_legacy.eater_dungeon_floors)==0, "Old save gets empty dungeon and weekly boss records")
+	check(old_store.save_state(loaded_legacy) and int(old_store.load_state().coins)==123456, "Updated old save saves and loads again")
+	if old_had:
+		var restore_file := FileAccess.open(old_store.PATH,FileAccess.WRITE)
+		restore_file.store_string(old_text)
+		restore_file.close()
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(old_store.PATH))
+	if old_backup_had:
+		var restore_backup := FileAccess.open(old_store.BACKUP,FileAccess.WRITE)
+		restore_backup.store_string(old_backup_text)
+		restore_backup.close()
+	elif FileAccess.file_exists(old_store.BACKUP):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(old_store.BACKUP))
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
