@@ -398,6 +398,8 @@ func _refresh_hero() -> void:
 	var skins := GridContainer.new()
 	skins.columns = 4 if size.x>=900 else 2
 	profile.add_child(skins)
+	# Skin choice only once there is a choice (more than the original skin unlocked).
+	skins.visible = int(data.destroyer_pass.skin_mask)>1
 	for index in range(4):
 		var skin := _button(SKIN_NAMES[index], _equip_skin.bind(index))
 		skin.custom_minimum_size.y = 54

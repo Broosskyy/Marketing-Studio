@@ -187,6 +187,7 @@ const GERMAN = {
 	"Shop": "Shop",
 	"NEXT: defeat the Iron Colossus in the Scrapyard": "NÄCHSTES ZIEL: Besiege den Eisenkoloss im Schrottplatz",
 	"NEW: %s unlocked!": "NEU: %s freigeschaltet!",
+	"NEW: %s": "NEU FREIGESCHALTET: %s",
 	"NEXT: %d more wins unlock %s": "NÄCHSTES ZIEL: %d weitere Siege schalten %s frei",
 	"NEXT: one more win unlocks %s": "NÄCHSTES ZIEL: Noch ein Sieg schaltet %s frei",
 	"Reactor Complex": "Reaktorkomplex",

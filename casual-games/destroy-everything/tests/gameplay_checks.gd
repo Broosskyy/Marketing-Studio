@@ -1821,7 +1821,10 @@ func _run() -> void:
 	game.login_prompted = false
 	check(not game._login_prompt_due(), "No login popup before the first World Eater run")
 	game.data.eater_career.runs = 1
-	check(game._login_prompt_due(), "Login calendar is offered after the first run")
+	game.data.eater_wins = 1
+	check(not game._login_prompt_due(), "No login popup right after the first win (too many popups for new players)")
+	game.data.eater_wins = 2
+	check(game._login_prompt_due(), "Login calendar is offered once the player has two wins")
 	game.login_prompted = true
 	check(not game._login_prompt_due(), "Login calendar pops up at most once per session")
 	# Expedition rewards scale with progress: an early loss pays like one region, a win the full cap.

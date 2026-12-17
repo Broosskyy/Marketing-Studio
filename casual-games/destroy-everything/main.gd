@@ -741,7 +741,8 @@ func _show_menu() -> void:
 func _login_prompt_due() -> bool:
 	var career: Variant = data.get("eater_career",{})
 	var runs := int((career as Dictionary).get("runs",0)) if career is Dictionary else 0
-	return not login_prompted and runs>0 and Login.available(data.get("login",{}),_day())
+	# The calendar pops up by itself only after two wins (days never expire, nothing is lost before).
+	return not login_prompted and runs>0 and Unlocks.wins(data)>=2 and Login.available(data.get("login",{}),_day())
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

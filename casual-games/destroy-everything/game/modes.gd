@@ -89,9 +89,12 @@ func _settle_eater() -> void:
 		message += (" • +%d Truhen" if data.language == "de" else " • +%d chests") % (2 if reward.bonus_chest else 1)
 	if int(reward.crystals)>0 or int(reward.scrap)>0:
 		message += "\n" + tr("+%d crystals • +%d scrap") % [reward.crystals,reward.scrap]
+	var unlocked_names: Array[String] = []
 	for id in Unlocks.open_ids(data):
 		if not open_before.has(id):
-			message += "\n" + tr("NEW: %s unlocked!") % tr(Unlocks.display_name(id))
+			unlocked_names.append(tr(Unlocks.display_name(id)))
+	if not unlocked_names.is_empty():
+		message += "\n" + tr("NEW: %s") % ", ".join(unlocked_names)
 	if reward.has("weekly_tiers"):
 		for tier in reward.weekly_tiers:
 			message += "\n" + tr("Weekly boss reward %d/3 unlocked!") % (int(tier)+1)
@@ -118,7 +121,11 @@ func _settle_eater() -> void:
 	eater_view.daily_day = int(data.eater_daily_day)
 	eater_view.set_career(data.eater_career)
 	if not reward.medals.is_empty():
-		message += "\n"+ ("%d Medaillen • +%d Bonusmünzen" if data.language=="de" else "%d medals • +%d bonus coins") % [reward.medals.size(),reward.mastery_coins]
+		var medal_count: int = reward.medals.size()
+		if data.language=="de":
+			message += "\n"+ ("1 Medaille • +%d Bonusmünzen" % reward.mastery_coins if medal_count==1 else "%d Medaillen • +%d Bonusmünzen" % [medal_count,reward.mastery_coins])
+		else:
+			message += "\n"+ ("1 medal • +%d bonus coins" % reward.mastery_coins if medal_count==1 else "%d medals • +%d bonus coins" % [medal_count,reward.mastery_coins])
 	for id in reward.unlocks:
 		message += "\n"+("Freigeschaltet: "+Career.KIT_NAMES_DE[id] if data.language=="de" else "Unlocked: "+Career.KIT_NAMES[id])
 	eater_view.report(message,int(data.eater_best),int(data.eater_wins),reward)
