@@ -159,6 +159,9 @@ const Unlocks = preload("res://core/unlocks.gd")
 var survival_best := 0
 var survival_wins := 0
 var survival_boss_best := 0
+var defense_best := 0
+var defense_wins := 0
+var defense_wave_best := 0
 var choice_heading: Label
 var reactor_art: Texture2D
 var harbor_art: Texture2D
@@ -259,6 +262,7 @@ func _ready() -> void:
 	region_picker.add_item("Boss Hunt • 5 bosses")
 	region_picker.add_item("Dungeon • 5 floors")
 	region_picker.add_item("Weekly Boss")
+	region_picker.add_item("Defense • 5 waves")
 	region_picker.item_selected.connect(_preview_region)
 	# Tapping the picker opens the illustrated mode sheet instead of a plain list.
 	region_picker.get_popup().about_to_popup.connect(_open_mode_sheet)
@@ -763,15 +767,32 @@ func _build_harbor_art() -> void:
 		var source := '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><g stroke="#263641" stroke-width="5" stroke-linejoin="round"><path d="M20 88 126 27 236 84V184L126 241 20 183Z" fill="#344c58"/><path d="M20 88 126 145 236 84 126 27Z" fill="%s"/><path d="M126 145V241M36 103V178M57 114V189M78 126V201M99 137V212M146 144V218M168 132V207M190 120V196M212 108V184" stroke="#73919a" fill="none"/><path d="M20 88 126 145 236 84" fill="none" stroke="#d4d7be"/><path d="M62 64 126 101 194 64" fill="none" stroke="#ede2bf" stroke-width="4"/></g></svg>' % accent
 		harbor_buildings.append(Art.texture(source))
 
+func _mode_headline(index: int) -> String:
+	match index:
+		3: return say("Adventure • 4 stages","Abenteuer • 4 Etappen")
+		6: return say("Grand Expedition • 5 arenas","Großexpedition • 5 Arenen")
+		7: return say("180 seconds • survive the waves","180 Sekunden • überlebe die Wellen")
+		8: return say("Endless • grow forever","Endlos • wachse für immer")
+		9: return say("Daily Endless • today's map","Täglich Endlos • heutige Karte")
+		10: return say("Boss Hunt • 5 bosses","Bossjagd • 5 Bosse")
+		11: return say("Dungeon • 5 floors","Dungeon • 5 Etagen")
+		12: return say("120 seconds • weekly boss","120 Sekunden • Wochenboss")
+		13: return say("5 waves • defend the core","5 Wellen • verteidige den Kern")
+	return say("90 seconds • defeat the arena boss","90 Sekunden • besiege den Arena-Boss")
+
 func _selected_region(index: int) -> int:
-	return -1 if index in [3,6,7,8,9,10,11,12] else index-1 if index>=4 else index
+	return -1 if index in [3,6,7,8,9,10,11,12,13] else index-1 if index>=4 else index
 
 func _preview_region(index: int) -> void:
 	if run.running:
 		return
 	_hide_result_card()
 	_refresh_expert()
-	run.start(123,maxi(0,_selected_region(index)))
+	status.text = _mode_headline(index)
+	if index==13:
+		run.start_defense(123)
+	else:
+		run.start(123,maxi(0,_selected_region(index)))
 	run.running = false
 	run.settled = true
 	_reset_scene_fx()
@@ -804,6 +825,9 @@ func _preview_region(index: int) -> void:
 	elif index==8:
 		contract_label.text = say("Endless: boss after boss, every sector bigger. You keep growing. Extract any time after a boss.","Endlos: Boss für Boss, jeder Sektor größer. Du wächst immer weiter. Nach jedem Boss extrahieren.")
 		stats.text = say("BEST SECTOR %d • BEST SCORE %d","BESTER SEKTOR %d • REKORD %d") % [endless_best,endless_score]
+	elif index==13:
+		contract_label.text = say("Defense: protect the reactor core from 5 waves. Kills give parts, stand on a pad to build or upgrade a turret.","Verteidigung: Schütze den Reaktorkern vor 5 Wellen. Besiegte Gegner geben Teile, stell dich auf ein Feld, um ein Geschütz zu bauen oder zu verbessern.")
+		stats.text = say("BEST %d • WINS %d • BEST WAVE %d/5","REKORD %d • SIEGE %d • BESTE WELLE %d/5") % [defense_best,defense_wins,defense_wave_best]
 	elif index==7:
 		contract_label.text = say("Survival: last 180 s and defeat all three bosses. Supply drops every 30 s.","Überleben: 180 s durchhalten und drei Bosse besiegen. Nachschub alle 30 s.")
 		stats.text = say("BEST %d • WINS %d • BOSSES %d/3","REKORD %d • SIEGE %d • BOSSE %d/3") % [survival_best,survival_wins,survival_boss_best]
@@ -992,10 +1016,14 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	region_picker.set_item_text(7,say("Survival • 180s","Überleben • 180s"))
 	region_picker.set_item_text(8,say("ENDLESS • grow forever","ENDLOS • wachse für immer"))
 	region_picker.set_item_text(9,say("DAILY ENDLESS • same map for all","TÄGLICH ENDLOS • gleiche Karte für alle"))
+	region_picker.set_item_text(13,say("Defense • 5 waves","Verteidigung • 5 Wellen"))
 	region_picker.show()
 	loadout_picker.show()
 	_refresh_expert()
-	run.start(123,maxi(0,_selected_region(region_picker.selected)))
+	if region_picker.selected==13:
+		run.start_defense(123)
+	else:
+		run.start(123,maxi(0,_selected_region(region_picker.selected)))
 	run.running = false
 	visuals.clear()
 	debris.clear()
@@ -1014,7 +1042,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	pulse_button.hide()
 	dash_button.hide()
 	overdrive_button.hide()
-	status.text = say("90 seconds • defeat the arena boss","90 Sekunden • besiege den Arena-Boss")
+	status.text = _mode_headline(region_picker.selected)
 	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
 	stats.show()
 	contract_label.text = say("Complete a contract to summon the boss early.","Erfülle den Auftrag, um den Boss frühzeitig zu rufen.")
@@ -1092,6 +1120,8 @@ func _start() -> void:
 		run.start_dungeon(int(Time.get_ticks_usec()))
 	elif region_picker.selected==12:
 		run.start_weekly_boss(this_week())
+	elif region_picker.selected==13:
+		run.start_defense(int(Time.get_ticks_usec()))
 	else:
 		run.start(int(Time.get_ticks_usec()),_selected_region(region_picker.selected))
 	if expert_toggle.button_pressed and not run.weekly_boss:
@@ -1130,7 +1160,7 @@ func _start() -> void:
 	pulse_button.show()
 	dash_button.show()
 	overdrive_button.show()
-	feedback.text = say("Hold a station for 2s without enemies nearby.","Station 2s halten, ohne Gegner in der Nähe.")
+	feedback.text = say("Stand on a pad to build a turret. Kills give parts.","Stell dich auf ein Feld, um ein Geschütz zu bauen. Besiegte Gegner geben Teile.") if run.defense else say("Hold a station for 2s without enemies nearby.","Station 2s halten, ohne Gegner in der Nähe.")
 	set_process(true)
 	_refresh()
 
@@ -1228,6 +1258,12 @@ func _process(delta: float) -> void:
 			feedback.text = say("POWER SURGE • +50% damage for 10s","ENERGIESCHUB • 10 s lang +50% Schaden")
 		elif e.get("fx","")=="second_wind":
 			feedback.text = say("SECOND WIND • +35 HP","ZWEITER ATEM • +35 LP")
+		elif e.get("fx","")=="defense_wave":
+			feedback.text = say("WAVE %d/5 INCOMING","WELLE %d/5 KOMMT") % run.defense_wave
+		elif e.get("fx","")=="turret_built":
+			feedback.text = say("TURRET READY","GESCHÜTZ BEREIT")
+		elif e.get("fx","")=="core_hit":
+			feedback.text = say("THE CORE IS HIT!","DER KERN WIRD GETROFFEN!")
 		elif e.get("fx","")=="blitz_start":
 			feedback.text = say("BLITZ CHALLENGE • bonus for a quick goal","BLITZ-HERAUSFORDERUNG • Bonus für ein schnelles Ziel")
 			_tip(TIP_BLITZ)
@@ -1458,6 +1494,14 @@ func _refresh() -> void:
 	if run.survival:
 		status.text = say("WAVE %d/6 • ","WELLE %d/6 • ") % run.survival_wave+status.text
 		stats.text = say("BOSSES %d/3   %s","BOSSE %d/3   %s") % [run.survival_bosses,stats.text]
+	if run.defense:
+		status.text = say("WAVE %d/5 • ","WELLE %d/5 • ") % maxi(1,run.defense_wave)+status.text
+		contract_label.text = say("CORE %d%% • PARTS %d • ENEMIES %d","KERN %d%% • TEILE %d • GEGNER %d") % [ceili(run.defense_core_hp),run.defense_parts,run.defense_enemies_left()]
+		if run.defense_focus>=0:
+			var pad_level := int(run.defense_pads[run.defense_focus].level)
+			var pad_cost := run.defense_pad_cost(run.defense_focus)
+			var verb := say("BUILD","BAUEN") if pad_level==0 else say("UPGRADE","VERBESSERN")
+			contract_label.text += "\n" + ((say("%s: %d parts","%s: %d Teile") % [verb,pad_cost]) if run.defense_parts>=pad_cost else say("%s: need %d parts (have %d)","%s: %d Teile nötig (hast %d)") % [verb,pad_cost,run.defense_parts])
 	if run.expedition:
 		status.text = (say("SECTOR %d   ","SEKTOR %d   ") % (run.endless_depth+1) if run.endless else say("SECTOR %d/%d • ","SEKTOR %d/%d • ") % [run.stage()+1,run.expedition_length])+status.text
 	if run.event_left>0:
@@ -1707,7 +1751,7 @@ func _finish() -> void:
 	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
 	workshop_button.show()
 	_apply_newcomer()
-	status.text = say("WEEKLY BOSS DEFEATED!","WOCHENBOSS BESIEGT!") if run.weekly_boss and run.won else say("WEEKLY BOSS: %d%% DAMAGE","WOCHENBOSS: %d%% SCHADEN") % roundi(100.0*run.weekly_fraction()) if run.weekly_boss else say("DUNGEON CLEARED!","DUNGEON GESCHAFFT!") if run.dungeon and run.won else say("SURVIVAL COMPLETE!","ÜBERLEBEN GESCHAFFT!") if run.survival and run.won else say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
+	status.text = say("WEEKLY BOSS DEFEATED!","WOCHENBOSS BESIEGT!") if run.weekly_boss and run.won else say("WEEKLY BOSS: %d%% DAMAGE","WOCHENBOSS: %d%% SCHADEN") % roundi(100.0*run.weekly_fraction()) if run.weekly_boss else say("DUNGEON CLEARED!","DUNGEON GESCHAFFT!") if run.dungeon and run.won else say("SURVIVAL COMPLETE!","ÜBERLEBEN GESCHAFFT!") if run.survival and run.won else say("CORE DEFENDED!","KERN VERTEIDIGT!") if run.defense and run.won else say("CORE DESTROYED","KERN ZERSTÖRT") if run.defense and run.defense_core_hp<=0.0 else say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
 	if not result_sent:
 		result_sent = true
 		result_image.texture = victory_art if run.won or run.extracted else defeat_art
@@ -1730,6 +1774,11 @@ func _finish() -> void:
 func _result_reason() -> String:
 	if run.weekly_boss:
 		return say("Damage counts for this week's reward tiers. Better gear = more damage.","Schaden zählt für die Wochenstufen. Bessere Ausrüstung = mehr Schaden.")
+	if run.defense and not run.won:
+		if run.defense_core_hp<=0.0:
+			return say("The core fell in wave %d. Tip: build turrets early and upgrade the ones facing the most enemies.","Der Kern fiel in Welle %d. Tipp: Früh Geschütze bauen und die an der Hauptseite verbessern.") % maxi(1,run.defense_wave)
+		if run.hp<=0.0:
+			return say("Destroyed! Let the turrets fight and dash out of crowds.","Zerstört! Lass die Geschütze kämpfen und sprinte aus Gedränge heraus.")
 	if run.won or run.extracted:
 		return say("Next: try Expert, another arena or the Dungeon.","Weiter: Experte, eine andere Arena oder den Dungeon probieren.")
 	if run.hp<=0.0:
@@ -1829,7 +1878,7 @@ func _fill_result_chips(reward: Dictionary) -> void:
 		result_chips.add_child(chain_chip)
 
 # Mode sheet: big illustrated cards, grouped. region_picker stays the single source of the choice.
-const MODE_GROUPS := [[0,1,2,4,5],[12,11,8,9,10,7,3,6]]
+const MODE_GROUPS := [[0,1,2,4,5],[13,12,11,8,9,10,7,3,6]]
 
 func _mode_info(index: int) -> Array:
 	match index:
@@ -1840,6 +1889,7 @@ func _mode_info(index: int) -> Array:
 		4: return [frost_warden_art,say("Frost Foundry","Frostgießerei"),say("Boss: Frost Warden","Boss: Frostwächter")]
 		5: return [magma_boss_art,say("Magma Forge","Magmaschmiede"),say("Boss: Magma Titan","Boss: Magmatitan")]
 		6: return [form_art[2] if form_art.size()>2 else player_art,say("Grand Expedition","Großexpedition"),say("5 arenas • best %d","5 Arenen • Rekord %d") % grand_best]
+		13: return [AtlasSkin.art("reactor_core",reactor_art),say("Defense","Verteidigung"),say("Tower defense • 5 waves • best wave %d/5","Tower Defense • 5 Wellen • beste Welle %d/5") % defense_wave_best]
 		7: return [guard_art,say("Survival","Überleben"),say("180 s of waves • best %d","180 s Wellen • Rekord %d") % survival_best]
 		8: return [overlord_art if overlord_art!=null else boss_art,say("Endless","Endlos"),say("Grow forever • best sector %d","Wachse ewig • bester Sektor %d") % endless_best]
 		10: return [magma_boss_art,say("Boss Hunt","Bossjagd"),say("5 bosses back to back • best %d","5 Bosse am Stück • Rekord %d") % hunt_best]
@@ -2060,6 +2110,35 @@ func _draw_stations() -> void:
 		field.draw_string_outline(font,at+Vector2(-66,Rules.STATION_RADIUS+17),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,4,Color("#12202a"))
 		field.draw_string(font,at+Vector2(-66,Rules.STATION_RADIUS+17),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,active_color)
 
+func _draw_defense() -> void:
+	var font := ThemeDB.fallback_font
+	var core_color := Color("#5fd4ff") if run.defense_core_hp>35.0 else Color("#ff6f5e")
+	_light(run.defense_core,Rules.DEFENSE_CORE_RADIUS*4.0,core_color)
+	field.draw_circle(run.defense_core,Rules.DEFENSE_CORE_RADIUS+18.0,Color(core_color,0.14))
+	field.draw_arc(run.defense_core,Rules.DEFENSE_CORE_RADIUS+18.0,-PI*0.5,-PI*0.5+TAU*run.defense_core_hp/Rules.DEFENSE_CORE_HP,48,core_color,7,true)
+	_sprite(AtlasSkin.art("reactor_core",reactor_art),run.defense_core,Rules.DEFENSE_CORE_RADIUS*1.6)
+	for i in range(run.defense_pads.size()):
+		var pad: Dictionary = run.defense_pads[i]
+		var at: Vector2 = pad.p
+		var level := int(pad.level)
+		var focus := run.defense_focus==i
+		var cost := run.defense_pad_cost(i)
+		var affordable := level<Rules.DEFENSE_COSTS.size() and run.defense_parts>=cost
+		var color := Color("#ffd24d") if affordable else Color("#62d28a") if level>0 else Color("#7d8fa8")
+		if level>0 and (focus or not run.running):
+			field.draw_arc(at,run.defense_turret_range(level),0,TAU,64,Color(color,0.28),2,true)
+		field.draw_circle(at,Rules.DEFENSE_PAD_RADIUS,Color(color,0.14))
+		field.draw_arc(at,Rules.DEFENSE_PAD_RADIUS,0,TAU,40,Color(color,0.9),4 if affordable else 3,true)
+		if focus and float(pad.progress)>0.0:
+			field.draw_arc(at,Rules.DEFENSE_PAD_RADIUS+8,-PI*0.5,-PI*0.5+TAU*float(pad.progress)/Rules.DEFENSE_BUILD_TIME,40,Color("#ffffff"),6,true)
+		if level>0:
+			_sprite(AtlasSkin.art("beam_emitter",reactor_art),at,44.0+8.0*float(level))
+			for star in range(level):
+				field.draw_circle(at+Vector2(-14.0+14.0*float(star),-Rules.DEFENSE_PAD_RADIUS+10.0),5.0,Color("#ffd24d"))
+		var caption := say("MAX","MAX") if level>=Rules.DEFENSE_COSTS.size() else ("%s %d" % [say("BUILD","BAUEN") if level==0 else "Lv%d»%d" % [level,level+1],cost])
+		field.draw_string_outline(font,at+Vector2(-66,Rules.DEFENSE_PAD_RADIUS+18),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,4,Color("#12202a"))
+		field.draw_string(font,at+Vector2(-66,Rules.DEFENSE_PAD_RADIUS+18),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,color)
+
 func _elite_name(subtype: int) -> String:
 	return [say("RAMMER","RAMMBOT"),say("BARRAGE","SALVENBOT"),say("BULWARK","BASTION")][clampi(subtype,0,2)]
 
@@ -2157,6 +2236,8 @@ func _draw_field() -> void:
 				field.draw_rect(Rect2(x,y-4,38,8),Color("#e0aa63"))
 	_draw_floor_detail()
 	_draw_stations()
+	if run.defense:
+		_draw_defense()
 	for unit in run.actors:
 		if bool(unit.get("elite",false)) and float(unit.hp)>0.0:
 			_draw_elite_warning(unit)
@@ -2530,6 +2611,17 @@ func _draw_objective_arrow() -> void:
 			target = actor.p
 			found = true
 			color = Color("#ff8e69") if int(actor.kind)==2 else Color("#ffdd73")
+	if not found and run.defense:
+		for i in range(run.defense_pads.size()):
+			var pad: Dictionary = run.defense_pads[i]
+			if int(pad.level)>=Rules.DEFENSE_COSTS.size() or run.defense_parts<run.defense_pad_cost(i):
+				continue
+			var distance := run.pos.distance_squared_to(pad.p)
+			if distance<best_distance:
+				best_distance = distance
+				target = pad.p
+				found = true
+				color = Color("#ffd24d")
 	if not found and run.elapsed>=6.0:
 		for station in run.stations:
 			if bool(station.used):

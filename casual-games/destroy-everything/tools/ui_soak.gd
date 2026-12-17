@@ -6,7 +6,7 @@ const Bot = preload("res://tools/balance_bot.gd")
 var game
 var bot
 var n := 0
-var modes := [0,1,2,4,5,3,6,7,8,9,10,11,12]
+var modes := [0,1,2,4,5,3,6,7,8,9,10,11,12,13]
 var mode_i := 0
 var round := 0
 var rounds := 1

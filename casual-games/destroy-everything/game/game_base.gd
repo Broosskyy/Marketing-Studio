@@ -501,7 +501,9 @@ func _build_record_cards(profile: Dictionary, german: bool) -> void:
 		[pick.call("Endless best sector","Endlos bester Sektor"),str(data.eater_endless_best)],
 		[pick.call("Boss Hunt wins","Bossjagd-Siege"),str(data.eater_hunt_wins)],
 		[pick.call("Grand Expedition wins","Großexpedition-Siege"),str(data.eater_grand_wins)],
-		[pick.call("Survival wins","Überleben-Siege"),str(data.survival_wins)]]))
+		[pick.call("Survival wins","Überleben-Siege"),str(data.survival_wins)],
+		[pick.call("Defense wins","Verteidigung-Siege"),str(data.get("defense_wins",0))],
+		[pick.call("Defense best wave","Verteidigung beste Welle"),"%d/5" % int(data.get("defense_wave_best",0))]]))
 	records_cards.add_child(_record_card(pick.call("STARTING KITS","STARTKITS"),Color("#bd91ed"),[
 		[pick.call("Kits played","Kits gespielt"),"%d/7" % Career.kit_count(profile,"kit_runs")],
 		[pick.call("Kits with a win","Kits mit Sieg"),"%d/7" % Career.kit_count(profile,"kit_wins")]]))

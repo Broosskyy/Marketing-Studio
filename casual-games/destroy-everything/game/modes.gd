@@ -60,6 +60,9 @@ func _open_eater() -> void:
 	eater_view.survival_best = int(data.survival_best)
 	eater_view.survival_wins = int(data.survival_wins)
 	eater_view.survival_boss_best = int(data.survival_boss_best)
+	eater_view.defense_best = int(data.get("defense_best",0))
+	eater_view.defense_wins = int(data.get("defense_wins",0))
+	eater_view.defense_wave_best = int(data.get("defense_wave_best",0))
 	eater_view.endless_best = int(data.eater_endless_best)
 	eater_view.endless_score = int(data.eater_endless_score)
 	eater_view.daily_best = int(data.eater_daily_best)
@@ -97,7 +100,12 @@ func _settle_eater() -> void:
 		if not open_before.has(id):
 			unlocked_names.append(tr(Unlocks.display_name(id)))
 	if not unlocked_names.is_empty():
-		message += "\n" + tr("NEW: %s") % ", ".join(unlocked_names)
+		# Keep the result card compact: several modes can open with one win.
+		var shown_names := unlocked_names.slice(0,3)
+		var new_line := ", ".join(shown_names)
+		if unlocked_names.size()>3:
+			new_line += " " + tr("+%d more") % (unlocked_names.size()-3)
+		message += "\n" + tr("NEW: %s") % new_line
 	if reward.has("weekly_tiers"):
 		for tier in reward.weekly_tiers:
 			message += "\n" + tr("Weekly boss reward %d/3 unlocked!") % (int(tier)+1)
@@ -117,6 +125,9 @@ func _settle_eater() -> void:
 	eater_view.survival_best = int(data.survival_best)
 	eater_view.survival_wins = int(data.survival_wins)
 	eater_view.survival_boss_best = int(data.survival_boss_best)
+	eater_view.defense_best = int(data.get("defense_best",0))
+	eater_view.defense_wins = int(data.get("defense_wins",0))
+	eater_view.defense_wave_best = int(data.get("defense_wave_best",0))
 	eater_view.endless_best = int(data.eater_endless_best)
 	eater_view.endless_score = int(data.eater_endless_score)
 	eater_view.daily_best = int(data.eater_daily_best)

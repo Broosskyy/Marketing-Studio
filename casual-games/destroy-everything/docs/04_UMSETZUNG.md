@@ -395,3 +395,14 @@ Beim automatischen Durchspielen gefunden:
 - Nach dem Lauf standen oben noch Auftrag, Blitz und Tresor des beendeten Laufs. Jetzt: Rekord und Siege.
 - Ergebniskarte mit Grund + Tipp: zerstört (Sprint ausweichen, Reparaturen), Zeit ab ohne Boss (Auftrag ruft ihn früher), Zeit ab mit Boss (Rest-% + Ausrüstung verbessern), Wochenboss (Schaden zählt für Stufen), Sieg (Experte/andere Arena/Dungeon).
 - 1155 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 13 Modi ohne Fehler.
+
+## Paket 52 – Neuer Modus „Verteidigung" (Tower Defense)
+- Reaktorkern in der Kartenmitte, 4 Bauplätze rundherum. 5 Wellen aus allen Richtungen laufen auf den Kern zu; die letzte Welle bringt 5 schwere Brecher.
+- Besiegte Gegner geben Teile (1, schwere 2, Brecher 4). Auf einem Bauplatz stehen baut bzw. verbessert ein Geschütz (5 / 8 / 12 Teile, Stufe 1–3, größere Reichweite und mehr Schaden). Geschütze schießen automatisch.
+- Gegner am Kern beschädigen ihn und geben nichts. Sieg: alle 5 Wellen besiegt, Kern steht. Niederlage: Kern zerstört oder Spieler zerstört (keine Wiederbelebung).
+- HUD: Welle x/5, Kern %, Teile, verbleibende Gegner, Bau-/Upgrade-Kosten auf dem Feld; Pfeil zeigt auf den nächsten bezahlbaren Bauplatz.
+- Balance per Bot geprüft (6 Seeds): stillstehen verliert meist, nur kämpfen ohne Geschütze verliert meist, mit Geschützen 6/6 gewonnen.
+- Belohnung wie Überleben, gestaffelt nach gehaltenen Wellen; zählt als Sieg für Freischaltungen. Frei nach 2 Siegen, erste Karte unter „Herausforderungen".
+- Speicherstand: neue Felder defense_best / defense_wins / defense_wave_best mit Standardwert 0; alte Spielstände laden unverändert (getestet).
+- Nebenbei: Vorschau-Kopfzeile pro Modus (vorher stand bei Überleben/Dungeon usw. „90 Sekunden • Arena-Boss"); „NEU FREIGESCHALTET" zeigt höchstens 3 Namen + „+N weitere" (Ergebniskarte lief auf dem Tablet über).
+- 1170 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 14 Modi ohne Fehler (Verteidigung im echten Bildschirm gewonnen).

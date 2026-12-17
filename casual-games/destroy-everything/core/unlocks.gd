@@ -3,8 +3,8 @@ extends RefCounted
 # opens more. Anything a save already has progress in stays open, so no existing player loses access.
 
 # World Eater mode index -> wins needed (indices as in the World Eater mode picker).
-const MODE_WINS := {0:0, 1:1, 2:2, 4:3, 5:4, 7:2, 12:2, 3:3, 8:3, 9:3, 11:4, 10:5, 6:5}
-const MODE_NAMES := {1:"Reactor Complex", 2:"Cargo Harbor", 4:"Frost Foundry", 5:"Magma Forge", 7:"Survival", 12:"Weekly Boss", 3:"Adventure", 8:"Endless", 9:"Daily Endless", 11:"Dungeon", 10:"Boss Hunt", 6:"Grand Expedition"}
+const MODE_WINS := {0:0, 1:1, 2:2, 4:3, 5:4, 7:2, 13:2, 12:2, 3:3, 8:3, 9:3, 11:4, 10:5, 6:5}
+const MODE_NAMES := {1:"Reactor Complex", 2:"Cargo Harbor", 4:"Frost Foundry", 5:"Magma Forge", 7:"Survival", 13:"Defense", 12:"Weekly Boss", 3:"Adventure", 8:"Endless", 9:"Daily Endless", 11:"Dungeon", 10:"Boss Hunt", 6:"Grand Expedition"}
 # Menu features: [counter, amount]. Counter "runs" = World Eater runs played, "wins" = World Eater wins.
 const FEATURES := {
 	"hero": ["runs",1], "rewards": ["runs",1], "workshop": ["runs",1],
@@ -13,7 +13,7 @@ const FEATURES := {
 const FEATURE_NAMES := {"hero":"Hero", "rewards":"Rewards", "workshop":"Workshop", "shop":"Shop", "pass":"Destroyer Pass", "kits":"Starting kits", "minigames":"Classic, Destroyer Rush and Boss Rush", "collection":"Collection", "records":"Records"}
 
 static func wins(data: Dictionary) -> int:
-	return int(data.get("eater_wins",0))+int(data.get("survival_wins",0))
+	return int(data.get("eater_wins",0))+int(data.get("survival_wins",0))+int(data.get("defense_wins",0))
 
 static func runs(data: Dictionary) -> int:
 	var career: Variant = data.get("eater_career",{})
@@ -37,6 +37,7 @@ static func _mode_has_progress(data: Dictionary, index: int) -> bool:
 		3: return int(data.get("eater_expedition_best",0))>0
 		6: return int(data.get("eater_grand_best",0))>0
 		7: return int(data.get("survival_best",0))>0
+		13: return int(data.get("defense_best",0))>0
 		8,9: return int(data.get("eater_endless_best",0))>0
 		10: return int(data.get("eater_hunt_best",0))>0
 		11: return int(data.get("eater_dungeon_floors",0))>0

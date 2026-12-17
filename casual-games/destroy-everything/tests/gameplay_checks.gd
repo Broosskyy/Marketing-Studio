@@ -743,7 +743,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==13, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==14, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -931,7 +931,7 @@ func _run() -> void:
 	check(not game.eater_view.region_picker.fit_to_longest_item and not game.eater_view.loadout_picker.fit_to_longest_item, "World Eater pickers do not grow to their longest item (no overflow on narrow phones)")
 	var view_cards = game.eater_view
 	view_cards._open_mode_sheet()
-	check(view_cards.mode_sheet.visible and view_cards.mode_cards.size()==13, "Mode sheet opens with a card for all 13 modes")
+	check(view_cards.mode_sheet.visible and view_cards.mode_cards.size()==14, "Mode sheet opens with a card for all 14 modes")
 	view_cards._pick_mode(8)
 	check(view_cards.region_picker.selected==8 and not view_cards.mode_sheet.visible, "Picking a mode card selects it and closes the sheet")
 	view_cards._pick_mode(0)
@@ -1824,6 +1824,102 @@ func _run() -> void:
 	check(reason_view._result_reason().length()>10, "Win shows a next step")
 	reason_view.run.won = false
 	reason_view.run.cancel()
+	# Defense (tower defense): core, pads, waves, parts, turrets, settle and save.
+	var td_rules = load("res://core/world_eater.gd")
+	var td = td_rules.new()
+	td.start_defense(77)
+	var td_props := 0
+	for a in td.actors:
+		if int(a.kind)==0:
+			td_props += 1
+	check(td.defense and td.defense_pads.size()==4 and td.stations.is_empty() and td.defense_parts==td_rules.DEFENSE_START_PARTS and is_equal_approx(td.time_limit(),td_rules.DEFENSE_LIMIT) and td.defense_core==td.map_size*0.5 and td_props<=td_rules.DEFENSE_MAX_PROPS+4, "Defense starts with a core, 4 empty pads, start parts and thinned props")
+	var td_w1: Array[int] = td_rules.defense_wave_units(1)
+	var td_w5: Array[int] = td_rules.defense_wave_units(5)
+	check(td_w1.size()==12 and not td_w1.has(4) and td_w5.count(4)==5 and td_w5.has(2) and td_w5.has(7), "Defense waves grow and the last one brings brutes")
+	td.running = true
+	td.pos = td.defense_pads[0].p
+	for i in range(24):
+		td.tick(0.05,Vector2.ZERO)
+	check(int(td.defense_pads[0].level)==1 and td.defense_parts==0 and td.defense_focus==0, "Standing on a pad with enough parts builds a turret")
+	for i in range(24):
+		td.tick(0.05,Vector2.ZERO)
+	check(int(td.defense_pads[0].level)==1, "No upgrade without enough parts")
+	td.actors = td.actors.filter(func(a): return int(a.kind)!=1)
+	td.pos = td.defense_core+Vector2(0,400)
+	td._defense_spawn(0)
+	var td_enemy: Dictionary = td.actors[-1]
+	td_enemy.p = Vector2(td.defense_pads[0].p)+Vector2(-120,0)
+	var td_hp_before := float(td_enemy.hp)
+	td.defense_pads[0].cd = 0.0
+	td.tick(0.05,Vector2.ZERO)
+	check(bool(td_enemy.get("td",false)) and float(td_enemy.hp)<td_hp_before and td.defense_turret_shots>=1, "A turret shoots invaders in range")
+	var td_parts_before: int = td.defense_parts
+	td_enemy.hp = 0.0
+	td.tick(0.05,Vector2.ZERO)
+	check(td.defense_parts==td_parts_before+1 and not td.actors.has(td_enemy), "Defeated invaders pay one part")
+	td._defense_spawn(2)
+	var td_heavy: Dictionary = td.actors[-1]
+	td_heavy.p = td.defense_core+Vector2(10,0)
+	var td_parts_mid: int = td.defense_parts
+	td.tick(0.05,Vector2.ZERO)
+	check(is_equal_approx(td.defense_core_hp,td_rules.DEFENSE_CORE_HP-14.0) and td.defense_leaks==1 and td.defense_parts==td_parts_mid and not td.actors.has(td_heavy), "Invaders that reach the core damage it and pay nothing")
+	td.defense_core_hp = 0.0
+	td.tick(0.05,Vector2.ZERO)
+	check(not td.running and not td.won, "Defense is lost when the core falls")
+	var td_save: Dictionary = game.Store.defaults()
+	var td_coins: int = int(td_save.coins)
+	var td_lost: Dictionary = td.settle(td_save)
+	check(not td_lost.is_empty() and int(td_save.coins)>td_coins and int(td_save.defense_wins)==0 and int(td_save.defense_best)==td.score and int(td_save.defense_wave_best)==td.defense_waves_held(), "Lost defense still pays and records the best wave")
+	var td_bot = td_rules.new()
+	td_bot.start_defense(5)
+	td_bot.running = true
+	var td_steps := 0
+	while td_bot.running and td_steps<4000:
+		var td_dir := Vector2.ZERO
+		var td_goal := Vector2.INF
+		for i in range(td_bot.defense_pads.size()):
+			if int(td_bot.defense_pads[i].level)<3 and td_bot.defense_parts>=td_bot.defense_pad_cost(i):
+				td_goal = td_bot.defense_pads[i].p
+				break
+		if td_goal==Vector2.INF:
+			var td_near := INF
+			for a in td_bot.actors:
+				if bool(a.get("td",false)) and Vector2(a.p).distance_to(td_bot.defense_core)<td_near:
+					td_near = Vector2(a.p).distance_to(td_bot.defense_core)
+					td_goal = a.p
+		if td_goal!=Vector2.INF and td_bot.pos.distance_to(td_goal)>20.0:
+			td_dir = (td_goal-td_bot.pos).normalized()
+		if td_bot.choosing:
+			td_bot.choose(0)
+		td_bot.tick(0.05,td_dir)
+		td_steps += 1
+	check(not td_bot.running and td_bot.won and td_bot.defense_wave==5 and td_bot.defense_core_hp>0.0 and td_bot.defense_enemies_left()==0, "A builder bot defends the core through all 5 waves")
+	var td_idle = td_rules.new()
+	td_idle.start_defense(1)
+	td_idle.running = true
+	var td_idle_steps := 0
+	while td_idle.running and td_idle_steps<4000:
+		if td_idle.choosing:
+			td_idle.choose(0)
+		td_idle.tick(0.05,Vector2.ZERO)
+		td_idle_steps += 1
+	check(not td_idle.won and td_idle.defense_core_hp<=0.0, "Without turrets the core falls")
+	var td_win_save: Dictionary = game.Store.defaults()
+	var td_won_reward: Dictionary = td_bot.settle(td_win_save)
+	check(bool(td_won_reward.chest) and int(td_win_save.defense_wins)==1 and int(td_win_save.defense_wave_best)==5 and game.Unlocks.wins(td_win_save)==1 and game.Unlocks.mode_unlocked(td_win_save,13), "Defense win counts as a win and is saved")
+	var td_new: Dictionary = game.Store.defaults()
+	check(not game.Unlocks.mode_unlocked(td_new,13) and game.Unlocks.mode_requirement(13)==2 and int(td_new.defense_best)==0 and int(td_new.defense_wave_best)==0, "Defense unlocks after 2 wins, new saves start at zero")
+	var td_old_save := FileAccess.open("user://zz_td_old.json",FileAccess.WRITE)
+	td_old_save.store_string(JSON.stringify({"version":game.Store.SAVE_VERSION,"coins":40,"defense_wave_best":99}))
+	td_old_save.close()
+	var td_loaded: Dictionary = game.Store._read("user://zz_td_old.json")
+	check(int(td_loaded.coins)==40 and int(td_loaded.defense_wave_best)==5 and int(td_loaded.defense_wins)==0, "Old saves load with defense defaults and a clamped wave record")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://zz_td_old.json"))
+	game.eater_view.region_picker.select(13)
+	game.eater_view._preview_region(13)
+	check(game.eater_view.run.defense and game.eater_view._selected_region(13)==-1 and game.eater_view.MODE_GROUPS[1][0]==13 and game.eater_view.status.text==game.eater_view._mode_headline(13) and game.eater_view._mode_headline(13)!=game.eater_view._mode_headline(0) and game.eater_view._mode_headline(7)!=game.eater_view._mode_headline(0), "Defense preview shows the base, its own headline and sits first among challenges")
+	game.eater_view.region_picker.select(0)
+	game.eater_view._preview_region(0)
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
@@ -2887,7 +2983,7 @@ func _run() -> void:
 	survival_model.start(1082)
 	check(not survival_model.survival and survival_model.time_limit()==90.0,"normal arena unchanged")
 	check(game.Store.career_values(survival_save)[21]==3 and game.Store.claim_career(survival_save,21),"survival achievement")
-	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==13 and game.eater_view._selected_region(8)==-1,"survival and endless selectors")
+	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==14 and game.eater_view._selected_region(8)==-1,"survival and endless selectors")
 	var reward_center_save: Dictionary = game.Store.defaults()
 	var day_center := 21000
 	game.Store.daily_sync(reward_center_save,day_center)

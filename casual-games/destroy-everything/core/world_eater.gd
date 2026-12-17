@@ -38,6 +38,31 @@ var adventure_row := 0
 var adventure_col := 0
 const SURVIVAL_LIMIT = 180.0
 const SURVIVAL_BOSS_TIMES = [45.0,90.0,135.0]
+# Defense (tower defense): hold the reactor core in the map centre for five waves. Kills pay parts,
+# parts build and upgrade turrets on four pads around the core.
+const DEFENSE_WAVES := 5
+const DEFENSE_FIRST_WAVE := 3.0
+const DEFENSE_WAVE_GAP := 24.0
+const DEFENSE_LIMIT := 150.0
+const DEFENSE_CORE_HP := 100.0
+const DEFENSE_CORE_RADIUS := 46.0
+const DEFENSE_PAD_RADIUS := 58.0
+const DEFENSE_PAD_OFFSET := 170.0
+const DEFENSE_BUILD_TIME := 0.9
+const DEFENSE_COSTS := [5,8,12]
+const DEFENSE_START_PARTS := 5
+const DEFENSE_MAX_PROPS := 36
+var defense := false
+var defense_core := Vector2.ZERO
+var defense_core_hp := DEFENSE_CORE_HP
+var defense_wave := 0
+var defense_queue: Array[int] = []
+var defense_spawn_cd := 0.0
+var defense_parts := 0
+var defense_pads: Array[Dictionary] = []
+var defense_focus := -1
+var defense_leaks := 0
+var defense_turret_shots := 0
 var survival := false
 var survival_wave := 1
 var survival_bosses := 0
@@ -243,6 +268,16 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	survival = false
 	survival_wave = 1
 	survival_bosses = 0
+	defense = false
+	defense_core_hp = DEFENSE_CORE_HP
+	defense_wave = 0
+	defense_queue.clear()
+	defense_spawn_cd = 0.0
+	defense_parts = 0
+	defense_pads.clear()
+	defense_focus = -1
+	defense_leaks = 0
+	defense_turret_shots = 0
 	expedition = false
 	boss_hunt = false
 	dungeon = false
@@ -479,7 +514,165 @@ func start_survival(seed_value: int) -> void:
 	survival = true
 
 func time_limit() -> float:
-	return WEEKLY_BOSS_LIMIT if weekly_boss else SURVIVAL_LIMIT if survival else LIMIT
+	return WEEKLY_BOSS_LIMIT if weekly_boss else SURVIVAL_LIMIT if survival else DEFENSE_LIMIT if defense else LIMIT
+
+func start_defense(seed_value: int) -> void:
+	start(seed_value,0)
+	defense = true
+	stations.clear()
+	defense_core = map_size*0.5
+	defense_core_hp = DEFENSE_CORE_HP
+	defense_parts = DEFENSE_START_PARTS
+	pos = defense_core+Vector2(0,110)
+	for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(-1,1),Vector2(1,1)]:
+		defense_pads.append({"p":defense_core+corner*DEFENSE_PAD_OFFSET,"level":0,"progress":0.0,"cd":0.0})
+	# Clear the base and thin out props so every wave fits in the actor budget.
+	var props := 0
+	for i in range(actors.size()-1,-1,-1):
+		var a: Dictionary = actors[i]
+		if int(a.kind)!=0:
+			continue
+		if Vector2(a.p).distance_to(defense_core)<DEFENSE_PAD_OFFSET*1.75:
+			actors.remove_at(i)
+			continue
+		props += 1
+		if props>DEFENSE_MAX_PROPS:
+			actors.remove_at(i)
+	# A few starter objects next to the player, outside the core.
+	for i in range(4):
+		add_actor(pos+Vector2(-90.0+60.0*float(i),70.0),14,14,0,i)
+
+static func defense_wave_time(wave_index: int) -> float:
+	return DEFENSE_FIRST_WAVE+float(wave_index)*DEFENSE_WAVE_GAP
+
+# Enemy list of a wave (1-based): 0 grunt, 2 heavy, 7 swarmer, 4 brute.
+static func defense_wave_units(wave: int) -> Array[int]:
+	var units: Array[int] = []
+	var count := 8+4*wave
+	for i in range(count):
+		if wave>=3 and i%5==4:
+			units.append(7)
+		elif wave>=2 and i%3==2:
+			units.append(2)
+		else:
+			units.append(0)
+	if wave>=DEFENSE_WAVES:
+		units.append_array([4,4,4,4,4])
+	return units
+
+func defense_waves_held() -> int:
+	if won:
+		return DEFENSE_WAVES
+	# A wave counts as held once the next one has started (or the run ended after the last one spawned).
+	return maxi(0,defense_wave-1)
+
+func defense_pad_cost(index: int) -> int:
+	if index<0 or index>=defense_pads.size():
+		return 0
+	var level := int(defense_pads[index].level)
+	return int(DEFENSE_COSTS[level]) if level<DEFENSE_COSTS.size() else 0
+
+func defense_turret_range(level: int) -> float:
+	return 230.0+30.0*float(level)
+
+func defense_enemies_left() -> int:
+	var left := defense_queue.size()
+	for a in actors:
+		if bool(a.get("td",false)) and float(a.hp)>0.0:
+			left += 1
+	return left
+
+func _defense_spawn(subtype: int) -> void:
+	var side := rng.randi_range(0,3)
+	var at := Vector2(rng.randf_range(80,map_size.x-80),60) if side==0 else Vector2(rng.randf_range(80,map_size.x-80),map_size.y-60) if side==1 else Vector2(60,rng.randf_range(80,map_size.y-80)) if side==2 else Vector2(map_size.x-60,rng.randf_range(80,map_size.y-80))
+	var scale := 1.0+0.32*float(maxi(0,defense_wave-1))
+	var health := 380.0 if subtype==4 else enemy_health(subtype)*scale
+	var before := actors.size()
+	add_actor(at,36.0 if subtype==4 else enemy_extent(subtype),health,1,subtype)
+	if actors.size()>before:
+		actors[-1].td = true
+
+func _defense_tick(dt: float) -> void:
+	if defense_wave<DEFENSE_WAVES and elapsed>=defense_wave_time(defense_wave):
+		defense_wave += 1
+		defense_queue.append_array(defense_wave_units(defense_wave))
+		defense_spawn_cd = 0.0
+		if defense_wave>1:
+			hp = minf(100.0,hp+10.0)
+		_event(defense_core,140.0,5,Vector2.ZERO,"defense_wave")
+	defense_spawn_cd -= dt
+	if not defense_queue.is_empty() and defense_spawn_cd<=0.0 and actors.size()<MAX_ACTORS-1:
+		_defense_spawn(defense_queue.pop_front())
+		defense_spawn_cd = 0.38
+	# Pads: stand on one to build or upgrade its turret.
+	defense_focus = -1
+	for i in range(defense_pads.size()):
+		var pad: Dictionary = defense_pads[i]
+		var level := int(pad.level)
+		if pos.distance_to(pad.p)<=DEFENSE_PAD_RADIUS and level<DEFENSE_COSTS.size():
+			defense_focus = i
+			var cost := int(DEFENSE_COSTS[level])
+			if defense_parts>=cost:
+				pad.progress = float(pad.progress)+dt
+				if float(pad.progress)+0.00001>=DEFENSE_BUILD_TIME:
+					defense_parts -= cost
+					pad.level = level+1
+					pad.progress = 0.0
+					score += 150*(level+1)
+					_event(pad.p,90.0,5,Vector2.ZERO,"turret_built")
+			else:
+				pad.progress = 0.0
+		else:
+			pad.progress = maxf(0.0,float(pad.progress)-dt*2.0)
+	# Turrets fire at the closest invader in range.
+	for pad in defense_pads:
+		var level := int(pad.level)
+		if level<=0:
+			continue
+		pad.cd = float(pad.cd)-dt
+		if float(pad.cd)>0.0:
+			continue
+		var target: Dictionary = {}
+		var best := defense_turret_range(level)
+		for a in actors:
+			if int(a.kind)!=1 or float(a.hp)<=0.0:
+				continue
+			var d := Vector2(pad.p).distance_to(a.p)
+			if d<best:
+				best = d
+				target = a
+		if target.is_empty():
+			continue
+		var hit := 8.0+9.0*float(level)
+		target.hp = float(target.hp)-hit
+		defense_turret_shots += 1
+		pad.cd = 0.62-0.08*float(level)
+		_event(target.p,hit,7)
+		_event(target.p,24.0,0,pad.p,"turret")
+	if defense_core_hp<=0.0:
+		won = false
+		running = false
+	elif defense_wave>=DEFENSE_WAVES and defense_enemies_left()==0:
+		won = hp>0.0
+		running = false
+
+func _defense_enemy_tick(a: Dictionary, dt: float) -> void:
+	var subtype := int(a.art)
+	a.attack = maxf(0.0,float(a.attack)-dt)
+	var to_player: Vector2 = pos-Vector2(a.p)
+	if to_player.length()<radius+float(a.r) and float(a.attack)<=0.0 and dash_time<=0:
+		hp = maxf(0.0,hp-(13.0 if subtype in [2,4] else 5.0 if subtype==7 else 7.0))
+		a.attack = 0.95
+		_event(pos,radius*2.0,3)
+	var to_core: Vector2 = defense_core-Vector2(a.p)
+	if to_core.length()<DEFENSE_CORE_RADIUS+float(a.r)*0.6:
+		defense_core_hp = maxf(0.0,defense_core_hp-(30.0 if subtype==4 else 14.0 if subtype==2 else 5.0 if subtype==7 else 8.0))
+		defense_leaks += 1
+		a.hp = 0.0
+		a.breached = true
+		return
+	var pace := 160.0 if subtype==7 else 66.0 if subtype==2 else 50.0 if subtype==4 else 100.0
+	a.p += to_core.normalized()*pace*dt
 
 func _survival_tick() -> void:
 	var wave := mini(6,1+int(elapsed/30.0))
@@ -929,6 +1122,12 @@ func _elite_tick(a: Dictionary,dt: float) -> void:
 func _kill(index: int) -> void:
 	var a: Dictionary = actors[index]
 	actors.remove_at(index)
+	if bool(a.get("breached",false)):
+		# Reached the core: it hurts the base, pays nothing.
+		_event(defense_core,90.0,2,defense_core,"core_hit")
+		return
+	if defense and bool(a.get("td",false)):
+		defense_parts = mini(99,defense_parts+(4 if int(a.art)==4 else 2 if int(a.art)==2 else 1))
 	if bool(a.get("escaped",false)) or bool(a.get("exploded",false)):
 		# Left the map or blew itself up: gone, but no reward and no kill credit.
 		_event(a.p,60,5,Vector2.ZERO,"carrier_escaped" if bool(a.get("escaped",false)) else "")
@@ -1761,7 +1960,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	phase_left = maxf(0.0,phase_left-dt)
 	elapsed += dt
 	if elapsed >= time_limit():
-		won = survival and hp>0 and survival_bosses==3
+		won = (survival and hp>0 and survival_bosses==3) or (defense and hp>0 and defense_core_hp>0.0)
 		running = false
 		return
 	_move_player(dt,direction)
@@ -1783,6 +1982,10 @@ func _step(dt: float, direction: Vector2) -> void:
 	_vault_tick()
 	if survival:
 		_survival_tick()
+	elif defense:
+		_defense_tick(dt)
+		if not running:
+			return
 	elif (((boss_hunt or weekly_boss) and elapsed>=BOSS_HUNT_TIME) or elapsed>=BOSS_TIME or (contract_done and elapsed>=BOSS_TIME_CONTRACT)) and not boss_spawned and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		boss_spawned = true
@@ -1801,9 +2004,10 @@ func _step(dt: float, direction: Vector2) -> void:
 					b.hp = float(b.hp)*WEEKLY_BOSS_HEALTH
 					b.max_hp = float(b.max_hp)*WEEKLY_BOSS_HEALTH
 		boss_max_health = boss_health
-	_elite_spawn_tick()
-	_carrier_tick()
-	if spawn_cd <= 0:
+	if not defense:
+		_elite_spawn_tick()
+		_carrier_tick()
+	if spawn_cd <= 0 and not defense:
 		_spawn_enemy()
 		spawn_cd = maxf(0.48,2.1-0.25*survival_wave) if survival else maxf(0.65, 2.4 - elapsed * 0.023)*(0.85*float(DANGER_SPAWN[danger]) if expert else 1.0)/(1.0+0.1*float(endless_depth) if endless else 1.0)*(0.7 if mutator==3 else 1.0)
 	if cooldown <= 0:
@@ -1817,6 +2021,8 @@ func _step(dt: float, direction: Vector2) -> void:
 			continue
 		if kind == 2:
 			_boss_tick(a,dt)
+		elif kind == 1 and defense and bool(a.get("td",false)):
+			_defense_enemy_tick(a,dt)
 		elif kind == 1:
 			_enemy_tick(a,dt)
 		elif kind==6:
@@ -1844,7 +2050,7 @@ func _step(dt: float, direction: Vector2) -> void:
 			_kill(i)
 	_ability_guard(hp_before)
 	if hp <= 0:
-		if revive_available and not survival:
+		if revive_available and not survival and not defense:
 			revive_offer = true
 			return
 		won = false
@@ -2005,6 +2211,8 @@ func settle(data: Dictionary) -> Dictionary:
 	settled = true
 	if survival:
 		return _settle_survival(data)
+	if defense:
+		return _settle_defense(data)
 	if weekly_boss:
 		return _settle_weekly_boss(data)
 	if not expert:
@@ -2111,6 +2319,27 @@ func _settle_weekly_boss(data: Dictionary) -> Dictionary:
 	data.eater_career = Career.clean(data.get("eater_career",{}))
 	var unlocks := Career.record(data.eater_career,{"bosses":int(won),"elites":elite_kills,"stations":stations_captured,"best_mass":mass,"kit":loadout,"won":won,"hero_xp":hero_xp(),"best_chain":best_chain,"blitz":blitz_done,"cores":0})
 	return {"coins":int(data.coins)-before,"xp":xp,"chest":chests>0,"bonus_chest":false,"expedition":false,"clears":int(won),"unlocks":unlocks,"medals":[],"mastery_coins":0,"crystals":int(data.hero.crystals)-old_crystals,"scrap":int(data.hero.scrap)-old_scrap,"cores":int(data.hero.cores)-old_cores,"destroyed":destroyed,"weekly_tiers":newly,"weekly_damage":dealt,"weekly_percent":roundi(100.0*fraction)}
+
+func _settle_defense(data: Dictionary) -> Dictionary:
+	var held := defense_waves_held()
+	data.defense_best = maxi(int(data.get("defense_best",0)),score)
+	data.defense_wave_best = clampi(maxi(int(data.get("defense_wave_best",0)),held),0,DEFENSE_WAVES)
+	if won:
+		data.defense_wins = mini(1000000000,int(data.get("defense_wins",0))+1)
+	var before := int(data.coins)
+	var progress := 1.0 if won else clampf(float(held)/float(DEFENSE_WAVES),0.0,1.0)
+	var coins := mini(roundi(lerpf(LOSS_COIN_BASE,30000.0,progress)),score+(8000 if won else 0))
+	var xp := mini(roundi(lerpf(300.0,1000.0,progress)),mass*3+80*held+(250 if won else 0))
+	data.coins = mini(1000000000000,before+coins)
+	Hero.earn(data.hero,xp,won)
+	var old_crystals := int(data.hero.crystals)
+	var old_scrap := int(data.hero.scrap)
+	Hero.add_crystals(data.hero,5 if won else held)
+	Hero.add_scrap(data.hero,25 if won else 4*held)
+	Pass.earn(data.destroyer_pass,mini(300,mass+40*held+(100 if won else 0)))
+	data.eater_career = Career.clean(data.get("eater_career",{}))
+	var unlocks := Career.record(data.eater_career,{"bosses":0,"elites":elite_kills,"stations":0,"best_mass":mass,"kit":loadout,"won":won,"hero_xp":hero_xp(),"best_chain":best_chain,"blitz":blitz_done,"cores":0})
+	return {"coins":int(data.coins)-before,"xp":xp,"chest":won,"bonus_chest":false,"expedition":false,"clears":held,"unlocks":unlocks,"medals":[],"mastery_coins":0,"crystals":int(data.hero.crystals)-old_crystals,"scrap":int(data.hero.scrap)-old_scrap,"cores":0,"destroyed":destroyed}
 
 func _settle_survival(data: Dictionary) -> Dictionary:
 	data.survival_best = maxi(int(data.get("survival_best",0)),score)

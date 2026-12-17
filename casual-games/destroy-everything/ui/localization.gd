@@ -201,6 +201,8 @@ const GERMAN = {
 	"Frost Foundry": "Frostgießerei",
 	"Magma Forge": "Magmaschmiede",
 	"Survival": "Überleben",
+	"Defense": "Verteidigung",
+	"+%d more": "+%d weitere",
 	"Adventure": "Abenteuer",
 	"Endless": "Endlos",
 	"Daily Endless": "Täglich Endlos",
