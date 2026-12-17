@@ -595,9 +595,15 @@ func _equipped_badge(slot: int) -> PanelContainer:
 	var picture := _badge_picture(gear_art[Hero.item_index(slot,maxi(0,tier))], 54)
 	picture.modulate = Color.WHITE if tier >= 0 else Color("#526478")
 	column.add_child(picture)
+	# Wide enough for "Legendär" and "+20 Spezialschaden"; wrap only between words so a phone
+	# never shows broken words like "Legend / är".
+	card.custom_minimum_size.x = 118
 	column.add_child(_label(tr(Hero.SLOTS[slot]), 12))
 	column.add_child(_label(tr(Hero.RARITY[tier]) if tier>=0 else tr("Empty"),14))
-	column.add_child(_label(_gear_bonus_text(slot,tier) if tier>=0 else "—",15))
+	column.add_child(_label(_gear_bonus_text(slot,tier) if tier>=0 else "—",13))
+	for slot_label in column.get_children():
+		if slot_label is Label:
+			slot_label.autowrap_mode = TextServer.AUTOWRAP_WORD
 	return card
 
 

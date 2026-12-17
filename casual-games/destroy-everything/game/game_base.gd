@@ -95,6 +95,7 @@ var stat_values: Array[Label] = []
 var version_label: Label
 var records_tabs: OptionButton
 var records_text: Label
+var records_cards: VBoxContainer
 var career_dialog: AcceptDialog
 var career_rows: VBoxContainer
 var career_summary: Label
@@ -416,7 +417,13 @@ func _build_rpg_dialogs() -> void:
 	var records_scroll := ScrollContainer.new()
 	records_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	records_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	records_scroll.add_child(records_text)
+	var records_body := VBoxContainer.new()
+	records_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	records_scroll.add_child(records_body)
+	records_cards = VBoxContainer.new()
+	records_cards.add_theme_constant_override("separation",10)
+	records_body.add_child(records_cards)
+	records_body.add_child(records_text)
 	record_content.add_child(records_scroll)
 	career_open_button = _button("CAREER CHALLENGES",_open_career)
 	Art.action(career_open_button,Color("#e6bc69"))
@@ -464,19 +471,71 @@ func _open_records() -> void:
 func _refresh_records(index: int) -> void:
 	var profile := Career.clean(data.eater_career)
 	var german: bool = data.language=="de"
+	records_cards.visible = index<=0
+	records_text.visible = index>0
 	if index<=0:
-		records_text.text = ("Runden: %d • Bosse: %d\nElite: %d • Stationen: %d\nExpeditionssiege: %d • Beste Masse: %d\n\nSTARTAUSRÜSTUNGEN\nSpäher: %d/3 Runden\nBastion: %d/3 Elite\nTechniker: %d/5 Stationen\n\nCLASSIC • Stufe %d • Rekordcombo %d" if german else "Runs: %d • Bosses: %d\nElites: %d • Stations: %d\nExpedition wins: %d • Best mass: %d\n\nSTARTING LOADOUTS\nScout: %d/3 runs\nBulwark: %d/3 elites\nEngineer: %d/5 stations\n\nCLASSIC • Stage %d • Best combo %d") % [profile.runs,profile.bosses,profile.elites,profile.stations,profile.expeditions,profile.best_mass,mini(3,profile.runs),mini(3,profile.elites),mini(5,profile.stations),data.hero.best_stage,data.best_combo]
-		records_text.text += "\n" + tr("Demolisher %d/5 bosses • Reactor %d/1 expedition • Phantom %d/100 mass") % [mini(5,int(profile.bosses)),mini(1,int(profile.expeditions)),mini(100,int(profile.best_mass))]
-		records_text.text += "\n" + tr("Kits played %d/7 • Kits victorious %d/7") % [Career.kit_count(profile,"kit_runs"),Career.kit_count(profile,"kit_wins")]
-		records_text.text += "\n" + tr("Grand expedition: %d best score • %d wins") % [data.eater_grand_best,data.eater_grand_wins]
-		records_text.text += "\n" + tr("Weekly boss: best %d damage this week") % (int(data.weekly_boss.best) if int(data.weekly_boss.week)==int((_day()+3)/7) else 0)
-		records_text.text += "\n" + tr("Dungeon: %d best score • deepest floor %d/5 • %d clears") % [data.eater_dungeon_best,data.eater_dungeon_floors,data.eater_dungeon_wins]
-		records_text.text += "\n" + tr("Survival: %d best score • %d wins • %d/3 bosses") % [data.survival_best,data.survival_wins,data.survival_boss_best]
-		records_text.text += "\n" + tr("BEST %d  •  WINS %d") % [data.rush_best, data.rush_wins] + "\n" + tr("Boss Rush: %d best score • %d wins") % [data.boss_rush_best, data.boss_rush_wins]
-		records_text.text += "\n" + tr("Daily Rush: %d best score • %d rewarded days") % [data.daily_rush_lifetime_best,data.daily_rush_wins]
+		_build_record_cards(profile,german)
 		return
 	var stats: Dictionary = profile.regions[clampi(index-1,0,4)]
 	records_text.text = ("MEDAILLEN %d/4\n\nBoss besiegen: %d/1 • 1000 Münzen\nStationen erobern: %d/3 • 750 Münzen\nElite besiegen: %d/2 • 1250 Münzen\nExperten-Sieg: %d/1 • 2500 Münzen\n\nRekord normal: %d\nRekord Experte: %d" if german else "MEDALS %d/4\n\nDefeat boss: %d/1 • 1000 coins\nCapture stations: %d/3 • 750 coins\nDefeat elites: %d/2 • 1250 coins\nExpert victory: %d/1 • 2500 coins\n\nNormal best: %d\nExpert best: %d") % [Career.medal_count(stats),mini(1,int(stats.wins)),mini(3,int(stats.stations)),mini(2,int(stats.elites)),mini(1,int(stats.expert_wins)),stats.best,stats.expert_best]
+
+
+# Career records as a few labelled cards (label left, value right) instead of one text wall.
+func _build_record_cards(profile: Dictionary, german: bool) -> void:
+	for child in records_cards.get_children():
+		records_cards.remove_child(child)
+		child.queue_free()
+	var pick := func(en: String, de: String) -> String: return de if german else en
+	var this_week := int(data.weekly_boss.week)==Store.week_for_day(_day())
+	records_cards.add_child(_record_card("WORLD EATER",Color("#6ed18d"),[
+		[pick.call("Runs","Runden"),str(profile.runs)],
+		[pick.call("Wins","Siege"),str(data.eater_wins)],
+		[pick.call("Best score","Rekord"),_short_number(int(data.eater_best))],
+		[pick.call("Bosses defeated","Bosse besiegt"),str(profile.bosses)],
+		[pick.call("Elites defeated","Elite besiegt"),str(profile.elites)],
+		[pick.call("Best mass","Beste Masse"),str(profile.best_mass)]]))
+	records_cards.add_child(_record_card(pick.call("MODES","MODI"),Color("#e6bc69"),[
+		[pick.call("Weekly Boss (this week)","Wochenboss (diese Woche)"),_short_number(int(data.weekly_boss.best) if this_week else 0)],
+		[pick.call("Dungeon deepest floor","Dungeon tiefste Etage"),"%d/5" % int(data.eater_dungeon_floors)],
+		[pick.call("Dungeon clears","Dungeon geschafft"),str(data.eater_dungeon_wins)],
+		[pick.call("Endless best sector","Endlos bester Sektor"),str(data.eater_endless_best)],
+		[pick.call("Boss Hunt wins","Bossjagd-Siege"),str(data.eater_hunt_wins)],
+		[pick.call("Grand Expedition wins","Großexpedition-Siege"),str(data.eater_grand_wins)],
+		[pick.call("Survival wins","Überleben-Siege"),str(data.survival_wins)]]))
+	records_cards.add_child(_record_card(pick.call("STARTING KITS","STARTKITS"),Color("#bd91ed"),[
+		[pick.call("Kits played","Kits gespielt"),"%d/7" % Career.kit_count(profile,"kit_runs")],
+		[pick.call("Kits with a win","Kits mit Sieg"),"%d/7" % Career.kit_count(profile,"kit_wins")]]))
+	records_cards.add_child(_record_card(pick.call("MINIGAMES","MINISPIELE"),Color("#65bdf4"),[
+		[pick.call("Classic stage","Classic-Stufe"),str(data.hero.best_stage)],
+		[pick.call("Classic best combo","Classic-Rekordcombo"),str(data.best_combo)],
+		[pick.call("Destroyer Rush best","Destroyer Rush Rekord"),_short_number(int(data.rush_best))],
+		[pick.call("Daily Rush rewarded days","Tages-Rush belohnte Tage"),str(data.daily_rush_wins)]]))
+
+
+func _record_card(title: String, accent: Color, rows: Array) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel",Art.panel(Color("#192c43"),accent,14,2))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",4)
+	card.add_child(column)
+	var heading := _label(title,20)
+	heading.add_theme_color_override("font_color",accent)
+	column.add_child(heading)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation",12)
+	column.add_child(grid)
+	for row in rows:
+		var name := _label(String(row[0]),16)
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name.add_theme_color_override("font_color",Color("#b9c8dc"))
+		grid.add_child(name)
+		var value := _label(String(row[1]),18)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		value.autowrap_mode = TextServer.AUTOWRAP_OFF
+		grid.add_child(value)
+	return card
 
 
 func _add_mode_card(title: String,description: String,texture: Texture2D,accent: Color,action: Callable) -> void:

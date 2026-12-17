@@ -157,6 +157,25 @@ func _draw_arena() -> void:
 		var center := origin + cell * 0.5
 		arena.draw_circle(center, minf(cell.x, cell.y) * 0.19, Color(0.38,0.64,0.85,0.08))
 		arena.draw_arc(center, minf(cell.x, cell.y) * 0.19, 0.0, TAU, 28, Color(0.38,0.64,0.85,0.16), 1.0, true)
+	if not run.running:
+		_draw_preview(cell)
+
+# Before the start the board shows what a round looks like: targets with a green ring (hit),
+# one trap with a red ring (avoid), instead of nine empty boxes.
+func _draw_preview(cell: Vector2) -> void:
+	var radius := minf(cell.x, cell.y) * 0.34
+	var picks := [[1, true, 0], [3, true, 1], [5, false, 0], [7, true, 2]]
+	for pick in picks:
+		var slot: int = pick[0]
+		var good: bool = pick[1]
+		var center := Vector2(float(slot % 3), float(int(slot / 3))) * cell + cell * 0.5
+		var ring := Color("#3fd174") if good else Color("#e3504a")
+		arena.draw_circle(center, radius, Color(ring, 0.14))
+		arena.draw_arc(center, radius, 0.0, TAU, 40, ring, 3.0, true)
+		var art: Texture2D = (target_art[pick[2]] if target_art.size() == 3 else null) if good else hazard_art
+		if art != null:
+			var extent := Vector2.ONE * radius * 1.3
+			arena.draw_texture_rect(art, Rect2(center - extent * 0.5, extent), false)
 
 func _show_choices() -> void:
 	arena_panel.hide()
@@ -237,6 +256,7 @@ func _show_intro() -> void:
 	if challenge_day>=0:
 		feedback.text = tr("Daily reward already earned. Practice or improve your record.") if challenge_claimed else tr("Win once today for 2 chests, 3 crystals, 15 scrap and bonus XP.")
 	record.text = tr("BEST %d  •  WINS %d") % [saved_best,saved_wins]
+	arena.queue_redraw()
 
 var paused := false
 
@@ -261,6 +281,7 @@ func _start() -> void:
 		return
 	run.start(int(Time.get_ticks_usec()), boss_mode, challenge_day)
 	announced = false
+	arena.queue_redraw()
 	start_button.hide()
 	feedback.text = tr("SMASH!")
 	set_process(true)

@@ -384,3 +384,9 @@ Beim automatischen Durchspielen gefunden:
 - Shop: Materialangebote als Karten (Bild, „+10 SCHROTT", Preis, Knopf „KAUFEN" oder „Noch X Münzen"). Schmiede/Sockel: Knöpfe nennen den Grund („Zuerst Normal besitzen", „Fehlt: …"), Kosten ohne Nullwerte.
 - Ranglisten, Gilden, echter Weltboss: brauchen den Server (Code und Tests vorhanden, Betrieb kostenpflichtig, Freigabe offen). Offline wird nichts davon vorgetäuscht.
 - 1151 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 13 Modi ohne Fehler.
+
+## Paket 50 – Rekorde als Karten, Held-Slots lesbar, Rush-Vorschau
+- Rekorde/Karriere: statt Textwand vier Karten (World Eater, Modi, Startkits, Minispiele) mit Bezeichnung links und Wert rechts. Arena-Seiten unverändert.
+- Held: Ausrüstungsfelder breiter und Umbruch nur zwischen Wörtern (auf dem Handy stand vorher „Legend / är … schade / n").
+- Destroyer Rush: vor dem Start zeigt das Feld Beispielziele mit grünem Ring und eine Falle mit rotem Ring statt neun leerer Kästen.
+- 1153 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 13 Modi ohne Fehler.
