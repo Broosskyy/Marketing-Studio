@@ -183,8 +183,17 @@ var reward_claim_button: Button
 var reward_login_button: Button
 var reward_category_buttons: Array[Button] = []
 var next_goal_button: Button
+var event_button: Button
+var event_dialog: AcceptDialog
+var event_title: Label
+var event_goal: Label
+var event_bar: ProgressBar
+var event_rows: VBoxContainer
+var event_play: Button
+var event_status: Label
 var menu_wallet: HBoxContainer
 const Unlocks = preload("res://core/unlocks.gd")
+const WeeklyEvent = preload("res://core/weekly_event.gd")
 var next_goal_kind := "play"
 var mastery_dialog: AcceptDialog
 var mastery_picker: OptionButton

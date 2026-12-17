@@ -1920,6 +1920,79 @@ func _run() -> void:
 	check(game.eater_view.run.defense and game.eater_view._selected_region(13)==-1 and game.eater_view.MODE_GROUPS[1][0]==13 and game.eater_view.status.text==game.eater_view._mode_headline(13) and game.eater_view._mode_headline(13)!=game.eater_view._mode_headline(0) and game.eater_view._mode_headline(7)!=game.eater_view._mode_headline(0), "Defense preview shows the base, its own headline and sits first among challenges")
 	game.eater_view.region_picker.select(0)
 	game.eater_view._preview_region(0)
+	# Event of the week: rotates by week, counts real runs, featured mode doubles, 3 tiers once each.
+	var ev_rules = load("res://core/weekly_event.gd")
+	var ev_day := 7*400-3
+	check(ev_rules.week_for_day(ev_day)==400 and ev_rules.days_left(ev_day)==7 and ev_rules.days_left(ev_day+6)==1 and ev_rules.current(ev_day).id!=ev_rules.current(ev_day+7).id and ev_rules.current(ev_day).id==ev_rules.current(ev_day+7*ev_rules.EVENTS.size()).id, "Event rotates every week and repeats after all events")
+	var ev_save: Dictionary = game.Store.defaults()
+	ev_save.eater_wins = 10
+	var ev_event: Dictionary = ev_rules.current(ev_day)
+	var ev_stat := String(ev_event.stat)
+	var ev_summary := {"mode":int(ev_event.mode)+1 if int(ev_event.mode)!=13 else 0,"destroyed":0,"kills":0,"bosses":0,"elites":0}
+	ev_summary[ev_stat] = 2
+	check(ev_rules.record(ev_save,ev_day,ev_summary)==2 and int(ev_save.event.week)==400, "Event counts a run in any World Eater mode")
+	ev_summary.mode = int(ev_event.mode)
+	check(ev_rules.record(ev_save,ev_day,ev_summary)==4, "Featured mode counts double when unlocked")
+	var ev_locked: Dictionary = game.Store.defaults()
+	check(int(ev_event.mode)==0 or ev_rules.record(ev_locked,ev_day,ev_summary)==2, "Locked featured mode gives no double")
+	check(not ev_rules.tier_ready(ev_save,ev_day,0) and ev_rules.claim(ev_save,ev_day,0).is_empty(), "Event tier cannot be claimed early")
+	ev_save.event.progress = ev_rules.tier_goal(ev_event,1)
+	var ev_coins := int(ev_save.coins)
+	var ev_reward: Dictionary = ev_rules.claim(ev_save,ev_day,0)
+	check(not ev_reward.is_empty() and int(ev_save.coins)==ev_coins+int(ev_rules.TIER_COINS[0]) and ev_rules.claim(ev_save,ev_day,0).is_empty() and ev_rules.ready_count(ev_save,ev_day)==1, "Event tier pays once")
+	ev_save.event.progress = int(ev_event.target)+500
+	ev_rules.record(ev_save,ev_day,ev_summary)
+	check(int(ev_save.event.progress)==int(ev_event.target), "Event progress is capped at the target")
+	var ev_chests := int(ev_save.hero.chests)
+	ev_rules.claim(ev_save,ev_day,2)
+	check(int(ev_save.hero.chests)==ev_chests+1 and ev_rules.ready_count(ev_save,ev_day)==1, "Final event tier adds a chest")
+	check(ev_rules.record(ev_save,ev_day-7,ev_summary)==0 and int(ev_save.event.week)==400, "A clock set back never rewinds the event")
+	ev_rules.record(ev_save,ev_day+7,{"mode":-1})
+	check(int(ev_save.event.week)==401 and int(ev_save.event.progress)==0 and int(ev_save.event.claimed)==0, "A new week starts a fresh event")
+	var ev_clean: Dictionary = ev_rules.clean({"week":400,"progress":-5,"claimed":7})
+	var ev_clean2: Dictionary = ev_rules.clean({"week":400,"progress":999999,"claimed":99})
+	check(int(ev_clean.progress)==0 and int(ev_clean.claimed)==0 and int(ev_clean2.progress)==int(ev_rules.for_week(400).target) and int(ev_clean2.claimed)==7 and ev_rules.clean("x").week==-1, "Damaged event data is cleaned")
+	var ev_file := FileAccess.open("user://zz_ev_old.json",FileAccess.WRITE)
+	ev_file.store_string(JSON.stringify({"version":game.Store.SAVE_VERSION,"coins":12}))
+	ev_file.close()
+	var ev_loaded: Dictionary = game.Store._read("user://zz_ev_old.json")
+	check(int(ev_loaded.coins)==12 and int(ev_loaded.event.week)==-1 and int(ev_loaded.event.progress)==0, "Old saves load with an empty event")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://zz_ev_old.json"))
+	var ev_run = load("res://core/world_eater.gd").new()
+	ev_run.start_defense(3)
+	ev_run.kills = 7
+	ev_run.destroyed = 5
+	var ev_sum: Dictionary = game._event_summary(ev_run,13)
+	check(int(ev_sum.kills)==7 and int(ev_sum.destroyed)==5 and int(ev_sum.bosses)==0 and int(ev_sum.mode)==13, "Run summary for the event uses the real run numbers")
+	game.data = game.Store.defaults()
+	game.data.eater_wins = 3
+	game.data.eater_career.runs = 3
+	game.data.event = {"week":ev_rules.week_for_day(game._day()),"progress":ev_rules.tier_goal(ev_rules.current(game._day()),0),"claimed":0}
+	game._refresh_menu_summary()
+	check(game.event_button.visible and game.event_button.text.contains("EVENT") and game.next_goal_kind in ["login","event"], "Menu shows the event banner and points at a ready tier")
+	game._open_event()
+	check(game.event_dialog.visible and game.event_rows.get_child_count()==3 and not (game.event_rows.get_child(0).get_child(0).get_child(1) as Button).disabled, "Event page shows 3 tiers with the ready one claimable")
+	var ev_menu_coins := int(game.data.coins)
+	game._claim_event(0)
+	check(int(game.data.coins)>ev_menu_coins and (int(game.data.event.claimed)&1)==1, "Claiming on the event page pays and saves")
+	game.event_dialog.hide()
+	game.data = game.Store.defaults()
+	game._refresh_menu_summary()
+	check(not game.event_button.visible, "New players do not see the event yet")
+	# Short arena on small phones: the result card drops the banner and tip before cutting lines.
+	game._open_eater()
+	var fit_view = game.eater_view
+	fit_view.field.size = Vector2(320,60)
+	fit_view.result_headline.text = "RUN"
+	fit_view.result_reason.text = "Tip line one that is fairly long and wraps on a phone"
+	fit_view.result_reward.text = "Event X: +188\nNEW: A, B, C"
+	fit_view.result_card.show()
+	fit_view._fit_result_card()
+	check(not fit_view.result_image.visible and not fit_view.result_reason.visible and fit_view.result_reward.visible, "Short arena: result card drops banner and tip, keeps the reward lines")
+	fit_view.field.size = Vector2(700,20000)
+	fit_view._fit_result_card()
+	check(fit_view.result_image.visible and fit_view.result_reason.visible, "Result card keeps banner and tip when there is room")
+	fit_view._hide_result_card()
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")

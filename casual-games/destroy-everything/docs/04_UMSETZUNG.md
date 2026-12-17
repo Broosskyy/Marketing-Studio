@@ -406,3 +406,14 @@ Beim automatischen Durchspielen gefunden:
 - Speicherstand: neue Felder defense_best / defense_wins / defense_wave_best mit Standardwert 0; alte Spielstände laden unverändert (getestet).
 - Nebenbei: Vorschau-Kopfzeile pro Modus (vorher stand bei Überleben/Dungeon usw. „90 Sekunden • Arena-Boss"); „NEU FREIGESCHALTET" zeigt höchstens 3 Namen + „+N weitere" (Ergebniskarte lief auf dem Tablet über).
 - 1170 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 14 Modi ohne Fehler (Verteidigung im echten Bildschirm gewonnen).
+
+## Paket 53 – Event der Woche (offline, ehrlich)
+- Wechselt jede Kalenderwoche (gleiche Wochenzählung wie die Wochenmissionen), 4 Events im Kreis: Schrottfest (600 Objekte, Schrottplatz doppelt), Turmwoche (250 Gegner, Verteidigung doppelt), Bosswoche (8 Bosse, Bossjagd doppelt), Elitewoche (12 Elitegegner, Dungeon doppelt).
+- Gezählt werden nur echte, abgerechnete World-Eater-Läufe. Der Doppel-Modus zählt erst doppelt, wenn er freigeschaltet ist.
+- 3 Stufen (34 % / 67 % / 100 %): Münzen, Kristalle, Schrott, letzte Stufe +1 Truhe. Jede Stufe einmal, nichts kostenpflichtig, nichts zufällig.
+- Menü: Event-Banner unter „Nächstes Ziel" (ab dem ersten Lauf), leuchtet orange, wenn etwas abholbar ist; zählt in den Belohnungen mit und wird zum nächsten Ziel. Event-Fenster mit Fortschrittsbalken, 3 Stufenkarten und „SPIELE <Modus>".
+- Ergebnis eines Laufs zeigt „Event <Name>: +N".
+- Speicherstand: neues Feld event {week, progress, claimed} mit Bereinigung (Grenzen, keine abgeholte Stufe ohne Fortschritt); alte Spielstände laden mit leerem Event; Uhr zurückgestellt spult nichts zurück.
+- Ergebniskarte auf kleinen Handys: wenn die Arena zu niedrig ist, erst Bannerbild verkleinern, dann ausblenden, dann den Tipp ausblenden – Belohnungs-, Event- und Freischaltzeilen werden nie abgeschnitten (vorher bei 320x568 abgeschnitten).
+- Fortschrittsbalken im Event-Fenster goldorange statt grau.
+- 1189 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 14 Modi ohne Fehler.

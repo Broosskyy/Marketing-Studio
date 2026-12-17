@@ -13,7 +13,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_run","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","adventure_route","eater_result","workshop","shop","shop_forge","shop_preview","hero","hero_chests","hero_inventory","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","rush","rush_run","daily_rush","classic"]
+const SCREENS := ["menu","eater","eater_run","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","adventure_route","eater_result","workshop","shop","shop_forge","shop_preview","hero","hero_chests","hero_inventory","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic"]
 
 var lang_mode := false
 var english_words: Dictionary = {}
@@ -49,7 +49,7 @@ func _collect_english_words():
 		if not de_words.has(w):
 			english_words[w] = true
 	# Names that stay English on purpose.
-	for keep in ["world","eater","destroy","everything","destroyer","rush","online","boss","bosse","standard","phantom","frost","magma","combo","shop","level","prestige","pass","classic","english","deutsch","beta","expert","hardcore","kits","start","dungeon"]:
+	for keep in ["world","eater","destroy","everything","destroyer","rush","online","boss","bosse","standard","phantom","frost","magma","combo","shop","level","prestige","pass","classic","english","deutsch","beta","expert","hardcore","kits","start","dungeon","elite","event"]:
 		english_words.erase(keep)
 
 # Reverse check for English screens: words only found in German translations.
@@ -195,6 +195,7 @@ func _open(screen: String):
 			r.won = true
 			r.score = 123456
 			game.eater_view._finish()
+		"event": game._open_event()
 		"workshop": game._open_workshop()
 		"shop": game._open_shop()
 		"shop_forge":

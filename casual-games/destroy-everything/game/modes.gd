@@ -73,6 +73,11 @@ func _open_eater() -> void:
 	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
 
 
+# What a settled run adds to the event of the week (real run numbers only).
+static func _event_summary(r, mode: int) -> Dictionary:
+	var bosses: int = int(r.survival_bosses) if r.survival else int(r.expedition_clears) if r.expedition else (0 if r.defense else int(r.won))
+	return {"mode":mode,"destroyed":int(r.destroyed),"kills":int(r.kills),"bosses":bosses,"elites":int(r.elite_kills)}
+
 func _settle_eater() -> void:
 	var previous: Dictionary = data.duplicate(true)
 	var open_before := Unlocks.open_ids(data)
@@ -83,6 +88,7 @@ func _settle_eater() -> void:
 	Store.record_eater_missions(data,_day(),int(reward.destroyed),bool(eater_view.run.won and not eater_view.run.survival),eater_stages,int(eater_view.run.overdrives_used))
 	if eater_view.run.won and (eater_view.run.boss_hunt or eater_view.run.dungeon):
 		Store.weekly_record(data,5,_day())
+	var event_gain := WeeklyEvent.record(data,_day(),_event_summary(eater_view.run,eater_view.region_picker.selected))
 	if not Store.save_state(data):
 		data = previous
 		eater_view.report(tr("Save failed. No reward granted."),int(data.eater_best),int(data.eater_wins))
@@ -99,6 +105,8 @@ func _settle_eater() -> void:
 	for id in Unlocks.open_ids(data):
 		if not open_before.has(id):
 			unlocked_names.append(tr(Unlocks.display_name(id)))
+	if event_gain>0:
+		message += "\n" + tr("Event %s: +%d") % [tr(_event_name(WeeklyEvent.current(_day()))),event_gain]
 	if not unlocked_names.is_empty():
 		# Keep the result card compact: several modes can open with one win.
 		var shown_names := unlocked_names.slice(0,3)

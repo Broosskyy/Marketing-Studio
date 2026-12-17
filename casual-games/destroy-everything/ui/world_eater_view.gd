@@ -1805,6 +1805,7 @@ func report(text: String, record: int, victories: int, reward: Dictionary = {}) 
 				if not line.begins_with("+"):
 					extra.append(line)
 			result_reward.text = "\n".join(extra)
+		call_deferred("_fit_result_card")
 	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
 
 func _show_result_card() -> void:
@@ -1814,6 +1815,7 @@ func _show_result_card() -> void:
 	result_card.offset_left = -half
 	result_card.offset_right = half
 	result_card.show()
+	_fit_result_card()
 	result_card.pivot_offset = result_card.size*0.5
 	result_card.scale = Vector2(0.82,0.82)
 	result_card.modulate.a = 0.0
@@ -1821,6 +1823,27 @@ func _show_result_card() -> void:
 	tween.tween_property(result_card,"scale",Vector2.ONE,0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(result_card,"modulate:a",1.0,0.2)
 	tween.tween_method(func(v: float) -> void: result_score.text = _grouped(int(v)),0.0,float(run.score),0.9 if not reduced else 0.01).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+
+# Small phones: the arena is short, so shrink and then drop the banner image before any line of
+# the card (unlocks, event progress) would be cut off by the arena's clipping.
+func _fit_result_card() -> void:
+	if not result_card.visible:
+		return
+	var room := field.size.y-12.0
+	result_image.visible = true
+	result_image.custom_minimum_size.y = 96
+	if result_card.get_combined_minimum_size().y>room:
+		result_image.custom_minimum_size.y = 48
+	if result_card.get_combined_minimum_size().y>room:
+		result_image.visible = false
+	result_reason.visible = result_reason.text!=""
+	if result_card.get_combined_minimum_size().y>room:
+		result_reason.visible = false
+	result_card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var half := minf(result_card.get_combined_minimum_size().y,room)*0.5
+	result_card.offset_top = -half
+	result_card.offset_bottom = half
+	result_card.pivot_offset = result_card.size*0.5
 
 func _hide_result_card() -> void:
 	result_card.hide()

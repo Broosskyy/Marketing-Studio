@@ -1598,3 +1598,122 @@ func _claim_login() -> void:
 	login_status.text = tr("Day %d claimed!") % int(reward.day) + "\n" + _login_reward_text(reward)
 	_refresh_login()
 	_refresh()
+
+
+# Event of the week (core/weekly_event.gd): banner on the menu, one page with goal and three tiers.
+func _event_name(event: Dictionary) -> String:
+	match String(event.id):
+		"scrap_festival": return "SCRAP FESTIVAL"
+		"tower_week": return "TOWER WEEK"
+		"boss_week": return "BOSS WEEK"
+	return "ELITE WEEK"
+
+func _event_goal_text(event: Dictionary) -> String:
+	match String(event.stat):
+		"destroyed": return tr("Smash %d objects in World Eater") % int(event.target)
+		"kills": return tr("Defeat %d enemies in World Eater") % int(event.target)
+		"bosses": return tr("Defeat %d bosses in World Eater") % int(event.target)
+	return tr("Defeat %d elites in World Eater") % int(event.target)
+
+func _event_mode_name(event: Dictionary) -> String:
+	return tr(Unlocks.MODE_NAMES.get(int(event.mode),"Scrapyard"))
+
+func _refresh_event_button(ready: int) -> void:
+	if not is_instance_valid(event_button):
+		return
+	var today := _day()
+	var event := WeeklyEvent.current(today)
+	var state: Dictionary = data.get("event",{})
+	var progress := int(state.get("progress",0)) if int(state.get("week",-1))==WeeklyEvent.week_for_day(today) else 0
+	if ready>0:
+		event_button.text = tr("EVENT: %s • CLAIM %d") % [tr(_event_name(event)),ready]
+	else:
+		event_button.text = tr("EVENT: %s • %d/%d • %d days left") % [tr(_event_name(event)),progress,int(event.target),WeeklyEvent.days_left(today)]
+	Art.action(event_button,Color("#ffb547") if ready>0 else Color("#d9688f"))
+
+func _build_event_dialog() -> void:
+	event_dialog = AcceptDialog.new()
+	event_dialog.title = tr("Event of the week")
+	event_dialog.ok_button_text = "Close"
+	add_child(event_dialog)
+	_style_dialog(event_dialog)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",10)
+	event_dialog.add_child(column)
+	event_title = _label("",30)
+	event_title.add_theme_color_override("font_color",Color("#ffd36b"))
+	AtlasSkin.display(event_title)
+	column.add_child(event_title)
+	event_goal = _label("",18)
+	column.add_child(event_goal)
+	event_bar = ProgressBar.new()
+	event_bar.custom_minimum_size.y = 30
+	event_bar.show_percentage = false
+	event_bar.add_theme_stylebox_override("background",Art.panel(Color("#192638"),Color("#58728a"),8))
+	event_bar.add_theme_stylebox_override("fill",Art.panel(Color("#ffb547"),Color("#ffe09b"),8))
+	column.add_child(event_bar)
+	event_rows = VBoxContainer.new()
+	event_rows.add_theme_constant_override("separation",8)
+	column.add_child(event_rows)
+	event_play = _button("",Callable(self,"_play_event"))
+	event_play.custom_minimum_size.y = 64
+	event_play.add_theme_font_size_override("font_size",22)
+	Art.action(event_play,Color("#6ed18d"))
+	column.add_child(event_play)
+	event_status = _label("",16)
+	column.add_child(event_status)
+
+func _open_event() -> void:
+	if event_dialog==null:
+		_build_event_dialog()
+	event_status.text = ""
+	_refresh_event()
+	_popup(event_dialog,Vector2i(640,700))
+
+func _refresh_event() -> void:
+	var today := _day()
+	WeeklyEvent.sync(data,today)
+	var event := WeeklyEvent.current(today)
+	var progress := int(data.event.progress) if int(data.event.week)==WeeklyEvent.week_for_day(today) else 0
+	event_title.text = tr(_event_name(event))
+	var mode_open := Unlocks.mode_unlocked(data,int(event.mode))
+	event_goal.text = _event_goal_text(event) + "\n" + (tr("%s counts double") % _event_mode_name(event) if mode_open else tr("%s counts double once unlocked") % _event_mode_name(event)) + "\n" + tr("%d/%d • %d days left") % [progress,int(event.target),WeeklyEvent.days_left(today)]
+	event_bar.max_value = int(event.target)
+	event_bar.value = progress
+	for child in event_rows.get_children():
+		event_rows.remove_child(child)
+		child.queue_free()
+	for tier in range(3):
+		var goal := WeeklyEvent.tier_goal(event,tier)
+		var claimed := (int(data.event.claimed) & (1<<tier))!=0
+		var ready := WeeklyEvent.tier_ready(data,today,tier)
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel",Art.panel(Color("#3a2a10") if ready else Color("#1f3a2c") if claimed else Color("#18233a"),Color("#ffd36b") if ready else Color("#6ed18d") if claimed else Color("#4a5d80"),12,3 if ready else 2))
+		event_rows.add_child(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation",8)
+		card.add_child(row)
+		var text := _label(tr("Stage %d • %d") % [tier+1,goal] + "\n" + tr("%s coins") % _short_number(int(WeeklyEvent.TIER_COINS[tier])) + " • " + tr("%d crystals") % int(WeeklyEvent.TIER_CRYSTALS[tier]) + " • " + tr("%d scrap") % int(WeeklyEvent.TIER_SCRAP[tier]) + (" • " + tr("+1 chest") if tier==2 else ""),16)
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(text)
+		var claim := _button(tr("CLAIM") if ready else tr("Claimed") if claimed else "%d/%d" % [mini(progress,goal),goal],_claim_event.bind(tier))
+		claim.custom_minimum_size = Vector2(120,56)
+		claim.disabled = not ready
+		Art.action(claim,Color("#3fd174") if ready else Color("#2a3854"))
+		row.add_child(claim)
+	event_play.text = tr("PLAY %s") % (_event_mode_name(event) if mode_open else tr("World Eater"))
+
+func _claim_event(tier: int) -> void:
+	var previous: Dictionary = data.duplicate(true)
+	var reward := WeeklyEvent.claim(data,_day(),tier)
+	if reward.is_empty():
+		return
+	if not Store.save_state(data):
+		data = previous
+		event_status.text = tr("Save failed. No reward granted.")
+		return
+	dirty = false
+	event_status.text = tr("+%d coins • +%d crystals • +%d scrap") % [reward.coins,reward.crystals,reward.scrap] + (" • " + tr("+1 chest") if int(reward.chests)>0 else "")
+	_refresh_event()
+	_refresh()

@@ -472,6 +472,13 @@ func _build_menu() -> void:
 	next_goal_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Art.action(next_goal_button,Color("#e6bc69"))
 	menu_feature.add_child(next_goal_button)
+	event_button = _button("",_open_event)
+	event_button.custom_minimum_size.y = 60
+	event_button.add_theme_font_size_override("font_size",18)
+	event_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	Art.action(event_button,Color("#d9688f"))
+	AtlasSkin.icon(event_button,"boss_token",36)
+	menu_feature.add_child(event_button)
 	minigames_dialog = AcceptDialog.new()
 	minigames_dialog.title = "Minigames"
 	minigames_dialog.ok_button_text = "Close"
@@ -667,6 +674,9 @@ func _refresh_menu_summary() -> void:
 	for count in Store.reward_counts(data,today):
 		total += count
 	total += int(_login_ready())
+	var event_ready := WeeklyEvent.ready_count(data,today)
+	total += event_ready
+	_refresh_event_button(event_ready)
 	reward_button.text = tr("REWARDS")+" • "+str(total)
 	_refresh_next_goal(total)
 	_apply_menu_unlocks()
@@ -924,6 +934,8 @@ func _start_daily_challenge(index: int) -> void:
 func _next_goal(rewards_ready: int) -> Array:
 	if _login_ready():
 		return ["login",tr("NEXT: claim today's login bonus")]
+	if WeeklyEvent.ready_count(data,_day())>0:
+		return ["event",tr("NEXT: claim your event reward")]
 	if rewards_ready>0:
 		return ["rewards",tr("NEXT: collect %d rewards") % rewards_ready]
 	if int(data.hero.chests)>0:
@@ -974,6 +986,7 @@ func _follow_next_goal() -> void:
 	match next_goal_kind:
 		"rewards": _open_reward_center()
 		"login": _open_login()
+		"event": _open_event()
 		"hero": _open_hero()
 		"weekly":
 			_open_eater()
@@ -987,6 +1000,14 @@ func _follow_next_goal() -> void:
 func _apply_menu_unlocks() -> void:
 	menu_wallet.visible = Unlocks.feature_unlocked(data,"hero")
 	reward_button.visible = Unlocks.feature_unlocked(data,"rewards")
+	event_button.visible = Unlocks.feature_unlocked(data,"rewards")
 	var features := ["hero","shop","collection","pass","records","minigames"]
 	for i in range(mini(features.size(),menu_navigation_buttons.size())):
 		menu_navigation_buttons[i].visible = features[i]=="" or Unlocks.feature_unlocked(data,features[i])
+
+func _play_event() -> void:
+	var event := WeeklyEvent.current(_day())
+	event_dialog.hide()
+	_open_eater()
+	if Unlocks.mode_unlocked(data,int(event.mode)):
+		eater_view._pick_mode(int(event.mode))
