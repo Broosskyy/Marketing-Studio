@@ -349,3 +349,9 @@ Beim automatischen Durchspielen gefunden:
 - Gesperrte Modi im Modusmenü abgedunkelt mit „Frei nach X Siegen". Nach dem Lauf: „NEU: … freigeschaltet!". Nächstes Ziel zeigt nie einen gesperrten Modus, sondern „Noch ein Sieg schaltet … frei".
 - Bestehende Spielstände verlieren nichts: alles, worin ein Spielstand schon Fortschritt hat (Classic-Stufe, Rekorde, Sammlung, Pass-EP, …), bleibt offen. Getestet.
 - Aufgeräumt: Experten-Schalter erst sichtbar, wenn er nutzbar ist; Shop heißt nur noch „Shop"; aktiver Tab im Held-Fenster leuchtet (vorher grau und wirkte gesperrt). 1127 Tests, Layout/Sprache 0 Funde, UI-Soak 0 Probleme.
+
+## Paket 45 – Große Fenster als ganze Seiten (Handy hochkant)
+- Weniger Durcheinander: auf dem Handy hochkant öffnen Held, Shop, Belohnungen, Pass, Sammlung, Einstellungen usw. als ganze Seite mit gleichem Rahmen statt als unterschiedlich großes Fenster über dem Menü. „Schließen" sitzt immer an derselben Stelle unten (vorher war der Knopf im Shop teilweise abgeschnitten, weil die Engine Popups unterschiedlich zuschnitt; die Seite hält jetzt ihre Größe).
+- Weniger Meldungen nach dem Lauf (neue Freischaltungen in einer Zeile), Anmelde-Hinweis erst nach 2 Siegen, Skin-Auswahl erst bei mehr als einem Skin.
+- Auswahlknöpfe im Dungeon/Relikt-Bildschirm passen ihre Höhe an (Tablet 768×1024 lief vorher über).
+- Geprüft: 1128 Tests grün; Layout + Sprache bei 320×568, 360×780, 768×1024, 1280×720: 0 Probleme; UI-Soak alle 13 Modi ohne Skriptfehler.

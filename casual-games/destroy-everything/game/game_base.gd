@@ -521,6 +521,20 @@ func _start_play() -> void:
 
 func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
 	var viewport_size := Vector2i(get_viewport_rect().size)
+	# Phones held upright: big screens open as full pages instead of windows over the menu,
+	# so the player is always on exactly one screen (feedback: too many layers, hard to follow).
+	var page := requested.y>=640 and viewport_size.y>viewport_size.x
+	dialog.set_meta("page",page)
+	if page:
+		var page_size := Vector2i(viewport_size.x-12,viewport_size.y-54)
+		dialog.min_size = Vector2i(0,0)
+		dialog.max_size = viewport_size
+		dialog.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dialog.get_label().custom_minimum_size.x = maxi(200,page_size.x-46)
+		dialog.size = page_size
+		dialog.popup(Rect2i(Vector2i(6,48),page_size))
+		_hold_page_rect(dialog)
+		return
 	var width := mini(requested.x, maxi(300, viewport_size.x - 24))
 	var height := mini(requested.y, maxi(260, viewport_size.y - 64))
 	dialog.min_size = Vector2i(0, 0)
@@ -532,6 +546,21 @@ func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
 	dialog.popup_centered(Vector2i(width, height))
 	_fit_dialog_height.call_deferred(dialog, height)
 	_fit_dialog_settled(dialog, height)
+
+
+# The engine clamps popups and content re-layout can grow them again; a page always keeps
+# the same rect so every big screen has the same frame and its close button stays on screen.
+func _hold_page_rect(dialog: AcceptDialog) -> void:
+	for i in range(3):
+		if not is_instance_valid(dialog) or not dialog.visible:
+			return
+		var viewport_size := Vector2i(get_viewport_rect().size)
+		dialog.max_size = viewport_size
+		dialog.size = Vector2i(viewport_size.x-12,viewport_size.y-54)
+		dialog.position = Vector2i(6,48)
+		if not is_inside_tree():
+			return
+		await get_tree().process_frame
 
 
 # Autowrapped labels report a huge minimum height until they have their final width, which
@@ -550,7 +579,7 @@ func _fit_dialog_settled(dialog: AcceptDialog, limit: int) -> void:
 # instead of filling the screen. Scroll containers report a small minimum, so
 # their own content height is measured to keep long lists at full height.
 func _fit_dialog_height(dialog: AcceptDialog, limit: int) -> void:
-	if not is_instance_valid(dialog) or not dialog.visible:
+	if not is_instance_valid(dialog) or not dialog.visible or bool(dialog.get_meta("page",false)):
 		return
 	var needed := int(dialog.get_contents_minimum_size().y) + _scroll_overflow(dialog)
 	var target := clampi(needed + 8, 220, limit)

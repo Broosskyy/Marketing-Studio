@@ -2542,3 +2542,5 @@ func _responsive_layout() -> void:
 	kit_description.add_theme_font_size_override("font_size",14 if compact else 16)
 	for b in choice_buttons:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# Short screens (tablets with large text): smaller cards keep the extract button on screen.
+		b.custom_minimum_size.y = 72 if compact else (84 if size.y<1000 else 96)
