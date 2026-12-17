@@ -183,6 +183,7 @@ var combo_time := 0.0
 var form := 0
 var energy := 0
 var overdrive_left := 0.0
+var overdrives_used := 0
 var orbit_blades := false
 var rocket_launcher := false
 const FUSION_ARC = 1
@@ -251,6 +252,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	adventure = false
 	expedition_pending = false
 	expedition_clears = 0
+	overdrives_used = 0
 	expedition_length = 3
 	expedition_time = 0.0
 	expedition_elites = 0
@@ -1137,6 +1139,7 @@ func activate_overdrive() -> bool:
 		return false
 	energy = 0
 	overdrive_left = 6.0
+	overdrives_used += 1
 	dash_cd = 0.0
 	pulse_cd = 0.0
 	_event(pos,radius*3.0,5)

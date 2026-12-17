@@ -114,7 +114,7 @@ var workshop_rows: VBoxContainer
 var last_eater_coins := 0
 const Tile = preload("res://ui/object_tile.gd")
 const Localization = preload("res://ui/localization.gd")
-const DAILY_LABELS = ["Smash 30 objects", "Clear 3 stages", "Use 3 special attacks"]
+const DAILY_LABELS = ["Smash 30 objects", "Clear 3 stages or arenas", "Use 3 specials or Overdrives"]
 var daily_dialog: AcceptDialog
 var daily_rows: VBoxContainer
 var weekly_dialog: AcceptDialog
@@ -127,7 +127,7 @@ var weekly_summary: Label
 var weekly_bonus_button: Button
 var weekly_bonus_label: Label
 var weekly_cards: Array[PanelContainer] = []
-const WEEKLY_LABELS = ["Smash 250 objects", "Clear 15 stages", "Use 20 special attacks", "Win 3 Destroyer Rush runs","Win 5 World Eater runs","Win 2 Boss Rush runs"]
+const WEEKLY_LABELS = ["Smash 250 objects", "Clear 15 stages or arenas", "Use 20 specials or Overdrives", "Win 3 Destroyer Rush runs","Win 5 World Eater runs","Win 2 Boss Rush runs"]
 const COLORS = [Color("#8ee7bb"), Color("#75c7ff"), Color("#ffc66b"), Color("#eea6ff"), Color("#ff8b87")]
 const WORLDS = ["Junkyard", "Crystal cave", "Robot factory", "Moon base", "Cosmic scrapyard", "Winter workshop", "Magma works", "Sunken laboratory"]
 # Each world has its own objects, hit points and value. The final slot of every

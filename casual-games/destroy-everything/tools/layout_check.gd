@@ -66,7 +66,7 @@ func _collect_german_words():
 	for w in de_list:
 		if not en_words.has(w):
 			english_words[w] = true
-	for keep in ["kits","start","standard","phantom","frost","magma"]:
+	for keep in ["kits","start","standard","phantom","frost","magma","overdrive"]:
 		english_words.erase(keep)
 
 func _scan_language(label: String):

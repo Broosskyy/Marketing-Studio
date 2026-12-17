@@ -76,7 +76,8 @@ func _settle_eater() -> void:
 	var reward: Dictionary = eater_view.run.settle(data)
 	if reward.is_empty():
 		return
-	Store.record_eater_missions(data,_day(),int(reward.destroyed),bool(eater_view.run.won and not eater_view.run.survival))
+	var eater_stages: int = maxi(int(eater_view.run.expedition_clears),1 if eater_view.run.won else 0)
+	Store.record_eater_missions(data,_day(),int(reward.destroyed),bool(eater_view.run.won and not eater_view.run.survival),eater_stages,int(eater_view.run.overdrives_used))
 	if not Store.save_state(data):
 		data = previous
 		eater_view.report(tr("Save failed. No reward granted."),int(data.eater_best),int(data.eater_wins))

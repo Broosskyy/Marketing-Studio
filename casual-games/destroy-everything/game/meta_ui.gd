@@ -45,9 +45,25 @@ func _open_weekly() -> void:
 	if Store.weekly_sync(data, _day()):
 		dirty = true
 		_save()
-	weekly_page = 0
+	weekly_page = _first_ready_weekly_page()
 	_refresh_weekly()
 	_popup(weekly_dialog, Vector2i(720, 790))
+
+
+# Open where something can be claimed, so the player never has to page through to find it.
+func _first_ready_weekly_page() -> int:
+	for i in range(Store.WEEKLY_GOALS.size()):
+		if not data.weekly.claimed[i] and int(data.weekly.counts[i])>=Store.WEEKLY_GOALS[i]:
+			return int(i/3)
+	return 0
+
+
+func _first_career_page() -> int:
+	var values := Store.career_values(data)
+	for id in range(Store.CAREER_GOALS.size()):
+		if not Store.career_claimed(data,id) and values[id]>=Store.CAREER_GOALS[id]:
+			return int(id/3)
+	return 2
 
 
 func _refresh_weekly() -> void:
@@ -102,7 +118,7 @@ func _apply_weekly_page() -> void:
 	weekly_page = clampi(weekly_page,0,1)
 	for i in range(weekly_cards.size()):
 		weekly_cards[i].visible = int(i/3)==weekly_page
-	weekly_page_label.text = tr("Classic missions") if weekly_page==0 else tr("Mode victories")
+	weekly_page_label.text = tr("Play missions") if weekly_page==0 else tr("Mode victories")
 	weekly_page_label.text += "  %d/2" % (weekly_page+1)
 	weekly_previous.disabled = weekly_page==0
 	weekly_next.disabled = weekly_page==1
@@ -1241,7 +1257,7 @@ func _build_career_dialog() -> void:
 
 func _open_career() -> void:
 	records_dialog.hide()
-	career_page = 0
+	career_page = _first_career_page()
 	_refresh_career()
 	_popup(career_dialog,Vector2i(760,780))
 

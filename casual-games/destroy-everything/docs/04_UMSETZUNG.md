@@ -355,3 +355,9 @@ Beim automatischen Durchspielen gefunden:
 - Weniger Meldungen nach dem Lauf (neue Freischaltungen in einer Zeile), Anmelde-Hinweis erst nach 2 Siegen, Skin-Auswahl erst bei mehr als einem Skin.
 - Auswahlknöpfe im Dungeon/Relikt-Bildschirm passen ihre Höhe an (Tablet 768×1024 lief vorher über).
 - Geprüft: 1128 Tests grün; Layout + Sprache bei 320×568, 360×780, 768×1024, 1280×720: 0 Probleme; UI-Soak alle 13 Modi ohne Skriptfehler.
+
+## Paket 46 – Missionen passen zum Hauptmodus
+- Vorher zählte der World Eater nur für 2 von 6 Wochenmissionen (Objekte, World-Eater-Siege). „Level abschließen" und „Spezialangriffe" gingen nur in Classic, die erste Missionsseite hieß „Classic-Missionen".
+- Jetzt: geschaffte Arenen zählen als Level, OVERDRIVE als Spezialangriff (täglich und wöchentlich, mit Obergrenze, negative Werte ignoriert). Texte: „Level oder Arenen schaffen", „Spezialangriff oder Overdrive"; Seite heißt „Spiel-Missionen".
+- Wochenmissionen öffnen auf der Seite mit abholbarer Belohnung; Karriere öffnet auf der ersten abholbaren Seite, sonst auf „World Eater" statt „Classic".
+- Bestehende Spielstände unverändert (nur neue Zähler kommen dazu). 1136 Tests grün, Layout/Sprache DE+EN 0 Funde, UI-Soak 13 Modi ohne Fehler.

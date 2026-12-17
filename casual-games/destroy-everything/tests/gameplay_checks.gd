@@ -1722,6 +1722,28 @@ func _run() -> void:
 	check(not ul_view.mode_cards[0][0].disabled and ul_view.mode_cards[11][0].disabled and String(ul_view.mode_cards[11][3].text).contains("4"), "Mode sheet: Dungeon is locked with its requirement shown")
 	ul_view._close_mode_sheet()
 	ul_view.progress = ul_progress_before
+	# World Eater fills every play mission: arenas count as stages, Overdrives as specials.
+	var mission_save: Dictionary = game.Store.defaults()
+	game.Store.record_eater_missions(mission_save,40,12,true,2,5)
+	check(mission_save.daily_counts==[12,2,3] and mission_save.weekly.counts[1]==2 and mission_save.weekly.counts[2]==5 and mission_save.weekly.counts[4]==1,"world eater arenas and overdrives count for missions")
+	game.Store.record_eater_missions(mission_save,40,0,false,-4,-9)
+	check(mission_save.daily_counts==[12,2,3] and mission_save.weekly.counts[1]==2,"negative mission amounts ignored")
+	game.Store.record_eater_missions(mission_save,40,0,false,999,999)
+	check(mission_save.weekly.counts[1]==15 and mission_save.weekly.counts[2]==20 and mission_save.daily_counts[1]==3,"mission amounts capped")
+	var overdrive_run = load("res://core/world_eater.gd").new()
+	overdrive_run.start(901)
+	overdrive_run.energy = 100
+	check(overdrive_run.activate_overdrive() and overdrive_run.overdrives_used==1,"overdrive use counted")
+	overdrive_run.start(902)
+	check(overdrive_run.overdrives_used==0,"overdrive count resets per run")
+	var page_backup: Dictionary = game.data.duplicate(true)
+	game.data.weekly = game.Store.clean_weekly({"week":game.Store.week_for_day(game._day()),"counts":[0,0,0,0,5,0],"claimed":[false,false,false,false,false,false]})
+	check(game._first_ready_weekly_page()==1,"weekly opens on the claimable page")
+	game.data.weekly.counts[4] = 0
+	check(game._first_ready_weekly_page()==0,"weekly opens on first page otherwise")
+	game.data = game.Store.defaults()
+	check(game._first_career_page()==2,"career opens on world eater page")
+	game.data = page_backup
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")

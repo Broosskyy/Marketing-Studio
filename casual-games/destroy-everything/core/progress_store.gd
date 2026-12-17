@@ -349,12 +349,20 @@ static func weekly_claim(data: Dictionary, id: int, day: int) -> Dictionary:
 	return {"coins":int(data.coins) - before, "crystals":WEEKLY_CRYSTALS[id], "xp":100, "chests":1, "pass_xp":100}
 
 # A settled World Eater run contributes its real destruction total, once.
-static func record_eater_missions(data: Dictionary, day: int, destroyed: int, won: bool) -> void:
+# Cleared arenas count as stages and Overdrives as special attacks, so every daily and
+# weekly mission can be finished in the core mode.
+static func record_eater_missions(data: Dictionary, day: int, destroyed: int, won: bool, stages: int = 0, specials: int = 0) -> void:
 	if day<0 or day<int(data.daily_day) or week_for_day(day)<int(data.weekly.week):
 		return
 	daily_sync(data,day)
 	data.daily_counts[0] = mini(DAILY_GOALS[0],int(data.daily_counts[0])+clampi(destroyed,0,DAILY_GOALS[0]))
+	data.daily_counts[1] = mini(DAILY_GOALS[1],int(data.daily_counts[1])+clampi(stages,0,DAILY_GOALS[1]))
+	data.daily_counts[2] = mini(DAILY_GOALS[2],int(data.daily_counts[2])+clampi(specials,0,DAILY_GOALS[2]))
 	weekly_record(data,0,day,destroyed)
+	if stages>0:
+		weekly_record(data,1,day,stages)
+	if specials>0:
+		weekly_record(data,2,day,specials)
 	if won:
 		weekly_record(data,4,day)
 
