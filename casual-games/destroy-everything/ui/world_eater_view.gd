@@ -149,6 +149,9 @@ var dungeon_best := 0
 var dungeon_wins := 0
 var dungeon_floors := 0
 var weekly_state: Dictionary = {"week":-1,"best":0,"tiers":0}
+# The save (set by the game) to decide what a new player already unlocked.
+var progress: Dictionary = {}
+const Unlocks = preload("res://core/unlocks.gd")
 var survival_best := 0
 var survival_wins := 0
 var survival_boss_best := 0
@@ -897,7 +900,8 @@ func _refresh_loadouts() -> void:
 func _refresh_expert() -> void:
 	var index := _selected_region(region_picker.selected)
 	var unlocked := Career.expert_unlocked(career,index)
-	expert_toggle.visible = region_picker.visible and index>=0 and index<5
+	# Only shown once usable: a locked "defeat boss first" switch is clutter for new players.
+	expert_toggle.visible = region_picker.visible and index>=0 and index<5 and unlocked
 	expert_toggle.disabled = not unlocked
 	if not unlocked:
 		expert_toggle.set_pressed_no_signal(false)
@@ -998,6 +1002,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	start_button.text = say("START RUN","RUN STARTEN")
 	workshop_button.text = say("WORKSHOP • PERMANENT UPGRADES","WERKSTATT • DAUERHAFTE UPGRADES")
 	workshop_button.show()
+	_apply_newcomer()
 	double_button.hide()
 	pulse_button.hide()
 	dash_button.hide()
@@ -1692,6 +1697,7 @@ func _finish() -> void:
 	_refresh_expert()
 	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
 	workshop_button.show()
+	_apply_newcomer()
 	status.text = say("WEEKLY BOSS DEFEATED!","WOCHENBOSS BESIEGT!") if run.weekly_boss and run.won else say("WEEKLY BOSS: %d%% DAMAGE","WOCHENBOSS: %d%% SCHADEN") % roundi(100.0*run.weekly_fraction()) if run.weekly_boss else say("DUNGEON CLEARED!","DUNGEON GESCHAFFT!") if run.dungeon and run.won else say("SURVIVAL COMPLETE!","ÜBERLEBEN GESCHAFFT!") if run.survival and run.won else say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
 	if not result_sent:
 		result_sent = true
@@ -1896,12 +1902,33 @@ func _open_mode_sheet() -> void:
 		parts[1].texture = info[0]
 		parts[2].text = info[1]
 		parts[3].text = info[2]
+		var open := _mode_open(index)
+		parts[0].disabled = not open
+		parts[0].modulate = Color.WHITE if open else Color(1,1,1,0.45)
+		if not open:
+			var need := Unlocks.mode_requirement(index)
+			parts[3].text = say("Unlocks after %d wins","Frei nach %d Siegen") % need if need>1 else say("Unlocks after your first win","Frei nach deinem ersten Sieg")
 		var selected: bool = index==region_picker.selected
 		var accent := Color("#3fd174") if selected else Color("#2f3f60")
 		for state in ["normal","hover","pressed","focus"]:
 			parts[0].add_theme_stylebox_override(state,AtlasSkin.card(Color("#1b2a45") if selected else Color("#16213a"),accent,18))
 	mode_sheet.show()
 	mode_sheet.move_to_front()
+
+func _mode_open(index: int) -> bool:
+	return progress.is_empty() or Unlocks.mode_unlocked(progress,index)
+
+# First runs: hide kits, expert and workshop until they mean something.
+func _apply_newcomer() -> void:
+	if progress.is_empty():
+		return
+	if not Unlocks.feature_unlocked(progress,"kits"):
+		loadout_picker.hide()
+	if not Unlocks.feature_unlocked(progress,"workshop"):
+		workshop_button.hide()
+	if Unlocks.wins(progress)==0:
+		expert_toggle.hide()
+		danger_button.hide()
 
 func _close_mode_sheet() -> void:
 	if mode_sheet!=null:

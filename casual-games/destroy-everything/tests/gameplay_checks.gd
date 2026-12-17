@@ -1617,7 +1617,9 @@ func _run() -> void:
 	check(String(game._next_goal(0)[0])=="hero", "Next goal: unopened chests")
 	game.data.hero.chests = 0
 	game.data.eater_wins = 1
-	check(String(game._next_goal(0)[0])=="weekly", "Next goal: weekly boss after the first win")
+	check(String(game._next_goal(0)[0])=="play" and String(game._next_goal(0)[1]).length()>10, "Next goal: after the first win, the next unlock (never a locked mode)")
+	game.data.eater_wins = 4
+	check(String(game._next_goal(0)[0])=="weekly", "Next goal: weekly boss once it is open")
 	game.data.weekly_boss = {"week":game.Store.week_for_day(game._day()),"best":1,"tiers":7}
 	check(String(game._next_goal(0)[0])=="dungeon", "Next goal: dungeon once the weekly boss is done")
 	game.data.eater_dungeon_wins = 1
@@ -1665,6 +1667,61 @@ func _run() -> void:
 		restore_backup.close()
 	elif FileAccess.file_exists(old_store.BACKUP):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(old_store.BACKUP))
+	# Progressive unlocks: a new player sees PLAY and one arena; wins open more; old progress is never locked away.
+	var ul = load("res://core/unlocks.gd")
+	var ul_new: Dictionary = load("res://core/progress_store.gd").defaults()
+	check(ul.mode_unlocked(ul_new,0) and not ul.mode_unlocked(ul_new,1) and not ul.mode_unlocked(ul_new,11) and not ul.mode_unlocked(ul_new,12), "New player: only the Scrapyard is open")
+	check(not ul.feature_unlocked(ul_new,"shop") and not ul.feature_unlocked(ul_new,"minigames") and not ul.feature_unlocked(ul_new,"hero"), "New player: shop, hero and mini-games come later")
+	ul_new.eater_career.runs = 1
+	check(ul.feature_unlocked(ul_new,"hero") and ul.feature_unlocked(ul_new,"rewards") and not ul.feature_unlocked(ul_new,"shop"), "After the first run: hero and rewards")
+	ul_new.eater_wins = 1
+	check(ul.mode_unlocked(ul_new,1) and ul.feature_unlocked(ul_new,"shop") and not ul.mode_unlocked(ul_new,11), "First win: Reactor Complex and the shop open")
+	ul_new.eater_wins = 4
+	check(ul.mode_unlocked(ul_new,11) and ul.mode_unlocked(ul_new,12) and not ul.mode_unlocked(ul_new,10), "Four wins: Dungeon and Weekly Boss open, Boss Hunt still locked")
+	ul_new.eater_wins = 5
+	var ul_all := true
+	for ul_mode in ul.MODE_WINS.keys():
+		ul_all = ul_all and ul.mode_unlocked(ul_new,ul_mode)
+	check(ul_all, "Five wins open every World Eater mode")
+	var ul_old: Dictionary = load("res://core/progress_store.gd").defaults()
+	ul_old.stage = 40
+	ul_old.survival_best = 5000
+	ul_old.collection = {"3":2}
+	check(ul.feature_unlocked(ul_old,"minigames") and ul.mode_unlocked(ul_old,7) and ul.feature_unlocked(ul_old,"collection"), "Old saves keep access to everything they already played")
+	var ul_a: Dictionary = load("res://core/progress_store.gd").defaults()
+	var ul_before: Array[String] = ul.open_ids(ul_a)
+	ul_a.eater_wins = 2
+	ul_a.eater_career.runs = 2
+	var ul_new_ids: Array[String] = []
+	for ul_id in ul.open_ids(ul_a):
+		if not ul_before.has(ul_id):
+			ul_new_ids.append(ul_id)
+	check(ul_new_ids.has("mode:2") and ul_new_ids.has("feature:minigames") and ul.display_name("mode:2")=="Cargo Harbor", "Newly opened modes and features are announced by name")
+	# Menu: a brand-new save shows PLAY, the goal and settings only.
+	var ul_menu_save: Dictionary = game.data.duplicate(true)
+	game.data = load("res://core/progress_store.gd").defaults()
+	game._refresh_menu_summary()
+	var ul_visible_nav := 0
+	for b in game.menu_navigation_buttons:
+		ul_visible_nav += int(b.visible)
+	check(ul_visible_nav==1 and not game.menu_modes.visible and not game.reward_button.visible and not game.menu_wallet.visible and game.next_goal_button.text.length()>5, "New player menu: PLAY, next goal and settings only")
+	game.data.eater_wins = 3
+	game.data.eater_career.runs = 3
+	game._refresh_menu_summary()
+	ul_visible_nav = 0
+	for b in game.menu_navigation_buttons:
+		ul_visible_nav += int(b.visible)
+	check(ul_visible_nav==6 and game.menu_modes.visible and game.reward_button.visible, "After a few wins the full menu is there")
+	game.data = ul_menu_save
+	game._refresh_menu_summary()
+	# World Eater: locked modes are greyed out in the mode sheet.
+	var ul_view = game.eater_view
+	var ul_progress_before: Dictionary = ul_view.progress
+	ul_view.progress = load("res://core/progress_store.gd").defaults()
+	ul_view._open_mode_sheet()
+	check(not ul_view.mode_cards[0][0].disabled and ul_view.mode_cards[11][0].disabled and String(ul_view.mode_cards[11][3].text).contains("4"), "Mode sheet: Dungeon is locked with its requirement shown")
+	ul_view._close_mode_sheet()
+	ul_view.progress = ul_progress_before
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")

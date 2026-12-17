@@ -342,3 +342,10 @@ Beim automatischen Durchspielen gefunden:
 ## Paket 43 – Übersicht im Hauptmenü
 - Neuer Knopf „NÄCHSTES ZIEL" unter SPIELEN: Belohnungen abholen → Truhen öffnen → Ausrüstung verbessern (wenn genug Schrott) → Wochenboss → Dungeon → Rekord. Tippen führt direkt hin.
 - Menüknopf „MISSIONEN" entfernt: Tages-/Wochenmissionen, Karriere, Pass und Meisterschaft liegen gesammelt in „BELOHNUNGEN". World-Eater-Karte nennt die neuen Modi.
+
+## Paket 44 – Schritt-für-Schritt-Freischaltung (gegen Überforderung)
+- Rückmeldung: „sehr unübersichtlich, zerstreut, überfordert". Eigener Durchgang als Neuspieler (Screenshots) bestätigt: 13 Modi, 4 Minispiele, Pass, Sammlung, Rekorde, Talente usw. ab Minute 1 offen; Startbildschirm mit Kits, Experte, Werkstatt vor dem ersten Lauf; „Werkstatt & Shop" und „Werkstatt" waren zwei verschiedene Dinge.
+- Neu `core/unlocks.gd`: Neuspieler sehen nur SPIELEN + „Nächstes Ziel" (Besiege den Eisenkoloss) + Einstellungen. Nach dem 1. Lauf: Held, Belohnungen, Werkstatt. 1. Sieg: Reaktorkomplex, Shop, Pass, Startkits. 2 Siege: Frachthafen, Überleben, Wochenboss, Minispiele, Sammlung, Rekorde. 3: Frostgießerei, Abenteuer, Endlos. 4: Magmaschmiede, Dungeon. 5: Bossjagd, Großexpedition.
+- Gesperrte Modi im Modusmenü abgedunkelt mit „Frei nach X Siegen". Nach dem Lauf: „NEU: … freigeschaltet!". Nächstes Ziel zeigt nie einen gesperrten Modus, sondern „Noch ein Sieg schaltet … frei".
+- Bestehende Spielstände verlieren nichts: alles, worin ein Spielstand schon Fortschritt hat (Classic-Stufe, Rekorde, Sammlung, Pass-EP, …), bleibt offen. Getestet.
+- Aufgeräumt: Experten-Schalter erst sichtbar, wenn er nutzbar ist; Shop heißt nur noch „Shop"; aktiver Tab im Held-Fenster leuchtet (vorher grau und wirkte gesperrt). 1127 Tests, Layout/Sprache 0 Funde, UI-Soak 0 Probleme.

@@ -422,6 +422,7 @@ func _build_menu() -> void:
 	var wallet := HBoxContainer.new()
 	wallet.add_theme_constant_override("separation",6)
 	column.add_child(wallet)
+	menu_wallet = wallet
 	menu_resource_labels.append(_menu_resource(wallet,AtlasSkin.art("loot_coins",badge_art[0]),Color("#ffd37c")))
 	menu_resource_labels.append(_menu_resource(wallet,final_art[2],Color("#94d8ff")))
 	menu_resource_labels.append(_menu_resource(wallet,badge_art[0],Color("#b4c6df")))
@@ -610,6 +611,7 @@ func _refresh_menu_summary() -> void:
 	if menu_mode_stats.size()!=4 or menu_resource_labels.size()!=4:
 		return
 	menu_record.text = tr("Hero Lv %d • Pass %d/30") % [Hero.level(data.hero),Pass.unlocked(data.destroyer_pass)]
+	menu_record.visible = Unlocks.feature_unlocked(data,"hero")
 	var amounts := [int(data.coins),int(data.hero.crystals),int(data.hero.scrap),int(data.hero.chests)]
 	var names := ["COINS","Crystals","Scrap","CHESTS"]
 	for i in range(4):
@@ -640,6 +642,7 @@ func _refresh_menu_summary() -> void:
 		total += count
 	reward_button.text = tr("REWARDS")+" • "+str(total)
 	_refresh_next_goal(total)
+	_apply_menu_unlocks()
 	Art.action(reward_button,Color("#e6bc69") if total>0 else Color("#7192b5"))
 	call_deferred("_fit_nav_text")
 
@@ -899,6 +902,8 @@ func _next_goal(rewards_ready: int) -> Array:
 		return ["rewards",tr("NEXT: collect %d rewards") % rewards_ready]
 	if int(data.hero.chests)>0:
 		return ["hero",tr("NEXT: open %d chests") % int(data.hero.chests)]
+	if Unlocks.wins(data)==0:
+		return ["play",tr("NEXT: defeat the Iron Colossus in the Scrapyard")]
 	for slot in range(3):
 		var tier := int(data.hero.gear[slot])
 		if tier<0:
@@ -906,6 +911,10 @@ func _next_goal(rewards_ready: int) -> Array:
 		var cost := Hero.upgrade_cost(data.hero,slot,tier)
 		if not cost.is_empty() and int(data.hero.scrap)>=int(cost.scrap) and int(data.coins)>=int(cost.coins):
 			return ["hero",tr("NEXT: upgrade your %s (enough scrap)") % tr(Hero.SLOTS[slot])]
+	if not Unlocks.mode_unlocked(data,12) or not Unlocks.mode_unlocked(data,11):
+		var target := 12 if not Unlocks.mode_unlocked(data,12) else 11
+		var missing := Unlocks.mode_requirement(target)-Unlocks.wins(data)
+		return ["play",tr("NEXT: %d more wins unlock %s") % [missing,tr(Unlocks.MODE_NAMES[target])] if missing>1 else tr("NEXT: one more win unlocks %s") % tr(Unlocks.MODE_NAMES[target])]
 	var weekly: Dictionary = data.get("weekly_boss",{})
 	var week := Store.week_for_day(_day())
 	var mask := int(weekly.get("tiers",0)) if int(weekly.get("week",-1))==week else 0
@@ -932,3 +941,13 @@ func _follow_next_goal() -> void:
 			_open_eater()
 			eater_view._pick_mode(11)
 		_: _open_eater()
+
+# New players see PLAY and the next goal; everything else appears as they progress (core/unlocks.gd).
+func _apply_menu_unlocks() -> void:
+	menu_wallet.visible = Unlocks.feature_unlocked(data,"hero")
+	menu_modes.visible = Unlocks.feature_unlocked(data,"minigames")
+	daily_rush_button.visible = Unlocks.feature_unlocked(data,"minigames")
+	reward_button.visible = Unlocks.feature_unlocked(data,"rewards")
+	var features := ["hero","shop","collection","pass","records",""]
+	for i in range(mini(features.size(),menu_navigation_buttons.size())):
+		menu_navigation_buttons[i].visible = features[i]=="" or Unlocks.feature_unlocked(data,features[i])

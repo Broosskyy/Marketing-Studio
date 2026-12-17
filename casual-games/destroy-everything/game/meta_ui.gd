@@ -350,7 +350,9 @@ func _select_hero_section(index: int) -> void:
 	for i in range(hero_pages.size()):
 		hero_pages[i].visible = i==hero_section
 	for i in range(hero_tabs.size()):
-		hero_tabs[i].disabled = i==hero_section or chest_revealing
+		# Active tab lit up like the shop tabs; the others stay calm (a greyed active tab looked disabled).
+		hero_tabs[i].disabled = chest_revealing and i!=hero_section
+		Art.action(hero_tabs[i],Color("#e6bc69") if i==hero_section else Color("#2f3f60"))
 	hero_scroll.scroll_vertical = 0
 
 

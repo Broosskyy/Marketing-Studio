@@ -177,6 +177,8 @@ var reward_status: Label
 var reward_claim_button: Button
 var reward_category_buttons: Array[Button] = []
 var next_goal_button: Button
+var menu_wallet: HBoxContainer
+const Unlocks = preload("res://core/unlocks.gd")
 var next_goal_kind := "play"
 var mastery_dialog: AcceptDialog
 var mastery_picker: OptionButton
@@ -361,7 +363,7 @@ func _build_rpg_dialogs() -> void:
 	talent_rows.add_theme_constant_override("separation", 10)
 	talent_dialog.add_child(talent_rows)
 	shop_dialog = AcceptDialog.new()
-	shop_dialog.title = "Workshop & shop"
+	shop_dialog.title = "Shop"
 	shop_dialog.ok_button_text = "Close"
 	add_child(shop_dialog)
 	_style_dialog(shop_dialog)
