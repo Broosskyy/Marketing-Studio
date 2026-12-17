@@ -1748,6 +1748,14 @@ func _run() -> void:
 	game.data = game.Store.defaults()
 	check(game._first_career_page()==2,"career opens on world eater page")
 	game.data = page_backup
+	# Windows stand out: dark backdrop while one is open, red close circle, bright close button.
+	for dim_window in game.styled_dialogs:
+		dim_window.hide()
+	game._open_settings()
+	check(game.dialog_dim!=null and game.dialog_dim.visible, "Backdrop dims the game while a window is open")
+	check(game.settings_dialog.get_theme_icon("close")==game._close_icon() and game._close_icon().get_width()==40, "Windows use the large close circle")
+	game.settings_dialog.hide()
+	check(not game.dialog_dim.visible, "Backdrop disappears when the window closes")
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")

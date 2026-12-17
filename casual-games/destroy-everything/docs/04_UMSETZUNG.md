@@ -368,3 +368,9 @@ Beim automatischen Durchspielen gefunden:
 - Tageslogin öffnet sich nie mehr von selbst: offener Tag = „Nächstes Ziel: Tagesbonus abholen" + Zeile „Täglicher Login" in Belohnungen + zählt in der Belohnungszahl.
 - World-Eater-Startbildschirm: Balken nur im Lauf, Kit-Box nur Beschreibung + „Kits x/7" (Freischaltbedingung nur bei gesperrtem Kit), keine Stationszeile vor dem Start.
 - 1139 Tests grün; Layout + Sprache (DE/EN) bei 320×568, 360×780, 768×1024, 1280×720: 0 Probleme; UI-Soak 13 Modi ohne Fehler.
+
+## Paket 48 – Fenster heben sich ab, Schließen ist sofort zu finden
+- Rückmeldung: Fenster/Panels unübersichtlich, Schließen kaum zu finden, Tagesbelohnung hebt sich kaum ab.
+- Alle Fenster: goldener Rahmen mit Schatten, abgedunkelter Hintergrund solange ein Fenster offen ist, großer roter ✕-Kreis oben rechts (im Code gezeichnet, kein Text im Bild), „Schließen" als kräftiger roter Knopf statt grau-blau.
+- Täglicher Login: große Zeile „HEUTE: TAG x" mit Belohnung, heutiges Feld goldgelb gefüllt, erledigte Tage grün mit ✓, kommende Tage gedämpft.
+- 1142 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 13 Modi ohne Fehler.

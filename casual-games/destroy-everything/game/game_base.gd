@@ -214,6 +214,9 @@ const PASS_PAGE_SIZE = 3
 const COLLECTION_PAGE_SIZE = 12
 var collection_dialog: AcceptDialog
 var login_dialog: AcceptDialog
+var login_today: Label
+var styled_dialogs: Array[AcceptDialog] = []
+var dialog_dim: CanvasLayer
 var login_tiles: GridContainer
 var login_claim: Button
 var login_status: Label
@@ -607,11 +610,19 @@ func _scroll_overflow(node: Node) -> int:
 	return extra
 
 
+# Every window shares one clear look (feedback: windows blend into the menu, close is hard to
+# find): gold frame, dark backdrop behind it, a big red close circle and a bright close button.
 func _style_dialog(dialog: AcceptDialog) -> void:
 	var panel := AtlasSkin.frame("popup",Art.panel(Color("#142337"), Color("#7799b5"), 15, 2))
 	# The window border must also cover the title bar, otherwise underlying UI shows through.
-	var border: StyleBoxFlat = AtlasSkin.card(Color("#121b2e"),Color("#2a3a5c"),26).duplicate()
-	border.expand_margin_top = 48
+	var border := StyleBoxFlat.new()
+	border.bg_color = Color("#1c2f4d")
+	border.border_color = Color("#e7b969")
+	border.set_border_width_all(3)
+	border.set_corner_radius_all(20)
+	border.shadow_color = Color(0,0,0,0.55)
+	border.shadow_size = 14
+	border.expand_margin_top = 52
 	border.expand_margin_left = 6
 	border.expand_margin_right = 6
 	border.expand_margin_bottom = 6
@@ -621,16 +632,72 @@ func _style_dialog(dialog: AcceptDialog) -> void:
 	dialog.add_theme_color_override("title_color", Color("#ffe39a"))
 	dialog.add_theme_color_override("font_color", Color("#eef4fa"))
 	dialog.add_theme_font_size_override("title_font_size", 28)
-	dialog.add_theme_constant_override("title_height", 44)
+	dialog.add_theme_constant_override("title_height", 48)
+	var close_icon := _close_icon()
+	dialog.add_theme_icon_override("close", close_icon)
+	dialog.add_theme_icon_override("close_pressed", close_icon)
+	dialog.add_theme_constant_override("close_h_offset", 46)
+	dialog.add_theme_constant_override("close_v_offset", 46)
 	dialog.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	Art.action(dialog.get_ok_button(), Color("#2f3f60"))
+	Art.action(dialog.get_ok_button(), Color("#e3604f"))
 	dialog.get_ok_button().custom_minimum_size = Vector2(240,64)
+	if not styled_dialogs.has(dialog):
+		styled_dialogs.append(dialog)
+		dialog.visibility_changed.connect(_sync_dialog_dim)
 	dialog.add_theme_constant_override("buttons_min_width",240)
 	dialog.add_theme_constant_override("buttons_min_height",64)
 	dialog.get_ok_button().add_theme_font_size_override("font_size",24)
 	dialog.get_label().add_theme_font_size_override("font_size",22)
 	if dialog is ConfirmationDialog:
 		Art.action(dialog.get_cancel_button(), Color("#7192b5"))
+
+
+static var close_icon_cache: ImageTexture
+
+# Red circle with a white cross, drawn once in code (no text or extra asset needed).
+static func _close_icon() -> ImageTexture:
+	if close_icon_cache!=null:
+		return close_icon_cache
+	var size := 40
+	var image := Image.create(size,size,false,Image.FORMAT_RGBA8)
+	var center := Vector2(size,size)*0.5
+	for y in range(size):
+		for x in range(size):
+			var p := Vector2(x+0.5,y+0.5)
+			var d := p.distance_to(center)
+			var alpha := clampf(19.5-d,0.0,1.0)
+			if alpha<=0.0:
+				continue
+			var color := Color("#e3504a") if d<17.0 else Color("#ffffff")
+			# Cross: distance to both diagonals through the centre.
+			var q := p-center
+			var diag := minf(absf(q.x-q.y),absf(q.x+q.y))/sqrt(2.0)
+			if d<11.5 and diag<2.2:
+				color = Color.WHITE
+			color.a = alpha
+			image.set_pixel(x,y,color)
+	close_icon_cache = ImageTexture.create_from_image(image)
+	return close_icon_cache
+
+
+func _sync_dialog_dim() -> void:
+	if not is_inside_tree():
+		return
+	if dialog_dim==null:
+		dialog_dim = CanvasLayer.new()
+		dialog_dim.layer = 90
+		var shade := ColorRect.new()
+		shade.color = Color(0.01,0.02,0.05,0.62)
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+		dialog_dim.add_child(shade)
+		add_child(dialog_dim)
+	var open := false
+	for dialog in styled_dialogs:
+		if is_instance_valid(dialog) and dialog.visible:
+			open = true
+			break
+	dialog_dim.visible = open
 
 
 func _toggle_fullscreen() -> void:

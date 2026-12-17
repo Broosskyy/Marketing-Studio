@@ -1449,6 +1449,9 @@ func _build_login_dialog() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation",10)
 	login_dialog.add_child(column)
+	login_today = _label("",26)
+	login_today.add_theme_color_override("font_color",Color("#ffd36b"))
+	column.add_child(login_today)
 	column.add_child(_label("Come back any day. Breaks never reset your calendar.",16))
 	login_tiles = GridContainer.new()
 	login_tiles.columns = 4
@@ -1471,19 +1474,27 @@ func _refresh_login() -> void:
 	for i in range(Login.DAYS):
 		var done := i<int(login.step)
 		var today := i==int(login.step) and ready
+		# Today is a solid gold tile, done days green, later days muted: readable at a glance.
 		var accent := Color("#6ed18d") if done else Color("#ffd36b") if today else Color("#4a5d80")
+		var fill := Color("#ffcf5a") if today else Color("#1f5a3c") if done else Color("#18233a")
 		var tile := PanelContainer.new()
 		tile.custom_minimum_size = Vector2(100,112)
-		tile.add_theme_stylebox_override("panel",Art.panel(Color("#1d2a45") if not today else Color("#2c3350"),accent,12,3 if today else 2))
+		tile.add_theme_stylebox_override("panel",Art.panel(fill,Color("#fff1b8") if today else accent,12,4 if today else 2))
+		tile.modulate.a = 1.0 if done or today else 0.7
 		var box := VBoxContainer.new()
 		tile.add_child(box)
-		var head := _label(tr("DAY %d") % (i+1) + (" ✓" if done else ""),17)
-		head.add_theme_color_override("font_color",accent)
+		var head := _label((tr("TODAY") if today else tr("DAY %d") % (i+1)) + (" ✓" if done else ""),18 if today else 17)
+		head.add_theme_color_override("font_color",Color("#2a1a05") if today else accent)
 		box.add_child(head)
-		box.add_child(_label(_login_reward_text(Login.REWARDS[i]),13))
+		var gift := _label(_login_reward_text(Login.REWARDS[i]),14 if today else 13)
+		if today:
+			gift.add_theme_color_override("font_color",Color("#2a1a05"))
+		box.add_child(gift)
 		login_tiles.add_child(tile)
 	login_claim.disabled = not ready
 	login_claim.text = tr("CLAIM TODAY'S REWARD") if ready else tr("COME BACK TOMORROW")
+	var step := int(login.step)
+	login_today.text = (tr("TODAY: DAY %d") % (step+1) + "\n" + _login_reward_text(Login.REWARDS[step]).replace("\n"," • ")) if ready else tr("Today's reward claimed. See you tomorrow!")
 
 func _open_login() -> void:
 	if login_dialog==null:
