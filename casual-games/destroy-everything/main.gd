@@ -708,8 +708,10 @@ func _animate_menu() -> void:
 	# Staggered pop-in so the menu feels alive instead of appearing as a static wall.
 	var items: Array[Control] = []
 	for parent in [menu_modes,menu_nav]:
+		if not parent.visible:
+			continue
 		for child in parent.get_children():
-			if child is Control:
+			if child is Control and child.visible:
 				items.append(child)
 	for i in items.size():
 		var item: Control = items[i]
