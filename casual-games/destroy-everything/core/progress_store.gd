@@ -17,7 +17,7 @@ const FUTURE = "user://progress.future.json"
 
 static func defaults() -> Dictionary:
 	return {"version": SAVE_VERSION, "coins": 0, "classic_coins": 0, "power": 1, "auto": 0, "stage": 1,
-		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "daily_rush_day":-1, "daily_rush_claimed":false, "daily_rush_best":0, "daily_rush_lifetime_best":0, "daily_rush_wins":0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_workshop": [0,0,0,0], "eater_endless_best": 0, "eater_endless_score": 0, "eater_daily_day": 0, "eater_daily_best": 0, "eater_daily_score": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "eater_hunt_best":0, "eater_hunt_wins":0, "survival_best":0,"survival_wins":0,"survival_boss_best":0,"effects": true, "sound": true, "music": true, "vibration": true, "ui_size": 0, "music_volume": 80, "sound_volume": 100,
+		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "daily_rush_day":-1, "daily_rush_claimed":false, "daily_rush_best":0, "daily_rush_lifetime_best":0, "daily_rush_wins":0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_workshop": [0,0,0,0], "eater_endless_best": 0, "eater_endless_score": 0, "eater_daily_day": 0, "eater_daily_best": 0, "eater_daily_score": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "eater_hunt_best":0, "eater_hunt_wins":0, "eater_dungeon_best":0, "eater_dungeon_wins":0, "eater_dungeon_floors":0, "survival_best":0,"survival_wins":0,"survival_boss_best":0,"effects": true, "sound": true, "music": true, "vibration": true, "ui_size": 0, "music_volume": 80, "sound_volume": 100,
 		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0, "login": Login.defaults(), "tips_seen":0}
 
 static func _read(path: String) -> Dictionary:
@@ -40,7 +40,7 @@ static func _read(path: String) -> Dictionary:
 		return {}
 	parsed = migrate(parsed)
 	var data = defaults()
-	for key in ["coins", "power", "auto", "stage", "broken", "best_combo", "prestige", "last_seen", "rush_best", "rush_wins", "daily_rush_best", "daily_rush_lifetime_best", "daily_rush_wins", "boss_rush_best", "boss_rush_wins", "eater_best", "eater_wins", "eater_expedition_best", "eater_expedition_wins", "eater_grand_best", "eater_grand_wins", "eater_hunt_best", "eater_hunt_wins", "eater_endless_best", "eater_endless_score", "eater_daily_day", "eater_daily_best", "eater_daily_score","survival_best","survival_wins","survival_boss_best"]:
+	for key in ["coins", "power", "auto", "stage", "broken", "best_combo", "prestige", "last_seen", "rush_best", "rush_wins", "daily_rush_best", "daily_rush_lifetime_best", "daily_rush_wins", "boss_rush_best", "boss_rush_wins", "eater_best", "eater_wins", "eater_expedition_best", "eater_expedition_wins", "eater_grand_best", "eater_grand_wins", "eater_hunt_best", "eater_hunt_wins", "eater_dungeon_best", "eater_dungeon_wins", "eater_dungeon_floors", "eater_endless_best", "eater_endless_score", "eater_daily_day", "eater_daily_best", "eater_daily_score","survival_best","survival_wins","survival_boss_best"]:
 		var value: Variant = parsed.get(key, data[key])
 		if value is int or value is float:
 			if is_finite(float(value)):

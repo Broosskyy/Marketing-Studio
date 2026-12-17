@@ -743,7 +743,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==11, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==12, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -931,7 +931,7 @@ func _run() -> void:
 	check(not game.eater_view.region_picker.fit_to_longest_item and not game.eater_view.loadout_picker.fit_to_longest_item, "World Eater pickers do not grow to their longest item (no overflow on narrow phones)")
 	var view_cards = game.eater_view
 	view_cards._open_mode_sheet()
-	check(view_cards.mode_sheet.visible and view_cards.mode_cards.size()==11, "Mode sheet opens with a card for all 11 modes")
+	check(view_cards.mode_sheet.visible and view_cards.mode_cards.size()==12, "Mode sheet opens with a card for all 12 modes")
 	view_cards._pick_mode(8)
 	check(view_cards.region_picker.selected==8 and not view_cards.mode_sheet.visible, "Picking a mode card selects it and closes the sheet")
 	view_cards._pick_mode(0)
@@ -1494,6 +1494,69 @@ func _run() -> void:
 				if pair[1] < 0 and fuzz_bad == "":
 					fuzz_bad = "%s=%d in round %d step %d" % [pair[0],pair[1],round_id,step_id]
 	check(fuzz_bad == "" and fuzz_spent > 100, "Spending fuzz: no currency ever goes negative (%s, %d spends)" % [fuzz_bad if fuzz_bad != "" else "ok", fuzz_spent])
+	# Dungeon: five floors, relic choice after each floor, rising threat, extra scrap/crystal loot.
+	var dg = load("res://core/world_eater.gd").new()
+	dg.start_dungeon(4242)
+	check(dg.dungeon and dg.expedition and dg.expedition_length==5 and dg.elite_next<=6.0, "Dungeon starts as a 5-floor run with an early elite")
+	var dg_threats: Array[float] = []
+	var dg_seen_relics := {}
+	for dg_floor in range(5):
+		dg.actors.clear()
+		dg.hp = 90.0
+		dg.add_actor(dg.pos+Vector2(200,0),52,900,2)
+		dg._kill(0)
+		if dg_floor<4:
+			check(dg.expedition_pending and dg.relic_offer.size()==3, "Dungeon floor %d cleared: three relics offered" % (dg_floor+1))
+			var dg_unique := {}
+			for r in dg.relic_offer:
+				dg_unique[r] = true
+				check(r==7 or not dg.relics.has(r), "Dungeon never offers a relic you already own (%d)" % r)
+			check(dg_unique.size()==3, "Dungeon relic offer has no duplicates")
+			check(dg.settle(game.Store.defaults()).is_empty(), "Dungeon cannot be settled between floors")
+			var dg_pick: int = dg.relic_offer[0]
+			check(dg.advance_expedition(0) and dg.dungeon and dg.region==dg_floor+1, "Dungeon goes down to floor %d" % (dg_floor+2))
+			check(dg_pick==7 or dg.relics.has(dg_pick), "Picked relic is kept for the rest of the run")
+			dg_seen_relics[dg_pick] = true
+			dg_threats.append(dg.threat)
+	check(dg.won and not dg.expedition_pending, "Clearing floor 5 wins the dungeon")
+	check(dg_threats[0]<dg_threats[1] and dg_threats[2]<dg_threats[3], "Each dungeon floor is more dangerous (%s)" % str(dg_threats))
+	var dg_save: Dictionary = game.Store.defaults()
+	var dg_reward: Dictionary = dg.settle(dg_save)
+	var dg_loot: Dictionary = dg.dungeon_loot()
+	check(int(dg_save.eater_dungeon_wins)==1 and int(dg_save.eater_dungeon_floors)==5 and int(dg_save.eater_dungeon_best)==dg.score, "Dungeon records best score, floors and wins")
+	check(int(dg_save.eater_grand_wins)==0, "Dungeon does not count as a Grand Expedition")
+	check(int(dg_reward.scrap)>=40+int(dg_loot.scrap) and int(dg_loot.scrap)>=90 and int(dg_reward.crystals)>=9+int(dg_loot.crystals), "Full dungeon pays extra scrap and crystals (%s)" % str(dg_loot))
+	# Relic effects.
+	var rl = load("res://core/world_eater.gd").new()
+	rl.start_dungeon(7)
+	rl.hp = 50.0
+	rl._apply_relic(0)
+	rl.add_actor(rl.pos+Vector2(300,0),20,10,1)
+	rl._kill(rl.actors.size()-1)
+	check(rl.hp>=53.0, "Vampire Fang heals on enemy kills")
+	var rl_damage: float = rl.damage
+	rl._apply_relic(1)
+	check(is_equal_approx(rl.damage,rl_damage*1.35) and rl.hp>=30.0, "Glass Cannon: +35 % damage, never below 30 HP")
+	rl._apply_relic(4)
+	check(rl.gear_guard<=0.40 and rl.gear_guard>=0.10, "Guardian Plate adds protection, capped at 40 %")
+	rl.hp = 20.0
+	rl._apply_relic(7)
+	check(rl.hp==100.0 and not rl.relics.has(7), "Phoenix Feather heals fully and can show up again")
+	# Leaving after two floors keeps partial loot.
+	var dx = load("res://core/world_eater.gd").new()
+	dx.start_dungeon(99)
+	for dx_floor in range(2):
+		dx.actors.clear()
+		dx.add_actor(dx.pos+Vector2(200,0),52,900,2)
+		dx._kill(0)
+		if dx_floor==0:
+			dx.advance_expedition(1)
+	check(dx.extract_expedition(), "Dungeon can be left between floors")
+	var dx_save: Dictionary = game.Store.defaults()
+	var dx_reward: Dictionary = dx.settle(dx_save)
+	check(int(dx_reward.scrap)>=24 and int(dx_save.eater_dungeon_wins)==0 and int(dx_save.eater_dungeon_floors)==2, "Leaving the dungeon after 2 floors pays partial loot, no win")
+	var dl = load("res://core/progress_store.gd")
+	check(int(dl.defaults().eater_dungeon_best)==0, "New saves start with empty dungeon records")
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
@@ -2551,7 +2614,7 @@ func _run() -> void:
 	survival_model.start(1082)
 	check(not survival_model.survival and survival_model.time_limit()==90.0,"normal arena unchanged")
 	check(game.Store.career_values(survival_save)[21]==3 and game.Store.claim_career(survival_save,21),"survival achievement")
-	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==11 and game.eater_view._selected_region(8)==-1,"survival and endless selectors")
+	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==12 and game.eater_view._selected_region(8)==-1,"survival and endless selectors")
 	var reward_center_save: Dictionary = game.Store.defaults()
 	var day_center := 21000
 	game.Store.daily_sync(reward_center_save,day_center)

@@ -181,6 +181,8 @@ const GERMAN = {
 	"DAY %d": "TAG %d",
 	"Day %d claimed!": "Tag %d abgeholt!",
 	"+%d scrap": "+%d Schrott",
+	"Dungeon: %d best score • deepest floor %d/5 • %d clears": "Dungeon: Rekord %d • tiefste Etage %d/5 • %d geschafft",
+	"Dungeon • 5 floors": "Dungeon • 5 Etagen",
 	"Your gear in World Eater: +%d%% damage • +%d%% guard • +%d%% coins": "Deine Ausrüstung im World Eater: +%d%% Schaden • +%d%% Schutz • +%d%% Münzen",
 	"Scrap and crystals upgrade and forge gear (Inventory, Forge). Boss cores reinforce sockets.": "Schrott und Kristalle verbessern und schmieden Ausrüstung (Inventar, Schmiede). Bosskerne verstärken Sockel.",
 	"+%d crystals": "+%d Kristalle",

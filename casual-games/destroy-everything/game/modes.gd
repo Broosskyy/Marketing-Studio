@@ -52,6 +52,9 @@ func _open_eater() -> void:
 	eater_view.hero_state = data.hero
 	eater_view.tips_seen = int(data.get("tips_seen",0))
 	eater_view.hunt_wins = int(data.eater_hunt_wins)
+	eater_view.dungeon_best = int(data.eater_dungeon_best)
+	eater_view.dungeon_wins = int(data.eater_dungeon_wins)
+	eater_view.dungeon_floors = int(data.eater_dungeon_floors)
 	eater_view.survival_best = int(data.survival_best)
 	eater_view.survival_wins = int(data.survival_wins)
 	eater_view.survival_boss_best = int(data.survival_boss_best)
@@ -91,6 +94,9 @@ func _settle_eater() -> void:
 	eater_view.hero_state = data.hero
 	eater_view.tips_seen = int(data.get("tips_seen",0))
 	eater_view.hunt_wins = int(data.eater_hunt_wins)
+	eater_view.dungeon_best = int(data.eater_dungeon_best)
+	eater_view.dungeon_wins = int(data.eater_dungeon_wins)
+	eater_view.dungeon_floors = int(data.eater_dungeon_floors)
 	eater_view.survival_best = int(data.survival_best)
 	eater_view.survival_wins = int(data.survival_wins)
 	eater_view.survival_boss_best = int(data.survival_boss_best)

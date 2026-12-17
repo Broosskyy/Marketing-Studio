@@ -21,6 +21,10 @@ const BOSS_HUNT_TIME = 6.0
 # long enough to show the phase patterns (docs/07_BALANCE.md); before this, bosses fell in ~3 s.
 const BOSS_VITALITY := 5.0
 var boss_hunt := false
+# Dungeon: five floors that get harder; after each floor the player picks one of three relics.
+var dungeon := false
+var relics: Array[int] = []
+var relic_offer: Array[int] = []
 # Adventure: a small branching world map. Row r holds 1-3 nodes; from column c you may go to
 # columns c-1..c+1 of the next row. Each node is an arena (region) plus a stop effect.
 const ADVENTURE_ROWS := 4
@@ -237,6 +241,9 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	survival_bosses = 0
 	expedition = false
 	boss_hunt = false
+	dungeon = false
+	relics = []
+	relic_offer = []
 	adventure = false
 	expedition_pending = false
 	expedition_clears = 0
@@ -547,6 +554,52 @@ func adventure_options() -> Array[int]:
 func stage() -> int:
 	return adventure_row if adventure else region
 
+const DUNGEON_FLOORS := 5
+const RELIC_COUNT := 8
+const DUNGEON_THREAT_STEP := 0.18
+# 0 vampire fang, 1 glass cannon, 2 treasure lens, 3 swift boots, 4 guardian plate, 5 overcharge, 6 giant belt, 7 phoenix feather
+func start_dungeon(seed_value: int) -> void:
+	start_expedition(seed_value,true)
+	dungeon = true
+	expedition_length = DUNGEON_FLOORS
+	elite_next = 6.0
+
+# Three different relics the player does not own yet (phoenix may repeat: it is a one-off heal).
+func _roll_relics() -> void:
+	var pool: Array[int] = []
+	for id in range(RELIC_COUNT):
+		if id==7 or not relics.has(id):
+			pool.append(id)
+	relic_offer = []
+	while relic_offer.size()<3 and not pool.is_empty():
+		relic_offer.append(pool.pop_at(rng.randi_range(0,pool.size()-1)))
+
+func _apply_relic(id: int) -> void:
+	if id!=7:
+		relics.append(id)
+	match id:
+		1:
+			damage *= 1.35
+			hp = maxf(30.0,hp-20.0)
+		2: coin_bonus += 0.20
+		3: speed += 40.0
+		4: gear_guard = minf(0.40,gear_guard+0.10)
+		5:
+			energy = 100
+			damage += 8.0
+		6:
+			radius = minf(_radius_cap(),radius*1.12)
+			hp = minf(100.0,hp+15.0)
+		7: hp = 100.0
+
+# Extra scrap and crystals the dungeon pays on top (Treasure Lens: +50 %).
+func dungeon_loot() -> Dictionary:
+	if not dungeon:
+		return {"scrap":0,"crystals":0}
+	var factor := 1.5 if relics.has(2) else 1.0
+	var floors := expedition_clears
+	return {"scrap":roundi(float(12*floors+(30 if won else 0))*factor),"crystals":roundi(float(2*floors+(4 if won else 0))*factor)}
+
 func start_boss_hunt(seed_value: int) -> void:
 	start_expedition(seed_value,true)
 	boss_hunt = true
@@ -583,6 +636,10 @@ func advance_expedition(choice: int) -> bool:
 	var was_endless := endless
 	var was_hunt := boss_hunt
 	var was_adventure := adventure
+	var was_dungeon := dungeon
+	var dungeon_state := [relics.duplicate(),relic_offer.duplicate()]
+	if was_dungeon and choice>=relic_offer.size():
+		return false
 	var node: Dictionary = {}
 	if was_adventure:
 		var options := adventure_options()
@@ -599,6 +656,10 @@ func advance_expedition(choice: int) -> bool:
 	pending_scale = 1.0
 	expedition = true
 	boss_hunt = was_hunt
+	if was_dungeon:
+		dungeon = true
+		relics.assign(dungeon_state[0])
+		relic_offer = []
 	if was_adventure:
 		adventure = true
 		adventure_map = adventure_state[0]
@@ -606,6 +667,9 @@ func advance_expedition(choice: int) -> bool:
 		adventure_col = int(node.col)
 	if was_hunt:
 		threat = HUNT_THREAT[clampi(next_region,0,HUNT_THREAT.size()-1)]
+	elif was_dungeon:
+		threat = 1.0+DUNGEON_THREAT_STEP*float(next_region)
+		elite_next = 6.0
 	elif not was_adventure and not was_endless:
 		threat = 1.0+0.1*float(next_region)
 	if was_endless:
@@ -659,6 +723,9 @@ func advance_expedition(choice: int) -> bool:
 				score += 900
 				energy = mini(100,energy+40)
 				hp = minf(100.0,hp+10.0)
+	elif was_dungeon:
+		hp = minf(100.0,hp+20.0)
+		_apply_relic(int(dungeon_state[1][choice]))
 	else:
 		match choice:
 			0: hp = minf(100.0,hp+40.0)
@@ -880,6 +947,8 @@ func _kill(index: int) -> void:
 		_material_effect(a)
 	else:
 		kills += 1
+		if relics.has(0):
+			hp = minf(100.0,hp+3.0)
 		mass += 3+(3 if mutator==2 and int(a.kind)==1 else 0)
 		if event_type==3 and event_left>0.0 and int(a.kind)==1:
 			score += 120
@@ -906,6 +975,8 @@ func _kill(index: int) -> void:
 			if expedition:
 				expedition_clears += 1
 				expedition_pending = (endless or stage()<expedition_length-1) and hp>0
+				if dungeon and expedition_pending:
+					_roll_relics()
 			won = not expedition or (stage()==expedition_length-1 and expedition_clears==expedition_length)
 			running = false
 	_grow()
@@ -1893,6 +1964,11 @@ func settle(data: Dictionary) -> Dictionary:
 		data.eater_wins = mini(1000000000,int(data.get("eater_wins",0))+1)
 	# Boss Hunt is shorter than the Grand Expedition, so it pays like a regular expedition.
 	var extended := expedition and expedition_length==5 and not boss_hunt
+	if dungeon:
+		data.eater_dungeon_best = maxi(int(data.get("eater_dungeon_best",0)),score)
+		data.eater_dungeon_floors = maxi(int(data.get("eater_dungeon_floors",0)),expedition_clears)
+		if won:
+			data.eater_dungeon_wins = mini(1000000000,int(data.get("eater_dungeon_wins",0))+1)
 	if endless_daily:
 		if int(data.get("eater_daily_day",0))!=daily_day:
 			data.eater_daily_day = daily_day
@@ -1903,7 +1979,7 @@ func settle(data: Dictionary) -> Dictionary:
 	if endless:
 		data.eater_endless_best = maxi(int(data.get("eater_endless_best",0)),expedition_clears)
 		data.eater_endless_score = maxi(int(data.get("eater_endless_score",0)),score)
-	elif expedition:
+	elif expedition and not dungeon:
 		var best_key := "eater_hunt_best" if boss_hunt else "eater_grand_best" if extended else "eater_expedition_best"
 		var wins_key := "eater_hunt_wins" if boss_hunt else "eater_grand_wins" if extended else "eater_expedition_wins"
 		data[best_key] = maxi(int(data.get(best_key,0)),score)
@@ -1927,8 +2003,9 @@ func settle(data: Dictionary) -> Dictionary:
 	var scrap := (40 if extended else 20 if expedition else 12 if expert else 8) if won else expedition_clears*5 if extended and extracted else 5 if expedition and extracted else 0
 	var old_crystals := int(data.hero.crystals)
 	var old_scrap := int(data.hero.scrap)
-	Hero.add_crystals(data.hero,crystals)
-	Hero.add_scrap(data.hero,scrap)
+	var extra := dungeon_loot()
+	Hero.add_crystals(data.hero,crystals+int(extra.crystals))
+	Hero.add_scrap(data.hero,scrap+int(extra.scrap))
 	var old_cores := int(data.hero.get("cores",0))
 	Hero.add_cores(data.hero,boss_cores())
 	var cores := int(data.hero.cores)-old_cores

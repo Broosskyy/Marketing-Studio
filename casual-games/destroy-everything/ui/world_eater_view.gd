@@ -145,6 +145,9 @@ var grand_wins := 0
 var hunt_best := 0
 var hero_state: Dictionary = {}
 var hunt_wins := 0
+var dungeon_best := 0
+var dungeon_wins := 0
+var dungeon_floors := 0
 var survival_best := 0
 var survival_wins := 0
 var survival_boss_best := 0
@@ -244,6 +247,7 @@ func _ready() -> void:
 	region_picker.add_item("Endless • grow forever")
 	region_picker.add_item("Daily Endless")
 	region_picker.add_item("Boss Hunt • 5 bosses")
+	region_picker.add_item("Dungeon • 5 floors")
 	region_picker.item_selected.connect(_preview_region)
 	# Tapping the picker opens the illustrated mode sheet instead of a plain list.
 	region_picker.get_popup().about_to_popup.connect(_open_mode_sheet)
@@ -745,7 +749,7 @@ func _build_harbor_art() -> void:
 		harbor_buildings.append(Art.texture(source))
 
 func _selected_region(index: int) -> int:
-	return -1 if index in [3,6,7,8,9,10] else index-1 if index>=4 else index
+	return -1 if index in [3,6,7,8,9,10,11] else index-1 if index>=4 else index
 
 func _preview_region(index: int) -> void:
 	if run.running:
@@ -763,11 +767,14 @@ func _preview_region(index: int) -> void:
 		contract_label.text = say("Frost Foundry: freezing vents, heat relays and the Frost Warden.","Frostgießerei: Eisfontänen, Wärmerelais und der Frostwächter.")
 	if index==5:
 		contract_label.text = say("Magma Forge: cool the vents and defeat the Magma Titan.","Magmaschmiede: Lavazonen kühlen und Magmatitan besiegen.")
-	if index not in [3,6,7,8,9,10]:
+	if index not in [3,6,7,8,9,10,11]:
 		contract_label.text += "\n"+_station_name()+" • "+_station_reward()
 	if index==3:
 		contract_label.text = say("Adventure: four stages on a branching map. After each boss pick battle, elite, rest, forge or treasure.","Abenteuer: vier Etappen auf einer verzweigten Karte. Nach jedem Boss Kampf, Elite, Rast, Schmiede oder Schatz wählen.")
 		stats.text = say("ADVENTURE BEST %d • WINS %d","ABENTEUERREKORD %d • SIEGE %d") % [expedition_best,expedition_wins]
+	elif index==11:
+		contract_label.text = say("Dungeon: 5 floors, each harder. After each boss pick a relic. More scrap and crystals.","Dungeon: 5 Etagen, jede härter. Nach jedem Boss ein Relikt wählen. Mehr Schrott und Kristalle.")
+		stats.text = say("DUNGEON BEST %d • DEEPEST FLOOR %d/5 • CLEARS %d","DUNGEONREKORD %d • TIEFSTE ETAGE %d/5 • GESCHAFFT %d") % [dungeon_best,dungeon_floors,dungeon_wins]
 	elif index==6:
 		contract_label.text = say("Grand Expedition: five bosses, four supply drops. Extract after each sector.","Großexpedition: fünf Bosse, vier Nachschubstopps. Nach jedem Sektor extrahieren.")
 		stats.text = say("GRAND BEST %d • WINS %d","GROSSREKORD %d • SIEGE %d") % [grand_best,grand_wins]
@@ -1062,6 +1069,8 @@ func _start() -> void:
 		run.start_adventure(int(Time.get_ticks_usec()))
 	elif region_picker.selected==6:
 		run.start_expedition(int(Time.get_ticks_usec()),true)
+	elif region_picker.selected==11:
+		run.start_dungeon(int(Time.get_ticks_usec()))
 	else:
 		run.start(int(Time.get_ticks_usec()),_selected_region(region_picker.selected))
 	if expert_toggle.button_pressed:
@@ -1525,7 +1534,7 @@ func _choose(index: int) -> void:
 		pulse_button.show()
 		dash_button.show()
 		overdrive_button.show()
-		feedback.text = say("Sector %d: %s","Sektor %d: %s") % [run.region+1,say(Rules.REGION_NAMES[run.region],["Schrottplatz","Reaktorkomplex","Frachthafen","Frostgießerei","Magmaschmiede"][run.region])]
+		feedback.text = say("Floor %d: %s","Etage %d: %s") % [run.region+1,say(Rules.REGION_NAMES[run.region],["Schrottplatz","Reaktorkomplex","Frachthafen","Frostgießerei","Magmaschmiede"][run.region])] if run.dungeon else say("Sector %d: %s","Sektor %d: %s") % [run.region+1,say(Rules.REGION_NAMES[run.region],["Schrottplatz","Reaktorkomplex","Frachthafen","Frostgießerei","Magmaschmiede"][run.region])]
 		_refresh()
 		field.queue_redraw()
 		set_process(true)
@@ -1561,6 +1570,35 @@ func _adventure_route_text() -> String:
 	lines.reverse()
 	lines.append(say("B battle • E elite • R rest • F forge • $ treasure","K Kampf • E Elite • R Rast • S Schmiede • $ Schatz"))
 	return "\n".join(lines)
+
+const RELIC_COLORS := ["#e2556a","#ff9b54","#e9bf65","#65bdf4","#8fb6d9","#bf98f0","#3fd174","#ffd36b"]
+
+func _relic_text(id: int) -> String:
+	match id:
+		0: return say("VAMPIRE FANG\n+3 HP per enemy kill","VAMPIRZAHN\n+3 LP pro besiegtem Gegner")
+		1: return say("GLASS CANNON\n+35% damage, -20 HP","GLASKANONE\n+35% Schaden, -20 LP")
+		2: return say("TREASURE LENS\n+20% coins, +50% dungeon loot","SCHATZLINSE\n+20% Münzen, +50% Dungeon-Beute")
+		3: return say("SWIFT BOOTS\n+40 speed","FLINKE STIEFEL\n+40 Tempo")
+		4: return say("GUARDIAN PLATE\n+10% protection","WÄCHTERPLATTE\n+10% Schutz")
+		5: return say("OVERCHARGE\nFull energy, +8 damage","ÜBERLADUNG\nVolle Energie, +8 Schaden")
+		6: return say("GIANT BELT\nGrow 12%, +15 HP","RIESENGÜRTEL\n12% größer, +15 LP")
+		7: return say("PHOENIX FEATHER\nHeal to full","PHÖNIXFEDER\nVoll heilen")
+	return ""
+
+func _show_relic_choices() -> void:
+	choice_heading.text = say("FLOOR %d CLEARED • CHOOSE A RELIC","ETAGE %d GESCHAFFT • RELIKT WÄHLEN") % run.expedition_clears
+	for i in range(3):
+		choice_buttons[i].visible = i<run.relic_offer.size()
+		if i<run.relic_offer.size():
+			choice_buttons[i].text = _relic_text(int(run.relic_offer[i]))
+			choice_buttons[i].icon = null
+			Art.action(choice_buttons[i],Color(RELIC_COLORS[int(run.relic_offer[i])]))
+	var owned: Array[String] = []
+	for r in run.relics:
+		owned.append(_relic_text(int(r)).get_slice("\n",0))
+	feedback.text = say("Next floor is more dangerous. Each relic lasts the whole run.","Die nächste Etage ist gefährlicher. Jedes Relikt hält den ganzen Lauf.")
+	if not owned.is_empty():
+		feedback.text += "\n" + say("Your relics: %s","Deine Relikte: %s") % ", ".join(owned)
 
 func _show_adventure_choices() -> void:
 	var options: Array[int] = run.adventure_options()
@@ -1610,8 +1648,14 @@ func _finish() -> void:
 			feedback.text = say("Next sector: bigger map, stronger enemies, you grow too. Or bank your loot."," Nächster Sektor: größere Karte, stärkere Gegner, du wächst mit. Oder Beute sichern.").strip_edges()
 		if run.adventure:
 			_show_adventure_choices()
+		if run.dungeon:
+			_show_relic_choices()
+			status.text = say("FLOOR %d/%d CLEARED","ETAGE %d/%d GESCHAFFT") % [run.expedition_clears,run.expedition_length]
 		feedback.text += say("\nExtract now: %s coins","\nJetzt extrahieren: %s Münzen") % _grouped(run.coin_payout())
-		if run.expedition_length==5:
+		if run.dungeon:
+			var loot_now: Dictionary = run.dungeon_loot()
+			feedback.text += say(" • +%d scrap / +%d crystals"," • +%d Schrott / +%d Kristalle") % [int(loot_now.scrap)+run.expedition_clears*5,int(loot_now.crystals)+run.expedition_clears]
+		elif run.expedition_length==5:
 			feedback.text += say(" • %d crystals / %d scrap"," • %d Kristalle / %d Schrott") % [run.expedition_clears,run.expedition_clears*5]
 		return
 	choice_box.hide()
@@ -1621,7 +1665,7 @@ func _finish() -> void:
 	_refresh_expert()
 	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
 	workshop_button.show()
-	status.text = say("SURVIVAL COMPLETE!","ÜBERLEBEN GESCHAFFT!") if run.survival and run.won else say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
+	status.text = say("DUNGEON CLEARED!","DUNGEON GESCHAFFT!") if run.dungeon and run.won else say("SURVIVAL COMPLETE!","ÜBERLEBEN GESCHAFFT!") if run.survival and run.won else say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
 	if not result_sent:
 		result_sent = true
 		result_image.texture = victory_art if run.won or run.extracted else defeat_art
@@ -1726,7 +1770,7 @@ func _fill_result_chips(reward: Dictionary) -> void:
 		result_chips.add_child(chain_chip)
 
 # Mode sheet: big illustrated cards, grouped. region_picker stays the single source of the choice.
-const MODE_GROUPS := [[0,1,2,4,5],[8,9,10,7,3,6]]
+const MODE_GROUPS := [[0,1,2,4,5],[11,8,9,10,7,3,6]]
 
 func _mode_info(index: int) -> Array:
 	match index:
@@ -1740,6 +1784,7 @@ func _mode_info(index: int) -> Array:
 		7: return [guard_art,say("Survival","Überleben"),say("180 s of waves • best %d","180 s Wellen • Rekord %d") % survival_best]
 		8: return [overlord_art if overlord_art!=null else boss_art,say("Endless","Endlos"),say("Grow forever • best sector %d","Wachse ewig • bester Sektor %d") % endless_best]
 		10: return [magma_boss_art,say("Boss Hunt","Bossjagd"),say("5 bosses back to back • best %d","5 Bosse am Stück • Rekord %d") % hunt_best]
+		11: return [vault_art if vault_art!=null else boss_art,say("Dungeon","Dungeon"),say("5 floors • relics • deepest %d/5","5 Etagen • Relikte • tiefste %d/5") % dungeon_floors]
 		9: return [AtlasSkin.art("icon_boss_emblem",boss_art),say("Daily Endless","Täglich Endlos"),say("Same map for everyone today","Heute für alle dieselbe Karte")]
 	return [null,"",""]
 
