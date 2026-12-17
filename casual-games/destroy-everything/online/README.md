@@ -17,3 +17,9 @@ Private lobby hosts may launch experimental live FFA or cooperative arenas with 
 
 ## V1.05
 Adds experimental 2v2 Team Deathmatch (four ready players, first to ten eliminations or 90-second limit, three-second respawn). Teams alternate by sorted player ID; no friendly fire. Pulse (28 damage, 170 radius, 7s cooldown) and directional dash (3s cooldown) are server-authoritative in all live modes. HUD includes ability bars, K/D and team score. Interpolation smooths player snapshots, not client-side prediction. Room completion replies are recoverable from the final input request. Still HTTP, in-memory, private and unranked; no public host or real-device/network load test.
+
+## V1.10 World boss (server side, not hosted)
+One shared world boss per week (UTC, weeks start Monday, same week numbering as the game's offline weekly boss). `GET /worldboss` returns total damage, percent, community tiers (25/50/100 %), the player's own damage and attempts left today, and the top 10 players and guilds by damage. `POST /worldboss/hit {"damage": n}` records the boss damage of one weekly boss run.
+Limits: each report is capped at 50,000 (one full local weekly boss), 3 reports per player per UTC day, nothing after the boss is down, and the last hit is clamped to the remaining health. Guild damage counts the player's guild at the time of the hit. `eligible_tiers` marks tiers a participating player may claim; the game client does not claim them yet. Boss health per week: `DESTROY_WORLD_BOSS_HP` (default 5,000,000).
+The server cannot replay a run, so a modified client could still report up to the cap; daily limits keep that bounded. Rewards from it must therefore stay small and never involve purchases. The client is not connected yet: the offline "Wochenboss" stays the in-game mode until the server is hosted and real players exist.
+Tests: `test_world_boss`, `test_world_boss_defeat_and_week_reset`, `test_world_boss_damage_clamped_to_remaining`.

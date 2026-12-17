@@ -55,7 +55,19 @@ CREATE TABLE IF NOT EXISTS lobby_invites(
  lobby INTEGER NOT NULL REFERENCES lobbies(id) ON DELETE CASCADE,
  player INTEGER NOT NULL REFERENCES players(id), expires INTEGER NOT NULL, PRIMARY KEY(lobby,player));
 CREATE INDEX IF NOT EXISTS lobby_invitee ON lobby_invites(player);
+CREATE TABLE IF NOT EXISTS world_boss_hits(
+ id INTEGER PRIMARY KEY, week INTEGER NOT NULL, day INTEGER NOT NULL,
+ player INTEGER NOT NULL REFERENCES players(id), guild INTEGER, damage INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS world_boss_week ON world_boss_hits(week,player);
 """
+# World boss: one shared health pool per week for all players. Clients report the boss damage of
+# their weekly boss run; the server caps each report at one full local boss (no client can submit
+# more than a real run could deal) and allows WORLD_BOSS_DAILY_HITS reports per UTC day.
+WORLD_BOSS_HP=int(os.environ.get("DESTROY_WORLD_BOSS_HP","5000000"))
+WORLD_BOSS_HIT_CAP=50000
+WORLD_BOSS_DAILY_HITS=3
+WORLD_BOSS_TIERS=(25,50,100)
+def world_boss_week(now): return int((now//86400+3)//7)
 class APIError(Exception):
     def __init__(self,status,message):
         self.status,self.message=status,message
@@ -135,6 +147,34 @@ class Game:
             delta=round(32*(score-expected))
             for pid,rating in ((row["a"],max(0,ra+delta)),(row["b"],max(0,rb-delta))):
                 db.execute("INSERT INTO season_stats(season,player,rating,wins,losses,draws) VALUES(?,?,?,?,?,?) ON CONFLICT(season,player) DO UPDATE SET rating=excluded.rating,wins=wins+excluded.wins,losses=losses+excluded.losses,draws=draws+excluded.draws",(season,pid,rating,int(winner==pid),int(winner is not None and winner!=pid),int(winner is None)))
+    def _world_boss_view(self,db,pid,now):
+        week=world_boss_week(now)
+        day=now//86400
+        total=db.execute("SELECT COALESCE(SUM(damage),0) FROM world_boss_hits WHERE week=?",(week,)).fetchone()[0]
+        mine=db.execute("SELECT COALESCE(SUM(damage),0),COUNT(*) FROM world_boss_hits WHERE week=? AND player=?",(week,pid)).fetchone()
+        today=db.execute("SELECT COUNT(*) FROM world_boss_hits WHERE week=? AND player=? AND day=?",(week,pid,day)).fetchone()[0]
+        percent=min(100,int(100*total//WORLD_BOSS_HP))
+        players=db.execute("SELECT p.id,p.name,SUM(h.damage) damage FROM world_boss_hits h JOIN players p ON p.id=h.player WHERE h.week=? GROUP BY p.id ORDER BY damage DESC,p.id LIMIT 10",(week,)).fetchall()
+        guilds=db.execute("SELECT g.id,g.name,SUM(h.damage) damage,COUNT(DISTINCT h.player) fighters FROM world_boss_hits h JOIN guilds g ON g.id=h.guild WHERE h.week=? GROUP BY g.id ORDER BY damage DESC,g.id LIMIT 10",(week,)).fetchall()
+        participated=mine[1]>0
+        return {"week":week,"region":week%5,"max_hp":WORLD_BOSS_HP,"damage":total,"percent":percent,"defeated":total>=WORLD_BOSS_HP,
+            "tiers":[percent>=t for t in WORLD_BOSS_TIERS],"eligible_tiers":[participated and percent>=t for t in WORLD_BOSS_TIERS],
+            "my_damage":mine[0],"my_hits":mine[1],"hits_left_today":max(0,WORLD_BOSS_DAILY_HITS-today),"hit_cap":WORLD_BOSS_HIT_CAP,
+            "top_players":[dict(x) for x in players],"top_guilds":[dict(x) for x in guilds]}
+    def _world_boss(self,db,method,path,body,pid,now):
+        if method=="GET" and path=="/worldboss": return self._world_boss_view(db,pid,now)
+        if method!="POST" or path!="/worldboss/hit": fail(404,"Unknown world boss endpoint")
+        damage=body.get("damage")
+        if type(damage) is not int or not 1<=damage<=WORLD_BOSS_HIT_CAP: fail(400,"Invalid damage")
+        week=world_boss_week(now)
+        day=now//86400
+        if db.execute("SELECT COUNT(*) FROM world_boss_hits WHERE week=? AND player=? AND day=?",(week,pid,day)).fetchone()[0]>=WORLD_BOSS_DAILY_HITS:
+            fail(429,"No world boss attempts left today")
+        total=db.execute("SELECT COALESCE(SUM(damage),0) FROM world_boss_hits WHERE week=?",(week,)).fetchone()[0]
+        if total>=WORLD_BOSS_HP: fail(409,"World boss already defeated this week")
+        guild=self._member(db,pid)
+        db.execute("INSERT INTO world_boss_hits(week,day,player,guild,damage) VALUES(?,?,?,?,?)",(week,day,pid,guild["id"] if guild else None,min(damage,WORLD_BOSS_HP-total)))
+        return self._world_boss_view(db,pid,now)
     def _member(self,db,pid):
         return db.execute("SELECT g.id,g.name,g.owner,CASE WHEN g.owner=m.player THEN 'leader' WHEN m.officer=1 THEN 'officer' ELSE 'member' END role FROM guilds g JOIN members m ON g.id=m.guild WHERE m.player=?",(pid,)).fetchone()
     def _friend(self,db,pid,target):
@@ -291,6 +331,8 @@ class Game:
                 fail(404,"Unknown arena endpoint")
             if path.startswith(("/friends","/lobby/")):
                 return self._social(db,method,path,body,pid,now)
+            if path in ("/worldboss","/worldboss/hit"):
+                return self._world_boss(db,method,path,body,pid,now)
             if method=="GET" and path=="/me":
                 row=db.execute("SELECT * FROM players WHERE id=?",(pid,)).fetchone()
                 guild=self._member(db,pid)

@@ -28,6 +28,61 @@ class OnlineTests(unittest.TestCase):
         self.assertEqual(self.get("/me",self.b)["guild"]["owner"],self.get("/me",self.b)["player"]["id"])
         self.post("/guild/leave",{},self.b)
         self.assertEqual(self.get("/guilds",self.b)["guilds"],[])
+    def relogin(self):
+        self.a=self.post("/login",{"name":"Alice","password":"correct-password"})["token"]
+        self.b=self.post("/login",{"name":"Bobby","password":"another-password"})["token"]
+    def test_world_boss(self):
+        import server
+        view=self.get("/worldboss",self.a)
+        self.assertEqual((view["damage"],view["percent"],view["hits_left_today"]),(0,0,3))
+        with self.assertRaises(APIError): self.get("/worldboss")
+        for bad in (0,-5,server.WORLD_BOSS_HIT_CAP+1,"9000",1.5,True):
+            with self.assertRaises(APIError): self.post("/worldboss/hit",{"damage":bad},self.a)
+        gid=self.post("/guild/create",{"name":"Forge Team"},self.a)["guild_id"]
+        view=self.post("/worldboss/hit",{"damage":40000},self.a)
+        self.assertEqual((view["damage"],view["my_damage"],view["hits_left_today"]),(40000,40000,2))
+        self.post("/worldboss/hit",{"damage":10000},self.b)
+        view=self.get("/worldboss",self.b)
+        self.assertEqual(view["damage"],50000)
+        self.assertEqual(view["top_players"][0]["name"],"Alice")
+        self.assertEqual((view["top_guilds"][0]["id"],view["top_guilds"][0]["damage"]),(gid,40000))
+        self.post("/worldboss/hit",{"damage":1},self.a); self.post("/worldboss/hit",{"damage":1},self.a)
+        with self.assertRaises(APIError): self.post("/worldboss/hit",{"damage":1},self.a)
+        self.now+=86400
+        self.relogin()
+        self.assertEqual(self.get("/worldboss",self.a)["hits_left_today"],3)
+    def test_world_boss_defeat_and_week_reset(self):
+        import server
+        old=server.WORLD_BOSS_HP
+        server.WORLD_BOSS_HP=100000
+        try:
+            self.now=(self.now//(7*86400))*7*86400+4*86400
+            self.relogin()
+            self.post("/worldboss/hit",{"damage":50000},self.a)
+            view=self.get("/worldboss",self.b)
+            self.assertEqual(view["tiers"],[True,True,False])
+            self.assertEqual(view["eligible_tiers"],[False,False,False])
+            view=self.post("/worldboss/hit",{"damage":50000},self.b)
+            self.assertTrue(view["defeated"])
+            self.assertEqual(view["eligible_tiers"],[True,True,True])
+            with self.assertRaises(APIError): self.post("/worldboss/hit",{"damage":5},self.a)
+            self.now+=7*86400
+            self.relogin()
+            view=self.get("/worldboss",self.a)
+            self.assertEqual((view["damage"],view["defeated"],view["my_hits"]),(0,False,0))
+            self.assertNotEqual(view["week"],server.world_boss_week(self.now-7*86400))
+        finally:
+            server.WORLD_BOSS_HP=old
+    def test_world_boss_damage_clamped_to_remaining(self):
+        import server
+        old=server.WORLD_BOSS_HP
+        server.WORLD_BOSS_HP=30000
+        try:
+            self.post("/worldboss/hit",{"damage":20000},self.a)
+            view=self.post("/worldboss/hit",{"damage":20000},self.b)
+            self.assertEqual((view["damage"],view["percent"]),(30000,100))
+        finally:
+            server.WORLD_BOSS_HP=old
     def match(self):
         waiting=self.post("/match/find",{},self.a)["match"]
         self.assertEqual(waiting["status"],"waiting")
