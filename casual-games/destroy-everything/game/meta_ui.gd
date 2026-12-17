@@ -1037,6 +1037,11 @@ func _build_reward_center() -> void:
 	reward_dialog.add_child(content)
 	center_summary=_label("",21)
 	content.add_child(center_summary)
+	reward_login_button=_button("DAILY LOGIN",_reward_navigate.bind(_open_login))
+	reward_login_button.custom_minimum_size.y=56
+	reward_login_button.add_theme_font_size_override("font_size",19)
+	Art.action(reward_login_button,Color("#e88f5c"))
+	content.add_child(reward_login_button)
 	var names := ["DAILY MISSIONS","WEEKLY MISSIONS","CAREER CHALLENGES","DESTROYER PASS","CHARACTER MASTERY"]
 	var callbacks := [_open_daily,_open_weekly,_open_career,_open_pass,_open_mastery]
 	var accents := [Color("#65bdf4"),Color("#bd91ed"),Color("#6ed18d"),Color("#e6bc69"),Color("#f098c1")]
@@ -1102,7 +1107,9 @@ func _refresh_reward_center() -> void:
 	for i in range(counts.size()):
 		total+=counts[i]
 		reward_category_buttons[i].text=tr(names[i])+" • "+str(counts[i])
-	center_summary.text=tr("%d rewards ready") % total
+	var login_open := int(Login.available(data.get("login",{}),_day()))
+	reward_login_button.text=tr("DAILY LOGIN")+" • "+str(login_open)
+	center_summary.text=tr("%d rewards ready") % (total+login_open)
 	reward_claim_button.disabled=total==0
 	reward_claim_button.text=tr("CLAIM ALL REWARDS")+" • "+str(total)
 

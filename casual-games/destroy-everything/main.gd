@@ -416,6 +416,13 @@ func _build_menu() -> void:
 	full.size_flags_horizontal = Control.SIZE_SHRINK_END
 	full.custom_minimum_size = Vector2(58,54)
 	Art.action(full,Color("#65bdf4"))
+	settings_icon_button = _button("",_open_settings)
+	settings_icon_button.tooltip_text = tr("SETTINGS")
+	settings_icon_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	settings_icon_button.custom_minimum_size = Vector2(58,54)
+	Art.action(settings_icon_button,Color("#79acd8"))
+	AtlasSkin.icon(settings_icon_button,"nav_settings",34)
+	top_actions.add_child(settings_icon_button)
 	top_actions.add_child(full)
 	menu_record = _label("",20)
 	column.add_child(menu_record)
@@ -463,7 +470,15 @@ func _build_menu() -> void:
 	next_goal_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Art.action(next_goal_button,Color("#e6bc69"))
 	menu_feature.add_child(next_goal_button)
-	menu_feature.add_child(menu_modes)
+	minigames_dialog = AcceptDialog.new()
+	minigames_dialog.title = "Minigames"
+	minigames_dialog.ok_button_text = "Close"
+	add_child(minigames_dialog)
+	_style_dialog(minigames_dialog)
+	var minigames_column := VBoxContainer.new()
+	minigames_column.add_theme_constant_override("separation",10)
+	minigames_dialog.add_child(minigames_column)
+	minigames_column.add_child(menu_modes)
 	_add_mode_card("WORLD EATER","DUNGEON • WEEKLY BOSS • ENDLESS",AtlasSkin.art("player_mk3",hero_art),Color("#6ed18d"),_open_eater)
 	_add_mode_card("CLASSIC","SMASH • UPGRADE • PRESTIGE",weapon_icons[2],Color("#65bdf4"),_start_play)
 	_add_mode_card("DESTROYER RUSH","45 SECONDS • 3 WAVES",generated_objects[3],Color("#f0a755"),_open_rush)
@@ -472,7 +487,12 @@ func _build_menu() -> void:
 	daily_rush_button.custom_minimum_size.y=60
 	Art.action(daily_rush_button,Color("#bd91ed"))
 	AtlasSkin.icon(daily_rush_button,"nav_missions",36)
-	menu_feature.add_child(daily_rush_button)
+	minigames_column.add_child(daily_rush_button)
+	# World Eater is PLAY on the menu; the page only lists the side games.
+	menu_modes.get_child(0).hide()
+	for card_button in menu_mode_buttons:
+		card_button.pressed.connect(minigames_dialog.hide)
+	daily_rush_button.pressed.connect(minigames_dialog.hide)
 	reward_button = _button("REWARDS",_open_reward_center)
 	reward_button.custom_minimum_size.y=60
 	Art.action(reward_button,Color("#e6bc69"))
@@ -490,7 +510,7 @@ func _build_menu() -> void:
 		["COLLECTION",_open_collection,"nav_collection",Color("#e7b969")],
 		["DESTROYER PASS",_open_pass,"pass_badge",Color("#dba84a")],
 		["RECORDS",_open_records,"nav_records",Color("#a2a3ef")],
-		["SETTINGS",_open_settings,"nav_settings",Color("#79acd8")]]:
+		["MINIGAMES",_open_minigames,"nav_missions",Color("#79acd8")]]:
 		var entry := _button(entry_data[0],entry_data[1])
 		entry.custom_minimum_size.y = 68
 		entry.add_theme_font_size_override("font_size",22)
@@ -640,6 +660,7 @@ func _refresh_menu_summary() -> void:
 	var total := 0
 	for count in Store.reward_counts(data,today):
 		total += count
+	total += int(_login_ready())
 	reward_button.text = tr("REWARDS")+" • "+str(total)
 	_refresh_next_goal(total)
 	_apply_menu_unlocks()
@@ -708,7 +729,7 @@ func _animate_menu() -> void:
 	# Staggered pop-in so the menu feels alive instead of appearing as a static wall.
 	var items: Array[Control] = []
 	for parent in [menu_modes,menu_nav]:
-		if not parent.visible:
+		if not parent.is_visible_in_tree():
 			continue
 		for child in parent.get_children():
 			if child is Control and child.visible:
@@ -733,18 +754,12 @@ func _show_menu() -> void:
 	_refresh_menu_summary()
 	menu_layer.show()
 	_animate_menu()
-	# Offer the calendar once per session, and only after the first World Eater run, so a brand
-	# new player meets the game before any reward popup.
-	if DisplayServer.get_name()!="headless" and _login_prompt_due():
-		login_prompted = true
-		_open_login.call_deferred()
 
 
-func _login_prompt_due() -> bool:
-	var career: Variant = data.get("eater_career",{})
-	var runs := int((career as Dictionary).get("runs",0)) if career is Dictionary else 0
-	# The calendar pops up by itself only after two wins (days never expire, nothing is lost before).
-	return not login_prompted and runs>0 and Unlocks.wins(data)>=2 and Login.available(data.get("login",{}),_day())
+# The login calendar never pops up by itself (feedback: windows over windows). Once rewards are
+# unlocked, an open day shows as the next goal and as a row in the rewards page.
+func _login_ready() -> bool:
+	return Unlocks.feature_unlocked(data,"rewards") and Login.available(data.get("login",{}),_day())
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -901,6 +916,8 @@ func _start_daily_challenge(index: int) -> void:
 
 # One clear next step on the main menu, tapping it goes straight there.
 func _next_goal(rewards_ready: int) -> Array:
+	if _login_ready():
+		return ["login",tr("NEXT: claim today's login bonus")]
 	if rewards_ready>0:
 		return ["rewards",tr("NEXT: collect %d rewards") % rewards_ready]
 	if int(data.hero.chests)>0:
@@ -933,9 +950,15 @@ func _refresh_next_goal(rewards_ready: int) -> void:
 	next_goal_kind = String(goal[0])
 	next_goal_button.text = String(goal[1])
 
+func _open_minigames() -> void:
+	_refresh_menu_summary()
+	_popup(minigames_dialog,Vector2i(760,820))
+
+
 func _follow_next_goal() -> void:
 	match next_goal_kind:
 		"rewards": _open_reward_center()
+		"login": _open_login()
 		"hero": _open_hero()
 		"weekly":
 			_open_eater()
@@ -948,9 +971,7 @@ func _follow_next_goal() -> void:
 # New players see PLAY and the next goal; everything else appears as they progress (core/unlocks.gd).
 func _apply_menu_unlocks() -> void:
 	menu_wallet.visible = Unlocks.feature_unlocked(data,"hero")
-	menu_modes.visible = Unlocks.feature_unlocked(data,"minigames")
-	daily_rush_button.visible = Unlocks.feature_unlocked(data,"minigames")
 	reward_button.visible = Unlocks.feature_unlocked(data,"rewards")
-	var features := ["hero","shop","collection","pass","records",""]
+	var features := ["hero","shop","collection","pass","records","minigames"]
 	for i in range(mini(features.size(),menu_navigation_buttons.size())):
 		menu_navigation_buttons[i].visible = features[i]=="" or Unlocks.feature_unlocked(data,features[i])

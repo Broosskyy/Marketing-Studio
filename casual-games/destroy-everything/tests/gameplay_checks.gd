@@ -1704,14 +1704,18 @@ func _run() -> void:
 	var ul_visible_nav := 0
 	for b in game.menu_navigation_buttons:
 		ul_visible_nav += int(b.visible)
-	check(ul_visible_nav==1 and not game.menu_modes.visible and not game.reward_button.visible and not game.menu_wallet.visible and game.next_goal_button.text.length()>5, "New player menu: PLAY, next goal and settings only")
+	check(ul_visible_nav==0 and game.settings_icon_button.visible and not game.reward_button.visible and not game.menu_wallet.visible and game.next_goal_button.text.length()>5, "New player menu: PLAY, next goal and settings only")
 	game.data.eater_wins = 3
 	game.data.eater_career.runs = 3
 	game._refresh_menu_summary()
 	ul_visible_nav = 0
 	for b in game.menu_navigation_buttons:
 		ul_visible_nav += int(b.visible)
-	check(ul_visible_nav==6 and game.menu_modes.visible and game.reward_button.visible, "After a few wins the full menu is there")
+	check(ul_visible_nav==6 and game.menu_navigation_buttons[5].visible and game.reward_button.visible, "After a few wins the full menu is there")
+	game._open_minigames()
+	check(game.minigames_dialog.visible and game.menu_modes.is_visible_in_tree() and not game.menu_modes.get_child(0).visible and game.daily_rush_button.is_visible_in_tree(), "Minigames page holds the side games and their challenges")
+	game.minigames_dialog.hide()
+	check(not game.menu_modes.is_visible_in_tree() and not game.daily_rush_button.is_visible_in_tree(), "Side games are off the main menu")
 	game.data = ul_menu_save
 	game._refresh_menu_summary()
 	# World Eater: locked modes are greyed out in the mode sheet.
@@ -1840,15 +1844,18 @@ func _run() -> void:
 	game._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	check(not game.rush_view.visible and not game.rush_view.run.running and game.menu_layer.visible, "Android Back leaves Rush cleanly to the menu")
 	game.data = game.Store.defaults()
-	game.login_prompted = false
-	check(not game._login_prompt_due(), "No login popup before the first World Eater run")
+	check(not game._login_ready() and game._next_goal(0)[0]=="play", "No login bonus before the first World Eater run")
 	game.data.eater_career.runs = 1
-	game.data.eater_wins = 1
-	check(not game._login_prompt_due(), "No login popup right after the first win (too many popups for new players)")
-	game.data.eater_wins = 2
-	check(game._login_prompt_due(), "Login calendar is offered once the player has two wins")
-	game.login_prompted = true
-	check(not game._login_prompt_due(), "Login calendar pops up at most once per session")
+	check(game._login_ready() and game._next_goal(0)[0]=="login", "Open login day is the next goal once rewards unlock")
+	game._show_menu()
+	check(not game.login_dialog or not game.login_dialog.visible, "Login calendar never pops up by itself")
+	game._refresh_reward_center()
+	check(game.reward_login_button.text.ends_with("1") and game.reward_button.text.ends_with("1"), "Login day shows in the rewards page and menu badge")
+	var login_before: int = game.data.coins
+	game._open_login()
+	game._claim_login()
+	check(not game._login_ready() and game.data.coins>login_before and game._next_goal(0)[0]!="login", "Claimed login day leaves the next goal")
+	game.login_dialog.hide()
 	# Expedition rewards scale with progress: an early loss pays like one region, a win the full cap.
 	var cap_rules = load("res://core/world_eater.gd").new()
 	var cap_data: Dictionary = load("res://core/progress_store.gd").defaults()

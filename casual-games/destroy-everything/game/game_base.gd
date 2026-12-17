@@ -168,6 +168,10 @@ var menu_panel: PanelContainer
 var menu_nav: GridContainer
 var menu_record: Label
 var daily_rush_button: Button
+# Classic, Destroyer Rush, Boss Rush and their daily challenges live on one page, so the
+# menu itself stays short (feedback: too many buttons).
+var minigames_dialog: AcceptDialog
+var settings_icon_button: Button
 var challenge_dialog: AcceptDialog
 var daily_choice_buttons: Array[Button] = []
 var reward_button: Button
@@ -175,6 +179,7 @@ var reward_dialog: AcceptDialog
 var center_summary: Label
 var reward_status: Label
 var reward_claim_button: Button
+var reward_login_button: Button
 var reward_category_buttons: Array[Button] = []
 var next_goal_button: Button
 var menu_wallet: HBoxContainer
@@ -209,7 +214,6 @@ const PASS_PAGE_SIZE = 3
 const COLLECTION_PAGE_SIZE = 12
 var collection_dialog: AcceptDialog
 var login_dialog: AcceptDialog
-var login_prompted := false
 var login_tiles: GridContainer
 var login_claim: Button
 var login_status: Label

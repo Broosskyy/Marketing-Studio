@@ -129,6 +129,8 @@ var overlord_art: Texture2D
 var new_enemy_art: Dictionary = {}
 var loadout_picker: OptionButton
 var kit_preview: PanelContainer
+# HP/energy only matter during a run; hidden on the start screen to keep it short.
+var meter_row: HBoxContainer
 var kit_picture: TextureRect
 var kit_description: Label
 const KIT_KEYS = ["scout","bulwark","engineer","demolisher","reactor","phantom"]
@@ -315,7 +317,7 @@ func _ready() -> void:
 	contract_label = _label("",16)
 	contract_label.add_theme_color_override("font_color",Color("#ffd78a"))
 	hud_col.add_child(contract_label)
-	var meter_row := HBoxContainer.new()
+	meter_row = HBoxContainer.new()
 	meter_row.add_theme_constant_override("separation",10)
 	hud_col.add_child(meter_row)
 	var hp_column := VBoxContainer.new()
@@ -772,8 +774,6 @@ func _preview_region(index: int) -> void:
 		contract_label.text = say("Frost Foundry: freezing vents, heat relays and the Frost Warden.","Frostgießerei: Eisfontänen, Wärmerelais und der Frostwächter.")
 	if index==5:
 		contract_label.text = say("Magma Forge: cool the vents and defeat the Magma Titan.","Magmaschmiede: Lavazonen kühlen und Magmatitan besiegen.")
-	if index not in [3,6,7,8,9,10,11,12]:
-		contract_label.text += "\n"+_station_name()+" • "+_station_reward()
 	if index==3:
 		contract_label.text = say("Adventure: four stages on a branching map. After each boss pick battle, elite, rest, forge or treasure.","Abenteuer: vier Etappen auf einer verzweigten Karte. Nach jedem Boss Kampf, Elite, Rast, Schmiede oder Schatz wählen.")
 		stats.text = say("ADVENTURE BEST %d • WINS %d","ABENTEUERREKORD %d • SIEGE %d") % [expedition_best,expedition_wins]
@@ -950,11 +950,10 @@ func _preview_loadout(index: int) -> void:
 	for i in range(Career.KIT_COUNT):
 		unlocked_count += int(Career.unlocked(career,i))
 	kit_picture.texture = _kit_texture(id)
-	kit_description.text = descriptions[id]+"\n"+say("Runs %d • Wins %d • Kits %d/7","Runden %d • Siege %d • Kits %d/7") % [career.kit_runs[id],career.kit_wins[id],unlocked_count]
-	if id==0:
-		kit_description.text += "\n"+say("Next kits: %d/3 runs • %d/3 elites • %d/5 stations","Nächste Kits: %d/3 Runden • %d/3 Elite • %d/5 Stationen") % [mini(3,int(career.runs)),mini(3,int(career.elites)),mini(5,int(career.stations))]
-	else:
-		kit_description.text += "\n"+say("Unlocked by: ","Freigeschaltet durch: ")+requirements[id]
+	# Short: what the kit does and how many are open. Detailed career numbers live in Records.
+	kit_description.text = descriptions[id]+"\n"+say("Kits %d/7","Kits %d/7") % unlocked_count
+	if not Career.unlocked(career,id):
+		kit_description.text += " • "+say("Unlocked by: ","Freigeschaltet durch: ")+requirements[id]
 	var mastery := Career.mastery_available(career,id)
 	if mastery>0:
 		kit_description.text += "\n"+say("Mastery rewards: %d","Meisterschaftsbelohnungen: %d") % mastery
@@ -1017,6 +1016,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	energy_bar.value = 0
 	hp_text.text = say("HP 100/100","LP 100/100")
 	energy_text.text = say("ENERGY 0%","ENERGIE 0%")
+	meter_row.hide()
 	boss_hud.hide()
 	_hide_result_card()
 	boss_title.hide()
@@ -1399,6 +1399,7 @@ func _refresh() -> void:
 	dash_button.text = say("DASH\nREADY","SPRINT\nBEREIT") if run.dash_cd<=0 else say("DASH\n%.1fs","SPRINT\n%.1fs") % run.dash_cd
 	health.value = run.hp
 	energy_bar.value = run.energy
+	meter_row.visible = run.running or run.choosing or run.revive_offer
 	hp_text.text = say("HP %d","LP %d") % ceili(run.hp)
 	energy_text.text = say("ENERGY %d%%","ENERGIE %d%%") % run.energy
 	var show_boss := run.boss_spawned and run.running and run.boss_health>0

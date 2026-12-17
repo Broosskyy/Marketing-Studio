@@ -361,3 +361,10 @@ Beim automatischen Durchspielen gefunden:
 - Jetzt: geschaffte Arenen zählen als Level, OVERDRIVE als Spezialangriff (täglich und wöchentlich, mit Obergrenze, negative Werte ignoriert). Texte: „Level oder Arenen schaffen", „Spezialangriff oder Overdrive"; Seite heißt „Spiel-Missionen".
 - Wochenmissionen öffnen auf der Seite mit abholbarer Belohnung; Karriere öffnet auf der ersten abholbaren Seite, sonst auf „World Eater" statt „Classic".
 - Bestehende Spielstände unverändert (nur neue Zähler kommen dazu). 1136 Tests grün, Layout/Sprache DE+EN 0 Funde, UI-Soak 13 Modi ohne Fehler.
+
+## Paket 47 – Aufgeräumtes Menü, keine Popups, ruhiger Startbildschirm
+- Rückmeldung „alles noch unübersichtlich". Eigener Durchlauf mit 5 Siegen: Hauptmenü hatte 14 Knöpfe (SPIELEN und World-Eater-Karte doppelt, 3 Minispiel-Karten, „Tagesaufgaben" neben „Belohnungen"); das Tageslogin-Fenster sprang von selbst auf; der Startbildschirm zeigte Lebens-/Energiebalken vor dem Lauf, Kit-Statistiken und Stationsdetails.
+- Hauptmenü jetzt: SPIELEN, Nächstes Ziel, Belohnungen und 6 Kacheln (Held, Shop, Sammlung, Pass, Rekorde, Minispiele). Einstellungen = Zahnrad oben rechts. Classic, Destroyer Rush, Boss-Rush und deren Tagesaufgaben liegen gesammelt auf der Seite „Minispiele".
+- Tageslogin öffnet sich nie mehr von selbst: offener Tag = „Nächstes Ziel: Tagesbonus abholen" + Zeile „Täglicher Login" in Belohnungen + zählt in der Belohnungszahl.
+- World-Eater-Startbildschirm: Balken nur im Lauf, Kit-Box nur Beschreibung + „Kits x/7" (Freischaltbedingung nur bei gesperrtem Kit), keine Stationszeile vor dem Start.
+- 1139 Tests grün; Layout + Sprache (DE/EN) bei 320×568, 360×780, 768×1024, 1280×720: 0 Probleme; UI-Soak 13 Modi ohne Fehler.
