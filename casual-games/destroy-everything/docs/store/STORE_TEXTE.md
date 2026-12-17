@@ -19,6 +19,8 @@ WORLD EATER – DER KERN
 MODI FÜR JEDEN TAG
 • Abenteuer mit Routenwahl: Kampf, Elite, Rast, Schmiede oder Schatz
 • Große Expedition, Boss-Jagd und Survival
+• Dungeon mit 5 Etagen und Relikten, die deinen Lauf verändern
+• Wochenboss: jede Woche ein neuer Riesenboss mit 3 Belohnungsstufen
 • Endlos-Modus mit Mutatoren und täglicher Endlos-Herausforderung
 • Klassik, Destroyer Rush und Boss Rush für zwischendurch
 
@@ -51,6 +53,8 @@ WORLD EATER – THE CORE
 MODES FOR EVERY DAY
 • Adventure with route choice: battle, elite, rest, forge or treasure
 • Grand Expedition, Boss Hunt and Survival
+• Dungeon with 5 floors and relics that change your run
+• Weekly Boss: a new giant boss every week with 3 reward tiers
 • Endless mode with mutators and a daily Endless challenge
 • Classic, Destroyer Rush and Boss Rush for quick sessions
 

@@ -325,3 +325,20 @@ Beim automatischen Durchspielen gefunden:
 ## Paket 39 – Play-Store-Anforderung Ziel-API 36
 - Google Play verlangt für neue Apps seit 31.08.2026 Ziel-API 36 (Android 16). Godot 4.8 nutzt standardmäßig 36; jetzt fest im Export-Preset (`gradle_build/target_sdk="36"`, `min_sdk="24"`) und per Test abgesichert.
 - CI installiert SDK 36 + Build-Tools 36.1.0 (vorher 35, Gradle hat 36 stillschweigend nachgeladen) und prüft am gebauten APK per `aapt2 dump badging`, dass `targetSdkVersion:'36'` drinsteht. Lauf 6a59dec: bestanden.
+
+## Paket 40 – Fortschritt sichtbar: wofür ist Schrott?
+- Held-Bildschirm zeigt jetzt den echten Effekt der Ausrüstung im World Eater („+X% Schaden • +Y% Schutz • +Z% Münzen", gleiche Rechnung wie im Lauf, per Test abgesichert) und eine Zeile: Schrott und Kristalle verbessern/schmieden Ausrüstung, Bosskerne verstärken Sockel.
+
+## Paket 41 – Dungeon (neuer World-Eater-Modus)
+- 5 Etagen, jede gefährlicher (Bedrohung 1,18 → 1,72), früher Elitegegner pro Etage. Nach jedem Etagenboss: eins von 3 Relikten wählen (Vampirzahn, Glaskanone, Schatzlinse, Flinke Stiefel, Wächterplatte, Überladung, Riesengürtel, Phönixfeder). Relikte halten den ganzen Lauf, keine Doppelten.
+- Beute: zusätzlich 12 Schrott + 2 Kristalle pro Etage, beim Sieg +30/+4 (Schatzlinse +50 %). Aussteigen zwischen Etagen sichert Teilbeute. Rekorde: Punkte, tiefste Etage, Siege.
+- Bot (3 Durchgänge): 2 von 3 Dungeons geschafft, 130–175 Schrott pro Komplettlauf. 21 neue Tests.
+
+## Paket 42 – Wochenboss (offline, ehrlich benannt)
+- Ein Riesenboss pro Woche (5-fache Bossleben, Arena wechselt wöchentlich), 120 s. Schaden schaltet 3 Stufen frei (20 %, 50 %, Sieg), jede Stufe einmal pro Woche: 4.000/8.000/12.000 Münzen, 15/30/50 Schrott, Kristalle, Bosskerne, Truhe. Ausrüstung zählt, Expertenmodus nicht.
+- Kein „Weltboss": ein gemeinsamer Boss aller Spieler braucht den Server und echte Spieler (kein Vortäuschen). Kommt mit dem Server.
+- Bot ohne Ausrüstung schafft 58–73 % → Stufen 1 und 2; der Sieg braucht verbesserte Ausrüstung. Gespeicherte Daten werden beim Laden bereinigt. 11 neue Tests.
+
+## Paket 43 – Übersicht im Hauptmenü
+- Neuer Knopf „NÄCHSTES ZIEL" unter SPIELEN: Belohnungen abholen → Truhen öffnen → Ausrüstung verbessern (wenn genug Schrott) → Wochenboss → Dungeon → Rekord. Tippen führt direkt hin.
+- Menüknopf „MISSIONEN" entfernt: Tages-/Wochenmissionen, Karriere, Pass und Meisterschaft liegen gesammelt in „BELOHNUNGEN". World-Eater-Karte nennt die neuen Modi.
