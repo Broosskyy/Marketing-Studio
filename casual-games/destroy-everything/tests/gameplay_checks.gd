@@ -2093,6 +2093,20 @@ func _run() -> void:
 	check(not game.Unlocks.mode_unlocked(game.Store.defaults(),15) and game.Unlocks.mode_requirement(15)==1, "Duel opens after the first win")
 	dv.region_picker.select(0)
 	dv._preview_region(0)
+	# Automatic effect level: slow frames switch the glow layers off, smooth frames back on.
+	var fxv = game.eater_view
+	fxv.fx_lite = false
+	fxv.frame_average = 0.016
+	for i in range(200):
+		fxv._track_frame(0.05)
+	var fx_went_lite: bool = fxv.fx_lite
+	for i in range(30):
+		fxv._track_frame(0.016)
+	var fx_stayed: bool = fxv.fx_lite
+	for i in range(300):
+		fxv._track_frame(0.016)
+	check(fx_went_lite and fx_stayed and not fxv.fx_lite, "Slow devices drop costly effects automatically and get them back when smooth")
+	fxv.frame_average = 0.016
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")

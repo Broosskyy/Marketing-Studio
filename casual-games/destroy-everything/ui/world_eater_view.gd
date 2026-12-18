@@ -1233,6 +1233,7 @@ func _field_input(event: InputEvent) -> void:
 	field.accept_event()
 
 func _process(delta: float) -> void:
+	_track_frame(delta)
 	var direction := stick
 	if pointer == -1 and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_reset_input()
@@ -1472,6 +1473,7 @@ func _refresh() -> void:
 	stats.text = say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else ""
 	dash_button.disabled = not run.running or run.choosing or run.dash_cd>0
 	dash_button.text = say("DASH\nREADY","SPRINT\nBEREIT") if run.dash_cd<=0 else say("DASH\n%.1fs","SPRINT\n%.1fs") % run.dash_cd
+	_bar_feedback()
 	health.value = run.hp
 	energy_bar.value = run.energy
 	meter_row.visible = run.running or run.choosing or run.revive_offer
@@ -1569,6 +1571,20 @@ func _show_choices() -> void:
 		Art.action(choice_buttons[i],Color("#e9bf65") if id in range(8,14) else Color("#65bdf4") if id>=14 else Color("#bf98f0"))
 		choice_buttons[i].add_theme_font_size_override("font_size",22)
 	feedback.text = say("Choose one upgrade. Time paused.","Wähle ein Upgrade. Zeit pausiert.")
+	_pop_choice_cards()
+
+# Upgrade cards slide in one after another with a little overshoot (process is paused, tweens run).
+func _pop_choice_cards() -> void:
+	if reduced:
+		return
+	for i in range(3):
+		var card: Button = choice_buttons[i]
+		card.modulate.a = 0.0
+		card.pivot_offset = card.size*0.5
+		card.scale = Vector2(0.7,0.7)
+		var tween := create_tween().set_parallel(true)
+		tween.tween_property(card,"modulate:a",1.0,0.14).set_delay(0.06*i)
+		tween.tween_property(card,"scale",Vector2.ONE,0.32).set_delay(0.06*i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _show_revive() -> void:
 	_reset_input()
@@ -1977,6 +1993,37 @@ func _fill_result_chips(reward: Dictionary) -> void:
 # Reward chips pop in one after another instead of appearing all at once.
 # The score line punches up on big jumps (boss hits, kills in a combo, cargo).
 var shown_score := 0
+# Bars react: losing HP flashes the bar red, every chunk of boss damage flashes the boss bar.
+var shown_hp := 100.0
+var shown_boss := 0.0
+func _bar_feedback() -> void:
+	if reduced or not run.running:
+		shown_hp = run.hp
+		shown_boss = run.boss_health
+		return
+	if run.hp<shown_hp-0.5:
+		health.modulate = Color(2.2,0.6,0.6)
+		hp_text.add_theme_color_override("font_color",Color("#ff6a5a"))
+		var tween := create_tween().set_parallel(true)
+		tween.tween_property(health,"modulate",Color.WHITE,0.35)
+		tween.tween_callback(hp_text.remove_theme_color_override.bind("font_color")).set_delay(0.35)
+	if run.boss_spawned and run.boss_max_health>0.0 and shown_boss-run.boss_health>run.boss_max_health*0.012:
+		boss_bar.modulate = Color(1.9,1.9,1.9)
+		create_tween().tween_property(boss_bar,"modulate",Color.WHITE,0.2)
+	shown_hp = run.hp
+	shown_boss = run.boss_health
+# Automatic effect level: if a device stays below ~33 FPS, the costly glow/pop layers switch off
+# until it is smooth again (hysteresis, so it does not flip every second).
+const FX_LITE_ON := 0.030
+const FX_LITE_OFF := 0.021
+var fx_lite := false
+var frame_average := 0.016
+func _track_frame(delta: float) -> void:
+	frame_average = lerpf(frame_average,clampf(delta,0.0,0.1),0.03)
+	if not fx_lite and frame_average>FX_LITE_ON:
+		fx_lite = true
+	elif fx_lite and frame_average<FX_LITE_OFF:
+		fx_lite = false
 func _score_punch() -> void:
 	if not run.running:
 		shown_score = run.score
@@ -2598,11 +2645,11 @@ func _draw_field() -> void:
 			var from: Vector2 = e.from
 			var line: PackedVector2Array = [from,from.lerp(at,0.33)+Vector2(8,-12),from.lerp(at,0.66)+Vector2(-8,12),at]
 			var bolt_color := Color(0.4,1.0,0.65) if e.get("fx","")=="repair_drone" else Color(1.0,0.85,0.35) if e.get("fx","")=="thunder" else Color(0.75,0.7,1.0)
-			if not reduced:
+			if not reduced and not fx_lite:
 				# Re-jag the bolt every frame and add a soft glow under it: it crackles instead of sitting still.
 				var jitter := 14.0*sin(float(e.life)*97.0)
 				line = PackedVector2Array([from,from.lerp(at,0.33)+Vector2(8+jitter,-12),from.lerp(at,0.66)+Vector2(-8,12-jitter),at])
-				field.draw_polyline(line,Color(bolt_color,alpha*0.28),18,true)
+				field.draw_polyline(line,Color(bolt_color,alpha*0.28),18,false)
 			field.draw_polyline(line,Color(bolt_color,alpha),6,true)
 			field.draw_polyline(line,Color(1,1,1,alpha*0.9),2,true)
 			if reduced:
@@ -2673,7 +2720,7 @@ func _draw_field() -> void:
 			if reduced:
 				field.draw_arc(at,extent,0,TAU,16,Color(1.0,0.65,0.45,alpha),3,true)
 			else:
-				if int(e.kind)==1:
+				if int(e.kind)==1 and not fx_lite:
 					# Kill pop: white flash first, then an expanding shockwave ring.
 					var age := 1.0-alpha
 					if age<0.35:
@@ -2698,7 +2745,7 @@ func _draw_field() -> void:
 		field.draw_colored_polygon(points,Color(part.color,alpha))
 		if not reduced:
 			_fx_direction("debris",center,float(part.angle),r*2.5,alpha*0.8)
-	if run.overdrive_left>0.0 and not reduced:
+	if run.overdrive_left>0.0 and not reduced and not fx_lite:
 		# Overdrive: two counter-rotating energy rings around the mech.
 		var spin := run.elapsed*6.0
 		var aura := run.radius+26.0+4.0*sin(run.elapsed*18.0)
@@ -2761,12 +2808,14 @@ func _draw_field() -> void:
 
 # Layered energy beam: wide soft glow, coloured body, white-hot core, flicker and a glowing hit point.
 func _draw_beam(from: Vector2, to: Vector2, color: Color, width: float, alpha: float) -> void:
-	var flicker := 1.0 if reduced else 0.85+0.3*absf(sin(alpha*53.0+from.x*0.01))
-	if not reduced:
-		field.draw_line(from,to,Color(color,alpha*0.18),width*4.2*flicker,true)
+	var rich := not reduced and not fx_lite
+	var flicker := 0.85+0.3*absf(sin(alpha*53.0+from.x*0.01)) if rich else 1.0
+	if rich:
+		# The soft glow needs no edge smoothing: cheaper, looks the same.
+		field.draw_line(from,to,Color(color,alpha*0.18),width*4.2*flicker,false)
 	field.draw_line(from,to,Color(color,alpha*0.85),width*1.6*flicker,true)
 	field.draw_line(from,to,Color(1,1,1,alpha),maxf(2.0,width*0.55),true)
-	if not reduced:
+	if rich:
 		field.draw_circle(to,width*2.2*flicker,Color(color,alpha*0.45))
 		field.draw_circle(to,width*1.1,Color(1,1,1,alpha*0.9))
 		field.draw_circle(from,width*1.3,Color(color,alpha*0.6))
@@ -2775,7 +2824,7 @@ func _draw_beam(from: Vector2, to: Vector2, color: Color, width: float, alpha: f
 func _draw_damage_number(at: Vector2, amount: float, life: float) -> void:
 	var font := ThemeDB.fallback_font
 	var fade := clampf(life/0.65,0,1)
-	var pop := 0.0 if reduced else clampf((life-0.47)/0.18,0.0,1.0)
+	var pop := 0.0 if reduced or fx_lite else clampf((life-0.47)/0.18,0.0,1.0)
 	var heavy := clampf(amount/90.0,0.0,1.0)
 	var size := roundi((20.0+16.0*heavy)*(1.0+0.55*pop))
 	var color := Color(1.0,0.95,0.75).lerp(Color(1.0,0.72,0.2),heavy).lerp(Color(1.0,0.32,0.2),clampf((amount-90.0)/120.0,0,1))

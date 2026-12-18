@@ -455,3 +455,9 @@ Beim automatischen Durchspielen gefunden:
 - Punktzahl macht bei großen Sprüngen einen kurzen Punch. Belohnungs-Chips auf der Ergebniskarte poppen nacheinander auf.
 - „Weniger Effekte" in den Einstellungen schaltet Glow, Flackern, Pop und Puls weiterhin ab.
 - 1210 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.
+
+## Paket 59 – Spürbare Balken, Upgrade-Karten, automatische Effektstufe
+- LP-Balken blitzt rot und die LP-Zahl färbt sich bei jedem Treffer; Boss-Balken blitzt bei jedem Schadensbrocken auf.
+- Upgrade-Karten springen nacheinander mit leichtem Überschwingen ein.
+- Messung (gleicher schwerer Kampf, Software-Grafik): vorher 15,7 ms/Bild, mit neuen Effekten 18,5 ms, nach Optimierung (Glow ohne Kantenglättung) 17,3 ms. Neue automatische Effektstufe: bleibt ein Gerät unter ~33 FPS, schalten sich Glow/Flackern/Pop/Overdrive-Ringe ab, ab ~48 FPS wieder an (getestet).
+- 1211 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.
