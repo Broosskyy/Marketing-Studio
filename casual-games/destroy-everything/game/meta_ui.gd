@@ -33,10 +33,10 @@ func _refresh_daily() -> void:
 		claim.disabled = data.daily_claimed[i] or int(data.daily_counts[i]) < Store.DAILY_GOALS[i]
 		mission_content.add_child(claim)
 	var weekly := _button("WEEKLY MISSIONS", _open_weekly)
-	Art.action(weekly, Color("#bd91ed"))
+	Art.action(weekly, MENU_NEUTRAL)
 	daily_rows.add_child(weekly)
 	var challenge := _button("DAILY RUSH",_open_daily_rush)
-	Art.action(challenge,Color("#65bdf4"))
+	Art.action(challenge,MENU_NEUTRAL)
 	daily_rows.add_child(challenge)
 
 
@@ -216,7 +216,7 @@ func _build_pass_dialog() -> void:
 	pass_page_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for button in [pass_previous,pass_next]:
 		button.custom_minimum_size = Vector2(80,54)
-		Art.action(button,Color("#65bdf4"))
+		Art.action(button,MENU_NEUTRAL)
 	page_nav.add_child(pass_previous)
 	page_nav.add_child(pass_page_label)
 	page_nav.add_child(pass_next)
@@ -439,7 +439,7 @@ func _refresh_hero() -> void:
 	profile.add_child(xp_bar)
 	var talents := _button(tr("TALENTS • %d points available") % Hero.talent_points(data.hero), _open_talents)
 	_decorate_button(talents, badge_art[1], 32)
-	Art.action(talents, Color("#bd91ed"))
+	Art.action(talents, MENU_CLAIM if Hero.talent_points(data.hero)>0 else MENU_NEUTRAL)
 	talents.disabled = chest_revealing
 	profile.add_child(talents)
 	var resources := HBoxContainer.new()
@@ -454,14 +454,11 @@ func _refresh_hero() -> void:
 	var gear_hint := _label(tr("Your gear in World Eater: +%d%% damage • +%d%% guard • +%d%% coins") % [gear_now.damage,gear_now.guard,gear_now.coins] + "\n" + tr("Scrap and crystals upgrade and forge gear (Inventory, Forge). Boss cores reinforce sockets."),15)
 	gear_hint.add_theme_color_override("font_color", Color("#bcd3ea"))
 	profile.add_child(gear_hint)
-	var shortcuts := HBoxContainer.new()
-	profile.add_child(shortcuts)
-	var inv := _button("INVENTORY",_select_hero_section.bind(2))
-	Art.action(inv,Color("#65bdf4"))
-	shortcuts.add_child(inv)
-	var loot := _button(tr("LOOT") + " %d" % int(data.hero.chests),_select_hero_section.bind(1))
-	Art.action(loot,Color("#e6bc69"))
-	shortcuts.add_child(loot)
+	# Inventory and chests are the tabs above; only a waiting chest gets a gold shortcut here.
+	if int(data.hero.chests)>0:
+		var loot := _button(tr("LOOT") + " %d" % int(data.hero.chests),_select_hero_section.bind(1))
+		Art.action(loot,MENU_CLAIM)
+		profile.add_child(loot)
 	var loot_panel := PanelContainer.new()
 	loot_panel.add_theme_stylebox_override("panel", AtlasSkin.frame("chest_panel",Art.panel(Color("#1b2b42"), Color("#cf9e49"), 18, 3)))
 	chests.add_child(loot_panel)
@@ -492,10 +489,10 @@ func _refresh_hero() -> void:
 	chests.add_child(pity_label)
 	inventory_set_toggle = _button("EQUIPMENT SETS −" if inventory_sets_expanded else "EQUIPMENT SETS +",_toggle_inventory_sets)
 	inventory_set_toggle.custom_minimum_size.y = 52
-	Art.action(inventory_set_toggle,Color("#bd91ed"))
+	Art.action(inventory_set_toggle,MENU_NEUTRAL)
 	inventory.add_child(inventory_set_toggle)
 	var workshop := _button(tr("OPEN FORGE"),_open_forge_from_inventory)
-	Art.action(workshop,Color("#e6bc69"))
+	Art.action(workshop,MENU_NEUTRAL)
 	inventory.add_child(workshop)
 	inventory_set_card = _equipment_set_panel()
 	inventory_set_card.visible = inventory_sets_expanded
@@ -516,7 +513,7 @@ func _refresh_hero() -> void:
 		var filter := _button("ALL" if index == -1 else Hero.SLOTS[index], _filter_inventory.bind(index))
 		filter.add_theme_font_size_override("font_size",20)
 		filter.custom_minimum_size.y = 54
-		Art.action(filter, Color("#e6bc69") if inventory_filter == index else Color("#7092b3"))
+		Art.action(filter, Color("#e6bc69") if inventory_filter == index else MENU_NEUTRAL)
 		filters.add_child(filter)
 	inventory_grid = GridContainer.new()
 	inventory_grid.columns = 3 if size.x>=900 else 2
@@ -555,10 +552,10 @@ func _refresh_talents() -> void:
 		content.add_child(_label(tr(descriptions[branch]) % ([amount, amount * 2] if branch == 0 else [amount]), 16))
 		var buy := _button(tr("MAX RANK") if cost == 0 else tr("NEXT RANK • %d points") % cost, _buy_talent.bind(branch))
 		buy.disabled = cost == 0 or Hero.talent_points(data.hero) < cost
-		Art.action(buy, Color("#bd91ed"))
+		Art.action(buy, Color("#3fd174") if not buy.disabled else MENU_NEUTRAL)
 		content.add_child(buy)
 	var back := _button("BACK TO HERO", _return_from_talents)
-	Art.action(back, Color("#79acd8"))
+	Art.action(back, MENU_NEUTRAL)
 	talent_rows.add_child(back)
 
 
@@ -968,18 +965,18 @@ func _build_shop_cards() -> void:
 	shop_wallet.text = tr("%s coins • %s scrap • %s crystals") % [_short_number(int(data.coins)),_short_number(int(data.hero.scrap)),_short_number(int(data.hero.crystals))] + " • " + tr("%s boss cores") % _short_number(int(data.hero.get("cores",0)))
 	for i in range(shop_tabs.size()):
 		shop_tabs[i].text = tr(["MATERIALS","FORGE","PREVIEW"][i])
-		Art.action(shop_tabs[i],Color("#e6bc69") if shop_page==i else Color("#7092b3"))
+		Art.action(shop_tabs[i],Color("#e6bc69") if shop_page==i else MENU_NEUTRAL)
 	if shop_page==0:
 		shop_rows.add_child(_label(tr("Scrap and crystals upgrade your gear. Paid with earned coins only."),17))
 		for id in range(Hero.MATERIAL_OFFERS.size()):
 			shop_rows.add_child(_material_offer_card(id))
 		var exchange := _button(tr("5 crystals » 10 scrap • Balance: %d") % int(data.hero.crystals), _exchange_crystals)
 		_decorate_button(exchange,final_art[2],40)
-		Art.action(exchange,Color("#b68aff"))
+		Art.action(exchange,MENU_NEUTRAL)
 		exchange.disabled = int(data.hero.crystals)<5 or int(data.hero.scrap)>Hero.LIMIT-10
 		shop_rows.add_child(exchange)
 		var pass_offer := _button(tr("DESTROYER PASS"),_open_pass_from_shop)
-		Art.action(pass_offer,Color("#dba84a"))
+		Art.action(pass_offer,MENU_NEUTRAL)
 		shop_rows.add_child(pass_offer)
 		return
 	if shop_page==1:
@@ -1012,7 +1009,7 @@ func _build_shop_cards() -> void:
 		for slot in range(3):
 			var button := _button(tr(Hero.SLOTS[slot]),_select_forge_slot.bind(slot))
 			button.add_theme_font_size_override("font_size",18)
-			Art.action(button,Color("#e6bc69") if slot==shop_forge_slot else Color("#7092b3"))
+			Art.action(button,Color("#e6bc69") if slot==shop_forge_slot else MENU_NEUTRAL)
 			slots.add_child(button)
 		for tier in range(1,Hero.RARITY.size()):
 			var cost := Hero.recipe(tier)
@@ -1081,7 +1078,7 @@ func _build_shop_cards() -> void:
 	var ad := _button(tr("Optional videos only after a run: revive or double coins"), _open_shop)
 	ad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ad.disabled = true
-	Art.action(ad, Color("#65bdf4"))
+	Art.action(ad, MENU_NEUTRAL)
 	shop_rows.add_child(ad)
 	shop_rows.add_child(_label(tr("All power is earned through play. Purchases are cosmetic and fixed."), 15))
 
@@ -1118,16 +1115,15 @@ func _build_reward_center() -> void:
 	reward_login_button=_button("DAILY LOGIN",_reward_navigate.bind(_open_login))
 	reward_login_button.custom_minimum_size.y=56
 	reward_login_button.add_theme_font_size_override("font_size",19)
-	Art.action(reward_login_button,Color("#e88f5c"))
+	Art.action(reward_login_button,MENU_NEUTRAL)
 	content.add_child(reward_login_button)
 	var names := ["DAILY MISSIONS","WEEKLY MISSIONS","CAREER CHALLENGES","DESTROYER PASS","CHARACTER MASTERY"]
 	var callbacks := [_open_daily,_open_weekly,_open_career,_open_pass,_open_mastery]
-	var accents := [Color("#65bdf4"),Color("#bd91ed"),Color("#6ed18d"),Color("#e6bc69"),Color("#f098c1")]
 	for i in range(5):
 		var button := _button(names[i],_reward_navigate.bind(callbacks[i]))
 		button.custom_minimum_size.y=56
 		button.add_theme_font_size_override("font_size",19)
-		Art.action(button,accents[i])
+		Art.action(button,MENU_NEUTRAL)
 		content.add_child(button)
 		reward_category_buttons.append(button)
 	reward_claim_button=_button("CLAIM ALL REWARDS",_claim_reward_center)
@@ -1197,7 +1193,7 @@ func _refresh_reward_center() -> void:
 # goes straight to what is waiting.
 func _reward_row(button: Button, title: String, count: int, accent: Color) -> void:
 	button.text = title + (" • %d" % count if count>0 else "")
-	Art.action(button,accent if count>0 else Color("#2a3854"))
+	Art.action(button,MENU_CLAIM if count>0 else MENU_NEUTRAL)
 	button.modulate = Color.WHITE if count>0 else Color(1,1,1,0.75)
 
 
@@ -1260,7 +1256,7 @@ func _refresh_mastery() -> void:
 	var star_button := _button(tr("MAX STARS") if cost==0 else tr("STAR UP • %d/%d shards") % [int(data.eater_career.kit_shards[kit]),cost],_star_up.bind(kit))
 	star_button.custom_minimum_size.y=52
 	star_button.disabled=cost==0 or int(data.eater_career.kit_shards[kit])<cost or not Career.unlocked(data.eater_career,kit)
-	Art.action(star_button,Color("#9b6dff"))
+	Art.action(star_button,Color("#3fd174") if not star_button.disabled else MENU_NEUTRAL)
 	hero_col.add_child(star_button)
 	hero_col.add_child(_label(tr("Shards: +1 per run, +3 per win with this hero"),14))
 	for tier in range(Career.MASTERY_GOALS.size()):
@@ -1333,7 +1329,7 @@ func _build_career_dialog() -> void:
 	for button in [career_previous,career_next]:
 		button.custom_minimum_size = Vector2(70,50)
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		Art.action(button,Color("#65bdf4"))
+		Art.action(button,MENU_NEUTRAL)
 	nav.add_child(career_previous)
 	nav.add_child(career_page_label)
 	nav.add_child(career_next)

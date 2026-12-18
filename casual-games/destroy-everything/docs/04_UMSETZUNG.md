@@ -492,3 +492,8 @@ Beim automatischen Durchspielen gefunden:
 - „?"-Knopf oben im Menü: Hilfe-Seite mit je einem Satz pro sichtbarem Bereich.
 - Bedienklänge: leiser Klick auf allen Menüknöpfen, Münzklimpern beim Abholen (nur nach erfolgreichem Speichern), Truhen-Klang, kurze Fanfare bei neuen Modi im Ergebnis.
 - 1225 Tests grün (6 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.
+
+## Paket 65 – Einheitliche Farben in den Fenstern
+- Gleiche Regeln wie im Hauptmenü auch in Held, Belohnungen, Shop, Talenten, Missionen, Pass, Meisterschaft: Navigation neutral, Gold nur bei Abholbarem (Talentpunkte, Truhen, offene Belohnungen), Grün nur für ausführbare Hauptaktionen (Rang kaufen, Stern aufwerten).
+- Held: doppelte Kurzwahl „Inventar/Beute" unter dem Profil entfernt (dieselben Tabs stehen oben); „Beute n" erscheint nur noch, wenn Truhen warten.
+- 1225 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.
