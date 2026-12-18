@@ -443,3 +443,15 @@ Beim automatischen Durchspielen gefunden:
 - Belohnungen wie bei normalen Läufen (an diesen Spielstand). Duell-Läufe gehen nicht in die persönliche Bestenliste. Kein Online, keine fremden Daten.
 - Fairness: Beide Spieler bekommen Kit-/Karriere- und Ausrüstungsstand vom Duellbeginn (vorher stieg nach Spieler 1 die Kit-Stufe, Spieler 2 spielte stärker). Übergabe-Hinweis und Punktevergleich bleiben auch auf 320x568 sichtbar (statt „Neuer Rekord").
 - 1210 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.
+
+## Paket 58 – Mehr Wucht: Laser, Treffer, Anzeigen
+- Rückmeldung: mehr Effekte, krasser Laser, Anzeigen spürbarer.
+- Laser/Plasma-Schüsse, Boss-Strahlen und Ketten: dreilagig (weicher Glow, farbiger Körper, weißer Kern), flackernd, leuchtender Einschlag und Mündungslicht. Kettenblitze zucken jedes Bild neu. Geschütze der Verteidigung schießen orange.
+- Schadenszahlen: springen groß auf und schweben hoch, größer und heißer (gelb → orange → rot) je mehr Schaden, ab 90 mit „!".
+- Zerstörung: weißer Blitz und sich ausbreitende Schockwelle.
+- Overdrive: zwei gegenläufige Energieringe um den Mech, Bildschirmrand pulsiert cyan.
+- Wenig Leben (< 30): roter Rand schlägt wie ein Herz, schneller je weniger LP.
+- Combo-Zähler poppt bei jedem Kill, wächst mit der Combo, Farbe weiß → gold → rot.
+- Punktzahl macht bei großen Sprüngen einen kurzen Punch. Belohnungs-Chips auf der Ergebniskarte poppen nacheinander auf.
+- „Weniger Effekte" in den Einstellungen schaltet Glow, Flackern, Pop und Puls weiterhin ab.
+- 1210 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.

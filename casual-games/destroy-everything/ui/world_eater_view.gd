@@ -1339,6 +1339,7 @@ func _process(delta: float) -> void:
 	if hud_refresh_left<=0.0 or run.choosing or not run.running:
 		_refresh()
 		hud_refresh_left = HUD_INTERVAL
+		_score_punch()
 	field.queue_redraw()
 	if run.revive_offer:
 		_show_revive()
@@ -1971,6 +1972,37 @@ func _fill_result_chips(reward: Dictionary) -> void:
 		chain_label.custom_minimum_size = Vector2.ZERO
 		chain_chip.add_child(chain_label)
 		result_chips.add_child(chain_chip)
+	_pop_chips()
+
+# Reward chips pop in one after another instead of appearing all at once.
+# The score line punches up on big jumps (boss hits, kills in a combo, cargo).
+var shown_score := 0
+func _score_punch() -> void:
+	if not run.running:
+		shown_score = run.score
+		return
+	if run.score-shown_score>=400 and not reduced:
+		status.pivot_offset = status.size*0.5
+		status.scale = Vector2(1.0,1.0)*(1.0+clampf(float(run.score-shown_score)/4000.0,0.08,0.28))
+		var tween := create_tween()
+		tween.tween_property(status,"scale",Vector2.ONE,0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	shown_score = run.score
+
+func _pop_chips() -> void:
+	if reduced:
+		return
+	var i := 0
+	for chip in result_chips.get_children():
+		if chip.is_queued_for_deletion():
+			continue
+		var c := chip as Control
+		c.modulate.a = 0.0
+		c.scale = Vector2(0.4,0.4)
+		c.pivot_offset = c.get_combined_minimum_size()*0.5
+		var tween := create_tween().set_parallel(true)
+		tween.tween_property(c,"modulate:a",1.0,0.18).set_delay(0.35+0.12*i)
+		tween.tween_property(c,"scale",Vector2.ONE,0.4).set_delay(0.35+0.12*i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		i += 1
 
 # Mode sheet: big illustrated cards, grouped. region_picker stays the single source of the choice.
 const MODE_GROUPS := [[0,1,2,4,5],[13,14,15,12,11,8,9,10,7,3,6]]
@@ -2561,15 +2593,18 @@ func _draw_field() -> void:
 		var at: Vector2 = e.p
 		var extent: float = e.r
 		if int(e.kind)==7:
-			var font := ThemeDB.fallback_font
-			var label := str(roundi(extent))
-			var label_at := at+Vector2(-10,-34-(0.65-float(e.life))*55)
-			field.draw_string_outline(font,label_at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,22,5,Color(0.05,0.1,0.17,clampf(float(e.life)/0.65,0,1)))
-			field.draw_string(font,label_at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color(1.0,0.86,0.48,clampf(float(e.life)/0.65,0,1)))
+			_draw_damage_number(at,extent,float(e.life))
 		elif int(e.kind)==4:
 			var from: Vector2 = e.from
 			var line: PackedVector2Array = [from,from.lerp(at,0.33)+Vector2(8,-12),from.lerp(at,0.66)+Vector2(-8,12),at]
-			field.draw_polyline(line,Color(0.4,1.0,0.65,alpha) if e.get("fx","")=="repair_drone" else Color(1.0,0.85,0.35,alpha) if e.get("fx","")=="thunder" else Color(0.75,0.7,1.0,alpha),6,true)
+			var bolt_color := Color(0.4,1.0,0.65) if e.get("fx","")=="repair_drone" else Color(1.0,0.85,0.35) if e.get("fx","")=="thunder" else Color(0.75,0.7,1.0)
+			if not reduced:
+				# Re-jag the bolt every frame and add a soft glow under it: it crackles instead of sitting still.
+				var jitter := 14.0*sin(float(e.life)*97.0)
+				line = PackedVector2Array([from,from.lerp(at,0.33)+Vector2(8+jitter,-12),from.lerp(at,0.66)+Vector2(-8,12-jitter),at])
+				field.draw_polyline(line,Color(bolt_color,alpha*0.28),18,true)
+			field.draw_polyline(line,Color(bolt_color,alpha),6,true)
+			field.draw_polyline(line,Color(1,1,1,alpha*0.9),2,true)
 			if reduced:
 				continue
 			if e.get("fx","") in ["orbit","cyclone"]:
@@ -2579,7 +2614,8 @@ func _draw_field() -> void:
 			else:
 				_fx_direction("lightning",(from+at)*0.5,(at-from).angle(),minf(from.distance_to(at),180.0),alpha)
 		elif int(e.kind)==0:
-			field.draw_line(e.from,at,Color(1.0,0.85,0.4,alpha) if e.get("fx","")=="arc" else Color(0.45,0.9,1,alpha),6 if e.get("fx","")=="arc" else 4,true)
+			var shot_color := Color(1.0,0.85,0.4) if e.get("fx","")=="arc" else Color(1.0,0.55,0.25) if e.get("fx","")=="turret" else Color(0.35,0.9,1.0)
+			_draw_beam(e.from,at,shot_color,9.0 if e.get("fx","")=="arc" else 7.0,alpha)
 			if not reduced:
 				var origin: Vector2 = e.from
 				var heading := (at-origin).angle()
@@ -2591,8 +2627,7 @@ func _draw_field() -> void:
 			if not reduced:
 				_fx("shockwave",at,extent*2.0,alpha*0.65)
 		elif int(e.kind)==8:
-			field.draw_line(e.from,at,Color(0.69,0.35,1.0,alpha*0.5),50,true)
-			field.draw_line(e.from,at,Color(0.9,0.92,1.0,alpha),10,true)
+			_draw_beam(e.from,at,Color(0.69,0.35,1.0),14.0,alpha)
 		elif int(e.kind)==6:
 			field.draw_arc(at,extent*(0.6+0.65*(1.0-alpha)),0,TAU,32,Color(1.0,0.65,0.3,alpha),5,true)
 			if reduced:
@@ -2638,6 +2673,12 @@ func _draw_field() -> void:
 			if reduced:
 				field.draw_arc(at,extent,0,TAU,16,Color(1.0,0.65,0.45,alpha),3,true)
 			else:
+				if int(e.kind)==1:
+					# Kill pop: white flash first, then an expanding shockwave ring.
+					var age := 1.0-alpha
+					if age<0.35:
+						field.draw_circle(at,extent*(0.5+age*2.0),Color(1,0.97,0.85,(0.35-age)*2.2))
+					field.draw_arc(at,extent*(0.6+age*1.9),0,TAU,32,Color(1.0,0.78,0.38,alpha*0.9),4.0+6.0*alpha,true)
 				_sprite(impact_art,at,extent*2.0,Color(1,0.8,0.6,alpha))
 				_fx("sparks" if int(e.kind)==1 else "critical",at,extent*1.6,alpha)
 	for puff in smoke_puffs:
@@ -2657,11 +2698,29 @@ func _draw_field() -> void:
 		field.draw_colored_polygon(points,Color(part.color,alpha))
 		if not reduced:
 			_fx_direction("debris",center,float(part.angle),r*2.5,alpha*0.8)
+	if run.overdrive_left>0.0 and not reduced:
+		# Overdrive: two counter-rotating energy rings around the mech.
+		var spin := run.elapsed*6.0
+		var aura := run.radius+26.0+4.0*sin(run.elapsed*18.0)
+		field.draw_arc(run.pos,aura,spin,spin+PI*1.3,40,Color(0.45,0.95,1.0,0.85),6,true)
+		field.draw_arc(run.pos,aura+12.0,-spin*1.4,-spin*1.4+PI*1.1,40,Color(0.85,0.5,1.0,0.75),4,true)
+		field.draw_circle(run.pos,aura,Color(0.45,0.9,1.0,0.08))
 	field.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	if not reduced and run.overdrive_left>0.0:
+		# Screen edges pulse while Overdrive is active.
+		var edge := 0.22+0.12*sin(run.elapsed*14.0)
+		for strip in [Rect2(0,0,field.size.x,10),Rect2(0,field.size.y-10,field.size.x,10),Rect2(0,0,10,field.size.y),Rect2(field.size.x-10,0,10,field.size.y)]:
+			field.draw_rect(strip,Color(0.45,0.9,1.0,edge))
 	if not reduced and vignette_texture!=null:
 		field.draw_texture_rect(vignette_texture,Rect2(Vector2.ZERO,field.size),false)
 	if not reduced and damage_flash>0:
 		field.draw_rect(Rect2(Vector2.ZERO,field.size),Color(1.0,0.18,0.13,damage_flash*0.14))
+	if run.running and run.hp<30.0:
+		# Low health: red edges beat like a heartbeat, faster the lower it gets.
+		var beat := absf(sin(run.elapsed*(5.0+(30.0-run.hp)*0.25)))
+		var danger_alpha := (0.18+0.32*beat) if not reduced else 0.3
+		for strip in [Rect2(0,0,field.size.x,14),Rect2(0,field.size.y-14,field.size.x,14),Rect2(0,0,14,field.size.y),Rect2(field.size.x-14,0,14,field.size.y)]:
+			field.draw_rect(strip,Color(1.0,0.15,0.12,danger_alpha))
 	_draw_objective_arrow()
 	_draw_notice()
 	# Round minimap uses a shared coordinate transform, keeping all markers inside its frame.
@@ -2682,10 +2741,16 @@ func _draw_field() -> void:
 	field.draw_circle(_minimap_point(run.pos,map_center),3.5,Color("#93ffe3"))
 	_sprite(minimap_art,map_center,124.0)
 	if run.running and run.combo>=3 and combo_art!=null:
+		# Pops on every kill (combo_time was just reset to 2.8) and grows with the combo.
+		var pop := clampf((run.combo_time-2.45)/0.35,0.0,1.0) if not reduced else 0.0
+		var combo_scale := 1.0+0.35*pop+0.012*float(mini(run.combo,30))
 		var combo_at := Vector2(field.size.x-70,136)
-		_sprite(combo_art,combo_at,122.0)
+		_sprite(combo_art,combo_at,122.0*combo_scale)
 		var combo_label := "x%d" % run.combo
-		field.draw_string(ThemeDB.fallback_font,combo_at+Vector2(-2,6),combo_label,HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color.WHITE)
+		var combo_size := roundi((18.0+float(mini(run.combo,30))*0.4)*(1.0+0.3*pop))
+		var combo_color := Color.WHITE.lerp(Color("#ffd24d"),clampf(float(run.combo-3)/10.0,0,1)).lerp(Color("#ff5a3c"),clampf(float(run.combo-13)/15.0,0,1))
+		field.draw_string_outline(ThemeDB.fallback_font,combo_at+Vector2(-4,7),combo_label,HORIZONTAL_ALIGNMENT_LEFT,-1,combo_size,5,Color(0.05,0.07,0.12))
+		field.draw_string(ThemeDB.fallback_font,combo_at+Vector2(-4,7),combo_label,HORIZONTAL_ALIGNMENT_LEFT,-1,combo_size,combo_color)
 	if pointer != -2:
 		if joystick_base!=null and joystick_knob!=null:
 			_sprite(joystick_base,touch_origin,120,Color(1,1,1,0.72))
@@ -2693,6 +2758,31 @@ func _draw_field() -> void:
 		else:
 			field.draw_circle(touch_origin,56,Color(0.6,0.85,1,0.16))
 			field.draw_circle(touch_origin+stick*44,20,Color(0.65,0.9,1,0.65))
+
+# Layered energy beam: wide soft glow, coloured body, white-hot core, flicker and a glowing hit point.
+func _draw_beam(from: Vector2, to: Vector2, color: Color, width: float, alpha: float) -> void:
+	var flicker := 1.0 if reduced else 0.85+0.3*absf(sin(alpha*53.0+from.x*0.01))
+	if not reduced:
+		field.draw_line(from,to,Color(color,alpha*0.18),width*4.2*flicker,true)
+	field.draw_line(from,to,Color(color,alpha*0.85),width*1.6*flicker,true)
+	field.draw_line(from,to,Color(1,1,1,alpha),maxf(2.0,width*0.55),true)
+	if not reduced:
+		field.draw_circle(to,width*2.2*flicker,Color(color,alpha*0.45))
+		field.draw_circle(to,width*1.1,Color(1,1,1,alpha*0.9))
+		field.draw_circle(from,width*1.3,Color(color,alpha*0.6))
+
+# Damage numbers pop in big, then float up; bigger hits are larger and hotter.
+func _draw_damage_number(at: Vector2, amount: float, life: float) -> void:
+	var font := ThemeDB.fallback_font
+	var fade := clampf(life/0.65,0,1)
+	var pop := 0.0 if reduced else clampf((life-0.47)/0.18,0.0,1.0)
+	var heavy := clampf(amount/90.0,0.0,1.0)
+	var size := roundi((20.0+16.0*heavy)*(1.0+0.55*pop))
+	var color := Color(1.0,0.95,0.75).lerp(Color(1.0,0.72,0.2),heavy).lerp(Color(1.0,0.32,0.2),clampf((amount-90.0)/120.0,0,1))
+	var label := str(roundi(amount))+("!" if amount>=90.0 else "")
+	var label_at := at+Vector2(-10-6.0*pop,-34-(0.65-life)*60)
+	field.draw_string_outline(font,label_at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,size,6,Color(0.05,0.1,0.17,fade))
+	field.draw_string(font,label_at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(color,fade))
 
 func _minimap_point(world_point: Vector2, center: Vector2) -> Vector2:
 	return center+(world_point/run.map_size-Vector2(0.5,0.5)).clamp(Vector2(-0.5,-0.5),Vector2(0.5,0.5))*64.0
