@@ -52,6 +52,8 @@ const DEFENSE_BUILD_TIME := 0.9
 const DEFENSE_COSTS := [5,8,12]
 const DEFENSE_START_PARTS := 5
 const DEFENSE_MAX_PROPS := 36
+const DEFENSE_CANNON := 0
+const DEFENSE_TESLA := 1
 var defense := false
 var defense_core := Vector2.ZERO
 var defense_core_hp := DEFENSE_CORE_HP
@@ -524,8 +526,10 @@ func start_defense(seed_value: int) -> void:
 	defense_core_hp = DEFENSE_CORE_HP
 	defense_parts = DEFENSE_START_PARTS
 	pos = defense_core+Vector2(0,110)
-	for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(-1,1),Vector2(1,1)]:
-		defense_pads.append({"p":defense_core+corner*DEFENSE_PAD_OFFSET,"level":0,"progress":0.0,"cd":0.0})
+	# Two cannon pads (strong single shots) and two tesla pads (weaker arcs that hit up to 3).
+	var corners := [Vector2(-1,-1),Vector2(1,-1),Vector2(-1,1),Vector2(1,1)]
+	for i in range(corners.size()):
+		defense_pads.append({"p":defense_core+corners[i]*DEFENSE_PAD_OFFSET,"level":0,"progress":0.0,"cd":0.0,"type":DEFENSE_TESLA if i in [1,2] else DEFENSE_CANNON})
 	# Clear the base and thin out props so every wave fits in the actor budget.
 	var props := 0
 	for i in range(actors.size()-1,-1,-1):
@@ -632,23 +636,29 @@ func _defense_tick(dt: float) -> void:
 		pad.cd = float(pad.cd)-dt
 		if float(pad.cd)>0.0:
 			continue
-		var target: Dictionary = {}
-		var best := defense_turret_range(level)
+		var tesla := int(pad.get("type",DEFENSE_CANNON))==DEFENSE_TESLA
+		var reach := defense_turret_range(level)-(40.0 if tesla else 0.0)
+		var in_range: Array[Dictionary] = []
 		for a in actors:
-			if int(a.kind)!=1 or float(a.hp)<=0.0:
-				continue
-			var d := Vector2(pad.p).distance_to(a.p)
-			if d<best:
-				best = d
-				target = a
-		if target.is_empty():
+			if int(a.kind)==1 and float(a.hp)>0.0 and Vector2(pad.p).distance_to(a.p)<reach:
+				in_range.append(a)
+		if in_range.is_empty():
 			continue
-		var hit := 8.0+9.0*float(level)
-		target.hp = float(target.hp)-hit
+		var origin: Vector2 = pad.p
+		in_range.sort_custom(func(x, y): return origin.distance_squared_to(x.p)<origin.distance_squared_to(y.p))
+		var targets := in_range.slice(0,3 if tesla else 1)
+		var hit := (8.0+9.0*float(level))*(0.55 if tesla else 1.0)
+		var from := origin
+		for target in targets:
+			target.hp = float(target.hp)-hit
+			_event(target.p,hit,7)
+			if tesla:
+				_event(target.p,30.0,4,from,"thunder")
+				from = target.p
+			else:
+				_event(target.p,24.0,0,origin,"turret")
 		defense_turret_shots += 1
 		pad.cd = 0.62-0.08*float(level)
-		_event(target.p,hit,7)
-		_event(target.p,24.0,0,pad.p,"turret")
 	if defense_core_hp<=0.0:
 		won = false
 		running = false

@@ -1993,6 +1993,35 @@ func _run() -> void:
 	fit_view._fit_result_card()
 	check(fit_view.result_image.visible and fit_view.result_reason.visible, "Result card keeps banner and tip when there is room")
 	fit_view._hide_result_card()
+	# Defense turret types: pads 0/3 cannons (one strong hit), pads 1/2 teslas (arc hits 3).
+	var tt = load("res://core/world_eater.gd").new()
+	tt.start_defense(9)
+	tt.running = true
+	tt.pos = tt.defense_core+Vector2(0,420)
+	check(int(tt.defense_pads[0].type)==tt.DEFENSE_CANNON and int(tt.defense_pads[1].type)==tt.DEFENSE_TESLA and int(tt.defense_pads[2].type)==tt.DEFENSE_TESLA and int(tt.defense_pads[3].type)==tt.DEFENSE_CANNON, "Defense has two cannon and two tesla pads")
+	tt.defense_pads[1].level = 1
+	tt.defense_pads[0].level = 1
+	var tt_tesla: Array = []
+	for i in range(3):
+		tt._defense_spawn(0)
+		tt.actors[-1].p = Vector2(tt.defense_pads[1].p)+Vector2(-40.0+40.0*float(i),-60)
+		tt.actors[-1].hp = 500.0
+		tt_tesla.append(tt.actors[-1])
+	tt.defense_pads[1].cd = 0.0
+	tt.defense_pads[0].cd = 99.0
+	tt.tick(0.05,Vector2.ZERO)
+	check(tt_tesla.all(func(a): return float(a.hp)<500.0) and tt_tesla.all(func(a): return float(a.hp)>500.0-17.0), "Tesla arc hits 3 enemies with reduced damage")
+	tt.actors = tt.actors.filter(func(a): return int(a.kind)!=1)
+	var tt_cannon: Array = []
+	for i in range(3):
+		tt._defense_spawn(0)
+		tt.actors[-1].p = Vector2(tt.defense_pads[0].p)+Vector2(-40.0+40.0*float(i),-60)
+		tt.actors[-1].hp = 500.0
+		tt_cannon.append(tt.actors[-1])
+	tt.defense_pads[1].cd = 99.0
+	tt.defense_pads[0].cd = 0.0
+	tt.tick(0.05,Vector2.ZERO)
+	check(tt_cannon.filter(func(a): return float(a.hp)<500.0).size()==1 and tt_cannon.any(func(a): return is_equal_approx(float(a.hp),483.0)), "Cannon hits one enemy for full damage")
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")

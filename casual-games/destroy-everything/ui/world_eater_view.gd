@@ -826,7 +826,7 @@ func _preview_region(index: int) -> void:
 		contract_label.text = say("Endless: boss after boss, every sector bigger. You keep growing. Extract any time after a boss.","Endlos: Boss für Boss, jeder Sektor größer. Du wächst immer weiter. Nach jedem Boss extrahieren.")
 		stats.text = say("BEST SECTOR %d • BEST SCORE %d","BESTER SEKTOR %d • REKORD %d") % [endless_best,endless_score]
 	elif index==13:
-		contract_label.text = say("Defense: protect the reactor core from 5 waves. Kills give parts, stand on a pad to build or upgrade a turret.","Verteidigung: Schütze den Reaktorkern vor 5 Wellen. Besiegte Gegner geben Teile, stell dich auf ein Feld, um ein Geschütz zu bauen oder zu verbessern.")
+		contract_label.text = say("Defense: protect the reactor core from 5 waves. Kills give parts, stand on a pad to build or upgrade a turret: cannons hit hard, teslas hit 3 at once.","Verteidigung: Schütze den Reaktorkern vor 5 Wellen. Besiegte Gegner geben Teile, stell dich auf ein Feld, um ein Geschütz zu bauen oder zu verbessern: Kanonen treffen hart, Teslas treffen 3 auf einmal.")
 		stats.text = say("BEST %d • WINS %d • BEST WAVE %d/5","REKORD %d • SIEGE %d • BESTE WELLE %d/5") % [defense_best,defense_wins,defense_wave_best]
 	elif index==7:
 		contract_label.text = say("Survival: last 180 s and defeat all three bosses. Supply drops every 30 s.","Überleben: 180 s durchhalten und drei Bosse besiegen. Nachschub alle 30 s.")
@@ -1500,7 +1500,7 @@ func _refresh() -> void:
 		if run.defense_focus>=0:
 			var pad_level := int(run.defense_pads[run.defense_focus].level)
 			var pad_cost := run.defense_pad_cost(run.defense_focus)
-			var verb := say("BUILD","BAUEN") if pad_level==0 else say("UPGRADE","VERBESSERN")
+			var verb := (say("BUILD","BAUEN") if pad_level==0 else say("UPGRADE","VERBESSERN"))+" "+(say("TESLA (hits 3)","TESLA (trifft 3)") if int(run.defense_pads[run.defense_focus].get("type",0))==Rules.DEFENSE_TESLA else say("CANNON","KANONE"))
 			contract_label.text += "\n" + ((say("%s: %d parts","%s: %d Teile") % [verb,pad_cost]) if run.defense_parts>=pad_cost else say("%s: need %d parts (have %d)","%s: %d Teile nötig (hast %d)") % [verb,pad_cost,run.defense_parts])
 	if run.expedition:
 		status.text = (say("SECTOR %d   ","SEKTOR %d   ") % (run.endless_depth+1) if run.endless else say("SECTOR %d/%d • ","SEKTOR %d/%d • ") % [run.stage()+1,run.expedition_length])+status.text
@@ -2147,7 +2147,7 @@ func _draw_defense() -> void:
 		var focus := run.defense_focus==i
 		var cost := run.defense_pad_cost(i)
 		var affordable := level<Rules.DEFENSE_COSTS.size() and run.defense_parts>=cost
-		var color := Color("#ffd24d") if affordable else Color("#62d28a") if level>0 else Color("#7d8fa8")
+		var color := Color("#ffd24d") if affordable else (Color("#8fb8ff") if int(pad.get("type",0))==Rules.DEFENSE_TESLA else Color("#62d28a")) if level>0 else Color("#7d8fa8")
 		if level>0 and (focus or not run.running):
 			field.draw_arc(at,run.defense_turret_range(level),0,TAU,64,Color(color,0.28),2,true)
 		field.draw_circle(at,Rules.DEFENSE_PAD_RADIUS,Color(color,0.14))
@@ -2158,7 +2158,9 @@ func _draw_defense() -> void:
 			_sprite(AtlasSkin.art("beam_emitter",reactor_art),at,44.0+8.0*float(level))
 			for star in range(level):
 				field.draw_circle(at+Vector2(-14.0+14.0*float(star),-Rules.DEFENSE_PAD_RADIUS+10.0),5.0,Color("#ffd24d"))
-		var caption := say("MAX","MAX") if level>=Rules.DEFENSE_COSTS.size() else ("%s %d" % [say("BUILD","BAUEN") if level==0 else "Lv%d»%d" % [level,level+1],cost])
+		var tesla := int(pad.get("type",0))==Rules.DEFENSE_TESLA
+		var kind_name := say("TESLA","TESLA") if tesla else say("CANNON","KANONE")
+		var caption := kind_name+" "+(say("MAX","MAX") if level>=Rules.DEFENSE_COSTS.size() else ("%s %d" % [say("BUILD","BAUEN") if level==0 else "Lv%d»%d" % [level,level+1],cost]))
 		field.draw_string_outline(font,at+Vector2(-66,Rules.DEFENSE_PAD_RADIUS+18),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,4,Color("#12202a"))
 		field.draw_string(font,at+Vector2(-66,Rules.DEFENSE_PAD_RADIUS+18),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,color)
 

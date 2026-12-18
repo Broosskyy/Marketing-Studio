@@ -417,3 +417,8 @@ Beim automatischen Durchspielen gefunden:
 - Ergebniskarte auf kleinen Handys: wenn die Arena zu niedrig ist, erst Bannerbild verkleinern, dann ausblenden, dann den Tipp ausblenden – Belohnungs-, Event- und Freischaltzeilen werden nie abgeschnitten (vorher bei 320x568 abgeschnitten).
 - Fortschrittsbalken im Event-Fenster goldorange statt grau.
 - 1189 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 14 Modi ohne Fehler.
+
+## Paket 54 – Verteidigung: zwei Geschütztypen
+- Bauplätze oben links/unten rechts: KANONE (ein starker Treffer). Oben rechts/unten links: TESLA (Blitzbogen trifft bis zu 3 Gegner mit 55 % Schaden, etwas kürzere Reichweite). Beschriftung und Farbe auf dem Feld, HUD nennt den Typ beim Bauen.
+- Tests: Tesla trifft 3 mit reduziertem Schaden, Kanone 1 mit vollem Schaden; Builder-Bot gewinnt weiterhin alle 5 Wellen.
+- 1192 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 14 Modi ohne Fehler.
