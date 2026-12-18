@@ -34,6 +34,7 @@ func _refresh_daily() -> void:
 		mission_content.add_child(claim)
 	var weekly := _button("WEEKLY MISSIONS", _open_weekly)
 	Art.action(weekly, MENU_NEUTRAL)
+	AtlasSkin.icon(weekly,"chest_rare",40)
 	daily_rows.add_child(weekly)
 	var challenge := _button("DAILY RUSH",_open_daily_rush)
 	Art.action(challenge,MENU_NEUTRAL)
@@ -977,6 +978,7 @@ func _build_shop_cards() -> void:
 		shop_rows.add_child(exchange)
 		var pass_offer := _button(tr("DESTROYER PASS"),_open_pass_from_shop)
 		Art.action(pass_offer,MENU_NEUTRAL)
+		AtlasSkin.icon(pass_offer,"pass_badge",40)
 		shop_rows.add_child(pass_offer)
 		return
 	if shop_page==1:
@@ -1116,6 +1118,7 @@ func _build_reward_center() -> void:
 	reward_login_button.custom_minimum_size.y=56
 	reward_login_button.add_theme_font_size_override("font_size",19)
 	Art.action(reward_login_button,MENU_NEUTRAL)
+	AtlasSkin.icon(reward_login_button,"loot_coins",40)
 	content.add_child(reward_login_button)
 	var names := ["DAILY MISSIONS","WEEKLY MISSIONS","CAREER CHALLENGES","DESTROYER PASS","CHARACTER MASTERY"]
 	var callbacks := [_open_daily,_open_weekly,_open_career,_open_pass,_open_mastery]
@@ -1124,6 +1127,7 @@ func _build_reward_center() -> void:
 		button.custom_minimum_size.y=56
 		button.add_theme_font_size_override("font_size",19)
 		Art.action(button,MENU_NEUTRAL)
+		AtlasSkin.icon(button,["nav_missions","chest_rare","nav_records","pass_badge","player_mk2"][i],40)
 		content.add_child(button)
 		reward_category_buttons.append(button)
 	reward_claim_button=_button("CLAIM ALL REWARDS",_claim_reward_center)
@@ -1132,6 +1136,16 @@ func _build_reward_center() -> void:
 	content.add_child(reward_claim_button)
 	reward_status=_label("",16)
 	content.add_child(reward_status)
+	# Decorative chest fills the empty lower part of the page (picture only, no text).
+	var reward_art := TextureRect.new()
+	reward_art.texture = AtlasSkin.art("chest_legendary",AtlasSkin.art("chest_epic"))
+	# Takes only the free space: on short landscape screens it simply shrinks away.
+	reward_art.custom_minimum_size = Vector2.ZERO
+	reward_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	reward_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	reward_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	reward_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(reward_art)
 	mastery_dialog=AcceptDialog.new()
 	mastery_dialog.title="Character mastery"
 	mastery_dialog.ok_button_text="Close"

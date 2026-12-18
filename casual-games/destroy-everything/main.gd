@@ -433,6 +433,8 @@ func _build_menu() -> void:
 	top_actions.add_child(help_button)
 	top_actions.add_child(settings_icon_button)
 	top_actions.add_child(full)
+	menu_showcase = load("res://ui/menu_showcase.gd").new()
+	column.add_child(menu_showcase)
 	menu_record = _label("",20)
 	column.add_child(menu_record)
 	var wallet := HBoxContainer.new()
@@ -464,6 +466,7 @@ func _build_menu() -> void:
 	play_main.custom_minimum_size.y = 88
 	play_main.add_theme_font_size_override("font_size",32)
 	Art.action(play_main,Color("#6ed18d"))
+	AtlasSkin.icon(play_main,"player_mk3",64)
 	hero_row.add_child(play_main)
 	if BuildInfo.ONLINE_ENABLED:
 		var online_main := _button("ONLINE",_open_online)
@@ -536,7 +539,7 @@ func _build_menu() -> void:
 		entry.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		# Each tile keeps its own colour (darkened) so the six are told apart at a glance.
 		Art.action(entry,MENU_NEUTRAL)
-		AtlasSkin.icon(entry,entry_data[2],36)
+		AtlasSkin.icon(entry,entry_data[2],46)
 		menu_nav.add_child(entry)
 		entry.set_meta("label",entry_data[0])
 		entry.pressed.connect(_mark_feature_seen.bind(MENU_FEATURES[menu_navigation_buttons.size()]))
@@ -648,6 +651,12 @@ func _menu_resource(parent: HBoxContainer,texture: Texture2D,accent: Color) -> L
 
 
 func _refresh_menu_summary() -> void:
+	if is_instance_valid(menu_showcase):
+		var arenas_open := 0
+		for arena in [0,1,2,4,5]:
+			if Unlocks.mode_unlocked(data,arena):
+				arenas_open += 1
+		menu_showcase.setup(bool(data.effects),arenas_open)
 	if is_instance_valid(version_label):
 		version_label.text = "V%s  •  %s  •  %s" % [BuildInfo.VERSION,tr(BuildInfo.CHANNEL),tr("No purchases")]
 	if menu_mode_stats.size()!=4 or menu_resource_labels.size()!=4:
@@ -703,8 +712,8 @@ func _fit_nav_button(button: Button) -> void:
 	if not is_instance_valid(button) or button.size.x<=0:
 		return
 	var font: Font = button.get_theme_font("font")
-	# icon (36) + icon gap + the button's own content margins
-	var available := button.size.x-36.0-float(button.get_theme_constant("h_separation"))-button.get_theme_stylebox("normal").get_minimum_size().x-6.0
+	# icon (46) + icon gap + the button's own content margins
+	var available := button.size.x-46.0-float(button.get_theme_constant("h_separation"))-button.get_theme_stylebox("normal").get_minimum_size().x-6.0
 	var font_size := 22
 	while font_size>15 and font.get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>available:
 		font_size -= 1

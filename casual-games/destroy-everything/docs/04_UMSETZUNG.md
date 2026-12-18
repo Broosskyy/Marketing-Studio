@@ -497,3 +497,9 @@ Beim automatischen Durchspielen gefunden:
 - Gleiche Regeln wie im Hauptmenü auch in Held, Belohnungen, Shop, Talenten, Missionen, Pass, Meisterschaft: Navigation neutral, Gold nur bei Abholbarem (Talentpunkte, Truhen, offene Belohnungen), Grün nur für ausführbare Hauptaktionen (Rang kaufen, Stern aufwerten).
 - Held: doppelte Kurzwahl „Inventar/Beute" unter dem Profil entfernt (dieselben Tabs stehen oben); „Beute n" erscheint nur noch, wenn Truhen warten.
 - 1225 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.
+
+## Paket 66 – Einladender: Bilder im Menü und auf den Seiten
+- Hauptmenü: großer animierter Bildstreifen (eigener Mech feuert seinen Laser auf einen Boss, Glühen, Funken). Er wechselt alle 4 s zwischen den Bossen, die schon freigeschaltet sind; mit „Weniger Effekte" steht er still. Nur aus vorhandenen Sprites gezeichnet, kein Text im Bild.
+- SPIELEN-Knopf mit Mech-Bild, Menükacheln mit größeren Symbolen (46 statt 36).
+- Belohnungsseite: Symbole für Login, Tages-/Wochenmissionen, Karriere, Pass, Meisterschaft und eine große Truhe im sonst leeren unteren Bereich; Wochenmissionen und Pass im Shop mit Symbol.
+- 1227 Tests grün (2 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme (Truhe nimmt nur freien Platz, verschwindet im flachen Querformat); UI-Soak 16 Modi ohne Fehler.

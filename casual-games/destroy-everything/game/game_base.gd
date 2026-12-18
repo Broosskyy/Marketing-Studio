@@ -177,6 +177,7 @@ var daily_rush_button: Button
 var minigames_dialog: AcceptDialog
 var settings_icon_button: Button
 var help_dialog: AcceptDialog
+var menu_showcase: Control
 var help_list: VBoxContainer
 var challenge_dialog: AcceptDialog
 var daily_choice_buttons: Array[Button] = []

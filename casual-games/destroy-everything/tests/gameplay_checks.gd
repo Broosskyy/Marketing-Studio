@@ -2218,6 +2218,18 @@ func _run() -> void:
 	var ui_click: Button = game._button("x", func(): pass)
 	check(ui_click.pressed.get_connections().size()==2, "Every menu button plays a click")
 	ui_click.free()
+	# Menu key art: animated strip, rotates only through bosses the player has unlocked.
+	var sc = game.menu_showcase
+	check(sc!=null and sc.get_parent()!=null and sc.custom_minimum_size.y>=200, "Main menu shows a big key-art strip")
+	sc.setup(true,1)
+	sc.t = 9.0
+	var sc_one: int = sc.current_boss()
+	sc.setup(true,3)
+	sc.t = 9.0
+	var sc_three: int = sc.current_boss()
+	sc.setup(false,5)
+	check(sc_one==0 and sc_three==2 and sc.current_boss()==0 and not sc.is_processing(), "Key art rotates through unlocked bosses only and stays still without effects")
+	game._refresh_menu_summary()
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
