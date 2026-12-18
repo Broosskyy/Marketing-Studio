@@ -1,48 +1,133 @@
 extends RefCounted
 
 # Original synthesized audio, no external samples or paid services.
+# Every sound is layered from a few simple parts (tone sweep, filtered noise, sub thump),
+# shaped by its own envelope, and soft-clipped so nothing distorts harshly.
+
+const RATE := 22050
+const DURATIONS := {
+	"hit":0.10, "laser":0.13, "kill":0.20, "zap":0.16, "turret":0.12, "metal":0.16,
+	"explosive":0.55, "pulse":0.34, "dash":0.18, "frost":0.36, "repair":0.30, "reward":0.34,
+	"boss_alarm":1.10, "boss_down":1.40, "combo":0.42, "evolve":0.80, "wave":0.70,
+}
+
 static func make_sound(kind: String, frequency: float = 440.0) -> AudioStreamWAV:
-	var rate := 22050
-	var duration := 0.30 if kind in ["reward","frost"] else 0.24 if kind in ["explosive","pulse","repair"] else 0.14 if kind=="dash" else 0.12
-	var length := int(duration * rate)
+	var duration: float = DURATIONS.get(kind,0.12)
+	var length := int(duration * RATE)
 	var samples := PackedByteArray()
 	samples.resize(length * 2)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 713
-	var filtered := 0.0
+	rng.seed = 713 + kind.hash() % 1000
+	var low := 0.0
+	var low2 := 0.0
+	var phase := 0.0
+	var phase2 := 0.0
+	var sub_phase := 0.0
 	for i in range(length):
-		var t := float(i) / rate
-		var decay := pow(maxf(0.0, 1.0 - t / duration), 2.2)
+		var t := float(i) / RATE
+		var k := t / duration
+		var decay := pow(maxf(0.0, 1.0 - k), 2.2)
+		var attack := clampf(t / 0.002, 0.0, 1.0)
 		var noise := rng.randf_range(-1, 1)
-		filtered = lerpf(filtered, noise, 0.20)
+		low = lerpf(low, noise, 0.20)
+		low2 = lerpf(low2, low, 0.08)
+		var high := noise - low
 		var wave := 0.0
 		match kind:
+			"hit":
+				# Short punchy thud plus a bright tick.
+				sub_phase += (180.0 - 900.0 * t) / RATE
+				wave = sin(TAU * sub_phase) * 0.55 * exp(-t * 30.0) + high * 0.35 * exp(-t * 60.0) + low * 0.3
+			"laser":
+				# Downward zap with a slight chorus: the main weapon.
+				var f := 1900.0 * exp(-t * 18.0) + 260.0
+				phase += f / RATE
+				phase2 += f * 1.012 / RATE
+				var saw := 2.0 * fmod(phase, 1.0) - 1.0
+				wave = (saw * 0.35 + sin(TAU * phase2) * 0.35) * exp(-t * 14.0) + high * 0.08 * exp(-t * 50.0)
+			"kill":
+				# Crunch: noise burst, falling tone and a sub thump.
+				sub_phase += (120.0 * exp(-t * 9.0) + 40.0) / RATE
+				phase += (900.0 * exp(-t * 20.0) + 120.0) / RATE
+				wave = sin(TAU * sub_phase) * 0.55 * exp(-t * 12.0) + low * 0.55 * exp(-t * 18.0) + (2.0 * fmod(phase, 1.0) - 1.0) * 0.18 * exp(-t * 25.0)
+			"zap":
+				# Electric crackle: jittered square tone gated by random bursts.
+				phase += (1400.0 + rng.randf_range(-500, 500)) / RATE
+				var gate := 1.0 if rng.randf() < 0.55 else 0.25
+				wave = (1.0 if fmod(phase, 1.0) < 0.5 else -1.0) * 0.28 * gate + high * 0.32
+			"turret":
+				# Dry cannon pop.
+				sub_phase += (220.0 * exp(-t * 25.0) + 70.0) / RATE
+				wave = sin(TAU * sub_phase) * 0.6 * exp(-t * 22.0) + low * 0.45 * exp(-t * 35.0)
 			"wood":
-				wave = filtered * 0.65 + sin(TAU * 120.0 * t) * 0.28
+				wave = low * 0.65 + sin(TAU * 120.0 * t) * 0.28
 			"crystal":
 				wave = sin(TAU * 1180.0 * t) * 0.40 + sin(TAU * 1730.0 * t) * 0.23 + noise * 0.15
 			"metal":
-				wave = sin(TAU * 620.0 * t) * 0.28 + sin(TAU * 937.0 * t) * 0.26 + filtered * 0.25
+				wave = sin(TAU * 620.0 * t) * 0.26 + sin(TAU * 937.0 * t) * 0.24 + sin(TAU * 1531.0 * t) * 0.12 * exp(-t * 20.0) + low * 0.25
 			"explosive":
-				wave = filtered * 0.78 + sin(TAU * (100.0 - t * 170.0) * t) * 0.45
+				# Boom: sub drop, rumbling body, crackle tail.
+				sub_phase += (90.0 * exp(-t * 6.0) + 32.0) / RATE
+				var crackle := (rng.randf_range(-1, 1) if rng.randf() < 0.08 else 0.0) * exp(-t * 4.0)
+				wave = sin(TAU * sub_phase) * 0.75 * exp(-t * 5.0) + low2 * 2.2 * exp(-t * 4.5) + low * 0.35 * exp(-t * 12.0) + crackle * 0.5
 			"pulse":
-				wave = sin(TAU*(240.0*t+950.0*t*t))*0.48 + sin(TAU*85.0*t)*0.20 + filtered*0.14
+				phase += (240.0 + 1900.0 * t) / RATE
+				sub_phase += 70.0 / RATE
+				wave = sin(TAU * phase) * 0.42 + sin(TAU * sub_phase) * 0.35 * exp(-t * 6.0) + low * 0.18
 			"dash":
-				wave = filtered*0.50 + sin(TAU*(700.0*t-1350.0*t*t))*0.27
+				phase += (1300.0 - 3200.0 * t) / RATE
+				wave = low * 0.55 * sin(PI * k) + sin(TAU * phase) * 0.22 * exp(-t * 10.0)
 			"frost":
-				wave = sin(TAU*1320.0*t)*0.24 + sin(TAU*1777.0*t)*0.21 + filtered*0.42
+				wave = sin(TAU * 1320.0 * t) * 0.22 + sin(TAU * 1777.0 * t) * 0.2 + sin(TAU * 2637.0 * t) * 0.1 * exp(-t * 8.0) + high * 0.3 * exp(-t * 6.0) + low * 0.25
 			"repair":
-				wave = sin(TAU*(550.0*t+420.0*t*t))*0.35 + sin(TAU*1100.0*t)*0.12
+				phase += (550.0 + 840.0 * t) / RATE
+				wave = sin(TAU * phase) * 0.32 + sin(TAU * phase * 2.0) * 0.12 + sin(TAU * phase * 1.5) * 0.08
 			"reward":
 				var note := mini(3, int(t / 0.065))
 				var pitch: float = frequency * float([1.0, 1.25, 1.5, 2.0][note])
-				wave = sin(TAU * pitch * t) * 0.48 + sin(TAU * pitch * 2 * t) * 0.14
+				wave = sin(TAU * pitch * t) * 0.42 + sin(TAU * pitch * 2 * t) * 0.14 + sin(TAU * pitch * 3 * t) * 0.06
+			"boss_alarm":
+				# Two-tone siren with a low drone underneath.
+				var siren := 520.0 if fmod(t, 0.5) < 0.25 else 390.0
+				phase += siren / RATE
+				sub_phase += 55.0 / RATE
+				var sq := 1.0 if fmod(phase, 1.0) < 0.5 else -1.0
+				wave = sq * 0.22 + sin(TAU * phase) * 0.18 + sin(TAU * sub_phase) * 0.35 + low2 * 0.6
+				decay = clampf((1.0 - k) * 3.0, 0.0, 1.0)
+			"boss_down":
+				# Huge layered explosion with a long rumble and a rising shimmer.
+				sub_phase += (70.0 * exp(-t * 2.5) + 26.0) / RATE
+				phase += (300.0 + 900.0 * k) / RATE
+				var crack := (rng.randf_range(-1, 1) if rng.randf() < 0.05 else 0.0) * exp(-t * 2.0)
+				wave = sin(TAU * sub_phase) * 0.8 * exp(-t * 2.2) + low2 * 2.6 * exp(-t * 2.0) + low * 0.4 * exp(-t * 6.0) + crack * 0.6 + sin(TAU * phase) * 0.06 * sin(PI * k)
+				decay = pow(maxf(0.0, 1.0 - k), 1.4)
+			"combo":
+				# Quick rising major arpeggio with a bright top.
+				var step := mini(3, int(t / 0.06))
+				var pitch: float = 660.0 * float([1.0, 1.26, 1.5, 2.0][step])
+				phase += pitch / RATE
+				wave = (2.0 * fmod(phase, 1.0) - 1.0) * 0.22 + sin(TAU * phase) * 0.3 + sin(TAU * phase * 2.0) * 0.1
+			"evolve":
+				# Power-up riser that opens up, then a soft chord.
+				phase += (180.0 + 900.0 * k * k) / RATE
+				phase2 += (270.0 + 1350.0 * k * k) / RATE
+				wave = (2.0 * fmod(phase, 1.0) - 1.0) * 0.2 + sin(TAU * phase2) * 0.25 + high * 0.15 * k
+				decay = sin(PI * minf(1.0, k * 1.15))
+			"wave":
+				# Horn-like call: two notes, the second higher.
+				var pitch: float = 220.0 if t < 0.28 else 330.0
+				phase += pitch / RATE
+				phase2 += pitch * 1.005 / RATE
+				wave = (2.0 * fmod(phase, 1.0) - 1.0) * 0.25 + (2.0 * fmod(phase2, 1.0) - 1.0) * 0.25 + sin(TAU * phase * 0.5) * 0.2
+				decay = clampf((1.0 - k) * 2.5, 0.0, 1.0) * clampf(fmod(t, 0.28) / 0.02, 0.0, 1.0)
 			_:
-				wave = sin(TAU * frequency * t) * 0.45 + filtered * 0.15
-		var value := int(clampf(wave * decay, -1.0, 1.0) * 22000)
+				wave = sin(TAU * frequency * t) * 0.45 + low * 0.15
+		# Soft clip keeps layered sounds loud but never harsh.
+		var shaped := tanh(wave * decay * attack * 1.3)
+		var value := int(clampf(shaped, -1.0, 1.0) * 24000)
 		samples.encode_s16(i * 2, value)
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = rate
+	stream.mix_rate = RATE
 	stream.data = samples
 	return stream

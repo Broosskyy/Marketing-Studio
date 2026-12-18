@@ -101,7 +101,7 @@ Godot **875 PASS, 0 FAIL**. +11 neue Prüfungen (Bomber-Lunte und Explosion, kei
 
 | Änderung | Details |
 |---|---|
-| **Musik** | 3 eigene Loops, per Code komponiert (`tools/music_gen.py`, ohne Samples, ohne Lizenzfragen): Menü (96 BPM, 20 s), Kampf (128 BPM, 30 s), Boss (144 BPM, 27 s). OGG, zusammen etwa 0,6 MB. Kein Clipping, Spitzenpegel 0,87–0,93; an der Loop-Naht 5 ms Rampen (Sprung von 0,06 auf ≤ 0,004 gesenkt) |
+| **Musik** | 3 eigene Loops, per Code komponiert (`tools/music_gen.py` Version 2, ohne Samples, ohne Lizenzfragen), Stereo mit Abschnitten (Aufbau, Drop, Pause, Fill), Melodie mit Echo und Sidechain-Pumpen: Menü (96 BPM, 40 s), Kampf (128 BPM, 45 s), Boss (144 BPM, 40 s). OGG, zusammen etwa 1,3 MB. Kein Clipping, Spitzenpegel 0,88–0,93; Loop-Naht ≤ 0,03 |
 | Musikplayer | `core/music_player.gd`: Überblendung 0,8 s, Wechsel automatisch: Menü → Kampf beim Rundenstart → Boss beim Boss-Auftritt → Menü am Ende. In Survival nach dem Boss zurück zur Kampfmusik |
 | Einstellung | neuer Schalter „Musik“ (separat von Soundeffekten), gespeichert als `music` (Standard an, alte Spielstände bekommen „an“) |
 | **Pause-Menü** | Karte mit Restzeit, Punkten und MK-Stufe, Knöpfe WEITER und RUNDE VERLASSEN, mit Hinweis, dass Verlassen keine Belohnung gibt |
@@ -473,3 +473,9 @@ Beim automatischen Durchspielen gefunden:
 - Evolution (MK-Stufe): türkis-goldene Druckwelle um den Mech.
 - „Weniger Effekte" schaltet Wackeln und Druckwelle ab; die Ansage bleibt ohne Pop.
 - 1214 Tests grün (1 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.
+
+## Paket 62 – Musik und Soundeffekte überarbeitet
+- Musik neu erzeugt (siehe Tabelle oben): längere Loops mit Aufbau, Drop, Pause, Snare-Wirbel/Tom-Fill und Riser vor dem Wiedereinstieg, Crash am Drop, eigene Melodie pro Track, Echo, Stereo-Breite, pumpender Bass/Pad.
+- Soundeffekte neu geschichtet (Ton-Sweep + gefiltertes Rauschen + Sub-Bass, weich begrenzt): eigener Laser, Kill-Crunch, Tesla-Knistern, Turm-Schuss, tieferer Explosions-Bums. Neue Moment-Sounds: Boss-Sirene, Boss-Tod-Explosion, Combo-Fanfare, Evolutions-Riser, Wellen-Horn in der Verteidigung. Momente werden nie durch andere Geräusche verschluckt; laute Ereignisse haben Vorrang vor Laserschüssen; Laser leiser abgemischt.
+- Nur technisch geprüft (Pegel, Naht, Unterscheidbarkeit), nicht probegehört: keine Audioausgabe in dieser Umgebung.
+- 1217 Tests grün (3 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.

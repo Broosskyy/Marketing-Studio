@@ -574,7 +574,7 @@ func _ready() -> void:
 	# Overlapping sounds instead of cutting each other off.
 	audio_player.max_polyphony = 6
 	add_child(audio_player)
-	for kind in ["hit","explosive","reward","metal","pulse","dash","frost","repair"]:
+	for kind in SOUND_KEYS:
 		audio_bank[kind] = Audio.make_sound(kind,520.0)
 	resized.connect(_responsive_layout)
 	_responsive_layout()
@@ -647,6 +647,7 @@ func _update_scene_fx(dt: float) -> void:
 			art = overlord_art
 			name = say("THE OVERLORD","DER OVERLORD")
 		_notice(name,say("BOSS INCOMING • KEEP MOVING","BOSS IM ANMARSCH • IN BEWEGUNG BLEIBEN"),art,2.4)
+		_play_moment("boss_alarm")
 		if not reduced:
 			boss_alarm = 1.8
 			shake = maxf(shake,10.0)
@@ -655,6 +656,8 @@ func _update_scene_fx(dt: float) -> void:
 		_notice(say("BOSS PHASE %d","BOSS-PHASE %d") % run.boss_phase,say("New attack pattern","Neues Angriffsmuster"),null,1.7)
 	elif run.form>seen_form and run.running and intro_left<=0:
 		_notice(say("EVOLUTION MK %d","EVOLUTION MK %d") % (run.form+1),say("More power • larger frame","Mehr Kraft • größerer Körper"),form_art[run.form-1],1.6)
+	if run.form>seen_form and run.running:
+		_play_moment("evolve")
 	if run.form>seen_form and run.running and not reduced:
 		evo_wave = 1.0
 		shake = maxf(shake,8.0)
@@ -679,6 +682,8 @@ func _track_boss(dt: float) -> void:
 				alive = true
 				boss_last_pos = actor.p
 				break
+	if boss_was_alive and not alive and run.boss_spawned:
+		_play_moment("boss_down")
 	if boss_was_alive and not alive and run.boss_spawned and not reduced:
 		# The boss just fell: big burst at its last position.
 		boss_burst = 1.0
@@ -698,6 +703,7 @@ func _track_combo(dt: float) -> void:
 			callout_text = "x%d %s" % [milestone,labels[milestone]]
 			callout_color = Color("#ffd24d") if milestone==10 else Color("#ff8a3c") if milestone==25 else Color("#ff4a5a") if milestone==50 else Color("#c77dff")
 			callout_left = 1.3
+			_play_moment("combo")
 			if not reduced:
 				shake = maxf(shake,6.0+float(milestone)*0.06)
 			_buzz(50)
@@ -987,8 +993,15 @@ func _preview_region(index: int) -> void:
 		_refresh_mastery_preview()
 	field.queue_redraw()
 
+# Event sounds, lowest priority first; moments (boss, combo, evolution) play on top.
+const SOUND_KEYS := ["laser","zap","hit","turret","repair","dash","metal","kill","reward","pulse","explosive","frost","wave","combo","evolve","boss_alarm","boss_down"]
+const SOUND_VOLUME := {"laser":-7.0,"zap":-5.0,"hit":-2.0,"turret":-4.0,"kill":0.0,"boss_alarm":2.0,"boss_down":4.0,"combo":1.0,"evolve":1.0,"wave":1.0}
+
 func _event_sound_key(event: Dictionary) -> String:
 	match String(event.get("fx","")):
+		"defense_wave": return "wave"
+		"turret_built": return "reward"
+		"core_hit": return "metal"
 		"frost_blast": return "frost"
 		"repair_drone": return "repair"
 		"dash": return "dash"
@@ -1001,15 +1014,23 @@ func _event_sound_key(event: Dictionary) -> String:
 		2,6,8,9: return "explosive"
 		5: return "reward"
 		3: return "metal"
-		0,1,4: return "hit"
+		0: return "laser"
+		1: return "kill"
+		4: return "zap"
 	return ""
 
 func _select_event_sound(events: Array) -> String:
-	var keys := ["hit","repair","dash","metal","reward","pulse","explosive","frost"]
 	var priority := -1
 	for event in events:
-		priority = maxi(priority,keys.find(_event_sound_key(event)))
-	return keys[priority] if priority>=0 else ""
+		priority = maxi(priority,SOUND_KEYS.find(_event_sound_key(event)))
+	return SOUND_KEYS[priority] if priority>=0 else ""
+
+func _play_moment(key: String) -> void:
+	# Big moments ignore the event-sound spacing so they are never swallowed.
+	var waiting := sound_delay
+	sound_delay = 0.0
+	_play_event_sound(key)
+	sound_delay = maxf(waiting,sound_delay)
 
 func _play_event_sound(key: String) -> void:
 	if not sound_on or sound_delay>0.0 or not audio_bank.has(key):
@@ -1018,16 +1039,16 @@ func _play_event_sound(key: String) -> void:
 	if not sound_players.has(key):
 		var player := AudioStreamPlayer.new()
 		player.stream = audio_bank[key]
-		player.volume_db = audio_player.volume_db
+		player.volume_db = audio_player.volume_db+float(SOUND_VOLUME.get(key,0.0))
 		player.bus = "SFX"
 		player.max_polyphony = 4
 		add_child(player)
 		sound_players[key] = player
 	var voice: AudioStreamPlayer = sound_players[key]
 	# Slight random pitch keeps repeated hits from sounding mechanical.
-	voice.pitch_scale = fx_rng.randf_range(0.9,1.12)
+	voice.pitch_scale = fx_rng.randf_range(0.9,1.12) if key in ["laser","zap","hit","kill","turret","metal","explosive"] else 1.0
 	voice.play()
-	sound_delay = 0.1 if key in ["frost","explosive","pulse"] else 0.055
+	sound_delay = 0.1 if key in ["frost","explosive","pulse"] else 0.07 if key=="laser" else 0.055
 
 func _build_enemies() -> void:
 	var bodies: Array[String] = [

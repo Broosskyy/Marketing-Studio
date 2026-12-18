@@ -743,7 +743,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==16, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==game.eater_view.SOUND_KEYS.size() and game.eater_view.region_picker.item_count==16, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -2147,6 +2147,22 @@ func _run() -> void:
 	cmv._track_combo(0.016)
 	cmv.callout_left = 0.0
 	cmv.run.running = cm_running
+	# Sound overhaul: laser, kill and tesla get their own sounds; every moment sound is distinct and not silent.
+	var sv = game.eater_view
+	check(sv._event_sound_key({"kind":0}) == "laser" and sv._event_sound_key({"kind":1}) == "kill" and sv._event_sound_key({"kind":4}) == "zap" and sv._event_sound_key({"kind":5,"fx":"defense_wave"}) == "wave", "Shots, kills and tesla bolts use their own sounds")
+	check(sv._select_event_sound([{"kind":0},{"kind":1}]) == "kill" and sv._select_event_sound([{"kind":0},{"kind":2}]) == "explosive", "Louder events win over laser shots in the same frame")
+	var snd_ok := true
+	var snd_seen := {}
+	for snd_key in sv.SOUND_KEYS:
+		var snd: AudioStreamWAV = sv.audio_bank[snd_key]
+		var snd_peak := 0
+		for snd_i in range(0, snd.data.size(), 64):
+			snd_peak = maxi(snd_peak, absi(snd.data.decode_s16(snd_i)))
+		if snd_peak < 3000 or snd_seen.has(hash(snd.data)):
+			snd_ok = false
+			print("weak or duplicate sound: ", snd_key, " ", snd_peak)
+		snd_seen[hash(snd.data)] = true
+	check(snd_ok, "All %d battle sounds are audible and distinct" % sv.SOUND_KEYS.size())
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")

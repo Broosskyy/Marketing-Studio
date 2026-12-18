@@ -1072,7 +1072,7 @@ func _beep(freq: float) -> void:
 		return
 	var key := int(freq)
 	if not tone_cache.has(key):
-		tone_cache[key] = ArcadeAudio.make_sound("reward" if freq >= 640.0 else "hit", freq)
+		tone_cache[key] = ArcadeAudio.make_sound("reward" if freq >= 640.0 else "tone", freq)
 	tone.stream = tone_cache[key]
 	tone.play()
 
