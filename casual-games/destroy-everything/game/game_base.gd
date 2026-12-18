@@ -176,6 +176,8 @@ var daily_rush_button: Button
 # menu itself stays short (feedback: too many buttons).
 var minigames_dialog: AcceptDialog
 var settings_icon_button: Button
+var help_dialog: AcceptDialog
+var help_list: VBoxContainer
 var challenge_dialog: AcceptDialog
 var daily_choice_buttons: Array[Button] = []
 var reward_button: Button
@@ -949,6 +951,7 @@ func _button(text: String, action: Callable) -> Button:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.custom_minimum_size.y = 58
 	button.add_theme_font_size_override("font_size",22)
+	button.pressed.connect(_play_impact.bind("click"))
 	button.pressed.connect(action)
 	return button
 

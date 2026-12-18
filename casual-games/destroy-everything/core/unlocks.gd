@@ -10,6 +10,17 @@ const FEATURES := {
 	"hero": ["runs",1], "rewards": ["runs",1], "workshop": ["runs",1],
 	"shop": ["wins",1], "pass": ["wins",1], "kits": ["wins",1],
 	"minigames": ["wins",2], "collection": ["wins",2], "records": ["wins",2]}
+# One-line explanations for the menu help page and the "NEW" goal line.
+const FEATURE_HELP := {
+	"play": "PLAY: World Eater - smash everything, grow and beat the boss. More modes open with wins.",
+	"event": "Event: a new goal every week with three reward tiers.",
+	"rewards": "Rewards: everything ready to collect in one place.",
+	"hero": "Hero: equip gear and open chests - stronger in every run.",
+	"shop": "Shop: trade coins and crystals for upgrades.",
+	"collection": "Collection: every object you have smashed, with bonuses.",
+	"pass": "Destroyer Pass: earn XP by playing and unlock 30 reward levels.",
+	"records": "Records: your best runs and scores.",
+	"minigames": "Minigames: Classic, Destroyer Rush and Boss Rush for a quick break."}
 const FEATURE_NAMES := {"hero":"Hero", "rewards":"Rewards", "workshop":"Workshop", "shop":"Shop", "pass":"Destroyer Pass", "kits":"Starting kits", "minigames":"Classic, Destroyer Rush and Boss Rush", "collection":"Collection", "records":"Records"}
 
 static func wins(data: Dictionary) -> int:

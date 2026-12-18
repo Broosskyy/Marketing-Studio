@@ -1617,6 +1617,7 @@ func _run() -> void:
 	check(String(game._next_goal(0)[0])=="hero", "Next goal: unopened chests")
 	game.data.hero.chests = 0
 	game.data.eater_wins = 1
+	game.data.unlocks_seen = game.Store.SEEN_FEATURES.duplicate()
 	check(String(game._next_goal(0)[0])=="play" and String(game._next_goal(0)[1]).length()>10, "Next goal: after the first win, the next unlock (never a locked mode)")
 	game.data.eater_wins = 4
 	check(String(game._next_goal(0)[0])=="weekly", "Next goal: weekly boss once it is open")
@@ -2174,7 +2175,25 @@ func _run() -> void:
 	var cm_locked: bool = cm_mini.visible and cm_mini.disabled and cm_mini.text.contains("2")
 	game.data.eater_wins = 2
 	game._apply_menu_unlocks()
-	check(cm_locked and not cm_mini.disabled and cm_mini.text==game.tr("MINIGAMES"), "Minigames show up locked with their requirement and open after 2 wins")
+	check(cm_locked and not cm_mini.disabled and cm_mini.text.contains(game.tr("MINIGAMES")) and not cm_mini.text.contains("2"), "Minigames show up locked with their requirement and open after 2 wins")
+	game.data.unlocks_seen = []
+	game._apply_menu_unlocks()
+	var nf_new: bool = cm_mini.text.begins_with(game.tr("NEW")) and game._new_feature()=="hero"
+	var nf_goal: Array = game._next_goal(0)
+	game._mark_feature_seen("minigames")
+	game._apply_menu_unlocks()
+	check(nf_new and (String(nf_goal[0])=="new:hero" or String(nf_goal[0]) in ["login","event","rewards","hero"]) and cm_mini.text==game.tr("MINIGAMES") and "minigames" in game.data.unlocks_seen, "Newly opened areas show NEW and explain themselves until opened once")
+	check(game.Store.clean_unlocks_seen(["hero","hero","bogus",5]) == ["hero"] and game.Store.defaults().unlocks_seen == [], "Seen-areas list is cleaned on load")
+	var mig_path := "user://__unlock_migration.json"
+	var mig_file := FileAccess.open(mig_path, FileAccess.WRITE)
+	mig_file.store_string(JSON.stringify({"version":game.Store.SAVE_VERSION,"eater_wins":3,"eater_career":{"runs":5}}))
+	mig_file.close()
+	var mig_loaded: Dictionary = game.Store._read(mig_path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(mig_path))
+	check("hero" in mig_loaded.unlocks_seen and "minigames" in mig_loaded.unlocks_seen and not "nothing" in mig_loaded.unlocks_seen, "Old saves count already-open areas as seen (no NEW wall after an update)")
+	game._open_help()
+	check(game.help_list.get_child_count()>=3, "Help page lists the visible areas")
+	game.help_dialog.hide()
 	game.data = cm_data
 	game._apply_menu_unlocks()
 	var tv = game.eater_view
@@ -2183,6 +2202,22 @@ func _run() -> void:
 	check(tv.coach_step==0 and tv.coach_text!="" and tv.feedback.text==tv.coach_text, "First run shows a numbered tutorial card")
 	tv.coach_step = -1
 	tv.coach_text = ""
+	# UI sounds: click, claim, chest and unlock are distinct, audible and short enough for menus.
+	var ui_ok := true
+	var ui_seen := {}
+	for ui_key in ["click","claim","chest","unlock"]:
+		var ui_snd: AudioStreamWAV = game.ArcadeAudio.make_sound(ui_key)
+		var ui_peak := 0
+		for ui_i in range(0, ui_snd.data.size(), 32):
+			ui_peak = maxi(ui_peak, absi(ui_snd.data.decode_s16(ui_i)))
+		if ui_peak < 2500 or ui_seen.has(hash(ui_snd.data)) or ui_snd.get_length() > 0.8:
+			ui_ok = false
+			print("bad ui sound: ", ui_key, " ", ui_peak)
+		ui_seen[hash(ui_snd.data)] = true
+	check(ui_ok, "Menu sounds (click, claim, chest, unlock) are audible, distinct and short")
+	var ui_click: Button = game._button("x", func(): pass)
+	check(ui_click.pressed.get_connections().size()==2, "Every menu button plays a click")
+	ui_click.free()
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")

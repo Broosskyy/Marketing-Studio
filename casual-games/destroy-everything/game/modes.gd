@@ -118,6 +118,7 @@ func _settle_eater() -> void:
 		if unlocked_names.size()>3:
 			new_line += " " + tr("+%d more") % (unlocked_names.size()-3)
 		message += "\n" + tr("NEW: %s") % new_line
+		_play_impact("unlock")
 	if reward.has("weekly_tiers"):
 		for tier in reward.weekly_tiers:
 			message += "\n" + tr("Weekly boss reward %d/3 unlocked!") % (int(tier)+1)

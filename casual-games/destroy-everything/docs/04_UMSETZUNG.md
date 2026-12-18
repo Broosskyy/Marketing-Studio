@@ -485,3 +485,10 @@ Beim automatischen Durchspielen gefunden:
 - Minispiele-Knopf erscheint schon nach dem ersten Lauf, gesperrt mit „MINISPIELE • AB 2 SIEGEN".
 - Erster Lauf: große Tutorial-Karte oben links („TUTORIAL 2/5", Fortschrittspunkte, großer Text) und ein grüner Pfeil, der auf den Knopf zeigt, den man jetzt drücken soll (Sprint, Impuls, Overdrive).
 - 1219 Tests grün (2 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.
+
+## Paket 64 – NEU-Markierung, Hilfe-Seite, Bedienklänge
+- Neu freigeschaltete Bereiche (Held, Shop, Sammlung, Pass, Rekorde, Minispiele) tragen „NEU •" bis zum ersten Öffnen; nur der Bereich, den „Nächstes Ziel" gerade erklärt („NEU • Shop: Münzen und Kristalle gegen Verbesserungen tauschen."), ist gold. Tippen auf die Zeile öffnet ihn. Keine Popups.
+- Speicherstand: neues Feld `unlocks_seen` (Liste bekannter Bereichsnamen, beim Laden bereinigt). Alte Spielstände übernehmen alle bereits offenen Bereiche als gesehen, damit nach dem Update keine NEU-Wand erscheint (getestet).
+- „?"-Knopf oben im Menü: Hilfe-Seite mit je einem Satz pro sichtbarem Bereich.
+- Bedienklänge: leiser Klick auf allen Menüknöpfen, Münzklimpern beim Abholen (nur nach erfolgreichem Speichern), Truhen-Klang, kurze Fanfare bei neuen Modi im Ergebnis.
+- 1225 Tests grün (6 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.

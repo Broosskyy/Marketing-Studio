@@ -8,6 +8,7 @@ const RATE := 22050
 const DURATIONS := {
 	"hit":0.10, "laser":0.13, "kill":0.20, "zap":0.16, "turret":0.12, "metal":0.16,
 	"explosive":0.55, "pulse":0.34, "dash":0.18, "frost":0.36, "repair":0.30, "reward":0.34,
+	"click":0.05, "claim":0.45, "chest":0.70, "unlock":0.60,
 	"boss_alarm":1.10, "boss_down":1.40, "combo":0.42, "evolve":0.80, "wave":0.70,
 }
 
@@ -120,6 +121,35 @@ static func make_sound(kind: String, frequency: float = 440.0) -> AudioStreamWAV
 				phase2 += pitch * 1.005 / RATE
 				wave = (2.0 * fmod(phase, 1.0) - 1.0) * 0.25 + (2.0 * fmod(phase2, 1.0) - 1.0) * 0.25 + sin(TAU * phase * 0.5) * 0.2
 				decay = clampf((1.0 - k) * 2.5, 0.0, 1.0) * clampf(fmod(t, 0.28) / 0.02, 0.0, 1.0)
+			"click":
+				# Soft, short UI tick.
+				phase += (1800.0 * exp(-t * 60.0) + 700.0) / RATE
+				wave = sin(TAU * phase) * 0.35 * exp(-t * 90.0) + high * 0.12 * exp(-t * 200.0)
+			"claim":
+				# Coin jingle: three quick bright notes with a metallic overtone.
+				var coin := mini(2, int(t / 0.07))
+				var pitch: float = [1318.5, 1567.98, 2093.0][coin]
+				var since := t - float(coin) * 0.07
+				wave = (sin(TAU * pitch * t) * 0.32 + sin(TAU * pitch * 2.76 * t) * 0.12) * exp(-since * 14.0)
+				decay = clampf((1.0 - k) * 4.0, 0.0, 1.0)
+			"chest":
+				# Lid creak, thump, then a sparkle rising.
+				if t < 0.18:
+					phase += (160.0 + 90.0 * sin(t * 60.0)) / RATE
+					wave = (2.0 * fmod(phase, 1.0) - 1.0) * 0.18 + low * 0.2
+				else:
+					var s := t - 0.18
+					sub_phase += (110.0 * exp(-s * 20.0) + 50.0) / RATE
+					phase2 += (900.0 + 1400.0 * s) / RATE
+					wave = sin(TAU * sub_phase) * 0.5 * exp(-s * 18.0) + sin(TAU * phase2) * 0.22 * exp(-s * 4.0) + high * 0.12 * exp(-s * 8.0)
+				decay = clampf((1.0 - k) * 3.0, 0.0, 1.0)
+			"unlock":
+				# Short fanfare: root, fifth, octave together, then a bright hold.
+				var chord := 523.25 if t < 0.15 else 784.0
+				phase += chord / RATE
+				phase2 += chord * 1.5 / RATE
+				wave = (2.0 * fmod(phase, 1.0) - 1.0) * 0.18 + sin(TAU * phase2) * 0.22 + sin(TAU * phase * 2.0) * 0.12
+				decay = clampf((1.0 - k) * 2.5, 0.0, 1.0)
 			_:
 				wave = sin(TAU * frequency * t) * 0.45 + low * 0.15
 		# Soft clip keeps layered sounds loud but never harsh.

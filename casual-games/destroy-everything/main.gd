@@ -424,6 +424,13 @@ func _build_menu() -> void:
 	settings_icon_button.custom_minimum_size = Vector2(58,54)
 	Art.action(settings_icon_button,Color("#79acd8"))
 	AtlasSkin.icon(settings_icon_button,"nav_settings",34)
+	var help_button := _button("?",_open_help)
+	help_button.tooltip_text = tr("HELP")
+	help_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	help_button.custom_minimum_size = Vector2(54,54)
+	help_button.add_theme_font_size_override("font_size",28)
+	Art.action(help_button,MENU_NEUTRAL)
+	top_actions.add_child(help_button)
 	top_actions.add_child(settings_icon_button)
 	top_actions.add_child(full)
 	menu_record = _label("",20)
@@ -531,6 +538,8 @@ func _build_menu() -> void:
 		Art.action(entry,MENU_NEUTRAL)
 		AtlasSkin.icon(entry,entry_data[2],36)
 		menu_nav.add_child(entry)
+		entry.set_meta("label",entry_data[0])
+		entry.pressed.connect(_mark_feature_seen.bind(MENU_FEATURES[menu_navigation_buttons.size()]))
 		menu_navigation_buttons.append(entry)
 		entry.resized.connect(_fit_nav_button.bind(entry))
 	_build_rpg_dialogs()
@@ -940,6 +949,9 @@ func _next_goal(rewards_ready: int) -> Array:
 		return ["rewards",tr("NEXT: collect %d rewards") % rewards_ready]
 	if int(data.hero.chests)>0:
 		return ["hero",tr("NEXT: open %d chests") % int(data.hero.chests)]
+	var fresh := _new_feature()
+	if fresh!="":
+		return ["new:"+fresh,tr("NEW • %s") % tr(Unlocks.FEATURE_HELP[fresh])]
 	if Unlocks.wins(data)==0:
 		return ["play",tr("NEXT: defeat the Iron Colossus in the Scrapyard")]
 	for slot in range(3):
@@ -983,6 +995,12 @@ func _open_minigames() -> void:
 
 
 func _follow_next_goal() -> void:
+	if next_goal_kind.begins_with("new:"):
+		var feature := next_goal_kind.substr(4)
+		var index := MENU_FEATURES.find(feature)
+		if index>=0 and index<menu_navigation_buttons.size():
+			menu_navigation_buttons[index].pressed.emit()
+		return
 	match next_goal_kind:
 		"rewards": _open_reward_center()
 		"login": _open_login()
@@ -1001,16 +1019,25 @@ func _apply_menu_unlocks() -> void:
 	menu_wallet.visible = Unlocks.feature_unlocked(data,"hero")
 	reward_button.visible = Unlocks.feature_unlocked(data,"rewards")
 	event_button.visible = Unlocks.feature_unlocked(data,"rewards")
-	var features := ["hero","shop","collection","pass","records","minigames"]
+	var features := MENU_FEATURES
 	for i in range(mini(features.size(),menu_navigation_buttons.size())):
-		menu_navigation_buttons[i].visible = features[i]=="" or Unlocks.feature_unlocked(data,features[i])
+		var nav: Button = menu_navigation_buttons[i]
+		nav.visible = features[i]=="" or Unlocks.feature_unlocked(data,features[i])
+		# Newly opened areas are gold with "NEW" until the player looks inside once.
+		var is_new := _feature_is_new(features[i])
+		# Pass and Records carry a count set by _refresh_menu_summary; the others show their label.
+		var base := nav.text.trim_prefix(tr("NEW") + " • ") if i in [3,4] else tr(String(nav.get_meta("label","")))
+		nav.text = tr("NEW") + " • " + base if is_new else base
+		# Only the area the next-goal line explains is gold; other new ones just say NEW.
+		Art.action(nav,MENU_CLAIM if is_new and features[i]==_new_feature() else MENU_NEUTRAL)
 	# Minigames stay visible from the start, locked with the requirement, so players know they exist.
 	if menu_navigation_buttons.size()>5:
 		var minigames_button: Button = menu_navigation_buttons[5]
 		var minigames_open := Unlocks.feature_unlocked(data,"minigames")
 		minigames_button.visible = Unlocks.feature_unlocked(data,"hero")
 		minigames_button.disabled = not minigames_open
-		minigames_button.text = tr("MINIGAMES") if minigames_open else tr("MINIGAMES • %d WINS") % int(Unlocks.FEATURES["minigames"][1])
+		if not minigames_open:
+			minigames_button.text = tr("MINIGAMES • %d WINS") % int(Unlocks.FEATURES["minigames"][1])
 
 func _play_event() -> void:
 	var event := WeeklyEvent.current(_day())
@@ -1018,3 +1045,56 @@ func _play_event() -> void:
 	_open_eater()
 	if Unlocks.mode_unlocked(data,int(event.mode)):
 		eater_view._pick_mode(int(event.mode))
+
+
+const MENU_FEATURES := ["hero","shop","collection","pass","records","minigames"]
+
+func _feature_is_new(feature: String) -> bool:
+	return Unlocks.feature_unlocked(data,feature) and not feature in data.get("unlocks_seen",[])
+
+func _new_feature() -> String:
+	for feature in MENU_FEATURES:
+		if _feature_is_new(feature):
+			return feature
+	return ""
+
+func _mark_feature_seen(feature: String) -> void:
+	if not data.has("unlocks_seen") or not data.unlocks_seen is Array:
+		data.unlocks_seen = []
+	if feature in data.unlocks_seen or not Unlocks.feature_unlocked(data,feature):
+		return
+	data.unlocks_seen.append(feature)
+	_save()
+	_refresh_menu_summary()
+
+# "?" in the menu: one short line per area, only for the areas the player can already see.
+func _open_help() -> void:
+	if help_dialog==null:
+		help_dialog = AcceptDialog.new()
+		help_dialog.ok_button_text = tr("Close")
+		add_child(help_dialog)
+		_style_dialog(help_dialog)
+		help_list = VBoxContainer.new()
+		help_list.add_theme_constant_override("separation",10)
+		help_dialog.add_child(help_list)
+	help_dialog.title = tr("HELP")
+	for child in help_list.get_children():
+		child.queue_free()
+	var areas := ["play"]
+	if Unlocks.feature_unlocked(data,"rewards"):
+		areas += ["event","rewards"]
+	for feature in MENU_FEATURES:
+		if Unlocks.feature_unlocked(data,feature):
+			areas.append(feature)
+	for area in areas:
+		var line := _label(tr(Unlocks.FEATURE_HELP[area]),17)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		line.custom_minimum_size.x = 280
+		help_list.add_child(line)
+	if areas.size()<9:
+		var more := _label(tr("More areas open as you play."),15)
+		more.add_theme_color_override("font_color",Color("#9fb4cc"))
+		more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		help_list.add_child(more)
+	_popup(help_dialog,Vector2i(560,620))

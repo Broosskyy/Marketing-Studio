@@ -157,6 +157,7 @@ func _claim_weekly(id: int) -> void:
 		_refresh_weekly()
 		return
 	dirty = false
+	_play_impact("claim")
 	_refresh_weekly()
 	_refresh()
 
@@ -173,6 +174,7 @@ func _claim_daily(id: int) -> void:
 		data = previous
 		return
 	dirty = false
+	_play_impact("claim")
 	_refresh_daily()
 	_refresh()
 
@@ -329,6 +331,7 @@ func _claim_all_pass() -> void:
 		data = previous
 		return
 	dirty = false
+	_play_impact("claim")
 	_refresh_pass()
 	_refresh()
 
@@ -342,6 +345,7 @@ func _claim_pass(tier: int) -> void:
 		data = previous
 		return
 	dirty = false
+	_play_impact("claim")
 	_refresh_pass()
 	_refresh()
 
@@ -763,6 +767,7 @@ func _open_earned_chest() -> void:
 		data = previous
 		return
 	dirty = false
+	_play_impact("chest")
 	last_loot = result
 	chest_revealing = true
 	hero_section = 1
@@ -1207,6 +1212,7 @@ func _claim_reward_center() -> void:
 		reward_status.text=tr("Save failed. No reward granted.")
 		return
 	dirty=false
+	_play_impact("claim")
 	reward_status.text=tr("Claimed %d rewards • +%d coins • +%d crystals • +%d scrap • +%d chests • +%d XP") % [reward.count,reward.coins,reward.crystals,reward.scrap,reward.chests,reward.xp]
 	_refresh_reward_center()
 	_refresh()
@@ -1302,6 +1308,7 @@ func _claim_mastery(kit: int,tier: int) -> void:
 		data=previous
 		return
 	dirty=false
+	_play_impact("claim")
 	_refresh_mastery()
 	_refresh()
 
@@ -1403,6 +1410,7 @@ func _claim_career(id: int) -> void:
 		data = previous
 		return
 	dirty = false
+	_play_impact("claim")
 	_refresh_career()
 	_refresh()
 
@@ -1595,6 +1603,7 @@ func _claim_login() -> void:
 		login_status.text = tr("Save failed. No reward granted.")
 		return
 	dirty = false
+	_play_impact("claim")
 	login_status.text = tr("Day %d claimed!") % int(reward.day) + "\n" + _login_reward_text(reward)
 	_refresh_login()
 	_refresh()
@@ -1714,6 +1723,7 @@ func _claim_event(tier: int) -> void:
 		event_status.text = tr("Save failed. No reward granted.")
 		return
 	dirty = false
+	_play_impact("claim")
 	event_status.text = tr("+%d coins • +%d crystals • +%d scrap") % [reward.coins,reward.crystals,reward.scrap] + (" • " + tr("+1 chest") if int(reward.chests)>0 else "")
 	_refresh_event()
 	_refresh()

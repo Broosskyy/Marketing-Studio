@@ -20,7 +20,7 @@ const FUTURE = "user://progress.future.json"
 static func defaults() -> Dictionary:
 	return {"version": SAVE_VERSION, "coins": 0, "classic_coins": 0, "power": 1, "auto": 0, "stage": 1,
 		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "daily_rush_day":-1, "daily_rush_claimed":false, "daily_rush_best":0, "daily_rush_lifetime_best":0, "daily_rush_wins":0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_workshop": [0,0,0,0], "eater_endless_best": 0, "eater_endless_score": 0, "eater_daily_day": 0, "eater_daily_best": 0, "eater_daily_score": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "eater_hunt_best":0, "eater_hunt_wins":0, "eater_dungeon_best":0, "eater_dungeon_wins":0, "eater_dungeon_floors":0, "survival_best":0,"survival_wins":0,"survival_boss_best":0,"defense_best":0,"defense_wins":0,"defense_wave_best":0,"defense_endless_best":0,"effects": true, "sound": true, "music": true, "vibration": true, "ui_size": 0, "music_volume": 80, "sound_volume": 100,
-		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0, "login": Login.defaults(), "tips_seen":0, "weekly_boss": {"week":-1,"best":0,"tiers":0}, "event": {"week":-1,"progress":0,"claimed":0}, "top_runs": []}
+		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0, "login": Login.defaults(), "tips_seen":0, "weekly_boss": {"week":-1,"best":0,"tiers":0}, "event": {"week":-1,"progress":0,"claimed":0}, "top_runs": [], "unlocks_seen": []}
 
 static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -108,6 +108,16 @@ static func _read(path: String) -> Dictionary:
 	data.weekly_boss = EaterRun.weekly_boss_clean(parsed.get("weekly_boss",{}))
 	data.event = WeeklyEvent.clean(parsed.get("event",{}))
 	data.top_runs = clean_top_runs(parsed.get("top_runs",[]))
+	if parsed.has("unlocks_seen"):
+		data.unlocks_seen = clean_unlocks_seen(parsed.get("unlocks_seen",[]))
+	else:
+		# Saves from before the NEW marker: areas already open count as seen, so an update shows no NEW wall.
+		var Unlocks = load("res://core/unlocks.gd")
+		var seen: Array = []
+		for feature in SEEN_FEATURES:
+			if Unlocks.feature_unlocked(data,feature):
+				seen.append(feature)
+		data.unlocks_seen = seen
 	var tips: Variant = parsed.get("tips_seen",0)
 	data.tips_seen = int(clampf(float(tips),0.0,1023.0)) if (tips is int or tips is float) and is_finite(float(tips)) else 0
 	return data
@@ -542,3 +552,14 @@ static func claim_all_rewards(data: Dictionary,day: int) -> Dictionary:
 			count += int(claim_kit_mastery(data,kit,tier))
 	count += int(DestroyerPass.claim_all(data).count)
 	return {"count":count,"coins":int(data.coins)-int(before.coins),"crystals":int(data.hero.crystals)-int(before.crystals),"scrap":int(data.hero.scrap)-int(before.scrap),"chests":int(data.hero.chests)-int(before.chests),"xp":int(data.hero.xp)-int(before.xp)}
+
+
+# Menu features the player has already opened once (for the gold "NEW" marker).
+const SEEN_FEATURES := ["hero","shop","collection","pass","records","minigames"]
+static func clean_unlocks_seen(value: Variant) -> Array:
+	var seen: Array = []
+	if value is Array:
+		for entry in value:
+			if entry is String and entry in SEEN_FEATURES and not entry in seen:
+				seen.append(entry)
+	return seen
