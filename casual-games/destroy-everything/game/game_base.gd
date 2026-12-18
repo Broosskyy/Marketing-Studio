@@ -512,7 +512,8 @@ func _build_record_cards(profile: Dictionary, german: bool) -> void:
 		[pick.call("Grand Expedition wins","Großexpedition-Siege"),str(data.eater_grand_wins)],
 		[pick.call("Survival wins","Überleben-Siege"),str(data.survival_wins)],
 		[pick.call("Defense wins","Verteidigung-Siege"),str(data.get("defense_wins",0))],
-		[pick.call("Defense best wave","Verteidigung beste Welle"),"%d/5" % int(data.get("defense_wave_best",0))]]))
+		[pick.call("Defense best wave","Verteidigung beste Welle"),"%d/5" % int(data.get("defense_wave_best",0))],
+		[pick.call("Endless Defense best wave","Endlose Verteidigung beste Welle"),str(data.get("defense_endless_best",0))]]))
 	var top_rows: Array = []
 	var top_list: Array = data.get("top_runs",[])
 	for i in range(top_list.size()):

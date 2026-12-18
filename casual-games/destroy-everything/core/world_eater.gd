@@ -52,9 +52,12 @@ const DEFENSE_BUILD_TIME := 0.9
 const DEFENSE_COSTS := [5,8,12]
 const DEFENSE_START_PARTS := 5
 const DEFENSE_MAX_PROPS := 36
+const DEFENSE_ENDLESS_LIMIT := 600.0
+const DEFENSE_MAX_WAVE_UNITS := 40
 const DEFENSE_CANNON := 0
 const DEFENSE_TESLA := 1
 var defense := false
+var defense_endless := false
 var defense_core := Vector2.ZERO
 var defense_core_hp := DEFENSE_CORE_HP
 var defense_wave := 0
@@ -271,6 +274,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	survival_wave = 1
 	survival_bosses = 0
 	defense = false
+	defense_endless = false
 	defense_core_hp = DEFENSE_CORE_HP
 	defense_wave = 0
 	defense_queue.clear()
@@ -516,11 +520,12 @@ func start_survival(seed_value: int) -> void:
 	survival = true
 
 func time_limit() -> float:
-	return WEEKLY_BOSS_LIMIT if weekly_boss else SURVIVAL_LIMIT if survival else DEFENSE_LIMIT if defense else LIMIT
+	return WEEKLY_BOSS_LIMIT if weekly_boss else SURVIVAL_LIMIT if survival else (DEFENSE_ENDLESS_LIMIT if defense_endless else DEFENSE_LIMIT) if defense else LIMIT
 
-func start_defense(seed_value: int) -> void:
+func start_defense(seed_value: int, endless_waves: bool = false) -> void:
 	start(seed_value,0)
 	defense = true
+	defense_endless = endless_waves
 	stations.clear()
 	defense_core = map_size*0.5
 	defense_core_hp = DEFENSE_CORE_HP
@@ -552,7 +557,7 @@ static func defense_wave_time(wave_index: int) -> float:
 # Enemy list of a wave (1-based): 0 grunt, 2 heavy, 7 swarmer, 4 brute.
 static func defense_wave_units(wave: int) -> Array[int]:
 	var units: Array[int] = []
-	var count := 8+4*wave
+	var count := mini(DEFENSE_MAX_WAVE_UNITS,8+4*wave)
 	for i in range(count):
 		if wave>=3 and i%5==4:
 			units.append(7)
@@ -560,12 +565,14 @@ static func defense_wave_units(wave: int) -> Array[int]:
 			units.append(2)
 		else:
 			units.append(0)
-	if wave>=DEFENSE_WAVES:
-		units.append_array([4,4,4,4,4])
+	# Brutes every 5th wave (5 in wave 5, then 2 more each time: endless keeps escalating).
+	if wave>=DEFENSE_WAVES and wave%DEFENSE_WAVES==0:
+		for i in range(3+2*int(wave/DEFENSE_WAVES)):
+			units.append(4)
 	return units
 
 func defense_waves_held() -> int:
-	if won:
+	if won and not defense_endless:
 		return DEFENSE_WAVES
 	# A wave counts as held once the next one has started (or the run ended after the last one spawned).
 	return maxi(0,defense_wave-1)
@@ -590,6 +597,9 @@ func _defense_spawn(subtype: int) -> void:
 	var side := rng.randi_range(0,3)
 	var at := Vector2(rng.randf_range(80,map_size.x-80),60) if side==0 else Vector2(rng.randf_range(80,map_size.x-80),map_size.y-60) if side==1 else Vector2(60,rng.randf_range(80,map_size.y-80)) if side==2 else Vector2(map_size.x-60,rng.randf_range(80,map_size.y-80))
 	var scale := 1.0+0.32*float(maxi(0,defense_wave-1))
+	if defense_endless and defense_wave>DEFENSE_WAVES:
+		# Endless gets steeper past wave 5 so every run ends in a real last stand.
+		scale *= pow(1.15,float(defense_wave-DEFENSE_WAVES))
 	var health := 380.0 if subtype==4 else enemy_health(subtype)*scale
 	var before := actors.size()
 	add_actor(at,36.0 if subtype==4 else enemy_extent(subtype),health,1,subtype)
@@ -597,7 +607,7 @@ func _defense_spawn(subtype: int) -> void:
 		actors[-1].td = true
 
 func _defense_tick(dt: float) -> void:
-	if defense_wave<DEFENSE_WAVES and elapsed>=defense_wave_time(defense_wave):
+	if (defense_endless or defense_wave<DEFENSE_WAVES) and elapsed>=defense_wave_time(defense_wave):
 		defense_wave += 1
 		defense_queue.append_array(defense_wave_units(defense_wave))
 		defense_spawn_cd = 0.0
@@ -662,7 +672,7 @@ func _defense_tick(dt: float) -> void:
 	if defense_core_hp<=0.0:
 		won = false
 		running = false
-	elif defense_wave>=DEFENSE_WAVES and defense_enemies_left()==0:
+	elif not defense_endless and defense_wave>=DEFENSE_WAVES and defense_enemies_left()==0:
 		won = hp>0.0
 		running = false
 
@@ -2333,11 +2343,15 @@ func _settle_weekly_boss(data: Dictionary) -> Dictionary:
 func _settle_defense(data: Dictionary) -> Dictionary:
 	var held := defense_waves_held()
 	data.defense_best = maxi(int(data.get("defense_best",0)),score)
-	data.defense_wave_best = clampi(maxi(int(data.get("defense_wave_best",0)),held),0,DEFENSE_WAVES)
-	if won:
-		data.defense_wins = mini(1000000000,int(data.get("defense_wins",0))+1)
+	if defense_endless:
+		data.defense_endless_best = clampi(maxi(int(data.get("defense_endless_best",0)),held),0,1000)
+	else:
+		data.defense_wave_best = clampi(maxi(int(data.get("defense_wave_best",0)),held),0,DEFENSE_WAVES)
+		if won:
+			data.defense_wins = mini(1000000000,int(data.get("defense_wins",0))+1)
 	var before := int(data.coins)
-	var progress := 1.0 if won else clampf(float(held)/float(DEFENSE_WAVES),0.0,1.0)
+	# Endless pays by waves held (full rewards from wave 10); a normal defense by waves out of 5.
+	var progress := 1.0 if won else clampf(float(held)/(10.0 if defense_endless else float(DEFENSE_WAVES)),0.0,1.0)
 	var coins := mini(roundi(lerpf(LOSS_COIN_BASE,30000.0,progress)),score+(8000 if won else 0))
 	var xp := mini(roundi(lerpf(300.0,1000.0,progress)),mass*3+80*held+(250 if won else 0))
 	data.coins = mini(1000000000000,before+coins)

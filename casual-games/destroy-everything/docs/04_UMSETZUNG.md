@@ -429,3 +429,10 @@ Beim automatischen Durchspielen gefunden:
 - Speicherstand: neues Feld top_runs (max. 10, bereinigt, alte Stände laden mit leerer Liste).
 - Globale Ranglisten mit anderen Spielern weiterhin nur mit Server.
 - 1197 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 14 Modi ohne Fehler.
+
+## Paket 56 – Endlose Verteidigung
+- Neuer Modus (Index 14) direkt neben Verteidigung: Wellen ohne Ende, jede stärker, Brecher jede 5. Welle (5, 7, 9 …), Einheiten pro Welle gedeckelt. Läuft bis der Kern fällt, max. 10 Minuten (dann Sieg).
+- Frei nach dem ersten Verteidigungs-Sieg (Karte sagt „Gewinne einmal Verteidigung"). Rekord „beste Welle" in Modusvorschau und Rekorden; zählt nicht als Verteidigungs-Sieg.
+- Belohnung nach gehaltenen Wellen (voll ab Welle 10). Speicherstand: neues Feld defense_endless_best (0–1000), alte Stände laden unverändert.
+- Ab Welle 6 zusätzlich ×1,15 Gegnerstärke pro Welle: der Soak-Bot hielt vorher volle 10 Minuten, jetzt fällt der Kern (Bot-Läufe enden zwischen Welle 5 und 11, Soak bei Welle ~18 nach 447 s).
+- 1203 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 15 Modi ohne Fehler.

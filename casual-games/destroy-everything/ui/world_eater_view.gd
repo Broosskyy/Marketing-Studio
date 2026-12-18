@@ -162,6 +162,7 @@ var survival_boss_best := 0
 var defense_best := 0
 var defense_wins := 0
 var defense_wave_best := 0
+var defense_endless_best := 0
 var choice_heading: Label
 var reactor_art: Texture2D
 var harbor_art: Texture2D
@@ -263,6 +264,7 @@ func _ready() -> void:
 	region_picker.add_item("Dungeon • 5 floors")
 	region_picker.add_item("Weekly Boss")
 	region_picker.add_item("Defense • 5 waves")
+	region_picker.add_item("Endless Defense")
 	region_picker.item_selected.connect(_preview_region)
 	# Tapping the picker opens the illustrated mode sheet instead of a plain list.
 	region_picker.get_popup().about_to_popup.connect(_open_mode_sheet)
@@ -778,10 +780,11 @@ func _mode_headline(index: int) -> String:
 		11: return say("Dungeon • 5 floors","Dungeon • 5 Etagen")
 		12: return say("120 seconds • weekly boss","120 Sekunden • Wochenboss")
 		13: return say("5 waves • defend the core","5 Wellen • verteidige den Kern")
+		14: return say("Endless waves • best %d","Endlose Wellen • Rekord %d") % defense_endless_best
 	return say("90 seconds • defeat the arena boss","90 Sekunden • besiege den Arena-Boss")
 
 func _selected_region(index: int) -> int:
-	return -1 if index in [3,6,7,8,9,10,11,12,13] else index-1 if index>=4 else index
+	return -1 if index in [3,6,7,8,9,10,11,12,13,14] else index-1 if index>=4 else index
 
 func _preview_region(index: int) -> void:
 	if run.running:
@@ -789,8 +792,8 @@ func _preview_region(index: int) -> void:
 	_hide_result_card()
 	_refresh_expert()
 	status.text = _mode_headline(index)
-	if index==13:
-		run.start_defense(123)
+	if index in [13,14]:
+		run.start_defense(123,index==14)
 	else:
 		run.start(123,maxi(0,_selected_region(index)))
 	run.running = false
@@ -825,6 +828,9 @@ func _preview_region(index: int) -> void:
 	elif index==8:
 		contract_label.text = say("Endless: boss after boss, every sector bigger. You keep growing. Extract any time after a boss.","Endlos: Boss für Boss, jeder Sektor größer. Du wächst immer weiter. Nach jedem Boss extrahieren.")
 		stats.text = say("BEST SECTOR %d • BEST SCORE %d","BESTER SEKTOR %d • REKORD %d") % [endless_best,endless_score]
+	elif index==14:
+		contract_label.text = say("Endless Defense: the waves never stop and grow every time. Brutes every 5th wave. How long does your core hold?","Endlose Verteidigung: Die Wellen hören nie auf und werden immer stärker. Brecher jede 5. Welle. Wie lange hält dein Kern?")
+		stats.text = say("BEST WAVE %d","BESTE WELLE %d") % defense_endless_best
 	elif index==13:
 		contract_label.text = say("Defense: protect the reactor core from 5 waves. Kills give parts, stand on a pad to build or upgrade a turret: cannons hit hard, teslas hit 3 at once.","Verteidigung: Schütze den Reaktorkern vor 5 Wellen. Besiegte Gegner geben Teile, stell dich auf ein Feld, um ein Geschütz zu bauen oder zu verbessern: Kanonen treffen hart, Teslas treffen 3 auf einmal.")
 		stats.text = say("BEST %d • WINS %d • BEST WAVE %d/5","REKORD %d • SIEGE %d • BESTE WELLE %d/5") % [defense_best,defense_wins,defense_wave_best]
@@ -1017,11 +1023,12 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	region_picker.set_item_text(8,say("ENDLESS • grow forever","ENDLOS • wachse für immer"))
 	region_picker.set_item_text(9,say("DAILY ENDLESS • same map for all","TÄGLICH ENDLOS • gleiche Karte für alle"))
 	region_picker.set_item_text(13,say("Defense • 5 waves","Verteidigung • 5 Wellen"))
+	region_picker.set_item_text(14,say("Endless Defense","Endlose Verteidigung"))
 	region_picker.show()
 	loadout_picker.show()
 	_refresh_expert()
-	if region_picker.selected==13:
-		run.start_defense(123)
+	if region_picker.selected in [13,14]:
+		run.start_defense(123,region_picker.selected==14)
 	else:
 		run.start(123,maxi(0,_selected_region(region_picker.selected)))
 	run.running = false
@@ -1120,8 +1127,8 @@ func _start() -> void:
 		run.start_dungeon(int(Time.get_ticks_usec()))
 	elif region_picker.selected==12:
 		run.start_weekly_boss(this_week())
-	elif region_picker.selected==13:
-		run.start_defense(int(Time.get_ticks_usec()))
+	elif region_picker.selected in [13,14]:
+		run.start_defense(int(Time.get_ticks_usec()),region_picker.selected==14)
 	else:
 		run.start(int(Time.get_ticks_usec()),_selected_region(region_picker.selected))
 	if expert_toggle.button_pressed and not run.weekly_boss:
@@ -1495,7 +1502,7 @@ func _refresh() -> void:
 		status.text = say("WAVE %d/6 • ","WELLE %d/6 • ") % run.survival_wave+status.text
 		stats.text = say("BOSSES %d/3   %s","BOSSE %d/3   %s") % [run.survival_bosses,stats.text]
 	if run.defense:
-		status.text = say("WAVE %d/5 • ","WELLE %d/5 • ") % maxi(1,run.defense_wave)+status.text
+		status.text = (say("WAVE %d • ","WELLE %d • ") % maxi(1,run.defense_wave) if run.defense_endless else say("WAVE %d/5 • ","WELLE %d/5 • ") % maxi(1,run.defense_wave))+status.text
 		contract_label.text = say("CORE %d%% • PARTS %d • ENEMIES %d","KERN %d%% • TEILE %d • GEGNER %d") % [ceili(run.defense_core_hp),run.defense_parts,run.defense_enemies_left()]
 		if run.defense_focus>=0:
 			var pad_level := int(run.defense_pads[run.defense_focus].level)
@@ -1751,7 +1758,7 @@ func _finish() -> void:
 	start_button.text = say("PLAY AGAIN","NOCH EINMAL")
 	workshop_button.show()
 	_apply_newcomer()
-	status.text = say("WEEKLY BOSS DEFEATED!","WOCHENBOSS BESIEGT!") if run.weekly_boss and run.won else say("WEEKLY BOSS: %d%% DAMAGE","WOCHENBOSS: %d%% SCHADEN") % roundi(100.0*run.weekly_fraction()) if run.weekly_boss else say("DUNGEON CLEARED!","DUNGEON GESCHAFFT!") if run.dungeon and run.won else say("SURVIVAL COMPLETE!","ÜBERLEBEN GESCHAFFT!") if run.survival and run.won else say("CORE DEFENDED!","KERN VERTEIDIGT!") if run.defense and run.won else say("CORE DESTROYED","KERN ZERSTÖRT") if run.defense and run.defense_core_hp<=0.0 else say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
+	status.text = say("WEEKLY BOSS DEFEATED!","WOCHENBOSS BESIEGT!") if run.weekly_boss and run.won else say("WEEKLY BOSS: %d%% DAMAGE","WOCHENBOSS: %d%% SCHADEN") % roundi(100.0*run.weekly_fraction()) if run.weekly_boss else say("DUNGEON CLEARED!","DUNGEON GESCHAFFT!") if run.dungeon and run.won else say("SURVIVAL COMPLETE!","ÜBERLEBEN GESCHAFFT!") if run.survival and run.won else say("10 MINUTES HELD!","10 MINUTEN GEHALTEN!") if run.defense_endless and run.won else say("CORE FELL IN WAVE %d","KERN FIEL IN WELLE %d") % maxi(1,run.defense_wave) if run.defense_endless else say("CORE DEFENDED!","KERN VERTEIDIGT!") if run.defense and run.won else say("CORE DESTROYED","KERN ZERSTÖRT") if run.defense and run.defense_core_hp<=0.0 else say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
 	if not result_sent:
 		result_sent = true
 		result_image.texture = victory_art if run.won or run.extracted else defeat_art
@@ -1774,6 +1781,8 @@ func _finish() -> void:
 func _result_reason() -> String:
 	if run.weekly_boss:
 		return say("Damage counts for this week's reward tiers. Better gear = more damage.","Schaden zählt für die Wochenstufen. Bessere Ausrüstung = mehr Schaden.")
+	if run.defense_endless and not run.won:
+		return say("Waves held: %d. Best: %d. Tip: max out teslas for crowds, cannons for brutes.","Gehaltene Wellen: %d. Rekord: %d. Tipp: Teslas gegen Massen, Kanonen gegen Brecher.") % [run.defense_waves_held(),maxi(defense_endless_best,run.defense_waves_held())]
 	if run.defense and not run.won:
 		if run.defense_core_hp<=0.0:
 			return say("The core fell in wave %d. Tip: build turrets early and upgrade the ones facing the most enemies.","Der Kern fiel in Welle %d. Tipp: Früh Geschütze bauen und die an der Hauptseite verbessern.") % maxi(1,run.defense_wave)
@@ -1901,7 +1910,7 @@ func _fill_result_chips(reward: Dictionary) -> void:
 		result_chips.add_child(chain_chip)
 
 # Mode sheet: big illustrated cards, grouped. region_picker stays the single source of the choice.
-const MODE_GROUPS := [[0,1,2,4,5],[13,12,11,8,9,10,7,3,6]]
+const MODE_GROUPS := [[0,1,2,4,5],[13,14,12,11,8,9,10,7,3,6]]
 
 func _mode_info(index: int) -> Array:
 	match index:
@@ -1913,6 +1922,7 @@ func _mode_info(index: int) -> Array:
 		5: return [magma_boss_art,say("Magma Forge","Magmaschmiede"),say("Boss: Magma Titan","Boss: Magmatitan")]
 		6: return [form_art[2] if form_art.size()>2 else player_art,say("Grand Expedition","Großexpedition"),say("5 arenas • best %d","5 Arenen • Rekord %d") % grand_best]
 		13: return [AtlasSkin.art("reactor_core",reactor_art),say("Defense","Verteidigung"),say("Tower defense • 5 waves • best wave %d/5","Tower Defense • 5 Wellen • beste Welle %d/5") % defense_wave_best]
+		14: return [AtlasSkin.art("beam_emitter",reactor_art),say("Endless Defense","Endlose Verteidigung"),say("Waves never stop • best wave %d","Wellen ohne Ende • beste Welle %d") % defense_endless_best]
 		7: return [guard_art,say("Survival","Überleben"),say("180 s of waves • best %d","180 s Wellen • Rekord %d") % survival_best]
 		8: return [overlord_art if overlord_art!=null else boss_art,say("Endless","Endlos"),say("Grow forever • best sector %d","Wachse ewig • bester Sektor %d") % endless_best]
 		10: return [magma_boss_art,say("Boss Hunt","Bossjagd"),say("5 bosses back to back • best %d","5 Bosse am Stück • Rekord %d") % hunt_best]
@@ -2009,6 +2019,8 @@ func _open_mode_sheet() -> void:
 		if not open:
 			var need := Unlocks.mode_requirement(index)
 			parts[3].text = say("Unlocks after %d wins","Frei nach %d Siegen") % need if need>1 else say("Unlocks after your first win","Frei nach deinem ersten Sieg")
+			if index==14:
+				parts[3].text = say("Win Defense once to unlock","Gewinne einmal Verteidigung")
 		var selected: bool = index==region_picker.selected
 		var accent := Color("#3fd174") if selected else Color("#2f3f60")
 		for state in ["normal","hover","pressed","focus"]:

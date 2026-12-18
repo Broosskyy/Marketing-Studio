@@ -4,7 +4,7 @@ extends RefCounted
 
 # World Eater mode index -> wins needed (indices as in the World Eater mode picker).
 const MODE_WINS := {0:0, 1:1, 2:2, 4:3, 5:4, 7:2, 13:2, 12:2, 3:3, 8:3, 9:3, 11:4, 10:5, 6:5}
-const MODE_NAMES := {1:"Reactor Complex", 2:"Cargo Harbor", 4:"Frost Foundry", 5:"Magma Forge", 7:"Survival", 13:"Defense", 12:"Weekly Boss", 3:"Adventure", 8:"Endless", 9:"Daily Endless", 11:"Dungeon", 10:"Boss Hunt", 6:"Grand Expedition"}
+const MODE_NAMES := {1:"Reactor Complex", 2:"Cargo Harbor", 4:"Frost Foundry", 5:"Magma Forge", 7:"Survival", 13:"Defense", 14:"Endless Defense", 12:"Weekly Boss", 3:"Adventure", 8:"Endless", 9:"Daily Endless", 11:"Dungeon", 10:"Boss Hunt", 6:"Grand Expedition"}
 # Menu features: [counter, amount]. Counter "runs" = World Eater runs played, "wins" = World Eater wins.
 const FEATURES := {
 	"hero": ["runs",1], "rewards": ["runs",1], "workshop": ["runs",1],
@@ -23,6 +23,9 @@ static func mode_requirement(index: int) -> int:
 	return int(MODE_WINS.get(index,0))
 
 static func mode_unlocked(data: Dictionary, index: int) -> bool:
+	if index==14:
+		# Endless Defense opens with the first won Defense, not with a win count.
+		return int(data.get("defense_wins",0))>0 or int(data.get("defense_endless_best",0))>0
 	return wins(data)>=mode_requirement(index) or _mode_has_progress(data,index)
 
 static func _mode_has_progress(data: Dictionary, index: int) -> bool:

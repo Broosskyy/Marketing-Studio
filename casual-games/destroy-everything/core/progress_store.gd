@@ -19,7 +19,7 @@ const FUTURE = "user://progress.future.json"
 
 static func defaults() -> Dictionary:
 	return {"version": SAVE_VERSION, "coins": 0, "classic_coins": 0, "power": 1, "auto": 0, "stage": 1,
-		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "daily_rush_day":-1, "daily_rush_claimed":false, "daily_rush_best":0, "daily_rush_lifetime_best":0, "daily_rush_wins":0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_workshop": [0,0,0,0], "eater_endless_best": 0, "eater_endless_score": 0, "eater_daily_day": 0, "eater_daily_best": 0, "eater_daily_score": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "eater_hunt_best":0, "eater_hunt_wins":0, "eater_dungeon_best":0, "eater_dungeon_wins":0, "eater_dungeon_floors":0, "survival_best":0,"survival_wins":0,"survival_boss_best":0,"defense_best":0,"defense_wins":0,"defense_wave_best":0,"effects": true, "sound": true, "music": true, "vibration": true, "ui_size": 0, "music_volume": 80, "sound_volume": 100,
+		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "daily_rush_day":-1, "daily_rush_claimed":false, "daily_rush_best":0, "daily_rush_lifetime_best":0, "daily_rush_wins":0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_workshop": [0,0,0,0], "eater_endless_best": 0, "eater_endless_score": 0, "eater_daily_day": 0, "eater_daily_best": 0, "eater_daily_score": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "eater_hunt_best":0, "eater_hunt_wins":0, "eater_dungeon_best":0, "eater_dungeon_wins":0, "eater_dungeon_floors":0, "survival_best":0,"survival_wins":0,"survival_boss_best":0,"defense_best":0,"defense_wins":0,"defense_wave_best":0,"defense_endless_best":0,"effects": true, "sound": true, "music": true, "vibration": true, "ui_size": 0, "music_volume": 80, "sound_volume": 100,
 		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0, "login": Login.defaults(), "tips_seen":0, "weekly_boss": {"week":-1,"best":0,"tiers":0}, "event": {"week":-1,"progress":0,"claimed":0}, "top_runs": []}
 
 static func _read(path: String) -> Dictionary:
@@ -42,13 +42,14 @@ static func _read(path: String) -> Dictionary:
 		return {}
 	parsed = migrate(parsed)
 	var data = defaults()
-	for key in ["coins", "power", "auto", "stage", "broken", "best_combo", "prestige", "last_seen", "rush_best", "rush_wins", "daily_rush_best", "daily_rush_lifetime_best", "daily_rush_wins", "boss_rush_best", "boss_rush_wins", "eater_best", "eater_wins", "eater_expedition_best", "eater_expedition_wins", "eater_grand_best", "eater_grand_wins", "eater_hunt_best", "eater_hunt_wins", "eater_dungeon_best", "eater_dungeon_wins", "eater_dungeon_floors", "eater_endless_best", "eater_endless_score", "eater_daily_day", "eater_daily_best", "eater_daily_score","survival_best","survival_wins","survival_boss_best","defense_best","defense_wins","defense_wave_best"]:
+	for key in ["coins", "power", "auto", "stage", "broken", "best_combo", "prestige", "last_seen", "rush_best", "rush_wins", "daily_rush_best", "daily_rush_lifetime_best", "daily_rush_wins", "boss_rush_best", "boss_rush_wins", "eater_best", "eater_wins", "eater_expedition_best", "eater_expedition_wins", "eater_grand_best", "eater_grand_wins", "eater_hunt_best", "eater_hunt_wins", "eater_dungeon_best", "eater_dungeon_wins", "eater_dungeon_floors", "eater_endless_best", "eater_endless_score", "eater_daily_day", "eater_daily_best", "eater_daily_score","survival_best","survival_wins","survival_boss_best","defense_best","defense_wins","defense_wave_best","defense_endless_best"]:
 		var value: Variant = parsed.get(key, data[key])
 		if value is int or value is float:
 			if is_finite(float(value)):
 				data[key] = int(clampf(float(value), 0.0, float(MAX_COINS)))
 	data.survival_boss_best=clampi(int(data.survival_boss_best),0,3)
 	data.defense_wave_best=clampi(int(data.defense_wave_best),0,EaterRun.DEFENSE_WAVES)
+	data.defense_endless_best=clampi(int(data.defense_endless_best),0,1000)
 	# Classic has its own wallet (idle loop with exponential numbers). Saves from before the split
 	# start it with a copy of their coins, so nobody loses Classic progress or meta coins.
 	var classic_value: Variant = parsed.get("classic_coins", parsed.get("coins", 0))
@@ -334,14 +335,14 @@ static func clean_top_runs(raw: Variant) -> Array:
 		for key in ["mode","score","day"]:
 			var v: Variant = entry.get(key,null)
 			values.append(int(v) if (v is int or v is float) and is_finite(float(v)) else -1)
-		if values[0]<0 or values[0]>13 or values[1]<=0 or values[2]<0:
+		if values[0]<0 or values[0]>14 or values[1]<=0 or values[2]<0:
 			continue
 		runs.append({"mode":values[0],"score":mini(values[1],1000000000),"day":values[2]})
 	runs.sort_custom(func(a, b): return int(a.score)>int(b.score))
 	return runs.slice(0,TOP_RUNS)
 
 static func record_top_run(data: Dictionary, mode: int, score: int, day: int) -> int:
-	if score<=0 or mode<0 or mode>13:
+	if score<=0 or mode<0 or mode>14:
 		return -1
 	var runs: Array = clean_top_runs(data.get("top_runs",[]))
 	runs.append({"mode":mode,"score":score,"day":maxi(0,day)})
