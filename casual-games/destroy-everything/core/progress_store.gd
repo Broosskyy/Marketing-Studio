@@ -20,7 +20,7 @@ const FUTURE = "user://progress.future.json"
 static func defaults() -> Dictionary:
 	return {"version": SAVE_VERSION, "coins": 0, "classic_coins": 0, "power": 1, "auto": 0, "stage": 1,
 		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "daily_rush_day":-1, "daily_rush_claimed":false, "daily_rush_best":0, "daily_rush_lifetime_best":0, "daily_rush_wins":0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_workshop": [0,0,0,0], "eater_endless_best": 0, "eater_endless_score": 0, "eater_daily_day": 0, "eater_daily_best": 0, "eater_daily_score": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "eater_hunt_best":0, "eater_hunt_wins":0, "eater_dungeon_best":0, "eater_dungeon_wins":0, "eater_dungeon_floors":0, "survival_best":0,"survival_wins":0,"survival_boss_best":0,"defense_best":0,"defense_wins":0,"defense_wave_best":0,"effects": true, "sound": true, "music": true, "vibration": true, "ui_size": 0, "music_volume": 80, "sound_volume": 100,
-		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0, "login": Login.defaults(), "tips_seen":0, "weekly_boss": {"week":-1,"best":0,"tiers":0}, "event": {"week":-1,"progress":0,"claimed":0}}
+		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0, "login": Login.defaults(), "tips_seen":0, "weekly_boss": {"week":-1,"best":0,"tiers":0}, "event": {"week":-1,"progress":0,"claimed":0}, "top_runs": []}
 
 static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -106,6 +106,7 @@ static func _read(path: String) -> Dictionary:
 	data.login = Login.clean(parsed.get("login",{}))
 	data.weekly_boss = EaterRun.weekly_boss_clean(parsed.get("weekly_boss",{}))
 	data.event = WeeklyEvent.clean(parsed.get("event",{}))
+	data.top_runs = clean_top_runs(parsed.get("top_runs",[]))
 	var tips: Variant = parsed.get("tips_seen",0)
 	data.tips_seen = int(clampf(float(tips),0.0,1023.0)) if (tips is int or tips is float) and is_finite(float(tips)) else 0
 	return data
@@ -319,6 +320,38 @@ static func clean_weekly(raw: Variant) -> Dictionary:
 			state.claimed[i] = claimed[i] == true and int(state.counts[i]) >= WEEKLY_GOALS[i]
 	state.bonus_claimed = raw.get("bonus_claimed",false)==true and not state.claimed.has(false)
 	return state
+
+# Personal leaderboard: the player's own 10 best World Eater runs (mode, score, day). Real runs only.
+const TOP_RUNS := 10
+static func clean_top_runs(raw: Variant) -> Array:
+	var runs: Array = []
+	if not raw is Array:
+		return runs
+	for entry in raw:
+		if not entry is Dictionary:
+			continue
+		var values := []
+		for key in ["mode","score","day"]:
+			var v: Variant = entry.get(key,null)
+			values.append(int(v) if (v is int or v is float) and is_finite(float(v)) else -1)
+		if values[0]<0 or values[0]>13 or values[1]<=0 or values[2]<0:
+			continue
+		runs.append({"mode":values[0],"score":mini(values[1],1000000000),"day":values[2]})
+	runs.sort_custom(func(a, b): return int(a.score)>int(b.score))
+	return runs.slice(0,TOP_RUNS)
+
+static func record_top_run(data: Dictionary, mode: int, score: int, day: int) -> int:
+	if score<=0 or mode<0 or mode>13:
+		return -1
+	var runs: Array = clean_top_runs(data.get("top_runs",[]))
+	runs.append({"mode":mode,"score":score,"day":maxi(0,day)})
+	runs.sort_custom(func(a, b): return int(a.score)>int(b.score))
+	runs = runs.slice(0,TOP_RUNS)
+	data.top_runs = runs
+	for i in range(runs.size()):
+		if int(runs[i].score)==score and int(runs[i].mode)==mode:
+			return i
+	return -1
 
 static func week_for_day(day: int) -> int:
 	return -1 if day < 0 else int((day + 3) / 7)

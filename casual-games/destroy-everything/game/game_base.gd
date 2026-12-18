@@ -513,6 +513,15 @@ func _build_record_cards(profile: Dictionary, german: bool) -> void:
 		[pick.call("Survival wins","Überleben-Siege"),str(data.survival_wins)],
 		[pick.call("Defense wins","Verteidigung-Siege"),str(data.get("defense_wins",0))],
 		[pick.call("Defense best wave","Verteidigung beste Welle"),"%d/5" % int(data.get("defense_wave_best",0))]]))
+	var top_rows: Array = []
+	var top_list: Array = data.get("top_runs",[])
+	for i in range(top_list.size()):
+		var entry: Dictionary = top_list[i]
+		var mode_name: String = Unlocks.MODE_NAMES.get(int(entry.mode),"Scrapyard")
+		top_rows.append(["%d. %s" % [i+1,tr(mode_name)],_short_number(int(entry.score))])
+	if top_rows.is_empty():
+		top_rows.append([pick.call("No runs yet","Noch keine Läufe"),"-"])
+	records_cards.add_child(_record_card(pick.call("YOUR TOP RUNS","DEINE BESTEN LÄUFE"),Color("#ffb547"),top_rows))
 	records_cards.add_child(_record_card(pick.call("STARTING KITS","STARTKITS"),Color("#bd91ed"),[
 		[pick.call("Kits played","Kits gespielt"),"%d/7" % Career.kit_count(profile,"kit_runs")],
 		[pick.call("Kits with a win","Kits mit Sieg"),"%d/7" % Career.kit_count(profile,"kit_wins")]]))

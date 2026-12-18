@@ -88,6 +88,7 @@ func _settle_eater() -> void:
 	Store.record_eater_missions(data,_day(),int(reward.destroyed),bool(eater_view.run.won and not eater_view.run.survival),eater_stages,int(eater_view.run.overdrives_used))
 	if eater_view.run.won and (eater_view.run.boss_hunt or eater_view.run.dungeon):
 		Store.weekly_record(data,5,_day())
+	var top_place := Store.record_top_run(data,eater_view.region_picker.selected,int(eater_view.run.score),_day())
 	var event_gain := WeeklyEvent.record(data,_day(),_event_summary(eater_view.run,eater_view.region_picker.selected))
 	if not Store.save_state(data):
 		data = previous
@@ -105,6 +106,8 @@ func _settle_eater() -> void:
 	for id in Unlocks.open_ids(data):
 		if not open_before.has(id):
 			unlocked_names.append(tr(Unlocks.display_name(id)))
+	if top_place>=0 and top_place<3:
+		message += "\n" + tr("Your top runs: place %d!") % (top_place+1)
 	if event_gain>0:
 		message += "\n" + tr("Event %s: +%d") % [tr(_event_name(WeeklyEvent.current(_day()))),event_gain]
 	if not unlocked_names.is_empty():

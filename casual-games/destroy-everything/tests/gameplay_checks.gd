@@ -1811,7 +1811,7 @@ func _run() -> void:
 	game._open_records()
 	game.records_tabs.select(0)
 	game._refresh_records(0)
-	check(game.records_cards.visible and game.records_cards.get_child_count()==4 and not game.records_text.visible, "Career records shown as four cards")
+	check(game.records_cards.visible and game.records_cards.get_child_count()==5 and not game.records_text.visible, "Career records shown as five cards")
 	game._refresh_records(1)
 	check(not game.records_cards.visible and game.records_text.visible and game.records_text.text.length()>20, "Arena records stay a short text page")
 	game.records_dialog.hide()
@@ -2022,6 +2022,22 @@ func _run() -> void:
 	tt.defense_pads[0].cd = 0.0
 	tt.tick(0.05,Vector2.ZERO)
 	check(tt_cannon.filter(func(a): return float(a.hp)<500.0).size()==1 and tt_cannon.any(func(a): return is_equal_approx(float(a.hp),483.0)), "Cannon hits one enemy for full damage")
+	# Personal top runs: own real scores only, sorted, capped at 10, cleaned on load.
+	var top_save: Dictionary = game.Store.defaults()
+	check(top_save.top_runs.is_empty() and game.Store.record_top_run(top_save,0,0,5)==-1, "Top runs start empty and ignore zero scores")
+	for i in range(12):
+		game.Store.record_top_run(top_save,i%14,1000*(i+1),5)
+	check(top_save.top_runs.size()==10 and int(top_save.top_runs[0].score)==12000 and int(top_save.top_runs[9].score)==3000, "Top runs keep the best 10, highest first")
+	check(game.Store.record_top_run(top_save,13,50000,6)==0 and game.Store.record_top_run(top_save,1,10,6)==-1, "A new best goes to place 1, a low score is not listed")
+	var top_clean: Array = game.Store.clean_top_runs([{"mode":99,"score":5,"day":1},{"mode":2,"score":-4,"day":1},"x",{"mode":3,"score":700,"day":2},{"mode":1,"score":900,"day":2}])
+	check(top_clean.size()==2 and int(top_clean[0].score)==900 and game.Store.clean_top_runs("bad").is_empty(), "Damaged top run data is cleaned")
+	game.data = game.Store.defaults()
+	game.data.top_runs = [{"mode":13,"score":4200,"day":1}]
+	game._refresh_records(0)
+	var top_text := ""
+	for lbl in game.records_cards.find_children("*","Label",true,false):
+		top_text += (lbl as Label).text+"|"
+	check(top_text.contains("4200") or top_text.contains("4 200") or top_text.contains("4.2K"), "Records show the personal top runs card")
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")

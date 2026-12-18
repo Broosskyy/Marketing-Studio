@@ -422,3 +422,10 @@ Beim automatischen Durchspielen gefunden:
 - Bauplätze oben links/unten rechts: KANONE (ein starker Treffer). Oben rechts/unten links: TESLA (Blitzbogen trifft bis zu 3 Gegner mit 55 % Schaden, etwas kürzere Reichweite). Beschriftung und Farbe auf dem Feld, HUD nennt den Typ beim Bauen.
 - Tests: Tesla trifft 3 mit reduziertem Schaden, Kanone 1 mit vollem Schaden; Builder-Bot gewinnt weiterhin alle 5 Wellen.
 - 1192 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 14 Modi ohne Fehler.
+
+## Paket 55 – Persönliche Bestenliste (offline, ehrlich)
+- Neue Karte „DEINE BESTEN LÄUFE" in Rekorde: die eigenen 10 besten World-Eater-Läufe aller Modi (Modus + Punkte). Nur echte eigene Läufe, keine fremden oder erfundenen Spieler.
+- Ergebnis zeigt „Deine besten Läufe: Platz N!" bei Platz 1–3.
+- Speicherstand: neues Feld top_runs (max. 10, bereinigt, alte Stände laden mit leerer Liste).
+- Globale Ranglisten mit anderen Spielern weiterhin nur mit Server.
+- 1197 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 14 Modi ohne Fehler.
