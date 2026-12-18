@@ -89,6 +89,13 @@ var boss_burst := 0.0
 var boss_burst_at := Vector2.ZERO
 var boss_last_pos := Vector2.ZERO
 var boss_was_alive := false
+# Combo milestones (x10/x25/x50/x100) and evolutions get a big callout / shockwave.
+const COMBO_MILESTONES := [10,25,50,100]
+var seen_combo := 0
+var callout_text := ""
+var callout_left := 0.0
+var callout_color := Color.WHITE
+var evo_wave := 0.0
 var haptics := true
 # Coaching for the first runs: short contextual hints and a glow on the relevant button.
 var coaching := false
@@ -648,9 +655,13 @@ func _update_scene_fx(dt: float) -> void:
 		_notice(say("BOSS PHASE %d","BOSS-PHASE %d") % run.boss_phase,say("New attack pattern","Neues Angriffsmuster"),null,1.7)
 	elif run.form>seen_form and run.running and intro_left<=0:
 		_notice(say("EVOLUTION MK %d","EVOLUTION MK %d") % (run.form+1),say("More power • larger frame","Mehr Kraft • größerer Körper"),form_art[run.form-1],1.6)
+	if run.form>seen_form and run.running and not reduced:
+		evo_wave = 1.0
+		shake = maxf(shake,8.0)
 	seen_phase = run.boss_phase
 	seen_form = run.form
 	_track_boss(dt)
+	_track_combo(dt)
 	for i in range(smoke_puffs.size()-1,-1,-1):
 		var puff: Dictionary = smoke_puffs[i]
 		puff.life -= dt
@@ -676,6 +687,45 @@ func _track_boss(dt: float) -> void:
 		hitstop_left = maxf(hitstop_left,0.09)
 		_buzz(160)
 	boss_was_alive = alive
+
+func _track_combo(dt: float) -> void:
+	callout_left = maxf(0.0,callout_left-dt)
+	evo_wave = maxf(0.0,evo_wave-dt*1.4)
+	var combo := run.combo if run.running else 0
+	for milestone in COMBO_MILESTONES:
+		if combo>=milestone and seen_combo<milestone:
+			var labels := {10:say("RAMPAGE","RASEREI"),25:say("UNSTOPPABLE","UNAUFHALTSAM"),50:say("DEVASTATION","VERWÜSTUNG"),100:say("WORLD EATER","WELTENFRESSER")}
+			callout_text = "x%d %s" % [milestone,labels[milestone]]
+			callout_color = Color("#ffd24d") if milestone==10 else Color("#ff8a3c") if milestone==25 else Color("#ff4a5a") if milestone==50 else Color("#c77dff")
+			callout_left = 1.3
+			if not reduced:
+				shake = maxf(shake,6.0+float(milestone)*0.06)
+			_buzz(50)
+	seen_combo = combo
+
+func _draw_callout() -> void:
+	if callout_left<=0.0 or not run.running:
+		return
+	var age := 1.3-callout_left
+	var pop := 0.0 if reduced else clampf(1.0-age/0.18,0.0,1.0)
+	var fade := minf(1.0,callout_left*2.5)
+	var size := roundi((30.0 if field.size.x>=360 else 24.0)*(1.0+0.6*pop))
+	var at := Vector2(0,field.size.y*0.40-age*14.0)
+	var font := ThemeDB.fallback_font
+	var text_width := font.get_string_size(callout_text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+	if text_width>field.size.x-24.0:
+		size = maxi(12,floori(float(size)*(field.size.x-24.0)/text_width))
+	field.draw_string_outline(font,at,callout_text,HORIZONTAL_ALIGNMENT_CENTER,field.size.x,size,9,Color(0.05,0.03,0.08,fade))
+	field.draw_string(font,at,callout_text,HORIZONTAL_ALIGNMENT_CENTER,field.size.x,size,Color(callout_color,fade))
+
+func _draw_evo_wave() -> void:
+	if evo_wave<=0.0 or reduced:
+		return
+	var t := 1.0-evo_wave
+	field.draw_arc(run.pos,run.radius+20.0+t*260.0,0,TAU,56,Color(0.55,1.0,0.9,evo_wave*0.9),14.0*evo_wave+2.0,not fx_lite)
+	if not fx_lite:
+		field.draw_arc(run.pos,run.radius+10.0+t*170.0,0,TAU,48,Color(1.0,0.95,0.6,evo_wave*0.7),8.0*evo_wave+1.0,true)
+		field.draw_circle(run.pos,run.radius+30.0,Color(0.6,1.0,0.9,evo_wave*0.25))
 
 func _draw_boss_burst() -> void:
 	if boss_burst<=0.0 or reduced:
@@ -1259,6 +1309,9 @@ func _start() -> void:
 	boss_alarm = 0.0
 	boss_burst = 0.0
 	boss_was_alive = false
+	seen_combo = 0
+	callout_left = 0.0
+	evo_wave = 0.0
 	outro_left = -1.0
 	paused_run = false
 	coaching = wins==0 and best<3000 and region_picker.selected==0
@@ -2836,8 +2889,10 @@ func _draw_field() -> void:
 		field.draw_arc(run.pos,aura+12.0,-spin*1.4,-spin*1.4+PI*1.1,40,Color(0.85,0.5,1.0,0.75),4,true)
 		field.draw_circle(run.pos,aura,Color(0.45,0.9,1.0,0.08))
 	_draw_boss_burst()
+	_draw_evo_wave()
 	field.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 	_draw_boss_alarm()
+	_draw_callout()
 	if not reduced and run.overdrive_left>0.0:
 		# Screen edges pulse while Overdrive is active.
 		var edge := 0.22+0.12*sin(run.elapsed*14.0)

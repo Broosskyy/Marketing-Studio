@@ -467,3 +467,9 @@ Beim automatischen Durchspielen gefunden:
 - Boss-Tod: weißer Blitz, vier farbige Druckwellen-Ringe und Splitterstrahlen an der Stelle, wo der Boss fällt, kurzer Hitstop, starkes Wackeln (danach wie bisher Zeitlupe).
 - „Weniger Effekte" schaltet alles ab; die automatische Effektstufe reduziert auf zwei Ringe ohne Splitter.
 - 1213 Tests grün (2 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.
+
+## Paket 61 – Combo-Meilensteine, Evolutions-Druckwelle
+- Bei Combo x10/x25/x50/x100 springt groß „x10 RASEREI", „x25 UNAUFHALTSAM", „x50 VERWÜSTUNG", „x100 WELTENFRESSER" ein (jeweils einmal pro Combo, mit Wackeln und Vibration); die Schrift passt sich der Bildschirmbreite an.
+- Evolution (MK-Stufe): türkis-goldene Druckwelle um den Mech.
+- „Weniger Effekte" schaltet Wackeln und Druckwelle ab; die Ansage bleibt ohne Pop.
+- 1214 Tests grün (1 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.

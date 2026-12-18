@@ -2127,6 +2127,26 @@ func _run() -> void:
 	bmv.reduced = bm_reduced
 	bmv.run.boss_spawned = false
 	bmv.boss_was_alive = false
+	# Combo milestones: crossing x10 shows one callout, staying above does not repeat it.
+	var cmv = game.eater_view
+	var cm_running: bool = cmv.run.running
+	cmv.run.running = true
+	cmv.seen_combo = 9
+	cmv.callout_left = 0.0
+	cmv.run.combo = 10
+	cmv._track_combo(0.016)
+	var cm_first: bool = cmv.callout_left>1.0 and cmv.callout_text.begins_with("x10")
+	cmv.callout_left = 0.0
+	cmv.run.combo = 12
+	cmv._track_combo(0.016)
+	var cm_quiet: bool = cmv.callout_left==0.0
+	cmv.run.combo = 27
+	cmv._track_combo(0.016)
+	check(cm_first and cm_quiet and cmv.callout_text.begins_with("x25"), "Combo milestones x10/x25 show a callout once each")
+	cmv.run.combo = 0
+	cmv._track_combo(0.016)
+	cmv.callout_left = 0.0
+	cmv.run.running = cm_running
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
