@@ -470,13 +470,13 @@ func _build_menu() -> void:
 	next_goal_button.custom_minimum_size.y = 52
 	next_goal_button.add_theme_font_size_override("font_size",18)
 	next_goal_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	Art.action(next_goal_button,Color("#e6bc69"))
+	Art.action(next_goal_button,MENU_NEUTRAL)
 	menu_feature.add_child(next_goal_button)
 	event_button = _button("",_open_event)
 	event_button.custom_minimum_size.y = 60
 	event_button.add_theme_font_size_override("font_size",18)
 	event_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	Art.action(event_button,Color("#d9688f"))
+	Art.action(event_button,MENU_NEUTRAL)
 	AtlasSkin.icon(event_button,"boss_token",36)
 	menu_feature.add_child(event_button)
 	minigames_dialog = AcceptDialog.new()
@@ -507,7 +507,7 @@ func _build_menu() -> void:
 	daily_rush_button.pressed.connect(minigames_dialog.hide)
 	reward_button = _button("REWARDS",_open_reward_center)
 	reward_button.custom_minimum_size.y=60
-	Art.action(reward_button,Color("#e6bc69"))
+	Art.action(reward_button,MENU_NEUTRAL)
 	AtlasSkin.icon(reward_button,"pass_badge",36)
 	menu_feature.add_child(reward_button)
 	menu_nav = GridContainer.new()
@@ -528,7 +528,7 @@ func _build_menu() -> void:
 		entry.add_theme_font_size_override("font_size",22)
 		entry.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		# Each tile keeps its own colour (darkened) so the six are told apart at a glance.
-		Art.action(entry,(entry_data[3] as Color).darkened(0.35))
+		Art.action(entry,MENU_NEUTRAL)
 		AtlasSkin.icon(entry,entry_data[2],36)
 		menu_nav.add_child(entry)
 		menu_navigation_buttons.append(entry)
@@ -680,7 +680,7 @@ func _refresh_menu_summary() -> void:
 	reward_button.text = tr("REWARDS")+" • "+str(total)
 	_refresh_next_goal(total)
 	_apply_menu_unlocks()
-	Art.action(reward_button,Color("#e6bc69") if total>0 else Color("#7192b5"))
+	Art.action(reward_button,MENU_CLAIM if total>0 else MENU_NEUTRAL)
 	call_deferred("_fit_nav_text")
 
 
@@ -1004,6 +1004,13 @@ func _apply_menu_unlocks() -> void:
 	var features := ["hero","shop","collection","pass","records","minigames"]
 	for i in range(mini(features.size(),menu_navigation_buttons.size())):
 		menu_navigation_buttons[i].visible = features[i]=="" or Unlocks.feature_unlocked(data,features[i])
+	# Minigames stay visible from the start, locked with the requirement, so players know they exist.
+	if menu_navigation_buttons.size()>5:
+		var minigames_button: Button = menu_navigation_buttons[5]
+		var minigames_open := Unlocks.feature_unlocked(data,"minigames")
+		minigames_button.visible = Unlocks.feature_unlocked(data,"hero")
+		minigames_button.disabled = not minigames_open
+		minigames_button.text = tr("MINIGAMES") if minigames_open else tr("MINIGAMES • %d WINS") % int(Unlocks.FEATURES["minigames"][1])
 
 func _play_event() -> void:
 	var event := WeeklyEvent.current(_day())

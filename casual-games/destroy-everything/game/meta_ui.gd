@@ -1629,7 +1629,7 @@ func _refresh_event_button(ready: int) -> void:
 		event_button.text = tr("EVENT: %s • CLAIM %d") % [tr(_event_name(event)),ready]
 	else:
 		event_button.text = tr("EVENT: %s • %d/%d • %d days left") % [tr(_event_name(event)),progress,int(event.target),WeeklyEvent.days_left(today)]
-	Art.action(event_button,Color("#ffb547") if ready>0 else Color("#d9688f"))
+	Art.action(event_button,MENU_CLAIM if ready>0 else MENU_NEUTRAL)
 
 func _build_event_dialog() -> void:
 	event_dialog = AcceptDialog.new()

@@ -106,6 +106,9 @@ var daily_day := 0
 var endless_score := 0
 var paused_run := false
 var coach_step := -1
+# First-run tutorial card: big, numbered, pops in on every new step, points at the button to press.
+var coach_text := ""
+var coach_pop := 0.0
 # One-time tips for systems beyond the basics. Bit per tip, stored in the save.
 var tips_seen := 0
 const TIP_CHAIN := 0
@@ -1337,6 +1340,7 @@ func _start() -> void:
 	paused_run = false
 	coaching = wins==0 and best<3000 and region_picker.selected==0
 	coach_step = -1
+	coach_text = ""
 	shake = 0.0
 	damage_flash = 0.0
 	visuals.clear()
@@ -1546,12 +1550,42 @@ func _coach() -> void:
 	if step==coach_step:
 		return
 	coach_step = step
-	feedback.text = [
+	coach_pop = 1.0
+	coach_text = [
 		say("Drag anywhere to move • smash everything to grow!","Irgendwo ziehen zum Bewegen • zerstöre alles, um zu wachsen!"),
 		say("Tap DASH to ram through enemies","Tippe SPRINT, um Gegner zu rammen"),
 		say("Surrounded? PULSE blasts everything nearby","Umzingelt? IMPULS sprengt alles in der Nähe"),
 		say("Energy full! OVERDRIVE doubles your damage","Energie voll! OVERDRIVE verdoppelt deinen Schaden"),
 		say("BOSS! Dodge the red zones, hit it when it's exposed","BOSS! Weiche roten Zonen aus, triff ihn, wenn er verwundbar ist")][step]
+	feedback.text = coach_text
+
+func _draw_coach_card() -> void:
+	if not coaching or not run.running or coach_text=="" or run.choosing:
+		return
+	coach_pop = maxf(0.0,coach_pop-get_process_delta_time()*3.0)
+	var font := ThemeDB.fallback_font
+	# Top-left, beside the minimap; text wraps to at most three lines.
+	var width := clampf(field.size.x-142.0,180.0,420.0)
+	var grow := 1.0+(0.0 if reduced else 0.08*coach_pop)
+	var text_size := 19 if width>=260 else 17
+	var box := Rect2(Vector2(8.0,8.0),Vector2(width,40.0+3.0*float(text_size+5))*grow)
+	field.draw_rect(box,Color(0.03,0.06,0.10,0.92))
+	field.draw_rect(box,Color(0.43,0.82,0.55,1.0),false,3.0)
+	var label := say("TUTORIAL %d/5","TUTORIAL %d/5") % (coach_step+1)
+	field.draw_string(font,box.position+Vector2(12,22),label,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#6ed18d"))
+	# Progress dots: done steps filled.
+	for i in range(5):
+		var dot := box.position+Vector2(box.size.x-14.0-float(4-i)*13.0,17.0)
+		field.draw_circle(dot,4.0,Color("#6ed18d") if i<=coach_step else Color(1,1,1,0.25))
+	field.draw_multiline_string(font,box.position+Vector2(12,44),coach_text.replace(" • ","\n"),HORIZONTAL_ALIGNMENT_LEFT,box.size.x-24,text_size,3,Color.WHITE)
+	# Point down at the action button this step is about.
+	var target: Button = [null,dash_button,pulse_button,overdrive_button,null][coach_step]
+	if target!=null and target.visible:
+		var tip_x := target.get_global_rect().get_center().x-field.get_global_rect().position.x
+		var bob := 0.0 if reduced else 6.0*sin(run.elapsed*7.0)
+		var tip := Vector2(tip_x,field.size.y-8.0+bob)
+		field.draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-16,-22),tip+Vector2(16,-22)]),Color("#6ed18d"))
+		field.draw_rect(Rect2(tip+Vector2(-6,-46),Vector2(12,26)),Color("#6ed18d"))
 
 static func this_week() -> int:
 	return int((today()+3)/7)
@@ -2930,6 +2964,7 @@ func _draw_field() -> void:
 		for strip in [Rect2(0,0,field.size.x,14),Rect2(0,field.size.y-14,field.size.x,14),Rect2(0,0,14,field.size.y),Rect2(field.size.x-14,0,14,field.size.y)]:
 			field.draw_rect(strip,Color(1.0,0.15,0.12,danger_alpha))
 	_draw_objective_arrow()
+	_draw_coach_card()
 	_draw_notice()
 	# Round minimap uses a shared coordinate transform, keeping all markers inside its frame.
 	var map_center := Vector2(field.size.x-65,65)

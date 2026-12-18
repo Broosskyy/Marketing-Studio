@@ -11,6 +11,7 @@ const GERMAN = {
 	"COLLECTION": "SAMMLUNG",
 	"SETTINGS": "EINSTELLUNGEN",
 	"MINIGAMES": "MINISPIELE",
+	"MINIGAMES • %d WINS": "MINISPIELE • AB %d SIEGEN",
 	"TODAY": "HEUTE",
 	"Stars %d/%d": "Sterne %d/%d",
 	"TODAY: DAY %d": "HEUTE: TAG %d",

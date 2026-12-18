@@ -3,6 +3,9 @@ extends Control
 # Split from main.gd; layers extend each other so behaviour and node paths are unchanged.
 
 const Store = preload("res://core/progress_store.gd")
+# Calm menu: only PLAY is green; claimable things are gold; everything else shares one neutral colour.
+const MENU_NEUTRAL := Color("#34506e")
+const MENU_CLAIM := Color("#e6bc69")
 const Career = preload("res://core/eater_career.gd")
 const RewardFX = preload("res://core/reward_fx.gd")
 const ArcadeAudio = preload("res://core/arcade_audio.gd")

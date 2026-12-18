@@ -479,3 +479,9 @@ Beim automatischen Durchspielen gefunden:
 - Soundeffekte neu geschichtet (Ton-Sweep + gefiltertes Rauschen + Sub-Bass, weich begrenzt): eigener Laser, Kill-Crunch, Tesla-Knistern, Turm-Schuss, tieferer Explosions-Bums. Neue Moment-Sounds: Boss-Sirene, Boss-Tod-Explosion, Combo-Fanfare, Evolutions-Riser, Wellen-Horn in der Verteidigung. Momente werden nie durch andere Geräusche verschluckt; laute Ereignisse haben Vorrang vor Laserschüssen; Laser leiser abgemischt.
 - Nur technisch geprüft (Pegel, Naht, Unterscheidbarkeit), nicht probegehört: keine Audioausgabe in dieser Umgebung.
 - 1217 Tests grün (3 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.
+
+## Paket 63 – Ruhigeres Menü, Tutorial-Karte, sichtbare Minispiele
+- Hauptmenü: nur SPIELEN ist grün, abholbare Dinge (Belohnungen, fertiges Event) sind gold, alles andere hat dieselbe dunkle Farbe; die Farbe steckt nur noch im Symbol.
+- Minispiele-Knopf erscheint schon nach dem ersten Lauf, gesperrt mit „MINISPIELE • AB 2 SIEGEN".
+- Erster Lauf: große Tutorial-Karte oben links („TUTORIAL 2/5", Fortschrittspunkte, großer Text) und ein grüner Pfeil, der auf den Knopf zeigt, den man jetzt drücken soll (Sprint, Impuls, Overdrive).
+- 1219 Tests grün (2 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.

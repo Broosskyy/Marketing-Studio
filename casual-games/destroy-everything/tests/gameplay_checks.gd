@@ -2163,6 +2163,26 @@ func _run() -> void:
 			print("weak or duplicate sound: ", snd_key, " ", snd_peak)
 		snd_seen[hash(snd.data)] = true
 	check(snd_ok, "All %d battle sounds are audible and distinct" % sv.SOUND_KEYS.size())
+	# Calm menu: neutral secondary buttons, minigames visible but locked until 2 wins; tutorial card text.
+	var cm_data: Dictionary = game.data.duplicate(true)
+	game.data.eater_career.runs = 1
+	game.data.eater_wins = 0
+	game.data.survival_wins = 0
+	game.data.defense_wins = 0
+	game._apply_menu_unlocks()
+	var cm_mini: Button = game.menu_navigation_buttons[5]
+	var cm_locked: bool = cm_mini.visible and cm_mini.disabled and cm_mini.text.contains("2")
+	game.data.eater_wins = 2
+	game._apply_menu_unlocks()
+	check(cm_locked and not cm_mini.disabled and cm_mini.text==game.tr("MINIGAMES"), "Minigames show up locked with their requirement and open after 2 wins")
+	game.data = cm_data
+	game._apply_menu_unlocks()
+	var tv = game.eater_view
+	tv.coach_step = -1
+	tv._coach()
+	check(tv.coach_step==0 and tv.coach_text!="" and tv.feedback.text==tv.coach_text, "First run shows a numbered tutorial card")
+	tv.coach_step = -1
+	tv.coach_text = ""
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
