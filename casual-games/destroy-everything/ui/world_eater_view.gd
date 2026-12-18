@@ -83,6 +83,12 @@ var workshop_levels: Array = [0,0,0,0]
 # Game feel: brief hit-stop on heavy kills, slow-motion outro after a boss win, haptics.
 var hitstop_left := 0.0
 var outro_left := -1.0
+# Boss moments: red alarm when the boss arrives, white burst where it falls.
+var boss_alarm := 0.0
+var boss_burst := 0.0
+var boss_burst_at := Vector2.ZERO
+var boss_last_pos := Vector2.ZERO
+var boss_was_alive := false
 var haptics := true
 # Coaching for the first runs: short contextual hints and a glow on the relevant button.
 var coaching := false
@@ -634,18 +640,92 @@ func _update_scene_fx(dt: float) -> void:
 			art = overlord_art
 			name = say("THE OVERLORD","DER OVERLORD")
 		_notice(name,say("BOSS INCOMING • KEEP MOVING","BOSS IM ANMARSCH • IN BEWEGUNG BLEIBEN"),art,2.4)
+		if not reduced:
+			boss_alarm = 1.8
+			shake = maxf(shake,10.0)
+			_buzz(90)
 	elif run.boss_phase>seen_phase and run.running:
 		_notice(say("BOSS PHASE %d","BOSS-PHASE %d") % run.boss_phase,say("New attack pattern","Neues Angriffsmuster"),null,1.7)
 	elif run.form>seen_form and run.running and intro_left<=0:
 		_notice(say("EVOLUTION MK %d","EVOLUTION MK %d") % (run.form+1),say("More power • larger frame","Mehr Kraft • größerer Körper"),form_art[run.form-1],1.6)
 	seen_phase = run.boss_phase
 	seen_form = run.form
+	_track_boss(dt)
 	for i in range(smoke_puffs.size()-1,-1,-1):
 		var puff: Dictionary = smoke_puffs[i]
 		puff.life -= dt
 		puff.p += Vector2(puff.v)*dt
 		if puff.life<=0:
 			smoke_puffs.remove_at(i)
+
+func _track_boss(dt: float) -> void:
+	boss_alarm = maxf(0.0,boss_alarm-dt)
+	boss_burst = maxf(0.0,boss_burst-dt*0.8)
+	var alive := false
+	if run.boss_spawned:
+		for actor in run.actors:
+			if int(actor.kind)==2:
+				alive = true
+				boss_last_pos = actor.p
+				break
+	if boss_was_alive and not alive and run.boss_spawned and not reduced:
+		# The boss just fell: big burst at its last position.
+		boss_burst = 1.0
+		boss_burst_at = boss_last_pos
+		shake = maxf(shake,18.0)
+		hitstop_left = maxf(hitstop_left,0.09)
+		_buzz(160)
+	boss_was_alive = alive
+
+func _draw_boss_burst() -> void:
+	if boss_burst<=0.0 or reduced:
+		return
+	var t := 1.0-boss_burst
+	var rings := 2 if fx_lite else 4
+	for i in range(rings):
+		var k := clampf(t*1.25-float(i)*0.12,0.0,1.0)
+		if k<=0.0 or k>=1.0:
+			continue
+		var r := 40.0+k*(520.0+float(i)*90.0)
+		var col := Color("#fff2c2") if i==0 else Color("#ffb347") if i==1 else Color("#ff5a3c") if i==2 else Color("#7fe8ff")
+		field.draw_arc(boss_burst_at,r,0,TAU,64,Color(col,(1.0-k)*0.9),18.0*(1.0-k)+3.0,not fx_lite)
+	if t<0.35:
+		field.draw_circle(boss_burst_at,90.0+t*400.0,Color(1,0.95,0.8,(0.35-t)*1.6))
+	if not fx_lite:
+		for i in range(10):
+			var dir := Vector2.from_angle(float(i)*TAU/10.0+0.3)
+			var a := boss_burst_at+dir*(60.0+t*300.0)
+			field.draw_line(a,a+dir*(80.0*(1.0-t)+10.0),Color(1,0.85,0.5,(1.0-t)*0.9),6.0*(1.0-t)+1.0)
+
+func _draw_boss_alarm() -> void:
+	if reduced:
+		return
+	if boss_burst>0.6:
+		# White flash on the boss kill.
+		field.draw_rect(Rect2(Vector2.ZERO,field.size),Color(1,1,1,(boss_burst-0.6)*1.4))
+	if boss_alarm<=0.0:
+		return
+	var pulse := absf(sin(boss_alarm*9.0))
+	var fade := minf(1.0,boss_alarm*2.0)
+	field.draw_rect(Rect2(Vector2.ZERO,field.size),Color(1.0,0.1,0.08,0.16*pulse*fade))
+	# Scrolling hazard stripes at the top and bottom edge.
+	var band := 18.0
+	var scroll := fmod((1.8-boss_alarm)*120.0,40.0)
+	for y in [0.0,field.size.y-band]:
+		field.draw_rect(Rect2(0,y,field.size.x,band),Color(0.08,0.02,0.02,0.85*fade))
+		var x := -40.0+scroll
+		while x<field.size.x+40.0:
+			var stripe := PackedVector2Array([Vector2(x,y),Vector2(x+20,y),Vector2(x+20-band,y+band),Vector2(x-band,y+band)])
+			field.draw_colored_polygon(stripe,Color(1.0,0.22,0.12,0.85*fade))
+			x += 40.0
+	var font := ThemeDB.fallback_font
+	var label := say("WARNING","WARNUNG")
+	var size := 44 if field.size.x>=360 else 34
+	var at := Vector2(0,field.size.y*0.30)
+	var grow := 1.0+0.25*clampf((boss_alarm-1.5)/0.3,0.0,1.0)
+	size = roundi(size*grow)
+	field.draw_string_outline(font,at,label,HORIZONTAL_ALIGNMENT_CENTER,field.size.x,size,8,Color(0.1,0.0,0.0,fade))
+	field.draw_string(font,at,label,HORIZONTAL_ALIGNMENT_CENTER,field.size.x,size,Color(1.0,0.3+0.5*pulse,0.2,fade))
 
 func _remember_destruction(event: Dictionary) -> void:
 	if reduced:
@@ -1176,6 +1256,9 @@ func _start() -> void:
 	sound_delay = 0.0
 	result_sent = false
 	hitstop_left = 0.0
+	boss_alarm = 0.0
+	boss_burst = 0.0
+	boss_was_alive = false
 	outro_left = -1.0
 	paused_run = false
 	coaching = wins==0 and best<3000 and region_picker.selected==0
@@ -2752,7 +2835,9 @@ func _draw_field() -> void:
 		field.draw_arc(run.pos,aura,spin,spin+PI*1.3,40,Color(0.45,0.95,1.0,0.85),6,true)
 		field.draw_arc(run.pos,aura+12.0,-spin*1.4,-spin*1.4+PI*1.1,40,Color(0.85,0.5,1.0,0.75),4,true)
 		field.draw_circle(run.pos,aura,Color(0.45,0.9,1.0,0.08))
+	_draw_boss_burst()
 	field.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	_draw_boss_alarm()
 	if not reduced and run.overdrive_left>0.0:
 		# Screen edges pulse while Overdrive is active.
 		var edge := 0.22+0.12*sin(run.elapsed*14.0)

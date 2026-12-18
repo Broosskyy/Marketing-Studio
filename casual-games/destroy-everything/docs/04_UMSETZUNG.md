@@ -461,3 +461,9 @@ Beim automatischen Durchspielen gefunden:
 - Upgrade-Karten springen nacheinander mit leichtem Überschwingen ein.
 - Messung (gleicher schwerer Kampf, Software-Grafik): vorher 15,7 ms/Bild, mit neuen Effekten 18,5 ms, nach Optimierung (Glow ohne Kantenglättung) 17,3 ms. Neue automatische Effektstufe: bleibt ein Gerät unter ~33 FPS, schalten sich Glow/Flackern/Pop/Overdrive-Ringe ab, ab ~48 FPS wieder an (getestet).
 - 1211 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.
+
+## Paket 60 – Boss-Momente
+- Boss-Ankunft: rote Warnstreifen oben/unten laufen durch, roter Puls über dem Bild, große „WARNUNG"-Schrift, Wackeln und Vibration.
+- Boss-Tod: weißer Blitz, vier farbige Druckwellen-Ringe und Splitterstrahlen an der Stelle, wo der Boss fällt, kurzer Hitstop, starkes Wackeln (danach wie bisher Zeitlupe).
+- „Weniger Effekte" schaltet alles ab; die automatische Effektstufe reduziert auf zwei Ringe ohne Splitter.
+- 1213 Tests grün (2 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.

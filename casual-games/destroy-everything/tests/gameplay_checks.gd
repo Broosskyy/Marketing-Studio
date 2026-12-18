@@ -2107,6 +2107,26 @@ func _run() -> void:
 		fxv._track_frame(0.016)
 	check(fx_went_lite and fx_stayed and not fxv.fx_lite, "Slow devices drop costly effects automatically and get them back when smooth")
 	fxv.frame_average = 0.016
+	# Boss moments: alarm on arrival, burst where the boss falls.
+	var bmv = game.eater_view
+	var bm_reduced: bool = bmv.reduced
+	bmv.reduced = false
+	bmv.boss_was_alive = false
+	bmv.boss_alarm = 0.0
+	bmv.boss_burst = 0.0
+	bmv.run.boss_spawned = true
+	var bm_boss := {"kind":2,"p":Vector2(300,320)}
+	bmv.run.actors.append(bm_boss)
+	bmv._track_boss(0.016)
+	var bm_alive: bool = bmv.boss_was_alive
+	bmv.run.actors.erase(bm_boss)
+	bmv._track_boss(0.016)
+	check(bm_alive and bmv.boss_burst>0.9 and bmv.boss_burst_at==Vector2(300,320), "A falling boss triggers a burst at its position")
+	bmv._track_boss(2.0)
+	check(bmv.boss_burst==0.0, "The boss burst fades out")
+	bmv.reduced = bm_reduced
+	bmv.run.boss_spawned = false
+	bmv.boss_was_alive = false
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
