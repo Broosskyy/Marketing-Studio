@@ -3,8 +3,8 @@ extends RefCounted
 # opens more. Anything a save already has progress in stays open, so no existing player loses access.
 
 # World Eater mode index -> wins needed (indices as in the World Eater mode picker).
-const MODE_WINS := {0:0, 1:1, 2:2, 4:3, 5:4, 7:2, 13:2, 12:2, 3:3, 8:3, 9:3, 11:4, 10:5, 6:5}
-const MODE_NAMES := {1:"Reactor Complex", 2:"Cargo Harbor", 4:"Frost Foundry", 5:"Magma Forge", 7:"Survival", 13:"Defense", 14:"Endless Defense", 12:"Weekly Boss", 3:"Adventure", 8:"Endless", 9:"Daily Endless", 11:"Dungeon", 10:"Boss Hunt", 6:"Grand Expedition"}
+const MODE_WINS := {0:0, 1:1, 2:2, 4:3, 5:4, 7:2, 13:2, 15:1, 12:2, 3:3, 8:3, 9:3, 11:4, 10:5, 6:5}
+const MODE_NAMES := {1:"Reactor Complex", 2:"Cargo Harbor", 4:"Frost Foundry", 5:"Magma Forge", 7:"Survival", 13:"Defense", 14:"Endless Defense", 15:"Duel", 12:"Weekly Boss", 3:"Adventure", 8:"Endless", 9:"Daily Endless", 11:"Dungeon", 10:"Boss Hunt", 6:"Grand Expedition"}
 # Menu features: [counter, amount]. Counter "runs" = World Eater runs played, "wins" = World Eater wins.
 const FEATURES := {
 	"hero": ["runs",1], "rewards": ["runs",1], "workshop": ["runs",1],

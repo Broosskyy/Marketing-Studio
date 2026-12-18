@@ -13,7 +13,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_run","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","adventure_route","eater_result","workshop","shop","shop_forge","shop_preview","hero","hero_chests","hero_inventory","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic"]
+const SCREENS := ["menu","eater","eater_run","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","workshop","shop","shop_forge","shop_preview","hero","hero_chests","hero_inventory","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic"]
 
 var lang_mode := false
 var english_words: Dictionary = {}
@@ -160,6 +160,13 @@ func _open(screen: String):
 		"weekly_boss":
 			game._open_eater()
 			game.eater_view._pick_mode(12)
+		"duel_handover":
+			game._open_eater()
+			game.eater_view.region_picker.select(15)
+			game.eater_view._start()
+			game.eater_view.run.score = 123456
+			game.eater_view.run.running = false
+			game.eater_view._finish()
 		"defense":
 			game._open_eater()
 			game.eater_view._pick_mode(13)

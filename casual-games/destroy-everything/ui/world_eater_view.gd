@@ -163,6 +163,16 @@ var defense_best := 0
 var defense_wins := 0
 var defense_wave_best := 0
 var defense_endless_best := 0
+# Local duel (2 players, one device): same arena and seed, one after the other, higher score wins.
+const DUEL_MODE := 15
+const DUEL_ARENAS := [0,1,2,4,5]
+var duel_turn := 0
+var duel_seed := 0
+var duel_arena := 0
+var duel_scores: Array[int] = [0,0]
+# Both players get the setup from the start of the duel (player 1's rewards must not help player 2).
+var duel_career: Dictionary = {}
+var duel_hero: Dictionary = {}
 var choice_heading: Label
 var reactor_art: Texture2D
 var harbor_art: Texture2D
@@ -265,6 +275,7 @@ func _ready() -> void:
 	region_picker.add_item("Weekly Boss")
 	region_picker.add_item("Defense • 5 waves")
 	region_picker.add_item("Endless Defense")
+	region_picker.add_item("Duel • 2 players")
 	region_picker.item_selected.connect(_preview_region)
 	# Tapping the picker opens the illustrated mode sheet instead of a plain list.
 	region_picker.get_popup().about_to_popup.connect(_open_mode_sheet)
@@ -781,16 +792,18 @@ func _mode_headline(index: int) -> String:
 		12: return say("120 seconds • weekly boss","120 Sekunden • Wochenboss")
 		13: return say("5 waves • defend the core","5 Wellen • verteidige den Kern")
 		14: return say("Endless waves • best %d","Endlose Wellen • Rekord %d") % defense_endless_best
+		15: return say("2 players • one device","2 Spieler • ein Gerät")
 	return say("90 seconds • defeat the arena boss","90 Sekunden • besiege den Arena-Boss")
 
 func _selected_region(index: int) -> int:
-	return -1 if index in [3,6,7,8,9,10,11,12,13,14] else index-1 if index>=4 else index
+	return -1 if index in [3,6,7,8,9,10,11,12,13,14,15] else index-1 if index>=4 else index
 
 func _preview_region(index: int) -> void:
 	if run.running:
 		return
 	_hide_result_card()
 	_refresh_expert()
+	duel_turn = 0
 	status.text = _mode_headline(index)
 	if index in [13,14]:
 		run.start_defense(123,index==14)
@@ -828,6 +841,9 @@ func _preview_region(index: int) -> void:
 	elif index==8:
 		contract_label.text = say("Endless: boss after boss, every sector bigger. You keep growing. Extract any time after a boss.","Endlos: Boss für Boss, jeder Sektor größer. Du wächst immer weiter. Nach jedem Boss extrahieren.")
 		stats.text = say("BEST SECTOR %d • BEST SCORE %d","BESTER SEKTOR %d • REKORD %d") % [endless_best,endless_score]
+	elif index==DUEL_MODE:
+		contract_label.text = say("Duel: two players, one device. Player 1 plays, then player 2 plays the same arena with the same start. Higher score wins.","Duell: zwei Spieler, ein Gerät. Erst spielt Spieler 1, dann Spieler 2 dieselbe Arena mit demselben Start. Mehr Punkte gewinnen.")
+		stats.text = say("Rewards go to this save as in a normal run.","Belohnungen gehen wie bei einem normalen Lauf an diesen Spielstand.")
 	elif index==14:
 		contract_label.text = say("Endless Defense: the waves never stop and grow every time. Brutes every 5th wave. How long does your core hold?","Endlose Verteidigung: Die Wellen hören nie auf und werden immer stärker. Brecher jede 5. Welle. Wie lange hält dein Kern?")
 		stats.text = say("BEST WAVE %d","BESTE WELLE %d") % defense_endless_best
@@ -1024,6 +1040,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	region_picker.set_item_text(9,say("DAILY ENDLESS • same map for all","TÄGLICH ENDLOS • gleiche Karte für alle"))
 	region_picker.set_item_text(13,say("Defense • 5 waves","Verteidigung • 5 Wellen"))
 	region_picker.set_item_text(14,say("Endless Defense","Endlose Verteidigung"))
+	region_picker.set_item_text(15,say("Duel • 2 players","Duell • 2 Spieler"))
 	region_picker.show()
 	loadout_picker.show()
 	_refresh_expert()
@@ -1129,16 +1146,22 @@ func _start() -> void:
 		run.start_weekly_boss(this_week())
 	elif region_picker.selected in [13,14]:
 		run.start_defense(int(Time.get_ticks_usec()),region_picker.selected==14)
+	elif region_picker.selected==DUEL_MODE:
+		if duel_turn==0:
+			_new_duel(int(Time.get_ticks_usec()))
+		run.start(duel_seed,_selected_region(duel_arena))
 	else:
 		run.start(int(Time.get_ticks_usec()),_selected_region(region_picker.selected))
+	var setup_career: Dictionary = duel_career if region_picker.selected==DUEL_MODE else career
+	var setup_hero: Variant = duel_hero if region_picker.selected==DUEL_MODE else hero_state
 	if expert_toggle.button_pressed and not run.weekly_boss:
-		run.apply_expert(career)
+		run.apply_expert(setup_career)
 		if danger_level>0:
-			run.apply_danger(danger_level,career)
-	run.apply_loadout(loadout_picker.selected,career)
+			run.apply_danger(danger_level,setup_career)
+	run.apply_loadout(loadout_picker.selected,setup_career)
 	run.apply_workshop(workshop_levels)
-	if hero_state is Dictionary and not hero_state.is_empty():
-		run.apply_gear(hero_state)
+	if setup_hero is Dictionary and not (setup_hero as Dictionary).is_empty():
+		run.apply_gear(setup_hero)
 	if run.ability>=0:
 		_tip(TIP_ABILITY)
 	workshop_button.hide()
@@ -1501,6 +1524,8 @@ func _refresh() -> void:
 	if run.survival:
 		status.text = say("WAVE %d/6 • ","WELLE %d/6 • ") % run.survival_wave+status.text
 		stats.text = say("BOSSES %d/3   %s","BOSSE %d/3   %s") % [run.survival_bosses,stats.text]
+	if region_picker.selected==DUEL_MODE and run.running:
+		status.text = say("PLAYER %d • ","SPIELER %d • ") % (duel_turn+1)+status.text
 	if run.defense:
 		status.text = (say("WAVE %d • ","WELLE %d • ") % maxi(1,run.defense_wave) if run.defense_endless else say("WAVE %d/5 • ","WELLE %d/5 • ") % maxi(1,run.defense_wave))+status.text
 		contract_label.text = say("CORE %d%% • PARTS %d • ENEMIES %d","KERN %d%% • TEILE %d • GEGNER %d") % [ceili(run.defense_core_hp),run.defense_parts,run.defense_enemies_left()]
@@ -1761,6 +1786,9 @@ func _finish() -> void:
 	status.text = say("WEEKLY BOSS DEFEATED!","WOCHENBOSS BESIEGT!") if run.weekly_boss and run.won else say("WEEKLY BOSS: %d%% DAMAGE","WOCHENBOSS: %d%% SCHADEN") % roundi(100.0*run.weekly_fraction()) if run.weekly_boss else say("DUNGEON CLEARED!","DUNGEON GESCHAFFT!") if run.dungeon and run.won else say("SURVIVAL COMPLETE!","ÜBERLEBEN GESCHAFFT!") if run.survival and run.won else say("10 MINUTES HELD!","10 MINUTEN GEHALTEN!") if run.defense_endless and run.won else say("CORE FELL IN WAVE %d","KERN FIEL IN WELLE %d") % maxi(1,run.defense_wave) if run.defense_endless else say("CORE DEFENDED!","KERN VERTEIDIGT!") if run.defense and run.won else say("CORE DESTROYED","KERN ZERSTÖRT") if run.defense and run.defense_core_hp<=0.0 else say("EXPEDITION COMPLETE!","EXPEDITION ABGESCHLOSSEN!") if run.expedition and run.won else say("BOSS DEFEATED!","BOSS BESIEGT!") if run.won else say("LOOT SECURED!","BEUTE GESICHERT!") if run.expedition and run.extracted else say("RUN OVER","RUN BEENDET")
 	if not result_sent:
 		result_sent = true
+		# Once per finished run: record the duel score and switch players.
+		if region_picker.selected==DUEL_MODE:
+			_duel_finish()
 		result_image.texture = victory_art if run.won or run.extracted else defeat_art
 		result_headline.text = status.text
 		result_headline.add_theme_color_override("font_color",Color("#5ee38c") if run.won or run.extracted else Color("#ff7a7e"))
@@ -1778,7 +1806,38 @@ func _finish() -> void:
 		field.queue_redraw()
 		round_ended.emit()
 
+func _new_duel(seed_value: int) -> void:
+	duel_seed = seed_value
+	duel_scores = [0,0]
+	duel_career = career.duplicate(true)
+	duel_hero = (hero_state as Dictionary).duplicate(true) if hero_state is Dictionary else {}
+	var open: Array[int] = []
+	for index in DUEL_ARENAS:
+		if _mode_open(index):
+			open.append(index)
+	duel_arena = open[posmod(seed_value,open.size())] if not open.is_empty() else 0
+
+func _duel_finish() -> void:
+	duel_scores[duel_turn] = run.score
+	if duel_turn==0:
+		duel_turn = 1
+		status.text = say("PLAYER 1: %s POINTS","SPIELER 1: %s PUNKTE") % _grouped(run.score)
+		start_button.text = say("PLAYER 2: START","SPIELER 2: STARTEN")
+		return
+	duel_turn = 0
+	var first: int = duel_scores[0]
+	var second: int = duel_scores[1]
+	status.text = say("PLAYER 1 WINS!","SPIELER 1 GEWINNT!") if first>second else say("PLAYER 2 WINS!","SPIELER 2 GEWINNT!") if second>first else say("DRAW!","UNENTSCHIEDEN!")
+	start_button.text = say("NEW DUEL","NEUES DUELL")
+
+func duel_arena_name() -> String:
+	return String(_mode_info(duel_arena)[1])
+
 func _result_reason() -> String:
+	if region_picker.selected==DUEL_MODE:
+		if duel_turn==1:
+			return say("Hand the device to player 2: same arena (%s), same start.","Gib das Gerät an Spieler 2: gleiche Arena (%s), gleicher Start.") % duel_arena_name()
+		return say("Player 1: %s • Player 2: %s","Spieler 1: %s • Spieler 2: %s") % [_grouped(duel_scores[0]),_grouped(duel_scores[1])]
 	if run.weekly_boss:
 		return say("Damage counts for this week's reward tiers. Better gear = more damage.","Schaden zählt für die Wochenstufen. Bessere Ausrüstung = mehr Schaden.")
 	if run.defense_endless and not run.won:
@@ -1846,7 +1905,11 @@ func _fit_result_card() -> void:
 	if result_card.get_combined_minimum_size().y>room:
 		result_image.visible = false
 	result_reason.visible = result_reason.text!=""
-	if result_card.get_combined_minimum_size().y>room:
+	# In a duel the hand-over line matters more than the record badge.
+	var duel := region_picker.selected==DUEL_MODE
+	if duel:
+		result_best_badge.visible = false
+	if result_card.get_combined_minimum_size().y>room and not duel:
 		result_reason.visible = false
 	result_card.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var half := minf(result_card.get_combined_minimum_size().y,room)*0.5
@@ -1910,7 +1973,7 @@ func _fill_result_chips(reward: Dictionary) -> void:
 		result_chips.add_child(chain_chip)
 
 # Mode sheet: big illustrated cards, grouped. region_picker stays the single source of the choice.
-const MODE_GROUPS := [[0,1,2,4,5],[13,14,12,11,8,9,10,7,3,6]]
+const MODE_GROUPS := [[0,1,2,4,5],[13,14,15,12,11,8,9,10,7,3,6]]
 
 func _mode_info(index: int) -> Array:
 	match index:
@@ -1922,6 +1985,7 @@ func _mode_info(index: int) -> Array:
 		5: return [magma_boss_art,say("Magma Forge","Magmaschmiede"),say("Boss: Magma Titan","Boss: Magmatitan")]
 		6: return [form_art[2] if form_art.size()>2 else player_art,say("Grand Expedition","Großexpedition"),say("5 arenas • best %d","5 Arenen • Rekord %d") % grand_best]
 		13: return [AtlasSkin.art("reactor_core",reactor_art),say("Defense","Verteidigung"),say("Tower defense • 5 waves • best wave %d/5","Tower Defense • 5 Wellen • beste Welle %d/5") % defense_wave_best]
+		15: return [form_art[1] if form_art.size()>1 else player_art,say("Duel","Duell"),say("2 players • one device • same arena","2 Spieler • ein Gerät • gleiche Arena")]
 		14: return [AtlasSkin.art("beam_emitter",reactor_art),say("Endless Defense","Endlose Verteidigung"),say("Waves never stop • best wave %d","Wellen ohne Ende • beste Welle %d") % defense_endless_best]
 		7: return [guard_art,say("Survival","Überleben"),say("180 s of waves • best %d","180 s Wellen • Rekord %d") % survival_best]
 		8: return [overlord_art if overlord_art!=null else boss_art,say("Endless","Endlos"),say("Grow forever • best sector %d","Wachse ewig • bester Sektor %d") % endless_best]
@@ -2069,6 +2133,7 @@ func _leave() -> void:
 		outro_left = 0.0
 		_finish()
 	paused_run = false
+	duel_turn = 0
 	if pause_card!=null:
 		pause_card.hide()
 	run.cancel()

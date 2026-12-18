@@ -743,7 +743,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==15, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==8 and game.eater_view.region_picker.item_count==16, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -931,7 +931,7 @@ func _run() -> void:
 	check(not game.eater_view.region_picker.fit_to_longest_item and not game.eater_view.loadout_picker.fit_to_longest_item, "World Eater pickers do not grow to their longest item (no overflow on narrow phones)")
 	var view_cards = game.eater_view
 	view_cards._open_mode_sheet()
-	check(view_cards.mode_sheet.visible and view_cards.mode_cards.size()==15, "Mode sheet opens with a card for all 15 modes")
+	check(view_cards.mode_sheet.visible and view_cards.mode_cards.size()==16, "Mode sheet opens with a card for all 16 modes")
 	view_cards._pick_mode(8)
 	check(view_cards.region_picker.selected==8 and not view_cards.mode_sheet.visible, "Picking a mode card selects it and closes the sheet")
 	view_cards._pick_mode(0)
@@ -2060,6 +2060,39 @@ func _run() -> void:
 	check(not game.Unlocks.mode_unlocked(ed_new,14), "Endless Defense stays locked without a Defense win")
 	ed_new.defense_wins = 1
 	check(game.Unlocks.mode_unlocked(ed_new,14), "A Defense win opens Endless Defense")
+	# Local duel: two players on one device, same arena and seed, higher score wins.
+	game.data = game.Store.defaults()
+	game.data.eater_wins = 1
+	game._open_eater()
+	var dv = game.eater_view
+	dv.progress = game.data
+	dv.region_picker.select(dv.DUEL_MODE)
+	dv._preview_region(dv.DUEL_MODE)
+	dv._start()
+	var duel_first_seed: int = dv.duel_seed
+	var duel_first_region: int = dv.run.region
+	check(dv.run.running and dv.duel_turn==0 and dv.duel_arena in dv.DUEL_ARENAS and dv._mode_open(dv.duel_arena), "Duel starts player 1 in an unlocked arena")
+	var duel_setup: Dictionary = dv.duel_career.duplicate(true)
+	dv.career["runs"] = int(dv.career.get("runs",0))+50
+	dv.run.score = 5000
+	dv.run.running = false
+	dv._finish()
+	check(dv.duel_turn==1 and dv.duel_scores[0]==5000 and dv.start_button.text!="" and dv.result_reason.text!="", "After player 1 the duel hands over to player 2")
+	dv._finish()
+	check(dv.duel_turn==1 and dv.duel_scores[1]==0, "Finishing the same run twice never counts twice")
+	dv._start()
+	check(dv.duel_seed==duel_first_seed and dv.run.region==duel_first_region and dv.run.running and dv.duel_career==duel_setup and int(dv.duel_career.get("runs",0))!=int(dv.career.get("runs",0)), "Player 2 gets the same arena, start and setup")
+	dv.run.score = 7000
+	dv.run.running = false
+	dv._finish()
+	check(dv.duel_turn==0 and dv.duel_scores[1]==7000 and dv.result_headline.text==dv.say("PLAYER 2 WINS!","SPIELER 2 GEWINNT!"), "Higher score wins the duel")
+	dv._start()
+	check(dv.duel_turn==0 and dv.duel_scores==[0,0], "A new duel starts fresh")
+	dv.run.cancel()
+	dv._hide_result_card()
+	check(not game.Unlocks.mode_unlocked(game.Store.defaults(),15) and game.Unlocks.mode_requirement(15)==1, "Duel opens after the first win")
+	dv.region_picker.select(0)
+	dv._preview_region(0)
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
@@ -3123,7 +3156,7 @@ func _run() -> void:
 	survival_model.start(1082)
 	check(not survival_model.survival and survival_model.time_limit()==90.0,"normal arena unchanged")
 	check(game.Store.career_values(survival_save)[21]==3 and game.Store.claim_career(survival_save,21),"survival achievement")
-	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==15 and game.eater_view._selected_region(8)==-1,"survival and endless selectors")
+	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==16 and game.eater_view._selected_region(8)==-1,"survival and endless selectors")
 	var reward_center_save: Dictionary = game.Store.defaults()
 	var day_center := 21000
 	game.Store.daily_sync(reward_center_save,day_center)

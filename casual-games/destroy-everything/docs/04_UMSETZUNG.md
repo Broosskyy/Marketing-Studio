@@ -436,3 +436,10 @@ Beim automatischen Durchspielen gefunden:
 - Belohnung nach gehaltenen Wellen (voll ab Welle 10). Speicherstand: neues Feld defense_endless_best (0–1000), alte Stände laden unverändert.
 - Ab Welle 6 zusätzlich ×1,15 Gegnerstärke pro Welle: der Soak-Bot hielt vorher volle 10 Minuten, jetzt fällt der Kern (Bot-Läufe enden zwischen Welle 5 und 11, Soak bei Welle ~18 nach 447 s).
 - 1203 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 15 Modi ohne Fehler.
+
+## Paket 57 – Lokales Duell (2 Spieler, ein Gerät)
+- Echter Mehrspieler ohne Server: Modus „Duell" (Index 15, frei nach dem ersten Sieg). Spieler 1 spielt, danach Spieler 2 dieselbe Arena mit demselben Startwert; mehr Punkte gewinnen. Arena zufällig aus den freigeschalteten Arenen.
+- Übergabe-Karte: „SPIELER 1: N PUNKTE", Knopf „SPIELER 2: STARTEN", Hinweis „Gib das Gerät an Spieler 2"; danach Sieger/Unentschieden mit beiden Punktzahlen und „NEUES DUELL". Während des Laufs zeigt das HUD „SPIELER x".
+- Belohnungen wie bei normalen Läufen (an diesen Spielstand). Duell-Läufe gehen nicht in die persönliche Bestenliste. Kein Online, keine fremden Daten.
+- Fairness: Beide Spieler bekommen Kit-/Karriere- und Ausrüstungsstand vom Duellbeginn (vorher stieg nach Spieler 1 die Kit-Stufe, Spieler 2 spielte stärker). Übergabe-Hinweis und Punktevergleich bleiben auch auf 320x568 sichtbar (statt „Neuer Rekord").
+- 1210 Tests grün; Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.

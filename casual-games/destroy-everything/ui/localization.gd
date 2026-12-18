@@ -202,6 +202,7 @@ const GERMAN = {
 	"Magma Forge": "Magmaschmiede",
 	"Survival": "Überleben",
 	"Defense": "Verteidigung",
+	"Duel": "Duell",
 	"Endless Defense": "Endlose Verteidigung",
 	"Your top runs: place %d!": "Deine besten Läufe: Platz %d!",
 	"Scrapyard": "Schrottplatz",
