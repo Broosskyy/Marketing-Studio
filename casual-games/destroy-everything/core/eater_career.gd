@@ -10,10 +10,12 @@ const MASTERY_COINS = [5000,15000,40000]
 const MASTERY_CRYSTALS = [2,5,10]
 const MASTERY_SCRAP = [10,30,70]
 const MEDAL_REWARDS = [1000,750,1250,2500]
+# Scrapyard, Reactor, Harbor, Frost, Magma, Neon City. Older saves with five regions gain the sixth.
+const REGION_COUNT := 6
 const REGION_KEYS = ["runs","wins","elites","stations","best","expert_best","expert_wins","hardcore_wins","nightmare_wins"]
 
 static func defaults() -> Dictionary:
-	return {"runs":0,"bosses":0,"elites":0,"stations":0,"expeditions":0,"best_mass":0,"best_chain":0,"blitz":0,"cores_total":0,"kit_runs":[0,0,0,0,0,0,0],"kit_wins":[0,0,0,0,0,0,0],"kit_mastery":[0,0,0,0,0,0,0],"kit_xp":[0,0,0,0,0,0,0],"kit_shards":[0,0,0,0,0,0,0],"kit_stars":[0,0,0,0,0,0,0],"regions":[region_defaults(),region_defaults(),region_defaults(),region_defaults(),region_defaults()]}
+	return {"runs":0,"bosses":0,"elites":0,"stations":0,"expeditions":0,"best_mass":0,"best_chain":0,"blitz":0,"cores_total":0,"kit_runs":[0,0,0,0,0,0,0],"kit_wins":[0,0,0,0,0,0,0],"kit_mastery":[0,0,0,0,0,0,0],"kit_xp":[0,0,0,0,0,0,0],"kit_shards":[0,0,0,0,0,0,0],"kit_stars":[0,0,0,0,0,0,0],"regions":[region_defaults(),region_defaults(),region_defaults(),region_defaults(),region_defaults(),region_defaults()]}
 
 static func region_defaults() -> Dictionary:
 	return {"runs":0,"wins":0,"elites":0,"stations":0,"best":0,"expert_best":0,"expert_wins":0,"hardcore_wins":0,"nightmare_wins":0}
@@ -48,7 +50,7 @@ static func clean(raw: Variant) -> Dictionary:
 				result.kit_mastery[i] = int(clampf(float(mask),0.0,7.0)) & mastery_mask(result,i)
 	var regions: Variant = raw.get("regions",[])
 	if regions is Array:
-		for i in range(mini(5,regions.size())):
+		for i in range(mini(REGION_COUNT,regions.size())):
 			if not regions[i] is Dictionary:
 				continue
 			for key in REGION_KEYS:
@@ -58,11 +60,11 @@ static func clean(raw: Variant) -> Dictionary:
 	return result
 
 static func expert_unlocked(profile: Dictionary, region: int) -> bool:
-	return region>=0 and region<5 and int(profile.regions[region].wins)>0
+	return region>=0 and region<REGION_COUNT and int(profile.regions[region].wins)>0
 
 # Danger levels above Expert: 1 Hardcore needs an Expert win, 2 Nightmare a Hardcore win, per region.
 static func danger_unlocked(profile: Dictionary, region: int) -> int:
-	if region<0 or region>=5:
+	if region<0 or region>=REGION_COUNT:
 		return 0
 	var stats: Dictionary = profile.regions[region]
 	if int(stats.get("hardcore_wins",0))>0:
@@ -81,7 +83,7 @@ static func medal_count(stats: Dictionary) -> int:
 	return count
 
 static func record_region(profile: Dictionary, region: int, summary: Dictionary) -> Dictionary:
-	if region<0 or region>=5:
+	if region<0 or region>=REGION_COUNT:
 		return {"coins":0,"medals":[]}
 	var stats: Dictionary = profile.regions[region]
 	var before := medal_mask(stats)

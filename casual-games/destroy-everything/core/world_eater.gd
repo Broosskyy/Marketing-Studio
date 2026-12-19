@@ -9,6 +9,11 @@ const MAP = Vector2(1800, 1300)
 const HARBOR_MAP = Vector2(2400,1700)
 const FROST_MAP = Vector2(2200,1600)
 const MAGMA_MAP = Vector2(2600,1800)
+const NEON_MAP = Vector2(2400,1700)
+# Region 5, Neon City: laser grids pulse on and off (the vent hazard), the Glitch Tyrant fires
+# crossing laser beams. Picker index NEON_MODE; Endless cycles all six regions.
+const NEON_REGION := 5
+const REGION_COUNT := 6
 var map_size := MAP
 var cargo_destroyed := 0
 var extracted := false
@@ -115,7 +120,7 @@ var expedition_time := 0.0
 var expedition_elites := 0
 var expedition_stations := 0
 var expedition_destroyed := 0
-# Endless: sectors chain forever. Each sector cycles the five regions, the map grows,
+# Endless: sectors chain forever. Each sector cycles the six regions, the map grows,
 # threats scale up and the player keeps growing past the normal size cap.
 var endless := false
 var endless_depth := 0
@@ -203,7 +208,7 @@ var chain_time := 0.0
 var best_chain := 0
 var chains_triggered := 0
 var overlord := false
-const REGION_NAMES = ["Scrapyard","Reactor Complex","Cargo Harbor","Frost Foundry","Magma Forge"]
+const REGION_NAMES = ["Scrapyard","Reactor Complex","Cargo Harbor","Frost Foundry","Magma Forge","Neon City"]
 var contract := 0
 var contract_done := false
 var vault_spawned := false
@@ -269,8 +274,8 @@ const UPGRADES = ["Plasma spread", "Chain lightning", "Heavy rounds", "Repair +4
 
 func start(seed_value: int, region_id: int = 0) -> void:
 	rng.seed = seed_value
-	region = clampi(region_id,0,4)
-	map_size = (MAGMA_MAP if region==4 else FROST_MAP if region==3 else HARBOR_MAP if region==2 else MAP)*pending_scale
+	region = clampi(region_id,0,REGION_COUNT-1)
+	map_size = (NEON_MAP if region==5 else MAGMA_MAP if region==4 else FROST_MAP if region==3 else HARBOR_MAP if region==2 else MAP)*pending_scale
 	cargo_destroyed = 0
 	extracted = false
 	survival = false
@@ -353,6 +358,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 		2: station_sites.assign([Vector2(850,420),Vector2(1550,1280)])
 		3: station_sites.assign([Vector2(500,400),Vector2(1700,400),Vector2(1100,1320)])
 		4: station_sites.assign([Vector2(420,420),Vector2(2180,420),Vector2(1300,1450)])
+		5: station_sites.assign([Vector2(450,420),Vector2(1950,420),Vector2(1200,1350)])
 	for site in station_sites:
 		stations.append({"p":site,"progress":0.0,"used":false})
 	beam_angle = 0.0
@@ -386,7 +392,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	boss_origin = Vector2.ZERO
 	boss_health = 0.0
 	boss_max_health = 850.0
-	contract = rng.randi_range(0,2) if region==0 else rng.randi_range(0,3) if region==1 else 3 if region in [3,4] else 4
+	contract = rng.randi_range(0,2) if region==0 else rng.randi_range(0,3) if region in [1,5] else 3 if region in [3,4] else 4
 	contract_done = false
 	vault_spawned = false
 	vault_opened = false
@@ -424,7 +430,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	# Props leave PROP_RESERVE actor slots free for landmarks, trucks, starter objects and enemies
 	# (larger endless maps used to fill all 100 slots: no buildings, no enemy spawns). On scaled
 	# endless maps props grow with the map instead of thinning out.
-	var prop_count := mini(roundi((76 if region==4 else 78 if region==3 else 72 if region==2 else 60)*pending_scale*pending_scale), MAX_ACTORS-PROP_RESERVE)
+	var prop_count := mini(roundi((74 if region==5 else 76 if region==4 else 78 if region==3 else 72 if region==2 else 60)*pending_scale*pending_scale), MAX_ACTORS-PROP_RESERVE)
 	for i in range(prop_count):
 		var at := Vector2(rng.randf_range(70, map_size.x - 70), rng.randf_range(70, map_size.y - 70))
 		if at.distance_to(pos) < 120:
@@ -432,7 +438,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 		var size := rng.randf_range(13, 37)*pending_scale
 		add_actor(at, size, size * 1.4, 0, i % 12)
 	# Larger structures form landmarks, rather than a uniform scattering of icons.
-	for i in range(10 if region==4 else 9 if region==3 else 8 if region==2 else 6):
+	for i in range(9 if region==5 else 10 if region==4 else 9 if region==3 else 8 if region==2 else 6):
 		var landmark := Vector2(280 + (i % 3) * 620, 250 + int(i / 3) * 800) if region==0 else Vector2(350+float(i%2)*1100,220+float(int(i/2))*430)
 		if region==2:
 			landmark = Vector2(300+float(i%4)*600,260+float(int(i/4))*1180)
@@ -440,7 +446,9 @@ func start(seed_value: int, region_id: int = 0) -> void:
 			landmark = Vector2(350+float(i%3)*750,260+float(int(i/3))*540)
 		elif region==4:
 			landmark = Vector2(300+float(i%5)*500,230+float(int(i/5))*1340)
-		add_actor(landmark,58.0+float(i%3)*7.0,115.0+float(i%3)*35.0+(100.0 if region==4 else 80.0 if region==3 else 55.0 if region==2 else 35.0 if region==1 else 0.0),3,i%3)
+		elif region==5:
+			landmark = Vector2(400+float(i%3)*800,300+float(int(i/3))*560)
+		add_actor(landmark,58.0+float(i%3)*7.0,115.0+float(i%3)*35.0+(110.0 if region==5 else 100.0 if region==4 else 80.0 if region==3 else 55.0 if region==2 else 35.0 if region==1 else 0.0),3,i%3)
 	if region==1:
 		repair_pads.assign([Vector2(650,210),Vector2(1150,1090),Vector2(900,825)])
 		vent_centers.assign([Vector2(900,300),Vector2(520,650),Vector2(1280,650),Vector2(900,1000)])
@@ -450,6 +458,9 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	if region==4:
 		repair_pads.assign([Vector2(240,900),Vector2(2360,900),Vector2(1300,1650)])
 		vent_centers.assign([Vector2(650,520),Vector2(1300,520),Vector2(1950,520),Vector2(650,1250),Vector2(1300,1250),Vector2(1950,1250)])
+	if region==5:
+		repair_pads.assign([Vector2(240,850),Vector2(2160,850),Vector2(1200,1560)])
+		vent_centers.assign([Vector2(800,600),Vector2(1600,600),Vector2(800,1150),Vector2(1600,1150),Vector2(1200,300)])
 	if region==2:
 		for i in range(4):
 			add_actor(Vector2(400+float(i%2)*1400,580+float(int(i/2))*540),34.0,115.0,6,i%2)
@@ -907,7 +918,7 @@ func advance_expedition(choice: int) -> bool:
 	var adventure_state := [adventure_map,adventure_row]
 	var was_daily := endless_daily
 	var depth := endless_depth+1
-	var next_region := depth%5 if was_endless else int(node.region) if was_adventure else region+1
+	var next_region := depth%REGION_COUNT if was_endless else int(node.region) if was_adventure else region+1
 	pending_scale = endless_scale(depth) if was_endless else 1.0
 	start(seed_value,next_region)
 	pending_scale = 1.0
@@ -1024,7 +1035,7 @@ const ENDLESS_BOSS_BASE := 1400.0
 func boss_base() -> float:
 	if endless:
 		return ENDLESS_BOSS_BASE
-	return 2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0
+	return 2300.0 if region==5 else 2000.0 if region==4 else 1750.0 if region==3 else 1450.0 if region==2 else 1000.0 if region==1 else 850.0
 
 func add_actor(at: Vector2, extent: float, health: float, kind: int, art: int = 0) -> void:
 	if actors.size() >= MAX_ACTORS or (kind != 2 and actors.size() >= MAX_ACTORS - 1):
@@ -1796,13 +1807,17 @@ func _station_tick(dt: float) -> void:
 				4:
 					vent_shutdown = 18.0
 					energy = mini(100,energy+25)
+				5:
+					vent_shutdown = 16.0
+					damage += 4.0
+					energy = mini(100,energy+30)
 			_event(station.p,100.0,5,Vector2.ZERO,"station")
 			station_focus = -1
 
 func _region_tick(dt: float) -> void:
-	if region not in [1,3,4]:
+	if region not in [1,3,4,5]:
 		return
-	vent_clock = fposmod(vent_clock+dt*(1.4 if region==4 else 1.25 if region==3 else 1.0),5.0)
+	vent_clock = fposmod(vent_clock+dt*(1.35 if region==5 else 1.4 if region==4 else 1.25 if region==3 else 1.0),5.0)
 	vent_damage_cd = maxf(0.0,vent_damage_cd-dt)
 	for i in range(repair_pads.size()-1,-1,-1):
 		if pos.distance_to(repair_pads[i])<radius+24.0:
@@ -1815,7 +1830,7 @@ func _region_tick(dt: float) -> void:
 	if vent_shutdown<=0.0 and vent_clock>=3.0 and vent_damage_cd<=0.0 and dash_time<=0.0:
 		for at in vent_centers:
 			if pos.distance_to(at)<VENT_RADIUS+radius*0.25:
-				hp = maxf(0.0,hp-(15.0 if region==4 else 12.0 if region==3 else 9.0))
+				hp = maxf(0.0,hp-(13.0 if region==5 else 15.0 if region==4 else 12.0 if region==3 else 9.0))
 				vent_damage_cd = 0.75
 				_event(pos,radius*2.0,3)
 				break
@@ -1945,6 +1960,9 @@ func _boss_tick(a: Dictionary, dt: float) -> void:
 			boss_pattern = 4 if boss_phase==1 else (7 if boss_cycle%2==0 else 3) if boss_phase==2 else (7 if boss_cycle%2==0 else 6)
 		elif region==4:
 			boss_pattern = 8 if boss_phase==1 else (8 if boss_cycle%2==0 else 4) if boss_phase==2 else (8 if boss_cycle%2==0 else 6)
+		elif region==5:
+			# Glitch Tyrant: crossing laser beams, bullet rings in between.
+			boss_pattern = 3 if boss_phase==1 else (4 if boss_cycle%2==0 else 1) if boss_phase==2 else (4 if boss_cycle%2==0 else 6)
 		if boss_phase==3:
 			boss_final_attacks += 1
 		if boss_phase==3 and boss_final_attacks%3==0:

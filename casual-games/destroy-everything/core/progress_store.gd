@@ -349,14 +349,14 @@ static func clean_top_runs(raw: Variant) -> Array:
 		for key in ["mode","score","day"]:
 			var v: Variant = entry.get(key,null)
 			values.append(int(v) if (v is int or v is float) and is_finite(float(v)) else -1)
-		if values[0]<0 or values[0]>14 or values[1]<=0 or values[2]<0:
+		if values[0]<0 or (values[0]>14 and values[0]!=16) or values[1]<=0 or values[2]<0:
 			continue
 		runs.append({"mode":values[0],"score":mini(values[1],1000000000),"day":values[2]})
 	runs.sort_custom(func(a, b): return int(a.score)>int(b.score))
 	return runs.slice(0,TOP_RUNS)
 
 static func record_top_run(data: Dictionary, mode: int, score: int, day: int) -> int:
-	if score<=0 or mode<0 or mode>14:
+	if score<=0 or mode<0 or (mode>14 and mode!=16):
 		return -1
 	var runs: Array = clean_top_runs(data.get("top_runs",[]))
 	runs.append({"mode":mode,"score":score,"day":maxi(0,day)})

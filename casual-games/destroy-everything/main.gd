@@ -655,7 +655,7 @@ func _menu_resource(parent: HBoxContainer,texture: Texture2D,accent: Color) -> L
 func _refresh_menu_summary() -> void:
 	if is_instance_valid(menu_showcase):
 		var arenas_open := 0
-		for arena in [0,1,2,4,5]:
+		for arena in [0,1,2,4,5,16]:
 			if Unlocks.mode_unlocked(data,arena):
 				arenas_open += 1
 		menu_showcase.setup(bool(data.effects),arenas_open)

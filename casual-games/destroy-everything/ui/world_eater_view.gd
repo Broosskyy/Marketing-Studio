@@ -22,10 +22,16 @@ var boss_art: Texture2D
 var player_art: Texture2D
 var impact_art: Texture2D
 var ground_art: Texture2D
-const REGION_FLOORS = [preload("res://art/arena_v060/scrapyard_floor.svg"),preload("res://art/arena_v060/reactor_floor.svg"),preload("res://art/arena_v060/harbor_floor.svg"),preload("res://art/arena_v060/frost_floor.svg"),preload("res://art/arena_v062/magma_floor.svg")]
+const REGION_FLOORS = [preload("res://art/arena_v060/scrapyard_floor.svg"),preload("res://art/arena_v060/reactor_floor.svg"),preload("res://art/arena_v060/harbor_floor.svg"),preload("res://art/arena_v060/frost_floor.svg"),preload("res://art/arena_v062/magma_floor.svg"),preload("res://art/arena_v070/neon_floor.svg")]
 const MAGMA_BOSS_ART = preload("res://art/arena_v062/magma_titan.svg")
 const MAGMA_RELAY_ART = preload("res://art/arena_v062/cooling_relay.svg")
 const MAGMA_TOWER_ART = preload("res://art/arena_v062/magma_tower.svg")
+const NEON_BOSS_ART = preload("res://art/arena_v070/glitch_tyrant.svg")
+const NEON_TOWER_ART = preload("res://art/arena_v070/neon_tower.svg")
+const NEON_RELAY_ART = preload("res://art/arena_v070/neon_relay.svg")
+# Neon City: picker index NEON_MODE, run region 5.
+const NEON_MODE := 16
+const REGION_NAMES_DE := ["Schrottplatz","Reaktorkomplex","Frachthafen","Frostgießerei","Magmaschmiede","Neon-Stadt"]
 const FROST_WARDEN_ART = preload("res://art/arena_v060/frost_warden.svg")
 const REPAIR_DRONE_ART = preload("res://art/arena_v060/repair_drone.svg")
 const GUARD_ART = preload("res://art/expansion_v070/shield_guard.svg")
@@ -33,7 +39,7 @@ const MORTAR_ART = preload("res://art/expansion_v070/mortar_unit.svg")
 const FROST_RELAY_ART = preload("res://art/arena_v060/frost_relay.svg")
 const FROST_CRYSTAL_ART = preload("res://art/arena_v060/frost_crystal.svg")
 const FROST_TOWER_ART = preload("res://art/arena_v060/frost_tower.svg")
-const REGION_LIGHTS = [Color("#e9bf81"),Color("#69d5ff"),Color("#ffd098"),Color("#a3e6ff"),Color("#ff9a54")]
+const REGION_LIGHTS = [Color("#e9bf81"),Color("#69d5ff"),Color("#ffd098"),Color("#a3e6ff"),Color("#ff9a54"),Color("#ff4fd8")]
 var vault_art: Texture2D
 var contract_label: Label
 var reduced := false
@@ -147,6 +153,8 @@ var pause_title: Label
 var pause_hint: Label
 var pause_leave: Button
 var magma_boss_art: Texture2D = MAGMA_BOSS_ART
+var neon_boss_art: Texture2D = NEON_BOSS_ART
+var neon_props: Array[Texture2D] = []
 var frost_warden_art: Texture2D = FROST_WARDEN_ART
 var guard_art: Texture2D = GUARD_ART
 var mortar_art: Texture2D = MORTAR_ART
@@ -200,7 +208,7 @@ var defense_wave_best := 0
 var defense_endless_best := 0
 # Local duel (2 players, one device): same arena and seed, one after the other, higher score wins.
 const DUEL_MODE := 15
-const DUEL_ARENAS := [0,1,2,4,5]
+const DUEL_ARENAS := [0,1,2,4,5,16]
 var duel_turn := 0
 var duel_seed := 0
 var duel_arena := 0
@@ -311,6 +319,7 @@ func _ready() -> void:
 	region_picker.add_item("Defense • 5 waves")
 	region_picker.add_item("Endless Defense")
 	region_picker.add_item("Duel • 2 players")
+	region_picker.add_item("Neon City")
 	region_picker.item_selected.connect(_preview_region)
 	# Tapping the picker opens the illustrated mode sheet instead of a plain list.
 	region_picker.get_popup().about_to_popup.connect(_open_mode_sheet)
@@ -708,8 +717,8 @@ func _update_scene_fx(dt: float) -> void:
 	if run.boss_spawned and run.running and not seen_boss:
 		seen_boss = true
 		_music("boss")
-		var art := magma_boss_art if run.region==4 else frost_warden_art if run.region==3 else harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
-		var name := say("MAGMA TITAN","MAGMATITAN") if run.region==4 else say("FROST WARDEN","FROSTWÄCHTER") if run.region==3 else say("HARBOR LEVIATHAN","HAFENLEVIATHAN") if run.region==2 else say("REACTOR SENTINEL","REAKTORWÄCHTER") if run.region==1 else say("IRON COLOSSUS","EISENKOLOSS")
+		var art := neon_boss_art if run.region==5 else magma_boss_art if run.region==4 else frost_warden_art if run.region==3 else harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
+		var name := say("GLITCH TYRANT","GLITCH-TYRANN") if run.region==5 else say("MAGMA TITAN","MAGMATITAN") if run.region==4 else say("FROST WARDEN","FROSTWÄCHTER") if run.region==3 else say("HARBOR LEVIATHAN","HAFENLEVIATHAN") if run.region==2 else say("REACTOR SENTINEL","REAKTORWÄCHTER") if run.region==1 else say("IRON COLOSSUS","EISENKOLOSS")
 		if run.overlord:
 			art = overlord_art
 			name = say("THE OVERLORD","DER OVERLORD")
@@ -870,7 +879,7 @@ func _remember_destruction(event: Dictionary) -> void:
 			smoke_puffs.append({"p":at+Vector2.from_angle(float(i)*TAU/3.0)*extent*0.18,"v":Vector2(fx_rng.randf_range(-18,18),-24),"r":extent,"life":1.4+float(i)*0.15,"max_life":1.4+float(i)*0.15})
 
 func _draw_floor_detail() -> void:
-	var region_color := Color("#d49c76") if run.region==4 else Color("#a5d5ef") if run.region==3 else Color("#6a8189") if run.region==2 else Color("#557e9e") if run.region==1 else Color("#68726c")
+	var region_color := Color("#b48bff") if run.region==5 else Color("#d49c76") if run.region==4 else Color("#a5d5ef") if run.region==3 else Color("#6a8189") if run.region==2 else Color("#557e9e") if run.region==1 else Color("#68726c")
 	for detail in floor_details:
 		var at: Vector2 = detail.p
 		if not Rect2(-Vector2.ONE*45,field.size+Vector2.ONE*90).has_point(at*zoom+camera):
@@ -925,6 +934,7 @@ func _apply_asset_kit() -> void:
 	props = AtlasSkin.replace_set(props,["crate","tire","soda","explosive","toolbox","engine","barrel","dumpster","battery","gears","scrap","scrap"])
 	reactor_props = AtlasSkin.replace_set(props,["console","coolant","plasma_battery","hazard_barrel","reactor_core","cables","beam_emitter","containment","battery","gears","reactor_wall","pillar"])
 	harbor_props = AtlasSkin.replace_set(props,["shipping_crate","tire","bollard","fuel_tank","buoy","engine","barrel","dumpster","battery","gears","scrap","scrap"])
+	neon_props = AtlasSkin.replace_set(props,["console","plasma_battery","beam_emitter","cables","battery","container_red","console","plasma_battery","gears","containment","battery","cables"])
 	building_art = AtlasSkin.replace_set(building_art,["shack","crusher","workshop"])
 	reactor_buildings = AtlasSkin.replace_set(reactor_buildings,["reactor_core","containment","pillar"])
 	harbor_buildings = AtlasSkin.replace_set(harbor_buildings,["container_blue","container_red","warehouse"])
@@ -999,7 +1009,7 @@ func _mode_headline(index: int) -> String:
 	return say("90 seconds • defeat the arena boss","90 Sekunden • besiege den Arena-Boss")
 
 func _selected_region(index: int) -> int:
-	return -1 if index in [3,6,7,8,9,10,11,12,13,14,15] else index-1 if index>=4 else index
+	return 5 if index==NEON_MODE else -1 if index in [3,6,7,8,9,10,11,12,13,14,15] else index-1 if index>=4 else index
 
 func _preview_region(index: int) -> void:
 	if run.running:
@@ -1022,6 +1032,8 @@ func _preview_region(index: int) -> void:
 	run.settled = true
 	_reset_scene_fx()
 	contract_label.text = say("Reactor: repair pads and dangerous energy vents.","Reaktor: Reparaturstationen und gefährliche Energiezonen.") if index==1 else say("Scrapyard: demolish buildings and hunt the Colossus.","Schrottplatz: Gebäude zerstören und den Koloss jagen.")
+	if index==NEON_MODE:
+		contract_label.text = say("Neon City: laser grids switch on and off. Hack stations, dodge the Glitch Tyrant's crossing beams.","Neon-Stadt: Lasergitter schalten an und aus. Stationen hacken, den Kreuzstrahlen des Glitch-Tyrannen ausweichen.")
 	if index==2:
 		contract_label.text = say("Harbor: intercept supply trucks and dodge shockwaves.","Hafen: Versorgungstransporter abfangen und Schockwellen ausweichen.")
 	if index==4:
@@ -1179,7 +1191,7 @@ func _refresh_expert() -> void:
 	var index := _selected_region(region_picker.selected)
 	var unlocked := Career.expert_unlocked(career,index)
 	# Only shown once usable: a locked "defeat boss first" switch is clutter for new players.
-	expert_toggle.visible = region_picker.visible and index>=0 and index<5 and unlocked
+	expert_toggle.visible = region_picker.visible and index>=0 and index<6 and unlocked
 	expert_toggle.disabled = not unlocked
 	if not unlocked:
 		expert_toggle.set_pressed_no_signal(false)
@@ -1206,7 +1218,7 @@ func _refresh_mastery_preview() -> void:
 	if run.running or not region_picker.visible:
 		return
 	var index := _selected_region(region_picker.selected)
-	if index<0 or index>=5:
+	if index<0 or index>=career.regions.size():
 		return
 	var record: Dictionary = career.regions[index]
 	stats.text = say("MEDALS %d/4 • BEST %d","MEDAILLEN %d/4 • REKORD %d") % [Career.medal_count(record),int(record.expert_best if expert_toggle.button_pressed else record.best)]
@@ -1265,6 +1277,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	region_picker.set_item_text(13,say("Defense • 5 waves","Verteidigung • 5 Wellen"))
 	region_picker.set_item_text(14,say("Endless Defense","Endlose Verteidigung"))
 	region_picker.set_item_text(15,say("Duel • 2 players","Duell • 2 Spieler"))
+	region_picker.set_item_text(NEON_MODE,say("Neon City","Neon-Stadt"))
 	region_picker.show()
 	loadout_picker.show()
 	_refresh_expert()
@@ -1752,7 +1765,7 @@ func _refresh() -> void:
 	if show_boss:
 		boss_bar.max_value = run.boss_max_health
 		boss_bar.value = run.boss_health
-		boss_title.text = say("THE OVERLORD • PHASE %d/3","DER OVERLORD • PHASE %d/3") % run.boss_phase if run.overlord else (say("MAGMA TITAN • PHASE %d/3","MAGMATITAN • PHASE %d/3") if run.region==4 else say("FROST WARDEN • PHASE %d/3","FROSTWÄCHTER • PHASE %d/3") if run.region==3 else say("HARBOR LEVIATHAN • PHASE %d/3","HAFENLEVIATHAN • PHASE %d/3") if run.region==2 else say("REACTOR SENTINEL • PHASE %d/3","REAKTORWÄCHTER • PHASE %d/3") if run.region==1 else say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3")) % run.boss_phase
+		boss_title.text = say("THE OVERLORD • PHASE %d/3","DER OVERLORD • PHASE %d/3") % run.boss_phase if run.overlord else (say("GLITCH TYRANT • PHASE %d/3","GLITCH-TYRANN • PHASE %d/3") if run.region==5 else say("MAGMA TITAN • PHASE %d/3","MAGMATITAN • PHASE %d/3") if run.region==4 else say("FROST WARDEN • PHASE %d/3","FROSTWÄCHTER • PHASE %d/3") if run.region==3 else say("HARBOR LEVIATHAN • PHASE %d/3","HAFENLEVIATHAN • PHASE %d/3") if run.region==2 else say("REACTOR SENTINEL • PHASE %d/3","REAKTORWÄCHTER • PHASE %d/3") if run.region==1 else say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3")) % run.boss_phase
 		if run.weekly_boss:
 			boss_title.text = say("WEEKLY BOSS • %d%% DAMAGE","WOCHENBOSS • %d%% SCHADEN") % roundi(100.0*run.weekly_fraction())
 		if run.boss_recover>0:
@@ -1934,7 +1947,7 @@ func _choose(index: int) -> void:
 		pulse_button.show()
 		dash_button.show()
 		overdrive_button.show()
-		feedback.text = say("Floor %d: %s","Etage %d: %s") % [run.region+1,say(Rules.REGION_NAMES[run.region],["Schrottplatz","Reaktorkomplex","Frachthafen","Frostgießerei","Magmaschmiede"][run.region])] if run.dungeon else say("Sector %d: %s","Sektor %d: %s") % [run.region+1,say(Rules.REGION_NAMES[run.region],["Schrottplatz","Reaktorkomplex","Frachthafen","Frostgießerei","Magmaschmiede"][run.region])]
+		feedback.text = say("Floor %d: %s","Etage %d: %s") % [run.region+1,say(Rules.REGION_NAMES[run.region],REGION_NAMES_DE[run.region])] if run.dungeon else say("Sector %d: %s","Sektor %d: %s") % [run.region+1,say(Rules.REGION_NAMES[run.region],REGION_NAMES_DE[run.region])]
 		_refresh()
 		field.queue_redraw()
 		set_process(true)
@@ -1955,7 +1968,7 @@ const NODE_COLORS := {"fight":"#65bdf4","elite":"#e2556a","rest":"#3fd174","forg
 
 func _node_text(node: Dictionary) -> String:
 	var kinds := {"fight":say("BATTLE • +15 HP, +20 speed","KAMPF • +15 LP, +20 Tempo"),"elite":say("ELITE • harder, +1200, +10 dmg","ELITE • härter, +1200, +10 Schaden"),"rest":say("REST • +50 HP","RAST • +50 LP"),"forge":say("FORGE • +16 damage","SCHMIEDE • +16 Schaden"),"treasure":say("TREASURE • +900, energy","SCHATZ • +900, Energie")}
-	var region_name: String = say(Rules.REGION_NAMES[int(node.region)],["Schrottplatz","Reaktorkomplex","Frachthafen","Frostgießerei","Magmaschmiede"][int(node.region)])
+	var region_name: String = say(Rules.REGION_NAMES[int(node.region)],REGION_NAMES_DE[int(node.region)])
 	return "%s\n%s" % [kinds[String(node.kind)],region_name]
 
 func _adventure_route_text() -> String:
@@ -2073,7 +2086,7 @@ func _finish() -> void:
 		if region_picker.selected==DUEL_MODE:
 			_duel_finish()
 		# A boss win shows the boss you just beat; everything else keeps the banner.
-		var region_boss: Texture2D = magma_boss_art if run.region==4 else frost_warden_art if run.region==3 else harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
+		var region_boss: Texture2D = neon_boss_art if run.region==5 else magma_boss_art if run.region==4 else frost_warden_art if run.region==3 else harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
 		var beaten: Texture2D = region_boss if run.won and run.boss_spawned and not run.defense else null
 		if run.won and run.overlord:
 			beaten = overlord_art
@@ -2269,7 +2282,7 @@ static func _grouped(value: int) -> String:
 
 func _stage_region() -> int:
 	var index := region_picker.selected
-	return _selected_region(index) if index in [0,1,2,4,5] else -1
+	return _selected_region(index) if index in [0,1,2,4,5,NEON_MODE] else -1
 
 func _refresh_stage_row() -> void:
 	if stage_row==null:
@@ -2478,7 +2491,7 @@ func _pop_chips() -> void:
 		i += 1
 
 # Mode sheet: big illustrated cards, grouped. region_picker stays the single source of the choice.
-const MODE_GROUPS := [[0,1,2,4,5],[13,14,15,12,11,8,9,10,7,3,6]]
+const MODE_GROUPS := [[0,1,2,4,5,16],[13,14,15,12,11,8,9,10,7,3,6]]
 
 func _mode_info(index: int) -> Array:
 	match index:
@@ -2488,6 +2501,7 @@ func _mode_info(index: int) -> Array:
 		3: return [form_art[0] if not form_art.is_empty() else player_art,say("Adventure","Abenteuer"),say("Pick your route • 4 stages • best %d","Route wählen • 4 Etappen • Rekord %d") % expedition_best]
 		4: return [frost_warden_art,say("Frost Foundry","Frostgießerei"),say("Boss: Frost Warden","Boss: Frostwächter")]
 		5: return [magma_boss_art,say("Magma Forge","Magmaschmiede"),say("Boss: Magma Titan","Boss: Magmatitan")]
+		16: return [neon_boss_art,say("Neon City","Neon-Stadt"),say("Boss: Glitch Tyrant","Boss: Glitch-Tyrann")]
 		6: return [form_art[2] if form_art.size()>2 else player_art,say("Grand Expedition","Großexpedition"),say("5 arenas • best %d","5 Arenen • Rekord %d") % grand_best]
 		13: return [AtlasSkin.art("reactor_core",reactor_art),say("Defense","Verteidigung"),say("Tower defense • 5 waves • best wave %d/5","Tower Defense • 5 Wellen • beste Welle %d/5") % defense_wave_best]
 		15: return [form_art[1] if form_art.size()>1 else player_art,say("Duel","Duell"),say("2 players • one device • same arena","2 Spieler • ein Gerät • gleiche Arena")]
@@ -2672,12 +2686,36 @@ func _sprite(tex: Texture2D, at: Vector2, extent: float, tint: Color = Color.WHI
 	var display := source_size*(extent/maxf(source_size.x,source_size.y))
 	field.draw_texture_rect(tex,Rect2(at-display*0.5,display),false,tint)
 
+# Neon City hazard: a square laser cage. Dim posts while off, blinking outline as a warning,
+# bright crossing beams while it burns.
+func _draw_laser_grid(at: Vector2, hot: bool, warning: bool) -> void:
+	var r := Rules.VENT_RADIUS
+	var corners := [at+Vector2(-r,-r),at+Vector2(r,-r),at+Vector2(r,r),at+Vector2(-r,r)]
+	var blink := warning and int(run.elapsed*8.0)%2==0
+	field.draw_rect(Rect2(at-Vector2(r,r),Vector2(r,r)*2.0),Color(1.0,0.31,0.85,0.16 if hot else 0.06))
+	if hot:
+		for k in range(5):
+			var t := -r+float(k)*r*0.5
+			var wobble := 0.0 if reduced else sin(run.elapsed*30.0+float(k))*2.0
+			field.draw_line(at+Vector2(-r,t+wobble),at+Vector2(r,t-wobble),Color(1.0,0.35,0.85,0.45),10.0,true)
+			field.draw_line(at+Vector2(-r,t+wobble),at+Vector2(r,t-wobble),Color("#ffd6f6"),3.0,true)
+			field.draw_line(at+Vector2(t-wobble,-r),at+Vector2(t+wobble,r),Color(0.2,0.85,1.0,0.45),10.0,true)
+			field.draw_line(at+Vector2(t-wobble,-r),at+Vector2(t+wobble,r),Color("#d6f8ff"),3.0,true)
+	else:
+		var edge := Color("#ffce69") if blink else Color("#5a4a9a")
+		for i in range(4):
+			field.draw_line(corners[i],corners[(i+1)%4],edge,3.0,true)
+	for corner in corners:
+		field.draw_circle(corner,11.0,Color("#2a2148"))
+		field.draw_circle(corner,6.0,Color("#ff4fd8") if hot else Color("#2fd8ff") if warning else Color("#4a3f7a"))
+
 func _station_name() -> String:
 	match run.region:
 		0: return say("RECYCLER","RECYCLER")
 		1: return say("POWER RELAY","ENERGIERELAIS")
 		3: return say("HEAT RELAY","WÄRMERELAIS")
 		4: return say("COOLING RELAY","KÜHLRELAIS")
+		5: return say("GRID HACK","GITTER-HACK")
 		_: return say("CARGO CONTROL","FRACHTKONTROLLE")
 
 func _station_reward() -> String:
@@ -2686,14 +2724,15 @@ func _station_reward() -> String:
 		1: return say("Vents off 12s • +35 energy","Energiezonen 12s aus • +35 Energie")
 		3: return say("Freeze vents off 15s • +15 HP","Eisfontänen 15s aus • +15 LP")
 		4: return say("Vents off 18s • +25 energy","Lavazonen 18s aus • +25 Energie")
+		5: return say("Laser grids off 16s • +4 damage • +30 energy","Lasergitter 16s aus • +4 Schaden • +30 Energie")
 		_: return say("Trucks slowed 14s • +20 HP","LKW 14s langsamer • +20 LP")
 
 func _station_color() -> Color:
-	return Color("#ffd179") if run.region in [0,3] else Color("#81e5ff") if run.region==1 else Color("#b2ffc0")
+	return Color("#ff8be8") if run.region==5 else Color("#ffd179") if run.region in [0,3] else Color("#81e5ff") if run.region==1 else Color("#b2ffc0")
 
 func _draw_stations() -> void:
 	var color := _station_color()
-	var art: Texture2D = MAGMA_RELAY_ART if run.region==4 else FROST_RELAY_ART if run.region==3 else AtlasSkin.art("crusher" if run.region==0 else "console" if run.region==1 else "shipping_crate")
+	var art: Texture2D = NEON_RELAY_ART if run.region==5 else MAGMA_RELAY_ART if run.region==4 else FROST_RELAY_ART if run.region==3 else AtlasSkin.art("crusher" if run.region==0 else "console" if run.region==1 else "shipping_crate")
 	var font := ThemeDB.fallback_font
 	for i in range(run.stations.size()):
 		var station: Dictionary = run.stations[i]
@@ -2789,8 +2828,8 @@ func _draw_field() -> void:
 	visible_world = Rect2(-camera/zoom,field.size/zoom)
 	field.draw_rect(Rect2(Vector2.ZERO,field.size),Color("#142d36"))
 	field.draw_set_transform(camera,0,Vector2.ONE*zoom)
-	field.draw_rect(Rect2(Vector2.ZERO,run.map_size),Color("#334961") if run.region==3 else Color("#334754") if run.region==2 else Color("#202d47") if run.region==1 else Color("#293d42"))
-	field.draw_texture_rect(REGION_FLOORS[clampi(run.region,0,4)],Rect2(Vector2.ZERO,run.map_size),true)
+	field.draw_rect(Rect2(Vector2.ZERO,run.map_size),Color("#1a1530") if run.region==5 else Color("#334961") if run.region==3 else Color("#334754") if run.region==2 else Color("#202d47") if run.region==1 else Color("#293d42"))
+	field.draw_texture_rect(REGION_FLOORS[clampi(run.region,0,REGION_FLOORS.size()-1)],Rect2(Vector2.ZERO,run.map_size),true)
 	if run.region==0:
 		# Roads and industrial yards give the scrolling map distinct silhouettes.
 		for y in [535,770]:
@@ -2801,7 +2840,18 @@ func _draw_field() -> void:
 			field.draw_rect(Rect2(x,0,80,run.map_size.y),Color("#344952"))
 			for y in range(20,int(run.map_size.y),95):
 				field.draw_rect(Rect2(x+39,y,4,44),Color("#b4a779"))
-	elif run.region in [1,3,4]:
+	elif run.region in [1,3,4,5]:
+		if run.region==5:
+			# Neon avenues: dark lanes with glowing edges, pulsing slowly.
+			var glow := 0.55+0.25*sin(run.elapsed*(0.0 if reduced else 2.2))
+			for y in [450,1300]:
+				field.draw_rect(Rect2(0,y-50,run.map_size.x,100),Color("#221b40"))
+				field.draw_line(Vector2(0,y-50),Vector2(run.map_size.x,y-50),Color(0.18,0.85,1.0,glow),4)
+				field.draw_line(Vector2(0,y+50),Vector2(run.map_size.x,y+50),Color(1.0,0.31,0.85,glow),4)
+			for x in [1200]:
+				field.draw_rect(Rect2(x-50,0,100,run.map_size.y),Color("#221b40"))
+				field.draw_line(Vector2(x-50,0),Vector2(x-50,run.map_size.y),Color(0.18,0.85,1.0,glow),4)
+				field.draw_line(Vector2(x+50,0),Vector2(x+50,run.map_size.y),Color(1.0,0.31,0.85,glow),4)
 		if run.region==3:
 			for x in [450,1750]:
 				field.draw_rect(Rect2(x-30,0,60,run.map_size.y),Color(0.32,0.56,0.71,0.4))
@@ -2817,6 +2867,9 @@ func _draw_field() -> void:
 			var hot := run.vent_clock>=3.0 and run.vent_shutdown<=0.0
 			var warning := run.vent_clock>=2.0 and run.vent_shutdown<=0.0
 			var color := (Color("#b7ecff") if hot else Color("#75b5ff") if warning else Color("#425c8c")) if run.region==3 else Color("#ff8054") if hot else Color("#ffce69") if warning else Color("#527fba")
+			if run.region==5:
+				_draw_laser_grid(at,hot,warning)
+				continue
 			if vent_art!=null:
 				_sprite(vent_art,at,Rules.VENT_RADIUS*1.1)
 			field.draw_circle(at,Rules.VENT_RADIUS,Color(color,0.20))
@@ -2911,7 +2964,7 @@ func _draw_field() -> void:
 		field.draw_circle(Vector2.ZERO,r*1.15,Color(0,0,0,0.30))
 		field.draw_set_transform(camera,0,Vector2.ONE*zoom)
 		if kind in [2,4,5]:
-			_light(at,r*4.3,REGION_LIGHTS[clampi(run.region,0,4)] if kind==2 else Color("#ffe18a"))
+			_light(at,r*4.3,REGION_LIGHTS[clampi(run.region,0,REGION_LIGHTS.size()-1)] if kind==2 else Color("#ffe18a"))
 		var tex: Texture2D = vault_art if kind==4 or kind==5 else building_art[int(a.art)%building_art.size()] if kind==3 and not building_art.is_empty() else boss_art if kind == 2 else enemy_variants[int(a.art)%enemy_variants.size()] if kind==1 and not enemy_variants.is_empty() else enemy_art if kind == 1 else props[int(a.art)%props.size()] if not props.is_empty() else null
 		if run.region==1 and kind==3 and reactor_buildings.size()==3:
 			tex = reactor_buildings[int(a.art)%3]
@@ -2923,6 +2976,10 @@ func _draw_field() -> void:
 			tex = harbor_art
 		elif kind==6:
 			tex = cargo_art
+		if run.region==5 and kind==2:
+			tex = neon_boss_art
+		elif run.region==5 and kind==3:
+			tex = NEON_TOWER_ART
 		if run.region==4 and kind==2:
 			tex = magma_boss_art
 		elif run.region==4 and kind==3:
@@ -2947,6 +3004,8 @@ func _draw_field() -> void:
 			tex = reactor_props[int(a.art)%reactor_props.size()]
 		elif kind==0 and run.region==2 and not harbor_props.is_empty():
 			tex = harbor_props[int(a.art)%harbor_props.size()]
+		elif kind==0 and run.region==5 and not neon_props.is_empty():
+			tex = neon_props[int(a.art)%neon_props.size()]
 		elif kind==5 and loot_core_art!=null:
 			tex = loot_core_art
 		var tint := Color("#ffc276") if kind==1 and int(a.art)==2 else Color("#da9bff") if kind==1 and int(a.art)==1 else Color.WHITE
@@ -2958,6 +3017,8 @@ func _draw_field() -> void:
 			tint = Color("#ffb18a")
 		if run.region==3 and kind==0 and int(a.art)%3!=0:
 			tint = Color("#b5e3ff")
+		elif run.region==5 and kind==0:
+			tint = Color("#e2d4ff")
 		if kind==6 and tex!=null:
 			# Source truck faces left; flip only for rightward travel.
 			field.draw_set_transform(camera+at*zoom,0,Vector2((-1.0 if int(a.art)==0 else 1.0)*zoom,zoom))

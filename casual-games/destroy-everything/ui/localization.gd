@@ -217,6 +217,7 @@ const GERMAN = {
 	"Cargo Harbor": "Frachthafen",
 	"Frost Foundry": "Frostgießerei",
 	"Magma Forge": "Magmaschmiede",
+	"Neon City": "Neon-Stadt",
 	"Survival": "Überleben",
 	"Defense": "Verteidigung",
 	"Duel": "Duell",

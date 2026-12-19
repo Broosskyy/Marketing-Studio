@@ -425,7 +425,7 @@ func _build_rpg_dialogs() -> void:
 	records_tabs = OptionButton.new()
 	records_tabs.custom_minimum_size.y = 60
 	records_tabs.add_theme_font_size_override("font_size",22)
-	for name in ["CAREER","SCRAPYARD","REACTOR","HARBOR","FROST","MAGMA"]:
+	for name in ["CAREER","SCRAPYARD","REACTOR","HARBOR","FROST","MAGMA","NEON"]:
 		records_tabs.add_item(name)
 	records_tabs.item_selected.connect(_refresh_records)
 	record_content.add_child(records_tabs)
@@ -477,7 +477,7 @@ func _return_records() -> void:
 
 func _open_records() -> void:
 	var german: bool = data.language=="de"
-	var names := ["KARRIERE","SCHROTTPLATZ","REAKTOR","HAFEN","FROST","MAGMA"] if german else ["CAREER","SCRAPYARD","REACTOR","HARBOR","FROST","MAGMA"]
+	var names := ["KARRIERE","SCHROTTPLATZ","REAKTOR","HAFEN","FROST","MAGMA","NEON"] if german else ["CAREER","SCRAPYARD","REACTOR","HARBOR","FROST","MAGMA","NEON"]
 	for i in range(names.size()):
 		records_tabs.set_item_text(i,names[i])
 	_refresh_records(records_tabs.selected)
@@ -494,7 +494,7 @@ func _refresh_records(index: int) -> void:
 	if index<=0:
 		_build_record_cards(profile,german)
 		return
-	var stats: Dictionary = profile.regions[clampi(index-1,0,4)]
+	var stats: Dictionary = profile.regions[clampi(index-1,0,profile.regions.size()-1)]
 	records_text.text = ("MEDAILLEN %d/4\n\nBoss besiegen: %d/1 • 1000 Münzen\nStationen erobern: %d/3 • 750 Münzen\nElite besiegen: %d/2 • 1250 Münzen\nExperten-Sieg: %d/1 • 2500 Münzen\n\nRekord normal: %d\nRekord Experte: %d" if german else "MEDALS %d/4\n\nDefeat boss: %d/1 • 1000 coins\nCapture stations: %d/3 • 750 coins\nDefeat elites: %d/2 • 1250 coins\nExpert victory: %d/1 • 2500 coins\n\nNormal best: %d\nExpert best: %d") % [Career.medal_count(stats),mini(1,int(stats.wins)),mini(3,int(stats.stations)),mini(2,int(stats.elites)),mini(1,int(stats.expert_wins)),stats.best,stats.expert_best]
 
 

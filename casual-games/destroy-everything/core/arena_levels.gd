@@ -8,7 +8,7 @@ extends RefCounted
 # "arena_levels": {"0": {"open": n, "stars": [..]}, ...}; cleaned on every load.
 
 const MAX_STAGE := 10
-const REGIONS := 5
+const REGIONS := 6
 const THREAT_STEP := 0.18
 const REWARD_STEP := 0.12
 

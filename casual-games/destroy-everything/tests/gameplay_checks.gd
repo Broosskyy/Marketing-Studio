@@ -743,7 +743,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==game.eater_view.SOUND_KEYS.size() and game.eater_view.region_picker.item_count==16, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==game.eater_view.SOUND_KEYS.size() and game.eater_view.region_picker.item_count==17, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -931,7 +931,7 @@ func _run() -> void:
 	check(not game.eater_view.region_picker.fit_to_longest_item and not game.eater_view.loadout_picker.fit_to_longest_item, "World Eater pickers do not grow to their longest item (no overflow on narrow phones)")
 	var view_cards = game.eater_view
 	view_cards._open_mode_sheet()
-	check(view_cards.mode_sheet.visible and view_cards.mode_cards.size()==16, "Mode sheet opens with a card for all 16 modes")
+	check(view_cards.mode_sheet.visible and view_cards.mode_cards.size()==17, "Mode sheet opens with a card for all 17 modes")
 	view_cards._pick_mode(8)
 	check(view_cards.region_picker.selected==8 and not view_cards.mode_sheet.visible, "Picking a mode card selects it and closes the sheet")
 	view_cards._pick_mode(0)
@@ -2227,6 +2227,9 @@ func _run() -> void:
 	sc.setup(true,3)
 	sc.t = 9.0
 	var sc_three: int = sc.current_boss()
+	sc.setup(true,6)
+	sc.t = 21.0
+	check(sc.current_boss()==5 and sc.BOSS_GLOW.size()==sc.boss_tex.size(), "Key art includes the Neon City boss with its own glow")
 	sc.setup(false,5)
 	check(sc_one==0 and sc_three==2 and sc.current_boss()==0 and not sc.is_processing(), "Key art rotates through unlocked bosses only and stays still without effects")
 	game._refresh_menu_summary()
@@ -2272,6 +2275,39 @@ func _run() -> void:
 	check(not sv2.next_stage_button.visible and not sv2.result_stars.visible, "Non-stage runs show no stars")
 	sv2.set_arena_levels({})
 	sv2._preview_region(0)
+	# Neon City: sixth World Eater arena.
+	var neon_rules = load("res://core/world_eater.gd")
+	var neon_run = neon_rules.new()
+	neon_run.start(5,5)
+	check(neon_run.region==5 and neon_run.map_size==neon_rules.NEON_MAP and neon_run.stations.size()==3 and neon_run.vent_centers.size()==5 and neon_run.repair_pads.size()==3 and neon_run.boss_base()>2000.0, "Neon City starts with its own map, laser grids, stations and a tougher boss")
+	neon_run.vent_clock = 3.5
+	neon_run.vent_damage_cd = 0.0
+	neon_run.vent_shutdown = 0.0
+	neon_run.pos = neon_run.vent_centers[0]
+	var neon_hp: float = neon_run.hp
+	neon_run._region_tick(0.01)
+	check(neon_run.hp<neon_hp, "Neon laser grids hurt while they burn")
+	var neon_endless = neon_rules.new()
+	neon_endless.start_endless(5)
+	for neon_i in range(5):
+		neon_endless.expedition_pending = true
+		neon_endless.running = false
+		neon_endless.advance_expedition(0)
+	check(neon_endless.region==5 and neon_endless.endless, "Endless reaches Neon City as its sixth sector")
+	var neon_unlock: Dictionary = game.Store.defaults()
+	check(not game.Unlocks.mode_unlocked(neon_unlock,16), "Neon City starts locked")
+	neon_unlock.eater_wins = 5
+	check(game.Unlocks.mode_unlocked(neon_unlock,16) and game.Unlocks.display_name("mode:16")=="Neon City", "Neon City opens with 5 wins")
+	var neon_career: Dictionary = load("res://core/eater_career.gd").clean({"runs":3,"regions":[{"runs":1},{},{},{},{}]})
+	check(neon_career.regions.size()==6 and int(neon_career.regions[0].runs)==1 and int(neon_career.regions[5].runs)==0, "Old five-arena careers gain an empty Neon City record")
+	var nv = game.eater_view
+	nv.show()
+	nv.region_picker.select(16)
+	nv._preview_region(16)
+	check(nv.run.region==5 and nv._stage_region()==5 and nv.stage_pick==1 and nv._mode_info(16)[0]!=null, "Neon City in the picker previews its arena with stages")
+	nv.region_picker.select(0)
+	nv._preview_region(0)
+	nv.hide()
 	# Classic path tower defense.
 	var TDR = load("res://core/tower_defense.gd")
 	var ctd_layout_ok := true
@@ -2957,7 +2993,7 @@ func _run() -> void:
 	mastery_run.start_expedition(504)
 	check(not mastery_run.apply_expert(mastery_save.eater_career),"expert restricted to individual arenas")
 	var migrated_career: Dictionary = career_rules.clean({"runs":7})
-	check(migrated_career.runs==7 and migrated_career.regions.size()==5 and career_rules.medal_count(migrated_career.regions[0])==0,"existing career migration preserves old counters")
+	check(migrated_career.runs==7 and migrated_career.regions.size()==6 and career_rules.medal_count(migrated_career.regions[0])==0,"existing career migration preserves old counters")
 	game.eater_view.set_career(mastery_save.eater_career)
 	game.eater_view.region_picker.select(0)
 	game.eater_view._refresh_expert()
@@ -3152,7 +3188,7 @@ func _run() -> void:
 	game._resize_menu()
 	check(not game.menu_body.vertical and game.menu_mode_buttons[0].custom_minimum_size.y>=58,"compact landscape mode cards")
 	var arena_art_check = game.eater_view
-	check(arena_art_check.REGION_FLOORS.size()==5 and arena_art_check.REGION_FLOORS[0]!=arena_art_check.REGION_FLOORS[3],"four independent arena floor textures")
+	check(arena_art_check.REGION_FLOORS.size()==6 and arena_art_check.REGION_FLOORS[0]!=arena_art_check.REGION_FLOORS[3] and arena_art_check.REGION_FLOORS[5]!=arena_art_check.REGION_FLOORS[4],"six independent arena floor textures")
 	for tex in arena_art_check.REGION_FLOORS:
 		check(tex!=null and tex.get_size()==Vector2(256,256),"arena tile loaded at full size")
 	check(arena_art_check.FROST_WARDEN_ART!=null and arena_art_check.REPAIR_DRONE_ART!=null and arena_art_check.FROST_WARDEN_ART!=arena_art_check.REPAIR_DRONE_ART,"distinct frost boss and repair drone textures")
@@ -3216,7 +3252,7 @@ func _run() -> void:
 		record.expert_wins=1
 		record.elites=2
 		record.stations=3
-	check(game.Store.career_values(challenge_save)[10]==20 and game.Store.career_values(challenge_save)[11]==3,"all five arenas and mythic collection counted")
+	check(game.Store.career_values(challenge_save)[10]==24 and game.Store.career_values(challenge_save)[11]==3,"all six arenas and mythic collection counted")
 	game.data=challenge_save
 	game.career_page=0
 	game._refresh_career()
@@ -3457,7 +3493,7 @@ func _run() -> void:
 	survival_model.start(1082)
 	check(not survival_model.survival and survival_model.time_limit()==90.0,"normal arena unchanged")
 	check(game.Store.career_values(survival_save)[21]==3 and game.Store.claim_career(survival_save,21),"survival achievement")
-	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==16 and game.eater_view._selected_region(8)==-1,"survival and endless selectors")
+	check(game.eater_view._selected_region(7)==-1 and game.eater_view.region_picker.item_count==17 and game.eater_view._selected_region(8)==-1 and game.eater_view._selected_region(16)==5,"survival, endless and Neon City selectors")
 	var reward_center_save: Dictionary = game.Store.defaults()
 	var day_center := 21000
 	game.Store.daily_sync(reward_center_save,day_center)
@@ -3621,7 +3657,7 @@ func _run() -> void:
 		deep.expedition_pending = true
 		deep.running = false
 		deep.advance_expedition(0)
-	check(deep.endless_depth==7 and deep.region==2 and deep.expedition, "endless cycles regions past the last arena")
+	check(deep.endless_depth==7 and deep.region==1 and deep.expedition, "endless cycles all six regions past the last arena")
 	deep.expedition_pending = true
 	deep.running = false
 	check(deep.extract_expedition() and deep.extracted, "endless can bank loot after a sector")

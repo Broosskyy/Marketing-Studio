@@ -5,7 +5,7 @@ extends Control
 
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
 const BOSSES := ["colossus","sentinel","leviathan","frost_warden","magma_titan"]
-const BOSS_GLOW := [Color("#ff7a3c"),Color("#5fd3ff"),Color("#4fb3a8"),Color("#9fe3ff"),Color("#ff5a2a")]
+const BOSS_GLOW := [Color("#ff7a3c"),Color("#5fd3ff"),Color("#4fb3a8"),Color("#9fe3ff"),Color("#ff5a2a"),Color("#ff3df0")]
 const SWAP := 4.0
 
 var animated := true
@@ -20,11 +20,13 @@ func _ready() -> void:
 	player_tex = AtlasSkin.art("player_mk3")
 	for name in BOSSES:
 		boss_tex.append(AtlasSkin.art(name))
+	# Neon City's boss is a bundled vector drawing, not an atlas sprite.
+	boss_tex.append(load("res://art/arena_v070/glitch_tyrant.svg"))
 	visibility_changed.connect(func(): set_process(animated and is_visible_in_tree()))
 
 func setup(effects_on: bool, bosses_open: int) -> void:
 	animated = effects_on
-	boss_count = clampi(bosses_open,1,BOSSES.size())
+	boss_count = clampi(bosses_open,1,BOSSES.size()+1)
 	set_process(animated and is_visible_in_tree())
 	queue_redraw()
 

@@ -543,3 +543,15 @@ Beim automatischen Durchspielen gefunden:
 - Technik: Karten können zwei Straßen haben; Gegner wechseln den Eingang, Bosse nehmen die erste Straße; „vorderster Gegner" wird entlang der eigenen Straße gemessen. Alte Spielstände (3 Karten) werden beim Laden auf 6 aufgefüllt.
 - Balance per Simulation: Welt 4–6 sind mit einfachen Bauplänen knapp zu schaffen (meist 1–2 Sterne), ohne Türme in Welle 3 verloren.
 - 1264 Tests grün (2 neu); Bauplätze müssen jetzt auch in Turmreichweite zur Straße liegen. Kartenvorschau passt sich der Höhe an (Querformat mit großer Schrift); Layout + Sprache 4 Größen 0 Probleme, UI-Soak 16 Modi ohne Fehler.
+
+## Paket 72 – Neue World-Eater-Welt: Neon-Stadt (auch im Endlos-Lauf)
+- Sechste Arena „Neon-Stadt" (Modusliste Index 16, Arenengruppe im Modusblatt, Lauf-Region 5). Öffnet nach 5 Siegen; NEU-Hinweis und Freischalt-Bildkarte wie bei den anderen Arenen.
+- Eigene Karte (2400×1700) mit Leuchtalleen, Neon-Deko und 9 Neon-Türmen als Landmarken. Gefahr: 5 Lasergitter, die im Takt an- und ausgehen (aus: dunkle Pfosten, Warnung: blinkender Rahmen, an: zitternde Kreuzstrahlen, 13 Schaden). 3 Reparaturzellen, 3 Stationen „GITTER-HACK" (Gitter 16 s aus, +4 Schaden, +30 Energie).
+- Boss „Glitch-Tyrann" (eigene Vektorgrafik, kein Text): Phase 1 Laserstrahl, Phase 2 Kreuzstrahlen im Wechsel mit Schussringen, Phase 3 Kreuzstrahlen und große Schussringe. Basis-LP 2300 (über Magma).
+- Endlos-Lauf: die Sektoren wechseln jetzt durch alle 6 Welten, Sektor 6 ist Neon-Stadt.
+- Mit 10 Stufen und Sternen wie die anderen Arenen, Experte/Hardcore/Albtraum, Medaillen, Rekordseite (Tab „NEON"), Bestenliste, Duell-Arena, Menü-Bildstreifen.
+- Speicherstand: Karriere bekommt einen sechsten Arenen-Eintrag, Arena-Stufen eine sechste Arena; alte Spielstände werden beim Laden ergänzt (getestet).
+- Unverändert: Expedition, Großexpedition, Bossjagd, Dungeon und Wochenboss bleiben bei den 5 bisherigen Arenen.
+- Neue Grafiken: `art/arena_v070/glitch_tyrant.svg`, `neon_tower.svg`, `neon_relay.svg`.
+- Menü-Vitrine zeigt den Glitch-Tyrann mit eigenem Leuchten (behobener Indexfehler beim sechsten Boss).
+- 1273 Tests grün (9 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund und ohne Skriptfehler.
