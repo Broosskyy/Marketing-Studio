@@ -535,3 +535,11 @@ Beim automatischen Durchspielen gefunden:
 - Eigene Fähigkeit „LUFTSCHLAG" links neben dem Wellenknopf: ab Welle 1 nach 8 s bereit (Knopf wird gold), dann alle 30 s. Antippen → „TIPPE AUF DIE STRASSE", die Straße leuchtet; der nächste Tipp aufs Feld wirft eine Granate von oben: großer Explosionsring, Schockwelle, Brandfleck, Bildschirmwackeln. Schaden in der Mitte voll, am Rand halb, wächst mit der Welle. Kostenlos, kein Kauf.
 - Zwischen den Wellen zeigt ein Streifen oben „NÄCHSTE WELLE" mit Gegnerbildern und Anzahl (Boss rot), damit man passend bauen kann.
 - Tests: 1262 grün (4 neu).
+
+## Paket 71 – Tower Defense: drei neue Welten (6 Karten)
+- Neu: Frostwerk (Eis: Gegner rutschen 15 % schneller), Magmaschmiede (Magma: Gegner +3 Panzerung, Kanonen/Laser helfen), Neon-Stadt (zwei Eingänge links und rechts, die Straßen treffen sich zur Mitte und führen gemeinsam zum Kern).
+- Jede Welt hat eigenen Boden, eigene Straßenfarbe mit Leuchtkante (Eis-Schimmer, Lava, Neon), eigene Deko und einen eigenen Boss (Frostwächter, Magmatitan, Overlord). Neuer Boden `art/arena_v070/neon_floor.svg` (gekachelte Leiterbahnen, kein Text).
+- Kartenwahl: 2 Spalten mit Sternen unter jeder Karte, Vorschau mit beiden Straßen und eine Zeile, was die Welt besonders macht (plus Endlos-Rekord).
+- Technik: Karten können zwei Straßen haben; Gegner wechseln den Eingang, Bosse nehmen die erste Straße; „vorderster Gegner" wird entlang der eigenen Straße gemessen. Alte Spielstände (3 Karten) werden beim Laden auf 6 aufgefüllt.
+- Balance per Simulation: Welt 4–6 sind mit einfachen Bauplänen knapp zu schaffen (meist 1–2 Sterne), ohne Türme in Welle 3 verloren.
+- 1264 Tests grün (2 neu); Bauplätze müssen jetzt auch in Turmreichweite zur Straße liegen. Kartenvorschau passt sich der Höhe an (Querformat mit großer Schrift); Layout + Sprache 4 Größen 0 Probleme, UI-Soak 16 Modi ohne Fehler.

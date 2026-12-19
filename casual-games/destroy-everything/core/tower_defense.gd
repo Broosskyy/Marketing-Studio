@@ -43,7 +43,9 @@ const ENEMIES := [
 	{"hp":1100.0,"speed":30.0,"armor":4.0,"bounty":150,"size":54.0,"lives":5},
 ]
 
-# Three maps: road waypoints (enter off-screen, end at the core) and the build spots beside it.
+# Six maps in five worlds: road waypoints (enter off-screen, end at the core), an optional
+# second road ("alt", ends at the same core) and the build spots beside the roads.
+# "speed" and "armor" are the world's twist: ice makes enemies slide faster, magma hardens them.
 const MAPS := [
 	{"name":"Scrapyard","hp":1.0,
 	"path":[Vector2(-50,150),Vector2(570,150),Vector2(570,430),Vector2(150,430),Vector2(150,720),Vector2(570,720),Vector2(570,990),Vector2(360,990),Vector2(360,1110)],
@@ -54,7 +56,25 @@ const MAPS := [
 	{"name":"Harbor","hp":1.65,
 	"path":[Vector2(360,-50),Vector2(360,230),Vector2(630,230),Vector2(630,640),Vector2(90,640),Vector2(90,1000),Vector2(380,1000),Vector2(380,1110)],
 	"spots":[Vector2(240,140),Vector2(490,120),Vector2(500,360),Vector2(500,510),Vector2(240,510),Vector2(360,360),Vector2(220,780),Vector2(400,780),Vector2(560,800),Vector2(230,1090),Vector2(520,1080),Vector2(220,900)]},
+	{"name":"Frost Foundry","hp":2.0,"speed":1.15,
+	"path":[Vector2(670,-50),Vector2(670,200),Vector2(90,200),Vector2(90,480),Vector2(630,480),Vector2(630,760),Vector2(90,760),Vector2(90,1000),Vector2(360,1000),Vector2(360,1110)],
+	"spots":[Vector2(200,340),Vector2(360,340),Vector2(520,340),Vector2(200,620),Vector2(360,620),Vector2(520,620),Vector2(220,880),Vector2(380,880),Vector2(540,880),Vector2(240,1090),Vector2(480,1090),Vector2(690,340)]},
+	{"name":"Magma Forge","hp":2.4,"armor":3.0,
+	"path":[Vector2(110,-50),Vector2(110,980),Vector2(300,980),Vector2(300,170),Vector2(490,170),Vector2(490,980),Vector2(640,980),Vector2(640,1110)],
+	"spots":[Vector2(205,300),Vector2(205,520),Vector2(205,740),Vector2(395,300),Vector2(395,520),Vector2(395,740),Vector2(610,300),Vector2(610,520),Vector2(610,740),Vector2(205,1090),Vector2(395,1090),Vector2(395,60)]},
+	{"name":"Neon City","hp":2.3,
+	"path":[Vector2(-50,170),Vector2(250,170),Vector2(250,560),Vector2(360,560),Vector2(360,760),Vector2(120,760),Vector2(120,960),Vector2(360,960),Vector2(360,1110)],
+	"alt":[Vector2(770,170),Vector2(470,170),Vector2(470,560),Vector2(360,560),Vector2(360,760),Vector2(120,760),Vector2(120,960),Vector2(360,960),Vector2(360,1110)],
+	"spots":[Vector2(360,300),Vector2(360,440),Vector2(130,330),Vector2(590,330),Vector2(130,560),Vector2(590,560),Vector2(250,860),Vector2(480,700),Vector2(480,880),Vector2(220,1060),Vector2(500,1070),Vector2(30,860)]},
 ]
+
+# All roads of a map (one or two), each a list of waypoints.
+static func map_routes(map_id: int) -> Array:
+	var map: Dictionary = MAPS[clampi(map_id,0,MAPS.size()-1)]
+	var result: Array = [map.path]
+	if map.has("alt"):
+		result.append(map.alt)
+	return result
 
 var map_index := 0
 var endless := false
@@ -79,6 +99,7 @@ var serial := 0
 var path: Array[Vector2] = []
 var lengths: Array[float] = []
 var total_length := 0.0
+var routes: Array = []
 var strike_cd := STRIKE_FIRST
 var strikes := 0
 
@@ -110,31 +131,56 @@ func start(map_id: int, endless_mode: bool = false) -> void:
 	total_length = 0.0
 	strike_cd = STRIKE_FIRST
 	strikes = 0
-	for point in MAPS[map_index].path:
+	routes.clear()
+	for points in map_routes(map_index):
+		var route := {"points":[],"lengths":[],"total":0.0}
+		for point in points:
+			route.points.append(point)
+		for i in range(points.size()-1):
+			var length: float = Vector2(points[i]).distance_to(points[i+1])
+			route.lengths.append(length)
+			route.total = float(route.total)+length
+		routes.append(route)
+	# Route 0 stays available under the old names (drawing, tests, single-road maps).
+	for point in routes[0].points:
 		path.append(point)
-	for i in range(path.size()-1):
-		var length := path[i].distance_to(path[i+1])
+	for length in routes[0].lengths:
 		lengths.append(length)
-		total_length += length
+	total_length = float(routes[0].total)
 
 func core_position() -> Vector2:
 	return path[path.size()-1]
 
-func point_at(distance: float) -> Vector2:
-	var left := clampf(distance,0.0,total_length)
-	for i in range(lengths.size()):
-		if left<=lengths[i]:
-			return path[i].lerp(path[i+1],left/maxf(lengths[i],0.001))
-		left -= lengths[i]
+func route_length(route: int = 0) -> float:
+	return float(routes[clampi(route,0,routes.size()-1)].total)
+
+func point_at(distance: float, route: int = 0) -> Vector2:
+	var data: Dictionary = routes[clampi(route,0,routes.size()-1)]
+	var points: Array = data.points
+	var left := clampf(distance,0.0,float(data.total))
+	for i in range(data.lengths.size()):
+		var length: float = data.lengths[i]
+		if left<=length:
+			return Vector2(points[i]).lerp(points[i+1],left/maxf(length,0.001))
+		left -= length
 	return core_position()
 
-func direction_at(distance: float) -> Vector2:
-	var left := clampf(distance,0.0,total_length)
-	for i in range(lengths.size()):
-		if left<=lengths[i]:
-			return (path[i+1]-path[i]).normalized()
-		left -= lengths[i]
+func direction_at(distance: float, route: int = 0) -> Vector2:
+	var data: Dictionary = routes[clampi(route,0,routes.size()-1)]
+	var points: Array = data.points
+	var left := clampf(distance,0.0,float(data.total))
+	for i in range(data.lengths.size()):
+		var length: float = data.lengths[i]
+		if left<=length:
+			return (Vector2(points[i+1])-Vector2(points[i])).normalized()
+		left -= length
 	return Vector2.DOWN
+
+func map_speed() -> float:
+	return float(MAPS[map_index].get("speed",1.0))
+
+func map_armor() -> float:
+	return float(MAPS[map_index].get("armor",0.0))
 
 static func distance_to_path(point: Vector2, points: Array) -> float:
 	var best := INF
@@ -310,20 +356,23 @@ func _spawn(subtype: int) -> void:
 	var stats: Dictionary = ENEMIES[subtype]
 	var hp := float(stats.hp)*hp_scale(wave,map_index)
 	serial += 1
-	enemies.append({"id":serial,"type":subtype,"d":0.0,"hp":hp,"max":hp,"slow":0.0,"hit":0.0,"p":point_at(0.0)})
+	# Two-road maps alternate entrances; bosses always take the first road.
+	var route := 0 if subtype==BOSS or routes.size()<2 else serial%routes.size()
+	enemies.append({"id":serial,"type":subtype,"d":0.0,"r":route,"hp":hp,"max":hp,"slow":0.0,"hit":0.0,"p":point_at(0.0,route)})
 	if subtype==BOSS:
-		_event("boss",point_at(0.0),0)
+		_event("boss",point_at(0.0,route),0)
 
 func _move_enemies(dt: float) -> void:
 	for i in range(enemies.size()-1,-1,-1):
 		var unit: Dictionary = enemies[i]
 		var stats: Dictionary = ENEMIES[int(unit.type)]
-		var speed := float(stats.speed)*(0.55 if float(unit.slow)>0.0 else 1.0)
+		var speed := float(stats.speed)*map_speed()*(0.55 if float(unit.slow)>0.0 else 1.0)
 		unit.slow = maxf(0.0,float(unit.slow)-dt)
 		unit.hit = maxf(0.0,float(unit.hit)-dt)
 		unit.d = float(unit.d)+speed*dt
-		unit.p = point_at(float(unit.d))
-		if float(unit.d)>=total_length:
+		var route := int(unit.get("r",0))
+		unit.p = point_at(float(unit.d),route)
+		if float(unit.d)>=route_length(route):
 			lives = maxi(0,lives-int(stats.lives))
 			leaked += 1
 			_event("leak",core_position(),int(stats.lives))
@@ -338,14 +387,16 @@ func _enemy_index(id: int) -> int:
 # The unit furthest along the road that is in range ("first" targeting, like most classics).
 func _first_in_range(at: Vector2, reach: float, skip: Array = []) -> int:
 	var best := -1
-	var best_d := -1.0
+	var best_left := INF
 	for i in range(enemies.size()):
 		var unit: Dictionary = enemies[i]
 		if int(unit.id) in skip:
 			continue
-		if Vector2(unit.p).distance_to(at)<=reach and float(unit.d)>best_d:
+		# "First" means closest to the core, measured along the unit's own road.
+		var left := route_length(int(unit.get("r",0)))-float(unit.d)
+		if Vector2(unit.p).distance_to(at)<=reach and left<best_left:
 			best = i
-			best_d = float(unit.d)
+			best_left = left
 	return best
 
 func _damage(index: int, amount: float, source: int) -> void:
@@ -354,7 +405,7 @@ func _damage(index: int, amount: float, source: int) -> void:
 	var unit: Dictionary = enemies[index]
 	var stats: Dictionary = ENEMIES[int(unit.type)]
 	# Armor blunts small hits; lasers and frost ignore half of it.
-	var armor := float(stats.armor)*(0.5 if source==LASER or source==FROST else 1.0)
+	var armor := (float(stats.armor)+map_armor())*(0.5 if source==LASER or source==FROST else 1.0)
 	unit.hp = float(unit.hp)-maxf(amount*0.25,amount-armor)
 	unit.hit = 0.12
 	if float(unit.hp)<=0.0:
@@ -471,7 +522,10 @@ func stars() -> int:
 	return 3 if lives>=START_LIVES-2 else 2 if lives>=START_LIVES/2 else 1
 
 static func defaults() -> Dictionary:
-	return {"open":1,"stars":[0,0,0],"endless":[0,0,0],"wins":0}
+	var zeros: Array = []
+	zeros.resize(MAPS.size())
+	zeros.fill(0)
+	return {"open":1,"stars":zeros.duplicate(),"endless":zeros.duplicate(),"wins":0}
 
 static func clean(value: Variant) -> Dictionary:
 	var result := defaults()

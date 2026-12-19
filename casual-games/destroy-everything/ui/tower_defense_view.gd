@@ -10,12 +10,16 @@ const Art = preload("res://ui/arcade_art.gd")
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
 const Audio = preload("res://core/arcade_audio.gd")
 const StarRow = preload("res://ui/star_row.gd")
-const FLOORS = [preload("res://art/arena_v060/scrapyard_floor.svg"),preload("res://art/arena_v060/reactor_floor.svg"),preload("res://art/arena_v060/harbor_floor.svg")]
-const ROAD_COLORS = [Color("#5a5447"),Color("#3b4660"),Color("#4d5a63")]
+const FLOORS = [preload("res://art/arena_v060/scrapyard_floor.svg"),preload("res://art/arena_v060/reactor_floor.svg"),preload("res://art/arena_v060/harbor_floor.svg"),preload("res://art/arena_v060/frost_floor.svg"),preload("res://art/arena_v062/magma_floor.svg"),preload("res://art/arena_v070/neon_floor.svg")]
+const ROAD_COLORS = [Color("#5a5447"),Color("#3b4660"),Color("#4d5a63"),Color("#7d93ad"),Color("#3a2a26"),Color("#2a2347")]
+# Road edge glow per world (ice shimmer, lava, neon); transparent = plain road.
+const ROAD_GLOW = [Color(0,0,0,0),Color(0,0,0,0),Color(0,0,0,0),Color("#bff6ff"),Color("#ff6a2a"),Color("#2fd8ff")]
 const TOWER_COLORS = [Color("#ff9d3c"),Color("#7fb4ff"),Color("#8ff0ff"),Color("#ff4f7a")]
 const ENEMY_ART = ["enemy_runner","shooter","shield_guard","enemy_swarm"]
-const BOSS_ART = ["colossus","sentinel","leviathan"]
-const PROPS = [["crate","tire","barrel","dumpster","scrap"],["console","coolant","plasma_battery","hazard_barrel","cables"],["buoy","shipping_crate","bollard","fuel_tank","container_blue"]]
+const BOSS_ART = ["colossus","sentinel","leviathan","frost_warden","magma_titan","boss_overlord"]
+const PROPS = [["crate","tire","barrel","dumpster","scrap"],["console","coolant","plasma_battery","hazard_barrel","cables"],["buoy","shipping_crate","bollard","fuel_tank","container_blue"],["coolant","containment","pillar","fuel_tank","container_blue"],["hazard_barrel","crusher","engine","explosive","container_red"],["console","plasma_battery","beam_emitter","container_red","cables"]]
+# Floor tint per world (the SVG floors are shared with World Eater).
+const FLOOR_TINT = [Color(0.78,0.82,0.88),Color(0.78,0.82,0.88),Color(0.78,0.82,0.88),Color(0.85,0.9,0.98),Color(0.8,0.72,0.7),Color(0.9,0.9,1.0)]
 const SOUND_KEYS = ["turret","explosive","zap","frost","kill","wave","boss_alarm","metal","reward","unlock","boss_down","click","laser"]
 const STEP := 1.0/60.0
 
@@ -61,6 +65,7 @@ var start_panel: PanelContainer
 var map_buttons: Array[Button] = []
 var map_stars: Array = []
 var map_preview: Control
+var map_trait: Label
 var endless_toggle: CheckButton
 var start_button: Button
 var start_hint: Label
@@ -178,24 +183,35 @@ func _build_start_panel() -> void:
 	start_hint.add_theme_color_override("font_color",Color("#b9cbe0"))
 	column.add_child(start_hint)
 	map_preview = Control.new()
-	map_preview.custom_minimum_size = Vector2(0,170)
+	map_preview.custom_minimum_size = Vector2(0,150)
 	map_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	map_preview.draw.connect(_draw_preview)
 	column.add_child(map_preview)
+	map_trait = _label("",15)
+	map_trait.add_theme_color_override("font_color",Color("#ffd98a"))
+	column.add_child(map_trait)
+	# Two columns of map cards: name button on top, stars below.
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation",8)
+	grid.add_theme_constant_override("v_separation",6)
+	column.add_child(grid)
 	for i in range(Rules.MAPS.size()):
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation",8)
-		column.add_child(row)
+		var cell := VBoxContainer.new()
+		cell.add_theme_constant_override("separation",2)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(cell)
 		var map_button := _button("",Color("#34506e"))
-		map_button.custom_minimum_size.y = 56
+		map_button.custom_minimum_size = Vector2(0,48)
 		map_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		map_button.add_theme_font_size_override("font_size",14)
 		map_button.toggle_mode = true
 		map_button.pressed.connect(_pick_map.bind(i))
-		row.add_child(map_button)
+		cell.add_child(map_button)
 		map_buttons.append(map_button)
-		var stars = StarRow.new(20)
-		stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(stars)
+		var stars = StarRow.new(16)
+		stars.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cell.add_child(stars)
 		map_stars.append(stars)
 	endless_toggle = CheckButton.new()
 	endless_toggle.add_theme_font_size_override("font_size",16)
@@ -269,7 +285,16 @@ func set_progress(progress: Dictionary) -> void:
 	state = Rules.clean(progress)
 
 func map_name(index: int) -> String:
-	return [say("SCRAPYARD","SCHROTTPLATZ"),say("REACTOR","REAKTOR"),say("HARBOR","HAFEN")][clampi(index,0,2)]
+	return [say("SCRAPYARD","SCHROTTPLATZ"),say("REACTOR","REAKTOR"),say("HARBOR","HAFEN"),say("FROST FOUNDRY","FROSTWERK"),say("MAGMA FORGE","MAGMASCHMIEDE"),say("NEON CITY","NEON-STADT")][clampi(index,0,5)]
+
+# One line about what makes the world different.
+func map_twist(index: int) -> String:
+	return [say("Classic road, good for learning.","Klassische Straße, gut zum Lernen."),
+		say("Long zigzag, enemies are tougher.","Lange Zickzack-Straße, zähere Gegner."),
+		say("Wide loop, strong waves.","Weite Schleife, starke Wellen."),
+		say("Ice: enemies slide 15% faster.","Eis: Gegner rutschen 15 % schneller."),
+		say("Magma: enemies wear armor (+3). Cannons and lasers help.","Magma: Gegner gepanzert (+3). Kanonen und Laser helfen."),
+		say("Two entrances that merge. Guard both sides.","Zwei Eingänge, die sich treffen. Beide Seiten sichern.")][clampi(index,0,5)]
 
 func tower_name(type: int) -> String:
 	return [say("CANNON","KANONE"),"TESLA",say("FROST","FROST"),"LASER"][clampi(type,0,3)]
@@ -302,9 +327,7 @@ func _pick_map(index: int) -> void:
 		map_buttons[i].disabled = not open
 		map_buttons[i].button_pressed = i==map_pick
 		var record := int(state.endless[i])
-		map_buttons[i].text = "%d  %s" % [i+1,map_name(i)] if open else "%d  %s • %s" % [i+1,map_name(i),say("WIN MAP %d","KARTE %d GEWINNEN") % i]
-		if open and record>0:
-			map_buttons[i].text += "  • " + say("ENDLESS %d","ENDLOS %d") % record
+		map_buttons[i].text = "%d  %s" % [i+1,map_name(i)] if open else "%d  %s\n%s" % [i+1,map_name(i),say("WIN MAP %d","KARTE %d GEWINNEN") % i]
 		Art.action(map_buttons[i],Color("#3d7fc4") if i==map_pick else Color("#34506e"))
 		map_stars[i].set_stars(int(state.stars[i]))
 	var endless_open := int(state.stars[map_pick])>0
@@ -313,6 +336,8 @@ func _pick_map(index: int) -> void:
 		endless_toggle.button_pressed = false
 	endless_toggle.text = say("ENDLESS (no wave limit)","ENDLOS (ohne Wellenlimit)") if endless_open else say("ENDLESS • win this map first","ENDLOS • erst diese Karte gewinnen")
 	start_button.text = say("START","STARTEN")+" • "+map_name(map_pick)
+	var best := int(state.endless[map_pick])
+	map_trait.text = map_twist(map_pick)+((" "+say("Endless record: wave %d.","Endlos-Rekord: Welle %d.") % best) if best>0 else "")
 	map_preview.queue_redraw()
 
 func _start() -> void:
@@ -349,7 +374,11 @@ func _make_props() -> void:
 	while props.size()<14 and tries<400:
 		tries += 1
 		var at := Vector2(rng.randf_range(30,Rules.FIELD.x-30),rng.randf_range(40,Rules.FIELD.y-40))
-		if Rules.distance_to_path(at,run.path)<80.0 or at.distance_to(run.core_position())<110.0:
+		var near_road := false
+		for route_points in Rules.map_routes(map_pick):
+			if Rules.distance_to_path(at,route_points)<80.0:
+				near_road = true
+		if near_road or at.distance_to(run.core_position())<110.0:
 			continue
 		var clear := true
 		for spot in Rules.MAPS[map_pick].spots:
@@ -586,6 +615,12 @@ func _notification(what: int) -> void:
 		_place_panels()
 
 func _place_panels() -> void:
+	# The map preview takes what is left on short screens (landscape tablets, large text).
+	if is_instance_valid(map_preview) and is_instance_valid(start_panel):
+		var others := start_panel.get_combined_minimum_size().y-map_preview.custom_minimum_size.y
+		var room := size.y-24.0-others
+		map_preview.custom_minimum_size.y = clampf(room,0.0,150.0)
+		map_preview.visible = room>=60.0
 	for panel in [start_panel,result_panel]:
 		if not is_instance_valid(panel):
 			continue
@@ -656,10 +691,11 @@ func _draw_preview() -> void:
 	var board := Rules.FIELD*fit
 	var at := Vector2((area.x-board.x)*0.5,0)
 	map_preview.draw_set_transform(at,0.0,Vector2.ONE*fit)
-	map_preview.draw_texture_rect(FLOORS[map_pick],Rect2(Vector2.ZERO,Rules.FIELD),true,Color(0.7,0.75,0.82))
-	var points := PackedVector2Array(map.path)
-	map_preview.draw_polyline(points,ROAD_COLORS[map_pick].darkened(0.35),96.0)
-	map_preview.draw_polyline(points,ROAD_COLORS[map_pick],80.0)
+	map_preview.draw_texture_rect(FLOORS[map_pick],Rect2(Vector2.ZERO,Rules.FIELD),true,FLOOR_TINT[map_pick])
+	for route_points in Rules.map_routes(map_pick):
+		map_preview.draw_polyline(PackedVector2Array(route_points),ROAD_COLORS[map_pick].darkened(0.35),96.0)
+	for route_points in Rules.map_routes(map_pick):
+		map_preview.draw_polyline(PackedVector2Array(route_points),ROAD_COLORS[map_pick],80.0)
 	for spot in map.spots:
 		map_preview.draw_arc(spot,Rules.SPOT_RADIUS,0,TAU,24,Color("#e6bc69"),8.0)
 	var core: Vector2 = map.path[map.path.size()-1]
@@ -713,7 +749,7 @@ func _draw_field() -> void:
 	field.draw_rect(Rect2(Vector2.ZERO,area),Color("#0b1420"))
 	field.draw_set_transform(offset,0.0,Vector2.ONE*view_scale)
 	var board := Rect2(Vector2.ZERO,Rules.FIELD)
-	field.draw_texture_rect(FLOORS[run.map_index],board,true,Color(0.78,0.82,0.88))
+	field.draw_texture_rect(FLOORS[run.map_index],board,true,FLOOR_TINT[run.map_index])
 	for prop in props:
 		_sprite(str(prop.name),prop.p,float(prop.s),Color(0.82,0.86,0.92))
 	_draw_road()
@@ -733,7 +769,8 @@ func _draw_field() -> void:
 	_draw_fx()
 	if strike_armed:
 		var pulse := 0.5+0.5*sin(clock*8.0)
-		field.draw_polyline(PackedVector2Array(run.path),Color(1.0,0.45,0.3,0.18+0.12*pulse),110.0,true)
+		for route in run.routes:
+			field.draw_polyline(PackedVector2Array(route.points),Color(1.0,0.45,0.3,0.18+0.12*pulse),110.0,true)
 	field.draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 	if run.running and run.can_call_wave():
 		_draw_wave_preview(area)
@@ -779,23 +816,32 @@ func _draw_wave_preview(area: Vector2) -> void:
 		x += cell*1.55
 
 func _draw_road() -> void:
-	var points := PackedVector2Array(run.path)
 	var road: Color = ROAD_COLORS[run.map_index]
-	field.draw_polyline(points,Color(0,0,0,0.35),104.0,true)
-	field.draw_polyline(points,road.darkened(0.35),94.0,true)
-	field.draw_polyline(points,road,80.0,true)
-	for point in run.path:
-		field.draw_circle(point,40.0,road)
+	var glow: Color = ROAD_GLOW[run.map_index]
+	var pulse := 0.75+0.25*sin(clock*(0.0 if reduced else 2.5))
+	# Layered so a second road merges cleanly into the first: shadows, rims, glow, then surfaces.
+	for route in run.routes:
+		field.draw_polyline(PackedVector2Array(route.points),Color(0,0,0,0.35),104.0,true)
+	for route in run.routes:
+		field.draw_polyline(PackedVector2Array(route.points),road.darkened(0.35),94.0,true)
+		if glow.a>0.0:
+			field.draw_polyline(PackedVector2Array(route.points),Color(glow,0.55*pulse),88.0,true)
+	for route in run.routes:
+		field.draw_polyline(PackedVector2Array(route.points),road,80.0,true)
+		for point in route.points:
+			field.draw_circle(point,40.0,road)
 	# Moving arrows show the direction the enemies take.
 	var spacing := 110.0
 	var shift := fmod(clock*(0.0 if reduced else 55.0),spacing)
-	var distance := shift
-	while distance<run.total_length-40.0:
-		var at := run.point_at(distance)
-		var forward := run.direction_at(distance)
-		var side := forward.orthogonal()
-		field.draw_polyline(PackedVector2Array([at-forward*10+side*14,at+forward*8,at-forward*10-side*14]),Color(1,1,1,0.18),5.0,true)
-		distance += spacing
+	for r in range(run.routes.size()):
+		var distance := shift
+		while distance<run.route_length(r)-40.0:
+			var at := run.point_at(distance,r)
+			var forward := run.direction_at(distance,r)
+			var side := forward.orthogonal()
+			var arrow := Color(glow,0.45) if glow.a>0.0 else Color(1,1,1,0.18)
+			field.draw_polyline(PackedVector2Array([at-forward*10+side*14,at+forward*8,at-forward*10-side*14]),arrow,5.0,true)
+			distance += spacing
 
 func _draw_core() -> void:
 	var core := run.core_position()
@@ -887,7 +933,7 @@ func _draw_enemies() -> void:
 		var stats: Dictionary = Rules.ENEMIES[type]
 		var at: Vector2 = unit.p
 		var extent := float(stats.size)*2.4
-		var forward := run.direction_at(float(unit.d))
+		var forward := run.direction_at(float(unit.d),int(unit.get("r",0)))
 		var bob := 0.0 if reduced else sin(clock*10.0+float(unit.id))*2.0
 		field.draw_circle(at+Vector2(0,extent*0.32),extent*0.32,Color(0,0,0,0.3))
 		var tint := Color.WHITE

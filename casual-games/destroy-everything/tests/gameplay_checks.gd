@@ -2277,12 +2277,15 @@ func _run() -> void:
 	var ctd_layout_ok := true
 	for ctd_map in TDR.MAPS:
 		for ctd_spot in ctd_map.spots:
-			if TDR.distance_to_path(ctd_spot,ctd_map.path)<TDR.SPOT_RADIUS+40.0 or ctd_spot.x<0 or ctd_spot.y<0 or ctd_spot.x>TDR.FIELD.x or ctd_spot.y>TDR.FIELD.y:
+			var ctd_road := INF
+			for ctd_route in [ctd_map.path,ctd_map.get("alt",ctd_map.path)]:
+				ctd_road = minf(ctd_road,TDR.distance_to_path(ctd_spot,ctd_route))
+			if ctd_road<TDR.SPOT_RADIUS+40.0 or ctd_road>175.0 or ctd_spot.x<0 or ctd_spot.y<0 or ctd_spot.x>TDR.FIELD.x or ctd_spot.y>TDR.FIELD.y:
 				ctd_layout_ok = false
 			for ctd_other in ctd_map.spots:
 				if ctd_other!=ctd_spot and Vector2(ctd_other).distance_to(ctd_spot)<2.0*TDR.SPOT_RADIUS:
 					ctd_layout_ok = false
-	check(ctd_layout_ok, "Tower defense build spots sit beside the road, inside the board, without overlap")
+	check(ctd_layout_ok, "Tower defense build spots sit beside the road (in tower reach), inside the board, without overlap")
 	var ctd_run = TDR.new()
 	ctd_run.start(0)
 	check(ctd_run.money==TDR.START_MONEY and ctd_run.lives==TDR.START_LIVES and ctd_run.towers.size()==TDR.MAPS[0].spots.size() and ctd_run.total_length>2000.0, "A tower defense round starts with money, lives and empty build spots")
@@ -2339,7 +2342,7 @@ func _run() -> void:
 	check(int(ctd_reward.coins)>=2500 and int(ctd_data.tower_defense.open)==2 and int(ctd_data.tower_defense.stars[0])==ctd_win.stars() and int(ctd_reward.opened)==1 and int(ctd_data.coins)==int(ctd_reward.coins), "Winning pays coins, saves the stars and opens the next map")
 	check(ctd_win.settle(ctd_data).is_empty(), "A round pays only once")
 	var ctd_clean: Dictionary = TDR.clean({"open":99,"stars":[7,-2,"x"],"endless":[5],"wins":-4})
-	check(int(ctd_clean.open)==3 and ctd_clean.stars==[3,0,0] and ctd_clean.endless==[5,0,0] and int(ctd_clean.wins)==0 and TDR.clean(null)==TDR.defaults(), "Tower defense save data is cleaned on load")
+	check(int(ctd_clean.open)==TDR.MAPS.size() and ctd_clean.stars==[3,0,0,0,0,0] and ctd_clean.endless==[5,0,0,0,0,0] and int(ctd_clean.wins)==0 and TDR.clean(null)==TDR.defaults(), "Tower defense save data is cleaned on load")
 	var ctd_end = TDR.new()
 	ctd_end.start(0,true)
 	ctd_end.wave = 16
@@ -2355,6 +2358,21 @@ func _run() -> void:
 	check(ctd_strike.strike_ready() and ctd_strike.strike(ctd_target) and ctd_strike.enemies.size()<ctd_count and ctd_strike.strike_cd==TDR.STRIKE_COOLDOWN and not ctd_strike.strike(ctd_target), "The airstrike destroys enemies around the target, then recharges")
 	var ctd_next: Dictionary = ctd_strike.next_wave_counts()
 	check(int(ctd_next.get(TDR.RUNNER,0))>0 and not ctd_next.has(TDR.BOSS) and TDR.new().next_wave_counts().is_empty()==false, "The next wave preview lists its enemy types")
+	var ctd_neon = TDR.new()
+	ctd_neon.start(5)
+	ctd_neon.money = 9999
+	ctd_neon.call_wave()
+	for ctd_i in range(60*4):
+		ctd_neon.step(1.0/60.0)
+	var ctd_routes := {}
+	for ctd_e in ctd_neon.enemies:
+		ctd_routes[int(ctd_e.r)] = true
+	check(ctd_neon.routes.size()==2 and ctd_routes.size()==2 and ctd_neon.point_at(ctd_neon.route_length(1),1)==ctd_neon.core_position(), "Neon City sends enemies through two entrances to the same core")
+	var ctd_ice = TDR.new()
+	ctd_ice.start(3)
+	var ctd_lava = TDR.new()
+	ctd_lava.start(4)
+	check(ctd_ice.map_speed()>1.0 and ctd_lava.map_armor()>0.0 and TDR.defaults().stars.size()==TDR.MAPS.size() and TDR.MAPS.size()==6, "Six maps; ice speeds enemies up, magma armors them")
 	var tdv = game.td_view
 	game._open_tower_defense()
 	check(tdv.visible and tdv.start_panel.visible and not tdv.map_buttons[0].disabled and tdv.map_buttons[1].disabled == (int(game.data.tower_defense.open)<2), "The tower defense screen opens on the map choice; later maps stay locked")
