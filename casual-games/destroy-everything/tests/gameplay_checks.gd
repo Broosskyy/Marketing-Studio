@@ -2230,6 +2230,16 @@ func _run() -> void:
 	sc.setup(false,5)
 	check(sc_one==0 and sc_three==2 and sc.current_boss()==0 and not sc.is_processing(), "Key art rotates through unlocked bosses only and stays still without effects")
 	game._refresh_menu_summary()
+	# Result card: new modes as picture cards (max 4 + "+n"), the beaten boss as the picture.
+	var rv = game.eater_view
+	rv._fill_result_unlocks([1,2,7,13,12,15])
+	var ru_count: int = rv.result_unlocks.get_child_count()
+	var ru_last: Label = rv.result_unlocks.get_child(ru_count-1)
+	check(ru_count==6 and ru_last.text=="+2", "New modes show as up to 4 picture cards plus a remainder count")
+	rv._fill_result_unlocks([])
+	for ru_child in rv.result_unlocks.get_children():
+		ru_child.free()
+	check(rv.result_unlocks.get_child_count()==0, "No new modes: no unlock row")
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")

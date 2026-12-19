@@ -104,9 +104,17 @@ func _settle_eater() -> void:
 	if int(reward.crystals)>0 or int(reward.scrap)>0:
 		message += "\n" + tr("+%d crystals • +%d scrap") % [reward.crystals,reward.scrap]
 	var unlocked_names: Array[String] = []
+	# New modes are shown as picture cards on the result card; only menu areas stay a text line.
+	var new_modes: Array[int] = []
 	for id in Unlocks.open_ids(data):
 		if not open_before.has(id):
-			unlocked_names.append(tr(Unlocks.display_name(id)))
+			if id.begins_with("mode:"):
+				new_modes.append(int(id.get_slice(":",1)))
+			else:
+				unlocked_names.append(tr(Unlocks.display_name(id)))
+	reward["new_modes"] = new_modes
+	if not new_modes.is_empty():
+		_play_impact("unlock")
 	if top_place>=0 and top_place<3:
 		message += "\n" + tr("Your top runs: place %d!") % (top_place+1)
 	if event_gain>0:
@@ -118,7 +126,6 @@ func _settle_eater() -> void:
 		if unlocked_names.size()>3:
 			new_line += " " + tr("+%d more") % (unlocked_names.size()-3)
 		message += "\n" + tr("NEW: %s") % new_line
-		_play_impact("unlock")
 	if reward.has("weekly_tiers"):
 		for tier in reward.weekly_tiers:
 			message += "\n" + tr("Weekly boss reward %d/3 unlocked!") % (int(tier)+1)

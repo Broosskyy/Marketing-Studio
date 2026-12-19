@@ -503,3 +503,9 @@ Beim automatischen Durchspielen gefunden:
 - SPIELEN-Knopf mit Mech-Bild, Menükacheln mit größeren Symbolen (46 statt 36).
 - Belohnungsseite: Symbole für Login, Tages-/Wochenmissionen, Karriere, Pass, Meisterschaft und eine große Truhe im sonst leeren unteren Bereich; Wochenmissionen und Pass im Shop mit Symbol.
 - 1227 Tests grün (2 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme (Truhe nimmt nur freien Platz, verschwindet im flachen Querformat); UI-Soak 16 Modi ohne Fehler.
+
+## Paket 67 – Ergebniskarte mit Bildern
+- Nach einem Boss-Sieg zeigt die Karte den besiegten Boss (Overlord, Arena-Boss) statt des allgemeinen Banners.
+- Neu freigeschaltete Modi erscheinen als kleine Bildkarten mit Namen (bis 4, dann „+n"); nur Menübereiche stehen noch als Textzeile („Minispiele" statt der langen Aufzählung). Freischalt-Fanfare spielt dabei.
+- Fehler behoben: Die Karte hat ihren Platzbedarf überschätzt (ausgeblendete Textzeilen melden eine veraltete Höhe von über 1000 px, der Belohnungs-Fließcontainer eine Zeile pro Chip), dadurch verschwand das Bild selbst auf großen Bildschirmen und es entstand eine Lücke. Jetzt wird die Höhe aus Schrift und Breite berechnet, die Chips stehen in einem Raster (max. 3 Spalten), und eine zweite Messung nach 0,12 s holt ausgeblendete Teile zurück. Auf 320×568 rücken zuerst Bild, Begründung, Textzeilen und zuletzt das Rekord-Abzeichen weg, nichts wird abgeschnitten.
+- 1229 Tests grün (2 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.

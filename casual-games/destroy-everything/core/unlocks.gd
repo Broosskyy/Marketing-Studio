@@ -21,7 +21,7 @@ const FEATURE_HELP := {
 	"pass": "Destroyer Pass: earn XP by playing and unlock 30 reward levels.",
 	"records": "Records: your best runs and scores.",
 	"minigames": "Minigames: Classic, Destroyer Rush and Boss Rush for a quick break."}
-const FEATURE_NAMES := {"hero":"Hero", "rewards":"Rewards", "workshop":"Workshop", "shop":"Shop", "pass":"Destroyer Pass", "kits":"Starting kits", "minigames":"Classic, Destroyer Rush and Boss Rush", "collection":"Collection", "records":"Records"}
+const FEATURE_NAMES := {"hero":"Hero", "rewards":"Rewards", "workshop":"Workshop", "shop":"Shop", "pass":"Destroyer Pass", "kits":"Starting kits", "minigames":"Minigames", "collection":"Collection", "records":"Records"}
 
 static func wins(data: Dictionary) -> int:
 	return int(data.get("eater_wins",0))+int(data.get("survival_wins",0))+int(data.get("defense_wins",0))

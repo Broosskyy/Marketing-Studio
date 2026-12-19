@@ -58,9 +58,13 @@ var result_reward: Label
 var result_dim: ColorRect
 var result_score: Label
 var result_best_badge: Label
-var result_chips: HFlowContainer
+# A grid (max 3 columns) instead of a flow: a flow reports one row per chip as its minimum
+# height, which made the card look full and pushed the picture out on phones.
+var result_chips: GridContainer
 # Why the run ended and one concrete tip, so a loss always says what to try next.
 var result_reason: Label
+# Newly unlocked modes as small picture cards on the result card.
+var result_unlocks: HBoxContainer
 var result_new_best := false
 var enemy_variants: Array[Texture2D] = []
 var shake := 0.0
@@ -500,12 +504,18 @@ func _ready() -> void:
 	AtlasSkin.display(result_best_badge)
 	result_best_badge.hide()
 	result_col.add_child(result_best_badge)
-	result_chips = HFlowContainer.new()
-	result_chips.alignment = FlowContainer.ALIGNMENT_CENTER
+	result_chips = GridContainer.new()
+	result_chips.columns = 3
+	result_chips.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	result_chips.add_theme_constant_override("h_separation",10)
 	result_chips.add_theme_constant_override("v_separation",8)
 	result_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	result_col.add_child(result_chips)
+	result_unlocks = HBoxContainer.new()
+	result_unlocks.alignment = BoxContainer.ALIGNMENT_CENTER
+	result_unlocks.add_theme_constant_override("separation",8)
+	result_unlocks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_col.add_child(result_unlocks)
 	result_reward = _label("",17)
 	result_reward.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	result_reward.add_theme_color_override("font_color",Color("#b9c6e0"))
@@ -1997,7 +2007,14 @@ func _finish() -> void:
 		# Once per finished run: record the duel score and switch players.
 		if region_picker.selected==DUEL_MODE:
 			_duel_finish()
-		result_image.texture = victory_art if run.won or run.extracted else defeat_art
+		# A boss win shows the boss you just beat; everything else keeps the banner.
+		var region_boss: Texture2D = magma_boss_art if run.region==4 else frost_warden_art if run.region==3 else harbor_art if run.region==2 else reactor_art if run.region==1 else boss_art
+		var beaten: Texture2D = region_boss if run.won and run.boss_spawned and not run.defense else null
+		if run.won and run.overlord:
+			beaten = overlord_art
+		result_image.texture = beaten if beaten!=null else victory_art if run.won or run.extracted else defeat_art
+		for unlock in result_unlocks.get_children():
+			unlock.queue_free()
 		result_headline.text = status.text
 		result_headline.add_theme_color_override("font_color",Color("#5ee38c") if run.won or run.extracted else Color("#ff7a7e"))
 		result_new_best = run.score>best and run.score>0
@@ -2075,6 +2092,7 @@ func report(text: String, record: int, victories: int, reward: Dictionary = {}) 
 		else:
 			feedback.text = ""
 			_fill_result_chips(reward)
+			_fill_result_unlocks(reward.get("new_modes",[]))
 			# keep only extra lines (unlocks, medals); amounts are shown as chips
 			var extra: PackedStringArray = []
 			for line in text.split("\n"):
@@ -2082,6 +2100,9 @@ func report(text: String, record: int, victories: int, reward: Dictionary = {}) 
 					extra.append(line)
 			result_reward.text = "\n".join(extra)
 		call_deferred("_fit_result_card")
+		# Flow rows (chips) settle their height a frame later: measure again once they have.
+		if is_inside_tree():
+			get_tree().create_timer(0.12).timeout.connect(_fit_result_card)
 	stats.text = say("BEST %d • WINS %d","REKORD %d • SIEGE %d") % [best,wins]
 
 func _show_result_card() -> void:
@@ -2106,24 +2127,64 @@ func _fit_result_card() -> void:
 	if not result_card.visible:
 		return
 	var room := field.size.y-12.0
+	var inner := maxf(120.0,(result_card.offset_right-result_card.offset_left)-40.0)
+	for line in [result_headline,result_reason,result_best_badge,result_reward]:
+		line.custom_minimum_size.x = inner
+	# Start from the full card every time, so a second measurement can bring parts back.
+	result_best_badge.visible = result_new_best
+	result_reward.max_lines_visible = -1
 	result_image.visible = true
 	result_image.custom_minimum_size.y = 96
-	if result_card.get_combined_minimum_size().y>room:
-		result_image.custom_minimum_size.y = 48
-	if result_card.get_combined_minimum_size().y>room:
-		result_image.visible = false
 	result_reason.visible = result_reason.text!=""
 	# In a duel the hand-over line matters more than the record badge.
 	var duel := region_picker.selected==DUEL_MODE
 	if duel:
 		result_best_badge.visible = false
-	if result_card.get_combined_minimum_size().y>room and not duel:
+	if _card_height(inner)>room:
+		result_image.custom_minimum_size.y = 48
+	if _card_height(inner)>room:
+		result_image.visible = false
+	if _card_height(inner)>room and not duel:
 		result_reason.visible = false
+	# Still too tall (small phone, many lines): fewer text lines first, then the record badge.
+	for lines in [3,2,1]:
+		if _card_height(inner)<=room:
+			break
+		result_reward.max_lines_visible = lines
+	if _card_height(inner)>room:
+		result_best_badge.visible = false
 	result_card.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var half := minf(result_card.get_combined_minimum_size().y,room)*0.5
+	var half := minf(_card_height(inner),room)*0.5
 	result_card.offset_top = -half
 	result_card.offset_bottom = half
 	result_card.pivot_offset = result_card.size*0.5
+
+# Height the card needs, measured from the fonts. Label minimum sizes are only refreshed while
+# a label is visible and laid out, so a just-shown wrapped label reports a stale (huge) height.
+func _card_height(inner: float) -> float:
+	var col := result_card.get_child(0) as VBoxContainer
+	var total := 0.0
+	var shown := 0
+	for child in col.get_children():
+		var item := child as Control
+		if item==null or not item.visible:
+			continue
+		total += _wrapped_height(item as Label,inner) if item is Label else item.get_combined_minimum_size().y
+		shown += 1
+	total += float(col.get_theme_constant("separation"))*float(maxi(0,shown-1))
+	var panel := result_card.get_theme_stylebox("panel")
+	return total+(panel.get_minimum_size().y if panel!=null else 0.0)
+
+func _wrapped_height(label: Label, width: float) -> float:
+	var font := label.get_theme_font("font")
+	var font_size := label.get_theme_font_size("font_size")
+	var line_height := font.get_height(font_size)
+	if label.text=="":
+		return line_height
+	var height := font.get_multiline_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,width,font_size).y
+	if label.max_lines_visible>0:
+		height = minf(height,line_height*float(label.max_lines_visible))
+	return maxf(height,line_height)
 
 func _hide_result_card() -> void:
 	result_card.hide()
@@ -2137,6 +2198,46 @@ static func _grouped(value: int) -> String:
 		out = " "+digits.substr(digits.length()-3)+out
 		digits = digits.substr(0,digits.length()-3)
 	return ("-" if value<0 else "")+digits+out
+
+func _fill_result_unlocks(modes: Array) -> void:
+	for unlock in result_unlocks.get_children():
+		unlock.queue_free()
+	if modes.is_empty():
+		return
+	var title := _label(say("NEW","NEU"),15)
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.custom_minimum_size.x = 34
+	title.add_theme_color_override("font_color",Color("#ffcf5c"))
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_unlocks.add_child(title)
+	var shown := 0
+	for index in modes:
+		if shown>=4:
+			break
+		var info := _mode_info(int(index))
+		var cell := VBoxContainer.new()
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_theme_constant_override("separation",0)
+		var pic := TextureRect.new()
+		pic.texture = info[0]
+		pic.custom_minimum_size = Vector2(46,40)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_child(pic)
+		var name := _label(String(info[1]),11)
+		name.custom_minimum_size.x = 62
+		name.autowrap_mode = TextServer.AUTOWRAP_OFF
+		name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name.clip_text = true
+		name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_child(name)
+		result_unlocks.add_child(cell)
+		shown += 1
+	if modes.size()>shown:
+		var more := _label("+%d" % (modes.size()-shown),15)
+		more.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		result_unlocks.add_child(more)
 
 func _fill_result_chips(reward: Dictionary) -> void:
 	for chip in result_chips.get_children():
@@ -2179,6 +2280,11 @@ func _fill_result_chips(reward: Dictionary) -> void:
 		chain_label.custom_minimum_size = Vector2.ZERO
 		chain_chip.add_child(chain_label)
 		result_chips.add_child(chain_chip)
+	var live := 0
+	for chip in result_chips.get_children():
+		if not chip.is_queued_for_deletion():
+			live += 1
+	result_chips.columns = clampi(live,1,3)
 	_pop_chips()
 
 # Reward chips pop in one after another instead of appearing all at once.
