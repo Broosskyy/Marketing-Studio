@@ -53,6 +53,9 @@ var tower_row: HBoxContainer
 var upgrade_button: Button
 var sell_button: Button
 var wave_button: Button
+var strike_button: Button
+var strike_armed := false
+var strike_look := ""
 var speed_button: Button
 var start_panel: PanelContainer
 var map_buttons: Array[Button] = []
@@ -143,11 +146,20 @@ func _ready() -> void:
 	sell_button.custom_minimum_size = Vector2(120,58)
 	sell_button.pressed.connect(_sell)
 	tower_row.add_child(sell_button)
+	var bottom_row := HBoxContainer.new()
+	bottom_row.add_theme_constant_override("separation",6)
+	play_column.add_child(bottom_row)
+	strike_button = _button("",Color("#34506e"))
+	strike_button.custom_minimum_size = Vector2(132,58)
+	strike_button.add_theme_font_size_override("font_size",15)
+	strike_button.pressed.connect(_toggle_strike)
+	bottom_row.add_child(strike_button)
 	wave_button = _button("",Color("#3fd174"))
 	wave_button.custom_minimum_size.y = 58
-	wave_button.add_theme_font_size_override("font_size",19)
+	wave_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wave_button.add_theme_font_size_override("font_size",18)
 	wave_button.pressed.connect(_call_wave)
-	play_column.add_child(wave_button)
+	bottom_row.add_child(wave_button)
 	_build_start_panel()
 	_build_result_panel()
 	set_process(false)
@@ -313,6 +325,7 @@ func _start_endless() -> void:
 func _begin(endless_mode: bool) -> void:
 	run.start(map_pick,endless_mode)
 	selected = -1
+	strike_armed = false
 	fx.clear()
 	shake = 0.0
 	flash = 0.0
@@ -417,6 +430,14 @@ func _consume_events() -> void:
 				shake = maxf(shake,10.0)
 			"cleared":
 				_show_banner(say("WAVE CLEAR +%d","WELLE GESCHAFFT +%d") % int(event.v),Color("#8ff0a8"))
+			"strike":
+				fx.append({"kind":"strike","p":at,"r":float(event.v),"t":0.0,"life":1.1})
+				fx.append({"kind":"scorch","p":at,"r":float(event.v),"t":0.0,"life":5.0})
+				_sound("explosive",0.0)
+				_sound("boss_down",0.0)
+				shake = 18.0
+				flash = 0.25
+				_buzz(70)
 			"won":
 				_sound("unlock",0.0)
 			"lost":
@@ -479,7 +500,26 @@ func _field_input(event: InputEvent) -> void:
 		at = event.position
 	if not pressed or not run.running:
 		return
-	tap_world((at-view_origin)/maxf(view_scale,0.001))
+	var world := (at-view_origin)/maxf(view_scale,0.001)
+	if strike_armed:
+		drop_strike(world)
+		return
+	tap_world(world)
+
+func _toggle_strike() -> void:
+	if not run.strike_ready():
+		strike_armed = false
+		return
+	strike_armed = not strike_armed
+	if strike_armed:
+		selected = -1
+		_show_banner(say("TAP THE ROAD","TIPPE AUF DIE STRASSE"),Color("#ffb15a"))
+	_refresh_bar()
+
+func drop_strike(world: Vector2) -> void:
+	strike_armed = false
+	run.strike(world)
+	_refresh_bar()
 
 # Tap in board coordinates: pick the nearest build spot, or clear the selection.
 func tap_world(world: Vector2) -> void:
@@ -519,6 +559,18 @@ func _refresh_bar() -> void:
 		sell_button.text = "%s +%d" % [say("SELL","VERKAUFEN"),run.sell_value(selected)]
 	else:
 		info_label.text = say("Tap a build spot (+) to place a tower.","Tippe auf einen Bauplatz (+), um einen Turm zu bauen.") if run.running else ""
+	var strike_label := say("AIRSTRIKE","LUFTSCHLAG")
+	var look := "armed" if strike_armed else "ready" if run.strike_ready() else "wait"
+	if strike_armed:
+		strike_button.text = say("PICK TARGET","ZIEL WÄHLEN")
+	elif run.strike_ready():
+		strike_button.text = strike_label
+	else:
+		strike_button.text = strike_label+("\n%ds" % int(ceil(run.strike_cd)) if run.wave>0 and run.running else "")
+	if look!=strike_look:
+		strike_look = look
+		Art.action(strike_button,Color("#d9573f") if look=="armed" else Color("#e6bc69") if look=="ready" else Color("#34506e"))
+	strike_button.disabled = not run.strike_ready() and not strike_armed
 	if run.can_call_wave():
 		var bonus := int(ceil(run.break_left*2.0)) if run.break_left>0.0 else (10+run.wave if not run.enemies.is_empty() else 0)
 		wave_button.text = say("START WAVE 1","WELLE 1 STARTEN") if run.wave==0 else "%s %d »%s" % [say("WAVE","WELLE"),run.wave+1,(" +%d" % bonus) if bonus>0 and run.wave>0 else ""]
@@ -668,13 +720,23 @@ func _draw_field() -> void:
 	_draw_core()
 	_draw_spots()
 	_draw_towers()
+	for effect in fx:
+		if str(effect.kind)=="scorch":
+			var fade := 1.0-float(effect.t)/float(effect.life)
+			field.draw_circle(effect.p,float(effect.r)*0.7,Color(0.05,0.04,0.03,0.45*fade))
+			field.draw_circle(effect.p,float(effect.r)*0.4,Color(0.35,0.12,0.03,0.35*fade))
 	_draw_enemies()
 	for shell in run.shells:
 		var at: Vector2 = shell.p
 		field.draw_circle(at,9.0,Color("#ffcf6b"))
 		field.draw_circle(at,5.0,Color("#fff4cf"))
 	_draw_fx()
+	if strike_armed:
+		var pulse := 0.5+0.5*sin(clock*8.0)
+		field.draw_polyline(PackedVector2Array(run.path),Color(1.0,0.45,0.3,0.18+0.12*pulse),110.0,true)
 	field.draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+	if run.running and run.can_call_wave():
+		_draw_wave_preview(area)
 	if flash>0.0 and not reduced:
 		field.draw_rect(Rect2(Vector2.ZERO,area),Color(1.0,0.15,0.1,0.22*flash))
 	if banner_time>0.0:
@@ -685,6 +747,36 @@ func _draw_field() -> void:
 		field.draw_rect(Rect2(0,y-font_size*1.1,area.x,font_size*1.6),Color(0,0,0,0.45*alpha))
 		field.draw_string_outline(font,Vector2(0,y),banner,HORIZONTAL_ALIGNMENT_CENTER,area.x,font_size,6,Color(0,0,0,alpha))
 		field.draw_string(font,Vector2(0,y),banner,HORIZONTAL_ALIGNMENT_CENTER,area.x,font_size,Color(banner_color,alpha))
+
+# Strip at the top of the board: which enemies the next wave brings.
+func _draw_wave_preview(area: Vector2) -> void:
+	var counts := run.next_wave_counts()
+	if counts.is_empty():
+		return
+	var font := ThemeDB.fallback_font
+	var cell := clampf(area.x/9.0,30.0,52.0)
+	var title := say("NEXT WAVE","NÄCHSTE WELLE")
+	var title_width := font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+12.0
+	var width := title_width+float(counts.size())*cell*1.55+8.0
+	var origin := Vector2(maxf(4.0,(area.x-width)*0.5),6.0)
+	field.draw_rect(Rect2(origin,Vector2(width,cell+8.0)),Color(0.03,0.06,0.1,0.78))
+	field.draw_rect(Rect2(origin,Vector2(width,cell+8.0)),Color("#3a5578"),false,2.0)
+	field.draw_string(font,origin+Vector2(8,cell*0.5+9),title,HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("#b9cbe0"))
+	var x := origin.x+title_width
+	for subtype in [Rules.RUNNER,Rules.GRUNT,Rules.TANK,Rules.SWARM,Rules.BOSS]:
+		if not counts.has(subtype):
+			continue
+		var name: String = BOSS_ART[run.map_index] if subtype==Rules.BOSS else ENEMY_ART[subtype]
+		var tex := AtlasSkin.art(name)
+		var center := Vector2(x+cell*0.5,origin.y+4.0+cell*0.5)
+		if tex!=null:
+			var scale_to := cell/maxf(tex.get_size().x,tex.get_size().y)
+			field.draw_texture_rect(tex,Rect2(center-tex.get_size()*scale_to*0.5,tex.get_size()*scale_to),false)
+		var label := "x%d" % int(counts[subtype])
+		var color := Color("#ff6a5a") if subtype==Rules.BOSS else Color.WHITE
+		field.draw_string_outline(font,Vector2(x+cell*0.55,origin.y+cell+4.0),label,HORIZONTAL_ALIGNMENT_LEFT,-1,15,4,Color.BLACK)
+		field.draw_string(font,Vector2(x+cell*0.55,origin.y+cell+4.0),label,HORIZONTAL_ALIGNMENT_LEFT,-1,15,color)
+		x += cell*1.55
 
 func _draw_road() -> void:
 	var points := PackedVector2Array(run.path)
@@ -843,6 +935,25 @@ func _draw_fx() -> void:
 				var at: Vector2 = effect.p
 				field.draw_arc(at,float(effect.r)*(0.3+0.7*t),0,TAU,48,Color(0.7,0.97,1.0,0.8*(1.0-t)),5.0,true)
 				field.draw_circle(at,float(effect.r)*(0.3+0.7*t),Color(0.6,0.95,1.0,0.10*(1.0-t)))
+			"strike":
+				var at: Vector2 = effect.p
+				var radius := float(effect.r)
+				var fall := 0.22
+				var time := float(effect.t)
+				if time<fall:
+					# The shell falls in from the top right.
+					var start := at+Vector2(260,-900)
+					var head := start.lerp(at,time/fall)
+					field.draw_line(start.lerp(at,maxf(0.0,time/fall-0.25)),head,Color(1.0,0.8,0.4,0.5),16.0,true)
+					field.draw_line(start.lerp(at,maxf(0.0,time/fall-0.25)),head,Color(1.0,1.0,0.85),5.0,true)
+					field.draw_arc(at,radius*(1.0-time/fall*0.3),0,TAU,48,Color(1.0,0.3,0.2,0.8),4.0,true)
+				else:
+					var k := (time-fall)/(float(effect.life)-fall)
+					field.draw_circle(at,radius*(0.4+0.8*k),Color(1.0,0.55,0.15,0.5*(1.0-k)))
+					field.draw_arc(at,radius*(0.6+1.2*k),0,TAU,64,Color(1.0,0.95,0.7,1.0-k),8.0*(1.0-k)+2.0,true)
+					if not reduced:
+						_sprite("explosion_large",at,radius*2.6*(0.7+0.5*k),Color(1,1,1,1.0-k))
+						_sprite("shockwave",at,radius*3.2*k,Color(1,1,1,0.8*(1.0-k)))
 			"build":
 				var at: Vector2 = effect.p
 				field.draw_arc(at,30.0+40.0*t,0,TAU,40,Color(1.0,0.85,0.35,1.0-t),5.0,true)

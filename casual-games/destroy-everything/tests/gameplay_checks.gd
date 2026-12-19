@@ -2344,6 +2344,17 @@ func _run() -> void:
 	ctd_end.start(0,true)
 	ctd_end.wave = 16
 	check(ctd_end.can_call_wave() and TDR.hp_scale(20,0)>TDR.hp_scale(15,0)*1.5, "Endless keeps sending stronger waves after wave 15")
+	var ctd_strike = TDR.new()
+	ctd_strike.start(0)
+	check(not ctd_strike.strike(Vector2(300,150)), "The airstrike waits for the first wave")
+	ctd_strike.call_wave()
+	for ctd_i in range(60*int(TDR.STRIKE_FIRST+1.0)):
+		ctd_strike.step(1.0/60.0)
+	var ctd_target: Vector2 = ctd_strike.enemies[0].p
+	var ctd_count: int = ctd_strike.enemies.size()
+	check(ctd_strike.strike_ready() and ctd_strike.strike(ctd_target) and ctd_strike.enemies.size()<ctd_count and ctd_strike.strike_cd==TDR.STRIKE_COOLDOWN and not ctd_strike.strike(ctd_target), "The airstrike destroys enemies around the target, then recharges")
+	var ctd_next: Dictionary = ctd_strike.next_wave_counts()
+	check(int(ctd_next.get(TDR.RUNNER,0))>0 and not ctd_next.has(TDR.BOSS) and TDR.new().next_wave_counts().is_empty()==false, "The next wave preview lists its enemy types")
 	var tdv = game.td_view
 	game._open_tower_defense()
 	check(tdv.visible and tdv.start_panel.visible and not tdv.map_buttons[0].disabled and tdv.map_buttons[1].disabled == (int(game.data.tower_defense.open)<2), "The tower defense screen opens on the map choice; later maps stay locked")
@@ -2353,6 +2364,8 @@ func _run() -> void:
 	check(tdv.selected==2 and tdv.build_grid.visible, "Tapping a build spot opens the tower choice")
 	tdv._build(1)
 	check(int(tdv.run.towers[2].type)==1 and tdv.tower_row.visible and tdv.sell_button.text.contains("+"), "Building from the bar places the tower and shows upgrade/sell")
+	tdv._toggle_strike()
+	check(not tdv.strike_armed and tdv.strike_button.disabled, "The airstrike button is locked until it is ready")
 	var ctd_coins_before: int = int(game.data.coins)
 	tdv._leave()
 	check(not tdv.visible and not tdv.run.running and int(game.data.coins)>=ctd_coins_before and game.menu_layer.visible, "Leaving mid-round settles safely and returns to the menu")

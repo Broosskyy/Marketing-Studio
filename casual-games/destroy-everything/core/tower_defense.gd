@@ -16,6 +16,11 @@ const MAX_LEVEL := 3
 const SELL_SHARE := 0.7
 const CORE_RADIUS := 52.0
 const SPOT_RADIUS := 38.0
+# Airstrike: the player's own ability, tapped onto the board. Free, recharges over time.
+const STRIKE_COOLDOWN := 30.0
+const STRIKE_FIRST := 8.0
+const STRIKE_RADIUS := 140.0
+const STRIKE_DAMAGE := 150.0
 
 enum {CANNON, TESLA, FROST, LASER}
 enum {RUNNER, GRUNT, TANK, SWARM, BOSS}
@@ -74,6 +79,8 @@ var serial := 0
 var path: Array[Vector2] = []
 var lengths: Array[float] = []
 var total_length := 0.0
+var strike_cd := STRIKE_FIRST
+var strikes := 0
 
 func start(map_id: int, endless_mode: bool = false) -> void:
 	map_index = clampi(map_id,0,MAPS.size()-1)
@@ -101,6 +108,8 @@ func start(map_id: int, endless_mode: bool = false) -> void:
 	path.clear()
 	lengths.clear()
 	total_length = 0.0
+	strike_cd = STRIKE_FIRST
+	strikes = 0
 	for point in MAPS[map_index].path:
 		path.append(point)
 	for i in range(path.size()-1):
@@ -250,10 +259,39 @@ func call_wave() -> bool:
 	_event("wave",core_position(),bonus)
 	return true
 
+func strike_ready() -> bool:
+	return running and wave>0 and strike_cd<=0.0
+
+# Drops the airstrike at a board point: heavy damage around it, scaled with the wave.
+func strike(at: Vector2) -> bool:
+	if not strike_ready():
+		return false
+	var power := STRIKE_DAMAGE*pow(hp_scale(wave,map_index),0.85)
+	for i in range(enemies.size()-1,-1,-1):
+		var reach := Vector2(enemies[i].p).distance_to(at)
+		if reach<=STRIKE_RADIUS:
+			# Full damage in the middle, half at the edge.
+			_damage(i,power*(1.0-0.5*reach/STRIKE_RADIUS),CANNON)
+	strike_cd = STRIKE_COOLDOWN
+	strikes += 1
+	_event("strike",at,int(STRIKE_RADIUS))
+	return true
+
+# Counts per enemy type of the next wave (for the preview strip).
+func next_wave_counts() -> Dictionary:
+	var counts := {}
+	if not endless and wave>=WAVES:
+		return counts
+	for subtype in wave_units(wave+1):
+		counts[subtype] = int(counts.get(subtype,0))+1
+	return counts
+
 func step(dt: float) -> void:
 	if not running:
 		return
 	elapsed += dt
+	if wave>0:
+		strike_cd = maxf(0.0,strike_cd-dt)
 	if break_left>0.0:
 		break_left -= dt
 		if break_left<=0.0:

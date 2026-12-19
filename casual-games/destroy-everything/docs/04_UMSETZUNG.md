@@ -530,3 +530,8 @@ Beim automatischen Durchspielen gefunden:
 - Speicherstand: neues Feld `tower_defense` (offene Karten, Sterne, Endlos-Rekorde, Siege), beim Laden bereinigt.
 - Balance per Simulation geprüft: ohne Türme verloren in Welle 3; ein solider Aufbau gewinnt Karte 1 mit 3 Sternen, Karte 3 nur knapp.
 - 1258 Tests grün (21 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme, die drei Tower-Defense-Seiten sind jetzt Teil der Layoutprüfung; UI-Soak 16 Modi ohne Fehler.
+
+## Paket 70 – Tower Defense: Luftschlag und Wellenvorschau
+- Eigene Fähigkeit „LUFTSCHLAG" links neben dem Wellenknopf: ab Welle 1 nach 8 s bereit (Knopf wird gold), dann alle 30 s. Antippen → „TIPPE AUF DIE STRASSE", die Straße leuchtet; der nächste Tipp aufs Feld wirft eine Granate von oben: großer Explosionsring, Schockwelle, Brandfleck, Bildschirmwackeln. Schaden in der Mitte voll, am Rand halb, wächst mit der Welle. Kostenlos, kein Kauf.
+- Zwischen den Wellen zeigt ein Streifen oben „NÄCHSTE WELLE" mit Gegnerbildern und Anzahl (Boss rot), damit man passend bauen kann.
+- Tests: 1262 grün (4 neu).
