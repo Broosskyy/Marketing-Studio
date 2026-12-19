@@ -1,0 +1,861 @@
+extends Control
+
+# Classic path tower defense screen: map choice, the board (road, build spots, towers, enemies,
+# effects), a context bar for building/upgrading/selling, and the result card with stars.
+signal closed
+signal round_ended
+
+const Rules = preload("res://core/tower_defense.gd")
+const Art = preload("res://ui/arcade_art.gd")
+const AtlasSkin = preload("res://ui/world_eater_skin.gd")
+const Audio = preload("res://core/arcade_audio.gd")
+const StarRow = preload("res://ui/star_row.gd")
+const FLOORS = [preload("res://art/arena_v060/scrapyard_floor.svg"),preload("res://art/arena_v060/reactor_floor.svg"),preload("res://art/arena_v060/harbor_floor.svg")]
+const ROAD_COLORS = [Color("#5a5447"),Color("#3b4660"),Color("#4d5a63")]
+const TOWER_COLORS = [Color("#ff9d3c"),Color("#7fb4ff"),Color("#8ff0ff"),Color("#ff4f7a")]
+const ENEMY_ART = ["enemy_runner","shooter","shield_guard","enemy_swarm"]
+const BOSS_ART = ["colossus","sentinel","leviathan"]
+const PROPS = [["crate","tire","barrel","dumpster","scrap"],["console","coolant","plasma_battery","hazard_barrel","cables"],["buoy","shipping_crate","bollard","fuel_tank","container_blue"]]
+const SOUND_KEYS = ["turret","explosive","zap","frost","kill","wave","boss_alarm","metal","reward","unlock","boss_down","click","laser"]
+const STEP := 1.0/60.0
+
+var run := Rules.new()
+var german := false
+var reduced := false
+var sound_on := true
+var haptics := true
+var state: Dictionary = Rules.defaults()
+var map_pick := 0
+var selected := -1
+var speed := 1
+var acc := 0.0
+var fx: Array[Dictionary] = []
+var shake := 0.0
+var flash := 0.0
+var banner := ""
+var banner_time := 0.0
+var banner_color := Color.WHITE
+var announced := false
+var sound_players := {}
+var sound_last := {}
+var props: Array[Dictionary] = []
+var view_scale := 1.0
+var view_origin := Vector2.ZERO
+var clock := 0.0
+
+var title_label: Label
+var hud_label: Label
+var field: Control
+var info_label: Label
+var build_grid: GridContainer
+var build_buttons: Array[Button] = []
+var tower_row: HBoxContainer
+var upgrade_button: Button
+var sell_button: Button
+var wave_button: Button
+var speed_button: Button
+var start_panel: PanelContainer
+var map_buttons: Array[Button] = []
+var map_stars: Array = []
+var map_preview: Control
+var endless_toggle: CheckButton
+var start_button: Button
+var start_hint: Label
+var result_panel: PanelContainer
+var result_title: Label
+var result_stars
+var result_text: Label
+var next_button: Button
+var retry_button: Button
+var endless_button: Button
+var menu_button: Button
+var play_column: VBoxContainer
+
+func say(en: String, de: String) -> String:
+	return de if german else en
+
+func _ready() -> void:
+	var bg := ColorRect.new()
+	bg.color = Color("#0d1826")
+	add_child(bg)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var margin := MarginContainer.new()
+	add_child(margin)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left","right","top","bottom"]:
+		margin.add_theme_constant_override("margin_"+side,8)
+	play_column = VBoxContainer.new()
+	play_column.add_theme_constant_override("separation",6)
+	margin.add_child(play_column)
+	var header := HBoxContainer.new()
+	play_column.add_child(header)
+	title_label = _label("TOWER DEFENSE",22)
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_label.add_theme_color_override("font_color",Color("#ffe39a"))
+	header.add_child(title_label)
+	speed_button = _button("1x",Color("#34506e"))
+	speed_button.custom_minimum_size = Vector2(64,44)
+	speed_button.pressed.connect(_toggle_speed)
+	header.add_child(speed_button)
+	var back := _button("BACK",Color("#34506e"))
+	back.name = "Back"
+	back.autowrap_mode = TextServer.AUTOWRAP_OFF
+	back.custom_minimum_size = Vector2(104,44)
+	back.pressed.connect(_leave)
+	header.add_child(back)
+	hud_label = _label("",17)
+	hud_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	play_column.add_child(hud_label)
+	field = Control.new()
+	field.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	field.custom_minimum_size = Vector2(0,200)
+	field.clip_contents = true
+	field.mouse_filter = Control.MOUSE_FILTER_STOP
+	field.draw.connect(_draw_field)
+	field.gui_input.connect(_field_input)
+	play_column.add_child(field)
+	info_label = _label("",15)
+	info_label.custom_minimum_size.y = 22
+	play_column.add_child(info_label)
+	build_grid = GridContainer.new()
+	build_grid.columns = 4
+	build_grid.add_theme_constant_override("h_separation",6)
+	play_column.add_child(build_grid)
+	for type in range(Rules.TOWERS.size()):
+		var tower_button := _button("",TOWER_COLORS[type].darkened(0.35))
+		tower_button.custom_minimum_size = Vector2(0,58)
+		tower_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tower_button.add_theme_font_size_override("font_size",14)
+		tower_button.clip_text = true
+		tower_button.pressed.connect(_build.bind(type))
+		build_grid.add_child(tower_button)
+		build_buttons.append(tower_button)
+	tower_row = HBoxContainer.new()
+	tower_row.add_theme_constant_override("separation",6)
+	play_column.add_child(tower_row)
+	upgrade_button = _button("",Color("#3fd174"))
+	upgrade_button.custom_minimum_size.y = 58
+	upgrade_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	upgrade_button.pressed.connect(_upgrade)
+	tower_row.add_child(upgrade_button)
+	sell_button = _button("",Color("#34506e"))
+	sell_button.custom_minimum_size = Vector2(120,58)
+	sell_button.pressed.connect(_sell)
+	tower_row.add_child(sell_button)
+	wave_button = _button("",Color("#3fd174"))
+	wave_button.custom_minimum_size.y = 58
+	wave_button.add_theme_font_size_override("font_size",19)
+	wave_button.pressed.connect(_call_wave)
+	play_column.add_child(wave_button)
+	_build_start_panel()
+	_build_result_panel()
+	set_process(false)
+
+func _build_start_panel() -> void:
+	start_panel = PanelContainer.new()
+	start_panel.add_theme_stylebox_override("panel",Art.panel(Color("#13243a"),Color("#3a5578"),20,2))
+	add_child(start_panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",10)
+	start_panel.add_child(column)
+	var heading := _label("TOWER DEFENSE",28)
+	heading.add_theme_color_override("font_color",Color("#ffe39a"))
+	column.add_child(heading)
+	start_hint = _label("",15)
+	start_hint.add_theme_color_override("font_color",Color("#b9cbe0"))
+	column.add_child(start_hint)
+	map_preview = Control.new()
+	map_preview.custom_minimum_size = Vector2(0,170)
+	map_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_preview.draw.connect(_draw_preview)
+	column.add_child(map_preview)
+	for i in range(Rules.MAPS.size()):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation",8)
+		column.add_child(row)
+		var map_button := _button("",Color("#34506e"))
+		map_button.custom_minimum_size.y = 56
+		map_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		map_button.toggle_mode = true
+		map_button.pressed.connect(_pick_map.bind(i))
+		row.add_child(map_button)
+		map_buttons.append(map_button)
+		var stars = StarRow.new(20)
+		stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(stars)
+		map_stars.append(stars)
+	endless_toggle = CheckButton.new()
+	endless_toggle.add_theme_font_size_override("font_size",16)
+	column.add_child(endless_toggle)
+	start_button = _button("START",Color("#3fd174"))
+	start_button.custom_minimum_size.y = 64
+	start_button.add_theme_font_size_override("font_size",22)
+	start_button.pressed.connect(_start)
+	column.add_child(start_button)
+	var leave := _button("BACK",Color("#34506e"))
+	leave.name = "Leave"
+	leave.pressed.connect(_leave)
+	column.add_child(leave)
+
+func _build_result_panel() -> void:
+	result_panel = PanelContainer.new()
+	result_panel.add_theme_stylebox_override("panel",Art.panel(Color("#13243a"),Color("#e6bc69"),20,2))
+	add_child(result_panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",10)
+	result_panel.add_child(column)
+	result_title = _label("",28)
+	column.add_child(result_title)
+	result_stars = StarRow.new(44)
+	result_stars.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(result_stars)
+	result_text = _label("",16)
+	column.add_child(result_text)
+	next_button = _button("",Color("#3fd174"))
+	next_button.custom_minimum_size.y = 60
+	next_button.pressed.connect(_next_map)
+	column.add_child(next_button)
+	retry_button = _button("",Color("#34506e"))
+	retry_button.pressed.connect(_start)
+	column.add_child(retry_button)
+	endless_button = _button("",Color("#34506e"))
+	endless_button.pressed.connect(_start_endless)
+	column.add_child(endless_button)
+	menu_button = _button("",Color("#34506e"))
+	menu_button.pressed.connect(_show_start)
+	column.add_child(menu_button)
+
+func _label(value: String, extent: int) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size",extent)
+	return label
+
+func _button(value: String, accent: Color) -> Button:
+	var button := Button.new()
+	button.text = value
+	button.custom_minimum_size = Vector2(88,48)
+	button.add_theme_font_size_override("font_size",17)
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	Art.action(button,accent)
+	return button
+
+# Opened by the game with the saved progress (stars per map, open maps, endless records).
+func enter(progress: Dictionary, low_effects: bool, is_german: bool) -> void:
+	state = Rules.clean(progress)
+	reduced = low_effects
+	german = is_german
+	map_pick = clampi(int(state.open)-1,0,Rules.MAPS.size()-1)
+	show()
+	_show_start()
+
+func set_progress(progress: Dictionary) -> void:
+	state = Rules.clean(progress)
+
+func map_name(index: int) -> String:
+	return [say("SCRAPYARD","SCHROTTPLATZ"),say("REACTOR","REAKTOR"),say("HARBOR","HAFEN")][clampi(index,0,2)]
+
+func tower_name(type: int) -> String:
+	return [say("CANNON","KANONE"),"TESLA",say("FROST","FROST"),"LASER"][clampi(type,0,3)]
+
+func tower_help(type: int) -> String:
+	return [say("Cannon: heavy shells, area damage.","Kanone: schwere Granaten, Flächenschaden."),
+		say("Tesla: lightning jumps to 3 enemies.","Tesla: Blitz springt auf 3 Gegner."),
+		say("Frost: slows everything in range.","Frost: verlangsamt alles in Reichweite."),
+		say("Laser: long beam, heats up on one target.","Laser: lange Reichweite, heizt sich am Ziel auf.")][clampi(type,0,3)]
+
+func _show_start() -> void:
+	set_process(false)
+	result_panel.hide()
+	play_column.hide()
+	start_panel.show()
+	start_hint.text = say("Enemies walk the road to your core. Tap a build spot to place towers. Kills pay money. 15 waves, up to 3 stars.","Gegner laufen die Straße entlang zu deinem Kern. Tippe auf einen Bauplatz für Türme. Besiegte Gegner bringen Geld. 15 Wellen, bis zu 3 Sterne.")
+	_pick_map(map_pick)
+	for node in find_children("*","Button",true,false):
+		if node.name in ["Back","Leave"]:
+			node.text = say("BACK","ZURÜCK")
+	_place_panels()
+	call_deferred("_place_panels")
+
+func _pick_map(index: int) -> void:
+	map_pick = clampi(index,0,Rules.MAPS.size()-1)
+	if map_pick>=int(state.open):
+		map_pick = int(state.open)-1
+	for i in range(map_buttons.size()):
+		var open := i<int(state.open)
+		map_buttons[i].disabled = not open
+		map_buttons[i].button_pressed = i==map_pick
+		var record := int(state.endless[i])
+		map_buttons[i].text = "%d  %s" % [i+1,map_name(i)] if open else "%d  %s • %s" % [i+1,map_name(i),say("WIN MAP %d","KARTE %d GEWINNEN") % i]
+		if open and record>0:
+			map_buttons[i].text += "  • " + say("ENDLESS %d","ENDLOS %d") % record
+		Art.action(map_buttons[i],Color("#3d7fc4") if i==map_pick else Color("#34506e"))
+		map_stars[i].set_stars(int(state.stars[i]))
+	var endless_open := int(state.stars[map_pick])>0
+	endless_toggle.disabled = not endless_open
+	if not endless_open:
+		endless_toggle.button_pressed = false
+	endless_toggle.text = say("ENDLESS (no wave limit)","ENDLOS (ohne Wellenlimit)") if endless_open else say("ENDLESS • win this map first","ENDLOS • erst diese Karte gewinnen")
+	start_button.text = say("START","STARTEN")+" • "+map_name(map_pick)
+	map_preview.queue_redraw()
+
+func _start() -> void:
+	_begin(endless_toggle.button_pressed and int(state.stars[map_pick])>0)
+
+func _start_endless() -> void:
+	endless_toggle.button_pressed = true
+	_begin(true)
+
+func _begin(endless_mode: bool) -> void:
+	run.start(map_pick,endless_mode)
+	selected = -1
+	fx.clear()
+	shake = 0.0
+	flash = 0.0
+	acc = 0.0
+	speed = 1
+	announced = false
+	_make_props()
+	start_panel.hide()
+	result_panel.hide()
+	play_column.show()
+	_show_banner(map_name(map_pick)+(" • "+say("ENDLESS","ENDLOS") if endless_mode else ""),Color("#ffe39a"))
+	_refresh_bar()
+	set_process(true)
+
+func _make_props() -> void:
+	props.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242+map_pick
+	var names: Array = PROPS[map_pick]
+	var tries := 0
+	while props.size()<14 and tries<400:
+		tries += 1
+		var at := Vector2(rng.randf_range(30,Rules.FIELD.x-30),rng.randf_range(40,Rules.FIELD.y-40))
+		if Rules.distance_to_path(at,run.path)<80.0 or at.distance_to(run.core_position())<110.0:
+			continue
+		var clear := true
+		for spot in Rules.MAPS[map_pick].spots:
+			if at.distance_to(spot)<70.0:
+				clear = false
+		for other in props:
+			if at.distance_to(other.p)<70.0:
+				clear = false
+		if clear:
+			props.append({"p":at,"name":names[rng.randi()%names.size()],"s":rng.randf_range(44,64)})
+
+func _process(delta: float) -> void:
+	clock += delta
+	if run.running:
+		acc += minf(delta,0.1)*float(speed)
+		var steps := 0
+		while acc>=STEP and steps<12:
+			run.step(STEP)
+			acc -= STEP
+			steps += 1
+	_consume_events()
+	for i in range(fx.size()-1,-1,-1):
+		fx[i].t = float(fx[i].t)+delta
+		if float(fx[i].t)>=float(fx[i].life):
+			fx.remove_at(i)
+	shake = maxf(0.0,shake-delta*30.0)
+	flash = maxf(0.0,flash-delta*2.5)
+	banner_time = maxf(0.0,banner_time-delta)
+	_refresh_bar()
+	field.queue_redraw()
+	if not run.running and not announced and (run.won or run.lost):
+		announced = true
+		selected = -1
+		round_ended.emit()
+
+func _consume_events() -> void:
+	for event in run.take_events():
+		var at: Vector2 = event.p
+		match str(event.kind):
+			"cannon":
+				_sound("turret",0.08)
+			"boom":
+				fx.append({"kind":"boom","p":at,"r":float(event.v),"t":0.0,"life":0.42})
+				_sound("explosive",0.1)
+				shake = maxf(shake,3.0)
+			"tesla":
+				fx.append({"kind":"tesla","links":event.links,"t":0.0,"life":0.18,"seed":randi()})
+				_sound("zap",0.09)
+			"frost":
+				fx.append({"kind":"frost","p":at,"r":float(event.v),"t":0.0,"life":0.45})
+				_sound("frost",0.25)
+			"kill":
+				fx.append({"kind":"kill","p":at,"v":int(Rules.ENEMIES[int(event.v)].bounty),"big":int(event.v)==Rules.BOSS,"t":0.0,"life":0.8})
+				_sound("kill",0.05)
+				if int(event.v)==Rules.BOSS:
+					shake = 16.0
+					flash = 0.6
+					_sound("boss_down",0.0)
+					_buzz(90)
+			"leak":
+				flash = 0.9
+				shake = maxf(shake,8.0+2.0*float(event.v))
+				_sound("metal",0.1)
+				_buzz(40)
+			"build", "upgrade":
+				fx.append({"kind":"build","p":at,"t":0.0,"life":0.5})
+				_sound("reward",0.05)
+			"sell":
+				fx.append({"kind":"build","p":at,"t":0.0,"life":0.35})
+				_sound("click",0.05)
+			"wave":
+				var bonus := int(event.v)
+				_show_banner(say("WAVE %d","WELLE %d") % run.wave+(" +%d" % bonus if bonus>0 else ""),Color("#ffe39a"))
+				_sound("wave",0.0)
+			"boss":
+				_show_banner(say("BOSS INCOMING","BOSS KOMMT"),Color("#ff6a5a"))
+				_sound("boss_alarm",0.0)
+				shake = maxf(shake,10.0)
+			"cleared":
+				_show_banner(say("WAVE CLEAR +%d","WELLE GESCHAFFT +%d") % int(event.v),Color("#8ff0a8"))
+			"won":
+				_sound("unlock",0.0)
+			"lost":
+				_sound("boss_down",0.0)
+
+func _show_banner(text: String, color: Color) -> void:
+	banner = text
+	banner_color = color
+	banner_time = 1.6
+
+func _sound(key: String, spacing: float) -> void:
+	if not sound_on or not is_inside_tree():
+		return
+	if spacing>0.0 and clock-float(sound_last.get(key,-10.0))<spacing:
+		return
+	sound_last[key] = clock
+	if not sound_players.has(key):
+		var player := AudioStreamPlayer.new()
+		player.stream = Audio.make_sound(key,520.0)
+		player.bus = "SFX"
+		player.volume_db = -14.0 if key in ["turret","kill","zap","explosive"] else -10.0
+		player.max_polyphony = 4
+		add_child(player)
+		sound_players[key] = player
+	var voice: AudioStreamPlayer = sound_players[key]
+	voice.pitch_scale = randf_range(0.93,1.08)
+	voice.play()
+
+func _buzz(ms: int) -> void:
+	if haptics and not reduced and OS.has_feature("mobile"):
+		Input.vibrate_handheld(ms)
+
+func _toggle_speed() -> void:
+	speed = 2 if speed==1 else 3 if speed==2 else 1
+	speed_button.text = "%dx" % speed
+
+func _call_wave() -> void:
+	if run.call_wave():
+		selected = selected
+
+func _build(type: int) -> void:
+	if run.build(selected,type):
+		_refresh_bar()
+
+func _upgrade() -> void:
+	run.upgrade(selected)
+
+func _sell() -> void:
+	if run.sell(selected):
+		selected = -1
+
+func _field_input(event: InputEvent) -> void:
+	var pressed := false
+	var at := Vector2.ZERO
+	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+		pressed = true
+		at = event.position
+	elif event is InputEventScreenTouch and event.pressed:
+		pressed = true
+		at = event.position
+	if not pressed or not run.running:
+		return
+	tap_world((at-view_origin)/maxf(view_scale,0.001))
+
+# Tap in board coordinates: pick the nearest build spot, or clear the selection.
+func tap_world(world: Vector2) -> void:
+	var best := -1
+	var best_distance := Rules.SPOT_RADIUS*1.5
+	for i in range(run.towers.size()):
+		var distance := world.distance_to(run.towers[i].p)
+		if distance<best_distance:
+			best = i
+			best_distance = distance
+	selected = -1 if best==selected else best
+	if best>=0:
+		_sound("click",0.03)
+	_refresh_bar()
+
+func _refresh_bar() -> void:
+	if not is_instance_valid(hud_label):
+		return
+	var wave_text := ("%d" % run.wave) if run.endless else ("%d/%d" % [run.wave,Rules.WAVES])
+	hud_label.text = "%s %d   •   %s %d   •   %s %s" % [say("LIVES","LEBEN"),run.lives,say("MONEY","GELD"),run.money,say("WAVE","WELLE"),wave_text]
+	var tower: Dictionary = run.towers[selected] if selected>=0 and selected<run.towers.size() else {}
+	var empty_spot := not tower.is_empty() and int(tower.type)<0
+	build_grid.visible = empty_spot
+	tower_row.visible = not tower.is_empty() and int(tower.type)>=0
+	if empty_spot:
+		info_label.text = say("Choose a tower:","Turm wählen:")
+		for type in range(build_buttons.size()):
+			var cost := Rules.build_cost(type)
+			build_buttons[type].text = "%s\n%d" % [tower_name(type),cost]
+			build_buttons[type].disabled = run.money<cost
+	elif tower_row.visible:
+		var type := int(tower.type)
+		info_label.text = tower_help(type)+"  Lv%d" % int(tower.level)
+		var cost := run.tower_cost(selected)
+		upgrade_button.text = say("MAX LEVEL","MAX. STUFE") if cost<0 else "%s Lv%d • %d" % [say("UPGRADE","VERBESSERN"),int(tower.level)+1,cost]
+		upgrade_button.disabled = cost<0 or run.money<cost
+		sell_button.text = "%s +%d" % [say("SELL","VERKAUFEN"),run.sell_value(selected)]
+	else:
+		info_label.text = say("Tap a build spot (+) to place a tower.","Tippe auf einen Bauplatz (+), um einen Turm zu bauen.") if run.running else ""
+	if run.can_call_wave():
+		var bonus := int(ceil(run.break_left*2.0)) if run.break_left>0.0 else (10+run.wave if not run.enemies.is_empty() else 0)
+		wave_button.text = say("START WAVE 1","WELLE 1 STARTEN") if run.wave==0 else "%s %d »%s" % [say("WAVE","WELLE"),run.wave+1,(" +%d" % bonus) if bonus>0 and run.wave>0 else ""]
+		if run.break_left>0.0:
+			wave_button.text += "  (%ds)" % int(ceil(run.break_left))
+		wave_button.disabled = false
+	else:
+		wave_button.text = say("WAVE %s RUNNING","WELLE %s LÄUFT") % wave_text if run.running else say("ROUND OVER","RUNDE VORBEI")
+		wave_button.disabled = true
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_RESIZED:
+		_place_panels()
+
+func _place_panels() -> void:
+	for panel in [start_panel,result_panel]:
+		if not is_instance_valid(panel):
+			continue
+		var width := minf(size.x-24.0,460.0)
+		panel.custom_minimum_size = Vector2(width,0)
+		panel.size = Vector2(width,0)
+		panel.reset_size()
+		panel.position = Vector2((size.x-panel.size.x)*0.5,maxf(12.0,(size.y-panel.size.y)*0.5))
+
+# Shown by the game after settle() and saving. reward holds coins, stars, opened map, records.
+func report(reward: Dictionary, progress: Dictionary, message: String = "") -> void:
+	state = Rules.clean(progress)
+	set_process(true)
+	result_panel.show()
+	var won := run.won
+	result_title.text = (say("VICTORY","SIEG") if won else say("CORE DESTROYED","KERN ZERSTÖRT")) if not run.endless else say("ENDLESS OVER","ENDLOS VORBEI")
+	result_title.add_theme_color_override("font_color",Color("#8ff0a8") if won else Color("#ffb08a"))
+	result_stars.visible = won
+	result_stars.pop(int(reward.get("stars",0)),not reduced)
+	var lines: Array[String] = []
+	if run.endless:
+		lines.append(say("Reached wave %d","Welle %d erreicht") % run.wave+(say(" • NEW RECORD"," • NEUER REKORD") if bool(reward.get("endless_record",false)) else ""))
+	else:
+		lines.append(say("Waves %d/%d • Lives %d","Wellen %d/%d • Leben %d") % [run.waves_cleared(),Rules.WAVES,run.lives])
+	lines.append("+%d %s%s" % [int(reward.get("coins",0)),say("coins","Münzen"),("  +%d XP" % int(reward.get("xp",0))) if int(reward.get("xp",0))>0 else ""])
+	if int(reward.get("opened",-1))>=0:
+		lines.append(say("New map: %s","Neue Karte: %s") % map_name(int(reward.opened)))
+	if won and int(reward.get("stars",0))<3:
+		lines.append(say("3 stars: lose at most 2 lives.","3 Sterne: höchstens 2 Leben verlieren."))
+	if message!="":
+		lines.append(message)
+	result_text.text = "\n".join(lines)
+	var next_map := map_pick+1
+	next_button.visible = won and not run.endless and next_map<Rules.MAPS.size() and next_map<int(state.open)
+	next_button.text = say("NEXT MAP: %s »","NÄCHSTE KARTE: %s »") % map_name(next_map) if next_map<Rules.MAPS.size() else ""
+	retry_button.text = say("PLAY %s AGAIN","%s NOCHMAL") % map_name(map_pick) if run.endless or won else say("TRY AGAIN","NOCHMAL VERSUCHEN")
+	Art.action(retry_button,Color("#34506e") if next_button.visible else Color("#3fd174"))
+	endless_toggle.button_pressed = run.endless
+	endless_button.visible = int(state.stars[map_pick])>0 and not run.endless
+	endless_button.text = say("ENDLESS ON %s","ENDLOS AUF %s") % map_name(map_pick)
+	menu_button.text = say("MAP CHOICE","KARTENWAHL")
+	_place_panels()
+	call_deferred("_place_panels")
+
+func _next_map() -> void:
+	map_pick = mini(map_pick+1,int(state.open)-1)
+	endless_toggle.button_pressed = false
+	_begin(false)
+
+func _leave() -> void:
+	if run.running:
+		# Leaving mid-round ends it like a loss: waves already cleared still pay their small reward.
+		run.running = false
+		run.lost = true
+		announced = true
+		round_ended.emit()
+	set_process(false)
+	hide()
+	closed.emit()
+
+# ---------------------------------------------------------------- drawing
+
+# Small picture of the chosen map: floor, road, build spots and the core, plus its boss.
+func _draw_preview() -> void:
+	var area := map_preview.size
+	var map: Dictionary = Rules.MAPS[map_pick]
+	var fit := minf(area.x/Rules.FIELD.x,area.y/Rules.FIELD.y)
+	var board := Rules.FIELD*fit
+	var at := Vector2((area.x-board.x)*0.5,0)
+	map_preview.draw_set_transform(at,0.0,Vector2.ONE*fit)
+	map_preview.draw_texture_rect(FLOORS[map_pick],Rect2(Vector2.ZERO,Rules.FIELD),true,Color(0.7,0.75,0.82))
+	var points := PackedVector2Array(map.path)
+	map_preview.draw_polyline(points,ROAD_COLORS[map_pick].darkened(0.35),96.0)
+	map_preview.draw_polyline(points,ROAD_COLORS[map_pick],80.0)
+	for spot in map.spots:
+		map_preview.draw_arc(spot,Rules.SPOT_RADIUS,0,TAU,24,Color("#e6bc69"),8.0)
+	var core: Vector2 = map.path[map.path.size()-1]
+	map_preview.draw_circle(core,Rules.CORE_RADIUS,Color("#5fd4ff"))
+	map_preview.draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+	var boss := AtlasSkin.art(BOSS_ART[map_pick])
+	if boss!=null:
+		var extent := minf(area.y*0.8,(area.x-board.x)*0.5-8.0)
+		if extent>40.0:
+			var tex_size := boss.get_size()
+			var draw_size := tex_size*(extent/maxf(tex_size.x,tex_size.y))
+			map_preview.draw_texture_rect(boss,Rect2(Vector2(at.x+board.x+8.0,(area.y-draw_size.y)*0.5),draw_size),false)
+			var enemy := AtlasSkin.art(ENEMY_ART[map_pick%ENEMY_ART.size()])
+			if enemy!=null:
+				var small := enemy.get_size()*(extent*0.7/maxf(enemy.get_size().x,enemy.get_size().y))
+				map_preview.draw_texture_rect(enemy,Rect2(Vector2(at.x-8.0-small.x,(area.y-small.y)*0.5),small),false)
+
+func _sprite(name: String, at: Vector2, extent: float, tint: Color = Color.WHITE, flip: bool = false) -> bool:
+	var tex := AtlasSkin.art(name)
+	if tex==null:
+		return false
+	var tex_size := tex.get_size()
+	var ratio := extent/maxf(tex_size.x,tex_size.y)
+	var draw_size := tex_size*ratio
+	var rect := Rect2(at-draw_size*0.5,draw_size)
+	if flip:
+		rect = Rect2(at+Vector2(draw_size.x*0.5,-draw_size.y*0.5),Vector2(-draw_size.x,draw_size.y))
+	field.draw_texture_rect(tex,rect,false,tint)
+	return true
+
+func _bar(at: Vector2, width: float, fraction: float, color: Color) -> void:
+	field.draw_rect(Rect2(at-Vector2(width*0.5,0),Vector2(width,7)),Color(0,0,0,0.65))
+	field.draw_rect(Rect2(at-Vector2(width*0.5-1,-1),Vector2((width-2)*clampf(fraction,0,1),5)),color)
+
+func _rotated_box(center: Vector2, angle: float, length: float, width: float, color: Color) -> void:
+	var forward := Vector2.from_angle(angle)
+	var side := forward.orthogonal()*width*0.5
+	var tail := center
+	var tip := center+forward*length
+	field.draw_colored_polygon(PackedVector2Array([tail+side,tip+side,tip-side,tail-side]),color)
+
+func _draw_field() -> void:
+	if run.path.is_empty():
+		return
+	var area := field.size
+	view_scale = minf(area.x/Rules.FIELD.x,area.y/Rules.FIELD.y)
+	view_origin = (area-Rules.FIELD*view_scale)*0.5
+	var offset := view_origin
+	if shake>0.0 and not reduced:
+		offset += Vector2(sin(clock*83.0),cos(clock*71.0))*shake
+	field.draw_rect(Rect2(Vector2.ZERO,area),Color("#0b1420"))
+	field.draw_set_transform(offset,0.0,Vector2.ONE*view_scale)
+	var board := Rect2(Vector2.ZERO,Rules.FIELD)
+	field.draw_texture_rect(FLOORS[run.map_index],board,true,Color(0.78,0.82,0.88))
+	for prop in props:
+		_sprite(str(prop.name),prop.p,float(prop.s),Color(0.82,0.86,0.92))
+	_draw_road()
+	_draw_core()
+	_draw_spots()
+	_draw_towers()
+	_draw_enemies()
+	for shell in run.shells:
+		var at: Vector2 = shell.p
+		field.draw_circle(at,9.0,Color("#ffcf6b"))
+		field.draw_circle(at,5.0,Color("#fff4cf"))
+	_draw_fx()
+	field.draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+	if flash>0.0 and not reduced:
+		field.draw_rect(Rect2(Vector2.ZERO,area),Color(1.0,0.15,0.1,0.22*flash))
+	if banner_time>0.0:
+		var font := ThemeDB.fallback_font
+		var alpha := clampf(banner_time/0.4,0.0,1.0)
+		var font_size := int(clampf(area.x/14.0,22.0,40.0))
+		var y := area.y*0.36
+		field.draw_rect(Rect2(0,y-font_size*1.1,area.x,font_size*1.6),Color(0,0,0,0.45*alpha))
+		field.draw_string_outline(font,Vector2(0,y),banner,HORIZONTAL_ALIGNMENT_CENTER,area.x,font_size,6,Color(0,0,0,alpha))
+		field.draw_string(font,Vector2(0,y),banner,HORIZONTAL_ALIGNMENT_CENTER,area.x,font_size,Color(banner_color,alpha))
+
+func _draw_road() -> void:
+	var points := PackedVector2Array(run.path)
+	var road: Color = ROAD_COLORS[run.map_index]
+	field.draw_polyline(points,Color(0,0,0,0.35),104.0,true)
+	field.draw_polyline(points,road.darkened(0.35),94.0,true)
+	field.draw_polyline(points,road,80.0,true)
+	for point in run.path:
+		field.draw_circle(point,40.0,road)
+	# Moving arrows show the direction the enemies take.
+	var spacing := 110.0
+	var shift := fmod(clock*(0.0 if reduced else 55.0),spacing)
+	var distance := shift
+	while distance<run.total_length-40.0:
+		var at := run.point_at(distance)
+		var forward := run.direction_at(distance)
+		var side := forward.orthogonal()
+		field.draw_polyline(PackedVector2Array([at-forward*10+side*14,at+forward*8,at-forward*10-side*14]),Color(1,1,1,0.18),5.0,true)
+		distance += spacing
+
+func _draw_core() -> void:
+	var core := run.core_position()
+	var fraction := float(run.lives)/float(Rules.START_LIVES)
+	var color := Color("#5fd4ff") if fraction>0.5 else Color("#ffb34d") if fraction>0.25 else Color("#ff5e4d")
+	var pulse := 1.0+0.06*sin(clock*4.0)
+	field.draw_circle(core,Rules.CORE_RADIUS*1.9*pulse,Color(color,0.10))
+	field.draw_circle(core,Rules.CORE_RADIUS*1.35,Color(color,0.16))
+	if not _sprite("reactor_core",core,Rules.CORE_RADIUS*2.3):
+		field.draw_circle(core,Rules.CORE_RADIUS,color.darkened(0.3))
+	field.draw_arc(core,Rules.CORE_RADIUS+14.0,-PI*0.5,-PI*0.5+TAU*fraction,48,color,7.0,true)
+
+func _draw_spots() -> void:
+	for i in range(run.towers.size()):
+		var tower: Dictionary = run.towers[i]
+		var at: Vector2 = tower.p
+		var chosen := i==selected
+		if int(tower.type)>=0:
+			if chosen:
+				var reach := run.tower_range(tower)
+				field.draw_circle(at,reach,Color(TOWER_COLORS[int(tower.type)],0.10))
+				field.draw_arc(at,reach,0,TAU,72,Color(TOWER_COLORS[int(tower.type)],0.7),3.0,true)
+			continue
+		var affordable := run.money>=Rules.build_cost(Rules.CANNON)
+		var edge := Color("#ffd24d") if chosen else Color("#e6bc69") if affordable and run.running else Color("#7d8fa8")
+		field.draw_circle(at,Rules.SPOT_RADIUS,Color(0.05,0.08,0.12,0.72))
+		field.draw_arc(at,Rules.SPOT_RADIUS,0,TAU,40,edge,4.0 if chosen else 3.0,true)
+		field.draw_line(at-Vector2(12,0),at+Vector2(12,0),edge,4.0)
+		field.draw_line(at-Vector2(0,12),at+Vector2(0,12),edge,4.0)
+		if chosen:
+			field.draw_arc(at,Rules.SPOT_RADIUS+8.0+3.0*sin(clock*6.0),0,TAU,40,Color(edge,0.6),3.0,true)
+
+func _draw_towers() -> void:
+	for i in range(run.towers.size()):
+		var tower: Dictionary = run.towers[i]
+		var type := int(tower.type)
+		if type<0:
+			continue
+		var at: Vector2 = tower.p
+		var level := int(tower.level)
+		var color: Color = TOWER_COLORS[type]
+		var aim := float(tower.aim)
+		# Base plate with a level-coloured rim.
+		field.draw_circle(at+Vector2(4,6),34.0,Color(0,0,0,0.35))
+		field.draw_circle(at,34.0,Color("#1c2735"))
+		field.draw_arc(at,34.0,0,TAU,40,color.darkened(0.2),4.0,true)
+		field.draw_circle(at,24.0+2.0*float(level),color.darkened(0.55))
+		match type:
+			Rules.CANNON:
+				for barrel in range(1 if level<3 else 2):
+					var side := Vector2.from_angle(aim).orthogonal()*(0.0 if level<3 else (-7.0 if barrel==0 else 7.0))
+					_rotated_box(at+side,aim,30.0+4.0*float(level),10.0+2.0*float(level),Color("#2a2f36"))
+					_rotated_box(at+side+Vector2.from_angle(aim)*20.0,aim,14.0+4.0*float(level),6.0+2.0*float(level),color)
+				field.draw_circle(at,15.0+float(level)*2.0,color)
+			Rules.TESLA:
+				field.draw_circle(at,14.0+2.0*float(level),Color("#cfe2ff"))
+				for k in range(2+level):
+					var angle := clock*(2.0 if not reduced else 0.0)+TAU*float(k)/float(2+level)
+					field.draw_circle(at+Vector2.from_angle(angle)*20.0,4.0,color)
+				field.draw_arc(at,20.0,0,TAU,24,Color(color,0.6+0.4*sin(clock*9.0)),2.0,true)
+			Rules.FROST:
+				for k in range(6):
+					var angle := TAU*float(k)/6.0+clock*0.5
+					field.draw_line(at,at+Vector2.from_angle(angle)*(16.0+4.0*float(level)),color,4.0,true)
+				field.draw_circle(at,9.0+2.0*float(level),Color("#e8ffff"))
+			Rules.LASER:
+				_rotated_box(at,aim,34.0+4.0*float(level),8.0,Color("#2a2f36"))
+				_rotated_box(at+Vector2.from_angle(aim)*28.0,aim,8.0+4.0*float(level),5.0,color)
+				field.draw_circle(at,13.0+2.0*float(level),color.darkened(0.15))
+				field.draw_circle(at,6.0,Color("#ffd6e0"))
+		for pip in range(level):
+			var pip_at := at+Vector2(-12.0+12.0*float(pip),40.0)
+			field.draw_circle(pip_at,5.0,Color("#1c2735"))
+			field.draw_circle(pip_at,3.5,Color("#ffd24d"))
+		if type==Rules.LASER and int(tower.target)>=0:
+			var target := run._enemy_index(int(tower.target))
+			if target>=0:
+				var to: Vector2 = run.enemies[target].p
+				var heat := float(tower.heat)/2.0
+				var from := at+Vector2.from_angle(aim)*(34.0+4.0*float(level))
+				field.draw_line(from,to,Color(color,0.35),14.0+10.0*heat,true)
+				field.draw_line(from,to,color,5.0+4.0*heat,true)
+				field.draw_line(from,to,Color("#fff0f4"),2.0+1.5*heat,true)
+				field.draw_circle(to,8.0+8.0*heat,Color(color,0.6))
+
+func _draw_enemies() -> void:
+	for unit in run.enemies:
+		var type := int(unit.type)
+		var stats: Dictionary = Rules.ENEMIES[type]
+		var at: Vector2 = unit.p
+		var extent := float(stats.size)*2.4
+		var forward := run.direction_at(float(unit.d))
+		var bob := 0.0 if reduced else sin(clock*10.0+float(unit.id))*2.0
+		field.draw_circle(at+Vector2(0,extent*0.32),extent*0.32,Color(0,0,0,0.3))
+		var tint := Color.WHITE
+		if float(unit.slow)>0.0:
+			tint = Color("#9fe8ff")
+		if float(unit.hit)>0.0:
+			tint = Color(1.6,1.6,1.6)
+		var name: String = BOSS_ART[run.map_index] if type==Rules.BOSS else ENEMY_ART[type]
+		if not _sprite(name,at+Vector2(0,bob),extent,tint,forward.x<-0.1):
+			field.draw_circle(at,float(stats.size),Color("#d45b5b"))
+		if float(unit.slow)>0.0:
+			field.draw_arc(at,float(stats.size)+4.0,0,TAU,24,Color("#bff6ff",0.7),2.0,true)
+		if float(unit.hp)<float(unit.max) or type==Rules.BOSS:
+			var width := 90.0 if type==Rules.BOSS else 40.0
+			_bar(at-Vector2(0,extent*0.55+8.0),width,float(unit.hp)/float(unit.max),Color("#ff5e57") if type==Rules.BOSS else Color("#7dff8a"))
+
+func _draw_fx() -> void:
+	var font := ThemeDB.fallback_font
+	for effect in fx:
+		var t := float(effect.t)/float(effect.life)
+		match str(effect.kind):
+			"boom":
+				var at: Vector2 = effect.p
+				var radius := float(effect.r)
+				field.draw_circle(at,radius*(0.35+0.65*t),Color(1.0,0.62,0.2,0.45*(1.0-t)))
+				field.draw_arc(at,radius*(0.5+0.6*t),0,TAU,32,Color(1.0,0.9,0.6,1.0-t),4.0,true)
+				if not reduced and t<0.6:
+					_sprite("explosion_small",at,radius*1.6*(0.6+t),Color(1,1,1,1.0-t/0.6))
+			"tesla":
+				var links: Array = effect.links
+				var rng := RandomNumberGenerator.new()
+				rng.seed = int(effect.seed)
+				for k in range(links.size()-1):
+					var a: Vector2 = links[k]
+					var b: Vector2 = links[k+1]
+					var bolt := PackedVector2Array([a])
+					for s in range(1,6):
+						var mid := a.lerp(b,float(s)/6.0)+(b-a).orthogonal().normalized()*rng.randf_range(-14,14)
+						bolt.append(mid)
+					bolt.append(b)
+					field.draw_polyline(bolt,Color(0.5,0.7,1.0,0.5*(1.0-t)),9.0,true)
+					field.draw_polyline(bolt,Color(0.9,0.96,1.0,1.0-t),3.0,true)
+					field.draw_circle(b,10.0*(1.0-t),Color(0.8,0.9,1.0,0.8))
+			"frost":
+				var at: Vector2 = effect.p
+				field.draw_arc(at,float(effect.r)*(0.3+0.7*t),0,TAU,48,Color(0.7,0.97,1.0,0.8*(1.0-t)),5.0,true)
+				field.draw_circle(at,float(effect.r)*(0.3+0.7*t),Color(0.6,0.95,1.0,0.10*(1.0-t)))
+			"build":
+				var at: Vector2 = effect.p
+				field.draw_arc(at,30.0+40.0*t,0,TAU,40,Color(1.0,0.85,0.35,1.0-t),5.0,true)
+			"kill":
+				var at: Vector2 = effect.p
+				var big := bool(effect.big)
+				if big and not reduced:
+					field.draw_circle(at,200.0*t,Color(1.0,0.5,0.2,0.4*(1.0-t)))
+					_sprite("explosion_large",at,260.0*(0.5+t),Color(1,1,1,1.0-t))
+				else:
+					field.draw_circle(at,10.0+26.0*t,Color(1.0,0.8,0.4,0.35*(1.0-t)))
+				var text := "+%d" % int(effect.v)
+				var lift := at-Vector2(30,24+40.0*t)
+				var size_px := 30 if big else 20
+				field.draw_string_outline(font,lift,text,HORIZONTAL_ALIGNMENT_CENTER,60,size_px,5,Color(0,0,0,1.0-t))
+				field.draw_string(font,lift,text,HORIZONTAL_ALIGNMENT_CENTER,60,size_px,Color(1.0,0.85,0.3,1.0-t))

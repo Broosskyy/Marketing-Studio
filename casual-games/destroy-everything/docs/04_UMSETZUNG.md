@@ -509,3 +509,24 @@ Beim automatischen Durchspielen gefunden:
 - Neu freigeschaltete Modi erscheinen als kleine Bildkarten mit Namen (bis 4, dann „+n"); nur Menübereiche stehen noch als Textzeile („Minispiele" statt der langen Aufzählung). Freischalt-Fanfare spielt dabei.
 - Fehler behoben: Die Karte hat ihren Platzbedarf überschätzt (ausgeblendete Textzeilen melden eine veraltete Höhe von über 1000 px, der Belohnungs-Fließcontainer eine Zeile pro Chip), dadurch verschwand das Bild selbst auf großen Bildschirmen und es entstand eine Lücke. Jetzt wird die Höhe aus Schrift und Breite berechnet, die Chips stehen in einem Raster (max. 3 Spalten), und eine zweite Messung nach 0,12 s holt ausgeblendete Teile zurück. Auf 320×568 rücken zuerst Bild, Begründung, Textzeilen und zuletzt das Rekord-Abzeichen weg, nichts wird abgeschnitten.
 - 1229 Tests grün (2 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme; UI-Soak 16 Modi ohne Fehler.
+
+## Paket 68 – Arena-Stufen mit 1–3 Sternen
+- Jede der 5 Arenen hat 10 Stufen. Über der Karte: „« STUFE 3/10 • Gegner +36% ☆☆☆ »" (Sterne gezeichnet, kein Schrift-Symbol). Mit « » lässt sich jede bereits offene Stufe wählen; vorgewählt ist die neueste.
+- Jede Stufe macht die Gegner um 18 % stärker und gibt 12 % mehr Münzen (nur Arena-Läufe, nicht Expedition/Endlos).
+- Sterne: 1 = Sieg, 2 = Sieg + Auftrag erfüllt, 3 = zusätzlich mindestens 50 % LP übrig. Ein Sieg öffnet die nächste Stufe; die beste Wertung wird behalten.
+- Ergebnis: große Sterne springen nacheinander auf, darunter grün „STUFE 4 »" und neutral „STUFE 3 NOCHMAL" statt nur „Noch einmal".
+- Speicherstand: neues Feld `arena_levels` (pro Arena offene Stufe + Sternliste), beim Laden bereinigt; alte Spielstände beginnen bei Stufe 1, nichts geht verloren.
+- 1237 Tests grün (8 neu).
+
+## Paket 69 – Klassischer Tower Defense (Weg + Bauplätze)
+- Eigener Bildschirm, erreichbar über Minispiele („TOWER DEFENSE • 3 KARTEN • 15 WELLEN • ENDLOS") und direkt aus dem World-Eater-Modus Verteidigung („KLASSISCHER TOWER DEFENSE »", an der Stelle der Stufenzeile). Die bisherige freie Verteidigung bleibt unverändert.
+- Gegner laufen eine feste Straße zum Kern; Pfeile auf der Straße zeigen die Laufrichtung. 12 Bauplätze pro Karte, Tippen öffnet die Turmwahl:
+  - Kanone (Flächenschaden), Tesla (Blitz springt auf 3+ Gegner), Frost (verlangsamt alles in Reichweite), Laser (lange Reichweite, heizt sich am selben Ziel bis zum 3-fachen Schaden auf).
+  - Je 3 Stufen, Verkaufen gibt 70 % zurück.
+- Gegner: Läufer, Soldat, Panzer (Panzerung), Schwarm, Boss in Welle 5/10/15 (kostet 5 Leben). Besiegte Gegner bringen Geld, jede geschaffte Welle einen Bonus; die nächste Welle früher zu rufen gibt Zusatzgeld. Tempo 1x/2x/3x.
+- 3 Karten (Schrottplatz, Reaktor, Hafen; jede schwerer), die nächste öffnet nach einem Sieg. Sterne: 1 = Sieg, 2 = mindestens 10 Leben übrig, 3 = höchstens 2 Leben verloren. Nach einem Sieg ist ENDLOS auf dieser Karte offen (Rekord je Karte).
+- Effekte: Granaten mit Explosion, zuckende Blitzketten, Frostringe, glühende Laserstrahlen, „+Geld"-Zahlen, Welle/Boss-Banner, Bildschirmwackeln und roter Blitz bei Treffern am Kern; mit „Weniger Effekte" ruhiger.
+- Belohnung nur aus dem Spiel: Sieg 2500/4000/5500 Münzen + 800 je neuem Stern + 120 XP; Niederlage oder Abbruch zahlt nur die geschafften Wellen. Kein Kauf, keine Werbung.
+- Speicherstand: neues Feld `tower_defense` (offene Karten, Sterne, Endlos-Rekorde, Siege), beim Laden bereinigt.
+- Balance per Simulation geprüft: ohne Türme verloren in Welle 3; ein solider Aufbau gewinnt Karte 1 mit 3 Sternen, Karte 3 nur knapp.
+- 1258 Tests grün (21 neu); Layout + Sprache (DE/EN) 4 Größen 0 Probleme, die drei Tower-Defense-Seiten sind jetzt Teil der Layoutprüfung; UI-Soak 16 Modi ohne Fehler.

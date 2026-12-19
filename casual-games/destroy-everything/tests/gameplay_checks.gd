@@ -2240,6 +2240,129 @@ func _run() -> void:
 	for ru_child in rv.result_unlocks.get_children():
 		ru_child.free()
 	check(rv.result_unlocks.get_child_count()==0, "No new modes: no unlock row")
+	# Arena stages: stars, next stage, save cleaning, tougher stages pay more.
+	var AL = load("res://core/arena_levels.gd")
+	check(AL.stars_for(false,true,1.0)==0 and AL.stars_for(true,false,1.0)==1 and AL.stars_for(true,true,0.3)==2 and AL.stars_for(true,true,0.6)==3, "Stars: win 1, plus contract 2, plus half HP 3")
+	var al_levels: Dictionary = AL.defaults()
+	var al_first: Dictionary = AL.record(al_levels,0,1,2)
+	var al_again: Dictionary = AL.record(al_levels,0,1,1)
+	var al_lost: Dictionary = AL.record(al_levels,0,2,0)
+	check(int(al_first.opened)==2 and AL.open_stage(al_levels,0)==2 and AL.stars(al_levels,0,1)==2 and not bool(al_again.improved) and int(al_lost.opened)==0, "A win opens the next stage, best stars are kept, a loss opens nothing")
+	check(AL.clean({"0":{"open":99,"stars":[5,-2,"x",2]},"3":"bad"})["0"]["open"]==10 and AL.clean({"0":{"open":99,"stars":[5,-2,"x",2]}})["0"]["stars"]==[3,0,0,2] and AL.clean("junk")["4"]["open"]==1, "Stage data is clamped and cleaned on load")
+	check(AL.threat(1)==1.0 and AL.threat(10)>2.5 and AL.reward_factor(5)>1.4, "Higher stages: tougher enemies, bigger rewards")
+	var st_run = load("res://core/world_eater.gd").new()
+	st_run.start(5,0)
+	st_run.apply_stage(4)
+	var st_threat: float = st_run.threat
+	st_run.running = false
+	st_run.won = true
+	st_run.contract_done = true
+	st_run.hp = 80.0
+	var st_data: Dictionary = game.Store.defaults()
+	var st_reward: Dictionary = st_run.settle(st_data)
+	check(st_threat>1.5 and int(st_reward.stage.stars)==3 and int(st_reward.stage.stage)==4 and AL.stars(st_data.arena_levels,0,4)==3, "A stage run is tougher and records its stars in the save")
+	var sv2 = game.eater_view
+	sv2.set_arena_levels({"0":{"open":3,"stars":[3,2]}})
+	sv2.region_picker.select(0)
+	sv2._preview_region(0)
+	check(sv2.stage_pick==3 and sv2.stage_next.disabled and not sv2.stage_prev.disabled, "Picking an arena jumps to its newest open stage")
+	sv2._show_stage_result({"stars":2,"stage":2,"opened":0})
+	check(sv2.next_stage_button.visible and sv2.next_stage_button.text.contains("3") and sv2.result_stars.visible, "After a won stage: stars and a NEXT STAGE button")
+	sv2._show_stage_result({})
+	check(not sv2.next_stage_button.visible and not sv2.result_stars.visible, "Non-stage runs show no stars")
+	sv2.set_arena_levels({})
+	sv2._preview_region(0)
+	# Classic path tower defense.
+	var TDR = load("res://core/tower_defense.gd")
+	var ctd_layout_ok := true
+	for ctd_map in TDR.MAPS:
+		for ctd_spot in ctd_map.spots:
+			if TDR.distance_to_path(ctd_spot,ctd_map.path)<TDR.SPOT_RADIUS+40.0 or ctd_spot.x<0 or ctd_spot.y<0 or ctd_spot.x>TDR.FIELD.x or ctd_spot.y>TDR.FIELD.y:
+				ctd_layout_ok = false
+			for ctd_other in ctd_map.spots:
+				if ctd_other!=ctd_spot and Vector2(ctd_other).distance_to(ctd_spot)<2.0*TDR.SPOT_RADIUS:
+					ctd_layout_ok = false
+	check(ctd_layout_ok, "Tower defense build spots sit beside the road, inside the board, without overlap")
+	var ctd_run = TDR.new()
+	ctd_run.start(0)
+	check(ctd_run.money==TDR.START_MONEY and ctd_run.lives==TDR.START_LIVES and ctd_run.towers.size()==TDR.MAPS[0].spots.size() and ctd_run.total_length>2000.0, "A tower defense round starts with money, lives and empty build spots")
+	check(ctd_run.build(0,TDR.CANNON) and ctd_run.money==TDR.START_MONEY-TDR.build_cost(TDR.CANNON) and not ctd_run.build(0,TDR.TESLA), "Building a tower costs money and blocks the spot")
+	var ctd_before: int = ctd_run.money
+	check(ctd_run.upgrade(0) and int(ctd_run.towers[0].level)==2 and ctd_run.money<ctd_before, "Towers upgrade for money")
+	ctd_run.money = 0
+	check(not ctd_run.upgrade(0) and not ctd_run.build(1,TDR.CANNON), "No money: no building, no upgrade")
+	var ctd_sell: int = ctd_run.sell_value(0)
+	check(ctd_run.sell(0) and ctd_run.money==ctd_sell and int(ctd_run.towers[0].type)==-1 and ctd_sell<TDR.build_cost(TDR.CANNON)+int(TDR.TOWERS[0].cost[1]), "Selling refunds part of the spent money")
+	check(TDR.wave_units(5).has(TDR.BOSS) and TDR.wave_units(15).has(TDR.BOSS) and not TDR.wave_units(4).has(TDR.BOSS) and TDR.wave_units(6).has(TDR.SWARM) and TDR.wave_units(12).size()>TDR.wave_units(2).size(), "Waves grow, swarms and bosses arrive on fixed waves")
+	var ctd_idle = TDR.new()
+	ctd_idle.start(0)
+	ctd_idle.call_wave()
+	for ctd_i in range(60*240):
+		ctd_idle.step(1.0/60.0)
+		if not ctd_idle.running:
+			break
+	check(ctd_idle.lost and ctd_idle.lives==0 and not ctd_idle.won and ctd_idle.leaked>0, "Without towers the enemies reach the core and the round is lost")
+	var ctd_win = TDR.new()
+	ctd_win.start(0)
+	ctd_win.call_wave()
+	var ctd_plan := [0,0,0,0,0,0,0,0,0,0,0,0]
+	var ctd_built := 0
+	for ctd_i in range(60*1200):
+		if ctd_built<ctd_plan.size():
+			if ctd_win.build(ctd_built,ctd_plan[ctd_built]):
+				ctd_built += 1
+		else:
+			for ctd_k in range(ctd_win.towers.size()):
+				if ctd_win.upgrade(ctd_k):
+					break
+		ctd_win.step(1.0/60.0)
+		ctd_win.take_events()
+		if not ctd_win.running:
+			break
+	check(ctd_win.won and ctd_win.wave==TDR.WAVES and ctd_win.stars()>=2 and ctd_win.kills>200, "A solid tower plan beats all 15 waves of the first map")
+	var ctd_kinds := {}
+	var ctd_tesla = TDR.new()
+	ctd_tesla.start(0)
+	ctd_tesla.money = 9999
+	for ctd_k in range(4):
+		ctd_tesla.build(ctd_k,[TDR.FROST,TDR.TESLA,TDR.CANNON,TDR.LASER][ctd_k])
+	ctd_tesla.call_wave()
+	for ctd_i in range(60*90):
+		if ctd_tesla.wave<4:
+			ctd_tesla.call_wave()
+		ctd_tesla.step(1.0/60.0)
+		for ctd_e in ctd_tesla.take_events():
+			ctd_kinds[ctd_e.kind] = true
+	check(ctd_kinds.has("tesla") and ctd_kinds.has("frost") and ctd_kinds.has("cannon") and ctd_kinds.has("kill") and ctd_kinds.has("cleared"), "All tower types fire and waves clear with a bonus")
+	var ctd_data := {"coins":0,"hero":load("res://core/hero_progress.gd").defaults(),"destroyer_pass":load("res://core/destroyer_pass.gd").defaults()}
+	var ctd_reward: Dictionary = ctd_win.settle(ctd_data)
+	check(int(ctd_reward.coins)>=2500 and int(ctd_data.tower_defense.open)==2 and int(ctd_data.tower_defense.stars[0])==ctd_win.stars() and int(ctd_reward.opened)==1 and int(ctd_data.coins)==int(ctd_reward.coins), "Winning pays coins, saves the stars and opens the next map")
+	check(ctd_win.settle(ctd_data).is_empty(), "A round pays only once")
+	var ctd_clean: Dictionary = TDR.clean({"open":99,"stars":[7,-2,"x"],"endless":[5],"wins":-4})
+	check(int(ctd_clean.open)==3 and ctd_clean.stars==[3,0,0] and ctd_clean.endless==[5,0,0] and int(ctd_clean.wins)==0 and TDR.clean(null)==TDR.defaults(), "Tower defense save data is cleaned on load")
+	var ctd_end = TDR.new()
+	ctd_end.start(0,true)
+	ctd_end.wave = 16
+	check(ctd_end.can_call_wave() and TDR.hp_scale(20,0)>TDR.hp_scale(15,0)*1.5, "Endless keeps sending stronger waves after wave 15")
+	var tdv = game.td_view
+	game._open_tower_defense()
+	check(tdv.visible and tdv.start_panel.visible and not tdv.map_buttons[0].disabled and tdv.map_buttons[1].disabled == (int(game.data.tower_defense.open)<2), "The tower defense screen opens on the map choice; later maps stay locked")
+	tdv._start()
+	check(tdv.run.running and tdv.play_column.visible and not tdv.start_panel.visible, "Starting a map shows the board")
+	tdv.tap_world(tdv.run.towers[2].p)
+	check(tdv.selected==2 and tdv.build_grid.visible, "Tapping a build spot opens the tower choice")
+	tdv._build(1)
+	check(int(tdv.run.towers[2].type)==1 and tdv.tower_row.visible and tdv.sell_button.text.contains("+"), "Building from the bar places the tower and shows upgrade/sell")
+	var ctd_coins_before: int = int(game.data.coins)
+	tdv._leave()
+	check(not tdv.visible and not tdv.run.running and int(game.data.coins)>=ctd_coins_before and game.menu_layer.visible, "Leaving mid-round settles safely and returns to the menu")
+	game.eater_view.show()
+	game.eater_view.region_picker.select(13)
+	game.eater_view._preview_region(13)
+	check(game.eater_view.classic_td_button.visible, "World Eater Defense links to the classic tower defense")
+	game.eater_view._preview_region(0)
+	check(not game.eater_view.classic_td_button.visible, "Other modes hide the classic tower defense link")
+	game.eater_view.hide()
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
@@ -2988,7 +3111,7 @@ func _run() -> void:
 	game.Store.daily_sync(game.data,game._day())
 	game.data.daily_counts[0]=30
 	game._refresh_menu_summary()
-	check(game.menu_modes.get_child_count()==4 and game.menu_mode_buttons.size()==4 and game.menu_art.size()==4,"four illustrated mode cards")
+	check(game.menu_modes.get_child_count()==5 and game.menu_mode_buttons.size()==5 and game.menu_art.size()==5,"five illustrated mode cards")
 	check(game.menu_mode_stats[1].text.contains("12") and game.menu_mode_stats[2].text.contains("7") and game.menu_mode_stats[3].text.contains("4"),"mode cards reflect independent records")
 	check(game.menu_resource_labels[1].text=="15" and game.menu_navigation_buttons[3].text.ends_with("3") and game.reward_button.text.ends_with("4") and game.next_goal_button.text.contains("4"),"wallet, reward notifications and next goal")
 	game.size = Vector2(640,900)

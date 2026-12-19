@@ -23,11 +23,14 @@ var badge_art: Array[Texture2D] = []
 var final_art: Array[Texture2D] = []
 const AmbientArt = preload("res://ui/ambient_art.gd")
 const RushView = preload("res://ui/destroyer_rush_view.gd")
+const TowerDefenseView = preload("res://ui/tower_defense_view.gd")
 const EaterView = preload("res://ui/world_eater_view.gd")
 const OnlineView = preload("res://ui/online_view.gd")
 var online_view: Control
 var eater_view: Control
 var rush_view: Control
+var td_view: Control
+var td_return_playing := false
 var rush_return_playing := false
 var weak_target := -1
 var legacy_world_stage := -1
@@ -974,7 +977,7 @@ func _select_weak_target() -> void:
 
 
 func _manual_input(i: int) -> void:
-	if playing and not _dialog_open() and not rush_view.visible:
+	if playing and not _dialog_open() and not rush_view.visible and not (is_instance_valid(td_view) and td_view.visible):
 		_hit(i, false)
 
 

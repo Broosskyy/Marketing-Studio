@@ -13,7 +13,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_run","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","workshop","shop","shop_forge","shop_preview","hero","hero_chests","hero_inventory","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic"]
+const SCREENS := ["menu","eater","eater_run","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","workshop","shop","shop_forge","shop_preview","hero","hero_chests","hero_inventory","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_result"]
 
 var lang_mode := false
 var english_words: Dictionary = {}
@@ -49,7 +49,7 @@ func _collect_english_words():
 		if not de_words.has(w):
 			english_words[w] = true
 	# Names that stay English on purpose.
-	for keep in ["world","eater","destroy","everything","destroyer","rush","online","boss","bosse","standard","phantom","frost","magma","combo","shop","level","prestige","pass","classic","english","deutsch","beta","expert","hardcore","kits","start","dungeon","elite","event"]:
+	for keep in ["world","eater","destroy","everything","destroyer","rush","online","boss","bosse","standard","phantom","frost","magma","combo","shop","level","prestige","pass","classic","english","deutsch","beta","expert","hardcore","kits","start","dungeon","elite","event","tower","defense","laser","tesla"]:
 		english_words.erase(keep)
 
 # Reverse check for English screens: words only found in German translations.
@@ -101,6 +101,8 @@ func _close_all():
 		game.eater_view.hide()
 	if game.rush_view.visible:
 		game.rush_view._leave()
+	if game.td_view.visible:
+		game.td_view._leave()
 	if not game.menu_layer.visible:
 		game._show_menu()
 
@@ -236,6 +238,20 @@ func _open(screen: String):
 			game.rush_view._start()
 		"daily_rush": game._open_daily_rush()
 		"classic": game._start_play()
+		"tower_defense": game._open_tower_defense()
+		"tower_defense_run":
+			game._open_tower_defense()
+			game.td_view._start()
+			game.td_view.run.build(0,0)
+			game.td_view.tap_world(game.td_view.run.towers[1].p)
+		"tower_defense_result":
+			game._open_tower_defense()
+			game.td_view._start()
+			game.td_view.run.running = false
+			game.td_view.run.won = true
+			game.td_view.run.wave = 15
+			game.td_view.announced = true
+			game.td_view.report({"coins":3300,"xp":120,"stars":3,"opened":1},{"open":2,"stars":[3,0,0],"endless":[0,0,0],"wins":1})
 
 func _inside_scroll(node: Node) -> bool:
 	var p := node.get_parent()

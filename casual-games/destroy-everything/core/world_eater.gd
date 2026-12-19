@@ -4,6 +4,7 @@ extends RefCounted
 const Hero = preload("res://core/hero_progress.gd")
 const Career = preload("res://core/eater_career.gd")
 const Pass = preload("res://core/destroyer_pass.gd")
+const ArenaLevels = preload("res://core/arena_levels.gd")
 const MAP = Vector2(1800, 1300)
 const HARBOR_MAP = Vector2(2400,1700)
 const FROST_MAP = Vector2(2200,1600)
@@ -123,6 +124,8 @@ var endless_daily := false
 var daily_day := 0
 var pending_scale := 1.0
 var threat := 1.0
+# Arena stage (1..10) for a plain arena run; 0 = not a stage run (expeditions, modes).
+var arena_stage := 0
 # Boss Hunt is the endgame gauntlet: each later boss is tougher (balance bot, docs/07_BALANCE.md).
 const HUNT_THREAT := [1.0,1.3,1.6,1.9,2.2]
 var loadout := 0
@@ -303,6 +306,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	endless_daily = false
 	endless_depth = 0
 	threat = 1.0
+	arena_stage = 0
 	loadout = 0
 	loadout_applied = false
 	revive_available = true
@@ -2265,6 +2269,12 @@ func settle(data: Dictionary) -> Dictionary:
 	var chest := won or (expedition and extracted) or (endless and expedition_clears>0)
 	var progress := _reward_progress()
 	var coins := coin_payout()
+	var stage_result := {}
+	if arena_stage>0 and not expedition and not endless:
+		coins = roundi(float(coins)*ArenaLevels.reward_factor(arena_stage))
+		data.arena_levels = ArenaLevels.clean(data.get("arena_levels",{}))
+		stage_result = ArenaLevels.record(data.arena_levels,region,arena_stage,ArenaLevels.stars_for(won,contract_done,hp/100.0))
+		stage_result["stage"] = arena_stage
 	var xp_cap := roundi(lerpf(350.0,1500.0 if extended else 900.0 if expedition else 350.0,progress))
 	var xp := mini(xp_cap,mass*3+(500 if extended and won else 300 if expedition and won else 100 if won else 0))
 	if expert:
@@ -2295,7 +2305,12 @@ func settle(data: Dictionary) -> Dictionary:
 	if not expedition:
 		mastery = Career.record_region(data.eater_career,region,{"won":won,"expert":expert,"danger":danger,"score":score,"elites":elite_kills,"stations":stations_captured})
 	data.coins = mini(1000000000000,int(data.coins)+int(mastery.coins))
-	return {"coins":int(data.coins)-before_coins,"xp":xp,"chest":chest,"bonus_chest":bonus_chest,"expedition":expedition,"clears":expedition_clears,"unlocks":unlocks,"medals":mastery.medals,"mastery_coins":mastery.coins,"crystals":crystals,"scrap":scrap,"cores":cores,"destroyed":expedition_destroyed+destroyed}
+	return {"coins":int(data.coins)-before_coins,"xp":xp,"chest":chest,"bonus_chest":bonus_chest,"expedition":expedition,"clears":expedition_clears,"unlocks":unlocks,"medals":mastery.medals,"mastery_coins":mastery.coins,"crystals":crystals,"scrap":scrap,"cores":cores,"destroyed":expedition_destroyed+destroyed,"stage":stage_result}
+
+# Stage runs: tougher enemies and boss (threat), set right after start().
+func apply_stage(stage: int) -> void:
+	arena_stage = clampi(stage,1,ArenaLevels.MAX_STAGE)
+	threat = ArenaLevels.threat(arena_stage)
 
 # Hero XP for the kit played: growth plus a bonus per boss.
 func hero_xp() -> int:

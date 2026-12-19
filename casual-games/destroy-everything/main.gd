@@ -371,6 +371,7 @@ func _ready() -> void:
 	_refresh()
 	_build_menu()
 	_build_rush()
+	_build_tower_defense()
 	_build_eater()
 	online_view=OnlineView.new()
 	add_child(online_view)
@@ -502,6 +503,7 @@ func _build_menu() -> void:
 	_add_mode_card("CLASSIC","SMASH • UPGRADE • PRESTIGE",weapon_icons[2],Color("#65bdf4"),_start_play)
 	_add_mode_card("DESTROYER RUSH","45 SECONDS • 3 WAVES",generated_objects[3],Color("#f0a755"),_open_rush)
 	_add_mode_card("BOSS RUSH","60 SECONDS • 3 BOSSES",AtlasSkin.art("colossus",boss_icons[0]),Color("#de8075"),_open_boss_rush)
+	_add_mode_card("TOWER DEFENSE","3 MAPS • 15 WAVES • ENDLESS",AtlasSkin.art("beam_emitter",generated_objects[3]),Color("#6fb6ff"),_open_tower_defense)
 	daily_rush_button = _button("DAILY CHALLENGES",_open_daily_challenges)
 	daily_rush_button.custom_minimum_size.y=60
 	Art.action(daily_rush_button,Color("#bd91ed"))
@@ -659,7 +661,7 @@ func _refresh_menu_summary() -> void:
 		menu_showcase.setup(bool(data.effects),arenas_open)
 	if is_instance_valid(version_label):
 		version_label.text = "V%s  •  %s  •  %s" % [BuildInfo.VERSION,tr(BuildInfo.CHANNEL),tr("No purchases")]
-	if menu_mode_stats.size()!=4 or menu_resource_labels.size()!=4:
+	if menu_mode_stats.size()!=5 or menu_resource_labels.size()!=4:
 		return
 	menu_record.text = tr("Hero Lv %d • Pass %d/30") % [Hero.level(data.hero),Pass.unlocked(data.destroyer_pass)]
 	menu_record.visible = Unlocks.feature_unlocked(data,"hero")
@@ -674,6 +676,8 @@ func _refresh_menu_summary() -> void:
 	menu_mode_stats[1].text = tr("Stage %d • Prestige %d") % [data.stage,data.prestige]
 	menu_mode_stats[2].text = tr("%d wins • Best %s") % [data.rush_wins,_short_number(int(data.rush_best))]
 	menu_mode_stats[3].text = tr("%d wins • Best %s") % [data.boss_rush_wins,_short_number(int(data.boss_rush_best))]
+	var td_state: Dictionary = data.get("tower_defense",{})
+	menu_mode_stats[4].text = tr("%d/9 stars • %d wins") % [TowerDefenseView.Rules.total_stars(td_state),int(td_state.get("wins",0))]
 	var available := 0
 	var today := _day()
 	daily_rush_button.text = tr("DAILY CHALLENGES") + " • " + (tr("%d open") % _daily_challenges_open(today) if _daily_challenges_open(today)>0 else tr("Practice"))
@@ -890,6 +894,8 @@ func _notification(what: int) -> void:
 			return
 		if is_instance_valid(rush_view) and rush_view.visible:
 			rush_view._leave()
+		elif is_instance_valid(td_view) and td_view.visible:
+			td_view._leave()
 		elif is_instance_valid(online_view) and online_view.visible:
 			online_view.hide()
 			_show_menu()

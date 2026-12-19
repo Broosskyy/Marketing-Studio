@@ -24,6 +24,7 @@ func _build_eater() -> void:
 	eater_view.workshop_requested.connect(_open_workshop)
 	eater_view.double_requested.connect(_grant_eater_double)
 	eater_view.tips_changed.connect(_store_tips)
+	eater_view.classic_td_requested.connect(_open_tower_defense_from_eater)
 	eater_view.hide()
 
 
@@ -45,6 +46,7 @@ func _open_eater() -> void:
 	eater_view.sound_on = sound_enabled
 	eater_view.haptics = bool(data.get("vibration",true))
 	eater_view.expedition_best = int(data.eater_expedition_best)
+	eater_view.set_arena_levels(data.get("arena_levels",{}))
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
 	eater_view.grand_best = int(data.eater_grand_best)
 	eater_view.grand_wins = int(data.eater_grand_wins)
@@ -126,10 +128,14 @@ func _settle_eater() -> void:
 		if unlocked_names.size()>3:
 			new_line += " " + tr("+%d more") % (unlocked_names.size()-3)
 		message += "\n" + tr("NEW: %s") % new_line
+	var stage_info: Dictionary = reward.get("stage",{})
+	if int(stage_info.get("opened",0))>0:
+		message += "\n" + tr("Stage %d unlocked!") % int(stage_info.opened)
 	if reward.has("weekly_tiers"):
 		for tier in reward.weekly_tiers:
 			message += "\n" + tr("Weekly boss reward %d/3 unlocked!") % (int(tier)+1)
 	eater_view.expedition_best = int(data.eater_expedition_best)
+	eater_view.set_arena_levels(data.get("arena_levels",{}))
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
 	eater_view.grand_best = int(data.eater_grand_best)
 	eater_view.grand_wins = int(data.eater_grand_wins)
@@ -349,3 +355,58 @@ func _settle_rush() -> void:
 func _store_tips(mask: int) -> void:
 	data.tips_seen = mask
 	dirty = true
+
+
+func _build_tower_defense() -> void:
+	td_view = TowerDefenseView.new()
+	add_child(td_view)
+	td_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	td_view.closed.connect(_close_tower_defense)
+	td_view.round_ended.connect(_settle_tower_defense)
+	td_view.hide()
+
+
+func _open_tower_defense() -> void:
+	if is_instance_valid(minigames_dialog):
+		minigames_dialog.hide()
+	td_return_playing = playing
+	if started_once:
+		_save()
+	playing = false
+	root_column.hide()
+	menu_layer.hide()
+	td_view.sound_on = sound_enabled
+	td_view.haptics = bool(data.get("vibration",true))
+	td_view.enter(data.get("tower_defense",{}),not data.effects,str(data.get("language","en"))=="de")
+
+
+func _close_tower_defense() -> void:
+	if td_return_playing:
+		root_column.show()
+		playing = true
+		_refresh()
+	else:
+		menu_layer.show()
+	menu_layer.scroll_vertical = 0
+	_refresh()
+
+
+func _settle_tower_defense() -> void:
+	var previous: Dictionary = data.duplicate(true)
+	var reward: Dictionary = td_view.run.settle(data)
+	if reward.is_empty():
+		return
+	if not Store.save_state(data):
+		data = previous
+		td_view.report({},data.get("tower_defense",{}),tr("Save failed. No reward granted."))
+		return
+	dirty = false
+	if int(reward.get("coins",0))>0:
+		_play_impact("claim")
+	td_view.report(reward,data.tower_defense)
+	_refresh()
+
+
+func _open_tower_defense_from_eater() -> void:
+	eater_view._leave()
+	_open_tower_defense()

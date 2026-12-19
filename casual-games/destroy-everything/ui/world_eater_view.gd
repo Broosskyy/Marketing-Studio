@@ -6,9 +6,12 @@ signal fullscreen_requested
 signal workshop_requested
 signal double_requested
 signal tips_changed(mask: int)
+signal classic_td_requested
 const Ads = preload("res://core/ads.gd")
 const Rules = preload("res://core/world_eater.gd")
 const Career = preload("res://core/eater_career.gd")
+const ArenaLevels = preload("res://core/arena_levels.gd")
+const StarRow = preload("res://ui/star_row.gd")
 const Art = preload("res://ui/arcade_art.gd")
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
 const Audio = preload("res://core/arcade_audio.gd")
@@ -162,6 +165,18 @@ var expert_toggle: CheckButton
 var danger_button: Button
 var danger_level := 0
 var career: Dictionary = Career.defaults()
+# Arena stages (core/arena_levels.gd): chosen before a run, stars after it.
+var arena_levels: Dictionary = ArenaLevels.defaults()
+var stage_pick := 1
+var stage_row: HBoxContainer
+var stage_label: Label
+var stage_stars: Control
+var stage_prev: Button
+var stage_next: Button
+var result_stars: Control
+var next_stage_button: Button
+var classic_td_button: Button
+var result_stage: Dictionary = {}
 var expedition_best := 0
 var expedition_wins := 0
 var grand_best := 0
@@ -315,6 +330,36 @@ func _ready() -> void:
 	loadout_picker.get_popup().add_theme_font_size_override("font_size",22)
 	loadout_picker.item_selected.connect(_preview_loadout)
 	selection_row.add_child(loadout_picker)
+	stage_row = HBoxContainer.new()
+	stage_row.add_theme_constant_override("separation",8)
+	stage_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(stage_row)
+	stage_prev = _button("«",Color("#34506e"))
+	stage_prev.custom_minimum_size = Vector2(64,52)
+	stage_prev.pressed.connect(_step_stage.bind(-1))
+	stage_row.add_child(stage_prev)
+	var stage_box := VBoxContainer.new()
+	stage_box.add_theme_constant_override("separation",0)
+	stage_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage_row.add_child(stage_box)
+	stage_label = _label("",20)
+	stage_box.add_child(stage_label)
+	stage_stars = StarRow.new(22.0)
+	stage_stars.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stage_box.add_child(stage_stars)
+	stage_next = _button("»",Color("#34506e"))
+	stage_next.custom_minimum_size = Vector2(64,52)
+	stage_next.pressed.connect(_step_stage.bind(1))
+	stage_row.add_child(stage_next)
+	region_picker.visibility_changed.connect(_refresh_stage_row)
+	# Defense here is the free-roam variant; the classic road-and-build-spot game has its own
+	# screen. The link takes the stage row's place (Defense has no stages).
+	classic_td_button = _button("",Color("#34506e"))
+	classic_td_button.custom_minimum_size.y = 44
+	classic_td_button.add_theme_font_size_override("font_size",16)
+	classic_td_button.pressed.connect(func() -> void: classic_td_requested.emit())
+	classic_td_button.hide()
+	col.add_child(classic_td_button)
 	kit_preview = PanelContainer.new()
 	kit_preview.add_theme_stylebox_override("panel",Art.panel(Color("#142337"),Color("#59778e"),12))
 	col.add_child(kit_preview)
@@ -489,6 +534,10 @@ func _ready() -> void:
 	result_headline.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	AtlasSkin.display(result_headline)
 	result_col.add_child(result_headline)
+	result_stars = StarRow.new(40.0)
+	result_stars.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	result_stars.hide()
+	result_col.add_child(result_stars)
 	result_reason = _label("",16)
 	result_reason.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	result_reason.add_theme_color_override("font_color",Color("#d5e2f2"))
@@ -559,6 +608,11 @@ func _ready() -> void:
 	overdrive_button.add_theme_font_size_override("font_size",20)
 	overdrive_button.pressed.connect(_overdrive)
 	actions.add_child(overdrive_button)
+	next_stage_button = _button("",Color("#7ad59f"))
+	next_stage_button.custom_minimum_size.y = 76
+	next_stage_button.pressed.connect(_play_next_stage)
+	next_stage_button.hide()
+	col.add_child(next_stage_button)
 	start_button = _button("START",Color("#7ad59f"))
 	start_button.custom_minimum_size.y = 76
 	start_button.pressed.connect(_start)
@@ -952,6 +1006,12 @@ func _preview_region(index: int) -> void:
 		return
 	_hide_result_card()
 	_refresh_expert()
+	_pick_newest_stage()
+	next_stage_button.hide()
+	classic_td_button.visible = index in [13,14]
+	_responsive_layout()
+	classic_td_button.text = say("CLASSIC TOWER DEFENSE »","KLASSISCHER TOWER DEFENSE »")
+	Art.action(start_button,Color("#7ad59f"))
 	duel_turn = 0
 	status.text = _mode_headline(index)
 	if index in [13,14]:
@@ -1316,6 +1376,7 @@ func _start() -> void:
 		run.start(duel_seed,_selected_region(duel_arena))
 	else:
 		run.start(int(Time.get_ticks_usec()),_selected_region(region_picker.selected))
+		run.apply_stage(stage_pick)
 	var setup_career: Dictionary = duel_career if region_picker.selected==DUEL_MODE else career
 	var setup_hero: Variant = duel_hero if region_picker.selected==DUEL_MODE else hero_state
 	if expert_toggle.button_pressed and not run.weekly_boss:
@@ -1337,6 +1398,10 @@ func _start() -> void:
 	loadout_picker.hide()
 	expert_toggle.hide()
 	danger_button.hide()
+	next_stage_button.hide()
+	classic_td_button.hide()
+	_responsive_layout()
+	Art.action(start_button,Color("#7ad59f"))
 	sound_delay = 0.0
 	result_sent = false
 	hitstop_left = 0.0
@@ -2015,6 +2080,8 @@ func _finish() -> void:
 		result_image.texture = beaten if beaten!=null else victory_art if run.won or run.extracted else defeat_art
 		for unlock in result_unlocks.get_children():
 			unlock.queue_free()
+		result_stars.hide()
+		result_stage = {}
 		result_headline.text = status.text
 		result_headline.add_theme_color_override("font_color",Color("#5ee38c") if run.won or run.extracted else Color("#ff7a7e"))
 		result_new_best = run.score>best and run.score>0
@@ -2093,6 +2160,7 @@ func report(text: String, record: int, victories: int, reward: Dictionary = {}) 
 			feedback.text = ""
 			_fill_result_chips(reward)
 			_fill_result_unlocks(reward.get("new_modes",[]))
+			_show_stage_result(reward.get("stage",{}))
 			# keep only extra lines (unlocks, medals); amounts are shown as chips
 			var extra: PackedStringArray = []
 			for line in text.split("\n"):
@@ -2198,6 +2266,67 @@ static func _grouped(value: int) -> String:
 		out = " "+digits.substr(digits.length()-3)+out
 		digits = digits.substr(0,digits.length()-3)
 	return ("-" if value<0 else "")+digits+out
+
+func _stage_region() -> int:
+	var index := region_picker.selected
+	return _selected_region(index) if index in [0,1,2,4,5] else -1
+
+func _refresh_stage_row() -> void:
+	if stage_row==null:
+		return
+	var region := _stage_region()
+	stage_row.visible = region_picker.visible and region>=0
+	if classic_td_button!=null:
+		var show_link := region_picker.visible and region_picker.selected in [13,14] and not run.running
+		if show_link!=classic_td_button.visible:
+			classic_td_button.visible = show_link
+			_responsive_layout()
+	if region<0:
+		return
+	var open := ArenaLevels.open_stage(arena_levels,region)
+	stage_pick = clampi(stage_pick,1,open)
+	stage_label.text = say("STAGE %d/%d","STUFE %d/%d") % [stage_pick,ArenaLevels.MAX_STAGE] + (say(" • enemies +%d%%"," • Gegner +%d%%") % roundi((ArenaLevels.threat(stage_pick)-1.0)*100.0) if stage_pick>1 else "")
+	stage_stars.set_stars(ArenaLevels.stars(arena_levels,region,stage_pick))
+	stage_prev.disabled = stage_pick<=1
+	stage_next.disabled = stage_pick>=open
+
+func _step_stage(delta: int) -> void:
+	stage_pick += delta
+	_refresh_stage_row()
+
+func set_arena_levels(levels: Dictionary) -> void:
+	arena_levels = ArenaLevels.clean(levels)
+	_refresh_stage_row()
+
+# Newest open stage when switching arenas: players usually want to push forward.
+func _pick_newest_stage() -> void:
+	var region := _stage_region()
+	if region>=0:
+		stage_pick = ArenaLevels.open_stage(arena_levels,region)
+	_refresh_stage_row()
+
+func _show_stage_result(stage_result: Dictionary) -> void:
+	result_stage = stage_result
+	if stage_result.is_empty():
+		result_stars.hide()
+		next_stage_button.hide()
+		return
+	result_stars.show()
+	result_stars.pop(int(stage_result.get("stars",0)),not reduced)
+	var stage := int(stage_result.get("stage",1))
+	var region := _stage_region()
+	var has_next := int(stage_result.get("stars",0))>0 and stage<ArenaLevels.MAX_STAGE and region>=0 and ArenaLevels.open_stage(arena_levels,region)>stage
+	next_stage_button.visible = has_next
+	next_stage_button.text = say("STAGE %d »","STUFE %d »") % (stage+1)
+	# With a next stage waiting, "play again" steps back to a neutral colour.
+	Art.action(start_button,Color("#34506e") if has_next else Color("#7ad59f"))
+	start_button.text = say("RETRY STAGE %d","STUFE %d NOCHMAL") % stage if has_next or int(stage_result.get("stars",0))<3 else say("PLAY AGAIN","NOCH EINMAL")
+	call_deferred("_fit_result_card")
+
+func _play_next_stage() -> void:
+	stage_pick += 1
+	_refresh_stage_row()
+	_start()
 
 func _fill_result_unlocks(modes: Array) -> void:
 	for unlock in result_unlocks.get_children():
@@ -3200,7 +3329,7 @@ func _responsive_layout() -> void:
 	stats.add_theme_font_size_override("font_size",15 if compact else 18)
 	contract_label.add_theme_font_size_override("font_size",15 if compact else 19)
 	feedback.add_theme_font_size_override("font_size",16 if compact else 19)
-	field.custom_minimum_size.y = 110 if compact else 170
+	field.custom_minimum_size.y = (110 if compact else 170)-(48 if classic_td_button!=null and classic_td_button.visible else 0)
 	kit_picture.custom_minimum_size = Vector2(48,48) if compact else Vector2(70,68)
 	kit_description.add_theme_font_size_override("font_size",14 if compact else 16)
 	for b in choice_buttons:
