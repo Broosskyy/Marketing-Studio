@@ -23,6 +23,8 @@ const GLITCH_TYRANT = preload("res://art/arena_v070/glitch_tyrant.svg")
 const TOWER_BASES = [preload("res://art/td_v080/base_cannon.svg"),preload("res://art/td_v080/base_tesla.svg"),preload("res://art/td_v080/base_frost.svg"),preload("res://art/td_v080/base_laser.svg")]
 const TOWER_HEADS = [preload("res://art/td_v080/head_cannon.svg"),preload("res://art/td_v080/head_tesla.svg"),preload("res://art/td_v080/head_frost.svg"),preload("res://art/td_v080/head_laser.svg")]
 const CANNON_MK3 = preload("res://art/td_v080/head_cannon_mk3.svg")
+const GATE_FRAME = preload("res://art/td_v080/gate_frame.svg")
+const GATE_CORE = preload("res://art/td_v080/gate_core.svg")
 const PROPS = [["crate","tire","barrel","dumpster","scrap"],["console","coolant","plasma_battery","hazard_barrel","cables"],["buoy","shipping_crate","bollard","fuel_tank","container_blue"],["coolant","containment","pillar","fuel_tank","container_blue"],["hazard_barrel","crusher","engine","explosive","container_red"],["console","plasma_battery","beam_emitter","container_red","cables"]]
 # Floor tint per world (the SVG floors are shared with World Eater).
 const FLOOR_TINT = [Color(0.78,0.82,0.88),Color(0.78,0.82,0.88),Color(0.78,0.82,0.88),Color(0.85,0.9,0.98),Color(0.8,0.72,0.7),Color(0.9,0.9,1.0)]
@@ -443,6 +445,11 @@ func _consume_events() -> void:
 		match str(event.kind):
 			"cannon":
 				_sound("turret",0.08)
+				for tower in run.towers:
+					if Vector2(tower.p)==at:
+						var level_size := 66.0*(1.0+0.12*float(int(tower.level)-1))
+						fx.append({"kind":"muzzle","p":at+Vector2.from_angle(float(tower.aim))*level_size*0.5,"a":float(tower.aim),"t":0.0,"life":0.12})
+						break
 			"boom":
 				fx.append({"kind":"boom","p":at,"r":float(event.v),"t":0.0,"life":0.42})
 				_sound("explosive",0.1)
@@ -840,6 +847,7 @@ func _draw_field() -> void:
 	for prop in props:
 		_sprite(str(prop.name),prop.p,float(prop.s),Color(0.82,0.86,0.92))
 	_draw_road()
+	_draw_gates()
 	_draw_core()
 	_draw_spots()
 	_draw_towers()
@@ -851,8 +859,13 @@ func _draw_field() -> void:
 	_draw_enemies()
 	for shell in run.shells:
 		var at: Vector2 = shell.p
-		field.draw_circle(at,9.0,Color("#ffcf6b"))
-		field.draw_circle(at,5.0,Color("#fff4cf"))
+		var heading := (Vector2(shell.last)-at).normalized()
+		if not reduced and heading!=Vector2.ZERO:
+			field.draw_line(at-heading*34.0,at,Color(1.0,0.6,0.2,0.35),10.0,true)
+			field.draw_line(at-heading*20.0,at,Color(1.0,0.85,0.5,0.7),5.0,true)
+		field.draw_circle(at,10.0,Color("#3a2a1a"))
+		field.draw_circle(at,8.0,Color("#ffcf6b"))
+		field.draw_circle(at+Vector2(-2,-2),3.5,Color("#fff4cf"))
 	_draw_fx()
 	if strike_armed:
 		var pulse := 0.5+0.5*sin(clock*8.0)
@@ -939,6 +952,19 @@ func _draw_road() -> void:
 			var arrow := Color(glow,0.45) if glow.a>0.0 else Color(1,1,1,0.18)
 			field.draw_polyline(PackedVector2Array([at-forward*10+side*14,at+forward*8,at-forward*10-side*14]),arrow,5.0,true)
 			distance += spacing
+
+# Spawn gates where the roads enter the board; the rift spins and flares while a wave pours out.
+func _draw_gates() -> void:
+	var busy := not run.queue.is_empty()
+	for r in range(run.routes.size()):
+		var at := run.point_at(100.0,r)
+		var swirl := 0.0 if reduced else clock*(2.4 if busy else 0.8)
+		var flare := (0.85+0.15*sin(clock*9.0)) if busy and not reduced else (1.0 if busy else 0.7)
+		field.draw_circle(at,70.0,Color(1.0,0.3,0.45,(0.22 if busy else 0.1)*flare))
+		field.draw_set_transform_matrix(board_xform*Transform2D(swirl,at))
+		field.draw_texture_rect(GATE_CORE,Rect2(Vector2(-46,-46),Vector2(92,92)),false,Color(1,1,1,flare))
+		field.draw_set_transform_matrix(board_xform)
+		field.draw_texture_rect(GATE_FRAME,Rect2(at-Vector2(56,56),Vector2(112,112)),false)
 
 func _draw_core() -> void:
 	var core := run.core_position()
@@ -1092,6 +1118,13 @@ func _draw_fx() -> void:
 			"build":
 				var at: Vector2 = effect.p
 				field.draw_arc(at,30.0+40.0*t,0,TAU,40,Color(1.0,0.85,0.35,1.0-t),5.0,true)
+			"muzzle":
+				var at: Vector2 = effect.p
+				var forward := Vector2.from_angle(float(effect.a))
+				var side := forward.orthogonal()
+				var reach := 30.0*(1.0-t)+10.0
+				field.draw_colored_polygon(PackedVector2Array([at+side*12.0,at+forward*reach,at-side*12.0]),Color(1.0,0.75,0.3,0.9*(1.0-t)))
+				field.draw_circle(at,12.0*(1.0-t)+4.0,Color(1.0,0.95,0.7,1.0-t))
 			"upgrade":
 				# Level up: a column of light, two rings and the new level rising above the tower.
 				var at: Vector2 = effect.p

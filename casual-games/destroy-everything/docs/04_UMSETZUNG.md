@@ -597,3 +597,8 @@ Beim automatischen Durchspielen gefunden:
 - World Eater: Fanfare bzw. Abschalt-Ton am natürlichen Rundenende (nicht beim Verlassen über das Menü). Gitter und Schlote warnen hörbar, wenn sie in der Nähe (unter 720 Einheiten) aktiv werden.
 - Messung aller neuen Töne: Spitzen 0,29–0,58, keine Übersteuerung, Lautstärke im Bereich der bestehenden Töne.
 - 1288 Tests grün (3 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund.
+
+## Paket 78 – Spawn-Tore, Mündungsfeuer, Leuchtspur
+- Neue Grafiken `art/td_v080/gate_frame.svg` (Ring mit Warnstreifen und vier Klammern) und `gate_core.svg` (Riss-Wirbel). An jedem Eingang steht ein Spawn-Tor, in der Neon-Stadt an beiden. Der Wirbel dreht sich und flackert stärker, solange eine Welle herauskommt (bei reduzierten Effekten ruhig).
+- Kanone: Mündungsfeuer an der Laufspitze bei jedem Schuss. Kanonenkugeln haben eine Leuchtspur und einen dunklen Rand.
+- 1289 Tests grün (1 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund.

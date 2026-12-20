@@ -2477,6 +2477,16 @@ func _run() -> void:
 	tdv._consume_events()
 	check(tdv.sound_last.has("build") and tdv.sound_last.has("levelup") and tdv.sound_last.has("sell"), "Building, upgrading and selling each play their own sound")
 	tdv.sound_on = snd_was
+	tdv.run.money = 999
+	tdv.run.build(5,0)
+	tdv.run.take_events()
+	tdv.run._event("cannon",tdv.run.towers[5].p,1)
+	tdv._consume_events()
+	var mz_ok := false
+	for mz_fx in tdv.fx:
+		if str(mz_fx.kind)=="muzzle":
+			mz_ok = true
+	check(mz_ok and tdv.GATE_FRAME!=null and tdv.GATE_CORE!=null, "Cannon shots flash at the muzzle; spawn gates have art")
 	# Polish: level-up effect, core-critical warning, endless record banner.
 	var pol_money: int = tdv.run.money
 	tdv.run.money = 999
