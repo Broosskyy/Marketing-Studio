@@ -228,10 +228,14 @@ func _refresh_workshop() -> void:
 		bar.max_value = EaterRules.WORKSHOP_MAX
 		bar.value = level
 		bar.show_percentage = false
-		bar.custom_minimum_size.y = 12
-		bar.add_theme_stylebox_override("background",AtlasSkin.card(Color("#0e1524"),Color("#0e1524"),6))
+		bar.custom_minimum_size.y = 16
+		bar.add_theme_stylebox_override("background",AtlasSkin.card(Color("#0e1524"),Color("#2c3d5f"),6))
 		bar.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("energy_fill",null))
 		info.add_child(bar)
+		var level_text := _label(("Stufe %d/%d" if german else "Level %d/%d") % [level,EaterRules.WORKSHOP_MAX],14)
+		level_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		level_text.add_theme_color_override("font_color",Color("#ffd37c") if level>=EaterRules.WORKSHOP_MAX else Color("#9fb4cc"))
+		info.add_child(level_text)
 		var buy: Button
 		if level>=EaterRules.WORKSHOP_MAX:
 			buy = _button("MAX",func() -> void: pass)

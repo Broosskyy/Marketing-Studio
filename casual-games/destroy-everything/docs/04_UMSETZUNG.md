@@ -608,3 +608,9 @@ Beim automatischen Durchspielen gefunden:
 - Hochformat: eine große Karte pro Zeile mit größerem Bild (150 statt 90). Die Seite ist gefüllt statt zur Hälfte leer.
 - Breite Bildschirme (ab 1000): alle drei Karten nebeneinander, dazwischen zwei Spalten.
 - 1290 Tests grün (1 neu, 1 angepasst); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund.
+
+## Paket 80 – UI-Rundgang: Heldenseite, Werkstatt
+- Rundgang über 12 Bildschirme (Held, Shop, Pass, Belohnungen, Rekorde, Einstellungen, Event, Login, Tagesaufgaben, Werkstatt, Moduswahl, Hilfe) auf Deutsch bei 360×780.
+- Heldenseite: Held und Ausrüstungsplätze stehen auf einer beleuchteten Bühne (Schein in Skin-Farbe). Auf hohen Handy-Seiten ist die Figur 280 statt 190 hoch, die Breite bleibt, damit auch große Schrift passt. Die Layoutprüfung hatte einen Überlauf bei breiterer Figur gefunden; er ist behoben.
+- Werkstatt: dickere Balken mit Rand und „Stufe n/10“ unter jedem Balken (gold auf Max).
+- 1290 Tests grün; UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund (360×780 und 320×568 nach der Korrektur erneut geprüft).

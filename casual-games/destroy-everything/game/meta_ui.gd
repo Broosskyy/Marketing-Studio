@@ -400,12 +400,21 @@ func _refresh_hero() -> void:
 	var picture := TextureRect.new()
 	picture.texture = hero_art
 	picture.modulate = SKIN_COLORS[int(data.destroyer_pass.skin)]
-	picture.custom_minimum_size = Vector2(180, 190)
+	# Tall phone pages have room: a bigger hero on a lit stage instead of empty space below.
+	var tall := size.y>=1100 and size.y>size.x
+	picture.custom_minimum_size = Vector2(180, 280) if tall else Vector2(180, 190)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var stage := PanelContainer.new()
+	var stage_style := Art.panel(Color("#14243a"), Color("#3a5578"), 18, 2)
+	stage_style.shadow_color = Color(SKIN_COLORS[int(data.destroyer_pass.skin)], 0.18)
+	stage_style.shadow_size = 14
+	stage.add_theme_stylebox_override("panel", stage_style)
+	profile.add_child(stage)
 	var hero_display := HBoxContainer.new()
 	hero_display.alignment = BoxContainer.ALIGNMENT_CENTER
-	profile.add_child(hero_display)
+	hero_display.add_theme_constant_override("separation", 10)
+	stage.add_child(hero_display)
 	var left_gear := VBoxContainer.new()
 	left_gear.alignment = BoxContainer.ALIGNMENT_CENTER
 	hero_display.add_child(left_gear)
