@@ -16,12 +16,16 @@ const ROAD_COLORS = [Color("#5a5447"),Color("#3b4660"),Color("#4d5a63"),Color("#
 const ROAD_GLOW = [Color(0,0,0,0),Color(0,0,0,0),Color(0,0,0,0),Color("#bff6ff"),Color("#ff6a2a"),Color("#2fd8ff")]
 const TOWER_COLORS = [Color("#ff9d3c"),Color("#7fb4ff"),Color("#8ff0ff"),Color("#ff4f7a")]
 const ENEMY_ART = ["enemy_runner","shooter","shield_guard","enemy_swarm"]
-const BOSS_ART = ["colossus","sentinel","leviathan","frost_warden","magma_titan","boss_overlord"]
+const BOSS_ART = ["colossus","sentinel","leviathan","frost_warden","magma_titan","glitch_tyrant"]
+# Neon City shares its boss with the World Eater arena; that one is a bundled vector drawing.
+const GLITCH_TYRANT = preload("res://art/arena_v070/glitch_tyrant.svg")
 const PROPS = [["crate","tire","barrel","dumpster","scrap"],["console","coolant","plasma_battery","hazard_barrel","cables"],["buoy","shipping_crate","bollard","fuel_tank","container_blue"],["coolant","containment","pillar","fuel_tank","container_blue"],["hazard_barrel","crusher","engine","explosive","container_red"],["console","plasma_battery","beam_emitter","container_red","cables"]]
 # Floor tint per world (the SVG floors are shared with World Eater).
 const FLOOR_TINT = [Color(0.78,0.82,0.88),Color(0.78,0.82,0.88),Color(0.78,0.82,0.88),Color(0.85,0.9,0.98),Color(0.8,0.72,0.7),Color(0.9,0.9,1.0)]
 const SOUND_KEYS = ["turret","explosive","zap","frost","kill","wave","boss_alarm","metal","reward","unlock","boss_down","click","laser"]
 const STEP := 1.0/60.0
+const PREVIEW_MAX := 420.0
+const LOW_LIVES := 5
 
 var run := Rules.new()
 var german := false
@@ -46,6 +50,9 @@ var props: Array[Dictionary] = []
 var view_scale := 1.0
 var view_origin := Vector2.ZERO
 var clock := 0.0
+var place_retries := 0
+var low_warned := false
+var hud_danger := false
 
 var title_label: Label
 var hud_label: Label
@@ -339,6 +346,8 @@ func _pick_map(index: int) -> void:
 	var best := int(state.endless[map_pick])
 	map_trait.text = map_twist(map_pick)+((" "+say("Endless record: wave %d.","Endlos-Rekord: Welle %d.") % best) if best>0 else "")
 	map_preview.queue_redraw()
+	if is_inside_tree():
+		call_deferred("_place_panels")
 
 func _start() -> void:
 	_begin(endless_toggle.button_pressed and int(state.stars[map_pick])>0)
@@ -357,6 +366,7 @@ func _begin(endless_mode: bool) -> void:
 	acc = 0.0
 	speed = 1
 	announced = false
+	low_warned = false
 	_make_props()
 	start_panel.hide()
 	result_panel.hide()
@@ -439,19 +449,31 @@ func _consume_events() -> void:
 					_sound("boss_down",0.0)
 					_buzz(90)
 			"leak":
+				if run.lives>0 and run.lives<=LOW_LIVES and not low_warned:
+					low_warned = true
+					_show_banner(say("CORE CRITICAL","KERN KRITISCH"),Color("#ff6a5a"))
 				flash = 0.9
 				shake = maxf(shake,8.0+2.0*float(event.v))
 				_sound("metal",0.1)
 				_buzz(40)
-			"build", "upgrade":
+			"build":
 				fx.append({"kind":"build","p":at,"t":0.0,"life":0.5})
 				_sound("reward",0.05)
+			"upgrade":
+				fx.append({"kind":"upgrade","p":at,"v":int(event.v),"t":0.0,"life":0.75})
+				_sound("unlock",0.05)
+				_buzz(25)
 			"sell":
 				fx.append({"kind":"build","p":at,"t":0.0,"life":0.35})
 				_sound("click",0.05)
 			"wave":
 				var bonus := int(event.v)
-				_show_banner(say("WAVE %d","WELLE %d") % run.wave+(" +%d" % bonus if bonus>0 else ""),Color("#ffe39a"))
+				var record := int(state.endless[run.map_index]) if run.map_index<state.endless.size() else 0
+				if run.endless and record>0 and run.wave==record+1:
+					_show_banner(say("NEW RECORD • WAVE %d","NEUER REKORD • WELLE %d") % run.wave,Color("#e6bc69"))
+					_sound("unlock",0.0)
+				else:
+					_show_banner(say("WAVE %d","WELLE %d") % run.wave+(" +%d" % bonus if bonus>0 else ""),Color("#ffe39a"))
 				_sound("wave",0.0)
 			"boss":
 				_show_banner(say("BOSS INCOMING","BOSS KOMMT"),Color("#ff6a5a"))
@@ -569,6 +591,14 @@ func _refresh_bar() -> void:
 		return
 	var wave_text := ("%d" % run.wave) if run.endless else ("%d/%d" % [run.wave,Rules.WAVES])
 	hud_label.text = "%s %d   •   %s %d   •   %s %s" % [say("LIVES","LEBEN"),run.lives,say("MONEY","GELD"),run.money,say("WAVE","WELLE"),wave_text]
+	var danger := run.running and run.lives<=LOW_LIVES
+	if danger!=hud_danger:
+		# Only on change: a theme override every frame would re-layout the bar each frame.
+		hud_danger = danger
+		if danger:
+			hud_label.add_theme_color_override("font_color",Color("#ff7a6a"))
+		else:
+			hud_label.remove_theme_color_override("font_color")
 	var tower: Dictionary = run.towers[selected] if selected>=0 and selected<run.towers.size() else {}
 	var empty_spot := not tower.is_empty() and int(tower.type)<0
 	build_grid.visible = empty_spot
@@ -615,18 +645,27 @@ func _notification(what: int) -> void:
 		_place_panels()
 
 func _place_panels() -> void:
-	# The map preview takes what is left on short screens (landscape tablets, large text).
-	if is_instance_valid(map_preview) and is_instance_valid(start_panel):
-		var others := start_panel.get_combined_minimum_size().y-map_preview.custom_minimum_size.y
-		var room := size.y-24.0-others
-		map_preview.custom_minimum_size.y = clampf(room,0.0,150.0)
-		map_preview.visible = room>=60.0
+	var width := minf(size.x-24.0,460.0)
+	for panel in [start_panel,result_panel]:
+		if is_instance_valid(panel):
+			panel.custom_minimum_size = Vector2(width,0)
+			panel.size = Vector2(width,0)
+	# The map preview takes what is left (big on phones, small on landscape tablets or large text).
+	if is_instance_valid(map_preview) and is_instance_valid(start_panel) and size.y>0.0:
+		var shown := map_preview.custom_minimum_size.y if map_preview.visible else 0.0
+		var others := start_panel.get_combined_minimum_size().y-shown
+		var room := size.y-24.0-others-40.0
+		if others>=size.y and place_retries<4:
+			# Wrapped labels are measured at a stale width right after a resize: measure again next frame.
+			place_retries += 1
+			call_deferred("_place_panels")
+		else:
+			place_retries = 0
+			map_preview.custom_minimum_size.y = clampf(room,0.0,PREVIEW_MAX)
+			map_preview.visible = room>=60.0
 	for panel in [start_panel,result_panel]:
 		if not is_instance_valid(panel):
 			continue
-		var width := minf(size.x-24.0,460.0)
-		panel.custom_minimum_size = Vector2(width,0)
-		panel.size = Vector2(width,0)
 		panel.reset_size()
 		panel.position = Vector2((size.x-panel.size.x)*0.5,maxf(12.0,(size.y-panel.size.y)*0.5))
 
@@ -701,7 +740,7 @@ func _draw_preview() -> void:
 	var core: Vector2 = map.path[map.path.size()-1]
 	map_preview.draw_circle(core,Rules.CORE_RADIUS,Color("#5fd4ff"))
 	map_preview.draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
-	var boss := AtlasSkin.art(BOSS_ART[map_pick])
+	var boss := _art(BOSS_ART[map_pick])
 	if boss!=null:
 		var extent := minf(area.y*0.8,(area.x-board.x)*0.5-8.0)
 		if extent>40.0:
@@ -713,8 +752,11 @@ func _draw_preview() -> void:
 				var small := enemy.get_size()*(extent*0.7/maxf(enemy.get_size().x,enemy.get_size().y))
 				map_preview.draw_texture_rect(enemy,Rect2(Vector2(at.x-8.0-small.x,(area.y-small.y)*0.5),small),false)
 
+func _art(name: String) -> Texture2D:
+	return GLITCH_TYRANT if name=="glitch_tyrant" else AtlasSkin.art(name)
+
 func _sprite(name: String, at: Vector2, extent: float, tint: Color = Color.WHITE, flip: bool = false) -> bool:
-	var tex := AtlasSkin.art(name)
+	var tex := _art(name)
 	if tex==null:
 		return false
 	var tex_size := tex.get_size()
@@ -776,6 +818,13 @@ func _draw_field() -> void:
 		_draw_wave_preview(area)
 	if flash>0.0 and not reduced:
 		field.draw_rect(Rect2(Vector2.ZERO,area),Color(1.0,0.15,0.1,0.22*flash))
+	if run.running and run.lives<=LOW_LIVES:
+		# Core almost gone: red frame that pulses (steady when effects are reduced).
+		var beat := 0.6 if reduced else 0.45+0.35*absf(sin(clock*3.2))
+		var edge := clampf(area.x*0.05,14.0,34.0)
+		for k in range(4):
+			var inset := edge*float(k)/4.0
+			field.draw_rect(Rect2(Vector2.ONE*inset,area-Vector2.ONE*inset*2.0),Color(1.0,0.12,0.08,beat*0.22*(1.0-float(k)/4.0)),false,edge/4.0)
 	if banner_time>0.0:
 		var font := ThemeDB.fallback_font
 		var alpha := clampf(banner_time/0.4,0.0,1.0)
@@ -804,7 +853,7 @@ func _draw_wave_preview(area: Vector2) -> void:
 		if not counts.has(subtype):
 			continue
 		var name: String = BOSS_ART[run.map_index] if subtype==Rules.BOSS else ENEMY_ART[subtype]
-		var tex := AtlasSkin.art(name)
+		var tex := _art(name)
 		var center := Vector2(x+cell*0.5,origin.y+4.0+cell*0.5)
 		if tex!=null:
 			var scale_to := cell/maxf(tex.get_size().x,tex.get_size().y)
@@ -1003,6 +1052,22 @@ func _draw_fx() -> void:
 			"build":
 				var at: Vector2 = effect.p
 				field.draw_arc(at,30.0+40.0*t,0,TAU,40,Color(1.0,0.85,0.35,1.0-t),5.0,true)
+			"upgrade":
+				# Level up: a column of light, two rings and the new level rising above the tower.
+				var at: Vector2 = effect.p
+				var level := int(effect.v)
+				var glow := Color("#8ff0ff") if level<Rules.MAX_LEVEL else Color("#e6bc69")
+				field.draw_rect(Rect2(at.x-18.0*(1.0-t),at.y-160.0,36.0*(1.0-t),160.0),Color(glow,0.35*(1.0-t)))
+				field.draw_arc(at,28.0+56.0*t,0,TAU,40,Color(glow,1.0-t),6.0,true)
+				field.draw_arc(at,20.0+30.0*t,0,TAU,40,Color(1,1,1,0.8*(1.0-t)),3.0,true)
+				if not reduced:
+					for k in range(6):
+						var a := float(k)*TAU/6.0+t*2.0
+						field.draw_circle(at+Vector2.from_angle(a)*(30.0+70.0*t),5.0*(1.0-t),glow)
+				var label := ("MAX" if level>=Rules.MAX_LEVEL else "LV %d" % level)
+				var rise := at-Vector2(40,46+50.0*t)
+				field.draw_string_outline(font,rise,label,HORIZONTAL_ALIGNMENT_CENTER,80,24,5,Color(0,0,0,1.0-t))
+				field.draw_string(font,rise,label,HORIZONTAL_ALIGNMENT_CENTER,80,24,Color(glow,1.0-t))
 			"kill":
 				var at: Vector2 = effect.p
 				var big := bool(effect.big)

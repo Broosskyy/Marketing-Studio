@@ -555,3 +555,12 @@ Beim automatischen Durchspielen gefunden:
 - Neue Grafiken: `art/arena_v070/glitch_tyrant.svg`, `neon_tower.svg`, `neon_relay.svg`.
 - Menü-Vitrine zeigt den Glitch-Tyrann mit eigenem Leuchten (behobener Indexfehler beim sechsten Boss).
 - 1273 Tests grün (9 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund und ohne Skriptfehler.
+
+## Paket 73 – Tower-Defense-Politur
+- Startfenster: Die Kartenvorschau nutzt den freien Platz (bis 420 statt 150 Einheiten hoch) und wird nach jeder Kartenwahl neu eingepasst. Unsaubere Messungen direkt nach einer Größenänderung werden im nächsten Frame wiederholt.
+- Neon-Stadt hat im Tower Defense denselben Boss wie in der World-Eater-Arena (Glitch-Tyrann), in Vorschau, Wellen-Vorschau und Spiel.
+- Eigener Effekt beim Turm-Aufstieg: Lichtsäule, Ringe, Funken und „LV 2“ bzw. „MAX“ (gold) über dem Turm, mit Ton und kurzer Vibration.
+- Kern-Warnung ab 5 Leben: Das Banner „KERN KRITISCH“ erscheint einmal pro Runde, dazu ein pulsierender roter Bildschirmrand (ohne Puls bei reduzierten Effekten). Die Lebensanzeige wird rot.
+- Endlos-Modus: Beim Überbieten des eigenen Rekords erscheint das Banner „NEUER REKORD • WELLE n“.
+- Leistung gemessen: im Schnitt 0,14 ms pro Rechenschritt, auch bei 86 Gegnern gleichzeitig (Endlos ab Welle 24, alle Türme auf Max).
+- 1276 Tests grün (3 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund.

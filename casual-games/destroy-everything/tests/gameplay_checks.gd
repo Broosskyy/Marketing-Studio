@@ -2420,6 +2420,42 @@ func _run() -> void:
 	check(int(tdv.run.towers[2].type)==1 and tdv.tower_row.visible and tdv.sell_button.text.contains("+"), "Building from the bar places the tower and shows upgrade/sell")
 	tdv._toggle_strike()
 	check(not tdv.strike_armed and tdv.strike_button.disabled, "The airstrike button is locked until it is ready")
+	# Polish: level-up effect, core-critical warning, endless record banner.
+	var pol_money: int = tdv.run.money
+	tdv.run.money = 999
+	tdv._upgrade()
+	tdv._consume_events()
+	var pol_up := false
+	for pol_fx in tdv.fx:
+		if str(pol_fx.kind)=="upgrade" and int(pol_fx.v)==2:
+			pol_up = true
+	check(pol_up and int(tdv.run.towers[2].level)==2, "Upgrading a tower plays its own level-up effect")
+	var pol_lives: int = tdv.run.lives
+	tdv.run.lives = 4
+	tdv.run._event("leak",tdv.run.towers[0].p,1)
+	tdv._consume_events()
+	var pol_low: bool = tdv.banner_time>0.0 and tdv.low_warned and (tdv.banner.contains("KERN") or tdv.banner.contains("CORE"))
+	tdv.banner_time = 0.0
+	tdv.run._event("leak",tdv.run.towers[0].p,1)
+	tdv._consume_events()
+	check(pol_low and tdv.banner_time==0.0, "Losing the core down to a few lives warns once")
+	var pol_wave: int = tdv.run.wave
+	var pol_record: int = int(tdv.state.endless[tdv.run.map_index])
+	tdv.state.endless[tdv.run.map_index] = 3
+	tdv.run.endless = true
+	tdv.run.wave = 4
+	tdv.run._event("wave",tdv.run.towers[0].p,0)
+	tdv._consume_events()
+	var pol_rec_banner: String = tdv.banner
+	tdv.run.wave = 5
+	tdv.run._event("wave",tdv.run.towers[0].p,0)
+	tdv._consume_events()
+	check((pol_rec_banner.contains("REKORD") or pol_rec_banner.contains("RECORD")) and not (tdv.banner.contains("REKORD") or tdv.banner.contains("RECORD")), "Endless shows a record banner exactly when the best wave is beaten")
+	tdv.run.endless = false
+	tdv.run.wave = pol_wave
+	tdv.run.lives = pol_lives
+	tdv.run.money = pol_money
+	tdv.state.endless[tdv.run.map_index] = pol_record
 	var ctd_coins_before: int = int(game.data.coins)
 	tdv._leave()
 	check(not tdv.visible and not tdv.run.running and int(game.data.coins)>=ctd_coins_before and game.menu_layer.visible, "Leaving mid-round settles safely and returns to the menu")
