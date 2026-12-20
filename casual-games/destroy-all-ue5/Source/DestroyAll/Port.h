@@ -33,6 +33,7 @@ private:
  void PlayEffect(int32 Index);
  int32 Screen=1, Revision=-1;
  FVector LastArm=FVector::ZeroVector;
+ bool AutoFire=false;
  float DragPixels=0;
  int32 TouchRole[10]={};
  FVector2D PreviousTouch[10]={};

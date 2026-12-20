@@ -262,7 +262,9 @@ void APortHUD::DrawHUD()
   Zoom=FMath::Clamp(Zoom+.12f*(int(Tap(EKeys::MouseScrollDown))-int(Tap(EKeys::MouseScrollUp))),5.f/11,24.f/11);
   C.camera(GetWorld()->GetDeltaSeconds(),MouseX*.005f+LookYaw,-MouseY*.004f+LookPitch,11*Zoom);
   int Keys=int(Click||Down(EKeys::F))+2*Down(EKeys::SpaceBar)+4*Down(EKeys::Q)+8*Down(EKeys::Two)+16*Down(EKeys::One)+32*int(Tap(EKeys::E));
+  if(Tap(EKeys::X))AutoFire=!AutoFire;
   Keys|=TouchKeys;
+  if(AutoFire||PLATFORM_ANDROID||PLATFORM_IOS)Keys|=64;
   int Sound=0;
   for(float Dt=FMath::Min(.1f,GetWorld()->GetDeltaSeconds());Dt>0;Dt-=1.f/60)
   {
@@ -322,7 +324,7 @@ void APortHUD::DrawHUD()
   }else{
    Label(TEXT("ENTER    Einsatz     /     O    Optionen"),W*.06,H*.45,1.15,Gold);
    Label(TEXT("Drei Reaktoren sprengen und Waechter besiegen"),W*.06,H*.55,.85,White);
-   Label(TEXT("WASD   Laufen     F   Feuer     P   Pause"),W*.06,H*.64,.85,White);
+   Label(TEXT("WASD  Laufen   F  Feuer   X  Auto   P  Pause"),W*.06,H*.64,.85,White);
    Label(TEXT("Q   Impuls     Leertaste   Rammen     1 / 2   Waffen"),W*.06,H*.71,.85,White);
    Label(TEXT("E   Upgrade    L/R   Blick / Drehen    Rad   Zoom"),W*.06,H*.78,.85,White);
   }

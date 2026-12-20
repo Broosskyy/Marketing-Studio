@@ -34,11 +34,12 @@ struct City {
  void camera(float dt,float turn,float tilt,float distance){
   view.yaw+=turn;
   view.pitch=maxf(.08f,minf(1.19f,view.pitch+tilt));
-  view.radius+=(maxf(5,minf(24,distance))-view.radius)*minf(1,dt*11);
+  const float pullback=minf(2.4f,s.upgrade*.35f+(s.boss>0?1.2f:0.f)+maxf(0,burst)*9);
+  view.radius+=(maxf(5,minf(24,distance+pullback))-view.radius)*minf(1,dt*8);
   const float arm=view.radius*cosf(view.pitch);
   view.x=-sinf(view.yaw)*arm;
   view.z=cosf(view.yaw)*arm;
-  view.focus=1.45f+view.radius*.128f;
+  view.focus=1.69f+view.radius*.137f;
   view.y=view.focus+view.radius*sinf(view.pitch);
  }
  bool obscures(const Thing& o) const{
@@ -56,6 +57,30 @@ struct City {
   return clip(view.x,x,o.w*.5f+pad)&&clip(view.z,z,o.d*.5f+pad)
       &&o.h+1.1f>nearT*view.y;
  }
+ struct Feedback {
+  float muzzleX,muzzleZ,impactX,impactZ,serial,hitTime,targetX,targetZ,locked,shockX,shockZ;
+ } feedback;
+ struct Arc { float x,z,endX,endZ,time; };
+ Arc arcs[3];
+ void discharge(float x,float z){
+  bool visited[128]={};
+  for(int i=0;i<nu;i++)visited[i]=len(units[i].x-x,units[i].z-z)<=1.8f;
+  for(int j=0;j<3&&j<s.upgrade;j++){
+   int pick=-1;
+   float best=8;
+   for(int i=0;i<nu;i++){
+    const auto& u=units[i];
+    float d=len(u.x-x,u.z-z);
+    if(u.hp>0&&u.type&&!visited[i]&&d>1.8f&&d<best){best=d;pick=i;}
+   }
+   if(pick<0)return;
+   visited[pick]=true;
+   float tx=units[pick].x,tz=units[pick].z;
+   arcs[j]={x,z,tx,tz,.125f};
+   hit(tx,tz,.45f,12+4*s.upgrade);
+   x=tx;z=tz;
+  }
+ }
  float aim,walk,fire,beam,range,burst,dx,dz;
  int randn(int k){rng=1664525u*rng+1013904223u;return int((rng>>8)%unsigned(k));}
  float rnd(){return randn(1000)*.001f;}
@@ -66,7 +91,8 @@ struct City {
  units[i]={x,z,type==2?420.f:48.f,1+rnd()*2,0,type};if(i==nu)nu++;return;}}
  void init(){
  rng=4711;count=nu=cursor=0;version=1;s={};s.hp=100;s.level=1;s.wave=26;
- view={};view.pitch=.34f;camera(1,0,0,11);aim=0;walk=fire=beam=range=burst=dx=dz=0;
+ for(auto& arc:arcs)arc={};
+ feedback={};feedback.hitTime=-1;view={};view.pitch=.34f;camera(1,0,0,11);aim=0;walk=fire=beam=range=burst=dx=dz=0;
  for(auto &p:fx)p.t=0;
  int cols[]={0xed7958,0x33b8ae,0xffbb39,0xf5dfbe,0x83a5bf,0xe98194};
  for(int a=-2;a<2;a++)for(int b=-2;b<2;b++){
@@ -118,6 +144,7 @@ struct City {
  if(s.phase)return;
  s.time+=dt;s.sound=0;s.dash-=dt;s.pulse-=dt;s.over-=dt;s.damage-=dt;s.shake-=dt;s.wave-=dt;s.chain-=dt;
  if(s.chain<=0)s.combo=0;
+ for(auto& arc:arcs)arc.time-=dt;
  fire-=dt;beam-=dt;burst-=dt;
  float l=maxf(1,len(mx,mz));mx/=l;mz/=l;
  if(len(ax,az)>.01f)aim=atan2f(ax,az);
@@ -128,7 +155,7 @@ struct City {
  if(!blocked(s.x+mx*move,s.z,.8))s.x+=mx*move;
  if(!blocked(s.x,s.z+mz*move,.8))s.z+=mz*move;
  walk+=len(mx,mz)*dt*11;
- if((keys&4)&&s.pulse<=0){s.pulse=7;hit(s.x,s.z,8,105);s.shake=.4;s.sound=3;
+ if((keys&4)&&s.pulse<=0){s.pulse=7;feedback.shockX=s.x;feedback.shockZ=s.z;hit(s.x,s.z,8,105);s.shake=.4;s.sound=3;
  for(int j=0;j<90;j++)spark(s.x+sinf(j*.07f)*7,.5,s.z+cosf(j*.07f)*7,Ice,1,.45,5,.6);}
  if((keys&8)&&s.level>=2&&s.gun<=0)s.gun=1;
  if(keys&16)s.gun=0;
@@ -141,7 +168,10 @@ struct City {
  for(int i=0;i<nu;i++){auto&u=units[i];if(u.hp>0&&u.type&&len(x-u.x,z-u.z)<1.1)stop=true;}
  if(stop)break;}
  float x=s.x+vx*range,z=s.z+vz*range;
+ feedback.muzzleX=s.x;feedback.muzzleZ=s.z;feedback.impactX=x;feedback.impactZ=z;
+ feedback.serial++;if(range<23)feedback.hitTime=s.time;
  hit(x,z,s.gun?4.7f:.72f,(s.gun?82:18)+s.upgrade*4);
+ if(s.upgrade>0&&!s.gun&&range<23)discharge(x,z);
  for(int j=0;j<(s.gun?34:7);j++)spark(x,1.4,z,j%2?Sun:Milk,1,.38,9,.42);
  }
  for(int i=0;i<count;i++){auto&o=obj[i];if(o.wait>0&&(o.wait-=dt)<=0){
@@ -176,8 +206,30 @@ struct City {
  void control(float dt,float side,float forward,int keys,bool freeLook,bool steer){
   if(steer||(!freeLook&&(side||forward||(keys&1))))view.facing=view.yaw;
   const float a=freeLook&&!steer?view.facing:view.yaw;
-  step(dt,side*cosf(a)+forward*sinf(a),side*sinf(a)-forward*cosf(a),
-       sinf(view.facing),-cosf(view.facing),keys);
+  float ax=sinf(view.facing),az=-cosf(view.facing);
+ feedback.locked=0;
+ // Manual fire takes priority. Assist only tracks drones within the sightline.
+ if((keys&64)&&!(keys&1)&&!freeLook){
+  float best=1e6f;
+  for(int i=0;i<nu;i++){
+   const auto& u=units[i];
+   if(!u.type||u.hp<=0)continue;
+   float x=u.x-s.x,z=u.z-s.z,d=len(x,z);
+   if(d<.001f||d>19)continue;
+   const float dot=(x*sinf(a)-z*cosf(a))/d;
+   if(d>3.1f&&dot<.36f)continue;
+   float cost=d+(1-dot)*4;
+   if(cost>=best)continue;
+   bool visible=true;
+   for(float r=.6f;r<d-.7f;r+=.4f)
+    if(blocked(s.x+x*r/d,s.z+z*r/d,.18f)){visible=false;break;}
+   if(!visible)continue;
+   best=cost;ax=x/d;az=z/d;
+   feedback.targetX=u.x;feedback.targetZ=u.z;feedback.locked=1;
+  }
+  if(feedback.locked)keys|=1;
+ }
+ step(dt,side*cosf(a)+forward*sinf(a),side*sinf(a)-forward*cosf(a),ax,az,keys);
  }
  void terrain(){
  n=0;
@@ -209,13 +261,52 @@ struct City {
  put(x,11,-58,19,.9,1,Sun);put(x+8,8,-58,.12,6,.12,Ink);put(x+8,5,-58,1,1,1,Red);
  }
  }
- void buildings(){
+ void buildings(bool detailed=false){
  n=0;
  for(int idx=0;idx<count;idx++){
  auto&o=obj[idx];if(o.hp<=0)continue;
  float x=o.x,z=o.z,h=o.h;int c=o.col;
  if((o.type==Tower||o.type==Core||o.type==Palm||o.type==Lamp)&&obscures(o)){
   put(x,.32,z,o.w,.25,o.d,c,1);continue;
+ }
+ if(o.type==Tower&&detailed){
+  // Surface indices 7 and 8 select the storefront and upper-floor atlas.
+  int skin=(idx*31+int(x*7+z*13)+2048)%8;
+  put(x,1.71,z,6.54,3.04,6.54,skin,7);
+  for(int j=3;j<h;j+=3){
+   put(x,j+1.71,z,6.52,3.04,6.52,(skin+j/3*8)%32,8);
+   put(x,j+.19,z,6.72,.16,6.72,Ink);
+  }
+  for(int side=-1;side<=1;side+=2){
+   put(x,2.38,z+side*3.43,6.54,.12,.8,Ink);
+   put(x+side*3.43,2.38,z,.8,.12,6.54,Ink);
+   put(x,2.31,z+side*3.65,5.75,.042,.058,skin%2?0xffbe61:Ice);
+   put(x+side*3.65,2.31,z,.058,.042,5.75,skin%2?0xffbe61:Ice);
+   for(int sign=-1;sign<=1;sign+=2){
+    put(x+side*3.22,h*.5+.17,z+sign*3.22,.23,h,.23,0x354152);
+    put(x+side*2.88,h*.5+.22,z+sign*3.31,.1,h,.11,Slate,2);
+    put(x+side*3.31,h*.5+.22,z+sign*2.88,.11,h,.1,Slate,2);
+   }
+   if(h>=6){
+    put(x+side*3.49,4.59,z+1.91,.54,1.1,1.76,Slate);
+    put(x-1.91,4.59,z+side*3.49,1.76,1.1,.54,Slate);
+    for(int q=0;q<7;q++){
+     put(x-1.91,4.23+q*.12,z+side*3.78,1.56,.075,.05,Ink);
+     put(x+side*3.78,4.23+q*.12,z+1.91,.05,.075,1.56,Ink);
+    }
+   }
+  }
+  put(x,h+.26,z,6.78,.22,6.78,0x425369);
+  put(x,h+.41,z,6.48,.085,6.48,Ink);
+  put(x+1.32,h+1.12,z-1.4,2.84,1.42,2.5,Slate);
+  for(int j=0;j<8;j++)put(x+1.32,h+.65+j*.14,z-.12,2.42,.09,.08,Ink);
+  for(int j=0;j<3;j++){
+   put(x-2,h+.72,z-2+j*1.76,1.3,.74,1.51,Slate);
+   put(x-2,h+1.14,z-2+j*1.76,1.13,.14,1.13,Ink,2);
+  }
+  put(x+2,h+2.03,z+2,.072,3.3,.072,Slate);
+  put(x+2,h+3.68,z+2,.14,.16,.14,Red,3);
+  continue;
  }
  if(o.type==Tower){
  put(x,h/2+.18,z,6.45,h,6.35,c,1);
@@ -256,7 +347,7 @@ struct City {
  put(x,.65,z+2.17,1.33,.29,.08,Ink,1);
  put(x,.88,z-2.15,1.73,.11,.08,Red,1);
  for(int j=-1;j<=1;j+=2){
- put(x+j*.72,.87,z+2.09,.51,.12,.17,0xf2ffff,4);
+ put(x+j*.72,.87,z+2.09,.51,.12,.17,0xffbe61,4);
  put(x+j*.88,1.21,z-.41,.12,.62,.12,c,1);
  put(x+j*1.04,1.12,z+.67,.25,.16,.29,c,4);
  put(x+j*1.04,.47,z,.11,.18,2.33,Slate,1);
@@ -279,20 +370,42 @@ struct City {
  put(x+1.97*sinf(angle),.77,z+1.97*cosf(angle),.6,1.33,.65,Slate,4,angle);
  put(x+1.87*sinf(angle),4.15,z+1.87*cosf(angle),.26,1.63,.24,0xffac36,2);
  }
- put(x,2.6,z,3.7,5,3.7,Red,2);
+ put(x,2.6,z,3.52,5,3.52,0x542632,2);
+ for(int j=0;j<12;j++){
+  float a=j*.523599f,vx=sinf(a),vz=cosf(a);
+  put(x+vx*1.77,2.72,z+vz*1.77,.44,4.85,.19,Red,0,a);
+  put(x+vx*2.08,1.97,z+vz*2.08,.32,2.83,.21,Slate,4,a,.12);
+  put(x+vx*1.81,5.55,z+vz*1.81,.61,.8,.48,Slate,4,a,-.26);
+  put(x+vx*2,5.57,z+vz*2,.24,.28,.21,0xffbe61,0,a);
+ }
+ for(int j=0;j<6;j++)put(x,j+.55,z,3.87,.072,3.87,Red,2);
  for(int j=0;j<=5;j++)put(x,j+.28,z,4,.34,4,Ink,2);
  for(int j=0;j<8;j++)put(x+1.8*sinf(j*.785),2.6,z+1.8*cosf(j*.785),.26,5,.26,Sun);
- put(x,5.6,z,2.9,.5,2.9,Milk,2);put(x,6,z,2,.66,2,Red,2);
+ put(x,5.6,z,2.9,.5,2.9,Ink,2);put(x,6,z,2,.66,2,Red,2);
+ put(x,6.32,z,2.25,.13,2.25,Slate,2);
+ put(x,6.4,z,1.7,.09,1.7,Ink,2);
+ put(x,6.51,z,1.22,.19,1.22,Red,2);
+ }else if(o.type==Drum){
+ put(x,.84,z,.95,1.43,.95,0xb02a18,2);
+ for(int i=0;i<4;i++)put(x,.17+i*.46,z,1,.083,1,Ink,2);
+ put(x,1.57,z,.87,.04,.87,Slate,2);
+ put(x+.2,1.62,z+.14,.22,.077,.22,Ink,2);
+ put(x,.87,z,.967,.24,.967,Sun,2);
+ for(int k=0;k<8;k++){
+  float a=k*.7854f;
+  put(x+.48*sinf(a),.87,z+.48*cosf(a),.15,.24,.02,Ink,0,a,0,.43);
+ }
  }else{
  put(x,h/2+.13,z,o.w,h,o.d,c,o.type==Drum?2:1);
  for(int j=1;j<=3;j++)put(x,j*.38+.13,z,o.w+.04,.16,o.d+.04,j==2?Milk:Ink,o.type==Drum?2:1);
  }}
  }
- void actors(){
+ void actors(bool detailed=false){
  n=0;
  float a=aim,f=sinf(a),g=cosf(a),bob=.085f*sinf(walk*2);
  auto mech=[&](float x,float y,float z,float w,float h,float d,int c,int k=1,float p=0){
  put(s.x+x*g+z*f,y+bob,s.z+z*g-x*f,w,h,d,c,k,a,p);};
+ if(!detailed){
  const int alloy=0x9caab3,ceramic=0xe6e1d4,carbon=0x111c29,orange=0xff7117;
  // Armored spine, floating collar and helmet.
  mech(0,1.1,0,1.04,.47,.75,carbon,4);
@@ -349,13 +462,24 @@ struct City {
  }
  mech(-.64,2.72,-.57,.044,.85,.044,carbon,2);
  mech(-.64,3.15,-.57,.07,.1,.07,Red,2);
+ }
+ for(auto& arc:arcs)if(arc.time>0){
+  float x=arc.x,z=arc.z,angle=atan2f(arc.endX-x,arc.endZ-z);
+  for(int k=1;k<=10;k++){
+   float jitter=k==10?0:.28f*sinf(k*13.8f+arc.time*190);
+   float tx=arc.x+(arc.endX-arc.x)*k*.1f+jitter*cosf(angle);
+   float tz=arc.z+(arc.endZ-arc.z)*k*.1f-jitter*sinf(angle);
+   put((x+tx)*.5,1.8,(z+tz)*.5,.049,.058,len(x-tx,z-tz)+.035,Ice,0,atan2f(tx-x,tz-z));
+   x=tx;z=tz;
+  }
+ }
  if(s.pulse>6.48f){
  float radius=(7-s.pulse)*17;
  for(int i=0;i<48;i++){float ang=i*.1309f;
- put(s.x+sinf(ang)*radius,.39,s.z+cosf(ang)*radius,.14*radius,.11,.21,Ice,0,ang);}}
+ put(feedback.shockX+sinf(ang)*radius,.39,feedback.shockZ+cosf(ang)*radius,.14*radius,.11,.21,Ice,0,ang);}}
  if(s.shield>0)for(int j=0;j<12;j++){float ang=j*.524f+s.time;
  put(s.x+sinf(ang)*1.84,.32,s.z+cosf(ang)*1.84,.6,.11,.15,Ice,1,ang);}
- if(beam>0){for(int j=-1;j<=1;j+=2)mech(j*.58,1.36,range*.5,.12,.14,range,s.gun?Sun:Ice,0);
+ if(beam>0&&!detailed){for(int j=-1;j<=1;j+=2)mech(j*.58,1.36,range*.5,.12,.14,range,s.gun?Sun:Ice,0);
  put(s.x+range*f,1.4,s.z+range*g,1,1,1,Milk,3);}
  for(int i=0;i<nu;i++){auto&u=units[i];if(u.hp<=0)continue;
  float x=u.x,z=u.z,y=2+.25*sinf(s.time*4+i),k=u.type==2?2:1;
@@ -367,7 +491,19 @@ struct City {
  put(x,y,z,1.42*k,.92*k,1.27*k,Ink,4,u.a);
  put(x,y-.34*k,z,.62*k,.36*k,.62*k,Slate,2);
  put(x,y-.55*k,z,.37*k,.11*k,.37*k,Red,2);
- put(x,y+.42*k,z,1.33*k,.38*k,1.24*k,Red,4,u.a);
+ put(x,y+.42*k,z,1.33*k,.38*k,1.24*k,0xae3020,4,u.a);
+ put(x,y+.44*k,z,.23*k,.42*k,1.27*k,Slate,4,u.a);
+ if(u.type==2){
+  for(int q=0;q<8;q++){
+   float turn=q*.7854f+s.time;
+   put(x+2.6*sinf(turn),y+.65,z+2.6*cosf(turn),.65,.83,1.56,Ink,4,turn,.28);
+   put(x+3.1*sinf(turn),y+.49,z+3.1*cosf(turn),.36,.34,.72,Red,2,turn);
+  }
+  for(int q=0;q<40;q++){
+   float angle=q*.15708f;
+   put(x+3*sinf(angle),.32,z+3*cosf(angle),.35,.04,.11,Red,0,angle);
+  }
+ }
  put(x+.67*k*sinf(u.a),y,z+.67*k*cosf(u.a),.85*k,.26*k,.16*k,Red,1,u.a);
  for(int j=-1;j<=1;j+=2){
  float px=x+j*k*cosf(u.a),pz=z-j*k*sinf(u.a);
@@ -375,7 +511,10 @@ struct City {
  put(px,y-.15*k,pz,.76*k,.28*k,.76*k,Ink,2);
  put(px,y-.31*k,pz,.55*k,.06*k,.55*k,Ice,2);
  put(px,y+.23*k,pz,.76*k,.1,.76*k,Ink,2);
- put(px,y+.32*k,pz,.88*k,.05,.14,Milk,0,s.time*24);}
+ put(px,y+.32*k,pz,.88*k,.05,.14,Milk,0,s.time*24);
+ put(px,y+.32*k,pz,.88*k,.05,.14,Milk,0,s.time*24+1.57);
+ put(px,y+.38*k,pz,.22*k,.13*k,.22*k,Slate,2);
+ put(px,y-.44*k,pz,.18*k,.25*k,.18*k,Ink,2);}
  }
  for(auto&p:fx)if(p.t>0){float k=p.size*minf(1,p.t*3);
  put(p.x,p.y+(p.kind==2?.55:0),p.z,k,k,k,p.color,p.kind?3:0,p.t*4,p.t*3);}

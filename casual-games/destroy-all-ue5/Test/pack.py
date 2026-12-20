@@ -1,4 +1,13 @@
-from pathlib import Path
+"""Bundle the complete playtest, without a network dependency."""
 import base64
-p=Path
-p('../DESTROY ALL.html').write_text(p('shell.html').read_text().replace('/*LIB*/',p('three.min.js').read_text()).replace('/*GAME*/',p('game.js').read_text().replace('WASM_DATA',base64.b64encode(p('city.wasm').read_bytes()).decode())))
+from pathlib import Path
+
+root = Path(__file__).resolve().parent
+game = (root / 'game.js').read_text()
+for marker, name in [('DISTRICT', 'district'), ('RIG', 'sentinel'),
+                     ('OPTICS', 'optics'), ('FEEDBACK', 'feedback')]:
+    game = game.replace(f'/*{marker}*/', (root / f'{name}.js').read_text())
+game = game.replace('WASM_DATA', base64.b64encode((root / 'city.wasm').read_bytes()).decode())
+template = (root / 'shell.html').read_text()
+page = template.replace('/*LIB*/', (root / 'three.min.js').read_text())
+(root.parent / 'DESTROY ALL.html').write_text(page.replace('/*GAME*/', game))

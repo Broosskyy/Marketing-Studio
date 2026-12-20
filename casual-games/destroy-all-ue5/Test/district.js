@@ -1,0 +1,163 @@
+// Port Azure • deterministic tiles for shops, offices and the distant skyline
+let seed=80413
+function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+function bitmap(w,h,paint){
+ const c=document.createElement('canvas');c.width=w;c.height=h
+ paint(c.getContext('2d'),w,h)
+ const t=new T.CanvasTexture(c);t.anisotropy=4;return t
+}
+const surfaces=bitmap(512,512,(c,w,h)=>{
+ const im=c.createImageData(w,h),p=im.data
+ for(let i=0;i<w*h;i++){p[4*i]=random()*255;p[4*i+1]=random()*255;p[4*i+2]=random()*255;p[4*i+3]=255}
+ c.putImageData(im,0,0)
+})
+surfaces.wrapS=surfaces.wrapT=T.RepeatWrapping
+const names=['NORTH   //   09','A Z U R E','D  E  L  T  A','KAI   MOTOR','N I T R O','VECTOR +','R A D I O','J U N O']
+const signs=['#ff7041','#58faff','#ffcb63','#f23b24','#ff406b','#29cfc7','#82bcff','#ffc766']
+const atlas=bitmap(2048,1536,c=>{
+ const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}
+ for(let i=0;i<24;i++){
+  c.save();c.translate((i%4)*512,Math.floor(i/4)*256)
+  let v=i%8,accent=signs[v]
+  rect(0,0,512,256,['#364657','#262c35','#735950','#555452','#394253'][i%5])
+  for(let j=0;j<16;j++){
+   rect(j*32,0,1,256,'#17202b88')
+   rect(j*32+2,0,1,256,'#c9eeff29')
+   for(let y of [15,233])rect(j*32+4,y,2,2,'#121721')
+  }
+  const shop=i<8,n=shop?6:3+i%4,size=444/n,y=shop?66:34,h=shop?161:165
+  for(let j=0;j<n;j++){
+   let x=34+j*size,w=size-6,lit=shop?j!==0:random()>.56
+   rect(x-3,y-3,w+6,h+9,'#0d1620')
+   let base=lit?(v%3===0?'#62bbc5':random()<.58?'#ffc980':'#fc8b42'):'#37506a'
+   let g=c.createLinearGradient(0,y,0,y+h)
+   g.addColorStop(0,'#101722');g.addColorStop(.17,base);g.addColorStop(.8,lit?'#564039':'#1d3345');g.addColorStop(1,'#0b1524')
+   rect(x,y,w,h,g)
+   rect(x+2,y+7,w-4,4,lit?'#ffebc1':'#6090a0')
+   if(shop){
+    for(let b=0;b<4;b++){
+     for(let q=0;q<7;q++){
+      let m=3+17*random()
+      rect(x+2+q*9,y+52+b*28-m,7,m,random()>.7?accent:'#182735ad')
+     }
+     rect(x,y+53+b*28,w,4,'#122028')
+    }
+    rect(x,y+61,w,6,'#151820')
+    rect(x+11,y+70,3,45,'#f3d9ac')
+   }else{
+    for(let b=0;b<7;b++)rect(x+random()*(w-20),y+h*(.48+random()*.4),17,35,'#0a1a2888')
+    let end=random()*115
+    for(let b=0;b<end;b+=6)rect(x,y+b,w,4,'#101c26a0')
+    rect(x+w*.6,y,4,h,'#101820')
+    rect(x,y+h*.63,w,5,'#12212a')
+   }
+   rect(x+1,y+1,3,h,'#c0e0ff37')
+   rect(x-2,y+h+4,w+4,3,'#b5c3c68a')
+  }
+  if(shop){
+   rect(22,0,468,58,'#090f19')
+   rect(26,3,460,2,accent)
+   c.fillStyle='#ffebdc';c.shadowBlur=10;c.shadowColor=accent;c.font='italic 1000 35px Arial';c.textAlign='center'
+   c.fillText(names[v],256,43,370)
+   c.shadowBlur=0
+   for(let x of [44,440])for(let q=0;q<3;q++)rect(x+q*10,19,6,25,accent)
+   rect(22,234,468,11,'#17222f')
+  }else{
+   rect(24,213,464,14,'#121923')
+   if(i%3===0)rect(24,218,464,3,accent)
+   for(let q=0;q<8;q++)rect(29+q*56,233,49,6,'#1d2b37')
+  }
+  for(let j=0;j<155;j++)rect(random()*512,0,random()*2,random()*98,'#070e1e25')
+  c.restore()
+ }
+})
+atlas.colorSpace=T.SRGBColorSpace
+const facade=new T.ShaderMaterial({
+ uniforms:{tiles:{value:atlas},grain:{value:surfaces}},
+ vertexShader:`varying vec3 wp;varying vec2 tile;varying vec3 norm;
+ void main(){
+ float id=floor(instanceColor.r*32.+.5);
+ tile=(vec2(mod(id,4.),5.-floor(id/4.))+.006+uv*.988)/vec2(4.,6.);
+ vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);
+ wp=w.xyz;norm=normal;
+ gl_Position=projectionMatrix*viewMatrix*w;
+ }`,
+ fragmentShader:`uniform sampler2D tiles,grain;varying vec3 wp,norm;varying vec2 tile;
+ void main(){
+ vec3 col=texture2D(tiles,tile).rgb;
+ float l=max(col.r,max(col.g,col.b));
+ vec3 base=col*vec3(.53,.71,.88);
+ float d=distance(wp,cameraPosition);
+ float dirty=texture2D(grain,wp.xz*.08+wp.y*.061).g;
+ base*=.69+.55*dirty;
+ base+=col*smoothstep(.22,.86,l)*1.95;
+ base+=vec3(.011,.026,.046)*(.65+.4*norm.x);
+ base*=.67+.33*smoothstep(.0,.45,mod(wp.y-.2,3.));
+ base=mix(base,vec3(.085,.18,.27),smoothstep(10.,68.,d)*.86);
+ gl_FragColor=vec4(base,1.);
+ #include <colorspace_fragment>
+ }`
+})
+const skyline=new T.InstancedMesh(new T.BoxGeometry(),new T.ShaderMaterial({
+ vertexShader:`varying vec3 w;varying vec2 coord;
+ void main(){
+ vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
+ coord=uv*vec2(length(instanceMatrix[0].xyz)*.6,length(instanceMatrix[1].xyz)*.35);
+ w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;
+ }`,
+ fragmentShader:`varying vec3 w;varying vec2 coord;
+ void main(){
+ float r=fract(sin(dot(floor(coord),vec2(12.96,32.87)))*8567.);
+ vec2 window=abs(fract(coord)-.5);
+ float lamps=step(max(window.x,window.y),.29)*step(.7,r);
+ vec3 c=vec3(.014,.04,.074)+lamps*vec3(.26,.17,.09);
+ c=mix(c,vec3(.13,.25,.34),clamp(distance(cameraPosition,w)/165.-w.y*.007,.08,.91));
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+ }`
+}),380)
+const distant=new T.Object3D()
+for(let i=0;i<190;i++){
+ let a=i*2.39996,r=79+random()*38,h=7+random()**3*66
+ for(let q=0;q<2;q++){
+  distant.position.set(r*Math.sin(a),q?h+1:h/2-2,r*Math.cos(a))
+  distant.scale.set(q?3:6+random()*11,q?6:h,q?4:7+random()*10)
+  distant.updateMatrix();skyline.setMatrixAt(i*2+q,distant.matrix)
+ }
+}
+scene.add(skyline)
+const reflected=new T.WebGLRenderTarget(512,288,{depthBuffer:true})
+const asphalt=new T.ShaderMaterial({
+ uniforms:{roadNoise:{value:surfaces},wetScene:{value:reflected.texture},pixelSize:{value:new T.Vector2()},heroPos:{value:new T.Vector2()}},
+ vertexShader:`varying vec3 wp;
+ void main(){vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`varying vec3 wp;
+ uniform sampler2D roadNoise,wetScene;
+ uniform vec2 pixelSize,heroPos;
+ void main(){
+ vec2 uv=wp.xz;
+ vec3 micro=texture2D(roadNoise,uv*.29).rgb;
+ vec3 grain=texture2D(roadNoise,uv*.064).rgb;
+ vec3 coarse=texture2D(roadNoise,uv*.006).rgb;
+ float depth=distance(wp,cameraPosition);
+ float track=min(abs(mod(uv.x+12.,24.)-12.),abs(mod(uv.y+12.,24.)-12.));
+ float rubber=smoothstep(.04,.22,abs(fract(track*.75)-.45));
+ float wet=smoothstep(.29,.76,coarse.r*.6+grain.r*.3+micro.r*.1);
+ vec2 p=gl_FragCoord.xy/pixelSize;
+ p+=(grain.gb-.5)*vec2(.012,.083)+(.5-micro.rg)*vec2(.021,.055);
+ vec3 refl=texture2D(wetScene,p).rgb;
+ refl+=texture2D(wetScene,p+vec2(.001,.017)).rgb+texture2D(wetScene,p-vec2(.001,.017)).rgb;
+ refl/=3.;
+ vec3 view=normalize(cameraPosition-wp);
+ float fres=pow(1.-abs(view.y),2.);
+ vec3 col=vec3(.022,.036,.055)*(.35+micro.b*.95+rubber*.32);
+ col+=refl*(.12+wet*.72)*(.3+fres);
+ col*=.24+.76*smoothstep(.25,1.75,length(heroPos-uv));
+ col*=1.-.52*smoothstep(1.95,3.12,track);
+ col=mix(col,vec3(.067,.16,.22),smoothstep(20.,59.,depth));
+ gl_FragColor=vec4(col,1.);
+ #include <colorspace_fragment>
+ }`
+})
+const street=new T.Mesh(new T.PlaneGeometry(101.95,101.95),asphalt)
+street.rotation.x=-Math.PI*.5;street.position.y=-.018;scene.add(street)
