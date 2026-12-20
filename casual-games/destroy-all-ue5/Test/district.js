@@ -13,7 +13,7 @@ const surfaces=bitmap(512,512,(c,w,h)=>{
 })
 surfaces.wrapS=surfaces.wrapT=T.RepeatWrapping
 const names=['NORTH   //   09','A Z U R E','D  E  L  T  A','KAI   MOTOR','N I T R O','VECTOR +','R A D I O','J U N O']
-const signs=['#ff7041','#58faff','#ffcb63','#f23b24','#ff406b','#29cfc7','#82bcff','#ffc766']
+const signs=['#ff495c','#58faff','#f15bff','#f23b24','#ff406b','#29cfc7','#82bcff','#ff4e8d']
 const atlas=bitmap(2048,1536,c=>{
  const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}
  for(let i=0;i<24;i++){
@@ -29,7 +29,7 @@ const atlas=bitmap(2048,1536,c=>{
   for(let j=0;j<n;j++){
    let x=34+j*size,w=size-6,lit=shop?j!==0:random()>.56
    rect(x-3,y-3,w+6,h+9,'#0d1620')
-   let base=lit?(v%3===0?'#62bbc5':random()<.58?'#ffc980':'#fc8b42'):'#37506a'
+   let base=lit?(v%3===0?'#00cffa':random()<.58?'#ffaf56':'#fb3980'):'#37506a'
    let g=c.createLinearGradient(0,y,0,y+h)
    g.addColorStop(0,'#101722');g.addColorStop(.17,base);g.addColorStop(.8,lit?'#564039':'#1d3345');g.addColorStop(1,'#0b1524')
    rect(x,y,w,h,g)
@@ -86,14 +86,14 @@ const facade=new T.ShaderMaterial({
  void main(){
  vec3 col=texture2D(tiles,tile).rgb;
  float l=max(col.r,max(col.g,col.b));
- vec3 base=col*vec3(.53,.71,.88);
+ vec3 base=col*vec3(.28,.39,.61);
  float d=distance(wp,cameraPosition);
  float dirty=texture2D(grain,wp.xz*.08+wp.y*.061).g;
  base*=.69+.55*dirty;
  base+=col*smoothstep(.22,.86,l)*1.95;
- base+=vec3(.011,.026,.046)*(.65+.4*norm.x);
+ base+=vec3(.003,.006,.02)*(.65+.4*norm.x);
  base*=.67+.33*smoothstep(.0,.45,mod(wp.y-.2,3.));
- base=mix(base,vec3(.085,.18,.27),smoothstep(10.,68.,d)*.86);
+ base=mix(base,vec3(.019,.032,.126),smoothstep(10.,68.,d)*.86);
  gl_FragColor=vec4(base,1.);
  #include <colorspace_fragment>
  }`
@@ -110,8 +110,8 @@ const skyline=new T.InstancedMesh(new T.BoxGeometry(),new T.ShaderMaterial({
  float r=fract(sin(dot(floor(coord),vec2(12.96,32.87)))*8567.);
  vec2 window=abs(fract(coord)-.5);
  float lamps=step(max(window.x,window.y),.29)*step(.7,r);
- vec3 c=vec3(.014,.04,.074)+lamps*vec3(.26,.17,.09);
- c=mix(c,vec3(.13,.25,.34),clamp(distance(cameraPosition,w)/165.-w.y*.007,.08,.91));
+ vec3 c=vec3(.006,.009,.038)+lamps*mix(vec3(.85,.21,.06),vec3(.1,.53,1.),step(.83,r));
+ c=mix(c,vec3(.077,.048,.161),clamp(distance(cameraPosition,w)/230.-w.y*.007,.08,.78));
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`
@@ -142,19 +142,20 @@ const asphalt=new T.ShaderMaterial({
  float depth=distance(wp,cameraPosition);
  float track=min(abs(mod(uv.x+12.,24.)-12.),abs(mod(uv.y+12.,24.)-12.));
  float rubber=smoothstep(.04,.22,abs(fract(track*.75)-.45));
- float wet=smoothstep(.29,.76,coarse.r*.6+grain.r*.3+micro.r*.1);
+ float wet=smoothstep(.21,.76,coarse.r*.78+grain.r*.18+micro.r*.04);
+ vec2 ripples=texture2D(roadNoise,uv*vec2(.014,.066)).gb;
  vec2 p=gl_FragCoord.xy/pixelSize;
- p+=(grain.gb-.5)*vec2(.012,.083)+(.5-micro.rg)*vec2(.021,.055);
+ p+=((ripples-.5)*vec2(.009,.062)+(.5-micro.rg)*vec2(.006,.035))*(1.17-wet*.94);
  vec3 refl=texture2D(wetScene,p).rgb;
- refl+=texture2D(wetScene,p+vec2(.001,.017)).rgb+texture2D(wetScene,p-vec2(.001,.017)).rgb;
+ refl+=texture2D(wetScene,p+vec2(.0004,.007)).rgb+texture2D(wetScene,p-vec2(.0004,.007)).rgb;
  refl/=3.;
  vec3 view=normalize(cameraPosition-wp);
  float fres=pow(1.-abs(view.y),2.);
- vec3 col=vec3(.022,.036,.055)*(.35+micro.b*.95+rubber*.32);
- col+=refl*(.12+wet*.72)*(.3+fres);
+ vec3 col=vec3(.009,.016,.034)*(.36+micro.b*.85+rubber*.36);
+ col+=refl*(.18+wet*.82)*(.39+fres);
  col*=.24+.76*smoothstep(.25,1.75,length(heroPos-uv));
  col*=1.-.52*smoothstep(1.95,3.12,track);
- col=mix(col,vec3(.067,.16,.22),smoothstep(20.,59.,depth));
+ col=mix(col,vec3(.019,.035,.109),smoothstep(20.,59.,depth));
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
  }`
@@ -191,7 +192,7 @@ const boards=new T.ShaderMaterial({
  fragmentShader:`varying vec2 tile;varying float distanceToSign;uniform sampler2D posters;
  void main(){
   vec3 c=texture2D(posters,tile).rgb;
-  gl_FragColor=vec4(mix(c*1.7,vec3(.11,.18,.26),smoothstep(8.,53.,distanceToSign)),1.);
+  gl_FragColor=vec4(mix(c*2.35,vec3(.025,.051,.154),smoothstep(8.,53.,distanceToSign)),1.);
   #include <colorspace_fragment>
  }`
 })

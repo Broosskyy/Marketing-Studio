@@ -24,6 +24,21 @@ int main(){
  c.init();
  c.nu=0;
  c.carCount=c.count=0;
+ // A high camera can see over a car even when it obstructs the actual gun.
+ c.add(DA::Tower,0,-10,3,2,6,100,DA::Slate);
+ c.add(DA::Car,0,-4,2,2,1.9f,40,DA::Red);
+ c.point({0,5,2,0,-.35f,-.93675f},0);
+ assert(int(c.sight.kind)==DA::Car&&c.sight.z>-3.1f);
+ c.point({0,5,2,0,0,-1},0);
+ assert(int(c.sight.kind)==DA::Tower&&c.sight.y>4.9f);
+ c.control(.016f,0,0,129,false,true);
+ assert(c.obj[0].hp==82&&c.obj[1].hp==40&&c.sight.impactY>4.9f);
+ s.x=1.65f; // Align camera and gun horizontally for the near-miss test.
+ c.point({1.65f,5,2,0,0,-1},0);
+ assert(!c.sight.kind);
+ c.point({1.65f,5,2,0,0,-1},.24f);
+ assert(int(c.sight.kind)==DA::Tower);
+ c.init();c.nu=c.carCount=c.count=0;
  c.unit(1,1,-7);
  c.control(.016f,0,0,64,false,false);
  assert(c.feedback.locked==1&&c.units[0].hp<48);

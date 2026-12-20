@@ -17,9 +17,9 @@ document.body.classList.toggle('touch',mobile)
 const S=new Float32Array(core.memory.buffer,core.state(),31),F=new Float32Array(core.memory.buffer,core.data(),440000),I=new Int32Array(F.buffer,F.byteOffset,F.length)
 const T=THREE,R=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:!mobile,preserveDrawingBuffer:false}),scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.25,210)
 R.shadowMap.enabled=true;R.shadowMap.type=mobile?T.PCFShadowMap:T.PCFSoftShadowMap
-scene.background=new T.Color(0x466284);scene.fog=new T.Fog(0x517897,12,65)
-const sun=new T.DirectionalLight(0xff944f,3.8)
-scene.add(new T.HemisphereLight(0x82bdff,0x444666,1.22),sun,sun.target)
+scene.background=new T.Color(0x1a1b40);scene.fog=new T.Fog(0x28356b,10,60)
+const sun=new T.DirectionalLight(0xff4583,3.25)
+scene.add(new T.HemisphereLight(0x6da4ff,0x694594,.82),sun,sun.target)
 sun.castShadow=true;sun.shadow.mapSize.setScalar(mobile?768:1536)
 Object.assign(sun.shadow.camera,{left:-33,right:33,bottom:-33,top:33,near:.1,far:115});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.035;sun.shadow.bias=-.00015
 const outline=new T.Shape()
@@ -36,7 +36,7 @@ function loft(kind){
  return g
 }
 geo.push(loft(4),loft(5),loft(6))
-const fill=new T.DirectionalLight(0x74d9ff,1.02)
+const fill=new T.DirectionalLight(0x52cfff,.88)
 fill.position.set(6,5,9);scene.add(fill)
 const sky=new T.Mesh(new T.SphereGeometry(160,32,20),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,
@@ -44,9 +44,12 @@ const sky=new T.Mesh(new T.SphereGeometry(160,32,20),new T.ShaderMaterial({
  fragmentShader:`varying vec3 dir;
  void main(){
  vec3 d=normalize(dir);float h=max(0.,d.y);
- vec3 c=mix(vec3(.72,.39,.27),vec3(.025,.092,.218),smoothstep(.0,.48,h));
- float f=pow(max(0.,dot(d,normalize(vec3(-.6,.24,-1.)))),12.);
- gl_FragColor=vec4(c+f*vec3(.56,.28,.13),1.);
+ vec3 c=mix(vec3(.29,.057,.14),vec3(.009,.014,.1),smoothstep(.0,.32,h));
+ float r=distance(d,normalize(vec3(.03,.116,-1.)));
+ float band=step(.16,fract(h*105.))+.18;
+ c+=vec3(.73,.071,.061)*exp(-r*9.);
+ c+=vec3(1.7,.64,.27)*band*(1.-smoothstep(.067,.069,r));
+ gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`
 }))
@@ -71,6 +74,11 @@ mat.onBeforeCompile=shader=>{
  float wear=smoothstep(.03,.24,tracks);
  float pool=smoothstep(.72,1.63,sin(portPos.x*1.52+sin(portPos.z*.8))+sin(portPos.z*2.7));
  diffuseColor.rgb*=.91+.16*grit;
+ if(abs(portPos.y-.205)<.002||abs(portPos.y-.175)<.002){
+  vec2 q=abs(fract(portPos.xz*.78)-.5);
+  float tile=1.-smoothstep(.484,.496,max(q.x,q.y));
+  diffuseColor.rgb*=.27+tile*(.27+.18*grit);
+ }
  if(road>.5)diffuseColor.rgb*=.58+.34*wear+.44*grit-.28*pool;
  if(glass>.5)diffuseColor.rgb=mix(vec3(.015,.056,.09),vec3(.34,.62,.78),smoothstep(-.54,.34,rayDir.y));
  `).replace('#include <roughnessmap_fragment>',`
@@ -80,8 +88,8 @@ mat.onBeforeCompile=shader=>{
  `).replace('#include <opaque_fragment>',`
  outgoingLight+=road*(.035+.13*pool)*vec3(.58,.73,1.)*pow(1.-abs(rayDir.y),2.);
  outgoingLight+=glass*.21*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
- if(surf.r>1.2)outgoingLight+=surf*.47;
- if(surf.b>1.3)outgoingLight+=vec3(.12,.97,1.);
+ if(surf.r>1.2)outgoingLight+=surf*.92;
+ if(surf.b>1.3)outgoingLight+=vec3(.065,1.29,1.7);
  #include <opaque_fragment>`)
 }
 const leafMat=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.88})
@@ -120,8 +128,8 @@ const flareMat=new T.ShaderMaterial({
  float a=noise(v)+noise(v*2.7)*.53+noise(v*7.)*.2;
  float t=clamp(1.05-r+a*.46-.55+heat*.39,0.,1.);
  vec3 col=mix(vec3(.048,.038,.045),vec3(.39,.038,.004),smoothstep(.26,.55,t));
- col=mix(col,vec3(1.,.18,.007),smoothstep(.49,.74,t));
- col=mix(col,vec3(1.,.93,.48),smoothstep(.72,1.,t));
+ col=mix(col,vec3(2.4,.175,.002),smoothstep(.49,.74,t));
+ col=mix(col,vec3(4.,1.77,.34),smoothstep(.72,1.,t));
  gl_FragColor=vec4(col,(1.-smoothstep(.44,1.,r+.22-.27*a))*.89);
  #include <colorspace_fragment>
  }`
@@ -130,6 +138,7 @@ const fireballs=new T.InstancedMesh(new T.PlaneGeometry(),flareMat,1400)
 fireballs.setColorAt(0,new T.Color());fireballs.frustumCulled=false;fireballs.count=0;scene.add(fireballs)
 function paint(l){
  if(l===2)fireballs.count=0
+ if(l)resetLighting(l)
  let ms=layers[l],n=core.draw(l)
  ms.forEach(m=>m.count=0)
  for(let i=0;i<n*11;i+=11){
@@ -143,6 +152,7 @@ function paint(l){
   if(l===1&&front>(economy?19:29)&&Math.max(F[i+3],F[i+4],F[i+5])<.9)continue
  }
  if(l===0&&I[i+9]===0x415065)continue
+ if(l)collectLighting(l,i)
  let m=ms[I[i+10]],j=m.count++
  tmp.position.set(x,F[i+1],z);tmp.rotation.set(F[i+7],F[i+6],F[i+8],'YXZ');tmp.scale.set(F[i+3],F[i+4],F[i+5]);tmp.updateMatrix()
  if(l===2&&I[i+10]===3&&(I[i+9]===0xff483a||I[i+9]===0xffb514)&&F[i+3]>.48){
@@ -176,14 +186,16 @@ onresize=()=>{W=innerWidth;H=innerHeight;camera.aspect=W/H;camera.updateProjecti
 /*MIXER*/
 /*EVENTS*/
 /*WORKSHOP*/
+/*TOUCH*/
+/*NIGHT*/
 function play(reset){
- if(reset){core.init();S[5]=startBonus();lastBlast=lastBeat=0;resetFX();camera.fov=W<H?61:51;stamp=''}
+ if(reset){resetTouch();core.init();if(mobile)core.orbit(0,0,.12,zoom*11);S[5]=startBonus();lastBlast=lastBeat=0;resetFX();camera.fov=W<H?61:51;stamp=''}
  mode='play';startAudio();if(reset)chime(220);menu.style.display='none';hud.hidden=false;document.body.style.cursor='none'
 }
 function show(m){
  resetTouch();document.exitPointerLock?.();mode=m;mix();keys={};down=right=false;turn=tilt=tap=0;document.body.style.cursor='auto';menu.style.display='flex';hud.hidden=true
  let home=m==='home',pause=m==='pause'
- menu.innerHTML='<small><b>///</b> &nbsp; PORT AZURE &nbsp; / &nbsp; 0.4</small><h1>'+(home?'DESTROY<br><b>ALL</b>':pause?'PAUSE':m==='won'?'STADT<br><b>BEFREIT</b>':'SYSTEM<br><b>OFFLINE</b>')+'</h1>'+
+ menu.innerHTML='<small><b>///</b> &nbsp; PORT AZURE &nbsp; / &nbsp; 0.5</small><h1>'+(home?'DESTROY<br><b>ALL</b>':pause?'PAUSE':m==='won'?'STADT<br><b>BEFREIT</b>':'SYSTEM<br><b>OFFLINE</b>')+'</h1>'+
  (home||pause?'<p>Zerstöre alle sechs Reaktoren und besiege den Wächter.<br>Sammle blaue Splitter für Reparaturen und Upgrades.</p>':'<p>'+S[6]+' Objekte zerstört &nbsp; / &nbsp; '+S[8]+' Gegner &nbsp; / &nbsp; '+Math.floor(S[9])+' s</p>')+
  (career>=4?'<small><em>REKORD LV '+career+' · STARTBONUS ◆ '+startBonus()+'</em></small>':'')+
  '<button class=primary onclick="play('+!pause+')">'+(pause?'WEITER':home?'EINSATZ STARTEN':'NEUER EINSATZ')+' &nbsp; →</button><button onclick="settings()">EINSTELLUNGEN</button>'+
@@ -191,15 +203,15 @@ function show(m){
  mobileHelp()
 }
 function mobileHelp(){
- return mobile?'<p>Links laufen · Rechts wischen zum Drehen<br>Zwei Finger zoomen · KARTE für Talente</p>':'<p><b>WASD</b> Bewegen &nbsp; <b>F / Klick</b> Feuer &nbsp; <b>RAD</b> Zoom &nbsp; <b>C</b> Zentrieren &nbsp; <b>M</b> Karte + Talente<br><b>LINKS</b> Umsehen &nbsp; <b>RECHTS</b> Drehen<br><b>LEER</b> Rammen &nbsp; <b>Q</b> Impuls &nbsp; <b>E</b> Upgrade<br><b>1 / 2</b> Waffen &nbsp; <b>X</b> Automatik &nbsp; <b>ESC / P</b> Pause</p>'
+ return mobile?'<p>Links laufen · Ziel antippen oder für Dauerfeuer halten<br>FEUER halten und ziehen zum Zielen · Zwei Finger zoomen</p>':'<p><b>WASD</b> Bewegen &nbsp; <b>F / Klick</b> Feuer &nbsp; <b>RAD</b> Zoom &nbsp; <b>C</b> Zentrieren &nbsp; <b>M</b> Karte + Talente<br><b>LINKS</b> Umsehen &nbsp; <b>RECHTS</b> Drehen<br><b>LEER</b> Rammen &nbsp; <b>Q</b> Impuls &nbsp; <b>E</b> Upgrade<br><b>1 / 2</b> Waffen &nbsp; <b>X</b> Automatik &nbsp; <b>ESC / P</b> Pause</p>'
 }
 function settings(){
- menu.innerHTML='<h2>EINSTELLUNGEN</h2><label>Effekte &nbsp;<input type=range value="'+volume+'" min=0 max=1 step=.01 oninput="volume=+this.value;mix()" onchange="startAudio();chime(220)"></label><label>Musik &nbsp;<input type=range value="'+musicVolume+'" min=0 max=1 step=.01 oninput="musicVolume=+this.value;mix()"></label><label>Kamera &nbsp;<input type=range min=.46 max=2.18 step=.05 value="'+zoom+'" oninput="zoom=+this.value"></label><label><input type=checkbox '+(shake?'checked':'')+' onchange="shake=this.checked"> Kamerabeben</label><label><input type=checkbox '+(sun.castShadow?'checked':'')+' onchange="sun.castShadow=this.checked"> Schatten</label><label><input type=checkbox '+(economy?'checked':'')+' onchange="economy=this.checked;onresize()"> Leistung priorisieren</label><button onclick="show(mode)">ZURÜCK</button>'
+ menu.innerHTML='<h2>EINSTELLUNGEN</h2>'+(mobile?'<label>Zieltempo <input type=range min=.35 max=1.65 step=.05 value="'+sensitivity+'" oninput="sensitivity=+this.value;saveAim()"></label><label><input type=checkbox '+(precision?'checked':'')+' onchange="precision=this.checked;saveAim()"> Größere Trefferfläche</label>':'')+'<label>Effekte &nbsp;<input type=range value="'+volume+'" min=0 max=1 step=.01 oninput="volume=+this.value;mix()" onchange="startAudio();chime(220)"></label><label>Musik &nbsp;<input type=range value="'+musicVolume+'" min=0 max=1 step=.01 oninput="musicVolume=+this.value;mix()"></label><label>Kamera &nbsp;<input type=range min=.46 max=2.18 step=.05 value="'+zoom+'" oninput="zoom=+this.value"></label><label><input type=checkbox '+(shake?'checked':'')+' onchange="shake=this.checked"> Kamerabeben</label><label><input type=checkbox '+(rainEnabled?'checked':'')+' onchange="rainEnabled=this.checked"> Regen</label><label><input type=checkbox '+(sun.castShadow?'checked':'')+' onchange="sun.castShadow=this.checked"> Schatten</label><label><input type=checkbox '+(economy?'checked':'')+' onchange="economy=this.checked;onresize()"> Leistung priorisieren</label><button onclick="show(mode)">ZURÜCK</button>'
 }
 const fingers=new Map(),pressed=new Set()
 let stickX=0,stickY=0
 function resetTouch(){
- pressed.clear();fingers.clear();stickX=stickY=0;nub.style.transform=''
+ targetTap=null;lastConfirmed=-1;manualUntil=0;pressed.clear();fingers.clear();stickX=stickY=0;nub.style.transform=''
 }
 function finger(e){
  if(e.pointerType==='mouse'||mode!=='play')return
@@ -208,12 +220,18 @@ function finger(e){
  if(e.type==='pointerdown'){
   let key=e.target.closest('[data-key]')?.dataset.key
   if(key==='work'){workshop();return}
-  if(key==='assist'){assist=!assist;return}
+  if(key==='assist'){assist=!assist;saveAim();return}
   if(key==='p'){show('pause');return}
   if(key==='weapon')key=S[12]?'Digit1':'Digit2'
   if(e.target.closest('#stick'))key='stick'
   e.target.setPointerCapture(id)
-  fingers.set(id,{x,y,key})
+  fingers.set(id,{x,y,key,startX:x,startY:y,since:performance.now(),moved:false})
+  if(!key){
+   manualUntil=performance.now()+360
+   const looks=[...fingers.values()].filter(point=>!point.key)
+   if(looks.length>1)for(const point of looks)point.pinched=true
+  }
+  if(key==='KeyF')targetTap={expires:S[9]+.16}
   if(key&&key!=='stick'){keys[key]=1;pressed.add(key);if(key==='KeyF')tap=1}
  }
  let f=fingers.get(id)
@@ -221,16 +239,22 @@ function finger(e){
  if(e.type==='pointerup'||e.type==='pointercancel'){
   if(f.key==='stick'){stickX=stickY=0;nub.style.transform=''}
   else if(f.key)keys[f.key]=0
+  else if(e.type==='pointerup'&&!f.pinched&&!f.moved&&!f.firing&&Math.hypot(x-f.startX,y-f.startY)<9){
+   rayPicker.setFromCamera(ndc.set(2*x/W-1,1-2*y/H),camera)
+   const {origin:o,direction:d}=rayPicker.ray
+   targetTap={ray:[o.x,o.y,o.z,d.x,d.y,d.z],expires:S[9]+.32}
+  }
   fingers.delete(id);return
  }
  if(f.key==='stick'){
   const r=stick.getBoundingClientRect(),a=x-r.left-r.width/2,b=y-r.top-r.height/2
   const d=Math.max(36,Math.hypot(a,b))
   stickX=a/d;stickY=-b/d;nub.style.transform='translate('+stickX*34+'px,'+(-stickY*34)+'px)'
+ }else if(f.key==="KeyF"){touchMove(f,x,y)
  }else if(!f.key){
   const other=[...fingers.values()].find(v=>v!==f&&!v.key)
   if(other)zoom=Math.max(5/11,Math.min(24/11,zoom*Math.hypot(f.x-other.x,f.y-other.y)/Math.max(1,Math.hypot(x-other.x,y-other.y))))
-  else{turn+=(x-f.x)*.007;tilt+=(y-f.y)*.005}
+  else if(!f.pinched&&!f.firing)touchMove(f,x,y)
  }
  f.x=x;f.y=y
 }
@@ -287,17 +311,23 @@ function ui(){
  note.innerHTML=over>0?'<em>STUFE '+lv+' • TURBO '+Math.ceil(over)+' s</em>':combo>1?'<b>×'+combo+' KETTE</b>':wave>27?'DROHNEN IM ANFLUG':''
  if(S[27]&&over>4&&comboUntil<=t)note.innerHTML='<b>+'+S[27]+' TALENT　/　'+(mobile?'LV':'M')+'</b>'
  if(comboUntil>t)note.innerHTML='<b>'+comboText+'</b>'
+ if(mobile)showAim()
+ else{
  if(combat[8])V.set(combat[6],2,combat[7]).project(camera)
  else V.set(x+Math.sin(view[7])*13,1.35,z-Math.cos(view[7])*13).project(camera)
  cross.hidden=down&&!right&&drag>=4||V.z>1
  cross.style.left=(V.x+1)*W/2+'px';cross.style.top=(1-V.y)*H/2+'px'
+ }
  V.set(tx,boss?4:6.5,tz).project(camera)
  if(V.z>1){V.x=V.x>0?-1:1;V.y=-.35}
  const px=Math.max(54,Math.min(W-54,(V.x+1)*W/2))
  const panelWidth=mobile?245:W*.03+325
  const belowPanels=px<panelWidth||px>W-panelWidth
- const limit=mobile?(px>W-126?172:110):(belowPanels?H*.05+162:96)
- pin.style.left=px+'px';pin.style.top=Math.max(limit,Math.min(H-99,(1-V.y)*H/2))+'px'
+ const limit=mobile?(px>W-126?172:px<112?158:105):(belowPanels?H*.05+162:96)
+ pin.style.left=px+'px'
+ let py=Math.max(limit,Math.min(H-99,(1-V.y)*H/2))
+ if(mobile&&Math.abs(px-W*.5)<68&&Math.abs(py-aimY*H)<49)py=aimY*H-43
+ pin.style.top=py+'px'
  pin.innerText=(boss?'BOSS':'ZIEL')+' '+Math.round(Math.hypot(tx-x,tz-z))+' m'
  hud.style.boxShadow=dmg>0?'inset 0 0 75px #ff3924':''
 }
@@ -308,13 +338,15 @@ function frame(now){
  const weight=1-Math.exp(-dt*38)
  core.orbit(dt,turn*weight,tilt*weight,zoom*11);turn*=1-weight;tilt*=1-weight
  const holding=down&&!right&&drag<4&&now-heldAt>=180
- const k=c=>keys[c]||+pressed.has(c),buttons=(tap||k('KeyF')||+holding)+64*Number(assist)+2*k('Space')+4*k('KeyQ')+8*k('Digit2')+16*k('Digit1')+32*k('KeyE')
+ const k=c=>keys[c]||+pressed.has(c);let buttons=(tap||k('KeyF')||+holding)+64*Number(assist)+2*k('Space')+4*k('KeyQ')+8*k('Digit2')+16*k('Digit1')+32*k('KeyE')
+ if(mobile)buttons=aimTouch(buttons)
  const before=[combat[4],S[4],S[5],S[10],S[11],S[2],S[8],S[26],S[20]];let remaining=dt
  while(remaining>0){let sub=Math.min(remaining,1/60);core.control(sub,stickX+k('KeyD')-k('KeyA'),stickY+(down&&right?1:k('KeyW'))-k('KeyS'),buttons&~(remaining<dt?32:0),+(down&&!holding),+(right||mobile));remaining-=sub}
+ if(before[0]!==combat[4]){targetTap=null;lastConfirmed=combat[5]>=S[9]-dt?combat[5]:-1}
  pressed.clear();tap=0;keys.KeyE=0;soundEvents(before);saveRank();if(S[14])show(S[14]===1?'won':'lost')
  }
  let x=S[0],z=S[1],home=mode==='home'
- if(home){camera.position.set(-2.4,3.8,6.1);camera.lookAt(W<H?-.5:-2.05,W<H?.15:1.38,-.55)}
+ if(home){camera.position.set(-3.2+.65*Math.sin(now*.00032),2.48,5.1);camera.lookAt(W<H?-.5:-1.64,W<H?.18:1.63,-.83)}
  else follow(dt,now)
  if(home)camera.fov=43;camera.updateProjectionMatrix()
  camera.updateMatrixWorld();sky.position.copy(camera.position)
@@ -323,6 +355,6 @@ function frame(now){
  if(key!==stamp){paint(1);stamp=key}
  paint(2);animateRig(home?now*.001:S[9]);updateFX(mode==='play'?dt:0);aftermath()
  if(mode==='play'){ui();drawRadar()}
- photograph();requestAnimationFrame(frame)
+ updateNight(home?now*.001:S[9]);photograph();requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

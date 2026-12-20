@@ -12,7 +12,7 @@ with sync_playwright() as p:
         tab.set_default_timeout(90000)
         tab.set_content((ROOT/'DESTROY ALL.html').read_text().replace('requestAnimationFrame(frame)','void 0'))
         def tick(name=None):
-            tab.evaluate('frame(last+99)')
+            tab.evaluate('frame(last+55)' if name=='TouchShot' else 'frame(last+99)')
             if name:
                 tab.screenshot(path=str(ROOT/'Screenshots'/(name+'.png')))
                 print(name,tab.evaluate('[mode,view[0],view[2],S[0],S[1],S[9]]'))
@@ -29,16 +29,53 @@ with sync_playwright() as p:
             client=tab.context.new_cdp_session(tab)
             def event(kind,*pts):
                 client.send('Input.dispatchTouchEvent',{'type':'touch'+kind,'touchPoints':[{'x':x,'y':y,'id':j} for j,(x,y) in enumerate(pts)]})
+            # Select an explosive drum off-axis, with no free-look movement.
+            target=tab.evaluate('''() => {
+                const v=new THREE.Vector3(3,.9,-4).project(camera)
+                return [(v.x+1)*W/2,(1-v.y)*H/2]
+            }''')
+            event('Start',target)
+            event('End')
+            tick('TouchShot')
+            assert tab.evaluate('combat[4]===1&&S[6]>0&&Math.abs(combat[2]-3)<.6&&view[0]===0&&!hitMark.hidden'),tab.evaluate('[...combat,...sightLine]')
+            tab.evaluate('play(true)')
+            tick()
+            # The opening reticle should land on the blue car.
+            event('Start',(763,326))
+            tick()
+            assert tab.evaluate('''() => {
+                const v=new THREE.Vector3(combat[2],sightLine[4],combat[3]).project(camera)
+                return Math.hypot(v.x*W/2,(1-v.y)*H/2-aimY*H)<6 && combat[4]===1
+            }'''),tab.evaluate('[...combat,...sightLine]')
+            event('End')
+            tab.evaluate('play(true)')
+            tick()
+            event('Start',target)
+            tab.wait_for_timeout(300)
+            tick()
+            tick()
+            event('End')
+            assert tab.evaluate('combat[4]>=2&&!targetTap&&view[0]===0')
+            tab.evaluate('play(true)')
+            # Hold and slide outside FEUER without releasing the firing pointer.
+            event('Start',(763,326))
+            event('Move',(667,286))
+            tick('Drag')
+            assert tab.evaluate('keys.KeyF&&view[0]<-.25&&view[1]<.4&&combat[4]>0')
+            event('End')
+            assert tab.evaluate('!keys.KeyF')
+            tab.evaluate('play(true)')
             event('Start',(95,301),(465,153),(763,326))
             event('Move',(95,271),(405,160),(763,326))
             tick()
             event('End')
             assert tab.evaluate('view[0]<-.1&&S[1]<0&&combat[4]>0')
+            shots=tab.evaluate('combat[4]')
             event('Start',(305,165),(460,165))
             event('Move',(274,165),(490,165))
             event('End')
             tick()
-            assert tab.evaluate('view[2]<9')
+            assert tab.evaluate('view[2]<9&&!targetTap') and shots==tab.evaluate('combat[4]')
             tab.locator('#breakBtn').tap()
             assert tab.evaluate('mode==="pause"')
             tab.set_viewport_size({'width':390,'height':844})

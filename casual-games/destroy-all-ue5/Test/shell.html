@@ -64,8 +64,28 @@ body,canvas,#pad{touch-action:none}
 #work button{width:82vw}
 .touch #menu:has(#work){align-items:center;justify-content:center;padding-bottom:0}
 }
+.touch #cross{border:none;background:none;box-shadow:none;width:34px;height:34px;filter:drop-shadow(0 1px 2px #001);color:#fff}
+.touch #cross:before,#hitMark.confirm:before{content:'';position:absolute;inset:0;background:linear-gradient(currentColor,currentColor) center top / 2px 9px,linear-gradient(currentColor,currentColor) center bottom / 2px 9px,linear-gradient(currentColor,currentColor) center left / 9px 2px,linear-gradient(currentColor,currentColor) center right / 9px 2px;background-repeat:no-repeat}
+.touch #cross:after{inset:15px;background:currentColor}
+.touch #cross.onTarget{color:#6effff}
+.touch #cross.trigger{color:#ffd74f}
+#hitMark{position:absolute;width:37px;height:37px;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #070d18)}
+#hitMark.confirm{color:#fff3cd;filter:drop-shadow(0 0 2px #100) drop-shadow(0 0 3px #f32);transform:translate(-50%,-50%) rotate(45deg)}
+#hitMark.tracked{border:2px dashed #ffbb21;border-radius:50%}
+#hitMark.cover{width:7px;height:7px;border-radius:50%;background:#ff935c}
+#pad #shoot{border:3px solid #fff9;box-shadow:0 0 0 6px #05131e66,0 0 25px #ff92084a;font-size:13px;width:78px;height:78px}
+#pad #shoot.activeFire{background:#ff763b;color:#fff;box-shadow:0 0 0 6px #ff91333d,0 0 30px #ff8408ab}
+.touch #menu:has(input){justify-content:safe center;overflow-y:auto;padding:16px 6%}
+.touch #menu:has(input) h2{margin:0 0 5px}
+.touch #menu:has(input) label{margin:4px 0}
+#hitMark.confirm:before{inset:-3px;background-size:3px 11px,3px 11px,11px 3px,11px 3px}
+#pad #shoot:after{content:"";position:absolute;inset:5px;border:1px dashed #0005;border-radius:50%;pointer-events:none}
+#pad #shoot.activeFire:after{inset:-8px;border-color:#ffc12a}
+.touch #cross:before{filter:drop-shadow(0 0 1px #000)}
+.touch #pad button:hover{transform:none}
+.touch #pad #breakBtn:hover{transform:translateX(50%)}
 </style>
-<canvas></canvas><div id=hud hidden><canvas id=scope width=240 height=240></canvas><div id=life class=panel></div><div id=job class=panel></div><div id=tools></div><div id=stats></div><div id=note></div><div id=pin></div><div id=cross></div><div id=pad>
+<canvas></canvas><div id=hud hidden><canvas id=scope width=240 height=240></canvas><div id=life class=panel></div><div id=job class=panel></div><div id=tools></div><div id=stats></div><div id=note></div><div id=pin></div><div id=cross></div><div hidden id=hitMark></div><div id=pad>
 <div id=stick><div id=nub></div></div>
 <button id=workBtn data-key=work>KARTE</button><button id=breakBtn data-key=p>| |</button>
 <button id=autoBtn data-key=assist>AUTO</button><button id=shoot data-key=KeyF>FEUER</button>

@@ -219,7 +219,8 @@ void APortHUD::DrawHUD()
     const FVector2D Delta=(TouchPoint[I]-Pad)/(40*Unit);
     StickSide=Delta.X;StickForward=-Delta.Y;
    }
-   if(Role==2){if(Look<0)Look=I;else Pinch=I;}
+   if(Role==3)Look=I;
+   if(Role==2&&(Look<0||TouchRole[Look]!=3)){if(Look<0)Look=I;else Pinch=I;}
    if(Role>=3&&Role<=5)TouchKeys|=1<<(Role-3);
   }
   if(Pinch>=0){
@@ -228,7 +229,7 @@ void APortHUD::DrawHUD()
    Zoom=FMath::Clamp(Zoom*Ratio,5.f/11,24.f/11);
   }else if(Look>=0){
    FVector2D Delta=(TouchPoint[Look]-PreviousTouch[Look])/Unit;
-   LookYaw=Delta.X*.007;LookPitch=Delta.Y*.005;
+   LookYaw=Delta.X*(TouchRole[Look]==3?.0045:.007);LookPitch=Delta.Y*(TouchRole[Look]==3?.003:.005);
   }
   for(int32 I=0;I<10;I++)if(TouchRole[I])PreviousTouch[I]=TouchPoint[I];
  }
@@ -268,6 +269,13 @@ void APortHUD::DrawHUD()
   if(Tap(EKeys::X))AutoFire=!AutoFire;
   Keys|=TouchKeys;
   if(AutoFire||PLATFORM_ANDROID||PLATFORM_IOS)Keys|=64;
+  if((PLATFORM_ANDROID||PLATFORM_IOS)&&(Keys&1)){
+   FVector Origin,Ray;
+   if(PlayerOwner->DeprojectScreenPositionToWorld(Width*.5f,Height*.45f,Origin,Ray)){
+    C.point({float(Origin.Y*.01),float(Origin.Z*.01),float(-Origin.X*.01),float(Ray.Y),float(Ray.Z),float(-Ray.X)},.24f);
+    Keys|=128;
+   }
+  }
   int Sound=0;
   for(float Dt=FMath::Min(.1f,GetWorld()->GetDeltaSeconds());Dt>0;Dt-=1.f/60)
   {
@@ -310,6 +318,8 @@ void APortHUD::DrawHUD()
    DrawRect(I==0?Gold:Dark,B.X-30*Unit,B.Y-27*Unit,60*Unit,54*Unit);
    Label(Titles[I],B.X-24*Unit,B.Y-8*Unit,.58f*Unit,I==0?Dark:White);
   }
+  DrawRect(White,W*.5-10*Unit,H*.45-Unit,20*Unit,2*Unit);
+  DrawRect(White,W*.5-Unit,H*.45-10*Unit,2*Unit,20*Unit);
   FVector Mark=Project(FVector(-S.targetZ*100,S.targetX*100,660));
   Label(TEXT("ZIEL"),FMath::Clamp(float(Mark.X),5.f,W-56*Unit),FMath::Clamp(float(Mark.Y),60*Unit,H-190*Unit),.75f*Unit,Gold);
   return;

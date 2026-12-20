@@ -67,8 +67,8 @@ function updateFX(dt){
   barrelLight.position.set(x+Math.sin(core.heading())*1.6,1.65,z+Math.cos(core.heading())*1.6)
   barrelLight.color.setHex(gun?0xff691c:0x45eaff);barrelLight.intensity=gun?14:6
   if(tSince<.105){
-   scatter(tx,1.35,tz,gun?42:12)
-   impact.position.set(tx,1.5,tz);impact.intensity=gun?36:9
+   scatter(tx,sightLine[4],tz,gun?42:12)
+   impact.position.set(tx,sightLine[4],tz);impact.intensity=gun?36:9
   }
  }
  if(cores!==oldCores||lv>oldLevel||Math.floor(S[22]/10)>Math.floor(oldCombo/10)){
@@ -85,7 +85,7 @@ function updateFX(dt){
  }
  tracer.count=0
  if(core.flash()>0){
-  const to=new T.Vector3(tx,lock?1.95:1.35,tz)
+  const to=new T.Vector3(tx,sightLine[4],tz)
   for(const arm of limbs){
    const src=arm.gun.localToWorld(new T.Vector3(0,0,1.37))
    streak(src,to,gun?.36:.19)
@@ -107,8 +107,13 @@ function updateFX(dt){
  cross.classList.toggle('hit',tSince<.11)
 }
 function follow(dt,now){
+ if(mobile){
+  camera.fov=W<H?61:51
+  shoulderCamera()
+  return
+ }
  const x=S[0],z=S[1],t=now*.001
- const k=1-Math.exp(-dt*13),kick=shake?Math.max(0,S[18]):0
+ const k=1-Math.exp(-dt*(mobile?26:13)),kick=shake?Math.max(0,S[18])*(mobile?.34:1):0
  const dx=x-lastX,dz=z-lastZ
  lastX=x;lastZ=z
  cameraX+=(x-cameraX)*k;cameraZ+=(z-cameraZ)*k

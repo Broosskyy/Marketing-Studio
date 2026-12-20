@@ -9,10 +9,14 @@ armor.onBeforeCompile=s=>{
  vec2 faceUV=part.xy+vec2(.31,.17)*part.z;
  float grit=texture2D(abrasion,faceUV*.71).x;
  float rim=1.-abs(dot(normal,normalize(vViewPosition)));
- outgoingLight*=.79+.41*grit;
- outgoingLight+=pow(rim,3.)*vec3(.23,.48,.65);
+ float scratches=texture2D(abrasion,faceUV*vec2(.07,1.2)).g;
+ outgoingLight*=.83+.33*grit;
+ outgoingLight+=smoothstep(.86,1.,scratches)*.17*rim;
+ outgoingLight+=vec3(.86,.074,.22)*pow(rim,2.)*max(0.,-normal.x);
+ outgoingLight+=vec3(.11,.42,.68)*pow(max(0.,reflect(-normalize(vViewPosition),normal).y),5.);
+ outgoingLight+=pow(rim,3.)*vec3(.16,.42,.73);
  if(vColor.b>1.1)outgoingLight+=vColor;
- else outgoingLight+=vColor*vec3(.19,.21,.23);
+ else outgoingLight+=vColor*vec3(.24,.25,.26);
  #include <opaque_fragment>`)
 }
 const night=0x141d2a,gunmetal=0x394454,steel=0x8795a1,shell=0xd0d5cd,lava=0xf3631b,ion=0x47fbff
@@ -143,7 +147,7 @@ function animateRig(time){
  const pacing=Math.min(1,Math.abs(phase-(animateRig.prev??phase))*4)
  animateRig.prev=phase
  const gait=animateRig.gait=(animateRig.gait||0)*.68+pacing*.32
- pilot.position.set(S[0],.035,S[1]);pilot.rotation.y=core.heading()
+ pilot.position.set(S[0],.035,S[1]);pilot.rotation.y=mobile&&core.flash()>0?Math.atan2(combat[2]-S[0],combat[3]-S[1]):core.heading()
  body.position.y=1.42+Math.sin(time*2.7)*.012+Math.cos(phase*2)*.042*gait
  body.rotation.x=.046+.116*gait-kick*.34
  helmet.rotation.y=mode==='home'?-.32+Math.sin(time*.6)*.09:0
@@ -154,6 +158,7 @@ function animateRig(time){
   foot.rotation.x=-thigh.rotation.x-shin.rotation.x
   arm.rotation.x=stride*.21
   gun.position.z=-kick
-  gun.rotation.x=mode==='home'?.7:.06
+  const elevation=mobile&&core.flash()>0?Math.atan2(1.73-sightLine[4],Math.hypot(combat[2]-S[0],combat[3]-S[1])):0
+  gun.rotation.x=mode==='home'?.7:elevation+.06
  }
 }

@@ -94,6 +94,53 @@ struct City {
    x=tx;z=tz;
   }
  }
+ // Touch cursor and muzzle trace share the same 3D collision volumes.
+ struct Sight {float x,y,z,kind,impactY,valid;};
+ Sight sight;
+ struct Ray {float x,y,z,dx,dy,dz;};
+ static bool slab(float start,float dir,float half,float& enter,float& leave){
+  if(absf(dir)<.00001f)return absf(start)<=half;
+  float a=(-half-start)/dir,b=(half-start)/dir;
+  enter=maxf(enter,minf(a,b));leave=minf(leave,maxf(a,b));
+  return enter<=leave;
+ }
+ float trace(Ray r,float first,float limit,float padding,int& kind)const{
+  float best=limit;kind=0;
+  auto box=[&](float x,float y,float z,float w,float h,float d,int type){
+   float t=first,tmax=best;
+   if(slab(r.x-x,r.dx,w+padding,t,tmax)&&slab(r.z-z,r.dz,d+padding,t,tmax)
+      &&slab(r.y-y,r.dy,h+padding,t,tmax)&&t<best){
+    best=t;kind=type;
+   }
+  };
+  for(int j=0;j<count;j++){
+   const auto& o=obj[j];
+   if(o.hp<=0||absf(o.x-s.x)>28||absf(o.z-s.z)>28)continue;
+   box(o.x,.1f+o.h*.5f,o.z,o.w*.5f,o.h*.5f+.1f,o.d*.5f,o.type);
+  }
+  for(int j=0;j<nu;j++){
+   const auto& u=units[j];if(!u.type||u.hp<=0)continue;
+   float k=u.type==2?1.85f:1.f;
+   box(u.x,2+.25f*sinf(s.time*4+j),u.z,1.14f*k,.59f*k,.86f*k,10+u.type);
+  }
+  return best;
+ }
+ void point(Ray r,float tolerance){
+  int kind=0;
+  float start=maxf(0,(s.x-r.x)*r.dx+(s.z-r.z)*r.dz+(1.6f-r.y)*r.dy-2.4f);
+  float limit=r.dy<-.001f?minf(60,-r.y/r.dy):60;
+  float t=trace(r,start,limit,0,kind);
+  if(!kind&&tolerance>0)t=trace(r,start,limit,tolerance,kind);
+  float x=r.x+t*r.dx,y=r.y+t*r.dy,z=r.z+t*r.dz;
+  float dist=len(x-s.x,z-s.z);
+  if(dist<.1f){x=s.x+sinf(view.yaw);z=s.z-cosf(view.yaw);dist=1;}
+  Ray muzzle={s.x,1.73f,s.z,(x-s.x)/dist,(y-1.73f)/dist,(z-s.z)/dist};
+  int block=0;
+  float travel=trace(muzzle,.08f,minf(dist,23),.02f,block);
+  sight.x=s.x+travel*muzzle.dx;sight.z=s.z+travel*muzzle.dz;
+  sight.y=1.73f+travel*muzzle.dy;sight.kind=block?block:(dist<=23?kind:0);
+  sight.valid=1;
+ }
  float aim,walk,fire,beam,range,burst,dx,dz;
  int randn(int k){rng=1664525u*rng+1013904223u;return int((rng>>8)%unsigned(k));}
  float rnd(){return randn(1000)*.001f;}
@@ -107,7 +154,7 @@ struct City {
  carCount=blastIndex=0;for(auto& b:blasts)b={};
  rng=4711;count=nu=cursor=0;version=1;s={};s.hp=100;s.level=1;s.wave=26;
  for(auto& arc:arcs)arc={};
- feedback={};feedback.hitTime=-1;view={};view.pitch=.34f;camera(1,0,0,11);aim=0;walk=fire=beam=range=burst=dx=dz=0;
+ sight={};feedback={};feedback.hitTime=-1;view={};view.pitch=.34f;camera(1,0,0,11);aim=0;walk=fire=beam=range=burst=dx=dz=0;
  for(auto &p:fx)p.t=0;
  int cols[]={0xed7958,0x33b8ae,0xffbb39,0xf5dfbe,0x83a5bf,0xe98194};
  for(int a=-2;a<2;a++)for(int b=-2;b<2;b++){
@@ -173,7 +220,7 @@ struct City {
  for(int j=0;j<(o.type==Tower?50:16);j++)spark(o.x,rnd()*o.h,o.z,j%3?o.col:Slate,0,.15f+rnd()*o.w*.18f,11,2+rnd());
  for(int j=0;j<(o.type==Crate?6:2);j++)spark(o.x,1,o.z,Ice,2,.48,5,45);
  }}
- for(int i=0;i<nu;i++){auto&u=units[i];if(u.type&&u.hp>0&&len(u.x-x,u.z-z)<radius+1){
+ for(int i=0;i<nu;i++){auto&u=units[i];if(u.type&&u.hp>0&&len(u.x-x,u.z-z)<radius+(u.type==2?2.45f:1.f)){
  u.hp-=power;for(int j=0;j<8;j++)spark(u.x,2,u.z,Sun,1,.25,7,.35);
  if(u.hp<=0){s.kills++;s.xp+=40;if(u.type==2){s.boss=0;s.phase=1;}for(int j=0;j<16;j++)spark(u.x,2,u.z,Red,0,.5,10,2);}
  }}
@@ -217,18 +264,24 @@ struct City {
  if((keys&32)&&s.parts>=12&&s.upgrade<5){s.parts-=12;s.upgrade++;s.hp=100;}
  if((keys&1)&&fire<=0){
  fire=(s.gun?.68f:.135f)*(s.over>0?.55f:1.f);beam=.095;s.sound=1;
- for(range=1;range<23;range+=.35f){
+ const bool direct=(keys&128)&&sight.valid;
+ if(direct)range=len(sight.x-s.x,sight.z-s.z);
+ else for(range=1;range<23;range+=.35f){
  float x=s.x+vx*range,z=s.z+vz*range;
  bool stop=blocked(x,z,.22);
  for(int i=0;i<nu;i++){auto&u=units[i];if(u.hp>0&&u.type&&len(x-u.x,z-u.z)<1.1)stop=true;}
  if(stop)break;}
  float x=s.x+vx*range,z=s.z+vz*range;
+ if(direct){x=sight.x;z=sight.z;}
+ sight.impactY=direct?sight.y:(feedback.locked?1.95f:1.35f);
  feedback.muzzleX=s.x;feedback.muzzleZ=s.z;feedback.impactX=x;feedback.impactZ=z;
- feedback.serial++;if(range<23)feedback.hitTime=s.time;
+ feedback.serial++;if(direct?sight.kind>0:range<23)feedback.hitTime=s.time;
+ if(!direct||sight.kind>0||s.gun){
  hit(x,z,s.gun?4.7f:.72f,((s.gun?82:18)+s.upgrade*4)*(1+.18f*s.power));
- if(s.gun)detonate(x,z,1.4,2.5,1);
+ if(s.gun)detonate(x,z,sight.impactY,2.5,1);
  if(s.upgrade>0&&!s.gun&&range<23)discharge(x,z);
- for(int j=0;j<(s.gun?34:7);j++)spark(x,1.4,z,j%2?Sun:Milk,1,.38,9,.42);
+ for(int j=0;j<(s.gun?34:7);j++)spark(x,sight.impactY,z,j%2?Sun:Milk,1,.38,9,.42);
+ }
  }
  for(int i=0;i<count;i++){auto&o=obj[i];if(o.wait>0&&(o.wait-=dt)<=0){
  detonate(o.x,o.z,1.3,o.type==Core?6:o.type==Car?4:2.7f,1);hit(o.x,o.z,5.3,112);s.shake=.36;s.sound=3;
@@ -285,6 +338,7 @@ struct City {
   }
   if(feedback.locked)keys|=1;
  }
+ if((keys&128)&&sight.valid){ax=sight.x-s.x;az=sight.z-s.z;feedback.locked=0;}
  step(dt,side*cosf(a)+forward*sinf(a),side*sinf(a)-forward*cosf(a),ax,az,keys);
  }
  void terrain(){

@@ -36,3 +36,7 @@ extern "C" float* targets(){
  }
  return locations;
 }
+extern "C" void* sight(){return &city.sight;}
+extern "C" void point(float x,float y,float z,float dx,float dy,float dz,float tolerance){
+ city.point({x,y,z,dx,dy,dz},tolerance);
+}
