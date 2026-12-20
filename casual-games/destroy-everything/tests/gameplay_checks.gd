@@ -575,6 +575,14 @@ func _run() -> void:
 	var co_mid: float = co_view.get_global_rect().get_center().y
 	check(co_view.choice_overlay.visible and co_view.choice_box.get_parent()==co_view.choice_panel_col and absf(co_panel.get_center().y-co_mid)<co_view.size.y*0.1, "Upgrade cards float centred on the screen over the arena")
 	check(co_view.pulse_button.visible and co_view.pulse_button.disabled and co_view.dash_button.disabled and co_view.overdrive_button.disabled and absf(co_view.field.size.y-co_field_h)<1.0, "Skills stay in place (locked) while choosing, the arena keeps its size")
+	var co_tags_ok := true
+	for co_i in range(3):
+		if co_view.card_tags[co_i].text=="":
+			co_tags_ok = false
+	check(co_tags_ok, "Upgrade cards carry a category badge")
+	co_view.run.hp = 47.0
+	var co_damage: int = roundi(co_view.run.damage)
+	check(co_view._offer_preview(3).contains("47") and co_view._offer_preview(3).contains("87") and co_view._offer_preview(2).contains(str(co_damage+12)) and co_view._offer_preview(0)=="" and co_view._offer_tag(9)=="FUSION", "Stat upgrades preview the value before and after")
 	game.eater_view._choose(0)
 	check(game.eater_view.field.visible and not game.eater_view.choice_box.visible and not co_view.choice_overlay.visible, "world eater returns to arena")
 	co_view.run.pulse_cd = 0.0

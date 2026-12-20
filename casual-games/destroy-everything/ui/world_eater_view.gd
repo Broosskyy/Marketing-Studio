@@ -138,6 +138,7 @@ var choice_overlay: Control
 var choice_panel: PanelContainer
 var choice_panel_col: VBoxContainer
 var choice_hint: Label
+var card_tags: Array[Label] = []
 var choice_home: Container
 var choice_home_index := 0
 var pulse_meter
@@ -610,6 +611,16 @@ func _ready() -> void:
 		b.pressed.connect(_choose.bind(i))
 		layout_choices.add_child(b)
 		choice_buttons.append(b)
+		# Small category badge in the card's top-left corner (weapon, stats, skill, fusion).
+		var tag := Label.new()
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tag.add_theme_font_size_override("font_size",13)
+		tag.add_theme_color_override("font_color",Color("#fff6df"))
+		tag.add_theme_color_override("font_outline_color",Color(0,0,0,0.7))
+		tag.add_theme_constant_override("outline_size",4)
+		tag.position = Vector2(12,5)
+		b.add_child(tag)
+		card_tags.append(tag)
 	choice_box.hide()
 	choice_home = col
 	choice_home_index = choice_box.get_index()
@@ -1907,12 +1918,38 @@ func _float_choices(on: bool) -> void:
 		parent.add_child(choice_box)
 		parent.move_child(choice_box,0 if on else mini(choice_home_index,parent.get_child_count()-1))
 	choice_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER if on else Control.SIZE_SHRINK_END
+	if not on:
+		_clear_card_tags()
 	if on:
 		var wide := size.x>=900 and size.x>size.y*1.1
 		choice_panel.custom_minimum_size.x = minf(size.x-28.0,860.0 if wide else 520.0)
 		choice_hint.text = feedback.text
 		choice_hint.visible = feedback.text!=""
 	choice_overlay.visible = on and choice_box.visible
+
+func _offer_tag(id: int) -> String:
+	if id in range(8,14):
+		return "FUSION"
+	if id>=14:
+		return say("EVOLUTION","EVOLUTION")
+	if id in [0,1,6,7]:
+		return say("WEAPON","WAFFE")
+	if id==5:
+		return say("SKILL","FÄHIGKEIT")
+	return say("STATS","WERTE")
+
+# Stat cards show what changes: current value and the value after picking.
+func _offer_preview(id: int) -> String:
+	match id:
+		2: return "\n"+say("now %d » %d","jetzt %d » %d") % [roundi(run.damage),roundi(run.damage+12.0)]
+		3: return "\n"+say("HP %d » %d","LP %d » %d") % [ceili(run.hp),ceili(minf(100.0,run.hp+40.0))]
+		4: return "\n"+say("now %d » %d","jetzt %d » %d") % [roundi(run.speed),roundi(run.speed+38.0)]
+		5: return ("\n"+say("ready in %.1fs » now","bereit in %.1fs » sofort") % run.pulse_cd) if run.pulse_cd>0.0 else ""
+	return ""
+
+func _clear_card_tags() -> void:
+	for tag in card_tags:
+		tag.text = ""
 
 func _show_choices() -> void:
 	choice_heading.text = say("CHOOSE UPGRADE","UPGRADE WÄHLEN")
@@ -1932,7 +1969,8 @@ func _show_choices() -> void:
 		shown.show()
 	for i in range(3):
 		var id: int = run.offers[i]
-		choice_buttons[i].text = german_names[id] if german else english_names[id]
+		choice_buttons[i].text = (german_names[id] if german else english_names[id])+_offer_preview(id)
+		card_tags[i].text = _offer_tag(id)
 		choice_buttons[i].icon = null
 		AtlasSkin.icon(choice_buttons[i],icons[id],64)
 		Art.action(choice_buttons[i],Color("#e9bf65") if id in range(8,14) else Color("#65bdf4") if id>=14 else Color("#bf98f0"))
@@ -1963,6 +2001,7 @@ func _show_revive() -> void:
 	for skill in [pulse_button,dash_button,overdrive_button]:
 		skill.disabled = true
 	choice_heading.text = say("SECOND CHANCE?","ZWEITE CHANCE?")
+	_clear_card_tags()
 	# Without an ad provider the revive is simply free once per run; never claim an ad is shown.
 	choice_buttons[0].text = say("REVIVE • WATCH AD","WIEDERBELEBEN • WERBUNG") if Ads.provider_ready() else say("REVIVE • once per run","WIEDERBELEBEN • einmal pro Lauf")
 	choice_buttons[0].icon = null

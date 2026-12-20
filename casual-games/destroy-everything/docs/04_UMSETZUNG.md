@@ -577,3 +577,9 @@ Beim automatischen Durchspielen gefunden:
 - Skill-Leiste (Impuls, Sprint, Overdrive): Die Knöpfe bleiben während der Auswahl an ihrem Platz, gesperrt. Neu ist eine Ladeanzeige: Der noch ladende Teil ist abgedunkelt, unten füllt sich ein Balken, und ein kurzes Aufblitzen zeigt „bereit“ (bei reduzierten Effekten ohne Blitz). Die volle Abklingzeit wird beim Auslösen gemessen, damit verkürzende Upgrades korrekt dargestellt werden. Overdrive zeigt die Energie bzw. die Restdauer.
 - Neue Datei `ui/skill_meter.gd`; `OVERDRIVE_TIME` als Konstante im Regelwerk.
 - 1283 Tests grün (5 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund.
+
+## Paket 76 – Upgrade-Karten mit Kategorie und Wertvorschau
+- Jede Upgrade-Karte trägt oben links ein kleines Etikett: WAFFE, WERTE, FÄHIGKEIT, FUSION oder EVOLUTION.
+- Werte-Upgrades zeigen den Vorher-/Nachher-Wert, z. B. „LP 47 » 87“ bei Reparatur, „jetzt 30 » 42“ bei schwerer Munition und Turbo. „Impuls sofort laden“ zeigt die verbleibende Ladezeit.
+- Bei „Zweite Chance“ und zwischen Sektoren bleiben die Etiketten leer.
+- 1285 Tests grün (2 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund.
