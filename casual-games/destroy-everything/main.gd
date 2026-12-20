@@ -382,6 +382,8 @@ func _ready() -> void:
 	add_child(online_view)
 	online_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	online_view.closed.connect(_show_menu)
+	online_view.save_provider = _cloud_save_data
+	online_view.save_applier = _apply_cloud_save
 	online_view.hide()
 	_show_menu()
 	update_checker = UpdateCheck.new()
@@ -478,7 +480,7 @@ func _build_menu() -> void:
 	Art.action(play_main,Color("#6ed18d"))
 	AtlasSkin.icon(play_main,"player_mk3",64)
 	hero_row.add_child(play_main)
-	if BuildInfo.ONLINE_ENABLED:
+	if BuildInfo.online_available():
 		var online_main := _button("ONLINE",_open_online)
 		online_main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		online_main.custom_minimum_size.y = 88
@@ -1002,6 +1004,40 @@ func _next_goal(rewards_ready: int) -> Array:
 	if int(data.eater_wins)>0 and int(data.get("eater_dungeon_wins",0))==0:
 		return ["dungeon",tr("NEXT: Dungeon • deepest floor %d/5") % int(data.get("eater_dungeon_floors",0))]
 	return ["play",tr("NEXT: beat your World Eater best (%s)") % _short_number(int(data.eater_best))]
+
+const CLOUD_TEMP := "user://progress.cloud.json"
+const CLOUD_BACKUP := "user://progress.before-cloud.json"
+
+# Cloud save (only with a local test server, see core/build_info.gd): the online view uploads this.
+func _cloud_save_data() -> Dictionary:
+	_save()
+	return data.duplicate(true)
+
+# A downloaded save goes through the same checks and migration as a save file on disk. This
+# device's progress is kept in CLOUD_BACKUP first; nothing changes if any step fails.
+func _apply_cloud_save(raw: Dictionary) -> bool:
+	var file := FileAccess.open(CLOUD_TEMP, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify(raw))
+	file.close()
+	var loaded: Dictionary = Store._read(CLOUD_TEMP)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CLOUD_TEMP))
+	if loaded.is_empty():
+		return false
+	var backup := FileAccess.open(CLOUD_BACKUP, FileAccess.WRITE)
+	if backup == null:
+		return false
+	backup.store_string(JSON.stringify(data))
+	backup.close()
+	if not Store.save_state(loaded):
+		return false
+	data = loaded
+	dirty = false
+	# Rebuild every screen from the new progress.
+	if is_inside_tree() and get_tree().current_scene == self and DisplayServer.get_name() != "headless":
+		get_tree().reload_current_scene.call_deferred()
+	return true
 
 func _on_update_checked(info: Dictionary) -> void:
 	update_info = info

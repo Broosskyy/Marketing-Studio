@@ -22,4 +22,4 @@ jobs:
         working-directory: casual-games/destroy-everything/online
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m unittest -v test_server test_arena
+      - run: python3 -m unittest -v test_server test_arena test_services

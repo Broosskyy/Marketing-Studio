@@ -1,4 +1,41 @@
-# Destroy Everything online prototype
+# Destroy Everything server (lokal) · Konto, Cloud-Speicher, Admin-Dashboard
+
+## Schnellstart (nur auf deinem Rechner, kostet nichts)
+
+```
+cd casual-games/destroy-everything/online
+python3 server.py --create-admin chef                      # einmalig: Admin anlegen (fragt nach Passwort, mind. 12 Zeichen)
+python3 server.py --test-payments                          # Server starten: http://127.0.0.1:8080
+```
+
+- **Admin-Dashboard:** http://127.0.0.1:8080/admin, nur von diesem Rechner erreichbar.
+- **Spiel mit Server (Desktop):** `godot --path casual-games/destroy-everything -- --online=http://127.0.0.1:8080`. Dann erscheint im Menü ONLINE mit Registrieren, Anmelden, Cloud-Speicher und Konto löschen.
+  - Ohne diese Startoption und in allen Release-Builds bleibt das Spiel offline.
+- **Demo-Daten:** `DESTROY_ADMIN_PASSWORD=... python3 dev/seed_demo.py` (Server mit `--test-payments` auf Port 8787 bzw. `DESTROY_URL`).
+- **Tests:** `python3 -m unittest test_server test_arena test_services`. Der Ende-zu-Ende-Test im Spiel ist `tools/online_e2e.gd` (siehe Kopf der Datei).
+
+### Was der Server kann
+
+| Bereich | Stand |
+|---|---|
+| Konto | Registrieren, Anmelden, Abmelden, Passwort ändern, Daten-Export (DSGVO-Auskunft), Konto löschen. Beim Löschen werden Name, Passwort, Cloud-Stände, Items, Freunde und Gilde entfernt; Matches bleiben anonym. Passwörter werden mit scrypt gespeichert. |
+| Cloud-Speicher | Bis zu 200 KB pro Stand, die letzten 10 Revisionen bleiben erhalten. Ein älteres Gerät überschreibt nie unbemerkt (Konflikt mit Rev.-Nummer). Im Spiel wird vor dem Laden eine Sicherung angelegt. Der geladene Stand läuft durch dieselbe Prüfung wie eine Speicherdatei. |
+| Shop | Produkte und Preise aus dem Plan (nur Kosmetik). **Nur Testzahlungen** mit `--test-payments`, ohne echtes Geld. Echte Google-Play-Prüfung ist nicht angebunden (`/shop/google/verify` antwortet 501). Erstattung entzieht die Items. |
+| Belohnungsvideos | Protokoll mit Tageslimit und Schutz gegen doppelte Einlösung. Ohne Werbeanbieter: echte Prüfung (AdMob-Serverbestätigung) fehlt noch. Standardmäßig aus. |
+| Einstellungen | Wartungsmodus, Neuigkeit im Spiel (DE/EN), Shop/Werbung an/aus, Tageslimits, `version.json` für den Update-Hinweis. |
+| Admin-Dashboard | Übersicht (Spieler, neu, aktiv pro Tag/7/30 Tage, Cloud, Käufe, Werbung, Weltboss, Diagramme), Spieler suchen und Details (sperren mit Grund, abmelden, umbenennen, Passwort zurücksetzen mit Einmal-Passwort, Items vergeben/entziehen, Cloud-Stand ansehen/wiederherstellen, Weltboss-Treffer löschen, Daten exportieren, Konto löschen), Käufe und Erstattungen, Werbung, Gilden (umbenennen/auflösen) und Ranglisten, Einstellungen, Admins mit Rollen (support/admin/owner), Protokoll jeder Admin-Aktion. |
+| Sicherheit | Admin-Konten getrennt von Spielerkonten, 5 Fehlversuche führen zu 5 Minuten Sperre, Sitzung 8 Stunden. Strenge Content-Security-Policy, kein Inline-Skript. Gesperrte Spieler verschwinden aus den Ranglisten. |
+
+### Bevor das öffentlich gehen kann (nicht erledigt, braucht deine Freigabe)
+- Hosting mit TLS (HTTPS), Backups und Überwachung. Die Kosten werden vorher geklärt.
+- E-Mail für Passwort-Vergessen fehlt. Bis dahin setzt der Support das Passwort im Dashboard zurück.
+- Echte Kaufprüfung über die Google Play Developer API und AdMob-Serverbestätigung.
+- Datenschutzerklärung und Impressum anpassen.
+- `--test-payments` nie auf einem öffentlichen Server verwenden.
+
+---
+
+# Destroy Everything online prototype (history)
 Separate service; never uses Loot Launch accounts, database, or infrastructure.
 Run locally: `python3 server.py --db destroy-online.sqlite3 --port 8080`.
 Use the Online tab and `http://127.0.0.1:8080` for local native testing. Browser builds require an HTTPS endpoint with exact allowed origins configured through DESTROY_ORIGINS (comma separated). Passwords are hashed with scrypt; bearer sessions expire after 24 hours and are not saved by the client. Never reuse a Loot Launch password for testing.

@@ -625,3 +625,40 @@ Beim automatischen Durchspielen gefunden:
 - Release-Workflow baut zusätzlich eine installierbare APK mit demselben Schlüssel wie das AAB (`apksigner verify`). Er lädt weiterhin nichts hoch.
 - Plan für Einnahmen, Google-Anmeldung, Updates, Recht: `docs/08_MONETARISIERUNG_UND_APP.md`. Nichts davon ist live.
 - 1298 Tests grün (8 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund; Start-Smoke-Test (120 Frames) ohne Fehler.
+
+## Paket 82 – Konto, Cloud-Speicher, Shop/Werbung (Test), Admin-Dashboard (lokal)
+
+**Server** (`online/services.py`, `online/admin_api.py`, `online/common.py`)
+- Cloud-Speicher:
+  - bis 200 KB, 10 Revisionen;
+  - Konflikt statt stillem Überschreiben;
+  - die Revisionen des Spielers sind nur für ihn sichtbar.
+- Konto:
+  - Passwort ändern meldet andere Sitzungen ab;
+  - Datenexport;
+  - Löschen anonymisiert (Gilde geht an das nächste Mitglied, laufende Matches werden aufgegeben).
+- Sperren mit Grund: keine Anmeldung möglich, nicht in den Ranglisten.
+- Shop:
+  - Produkte nur Kosmetik;
+  - Testzahlungen nur mit `--test-payments`;
+  - Erstattung entzieht die Items;
+  - Google-Prüfung antwortet ehrlich 501.
+- Werbe-Belohnungen: Tageslimit, Ereignis-ID nur einmal einlösbar.
+- Einstellungen: Wartung, Neuigkeiten DE/EN, Shop/Werbung an/aus, Limits, `version.json`.
+
+**Admin-Dashboard** (`online/admin/`)
+- Nur von 127.0.0.1 erreichbar, strenge CSP ohne Inline-Skript.
+- Eigene Admin-Konten mit Rollen support/admin/owner; 5 Fehlversuche führen zu 5 Minuten Sperre.
+- Jede Aktion steht im Protokoll.
+- Diagramme mit Tooltip und Tabellenansicht.
+
+**Spiel**
+- ONLINE erscheint nur mit der Startoption `--online=http://127.0.0.1:PORT`.
+- Konto-Seite mit IN CLOUD SPEICHERN, AUS CLOUD LADEN (zweimal tippen, Sicherung `progress.before-cloud.json`) und KONTO LÖSCHEN (Passwort und zweimal tippen).
+- Geladene Stände laufen durch dieselbe Prüfung wie Speicherdateien.
+
+**Tests**
+- Server: 39 Tests (13 neu, davon 3 über echtes HTTP).
+- Spiel: 1303 Prüfungen (5 neu).
+- Ende-zu-Ende Spiel ↔ Server `tools/online_e2e.gd`: 10/10, läuft jetzt auch in der Online-Prüfung.
+- Dashboard im Browser durchgeklickt: Anmeldung, Fehlermeldung, Item vergeben, Sperren und Entsperren, Wartung an und aus, alle Seiten, Handy-Breite. Keine Skriptfehler.

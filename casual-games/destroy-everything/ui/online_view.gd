@@ -35,6 +35,14 @@ var arena_hold: Dictionary={}
 var arena_hud: Label
 var arena_pulse: ProgressBar
 var arena_dash: ProgressBar
+const BuildInfo=preload("res://core/build_info.gd")
+# Cloud save: main.gd provides the current progress and applies a downloaded one.
+var save_provider: Callable
+var save_applier: Callable
+var cloud_rev := 0
+var news_label: Label
+var confirm_action := ""
+var confirm_until := 0
 
 func say(en: String,de: String) -> String:
 	return de if german else en
@@ -89,7 +97,7 @@ func _ready() -> void:
 	status=_label("",17)
 	column.add_child(status)
 	endpoint=_make_input(column,"https://your-online-server.example")
-	endpoint.text=String(ProjectSettings.get_setting("destroy_online/base_url",""))
+	endpoint.text=BuildInfo.online_url() if BuildInfo.online_url()!="" else String(ProjectSettings.get_setting("destroy_online/base_url",""))
 	endpoint.text_changed.connect(_endpoint_changed)
 	var nav := GridContainer.new()
 	nav.columns=2
@@ -107,6 +115,13 @@ func _ready() -> void:
 	_button(pages[0],"SIGN IN","ANMELDEN",_auth.bind("/login"))
 	_button(pages[0],"PROFILE","PROFIL",_send.bind("/me",{},false))
 	_button(pages[0],"SIGN OUT","ABMELDEN",_send.bind("/logout",{},true))
+	_button(pages[0],"SAVE TO CLOUD","IN CLOUD SPEICHERN",_cloud_upload)
+	_button(pages[0],"LOAD FROM CLOUD","AUS CLOUD LADEN",_cloud_download)
+	_button(pages[0],"DELETE ACCOUNT","KONTO LÖSCHEN",_delete_account)
+	news_label=_label("",17)
+	news_label.add_theme_color_override("font_color",Color("#ffd45a"))
+	news_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	pages[0].add_child(news_label)
 	_button(pages[1],"SEASON RANKING","SAISONRANGLISTE",_send.bind("/ranked",{},false))
 	_button(pages[1],"REFRESH RANKINGS","RANGLISTEN AKTUALISIEREN",_send.bind("/leaderboards",{},false))
 	guild_name=_make_input(pages[2],"Guild / Gildenname")
@@ -242,6 +257,7 @@ func valid_endpoint(value: String) -> bool:
 
 func _endpoint_changed(_value: String) -> void:
 	token=""
+	cloud_rev=0
 	match_data.clear()
 	lobby_data.clear()
 	arena_data.clear()
@@ -309,6 +325,74 @@ func _auth(path: String) -> void:
 	password.clear()
 	_send(path,payload,true)
 
+# Two taps for anything that replaces or deletes data; the second tap must come within 8 s.
+func _confirmed(action: String) -> bool:
+	var now:=int(Time.get_unix_time_from_system())
+	if confirm_action==action and now<=confirm_until:
+		confirm_action=""
+		return true
+	confirm_action=action
+	confirm_until=now+8
+	return false
+
+func _cloud_upload() -> void:
+	if token.is_empty():
+		status.text=say("Sign in first","Zuerst anmelden")
+		return
+	if not save_provider.is_valid():
+		return
+	var data: Dictionary=save_provider.call()
+	data.version=int(data.get("version",1))
+	var force:=confirm_action=="overwrite" and int(Time.get_unix_time_from_system())<=confirm_until
+	if force:
+		confirm_action=""
+	_send("/save",{"data":data,"base_rev":cloud_rev,"device":OS.get_name(),"force":force},true)
+
+func _cloud_download() -> void:
+	if token.is_empty():
+		status.text=say("Sign in first","Zuerst anmelden")
+		return
+	if not _confirmed("load"):
+		status.text=say("Tap again: replaces the progress on this device (a backup is kept)","Nochmal tippen: ersetzt den Fortschritt auf diesem Gerät (eine Sicherung bleibt)")
+		return
+	_send("/save",{},false)
+
+func _delete_account() -> void:
+	if token.is_empty():
+		status.text=say("Sign in first","Zuerst anmelden")
+		return
+	if password.text.is_empty():
+		status.text=say("Enter your password, then tap DELETE ACCOUNT twice","Passwort eingeben, dann zweimal KONTO LÖSCHEN tippen")
+		return
+	if not _confirmed("delete"):
+		status.text=say("Tap again to delete your online account for good. Progress on this device stays.","Nochmal tippen, um dein Online-Konto endgültig zu löschen. Der Fortschritt auf diesem Gerät bleibt.")
+		return
+	var payload:={"password":password.text}
+	password.clear()
+	_send("/account/delete",payload,true)
+
+func _cloud_result(path: String,raw: Dictionary) -> void:
+	if path=="/save" and raw.has("data"):
+		if raw.data==null:
+			status.text=say("No cloud save yet","Noch kein Cloud-Spielstand")
+			return
+		if not raw.data is Dictionary or not save_applier.is_valid() or not bool(save_applier.call(raw.data)):
+			status.text=say("Cloud save could not be read • nothing changed","Cloud-Spielstand nicht lesbar • nichts geändert")
+			return
+		cloud_rev=int(raw.rev)
+		status.text=say("Cloud save loaded (rev %d)","Cloud-Spielstand geladen (Rev. %d)") % cloud_rev
+	elif path=="/save":
+		cloud_rev=int(raw.rev)
+		status.text=say("Saved to cloud (rev %d)","In der Cloud gespeichert (Rev. %d)") % cloud_rev
+	elif path=="/account/delete":
+		token=""
+		cloud_rev=0
+		output.text=""
+		status.text=say("Online account deleted • progress on this device stays","Online-Konto gelöscht • Fortschritt auf diesem Gerät bleibt")
+	elif path=="/config":
+		var news: Variant=raw.get("news",{})
+		news_label.text=str(news.get("de" if german else "en","")) if news is Dictionary else ""
+
 func _create_guild() -> void:
 	_send("/guild/create",{"name":guild_name.text.strip_edges()},true)
 
@@ -361,6 +445,11 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 	if result!=HTTPRequest.RESULT_SUCCESS or not raw is Dictionary:
 		status.text=say("Server unavailable","Server nicht erreichbar")
 		return
+	if code==409 and path=="/save" and raw.has("rev"):
+		confirm_action="overwrite"
+		confirm_until=int(Time.get_unix_time_from_system())+8
+		status.text=say("The cloud has a newer save (rev %d). Load it, or tap SAVE TO CLOUD again to overwrite it.","Die Cloud hat einen neueren Stand (Rev. %d). Lade ihn oder tippe nochmal IN CLOUD SPEICHERN zum Überschreiben.") % int(raw.rev)
+		return
 	if code!=200:
 		status.text=str(raw.get("error","HTTP "+str(code)))
 		if code==401:
@@ -372,8 +461,12 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 			_set_busy(false)
 		return
 	status.text=say("Updated","Aktualisiert")
+	if path=="/save" or path=="/account/delete" or path=="/config":
+		_cloud_result(path,raw)
+		return
 	if raw.has("token"):
 		token=str(raw.token)
+		cloud_rev=0
 		_send("/me",{},false)
 	elif path=="/logout":
 		token=""
@@ -434,6 +527,8 @@ func _completed(result: int,code: int,_headers: PackedStringArray,body: PackedBy
 		if match_data.status=="done":
 			output.text+="\n"+(say("DRAW","UNENTSCHIEDEN") if match_data.winner==null else say("VICTORY","SIEG") if match_data.winner==match_data.you else say("DEFEAT","NIEDERLAGE"))
 	elif raw.has("player"):
+		if path=="/me" and news_label.text.is_empty():
+			_send.call_deferred("/config",{},false)
 		var player: Dictionary=raw.player
 		output.text="%s • %d W / %d L\n%s: %s" % [player.name,int(player.wins),int(player.losses),say("Guild","Gilde"),raw.guild.name if raw.guild is Dictionary else "—"]
 		if raw.has("rank"):

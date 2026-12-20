@@ -45,6 +45,25 @@ Beispiel 1000 täglich aktive Spieler: Videos etwa 75–1200 € pro Monat, Käu
 | **Update-Hinweis** (`core/update_check.gd`) | Vorbereitet und **ausgeschaltet** (keine Adresse, keine Netzwerkverbindung). Wenn er eingeschaltet wird, erscheint eine neue Version als „Nächstes Ziel" im Menü (kein Popup); ein Tippen darauf öffnet die Store-Seite. |
 | **APK und AAB** | Der Release-Workflow baut jetzt beides: das AAB für Google Play und eine installierbare APK mit demselben Schlüssel (siehe 6). |
 
+## 4b. Lokal umgesetzt (Stand 20.12., nur Testserver auf deinem Rechner)
+
+Server und Admin-Dashboard laufen lokal und sind getestet. Anleitung: `online/README.md`.
+- **Konto im Spiel** (nur mit Startoption `--online=…`): registrieren, anmelden, Cloud-Speicher hoch- und herunterladen, Konto löschen. Google Play verlangt das Löschen in der App, sobald man Konten anlegen kann.
+- **Server:**
+  - Cloud-Speicher mit 10 Revisionen und Konfliktschutz.
+  - Shop mit Testzahlungen (kein echtes Geld) und Erstattung.
+  - Werbe-Belohnungen mit Tageslimit (Protokoll, ohne Anbieter).
+  - Wartungsmodus, Neuigkeiten, `version.json`.
+  - Sperren und DSGVO-Export.
+- **Admin-Dashboard** (`http://127.0.0.1:8080/admin`): Übersicht mit Diagrammen, Spielerverwaltung, Käufe, Werbung, Gilden und Ranglisten, Einstellungen, Admin-Rollen, Protokoll.
+- **Nicht echt:**
+  - Kein öffentlicher Server.
+  - Keine echten Zahlungen.
+  - Kein Werbeanbieter.
+  - Keine Google-Anmeldung.
+  - Kein Passwort-Vergessen per E-Mail.
+  - Release-Builds bleiben offline.
+
 ## 5. Login / Registrierung mit Google (Plan)
 
 Empfehlung: **Google Play Games Services v2 (PGS)**. Das ist kostenlos. Spieler melden sich automatisch mit ihrem Google-Konto an, ein eigenes Registrierungsformular braucht es nicht.

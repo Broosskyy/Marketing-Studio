@@ -69,6 +69,12 @@ jobs:
           timeout 240 "$engine" --headless --path "$project" --script res://tools/ui_soak.gd -- 1 2>&1 | tee /tmp/soak.log
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/soak.log; then exit 1; fi
           grep -q 'SOAK problems: 0' /tmp/soak.log
+          # Account + cloud save in the real game against a local test server (no internet, no money).
+          python3 "$project/online/server.py" --db "$RUNNER_TEMP/e2e.sqlite3" --port 8791 > /tmp/e2e_server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8791/health && break; sleep 0.5; done
+          timeout 120 "$engine" --headless --path "$project" --script res://tools/online_e2e.gd -- --online=http://127.0.0.1:8791 2>&1 | tee /tmp/e2e.log
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/e2e.log; then exit 1; fi
+          grep -q 'Online e2e complete: 0 failures' /tmp/e2e.log
       - name: Layout check (all screens, smallest phone, EN/DE, normal/large)
         # Needs a virtual display for real window metrics (headless reports a fixed 720x720 window).
         if: matrix.platform == 'android'

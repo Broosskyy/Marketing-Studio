@@ -1360,7 +1360,7 @@ func _run() -> void:
 	hurt_std._ability_guard(100.0)
 	check(is_equal_approx(hurt_std.hp,90.0), "Standard runs take unscaled damage")
 	var online_buttons: Array = game.menu_layer.find_children("*","Button",true,false).filter(func(node): return (node as Button).text=="ONLINE")
-	check(game.BuildInfo.ONLINE_ENABLED or online_buttons.is_empty(), "No ONLINE entry in the menu while no server exists")
+	check(game.BuildInfo.online_available() or online_buttons.is_empty(), "No ONLINE entry in the menu while no server exists")
 	var vib_save: Dictionary = game.Store.defaults()
 	check(vib_save.vibration==true, "Vibration is on by default")
 	game._toggle_vibration(false)
@@ -3827,6 +3827,32 @@ func _run() -> void:
 	var upd_text: String = game.next_goal_button.text
 	game._on_update_checked(UpdateCheck.none())
 	check(upd_kind=="update" and upd_text.contains("1.0.0-beta.2") and game.next_goal_kind==upd_before, "available update becomes the menu's next goal, not a popup")
+	# Online test server: only with a start option; cloud saves pass the normal save checks.
+	var OnlineInfo = load("res://core/build_info.gd")
+	check(OnlineInfo.online_url(PackedStringArray(["--online=http://127.0.0.1:8080/"]))=="http://127.0.0.1:8080" and not OnlineInfo.online_available(PackedStringArray([])) and OnlineInfo.online_url(PackedStringArray(["--other"]))=="", "online needs an explicit local server option")
+	var cloud_before: Dictionary = game.data.duplicate(true)
+	check(not game._apply_cloud_save({"coins":5}) and not game._apply_cloud_save({"version":99,"coins":5}) and game.data==cloud_before, "broken or newer cloud saves change nothing")
+	var cloud_good: Dictionary = game.Store.defaults()
+	cloud_good.coins = 31337
+	cloud_good.eater_workshop = [3,99,-4,"x"]
+	var cloud_applied: bool = game._apply_cloud_save(JSON.parse_string(JSON.stringify(cloud_good)))
+	var cloud_backup: Variant = JSON.parse_string(FileAccess.get_file_as_string(game.CLOUD_BACKUP))
+	check(cloud_applied and int(game.data.coins)==31337 and game.data.eater_workshop==[3,10,0,0] and cloud_backup is Dictionary and int(cloud_backup.coins)==int(cloud_before.coins) and not FileAccess.file_exists(game.CLOUD_TEMP), "cloud save is cleaned like a file, device progress backed up")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.CLOUD_BACKUP))
+	game.data = cloud_before
+	game.Store.save_state(game.data)
+	var online_ui = game.online_view
+	online_ui.confirm_action = ""
+	var tap_one: bool = online_ui._confirmed("load")
+	var tap_two: bool = online_ui._confirmed("load")
+	online_ui.confirm_action = "load"
+	online_ui.confirm_until = 0
+	check(not tap_one and tap_two and not online_ui._confirmed("load"), "cloud load and account delete need two quick taps")
+	online_ui.token = ""
+	online_ui._cloud_upload()
+	online_ui._delete_account()
+	check(online_ui.active_path.is_empty(), "cloud actions do nothing while signed out")
+	online_ui.confirm_action = ""
 	# Loading screen: entry scene, honest step list, read-only language probe, hand-over to the menu.
 	check(str(ProjectSettings.get_setting("application/run/main_scene"))=="res://boot.tscn", "boot screen is the entry scene")
 	var BootLoader = load("res://ui/boot_loader.gd")
