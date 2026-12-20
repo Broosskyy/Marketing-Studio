@@ -603,3 +603,8 @@ Beim automatischen Durchspielen gefunden:
 - Kanone: Mündungsfeuer an der Laufspitze bei jedem Schuss. Kanonenkugeln haben eine Leuchtspur und einen dunklen Rand.
 - Die Tower-Defense-Karte auf der Minispiel-Seite zeigt jetzt das neue Turmbild (Kanone).
 - 1289 Tests grün (1 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund.
+
+## Paket 79 – Minispiel-Seite füllt den Bildschirm
+- Hochformat: eine große Karte pro Zeile mit größerem Bild (150 statt 90). Die Seite ist gefüllt statt zur Hälfte leer.
+- Breite Bildschirme (ab 1000): alle drei Karten nebeneinander, dazwischen zwei Spalten.
+- 1290 Tests grün (1 neu, 1 angepasst); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund.

@@ -734,7 +734,9 @@ func _resize_menu() -> void:
 	menu_body.vertical = not wide
 	menu_nav.columns = 2 if size.x>=440 else 1
 	var compact := size.y<760
-	menu_modes.columns = 2 if size.x>=440 else 1
+	# Minigames page: one big card per row on phones, all side by side on wide screens.
+	var portrait := size.y>size.x
+	menu_modes.columns = 1 if portrait or size.x<440 else (3 if size.x>=1000 else 2)
 	for button in menu_mode_buttons:
 		button.custom_minimum_size.y = 58 if compact else 64
 		button.add_theme_font_size_override("font_size",18 if compact else 20)
@@ -745,7 +747,7 @@ func _resize_menu() -> void:
 	menu_title.add_theme_font_size_override("font_size",28 if size.x<540 else 36)
 	menu_record.add_theme_font_size_override("font_size",16 if compact else 20)
 	for picture in menu_art:
-		picture.custom_minimum_size = Vector2(64,56) if compact else Vector2(64,90) if size.y>=880 else Vector2(64,72)
+		picture.custom_minimum_size = Vector2(64,56) if compact else Vector2(64,150) if portrait and size.y>=880 else Vector2(64,90) if size.y>=880 else Vector2(64,72)
 	if is_instance_valid(reward_button):
 		reward_button.custom_minimum_size.y=54 if compact else 60
 		daily_rush_button.custom_minimum_size.y=54 if compact else 60
