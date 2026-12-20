@@ -52,11 +52,10 @@ CONFIG_DEFAULTS = {
 }
 
 def migrate(db):
-    db.executescript(SCHEMA)
-    have={r[1] for r in db.execute("PRAGMA table_info(players)")}
+    import db as dbx
+    db.executescript(dbx.schema(SCHEMA,getattr(db,"postgres",False)))
     for name,kind in PLAYER_COLUMNS.items():
-        if name not in have:
-            db.execute("ALTER TABLE players ADD COLUMN %s %s" % (name,kind))
+        dbx.add_column(db,"players",name,kind)
 
 # ---------- config ----------
 def config(db):
@@ -147,7 +146,7 @@ def export_player(db,pid):
         "ad_rewards":rows("SELECT placement,day,created FROM ad_rewards WHERE player=? ORDER BY created"),
         "season_stats":rows("SELECT season,rating,wins,losses,draws FROM season_stats WHERE player=?"),
         "world_boss_hits":rows("SELECT week,day,damage FROM world_boss_hits WHERE player=?"),
-        "friends":rows("SELECT CASE WHEN lo=?1 THEN hi ELSE lo END AS player,accepted FROM friends WHERE lo=?1 OR hi=?1"),
+        "friends":[dict(x) for x in db.execute("SELECT CASE WHEN lo=? THEN hi ELSE lo END AS player,accepted FROM friends WHERE lo=? OR hi=?",(pid,pid,pid))],
         "active_days":[r[0] for r in db.execute("SELECT day FROM activity WHERE player=? ORDER BY day",(pid,))]}
 
 # ---------- cloud save ----------
@@ -201,12 +200,13 @@ def owned(db,pid):
 
 def grant(db,pid,item,source,now):
     if item not in ITEMS: fail(400,"Unknown item")
-    db.execute("INSERT INTO entitlements(player,item,source,granted,revoked) VALUES(?,?,?,?,NULL) ON CONFLICT(player,item) DO UPDATE SET source=excluded.source,granted=excluded.granted,revoked=NULL WHERE revoked IS NOT NULL",(pid,item,source,now))
+    db.execute("INSERT INTO entitlements(player,item,source,granted,revoked) VALUES(?,?,?,?,NULL) ON CONFLICT(player,item) DO UPDATE SET source=excluded.source,granted=excluded.granted,revoked=NULL WHERE entitlements.revoked IS NOT NULL",(pid,item,source,now))
 
 def revoke(db,pid,item,now):
     db.execute("UPDATE entitlements SET revoked=? WHERE player=? AND item=? AND revoked IS NULL",(now,pid,item))
 
 def refund(db,order_id,now):
+    if not isinstance(order_id,str) or len(order_id)>40: fail(400,"Invalid order")
     order=db.execute("SELECT * FROM orders WHERE id=?",(order_id,)).fetchone()
     if not order: fail(404,"Order not found")
     if order["status"]!="paid": fail(409,"Only paid orders can be refunded")
@@ -235,6 +235,7 @@ def _shop(db,method,path,body,pid,now,test_payments):
         return {"order":order_id,"product":product,"provider":"test" if test_payments else "google","price_cents":info["price_cents"],"currency":info["currency"]}
     if method=="POST" and path=="/shop/test/complete":
         if not test_payments: fail(403,"Test payments are off")
+        if not isinstance(body.get("order"),str) or len(body["order"])>40: fail(400,"Invalid order")
         order=db.execute("SELECT * FROM orders WHERE id=? AND player=?",(body.get("order"),pid)).fetchone()
         if not order or order["provider"]!="test": fail(404,"Order not found")
         if order["status"]=="pending":

@@ -8,7 +8,7 @@ python3 server.py --create-admin chef                      # einmalig: Admin anl
 python3 server.py --test-payments                          # Server starten: http://127.0.0.1:8080
 ```
 
-- **Admin-Dashboard:** http://127.0.0.1:8080/admin, nur von diesem Rechner erreichbar.
+- **Admin-Dashboard:** http://127.0.0.1:8080/admin, nur von diesem Rechner erreichbar (auf Vercel mit `DESTROY_ADMIN_REMOTE=1` über HTTPS).
 - **Spiel mit Server (Desktop):** `godot --path casual-games/destroy-everything -- --online=http://127.0.0.1:8080`. Dann erscheint im Menü ONLINE mit Registrieren, Anmelden, Cloud-Speicher und Konto löschen.
   - Ohne diese Startoption und in allen Release-Builds bleibt das Spiel offline.
 - **Demo-Daten:** `DESTROY_ADMIN_PASSWORD=... python3 dev/seed_demo.py` (Server mit `--test-payments` auf Port 8787 bzw. `DESTROY_URL`).
@@ -24,10 +24,14 @@ python3 server.py --test-payments                          # Server starten: htt
 | Belohnungsvideos | Protokoll mit Tageslimit und Schutz gegen doppelte Einlösung. Ohne Werbeanbieter: echte Prüfung (AdMob-Serverbestätigung) fehlt noch. Standardmäßig aus. |
 | Einstellungen | Wartungsmodus, Neuigkeit im Spiel (DE/EN), Shop/Werbung an/aus, Tageslimits, `version.json` für den Update-Hinweis. |
 | Admin-Dashboard | Übersicht (Spieler, neu, aktiv pro Tag/7/30 Tage, Cloud, Käufe, Werbung, Weltboss, Diagramme), Spieler suchen und Details (sperren mit Grund, abmelden, umbenennen, Passwort zurücksetzen mit Einmal-Passwort, Items vergeben/entziehen, Cloud-Stand ansehen/wiederherstellen, Weltboss-Treffer löschen, Daten exportieren, Konto löschen), Käufe und Erstattungen, Werbung, Gilden (umbenennen/auflösen) und Ranglisten, Einstellungen, Admins mit Rollen (support/admin/owner), Protokoll jeder Admin-Aktion. |
-| Sicherheit | Admin-Konten getrennt von Spielerkonten, 5 Fehlversuche führen zu 5 Minuten Sperre, Sitzung 8 Stunden. Strenge Content-Security-Policy, kein Inline-Skript. Gesperrte Spieler verschwinden aus den Ranglisten. |
+| Sicherheit | Admin-Konten getrennt von Spielerkonten. Zwei-Faktor-Anmeldung mit Authenticator-App (Pflicht mit `DESTROY_REQUIRE_TOTP=1`). 5 Fehlversuche führen zu 5 Minuten Sperre (Spieler: 10 Fehlversuche, 10 Minuten), in der Datenbank gezählt. Sitzung 8 Stunden. Strenge Content-Security-Policy, kein Inline-Skript. Gesperrte Spieler verschwinden aus den Ranglisten. |
+
+### Auf Vercel betreiben
+Anleitung: `docs/09_VERCEL.md`. Der Server nutzt dort Postgres (`DATABASE_URL`); lokal bleibt SQLite.
+Tests gegen Postgres: `DESTROY_TEST_DATABASE_URL=postgresql://… python3 -m unittest test_server test_arena test_services`. **Achtung:** Das löscht diese Datenbank.
 
 ### Bevor das öffentlich gehen kann (nicht erledigt, braucht deine Freigabe)
-- Hosting mit TLS (HTTPS), Backups und Überwachung. Die Kosten werden vorher geklärt.
+- Hosting: Vercel ist vorbereitet (siehe oben), Backups und Überwachung fehlen noch. Kosten werden vorher geklärt.
 - E-Mail für Passwort-Vergessen fehlt. Bis dahin setzt der Support das Passwort im Dashboard zurück.
 - Echte Kaufprüfung über die Google Play Developer API und AdMob-Serverbestätigung.
 - Datenschutzerklärung und Impressum anpassen.

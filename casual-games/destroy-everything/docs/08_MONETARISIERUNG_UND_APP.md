@@ -64,6 +64,15 @@ Server und Admin-Dashboard laufen lokal und sind getestet. Anleitung: `online/RE
   - Kein Passwort-Vergessen per E-Mail.
   - Release-Builds bleiben offline.
 
+## 4c. Vercel vorbereitet (Stand 20.12., noch nicht veröffentlicht)
+- Der Server läuft jetzt auch auf Postgres (Neon) und als Vercel-Funktion. Anleitung: `docs/09_VERCEL.md`.
+- Veröffentlichen geht nur von Hand, nur von main, nur mit dem Bestätigungswort.
+- Neu für den Betrieb im Internet:
+  - Zwei-Faktor-Anmeldung für Admins (Authenticator-App);
+  - Sperre nach Fehlversuchen, auch für Spieler;
+  - beides gilt für alle Server-Instanzen.
+- Vercel Hobby ist nur für nicht-kommerzielle Nutzung: vor echten Käufen oder Werbung wird Vercel Pro nötig (kostet, braucht Freigabe).
+
 ## 5. Login / Registrierung mit Google (Plan)
 
 Empfehlung: **Google Play Games Services v2 (PGS)**. Das ist kostenlos. Spieler melden sich automatisch mit ihrem Google-Konto an, ein eigenes Registrierungsformular braucht es nicht.

@@ -1,6 +1,5 @@
 """Destroy Everything independent online prototype. Python 3.11+, SQLite, no dependencies."""
 import argparse
-import contextlib
 import sys
 sys.modules.setdefault("server",sys.modules[__name__])
 import hashlib
@@ -8,13 +7,14 @@ import json
 import os
 import re
 import secrets
-import sqlite3
 import time
 import threading
 from arena import ArenaHub,ArenaError
 from common import APIError,fail,password_hash,password_ok,token_hash,day_of
 import services
 import admin_api
+import db as dbx
+def db_is_pg(db): return getattr(db,"postgres",False)
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit,parse_qs
 
@@ -80,30 +80,24 @@ def season_id(now):
 def league(rating):
     return next(name for threshold,name in [(2400,"Legend"),(2100,"Champion"),(1800,"Master"),(1550,"Diamond"),(1350,"Platinum"),(1150,"Gold"),(1000,"Silver"),(0,"Bronze")] if rating>=threshold)
 class Game:
-    def __init__(self,path,test_payments=False):
+    def __init__(self,path,test_payments=False,realtime=True):
+        # path: SQLite file, or a postgres:// URL (hosted, e.g. Vercel + Neon).
         self.path=path
         self.test_payments=bool(test_payments)
+        # Live arenas run in this process at 20 Hz; a serverless host (Vercel) cannot keep them.
+        self.realtime=bool(realtime)
         self.arena=ArenaHub()
         with self.connect() as db:
-            db.executescript(SCHEMA)
+            # Several serverless instances may start at once: only one migrates at a time.
+            if db_is_pg(db): db.execute("SELECT pg_advisory_xact_lock(4243)")
+            db.executescript(dbx.schema(SCHEMA,db_is_pg(db)))
+            dbx.add_column(db,"matches","season","TEXT")
+            dbx.add_column(db,"matches","private","INTEGER NOT NULL DEFAULT 0")
+            dbx.add_column(db,"members","officer","INTEGER NOT NULL DEFAULT 0")
             services.migrate(db)
             admin_api.migrate(db)
-            if 'season' not in {r[1] for r in db.execute('PRAGMA table_info(matches)')}:
-                db.execute("ALTER TABLE matches ADD COLUMN season TEXT")
-            if 'private' not in {r[1] for r in db.execute('PRAGMA table_info(matches)')}:
-                db.execute('ALTER TABLE matches ADD COLUMN private INTEGER NOT NULL DEFAULT 0')
-            if 'officer' not in {r[1] for r in db.execute('PRAGMA table_info(members)')}:
-                db.execute('ALTER TABLE members ADD COLUMN officer INTEGER NOT NULL DEFAULT 0')
-    @contextlib.contextmanager
     def connect(self):
-        # Commit on success, roll back on error, and always close the connection.
-        db=sqlite3.connect(self.path,timeout=10)
-        db.row_factory=sqlite3.Row
-        db.execute("PRAGMA foreign_keys=ON")
-        try:
-            with db: yield db
-        finally:
-            db.close()
+        return dbx.connect(self.path)
     def _session(self,db,pid,now):
         token=secrets.token_urlsafe(32)
         db.execute("DELETE FROM sessions WHERE expires<=?",(now,))
@@ -150,7 +144,7 @@ class Game:
             expected=1/(1+10**max(-8,min(8,(rb-ra)/400)))
             delta=round(32*(score-expected))
             for pid,rating in ((row["a"],max(0,ra+delta)),(row["b"],max(0,rb-delta))):
-                db.execute("INSERT INTO season_stats(season,player,rating,wins,losses,draws) VALUES(?,?,?,?,?,?) ON CONFLICT(season,player) DO UPDATE SET rating=excluded.rating,wins=wins+excluded.wins,losses=losses+excluded.losses,draws=draws+excluded.draws",(season,pid,rating,int(winner==pid),int(winner is not None and winner!=pid),int(winner is None)))
+                db.execute("INSERT INTO season_stats(season,player,rating,wins,losses,draws) VALUES(?,?,?,?,?,?) ON CONFLICT(season,player) DO UPDATE SET rating=excluded.rating,wins=season_stats.wins+excluded.wins,losses=season_stats.losses+excluded.losses,draws=season_stats.draws+excluded.draws",(season,pid,rating,int(winner==pid),int(winner is not None and winner!=pid),int(winner is None)))
     def _world_boss_view(self,db,pid,now):
         week=world_boss_week(now)
         day=now//86400
@@ -300,7 +294,7 @@ class Game:
         if not isinstance(body,dict): fail(400,"Invalid request")
         now=int(time.time()) if now is None else now
         with self.connect() as db:
-            db.execute("BEGIN IMMEDIATE" if method=="POST" else "BEGIN")
+            dbx.lock_writes(db,method)
             if method=="GET" and path=="/health": return {"status":"ok","protocol":4}
             if path.startswith("/admin/api/"): return admin_api.dispatch(self,db,method,path,body,token,now,query or {})
             if method=="GET" and path=="/config": return services.public_config(db)
@@ -312,7 +306,7 @@ class Game:
                 return {"season":season,"ranked":[dict(x,league=league(x["rating"])) for x in rows]}
             if method=="GET" and path=="/leaderboards":
                 players=db.execute("SELECT id,name,wins,losses FROM players WHERE wins+losses>0 AND banned=0 AND deleted=0 ORDER BY wins DESC,losses ASC,id LIMIT 50").fetchall()
-                guilds=db.execute("SELECT g.id,g.name,COUNT(m.player) members,COALESCE(SUM(p.wins),0) wins FROM guilds g JOIN members m ON m.guild=g.id JOIN players p ON p.id=m.player GROUP BY g.id ORDER BY wins DESC,g.id LIMIT 50").fetchall()
+                guilds=db.execute("SELECT g.id,g.name,COUNT(m.player) members,COALESCE(SUM(p.wins),0) wins FROM guilds g JOIN members m ON m.guild=g.id JOIN players p ON p.id=m.player GROUP BY g.id,g.name ORDER BY wins DESC,g.id LIMIT 50").fetchall()
                 return {"players":[public_player(x) for x in players],"guilds":[dict(x) for x in guilds]}
             if method=="POST" and path in ("/register","/login"):
                 name,password=body.get("name"),body.get("password")
@@ -323,10 +317,13 @@ class Game:
                     if row or name.lower().startswith("deleted_"): fail(409,"Name unavailable")
                     pid=db.execute("INSERT INTO players(name,password,created,last_seen) VALUES(?,?,?,?)",(name,password_hash(password),now,now)).lastrowid
                 else:
-                    if not row or row["deleted"]:
-                        password_hash(password,"0"*32)
-                        fail(401,"Invalid credentials")
-                    if not password_ok(row["password"],password): fail(401,"Invalid credentials")
+                    key="player:"+name.lower()
+                    admin_api.check_lock(db,key,now)
+                    if not row or row["deleted"]: password_hash(password,"0"*32)
+                    if not row or row["deleted"] or not password_ok(row["password"],password):
+                        admin_api.record_failure(db,key,now,admin_api.PLAYER_LOCK_FAILS,admin_api.PLAYER_LOCK_SECONDS)
+                        raise admin_api._commit_then(401,"Invalid credentials")
+                    admin_api.clear_failures(db,key)
                     if row["banned"]: fail(403,"Account suspended")
                     pid=row["id"]
                 services.touch(db,pid,now)
@@ -334,6 +331,8 @@ class Game:
             pid=self._identity(db,token,now)
             result=services.dispatch(self,db,method,path,body,pid,now,token_hash(token))
             if result is not None: return result
+            if (path.startswith("/arena/") or path=="/lobby/arena") and not self.realtime:
+                fail(503,"Live arenas need the dedicated server")
             if path.startswith("/arena/"):
                 try:
                     if method=="GET" and path=="/arena/current": return self.arena.snapshot(pid)
@@ -455,6 +454,47 @@ def body_limit(path):
     return 262144 if path=="/save" else 8192
 def local_client(address):
     return address in ("127.0.0.1","::1","::ffff:127.0.0.1")
+JSON_HEADERS=[("Cache-Control","no-store"),("X-Content-Type-Options","nosniff"),("Referrer-Policy","no-referrer")]
+
+def respond(game,method,raw_path,header,read_body,client_ip,origins,admin_remote):
+    """One request, independent of the web server: returns (status, [(header, value)], body bytes).
+    header(name) gives a request header or None; read_body(length) gives the raw body."""
+    parts=urlsplit(raw_path)
+    path=parts.path
+    origin=header("Origin")
+    def answer(status,payload):
+        data=json.dumps(payload).encode()
+        headers=[("Content-Type","application/json")]+JSON_HEADERS+[("Vary","Origin")]
+        if origin and origin in origins and not path.startswith("/admin"): headers.append(("Access-Control-Allow-Origin",origin))
+        return status,headers,data
+    if method=="OPTIONS":
+        if origin not in origins or path.startswith("/admin"): return answer(403,{"error":"Origin not allowed"})
+        return 204,[("Access-Control-Allow-Origin",origin),("Access-Control-Allow-Methods","GET, POST, OPTIONS"),
+            ("Access-Control-Allow-Headers","Authorization, Content-Type"),("Vary","Origin")],b""
+    if method not in ("GET","POST"): return answer(405,{"error":"Method not allowed"})
+    try:
+        if path.startswith("/admin"):
+            # The dashboard answers only on this machine unless admin_remote is set (then only behind TLS).
+            if not admin_remote and not local_client(client_ip): fail(404,"Unknown endpoint")
+            host=str(header("Host") or "")
+            if origin and origin not in ("http://"+host,"https://"+host): fail(403,"Origin not allowed")
+            if method=="GET" and path in ADMIN_FILES:
+                name,content_type=ADMIN_FILES[path]
+                with open(os.path.join(ADMIN_DIR,name),"rb") as f: data=f.read()
+                return 200,[("Content-Type",content_type)]+JSON_HEADERS+[("Content-Security-Policy",ADMIN_CSP),("X-Frame-Options","DENY")],data
+        elif origin and origin not in origins: fail(403,"Origin not allowed")
+        body={}
+        if method=="POST":
+            length=int(header("Content-Length") or "0")
+            if not 0<=length<=body_limit(path): fail(413,"Request too large")
+            body=json.loads(read_body(length) or b"{}")
+        auth=str(header("Authorization") or "")
+        token=auth[7:] if auth.startswith("Bearer ") else ""
+        return answer(200,game.dispatch(method,path,body,token,query=parse_qs(parts.query)))
+    except APIError as e: return answer(e.status,dict(getattr(e,"extra",{}),error=e.message))
+    except (ValueError,UnicodeError,OverflowError): return answer(400,{"error":"Invalid request"})
+    except dbx.errors(): return answer(503,{"error":"Database unavailable"})
+
 def serve(path,host,port,origins,test_payments=False,admin_remote=False):
     game=Game(path,test_payments)
     class Handler(BaseHTTPRequestHandler):
@@ -462,61 +502,14 @@ def serve(path,host,port,origins,test_payments=False,admin_remote=False):
         sys_version=""
         def log_message(self,format,*args):
             pass
-        def _headers(self,content_type,length):
-            self.send_header("Content-Type",content_type)
-            self.send_header("Cache-Control","no-store")
-            self.send_header("X-Content-Type-Options","nosniff")
-            self.send_header("Referrer-Policy","no-referrer")
-            self.send_header("Content-Length",str(length))
-        def _send(self,status,body):
-            encoded=json.dumps(body).encode()
+        def _handle(self):
+            status,headers,data=respond(game,self.command,self.path,self.headers.get,self.rfile.read,self.client_address[0],origins,admin_remote)
             self.send_response(status)
-            self._headers("application/json",len(encoded))
-            origin=self.headers.get("Origin")
-            if origin in origins and not self.path.startswith("/admin"): self.send_header("Access-Control-Allow-Origin",origin)
-            self.send_header("Vary","Origin")
-            self.end_headers()
-            self.wfile.write(encoded)
-        def _static(self,name,content_type):
-            with open(os.path.join(ADMIN_DIR,name),"rb") as f: data=f.read()
-            self.send_response(200)
-            self._headers(content_type,len(data))
-            self.send_header("Content-Security-Policy",ADMIN_CSP)
-            self.send_header("X-Frame-Options","DENY")
+            for name,value in headers: self.send_header(name,value)
+            self.send_header("Content-Length",str(len(data)))
             self.end_headers()
             self.wfile.write(data)
-        def do_OPTIONS(self):
-            if self.headers.get("Origin") not in origins or self.path.startswith("/admin"): return self._send(403,{"error":"Origin not allowed"})
-            self.send_response(204)
-            self.send_header("Access-Control-Allow-Origin",self.headers["Origin"])
-            self.send_header("Access-Control-Allow-Methods","GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers","Authorization, Content-Type")
-            self.send_header("Vary","Origin")
-            self.end_headers()
-        def _handle(self):
-            try:
-                parts=urlsplit(self.path)
-                path=parts.path
-                if path.startswith("/admin"):
-                    # The dashboard answers only on this machine unless --admin-remote is given (then use TLS!).
-                    if not admin_remote and not local_client(self.client_address[0]): fail(404,"Unknown endpoint")
-                    if self.headers.get("Origin") and self.headers.get("Origin")!="http://"+str(self.headers.get("Host","")) and self.headers.get("Origin")!="https://"+str(self.headers.get("Host","")): fail(403,"Origin not allowed")
-                    if self.command=="GET" and path in ADMIN_FILES: return self._static(*ADMIN_FILES[path])
-                else:
-                    origin=self.headers.get("Origin")
-                    if origin and origin not in origins: fail(403,"Origin not allowed")
-                body={}
-                if self.command=="POST":
-                    length=int(self.headers.get("Content-Length","0"))
-                    if not 0<=length<=body_limit(path): fail(413,"Request too large")
-                    body=json.loads(self.rfile.read(length) or b"{}")
-                auth=self.headers.get("Authorization","")
-                token=auth[7:] if auth.startswith("Bearer ") else ""
-                self._send(200,game.dispatch(self.command,path,body,token,query=parse_qs(parts.query)))
-            except APIError as e: self._send(e.status,dict(getattr(e,"extra",{}),error=e.message))
-            except (ValueError,UnicodeError,OverflowError): self._send(400,{"error":"Invalid request"})
-            except sqlite3.Error: self._send(503,{"error":"Database unavailable"})
-        do_GET=do_POST=_handle
+        do_GET=do_POST=do_OPTIONS=_handle
     stop=threading.Event()
     worker=threading.Thread(target=game.arena.run,args=(stop,),daemon=True)
     worker.start()
@@ -525,6 +518,23 @@ def serve(path,host,port,origins,test_payments=False,admin_remote=False):
     finally:
         stop.set()
         worker.join(timeout=2)
+
+def wsgi_app(game,origins,admin_remote):
+    """WSGI entry (used on Vercel): same answers as the built-in server, but without live arenas."""
+    def app(environ,start_response):
+        def header(name):
+            key=name.upper().replace("-","_")
+            if key in ("CONTENT_LENGTH","CONTENT_TYPE"): return environ.get(key)
+            return environ.get("HTTP_"+key)
+        raw_path=environ.get("PATH_INFO","/")
+        if environ.get("QUERY_STRING"): raw_path+="?"+environ["QUERY_STRING"]
+        status,headers,data=respond(game,environ.get("REQUEST_METHOD","GET"),raw_path,header,environ["wsgi.input"].read,
+            environ.get("REMOTE_ADDR",""),origins,admin_remote)
+        reasons={200:"OK",204:"No Content",400:"Bad Request",401:"Unauthorized",403:"Forbidden",404:"Not Found",405:"Method Not Allowed",409:"Conflict",413:"Payload Too Large",429:"Too Many Requests",501:"Not Implemented",503:"Service Unavailable"}
+        start_response("%d %s" % (status,reasons.get(status,"Error")),headers+[("Content-Length",str(len(data)))])
+        return [data]
+    return app
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description="Destroy Everything server (local test server, admin dashboard at /admin)")
     parser.add_argument("--db",default=os.getenv("DESTROY_DB","destroy-online.sqlite3"))
@@ -545,7 +555,8 @@ if __name__=="__main__":
                 admin_api.audit(db,{"id":None,"name":"console","now":int(time.time())},"admin_create","admin:%d" % aid,"%s (%s)" % (args.create_admin,args.role))
         except APIError as e:
             sys.exit("Error: "+e.message)
-        print("Admin %s (%s) created. Dashboard: http://127.0.0.1:%d/admin" % (args.create_admin,args.role,args.port))
+        where="your server's /admin" if dbx.is_postgres(args.db) else "http://127.0.0.1:%d/admin" % args.port
+        print("Admin %s (%s) created. Dashboard: %s" % (args.create_admin,args.role,where))
         sys.exit(0)
     print("Destroy Everything server on http://%s:%d  (dashboard: /admin, test payments: %s)" % (args.host,args.port,"on" if args.test_payments else "off"),flush=True)
     serve(args.db,args.host,args.port,{x for x in os.getenv("DESTROY_ORIGINS","").split(",") if x},args.test_payments,args.admin_remote)

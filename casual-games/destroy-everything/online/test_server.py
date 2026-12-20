@@ -1,9 +1,10 @@
 import os,tempfile,unittest
+import testdb
 from server import Game,APIError
 class OnlineTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
-        self.game=Game(os.path.join(self.tmp.name,"test.db"))
+        self.game=Game(testdb.target(self.tmp.name,"test.db"))
         self.now=2000000
         self.a=self.post("/register",{"name":"Alice","password":"correct-password"})["token"]
         self.b=self.post("/register",{"name":"Bobby","password":"another-password"})["token"]

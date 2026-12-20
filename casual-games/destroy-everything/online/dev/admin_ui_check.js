@@ -3,10 +3,22 @@
 //   DESTROY_ADMIN_PASSWORD=... python3 dev/seed_demo.py
 //   DESTROY_ADMIN_PASSWORD=... node dev/admin_ui_check.js [screenshot-folder]
 const { chromium } = require('playwright');
+const crypto = require('crypto');
 const base = process.env.DESTROY_URL || 'http://127.0.0.1:8787';
 const name = process.env.DESTROY_ADMIN_NAME || 'chef';
 const password = process.env.DESTROY_ADMIN_PASSWORD || '';
 const out = process.argv[2];
+// RFC 6238 code, as an authenticator app shows it
+function totp(secret, step) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const c of secret.replace(/\s+/g, '')) bits += alphabet.indexOf(c).toString(2).padStart(5, '0');
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(step));
+  const d = crypto.createHmac('sha1', key).update(msg).digest();
+  const o = d[d.length - 1] & 15;
+  return String((d.readUInt32BE(o) & 0x7fffffff) % 1000000).padStart(6, '0');
+}
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -37,6 +49,25 @@ const out = process.argv[2];
     await page.click(`nav >> text=${nav}`); await page.waitForSelector(`text=${marker}`);
     await shot(nav.replace(/\W+/g, '_'));
   }
+  // two-factor: set up, sign in with code, switch off again (leaves the account as it was)
+  await page.click('button:text("Zwei-Faktor einrichten")'); await page.waitForSelector('dialog .secret');
+  const secret = await page.textContent('dialog .secret');
+  const step = Math.floor(Date.now() / 30000);
+  await page.fill('dialog input[name=code]', totp(secret, step)); await page.click('#dialog-ok');
+  await page.waitForSelector('button:text("Zwei-Faktor ausschalten")');
+  await shot('Zwei_Faktor');
+  await page.click('#logout'); await page.waitForSelector('#login-form');
+  await page.fill('input[name=name]', name); await page.fill('input[name=password]', password); await page.click('button[type=submit]');
+  await page.waitForSelector('#code-row:not([hidden])');
+  expect(true, 'sign-in asks for the authenticator code');
+  await page.fill('input[name=code]', totp(secret, step + 1)); await page.click('button[type=submit]');
+  await page.waitForSelector('.tile');
+  expect(await page.isHidden('#login'), 'sign-in with code works');
+  await page.click('nav >> text=Mein Konto'); await page.click('button:text("Zwei-Faktor ausschalten")');
+  await page.fill('dialog input[name=password]', password); await page.click('#dialog-ok');
+  await page.waitForSelector('button:text("Zwei-Faktor einrichten")');
+  expect(true, 'two-factor switched off again');
+  expect(!(await page.textContent('#flags')).includes('null'), 'no stray null in the status flags');
   expect(errors.length === 0, 'no script errors ' + JSON.stringify(errors));
   await browser.close();
 })();

@@ -1,0 +1,6 @@
+*.sqlite3
+*.db
+dev/
+test_*.py
+testdb.py
+__pycache__/

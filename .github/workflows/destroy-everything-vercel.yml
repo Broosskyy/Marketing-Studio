@@ -1,0 +1,120 @@
+name: Destroy Everything Vercel publish (manual only)
+# Publishes ONLY when started by hand from the Actions tab on main, with the confirmation word typed in.
+# No push, pull request or schedule trigger: nothing is published automatically.
+# Required repository secrets (Settings > Secrets and variables > Actions), set by the owner:
+#   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID_GAME (web game), VERCEL_PROJECT_ID_SERVER (server + admin)
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'What to publish'
+        type: choice
+        options: [game, server, both]
+        default: game
+      confirm:
+        description: 'Type VEROEFFENTLICHEN to publish'
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: destroy-everything-vercel
+  cancel-in-progress: false
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only main, only with confirmation, only with secrets
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          HAS_TOKEN: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/main" || { echo "::error::Publishing runs only on main."; exit 1; }
+          test "$CONFIRM" = "VEROEFFENTLICHEN" || { echo "::error::Confirmation word missing."; exit 1; }
+          test "$HAS_TOKEN" = "true" || { echo "::error::VERCEL_TOKEN / VERCEL_ORG_ID secrets are not set."; exit 1; }
+  game:
+    needs: guard
+    if: inputs.target == 'game' || inputs.target == 'both'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.8 stable and matching templates
+        run: |
+          set -euxo pipefail
+          base=https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+          curl --fail --location --retry 3 "$base/Godot_v4.8-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          curl --fail --location --retry 3 "$base/Godot_v4.8-stable_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          echo /tmp/godot >> "$GITHUB_PATH"
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv /tmp/godot-templates/templates "$HOME/.local/share/godot/export_templates/4.8.stable"
+      - name: Import, smoke test and export the web build
+        run: |
+          set -euxo pipefail
+          engine=Godot_v4.8-stable_linux.x86_64
+          project="$GITHUB_WORKSPACE/casual-games/destroy-everything"
+          site="$RUNNER_TEMP/site"
+          "$engine" --headless --path "$project" --editor --import --quit 2>&1 | tee /tmp/import.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log
+          "$engine" --headless --path "$project" --quit-after 120 2>&1 | tee /tmp/smoke.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/smoke.log
+          mkdir -p "$site"
+          "$engine" --headless --path "$project" --export-release Web "$site/index.html" 2>&1 | tee /tmp/export.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/export.log
+          test -s "$site/index.html" && test -s "$site/index.wasm" && test -s "$site/index.pck"
+          printf '%s\n' "$GITHUB_SHA" > "$site/build.txt"
+          cp "$project/deploy/vercel-game.json" "$site/vercel.json"
+      - name: Publish the exported files (no source code) to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_GAME }}
+        run: |
+          set -euo pipefail
+          test -n "$VERCEL_PROJECT_ID" || { echo "::error::VERCEL_PROJECT_ID_GAME is not set."; exit 1; }
+          url=$(npx --yes vercel@69.6.0 deploy "$RUNNER_TEMP/site" --prod --yes --token "$VERCEL_TOKEN")
+          echo "Published: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+  server:
+    needs: guard
+    if: inputs.target == 'server' || inputs.target == 'both'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: casual-games/destroy-everything/online
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install -r requirements.txt
+      - name: Server tests on Postgres before publishing
+        env:
+          DESTROY_TEST_DATABASE_URL: postgresql://postgres:ci-only-password@127.0.0.1:5432/postgres
+        run: python3 -m unittest test_server test_arena test_services
+      - name: Publish only the online folder to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_SERVER }}
+        run: |
+          set -euo pipefail
+          test -n "$VERCEL_PROJECT_ID" || { echo "::error::VERCEL_PROJECT_ID_SERVER is not set."; exit 1; }
+          url=$(npx --yes vercel@69.6.0 deploy . --prod --yes --token "$VERCEL_TOKEN")
+          echo "Published: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+          for attempt in 1 2 3 4 5 6; do
+            if curl --fail --silent --max-time 20 "$url/health"; then echo; exit 0; fi
+            sleep 10
+          done
+          echo "::warning::The deployment answered no /health yet (cold start or Deployment Protection). Check $url/health in the browser."

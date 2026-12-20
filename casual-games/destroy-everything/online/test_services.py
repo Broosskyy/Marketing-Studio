@@ -1,4 +1,5 @@
 import json,os,tempfile,threading,unittest,urllib.request,urllib.error
+import testdb
 import admin_api,services,server
 from server import Game,APIError
 
@@ -7,14 +8,13 @@ SAVE={"version":1,"coins":120,"eater_best":5000,"language":"de","hero":{"xp":40}
 class ServiceTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
-        self.game=Game(os.path.join(self.tmp.name,"test.db"),test_payments=True)
+        self.game=Game(testdb.target(self.tmp.name,"test.db"),test_payments=True)
         self.now=1_800_000_000
         self.a=self.post("/register",{"name":"Alice","password":"correct-password"})["token"]
         self.b=self.post("/register",{"name":"Bobby","password":"another-password"})["token"]
         with self.game.connect() as db:
             admin_api.create_admin(db,"owner1","owner-password-123","owner",self.now)
             admin_api.create_admin(db,"helper","helper-password-123","support",self.now)
-        admin_api._failures.clear()
         self.owner=self.post("/admin/api/login",{"name":"owner1","password":"owner-password-123"})["token"]
     def tearDown(self): self.tmp.cleanup()
     def post(self,path,body,token=""): return self.game.dispatch("POST",path,body,token,self.now)
@@ -67,7 +67,7 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual((overview["orders_paid"],overview["orders_refunded"],overview["revenue_real_cents"]),(0,1,0))
 
     def test_no_test_payments_without_flag(self):
-        game=Game(os.path.join(self.tmp.name,"live.db"))
+        game=Game(testdb.target(self.tmp.name,"live.db"))
         token=game.dispatch("POST","/register",{"name":"Carla","password":"correct-password"},"",self.now)["token"]
         with game.connect() as db: services.set_config(db,{"shop_enabled":True})
         order=game.dispatch("POST","/shop/order",{"product":"skin_neon"},token,self.now)
@@ -157,6 +157,77 @@ class ServiceTests(unittest.TestCase):
         own_id=self.get("/admin/api/me",self.owner)["admin"]["id"]
         self.assertEqual(self.code(self.admin,"/admin/api/admins/disable",{"id":own_id}),409)
 
+    def test_player_login_lockout_is_stored(self):
+        for _ in range(admin_api.PLAYER_LOCK_FAILS):
+            self.assertEqual(self.code(self.post,"/login",{"name":"Alice","password":"wrong-password-0"}),401)
+        self.assertEqual(self.code(self.post,"/login",{"name":"Alice","password":"correct-password"}),429)
+        # stored in the database, so a second server instance sees the same lock
+        other=Game(self.game.path,test_payments=True)
+        self.assertEqual(self.code(other.dispatch,"POST","/login",{"name":"alice","password":"correct-password"},"",self.now),429)
+        self.now+=admin_api.PLAYER_LOCK_SECONDS+1
+        self.assertTrue(self.post("/login",{"name":"Alice","password":"correct-password"})["token"])
+        self.assertEqual(self.get("/me",self.a)["player"]["name"],"Alice")           # old session untouched
+
+    def test_admin_two_factor(self):
+        self.assertEqual(admin_api.totp("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",59//30),"287082")   # RFC 6238 test vector
+        setup=self.admin("/admin/api/totp/setup",{})
+        self.assertTrue(setup["uri"].startswith("otpauth://totp/"))
+        self.assertEqual(self.code(self.admin,"/admin/api/totp/enable",{"code":"000000"}),400)
+        self.admin("/admin/api/totp/enable",{"code":admin_api.totp(setup["secret"],self.now//30)})
+        self.assertTrue(self.get("/admin/api/me",self.owner)["admin"]["totp"])
+        login={"name":"owner1","password":"owner-password-123"}
+        with self.assertRaises(APIError) as ctx: self.post("/admin/api/login",login)
+        self.assertEqual((ctx.exception.status,ctx.exception.extra),(401,{"code_required":True}))
+        self.now+=60
+        code=admin_api.totp(setup["secret"],self.now//30)
+        self.assertTrue(self.post("/admin/api/login",dict(login,code=code))["token"])
+        self.assertEqual(self.code(self.post,"/admin/api/login",dict(login,code=code)),401)   # a code works once
+        self.assertEqual(self.code(self.admin,"/admin/api/totp/disable",{"password":"wrong-password-0"}),401)
+        helper_id=[x for x in self.admin("/admin/api/admins")["admins"] if x["name"]=="helper"][0]["id"]
+        self.assertEqual(self.code(self.admin,"/admin/api/admins/reset_totp",{"id":helper_id},self.post("/admin/api/login",{"name":"helper","password":"helper-password-123"})["token"]),403)
+        self.admin("/admin/api/totp/disable",{"password":"owner-password-123"})
+        self.assertTrue(self.post("/admin/api/login",login)["token"])
+        # a server can demand 2FA: then admins without it may only set it up
+        support=self.post("/admin/api/login",{"name":"helper","password":"helper-password-123"})["token"]
+        os.environ["DESTROY_REQUIRE_TOTP"]="1"
+        try:
+            self.assertEqual(self.code(self.get,"/admin/api/overview",support),403)
+            self.assertTrue(self.get("/admin/api/me",support)["totp_required"])
+            secret=self.admin("/admin/api/totp/setup",{},support)["secret"]
+            self.admin("/admin/api/totp/enable",{"code":admin_api.totp(secret,self.now//30)},support)
+            self.assertIsInstance(self.get("/admin/api/overview",support),dict)
+            self.assertEqual(self.code(self.admin,"/admin/api/totp/disable",{"password":"helper-password-123"},support),409)
+        finally:
+            del os.environ["DESTROY_REQUIRE_TOTP"]
+
+    def test_wsgi_entry(self):
+        import io
+        app=server.wsgi_app(self.game,{"https://game.example"},True)
+        def call(method,path,body=None,headers=None):
+            data=b"" if body is None else json.dumps(body).encode()
+            environ={"REQUEST_METHOD":method,"PATH_INFO":path,"QUERY_STRING":"","REMOTE_ADDR":"203.0.113.9",
+                "CONTENT_LENGTH":str(len(data)),"wsgi.input":io.BytesIO(data),"HTTP_HOST":"api.example"}
+            environ.update(headers or {})
+            seen={}
+            def start(status,headers): seen["status"]=status; seen["headers"]=dict(headers)
+            out=b"".join(app(environ,start))
+            return int(seen["status"][:3]),seen["headers"],out
+        status,headers,out=call("GET","/health")
+        self.assertEqual((status,json.loads(out)["status"]),(200,"ok"))
+        status,headers,out=call("POST","/login",{"name":"Alice","password":"correct-password"},{"HTTP_ORIGIN":"https://game.example"})
+        self.assertEqual((status,headers["Access-Control-Allow-Origin"]),(200,"https://game.example"))
+        self.assertEqual(call("GET","/me",None,{"HTTP_ORIGIN":"https://evil.example"})[0],403)
+        self.assertEqual(call("OPTIONS","/login",None,{"HTTP_ORIGIN":"https://game.example"})[0],204)
+        status,headers,out=call("GET","/admin")
+        self.assertEqual(status,200)
+        self.assertEqual(headers["X-Frame-Options"],"DENY")
+        self.assertEqual(call("GET","/me")[0],401)
+        hidden=server.wsgi_app(self.game,set(),False)                                 # admin not remote: hidden
+        environ={"REQUEST_METHOD":"GET","PATH_INFO":"/admin","QUERY_STRING":"","REMOTE_ADDR":"203.0.113.9","wsgi.input":io.BytesIO(b"")}
+        seen=[]
+        hidden(environ,lambda status,headers: seen.append(status))
+        self.assertTrue(seen[0].startswith("404"))
+
     def test_admin_player_tools(self):
         alice=self.pid(self.a)
         self.post("/save",{"data":SAVE,"base_rev":0},self.a)
@@ -205,7 +276,7 @@ class HttpTests(unittest.TestCase):
         import socket
         cls.tmp=tempfile.TemporaryDirectory()
         sock=socket.socket(); sock.bind(("127.0.0.1",0)); cls.port=sock.getsockname()[1]; sock.close()
-        cls.thread=threading.Thread(target=server.serve,args=(os.path.join(cls.tmp.name,"http.db"),"127.0.0.1",cls.port,set(),True),daemon=True)
+        cls.thread=threading.Thread(target=server.serve,args=(testdb.target(cls.tmp.name,"http.db"),"127.0.0.1",cls.port,set(),True),daemon=True)
         cls.thread.start()
         import time
         for _ in range(50):

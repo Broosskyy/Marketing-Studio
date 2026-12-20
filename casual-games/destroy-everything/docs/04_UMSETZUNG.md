@@ -662,3 +662,39 @@ Beim automatischen Durchspielen gefunden:
 - Spiel: 1303 Prüfungen (5 neu).
 - Ende-zu-Ende Spiel ↔ Server `tools/online_e2e.gd`: 10/10, läuft jetzt auch in der Online-Prüfung.
 - Dashboard im Browser durchgeklickt: Anmeldung, Fehlermeldung, Item vergeben, Sperren und Entsperren, Wartung an und aus, alle Seiten, Handy-Breite. Keine Skriptfehler.
+
+
+## Paket 83 · Vercel-fähiger Server (20.12.2026)
+
+**Ziel:** Server und Admin-Dashboard können auf Vercel laufen, das Spiel kann dort als Web-Version liegen. Nichts davon ist veröffentlicht.
+
+**Server**
+- Läuft auf SQLite (lokal, ohne Abhängigkeiten) oder Postgres (`DATABASE_URL`, z. B. Neon). Dafür übersetzt `online/db.py` die Abfragen.
+- `online/api/index.py`: WSGI-Einstieg für Vercel.
+  - Testzahlungen sind dort immer aus.
+  - Live-Arenen antworten ehrlich mit 503.
+- Dieselbe Anfrage-Logik für den lokalen Server und Vercel (`respond()`).
+- Anmelde-Sperren liegen in der Datenbank, damit alle Instanzen sie sehen:
+  - Admins: 5 Fehlversuche, dann 5 Minuten;
+  - Spieler: 10 Fehlversuche, dann 10 Minuten.
+- Zwei-Faktor-Anmeldung (TOTP, RFC 6238) für Admins:
+  - einrichten, anmelden mit Code, ausschalten mit Passwort;
+  - jeder Code nur einmal gültig;
+  - der Owner kann es bei Handy-Verlust zurücksetzen;
+  - `DESTROY_REQUIRE_TOTP=1` macht es zur Pflicht.
+- Gefunden und behoben:
+  - zwei Abfragen, die auf Postgres mehrdeutig waren;
+  - eine GROUP BY-Abfrage;
+  - „null“ in der Statusleiste des Dashboards.
+
+**Veröffentlichen** (`.github/workflows/destroy-everything-vercel.yml`)
+- Nur von Hand, nur auf main, nur mit dem Wort `VEROEFFENTLICHEN`.
+- Nur mit den Secrets des Owners.
+- Server-Tests laufen vorher gegen Postgres.
+- Hochgeladen wird nur der Web-Export bzw. der Ordner `online/` (ohne Tests).
+
+**Tests**
+- 42 Server-Tests auf SQLite und auf Postgres 16; die Online-Prüfung in CI hat jetzt einen Postgres-Dienst.
+- WSGI-Test.
+- Dashboard im Browser gegen den Vercel-Einstieg mit Postgres: 11/11, inklusive Zwei-Faktor.
+- `vercel build` lokal erfolgreich.

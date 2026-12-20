@@ -49,6 +49,10 @@ const ERRORS = {
   "Type the player name to confirm": "Zur Bestätigung den Spielernamen genau eintippen.",
   "Only paid orders can be refunded": "Nur bezahlte Käufe können erstattet werden.",
   "You cannot disable yourself": "Du kannst dich nicht selbst deaktivieren.",
+  "Wrong code": "Code falsch oder abgelaufen.",
+  "Code required": "Bitte den 6-stelligen Code aus der Authenticator-App eingeben.",
+  "Two-factor sign-in required": "Bitte zuerst die Zwei-Faktor-Anmeldung unter „Mein Konto“ einrichten.",
+  "Two-factor sign-in is required on this server": "Auf diesem Server ist die Zwei-Faktor-Anmeldung Pflicht.",
 };
 const translate = (msg) => ERRORS[msg] || (msg.startsWith("Role ") ? "Dafür fehlt dir die Berechtigung (" + msg.slice(5, -9) + ")." : msg.startsWith("Too many attempts") ? "Zu viele Fehlversuche. Bitte " + msg.replace(/\D+/g, "") + " s warten." : msg);
 
@@ -59,7 +63,7 @@ async function api(path, body) {
   let data = {};
   try { data = await res.json(); } catch (e) { data = { error: "HTTP " + res.status }; }
   if (res.status === 401 && path !== "login") { signOut(true); throw new Error(translate(data.error || "Admin sign-in required")); }
-  if (!res.ok) throw new Error(translate(data.error || "HTTP " + res.status));
+  if (!res.ok) { const err = new Error(translate(data.error || "HTTP " + res.status)); err.data = data; throw err; }
   return data;
 }
 
@@ -159,11 +163,11 @@ async function go(view, arg) {
 async function refreshFlags() {
   try {
     const { config, test_payments } = await api("config");
-    $("flags").replaceChildren(
+    $("flags").replaceChildren(...[
       config.maintenance ? badge("Wartung AN", "critical") : badge("Online", "good"),
       badge("Shop " + (config.shop_enabled ? "an" : "aus"), config.shop_enabled ? "warning" : ""),
       badge("Werbung " + (config.ads_enabled ? "an" : "aus"), config.ads_enabled ? "warning" : ""),
-      test_payments ? badge("Testzahlungen", "serious") : null);
+      test_payments ? badge("Testzahlungen", "serious") : null].filter(Boolean));
   } catch (e) { /* shown elsewhere */ }
 }
 
@@ -350,8 +354,10 @@ const RENDER = {
       h("h1", {}, "Admins"),
       h("p", { class: "muted" }, "support: lesen, sperren, abmelden, umbenennen · admin: zusätzlich Items, Erstattungen, Einstellungen, Löschen · owner: zusätzlich Admins verwalten."),
       h("div", { class: "row" }, create),
-      table(["#ID", "Name", "Rolle", "Angelegt", "Status", ""], data.admins.map((a) => ({ cells: [a.id, a.name, a.role, fmtTime(a.created), a.disabled ? badge("deaktiviert") : badge("aktiv", "good"),
-        a.id === state.admin.id ? h("span", { class: "muted" }, "du") : h("button", { type: "button", onclick: async () => { if (await act(api(a.disabled ? "admins/enable" : "admins/disable", { id: a.id }), a.disabled ? "Aktiviert" : "Deaktiviert")) go("admins"); } }, a.disabled ? "Aktivieren" : "Deaktivieren")] }))),
+      table(["#ID", "Name", "Rolle", "Angelegt", "Zwei-Faktor", "Status", ""], data.admins.map((a) => ({ cells: [a.id, a.name, a.role, fmtTime(a.created), a.totp ? badge("an", "good") : badge("aus"), a.disabled ? badge("deaktiviert") : badge("aktiv", "good"),
+        a.id === state.admin.id ? h("span", { class: "muted" }, "du") : h("span", { class: "row" },
+          h("button", { type: "button", onclick: async () => { if (await act(api(a.disabled ? "admins/enable" : "admins/disable", { id: a.id }), a.disabled ? "Aktiviert" : "Deaktiviert")) go("admins"); } }, a.disabled ? "Aktivieren" : "Deaktivieren"),
+          a.totp ? h("button", { type: "button", onclick: async () => { const v = await ask("Zwei-Faktor zurücksetzen", [{ node: h("p", {}, `${a.name} muss die Authenticator-App danach neu einrichten. Nur nutzen, wenn das Handy verloren ist.`) }], "Zurücksetzen", true); if (v && await act(api("admins/reset_totp", { id: a.id }), "Zwei-Faktor zurückgesetzt")) go("admins"); } }, "2FA zurücksetzen") : null)] }))),
     ];
   },
 
@@ -372,7 +378,26 @@ const RENDER = {
       const v = await ask("Passwort ändern", [{ label: "Aktuelles Passwort", name: "old", type: "password", required: true }, { label: "Neues Passwort (mind. 12 Zeichen)", name: "new", type: "password", required: true, min: 12, max: 128 }], "Ändern");
       if (v) await act(api("password", v), "Passwort geändert, andere Sitzungen beendet");
     } }, "Passwort ändern");
-    return [h("h1", {}, "Mein Konto"), h("p", {}, `${state.admin.name} · Rolle ${state.admin.role}`), change];
+    const twoFactor = state.admin.totp
+      ? h("button", { type: "button", onclick: async () => {
+          const v = await ask("Zwei-Faktor ausschalten", [{ label: "Passwort zur Bestätigung", name: "password", type: "password", required: true }], "Ausschalten", true);
+          if (v && await act(api("totp/disable", v), "Zwei-Faktor ausgeschaltet")) { state.admin.totp = false; go("account"); }
+        } }, "Zwei-Faktor ausschalten")
+      : h("button", { class: "primary", type: "button", onclick: async () => {
+          const setup = await act(api("totp/setup", {}));
+          if (!setup) return;
+          const v = await ask("Zwei-Faktor einrichten", [
+            { node: h("p", {}, "1. In einer Authenticator-App (z. B. Google Authenticator, Aegis, 1Password) „Schlüssel manuell eingeben“ wählen.") },
+            { node: h("p", {}, "2. Diesen Schlüssel eintragen (Typ: zeitbasiert):") },
+            { node: h("p", { class: "secret" }, setup.secret.match(/.{1,4}/g).join(" ")) },
+            { label: "3. Den 6-stelligen Code aus der App eingeben", name: "code", required: true, min: 6, max: 6 },
+          ], "Einschalten");
+          if (v && await act(api("totp/enable", { code: v.code.trim() }), "Zwei-Faktor eingeschaltet")) { state.admin.totp = true; go("account"); }
+        } }, "Zwei-Faktor einrichten");
+    return [h("h1", {}, "Mein Konto"), h("p", {}, `${state.admin.name} · Rolle ${state.admin.role}`),
+      state.totpRequired && !state.admin.totp ? h("p", { class: "error" }, "Auf diesem Server ist die Zwei-Faktor-Anmeldung Pflicht. Bitte jetzt einrichten.") : null,
+      h("div", { class: "card mt" }, h("h2", {}, "Zwei-Faktor-Anmeldung"), h("p", { class: "muted" }, state.admin.totp ? "Eingeschaltet: Beim Anmelden wird zusätzlich ein Code aus der App abgefragt." : "Aus. Empfohlen, sobald das Dashboard im Internet erreichbar ist."), twoFactor),
+      h("div", { class: "row mt" }, change)];
   },
 };
 
@@ -392,21 +417,29 @@ function signOut(expired) {
   if (expired) $("login-error").textContent = "Sitzung abgelaufen, bitte erneut anmelden.";
 }
 async function start() {
-  try { state.admin = (await api("me")).admin; } catch (e) { return; }
+  let me;
+  try { me = await api("me"); } catch (e) { return; }
+  state.admin = me.admin; state.totpRequired = !!me.totp_required;
   $("login").hidden = true; $("app").hidden = false;
   $("who").textContent = `${state.admin.name} (${state.admin.role})`;
-  go("overview");
+  go(state.totpRequired && !state.admin.totp ? "account" : "overview");
 }
 $("login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const form = new FormData(e.target);
   $("login-error").textContent = "";
   try {
-    const r = await api("login", { name: form.get("name"), password: form.get("password") });
+    const body = { name: form.get("name"), password: form.get("password") };
+    if (!$("code-row").hidden && form.get("code")) body.code = String(form.get("code")).trim();
+    const r = await api("login", body);
     state.token = r.token; sessionStorage.setItem("de_admin_token", r.token);
     e.target.reset();
+    $("code-row").hidden = true;
     start();
-  } catch (err) { $("login-error").textContent = err.message; }
+  } catch (err) {
+    $("login-error").textContent = err.message;
+    if (err.data && err.data.code_required) { $("code-row").hidden = false; $("code-row").querySelector("input").focus(); }
+  }
 });
 $("logout").addEventListener("click", () => signOut(false));
 if (state.token) start(); else $("login").hidden = false;

@@ -7,9 +7,14 @@ Roles: support  read everything, suspend/unsuspend, sign players out, rename
                   guild moderation, world boss moderation, settings and news
        owner    + manage admin accounts
 """
+import base64
+import hashlib
+import hmac
 import json
+import os
 import re
 import secrets
+import struct
 import time
 import services
 from common import fail,password_hash,password_ok,token_hash,valid_password,day_of
@@ -24,16 +29,56 @@ CREATE TABLE IF NOT EXISTS audit(
  id INTEGER PRIMARY KEY, at INTEGER NOT NULL, admin INTEGER, admin_name TEXT NOT NULL,
  action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS audit_target ON audit(target,id);
+CREATE TABLE IF NOT EXISTS login_failures(
+ key TEXT PRIMARY KEY, count INTEGER NOT NULL, locked_until INTEGER NOT NULL);
 """
 ROLES = ("support","admin","owner")
 RANK = {role:i for i,role in enumerate(ROLES)}
 SESSION_SECONDS = 8*3600
 LOCK_FAILS = 5
 LOCK_SECONDS = 300
-_failures = {}   # name -> [count, locked_until]; in memory, reset on restart
+PLAYER_LOCK_FAILS = 10
+PLAYER_LOCK_SECONDS = 600
+TOTP_STEP = 30
 
 def migrate(db):
-    db.executescript(SCHEMA)
+    import db as dbx
+    db.executescript(dbx.schema(SCHEMA,getattr(db,"postgres",False)))
+    dbx.add_column(db,"admins","totp_secret","TEXT NOT NULL DEFAULT ''")
+    dbx.add_column(db,"admins","totp_pending","TEXT NOT NULL DEFAULT ''")
+    dbx.add_column(db,"admins","totp_last","INTEGER NOT NULL DEFAULT 0")
+
+def require_totp():
+    return os.getenv("DESTROY_REQUIRE_TOTP","")=="1"
+
+# ----- brute-force protection, stored in the database (works with several server instances) -----
+def check_lock(db,key,now):
+    row=db.execute("SELECT locked_until FROM login_failures WHERE key=?",(key,)).fetchone()
+    if row and row[0]>now: fail(429,"Too many attempts, try again in %d s" % (row[0]-now))
+
+def record_failure(db,key,now,limit,seconds):
+    row=db.execute("SELECT count,locked_until FROM login_failures WHERE key=?",(key,)).fetchone()
+    count=(row[0] if row and row[1]<=now else 0)+1
+    locked=now+seconds if count>=limit else 0
+    db.execute("INSERT INTO login_failures(key,count,locked_until) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET count=excluded.count,locked_until=excluded.locked_until",(key,0 if locked else count,locked))
+
+def clear_failures(db,key):
+    db.execute("DELETE FROM login_failures WHERE key=?",(key,))
+
+# ----- two-factor codes (TOTP, RFC 6238), works with any authenticator app -----
+def totp(secret,step):
+    key=base64.b32decode(secret+"="*(-len(secret)%8))
+    digest=hmac.new(key,struct.pack(">Q",step),hashlib.sha1).digest()
+    offset=digest[-1]&15
+    return "%06d" % ((struct.unpack(">I",digest[offset:offset+4])[0]&0x7fffffff)%1000000)
+
+def totp_step_for(secret,code,now,last=0):
+    """Matching time step (one step of clock drift allowed), never one used before."""
+    if not isinstance(code,str) or not re.fullmatch(r"\d{6}",code.strip()): return 0
+    current=int(now//TOTP_STEP)
+    for step in (current-1,current,current+1):
+        if step>last and hmac.compare_digest(totp(secret,step),code.strip()): return step
+    return 0
 
 def create_admin(db,name,password,role,now=None):
     now=int(time.time()) if now is None else now
@@ -52,28 +97,45 @@ def _need(admin,role):
 
 def _login(db,body,now):
     name,password=body.get("name"),body.get("password")
-    if not isinstance(name,str) or not isinstance(password,str) or len(password)>128: fail(400,"Invalid request")
-    key=name.lower()
-    count,locked=_failures.get(key,[0,0])
-    if locked>now: fail(429,"Too many attempts, try again in %d s" % (locked-now))
+    if not isinstance(name,str) or not isinstance(password,str) or len(password)>128 or len(name)>40: fail(400,"Invalid request")
+    key="admin:"+name.lower()
+    check_lock(db,key,now)
     row=db.execute("SELECT * FROM admins WHERE name=?",(name,)).fetchone()
     good=bool(row) and not row["disabled"] and password_ok(row["password"],password)
     if not row: password_hash(password,"0"*32)
+    if good and row["totp_secret"]:
+        if not body.get("code"):
+            raise _code_needed()
+        step=totp_step_for(row["totp_secret"],body.get("code"),now,row["totp_last"])
+        if not step: good=False
+        else: db.execute("UPDATE admins SET totp_last=? WHERE id=?",(step,row["id"]))
     if not good:
-        count+=1
-        _failures[key]=[0 if count>=LOCK_FAILS else count, now+LOCK_SECONDS if count>=LOCK_FAILS else 0]
-        fail(401,"Invalid credentials")
-    _failures.pop(key,None)
+        record_failure(db,key,now,LOCK_FAILS,LOCK_SECONDS)
+        raise _commit_then(401,"Invalid credentials")
+    clear_failures(db,key)
     token=secrets.token_urlsafe(32)
     db.execute("DELETE FROM admin_sessions WHERE expires<=?",(now,))
     db.execute("INSERT INTO admin_sessions VALUES(?,?,?)",(token_hash(token),row["id"],now+SESSION_SECONDS))
     audit(db,{"id":row["id"],"name":row["name"],"now":now},"login")
-    return {"token":token,"expires":now+SESSION_SECONDS,"admin":{"id":row["id"],"name":row["name"],"role":row["role"]}}
+    return {"token":token,"expires":now+SESSION_SECONDS,"admin":{"id":row["id"],"name":row["name"],"role":row["role"],"totp":bool(row["totp_secret"])}}
+
+def _code_needed():
+    from common import APIError
+    error=APIError(401,"Code required")
+    error.extra={"code_required":True}
+    return error
+
+def _commit_then(status,message):
+    """An error whose transaction is still committed (so failed attempts are counted)."""
+    from common import APIError
+    error=APIError(status,message)
+    error.commit=True
+    return error
 
 def _identity(db,token,now):
     row=db.execute("SELECT a.* FROM admin_sessions s JOIN admins a ON a.id=s.admin WHERE s.token=? AND s.expires>? AND a.disabled=0",(token_hash(token),now)).fetchone()
     if not row: fail(401,"Admin sign-in required")
-    return {"id":row["id"],"name":row["name"],"role":row["role"],"now":now}
+    return {"id":row["id"],"name":row["name"],"role":row["role"],"now":now,"totp":bool(row["totp_secret"])}
 
 def _int(value,name="id"):
     if type(value) is str and value.isdigit(): value=int(value)
@@ -157,7 +219,27 @@ def dispatch(game,db,method,path,body,token,now,query):
     if method=="POST" and path=="/admin/api/login": return _login(db,body,now)
     admin=_identity(db,token,now)
     q=lambda key,default="": (query.get(key) or [default])[0]
-    if method=="GET" and path=="/admin/api/me": return {"admin":{k:admin[k] for k in ("id","name","role")}}
+    if method=="GET" and path=="/admin/api/me": return {"admin":{k:admin[k] for k in ("id","name","role","totp")},"totp_required":require_totp()}
+    if method=="POST" and path=="/admin/api/totp/setup":
+        secret=base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
+        db.execute("UPDATE admins SET totp_pending=? WHERE id=?",(secret,admin["id"]))
+        return {"secret":secret,"uri":"otpauth://totp/DestroyEverything:%s?secret=%s&issuer=DestroyEverything" % (admin["name"],secret)}
+    if method=="POST" and path=="/admin/api/totp/enable":
+        row=db.execute("SELECT totp_pending FROM admins WHERE id=?",(admin["id"],)).fetchone()
+        step=totp_step_for(row[0],body.get("code"),now) if row and row[0] else 0
+        if not step: fail(400,"Wrong code")
+        db.execute("UPDATE admins SET totp_secret=totp_pending,totp_pending='',totp_last=? WHERE id=?",(step,admin["id"]))
+        audit(db,admin,"totp_enable","admin:%d" % admin["id"])
+        return {"ok":True}
+    if method=="POST" and path=="/admin/api/totp/disable":
+        if require_totp(): fail(409,"Two-factor sign-in is required on this server")
+        row=db.execute("SELECT password FROM admins WHERE id=?",(admin["id"],)).fetchone()
+        if not isinstance(body.get("password"),str) or not password_ok(row["password"],body["password"]): fail(401,"Invalid credentials")
+        db.execute("UPDATE admins SET totp_secret='',totp_pending='',totp_last=0 WHERE id=?",(admin["id"],))
+        audit(db,admin,"totp_disable","admin:%d" % admin["id"])
+        return {"ok":True}
+    if require_totp() and not admin["totp"] and path not in ("/admin/api/logout","/admin/api/password"):
+        fail(403,"Two-factor sign-in required")
     if method=="POST" and path=="/admin/api/logout":
         db.execute("DELETE FROM admin_sessions WHERE token=?",(token_hash(token),))
         return {"ok":True}
@@ -271,7 +353,7 @@ def dispatch(game,db,method,path,body,token,now,query):
         return {"by_placement_7d":{r["placement"]:r["n"] for r in by},"top_today":[dict(x) for x in top],"series":_series(db,"SELECT day,COUNT(*) FROM ad_rewards WHERE day>=? GROUP BY day",14,now)}
     # ----- guilds / rankings -----
     if method=="GET" and path=="/admin/api/guilds":
-        rows=db.execute("SELECT g.id,g.name,g.owner,p.name owner_name,COUNT(m.player) members FROM guilds g JOIN players p ON p.id=g.owner LEFT JOIN members m ON m.guild=g.id GROUP BY g.id ORDER BY members DESC,g.id LIMIT 300").fetchall()
+        rows=db.execute("SELECT g.id,g.name,g.owner,p.name owner_name,COUNT(m.player) members FROM guilds g JOIN players p ON p.id=g.owner LEFT JOIN members m ON m.guild=g.id GROUP BY g.id,p.name ORDER BY members DESC,g.id LIMIT 300").fetchall()
         return {"guilds":[dict(x) for x in rows]}
     if method=="POST" and path in ("/admin/api/guild/rename","/admin/api/guild/disband"):
         _need(admin,"admin")
@@ -309,15 +391,21 @@ def dispatch(game,db,method,path,body,token,now,query):
     if path.startswith("/admin/api/admins"):
         _need(admin,"owner")
         if method=="GET" and path=="/admin/api/admins":
-            return {"admins":[dict(x) for x in db.execute("SELECT id,name,role,created,disabled FROM admins ORDER BY id")]}
+            return {"admins":[dict(x) for x in db.execute("SELECT id,name,role,created,disabled,CASE WHEN totp_secret<>'' THEN 1 ELSE 0 END AS totp FROM admins ORDER BY id")]}
         if method=="POST" and path=="/admin/api/admins/create":
             aid=create_admin(db,body.get("name"),body.get("password"),body.get("role"),now)
             audit(db,admin,"admin_create","admin:%d" % aid,"%s (%s)" % (body.get("name"),body.get("role")))
             return {"ok":True,"id":aid}
-        if method=="POST" and path in ("/admin/api/admins/disable","/admin/api/admins/enable"):
+        if method=="POST" and path in ("/admin/api/admins/disable","/admin/api/admins/enable","/admin/api/admins/reset_totp"):
             aid=_int(body.get("id"))
             if aid==admin["id"]: fail(409,"You cannot disable yourself")
             if not db.execute("SELECT id FROM admins WHERE id=?",(aid,)).fetchone(): fail(404,"Admin not found")
+            if path.endswith("reset_totp"):
+                # lost phone: the admin sets the authenticator up again after the next sign-in
+                db.execute("UPDATE admins SET totp_secret='',totp_pending='',totp_last=0 WHERE id=?",(aid,))
+                db.execute("DELETE FROM admin_sessions WHERE admin=?",(aid,))
+                audit(db,admin,"totp_reset","admin:%d" % aid)
+                return {"ok":True}
             off=path.endswith("disable")
             db.execute("UPDATE admins SET disabled=? WHERE id=?",(int(off),aid))
             if off: db.execute("DELETE FROM admin_sessions WHERE admin=?",(aid,))

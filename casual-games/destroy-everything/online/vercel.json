@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": false },
+  "regions": ["fra1"],
+  "functions": { "api/index.py": { "includeFiles": "admin/**", "maxDuration": 10 } },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+}
