@@ -601,4 +601,5 @@ Beim automatischen Durchspielen gefunden:
 ## Paket 78 – Spawn-Tore, Mündungsfeuer, Leuchtspur
 - Neue Grafiken `art/td_v080/gate_frame.svg` (Ring mit Warnstreifen und vier Klammern) und `gate_core.svg` (Riss-Wirbel). An jedem Eingang steht ein Spawn-Tor, in der Neon-Stadt an beiden. Der Wirbel dreht sich und flackert stärker, solange eine Welle herauskommt (bei reduzierten Effekten ruhig).
 - Kanone: Mündungsfeuer an der Laufspitze bei jedem Schuss. Kanonenkugeln haben eine Leuchtspur und einen dunklen Rand.
+- Die Tower-Defense-Karte auf der Minispiel-Seite zeigt jetzt das neue Turmbild (Kanone).
 - 1289 Tests grün (1 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund.

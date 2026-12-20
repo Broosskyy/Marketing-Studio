@@ -503,7 +503,7 @@ func _build_menu() -> void:
 	_add_mode_card("CLASSIC","SMASH • UPGRADE • PRESTIGE",weapon_icons[2],Color("#65bdf4"),_start_play)
 	_add_mode_card("DESTROYER RUSH","45 SECONDS • 3 WAVES",generated_objects[3],Color("#f0a755"),_open_rush)
 	_add_mode_card("BOSS RUSH","60 SECONDS • 3 BOSSES",AtlasSkin.art("colossus",boss_icons[0]),Color("#de8075"),_open_boss_rush)
-	_add_mode_card("TOWER DEFENSE","6 MAPS • 15 WAVES • ENDLESS",AtlasSkin.art("beam_emitter",generated_objects[3]),Color("#6fb6ff"),_open_tower_defense)
+	_add_mode_card("TOWER DEFENSE","6 MAPS • 15 WAVES • ENDLESS",TowerDefenseView.tower_icon(0,128),Color("#6fb6ff"),_open_tower_defense)
 	daily_rush_button = _button("DAILY CHALLENGES",_open_daily_challenges)
 	daily_rush_button.custom_minimum_size.y=60
 	Art.action(daily_rush_button,Color("#bd91ed"))
