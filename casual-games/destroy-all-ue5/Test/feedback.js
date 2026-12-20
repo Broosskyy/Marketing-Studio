@@ -2,12 +2,32 @@ const combat=new Float32Array(core.memory.buffer,core.feedback(),11)
 let assist=mobile,heldAt=0,stop=0,pull=0,comboText='',comboUntil=0,previousShot=0
 let cameraX=0,cameraZ=0,lastX=0,lastZ=0,oldCombo=0,oldCores=0,oldLevel=1,heading=0
 const effects=new T.Group();scene.add(effects)
-const glow=new T.MeshBasicMaterial({color:0x79faff,transparent:true,opacity:.8,depthWrite:false,blending:T.AdditiveBlending})
+const glow=new T.ShaderMaterial({
+ uniforms:{hot:{value:0},fade:{value:1},clock:{value:0}},
+ transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
+ vertexShader:`varying vec2 tex;
+ void main(){
+ vec4 a=modelViewMatrix*instanceMatrix*vec4(0.,-.5,0.,1.);
+ vec4 b=modelViewMatrix*instanceMatrix*vec4(0.,.5,0.,1.);
+ vec4 p=mix(a,b,uv.y);
+ vec2 axis=b.xy-a.xy;
+ p.xy+=normalize(vec2(-axis.y,axis.x)+.0001)*position.x*length(instanceMatrix[0].xyz)*2.;
+ gl_Position=projectionMatrix*p;tex=uv;
+ }`,
+ fragmentShader:`varying vec2 tex;uniform float hot,fade,clock;
+ void main(){
+ float r=abs(tex.x-.5)*2.;
+ float stripe=pow(.5+.5*cos(tex.y*47.-clock*105.),6.);
+ float profile=exp(-r*4.)+.7*exp(-r*16.);
+ vec3 edge=mix(vec3(.015,.42,1.),vec3(1.,.16,.01),hot);
+ gl_FragColor=vec4(edge+vec3(.85)*exp(-r*15.),fade*profile*(1.+stripe*.5));
+ }`
+})
 const impact=new T.PointLight(0xff8234,0,9,1.8)
 effects.add(impact)
 const barrelLight=new T.PointLight(0x47dfff,0,5,1.7)
 effects.add(barrelLight)
-const tracer=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,6),glow,4)
+const tracer=new T.InstancedMesh(new T.PlaneGeometry(),glow,4)
 tracer.frustumCulled=false;effects.add(tracer)
 const up=new T.Vector3(0,1,0),path=new T.Vector3()
 function streak(src,to,width){
@@ -52,7 +72,7 @@ function updateFX(dt){
   }
  }
  if(cores!==oldCores||lv>oldLevel||Math.floor(S[22]/10)>Math.floor(oldCombo/10)){
-  notice(cores!==oldCores?(cores===3?'WÄCHTER AKTIV':'REAKTOR '+cores+' / 3'):(lv>oldLevel?'STUFE '+lv+'   //   TURBO':'KETTE ×'+Math.floor(S[22]/10)*10),1.25)
+  notice(cores!==oldCores?(cores===6?'WÄCHTER AKTIV':'REAKTOR '+cores+' / 6'):(lv>oldLevel?'STUFE '+lv+'   //   TURBO':'KETTE ×'+Math.floor(S[22]/10)*10),1.25)
   if(shake)stop=.052
   scatter(x,1.65,z,35);impact.position.set(x,3,z);impact.intensity=38
  }
@@ -68,10 +88,9 @@ function updateFX(dt){
   const to=new T.Vector3(tx,lock?1.95:1.35,tz)
   for(const arm of limbs){
    const src=arm.gun.localToWorld(new T.Vector3(0,0,1.37))
-   streak(src,to,gun?.082:.026)
-   streak(src,to,gun?.165:.052)
+   streak(src,to,gun?.36:.19)
   }
-  glow.color.setHex(gun?0xff8521:0x78edff);glow.opacity=Math.min(1,core.flash()*15)
+  glow.uniforms.hot.value=gun;glow.uniforms.fade.value=Math.min(1,core.flash()*21);glow.uniforms.clock.value=t
   tracer.instanceMatrix.needsUpdate=true
  }
  shower.count=0
@@ -116,8 +135,8 @@ function drawRadar(){
  c.save();c.rotate(-a)
  c.translate(-S[0]*4,-S[1]*4)
  c.strokeStyle='#5576856b';c.lineWidth=19
- for(let q=-2;q<=2;q++){
-  c.beginPath();c.moveTo(q*96,-204);c.lineTo(q*96,204);c.moveTo(-204,q*96);c.lineTo(204,q*96);c.stroke()
+ for(let q=-4;q<=4;q++){
+  c.beginPath();c.moveTo(q*96,-396);c.lineTo(q*96,396);c.moveTo(-396,q*96);c.lineTo(396,q*96);c.stroke()
  }
  c.restore()
  c.lineWidth=1;disk(60,'transparent','#9cd1ea55')

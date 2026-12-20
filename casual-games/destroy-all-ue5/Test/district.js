@@ -118,7 +118,7 @@ const skyline=new T.InstancedMesh(new T.BoxGeometry(),new T.ShaderMaterial({
 }),380)
 const distant=new T.Object3D()
 for(let i=0;i<190;i++){
- let a=i*2.39996,r=79+random()*38,h=7+random()**3*66
+ let a=i*2.39996,r=146+random()*38,h=7+random()**3*66
  for(let q=0;q<2;q++){
   distant.position.set(r*Math.sin(a),q?h+1:h/2-2,r*Math.cos(a))
   distant.scale.set(q?3:6+random()*11,q?6:h,q?4:7+random()*10)
@@ -159,5 +159,39 @@ const asphalt=new T.ShaderMaterial({
  #include <colorspace_fragment>
  }`
 })
-const street=new T.Mesh(new T.PlaneGeometry(101.95,101.95),asphalt)
+const street=new T.Mesh(new T.PlaneGeometry(197.95,197.95),asphalt)
 street.rotation.x=-Math.PI*.5;street.position.y=-.018;scene.add(street)
+const posters=bitmap(2048,1024,c=>{
+ for(let i=0;i<8;i++){
+  c.save();c.translate(i%4*512,Math.floor(i/4)*512)
+  const tint=signs[i],g=c.createLinearGradient(0,0,512,512)
+  g.addColorStop(0,'#02091c');g.addColorStop(.66,'#192044');g.addColorStop(1,tint)
+  c.fillStyle=g;c.fillRect(0,0,512,512)
+  c.save();c.beginPath();c.arc(256,165,116,0,Math.PI*2);c.clip()
+  c.fillStyle=tint;c.fillRect(0,0,512,300)
+  for(let k=0;k<8;k++){c.fillStyle='#192042';c.fillRect(0,139+18*k,512,k*1.7)}
+  c.restore()
+  c.fillStyle=tint;c.lineWidth=7;c.strokeStyle=tint;c.strokeRect(14,14,484,484)
+  c.font='900 italic 92px Arial';c.fillStyle='#ffffff';c.textAlign='center'
+  c.fillText(names[i].replaceAll(' ',''),256,385,432)
+  c.font='bold 34px monospace';c.fillText('S E C T O R   /   0'+(i+1),256,449,431)
+  c.restore()
+ }
+})
+posters.colorSpace=T.SRGBColorSpace
+const boards=new T.ShaderMaterial({
+ uniforms:{posters:{value:posters}},
+ vertexShader:`varying vec2 tile;varying float distanceToSign;
+ void main(){
+  float i=floor(instanceColor.r*32.+.5);
+  tile=(vec2(mod(i,4.),1.-floor(i/4.))+.01+uv*.98)/vec2(4.,2.);
+  vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);
+  distanceToSign=-p.z;gl_Position=projectionMatrix*p;
+ }`,
+ fragmentShader:`varying vec2 tile;varying float distanceToSign;uniform sampler2D posters;
+ void main(){
+  vec3 c=texture2D(posters,tile).rgb;
+  gl_FragColor=vec4(mix(c*1.7,vec3(.11,.18,.26),smoothstep(8.,53.,distanceToSign)),1.);
+  #include <colorspace_fragment>
+ }`
+})

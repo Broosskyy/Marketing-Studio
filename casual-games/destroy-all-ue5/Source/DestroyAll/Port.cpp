@@ -262,6 +262,9 @@ void APortHUD::DrawHUD()
   Zoom=FMath::Clamp(Zoom+.12f*(int(Tap(EKeys::MouseScrollDown))-int(Tap(EKeys::MouseScrollUp))),5.f/11,24.f/11);
   C.camera(GetWorld()->GetDeltaSeconds(),MouseX*.005f+LookYaw,-MouseY*.004f+LookPitch,11*Zoom);
   int Keys=int(Click||Down(EKeys::F))+2*Down(EKeys::SpaceBar)+4*Down(EKeys::Q)+8*Down(EKeys::Two)+16*Down(EKeys::One)+32*int(Tap(EKeys::E));
+  if(Tap(EKeys::Z))C.spend(0);
+  if(Tap(EKeys::H))C.spend(1);
+  if(Tap(EKeys::J))C.spend(2);
   if(Tap(EKeys::X))AutoFire=!AutoFire;
   Keys|=TouchKeys;
   if(AutoFire||PLATFORM_ANDROID||PLATFORM_IOS)Keys|=64;
@@ -298,7 +301,7 @@ void APortHUD::DrawHUD()
   }
   DrawRect(Dark,0,0,W,52*Unit);
   Label(FString::Printf(TEXT("HP %.0f  LV %.0f"),S.hp,S.level),10*Unit,12*Unit,Unit*.68f,Gold);
-  Label(FString::Printf(TEXT("Ziele %.0f/3"),S.cores),W-115*Unit,12*Unit,.68f*Unit,White);
+  Label(FString::Printf(TEXT("Ziele %.0f/6"),S.cores),W-115*Unit,12*Unit,.68f*Unit,White);
   DrawRect(Dark,Pad.X-50*Unit,Pad.Y-50*Unit,100*Unit,100*Unit);
   DrawRect(Gold,Pad.X+(FMath::Clamp(StickSide,-1.f,1.f)*36-12)*Unit,Pad.Y-(FMath::Clamp(StickForward,-1.f,1.f)*36+12)*Unit,24*Unit,24*Unit);
   const FString Titles[]={TEXT("Feuer"),TEXT("Dash"),TEXT("Impuls"),TEXT("Waffe"),FString::Printf(TEXT("+ %.0f"),S.parts),TEXT(" II")};
@@ -323,7 +326,7 @@ void APortHUD::DrawHUD()
    Label(TEXT("O    Zurueck"),W*.06,H*.7,1,White);
   }else{
    Label(TEXT("ENTER    Einsatz     /     O    Optionen"),W*.06,H*.45,1.15,Gold);
-   Label(TEXT("Drei Reaktoren sprengen und Waechter besiegen"),W*.06,H*.55,.85,White);
+   Label(TEXT("Sechs Reaktoren sprengen und Waechter besiegen"),W*.06,H*.55,.85,White);
    Label(TEXT("WASD  Laufen   F  Feuer   X  Auto   P  Pause"),W*.06,H*.64,.85,White);
    Label(TEXT("Q   Impuls     Leertaste   Rammen     1 / 2   Waffen"),W*.06,H*.71,.85,White);
    Label(TEXT("E   Upgrade    L/R   Blick / Drehen    Rad   Zoom"),W*.06,H*.78,.85,White);
@@ -336,7 +339,7 @@ void APortHUD::DrawHUD()
  Label(FString::Printf(TEXT("XP %.0f / %.0f     Teile %.0f"),S.xp,S.level*100,S.parts),40,84,.87,White);
  Label(FString::Printf(TEXT("Kette %.0f / 10    Schild %.0f"),S.record,S.shield),40,130,.85,Gold);
  DrawRect(Dark,W-303,24,280,83);
- Label(FString::Printf(TEXT("REAKTOREN   %.0f / 3"),S.cores),W-283,33,1,Gold);
+ Label(FString::Printf(TEXT("REAKTOREN   %.0f / 6"),S.cores),W-283,33,1,Gold);
  Label(FString::Printf(TEXT("Welle %.0fs   Kette x%.0f"),S.wave,S.combo),W-283,67,.85,White);
  DrawRect(Dark,24,H-72,660,54);
  Label(FString::Printf(TEXT("%s    Q %.1fs    RAMMEN %.1fs    MOD %.0f    %s"),S.gun?TEXT("RAKETE"):TEXT("PULS"),FMath::Max(0.f,S.pulse),FMath::Max(0.f,S.dash),S.upgrade,S.level<2?TEXT("Rakete ab LV 2"):TEXT("2 Rakete")),40,H-59,.92,White);

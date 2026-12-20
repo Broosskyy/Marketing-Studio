@@ -45,10 +45,29 @@ body,canvas,#pad{touch-action:none}
 @media(max-height:460px){.touch #scope{width:53px;top:85px}}
 @media(max-width:500px){.touch #scope{width:64px;top:83px}.touch #note{top:18%}}
 @media(max-height:440px){.touch #menu p{font-size:11px}.touch #menu button{padding:8px 18px}.touch h1{font-size:11vh}}
+#work{display:flex;align-items:center;gap:6vw}
+#work button{display:block;width:min(38vw,365px)}
+#work button:disabled{opacity:.73;cursor:default}
+#work button span{font-size:13px;font-weight:500;line-height:1.55}
+#work canvas{display:block;position:static;width:min(38vw,58vh);margin:12px 0}
+#pad #workBtn{width:53px;height:39px;border-radius:6px;top:88px;left:12px}
+#pad #workBtn.active{color:#ffcb27;border-color:#ffcb27}
+#menu:has(#work){background:#04121edb}
+.touch #work button{padding:9px 16px}
+.touch #work h2{margin:8px 0}
+.touch #work button span{font-size:11px}
+.touch #menu{max-height:100dvh;overflow-y:auto;touch-action:pan-y}
+@media(max-height:460px){.touch #menu label{margin:5px 0}.touch #work h2{font-size:18px}}
+@media(max-width:500px){
+#work{flex-direction:column-reverse;gap:8px}
+#work canvas{width:min(65vw,31vh)}
+#work button{width:82vw}
+.touch #menu:has(#work){align-items:center;justify-content:center;padding-bottom:0}
+}
 </style>
 <canvas></canvas><div id=hud hidden><canvas id=scope width=240 height=240></canvas><div id=life class=panel></div><div id=job class=panel></div><div id=tools></div><div id=stats></div><div id=note></div><div id=pin></div><div id=cross></div><div id=pad>
 <div id=stick><div id=nub></div></div>
-<button id=breakBtn data-key=p>| |</button>
+<button id=workBtn data-key=work>KARTE</button><button id=breakBtn data-key=p>| |</button>
 <button id=autoBtn data-key=assist>AUTO</button><button id=shoot data-key=KeyF>FEUER</button>
 <button style="right:calc(5% + 82px);bottom:7%" data-key=Space id=dashBtn>RAMME</button>
 <button style="right:6%;bottom:calc(6% + 84px)" data-key=KeyQ id=pulseBtn>IMPULS</button>

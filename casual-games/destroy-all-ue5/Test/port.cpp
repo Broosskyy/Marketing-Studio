@@ -15,8 +15,24 @@ float flash(){return city.beam;}
 void* feedback(){return &city.feedback;}
 void* enemies(){return city.units;}
 int enemyCount(){return city.nu;}
+void* blasts(){return city.blasts;}
+int blastCount(){return city.blastIndex;}
+int upgrade(int skill){return city.spend(skill);}
 void* state(){return &city.s;}
 void* data(){return city.shapes;}
 int draw(int layer){if(!layer)city.terrain();else if(layer==1)city.buildings(true);else city.actors(true);return city.n;}
 int version(){return city.version;}
+}
+
+extern "C" float* targets(){
+ static float locations[12];
+ for(float& v:locations)v=999;
+ int n=0;
+ for(int i=0;i<city.count&&n<12;i++){
+  const auto& o=city.obj[i];
+  if(o.type==DA::Core&&o.hp>0){
+   locations[n++]=o.x;locations[n++]=o.z;
+  }
+ }
+ return locations;
 }

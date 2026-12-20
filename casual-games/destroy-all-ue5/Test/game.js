@@ -2,9 +2,19 @@ const mod=new WebAssembly.Module(Uint8Array.from(atob('WASM_DATA'),c=>c.charCode
 const core=new WebAssembly.Instance(mod,{env:{sinf:Math.sin,cosf:Math.cos,atan2f:Math.atan2,memset:(p,c,n)=>{new Uint8Array(core.memory.buffer,p,n).fill(c);return p}}}).exports
 core.init()
 const mobile=navigator.maxTouchPoints>0
+let career=1,canSave=true
+try{career=Math.max(1,Math.min(16,Number(localStorage.getItem('azure-rank-v1'))||1))}
+catch{canSave=false}
+function saveRank(){
+ if(S[4]<=career)return
+ career=Math.min(16,S[4])
+ if(canSave)try{localStorage.setItem('azure-rank-v1',String(career))}catch{canSave=false}
+}
+function startBonus(){return Math.min(12,4*Math.floor(career/4))}
+
 let economy=mobile
 document.body.classList.toggle('touch',mobile)
-const S=new Float32Array(core.memory.buffer,core.state(),27),F=new Float32Array(core.memory.buffer,core.data(),440000),I=new Int32Array(F.buffer,F.byteOffset,F.length)
+const S=new Float32Array(core.memory.buffer,core.state(),31),F=new Float32Array(core.memory.buffer,core.data(),440000),I=new Int32Array(F.buffer,F.byteOffset,F.length)
 const T=THREE,R=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:!mobile,preserveDrawingBuffer:false}),scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.25,210)
 R.shadowMap.enabled=true;R.shadowMap.type=mobile?T.PCFShadowMap:T.PCFSoftShadowMap
 scene.background=new T.Color(0x466284);scene.fog=new T.Fog(0x517897,12,65)
@@ -42,7 +52,7 @@ const sky=new T.Mesh(new T.SphereGeometry(160,32,20),new T.ShaderMaterial({
 }))
 scene.add(sky)
 /*DISTRICT*/
-geo.push(new T.BoxGeometry(),new T.BoxGeometry())
+geo.push(...Array.from({length:4},()=>new T.BoxGeometry()))
 const mat=new T.MeshStandardMaterial({roughness:.65,metalness:.13}),tmp=new T.Object3D(),color=new T.Color()
 mat.onBeforeCompile=shader=>{
  shader.vertexShader='varying vec3 portPos;\n'+shader.vertexShader.replace('#include <project_vertex>',`
@@ -86,7 +96,7 @@ leafMat.onBeforeCompile=s=>{
  `)
 }
 const layers=[0,1,2].map((l)=>geo.map((g,k)=>{
- const m=new T.InstancedMesh(g,k>=7?facade:k===6?leafMat:mat,l===1?(k===0?15000:4200):4000);m.setColorAt(0,new T.Color());m.castShadow=l!==0;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m
+ const m=new T.InstancedMesh(g,k>=9?boards:k>=7?facade:k===6?leafMat:mat,l===1?(k===0?16000:5400):6500);m.setColorAt(0,new T.Color());m.castShadow=l!==0;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m
 }))
 // Billboards for hot gases. The solid debris still follows the shared collision simulation.
 const flareMat=new T.ShaderMaterial({
@@ -126,11 +136,11 @@ function paint(l){
  let x=F[i],z=F[i+2]
  if(l===1&&mode==="home"&&z>2.8)continue
  if(l&& (Math.abs(x-S[0])>(economy?34:44)||Math.abs(z-S[1])>(economy?34:44)))continue
- if(l===1&&mode!=="home"){
+ if((l===1||l===2)&&mode!=="home"){
   const front=(x-camera.position.x)*Math.sin(view[0])-(z-camera.position.z)*Math.cos(view[0])
   const side=Math.abs((x-camera.position.x)*Math.cos(view[0])+(z-camera.position.z)*Math.sin(view[0]))
   if(front < -6||side>Math.max(0,front)*camera.aspect*.55+12)continue
-  if(front>(economy?19:29)&&Math.max(F[i+3],F[i+4],F[i+5])<.9)continue
+  if(l===1&&front>(economy?19:29)&&Math.max(F[i+3],F[i+4],F[i+5])<.9)continue
  }
  if(l===0&&I[i+9]===0x415065)continue
  let m=ms[I[i+10]],j=m.count++
@@ -143,13 +153,17 @@ function paint(l){
   continue
  }
  m.setMatrixAt(j,tmp.matrix);color.setHex(I[i+9]);if(I[i+9]===0x69edfa)color.multiplyScalar(1.7)
- if(I[i+10]>=7)color.setRGB((I[i+10]===7?I[i+9]%8:8+I[i+9]%16)/32,0,0)
+ if(I[i+10]>=7)color.setRGB((I[i+10]!==8?I[i+9]%8:8+I[i+9]%16)/32,0,0)
  else if(l===0&&I[i+9]===0xfff5dc)color.multiplyScalar(.47)
  else if(I[i+9]===0xff483a||I[i+9]===0xffbe61)color.multiplyScalar(1.6)
  m.setColorAt(j,color)
  }
  if(l===2&&fireballs.count){fireballs.instanceMatrix.needsUpdate=true;fireballs.instanceColor.needsUpdate=true}
- ms.forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true})
+ for(const m of ms)if(m.count){
+  for(const a of [m.instanceMatrix,m.instanceColor]){
+   a.clearUpdateRanges();a.addUpdateRange(0,m.count*a.itemSize);a.needsUpdate=true
+  }
+ }
 }
 paint(0)
 /*RIG*/
@@ -157,32 +171,30 @@ paint(0)
 /*FEEDBACK*/
 const view=new Float32Array(core.memory.buffer,core.orbit(0,0,0,11),8)
 let right=false,drag=0,turn=0,tilt=0,tap=0
-let W,H,mode='home',volume=.38,zoom=.86,shake=true,down=false,ac,last=0,stamp='',keys={}
+let W,H,mode='home',volume=.64,zoom=.86,shake=true,down=false,ac,last=0,stamp='',keys={}
 onresize=()=>{W=innerWidth;H=innerHeight;camera.aspect=W/H;camera.updateProjectionMatrix();R.setPixelRatio(Math.min(1,Math.sqrt((economy?630000:2200000)/(W*H))));R.setSize(W,H)};onresize()
-function sound(id){
- if(!ac||!volume||!id)return
- let n=ac.createBufferSource(),d=id===3?.48:.12,b=ac.createBuffer(1,d*ac.sampleRate,ac.sampleRate),v=b.getChannelData(0),val=0
- for(let i=0;i<v.length;i++){let t=i/v.length;val=val*.91+.09*(Math.random()*2-1);v[i]=volume*(val*3+.4*Math.sin((id===3?170:270)*Math.sqrt(t)))*(1-t)**3}
- n.buffer=b;n.connect(ac.destination);n.start()
-}
+/*MIXER*/
+/*EVENTS*/
+/*WORKSHOP*/
 function play(reset){
- if(reset){core.init();resetFX();camera.fov=W<H?61:51;stamp=''}
- if(!ac)ac=new AudioContext();ac.resume();mode='play';menu.style.display='none';hud.hidden=false;document.body.style.cursor='none'
+ if(reset){core.init();S[5]=startBonus();lastBlast=lastBeat=0;resetFX();camera.fov=W<H?61:51;stamp=''}
+ mode='play';startAudio();if(reset)chime(220);menu.style.display='none';hud.hidden=false;document.body.style.cursor='none'
 }
 function show(m){
- resetTouch();document.exitPointerLock?.();mode=m;keys={};down=right=false;turn=tilt=tap=0;document.body.style.cursor='auto';menu.style.display='flex';hud.hidden=true
+ resetTouch();document.exitPointerLock?.();mode=m;mix();keys={};down=right=false;turn=tilt=tap=0;document.body.style.cursor='auto';menu.style.display='flex';hud.hidden=true
  let home=m==='home',pause=m==='pause'
- menu.innerHTML='<small><b>///</b> &nbsp; PORT AZURE &nbsp; / &nbsp; SEKTOR 07</small><h1>'+(home?'DESTROY<br><b>ALL</b>':pause?'PAUSE':m==='won'?'STADT<br><b>BEFREIT</b>':'SYSTEM<br><b>OFFLINE</b>')+'</h1>'+
- (home||pause?'<p>Zerstöre alle drei Reaktoren und besiege den Wächter.<br>Sammle blaue Splitter für Reparaturen und Upgrades.</p>':'<p>'+S[6]+' Objekte zerstört &nbsp; / &nbsp; '+S[8]+' Gegner &nbsp; / &nbsp; '+Math.floor(S[9])+' s</p>')+
+ menu.innerHTML='<small><b>///</b> &nbsp; PORT AZURE &nbsp; / &nbsp; 0.4</small><h1>'+(home?'DESTROY<br><b>ALL</b>':pause?'PAUSE':m==='won'?'STADT<br><b>BEFREIT</b>':'SYSTEM<br><b>OFFLINE</b>')+'</h1>'+
+ (home||pause?'<p>Zerstöre alle sechs Reaktoren und besiege den Wächter.<br>Sammle blaue Splitter für Reparaturen und Upgrades.</p>':'<p>'+S[6]+' Objekte zerstört &nbsp; / &nbsp; '+S[8]+' Gegner &nbsp; / &nbsp; '+Math.floor(S[9])+' s</p>')+
+ (career>=4?'<small><em>REKORD LV '+career+' · STARTBONUS ◆ '+startBonus()+'</em></small>':'')+
  '<button class=primary onclick="play('+!pause+')">'+(pause?'WEITER':home?'EINSATZ STARTEN':'NEUER EINSATZ')+' &nbsp; →</button><button onclick="settings()">EINSTELLUNGEN</button>'+
  (pause?'<button onclick="play(true)">NEUSTART</button>':'')+
  mobileHelp()
 }
 function mobileHelp(){
- return mobile?'<p>Links laufen · Rechts wischen zum Drehen<br>Zwei Finger zoomen · AUTO erfasst Drohnen</p>':'<p><b>WASD</b> Bewegen &nbsp; <b>F / Klick</b> Feuer &nbsp; <b>RAD</b> Zoom &nbsp; <b>C</b> Zentrieren<br><b>LINKS</b> Umsehen &nbsp; <b>RECHTS</b> Drehen<br><b>LEER</b> Rammen &nbsp; <b>Q</b> Impuls &nbsp; <b>E</b> Upgrade<br><b>1 / 2</b> Waffen &nbsp; <b>X</b> Automatik &nbsp; <b>ESC / P</b> Pause</p>'
+ return mobile?'<p>Links laufen · Rechts wischen zum Drehen<br>Zwei Finger zoomen · KARTE für Talente</p>':'<p><b>WASD</b> Bewegen &nbsp; <b>F / Klick</b> Feuer &nbsp; <b>RAD</b> Zoom &nbsp; <b>C</b> Zentrieren &nbsp; <b>M</b> Karte + Talente<br><b>LINKS</b> Umsehen &nbsp; <b>RECHTS</b> Drehen<br><b>LEER</b> Rammen &nbsp; <b>Q</b> Impuls &nbsp; <b>E</b> Upgrade<br><b>1 / 2</b> Waffen &nbsp; <b>X</b> Automatik &nbsp; <b>ESC / P</b> Pause</p>'
 }
 function settings(){
- menu.innerHTML='<h2>EINSTELLUNGEN</h2><label>Effekte &nbsp;<input type=range value="'+volume+'" min=0 max=1 step=.01 oninput="volume=+this.value"></label><label>Kamera &nbsp;<input type=range min=.46 max=2.18 step=.05 value="'+zoom+'" oninput="zoom=+this.value"></label><label><input type=checkbox '+(shake?'checked':'')+' onchange="shake=this.checked"> Kamerabeben</label><label><input type=checkbox '+(sun.castShadow?'checked':'')+' onchange="sun.castShadow=this.checked"> Schatten</label><label><input type=checkbox '+(economy?'checked':'')+' onchange="economy=this.checked;onresize()"> Leistung priorisieren</label><button onclick="show(mode)">ZURÜCK</button>'
+ menu.innerHTML='<h2>EINSTELLUNGEN</h2><label>Effekte &nbsp;<input type=range value="'+volume+'" min=0 max=1 step=.01 oninput="volume=+this.value;mix()" onchange="startAudio();chime(220)"></label><label>Musik &nbsp;<input type=range value="'+musicVolume+'" min=0 max=1 step=.01 oninput="musicVolume=+this.value;mix()"></label><label>Kamera &nbsp;<input type=range min=.46 max=2.18 step=.05 value="'+zoom+'" oninput="zoom=+this.value"></label><label><input type=checkbox '+(shake?'checked':'')+' onchange="shake=this.checked"> Kamerabeben</label><label><input type=checkbox '+(sun.castShadow?'checked':'')+' onchange="sun.castShadow=this.checked"> Schatten</label><label><input type=checkbox '+(economy?'checked':'')+' onchange="economy=this.checked;onresize()"> Leistung priorisieren</label><button onclick="show(mode)">ZURÜCK</button>'
 }
 const fingers=new Map(),pressed=new Set()
 let stickX=0,stickY=0
@@ -195,6 +207,7 @@ function finger(e){
  const id=e.pointerId,x=e.clientX,y=e.clientY
  if(e.type==='pointerdown'){
   let key=e.target.closest('[data-key]')?.dataset.key
+  if(key==='work'){workshop();return}
   if(key==='assist'){assist=!assist;return}
   if(key==='p'){show('pause');return}
   if(key==='weapon')key=S[12]?'Digit1':'Digit2'
@@ -244,6 +257,7 @@ onmouseup=e=>{
 }
 onwheel=e=>{if(mode==='play')zoom=Math.max(5/11,Math.min(24/11,zoom*Math.exp(.12*Math.sign(e.deltaY))))}
 onkeydown=e=>{if(e.repeat)return;keys[e.code]=1
+ if(e.code==='KeyM'){if(mode==='play')workshop();else if(mode==='pause')play(false);return}
  if(e.code==='KeyC'&&mode==='play'){
   turn=Math.atan2(Math.sin(view[7]-view[0]),Math.cos(view[7]-view[0]))
   tilt=.34-view[1];zoom=.86
@@ -251,22 +265,27 @@ onkeydown=e=>{if(e.repeat)return;keys[e.code]=1
  if(e.code==='KeyX'&&mode==='play')assist=!assist
  if(e.code==='Escape'||e.code==='KeyP'){if(mode==='play')show('pause');else if(mode==='pause')play(false)}
  if(e.code==='Enter'&&mode!=='play')play(mode!=='pause')}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&mode==='play')show('pause')
+ if(document.hidden&&ac)ac.suspend()
+})
 onkeyup=e=>keys[e.code]=0;onblur=()=>{if(mode==='play')show('pause')}
 const V=new T.Vector3()
 function ui(){
  const [x,z,hp,xp,lv,parts,destroyed,cores,kills,t,dash,pulse,gun,over,phase,wave,tx,tz,sh,so,dmg,boss,combo,chain,up,record,shield]=S
  if(mobile){
- autoBtn.textContent=assist?'AUTO':'MANUELL';autoBtn.classList.toggle('active',assist)
+ workBtn.textContent=S[27]?('+'+S[27]+' LV'):'KARTE';workBtn.classList.toggle('active',!!S[27]);autoBtn.textContent=assist?'AUTO':'MANUELL';autoBtn.classList.toggle('active',assist)
  pulseBtn.textContent=pulse>0?Math.ceil(pulse)+'s':'IMPULS'
  dashBtn.textContent=dash>0?dash.toFixed(1):'RAMME'
  modBtn.textContent=up===5?'MAX':'◆ '+parts+'/12'
  weaponBtn.textContent=lv<2?'LV 2':gun?'RAKETE':'PULS'
  }
  life.innerHTML='<b>RX–07</b> &nbsp; // &nbsp; STUFE '+lv+'<span style="float:right">'+hp+' %</span><i><span style="width:'+hp+'%"></span></i><i style="height:4px"><span style="background:cyan;width:'+xp/lv+'%"></span></i><small>'+xp+' / '+lv*100+' XP &nbsp; <em>◆ '+parts+'</em></small>'
- job.innerHTML='<small><b>01</b> &nbsp; NETZAUSFALL</small><div style="margin:8px 0">'+(boss?'WÄCHTER &nbsp; '+Math.ceil(boss)+' HP':'REAKTOREN &nbsp; '+cores+' / 3')+'</div><small>DROHNENWELLE &nbsp; '+Math.ceil(wave)+' s</small>'
- tools.innerHTML=['1　PULS','2　'+(lv>1?'RAKETE':'AB LV 2'),'Q　'+(pulse>0?Math.ceil(pulse)+' s':'IMPULS'),'LEER　'+(dash>0?dash.toFixed(1):'RAMMEN'),'X　'+(assist?'AUTO':'MANUELL'),'E　'+(up===5?'MAX':(up?'BLITZ '+up:'BLITZ')+'　◆ 12')].map((a,i)=>'<div class="'+([!gun,gun,pulse<=0,dash<=0,assist,parts>=12][i]?'on':'')+'">'+a+'</div>').join('')
+ job.innerHTML='<small><b>01</b> &nbsp; '+district(x,z)+'</small><div style="margin:8px 0">'+(boss?'WÄCHTER &nbsp; '+Math.ceil(boss)+' HP':'REAKTOREN &nbsp; '+cores+' / 6')+'</div><small>DROHNENWELLE &nbsp; '+Math.ceil(wave)+' s</small>'
+ tools.innerHTML=['1　PULS','2　'+(lv>1?'RAKETE':'AB LV 2'),'Q　'+(pulse>0?Math.ceil(pulse)+' s':'IMPULS'),'LEER　'+(dash>0?dash.toFixed(1):'RAMMEN'),'X　'+(assist?'AUTO':'MANUELL'),'E　'+(up===5?'MAX':(up?'BLITZ '+up:'BLITZ')+'　◆ 12'),'M　'+(S[27]?'+'+S[27]+' LV':'KARTE')].map((a,i)=>'<div class="'+([!gun,gun,pulse<=0,dash<=0,assist,parts>=12,S[27]][i]?'on':'')+'">'+a+'</div>').join('')
  stats.innerHTML='<b>'+destroyed+'</b> ZERSTÖRT &nbsp; / &nbsp; '+kills+' ABSCHÜSSE<br><small>'+(record>=10?'<em>✓ KETTE ×10　 SCHILD '+shield+'</em>':'KETTE　'+record+' / 10　 +40 SCHILD')+'</small>'
  note.innerHTML=over>0?'<em>STUFE '+lv+' • TURBO '+Math.ceil(over)+' s</em>':combo>1?'<b>×'+combo+' KETTE</b>':wave>27?'DROHNEN IM ANFLUG':''
+ if(S[27]&&over>4&&comboUntil<=t)note.innerHTML='<b>+'+S[27]+' TALENT　/　'+(mobile?'LV':'M')+'</b>'
  if(comboUntil>t)note.innerHTML='<b>'+comboText+'</b>'
  if(combat[8])V.set(combat[6],2,combat[7]).project(camera)
  else V.set(x+Math.sin(view[7])*13,1.35,z-Math.cos(view[7])*13).project(camera)
@@ -290,9 +309,9 @@ function frame(now){
  core.orbit(dt,turn*weight,tilt*weight,zoom*11);turn*=1-weight;tilt*=1-weight
  const holding=down&&!right&&drag<4&&now-heldAt>=180
  const k=c=>keys[c]||+pressed.has(c),buttons=(tap||k('KeyF')||+holding)+64*Number(assist)+2*k('Space')+4*k('KeyQ')+8*k('Digit2')+16*k('Digit1')+32*k('KeyE')
- let audio=0,remaining=dt
- while(remaining>0){let sub=Math.min(remaining,1/60);core.control(sub,stickX+k('KeyD')-k('KeyA'),stickY+(down&&right?1:k('KeyW'))-k('KeyS'),buttons&~(remaining<dt?32:0),+(down&&!holding),+(right||mobile));remaining-=sub;audio=Math.max(audio,S[19])}
- pressed.clear();tap=0;keys.KeyE=0;sound(audio);if(S[14])show(S[14]===1?'won':'lost')
+ const before=[combat[4],S[4],S[5],S[10],S[11],S[2],S[8],S[26],S[20]];let remaining=dt
+ while(remaining>0){let sub=Math.min(remaining,1/60);core.control(sub,stickX+k('KeyD')-k('KeyA'),stickY+(down&&right?1:k('KeyW'))-k('KeyS'),buttons&~(remaining<dt?32:0),+(down&&!holding),+(right||mobile));remaining-=sub}
+ pressed.clear();tap=0;keys.KeyE=0;soundEvents(before);saveRank();if(S[14])show(S[14]===1?'won':'lost')
  }
  let x=S[0],z=S[1],home=mode==='home'
  if(home){camera.position.set(-2.4,3.8,6.1);camera.lookAt(W<H?-.5:-2.05,W<H?.15:1.38,-.55)}
@@ -302,7 +321,7 @@ function frame(now){
  sun.position.set(x-29,23,z-30);sun.target.position.set(x,0,z)
  let key=[economy,Math.round(camera.aspect*10),core.version(),Math.floor(x*2),Math.floor(z*2),...view.slice(3,6).map(v=>Math.round(v*4))].join()
  if(key!==stamp){paint(1);stamp=key}
- paint(2);animateRig(home?now*.001:S[9]);updateFX(mode==='play'?dt:0)
+ paint(2);animateRig(home?now*.001:S[9]);updateFX(mode==='play'?dt:0);aftermath()
  if(mode==='play'){ui();drawRadar()}
  photograph();requestAnimationFrame(frame)
 }

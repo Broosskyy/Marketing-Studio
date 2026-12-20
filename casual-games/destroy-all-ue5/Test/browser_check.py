@@ -21,6 +21,9 @@ with sync_playwright() as p:
         if mobile:
             tab.locator('.primary').tap()
             tick('Mobile')
+            tab.locator('#workBtn').tap()
+            assert tab.evaluate('mode==="pause"')
+            tab.locator('#work .primary').tap()
             tab.locator('#autoBtn').tap()
             assert not tab.evaluate('assist')
             client=tab.context.new_cdp_session(tab)
@@ -44,6 +47,12 @@ with sync_playwright() as p:
         else:
             tab.keyboard.press('Enter')
             tick('Port')
+            assert tab.evaluate('ac.state==="running"')
+            assert tab.evaluate('''() => {
+              const signal=new Float32Array(masterMeter.fftSize)
+              masterMeter.getFloatTimeDomainData(signal)
+              return Math.max(...signal)>.0001
+            }''')
             tab.mouse.move(600,400)
             tab.mouse.down()
             tab.mouse.move(460,360)
@@ -67,6 +76,15 @@ with sync_playwright() as p:
             tab.keyboard.down('f')
             tick()
             tick('Pulse')
+            tab.keyboard.up('q')
+            tab.keyboard.up('f')
+            tab.keyboard.press('m')
+            assert tab.evaluate('mode==="pause"&&S[27]>0')
+            tab.screenshot(path=str(ROOT/'Screenshots/Workshop.png'))
+            tab.locator('#work button').first.click()
+            assert tab.evaluate('S[28]===1')
+            tab.locator('#work .primary').click()
+            assert tab.evaluate('mode==="play"')
             tab.keyboard.press('p')
             assert tab.evaluate('mode==="pause"')
             tab.evaluate('play(true)')

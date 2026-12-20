@@ -23,7 +23,7 @@ int main(){
  assert(c.view.radius==24&&c.view.pitch<1.2);
  c.init();
  c.nu=0;
- c.count=0;
+ c.carCount=c.count=0;
  c.unit(1,1,-7);
  c.control(.016f,0,0,64,false,false);
  assert(c.feedback.locked==1&&c.units[0].hp<48);
@@ -34,6 +34,26 @@ int main(){
  s.upgrade=2;
  c.discharge(1,-7);
  assert(c.arcs[1].time>0&&c.units[1].hp<48&&c.units[2].hp<48);
+ c.init();
+ assert(c.carCount==128&&c.count<1000&&c.nu<128);
+ int reactors=0;
+ for(int i=0;i<c.count;i++)if(c.obj[i].type==DA::Core)reactors++;
+ assert(reactors==6);
+ auto& car=c.obj[c.carIds[0]];
+ float previous=car.z;
+ c.step(.01f,0,0,0,-1,0);
+ assert(car.z!=previous);
+ for(int x=-96;x<=96;x+=24)for(int z=-96;z<=96;z+=24){
+  s.x=x;s.z=z;
+  c.buildings(true);assert(c.n>0&&c.n<40000);
+  c.buildings();assert(c.n>0&&c.n<40000);
+ }
+ c.init();s.points=16;
+ for(int i=0;i<3;i++){
+  for(int j=0;j<5;j++)assert(c.spend(i));
+  assert(!c.spend(i));
+ }
+ assert(s.points==1&&s.shield==125);
  c.init();
  c.buildings(true);assert(c.n>1000&&c.n<40000);
  c.terrain();assert(c.n>100);
@@ -54,7 +74,7 @@ int main(){
   for(int i=0;i<4500&&!s.phase;i++){
    float a=i*.005f+j;
    c.step(1.f/60,sinf(a),cosf(a),sinf(a*2),cosf(a*2),47);
-   assert(std::isfinite(s.x)&&std::isfinite(s.z)&&s.cores<=3&&s.level>=1);
+   assert(std::isfinite(s.x)&&std::isfinite(s.z)&&s.cores<=6&&s.level>=1);
    c.actors();assert(c.n<4000);
    if(i%30==0){c.buildings();assert(c.n<40000);}
    frames++;

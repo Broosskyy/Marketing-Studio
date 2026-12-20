@@ -1,5 +1,5 @@
 # DESTROY ALL · Port Azure
-Prototyp 0.3 · Einzelspieler · Zielversion Unreal Engine 5.5
+Prototyp 0.4 · Einzelspieler · Zielversion Unreal Engine 5.5
 
 ## Spielen
 Die Datei **DESTROY ALL.html** herunterladen und in einem aktuellen Browser mit WebGL 2 und WebAssembly öffnen. Alle benötigten Dateien sind eingebettet. Keine Verbindung zu einem Server erforderlich. Wenn der Browser lokale HTML-Dateien sperrt, das Verzeichnis mit `python3 -m http.server 8765 --bind 127.0.0.1` lokal bereitstellen und im Browser `http://127.0.0.1:8765/DESTROY%20ALL.html` aufrufen.
@@ -17,6 +17,7 @@ Die Datei **DESTROY ALL.html** herunterladen und in einem aktuellen Browser mit 
 | 1 / 2 | Pulskanone / Raketen ab Stufe 2 |
 | Leertaste / Q | Rammen / Druckwelle |
 | E | 12 Splitter für Reparatur und dauerhaft mehr Schaden sowie Tempo im laufenden Einsatz |
+| M | Stadtkarte und Talentverteilung im Browser |
 | P | Pause und Fortsetzen |
 | Enter | Beginnen oder nach Sieg bzw. Niederlage neu starten |
 
@@ -26,15 +27,27 @@ Die Datei **DESTROY ALL.html** herunterladen und in einem aktuellen Browser mit 
 
 **Einstiegstipp** – Vom Startpunkt auf die roten Fässer links neben der gelben Limousine feuern. Explosionen greifen auf Fahrzeuge, Fassaden und Reaktoren über. Für eine Zehnerkette gibt es einmalig 40 Schildpunkte und 60 XP. Der türkisfarbene Ring zeigt den Schild. Splitter werden im Umkreis von sieben Metern angezogen. Ein Stufenaufstieg repariert den Mech und erhöht acht Sekunden lang die Feuerrate.
 
-## Änderungen in 0.3
+## Änderungen in 0.4
+Die Insel ist 198 × 198 Meter groß. 64 Blöcke verteilen sich auf Zentrum, Hafen, Palmenhain, Skyline und Nordwerk. Sechs Reaktoren müssen fallen. Autos fahren auf festen Spuren und warten vor dem Mech. Transporter, Straßenwagen und Sportwagen haben eigene Aufbauten. Teile der Fassaden treten zurück, Balkone, Leuchtreklamen und Dachaufbauten verschwinden beim Abtrag. Die Spielwelt bleibt stilisiert.
+
+Pro Stufe bis Level 16 gibt es einen Talentpunkt für Reaktor, Panzerung oder Antrieb. Die Werkstatt öffnet sich über M oder die mobile Taste KARTE bzw. +LV. Im UE-Desktopcode entsprechen die Tasten Z, H und J den drei Talenten. Der Browser speichert, falls lokaler Speicher verfügbar ist, den höchsten erreichten Rang bis 16. Ab Rang 4, 8 und 12 starten spätere Einsätze mit 4, 8 und 12 Splittern. Der übrige Fortschritt gilt für den einzelnen Einsatz.
+
+Browser und APK enthalten eine synthetisierte Stereoschleife mit 114 BPM und getrennte Lautstärkeregler für Musik und Effekte. Der Ton startet nach der ersten Interaktion. Der Lichtkern des Lasers hat einen animierten Rand. Explosionen hinterlassen Rauch und Brandspuren. Beim Stockwerkverlust fallen Fassadenstücke. Die zusätzlichen Effekte und die Werkstattoberfläche sind spezifisch für den Browser und die APK.
+
+## Android-Testversion
+Die signierte APK enthält dieselbe HTML-Datei als Offline-Asset. Sie verwendet die System-WebView im Querformat, benötigt Android 8 oder neuer mit aktueller WebView und WebGL 2 und fordert keine Internetberechtigung an. Es ist kein nativer Unreal-Build. Geprüft wurden das Manifest, die APK-Signaturen v2/v3, die Ausrichtung mit zipalign und der bytegleiche Inhalt des Spielassets. Ein Gerätetest war nicht möglich.
+
+Für eigene Test-Builds in einer Shell mit Java, zip und Android SDK die Umgebungsvariablen TOOLS (Build Tools 35), ANDROID_JAR (Pfad zur Plattformbibliothek), SIGNING_KEY (eigene Keystore-Datei) und KS_PASS (Passwort) setzen. APK_OUT kann einen absoluten Ausgabepfad vorgeben. Dann `sh Android/build.sh` ausführen. Alternativ zu javac kann ECJ auf die Compiler-JAR verweisen. Die Testschlüssel liegen außerhalb des Repositories.
+
+## Vorherige Version 0.3
 Als Referenz dienten World Eater und die Kampfeffekte aus Destroy Everything im Branch `claude/serene-tesla-m4znho` (c240850). Der Prototyp kombiniert die eigene 3D-Kamera mit dynamischem Abstand, automatischer Zielwahl, Combo-Anzeigen und Kettenblitzen. Die Zielwahl berücksichtigt Hindernisse. Die Blitze springen über höchstens acht Meter.
 
 Die Browserdarstellung hat eigene Erweiterungen. `Test/sentinel.js` animiert die Gelenke und den Waffenrückstoß. `district.js` erzeugt Ladenfronten, Skyline und Straßenbelag. `optics.js` berechnet die Spiegelungen und Lichtüberstrahlung. `feedback.js` steuert Radar, Kameradämpfung, Leuchtspuren und Trefferpausen. Diese Details wurden im Browser entwickelt. Die native UE-Fassung verwendet ihre eigene Darstellung und teilt die C++-Simulation, den dynamischen Kameraabstand und die Kampflogik.
 
 ## Umsetzung
-Die 102 Meter breite Insel hat 16 Blöcke mit Geschäften, Parkflächen, Fahrzeugen und drei Reaktoren. Der Mech kann Straßen folgen oder Gebäude abtragen, um direkte Wege zu öffnen. Drohnen verfolgen ihn, Zivilisten fliehen und nach 26 Sekunden kommt die erste Verstärkung. Der letzte Reaktor ruft den Wächter. Eine Mission mit zwei Phasen, eine Ketten-Challenge und fünf Upgrade-Stufen sind enthalten. Fortschritt gilt pro Einsatz.
+Die 198 Meter breite Insel hat 64 Blöcke mit Geschäften, Parkflächen, Fahrzeugen und sechs Reaktoren. Der Mech kann Straßen folgen oder Gebäude abtragen, um direkte Wege zu öffnen. Drohnen verfolgen ihn, Zivilisten fliehen und nach 26 Sekunden kommt die erste Verstärkung. Der letzte Reaktor ruft den Wächter. Eine Mission mit zwei Phasen, eine Ketten-Challenge und fünf Upgrade-Stufen sind enthalten. Talente gelten pro Einsatz.
 
-Der Spielkern in `Source/DestroyAll/City.h` verarbeitet Eingaben, Kollisionen, Beschuss, Beute und Zustandswechsel. Eine eigene vereinfachte Physik berechnet Flugbahnen, Schwerkraft, Rückprall und zeitversetzte Explosionen. Gebäude verlieren Stockwerke. Es gibt keine Chaos-Fraktur, keine Trümmerstapel, keine begehbaren Innenräume und keinen fließenden Fahrzeugverkehr. Straßen, Hafenkräne und Untergrund bleiben intakt.
+Der Spielkern in `Source/DestroyAll/City.h` verarbeitet Eingaben, Kollisionen, Beschuss, Beute und Zustandswechsel. Eine eigene vereinfachte Physik berechnet Flugbahnen, Schwerkraft, Rückprall und zeitversetzte Explosionen. Gebäude verlieren Stockwerke. Es gibt keine Chaos-Fraktur, keine Trümmerstapel, keine begehbaren Innenräume und keine Verkehrssimulation mit Routenplanung. Straßen, Hafenkräne und Untergrund bleiben intakt.
 
 Der Mech trägt mehrteilige Panzerplatten und einen ringförmigen Energiekern. Profiles.h erzeugt die Dreiecke für Panzerung, Fahrgastzellen und Palmblätter. Die Kameralogik in City.h blendet verdeckende Türme, Reaktoren, Laternen und Palmen bis auf den Sockel aus. Die vertikale Neigung beeinflusst den Blick, die Waffen feuern horizontal. Im Browser berechnet ein Shader Asphaltkörnung, feuchte Oberflächen, Fensterfarben und Himmelsverlauf. Die HTML-Version nutzt Three.js r160 (MIT, Lizenz in Test/LICENSE), Web Audio und den zu WebAssembly übersetzten C++-Kern. Unreal nutzt instanzierte Engine-Meshes, dynamische Materialien, Licht, eine frei drehbare Verfolgerkamera, Canvas-HUD und synthetisierte PCM-Effekte. Die Darstellung unterscheidet sich, insbesondere bei den abgerundeten Formen und dem Menü. Keine gekauften Inhalte oder externen KI-Generatoren.
 
@@ -45,8 +58,8 @@ Auf einem Rechner mit UE 5.5 und C++-Toolchain für Unreal die Projektdateien f�
 
 ## Tests und Ausbau
 - Kamera und Touch-Bedienung im Chromium-Testprofil, einschließlich Mehrfingergesten. Die Tests simulieren mobile Eingaben. Die Bildrate auf echten Smartphones, mobile Safari und die nativen Android- und iOS-Eingaben im UE-Quellcode sind ungeprüft. Die Cloud nutzt Software-Rendering und war bei hochauflösenden Aufnahmen langsam.
-- `python Test/browser_check.py` verwendet Playwright und Chromium mit kontrollierter Bildfolge für reproduzierbare Screenshots bei 1120 × 660, 844 × 390 und 390 × 844. Die Bilder sind kein Leistungstest. Klangqualität nicht akustisch beurteilt.
-- `node Test/run.js` spielt einen vollständigen Lauf mit festen Eingaben im WebAssembly-Kern. Zusätzlich im Browser ausgeführt. Sieg bei 3 Reaktoren, 60 zerstörten Objekten, 6 Gegnern inklusive Wächter und Stufe 7. Der optimierte Lauf dauert rund 20 Simulationssekunden. Kein Langzeit-Balancing.
+- `python Test/browser_check.py` verwendet Playwright und Chromium mit kontrollierter Bildfolge für reproduzierbare Screenshots bei 1120 × 660, 844 × 390 und 390 × 844. Die Bilder sind kein Leistungstest. Am Ausgang des Audiomixers wurde ein Tonsignal gemessen. Keine akustische Prüfung am Gerät.
+- `node Test/run.js` spielt einen vollständigen Lauf mit festen Eingaben im WebAssembly-Kern. Zusätzlich im Browser ausgeführt. Sieg bei 6 Reaktoren, 201 zerstörten Objekten, 37 Gegnern inklusive Wächter und Stufe 12. Der optimierte Lauf dauert rund 101 Simulationssekunden. Kein Langzeit-Balancing.
 - `g++ -std=c++20 -O1 -fsanitize=address,undefined Test/check.cpp -o checkcore && ./checkcore` prüft unter anderem Niederlage, Neustart und 90.000 Simulationsschritte. In der Cloud war LeakSanitizer wegen ptrace deaktiviert. Ein Fehler beim erneuten Erzeugen des Wächters und eine Sichtbehinderung im Hauptmenü wurden behoben.
 - Zum Neubau der HTML-Datei mit Zig 0.13 und Python 3 im Suchpfad `sh Test/build.sh` ausführen.
 - Der vom Renderer getrennte Kern verwendet Eingabebits, einen reproduzierbaren Startwert und begrenzte Objektpools. Für Multiplayer müssen die aktuell lokal im HUD aufgerufene Simulation auf den Server verlagert, Spielerzustände getrennt und Eingaben, Objekt-IDs und Zustandsänderungen repliziert werden. Es gibt noch keinen Netzwerkmodus, keine Controllersteuerung und keine geprüften Konsolen-Builds.
