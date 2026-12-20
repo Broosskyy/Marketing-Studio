@@ -259,6 +259,7 @@ const GERMAN = {
 	"Records": "Rekorde",
 	"NEXT: collect %d rewards": "NÄCHSTES ZIEL: %d Belohnungen abholen",
 	"NEXT: claim today's login bonus": "NÄCHSTES ZIEL: Tagesbonus abholen",
+	"UPDATE: version %s is ready": "UPDATE: Version %s ist bereit",
 	"NEXT: open %d chests": "NÄCHSTES ZIEL: %d Truhen öffnen",
 	"NEXT: upgrade your %s (enough scrap)": "NÄCHSTES ZIEL: %s verbessern (genug Schrott)",
 	"NEXT: Weekly Boss • rewards %d/3": "NÄCHSTES ZIEL: Wochenboss • Belohnungen %d/3",

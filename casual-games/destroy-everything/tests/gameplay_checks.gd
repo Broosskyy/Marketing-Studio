@@ -3810,6 +3810,61 @@ func _run() -> void:
 	daily_a.settled = false
 	daily_a.settle(daily_data)
 	check(int(daily_data.eater_daily_day)==20500 and int(daily_data.eater_daily_best)==2, "daily best resets on a new day")
+	# Update hint: switched off (no network), pure version compare, shown as the next goal only.
+	var UpdateCheck = load("res://core/update_check.gd")
+	check(not UpdateCheck.enabled() and game.update_checker!=null and game.update_checker.request==null and not game.update_checker.start(10), "update check is off and makes no request")
+	var upd_remote := {"latest_code":11,"latest_version":"1.0.0-beta.2","urls":{"android":"https://play.google.com/store/apps/details?id=com.broosskyy.destroyeverything","web":"https://example.org/"}}
+	var upd_new: Dictionary = UpdateCheck.evaluate(upd_remote,10,"android")
+	var upd_same: Dictionary = UpdateCheck.evaluate(upd_remote,11,"android")
+	var upd_http: Dictionary = UpdateCheck.evaluate({"latest_code":12,"urls":{"web":"http://example.org/"}},10,"web")
+	var upd_missing: Dictionary = UpdateCheck.evaluate(upd_remote,10,"desktop")
+	var upd_junk: Dictionary = UpdateCheck.evaluate("nonsense",10,"web")
+	var upd_bad_code: Dictionary = UpdateCheck.evaluate({"latest_code":"99","urls":{"web":"https://example.org/"}},10,"web")
+	check(upd_new.available and upd_new.version=="1.0.0-beta.2" and upd_new.url.begins_with("https://play.google.com/") and not upd_same.available and not upd_http.available and not upd_missing.available and not upd_junk.available and not upd_bad_code.available, "update compare needs a newer build and a safe link")
+	var upd_before: String = game.next_goal_kind
+	game._on_update_checked(upd_new)
+	var upd_kind: String = game.next_goal_kind
+	var upd_text: String = game.next_goal_button.text
+	game._on_update_checked(UpdateCheck.none())
+	check(upd_kind=="update" and upd_text.contains("1.0.0-beta.2") and game.next_goal_kind==upd_before, "available update becomes the menu's next goal, not a popup")
+	# Loading screen: entry scene, honest step list, read-only language probe, hand-over to the menu.
+	check(str(ProjectSettings.get_setting("application/run/main_scene"))=="res://boot.tscn", "boot screen is the entry scene")
+	var BootLoader = load("res://ui/boot_loader.gd")
+	var boot_steps_ok: bool = BootLoader.STEPS.size()>=10 and BootLoader.STEPS[-1]=="res://main.tscn"
+	for boot_path in BootLoader.STEPS:
+		if not ResourceLoader.exists(boot_path):
+			boot_steps_ok = false
+	check(boot_steps_ok, "boot steps exist and end with the main scene")
+	var boot_probe := "user://boot_language_probe.json"
+	var boot_file := FileAccess.open(boot_probe, FileAccess.WRITE)
+	boot_file.store_string(JSON.stringify({"language":"de","coins":5}))
+	boot_file.close()
+	var boot_de: String = BootLoader.saved_language(boot_probe)
+	var boot_after := FileAccess.get_file_as_string(boot_probe)
+	boot_file = FileAccess.open(boot_probe, FileAccess.WRITE)
+	boot_file.store_string("{broken")
+	boot_file.close()
+	var boot_broken: String = BootLoader.saved_language(boot_probe)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(boot_probe))
+	check(boot_de=="de" and boot_after==JSON.stringify({"language":"de","coins":5}) and boot_broken=="en" and BootLoader.saved_language("user://boot_missing_probe.json")=="en", "boot reads the language without touching the save")
+	var boot_fail = load("res://boot.tscn").instantiate()
+	boot_fail.set_process(false)
+	root.add_child(boot_fail)
+	boot_fail._fail("res://missing.gd")
+	boot_fail._set_status()
+	check(boot_fail.stage=="failed" and boot_fail.status.text.contains("restart") and boot_fail.packed==null, "boot shows a clear message when loading fails")
+	boot_fail.free()
+	var boot = load("res://boot.tscn").instantiate()
+	root.add_child(boot)
+	var boot_frames := 0
+	while is_instance_valid(boot) and boot_frames<240:
+		await process_frame
+		boot_frames += 1
+	var boot_main: Node = current_scene
+	check(not is_instance_valid(boot) and boot_main!=null and boot_main.get_script()!=null and boot_main.get_script().resource_path=="res://main.gd", "boot screen loads and hands over to the menu")
+	if boot_main!=null and boot_main!=game and boot_main.get_script()!=null and boot_main.get_script().resource_path=="res://main.gd":
+		boot_main.dirty = false
+		boot_main.free()
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)

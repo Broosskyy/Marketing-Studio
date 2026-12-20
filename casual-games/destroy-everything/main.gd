@@ -1,6 +1,11 @@
 extends "res://game/modes.gd"
 # Layer 5/5: scene entry, main menu, frame loop.
 const BuildInfo = preload("res://core/build_info.gd")
+const UpdateCheck = preload("res://core/update_check.gd")
+
+# Filled by core/update_check.gd; that check is switched off in this build (no network use).
+var update_info: Dictionary = UpdateCheck.none()
+var update_checker: Node
 
 func _ready() -> void:
 	get_tree().set_quit_on_go_back(false)
@@ -379,6 +384,10 @@ func _ready() -> void:
 	online_view.closed.connect(_show_menu)
 	online_view.hide()
 	_show_menu()
+	update_checker = UpdateCheck.new()
+	add_child(update_checker)
+	update_checker.checked.connect(_on_update_checked)
+	update_checker.start(BuildInfo.CODE)
 	# First launch: drop new players straight into the core mode instead of a menu wall.
 	if int(data.eater_wins)==0 and int(data.eater_best)==0 and DisplayServer.get_name()!="headless":
 		_open_eater.call_deferred()
@@ -958,6 +967,8 @@ func _start_daily_challenge(index: int) -> void:
 
 # One clear next step on the main menu, tapping it goes straight there.
 func _next_goal(rewards_ready: int) -> Array:
+	if bool(update_info.get("available",false)):
+		return ["update",tr("UPDATE: version %s is ready") % String(update_info.version)]
 	if _login_ready():
 		return ["login",tr("NEXT: claim today's login bonus")]
 	if WeeklyEvent.ready_count(data,_day())>0:
@@ -992,6 +1003,11 @@ func _next_goal(rewards_ready: int) -> Array:
 		return ["dungeon",tr("NEXT: Dungeon • deepest floor %d/5") % int(data.get("eater_dungeon_floors",0))]
 	return ["play",tr("NEXT: beat your World Eater best (%s)") % _short_number(int(data.eater_best))]
 
+func _on_update_checked(info: Dictionary) -> void:
+	update_info = info
+	if is_instance_valid(next_goal_button):
+		_refresh_menu_summary()
+
 func _refresh_next_goal(rewards_ready: int) -> void:
 	var goal := _next_goal(rewards_ready)
 	next_goal_kind = String(goal[0])
@@ -1019,6 +1035,7 @@ func _follow_next_goal() -> void:
 			menu_navigation_buttons[index].pressed.emit()
 		return
 	match next_goal_kind:
+		"update": OS.shell_open(String(update_info.url))
 		"rewards": _open_reward_center()
 		"login": _open_login()
 		"event": _open_event()

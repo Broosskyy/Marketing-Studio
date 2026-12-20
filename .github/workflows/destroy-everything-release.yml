@@ -1,5 +1,6 @@
 name: Destroy Everything Android release (AAB)
-# Manual only. Builds a signed Android App Bundle and stores it as a workflow artifact.
+# Manual only. Builds a signed Android App Bundle (for Google Play) plus a signed APK with the
+# same key (for installing directly on test phones) and stores both as a workflow artifact.
 # It never uploads to Google Play and never publishes anything.
 #
 # Store signing: add these repository secrets (Settings > Secrets and variables > Actions):
@@ -96,6 +97,11 @@ jobs:
           "$engine" --headless --path "$project" --export-release "Android Release AAB" "$RUNNER_TEMP/release/DestroyEverything.aab" 2>&1 | tee /tmp/export.log
           test -s "$RUNNER_TEMP/release/DestroyEverything.aab"
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/export.log; then exit 1; fi
+          # Same build as an installable APK, signed with the same key.
+          "$engine" --headless --path "$project" --export-release Android "$RUNNER_TEMP/release/DestroyEverything.apk" 2>&1 | tee /tmp/export_apk.log
+          test -s "$RUNNER_TEMP/release/DestroyEverything.apk"
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/export_apk.log; then exit 1; fi
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify "$RUNNER_TEMP/release/DestroyEverything.apk"
           cd "$RUNNER_TEMP/release"
           echo "signing: $SIGNING" > SIGNING.txt
           sha256sum ./* > SHA256SUMS

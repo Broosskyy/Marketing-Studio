@@ -41,3 +41,7 @@ Stand 16.12.2026. Danach 14 Tage geschlossener Test mit mindestens 12 Testern (G
 - Belohnungen bei Niederlage fair gedeckelt (Pakete 33), Oberflächengröße + Handy-Layout auf 320–360 dp geprüft (Paket 34, `tools/layout_check.gd`).
 - Tests: 1016 Prüfungen grün, UI-Soak 0 Probleme, CI grün.
 - Unverändert offen: Grafikwelle 2 (App-Icon, Feature-Grafik final), Entscheidungen 1–3 oben, Kontaktdaten für Datenschutz/Store.
+
+## Stand 20.12. – App-Vorbereitung
+- Ladescreen beim Start, Release-Workflow liefert AAB + APK (gleicher Schlüssel).
+- Plan für Geld verdienen, Google-Anmeldung (Play Games Services), Updates und Recht: `docs/08_MONETARISIERUNG_UND_APP.md`, mit 6 offenen Entscheidungen. Zum Beta-Start bleibt alles ohne Käufe, Werbung und Login.

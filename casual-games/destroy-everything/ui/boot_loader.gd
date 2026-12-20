@@ -1,0 +1,235 @@
+extends Control
+# Loading screen shown while the main scene and its art are loaded.
+# It only reads the language from the save file; it never writes to it.
+const BuildInfo = preload("res://core/build_info.gd")
+const MAIN_SCENE := "res://main.tscn"
+# Loaded one per frame, heaviest code first, so the bar shows real progress.
+# Threaded loading is not used: compiling these scripts on a worker thread fails.
+const STEPS := [
+	"res://core/world_eater.gd", "res://core/tower_defense.gd", "res://core/progress_store.gd",
+	"res://ui/world_eater_skin.gd", "res://ui/arcade_art.gd", "res://ui/tower_defense_view.gd",
+	"res://ui/world_eater_view.gd", "res://ui/online_view.gd", "res://ui/localization.gd",
+	"res://game/game_base.gd", "res://game/meta_ui.gd", "res://game/modes.gd", "res://main.gd", MAIN_SCENE,
+]
+const SAVE_PATH := "user://progress.json"
+const BG := Color(0.055, 0.075, 0.12)
+const ACCENT := Color("#36c8ff")
+const TIPS := [
+	["Run upgrades only last for one run. Hero levels stay forever.", "Upgrades im Lauf gelten nur für diesen Lauf. Heldenstufen bleiben für immer."],
+	["Surrounded? PULSE blasts everything nearby.", "Umzingelt? IMPULS sprengt alles in der Nähe."],
+	["Tap DASH to ram straight through enemies.", "Tippe SPRINT, um Gegner zu rammen."],
+	["Full energy? OVERDRIVE doubles your damage.", "Energie voll? OVERDRIVE verdoppelt deinen Schaden."],
+	["Tower Defense: towers can be upgraded and sold.", "Tower Defense: Türme lassen sich aufwerten und verkaufen."],
+	["The Weekly Boss has 3 rewards: 20%, 50% and the kill.", "Der Wochenboss hat 3 Belohnungen: 20 %, 50 % und den Sieg."],
+	["Daily missions give Destroyer Pass XP.", "Tägliche Missionen geben Pass-XP."],
+]
+const TIP_TIME := 3.2
+
+var german := false
+var bar: ProgressBar
+var status: Label
+var tip_label: Label
+var art: TextureRect
+var stage := "start"   # start » loading » starting » done
+var shown := 0.0
+var target := 0.0
+var frames := 0
+var tip_index := 0
+var tip_clock := 0.0
+var step := 0
+var failed := ""
+var packed: PackedScene
+var main_node: Node
+
+static func saved_language(path: String = SAVE_PATH) -> String:
+	if not FileAccess.file_exists(path):
+		return "en"
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return "en"
+	var json := JSON.new()
+	if json.parse(file.get_as_text()) != OK:
+		return "en"
+	var parsed: Variant = json.data
+	if parsed is Dictionary and str(parsed.get("language", "en")) == "de":
+		return "de"
+	return "en"
+
+# Same body font as the game (Nunito, heavy). The heavy art atlases are not touched here.
+func _install_fonts() -> void:
+	var nunito: FontFile = load("res://ui/fonts/Nunito.ttf")
+	if nunito == null:
+		return
+	var body := FontVariation.new()
+	body.base_font = nunito
+	body.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 900}
+	var own := Theme.new()
+	own.default_font = body
+	theme = own
+
+func say(en: String, de: String) -> String:
+	return de if german else en
+
+func _ready() -> void:
+	get_tree().set_quit_on_go_back(false)
+	_install_fonts()
+	german = saved_language() == "de"
+	tip_index = int(Time.get_ticks_msec() / 7) % TIPS.size()
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var bg := ColorRect.new()
+	bg.color = BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	art = TextureRect.new()
+	art.texture = load("res://art/splash.png")
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(art)
+	var column := VBoxContainer.new()
+	column.name = "Column"
+	column.add_theme_constant_override("separation", 10)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(column)
+	var title := Label.new()
+	title.name = "Title"
+	title.text = "DESTROY EVERYTHING"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var display: Font = load("res://ui/fonts/LilitaOne-Regular.ttf")
+	if display != null:
+		title.add_theme_font_override("font", display)
+	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_color_override("font_color", Color("#ffd45a"))
+	title.add_theme_color_override("font_outline_color", Color("#1a0f05"))
+	title.add_theme_constant_override("outline_size", 10)
+	add_child(title)
+	bar = ProgressBar.new()
+	bar.name = "Progress"
+	bar.min_value = 0.0
+	bar.max_value = 1.0
+	bar.step = 0.0
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 16)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color("#14243a")
+	back.border_color = Color("#3a5578")
+	back.set_border_width_all(2)
+	back.set_corner_radius_all(8)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = ACCENT
+	fill.set_corner_radius_all(8)
+	bar.add_theme_stylebox_override("background", back)
+	bar.add_theme_stylebox_override("fill", fill)
+	column.add_child(bar)
+	status = Label.new()
+	status.name = "Status"
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status.add_theme_font_size_override("font_size", 18)
+	status.add_theme_color_override("font_color", Color("#9fb8d6"))
+	column.add_child(status)
+	tip_label = Label.new()
+	tip_label.name = "Tip"
+	tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip_label.add_theme_font_size_override("font_size", 19)
+	tip_label.add_theme_color_override("font_color", Color("#e8f1ff"))
+	tip_label.custom_minimum_size.y = 56
+	column.add_child(tip_label)
+	var version := Label.new()
+	version.name = "Version"
+	version.text = "v%s" % BuildInfo.VERSION
+	version.add_theme_font_size_override("font_size", 14)
+	version.add_theme_color_override("font_color", Color("#5f7896"))
+	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 10)
+	add_child(version)
+	_show_tip()
+	_set_status()
+	resized.connect(_layout)
+	_layout()
+
+func _layout() -> void:
+	var w := size.x
+	var h := size.y
+	if w <= 0.0 or h <= 0.0:
+		return
+	var side := minf(512.0, minf(w * 0.9, h * 0.5))
+	art.position = Vector2((w - side) * 0.5, (h - side) * 0.5)
+	art.size = Vector2(side, side)
+	var title: Label = get_node("Title")
+	title.position = Vector2(0, maxf(16.0, art.position.y - 64.0))
+	title.size = Vector2(w, 50)
+	var column: VBoxContainer = get_node("Column")
+	var col_w := minf(420.0, w - 48.0)
+	column.position = Vector2((w - col_w) * 0.5, art.position.y + side + 14.0)
+	column.size = Vector2(col_w, 0)
+
+func _show_tip() -> void:
+	var tip: Array = TIPS[tip_index % TIPS.size()]
+	tip_label.text = tip[1] if german else tip[0]
+
+func _set_status() -> void:
+	if stage == "failed":
+		return
+	if stage == "starting" or stage == "done":
+		status.text = say("Starting…", "Starte…")
+	else:
+		status.text = say("Loading… %d%%", "Lade… %d%%") % roundi(shown * 100.0)
+
+func _process(delta: float) -> void:
+	frames += 1
+	tip_clock += delta
+	if tip_clock >= TIP_TIME:
+		tip_clock = 0.0
+		tip_index += 1
+		_show_tip()
+	match stage:
+		"start":
+			# Two frames so the screen is on display before any heavy work starts.
+			if frames >= 2:
+				stage = "loading"
+		"loading":
+			var res: Resource = load(STEPS[step])
+			if res == null:
+				_fail(STEPS[step])
+				return
+			step += 1
+			target = 0.85 * float(step) / float(STEPS.size())
+			if step >= STEPS.size():
+				packed = res as PackedScene
+				stage = "starting"
+				frames = 0
+		"starting":
+			# Draw "Starting…" once, then build the menu (its setup runs in one go).
+			if frames >= 2:
+				_start_main()
+	shown = move_toward(shown, target, delta * 2.5)
+	bar.value = shown
+	_set_status()
+
+func _fail(path: String) -> void:
+	stage = "failed"
+	failed = path
+	printerr("Boot: could not load %s" % path)
+	status.text = say("Loading failed. Please restart the game.", "Laden fehlgeschlagen. Bitte starte das Spiel neu.")
+	status.add_theme_color_override("font_color", Color("#ff6b6b"))
+
+func _start_main() -> void:
+	stage = "done"
+	main_node = packed.instantiate()
+	var tree := get_tree()
+	tree.root.add_child(main_node)
+	tree.current_scene = main_node
+	# Keep this screen on top for a short fade, without blocking input.
+	tree.root.move_child(self, -1)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child in get_children():
+		if child is Control:
+			(child as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	target = 1.0
+	shown = 1.0
+	bar.value = 1.0
+	var fade := create_tween()
+	fade.tween_property(self, "modulate:a", 0.0, 0.25)
+	fade.tween_callback(queue_free)

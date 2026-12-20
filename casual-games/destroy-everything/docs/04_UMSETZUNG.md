@@ -614,3 +614,14 @@ Beim automatischen Durchspielen gefunden:
 - Heldenseite: Held und Ausrüstungsplätze stehen auf einer beleuchteten Bühne (Schein in Skin-Farbe). Auf hohen Handy-Seiten ist die Figur 280 statt 190 hoch, die Breite bleibt, damit auch große Schrift passt. Die Layoutprüfung hatte einen Überlauf bei breiterer Figur gefunden; er ist behoben.
 - Werkstatt: dickere Balken mit Rand und „Stufe n/10“ unter jedem Balken (gold auf Max).
 - 1290 Tests grün; UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund (360×780 und 320×568 nach der Korrektur erneut geprüft).
+
+## Paket 81 – Ladescreen, Update-Hinweis (aus), Release-APK, Geld-Plan
+- Ladescreen (`boot.tscn`, `ui/boot_loader.gd`) ist jetzt die Startszene. Er erscheint sofort und lädt das Spiel in 14 echten Schritten mit Balken und Prozent. Dazu zeigt er Tipps auf Deutsch und Englisch, die Version, und blendet in 0,25 s ins Menü über. Messung am Desktop: Menü nach etwa 2,5 s.
+  - Laden in einem Hintergrund-Thread wurde verworfen: Das Kompilieren der Spielskripte scheiterte dort.
+  - Scheitert das Laden, erscheint eine klare Meldung statt eines endlosen Balkens.
+  - Die Sprache wird nur aus dem Spielstand gelesen, dabei wird nichts geschrieben.
+- Neues Startbild `art/splash.png` (Held vor dem Koloss, ohne Schrift, 53 KB).
+- `core/update_check.gd`: Hinweis „neue Version verfügbar" als Nächstes Ziel im Menü, kein Popup. Er ist **ausgeschaltet**: keine Adresse, keine Netzwerkanfrage. Der Versionsvergleich ist getestet.
+- Release-Workflow baut zusätzlich eine installierbare APK mit demselben Schlüssel wie das AAB (`apksigner verify`). Er lädt weiterhin nichts hoch.
+- Plan für Einnahmen, Google-Anmeldung, Updates, Recht: `docs/08_MONETARISIERUNG_UND_APP.md`. Nichts davon ist live.
+- 1298 Tests grün (8 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund; Start-Smoke-Test (120 Frames) ohne Fehler.
