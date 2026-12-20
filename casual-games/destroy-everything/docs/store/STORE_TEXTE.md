@@ -83,12 +83,12 @@ FAIR
 - Kontakt-E-Mail für den Store-Eintrag (Pflichtfeld).
 
 ## Grafiken für den Store (`docs/store/screenshots/`)
-Erstellt mit `tools/store_screenshots.gd` aus echten Spielszenen, 1080×1920 (Play: 2–8 Handy-Screenshots, 9:16).
+Erstellt mit `tools/store_screenshots.gd` aus echten Spielszenen (neu aufgenommen am 20.12.), 1080×1920 (Play: 2–8 Handy-Screenshots, 9:16).
 | Datei | Inhalt |
 |---|---|
 | `en_/de_01_menu` | Hauptmenü |
 | `en_/de_02_scrapyard` | Lauf im Schrottplatz, Mech MK4 |
-| `en_03_magma_boss` / `de_03_magma_boss` | EN: Magma-Titan mit Angriffs-Telegraph · DE: Siegbildschirm nach dem Boss |
+| `en_/de_03_magma_boss` | Kampf gegen den Magma-Titan (Phase 2) mit Angriffs-Telegraph |
 | `en_/de_04_frost` | Frost-Region mit Meteor-Telegraph |
 | `en_/de_05_hero` | Held & Ausrüstung |
 | `play_icon_512.png` | **App-Icon** 512×512: Mk4-Mech vor Explosion, ohne Text |
