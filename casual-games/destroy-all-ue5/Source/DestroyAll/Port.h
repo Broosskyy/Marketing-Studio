@@ -32,5 +32,9 @@ private:
  void RenderLayer(int32 Layer);
  void PlayEffect(int32 Index);
  int32 Screen=1, Revision=-1;
+ FVector LastArm=FVector::ZeroVector;
+ float DragPixels=0;
+ int32 TouchRole[10]={};
+ FVector2D PreviousTouch[10]={};
  float LastX=999, LastZ=999, Zoom=1, Volume=.4f;
 };

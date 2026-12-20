@@ -1,5 +1,8 @@
 #include "Port.h"
 #include "City.h"
+#include "Profiles.h"
+#include "MeshDescription.h"
+#include "StaticMeshAttributes.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -19,6 +22,57 @@
 
 IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, DestroyAll, "DestroyAll");
 
+// Convert the shared lofts to instanced runtime meshes, retaining hard edges.
+static UStaticMesh* BuildPortModel(UObject* Outer,int32 Kind)
+{
+ DA::Profile Profile;
+ Profile.build(Kind);
+ FMeshDescription Description;
+ FStaticMeshAttributes Attributes(Description);
+ Attributes.Register();
+ auto Positions=Attributes.GetVertexPositions();
+ auto Normals=Attributes.GetVertexInstanceNormals();
+ auto Tangents=Attributes.GetVertexInstanceTangents();
+ auto Signs=Attributes.GetVertexInstanceBinormalSigns();
+ auto UVs=Attributes.GetVertexInstanceUVs();
+ UVs.SetNumChannels(1);
+ const auto Group=Description.CreatePolygonGroup();
+ for(int32 I=0;I<Profile.count;I+=3)
+ {
+  for(int32 Side=0;Side<(Kind==6?2:1);Side++)
+  {
+   FVector3f P[3];
+   for(int32 J=0;J<3;J++)
+   {
+    auto V=Profile.points[I+(Side?2-J:J)];
+    P[J]=FVector3f(-V.z,V.x,V.y)*100.f;
+   }
+   const FVector3f N=FVector3f::CrossProduct(P[2]-P[0],P[1]-P[0]).GetSafeNormal();
+   TArray<FVertexInstanceID> Face;
+   for(int32 J=0;J<3;J++)
+   {
+    auto Vertex=Description.CreateVertex();
+    Positions[Vertex]=P[J];
+    auto Corner=Description.CreateVertexInstance(Vertex);
+    Normals[Corner]=N;
+    Tangents[Corner]=(P[1]-P[0]).GetSafeNormal();
+    Signs[Corner]=1;
+    UVs.Set(Corner,0,FVector2f(J==1?1.f:0.f,J==2?1.f:0.f));
+    Face.Add(Corner);
+   }
+   Description.CreateTriangle(Group,Face);
+  }
+ }
+ auto* Model=NewObject<UStaticMesh>(Outer);
+ Model->GetStaticMaterials().Add(FStaticMaterial());
+ UStaticMesh::FBuildMeshDescriptionsParams Params;
+ Params.bFastBuild=true;
+ Params.bBuildSimpleCollision=false;
+ TArray<const FMeshDescription*> Descriptions{&Description};
+ Model->BuildFromMeshDescriptions(Descriptions,Params);
+ return Model;
+}
+
 APortMode::APortMode()
 {
  DefaultPawnClass=nullptr;
@@ -34,13 +88,13 @@ void APortHUD::BeginPlay()
  auto* World=GetWorld();
  ViewCamera=World->SpawnActor<ACameraActor>();
  ViewCamera->GetCameraComponent()->bConstrainAspectRatio=false;
- ViewCamera->GetCameraComponent()->SetFieldOfView(70);
- ViewCamera->SetActorLocationAndRotation(FVector(-1600,0,2000),FRotator(-48,0,0));
+ ViewCamera->GetCameraComponent()->SetFieldOfView(83);
+ ViewCamera->SetActorLocationAndRotation(FVector(-1037,0,653),FRotator(-19.48,0,0));
  PlayerOwner->bAutoManageActiveCameraTarget=false;
  PlayerOwner->SetViewTarget(ViewCamera);
- PlayerOwner->bShowMouseCursor=true;
- FInputModeGameAndUI Input;
- Input.SetHideCursorDuringCapture(false);
+ PlayerOwner->bShowMouseCursor=false;
+ FInputModeGameOnly Input;
+ Input.SetConsumeCaptureMouseDown(false);
  PlayerOwner->SetInputMode(Input);
  auto* Day=World->SpawnActor<ADirectionalLight>();
  auto* Key=CastChecked<UDirectionalLightComponent>(Day->GetLightComponent());
@@ -57,6 +111,7 @@ void APortHUD::BeginPlay()
   const FString Path=FString(TEXT("/Engine/BasicShapes/"))+Name+TEXT(".")+Name;
   Models.Add(LoadObject<UStaticMesh>(nullptr,*Path));
  }
+ for(int32 Kind=4;Kind<=6;Kind++)Models.Add(BuildPortModel(this,Kind));
  BasePaint=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
  RenderLayer(0);
 }
@@ -129,18 +184,66 @@ void APortHUD::DrawHUD()
  if(!WorldState||!Canvas||!PlayerOwner)return;
  auto& C=*WorldState;
  auto& S=C.s;
+ const float Width=Canvas->SizeX,Height=Canvas->SizeY;
+ const float Unit=FMath::Min(Width,Height)/390.f;
+ bool TouchPause=false,TouchStart=false,TouchMenu=false;
+ int32 TouchKeys=0,Look=-1,Pinch=-1;
+ float StickSide=0,StickForward=0,LookYaw=0,LookPitch=0;
+ FVector2D TouchPoint[10];
+ const FVector2D Pad(77*Unit,Height-80*Unit);
+ const FVector2D Controls[]={{Width-61*Unit,Height-65*Unit},{Width-143*Unit,Height-62*Unit},
+  {Width-59*Unit,Height-147*Unit},{Width-134*Unit,Height-137*Unit},{63*Unit,Height-173*Unit},{Width*.5f,32*Unit}};
+ if(PLATFORM_ANDROID||PLATFORM_IOS)
+ {
+  for(int32 I=0;I<10;I++){
+   float X=0,Y=0;
+   bool Press=false;
+   PlayerOwner->GetInputTouchState(static_cast<ETouchIndex::Type>(I),X,Y,Press);
+   int32& Role=TouchRole[I];
+   if(!Press){Role=0;continue;}
+   TouchPoint[I]=FVector2D(X,Y);
+   if(Role==0){
+    PreviousTouch[I]=TouchPoint[I];Role=99;
+    if(Screen){
+     if(Y<Height*.58f)TouchStart=true;
+     else TouchMenu=true;
+    }else{
+     Role=FVector2D::Distance(TouchPoint[I],Pad)<75*Unit?1:2;
+     for(int32 B=0;B<6;B++)if(FVector2D::Distance(TouchPoint[I],Controls[B])<36*Unit)Role=B+3;
+     if(Role==8)TouchPause=true;
+     if(Role==7)TouchKeys|=32;
+     if(Role==6)TouchKeys|=S.gun?16:8;
+    }
+   }
+   if(Role==1){
+    const FVector2D Delta=(TouchPoint[I]-Pad)/(40*Unit);
+    StickSide=Delta.X;StickForward=-Delta.Y;
+   }
+   if(Role==2){if(Look<0)Look=I;else Pinch=I;}
+   if(Role>=3&&Role<=5)TouchKeys|=1<<(Role-3);
+  }
+  if(Pinch>=0){
+   const float Ratio=FVector2D::Distance(PreviousTouch[Look],PreviousTouch[Pinch])/
+    FMath::Max(1.,FVector2D::Distance(TouchPoint[Look],TouchPoint[Pinch]));
+   Zoom=FMath::Clamp(Zoom*Ratio,5.f/11,24.f/11);
+  }else if(Look>=0){
+   FVector2D Delta=(TouchPoint[Look]-PreviousTouch[Look])/Unit;
+   LookYaw=Delta.X*.007;LookPitch=Delta.Y*.005;
+  }
+  for(int32 I=0;I<10;I++)if(TouchRole[I])PreviousTouch[I]=TouchPoint[I];
+ }
  auto Down=[this](FKey K){return int(PlayerOwner->IsInputKeyDown(K));};
  auto Tap=[this](FKey K){return PlayerOwner->WasInputKeyJustPressed(K);};
- if(Tap(EKeys::P)&&!S.phase)Screen=Screen?0:1;
+ if((TouchPause||Tap(EKeys::P))&&!S.phase)Screen=Screen?0:1;
  if(Screen)
  {
-  if(Tap(EKeys::O))Screen=Screen==2?1:2;
+  if(TouchMenu||Tap(EKeys::O))Screen=Screen==2?1:2;
   if(Screen==2)
   {
    Volume=FMath::Clamp(Volume+.1f*(int(Tap(EKeys::Right))-int(Tap(EKeys::Left))),0.f,1.f);
-   Zoom=FMath::Clamp(Zoom+.1f*(int(Tap(EKeys::Up))-int(Tap(EKeys::Down))),.8f,1.4f);
+   Zoom=FMath::Clamp(Zoom+.1f*(int(Tap(EKeys::Up))-int(Tap(EKeys::Down))),5.f/11,24.f/11);
   }
-  else if(Tap(EKeys::Enter))
+  else if(TouchStart||Tap(EKeys::Enter))
   {
    if(S.phase){C.init();Revision=-1;}
    Screen=0;
@@ -148,29 +251,64 @@ void APortHUD::DrawHUD()
  }
  else
  {
-  FVector RayOrigin,Dir;
-  FVector Aim(100,0,0);
-  if(PlayerOwner->DeprojectMousePositionToWorld(RayOrigin,Dir)&&Dir.Z<-.01)
-   Aim=RayOrigin+Dir*((135-RayOrigin.Z)/Dir.Z)-FVector(-100*S.z,100*S.x,135);
-  int Keys=Down(EKeys::LeftMouseButton)+2*Down(EKeys::SpaceBar)+4*Down(EKeys::Q)+8*Down(EKeys::Two)+16*Down(EKeys::One)+32*int(Tap(EKeys::E));
+  const bool Left=Down(EKeys::LeftMouseButton)!=0;
+  const bool Right=Down(EKeys::RightMouseButton)!=0;
+  float MouseX=0,MouseY=0;
+  if(Left||Right)PlayerOwner->GetInputMouseDelta(MouseX,MouseY);
+  if(Tap(EKeys::LeftMouseButton))DragPixels=0;
+  if(Left)DragPixels+=FMath::Abs(MouseX)+FMath::Abs(MouseY);
+  if(Right&&Left)DragPixels=10;
+  bool Click=PlayerOwner->WasInputKeyJustReleased(EKeys::LeftMouseButton)&&DragPixels<4;
+  Zoom=FMath::Clamp(Zoom+.12f*(int(Tap(EKeys::MouseScrollDown))-int(Tap(EKeys::MouseScrollUp))),5.f/11,24.f/11);
+  C.camera(GetWorld()->GetDeltaSeconds(),MouseX*.005f+LookYaw,-MouseY*.004f+LookPitch,11*Zoom);
+  int Keys=int(Click||Down(EKeys::F))+2*Down(EKeys::SpaceBar)+4*Down(EKeys::Q)+8*Down(EKeys::Two)+16*Down(EKeys::One)+32*int(Tap(EKeys::E));
+  Keys|=TouchKeys;
   int Sound=0;
   for(float Dt=FMath::Min(.1f,GetWorld()->GetDeltaSeconds());Dt>0;Dt-=1.f/60)
   {
-   C.step(FMath::Min(Dt,1.f/60),Down(EKeys::D)-Down(EKeys::A),Down(EKeys::S)-Down(EKeys::W),Aim.Y,-Aim.X,Keys);
+   C.control(FMath::Min(Dt,1.f/60),StickSide+Down(EKeys::D)-Down(EKeys::A),StickForward+(Left&&Right?1:Down(EKeys::W))-Down(EKeys::S),Keys,Left,Right||Look>=0);
    Keys&=~32;
    Sound=FMath::Max(Sound,int(S.sound));
   }
   PlayEffect(Sound);
   if(S.phase)Screen=1;
  }
- ViewCamera->SetActorLocation(FVector(-S.z*100-1600*Zoom,S.x*100,2000*Zoom));
- if(Revision!=C.version||FMath::Abs(LastX-S.x)>.4||FMath::Abs(LastZ-S.z)>.4)
- {RenderLayer(1);Revision=C.version;LastX=S.x;LastZ=S.z;}
+ const auto& V=C.view;
+ FVector Arm(-V.z,V.x,V.y);
+ ViewCamera->SetActorLocationAndRotation((FVector(-S.z,S.x,0)+Arm)*100,
+    FRotator(-FMath::RadiansToDegrees(V.pitch),FMath::RadiansToDegrees(V.yaw),0));
+ if(!Arm.Equals(LastArm,.2)||Revision!=C.version||FMath::Abs(LastX-S.x)>.4||FMath::Abs(LastZ-S.z)>.4)
+ {LastArm=Arm;RenderLayer(1);Revision=C.version;LastX=S.x;LastZ=S.z;}
  RenderLayer(2);
  const float W=Canvas->SizeX,H=Canvas->SizeY;
  const FLinearColor Gold(1,.62,.01),White(1,1,1),Dark(.008,.018,.042,.92);
  auto Label=[&](FString T,float X,float Y,float Scale,FLinearColor Color)
  {DrawText(T,Color,X,Y,GEngine->GetLargeFont(),Scale,false);};
+ if(PLATFORM_ANDROID||PLATFORM_IOS)
+ {
+  if(Screen){
+   DrawRect(Dark,0,H*.2,W,H*.6);
+   Label(S.phase==1?TEXT("SIEG"):S.phase==2?TEXT("OFFLINE"):TEXT("DESTROY ALL"),W*.1,H*.26,Unit*1.6f,Gold);
+   Label(TEXT("Oben tippen zum Starten"),W*.1,H*.45,Unit*.8f,White);
+   Label(TEXT("Unten tippen fuer Ton an/aus"),W*.1,H*.65,Unit*.75f,White);
+   if(TouchMenu){Volume=Volume>0?0:.4f;Screen=1;}
+   return;
+  }
+  DrawRect(Dark,0,0,W,52*Unit);
+  Label(FString::Printf(TEXT("HP %.0f  LV %.0f"),S.hp,S.level),10*Unit,12*Unit,Unit*.68f,Gold);
+  Label(FString::Printf(TEXT("Ziele %.0f/3"),S.cores),W-115*Unit,12*Unit,.68f*Unit,White);
+  DrawRect(Dark,Pad.X-50*Unit,Pad.Y-50*Unit,100*Unit,100*Unit);
+  DrawRect(Gold,Pad.X+(FMath::Clamp(StickSide,-1.f,1.f)*36-12)*Unit,Pad.Y-(FMath::Clamp(StickForward,-1.f,1.f)*36+12)*Unit,24*Unit,24*Unit);
+  const FString Titles[]={TEXT("Feuer"),TEXT("Dash"),TEXT("Impuls"),TEXT("Waffe"),FString::Printf(TEXT("+ %.0f"),S.parts),TEXT(" II")};
+  for(int32 I=0;I<6;I++){
+   auto B=Controls[I];
+   DrawRect(I==0?Gold:Dark,B.X-30*Unit,B.Y-27*Unit,60*Unit,54*Unit);
+   Label(Titles[I],B.X-24*Unit,B.Y-8*Unit,.58f*Unit,I==0?Dark:White);
+  }
+  FVector Mark=Project(FVector(-S.targetZ*100,S.targetX*100,660));
+  Label(TEXT("ZIEL"),FMath::Clamp(float(Mark.X),5.f,W-56*Unit),FMath::Clamp(float(Mark.Y),60*Unit,H-190*Unit),.75f*Unit,Gold);
+  return;
+ }
  if(Screen)
  {
   DrawRect(Dark,0,0,W*.58f,H);
@@ -184,9 +322,9 @@ void APortHUD::DrawHUD()
   }else{
    Label(TEXT("ENTER    Einsatz     /     O    Optionen"),W*.06,H*.45,1.15,Gold);
    Label(TEXT("Drei Reaktoren sprengen und Waechter besiegen"),W*.06,H*.55,.85,White);
-   Label(TEXT("WASD   Laufen     Maus   Feuer     P   Pause"),W*.06,H*.64,.85,White);
+   Label(TEXT("WASD   Laufen     F   Feuer     P   Pause"),W*.06,H*.64,.85,White);
    Label(TEXT("Q   Impuls     Leertaste   Rammen     1 / 2   Waffen"),W*.06,H*.71,.85,White);
-   Label(TEXT("E   Upgrade fuer 12 Splitter"),W*.06,H*.78,.85,White);
+   Label(TEXT("E   Upgrade    L/R   Blick / Drehen    Rad   Zoom"),W*.06,H*.78,.85,White);
   }
   return;
  }

@@ -1,7 +1,41 @@
-<!doctype html><html lang="de"><meta charset=utf-8><title>DESTROY ALL • Port Azure</title>
+<!doctype html><html lang="de"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><title>DESTROY ALL • Port Azure</title>
 <style>
 *{box-sizing:border-box;user-select:none}body{margin:0;background:#112235;color:white;font:700 16px Arial;overflow:hidden}canvas,#hud,#menu{position:fixed;inset:0}#hud{pointer-events:none;cursor:none}b{color:#ffcb27}em{color:#70f5fb;font-style:normal}small{font-size:12px;letter-spacing:2px}#menu{background:linear-gradient(90deg,#061522fa,#071728db 30%,#06132500 72%);display:flex;flex-direction:column;justify-content:center;align-items:start;padding-left:7vw}h1{font:1000 italic 8vw/.81 Arial,sans-serif;letter-spacing:-.08em;transform:skew(-9deg);margin:3vh 0 4vh;text-shadow:0 6px #101f30;-webkit-text-stroke:.035em}button{background:#102336e8;border:none;color:white;text-align:left;font:900 italic 18px Arial;padding:16px 24px;margin:4px 0;width:305px;cursor:pointer;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%)}button.primary,button:hover{background:#ffcb27;color:#0c1a28}button:hover{transform:translateX(7px)}p{line-height:1.75;color:#c9dce6;font-size:14px}label{display:block;margin:18px 0}input{accent-color:#ffc329;vertical-align:middle}
 .panel{position:absolute;background:#081729eF;padding:14px 19px;box-shadow:0 4px #07132344;border-left:5px solid #ffc322}#life{left:3%;top:5%;width:258px}#job{right:3%;top:5%;width:263px}#tools{bottom:4%;left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;gap:6px}#tools div{background:#0b1c2bef;padding:12px 17px;border-bottom:4px solid #4e6573;font-size:14px}#tools .on{border-color:#ffcb27}i{display:block;height:11px;background:#364758;margin:7px 0}i span{display:block;height:100%;background:#ffca23}#cross{position:absolute;width:25px;height:25px;transform:translate(-50%,-50%);border:3px solid white;box-shadow:0 0 0 2px #122231;border-radius:50%}#cross:after{content:'';position:absolute;inset:7px;background:#ffbc14}#pin{position:absolute;transform:translate(-50%,-100%);background:#101a2b;color:white;padding:6px 11px;font-size:12px;border-bottom:3px solid #ff4433}#pin:after{content:'';position:absolute;left:40%;bottom:-12px;border:6px solid transparent;border-top-color:#ff4433}#note{position:absolute;top:7%;width:100%;text-align:center;font:900 italic 24px Arial;text-shadow:1px 2px 3px #122334}#stats{position:absolute;bottom:15%;left:3%;text-shadow:1px 2px 3px #111;font-size:17px}
+
+body,canvas,#pad{touch-action:none}
+#pad{display:none;position:absolute;inset:0;pointer-events:none}
+.touch #pad{display:block}
+#pad button,#stick{position:absolute;pointer-events:auto;background:#0a1c30c9;border:1px solid #ffffff80;border-radius:50%;width:58px;height:58px;padding:0;margin:0;font:900 11px Arial;text-align:center;clip-path:none;transform:none;color:white;touch-action:none}
+#stick{width:112px;height:112px;bottom:6%;left:max(5%,env(safe-area-inset-left));background:#0b1c2a61}
+#nub{position:absolute;inset:31px;background:#d6fbff98;border:2px solid white;border-radius:50%}
+#pad button:active,#pad #shoot{color:#111b26;background:#ffc331}
+#pad #shoot{width:76px;height:76px;bottom:6%;right:5%;font-size:14px}
+#pad #breakBtn{right:50%;top:12px;width:36px;height:36px;transform:translateX(50%)}
+.touch #tools,.touch #stats,.touch #note{display:none}
+.touch #life,.touch #job{transform:scale(.72);top:10px}
+.touch #life{left:10px;transform-origin:top left}
+.touch #job{right:10px;transform-origin:top right}
+.touch #menu{padding:10px 6%;background:linear-gradient(90deg,#061522e8,transparent)}
+.touch #menu p{font-size:12px;margin:6px 0;line-height:1.28}
+.touch #menu button{font-size:14px;padding:11px 20px;width:min(270px,85vw)}
+.touch h1{font-size:min(12vw,14vh);margin:10px 0}
+.touch label{margin:8px 0}
+.touch #pin{font-size:10px}
+@media(max-width:500px){
+.touch #life,.touch #job{transform:scale(.57)}
+.touch #menu{justify-content:end;padding-bottom:8vh;background:linear-gradient(0deg,#061522fa 10%,#06152295 48%,transparent 77%)}
+.touch h1{font-size:16vw}
+.touch #stick{width:96px;height:96px}
+.touch #nub{inset:25px}
+}
 </style>
-<canvas></canvas><div id=hud hidden><div id=life class=panel></div><div id=job class=panel></div><div id=tools></div><div id=stats></div><div id=note></div><div id=pin></div><div id=cross></div></div><div id=menu></div>
+<canvas></canvas><div id=hud hidden><div id=life class=panel></div><div id=job class=panel></div><div id=tools></div><div id=stats></div><div id=note></div><div id=pin></div><div id=cross></div><div id=pad>
+<div id=stick><div id=nub></div></div>
+<button id=breakBtn data-key=p>| |</button>
+<button id=shoot data-key=KeyF>FEUER</button>
+<button style="right:calc(5% + 82px);bottom:7%" data-key=Space id=dashBtn>RAMME</button>
+<button style="right:6%;bottom:calc(6% + 84px)" data-key=KeyQ id=pulseBtn>IMPULS</button>
+<button style="right:calc(5% + 72px);bottom:calc(6% + 73px)" data-key=weapon id=weaponBtn>WAFFE</button>
+<button style="left:5%;bottom:calc(6% + 120px)" data-key=KeyE id=modBtn>MOD</button></div></div><div id=menu></div>
 <script>/*LIB*/</script><script>/*GAME*/</script></html>

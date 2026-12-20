@@ -1,10 +1,26 @@
 #include "../Source/DestroyAll/City.h"
+#include "../Source/DestroyAll/Profiles.h"
 #include <cassert>
 #include <cstdio>
 static DA::City game;
 int main(){
  auto& c=game;
  auto& s=c.s;
+ c.init();
+ for(int kind=4;kind<=6;kind++){
+  DA::Profile profile;
+  profile.build(kind);
+  assert(profile.count>0&&profile.count<=360&&profile.count%3==0);
+  for(int i=0;i<profile.count;i++)assert(std::isfinite(profile.points[i].x));
+ }
+ c.camera(1,1.57079633f,-4,1);
+ assert(c.view.pitch>=.079&&c.view.radius==5);
+ c.control(.016f,0,0,0,true,false);
+ assert(c.view.facing==0);
+ c.control(.016f,0,1,0,false,true);
+ assert(s.x>0&&std::abs(s.z)<.001f&&c.view.facing==c.view.yaw);
+ c.camera(1,0,5,50);
+ assert(c.view.radius==24&&c.view.pitch<1.2);
  c.init();
  c.terrain();assert(c.n>100);
  c.buildings();assert(c.n>1000&&c.n<40000);
