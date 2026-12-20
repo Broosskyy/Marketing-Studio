@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- Play Store feature graphic, 1024 x 500: logo left, hero mech in the burning city right. No other text. -->
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Lilita; src: url("../../ui/fonts/LilitaOne-Regular.ttf"); }
+html, body { margin: 0; background: rgb(14,19,31); }
+#stage { position: relative; width: 1024px; height: 500px; overflow: hidden; }
+#stage > * { position: absolute; }
+.robot { left: 548px; top: 40px; width: 404px; height: 404px; filter: drop-shadow(0 0 2px #ffd88a) drop-shadow(-12px 0 22px rgba(255,140,40,.45)) drop-shadow(14px 0 24px rgba(70,170,255,.3)); }
+.logo { left: 20px; width: 520px; top: 120px; text-align: center; font-family: Lilita; line-height: .9; transform: rotate(-4deg); }
+.logo > div { display: grid; filter: drop-shadow(0 7px 0 #140a04) drop-shadow(0 14px 20px rgba(0,0,0,.6)); }
+.logo > div > span { grid-area: 1 / 1; }
+.logo .l1 { font-size: 116px; letter-spacing: 3px; }
+.logo .l2 { font-size: 78px; letter-spacing: 2px; margin-top: 2px; }
+.logo .out { color: #140a04; -webkit-text-stroke: 17px #140a04; }
+.logo .mid { color: #ffefc2; -webkit-text-stroke: 6px #7a2a0c; }
+.logo .fill { background: linear-gradient(180deg, #fff6c4 0%, #ffd34a 36%, #ff9a1f 68%, #e4491a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+</style></head>
+<body>
+<div id="stage">
+  <svg id="bg" width="1024" height="500" viewBox="0 0 1024 500" style="left:0;top:0"></svg>
+  <svg id="mid" width="1024" height="500" viewBox="0 0 1024 500" style="left:0;top:0"></svg>
+  <img class="robot" src="../../art/wave01/player/player_mk4.webp" alt="">
+  <svg id="front" width="1024" height="500" viewBox="0 0 1024 500" style="left:0;top:0"></svg>
+  <div class="logo">
+    <div class="l1"><span class="out">DESTROY</span><span class="mid">DESTROY</span><span class="fill">DESTROY</span></div>
+    <div class="l2"><span class="out">EVERYTHING</span><span class="mid">EVERYTHING</span><span class="fill">EVERYTHING</span></div>
+  </div>
+</div>
+<script src="scene.js"></script>
+<script>
+const W = 1024, H = 500, CX = 750, HORIZON = 406;
+setSeed(23);
+const bg = document.getElementById("bg");
+const defs = sceneDefs(bg, CX, HORIZON);
+// the sky gradient is made for a tall picture: stretch it so the glow sits on this horizon
+const SKY = 900;   // the horizon stop of the sky gradient sits at 68.2 % of its height
+el(bg, "rect", { x: 0, y: HORIZON - .682 * SKY, width: W, height: SKY, fill: "url(#sky)" });
+stars(bg, W, 50, 8, 200);
+rays(bg, CX, HORIZON - 20, 9, .22, 700);
+el(bg, "rect", { width: W, height: H, fill: "url(#sun)" });
+skyline(bg, W, H, HORIZON - 4, 70, 190, "#1e1631", .07, [34, 56]);
+smoke(bg, W, 10, 120, 160);
+tower(bg, 930, 90, 230, 6, HORIZON);
+explosion(bg, 978, 232, 46, "boom1");
+
+const mid = document.getElementById("mid");
+mid.appendChild(defs.cloneNode(true));
+skyline(mid, W, H, HORIZON, 26, 100, "#121522", .08, [44, 70]);
+fires(mid, 5, 420, 600, HORIZON, 70);
+el(mid, "path", { d: `M0,${HORIZON} L${W},${HORIZON} L${W},${H} L0,${H} Z`, fill: "#10141f" });
+const ground = el(mid, "radialGradient", { id: "glow2", cx: CX, cy: HORIZON + 26, r: 300, gradientUnits: "userSpaceOnUse" });
+ground.innerHTML = '<stop offset="0" stop-color="#ff8a3a" stop-opacity=".5"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/>';
+el(mid, "ellipse", { cx: CX, cy: HORIZON + 26, rx: 330, ry: 70, fill: "url(#glow2)" });
+cracks(mid, CX, HORIZON + 18, 6);
+el(mid, "ellipse", { cx: CX, cy: HORIZON + 12, rx: 150, ry: 18, fill: "#05070d", opacity: .75, filter: "url(#blur3)" });
+
+const front = document.getElementById("front");
+front.appendChild(defs.cloneNode(true));
+for (let i = 0; i < 10; i++) { const side = i % 2 ? 1 : -1; rock(front, CX + side * (170 + rnd() * 120), HORIZON + 40 + rnd() * 50, 8 + rnd() * 16, rnd() < .5 ? "#262c3d" : "#1c2131"); }
+embers(front, W, 46, 40, 420);
+// darker left side so the logo stands out
+const left = el(front, "linearGradient", { id: "left", x1: 0, y1: 0, x2: 1, y2: 0 });
+left.innerHTML = '<stop offset="0" stop-color="rgb(14,19,31)" stop-opacity=".75"/><stop offset=".45" stop-color="rgb(14,19,31)" stop-opacity=".25"/><stop offset=".6" stop-color="rgb(14,19,31)" stop-opacity="0"/>';
+el(front, "rect", { width: W, height: H, fill: "url(#left)" });
+document.body.dataset.ready = "1";
+</script>
+</body></html>

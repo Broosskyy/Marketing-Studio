@@ -719,3 +719,15 @@ Beim automatischen Durchspielen gefunden:
   - echter Start auf 390×844 und 1280×720 aufgenommen;
   - 2 neue Prüfungen im Spieltest.
 - Das alte `art/splash.png` ist entfernt.
+
+
+## Paket 85 · App-Icon und Store-Vorschaubild (20.12.2026)
+
+- **App-Icon:** Mk4-Mech groß vor einer Explosion, ohne Text. Gut erkennbar bis 48 px.
+  - Play Store: `docs/store/screenshots/play_icon_512.png`.
+  - Spiel: `art/icon/app_icon.png` als Projekt-Icon (Fenster, Browser-Tab). Das alte `icon.svg` ist entfernt.
+  - Android: adaptives Startsymbol mit Vorder-, Hinter- und Einfarb-Ebene (Android 13 „Themensymbole“) und 192-px-Symbol für ältere Geräte. In beiden Android-Exporten eingetragen.
+- **Store-Vorschaubild:** `docs/store/screenshots/play_feature_1024x500.png`. Logo links, Mech in der brennenden Stadt rechts, sonst kein Text.
+- Alles entsteht mit `node tools/splash/render.js` aus `tools/splash/` und nutzt dieselbe Szene wie das Startbild (`scene.js`).
+  - Nach dem Umbau ist das Startbild pixelgleich zum vorherigen Stand.
+- Grafikwelle 2 braucht damit kein `app_icon` und kein `store_feature` mehr.

@@ -41,153 +41,49 @@ body.bare .lines, body.bare .godot { display: none; }
   <div class="lines"><div class="a">Ein Mech gegen eine ganze Stadt.</div><div class="b">Zerstöre alles – und werde zur Legende!</div></div>
   <div class="godot"><div class="made">Made with</div><div class="row"><img class="icon" src="godot_icon.png" alt=""><img class="word" src="godot_word.png" alt=""></div></div>
 </div>
+<script src="scene.js"></script>
 <script>
 if (location.search.includes("bare")) document.body.classList.add("bare");
-const NS = "http://www.w3.org/2000/svg";
-let seed = 7;
-const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-function el(svg, tag, attrs) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; }
-const BG = "rgb(14,19,31)";
-const HORIZON = 1090;
+const W = 900, H = 1600, CX = 450, HORIZON = 1090;
+setSeed(7);
 
-// ---- background: sky, burning horizon, rays, far city, smoke ----
+// ---- background: sky, burning horizon, rays, far city, smoke, two exploding towers ----
 const bg = document.getElementById("bg");
-const defs = el(bg, "defs", {});
-defs.innerHTML = `
- <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0" stop-color="${BG}"/><stop offset=".2" stop-color="#172142"/><stop offset=".4" stop-color="#2b2752"/>
-  <stop offset=".52" stop-color="#5a2c55"/><stop offset=".6" stop-color="#b8452f"/><stop offset=".655" stop-color="#ff9a3c"/>
-  <stop offset=".682" stop-color="#ffd27e"/><stop offset=".69" stop-color="#3a1d2a"/><stop offset="1" stop-color="${BG}"/></linearGradient>
- <radialGradient id="sun" cx="450" cy="${HORIZON - 40}" r="520" gradientUnits="userSpaceOnUse">
-  <stop offset="0" stop-color="#ffd27a" stop-opacity=".95"/><stop offset=".18" stop-color="#ff8a3a" stop-opacity=".7"/>
-  <stop offset=".5" stop-color="#c03a4a" stop-opacity=".25"/><stop offset="1" stop-color="#c03a4a" stop-opacity="0"/></radialGradient>
- <radialGradient id="smoke"><stop offset="0" stop-color="#0d1222" stop-opacity=".6"/><stop offset="1" stop-color="#0d1222" stop-opacity="0"/></radialGradient>
- <radialGradient id="ember"><stop offset="0" stop-color="#fff1b8"/><stop offset=".4" stop-color="#ffab3d" stop-opacity=".9"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></radialGradient>
- <linearGradient id="ray" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".22"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></linearGradient>
- <linearGradient id="edges" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${BG}"/><stop offset=".1" stop-color="${BG}" stop-opacity="0"/>
-  <stop offset=".9" stop-color="${BG}" stop-opacity="0"/><stop offset="1" stop-color="${BG}"/></linearGradient>
- <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="22"/></filter>
- <filter id="blur3" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>`;
-el(bg, "rect", { width: 900, height: 1600, fill: "url(#sky)" });
-// stars
-for (let i = 0; i < 70; i++) el(bg, "circle", { cx: rnd() * 900, cy: 60 + rnd() * 520, r: .6 + rnd() * 1.4, fill: "#cfe0ff", opacity: .15 + rnd() * .45 });
-// light rays from the horizon
-for (let i = 0; i < 9; i++) {
-  const a = -Math.PI / 2 + (i - 4) * .2 + (rnd() - .5) * .08, w = .025 + rnd() * .03, L = 1100;
-  const x = 450, y = HORIZON - 30;
-  el(bg, "path", { d: `M${x},${y} L${x + Math.cos(a - w) * L},${y + Math.sin(a - w) * L} L${x + Math.cos(a + w) * L},${y + Math.sin(a + w) * L} Z`, fill: "url(#ray)" });
-}
-el(bg, "rect", { width: 900, height: 1600, fill: "url(#sun)" });
-
-function skyline(svg, base, minH, maxH, color, windows, step) {
-  let x = -20, d = `M-20,${base}`;
-  const lights = [];
-  while (x < 920) {
-    const w = step[0] + rnd() * step[1], h = minH + rnd() * (maxH - minH);
-    const top = base - h;
-    const broken = rnd() < .35;
-    d += ` L${x},${top}`;
-    if (broken) { d += ` L${x + w * .3},${top - 18 * rnd()} L${x + w * .55},${top + 22} L${x + w * .8},${top - 6}`; }
-    else if (rnd() < .3) { d += ` L${x + w * .45},${top} L${x + w * .45},${top - 30 - rnd() * 40} L${x + w * .5},${top - 30 - rnd() * 40} L${x + w * .5},${top}`; }
-    d += ` L${x + w},${top} L${x + w},${base - minH * .3 * rnd()}`;
-    if (windows) for (let wy = top + 14; wy < base - 10; wy += 22) for (let wx = x + 8; wx < x + w - 10; wx += 18) if (rnd() < windows) lights.push([wx, wy]);
-    x += w;
-  }
-  d += ` L920,${base} L920,1600 L-20,1600 Z`;
-  el(svg, "path", { d, fill: color });
-  for (const [wx, wy] of lights) el(svg, "rect", { x: wx, y: wy, width: 6, height: 9, fill: rnd() < .7 ? "#ffb347" : "#7fd4ff", opacity: .35 + rnd() * .5 });
-}
-skyline(bg, HORIZON - 8, 150, 360, "#1e1631", .07, [40, 70]);
-// explosions in the city: what the mech just did
-function explosion(svg, x, y, r, id) {
-  const g = el(svg, "radialGradient", { id, cx: x, cy: y, r: r * 2.4, gradientUnits: "userSpaceOnUse" });
-  g.innerHTML = '<stop offset="0" stop-color="#ffb24a" stop-opacity=".75"/><stop offset=".45" stop-color="#e0502a" stop-opacity=".35"/><stop offset="1" stop-color="#e0502a" stop-opacity="0"/>';
-  el(svg, "circle", { cx: x, cy: y, r: r * 2.4, fill: `url(#${id})` });
-  // smoke column rising from the blast
-  for (let k = 0; k < 9; k++) {
-    const t = k / 8;
-    el(svg, "ellipse", { cx: x + (rnd() - .5) * r * .8 + t * r * .5, cy: y - r * .6 - t * r * 3.2, rx: r * (.55 + t * .7), ry: r * (.45 + t * .4), fill: "#1a1424", opacity: .55 - t * .3, filter: "url(#soft)" });
-  }
-  // fire ball: rough outer flames, bright core
-  for (let k = 0; k < 14; k++) {
-    const a = rnd() * Math.PI * 2, d = rnd() * r * .55;
-    el(svg, "circle", { cx: x + Math.cos(a) * d, cy: y + Math.sin(a) * d * .7 - r * .1, r: r * (.35 + rnd() * .3), fill: rnd() < .5 ? "#ff7a2a" : "#ff9a3c", opacity: .85 });
-  }
-  for (let k = 0; k < 8; k++) {
-    const a = rnd() * Math.PI * 2, d = rnd() * r * .3;
-    el(svg, "circle", { cx: x + Math.cos(a) * d, cy: y + Math.sin(a) * d * .7 - r * .1, r: r * (.2 + rnd() * .18), fill: rnd() < .5 ? "#ffd27a" : "#fff1c0" });
-  }
-  // flying debris
-  for (let k = 0; k < 10; k++) {
-    const a = -Math.PI * (.1 + rnd() * .8), d = r * (1 + rnd() * 1.6), cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d, s = 4 + rnd() * 9;
-    el(svg, "path", { d: `M${cx - s},${cy} L${cx},${cy - s * .7} L${cx + s * .9},${cy + s * .2} L${cx - s * .2},${cy + s * .8} Z`, fill: "#141824", transform: `rotate(${rnd() * 360} ${cx} ${cy})` });
-  }
-}
-// smoke columns over the far city
-for (let i = 0; i < 14; i++) el(bg, "ellipse", { cx: rnd() * 900, cy: 520 + rnd() * 300, rx: 90 + rnd() * 150, ry: 60 + rnd() * 90, fill: "url(#smoke)", filter: "url(#soft)" });
-
-// two towers being blown up, drawn after the smoke so the fire stays bright
-function tower(x, w, top, lean) {
-  const b = HORIZON;
-  el(bg, "path", { d: `M${x},${b} L${x},${top + 30} L${x + w * .25 + lean},${top} L${x + w * .5 + lean},${top + 26} L${x + w * .75 + lean},${top - 8} L${x + w},${top + 34} L${x + w},${b} Z`, fill: "#171226" });
-  for (let wy = top + 50; wy < b - 20; wy += 26) for (let wx = x + 10; wx < x + w - 12; wx += 20) if (rnd() < .3) el(bg, "rect", { x: wx, y: wy, width: 7, height: 10, fill: "#ffb347", opacity: .4 + rnd() * .4 });
-}
-tower(700, 120, 770, 10);
+const defs = sceneDefs(bg, CX, HORIZON);
+el(bg, "rect", { width: W, height: H, fill: "url(#sky)" });
+stars(bg, W, 70, 60, 520);
+rays(bg, CX, HORIZON - 30, 9, .2, 1100);
+el(bg, "rect", { width: W, height: H, fill: "url(#sun)" });
+skyline(bg, W, H, HORIZON - 8, 150, 360, "#1e1631", .07, [40, 70]);
+smoke(bg, W, 14, 520, 300);
+// the towers come after the smoke so the fire stays bright
+tower(bg, 700, 120, 770, 10, HORIZON);
 explosion(bg, 765, 770, 74, "boom1");
-tower(40, 110, 840, -8);
+tower(bg, 40, 110, 840, -8, HORIZON);
 explosion(bg, 98, 840, 52, "boom2");
 
-// ---- middle: near city in front, fires ----
+// ---- middle: near city, fires, ground with glowing cracks ----
 const mid = document.getElementById("mid");
 mid.appendChild(defs.cloneNode(true));
-// a warm haze so the giant stays a silhouette in the smoke
-el(mid, "rect", { x: 0, y: 700, width: 900, height: 420, fill: "url(#sun)", opacity: .55 });
-skyline(mid, HORIZON, 50, 190, "#121522", .08, [56, 90]);
-for (let i = 0; i < 6; i++) {
-  const fx = 60 + rnd() * 780, fy = HORIZON - 40 - rnd() * 160;
-  el(mid, "ellipse", { cx: fx, cy: fy, rx: 26 + rnd() * 30, ry: 40 + rnd() * 40, fill: "#ff7a2a", opacity: .5, filter: "url(#soft)" });
-  el(mid, "ellipse", { cx: fx, cy: fy + 10, rx: 10, ry: 18, fill: "#ffd27a", opacity: .8, filter: "url(#blur3)" });
-}
-// ground plate
-el(mid, "path", { d: `M0,${HORIZON} L900,${HORIZON} L900,1600 L0,1600 Z`, fill: "#10141f" });
-const ground = el(mid, "radialGradient", { id: "glow2", cx: 450, cy: HORIZON + 40, r: 420, gradientUnits: "userSpaceOnUse" });
+el(mid, "rect", { x: 0, y: 700, width: W, height: 420, fill: "url(#sun)", opacity: .55 });
+skyline(mid, W, H, HORIZON, 50, 190, "#121522", .08, [56, 90]);
+fires(mid, 6, 60, 780, HORIZON, 160);
+el(mid, "path", { d: `M0,${HORIZON} L${W},${HORIZON} L${W},${H} L0,${H} Z`, fill: "#10141f" });
+const ground = el(mid, "radialGradient", { id: "glow2", cx: CX, cy: HORIZON + 40, r: 420, gradientUnits: "userSpaceOnUse" });
 ground.innerHTML = '<stop offset="0" stop-color="#ff8a3a" stop-opacity=".45"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/>';
-el(mid, "ellipse", { cx: 450, cy: HORIZON + 40, rx: 460, ry: 120, fill: "url(#glow2)" });
-// cracks in the ground, glowing
-for (let i = 0; i < 7; i++) {
-  let x = 450 + (rnd() - .5) * 160, y = HORIZON + 30, d = `M${x},${y}`;
-  const dir = rnd() < .5 ? -1 : 1;
-  for (let k = 0; k < 6; k++) { x += dir * (20 + rnd() * 40); y += (rnd() - .3) * 24; d += ` L${x},${y}`; }
-  el(mid, "path", { d, stroke: "#ff9a3c", "stroke-width": 3, fill: "none", opacity: .75, filter: "url(#blur3)" });
-  el(mid, "path", { d, stroke: "#ffe2a0", "stroke-width": 1.2, fill: "none", opacity: .9 });
-}
-// shadow under the robot
-el(mid, "ellipse", { cx: 450, cy: HORIZON + 22, rx: 230, ry: 30, fill: "#05070d", opacity: .75, filter: "url(#blur3)" });
+el(mid, "ellipse", { cx: CX, cy: HORIZON + 40, rx: 460, ry: 120, fill: "url(#glow2)" });
+cracks(mid, CX, HORIZON + 30, 7);
+el(mid, "ellipse", { cx: CX, cy: HORIZON + 22, rx: 230, ry: 30, fill: "#05070d", opacity: .75, filter: "url(#blur3)" });   // robot shadow
 
-// ---- front: rubble, embers, edge fade ----
+// ---- front: rubble, embers, fades into the background colour ----
 const front = document.getElementById("front");
 front.appendChild(defs.cloneNode(true));
-function rock(cx, cy, s, color) {
-  let d = "";
-  const n = 6 + Math.floor(rnd() * 3);
-  for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, r = s * (.6 + rnd() * .5); d += (k ? " L" : "M") + (cx + Math.cos(a) * r) + "," + (cy + Math.sin(a) * r * .6); }
-  el(front, "path", { d: d + " Z", fill: color, stroke: "#06080e", "stroke-width": 3 });
-}
-for (let i = 0; i < 16; i++) { const side = i % 2 ? 1 : -1; rock(450 + side * (220 + rnd() * 230), HORIZON + 70 + rnd() * 90, 12 + rnd() * 26, rnd() < .5 ? "#262c3d" : "#1c2131"); }
-for (let i = 0; i < 4; i++) { const side = i % 2 ? 1 : -1; rock(450 + side * (330 + rnd() * 90), HORIZON + 150 + rnd() * 40, 40 + rnd() * 30, "#1a1f2e"); }
-// embers flying up
-for (let i = 0; i < 60; i++) {
-  const x = rnd() * 900, y = 380 + rnd() * 820, r = 1.5 + rnd() * 4.5;
-  el(front, "circle", { cx: x, cy: y, r: r * 2.6, fill: "url(#ember)", opacity: .5 + rnd() * .5 });
-}
-// dark band behind the text so it reads on any part of the picture
-const band = el(front, "linearGradient", { id: "band", x1: 0, y1: 0, x2: 0, y2: 1 });
-band.innerHTML = `<stop offset="0" stop-color="${BG}" stop-opacity="0"/><stop offset=".35" stop-color="${BG}" stop-opacity=".82"/><stop offset="1" stop-color="${BG}"/>`;
-el(front, "rect", { x: 0, y: HORIZON + 80, width: 900, height: 1600 - HORIZON - 80, fill: "url(#band)" });
-el(front, "rect", { width: 900, height: 1600, fill: "url(#edges)" });
-const topFade = el(front, "linearGradient", { id: "topfade", x1: 0, y1: 0, x2: 0, y2: 1 });
-topFade.innerHTML = `<stop offset="0" stop-color="${BG}"/><stop offset="1" stop-color="${BG}" stop-opacity="0"/>`;
-el(front, "rect", { width: 900, height: 90, fill: "url(#topfade)" });
+for (let i = 0; i < 16; i++) { const side = i % 2 ? 1 : -1; rock(front, CX + side * (220 + rnd() * 230), HORIZON + 70 + rnd() * 90, 12 + rnd() * 26, rnd() < .5 ? "#262c3d" : "#1c2131"); }
+for (let i = 0; i < 4; i++) { const side = i % 2 ? 1 : -1; rock(front, CX + side * (330 + rnd() * 90), HORIZON + 150 + rnd() * 40, 40 + rnd() * 30, "#1a1f2e"); }
+embers(front, W, 60, 380, 820);
+fade(front, "band", 0, HORIZON + 80, W, H - HORIZON - 80, [[0, 0], [.35, .82], [1, 1]]);   // calm area for the text
+el(front, "rect", { width: W, height: H, fill: "url(#edges)" });
+fade(front, "topfade", 0, 0, W, 90, [[0, 1], [1, 0]]);
 document.body.dataset.ready = "1";
 </script>
 </body></html>

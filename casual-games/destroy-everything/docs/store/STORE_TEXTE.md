@@ -91,7 +91,7 @@ Erstellt mit `tools/store_screenshots.gd` aus echten Spielszenen, 1080×1920 (Pl
 | `en_03_magma_boss` / `de_03_magma_boss` | EN: Magma-Titan mit Angriffs-Telegraph · DE: Siegbildschirm nach dem Boss |
 | `en_/de_04_frost` | Frost-Region mit Meteor-Telegraph |
 | `en_/de_05_hero` | Held & Ausrüstung |
-| `play_icon_512.png` | **Übergangs-Icon** aus `icon.svg` (512×512) |
-| `play_feature_1024x500_interim.png` | **Übergangs-Vorschaubild** (Ausschnitt echter Spielszene, ohne Text) |
+| `play_icon_512.png` | **App-Icon** 512×512: Mk4-Mech vor Explosion, ohne Text |
+| `play_feature_1024x500.png` | **Vorschaubild** 1024×500: Logo links, Mk4-Mech in der brennenden Stadt rechts, sonst kein Text |
 
-Hinweise: Für die Aufnahmen wurden Läufe per Bot gespielt; im Boss-Bild wurde die LP des Spielers stabil gehalten, damit der Telegraph sichtbar ist – alle Inhalte stammen sonst unverändert aus dem Spiel. Endgültiges Icon und Vorschaubild kommen mit Grafik-Welle 2 (`app_icon`, `store_feature`).
+Hinweise: Für die Aufnahmen wurden Läufe per Bot gespielt; im Boss-Bild wurde die LP des Spielers stabil gehalten, damit der Telegraph sichtbar ist – alle Inhalte stammen sonst unverändert aus dem Spiel. Icon und Vorschaubild entstehen mit `node tools/splash/render.js` aus der vorhandenen Spielgrafik (gleiche Szene wie das Startbild).

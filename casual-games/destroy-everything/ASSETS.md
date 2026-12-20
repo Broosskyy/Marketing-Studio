@@ -65,7 +65,7 @@ Neue Grafiken: Blatt nach `art/incoming/`, dann `python3 tools/asset_pipeline.py
 | **Q Menübilder** | Vorschauen | `art/world_eater/preview_*.webp` | ✅ | 2 |
 | Q | Final-Art, Expansion | `art/generated/final_art.webp`, `expansion.webp` | ✅ | – |
 | Q | Modus-Karten, Ladebildschirme | – | ❌ | 2 |
-| **R Store** | App-Icon | `icon.svg` | 🔧 | 11 |
+| **R Store** | App-Icon | `art/icon/` (App, Android adaptiv), `docs/store/screenshots/play_icon_512.png`, Vorschaubild `play_feature_1024x500.png`; Quelle `tools/splash/` | ✅ | 11 |
 | R | Startbild | `art/boot_splash.png` (Godot-Startbild), `art/boot_background.webp` (Ladebildschirm); Quelle `tools/splash/` | ✅ | 11 |
 | R | Feature-Grafik, Screenshots | – | ❌ | 11 |
 | **S Musik** | Menü/Kampf/Boss | – | ❌ (lizenzfrei oder Auftrag) | V1.20 |

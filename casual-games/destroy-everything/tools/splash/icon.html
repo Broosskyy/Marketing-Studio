@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- App icon. Designed in a 512 x 512 box (what a launcher or the Play Store shows).
+     ?layer=full|background|foreground|monochrome  ?size=512|432
+     size 432 = Android adaptive icon layer: the 512 design sits in the inner 288 px (the visible 72 of 108 dp),
+     the background keeps going to the edges because launchers crop and move it. -->
+<html><head><meta charset="utf-8">
+<style>html, body { margin: 0; background: transparent; } #stage { display: block; }</style>
+</head><body>
+<svg id="stage" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="scene.js"></script>
+<script>
+const q = new URLSearchParams(location.search);
+const layer = q.get("layer") || "full";
+const size = +(q.get("size") || 512);
+// design units: the visible icon is 0..512; an adaptive layer shows -128..640
+const pad = size === 432 ? 128 : 0;
+const stage = document.getElementById("stage");
+stage.setAttribute("width", size); stage.setAttribute("height", size);
+stage.setAttribute("viewBox", `${-pad} ${-pad} ${512 + 2 * pad} ${512 + 2 * pad}`);
+const X0 = -pad, SPAN = 512 + 2 * pad, CX = 256, HORIZON = 470;
+setSeed(11);
+const showBack = layer === "full" || layer === "background";
+const showMech = layer !== "background";
+
+const back = el(stage, "g", {});
+sceneDefs(back, CX, HORIZON);
+el(back, "filter", { id: "mechglow", x: "-20%", y: "-20%", width: "140%", height: "140%" }).innerHTML =
+  '<feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="#ffd88a" flood-opacity="1"/>' +
+  '<feDropShadow dx="-8" dy="0" stdDeviation="14" flood-color="#ff8c28" flood-opacity=".55"/>' +
+  '<feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity=".6"/>';
+el(back, "filter", { id: "white", x: 0, y: 0, width: 1, height: 1 }).innerHTML =
+  '<feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/>';
+if (showBack) {
+  const boom = el(back, "radialGradient", { id: "boom", cx: 300, cy: 230, r: 330, gradientUnits: "userSpaceOnUse" });
+  boom.innerHTML = '<stop offset="0" stop-color="#ffe7a8"/><stop offset=".22" stop-color="#ff9a3c"/><stop offset=".5" stop-color="#b8402c"/><stop offset=".8" stop-color="#3a1d3a"/><stop offset="1" stop-color="#141a2e"/>';
+  el(back, "rect", { x: X0, y: X0, width: SPAN, height: SPAN, fill: "url(#boom)" });
+  rays(back, 300, 240, 12, .5, 700);
+  skyline(back, X0 + SPAN, X0 + SPAN, HORIZON, 40, 150, "#1a1426", .06, [34, 50], X0 - 20);
+  embers(back, 512, 26, 20, 420);
+}
+if (showMech) {
+  // the hero mech, big: head, rocket pods and gatling fill the icon, legs leave at the bottom
+  el(stage, "image", { href: "../../art/wave01/player/player_mk4.webp", x: -6, y: 40, width: 520, height: 520,
+    filter: layer === "monochrome" ? "url(#white)" : "url(#mechglow)" });
+}
+document.body.dataset.ready = "1";
+</script>
+</body></html>

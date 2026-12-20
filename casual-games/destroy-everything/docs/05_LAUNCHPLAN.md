@@ -45,3 +45,7 @@ Stand 16.12.2026. Danach 14 Tage geschlossener Test mit mindestens 12 Testern (G
 ## Stand 20.12. – App-Vorbereitung
 - Ladescreen beim Start, Release-Workflow liefert AAB + APK (gleicher Schlüssel).
 - Plan für Geld verdienen, Google-Anmeldung (Play Games Services), Updates und Recht: `docs/08_MONETARISIERUNG_UND_APP.md`, mit 6 offenen Entscheidungen. Zum Beta-Start bleibt alles ohne Käufe, Werbung und Login.
+
+## Stand 20.12. – Grafik für den Store
+- Startbild neu (Logo, Mech, brennende Stadt, „Made with Godot“). App-Icon (Play + Android adaptiv) und Store-Vorschaubild 1024×500 sind fertig: `docs/store/screenshots/`.
+- Noch offen für den Store-Eintrag: Kontakt-E-Mail, Datenschutz-Adresse, Konto bei Google Play, Upload-Schlüssel.
