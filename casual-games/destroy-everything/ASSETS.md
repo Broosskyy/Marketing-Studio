@@ -66,7 +66,7 @@ Neue Grafiken: Blatt nach `art/incoming/`, dann `python3 tools/asset_pipeline.py
 | Q | Final-Art, Expansion | `art/generated/final_art.webp`, `expansion.webp` | ✅ | – |
 | Q | Modus-Karten, Ladebildschirme | – | ❌ | 2 |
 | **R Store** | App-Icon | `icon.svg` | 🔧 | 11 |
-| R | Splash | `art/splash.png` | ✅ | 11 |
+| R | Startbild | `art/boot_splash.png` (Godot-Startbild), `art/boot_background.webp` (Ladebildschirm); Quelle `tools/splash/` | ✅ | 11 |
 | R | Feature-Grafik, Screenshots | – | ❌ | 11 |
 | **S Musik** | Menü/Kampf/Boss | – | ❌ (lizenzfrei oder Auftrag) | V1.20 |
 | **T SFX** | Soundeffekte | im Code erzeugt (`AudioStreamWAV`) | 🔧 | V1.20 |

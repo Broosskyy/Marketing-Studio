@@ -13,6 +13,11 @@ const STEPS := [
 ]
 const SAVE_PATH := "user://progress.json"
 const BG := Color(0.055, 0.075, 0.12)
+# Same picture as the Godot boot splash (art/boot_splash.png), without its sentence and the Godot logo,
+# placed the same way (fit, centred), so the switch from the engine splash to this screen is seamless.
+const BACKGROUND := "res://art/boot_background.webp"
+const ART_SIZE := Vector2(900, 1600)
+const TEXT_TOP := 0.755   # where the splash sentence sits, as a share of the picture height
 const ACCENT := Color("#36c8ff")
 const TIPS := [
 	["Run upgrades only last for one run. Hero levels stay forever.", "Upgrades im Lauf gelten nur für diesen Lauf. Heldenstufen bleiben für immer."],
@@ -83,7 +88,8 @@ func _ready() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	art = TextureRect.new()
-	art.texture = load("res://art/splash.png")
+	art.name = "Art"
+	art.texture = load(BACKGROUND)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -93,25 +99,13 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 10)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(column)
-	var title := Label.new()
-	title.name = "Title"
-	title.text = "DESTROY EVERYTHING"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var display: Font = load("res://ui/fonts/LilitaOne-Regular.ttf")
-	if display != null:
-		title.add_theme_font_override("font", display)
-	title.add_theme_font_size_override("font_size", 34)
-	title.add_theme_color_override("font_color", Color("#ffd45a"))
-	title.add_theme_color_override("font_outline_color", Color("#1a0f05"))
-	title.add_theme_constant_override("outline_size", 10)
-	add_child(title)
 	bar = ProgressBar.new()
 	bar.name = "Progress"
 	bar.min_value = 0.0
 	bar.max_value = 1.0
 	bar.step = 0.0
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 16)
+	bar.custom_minimum_size = Vector2(0, 20)
 	var back := StyleBoxFlat.new()
 	back.bg_color = Color("#14243a")
 	back.border_color = Color("#3a5578")
@@ -126,16 +120,20 @@ func _ready() -> void:
 	status = Label.new()
 	status.name = "Status"
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status.add_theme_font_size_override("font_size", 18)
-	status.add_theme_color_override("font_color", Color("#9fb8d6"))
+	status.add_theme_font_size_override("font_size", 22)
+	status.add_theme_color_override("font_color", Color("#c4d4ea"))
+	status.add_theme_color_override("font_outline_color", Color("#0a0f1a"))
+	status.add_theme_constant_override("outline_size", 6)
 	column.add_child(status)
 	tip_label = Label.new()
 	tip_label.name = "Tip"
 	tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tip_label.add_theme_font_size_override("font_size", 19)
+	tip_label.add_theme_font_size_override("font_size", 24)
 	tip_label.add_theme_color_override("font_color", Color("#e8f1ff"))
-	tip_label.custom_minimum_size.y = 56
+	tip_label.add_theme_color_override("font_outline_color", Color("#0a0f1a"))
+	tip_label.add_theme_constant_override("outline_size", 8)
+	tip_label.custom_minimum_size.y = 64
 	column.add_child(tip_label)
 	var version := Label.new()
 	version.name = "Version"
@@ -154,16 +152,19 @@ func _layout() -> void:
 	var h := size.y
 	if w <= 0.0 or h <= 0.0:
 		return
-	var side := minf(512.0, minf(w * 0.9, h * 0.5))
-	art.position = Vector2((w - side) * 0.5, (h - side) * 0.5)
-	art.size = Vector2(side, side)
-	var title: Label = get_node("Title")
-	title.position = Vector2(0, maxf(16.0, art.position.y - 64.0))
-	title.size = Vector2(w, 50)
+	art.position = Vector2.ZERO
+	art.size = size
+	var picture := art_rect(size)
 	var column: VBoxContainer = get_node("Column")
-	var col_w := minf(420.0, w - 48.0)
-	column.position = Vector2((w - col_w) * 0.5, art.position.y + side + 14.0)
+	var col_w := minf(minf(440.0, w - 48.0), picture.size.x * 0.8)
+	column.position = Vector2((w - col_w) * 0.5, picture.position.y + picture.size.y * TEXT_TOP)
 	column.size = Vector2(col_w, 0)
+
+# The picture's place on screen: fitted and centred, exactly like the engine splash (stretch mode "keep").
+static func art_rect(screen: Vector2) -> Rect2:
+	var fit := minf(screen.x / ART_SIZE.x, screen.y / ART_SIZE.y)
+	var shown_size := ART_SIZE * fit
+	return Rect2((screen - shown_size) * 0.5, shown_size)
 
 func _show_tip() -> void:
 	var tip: Array = TIPS[tip_index % TIPS.size()]

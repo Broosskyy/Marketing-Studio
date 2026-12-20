@@ -698,3 +698,24 @@ Beim automatischen Durchspielen gefunden:
 - WSGI-Test.
 - Dashboard im Browser gegen den Vercel-Einstieg mit Postgres: 11/11, inklusive Zwei-Faktor.
 - `vercel build` lokal erfolgreich.
+
+
+## Paket 84 · Neues Startbild (20.12.2026)
+
+- Godot-Startbild (`art/boot_splash.png`, 900×1600):
+  - Logo „DESTROY EVERYTHING“;
+  - brennende Stadt bei Nacht, der Koloss im Rauch;
+  - Held-Mech Mk4 vorne;
+  - zwei Sätze: „Ein Mech gegen eine ganze Stadt. / Zerstöre alles – und werde zur Legende!“;
+  - unten „Made with Godot“.
+- Die Ränder laufen in die Hintergrundfarbe aus. Auf jedem Bildschirmformat gibt es keine Kante.
+- Der Ladebildschirm zeigt dasselbe Bild (ohne Sätze und Godot-Logo) an derselben Stelle.
+  - Logo und Mech bleiben beim Wechsel stehen.
+  - Statt der Sätze erscheinen Fortschrittsbalken und Tipp, jetzt größer und mit Kontur.
+- Quelle und Erzeugung: `tools/splash/` (`node tools/splash/render.js`).
+  - Godot-Logo: Andrea Calabró, CC BY 4.0.
+- Ausnahme von „kein Text in Grafiken“: Das Godot-Startbild erscheint, bevor ein Skript läuft. Deshalb sind die Sätze fest im Bild und nur auf Deutsch.
+- Geprüft:
+  - echter Start auf 390×844 und 1280×720 aufgenommen;
+  - 2 neue Prüfungen im Spieltest.
+- Das alte `art/splash.png` ist entfernt.

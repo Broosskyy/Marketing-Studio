@@ -41,7 +41,7 @@ Beispiel 1000 täglich aktive Spieler: Videos etwa 75–1200 € pro Monat, Käu
 
 | Teil | Stand |
 |---|---|
-| **Ladescreen** (`boot.tscn`, `ui/boot_loader.gd`) | Fertig. Erscheint sofort, lädt das Spiel in 14 echten Schritten mit Fortschrittsbalken, zeigt Tipps auf Deutsch und Englisch sowie die Version und blendet weich ins Menü über. Liest die Sprache nur aus dem Spielstand und schreibt nichts. Wenn das Laden scheitert, steht dort eine klare Meldung statt eines endlosen Balkens. Neues Startbild ohne Schrift (`art/splash.png`). |
+| **Ladescreen** (`boot.tscn`, `ui/boot_loader.gd`) | Fertig. Erscheint sofort, lädt das Spiel in 14 echten Schritten mit Fortschrittsbalken, zeigt Tipps auf Deutsch und Englisch sowie die Version und blendet weich ins Menü über. Liest die Sprache nur aus dem Spielstand und schreibt nichts. Wenn das Laden scheitert, steht dort eine klare Meldung statt eines endlosen Balkens. Startbild mit Logo, Mech, zwei Sätzen und „Made with Godot“ (`art/boot_splash.png`); der Ladebildschirm zeigt dasselbe Bild. |
 | **Update-Hinweis** (`core/update_check.gd`) | Vorbereitet und **ausgeschaltet** (keine Adresse, keine Netzwerkverbindung). Wenn er eingeschaltet wird, erscheint eine neue Version als „Nächstes Ziel" im Menü (kein Popup); ein Tippen darauf öffnet die Store-Seite. |
 | **APK und AAB** | Der Release-Workflow baut jetzt beides: das AAB für Google Play und eine installierbare APK mit demselben Schlüssel (siehe 6). |
 
