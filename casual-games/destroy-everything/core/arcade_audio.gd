@@ -10,6 +10,8 @@ const DURATIONS := {
 	"explosive":0.55, "pulse":0.34, "dash":0.18, "frost":0.36, "repair":0.30, "reward":0.34,
 	"click":0.05, "claim":0.45, "chest":0.70, "unlock":0.60,
 	"boss_alarm":1.10, "boss_down":1.40, "combo":0.42, "evolve":0.80, "wave":0.70,
+	"build":0.32, "levelup":0.62, "sell":0.40, "whistle":0.30, "victory":1.60, "defeat":1.30,
+	"heartbeat":0.42, "grid":0.50, "steam":0.55,
 }
 
 static func make_sound(kind: String, frequency: float = 440.0) -> AudioStreamWAV:
@@ -150,6 +152,72 @@ static func make_sound(kind: String, frequency: float = 440.0) -> AudioStreamWAV
 				phase2 += chord * 1.5 / RATE
 				wave = (2.0 * fmod(phase, 1.0) - 1.0) * 0.18 + sin(TAU * phase2) * 0.22 + sin(TAU * phase * 2.0) * 0.12
 				decay = clampf((1.0 - k) * 2.5, 0.0, 1.0)
+			"build":
+				# Mechanical placement: heavy clunk, then two servo ticks locking in.
+				sub_phase += (150.0 * exp(-t * 30.0) + 55.0) / RATE
+				var lock := 0.0
+				for tick in [0.12, 0.2]:
+					if t >= tick:
+						lock += sin(TAU * 1450.0 * (t - float(tick))) * exp(-(t - float(tick)) * 70.0)
+				wave = sin(TAU * sub_phase) * 0.6 * exp(-t * 18.0) + low * 0.4 * exp(-t * 40.0) + lock * 0.3
+			"levelup":
+				# Sparkling rise: a fast arpeggio over a growing shimmer, ending on a bright chord.
+				var step := mini(4, int(t / 0.07))
+				var pitch: float = 523.25 * float([1.0, 1.25, 1.5, 2.0, 2.5][step])
+				phase += pitch / RATE
+				phase2 += pitch * 2.0 / RATE
+				var shimmer := sin(TAU * (2600.0 + 1200.0 * sin(t * 40.0)) * t) * 0.08 * k
+				wave = sin(TAU * phase) * 0.34 + sin(TAU * phase2) * 0.12 + (2.0 * fmod(phase, 1.0) - 1.0) * 0.08 + shimmer
+				decay = clampf((1.0 - k) * 2.2, 0.0, 1.0)
+			"sell":
+				# Coins dropping: three falling metallic plinks.
+				var coin := mini(2, int(t / 0.09))
+				var since := t - float(coin) * 0.09
+				var pitch: float = [1760.0, 1480.0, 1245.0][coin]
+				wave = (sin(TAU * pitch * since) * 0.3 + sin(TAU * pitch * 2.4 * since) * 0.12) * exp(-since * 22.0) + low * 0.08 * exp(-t * 20.0)
+			"whistle":
+				# Incoming shell: falling whistle with air noise.
+				phase += (2400.0 - 1700.0 * k) / RATE
+				wave = sin(TAU * phase) * 0.3 * sin(PI * minf(1.0, k * 1.4)) + high * 0.12 * k
+				decay = 1.0
+			"victory":
+				# Fanfare: three rising chord stabs and a held major chord.
+				var notes := [[523.25, 659.25, 784.0], [587.33, 739.99, 880.0], [659.25, 830.61, 987.77], [783.99, 987.77, 1174.66]]
+				var stab := mini(3, int(t / 0.16))
+				var chord: Array = notes[stab]
+				var since := t - float(stab) * 0.16
+				for note in chord:
+					wave += sin(TAU * float(note) * t) * 0.16 + (2.0 * fmod(float(note) * t, 1.0) - 1.0) * 0.05
+				wave *= 1.0 if stab == 3 else clampf(1.2 - since * 4.0, 0.4, 1.0)
+				sub_phase += 65.0 / RATE
+				wave += sin(TAU * sub_phase) * 0.2 * exp(-t * 3.0)
+				decay = clampf((1.0 - k) * 2.0, 0.0, 1.0)
+			"defeat":
+				# Power-down: a sinking tone that slows, with a low rumble.
+				phase += (420.0 * pow(1.0 - k, 1.6) + 40.0) / RATE
+				sub_phase += 45.0 / RATE
+				wave = (2.0 * fmod(phase, 1.0) - 1.0) * 0.22 + sin(TAU * phase) * 0.2 + sin(TAU * sub_phase) * 0.25 * exp(-t * 2.0) + low2 * 0.8
+				decay = pow(maxf(0.0, 1.0 - k), 1.2)
+			"heartbeat":
+				# Two low thumps (lub-dub) for a critical core.
+				var beat := 0.0
+				for start in [0.0, 0.16]:
+					if t >= start:
+						var s2: float = t - float(start)
+						beat += sin(TAU * (70.0 - 25.0 * s2) * s2) * exp(-s2 * 22.0)
+				wave = beat * 0.9
+				decay = 1.0
+			"grid":
+				# Neon laser grid arming: rising electric hum with crackle.
+				phase += (110.0 + 140.0 * k) / RATE
+				var buzz := (2.0 * fmod(phase, 1.0) - 1.0) * 0.3 + (2.0 * fmod(phase * 2.01, 1.0) - 1.0) * 0.15
+				var crack := high * (0.35 if rng.randf() < 0.1 else 0.05)
+				wave = (buzz + crack) * clampf(t / 0.08, 0.0, 1.0)
+				decay = clampf((1.0 - k) * 3.0, 0.0, 1.0)
+			"steam":
+				# Vent eruption: hiss that swells and fades.
+				wave = high * 0.45 * sin(PI * minf(1.0, k * 1.3)) + low * 0.25 * exp(-t * 4.0)
+				decay = 1.0 - k
 			_:
 				wave = sin(TAU * frequency * t) * 0.45 + low * 0.15
 		# Soft clip keeps layered sounds loud but never harsh.

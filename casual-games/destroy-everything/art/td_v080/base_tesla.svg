@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<defs><radialGradient id="g" cx=".42" cy=".38"><stop stop-color="#4b5d72"/><stop offset="1" stop-color="#1f2a38"/></radialGradient>
+<radialGradient id="w"><stop stop-color="#7fb4ff" stop-opacity=".55"/><stop offset="1" stop-color="#7fb4ff" stop-opacity="0"/></radialGradient></defs>
+<polygon points="239.2,180.4 176.4,243.2 87.6,243.2 24.8,180.4 24.8,91.6 87.6,28.8 176.4,28.8 239.2,91.6" fill="#05080c" opacity=".45"/>
+<polygon points="235.2,172.4 172.4,235.2 83.6,235.2 20.8,172.4 20.8,83.6 83.6,20.8 172.4,20.8 235.2,83.6" fill="url(#g)" stroke="#141c26" stroke-width="8" stroke-linejoin="round"/>
+<polygon points="218.5,165.5 165.5,218.5 90.5,218.5 37.5,165.5 37.5,90.5 90.5,37.5 165.5,37.5 218.5,90.5" fill="none" stroke="#5f738a" stroke-width="4"/>
+<path d="M197.1 117.0 L231.4 117.1 L231.4 138.9 L197.1 139.0Z" fill="#7fb4ff"/><path d="M139.0 197.1 L138.9 231.4 L117.1 231.4 L117.0 197.1Z" fill="#7fb4ff"/><path d="M58.9 139.0 L24.6 138.9 L24.6 117.1 L58.9 117.0Z" fill="#7fb4ff"/><path d="M117.0 58.9 L117.1 24.6 L138.9 24.6 L139.0 58.9Z" fill="#7fb4ff"/>
+<circle cx="128" cy="128" r="66" fill="#18222e" stroke="#141c26" stroke-width="6"/>
+<circle cx="128" cy="128" r="58" fill="url(#w)"/>
+<circle cx="128" cy="128" r="58" fill="none" stroke="#3a5fa8" stroke-width="5"/>
+<circle cx="193.1" cy="193.1" r="7" fill="#8fa3b8" stroke="#141c26" stroke-width="3"/><circle cx="62.9" cy="193.1" r="7" fill="#8fa3b8" stroke="#141c26" stroke-width="3"/><circle cx="62.9" cy="62.9" r="7" fill="#8fa3b8" stroke="#141c26" stroke-width="3"/><circle cx="193.1" cy="62.9" r="7" fill="#8fa3b8" stroke="#141c26" stroke-width="3"/>
+<path d="M50 70 Q70 40 108 34" stroke="#9fb4c9" stroke-width="5" fill="none" stroke-linecap="round" opacity=".6"/>
+</svg>

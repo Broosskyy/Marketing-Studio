@@ -1116,8 +1116,8 @@ func _preview_region(index: int) -> void:
 	field.queue_redraw()
 
 # Event sounds, lowest priority first; moments (boss, combo, evolution) play on top.
-const SOUND_KEYS := ["laser","zap","hit","turret","repair","dash","metal","kill","reward","pulse","explosive","frost","wave","combo","evolve","boss_alarm","boss_down"]
-const SOUND_VOLUME := {"laser":-7.0,"zap":-5.0,"hit":-2.0,"turret":-4.0,"kill":0.0,"boss_alarm":2.0,"boss_down":4.0,"combo":1.0,"evolve":1.0,"wave":1.0}
+const SOUND_KEYS := ["laser","zap","hit","turret","repair","dash","metal","kill","reward","pulse","explosive","frost","wave","combo","evolve","boss_alarm","boss_down","grid","steam","victory","defeat"]
+const SOUND_VOLUME := {"laser":-7.0,"zap":-5.0,"hit":-2.0,"turret":-4.0,"kill":0.0,"boss_alarm":2.0,"boss_down":4.0,"combo":1.0,"evolve":1.0,"wave":1.0,"grid":-6.0,"steam":-8.0,"victory":3.0,"defeat":1.0}
 
 func _event_sound_key(event: Dictionary) -> String:
 	match String(event.get("fx","")):
@@ -1547,8 +1547,12 @@ func _process(delta: float) -> void:
 		sim_delta = 0.0
 	if outro_left>0.0:
 		delta *= 0.3
+	var hazard_was_hot := _hazard_hot()
 	run.tick(sim_delta,direction)
 	_update_scene_fx(delta)
+	if _hazard_hot() and not hazard_was_hot and _hazard_near():
+		# Grids / vents switching on near the player get their own warning sound.
+		_play_moment("grid" if run.region==5 else "steam")
 	sound_delay = maxf(0.0,sound_delay-delta)
 	if sound_on and sound_delay<=0.0:
 		_play_event_sound(_select_event_sound(run.events))
@@ -1642,7 +1646,18 @@ func _process(delta: float) -> void:
 			if outro_left>0.0:
 				return
 			outro_left = 0.0
+		# Natural end of a round (not leaving through the menu): fanfare or power-down.
+		_play_moment("victory" if run.won or run.expedition_pending else "defeat")
 		_finish()
+
+func _hazard_hot() -> bool:
+	return run.region in [1,3,4,5] and run.vent_shutdown<=0.0 and run.vent_clock>=3.0
+
+func _hazard_near() -> bool:
+	for at in run.vent_centers:
+		if run.pos.distance_to(at)<720.0:
+			return true
+	return false
 
 func _tip(id: int) -> bool:
 	if (tips_seen & (1<<id))!=0:

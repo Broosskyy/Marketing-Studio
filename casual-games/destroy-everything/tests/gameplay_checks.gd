@@ -821,6 +821,19 @@ func _run() -> void:
 	game.eater_view._finish()
 	check(game.eater_view.choice_box.visible and not game.eater_view.result_sent, "expedition intermission UI shows without reward settlement")
 	check(game.eater_view.choice_box.get_parent()!=game.eater_view.choice_panel_col and not game.eater_view.choice_overlay.visible, "Between sectors the choices sit in the column, the extract button stays reachable")
+	var hz_run = load("res://core/world_eater.gd").new()
+	var hz_view = game.eater_view
+	var hz_saved = hz_view.run
+	hz_run.start(4800,5)
+	hz_view.run = hz_run
+	hz_run.vent_clock = 3.2
+	var hz_hot: bool = hz_view._hazard_hot()
+	hz_run.vent_clock = 1.0
+	var hz_cold: bool = hz_view._hazard_hot()
+	hz_run.pos = hz_run.vent_centers[0]
+	var hz_near: bool = hz_view._hazard_near()
+	hz_view.run = hz_saved
+	check(hz_hot and not hz_cold and hz_near and hz_view.audio_bank.has("grid") and hz_view.audio_bank.has("victory"), "Laser grids and vents warn with a sound when they switch on nearby; rounds end with fanfare or power-down")
 	game.eater_view._choose(1)
 	check(game.eater_view.run.adventure and game.eater_view.run.adventure_row==1 and game.eater_view.run.region>=1 and game.eater_view.field.visible and game.eater_view.run.running, "Adventure UI advances into the chosen arena")
 	game.eater_view._leave()
@@ -2452,6 +2465,18 @@ func _run() -> void:
 	check(int(tdv.run.towers[2].type)==1 and tdv.tower_row.visible and tdv.sell_button.text.contains("+"), "Building from the bar places the tower and shows upgrade/sell")
 	tdv._toggle_strike()
 	check(not tdv.strike_armed and tdv.strike_button.disabled, "The airstrike button is locked until it is ready")
+	# Tower art and sounds: drawn plates/heads, build-button pictures, own sounds per action.
+	var twa_ok: bool = tdv.TOWER_BASES.size()==4 and tdv.TOWER_HEADS.size()==4 and tdv.build_buttons[0].icon!=null and tdv.build_buttons[0].icon.get_size()==Vector2(30,30)
+	check(twa_ok, "Towers have drawn art and the build buttons show the tower")
+	var snd_was: bool = tdv.sound_on
+	tdv.sound_on = true
+	tdv.sound_last.clear()
+	tdv.run._event("build",tdv.run.towers[0].p,0)
+	tdv.run._event("upgrade",tdv.run.towers[0].p,2)
+	tdv.run._event("sell",tdv.run.towers[0].p,0)
+	tdv._consume_events()
+	check(tdv.sound_last.has("build") and tdv.sound_last.has("levelup") and tdv.sound_last.has("sell"), "Building, upgrading and selling each play their own sound")
+	tdv.sound_on = snd_was
 	# Polish: level-up effect, core-critical warning, endless record banner.
 	var pol_money: int = tdv.run.money
 	tdv.run.money = 999

@@ -583,3 +583,17 @@ Beim automatischen Durchspielen gefunden:
 - Werte-Upgrades zeigen den Vorher-/Nachher-Wert, z. B. „LP 47 » 87“ bei Reparatur, „jetzt 30 » 42“ bei schwerer Munition und Turbo. „Impuls sofort laden“ zeigt die verbleibende Ladezeit.
 - Bei „Zweite Chance“ und zwischen Sektoren bleiben die Etiketten leer.
 - 1285 Tests grün (2 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund.
+
+## Paket 77 – Neue Turmgrafiken und neue Töne
+- Neue Vektorgrafiken (eigene, ohne Text) in `art/td_v080/`: vier Bodenplatten (Kanone orange, Tesla blau, Frost cyan, Laser rot) und fünf Aufsätze. Die Kanone hat ab Stufe 3 einen Doppellauf; dazu kommen eine Tesla-Spule mit Leuchtkugel, ein Frost-Kristall und ein Laser-Emitter mit Kühlrippen.
+- Im Spiel dreht sich der Aufsatz zum Ziel, Tesla und Frost rotieren (ruhig bei reduzierten Effekten). Die Kanone federt beim Schuss zurück. Der Aufsatz wächst mit der Stufe, auf Max-Stufe pulsiert ein Ring in der Turmfarbe. Der Laserstrahl startet an der Linse.
+- Die Bau-Knöpfe zeigen ein Bild des Turms (zur Laufzeit aus Platte und Aufsatz zusammengesetzt).
+- Neue synthetische Töne in `core/arcade_audio.gd`, keine fremden Samples:
+  - Bauen (Einrasten), Stufenaufstieg (Funkel-Arpeggio), Verkaufen (fallende Münzen)
+  - Pfeifen der Luftschlag-Granate, danach der Einschlag
+  - Sieges-Fanfare, Niederlage (Abschalten)
+  - Herzschlag bei kritischem Kern
+  - Lasergitter-Summen (Neon-Stadt), Dampfzischen der Schlote
+- World Eater: Fanfare bzw. Abschalt-Ton am natürlichen Rundenende (nicht beim Verlassen über das Menü). Gitter und Schlote warnen hörbar, wenn sie in der Nähe (unter 720 Einheiten) aktiv werden.
+- Messung aller neuen Töne: Spitzen 0,29–0,58, keine Übersteuerung, Lautstärke im Bereich der bestehenden Töne.
+- 1288 Tests grün (3 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund.

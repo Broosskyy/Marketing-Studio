@@ -19,10 +19,14 @@ const ENEMY_ART = ["enemy_runner","shooter","shield_guard","enemy_swarm"]
 const BOSS_ART = ["colossus","sentinel","leviathan","frost_warden","magma_titan","glitch_tyrant"]
 # Neon City shares its boss with the World Eater arena; that one is a bundled vector drawing.
 const GLITCH_TYRANT = preload("res://art/arena_v070/glitch_tyrant.svg")
+# Tower art: a base plate per type and a head that turns towards the target (tesla and frost spin).
+const TOWER_BASES = [preload("res://art/td_v080/base_cannon.svg"),preload("res://art/td_v080/base_tesla.svg"),preload("res://art/td_v080/base_frost.svg"),preload("res://art/td_v080/base_laser.svg")]
+const TOWER_HEADS = [preload("res://art/td_v080/head_cannon.svg"),preload("res://art/td_v080/head_tesla.svg"),preload("res://art/td_v080/head_frost.svg"),preload("res://art/td_v080/head_laser.svg")]
+const CANNON_MK3 = preload("res://art/td_v080/head_cannon_mk3.svg")
 const PROPS = [["crate","tire","barrel","dumpster","scrap"],["console","coolant","plasma_battery","hazard_barrel","cables"],["buoy","shipping_crate","bollard","fuel_tank","container_blue"],["coolant","containment","pillar","fuel_tank","container_blue"],["hazard_barrel","crusher","engine","explosive","container_red"],["console","plasma_battery","beam_emitter","container_red","cables"]]
 # Floor tint per world (the SVG floors are shared with World Eater).
 const FLOOR_TINT = [Color(0.78,0.82,0.88),Color(0.78,0.82,0.88),Color(0.78,0.82,0.88),Color(0.85,0.9,0.98),Color(0.8,0.72,0.7),Color(0.9,0.9,1.0)]
-const SOUND_KEYS = ["turret","explosive","zap","frost","kill","wave","boss_alarm","metal","reward","unlock","boss_down","click","laser"]
+const SOUND_KEYS = ["turret","explosive","zap","frost","kill","wave","boss_alarm","metal","reward","unlock","boss_down","click","laser","build","levelup","sell","whistle","victory","defeat","heartbeat"]
 const STEP := 1.0/60.0
 const PREVIEW_MAX := 420.0
 const LOW_LIVES := 5
@@ -54,6 +58,7 @@ var place_retries := 0
 var low_warned := false
 var hud_danger := false
 var coin_tween: Tween
+var board_xform := Transform2D.IDENTITY
 
 var title_label: Label
 var hud_label: Label
@@ -144,6 +149,10 @@ func _ready() -> void:
 		tower_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tower_button.add_theme_font_size_override("font_size",14)
 		tower_button.clip_text = true
+		tower_button.icon = tower_icon(type,30)
+		tower_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tower_button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		tower_button.custom_minimum_size.y = 84
 		tower_button.pressed.connect(_build.bind(type))
 		build_grid.add_child(tower_button)
 		build_buttons.append(tower_button)
@@ -417,6 +426,9 @@ func _process(delta: float) -> void:
 			fx.remove_at(i)
 	shake = maxf(0.0,shake-delta*30.0)
 	flash = maxf(0.0,flash-delta*2.5)
+	if run.running and run.lives<=LOW_LIVES:
+		# Critical core: a heartbeat, faster with fewer lives.
+		_sound("heartbeat",0.7+0.12*float(run.lives))
 	banner_time = maxf(0.0,banner_time-delta)
 	_refresh_bar()
 	field.queue_redraw()
@@ -459,14 +471,14 @@ func _consume_events() -> void:
 				_buzz(40)
 			"build":
 				fx.append({"kind":"build","p":at,"t":0.0,"life":0.5})
-				_sound("reward",0.05)
+				_sound("build",0.05)
 			"upgrade":
 				fx.append({"kind":"upgrade","p":at,"v":int(event.v),"t":0.0,"life":0.75})
-				_sound("unlock",0.05)
+				_sound("levelup",0.05)
 				_buzz(25)
 			"sell":
 				fx.append({"kind":"build","p":at,"t":0.0,"life":0.35})
-				_sound("click",0.05)
+				_sound("sell",0.05)
 			"wave":
 				var bonus := int(event.v)
 				var record := int(state.endless[run.map_index]) if run.map_index<state.endless.size() else 0
@@ -485,15 +497,19 @@ func _consume_events() -> void:
 			"strike":
 				fx.append({"kind":"strike","p":at,"r":float(event.v),"t":0.0,"life":1.1})
 				fx.append({"kind":"scorch","p":at,"r":float(event.v),"t":0.0,"life":5.0})
-				_sound("explosive",0.0)
-				_sound("boss_down",0.0)
+				# Whistle while the shell falls, then the blast as it lands.
+				_sound("whistle",0.0)
+				if is_inside_tree():
+					get_tree().create_timer(0.2).timeout.connect(func() -> void:
+						_sound("explosive",0.0)
+						_sound("boss_down",0.0))
 				shake = 18.0
 				flash = 0.25
 				_buzz(70)
 			"won":
-				_sound("unlock",0.0)
+				_sound("victory",0.0)
 			"lost":
-				_sound("boss_down",0.0)
+				_sound("defeat",0.0)
 
 func _show_banner(text: String, color: Color) -> void:
 	banner = text
@@ -767,6 +783,19 @@ func _draw_preview() -> void:
 				var small := enemy.get_size()*(extent*0.7/maxf(enemy.get_size().x,enemy.get_size().y))
 				map_preview.draw_texture_rect(enemy,Rect2(Vector2(at.x-8.0-small.x,(area.y-small.y)*0.5),small),false)
 
+# Small picture of a tower (plate + head) for the build buttons.
+static func tower_icon(type: int, extent: int) -> Texture2D:
+	var base: Image = TOWER_BASES[type].get_image()
+	var head: Image = TOWER_HEADS[type].get_image()
+	base.convert(Image.FORMAT_RGBA8)
+	head.convert(Image.FORMAT_RGBA8)
+	base.resize(extent,extent,Image.INTERPOLATE_LANCZOS)
+	var head_size := int(round(extent*0.82))
+	head.resize(head_size,head_size,Image.INTERPOLATE_LANCZOS)
+	var offset := (extent-head_size)/2
+	base.blend_rect(head,Rect2i(0,0,head_size,head_size),Vector2i(offset,offset))
+	return ImageTexture.create_from_image(base)
+
 func _art(name: String) -> Texture2D:
 	return GLITCH_TYRANT if name=="glitch_tyrant" else AtlasSkin.art(name)
 
@@ -804,7 +833,8 @@ func _draw_field() -> void:
 	if shake>0.0 and not reduced:
 		offset += Vector2(sin(clock*83.0),cos(clock*71.0))*shake
 	field.draw_rect(Rect2(Vector2.ZERO,area),Color("#0b1420"))
-	field.draw_set_transform(offset,0.0,Vector2.ONE*view_scale)
+	board_xform = Transform2D(0.0,Vector2.ONE*view_scale,0.0,offset)
+	field.draw_set_transform_matrix(board_xform)
 	var board := Rect2(Vector2.ZERO,Rules.FIELD)
 	field.draw_texture_rect(FLOORS[run.map_index],board,true,FLOOR_TINT[run.map_index])
 	for prop in props:
@@ -951,36 +981,28 @@ func _draw_towers() -> void:
 		var level := int(tower.level)
 		var color: Color = TOWER_COLORS[type]
 		var aim := float(tower.aim)
-		# Base plate with a level-coloured rim.
-		field.draw_circle(at+Vector2(4,6),34.0,Color(0,0,0,0.35))
-		field.draw_circle(at,34.0,Color("#1c2735"))
-		field.draw_arc(at,34.0,0,TAU,40,color.darkened(0.2),4.0,true)
-		field.draw_circle(at,24.0+2.0*float(level),color.darkened(0.55))
-		match type:
-			Rules.CANNON:
-				for barrel in range(1 if level<3 else 2):
-					var side := Vector2.from_angle(aim).orthogonal()*(0.0 if level<3 else (-7.0 if barrel==0 else 7.0))
-					_rotated_box(at+side,aim,30.0+4.0*float(level),10.0+2.0*float(level),Color("#2a2f36"))
-					_rotated_box(at+side+Vector2.from_angle(aim)*20.0,aim,14.0+4.0*float(level),6.0+2.0*float(level),color)
-				field.draw_circle(at,15.0+float(level)*2.0,color)
-			Rules.TESLA:
-				field.draw_circle(at,14.0+2.0*float(level),Color("#cfe2ff"))
-				for k in range(2+level):
-					var angle := clock*(2.0 if not reduced else 0.0)+TAU*float(k)/float(2+level)
-					field.draw_circle(at+Vector2.from_angle(angle)*20.0,4.0,color)
-				field.draw_arc(at,20.0,0,TAU,24,Color(color,0.6+0.4*sin(clock*9.0)),2.0,true)
-			Rules.FROST:
-				for k in range(6):
-					var angle := TAU*float(k)/6.0+clock*0.5
-					field.draw_line(at,at+Vector2.from_angle(angle)*(16.0+4.0*float(level)),color,4.0,true)
-				field.draw_circle(at,9.0+2.0*float(level),Color("#e8ffff"))
-			Rules.LASER:
-				_rotated_box(at,aim,34.0+4.0*float(level),8.0,Color("#2a2f36"))
-				_rotated_box(at+Vector2.from_angle(aim)*28.0,aim,8.0+4.0*float(level),5.0,color)
-				field.draw_circle(at,13.0+2.0*float(level),color.darkened(0.15))
-				field.draw_circle(at,6.0,Color("#ffd6e0"))
+		# Base plate (type colour) and a head that grows with the level.
+		var tier := 1.0+0.12*float(level-1)
+		field.draw_texture_rect(TOWER_BASES[type],Rect2(at-Vector2(48,48),Vector2(96,96)),false)
+		if level>=Rules.MAX_LEVEL:
+			var glow := 0.5 if reduced else 0.35+0.25*sin(clock*4.0+float(i))
+			field.draw_arc(at,46.0,0,TAU,40,Color(color,glow),4.0,true)
+		var spin := aim
+		if type==Rules.TESLA:
+			spin = 0.0 if reduced else clock*1.6
+		elif type==Rules.FROST:
+			spin = 0.0 if reduced else clock*0.5
+		var head: Texture2D = CANNON_MK3 if type==Rules.CANNON and level>=Rules.MAX_LEVEL else TOWER_HEADS[type]
+		var extent := 74.0*tier
+		# Recoil: the head kicks back right after a shot (cooldown just reset).
+		var kick := 0.0
+		if type==Rules.CANNON and not reduced:
+			kick = clampf(float(tower.cd)-0.6,0.0,0.3)*28.0
+		field.draw_set_transform_matrix(board_xform*Transform2D(spin,at-Vector2.from_angle(spin)*kick))
+		field.draw_texture_rect(head,Rect2(-Vector2(extent,extent)*0.5,Vector2(extent,extent)),false)
+		field.draw_set_transform_matrix(board_xform)
 		for pip in range(level):
-			var pip_at := at+Vector2(-12.0+12.0*float(pip),40.0)
+			var pip_at := at+Vector2(-12.0+12.0*float(pip),50.0)
 			field.draw_circle(pip_at,5.0,Color("#1c2735"))
 			field.draw_circle(pip_at,3.5,Color("#ffd24d"))
 		if type==Rules.LASER and int(tower.target)>=0:
@@ -988,7 +1010,7 @@ func _draw_towers() -> void:
 			if target>=0:
 				var to: Vector2 = run.enemies[target].p
 				var heat := float(tower.heat)/2.0
-				var from := at+Vector2.from_angle(aim)*(34.0+4.0*float(level))
+				var from := at+Vector2.from_angle(aim)*extent*0.46
 				field.draw_line(from,to,Color(color,0.35),14.0+10.0*heat,true)
 				field.draw_line(from,to,color,5.0+4.0*heat,true)
 				field.draw_line(from,to,Color("#fff0f4"),2.0+1.5*heat,true)
