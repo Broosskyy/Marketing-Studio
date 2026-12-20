@@ -220,6 +220,7 @@ var combo := 0
 var combo_time := 0.0
 var form := 0
 var energy := 0
+const OVERDRIVE_TIME := 6.0
 var overdrive_left := 0.0
 var overdrives_used := 0
 var orbit_blades := false
@@ -1372,7 +1373,7 @@ func activate_overdrive() -> bool:
 	if not running or choosing or energy<100 or overdrive_left>0.0:
 		return false
 	energy = 0
-	overdrive_left = 6.0
+	overdrive_left = OVERDRIVE_TIME
 	overdrives_used += 1
 	dash_cd = 0.0
 	pulse_cd = 0.0

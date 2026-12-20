@@ -12,6 +12,7 @@ const Rules = preload("res://core/world_eater.gd")
 const Career = preload("res://core/eater_career.gd")
 const ArenaLevels = preload("res://core/arena_levels.gd")
 const StarRow = preload("res://ui/star_row.gd")
+const SkillMeter = preload("res://ui/skill_meter.gd")
 const Art = preload("res://ui/arcade_art.gd")
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
 const Audio = preload("res://core/arcade_audio.gd")
@@ -131,6 +132,19 @@ const TIP_MUTATOR := 3
 const TIP_DANGER := 4
 const TIP_ABILITY := 5
 var choice_box: VBoxContainer
+# In-run choices (upgrades, revive) float centred over the dimmed arena; between sectors the same
+# box sits in the column under the map so the extract button stays reachable.
+var choice_overlay: Control
+var choice_panel: PanelContainer
+var choice_panel_col: VBoxContainer
+var choice_hint: Label
+var choice_home: Container
+var choice_home_index := 0
+var pulse_meter
+var dash_meter
+var overdrive_meter
+var pulse_full := 1.0
+var dash_full := 1.0
 var choice_buttons: Array[Button] = []
 var pointer := -2
 var touch_origin := Vector2.ZERO
@@ -597,6 +611,11 @@ func _ready() -> void:
 		layout_choices.add_child(b)
 		choice_buttons.append(b)
 	choice_box.hide()
+	choice_home = col
+	choice_home_index = choice_box.get_index()
+	choice_box.visibility_changed.connect(func() -> void:
+		if not choice_box.visible and is_instance_valid(choice_overlay):
+			choice_overlay.hide())
 	feedback = _label("",19)
 	col.add_child(feedback)
 	pulse_button = _button("PULSE",Color("#6ccce9"))
@@ -617,6 +636,12 @@ func _ready() -> void:
 	overdrive_button.add_theme_font_size_override("font_size",20)
 	overdrive_button.pressed.connect(_overdrive)
 	actions.add_child(overdrive_button)
+	pulse_meter = SkillMeter.new(Color("#9fe8ff"))
+	dash_meter = SkillMeter.new(Color("#ffd08a"))
+	overdrive_meter = SkillMeter.new(Color("#e9c2ff"))
+	for pair in [[pulse_button,pulse_meter],[dash_button,dash_meter],[overdrive_button,overdrive_meter]]:
+		pair[0].add_child(pair[1])
+		pair[1].set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	next_stage_button = _button("",Color("#7ad59f"))
 	next_stage_button.custom_minimum_size.y = 76
 	next_stage_button.pressed.connect(_play_next_stage)
@@ -635,6 +660,7 @@ func _ready() -> void:
 	workshop_button.custom_minimum_size.y = 60
 	workshop_button.pressed.connect(func() -> void: workshop_requested.emit())
 	col.add_child(workshop_button)
+	_build_choice_overlay()
 	_build_landmarks()
 	_build_forms()
 	_build_enemies()
@@ -1825,6 +1851,68 @@ func _refresh() -> void:
 	overdrive_button.text = say("POWER %.1fs","POWER %.1fs") % run.overdrive_left if run.overdrive_left>0 else ("OVERDRIVE!" if run.energy>=100 else "OVERDRIVE\n%d%%" % run.energy)
 	pulse_button.disabled = not run.running or run.choosing or run.pulse_cd > 0
 	pulse_button.text = say("PULSE\nREADY","IMPULS\nBEREIT") if run.pulse_cd <= 0 else say("PULSE\n%.1fs","IMPULS\n%.1fs") % run.pulse_cd
+	_refresh_meters()
+
+func _refresh_meters() -> void:
+	if pulse_meter==null:
+		return
+	# The full cooldown is taken from the moment it starts, so upgrades that shorten it show correctly.
+	if run.pulse_cd<=0.0:
+		pulse_full = 0.0
+	elif run.pulse_cd>pulse_full:
+		pulse_full = run.pulse_cd
+	if run.dash_cd<=0.0:
+		dash_full = 0.0
+	elif run.dash_cd>dash_full:
+		dash_full = run.dash_cd
+	for meter in [pulse_meter,dash_meter,overdrive_meter]:
+		meter.reduced = reduced
+	pulse_meter.set_charge(1.0 if pulse_full<=0.0 else 1.0-run.pulse_cd/pulse_full)
+	dash_meter.set_charge(1.0 if dash_full<=0.0 else 1.0-run.dash_cd/dash_full)
+	if run.overdrive_left>0.0:
+		overdrive_meter.set_charge(run.overdrive_left/maxf(run.OVERDRIVE_TIME,0.1),true)
+	else:
+		overdrive_meter.set_charge(float(run.energy)/100.0)
+
+func _build_choice_overlay() -> void:
+	choice_overlay = Control.new()
+	choice_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(choice_overlay)
+	choice_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var scrim := ColorRect.new()
+	scrim.color = Color(0.02,0.04,0.08,0.55)
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	choice_overlay.add_child(scrim)
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	choice_overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	choice_panel = PanelContainer.new()
+	choice_panel.add_theme_stylebox_override("panel",Art.panel(Color("#13233a"),Color("#7d6bd6"),20,3))
+	center.add_child(choice_panel)
+	choice_panel_col = VBoxContainer.new()
+	choice_panel_col.add_theme_constant_override("separation",10)
+	choice_panel.add_child(choice_panel_col)
+	choice_hint = _label("",16)
+	choice_hint.add_theme_color_override("font_color",Color("#b9c6e0"))
+	choice_panel_col.add_child(choice_hint)
+	choice_overlay.hide()
+
+# on: choices float centred over the arena. off: back into the column (between sectors).
+func _float_choices(on: bool) -> void:
+	var parent: Container = choice_panel_col if on else choice_home
+	if choice_box.get_parent()!=parent:
+		choice_box.get_parent().remove_child(choice_box)
+		parent.add_child(choice_box)
+		parent.move_child(choice_box,0 if on else mini(choice_home_index,parent.get_child_count()-1))
+	choice_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER if on else Control.SIZE_SHRINK_END
+	if on:
+		var wide := size.x>=900 and size.x>size.y*1.1
+		choice_panel.custom_minimum_size.x = minf(size.x-28.0,860.0 if wide else 520.0)
+		choice_hint.text = feedback.text
+		choice_hint.visible = feedback.text!=""
+	choice_overlay.visible = on and choice_box.visible
 
 func _show_choices() -> void:
 	choice_heading.text = say("CHOOSE UPGRADE","UPGRADE WÄHLEN")
@@ -1833,9 +1921,9 @@ func _show_choices() -> void:
 	field.show()
 	field.modulate = Color(0.55,0.55,0.62)
 	choice_box.show()
-	pulse_button.hide()
-	dash_button.hide()
-	overdrive_button.hide()
+	# Skills stay in place (disabled) so the arena does not jump in size behind the cards.
+	for skill in [pulse_button,dash_button,overdrive_button]:
+		skill.disabled = true
 	set_process(false)
 	var german_names := ["Plasma-Fächer • 3 Ziele","Kettenblitz • springt zwischen Zielen","Schwere Munition • +12 Schaden","Reparatur • +40 LP","Turbo • +Tempo","Impuls sofort laden","Orbit-Klingen • Nahbereich","Raketen • Flächenschaden","FUSION: Ionensturm\n4 Ziele • 3 Blitzsprünge","FUSION: Belagerungsraketen\nGrößere Explosionen • Gebäudebonus","FUSION: Klingenzyklon\nSchnellere Klingen • größerer Radius","FUSION: Plasma-Halo\nZusätzlicher Schadensring","FUSION: Donnerraketen\nBis zu 3 Ziele außerhalb der Explosion","FUSION: Orbitalsalve\nRaketen erzeugen zweite Druckwelle","Impulsreaktor • 5s • 115 Schaden • größerer Radius","Sprintmodul • 2,5s Abklingzeit"]
 	var english_names := ["Plasma spread • 3 targets","Chain lightning • jumps between targets","Heavy rounds • +12 damage","Repair • +40 HP","Turbo • faster movement","Recharge pulse now","Orbit blades • close range","Rockets • splash damage","FUSION: Ion storm\n4 targets • 3 chain jumps","FUSION: Siege rockets\nLarger blasts • structure bonus","FUSION: Blade cyclone\nFaster blades • wider radius","FUSION: Plasma halo\nExtra outer damage ring","FUSION: Thunder rockets\nUp to 3 targets outside the blast","FUSION: Orbital salvo\nRockets trigger a second shockwave","Pulse reactor • 5s • 115 damage • larger radius","Dash module • 2.5s cooldown"]
@@ -1850,6 +1938,7 @@ func _show_choices() -> void:
 		Art.action(choice_buttons[i],Color("#e9bf65") if id in range(8,14) else Color("#65bdf4") if id>=14 else Color("#bf98f0"))
 		choice_buttons[i].add_theme_font_size_override("font_size",22)
 	feedback.text = say("Choose one upgrade. Time paused.","Wähle ein Upgrade. Zeit pausiert.")
+	_float_choices(true)
 	_pop_choice_cards()
 
 # Upgrade cards slide in one after another with a little overshoot (process is paused, tweens run).
@@ -1871,9 +1960,8 @@ func _show_revive() -> void:
 	field.show()
 	field.modulate = Color(0.5,0.42,0.45)
 	choice_box.show()
-	pulse_button.hide()
-	dash_button.hide()
-	overdrive_button.hide()
+	for skill in [pulse_button,dash_button,overdrive_button]:
+		skill.disabled = true
 	choice_heading.text = say("SECOND CHANCE?","ZWEITE CHANCE?")
 	# Without an ad provider the revive is simply free once per run; never claim an ad is shown.
 	choice_buttons[0].text = say("REVIVE • WATCH AD","WIEDERBELEBEN • WERBUNG") if Ads.provider_ready() else say("REVIVE • once per run","WIEDERBELEBEN • einmal pro Lauf")
@@ -1885,6 +1973,7 @@ func _show_revive() -> void:
 	Art.action(choice_buttons[1],Color("#2f3f60"))
 	choice_buttons[2].hide()
 	feedback.text = say("Optional • you keep your loot either way.","Freiwillig • deine Beute behältst du so oder so.")
+	_float_choices(true)
 
 func _resume_after_revive() -> void:
 	field.modulate = Color.WHITE
@@ -2045,6 +2134,7 @@ func _finish() -> void:
 		expert_toggle.hide()
 		danger_button.hide()
 		field.hide()
+		_float_choices(false)
 		choice_box.show()
 		choice_heading.text = say("SECTOR %d CLEARED • SUPPLY DROP","SEKTOR %d GESCHAFFT • NACHSCHUB") % (run.region+1)
 		var options := [say("REPAIR • +40 HP","REPARATUR • +40 LP"),say("HEAVY AMMO • +12 damage","SCHWERE MUNITION • +12 Schaden"),say("TURBO • +38 speed","TURBO • +38 Tempo")]

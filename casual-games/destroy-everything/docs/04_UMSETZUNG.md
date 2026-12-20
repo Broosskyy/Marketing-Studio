@@ -570,3 +570,10 @@ Beim automatischen Durchspielen gefunden:
 - Der Test „Start nie neben einer Gefahrenzone“ und der Balance-Bot decken jetzt alle 6 Arenen ab (vorher 5, ohne Neon-Stadt).
 - Balance-Bot über alle Arenen: Die Neon-Stadt liegt in jeder Schwierigkeit im Band der anderen Arenen (normal 100 %, Experte 95–100 %, Gefahr 1: 54–62 %, Gefahr 2: 45 %). Keine Anpassung nötig.
 - 1278 Tests grün (2 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund.
+
+## Paket 75 – Upgrade-Auswahl mittig, Skill-Leiste mit Ladeanzeige (Wunsch Nutzer)
+- Upgrade-Auswahl und „Zweite Chance“ erscheinen als zentriertes Fenster über der abgedunkelten Arena, statt unten unter der Karte. Im Querformat stehen die drei Karten nebeneinander. Die Arena behält ihre Größe (kein Springen mehr).
+- Zwischen Sektoren (Nachschub, Relikte, Route) bleibt die Auswahl unter der Karte, damit „Extrahieren“ erreichbar bleibt.
+- Skill-Leiste (Impuls, Sprint, Overdrive): Die Knöpfe bleiben während der Auswahl an ihrem Platz, gesperrt. Neu ist eine Ladeanzeige: Der noch ladende Teil ist abgedunkelt, unten füllt sich ein Balken, und ein kurzes Aufblitzen zeigt „bereit“ (bei reduzierten Effekten ohne Blitz). Die volle Abklingzeit wird beim Auslösen gemessen, damit verkürzende Upgrades korrekt dargestellt werden. Overdrive zeigt die Energie bzw. die Restdauer.
+- Neue Datei `ui/skill_meter.gd`; `OVERDRIVE_TIME` als Konstante im Regelwerk.
+- 1283 Tests grün (5 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund.

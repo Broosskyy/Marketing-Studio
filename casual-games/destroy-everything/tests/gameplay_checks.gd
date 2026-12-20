@@ -565,11 +565,34 @@ func _run() -> void:
 	game.eater_view._start()
 	await process_frame
 	check(game.eater_view.run.running and game.eater_view.field.visible and game.eater_view.pulse_button.visible, "world eater active arena renders")
+	var co_field_h: float = game.eater_view.field.size.y
 	game.eater_view.run.mass = 12
 	game.eater_view._process(0.01)
 	check(game.eater_view.choice_box.visible and game.eater_view.field.visible, "world eater choice screen reachable")
+	await process_frame
+	var co_view = game.eater_view
+	var co_panel: Rect2 = co_view.choice_panel.get_global_rect()
+	var co_mid: float = co_view.get_global_rect().get_center().y
+	check(co_view.choice_overlay.visible and co_view.choice_box.get_parent()==co_view.choice_panel_col and absf(co_panel.get_center().y-co_mid)<co_view.size.y*0.1, "Upgrade cards float centred on the screen over the arena")
+	check(co_view.pulse_button.visible and co_view.pulse_button.disabled and co_view.dash_button.disabled and co_view.overdrive_button.disabled and absf(co_view.field.size.y-co_field_h)<1.0, "Skills stay in place (locked) while choosing, the arena keeps its size")
 	game.eater_view._choose(0)
-	check(game.eater_view.field.visible and not game.eater_view.choice_box.visible, "world eater returns to arena")
+	check(game.eater_view.field.visible and not game.eater_view.choice_box.visible and not co_view.choice_overlay.visible, "world eater returns to arena")
+	co_view.run.pulse_cd = 0.0
+	co_view.run.dash_cd = 0.0
+	co_view._refresh()
+	var co_ready: bool = is_equal_approx(co_view.pulse_meter.ratio,1.0) and is_equal_approx(co_view.dash_meter.ratio,1.0)
+	co_view.run.pulse_cd = 4.0
+	co_view._refresh()
+	co_view.run.pulse_cd = 1.0
+	co_view._refresh()
+	var co_mid_charge: float = co_view.pulse_meter.ratio
+	co_view.run.pulse_cd = 0.0
+	co_view._refresh()
+	check(co_ready and absf(co_mid_charge-0.75)<0.01 and is_equal_approx(co_view.pulse_meter.ratio,1.0) and (co_view.pulse_meter.flash>0.0 or co_view.reduced), "Skill buttons show their charge and flash when ready")
+	co_view.run.energy = 50
+	co_view.run.overdrive_left = 0.0
+	co_view._refresh()
+	check(absf(co_view.overdrive_meter.ratio-0.5)<0.01 and not co_view.overdrive_meter.active, "Overdrive meter follows energy")
 	game.eater_view._leave()
 	check(not game.eater_view.visible and game.menu_layer.visible, "world eater returns to menu")
 	var demolition = load("res://core/world_eater.gd").new()
@@ -789,6 +812,7 @@ func _run() -> void:
 	game.eater_view.run._kill(0)
 	game.eater_view._finish()
 	check(game.eater_view.choice_box.visible and not game.eater_view.result_sent, "expedition intermission UI shows without reward settlement")
+	check(game.eater_view.choice_box.get_parent()!=game.eater_view.choice_panel_col and not game.eater_view.choice_overlay.visible, "Between sectors the choices sit in the column, the extract button stays reachable")
 	game.eater_view._choose(1)
 	check(game.eater_view.run.adventure and game.eater_view.run.adventure_row==1 and game.eater_view.run.region>=1 and game.eater_view.field.visible and game.eater_view.run.running, "Adventure UI advances into the chosen arena")
 	game.eater_view._leave()
