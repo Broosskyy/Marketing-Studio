@@ -704,7 +704,7 @@ Beim automatischen Durchspielen gefunden:
 
 - Godot-Startbild (`art/boot_splash.png`, 900×1600):
   - Logo „DESTROY EVERYTHING“;
-  - brennende Stadt bei Nacht, der Koloss im Rauch;
+  - brennende Stadt bei Nacht, zwei explodierende Türme;
   - Held-Mech Mk4 vorne;
   - zwei Sätze: „Ein Mech gegen eine ganze Stadt. / Zerstöre alles – und werde zur Legende!“;
   - unten „Made with Godot“.

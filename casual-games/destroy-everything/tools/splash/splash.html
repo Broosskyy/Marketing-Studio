@@ -18,7 +18,6 @@ html, body { margin: 0; background: rgb(14,19,31); }
 .logo .mid { color: #ffefc2; -webkit-text-stroke: 8px #7a2a0c; }
 .logo .fill { background: linear-gradient(180deg, #fff6c4 0%, #ffd34a 36%, #ff9a1f 68%, #e4491a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .robot { left: 150px; top: 560px; width: 600px; height: 600px; filter: drop-shadow(0 0 2px #ffd88a) drop-shadow(-14px 0 26px rgba(255,140,40,.45)) drop-shadow(16px 0 30px rgba(70,170,255,.35)); }
-.boss { left: 360px; top: 300px; width: 720px; height: 720px; filter: brightness(.36) saturate(.55) hue-rotate(-12deg) blur(1.4px); opacity: .95; }
 .lines { left: 60px; width: 780px; top: 1218px; text-align: center; font-family: Nunito; color: #f4f8ff; text-shadow: 0 3px 0 #0a0f1a, 0 0 18px rgba(0,0,0,.8); }
 .lines .a { font-weight: 900; font-size: 46px; }
 .lines .b { font-weight: 800; font-size: 34px; color: #ffd98a; margin-top: 10px; }
@@ -32,7 +31,6 @@ body.bare .lines, body.bare .godot { display: none; }
 <body>
 <div id="stage">
   <svg id="bg" width="900" height="1600" viewBox="0 0 900 1600" style="left:0;top:0"></svg>
-  <img class="boss" src="../../art/wave01/bosses/boss_colossus.webp" alt="">
   <svg id="mid" width="900" height="1600" viewBox="0 0 900 1600" style="left:0;top:0"></svg>
   <img class="robot" src="../../art/wave01/player/player_mk4.webp" alt="">
   <svg id="front" width="900" height="1600" viewBox="0 0 900 1600" style="left:0;top:0"></svg>
@@ -99,11 +97,47 @@ function skyline(svg, base, minH, maxH, color, windows, step) {
   el(svg, "path", { d, fill: color });
   for (const [wx, wy] of lights) el(svg, "rect", { x: wx, y: wy, width: 6, height: 9, fill: rnd() < .7 ? "#ffb347" : "#7fd4ff", opacity: .35 + rnd() * .5 });
 }
-skyline(bg, HORIZON - 8, 150, 380, "#2a1c38", .04, [40, 70]);
+skyline(bg, HORIZON - 8, 150, 360, "#1e1631", .07, [40, 70]);
+// explosions in the city: what the mech just did
+function explosion(svg, x, y, r, id) {
+  const g = el(svg, "radialGradient", { id, cx: x, cy: y, r: r * 2.4, gradientUnits: "userSpaceOnUse" });
+  g.innerHTML = '<stop offset="0" stop-color="#ffb24a" stop-opacity=".75"/><stop offset=".45" stop-color="#e0502a" stop-opacity=".35"/><stop offset="1" stop-color="#e0502a" stop-opacity="0"/>';
+  el(svg, "circle", { cx: x, cy: y, r: r * 2.4, fill: `url(#${id})` });
+  // smoke column rising from the blast
+  for (let k = 0; k < 9; k++) {
+    const t = k / 8;
+    el(svg, "ellipse", { cx: x + (rnd() - .5) * r * .8 + t * r * .5, cy: y - r * .6 - t * r * 3.2, rx: r * (.55 + t * .7), ry: r * (.45 + t * .4), fill: "#1a1424", opacity: .55 - t * .3, filter: "url(#soft)" });
+  }
+  // fire ball: rough outer flames, bright core
+  for (let k = 0; k < 14; k++) {
+    const a = rnd() * Math.PI * 2, d = rnd() * r * .55;
+    el(svg, "circle", { cx: x + Math.cos(a) * d, cy: y + Math.sin(a) * d * .7 - r * .1, r: r * (.35 + rnd() * .3), fill: rnd() < .5 ? "#ff7a2a" : "#ff9a3c", opacity: .85 });
+  }
+  for (let k = 0; k < 8; k++) {
+    const a = rnd() * Math.PI * 2, d = rnd() * r * .3;
+    el(svg, "circle", { cx: x + Math.cos(a) * d, cy: y + Math.sin(a) * d * .7 - r * .1, r: r * (.2 + rnd() * .18), fill: rnd() < .5 ? "#ffd27a" : "#fff1c0" });
+  }
+  // flying debris
+  for (let k = 0; k < 10; k++) {
+    const a = -Math.PI * (.1 + rnd() * .8), d = r * (1 + rnd() * 1.6), cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d, s = 4 + rnd() * 9;
+    el(svg, "path", { d: `M${cx - s},${cy} L${cx},${cy - s * .7} L${cx + s * .9},${cy + s * .2} L${cx - s * .2},${cy + s * .8} Z`, fill: "#141824", transform: `rotate(${rnd() * 360} ${cx} ${cy})` });
+  }
+}
 // smoke columns over the far city
 for (let i = 0; i < 14; i++) el(bg, "ellipse", { cx: rnd() * 900, cy: 520 + rnd() * 300, rx: 90 + rnd() * 150, ry: 60 + rnd() * 90, fill: "url(#smoke)", filter: "url(#soft)" });
 
-// ---- middle: near city in front of the giant, fires ----
+// two towers being blown up, drawn after the smoke so the fire stays bright
+function tower(x, w, top, lean) {
+  const b = HORIZON;
+  el(bg, "path", { d: `M${x},${b} L${x},${top + 30} L${x + w * .25 + lean},${top} L${x + w * .5 + lean},${top + 26} L${x + w * .75 + lean},${top - 8} L${x + w},${top + 34} L${x + w},${b} Z`, fill: "#171226" });
+  for (let wy = top + 50; wy < b - 20; wy += 26) for (let wx = x + 10; wx < x + w - 12; wx += 20) if (rnd() < .3) el(bg, "rect", { x: wx, y: wy, width: 7, height: 10, fill: "#ffb347", opacity: .4 + rnd() * .4 });
+}
+tower(700, 120, 770, 10);
+explosion(bg, 765, 770, 74, "boom1");
+tower(40, 110, 840, -8);
+explosion(bg, 98, 840, 52, "boom2");
+
+// ---- middle: near city in front, fires ----
 const mid = document.getElementById("mid");
 mid.appendChild(defs.cloneNode(true));
 // a warm haze so the giant stays a silhouette in the smoke
