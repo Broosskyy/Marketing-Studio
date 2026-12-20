@@ -77,14 +77,19 @@ const facade=new T.ShaderMaterial({
  vertexShader:`varying vec3 wp;varying vec2 tile;varying vec3 norm;
  void main(){
  float id=floor(instanceColor.r*32.+.5);
- tile=(vec2(mod(id,4.),5.-floor(id/4.))+.006+uv*.988)/vec2(4.,6.);
+ vec2 panel=uv;
+ tile=(vec2(mod(id,4.),5.-floor(id/4.))+.006+panel*.988)/vec2(4.,6.);
  vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);
  wp=w.xyz;norm=normal;
  gl_Position=projectionMatrix*viewMatrix*w;
  }`,
  fragmentShader:`uniform sampler2D tiles,grain;varying vec3 wp,norm;varying vec2 tile;
  void main(){
- vec3 col=texture2D(tiles,tile).rgb;
+ vec2 cell=tile;
+ #ifdef CURVED
+ cell.x=(floor(tile.x*4.)+.01+.98*fract((fract(tile.x*4.)-.006)*4./.988))*.25;
+ #endif
+ vec3 col=texture2D(tiles,cell).rgb;
  float l=max(col.r,max(col.g,col.b));
  vec3 base=col*vec3(.28,.39,.61);
  float d=distance(wp,cameraPosition);
@@ -196,3 +201,5 @@ const boards=new T.ShaderMaterial({
   #include <colorspace_fragment>
  }`
 })
+
+const curved=facade.clone();curved.defines={CURVED:1};curved.uniforms=facade.uniforms

@@ -26,6 +26,16 @@ struct City {
  struct Status{
  float x,z,hp,xp,level,parts,broken,cores,kills,time,dash,pulse,gun,over,phase,wave,targetX,targetZ,shake,sound,damage,boss,combo,chain,upgrade,record,shield,points,power,guard,drive;
  } s;
+ // Slot is a loadout choice. Active casts retain their original variant until expiry.
+ struct Special {
+  float charge,slot,active,start,x,z,vx,vz,stage,serial;
+  float warning,warningX,warningZ;
+ } special;
+ bool equip(int slot){
+  if(slot<0||slot>2||s.phase||s.level<(slot==2?4:slot==1?2:1))return false;
+  special.slot=float(slot);return true;
+ }
+ static constexpr int Ultimate=256,Prism=512;
  struct Blast { float x,z,y,time,size,style; } blasts[48];
  int blastIndex,carCount,carIds[256];
  void detonate(float x,float z,float y,float size,float style){
@@ -74,7 +84,7 @@ struct City {
   float muzzleX,muzzleZ,impactX,impactZ,serial,hitTime,targetX,targetZ,locked,shockX,shockZ;
  } feedback;
  struct Arc { float x,z,endX,endZ,time; };
- Arc arcs[3];
+ Arc arcs[4];
  void discharge(float x,float z){
   bool visited[128]={};
   for(int i=0;i<nu;i++)visited[i]=len(units[i].x-x,units[i].z-z)<=1.8f;
@@ -149,9 +159,9 @@ struct City {
  obj[count++]={x,z,w,d,h,hp,0,type,col};}
  void unit(int type,float x,float z){
  for(int i=0;i<128;i++)if(i>=nu||units[i].hp<=0){
- units[i]={x,z,type==2?420.f:48.f,1+rnd()*2,0,type};if(i==nu)nu++;return;}}
+ units[i]={x,z,type==2?420.f:type==3?82.f:48.f,1+rnd()*2,0,type};if(i==nu)nu++;return;}}
  void init(){
- carCount=blastIndex=0;for(auto& b:blasts)b={};
+ special={};special.charge=100;carCount=blastIndex=0;for(auto& b:blasts)b={};
  rng=4711;count=nu=cursor=0;version=1;s={};s.hp=100;s.level=1;s.wave=26;
  for(auto& arc:arcs)arc={};
  sight={};feedback={};feedback.hitTime=-1;view={};view.pitch=.34f;camera(1,0,0,11);aim=0;walk=fire=beam=range=burst=dx=dz=0;
@@ -207,23 +217,90 @@ struct City {
  void hit(float x,float z,float radius,float power){
  for(int i=0;i<count;i++){auto&o=obj[i];if(o.hp<=0)continue;
  if(len(maxf(0,absf(x-o.x)-o.w/2),maxf(0,absf(z-o.z)-o.d/2))>radius)continue;
+ damageObject(o,power);
+ }
+ for(int i=0;i<nu;i++){auto&u=units[i];if(u.type&&u.hp>0&&len(u.x-x,u.z-z)<radius+(u.type==2?2.45f:1.f)){
+ damageUnit(u,power);
+ }}
+ }
+ void damageObject(Thing& o,float power){
  o.hp-=power;
  if(o.hp<=0&&o.type==Tower&&o.h>3){o.h-=3;o.hp=45;detonate(o.x,o.z,o.h+1,3,2);version++;
  for(int j=0;j<20;j++)spark(o.x,o.h,o.z,j%2?Glass:o.col,0,.7,12,2);}
  if(o.hp<=0){
  if(o.type==Tower)detonate(o.x,o.z,2,4,2);
  o.wait=(o.type==Drum||o.type==Car||o.type==Core)?.14f:0;
- version++;s.broken++;s.combo+=1;s.chain=2;
+ special.charge=minf(100,special.charge+3);version++;s.broken++;s.combo+=1;s.chain=2;
  if(s.combo>=10&&s.record<10){s.shield=40;s.xp+=60;}
  s.record=maxf(s.record,s.combo);s.xp+=10+minf(10,s.combo)*2;s.shake=.22;s.sound=3;
  if(o.type==Core){s.cores++;s.xp+=80;}
  for(int j=0;j<(o.type==Tower?50:16);j++)spark(o.x,rnd()*o.h,o.z,j%3?o.col:Slate,0,.15f+rnd()*o.w*.18f,11,2+rnd());
  for(int j=0;j<(o.type==Crate?6:2);j++)spark(o.x,1,o.z,Ice,2,.48,5,45);
- }}
- for(int i=0;i<nu;i++){auto&u=units[i];if(u.type&&u.hp>0&&len(u.x-x,u.z-z)<radius+(u.type==2?2.45f:1.f)){
+ }
+ }
+ void damageUnit(Unit& u,float power){
  u.hp-=power;for(int j=0;j<8;j++)spark(u.x,2,u.z,Sun,1,.25,7,.35);
- if(u.hp<=0){s.kills++;s.xp+=40;if(u.type==2){s.boss=0;s.phase=1;}for(int j=0;j<16;j++)spark(u.x,2,u.z,Red,0,.5,10,2);}
- }}
+ if(u.hp<=0){special.charge=minf(100,special.charge+8);s.kills++;s.xp+=40;if(u.type==2){s.boss=0;s.phase=1;}for(int j=0;j<16;j++)spark(u.x,2,u.z,Red,0,.5,10,2);}
+ }
+ // A prism shot hits each intersected volume once, even through multiple floors.
+ bool pierce(float vx,float vz,float slope){
+  bool contact=false;
+  auto intersects=[&](float x,float z,float y,float w,float d,float h){
+   float nearT=.18f,farT=23;
+   return slab(s.x-x,vx,w+.21f,nearT,farT)&&slab(s.z-z,vz,d+.21f,nearT,farT)
+          &&slab(1.73f-y,slope,h+.21f,nearT,farT);
+  };
+  const float power=(38+s.upgrade*4)*(1+.18f*s.power);
+  for(int j=0;j<count;j++){
+   auto& o=obj[j];
+   if(o.hp<=0||!intersects(o.x,o.z,o.h*.5f,o.w*.5f,o.d*.5f,o.h*.5f))continue;
+   damageObject(o,power);
+   contact=true;
+  }
+  for(int j=0;j<nu;j++){
+   auto& u=units[j];float k=u.type==2?2.f:1.f;
+   if(!u.type||u.hp<=0||!intersects(u.x,u.z,2+.25f*sinf(s.time*4+j),1.14f*k,.86f*k,.59f*k))continue;
+   damageUnit(u,power);contact=true;
+  }
+  return contact;
+ }
+ void cast(int keys,float vx,float vz){
+  auto& a=special;
+  if((keys&Ultimate)&&a.charge>=100&&!a.active){
+   a.charge=0;a.active=1+a.slot;a.start=s.time;a.serial++;
+   a.vx=vx;a.vz=vz;a.x=s.x+vx*7;a.z=s.z+vz*7;a.stage=0;
+   if(a.active==2)s.shield+=25;
+  }
+  float age=s.time-a.start;
+  if(a.active==1){
+   if(a.stage<3&&age>=.48f+.24f*a.stage){
+    float x=a.x+4*a.stage*a.vx,z=a.z+4*a.stage*a.vz;
+    hit(x,z,4.4f,98);detonate(x,z,1.3,4.6,3);s.shake=.21f;
+    for(int q=0;q<28;q++)spark(x,1,z,q%3?Sun:Red,1,1.6f,11,.48f);
+    a.stage++;
+   }
+   if(age>1.68f)a.active=0;
+  }else if(a.active==2){
+   if(age>=a.stage*.6f){hit(s.x,s.z,6,9);a.stage++;}
+   if(age>5)a.active=0;
+  }else if(a.active==3){
+   // Two orbiting sentries take turns shooting the closest hostile.
+   if(age>=a.stage*.25f){
+    int best=-1;float rangeToTarget=16;
+    for(int j=0;j<nu;j++){
+     auto& u=units[j];float d=len(u.x-s.x,u.z-s.z);
+     if(u.type&&u.hp>0&&d<rangeToTarget){best=j;rangeToTarget=d;}
+    }
+    if(best>=0){
+     auto& u=units[best];
+     float angle=age*3+int(a.stage)%2*3.141593f;
+     arcs[3]={s.x+2*sinf(angle),s.z+2*cosf(angle),u.x,u.z,.16f};
+     damageUnit(u,24);
+    }
+    a.stage++;
+   }
+   if(age>7)a.active=0;
+  }
  }
  void step(float dt,float mx,float mz,float ax,float az,int keys){
  if(s.phase)return;
@@ -259,11 +336,13 @@ struct City {
  walk+=len(mx,mz)*dt*11;
  if((keys&4)&&s.pulse<=0){s.pulse=7;feedback.shockX=s.x;feedback.shockZ=s.z;hit(s.x,s.z,8,105);s.shake=.4;s.sound=3;
  for(int j=0;j<90;j++)spark(s.x+sinf(j*.07f)*7,.5,s.z+cosf(j*.07f)*7,Ice,1,.45,5,.6);}
- if((keys&8)&&s.level>=2&&s.gun<=0)s.gun=1;
+ cast(keys,vx,vz);
+ if((keys&8)&&s.level>=2)s.gun=1;
+ if((keys&Prism)&&s.level>=3)s.gun=2;
  if(keys&16)s.gun=0;
  if((keys&32)&&s.parts>=12&&s.upgrade<5){s.parts-=12;s.upgrade++;s.hp=100;}
  if((keys&1)&&fire<=0){
- fire=(s.gun?.68f:.135f)*(s.over>0?.55f:1.f);beam=.095;s.sound=1;
+ fire=(s.gun==2?.295f:s.gun?.68f:.135f)*(s.over>0?.55f:1.f);beam=s.gun==2?.228f:.12f;s.sound=1;
  const bool direct=(keys&128)&&sight.valid;
  if(direct)range=len(sight.x-s.x,sight.z-s.z);
  else for(range=1;range<23;range+=.35f){
@@ -275,13 +354,26 @@ struct City {
  if(direct){x=sight.x;z=sight.z;}
  sight.impactY=direct?sight.y:(feedback.locked?1.95f:1.35f);
  feedback.muzzleX=s.x;feedback.muzzleZ=s.z;feedback.impactX=x;feedback.impactZ=z;
- feedback.serial++;if(direct?sight.kind>0:range<23)feedback.hitTime=s.time;
+ feedback.serial++;
+ if(s.gun==2){
+  float slope=(sight.impactY-1.73f)/maxf(.1f,range);
+  if(pierce(vx,vz,slope))feedback.hitTime=s.time;
+ }else{
+ if(direct?sight.kind>0:range<23)feedback.hitTime=s.time;
  if(!direct||sight.kind>0||s.gun){
  hit(x,z,s.gun?4.7f:.72f,((s.gun?82:18)+s.upgrade*4)*(1+.18f*s.power));
  if(s.gun)detonate(x,z,sight.impactY,2.5,1);
  if(s.upgrade>0&&!s.gun&&range<23)discharge(x,z);
  for(int j=0;j<(s.gun?34:7);j++)spark(x,sight.impactY,z,j%2?Sun:Milk,1,.38,9,.42);
  }
+ }
+ }
+ if(special.warning>0&&(special.warning-=dt)<=0){
+  detonate(special.warningX,special.warningZ,.6,3.2,4);
+  if(burst<=0&&len(s.x-special.warningX,s.z-special.warningZ)<3){
+   float power=18-s.guard;s.hp-=maxf(0,power-s.shield);s.shield=maxf(0,s.shield-power);
+   s.damage=.46;s.shake=.2;
+  }
  }
  for(int i=0;i<count;i++){auto&o=obj[i];if(o.wait>0&&(o.wait-=dt)<=0){
  detonate(o.x,o.z,1.3,o.type==Core?6:o.type==Car?4:2.7f,1);hit(o.x,o.z,5.3,112);s.shake=.36;s.sound=3;
@@ -294,7 +386,7 @@ struct City {
  if(d<1){p.t=0;s.parts++;s.xp+=3;s.hp=minf(100,s.hp+2);}}}
  }
  if(s.xp>=100*s.level){s.xp-=100*s.level;s.level++;if(s.level<=16)s.points++;s.shield+=s.guard*5;s.hp=100;s.over=8;}
- if(s.wave<=0){s.wave=30;for(int j=-2;j<=2;j++)unit(1,s.x+j*3,s.z-14);}
+ if(s.wave<=0){s.wave=30;for(int j=-2;j<=2;j++)unit(j==0?3:1,s.x+j*3,s.z-14);}
  if(!s.phase&&s.cores==6&&!s.boss){unit(2,0,0);s.boss=420;}
  float best=999;
  for(int i=0;i<count;i++){auto&o=obj[i];if(o.type==Core&&o.hp>0){
@@ -303,7 +395,14 @@ struct City {
  float x=s.x-u.x,z=s.z-u.z,d=maxf(.01,len(x,z));u.a=atan2f(x,z);u.t-=dt;
  if(u.type==2){s.targetX=u.x;s.targetZ=u.z;s.boss=u.hp;}
  if(!u.type){if(d<8&&!blocked(u.x-x/d*dt*4,u.z-z/d*dt*4,.3)){u.x-=x/d*dt*4;u.z-=z/d*dt*4;}continue;}
- if(d>22&&u.type==1)continue;
+ if(d>22&&u.type!=2)continue;
+ if(special.active==2&&d<9){u.t+=dt;continue;}
+ if((u.type==3||u.type==2)&&d>3&&d<17){
+  if(u.t<=0&&special.warning<=0){
+   special.warning=1.18f;special.warningX=s.x;special.warningZ=s.z;u.t=3.4f;
+  }
+  if(u.type==3&&d<11)continue;
+ }
  if(d>2){float speed=dt*(u.type==2?4:2.6f);u.x+=x/d*speed;u.z+=z/d*speed;}
  if(d<3&&u.t<=0){u.t=1.5;if(burst<=0&&s.damage<=0){float damage=(u.type==2?22:8)-s.guard;s.hp-=maxf(0,damage-s.shield);s.shield=maxf(0,s.shield-damage);s.damage=.48;s.shake=.16;}}
  }
@@ -313,12 +412,12 @@ struct City {
  if(n<40000)shapes[n++]={x,y,z,w,h,d,a,p,r,col,kind};}
  // The left drag orbits independently. Right drag steers the character.
  void control(float dt,float side,float forward,int keys,bool freeLook,bool steer){
-  if(steer||(!freeLook&&(side||forward||(keys&1))))view.facing=view.yaw;
+  if(steer||(!freeLook&&(side||forward||(keys&(1|Ultimate)))))view.facing=view.yaw;
   const float a=freeLook&&!steer?view.facing:view.yaw;
   float ax=sinf(view.facing),az=-cosf(view.facing);
  feedback.locked=0;
  // Manual fire takes priority. Assist only tracks drones within the sightline.
- if((keys&64)&&!(keys&1)&&!freeLook){
+ if((keys&64)&&!(keys&(1|Ultimate))&&!freeLook){
   float best=1e6f;
   for(int i=0;i<nu;i++){
    const auto& u=units[i];
@@ -380,6 +479,52 @@ struct City {
   put(x,.32,z,o.w,.25,o.d,c,1);continue;
  }
  if(o.type==Tower&&detailed){
+  // The refinery replaces office floors with tanks, heat exchangers and walkways.
+  if(z<-48&&absf(x)<48){
+   put(x,.76,z,6.6,1.3,6.5,Ink,1);
+   for(int side=-1;side<=1;side+=2){
+    float cx=x+side*1.52f;
+    put(cx,h*.5f+.45f,z,2.9,h,2.9,0x8293a4,2);
+    put(cx,h+.64,z,2.36,.63,2.36,Slate,2);
+    for(int q=1;q<=h;q++){
+     put(cx,q+.18,z,3.05,.14,3.05,q%3?Slate:0xffbe61,2);
+    }
+    put(cx,h+1.55,z,.85,1.56,.85,Ink,2);
+    put(cx,h+2.36,z,1.02,.16,1.02,Red,2);
+    for(int j=-1;j<=1;j+=2){
+     put(cx,h*.5,z+2*j,.35,h,.35,0xdb7a31,2);
+     put(cx+side*.61f,h*.5,z+2*j,.21,h,.21,Slate,2);
+     put(cx,h-.12,z+j*1.52,.38,1.3,.38,0xdb7a31,2,0,1.57);
+    }
+   }
+   for(int q=0;q<h;q+=3){
+    put(x,q+1.1,z,6.65,.18,6.56,Slate);
+    for(int j=-1;j<=1;j+=2){
+     put(x,q+1.85,z+j*3.23,6.56,.08,.08,Sun);
+     for(int k=-3;k<=3;k++)put(x+k,q+1.52,z+j*3.23,.075,.82,.075,Sun);
+    }
+   }
+   continue;
+  }
+  // Curved glass towers with helical strips along the eastern avenue.
+  if(x>48&&idx%3){
+   put(x,1.71,z,6.6,3.05,6.6,idx%8,7);
+   for(int j=3;j<h;j+=3){
+    put(x,j+1.71,z,6.76,3.03,6.76,idx%16,11,idx*.71f);
+    put(x,j+.25,z,7,.22,7,Slate,2);
+    put(x,j+.43,z,6.94,.085,6.94,idx%2?Ice:0xffbe61,2);
+    for(int q=0;q<8;q++){
+     float a=q*.785398f+j*.076f;
+     put(x+3.38*sinf(a),j+1.75,z+3.38*cosf(a),.28,3.19,.25,Ink,0,a,0,-.25);
+    }
+   }
+   put(x,h+.23,z,7.08,.24,7.08,Ice,2);
+   put(x,h+.96,z,5.8,1.37,5.8,Slate,2);
+   put(x,h+1.75,z,4.87,.17,4.87,Ice,2);
+   put(x,h+3.75,z,.26,6,.26,Slate,2);
+   put(x,h+6.78,z,.42,.42,.42,Red,3);
+   continue;
+  }
   // Surface indices 7 and 8 select the storefront and upper-floor atlas.
   int skin=(idx*31+int(x*7+z*13)+2048)%8;
   const int style=(idx+int(absf(z)*.25f))%4;
@@ -669,6 +814,12 @@ struct City {
  put(feedback.shockX+sinf(ang)*radius,.39,feedback.shockZ+cosf(ang)*radius,.14*radius,.11,.21,Ice,0,ang);}}
  if(s.shield>0)for(int j=0;j<12;j++){float ang=j*.524f+s.time;
  put(s.x+sinf(ang)*1.84,.32,s.z+cosf(ang)*1.84,.6,.11,.15,Ice,1,ang);}
+ if(!detailed&&special.warning>0)for(int j=0;j<20;j++){
+  float a=j*.314159f;put(special.warningX+3*sinf(a),.28,special.warningZ+3*cosf(a),.8,.09,.18,Red,0,a);
+ }
+ if(!detailed&&special.active==1)for(int j=0;j<3;j++){
+  put(special.x+special.vx*4*j,6,special.z+special.vz*4*j,special.stage>j?.95:.14,12,special.stage>j?.95:.14,Sun,2);
+ }
  if(beam>0&&!detailed){for(int j=-1;j<=1;j+=2)mech(j*.58,1.36,range*.5,.12,.14,range,s.gun?Sun:Ice,0);
  put(s.x+range*f,1.4,s.z+range*g,1,1,1,Milk,3);}
  for(int i=0;i<nu;i++){auto&u=units[i];if(u.hp<=0)continue;
@@ -678,12 +829,29 @@ struct City {
  put(x+j*.3,.88,z,.17,.6,.23,Slate,4,0,.2*j);}
  put(x,.92,z,.59,.78,.47,i%2?Pink:Teal,4);
  put(x,1.51,z,.49,.5,.5,0xb77959,4);put(x,1.68,z,.55,.29,.54,Ink,4);continue;}
+ if(u.type==3){
+  for(int j=-1;j<=1;j+=2){
+   put(x+.62*j,y+.48,z,.43,.48,1.72,Slate,4);
+   put(x+.62*j,y+.76,z,.27,.12,1.29,Sun,1);
+   put(x+.62*j,y+.48,z+.88,.37,.31,.14,Red,2,0,1.57);
+  }
+  put(x,y+.85,z,.83,.14,.83,Sun,2);
+ }
  put(x,y,z,1.42*k,.92*k,1.27*k,Ink,4,u.a);
  put(x,y-.34*k,z,.62*k,.36*k,.62*k,Slate,2);
  put(x,y-.55*k,z,.37*k,.11*k,.37*k,Red,2);
  put(x,y+.42*k,z,1.33*k,.38*k,1.24*k,0xae3020,4,u.a);
  put(x,y+.44*k,z,.23*k,.42*k,1.27*k,Slate,4,u.a);
  if(u.type==2){
+  // The Warden carries an articulated radial rack and a suspended power core.
+  put(x,y+1.24,z,2.38,.29,2.38,Slate,2);
+  put(x,y+1.57,z,1.67,.43,1.67,Sun,2);
+  put(x,y+1.95,z,1.21,.38,1.21,Ink,2);
+  for(int q=0;q<12;q++){
+   float b=q*.523599f-s.time*.42f;
+   put(x+1.68*sinf(b),y+1.27,z+1.68*cosf(b),.56,1.38,.36,Slate,4,b,-.35f);
+   put(x+1.81*sinf(b),y+1.76,z+1.81*cosf(b),.31,.45,.28,Red,1,b,-.35f);
+  }
   for(int q=0;q<8;q++){
    float turn=q*.7854f+s.time;
    put(x+2.6*sinf(turn),y+.65,z+2.6*cosf(turn),.65,.83,1.56,Ink,4,turn,.28);
@@ -707,7 +875,12 @@ struct City {
  put(px,y-.44*k,pz,.18*k,.25*k,.18*k,Ink,2);}
  }
  for(auto&p:fx)if(p.t>0){float k=p.size*minf(1,p.t*3);
- put(p.x,p.y+(p.kind==2?.55:0),p.z,k,k,k,p.color,p.kind?3:0,p.t*4,p.t*3);}
+ if(detailed&&p.kind==0){
+   const float f=absf(p.u)*.12f;
+   put(p.x,p.y,p.z,k*(.61f+f),k*(.26f+.36f*f),k*(1.22f-f*.32f),p.color,12,p.t*4,p.t*3,p.u);
+  }else if(detailed&&p.kind==2){
+   put(p.x,p.y+.6f+.12f*sinf(s.time*4+p.x),p.z,k*.82f,k*1.63f,k*.82f,Ice,13,p.t*3,.17f);
+  }else put(p.x,p.y+(p.kind==2?.55:0),p.z,k,k,k,p.color,p.kind?3:0,p.t*4,p.t*3);}
  }
 };
 }

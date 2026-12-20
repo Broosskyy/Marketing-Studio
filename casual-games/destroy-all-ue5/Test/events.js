@@ -30,7 +30,7 @@ function batch(g,m,n){
  b.count=0;b.frustumCulled=false;b.setColorAt(0,new T.Color());effects.add(b);return b
 }
 const clouds=batch(new T.PlaneGeometry(),plumeMat,192)
-const slabs=batch(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.89}),480)
+const slabs=batch(rubble,new T.MeshStandardMaterial({roughness:.89}),480)
 const burns=batch(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:cloudTex,transparent:true,opacity:.84,depthWrite:false}),48)
 const blastRings=batch(new T.RingGeometry(.947,1,48),new T.MeshBasicMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false}),48)
 let lastBlast=0
@@ -73,7 +73,7 @@ function aftermath(){
     const h=Math.max(.31,y+(.44+j*.51)*a-9*a*a)
     tmp.position.set(x+Math.sin(q)*(1.2+t*1.66),h,z+Math.cos(q)*(1.65+t*1.1))
     tmp.rotation.set(h>.32?t*3:.07,q,h>.32?j+t*2:j*.022)
-    tmp.scale.set(1.68,.22,.94).multiplyScalar(Math.min(1,7-a))
+    tmp.scale.set(1.68,.36,.94).multiplyScalar(Math.min(1,7-a))
     place(slabs,.085,.12,.17)
    }
   }

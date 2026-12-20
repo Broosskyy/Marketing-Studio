@@ -1,5 +1,5 @@
 # DESTROY ALL · Port Azure
-Prototyp 0.5 · Einzelspieler · Zielversion Unreal Engine 5.5
+Prototyp 0.6 · Einzelspieler · Zielversion Unreal Engine 5.5
 
 ## Spielen
 Die Datei **DESTROY ALL.html** herunterladen und in einem aktuellen Browser mit WebGL 2 und WebAssembly öffnen. Alle benötigten Dateien sind eingebettet. Keine Verbindung zu einem Server erforderlich. Wenn der Browser lokale HTML-Dateien sperrt, das Verzeichnis mit `python3 -m http.server 8765 --bind 127.0.0.1` lokal bereitstellen und im Browser `http://127.0.0.1:8765/DESTROY%20ALL.html` aufrufen.
@@ -14,7 +14,8 @@ Die Datei **DESTROY ALL.html** herunterladen und in einem aktuellen Browser mit 
 | X | Automatische Drohnenabwehr ein- und ausschalten |
 | C | Browserkamera hinter dem Mech zentrieren |
 | Linksklick / F halten | Einzelschuss / Dauerfeuer in Blickrichtung des Mechs |
-| 1 / 2 | Pulskanone / Raketen ab Stufe 2 |
+| 1 / 2 / 3 | Puls, Raketen ab Stufe 2 und Prisma ab Stufe 3 |
+| R | Ausgerüstete Spezialfähigkeit bei voller Ladung aktivieren |
 | Leertaste / Q | Rammen / Druckwelle |
 | E | 12 Splitter für Reparatur und dauerhaft mehr Schaden sowie Tempo im laufenden Einsatz |
 | M | Stadtkarte und Talentverteilung im Browser |
@@ -26,6 +27,23 @@ Die Datei **DESTROY ALL.html** herunterladen und in einem aktuellen Browser mit 
 **Mobil im Browser** – AUTO ist anfangs aktiv. Links mit dem Stick laufen, rechts über die Szene wischen und mit zwei Fingern den Abstand ändern. FEUER halten und mit demselben Daumen in jede Richtung ziehen. Alternativ ein Ziel direkt antippen oder für Dauerfeuer gedrückt halten. Die Schaltfläche für den Waffenwechsel ist ab Stufe 2 verfügbar. Bei Bedarf unter Einstellungen „Leistung priorisieren“ wählen. Zum Aufwerten das Splittersymbol links antippen. Querformat bietet mehr Übersicht. Manche mobile Dateivorschauen führen kein JavaScript aus. In diesem Fall ist ein lokaler Webserver im eigenen Netz erforderlich.
 
 **Einstiegstipp** – Vom Startpunkt die roten Fässer am rechten Straßenrand treffen. Explosionen greifen auf Fahrzeuge, Fassaden und Reaktoren über. Für eine Zehnerkette gibt es einmalig 40 Schildpunkte und 60 XP. Der türkisfarbene Ring zeigt den Schild. Splitter werden im Umkreis von sieben Metern angezogen. Ein Stufenaufstieg repariert den Mech und erhöht acht Sekunden lang die Feuerrate.
+
+## Änderungen in 0.6
+**Schnellstart** – Mit R oder der violetten ORBIT-Taste die erste Salve auslösen. Für weitere Ladung gibt jedes zerstörte Objekt drei und jede besiegte Drohne acht Prozentpunkte. Eine neue Fähigkeit kann über M oder die mobile Karten- bzw. Stufentaste in der Werkstatt gewählt werden. Der Einsatz startet mit voller Ladung. Ein Wechsel während einer laufenden Fähigkeit wirkt beim nächsten Einsatz der Fähigkeit.
+
+| Spezialfähigkeit | Ab Stufe | Wirkung |
+|---|---|---|
+| Orbit | 1 | Drei zeitversetzte Einschläge in 7, 11 und 15 Metern Entfernung entlang der beim Auslösen gewählten Richtung |
+| Stasis | 2 | Fünf Sekunden Stillstand für Gegner im Umkreis von neun Metern, wiederholter Schaden im inneren Bereich und 25 Schildpunkte |
+| Schwarm | 4 | Zwei Begleitdrohnen greifen sieben Sekunden lang abwechselnd den nächsten Gegner in 16 Metern Reichweite an |
+
+Der violette Prismalaser trifft Gegner und Objekte entlang einer bis zu 23 Meter langen Linie. Jede durchquerte Hülle wird pro Schuss einmal gewertet. Mobil schaltet die Waffentaste durch die freigeschalteten Waffen. Die automatische Drohnenabwehr lässt sich mit AUTO bzw. X abschalten. Artilleriedrohnen in den Verstärkungswellen und der Wächter können Bodenangriffe markieren. Vor dem Einschlag bleiben rund 1,2 Sekunden zum Verlassen des roten Kreises. Rammen kann den Treffer abfangen.
+
+**Darstellung** – Der Browser und die APK verwenden dasselbe WebGL-Spiel. Die Hochbahn und der holografische Rochen bewegen sich über dem Zentrum. Im Westen steht ein Riesenrad, am Hafen sind Portalkräne und ein Frachter zu sehen. Diese Kulissen sind dekorativ. Die zerlegbaren Raffineriebauten im Nordwerk und die runden Türme im Osten verwenden vereinfachte Kollisionsflächen. Beleuchtung und Nebelfarbe ändern sich je nach Viertel. Leuchtende Kristalle kennzeichnen Beute, unregelmäßige Bruchstücke ersetzen die würfelförmigen Trümmer. Die Option Kamerabeben schaltet auch die Bildverzerrung von Druckwellen ab.
+
+**Technik** – Spezialfähigkeiten, Artillerie und Waffenschaden laufen in City.h. In der UE-Desktopfassung wechselt T die Fähigkeit. Zusätzliche Effekte, die Werkstatt und animierte Wahrzeichen gehören zum Web-Client. Der UE-Quellstand enthält eine vereinfachte Darstellung, wurde in dieser Umgebung ohne Unreal Engine weder gebaut noch gespielt. Die signierte Testversion liegt unter `Android/DESTROY-ALL-0.6.apk`. Der Schlüssel stimmt mit 0.5 überein.
+
+**Prüfungen** – Die C++-Tests decken Durchschüsse, Ladung, Freischaltungen, alle drei Spezialfähigkeiten und das Ausweichen vor Artillerie ab. Der WebGL-Test übt die mobilen Waffen- und Fähigkeitswechsel sowie die Tastatursteuerung. `Test/gallery.py` setzt für die zusätzlichen Aufnahmen definierte Kamerastandorte in den fünf Vierteln. Dabei werden Position und Blickwinkel vorgegeben. Die Kampfbilder aus `Test/browser_check.py` entstehen durch Spielereingaben.
 
 ## Änderungen in 0.5
 Im Browser und in der Android-Testfassung schaut die Kamera leicht über die rechte Schulter. Das Fadenkreuz bleibt oberhalb des Helms. Türkis zeigt ein mögliches Ziel, ein kleines orangefarbenes Signal weist auf ein vorgelagertes Hindernis hin und ein helles X bestätigt den Treffer. Ein gestrichelter Kreis markiert das AUTO-Ziel. Manuelles Feuer unterbricht AUTO kurzzeitig. Zieltempo, vergrößerte Trefferfläche und AUTO werden bei verfügbarem lokalem Speicher gespeichert.

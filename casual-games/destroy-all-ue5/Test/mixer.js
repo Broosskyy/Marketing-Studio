@@ -73,7 +73,10 @@ function explosion(pan,size){
 function soundEvents(before){
  const [shots,level,parts,dash,pulse,health,kills,shield,damage]=before
  if(shots!==combat[4]){
-  if(S[12]){voice('noise',1400,3200,.39,.39);voice('triangle',240,45,.28,.45)}
+  if(S[12]===2){
+   for(const pan of [-.6,.6])voice('sawtooth',230+pan*15,1140,.25,.085,0,pan)
+   voice('sine',710,82,.31,.34)
+  }else if(S[12]){voice('noise',1400,3200,.39,.39);voice('triangle',240,45,.28,.45)}
   else{voice('sawtooth',890,117,.115,.115);voice('sine',1330,235,.154,.28);voice('noise',5500,700,.091,.14)}
  }
  if(S[10]>dash){voice('noise',330,5000,.46,.54);voice('sine',120,375,.29,.26)}

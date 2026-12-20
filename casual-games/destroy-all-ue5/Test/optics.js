@@ -4,11 +4,16 @@ const beauty=new T.WebGLRenderTarget(1,1,{type:hdr?T.HalfFloatType:T.UnsignedByt
 beauty.texture.generateMipmaps=true
 const post=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const grading=new T.ShaderMaterial({
- uniforms:{beauty:{value:beauty.texture}},
+ uniforms:{beauty:{value:beauty.texture},ripple:{value:new T.Vector4()},ratio:{value:1}},
  vertexShader:'varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}',
- fragmentShader:`varying vec2 p;uniform sampler2D beauty;
+ fragmentShader:`varying vec2 p;uniform sampler2D beauty;uniform vec4 ripple;uniform float ratio;
  void main(){
- vec3 c=texture2D(beauty,p).rgb;
+ vec2 delta=p-ripple.xy;
+ float ring=length(delta*vec2(ratio,1.))-ripple.z;
+ float distortion=(1.-smoothstep(.0,.053,abs(ring)))*ripple.w;
+ vec2 coords=p-normalize(delta+.00001)*distortion;
+ vec3 c=texture2D(beauty,coords).rgb;
+ c+=vec3(.21,.56,.81)*distortion*4.;
  vec3 local=textureLod(beauty,p,2.).rgb;
  vec3 bloom=textureLod(beauty,p,4.).rgb;
  vec3 air=textureLod(beauty,p,6.).rgb;

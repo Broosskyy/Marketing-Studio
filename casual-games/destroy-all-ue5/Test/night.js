@@ -52,6 +52,9 @@ function collectLighting(l,i){
    lightAt(pools[l],x,.23,z,10,10,.64,.008,.02)
    lightAt(halos[l],x,6.65,z,5,1,1,.045,.02)
   }
+ }else if(I[i+10]===13){
+  lightAt(halos[2],x,y,z,1.43,1,.028,.47,.86)
+  lightAt(pools[2],x,.06,z,1.66,1.66,.018,.13,.28)
  }else if(c===0x0b121e){
   const f=Math.cos(F[i+6])
   lightAt(contacts,x,.045,z,3.8,7.3,1,1,1)
@@ -101,7 +104,8 @@ function updateNight(time){
   const a=Math.min(1,core.flash()*22)
   for(const arm of limbs){
    arm.gun.localToWorld(vent.set(0,0,1.41))
-   lightAt(halos[2],vent.x,vent.y,vent.z,2.4,1,.18*a,1.4*a,2*a)
+   const type=S[12]
+   lightAt(halos[2],vent.x,vent.y,vent.z,2.4,1,(type?1.5:.18)*a,(type===2?.1:type?.45:1.4)*a,(type===1?.06:2)*a)
   }
  }
  for(let i=core.blastCount()-1;i>=Math.max(0,core.blastCount()-20);i--){

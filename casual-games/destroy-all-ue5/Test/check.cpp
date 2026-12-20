@@ -63,6 +63,37 @@ int main(){
   c.buildings(true);assert(c.n>0&&c.n<40000);
   c.buildings();assert(c.n>0&&c.n<40000);
  }
+ // Skills must be gated and the flight path of the orbital salvo must
+ // stay fixed if the user turns or changes the loadout during a cast.
+ c.init();c.count=c.nu=c.carCount=0;
+ assert(!c.equip(1)&&!c.equip(2)&&!c.equip(3));
+ c.add(DA::Drum,0,-15,1,1,1.5,10,DA::Red);
+ c.step(.01,0,0,0,-1,c.Ultimate);
+ assert(c.special.active==1&&c.special.charge==0&&s.broken==0);
+ s.level=2;assert(c.equip(1));
+ for(int i=0;i<66;i++)c.step(1.f/60,0,0,1,0,c.Ultimate);
+ assert(c.special.stage==3&&s.broken==1&&c.special.charge==3);
+ c.init();c.count=c.nu=c.carCount=0;
+ c.add(DA::Tower,0,-5,2,2,3,80,DA::Ink);
+ c.add(DA::Tower,0,-11,2,2,3,80,DA::Ink);
+ c.add(DA::Tower,4,-11,2,2,3,80,DA::Ink);
+ c.step(.01,0,0,0,-1,c.Prism);assert(s.gun==0);
+ s.level=3;c.step(.01,0,0,0,-1,c.Prism|1);
+ assert(s.gun==2&&c.obj[0].hp==42&&c.obj[1].hp==42&&c.obj[2].hp==80);
+ c.init();c.count=c.nu=c.carCount=0;
+ s.level=2;assert(c.equip(1));c.unit(1,0,-7);
+ c.step(.01,0,0,0,-1,c.Ultimate);
+ assert(s.shield==25&&c.units[0].z==-7);
+ c.init();c.count=c.nu=c.carCount=0;
+ s.level=4;assert(c.equip(2));c.unit(1,0,-8);
+ for(int i=0;i<25;i++)c.step(1.f/60,0,0,1,0,c.Ultimate);
+ assert(s.kills==1&&c.special.charge==8);
+ for(int dodge=0;dodge<2;dodge++){
+  c.init();c.count=c.nu=c.carCount=0;c.unit(3,0,-10);c.units[0].t=0;
+  c.step(.01,0,0,0,-1,0);assert(c.special.warning>1);
+  for(int i=0;i<74;i++)c.step(1.f/60,dodge,0,1,0,0);
+  assert(s.hp==(dodge?100:82));
+ }
  c.init();s.points=16;
  for(int i=0;i<3;i++){
   for(int j=0;j<5;j++)assert(c.spend(i));

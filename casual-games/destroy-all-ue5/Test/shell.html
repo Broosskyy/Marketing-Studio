@@ -84,11 +84,28 @@ body,canvas,#pad{touch-action:none}
 .touch #cross:before{filter:drop-shadow(0 0 1px #000)}
 .touch #pad button:hover{transform:none}
 .touch #pad #breakBtn:hover{transform:translateX(50%)}
+#pad #ultBtn{right:calc(5% + 146px);bottom:calc(6% + 39px);width:64px;height:64px;background:radial-gradient(#120e2d 62%,transparent 64%),conic-gradient(#db86ff var(--charge),#313246 0);color:#e6bcff;font-size:10px}
+#pad #ultBtn.ready,#tools div:nth-child(4).on{background:linear-gradient(135deg,#601ebe,#b147ef);border:2px solid #ffcaff;color:white;box-shadow:0 0 17px #9f4cff88}
+#tools div{padding:10px clamp(4px,.75vw,14px)}
+#loadout{display:flex;gap:4px;margin-top:12px}
+#work #loadout button{width:auto;flex:1;padding:9px 5px;text-align:center;font:800 clamp(9px,1vw,14px) Arial;clip-path:none}
+#work #loadout button.chosen{background:#a63dfa;color:white}
+#work #description{margin:4px 0 8px;line-height:1.2}
+@media(max-height:500px){
+.touch #work button{padding:6px 12px;margin:2px 0}
+.touch #work h2{margin:3px 0}
+.touch #work #loadout{margin-top:5px}
+.touch #work button span{line-height:1.1}
+}
+@media(max-width:500px){
+#pad #ultBtn{right:calc(5% + 141px);bottom:calc(6% + 93px);width:56px;height:56px}
+.touch #menu:has(#work){justify-content:safe center;padding:8px 0}
+}
 </style>
 <canvas></canvas><div id=hud hidden><canvas id=scope width=240 height=240></canvas><div id=life class=panel></div><div id=job class=panel></div><div id=tools></div><div id=stats></div><div id=note></div><div id=pin></div><div id=cross></div><div hidden id=hitMark></div><div id=pad>
 <div id=stick><div id=nub></div></div>
 <button id=workBtn data-key=work>KARTE</button><button id=breakBtn data-key=p>| |</button>
-<button id=autoBtn data-key=assist>AUTO</button><button id=shoot data-key=KeyF>FEUER</button>
+<button id=ultBtn data-key=KeyR>ORBIT</button><button id=autoBtn data-key=assist>AUTO</button><button id=shoot data-key=KeyF>FEUER</button>
 <button style="right:calc(5% + 82px);bottom:7%" data-key=Space id=dashBtn>RAMME</button>
 <button style="right:6%;bottom:calc(6% + 84px)" data-key=KeyQ id=pulseBtn>IMPULS</button>
 <button style="right:calc(5% + 72px);bottom:calc(6% + 73px)" data-key=weapon id=weaponBtn>WAFFE</button>

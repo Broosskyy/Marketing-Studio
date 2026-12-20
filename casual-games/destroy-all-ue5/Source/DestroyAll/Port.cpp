@@ -192,7 +192,7 @@ void APortHUD::DrawHUD()
  FVector2D TouchPoint[10];
  const FVector2D Pad(77*Unit,Height-80*Unit);
  const FVector2D Controls[]={{Width-61*Unit,Height-65*Unit},{Width-143*Unit,Height-62*Unit},
-  {Width-59*Unit,Height-147*Unit},{Width-134*Unit,Height-137*Unit},{63*Unit,Height-173*Unit},{Width*.5f,32*Unit}};
+  {Width-59*Unit,Height-147*Unit},{Width-134*Unit,Height-137*Unit},{63*Unit,Height-173*Unit},{Width*.5f,32*Unit},{Width-223*Unit,Height-62*Unit}};
  if(PLATFORM_ANDROID||PLATFORM_IOS)
  {
   for(int32 I=0;I<10;I++){
@@ -209,10 +209,11 @@ void APortHUD::DrawHUD()
      else TouchMenu=true;
     }else{
      Role=FVector2D::Distance(TouchPoint[I],Pad)<75*Unit?1:2;
-     for(int32 B=0;B<6;B++)if(FVector2D::Distance(TouchPoint[I],Controls[B])<36*Unit)Role=B+3;
+     for(int32 B=0;B<7;B++)if(FVector2D::Distance(TouchPoint[I],Controls[B])<36*Unit)Role=B+3;
      if(Role==8)TouchPause=true;
      if(Role==7)TouchKeys|=32;
-     if(Role==6)TouchKeys|=S.gun?16:8;
+     if(Role==6)TouchKeys|=S.gun==1&&S.level>=3?DA::City::Prism:S.gun?16:8;
+     if(Role==9)TouchKeys|=DA::City::Ultimate;
     }
    }
    if(Role==1){
@@ -263,6 +264,9 @@ void APortHUD::DrawHUD()
   Zoom=FMath::Clamp(Zoom+.12f*(int(Tap(EKeys::MouseScrollDown))-int(Tap(EKeys::MouseScrollUp))),5.f/11,24.f/11);
   C.camera(GetWorld()->GetDeltaSeconds(),MouseX*.005f+LookYaw,-MouseY*.004f+LookPitch,11*Zoom);
   int Keys=int(Click||Down(EKeys::F))+2*Down(EKeys::SpaceBar)+4*Down(EKeys::Q)+8*Down(EKeys::Two)+16*Down(EKeys::One)+32*int(Tap(EKeys::E));
+  if(Tap(EKeys::R))Keys|=DA::City::Ultimate;
+  if(Tap(EKeys::Three))Keys|=DA::City::Prism;
+  if(Tap(EKeys::T))C.equip((int(C.special.slot)+1)%(S.level>=4?3:S.level>=2?2:1));
   if(Tap(EKeys::Z))C.spend(0);
   if(Tap(EKeys::H))C.spend(1);
   if(Tap(EKeys::J))C.spend(2);
@@ -280,7 +284,7 @@ void APortHUD::DrawHUD()
   for(float Dt=FMath::Min(.1f,GetWorld()->GetDeltaSeconds());Dt>0;Dt-=1.f/60)
   {
    C.control(FMath::Min(Dt,1.f/60),StickSide+Down(EKeys::D)-Down(EKeys::A),StickForward+(Left&&Right?1:Down(EKeys::W))-Down(EKeys::S),Keys,Left,Right||Look>=0);
-   Keys&=~32;
+   Keys&=~(32|DA::City::Ultimate);
    Sound=FMath::Max(Sound,int(S.sound));
   }
   PlayEffect(Sound);
@@ -312,8 +316,8 @@ void APortHUD::DrawHUD()
   Label(FString::Printf(TEXT("Ziele %.0f/6"),S.cores),W-115*Unit,12*Unit,.68f*Unit,White);
   DrawRect(Dark,Pad.X-50*Unit,Pad.Y-50*Unit,100*Unit,100*Unit);
   DrawRect(Gold,Pad.X+(FMath::Clamp(StickSide,-1.f,1.f)*36-12)*Unit,Pad.Y-(FMath::Clamp(StickForward,-1.f,1.f)*36+12)*Unit,24*Unit,24*Unit);
-  const FString Titles[]={TEXT("Feuer"),TEXT("Dash"),TEXT("Impuls"),TEXT("Waffe"),FString::Printf(TEXT("+ %.0f"),S.parts),TEXT(" II")};
-  for(int32 I=0;I<6;I++){
+  const FString Titles[]={TEXT("Feuer"),TEXT("Dash"),TEXT("Impuls"),TEXT("Waffe"),FString::Printf(TEXT("+ %.0f"),S.parts),TEXT(" II"),FString::Printf(TEXT("%.0f%%"),C.special.charge)};
+  for(int32 I=0;I<7;I++){
    auto B=Controls[I];
    DrawRect(I==0?Gold:Dark,B.X-30*Unit,B.Y-27*Unit,60*Unit,54*Unit);
    Label(Titles[I],B.X-24*Unit,B.Y-8*Unit,.58f*Unit,I==0?Dark:White);
@@ -351,8 +355,9 @@ void APortHUD::DrawHUD()
  DrawRect(Dark,W-303,24,280,83);
  Label(FString::Printf(TEXT("REAKTOREN   %.0f / 6"),S.cores),W-283,33,1,Gold);
  Label(FString::Printf(TEXT("Welle %.0fs   Kette x%.0f"),S.wave,S.combo),W-283,67,.85,White);
+ Label(FString::Printf(TEXT("R   %s %.0f%%    T   Wechsel    3   Prisma ab LV 3"),C.special.slot==2?TEXT("Schwarm"):C.special.slot==1?TEXT("Stasis"):TEXT("Orbit"),C.special.charge),38,H-107,.82,Gold);
  DrawRect(Dark,24,H-72,660,54);
- Label(FString::Printf(TEXT("%s    Q %.1fs    RAMMEN %.1fs    MOD %.0f    %s"),S.gun?TEXT("RAKETE"):TEXT("PULS"),FMath::Max(0.f,S.pulse),FMath::Max(0.f,S.dash),S.upgrade,S.level<2?TEXT("Rakete ab LV 2"):TEXT("2 Rakete")),40,H-59,.92,White);
+ Label(FString::Printf(TEXT("%s    Q %.1fs    RAMMEN %.1fs    MOD %.0f    %s"),S.gun==2?TEXT("PRISMA"):S.gun?TEXT("RAKETE"):TEXT("PULS"),FMath::Max(0.f,S.pulse),FMath::Max(0.f,S.dash),S.upgrade,S.level<2?TEXT("Rakete ab LV 2"):TEXT("2 Rakete")),40,H-59,.92,White);
  FVector P=Project(FVector(-S.targetZ*100,S.targetX*100,660));
  Label(FString::Printf(TEXT("%s %.0fm"),S.boss?TEXT("BOSS"):TEXT("ZIEL"),DA::len(S.targetX-S.x,S.targetZ-S.z)),FMath::Clamp(float(P.X),15.f,W-115),FMath::Clamp(float(P.Y),128.f,H-112),1,Gold);
 }

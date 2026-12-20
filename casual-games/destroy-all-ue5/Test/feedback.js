@@ -1,5 +1,6 @@
 const combat=new Float32Array(core.memory.buffer,core.feedback(),11)
 let assist=mobile,heldAt=0,stop=0,pull=0,comboText='',comboUntil=0,previousShot=0
+let offset=0,aimTime=-1
 let cameraX=0,cameraZ=0,lastX=0,lastZ=0,oldCombo=0,oldCores=0,oldLevel=1,heading=0
 const effects=new T.Group();scene.add(effects)
 const glow=new T.ShaderMaterial({
@@ -16,11 +17,16 @@ const glow=new T.ShaderMaterial({
  }`,
  fragmentShader:`varying vec2 tex;uniform float hot,fade,clock;
  void main(){
- float r=abs(tex.x-.5)*2.;
- float stripe=pow(.5+.5*cos(tex.y*47.-clock*105.),6.);
- float profile=exp(-r*4.)+.7*exp(-r*16.);
- vec3 edge=mix(vec3(.015,.42,1.),vec3(1.,.16,.01),hot);
- gl_FragColor=vec4(edge+vec3(.85)*exp(-r*15.),fade*profile*(1.+stripe*.5));
+ float x=2.*tex.x-1.,t=tex.y;
+ float phase=t*39.-clock*58.;
+ float wave=sin(phase)*.36*(.4+.6*sin(3.14159*t));
+ float r=abs(x);
+ float core=exp(-r*20.);
+ float helix=exp(-abs(x-wave)*52.)+exp(-abs(x+wave)*52.);
+ float dash=pow(.5+.5*cos(t*62.-clock*135.),7.);
+ vec3 edge=hot>1.5?vec3(.69,.018,1.3):hot>.5?vec3(1.,.21,.008):vec3(.014,.54,1.1);
+ vec3 light=edge*(exp(-r*4.)*(.96+dash)+helix*(.65+.55*dash))+vec3(2.4)*core;
+ gl_FragColor=vec4(light,fade);
  }`
 })
 const impact=new T.PointLight(0xff8234,0,9,1.8)
@@ -50,6 +56,7 @@ function scatter(x,y,z,amount){
  if(sparks.length>192)sparks.splice(0,sparks.length-192)
 }
 function resetFX(){
+ offset=0;aimTime=-1
  cameraX=cameraZ=lastX=lastZ=stop=pull=previousShot=oldCombo=oldCores=comboUntil=heading=0
  oldLevel=1;sparks.length=0;impact.intensity=0;barrelLight.intensity=0
 }
@@ -65,7 +72,7 @@ function updateFX(dt){
  if(shot!==previousShot){
   previousShot=shot
   barrelLight.position.set(x+Math.sin(core.heading())*1.6,1.65,z+Math.cos(core.heading())*1.6)
-  barrelLight.color.setHex(gun?0xff691c:0x45eaff);barrelLight.intensity=gun?14:6
+  barrelLight.color.setHex(gun===2?0xa73aff:gun?0xff691c:0x45eaff);barrelLight.intensity=gun?14:6
   if(tSince<.105){
    scatter(tx,sightLine[4],tz,gun?42:12)
    impact.position.set(tx,sightLine[4],tz);impact.intensity=gun?36:9
@@ -86,9 +93,13 @@ function updateFX(dt){
  tracer.count=0
  if(core.flash()>0){
   const to=new T.Vector3(tx,sightLine[4],tz)
+  if(gun===2){
+   const dx=tx-x,dz=tz-z
+   to.sub(new T.Vector3(x,1.73,z)).multiplyScalar(23/Math.max(.1,Math.hypot(dx,dz))).add(new T.Vector3(x,1.73,z))
+  }
   for(const arm of limbs){
    const src=arm.gun.localToWorld(new T.Vector3(0,0,1.37))
-   streak(src,to,gun?.36:.19)
+   streak(src,to,gun===2?.86:gun?.52:.35)
   }
   glow.uniforms.hot.value=gun;glow.uniforms.fade.value=Math.min(1,core.flash()*21);glow.uniforms.clock.value=t
   tracer.instanceMatrix.needsUpdate=true
@@ -121,8 +132,12 @@ function follow(dt,now){
  cameraZ=z+T.MathUtils.clamp(cameraZ-z,-.66,.66)
  const speed=Math.hypot(dx,dz)/Math.max(.001,dt)
  pull+=(Math.min(1,speed/17)-pull)*(1-Math.exp(-dt*6))
- camera.position.set(cameraX+view[3]+Math.sin(t*84)*kick*.39,view[4]+kick*.28*Math.cos(t*92),cameraZ+view[5])
- camera.lookAt(x,view[6],z)
+ if(core.flash()>0||S[12]===2)aimTime=S[9]+.72
+ const shoulder=S[9]<aimTime?Math.min(view[2]*camera.aspect*.22,2.52):0
+ offset+=(shoulder-offset)*(1-Math.exp(-dt*(shoulder?14:4)))
+ const sx=offset*Math.cos(view[0]),sz=offset*Math.sin(view[0])
+ camera.position.set(cameraX+sx+view[3]+Math.sin(t*84)*kick*.39,view[4]+kick*.28*Math.cos(t*92),cameraZ+sz+view[5])
+ camera.lookAt(x+sx*.56,view[6],z+sz*.56)
  const targetFov=(W<H?61:51)+pull*6+(shake&&S[11]>6.8?(S[11]-6.8)*16:0)
  camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*11)
 }
@@ -152,10 +167,10 @@ function drawRadar(){
   let factor=Math.min(4,103/Math.max(.01,d))
   c.save();c.translate((cs*dx+sn*dz)*factor,(cs*dz-sn*dx)*factor)
   if(type===3){c.rotate(.7854);c.lineWidth=3;c.strokeStyle='#ffcb26';c.strokeRect(-7,-7,14,14)}
-  else disk(type===2?10:5,'#ff5538','#ff9273')
+  else disk(type===2?10:5,type===4?'#ffc42f':'#ff5538','#ff9273')
   c.restore()
  }
- for(let i=0;i<core.enemyCount()*6;i+=6)if(kinds[i+5]&&units[i+2]>0)mark(units[i],units[i+1],kinds[i+5])
+ for(let i=0;i<core.enemyCount()*6;i+=6)if(kinds[i+5]&&units[i+2]>0)mark(units[i],units[i+1],kinds[i+5]===3?4:kinds[i+5])
  mark(S[16],S[17],3)
  c.rotate(Math.PI-core.heading()-a)
  c.fillStyle='#fff';c.beginPath();c.moveTo(0,-15);c.lineTo(11,10);c.lineTo(0,6);c.lineTo(-11,10);c.fill()

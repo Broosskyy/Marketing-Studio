@@ -40,3 +40,6 @@ extern "C" void* sight(){return &city.sight;}
 extern "C" void point(float x,float y,float z,float dx,float dy,float dz,float tolerance){
  city.point({x,y,z,dx,dy,dz},tolerance);
 }
+extern "C" void* special(){return &city.special;}
+extern "C" void* arcs(){return city.arcs;}
+extern "C" int equip(int slot){return city.equip(slot);}
