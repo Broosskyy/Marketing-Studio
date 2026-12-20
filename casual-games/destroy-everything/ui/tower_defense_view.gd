@@ -53,6 +53,7 @@ var clock := 0.0
 var place_retries := 0
 var low_warned := false
 var hud_danger := false
+var coin_tween: Tween
 
 var title_label: Label
 var hud_label: Label
@@ -684,14 +685,28 @@ func report(reward: Dictionary, progress: Dictionary, message: String = "") -> v
 		lines.append(say("Reached wave %d","Welle %d erreicht") % run.wave+(say(" • NEW RECORD"," • NEUER REKORD") if bool(reward.get("endless_record",false)) else ""))
 	else:
 		lines.append(say("Waves %d/%d • Lives %d","Wellen %d/%d • Leben %d") % [run.waves_cleared(),Rules.WAVES,run.lives])
-	lines.append("+%d %s%s" % [int(reward.get("coins",0)),say("coins","Münzen"),("  +%d XP" % int(reward.get("xp",0))) if int(reward.get("xp",0))>0 else ""])
+	var coin_index := lines.size()
+	var coins := int(reward.get("coins",0))
+	var xp_text := ("  +%d XP" % int(reward.get("xp",0))) if int(reward.get("xp",0))>0 else ""
+	lines.append("+%d %s%s" % [coins,say("coins","Münzen"),xp_text])
 	if int(reward.get("opened",-1))>=0:
 		lines.append(say("New map: %s","Neue Karte: %s") % map_name(int(reward.opened)))
 	if won and int(reward.get("stars",0))<3:
 		lines.append(say("3 stars: lose at most 2 lives.","3 Sterne: höchstens 2 Leben verlieren."))
 	if message!="":
 		lines.append(message)
+	if coin_tween!=null and coin_tween.is_valid():
+		coin_tween.kill()
 	result_text.text = "\n".join(lines)
+	if not reduced and coins>0:
+		# Coins count up while the stars land; the final text is the same as without the animation.
+		coin_tween = create_tween()
+		coin_tween.tween_method(func(v: float) -> void:
+			lines[coin_index] = "+%d %s%s" % [int(round(v)),say("coins","Münzen"),xp_text]
+			result_text.text = "\n".join(lines), 0.0, float(coins), 0.9).set_delay(0.2)
+	if won and not reduced:
+		for k in range(int(reward.get("stars",0))):
+			get_tree().create_timer(0.38+0.22*float(k)).timeout.connect(_sound.bind("reward",0.0))
 	var next_map := map_pick+1
 	next_button.visible = won and not run.endless and next_map<Rules.MAPS.size() and next_map<int(state.open)
 	next_button.text = say("NEXT MAP: %s »","NÄCHSTE KARTE: %s »") % map_name(next_map) if next_map<Rules.MAPS.size() else ""
@@ -825,7 +840,10 @@ func _draw_field() -> void:
 		for k in range(4):
 			var inset := edge*float(k)/4.0
 			field.draw_rect(Rect2(Vector2.ONE*inset,area-Vector2.ONE*inset*2.0),Color(1.0,0.12,0.08,beat*0.22*(1.0-float(k)/4.0)),false,edge/4.0)
-	if banner_time>0.0:
+	if result_panel.visible:
+		# Dim the board so the result reads first.
+		field.draw_rect(Rect2(Vector2.ZERO,area),Color(0.02,0.04,0.08,0.6))
+	if banner_time>0.0 and not result_panel.visible:
 		var font := ThemeDB.fallback_font
 		var alpha := clampf(banner_time/0.4,0.0,1.0)
 		var font_size := int(clampf(area.x/14.0,22.0,40.0))

@@ -564,3 +564,9 @@ Beim automatischen Durchspielen gefunden:
 - Endlos-Modus: Beim Überbieten des eigenen Rekords erscheint das Banner „NEUER REKORD • WELLE n“.
 - Leistung gemessen: im Schnitt 0,14 ms pro Rechenschritt, auch bei 86 Gegnern gleichzeitig (Endlos ab Welle 24, alle Türme auf Max).
 - 1276 Tests grün (3 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund.
+
+## Paket 74 – Ergebnisfenster Tower Defense, Prüfungen für alle sechs Arenen
+- Tower-Defense-Ergebnis: Das Spielfeld wird abgedunkelt, Wellen-Banner bleiben aus. Münzen zählen hoch (nicht bei reduzierten Effekten), ein Ton pro gelandetem Stern. Ein neues Ergebnis stoppt ein laufendes Hochzählen.
+- Der Test „Start nie neben einer Gefahrenzone“ und der Balance-Bot decken jetzt alle 6 Arenen ab (vorher 5, ohne Neon-Stadt).
+- Balance-Bot über alle Arenen: Die Neon-Stadt liegt in jeder Schwierigkeit im Band der anderen Arenen (normal 100 %, Experte 95–100 %, Gefahr 1: 54–62 %, Gefahr 2: 45 %). Keine Anpassung nötig.
+- 1278 Tests grün (2 neu); UI-Soak 16 Modi ohne Probleme; Layout- und Sprachprüfung in 4 Größen × 3 Sprachläufen ohne Befund.

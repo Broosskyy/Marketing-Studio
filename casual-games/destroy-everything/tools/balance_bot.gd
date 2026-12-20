@@ -110,7 +110,7 @@ func regions() -> void:
 	for cfg in [[false,0],[true,0],[true,1],[true,2]]:
 		for skill in [0.7,0.95]:
 			var line := "expert=%s danger=%d skill=%.2f |" % [cfg[0],cfg[1],skill]
-			for region in range(5):
+			for region in range(6):
 				var w := 0; var hpw := 0.0; var rv := 0
 				var N := 24
 				for s in range(N):

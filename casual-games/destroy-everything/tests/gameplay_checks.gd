@@ -2456,6 +2456,19 @@ func _run() -> void:
 	tdv.run.lives = pol_lives
 	tdv.run.money = pol_money
 	tdv.state.endless[tdv.run.map_index] = pol_record
+	# Result: board dimmed behind the card, final coin text right away when effects are reduced.
+	var pol_reduced: bool = tdv.reduced
+	tdv.reduced = true
+	tdv.report({"coins":1234,"xp":0,"stars":0},game.data.get("tower_defense",{}))
+	check(tdv.result_panel.visible and tdv.result_text.text.contains("+1234"), "Tower defense result shows the coins (no count-up with reduced effects)")
+	tdv.reduced = false
+	tdv.report({"coins":900,"xp":0,"stars":0},game.data.get("tower_defense",{}))
+	var pol_tween_ok: bool = tdv.coin_tween!=null and tdv.coin_tween.is_valid()
+	tdv.report({"coins":50,"xp":0,"stars":0},game.data.get("tower_defense",{}))
+	tdv.coin_tween.custom_step(5.0)
+	check(pol_tween_ok and tdv.result_text.text.contains("+50 ") and not tdv.result_text.text.contains("+900"), "Coins count up to the final amount; a new result replaces a running count")
+	tdv.reduced = pol_reduced
+	tdv.result_panel.hide()
 	var ctd_coins_before: int = int(game.data.coins)
 	tdv._leave()
 	check(not tdv.visible and not tdv.run.running and int(game.data.coins)>=ctd_coins_before and game.menu_layer.visible, "Leaving mid-round settles safely and returns to the menu")
@@ -2471,7 +2484,7 @@ func _run() -> void:
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
 	var spawn_safe := true
 	var spawn_probe = load("res://core/world_eater.gd").new()
-	for region_probe in range(5):
+	for region_probe in range(6):
 		spawn_probe.start(4700+region_probe,region_probe)
 		for vent_at in spawn_probe.vent_centers:
 			if spawn_probe.pos.distance_to(vent_at)<spawn_probe.VENT_RADIUS+spawn_probe.radius+60.0:
