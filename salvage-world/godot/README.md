@@ -1,6 +1,8 @@
 # SALVAGE WORLD
 **Explore. Salvage. Rebuild.**
 
+> Auf diesem Branch liegt der Visual Overhaul **Gezeitenmark**. Einstieg, Touch-Bedienung sowie Web- und Android-Build sind im [Gezeitenmark-Bericht](../benchmarks/godot/gezeitenmark/README.md) dokumentiert. Die Windows-Exportanleitung unten stammt aus dem Delta-Prototyp und gilt für den archivierten Stand `d52a47f`.
+
 Einzelspieler-Prototyp für den Enginevergleich. Godot 4.8 stable mit Forward+ und Jolt. Diese Fassung liegt innerhalb von Marketing-Studio unter `salvage-world/godot`. Alle Werkzeuge werden aus diesem Verzeichnis gestartet. Benchmark-Protokolle und Screenshots liegen in `../benchmarks/godot`.
 
 ## Erste Expedition
