@@ -4,8 +4,8 @@ const U=Vector3.UP
 const B=Vector3.BACK
 const R=Vector3.RIGHT
 const BLACK=Color("202234")
-const SHELL=Color("506476")
-const LIGHT=Color("ff492d")
+const SHELL=Color("8d6a64")
+const LIGHT=Color("dcac85")
 var ranged=false
 var hp=65
 var home
@@ -43,7 +43,7 @@ func create(parent,pos,gun,index):
 	k.beam(-B*.65,-B*.66,.13,Color("ffdc86"))
 	for d in [-1,1]:
 		var p=R*.54*d
-		k.oval(p,Vector3(.21,.32,.49),LIGHT if gun else Color("f6a82a"))
+		k.oval(p,Vector3(.21,.32,.49),LIGHT if gun else Color("a87563"))
 		if gun:
 			k.beam(p-U*.3,p-U*.12,.152,BLACK,.18)
 			k.beam(p-U*.42,p-U*.31,.11,LIGHT,.15)

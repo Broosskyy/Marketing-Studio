@@ -3,13 +3,13 @@ const Kit=preload("../world/kit.gd")
 const U=Vector3.UP
 const R=Vector3.RIGHT
 const B=Vector3.BACK
-const DARK=Color("142235")
-const NAVY=Color("31475b")
-const GOLD=Color("ffb01f")
-const SUN=Color("ffdc60")
-const RED=Color("e73a22")
-const BLUE=Color("26dcd5")
-const IVORY=Color("fff0cb")
+const DARK=Color("403340")
+const NAVY=Color("70647e")
+const GOLD=Color("64867a")
+const SUN=Color("dcb582")
+const RED=Color("ad6258")
+const BLUE=Color("e6c997")
+const IVORY=Color("f1dbb9")
 var chest
 var head
 var arms=[]
@@ -22,10 +22,13 @@ var gait=0.0
 var recoil=0.0
 var swing=0.0
 var air=0.0
+var reach=0.0
+var landing=0.0
+var was_grounded=true
 
 func _ready():
 	var k=Kit.new()
-	k.lathe(Vector3.ZERO,[[.21,-.105,.145,0],[.236,-.02,.16,0],[.17,.16,.128,0],[.235,.413,.151,-.016],[.249,.493,.122,0],[.107,.557,.098,0]],GOLD)
+	k.lathe(Vector3.ZERO,[[.21,-.105,.145,0],[.236,-.02,.16,0],[.17,.16,.128,0],[.235,.413,.151,-.016],[.249,.493,.122,0],[.107,.557,.098,0]],GOLD,16,true)
 	k.beam(U*.002,U*.086,.206,DARK,.196,12)
 	k.box(Vector3(0,.044,-.19),Vector3(.102,.067,.025),IVORY)
 	for d in [-1,1]:
@@ -35,42 +38,53 @@ func _ready():
 		k.box(Vector3(d*.217,.075,.03),Vector3(.102,.033,.198),DARK)
 	k.beam(U*.51,U*.585,.2,RED,.226,16)
 	k.beam(U*.58,U*.634,.233,RED,.176,16)
-	# Roll top pack, webbing, hard shell, triangular rescue insignia, radio
-	k.lathe(B*.185,[[.132,.081,.094,0],[.19,.144,.146,0],[.19,.411,.146,0],[.15,.502,.123,0]],DARK,10)
-	k.box(Vector3(0,.269,.32),Vector3(.302,.295,.042),Color("18777c"))
-	k.box(Vector3(0,.326,.35),Vector3(.283,.11,.025),NAVY)
-	for d in [-1,1]:
-		k.box(Vector3(.124*d,.29,.368),Vector3(.027,.32,.022),DARK)
-		k.box(Vector3(.124*d,.256,.387),Vector3(.039,.042,.014),IVORY)
-		k.beam(Vector3(.184*d,.15,.198),Vector3(.184*d,.34,.198),.05,NAVY)
-		k.beam(Vector3(.184*d,.28,.198),Vector3(.184*d,.32,.198),.052,BLUE)
-		k.box(Vector3(d*.033,.295,.378),Vector3(.026,.119,.012),IVORY,B*d*.61)
-	k.box(Vector3(0,.235,.378),Vector3(.129,.023,.013),IVORY)
-	k.beam(Vector3(-.2,.46,.256),Vector3(.2,.46,.256),.074,RED,.074,12)
-	for d in [-1,1]: k.beam(Vector3(.114*d,.46,.256),Vector3(.144*d,.46,.256),.078,DARK)
-	k.beam(Vector3(.18,.31,.217),Vector3(.22,.766,.244),.01,DARK,.006)
+	# Waxed canvas bedroll, leather satchel and brass compass.
+	k.sculpt(Vector3(0,.29,.238),Vector3(.191,.21,.128),Color("8f6853"),14,9)
+	k.sculpt(Vector3(0,.385,.30),Vector3(.197,.101,.078),Color("bc9371"),14,7)
+	k.beam(Vector3(-.233,.47,.252),Vector3(.223,.47,.25),.086,RED,.086,16)
+	for side in [-1,1]:
+		k.box(Vector3(side*.103,.302,.35),Vector3(.038,.24,.066),DARK)
+		k.box(Vector3(side*.103,.286,.389),Vector3(.058,.05,.017),SUN)
+		k.beam(Vector3(side*.129,.47,.25),Vector3(side*.164,.47,.25),.091,DARK)
+	k.beam(Vector3(.048,.205,.358),Vector3(.048,.205,.388),.071,SUN,.071,20)
+	k.beam(Vector3(.048,.205,.388),Vector3(.048,.205,.399),.054,IVORY,.054,20)
+	k.box(Vector3(.048,.205,.406),Vector3(.014,.073,.012),RED,B*.47)
 	chest=k.place(self,U*.92)
 	chest.name="Jacket"
 	k=Kit.new()
-	k.lathe(Vector3.ZERO,[[.137,-.187,.153,.008],[.209,-.118,.218,.019],[.237,.043,.249,.017],[.211,.149,.209,.029],[.14,.216,.151,.02],[.052,.233,.056,.02]],GOLD,16)
-	k.oval(Vector3(0,-.006,-.131),Vector3(.222,.172,.158),DARK,16)
-	k.oval(Vector3(0,.022,-.164),Vector3(.209,.112,.147),NAVY,16)
-	k.oval(Vector3(0,.021,-.207),Vector3(.178,.068,.117),Color("0a2634"),14)
-	for d in [-1,1]:
-		k.oval(Vector3(d*.074,.02,-.31),Vector3(.018,.034,.011),BLUE,8)
-		k.beam(R*.196*d,R*.247*d,.097,DARK)
-		k.beam(R*.249*d,R*.262*d,.07,IVORY)
-		k.beam(R*.263*d,R*.268*d,.038,RED)
-	k.oval(Vector3(0,.123,-.193),Vector3(.236,.027,.154),SUN)
-	k.box(Vector3(0,.043,.263),Vector3(.14,.038,.018),IVORY)
-	head=k.place(chest,U*.789)
+	var skin = Color("c18870")
+	var hair = Color("462c36")
+	k.sculpt(Vector3(0,-.013,-.009),Vector3(.138,.176,.136),skin,20,14)
+	k.sculpt(Vector3(0,-.087,-.092),Vector3(.097,.093,.069),skin.lightened(.08),18,10)
+	k.sculpt(Vector3(0,-.043,-.147),Vector3(.030,.042,.032),skin.lightened(.16),12,8)
+	k.sculpt(Vector3(0,.067,.041),Vector3(.163,.138,.143),hair,20,11)
+	for j in 6:
+		k.sculpt(Vector3(-.114+j*.039,.098-j*.014,-.071),
+			Vector3(.043,.061,.092),hair.lightened(.035+.01*j),10,7)
+	for side in [-1,1]:
+		k.sculpt(Vector3(side*.131,-.057,0),Vector3(.031,.049,.026),skin,12,8)
+		k.sculpt(Vector3(side*.060,-.023,-.137),Vector3(.034,.018,.019),IVORY,12,8)
+		k.sculpt(Vector3(side*.058,-.023,-.155),Vector3(.013,.014,.006),Color("503544"),12,8)
+		k.beam(Vector3(side*.035,.02,-.141),Vector3(side*.089,.024,-.124),.008,hair,.008,5)
+	k.beam(Vector3(-.024,-.103,-.147),Vector3(.025,-.103,-.147),.004,Color("824b4d"),.004,5)
+	k.sculpt(Vector3(.088,.094,.172),Vector3(.079,.091,.069),hair,15,10)
+	k.sculpt(Vector3(.109,.015,.201),Vector3(.064,.102,.056),hair,13,9)
+	k.beam(Vector3(.099,.06,.198),Vector3(.099,.074,.198),.069,SUN,.069,10)
+	head=k.place(chest,U*.744)
 	k=Kit.new()
-	k.box(Vector3(-.042,0,.191),Vector3(.128,.032,.43),RED,U*-.18)
-	k.box(Vector3(-.079,0,.327),Vector3(.132,.037,.039),IVORY,U*-.18)
-	tail=k.place(chest,Vector3(-.161,.558,.095))
+	for i in 7:
+		var z = float(i)*.07
+		var width = .138*(1.0-float(i)*.09)
+		var left = Vector3(-width*.5-sin(z*4)*.09, -.12*z, z)
+		var right = left + R*width
+		var next = Vector3(-width*.47-sin((z+.07)*4)*.09, -.12*(z+.07), z+.07)
+		var next_right = next+R*(width-.012)
+		k.quad(left,next,next_right,right,RED.lightened(i*.019))
+		k.quad(left,right,next_right,next,RED.darkened(.11))
+	tail=k.place(chest,Vector3(-.13,.558,.095))
 	for d in [-1,1]:
 		k=Kit.new()
-		k.lathe(Vector3.ZERO,[[.092,-.325,.091,0],[.104,-.252,.103,0],[.102,-.075,.114,0],[.087,.031,.089,0],[.046,.078,.054,0]],GOLD)
+		k.lathe(Vector3.ZERO,[[.092,-.325,.091,0],[.104,-.252,.103,0],[.102,-.075,.114,0],[.087,.031,.089,0],[.046,.078,.054,0]],GOLD,16,true)
 		k.beam(-U*.19,-U*.14,.113,IVORY)
 		k.beam(-U*.32,-U*.267,.102,RED)
 		var upper=k.place(chest,Vector3(.255*d,.462,0))
@@ -82,16 +96,16 @@ func _ready():
 		var fore=k.place(upper,-U*.302)
 		arms.append([upper,fore])
 		k=Kit.new()
-		k.lathe(Vector3.ZERO,[[.089,-.432,.089,0],[.112,-.311,.116,0],[.135,-.096,.15,0],[.098,.041,.096,0]],NAVY)
+		k.lathe(Vector3.ZERO,[[.089,-.432,.089,0],[.112,-.311,.116,0],[.135,-.096,.15,0],[.098,.041,.096,0]],NAVY,16,true)
 		k.box(Vector3(.094*d,-.193,0),Vector3(.077,.17,.19),DARK)
 		k.box(Vector3(.098*d,-.148,0),Vector3(.08,.034,.198),GOLD)
 		var thigh=k.place(self,Vector3(.122*d,.92,0))
 		k=Kit.new()
 		k.beam(U*.041,-U*.36,.097,DARK,.071)
-		k.oval(-B*.075,Vector3(.094,.114,.054),Color("456072"))
+		k.sculpt(-B*.075,Vector3(.094,.114,.054),Color("917464"),12,8)
 		k.beam(-U*.211,-U*.27,.099,GOLD)
-		k.lathe(Vector3.ZERO,[[.102,-.498,.178,-.059],[.112,-.429,.178,-.057],[.098,-.381,.147,-.046],[.086,-.266,.091,0]],DARK)
-		k.lathe(Vector3.ZERO,[[.113,-.511,.185,-.059],[.114,-.469,.184,-.059]],Color("905035"))
+		k.lathe(Vector3.ZERO,[[.102,-.498,.178,-.059],[.112,-.429,.178,-.057],[.098,-.381,.147,-.046],[.086,-.266,.091,0]],DARK,16,true)
+		k.lathe(Vector3.ZERO,[[.113,-.511,.185,-.059],[.114,-.469,.184,-.059]],Color("82594c"),16,true)
 		k.box(Vector3(0,-.358,.085),Vector3(.096,.048,.03),RED)
 		legs.append([thigh,k.place(thigh,-U*.402)])
 	equip(false)
@@ -141,6 +155,10 @@ func update(dt,speed,ground,crouch,aim,pitch,hauling):
 	var amount=1-exp(-14*dt)
 	clock+=dt
 	gait+=dt*(4.6+speed*1.25)
+	if ground and not was_grounded: landing=.24
+	was_grounded=ground
+	landing=maxf(0,landing-dt)
+	reach=maxf(0,reach-dt)
 	air=lerpf(air,0 if ground else 1,amount)
 	var stride=clampf(speed*.192,0,1)*(1-air)
 	tree.set("parameters/blend_position",stride)
@@ -150,7 +168,7 @@ func update(dt,speed,ground,crouch,aim,pitch,hauling):
 	chest.rotation=Vector3(-speed*.028-.5*crouch,sin(gait)*stride*.11-chop*.74,0)
 	head.rotation.x=.018*sin(clock*2)+speed*.018+pitch*.45
 	tail.rotation=Vector3(.88-speed*.097+.12*sin(clock*7),-.48+.22*sin(clock*4),0)
-	position.y=-crouch*.39
+	position.y=-crouch*.39-sin(PI*landing/.24)*.115-sin(PI*reach/.42)*.12
 	for i in 2:
 		var d=i*2-1
 		var step=sin(gait)*stride*d
@@ -161,7 +179,7 @@ func update(dt,speed,ground,crouch,aim,pitch,hauling):
 		l[1].rotation.x=-.06-.94*flex-air*.76-crouch*1.42
 		var raised=aim or hauling
 		var angle=.75+pitch if raised else -.49*step-.113
-		a[0].rotation.x=lerpf(a[0].rotation.x,angle+(chop*1.96+recoil*.35 if i else 0),amount)
+		a[0].rotation.x=lerpf(a[0].rotation.x,angle+sin(PI*reach/.42)*.82+(chop*1.96+recoil*.35 if i else 0),amount)
 		a[0].rotation.z=d*(.133+air*.27)
 		a[1].rotation.x=lerpf(a[1].rotation.x,.84 if raised else .4+.45*stride,amount)
 	tool.visible=not hauling

@@ -1,9 +1,11 @@
 config_version=5
 [application]
 config/name="Salvage World"
+config/icon="res://ui/project-icon.png"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 [display]
+window/handheld/orientation=4
 window/size/viewport_width=1440
 window/size/viewport_height=810
 window/stretch/mode="canvas_items"
@@ -11,8 +13,17 @@ window/stretch/aspect="expand"
 window/vsync/vsync_mode=0
 [rendering]
 renderer/rendering_method="forward_plus"
+renderer/rendering_method.web="gl_compatibility"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
 occlusion_culling/use_occlusion_culling=true
+occlusion_culling/use_occlusion_culling.web=false
 lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/size.web=1024
+lights_and_shadows/directional_shadow/size.mobile=1536
 anti_aliasing/quality/screen_space_aa=1
+anti_aliasing/quality/screen_space_aa.web=0
+[input_devices]
+pointing/emulate_mouse_from_touch=false
 [physics]
 3d/physics_engine="Jolt Physics"

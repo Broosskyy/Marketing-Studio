@@ -3,25 +3,35 @@ const Kit=preload("kit.gd")
 const U=Vector3.UP
 const R=Vector3.RIGHT
 const B=Vector3.BACK
-const INK=Color("213344")
+const INK=Color("4c3541")
 const CREAM=Color("fff1c8")
-const PAINT=Color("f45a32")
-const AQUA=Color("37dcc2")
-const METAL=Color("3a6175")
-const GOLD=Color("ffb733")
+const PAINT=Color("ad6250")
+const AQUA=Color("89c2a8")
+const METAL=Color("785a59")
+const GOLD=Color("d9a763")
 var rng=RandomNumberGenerator.new()
 var sun=DirectionalLight3D.new()
 var env=Environment.new()
 var grass=[]
 
+var pigment = ShaderMaterial.new()
+var landscape_sky: ProceduralSkyMaterial
+var atmosphere_mode := 0
+var weather := false
 var wind=ShaderMaterial.new()
+var software_browser := false
+var portable := OS.has_feature("web") or OS.has_feature("mobile")
 var solids=[]
 var sectors={}
 var blades=[]
 var time=0.0
+var previous_atmosphere_step := -1
 
 func _ready():
 	rng.seed=401
+	if OS.has_feature("web"):
+		software_browser = bool(JavaScriptBridge.eval("Boolean(window.salvageSoftwareGpu)"))
+	pigment.shader = preload("pigment.gdshader")
 	wind.shader=preload("foliage.gdshader")
 	atmosphere()
 	terrain()
@@ -30,24 +40,28 @@ func _ready():
 
 func _process(dt):
 	time+=dt
-	for rotor in blades: rotor.rotation.z=time*0.52
+	for rotor in blades: rotor.rotation.z=time*(.78 if weather else .38)
+	if atmosphere_mode==1 and floori(time*2.0)!=previous_atmosphere_step:
+		previous_atmosphere_step=floori(time*2.0)
+		update_atmosphere()
 
 func atmosphere():
 	var sky=ProceduralSkyMaterial.new()
-	sky.sky_top_color=Color("187cca")
-	sky.sky_horizon_color=Color("abe2ee")
-	sky.ground_horizon_color=Color("d4ecd9")
+	landscape_sky = sky
+	sky.sky_top_color=Color("587eb0")
+	sky.sky_horizon_color=Color("f4d7bb")
+	sky.ground_horizon_color=Color("b9b8ad")
 	sky.sky_curve=0.21
 	env.sky=Sky.new()
 	env.sky.sky_material=sky
 	env.background_mode=Environment.BG_SKY
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("94b9ed")
+	env.ambient_light_color=Color("beb5db")
 	env.ambient_light_energy=0.69
 	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white=4
 	env.fog_enabled=true
-	env.fog_light_color=Color("a7dbef")
+	env.fog_light_color=Color("d3c4d2")
 	env.fog_density=.0031
 	env.fog_sky_affect=.07
 	env.adjustment_enabled=true
@@ -56,20 +70,19 @@ func atmosphere():
 	w.environment=env
 	add_child(w)
 	sun.rotation_degrees=Vector3(-49,24,0)
-	sun.light_color=Color("ffe1b3")
-	sun.light_energy=2.45
+	sun.light_color=Color("ffdfa9")
+	sun.light_energy=1.67
 	sun.shadow_enabled=true
 	sun.shadow_bias=.072
 	sun.shadow_normal_bias=1.5
 	add_child(sun)
-	var distant=Kit.new()
-	for i in 58:
-		var p=B.rotated(U,i*2.4)*rng.randf_range(155,290)
-		var h=rng.randf_range(16,54)
-		distant.lathe(p,[[67,-15,47,0],[39,h*.52,29,4],[12,h,12,12]],Color("517888"),7)
-		if i%2==0:
-			for j in 6:
-				distant.oval(p+Vector3(j*10,43+rng.randf_range(0,14),0),Vector3(23,11,15),Color("fffdf0"),7)
+	var distant = Kit.new()
+	for i in 16:
+		var p = B.rotated(U,i*TAU/16)*rng.randf_range(169,285)
+		var h = rng.randf_range(29,78)
+		var color = Color("706795").lerp(Color("8799a6"),rng.randf())
+		distant.sculpt(p-10*U,Vector3(73,h,45),color,23,14,.14)
+		distant.sculpt(p-16*U+R*31,Vector3(55,h*.66,40),color.lightened(.11),20,11,.17)
 	distant.place(self).cast_shadow=0
 
 func height(x,z):
@@ -80,12 +93,12 @@ func height(x,z):
 
 func terrain():
 	var land=Kit.new()
-	for x in range(-126,126,2):
-		for z in range(-126,126,2):
-			var color=Color("73ac54").lerp(Color("aec549"),.48+.22*sin(x*.61+z*.15)+.22*cos(z*.29)+rng.randf_range(-.08,.08))
-			if x< -45: color=Color("edc98d")
-			land.quad(Vector3(x,height(x,z),z),Vector3(x,height(x,z+2),z+2),Vector3(x+2,height(x+2,z+2),z+2),Vector3(x+2,height(x+2,z),z),color)
-	var ground=land.place(self)
+	for x in range(-126,126,3):
+		for z in range(-126,126,3):
+			var color=Color("719595").lerp(Color("a6b27a"),.48+.22*sin(x*.61+z*.15)+.22*cos(z*.29)+rng.randf_range(-.08,.08))
+			if x< -45: color=Color("e1c4a4")
+			land.quad(Vector3(x,height(x,z),z),Vector3(x,height(x,z+3),z+3),Vector3(x+3,height(x+3,z+3),z+3),Vector3(x+3,height(x+3,z),z),color)
+	var ground=land.place(self,Vector3.ZERO,pigment)
 	ground.create_trimesh_collision()
 	for i in [-1,1]:
 		wall(Vector3(i*125,6,0),Vector3(1,38,252))
@@ -93,29 +106,27 @@ func terrain():
 	var water=MeshInstance3D.new()
 	var plane=PlaneMesh.new()
 	plane.size=Vector2(490,490)
-	plane.subdivide_width=150
-	plane.subdivide_depth=150
+	plane.subdivide_width=44
+	plane.subdivide_depth=44
 	var surf=ShaderMaterial.new()
 	surf.shader=preload("water.gdshader")
 	plane.material=surf
 	water.mesh=plane
 	water.position.y=-1.85
 	add_child(water)
-	var road=Kit.new()
-	for i in range(-124,116,4):
-		var village=i>=-4 and i<32
-		var col=Color("daaa74") if village else Color("697480")
-		road.box(Vector3(0,-.045,i+2),Vector3(6,.12,4),col.lightened(rng.randf_range(0,.06)))
-		if not village:
-			for side in [-1,1]:
-				road.box(Vector3(.13*side,.019,i+2),Vector3(.07,.006,2.4),GOLD)
-				road.box(Vector3(2.75*side,.019,i+2),Vector3(.09,.006,3.98),CREAM)
-		for j in 29:
-			var p=Vector3(rng.randf_range(-3.1,3.1),.023,i+rng.randf()*4)
-			var r=rng.randf_range(.04,.31)
-			road.box(p,Vector3(r,.004,r*.45),col.darkened(rng.randf_range(-.15,.16)),U*rng.randf())
-	road.box(Vector3(46,-.07,-28),Vector3(100,.16,7),Color("978a70"))
-	road.place(self).cast_shadow=0
+	var path = Kit.new()
+	for z in range(-116,102,2):
+		var center = .72*sin(z*.134)
+		var width = 2.25 + .45*cos(z*.31)
+		var next_center = .72*sin((z+2)*.134)
+		var next_width = 2.25 + .45*cos((z+2)*.31)
+		path.quad(Vector3(center-width,.022,z),Vector3(next_center-next_width,.022,z+2),
+			Vector3(next_center+next_width,.022,z+2),Vector3(center+width,.022,z),Color("c6ae97"))
+		for j in 7:
+			var p = Vector3(center+rng.randf_range(-width,width),.035,z+rng.randf()*2)
+			path.sculpt(p,Vector3(rng.randf_range(.07,.22),.039,.12),Color("a8978c"),7,3,.18)
+	path.box(Vector3(46,-.08,-28),Vector3(100,.22,4.7),Color("c6ae97"))
+	path.place(self,Vector3.ZERO,pigment).cast_shadow=0
 
 func wall(p,s,angle:=0.0):
 	var shape=CollisionShape3D.new()
@@ -138,21 +149,30 @@ func wall(p,s,angle:=0.0):
 		add_child(occ)
 		occ.transform=shape.transform
 
-func tree(tone):
-	var wood=Kit.new()
-	var crown=Kit.new()
-	var far=Kit.new()
-	var fork=Vector3(.28,2.8,0)
-	wood.beam(Vector3(0,-.35,0),fork,.38,Color("684649"),.22)
-	for i in 7:
-		var tip=fork+Vector3(1.7,1.3,0).rotated(U,i*2.4)*rng.randf_range(.7,1.55)
-		if i==6: tip=Vector3(0,6,0)
-		wood.beam(fork-U*.53,tip,.18,Color("81534a"),.065,6)
-		crown.oval(tip,Vector3(1.85,1.38,1.76),tone.lightened(rng.randf_range(0,.16)),8)
-		far.oval(tip,Vector3(2.26,1.74,2.12),tone.lightened(.12),6)
-		for j in 3:
-			crown.oval(tip+Vector3(1.34,.48,0).rotated(U,j*1.6+i),Vector3(1.06,.87,1.12),tone.lightened(rng.randf_range(.06,.27)),6)
-	return [wood.mesh(),crown.mesh(wind,true),far.mesh(wind)]
+func tree(tone: Color, willow: bool):
+	var wood = Kit.new()
+	var leaves = Kit.new()
+	var far = Kit.new()
+	var trunk_color = Color("6c5151")
+	var root = Vector3(0,-.28,0)
+	var fork = Vector3(.35,2.8,-.25)
+	wood.beam(root,fork,.47,trunk_color,.22,11)
+	wood.beam(fork,Vector3(.07,5.99,.24),.22,trunk_color,.05,9)
+	for i in 5:
+		var dir = R.rotated(U,i*2.4)
+		wood.beam(root+dir*.92+U*.19,root+U*.92,.17,trunk_color,.24,7)
+		var elbow = fork + dir*1.28 + U*(.9+i*.23)
+		var tip = elbow + dir*1.12 + U*(.83 if willow else 1.76)
+		wood.beam(fork-U*(i%3)*.32,elbow,.187,trunk_color,.091,8)
+		wood.beam(elbow,tip,.091,trunk_color,.022,7)
+		var canopy = Vector3(1.64,.82,1.36) if willow else Vector3(1.03,1.5,1.03)
+		for crown in [leaves,far]:
+			crown.sculpt(tip,canopy,tone.lightened(i*.034),11 if crown==leaves else 7,7 if crown==leaves else 5,.16)
+		for j in 4:
+			var leaf_point = tip + R.rotated(U,i+j*2.4)*rng.randf_range(.64,1.36)
+			var leaf_size = Vector3(.49,1.03,.47) if willow else Vector3(.73,.41,.62)
+			leaves.sculpt(leaf_point-U*(.54 if willow else .1),leaf_size,tone.lightened(.075+j*.035),8,5,.24)
+	return [wood.mesh(pigment),leaves.mesh(wind),far.mesh(wind)]
 
 func scatter(m,items,limit=0):
 	if items.is_empty(): return null
@@ -173,16 +193,16 @@ func scatter(m,items,limit=0):
 func grow():
 	var trees=[]
 	var groups=[[],[],[]]
-	for color in [Color("228358"),Color("7cb332"),Color("ee7436")]: trees.append(tree(color))
+	for color in [Color("457950"),Color("65986c"),Color("ad5a79")]: trees.append(tree(color,trees.size()!=1))
 	var rock=Kit.new()
 	rock.lathe(Vector3.ZERO,[[.8,-.4,.74,0],[.96,.29,.85,0],[.57,.82,.59,.12],[.26,.9,.29,.16]],Color("6d7886"),7)
 	var rocks=[]
-	for i in 694:
+	for i in (190 if software_browser else (260 if portable else 380)):
 		var x=rng.randf_range(-52,121)
 		var z=rng.randf_range(-121,121)
 		if i<8:
 			x=[-5,6,-6,7,5,-11,15,-9][i]
-			z=[5,-4,-12,16,-22,14,-11,-33][i]
+			z=[4,-4,-12,3,-22,2,-11,-33][i]
 		elif abs(x)<5 or (x>0 and abs(z+28)<15) or (abs(x)<19 and (z< -32 or (z>0 and z<29))): continue
 		var p=Vector3(x,height(x,z),z)
 		if p.y< -1.9: continue
@@ -203,10 +223,11 @@ func grow():
 			chunks[cell].append(t)
 		for group in chunks.values():
 			var near=scatter(trees[i][1],group)
-			near.visibility_range_end=49
+			near.visibility_range_end=24 if software_browser else (31 if portable else 38)
+			near.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if portable else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			var far=scatter(trees[i][2],group)
-			far.visibility_range_begin=49
-			far.visibility_range_end=185
+			far.visibility_range_begin=near.visibility_range_end
+			far.visibility_range_end=125 if portable else 185
 			far.cast_shadow=0
 	scatter(rock.mesh(),rocks)
 	var tuft=Kit.new()
@@ -214,20 +235,20 @@ func grow():
 		var p=Vector3(rng.randf_range(-.54,.54),0,rng.randf_range(-.5,.5))
 		var a=R.rotated(U,i*2.4)
 		var b=p+U*rng.randf_range(.14,.46)+a.cross(U)*.14
-		tuft.tri(p-a*.055,p+a*.055,b,Color("82bc35").lerp(Color("dbe84f"),rng.randf()))
+		tuft.tri(p-a*.055,p+a*.055,b,Color("779854").lerp(Color("bbce94"),rng.randf()))
 	var flower=Kit.new()
 	for i in 6:
 		var p=Vector3(.27,.0,.0).rotated(U,i*2.4)
 		var b=p+U*rng.randf_range(.24,.57)
 		flower.beam(p,b,.012,Color("598832"),.007,3)
-		flower.beam(b,b+U*.082,.025,CREAM if i%2 else GOLD,.084,5)
+		flower.beam(b,b+U*.082,.025,Color("d094be") if i%2 else Color("fff0d3"),.084,5)
 	var bush=Kit.new()
-	for i in 5: bush.oval(Vector3(.62,.31,.0).rotated(U,i*2.4),Vector3(.55,rng.randf_range(.42,.88),.56),Color("369447").lightened(rng.randf()*.25),6)
+	for i in 5: bush.sculpt(Vector3(.62,.31,.0).rotated(U,i*2.4),Vector3(.55,rng.randf_range(.42,.88),.56),Color("56866a").lightened(rng.randf()*.25),8,5,.18)
 	var meshes=[tuft.mesh(wind),flower.mesh(wind),bush.mesh(wind)]
 	for xx in range(-60,120,20):
 		for zz in range(-120,120,20):
 			var data=[[],[],[]]
-			for i in 316:
+			for i in (87 if software_browser else (154 if portable else 232)):
 				var x=xx+rng.randf()*20
 				var z=zz+rng.randf()*20
 				if Vector2(x+2,z-6).length()<1.8: continue
@@ -241,7 +262,7 @@ func grow():
 func sign3d(text,p,angle,scale_px=.015):
 	var label=Label3D.new()
 	label.text=text
-	label.font=preload("res://ui/barlowcondensed-BarlowCondensed-ExtraBoldItalic.ttf")
+	label.font=preload("res://ui/Alegreya-SemiBold.ttf")
 	label.font_size=90
 	label.outline_size=0
 	label.modulate=CREAM
@@ -250,127 +271,113 @@ func sign3d(text,p,angle,scale_px=.015):
 	label.position=p
 	label.rotation.y=angle
 
-func structure(p,angle,floors,accent,title):
-	var k=Kit.new()
-	var frame=Transform3D(Basis(U,angle),p)
-	var parts=[[Vector3(0,1.7,-3.9),Vector3(10,3.4,.28)],[Vector3(0,3.52,0),Vector3(10.6,.29,8.5)]]
-	for side in [-1,1]:
-		parts.append([Vector3(4.9*side,1.7,0),Vector3(.23,3.4,8)])
-		parts.append([Vector3(3.13*side,1.7,3.9),Vector3(3.74,3.4,.28)])
-		k.box(Vector3(3.18*side,1.86,4.08),Vector3(2.98,1.7,.11),INK)
-		for j in 3:
-			k.box(Vector3(side*(2.25+j*.94),1.86,4.15),Vector3(.86,1.5,.04),METAL)
-			k.box(Vector3(side*(2.25+j*.94),2.51,4.18),Vector3(.85,.08,.04),AQUA)
-		for z in [-4,4]:
-			k.box(Vector3(5*side,1.76,z),Vector3(.35,3.72,.38),INK)
-		k.box(Vector3(side*1.25,1.5,4.06),Vector3(.16,3,.18),accent)
-		for j in 4: k.box(Vector3(side*3.1,.22+.13*j,4.08),Vector3(3.61,.08,.08),accent)
-		for j in 12: k.box(Vector3(side*5.05,1.62,j*.65-3.6),Vector3(.11,3.2,.11),accent)
-	for pair in parts:
-		k.box(pair[0],pair[1],CREAM)
-		wall(frame*pair[0],pair[1],angle)
-	k.box(Vector3(0,3.15,4.03),Vector3(10,.56,.26),INK)
-	k.box(Vector3(0,3.55,0),Vector3(10.94,.27,8.9),accent)
-	k.box(Vector3(0,3.07,5),Vector3(5,.13,2.4),accent,Vector3(.13,0,0))
-	for i in 9: k.box(Vector3(-2.01+i*.5,3.14,5),Vector3(.23,.045,2.38),CREAM,Vector3(.13,0,0))
-	k.box(Vector3(0,4.02,4.36),Vector3(4.8,1.02,.16),INK)
-	sign3d(title,frame*Vector3(0,4.04,4.47),angle,.009)
-	if floors:
-		var h=floors*3.2
-		wall(frame*Vector3(0,3.7+h/2,0),Vector3(9,h,7),angle)
-		k.box(Vector3(0,3.7+h/2,0),Vector3(9,h,7),METAL)
-		for floor_index in floors:
-			var y=4+3.2*floor_index
-			k.box(Vector3(0,y,0),Vector3(9.6,.61,7.6),CREAM)
-			for side in [-1,1]:
-				for i in 5:
-					var window=[INK,Color("38627a"),Color("558399"),Color("223e54")][rng.randi()%4]
-					k.box(Vector3((i-2)*1.7,y+1.6,side*3.55),Vector3(1.47,2,.19),window)
-					k.box(Vector3(side*4.52,y+1.6,(i-2)*1.35),Vector3(.18,2,1.1),window)
-				if rng.randf()<.64:
-					for j in 7:
-						var length=rng.randf_range(.41,2.73)
-						k.box(Vector3(side*(2+.28*j),y-length*.5,3.82),Vector3(.32,length,.33),Color("43924b").lightened(rng.randf()*.18))
-		k.box(Vector3(0,3.85+h,0),Vector3(9.6,.48,7.6),accent)
-		k.box(Vector3(-2,4.9+h,0),Vector3(4,2,5),INK)
-		k.box(Vector3(3.93,3.8+h/2,3.81),Vector3(.6,h,.6),accent)
-	else:
-		for i in 4:
-			k.box(Vector3(-3+i*2,4.27,-1),Vector3(1.89,.14,3.3),METAL,Vector3(.31,0,0))
-			for j in 6: k.box(Vector3(-3.8+i*2+.32*j,4.35,-1),Vector3(.026,.05,3.31),CREAM,Vector3(.31,0,0))
-		k.beam(Vector3(-4,3.6,2),Vector3(-4,7,2),.06,INK)
-		k.box(Vector3(-4,6.1,2),Vector3(1.9,.09,.08),INK)
-	k.place(self,p).rotation.y=angle
-
 func build():
-	structure(Vector3(-10,0,12),PI/2,0,Color("118986"),"01   /   DEPOT")
-	structure(Vector3(10,0,12),-PI/2,0,PAINT,"02   /   TRADE")
-	structure(Vector3(-3,0,-118),0,13,PAINT,"NORD")
-	structure(Vector3(21,0,-109),0,11,AQUA,"EAST")
-	for i in 5:
-		for d in [-1,1]:
-			structure(Vector3((12+(i%2)*4)*d,0,-43-16*i),-d*PI/2,2+(i*3+int(d)+1)%7,PAINT if i%2 else AQUA,"METRO   /   0"+str(i+1))
+	var houses = preload("houses.gd").new(self)
+	houses.cottage(Vector3(-8.8,0,12),PI/2,0,"WERKSTATT")
+	houses.cottage(Vector3(8.9,0,12),-PI/2,1,"HANDEL")
+	houses.cottage(Vector3(-10,0,26),PI/2+.24,2,"")
+	houses.cottage(Vector3(12,0,25),-PI/2-.23,0,"")
+	for i in 4:
+		houses.cottage(Vector3(-9-i%2*4,0,-43-i*16),PI/2+.10, i%3,"")
+		if i<3: houses.cottage(Vector3(10+i%2*6,0,-48-i*20),-PI/2-.2,(i+1)%3,"")
 	for i in 3:
-		structure(Vector3(40+i*18,0,-38),0,1,GOLD,"PUMP   /   0"+str(i+1))
-	var k=Kit.new()
-	for i in 5:
-		var base=Vector3(34+10*i,0,-15)
-		var high=8+i%3*3
-		k.beam(base,base+U*high,3.4,CREAM,3.4,24)
-		wall(base+U*high*.5,Vector3(6,high,6))
-		k.beam(base+U*high,base+U*(high+1),3.4,METAL,1.85,24)
-		for h in [1,high-1,high-2]: k.beam(base+U*h,base+U*(h+.4),3.48,PAINT,3.48,24)
-		k.beam(base+U*high,base+U*19,.47,INK)
-		k.beam(base+U*19,base+U*21,.56,PAINT)
-		k.beam(base+U*5,base+U*5-R*10,.46,GOLD)
-	for p in [Vector3(-24,0,-30),Vector3(26,0,-53),Vector3(-33,0,22),Vector3(43,0,44)]:
-		var tip=p+Vector3(0,22,0)
-		k.beam(p,tip,.78,CREAM,.35,12)
-		wall(p+U*11,Vector3(1.1,22,1.1))
-		k.beam(p+U*3,p+U*5,.78,PAINT)
-		k.beam(tip-B,tip+B,.78,INK,.65)
-		var rotor=Kit.new()
-		for j in 3:
-			var dir=U.rotated(B,j*TAU/3)
-			rotor.beam(Vector3.ZERO,dir*8,.52,CREAM,.16,5)
-			rotor.beam(dir*7,dir*8,.22,PAINT,.16,5)
-		rotor.oval(B*.19,Vector3(.76,.76,.56),PAINT)
-		blades.append(rotor.place(self,tip+B*1.25))
-	# Switchyard gate, suspended lights and pennants
-	for z in [2,19]:
+		houses.cottage(Vector3(36+i*20,0,-36),0,2,"")
+	var masonry = Kit.new()
+	# The viaduct frames the valley approach. The center span keeps the route clear.
+	for i in range(-2,3):
+		var center = float(i)*8.0
 		for side in [-1,1]:
-			var foot=Vector3(3.75*side,0,z)
-			k.beam(foot,foot+U*6.6,.17,INK,.135)
-			wall(foot+U*3,Vector3(.34,6.4,.34))
-			k.beam(foot,foot+U*1.3,.28,GOLD)
-			k.beam(foot+U*5.85,foot+U*6.45,.18,PAINT)
-			k.oval(foot+U*6.65,Vector3(.21,.21,.21),CREAM)
-		for i in 20:
-			var x=i*.375-3.75
-			var start=Vector3(x,4.57+.102*x*x,z)
-			var end=Vector3(x+.375,4.57+.102*(x+.375)**2,z)
-			k.beam(start,end,.023,INK,.023,4)
-			var tip=(start+end)*.5+Vector3(.083,-.52,.11)
-			var color=[PAINT,GOLD,CREAM,AQUA][i%4]
-			k.tri(start,end,tip,color)
-			k.tri(end,start,tip,color)
-			if i%2==0: k.oval(start+U*.14,Vector3(.08,.11,.08),CREAM,5)
-	for side in [-1,1]:
-		for i in 7:
-			var p=Vector3(side*3.68,0,-7-12*i)
-			k.beam(p,p+U*4.65,.073,INK)
-			k.beam(p+U*4.65,p+U*5.13-R*side,.083,INK)
-			k.box(p+U*5.13-R*side,Vector3(.85,.12,.32),METAL)
-			k.box(p+U*5.04-R*side,Vector3(.7,.06,.26),CREAM)
-			k.box(p+U*3.3+R*side*.48,Vector3(.93,2.36,.055),PAINT if i%2 else METAL)
-			sign3d("0"+str(i+1),p+U*3.84+R*side*.48+B*.04,0,.007)
-			wall(p+U*2.35,Vector3(.16,4.7,.16))
+			for row in 5:
+				masonry.box(Vector3(center+side*3.48,.5+row,-42),Vector3(1.05,.97,2.38),Color("c0a99b").darkened(.035*row))
+			wall(Vector3(center+side*3.48,2.48,-42),Vector3(1.05,4.96,2.38))
+		for j in 17:
+			var a = j*PI/17.
+			var b = (j+1)*PI/17. - .013
+			for z in [-43.24,-40.76]:
+				var inner = Vector3(center+cos(a)*2.97,4.8+sin(a)*2.9,z)
+				var outer = Vector3(center+cos(a)*3.95,4.8+sin(a)*3.83,z)
+				var outer_end = Vector3(center+cos(b)*3.95,4.8+sin(b)*3.83,z)
+				var inner_end = Vector3(center+cos(b)*2.97,4.8+sin(b)*2.9,z)
+				var stone = Color("dfc8b3").darkened(rng.randf_range(0,.15))
+				if z>-42: masonry.quad(inner,outer,outer_end,inner_end,stone)
+				else: masonry.quad(inner,inner_end,outer_end,outer,stone)
+				if z>-42: masonry.quad(inner,inner_end,inner_end-Vector3.BACK*2.48,inner-Vector3.BACK*2.48,stone.darkened(.21))
+		masonry.box(Vector3(center,8.85,-42),Vector3(8.02,.57,2.65),Color("a99383"))
+		masonry.box(Vector3(center,9.33,-42),Vector3(8.06,.36,2.95),Color("c48465"))
+		for j in 6:
+			masonry.box(Vector3(center+j*1.28-3.3,9.66,-40.71),Vector3(.51,.46,.39),Color("dbbe9f"))
+	for p in [Vector3(-12,0,-31),Vector3(37,0,-19),Vector3(59,0,-19)]:
+		var y = height(p.x,p.z)
+		var base = Vector3(p.x,y,p.z)
+		var tower_height = 11.0
+		masonry.lathe(base,[[2.5,0,2.5,0],[2.12,2,2.12,0],[1.61,8.2,1.61,0],[1.82,9,1.82,0]],Color("d8b7a2"),16)
+		masonry.lathe(base,[[2.1,8.9,2.1,0],[1.44,10,1.44,0],[.14,12.25,.14,0]],Color("974a4b"),16)
+		wall(base+U*4,Vector3(3.2,8,3.2))
+		var toward_road = Vector3.BACK if p.x<0 else Vector3.LEFT
+		var axle = base + U*(tower_height-3.1) + toward_road*1.92
+		masonry.beam(axle-toward_road*.3,axle+toward_road*.46,.21,INK)
+		var rotor = Kit.new()
+		for j in 4:
+			var d = U.rotated(B,j*TAU/4)
+			var cross = d.cross(B)
+			rotor.beam(Vector3.ZERO,d*4.32,.08,INK,.058)
+			rotor.quad(d*.9,d*4.29,d*4.02+cross*.82,d*1.28+cross*1.08,CREAM)
+			rotor.quad(d*.9,d*1.28+cross*1.08,d*4.02+cross*.82,d*4.29,CREAM.darkened(.18))
+			for rib in range(2,5):
+				rotor.beam(d*rib-.15*d, d*rib-.15*d+cross*(1.12-.07*rib),.032,INK,.032,5)
+		var sail = rotor.place(self,axle)
+		if p.x>0: sail.rotation.y = -PI/2
+		blades.append(sail)
+	var trail = Kit.new()
+	for i in range(25):
+		var p = Vector3(-5-i*1.38,0,13+sin(i*.15)*5)
+		p.y = height(p.x,p.z) + .07
+		trail.sculpt(p,Vector3(.65,.12,.43),Color("d2c0a9"),8,4,.2)
+	var pier = Vector3(-36,height(-36,13)+.58,13)
+	trail.box(pier,Vector3(4.5,.20,3.8),METAL)
+	wall(pier,Vector3(4.5,.20,3.8))
+	for i in 9:
+		trail.box(pier+Vector3(-2+i*.5,.11,0),Vector3(.48,.08,3.8),Color("987666").lightened(float(i%3)*.07))
+	# Short stairs follow the meadow slope up to the lookout.
+	for i in 5:
+		var stair = pier+Vector3(2.2+i*.35,-i*.17,0)
+		trail.box(stair,Vector3(.41,.19,2.55),METAL)
+		wall(stair,Vector3(.41,.19,2.55))
+	for z in [2.4,19.5]:
+		for side in [-1,1]:
+			var foot = Vector3(3.65*side,0,z)
+			masonry.beam(foot,foot+3.46*U,.13,INK,.09)
+			masonry.beam(foot+U*3.43,foot+U*3.43-R*side*.73,.07,INK)
+			houses.lantern(masonry,foot+U*3.13-R*side*.67)
 	for p in [Vector3(2,0,-7),Vector3(-2,0,-17),Vector3(-4,0,8),Vector3(4,0,5),Vector3(2,0,-29),Vector3(7,0,-31),Vector3(-5,0,15)]:
-		k.box(p+U*.48,Vector3(1.7,.92,1.05),METAL)
-		k.box(p+U*.89,Vector3(1.76,.17,1.1),GOLD)
-		for d in [-1,1]: k.box(p+U*.48+R*d*.59,Vector3(.109,.97,1.13),INK)
+		trail.box(p+U*.47,Vector3(1.7,.91,1.05),METAL)
+		for j in 5:
+			trail.box(p+Vector3(j*.335-.67,.91,0),Vector3(.323,.105,1.1),Color("a27c58").lightened((j%3)*.045))
+		for d in [-1,1]: trail.box(p+U*.46+R*d*.59,Vector3(.086,.95,1.1),INK)
 		wall(p+U*.49,Vector3(1.75,.98,1.09))
-	k.place(self)
+	# Raised garden beds and a cloth-covered workshop table mark the settlement.
+	for i in 3:
+		var bed = Vector3(-5.4-float(i)*1.32,.19,21.3)
+		trail.box(bed,Vector3(.96,.41,2.4),Color("71574e"))
+		trail.box(bed+U*.21,Vector3(.81,.08,2.23),Color("8b6f68"))
+		for j in 6:
+			var sprout = bed+Vector3((j%2-.5)*.37,.38,(j-2.5)*.32)
+			for petal in 4:
+				var spread = R.rotated(U,petal*TAU/4)
+				trail.sculpt(sprout+spread*.12,Vector3(.19,.10,.10),Color("87a46f"),8,4)
+			trail.beam(sprout,sprout+U*.32,.019,Color("667957"),.013,5)
+			trail.sculpt(sprout+U*.32,Vector3(.09,.08,.08),Color("ca88a7"),9,5)
+	var boat = Vector3(-52,-1.78,15.2)
+	trail.sculpt(boat,Vector3(1.,.51,2.43),Color("765467"),17,10,.065)
+	trail.sculpt(boat+U*.32,Vector3(.82,.18,2.03),Color("b49875"),17,8,.07)
+	trail.beam(boat+U*.22,boat+U*3.1,.052,INK,.033,7)
+	var foot = boat+U*.64
+	var tip = boat+U*2.99
+	var leech = foot+B*1.60+U*.13
+	trail.tri(foot,tip,leech,CREAM)
+	trail.tri(foot,leech,tip,CREAM.darkened(.16))
+	masonry.place(self,Vector3.ZERO,houses.pigment)
+	trail.place(self,Vector3.ZERO,houses.pigment)
 
 func navigation():
 	# Bake only the connected, level routes where sentries spawn and patrol.
@@ -397,22 +404,24 @@ func navigation():
 	add_child(region)
 
 func profile(level):
-	sun.shadow_enabled=level>0
-	sun.directional_shadow_max_distance=[28,42,73,112][level]
-	env.ssao_enabled=level>=2
+	sun.shadow_enabled=level>0 and not software_browser
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if portable else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance=([18,30,44,55] if portable else [28,42,73,112])[level]
+	env.ssao_enabled=level>=2 and not portable
 	env.ssao_radius=1.35
 	env.ssao_intensity=3.0
-	env.ssr_enabled=level==3
-	env.glow_enabled=level>=2
+	env.ssr_enabled=level==3 and not portable
+	env.glow_enabled=level>=2 and not portable
 	env.glow_intensity=.38
-	get_viewport().msaa_3d=[0,0,1,2][level]
+	get_viewport().msaa_3d=0 if portable else [0,0,1,2][level]
 	get_viewport().mesh_lod_threshold=[4.,2.,1.,.75][level]
 	for inst in grass:
 		if not inst.has_meta("range"): inst.set_meta("range",inst.visibility_range_end)
 		inst.visibility_range_end=inst.get_meta("range")*[.48,.76,1.,1.35][level]
-		inst.multimesh.visible_instance_count=int(inst.multimesh.instance_count*[.38,.68,.9,1.][level])
+		inst.multimesh.visible_instance_count=int(inst.multimesh.instance_count*[.38,.68,.9,1.][level]*(.65 if portable else 1.))
 
 func pollen():
+	if OS.has_feature("web") or OS.has_feature("mobile"): return
 	var particles=GPUParticles3D.new()
 	particles.amount=216
 	particles.lifetime=6.0
@@ -436,3 +445,21 @@ func pollen():
 	particles.draw_pass_1=sprite
 	add_child(particles)
 	particles.position=Vector3(0,3,-2)
+
+func profile_names():
+	if OS.has_feature("web"): return ["Browser Sparsam","Browser Standard","Browser Hoch","Browser Klar"]
+	if OS.has_feature("mobile"): return ["Android Akku","Android Standard","Android Hoch","Android Klar"]
+	return ["Low","Medium","High","Ultra"]
+
+func update_atmosphere():
+	var blend = 1.0 if atmosphere_mode == 2 else 0.0
+	if atmosphere_mode == 1: blend = .5-.5*cos(time*TAU/420.)
+	landscape_sky.sky_top_color=Color("587eb0").lerp(Color("242944"),blend)
+	landscape_sky.sky_horizon_color=Color("f4d7bb").lerp(Color("63607b"),blend)
+	env.ambient_light_color=Color("beb5db").lerp(Color("8e9ac7"),blend)
+	env.ambient_light_energy=lerpf(.69,.39,blend)
+	sun.light_energy=lerpf(1.67,.43,blend)*(.72 if weather else 1.)
+	sun.rotation_degrees.x=lerpf(-49.,-20.,blend)
+	env.fog_density=.018 if weather else .0038+.004*blend
+	env.fog_light_color=Color("d3c4d2").lerp(Color("726a87"),blend)
+	wind.set_shader_parameter("wind",.21 if weather else .055)

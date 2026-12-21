@@ -8,9 +8,9 @@ const B=Vector3.BACK
 const EXIT=Vector3(-2,0,6)
 const SHOP=Vector3(4.5,0,12)
 const CORE=Vector3(1,.65,-33)
-const MINT=Color("4efcdf")
-const AMBER=Color("ffb735")
-const INK=Color("172c41")
+const MINT=Color("9cceb7")
+const AMBER=Color("cda376")
+const INK=Color("503c48")
 @onready var hero=$Scout
 @onready var world=$World
 var drones=[]
@@ -45,6 +45,7 @@ func _ready():
 	world.pollen()
 	sounds=preload("world/sound.gd").new()
 	add_child(sounds)
+	if OS.has_feature("web") or OS.has_feature("mobile"): profile=1
 	world.profile(profile)
 	stations()
 	expedition()
@@ -209,6 +210,7 @@ func interactions(dt):
 	extract=0
 
 func take(obj):
+	hero.rig.reach=.42
 	sounds.play_fx("chime")
 	if obj in drops:
 		if bag.size()>=12:
@@ -269,7 +271,7 @@ func combat():
 		repair=15
 		hero.health=minf(100,hero.health+45)
 		message("+45   /   Reparatur")
-	var fire=Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.get_joy_axis(0,JOY_AXIS_TRIGGER_RIGHT)>.3
+	var fire=Input.is_action_pressed("fire") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.get_joy_axis(0,JOY_AXIS_TRIGGER_RIGHT)>.3
 	if fire and shot<=0: attack()
 
 func attack():

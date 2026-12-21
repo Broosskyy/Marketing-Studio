@@ -8,6 +8,6 @@ void vertex(){
 	NORMAL = normalize(NORMAL*.82 + vec3(0.,.56,0.));
 }
 void fragment(){
-	ALBEDO=pow(COLOR.rgb,vec3(2.2));
+	ALBEDO = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
 	ROUGHNESS=.84;
 }

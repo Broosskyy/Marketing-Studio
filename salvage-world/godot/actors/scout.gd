@@ -30,7 +30,7 @@ var mantling=0.0
 var origin=Vector3.ZERO
 var landing=Vector3.ZERO
 var bindings={
-	"left":[KEY_A,-1],"right":[KEY_D,-1],"up":[KEY_W,-1],"down":[KEY_S,-1],
+	"fire":[0,-1],"map":[KEY_M,-1],"left":[KEY_A,-1],"right":[KEY_D,-1],"up":[KEY_W,-1],"down":[KEY_S,-1],
 	"jump":[KEY_SPACE,JOY_BUTTON_A],"sprint":[KEY_SHIFT,JOY_BUTTON_LEFT_STICK],
 	"dodge":[KEY_ALT,JOY_BUTTON_B],"slide":[KEY_CTRL,JOY_BUTTON_RIGHT_SHOULDER],
 	"shoulder":[KEY_V,JOY_BUTTON_DPAD_UP],"swap":[KEY_C,JOY_BUTTON_DPAD_DOWN],
@@ -61,6 +61,8 @@ func _ready():
 
 func _input(e):
 	if not enabled: return
+	if OS.has_feature("web") and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT and not DisplayServer.is_touchscreen_available():
+		if Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	if e is InputEventMouseMotion:
 		yaw-=e.relative.x*.0024*sensitivity
 		pitch=clampf(pitch-e.relative.y*.0024*sensitivity,-1.23,.99)

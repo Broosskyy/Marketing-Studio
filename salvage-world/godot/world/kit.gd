@@ -43,7 +43,8 @@ func beam(a:Vector3,b:Vector3,r:float,col:Color,end:=-1.0,count:=8):
 		prev=point
 
 # Horizontal sections (half width, height, half depth, depth offset).
-func lathe(p:Vector3,sections:Array,col:Color,count:=12):
+func lathe(p:Vector3,sections:Array,col:Color,count:=12,smooth:=false):
+	var first_vertex = v.size()
 	var last=[]
 	for s in sections:
 		var ring=[]
@@ -55,6 +56,14 @@ func lathe(p:Vector3,sections:Array,col:Color,count:=12):
 			else: quad(last[j-1],ring[j-1],ring[j],last[j],col)
 		last=ring
 	for j in count: tri(p+Vector3(0,sections[-1][1],sections[-1][3]),last[j],last[j-1],col)
+	if smooth:
+		var collected := {}
+		for i in range(first_vertex,v.size()):
+			var vertex = v[i]
+			collected[vertex] = collected.get(vertex,Vector3.ZERO) + n[i]
+		for i in range(first_vertex,v.size()):
+			n[i] = collected[v[i]].normalized()
+
 
 func oval(p:Vector3,s:Vector3,col:Color,k:=9):
 	var rings=[]
@@ -90,3 +99,21 @@ func place(parent:Node3D,at:=Vector3.ZERO,mat:Material=null,lod:=false):
 	parent.add_child(mi)
 	mi.position=at
 	return mi
+
+# Smooth ellipsoid with intentionally uneven contours for carved stone and foliage.
+func sculpt(center: Vector3, extent: Vector3, color: Color, segments := 12, rings := 8, irregularity := 0.06):
+	for row in rings:
+		for column in segments:
+			var points = []
+			var normals = []
+			for corner in [Vector2i(0,0), Vector2i(0,1), Vector2i(1,1), Vector2i(1,0)]:
+				var longitude = float(column + corner.x) * TAU / segments
+				var latitude = float(row + corner.y) * PI / rings - PI * .5
+				var unit = Vector3(cos(longitude)*cos(latitude), sin(latitude), sin(longitude)*cos(latitude))
+				var contour = 1.0 + irregularity * sin(unit.x * 6.0 + unit.z * 7.0) * cos(unit.y * 8.0)
+				points.append(center + unit * extent * contour)
+				normals.append((unit / extent).normalized())
+			for index in [0,2,1,0,3,2]:
+				v.append(pose * points[index])
+				n.append(pose.basis * normals[index])
+				c.append(color.lerp(Color.WHITE, .08 * (normals[index].y + 1.0)))
