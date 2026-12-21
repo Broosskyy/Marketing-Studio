@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://actors/scout.gd" id="1"]
+[ext_resource type="Script" path="res://actors/rig.gd" id="2"]
+[sub_resource type="CapsuleShape3D" id="Hull"]
+radius = 0.32
+height = 1.8
+[node name="Scout" type="CharacterBody3D"]
+script = ExtResource("1")
+collision_layer = 2
+collision_mask = 5
+floor_snap_length = 0.35
+[node name="Hull" type="CollisionShape3D" parent="."]
+position = Vector3(0,0.9,0)
+shape = SubResource("Hull")
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("2")
+[node name="Camera" type="Camera3D" parent="."]
+near = 0.06
+far = 380.0
+fov = 62.0
+current = true
