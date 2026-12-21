@@ -15,13 +15,13 @@ var env=Environment.new()
 var grass=[]
 
 var wind=ShaderMaterial.new()
-var solids=StaticBody3D.new()
+var solids=[]
+var sectors={}
 var blades=[]
 var time=0.0
 
 func _ready():
 	rng.seed=401
-	add_child(solids)
 	wind.shader=preload("foliage.gdshader")
 	atmosphere()
 	terrain()
@@ -122,7 +122,12 @@ func wall(p,s,angle:=0.0):
 	var slab=BoxShape3D.new()
 	slab.size=s
 	shape.shape=slab
-	solids.add_child(shape)
+	var cell=(p/14).floor()
+	if not sectors.has(cell):
+		sectors[cell]=StaticBody3D.new()
+		add_child(sectors[cell])
+	sectors[cell].add_child(shape)
+	solids.append(shape)
 	shape.position=p
 	shape.rotation.y=angle
 	if s.y>1.9 and minf(s.x,s.z)>.1:
@@ -381,7 +386,7 @@ func navigation():
 	pad=BoxMesh.new()
 	pad.size=Vector3(80,.2,25)
 	source.add_faces(pad.get_faces(),Transform3D(Basis.IDENTITY,Vector3(59,-.1,-28)))
-	for shape in solids.get_children():
+	for shape in solids:
 		var p=shape.position
 		if abs(p.x)>20 and (p.x<0 or abs(p.z+28)>14): continue
 		var slab=BoxMesh.new()
@@ -406,3 +411,28 @@ func profile(level):
 		if not inst.has_meta("range"): inst.set_meta("range",inst.visibility_range_end)
 		inst.visibility_range_end=inst.get_meta("range")*[.48,.76,1.,1.35][level]
 		inst.multimesh.visible_instance_count=int(inst.multimesh.instance_count*[.38,.68,.9,1.][level])
+
+func pollen():
+	var particles=GPUParticles3D.new()
+	particles.amount=216
+	particles.lifetime=6.0
+	particles.preprocess=2.0
+	particles.visibility_aabb=AABB(Vector3(-16,-4,-27),Vector3(32,18,54))
+	var settings=ParticleProcessMaterial.new()
+	settings.emission_shape=ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	settings.emission_box_extents=Vector3(10,4,22)
+	settings.direction=Vector3(1,.16,.3)
+	settings.gravity=Vector3(.1,-.04,.02)
+	settings.initial_velocity_min=.24
+	settings.initial_velocity_max=.62
+	particles.process_material=settings
+	var sprite=QuadMesh.new()
+	sprite.size=Vector2(.025,.025)
+	var material=StandardMaterial3D.new()
+	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED
+	material.albedo_color=GOLD
+	sprite.material=material
+	particles.draw_pass_1=sprite
+	add_child(particles)
+	particles.position=Vector3(0,3,-2)

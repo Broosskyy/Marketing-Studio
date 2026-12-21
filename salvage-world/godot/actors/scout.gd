@@ -20,6 +20,8 @@ var carrying=null
 var target=null
 var enabled=false
 var grace=0.0
+var exhausted=false
+var zoom_gesture=false
 var jump_buffer=0.0
 var crouch=0.0
 var lens=SphereShape3D.new()
@@ -32,7 +34,7 @@ var bindings={
 	"jump":[KEY_SPACE,JOY_BUTTON_A],"sprint":[KEY_SHIFT,JOY_BUTTON_LEFT_STICK],
 	"dodge":[KEY_ALT,JOY_BUTTON_B],"slide":[KEY_CTRL,JOY_BUTTON_RIGHT_SHOULDER],
 	"shoulder":[KEY_V,JOY_BUTTON_DPAD_UP],"swap":[KEY_C,JOY_BUTTON_DPAD_DOWN],
-	"focus":[KEY_F,JOY_BUTTON_RIGHT_STICK],"use":[KEY_E,JOY_BUTTON_X],
+	"focus":[KEY_F,-1],"stick_press":[0,JOY_BUTTON_RIGHT_STICK],"use":[KEY_E,JOY_BUTTON_X],
 	"weapon":[KEY_Q,JOY_BUTTON_Y],"pulse":[KEY_1,JOY_BUTTON_LEFT_SHOULDER],
 	"repair":[KEY_2,JOY_BUTTON_DPAD_LEFT],"bag":[KEY_TAB,JOY_BUTTON_BACK],
 	"pause":[KEY_ESCAPE,JOY_BUTTON_START],"throw":[KEY_G,JOY_BUTTON_DPAD_RIGHT]
@@ -44,7 +46,7 @@ func _ready():
 		InputMap.add_action(key)
 		var event=InputEventKey.new()
 		event.physical_keycode=bindings[key][0]
-		InputMap.action_add_event(key,event)
+		if bindings[key][0]!=0: InputMap.action_add_event(key,event)
 		if bindings[key][1]>=0:
 			var pad=InputEventJoypadButton.new()
 			pad.button_index=bindings[key][1]
@@ -87,9 +89,13 @@ func _physics_process(dt):
 		rig.update(dt,0,true,0,false,0,false)
 		return
 	var stick=Vector2(Input.get_joy_axis(0,JOY_AXIS_RIGHT_X),Input.get_joy_axis(0,JOY_AXIS_RIGHT_Y))
-	if stick.length()>.16:
+	if stick.length()>.16 and not Input.is_joy_button_pressed(0,JOY_BUTTON_RIGHT_STICK):
 		yaw-=stick.x*dt*3.35*sensitivity
 		pitch=clampf(pitch-stick.y*dt*2.7*sensitivity,-1.23,.99)
+	if Input.is_action_just_pressed("stick_press"): zoom_gesture=false
+	if Input.is_action_pressed("stick_press") and abs(stick.y)>.18:
+		zoom_gesture=true
+		zoom=clampf(zoom+stick.y*dt*6,1.05,11)
 	if Input.is_action_just_pressed("shoulder"): shoulder=not shoulder
 	if Input.is_action_just_pressed("swap"): side*=-1
 	if is_instance_valid(target):
@@ -109,7 +115,9 @@ func advance(dt,dir):
 	var grounded=is_on_floor()
 	grace=.11 if grounded else maxf(0,grace-dt)
 	jump_buffer=.14 if Input.is_action_just_pressed("jump") else maxf(0,jump_buffer-dt)
-	var run=Input.is_action_pressed("sprint") and stamina>0 and not carrying and not aiming and dir.length()>.1
+	if stamina<=0: exhausted=true
+	if stamina>=22: exhausted=false
+	var run=Input.is_action_pressed("sprint") and not exhausted and not carrying and not aiming and dir.length()>.1
 	var speed=9.0 if run else (3.4 if aiming or carrying else 5.5)
 	dodge=maxf(0,dodge-dt)
 	slide=maxf(0,slide-dt)
@@ -162,4 +170,7 @@ func camera_step(dt):
 	query.collision_mask=1
 	var fraction=get_world_3d().direct_space_state.cast_motion(query)[0]
 	cam.global_position=pivot+query.motion*fraction
+	if is_instance_valid(target):
+		var focus_point=target.global_position+Vector3.UP*(1.04 if target.ranged else .74)
+		if cam.global_position.distance_squared_to(focus_point)>.01: cam.look_at(focus_point)
 	rig.visible=fraction*distance>.48

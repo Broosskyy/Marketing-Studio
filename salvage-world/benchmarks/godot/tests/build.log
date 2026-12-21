@@ -1,0 +1,45 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+[ DONE ] first_scan_filesystem
+[ DONE ] update_scripts_classes
+[ DONE ] loading_editor_layout
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+PASS Spawn on road
+PASS Camera relative walk
+PASS Sprint
+PASS Jump
+PASS Land
+PASS Mantle detected
+PASS Mantle completed
+PASS Depot camera collision
+PASS Shoulder and side
+PASS Dodge
+PASS Slide and reduced collider
+PASS Recover standing height
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+PASS Menu pauses simulation
+PASS Safe settlement and population
+PASS Connected road navigation
+PASS Pick up
+PASS Interrupted extraction
+PASS Secured item and restarted
+PASS Loss preserves stash
+PASS Merchant
+PASS Sale
+PASS Carry rigid core
+PASS Physical transport
+PASS Release
+PASS Core extraction
+PASS Target lock
+PASS EMP damage
+PASS Repair
+PASS Melee kill
+PASS Ranged hit
+PASS Ultra reflections
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+PASS Full core run
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+[ DONE ] first_scan_filesystem
+[ DONE ] savepack
+real	0m6.957s
+user	0m5.008s
+sys	0m2.288s

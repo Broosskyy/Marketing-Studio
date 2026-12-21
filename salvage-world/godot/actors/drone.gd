@@ -13,6 +13,7 @@ var brain=0.0
 var cooldown=1.1
 var flash=.0
 var chasing=false
+var sight=false
 var visual
 var route=Vector3.ZERO
 var game
@@ -82,18 +83,18 @@ func tick(dt):
 		brain=.22
 		chasing=(dist<(28 if chasing else 18) and not game.safe()) or game.benchmark
 		var goal=hero.position if chasing else home+R*sin(elapsed*.47+serial)*2.5
+		sight=chasing and hero.ray(position+U,hero.position+U,1).is_empty()
 		var nav=get_world_3d().navigation_map
 		route=goal
-		if NavigationServer3D.map_get_iteration_id(nav)>0:
+		if not sight and NavigationServer3D.map_get_iteration_id(nav)>0:
 			var path=NavigationServer3D.map_get_path(nav,position,goal,true)
 			if path.size()>1: route=path[1]
 	var way=route-position
 	way.y=0
-	var sight=chasing and hero.ray(position+U,hero.position+U,1).is_empty()
 	var attacking=sight and dist<(12 if ranged else 1.83)
 	if attacking: way=hero.position-position
 	if way.length()>.12: rotation.y=lerp_angle(rotation.y,atan2(-way.x,-way.z),minf(1,dt*9))
-	if attacking and cooldown<=0 and stun<=0:
+	if attacking and cooldown<=0 and stun<=0 and hero.ray(position+U,hero.position+U).is_empty():
 		cooldown=2.2 if ranged else 1.28
 		game.hostile_attack(self)
 	var speed=(2.65 if ranged else 3.92) if chasing else 1.05

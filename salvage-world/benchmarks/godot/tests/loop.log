@@ -1,0 +1,21 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS Menu pauses simulation
+PASS Safe settlement and population
+PASS Connected road navigation
+PASS Pick up
+PASS Interrupted extraction
+PASS Secured item and restarted
+PASS Loss preserves stash
+PASS Merchant
+PASS Sale
+PASS Carry rigid core
+PASS Physical transport
+PASS Release
+PASS Core extraction
+PASS Target lock
+PASS EMP damage
+PASS Repair
+PASS Melee kill
+PASS Ranged hit
+PASS Ultra reflections

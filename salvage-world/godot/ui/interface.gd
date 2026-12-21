@@ -146,7 +146,7 @@ func menu():
 				label(Vector2(x,y-10),"Gesichert im Depot     %d"%game.stash.size(),21,MINT)
 				y+=38
 		elif mode=="controls":
-			var rows=[["Laufen / Sprint","WASD · Shift","LS · L3"],["Springen / Hindernis","Leertaste","A"],["Ausweichen / Rutschen","Alt · Strg","B · RB"],["Zielen / Feuern","RMT · LMT","LT · RT"],["Waffe / Zielbindung","Q · F","Y · R3"],["Impuls / Reparatur","1 · 2","LB · ←"],["Nehmen / Absetzen","E · G","X · →"],["Schulter / Seite","V · C","↑ · ↓"],["Zoom / Inventar","Rad · Tab","View (Inventar)"]]
+			var rows=[["Laufen / Sprint","WASD · Shift","LS · L3"],["Springen / Hindernis","Leertaste","A"],["Ausweichen / Rutschen","Alt · Strg","B · RB"],["Zielen / Feuern","RMT · LMT","LT · RT"],["Waffe / Zielbindung","Q · F","Y · R3"],["Impuls / Reparatur","1 · 2","LB · ←"],["Nehmen / Absetzen","E · G","X · →"],["Schulter / Seite","V · C","↑ · ↓"],["Zoom / Inventar","Rad · Tab","R3 + RS · View"]]
 			for line in rows:
 				for i in 3: label(Vector2(x+[0,259,432][i],y),line[i],21,[PALE,GOLD,MINT][i])
 				y+=38
@@ -182,6 +182,13 @@ func draw_hud():
 	label(Vector2(w-315,64),"KERN SICHERN" if core else "REAKTORKERN BERGEN",24,GOLD,TITLE)
 	label(Vector2(w-315,93),"Extraktion  ·  %d m"%hero.position.distance_to(game.EXIT),19,PALE)
 	label(Vector2(w-134,64),"%d m"%hero.position.distance_to(obj),20,Color.WHITE,TEXT,2,75)
+	var direction=hero.cam.to_local(obj+Vector3.UP)
+	if direction.z>0 or not hero.cam.is_position_in_frustum(obj+Vector3.UP):
+		var right=direction.x>=0
+		var point=Vector2(w-45 if right else 45,y)
+		draw_circle(point,21,GLASS)
+		var d=1 if right else -1
+		draw_polyline(PackedVector2Array([point+Vector2(-5*d,-9),point+Vector2(6*d,0),point+Vector2(-5*d,9)]),GOLD,4,true)
 	for entry in [[obj,GOLD],[game.EXIT,MINT],[game.SHOP,Color.WHITE]]:
 		var p=entry[0]+Vector3.UP*1.52
 		if hero.cam.is_position_behind(p) or hero.position.distance_to(p)<2.4: continue

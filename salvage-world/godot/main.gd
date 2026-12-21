@@ -42,12 +42,19 @@ var ring
 
 func _ready():
 	world.navigation()
+	world.pollen()
+	sounds=preload("world/sound.gd").new()
+	add_child(sounds)
 	world.profile(profile)
 	stations()
 	expedition()
 	hud=preload("ui/interface.gd").new()
 	hud.setup(self)
-	hud.open("play" if "--play" in args else "start")
+	hud.open("play" if "--play" in args or "--bench" in args else "start")
+	if args.size()>=4 and args[0]=="--bench":
+		var runner=preload("benchmark.gd").new()
+		add_child(runner)
+		runner.configure(self,args)
 
 func stations():
 	var k=Kit.new()
@@ -129,11 +136,16 @@ func safe():
 func _physics_process(dt):
 	if not hero.enabled: return
 	clock+=dt
-	for bot in drones: bot.tick(dt)
+	sounds.walk(dt,hero)
+	for bot in drones:
+		bot.tick(dt)
+		if bot.is_queued_for_deletion(): return
 	if benchmark:
 		for i in cargo.size():
 			var body=cargo[i]
-			body.apply_central_force(Vector3(43*cos(clock+i),126+37*sin(clock*2+i),39*sin(i-clock)))
+			var anchor=Vector3((i%10-4.5)*1.32,1.14,-18-floori(i/10)*1.57)
+			var spring=(anchor-body.position)*92-body.linear_velocity*14
+			body.apply_central_force(spring+Vector3(64*cos(3*clock+i),118+62*sin(clock*3+i),54*sin(i-3*clock)))
 		return
 	if hero.position.y< -1.6:
 		defeat()
@@ -151,7 +163,7 @@ func _physics_process(dt):
 		box.linear_velocity=((goal-box.position)*14).limit_length(10)
 		box.angular_velocity=-box.rotation*6
 		if hero.position.distance_to(box.position)>2.58 or Input.is_action_just_pressed("throw"): release()
-	if Input.is_action_just_pressed("focus"):
+	if Input.is_action_just_pressed("focus") or (Input.is_action_just_released("stick_press") and not hero.zoom_gesture):
 		if is_instance_valid(hero.target): hero.target=null
 		else:
 			var best=27.0
@@ -197,6 +209,7 @@ func interactions(dt):
 	extract=0
 
 func take(obj):
+	sounds.play_fx("chime")
 	if obj in drops:
 		if bag.size()>=12:
 			message("Rucksack voll")
@@ -211,6 +224,7 @@ func take(obj):
 		obj.add_collision_exception_with(hero)
 
 func finish():
+	sounds.play_fx("chime")
 	stash.append_array(bag)
 	if hero.carrying: stash.append(10)
 	runs+=1
@@ -244,6 +258,7 @@ func combat():
 		blade=not blade
 		hero.rig.equip(blade)
 	if Input.is_action_just_pressed("pulse") and pulse<=0:
+		sounds.play_fx("arc")
 		pulse=8
 		blast(hero.position+U*.33)
 		for bot in drones.duplicate():
@@ -260,6 +275,7 @@ func combat():
 func attack():
 	shot=.49 if blade else .173
 	if blade:
+		sounds.play_fx("arc")
 		hero.rig.swing=1
 		for bot in drones.duplicate():
 			var delta=bot.position-hero.position
@@ -267,6 +283,7 @@ func attack():
 				bot.damage(42)
 				hit=.18
 	else:
+		sounds.play_fx("shot")
 		hero.rig.recoil=1
 		hero.shooting=.44
 		var cam=hero.cam
@@ -289,6 +306,7 @@ func hostile_attack(enemy):
 	if hero.dodge<=0:
 		hero.health-=9 if enemy.ranged else 13
 		hurt=.32
+		sounds.play_fx("hit")
 		if hero.health<=0: defeat()
 
 func scrap(bot):

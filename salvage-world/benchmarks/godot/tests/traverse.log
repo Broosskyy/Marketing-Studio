@@ -1,0 +1,15 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS Spawn on road
+PASS Camera relative walk
+PASS Sprint
+PASS Jump
+PASS Land
+PASS Mantle detected
+Vault (2.0, 0.980232, -6.832222)
+PASS Mantle completed
+PASS Depot camera collision
+PASS Shoulder and side
+PASS Dodge
+PASS Slide and reduced collider
+PASS Recover standing height
