@@ -1,0 +1,5 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS Touch opens map
+PASS Touch holds and releases interaction
+PASS Touch diagonal movement and reset

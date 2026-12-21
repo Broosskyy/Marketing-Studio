@@ -33,8 +33,11 @@ func _input(event):
 		if event.pressed:
 			for action in buttons:
 				if event.position.distance_to(buttons[action]) <= 37.0:
-					held[id] = action
-					Input.action_press(action)
+					if action in ["pause", "map", "bag"]:
+						hud.open(action)
+					else:
+						held[id] = action
+						Input.action_press(action)
 					get_viewport().set_input_as_handled()
 					return
 			if event.position.x < size.x*.4 and move_id < 0:

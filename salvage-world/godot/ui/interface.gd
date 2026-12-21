@@ -225,7 +225,7 @@ func menu():
 		if mode=="options" and i<6:
 			value="‹  "+[game.world.profile_names()[game.profile],"%.1f"%hero.sensitivity,"An" if hero.shoulder else "Aus","Rechts" if hero.side>0 else "Links",["Morgen","Tageslauf","Nacht"][game.world.atmosphere_mode],"Nebel" if game.world.weather else "Klar"][i]+"  ›"
 		label(Vector2(x,b+36),value,23,INK if active else MINT,TEXT,2,w-18)
-	
+
 
 func draw_hud():
 	var x=size.x*.5
