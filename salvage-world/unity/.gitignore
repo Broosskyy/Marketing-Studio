@@ -1,0 +1,14 @@
+/Library/
+/Logs/
+/Temp/
+/Obj/
+/UserSettings/
+/Builds/
+/MemoryCaptures/
+*.csproj
+*.sln
+*.user
+.vs/
+.vscode/
+Tools/Tests/bin/
+Tools/Tests/obj/

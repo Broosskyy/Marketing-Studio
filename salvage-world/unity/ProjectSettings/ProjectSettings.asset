@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 28
+  productGUID: b933bbab74ea4c3b9eb6a77d21ced2bb
+  companyName: Salvage World
+  productName: Salvage World - Kranichbucht
+  defaultScreenOrientation: 3
+  defaultScreenWidth: 1600
+  defaultScreenHeight: 900
+  defaultScreenWidthWeb: 1280
+  defaultScreenHeightWeb: 720
+  m_ActiveColorSpace: 1
+  use32BitDisplayBuffer: 1
+  activeInputHandler: 1
+  applicationIdentifier:
+    Standalone: world.salvage.kranichbucht
+    Android: world.salvage.kranichbucht
+  AndroidTargetArchitectures: 2
+  AndroidMinSdkVersion: 26
+  scriptingBackend:
+    Android: 1
