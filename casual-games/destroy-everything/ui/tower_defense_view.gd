@@ -77,6 +77,8 @@ var strike_armed := false
 var strike_look := ""
 var speed_button: Button
 var start_panel: PanelContainer
+# The menu's burning city, dimmed, behind the start panel (hidden while a round runs).
+var start_art: TextureRect
 var map_buttons: Array[Button] = []
 var map_stars: Array = []
 var map_preview: Control
@@ -102,6 +104,14 @@ func _ready() -> void:
 	bg.color = Color("#0d1826")
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	start_art = TextureRect.new()
+	start_art.texture = load("res://art/menu_background.webp")
+	start_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	start_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	start_art.modulate = Color(0.6,0.62,0.72)
+	start_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(start_art)
+	start_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin := MarginContainer.new()
 	add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -328,6 +338,7 @@ func _show_start() -> void:
 	set_process(false)
 	result_panel.hide()
 	play_column.hide()
+	start_art.show()
 	start_panel.show()
 	start_hint.text = say("Enemies walk the road to your core. Tap a build spot to place towers. Kills pay money. 15 waves, up to 3 stars.","Gegner laufen die Straße entlang zu deinem Kern. Tippe auf einen Bauplatz für Türme. Besiegte Gegner bringen Geld. 15 Wellen, bis zu 3 Sterne.")
 	_pick_map(map_pick)
@@ -382,6 +393,7 @@ func _begin(endless_mode: bool) -> void:
 	_make_props()
 	start_panel.hide()
 	result_panel.hide()
+	start_art.hide()
 	play_column.show()
 	_show_banner(map_name(map_pick)+(" • "+say("ENDLESS","ENDLOS") if endless_mode else ""),Color("#ffe39a"))
 	_refresh_bar()
@@ -669,7 +681,7 @@ func _notification(what: int) -> void:
 		_place_panels()
 
 func _place_panels() -> void:
-	var width := minf(size.x-24.0,460.0)
+	var width := minf(size.x-32.0,560.0)
 	for panel in [start_panel,result_panel]:
 		if is_instance_valid(panel):
 			panel.custom_minimum_size = Vector2(width,0)

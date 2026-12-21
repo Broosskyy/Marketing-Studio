@@ -32,12 +32,22 @@ func _run() -> void:
 			art_ok = false
 	check(art_ok and game.boss_icons.size() == 8, "all object and boss textures loaded")
 	var backgrounds_ok := true
+	var column_was_visible: bool = game.root_column.visible
+	game.root_column.hide()
+	game._apply_menu_backdrop()
+	var menu_kept := true
 	for world in range(6):
 		game.data.stage = 1 + world * 5
+		game._apply_menu_backdrop()
 		game._new_board()
-		if game.world_art.texture == null:
+		if game.world_art.texture != game.MENU_BACKGROUND:
+			menu_kept = false
+		game._apply_world_backdrop()
+		if game.world_art.texture == null or game.world_art.texture == game.MENU_BACKGROUND:
 			backgrounds_ok = false
 	check(backgrounds_ok and game.background_cache.size() == 6, "six illustrated worlds loaded")
+	check(menu_kept, "Menu keeps its own picture while the classic board changes world behind it")
+	game.root_column.visible = column_was_visible
 	game.data.stage = 26
 	game._new_board()
 	check(game._world() == 5 and game._collection_id(0) == 27, "winter stage and stable collection IDs")

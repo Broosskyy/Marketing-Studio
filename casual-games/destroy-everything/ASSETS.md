@@ -67,7 +67,8 @@ Neue Grafiken: Blatt nach `art/incoming/`, dann `python3 tools/asset_pipeline.py
 | Q | Modus-Karten, Ladebildschirme | – | ❌ | 2 |
 | **R Store** | App-Icon | `art/icon/` (App, Android adaptiv), `docs/store/screenshots/play_icon_512.png`, Vorschaubild `play_feature_1024x500.png`; Quelle `tools/splash/` | ✅ | 11 |
 | R | Startbild | `art/boot_splash.png` (Godot-Startbild), `art/boot_background.webp` (Ladebildschirm); Quelle `tools/splash/` | ✅ | 11 |
-| R | Feature-Grafik, Screenshots | – | ❌ | 11 |
+| R | Menühintergrund | `art/menu_background.webp` (Hauptmenü, abgedunkelt hinter dem Tower-Defense-Start); Quelle `tools/splash/menu.html` | ✅ | 11 |
+| R | Feature-Grafik, Screenshots | `docs/store/screenshots/` (Vorschaubild 1024×500, je 5 Screenshots DE/EN aus dem echten Spiel) | ✅ | 11 |
 | **S Musik** | Menü/Kampf/Boss | – | ❌ (lizenzfrei oder Auftrag) | V1.20 |
 | **T SFX** | Soundeffekte | im Code erzeugt (`AudioStreamWAV`) | 🔧 | V1.20 |
 | **U Schriften** | Lilita One, Nunito | `ui/fonts/*.ttf` (OFL) | ✅ | – |

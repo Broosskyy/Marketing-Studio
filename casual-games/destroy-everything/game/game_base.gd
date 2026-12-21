@@ -608,6 +608,8 @@ func _start_play() -> void:
 	menu_layer.hide()
 	root_column.show()
 	playing = true
+	if has_method("_apply_world_backdrop"):
+		call("_apply_world_backdrop")
 	# The board fits itself by measuring, which only works while it is visible.
 	if has_method("_resize_board"):
 		call("_resize_board")

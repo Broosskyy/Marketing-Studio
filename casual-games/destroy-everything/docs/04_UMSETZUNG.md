@@ -762,3 +762,23 @@ Beim automatischen Durchspielen gefunden:
   - neue Prüfung: Der Release fordert nur die Vibration an und bleibt offline, wie die Datenschutzerklärung sagt.
   - Der Spieltest hat jetzt 1308 Prüfungen.
 - Noch offen: ein Test auf einem echten, schwächeren Android-Handy.
+
+
+## Paket 87 · Neuer Menühintergrund, Tower-Defense-Start, Version beta.2 (21.12.2026)
+
+- **Menühintergrund neu** (`art/menu_background.webp`, 75 KB):
+  - dieselbe brennende Stadt wie im Startbild: Suchscheinwerfer, getroffene Hochhäuser, Funken, Trümmer mit glühenden Rissen;
+  - ohne Logo und Mech, die zeigt schon die Menükarte;
+  - quadratisch, damit das Bild hochkant und quer füllt. Auf dem Handy brennen die Türme über der Menükarte, unten liegen die Trümmer.
+  - Vorher zeigte das Menü das Weltbild des klassischen Minispiels (Sonne, flache Formen). Das klassische Minispiel behält seine Weltbilder; nur das Menü hat jetzt ein eigenes Bild.
+  - Startbild, Ladebildschirm und Menü sehen jetzt wie aus einem Guss aus.
+- **Tower-Defense-Start:**
+  - Hinter dem Startfenster liegt die Stadt abgedunkelt. Während der Runde ist sie ausgeblendet, damit sie keine Leistung kostet.
+  - Das Startfenster nutzt auf dem Handy fast die ganze Breite (vorher etwa 70 %), die Kartenknöpfe sind größer.
+- **Store-Screenshots:** Das Menübild (01) ist neu aufgenommen, DE und EN. 02–05 bleiben, die Runden sehen unverändert aus.
+- **Version 1.0.0-beta.2** (Versionscode 11), damit Tester die neue APK von der vorigen unterscheiden können.
+- Geprüft:
+  - Spieltest 1309 Prüfungen;
+  - Layout-Prüfung und UI-Soak ohne Probleme;
+  - echte Starts auf 390×844 und 1280×720 aufgenommen.
+  - Neue Prüfung: Das Menü behält sein Bild, wenn das klassische Spielfeld im Hintergrund die Welt wechselt.

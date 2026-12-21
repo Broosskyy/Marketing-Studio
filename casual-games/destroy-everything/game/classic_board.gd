@@ -1,5 +1,7 @@
 extends "res://game/game_base.gd"
 # Layer 2/5: classic destruction board (hits, chains, blasts, prestige).
+# Main menu picture (burning city at night), made by tools/splash/render.js from menu.html.
+const MENU_BACKGROUND = preload("res://art/menu_background.webp")
 
 func _weapon_swing(at: Vector2) -> void:
 	if not data.effects:
@@ -148,9 +150,8 @@ func _weapon_tier() -> int:
 	return tier
 
 
-func _new_board() -> void:
-	remaining = blocks.size()
-	var base := 1 + int((data.stage - 1) / 3)
+# Classic mode shows the picture of its current world; the menu has its own (MENU_BACKGROUND).
+func _apply_world_backdrop() -> void:
 	var world := _world()
 	backdrop.color = WORLD_COLORS[world]
 	if not background_cache.has(world):
@@ -158,6 +159,21 @@ func _new_board() -> void:
 	world_art.texture = background_cache[world]
 	ambient.world = world
 	ambient.queue_redraw()
+
+
+func _apply_menu_backdrop() -> void:
+	backdrop.color = Color(0.055, 0.075, 0.12)
+	world_art.texture = MENU_BACKGROUND
+	ambient.world = 0
+	ambient.queue_redraw()
+
+
+func _new_board() -> void:
+	remaining = blocks.size()
+	var base := 1 + int((data.stage - 1) / 3)
+	var world := _world()
+	if root_column.visible or menu_layer==null:
+		_apply_world_backdrop()
 	for i in range(blocks.size()):
 		var spec: Array = ITEMS[world][(i + int(data.stage)) % 4]
 		if world == 0 and int(data.stage) >= 2 and int(i / 4) % 2 == 1:

@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- Main menu background of Destroy Everything. Rendered by render.js into art/menu_background.webp.
+     1600 x 1600 and shown "keep aspect covered": an upright phone sees the middle ~740 px (the menu card
+     covers y ~290-1300, so the sky above and the rubble below carry the picture); a landscape screen
+     sees the middle ~900 px band. No text, no mech (the menu card shows both). -->
+<html><head><meta charset="utf-8">
+<style>
+html, body { margin: 0; background: rgb(14,19,31); }
+#stage { position: relative; width: 1600px; height: 1600px; overflow: hidden; background: rgb(14,19,31); }
+#stage > * { position: absolute; left: 0; top: 0; }
+</style></head>
+<body>
+<div id="stage">
+  <svg id="bg" width="1600" height="1600" viewBox="0 0 1600 1600"></svg>
+  <svg id="front" width="1600" height="1600" viewBox="0 0 1600 1600"></svg>
+</div>
+<script src="scene.js"></script>
+<script>
+const W = 1600, H = 1600, CX = 800, HORIZON = 1100;
+setSeed(23);
+const bg = document.getElementById("bg");
+const defs = sceneDefs(bg, CX, HORIZON);
+el(bg, "rect", { width: W, height: H, fill: "url(#sky)" });
+stars(bg, W, 150, 30, 640);
+
+// Searchlights sweeping the sky from the city.
+const beam = el(bg, "linearGradient", { id: "beam", x1: 0, y1: 1, x2: 0, y2: 0 });
+beam.innerHTML = '<stop offset="0" stop-color="#9fd8ff" stop-opacity=".30"/><stop offset="1" stop-color="#9fd8ff" stop-opacity="0"/>';
+for (const [x, angle, len] of [[560, -1.18, 1250], [1120, -1.95, 1200], [880, -1.42, 1150]]) {
+  const w = .045;
+  el(bg, "path", { d: `M${x},${HORIZON - 120} L${x + Math.cos(angle - w) * len},${HORIZON - 120 + Math.sin(angle - w) * len} L${x + Math.cos(angle + w) * len},${HORIZON - 120 + Math.sin(angle + w) * len} Z`, fill: "url(#beam)" });
+}
+rays(bg, CX, HORIZON - 30, 11, .17, 1500);
+el(bg, "rect", { width: W, height: H, fill: "url(#sun)" });
+skyline(bg, W, H, HORIZON - 8, 160, 430, "#1e1631", .07, [40, 70]);
+// Smoke: wide and very soft, so it reads as haze and not as discs.
+const haze = el(bg, "filter", { id: "haze", x: "-80%", y: "-80%", width: "260%", height: "260%" });
+haze.innerHTML = '<feGaussianBlur stdDeviation="55"/>';
+for (let i = 0; i < 16; i++) el(bg, "ellipse", { cx: rnd() * W, cy: 240 + rnd() * 680, rx: 160 + rnd() * 200, ry: 90 + rnd() * 90, fill: "#0d1222", opacity: .45, filter: "url(#haze)" });
+// Towers: the two hit ones stand in the middle, so an upright phone sees their fire above the menu card.
+tower(bg, 150, 120, 620, 10, HORIZON);
+tower(bg, 1330, 130, 560, -8, HORIZON);
+tower(bg, 455, 140, 190, 10, HORIZON);
+tower(bg, 1010, 150, 150, -12, HORIZON);
+tower(bg, 720, 110, 700, 4, HORIZON);
+// Hits land on the side, below the broken top, with the smoke column rising past it.
+explosion(bg, 585, 238, 74, "boomA");
+explosion(bg, 1024, 196, 88, "boomB");
+explosion(bg, 1430, 640, 44, "boomC");
+explosion(bg, 168, 700, 38, "boomD");
+
+// Near city, fires, ground with glowing cracks.
+el(bg, "rect", { x: 0, y: 720, width: W, height: 420, fill: "url(#sun)", opacity: .5 });
+skyline(bg, W, H, HORIZON, 60, 230, "#121522", .08, [56, 90]);
+fires(bg, 10, 80, 1440, HORIZON, 180);
+el(bg, "path", { d: `M0,${HORIZON} L${W},${HORIZON} L${W},${H} L0,${H} Z`, fill: "#10141f" });
+// Warm light on the ground, strongest at the horizon and fading towards the viewer.
+const ground = el(bg, "linearGradient", { id: "glow2", x1: 0, y1: 0, x2: 0, y2: 1 });
+ground.innerHTML = '<stop offset="0" stop-color="#ff8a3a" stop-opacity=".34"/><stop offset=".55" stop-color="#ff8a3a" stop-opacity=".08"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/>';
+el(bg, "rect", { x: 0, y: HORIZON, width: W, height: 420, fill: "url(#glow2)" });
+cracks(bg, CX - 260, HORIZON + 120, 6);
+cracks(bg, CX + 260, HORIZON + 190, 6);
+cracks(bg, CX, HORIZON + 300, 5);
+
+// Rubble in front, embers everywhere, soft fade at top and bottom.
+const front = document.getElementById("front");
+front.appendChild(defs.cloneNode(true));
+for (let i = 0; i < 34; i++) rock(front, 120 + rnd() * 1360, HORIZON + 60 + rnd() * 330, 12 + rnd() * 30, rnd() < .5 ? "#262c3d" : "#1c2131");
+for (let i = 0; i < 8; i++) rock(front, 380 + rnd() * 840, HORIZON + 300 + rnd() * 120, 40 + rnd() * 34, "#1a1f2e");
+embers(front, W, 110, 180, 1250);
+fade(front, "bottom", 0, H - 260, W, 260, [[0, 0], [1, 1]]);
+fade(front, "topfade", 0, 0, W, 60, [[0, .8], [1, 0]]);
+document.body.dataset.ready = "1";
+</script>
+</body></html>

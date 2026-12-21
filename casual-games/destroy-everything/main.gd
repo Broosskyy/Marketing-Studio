@@ -807,6 +807,7 @@ func _show_menu() -> void:
 		_save()
 	playing = false
 	root_column.hide()
+	_apply_menu_backdrop()
 	_refresh_menu_summary()
 	menu_layer.show()
 	_animate_menu()
