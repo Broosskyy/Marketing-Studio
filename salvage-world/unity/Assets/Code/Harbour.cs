@@ -39,7 +39,7 @@ namespace Kranich
             InitUI();
             lens=new GameObject("Schulterkamera",typeof(Camera),typeof(AudioListener)).GetComponent<Camera>();
             lens.tag="MainCamera";
-            lens.clearFlags=CameraClearFlags.SolidColor;
+            lens.clearFlags=CameraClearFlags.Skybox;
             lens.nearClipPlane=.055f;
             lens.farClipPlane=245;
             lens.fieldOfView=62;
@@ -131,7 +131,14 @@ namespace Kranich
         {
             if(page==Page.Loading) return;
             float dt=Mathf.Min(.055f,Time.unscaledDeltaTime);
+            if(benchmark) {
+                clock+=dt;
+                bay.Tick(dt,lens);
+                for(int i=0;i<units.Count;i++) Think(units[i],dt,i);
+                return;
+            }
             pad.Read(page==Page.Play,dt);
+            if(smoke) FollowRoute();
             if(pad.Stats) stats=!stats;
             if(page==Page.Title) bay.Tick(dt,lens);
             if(page!=Page.Play) { MenuInput(); return; }
@@ -172,13 +179,13 @@ namespace Kranich
             if(d>52) return;
             u.Cool-=dt; u.Stun-=dt;
             if(u.Stun>0) return;
-            u.Alert=!Safe && d<(u.Alert?28:18);
+            u.Alert=benchmark || !Safe && d<(u.Alert?28:18);
             var delta=(u.Alert?pilot.Pos:u.Home+right*Mathf.Sin(clock*.47f+index)*2.5f)-p;
             delta.y=0;
             var dir=delta.normalized;
             bool attack=u.Alert && d<(u.Gun?12:1.83f) && Visible(p);
             if(delta.magnitude>.12f) u.Body.rotation=Quaternion.Slerp(u.Body.rotation,Quaternion.LookRotation(dir),dt*8);
-            if(attack && u.Cool<=0) {
+            if(attack && u.Cool<=0 && !benchmark) {
                 u.Cool=u.Gun?2.2f:1.28f;
                 if(u.Gun) art.Line(p,pilot.Pos+up,new Color(1,.27f,.09f),.044f,.105f);
                 if(run.Damage(u.Gun,Safe,pilot.Dodging)) {hurt=.31f; audioOut.PlayOneShot(hit);}

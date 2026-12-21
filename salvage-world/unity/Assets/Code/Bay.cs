@@ -16,6 +16,7 @@ namespace Kranich
         readonly Atelier art;
         Transform sails;
         Light sun;
+        Material sky;
         ParticleSystem rain;
         float weatherTime;
         public Bay(Atelier art) { this.art=art; }
@@ -84,6 +85,8 @@ namespace Kranich
             sun.type=LightType.Directional;
             sun.shadows=LightShadows.Soft;
             RenderSettings.sun=sun;
+            sky=new Material(Resources.Load<Material>("Settings/Sky"));
+            RenderSettings.skybox=sky;
             RenderSettings.ambientMode=AmbientMode.Trilight;
             RenderSettings.fog=true;
             RenderSettings.fogMode=FogMode.ExponentialSquared;
@@ -130,7 +133,7 @@ namespace Kranich
         }
         public void Quality(int q)
         {
-            QualitySettings.renderPipeline=Resources.Load<RenderPipelineAsset>("Bay"+q);
+            QualitySettings.renderPipeline=Resources.Load<RenderPipelineAsset>("Settings/Bay"+q);
             QualitySettings.lodBias=.65f+q*.44f;
             sun.shadows=q==0?LightShadows.None:LightShadows.Soft;
             var emit=rain.emission; emit.rateOverTime=120+q*190;
@@ -151,6 +154,9 @@ namespace Kranich
             RenderSettings.ambientGroundColor=new Color(.38f,.31f,.42f);
             cam.backgroundColor=RenderSettings.fogColor=Color.Lerp(RenderSettings.ambientSkyColor,new Color(.47f,.6f,.68f),cloud);
             RenderSettings.fogDensity=.009f+.012f*cloud;
+            sky.SetColor("_Horizon",cam.backgroundColor);
+            sky.SetVector("_Weather",new Vector4(day,cloud,weatherTime,0));
+            sky.SetVector("_Solar",-sun.transform.forward);
             rain.transform.position=cam.transform.position+up*8;
             if(cloud>.4f && !rain.isPlaying) rain.Play();
             if(cloud<=.4f && rain.isPlaying) rain.Stop();

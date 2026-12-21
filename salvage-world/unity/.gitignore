@@ -12,3 +12,5 @@
 .vscode/
 Tools/Tests/bin/
 Tools/Tests/obj/
+/Assets/Resources/Settings/
+/Assets/Resources/Settings.meta

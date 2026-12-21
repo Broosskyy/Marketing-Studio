@@ -29,7 +29,7 @@ namespace Kranich
                 paint[i].SetFloat("_Kind",i);
                 paint[i].SetTexture("_Brush",brush);
             }
-            Light=Resources.Load<Material>("Glow");
+            Light=Resources.Load<Material>("Settings/Glow");
         }
         public void Read(TextAsset asset)
         {

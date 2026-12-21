@@ -9,6 +9,7 @@ Shader "Salvage/Bay"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
         CBUFFER_START(UnityPerMaterial)
         float _Kind;
         CBUFFER_END
@@ -71,8 +72,19 @@ Shader "Salvage/Bay"
                 }
                 float lit=smoothstep(-.32,.68,dot(n,sun.direction))*sun.shadowAttenuation;
                 float3 ambient=max(SampleSH(n),float3(.13,.14,.21));
+                // Tinted conductor response for warm brass trims, dielectric cloth and sea.
+                float brass=step(.49,c.r)*step(.19,c.g)*(1-step(.12,c.b));
+                float rough=_Kind==2 ? .18 : lerp(.68,.35,brass);
                 float3 h=SafeNormalize(sun.direction+eye);
-                float spec=pow(saturate(dot(h,n)),_Kind==2?72:22)*(_Kind==2?.59:.064);
+                float nh=saturate(dot(n,h)), nv=saturate(dot(n,eye)), nl=saturate(dot(n,sun.direction));
+                float a2=rough*rough*rough*rough;
+                float v=nh*nh*(a2-1)+1;
+                float distribution=a2/max(.0001,PI*v*v);
+                float k=(rough+1)*(rough+1)*.125;
+                float vis=.25/(lerp(nv,1,k)*lerp(nl,1,k));
+                float3 baseReflectance=lerp(float3(.04,.04,.04),c,.57*brass);
+                float3 fresnel=baseReflectance+(1-baseReflectance)*pow(1-saturate(dot(eye,h)),5);
+                float3 spec=min(.72,distribution*vis*fresnel*nl);
                 float3 result=c*(ambient+lit*sun.color*.78+glow*.84)+sun.color*lit*(spec+rim*.09);
                 return half4(MixFog(result,i.fog),1);
             }

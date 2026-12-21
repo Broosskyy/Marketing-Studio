@@ -87,7 +87,7 @@ namespace Kranich
         }
         void OnGUI()
         {
-            if(Event.current.type!=EventType.Repaint || pad.Scale<=0) return;
+            if(benchmark || Event.current.type!=EventType.Repaint || pad.Scale<=0) return;
             style??=new GUIStyle();
             var old=GUI.matrix;
             GUI.matrix=Matrix4x4.Scale(new Vector3(pad.Scale,pad.Scale,1));
@@ -179,7 +179,7 @@ namespace Kranich
             Fill(new Rect(W/2-165,26,330,42),ink);
             Text(W/2-164,26,328,42,(returnNow?"Rückkehr":"Reaktorkern")+"    /    "+
                 CeilToInt(Vector3.Distance(pilot.Pos,goal))+" m",21,returnNow?mint:amber,false,true);
-            Text(W/2-24,H/2-24,48,48,focus?"◎":"+",28,focus?amber:snow,false,true);
+            Text(W/2-24,H/2-24,48,48,focus?"[+]":"+",28,focus?amber:snow,false,true);
             if(prompt!="") {
                 Fill(new Rect(W/2-187,H*.63f,374,48),ink);
                 Text(W/2-187,H*.63f,374,48,prompt,22,snow,false,true);
