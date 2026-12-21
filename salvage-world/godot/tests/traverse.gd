@@ -14,7 +14,7 @@ func send():
 	var scene=load("res://main.tscn").instantiate()
 	root.add_child(scene)
 	var hero=scene.get_node("Scout")
-	hero.enabled=true
+	scene.hud.open("play")
 	await ticks(20)
 	check(hero.is_on_floor(),"Spawn on road")
 	Input.action_press("up")

@@ -3,12 +3,13 @@ const U=Vector3.UP
 @onready var cam=$Camera
 @onready var rig=$Rig
 var yaw=0.0
-var pitch=-.18
+var pitch=-.126
 var zoom=4.35
 var sensitivity=1.0
 var shoulder=false
 var side=1
 var offset=.0
+var shooting=0.0
 var aiming=false
 var stamina=100.0
 var health=100.0
@@ -97,7 +98,8 @@ func _physics_process(dt):
 		else:
 			yaw=lerp_angle(yaw,atan2(-diff.x,-diff.z),1-exp(-16*dt))
 			pitch=lerpf(pitch,asin(diff.normalized().y),1-exp(-16*dt))
-	aiming=Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.get_joy_axis(0,JOY_AXIS_TRIGGER_LEFT)>.4 or is_instance_valid(target)
+	shooting=maxf(0,shooting-dt)
+	aiming=shooting>0 or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.get_joy_axis(0,JOY_AXIS_TRIGGER_LEFT)>.4 or is_instance_valid(target)
 	var axis=Input.get_vector("left","right","up","down",.16)
 	var dir=Vector3(axis.x,0,axis.y).rotated(U,yaw)
 	advance(dt,dir)
@@ -148,7 +150,7 @@ func advance(dt,dir):
 
 func camera_step(dt):
 	var blend=1-exp(-13*dt)
-	offset=lerpf(offset,(.63 if aiming or shoulder else 0.0)*side,blend)
+	offset=lerpf(offset,(.63 if aiming or shoulder else .49)*side,blend)
 	distance=lerpf(distance,2.04 if aiming else zoom,blend)
 	cam.fov=lerpf(cam.fov,48 if aiming else 62,blend)
 	cam.rotation=Vector3(pitch,yaw,0)

@@ -13,7 +13,7 @@ var rng=RandomNumberGenerator.new()
 var sun=DirectionalLight3D.new()
 var env=Environment.new()
 var grass=[]
-var blocks=[]
+
 var wind=ShaderMaterial.new()
 var solids=StaticBody3D.new()
 var blades=[]
@@ -42,33 +42,34 @@ func atmosphere():
 	env.sky.sky_material=sky
 	env.background_mode=Environment.BG_SKY
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("b1cdf7")
+	env.ambient_light_color=Color("94b9ed")
 	env.ambient_light_energy=0.69
 	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white=4
 	env.fog_enabled=true
 	env.fog_light_color=Color("a7dbef")
-	env.fog_density=.004
+	env.fog_density=.0031
 	env.fog_sky_affect=.07
 	env.adjustment_enabled=true
 	env.adjustment_saturation=1.19
 	var w=WorldEnvironment.new()
 	w.environment=env
 	add_child(w)
-	sun.rotation_degrees=Vector3(-39,-48,0)
+	sun.rotation_degrees=Vector3(-49,24,0)
 	sun.light_color=Color("ffe1b3")
 	sun.light_energy=2.45
 	sun.shadow_enabled=true
-	sun.shadow_bias=.035
+	sun.shadow_bias=.072
+	sun.shadow_normal_bias=1.5
 	add_child(sun)
 	var distant=Kit.new()
 	for i in 58:
 		var p=B.rotated(U,i*2.4)*rng.randf_range(155,290)
-		var h=rng.randf_range(24,92)
+		var h=rng.randf_range(16,54)
 		distant.lathe(p,[[67,-15,47,0],[39,h*.52,29,4],[12,h,12,12]],Color("517888"),7)
 		if i%2==0:
 			for j in 6:
-				distant.oval(p+Vector3(j*10,66+rng.randf_range(0,14),0),Vector3(23,11,15),Color("fffdf0"),7)
+				distant.oval(p+Vector3(j*10,43+rng.randf_range(0,14),0),Vector3(23,11,15),Color("fffdf0"),7)
 	distant.place(self).cast_shadow=0
 
 func height(x,z):
@@ -135,6 +136,7 @@ func wall(p,s,angle:=0.0):
 func tree(tone):
 	var wood=Kit.new()
 	var crown=Kit.new()
+	var far=Kit.new()
 	var fork=Vector3(.28,2.8,0)
 	wood.beam(Vector3(0,-.35,0),fork,.38,Color("684649"),.22)
 	for i in 7:
@@ -142,12 +144,13 @@ func tree(tone):
 		if i==6: tip=Vector3(0,6,0)
 		wood.beam(fork-U*.53,tip,.18,Color("81534a"),.065,6)
 		crown.oval(tip,Vector3(1.85,1.38,1.76),tone.lightened(rng.randf_range(0,.16)),8)
-		for j in 4:
+		far.oval(tip,Vector3(2.26,1.74,2.12),tone.lightened(.12),6)
+		for j in 3:
 			crown.oval(tip+Vector3(1.34,.48,0).rotated(U,j*1.6+i),Vector3(1.06,.87,1.12),tone.lightened(rng.randf_range(.06,.27)),6)
-	return [wood.mesh(),crown.mesh(wind,true)]
+	return [wood.mesh(),crown.mesh(wind,true),far.mesh(wind)]
 
 func scatter(m,items,limit=0):
-	if items.is_empty(): return
+	if items.is_empty(): return null
 	var inst=MultiMeshInstance3D.new()
 	var mm=MultiMesh.new()
 	mm.transform_format=MultiMesh.TRANSFORM_3D
@@ -160,6 +163,7 @@ func scatter(m,items,limit=0):
 		inst.visibility_range_end=limit
 		inst.cast_shadow=0
 		grass.append(inst)
+	return inst
 
 func grow():
 	var trees=[]
@@ -186,10 +190,22 @@ func grow():
 			groups[i%3 if i%7==2 else i%2].append(t)
 			wall(p+U*size*1.6,Vector3(.46,3.45,.46)*size)
 	for i in 3:
-		for m in trees[i]: scatter(m,groups[i])
+		scatter(trees[i][0],groups[i])
+		var chunks={}
+		for t in groups[i]:
+			var cell=(t.origin/32).floor()
+			if not cell in chunks: chunks[cell]=[]
+			chunks[cell].append(t)
+		for group in chunks.values():
+			var near=scatter(trees[i][1],group)
+			near.visibility_range_end=49
+			var far=scatter(trees[i][2],group)
+			far.visibility_range_begin=49
+			far.visibility_range_end=185
+			far.cast_shadow=0
 	scatter(rock.mesh(),rocks)
 	var tuft=Kit.new()
-	for i in 16:
+	for i in 10:
 		var p=Vector3(rng.randf_range(-.54,.54),0,rng.randf_range(-.5,.5))
 		var a=R.rotated(U,i*2.4)
 		var b=p+U*rng.randf_range(.14,.46)+a.cross(U)*.14
@@ -201,14 +217,15 @@ func grow():
 		flower.beam(p,b,.012,Color("598832"),.007,3)
 		flower.beam(b,b+U*.082,.025,CREAM if i%2 else GOLD,.084,5)
 	var bush=Kit.new()
-	for i in 10: bush.oval(Vector3(.62,.31,.0).rotated(U,i*2.4),Vector3(.55,rng.randf_range(.42,.88),.56),Color("369447").lightened(rng.randf()*.25),6)
+	for i in 5: bush.oval(Vector3(.62,.31,.0).rotated(U,i*2.4),Vector3(.55,rng.randf_range(.42,.88),.56),Color("369447").lightened(rng.randf()*.25),6)
 	var meshes=[tuft.mesh(wind),flower.mesh(wind),bush.mesh(wind)]
 	for xx in range(-60,120,20):
 		for zz in range(-120,120,20):
 			var data=[[],[],[]]
-			for i in 450:
+			for i in 316:
 				var x=xx+rng.randf()*20
 				var z=zz+rng.randf()*20
+				if Vector2(x+2,z-6).length()<1.8: continue
 				if abs(x)<rng.randf_range(2.72,3.18) or (x>2 and abs(z+28)<3.42): continue
 				if abs(x)>6 and abs(x)<15 and ((z>6 and z<22) or z< -35): continue
 				var index=2 if i%70==0 else (1 if i%15==0 else 0)
@@ -283,6 +300,8 @@ func structure(p,angle,floors,accent,title):
 func build():
 	structure(Vector3(-10,0,12),PI/2,0,Color("118986"),"01   /   DEPOT")
 	structure(Vector3(10,0,12),-PI/2,0,PAINT,"02   /   TRADE")
+	structure(Vector3(-3,0,-118),0,13,PAINT,"NORD")
+	structure(Vector3(21,0,-109),0,11,AQUA,"EAST")
 	for i in 5:
 		for d in [-1,1]:
 			structure(Vector3((12+(i%2)*4)*d,0,-43-16*i),-d*PI/2,2+(i*3+int(d)+1)%7,PAINT if i%2 else AQUA,"METRO   /   0"+str(i+1))
@@ -347,3 +366,43 @@ func build():
 		for d in [-1,1]: k.box(p+U*.48+R*d*.59,Vector3(.109,.97,1.13),INK)
 		wall(p+U*.49,Vector3(1.75,.98,1.09))
 	k.place(self)
+
+func navigation():
+	# Bake only the connected, level routes where sentries spawn and patrol.
+	var region=NavigationRegion3D.new()
+	var nav=NavigationMesh.new()
+	nav.agent_radius=.5
+	nav.agent_height=1.75
+	nav.agent_max_climb=.25
+	var source=NavigationMeshSourceGeometryData3D.new()
+	var pad=BoxMesh.new()
+	pad.size=Vector3(39,.2,148)
+	source.add_faces(pad.get_faces(),Transform3D(Basis.IDENTITY,Vector3(0,-.1,-47)))
+	pad=BoxMesh.new()
+	pad.size=Vector3(80,.2,25)
+	source.add_faces(pad.get_faces(),Transform3D(Basis.IDENTITY,Vector3(59,-.1,-28)))
+	for shape in solids.get_children():
+		var p=shape.position
+		if abs(p.x)>20 and (p.x<0 or abs(p.z+28)>14): continue
+		var slab=BoxMesh.new()
+		slab.size=shape.shape.size
+		source.add_faces(slab.get_faces(),shape.transform)
+	NavigationServer3D.bake_from_source_geometry_data(nav,source)
+	region.navigation_mesh=nav
+	add_child(region)
+
+func profile(level):
+	sun.shadow_enabled=level>0
+	sun.directional_shadow_max_distance=[28,42,73,112][level]
+	env.ssao_enabled=level>=2
+	env.ssao_radius=1.35
+	env.ssao_intensity=3.0
+	env.ssr_enabled=level==3
+	env.glow_enabled=level>=2
+	env.glow_intensity=.38
+	get_viewport().msaa_3d=[0,0,1,2][level]
+	get_viewport().mesh_lod_threshold=[4.,2.,1.,.75][level]
+	for inst in grass:
+		if not inst.has_meta("range"): inst.set_meta("range",inst.visibility_range_end)
+		inst.visibility_range_end=inst.get_meta("range")*[.48,.76,1.,1.35][level]
+		inst.multimesh.visible_instance_count=int(inst.multimesh.instance_count*[.38,.68,.9,1.][level])
