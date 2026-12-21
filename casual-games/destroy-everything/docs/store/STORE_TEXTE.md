@@ -1,18 +1,19 @@
-# Store-Texte – Destroy Everything (Entwurf, Stand 16.12.2026)
+# Store-Texte – Destroy Everything (Entwurf, Stand 21.12.2026)
 
 Alle Aussagen entsprechen dem aktuellen Build 1.0.0-beta.1: keine Käufe, keine Werbung, kein Online-Zwang. Vor Änderungen am Spiel (Werbung, Käufe, Server) müssen diese Texte angepasst werden.
 Google-Play-Grenzen: Titel ≤ 30 Zeichen, Kurzbeschreibung ≤ 80 Zeichen, Beschreibung ≤ 4000 Zeichen.
 
 ## Deutsch
 **Titel:** Destroy Everything
-**Kurzbeschreibung (79):** Friss dich durch Schrottplätze, wachse riesig und zerlege fünf gewaltige Bosse.
+**Kurzbeschreibung (80):** Friss dich durch Schrottplätze, wachse riesig und zerlege sechs gewaltige Bosse.
 
 **Beschreibung:**
 Du steuerst einen kleinen Zerstörer-Mech – und alles, was kleiner ist als du, wird gefressen. Mülltonnen, Fässer, Autos, ganze Gebäude. Mit jedem Bissen wächst du, wirst stärker und schaltest neue Waffen frei.
 
 WORLD EATER – DER KERN
-• Fünf Regionen mit eigenen Gefahren: Schrottplatz, Reaktor, Hafen, Frost und Magma
-• Fünf Bosse mit mehreren Phasen und angekündigten Angriffen – lerne die Muster und weiche aus
+• Sechs Regionen mit eigenen Gefahren: Schrottplatz, Reaktor, Hafen, Frost, Magma und Neon City
+• Sechs Bosse mit mehreren Phasen und angekündigten Angriffen – lerne die Muster und weiche aus
+• Je Region 10 Level mit bis zu 3 Sternen
 • Kettenreaktionen: Sprengstoff und Batterien reißen ganze Straßenzüge mit
 • Upgrades und Fusionen in jedem Lauf – kein Lauf spielt sich gleich
 
@@ -22,12 +23,15 @@ MODI FÜR JEDEN TAG
 • Dungeon mit 5 Etagen und Relikten, die deinen Lauf verändern
 • Wochenboss: jede Woche ein neuer Riesenboss mit 3 Belohnungsstufen
 • Endlos-Modus mit Mutatoren und täglicher Endlos-Herausforderung
+• Tower Defense: 6 Karten, 4 Turmarten zum Aufwerten und Verkaufen, 15 Wellen oder endlos
+• Wöchentliche Events mit drei Belohnungsstufen
 • Klassik, Destroyer Rush und Boss Rush für zwischendurch
 
 FORTSCHRITT, DER SICH LOHNT
 • Helden mit Stufen, Sternen und eigenen Fähigkeiten
 • Ausrüstung schmieden, verbessern und mit Sockeln ausbauen
 • Expertenstufen Hardcore und Albtraum für echte Profis
+• Destroyer Pass mit 30 Belohnungsstufen – nur durch Spielen
 • Sammlung, Missionen, Rekorde und ein täglicher Login-Kalender, der bei Pausen nicht zurückgesetzt wird
 
 FAIR
@@ -39,14 +43,15 @@ FAIR
 
 ## English
 **Title:** Destroy Everything
-**Short description (74):** Eat your way through scrapyards, grow huge and smash five colossal bosses.
+**Short description (73):** Eat your way through scrapyards, grow huge and smash six colossal bosses.
 
 **Full description:**
 You pilot a tiny destroyer mech – and everything smaller than you gets eaten. Bins, barrels, cars, whole buildings. Every bite makes you bigger, stronger and unlocks new weapons.
 
 WORLD EATER – THE CORE
-• Five regions with their own hazards: Scrapyard, Reactor, Harbor, Frost and Magma
-• Five multi-phase bosses with telegraphed attacks – learn the patterns and dodge
+• Six regions with their own hazards: Scrapyard, Reactor, Harbor, Frost, Magma and Neon City
+• Six multi-phase bosses with telegraphed attacks – learn the patterns and dodge
+• 10 stages per region with up to 3 stars
 • Chain reactions: explosives and batteries take whole blocks with them
 • Upgrades and fusions every run – no two runs play the same
 
@@ -56,12 +61,15 @@ MODES FOR EVERY DAY
 • Dungeon with 5 floors and relics that change your run
 • Weekly Boss: a new giant boss every week with 3 reward tiers
 • Endless mode with mutators and a daily Endless challenge
+• Tower Defense: 6 maps, 4 tower types to upgrade and sell, 15 waves or endless
+• Weekly events with three reward tiers
 • Classic, Destroyer Rush and Boss Rush for quick sessions
 
 PROGRESSION THAT MATTERS
 • Heroes with levels, stars and unique abilities
 • Forge, upgrade and socket your gear
 • Hardcore and Nightmare danger levels for true experts
+• Destroyer Pass with 30 reward levels – earned by playing only
 • Collection, missions, records and a daily login calendar that never resets on a break
 
 FAIR
