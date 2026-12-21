@@ -731,3 +731,34 @@ Beim automatischen Durchspielen gefunden:
 - Alles entsteht mit `node tools/splash/render.js` aus `tools/splash/` und nutzt dieselbe Szene wie das Startbild (`scene.js`).
   - Nach dem Umbau ist das Startbild pixelgleich zum vorherigen Stand.
 - Grafikwelle 2 braucht damit kein `app_icon` und kein `store_feature` mehr.
+
+
+## Paket 86 · Leistung auf schwachen Handys (21.12.2026)
+
+- **Messwerkzeug:** `tools/perf_probe.gd` spielt World Eater mit Bild (Bot steuert) und misst pro Modus:
+  - Bildzeit (Durchschnitt, 95 %, Maximum);
+  - Spiellogik und Zeichnen der Karte, getrennt gemessen;
+  - Rendern auf Prozessor und Grafikchip, Draw Calls;
+  - wie lange die automatische Effekt-Drosselung aktiv war.
+  - Aufruf ohne `--headless`, zum Beispiel unter `xvfb-run`; Anleitung im Kopf der Datei.
+- **Befund:** Die Spiellogik kostet unter 1 ms und das Zeichnen der Karte 1–2 ms. Teuer ist das Füllen der Pixel auf dem Grafikchip, und das wächst mit der Bildschirmauflösung.
+- **Behoben:**
+  - Hinter World Eater, Tower Defense und Online wurde der Menühintergrund weiter voll gezeichnet: Farbe, Bild, Lichter, Schatten, also vier ganze Bildschirmflächen, die niemand sah. Sie sind jetzt ausgeblendet, solange einer dieser Modi offen ist.
+  - Unter den Arenaböden lag noch eine Farbfläche. Die Böden sind deckend, die Fläche entfällt.
+  - Der dunkle Rand um die Karte wird nur gezeichnet, wenn die Karte den Bildschirm nicht füllt.
+- **Ergebnis bei 1080×2340 (Handyauflösung):**
+
+  | | vorher | nachher |
+  |---|---|---|
+  | Grafikchip pro Bild | 85 ms | 46 ms |
+  | ganzes Bild | 103 ms | 60 ms |
+  | Draw Calls (höchstens) | 560–670 | 430–500 |
+
+  - Gemessen mit Software-Rendering (llvmpipe) im Container. Ein Handy-Grafikchip ist viel schneller; die Zahlen dienen nur zum Vergleich vorher/nachher.
+  - Das Bild ist unverändert (Screenshots verglichen).
+- **Tests:**
+  - neue Prüfung: Die Arenaböden sind deckend.
+  - neue Prüfung: Der Menühintergrund ist hinter World Eater ausgeblendet und im Menü wieder da.
+  - neue Prüfung: Der Release fordert nur die Vibration an und bleibt offline, wie die Datenschutzerklärung sagt.
+  - Der Spieltest hat jetzt 1308 Prüfungen.
+- Noch offen: ein Test auf einem echten, schwächeren Android-Handy.

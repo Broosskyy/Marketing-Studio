@@ -49,3 +49,9 @@ Stand 16.12.2026. Danach 14 Tage geschlossener Test mit mindestens 12 Testern (G
 ## Stand 20.12. – Grafik für den Store
 - Startbild neu (Logo, Mech, brennende Stadt, „Made with Godot“). App-Icon (Play + Android adaptiv) und Store-Vorschaubild 1024×500 sind fertig: `docs/store/screenshots/`.
 - Noch offen für den Store-Eintrag: Kontakt-E-Mail, Datenschutz-Adresse, Konto bei Google Play, Upload-Schlüssel.
+
+## Stand 21.12.
+- Store-Texte DE/EN passen zum aktuellen Spiel. Jede Angabe ist im Code geprüft.
+- Erster Start ohne Spielstand geprüft: Startbild, Ladebalken, dann direkt World Eater Stufe 1 mit Kurzanleitung.
+- Leistung: Auf Handyauflösung braucht der Grafikchip rund 45 % weniger Zeit pro Bild (Paket 86). Ein Test auf einem echten, schwächeren Handy steht noch aus.
+- Datenschutzerklärung stimmt mit dem Build überein: nur Vibration, kein Internet, keine Update-Prüfung. Eine Prüfung im Spieltest wacht darüber.

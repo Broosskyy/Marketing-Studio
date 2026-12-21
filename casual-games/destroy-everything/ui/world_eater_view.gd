@@ -2970,9 +2970,11 @@ func _draw_field() -> void:
 	if not reduced and shake>0:
 		camera += Vector2(sin(run.elapsed*79.0),cos(run.elapsed*61.0))*shake
 	visible_world = Rect2(-camera/zoom,field.size/zoom)
-	field.draw_rect(Rect2(Vector2.ZERO,field.size),Color("#142d36"))
+	# Fill cost matters on phones: the dark surround is only drawn when the map does not cover
+	# the field, and the floor textures are opaque (checked by a test), so nothing goes under them.
+	if not Rect2(camera,world_px).encloses(Rect2(Vector2.ZERO,field.size)):
+		field.draw_rect(Rect2(Vector2.ZERO,field.size),Color("#142d36"))
 	field.draw_set_transform(camera,0,Vector2.ONE*zoom)
-	field.draw_rect(Rect2(Vector2.ZERO,run.map_size),Color("#1a1530") if run.region==5 else Color("#334961") if run.region==3 else Color("#334754") if run.region==2 else Color("#202d47") if run.region==1 else Color("#293d42"))
 	field.draw_texture_rect(REGION_FLOORS[clampi(run.region,0,REGION_FLOORS.size()-1)],Rect2(Vector2.ZERO,run.map_size),true)
 	if run.region==0:
 		# Roads and industrial yards give the scrolling map distinct silhouettes.

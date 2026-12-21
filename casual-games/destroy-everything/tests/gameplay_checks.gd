@@ -2549,6 +2549,29 @@ func _run() -> void:
 	var presets_text := FileAccess.get_file_as_string("res://export_presets.cfg")
 	check(presets_text.contains("gradle_build/target_sdk=\"36\""), "Android export targets API 36 (Google Play requirement for new apps since 31.08.2026)")
 	check(presets_text.count("permissions/vibrate=true")==2, "Both Android presets request the vibrate permission")
+	var other_permissions := 0
+	for preset_line in presets_text.split("\n"):
+		if preset_line.begins_with("permissions/") and preset_line.ends_with("=true") and not preset_line.begins_with("permissions/vibrate="):
+			other_permissions += 1
+	var policy_text := FileAccess.get_file_as_string("res://docs/store/DATENSCHUTZ.md")
+	check(other_permissions==0 and not presets_text.contains("permissions/custom_permissions=PackedStringArray(\"") and not game.BuildInfo.ONLINE_ENABLED and policy_text.contains("keine Verbindungen zu Servern"), "Release asks for vibration only and stays offline, as the privacy policy says (change DATENSCHUTZ.md first)")
+	var floors_opaque := true
+	for floor_tex in game.eater_view.REGION_FLOORS:
+		var floor_img: Image = floor_tex.get_image()
+		if floor_img.is_compressed(): floor_img.decompress()
+		for fy in range(0,floor_img.get_height(),4):
+			for fx in range(0,floor_img.get_width(),4):
+				if floor_img.get_pixel(fx,fy).a<0.999: floors_opaque = false
+	check(floors_opaque, "Arena floors are opaque (the map draws nothing underneath them)")
+	game.eater_view.hide()
+	game.td_view.hide()
+	game.online_view.hide()
+	var backdrop_shown: bool = game.backdrop_layers.size()==4 and game.backdrop_layers.all(func(layer): return layer.visible)
+	game._open_eater()
+	var backdrop_hidden: bool = game.backdrop_layers.all(func(layer): return not layer.visible)
+	game.eater_view.hide()
+	game._show_menu()
+	check(backdrop_shown and backdrop_hidden and game.backdrop_layers.all(func(layer): return layer.visible), "Menu backdrop is hidden behind World Eater and back on the menu")
 	var spawn_safe := true
 	var spawn_probe = load("res://core/world_eater.gd").new()
 	for region_probe in range(6):

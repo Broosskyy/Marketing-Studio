@@ -64,6 +64,7 @@ func _ready() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop_layers = [backdrop, world_art, ambient, shade]
 	resized.connect(_resize_board)
 	var margin := MarginContainer.new()
 	add_child(margin)
@@ -385,6 +386,10 @@ func _ready() -> void:
 	online_view.save_provider = _cloud_save_data
 	online_view.save_applier = _apply_cloud_save
 	online_view.hide()
+	# These modes paint their own opaque full-screen background. While one is open the menu
+	# backdrop behind it is hidden: four full-screen layers less for the phone GPU to fill.
+	for view in [td_view, eater_view, online_view]:
+		view.visibility_changed.connect(_sync_backdrop)
 	_show_menu()
 	update_checker = UpdateCheck.new()
 	add_child(update_checker)
@@ -863,6 +868,14 @@ func _refresh() -> void:
 	bulk_button.text = "MAX" if bulk_mode == 0 else "x%d" % bulk_mode
 	_refresh_menu_summary()
 
+
+func _sync_backdrop() -> void:
+	var covered := false
+	for view in [td_view, eater_view, online_view]:
+		if is_instance_valid(view) and view.visible:
+			covered = true
+	for layer in backdrop_layers:
+		layer.visible = not covered
 
 func _process(delta: float) -> void:
 	if not playing or _dialog_open():

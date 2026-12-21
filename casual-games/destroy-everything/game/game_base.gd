@@ -160,6 +160,8 @@ var weapon_label: Label
 var mission_label: Label
 const BOSS_NAMES = ["Scrap press", "Crystal titan", "Factory mech", "Space shuttle", "Solar titan", "Gift mech", "Forge guardian", "Abyssal sentinel"]
 var backdrop: ColorRect
+# Menu background layers (colour, picture, ambient lights, shade); hidden behind full-screen modes.
+var backdrop_layers: Array[CanvasItem] = []
 var world_art: TextureRect
 var background_cache: Dictionary = {}
 var boss_icons: Array[Texture2D] = []
