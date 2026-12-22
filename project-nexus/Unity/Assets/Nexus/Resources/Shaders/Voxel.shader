@@ -38,7 +38,7 @@ Shader "Nexus/Voxel"
             #include "Nexus.hlsl"
             half4 Blocks(NxVaryings i) : SV_Target
             {
-                UNITY_SETUP_INSTANCE_ID(i); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); float edge; NxClipReveal(i.positionOS, edge); float3 n = normalize(i.normalWS);
+                UNITY_SETUP_INSTANCE_ID(i); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); float edge; NxClipReveal(i.positionOS, edge); float3 n = NxUnit(i.normalWS);
                 // Vertex colour carries block tint times corner occlusion, alpha is glow. Edges are lightened like worn painted wood.
                 float2 q = abs(i.uv-.5)*2; float rim = smoothstep(.86, .97, max(q.x, q.y)); float grain = NxHash3(floor(i.positionOS*8+n*.02)); float3 tint = pow(abs(i.color.rgb), 2.2);
                 NxSurface s; s.albedo = tint*lerp(.88, 1.1, grain)*lerp(1, 1.28, rim*.6); s.metallic = 0; s.smoothness = .28; s.occlusion = 1; s.alpha = 1; s.coat = 0; s.normalWS = n;

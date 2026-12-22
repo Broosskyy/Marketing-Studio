@@ -10,20 +10,60 @@ Shader "Nexus/Sky"
             #pragma vertex Vertex
             #pragma fragment Fragment
             #include "Nexus.hlsl"
-            float4 _NxSkyTop, _NxSkyMid, _NxSkyLow, _NxSunColor, _NxCloud; // cloud: cover, brightness, speed, rift 0..1
-            float4 _NxRift;                                                 // direction to the tear, w openness
+            float4 _NxSkyTop, _NxSkyMid, _NxSkyLow, _NxSunColor;
+            float4 _NxRift;   // direction to the tear, w openness
+
             struct V2F { float4 positionCS : SV_POSITION; float3 dir : TEXCOORD0; };
             V2F Vertex(float4 p : POSITION) { V2F o; o.positionCS = TransformObjectToHClip(p.xyz); o.dir = p.xyz; return o; }
-            float Clouds(float2 p, float t) { float n = NxFbm(float3(p+t, t*.6)); return n+.35*NxFbm(float3(p*3.1-t*1.7, 4))-.17; }
+
+            float3 Stars(float3 d, float night)
+            {
+                float turn = _Time.y*.0006; d.xz = float2(d.x*cos(turn)-d.z*sin(turn), d.x*sin(turn)+d.z*cos(turn));
+                float s = NxStars(d*62, .11)*1.4+NxStars(d*118+9, .10)*.7; float3 tint = lerp(float3(1, .82, .66), float3(.70, .84, 1.15), NxHash3(floor(d*62)));
+                float along = dot(d, normalize(float3(.45, .35, -.82))), band = exp(-along*along*16), dust = NxFbm(d*4+float3(5, 0, 0)), knots = NxFbm(d*11);
+                float3 milky = lerp(float3(.05, .06, .12), float3(.13, .12, .17), knots)*band*smoothstep(.30, .75, dust)*1.3;
+                return (s*tint*(1+band)+milky)*night*smoothstep(.0, .25, d.y);
+            }
+
+            // The moon is a lit ball with maria, only drawn while the light source is the moon.
+            float3 Moon(float3 d, float3 m, out float cover)
+            {
+                float3 x = normalize(cross(float3(0, 1, 0), m)), y = cross(m, x); float2 q = float2(dot(d, x), dot(d, y))/.026; float r = dot(q, q); float front = step(0, dot(d, m)); cover = smoothstep(1.06, .94, r)*front;
+                float glow = pow(saturate(dot(d, m)), 700)*.10+pow(saturate(dot(d, m)), 60)*.025; if (r > 1.1 || front < .5) return float3(.62, .74, 1)*glow;
+                float3 n = float3(q, -sqrt(saturate(1-r))); float light = smoothstep(-.12, .35, dot(n, normalize(float3(.62, .22, -.75)))); float maria = smoothstep(.42, .62, NxFbm(n*2.1+4)); float craters = NxFbm(n*9);
+                return float3(1.0, .98, .92)*(light*lerp(1.5, .85, maria)*(.8+.4*craters)+.02)*cover+float3(.62, .74, 1)*glow;
+            }
+
             half4 Fragment(V2F i) : SV_Target
             {
-                float3 d = normalize(i.dir), sun = _NxSunDir.xyz; float y = d.y; float3 col = lerp(_NxSkyLow.rgb, _NxSkyMid.rgb, smoothstep(-.02, .22, y)); col = lerp(col, _NxSkyTop.rgb, smoothstep(.12, .85, y));
-                float s = saturate(dot(d, sun)); col += _NxSunColor.rgb*(pow(s, 6)*.10+pow(s, 48)*.35+smoothstep(.99945, .9998, s)*30*(1-_NxWeather.z));
-                float night = _NxWeather.z; if (night > .02 && y > 0) { float3 q = floor(d*260); float st = NxHash3(q); col += step(.9975, st)*night*(.5+.5*sin(_Time.y*2+st*900))*.9; float band = NxFbm(d*3+float3(5, 0, 0)); col += float3(.10, .09, .16)*night*pow(band, 3)*smoothstep(0, .3, y); }
-                if (y > .015)
+                float3 d = normalize(i.dir), sun = _NxSunDir.xyz; float y = d.y, night = _NxWeather.z*_NxWeather.z, isMoon = _NxSunDir.w, grey = saturate((1-_NxCloud.y)/.35);
+                float3 col = lerp(_NxSkyLow.rgb, _NxSkyMid.rgb, smoothstep(-.02, .22, y)); col = lerp(col, _NxSkyTop.rgb, smoothstep(.12, .85, y));
+                float s = saturate(dot(d, sun)), day = 1-isMoon;
+                // Light scatters more along the horizon when the sun is low.
+                float low = saturate(1-sun.y*3); col += _NxSunColor.rgb*day*(pow(s, 6)*.10+pow(s, 48)*.35+low*exp(-abs(y)*9)*pow(s, 3)*.35);
+                float3 bodies = day*(1-grey)*_NxSunColor.rgb*(smoothstep(.99945, .9998, s)*30+pow(s, 1400)*3); float moonCover = 0;
+                if (night > .02 && y > -.02) { float3 stars = Stars(d, night); float3 moon = isMoon > .5 ? Moon(d, sun, moonCover)*night : 0; bodies += stars*(1-moonCover)+moon; }
+                float hidden = 0;
+                if (y > .012)
                 {
-                    float2 p = d.xz/(y+.12)*1.15; float t = _Time.y*.006*_NxCloud.z; float c = Clouds(p, t), cover = 1-_NxCloud.x; float a = smoothstep(cover*.62, cover*.62+.26, c); float lit = saturate((c-Clouds(p+sun.xz*.12, t))*3+.55);
-                    float3 cl = lerp(_NxSkyMid.rgb*.75+_NxSkyTop.rgb*.2, _NxSunColor.rgb*.42+_NxSkyLow.rgb*.55, lit)*_NxCloud.y; cl += _NxSunColor.rgb*pow(s, 8)*.5*(1-a*.6); col = lerp(col, cl, a*smoothstep(.015, .16, y)*.92);
+                    // High thin streaks, then the main layer with its lit edge and its shaded belly.
+                    float fade = smoothstep(.012, .15, y); float2 hi = d.xz/(y+.09)*.16+_NxCloudShadow.xy*.6; float4 c1 = SAMPLE_TEXTURE2D_LOD(_NxNoiseTex, sampler_NxNoiseTex, hi, 0), c2 = SAMPLE_TEXTURE2D_LOD(_NxNoiseTex, sampler_NxNoiseTex, hi*2.7+.3, 0);
+                    float thin = smoothstep(.45, .95, c1.b*.7+c2.b*.3)*(.25+.45*_NxCloud.x)*fade; float3 lit = _NxSunColor.rgb*(isMoon > .5 ? .10 : .42)+_NxSkyLow.rgb*.55;
+                    col = lerp(col, lit+_NxSkyMid.rgb*.25+_NxSunColor.rgb*pow(s, 10)*.4*day, thin*.55); hidden = thin*.5;
+                    float2 uv = (_WorldSpaceCameraPos.xz+d.xz/(y+.035)*max(NX_CLOUD_HEIGHT-_WorldSpaceCameraPos.y, 50))*_NxCloudShadow.z+_NxCloudShadow.xy; float lod = saturate(1-y*3)*2;
+                    float a = lerp(NxCloudAt(uv, lod), 1, smoothstep(.75, 1, _NxCloud.x)*.85); float4 fine = SAMPLE_TEXTURE2D_LOD(_NxNoiseTex, sampler_NxNoiseTex, uv*4.3+_NxCloudShadow.xy*2, lod); a = saturate(a-(1-fine.g*.6-fine.r*.4)*.55*(1-a)*step(.001, a)*(1-.8*saturate(_NxCloud.x*2-1)));
+                    if (a > .001)
+                    {
+                        float2 to = sun.xz*.030; float ahead = NxCloudAt(uv+to*.5, lod)*.6+NxCloudAt(uv+to, lod)*.4; float light = saturate(exp(-ahead*1.9)*1.15); float belly = lerp(1, .62, a*a);
+                        float3 dark = (_NxSkyMid.rgb*.62+_NxSkyTop.rgb*.22)*belly, bright = lit*1.25; float3 cl = lerp(dark, bright, light)*_NxCloud.y;
+                        cl += _NxSunColor.rgb*day*pow(s, 12)*(1-a)*1.3*_NxCloud.y; cl += float3(.55, .65, 1)*_NxCloud.z*(.25+.75*fine.r)*1.2;   // silver lining, lightning
+                        cl = lerp(cl, cl*float3(.95, .62, 1.25)+float3(.05, .0, .10), _NxCloud.w); float k = a*fade*.96; col = lerp(col, cl, k); hidden = max(hidden, k);
+                    }
+                }
+                col += bodies*(1-hidden);
+                if (_NxCloud.w > .01 && y > .05) // Fold weather: a few squares of the other reality hang in the air
+                {
+                    float2 q = d.xz/(y+.25)*9+_Time.y*.02, id = floor(q), f = abs(frac(q)-.5); float h = NxHash(id), on = step(.955, h)*step(max(f.x, f.y), .30+.12*sin(_Time.y*.7+h*50))*_NxCloud.w; col = lerp(col, NxPalette[(int)(NxHash(id+4)*5)]*(.35+.9*night), on*.38*smoothstep(.05, .3, y));
                 }
                 if (_NxRift.w > .001) // the tear: a jagged pixel wound in the sky
                 {
@@ -31,7 +71,10 @@ Shader "Nexus/Sky"
                     float shape = abs(c.x+.10*sin(c.y*9+1)+.05*sin(c.y*31))-(.02+.17*_NxRift.w*saturate(1-abs(c.y)*1.5)*(.6+.8*NxHash(c*13))); float in_ = step(shape, 0)*f; float rim = saturate(1-abs(shape)*22)*f*_NxRift.w;
                     float r2 = NxHash(floor(q*35)+floor(_Time.y*6)*.1); float3 pal = NxPalette[(int)(NxHash(floor(q*35)+2)*5)]; col = lerp(col, float3(.02, .005, .06)+pal*step(.86, r2)*2.4, in_); col += rim*float3(.25, 1.9, 2.4)*(.7+.3*sin(_Time.y*9)); col += float3(.9, .05, .45)*exp(-abs(q.x)*5)*exp(-abs(q.y)*2)*_NxRift.w*.5*f;
                 }
-                if (y < 0) col = lerp(col, _NxFogColor.rgb, saturate(-y*8)); return half4(col, 1);
+                // Haze and mist rise a little above the horizon.
+                float haze = saturate(1-exp(-(_NxFogParams.x*900+_NxMist.x*160)*exp(-max(y, 0)*14))); col = lerp(col, _NxFogColor.rgb+_NxFogSun.rgb*pow(s, _NxFogParams.w), haze*.8);
+                if (y < 0) col = lerp(col, _NxFogColor.rgb, saturate(-y*8));
+                return half4(col, 1);
             }
             ENDHLSL
         }

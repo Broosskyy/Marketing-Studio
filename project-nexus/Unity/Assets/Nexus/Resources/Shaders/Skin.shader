@@ -9,7 +9,7 @@ Shader "Nexus/Skin"
         _Surface ("Metallic, smoothness, bump, 1/tile", Vector) = (0,.5,1,1)
         _DetailMap ("Pore normal, tiled", 2D) = "bump" {}
         _RegionMap ("Blush, wetness, dirt", 2D) = "white" {}
-        _ScatterColor ("Scatter colour", Color) = (.85,.32,.18,1)
+        _ScatterColor ("Scatter colour", Color) = (.86,.50,.40,1)
         _BlushColor ("Blush", Color) = (.78,.22,.20,1)
         _DirtColor ("Dirt", Color) = (.20,.15,.11,1)
         _Params ("Scatter, translucency, pore strength, pore tiles", Vector) = (1,1,.45,14)
@@ -60,7 +60,7 @@ Shader "Nexus/Skin"
             float ndv = saturate(dot(s.normal, s.view)), ndh = saturate(dot(s.normal, h)), ldh = saturate(dot(l.direction, h));
             float shadow = l.shadowAttenuation;
             float3 radiance = l.color*l.distanceAttenuation;
-            float3 col = s.albedo*SkinDiffuse(ndl, soft, s.wrap)*pow(max(shadow, 1e-4), 1/(1+s.wrap*2.5));
+            float3 col = s.albedo*SkinDiffuse(ndl, soft, s.wrap)*pow(max(shadow, 1e-4), 1/(1+s.wrap*2));
             float spec = lerp(NxLobe(ndh, saturate(ndl), ndv, 1-s.gloss1), NxLobe(ndh, saturate(ndl), ndv, 1-s.gloss2), s.share);
             col += F_Schlick(s.f0, ldh)*spec*saturate(ndl)*shadow;
             // light through ears, nostrils and fingers
@@ -93,11 +93,11 @@ Shader "Nexus/Skin"
             s.soft = NxToWorld(f, float3(bump.xy*.35, bump.z));
             s.normal = NxToWorld(f, float3(bump.xy+pore.xy*(1-wet*.7), bump.z));
             s.albedo = tex.rgb*_Color.rgb*lerp(.90, 1, cavity);
-            s.albedo = lerp(s.albedo, s.albedo*_BlushColor.rgb*1.7, region.r);
+            s.albedo = lerp(s.albedo, s.albedo*lerp(1, _BlushColor.rgb/max(_BlushColor.r, .05), .62)*1.04, region.r);
             s.albedo = lerp(s.albedo, _DirtColor.rgb, region.b*(.55+.45*NxNoise(i.positionOS*70)));
             s.albedo *= 1-.18*wet;
             s.occlusion = i.color.r*mask.g;
-            s.wrap = _ScatterColor.rgb*.48*_Params.x*(1-region.b*.6);
+            s.wrap = _ScatterColor.rgb*.30*_Params.x*(1-region.b*.6);
             float gloss = saturate(_Surface.y*mask.a)*lerp(.82, 1, cavity)*(1-region.b*.5);
             s.gloss1 = lerp(gloss, .86, wet);
             s.gloss2 = lerp(saturate(gloss+.22), .94, wet);

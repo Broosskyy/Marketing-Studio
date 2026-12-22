@@ -92,6 +92,8 @@ namespace Nexus
             I("shiny_holo", "Shiny: Hologram", Slot.Shiny, Rarity.Epic, 3400, "Shifting foil with scan light.", null, 4);
             I("shiny_plasma", "Shiny: Plasma", Slot.Shiny, Rarity.Legendary, 5200, "Standing arcs under glass.", null, 5);
             I("shiny_pixel", "Shiny: Pixel Storm", Slot.Shiny, Rarity.Mythic, 8000, "The other reality has not let go completely.", null, 6);
+            I("shiny_glass", "Shiny: Stained Glass", Slot.Shiny, Rarity.Legendary, 5600, "Coloured panes in dark leads, lit from within.", null, 7);
+            I("shiny_ink", "Shiny: Living Ink", Slot.Shiny, Rarity.Mythic, 8000, "Black strokes drift, gather and dry with a gold rim.", null, 8);
 
             // Auras, trails, impacts: A is the index of the effect
             I("aura_ember", "Ember Aura", Slot.Aura, Rarity.Rare, 800, "Sparks rise around the wearer.", null, 1);

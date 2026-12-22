@@ -92,14 +92,14 @@ struct NxFrame { float3 n, t, b; };
 NxFrame NxCharFrame(NxCharVaryings i, bool front)
 {
     NxFrame f;
-    f.n = normalize(i.normalWS)*(front ? 1 : -1);
-    f.t = normalize(i.tangentWS.xyz-f.n*dot(f.n, i.tangentWS.xyz)+1e-5);
+    f.n = NxUnit(i.normalWS)*(front ? 1 : -1);
+    f.t = NxUnit(i.tangentWS.xyz-f.n*dot(f.n, i.tangentWS.xyz)+1e-4*f.n.zxy);
     f.b = cross(f.n, f.t)*i.tangentWS.w;
     return f;
 }
 float3 NxToWorld(NxFrame f, float3 v)
 {
-    return normalize(f.t*v.x+f.b*v.y+f.n*max(v.z, 1e-3));
+    return NxUnit(f.t*v.x+f.b*v.y+f.n*max(v.z, 1e-3));
 }
 
 // Analytic split-sum fit (Lazarov): x scales F0, y is added.
@@ -145,7 +145,7 @@ half4 NxCharDepthNormals(NxCharVaryings i, bool front : SV_IsFrontFace) : SV_Tar
     float e;
     NxCharReveal(i.positionOS, e);
     NxCharClip(i.uv, i.positionCS.xy);
-    return half4(NormalizeNormalPerPixel(i.normalWS)*(front ? 1 : -1), 0);
+    return half4(NxUnit(i.normalWS)*(front ? 1 : -1), 0);
 }
 
 float4 NxCharMotion(NxMotionVaryings i) : SV_Target

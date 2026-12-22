@@ -1,28 +1,208 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace Nexus
 {
-    /// <summary>User settings with five quality profiles. Stored in PlayerPrefs, applied live.</summary>
+    public enum Saver { Off, Auto, On }
+
+    /// <summary>
+    /// User settings. Stored in PlayerPrefs, applied live.
+    ///
+    /// For the settings screen:
+    ///   Level 0..6 with LevelNames, up to Profiles.Limit. Setting it by hand turns Auto off, call Pick(level).
+    ///   Auto        adjusts render scale and level by frame time (AutoQuality)
+    ///   Battery     Off, Auto, On: phones only, 30 frames and at most Low while it is active (Saving)
+    ///   Resolution  index into Resolutions, 0 = as the desktop. Desktop builds only, see CanResize
+    ///   Scale       player's render scale .5 to 1.5 on top of the profile, Internal shows the result in pixels
+    ///   FrameCap    0 = v-sync. PerfPanel shows the small measurement panel (F3)
+    /// Quality and Names are the old five steps. Code that indexes an array of five may keep using Quality.
+    /// </summary>
     public static class Settings
     {
         public static readonly string[] Names = { "Low", "Medium", "High", "Ultra", "Cinematic" };
-        public static int Quality = 2, FrameCap = 0; public static float Sensitivity = 1, Fov = 68, Volume = 1, Music = .55f, Effects = .9f, Shake = 1, UiScale = 1, Scale = 1; public static int Difficulty = 1; public static float EnemyDamage => new[] { .55f, 1, 1.45f }[Difficulty]; public static bool InvertY, Vibration = true, Subtitles = true, Blur = true, Numbers = true, Contrast;
+        public static readonly string[] LevelNames = Array.ConvertAll(Profiles.All, p => p.Name);
+        public static readonly string[] Resolutions = { "Desktop", "720p", "900p", "1080p", "1440p", "4K" };
+        static readonly int[] heights = { 0, 720, 900, 1080, 1440, 2160 };
+
+        public static int Level = Profiles.High, Resolution;
+        public static bool Auto = true, PerfPanel, GpuDriven;
+        public static Saver Battery = Saver.Auto;
+        /// <summary>Old quality step 0..4, derived from the level.</summary>
+        public static int Quality { get => Profiles.All[Level].Tier; set => Pick(Profiles.FromOld(value)); }
+
+        public static int FrameCap, Difficulty = 1;
+        public static float Sensitivity = 1, Fov = 68, Volume = 1, Music = .55f, Effects = .9f, Shake = 1, UiScale = 1, Scale = 1;
+        public static bool InvertY, Vibration = true, Subtitles = true, Blur = true, Numbers = true, Contrast;
+        public static float EnemyDamage => new[] { .55f, 1, 1.45f }[Difficulty];
+        public static bool Mobile => Application.isMobilePlatform;
+        public static event Action Applied;
+
+        /// <summary>Factor of the automatic adjustment, 1 when it is off.</summary>
+        public static float Dynamic = 1;
+        /// <summary>True while the battery saver limits the picture.</summary>
+        public static bool Saving { get; private set; }
+        public static bool CanResize => !Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer;
+        static int shownResolution = -1;
+
+        // ---- store
+        static float F(string k, float d) => PlayerPrefs.GetFloat("nexus."+k, d);
+        static bool B(string k, bool d) => PlayerPrefs.GetInt("nexus."+k, d ? 1 : 0) == 1;
+
         public static void Load()
         {
-            int def = Application.isMobilePlatform || Application.platform == RuntimePlatform.WebGLPlayer ? (SystemInfo.systemMemorySize > 5000 ? 1 : 0) : SystemInfo.graphicsMemorySize > 7000 ? 3 : SystemInfo.graphicsMemorySize > 2500 ? 2 : 1; float F(string k, float d) => PlayerPrefs.GetFloat("nexus."+k, d); bool B(string k, bool d) => PlayerPrefs.GetInt("nexus."+k, d ? 1 : 0) == 1;
-            Quality = Mathf.Clamp(PlayerPrefs.GetInt("nexus.quality", def), 0, 4); Difficulty = Mathf.Clamp(PlayerPrefs.GetInt("nexus.difficulty", 1), 0, 2); FrameCap = PlayerPrefs.GetInt("nexus.cap", Application.isMobilePlatform ? 60 : 0); Sensitivity = F("sens", 1); Fov = F("fov", 68); Volume = F("volume", 1); Music = F("music", .55f); Effects = F("effects", .9f); Shake = F("shake", 1); UiScale = F("ui", 1); Scale = F("scale", 1); InvertY = B("invert", false); Vibration = B("vibration", true); Subtitles = B("subtitles", true); Blur = B("blur", true); Numbers = B("numbers", true); Contrast = B("contrast", false); Apply();
+            Level = LoadLevel();
+            Auto = B("auto", true);
+            Battery = (Saver)Mathf.Clamp(PlayerPrefs.GetInt("nexus.battery", (int)Saver.Auto), 0, 2);
+            Resolution = Mathf.Clamp(PlayerPrefs.GetInt("nexus.resolution", 0), 0, heights.Length-1);
+            PerfPanel = B("panel", false);
+            GpuDriven = B("gpudriven", false);
+            Difficulty = Mathf.Clamp(PlayerPrefs.GetInt("nexus.difficulty", 1), 0, 2);
+            FrameCap = Mathf.Clamp(PlayerPrefs.GetInt("nexus.cap", Mobile ? 60 : 0), 0, 1000);
+            Sensitivity = F("sens", 1);
+            Fov = F("fov", 68);
+            Volume = F("volume", 1);
+            Music = F("music", .55f);
+            Effects = F("effects", .9f);
+            Shake = F("shake", 1);
+            UiScale = F("ui", 1);
+            Scale = Mathf.Clamp(F("scale", 1), .5f, 1.5f);
+            InvertY = B("invert", false);
+            Vibration = B("vibration", true);
+            Subtitles = B("subtitles", true);
+            Blur = B("blur", true);
+            Numbers = B("numbers", true);
+            Contrast = B("contrast", false);
+            Dynamic = 1;
+            shownResolution = 0;   // the window starts as the player left it, only a chosen size changes it
+            Apply();
         }
+
+        /// <summary>New key first, then the old five steps, then detection. The old key is never removed.</summary>
+        static int LoadLevel()
+        {
+            int level = PlayerPrefs.GetInt("nexus.level", -1);
+            if (level < 0)
+            {
+                int old = PlayerPrefs.GetInt("nexus.quality", -1);
+                level = old >= 0 ? Profiles.FromOld(old) : Profiles.Detect();
+            }
+            return Mathf.Clamp(level, 0, Profiles.Limit);
+        }
+
         public static void Save()
         {
-            PlayerPrefs.SetInt("nexus.quality", Quality); PlayerPrefs.SetInt("nexus.cap", FrameCap); PlayerPrefs.SetInt("nexus.difficulty", Difficulty); foreach (var (k, v) in new[] { ("sens", Sensitivity), ("fov", Fov), ("volume", Volume), ("music", Music), ("effects", Effects), ("shake", Shake), ("ui", UiScale), ("scale", Scale) }) PlayerPrefs.SetFloat("nexus."+k, v); foreach (var (k, v) in new[] { ("invert", InvertY), ("vibration", Vibration), ("subtitles", Subtitles), ("blur", Blur), ("numbers", Numbers), ("contrast", Contrast) }) PlayerPrefs.SetInt("nexus."+k, v ? 1 : 0); PlayerPrefs.Save(); Apply();
+            PlayerPrefs.SetInt("nexus.level", Level);
+            PlayerPrefs.SetInt("nexus.quality", Quality);
+            PlayerPrefs.SetInt("nexus.battery", (int)Battery);
+            PlayerPrefs.SetInt("nexus.resolution", Resolution);
+            PlayerPrefs.SetInt("nexus.cap", FrameCap);
+            PlayerPrefs.SetInt("nexus.difficulty", Difficulty);
+            var numbers = new Dictionary<string, float> { { "sens", Sensitivity }, { "fov", Fov }, { "volume", Volume }, { "music", Music }, { "effects", Effects }, { "shake", Shake }, { "ui", UiScale }, { "scale", Scale } };
+            foreach (var n in numbers) PlayerPrefs.SetFloat("nexus."+n.Key, n.Value);
+            var flags = new Dictionary<string, bool> { { "invert", InvertY }, { "vibration", Vibration }, { "subtitles", Subtitles }, { "blur", Blur }, { "numbers", Numbers }, { "contrast", Contrast }, { "auto", Auto }, { "panel", PerfPanel }, { "gpudriven", GpuDriven } };
+            foreach (var f in flags) PlayerPrefs.SetInt("nexus."+f.Key, f.Value ? 1 : 0);
+            PlayerPrefs.Save();
+            Apply();
         }
+
+        // ---- picture
+        /// <summary>The player chooses a level. Automatic adjustment stays off until it is switched on again.</summary>
+        public static void Pick(int level)
+        {
+            Level = Mathf.Clamp(level, 0, Profiles.Limit);
+            Auto = false;
+            Dynamic = 1;
+        }
+
+        /// <summary>Go back to detection and automatic adjustment.</summary>
+        public static void Automatic()
+        {
+            Level = Profiles.Detect();
+            Auto = true;
+            Dynamic = 1;
+            Apply();
+        }
+
+        /// <summary>Checked by AutoQuality every few seconds: on battery and below 20 percent, or always when set to On.</summary>
+        public static bool WantsSaving()
+        {
+            if (!Mobile || Battery == Saver.Off) return false;
+            if (Battery == Saver.On) return true;
+            float left = SystemInfo.batteryLevel;
+            return SystemInfo.batteryStatus == BatteryStatus.Discharging && left >= 0 && left < (Saving ? .25f : .2f);
+        }
+
+        /// <summary>Render scale that is in use: profile for this window, player, automatic.</summary>
+        public static float EffectiveScale
+        {
+            get
+            {
+                float s = Profiles.ScaleFor(Profiles.Now, Screen.width, Screen.height)*Scale*Mathf.Clamp(Dynamic, .4f, 1);
+                return Mathf.Clamp(Saving ? s*.85f : s, .33f, 1.5f);
+            }
+        }
+        /// <summary>Pixels rendered before upscaling, for the settings screen and the panel.</summary>
+        public static Vector2Int Internal => new Vector2Int(Mathf.RoundToInt(Screen.width*EffectiveScale), Mathf.RoundToInt(Screen.height*EffectiveScale));
+
+        public static int TargetFps => Saving ? 30 : FrameCap > 0 ? FrameCap : 60;
+
         public static void Apply()
         {
-            if (QualitySettings.names.Length > Quality && QualitySettings.GetQualityLevel() != Quality) QualitySettings.SetQualityLevel(Quality, true); AudioListener.volume = Volume; Sfx.Music = Music; Sfx.Effects = Effects; Application.targetFrameRate = FrameCap <= 0 ? -1 : FrameCap; QualitySettings.vSyncCount = FrameCap <= 0 && !Application.isMobilePlatform && !Application.isBatchMode ? 1 : 0; Fx.Density = new[] { .45f, .7f, 1, 1.25f, 1.5f }[Quality];
-            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset a) a.renderScale = Mathf.Clamp(Scale*(Quality == 0 ? .75f : 1), .4f, 2); Look.Refresh();
+            Saving = WantsSaving();
+            if (Saving && Level > Profiles.Low) Dynamic = Mathf.Min(Dynamic, .8f);
+            var p = Profiles.Now;
+            if (QualitySettings.names.Length > Level && QualitySettings.GetQualityLevel() != Level) QualitySettings.SetQualityLevel(Level, true);
+            QualitySettings.lodBias = p.Lod;
+            QualitySettings.globalTextureMipmapLimit = p.MipLimit;
+            int cap = Saving ? 30 : FrameCap;
+            Application.targetFrameRate = cap <= 0 ? -1 : cap;
+            QualitySettings.vSyncCount = cap <= 0 && !Mobile && !Application.isBatchMode ? 1 : 0;
+            AudioListener.volume = Volume;
+            Sfx.Music = Music;
+            Sfx.Effects = Effects;
+            Fx.Density = p.Particles;
+            Pipeline(p);
+            Resize();
+            Look.Refresh();
+            Applied?.Invoke();
         }
-        public static bool Mobile => Application.isMobilePlatform;
+
+        /// <summary>Only the render scale, cheap enough for every adjustment step.</summary>
+        public static void ApplyScale()
+        {
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset a)) return;
+            float s = Mathf.Round(EffectiveScale*50)/50;
+            if (Mathf.Abs(a.renderScale-s) > .005f) a.renderScale = s;
+        }
+
+        static void Pipeline(QualityProfile p)
+        {
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset a)) return;
+            a.shadowDistance = p.ShadowDistance;
+            a.shadowCascadeCount = p.Cascades;
+            a.msaaSampleCount = p.Smoothing == AntialiasingMode.TemporalAntiAliasing ? 1 : p.Msaa;
+            bool compute = SystemInfo.supportsComputeShaders;
+            a.upscalingFilter = p.Upscaler == UpscalingFilterSelection.STP && !compute ? UpscalingFilterSelection.FSR : p.Upscaler;
+            // Experimental, no menu entry: draws the city through the GPU Resident Drawer. Never tried in Unity. URP switches to its probe atlas then,
+            // which the Nexus shaders do not read, so reflections would come from the sky only.
+            a.gpuResidentDrawerMode = GpuDriven && compute && Level >= Profiles.High && !Mobile ? GPUResidentDrawerMode.InstancedDrawing : GPUResidentDrawerMode.Disabled;
+            ApplyScale();
+        }
+
+        static void Resize()
+        {
+            if (!CanResize || Application.isBatchMode || shownResolution == Resolution) return;
+            shownResolution = Resolution;
+            int w = Display.main.systemWidth, h = Display.main.systemHeight;
+            if (heights[Resolution] > 0)
+            {
+                w = Mathf.RoundToInt(w*heights[Resolution]/(float)Mathf.Max(1, h));
+                h = heights[Resolution];
+            }
+            Screen.SetResolution(w, h, Screen.fullScreenMode);
+        }
     }
 }

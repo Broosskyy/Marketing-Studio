@@ -45,17 +45,88 @@ void NxClipReveal(float3 positionOS, out float edge)
     float n = NxFbm(positionOS*16)*.75+NxHash3(floor(positionOS*42))*.25; float d = rev*1.08-n; clip(d-.001); edge = saturate(1-d/.09);
 }
 
-// Shiny families: 1 liquid metal, 2 living veins, 3 galaxy, 4 hologram, 5 plasma, 6 pixel storm.
-void NxShiny(float3 p, float3 n, float3 v, float mask, inout float3 albedo, inout float metallic, inout float smoothness, inout float3 emission)
+// Shiny families: 1 mercury, 2 energy veins, 3 deep sky, 4 hologram, 5 plasma, 6 pixel storm, 7 stained glass, 8 living ink.
+// _NxQuality.w = 0 (phones, low levels) uses fewer layers of the same picture.
+float NxFlow(float3 p) { return _NxQuality.w > .5 ? NxFbm(p) : NxNoise(p)*.62+NxNoise(p*2.7+7.1)*.38; }
+
+// Distance to the border of the nearest cell, and a number per cell.
+float2 NxCells(float3 p)
+{
+    float3 id = floor(p), f = p-id; float d1 = 9, d2 = 9, n = 0;
+    [unroll] for (int x = -1; x <= 1; x++) [unroll] for (int y = -1; y <= 1; y++) [unroll] for (int z = -1; z <= 1; z++)
+    {
+        float3 c = float3(x, y, z), h = float3(NxHash3(id+c), NxHash3(id+c+31), NxHash3(id+c+57)), r = c+.15+h*.7-f; float d = dot(r, r);
+        if (d < d1) { d2 = d1; d1 = d; n = h.x; } else if (d < d2) d2 = d;
+    }
+    return float2(sqrt(d2)-sqrt(d1), n);
+}
+
+// Stars on a direction or position: round, with their own size and pace. Returns brightness.
+float NxStars(float3 q, float share)
+{
+    float3 id = floor(q); float h = NxHash3(id); if (h < 1-share) return 0;
+    float3 at = .3+.4*float3(NxHash3(id+11), NxHash3(id+23), NxHash3(id+41)); float d = length(q-id-at);
+    return saturate(1-d/(.10+.16*NxHash3(id+5)))*(.55+.45*sin(_Time.y*(1+3*NxHash3(id+7))+h*900));
+}
+
+void NxShiny(float3 p, inout float3 n, float3 v, float mask, inout float3 albedo, inout float metallic, inout float smoothness, inout float3 emission)
 {
     int f = (int)round(_Scroll.w); if (f == 0) return;
-    float t = _Time.y; float fr = pow(1-saturate(dot(n, v)), 3); float3 a = _ShinyA.rgb, b = _ShinyB.rgb;
-    if (f == 1) { float w = NxFbm(p*5+float3(0, t*.35, 0)+NxFbm(p*3-t*.2)*2.5); float band = smoothstep(.42, .58, frac(w*3)); albedo = lerp(a, b, band); metallic = 1; smoothness = lerp(.96, .80, band); emission += a*fr*.25; }
-    else if (f == 2) { float c = abs(NxFbm(p*9+t*.08)-.5); float vein = smoothstep(.045, .0, c); float pulse = .35+.65*pow(.5+.5*sin(t*2.4-p.y*7), 4); emission += (a*vein*4+b*mask*5)*pulse; albedo *= .8; }
-    else if (f == 3) { float3 q = reflect(-v, n)*3+p*2; float neb = NxFbm(q+t*.05); float s = step(.985, NxHash3(floor(q*34+t*.02))); albedo = lerp(a*.08, b*.30, neb); metallic = .4; smoothness = .93; emission += (lerp(a, b, neb)*pow(neb, 3)*1.6+s*2.2)*(1-fr)+lerp(a, b, .5)*fr*1.2; }
-    else if (f == 4) { float h = frac(dot(n, v)*1.6+p.y*.8+t*.05); float3 rainbow = saturate(abs(frac(h+float3(0,.667,.333))*6-3)-1); float scan = .75+.25*sin(p.y*420+t*9); albedo = lerp(albedo*.35, rainbow, .55); metallic = .85; smoothness = .92; emission += rainbow*(fr*1.6+.10)*scan; }
-    else if (f == 5) { float w = NxFbm(p*7+float3(t*.4, -t*.9, 0)); float e = pow(saturate(1-abs(w-.5)*6), 3); emission += lerp(b, a, w)*e*3.2+a*fr*1.8; albedo *= .45; }
-    else { float3 q = floor(p*48); float r = NxHash3(q+floor(t*3+NxHash3(q)*7)); float on = step(.80, r); float3 c = NxPalette[(int)(NxHash3(q+3)*5)]; albedo = lerp(albedo, c, on); emission += c*on*1.4; smoothness = lerp(smoothness, .4, on); }
+    float t = _Time.y, facing = saturate(dot(n, v)), fr = pow(1-facing, 3); float3 a = _ShinyA.rgb, b = _ShinyB.rgb, tintA = a/max(1, max(a.r, max(a.g, a.b))), tintB = b/max(1, max(b.r, max(b.g, b.b)));
+    if (f == 1)
+    {
+        // Slow swells bend the mirror itself, a second metal swims in the first.
+        float3 q = p*4+float3(0, t*.22, 0); float e = .06, h = NxFlow(q); float3 g = float3(NxFlow(q+float3(e, 0, 0)), NxFlow(q+float3(0, e, 0)), NxFlow(q+float3(0, 0, e)))-h;
+        n = normalize(n-(g-n*dot(g, n))*3.2); float band = smoothstep(.50, .62, NxFlow(p*2.3-t*.12+h));
+        albedo = lerp(tintA, tintB*1.2, band); metallic = 1; smoothness = lerp(.95, .86, band); emission += tintA*fr*.10;
+    }
+    else if (f == 2)
+    {
+        // Veins branch: a wide slow net and a fine one inside. A pulse runs through them.
+        float c = abs(NxFlow(p*7+t*.05)-.5), d = abs(NxFlow(p*17-t*.04)-.5); float vein = smoothstep(.050, .004, c), fine = smoothstep(.030, 0, d)*smoothstep(.16, .03, c);
+        float pulse = .30+.70*pow(.5+.5*sin(t*2.2-p.y*6+c*20), 5); emission += (a*(vein*3.4+fine*1.6)+b*mask*4+b*smoothstep(.16, 0, c)*.25)*pulse; albedo *= lerp(.75, .35, vein); smoothness = lerp(smoothness, .9, vein);
+    }
+    else if (f == 3)
+    {
+        // A sky inside the shell: three depths that slide against each other when the view changes.
+        float3 r = refract(-v, n, .72), sky = 0; int layers = _NxQuality.w > .5 ? 3 : 1;
+        [unroll] for (int k = 0; k < 3; k++) if (k < layers)
+        {
+            float depth = .10+k*.22; float3 q = p+r*depth; float neb = NxFlow(q*(2.6+k*1.3)+t*.03+k*4); float3 hue = lerp(tintA, tintB, saturate(neb*1.6-.3+k*.15));
+            sky += hue*pow(neb, 3.2)*(1.0-k*.25)+(.6+hue)*NxStars(q*(24+k*15), .22-.04*k)*(2.6-k*.6);
+        }
+        albedo = tintA*.03; metallic = .2; smoothness = .95; emission += sky*(1-fr)+lerp(a, b, .5)*fr*.30;
+    }
+    else if (f == 4)
+    {
+        float h = frac(facing*1.5+p.y*.7+t*.05+NxNoise(p*9)*.12); float3 rainbow = saturate(abs(frac(h+float3(0, .667, .333))*6-3)-1); float width = max(fwidth(p.y)*420, 1e-4), scan = lerp(.72+.28*sin(p.y*420+t*9), .72, saturate(width*.5-.6));
+        float slip = step(.985, NxHash(float2(floor(p.y*22), floor(t*7)))); rainbow = lerp(rainbow, rainbow.brg, slip);
+        albedo = lerp(albedo*.35, rainbow, .50); metallic = .85; smoothness = .92; emission += rainbow*(fr*1.3+.10+slip*.5)*scan;
+    }
+    else if (f == 5)
+    {
+        // Filaments wander over a dark body, their feet glow white.
+        float w = NxFlow(p*6+float3(t*.35, -t*.8, 0)), u = NxFlow(p*11+float3(-t*.5, t*.3, t*.4)); float arc = pow(saturate(1-abs(w-.5)*7), 3), hot = pow(saturate(1-abs(w-.5)*16), 2)*saturate(u*2-.5);
+        emission += lerp(b, a, u)*arc*2.6+(a*.5+1.2)*hot*2+b*fr*1.4; albedo *= .10; smoothness = lerp(smoothness, .85, .6);
+    }
+    else if (f == 6)
+    {
+        float3 q = floor(p*48); float r = NxHash3(q+floor(t*3+NxHash3(q)*7)), wave = step(frac(t*.22), frac(p.y*.45+.5)+.02)*step(frac(p.y*.45+.5), frac(t*.22)+.08); float on = saturate(step(.80, r)+wave*step(.35, r)); float3 c = NxPalette[(int)(NxHash3(q+3)*5)];
+        float3 e = abs(frac(p*48)-.5)*2; float grid = step(.86, max(e.x*(1-abs(n.x)), max(e.y*(1-abs(n.y)), e.z*(1-abs(n.z))))); albedo = lerp(albedo, c, on)*(1-grid*.6); emission += c*on*1.3*(1-grid); smoothness = lerp(smoothness, .4, on);
+    }
+    else if (f == 7)
+    {
+        // Panes of coloured glass in dark leads. Light seems to come from behind and wanders over the panes.
+        float2 c = NxCells(p*9); float lead = smoothstep(.10, .06, c.x); float3 h = frac(c.y*float3(1, 1, 1)*2.7+float3(0, .62, .33)); float3 pane = lerp(lerp(tintA, tintB, frac(c.y*7.1)), .5+.5*cos(6.2832*h), .55);
+        float light = .35+.65*pow(.5+.5*sin(t*.8+c.y*20+p.y*3), 2); float ripple = NxNoise(p*30)*.25+.85; float3 g = float3(NxHash(c.yy*3+1), NxHash(c.yy*5+2), NxHash(c.yy*7+3))-.5; n = normalize(n+(g-n*dot(g, n))*.16*(1-lead));
+        albedo = lerp(pane*.35, .035, lead); metallic = lerp(.05, .85, lead); smoothness = lerp(.95, .45, lead); emission += pane*pane*light*ripple*(.35+facing*.9)*(1-lead);
+    }
+    else
+    {
+        // Ink drifts over a pale ground, gathers into strokes and dries with a gold rim.
+        float2 warp = float2(NxFlow(p*3+float3(0, t*.10, 0)), NxFlow(p*3+float3(5, -t*.08, 2)))-.5; float ink = NxFlow(p*4.2+float3(warp*2.8, t*.06)); float body = smoothstep(.49, .53, ink), rim = smoothstep(.030, .004, abs(ink-.50));
+        float dry = NxNoise(p*float3(60, 14, 60))*.35+.65; albedo = lerp(lerp(albedo, .82, .75)*dry, .012, body); albedo = lerp(albedo, tintA, rim*.8); metallic = lerp(0, 1, rim); smoothness = lerp(.35, .93, max(body, rim)); emission += b*rim*.35+b*body*fr*.5;
+    }
 }
 
 struct NxSurface { float3 albedo; float metallic, smoothness, occlusion, alpha, coat; float3 normalWS, emission; };
@@ -65,7 +136,7 @@ NxSurface NxEvaluate(NxVaryings i, float3 viewWS)
     float4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv); float4 m = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, uv);
     s.alpha = tex.a*_Color.a*_Scroll.z;
     float3 nTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv), _Surface.z);
-    float3 n = normalize(i.normalWS), t = normalize(i.tangentWS.xyz-n*dot(n, i.tangentWS.xyz)+1e-5), b = cross(n, t)*i.tangentWS.w;
+    float3 n = NxUnit(i.normalWS), t = NxUnit(i.tangentWS.xyz-n*dot(n, i.tangentWS.xyz)+1e-4*n.zxy), b = cross(n, t)*i.tangentWS.w;
     s.normalWS = normalize(t*nTS.x+b*nTS.y+n*max(nTS.z, 1e-3));
     float ao = i.color.r, wear = i.color.g, rnd = i.color.b, mask = i.color.a;
     s.albedo = tex.rgb*_Color.rgb*lerp(.93, 1.07, rnd); s.metallic = _Surface.x*m.r; s.smoothness = saturate(_Surface.y*m.a*2); s.occlusion = ao*lerp(1, m.g, .8); s.coat = _Detail.y;
@@ -74,8 +145,15 @@ NxSurface NxEvaluate(NxVaryings i, float3 viewWS)
     float macro = NxNoise(i.positionWS*.23)*.6+NxNoise(i.positionWS*1.7)*.4; s.albedo *= lerp(.86, 1.06, macro); s.albedo *= lerp(float3(.62, .56, .50), 1, saturate(ao*1.25)); s.smoothness *= lerp(.75, 1, ao);
     s.emission = _Emission.rgb;
     #ifdef NX_WORLD
-    float up = saturate(s.normalWS.y); float puddle = smoothstep(.52, .62, NxNoise(float3(i.positionWS.xz*.35, 3)))*step(.96, i.normalWS.y); float wet = _NxWeather.x*saturate(.35+up);
-    s.albedo *= 1-.45*wet; s.smoothness = lerp(s.smoothness, lerp(.78, .97, puddle), wet*lerp(.7, 1, puddle)); s.normalWS = normalize(lerp(s.normalWS, i.normalWS, puddle*wet));
+    float up = saturate(s.normalWS.y), wetness = _NxWeather.x*saturate(.35+up);
+    if (wetness > .001)
+    {
+        // A film of water darkens and polishes everything, flat ground collects puddles that fill with the rain.
+        float level = NxNoise(float3(i.positionWS.xz*.35, 3))*.75+NxNoise(float3(i.positionWS.xz*1.3, 8))*.25, puddle = smoothstep(.70-.16*_NxWeather.x, .78-.16*_NxWeather.x, level)*step(.96, i.normalWS.y);
+        s.albedo *= 1-.45*wetness; s.metallic *= 1-puddle*wetness*.8; s.smoothness = lerp(s.smoothness, lerp(.78, .97, puddle), wetness*lerp(.7, 1, puddle)); float3 flatN = i.normalWS;
+        if (_NxQuality.z > .5 && _NxWeather.w > .01 && puddle > .01) { float2 r = NxRipples(i.positionWS.xz, _NxWeather.w)*saturate(1-distance(i.positionWS, _WorldSpaceCameraPos)/28); flatN = normalize(flatN+float3(r.x, 0, r.y)*.22); }
+        s.normalWS = normalize(lerp(s.normalWS, flatN, puddle*wetness));
+    }
     #endif
     NxShiny(i.positionOS, s.normalWS, viewWS, mask, s.albedo, s.metallic, s.smoothness, s.emission);
     // supernatural energy climbs over the surface, weapon heat and hit flash
@@ -83,7 +161,7 @@ NxSurface NxEvaluate(NxVaryings i, float3 viewWS)
     s.emission += float3(1, .28, .05)*_State.w*_State.w*4*saturate(wear+.35);
     s.emission += _RevealColor.rgb*edge*edge*7; s.emission = lerp(s.emission, float3(1.6, 1.4, 1.2), saturate(_State.y)*.65);
     #ifdef NX_WORLD
-    NxApplyAnomaly(i.positionWS, normalize(i.normalWS), s.albedo, s.metallic, s.smoothness, s.emission);
+    NxApplyAnomaly(i.positionWS, NxUnit(i.normalWS), s.albedo, s.metallic, s.smoothness, s.emission);
     #endif
     return s;
 }
@@ -115,5 +193,5 @@ float4 NxMotionFragment(NxMotionVaryings i) : SV_Target
     #endif
     return NxMotionOutput(i);
 }
-half4 NxDepthNormalsFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NxAlphaClip(i); return half4(NormalizeNormalPerPixel(i.normalWS), 0); }
+half4 NxDepthNormalsFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NxAlphaClip(i); return half4(NxUnit(i.normalWS), 0); }
 #endif
