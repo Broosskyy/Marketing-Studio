@@ -19,8 +19,11 @@ namespace Nexus
             new Paint { Name = "Insert Coin", Primary = C("#1C1330"), Secondary = C("#FF2E88"), Dark = C("#0C0818"), Metal = C("#2ED8F0"), Glow = C("#2ED8F0"), Core = C("#FFE03A"), Smooth = .85f },
         };
         public static Paint Of(int i) { paints = paints ?? Make(); return paints[Mathf.Clamp(i, 0, paints.Length-1)]; }
-        static readonly string[] A = { "", "#DDE6F2", "#6BFFC9", "#7D5BFF", "#6BE8FF", "#FF7A3C", "#FF2E88" }, B = { "", "#7C8CA8", "#1E8A5C", "#FF8AD8", "#FF8AF0", "#7A3CFF", "#2ED8F0" };
-        public static Color ShinyA(int f) => Kit.Hex(A[Mathf.Clamp(f, 0, 6)], 2.2f); public static Color ShinyB(int f) => Kit.Hex(B[Mathf.Clamp(f, 0, 6)], 1.8f);
+        /// <summary>Highest shiny family: 1 mercury, 2 energy veins, 3 deep sky, 4 hologram, 5 plasma, 6 pixel storm, 7 stained glass, 8 living ink.</summary>
+        public const int Families = 8;
+        public static readonly string[] FamilyNames = { "None", "Mercury", "Energy veins", "Deep sky", "Hologram", "Plasma", "Pixel storm", "Stained glass", "Living ink" };
+        static readonly string[] A = { "", "#DDE6F2", "#6BFFC9", "#7D5BFF", "#6BE8FF", "#FF7A3C", "#FF2E88", "#FFB23C", "#F2C46A" }, B = { "", "#7C8CA8", "#1E8A5C", "#FF8AD8", "#FF8AF0", "#7A3CFF", "#2ED8F0", "#2E8CFF", "#3A2A78" };
+        public static Color ShinyA(int f) => Kit.Hex(A[Mathf.Clamp(f, 0, Families)], 2.2f); public static Color ShinyB(int f) => Kit.Hex(B[Mathf.Clamp(f, 0, Families)], 1.8f);
         static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { cache.Clear(); paints = null; }
 

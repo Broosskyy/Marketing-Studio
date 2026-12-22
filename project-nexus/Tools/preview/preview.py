@@ -226,7 +226,7 @@ class View:
         self.u = {'unity_ObjectToWorld': I, 'unity_WorldToObject': I, 'unity_MatrixPreviousM': I, 'unity_MatrixVP': self.VP.T, 'unity_MatrixV': V.T, 'glstate_matrix_projection': P.T, 'unity_MatrixInvVP': np.linalg.inv(self.VP).T, 'unity_MatrixInvV': np.linalg.inv(V).T,
                   '_WorldSpaceCameraPos': eye, '_MainLightPosition': [*sun, 0], '_MainLightColor': [*sun_colour, 1], 'unity_LightData': [0, 0, 1, 0], 'unity_WorldTransformParams': [0, 0, 0, 1],
                   'unity_SHAr': q[0], 'unity_SHAg': q[1], 'unity_SHAb': q[2], '_ScreenParams': [w, h, 1+1/w, 1+1/h], '_ScaledScreenParams': [w, h, 1+1/w, 1+1/h], '_ProjectionParams': [1, near, far, 1/far],
-                  '_ZBufferParams': [far/near-1, 1, (far/near-1)/far, 1/far], '_Time': [.1, 2, 4, 6], 'unity_SpecCube0_HDR': [1, 1, 0, 0], '_GlossyEnvironmentCubeMap_HDR': [1, 1, 0, 0], '_CameraDepthTexture_TexelSize': [1/w, 1/h, w, h],
+                  '_ZBufferParams': [far/near-1, 1, (far/near-1)/far, 1/far], '_Time': [.1, 2, 4, 6], 'unity_SpecCube0_HDR': [1, 1, 0, 0], '_GlossyEnvironmentCubeMap_HDR': [1, 1, 0, 0], '_CameraDepthTexture_TexelSize': [1/w, 1/h, w, h], '_CameraOpaqueTexture_TexelSize': [1/w, 1/h, w, h], '_RTHandleScale': [1, 1, 1, 1],
                   '_NxSunDir': [*sun, 0], '_NxFogColor': [.5, .5, .5, 0], '_NxFogSun': [0, 0, 0, 0], '_NxFogParams': [0, .0045, 0, 8], '_NxWeather': [0, 0, 0, 0], '_NxCloudShadow': [0, 0, 1/2200, 0]}
         self.t = {'unity_SpecCube0': self.cube, '_GlossyEnvironmentCubeMap': self.cube, '_NxNoiseTex': noise_texture()}
 
@@ -332,6 +332,22 @@ def aces(x):
     return np.clip(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14), 0, 1)
 
 
+def srgb(a):
+    a = aces(np.nan_to_num(a, posinf=50))
+    return np.where(a <= .0031308, a*12.92, 1.055*np.power(np.maximum(a, 1e-8), 1/2.4)-.055)
+
+
+def behind(view, col, depth):
+    """Hand the finished opaque picture to water and effects, like URP's opaque and depth copies."""
+    one = np.ones((*col.shape[:2], 4), np.float32)
+    d = one.copy()
+    d[..., 0] = depth.reshape(col.shape[:2])
+    c = one.copy()
+    c[..., :3] = col[..., :3]
+    view.t['_CameraOpaqueTexture'] = dev.texture([c])
+    view.t['_CameraDepthTexture'] = dev.texture([d])
+
+
 def picture(view, items, name=None, scale=2, note='', clear=(.17, .18, .20, 1)):
     col, depth = dev.draw(view.w, view.h, items, clear)
     bad = int((~np.isfinite(col)).sum())
@@ -365,6 +381,151 @@ def characters():
              item(v, sphere(.68, (X[2], -.75, 0)), cloth),
              item(v, sphere(.68, (X[3], -.75, 0)), {**cloth, 'colorA': [.55, .10, .08], 'param': [1.6, .35, 1, 12], 'smoothness': .1})]
     picture(v, items, 'characters', note='skin, blush, dark wet, dirt / hair, eye, cloth, velvet')
+
+
+# The same keys as SkyKey.Day in Runtime/World/Air.cs: hour, sun, power, top, mid, low, fog, fog sun, its factor, density.
+DAY = [(0, '#7FA0E8', .38, '#0B1430', '#1A2A52', '#2C3B60', '#1C2946', '#2A3A66', .3, .0011), (7, '#FFB47A', 1.7, '#3E6CA8', '#9FB4CC', '#F5C6A0', '#C9B9AE', '#FFB070', .8, .0013),
+       (11, '#FFF1DC', 2.5, '#2F6FBE', '#7FB2DE', '#CFE2EA', '#B4CBD8', '#FFF0D0', .35, .0008), (17.4, '#FFC184', 2.3, '#35609E', '#A9B2BE', '#FFCF9A', '#D6BFA2', '#FFB060', 1.1, .0011),
+       (19.2, '#FF8450', 1.2, '#24386E', '#8A6F92', '#FF9C6A', '#94707A', '#FF7A48', .9, .0013), (22, '#7FA0E8', .38, '#0B1430', '#1A2A52', '#2C3B60', '#1C2946', '#2A3A66', .3, .0011)]
+# cover, grey, wet, wind, rain, fog, mist, fold
+AIR = {'clear': (.40, 0, 0, .12, 0, 1, 0, 0), 'haze': (.30, .10, 0, .06, 0, 2.6, .5, 0), 'overcast': (.72, .55, 0, .25, 0, 1.5, .1, 0), 'rain': (.84, .8, 1, .5, .6, 2.1, .35, 0), 'storm': (.95, 1, 1, 1, 1, 2.4, .25, 0), 'fold': (.62, .35, 0, .7, 0, 1.7, .4, 1)}
+
+
+def weather(hour, air):
+    """Global shader values as Look.Daylight writes them. hour picks the nearest key."""
+    k = min(DAY, key=lambda d: abs(d[0]-hour))
+    cover, grey, wet, wind, rain, fogk, mist, fold = AIR[air]
+    day = 6 < hour < 19.8
+    night = 0 if 7.2 < hour < 18.6 else 1 if not day else max((7.2-hour)/1.2, (hour-18.6)/1.2, 0)
+    arc = (hour-6)/13.8 if day else ((hour-19.8) % 24)/10.2
+    a, b = math.radians(8+164*arc), math.radians(118)
+    sun = np.array([-math.cos(a)*math.sin(b), math.sin(a), -math.cos(a)*math.cos(b)])
+    c = lambda h, f=1: hexc(h)*f
+    mix = lambda x, y, t: np.asarray(x)*(1-t)+np.asarray(y)*t
+    top, mid, low, fog = c(k[3]), c(k[4]), c(k[5]), c(k[6])
+    lum = float(mid@[.299, .587, .114])
+    g = np.array([lum, lum*1.02, lum*1.08])*.75
+    top, mid, low, fog = mix(top, g*.8, grey), mix(mid, g, grey), mix(low, g*1.15, grey), mix(fog, g, grey)
+    power, bright = k[2]*(1-grey*.72), .35+.65*(1-night)
+    o = fold*.7
+    top, mid = mix(top, hexc('#2A1650', 1+bright), o), mix(mid, hexc('#6A4C88', bright*1.3), o*.65)
+    low, fog = mix(low, hexc('#C8709C', bright), fold*.45), mix(fog, hexc('#7C5C94', bright), fold*.5)
+    u = {'_NxSkyTop': [*top, 0], '_NxSkyMid': [*mid, 0], '_NxSkyLow': [*low, 0], '_NxSunColor': [*c(k[1], max(.25, power*.6)), 0], '_NxCloud': [cover, 1-grey*.35, 0, fold], '_NxCloudShadow': [.13, .42, 1/2600, .45 if air == 'clear' and day else 0],
+         '_NxFogColor': [*fog, 0], '_NxFogSun': [*c(k[7], k[8]*(1-grey*.85)), 0], '_NxFogParams': [k[9]*fogk, .0045, 0, 8], '_NxMist': [mist*.010, .09, -3, 0], '_NxWeather': [wet, wind, night, rain], '_NxSunDir': [*sun, 0 if day else 1],
+         '_NxQuality': [1, 28, 1, 1], '_NxRift': [0, .5, 1, 0]}
+    return u, sun, c(k[1], power), (mix(top, mid, .55)*1.15, mix(mid, low, .5)*.82, fog*.42)
+
+
+def sky_dome(v):
+    return item(v, sphere(400, v.eye), ('Sky', {}, {}))
+
+
+def outdoor(hour, air, eye=(0, 2, 0), to=(0, 6, 20), fov=60, w=1280, h=720):
+    u, sun, colour, amb = weather(hour, air)
+    v = View(eye, to, fov, w, h, sun=sun, sun_colour=colour*math.pi/3, sky=amb, near=.1, far=1500)
+    v.u.update(u)
+    return v
+
+
+def sheet(name, views, columns, note):
+    """Several pictures on one sheet. views: (label, View, items, transparent items)."""
+    tiles = []
+    for label, v, items, over in views:
+        col, depth = dev.draw(v.w, v.h, items, (.17, .18, .20, 1))
+        if over:
+            behind(v, col, depth)
+            for i in items+over:
+                i['textures'].update({k: v.t[k] for k in ('_CameraOpaqueTexture', '_CameraDepthTexture')})
+            col, depth = dev.draw(v.w, v.h, items+over, (.17, .18, .20, 1))
+        bad = int((~np.isfinite(col)).sum())
+        print(label, 'mean', np.round(col[..., :3].mean((0, 1)), 3), 'max', np.round(col[..., :3].max(), 1), f'NOT FINITE {bad}' if bad else '')
+        im = Image.fromarray((np.clip(srgb(col[..., :3]), 0, 1)*255+.5).astype(np.uint8)).resize((v.w//2, v.h//2), Image.LANCZOS)
+        ImageDraw.Draw(im).text((8, 6), label, fill=(255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0))
+        tiles.append(im)
+    tw, th = tiles[0].size
+    rows = -(-len(tiles)//columns)
+    out = Image.new('RGB', (tw*columns, th*rows+20), (24, 24, 26))
+    for i, t in enumerate(tiles):
+        out.paste(t, (i % columns*tw, i//columns*th))
+    ImageDraw.Draw(out).text((8, th*rows+4), 'Shader preview (real HLSL, software Vulkan), not Unity: '+note, fill=(220, 220, 220))
+    os.makedirs(OUT, exist_ok=True)
+    out.save(f'{OUT}/shader_{name}.png')
+    print(f'{OUT}/shader_{name}.png', out.size)
+
+
+def sky():
+    list_ = [(7, 'clear'), (11, 'clear'), (17.4, 'clear'), (19.2, 'clear'), (22, 'clear'), (11, 'haze'), (11, 'overcast'), (17.4, 'rain'), (11, 'storm'), (17.4, 'fold'), (22, 'fold')]
+    views = []
+    for hour, air in list_:
+        _, sun, _, _ = weather(hour, air)
+        d = np.array([sun[0], 0, sun[2]])/np.hypot(sun[0], sun[2])
+        v = outdoor(hour, air, to=np.array([0, 2, 0])+d*20+np.array([0, 9, 0]), fov=75)
+        views.append((f'{hour:g} h {air}', v, [sky_dome(v)], []))
+    sheet('sky', views, 3, 'sky by hour and weather')
+
+
+def dark(m):
+    """Vertex colour without the glow mask, like the plates of a suit."""
+    m['attributes']['COLOR'][:] = [1, 0, .5, 0]
+    return m
+
+
+def shiny():
+    names = ['', 'mercury', 'energy veins', 'deep sky', 'hologram', 'plasma', 'pixel storm', 'stained glass', 'living ink']
+    A = ['#DDE6F2', '#6BFFC9', '#7D5BFF', '#6BE8FF', '#FF7A3C', '#FF2E88', '#FFB23C', '#F2C46A']
+    B = ['#7C8CA8', '#1E8A5C', '#FF8AD8', '#FF8AF0', '#7A3CFF', '#2ED8F0', '#2E8CFF', '#3A2A78']
+    views = []
+    for rich in (1, 0):
+        for f in range(1, 9):
+            v = View((0, 0, -2.6), (0, 0, 0), 30, 560, 560)
+            v.u['_NxQuality'] = [1, 0, 1, rich]
+            sh, u, t = build({'name': 'a', 'shader': 'armor', 'color': [.94, .91, .86], 'metallic': .1, 'smoothness': .72, 'coat': .8, 'tex': '', 'wear': 0})
+            u.update({'_Scroll': [0, 0, 1, f], '_ShinyA': [*hexc(A[f-1], 2.2), 1], '_ShinyB': [*hexc(B[f-1], 1.8), 1]})
+            views.append((f'{f} {names[f]}'+('' if rich else ' (low)'), v, [item(v, dark(sphere(.58)), (sh, u, t))], []))
+    sheet('shiny', views, 8, 'shiny families, upper row full, lower row for phones and low levels')
+
+
+def water():
+    views = []
+    for hour, air in ((11, 'clear'), (17.4, 'clear'), (11, 'storm'), (22, 'clear')):
+        v = outdoor(hour, air, eye=(0, 3.2, -9), to=(2, .6, 10), fov=60)
+        stone = {'name': 'q', 'shader': 'surface', 'color': [.62, .58, .52], 'smoothness': .3}
+        items = [sky_dome(v)]
+        for at, r in (((-4, -.3, 6), 1.8), ((3, -.2, 3), 1.1), ((8, 1, 16), 4), ((-11, 1, 22), 5)):
+            items.append(item(v, sphere(r, at), stone))
+        g = quad(80, 60, (0, -1.6, 20), True)
+        p = g['attributes']['POSITION']
+        p[:, 1] = np.where(p[:, 0] < 0, -.2, -3.4)
+        items.append(item(v, g, stone))
+        n = 60
+        gx, gz = np.meshgrid(np.linspace(-60, 60, n+1), np.linspace(-12, 90, n+1))
+        pos = np.stack([gx, gx*0, gz], -1).reshape(-1, 3)
+        q = (np.arange(n)[:, None]*(n+1)+np.arange(n)).reshape(-1)
+        m = mesh(pos, np.tile([0, 1, 0], (len(pos), 1)), pos[:, [0, 2]], np.stack([q, q+n+1, q+1, q+1, q+n+1, q+n+2], 1).reshape(-1))
+        w = item(v, m, ('Water', {'_Color': [*lin([.114, .353, .369]), 1], '_Shallow': [*lin([.16, .52, .48]), 1]}, {}))
+        views.append((f'{hour:g} h {air}', v, items, [w]))
+    sheet('water', views, 2, 'water: refraction, depth colour, foam, screen reflections')
+
+
+def fx():
+    P = {'sheath 18': (18, '#FFFFFF', 3, '#2ED8F0', 2.4, (5, 0, 0, 0)), 'frost 19': (19, '#DDF4FF', 1.3, '#5FA8D8', .8, (1, 0, 0, 0)), 'gravity lens 20': (20, '#FFE6C0', 1.6, '#A05CFF', 1.4, (1, 0, 0, 0)), 'tear 21': (21, '#2ED8F0', 2.4, '#FF2E88', 1.4, (1, 0, 0, 0)),
+         'plasma 22': (22, '#5BF0D0', 2.2, '#1A9C9A', 1.6, (0, 0, 0, 0)), 'pressure 23': (23, '#FFB04A', .8, '#FFB04A', .8, (.13, 0, 0, 0)), 'muzzle 24': (24, '#FFB04A', 3.3, '#FFB04A', 1.4, (5, .8, .24, 0)), 'mark 25 stone': (25, '#FFD9A0', 2, '#9E9A90', 1, (.15, 0, 0, 0)),
+         'mark 25 glass': (25, '#FFD9A0', 2, '#B2CCD8', 1, (1, 0, 0, 0)), 'smoke 1': (1, '#6A625C', 1, '#3A3633', 1, (0, 0, 0, 0)), 'fire 2': (2, '#FFDE96', 1.7, '#FF8038', 2, (0, 0, 0, 0)), 'warp 14': (14, '#FFFFFF', 1, '#FFFFFF', 1, (.06, 0, 0, 0))}
+    views = []
+    for name, (mode, a, ka, b, kb, prm) in P.items():
+        v = View((0, 0, -2.6), (0, 0, 0), 30, 560, 560, sun=(.4, .6, -.6))
+        v.u.update({'_NxQuality': [1, 0, 1, 1], '_ProjectionParams': [-1, .02, 500, 1/500]})
+        wall = quad(9, 9, (0, 0, 1.2 if mode not in (19, 25) else .02))
+        items = [item(v, wall, {'name': 'w', 'shader': 'surface', 'color': [.55, .55, .52], 'tex': 'brick' if texture('brick_A') else 'concrete', 'smoothness': .4, 'tile': .3})]
+        ball = mode in (22, 23)
+        m = sphere(.6) if ball else quad(1.3, .4 if mode == 18 else 1.3)
+        uv = m['attributes']['TEXCOORD0']
+        if ball:
+            uv = uv*0+.5
+        m['attributes']['TEXCOORD0'] = np.concatenate([uv, np.full((len(uv), 1), .37), np.full((len(uv), 1), .15 if mode < 3 else 0)], 1).astype(np.float32)
+        u = {'_ColorA': [*hexc(a, ka), 1], '_ColorB': [*hexc(b, kb), 1], '_Mode': [mode], '_P': prm, '_Life': [0], '_Soft': [.01]}
+        views.append((name, v, items, [item(v, m, ('Fx', u, {}), blend=(1, 7), zwrite=False)]))
+    sheet('fx', views, 6, 'effect patterns')
 
 
 def model():

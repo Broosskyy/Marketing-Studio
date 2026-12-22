@@ -12,8 +12,11 @@
 float4 _NxFogColor, _NxFogSun, _NxFogParams;   // params: density, height falloff, base height, sun power
 float4 _NxAnomaly;                              // xyz centre, w radius
 float4 _NxAnomalyParams;                        // x strength, y cell size, z time
-float4 _NxWeather;                              // x wetness, y wind, z night 0..1, w snow
-float4 _NxSunDir;
+float4 _NxWeather;                              // x wetness, y wind, z night 0..1, w falling rain 0..1
+float4 _NxSunDir;                               // direction to the light, w 1 = it is the moon
+float4 _NxMist;                                 // ground mist: density, height falloff, base height
+float4 _NxCloud;                                // cover, brightness, lightning flash, share of the other side
+float4 _NxQuality;                              // x scene colour available, y reflection steps, z waves and ripples, w detailed effects
 float4 _NxPlayer;
 float4 _NxCloudShadow;                          // xy offset, z 1/size, w strength (0 = off)
 float4 _NxContact;                              // x strength (0 = off), y length in metres, z steps
@@ -38,7 +41,9 @@ float3 NxFog(float3 color, float3 positionWS)
     float3 v = positionWS-_WorldSpaceCameraPos; float d = length(v); float3 dir = v/max(d, 1e-3);
     float k = max(_NxFogParams.y, 1e-5), dy = v.y*k;
     float h = exp(-max(_WorldSpaceCameraPos.y-_NxFogParams.z, -40)*k)*(abs(dy) > 1e-3 ? (1-exp(-dy))/dy : 1);
-    float amount = 1-exp(-_NxFogParams.x*d*h); float sun = pow(saturate(dot(dir, _NxSunDir.xyz)), _NxFogParams.w);
+    float optical = _NxFogParams.x*d*h;
+    if (_NxMist.x > 0) { float q = _NxMist.y, dq = v.y*q; optical += _NxMist.x*min(d, 400)*exp(-max(_WorldSpaceCameraPos.y-_NxMist.z, -8)*q)*(abs(dq) > 1e-3 ? (1-exp(-clamp(dq, -20, 20)))/dq : 1); }
+    float amount = 1-exp(-optical); float sun = pow(saturate(dot(dir, _NxSunDir.xyz)), _NxFogParams.w);
     return lerp(color, _NxFogColor.rgb+_NxFogSun.rgb*sun, saturate(amount));
 }
 
@@ -65,13 +70,18 @@ void NxApplyAnomaly(float3 p, float3 n, inout float3 albedo, inout float metalli
 
 float NxIgn(float2 pixel) { return frac(52.9829189*frac(dot(pixel+_NxDither.y, float2(.06711056, .00583715)))); }
 
-// Shadow of the cloud layer the sky draws. Same plane, same texture, same threshold.
+// Cloud thickness at a point of the layer. Sky and cloud shadow share it, so a shadow lies where a cloud stands.
+#define NX_CLOUD_HEIGHT 900
+float NxCloudAt(float2 uv, float lod)
+{
+    float4 n = SAMPLE_TEXTURE2D_LOD(_NxNoiseTex, sampler_NxNoiseTex, uv, lod); float edge = .70-_NxCloud.x*.50;
+    return smoothstep(edge, edge+.28, n.r*.72+n.g*.28);
+}
 float NxCloudShade(float3 p)
 {
     if (_NxCloudShadow.w <= .001) return 1;
-    float2 uv = (p.xz+_NxSunDir.xz/max(_NxSunDir.y, .15)*max(900-p.y, 0))*_NxCloudShadow.z+_NxCloudShadow.xy;
-    float4 n = SAMPLE_TEXTURE2D_LOD(_NxNoiseTex, sampler_NxNoiseTex, uv, 1);
-    return 1-_NxCloudShadow.w*smoothstep(.42, .68, n.r*.7+n.g*.3);
+    float2 uv = (p.xz+_NxSunDir.xz/max(_NxSunDir.y, .15)*max(NX_CLOUD_HEIGHT-p.y, 0))*_NxCloudShadow.z+_NxCloudShadow.xy;
+    return 1-_NxCloudShadow.w*NxCloudAt(uv, 1);
 }
 
 // Short ray toward the sun through the depth texture. Only active when a depth prepass exists (see Look.Refresh).
@@ -91,6 +101,19 @@ float NxContactShade(float3 p, float3 l, float2 pixel)
         if (d > .012+dist*.002 && d < .28) { hit = 1; break; }
     }
     return 1-hit*_NxContact.x*saturate((45-dist)/15);
+}
+
+// Rings of falling drops on a flat surface: slope of the water in xz.
+float2 NxRipples(float2 p, float amount)
+{
+    float2 slope = 0;
+    [unroll] for (int k = 0; k < 2; k++)
+    {
+        float2 q = p*(k == 0 ? 2.6 : 3.7)+k*5.3, id = floor(q); float h = NxHash(id+k*17), t = frac(_Time.y*(.9+h*.5)+h*7); float2 d = frac(q)-.5-(float2(NxHash(id+3), NxHash(id+9))-.5)*.4; float r = length(d);
+        float wave = sin((r-t*.45)*50)*saturate(1-abs(r-t*.45)*11)*(1-t)*step(1-amount, NxHash(id+floor(_Time.y*(.9+h*.5)+h*7)));
+        slope += d/max(r, 1e-3)*wave*saturate((.5-r)*6);
+    }
+    return slope;
 }
 
 Light NxSun(InputData d, half4 shadowMask, AmbientOcclusionFactor ao)

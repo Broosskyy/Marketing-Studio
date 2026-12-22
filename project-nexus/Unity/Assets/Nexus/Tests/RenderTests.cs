@@ -69,4 +69,42 @@ namespace Nexus.Tests
             Assert.AreEqual(g.MinScale, g.Scale, .001f);
         }
     }
+
+    /// <summary>Sparks that bounce without physics, and the particle budget.</summary>
+    public class BounceTests
+    {
+        [Test] public void AFallTakesTheKnownTime() => Assert.AreEqual(1, Bounce.Lands(4.905f, 0, 9.81f), .001f);
+
+        [Test] public void AThrowLandsWhereTheParabolaMeetsTheFloor()
+        {
+            float t = Bounce.Lands(2, 6, 12);
+            Assert.AreEqual(0, 2+6*t-6*t*t, .001f);
+            Assert.Greater(t, .5f);
+        }
+
+        [Test] public void WithoutGravityOnlyDownwardFlightsLand()
+        {
+            Assert.IsTrue(float.IsInfinity(Bounce.Lands(1, 2, 0)));
+            Assert.AreEqual(.5f, Bounce.Lands(1, -2, 0), .001f);
+        }
+
+        [Test] public void EveryBounceIsLowerThanTheLast()
+        {
+            float up = 8, last = 8;
+            for (int i = 0; i < 5; i++)
+            {
+                up = Bounce.Up(up, 10, Bounce.Lands(0, up, 10), .4f);
+                Assert.Less(up, last);
+                last = up;
+            }
+        }
+
+        [Test] public void TheBudgetFadesInsteadOfCutting()
+        {
+            Assert.AreEqual(1, Bounce.Share(100, 1000));
+            Assert.AreEqual(0, Bounce.Share(1000, 1000));
+            Assert.Greater(Bounce.Share(700, 1000), Bounce.Share(900, 1000));
+            Assert.Greater(Bounce.Share(999, 1000), .2f);
+        }
+    }
 }
