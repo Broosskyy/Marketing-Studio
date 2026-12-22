@@ -29,8 +29,18 @@ namespace UnityEngine
     public class Behaviour : Component { bool en = true; public bool enabled { get => en; set { if (en == value) return; en = value; if (this is MonoBehaviour m && go.activeInHierarchy) Sim.Call(m, value ? "OnEnable" : "OnDisable"); } } public bool isActiveAndEnabled => en && !Dead && go.activeInHierarchy; }
     public class Coroutine : YieldInstruction { public Stack<IEnumerator> S = new(); public MonoBehaviour Owner; public object Wait; public float Until; public bool Done; } public class YieldInstruction { } public class WaitForSeconds : YieldInstruction { public float T; public WaitForSeconds(float t) { T = t; } } public class WaitForSecondsRealtime : YieldInstruction { public float T; public WaitForSecondsRealtime(float t) { T = t; } } public class WaitForEndOfFrame : YieldInstruction { } public class AsyncOperation : YieldInstruction { public bool isDone = true; }
     public class MonoBehaviour : Behaviour { public bool Started; public Coroutine StartCoroutine(IEnumerator e) { var c = new Coroutine { Owner = this }; c.S.Push(e); Sim.Co.Add(c); Sim.Step(c); return c; } public void StopCoroutine(Coroutine c) { if (c != null) c.Done = true; } public void StopAllCoroutines() { foreach (var c in Sim.Co) if (ReferenceEquals(c.Owner, this)) c.Done = true; } }
+    public enum SendMessageOptions { RequireReceiver, DontRequireReceiver }
     public class GameObject : Object
     {
+        /// <summary>Calls a method by name on every script of this object.</summary>
+        public void SendMessage(string method, object value = null, SendMessageOptions options = SendMessageOptions.RequireReceiver)
+        {
+            foreach (var c in C.OfType<MonoBehaviour>().ToArray())
+            {
+                var m = c.GetType().GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+                if (m != null) m.Invoke(c, m.GetParameters().Length == 0 ? null : new[] { value });
+            }
+        }
         public readonly List<Component> C = new(); public Transform tr; bool self = true; public int layer; public string tag = "Untagged"; public bool Prefab; public bool activeSelf => self; public bool activeInHierarchy { get { if (Prefab) return false; for (var t = tr; t is not null; t = t.par) if (!t.go.self || t.go.Prefab) return false; return true; } } public Transform transform => tr; public GameObject gameObject => this; public UnityEngine.SceneManagement.Scene scene => default;
         public GameObject() : this("New Game Object") { } public GameObject(string n, params Type[] types) { name = n; tr = types.Contains(typeof(RectTransform)) ? new RectTransform() : new Transform(); tr.go = this; C.Add(tr); Sim.All.Add(this); foreach (var t in types) if (t != typeof(RectTransform)) Add(t); }
         public Component Add(Type t) { foreach (RequireComponent r in t.GetCustomAttributes(typeof(RequireComponent), true)) if (!C.Any(c => r.T.IsInstanceOfType(c))) Add(r.T); if (typeof(UI.Graphic).IsAssignableFrom(t) || typeof(Canvas) == t || typeof(UI.LayoutGroup).IsAssignableFrom(t)) if (tr is not RectTransform) { var o = tr; var n = new RectTransform { go = this, par = o.par, lp = o.lp, lq = o.lq, ls = o.ls }; foreach (var k in o.kids) { k.par = n; n.kids.Add(k); } if (o.par is not null) o.par.kids[o.par.kids.IndexOf(o)] = n; C[0] = n; tr = n; } if (typeof(UI.Graphic).IsAssignableFrom(t) && C.Any(c => c is UI.Graphic)) throw new InvalidOperationException($"Can't add {t.Name} to {name} because a Graphic is already attached"); var x = (Component)Activator.CreateInstance(t); x.go = this; C.Add(x); x.Attached(); if (x is MonoBehaviour m && activeInHierarchy) Sim.Wake(m); return x; }

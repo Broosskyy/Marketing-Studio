@@ -549,7 +549,7 @@ namespace Nexus
                 f.shadows.Add(s.transform);
                 Build.Box(f.body, "cube", p+Vector3.up*(60+FallingBlocks.Layer*.5f), new Vector3(2.92f, FallingBlocks.Layer, 2.92f), "px_white", false);
             }
-            Sfx.Play("whoosh", scene.Center(at.X, 2, at.Z), .5f);
+            Sfx.Play("swing_heavy", scene.Center(at.X, 2, at.Z), .5f);
             return f;
         }
         public bool Covers(int x, int z)
@@ -739,7 +739,7 @@ namespace Nexus
             if (shot > 0 || Cam.Directing) return;
             shot = Kit.R(4.5f, 7)/Director.Level.EnemyDamage;
             Bolt.Shoot(transform.position+aim.normalized, aim.normalized*24, 9, false, Fx.Magenta, Fx.Violet, .22f);
-            Sfx.Play("px_shot", transform.position, .4f);
+            Sfx.Play("px_chirp", transform.position, .5f, 1.4f);
         }
         public bool Take(Hit h)
         {

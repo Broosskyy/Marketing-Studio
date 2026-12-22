@@ -360,8 +360,8 @@ namespace Nexus
         /// <param name="health">1 to 0: a battered van gets slower.</param>
         public float Speed(float gap, float bend, float health)
         {
-            float road = bend < 6 ? .74f : bend > 60 ? .26f : .74f-(bend-6)/54*.48f;
-            float k = gap < 25 ? 1 : gap > 110 ? .72f : 1-(gap-25)/85*.28f;
+            float road = bend < 6 ? .7f : bend > 60 ? .24f : .7f-(bend-6)/54*.46f;
+            float k = gap < 14 ? 1 : gap > 90 ? .62f : 1-(gap-14)/76*.38f;
             return Math.Min(.92f, road*k*level.Chase*(.86f+.14f*health))*top;
         }
         /// <summary>Counts how long the van has been out of reach. True once the chase is lost.</summary>

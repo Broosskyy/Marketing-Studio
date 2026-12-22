@@ -40,6 +40,15 @@ namespace Nexus
         public Action<Guard> Down;
         public static readonly List<Guard> All = new List<Guard>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => All.Clear();
+        /// <summary>True while guards are about who have not noticed Juno: Motte holds its fire then.</summary>
+        public static bool Hush
+        {
+            get
+            {
+                foreach (var g in All) if (g && g.Aware) return false;
+                return All.Count > 0;
+            }
+        }
         int at;
         float wait;
         Use take;

@@ -15,6 +15,7 @@ namespace Nexus
         float hintT;
         float home;
         int drones;
+        Vector3 carAt;
         readonly HashSet<string> said = new HashSet<string>();
         readonly List<Cargo> cargo = new List<Cargo>();
         public Van Target => van;
@@ -117,6 +118,8 @@ namespace Nexus
             }
             crateHits = 0;
             drones = 0;
+            Game.Car.Armor = Game.Car.MaxArmor;
+            carAt = Game.Car.transform.position;
             pulse = 0;
             throwT = 5;
             said.Clear();
@@ -150,6 +153,13 @@ namespace Nexus
             }
             if (!At("chase") || !van) return;
             float gap = Gap;
+            Vector3 mine = Game.Car.transform.position;
+            if (!Vehicle.Now && (mine-carAt).magnitude > 25)
+            {
+                Run.Fail(Loc.T("The Kestrel is wrecked"));
+                return;
+            }
+            carAt = mine;
             van.Drive(pace.Speed(gap, van.Bend, van.Ratio), dt);
             hintT -= dt;
             if (gap > Level.Leash*.62f && hintT <= 0)

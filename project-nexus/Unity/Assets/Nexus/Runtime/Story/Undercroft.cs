@@ -109,9 +109,9 @@ namespace Nexus
             var w = Build.Box(Stage, "water", At3(0, -1.25f, 0), new Vector3(80, .1f, 116), "water", false);
             w.gameObject.layer = L.World;
             // the way from the landing to the first walkway
-            var s = Platform("city/pk_platform_c", At3(0, Walk, -33.6f));
+            var s = Platform("city/pk_platform_c", At3(0, Walk, -34.4f));
             var m = s.gameObject.AddComponent<Slider>();
-            m.By = new Vector3(0, 0, 5.2f);
+            m.By = new Vector3(0, 0, 6.8f);
             m.Period = 7;
             bool lit = step != "light";
             Pillar(-14, -8);
@@ -302,23 +302,22 @@ namespace Nexus
                 }
                 relay.rotation = Quaternion.LookRotation(Kit.Flat(last.position-relay.position));
                 power = true;
-                foreach (var s in course) s.enabled = true;
+                var s = ferry.gameObject.AddComponent<Slider>();
+                s.By = new Vector3(-9, 0, 1.2f);
+                s.Period = 7;
                 Fx.Shell(last.position, .5f, 5, .8f, Fx.White, Fx.Teal);
                 Sfx.Ui("ui_reward");
                 Shine();
             }, () => At("climb") && !power);
-            course.Clear();
             var a = Platform("city/pk_platform_c", At3(15, High, 31.4f));
             a.gameObject.AddComponent<Crumble>();
-            var b = Platform("city/pk_platform_c", At3(12.5f, High, 35.6f));
-            var s1 = b.gameObject.AddComponent<Slider>();
-            s1.By = new Vector3(-6.5f, 0, .8f);
-            s1.Period = 6;
-            s1.enabled = false;
-            course.Add(s1);
+            var b = Platform("city/pk_platform_c", At3(14.5f, High, 35.4f));
+            ferry = b.transform;
+            Platform("city/pk_platform_c", At3(0, 2.5f, 37));
             Shine();
         }
-        readonly List<Slider> course = new List<Slider>();
+        /// <summary>The platform that only moves with light.</summary>
+        Transform ferry;
         public bool Powered => power;
 
         // ---- engine
@@ -411,7 +410,7 @@ namespace Nexus
             for (int i = 0; i < 4; i++)
             {
                 Vector3 p = At3((i%2 == 0 ? -1 : 1)*7.5f, 7.5f+i, 27+(i < 2 ? -6 : 5));
-                var c = Clamp.Make(Stage, p, rings.position, 320*Level.EnemyHealth);
+                var c = Clamp.Make(Stage, p, rings.position, 420*Level.EnemyHealth);
                 c.Broken = () => Report("ch4.clamp");
                 clamps.Add(c);
             }
@@ -429,7 +428,7 @@ namespace Nexus
                 if (stop)
                 {
                     foreach (var l in rings.GetComponentsInChildren<Light>()) l.intensity = 1;
-                    Sfx.Play("overdrive_off", rings.position);
+                    Sfx.Play("time_slow_out", rings.position);
                 }
                 else Hero.Ult = 1;
                 Report("ch4.choice");
@@ -490,7 +489,7 @@ namespace Nexus
         void Splash()
         {
             falls++;
-            Sfx.Play("splash", Hero.Center);
+            Sfx.Play("land_soft", Hero.Center, 1, .6f);
             Fx.Ring(new Vector3(Hero.transform.position.x, o.y-1.1f, Hero.transform.position.z), Vector3.up, .5f, 5, .7f, Fx.White, Fx.Teal);
             Hero.Teleport(safe+Vector3.up*.1f, Cam.Yaw);
             if (falls == 1) Call("ch4_fall");
@@ -505,6 +504,10 @@ namespace Nexus
             clamps.Clear();
             barrier.Clear();
             relay = null;
+            power = false;
+            Lit = false;
+            stands.Clear();
+            beams.Clear();
             base.Clean();
         }
         public override void Done()
@@ -519,7 +522,10 @@ namespace Nexus
     /// <summary>A raft in a shaft. Rises with the pressure and carries whoever stands on it.</summary>
     public sealed class Raft : Mover
     {
+        /// <summary>The water needs a moment, then rises slowly: enough time to run from the valve to the raft.</summary>
+        const float Delay = 2.4f, Pace = .5f;
         public float Want = 1;
+        float goal = -999, wait;
         public static Raft Make(NxModel m, Vector3 scale)
         {
             m.transform.localScale = scale;
@@ -530,8 +536,14 @@ namespace Nexus
         void Update()
         {
             Vector3 p = transform.position;
-            if (Mathf.Abs(p.y-Want) < .001f) return;
-            p.y = Mathf.MoveTowards(p.y, Want, Time.deltaTime*.85f);
+            if (Mathf.Abs(goal-Want) > .01f)
+            {
+                goal = Want;
+                wait = Delay;
+            }
+            wait -= Time.deltaTime;
+            if (wait > 0 || Mathf.Abs(p.y-Want) < .001f) return;
+            p.y = Mathf.MoveTowards(p.y, Want, Time.deltaTime*Pace);
             transform.position = p;
         }
     }
