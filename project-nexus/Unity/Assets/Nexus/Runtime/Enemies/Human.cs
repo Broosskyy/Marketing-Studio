@@ -57,6 +57,7 @@ namespace Nexus
             Pace = pace;
             Weight = 1;
             M = Kit.Spawn(Kit.Has(Body) ? Body : Spare, transform);
+            Plates.Hang(M);
             rig = Rig.On(M);
             rig.Event += OnAnim;
             rig.Play("guard", 0);

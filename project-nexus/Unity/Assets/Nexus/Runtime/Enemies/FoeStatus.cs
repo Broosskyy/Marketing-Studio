@@ -183,6 +183,8 @@ namespace Nexus
 
         /// <summary>Own way of going down instead of bursting into parts. True when it took over.</summary>
         protected virtual bool Collapse(Hit h) => false;
+        /// <summary>The object is kept after Collapse and removes itself.</summary>
+        protected virtual bool Stays => false;
         /// <summary>Leave the fight alive. Counts as gone for the story and for modes.</summary>
         protected void Retire()
         {
