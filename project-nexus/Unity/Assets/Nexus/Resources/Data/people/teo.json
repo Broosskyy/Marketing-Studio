@@ -1,0 +1,155 @@
+{
+ "materials": [
+  {
+   "name": "teo_eye",
+   "shader": "eye",
+   "tex": "people/teo_eye",
+   "smoothness": 0.95,
+   "param": [
+    0.18,
+    0.25,
+    0.34,
+    0.16
+   ],
+   "extra": [
+    0.5,
+    0.5,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "teo_head",
+   "shader": "skin",
+   "tex": "people/teo_head",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "teo_body",
+   "shader": "skin",
+   "tex": "people/teo_body",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "teo_hair",
+   "shader": "hair",
+   "tex": "people/hair_strands",
+   "smoothness": 0.62,
+   "cutoff": 0.38,
+   "twoSided": true,
+   "colorA": [
+    0.08639999999999999,
+    0.072,
+    0.072
+   ],
+   "colorB": [
+    0.15,
+    0.125,
+    0.125
+   ],
+   "colorC": [
+    0.272,
+    0.24000000000000005,
+    0.24000000000000005
+   ],
+   "param": [
+    0.08,
+    0.8,
+    0.6,
+    1
+   ]
+  },
+  {
+   "name": "teo_top",
+   "shader": "cloth",
+   "texNormal": "people/teo_top_N",
+   "texMask": "people/teo_top_M",
+   "texRegion": "people/teo_top_R",
+   "colorA": [
+    0.74,
+    0.53,
+    0.2
+   ],
+   "colorB": [
+    0.26,
+    0.3,
+    0.33
+   ],
+   "colorC": [
+    0.62,
+    0.43,
+    0.15
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.48,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "teo_trousers",
+   "shader": "cloth",
+   "texNormal": "people/teo_trousers_N",
+   "texMask": "people/teo_trousers_M",
+   "texRegion": "people/teo_trousers_R",
+   "colorA": [
+    0.3,
+    0.32,
+    0.25
+   ],
+   "colorB": [
+    0.74,
+    0.53,
+    0.2
+   ],
+   "colorC": [
+    0.17,
+    0.18,
+    0.16
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.24,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "teo_boots",
+   "shader": "cloth",
+   "texNormal": "people/teo_boots_N",
+   "texMask": "people/teo_boots_M",
+   "texRegion": "people/teo_boots_R",
+   "colorA": [
+    0.82,
+    0.8,
+    0.75
+   ],
+   "colorB": [
+    0.26,
+    0.3,
+    0.33
+   ],
+   "colorC": [
+    0.74,
+    0.53,
+    0.2
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.05,
+    0.5,
+    0.1,
+    14
+   ]
+  }
+ ]
+}

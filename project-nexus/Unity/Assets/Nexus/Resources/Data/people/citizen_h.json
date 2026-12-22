@@ -1,0 +1,155 @@
+{
+ "materials": [
+  {
+   "name": "citizen_h_eye",
+   "shader": "eye",
+   "tex": "people/citizen_h_eye",
+   "smoothness": 0.95,
+   "param": [
+    0.18,
+    0.25,
+    0.34,
+    0.16
+   ],
+   "extra": [
+    0.5,
+    0.5,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "citizen_h_head",
+   "shader": "skin",
+   "tex": "people/citizen_h_head",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "citizen_h_body",
+   "shader": "skin",
+   "tex": "people/citizen_h_body",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "citizen_h_hair",
+   "shader": "hair",
+   "tex": "people/hair_strands",
+   "smoothness": 0.62,
+   "cutoff": 0.38,
+   "twoSided": true,
+   "colorA": [
+    0.108,
+    0.08639999999999999,
+    0.07919999999999999
+   ],
+   "colorB": [
+    0.1875,
+    0.15,
+    0.1375
+   ],
+   "colorC": [
+    0.32,
+    0.272,
+    0.256
+   ],
+   "param": [
+    0.08,
+    0.8,
+    0.6,
+    1
+   ]
+  },
+  {
+   "name": "citizen_h_top",
+   "shader": "cloth",
+   "texNormal": "people/citizen_h_top_N",
+   "texMask": "people/citizen_h_top_M",
+   "texRegion": "people/citizen_h_top_R",
+   "colorA": [
+    0.9,
+    0.87,
+    0.8
+   ],
+   "colorB": [
+    0.24,
+    0.42,
+    0.62
+   ],
+   "colorC": [
+    0.24,
+    0.42,
+    0.62
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.3,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "citizen_h_trousers",
+   "shader": "cloth",
+   "texNormal": "people/citizen_h_trousers_N",
+   "texMask": "people/citizen_h_trousers_M",
+   "texRegion": "people/citizen_h_trousers_R",
+   "colorA": [
+    0.24,
+    0.42,
+    0.62
+   ],
+   "colorB": [
+    0.18,
+    0.32,
+    0.48
+   ],
+   "colorC": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.24,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "citizen_h_boots",
+   "shader": "cloth",
+   "texNormal": "people/citizen_h_boots_N",
+   "texMask": "people/citizen_h_boots_M",
+   "texRegion": "people/citizen_h_boots_R",
+   "colorA": [
+    0.18,
+    0.19,
+    0.22
+   ],
+   "colorB": [
+    0.9,
+    0.87,
+    0.8
+   ],
+   "colorC": [
+    0.94,
+    0.55,
+    0.2
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.05,
+    0.5,
+    0.1,
+    14
+   ]
+  }
+ ]
+}

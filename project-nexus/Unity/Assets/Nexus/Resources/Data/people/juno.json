@@ -1,20 +1,6 @@
 {
  "materials": [
   {
-   "name": "juno_head",
-   "shader": "skin",
-   "tex": "people/juno_head",
-   "smoothness": 1,
-   "bump": 1
-  },
-  {
-   "name": "juno_body",
-   "shader": "skin",
-   "tex": "people/juno_body",
-   "smoothness": 1,
-   "bump": 1
-  },
-  {
    "name": "juno_eye",
    "shader": "eye",
    "tex": "people/juno_eye",
@@ -31,6 +17,20 @@
     0,
     1
    ]
+  },
+  {
+   "name": "juno_head",
+   "shader": "skin",
+   "tex": "people/juno_head",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "juno_body",
+   "shader": "skin",
+   "tex": "people/juno_body",
+   "smoothness": 1,
+   "bump": 1
   },
   {
    "name": "juno_hair",

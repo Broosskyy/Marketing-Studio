@@ -1,0 +1,278 @@
+{
+ "materials": [
+  {
+   "name": "cindermail_eye",
+   "shader": "eye",
+   "tex": "people/cindermail_eye",
+   "smoothness": 0.95,
+   "param": [
+    0.18,
+    0.25,
+    0.34,
+    0.16
+   ],
+   "extra": [
+    0.5,
+    0.5,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "cindermail_head",
+   "shader": "skin",
+   "tex": "people/cindermail_head",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "cindermail_body",
+   "shader": "skin",
+   "tex": "people/cindermail_body",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "cindermail_hair",
+   "shader": "hair",
+   "tex": "people/hair_strands",
+   "smoothness": 0.62,
+   "cutoff": 0.38,
+   "twoSided": true,
+   "colorA": [
+    0.44639999999999996,
+    0.432,
+    0.41759999999999997
+   ],
+   "colorB": [
+    0.775,
+    0.75,
+    0.725
+   ],
+   "colorC": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "param": [
+    0.08,
+    0.8,
+    0.6,
+    1
+   ]
+  },
+  {
+   "name": "cindermail_top",
+   "shader": "cloth",
+   "texNormal": "people/cindermail_top_N",
+   "texMask": "people/cindermail_top_M",
+   "texRegion": "people/cindermail_top_R",
+   "colorA": [
+    0.13,
+    0.12,
+    0.125
+   ],
+   "colorB": [
+    0.4,
+    0.085,
+    0.06
+   ],
+   "colorC": [
+    0.075,
+    0.07,
+    0.075
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.15,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "cindermail_trousers",
+   "shader": "cloth",
+   "texNormal": "people/cindermail_trousers_N",
+   "texMask": "people/cindermail_trousers_M",
+   "texRegion": "people/cindermail_trousers_R",
+   "colorA": [
+    0.13,
+    0.12,
+    0.125
+   ],
+   "colorB": [
+    0.4,
+    0.085,
+    0.06
+   ],
+   "colorC": [
+    0.075,
+    0.07,
+    0.075
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.15,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "cindermail_boots",
+   "shader": "cloth",
+   "texNormal": "people/cindermail_boots_N",
+   "texMask": "people/cindermail_boots_M",
+   "texRegion": "people/cindermail_boots_R",
+   "colorA": [
+    0.1,
+    0.095,
+    0.1
+   ],
+   "colorB": [
+    0.16,
+    0.15,
+    0.155
+   ],
+   "colorC": [
+    0.4,
+    0.085,
+    0.06
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.05,
+    0.5,
+    0.1,
+    14
+   ]
+  },
+  {
+   "name": "cindermail_gloves",
+   "shader": "cloth",
+   "texNormal": "people/cindermail_gloves_N",
+   "texMask": "people/cindermail_gloves_M",
+   "texRegion": "people/cindermail_gloves_R",
+   "colorA": [
+    0.1,
+    0.095,
+    0.1
+   ],
+   "colorB": [
+    0.4,
+    0.085,
+    0.06
+   ],
+   "colorC": [
+    0.2,
+    0.19,
+    0.2
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.05,
+    0.5,
+    0.1,
+    14
+   ]
+  },
+  {
+   "name": "cindermail_tail0",
+   "shader": "cloth",
+   "texNormal": "people/cindermail_tail0_N",
+   "texMask": "people/cindermail_tail0_M",
+   "texRegion": "people/cindermail_tail0_R",
+   "colorA": [
+    0.8,
+    0.74,
+    0.62
+   ],
+   "colorB": [
+    0.4,
+    0.085,
+    0.06
+   ],
+   "colorC": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "twoSided": true,
+   "param": [
+    0.3,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "cindermail_tail1",
+   "shader": "cloth",
+   "texNormal": "people/cindermail_tail1_N",
+   "texMask": "people/cindermail_tail1_M",
+   "texRegion": "people/cindermail_tail1_R",
+   "colorA": [
+    0.8,
+    0.74,
+    0.62
+   ],
+   "colorB": [
+    0.4,
+    0.085,
+    0.06
+   ],
+   "colorC": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "twoSided": true,
+   "param": [
+    0.3,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "cindermail_tail2",
+   "shader": "cloth",
+   "texNormal": "people/cindermail_tail2_N",
+   "texMask": "people/cindermail_tail2_M",
+   "texRegion": "people/cindermail_tail2_R",
+   "colorA": [
+    0.8,
+    0.74,
+    0.62
+   ],
+   "colorB": [
+    0.4,
+    0.085,
+    0.06
+   ],
+   "colorC": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "twoSided": true,
+   "param": [
+    0.3,
+    0.5,
+    0.35,
+    14
+   ]
+  }
+ ]
+}

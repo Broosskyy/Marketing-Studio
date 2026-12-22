@@ -1,0 +1,155 @@
+{
+ "materials": [
+  {
+   "name": "citizen_a_eye",
+   "shader": "eye",
+   "tex": "people/citizen_a_eye",
+   "smoothness": 0.95,
+   "param": [
+    0.18,
+    0.25,
+    0.34,
+    0.16
+   ],
+   "extra": [
+    0.5,
+    0.5,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "citizen_a_head",
+   "shader": "skin",
+   "tex": "people/citizen_a_head",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "citizen_a_body",
+   "shader": "skin",
+   "tex": "people/citizen_a_body",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "citizen_a_hair",
+   "shader": "hair",
+   "tex": "people/hair_strands",
+   "smoothness": 0.62,
+   "cutoff": 0.38,
+   "twoSided": true,
+   "colorA": [
+    0.072,
+    0.0576,
+    0.0576
+   ],
+   "colorB": [
+    0.125,
+    0.1,
+    0.1
+   ],
+   "colorC": [
+    0.24000000000000005,
+    0.20800000000000002,
+    0.20800000000000002
+   ],
+   "param": [
+    0.08,
+    0.8,
+    0.6,
+    1
+   ]
+  },
+  {
+   "name": "citizen_a_top",
+   "shader": "cloth",
+   "texNormal": "people/citizen_a_top_N",
+   "texMask": "people/citizen_a_top_M",
+   "texRegion": "people/citizen_a_top_R",
+   "colorA": [
+    0.28,
+    0.52,
+    0.58
+   ],
+   "colorB": [
+    0.93,
+    0.9,
+    0.84
+   ],
+   "colorC": [
+    0.2,
+    0.24,
+    0.3
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.3,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "citizen_a_trousers",
+   "shader": "cloth",
+   "texNormal": "people/citizen_a_trousers_N",
+   "texMask": "people/citizen_a_trousers_M",
+   "texRegion": "people/citizen_a_trousers_R",
+   "colorA": [
+    0.17,
+    0.19,
+    0.24
+   ],
+   "colorB": [
+    0.28,
+    0.52,
+    0.58
+   ],
+   "colorC": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.24,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "citizen_a_boots",
+   "shader": "cloth",
+   "texNormal": "people/citizen_a_boots_N",
+   "texMask": "people/citizen_a_boots_M",
+   "texRegion": "people/citizen_a_boots_R",
+   "colorA": [
+    0.9,
+    0.88,
+    0.84
+   ],
+   "colorB": [
+    0.9,
+    0.42,
+    0.3
+   ],
+   "colorC": [
+    0.28,
+    0.52,
+    0.58
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.05,
+    0.5,
+    0.1,
+    14
+   ]
+  }
+ ]
+}

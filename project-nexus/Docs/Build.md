@@ -37,6 +37,6 @@ Was die Simulation kann und was nicht, steht in [Tools/sim/README.md](../Tools/s
 ## Bekannte Risiken
 
 - Mehrere Gebäude nutzen 12 bis 31 Materialien und kosten entsprechend viele Zeichenaufrufe. Einige Modelle liegen über dem geplanten Dreiecksbudget (Mawgrid 112.000, Colossus 108.000, Kestrel Rally 92.000). Vor allem auf Android kann das bremsen.
-- Der Browser-Build ist groß: Die Spieldaten umfassen im Repository rund 450 MB. Online-Spiele sind im Browser nicht möglich.
+- Der Browser-Build ist groß: Die Spieldaten umfassen im Repository rund 500 MB. Online-Spiele sind im Browser nicht möglich.
 - Das Android-Profil ist nicht auf einem Gerät geprüft.
 - Die größere Stadt braucht an der ungünstigsten Stelle (Bahnhofsplatz) nach der Schätzung aus den Dateien rund 3300 Zeichenaufrufe. Verdeckte Gebäude werden noch nicht ausgelassen.

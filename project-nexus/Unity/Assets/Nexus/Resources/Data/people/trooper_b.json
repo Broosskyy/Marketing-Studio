@@ -1,0 +1,185 @@
+{
+ "materials": [
+  {
+   "name": "trooper_b_eye",
+   "shader": "eye",
+   "tex": "people/trooper_b_eye",
+   "smoothness": 0.95,
+   "param": [
+    0.18,
+    0.25,
+    0.34,
+    0.16
+   ],
+   "extra": [
+    0.5,
+    0.5,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "trooper_b_head",
+   "shader": "skin",
+   "tex": "people/trooper_b_head",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "trooper_b_body",
+   "shader": "skin",
+   "tex": "people/trooper_b_body",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "trooper_b_hair",
+   "shader": "hair",
+   "tex": "people/hair_strands",
+   "smoothness": 0.62,
+   "cutoff": 0.38,
+   "twoSided": true,
+   "colorA": [
+    0.108,
+    0.08639999999999999,
+    0.072
+   ],
+   "colorB": [
+    0.1875,
+    0.15,
+    0.125
+   ],
+   "colorC": [
+    0.32,
+    0.272,
+    0.24000000000000005
+   ],
+   "param": [
+    0.08,
+    0.8,
+    0.6,
+    1
+   ]
+  },
+  {
+   "name": "trooper_b_top",
+   "shader": "cloth",
+   "texNormal": "people/trooper_b_top_N",
+   "texMask": "people/trooper_b_top_M",
+   "texRegion": "people/trooper_b_top_R",
+   "colorA": [
+    0.215,
+    0.205,
+    0.215
+   ],
+   "colorB": [
+    0.33,
+    0.075,
+    0.065
+   ],
+   "colorC": [
+    0.125,
+    0.12,
+    0.13
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.15,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "trooper_b_trousers",
+   "shader": "cloth",
+   "texNormal": "people/trooper_b_trousers_N",
+   "texMask": "people/trooper_b_trousers_M",
+   "texRegion": "people/trooper_b_trousers_R",
+   "colorA": [
+    0.215,
+    0.205,
+    0.215
+   ],
+   "colorB": [
+    0.33,
+    0.075,
+    0.065
+   ],
+   "colorC": [
+    0.125,
+    0.12,
+    0.13
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.15,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "trooper_b_boots",
+   "shader": "cloth",
+   "texNormal": "people/trooper_b_boots_N",
+   "texMask": "people/trooper_b_boots_M",
+   "texRegion": "people/trooper_b_boots_R",
+   "colorA": [
+    0.1,
+    0.095,
+    0.1
+   ],
+   "colorB": [
+    0.16,
+    0.15,
+    0.155
+   ],
+   "colorC": [
+    0.33,
+    0.075,
+    0.065
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.05,
+    0.5,
+    0.1,
+    14
+   ]
+  },
+  {
+   "name": "trooper_b_gloves",
+   "shader": "cloth",
+   "texNormal": "people/trooper_b_gloves_N",
+   "texMask": "people/trooper_b_gloves_M",
+   "texRegion": "people/trooper_b_gloves_R",
+   "colorA": [
+    0.1,
+    0.095,
+    0.1
+   ],
+   "colorB": [
+    0.33,
+    0.075,
+    0.065
+   ],
+   "colorC": [
+    0.2,
+    0.19,
+    0.2
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.05,
+    0.5,
+    0.1,
+    14
+   ]
+  }
+ ]
+}

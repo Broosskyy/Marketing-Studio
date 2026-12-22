@@ -1,0 +1,216 @@
+{
+ "materials": [
+  {
+   "name": "vane_eye",
+   "shader": "eye",
+   "tex": "people/vane_eye",
+   "smoothness": 0.95,
+   "param": [
+    0.18,
+    0.25,
+    0.34,
+    0.16
+   ],
+   "extra": [
+    0.5,
+    0.5,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "vane_head",
+   "shader": "skin",
+   "tex": "people/vane_head",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "vane_body",
+   "shader": "skin",
+   "tex": "people/vane_body",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "vane_hair",
+   "shader": "hair",
+   "tex": "people/hair_strands",
+   "smoothness": 0.62,
+   "cutoff": 0.38,
+   "twoSided": true,
+   "colorA": [
+    0.44639999999999996,
+    0.432,
+    0.41759999999999997
+   ],
+   "colorB": [
+    0.775,
+    0.75,
+    0.725
+   ],
+   "colorC": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "param": [
+    0.08,
+    0.8,
+    0.6,
+    1
+   ]
+  },
+  {
+   "name": "vane_top",
+   "shader": "cloth",
+   "texNormal": "people/vane_top_N",
+   "texMask": "people/vane_top_M",
+   "texRegion": "people/vane_top_R",
+   "colorA": [
+    0.205,
+    0.195,
+    0.205
+   ],
+   "colorB": [
+    0.46,
+    0.115,
+    0.085
+   ],
+   "colorC": [
+    0.085,
+    0.08,
+    0.085
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.42,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "vane_trousers",
+   "shader": "cloth",
+   "texNormal": "people/vane_trousers_N",
+   "texMask": "people/vane_trousers_M",
+   "texRegion": "people/vane_trousers_R",
+   "colorA": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "colorB": [
+    0.46,
+    0.115,
+    0.085
+   ],
+   "colorC": [
+    0.07,
+    0.07,
+    0.08
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.24,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "vane_coat",
+   "shader": "cloth",
+   "texNormal": "people/vane_coat_N",
+   "texMask": "people/vane_coat_M",
+   "texRegion": "people/vane_coat_R",
+   "colorA": [
+    0.205,
+    0.195,
+    0.205
+   ],
+   "colorB": [
+    0.46,
+    0.115,
+    0.085
+   ],
+   "colorC": [
+    0.085,
+    0.08,
+    0.085
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "twoSided": true,
+   "param": [
+    0.42,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "vane_boots",
+   "shader": "cloth",
+   "texNormal": "people/vane_boots_N",
+   "texMask": "people/vane_boots_M",
+   "texRegion": "people/vane_boots_R",
+   "colorA": [
+    0.07,
+    0.055,
+    0.05
+   ],
+   "colorB": [
+    0.04,
+    0.035,
+    0.035
+   ],
+   "colorC": [
+    0.46,
+    0.115,
+    0.085
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.05,
+    0.5,
+    0.1,
+    14
+   ]
+  },
+  {
+   "name": "vane_gloves",
+   "shader": "cloth",
+   "texNormal": "people/vane_gloves_N",
+   "texMask": "people/vane_gloves_M",
+   "texRegion": "people/vane_gloves_R",
+   "colorA": [
+    0.09,
+    0.07,
+    0.065
+   ],
+   "colorB": [
+    0.46,
+    0.115,
+    0.085
+   ],
+   "colorC": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.05,
+    0.5,
+    0.1,
+    14
+   ]
+  }
+ ]
+}

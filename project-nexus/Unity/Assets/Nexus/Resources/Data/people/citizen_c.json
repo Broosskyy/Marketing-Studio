@@ -1,0 +1,186 @@
+{
+ "materials": [
+  {
+   "name": "citizen_c_eye",
+   "shader": "eye",
+   "tex": "people/citizen_c_eye",
+   "smoothness": 0.95,
+   "param": [
+    0.18,
+    0.25,
+    0.34,
+    0.16
+   ],
+   "extra": [
+    0.5,
+    0.5,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "citizen_c_head",
+   "shader": "skin",
+   "tex": "people/citizen_c_head",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "citizen_c_body",
+   "shader": "skin",
+   "tex": "people/citizen_c_body",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "citizen_c_hair",
+   "shader": "hair",
+   "tex": "people/hair_strands",
+   "smoothness": 0.62,
+   "cutoff": 0.38,
+   "twoSided": true,
+   "colorA": [
+    0.0936,
+    0.072,
+    0.072
+   ],
+   "colorB": [
+    0.1625,
+    0.125,
+    0.125
+   ],
+   "colorC": [
+    0.28800000000000003,
+    0.24000000000000005,
+    0.24000000000000005
+   ],
+   "param": [
+    0.08,
+    0.8,
+    0.6,
+    1
+   ]
+  },
+  {
+   "name": "citizen_c_top",
+   "shader": "cloth",
+   "texNormal": "people/citizen_c_top_N",
+   "texMask": "people/citizen_c_top_M",
+   "texRegion": "people/citizen_c_top_R",
+   "colorA": [
+    0.78,
+    0.56,
+    0.22
+   ],
+   "colorB": [
+    0.93,
+    0.89,
+    0.8
+   ],
+   "colorC": [
+    0.6,
+    0.28,
+    0.2
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.3,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "citizen_c_skirt",
+   "shader": "cloth",
+   "texNormal": "people/citizen_c_skirt_N",
+   "texMask": "people/citizen_c_skirt_M",
+   "texRegion": "people/citizen_c_skirt_R",
+   "colorA": [
+    0.78,
+    0.56,
+    0.22
+   ],
+   "colorB": [
+    0.93,
+    0.89,
+    0.8
+   ],
+   "colorC": [
+    0.6,
+    0.28,
+    0.2
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "twoSided": true,
+   "param": [
+    0.3,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "citizen_c_trousers",
+   "shader": "cloth",
+   "texNormal": "people/citizen_c_trousers_N",
+   "texMask": "people/citizen_c_trousers_M",
+   "texRegion": "people/citizen_c_trousers_R",
+   "colorA": [
+    0.2,
+    0.19,
+    0.22
+   ],
+   "colorB": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "colorC": [
+    0.2,
+    0.2,
+    0.2
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.24,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "citizen_c_boots",
+   "shader": "cloth",
+   "texNormal": "people/citizen_c_boots_N",
+   "texMask": "people/citizen_c_boots_M",
+   "texRegion": "people/citizen_c_boots_R",
+   "colorA": [
+    0.4,
+    0.22,
+    0.14
+   ],
+   "colorB": [
+    0.28,
+    0.16,
+    0.11
+   ],
+   "colorC": [
+    0.8,
+    0.7,
+    0.5
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.05,
+    0.5,
+    0.1,
+    14
+   ]
+  }
+ ]
+}
