@@ -23,6 +23,8 @@ const fmtTime = (ts) => (ts ? new Date(ts * 1000).toLocaleString("de-DE", { date
 const fmtNum = (n) => (n === null || n === undefined ? "–" : Number(n).toLocaleString("de-DE"));
 const fmtMoney = (cents, currency = "EUR") => (cents / 100).toLocaleString("de-DE", { style: "currency", currency });
 const fmtBytes = (b) => (b > 1e6 ? (b / 1e6).toFixed(1) + " MB" : b > 1e3 ? (b / 1e3).toFixed(1) + " KB" : b + " B");
+const PROVIDER = { test: "Test", google: "Google", game: "Spielwährung" };
+const price = (o) => (o.currency === "EUR" ? fmtMoney(o.price_cents) : o.currency === "FREE" ? "gratis" : fmtNum(o.price_cents) + (o.currency === "COINS" ? " Münzen" : " Kristalle"));
 const STATUS = { paid: "bezahlt", pending: "offen", refunded: "erstattet" };
 const badge = (text, kind) => h("span", { class: "badge " + (kind || "") }, text);
 const ago = (ts) => {
@@ -142,14 +144,22 @@ function table(headers, rows, onRow) {
 }
 
 // ---------- views ----------
+// Shop, vouchers, gifts, support, reports, events and score boards are in business.js.
 const VIEWS = {
-  overview: ["Übersicht", "support"], players: ["Spieler", "support"], orders: ["Käufe", "support"], ads: ["Werbung", "support"],
-  community: ["Gilden & Ranglisten", "support"], settings: ["Einstellungen", "support"], admins: ["Admins", "owner"],
-  audit: ["Protokoll", "support"], account: ["Mein Konto", "support"],
+  overview: ["Übersicht", "support"],
+  players: ["Spieler", "support", "Spieler & Hilfe"], support: ["Support", "support"], reports: ["Meldungen", "support"],
+  community: ["Gilden & Ranglisten", "support"], scores: ["Bestenlisten", "support"],
+  products: ["Shop-Pakete", "support", "Shop & Aktionen"], vouchers: ["Gutscheine", "support"], gifts: ["Geschenke & Post", "support"],
+  events: ["Live-Events", "support"], orders: ["Käufe", "support"], ads: ["Werbung", "support"],
+  settings: ["Einstellungen", "support", "Betrieb"], admins: ["Admins", "owner"], audit: ["Protokoll", "support"], account: ["Mein Konto", "support"],
 };
+const SUBVIEW = { player: "players", product: "products", ticket: "support" };
 function renderNav() {
-  $("nav").replaceChildren(...Object.entries(VIEWS).filter(([, [, role]]) => can(role)).map(([id, [label]]) =>
-    h("button", { type: "button", "aria-current": state.view === id ? "page" : false, onclick: () => go(id) }, label)));
+  const current = SUBVIEW[state.view] || state.view;
+  $("nav").replaceChildren(...Object.entries(VIEWS).filter(([, [, role]]) => can(role)).flatMap(([id, [label, , group]]) => [
+    group ? h("div", { class: "nav-group" }, group) : null,
+    h("button", { type: "button", "data-view": id, "aria-current": current === id ? "page" : false, onclick: () => go(id) }, label,
+      state.counts && state.counts[id] ? h("span", { class: "count" }, state.counts[id]) : null)]).filter(Boolean));
 }
 async function go(view, arg) {
   state.view = view;
@@ -174,6 +184,8 @@ async function refreshFlags() {
 const RENDER = {
   async overview() {
     const o = await api("overview");
+    state.counts = { support: o.tickets_open, reports: o.reports_open };
+    renderNav();
     return [
       h("h1", {}, "Übersicht"),
       h("p", { class: "muted" }, "Alle Zahlen kommen direkt aus der Datenbank dieses Servers. Tage in UTC."),
@@ -184,11 +196,13 @@ const RENDER = {
         tile("Aktiv 7 Tage", fmtNum(o.wau)), tile("Aktiv 30 Tage", fmtNum(o.mau)),
         tile("Angemeldet", fmtNum(o.sessions), "gültige Sitzungen"),
         tile("Cloud-Spielstände", fmtNum(o.cloud_saves), fmtBytes(o.cloud_bytes)),
-        tile("Echter Umsatz", fmtMoney(o.revenue_real_cents), "Google Play (noch nicht angebunden)"),
+        tile("Echter Umsatz", fmtMoney(o.revenue_real_cents), "von Google Play bestätigt"),
+        tile("Support offen", fmtNum(o.tickets_open), `${fmtNum(o.reports_open)} Meldungen offen`), tile("Codes eingelöst", fmtNum(o.vouchers_used)),
         tile("Testkäufe", fmtMoney(o.revenue_test_cents), `${fmtNum(o.orders_paid)} bezahlt · ${fmtNum(o.orders_refunded)} erstattet`),
         tile("Werbebelohnungen", fmtNum(o.ads_today), `${fmtNum(o.ads_7d)} in 7 Tagen`),
         tile("Gilden", fmtNum(o.guilds)), tile("PvP-Matches", fmtNum(o.matches), `${fmtNum(o.matches_active)} laufen`),
         tile("Weltboss", o.world_boss_percent + " %", "diese Woche")),
+      renderChecklist(o.checklist),
       h("div", { class: "grid two mt" },
         barChart("Neue Spieler pro Tag", o.series_new, "neue Spieler"),
         barChart("Aktive Spieler pro Tag", o.series_active, "aktive Spieler"),
@@ -238,6 +252,7 @@ const RENDER = {
       can("admin") && !pl.deleted ? h("button", { class: "danger", type: "button", onclick: async () => { const v = await ask("Konto löschen", [{ node: h("p", {}, "Name, Passwort, Cloud-Spielstände, Items, Freunde und Gilde werden entfernt. Matches bleiben anonym. Das lässt sich nicht rückgängig machen.") }, { label: `Zur Bestätigung „${pl.name}“ eintippen`, name: "confirm", required: true }], "Endgültig löschen", true); if (v) post("delete", { confirm: v.confirm }, "Konto gelöscht"); } }, "Konto löschen") : null);
 
     const itemSelect = h("select", { "aria-label": "Item" }, d.items.map((i) => h("option", { value: i }, i)));
+    const present = can("admin") && !pl.deleted ? h("button", { class: "primary", type: "button", onclick: () => go("gifts", { id: pl.id, name: pl.name }) }, "Geschenk oder Nachricht senden") : null;
     const owned = d.entitlements.filter((e) => !e.revoked);
     return [
       h("div", { class: "row" }, h("button", { class: "ghost", type: "button", onclick: () => go("players") }, "« Spielerliste")),
@@ -246,8 +261,12 @@ const RENDER = {
       h("div", { class: "grid tiles" },
         tile("Spieler-ID", pl.id), tile("Registriert", fmtTime(pl.created)), tile("Zuletzt gesehen", ago(pl.last_seen), fmtTime(pl.last_seen)),
         tile("Aktive Tage", fmtNum(d.active_days_30), "letzte 30 Tage"), tile("PvP", `${pl.wins} : ${pl.losses}`, `Saison ${d.rank.rating} Elo`),
-        tile("Gilde", d.guild ? d.guild.name : "–", d.guild ? d.guild.role : ""), tile("Weltboss", fmtNum(d.world_boss_damage), "Schaden diese Woche")),
-      h("h3", {}, "Aktionen"), actions,
+        tile("Gilde", d.guild ? d.guild.name : "–", d.guild ? d.guild.role : ""), tile("Anmeldung", d.google ? "Google" : "Passwort"), tile("Weltboss", fmtNum(d.world_boss_damage), "Schaden diese Woche")),
+      h("h3", {}, "Aktionen"), actions, present ? h("div", { class: "row mt" }, present) : null,
+      d.reports.length ? h("h3", {}, "Meldungen über diesen Spieler") : null,
+      d.reports.length ? table(["Zeit", "Grund", "Text", "Stand"], d.reports.map((r) => ({ cells: [fmtTime(r.created), REASON[r.reason] || r.reason, r.text || "–", r.status === "open" ? badge("offen", "warning") : badge("erledigt")] }))) : null,
+      d.tickets.length ? h("h3", {}, "Support-Anfragen") : null,
+      d.tickets.length ? table(["Betreff", "Stand", "Zuletzt"], d.tickets.map((t) => ({ item: t.id, cells: [t.subject, TICKET_STATE[t.status], fmtTime(t.updated)] })), (id) => go("ticket", id)) : null,
       h("h3", {}, "Cloud-Spielstand"),
       d.save_summary ? h("p", {}, `Rev. ${d.save_summary.rev}: ${fmtNum(d.save_summary.coins)} Münzen · World-Eater-Rekord ${fmtNum(d.save_summary.eater_best)} · ${fmtNum(d.save_summary.eater_wins)} Siege · Sprache ${d.save_summary.language || "–"}`) : h("p", { class: "muted" }, "Kein Cloud-Spielstand."),
       table(["#Rev.", "Gespeichert", "Gerät", "#Größe", ""], d.saves.map((s) => ({ cells: [s.rev, fmtTime(s.created), s.device || "–", fmtBytes(s.size), h("div", { class: "row" },
@@ -259,7 +278,7 @@ const RENDER = {
         h("button", { type: "button", onclick: () => post("grant", { item: itemSelect.value }, "Item vergeben") }, "Vergeben"),
         h("button", { type: "button", onclick: () => post("revoke", { item: itemSelect.value }, "Item entzogen") }, "Entziehen")) : null,
       h("h3", {}, "Käufe"),
-      table(["Bestellung", "Produkt", "#Preis", "Anbieter", "Status", "Zeit"], d.orders.map((o) => ({ cells: [o.id, o.product, fmtMoney(o.price_cents, o.currency), o.provider === "test" ? "Test" : "Google", STATUS[o.status] || o.status, fmtTime(o.created)] }))),
+      table(["Bestellung", "Produkt", "#Preis", "Anbieter", "Status", "Zeit"], d.orders.map((o) => ({ cells: [o.id, o.title || o.product, price(o), PROVIDER[o.provider] || o.provider, STATUS[o.status] || o.status, fmtTime(o.created)] }))),
       h("h3", {}, "Werbebelohnungen (letzte 30)"),
       table(["Platzierung", "Zeit"], d.ads.map((a) => ({ cells: [a.placement, fmtTime(a.created)] }))),
       h("h3", {}, "Protokoll zu diesem Spieler"),
@@ -273,13 +292,10 @@ const RENDER = {
     const filter = h("select", { "aria-label": "Status", onchange: (e) => { state.orderStatus = e.target.value; go("orders"); } }, [["all", "Alle"], ["pending", "Offen"], ["paid", "Bezahlt"], ["refunded", "Erstattet"]].map(([v, t]) => h("option", { value: v, selected: v === status }, t)));
     return [
       h("h1", {}, "Käufe"),
-      h("p", { class: "muted" }, "Echte Zahlungen sind nicht angebunden. „Test“-Käufe entstehen nur, wenn der Server mit --test-payments läuft, und kosten kein Geld."),
-      h("h3", {}, "Produkte"),
-      table(["Produkt", "Name", "#Preis", "Schaltet frei"], Object.entries(data.products).map(([id, p]) => ({ cells: [id, p.title_de, fmtMoney(p.price_cents, p.currency), p.grants.join(", ")] }))),
-      h("h3", {}, "Bestellungen"),
+      h("p", { class: "muted" }, "„Test“-Käufe entstehen nur, wenn der Server mit --test-payments läuft, und kosten kein Geld. „Spielwährung“ wurde mit Münzen oder Kristallen bezahlt. Eine Erstattung hier entzieht nur die Items: Das Geld eines Google-Kaufs erstattest du in der Play Console."),
       h("div", { class: "row" }, filter),
-      table(["Bestellung", "Spieler", "Produkt", "#Preis", "Anbieter", "Status", "Zeit", ""], data.orders.map((o) => ({ cells: [o.id, h("a", { href: "#", onclick: (e) => { e.preventDefault(); go("player", o.player); } }, o.name), o.product, fmtMoney(o.price_cents, o.currency), o.provider === "test" ? "Test" : "Google", o.status === "paid" ? badge("bezahlt", "good") : o.status === "refunded" ? badge("erstattet", "serious") : badge("offen"), fmtTime(o.created),
-        o.status === "paid" && can("admin") ? h("button", { type: "button", onclick: async () => { const v = await ask("Kauf erstatten?", [{ node: h("p", {}, "Die freigeschalteten Items werden entzogen, falls kein anderer Kauf sie abdeckt.") }], "Erstatten", true); if (v && await act(api("order/refund", { id: o.id }), "Erstattet")) go("orders"); } }, "Erstatten") : ""] }))),
+      table(["Bestellung", "Spieler", "Produkt", "#Preis", "Anbieter", "Status", "Zeit", ""], data.orders.map((o) => ({ cells: [o.id, h("a", { href: "#", onclick: (e) => { e.preventDefault(); go("player", o.player); } }, o.name), o.title || o.product, price(o), PROVIDER[o.provider] || o.provider, o.status === "paid" ? badge("bezahlt", "good") : o.status === "refunded" ? badge("erstattet", "serious") : badge("offen"), fmtTime(o.created),
+        o.status === "paid" && o.currency === "EUR" && can("admin") ? h("button", { type: "button", onclick: async () => { const v = await ask("Kauf erstatten?", [{ node: h("p", {}, "Die freigeschalteten Items werden entzogen, falls kein anderer Kauf sie abdeckt.") }], "Erstatten", true); if (v && await act(api("order/refund", { id: o.id }), "Erstattet")) go("orders"); } }, "Erstatten") : ""] }))),
     ];
   },
 
@@ -318,6 +334,7 @@ const RENDER = {
     const field = (key, label, type = "text") => type === "bool"
       ? h("label", { class: "check" }, h("input", { type: "checkbox", name: key, checked: config[key], disabled: readOnly }), label)
       : type === "textarea" ? h("label", {}, label, h("textarea", { name: key, maxlength: 500, disabled: readOnly }, config[key]))
+      : type === "long" ? h("label", {}, label, h("textarea", { name: key, class: "long", maxlength: key === "legal_privacy" ? 30000 : 3000, disabled: readOnly }, config[key]))
       : h("label", {}, label, h("input", { name: key, type, value: config[key], disabled: readOnly, min: type === "number" ? 0 : null, maxlength: type === "number" ? null : 500 }));
     const form = h("form", { class: "grid two" },
       h("div", { class: "card" }, h("h2", {}, "Betrieb"),
@@ -327,10 +344,18 @@ const RENDER = {
         field("shop_enabled", "Shop geöffnet", "bool"), field("ads_enabled", "Belohnungsvideos erlaubt", "bool"),
         field("ad_cap_revive", "Tageslimit Wiederbeleben", "number"), field("ad_cap_double_coins", "Tageslimit ×2 Münzen", "number"),
         h("p", { class: "muted" }, test_payments ? "Testzahlungen sind an (Startoption --test-payments)." : "Testzahlungen sind aus.")),
-      h("div", { class: "card" }, h("h2", {}, "Update-Hinweis (version.json)"),
-        field("latest_code", "Neuester Versionscode", "number"), field("latest_version", "Neueste Version (Text)"),
-        field("url_android", "Link Android (https://…)", "url"), field("url_web", "Link Web (https://…)", "url"),
-        h("p", { class: "muted" }, "Das Spiel fragt diese Datei nur ab, wenn der Update-Hinweis im Spiel eingeschaltet ist (aktuell aus).")));
+      h("div", { class: "card" }, h("h2", {}, "Downloads (Webseite und Update-Hinweis)"),
+        field("url_web", "Im Browser spielen (https://…)", "url"), field("url_play", "Google Play (https://…)", "url"),
+        field("url_android", "APK-Datei (https://…)", "url"), field("url_ios", "App Store (https://…)", "url"),
+        h("p", { class: "muted" }, "Leere Felder zeigt die Webseite als „kommt später“. Das Spiel öffnet auf Android zuerst Google Play, sonst die APK.")),
+      h("div", { class: "card" }, h("h2", {}, "Updates (version.json)"),
+        field("latest_code", "Neuester Versionscode", "number"), field("latest_version", "Neueste Version (Text, z. B. 1.1.0)"),
+        field("min_code", "Älteste erlaubte Version für Online (Versionscode, 0 = alle)", "number"),
+        h("p", { class: "muted" }, "Ältere Spiele zeigen im Menü „Neue Version“. Unter der ältesten erlaubten Version sind die Online-Seiten gesperrt, bis das Update installiert ist.")),
+      h("div", { class: "card wide" }, h("h2", {}, "Rechtliches und Kontakt"),
+        h("p", { class: "muted" }, "Diese Angaben stehen nur in dieser Datenbank, nie im Repository. Impressum und Datenschutz brauchst du vor dem öffentlichen Start."),
+        field("support_email", "Support-E-Mail (öffentlich auf der Webseite)", "email"),
+        field("legal_imprint", "Impressum", "long"), field("legal_privacy", "Datenschutzerklärung", "long")));
     const error = h("p", { class: "error", role: "alert" });
     const save = h("button", { class: "primary", type: "button", disabled: readOnly, onclick: async () => {
       const changes = {};
@@ -352,7 +377,7 @@ const RENDER = {
     } }, "Admin anlegen");
     return [
       h("h1", {}, "Admins"),
-      h("p", { class: "muted" }, "support: lesen, sperren, abmelden, umbenennen · admin: zusätzlich Items, Erstattungen, Einstellungen, Löschen · owner: zusätzlich Admins verwalten."),
+      h("p", { class: "muted" }, "support: lesen, Anfragen beantworten, Meldungen bearbeiten, sperren, abmelden, umbenennen · admin: zusätzlich Shop, Gutscheine, Geschenke, Events, Erstattungen, Einstellungen, Löschen · owner: zusätzlich Admins verwalten."),
       h("div", { class: "row" }, create),
       table(["#ID", "Name", "Rolle", "Angelegt", "Zwei-Faktor", "Status", ""], data.admins.map((a) => ({ cells: [a.id, a.name, a.role, fmtTime(a.created), a.totp ? badge("an", "good") : badge("aus"), a.disabled ? badge("deaktiviert") : badge("aktiv", "good"),
         a.id === state.admin.id ? h("span", { class: "muted" }, "du") : h("span", { class: "row" },

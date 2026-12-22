@@ -2,8 +2,9 @@
 every change is written to the audit log. By default the server only answers admin
 requests from the same machine (127.0.0.1 / ::1).
 
-Roles: support  read everything, suspend/unsuspend, sign players out, rename
-       admin    + items, refunds, cloud save restore, password reset, delete,
+Roles: support  read everything, answer support requests, handle reports, suspend/unsuspend,
+                  sign players out, rename
+       admin    + shop catalogue, vouchers, gifts, live events, items, refunds, cloud save restore, password reset, delete,
                   guild moderation, world boss moderation, settings and news
        owner    + manage admin accounts
 """
@@ -16,7 +17,10 @@ import re
 import secrets
 import struct
 import time
+import community
+import google_api
 import services
+import store
 from common import fail,password_hash,password_ok,token_hash,valid_password,day_of
 
 SCHEMA = """
@@ -183,8 +187,29 @@ def overview(db,now):
         "series_new":_series(db,"SELECT created/86400 d,COUNT(*) FROM players WHERE created/86400>=? AND created>0 GROUP BY d",14,now),
         "series_active":_series(db,"SELECT day,COUNT(*) FROM activity WHERE day>=? GROUP BY day",14,now),
         "series_ads":_series(db,"SELECT day,COUNT(*) FROM ad_rewards WHERE day>=? GROUP BY day",14,now),
+        "tickets_open":one("SELECT COUNT(*) FROM tickets WHERE status='open'"),
+        "reports_open":one("SELECT COUNT(*) FROM reports WHERE status='open'"),
+        "vouchers_used":one("SELECT COUNT(*) FROM voucher_uses"),
         "settings":services.config(db),
     }
+
+def checklist(game,db,now):
+    """What is still missing before this server may go public. Checked, not ticked by hand."""
+    c=services.config(db)
+    one=lambda sql: db.execute(sql).fetchone()[0]
+    paid=[p for p in store.products(db) if p["active"] and p["pay"]=="eur"]
+    def step(key,ok,must=True): return {"key":key,"ok":bool(ok),"must":must}
+    return [
+        step("imprint",len(c["legal_imprint"])>=40), step("privacy",len(c["legal_privacy"])>=400), step("support_email",c["support_email"]),
+        step("web",c["url_web"]), step("android",c["url_play"] or c["url_android"]), step("ios",c["url_ios"],False),
+        step("totp",one("SELECT COUNT(*) FROM admins WHERE disabled=0 AND totp_secret=''")==0),
+        step("second_admin",one("SELECT COUNT(*) FROM admins WHERE disabled=0")>=2,False),
+        step("no_test_payments",not game.test_payments),
+        step("database",getattr(db,"postgres",False),False),
+        step("google_sign_in",google_api.client_id(),False),
+        step("play_billing",google_api.play_ready() or not c["shop_enabled"] or not paid,True),
+        step("version",c["latest_code"]>0,False),
+    ]
 
 def player_detail(game,db,pid,now):
     row=_player(db,pid)
@@ -198,7 +223,10 @@ def player_detail(game,db,pid,now):
         "active_days_30":db.execute("SELECT COUNT(*) FROM activity WHERE player=? AND day>=?",(pid,day_of(now)-29)).fetchone()[0],
         "saves":rows("SELECT rev,created,size,device FROM saves WHERE player=? ORDER BY rev DESC",pid),
         "save_summary":_save_summary(db,pid),
-        "orders":rows("SELECT id,product,price_cents,currency,provider,status,created,completed,refunded FROM orders WHERE player=? ORDER BY created DESC LIMIT 50",pid),
+        "orders":rows("SELECT id,product,title,price_cents,currency,provider,status,created,completed,refunded FROM orders WHERE player=? ORDER BY created DESC LIMIT 50",pid),
+        "tickets":rows("SELECT id,subject,status,updated FROM tickets WHERE player=? ORDER BY updated DESC LIMIT 20",pid),
+        "reports":rows("SELECT id,reason,text,status,created FROM reports WHERE kind='player' AND target=? ORDER BY id DESC LIMIT 20",pid),
+        "google":bool(db.execute("SELECT 1 FROM identities WHERE provider='google' AND player=?",(pid,)).fetchone()),
         "entitlements":rows("SELECT item,source,granted,revoked FROM entitlements WHERE player=? ORDER BY item",pid),
         "ads":rows("SELECT placement,day,created FROM ad_rewards WHERE player=? ORDER BY created DESC LIMIT 30",pid),
         "world_boss_damage":db.execute("SELECT COALESCE(SUM(damage),0) FROM world_boss_hits WHERE player=? AND week=?",(pid,world_boss_week(now))).fetchone()[0],
@@ -214,6 +242,145 @@ def _save_summary(db,pid):
     pick=lambda d,k: d.get(k) if isinstance(d.get(k),(int,float)) else None
     return {"rev":row["rev"],"coins":pick(data,"coins"),"eater_best":pick(data,"eater_best"),"eater_wins":pick(data,"eater_wins"),
         "stage":pick(data,"stage"),"hero_xp":pick(hero,"xp"),"language":data.get("language") if data.get("language") in ("de","en") else None}
+
+def _reward_text(entry):
+    parts=[str(entry[c])+" "+c for c in store.CURRENCIES if entry[c]]+entry["items"]
+    return ", ".join(parts) or "-"
+
+def _business(game,db,method,path,body,admin,now,q):
+    """Shop, vouchers, gifts, support, reports, live events, score boards."""
+    get,post=method=="GET",method=="POST"
+    rows=lambda sql,*a: [dict(x) for x in db.execute(sql,a).fetchall()]
+    # ----- shop -----
+    if get and path=="/admin/api/products":
+        sold={r[0]:(r[1],r[2]) for r in db.execute("SELECT product,COUNT(*),SUM(CASE WHEN currency='EUR' THEN price_cents ELSE 0 END) FROM orders WHERE status='paid' GROUP BY product")}
+        return {"products":[dict(p,on_sale=bool(store.on_sale(p,now)),sold=sold.get(p["id"],(0,0))[0],revenue_cents=sold.get(p["id"],(0,0))[1]) for p in store.products(db)],
+            "items":store.ITEMS,"limits":store.CURRENCY_LIMIT,"shop_enabled":services.config(db)["shop_enabled"],"test_payments":game.test_payments,"play_ready":google_api.play_ready()}
+    if post and path=="/admin/api/product/save":
+        _need(admin,"admin")
+        before,after=store.save_product(db,body,now)
+        audit(db,admin,"product_change" if before else "product_create","product:"+after["id"],{k:[before[k],after[k]] for k in after if before[k]!=after[k]} if before else {k:after[k] for k in ("title_de","pay","price","items")})
+        return {"product":after}
+    if post and path=="/admin/api/product/delete":
+        _need(admin,"admin")
+        entry=store.delete_product(db,body.get("id"))
+        audit(db,admin,"product_delete","product:"+entry["id"],entry["title_de"])
+        return {"ok":True}
+    # ----- vouchers -----
+    if get and path=="/admin/api/vouchers":
+        return {"vouchers":[store.voucher_view(r) for r in db.execute("SELECT * FROM vouchers ORDER BY created DESC,code LIMIT 1000")],"items":store.ITEMS,"limits":store.CURRENCY_LIMIT}
+    if post and path=="/admin/api/voucher/create":
+        _need(admin,"admin")
+        codes=store.create_vouchers(db,body,admin["name"],now)
+        audit(db,admin,"voucher_create","voucher:"+codes[0],"%d × %s (%s)" % (len(codes),body.get("title"),_reward_text(store.contents(body))))
+        return {"codes":codes}
+    if post and path=="/admin/api/voucher/active":
+        _need(admin,"admin")
+        if type(body.get("active")) is not bool: fail(400,"active must be true or false")
+        batch=body.get("batch")
+        if isinstance(batch,str) and batch: count=db.execute("UPDATE vouchers SET active=? WHERE batch=?",(int(body["active"]),batch)).rowcount
+        else: count=db.execute("UPDATE vouchers SET active=? WHERE code=?",(int(body["active"]),store.normal_code(body.get("code")))).rowcount
+        if not count: fail(404,"Code not found")
+        audit(db,admin,"voucher_on" if body["active"] else "voucher_off","voucher:"+str(batch or body.get("code")),"%d codes" % count)
+        return {"ok":True,"count":count}
+    if get and path=="/admin/api/voucher/uses":
+        return {"uses":rows("SELECT p.id,p.name,u.at FROM voucher_uses u JOIN players p ON p.id=u.player WHERE u.code=? ORDER BY u.at DESC LIMIT 200",store.normal_code(q("code")))}
+    # ----- gifts and messages -----
+    if get and path=="/admin/api/gifts":
+        # Only what the team sent itself; rewards from codes, orders and goals have their own source.
+        sent=db.execute("SELECT g.*,p.name,(SELECT COUNT(*) FROM gift_claims c WHERE c.gift=g.id) claims FROM gifts g LEFT JOIN players p ON p.id=g.player WHERE g.source LIKE 'admin:%' ORDER BY g.id DESC LIMIT 200").fetchall()
+        return {"gifts":[dict(store.gift_view(r),player=r["player"],name=r["name"],claims=r["claims"],source=r["source"]) for r in sent],"items":store.ITEMS,"limits":store.CURRENCY_LIMIT}
+    if post and path=="/admin/api/gift/send":
+        _need(admin,"admin")
+        reward=store.contents(body)
+        titles={k:store._text(body.get(k,""),k,60,True) for k in ("title_de","title_en")}
+        texts={k:store._text(body.get(k,""),k,500) for k in ("text_de","text_en")}
+        days=store._number(body.get("days",30),"days",1,365)
+        target=None
+        if body.get("player") not in (None,"",0):
+            row=_player(db,_int(body.get("player")))
+            if row["deleted"]: fail(409,"Account is deleted")
+            target=row["id"]
+        elif body.get("everyone") is not True: fail(400,"Choose a player or everyone")
+        gift=store.add_gift(db,target,titles["title_de"],titles["title_en"],now,reward,texts["text_de"],texts["text_en"],now+days*86400,"admin:"+admin["name"])
+        audit(db,admin,"gift","player:%d" % target if target else "everyone","%s (%s)" % (titles["title_de"],_reward_text(reward)))
+        return {"ok":True,"gift":gift}
+    if post and path=="/admin/api/gift/stop":
+        _need(admin,"admin")
+        gid=_int(body.get("id"))
+        if db.execute("UPDATE gifts SET expires=? WHERE id=? AND source LIKE 'admin:%' AND (expires=0 OR expires>?)",(now,gid,now)).rowcount!=1: fail(404,"Gift not found")
+        audit(db,admin,"gift_stop","gift:%d" % gid)
+        return {"ok":True}
+    # ----- support -----
+    if get and path=="/admin/api/tickets":
+        status=q("status","open")
+        where="" if status not in ("open","answered","closed") else " WHERE t.status=?"
+        return {"tickets":rows("SELECT t.id,t.player,p.name,t.topic,t.subject,t.status,t.created,t.updated FROM tickets t JOIN players p ON p.id=t.player"+where+" ORDER BY t.updated DESC LIMIT 200",*((status,) if where else ())),
+            "counts":{r[0]:r[1] for r in db.execute("SELECT status,COUNT(*) FROM tickets GROUP BY status")}}
+    if get and path=="/admin/api/ticket":
+        row=db.execute("SELECT t.*,p.name FROM tickets t JOIN players p ON p.id=t.player WHERE t.id=?",(_int(q("id")),)).fetchone()
+        if not row: fail(404,"Request not found")
+        return {"ticket":dict(community.ticket_view(db,row,True),player=row["player"],name=row["name"])}
+    if post and path in ("/admin/api/ticket/reply","/admin/api/ticket/status"):
+        tid=_int(body.get("id"))
+        row=db.execute("SELECT * FROM tickets WHERE id=?",(tid,)).fetchone()
+        if not row: fail(404,"Request not found")
+        if path.endswith("reply"):
+            db.execute("INSERT INTO ticket_messages(ticket,at,author,admin_name,text) VALUES(?,?,'support',?,?)",(tid,now,admin["name"],community._text(body.get("text"),2,2000)))
+            db.execute("UPDATE tickets SET status='answered',seen=0,updated=? WHERE id=?",(now,tid))
+            audit(db,admin,"ticket_reply","ticket:%d" % tid)
+        else:
+            if body.get("status") not in ("open","closed"): fail(400,"Unknown status")
+            db.execute("UPDATE tickets SET status=?,updated=? WHERE id=?",(body["status"],now,tid))
+            audit(db,admin,"ticket_"+body["status"],"ticket:%d" % tid)
+        return {"ok":True}
+    # ----- reports -----
+    if get and path=="/admin/api/reports":
+        status="open" if q("status","open")=="open" else "done"
+        return {"reports":rows("SELECT r.*,p.name reporter_name FROM reports r JOIN players p ON p.id=r.reporter WHERE r.status"+("='open'" if status=="open" else "<>'open'")+" ORDER BY r.id DESC LIMIT 200")}
+    if post and path=="/admin/api/report/handle":
+        rid=_int(body.get("id"))
+        row=db.execute("SELECT * FROM reports WHERE id=?",(rid,)).fetchone()
+        if not row: fail(404,"Report not found")
+        action=body.get("action")
+        if action not in ("remove_post","done","rejected"): fail(400,"Unknown action")
+        if action=="remove_post":
+            if row["kind"]!="post": fail(400,"Unknown action")
+            db.execute("DELETE FROM guild_posts WHERE id=?",(row["target"],))
+        # The same thing may have been reported by several players.
+        db.execute("UPDATE reports SET status=?,handled_by=? WHERE kind=? AND target=? AND status='open'",("rejected" if action=="rejected" else "done",admin["name"],row["kind"],row["target"]))
+        audit(db,admin,"report_"+action,"%s:%d" % (row["kind"],row["target"]),row["copy"][:80])
+        return {"ok":True}
+    # ----- live events -----
+    if get and path=="/admin/api/events": return {"events":rows("SELECT * FROM events ORDER BY starts DESC LIMIT 100"),"now":now}
+    if post and path=="/admin/api/event/save":
+        _need(admin,"admin")
+        event=community.clean_event(body)
+        names=list(event)
+        if body.get("id"):
+            eid=_int(body["id"])
+            if db.execute("UPDATE events SET %s WHERE id=?" % ",".join(n+"=?" for n in names),[event[n] for n in names]+[eid]).rowcount!=1: fail(404,"Event not found")
+        else: eid=db.execute("INSERT INTO events(%s) VALUES(%s)" % (",".join(names),",".join("?"*len(names))),[event[n] for n in names]).lastrowid
+        audit(db,admin,"event_save","event:%d" % eid,"%s, +%d %% coins" % (event["title_de"],event["coin_bonus"]))
+        return {"ok":True,"id":eid}
+    if post and path=="/admin/api/event/delete":
+        _need(admin,"admin")
+        if db.execute("DELETE FROM events WHERE id=?",(_int(body.get("id")),)).rowcount!=1: fail(404,"Event not found")
+        audit(db,admin,"event_delete","event:%d" % _int(body["id"]))
+        return {"ok":True}
+    # ----- score boards -----
+    if get and path=="/admin/api/scores":
+        board=q("board","score_week")
+        if board not in community.BOARDS: fail(400,"Unknown board")
+        return {"board":board,"scores":community.board_top(db,board,now,100)}
+    if post and path=="/admin/api/score/delete":
+        _need(admin,"admin")
+        pid,board=_int(body.get("player")),body.get("board")
+        if board not in community.BOARDS: fail(400,"Unknown board")
+        count=db.execute("DELETE FROM scores WHERE player=? AND board=? AND period=?",(pid,board,community.period_of(board,now))).rowcount
+        audit(db,admin,"score_delete","player:%d" % pid,"%s (%d)" % (board,count))
+        return {"ok":True}
+    return None
 
 def dispatch(game,db,method,path,body,token,now,query):
     if method=="POST" and path=="/admin/api/login": return _login(db,body,now)
@@ -251,7 +418,9 @@ def dispatch(game,db,method,path,body,token,now,query):
         db.execute("DELETE FROM admin_sessions WHERE admin=? AND token<>?",(admin["id"],token_hash(token)))
         audit(db,admin,"password_change","admin:%d" % admin["id"])
         return {"ok":True}
-    if method=="GET" and path=="/admin/api/overview": return overview(db,now)
+    if method=="GET" and path=="/admin/api/overview": return dict(overview(db,now),checklist=checklist(game,db,now))
+    result=_business(game,db,method,path,body,admin,now,q)
+    if result is not None: return result
     # ----- players -----
     if method=="GET" and path=="/admin/api/players":
         text=q("q").strip()[:40]
@@ -319,7 +488,7 @@ def dispatch(game,db,method,path,body,token,now,query):
         elif action=="reset_password":
             _need(admin,"admin")
             temporary="-".join(secrets.token_hex(3) for _ in range(4))
-            db.execute("UPDATE players SET password=? WHERE id=?",(password_hash(temporary),pid))
+            db.execute("UPDATE players SET password=?,has_password=1 WHERE id=?",(password_hash(temporary),pid))
             db.execute("DELETE FROM sessions WHERE player=?",(pid,))
             audit(db,admin,"reset_password",target)
             return {"ok":True,"temporary_password":temporary}
@@ -340,7 +509,7 @@ def dispatch(game,db,method,path,body,token,now,query):
         status=q("status","all")
         sql="SELECT o.*,p.name FROM orders o JOIN players p ON p.id=o.player"+(" WHERE o.status=?" if status in ("pending","paid","refunded") else "")+" ORDER BY o.created DESC LIMIT 200"
         rows=db.execute(sql,(status,) if status in ("pending","paid","refunded") else ()).fetchall()
-        return {"orders":[dict(x) for x in rows],"products":services.PRODUCTS}
+        return {"orders":[dict(x) for x in rows]}
     if method=="POST" and path=="/admin/api/order/refund":
         _need(admin,"admin")
         order=services.refund(db,body.get("id"),now)
@@ -369,6 +538,8 @@ def dispatch(game,db,method,path,body,token,now,query):
         else:
             db.execute("DELETE FROM members WHERE guild=?",(gid,))
             db.execute("UPDATE world_boss_hits SET guild=NULL WHERE guild=?",(gid,))
+            db.execute("DELETE FROM guild_posts WHERE guild=?",(gid,))
+            db.execute("DELETE FROM guild_requests WHERE guild=?",(gid,))
             db.execute("DELETE FROM guilds WHERE id=?",(gid,))
             audit(db,admin,"guild_disband","guild:%d" % gid,guild["name"])
         return {"ok":True}

@@ -11,7 +11,7 @@ import re
 import sqlite3
 
 # Tables whose INSERT should report the new id (sqlite: cursor.lastrowid).
-ID_TABLES = {"players","guilds","matches","lobbies","world_boss_hits","admins","audit","saves"}
+ID_TABLES = {"players","guilds","matches","lobbies","world_boss_hits","admins","audit","saves","gifts","tickets","ticket_messages","reports","guild_posts","events"}
 
 def database_url():
     for key in ("DESTROY_DATABASE_URL","DATABASE_URL","POSTGRES_URL"):

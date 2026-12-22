@@ -1,12 +1,15 @@
 """Player services: cloud save, shop (test payments only), ad reward ledger, account
 self-service, public config / version info. Used by server.Game.dispatch.
 
-Nothing here charges money. Without --test-payments no order can complete; a real
-Google Play verification is not configured and answers 501.
+Nothing here charges money by itself. Without --test-payments an order only completes when Google Play
+confirms it (google_api.py), and that answers 501 until it is configured.
 """
 import json
 import re
 import secrets
+import community
+import google_api
+import store
 from common import fail,password_hash,password_ok,valid_password,day_of
 
 SCHEMA = """
@@ -30,18 +33,10 @@ CREATE TABLE IF NOT EXISTS config(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS activity(day INTEGER NOT NULL, player INTEGER NOT NULL REFERENCES players(id), PRIMARY KEY(day,player));
 """
 PLAYER_COLUMNS = {"created":"INTEGER NOT NULL DEFAULT 0","last_seen":"INTEGER NOT NULL DEFAULT 0",
-    "banned":"INTEGER NOT NULL DEFAULT 0","ban_reason":"TEXT NOT NULL DEFAULT ''","deleted":"INTEGER NOT NULL DEFAULT 0"}
+    "banned":"INTEGER NOT NULL DEFAULT 0","ban_reason":"TEXT NOT NULL DEFAULT ''","deleted":"INTEGER NOT NULL DEFAULT 0",
+    "recovery":"TEXT NOT NULL DEFAULT ''","has_password":"INTEGER NOT NULL DEFAULT 1"}
 
-# Proposed prices (docs/08_MONETARISIERUNG_UND_APP.md). Cosmetic items only; nothing adds power.
-PRODUCTS = {
-    "supporter_pack": {"title_de":"Unterstützer-Paket","title_en":"Supporter Pack","price_cents":399,"currency":"EUR","grants":["supporter","skin_founder","beam_rainbow","aura_crown"]},
-    "skin_neon": {"title_de":"Mech-Skin Neon","title_en":"Mech skin Neon","price_cents":199,"currency":"EUR","grants":["skin_neon"]},
-    "skin_magma": {"title_de":"Mech-Skin Magma","title_en":"Mech skin Magma","price_cents":199,"currency":"EUR","grants":["skin_magma"]},
-    "skin_chrome": {"title_de":"Mech-Skin Chrom","title_en":"Mech skin Chrome","price_cents":199,"currency":"EUR","grants":["skin_chrome"]},
-    "fx_neon": {"title_de":"Explosion Neon","title_en":"Neon explosion","price_cents":199,"currency":"EUR","grants":["fx_neon"]},
-    "pass_premium_s1": {"title_de":"Destroyer Pass Premium (Saison 1)","title_en":"Destroyer Pass Premium (Season 1)","price_cents":499,"currency":"EUR","grants":["pass_premium_s1"]},
-}
-ITEMS = sorted({item for product in PRODUCTS.values() for item in product["grants"]})
+ITEMS = sorted(store.ITEMS)
 AD_PLACEMENTS = ("revive","double_coins")
 SAVE_LIMIT = 200_000      # bytes of JSON per cloud save
 SAVE_KEEP = 10            # revisions kept per player (older ones are removed)
@@ -50,8 +45,10 @@ CONFIG_DEFAULTS = {
     "maintenance": False, "news_de": "", "news_en": "",
     "shop_enabled": False, "ads_enabled": False,
     "ad_cap_revive": 10, "ad_cap_double_coins": 5,
-    "latest_code": 0, "latest_version": "", "url_android": "", "url_web": "",
+    "latest_code": 0, "min_code": 0, "latest_version": "", "url_android": "", "url_web": "", "url_play": "", "url_ios": "",
+    "support_email": "", "legal_imprint": "", "legal_privacy": "",
 }
+LONG_TEXTS = {"legal_imprint":3000,"legal_privacy":30000}
 
 def migrate(db):
     import db as dbx
@@ -80,7 +77,9 @@ def clean_config(changes):
         elif isinstance(default,int):
             if type(value) is not int or not 0<=value<=1_000_000: fail(400,"%s must be a whole number" % key)
         else:
-            if not isinstance(value,str) or len(value)>500: fail(400,"%s must be text up to 500 characters" % key)
+            limit=LONG_TEXTS.get(key,500)
+            if not isinstance(value,str) or len(value)>limit: fail(400,"%s must be text up to %d characters" % (key,limit))
+            if key=="support_email" and value and not re.fullmatch(r"[^@\s<>\"']{1,64}@[A-Za-z0-9.-]{3,120}",value): fail(400,"support_email is not an e-mail address")
             if key.startswith("url_") and value and not re.fullmatch(r"https://[^\s\"'<>]{3,400}",value): fail(400,"%s must start with https://" % key)
         result[key]=value
     return result
@@ -89,16 +88,27 @@ def set_config(db,changes):
     for key,value in changes.items():
         db.execute("INSERT INTO config(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(key,json.dumps(value)))
 
-def public_config(db):
+def public_config(db,now):
     c=config(db)
     return {"maintenance":c["maintenance"],"news":{"de":c["news_de"],"en":c["news_en"]},
-        "shop_enabled":c["shop_enabled"],"ads_enabled":c["ads_enabled"]}
+        "shop_enabled":c["shop_enabled"],"ads_enabled":c["ads_enabled"],"events":community.live_events(db,now),
+        "google_client_id":google_api.client_id(),"min_code":c["min_code"]}
+
+def site_info(db,now,realtime):
+    """Everything the website shows without signing in. Empty links mean: not available yet."""
+    c=config(db)
+    catalogue=[{k:p[k] for k in ("id","title_de","title_en","text_de","text_en","pay","price","items","coins","crystals","scrap","badge")} for p in store.products(db) if store.on_sale(p,now)]
+    return {"downloads":{"web":c["url_web"],"play":c["url_play"],"apk":c["url_android"],"ios":c["url_ios"]},"version":c["latest_version"],
+        "news":{"de":c["news_de"],"en":c["news_en"]},"events":community.live_events(db,now),"support_email":c["support_email"],
+        "legal":{"imprint":c["legal_imprint"],"privacy":c["legal_privacy"]},"google_client_id":google_api.client_id(),
+        "shop_enabled":c["shop_enabled"],"products":catalogue if c["shop_enabled"] else [],"looks":store.ITEMS,"live_arena":realtime}
 
 def version_info(db):
     """Same format core/update_check.gd reads."""
     c=config(db)
-    urls={k:c["url_"+k] for k in ("android","web") if c["url_"+k]}
-    return {"latest_code":c["latest_code"],"latest_version":c["latest_version"],"urls":urls}
+    # The app on Android points to the Play Store as soon as there is a listing, else to the APK.
+    urls={k:v for k,v in (("android",c["url_play"] or c["url_android"]),("web",c["url_web"]),("ios",c["url_ios"])) if v}
+    return {"latest_code":c["latest_code"],"min_code":c["min_code"],"latest_version":c["latest_version"],"urls":urls}
 
 # ---------- players ----------
 def touch(db,pid,now):
@@ -131,6 +141,10 @@ def anonymize(db,pid,now,finish_match=None):
         db.execute("DELETE FROM %s WHERE %s=?" % (table,column),(pid,))
     db.execute("DELETE FROM lobbies WHERE owner=?",(pid,))
     db.execute("DELETE FROM friends WHERE lo=? OR hi=?",(pid,pid))
+    community.forget(db,pid)
+    db.execute("DELETE FROM identities WHERE player=?",(pid,))
+    db.execute("DELETE FROM device_codes WHERE player=?",(pid,))
+    db.execute("UPDATE players SET recovery='' WHERE id=?",(pid,))
     db.execute("UPDATE players SET name=?,password=?,deleted=1,banned=0,ban_reason='',last_seen=? WHERE id=?",
         ("deleted_%d" % pid,password_hash(secrets.token_hex(24)),now,pid))
 
@@ -139,7 +153,8 @@ def export_player(db,pid):
     row=db.execute("SELECT id,name,created,last_seen,wins,losses,banned,ban_reason,deleted FROM players WHERE id=?",(pid,)).fetchone()
     if not row: fail(404,"Player not found")
     def rows(sql): return [dict(x) for x in db.execute(sql,(pid,)).fetchall()]
-    return {"player":dict(row),
+    return {"player":dict(row),"community":community.export(db,pid),
+        "sign_in":rows("SELECT provider,created FROM identities WHERE player=?"),
         "guild":rows("SELECT g.id,g.name,m.officer FROM members m JOIN guilds g ON g.id=m.guild WHERE m.player=?"),
         "saves":rows("SELECT rev,created,size,device FROM saves WHERE player=? ORDER BY rev DESC"),
         "latest_save":(lambda r: json.loads(r[0]) if r else None)(db.execute("SELECT data FROM saves WHERE player=? ORDER BY rev DESC LIMIT 1",(pid,)).fetchone()),
@@ -207,48 +222,70 @@ def grant(db,pid,item,source,now):
 def revoke(db,pid,item,now):
     db.execute("UPDATE entitlements SET revoked=? WHERE player=? AND item=? AND revoked IS NULL",(now,pid,item))
 
+def fulfil(db,row,reference,now):
+    """Marks an order as paid and hands out what it contained when it was placed."""
+    db.execute("UPDATE orders SET status='paid',completed=?,provider_ref=? WHERE id=?",(now,reference,row["id"]))
+    for item in store.order_items(row): grant(db,row["player"],item,"order:"+row["id"],now)
+
 def refund(db,order_id,now):
     if not isinstance(order_id,str) or len(order_id)>40: fail(400,"Invalid order")
     order=db.execute("SELECT * FROM orders WHERE id=?",(order_id,)).fetchone()
     if not order: fail(404,"Order not found")
     if order["status"]!="paid": fail(409,"Only paid orders can be refunded")
+    if order["currency"]!="EUR": fail(409,"Only purchases with real money can be refunded")
     db.execute("UPDATE orders SET status='refunded',refunded=? WHERE id=?",(now,order_id))
-    for item in PRODUCTS.get(order["product"],{}).get("grants",[]):
-        sources=[p for p,v in PRODUCTS.items() if item in v["grants"]]
-        still=db.execute("SELECT COUNT(*) FROM orders WHERE player=? AND status='paid' AND product IN (%s)" % ",".join("?"*len(sources)),(order["player"],*sources)).fetchone()[0]
-        if not still: revoke(db,order["player"],item,now)
+    others=[store.order_items(r) for r in db.execute("SELECT * FROM orders WHERE player=? AND status='paid'",(order["player"],)).fetchall()]
+    others+=[json.loads(r[0]) for r in db.execute("SELECT g.items FROM gifts g JOIN gift_claims c ON c.gift=g.id WHERE c.player=?",(order["player"],)).fetchall()]
+    for item in store.order_items(order):
+        source=db.execute("SELECT source FROM entitlements WHERE player=? AND item=? AND revoked IS NULL",(order["player"],item)).fetchone()
+        # Keep looks that also came from another purchase, a code, a gift or the support team.
+        if source and source[0].startswith("order:") and not any(item in items for items in others): revoke(db,order["player"],item,now)
     return dict(db.execute("SELECT * FROM orders WHERE id=?",(order_id,)).fetchone())
 
-def _shop(db,method,path,body,pid,now,test_payments):
+def _shop(db,method,path,body,pid,now,test_payments,checked):
     settings=config(db)
+    have=owned(db,pid)
+    payments="test" if test_payments else "google" if google_api.play_ready() else ""
     if method=="GET" and path=="/shop":
-        return {"enabled":settings["shop_enabled"],"test_payments":test_payments,
-            "products":[dict(id=k,title_de=v["title_de"],title_en=v["title_en"],price_cents=v["price_cents"],currency=v["currency"],grants=v["grants"]) for k,v in PRODUCTS.items()],
-            "owned":owned(db,pid)}
-    if method=="POST" and path=="/shop/order":
+        return {"enabled":settings["shop_enabled"],"test_payments":test_payments,"payments":payments,"account_tag":google_api.account_tag(pid),
+            "products":store.shop_view(db,pid,now,have) if settings["shop_enabled"] else [],"owned":have}
+    if method=="POST" and path in ("/shop/order","/shop/claim"):
         if not settings["shop_enabled"]: fail(403,"Shop is closed")
-        product=body.get("product")
-        if product not in PRODUCTS: fail(400,"Unknown product")
-        if all(item in owned(db,pid) for item in PRODUCTS[product]["grants"]): fail(409,"Already owned")
-        order_id="o_"+secrets.token_hex(10)
-        info=PRODUCTS[product]
-        db.execute("INSERT INTO orders(id,player,product,price_cents,currency,provider,status,created) VALUES(?,?,?,?,?,?,?,?)",
-            (order_id,pid,product,info["price_cents"],info["currency"],"test" if test_payments else "google","pending",now))
-        return {"order":order_id,"product":product,"provider":"test" if test_payments else "google","price_cents":info["price_cents"],"currency":info["currency"]}
+        entry=store.product(db,body.get("product"))
+        if not entry or not store.on_sale(entry,now): fail(400,"Unknown product")
+        if (entry["pay"]=="eur")!=(path=="/shop/order"): fail(400,"Wrong way to buy this product")
+        if entry["items"] and all(i in have for i in entry["items"]) and not any(entry[c] for c in store.CURRENCIES): fail(409,"Already owned")
+        if store.bought_count(db,pid,entry["id"])>=entry["per_player"]: fail(409,"Limit reached for this offer")
+        if type(body.get("price",entry["price"])) not in (int,float) or body.get("price",entry["price"])!=entry["price"]: fail(409,"The price has changed, please look again")
+        if path=="/shop/order":
+            if not payments: fail(501,"Purchases are not available yet")
+            order_id=store.new_order(db,pid,entry,payments,"pending",now)
+            return {"order":order_id,"product":entry["id"],"provider":payments,"price_cents":entry["price"],"currency":"EUR","play_id":entry["play_id"]}
+        # Paid with coins or crystals from the game (the game takes them off), or free.
+        order_id=store.new_order(db,pid,entry,"game","paid",now)
+        gift=store.add_gift(db,pid,entry["title_de"],entry["title_en"],now,entry,source="order:"+order_id)
+        return {"order":order_id,"gift":gift,"pay":entry["pay"],"price":entry["price"]}
     if method=="POST" and path=="/shop/test/complete":
         if not test_payments: fail(403,"Test payments are off")
-        if not isinstance(body.get("order"),str) or len(body["order"])>40: fail(400,"Invalid order")
-        order=db.execute("SELECT * FROM orders WHERE id=? AND player=?",(body.get("order"),pid)).fetchone()
-        if not order or order["provider"]!="test": fail(404,"Order not found")
-        if order["status"]=="pending":
-            db.execute("UPDATE orders SET status='paid',completed=?,provider_ref=? WHERE id=?",(now,"test-"+order["id"],order["id"]))
-            for item in PRODUCTS[order["product"]]["grants"]:
-                grant(db,pid,item,"order:"+order["id"],now)
+        order=_own_order(db,pid,body.get("order"),"test")
+        if order["status"]=="pending": fulfil(db,order,"test-"+order["id"],now)
         elif order["status"]!="paid": fail(409,"Order is %s" % order["status"])
         return {"order":order["id"],"status":"paid","owned":owned(db,pid)}
     if method=="POST" and path=="/shop/google/verify":
-        fail(501,"Google Play purchase verification is not configured")
+        # server.Game already asked Google (outside of the database transaction).
+        order=_own_order(db,pid,body.get("order"),"google")
+        used=db.execute("SELECT id FROM orders WHERE provider_ref=?",(checked["reference"],)).fetchone()
+        if used and used[0]!=order["id"]: fail(409,"This purchase was already used")
+        if order["status"]=="pending": fulfil(db,order,checked["reference"],now)
+        elif order["status"]!="paid": fail(409,"Order is %s" % order["status"])
+        return {"order":order["id"],"status":"paid","owned":owned(db,pid)}
     fail(404,"Unknown shop endpoint")
+
+def _own_order(db,pid,order_id,provider):
+    if not isinstance(order_id,str) or len(order_id)>40: fail(400,"Invalid order")
+    order=db.execute("SELECT * FROM orders WHERE id=? AND player=?",(order_id,pid)).fetchone()
+    if not order or order["provider"]!=provider: fail(404,"Order not found")
+    return order
 
 # ---------- rewarded ads ----------
 def _ads(db,method,path,body,pid,now):
@@ -270,26 +307,58 @@ def _ads(db,method,path,body,pid,now):
     return {"granted":True,"duplicate":False,"placement":placement,"left_today":max(0,cap-used())}
 
 # ---------- account self-service ----------
-def _account(db,method,path,body,pid,now,token_hash_value,finish_match):
+def new_recovery(db,pid):
+    """A code to set a new password without an e-mail address. Only its hash is stored."""
+    code=store.random_code()+"-"+store.random_code()
+    db.execute("UPDATE players SET recovery=? WHERE id=?",(password_hash(code),pid))
+    return code
+
+def _proof(db,pid,body,field="password"):
+    """Password check; accounts that only use Google type their player name instead."""
+    row=db.execute("SELECT name,password,has_password FROM players WHERE id=?",(pid,)).fetchone()
+    if row["has_password"]:
+        if not isinstance(body.get(field),str) or len(body[field])>128 or not password_ok(row["password"],body[field]): fail(401,"Invalid credentials")
+    elif body.get("confirm")!=row["name"]: fail(400,"Type your player name to confirm")
+
+def _account(db,method,path,body,pid,now,token_hash_value,finish_match,checked):
+    if method=="GET" and path=="/account":
+        row=db.execute("SELECT name,created,recovery,has_password FROM players WHERE id=?",(pid,)).fetchone()
+        google=db.execute("SELECT 1 FROM identities WHERE provider='google' AND player=?",(pid,)).fetchone()
+        save=latest_save(db,pid)
+        return {"id":pid,"name":row["name"],"created":row["created"],"has_password":bool(row["has_password"]),"has_recovery":row["recovery"]!="",
+            "google":bool(google),"owned":owned(db,pid),"inbox":store.inbox_count(db,pid,now),"save":{"rev":save["rev"],"saved":save["created"],"device":save["device"]} if save else None,
+            "answers":db.execute("SELECT COUNT(*) FROM tickets WHERE player=? AND seen=0",(pid,)).fetchone()[0],
+            "orders":[dict(r) for r in db.execute("SELECT id,title,product,price_cents,currency,provider,status,created FROM orders WHERE player=? AND status<>'pending' ORDER BY created DESC LIMIT 50",(pid,))]}
     if method=="POST" and path=="/account/password":
-        row=db.execute("SELECT password FROM players WHERE id=?",(pid,)).fetchone()
-        if not isinstance(body.get("old"),str) or not password_ok(row["password"],body["old"]): fail(401,"Invalid credentials")
+        _proof(db,pid,body,"old")
         if not valid_password(body.get("new")): fail(400,"Password: 10-128 characters")
-        db.execute("UPDATE players SET password=? WHERE id=?",(password_hash(body["new"]),pid))
+        db.execute("UPDATE players SET password=?,has_password=1 WHERE id=?",(password_hash(body["new"]),pid))
         db.execute("DELETE FROM sessions WHERE player=? AND token<>?",(pid,token_hash_value))
         return {"ok":True}
+    if method=="POST" and path=="/account/recovery":
+        _proof(db,pid,body)
+        return {"recovery_code":new_recovery(db,pid)}
+    if method=="POST" and path=="/account/google/link":
+        if db.execute("SELECT 1 FROM identities WHERE provider='google' AND (subject=? OR player=?)",(checked,pid)).fetchone(): fail(409,"This Google account is already linked")
+        db.execute("INSERT INTO identities VALUES('google',?,?,?)",(checked,pid,now))
+        return {"ok":True}
+    if method=="POST" and path=="/account/google/unlink":
+        if not db.execute("SELECT has_password FROM players WHERE id=?",(pid,)).fetchone()[0]: fail(409,"Set a password first")
+        db.execute("DELETE FROM identities WHERE provider='google' AND player=?",(pid,))
+        return {"ok":True}
     if method=="POST" and path=="/account/delete":
-        row=db.execute("SELECT password FROM players WHERE id=?",(pid,)).fetchone()
-        if not isinstance(body.get("password"),str) or not password_ok(row["password"],body["password"]): fail(401,"Invalid credentials")
+        _proof(db,pid,body)
         anonymize(db,pid,now,finish_match)
         return {"ok":True,"deleted":True}
     if method=="GET" and path=="/account/export":
         return export_player(db,pid)
     fail(404,"Unknown account endpoint")
 
-def dispatch(game,db,method,path,body,pid,now,token_hash_value):
+def dispatch(game,db,method,path,body,pid,now,token_hash_value,query,checked=None):
     if path=="/save" or path.startswith("/save/"): return _save(db,method,path,body,pid,now)
-    if path=="/shop" or path.startswith("/shop/"): return _shop(db,method,path,body,pid,now,game.test_payments)
+    if path=="/shop" or path.startswith("/shop/"): return _shop(db,method,path,body,pid,now,game.test_payments,checked)
     if path.startswith("/ads/"): return _ads(db,method,path,body,pid,now)
-    if path.startswith("/account/"): return _account(db,method,path,body,pid,now,token_hash_value,game._finish)
-    return None
+    if path=="/account" or path.startswith("/account/"): return _account(db,method,path,body,pid,now,token_hash_value,game._finish,checked)
+    if method=="POST" and path=="/inbox/claim":
+        return dict(store.claim_gift(db,pid,body.get("id"),body.get("device"),now,lambda *a: grant(*a)),owned=owned(db,pid))
+    return community.dispatch(game,db,method,path,body,pid,now,query)

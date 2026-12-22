@@ -1,0 +1,253 @@
+{
+ "mech_original": {
+  "kind": "mech",
+  "art": "",
+  "en": "Original",
+  "de": "Original",
+  "how": "start"
+ },
+ "mech_rust": {
+  "kind": "mech",
+  "art": "rust",
+  "en": "Rust bucket",
+  "de": "Rostlaube",
+  "how": "coins"
+ },
+ "mech_jungle": {
+  "kind": "mech",
+  "art": "jungle",
+  "en": "Jungle",
+  "de": "Dschungel",
+  "how": "coins"
+ },
+ "mech_toxic": {
+  "kind": "mech",
+  "art": "toxic",
+  "en": "Toxic",
+  "de": "Giftig",
+  "how": "crystals"
+ },
+ "mech_shadow": {
+  "kind": "mech",
+  "art": "shadow",
+  "en": "Shadow",
+  "de": "Schatten",
+  "how": "goal"
+ },
+ "mech_frost": {
+  "kind": "mech",
+  "art": "frost",
+  "en": "Frost",
+  "de": "Frost",
+  "how": "pass"
+ },
+ "mech_nova": {
+  "kind": "mech",
+  "art": "nova",
+  "en": "Nova",
+  "de": "Nova",
+  "how": "pass"
+ },
+ "mech_gold": {
+  "kind": "mech",
+  "art": "gold",
+  "en": "Gold",
+  "de": "Gold",
+  "how": "pass"
+ },
+ "mech_neon": {
+  "kind": "mech",
+  "art": "neon",
+  "en": "Neon",
+  "de": "Neon",
+  "how": "store"
+ },
+ "mech_magma": {
+  "kind": "mech",
+  "art": "magma",
+  "en": "Magma",
+  "de": "Magma",
+  "how": "store"
+ },
+ "mech_chrome": {
+  "kind": "mech",
+  "art": "chrome",
+  "en": "Chrome",
+  "de": "Chrom",
+  "how": "store"
+ },
+ "mech_founder": {
+  "kind": "mech",
+  "art": "founder",
+  "en": "Founder",
+  "de": "Gründer",
+  "how": "store"
+ },
+ "mech_void": {
+  "kind": "mech",
+  "art": "void",
+  "en": "Void",
+  "de": "Leere",
+  "how": "premium"
+ },
+ "mech_royal": {
+  "kind": "mech",
+  "art": "royal",
+  "en": "Royal",
+  "de": "Königlich",
+  "how": "premium"
+ },
+ "blast_original": {
+  "kind": "blast",
+  "art": "",
+  "en": "Original",
+  "de": "Original",
+  "how": "start"
+ },
+ "blast_plasma": {
+  "kind": "blast",
+  "art": "plasma",
+  "en": "Plasma",
+  "de": "Plasma",
+  "how": "coins"
+ },
+ "blast_frost": {
+  "kind": "blast",
+  "art": "frost",
+  "en": "Ice shards",
+  "de": "Eissplitter",
+  "how": "crystals"
+ },
+ "blast_fireworks": {
+  "kind": "blast",
+  "art": "fireworks",
+  "en": "Fireworks",
+  "de": "Feuerwerk",
+  "how": "goal"
+ },
+ "blast_neon": {
+  "kind": "blast",
+  "art": "neon",
+  "en": "Neon",
+  "de": "Neon",
+  "how": "store"
+ },
+ "blast_void": {
+  "kind": "blast",
+  "art": "void",
+  "en": "Void",
+  "de": "Leere",
+  "how": "premium"
+ },
+ "blast_royal": {
+  "kind": "blast",
+  "art": "royal",
+  "en": "Royal",
+  "de": "Königlich",
+  "how": "premium"
+ },
+ "beam_original": {
+  "kind": "beam",
+  "art": "",
+  "en": "Original",
+  "de": "Original",
+  "how": "start",
+  "color": "#59e6ff"
+ },
+ "beam_toxic": {
+  "kind": "beam",
+  "art": "toxic",
+  "en": "Toxic",
+  "de": "Giftig",
+  "how": "coins",
+  "color": "#9dff2e"
+ },
+ "beam_gold": {
+  "kind": "beam",
+  "art": "gold",
+  "en": "Gold",
+  "de": "Gold",
+  "how": "crystals",
+  "color": "#ffd23c"
+ },
+ "beam_pink": {
+  "kind": "beam",
+  "art": "pink",
+  "en": "Pink",
+  "de": "Pink",
+  "how": "goal",
+  "color": "#ff5fc4"
+ },
+ "beam_rainbow": {
+  "kind": "beam",
+  "art": "rainbow",
+  "en": "Rainbow",
+  "de": "Regenbogen",
+  "how": "store",
+  "color": "#ff6a6a"
+ },
+ "beam_void": {
+  "kind": "beam",
+  "art": "void",
+  "en": "Void",
+  "de": "Leere",
+  "how": "premium",
+  "color": "#9a5cff"
+ },
+ "aura_original": {
+  "kind": "aura",
+  "art": "",
+  "en": "None",
+  "de": "Keine",
+  "how": "start",
+  "color": "#59e6ff"
+ },
+ "aura_ember": {
+  "kind": "aura",
+  "art": "ember",
+  "en": "Embers",
+  "de": "Glut",
+  "how": "coins",
+  "color": "#ff8a2e"
+ },
+ "aura_ice": {
+  "kind": "aura",
+  "art": "ice",
+  "en": "Ice ring",
+  "de": "Eisring",
+  "how": "crystals",
+  "color": "#a6ecff"
+ },
+ "aura_storm": {
+  "kind": "aura",
+  "art": "storm",
+  "en": "Storm",
+  "de": "Sturm",
+  "how": "goal",
+  "color": "#8f9bff"
+ },
+ "aura_hero": {
+  "kind": "aura",
+  "art": "hero",
+  "en": "Hero light",
+  "de": "Heldenlicht",
+  "how": "goal",
+  "color": "#ffe07a"
+ },
+ "aura_crown": {
+  "kind": "aura",
+  "art": "crown",
+  "en": "Golden orbit",
+  "de": "Goldkreis",
+  "how": "store",
+  "color": "#ffc23c"
+ },
+ "aura_void": {
+  "kind": "aura",
+  "art": "void",
+  "en": "Void",
+  "de": "Leere",
+  "how": "premium",
+  "color": "#9a5cff"
+ }
+}

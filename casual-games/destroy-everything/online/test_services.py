@@ -54,8 +54,8 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual((order["provider"],order["price_cents"]),("test",399))
         self.assertEqual(self.get("/shop",self.a)["owned"],[])
         paid=self.post("/shop/test/complete",{"order":order["order"]},self.a)
-        self.assertEqual(paid["owned"],["aura_crown","beam_rainbow","skin_founder","supporter"])
-        self.assertEqual(self.post("/shop/test/complete",{"order":order["order"]},self.a)["owned"],["aura_crown","beam_rainbow","skin_founder","supporter"])
+        self.assertEqual(paid["owned"],["aura_crown","beam_rainbow","mech_founder","supporter"])
+        self.assertEqual(self.post("/shop/test/complete",{"order":order["order"]},self.a)["owned"],["aura_crown","beam_rainbow","mech_founder","supporter"])
         self.assertEqual(self.code(self.post,"/shop/test/complete",{"order":order["order"]},self.b),404)
         self.assertEqual(self.code(self.post,"/shop/order",{"product":"supporter_pack"},self.a),409)
         self.assertEqual(self.code(self.post,"/shop/order",{"product":"coins_9999"},self.a),400)
@@ -70,10 +70,10 @@ class ServiceTests(unittest.TestCase):
         game=Game(testdb.target(self.tmp.name,"live.db"))
         token=game.dispatch("POST","/register",{"name":"Carla","password":"correct-password"},"",self.now)["token"]
         with game.connect() as db: services.set_config(db,{"shop_enabled":True})
-        order=game.dispatch("POST","/shop/order",{"product":"skin_neon"},token,self.now)
-        self.assertEqual(order["provider"],"google")
-        with self.assertRaises(APIError) as ctx: game.dispatch("POST","/shop/test/complete",{"order":order["order"]},token,self.now)
-        self.assertEqual(ctx.exception.status,403)
+        # Google Play is not configured either: no order is accepted at all.
+        for path,body,status in (("/shop/order",{"product":"skin_neon"},501),("/shop/test/complete",{"order":"o_1"},403),("/shop/google/verify",{"order":"o_1"},501)):
+            with self.assertRaises(APIError) as ctx: game.dispatch("POST",path,body,token,self.now)
+            self.assertEqual(ctx.exception.status,status)
 
     def test_ad_rewards_capped_and_idempotent(self):
         body={"placement":"revive","event":"evt_0123456789abcdef"}
@@ -124,7 +124,7 @@ class ServiceTests(unittest.TestCase):
         self.post("/login",{"name":"Alice","password":"correct-password"})
 
     def test_maintenance_config_and_version(self):
-        self.assertEqual(self.get("/version.json"),{"latest_code":0,"latest_version":"","urls":{}})
+        self.assertEqual(self.get("/version.json"),{"latest_code":0,"min_code":0,"latest_version":"","urls":{}})
         self.admin("/admin/api/config",{"changes":{"maintenance":True,"news_de":"Wartung bis 18 Uhr","latest_code":11,"latest_version":"1.0.0-beta.2","url_android":"https://play.google.com/store/apps/details?id=com.broosskyy.destroyeverything"}})
         self.assertEqual(self.get("/config")["news"]["de"],"Wartung bis 18 Uhr")
         self.assertEqual(self.get("/version.json")["urls"]["android"][:8],"https://")
@@ -147,7 +147,7 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.code(self.get,"/admin/api/overview",self.a),401)       # player tokens are not admin tokens
         alice=self.pid(self.a)
         self.admin("/admin/api/player/logout",{"id":alice},support)                  # support may sign players out
-        self.assertEqual(self.code(self.admin,"/admin/api/player/grant",{"id":alice,"item":"skin_neon"},support),403)
+        self.assertEqual(self.code(self.admin,"/admin/api/player/grant",{"id":alice,"item":"mech_neon"},support),403)
         self.assertEqual(self.code(self.admin,"/admin/api/config",{"changes":{"ads_enabled":True}},support),403)
         self.assertEqual(self.code(self.admin,"/admin/api/admins",None,support),403)
         self.admin("/admin/api/admins/create",{"name":"mod2","password":"mod-password-1234","role":"support"})
@@ -239,10 +239,10 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual((detail["save_summary"]["coins"],len(detail["saves"]),detail["active_days_30"]),(7,2,1))
         detail=self.admin("/admin/api/player/restore_save",{"id":alice,"rev":1})
         self.assertEqual((detail["saves"][0]["rev"],detail["save_summary"]["coins"]),(3,120))
-        self.admin("/admin/api/player/grant",{"id":alice,"item":"skin_magma"})
-        self.assertEqual(self.get("/shop",self.a)["owned"],["skin_magma"])
+        self.admin("/admin/api/player/grant",{"id":alice,"item":"mech_magma"})
+        self.assertEqual(self.get("/shop",self.a)["owned"],["mech_magma"])
         self.assertEqual(self.code(self.admin,"/admin/api/player/grant",{"id":alice,"item":"coins"}),400)
-        self.admin("/admin/api/player/revoke",{"id":alice,"item":"skin_magma"})
+        self.admin("/admin/api/player/revoke",{"id":alice,"item":"mech_magma"})
         self.assertEqual(self.get("/shop",self.a)["owned"],[])
         temp=self.admin("/admin/api/player/reset_password",{"id":alice})["temporary_password"]
         self.assertEqual(self.code(self.get,"/me",self.a),401)

@@ -22,6 +22,7 @@ function totp(secret, step) {
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  page.setDefaultTimeout(6000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('401')) errors.push(m.text()); });
@@ -37,18 +38,53 @@ function totp(secret, step) {
   await page.hover('.chart .hit >> nth=13'); await page.waitForTimeout(100);
   expect(await page.isVisible('#tooltip'), 'chart tooltip on hover');
   await shot('overview');
-  await page.click('nav >> text=Spieler'); await page.waitForSelector('tbody tr.click'); await shot('players');
+  await page.click('nav [data-view=players]'); await page.waitForSelector('tbody tr.click'); await shot('players');
   await page.click('tbody tr.click >> nth=0'); await page.waitForSelector('text=Cloud-Spielstand'); await shot('player');
   expect(!(await page.textContent('#view')).includes('null'), 'no stray null in player page');
-  await page.selectOption('select[aria-label=Item]', 'skin_magma'); await page.click('button:text("Vergeben")'); await page.waitForTimeout(500);
-  expect((await page.textContent('#view')).includes('skin_magma'), 'item granted from the dashboard');
+  await page.selectOption('select[aria-label=Item]', 'mech_magma'); await page.click('button:text("Vergeben")'); await page.waitForTimeout(500);
+  expect((await page.textContent('#view')).includes('mech_magma'), 'item granted from the dashboard');
   await page.click('button:text("Sperren")'); await page.fill('dialog textarea[name=reason]', 'UI-Test'); await page.click('#dialog-ok'); await page.waitForTimeout(500);
   expect(await page.isVisible('h1 >> text=gesperrt'), 'player suspended');
   await page.click('button:text("Entsperren")'); await page.waitForTimeout(400);
-  for (const [nav, marker] of [['Käufe', 'Bestellungen'], ['Werbung', 'Meiste Belohnungen'], ['Gilden & Ranglisten', 'Weltboss diese Woche'], ['Einstellungen', 'Update-Hinweis'], ['Admins', 'Admin anlegen'], ['Protokoll', 'Jede Admin-Aktion'], ['Mein Konto', 'Passwort ändern']]) {
-    await page.click(`nav >> text=${nav}`); await page.waitForSelector(`text=${marker}`);
-    await shot(nav.replace(/\W+/g, '_'));
+  const open = async (id, marker) => { await page.click(`nav [data-view=${id}]`); await page.waitForSelector(`#view >> text=${marker}`); };
+  for (const [id, marker] of [['orders', 'Google-Kaufs'], ['ads', 'Meiste Belohnungen'], ['community', 'Weltboss diese Woche'], ['scores', 'meldet das Spiel selbst'], ['events', 'Münz-Bonus'], ['reports', 'Gemeldet von'], ['settings', 'Älteste erlaubte Version'], ['admins', 'Admin anlegen'], ['audit', 'Jede Admin-Aktion'], ['account', 'Passwort ändern']]) {
+    await open(id, marker); await shot(id);
   }
+  // shop: build a package, see it in the list, change it, switch it off, delete it
+  const stamp = String(Date.now()).slice(-6);
+  await open('products', 'Neues Paket'); await shot('products');
+  await page.click('button:text("Neues Paket")'); await page.waitForSelector('.offer');
+  await page.fill('input[name=id]', 'ui_test_' + stamp); await page.fill('input[name=title_de]', 'UI Testpaket'); await page.fill('input[name=title_en]', 'UI test pack');
+  await page.fill('input[name=price]', '2,49'); await page.click('.look:has(input[value=mech_magma])');
+  expect((await page.textContent('.offer')).includes('2,49'), 'shop preview shows the price');
+  expect(await page.isHidden('.amounts'), 'no coins in packages for real money');
+  await shot('product_new'); await page.click('button:text("Speichern")'); await page.waitForSelector('#view >> text=UI Testpaket');
+  await page.click('tr:has-text("UI Testpaket") button:text("Bearbeiten")'); await page.waitForSelector('.offer');
+  await page.selectOption('select[name=pay]', 'coins'); await page.fill('input[name=price]', '900'); await page.check('input[name=active]');
+  expect((await page.textContent('.offer')).includes('900 Münzen'), 'package can be changed to coins');
+  await page.click('button:text("Speichern")'); await page.waitForSelector('tr:has-text("UI Testpaket"):has-text("im Shop")');
+  await page.click('tr:has-text("UI Testpaket") button:text("Ausschalten")'); await page.waitForSelector('tr:has-text("UI Testpaket"):has-text("aus")');
+  await page.click('tr:has-text("UI Testpaket") button:text("Bearbeiten")'); await page.waitForSelector('.offer');
+  await page.click('button:text("Löschen")'); await page.click('#dialog-ok'); await page.waitForSelector('button:text("Neues Paket")');
+  expect(!(await page.textContent('#view')).includes('UI Testpaket'), 'unsold package can be deleted');
+  // vouchers: a batch of three
+  await open('vouchers', 'Vorhandene Codes'); await page.click('summary:text("Neuer Gutschein")');
+  await page.fill('label:has-text("Name (sieht") input', 'UI-Codes ' + stamp); await page.fill('label:has-text("Anzahl Codes") input', '3'); await page.fill('.amounts label:has-text("Münzen") input', '100');
+  await shot('voucher_new'); await page.click('#view button:text("Erstellen")'); await page.waitForSelector('dialog .codes');
+  expect((await page.inputValue('dialog .codes')).trim().split('\n').length === 3, 'three voucher codes created');
+  await page.click('#dialog-ok'); await page.waitForSelector(`tr:has-text("UI-Codes ${stamp}")`); await shot('vouchers');
+  // gift to everyone, support answer, event
+  await open('gifts', 'Gesendet'); await page.fill('input[name=title_de]', 'UI-Nachricht'); await page.fill('input[name=title_en]', 'UI message'); await page.fill('textarea[name=text_de]', 'Hallo'); await page.fill('textarea[name=text_en]', 'Hello');
+  await page.click('#view button:text("Senden")'); await page.waitForSelector('dialog >> text=ALLE Spieler'); await page.click('#dialog-ok'); await page.waitForSelector('tr:has-text("UI-Nachricht")');
+  await shot('gifts'); expect(true, 'message sent to everyone');
+  await open('support', 'offen'); await shot('support'); await page.click('tbody tr.click >> nth=0'); await page.waitForSelector('textarea[aria-label=Antwort]');
+  await page.fill('textarea[aria-label=Antwort]', 'Antwort aus dem UI-Test'); await page.click('button:text("Antworten")'); await page.waitForSelector('.bubble.support >> text=Antwort aus dem UI-Test');
+  await shot('ticket'); expect(true, 'support request answered');
+  await open('events', 'Neues Event'); await page.click('button:text("Neues Event")'); await page.fill('dialog [name=title_de]', 'UI-Event'); await page.fill('dialog [name=title_en]', 'UI event'); await page.fill('dialog [name=coin_bonus]', '25');
+  await page.click('#dialog-ok'); await page.waitForSelector('tr:has-text("UI-Event"):has-text("+25 %")');
+  await page.click('tr:has-text("UI-Event") button:text("Löschen")'); await page.click('#dialog-ok'); await page.waitForTimeout(500);
+  expect(!(await page.textContent('#view')).includes('UI-Event'), 'event created and deleted');
+  await open('account', 'Passwort ändern');
   // two-factor: set up, sign in with code, switch off again (leaves the account as it was)
   await page.click('button:text("Zwei-Faktor einrichten")'); await page.waitForSelector('dialog .secret');
   const secret = await page.textContent('dialog .secret');
@@ -63,11 +99,11 @@ function totp(secret, step) {
   await page.fill('input[name=code]', totp(secret, step + 1)); await page.click('button[type=submit]');
   await page.waitForSelector('.tile');
   expect(await page.isHidden('#login'), 'sign-in with code works');
-  await page.click('nav >> text=Mein Konto'); await page.click('button:text("Zwei-Faktor ausschalten")');
+  await page.click('nav [data-view=account]'); await page.click('button:text("Zwei-Faktor ausschalten")');
   await page.fill('dialog input[name=password]', password); await page.click('#dialog-ok');
   await page.waitForSelector('button:text("Zwei-Faktor einrichten")');
   expect(true, 'two-factor switched off again');
   expect(!(await page.textContent('#flags')).includes('null'), 'no stray null in the status flags');
   expect(errors.length === 0, 'no script errors ' + JSON.stringify(errors));
   await browser.close();
-})();
+})().catch((e) => { console.log("FAIL: " + e.message.slice(0, 600)); process.exit(1); });

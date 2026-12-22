@@ -12,6 +12,9 @@ import threading
 from arena import ArenaHub,ArenaError
 from common import APIError,fail,password_hash,password_ok,token_hash,day_of
 import services
+import store
+import community
+import google_api
 import admin_api
 import db as dbx
 def db_is_pg(db): return getattr(db,"postgres",False)
@@ -64,7 +67,16 @@ CREATE TABLE IF NOT EXISTS world_boss_hits(
  id INTEGER PRIMARY KEY, week INTEGER NOT NULL, day INTEGER NOT NULL,
  player INTEGER NOT NULL REFERENCES players(id), guild INTEGER, damage INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS world_boss_week ON world_boss_hits(week,player);
+CREATE TABLE IF NOT EXISTS device_codes(
+ secret TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, player INTEGER REFERENCES players(id), expires INTEGER NOT NULL);
 """
+SESSION_SHORT=86400
+SESSION_LONG=30*86400      # "stay signed in"
+DEVICE_CODE_SECONDS=600
+# Nobody may pose as the team.
+RESERVED=re.compile(r"^(admin|support|moderator|system|official|offiziell|deleted_|destroyeverything)",re.I)
+def valid_name(name):
+    return isinstance(name,str) and re.fullmatch(r"[A-Za-z0-9_]{3,20}",name) is not None
 # World boss: one shared health pool per week for all players. Clients report the boss damage of
 # their weekly boss run; the server caps each report at one full local boss (no client can submit
 # more than a real run could deal) and allows WORLD_BOSS_DAILY_HITS reports per UTC day.
@@ -95,14 +107,108 @@ class Game:
             dbx.add_column(db,"matches","private","INTEGER NOT NULL DEFAULT 0")
             dbx.add_column(db,"members","officer","INTEGER NOT NULL DEFAULT 0")
             services.migrate(db)
+            store.migrate(db,int(time.time()))
+            community.migrate(db)
+            google_api.migrate(db)
             admin_api.migrate(db)
     def connect(self):
         return dbx.connect(self.path)
-    def _session(self,db,pid,now):
+    def _session(self,db,pid,now,remember=False):
         token=secrets.token_urlsafe(32)
+        expires=now+(SESSION_LONG if remember is True else SESSION_SHORT)
         db.execute("DELETE FROM sessions WHERE expires<=?",(now,))
-        db.execute("INSERT INTO sessions VALUES(?,?,?)",(token_hash(token),pid,now+86400))
-        return {"token":token,"expires":now+86400}
+        db.execute("INSERT INTO sessions VALUES(?,?,?)",(token_hash(token),pid,expires))
+        return {"token":token,"expires":expires}
+    def _new_player(self,db,name,password,now,client,has_password=True):
+        if not valid_name(name): fail(400,"Name: 3-20 letters/numbers/underscore; password: 10-128 characters")
+        if RESERVED.match(name) or db.execute("SELECT id FROM players WHERE name=?",(name,)).fetchone(): fail(409,"Name unavailable")
+        if client:
+            # At most 20 new accounts per address and day. Only a hash that changes every day is kept.
+            key="reg:%d:%s" % (day_of(now),hashlib.sha256(("%d|%s" % (day_of(now),client)).encode()).hexdigest()[:32])
+            db.execute("DELETE FROM login_failures WHERE key LIKE 'reg:%' AND key NOT LIKE ?",("reg:%d:%%" % day_of(now),))
+            admin_api.check_lock(db,key,now)
+            admin_api.record_failure(db,key,now,20,86400)
+        return db.execute("INSERT INTO players(name,password,created,last_seen,has_password) VALUES(?,?,?,?,?)",(name,password_hash(password),now,now,int(has_password))).lastrowid
+    def _enter(self,db,path,body,now,client,checked):
+        """Everything that works without being signed in: register, sign in, Google, lost password, app code."""
+        remember=body.get("remember") is True
+        if path in ("/register","/login"):
+            name,password=body.get("name"),body.get("password")
+            if not valid_name(name) or not isinstance(password,str) or not 10<=len(password)<=128:
+                fail(400,"Name: 3-20 letters/numbers/underscore; password: 10-128 characters")
+            if path=="/register":
+                pid=self._new_player(db,name,password,now,client)
+                services.touch(db,pid,now)
+                return dict(self._session(db,pid,now,remember),recovery_code=services.new_recovery(db,pid))
+            row=db.execute("SELECT * FROM players WHERE name=?",(name,)).fetchone()
+            key="player:"+name.lower()
+            admin_api.check_lock(db,key,now)
+            if not row or row["deleted"]: password_hash(password,"0"*32)
+            if not row or row["deleted"] or not password_ok(row["password"],password):
+                admin_api.record_failure(db,key,now,admin_api.PLAYER_LOCK_FAILS,admin_api.PLAYER_LOCK_SECONDS)
+                raise admin_api._commit_then(401,"Invalid credentials")
+            admin_api.clear_failures(db,key)
+            if row["banned"]: fail(403,"Account suspended")
+            services.touch(db,row["id"],now)
+            return self._session(db,row["id"],now,remember)
+        if path=="/recover":
+            name,code=body.get("name"),body.get("code")
+            if not valid_name(name) or not isinstance(code,str) or not 10<=len(code)<=60: fail(400,"Invalid request")
+            if not services.valid_password(body.get("new")): fail(400,"Password: 10-128 characters")
+            key="recover:"+name.lower()
+            admin_api.check_lock(db,key,now)
+            row=db.execute("SELECT * FROM players WHERE name=? AND deleted=0",(name,)).fetchone()
+            code=re.sub(r"[^A-Z0-9]+","-",code.strip().upper())
+            if not row or not row["recovery"]: password_hash(code,"0"*32)
+            if not row or not row["recovery"] or not password_ok(row["recovery"],code):
+                admin_api.record_failure(db,key,now,5,3600)
+                raise admin_api._commit_then(401,"Name or recovery code is wrong")
+            if row["banned"]: fail(403,"Account suspended")
+            admin_api.clear_failures(db,key)
+            admin_api.clear_failures(db,"player:"+name.lower())
+            db.execute("UPDATE players SET password=?,has_password=1 WHERE id=?",(password_hash(body["new"]),row["id"]))
+            db.execute("DELETE FROM sessions WHERE player=?",(row["id"],))
+            services.touch(db,row["id"],now)
+            return dict(self._session(db,row["id"],now,remember),recovery_code=services.new_recovery(db,row["id"]))
+        if path=="/auth/google":
+            row=db.execute("SELECT player FROM identities WHERE provider='google' AND subject=?",(checked,)).fetchone()
+            if row:
+                services.touch(db,row[0],now)
+                return self._session(db,row[0],now,remember)
+            if not body.get("name"):
+                error=APIError(404,"Choose a player name")
+                error.extra={"name_required":True}
+                raise error
+            pid=self._new_player(db,body.get("name"),secrets.token_hex(24),now,client,False)
+            db.execute("INSERT INTO identities VALUES('google',?,?,?)",(checked,pid,now))
+            services.touch(db,pid,now)
+            return self._session(db,pid,now,remember)
+        if path=="/auth/device/start":
+            # The app shows a short code, the player confirms it on the website (no typing of passwords in the app).
+            db.execute("DELETE FROM device_codes WHERE expires<=?",(now,))
+            if db.execute("SELECT COUNT(*) FROM device_codes").fetchone()[0]>=5000: fail(429,"Please try again in a few minutes")
+            secret,code=secrets.token_urlsafe(32),store.random_code()[:9]
+            db.execute("INSERT INTO device_codes VALUES(?,?,NULL,?)",(token_hash(secret),code,now+DEVICE_CODE_SECONDS))
+            return {"secret":secret,"code":code,"expires":now+DEVICE_CODE_SECONDS}
+        if path=="/auth/device/poll":
+            if not isinstance(body.get("secret"),str) or len(body["secret"])>100: fail(400,"Invalid request")
+            row=db.execute("SELECT * FROM device_codes WHERE secret=? AND expires>?",(token_hash(body["secret"]),now)).fetchone()
+            if not row: fail(410,"This code has expired")
+            if row["player"] is None: return {"pending":True}
+            db.execute("DELETE FROM device_codes WHERE secret=?",(row["secret"],))
+            services.touch(db,row["player"],now)
+            return self._session(db,row["player"],now,True)
+        fail(404,"Unknown endpoint")
+    def _ask_google(self,method,path,body,token,now):
+        """Calls to Google happen here, before a database transaction starts (they can take seconds)."""
+        if method!="POST": return None
+        if path in ("/auth/google","/account/google/link"): return google_api.subject_of(body.get("credential"),now)
+        if path!="/shop/google/verify": return None
+        if not google_api.play_ready(): fail(501,"Google Play purchase verification is not configured")
+        with self.connect() as db:
+            row=db.execute("SELECT o.player,o.product,p.play_id FROM sessions s JOIN orders o ON o.player=s.player LEFT JOIN products p ON p.id=o.product WHERE s.token=? AND s.expires>? AND o.id=? AND o.provider='google'",(token_hash(token),now,str(body.get("order"))[:40])).fetchone()
+        if not row: fail(404,"Order not found")
+        return google_api.purchase(row["play_id"] or row["product"],body.get("purchase_token"),row["player"],now)
     def _identity(self,db,token,now):
         row=db.execute("SELECT player FROM sessions WHERE token=? AND expires>?",(token_hash(token),now)).fetchone()
         if not row: fail(401,"Sign in required")
@@ -155,12 +261,16 @@ class Game:
         players=db.execute("SELECT p.id,p.name,SUM(h.damage) damage FROM world_boss_hits h JOIN players p ON p.id=h.player WHERE h.week=? AND p.banned=0 GROUP BY p.id ORDER BY damage DESC,p.id LIMIT 10",(week,)).fetchall()
         guilds=db.execute("SELECT g.id,g.name,SUM(h.damage) damage,COUNT(DISTINCT h.player) fighters FROM world_boss_hits h JOIN guilds g ON g.id=h.guild WHERE h.week=? GROUP BY g.id ORDER BY damage DESC,g.id LIMIT 10",(week,)).fetchall()
         participated=mine[1]>0
+        taken={r[0] for r in db.execute("SELECT tier FROM week_claims WHERE kind='boss' AND week=? AND player=?",(week,pid))}
         return {"week":week,"region":week%5,"max_hp":WORLD_BOSS_HP,"damage":total,"percent":percent,"defeated":total>=WORLD_BOSS_HP,
             "tiers":[percent>=t for t in WORLD_BOSS_TIERS],"eligible_tiers":[participated and percent>=t for t in WORLD_BOSS_TIERS],
+            "tier_percent":list(WORLD_BOSS_TIERS),"tier_rewards":list(community.BOSS_REWARDS),"claimed_tiers":[i in taken for i in range(3)],
             "my_damage":mine[0],"my_hits":mine[1],"hits_left_today":max(0,WORLD_BOSS_DAILY_HITS-today),"hit_cap":WORLD_BOSS_HIT_CAP,
             "top_players":[dict(x) for x in players],"top_guilds":[dict(x) for x in guilds]}
     def _world_boss(self,db,method,path,body,pid,now):
         if method=="GET" and path=="/worldboss": return self._world_boss_view(db,pid,now)
+        if method=="POST" and path=="/worldboss/claim":
+            return community.boss_claim(db,self._world_boss_view(db,pid,now),pid,body.get("tier"),now)
         if method!="POST" or path!="/worldboss/hit": fail(404,"Unknown world boss endpoint")
         damage=body.get("damage")
         if type(damage) is not int or not 1<=damage<=WORLD_BOSS_HIT_CAP: fail(400,"Invalid damage")
@@ -209,6 +319,7 @@ class Game:
             lo,hi=sorted((pid,target))
             if path=="/friends/request":
                 if row: fail(409,"Friend request already exists")
+                if community.blocked(db,pid,target): fail(403,"Not possible with this player")
                 for person in (pid,target):
                     if db.execute("SELECT COUNT(*) FROM friends WHERE lo=? OR hi=?",(person,person)).fetchone()[0]>=100: fail(409,"Friend list full")
                 db.execute("INSERT INTO friends VALUES(?,?,?,0)",(lo,hi,pid))
@@ -289,15 +400,23 @@ class Game:
                 else: fail(404,"Unknown lobby endpoint")
             return self._lobby_view(db,pid,now)
         fail(404,"Unknown social endpoint")
-    def dispatch(self,method,path,body=None,token="",now=None,query=None):
+    def dispatch(self,method,path,body=None,token="",now=None,query=None,client=""):
         body={} if body is None else body
         if not isinstance(body,dict): fail(400,"Invalid request")
         now=int(time.time()) if now is None else now
+        checked=self._ask_google(method,path,body,token,now)
+        result=self._dispatch(method,path,body,token,now,query or {},client,checked)
+        if path=="/shop/google/verify": google_api.acknowledge(checked,now)
+        return result
+    def _dispatch(self,method,path,body,token,now,query,client,checked):
         with self.connect() as db:
             dbx.lock_writes(db,method)
             if method=="GET" and path=="/health": return {"status":"ok","protocol":4}
-            if path.startswith("/admin/api/"): return admin_api.dispatch(self,db,method,path,body,token,now,query or {})
-            if method=="GET" and path=="/config": return services.public_config(db)
+            if path.startswith("/admin/api/"): return admin_api.dispatch(self,db,method,path,body,token,now,query)
+            if method=="GET" and path=="/config": return services.public_config(db,now)
+            if method=="GET" and path=="/site":
+                tops={board:community.board_top(db,board,now,5) for board in ("endless_day","score_week")}
+                return dict(services.site_info(db,now,self.realtime),tops=tops)
             if method=="GET" and path=="/version.json": return services.version_info(db)
             if services.config(db)["maintenance"]: fail(503,"Maintenance, please try again later")
             if method=="GET" and path=="/ranked":
@@ -308,28 +427,28 @@ class Game:
                 players=db.execute("SELECT id,name,wins,losses FROM players WHERE wins+losses>0 AND banned=0 AND deleted=0 ORDER BY wins DESC,losses ASC,id LIMIT 50").fetchall()
                 guilds=db.execute("SELECT g.id,g.name,COUNT(m.player) members,COALESCE(SUM(p.wins),0) wins FROM guilds g JOIN members m ON m.guild=g.id JOIN players p ON p.id=m.player GROUP BY g.id,g.name ORDER BY wins DESC,g.id LIMIT 50").fetchall()
                 return {"players":[public_player(x) for x in players],"guilds":[dict(x) for x in guilds]}
-            if method=="POST" and path in ("/register","/login"):
-                name,password=body.get("name"),body.get("password")
-                if not isinstance(name,str) or not re.fullmatch(r"[A-Za-z0-9_]{3,20}",name) or not isinstance(password,str) or not 10<=len(password)<=128:
-                    fail(400,"Name: 3-20 letters/numbers/underscore; password: 10-128 characters")
-                row=db.execute("SELECT * FROM players WHERE name=?",(name,)).fetchone()
-                if path=="/register":
-                    if row or name.lower().startswith("deleted_"): fail(409,"Name unavailable")
-                    pid=db.execute("INSERT INTO players(name,password,created,last_seen) VALUES(?,?,?,?)",(name,password_hash(password),now,now)).lastrowid
-                else:
-                    key="player:"+name.lower()
-                    admin_api.check_lock(db,key,now)
-                    if not row or row["deleted"]: password_hash(password,"0"*32)
-                    if not row or row["deleted"] or not password_ok(row["password"],password):
-                        admin_api.record_failure(db,key,now,admin_api.PLAYER_LOCK_FAILS,admin_api.PLAYER_LOCK_SECONDS)
-                        raise admin_api._commit_then(401,"Invalid credentials")
-                    admin_api.clear_failures(db,key)
-                    if row["banned"]: fail(403,"Account suspended")
-                    pid=row["id"]
-                services.touch(db,pid,now)
-                return self._session(db,pid,now)
+            if method=="POST" and path in ("/register","/login","/recover","/auth/google","/auth/device/start","/auth/device/poll"):
+                return self._enter(db,path,body,now,client,checked)
             pid=self._identity(db,token,now)
-            result=services.dispatch(self,db,method,path,body,pid,now,token_hash(token))
+            if method=="POST" and path=="/auth/device/approve":
+                code=re.sub(r"[^A-Z0-9]+","-",str(body.get("code",""))[:20].strip().upper())
+                if db.execute("UPDATE device_codes SET player=? WHERE code=? AND player IS NULL AND expires>?",(pid,code,now)).rowcount!=1:
+                    admin_api.check_lock(db,"device:%d" % pid,now)
+                    admin_api.record_failure(db,"device:%d" % pid,now,10,900)
+                    raise admin_api._commit_then(404,"Code not found or expired")
+                return {"ok":True}
+            if method=="POST" and path=="/voucher/redeem":
+                key="voucher:%d" % pid
+                admin_api.check_lock(db,key,now)
+                try: result=store.redeem(db,pid,body.get("code"),now)
+                except APIError as error:
+                    # Guessing codes is limited; the failed attempt is counted.
+                    if error.status not in (400,404): raise
+                    admin_api.record_failure(db,key,now,8,900)
+                    raise admin_api._commit_then(error.status,error.message) from None
+                admin_api.clear_failures(db,key)
+                return result
+            result=services.dispatch(self,db,method,path,body,pid,now,token_hash(token),query,checked)
             if result is not None: return result
             if (path.startswith("/arena/") or path=="/lobby/arena") and not self.realtime:
                 fail(503,"Live arenas need the dedicated server")
@@ -342,12 +461,12 @@ class Game:
                 fail(404,"Unknown arena endpoint")
             if path.startswith(("/friends","/lobby/")):
                 return self._social(db,method,path,body,pid,now)
-            if path in ("/worldboss","/worldboss/hit"):
+            if path in ("/worldboss","/worldboss/hit","/worldboss/claim"):
                 return self._world_boss(db,method,path,body,pid,now)
             if method=="GET" and path=="/me":
                 row=db.execute("SELECT * FROM players WHERE id=?",(pid,)).fetchone()
                 guild=self._member(db,pid)
-                return {"player":public_player(row),"guild":dict(guild) if guild else None,"season":season_id(now),"rank":self._rank(db,pid,season_id(now))}
+                return {"player":public_player(row),"guild":dict(guild) if guild else None,"season":season_id(now),"rank":self._rank(db,pid,season_id(now)),"inbox":store.inbox_count(db,pid,now),"owned":services.owned(db,pid)}
             if method=="POST" and path=="/logout":
                 db.execute("DELETE FROM sessions WHERE token=?",(token_hash(token),))
                 return {"ok":True}
@@ -358,18 +477,22 @@ class Game:
                 name=body.get("name")
                 if not isinstance(name,str) or not re.fullmatch(r"[A-Za-z0-9 _-]{3,24}",name) or name.strip()!=name: fail(400,"Invalid guild name")
                 if self._member(db,pid): fail(409,"Already in a guild")
-                if db.execute("SELECT id FROM guilds WHERE name=?",(name,)).fetchone(): fail(409,"Guild name unavailable")
+                if RESERVED.match(name) or db.execute("SELECT id FROM guilds WHERE name=?",(name,)).fetchone(): fail(409,"Guild name unavailable")
                 gid=db.execute("INSERT INTO guilds(name,owner) VALUES(?,?)",(name,pid)).lastrowid
                 db.execute("INSERT INTO members(player,guild) VALUES(?,?)",(pid,gid))
+                db.execute("DELETE FROM guild_requests WHERE player=?",(pid,))
                 return {"ok":True,"guild_id":gid}
             if method=="POST" and path=="/guild/join":
                 gid=body.get("id")
                 if type(gid) is not int or gid<1: fail(400,"Invalid guild ID")
                 if self._member(db,pid): fail(409,"Already in a guild")
-                if not db.execute("SELECT id FROM guilds WHERE id=?",(gid,)).fetchone(): fail(404,"Guild not found")
-                if db.execute("SELECT COUNT(*) FROM members WHERE guild=?",(gid,)).fetchone()[0]>=30: fail(409,"Guild full")
-                db.execute("INSERT INTO members(player,guild) VALUES(?,?)",(pid,gid))
-                return {"ok":True}
+                wanted=db.execute("SELECT approval FROM guilds WHERE id=?",(gid,)).fetchone()
+                if not wanted: fail(404,"Guild not found")
+                if wanted["approval"]:
+                    db.execute("INSERT INTO guild_requests VALUES(?,?,?) ON CONFLICT(player) DO UPDATE SET guild=excluded.guild,at=excluded.at",(pid,gid,now))
+                    return {"ok":True,"asked":True}
+                community.join_guild(db,pid,gid)
+                return {"ok":True,"asked":False}
             if method=="GET" and path=="/guild/roster":
                 guild=self._member(db,pid)
                 if not guild: fail(404,"Not in a guild")
@@ -407,7 +530,7 @@ class Game:
                 db.execute("UPDATE matches SET status='cancelled' WHERE status='waiting' AND deadline<=?",(now,))
                 existing=self._match(db,pid)
                 if existing: return self._match_view(db,existing,pid)
-                waiting=db.execute("SELECT * FROM matches WHERE status='waiting' AND a!=? ORDER BY id LIMIT 1",(pid,)).fetchone()
+                waiting=db.execute("SELECT * FROM matches WHERE status='waiting' AND a!=? AND NOT EXISTS(SELECT 1 FROM blocks x WHERE (x.player=a AND x.blocked=?) OR (x.player=? AND x.blocked=a)) ORDER BY id LIMIT 1",(pid,pid,pid)).fetchone()
                 if waiting:
                     mid=waiting["id"]
                     db.execute("UPDATE matches SET b=?,status='active',next=?,deadline=?,season=? WHERE id=?",(pid,secrets.choice([pid,waiting["a"]]),now+90,season_id(now),mid))
@@ -448,10 +571,28 @@ class Game:
             fail(404,"Unknown endpoint")
 ADMIN_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)),"admin")
 ADMIN_FILES={"/admin":("index.html","text/html; charset=utf-8"),"/admin/":("index.html","text/html; charset=utf-8"),
-    "/admin/app.js":("app.js","text/javascript; charset=utf-8"),"/admin/style.css":("style.css","text/css; charset=utf-8")}
+    "/admin/app.js":("app.js","text/javascript; charset=utf-8"),"/admin/business.js":("business.js","text/javascript; charset=utf-8"),"/admin/style.css":("style.css","text/css; charset=utf-8")}
 ADMIN_CSP="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+SITE_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)),"site")
+SITE_TYPES={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",
+    ".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".txt":"text/plain; charset=utf-8",".woff2":"font/woff2"}
+SITE_PAGES={"/":"index.html","/konto":"konto.html","/impressum":"text.html","/datenschutz":"text.html","/regeln":"text.html"}
+def site_files():
+    """Fixed list made at start: a request can only ever name one of these files."""
+    files={}
+    for folder,_folders,names in os.walk(SITE_DIR):
+        for name in names:
+            path=os.path.join(folder,name)
+            if os.path.splitext(name)[1] in SITE_TYPES and not name.endswith(".html"): files["/"+os.path.relpath(path,SITE_DIR).replace(os.sep,"/")]=path
+    files.update({url:os.path.join(SITE_DIR,name) for url,name in SITE_PAGES.items() if os.path.exists(os.path.join(SITE_DIR,name))})
+    return files
+SITE_FILES=site_files()
+def site_csp():
+    google=" https://accounts.google.com" if google_api.client_id() else ""
+    return ("default-src 'none'; script-src 'self'%s; style-src 'self'%s; img-src 'self' data:; connect-src 'self'%s; frame-src%s; "
+        "font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'") % (google,google,google,google or " 'none'")
 def body_limit(path):
-    return 262144 if path=="/save" else 8192
+    return 262144 if path=="/save" else 65536 if path=="/admin/api/config" else 16384
 def local_client(address):
     return address in ("127.0.0.1","::1","::ffff:127.0.0.1")
 JSON_HEADERS=[("Cache-Control","no-store"),("X-Content-Type-Options","nosniff"),("Referrer-Policy","no-referrer")]
@@ -482,7 +623,16 @@ def respond(game,method,raw_path,header,read_body,client_ip,origins,admin_remote
                 name,content_type=ADMIN_FILES[path]
                 with open(os.path.join(ADMIN_DIR,name),"rb") as f: data=f.read()
                 return 200,[("Content-Type",content_type)]+JSON_HEADERS+[("Content-Security-Policy",ADMIN_CSP),("X-Frame-Options","DENY")],data
-        elif origin and origin not in origins: fail(403,"Origin not allowed")
+        else:
+            host=str(header("Host") or "")
+            if origin and origin not in origins and origin not in ("http://"+host,"https://"+host): fail(403,"Origin not allowed")
+            if method=="GET" and path in SITE_FILES:
+                name=SITE_FILES[path]
+                with open(name,"rb") as f: data=f.read()
+                kind=SITE_TYPES[os.path.splitext(name)[1]]
+                headers=[("Content-Type",kind),("X-Content-Type-Options","nosniff"),("Referrer-Policy","no-referrer"),("Cache-Control","public, max-age=86400" if path.startswith(("/img/","/fonts/")) else "no-cache")]
+                if kind.startswith("text/html"): headers+=[("Content-Security-Policy",site_csp()),("X-Frame-Options","DENY")]
+                return 200,headers,data
         body={}
         if method=="POST":
             length=int(header("Content-Length") or "0")
@@ -490,7 +640,7 @@ def respond(game,method,raw_path,header,read_body,client_ip,origins,admin_remote
             body=json.loads(read_body(length) or b"{}")
         auth=str(header("Authorization") or "")
         token=auth[7:] if auth.startswith("Bearer ") else ""
-        return answer(200,game.dispatch(method,path,body,token,query=parse_qs(parts.query)))
+        return answer(200,game.dispatch(method,path,body,token,query=parse_qs(parts.query),client="" if local_client(client_ip) else client_ip))
     except APIError as e: return answer(e.status,dict(getattr(e,"extra",{}),error=e.message))
     except (ValueError,UnicodeError,OverflowError): return answer(400,{"error":"Invalid request"})
     except dbx.errors(): return answer(503,{"error":"Database unavailable"})
@@ -529,8 +679,8 @@ def wsgi_app(game,origins,admin_remote):
         raw_path=environ.get("PATH_INFO","/")
         if environ.get("QUERY_STRING"): raw_path+="?"+environ["QUERY_STRING"]
         status,headers,data=respond(game,environ.get("REQUEST_METHOD","GET"),raw_path,header,environ["wsgi.input"].read,
-            environ.get("REMOTE_ADDR",""),origins,admin_remote)
-        reasons={200:"OK",204:"No Content",400:"Bad Request",401:"Unauthorized",403:"Forbidden",404:"Not Found",405:"Method Not Allowed",409:"Conflict",413:"Payload Too Large",429:"Too Many Requests",501:"Not Implemented",503:"Service Unavailable"}
+            header("X-Real-Ip") or environ.get("REMOTE_ADDR",""),origins,admin_remote)
+        reasons={200:"OK",204:"No Content",400:"Bad Request",401:"Unauthorized",402:"Payment Required",403:"Forbidden",404:"Not Found",405:"Method Not Allowed",409:"Conflict",410:"Gone",413:"Payload Too Large",429:"Too Many Requests",501:"Not Implemented",503:"Service Unavailable"}
         start_response("%d %s" % (status,reasons.get(status,"Error")),headers+[("Content-Length",str(len(data)))])
         return [data]
     return app
