@@ -1,0 +1,102 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEditor;
+using UnityEditor.AssetImporters;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Nexus.EditorTools
+{
+    /// <summary>Imports the models written by Art/nx.py: a prefab with one child per node, LOD group, colliders and material slot names.</summary>
+    [ScriptedImporter(3, "nxm")]
+    public class NxmImporter : ScriptedImporter
+    {
+        [Serializable] class Node { public string name; public int parent; public float[] p, r; public int mesh = -1, lod = -1; public string collider; }
+        [Serializable] class Sub { public string mat; public int first, count; }
+        [Serializable] class MeshInfo { public string name; public int verts, indices, offset; public bool skinned; public Sub[] subs; }
+        [Serializable] class Bone { public string name; public int parent; public float[] p; }
+        [Serializable] class Head { public int version; public string name; public Node[] nodes; public MeshInfo[] meshes; public Bone[] bones; }
+
+        public override void OnImportAsset(AssetImportContext ctx)
+        {
+            var file = File.ReadAllBytes(ctx.assetPath); if (file.Length < 8 || Encoding.ASCII.GetString(file, 0, 4) != "NXM1") { ctx.LogImportError("Not an NXM file"); return; }
+            int hl = BitConverter.ToInt32(file, 4), start = 8+hl; var head = JsonUtility.FromJson<Head>(Encoding.UTF8.GetString(file, 8, hl));
+            var root = new GameObject(head.name); var model = root.AddComponent<NxModel>();
+
+            Transform[] bones = null; Matrix4x4[] binds = null;
+            if (head.bones != null && head.bones.Length > 0)
+            {
+                bones = new Transform[head.bones.Length]; binds = new Matrix4x4[bones.Length];
+                for (int i = 0; i < bones.Length; i++) { var b = head.bones[i]; var t = new GameObject(b.name).transform; t.SetParent(b.parent < 0 ? root.transform : bones[b.parent], false); t.position = V(b.p); bones[i] = t; binds[i] = t.worldToLocalMatrix; }
+                model.bones = bones;
+            }
+
+            var nodes = new Transform[head.nodes.Length]; var parts = new List<NxModel.Part>(); var lods = new List<Renderer>[3];
+            for (int i = 0; i < nodes.Length; i++)
+            {
+                var n = head.nodes[i]; var go = new GameObject(n.name); nodes[i] = go.transform; go.transform.SetParent(n.parent < 0 ? root.transform : nodes[n.parent], false); go.transform.localPosition = V(n.p); go.transform.localRotation = new Quaternion(n.r[0], n.r[1], n.r[2], n.r[3]);
+                if (n.mesh < 0) continue; var info = head.meshes[n.mesh]; bool hidden = n.name.StartsWith("col_"); var mesh = Read(file, start, info); mesh.name = n.name;
+                if (n.collider == "box") { var c = go.AddComponent<BoxCollider>(); c.center = mesh.bounds.center; c.size = mesh.bounds.size; }
+                else if (n.collider == "mesh" || n.collider == "convex" || hidden) { var c = go.AddComponent<MeshCollider>(); c.convex = n.collider == "convex"; c.sharedMesh = mesh; }
+                ctx.AddObjectToAsset("mesh_"+i, mesh); if (hidden) continue;
+                Renderer r; if (info.skinned && bones != null) { mesh.bindposes = binds; var s = go.AddComponent<SkinnedMeshRenderer>(); s.sharedMesh = mesh; s.bones = bones; s.rootBone = bones[0]; var bb = mesh.bounds; bb.center = bones[0].InverseTransformPoint(bb.center); bb.Expand(.8f); s.localBounds = bb; s.quality = SkinQuality.Bone4; r = s; }
+                else { go.AddComponent<MeshFilter>().sharedMesh = mesh; r = go.AddComponent<MeshRenderer>(); }
+                r.sharedMaterials = new Material[info.subs.Length]; parts.Add(new NxModel.Part { renderer = r, slots = info.subs.Select(s => s.mat).ToArray() });
+                if (n.lod >= 0) (lods[n.lod] = lods[n.lod] ?? new List<Renderer>()).Add(r);
+                Readable(mesh, n.collider == "mesh" || n.collider == "convex" || hidden);
+            }
+            model.parts = parts.ToArray(); model.nodes = nodes;
+            if (lods[1] != null || lods[2] != null)
+            {
+                var g = root.AddComponent<LODGroup>(); var l = new List<LOD>(); var screen = new[] { .30f, .085f, .006f }; int last = lods[2] != null ? 2 : 1;
+                for (int i = 0; i <= last; i++) if (lods[i] != null) l.Add(new LOD(i == last ? .006f : screen[i], lods[i].ToArray())); g.SetLODs(l.ToArray()); g.RecalculateBounds();
+            }
+            ctx.AddObjectToAsset("root", root); ctx.SetMainObject(root);
+        }
+
+        static Vector3 V(float[] p) => new Vector3(p[0], p[1], p[2]);
+        static void Readable(Mesh m, bool on) { var so = new SerializedObject(m); var p = so.FindProperty("m_IsReadable"); if (p != null) { p.boolValue = on; so.ApplyModifiedPropertiesWithoutUndo(); } }
+
+        static Mesh Read(byte[] file, int start, MeshInfo info)
+        {
+            int n = info.verts, at = start+info.offset; float[] F(int count) { var a = new float[count]; Buffer.BlockCopy(file, at, a, 0, count*4); at += count*4; return a; }
+            var p = F(n*3); var nr = F(n*3); var uv = F(n*2); var pos = new Vector3[n]; var nrm = new Vector3[n]; var tex = new Vector2[n]; var col = new Color32[n];
+            for (int i = 0; i < n; i++) { pos[i] = new Vector3(p[i*3], p[i*3+1], p[i*3+2]); nrm[i] = new Vector3(nr[i*3], nr[i*3+1], nr[i*3+2]); tex[i] = new Vector2(uv[i*2], uv[i*2+1]); col[i] = new Color32(file[at+i*4], file[at+i*4+1], file[at+i*4+2], file[at+i*4+3]); }
+            at += n*4; BoneWeight[] w = null;
+            if (info.skinned)
+            {
+                int ib = at; at += n*4; var f = F(n*4); w = new BoneWeight[n];
+                for (int i = 0; i < n; i++)
+                {
+                    var k = new (int b, float w)[4]; float sum = 0; for (int j = 0; j < 4; j++) { k[j] = (file[ib+i*4+j], f[i*4+j]); sum += k[j].w; } Array.Sort(k, (a, b) => b.w.CompareTo(a.w)); if (sum < 1e-6f) { sum = 1; k[0].w = 1; }
+                    w[i] = new BoneWeight { boneIndex0 = k[0].b, boneIndex1 = k[1].b, boneIndex2 = k[2].b, boneIndex3 = k[3].b, weight0 = k[0].w/sum, weight1 = k[1].w/sum, weight2 = k[2].w/sum, weight3 = k[3].w/sum };
+                }
+            }
+            var idx = new int[info.indices]; Buffer.BlockCopy(file, at, idx, 0, idx.Length*4);
+            var m = new Mesh { indexFormat = n > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16, vertices = pos, normals = nrm, uv = tex, colors32 = col, subMeshCount = info.subs.Length }; if (w != null) m.boneWeights = w;
+            for (int s = 0; s < info.subs.Length; s++) { var part = new int[info.subs[s].count]; Array.Copy(idx, info.subs[s].first, part, 0, part.Length); m.SetTriangles(part, s, false); }
+            m.RecalculateBounds(); m.RecalculateTangents(); m.Optimize(); return m;
+        }
+    }
+
+    /// <summary>Import rules by folder and suffix, so that no asset needs manual settings.</summary>
+    public class NexusImportRules : AssetPostprocessor
+    {
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.Contains("/Nexus/Resources/Textures/")) return; var t = (TextureImporter)assetImporter; string n = Path.GetFileNameWithoutExtension(assetPath);
+            t.wrapMode = TextureWrapMode.Repeat; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 8; t.mipmapEnabled = true; t.maxTextureSize = 1024;
+            if (n.EndsWith("_N")) t.textureType = TextureImporterType.NormalMap; else if (n.EndsWith("_M")) { t.sRGBTexture = false; t.alphaSource = TextureImporterAlphaSource.FromInput; }
+            else if (n.StartsWith("leaf") || n.StartsWith("grass")) { t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = .4f; }
+            var a = t.GetPlatformTextureSettings("Android"); a.overridden = true; a.maxTextureSize = 512; a.format = TextureImporterFormat.ASTC_6x6; t.SetPlatformTextureSettings(a);
+        }
+        void OnPreprocessAudio()
+        {
+            if (!assetPath.Contains("/Nexus/Resources/Audio/")) return; var a = (AudioImporter)assetImporter; bool big = new FileInfo(assetPath).Length > 300000; var s = a.defaultSampleSettings;
+            s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = .62f; s.loadType = big ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad; s.preloadAudioData = true; a.defaultSampleSettings = s;
+        }
+    }
+}

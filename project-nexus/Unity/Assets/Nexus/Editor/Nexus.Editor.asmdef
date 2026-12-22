@@ -1,0 +1,1 @@
+{ "name": "Nexus.Editor", "rootNamespace": "Nexus.EditorTools", "references": ["Nexus", "Nexus.Core", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"], "includePlatforms": ["Editor"], "autoReferenced": true }
