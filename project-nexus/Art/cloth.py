@@ -2,12 +2,13 @@
 import numpy as np
 import os
 import bpy
+import nx
 import human as H
 import skin as S
 from figure import subdivide, mesh
 
 
-PREVIEW = os.environ.get('NEXUS_TMP', '/tmp/nexus-people')          # coloured pictures of the cloth for previews only
+PREVIEW = nx.DRAFTS          # coloured pictures of the cloth for previews only
 os.makedirs(PREVIEW, exist_ok=True)
 
 def cut(fit, choose, refine=1):

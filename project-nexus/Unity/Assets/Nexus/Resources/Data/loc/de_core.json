@@ -1,1 +1,25 @@
-{ "rows": [ { "en": "Settings", "de": "Einstellungen" } ] }
+{ "rows": [
+  {"en": "Settings", "de": "Einstellungen"},
+  {"en": "Courier", "de": "Kurier"},
+  {"en": "Power slots", "de": "Kraftplätze"},
+  {"en": "Power", "de": "Kraft"},
+  {"en": "Learned", "de": "Gelernt"},
+  {"en": "1 point", "de": "1 Punkt"},
+  {"en": "{0} points", "de": "{0} Punkte"},
+  {"en": "Learn {0} first", "de": "Zuerst {0} lernen"},
+  {"en": "Level {0}   ·   {1} skill points", "de": "Stufe {0}   ·   {1} Fertigkeitspunkte"},
+  {"en": "Learned powers go into the four slots below.", "de": "Gelernte Kräfte kommen in die vier Plätze unten."},
+  {"en": "{0} learned. Put it into a power slot.", "de": "{0} gelernt. Lege die Kraft auf einen Kraftplatz."},
+  {"en": "Power for slot {0}", "de": "Kraft für Platz {0}"},
+  {"en": "The hardest difficulty, Fold, opens after chapter 6.", "de": "Die schwerste Stufe, Falte, öffnet sich nach Kapitel 6."},
+  {"en": "New difficulty: Fold. Choose it in the settings.", "de": "Neue Schwierigkeit: Falte. Du findest sie in den Einstellungen."},
+  {"en": "Fold", "de": "Falte"},
+  {"en": "Hard", "de": "Schwer"},
+  {"en": "Difficulty", "de": "Schwierigkeit"},
+  {"en": "Engine: Unity {0} with the Universal Render Pipeline.", "de": "Engine: Unity {0} mit der Universal Render Pipeline."},
+  {"en": "Buildings, landscape, creatures, vehicles, weapons, textures, animations, sounds and music were made for this project with its own scripts. No sample libraries, asset packs or AI-generated pictures are used.", "de": "Gebäude, Landschaft, Kreaturen, Fahrzeuge, Waffen, Texturen, Animationen, Geräusche und Musik wurden mit eigenen Skripten für dieses Projekt hergestellt. Es werden keine Klangbibliotheken, gekauften Pakete oder KI-Bilder verwendet."},
+  {"en": "People: bodies, faces, expressions and skin weights build on the MakeHuman base mesh and on face units by Mika Suominen, both CC0 1.0. The project's own scripts shape them further and add hair, clothes, armour and skin.", "de": "Menschen: Körper, Gesichter, Mimik und Gelenkgewichte bauen auf dem Grundmodell von MakeHuman und auf Gesichtsbewegungen von Mika Suominen auf, beides CC0 1.0. Eigene Skripte formen sie weiter und ergänzen Haare, Kleidung, Rüstung und Haut."},
+  {"en": "Fonts by other authors, included unchanged: Jost and Barlow Condensed, both under the SIL Open Font License 1.1.", "de": "Schriften anderer Urheber, unverändert enthalten: Jost und Barlow Condensed, beide unter der SIL Open Font License 1.1."},
+  {"en": "Written with the help of Claude, an AI model by Anthropic. Models are built with Blender's Python module.", "de": "Geschrieben mit Hilfe von Claude, einem KI-Modell von Anthropic. Die Modelle entstehen mit dem Python-Modul von Blender."},
+  {"en": "Credits are play money. The game has no real purchases.", "de": "Credits sind Spielgeld. Es gibt keine echten Käufe."}
+] }

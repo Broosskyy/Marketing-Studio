@@ -37,7 +37,7 @@ def shot(name, model, yaw, pitch, look, out):
     sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; nx.TRANSPARENT = True
     nx.preview('x', target=tuple(c), dist=dist, yaw=yaw, pitch=pitch, size=(W*2, H*2), lens=lens, samples=24, ground=False, sun=(-38, 48), exposure=.55, path=out); print(name, flush=True)
 if __name__ == '__main__':
-    out = os.environ.get('OUT', '/tmp/nexus-items'); os.makedirs(out, exist_ok=True); want = sys.argv[1:]
+    out = os.environ.get('OUT', nx.DRAFTS+'items'); os.makedirs(out, exist_ok=True); want = sys.argv[1:]
     for i in ITEMS:
         if not want or i[0] in want: shot(*i, os.path.join(out, i[0]+'.png'))
     if not want or want == ['atlas']:

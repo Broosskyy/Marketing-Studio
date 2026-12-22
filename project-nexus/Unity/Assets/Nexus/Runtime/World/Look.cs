@@ -411,7 +411,7 @@ namespace Nexus
             float dawn = Mathf.Clamp01(1-Mathf.Abs(Hour-6.6f)/1.8f);
             Vector("_NxMist", new Vector4(Studio ? 0 : (Now.Mist+dawn*.45f)*.010f, .09f, -3, 0));
             Vector("_NxWeather", new Vector4(Studio ? 0 : Wet, Now.Wind, Studio ? 0 : Night, Studio ? 0 : Now.Rain));
-            Vector("_NxSunDir", toLight);
+            Vector("_NxSunDir", new Vector4(toLight.x, toLight.y, toLight.z, day || Studio ? 0 : 1));   // w tells the sky shader to draw the moon
             var p = Profiles.Now;
             Vector("_NxShafts", new Vector4(Studio ? .15f : Now.Shafts*Mathf.Lerp(1, .5f, Night), p.ShaftSteps, 140, .6f));
             Vector("_NxDither", new Vector4(dither, p.Dither > 0 ? Time.frameCount%8*5.588f : 0, 0, 0));

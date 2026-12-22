@@ -35,6 +35,31 @@ namespace Nexus.Tests
             CollectionAssert.AreEqual(ids, Skills.All.Take(9).Select(s => s.Id).ToArray());
         }
 
+        [Test] public void EverySkillHasItsOwnPlaceOnTheScreen()
+        {
+            Assert.AreEqual(27, Skills.All.Count);
+            Assert.AreEqual(15, PowerBook.All.Count);
+            var places = Skills.All.Select(Skills.Cell).ToList();
+            Assert.AreEqual(Skills.All.Count, places.Distinct().Count());
+            foreach (var s in Skills.All)
+            {
+                var (page, column, row) = Skills.Cell(s);
+                Assert.That(page, Is.InRange(0, Skills.Pages.Length-1), s.Id);
+                Assert.That(column, Is.InRange(0, 2), s.Id);
+                Assert.That(row, Is.InRange(0, 2), s.Id);
+                if (s.Needs != null) Assert.AreEqual((page, column, row-1), Skills.Cell(Skills.Get(s.Needs)), s.Id);
+            }
+        }
+
+        [Test] public void LevelsPayForEverySkill()
+        {
+            var p = new Profile(new SaveData());
+            for (int i = 0; i < 5000; i++) p.Learn(500);
+            Assert.GreaterOrEqual(p.Data.points, Skills.All.Sum(s => s.Cost));
+            foreach (var s in Skills.All.OrderBy(s => s.Tier)) Assert.IsTrue(p.Unlock(s.Id), s.Id);
+            Assert.IsTrue(PowerBook.All.All(d => PowerBook.Known(p, d.Id)));
+        }
+
         [Test] public void EveryPathHasFourPowersAndPassives()
         {
             foreach (var path in new[] { SkillPath.Technology, SkillPath.Inner, SkillPath.Mystic })

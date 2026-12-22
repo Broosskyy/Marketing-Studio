@@ -1,6 +1,6 @@
 """Measure the shipped OGG files: verify.py [prefix ...]"""
 import sys, os, signal
-signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+if hasattr(signal, "SIGPIPE"): signal.signal(signal.SIGPIPE, signal.SIG_DFL)      # Windows has no such signal
 import numpy as np
 import dsp
 SR = dsp.SR

@@ -262,7 +262,7 @@ def add_lod(m, ob, node, parent=None, pivot=(0, 0, 0), ratio=.3, small=0, rot=(0
 WHEELS = (('f', HF, RF, .230, .828), ('r', HR, RR, .285, .835))
 
 def show(name, final=False, views=((38, 13), (150, 15)), target=(0, 0, .52), dist=7.2, size=(900, 540), hide=('col_', '_ref'), samples=None, lens=50):
-    P = os.environ.get('NEXUS_TMP', '/tmp/nexus_drafts')+'/'; h = tuple(hide)+tuple(o.name for o in bpy.data.objects if '_lod1' in o.name or '_lod2' in o.name)
+    P = nx.DRAFTS; h = tuple(hide)+tuple(o.name for o in bpy.data.objects if '_lod1' in o.name or '_lod2' in o.name)
     for i, (y, p, *o) in enumerate(views):
         t = o[0] if o else target; d = o[1] if len(o) > 1 else dist
         nx.preview(f'vehicle_{name}'+('' if i == 0 else '_rear' if i == 1 else f'_{i}'), target=t, dist=d, yaw=y, pitch=p, size=size, samples=samples or (24 if final else 12), hide=h, lens=lens, path=None if final else P+f'{name}{i}.png')

@@ -35,4 +35,4 @@ def inter3(*r): return np.max(r, 0)
 if __name__ == '__main__':
     for i, k in enumerate(('citizen_a', 'citizen_b', 'citizen_c', 'citizen_d')):
         m = build(k); 
-        if '-p' in sys.argv: nx.preview('', target=(0, 0, .92), dist=4.4, yaw=28, pitch=5, size=(420, 760), lens=62, path=f'/tmp/claude-0/s/301003052704/scratchpad/n{i}.png', samples=10)
+        if '-p' in sys.argv: nx.preview('', target=(0, 0, .92), dist=4.4, yaw=28, pitch=5, size=(420, 760), lens=62, path=f'{nx.DRAFTS}n{i}.png', samples=10)

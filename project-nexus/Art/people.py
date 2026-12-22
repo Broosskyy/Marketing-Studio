@@ -17,7 +17,7 @@ from cast import BASES, CAST
 RES = nx.RES
 LIBRARY = {m['name'] for m in json.load(open(nx.MATFILE))['materials']}
 TEX = os.path.join(RES, 'Textures', 'people', '')
-OUT = os.environ.get('SHOTS', '/tmp/claude-0/s/301003052704/scratchpad/sh/')
+OUT = os.environ.get('SHOTS', nx.DRAFTS)
 
 
 def top4(w):
@@ -176,7 +176,9 @@ class Out:
 def export(name, folder='heroes', size=2048):
     """Writes heroes/<name>.nxm with two levels of detail and Data/people/<name>.json with its materials."""
     fine = Build(name, 1, 1024 if name.startswith(('citizen', 'trooper', 'cinder')) else size)
-    if '-p' in sys.argv and os.fork() == 0:                    # pictures in a copy of the process, the model is only built once
+    if '-p' in sys.argv and not hasattr(os, 'fork'):
+        print('Windows: make the pictures in their own run, people.py', name, '-p')
+    elif '-p' in sys.argv and os.fork() == 0:                    # pictures in a copy of the process, the model is only built once
         try:
             views(fine)
         finally:

@@ -369,13 +369,9 @@ namespace Nexus
         }
         IEnumerator PowerPart()
         {
-            var h = Game.Hero;
-            var pr = Game.Profile;
             Game.God = true;
             Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
-            foreach (var s in Skills.All)
-                if (!pr.Has(s.Id)) pr.Data.skills.Add(s.Id);
-            pr.Touch();
+            yield return Talents();
             yield return Melee(at);
             yield return Handling_(at);
             yield return Book(at);
@@ -519,14 +515,12 @@ namespace Nexus
             {
                 yield return Until(() => !h.Busy && !h.Powers.Channeling, 5);
                 Clear();
+                yield return PutPower(0, d.Id);
                 h.Change(d.Suit ? Form.Suit : Form.Civilian, true);
                 yield return Place(at, Vector3.forward);
                 for (int i = 0; i < 3; i++) Dummy<Skitter>(at+new Vector3(i*2.4f-2.4f, 0, 7), 2000);
                 Dummy<Lancer>(at+new Vector3(1.5f, 0, 9.5f), 3000);
                 yield return Wait(.6f);
-                PowerBook.Assign(Game.Profile, 0, d.Id);
-                yield return null;
-                yield return null;
                 h.Energy = h.MaxEnergy;
                 var s = h.Powers.Skills[0];
                 s.Left = 0;
@@ -576,6 +570,8 @@ namespace Nexus
             h.Change(Form.Suit, true);
             Clear();
             yield return Until(() => !TimeField.Any, 9);
+            yield return PutPower(0, "well");
+            yield return PutPower(1, "storm");
             yield return Place(at, Vector3.forward);
             var a = Dummy<Skitter>(at+Vector3.forward*4, 5000);
             yield return Wait(.6f);
@@ -595,10 +591,6 @@ namespace Nexus
             b.Take(new Hit { Damage = 100, FromHero = true, Kind = Element.Shock, Dir = Vector3.forward, Point = b.Center });
             wet -= b.Health;
             Check($"cold conducts lightning ({plain:0} against {wet:0})", wet > plain*1.2f);
-            PowerBook.Assign(Game.Profile, 0, "well");
-            PowerBook.Assign(Game.Profile, 1, "storm");
-            yield return null;
-            yield return null;
             h.Energy = h.MaxEnergy;
             foreach (var s in h.Powers.Skills) s.Left = 0;
             Vector3 aim = at+new Vector3(0, 1.5f, 12);
@@ -621,8 +613,8 @@ namespace Nexus
         {
             var h = Game.Hero;
             Clear();
+            yield return PutPower(0, "sunbeam");
             yield return Place(at, Vector3.forward);
-            PowerBook.Assign(Game.Profile, 0, "sunbeam");
             var f = Dummy<Lancer>(at+Vector3.forward*16, 9000);
             yield return Wait(.7f);
             h.Energy = 999;

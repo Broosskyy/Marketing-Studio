@@ -6,8 +6,8 @@ net = glob.glob(D+'/NetStandard/ref/2.1.0/*.dll')+glob.glob(D+'/NetStandard/comp
 uni = [f for f in glob.glob(D+'/Managed/UnityEngine/*.dll')]; engine = [f for f in uni if not os.path.basename(f).startswith('UnityEditor')]; pk = [f for f in glob.glob(R+'/*.dll') if not os.path.basename(f).startswith('x_')]; nunit = glob.glob(D+'/Resources/PackageManager/BuiltInPackages/com.unity.ext.nunit/net40/unity-custom/nunit.framework.dll')
 V = 'UNITY_6000_3_OR_NEWER;UNITY_6000_0_OR_NEWER;UNITY_2023_1_OR_NEWER;UNITY_2022_2_OR_NEWER;UNITY_2021_2_OR_NEWER;ENABLE_INPUT_SYSTEM;NET_STANDARD_2_1;ENABLE_LEGACY_INPUT_MANAGER_X'
 def cs(name, files, refs, defs='', exe=False):
-    out = f'{T}/{name}.dll'; rsp = f'{T}/{name}.rsp'; open(rsp, 'w').write('\n'.join(['-nostdlib', '-noconfig', '-langversion:9', '-target:'+('exe' if exe else 'library'), '-nowarn:1701,1702,0649,0169,0414', '-out:'+out, '-d:'+V+';'+defs, *('-r:'+r for r in refs), *(f'"{f}"' for f in files)]))
-    r = subprocess.run([D+'/NetCoreRuntime/dotnet', D+'/DotNetSdkRoslyn/csc.dll', '@'+rsp], capture_output=True, text=True); lines = sorted({l for l in r.stdout.splitlines() if 'error' in l or ('warning' in l and '-w' in sys.argv)}); print(f'{name} [{defs or "-"}]: {len(files)} files, {sum("error" in l for l in lines)} errors')
+    out = f'{T}/{name}.dll'; rsp = f'{T}/{name}.rsp'; open(rsp, 'w').write('\n'.join(['-nostdlib', '-noconfig', '-langversion:9', '-target:'+('exe' if exe else 'library'), '-nowarn:1701,1702,0649,0169,0414', '-out:'+out, '-d:'+V+';'+defs, *(f'-r:"{r}"' for r in refs), *(f'"{f}"' for f in files)]))
+    r = subprocess.run([D+'/NetCoreRuntime/dotnet', D+'/DotNetSdkRoslyn/csc.dll', '@'+rsp], capture_output=True, text=True, errors='replace'); lines = sorted({l for l in r.stdout.splitlines() if 'error' in l or ('warning' in l and '-w' in sys.argv)}); print(f'{name} [{defs or "-"}]: {len(files)} files, {sum("error" in l for l in lines)} errors')
     for l in lines[:int(os.environ.get('N', '40'))]: print('  ', re.sub(r'^.*Assets/Nexus/', '', l))
     return out if r.returncode == 0 else None
 src = lambda d: sorted(glob.glob(f'{A}/{d}/**/*.cs', recursive=True)); bad = 0

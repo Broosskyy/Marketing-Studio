@@ -155,13 +155,13 @@ def hair():
     return nx.join(parts, 'hair')
 
 def build(preview=True, export=True):
-    nx.reset(); ps = pieces(); m = nx.Model('juno'); m.bones = B.BONES; w = {}
+    nx.reset(); ps = pieces(); m = nx.Model('juno_v1'); m.bones = B.BONES; w = {}
     for ob, bones in ps:
         v = verts(ob); w[ob.name] = B.rigid(v, bones) if isinstance(bones, str) else B.weights(v, bones); m.add(ob, ob.name)
     if export: m.export('heroes', ao_rays=24, ao_dist=.35, weights=w)
     return m, w
 if __name__ == '__main__':
-    m, w = build(export='-x' in sys.argv); print('tris', m.tris(), {n['name']: len(n['ob'].data.polygons) for n in m.nodes if len(n['ob'].data.polygons) > 6000}); S = '/tmp/claude-0/s/301003052704/scratchpad/'
+    m, w = build(export='-x' in sys.argv); print('tris', m.tris(), {n['name']: len(n['ob'].data.polygons) for n in m.nodes if len(n['ob'].data.polygons) > 6000}); S = nx.DRAFTS
     nx.preview('', target=(0, .02, 1.63), dist=1.0, yaw=22, pitch=3, size=(800, 800), lens=80, path=S+'j1.png', samples=16)
     nx.preview('', target=(0, 0, .92), dist=4.6, yaw=28, pitch=5, size=(560, 1000), lens=62, path=S+'j2.png', samples=12)
     nx.preview('', target=(0, 0, .92), dist=4.6, yaw=205, pitch=8, size=(560, 1000), lens=62, path=S+'j3.png', samples=12)

@@ -9,8 +9,8 @@ rt = sorted(glob.glob(SHARED+'/Microsoft.NETCore.App/*'), key=lambda f: [int(x) 
 M = sys.argv[1] if len(sys.argv) > 1 else 'build'
 if M == 'build':
     files = glob.glob(H+'/*.cs')+glob.glob(A+'/Core/**/*.cs', recursive=True)+glob.glob(A+'/Runtime/**/*.cs', recursive=True)
-    open(O+'/a.rsp', 'w').write('\n'.join(['-nostdlib', '-noconfig', '-langversion:latest', '-target:exe', '-optimize+', '-debug:embedded', '-nowarn:1701,1702,0649,0169,0414,0108,0660,0661', '-main:UnityEngine.Sim', '-d:UNITY_STANDALONE;UNITY_6000_3_OR_NEWER', f'-out:{O}/bin/sim.dll', *('-r:'+r for r in refs), *(f'"{f}"' for f in files)]))
-    r = subprocess.run([DOTNET, CSC, '@'+O+'/a.rsp'], capture_output=True, text=True); err = sorted({l for l in r.stdout.splitlines() if ' error ' in l}); print(len(err), 'errors')
+    open(O+'/a.rsp', 'w').write('\n'.join(['-nostdlib', '-noconfig', '-langversion:latest', '-target:exe', '-optimize+', '-debug:embedded', '-nowarn:1701,1702,0649,0169,0414,0108,0660,0661', '-main:UnityEngine.Sim', '-d:UNITY_STANDALONE;UNITY_6000_3_OR_NEWER', f'-out:{O}/bin/sim.dll', *(f'-r:"{r}"' for r in refs), *(f'"{f}"' for f in files)]))
+    r = subprocess.run([DOTNET, CSC, '@'+O+'/a.rsp'], capture_output=True, text=True, errors='replace'); err = sorted({l for l in r.stdout.splitlines() if ' error ' in l}); print(len(err), 'errors')
     for l in err[:int(os.environ.get('N', 60))]: print(l[l.rfind('/', 0, l.find('('))+1:][:260])
     if err: sys.exit(1)
     open(O+'/bin/sim.runtimeconfig.json', 'w').write('{"runtimeOptions":{"tfm":"net%s.0","framework":{"name":"Microsoft.NETCore.App","version":"%s"},"configProperties":{"System.GC.Server":false,"System.Reflection.Metadata.MetadataUpdater.IsSupported":false}}}' % (os.path.basename(rt).split('.')[0], os.path.basename(rt)))

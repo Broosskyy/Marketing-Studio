@@ -75,6 +75,7 @@ namespace Nexus
 
         IEnumerator Menus()
         {
+            yield return FoldLocked();
             var pr = Game.Profile; pr.Earn(4000); foreach (var i in new[] { "alloy", "prism", "ore", "voxel", "crystal" }) pr.Add(i, 40, true); int credits = pr.Credits; var shop = Catalog.All.FirstOrDefault(d => d.Price > 0 && d.Equips && !pr.Owns(d.Id)); if (shop != null) { var r = pr.Purchase(shop.Id); Check($"buying works ({shop.Name}: {r})", pr.Owns(shop.Id) && pr.Credits < credits); } credits = pr.Credits; Check("selling works", pr.Sell("alloy") > 0 && pr.Credits > credits); var rec = Crafting.All.First(r => r.Id == "medgel"); int gel = pr.Count("medgel"); Check("crafting works", Crafting.Make(pr, rec) && pr.Count("medgel") > gel); pr.Learn(5000); pr.Data.points += 4;
             foreach (var (s, a) in new[] { ("pause", (string)null), ("inventory", null), ("shop", null), ("craft", "bench"), ("craft", "terrace"), ("map", null), ("settings", null) })
             {

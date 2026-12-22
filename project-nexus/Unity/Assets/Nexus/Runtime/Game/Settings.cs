@@ -53,7 +53,7 @@ namespace Nexus
         public static int FrameCap, Difficulty = 1;
         public static float Sensitivity = 1, Fov = 68, Volume = 1, Music = .55f, Effects = .9f, Shake = 1, UiScale = 1, Scale = 1;
         public static bool InvertY, Vibration = true, Subtitles = true, Blur = true, Numbers = true, Contrast;
-        public static float EnemyDamage => new[] { .55f, 1, 1.45f }[Difficulty];
+        public static float EnemyDamage => Challenge.Of(Difficulty).EnemyDamage;
         public static bool Mobile => Application.isMobilePlatform;
         public static event Action Applied;
 
@@ -68,6 +68,9 @@ namespace Nexus
         static float F(string k, float d) => Prefs.GetFloat("nexus."+k, d);
         static bool B(string k, bool d) => Prefs.GetInt("nexus."+k, d ? 1 : 0) == 1;
 
+        /// <summary>The Fold difficulty needs a story that has reached the end of act one. Settings are shared by all saves, so a new game falls back to Hard.</summary>
+        public static void Fit() { if (Difficulty > 2 && !Director.FoldOpen) Difficulty = 2; }
+
         public static void Load()
         {
             Level = LoadLevel();
@@ -76,7 +79,8 @@ namespace Nexus
             Resolution = Mathf.Clamp(Prefs.GetInt("nexus.resolution", 0), 0, heights.Length-1);
             PerfPanel = B("panel", false);
             GpuDriven = B("gpudriven", false);
-            Difficulty = Mathf.Clamp(Prefs.GetInt("nexus.difficulty", 1), 0, 2);
+            Difficulty = Mathf.Clamp(Prefs.GetInt("nexus.difficulty", 1), 0, Challenge.All.Length-1);
+            Fit();
             FrameCap = Mathf.Clamp(Prefs.GetInt("nexus.cap", Mobile ? 60 : 0), 0, 1000);
             Sensitivity = F("sens", 1);
             Fov = F("fov", 68);

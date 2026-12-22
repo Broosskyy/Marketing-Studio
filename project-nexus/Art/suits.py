@@ -175,7 +175,7 @@ def basalt():
 def show(s, tag, views):
     for ob in list(nx.bpy.data.objects):
         if any(k in ob.name for k in ('weapon_', )): ob.hide_render = True
-    for i, (tg, d, yw, pt, sz, ln) in enumerate(views): nx.preview('', target=tg, dist=d, yaw=yw, pitch=pt, size=sz, lens=ln, samples=14, hide=('col_', 'chest__weapon', 'fore_r__weapon', 'fore_l__weapon'), path=f'/tmp/claude-0/s/301003052704/scratchpad/{tag}{i+1}.png')
+    for i, (tg, d, yw, pt, sz, ln) in enumerate(views): nx.preview('', target=tg, dist=d, yaw=yw, pitch=pt, size=sz, lens=ln, samples=14, hide=('col_', 'chest__weapon', 'fore_r__weapon', 'fore_l__weapon'), path=f'{nx.DRAFTS}{tag}{i+1}.png')
 VIEWS = [((0, .0, 1.42), 1.9, 28, 6, (1000, 1000), 62), ((0, 0, .95), 4.7, 30, 5, (560, 1000), 60), ((0, 0, .95), 4.7, 210, 8, (560, 1000), 60)]
 if __name__ == '__main__':
     kind = sys.argv[1]; nx.reset()

@@ -256,6 +256,13 @@ namespace Nexus.Tests
             Assert.AreSame(Challenge.Of(3), Challenge.Of(9));
         }
 
+        [Test] public void FoldIsTheFourthDifficulty()
+        {
+            Assert.AreEqual(4, Challenge.All.Length);
+            Assert.AreEqual("Fold", Challenge.Of(3).Name);
+            Assert.AreEqual(2, Challenge.Of(3).EnemyDamage);
+        }
+
         [Test] public void ReadingTimeGrowsWithLength()
         {
             Assert.Less(Reading.Seconds("Yes."), Reading.Seconds("Closed for eleven years. Its electricity bill disagrees."));

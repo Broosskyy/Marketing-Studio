@@ -193,6 +193,7 @@ namespace Nexus
             yield return StartMission("ch"+n);
             yield return Chapter(n, n%2 == 0);
             yield return EndMission("ch"+n);
+            if (n == 6) yield return FoldChosen();
         }
         IEnumerator Chapter(int n, bool fail) => n == 2 ? Chapter2(fail) : n == 3 ? Chapter3(!fail) : n == 4 ? Chapter4(fail) : n == 5 ? Chapter5() : Chapter6(fail);
 
@@ -825,7 +826,7 @@ namespace Nexus
             Check("no chapter is left", C.Next == null && Director.Chapters().All(c => c.State == MissionState.Done));
             Check("Vane is not in the city after the arrest", !Aftermath.Present("Vane"));
             Check($"the log tells the story ({Director.Log().Count} entries)", Director.Log().Count >= 5 && Director.Choices().Count >= 7);
-            Check("the Fold difficulty is open", Director.FoldOpen);
+            yield return FoldChosen();
             yield return Again();
         }
         /// <summary>Only the second round, with the chapters marked as done.</summary>
@@ -834,6 +835,7 @@ namespace Nexus
             Begin();
             Game.God = true;
             for (int n = 2; n <= 6; n++) C.Pass("ch"+n);
+            yield return FoldChosen();
             yield return Again();
         }
         /// <summary>Chapter select: everything once more, loud and with the other answers.</summary>

@@ -64,6 +64,7 @@ namespace Nexus
             }
             int credits = Game.Profile.Credits;
             string rules = Rules.Now.Id;
+            var real = Game.Profile.Data;
             FreePlay.Begin(FreePlay.Kind.Training);
             yield return Wait(2);
             Check("training opens its settings", Hud.Screen == "training");
@@ -75,6 +76,9 @@ namespace Nexus
             Rules.Use(Rules.Tactical);
             Check("tactical rules forbid flight", !Rules.Now.Flight);
             Rules.Use(rules);
+            int known = real.skills.Count;
+            yield return PutPower(3, "frost");
+            Check($"training opens every power ({Game.Profile.Data.skills.Count} skills)", Skills.All.All(s => Game.Profile.Has(s.Id)) && PowerBook.Slot(Game.Profile, 3) == "frost");
             for (int i = 0; i < FreePlay.Opponents.Count; i++)
             {
                 t.Opponent = i;
@@ -100,7 +104,7 @@ namespace Nexus
             Game.EndPreview();
             Game.God = false;
             Rules.Use(rules);
-            Check("training leaves the story profile alone", Game.Profile.Credits == credits);
+            Check("training leaves the story profile alone", Game.Profile.Credits == credits && Game.Profile.Data == real && real.skills.Count == known);
             yield return Wait(.3f);
 
             int alloy = Game.Profile.Count("alloy");

@@ -5,7 +5,7 @@ Conventions
   A model is a tree of nodes. Nodes with a mesh object render, nodes without one are sockets.
   Vertex colour: R ambient occlusion, G convex edge wear, B random id per object, A mask (glow / shiny lines).
 """
-import bpy, bmesh, json, math, os, struct, sys, warnings
+import bpy, bmesh, json, math, os, struct, sys, tempfile, warnings
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
@@ -14,6 +14,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, 'Unity/Assets/Nexus/Resources')
 MATFILE = os.path.join(RES, 'Data/materials.json')
 PREVIEW = os.path.join(ROOT, 'Docs/previews')
+DRAFTS = os.path.join(os.environ.get('NEXUS_TMP') or os.path.join(tempfile.gettempdir(), 'nexus-drafts'), '')      # trial pictures, never part of the game
+os.makedirs(DRAFTS, exist_ok=True)
 
 # ---------------------------------------------------------------- scene and modelling helpers
 
@@ -221,6 +223,15 @@ def bake_ao(P, N, occP, rays=32, dist=1.5):
         r = np.asarray(r); acc += c*np.where(r < dist, 1-(r/dist)**.7, 0)
     return np.clip(1-acc/w.sum(), 0, 1)
 
+def _inner_shade(P, N, shade, occP, rays, dist):
+    """Corners of a wide face often end inside a kerb or a wall and see no light, which turns the whole face black.
+    Such faces are sampled again between their corners and their middle. P and N hold three corners for each triangle."""
+    t = P.reshape(-1, 3, 3); s = shade.reshape(-1, 3); a = np.linalg.norm(np.cross(t[:, 1]-t[:, 0], t[:, 2]-t[:, 0]), axis=1)/2
+    e = np.linalg.norm(t-np.roll(t, 1, 1), axis=2).max(1); q = np.flatnonzero((s.max(1) < 60/255) & (a > 2) & (2*a/np.maximum(e, 1e-9) > 1.2))
+    if len(q):
+        p = t[q]*.4+t[q].mean(1, keepdims=True)*.6; s[q] = bake_ao(p.reshape(-1, 3), N.reshape(-1, 3, 3)[q].reshape(-1, 3), occP, rays, dist).reshape(-1, 3)
+    return s.ravel()
+
 def _wear(d):
     """Convexity per vertex from the angle between vertex normals and neighbours."""
     P, V, nv = d['co'], d['V'].reshape(-1, 3), d['nv']; fn = np.cross(P[V[:, 1]]-P[V[:, 0]], P[V[:, 2]]-P[V[:, 0]]); vn = np.zeros((nv, 3))
@@ -269,7 +280,9 @@ class Model:
                     o = np.concatenate(occ[max(n['lod'], 0)])
                     if ao_rays and n['ao']:
                         key = np.round(np.concatenate([P, N], 1), 3); _, fi, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
-                        C[:, 0] = (bake_ao(P[fi], N[fi], o, ao_rays, ao_dist)*255)[inv.ravel()].astype(np.uint8)
+                        shade = bake_ao(P[fi], N[fi], o, ao_rays, ao_dist)[inv.ravel()]
+                        if not os.environ.get('NX_CORNER_SHADE'): shade = _inner_shade(P, N, shade, o, ao_rays, ao_dist)   # set it to get the files of version 0.2 back
+                        C[:, 0] = (shade*255).astype(np.uint8)
                     C[:, 1] = (_wear(d)[d['V']]*255).astype(np.uint8)
                 C[:, 3] = 255*np.clip(d['pm'][d['V']] if d['pm'] is not None else np.zeros(len(P)), 0, 1)
                 Mi = np.array(M.inverted()); Pl = P @ Mi[:3, :3].T + Mi[:3, 3]; Nl = N @ Mi[:3, :3].T
@@ -370,4 +383,4 @@ def preview(name, target=(0, 0, 1), dist=4, yaw=35, pitch=15, size=(900, 900), s
 
 if __name__ == '__main__':
     reset(); m = Model('_selftest'); m.add(box((1, 2, .5), (0, 0, .5), 'steel', .05), 'body', collider='box'); m.add(cyl(.2, 1, material='brass', axis='x', at=(0, 1, .5), bev=.02), 'axle', 'body', pivot=(0, 1, .5)); m.socket('muzzle', (0, 1.5, .5), 'axle')
-    p = m.export(ao_rays=16); os.remove(p); preview('_selftest', path='/tmp/claude-0/s/301003052704/scratchpad/self.png', target=(0, 0, .5))
+    p = m.export(ao_rays=16); os.remove(p); preview('_selftest', path=DRAFTS+'self.png', target=(0, 0, .5))

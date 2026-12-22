@@ -43,6 +43,11 @@ namespace Nexus
                 Check($"hour {hour:0.0}: night is {(dark ? "on" : "off or fading")} ({Look.Night:0.00})", dark ? Look.Night > .99f : Look.Night < .9f);
                 var sun = RenderSettings.sun;
                 Check($"hour {hour:0.0}: the light comes from above", sun && sun.transform.forward.y < -.05f && sun.intensity > 0);
+                var light = Shader.GetGlobalVector("_NxSunDir");
+                Check($"hour {hour:0.0}: the sky draws the {(dark ? "moon" : "sun")}", light.w == (dark ? 1 : 0));
+                if (!dark) continue;
+                Cam.Face(light);
+                yield return Shot("moon_"+hour.ToString("00.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', '_'));
             }
             Look.Hour = 16;
         }

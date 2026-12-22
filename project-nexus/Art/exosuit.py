@@ -17,7 +17,7 @@ import body as B
 
 PRI, SEC, DARK, METAL, GLOW, CORE = 'armor_primary', 'armor_secondary', 'armor_dark', 'armor_metal', 'armor_glow', 'armor_core'
 Q = 1.
-SHOTS = '/tmp/claude-0/s/301003052704/scratchpad/sh/' if os.path.isdir('/tmp/claude-0/s/301003052704/scratchpad') else '/tmp/'
+SHOTS = nx.DRAFTS
 
 CACHE = SHOTS.rstrip('/')+'_fields/'
 
@@ -837,12 +837,14 @@ VIEWS = [('a', (0, 0, .90), 4.6, 28, 4, (620, 1000), 62, 1), ('b', (0, .0, 1.42)
 def show(s, tag, views=VIEWS):
     os.makedirs(SHOTS, exist_ok=True)
     for t, at, dist, yaw, pitch, size, lens, wing in views:
-        if os.fork():                                                  # one copy of the process per picture
+        fork = getattr(os, 'fork', None)                               # Windows has none: the pictures come one after the other
+        if fork and fork():                                            # one copy of the process per picture
             continue
         hide = ('col_', 'chest__weapon', 'fore_r__weapon', 'fore_l__weapon')+(() if wing else ('chest__wing',))
         nx.preview('', target=at, dist=dist, yaw=yaw, pitch=pitch, size=size, lens=lens, samples=16, hide=hide, path=f'{SHOTS}{tag}_{t}.png')
-        os._exit(0)
-    for _ in views:
+        if fork:
+            os._exit(0)
+    for _ in views if hasattr(os, 'fork') else ():
         os.wait()
 
 

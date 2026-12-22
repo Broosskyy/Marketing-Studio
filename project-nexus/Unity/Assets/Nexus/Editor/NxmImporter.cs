@@ -11,7 +11,7 @@ using UnityEngine.Rendering;
 namespace Nexus.EditorTools
 {
     /// <summary>Imports the models written by Art/nx.py: a prefab with one child per node, LOD group, colliders and material slot names.</summary>
-    [ScriptedImporter(4, "nxm")]
+    [ScriptedImporter(5, "nxm")]
     public class NxmImporter : ScriptedImporter
     {
         [Serializable] class Node { public string name; public int parent; public float[] p, r; public int mesh = -1, lod = -1; public string collider; }
@@ -39,7 +39,7 @@ namespace Nexus.EditorTools
             for (int i = 0; i < nodes.Length; i++)
             {
                 var n = head.nodes[i]; var go = new GameObject(n.name); nodes[i] = go.transform; go.transform.SetParent(n.parent < 0 ? root.transform : nodes[n.parent], false); go.transform.localPosition = V(n.p); go.transform.localRotation = new Quaternion(n.r[0], n.r[1], n.r[2], n.r[3]);
-                if (n.mesh < 0) continue; var info = head.meshes[n.mesh]; bool hidden = n.name.StartsWith("col_"); var mesh = Read(file, start, info); mesh.name = n.name;
+                if (n.mesh < 0) continue; var info = head.meshes[n.mesh]; bool hidden = n.name.StartsWith("col_"); var mesh = Read(file, start, info, hidden || info.skinned ? Vector3.zero : Quaternion.Inverse(go.transform.rotation)*Vector3.up); mesh.name = n.name;
                 if (n.collider == "box") { var c = go.AddComponent<BoxCollider>(); c.center = mesh.bounds.center; c.size = mesh.bounds.size; }
                 else if (n.collider == "mesh" || n.collider == "convex" || hidden) { var c = go.AddComponent<MeshCollider>(); c.convex = n.collider == "convex"; c.sharedMesh = mesh; }
                 ctx.AddObjectToAsset("mesh_"+i, mesh); if (hidden) continue;
@@ -68,7 +68,7 @@ namespace Nexus.EditorTools
         static Vector3 V(float[] p) => new Vector3(p[0], p[1], p[2]);
         static void Readable(Mesh m, bool on) { var so = new SerializedObject(m); var p = so.FindProperty("m_IsReadable"); if (p != null) { p.boolValue = on; so.ApplyModifiedPropertiesWithoutUndo(); } }
 
-        static Mesh Read(byte[] file, int start, MeshInfo info)
+        static Mesh Read(byte[] file, int start, MeshInfo info, Vector3 up)
         {
             int n = info.verts, at = start+info.offset; float[] F(int count) { var a = new float[count]; Buffer.BlockCopy(file, at, a, 0, count*4); at += count*4; return a; }
             var p = F(n*3); var nr = F(n*3); var uv = F(n*2); var pos = new Vector3[n]; var nrm = new Vector3[n]; var tex = new Vector2[n]; var col = new Color32[n];
@@ -83,7 +83,7 @@ namespace Nexus.EditorTools
                     w[i] = new BoneWeight { boneIndex0 = k[0].b, boneIndex1 = k[1].b, boneIndex2 = k[2].b, boneIndex3 = k[3].b, weight0 = k[0].w/sum, weight1 = k[1].w/sum, weight2 = k[2].w/sum, weight3 = k[3].w/sum };
                 }
             }
-            var idx = new int[info.indices]; Buffer.BlockCopy(file, at, idx, 0, idx.Length*4);
+            var idx = new int[info.indices]; Buffer.BlockCopy(file, at, idx, 0, idx.Length*4); if (up != Vector3.zero) Shade.Floors(pos, nrm, col, idx, up);
             var m = new Mesh { indexFormat = n > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16, vertices = pos, normals = nrm, uv = tex, colors32 = col, subMeshCount = info.subs.Length }; if (w != null) m.boneWeights = w;
             for (int s = 0; s < info.subs.Length; s++) { var part = new int[info.subs[s].count]; Array.Copy(idx, info.subs[s].first, part, 0, part.Length); m.SetTriangles(part, s, false); }
             m.RecalculateBounds(); m.RecalculateTangents(); if (info.shapes == null || info.shapes.Length == 0) { m.Optimize(); return m; }
@@ -91,6 +91,32 @@ namespace Nexus.EditorTools
             m.OptimizeIndexBuffers();
             foreach (var s in info.shapes) { at = start+s.offset; var hit = new int[s.count]; Buffer.BlockCopy(file, at, hit, 0, s.count*4); at += s.count*4; var a = F(s.count*3); var b = F(s.count*3); var dp = new Vector3[n]; var dn = new Vector3[n]; for (int i = 0; i < s.count; i++) { dp[hit[i]] = new Vector3(a[i*3], a[i*3+1], a[i*3+2]); dn[hit[i]] = new Vector3(b[i*3], b[i*3+1], b[i*3+2]); } m.AddBlendShapeFrame(s.name, 100, dp, dn, null); }
             return m;
+        }
+    }
+
+    /// <summary>
+    /// The shade in the red vertex colour is baked at the corners only. A wide floor whose corners all end inside a kerb or a wall
+    /// gets no light at any corner and turns black from edge to edge. Such floors take the shade of an open floor instead.
+    /// Art/nx.py does the same for new exports; this covers the files that were written before.
+    /// </summary>
+    public static class Shade
+    {
+        public const byte Dark = 60, Open = 214;
+        public const float Area = 2, Width = 1.2f;
+        /// <summary>Returns the number of repaired triangles.</summary>
+        public static int Floors(Vector3[] pos, Vector3[] nrm, Color32[] col, int[] idx, Vector3 up)
+        {
+            var hit = new HashSet<int>(); int n = 0;
+            for (int i = 0; i+2 < idx.Length; i += 3)
+            {
+                int a = idx[i], b = idx[i+1], c = idx[i+2];
+                if (col[a].r >= Dark || col[b].r >= Dark || col[c].r >= Dark || Vector3.Dot(nrm[a], up) < .7f || Vector3.Dot(nrm[b], up) < .7f || Vector3.Dot(nrm[c], up) < .7f) continue;
+                float area = Vector3.Cross(pos[b]-pos[a], pos[c]-pos[a]).magnitude/2, edge = Mathf.Max((pos[b]-pos[a]).magnitude, (pos[c]-pos[b]).magnitude, (pos[a]-pos[c]).magnitude);
+                if (area < Area || 2*area/edge < Width) continue;
+                hit.Add(a); hit.Add(b); hit.Add(c); n++;
+            }
+            foreach (int i in hit) col[i].r = Open;
+            return n;
         }
     }
 

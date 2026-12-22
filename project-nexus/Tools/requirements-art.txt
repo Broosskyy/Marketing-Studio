@@ -1,0 +1,11 @@
+# Packages of the asset generators (Art, Audio, Tools/rebuild.py). Python 3.13, 64 bit.
+# These exact versions rebuilt the shipped files, see Docs/PRODUCTION_PIPELINE.md.
+# bpy is Blender as a Python module. Its version decides the Python version: 5.1 and newer need 3.13.
+bpy==5.3.1
+numpy==2.5.5
+scipy==1.18.1
+pillow==13.0.0
+shapely==2.2.0
+scikit-image==0.26.0
+fast-simplification==0.2.0
+embreex==4.4.0.post1

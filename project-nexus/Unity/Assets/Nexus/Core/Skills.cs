@@ -18,7 +18,6 @@ namespace Nexus
     /// <summary>The skill tree as data: prerequisites, costs and texts.</summary>
     public static class Skills
     {
-        // The inventory screen shows the first nine entries as three columns of three. Keep them in front and in this order.
         public static readonly List<SkillDef> All = new List<SkillDef>
         {
             new SkillDef { Id = "air_dash", Name = "Second Wind", Text = "Dash twice before touching the ground.", Path = SkillPath.Sky, Icon = "dash" },
@@ -55,6 +54,16 @@ namespace Nexus
 
         public static SkillDef Get(string id) => All.Find(s => s.Id == id);
         public static IEnumerable<SkillDef> Of(SkillPath path) => All.Where(s => s.Path == path);
+        /// <summary>Pages of the skill screen: the three courier branches side by side, then one page for each path of powers.</summary>
+        public static readonly string[] Pages = { "Courier", "Technology", "Inner Energy", "Mystic" };
+        /// <summary>Place of a node on the skill screen. A node stands below the one it needs.</summary>
+        public static (int page, int column, int row) Cell(SkillDef s)
+        {
+            if (s.Path <= SkillPath.Resolve) return (0, (int)s.Path, s.Tier);
+            var root = s;
+            while (root.Needs != null) root = Get(root.Needs);
+            return ((int)s.Path-(int)SkillPath.Resolve, Of(s.Path).Where(x => x.Needs == null).ToList().IndexOf(root), s.Tier);
+        }
         public static string Title(SkillPath p) => p == SkillPath.Inner ? "Inner Energy" : p.ToString();
 
         /// <summary>Learned, open to learn, too expensive, or locked behind another node.</summary>

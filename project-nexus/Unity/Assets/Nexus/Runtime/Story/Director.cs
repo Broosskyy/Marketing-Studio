@@ -280,6 +280,7 @@ namespace Nexus
             Hud.Help("");
             Game.Status = null;
             yield return null;
+            bool fold = FoldOpen;
             var r = C.Finish(run, Level, Time.time-started);
             scene.Done();
             yield return new WaitForSeconds(.4f);
@@ -291,6 +292,7 @@ namespace Nexus
             Game.Music();
             Sfx.Ui("stinger_victory", .8f);
             Hud.Summary(Loc.T(m.Title).ToUpper(), Rows(m, r), scene.Closing());
+            if (FoldOpen && !fold) Hud.Note(Loc.T("New difficulty: Fold. Choose it in the settings."));
             ending = false;
             Changed?.Invoke();
         }

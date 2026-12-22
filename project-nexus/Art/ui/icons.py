@@ -136,4 +136,4 @@ def _(p): p.disc(50, 50, 40); p.disc(36, 42, 6, 0); p.disc(64, 42, 6, 0); p.ring
 atlas = Image.new('RGBA', (S*N, S*N), (255, 255, 255, 0))
 for i, c in enumerate(cells): im = Image.new('RGBA', (S, S), (255, 255, 255, 0)); im.putalpha(c); atlas.paste(im, (i % N*S, i//N*S))
 atlas.save(os.path.join(OUT, 'icons.png')); open(os.path.join(OUT, 'icons.txt'), 'w').write('\n'.join(names)); assert len(names) <= N*N; print(len(names))
-bg = Image.new('RGBA', atlas.size, (22, 28, 36, 255)); bg.alpha_composite(atlas); bg.convert('RGB').resize((768, 768)).save('/tmp/claude-0/s/301003052704/scratchpad/icons.png')
+bg = Image.new('RGBA', atlas.size, (22, 28, 36, 255)); bg.alpha_composite(atlas); bg.convert('RGB').resize((768, 768)).save(os.path.join(os.environ.get('NEXUS_TMP') or __import__('tempfile').gettempdir(), 'icons.png'))
