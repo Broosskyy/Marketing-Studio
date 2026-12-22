@@ -1,7 +1,6 @@
 #ifndef NEXUS_INCLUDED
 #define NEXUS_INCLUDED
-#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "NexusCommon.hlsl"
 
 // Shared by every Nexus material, identical in all passes so the SRP Batcher can group draws.
 CBUFFER_START(UnityPerMaterial)
@@ -14,53 +13,6 @@ CBUFFER_END
 TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
 TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
 TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
-
-// Scene wide values written by WorldLook and AnomalyField.
-float4 _NxFogColor, _NxFogSun, _NxFogParams;   // params: density, height falloff, base height, sun power
-float4 _NxAnomaly;                              // xyz centre, w radius
-float4 _NxAnomalyParams;                        // x strength, y cell size, z time
-float4 _NxWeather;                              // x wetness, y wind, z night 0..1, w snow
-float4 _NxSunDir;
-float4 _NxPlayer;
-
-float NxHash(float2 p) { p = frac(p*float2(123.34, 456.21)); p += dot(p, p+45.32); return frac(p.x*p.y); }
-float NxHash3(float3 p) { p = frac(p*.1031); p += dot(p, p.zyx+31.32); return frac((p.x+p.y)*p.z); }
-float NxNoise(float3 x)
-{
-    float3 i = floor(x), f = frac(x); f = f*f*(3-2*f);
-    return lerp(lerp(lerp(NxHash3(i), NxHash3(i+float3(1,0,0)), f.x), lerp(NxHash3(i+float3(0,1,0)), NxHash3(i+float3(1,1,0)), f.x), f.y),
-                lerp(lerp(NxHash3(i+float3(0,0,1)), NxHash3(i+float3(1,0,1)), f.x), lerp(NxHash3(i+float3(0,1,1)), NxHash3(i+float3(1,1,1)), f.x), f.y), f.z);
-}
-float NxFbm(float3 p) { return NxNoise(p)*.5+NxNoise(p*2.03+7.1)*.27+NxNoise(p*4.1+3.7)*.15+NxNoise(p*8.3)*.08; }
-
-float3 NxFog(float3 color, float3 positionWS)
-{
-    float3 v = positionWS-_WorldSpaceCameraPos; float d = length(v); float3 dir = v/max(d, 1e-3);
-    float k = max(_NxFogParams.y, 1e-5), dy = v.y*k;
-    float h = exp(-max(_WorldSpaceCameraPos.y-_NxFogParams.z, -40)*k)*(abs(dy) > 1e-3 ? (1-exp(-dy))/dy : 1);
-    float amount = 1-exp(-_NxFogParams.x*d*h); float sun = pow(saturate(dot(dir, _NxSunDir.xyz)), _NxFogParams.w);
-    return lerp(color, _NxFogColor.rgb+_NxFogSun.rgb*sun, saturate(amount));
-}
-
-// The invading game reality: within the field, surfaces snap to cells and burn in palette colours.
-static const float3 NxPalette[6] = { float3(1,.03,.25), float3(.02,.69,.87), float3(.39,.87,.04), float3(1,.69,.01), float3(1,.19,.01), float3(.07,.02,.26) };
-float NxAnomalyMask(float3 p)
-{
-    if (_NxAnomaly.w <= .01) return 0;
-    float c = max(_NxAnomalyParams.y, .05); float3 cell = (floor(p/c)+.5)*c;
-    float edge = _NxAnomaly.w-length(cell-_NxAnomaly.xyz)+(NxHash3(floor(p/c)+17)-.5)*7;
-    return step(0, edge)*_NxAnomalyParams.x;
-}
-void NxApplyAnomaly(float3 p, float3 n, inout float3 albedo, inout float metallic, inout float smoothness, inout float3 emission)
-{
-    float m = NxAnomalyMask(p); if (m <= 0) return;
-    float c = _NxAnomalyParams.y; float3 q = p/c, id = floor(q+n*.01); float r = NxHash3(id+floor(_Time.y*.35+NxHash3(id)*9)*.13);
-    float lum = dot(albedo, float3(.3,.6,.1)); int k = (int)(r*23); float3 pal = k < 6 ? NxPalette[k] : lerp(NxPalette[5]*.5, NxPalette[5]*1.6, floor(lum*4)/4);
-    float3 f = abs(frac(q)-.5)*2; f = lerp(f, 0, step(.5, abs(n))); float grid = step(.88, max(f.x, max(f.y, f.z)));
-    float front = saturate(1-(_NxAnomaly.w-length(p-_NxAnomaly.xyz))/5);
-    albedo = lerp(albedo, pal*(1-grid*.85), m); metallic = lerp(metallic, 0, m); smoothness = lerp(smoothness, .55, m);
-    emission = lerp(emission, pal*(k < 6 ? .55 : .04)*(1-grid)+NxPalette[1]*front*front*3*(1-grid), m);
-}
 
 struct NxAttributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
 struct NxVaryings
@@ -135,15 +87,10 @@ NxSurface NxEvaluate(NxVaryings i, float3 viewWS)
     #endif
     return s;
 }
-InputData NxInput(NxVaryings i, float3 normalWS, float3 viewWS)
-{
-    InputData d = (InputData)0; d.positionWS = i.positionWS; d.positionCS = i.positionCS; d.normalWS = normalWS; d.viewDirectionWS = viewWS; d.shadowCoord = TransformWorldToShadowCoord(i.positionWS);
-    d.bakedGI = SampleSH(normalWS); d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS); d.shadowMask = half4(1, 1, 1, 1); return d;
-}
 half4 NxLight(NxVaryings i, NxSurface s, float3 viewWS)
 {
     SurfaceData d = (SurfaceData)0; d.albedo = s.albedo; d.metallic = s.metallic; d.smoothness = s.smoothness; d.normalTS = half3(0, 0, 1); d.emission = s.emission; d.occlusion = s.occlusion; d.alpha = s.alpha; d.clearCoatMask = s.coat; d.clearCoatSmoothness = .93;
-    return UniversalFragmentPBR(NxInput(i, s.normalWS, viewWS), d);
+    return NxPBR(NxInputData(i.positionWS, i.positionCS, s.normalWS, viewWS), d);
 }
 half4 NxForward(NxVaryings i) : SV_Target
 {
@@ -151,16 +98,6 @@ half4 NxForward(NxVaryings i) : SV_Target
     half4 c = NxLight(i, s, v); c.rgb = NxFog(c.rgb, i.positionWS); return c;
 }
 
-float3 _LightDirection, _LightPosition;
-float4 NxShadowClip(float3 p, float3 n)
-{
-    #if _CASTING_PUNCTUAL_LIGHT_SHADOW
-    float3 l = normalize(_LightPosition-p);
-    #else
-    float3 l = _LightDirection;
-    #endif
-    return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(p, n, l)));
-}
 NxVaryings NxShadowVertex(NxAttributes i) { NxVaryings o = NxVertex(i); o.positionCS = NxShadowClip(o.positionWS, o.normalWS); return o; }
 void NxAlphaClip(NxVaryings i)
 {
@@ -170,5 +107,13 @@ void NxAlphaClip(NxVaryings i)
     #endif
 }
 half4 NxDepthFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NxAlphaClip(i); return i.positionCS.z; }
+float4 NxMotionFragment(NxMotionVaryings i) : SV_Target
+{
+    UNITY_SETUP_INSTANCE_ID(i); float e; NxClipReveal(i.positionOS, e);
+    #ifdef NX_CUTOUT
+    clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv*_Surface.w).a-_Detail.w);
+    #endif
+    return NxMotionOutput(i);
+}
 half4 NxDepthNormalsFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NxAlphaClip(i); return half4(NormalizeNormalPerPixel(i.normalWS), 0); }
 #endif

@@ -1,0 +1,141 @@
+#ifndef NEXUS_COMMON_INCLUDED
+#define NEXUS_COMMON_INCLUDED
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MotionVectorsCommon.hlsl"
+
+// Shared by all Nexus shaders: scene values, noise, fog, the anomaly, sun with cloud and contact shadow, state effects.
+// No material properties here, so every shader can own its UnityPerMaterial buffer.
+
+// Scene wide values written by Look, Anomaly and World.
+float4 _NxFogColor, _NxFogSun, _NxFogParams;   // params: density, height falloff, base height, sun power
+float4 _NxAnomaly;                              // xyz centre, w radius
+float4 _NxAnomalyParams;                        // x strength, y cell size, z time
+float4 _NxWeather;                              // x wetness, y wind, z night 0..1, w snow
+float4 _NxSunDir;
+float4 _NxPlayer;
+float4 _NxCloudShadow;                          // xy offset, z 1/size, w strength (0 = off)
+float4 _NxContact;                              // x strength (0 = off), y length in metres, z steps
+float4 _NxDither;                               // x width of dithered edges, y frame offset
+TEXTURE2D(_NxNoiseTex); SAMPLER(sampler_NxNoiseTex);   // tiling: R billow, G fine billow, B streaks, A white noise
+
+float NxHash(float2 p) { p = frac(p*float2(123.34, 456.21)); p += dot(p, p+45.32); return frac(p.x*p.y); }
+float NxHash3(float3 p) { p = frac(p*.1031); p += dot(p, p.zyx+31.32); return frac((p.x+p.y)*p.z); }
+float NxNoise(float3 x)
+{
+    float3 i = floor(x), f = frac(x); f = f*f*(3-2*f);
+    return lerp(lerp(lerp(NxHash3(i), NxHash3(i+float3(1,0,0)), f.x), lerp(NxHash3(i+float3(0,1,0)), NxHash3(i+float3(1,1,0)), f.x), f.y),
+                lerp(lerp(NxHash3(i+float3(0,0,1)), NxHash3(i+float3(1,0,1)), f.x), lerp(NxHash3(i+float3(0,1,1)), NxHash3(i+float3(1,1,1)), f.x), f.y), f.z);
+}
+float NxFbm(float3 p) { return NxNoise(p)*.5+NxNoise(p*2.03+7.1)*.27+NxNoise(p*4.1+3.7)*.15+NxNoise(p*8.3)*.08; }
+
+float3 NxFog(float3 color, float3 positionWS)
+{
+    float3 v = positionWS-_WorldSpaceCameraPos; float d = length(v); float3 dir = v/max(d, 1e-3);
+    float k = max(_NxFogParams.y, 1e-5), dy = v.y*k;
+    float h = exp(-max(_WorldSpaceCameraPos.y-_NxFogParams.z, -40)*k)*(abs(dy) > 1e-3 ? (1-exp(-dy))/dy : 1);
+    float amount = 1-exp(-_NxFogParams.x*d*h); float sun = pow(saturate(dot(dir, _NxSunDir.xyz)), _NxFogParams.w);
+    return lerp(color, _NxFogColor.rgb+_NxFogSun.rgb*sun, saturate(amount));
+}
+
+// The invading game reality: within the field, surfaces snap to cells and burn in palette colours.
+static const float3 NxPalette[6] = { float3(1,.03,.25), float3(.02,.69,.87), float3(.39,.87,.04), float3(1,.69,.01), float3(1,.19,.01), float3(.07,.02,.26) };
+float NxAnomalyMask(float3 p)
+{
+    if (_NxAnomaly.w <= .01) return 0;
+    float c = max(_NxAnomalyParams.y, .05); float3 cell = (floor(p/c)+.5)*c;
+    float edge = _NxAnomaly.w-length(cell-_NxAnomaly.xyz)+(NxHash3(floor(p/c)+17)-.5)*7;
+    return step(0, edge)*_NxAnomalyParams.x;
+}
+void NxApplyAnomaly(float3 p, float3 n, inout float3 albedo, inout float metallic, inout float smoothness, inout float3 emission)
+{
+    float m = NxAnomalyMask(p); if (m <= 0) return;
+    float c = _NxAnomalyParams.y; float3 q = p/c, id = floor(q+n*.01); float r = NxHash3(id+floor(_Time.y*.35+NxHash3(id)*9)*.13);
+    float lum = dot(albedo, float3(.3,.6,.1)); int k = (int)(r*23); float3 pal = k < 6 ? NxPalette[k] : lerp(NxPalette[5]*.5, NxPalette[5]*1.6, floor(lum*4)/4);
+    float3 f = abs(frac(q)-.5)*2; f = lerp(f, 0, step(.5, abs(n))); float grid = step(.88, max(f.x, max(f.y, f.z)));
+    float front = saturate(1-(_NxAnomaly.w-length(p-_NxAnomaly.xyz))/5);
+    albedo = lerp(albedo, pal*(1-grid*.85), m); metallic = lerp(metallic, 0, m); smoothness = lerp(smoothness, .55, m);
+    emission = lerp(emission, pal*(k < 6 ? .55 : .04)*(1-grid)+NxPalette[1]*front*front*3*(1-grid), m);
+}
+
+
+float NxIgn(float2 pixel) { return frac(52.9829189*frac(dot(pixel+_NxDither.y, float2(.06711056, .00583715)))); }
+
+// Shadow of the cloud layer the sky draws. Same plane, same texture, same threshold.
+float NxCloudShade(float3 p)
+{
+    if (_NxCloudShadow.w <= .001) return 1;
+    float2 uv = (p.xz+_NxSunDir.xz/max(_NxSunDir.y, .15)*max(900-p.y, 0))*_NxCloudShadow.z+_NxCloudShadow.xy;
+    float4 n = SAMPLE_TEXTURE2D_LOD(_NxNoiseTex, sampler_NxNoiseTex, uv, 1);
+    return 1-_NxCloudShadow.w*smoothstep(.42, .68, n.r*.7+n.g*.3);
+}
+
+// Short ray toward the sun through the depth texture. Only active when a depth prepass exists (see Look.Refresh).
+float NxContactShade(float3 p, float3 l, float2 pixel)
+{
+    int steps = (int)_NxContact.z; if (_NxContact.x <= .001 || steps < 1) return 1;
+    float2 dim = _CameraDepthTexture_TexelSize.zw; float start = NxIgn(pixel); float dist = distance(p, _WorldSpaceCameraPos); if (dist > 45) return 1;
+    float len = _NxContact.y*(1+dist*.05), hit = 0;
+    [loop] for (int k = 0; k < min(steps, 16); k++)
+    {
+        float3 q = p+l*len*((k+start)/steps+.02); float4 c = TransformWorldToHClip(q); float2 uv = c.xy/c.w*.5+.5;
+        #if UNITY_UV_STARTS_AT_TOP
+        uv.y = 1-uv.y;
+        #endif
+        if (any(uv < 0) || any(uv > 1)) break;
+        float scene = LinearEyeDepth(LOAD_TEXTURE2D_LOD(_CameraDepthTexture, uint2(uv*dim), 0).r, _ZBufferParams), d = c.w-scene;
+        if (d > .012+dist*.002 && d < .28) { hit = 1; break; }
+    }
+    return 1-hit*_NxContact.x*saturate((45-dist)/15);
+}
+
+Light NxSun(InputData d, half4 shadowMask, AmbientOcclusionFactor ao)
+{
+    Light sun = GetMainLight(d, shadowMask, ao); float s = NxCloudShade(d.positionWS); if (sun.shadowAttenuation > .01) s *= NxContactShade(d.positionWS, sun.direction, d.positionCS.xy);
+    sun.shadowAttenuation *= s; return sun;
+}
+
+InputData NxInputData(float3 positionWS, float4 positionCS, float3 normalWS, float3 viewWS)
+{
+    InputData d = (InputData)0; d.positionWS = positionWS; d.positionCS = positionCS; d.normalWS = normalWS; d.viewDirectionWS = viewWS; d.shadowCoord = TransformWorldToShadowCoord(positionWS);
+    d.bakedGI = SampleSH(normalWS); d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(positionCS); d.shadowMask = half4(1, 1, 1, 1); return d;
+}
+
+// UniversalFragmentPBR of URP 17 with NxSun instead of the plain main light. Light layers, decals and lightmaps are not used in this game.
+half4 NxPBR(InputData inputData, SurfaceData surface)
+{
+    BRDFData brdf; InitializeBRDFData(surface, brdf); BRDFData coat = CreateClearCoatBRDFData(surface, brdf); half4 shadowMask = half4(1, 1, 1, 1); AmbientOcclusionFactor ao = CreateAmbientOcclusionFactor(inputData, surface);
+    Light sun = NxSun(inputData, shadowMask, ao); half3 col = GlobalIllumination(brdf, coat, surface.clearCoatMask, inputData.bakedGI, ao.indirectAmbientOcclusion, inputData.positionWS, inputData.normalWS, inputData.viewDirectionWS, inputData.normalizedScreenSpaceUV);
+    col += LightingPhysicallyBased(brdf, coat, sun, inputData.normalWS, inputData.viewDirectionWS, surface.clearCoatMask, false);
+    #if defined(_ADDITIONAL_LIGHTS)
+    uint count = GetAdditionalLightsCount();
+    LIGHT_LOOP_BEGIN(count)
+        Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao); col += LightingPhysicallyBased(brdf, coat, light, inputData.normalWS, inputData.viewDirectionWS, surface.clearCoatMask, false);
+    LIGHT_LOOP_END
+    #endif
+    return half4(col+surface.emission, surface.alpha);
+}
+
+// Motion vectors for everything that moves, needed by TAA, STP and motion blur.
+struct NxMotionAttributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float3 positionOld : TEXCOORD4; UNITY_VERTEX_INPUT_INSTANCE_ID };
+struct NxMotionVaryings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 positionOS : TEXCOORD1; float4 now : TEXCOORD2; float4 before : TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID UNITY_VERTEX_OUTPUT_STEREO };
+NxMotionVaryings NxMotionVertex(NxMotionAttributes i)
+{
+    NxMotionVaryings o = (NxMotionVaryings)0; UNITY_SETUP_INSTANCE_ID(i); UNITY_TRANSFER_INSTANCE_ID(i, o); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o); float4 p = float4(i.positionOS.xyz, 1);
+    o.positionCS = TransformObjectToHClip(p.xyz); o.now = mul(_NonJitteredViewProjMatrix, mul(UNITY_MATRIX_M, p)); float4 q = unity_MotionVectorsParams.x == 1 ? float4(i.positionOld, 1) : p; o.before = mul(_PrevViewProjMatrix, mul(UNITY_PREV_MATRIX_M, q));
+    o.uv = i.uv; o.positionOS = p.xyz; return o;
+}
+float4 NxMotionOutput(NxMotionVaryings i) { return float4(CalcNdcMotionVectorFromCsPositions(i.now, i.before), 0, 0); }
+
+float3 _LightDirection, _LightPosition;
+float4 NxShadowClip(float3 p, float3 n)
+{
+    #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+    float3 l = normalize(_LightPosition-p);
+    #else
+    float3 l = _LightDirection;
+    #endif
+    return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(p, n, l)));
+}
+#endif
