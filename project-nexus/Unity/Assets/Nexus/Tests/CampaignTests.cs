@@ -307,19 +307,23 @@ namespace Nexus.Tests
             {
                 var rng = new Random(seed);
                 var f = new BlockField();
-                int rows = 0;
+                int rows = 0, keep = -1, last = 0;
                 for (int i = 0; i < 160; i++)
                 {
-                    if (f.Choose(rng, 1, 12, out var s, out var at)) f.Drop(s, at.X, at.Z, 0);
+                    Assert.Less(i-last, 40, "the street never gets stuck, seed "+seed);
+                    if (i-last > 12 && BlockHelp.Gap(f, (x, z) => false) is Cell gap) f.Drop(BlockField.Shapes[0], gap.X, gap.Z, 0);
+                    else if (f.Cubes.Count < 46 && f.Choose(rng, 1, 12, out var s, out var at)) f.Drop(s, at.X, at.Z, 0);
                     for (int k = 0; k < 2; k++)
                     {
-                        var m = BlockHelp.Move(f);
-                        if (m.cube != null) f.Shove(m.cube, m.dx, m.dz, 1);
+                        var m = BlockHelp.Move(f, keep);
+                        keep = m.Row;
+                        if (m.Cube != null) Assert.AreEqual(1, f.Shove(m.Cube, m.Dx, m.Dz, 1), "the advice is possible");
                     }
                     foreach (int z in f.Full())
                     {
                         f.Clear(z);
                         rows++;
+                        last = i;
                     }
                 }
                 Assert.Greater(rows, 8, "seed "+seed);

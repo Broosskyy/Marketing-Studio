@@ -21,6 +21,8 @@ namespace Nexus
         int rows, waves;
         bool running;
         Cube hinted;
+        /// <summary>The shove the arrow points at.</summary>
+        public Advice Hint { get; private set; }
         Transform arrow;
         NxModel helper;
         float clearing;
@@ -93,7 +95,7 @@ namespace Nexus
             {
                 Vector3 p = Places.Free(origin+new Vector3((1.5f+i*1.2f)*Size, 0, Field.Length*Size+1.4f), 3);
                 var a = Person(who[i], p, 180);
-                a.gameObject.AddComponent<Walker>().Begin(this, a, i, 3+(i-Run.Count("safe"))*7);
+                a.gameObject.AddComponent<Walker>().Begin(this, a, i, 3+(i-Run.Count("safe"))*13);
                 walkers.Add(a.GetComponent<Walker>());
                 Sign("civ"+i, Cast.Name(who[i]), "hand", p, new Color(.6f, .95f, .6f), a.transform);
             }
@@ -212,7 +214,16 @@ namespace Nexus
         void Rain(float dt)
         {
             next -= dt;
-            if (next > 0 || Field.Cubes.Count > 46) return;
+            if (next > 0) return;
+            if (stuck > 24 && BlockHelp.Gap(Field, Threatened) is Cell gap)
+            {
+                // Nothing has moved for a while: a single stamp falls where it is missing.
+                stuck -= 6;
+                next = 4;
+                falling.Add(Falling.Make(this, Stage, BlockField.Shapes[0], gap, rng.Next(tints.Length), 1.9f));
+                return;
+            }
+            if (Field.Cubes.Count > 46) return;
             float pace = Level.BlockPace*(C.Chose("ch4.engine", "stop") ? .8f : 1.1f);
             next = (At("first") ? 4.2f : 3.1f)/pace;
             int from = At("escort") ? 2 : 1;
@@ -254,7 +265,6 @@ namespace Nexus
             int dx = Mathf.Abs(dir.x) > Mathf.Abs(dir.z) ? (dir.x > 0 ? 1 : -1) : 0, dz = dx == 0 ? (dir.z > 0 ? 1 : -1) : 0;
             int n = Field.Shove(c, dx, dz, steps);
             if (n == 0) return false;
-            stuck = 0;
             Settle();
             foreach (var w in walkers) if (w) w.Free();
             Check();
@@ -375,9 +385,9 @@ namespace Nexus
         void Suggest(float dt)
         {
             stuck += dt;
-            var m = BlockHelp.Move(Field);
-            hinted = m.cube;
-            bool on = stuck > 9 && m.cube != null;
+            Hint = BlockHelp.Move(Field, Hint.Row);
+            hinted = Hint.Cube;
+            bool on = stuck > 9 && hinted != null;
             if (!arrow)
             {
                 arrow = Kit.Child(Stage, "hint");
@@ -387,8 +397,8 @@ namespace Nexus
             }
             if (arrow.gameObject.activeSelf != on) arrow.gameObject.SetActive(on);
             if (!on) return;
-            arrow.position = ((StreetBlock)m.cube.View).Center+Vector3.up*(1.6f+.3f*Mathf.Sin(Time.time*4));
-            arrow.rotation = Quaternion.LookRotation(new Vector3(m.dx, 0, m.dz));
+            arrow.position = ((StreetBlock)hinted.View).Center+Vector3.up*(1.6f+.3f*Mathf.Sin(Time.time*4));
+            arrow.rotation = Quaternion.LookRotation(new Vector3(Hint.Dx, 0, Hint.Dz));
         }
 
         Use push;
@@ -429,6 +439,7 @@ namespace Nexus
             helper = null;
             hinted = null;
             clearing = 0;
+            Hint = new Advice { Row = -1 };
             stuck = 0;
             formation = 6;
             Anomaly.Shrink(30);

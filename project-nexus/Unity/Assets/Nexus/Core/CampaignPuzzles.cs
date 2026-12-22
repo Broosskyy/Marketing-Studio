@@ -215,37 +215,88 @@ namespace Nexus
         }
     }
 
+    /// <summary>One useful shove: which cube, in which direction, and the row it helps.</summary>
+    public struct Advice
+    {
+        public Cube Cube;
+        public int Dx, Dz, Row;
+    }
+
     /// <summary>Finds a useful shove. The street uses it to highlight a cube after a while, the tests and the walkthrough play with it.</summary>
     public static class BlockHelp
     {
-        public static (Cube cube, int dx, int dz) Move(BlockField f)
+        /// <param name="keep">Row that was advised before. It stays the goal unless another one is much better, so that the advice does not go back and forth.</param>
+        public static Advice Move(BlockField f, int keep = -1)
         {
-            (Cube, int, int) best = (null, 0, 0);
+            var best = new Advice { Row = -1 };
             float score = float.MinValue;
             for (int z = 0; z < f.Length; z++)
             {
                 int n = f.Filled(z);
                 if (n == 0 || n == f.Width) continue;
+                float row = n*2+(z == keep ? 5 : 0);
                 for (int x = 0; x < f.Width; x++)
                 {
                     if (f.Top(x, z) > 0) continue;
-                    foreach (var d in new[] { new Cell(0, 1), new Cell(0, -1) })
-                        for (int far = 1; far < 4; far++)
-                        {
-                            int from = z-d.Z*far;
-                            if (!f.Inside(x, from)) break;
-                            int top = f.Top(x, from);
-                            if (top == 0) continue;
-                            // The upper cube of a pile drops into the gap, a lower one leaves its own row open.
-                            var c = f.At(x, top-1, from);
-                            float v = n-far-(top > 1 ? 0 : f.Filled(from)*.9f);
-                            if (v > score)
-                            {
-                                score = v;
-                                best = (c, d.X, d.Z);
-                            }
-                            break;
-                        }
+                    foreach (int d in new[] { 1, -1 })
+                    {
+                        Along(x, z, d, n, row);
+                        Across(x, z, d, row);
+                    }
+                }
+            }
+            return best;
+
+            void Take(Cube c, int dx, int dz, int z, float v)
+            {
+                if (v <= score) return;
+                score = v;
+                best = new Advice { Cube = c, Dx = dx, Dz = dz, Row = z };
+            }
+            // A cube from a neighbouring row. The upper cube of a pile costs nothing, a lower one leaves its own row open.
+            void Along(int x, int z, int d, int n, float row)
+            {
+                for (int far = 1; far < f.Length; far++)
+                {
+                    int from = z-d*far;
+                    if (!f.Inside(x, from)) return;
+                    int top = f.Top(x, from);
+                    if (top == 0) continue;
+                    int left = f.Filled(from);
+                    Take(f.At(x, top-1, from), 0, d, z, row-far-(top > 1 ? 0 : left >= n && from != keep ? left*2 : left*.4f));
+                    return;
+                }
+            }
+            // The upper cube of a pile in the same row slides over its neighbours and drops into the gap.
+            void Across(int x, int z, int d, float row)
+            {
+                for (int far = 1; far < f.Width; far++)
+                {
+                    int from = x-d*far;
+                    int top = f.Inside(from, z) ? f.Top(from, z) : 0;
+                    if (top == 0) return;
+                    if (top == 1) continue;
+                    Take(f.At(from, top-1, z), d, 0, z, row+1-far*.5f);
+                    return;
+                }
+            }
+        }
+
+        /// <summary>The gap in the fullest row, for a single cube from above when nothing has moved for a while.</summary>
+        public static Cell? Gap(BlockField f, Func<int, int, bool> taken)
+        {
+            Cell? best = null;
+            int most = 0;
+            for (int z = 0; z < f.Length; z++)
+            {
+                int n = f.Filled(z);
+                if (n <= most || n == f.Width) continue;
+                for (int x = 0; x < f.Width; x++)
+                {
+                    if (f.Top(x, z) > 0 || taken(x, z)) continue;
+                    most = n;
+                    best = new Cell(x, z);
+                    break;
                 }
             }
             return best;

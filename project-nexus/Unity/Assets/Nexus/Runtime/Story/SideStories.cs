@@ -188,12 +188,9 @@ namespace Nexus
         public override void Tick(float dt)
         {
             if (!At("run") || Conversation.Active || Door >= 3) return;
-            Vector3 v = Hero.Velocity;
-            float jolt = (v-speed).magnitude/dt;
-            speed = v;
-            Warm -= dt/75;
-            // Braking within about a second is fine, a wall is not.
-            if (jolt > 95) Warm -= Mathf.Min(.12f, jolt*.0006f);
+            // The soup follows the pot a moment later. Taking off and braking are fine, a wall is not.
+            speed = Kit.Damp(speed, Hero.Velocity, 6, dt);
+            Warm -= dt/75+Mathf.Max(0, (Hero.Velocity-speed).magnitude-14)*.03f*dt;
             if (Warm > 0) return;
             hot = false;
             Run.Fail(Loc.T("The soup is cold, or on your boots"));

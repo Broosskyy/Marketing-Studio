@@ -589,8 +589,7 @@ namespace Nexus
                 }
                 if (m.cube == null)
                 {
-                    var h = BlockHelp.Move(scene.Field);
-                    m = (h.cube, h.dx, h.dz);
+                    m = (scene.Hint.Cube, scene.Hint.Dx, scene.Hint.Dz);
                 }
                 if (m.cube == null || !(m.cube.View is StreetBlock b) || !b)
                 {
@@ -615,6 +614,7 @@ namespace Nexus
                 t += Time.time-t0;
             }
             Controls.LetGo();
+            Debug.Log($"[walk] blocks {scene.Field?.Cubes.Count} hint {scene.Hint.Cube?.X},{scene.Hint.Cube?.Y},{scene.Hint.Cube?.Z} {scene.Hint.Dx},{scene.Hint.Dz} row {scene.Hint.Row}");
         }
         static bool Free(FallingBlocks s, Cube c, int dx, int dz)
         {
