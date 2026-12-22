@@ -47,11 +47,27 @@ Was erst geplant ist, steht getrennt davon im [Masterplan](Docs/Masterplan.md).
 
 ## Was geprüft ist
 
-@@STATUS@@
+„Simulation“ meint das eigene Programm in `Tools/sim`. Es führt den echten Spielcode mit vereinfachter Physik aus und ersetzt keinen Lauf in Unity.
+
+| Bereich | Umgesetzt | Geprüft |
+|---|---|---|
+| Spielregeln, Wirtschaft, Rätsel, Netzkern | ja | 94 automatische Tests bestanden |
+| Geschichte, Akt 1 mit Nebengeschichten und zweitem Durchgang | ja | Simulation: Kapitel 1 bis 6 (93 Prüfungen), Nebengeschichten (55), Wiederholung (78) |
+| Kampf, Bewegung, Kräfte, Truppen, Postmeister | ja | Simulation: 119 Prüfungen |
+| Stadt, Innenräume, Aktivitäten, Menüs, Modi, Figuren, Effekte | ja | Simulation: 172 Prüfungen |
+| Online-Modus | fünf Modi, Konten, Handel | Simulation: 41 Prüfungen. Dazu getrennte Server- und Clientprozesse auf einem Rechner mit künstlicher Verzögerung und Paketverlust, Absturztest. Nie über ein echtes Netz |
+| Shader | ja | 680 Stufen kompiliert, Aussehen in Unity ungeprüft |
+| Geräusche und Musik | ja | nie angehört. Gesprochene Dialoge fehlen, es gibt Untertitel und Lippenbewegung |
+| Touch und Controller | ja, Touch nicht im Online-Modus | ohne Gerät ungetestet |
+| Leistung und Grafikprofile | ja | **nicht gemessen** |
+| Builds für Windows, Android, Browser | Skripte vorhanden | **noch nie gebaut** |
+| Koop-Kampagne, offene Online-Welt, Konsolen | nein | siehe Masterplan |
+
+Wie schwer und wie lang sich das Spiel für Menschen anfühlt, ist offen. In den Tests spielen Bots, teils mit unverwundbarer Figur.
 
 ## Vorher und nachher
 
-Blender-Vorschauen, keine Spielbilder: [Juno](Docs/previews/v2/figuren_v1_v2_juno.jpg), [Passanten](Docs/previews/v2/figuren_v1_v2_passanten.jpg), [HALCYON](Docs/previews/v2/anzug_v1_v2_halcyon.jpg), [BASALT](Docs/previews/v2/anzug_v1_v2_basalt.jpg), [Stadt](Docs/previews/v2/world_blender_v1_city_left_v2_city_right_aerial.jpg). V1 ist in [Docs/v1](Docs/v1/README.md) archiviert.
+Blender-Vorschauen, keine Spielbilder: [Juno](Docs/previews/v2/figuren_v1_v2_juno.jpg), [Passanten](Docs/previews/v2/figuren_v1_v2_passanten.jpg), [HALCYON](Docs/previews/v2/anzug_v1_v2_halcyon.jpg), [BASALT](Docs/previews/v2/anzug_v1_v2_basalt.jpg), [Verwandlung](Docs/previews/v2/verwandlung_v2_halcyon.jpg), [Waffen](Docs/previews/v2/waffen_v2_hersteller.jpg), [Truppen](Docs/previews/v2/figuren_v2_syndikat.jpg), [Stadt](Docs/previews/v2/world_blender_v1_city_left_v2_city_right_aerial.jpg). V1 ist in [Docs/v1](Docs/v1/README.md) archiviert.
 
 ## Aufbau
 
