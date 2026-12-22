@@ -9,7 +9,7 @@ namespace Nexus
     {
         public static readonly List<Foe> All = new List<Foe>(); [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { All.Clear(); attackers = 0; Alerted = null; Noise = null; }
         public string Name; public float Health, Max = 100, Weight = 1, Pace = 5, Size = .6f, Height = 1, Sense = 60; public int Tier = 1; public bool Pixel = true, Flier; public NxModel M; protected Vector3 V; protected float flash, stagger, think, age, stun, yaw; protected bool grounded, dead; protected ITarget aim; public Vector3 Home; public float Leash = 70; public event Action<Foe> Died; protected AudioSource voice; static int attackers; bool token; float tokenT; Vector3 avoid; float avoidT;
-        public int Side => 1; public bool Alive => this && !dead; public virtual Vector3 Center => transform.position+Vector3.up*Height*.5f; public float Radius => Size; public int Surface => Pixel ? 1 : 2; public float Ratio => Mathf.Clamp01(Health/Max); public float LastHit = -99;
+        public virtual int Side => 1; public bool Alive => this && !dead; public virtual Vector3 Center => transform.position+Vector3.up*Height*.5f; public float Radius => Size; public int Surface => Pixel ? 1 : 2; public float Ratio => Mathf.Clamp01(Health/Max); public float LastHit = -99;
 
         public static T Spawn<T>(Vector3 p, float yaw = 0) where T : Foe
         {
@@ -60,7 +60,7 @@ namespace Nexus
         protected virtual void Staggered() { }
         protected virtual void Fall(Hit h)
         {
-            if (dead) return; dead = true; Release(); if (voice) Destroy(voice.gameObject); Game.Kill(this, h); Died?.Invoke(this); EliteEnd(); if (Pixel) { Fx.Explode(Center, Height*1.3f, Boom.Pixel, false); Fx.Emit(Puff.Pixel, Center, h.Dir+Vector3.up*.4f, .7f, 26, 9, .24f, 1.6f, Color.white, Size); Sfx.Play("px_death", Center); } else { Fx.Explode(Center, Height*.9f, Boom.Fire); }
+            if (dead) return; dead = true; Release(); if (voice) Destroy(voice.gameObject); Game.Kill(this, h); Died?.Invoke(this); EliteEnd(); if (Collapse(h)) { Drops(); Destroy(gameObject); return; } if (Pixel) { Fx.Explode(Center, Height*1.3f, Boom.Pixel, false); Fx.Emit(Puff.Pixel, Center, h.Dir+Vector3.up*.4f, .7f, 26, 9, .24f, 1.6f, Color.white, Size); Sfx.Play("px_death", Center); } else { Fx.Explode(Center, Height*.9f, Boom.Fire); }
             int n = 0; foreach (var node in M.nodes) { if (!node || n >= (Settings.Quality < 2 ? 3 : 7) || node == M.transform || node.name.Contains("_lod")) continue; var r = node.GetComponent<MeshRenderer>(); if (!r || !r.enabled || node.childCount > 3 && Kit.Chance(.5f)) continue; var c = Instantiate(node.gameObject, node.position, node.rotation).transform; c.localScale = node.lossyScale; for (int i = c.childCount-1; i >= 0; i--) DestroyImmediate(c.GetChild(i).gameObject); Debris.Throw(c, h.Dir*Mathf.Min(14, 4+h.Push*.6f)+Vector3.up*Kit.R(2, 6)+UnityEngine.Random.insideUnitSphere*3, Kit.R(4, 8)); n++; } Drops(); Destroy(gameObject);
         }
         protected virtual void Drops() { foreach (var d in Loot.Roll(Game.Rng, Mathf.Min(3, Tier+(Kind != Elite.None ? 1 : 0)), Pixel)) Pickup.Drop(d.Id, d.N, Center); }

@@ -181,6 +181,18 @@ namespace Nexus
             Staggered();
         }
 
+        /// <summary>Own way of going down instead of bursting into parts. True when it took over.</summary>
+        protected virtual bool Collapse(Hit h) => false;
+        /// <summary>Leave the fight alive. Counts as gone for the story and for modes.</summary>
+        protected void Retire()
+        {
+            if (dead) return;
+            dead = true;
+            Release();
+            Died?.Invoke(this);
+            Destroy(gameObject);
+        }
+
         // ---- reactions
         /// <summary>Rules, element combos and the visible recoil of the body. Runs before the damage is applied.</summary>
         Hit React(Hit h)

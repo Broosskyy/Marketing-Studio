@@ -16,6 +16,7 @@ namespace Nexus
             {
                 case "moves": return Moves();
                 case "powers": return PowerPart();
+                case "troops": return Troops();
                 default: return null;
             }
         }
