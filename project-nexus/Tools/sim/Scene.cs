@@ -68,6 +68,13 @@ namespace UnityEngine
     {
         static readonly Dictionary<string, Object> cache = new(); static Dictionary<string, string> files; public static readonly HashSet<string> Missed = new();
         public static T Load<T>(string p) where T : Object { string k = typeof(T).Name+":"+p; if (cache.TryGetValue(k, out var o)) return (T)o; o = Read(typeof(T), p); if (o is null) Missed.Add(k); cache[k] = o; return (T)o; } public static T GetBuiltinResource<T>(string n) where T : Object => (T)(Object)new Font { name = n }; public static void UnloadUnusedAssets() { }
+        public static T[] LoadAll<T>(string dir) where T : Object
+        {
+            Load<T>(dir+"/");
+            Missed.Remove(typeof(T).Name+":"+dir+"/");
+            string key = typeof(T).Name+":"+dir+"/";
+            return files.Keys.Where(k => k.StartsWith(key)).OrderBy(k => k).Select(k => Load<T>(k.Substring(typeof(T).Name.Length+1))).ToArray();
+        }
         static Object Read(Type t, string p) { if (files == null) { files = new(); foreach (var f in Directory.GetFiles(Sim.Res, "*", SearchOption.AllDirectories)) { string r = Path.GetRelativePath(Sim.Res, f).Replace('\\', '/'); if (r.EndsWith(".meta")) continue; string e = Path.GetExtension(r); string kind = e is ".txt" or ".json" or ".bytes" ? "TextAsset" : e == ".nxm" ? "GameObject" : e == ".shader" ? "Shader" : e is ".png" or ".jpg" ? "Texture2D" : e is ".wav" or ".ogg" ? "AudioClip" : e == ".ttf" ? "Font" : e; files[kind+":"+r.Substring(0, r.Length-e.Length)] = f; } } if (!files.TryGetValue(t.Name+":"+p, out var path)) return null; string nm = Path.GetFileNameWithoutExtension(path); switch (t.Name) { case "TextAsset": return new TextAsset { name = nm, bytes = File.ReadAllBytes(path) }; case "GameObject": return Sim.Model(path); case "Shader": return new Shader { name = nm }; case "Texture2D": { var b = new byte[26]; using var f = File.OpenRead(path); f.Read(b); int w = 2048, h = 2048; if (path.EndsWith(".png")) { w = b[18]*256+b[19]; h = b[22]*256+b[23]; } return new Texture2D(w, h) { name = nm }; } case "AudioClip": return new AudioClip { name = nm, length = Math.Max(.05f, new FileInfo(path).Length/(path.EndsWith(".wav") ? 88200f : 14000f)) }; case "Font": return new Font { name = nm }; } return null; }
     }
     public static class Sim
