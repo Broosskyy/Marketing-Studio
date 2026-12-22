@@ -7,7 +7,7 @@ namespace Nexus
     /// <summary>Separately breakable piece of the boss.</summary>
     public sealed class BossPart : MonoBehaviour, ITarget
     {
-        public Mawgrid Boss; public float Health, Max, R = 1; public string Kind; bool dead; public int Side => 1; public bool Alive => !dead && Boss && Boss.Open(this); public Vector3 Center => transform.position; public float Radius => R; public int Surface => 1; public float Ratio => Mathf.Clamp01(Health/Max);
+        public Mawgrid Boss; public float Health, Max, R = 1; public string Kind; bool dead; public int Side => 1; public bool Alive => this && !dead && Boss && Boss.Open(this); public Vector3 Center => transform.position; public float Radius => R; public int Surface => 1; public float Ratio => Mathf.Clamp01(Health/Max);
         public static BossPart On(Mawgrid b, Transform t, string kind, float hp, float r) { var p = t.gameObject.AddComponent<BossPart>(); p.Boss = b; p.Kind = kind; p.Health = p.Max = hp; p.R = r; var o = Kit.Child(t, "weak").gameObject; o.layer = L.Foe; o.AddComponent<SphereCollider>().radius = r; Combat.Targets.Add(p); return p; }
         void OnDestroy() => Combat.Targets.Remove(this); public bool Take(Hit h) { if (!Alive) return false; if (Settings.Numbers && h.FromHero) Hud.Number(h.Point == default ? Center : h.Point, h.Damage, h.Crit); Health -= h.Damage; Boss.Hurt(this, h); if (Health <= 0 && !dead) { dead = true; Boss.Broken(this); } return true; }
     }
@@ -19,7 +19,7 @@ namespace Nexus
     public sealed class Mawgrid : MonoBehaviour, ITarget
     {
         public static Mawgrid Now; public int Phase { get; private set; } public float Health, Max = 7200; public string Title => "MAWGRID"; public string Sub => Phase == 1 ? "Destroy the pylons on its back" : Phase == 2 ? (open > 0 ? "The core is open" : "Bait a bite, then strike the core") : Phase == 3 ? "Take it out of the sky" : ""; public Action Fallen; NxModel m, ground, air; readonly List<BossPart> nodes = new List<BossPart>(); BossPart core; Vector3 home, v; float yaw, age, t, wait = 2, open, flash, gait, hurtNext, sinceStep, roar; int state, last = -1, count; bool dead; Transform body, neck, jawT, jawB, jawL, jawR, lure, coreT; readonly Transform[] leg = new Transform[6], shin = new Transform[6], tail = new Transform[3], wing = new Transform[4]; float bodyY, pitch, jaw, neckPitch, neckYaw; Vector3 aim, from; readonly List<MazeWall> maze = new List<MazeWall>(); readonly List<Lamp> lamps = new List<Lamp>(); MeshRenderer beamA, beamB; AudioSource beamSound; float shots;
-        public int Side => 1; public bool Alive => !dead; public Vector3 Center => neck ? neck.TransformPoint(new Vector3(0, -.5f, 1)) : transform.position+Vector3.up*6; public float Radius => 4.5f; public int Surface => 1; Hero H => Game.Hero; public bool Open(BossPart p) => !dead && (p.Kind == "node" ? Phase == 1 : Phase >= 2 && (open > 0 || Phase == 3)); public IReadOnlyList<BossPart> Nodes => nodes; public float NodeRatio { get { float s = 0; foreach (var n in nodes) s += Mathf.Max(0, n.Health)/n.Max; return s/4; } }
+        public int Side => 1; public bool Alive => this && !dead; public Vector3 Center => neck ? neck.TransformPoint(new Vector3(0, -.5f, 1)) : transform.position+Vector3.up*6; public float Radius => 4.5f; public int Surface => 1; Hero H => Game.Hero; public bool Open(BossPart p) => !dead && (p.Kind == "node" ? Phase == 1 : Phase >= 2 && (open > 0 || Phase == 3)); public IReadOnlyList<BossPart> Nodes => nodes; public float NodeRatio { get { float s = 0; foreach (var n in nodes) s += Mathf.Max(0, n.Health)/n.Max; return s/4; } }
 
         public static Mawgrid Spawn(Vector3 at, float yaw)
         {
@@ -143,7 +143,7 @@ namespace Nexus
     /// <summary>Wall of the maze: rises in steps, blocks shots, can be blown apart.</summary>
     public sealed class MazeWall : MonoBehaviour, ITarget
     {
-        float hp = 240, age, delay, high; bool down; Vector3 at; public int Side => 2; public bool Alive => hp > 0 && !down; public Vector3 Center => transform.position+Vector3.up*high*.5f; public float Radius => 1.6f; public int Surface => 1; static Mesh cube; static Material mat;
+        float hp = 240, age, delay, high; bool down; Vector3 at; public int Side => 2; public bool Alive => this && hp > 0 && !down; public Vector3 Center => transform.position+Vector3.up*high*.5f; public float Radius => 1.6f; public int Surface => 1; static Mesh cube; static Material mat;
         public static MazeWall Make(Vector3 p, float yaw, float width, float height, float delay)
         {
             if (!cube) { var t = GameObject.CreatePrimitive(PrimitiveType.Cube); cube = t.GetComponent<MeshFilter>().sharedMesh; Destroy(t); } if (!mat) { mat = Kit.Mat("px_black"); } var go = new GameObject("maze") { layer = L.World }; var w = go.AddComponent<MazeWall>(); w.at = p; w.high = height; w.delay = delay; go.transform.SetPositionAndRotation(p+Vector3.down*(height+.3f), Quaternion.Euler(0, yaw, 0)); var bc = go.AddComponent<BoxCollider>(); bc.center = Vector3.up*height*.5f; bc.size = new Vector3(width, height, 1.4f); int n = Mathf.Max(2, Mathf.RoundToInt(width/1.4f)); for (int i = 0; i < n; i++) for (int j = 0; j < 3; j++) { var c = Kit.Child(go.transform, "c", new Vector3((i+.5f)/n*width-width*.5f, (j+.5f)*height/3, 0)); c.gameObject.AddComponent<MeshFilter>().sharedMesh = cube; c.gameObject.AddComponent<MeshRenderer>().sharedMaterial = j == 2 ? Kit.Mat("px_cyan") : (i+j)%4 == 0 ? Kit.Mat("px_violet") : mat; c.localScale = new Vector3(width/n*.96f, height/3*.96f, 1.4f*(j == 2 ? .8f : 1)); } Combat.Targets.Add(w); return w;
@@ -156,7 +156,7 @@ namespace Nexus
     /// <summary>Light that Mawgrid eats to heal.</summary>
     public sealed class Lamp : MonoBehaviour, ITarget
     {
-        float hp = 60, age; public int Side => 1; public bool Alive => hp > 0; public Vector3 Center => transform.position; public float Radius => .7f; public int Surface => 1; Transform g;
+        float hp = 60, age; public int Side => 1; public bool Alive => this && hp > 0; public Vector3 Center => transform.position; public float Radius => .7f; public int Surface => 1; Transform g;
         public static Lamp Make(Vector3 p) { var go = new GameObject("lamp") { layer = L.Foe }; go.transform.position = p; var l = go.AddComponent<Lamp>(); go.AddComponent<SphereCollider>().radius = .7f; var m = Kit.Spawn("creatures/loot_voxel", go.transform); m.transform.localScale = Vector3.one*3; m.Layer(L.Foe); foreach (var c in m.GetComponentsInChildren<Collider>()) Destroy(c); l.g = Fx.Surface(go.transform, Fx.Quad, 0, Fx.Amber, Fx.White*.4f, Vector4.zero, .2f).transform; l.g.localScale = Vector3.one*4; Combat.Targets.Add(l); return l; }
         void OnDestroy() => Combat.Targets.Remove(this); void Update() { age += Time.deltaTime; transform.GetChild(0).localRotation = Quaternion.Euler(20, age*70, 0); g.rotation = Cam.View.transform.rotation; g.localScale = Vector3.one*(4+Mathf.Sin(age*4)*.6f); }
         public bool Take(Hit h) { hp -= h.Damage; if (hp <= 0) { Fx.Explode(Center, 2.4f, Boom.Gold); Pickup.Drop("heart", 20, Center); Destroy(gameObject); } return true; }

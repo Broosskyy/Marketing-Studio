@@ -47,11 +47,14 @@ namespace Nexus
                 s *= s.magnitude; m += s*(210*Settings.Sensitivity*Time.unscaledDeltaTime); m += TouchLook*.16f*Settings.Sensitivity; if (Settings.InvertY) m.y = -m.y; return m;
             }
         }
-        public static void Frame() { Pad = Gamepad.current != null && Gamepad.current.wasUpdatedThisFrame && (Gamepad.current.leftStick.ReadValue().sqrMagnitude > .1f || Gamepad.current.buttonSouth.isPressed) || Pad && !(Keyboard.current != null && Keyboard.current.anyKey.isPressed); if (!Touch && Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed) Touch = true; }
-        public static void EndFrame() { TouchDown.Clear(); TouchUp.Clear(); TouchLook = Vector2.zero; syntheticDown.Clear(); }
+        static readonly HashSet<string> nextDown = new HashSet<string>(), nextUp = new HashSet<string>(), nextAuto = new HashSet<string>(); static void Move_(HashSet<string> from, HashSet<string> to) { foreach (var k in from) to.Add(k); from.Clear(); }
+        /// <summary>Touch and scripted presses are collected during a frame and shown to everybody in the next one, whatever the script order.</summary>
+        public static void TouchPress(string n) { TouchHeld.Add(n); nextDown.Add(n); } public static void TouchRelease(string n) { TouchHeld.Remove(n); nextUp.Add(n); }
+        public static void Frame() { Move_(nextDown, TouchDown); Move_(nextUp, TouchUp); Move_(nextAuto, syntheticDown); Pad = Gamepad.current != null && Gamepad.current.wasUpdatedThisFrame && (Gamepad.current.leftStick.ReadValue().sqrMagnitude > .1f || Gamepad.current.buttonSouth.isPressed) || Pad && !(Keyboard.current != null && Keyboard.current.anyKey.isPressed); if (!Touch && Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed) Touch = true; }
+        public static void EndFrame() { TouchDown.Clear(); TouchUp.Clear(); syntheticDown.Clear(); }
 
         // Scripted input for the automatic walkthrough.
-        public static void Press(string n) => syntheticDown.Add(n); public static void Keep(string n, bool on) { if (on) { if (synthetic.Add(n)) syntheticDown.Add(n); } else synthetic.Remove(n); } public static void LetGo() { synthetic.Clear(); syntheticDown.Clear(); AutoMove = AutoLook = null; }
+        public static void Press(string n) => nextAuto.Add(n); public static void Keep(string n, bool on) { if (on) { if (synthetic.Add(n)) nextAuto.Add(n); } else synthetic.Remove(n); } public static void LetGo() { synthetic.Clear(); syntheticDown.Clear(); AutoMove = AutoLook = null; }
 
         public static string Key(string n)
         {

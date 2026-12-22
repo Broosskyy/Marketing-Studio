@@ -57,7 +57,7 @@ namespace Nexus
     /// <summary>Supply crate that bursts into boards and loot.</summary>
     public sealed class Crate : MonoBehaviour, ITarget
     {
-        float hp = 40; NxModel m; public int Side => 2; public bool Alive => hp > 0; public Vector3 Center => transform.position+Vector3.up*.5f; public float Radius => .6f; public int Surface => 0; public static Crate Make(Vector3 p, float yaw, Transform parent) { var go = new GameObject("crate"); go.transform.SetParent(parent, false); go.transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0)); var c = go.AddComponent<Crate>(); c.m = Kit.Spawn("city/crate", go.transform); Combat.Targets.Add(c); return c; }
+        float hp = 40; NxModel m; public int Side => 2; public bool Alive => this && hp > 0; public Vector3 Center => transform.position+Vector3.up*.5f; public float Radius => .6f; public int Surface => 0; public static Crate Make(Vector3 p, float yaw, Transform parent) { var go = new GameObject("crate"); go.transform.SetParent(parent, false); go.transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0)); var c = go.AddComponent<Crate>(); c.m = Kit.Spawn("city/crate", go.transform); Combat.Targets.Add(c); return c; }
         void OnDestroy() => Combat.Targets.Remove(this);
         public bool Take(Hit h) { if (hp <= 0) return false; hp -= h.Damage; if (hp > 0) { Sfx.Play("block_break", Center, .4f); return true; } Sfx.Play("crate_break", Center); Fx.Emit(Puff.Chip, Center, h.Dir+Vector3.up, .7f, 26, 7, .16f, 1.6f, new Color(.75f, .55f, .34f), .4f); Fx.Emit(Puff.Dust, Center, Vector3.up, .8f, 6, 2.5f, .7f, .9f, new Color(.8f, .72f, .6f, .6f)); foreach (var d in Loot.Roll(Game.Rng, 1, false)) Pickup.Drop(d.Id, d.N, Center, .7f); Destroy(gameObject); return true; }
     }

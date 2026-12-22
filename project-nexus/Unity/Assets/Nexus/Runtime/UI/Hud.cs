@@ -116,14 +116,14 @@ namespace Nexus
         void OnDisable() { Controls.TouchHeld.Clear(); Controls.TouchMove = Vector2.zero; moveId = lookId = -1; foreach (var k in keys) k.Id = -1; }
         void Update()
         {
-            var ts = UnityEngine.InputSystem.Touchscreen.current; if (ts == null) return; float sc = c.scaleFactor; foreach (var k in keys) { bool on = k.When == null || k.When(); if (k.R.gameObject.activeSelf != on) k.R.gameObject.SetActive(on); if (!on && k.Id >= 0) { k.Id = -1; Controls.TouchHeld.Remove(k.N); } } foreach (var t in ts.touches)
+            var ts = UnityEngine.InputSystem.Touchscreen.current; if (ts == null) return; float sc = c.scaleFactor; Controls.TouchLook = Vector2.zero; foreach (var k in keys) { bool on = k.When == null || k.When(); if (k.R.gameObject.activeSelf != on) k.R.gameObject.SetActive(on); if (!on && k.Id >= 0) { k.Id = -1; Controls.TouchHeld.Remove(k.N); } } foreach (var t in ts.touches)
             {
                 int id = t.touchId.ReadValue(); var ph = t.phase.ReadValue(); Vector2 p = t.position.ReadValue(); if (ph == UnityEngine.InputSystem.TouchPhase.Began)
                 {
-                    Key hit = null; foreach (var k in keys) if (k.R.gameObject.activeSelf && ((Vector2)k.R.position-p).magnitude < k.R.sizeDelta.x*.58f*sc) { hit = k; break; } if (hit != null) { hit.Id = id; Controls.TouchHeld.Add(hit.N); Controls.TouchDown.Add(hit.N); hit.Bg.color = new Color(1, .69f, .29f, .6f); if (hit.Look && lookId < 0) lookId = id; } else if (p.x < Screen.width*.42f && moveId < 0) { moveId = id; origin = p; stick.position = p; } else if (lookId < 0) lookId = id;
+                    Key hit = null; foreach (var k in keys) if (k.R.gameObject.activeSelf && ((Vector2)k.R.position-p).magnitude < k.R.sizeDelta.x*.58f*sc) { hit = k; break; } if (hit != null) { hit.Id = id; Controls.TouchPress(hit.N); hit.Bg.color = new Color(1, .69f, .29f, .6f); if (hit.Look && lookId < 0) lookId = id; } else if (p.x < Screen.width*.42f && moveId < 0) { moveId = id; origin = p; stick.position = p; } else if (lookId < 0) lookId = id;
                 }
                 else if (ph == UnityEngine.InputSystem.TouchPhase.Moved || ph == UnityEngine.InputSystem.TouchPhase.Stationary) { if (id == moveId) { Vector2 d = (p-origin)/(95*sc); Controls.TouchMove = Vector2.ClampMagnitude(d, 1); knob.anchoredPosition = Controls.TouchMove*80; } if (id == lookId) Controls.TouchLook += t.delta.ReadValue()/sc; }
-                else if (ph == UnityEngine.InputSystem.TouchPhase.Ended || ph == UnityEngine.InputSystem.TouchPhase.Canceled) { if (id == moveId) { moveId = -1; Controls.TouchMove = Vector2.zero; knob.anchoredPosition = Vector2.zero; } if (id == lookId) lookId = -1; foreach (var k in keys) if (k.Id == id) { k.Id = -1; Controls.TouchHeld.Remove(k.N); Controls.TouchUp.Add(k.N); k.Bg.color = new Color(.045f, .065f, .09f, .5f); } }
+                else if (ph == UnityEngine.InputSystem.TouchPhase.Ended || ph == UnityEngine.InputSystem.TouchPhase.Canceled) { if (id == moveId) { moveId = -1; Controls.TouchMove = Vector2.zero; knob.anchoredPosition = Vector2.zero; } if (id == lookId) lookId = -1; foreach (var k in keys) if (k.Id == id) { k.Id = -1; Controls.TouchRelease(k.N); k.Bg.color = new Color(.045f, .065f, .09f, .5f); } }
             }
         }
     }
