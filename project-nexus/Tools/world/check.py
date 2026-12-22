@@ -89,7 +89,8 @@ def walk(R, anchors, name, box, starts):
             px, py = x0+(I-dx)*STEP, y0+(J-dy)*STEP
             qx, qy = x0+I*STEP, y0+J*STEP
             z = down(R, qx, qy, Z+1.0)
-            d = np.stack([qx-px, 0*px, qy-py], 1)
+            rise = np.where(np.isfinite(z), np.clip(z-Z, -DOWN, UP), 0)
+            d = np.stack([qx-px, np.maximum(rise, 0), qy-py], 1)          # parallel to a stair or ramp when climbing
             l = np.linalg.norm(d, axis=1)
             free = R.cast(np.stack([px, Z+.75, py], 1), d/l[:, None]) > l+.28
             free &= R.cast(np.stack([qx, z+.4, qy], 1), (0, 1, 0)) > 1.35

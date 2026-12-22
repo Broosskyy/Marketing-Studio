@@ -177,6 +177,19 @@ def spots(I, W, R):
             for s in (0, 180):
                 b = math.radians(a+s)
                 add(2, x+.6*math.sin(b), y+.6*math.cos(b), z, a+s+180)
+    from city_layout2 import base, local
+    pair = lambda x, y, a: [(2, x+.6*math.sin(math.radians(a)), y+.6*math.cos(math.radians(a)), a+180), (2, x-.6*math.sin(math.radians(a)), y-.6*math.cos(math.radians(a)), a)]
+    inside = dict(
+        station_hall=pair(-8, 4, 30)+pair(10, 2, 80)+pair(18, 9, 140)+pair(-20, 2, 0)+[(7, 4, 9, 180), (7, -3, 11, 200), (7, 14, -3, 90), (7, -12, -6, 0), (7, 24, 8, 270)],
+        tea_house=pair(3.4, 1.4, 60)+[(1, -1, -4.6, 0), (7, 0, -2.0, 180), (7, 2.2, -2.1, 170), (7, -4.4, 2.2, 90)],
+        research_lab=pair(6.6, 6.2, 40)+[(3, -7.6, 3, 90), (3, 7.8, -3, 270), (3, 0, -6.6, 0), (7, -6, -6, 30)],
+        foundry=pair(2, 3, 20)+[(3, -10, 7, 180), (3, 11.4, 5, 90), (3, -17, 5, 0), (3, 17, 5.4, 0), (3, 5, -5, 180)],
+        tech_dome=pair(6, 6, 0)+pair(-7, 3, 90)+[(7, 0, 12, 180), (7, 9, -4, 300), (7, -5, 11, 160)],
+        post_office=pair(-8, 5, 90)+[(4, 0, 6, 180), (4, 2.4, 6.4, 180), (7, 9, 3, 270), (7, -15, 6, 20)])
+    for place, people in inside.items():
+        for kind, lx, ly, a in people:
+            x, y = local(place, lx, ly)
+            add(kind, x, y, base(place)+.1, P.PLACE[place][2]+a)
     # drop everything that stands in something or in the air
     good = []
     A = np.linspace(0, 2*math.pi, 8, endpoint=False)
@@ -214,7 +227,7 @@ def yard(inst):
             at('barrel', cx-1.5*math.cos(b), cy+1.5*math.sin(b), 0)
     for m, x, y, a in (('container_red', -196, -334, 90), ('container_teal', -193.2, -334.4, 90), ('container_ochre', -196, -342, 88), ('container_teal', -106.5, -336, 90), ('container_red', -106.5, -344, 91), ('container_ochre', -109.4, -337, 90), ('container_red', -136, -330, 0), ('container_teal', -164, -331, 4), ('container_ochre', -118, -352, 20), ('container_red', -180, -351, 340), ('crane_small', -122, -336, 140), ('pallet_goods', -140, -338, 10), ('pallet_goods', -160, -338.6, 80), ('pallet_goods', -161.6, -339, 20), ('barrel_stack', -142, -346, 40), ('crate', -156, -346, 20), ('crate', -157, -345, 50), ('pallet_goods', -176, -332, 30), ('pallet_goods', -124.4, -358, 0), ('barrel_stack', -194, -354, 90), ('cart', -146, -324, 60), ('container_red', -190, -372, 0), ('container_teal', -190, -375, 2), ('container_ochre', -112, -372, 0), ('container_teal', -112, -375.2, 0), ('container_red', -198.6, -350, 90), ('container_ochre', -105.8, -354, 90), ('container_teal', -177, -324, 90), ('container_red', -123, -323, 88), ('container_ochre', -140, -331, 90), ('container_teal', -160.4, -325, 90), ('barrel_stack', -146, -333, 0), ('pallet_goods', -154, -334, 45), ('crate', -152.6, -333, 10), ('pallet_goods', -168, -350, 10), ('pallet_goods', -134, -351, 70), ('crate', -132.8, -350, 20), ('scrap_heap', -199, -382, 0), ('fish_stall', -106.5, -386, 270), ('barrel_stack', -118, -360, 30), ('pallet_goods', -183, -358, 0), ('lamp_blade', -170, -326, 0), ('lamp_blade', -130, -326, 0), ('lamp_blade', -176, -356, 0), ('lamp_blade', -124, -350, 0)):
         at(m, x, y, a)
-    for m, x, y, a in (('container_ochre', -196, -334.2, 90), ('container_red', -106.5, -340, 90), ('container_teal', -190, -373.4, 4), ('container_red', -112, -373.6, 356)):
+    for m, x, y, a in (('container_ochre', -196, -334.2, 90), ('container_teal', -190, -373.4, 4), ('container_red', -112, -373.6, 356)):
         inst(m, x, y, P.Z(x, y, 'harbour')+G+2.62, a)
 
 

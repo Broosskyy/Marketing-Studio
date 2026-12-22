@@ -115,19 +115,43 @@ def shore():
                     z0, j = z1, j+1
                 if r.random() < .5:
                     m.lathe([(w*.2, z0), (w*.13, z0+h*.08), (0, z0+h*.24)], 6, 'patina')
-    # a few far cranes and one long bridge towards the mainland in the west
-    for a in (-104, -78):
-        x, y, z = at(a, 40, 0)
-    y = -60
-    for i in range(9):
-        x = -585-i*24
-        if math.hypot(x, y) < near(math.degrees(math.atan2(y, x)))+30:
-            m.box(x-24, x, y-5, y+5, 9, 10.4, 'limestone')
-            m.box(x-2, x+2, y-4, y+4, SEA-6, 9, 'limestone_dark')
     return m
 
 
+def west_bridge(m, x0, x1, z0):
+    """Road bridge from the old town to the mainland. Origin at its city end, runs towards -x; the far end is closed by a gate."""
+    L = x0-x1
+    n = round(L/24)
+    w = L/n
+    deck = lambda x: z0+6.5*math.sin(PI*min(1, max(0, x/L)))**.8
+    for i in range(n*2):
+        a, b = i*w/2, (i+1)*w/2
+        V = [(-a, -3.6, deck(a)), (-b, -3.6, deck(b)), (-b, 3.6, deck(b)), (-a, 3.6, deck(a))]
+        m.raw(V, [(0, 3, 2, 1), (0, 1, 2, 3)], 'asphalt')
+        U = [(x, y, z-1.3) for x, y, z in V]
+        m.raw(V+U, [(0, 1, 5, 4), (2, 3, 7, 6), (4, 5, 6, 7)], 'limestone')
+        for s_ in (-1, 1):
+            q = [(-a, s_*3.4, deck(a)), (-b, s_*3.4, deck(b)), (-b, s_*3.4, deck(b)+1.05), (-a, s_*3.4, deck(a)+1.05)]
+            m.raw(q, [(0, 1, 2, 3), (3, 2, 1, 0)], 'limestone' if m.lod else 'limestone_dark')
+        if m.c:
+            m.c.raw(V, [(0, 3, 2, 1), (0, 1, 2, 3)], 'c')
+            for s_ in (-1, 1):
+                q = [(-a, s_*3.4, deck(a)), (-b, s_*3.4, deck(b)), (-b, s_*3.4, deck(b)+1.3), (-a, s_*3.4, deck(a)+1.3)]
+                m.c.raw(q, [(0, 1, 2, 3), (3, 2, 1, 0)], 'c')
+    for i in range(1, n):
+        x = -i*w
+        m.box(x-1.6, x+1.6, -3, 3, SEA-6, deck(-x)-1.2, 'limestone_dark')
+    for y in (-3.3, 3.3):
+        m.box(-L+6, -L+7.6, y-.8, y+.8, z0-1, z0+7, 'limestone', col=True)
+    m.box(-L+6.2, -L+7.4, -3, 3, z0-.5, z0+4.2, 'patina', col=True)
+    m.box(-L+6, -L+7.6, -4.2, 4.2, z0+6, z0+7.4, 'limestone', col=True)
+
+
 if __name__ == '__main__':
+    x0 = -563
+    nx.reset()
+    REG['west_bridge'] = lambda m: west_bridge(m, x0, -near(math.degrees(math.atan2(60, -745)))-14, .16)
+    make('west_bridge', REG['west_bridge'], dist=3, lods=2)
     nx.reset()
     M = nx.Model('skyline_far')
     m = shore()

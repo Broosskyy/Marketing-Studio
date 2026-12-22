@@ -20,6 +20,7 @@ namespace Nexus
             Crowd = new Crowd(transform);
             birds = new Birds(transform);
             boats = new Boats(transform);
+            SunderGorge.Create(transform);
             stops.Add(new Vector3(-14, 11, -112));
             var second = World.Path("tram_2");
             if (second != null && World.Has("station_platform")) stops.Add(World.Along(second, World.Nearest(second, World.At("station_platform")), out _));

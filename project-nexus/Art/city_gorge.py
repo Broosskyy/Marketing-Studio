@@ -391,6 +391,12 @@ def props():
         m.tube([(0, 0, 3.1), (0, 0, 4.4)], .01, 'iron_black', 3)
 
     @building
+    def gorge_shard(m):
+        """Hidden collectible: three splinters of the Fold that never quite touch. Origin in the middle."""
+        for x, y, z, s in ((0, 0, 0, 1), (.17, .06, -.12, .55), (-.13, .12, .16, .42)):
+            m.lathe([(0, z-.42*s), (.15*s, z-.06*s), (.12*s, z+.12*s), (0, z+.5*s)], 5, 'fold_energy', x, y)
+
+    @building
     def updraft(m):
         """Ring of vanes that marks a lift of warm air."""
         for i in range(8):
@@ -400,7 +406,7 @@ def props():
                 m.raw([(0, 0, 1.7), (.9, .2, 2.4), (.9, .3, 1.8), (0, 0, 1.3)], [(0, 1, 2, 3), (3, 2, 1, 0)], 'fabric_teal' if i % 2 else 'fabric_awning')
         m.lathe([(2.2, .05), (1.9, .05)], 24, 'sign_teal')
         m.lathe([(1.2, .05), (1.0, .05)], 20, 'sign_teal')
-    for n in ('cairn', 'gorge_shrine', 'updraft'):
+    for n in ('cairn', 'gorge_shrine', 'updraft', 'gorge_shard'):
         nx.reset()
         make(n, REG[n], dist=1.5, lods=2)
 

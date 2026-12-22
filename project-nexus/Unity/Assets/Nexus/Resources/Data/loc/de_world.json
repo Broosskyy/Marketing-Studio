@@ -207,6 +207,18 @@
   {
    "en": "Two for the price of two. I am not a charity.",
    "de": "Zwei zum Preis von zwei. Ich bin kein Wohltätigkeitsverein."
+  },
+  {
+   "en": "Take the Fold shard",
+   "de": "Faltensplitter nehmen"
+  },
+  {
+   "en": "Fold shards: {0} of {1}",
+   "de": "Faltensplitter: {0} von {1}"
+  },
+  {
+   "en": "ALL SHARDS FOUND",
+   "de": "ALLE SPLITTER GEFUNDEN"
   }
  ]
 }

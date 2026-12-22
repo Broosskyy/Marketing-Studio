@@ -183,6 +183,35 @@ namespace Nexus
                 Check($"{a}: hero stands", h.Grounded && Mathf.Abs(h.transform.position.y-World.At(a).y) < 1.5f);
                 if (a == "gorge_bridge_1") yield return Shot("gorge_bridge");
             }
+            yield return Wind();
+            yield return Shard();
+        }
+
+        /// <summary>The rising air has to carry a hero who does nothing.</summary>
+        IEnumerator Wind()
+        {
+            var h = Game.Hero;
+            h.Change(Form.Civilian, true);
+            yield return Visit("gorge_updraft_1");
+            float low = World.At("gorge_updraft_1").y, top = low, t = 0;
+            while (t < 6)
+            {
+                t += Time.unscaledDeltaTime;
+                top = Mathf.Max(top, h.transform.position.y);
+                yield return null;
+            }
+            Check($"rising air lifts the hero ({top-low:0} m)", top-low > 35);
+        }
+
+        IEnumerator Shard()
+        {
+            int before = SunderGorge.Found;
+            yield return Visit("gorge_secret_1");
+            var use = Use.Now;
+            Check("the first shard can be reached", use != null);
+            use?.Do();
+            yield return Wait(.5f);
+            Check("a found shard counts once", SunderGorge.Found == before+1 && Use.Now != use);
         }
     }
 }

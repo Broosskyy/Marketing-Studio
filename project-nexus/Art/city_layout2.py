@@ -117,6 +117,10 @@ def extend(I, A, W, L, Zn, inst, anc, light, dens, smooth):
     city_life.traffic(W)
     city_life.boats(W)
     fill(I, A, light)
+    I[:] = [i for i in I if not (-572 < i['p'][0] < -549 and abs(i['p'][2]-60) < 4.6 and not i['m'].startswith('city/isle'))]
+    inst('west_bridge', -563, 60, 0)
+    # trees that would stand inside a rock
+    I[:] = [i for i in I if not (i['m'].startswith('city/tree') and any(math.hypot(i['p'][0]-x, i['p'][2]-y) < 1 for x, y in ((416.6, 387.6), (389.2, 244.2), (384.1, 243.4))))]
     I[:] = [i for i in I if not (i['m'].startswith(('city/tree', 'city/bush', 'city/boat', 'city/rowboat')) and 350 < i['p'][0] < 420 and 236 < i['p'][2] < 275 and i['p'][1] < city_gorge.Z(i['p'][0], i['p'][2])-.6)]
 
 
