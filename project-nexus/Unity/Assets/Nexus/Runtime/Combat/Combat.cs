@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Nexus
 {
     /// <summary>One damage event. Everything that hurts goes through this struct.</summary>
-    public struct Hit { public float Damage, Stagger; public Vector3 Point, Dir, Normal; public Element Kind; public bool Crit, FromHero; public Collider Part; public float Push; public WeaponDef Gun; public Zone Zone; public bool Heavy, GuardBreak; public ITarget From; }
+    public struct Hit { public float Damage, Stagger; public Vector3 Point, Dir, Normal; public Element Kind; public bool Crit, FromHero; public Collider Part; public float Push; public WeaponDef Gun; public HitZone Zone; public bool Heavy, GuardBreak; public ITarget From; }
 
     /// <summary>Anything that can be damaged. Side 0 is the player's side, 1 hostile, 2 neutral props.</summary>
     public interface ITarget { int Side { get; } bool Alive { get; } Vector3 Center { get; } float Radius { get; } int Surface { get; } bool Take(Hit h); }

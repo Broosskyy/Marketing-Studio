@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Nexus
 {
-    public enum Mood { Idle, Patrol, Suspicious, Search, Fight, Surrender }
+    public enum GuardMood { Idle, Patrol, Suspicious, Search, Fight, Surrender }
 
     /// <summary>
     /// A person of the Cinder Syndicate on the shared skeleton: eyes and ears, moods from idle to fight, cover, weapon in hand.
@@ -12,7 +12,7 @@ namespace Nexus
     public abstract partial class Human : Foe
     {
         public Squad Squad;
-        public Mood Mood { get; private set; }
+        public GuardMood Mood { get; private set; }
         /// <summary>0 to 1. At 1 the hero is recognised.</summary>
         public float Suspicion { get; private set; }
         /// <summary>Did this one see the hero within the last moment?</summary>
@@ -41,7 +41,7 @@ namespace Nexus
 
         protected override bool Watchful => true;
         public override bool Humanoid => true;
-        public override int Side => Mood == Mood.Surrender ? 0 : 1;
+        public override int Side => Mood == GuardMood.Surrender ? 0 : 1;
         public override Vector3 Center => transform.position+Vector3.up*(downT > 0 ? .5f : low ? .75f : 1.1f);
         public Vector3 Eye => transform.position+Vector3.up*(low ? 1.05f : 1.62f);
 
@@ -97,20 +97,20 @@ namespace Nexus
                 float rate = See(h);
                 Eyes = rate > 0;
                 Suspicion = Mathf.Clamp01(Suspicion+(Eyes ? rate*.13f : -.012f));
-                if (Eyes && Squad != null && Mood == Mood.Fight) Squad.Report(h.Center);
+                if (Eyes && Squad != null && Mood == GuardMood.Fight) Squad.Report(h.Center);
             }
         }
         float See(Hero h)
         {
             Vector3 d = h.Center-Eye;
-            float range = Range*(Mood == Mood.Fight ? 2 : 1)*Rules.Now.Stealth;
-            float angle = Mood == Mood.Fight ? 0 : Vector3.Angle(transform.forward, d);
+            float range = Range*(Mood == GuardMood.Fight ? 2 : 1)*Rules.Now.Stealth;
+            float angle = Mood == GuardMood.Fight ? 0 : Vector3.Angle(transform.forward, d);
             float rate = Senses.Sight(d.magnitude, angle, range, h.Low, h.Speed > 1 || h.Flying);
             return rate > 0 && !Physics.Linecast(Eye, h.Center, L.Sight, QueryTriggerInteraction.Ignore) ? rate : 0;
         }
         void Heard(Vector3 at, float radius)
         {
-            if (!Alive || Mood >= Mood.Fight || seized) return;
+            if (!Alive || Mood >= GuardMood.Fight || seized) return;
             float d = (at-Eye).magnitude;
             if (d > radius) return;
             bool wall = Physics.Linecast(Eye, at+Vector3.up, L.Sight, QueryTriggerInteraction.Ignore);
@@ -131,7 +131,7 @@ namespace Nexus
         }
 
         // ---- moods
-        void Enter(Mood m)
+        void Enter(GuardMood m)
         {
             Mood = m;
             moodT = 0;
@@ -141,15 +141,15 @@ namespace Nexus
         void Suspect(Vector3 at)
         {
             clue = at;
-            if (Mood >= Mood.Suspicious) return;
-            Enter(Mood.Suspicious);
+            if (Mood >= GuardMood.Suspicious) return;
+            Enter(GuardMood.Suspicious);
             Say(Kit.Pick("Did you hear that?", "Hold on. Something moved.", "Checking it."));
         }
         void Investigate(Vector3 at, bool all)
         {
             clue = at;
-            if (Mood >= Mood.Fight) return;
-            if (Mood != Mood.Search) Enter(Mood.Search);
+            if (Mood >= GuardMood.Fight) return;
+            if (Mood != GuardMood.Search) Enter(GuardMood.Search);
             goal = at;
             if (all) Squad?.Check(this, at);
         }
@@ -158,13 +158,13 @@ namespace Nexus
         /// <summary>Called by the squad after somebody else saw the hero.</summary>
         public void Warn(float delay)
         {
-            if (Mood < Mood.Fight && alertIn < 0) alertIn = delay;
+            if (Mood < GuardMood.Fight && alertIn < 0) alertIn = delay;
         }
         void Engage()
         {
-            if (Mood >= Mood.Fight || !Alive) return;
+            if (Mood >= GuardMood.Fight || !Alive) return;
             bool first = Squad == null || !Squad.Alert;
-            Enter(Mood.Fight);
+            Enter(GuardMood.Fight);
             Suspicion = 1;
             alertIn = -1;
             lostT = 0;
@@ -184,15 +184,15 @@ namespace Nexus
         {
             Awake = false;
             Suspicion = .4f;
-            Enter(Mood.Search);
+            Enter(GuardMood.Search);
             clue = goal = Squad != null ? Squad.Seen : Game.Hero.transform.position;
             Say(Kit.Pick("Lost them. Search the area.", "Where did they go?"));
         }
         /// <summary>Drop the weapon and give up.</summary>
         public void Yield()
         {
-            if (Mood == Mood.Surrender || !Alive) return;
-            Enter(Mood.Surrender);
+            if (Mood == GuardMood.Surrender || !Alive) return;
+            Enter(GuardMood.Surrender);
             Release();
             Finish();
             Say("Enough! I am done here!");
@@ -207,12 +207,12 @@ namespace Nexus
         protected override void Idle(float dt)
         {
             if (seized || downT > 0) return;
-            if (Mood == Mood.Surrender)
+            if (Mood == GuardMood.Surrender)
             {
                 Kneel(dt);
                 return;
             }
-            if (Mood == Mood.Fight)
+            if (Mood == GuardMood.Fight)
             {
                 // The hero is down or gone.
                 Lose();
@@ -226,12 +226,12 @@ namespace Nexus
                 return;
             }
             if (Kit.Chance(dt*3)) FindFallen();
-            if (Suspicion > .42f && Mood < Mood.Suspicious) Suspect(Game.Hero.transform.position);
-            else if (Eyes && Mood == Mood.Suspicious) clue = Game.Hero.transform.position;
+            if (Suspicion > .42f && Mood < GuardMood.Suspicious) Suspect(Game.Hero.transform.position);
+            else if (Eyes && Mood == GuardMood.Suspicious) clue = Game.Hero.transform.position;
             switch (Mood)
             {
-                case Mood.Suspicious: Suspicious(dt); break;
-                case Mood.Search: Searching(dt); break;
+                case GuardMood.Suspicious: Suspicious(dt); break;
+                case GuardMood.Search: Searching(dt); break;
                 default: Rounds(dt); break;
             }
         }
@@ -239,7 +239,7 @@ namespace Nexus
         {
             if (Squad != null && Squad.Place(this, out var at, out var ahead))
             {
-                Mood = Mood.Patrol;
+                Mood = GuardMood.Patrol;
                 Vector3 d = Kit.Flat(at-transform.position);
                 if (d.magnitude > .7f) Go(at, Mathf.Clamp(d.magnitude*.6f, .8f, 2)*1.25f/Pace, dt, true);
                 else
@@ -249,7 +249,7 @@ namespace Nexus
                 }
                 return;
             }
-            Mood = Mood.Idle;
+            Mood = GuardMood.Idle;
             Vector3 home = Kit.Flat(Home-transform.position);
             if (home.magnitude > 1.5f) Go(Home, 1.4f/Pace, dt, true);
             else
@@ -295,7 +295,7 @@ namespace Nexus
             }
             if (moodT < 16) return;
             Suspicion = 0;
-            Enter(Squad != null && Squad.Moving ? Mood.Patrol : Mood.Idle);
+            Enter(Squad != null && Squad.Moving ? GuardMood.Patrol : GuardMood.Idle);
             Squad?.Calm();
             Say("Nothing. Back to the route.");
         }
@@ -321,12 +321,12 @@ namespace Nexus
         protected sealed override void Think(float dt)
         {
             if (seized || downT > 0) return;
-            if (Mood == Mood.Surrender)
+            if (Mood == GuardMood.Surrender)
             {
                 Kneel(dt);
                 return;
             }
-            if (Mood != Mood.Fight) Engage();
+            if (Mood != GuardMood.Fight) Engage();
             Look(dt);
             moodT += dt;
             shotT += dt;
@@ -363,7 +363,7 @@ namespace Nexus
         }
         public override bool Take(Hit h)
         {
-            if (Mood == Mood.Surrender) return false;
+            if (Mood == GuardMood.Surrender) return false;
             bool hit = base.Take(h);
             if (hit && Alive) Squad?.Morale.Hurt(h.Damage/Max);
             return hit;
@@ -498,9 +498,9 @@ namespace Nexus
             Mark_();
             Vector3 l = transform.InverseTransformDirection(Kit.Flat(V));
             float speed = l.magnitude;
-            bool act = !seized && downT <= 0 && Mood != Mood.Surrender && lifted <= 0 && !(Airborne && stun > 0);
+            bool act = !seized && downT <= 0 && Mood != GuardMood.Surrender && lifted <= 0 && !(Airborne && stun > 0);
             Base(l, speed, act);
-            bool up = act && Mood == Mood.Fight && stun <= 0;
+            bool up = act && Mood == GuardMood.Fight && stun <= 0;
             rig.Hold(up && aiming ? AimClip : up && speed > .5f ? "ready" : null, 1, .12f);
             Vector3 to = To;
             rig.Aim = new Vector2(Mathf.DeltaAngle(yaw+turn, Mathf.Atan2(to.x, to.z)*Mathf.Rad2Deg), Mathf.Atan2(to.y, Kit.Flat(to).magnitude)*Mathf.Rad2Deg);
@@ -526,7 +526,7 @@ namespace Nexus
         {
             float want = 0;
             if (seized) rig.Play("taken", .08f);
-            else if (Mood == Mood.Surrender) rig.Play("surrender", .3f);
+            else if (Mood == GuardMood.Surrender) rig.Play("surrender", .3f);
             else if (lifted > 0 || Airborne && stun > 0) rig.Play("lifted", .15f);
             else if (downT > 0) rig.Play(downT < AnimBank.Get("getup").Length ? "getup" : "knockdown", .1f);
             else if (speed > .35f)
@@ -535,22 +535,22 @@ namespace Nexus
                 float a = Mathf.Atan2(l.x, l.z)*Mathf.Rad2Deg;
                 bool back = Mathf.Abs(a) > 110;
                 want = Mathf.Clamp(back ? Mathf.DeltaAngle(180, a) : a, -65, 65);
-                if (Mood == Mood.Patrol && speed < 2) rig.Play("patrol", .25f);
+                if (Mood == GuardMood.Patrol && speed < 2) rig.Play("patrol", .25f);
                 else if (low && speed < 3) rig.Play("crouch_walk", .2f);
                 else rig.Move(speed, back);
             }
-            else if (act) rig.Play(Stance() ?? (Mood == Mood.Suspicious || Mood == Mood.Search ? "wary" : "guard"), .22f);
+            else if (act) rig.Play(Stance() ?? (Mood == GuardMood.Suspicious || Mood == GuardMood.Search ? "wary" : "guard"), .22f);
             turn = Kit.Damp(turn, want, 9, Time.deltaTime);
             M.transform.localRotation = Quaternion.Euler(0, turn, 0);
         }
         /// <summary>A light above the head grows with suspicion.</summary>
         void Mark_()
         {
-            bool on = Mood < Mood.Fight && Suspicion > .06f || Mood == Mood.Fight && moodT < 1.2f;
+            bool on = Mood < GuardMood.Fight && Suspicion > .06f || Mood == GuardMood.Fight && moodT < 1.2f;
             if (mark.enabled != on) mark.enabled = on;
             if (!on) return;
             mark.transform.rotation = Cam.View.transform.rotation;
-            float s = Mood == Mood.Fight ? .75f : .2f+.4f*Suspicion;
+            float s = Mood == GuardMood.Fight ? .75f : .2f+.4f*Suspicion;
             mark.transform.localScale = new Vector3(s*.6f, s, s);
         }
 

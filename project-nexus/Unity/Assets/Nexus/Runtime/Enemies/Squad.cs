@@ -70,10 +70,10 @@ namespace Nexus
         void Lost(Foe f)
         {
             var h = (Human)f;
-            bool gaveUp = h.Mood == Mood.Surrender, led = h == Leader;
+            bool gaveUp = h.Mood == GuardMood.Surrender, led = h == Leader;
             Members.Remove(h);
-            if (led) Leader = Members.Find(m => m.Mood != Mood.Surrender);
-            int left = Members.FindAll(m => m.Mood != Mood.Surrender).Count;
+            if (led) Leader = Members.Find(m => m.Mood != GuardMood.Surrender);
+            int left = Members.FindAll(m => m.Mood != GuardMood.Surrender).Count;
             if (!gaveUp)
             {
                 Morale.Lost(led, left);
@@ -86,12 +86,12 @@ namespace Nexus
         void Break()
         {
             foreach (var m in Members.ToArray())
-                if (m.Mood == Mood.Fight && (m != Leader || Members.Count == 1) && m.Kind == Elite.None) m.Yield();
+                if (m.Mood == GuardMood.Fight && (m != Leader || Members.Count == 1) && m.Kind == Elite.None) m.Yield();
             Check();
         }
         void Check()
         {
-            if (Done || Members.Exists(m => m && m.Mood != Mood.Surrender)) return;
+            if (Done || Members.Exists(m => m && m.Mood != GuardMood.Surrender)) return;
             Done = true;
             All.Remove(this);
             Cleared?.Invoke(this);
@@ -116,7 +116,7 @@ namespace Nexus
         public void Check(Human by, Vector3 at)
         {
             foreach (var m in Members)
-                if (m != by && m.Mood < Mood.Search) m.Assist(at);
+                if (m != by && m.Mood < GuardMood.Search) m.Assist(at);
         }
         public void Calm() => Alert = false;
 

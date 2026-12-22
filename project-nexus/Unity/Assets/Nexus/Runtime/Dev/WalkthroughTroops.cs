@@ -44,7 +44,7 @@ namespace Nexus
             s.Alerted += x => raised = true;
             yield return Wait(3);
             var last = s.Members[2];
-            Check($"the squad walks its route ({(last.transform.position-a).magnitude:0.0} m, {last.Mood})", s.Members.All(m => m.Mood == Mood.Patrol) && s.Members[0].transform.position.z > a.z+1.5f);
+            Check($"the squad walks its route ({(last.transform.position-a).magnitude:0.0} m, {last.Mood})", s.Members.All(m => m.Mood == GuardMood.Patrol) && s.Members[0].transform.position.z > a.z+1.5f);
             yield return Shot("patrol");
             // Sneak up on the last one.
             int before = h.Blade.Takedowns;
@@ -79,22 +79,22 @@ namespace Nexus
             yield return Place(lead.transform.position+lead.transform.forward*13, -lead.transform.forward);
             bool doubt = false;
             float time = 0;
-            while (time < 6 && lead && lead.Mood != Mood.Fight)
+            while (time < 6 && lead && lead.Mood != GuardMood.Fight)
             {
                 time += Time.deltaTime;
-                if (lead.Mood < Mood.Suspicious && Vector3.Dot(lead.transform.forward, h.transform.position-lead.transform.position) < 8) h.Teleport(lead.transform.position+lead.transform.forward*13+Vector3.up*.1f, lead.transform.eulerAngles.y+180);
-                doubt |= lead.Mood == Mood.Suspicious || lead.Mood == Mood.Search;
+                if (lead.Mood < GuardMood.Suspicious && Vector3.Dot(lead.transform.forward, h.transform.position-lead.transform.position) < 8) h.Teleport(lead.transform.position+lead.transform.forward*13+Vector3.up*.1f, lead.transform.eulerAngles.y+180);
+                doubt |= lead.Mood == GuardMood.Suspicious || lead.Mood == GuardMood.Search;
                 yield return null;
             }
-            Check($"standing in view at 13 m: recognised after {time:0.0} s, suspicion first {doubt}, alarm raised {raised}", lead && lead.Mood == Mood.Fight && raised && time > .3f);
+            Check($"standing in view at 13 m: recognised after {time:0.0} s, suspicion first {doubt}, alarm raised {raised}", lead && lead.Mood == GuardMood.Fight && raised && time > .3f);
             yield return Wait(1.6f);
-            Check("the whole squad joins", s.Members.All(m => m.Mood == Mood.Fight));
+            Check("the whole squad joins", s.Members.All(m => m.Mood == GuardMood.Fight));
             // Get away.
             yield return Place(at+Vector3.back*140, Vector3.back);
-            yield return Until(() => s.Members.All(m => m.Mood != Mood.Fight), 16);
-            Check($"after losing sight they search ({string.Join(", ", s.Members.Select(m => m.Mood))})", s.Members.Count == 2 && s.Members.All(m => m.Mood == Mood.Search || m.Mood == Mood.Patrol));
-            yield return Until(() => s.Members.All(m => m.Mood == Mood.Patrol), 24);
-            Check("and return to the route", s.Members.All(m => m.Mood == Mood.Patrol) && !s.Alert);
+            yield return Until(() => s.Members.All(m => m.Mood != GuardMood.Fight), 16);
+            Check($"after losing sight they search ({string.Join(", ", s.Members.Select(m => m.Mood))})", s.Members.Count == 2 && s.Members.All(m => m.Mood == GuardMood.Search || m.Mood == GuardMood.Patrol));
+            yield return Until(() => s.Members.All(m => m.Mood == GuardMood.Patrol), 24);
+            Check("and return to the route", s.Members.All(m => m.Mood == GuardMood.Patrol) && !s.Alert);
             Gone();
         }
 
@@ -109,13 +109,13 @@ namespace Nexus
             Controls.AutoMove = Vector2.up*.3f;
             yield return Wait(1.5f);
             Controls.LetGo();
-            bool quiet = m.Mood == Mood.Idle;
+            bool quiet = m.Mood == GuardMood.Idle;
             yield return Place(at+Vector3.back*9, Vector3.back);
             Controls.Keep("boost", true);
             Controls.AutoMove = Vector2.right;
             yield return Wait(1);
             Controls.LetGo();
-            Check($"slow steps stay unheard, running is heard ({m.Mood})", quiet && m.Mood >= Mood.Suspicious);
+            Check($"slow steps stay unheard, running is heard ({m.Mood})", quiet && m.Mood >= GuardMood.Suspicious);
             Gone();
         }
 
@@ -291,11 +291,11 @@ namespace Nexus
             yield return Wait(.4f);
             s.Members[0].Take(new Hit { Damage = 5000, FromHero = true, Dir = Vector3.forward, Point = s.Members[0].Center, Push = 6 });
             yield return Wait(.6f);
-            int up = s.Members.Count(m => m.Mood == Mood.Surrender);
+            int up = s.Members.Count(m => m.Mood == GuardMood.Surrender);
             yield return Shot("surrender");
             Check($"two leaders down breaks the nerve: {up} of {s.Members.Count} give up, morale {s.Morale.Value:0.00}", up > 0);
             foreach (var m in s.Members.ToArray())
-                if (m.Mood != Mood.Surrender) m.Take(new Hit { Damage = 5000, FromHero = true, Dir = Vector3.forward, Point = m.Center });
+                if (m.Mood != GuardMood.Surrender) m.Take(new Hit { Damage = 5000, FromHero = true, Dir = Vector3.forward, Point = m.Center });
             yield return Wait(.2f);
             Check("the squad reports that it is done", cleared);
             yield return Until(() => Foe.All.Count == 0, 14);

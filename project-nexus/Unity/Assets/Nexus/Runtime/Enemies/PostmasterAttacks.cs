@@ -355,7 +355,7 @@ namespace Nexus
                 int have = 0;
                 foreach (var f in All)
                     if (f is Hornet) have++;
-                if (Phase == 3 && have == 0) Foe.Spawn<Hornet>(Home+Quaternion.Euler(0, Kit.R(0, 360), 0)*Vector3.forward*Arena+Vector3.up*7, 0).Awake = true;
+                if (Support && Phase == 3 && have == 0) Foe.Spawn<Hornet>(Home+Quaternion.Euler(0, Kit.R(0, 360), 0)*Vector3.forward*Arena+Vector3.up*7, 0).Awake = true;
             }
             if (t > 1.7f) Rest(.5f);
         }

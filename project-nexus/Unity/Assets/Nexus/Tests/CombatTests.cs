@@ -134,9 +134,9 @@ namespace Nexus.Tests
         [Test] public void HeadIsWorthMoreThanLimb()
         {
             var d = Catalog.Gun("lark");
-            Assert.Greater(Gunplay.ZoneFactor(d, Zone.Head, Rules.Superhero), Gunplay.ZoneFactor(d, Zone.Body, Rules.Superhero));
-            Assert.Less(Gunplay.ZoneFactor(d, Zone.Limb, Rules.Superhero), 1);
-            Assert.Greater(Gunplay.ZoneFactor(d, Zone.Head, Rules.Tactical), Gunplay.ZoneFactor(d, Zone.Head, Rules.Superhero));
+            Assert.Greater(Gunplay.ZoneFactor(d, HitZone.Head, Rules.Superhero), Gunplay.ZoneFactor(d, HitZone.Body, Rules.Superhero));
+            Assert.Less(Gunplay.ZoneFactor(d, HitZone.Limb, Rules.Superhero), 1);
+            Assert.Greater(Gunplay.ZoneFactor(d, HitZone.Head, Rules.Tactical), Gunplay.ZoneFactor(d, HitZone.Head, Rules.Superhero));
         }
 
         [Test] public void RecoilPatternRepeatsAndStaysSmall()

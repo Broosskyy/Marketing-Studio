@@ -4,5 +4,5 @@ namespace Nexus
     public enum Element { Kinetic, Blade, Energy, Blast, Shock, Impact, Frost, Gravity, Time }
 
     /// <summary>Part of a body that was hit.</summary>
-    public enum Zone { Body, Head, Limb, Weak }
+    public enum HitZone { Body, Head, Limb, Weak }
 }

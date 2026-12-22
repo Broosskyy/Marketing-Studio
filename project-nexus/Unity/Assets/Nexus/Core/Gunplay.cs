@@ -16,13 +16,13 @@ namespace Nexus
         }
 
         /// <summary>Damage factor of a hit zone. Head and weak spots use the weapon's own critical factor.</summary>
-        public static float ZoneFactor(WeaponDef d, Zone z, RuleSet rules)
+        public static float ZoneFactor(WeaponDef d, HitZone z, RuleProfile rules)
         {
             switch (z)
             {
-                case Zone.Head: return d.Crit*rules.HeadShot;
-                case Zone.Weak: return d.Crit;
-                case Zone.Limb: return .8f;
+                case HitZone.Head: return d.Crit*rules.HeadShot;
+                case HitZone.Weak: return d.Crit;
+                case HitZone.Limb: return .8f;
                 default: return 1;
             }
         }

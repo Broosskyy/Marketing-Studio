@@ -19,6 +19,10 @@ namespace Nexus
         public float Arena = 14;
         /// <summary>Raised once, after the last words.</summary>
         public Action Fallen;
+        /// <summary>Raised when phase 2 or 3 begins.</summary>
+        public Action<int> PhaseBegan;
+        /// <summary>Whether he may call a hornet in the last phase.</summary>
+        public bool Support = true;
         public int Phase { get; private set; } = 1;
         public string Title => Loc.T("THE POSTMASTER");
         public string Sub => Loc.T(act == Act.Open ? "The core is open: strike now" : Flier ? "He holds the sky: meet his beam or bring him down" : Phase == 1 ? "Parry the hammer, jump the shockwave" : Phase == 2 ? "Four blows and the suit runs hot" : "Final notice: leave the marked ground");
@@ -149,6 +153,8 @@ namespace Nexus
             Hud.Banner(Title, Loc.T("Aurel Vane in the CINDERMAIL"));
             Say(Loc.T("Every parcel in this city is mine. You are overdue."), 4);
             Rest(1.6f);
+            if (stunNext > 0) Expose(stunNext);
+            stunNext = 0;
         }
         void Rest(float seconds)
         {
@@ -211,6 +217,13 @@ namespace Nexus
             Hud.Note(Loc.T("The Cindermail overheats"));
             Expose(Phase == 3 ? 2.8f : 3.2f);
         }
+        /// <summary>For the story: he hesitates, the core lies open.</summary>
+        public void Stun(float seconds)
+        {
+            if (!Alive || falling || act == Act.Enter) stunNext = Mathf.Max(stunNext, seconds);
+            else Expose(seconds);
+        }
+        float stunNext;
         void Expose(float seconds)
         {
             Flier = false;
@@ -303,6 +316,7 @@ namespace Nexus
             Fx.Explode(Center, 2.6f, Boom.Fire);
             Game.HitStop(.12f);
             Expose(3.4f);
+            PhaseBegan?.Invoke(Phase);
         }
         public override void Parried()
         {

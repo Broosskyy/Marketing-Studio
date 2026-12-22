@@ -112,7 +112,7 @@ namespace Nexus
             shotT = Kit.R(-.6f, .1f);
             Release();
         }
-        protected override string Stance() => Mood != Mood.Fight ? null : low ? "cover" : "guard";
+        protected override string Stance() => Mood != GuardMood.Fight ? null : low ? "cover" : "guard";
         protected override void Finish()
         {
             burst = 0;
@@ -142,7 +142,7 @@ namespace Nexus
             shield.transform.localScale = Vector3.one*1.25f;
             foreach (var c in shield.GetComponentsInChildren<Collider>()) Destroy(c);
         }
-        bool Up => guard > 0 && open <= 0 && stun <= 0 && Mood == Mood.Fight;
+        bool Up => guard > 0 && open <= 0 && stun <= 0 && Mood == GuardMood.Fight;
 
         protected override void Begin()
         {
@@ -222,7 +222,7 @@ namespace Nexus
         /// <summary>The plate stays upright: square to the hero as cover, swung aside while the breacher fires.</summary>
         protected override void Carry(float dt)
         {
-            if (guard <= 0 || !shield || Mood != Mood.Fight || stun > 0) return;
+            if (guard <= 0 || !shield || Mood != GuardMood.Fight || stun > 0) return;
             float side = state == 2 ? 0 : aiming ? -52 : -8;
             shield.transform.rotation = Kit.Damp(shield.transform.rotation, transform.rotation*Quaternion.Euler(0, side, 0), 16, dt);
         }
@@ -230,7 +230,7 @@ namespace Nexus
         public override bool Take(Hit h)
         {
             bool front = Vector3.Dot(Kit.Flat(-h.Dir).normalized, transform.forward) > .4f;
-            if (Up && front && h.Zone != Zone.Limb && h.Kind != Element.Gravity && h.Kind != Element.Frost) Block(ref h);
+            if (Up && front && h.Zone != HitZone.Limb && h.Kind != Element.Gravity && h.Kind != Element.Frost) Block(ref h);
             return base.Take(h);
         }
         void Block(ref Hit h)
@@ -381,11 +381,11 @@ namespace Nexus
             ray.transform.rotation = Quaternion.LookRotation(d);
             ray.transform.localScale = new Vector3(w, w, len);
         }
-        protected override string Stance() => Mood == Mood.Fight && aiming ? "aim_kneel" : null;
+        protected override string Stance() => Mood == GuardMood.Fight && aiming ? "aim_kneel" : null;
         protected override void Staggered()
         {
             base.Staggered();
-            if (Mood == Mood.Fight && aim != null) Begin();
+            if (Mood == GuardMood.Fight && aim != null) Begin();
         }
         protected override void Finish()
         {
@@ -506,7 +506,7 @@ namespace Nexus
             Fx.Ring(at, Vector3.up, 4, 3.6f, time, Fx.Coral, Fx.Amber, .05f);
             Release();
         }
-        protected override string Stance() => Mood == Mood.Fight && low ? "cover" : null;
+        protected override string Stance() => Mood == GuardMood.Fight && low ? "cover" : null;
         protected override void Finish()
         {
             doing = null;

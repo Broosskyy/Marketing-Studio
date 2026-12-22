@@ -224,7 +224,7 @@ namespace Nexus
             if (Hero && part)
             {
                 h.Zone = Zones.Of(part, t, p);
-                h.Crit = h.Zone == Zone.Head || h.Zone == Zone.Weak;
+                h.Crit = h.Zone == HitZone.Head || h.Zone == HitZone.Weak;
                 if (h.Crit) h.Damage *= 1.6f;
             }
             bool ok = t.Take(h);
