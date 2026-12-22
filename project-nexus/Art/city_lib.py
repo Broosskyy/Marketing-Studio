@@ -27,7 +27,7 @@ def offset(P, d, closed=True):
 
 # ---- trim sheet (see city_mats.py): small parts of a model share one material
 TRIM = ['limestone', 'limestone_dark', 'concrete', 'concrete_dark', 'paving', 'paving_dark', 'wood', 'wood_light', 'leather', 'terracotta', 'fabric_awning', 'fabric_cream', 'fabric_teal', 'ceramic_white', 'ceramic_teal', 'patina', 'copper', 'brass', 'steel', 'steel_dark', 'iron_black', 'glass']
-NX_TRIM = os.environ.get('NX_TRIM', '')       # older states of the trim sheet, needed to rebuild shipped models exactly: 'off' none, 'v1' without the rule for wide floors
+NX_TRIM = os.environ.get('NX_TRIM', '')       # older states of the trim sheet, needed to rebuild shipped models exactly: 'off' none, 'v1' without the rule for wide floors, 'v0' also without the one for tiled roofs
 TRIM_ON = NX_TRIM != 'off'
 def trim_keep(mb, most=2):
     """Plain materials that stay separate: the ones with the largest big faces. Everything else moves to the trim sheet."""
@@ -39,6 +39,7 @@ def trim_keep(mb, most=2):
         if ar > 1.2: a[n] = a.get(n, 0)+ar
         if ar > 40: big[n] = big.get(n, 0)+ar      # a floor this wide would be stretched along its band
     k = [n for n, v in sorted(a.items(), key=lambda q: -q[1]) if v > max(40, .16*tot) or n == 'terracotta' and v > 60][:most]
+    if NX_TRIM == 'v0': return set([n for n in k if n != 'terracotta' or a[n] > max(40, .16*tot)])
     if NX_TRIM == 'v1': return set(k)
     return set(k) | set(sorted(big, key=big.get)[-3:])
 def trim_uv(p, n, band):

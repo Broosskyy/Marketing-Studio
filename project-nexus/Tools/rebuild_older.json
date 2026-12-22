@@ -52,7 +52,6 @@
   "city_streets"
  ],
  "v1": [
-  "city_houses:house_a",
   "city_houses:house_c",
   "city_houses:house_d",
   "city_houses:mid_atelier",
@@ -87,5 +86,8 @@
   "city_works:tc_spire",
   "city_works:tc_terrace",
   "city_works:tc_wave"
+ ],
+ "v0": [
+  "city_houses:house_a"
  ]
 }

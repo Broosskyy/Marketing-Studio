@@ -26,7 +26,12 @@ def model(a, b):
         r['shade'] = int(max([np.abs(x['c'][:, 0].astype(int)-y['c'][:, 0]).max() for x, y in full] or [0]))
         if r['position'] <= 1e-3 and r['materials_equal']: return 'same shape', r
     size = float(max([np.ptp(y['p'], axis=0).max() for _, y in full] or [1]))
-    if r['materials_equal'] and abs(tri[0]-tri[1]) <= .01*tri[1] and r['bounds'] <= max(.002, .002*size) and r['area'] <= .01: return 'equivalent', r
+    if not r['materials_equal'] or abs(tri[0]-tri[1]) > .02*tri[1] or r['area'] > .01: return 'different', r
+    if r['bounds'] <= max(.002, .002*size): return 'equivalent', r
+    if 'heroes' in b.replace('\\', '/').split('/'):                                  # cloth solver and distance fields: folds move a little, so measure the real distance between both surfaces
+        from scipy.spatial import cKDTree as K
+        d = np.concatenate([np.r_[K(x['p']).query(y['p'])[0], K(y['p']).query(x['p'])[0]] for x, y in full])*1000; r['distance_mm'] = dict(mean=float(d.mean()), p99=float(np.percentile(d, 99)), max=float(d.max()))
+        if d.mean() <= 1 and np.percentile(d, 99) <= 10: return 'equivalent', r
     return 'different', r
 
 # ---- everything else

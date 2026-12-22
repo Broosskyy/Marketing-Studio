@@ -29,13 +29,27 @@ Der fertige Build versteht im Testmodus (`-nexus-walk`) außerdem `-nexus-level 
 
 Gelaufen ist das Skript bisher auf einem PC mit Windows 11 und GeForce RTX 5060, nur für Windows. `-Android` und `-Web` sind ungetestet.
 
+## Unit-Tests in Unity
+
+101 Tests für Spielregeln und Modelle, rund zwei Minuten. Unity muss dafür geschlossen sein. Das Ergebnis steht in `Unity/Logs/unit-tests.xml`.
+
+```powershell
+& "C:\Program Files\Unity\Hub\Editor\6000.3.31f1\Editor\Unity.exe" -batchmode -projectPath "$PWD\Unity" -runTests -testPlatform EditMode -testResults "$PWD\Unity\Logs\unit-tests.xml" -logFile "$PWD\Unity\Logs\unit-tests.log" | Out-Null
+```
+
+Vier davon brauchen die echte Engine, weil sie die importierten Modelle prüfen (Ordner `TestsUnity`): Kein Modell darf einen schwarz gebackenen Boden haben, und der Import darf andere Schatten nicht verändern.
+
+## Inhalte neu erzeugen
+
+Modelle, Texturen und Klänge entstehen ohne Unity. Einrichtung, Reihenfolge und Vergleich mit den ausgelieferten Dateien stehen in [PRODUCTION_PIPELINE.md](PRODUCTION_PIPELINE.md).
+
 ## Ohne Unity-Lizenz
 
 | Befehl | Prüft | Braucht |
 |---|---|---|
 | `sh Tools/sim/run.sh` | den kompletten Spielablauf in der Simulation | .NET SDK 8 |
 | `python3 Server/test.py` | Online-Modus mit getrennten Server- und Clientprozessen | .NET SDK |
-| `python3 Tools/lint/check.py` | Kompilierung gegen die echten Unity-Bibliotheken, 94 Tests | entpackten Unity-Editor (`UNITY_DATA`), Paketreferenzen (`UNITY_REFS`) |
+| `python3 Tools/lint/check.py` | Kompilierung gegen die echten Unity-Bibliotheken, 97 Tests. Auf Windows mit Smart App Control wird das selbst gebaute Testprogramm gesperrt, dann die Tests in Unity laufen lassen | entpackten Unity-Editor (`UNITY_DATA`), Paketreferenzen (`UNITY_REFS`) |
 | `python3 Tools/lint/shaders.py` | alle Shader | wie oben, dazu DXC |
 | `python3 Tools/lint/names.py` | Namen von Modellen, Klängen, Knoten | Python |
 

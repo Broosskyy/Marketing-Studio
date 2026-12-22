@@ -1,6 +1,6 @@
 # Nexus Ascension
 
-Open-World-Actionspiel in Unity 6 (URP, C#), Version 0.2. Schauplatz ist die Hafenstadt Meridian, Hauptfigur ist die Kurierin Juno Varr mit dem Exoanzug HALCYON. Alle Inhalte sind für dieses Projekt entstanden oder gemeinfrei: Die Körper der Menschen bauen auf dem Grundmodell von MakeHuman (CC0) auf.
+Open-World-Actionspiel in Unity 6 (URP, C#), Version 0.2. Schauplatz ist die Hafenstadt Meridian, Hauptfigur ist die Kurierin Juno Varr mit dem Exoanzug HALCYON. Modelle, Texturen, Klänge und Musik entstehen mit eigenen Skripten. Fremd sind drei Dinge: das Körpermodell von MakeHuman und die Gesichtsausdrücke von Mika Suominen (beide CC0) als Grundlage aller Menschen und Anzüge sowie die Schriften Jost und Barlow Condensed (SIL Open Font License).
 
 **Stand Dezember 2026: Das Spiel läuft in Unity 6000.3.31f1 und als Windows-Build.** Ein Testbot spielt alle 21 Testteile darin durch, macht echte Screenshots und misst Bildzeiten (siehe [Gemessene Bildzeiten](#gemessene-bildzeiten)). Von Menschen ist es noch nicht durchgespielt. Alle Bilder in `Docs/previews` sind weiterhin Blender-Vorschauen der Modelle, echte Spielbilder erzeugt `build.ps1 -Test` in `Unity/Shots`.
 
