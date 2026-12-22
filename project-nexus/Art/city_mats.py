@@ -135,6 +135,10 @@ NEW = dict(
 )
 
 
+# materials that shine by themselves: name -> (colour, emission)
+GLOW = dict(screen=((.05, .16, .17), (.16, .62, .58)), fold_energy=((.42, .30, .78), (.55, .42, 1.0)), molten=((1, .42, .10), (1.0, .38, .08)))
+
+
 def register():
     """Append missing materials to materials.json without touching the others."""
     s = open(MAT).read()
@@ -144,6 +148,10 @@ def register():
         if n in have:
             continue
         add.append(dict(name=n, color=list(c), tex=tex, tile=tile, metallic=me, smoothness=sm, bump=1, coat=0, glow=0, emission=[0.0, 0.0, 0.0], wearColor=list(c), wear=0, shader='surface', alpha=1, cutout=False, wind=0))
+    like = mats()['sign_teal']
+    for n, (c, e) in GLOW.items():
+        if n not in have:
+            add.append({**like, 'name': n, 'color': list(c), 'emission': list(e), 'wearColor': list(c)})
     if add:
         i = s.rindex(']')
         s = s[:i].rstrip()+',\n'+',\n'.join(json.dumps(a, indent=0) for a in add)+'\n'+s[i:]

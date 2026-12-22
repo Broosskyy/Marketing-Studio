@@ -24,6 +24,20 @@ VIEWS = dict(
     tech_air=((575, -70, 120), (410, 90, 14), 32, 0),
     tech_plaza=((394, 62, 1.9), (408, 130, 9), 20, .3),
     tech_street=((300, 60, 1.9), (296, 110, 9), 22, .3),
+    customs_hall=((-12, 0, 1.8), (6, 4, 1.6), 16, 1.0, 'customs_house'),
+    customs_office=((-8.5, -1.6, 6.8), (-13, -9, 6), 16, 1.0, 'customs_house'),
+    station_hall=((-14, 11, 1.9), (4, -8, 6), 16, .6, 'station_hall'),
+    station_platform=((30, -16.3, 11.0), (0, -17.5, 10.6), 20, .3, 'station_hall'),
+    tea_room=((5.6, 4.8, 1.75), (-3, -4, 1.2), 16, 1.0, 'tea_house'),
+    home=((-.2, 5.6, 8.4), (-6, -5, 7.4), 16, 1.0, 'tenement'),
+    lab=((-9, 9, 1.8), (2, -2, 3), 16, .7, 'research_lab'),
+    foundry=((-20, 11, 1.9), (6, -8, 4), 18, .8, 'foundry'),
+    dome=((0, 17, 1.9), (0, -3, 7), 16, .8, 'tech_dome'),
+    post=((0, 62, 3), (0, 10, 12), 24, .2, 'post_office'),
+    post_roof=((-19, -17, 22.4), (6, 8, 20), 20, .2, 'post_office'),
+    undercroft=((0, -50, 3.0), (0, 20, 5), 18, 1.4, None),
+    engine=((-9, 17.5, 3), (0, 27, 6), 20, 1.2, None),
+    metro=((3, -24, 1.8), (-2, 10, 2), 18, 1.0, None),
     all_air=((-60, -900, 520), (0, -40, 0), 30, 0),
     all_top=((0, -60, 1500), (0, -30, 0), 42, 0),
 )
@@ -39,7 +53,16 @@ def u(p):
 if __name__ == '__main__':
     out = sys.argv[1]
     for n in sys.argv[2:]:
-        c, t, lens, ex = VIEWS[n]
+        c, t, lens, ex, *place = VIEWS[n]
+        if place:                      # cameras inside a place use its local coordinates
+            import city_layout2 as L2
+            o = L2.METRO if n == 'metro' else L2.UNDER
+            f = (lambda p: (*L2.local(place[0], p[0], p[1]), p[2]+L2.base(place[0]))) if place[0] else (lambda p: (o[0]+p[0], o[1]+p[1], p[2]))
+            c, t = f(c), f(t)
+            V.MAXD = 400
+            V.VIEWS[n] = ((c[0], c[2], c[1]), (t[0], t[2], t[1]), lens, ex)
+            V.view(n, os.path.join(out, n+'.png'), samples=20)
+            continue
         V.VIEWS[n] = (u(c), (t[0], t[2]+(P.Z(t[0], t[1]) if t[2] < 12 and P.isle_of(t[0], t[1]) else 0), t[1]), lens, ex)
         V.MAXD = 2600 if n.startswith('all') else 1000
         V.view(n, os.path.join(out, n+'.png'))

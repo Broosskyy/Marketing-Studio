@@ -154,7 +154,7 @@ def build():
     import city_layout2; city_layout2.extend(I, A, W, L, Z, inst, anc, light, dens, smooth)
     return I, A, W, L, Z
 def verify(I, A, W):
-    bad = 0; nofol = ('grass', 'hedge', 'bush', 'sea', 'skyline'); T = world(I, skip=nofol); R = Ray(T); print('collider triangles', len(T))
+    bad = 0; nofol = ('grass', 'hedge', 'bush', 'sea', 'skyline', 'uc_'); T = world(I, skip=nofol); R = Ray(T); print('collider triangles', len(T))
     for a in A:
         if a.pop('_free', 0): a.pop('_hi', 0); continue
         hi = a.pop('_hi') or 3; o = np.array([a['p'][0], hi, a['p'][2]]); d = float(R.cast(o, (0, -1, 0))[0])

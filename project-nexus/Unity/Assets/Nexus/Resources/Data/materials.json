@@ -3659,6 +3659,96 @@
 "alpha": 1,
 "cutout": false,
 "wind": 0
+},
+{
+"name": "screen",
+"color": [
+0.05,
+0.16,
+0.17
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 4,
+"emission": [
+0.16,
+0.62,
+0.58
+],
+"wearColor": [
+0.05,
+0.16,
+0.17
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "fold_energy",
+"color": [
+0.42,
+0.3,
+0.78
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 4,
+"emission": [
+0.55,
+0.42,
+1.0
+],
+"wearColor": [
+0.42,
+0.3,
+0.78
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "molten",
+"color": [
+1,
+0.42,
+0.1
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 4,
+"emission": [
+1.0,
+0.38,
+0.08
+],
+"wearColor": [
+1,
+0.42,
+0.1
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
 }
 ]
 }

@@ -22,11 +22,17 @@ def base(place):
 
 
 UNDER = (-3000.0, 0.0)          # the Undercroft is a space of its own, far from the city
+METRO = (-3000.0, 400.0)        # so is the metro passage
+ENTRIES = dict(metro_station=(-331, -232, 180), metro_core=(-34, -46, 90), metro_tech=(389, 74, 90))    # pavilions: x, y, yaw
+INDOOR = [('station_hall', x, y, z, (1, .84, .6), 16, 4) for x, y, z in ((-13, 3, 7), (0, 3, 9), (13, 3, 7), (0, -11, 8))]+[('customs_house', x, y, z, (1, .8, .55), 13, 4) for x, y, z in ((-10, 1, 3.6), (0, 3, 3.6), (0, -6, 3.6), (12, -6, 3.6), (-11, 0, 8.4), (3, 0, 8.4))]+[
+    ('tea_house', x, y, 2.8, (1, .72, .42), 10, 4) for x, y in ((-4, 1), (4, 1))]+[('tenement', -3.6, 0, 8.9, (1, .78, .5), 11, 4), ('tenement', 5, 1, 8.4, (1, .85, .6), 9, 3), ('tenement', 5, 1, 2.6, (1, .85, .6), 9, 3)]+[
+    ('research_lab', x, y, z, (.8, .95, 1), 14, 4) for x, y, z in ((0, 0, 4.4), (-10, 3, 4), (10, 0, 4), (0, -8, 9))]+[('foundry', x, -4, 4, (1, .5, .2), 15, 6) for x in (-18, 0, 18)]+[('tech_dome', 0, 0, 11, (1, .8, .5), 26, 5)]
 
 
 def extend(I, A, W, L, Zn, inst, anc, light, dens, smooth):
     import city_ground2 as GR
-    from city_places import ANCH, PLACES
+    import city_places2  # noqa: F401  (registers its places)
+    from city_places import ANCH, PLACES, UC_LIGHTS, UC_PARTS
     # ground and bridges
     for isle in P.ISLE:
         for n, x, y in GR.chunk_list(isle):
@@ -48,6 +54,27 @@ def extend(I, A, W, L, Zn, inst, anc, light, dens, smooth):
     for a, (lx, ly, lz, ay) in ANCH['undercroft'].items():
         anc(a, UNDER[0]+lx, UNDER[1]+ly, None, ay, lz+1.7)
     A[[a['name'] for a in A].index('undercroft_origin')].update(p=[UNDER[0], 0, UNDER[1]], _free=1)
+    for p, lx, ly, lz, c, rng, k in INDOOR:
+        ax, ay_ = local(p, lx, ly)
+        light(ax, ay_, base(p)+lz, c, rng, k)
+    # movable parts of the Undercroft and its light
+    for m, x, y, z, yaw in UC_PARTS+[('uc_water', 0, 0, -.55, 0)]:
+        inst(m, UNDER[0]+x, UNDER[1]+y, z, yaw)
+    for x, y, z, c, rng, k in UC_LIGHTS:
+        light(UNDER[0]+x, UNDER[1]+y, z, c, rng, k)
+    # metro: pavilions in three quarters lead into one passage
+    inst('metro_passage', *METRO, 0)
+    for a, (lx, ly, lz, ay) in ANCH['metro_passage'].items():
+        anc(a, METRO[0]+lx, METRO[1]+ly, None, ay, lz+1.7)
+    A[[a['name'] for a in A].index('metro_origin')].update(p=[METRO[0], 0, METRO[1]], _free=1)
+    for y in (-21, -10, 0, 10, 21):
+        light(METRO[0]+3, METRO[1]+y, 4.6, (1, .86, .62), 13, 4)
+    for n, (x, y, yaw) in ENTRIES.items():
+        z = (P.Z(x, y) if P.isle_of(x, y) else 0)+G
+        inst('metro_entry', x, y, z, yaw)
+        q = math.radians(yaw)
+        anc(n, x+math.sin(q)*4.8, y+math.cos(q)*4.8, None, yaw+180, z+2)
+        light(x, y, z+2.4, (1, .85, .6), 9, 4)
     # free standing anchors
     up = lambda x, y: P.Z(x, y)+G+3
     pt = lambda n, x, y, yaw=0: anc(n, x, y, None, yaw, up(x, y))
@@ -79,7 +106,8 @@ def extend(I, A, W, L, Zn, inst, anc, light, dens, smooth):
     for n, g in P.ISLE.items():
         x0, y0, x1, y1 = g.bounds
         zone(n, ((x0+x1)/2, (y0+y1)/2, 45), (x1-x0+20, y1-y0+20, 130))
-    zone('undercroft', (UNDER[0], UNDER[1], 10), (90, 130, 40))
+    zone('undercroft', (UNDER[0], UNDER[1], 10), (90, 130, 60))
+    zone('metro', (*METRO, 3), (24, 64, 14))
     fill(I, A, light)
 
 
