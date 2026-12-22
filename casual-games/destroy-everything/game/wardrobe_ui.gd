@@ -12,6 +12,10 @@ var wardrobe_kind := "mech"
 var wardrobe_try := {}
 var style_stage: Control
 
+func _open_online_shop() -> void:
+	pass
+
+
 # The worn looks go to every place that shows the mech.
 func _apply_looks() -> void:
 	var mech := Cosmetics.worn(data,"mech")
@@ -76,6 +80,10 @@ func _planned_price(cents: int) -> String:
 # Where a look comes from, in one short line.
 func _look_source(id: String) -> String:
 	var item: Dictionary = Cosmetics.ITEMS[id]
+	if BuildInfo.online_available():
+		match String(item.how):
+			"store": return tr("From the online shop, a code or a gift")
+			"premium": return tr("Premium Pass from the online shop, tier %d") % int(item.tier)
 	match String(item.how):
 		"goal": return tr(String(Cosmetics.GOALS[item.goal].text))
 		"pass": return tr("Free in the Destroyer Pass at tier %d") % int(item.tier)
@@ -96,7 +104,7 @@ func _build_wardrobe() -> void:
 	shop_rows.add_child(grid)
 	for look in ids:
 		grid.add_child(_look_tile(look,look==id))
-	var note := _label(tr("Looks change nothing but looks. This version has no real-money purchases."),16)
+	var note := _label(tr("Looks change nothing but looks.") if BuildInfo.online_available() else tr("Looks change nothing but looks. This version has no real-money purchases."),16)
 	note.add_theme_color_override("font_color",Color("#a9bdd6"))
 	shop_rows.add_child(note)
 
@@ -153,6 +161,9 @@ func _build_wardrobe_head(id: String) -> void:
 	elif item.how=="pass":
 		button = _button(tr("TO THE PASS"),_open_pass_from_shop)
 		Art.action(button,MENU_NEUTRAL)
+	elif item.how in ["store","premium"] and BuildInfo.online_available():
+		button = _button(tr("ONLINE SHOP"),_open_online_shop)
+		Art.action(button,MENU_SPEND)
 	else:
 		button = _button(tr("LOCKED") if item.how=="goal" else tr("LATER"),_try_look.bind(id))
 		button.disabled = true
@@ -223,7 +234,7 @@ func _look_tile(id: String, selected: bool) -> Button:
 			match String(item.how):
 				"goal": state_text = "%d/%d" % [mini(Cosmetics.goal_value(data,String(item.goal)),int(Cosmetics.GOALS[item.goal].target)),int(Cosmetics.GOALS[item.goal].target)]
 				"pass": state_text = tr("Pass tier %d") % int(item.tier)
-				_: state_text = tr("LATER")
+				_: state_text = tr("SHOP") if BuildInfo.online_available() else tr("LATER")
 		var state := _label(state_text,16)
 		state.autowrap_mode = TextServer.AUTOWRAP_OFF
 		state.mouse_filter = Control.MOUSE_FILTER_IGNORE

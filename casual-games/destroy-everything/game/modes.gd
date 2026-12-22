@@ -28,13 +28,135 @@ func _build_eater() -> void:
 	eater_view.hide()
 
 
+# ---------- online ----------
+func _build_online() -> void:
+	online_client = OnlineClient.new()
+	add_child(online_client)
+	online_client.setup(BuildInfo.online_url())
+	online_client.session_changed.connect(_online_session_changed)
+	online_client.state_changed.connect(_refresh_menu_summary)
+	online_client.state_changed.connect(_send_look)
+	online_view = OnlineView.new()
+	online_view.client = online_client
+	add_child(online_view)
+	online_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	online_view.closed.connect(_show_menu)
+	online_view.sound.connect(_play_impact)
+	online_view.save_provider = _cloud_save_data
+	online_view.save_applier = _apply_cloud_save
+	online_view.wallet_provider = func() -> Dictionary: return {"coins":int(data.coins),"crystals":int(data.hero.crystals)}
+	online_view.gift_requested.connect(_claim_gift)
+	online_view.pay_requested.connect(_pay_offer)
+	online_view.boss_requested.connect(func() -> void:
+		_open_eater()
+		eater_view._pick_mode(12))
+	online_view.hide()
+	online_client.refresh()
+	# A gift whose answer got lost (no signal, app closed) is asked for again.
+	if online_client.signed_in():
+		for id in data.online.pending.duplicate():
+			_claim_gift(int(id))
+
+
+func _cloud_save_data() -> Dictionary:
+	return {}
+
+
+func _apply_cloud_save(_raw: Dictionary) -> bool:
+	return false
+
+
+# Purchased looks changed (sign-in, sign-out, purchase, refund): show them, or take them off.
+func _online_session_changed() -> void:
+	if Cosmetics.undress(data):
+		Store.save_state(data)
+	_apply_looks()
+	_refresh_menu_summary()
+
+
+# Other players see the worn look (friends, lobby, duel, arena, rankings). Sent only when it changed.
+func _send_look() -> void:
+	if not online_client.signed_in() or online_client.me.is_empty():
+		return
+	var look := {}
+	for kind in ["mech","beam","aura"]:
+		look[kind] = Cosmetics.worn(data,kind)
+	if look!=online_client.sent_look:
+		online_client.sent_look = look
+		online_client.send("/look",look,Callable(),true)
+
+
+func _claim_gift(id: int) -> void:
+	if id not in data.online.pending:
+		data.online.pending.append(id)
+		Store.save_state(data)
+	online_client.send("/inbox/claim",{"id":id,"device":online_client.device},_gift_answer.bind(id))
+
+
+func _gift_answer(code: int, answer: Dictionary, id: int) -> void:
+	var reward: Dictionary = answer.reward if answer.get("reward") is Dictionary else {}
+	if code==200:
+		var previous: Dictionary = data.duplicate(true)
+		Store.add_gift(data,id,reward)
+		if not Store.save_state(data):
+			data = previous
+			return
+		dirty = false
+		online_client.refresh()
+		_refresh()
+	elif code in [409,410]:
+		# Refused for good (expired, collected on another device): stop asking. Anything else (no
+		# signal, signed in with another account) stays on the list and is asked for again later.
+		data.online.pending.erase(id)
+		Store.save_state(data)
+	online_view.gift_done(code,answer,not reward.get("items",[]).is_empty() or int(reward.get("coins",0))+int(reward.get("crystals",0))+int(reward.get("scrap",0))>0)
+
+
+# Offers for coins or crystals: the server notes the order, then the game takes the price.
+func _pay_offer(offer: Dictionary) -> void:
+	var price := int(offer.price) if offer.pay!="free" else 0
+	if (offer.pay=="coins" and int(data.coins)<price) or (offer.pay=="crystals" and int(data.hero.crystals)<price):
+		return
+	online_client.send("/shop/claim",{"product":offer.id,"price":int(offer.price)},func(code: int, answer: Dictionary) -> void:
+		if code!=200:
+			online_view.gift_done(code,answer,false)
+			return
+		if offer.pay=="coins":
+			data.coins = maxi(0,int(data.coins)-price)
+		elif offer.pay=="crystals":
+			data.hero.crystals = maxi(0,int(data.hero.crystals)-price)
+		_play_impact("purchase")
+		_claim_gift(int(answer.gift)))
+
+
+# After a run was saved: tell the rankings. The server only keeps better values.
+func _report_eater_online(run: RefCounted) -> void:
+	if not online_client.signed_in():
+		return
+	if run.weekly_boss:
+		online_client.report_boss(roundi(run.weekly_damage()))
+	elif run.endless_daily:
+		online_client.report_score("endless_day",int(data.eater_daily_best))
+	elif not run.endless:
+		online_client.report_score("score_week",int(run.score))
+
+
+func _open_online_shop() -> void:
+	if is_instance_valid(shop_dialog):
+		shop_dialog.hide()
+	online_view.current_page = OnlineView.SHOP
+	_open_online()
+
+
 func _open_online() -> void:
 	if started_once:
 		_save()
 	playing=false
 	menu_layer.hide()
 	root_column.hide()
+	online_view.arena_field.calm = not bool(data.effects)
 	online_view.open(String(data.language))
+	_send_look()
 
 
 func _open_eater() -> void:
@@ -94,6 +216,9 @@ func _settle_eater() -> void:
 	Store.record_eater_missions(data,_day(),int(reward.destroyed),bool(eater_view.run.won and not eater_view.run.survival),eater_stages,int(eater_view.run.overdrives_used))
 	if eater_view.run.won and (eater_view.run.boss_hunt or eater_view.run.dungeon):
 		Store.weekly_record(data,5,_day())
+	# Live event of the online edition: more coins for signed-in players.
+	var event_coins := int(int(reward.coins)*online_client.coin_bonus()/100.0)
+	data.coins = mini(Store.MAX_COINS,int(data.coins)+event_coins)
 	var top_place := Store.record_top_run(data,eater_view.region_picker.selected,int(eater_view.run.score),_day())
 	var event_gain := WeeklyEvent.record(data,_day(),_event_summary(eater_view.run,eater_view.region_picker.selected))
 	var worn_skin := Cosmetics.worn(data,"mech")
@@ -103,11 +228,14 @@ func _settle_eater() -> void:
 		eater_view.report(tr("Save failed. No reward granted."),int(data.eater_best),int(data.eater_wins))
 		return
 	dirty = false
+	_report_eater_online(eater_view.run)
 	var message := "+%d coins • +%d XP" % [reward.coins,reward.xp]
 	if data.language == "de":
 		message = "+%d Münzen • +%d EP" % [reward.coins,reward.xp]
 	if reward.chest:
 		message += (" • +%d Truhen" if data.language == "de" else " • +%d chests") % (2 if reward.bonus_chest else 1)
+	if event_coins>0:
+		message += "\n" + tr("Live event: +%d coins") % event_coins
 	if int(reward.crystals)>0 or int(reward.scrap)>0:
 		message += "\n" + tr("+%d crystals • +%d scrap") % [reward.crystals,reward.scrap]
 	var unlocked_names: Array[String] = []
@@ -363,6 +491,8 @@ func _settle_rush() -> void:
 		rush_view.report(tr("Save failed. No reward granted."),int(data[best_key]),int(data[wins_key]))
 		return
 	dirty=false
+	if bosses and not daily_challenge:
+		online_client.report_score("boss_rush_week",int(rush_view.run.score))
 	var message := tr("New record saved. Try again!")
 	if daily_challenge:
 		rush_view.challenge_claimed = int(data.daily_rush_day)==rush_view.run.daily_day and data.daily_rush_claimed

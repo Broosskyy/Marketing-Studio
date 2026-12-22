@@ -27,7 +27,11 @@ const RushView = preload("res://ui/destroyer_rush_view.gd")
 const TowerDefenseView = preload("res://ui/tower_defense_view.gd")
 const EaterView = preload("res://ui/world_eater_view.gd")
 const OnlineView = preload("res://ui/online_view.gd")
+const OnlineClient = preload("res://core/online_client.gd")
+const BuildInfo = preload("res://core/build_info.gd")
 var online_view: Control
+var online_client: Node
+var online_button: Button
 var eater_view: Control
 var rush_view: Control
 var td_view: Control
@@ -319,6 +323,9 @@ func _select_shop_page(page: int) -> void:
 	pass
 
 func _show_menu() -> void:
+	pass
+
+func _refresh_menu_summary() -> void:
 	pass
 
 func _apply_offline_reward() -> void:

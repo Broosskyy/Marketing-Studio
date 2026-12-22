@@ -64,6 +64,35 @@ STARTER = [
     ("pass_premium_s1","Destroyer Pass Premium (Saison 1)","Destroyer Pass Premium (Season 1)","Zusätzliche Looks auf der Premium-Spur. Keine Stärke.","Extra looks on the premium track. No power.",499,["pass_premium_s1"],""),
 ]
 
+# ---------- worn look (what other players see) ----------
+LOOK_KINDS = ("mech","beam","aura")
+def look(raw):
+    """Stored look as a dict; anything unknown is left out."""
+    try: value=json.loads(raw or "{}")
+    except ValueError: value={}
+    return {k:value[k] for k in LOOK_KINDS if isinstance(value,dict) and value.get(k) in LOOKS and LOOKS[value[k]]["kind"]==k}
+
+def may_wear(item,owned):
+    """Bought looks need the server's own record; looks earned by playing trust the game."""
+    how=LOOKS[item]["how"]
+    return item in owned or how not in ("store","premium") or (how=="premium" and "pass_premium_s1" in owned)
+
+def set_look(db,pid,body,owned):
+    result={}
+    for kind in LOOK_KINDS:
+        item=body.get(kind,"")
+        if item=="": continue
+        if not isinstance(item,str) or item not in LOOKS or LOOKS[item]["kind"]!=kind: fail(400,"Unknown look")
+        if not may_wear(item,owned): fail(403,"Look not owned")
+        if LOOKS[item]["how"]!="start": result[kind]=item
+    db.execute("UPDATE players SET look=? WHERE id=?",(json.dumps(result),pid))
+    return {"look":result}
+
+def drop_look(db,pid,owned):
+    """After a refund: take off what is no longer owned."""
+    worn=look(db.execute("SELECT look FROM players WHERE id=?",(pid,)).fetchone()[0])
+    db.execute("UPDATE players SET look=? WHERE id=?",(json.dumps({k:v for k,v in worn.items() if may_wear(v,owned)}),pid))
+
 def migrate(db,now):
     import db as dbx
     postgres=getattr(db,"postgres",False)

@@ -4,17 +4,27 @@ extends RefCounted
 const VERSION := "1.0.0-beta.3"
 const CODE := 12
 const CHANNEL := "Beta"
-# Online play needs a hosted server (not chosen yet). Off: no ONLINE entry in the menu, no network use.
-const ONLINE_ENABLED := false
+# Two editions of the same app (same package id, same save):
+#   offline - the normal export presets: no ONLINE entry, no network use, no internet permission
+#   online  - the "Online" presets carry the feature tag "online_edition"; the server address comes from
+#             the project setting destroy_online/base_url, which the build workflow fills in
+# A later online build is a normal update of the offline app, so nobody loses progress.
+const ONLINE_TAG := "online_edition"
 
 # Local test server (online/README.md): start the desktop game with
 #   godot --path . -- --online=http://127.0.0.1:8080
-# Only then the ONLINE entry appears (account, cloud save, rankings). Release builds stay offline.
-static func online_url(args: PackedStringArray = OS.get_cmdline_user_args()) -> String:
+static func test_url(args: PackedStringArray = OS.get_cmdline_user_args()) -> String:
 	for arg in args:
 		if arg.begins_with("--online="):
 			return arg.substr(9).strip_edges().trim_suffix("/")
 	return ""
 
-static func online_available(args: PackedStringArray = OS.get_cmdline_user_args()) -> bool:
-	return ONLINE_ENABLED or online_url(args)!=""
+static func online_url(args: PackedStringArray = OS.get_cmdline_user_args(), online_build: bool = OS.has_feature(ONLINE_TAG)) -> String:
+	var local := test_url(args)
+	if local!="" or not online_build:
+		return local
+	var address := String(ProjectSettings.get_setting("destroy_online/base_url","")).strip_edges().trim_suffix("/")
+	return address if address.begins_with("https://") else ""
+
+static func online_available(args: PackedStringArray = OS.get_cmdline_user_args(), online_build: bool = OS.has_feature(ONLINE_TAG)) -> bool:
+	return online_url(args,online_build)!=""

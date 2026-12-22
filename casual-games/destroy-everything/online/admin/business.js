@@ -7,7 +7,7 @@ const BADGE = { "": "keine", new: "Neu", popular: "Beliebt", limited: "Begrenzt"
 const TOPIC = { account: "Konto", purchase: "Kauf", bug: "Fehler", idea: "Idee", other: "Sonstiges" };
 const REASON = { name: "Name", insult: "Beleidigung", cheating: "Betrug", spam: "Spam", other: "Sonstiges" };
 const TICKET_STATE = { open: "offen", answered: "beantwortet", closed: "geschlossen" };
-const BOARD = { score_week: "World Eater: beste Punktzahl (Woche)", endless_day: "Tages-Endlos: Sektor (Tag)", boss_rush_week: "Boss-Rush: Bosse (Woche)" };
+const BOARD = { score_week: "World Eater: beste Punktzahl (Woche)", endless_day: "Tages-Endlos: Sektor (Tag)", boss_rush_week: "Boss-Rush: Punkte (Woche)" };
 const STEP = {
   imprint: "Impressum eingetragen", privacy: "Datenschutzerklärung eingetragen", support_email: "Support-E-Mail eingetragen",
   web: "Link zur Web-Version", android: "Link zu Google Play oder APK", ios: "Link zum App Store (iPhone)", totp: "Zwei-Faktor bei allen Admins",

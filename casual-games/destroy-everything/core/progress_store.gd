@@ -23,7 +23,7 @@ const FUTURE = "user://progress.future.json"
 static func defaults() -> Dictionary:
 	return {"version": SAVE_VERSION, "coins": 0, "classic_coins": 0, "power": 1, "auto": 0, "stage": 1,
 		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "daily_rush_day":-1, "daily_rush_claimed":false, "daily_rush_best":0, "daily_rush_lifetime_best":0, "daily_rush_wins":0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_workshop": [0,0,0,0], "eater_endless_best": 0, "eater_endless_score": 0, "eater_daily_day": 0, "eater_daily_best": 0, "eater_daily_score": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "eater_hunt_best":0, "eater_hunt_wins":0, "eater_dungeon_best":0, "eater_dungeon_wins":0, "eater_dungeon_floors":0, "survival_best":0,"survival_wins":0,"survival_boss_best":0,"defense_best":0,"defense_wins":0,"defense_wave_best":0,"defense_endless_best":0,"effects": true, "sound": true, "music": true, "vibration": true, "ui_size": 0, "music_volume": 80, "sound_volume": 100,
-		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0, "login": Login.defaults(), "tips_seen":0, "weekly_boss": {"week":-1,"best":0,"tiers":0}, "event": {"week":-1,"progress":0,"claimed":0}, "top_runs": [], "unlocks_seen": [], "arena_levels": ArenaLevels.defaults(), "tower_defense": TowerDefense.defaults(), "cosmetics": Cosmetics.defaults()}
+		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "online": {"pending":[],"done":[]}, "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0, "login": Login.defaults(), "tips_seen":0, "weekly_boss": {"week":-1,"best":0,"tiers":0}, "event": {"week":-1,"progress":0,"claimed":0}, "top_runs": [], "unlocks_seen": [], "arena_levels": ArenaLevels.defaults(), "tower_defense": TowerDefense.defaults(), "cosmetics": Cosmetics.defaults()}
 
 static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -114,6 +114,7 @@ static func _read(path: String) -> Dictionary:
 	data.arena_levels = ArenaLevels.clean(parsed.get("arena_levels",{}))
 	data.tower_defense = TowerDefense.clean(parsed.get("tower_defense",{}))
 	data.cosmetics = Cosmetics.clean(parsed.get("cosmetics"),data)
+	data.online = clean_online(parsed.get("online"))
 	if parsed.has("unlocks_seen"):
 		data.unlocks_seen = clean_unlocks_seen(parsed.get("unlocks_seen",[]))
 	else:
@@ -567,6 +568,34 @@ static func claim_all_rewards(data: Dictionary,day: int) -> Dictionary:
 	count += int(DestroyerPass.claim_all(data).count)
 	return {"count":count,"coins":int(data.coins)-int(before.coins),"crystals":int(data.hero.crystals)-int(before.crystals),"scrap":int(data.hero.scrap)-int(before.scrap),"chests":int(data.hero.chests)-int(before.chests),"xp":int(data.hero.xp)-int(before.xp)}
 
+
+# Gifts from the online inbox: "pending" was asked for but not yet added, "done" was added to this save.
+# Both are saved together with the coins, so a lost answer or a crash neither loses nor doubles a gift.
+const GIFT_MEMORY := 300
+static func clean_online(raw: Variant) -> Dictionary:
+	var result := {"pending":[],"done":[]}
+	if raw is Dictionary:
+		for key in result:
+			var ids: Variant = raw.get(key,[])
+			if ids is Array:
+				for id in ids:
+					if (id is int or id is float) and is_finite(float(id)) and float(id)>=1.0 and float(id)<9007199254740992.0 and int(id) not in result[key]:
+						result[key].append(int(id))
+			result[key] = result[key].slice(-GIFT_MEMORY if key=="done" else -20)
+	return result
+
+# Adds the content of a gift exactly once. False when this save already has it.
+static func add_gift(data: Dictionary, id: int, reward: Dictionary) -> bool:
+	data.online.pending.erase(id)
+	if id in data.online.done:
+		return false
+	data.online.done.append(id)
+	data.online.done = data.online.done.slice(-GIFT_MEMORY)
+	# The limits are the server's limits for one gift (online/store.py).
+	data.coins = mini(MAX_COINS,int(data.coins)+clampi(int(reward.get("coins",0)),0,100000))
+	Hero.add_crystals(data.hero,clampi(int(reward.get("crystals",0)),0,500))
+	Hero.add_scrap(data.hero,clampi(int(reward.get("scrap",0)),0,1000))
+	return true
 
 # Menu features the player has already opened once (for the gold "NEW" marker).
 const SEEN_FEATURES := ["hero","shop","collection","pass","records","minigames"]

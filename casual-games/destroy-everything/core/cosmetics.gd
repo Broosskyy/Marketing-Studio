@@ -2,8 +2,8 @@ extends RefCounted
 # Looks only: mech skins, explosions, laser colours and auras. Nothing here changes damage, speed, health,
 # coins or rankings. Three ways to get one:
 #   - by playing: earned coins or crystals, a goal, or a free Destroyer Pass tier
-#   - "store": planned for real money, never obtainable in this build (see owned())
-#   - "premium": planned premium track of the Destroyer Pass, same rule
+#   - "store": only with a purchase, code or gift the server confirmed (online edition, see entitled)
+#   - "premium": premium track of the Destroyer Pass, same rule plus the earned tier
 # The save only holds what was bought with earned currency and what is worn. Everything else is
 # derived, so an edited save cannot turn into a purchase.
 const KINDS := ["mech","blast","beam","aura"]
@@ -60,6 +60,20 @@ const ITEMS := {
 	"aura_void": {"kind":"aura","art":"void","name":"Void","how":"premium","tier":20,"color":"#9a5cff"}}
 const PASS_SKINS := ["mech_original","mech_frost","mech_nova","mech_gold"]
 
+# Looks and passes the server confirmed for the signed-in account (purchase, code, gift). Filled only by
+# core/online_client.gd; always empty in the offline edition. Looks only, so nothing here adds strength.
+static var entitled: Array = []
+const PASS_PREMIUM := "pass_premium_s1"
+const EXTRAS := ["supporter",PASS_PREMIUM]
+
+static func clean_entitled(raw: Variant) -> Array:
+	var result := []
+	if raw is Array:
+		for id in raw:
+			if id is String and (ITEMS.has(id) or id in EXTRAS) and id not in result:
+				result.append(id)
+	return result
+
 static func defaults() -> Dictionary:
 	return {"bought":[],"mech":"mech_original","blast":"blast_original","beam":"beam_original","aura":"aura_original","wins":{}}
 
@@ -108,13 +122,26 @@ static func owned(data: Dictionary, id: String) -> bool:
 	if not ITEMS.has(id):
 		return false
 	var item: Dictionary = ITEMS[id]
+	if id in entitled:
+		return true
 	match String(item.how):
 		"start": return true
 		"coins","crystals": return id in data.cosmetics.bought
 		"goal": return goal_value(data,String(item.goal))>=int(GOALS[item.goal].target)
 		"pass": return (int(data.destroyer_pass.skin_mask)&(1<<int(int(item.tier)/10)))!=0
-	# Store and premium items need a purchase the server has checked. That does not exist yet.
+		# Premium track of the pass: the pass itself is checked by the server, the tier is earned by playing.
+		"premium": return PASS_PREMIUM in entitled and int(int(data.destroyer_pass.xp)/100)>=int(item.tier)
+	# Store items need a purchase the server has checked (see entitled).
 	return false
+
+# After signing out, a refund or a cloud save from another account: take off what is no longer owned.
+static func undress(data: Dictionary) -> bool:
+	var changed := false
+	for kind in KINDS:
+		if not owned(data,worn(data,kind)):
+			data.cosmetics[kind] = kind+"_original"
+			changed = true
+	return changed
 
 static func can_buy(data: Dictionary, id: String) -> bool:
 	if not ITEMS.has(id) or owned(data,id):

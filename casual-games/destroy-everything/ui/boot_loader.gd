@@ -8,7 +8,7 @@ const MAIN_SCENE := "res://main.tscn"
 const STEPS := [
 	"res://core/world_eater.gd", "res://core/tower_defense.gd", "res://core/progress_store.gd",
 	"res://ui/world_eater_skin.gd", "res://ui/arcade_art.gd", "res://ui/tower_defense_view.gd",
-	"res://ui/world_eater_view.gd", "res://ui/online_view.gd", "res://ui/localization.gd",
+	"res://ui/world_eater_view.gd", "res://core/online_client.gd", "res://ui/online_view.gd", "res://ui/localization.gd",
 	"res://game/game_base.gd", "res://game/meta_ui.gd", "res://game/modes.gd", "res://main.gd", MAIN_SCENE,
 ]
 const SAVE_PATH := "user://progress.json"

@@ -32,6 +32,27 @@ class Base(unittest.TestCase):
     def claim_all(self,token):
         return [self.post("/inbox/claim",{"id":g["id"],"device":DEVICE},token)["reward"] for g in self.get("/inbox",token)["gifts"]]
 
+class LookTests(Base):
+    def test_others_see_the_worn_look_and_only_owned_ones_count(self):
+        a,b=self.a,self.b
+        self.assertEqual(self.post("/look",{"mech":"mech_toxic","aura":"","beam":"beam_toxic"},a)["look"],{"mech":"mech_toxic","beam":"beam_toxic"})
+        self.assertEqual(self.post("/look",{"mech":"mech_original"},a)["look"],{})
+        self.code(400,self.post,"/look",{"mech":"aura_ice"},a)
+        self.code(400,self.post,"/look",{"mech":["x"]},a)
+        self.code(403,self.post,"/look",{"mech":"mech_neon"},a)
+        order=self.post("/shop/order",{"product":"skin_neon"},a)["order"]
+        self.post("/shop/test/complete",{"order":order},a)
+        self.post("/look",{"mech":"mech_neon"},a)
+        self.post("/scores",{"board":"score_week","value":900},a)
+        seen=self.get("/scores",b,board="score_week")["scores"][0]
+        self.assertEqual((seen["name"],seen["look"]),("Alice",{"mech":"mech_neon"}))
+        self.post("/match/find",{},a)
+        match=self.post("/match/find",{},b)["match"]
+        self.assertEqual((match["look_a"],match["look_b"]),({"mech":"mech_neon"},{}))
+        self.admin("order/refund",{"id":order})
+        self.assertEqual(self.get("/scores",b,board="score_week")["scores"][0]["look"],{})
+        self.code(403,self.post,"/look",{"mech":"mech_neon"},a)
+
 class ShopTests(Base):
     def test_catalogue_is_editable(self):
         self.assertEqual(len(self.admin("products")["products"]),6)

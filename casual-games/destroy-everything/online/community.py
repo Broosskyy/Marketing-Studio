@@ -51,7 +51,7 @@ BOSS_REWARDS = ({"crystals":2},{"crystals":4},{"crystals":6,"coins":2000})
 GUILD_GOALS = (60_000,200_000,500_000)
 GUILD_REWARDS = ({"coins":1000},{"crystals":3},{"crystals":6})
 # board: (period, highest believable value). Reported by the game, so there are no prizes for ranks.
-BOARDS = {"endless_day":("day",999),"score_week":("week",5_000_000),"boss_rush_week":("week",999)}
+BOARDS = {"endless_day":("day",999),"score_week":("week",5_000_000),"boss_rush_week":("week",100_000)}
 
 def migrate(db):
     import db as dbx
@@ -178,10 +178,10 @@ def _guild(game,db,method,path,body,pid,now):
         damage=guild_damage(db,guild["id"],week)
         mine=db.execute("SELECT COUNT(*) FROM world_boss_hits WHERE guild=? AND week=? AND player=?",(guild["id"],week,pid)).fetchone()[0]
         taken={r[0] for r in db.execute("SELECT tier FROM week_claims WHERE kind='guild' AND week=? AND player=?",(week,pid))}
-        roster=db.execute("SELECT p.id,p.name,p.wins,p.last_seen,CASE WHEN g.owner=p.id THEN 'leader' WHEN m.officer=1 THEN 'officer' ELSE 'member' END role,(SELECT COALESCE(SUM(h.damage),0) FROM world_boss_hits h WHERE h.player=p.id AND h.guild=g.id AND h.week=?) damage FROM members m JOIN players p ON p.id=m.player JOIN guilds g ON g.id=m.guild WHERE m.guild=? ORDER BY CASE WHEN g.owner=p.id THEN 0 WHEN m.officer=1 THEN 1 ELSE 2 END,p.name",(week,guild["id"])).fetchall()
+        roster=db.execute("SELECT p.id,p.name,p.look,p.wins,p.last_seen,CASE WHEN g.owner=p.id THEN 'leader' WHEN m.officer=1 THEN 'officer' ELSE 'member' END role,(SELECT COALESCE(SUM(h.damage),0) FROM world_boss_hits h WHERE h.player=p.id AND h.guild=g.id AND h.week=?) damage FROM members m JOIN players p ON p.id=m.player JOIN guilds g ON g.id=m.guild WHERE m.guild=? ORDER BY CASE WHEN g.owner=p.id THEN 0 WHEN m.officer=1 THEN 1 ELSE 2 END,p.name",(week,guild["id"])).fetchall()
         posts=db.execute("SELECT b.id,b.player,p.name,b.at,b.text FROM guild_posts b JOIN players p ON p.id=b.player WHERE b.guild=? AND NOT EXISTS(SELECT 1 FROM blocks x WHERE x.player=? AND x.blocked=b.player) ORDER BY b.id DESC LIMIT 30",(guild["id"],pid)).fetchall()
         requests=db.execute("SELECT p.id,p.name FROM guild_requests r JOIN players p ON p.id=r.player WHERE r.guild=? ORDER BY r.at LIMIT 30",(guild["id"],)).fetchall() if guild["role"]!="member" else []
-        return {"guild":dict(guild,about=info["about"],approval=bool(info["approval"]),you=pid),"roster":[dict(r,active_today=day_of(r["last_seen"])==day_of(now),last_seen=0) for r in roster],
+        return {"guild":dict(guild,about=info["about"],approval=bool(info["approval"]),you=pid),"roster":[dict(r,look=store.look(r["look"]),active_today=day_of(r["last_seen"])==day_of(now),last_seen=0) for r in roster],
             "posts":[dict(x) for x in posts],"requests":[dict(x) for x in requests],
             "week":{"damage":damage,"goals":list(GUILD_GOALS),"rewards":list(GUILD_REWARDS),"took_part":mine>0,"claimed":[i in taken for i in range(3)],"ready":[mine>0 and damage>=g and i not in taken for i,g in enumerate(GUILD_GOALS)]}}
     if method!="POST": return None
@@ -249,8 +249,8 @@ def board_top(db,board,now,limit=50,friends_of=None):
     if friends_of is not None:
         where=" AND (s.player=? OR EXISTS(SELECT 1 FROM friends f WHERE f.accepted=1 AND ((f.lo=? AND f.hi=s.player) OR (f.hi=? AND f.lo=s.player))))"
         args+=[friends_of]*3
-    rows=db.execute("SELECT p.id,p.name,s.value FROM scores s JOIN players p ON p.id=s.player WHERE s.board=? AND s.period=? AND p.banned=0 AND p.deleted=0"+where+" ORDER BY s.value DESC,s.at,p.id LIMIT ?",args+[limit]).fetchall()
-    return [dict(r) for r in rows]
+    rows=db.execute("SELECT p.id,p.name,p.look,s.value FROM scores s JOIN players p ON p.id=s.player WHERE s.board=? AND s.period=? AND p.banned=0 AND p.deleted=0"+where+" ORDER BY s.value DESC,s.at,p.id LIMIT ?",args+[limit]).fetchall()
+    return [dict(r,look=store.look(r["look"])) for r in rows]
 
 def _scores(db,method,path,body,pid,now,query):
     if method=="POST" and path=="/scores":

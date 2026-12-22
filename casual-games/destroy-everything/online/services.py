@@ -32,7 +32,7 @@ CREATE INDEX IF NOT EXISTS ad_player_day ON ad_rewards(player,day);
 CREATE TABLE IF NOT EXISTS config(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS activity(day INTEGER NOT NULL, player INTEGER NOT NULL REFERENCES players(id), PRIMARY KEY(day,player));
 """
-PLAYER_COLUMNS = {"created":"INTEGER NOT NULL DEFAULT 0","last_seen":"INTEGER NOT NULL DEFAULT 0",
+PLAYER_COLUMNS = {"look":"TEXT NOT NULL DEFAULT ''","created":"INTEGER NOT NULL DEFAULT 0","last_seen":"INTEGER NOT NULL DEFAULT 0",
     "banned":"INTEGER NOT NULL DEFAULT 0","ban_reason":"TEXT NOT NULL DEFAULT ''","deleted":"INTEGER NOT NULL DEFAULT 0",
     "recovery":"TEXT NOT NULL DEFAULT ''","has_password":"INTEGER NOT NULL DEFAULT 1"}
 
@@ -145,12 +145,12 @@ def anonymize(db,pid,now,finish_match=None):
     db.execute("DELETE FROM identities WHERE player=?",(pid,))
     db.execute("DELETE FROM device_codes WHERE player=?",(pid,))
     db.execute("UPDATE players SET recovery='' WHERE id=?",(pid,))
-    db.execute("UPDATE players SET name=?,password=?,deleted=1,banned=0,ban_reason='',last_seen=? WHERE id=?",
+    db.execute("UPDATE players SET name=?,password=?,deleted=1,banned=0,ban_reason='',look='',last_seen=? WHERE id=?",
         ("deleted_%d" % pid,password_hash(secrets.token_hex(24)),now,pid))
 
 def export_player(db,pid):
     """Everything stored about one player (data access request)."""
-    row=db.execute("SELECT id,name,created,last_seen,wins,losses,banned,ban_reason,deleted FROM players WHERE id=?",(pid,)).fetchone()
+    row=db.execute("SELECT id,name,created,last_seen,wins,losses,banned,ban_reason,deleted,look FROM players WHERE id=?",(pid,)).fetchone()
     if not row: fail(404,"Player not found")
     def rows(sql): return [dict(x) for x in db.execute(sql,(pid,)).fetchall()]
     return {"player":dict(row),"community":community.export(db,pid),
@@ -221,6 +221,7 @@ def grant(db,pid,item,source,now):
 
 def revoke(db,pid,item,now):
     db.execute("UPDATE entitlements SET revoked=? WHERE player=? AND item=? AND revoked IS NULL",(now,pid,item))
+    store.drop_look(db,pid,owned(db,pid))
 
 def fulfil(db,row,reference,now):
     """Marks an order as paid and hands out what it contained when it was placed."""
@@ -356,6 +357,7 @@ def _account(db,method,path,body,pid,now,token_hash_value,finish_match,checked):
 
 def dispatch(game,db,method,path,body,pid,now,token_hash_value,query,checked=None):
     if path=="/save" or path.startswith("/save/"): return _save(db,method,path,body,pid,now)
+    if method=="POST" and path=="/look": return store.set_look(db,pid,body,owned(db,pid))
     if path=="/shop" or path.startswith("/shop/"): return _shop(db,method,path,body,pid,now,game.test_payments,checked)
     if path.startswith("/ads/"): return _ads(db,method,path,body,pid,now)
     if path=="/account" or path.startswith("/account/"): return _account(db,method,path,body,pid,now,token_hash_value,game._finish,checked)

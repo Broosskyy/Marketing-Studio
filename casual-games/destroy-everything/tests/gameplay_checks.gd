@@ -2619,7 +2619,7 @@ func _run() -> void:
 		if preset_line.begins_with("permissions/") and preset_line.ends_with("=true") and not preset_line.begins_with("permissions/vibrate="):
 			other_permissions += 1
 	var policy_text := FileAccess.get_file_as_string("res://docs/store/DATENSCHUTZ.md")
-	check(other_permissions==0 and not presets_text.contains("permissions/custom_permissions=PackedStringArray(\"") and not game.BuildInfo.ONLINE_ENABLED and policy_text.contains("keine Verbindungen zu Servern"), "Release asks for vibration only and stays offline, as the privacy policy says (change DATENSCHUTZ.md first)")
+	check(other_permissions==0 and not presets_text.contains("permissions/custom_permissions=PackedStringArray(\"") and not game.BuildInfo.online_available() and policy_text.contains("keine Verbindungen zu Servern"), "Release asks for vibration only and stays offline, as the privacy policy says (change DATENSCHUTZ.md first)")
 	var floors_opaque := true
 	for floor_tex in game.eater_view.REGION_FLOORS:
 		var floor_img: Image = floor_tex.get_image()
@@ -3728,32 +3728,156 @@ func _run() -> void:
 	game._open_mastery()
 	check(game.mastery_picker.item_count==7 and game.mastery_rows.get_child_count()==4,"mastery selector, hero card and three tier cards")
 	game.mastery_dialog.hide()
-	check(game.online_view.pages.size()==7 and game.online_view.tabs.size()==7,"online menus include friends and lobby")
-	check(game.online_view.valid_endpoint("https://example.com") and game.online_view.valid_endpoint("http://127.0.0.1:8080") and not game.online_view.valid_endpoint("http://example.com") and not game.online_view.valid_endpoint("https://example.com/path"),"online endpoint validation")
+	# Online pages. This build has no server: the pages exist, but nothing is ever requested.
+	var net = game.online_client
+	var ov = game.online_view
+	check(ov.tabs.size()==6 and net.base=="" and not net.available() and not net.send("/config") and net.request==null, "online pages exist, but without a server address no request is made")
+	check(net.valid_endpoint("https://example.com") and net.valid_endpoint("http://127.0.0.1:8080") and not net.valid_endpoint("http://example.com") and not net.valid_endpoint("https://example.com/path"),"online addresses: https only, plus the local test server")
 	game._open_online()
-	check(game.online_view.visible and not game.menu_layer.visible,"online screen opens")
-	game.online_view._back()
-	check(game.menu_layer.visible and not game.online_view.visible,"online back navigation")
-	check(game.online_view.hp_bars.size()==2 and game.online_view.move_buttons.size()==3,"PvP health and action controls")
-	check(game.online_view.poll.wait_time==3.0 and game.online_view.member_id!=null,"online polling and guild role panel")
-	game.online_view.token=""
-	game.online_view._set_busy(false)
-	check(game.online_view.move_buttons[0].disabled,"PvP action disabled without session")
-	check(game.online_view.friend_name!=null and game.online_view.friend_id!=null and game.online_view.invite_id!=null and game.online_view.lobby_id!=null,"social input controls")
-	game.online_view._select_page(5)
-	check(game.online_view.current_page==5 and game.online_view.pages[5].visible and not game.online_view.pages[3].visible,"lobby page navigation")
-	game.online_view._select_page(0)
-	game.online_view._select_page(6)
-	check(game.online_view.pages[6].visible and game.online_view.arena_field!=null and game.online_view.arena_timer.wait_time==0.15,"realtime arena panel and input timer")
-	game.online_view._arena_hold("attack",true)
-	check(game.online_view.arena_hold.get("attack",false),"arena touch input")
-	game.online_view._select_page(0)
-	check(game.online_view.arena_hold.is_empty(),"arena controls reset on page switch")
-	check(game.online_view.arena_pulse.max_value==7 and game.online_view.arena_dash.max_value==3,"arena ability HUD")
-	game.online_view.arena_field.update_state({"id":44,"status":"active","players":[{"id":1,"x":100,"y":200,"hp":100}]})
-	check(game.online_view.arena_field.display_positions[1]==Vector2(100,200),"arena interpolation starts at server position")
-	game.online_view.arena_field.update_state({"id":45,"players":[]})
-	check(game.online_view.arena_field.display_positions.is_empty(),"arena interpolation clears on room change")
+	check(ov.visible and not game.menu_layer.visible,"online screen opens")
+	ov._back()
+	check(game.menu_layer.visible and not ov.visible,"online back navigation")
+	check(ov.poll.wait_time==3.0 and ov.arena_timer.wait_time==0.15,"online polling and arena input timer")
+	# Fill every page with answers as the server sends them (no network) and look at the result.
+	var texts := func() -> String:
+		var found := PackedStringArray()
+		for node in ov.find_children("*","Control",true,false):
+			if (node is Label or node is Button) and node.is_visible_in_tree():
+				found.append(node.text)
+			elif node is LineEdit:
+				found.append(node.placeholder_text)
+		return "\n".join(found)
+	net.base = "http://127.0.0.1:9"
+	ov.german = true
+	ov.show()
+	ov._select_page(ov.SHOP)
+	check(texts.call().contains("Melde dich an") and net.queue.is_empty() and net.active.is_empty(),"signed-out pages ask for sign-in and send nothing")
+	ov._select_page(ov.HOME)
+	net.config = {"news":{"de":"Neuigkeit A","en":"News A"},"events":[{"title_de":"Münzfest","title_en":"Coin fest","text_de":"","text_en":"","starts":1,"ends":4102444800,"coin_bonus":50},{"title_de":"Später","title_en":"Later","starts":4102444000,"ends":4102444800,"coin_bonus":90}],"min_code":0}
+	ov._refresh()
+	var home_text: String = texts.call()
+	check(home_text.contains("Neuigkeit A") and home_text.contains("Münzfest") and not home_text.contains("Später") and home_text.contains("KONTO ERSTELLEN") and net.coin_bonus()==0,"start page shows news, running events and sign-in; no bonus while signed out")
+	ov._auth("/register")
+	check(net.queue.is_empty() and net.active.is_empty() and ov.status.text.contains("Haken"),"an account needs the tick for age and rules")
+	# A dead address would answer later; the pages below are fed by hand, so stop the network completely.
+	net.request = HTTPRequest.new()
+	net.active = {"path":"/blocked","quiet":true,"token":"","auth":false,"done":Callable()}
+	net.token = "test-session"
+	net.player_name = "Tester"
+	check(net.coin_bonus()==50,"signed-in players get the bonus of the running event")
+	ov.state = {"inbox":{"gifts":[{"id":7,"title_de":"Willkommen","title_en":"Welcome","text_de":"Hallo","text_en":"Hi","items":["mech_frost"],"coins":1000,"crystals":5,"scrap":0},{"id":8,"title_de":"Nur Text","title_en":"Text","text_de":"","text_en":"","items":[],"coins":0,"crystals":0,"scrap":0}]}}
+	ov._select_page(ov.HOME)
+	home_text = texts.call()
+	check(home_text.contains("Willkommen") and home_text.contains("+1.000") and home_text.contains("ABHOLEN") and home_text.contains("GELESEN") and home_text.contains("Gutscheincode") and home_text.contains("JETZT SICHERN"),"signed-in start page: inbox, code, cloud save")
+	var offers := [{"id":"a","title_de":"Paket A","title_en":"Pack A","text_de":"","text_en":"","pay":"eur","price":299,"items":["mech_frost","aura_ice"],"coins":0,"crystals":0,"scrap":0,"badge":"new","ends":0,"left":1,"owned":false},{"id":"b","title_de":"Kiste B","title_en":"Crate B","text_de":"","text_en":"","pay":"coins","price":999999999,"items":[],"coins":0,"crystals":0,"scrap":50,"badge":"","ends":0,"left":1,"owned":false},{"id":"c","title_de":"Paket C","title_en":"Pack C","text_de":"","text_en":"","pay":"eur","price":199,"items":["mech_neon"],"coins":0,"crystals":0,"scrap":0,"badge":"","ends":0,"left":0,"owned":true}]
+	ov.state.shop = {"enabled":true,"test_payments":false,"payments":"","products":offers}
+	ov._select_page(ov.SHOP)
+	var shop_text: String = texts.call()
+	var shop_off: int = ov.actions.filter(func(button): return button.disabled).size()
+	check(shop_text.contains("2,99 € • NOCH NICHT VERFÜGBAR") and shop_text.contains("ZU WENIG") and shop_text.contains("IM BESITZ") and shop_off==3,"shop never offers a purchase that cannot happen")
+	ov.state.shop.test_payments = true
+	ov._refresh()
+	check(texts.call().contains("TESTKAUF • 2,99 €") and texts.call().contains("Es wird kein echtes Geld abgebucht"),"test purchases are labelled as tests")
+	ov.state.friends = {"friends":[{"id":3,"name":"Anna","state":"incoming"},{"id":4,"name":"Ben","state":"accepted"}]}
+	ov._select_page(ov.FRIENDS)
+	ov.opened_person = 4
+	ov._refresh()
+	var friend_text: String = texts.call()
+	check(friend_text.contains("Anna") and friend_text.contains("ANNEHMEN") and friend_text.contains("IN LOBBY EINLADEN") and friend_text.contains("MELDEN") and friend_text.contains("BLOCKIEREN"),"friends: accept, invite, report and block without typing an ID")
+	ov._report("player",4,"Ben")
+	check(texts.call().contains("„Ben“ melden") and texts.call().contains("Beleidigung"),"reporting asks for a reason")
+	ov.state.guild = {"guild":{"id":1,"name":"Abriss","role":"leader","you":9,"about":"Los","approval":true},"roster":[{"id":9,"name":"Tester","role":"leader","damage":500,"active_today":true},{"id":10,"name":"Cleo","role":"member","damage":0,"active_today":false}],"posts":[{"id":5,"player":10,"name":"Cleo","at":1700000000,"text":"Heute Boss?"}],"requests":[{"id":11,"name":"Dan"}],"week":{"damage":70000,"goals":[60000,200000,500000],"rewards":[{"coins":1000},{"crystals":3},{"crystals":6}],"claimed":[false,false,false],"ready":[true,false,false]}}
+	ov._select_page(ov.GUILD)
+	var guild_text: String = texts.call()
+	check(guild_text.contains("Heute Boss?") and guild_text.contains("Dan möchte beitreten") and guild_text.contains("Mitglieder (2)") and guild_text.contains("60.000 / 60.000") and guild_text.contains("SPEICHERN"),"guild home: week goal, requests, board, members, settings")
+	ov.state.guild = {"guild":null,"asked":null}
+	ov.state.guild_list = [{"id":2,"name":"Offen","about":"Alle willkommen","approval":false,"members":3,"size":30},{"id":3,"name":"Wahl","about":"","approval":true,"members":5,"size":30}]
+	ov._refresh()
+	check(texts.call().contains("BEITRETEN") and texts.call().contains("ANFRAGEN") and texts.call().contains("GRÜNDEN"),"guild search: join, ask or found one")
+	ov.match_data = {"id":1,"status":"active","turn":2,"you":9,"next":9,"hp_a":80,"hp_b":55,"name_a":"Tester","name_b":"Rival","winner":null,"private":false}
+	ov._select_page(ov.FIGHT)
+	check(ov.hp_bars.size()==2 and ov.hp_bars[1].value==55 and ov.move_buttons.size()==3 and not ov.move_buttons[0].disabled and texts.call().contains("Du bist dran!"),"duel: health bars and moves on the own turn")
+	ov._got_match({"match":{"id":1,"status":"active","turn":3,"you":9,"next":12,"hp_a":80,"hp_b":35,"name_a":"Tester","name_b":"Rival","winner":null,"private":false}})
+	check(ov.move_buttons.all(func(button): return button.disabled) and texts.call().contains("Der Gegner überlegt"),"duel: moves are locked on the other turn")
+	ov.fight_tab = "lobby"
+	ov._got_lobby({"lobby":{"id":4,"owner":9,"you":9,"members":[{"id":9,"name":"Tester","ready":1}]},"invites":[]})
+	check(texts.call().contains("Lobby • 1/4") and texts.call().contains("KOOP") and texts.call().contains("EINLADEN"),"lobby: host starts modes and invites friends from a list")
+	ov._got_arena({"arena":{"id":44,"status":"active","mode":"pvp","you":1,"remaining":60,"players":[{"id":1,"x":100,"y":200,"hp":90,"seq":30}]}})
+	check(ov.arena_box.is_visible_in_tree() and ov.arena_field.display_positions[1]==Vector2(100,200) and ov.arena_hud.text.contains("LP 90"),"live arena opens by itself and starts at the server position")
+	# The mech fires by itself once somebody is in range; lost health becomes a beam and a number.
+	var alone: bool = ov.arena_field.target_in_range()
+	var near_enemy := {"id":2,"x":180,"y":200,"hp":80,"seq":4}
+	ov._got_arena({"arena":{"id":44,"status":"active","mode":"pvp","you":1,"remaining":59,"players":[{"id":1,"x":100,"y":200,"hp":90,"seq":31},near_enemy]}})
+	var in_range: bool = ov.arena_field.target_in_range()
+	near_enemy = near_enemy.duplicate()
+	near_enemy.hp = 62
+	ov._got_arena({"arena":{"id":44,"status":"active","mode":"pvp","you":1,"remaining":58,"players":[{"id":1,"x":100,"y":200,"hp":90,"seq":32},near_enemy]}})
+	var kinds: Array = ov.arena_field.effects.map(func(e): return e.kind)
+	check(not alone and in_range and kinds.has("beam") and ov.arena_field.effects.any(func(e): return e.get("text","")=="18"),"arena: fires in range and shows the damage the server reports")
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.position = Vector2(200,200)
+	ov.arena_field._gui_input(touch)
+	var drag := InputEventScreenDrag.new()
+	drag.position = Vector2(300,200)
+	ov.arena_field._gui_input(drag)
+	var steered: Vector2 = ov.arena_field.stick
+	ov.arena_field.release()
+	check(steered==Vector2(1,0) and ov.arena_field.stick==Vector2.ZERO,"arena: floating touch stick")
+	ov._arena_hold("attack",true)
+	check(ov.arena_hold.get("attack",false),"arena touch input")
+	ov._select_page(ov.RANKS)
+	check(ov.arena_hold.is_empty() and not ov.arena_box.visible,"arena controls reset on page switch")
+	check(ov.arena_pulse.max_value==7 and ov.arena_dash.max_value==3,"arena ability HUD")
+	ov._got_arena({"arena":null})
+	check(ov.arena_field.display_positions.is_empty(),"arena clears when it is over")
+	ov.state.boss = {"damage":1500000,"max_hp":5000000,"my_damage":42000,"hits_left_today":2,"tier_percent":[25,50,100],"tier_rewards":[{"crystals":2},{"crystals":4},{"crystals":6,"coins":2000}],"eligible_tiers":[true,false,false],"claimed_tiers":[false,false,false],"defeated":false}
+	ov.state["board_score_week"] = {"you":9,"scores":[{"id":9,"name":"Tester","value":98765}]}
+	ov._refresh()
+	check(texts.call().contains("1.500.000 / 5.000.000") and texts.call().contains("1. Tester") and texts.call().contains("98.765") and texts.call().contains("WOCHENBOSS BEKÄMPFEN"),"rankings and world boss")
+	net.config.min_code = 9999
+	ov._refresh()
+	check(net.too_old() and texts.call().contains("Bitte aktualisiere das Spiel"),"an outdated app gets a clear update page online")
+	net.config = {}
+	net.request.free()
+	net.request = null
+	net.active = {}
+	net.queue.clear()
+	# Purchased looks: only while the server confirms them, and taken off afterwards.
+	var looks_save: Dictionary = game.data.duplicate(true)
+	game.data.cosmetics.mech = "mech_original"
+	var before_owned: bool = game.Cosmetics.owned(game.data,"mech_neon") or game.Cosmetics.equip(game.data,"mech_neon")
+	net.set_owned(["mech_neon","unknown",5,"pass_premium_s1"])
+	var premium_ok: bool = game.Cosmetics.owned(game.data,"aura_void")==(int(game.data.destroyer_pass.xp)>=2000)
+	var wears: bool = game.Cosmetics.equip(game.data,"mech_neon")
+	var kept: Dictionary = game.Cosmetics.clean(JSON.parse_string(JSON.stringify(game.data.cosmetics)),game.data)
+	net.sign_out()
+	check(not before_owned and wears and premium_ok and kept.mech=="mech_neon" and game.data.cosmetics.mech=="mech_original" and game.Cosmetics.entitled.is_empty(),"purchased looks need the server's word and come off after signing out")
+	game.data = looks_save
+	# Gifts: exactly once per save, inside the server's limits, remembered across save and load.
+	var gift_data: Dictionary = game.Store.defaults()
+	gift_data.online.pending = [7]
+	var first_gift: bool = game.Store.add_gift(gift_data,7,{"coins":1500,"crystals":5,"scrap":9999999})
+	var second_gift: bool = game.Store.add_gift(gift_data,7,{"coins":1500,"crystals":5,"scrap":10})
+	var gift_clean: Dictionary = game.Store.clean_online(JSON.parse_string(JSON.stringify({"pending":[1,1,"x",-3,2.0],"done":gift_data.online.done})))
+	check(first_gift and not second_gift and int(gift_data.coins)==1500 and int(gift_data.hero.crystals)==5 and int(gift_data.hero.scrap)==1000 and gift_data.online=={"pending":[],"done":[7]} and gift_clean=={"pending":[1,2],"done":[7]},"a gift is added once and survives save and load")
+	var gift_file: Dictionary = game.OnlineClient.read_file()
+	check(gift_file.get("token","")=="" and str(gift_file.get("device","")).length()>=8 and not game.data.has("token"),"no session is left behind after signing out, and none is ever in the save")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.OnlineClient.FILE))
+	net.base = ""
+	ov.state = {}
+	ov.match_data = {}
+	ov.lobby_data = {}
+	ov.german = false
+	ov.hide()
+	game._show_menu()
+	# The dashboard and website use the same list of looks as the game.
+	var looks_file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://online/looks.json"))
+	var looks_same := true
+	for look_id in game.Cosmetics.ITEMS:
+		if game.Cosmetics.ITEMS[look_id].how!="start" and (not looks_file.has(look_id) or looks_file[look_id].kind!=game.Cosmetics.ITEMS[look_id].kind or looks_file[look_id].how!=game.Cosmetics.ITEMS[look_id].how):
+			looks_same = false
+	check(looks_same,"online/looks.json matches the looks of the game")
 	# V1.06 revive, workshop and double reward.
 	var second = load("res://core/world_eater.gd").new()
 	second.start(901)
@@ -3932,10 +4056,9 @@ func _run() -> void:
 	online_ui.confirm_action = "load"
 	online_ui.confirm_until = 0
 	check(not tap_one and tap_two and not online_ui._confirmed("load"), "cloud load and account delete need two quick taps")
-	online_ui.token = ""
 	online_ui._cloud_upload()
 	online_ui._delete_account()
-	check(online_ui.active_path.is_empty(), "cloud actions do nothing while signed out")
+	check(not online_ui.client.busy() and online_ui.client.queue.is_empty(), "cloud actions do nothing while signed out")
 	online_ui.confirm_action = ""
 	# Loading screen: entry scene, honest step list, read-only language probe, hand-over to the menu.
 	check(str(ProjectSettings.get_setting("application/run/main_scene"))=="res://boot.tscn", "boot screen is the entry scene")
@@ -4155,10 +4278,11 @@ func _wardrobe_checks(game) -> void:
 	game.eater_view._fill_result_level(100,100)
 	check(not game.eater_view.result_level.visible,"result: no level row without XP")
 	# Server catalogue and game catalogue must offer the same things for the same price.
-	var text := FileAccess.get_file_as_string("res://online/services.py")
+	var text := FileAccess.get_file_as_string("res://online/store.py").get_slice("STARTER = [",1).get_slice("\n]",0)
 	var same := text!=""
 	for product in Items.PRODUCTS:
-		if not text.contains('"%s": {' % product) or not text.get_slice('"%s": {' % product,1).get_slice("}",0).contains('"price_cents":%d,' % int(Items.PRODUCTS[product].cents)):
+		var line := text.get_slice('("%s",' % product,1).get_slice("\n",0)
+		if not text.contains('("%s",' % product) or not line.contains(',%d,[' % int(Items.PRODUCTS[product].cents)):
 			same = false
 	check(same,"shop: server and game list the same products and prices")
 	game.data = kept

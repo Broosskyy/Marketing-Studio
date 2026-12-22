@@ -15,7 +15,7 @@ class ArenaHub:
         return next((r for r in self.rooms.values() if r["status"]=="active" and pid in r["players"]),None)
     def active(self,pid):
         with self.lock: return self._active(pid) is not None
-    def create(self,members,mode):
+    def create(self,members,mode,looks=None):
         with self.lock:
             if mode not in ("pvp","coop","tdm") or (mode=="tdm" and len(members)!=4) or not 2<=len(members)<=4 or len({p[0] for p in members})!=len(members): raise ArenaError("Invalid arena roster")
             if len(self.rooms)>=64 or any(self._active(pid) for pid,_ in members): raise ArenaError("Arena unavailable or already active")
@@ -26,7 +26,7 @@ class ArenaHub:
                 angle=i*math.tau/len(members)
                 team=i%2 if mode=="tdm" else 0
                 x,y=(180 if team==0 else 780,200+200*(i//2)) if mode=="tdm" else (480+220*math.cos(angle),300+180*math.sin(angle))
-                players[pid]={"id":pid,"name":name,"x":x,"y":y,"spawn_x":x,"spawn_y":y,"hp":100,"seq":-1,"dx":0,"dy":0,"attack":False,"pulse":False,"dash":False,"cd":0,"pulse_cd":0,"dash_cd":0,"dash_time":0,"idle":0,"input_age":0,"team":team,"kills":0,"deaths":0,"respawn":0,"left":False}
+                players[pid]={"id":pid,"name":name,"x":x,"y":y,"spawn_x":x,"spawn_y":y,"hp":100,"seq":-1,"dx":0,"dy":0,"attack":False,"pulse":False,"dash":False,"cd":0,"pulse_cd":0,"dash_cd":0,"dash_time":0,"idle":0,"input_age":0,"team":team,"kills":0,"deaths":0,"respawn":0,"left":False,"look":(looks or {}).get(pid,{})}
             self.rooms[rid]={"id":rid,"mode":mode,"status":"active","elapsed":0,"age":0,"wave":0,"players":players,"enemies":[],"winner":None,"success":False,"spawn":0,"kills":0,"team_scores":[0,0],"winner_team":None}
             return rid
     def _room(self,pid):
@@ -35,7 +35,7 @@ class ArenaHub:
         with self.lock:
             r=self._room(pid)
             if not r: return {"arena":None}
-            return {"arena":{"id":r["id"],"mode":r["mode"],"status":r["status"],"you":pid,"remaining":max(0,math.ceil(90-r["elapsed"])),"wave":r["wave"],"kills":r["kills"],"winner":r["winner"],"winner_team":r["winner_team"],"team_scores":list(r["team_scores"]),"success":r["success"],"players":[{k:p[k] for k in ("id","name","x","y","hp","seq","team","kills","deaths","respawn","pulse_cd","dash_cd","dash_time")} for p in r["players"].values()],"enemies":[dict(e) for e in r["enemies"]]}}
+            return {"arena":{"id":r["id"],"mode":r["mode"],"status":r["status"],"you":pid,"remaining":max(0,math.ceil(90-r["elapsed"])),"wave":r["wave"],"kills":r["kills"],"winner":r["winner"],"winner_team":r["winner_team"],"team_scores":list(r["team_scores"]),"success":r["success"],"players":[{k:p[k] for k in ("id","name","x","y","hp","seq","team","kills","deaths","respawn","pulse_cd","dash_cd","dash_time","look")} for p in r["players"].values()],"enemies":[dict(e) for e in r["enemies"]]}}
     def input(self,pid,body):
         with self.lock:
             r=self._room(pid)

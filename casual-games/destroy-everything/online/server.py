@@ -226,8 +226,10 @@ class Game:
         result["a"]=row["a"]
         result["b"]=row["b"]
         result["you"]=pid
-        result["name_a"]=db.execute("SELECT name FROM players WHERE id=?",(row["a"],)).fetchone()[0]
-        result["name_b"]=db.execute("SELECT name FROM players WHERE id=?",(row["b"],)).fetchone()[0] if row["b"] else ""
+        for side in ("a","b"):
+            player=db.execute("SELECT name,look FROM players WHERE id=?",(row[side],)).fetchone() if row[side] else None
+            result["name_"+side]=player["name"] if player else ""
+            result["look_"+side]=store.look(player["look"]) if player else {}
         return {"match":result}
     def _rank(self,db,pid,season):
         row=db.execute("SELECT rating,wins,losses,draws FROM season_stats WHERE season=? AND player=?",(season,pid)).fetchone()
@@ -299,15 +301,15 @@ class Game:
         lobby=self._lobby(db,pid,now)
         invites=db.execute("SELECT l.id,p.name,l.expires FROM lobby_invites i JOIN lobbies l ON l.id=i.lobby JOIN players p ON p.id=l.owner WHERE i.player=? AND i.expires>? AND l.expires>? ORDER BY l.id LIMIT 30",(pid,now,now)).fetchall()
         if not lobby: return {"lobby":None,"invites":[dict(x) for x in invites],"arena_active":self.arena.active(pid)}
-        members=db.execute("SELECT p.id,p.name,m.ready FROM lobby_members m JOIN players p ON p.id=m.player WHERE m.lobby=? ORDER BY CASE WHEN p.id=? THEN 0 ELSE 1 END,p.name",(lobby["id"],lobby["owner"])).fetchall()
-        return {"lobby":dict(lobby,you=pid,members=[dict(x) for x in members]),"invites":[dict(x) for x in invites]}
+        members=db.execute("SELECT p.id,p.name,p.look,m.ready FROM lobby_members m JOIN players p ON p.id=m.player WHERE m.lobby=? ORDER BY CASE WHEN p.id=? THEN 0 ELSE 1 END,p.name",(lobby["id"],lobby["owner"])).fetchall()
+        return {"lobby":dict(lobby,you=pid,members=[dict(x,look=store.look(x["look"])) for x in members]),"invites":[dict(x) for x in invites]}
     def _clear_lobbies(self,db,now):
         db.execute("DELETE FROM lobby_invites WHERE expires<=?",(now,))
         db.execute("DELETE FROM lobbies WHERE expires<=?",(now,))
     def _social(self,db,method,path,body,pid,now):
         if method=="GET" and path=="/friends":
-            rows=db.execute("SELECT p.id,p.name,f.sender,f.accepted FROM friends f JOIN players p ON p.id=CASE WHEN f.lo=? THEN f.hi ELSE f.lo END WHERE f.lo=? OR f.hi=? ORDER BY p.name",(pid,pid,pid)).fetchall()
-            return {"friends":[{"id":r["id"],"name":r["name"],"state":"accepted" if r["accepted"] else "outgoing" if r["sender"]==pid else "incoming"} for r in rows]}
+            rows=db.execute("SELECT p.id,p.name,p.look,f.sender,f.accepted FROM friends f JOIN players p ON p.id=CASE WHEN f.lo=? THEN f.hi ELSE f.lo END WHERE f.lo=? OR f.hi=? ORDER BY p.name",(pid,pid,pid)).fetchall()
+            return {"friends":[{"id":r["id"],"name":r["name"],"look":store.look(r["look"]),"state":"accepted" if r["accepted"] else "outgoing" if r["sender"]==pid else "incoming"} for r in rows]}
         if method=="POST" and path=="/friends/search":
             name=body.get("name")
             if not isinstance(name,str) or not re.fullmatch(r"[A-Za-z0-9_]{3,20}",name): fail(400,"Invalid player name")
@@ -379,11 +381,11 @@ class Game:
                     if lobby["owner"]!=pid: fail(403,"Host required")
                     mode=body.get("mode")
                     if mode not in ("pvp","coop","tdm"): fail(400,"Invalid arena mode")
-                    members=db.execute("SELECT p.id,p.name,m.ready FROM lobby_members m JOIN players p ON p.id=m.player WHERE m.lobby=? ORDER BY p.id",(lid,)).fetchall()
+                    members=db.execute("SELECT p.id,p.name,p.look,m.ready FROM lobby_members m JOIN players p ON p.id=m.player WHERE m.lobby=? ORDER BY p.id",(lid,)).fetchall()
                     if not 2<=len(members)<=4 or (mode=="tdm" and len(members)!=4) or not all(m["ready"] for m in members): fail(409,"Arena requires two to four ready players; TDM requires four")
                     db.execute("UPDATE matches SET status='cancelled' WHERE status='waiting' AND deadline<=?",(now,))
                     if any(self._match(db,m["id"]) for m in members): fail(409,"Player already in matchmaking or a match")
-                    try: self.arena.create([(m["id"],m["name"]) for m in members],mode)
+                    try: self.arena.create([(m["id"],m["name"]) for m in members],mode,{m["id"]:store.look(m["look"]) for m in members})
                     except ArenaError as e: fail(409,str(e))
                     db.execute("DELETE FROM lobbies WHERE id=?",(lid,))
                     return self.arena.snapshot(pid)

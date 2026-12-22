@@ -1,6 +1,5 @@
 extends "res://game/modes.gd"
 # Layer 6/6: scene entry, main menu, frame loop.
-const BuildInfo = preload("res://core/build_info.gd")
 const UpdateCheck = preload("res://core/update_check.gd")
 
 # Filled by core/update_check.gd; that check is switched off in this build (no network use).
@@ -10,6 +9,7 @@ var update_checker: Node
 func _ready() -> void:
 	get_tree().set_quit_on_go_back(false)
 	AtlasSkin.install_font()
+	OnlineClient.load_entitled(BuildInfo.online_available())
 	data = Store.load_state()
 	_apply_ui_scale()
 	_setup_audio_buses()
@@ -382,13 +382,7 @@ func _ready() -> void:
 	_build_rush()
 	_build_tower_defense()
 	_build_eater()
-	online_view=OnlineView.new()
-	add_child(online_view)
-	online_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	online_view.closed.connect(_show_menu)
-	online_view.save_provider = _cloud_save_data
-	online_view.save_applier = _apply_cloud_save
-	online_view.hide()
+	_build_online()
 	# These modes paint their own opaque full-screen background. While one is open the menu
 	# backdrop behind it is hidden: four full-screen layers less for the phone GPU to fill.
 	for view in [td_view, eater_view, online_view]:
@@ -497,6 +491,7 @@ func _build_menu() -> void:
 	hero_row.add_child(play_main)
 	if BuildInfo.online_available():
 		var online_main := _button("ONLINE",_open_online)
+		online_button = online_main
 		online_main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		online_main.custom_minimum_size.y = 88
 		online_main.add_theme_font_size_override("font_size",24)
@@ -692,7 +687,9 @@ func _refresh_menu_summary() -> void:
 		wardrobe_button.visible = Unlocks.feature_unlocked(data,"shop")
 	_apply_looks()
 	if is_instance_valid(version_label):
-		version_label.text = "V%s  •  %s  •  %s" % [BuildInfo.VERSION,tr(BuildInfo.CHANNEL),tr("No purchases")]
+		version_label.text = "V%s  •  %s  •  %s" % [BuildInfo.VERSION,tr(BuildInfo.CHANNEL),tr("Online") if BuildInfo.online_available() else tr("No purchases")]
+	if is_instance_valid(online_button) and is_instance_valid(online_client):
+		online_button.text = "ONLINE"+(" (%d)" % online_client.unread() if online_client.unread()>0 else "")
 	if menu_mode_stats.size()!=5 or menu_resource_labels.size()!=4:
 		return
 	menu_record.text = tr("Power %d • Hero Lv %d • Pass %d/30") % [Power.total(data),Hero.level(data.hero),Pass.unlocked(data.destroyer_pass)]
@@ -942,8 +939,7 @@ func _notification(what: int) -> void:
 		elif is_instance_valid(td_view) and td_view.visible:
 			td_view._leave()
 		elif is_instance_valid(online_view) and online_view.visible:
-			online_view.hide()
-			_show_menu()
+			online_view._back()
 		elif menu_layer.visible:
 			if data != null:
 				_save()
