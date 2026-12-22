@@ -12,7 +12,7 @@ def marks():
             if n == n2: continue
             for p in C._parts(l.intersection(l2.buffer(.01))) or [g for g in [l.intersection(l2)] if not g.is_empty]:
                 p = p.centroid; keep.append(p.buffer(max(w, w2)/2+9.5)); 
-                if n == 'loop': continue
+                if n == 'loop' or n2.startswith('ext_') or n.startswith('ext_'): continue
                 d = l.project(p)
                 for sg in (-1, 1):
                     e = d+sg*(w2/2+7.0)
@@ -79,7 +79,7 @@ def chunks(pits):
             M = nx.Model(n); M.add(m.build(n, 20), n, collider='mesh', ao=False); M.export('city', ao_rays=0); out.append((n, cx, cy))
     return out
 def quay():
-    nx.reset(); m = MB(0); N_ = [(-246, 243), (-246, -78), (246, -78), (246, 243)]; S_ = [(246, -98), (-246, -98), (-246, -216), (-216, -246), (216, -246), (246, -216)]; gaps = unary_union([BRIDGES.buffer(.3), sbox(-44.2, -82, -41.8, -74), sbox(-62, -250, -58, -240), sbox(148, -250, 152, -240)]); wall = [(.7, -9), (.55, SEA+.9), (.35, SEA+1.0), (.12, -1.0), (.12, -.75), (.3, -.7), (.3, -.35), (.12, -.3), (0, -.3), (0, G)]; cop = [(.0, G-.02), (.12, G+.02), (.12, G+.42), (.06, G+.5), (-.42, G+.5), (-.48, G+.42), (-.48, G)]
+    nx.reset(); m = MB(0); N_ = [(-246, 243), (-246, -78), (246, -78), (246, 243)]; S_ = [(246, -98), (-246, -98), (-246, -216), (-216, -246), (216, -246), (246, -216)]; import city_plan2 as C2; gaps = unary_union([BRIDGES.buffer(.3), *C2.DECKS.values(), sbox(-44.2, -82, -41.8, -74), sbox(-62, -250, -58, -240), sbox(148, -250, 152, -240)]); wall = [(.7, -9), (.55, SEA+.9), (.35, SEA+1.0), (.12, -1.0), (.12, -.75), (.3, -.7), (.3, -.35), (.12, -.3), (0, -.3), (0, G)]; cop = [(.0, G-.02), (.12, G+.02), (.12, G+.42), (.06, G+.5), (-.42, G+.5), (-.48, G+.42), (-.48, G)]
     for P, cl in ((N_, False), (S_, True)):
         m.band(P, wall, 'limestone', cl); L = LineString(P+(P[:1] if cl else [])).difference(gaps)
         for l in (L.geoms if hasattr(L, 'geoms') else [L]):

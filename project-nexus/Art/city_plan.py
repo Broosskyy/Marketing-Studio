@@ -15,6 +15,10 @@ def fillet(P, R, n=10):
 LOOP = fillet([(-150, -200), (-150, 196), (150, 196), (150, -200)], [32, 55, 38, 46])           # clockwise seen from above
 ROADS = [('loop', LineString(LOOP+LOOP[:1]), 14, 4), ('avenue', LineString([(0, -200), (0, -20)]), 16, 9), ('street_s', LineString([(-150, -20), (150, -20)]), 10, 3.5), ('street_n', LineString([(-150, 110), (150, 110)]), 10, 3.5),
          ('side_w', LineString([(-75, -20), (-75, 196)]), 9, 3.5), ('side_e', LineString([(75, -20), (75, 196)]), 9, 3.5), ('lane', LineString([(-150, -140), (150, -140)]), 8, 3.5), ('side_sw', LineString([(-75, -200), (-75, -140)]), 9, 3.5), ('side_se', LineString([(75, -200), (75, -140)]), 9, 3.5)]
+# V2: roads that lead out of the core to the bridges of the new districts
+EXT = [('ext_s', LineString([(0, -200), (0, -246)]), 10, 3.4), ('ext_s2', LineString([(104, -200), (104, -246)]), 9, 3), ('ext_sw', LineString([(-134, -186), (-152, -194), (-176, -200), (-200, -206), (-218, -218), (-231, -231)]), 9.4, 3.2), ('ext_se', LineString([(130, -186), (150, -196), (176, -201), (200, -206), (218, -218), (231, -231)]), 9.4, 2.8),
+       ('ext_e', LineString([(150, -17), (163, -15.2), (176, -14), (200, -13.4), (224, -13), (246, -13)]), 10, 3.2), ('ext_w', LineString([(-150, -20), (-176, -19), (-200, -17.5), (-224, -16.4), (-246, -16)]), 9, 3)]
+ROADS += EXT; NEWROAD = unary_union([l.buffer(w/2+s_-.4, cap_style=2, join_style=1) for _, l, w, s_ in EXT])
 LAND = Polygon([(-246, -216), (-216, -246), (216, -246), (246, -216), (246, 243), (-246, 243)])
 def _rounded(g, r=5): return g.buffer(r, 12).buffer(-r, 12)
 ROAD = _rounded(unary_union([l.buffer(w/2, cap_style=2, join_style=1, quad_segs=12) for _, l, w, _ in ROADS]))
@@ -66,6 +70,8 @@ put('tower_sail', -205, 118, 270); row(['house_a', 'house_b', 'house_d'], -219, 
 put('market_hall', 66, -226, 0); row(['house_a', 'house_b', 'house_a', 'house_d'], -118, -211.6, 'x', 0); row(['house_c', 'house_b', 'house_a'], 100, -211.6, 'x', 0)
 row(['house_a', 'house_d', 'house_b', 'house_a', 'house_c', 'house_a', 'house_b'], -112, 207.6, 'x', 180); row(['house_b', 'house_a', 'house_c', 'house_a', 'house_d', 'house_b', 'house_a'], 18, 207.6, 'x', 180)
 def footprint(b, grow=0): n, x, y, yaw = b; w, d, oy = FP[n]; return affinity.translate(affinity.rotate(sbox(-w/2-grow, -d/2-grow, w/2+grow, d/2+grow), -yaw, origin=(0, 0)), x, y)
+GONE = [b for b in B if footprint(b, .3).intersects(NEWROAD)]
+B = [b for b in B if not footprint(b, .3).intersects(NEWROAD)]   # houses that stood where the new roads run
 TAKEN = unary_union([footprint(b) for b in B])
 # ---------------------------------------------------------------- green areas, trees and furniture
 def garden_beds():
@@ -134,6 +140,7 @@ def furnish():
         for _ in range(int(g.area/26)):
             x, y = rng.uniform(x0, x1), rng.uniform(y0, y1)
             if inn.contains(Point(x, y)): k = int(rng.integers(4)); add(['bush', 'flower_bed', 'bush', 'rock_a'][k], x, y, rng.uniform(0, 360), rng.uniform(.7, 1.1), r=1.0)
+    I = [i for i in I if i[3] > 2 or i[0] in ('sky_dock', 'ivy') or NEWROAD.distance(Point(i[1], i[2])) > .5]; pits = [p for p in pits if NEWROAD.distance(Point(p)) > 1.4]
     return I, pits
 def check():
     bad = 0; F = [footprint(b) for b in B]
