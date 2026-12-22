@@ -22,6 +22,7 @@ namespace Nexus
         public List<Num> records = new List<Num>();
         public List<Num> supply = new List<Num>();
         public string voxels = "";
+        public CampaignSave campaign = new CampaignSave();
         public float playtime;
         public double saved;
     }
@@ -55,7 +56,9 @@ namespace Nexus
         {
             d.items = d.items ?? new List<Stack>(); d.equipped = d.equipped ?? new List<Pair>(); d.skills = d.skills ?? new List<string>(); d.flags = d.flags ?? new List<string>();
             d.records = d.records ?? new List<Num>(); d.supply = d.supply ?? new List<Num>(); d.voxels = d.voxels ?? "";
-            d.items.RemoveAll(s => s == null || s.n <= 0 || Catalog.Get(s.id) == null); d.credits = Math.Max(0, d.credits); d.xp = Math.Max(0, d.xp); d.version = SaveData.Current; return d;
+            d.items.RemoveAll(s => s == null || s.n <= 0 || Catalog.Get(s.id) == null); d.credits = Math.Max(0, d.credits); d.xp = Math.Max(0, d.xp);
+            Campaign.Migrate(d);
+            d.version = SaveData.Current; return d;
         }
 
         // ---- wallet and stacks

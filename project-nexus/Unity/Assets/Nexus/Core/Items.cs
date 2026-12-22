@@ -131,6 +131,7 @@ namespace Nexus
             I("trophy_parkour", "Kite Line Medal", Slot.Record, Rarity.Rare, 0, "Finished without touching the water.");
             I("trophy_arcade", "Lamplighter Token", Slot.Record, Rarity.Rare, 0, "Beat the machine in the arcade hall.");
             I("trophy_maw", "Mawgrid Jaw", Slot.Record, Rarity.Legendary, 0, "Hangs over the garage door now.");
+            I("trophy_post", "Postmaster's Stamp", Slot.Record, Rarity.Legendary, 0, "Return to sender. Date: smudged.");
         }
 
         public static ItemDef Get(string id) => id != null && Items.TryGetValue(id, out var d) ? d : null;
