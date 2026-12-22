@@ -4150,6 +4150,10 @@ func _run() -> void:
 	game.dirty = false
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
+	# Silence before leaving: a sound that still plays would be reported as a leak.
+	for noisy in root.find_children("*","AudioStreamPlayer",true,false):
+		noisy.stop()
+	await create_timer(0.2).timeout
 	quit(0 if failures == 0 else 1)
 
 # Wardrobe, shiny, skills and combat power (core/cosmetics.gd, core/skills.gd, core/power.gd).
