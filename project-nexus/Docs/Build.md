@@ -14,7 +14,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Test      # danach automatis
 
 Die Ergebnisse liegen in `Unity/Builds`, die Protokolle in `Unity/Logs`. Der erste Lauf dauert länger, weil Unity alle Modelle und Texturen importiert. Dasselbe geht im Editor über das Menü `Nexus`.
 
-`-Test` startet den fertigen Build für jeden der 20 Testteile einmal mit gespielter Eingabe. Danach enthält `Unity/Shots/<Teil>` echte Screenshots und eine `report.txt` mit Grafikkarte, Bildzeiten, Speicher und allen bestandenen oder gescheiterten Prüfungen. Der Testlauf benutzt einen eigenen Spielstand.
+`-Test` startet den fertigen Build für jeden der 21 Testteile einmal mit gespielter Eingabe. Danach enthält `Unity/Shots/<Teil>` echte Screenshots und eine `report.txt` mit Grafikkarte, Bildzeiten, Speicher und allen bestandenen oder gescheiterten Prüfungen. Der Testlauf benutzt einen eigenen Spielstand.
 
 Das Skript ist noch nicht auf einem PC gelaufen.
 

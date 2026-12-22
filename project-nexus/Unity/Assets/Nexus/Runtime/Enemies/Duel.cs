@@ -56,7 +56,7 @@ namespace Nexus
         /// <summary>At the roof only after the story fight, otherwise at any quiet moment.</summary>
         static bool Free()
         {
-            if (Running || !Activities.I || !Activities.I.Opened) return false;
+            if (Running || Director.Busy || !Activities.I || !Activities.I.Opened) return false;
             if (World.Has("post_roof") && !Game.Profile.Flag("postmaster_down")) return false;
             foreach (var f in Foe.All)
                 if (f.Awake) return false;

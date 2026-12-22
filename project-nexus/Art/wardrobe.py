@@ -591,7 +591,7 @@ def top(o, colours, name='top', length=.0, sleeve=1.86, collar=.034, ease=.012, 
     def pick(c):
         a = arm_param(c, hd)
         x = np.abs(c[:, 0])
-        lim = neck+collar-.35*(c[:, 1]-hd['neck'][1])
+        lim = neck+collar-.35*(c[:, 1]-hd['neck'][1])+2*np.maximum(0, x-.080)      # the rim belongs to the neck, high shoulders stay covered
         if open_neck:
             lim = lim-open_neck*np.maximum(0, 1-x/.075)*(c[:, 1] > hd['neck'][1])
         return np.where(on_arm(c, hd), a < sleeve, (c[:, 2] > waist) & (c[:, 2] < lim) & (x < .30))
