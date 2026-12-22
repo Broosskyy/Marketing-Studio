@@ -189,7 +189,7 @@ namespace Nexus.Net
             }
             if (s.Party == null) PartyNew(s);
             if (s.Party == null) return;
-            Note(o, "{0} invites you to a party. Code: "+s.Party.Code, s.Account.Name);
+            Note(o, "{0} invites you to a party. Code: {1}", s.Account.Name+"|"+s.Party.Code);
             Note(s, "Invitation sent");
         }
 

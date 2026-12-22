@@ -107,6 +107,9 @@ namespace Nexus.Net
         public float RenderTick { get; private set; }
         /// <summary>Difference between shown and computed position after a correction. Fades within a moment.</summary>
         public V3 Smooth;
+        /// <summary>Position before the latest tick and how far the next one has come, for screens faster than the tick rate.</summary>
+        public V3 Previous;
+        public float Fraction { get; private set; }
         /// <summary>Asked once per tick for the input. Sequence and view time are filled in here.</summary>
         public Func<Cmd> Input;
         /// <summary>Told about shots, jumps and so on of the own body, exactly once each.</summary>
@@ -246,7 +249,7 @@ namespace Nexus.Net
             Tick(now);
         }
 
-        double clock;
+        double clock, viewed;
 
         // ---- fixed ticks
         void Tick(double now)
@@ -265,6 +268,7 @@ namespace Nexus.Net
                 }
             }
             if (!any) dialer.Flush(now);
+            Fraction = (float)Math.Max(0, Math.Min(1, 1-(next-now)/Server.TickTime));
         }
 
         void Predict()
@@ -279,6 +283,7 @@ namespace Nexus.Net
                 c.Keys = Keys.None;
             }
             sent[seq%Memory] = c;
+            Previous = Me.Pos;
             if (Alive)
             {
                 var d = new Deed();
@@ -391,6 +396,7 @@ namespace Nexus.Net
             V3 jump = before-Me.Pos;
             if (known && jump.Sqr < 9) Smooth = Smooth+jump;
             else Smooth = default;
+            Previous = known ? Previous-jump : Me.Pos;
         }
 
         void Time(int tick)
@@ -417,7 +423,8 @@ namespace Nexus.Net
         {
             if (!timed) return;
             RenderTick = Math.Max(RenderTick, (float)(now*Tables.Rate+offset-delay));
-            Smooth = Smooth*.86f;
+            Smooth = Smooth*(float)Math.Exp(-9*Math.Min(.1, Math.Max(0, now-viewed)));
+            viewed = now;
             a = b = null;
             for (int t = newest; t > newest-Kept*2+4 && t > 0; t -= 2)
             {
