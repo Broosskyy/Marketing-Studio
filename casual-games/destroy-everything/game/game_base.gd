@@ -1,5 +1,5 @@
 extends Control
-# Layer 1/5 of the main scene script: shared state, constants and UI helpers.
+# Layer 1/6 of the main scene script: shared state, constants and UI helpers.
 # Split from main.gd; layers extend each other so behaviour and node paths are unchanged.
 
 const Store = preload("res://core/progress_store.gd")
@@ -53,6 +53,8 @@ var inventory_stats: Label
 var shop_rows: VBoxContainer
 var shop_tabs: Array[Button] = []
 var shop_page := 0
+# Fixed area between the shop tabs and the list; only the wardrobe page uses it.
+var shop_head: VBoxContainer
 var shop_forge_slot := 0
 var shop_wallet: VBoxContainer
 var language_picker: OptionButton
@@ -67,7 +69,6 @@ const UI_ICON_SOURCES = [
 	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"72\" height=\"72\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"a\" x2=\".6\" y2=\"1\"><stop stop-color=\"#fff5a6\"/><stop offset=\".46\" stop-color=\"#ffbf48\"/><stop offset=\"1\" stop-color=\"#a56a24\"/></linearGradient><linearGradient id=\"b\" x2=\".8\" y2=\"1\"><stop stop-color=\"#e4faff\"/><stop offset=\".45\" stop-color=\"#72d6ff\"/><stop offset=\"1\" stop-color=\"#345d9b\"/></linearGradient></defs><g stroke=\"#172b42\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M4 13h8l6 30h32l8-23H15\" fill=\"url(#b)\" stroke-width=\"4\"/><circle cx=\"23\" cy=\"52\" r=\"6\" fill=\"#a6eaff\"/><circle cx=\"47\" cy=\"52\" r=\"6\" fill=\"#a6eaff\"/></g></svg>"
 ]
 const Pass = preload("res://core/destroyer_pass.gd")
-const SKIN_COLORS = [Color.WHITE, Color("#9deaff"), Color("#f0aaff"), Color("#ffda82")]
 const SKIN_NAMES = ["Original", "Frost", "Nova", "Gold"]
 var pass_dialog: AcceptDialog
 var pass_rows: VBoxContainer
@@ -185,6 +186,7 @@ var minigames_dialog: AcceptDialog
 var settings_icon_button: Button
 var help_dialog: AcceptDialog
 var menu_showcase: Control
+var wardrobe_button: Button
 var help_list: VBoxContainer
 var challenge_dialog: AcceptDialog
 var daily_choice_buttons: Array[Button] = []
@@ -310,6 +312,9 @@ func _open_career() -> void:
 func _build_shop_cards() -> void:
 	pass
 
+func _open_pass_from_shop() -> void:
+	pass
+
 func _select_shop_page(page: int) -> void:
 	pass
 
@@ -368,13 +373,15 @@ func _build_rpg_dialogs() -> void:
 	hero_dialog.add_child(hero_content)
 	var tabs := HBoxContainer.new()
 	hero_content.add_child(tabs)
-	for i in range(3):
-		var tab := _button(["PROFILE","CHESTS","INVENTORY"][i],_select_hero_section.bind(i))
+	for i in range(4):
+		var tab := _button(["PROFILE","CHESTS","INVENTORY","SKILLS"][i],_select_hero_section.bind(i))
 		tab.custom_minimum_size.y = 62
-		tab.add_theme_font_size_override("font_size",20)
+		tab.add_theme_font_size_override("font_size",18)
 		Art.action(tab,Color("#65bdf4"))
 		tabs.add_child(tab)
 		hero_tabs.append(tab)
+	# Skills come right after the profile; the page numbers of the others stay as they were.
+	tabs.move_child(hero_tabs[3],1)
 	hero_scroll = ScrollContainer.new()
 	hero_scroll.custom_minimum_size = Vector2(0,220)
 	hero_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -391,7 +398,12 @@ func _build_rpg_dialogs() -> void:
 	_style_dialog(talent_dialog)
 	talent_rows = VBoxContainer.new()
 	talent_rows.add_theme_constant_override("separation", 10)
-	talent_dialog.add_child(talent_rows)
+	talent_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var talent_scroll := ScrollContainer.new()
+	talent_scroll.custom_minimum_size = Vector2(0,220)
+	talent_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	talent_dialog.add_child(talent_scroll)
+	talent_scroll.add_child(talent_rows)
 	shop_dialog = AcceptDialog.new()
 	shop_dialog.title = "Shop"
 	shop_dialog.ok_button_text = "Close"
@@ -405,13 +417,16 @@ func _build_rpg_dialogs() -> void:
 	var shop_tab_row := HBoxContainer.new()
 	shop_content.add_child(shop_tab_row)
 	for i in range(3):
-		var tab := _button(["MATERIALS","FORGE","PREVIEW"][i],_select_shop_page.bind(i))
+		var tab := _button(["MATERIALS","FORGE","SKINS"][i],_select_shop_page.bind(i))
 		tab.custom_minimum_size.y = 56
 		tab.add_theme_font_size_override("font_size",18)
 		shop_tab_row.add_child(tab)
 		shop_tabs.append(tab)
+	shop_head = VBoxContainer.new()
+	shop_head.add_theme_constant_override("separation",8)
+	shop_content.add_child(shop_head)
 	var shop_scroll := ScrollContainer.new()
-	shop_scroll.custom_minimum_size = Vector2(0,220)
+	shop_scroll.custom_minimum_size = Vector2(0,150)
 	shop_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shop_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	shop_content.add_child(shop_scroll)
@@ -1170,11 +1185,11 @@ func _toggle_effects(on: bool) -> void:
 
 func _short_number(value: int) -> String:
 	if value >= 1000000000:
-		return "%.1fB" % (float(value) / 1000000000.0)
+		return ("%.1fB" % (float(value) / 1000000000.0)).replace(".0B","B")
 	if value >= 1000000:
-		return "%.1fM" % (float(value) / 1000000.0)
+		return ("%.1fM" % (float(value) / 1000000.0)).replace(".0M","M")
 	if value >= 10000:
-		return "%.1fK" % (float(value) / 1000.0)
+		return ("%.1fK" % (float(value) / 1000.0)).replace(".0K","K")
 	return str(value)
 
 

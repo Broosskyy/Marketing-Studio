@@ -1,5 +1,5 @@
 extends "res://game/game_base.gd"
-# Layer 2/5: classic destruction board (hits, chains, blasts, prestige).
+# Layer 2/6: classic destruction board (hits, chains, blasts, prestige).
 # Main menu picture (burning city at night), made by tools/splash/render.js from menu.html.
 const MENU_BACKGROUND = preload("res://art/menu_background.webp")
 

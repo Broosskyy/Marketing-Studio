@@ -1,5 +1,5 @@
 extends "res://game/modes.gd"
-# Layer 5/5: scene entry, main menu, frame loop.
+# Layer 6/6: scene entry, main menu, frame loop.
 const BuildInfo = preload("res://core/build_info.gd")
 const UpdateCheck = preload("res://core/update_check.gd")
 
@@ -455,6 +455,13 @@ func _build_menu() -> void:
 	top_actions.add_child(full)
 	menu_showcase = load("res://ui/menu_showcase.gd").new()
 	column.add_child(menu_showcase)
+	# The mech up there wears your look, so the way to change it sits right on it.
+	wardrobe_button = _button("SKINS",_open_wardrobe)
+	Art.action(wardrobe_button,MENU_NEUTRAL)
+	wardrobe_button.custom_minimum_size = Vector2(128,46)
+	wardrobe_button.add_theme_font_size_override("font_size",18)
+	menu_showcase.add_child(wardrobe_button)
+	wardrobe_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT,Control.PRESET_MODE_MINSIZE,10)
 	menu_record = _label("",20)
 	column.add_child(menu_record)
 	var wallet := HBoxContainer.new()
@@ -682,11 +689,13 @@ func _refresh_menu_summary() -> void:
 			if Unlocks.mode_unlocked(data,arena):
 				arenas_open += 1
 		menu_showcase.setup(bool(data.effects),arenas_open)
+		wardrobe_button.visible = Unlocks.feature_unlocked(data,"shop")
+	_apply_looks()
 	if is_instance_valid(version_label):
 		version_label.text = "V%s  •  %s  •  %s" % [BuildInfo.VERSION,tr(BuildInfo.CHANNEL),tr("No purchases")]
 	if menu_mode_stats.size()!=5 or menu_resource_labels.size()!=4:
 		return
-	menu_record.text = tr("Hero Lv %d • Pass %d/30") % [Hero.level(data.hero),Pass.unlocked(data.destroyer_pass)]
+	menu_record.text = tr("Power %d • Hero Lv %d • Pass %d/30") % [Power.total(data),Hero.level(data.hero),Pass.unlocked(data.destroyer_pass)]
 	menu_record.visible = Unlocks.feature_unlocked(data,"hero")
 	var amounts := [int(data.coins),int(data.hero.crystals),int(data.hero.scrap),int(data.hero.chests)]
 	var names := ["COINS","Crystals","Scrap","CHESTS"]
@@ -1014,6 +1023,14 @@ func _next_goal(rewards_ready: int) -> Array:
 		var cost := Hero.upgrade_cost(data.hero,slot,tier)
 		if not cost.is_empty() and int(data.hero.scrap)>=int(cost.scrap) and int(data.coins)>=int(cost.coins):
 			return ["hero",tr("NEXT: upgrade your %s (enough scrap)") % tr(Hero.SLOTS[slot])]
+	for branch in range(Hero.TALENT_NAMES.size()):
+		var points := Hero.talent_cost(data.hero,branch)
+		if points>0 and Hero.talent_points(data.hero)>=points:
+			return ["talents",tr("NEXT: spend your talent points (%d)") % Hero.talent_points(data.hero)]
+	if Unlocks.feature_unlocked(data,"workshop"):
+		for part in data.eater_workshop:
+			if int(part)<EaterRules.WORKSHOP_MAX and int(data.coins)>=EaterRules.workshop_cost(int(part)):
+				return ["workshop",tr("NEXT: improve your mech in the workshop")]
 	if not Unlocks.mode_unlocked(data,12) or not Unlocks.mode_unlocked(data,11):
 		var target := 12 if not Unlocks.mode_unlocked(data,12) else 11
 		var missing := Unlocks.mode_requirement(target)-Unlocks.wins(data)
@@ -1026,6 +1043,11 @@ func _next_goal(rewards_ready: int) -> Array:
 		return ["weekly",tr("NEXT: Weekly Boss • rewards %d/3") % tiers]
 	if int(data.eater_wins)>0 and int(data.get("eater_dungeon_wins",0))==0:
 		return ["dungeon",tr("NEXT: Dungeon • deepest floor %d/5") % int(data.get("eater_dungeon_floors",0))]
+	# A new skill within the next two hero levels is worth waiting for.
+	var hero_level := Hero.level(data.hero)
+	var skill := Skills.upcoming(hero_level)
+	if skill[0]>=0 and skill[1]-hero_level<=2:
+		return ["skills",tr("NEXT: hero level %d brings %s") % [skill[1],tr(String(Skills.LIST[skill[0]].name))]]
 	return ["play",tr("NEXT: beat your World Eater best (%s)") % _short_number(int(data.eater_best))]
 
 const CLOUD_TEMP := "user://progress.cloud.json"
@@ -1099,6 +1121,11 @@ func _follow_next_goal() -> void:
 		"login": _open_login()
 		"event": _open_event()
 		"hero": _open_hero()
+		"talents": _open_talents()
+		"workshop": _open_workshop()
+		"skills":
+			_open_hero()
+			_select_hero_section(3)
 		"weekly":
 			_open_eater()
 			eater_view._pick_mode(12)

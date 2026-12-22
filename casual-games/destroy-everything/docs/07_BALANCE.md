@@ -52,3 +52,15 @@ Einnahmen: Region ~10–12 k Münzen + ~11 Schrott (8 + Truhen-Duplikate), Exped
 
 ## Leistung tiefer Endlos-Sektoren (16.12.)
 Gemessen unter xvfb mit Software-Rendering (llvmpipe), 540×1170, ohne VSync, 300 Frames: Sektor 0 (64 Objekte) 29,9 ms/Frame, Sektor 14 (Karte 2,44×, 93 Objekte) 31,5 ms/Frame → +5 %. Die Kosten wachsen also kaum mit der Tiefe (Zeichnen nur des sichtbaren Ausschnitts). Absolute Werte gelten nicht für echte GPUs; die Gerätemessung folgt in der Beta.
+
+## Skills nach Heldenstufe (22.12., Paket 91)
+Bot (`tools/balance_bot.gd`, `BOT_LEVEL=<Stufe>`), ohne Ausrüstung und Werkstatt, je 10 Läufe pro Region und zwei Spielstärken (0,7 / 0,95). Siegquote über alle sechs Regionen, Spanne in Klammern:
+
+| Einstellung | ohne Skills | Stufe 10 | Stufe 20 | Stufe 35 |
+|---|---|---|---|---|
+| Standard | 100 % | 99 % (90–100) | 99 % (90–100) | 100 % |
+| Experte | 97 % (80–100) | 98 % (90–100) | 100 % | 100 % |
+| Hardcore | 63 % (40–90) | 63 % (30–90) | 74 % (20–100) | 83 % (70–100) |
+| Albtraum | 38 % (10–80) | 48 % (20–70) | 63 % (40–80) | 69 % (40–90) |
+
+Endlos (6 Läufe): im Schnitt Sektor 14,5 ohne Skills, 16,8 mit Stufe 20, 17,4 mit Stufe 50. Skills machen also vor allem die harten Einstellungen erreichbar, ohne sie zu verschenken. Bei 10 Läufen pro Feld schwanken Einzelwerte stark.

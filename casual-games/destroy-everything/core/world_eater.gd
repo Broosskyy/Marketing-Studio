@@ -2,6 +2,7 @@ extends RefCounted
 
 # Fixed arena simulation. Every run starts equal; permanent rewards settle once.
 const Hero = preload("res://core/hero_progress.gd")
+const Skills = preload("res://core/skills.gd")
 const Career = preload("res://core/eater_career.gd")
 const Pass = preload("res://core/destroyer_pass.gd")
 const ArenaLevels = preload("res://core/arena_levels.gd")
@@ -269,12 +270,31 @@ const GEAR_COIN_CAP := 0.60
 var gear_applied := false
 var gear_guard := 0.0
 var workshop_applied := false
+# Hero-level skills (core/skills.gd). Own random numbers, so arenas stay the same with or without them.
+var skills: Array[int] = [0,0,0,0,0,0,0]
+var skills_applied := false
+var skill_rng := RandomNumberGenerator.new()
+var aux_bonus := 0.0
+var shield_cd := 0.0
+var shield_left := 0.0
+var drone_cd := 0.0
+var meteor_skill_cd := 0.0
+var skill_blasts: Array[Vector2] = []
 var actors: Array[Dictionary] = []
 var events: Array[Dictionary] = []
 const UPGRADES = ["Plasma spread", "Chain lightning", "Heavy rounds", "Repair +40 HP", "Turbo engine", "Pulse recharge"]
 
 func start(seed_value: int, region_id: int = 0) -> void:
 	rng.seed = seed_value
+	skill_rng.seed = seed_value+7919
+	skills = [0,0,0,0,0,0,0]
+	skills_applied = false
+	aux_bonus = 0.0
+	shield_cd = 0.0
+	shield_left = 0.0
+	drone_cd = 0.0
+	meteor_skill_cd = 6.0
+	skill_blasts.clear()
 	region = clampi(region_id,0,REGION_COUNT-1)
 	map_size = (NEON_MAP if region==5 else MAGMA_MAP if region==4 else FROST_MAP if region==3 else HARBOR_MAP if region==2 else MAP)*pending_scale
 	cargo_destroyed = 0
@@ -900,7 +920,7 @@ func advance_expedition(choice: int) -> bool:
 	if not expedition or not expedition_pending or running or settled or hp<=0 or (stage()>=expedition_length-1 and not endless) or choice<0 or choice>2:
 		return false
 	# Carry the entire earned build to the next arena. Reset local threats and mission clocks.
-	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions,"pulse_evolved":pulse_evolved,"dash_evolved":dash_evolved,"coin_bonus":coin_bonus,"gear_guard":gear_guard,"ability":ability,"second_wind":second_wind_used,"danger":danger,"expert":expert}
+	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions,"pulse_evolved":pulse_evolved,"dash_evolved":dash_evolved,"coin_bonus":coin_bonus,"gear_guard":gear_guard,"ability":ability,"second_wind":second_wind_used,"danger":danger,"expert":expert,"skills":skills.duplicate(),"aux_bonus":aux_bonus}
 	var seed_value := rng.randi()
 	var was_endless := endless
 	var was_hunt := boss_hunt
@@ -973,6 +993,9 @@ func advance_expedition(choice: int) -> bool:
 	gear_guard = float(carry.gear_guard)
 	gear_applied = true
 	workshop_applied = true
+	skills.assign(carry.skills)
+	skills_applied = true
+	aux_bonus = float(carry.aux_bonus)
 	ability = int(carry.ability)
 	second_wind_used = bool(carry.second_wind)
 	if was_adventure:
@@ -1222,6 +1245,8 @@ func _kill(index: int) -> void:
 		_material_effect(a)
 	else:
 		kills += 1
+		if int(a.kind)==1 and skills[Skills.BLAST]>0 and skill_blasts.size()<4 and skill_rng.randf()*100.0<Skills.value(Skills.BLAST,skills[Skills.BLAST]):
+			skill_blasts.append(a.p)
 		if relics.has(0):
 			hp = minf(100.0,hp+3.0)
 		mass += 3+(3 if mutator==2 and int(a.kind)==1 else 0)
@@ -1345,6 +1370,15 @@ func _ability_guard(hp_before: float) -> void:
 			hp = hp_before
 			return
 		hp = maxf(0.0,hp_before-loss*(1.0-gear_guard)*(0.85 if ability==2 else 1.0)*(float(DANGER_HURT[danger]) if expert else 1.0))
+	if skills[Skills.SHIELD]>0 and hp<hp_before:
+		if shield_left>0.0:
+			hp = hp_before
+		elif shield_cd<=0.0:
+			# The blocked hit also buys a short moment to get out of the fire.
+			hp = hp_before
+			shield_left = SHIELD_TIME
+			shield_cd = Skills.value(Skills.SHIELD,skills[Skills.SHIELD])
+			_event(pos,radius*2.2,5,Vector2.ZERO,"shield")
 	if ability==0 and not second_wind_used and hp>0.0 and hp<25.0:
 		second_wind_used = true
 		hp = minf(100.0,hp+35.0)
@@ -1373,7 +1407,7 @@ func activate_overdrive() -> bool:
 	if not running or choosing or energy<100 or overdrive_left>0.0:
 		return false
 	energy = 0
-	overdrive_left = OVERDRIVE_TIME
+	overdrive_left = OVERDRIVE_TIME+(Skills.value(Skills.RAGE,skills[Skills.RAGE]) if skills[Skills.RAGE]>0 else 0.0)
 	overdrives_used += 1
 	dash_cd = 0.0
 	pulse_cd = 0.0
@@ -1407,7 +1441,7 @@ func available_fusions() -> Array[int]:
 	return result
 
 func _aux_weapons(dt: float) -> void:
-	var aux := damage*(1.4 if ability==3 else 1.0)
+	var aux := damage*(1.4 if ability==3 else 1.0)*(1.0+aux_bonus)
 	orbit_cd -= dt
 	rocket_cd -= dt
 	if orbit_blades and orbit_cd<=0.0:
@@ -1466,6 +1500,89 @@ func _aux_weapons(dt: float) -> void:
 					var a: Dictionary = actors[secondary[i]]
 					_damage_actor(a,aux*0.85)
 					_event(a.p,50,4,target,"thunder")
+
+const SHIELD_TIME := 0.8
+const SKILL_BLAST_RADIUS := 130.0
+const SKILL_METEOR_RADIUS := 135.0
+
+# Skills and talents of the hero, set once at the start of a run (never in the daily endless run).
+func apply_skills(hero: Dictionary) -> bool:
+	if not running or elapsed>0.0 or skills_applied or endless_daily:
+		return false
+	skills_applied = true
+	skills = Skills.ranks(hero)
+	damage *= 1.0+TALENT_DAMAGE*float(Hero.talent_rank(hero,0))
+	aux_bonus = TALENT_AUX*float(Hero.talent_rank(hero,1))
+	coin_bonus += TALENT_COINS*float(Hero.talent_rank(hero,2))
+	return true
+
+# What one talent rank does in World Eater: weapon damage, rockets/blades/drone, coins.
+const TALENT_DAMAGE := 0.02
+const TALENT_AUX := 0.04
+const TALENT_COINS := 0.02
+
+func shield_ready() -> bool:
+	return skills[Skills.SHIELD]>0 and shield_cd<=0.0
+
+func drone_position() -> Vector2:
+	return pos+Vector2.from_angle(elapsed*1.9)*(radius+46.0)
+
+func _skill_tick(dt: float) -> void:
+	shield_cd = maxf(0.0,shield_cd-dt)
+	shield_left = maxf(0.0,shield_left-dt)
+	# Blasts are collected while enemies fall and go off one step later, so a chain can never loop
+	# inside one step.
+	if not skill_blasts.is_empty():
+		var sites := skill_blasts.duplicate()
+		skill_blasts.clear()
+		for at: Vector2 in sites:
+			_event(at,SKILL_BLAST_RADIUS,2,Vector2.ZERO,"skill_blast")
+			for a in actors:
+				if int(a.kind) in [0,1,2,3] and float(a.hp)>0.0 and at.distance_to(a.p)<SKILL_BLAST_RADIUS+float(a.r)*0.5:
+					_damage_actor(a,damage*0.9)
+	if skills[Skills.MAGNET]>0:
+		var reach := radius+Skills.value(Skills.MAGNET,skills[Skills.MAGNET])
+		for a in actors:
+			if int(a.kind)==0 and radius>=float(a.r)*1.12 and pos.distance_to(a.p)<reach:
+				a.p = Vector2(a.p).move_toward(pos,190.0*dt)
+	if skills[Skills.DRONE]>0:
+		drone_cd -= dt
+		if drone_cd<=0.0:
+			var from := drone_position()
+			var target := _skill_target(from,420.0,false)
+			drone_cd = 0.25
+			if not target.is_empty():
+				drone_cd = 1.0
+				_damage_actor(target,damage*(1.0+aux_bonus)*Skills.value(Skills.DRONE,skills[Skills.DRONE])/100.0)
+				_event(target.p,34.0,0,from,"drone")
+	if skills[Skills.METEOR]>0:
+		meteor_skill_cd -= dt
+		if meteor_skill_cd<=0.0:
+			var target := _skill_target(pos,560.0,true)
+			meteor_skill_cd = 0.5
+			if not target.is_empty():
+				meteor_skill_cd = Skills.value(Skills.METEOR,skills[Skills.METEOR])
+				var at: Vector2 = target.p
+				_event(at,SKILL_METEOR_RADIUS,6,at,"meteor")
+				for a in actors:
+					if int(a.kind)!=5 and float(a.hp)>0.0 and at.distance_to(a.p)<SKILL_METEOR_RADIUS:
+						_damage_actor(a,damage*2.4)
+
+# Nearest enemy, or (strongest) the one with the most health in reach. Never crates or repair kits.
+func _skill_target(from: Vector2, reach: float, strongest: bool) -> Dictionary:
+	var best := {}
+	var best_value := -INF
+	for a in actors:
+		if int(a.kind) not in [1,2,6] or float(a.hp)<=0.0:
+			continue
+		var distance := from.distance_to(a.p)
+		if distance>reach:
+			continue
+		var rating := float(a.hp) if strongest else -distance
+		if rating>best_value:
+			best_value = rating
+			best = a
+	return best
 
 func _world_event(dt: float) -> void:
 	if not event_started and elapsed>=24.0 and elapsed<40.0:
@@ -1564,9 +1681,12 @@ func _damage_actor(a: Dictionary, amount: float) -> void:
 	if int(a.kind)==1 and int(a.art)==4 and float(a.attack)<=0.0:
 		mitigation *= 0.5
 	var actual := amount*mitigation*(2.0 if overdrive_left>0.0 else 1.0)
+	var critical := skills[Skills.CRIT]>0 and skill_rng.randf()*100.0<Skills.value(Skills.CRIT,skills[Skills.CRIT])
+	if critical:
+		actual *= 2.0
 	a.hp -= actual
 	if int(a.kind) in [1,2,3,4] and events.size()<38:
-		events.append({"p":a.p,"r":actual,"kind":7,"from":Vector2.ZERO})
+		events.append({"p":a.p,"r":actual,"kind":7,"from":Vector2.ZERO,"fx":"crit" if critical else ""})
 	if int(a.kind) not in [3,4] and not bool(a.get("elite",false)):
 		a.v += (Vector2(a.p)-pos).normalized()*100.0
 
@@ -2017,6 +2137,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	overdrive_left = maxf(0.0,overdrive_left-dt)
 	_world_event(dt)
 	_aux_weapons(dt)
+	_skill_tick(dt)
 	combo_time = maxf(0.0,combo_time-dt)
 	if combo_time<=0:
 		combo = 0

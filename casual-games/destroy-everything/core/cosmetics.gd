@@ -1,0 +1,176 @@
+extends RefCounted
+# Looks only: mech skins, explosions, laser colours and auras. Nothing here changes damage, speed, health,
+# coins or rankings. Three ways to get one:
+#   - by playing: earned coins or crystals, a goal, or a free Destroyer Pass tier
+#   - "store": planned for real money, never obtainable in this build (see owned())
+#   - "premium": planned premium track of the Destroyer Pass, same rule
+# The save only holds what was bought with earned currency and what is worn. Everything else is
+# derived, so an edited save cannot turn into a purchase.
+const KINDS := ["mech","blast","beam","aura"]
+const Hero = preload("res://core/hero_progress.gd")
+# Shiny: win this many World Eater runs in a skin and it starts to sparkle, for good.
+const SHINY_WINS := 10
+const PRODUCTS := {
+	"supporter_pack": {"name":"Supporter Pack","price":"3.99 EUR","cents":399},
+	"skin_neon": {"name":"Neon","price":"1.99 EUR","cents":199},
+	"skin_magma": {"name":"Magma","price":"1.99 EUR","cents":199},
+	"skin_chrome": {"name":"Chrome","price":"1.99 EUR","cents":199},
+	"fx_neon": {"name":"Neon","price":"1.99 EUR","cents":199}}
+# Goals: save counter and amount.
+const GOALS := {
+	"dungeon": {"text":"Clear the dungeon","target":1},
+	"bosses": {"text":"Defeat 25 bosses in World Eater","target":25},
+	"elites": {"text":"Defeat 30 elites","target":30},
+	"wins": {"text":"Win 40 World Eater runs","target":40},
+	"level": {"text":"Reach hero level 20","target":20}}
+const ITEMS := {
+	"mech_original": {"kind":"mech","art":"","name":"Original","how":"start"},
+	"mech_rust": {"kind":"mech","art":"rust","name":"Rust bucket","how":"coins","cost":10000},
+	"mech_jungle": {"kind":"mech","art":"jungle","name":"Jungle","how":"coins","cost":25000},
+	"mech_toxic": {"kind":"mech","art":"toxic","name":"Toxic","how":"crystals","cost":60},
+	"mech_shadow": {"kind":"mech","art":"shadow","name":"Shadow","how":"goal","goal":"dungeon"},
+	"mech_frost": {"kind":"mech","art":"frost","name":"Frost","how":"pass","tier":10},
+	"mech_nova": {"kind":"mech","art":"nova","name":"Nova","how":"pass","tier":20},
+	"mech_gold": {"kind":"mech","art":"gold","name":"Gold","how":"pass","tier":30},
+	"mech_neon": {"kind":"mech","art":"neon","name":"Neon","how":"store","product":"skin_neon"},
+	"mech_magma": {"kind":"mech","art":"magma","name":"Magma","how":"store","product":"skin_magma"},
+	"mech_chrome": {"kind":"mech","art":"chrome","name":"Chrome","how":"store","product":"skin_chrome"},
+	"mech_founder": {"kind":"mech","art":"founder","name":"Founder","how":"store","product":"supporter_pack"},
+	"mech_void": {"kind":"mech","art":"void","name":"Void","how":"premium","tier":10},
+	"mech_royal": {"kind":"mech","art":"royal","name":"Royal","how":"premium","tier":30},
+	"blast_original": {"kind":"blast","art":"","name":"Original","how":"start"},
+	"blast_plasma": {"kind":"blast","art":"plasma","name":"Plasma","how":"coins","cost":15000},
+	"blast_frost": {"kind":"blast","art":"frost","name":"Ice shards","how":"crystals","cost":40},
+	"blast_fireworks": {"kind":"blast","art":"fireworks","name":"Fireworks","how":"goal","goal":"bosses"},
+	"blast_neon": {"kind":"blast","art":"neon","name":"Neon","how":"store","product":"fx_neon"},
+	"blast_void": {"kind":"blast","art":"void","name":"Void","how":"premium","tier":15},
+	"blast_royal": {"kind":"blast","art":"royal","name":"Royal","how":"premium","tier":25},
+	"beam_original": {"kind":"beam","art":"","name":"Original","how":"start","color":"#59e6ff"},
+	"beam_toxic": {"kind":"beam","art":"toxic","name":"Toxic","how":"coins","cost":8000,"color":"#9dff2e"},
+	"beam_gold": {"kind":"beam","art":"gold","name":"Gold","how":"crystals","cost":30,"color":"#ffd23c"},
+	"beam_pink": {"kind":"beam","art":"pink","name":"Pink","how":"goal","goal":"elites","color":"#ff5fc4"},
+	"beam_rainbow": {"kind":"beam","art":"rainbow","name":"Rainbow","how":"store","product":"supporter_pack","color":"#ff6a6a"},
+	"beam_void": {"kind":"beam","art":"void","name":"Void","how":"premium","tier":5,"color":"#9a5cff"},
+	"aura_original": {"kind":"aura","art":"","name":"None","how":"start","color":"#59e6ff"},
+	"aura_ember": {"kind":"aura","art":"ember","name":"Embers","how":"coins","cost":12000,"color":"#ff8a2e"},
+	"aura_ice": {"kind":"aura","art":"ice","name":"Ice ring","how":"crystals","cost":50,"color":"#a6ecff"},
+	"aura_storm": {"kind":"aura","art":"storm","name":"Storm","how":"goal","goal":"wins","color":"#8f9bff"},
+	"aura_hero": {"kind":"aura","art":"hero","name":"Hero light","how":"goal","goal":"level","color":"#ffe07a"},
+	"aura_crown": {"kind":"aura","art":"crown","name":"Golden orbit","how":"store","product":"supporter_pack","color":"#ffc23c"},
+	"aura_void": {"kind":"aura","art":"void","name":"Void","how":"premium","tier":20,"color":"#9a5cff"}}
+const PASS_SKINS := ["mech_original","mech_frost","mech_nova","mech_gold"]
+
+static func defaults() -> Dictionary:
+	return {"bought":[],"mech":"mech_original","blast":"blast_original","beam":"beam_original","aura":"aura_original","wins":{}}
+
+static func of_kind(kind: String) -> Array[String]:
+	var ids: Array[String] = []
+	for id in ITEMS:
+		if ITEMS[id].kind==kind:
+			ids.append(id)
+	return ids
+
+# data is the already cleaned save (pass, career and counters decide what is owned).
+static func clean(raw: Variant, data: Dictionary) -> Dictionary:
+	var result := defaults()
+	if not raw is Dictionary:
+		# Saves from before the wardrobe: keep wearing the pass skin that was chosen there.
+		result.mech = PASS_SKINS[clampi(int(data.destroyer_pass.get("skin",0)),0,3)]
+		return result
+	var bought: Variant = raw.get("bought",[])
+	if bought is Array:
+		for id in bought:
+			if id is String and ITEMS.has(id) and ITEMS[id].how in ["coins","crystals"] and id not in result.bought:
+				result.bought.append(id)
+	var wins: Variant = raw.get("wins",{})
+	if wins is Dictionary:
+		for id in wins:
+			if id is String and ITEMS.has(id) and ITEMS[id].kind=="mech" and (wins[id] is int or wins[id] is float) and is_finite(float(wins[id])):
+				result.wins[id] = clampi(int(wins[id]),0,SHINY_WINS)
+	var view := data.duplicate()
+	view.cosmetics = result
+	for kind in KINDS:
+		var id: Variant = raw.get(kind,"")
+		if id is String and ITEMS.has(id) and ITEMS[id].kind==kind and owned(view,id):
+			result[kind] = id
+	return result
+
+static func goal_value(data: Dictionary, goal: String) -> int:
+	match goal:
+		"dungeon": return int(data.get("eater_dungeon_wins",0))
+		"bosses": return int(data.eater_career.get("bosses",0))
+		"elites": return int(data.eater_career.get("elites",0))
+		"wins": return int(data.get("eater_wins",0))
+		"level": return Hero.level(data.hero)
+	return 0
+
+static func owned(data: Dictionary, id: String) -> bool:
+	if not ITEMS.has(id):
+		return false
+	var item: Dictionary = ITEMS[id]
+	match String(item.how):
+		"start": return true
+		"coins","crystals": return id in data.cosmetics.bought
+		"goal": return goal_value(data,String(item.goal))>=int(GOALS[item.goal].target)
+		"pass": return (int(data.destroyer_pass.skin_mask)&(1<<int(int(item.tier)/10)))!=0
+	# Store and premium items need a purchase the server has checked. That does not exist yet.
+	return false
+
+static func can_buy(data: Dictionary, id: String) -> bool:
+	if not ITEMS.has(id) or owned(data,id):
+		return false
+	var item: Dictionary = ITEMS[id]
+	return (item.how=="coins" and int(data.coins)>=int(item.cost)) or (item.how=="crystals" and int(data.hero.crystals)>=int(item.cost))
+
+# Earned currency only.
+static func buy(data: Dictionary, id: String) -> bool:
+	if not can_buy(data,id):
+		return false
+	if ITEMS[id].how=="coins":
+		data.coins = int(data.coins)-int(ITEMS[id].cost)
+	else:
+		data.hero.crystals = int(data.hero.crystals)-int(ITEMS[id].cost)
+	data.cosmetics.bought.append(id)
+	return true
+
+static func equip(data: Dictionary, id: String) -> bool:
+	if not owned(data,id):
+		return false
+	data.cosmetics[ITEMS[id].kind] = id
+	if ITEMS[id].kind=="mech":
+		# Older versions of the game read the skin from the pass.
+		data.destroyer_pass.skin = maxi(0,PASS_SKINS.find(id))
+	return true
+
+static func worn(data: Dictionary, kind: String) -> String:
+	return String(data.get("cosmetics",{}).get(kind,kind+"_original"))
+
+static func skin_wins(data: Dictionary, id: String) -> int:
+	return int(data.cosmetics.get("wins",{}).get(id,0))
+
+static func shiny(data: Dictionary, id: String) -> bool:
+	return skin_wins(data,id)>=SHINY_WINS
+
+# A won run counts for the skin that was worn. True when the skin turns shiny with this win.
+static func record_win(data: Dictionary) -> bool:
+	var id := worn(data,"mech")
+	var before := skin_wins(data,id)
+	if before>=SHINY_WINS:
+		return false
+	data.cosmetics.wins[id] = before+1
+	return before+1>=SHINY_WINS
+
+# Everything owned now; compare before and after a run to announce new looks.
+static func owned_ids(data: Dictionary) -> Array[String]:
+	var ids: Array[String] = []
+	for id in ITEMS:
+		if owned(data,id):
+			ids.append(id)
+	return ids
+
+# What the premium track of the pass is planned to hold: looks only.
+static func premium_item(tier: int) -> String:
+	for id in ITEMS:
+		if ITEMS[id].how=="premium" and int(ITEMS[id].tier)==tier:
+			return id
+	return ""

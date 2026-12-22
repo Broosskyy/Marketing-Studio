@@ -55,3 +55,14 @@ Stand 16.12.2026. Danach 14 Tage geschlossener Test mit mindestens 12 Testern (G
 - Erster Start ohne Spielstand geprüft: Startbild, Ladebalken, dann direkt World Eater Stufe 1 mit Kurzanleitung.
 - Leistung: Auf Handyauflösung braucht der Grafikchip rund 45 % weniger Zeit pro Bild (Paket 86). Ein Test auf einem echten, schwächeren Handy steht noch aus.
 - Datenschutzerklärung stimmt mit dem Build überein: nur Vibration, kein Internet, keine Update-Prüfung. Eine Prüfung im Spieltest wacht darüber.
+
+## Stand 22.12.
+- Version 1.0.0-beta.3 (Versionscode 12) mit Skins, Auren, Shiny, Skills und Kampfkraft (Paket 91).
+- Store-Texte, Datenschutz-Stand und alle Handy-Screenshots (6 je Sprache) passen zu dieser Version.
+- Der Shop nennt geplante Preise, verkauft aber nichts. Für den Store-Eintrag gilt weiter: Käufe **Nein**, Werbung **Nein**.
+- Fehlt noch von dir, bevor der geschlossene Test starten kann:
+  1. Google-Play-Konto (25 $ einmalig) mit angelegter App;
+  2. Upload-Schlüssel als Repo-Geheimnisse (sonst kann Google Play die AAB nicht annehmen und Test-APKs lassen sich nicht aktualisieren);
+  3. Kontakt-E-Mail und eine Internetadresse für die Datenschutzerklärung;
+  4. mindestens 12 Tester für 14 Tage am Stück.
+- Noch offen: Test auf einem echten Handy.

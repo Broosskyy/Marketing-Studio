@@ -1,5 +1,5 @@
-extends "res://game/classic_board.gd"
-# Layer 3/5: meta progression UI (hero, inventory, forge, shop, pass, rewards, career).
+extends "res://game/wardrobe_ui.gd"
+# Layer 4/6: meta progression UI (hero, inventory, forge, shop, pass, rewards, career).
 
 func _open_daily() -> void:
 	if Store.daily_sync(data, _day()):
@@ -227,17 +227,37 @@ func _pass_reward_text(tier: int, premium: bool) -> String:
 		result += "\n" + tr("+1 earned chest")
 	if reward.skin > 0:
 		result += "\n" + tr("Skin: %s") % tr(SKIN_NAMES[reward.skin])
+	if String(reward.get("item",""))!="":
+		result = tr(String(Cosmetics.ITEMS[reward.item].name))
+	elif premium:
+		result = ""
 	return result
 
 
 func _pass_reward_chips(tier: int, premium: bool) -> VBoxContainer:
 	var reward := Pass.reward(tier,premium)
 	var column := VBoxContainer.new()
+	var look := String(reward.get("item","")) if premium else String(Cosmetics.PASS_SKINS[int(reward.skin)]) if int(reward.skin)>0 else ""
+	if premium:
+		# The premium track is planned to hold looks only, on every fifth tier.
+		column.add_child(_look_preview(look,74) if look!="" else _label("–",20))
+		return column
 	var chips := _chips({"coins":reward.coins,"chests":reward.chests,"xp":reward.hero_xp},"+",32,20)
 	chips.alignment = FlowContainer.ALIGNMENT_CENTER
 	column.add_child(chips)
 	if int(reward.skin)>0:
-		column.add_child(_label(tr("Skin: %s") % tr(SKIN_NAMES[reward.skin]),18))
+		column.add_child(_look_preview(look,84))
+	return column
+
+
+func _look_preview(id: String, extent: int) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",0)
+	column.add_child(_badge_picture(Look.picture(id,"player_mk3"),extent))
+	var kinds := {"mech":"Skin: %s","blast":"Explosion: %s","beam":"Laser: %s","aura":"Aura: %s"}
+	var title := _label(tr(String(kinds[Cosmetics.ITEMS[id].kind])) % tr(String(Cosmetics.ITEMS[id].name)),17)
+	title.add_theme_color_override("font_color",Color("#ffe39a"))
+	column.add_child(title)
 	return column
 
 
@@ -332,23 +352,10 @@ func _claim_pass(tier: int) -> void:
 	_refresh()
 
 
-func _equip_skin(index: int) -> void:
-	if chest_revealing:
-		return
-	var previous: Dictionary = data.duplicate(true)
-	if not Pass.equip_skin(data.destroyer_pass, index):
-		return
-	if not Store.save_state(data):
-		data = previous
-		return
-	dirty = false
-	_refresh_hero()
-
-
 func _select_hero_section(index: int) -> void:
 	if chest_revealing and index!=1:
 		return
-	hero_section = clampi(index,0,2)
+	hero_section = clampi(index,0,3)
 	for i in range(hero_pages.size()):
 		hero_pages[i].visible = i==hero_section
 	for i in range(hero_tabs.size()):
@@ -365,12 +372,19 @@ func _open_hero() -> void:
 	_popup(hero_dialog, Vector2i(760, 850))
 
 
+func _open_wardrobe_from_hero() -> void:
+	if chest_revealing:
+		return
+	hero_dialog.hide()
+	_open_wardrobe()
+
+
 func _refresh_hero() -> void:
 	for child in hero_rows.get_children():
 		hero_rows.remove_child(child)
 		child.queue_free()
 	hero_pages.clear()
-	for i in range(3):
+	for i in range(4):
 		var page := VBoxContainer.new()
 		page.add_theme_constant_override("separation",8)
 		hero_rows.add_child(page)
@@ -378,9 +392,11 @@ func _refresh_hero() -> void:
 	var profile := hero_pages[0]
 	var chests := hero_pages[1]
 	var inventory := hero_pages[2]
+	_build_skills_page(hero_pages[3])
+	# Your real mech with the skin you wear, not a separate hero picture.
 	var picture := TextureRect.new()
-	picture.texture = hero_art
-	picture.modulate = SKIN_COLORS[int(data.destroyer_pass.skin)]
+	var worn := Cosmetics.worn(data,"mech")
+	picture.texture = Look.mech(worn,"player_mk3")
 	# Tall phone pages have room: a bigger hero on a lit stage instead of empty space below.
 	var tall := size.y>=1100 and size.y>size.x
 	picture.custom_minimum_size = Vector2(150, 280) if tall else Vector2(150, 190)
@@ -388,7 +404,7 @@ func _refresh_hero() -> void:
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var stage := PanelContainer.new()
 	var stage_style := Art.panel(Color("#14243a"), Color("#3a5578"), 18, 2)
-	stage_style.shadow_color = Color(SKIN_COLORS[int(data.destroyer_pass.skin)], 0.18)
+	stage_style.shadow_color = Color(Look.color(Cosmetics.worn(data,"beam")), 0.18)
 	stage_style.shadow_size = 14
 	stage.add_theme_stylebox_override("panel", stage_style)
 	profile.add_child(stage)
@@ -406,23 +422,17 @@ func _refresh_hero() -> void:
 	right_gear.alignment = BoxContainer.ALIGNMENT_CENTER
 	hero_display.add_child(right_gear)
 	right_gear.add_child(_equipped_badge(1))
-	var skins := GridContainer.new()
-	skins.columns = 4 if size.x>=900 else 2
-	profile.add_child(skins)
-	# Skin choice only once there is a choice (more than the original skin unlocked).
-	skins.visible = int(data.destroyer_pass.skin_mask)>1
-	for index in range(4):
-		var skin := _button(SKIN_NAMES[index], _equip_skin.bind(index))
-		skin.custom_minimum_size.y = 54
-		skin.add_theme_font_size_override("font_size",20)
-		skin.disabled = (int(data.destroyer_pass.skin_mask) & (1 << index)) == 0 or int(data.destroyer_pass.skin) == index
-		Art.action(skin, SKIN_COLORS[index].darkened(0.25))
-		skins.add_child(skin)
+	var looks := _button(tr("SKINS & EFFECTS"),_open_wardrobe_from_hero)
+	_decorate_button(looks,Look.picture(worn,"player_mk1"),40)
+	Art.action(looks,MENU_NEUTRAL)
+	looks.visible = Unlocks.feature_unlocked(data,"shop")
+	profile.add_child(looks)
+	profile.add_child(_power_card())
 	profile.add_child(_illustrated_label(badge_art[1], tr("HERO LEVEL %d   •   %d XP") % [Hero.level(data.hero), data.hero.xp], 23))
 	var hero_level := Hero.level(data.hero)
 	var xp_bar := ProgressBar.new()
-	xp_bar.max_value = 50 * hero_level * hero_level - 50 * (hero_level - 1) * (hero_level - 1)
-	xp_bar.value = xp_bar.max_value if hero_level >= 100 else int(data.hero.xp) - 50 * (hero_level - 1) * (hero_level - 1)
+	xp_bar.max_value = Hero.level_xp(hero_level+1)-Hero.level_xp(hero_level)
+	xp_bar.value = xp_bar.max_value if hero_level >= 100 else int(data.hero.xp)-Hero.level_xp(hero_level)
 	xp_bar.custom_minimum_size.y = 12
 	xp_bar.show_percentage = false
 	xp_bar.add_theme_stylebox_override("background", Art.panel(Color("#192638"), Color("#58728a"), 5))
@@ -547,7 +557,7 @@ func _open_talents() -> void:
 		return
 	hero_dialog.hide()
 	_refresh_talents()
-	_popup(talent_dialog, Vector2i(530, 560))
+	_popup(talent_dialog, Vector2i(760, 850))
 
 
 func _refresh_talents() -> void:
@@ -557,6 +567,8 @@ func _refresh_talents() -> void:
 	talent_rows.add_child(_label(tr("%d talent points available") % Hero.talent_points(data.hero), 24))
 	talent_rows.add_child(_label("Earn one point every two hero levels. Talents survive prestige.", 16))
 	var descriptions := ["+%d manual damage • +%d special damage", "+%d drone damage", "+%d%% object coins"]
+	var in_eater := ["World Eater: +%d%% damage","World Eater: +%d%% damage for rockets, blades and drone","World Eater: +%d%% coins"]
+	var eater_step := [EaterRules.TALENT_DAMAGE,EaterRules.TALENT_AUX,EaterRules.TALENT_COINS]
 	for branch in range(Hero.TALENT_NAMES.size()):
 		var current := Hero.talent_rank(data.hero, branch)
 		var cost := Hero.talent_cost(data.hero, branch)
@@ -567,7 +579,11 @@ func _refresh_talents() -> void:
 		var content := VBoxContainer.new()
 		panel.add_child(content)
 		content.add_child(_illustrated_label(ui_icons[0] if branch == 0 else (ui_icons[1] if branch == 1 else badge_art[0]), tr(Hero.TALENT_NAMES[branch]) + "  %d/%d" % [current, Hero.TALENT_MAX], 19))
-		content.add_child(_label(tr(descriptions[branch]) % ([amount, amount * 2] if branch == 0 else [amount]), 16))
+		var step := 100.0*float(eater_step[branch])
+		var effect := _label(tr(String(in_eater[branch])) % roundi(step*float(current))+("" if cost==0 else "  »  +%d%%" % roundi(step*float(current+1))),18)
+		effect.add_theme_color_override("font_color",Color("#ffe39a"))
+		content.add_child(effect)
+		content.add_child(_label(tr("Classic:")+" "+tr(descriptions[branch]) % ([amount, amount * 2] if branch == 0 else [amount]), 16))
 		var buy := _button(tr("MAX RANK") if cost == 0 else (tr("NEXT RANK • 1 point") if cost==1 else tr("NEXT RANK • %d points") % cost), _buy_talent.bind(branch))
 		buy.disabled = cost == 0 or Hero.talent_points(data.hero) < cost
 		Art.action(buy, MENU_SPEND)
@@ -980,6 +996,11 @@ func _build_shop_cards() -> void:
 	for child in shop_rows.get_children():
 		shop_rows.remove_child(child)
 		child.queue_free()
+	for child in shop_head.get_children():
+		if child!=style_stage:
+			shop_head.remove_child(child)
+			child.queue_free()
+	shop_head.visible = shop_page==WARDROBE_PAGE
 	for child in shop_wallet.get_children():
 		shop_wallet.remove_child(child)
 		child.queue_free()
@@ -988,7 +1009,7 @@ func _build_shop_cards() -> void:
 	wallet.add_theme_constant_override("h_separation",20)
 	shop_wallet.add_child(wallet)
 	for i in range(shop_tabs.size()):
-		shop_tabs[i].text = tr(["MATERIALS","FORGE","PREVIEW"][i])
+		shop_tabs[i].text = tr(["MATERIALS","FORGE","SKINS"][i])
 		Art.action(shop_tabs[i],MENU_SPEND if shop_page==i else MENU_NEUTRAL)
 	if shop_page==0:
 		shop_rows.add_child(_label(tr("Scrap and crystals upgrade your gear. Paid with earned coins only."),17))
@@ -1079,39 +1100,7 @@ func _build_shop_cards() -> void:
 			craft.disabled = owned or not Hero.can_forge(data,shop_forge_slot,tier)
 			col.add_child(craft)
 		return
-	shop_rows.add_child(_label(tr("No real purchases or ads in this preview."),18))
-	for i in range(Hero.CATALOG.size()):
-		var product: Dictionary = Hero.CATALOG[i]
-		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", AtlasSkin.frame("product_card",Art.panel(Color("#1a2e45"), Color("#c39749"), 16, 3)))
-		shop_rows.add_child(card)
-		var row := HBoxContainer.new()
-		card.add_child(row)
-		var art := TextureRect.new()
-		art.texture = [chest_art[0], chest_art[1], hero_art][i]
-		art.custom_minimum_size = Vector2(95, 105)
-		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		row.add_child(art)
-		var detail := VBoxContainer.new()
-		detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(detail)
-		detail.add_child(_label(tr(product.name), 21))
-		detail.add_child(_label(tr(product.detail), 16))
-		var price := _button(product.price_hint + " • " + tr("Preview"), _open_shop)
-		price.disabled = true
-		price.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		price.custom_minimum_size.y = 54
-		price.add_theme_font_size_override("font_size",20)
-		Art.action(price, Color("#dba84a"))
-		detail.add_child(price)
-	var ad := _button(tr("Optional videos only after a run: revive or double coins"), _open_shop)
-	ad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ad.disabled = true
-	Art.action(ad, MENU_NEUTRAL)
-	shop_rows.add_child(ad)
-	shop_rows.add_child(_label(tr("All power is earned through play. Purchases are cosmetic and fixed."), 17))
-	shop_rows.add_child(_page_art(AtlasSkin.art("hero_ranger")))
+	_build_wardrobe()
 
 
 func _exchange_crystals() -> void:

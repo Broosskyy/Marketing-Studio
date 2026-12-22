@@ -21,6 +21,18 @@ func _shot(name: String) -> void:
 	var img := root.get_texture().get_image()
 	img.save_png(ProjectSettings.globalize_path(out+"%s_%s.png" % [lang,name]))
 	print("saved ",name," ",img.get_size())
+# Opens the chests the save has earned and wears the best find of each slot, as a player would.
+func _equip_chests() -> void:
+	var hero: Dictionary = game.data.hero
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 4
+	while int(hero.chests)>0:
+		if game.Hero.open_chest(hero,dice.randi_range(0,99),dice.randi_range(0,2)).is_empty():
+			break
+	for slot in range(3):
+		for tier in range(4,-1,-1):
+			if game.Hero.equip(hero,slot,tier):
+				break
 func _close_dialogs():
 	for w in game.find_children("*","AcceptDialog",true,false):
 		if w.visible: w.hide()
@@ -56,11 +68,23 @@ func _process(_d):
 	if n<10: return false
 	if wait>0:
 		wait -= 1
-		if game.eater_view.visible: _drive()
+		if game.eater_view.visible and step!=3: _drive()
+		if step==3:
+			game.eater_view.pointer = -1
+			game.eater_view.stick = Vector2.ZERO
+			if game.eater_view.run.choosing: game.eater_view.run.choose(0)
 		if step==3:
 			var r = game.eater_view.run
 			r.hp = maxf(r.hp, 70.0)
-			if wait<380 and r.boss_warning>0.35 and r.boss_warning<0.7:
+			# The picture is about the boss: both stand in the middle of the arena until it winds up.
+			for a in r.actors:
+				if int(a.kind)==2:
+					a.hp = maxf(a.hp,a.max_hp*0.6)
+					r.boss_health = a.hp
+					if wait>570:
+						r.pos = r.map_size*0.5+Vector2(-40,90)
+					a.p = r.pos+Vector2(70,-170)
+			if wait<540 and r.boss_warning>0.25 and r.boss_warning<0.8:
 				wait = 0
 		return false
 	match step:
@@ -77,7 +101,7 @@ func _process(_d):
 			_start_region(5, 2)
 			game.eater_view.run.damage += 60
 			_ff(57.0)
-			wait = 400
+			wait = 600
 		3:
 			_shot("03_magma_boss")
 			game.eater_view.run.cancel()
@@ -93,10 +117,20 @@ func _process(_d):
 			wait = 10
 		5:
 			_close_dialogs()
+			_equip_chests()
 			game._open_hero()
 			wait = 10
 		6:
 			_shot("05_hero")
+			_close_dialogs()
+			# Only looks that can be earned by playing belong into a store picture.
+			game._open_wardrobe()
+			for look in ["blast_plasma","aura_storm","mech_gold"]:
+				game._try_look(look)
+			game.style_stage.clock = 0.0
+			wait = 26
+		7:
+			_shot("06_skins")
 			quit()
 	step += 1
 	return false

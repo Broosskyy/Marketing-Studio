@@ -1,7 +1,7 @@
 # Datenschutzerklärung – Destroy Everything (ENTWURF)
 
 > Entwurf, keine Rechtsberatung. Vor Veröffentlichung prüfen lassen und die Platzhalter in [eckigen Klammern] ausfüllen. Die Erklärung muss unter einer öffentlichen URL erreichbar sein (Pflicht für Google Play). Wo sie gehostet wird, entscheidest du – es wird nichts automatisch veröffentlicht.
-> Grundlage: Build 1.0.0-beta.2. Online-Funktion abgeschaltet (`BuildInfo.ONLINE_ENABLED = false`), kein Werbe-SDK, keine Käufe, keine Analyse-Dienste, keine Android-Berechtigungen außer Vibration. Ändert sich davon etwas, muss diese Erklärung vorher angepasst werden.
+> Grundlage: Build 1.0.0-beta.3. Online-Funktion abgeschaltet (`BuildInfo.ONLINE_ENABLED = false`), kein Werbe-SDK, keine Käufe, keine Analyse-Dienste, keine Android-Berechtigungen außer Vibration. Ändert sich davon etwas, muss diese Erklärung vorher angepasst werden.
 
 ## Deutsch
 **Verantwortlich:** [Name], [ladungsfähige Anschrift], [E-Mail]

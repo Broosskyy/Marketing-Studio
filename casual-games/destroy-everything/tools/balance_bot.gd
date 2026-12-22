@@ -58,6 +58,7 @@ func sim(seed: int, region: int, expert: bool, danger: int, skill: float) -> Dic
 		run.damage += 25.0
 		run.speed += 15.0
 		run.gear_guard = 0.12
+	_bot_level(run)
 	rng.seed = seed
 	var t := 0.0
 	var revived := 0
@@ -76,7 +77,13 @@ func sim(seed: int, region: int, expert: bool, danger: int, skill: float) -> Dic
 		t += 0.1
 	return {"won":run.won,"t":run.elapsed,"boss":run.boss_spawned,"bhp":run.boss_health/maxf(1.0,run.boss_max_health),"hp":run.hp,"rev":revived}
 
+# BOT_LEVEL=20 plays with the skills of that hero level (core/skills.gd).
+func _bot_level(run) -> void:
+	if OS.get_environment("BOT_LEVEL")!="":
+		run.apply_skills({"xp":50*int(pow(int(OS.get_environment("BOT_LEVEL"))-1,2)),"talents":[0,0,0]})
+
 func play(run, skill: float) -> void:
+	_bot_level(run)
 	var t := 0.0
 	while run.running and t<400.0:
 		if run.revive_offer: run.revive()
@@ -112,7 +119,7 @@ func regions() -> void:
 			var line := "expert=%s danger=%d skill=%.2f |" % [cfg[0],cfg[1],skill]
 			for region in range(6):
 				var w := 0; var hpw := 0.0; var rv := 0
-				var N := 24
+				var N := int(OS.get_environment("BOT_RUNS")) if OS.get_environment("BOT_RUNS")!="" else 24
 				for s in range(N):
 					var r := sim(1000+s*7, region, cfg[0], cfg[1], skill)
 					if r.won: w+=1; hpw += r.hp
@@ -132,7 +139,7 @@ func modes() -> void:
 	for skill in [0.7,0.95]:
 		var line := "skill %.2f |" % skill
 		for m in modes:
-			var N := 20
+			var N := int(OS.get_environment("BOT_RUNS")) if OS.get_environment("BOT_RUNS")!="" else 20
 			var total := 0; var wins := 0; var hist := {}
 			for s in range(N):
 				rng.seed = 5000+s

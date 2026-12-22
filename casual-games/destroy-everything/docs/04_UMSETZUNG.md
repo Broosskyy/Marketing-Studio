@@ -829,3 +829,25 @@ Beim automatischen Durchspielen gefunden:
   - Spieltest 1315 Prüfungen, darunter neu: Bilder auf Wochen- und Meisterschaftskarten entsprechen der echten Gutschrift, die gezeichnete Route den erlaubten Wegen;
   - UI-Soak ohne Probleme, Layout ohne Fehler bei 360×780, 360×640 und 844×390 (Deutsch, Englisch, normale und große Schrift), kein unübersetzter Text;
   - nicht geprüft: echtes Handy.
+
+
+## Paket 91 · Skins, Auren, Shiny, Skills und Kampfkraft (22.12.2026)
+
+- **Befund:** Die alten Pass-Skins (Frost, Nova, Gold) färbten nur ein kleines Bild auf der Heldenseite. Im Kampf sah man sie nie. Die Heldenstufe brachte in World Eater außer Talentpunkten nichts, und die Talente wirkten nur im Klassik-Modus.
+- **Skins (Shop, Reiter SKINS):**
+  - 14 Mech-Skins, 7 Explosionen, 6 Laser, 7 Auren (je mit Original). Jeder Skin passt auf alle zehn Mechs (`tools/skin_forge.py` erzeugt sie aus der Spielgrafik).
+  - Live-Vorschau: Der Mech trägt den Look, schießt und sprengt eine Kiste. Alles lässt sich anprobieren, auch Gesperrtes.
+  - Der Look gilt im Kampf, im Hauptmenü und auf der Heldenseite. Er ändert keine Werte.
+  - Münzen, Kristalle, Ziele und Pass-Stufen schalten 21 Looks frei. 13 sind für später als Kauf geplant, so beschriftet und in dieser Version nicht erhältlich.
+- **Shiny:** 10 Siege mit einem Skin, dann funkelt er dauerhaft. Nicht käuflich.
+- **Skills:** Sieben Fähigkeiten auf Heldenstufe 3, 6, 10, 15, 20, 25 und 30, danach alle fünf Stufen ein Rang mehr (bis Rang 5, also Stufe 50). Nicht im Tages-Endlos und nicht im Duell, damit dort alle gleich starten.
+- **Talente** wirken jetzt auch in World Eater (+2 % Schaden, +4 % für Raketen, Klingen und Drohne, +2 % Münzen je Rang).
+- **Kampfkraft:** eine Zahl im Menü und auf der Heldenseite, mit Aufschlüsselung. Sie dient nur der Übersicht.
+- **Ergebniskarte:** Levelbalken füllt sich, ein Aufstieg nennt den neuen Skill, neue Looks und Shiny werden angezeigt.
+- **Nächstes Ziel** nennt jetzt auch freie Talentpunkte, bezahlbare Werkstatt-Upgrades und den nächsten Skill.
+- **Lesbarkeit im Kampf:**
+  - Bosse waren fest 140 px groß, der Mech wächst bis 308 px. Jetzt wird der Boss immer rund ein Drittel größer gezeichnet als der Mech. Trefferzonen und Angriffe sind unverändert.
+  - Der rote Treffer-Stern verdeckte den eigenen Mech; jetzt läuft ein Ring mit Funken um ihn herum.
+- **Speicherstände:** neuer Bereich `cosmetics`. Alte Stände behalten den getragenen Pass-Skin. Bearbeitete Stände können keine geplanten Kauf-Looks freischalten.
+- **Balance (Bot, je 10 Läufe pro Region):** Albtraum ohne Skills 10–80 % Siege, mit Stufe 35 40–90 %. Endlos im Schnitt rund 2 Sektoren weiter. Einzelwerte in `docs/07_BALANCE.md`.
+- **Geprüft:** siehe Commit; nicht geprüft: echtes Handy.

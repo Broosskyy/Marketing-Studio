@@ -15,6 +15,16 @@ const StarRow = preload("res://ui/star_row.gd")
 const SkillMeter = preload("res://ui/skill_meter.gd")
 const Art = preload("res://ui/arcade_art.gd")
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
+const Look = preload("res://ui/cosmetic_art.gd")
+# Worn looks (core/cosmetics.gd): pictures and colours only.
+const Skills = preload("res://core/skills.gd")
+const Hero = preload("res://core/hero_progress.gd")
+var drone_art: Texture2D
+var look_mech := "mech_original"
+var look_blast := "blast_original"
+var look_beam := "beam_original"
+var look_aura := "aura_original"
+var look_shiny := false
 const Audio = preload("res://core/arcade_audio.gd")
 var run := Rules.new()
 var props: Array[Texture2D] = []
@@ -75,6 +85,7 @@ var result_chips: GridContainer
 var result_reason: Label
 # Newly unlocked modes as small picture cards on the result card.
 var result_unlocks: HBoxContainer
+var result_level: VBoxContainer
 const RouteMap = preload("res://ui/route_map.gd")
 var route_map: RouteMap
 var result_new_best := false
@@ -588,6 +599,11 @@ func _ready() -> void:
 	result_chips.add_theme_constant_override("v_separation",8)
 	result_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	result_col.add_child(result_chips)
+	result_level = VBoxContainer.new()
+	result_level.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_level.add_theme_constant_override("separation",4)
+	result_level.hide()
+	result_col.add_child(result_level)
 	result_unlocks = HBoxContainer.new()
 	result_unlocks.alignment = BoxContainer.ALIGNMENT_CENTER
 	result_unlocks.add_theme_constant_override("separation",6)
@@ -1006,6 +1022,7 @@ func _apply_asset_kit() -> void:
 	frost_warden_art = AtlasSkin.art("frost_warden",FROST_WARDEN_ART)
 	guard_art = AtlasSkin.art("shield_guard",GUARD_ART)
 	mortar_art = AtlasSkin.art("mortar_unit",MORTAR_ART)
+	drone_art = AtlasSkin.art("gear_drone")
 	overlord_art = AtlasSkin.art("boss_overlord",boss_art)
 	# Wave-1 enemy types fall back to existing sprites if their art is missing.
 	new_enemy_art = {6:AtlasSkin.art("enemy_bomber",enemy_art),7:AtlasSkin.art("enemy_swarm",enemy_art),8:AtlasSkin.art("enemy_carrier",enemy_art),9:AtlasSkin.art("enemy_runner",enemy_art)}
@@ -1301,7 +1318,19 @@ func _sync_kit_preview() -> void:
 	if is_instance_valid(kit_preview):
 		kit_preview.visible = loadout_picker.visible
 
+func set_looks(mech: String, blast: String, beam: String, aura: String, shiny: bool) -> void:
+	look_mech = mech
+	look_blast = blast
+	look_beam = beam
+	look_aura = aura
+	look_shiny = shiny
+	if kit_picture!=null:
+		kit_picture.texture = _kit_texture(maxi(0,loadout_picker.selected))
+	field.queue_redraw()
+
 func _kit_texture(index: int) -> Texture2D:
+	if look_mech!="mech_original":
+		return Look.mech(look_mech,"kit_"+KIT_KEYS[index-1] if index>0 and index<Career.KIT_COUNT else "player_mk1",player_art)
 	return AtlasSkin.art("kit_"+KIT_KEYS[index-1],KIT_ART[index-1]) if index>0 and index<Career.KIT_COUNT else player_art
 
 func _preview_loadout(index: int) -> void:
@@ -1474,6 +1503,8 @@ func _start() -> void:
 	run.apply_workshop(workshop_levels)
 	if setup_hero is Dictionary and not (setup_hero as Dictionary).is_empty():
 		run.apply_gear(setup_hero)
+		if region_picker.selected!=DUEL_MODE:
+			run.apply_skills(setup_hero)
 	if run.ability>=0:
 		_tip(TIP_ABILITY)
 	workshop_button.hide()
@@ -2284,6 +2315,7 @@ func _finish() -> void:
 		result_image.texture = beaten if beaten!=null else victory_art if run.won or run.extracted else defeat_art
 		for unlock in result_unlocks.get_children():
 			unlock.queue_free()
+		result_level.hide()
 		result_stars.hide()
 		result_stage = {}
 		result_headline.text = status.text
@@ -2369,6 +2401,7 @@ func report(text: String, record: int, victories: int, reward: Dictionary = {}) 
 		else:
 			feedback.text = ""
 			_fill_result_chips(reward)
+			_fill_result_level(int(reward.get("xp_before",-1)),int(reward.get("xp_after",-1)))
 			_fill_result_unlocks(reward.get("new_modes",[]))
 			_show_stage_result(reward.get("stage",{}))
 			# keep only extra lines (unlocks, medals); amounts are shown as chips
@@ -2414,6 +2447,7 @@ func _fit_result_card() -> void:
 	result_best_badge.visible = result_new_best
 	result_reward.max_lines_visible = -1
 	result_image.visible = true
+	result_level.visible = result_level.get_child_count()>0
 	result_image.custom_minimum_size.y = 96
 	result_reason.visible = result_reason.text!=""
 	# In a duel the hand-over line matters more than the record badge.
@@ -2424,6 +2458,15 @@ func _fit_result_card() -> void:
 		result_image.custom_minimum_size.y = 48
 	if _card_height(inner)>room:
 		result_image.visible = false
+	# The line above the card already says how the run ended.
+	result_headline.visible = true
+	result_score.add_theme_font_size_override("font_size",52)
+	if _card_height(inner)>room:
+		result_headline.visible = duel
+		result_score.add_theme_font_size_override("font_size",38)
+	# The level row stays longest when something was gained; without a level-up it is the first to go.
+	if _card_height(inner)>room and result_level.visible and not bool(result_level.get_meta("level_up",false)):
+		result_level.visible = false
 	if _card_height(inner)>room and not duel:
 		result_reason.visible = false
 	# Still too tall (small phone, many lines): fewer text lines first, then the record badge.
@@ -2578,8 +2621,73 @@ func _fill_result_unlocks(modes: Array) -> void:
 		shown += 1
 	if modes.size()>shown:
 		var more := _label("+%d" % (modes.size()-shown),15)
+		more.autowrap_mode = TextServer.AUTOWRAP_OFF
+		more.custom_minimum_size = Vector2.ZERO
 		more.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		result_unlocks.add_child(more)
+
+# Hero level on the result card: the bar fills up, and a level-up names what it brought.
+func _fill_result_level(before: int, after: int) -> void:
+	for child in result_level.get_children():
+		result_level.remove_child(child)
+		child.queue_free()
+	result_level.hide()
+	if before<0 or after<=before:
+		return
+	var old_level := Hero.level({"xp":before})
+	var level := Hero.level({"xp":after})
+	var up := level>old_level
+	result_level.set_meta("level_up",up)
+	var title := _label(say("LEVEL UP! Hero level %d","LEVEL UP! Heldenstufe %d") % level if up else say("Hero level %d","Heldenstufe %d") % level,22 if up else 17)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.add_theme_color_override("font_color",Color("#ffd257") if up else Color("#cfe0f4"))
+	if up:
+		AtlasSkin.display(title)
+	result_level.add_child(title)
+	var bar := ProgressBar.new()
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(300,16)
+	bar.max_value = 1.0
+	bar.step = 0.001
+	bar.add_theme_stylebox_override("background",_bar_box(Color("#192638"),Color("#58728a")))
+	bar.add_theme_stylebox_override("fill",_bar_box(Color("#ffcf4d") if up else Color("#5aa9f5"),Color("#fff0b0") if up else Color("#c7e7ff")))
+	result_level.add_child(bar)
+	var floor_xp := Hero.level_xp(level)
+	var share := 1.0 if level>=100 else float(after-floor_xp)/float(maxi(1,Hero.level_xp(level+1)-floor_xp))
+	var from := 0.0 if up else clampf(float(before-floor_xp)/float(maxi(1,Hero.level_xp(level+1)-floor_xp)),0.0,1.0)
+	bar.value = share
+	if not reduced and is_inside_tree():
+		bar.value = from
+		bar.create_tween().tween_property(bar,"value",share,0.9).set_delay(0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	for id in Skills.gained(old_level,level).slice(0,2):
+		var line := HBoxContainer.new()
+		line.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.set_meta("skill",id)
+		var icon := TextureRect.new()
+		icon.texture = AtlasSkin.art(String(Skills.LIST[id].art))
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size = Vector2(36,36)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_child(icon)
+		var at_rank := Skills.rank(level,id)
+		var name := _label((say("New skill: %s","Neue Fähigkeit: %s") % tr(String(Skills.LIST[id].name))) if at_rank==1 else (say("%s is now rank %d","%s ist jetzt Rang %d") % [tr(String(Skills.LIST[id].name)),at_rank]),18)
+		name.autowrap_mode = TextServer.AUTOWRAP_OFF
+		name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		name.add_theme_color_override("font_color",Color("#8fe8b4"))
+		line.add_child(name)
+		result_level.add_child(line)
+	result_level.show()
+
+func _bar_box(fill: Color, edge: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = edge
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(8)
+	return box
 
 func _fill_result_chips(reward: Dictionary) -> void:
 	for chip in result_chips.get_children():
@@ -3156,8 +3264,8 @@ func _draw_field() -> void:
 	field.draw_rect(Rect2(Vector2.ZERO,run.map_size),Color("#e9b86c"),false,5)
 	for a in run.actors:
 		var at: Vector2 = a.p
-		var r: float = a.r
 		var kind: int = a.kind
+		var r: float = _boss_view_radius(float(a.r)) if kind==2 else float(a.r)
 		if not _in_view(at,r*2.7+40.0):
 			continue
 		field.draw_set_transform(camera+(at+Vector2(0,r*0.32))*zoom,0,Vector2(1.18,0.56)*zoom)
@@ -3295,9 +3403,17 @@ func _draw_field() -> void:
 	if run.dash_time>0 and not reduced:
 		_fx_direction("exhaust",run.pos-run.dash_dir*run.radius*1.8,run.dash_dir.angle()+PI,run.radius*2.7,0.8)
 	var selected_kit := int(run.loadout) if run.running or result_card.visible else maxi(0,loadout_picker.selected)
-	var hero_texture: Texture2D = form_art[run.form-1] if run.form>0 and run.form<=form_art.size() else _kit_texture(selected_kit)
+	var hero_texture: Texture2D = Look.mech(look_mech,"player_mk%d" % (run.form+1),form_art[run.form-1]) if run.form>0 and run.form<=form_art.size() else _kit_texture(selected_kit)
+	var own_beam := look_beam!="beam_original"
+	var beam_color := Look.beam(look_beam,run.elapsed)
+	var own_blast := Look.blast(look_blast)
 	if selected_kit>0 and selected_kit<Career.KIT_COUNT:
 		field.draw_arc(run.pos,run.radius*1.35,0,TAU,32,KIT_COLORS[selected_kit],3,true)
+	if look_mech!="mech_original":
+		# Dark skins would sink into a dark floor: a soft light behind the mech keeps the outline clear.
+		field.draw_circle(run.pos,run.radius*1.45,Color(0.92,0.96,1.0,0.13))
+		field.draw_circle(run.pos,run.radius*1.15,Color(0.92,0.96,1.0,0.13))
+	Look.draw_aura(field,look_aura,run.pos,run.radius,run.elapsed,reduced or fx_lite)
 	var animated := false
 	if run.form==2 and run.dash_time>0 and not dash_frames.is_empty():
 		hero_texture = dash_frames[mini(3,int((0.22-run.dash_time)*18.0))]
@@ -3316,10 +3432,13 @@ func _draw_field() -> void:
 		if run.dash_time>0 and not reduced:
 			tilt = player_facing*0.15
 			for i in range(3,0,-1):
-				_sprite(hero_texture,run.pos-run.dash_dir*float(i)*18.0,run.radius*2.8,Color(0.55,0.86,1.0,0.10*float(4-i)))
+				_sprite(hero_texture,run.pos-run.dash_dir*float(i)*18.0,run.radius*2.8,Color(beam_color.lightened(0.35),0.12*float(4-i)) if own_beam else Color(0.55,0.86,1.0,0.10*float(4-i)))
 		field.draw_set_transform(camera+(run.pos+Vector2(0,bob))*zoom,tilt,Vector2(player_facing*zoom,zoom))
 		_sprite(hero_texture,Vector2.ZERO,run.radius*2.8)
+		if look_shiny:
+			Look.draw_shiny(field,hero_texture,Vector2.ZERO,run.radius*2.8,run.elapsed,reduced or fx_lite)
 		field.draw_set_transform(camera,0,Vector2.ONE*zoom)
+	_draw_skills()
 	for e in visuals:
 		if not _visual_in_view(e):
 			continue
@@ -3327,7 +3446,7 @@ func _draw_field() -> void:
 		var at: Vector2 = e.p
 		var extent: float = e.r
 		if int(e.kind)==7:
-			_draw_damage_number(at,extent,float(e.life))
+			_draw_damage_number(at,extent,float(e.life),e.get("fx","")=="crit")
 		elif int(e.kind)==4:
 			var from: Vector2 = e.from
 			var line: PackedVector2Array = [from,from.lerp(at,0.33)+Vector2(8,-12),from.lerp(at,0.66)+Vector2(-8,12),at]
@@ -3348,13 +3467,20 @@ func _draw_field() -> void:
 			else:
 				_fx_direction("lightning",(from+at)*0.5,(at-from).angle(),minf(from.distance_to(at),180.0),alpha)
 		elif int(e.kind)==0:
-			var shot_color := Color(1.0,0.85,0.4) if e.get("fx","")=="arc" else Color(1.0,0.55,0.25) if e.get("fx","")=="turret" else Color(0.35,0.9,1.0)
+			var shot_color := Color(1.0,0.85,0.4) if e.get("fx","")=="arc" else Color(1.0,0.55,0.25) if e.get("fx","")=="turret" else Color(0.55,1.0,0.7) if e.get("fx","")=="drone" else beam_color if own_beam else Color(0.35,0.9,1.0)
 			_draw_beam(e.from,at,shot_color,9.0 if e.get("fx","")=="arc" else 7.0,alpha)
 			if not reduced:
 				var origin: Vector2 = e.from
 				var heading := (at-origin).angle()
-				_fx_direction("plasma",origin.lerp(at,1.0-alpha),heading,42.0,alpha)
-				_fx_direction("muzzle",origin,heading,36.0,alpha)
+				if own_beam and e.get("fx","") not in ["arc","turret","drone"]:
+					# The plasma pictures are blue: other colours draw the bolt themselves.
+					var bolt := origin.lerp(at,1.0-alpha)
+					field.draw_circle(bolt,15.0,Color(shot_color,alpha*0.35))
+					field.draw_circle(bolt,7.0,Color(1,1,1,alpha))
+					field.draw_circle(origin,13.0*alpha,Color(shot_color,alpha*0.7))
+				else:
+					_fx_direction("plasma",origin.lerp(at,1.0-alpha),heading,42.0,alpha)
+					_fx_direction("muzzle",origin,heading,36.0,alpha)
 		elif int(e.kind)==9:
 			field.draw_arc(at,extent*(1.1-alpha*0.45),0,TAU,48,Color(1.0,0.67,0.22,alpha),18,true)
 			field.draw_arc(at,90.0,0,TAU,48,Color(0.6,1.0,0.75,alpha),4,true)
@@ -3371,8 +3497,14 @@ func _draw_field() -> void:
 			else:
 				var origin: Vector2 = e.from
 				_fx_direction("rocket",origin.lerp(at,1.0-alpha),(at-origin).angle(),68.0,alpha)
-				_fx("explosion_large",at,extent*2.0,1.0-alpha)
-			_sprite(impact_art,at,extent*1.4,Color(1.0,0.65,0.3,alpha*0.5))
+				if own_blast.is_empty():
+					_fx("explosion_large",at,extent*2.0,1.0-alpha)
+				else:
+					_sprite(own_blast.burst,at,extent*2.0,Color(1,1,1,1.0-alpha))
+			if own_blast.is_empty():
+				_sprite(impact_art,at,extent*1.4,Color(1.0,0.65,0.3,alpha*0.5))
+			elif not fx_lite:
+				Look.draw_shards(field,look_blast,at,extent*0.8,1.0-alpha)
 		elif int(e.kind)==5:
 			field.draw_arc(at,extent*(1.15-alpha*0.5),0,TAU,32,Color(1.0,0.83,0.32,alpha),6,true)
 			_fx("levelup",at,extent*1.4,alpha)
@@ -3401,11 +3533,23 @@ func _draw_field() -> void:
 				_fx("pulse",at,extent*2.0,alpha*0.85)
 			elif not blast_frames.is_empty():
 				var index := clampi(int((0.65-float(e.life))*18.0),0,11)
-				_sprite(blast_frames[index],at,extent*2.0)
+				_sprite(own_blast.frames[index] if not own_blast.is_empty() else blast_frames[index],at,extent*2.0)
+				if not own_blast.is_empty() and not fx_lite:
+					Look.draw_shards(field,look_blast,at,extent*0.8,1.0-alpha)
 			field.draw_arc(at,extent*(1.15-alpha*0.7),0,TAU,48,Color(0.5,0.95,1,alpha),5,true)
 		else:
 			if reduced:
 				field.draw_arc(at,extent,0,TAU,16,Color(1.0,0.65,0.45,alpha),3,true)
+			elif int(e.kind)==3:
+				# A hit on you: red ring and sparks around the mech. Never a picture on top of it,
+				# so you always see where you stand.
+				var open := 1.0-alpha
+				field.draw_circle(at,extent*0.62,Color(1.0,0.16,0.10,alpha*0.30))
+				field.draw_arc(at,extent*(0.62+0.42*open),0,TAU,32,Color(1.0,0.30,0.18,alpha),3.0+6.0*alpha,true)
+				for spark in range(7):
+					var way := Vector2.from_angle(float(spark)*TAU/7.0+at.x*0.05)
+					var from := at+way*extent*(0.62+0.55*open)
+					field.draw_line(from,from+way*extent*0.24*alpha,Color(1.0,0.82,0.40,alpha),4,true)
 			else:
 				if int(e.kind)==1 and not fx_lite:
 					# Kill pop: white flash first, then an expanding shockwave ring.
@@ -3413,8 +3557,13 @@ func _draw_field() -> void:
 					if age<0.35:
 						field.draw_circle(at,extent*(0.5+age*2.0),Color(1,0.97,0.85,(0.35-age)*2.2))
 					field.draw_arc(at,extent*(0.6+age*1.9),0,TAU,32,Color(1.0,0.78,0.38,alpha*0.9),4.0+6.0*alpha,true)
-				_sprite(impact_art,at,extent*2.0,Color(1,0.8,0.6,alpha))
-				_fx("sparks" if int(e.kind)==1 else "critical",at,extent*1.6,alpha)
+				if int(e.kind)==1 and not own_blast.is_empty():
+					_sprite(own_blast.burst,at,extent*2.2,Color(1,1,1,alpha))
+					if not fx_lite:
+						Look.draw_shards(field,look_blast,at,extent,1.0-alpha)
+				else:
+					_sprite(impact_art,at,extent*2.0,Color(1,0.8,0.6,alpha))
+					_fx("sparks",at,extent*1.6,alpha)
 	for puff in smoke_puffs:
 		if not _in_view(puff.p,float(puff.r)*3.0):
 			continue
@@ -3499,6 +3648,31 @@ func _draw_field() -> void:
 			field.draw_circle(touch_origin+stick*44,20,Color(0.65,0.9,1,0.65))
 
 # Layered energy beam: wide soft glow, coloured body, white-hot core, flicker and a glowing hit point.
+# Hero-level skills you can see: the ready shield, the blocked hit, and the drone.
+func _draw_skills() -> void:
+	if not run.running:
+		return
+	if run.shield_left>0.0:
+		var push := run.shield_left/Rules.SHIELD_TIME
+		field.draw_circle(run.pos,run.radius*1.75,Color(0.45,0.85,1.0,0.28*push))
+		field.draw_arc(run.pos,run.radius*(1.75+0.5*(1.0-push)),0,TAU,40,Color(0.8,0.97,1.0,push),6,true)
+	elif run.shield_ready():
+		var glint: float = 0.0 if reduced else run.elapsed*1.3
+		field.draw_arc(run.pos,run.radius*1.7,0,TAU,40,Color(0.45,0.85,1.0,0.22),2,true)
+		for i in range(3):
+			field.draw_arc(run.pos,run.radius*1.7,glint+float(i)*TAU/3.0,glint+float(i)*TAU/3.0+0.6,8,Color(0.75,0.95,1.0,0.75),4,true)
+	if run.skills[Skills.DRONE]>0:
+		var at: Vector2 = run.drone_position()
+		field.draw_circle(at,17.0,Color(0.45,1.0,0.65,0.18))
+		_sprite(drone_art,at,38.0)
+
+# A boss always towers over your mech, however big you have grown. Picture only: where it can be
+# hit and where its attacks land stays exactly as the rules say.
+const BOSS_TOWER := 1.32
+func _boss_view_radius(rule_radius: float) -> float:
+	var wanted: float = run.radius*2.8*BOSS_TOWER/2.7
+	return maxf(rule_radius,minf(wanted,field.size.x*0.66/(2.7*maxf(zoom,0.1))))
+
 func _draw_beam(from: Vector2, to: Vector2, color: Color, width: float, alpha: float) -> void:
 	var rich := not reduced and not fx_lite
 	var flicker := 0.85+0.3*absf(sin(alpha*53.0+from.x*0.01)) if rich else 1.0
@@ -3513,14 +3687,18 @@ func _draw_beam(from: Vector2, to: Vector2, color: Color, width: float, alpha: f
 		field.draw_circle(from,width*1.3,Color(color,alpha*0.6))
 
 # Damage numbers pop in big, then float up; bigger hits are larger and hotter.
-func _draw_damage_number(at: Vector2, amount: float, life: float) -> void:
+func _draw_damage_number(at: Vector2, amount: float, life: float, critical: bool = false) -> void:
 	var font := ThemeDB.fallback_font
 	var fade := clampf(life/0.65,0,1)
 	var pop := 0.0 if reduced or fx_lite else clampf((life-0.47)/0.18,0.0,1.0)
 	var heavy := clampf(amount/90.0,0.0,1.0)
-	var size := roundi((20.0+16.0*heavy)*(1.0+0.55*pop))
+	var size := roundi((20.0+16.0*heavy)*(1.0+0.55*pop)*(1.3 if critical else 1.0))
 	var color := Color(1.0,0.95,0.75).lerp(Color(1.0,0.72,0.2),heavy).lerp(Color(1.0,0.32,0.2),clampf((amount-90.0)/120.0,0,1))
-	var label := str(roundi(amount))+("!" if amount>=90.0 else "")
+	var label := str(roundi(amount))+("!" if amount>=90.0 or critical else "")
+	if critical:
+		color = Color("#ffe14a")
+		if not reduced and not fx_lite:
+			Look.draw_spark(field,at+Vector2(4,-44-(0.65-life)*60),34.0*fade+18.0*pop,Color(1.0,0.45,0.12,0.75*fade))
 	var label_at := at+Vector2(-10-6.0*pop,-34-(0.65-life)*60)
 	field.draw_string_outline(font,label_at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,size,6,Color(0.05,0.1,0.17,fade))
 	field.draw_string(font,label_at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(color,fade))

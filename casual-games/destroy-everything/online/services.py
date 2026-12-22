@@ -34,9 +34,11 @@ PLAYER_COLUMNS = {"created":"INTEGER NOT NULL DEFAULT 0","last_seen":"INTEGER NO
 
 # Proposed prices (docs/08_MONETARISIERUNG_UND_APP.md). Cosmetic items only; nothing adds power.
 PRODUCTS = {
-    "supporter_pack": {"title_de":"Unterstützer-Paket","title_en":"Supporter Pack","price_cents":399,"currency":"EUR","grants":["supporter","skin_founder"]},
+    "supporter_pack": {"title_de":"Unterstützer-Paket","title_en":"Supporter Pack","price_cents":399,"currency":"EUR","grants":["supporter","skin_founder","beam_rainbow","aura_crown"]},
     "skin_neon": {"title_de":"Mech-Skin Neon","title_en":"Mech skin Neon","price_cents":199,"currency":"EUR","grants":["skin_neon"]},
     "skin_magma": {"title_de":"Mech-Skin Magma","title_en":"Mech skin Magma","price_cents":199,"currency":"EUR","grants":["skin_magma"]},
+    "skin_chrome": {"title_de":"Mech-Skin Chrom","title_en":"Mech skin Chrome","price_cents":199,"currency":"EUR","grants":["skin_chrome"]},
+    "fx_neon": {"title_de":"Explosion Neon","title_en":"Neon explosion","price_cents":199,"currency":"EUR","grants":["fx_neon"]},
     "pass_premium_s1": {"title_de":"Destroyer Pass Premium (Saison 1)","title_en":"Destroyer Pass Premium (Season 1)","price_cents":499,"currency":"EUR","grants":["pass_premium_s1"]},
 }
 ITEMS = sorted({item for product in PRODUCTS.values() for item in product["grants"]})

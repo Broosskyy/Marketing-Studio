@@ -6,6 +6,7 @@ const SEASON = 1
 const TIERS = 30
 const XP_PER_TIER = 100
 const MAX_XP = TIERS * XP_PER_TIER
+const Cosmetics = preload("res://core/cosmetics.gd")
 const HERO = preload("res://core/hero_progress.gd")
 const MAX_COINS = 1000000000000
 
@@ -43,7 +44,8 @@ static func reward(tier: int, premium: bool = false) -> Dictionary:
 	if tier < 1 or tier > TIERS:
 		return {}
 	if premium:
-		return {"coins": 500 * tier, "hero_xp": 25 * tier, "chests": 0, "skin": 0}
+		# Planned premium track: looks only, no coins or XP, so money never buys strength.
+		return {"coins": 0, "hero_xp": 0, "chests": 0, "skin": 0, "item": Cosmetics.premium_item(tier)}
 	return {"coins": 100 * tier, "hero_xp": 15 * tier, "chests": 1 if tier % 5 == 0 else 0, "skin": int(tier / 10) if tier % 10 == 0 else 0}
 
 static func claim(data: Dictionary, tier: int, premium: bool = false) -> Dictionary:

@@ -96,7 +96,7 @@ func _run() -> void:
 	game._new_board()
 	game._refresh()
 	check(game.stage_value.text == "1" and game.coins_value.text == "0", "HUD state binding")
-	check(game._short_number(25000) == "25.0K", "large coin totals fit")
+	check(game._short_number(25000) == "25K" and game._short_number(25400) == "25.4K", "large coin totals fit")
 	check(game.menu_layer.visible and not game.root_column.visible and not game.playing, "main menu shown before playing")
 	var weapons_ok := true
 	for texture in game.weapon_icons:
@@ -1725,6 +1725,10 @@ func _run() -> void:
 	game.data.weekly_boss = {"week":game.Store.week_for_day(game._day()),"best":1,"tiers":7}
 	check(String(game._next_goal(0)[0])=="dungeon", "Next goal: dungeon once the weekly boss is done")
 	game.data.eater_dungeon_wins = 1
+	check(String(game._next_goal(0)[0])=="skills", "Next goal: a new skill is close")
+	game.data.hero.xp = 50*99*99
+	game.data.hero.talents = [5,5,5]
+	game.data.login.last_day = game._day()
 	check(String(game._next_goal(0)[0])=="play", "Next goal: beat your best when everything is done")
 	game.data.hero.owned = [1,0,0]
 	game.data.hero.gear = [0,-1,-1]
@@ -1732,6 +1736,11 @@ func _run() -> void:
 	game.data.hero.scrap = 500
 	game.data.coins = 100000
 	check(String(game._next_goal(0)[0])=="hero" and String(game._next_goal(0)[1]).length()>5, "Next goal: affordable gear upgrade")
+	game.data.hero.scrap = 0
+	game.data.eater_career.runs = 1
+	check(String(game._next_goal(0)[0])=="workshop", "Next goal: affordable workshop upgrade")
+	game.data.hero.talents = [0,0,0]
+	check(String(game._next_goal(0)[0])=="talents", "Next goal: unspent talent points")
 	game.data = goal_save
 	game._refresh_menu_summary()
 	var nav_names: Array[String] = []
@@ -2798,11 +2807,6 @@ func _run() -> void:
 	await process_frame
 	check(view.result_chips.get_child_count()==2, "result: chips rebuilt for each run")
 	var store_script = load("res://core/progress_store.gd")
-	var no_paid_power := true
-	for product in game.Hero.CATALOG:
-		if product.get("kind","")!="cosmetic" or product.has("coins") or product.has("xp") or product.has("gear"):
-			no_paid_power = false
-	check(no_paid_power and game.Hero.CATALOG.size()==3, "store catalog is cosmetic only (no pay-to-win)")
 	var bump := func(d: Dictionary) -> Dictionary:
 		d["new_field"] = int(d.coins)*2
 		return d
@@ -3022,7 +3026,7 @@ func _run() -> void:
 	check(not game.menu_body.vertical and game.menu_panel.custom_minimum_size.x>760,"landscape menu uses available width")
 	game._refresh_hero()
 	game._select_hero_section(2)
-	check(game.hero_pages.size()==3 and game.hero_pages[2].visible and not game.hero_pages[0].visible and not game.hero_pages[1].visible,"hero inventory directly reachable without profile scrolling")
+	check(game.hero_pages.size()==4 and game.hero_pages[2].visible and not game.hero_pages[0].visible and not game.hero_pages[1].visible,"hero inventory directly reachable without profile scrolling")
 	game._select_hero_section(1)
 	check(game.hero_pages[1].visible and not game.hero_pages[2].visible,"chest page directly accessible")
 	game._refresh_pass()
@@ -3538,7 +3542,8 @@ func _run() -> void:
 	game._select_shop_page(1)
 	check(game.shop_rows.get_child_count()==7,"forge shows socket card, four recipes and slot picker")
 	game._select_shop_page(2)
-	check(game.shop_rows.find_children("*","Button",true,false).size()==game.Hero.CATALOG.size()+1 and game.shop_rows.find_children("*","Button",true,false).all(func(b): return b.disabled) and not game.Hero.commerce_enabled(),"purchase preview remains disabled")
+	check(not game.Hero.commerce_enabled(),"no real purchases in this build")
+	await _wardrobe_checks(game)
 	game._select_shop_page(0)
 	check(game.LootArt.WEAPON_FORMS.size()==5 and game.LootArt.ARMOR_FORMS.size()==5 and game.LootArt.AMULET_FORMS.size()==5,"five distinct designs per equipment slot")
 	var forms_seen: Dictionary = {}
@@ -3982,3 +3987,179 @@ func _run() -> void:
 	game.free()
 	print("Gameplay checks complete: %d failures" % failures)
 	quit(0 if failures == 0 else 1)
+
+# Wardrobe, shiny, skills and combat power (core/cosmetics.gd, core/skills.gd, core/power.gd).
+func _wardrobe_checks(game) -> void:
+	var Items = game.Cosmetics
+	var Skills = game.Skills
+	var kept: Dictionary = game.data
+	var save: Dictionary = game.Store.defaults()
+	game.data = save
+	var ids: Array = Items.ITEMS.keys()
+	check(ids.size()>=30 and Items.KINDS.all(func(k): return Items.of_kind(k).size()>=6),"wardrobe: at least six looks per kind")
+	var pictures := true
+	for id in ids:
+		if game.Look.picture(id,"player_mk3")==null:
+			pictures = false
+			print("no picture: ",id)
+	check(pictures,"wardrobe: every look has a picture")
+	var skins_complete := true
+	for id in Items.of_kind("mech"):
+		if id=="mech_original":
+			continue
+		for key in ["player_mk1","player_mk2","player_mk3","player_mk4","kit_scout","kit_bulwark","kit_engineer","kit_demolisher","kit_reactor","kit_phantom"]:
+			if not ResourceLoader.exists("res://art/skins/%s/%s.webp" % [Items.ITEMS[id].art,key]):
+				skins_complete = false
+	check(skins_complete,"wardrobe: every skin fits every mech")
+	save.coins = 1000000000
+	save.hero.crystals = 100000
+	save.hero.xp = 50*99*99
+	save.eater_wins = 5000
+	save.eater_dungeon_wins = 50
+	save.eater_career.bosses = 5000
+	save.eater_career.elites = 5000
+	game.Pass.earn(save.destroyer_pass,game.Pass.MAX_XP)
+	game.Pass.claim_all(save)
+	var paid := ids.filter(func(id): return Items.ITEMS[id].how in ["store","premium"])
+	check(paid.size()>=8 and paid.all(func(id): return not Items.owned(save,id) and not Items.buy(save,id) and not Items.equip(save,id)),"wardrobe: paid looks cannot be obtained in this build, not even with a full save")
+	var earned := ids.filter(func(id): return Items.ITEMS[id].how not in ["store","premium"])
+	for id in earned:
+		if not Items.owned(save,id):
+			Items.buy(save,id)
+	check(earned.all(func(id): return Items.owned(save,id) and Items.equip(save,id)),"wardrobe: every other look can be earned by playing")
+	check(save.coins==1000000000-10000-25000-15000-8000-12000+46500 and save.hero.crystals==100000-60-40-30-50,"wardrobe: exact prices in earned currency")
+	var cheat: Dictionary = JSON.parse_string(JSON.stringify(save))
+	cheat.cosmetics.bought = ["mech_neon","mech_void","aura_crown","mech_rust","mech_rust",7,"nonsense"]
+	cheat.cosmetics.mech = "mech_neon"
+	cheat.cosmetics.aura = "beam_toxic"
+	cheat.cosmetics.wins = {"mech_rust":99,"beam_toxic":10,"mech_gold":"x"}
+	var cleaned: Dictionary = Items.clean(cheat.cosmetics,save)
+	check(cleaned.bought==["mech_rust"] and cleaned.mech=="mech_original" and cleaned.aura=="aura_original" and cleaned.wins=={"mech_rust":10},"wardrobe: an edited save cannot turn into a purchase")
+	var old_save: Dictionary = game.Store.defaults()
+	old_save.destroyer_pass.skin_mask = 3
+	old_save.destroyer_pass.skin = 1
+	check(Items.clean(null,old_save).mech=="mech_frost","wardrobe: old saves keep the pass skin they wore")
+	# Shiny is earned per skin, once, by winning.
+	save.cosmetics.mech = "mech_rust"
+	save.cosmetics.wins = {}
+	var turned := 0
+	for i in range(Items.SHINY_WINS+3):
+		turned += int(Items.record_win(save))
+	check(turned==1 and Items.shiny(save,"mech_rust") and not Items.shiny(save,"mech_gold") and Items.skin_wins(save,"mech_rust")==Items.SHINY_WINS,"shiny: earned once by winning with the skin")
+	# The page itself.
+	save.effects = true
+	game._open_wardrobe()
+	await process_frame
+	check(game.shop_dialog.visible and game.shop_head.visible and game.style_stage.is_visible_in_tree(),"wardrobe: page opens with the live preview")
+	for kind in Items.KINDS:
+		game._select_wardrobe_kind(kind)
+		var tiles: Array = game.shop_rows.find_children("*","Button",true,false).filter(func(b): return b.has_meta("look"))
+		check(tiles.size()==Items.of_kind(kind).size(),"wardrobe: one tile per look ("+kind+")")
+	game._try_look("mech_neon")
+	var act: Array = game.shop_head.find_children("*","Button",true,false).filter(func(b): return b.has_meta("look_action"))
+	check(act.size()==1 and act[0].disabled and game.style_stage.mech=="mech_neon" and save.cosmetics.mech=="mech_rust","wardrobe: a paid look can be tried on, not bought")
+	save = game.Store.defaults()
+	game.data = save
+	save.coins = 10000
+	game.wardrobe_try = {}
+	game._select_wardrobe_kind("mech")
+	game._try_look("mech_rust")
+	act = game.shop_head.find_children("*","Button",true,false).filter(func(b): return b.has_meta("look_action"))
+	check(not act[0].disabled,"wardrobe: affordable look can be bought")
+	act[0].pressed.emit()
+	check(int(game.data.coins)==0 and game.data.cosmetics.mech=="mech_rust" and game.eater_view.look_mech=="mech_rust" and game.menu_showcase.player_tex==game.Look.mech("mech_rust","player_mk3"),"wardrobe: bought look is worn in the run and in the menu")
+	check(game.Store.load_state().cosmetics.mech=="mech_rust","wardrobe: look is saved")
+	game._select_shop_page(1)
+	check(not game.shop_head.visible,"wardrobe: preview only on its own page")
+	game.shop_dialog.hide()
+	# Looks never touch the numbers of a run.
+	var Rules = game.EaterRules
+	var plain = Rules.new()
+	plain.start(77,0)
+	plain.apply_skills(game.data.hero)
+	var dressed = Rules.new()
+	dressed.start(77,0)
+	game.data.cosmetics.aura = "aura_storm"
+	dressed.apply_skills(game.data.hero)
+	check(plain.damage==dressed.damage and plain.speed==dressed.speed and plain.hp==dressed.hp,"wardrobe: looks give no strength")
+	# Skills: exact unlock levels, ranks and limits.
+	var order := true
+	for id in range(Skills.COUNT):
+		var opens := int(Skills.LIST[id].level)
+		if Skills.rank(opens-1,id)!=0 or Skills.rank(opens,id)!=1 or Skills.rank(opens+5,id)!=2 or Skills.rank(100,id)!=Skills.MAX_RANK or game.AtlasSkin.art(String(Skills.LIST[id].art))==null:
+			order = false
+	check(order,"skills: unlock at their level, grow every five levels, stop at rank five")
+	check(Skills.upcoming(1)==([0,3] as Array[int]) and Skills.upcoming(100)==([-1,0] as Array[int]) and Skills.gained(2,3)==([0] as Array[int]) and Skills.gained(3,3).is_empty(),"skills: next step and level-up gains")
+	var hero_max: Dictionary = game.Hero.defaults()
+	hero_max.xp = 50*99*99
+	hero_max.talents = [5,5,5]
+	var strong = Rules.new()
+	strong.start(77,0)
+	var base_damage: float = strong.damage
+	check(strong.apply_skills(hero_max) and not strong.apply_skills(hero_max) and is_equal_approx(strong.damage,base_damage*1.1) and is_equal_approx(strong.coin_bonus,0.1),"skills: talents count in World Eater, only once")
+	strong.elapsed = 1.0
+	var late = Rules.new()
+	late.start(77,0)
+	late.elapsed = 1.0
+	check(not late.apply_skills(hero_max) and late.skills==Skills.NONE,"skills: cannot be added during a run")
+	var daily = Rules.new()
+	daily.start(77,0)
+	daily.endless_daily = true
+	check(not daily.apply_skills(hero_max) and daily.skills==Skills.NONE,"skills: daily endless run stays equal for everyone")
+	# Shield: blocks one hit fully, then has to recharge.
+	strong.hp = 60.0
+	strong._ability_guard(100.0)
+	check(is_equal_approx(strong.hp,100.0) and not strong.shield_ready() and strong.shield_left>0.0,"skills: shield blocks a hit")
+	strong.shield_left = 0.0
+	strong.hp = 60.0
+	strong._ability_guard(100.0)
+	check(strong.hp<100.0,"skills: shield needs time to recharge")
+	# Drone and meteor really hit something; the magnet pulls debris.
+	var field = Rules.new()
+	field.start(77,0)
+	field.apply_skills(hero_max)
+	field.actors.clear()
+	field.add_actor(field.pos+Vector2(150,0),20.0,100000.0,1,0)
+	field.add_actor(field.pos+Vector2(0,120),10.0,50.0,0,0)
+	var target_hp: float = field.actors[0].hp
+	var debris: Vector2 = field.actors[1].p
+	for i in range(140):
+		field._skill_tick(0.05)
+	check(field.actors[0].hp<target_hp-50.0,"skills: drone and meteor deal damage")
+	check(field.pos.distance_to(field.actors[1].p)<field.pos.distance_to(debris)-20.0,"skills: magnet pulls small objects")
+	# Combat power only grows, and only with real progress.
+	var weak: Dictionary = game.Store.defaults()
+	var before: int = game.Power.total(weak)
+	weak.cosmetics.bought = ["mech_rust"]
+	weak.cosmetics.mech = "mech_rust"
+	check(before==100 and game.Power.total(weak)==before,"power: starts at 100, looks add nothing")
+	weak.hero.xp = 50*9*9
+	var leveled: int = game.Power.total(weak)
+	weak.eater_workshop[0] = 3
+	check(leveled>before and game.Power.total(weak)>leveled,"power: grows with level and workshop")
+	# Bosses tower over the mech at every size and never fill the whole screen.
+	var view = game.eater_view
+	var kept_radius: float = view.run.radius
+	var towers := true
+	for size_now in [28.0,60.0,90.0,110.0]:
+		view.run.radius = size_now
+		var shown: float = view._boss_view_radius(52.0)*2.7
+		if shown<minf(size_now*2.8*1.3,view.field.size.x*0.65/view.zoom)-1.0 or shown<52.0*2.7-0.1:
+			towers = false
+	view.run.radius = kept_radius
+	check(towers,"boss: always drawn bigger than the mech")
+	# Result card: level-up is named with the skill it brought.
+	game.eater_view._fill_result_level(50*1*1,50*2*2)
+	var named: Array = game.eater_view.result_level.find_children("*","HBoxContainer",true,false).filter(func(n): return n.has_meta("skill"))
+	check(game.eater_view.result_level.get_meta("level_up") and named.size()==1 and int(named[0].get_meta("skill"))==Skills.CRIT,"result: level-up names the new skill")
+	game.eater_view._fill_result_level(100,100)
+	check(not game.eater_view.result_level.visible,"result: no level row without XP")
+	# Server catalogue and game catalogue must offer the same things for the same price.
+	var text := FileAccess.get_file_as_string("res://online/services.py")
+	var same := text!=""
+	for product in Items.PRODUCTS:
+		if not text.contains('"%s": {' % product) or not text.get_slice('"%s": {' % product,1).get_slice("}",0).contains('"price_cents":%d,' % int(Items.PRODUCTS[product].cents)):
+			same = false
+	check(same,"shop: server and game list the same products and prices")
+	game.data = kept
+	game._apply_looks()

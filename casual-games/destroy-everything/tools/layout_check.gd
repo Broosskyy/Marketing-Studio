@@ -13,7 +13,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_run","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","workshop","shop","shop_forge","shop_preview","hero","hero_chests","hero_inventory","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_result"]
+const SCREENS := ["menu","eater","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","workshop","shop","shop_forge","wardrobe","wardrobe_aura","hero","hero_skills","hero_chests","hero_inventory","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_result"]
 
 var lang_mode := false
 var english_words: Dictionary = {}
@@ -115,6 +115,19 @@ func _close_all():
 func _open(screen: String):
 	match screen:
 		"eater": game._open_eater()
+		"eater_skills":
+			# Everything a long-time player sees at once: all skills, a shiny skin and an aura.
+			game.data.hero.xp = game.Hero.level_xp(50)
+			game.data.destroyer_pass.skin_mask = 15
+			game.data.cosmetics.mech = "mech_gold"
+			game.data.cosmetics.aura = "aura_hero"
+			game.data.cosmetics.wins = {"mech_gold":10}
+			game._open_eater()
+			game.eater_view._start()
+			var fight = game.eater_view.run
+			fight.meteor_skill_cd = 0.4
+			for n in range(5):
+				fight.add_actor(fight.pos+Vector2.from_angle(float(n)*1.25)*190.0,24.0,260.0,1,n%3)
 		"eater_run":
 			game._open_eater()
 			game.eater_view._start()
@@ -210,15 +223,34 @@ func _open(screen: String):
 			r.won = true
 			r.score = 123456
 			game.eater_view._finish()
+		"eater_levelup":
+			# A real settled win that lifts the hero from level 5 to 6.
+			game.data.hero.xp = game.Hero.level_xp(6)-20
+			game._open_eater()
+			game.eater_view._start()
+			var up = game.eater_view.run
+			up.running = false
+			up.won = true
+			up.score = 98765
+			up.mass = 90
+			game.eater_view._finish()
+			game._settle_eater()
 		"event": game._open_event()
 		"workshop": game._open_workshop()
 		"shop": game._open_shop()
 		"shop_forge":
 			game._open_shop()
 			game._select_shop_page(1)
-		"shop_preview":
-			game._open_shop()
-			game._select_shop_page(2)
+		"wardrobe":
+			game.wardrobe_kind = "mech"
+			game._open_wardrobe()
+		"wardrobe_aura":
+			game._open_wardrobe()
+			game._select_wardrobe_kind("aura")
+			game._try_look("aura_storm")
+		"hero_skills":
+			game._open_hero()
+			game._select_hero_section(3)
 		"hero_chests":
 			game._open_hero()
 			game._select_hero_section(1)
@@ -337,7 +369,7 @@ func _process(_d):
 	if idx%2==0:
 		_close_all()
 		_open(screen)
-		wait = 45 if screen=="eater_result" else 8
+		wait = 45 if screen in ["eater_result","eater_levelup"] else 8
 	else:
 		if lang_mode:
 			_scan_language(screen)

@@ -1,0 +1,205 @@
+extends RefCounted
+# Pictures and colours for core/cosmetics.gd. Skins and explosions are built by tools/skin_forge.py
+# and loaded only when worn or looked at.
+const Items = preload("res://core/cosmetics.gd")
+const AtlasSkin = preload("res://ui/world_eater_skin.gd")
+const FRAMES := 12
+static var blasts: Dictionary = {}
+
+# key = mech picture ("player_mk1", "kit_scout", …); look = cosmetic id. Unknown looks keep the original.
+static func mech(look: String, key: String, fallback: Texture2D = null) -> Texture2D:
+	var art := String(Items.ITEMS.get(look,{}).get("art",""))
+	var path := "res://art/skins/%s/%s.webp" % [art,key]
+	if art!="" and ResourceLoader.exists(path):
+		return load(path) as Texture2D
+	return AtlasSkin.art(key,fallback)
+
+static func blast(look: String) -> Dictionary:
+	var art := String(Items.ITEMS.get(look,{}).get("art",""))
+	if art=="":
+		return {}
+	if not blasts.has(art):
+		var sheet: Texture2D = load("res://art/blasts/%s_frames.webp" % art)
+		var frames: Array[Texture2D] = []
+		var cell := Vector2(sheet.get_width()/4.0,sheet.get_height()/3.0)
+		for i in range(FRAMES):
+			var frame := AtlasTexture.new()
+			frame.atlas = sheet
+			frame.region = Rect2(Vector2(i%4,int(i/4))*cell,cell)
+			frame.filter_clip = true
+			frames.append(frame)
+		blasts[art] = {"frames":frames,"burst":load("res://art/blasts/%s_burst.webp" % art)}
+	return blasts[art]
+
+static func beam(look: String, clock: float = 0.0) -> Color:
+	if look=="beam_rainbow":
+		return Color.from_hsv(fmod(clock*0.55,1.0),0.75,1.0)
+	return color(look)
+
+static func color(look: String) -> Color:
+	return Color(String(Items.ITEMS.get(look,{}).get("color","#59e6ff")))
+
+static func beam_picture(look: String) -> Texture2D:
+	var stops := ""
+	for i in range(7):
+		var tone: Color = Color.from_hsv(float(i)/7.0,0.8,1.0) if look=="beam_rainbow" else beam(look)
+		stops += '<stop offset="%.2f" stop-color="#%s"/>' % [float(i)/6.0,tone.to_html(false)]
+	var img := Image.new()
+	var source := '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><defs><linearGradient id="g">%s</linearGradient></defs><g stroke="url(#g)" stroke-linecap="round" fill="none"><path d="M22 111 118 55" stroke-width="40" opacity=".22"/><path d="M22 111 118 55" stroke-width="22" opacity=".9"/></g><path d="M22 111 118 55" stroke="#fff" stroke-width="8" stroke-linecap="round"/><g fill="url(#g)"><path d="m122 14 9 26 25-6-17 20 17 20-26-4-9 25-8-25-27 3 18-19-17-20 26 6Z"/></g><circle cx="122" cy="54" r="13" fill="#fff"/></svg>' % stops
+	return ImageTexture.create_from_image(img) if img.load_svg_from_string(source)==OK else null
+
+# Small picture for the list: the same shapes the aura draws in the game, standing still.
+static func aura_picture(look: String) -> Texture2D:
+	var tone := "#"+color(look).to_html(false)
+	var shapes := ""
+	match look:
+		"aura_ember":
+			for spot in [[34,108,11],[52,70,8],[44,38,5],[80,26,6],[112,46,8],[124,86,11],[104,124,9],[66,132,12],[88,60,4],[30,66,4]]:
+				shapes += '<circle cx="%d" cy="%d" r="%d" fill="#ffd15c"/><circle cx="%d" cy="%d" r="%d" fill="%s"/>' % [spot[0],spot[1],spot[2],spot[0],spot[1],int(spot[2])-2,tone]
+		"aura_ice":
+			for i in range(6):
+				shapes += '<path d="M80 6 89 26 80 40 71 26Z" transform="rotate(%d 80 80)" fill="#eafaff" stroke="%s" stroke-width="3"/>' % [i*60,tone]
+		"aura_storm":
+			for i in range(4):
+				shapes += '<path d="M58 22 76 10 82 26 102 14 112 34" transform="rotate(%d 80 80)" fill="none" stroke="%s" stroke-width="10" stroke-linejoin="round"/><path d="M58 22 76 10 82 26 102 14 112 34" transform="rotate(%d 80 80)" fill="none" stroke="#fff" stroke-width="4"/>' % [i*90,tone,i*90]
+		"aura_hero":
+			for i in range(12):
+				shapes += '<path d="M80 4 88 46 72 46Z" transform="rotate(%d 80 80)" fill="%s" opacity="%s"/>' % [i*30,tone,"1" if i%2==0 else ".5"]
+		"aura_crown":
+			for i in range(5):
+				shapes += '<path d="M80 2 84 16 98 20 84 24 80 38 76 24 62 20 76 16Z" transform="rotate(%d 80 80)" fill="#fff0b0" stroke="%s" stroke-width="2"/>' % [i*72,tone]
+		"aura_void":
+			for i in range(3):
+				shapes += '<path d="M80 12 C124 14 146 52 134 88 C132 54 112 34 80 34Z" transform="rotate(%d 80 80)" fill="%s"/>' % [i*120,tone]
+		_:
+			tone = "#6d7f9c"
+			shapes = '<path d="M46 46 114 114" stroke="#6d7f9c" stroke-width="10" stroke-linecap="round"/>'
+	var source := '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><circle cx="80" cy="80" r="66" fill="%s" opacity=".14"/><circle cx="80" cy="80" r="50" fill="none" stroke="%s" stroke-width="6" opacity=".7"/>%s</svg>' % [tone,tone,shapes]
+	var img := Image.new()
+	return ImageTexture.create_from_image(img) if img.load_svg_from_string(source)==OK else null
+
+static func picture(look: String, mech_key: String = "player_mk3") -> Texture2D:
+	match String(Items.ITEMS[look].kind):
+		"mech": return mech(look,mech_key)
+		"beam": return beam_picture(look)
+		"aura": return aura_picture(look)
+	return blast(look).get("burst") if look!="blast_original" else AtlasSkin.art("explosion_large")
+
+# The small shapes that fly out of an explosion; each set has its own. age: 0 = just hit, 1 = gone.
+static func draw_shards(canvas: CanvasItem, look: String, at: Vector2, extent: float, age: float) -> void:
+	var fade := 1.0-age
+	var out := 1.0-fade*fade
+	var turn := at.x*0.013+at.y*0.021
+	match look:
+		"blast_plasma":
+			for i in range(5):
+				var way := Vector2.from_angle(turn+float(i)*TAU/5.0)
+				var from := at+way*extent*(0.3+out*0.7)
+				var side := way.orthogonal()*extent*0.16
+				canvas.draw_polyline(PackedVector2Array([from,from+way*extent*0.18+side,from+way*extent*0.32-side,from+way*extent*0.52]),Color(0.55,0.92,1.0,fade),4,true)
+		"blast_frost":
+			for i in range(7):
+				var way := Vector2.from_angle(turn+float(i)*TAU/7.0)
+				var mid := at+way*extent*(0.35+out*0.95)
+				var long := way*extent*0.24
+				var side := way.orthogonal()*extent*0.08
+				canvas.draw_colored_polygon(PackedVector2Array([mid+long,mid+side,mid-long*0.6,mid-side]),Color(0.86,0.97,1.0,fade))
+		"blast_fireworks":
+			for i in range(12):
+				var way := Vector2.from_angle(turn+float(i)*TAU/12.0)
+				var spot := at+way*extent*(0.3+out*(1.25 if i%2==0 else 0.85))+Vector2(0,extent*0.35*age*age)
+				var tone := Color.from_hsv(fmod(float(i)*0.29+turn,1.0),0.7,1.0,fade)
+				canvas.draw_line(spot-way*extent*0.2,spot,Color(tone,fade*0.55),3,true)
+				canvas.draw_circle(spot,maxf(2.0,extent*0.05),tone)
+		"blast_neon":
+			for i in range(3):
+				var half := extent*(0.35+out*(0.45+0.28*float(i)))
+				var tone := Color(1.0,0.17,0.84,fade) if i%2==0 else Color(0.17,0.96,1.0,fade)
+				var corners := PackedVector2Array()
+				for k in range(5):
+					corners.append(at+Vector2.from_angle(turn+age*1.2*(1.0 if i%2==0 else -1.0)+float(k)*TAU/4.0)*half)
+				canvas.draw_polyline(corners,tone,4,true)
+		"blast_void":
+			# Pulled inwards instead of flying out.
+			for i in range(9):
+				var angle := turn+float(i)*TAU/9.0+age*3.0
+				var spot := at+Vector2.from_angle(angle)*extent*(1.35-out*1.15)
+				canvas.draw_line(spot,at+Vector2.from_angle(angle-0.35)*extent*(1.5-out*1.15),Color(0.66,0.42,1.0,fade*0.7),3,true)
+				canvas.draw_circle(spot,maxf(2.0,extent*0.045),Color(0.86,0.74,1.0,fade))
+		"blast_royal":
+			for i in range(6):
+				var spot := at+Vector2.from_angle(turn+float(i)*TAU/6.0)*extent*(0.35+out*0.9)
+				var arm := extent*0.17*fade+2.0
+				canvas.draw_colored_polygon(PackedVector2Array([spot+Vector2(0,-arm),spot+Vector2(arm*0.22,-arm*0.22),spot+Vector2(arm,0),spot+Vector2(arm*0.22,arm*0.22),spot+Vector2(0,arm),spot+Vector2(-arm*0.22,arm*0.22),spot+Vector2(-arm,0),spot+Vector2(-arm*0.22,-arm*0.22)]),Color(1.0,0.88,0.45,fade))
+
+# Aura under the mech. Stays close to the body and see-through, so it is never mistaken for a danger zone.
+static func draw_aura(canvas: CanvasItem, look: String, at: Vector2, radius: float, clock: float, still: bool) -> void:
+	if look=="aura_original" or not Items.ITEMS.has(look):
+		return
+	var tone := color(look)
+	var t := 0.0 if still else clock
+	canvas.draw_circle(at,radius*1.55,Color(tone,0.10))
+	canvas.draw_circle(at,radius*1.15,Color(tone,0.12))
+	match look:
+		"aura_ember":
+			for i in range(10):
+				var rise := fmod(t*0.55+float(i)*0.37,1.0)
+				var spot := at+Vector2(sin(float(i)*2.4+t*1.3)*radius*1.25,radius*(1.1-2.4*rise))
+				canvas.draw_circle(spot,(1.0-rise)*radius*0.13+1.5,Color(1.0,0.45+0.4*(1.0-rise),0.15,(1.0-rise)*0.9))
+		"aura_ice":
+			canvas.draw_arc(at,radius*1.45,0,TAU,40,Color(tone,0.45),3,true)
+			for i in range(6):
+				var way := Vector2.from_angle(t*0.7+float(i)*TAU/6.0)
+				var spot := at+way*radius*1.45
+				var side := way.orthogonal()*radius*0.09
+				canvas.draw_colored_polygon(PackedVector2Array([spot+way*radius*0.30,spot+side,spot-way*radius*0.18,spot-side]),Color(0.9,0.98,1.0,0.9))
+		"aura_storm":
+			for i in range(4):
+				var start := t*2.2+float(i)*TAU/4.0+floorf(t*9.0)*0.7*float(i%2)
+				var line := PackedVector2Array()
+				for k in range(5):
+					line.append(at+Vector2.from_angle(start+float(k)*0.24)*radius*(1.42+0.16*sin(float(k)*2.7+floorf(t*12.0)+float(i))))
+				canvas.draw_polyline(line,Color(tone,0.45),7,true)
+				canvas.draw_polyline(line,Color(1,1,1,0.9),2,true)
+		"aura_hero":
+			for i in range(12):
+				var way := Vector2.from_angle(t*0.35+float(i)*TAU/12.0)
+				var side := way.orthogonal()*radius*0.10
+				var far := radius*(1.75 if i%2==0 else 1.5)+radius*0.08*sin(t*3.0+float(i))
+				canvas.draw_colored_polygon(PackedVector2Array([at+way*radius*0.9+side,at+way*far,at+way*radius*0.9-side]),Color(tone,0.42))
+		"aura_crown":
+			canvas.draw_arc(at,radius*1.5,0,TAU,44,Color(tone,0.55),3,true)
+			for i in range(5):
+				var way := Vector2.from_angle(-t*1.1+float(i)*TAU/5.0)
+				draw_spark(canvas,at+way*radius*1.5,radius*0.26,Color(1.0,0.9,0.5,0.95))
+		"aura_void":
+			for i in range(3):
+				var start := -t*1.5+float(i)*TAU/3.0
+				for k in range(6):
+					var way := Vector2.from_angle(start+float(k)*0.22)
+					canvas.draw_circle(at+way*radius*(1.65-0.10*float(k)),radius*(0.16-0.02*float(k)),Color(tone.lightened(0.1*float(k)),0.75-0.09*float(k)))
+
+static func draw_spark(canvas: CanvasItem, at: Vector2, arm: float, tone: Color) -> void:
+	var thin := arm*0.2
+	canvas.draw_colored_polygon(PackedVector2Array([at+Vector2(0,-arm),at+Vector2(thin,-thin),at+Vector2(arm,0),at+Vector2(thin,thin),at+Vector2(0,arm),at+Vector2(-thin,thin),at+Vector2(-arm,0),at+Vector2(-thin,-thin)]),tone)
+
+# Shiny skins: a band of light runs over the mech and stars twinkle on it. Drawn on top of the picture.
+static func draw_shiny(canvas: CanvasItem, tex: Texture2D, at: Vector2, extent: float, clock: float, still: bool) -> void:
+	if tex==null:
+		return
+	var source := Vector2(tex.get_size())
+	var scale := extent/maxf(source.x,source.y)
+	var corner := at-source*scale*0.5
+	if not still:
+		var sweep := fmod(clock,2.6)/1.1
+		if sweep<1.0:
+			for k in range(3):
+				var width := source.x*0.07
+				var x := (sweep*1.25-0.15)*source.x+width*float(k-1)
+				if x>=0.0 and x+width<=source.x:
+					canvas.draw_texture_rect_region(tex,Rect2(corner+Vector2(x,0)*scale,Vector2(width,source.y)*scale),Rect2(x,0,width,source.y),Color(2.6,2.6,2.6,0.55 if k==1 else 0.3))
+	for i in range(5):
+		var beat := 0.8 if still else maxf(0.0,sin(clock*2.6+float(i)*1.9))
+		if beat>0.05:
+			var spot := at+Vector2(sin(float(i)*2.3+0.4)*0.34,cos(float(i)*3.1)*0.36)*extent
+			draw_spark(canvas,spot,extent*0.085*beat,Color(1.0,1.0,0.88,beat))

@@ -3,7 +3,7 @@
 ## Working locally
 - Hero XP and permanent equipment inventory. Weapon adds damage, armor adds special-attack damage, amulet adds percentage coin rewards. Hero progress survives prestige.
 - Every cleared board earns one chest, boss destruction earns another. Each chest yields one of three equipment slots, uniformly selected; rarity odds 60% common, 30% rare, 8% epic, 2% legendary. Duplicate gear yields fixed coins. Chests cannot be bought.
-- Shop preview: three fixed-content SKU proposals. Prices are illustrative, not live price quotes. All payment and advertisement actions are disabled.
+- Wardrobe (shop tab SKINS): looks only, catalogue in `core/cosmetics.gd`. Most are earned with coins, crystals, goals or free pass tiers. Items planned for real money can be tried on but never obtained: `owned()` returns false for them because no verified purchase exists. All payment and advertisement actions are disabled.
 - Local personal records, explicitly not a global leaderboard.
 
 ## Production integration contract (not yet implemented)
@@ -19,4 +19,4 @@ Provider sandbox tests, replay/duplicate callback tests, consent and store polic
 
 
 ## Destroyer Pass, V0.11
-Season 1 is permanent, 30 tiers at 100 pass XP per tier. Gameplay grants 1 XP per normal object, 16 per boss, 20 per cleared board and 40 per claimed daily mission. Free claims grant fixed coins and hero XP, plus an earned chest at each fifth tier and cosmetic color at tiers 10, 20 and 30. Premium preview: 4.99 EUR proposed, no checkout, fixed coins and hero XP only; no paid random chests. Premium claims always reject locally. Production entitlement must be verified server-side and grants idempotent by player, season, tier and track. No deadline, no paid skips, no misleading price or countdown.
+Season 1 is permanent, 30 tiers at 100 pass XP per tier. Gameplay grants 1 XP per normal object, 16 per boss, 20 per cleared board and 40 per claimed daily mission. Free claims grant fixed coins and hero XP, plus an earned chest at each fifth tier and cosmetic color at tiers 10, 20 and 30. Premium preview: 4.99 EUR proposed, no checkout, looks only (one on every fifth tier); no coins, no XP, no paid random chests. Premium claims always reject locally. Production entitlement must be verified server-side and grants idempotent by player, season, tier and track. No deadline, no paid skips, no misleading price or countdown.

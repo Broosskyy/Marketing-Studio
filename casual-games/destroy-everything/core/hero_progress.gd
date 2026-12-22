@@ -10,13 +10,6 @@ const MAX_RANK = 10
 const TALENT_MAX = 5
 const TALENT_NAMES = ["Impact mastery", "Drone engineering", "Salvage expert"]
 const TALENT_PER_RANK = [2, 2, 5]
-# Store preview: cosmetics only (no coins, XP, gear or random contents for money).
-const CATALOG = [
-	{"id":"founder_pack","kind":"cosmetic","name":"Founder pack","detail":"Gold mech paint + Founder title","price_hint":"2.99 EUR"},
-	{"id":"skin_chrome","kind":"cosmetic","name":"Chrome mech skin","detail":"Cosmetic only • no stat bonus","price_hint":"1.99 EUR"},
-	{"id":"fx_neon","kind":"cosmetic","name":"Neon explosions","detail":"Cosmetic only • no stat bonus","price_hint":"1.99 EUR"}
-]
-
 static func defaults() -> Dictionary:
 	return {"xp":0,"chests":0,"opened":0,"gear":[-1,-1,-1],"owned":[0,0,0],"best_stage":1,"ranked_score":0,"scrap":0,"crystals":0,"talents":[0,0,0],"pity":[0,0],"cores":0,"sockets":[0,0,0],"ranks":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
 
@@ -73,6 +66,10 @@ static func clean(raw: Variant) -> Dictionary:
 				if not spend_talent(result, branch):
 					break
 	return result
+
+# Hero XP at which this level starts.
+static func level_xp(at: int) -> int:
+	return 50*(at-1)*(at-1)
 
 static func level(hero: Dictionary) -> int:
 	return mini(100, 1 + int(sqrt(float(hero.xp) / 50.0)))

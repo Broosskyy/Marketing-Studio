@@ -1,5 +1,5 @@
 extends "res://game/meta_ui.gd"
-# Layer 4/5: game modes (World Eater, Rush, workshop, settlement).
+# Layer 5/6: game modes (World Eater, Rush, workshop, settlement).
 
 func _build_eater() -> void:
 	eater_view = EaterView.new()
@@ -73,6 +73,7 @@ func _open_eater() -> void:
 	eater_view.daily_day = int(data.eater_daily_day)
 	eater_view.set_career(data.eater_career)
 	eater_view.workshop_levels = data.eater_workshop.duplicate()
+	_apply_looks()
 	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
 
 
@@ -84,6 +85,8 @@ static func _event_summary(r, mode: int) -> Dictionary:
 func _settle_eater() -> void:
 	var previous: Dictionary = data.duplicate(true)
 	var open_before := Unlocks.open_ids(data)
+	var looks_before := Cosmetics.owned_ids(data)
+	var xp_before := int(data.hero.xp)
 	var reward: Dictionary = eater_view.run.settle(data)
 	if reward.is_empty():
 		return
@@ -93,6 +96,8 @@ func _settle_eater() -> void:
 		Store.weekly_record(data,5,_day())
 	var top_place := Store.record_top_run(data,eater_view.region_picker.selected,int(eater_view.run.score),_day())
 	var event_gain := WeeklyEvent.record(data,_day(),_event_summary(eater_view.run,eater_view.region_picker.selected))
+	var worn_skin := Cosmetics.worn(data,"mech")
+	var turned_shiny: bool = eater_view.run.won and Cosmetics.record_win(data)
 	if not Store.save_state(data):
 		data = previous
 		eater_view.report(tr("Save failed. No reward granted."),int(data.eater_best),int(data.eater_wins))
@@ -128,6 +133,17 @@ func _settle_eater() -> void:
 		if unlocked_names.size()>3:
 			new_line += " " + tr("+%d more") % (unlocked_names.size()-3)
 		message += "\n" + tr("NEW: %s") % new_line
+	for look in Cosmetics.owned_ids(data):
+		if not looks_before.has(look):
+			message += "\n" + tr("New look: %s") % tr(String(Cosmetics.ITEMS[look].name))
+	if turned_shiny:
+		message += "\n" + tr("SHINY: your skin %s sparkles from now on!") % tr(String(Cosmetics.ITEMS[worn_skin].name))
+		_play_impact("unlock")
+	reward["xp_before"] = xp_before
+	reward["xp_after"] = int(data.hero.xp)
+	if Hero.level(data.hero)>Hero.level({"xp":xp_before}):
+		_play_impact("unlock")
+	_apply_looks()
 	var stage_info: Dictionary = reward.get("stage",{})
 	if int(stage_info.get("opened",0))>0:
 		message += "\n" + tr("Stage %d unlocked!") % int(stage_info.opened)

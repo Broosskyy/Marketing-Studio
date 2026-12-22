@@ -1,6 +1,6 @@
 # Geld verdienen und App-Vorbereitung · Plan
 
-Stand 20.12.2026. Dies ist ein **Plan**, nichts davon ist live. Im Spiel gibt es weiterhin keine Käufe und keine Werbung. Alles, was Geld, Konten oder Netzwerk betrifft, wird erst nach deiner ausdrücklichen Freigabe eingebaut bzw. eingeschaltet.
+Stand 22.12.2026. Dies ist ein **Plan**, nichts davon ist live. Im Spiel gibt es weiterhin keine Käufe und keine Werbung. Alles, was Geld, Konten oder Netzwerk betrifft, wird erst nach deiner ausdrücklichen Freigabe eingebaut bzw. eingeschaltet.
 
 ## 1. Grundsätze (bleiben fest)
 
@@ -22,7 +22,20 @@ Stand 20.12.2026. Dies ist ein **Plan**, nichts davon ist live. Im Spiel gibt es
 
 Nicht empfohlen: Münzpakete, Energie-/Wartesysteme, Abos zum Start, Werbebanner.
 
-**Wichtig für den Pass:** Die Premium-Spur gibt im aktuellen Spielstand feste Münzen und Helden-EP (siehe `MONETIZATION.md`). Das ist eine Stärke. Bevor der Pass verkauft wird, muss die Premium-Spur auf Kosmetik und Komfort umgestellt werden (Konzept, Kapitel „Monetarisierung (fair)").
+**Pass:** Die Premium-Spur enthält seit Paket 91 nur noch Aussehen (alle fünf Stufen ein Look), keine Münzen und keine Helden-EP mehr. Damit ist sie fair verkaufbar.
+
+### Katalog im Spiel (Paket 91, `core/cosmetics.gd`)
+
+34 Looks: Mech-Skins, Explosionen, Laser, Auren. 21 davon gibt es durchs Spielen, 13 sind für später vorgesehen. Im Shop kann man jeden Look anprobieren. Die geplanten sind klar als „Geplant … nicht zu kaufen“ beschriftet und lassen sich in dieser Version auf keinem Weg erhalten.
+
+| Produkt (geplant) | Preisvorschlag | Inhalt |
+|---|---|---|
+| Unterstützer-Paket | 3,99 € | Skin Gründer, Laser Regenbogen, Aura Goldkreis |
+| Skin Neon / Magma / Chrom | je 1,99 € | ein Mech-Skin |
+| Explosion Neon | 1,99 € | eine Explosion |
+| Destroyer Pass Premium | 4,99 € | sechs Looks: Skins und Explosionen Leere und Königlich, Laser Leere, Aura Leere |
+
+Nur gegen erspielte Münzen, Kristalle, Ziele oder Pass-Stufen gibt es alles andere. „Shiny“ wird mit 10 Siegen im jeweiligen Skin erspielt und nie verkauft. Preise und Kennungen stehen gleichlautend in `online/services.py`; ein Test vergleicht beide.
 
 ## 3. Grobe Einnahmen-Schätzung (nur Annahmen!)
 
@@ -33,7 +46,7 @@ Keine Zusagen, nur Größenordnungen für die Planung. Echte Werte zeigt erst di
 | Belohnungsvideo-Erlös (DE, Android) | etwa 5–20 € pro 1000 angesehene Videos |
 | Videos pro aktivem Spieler und Tag | 0,5–2 |
 | Anteil Käufer | 1–3 % der aktiven Spieler |
-| Google-Gebühr | 15 % auf die ersten 1 Mio. $ Umsatz pro Jahr (Stand Planung, vor Start in der Play Console prüfen) |
+| Google-Gebühr (EWR, seit 30.06.2026) | 10 % Service + 5 % Zahlungsabwicklung bis 1 Mio. $ Umsatz pro Jahr. Von 3,99 € bleiben nach 19 % Umsatzsteuer und Gebühr rund 2,85 €. Vor dem Start in der Play Console prüfen. |
 
 Beispiel 1000 täglich aktive Spieler: Videos etwa 75–1200 € pro Monat, Käufe stark schwankend. Unter 1000 aktiven Spielern lohnt sich Werbung kaum. Darum zuerst Spieler gewinnen (Beta, Store-Seite, Bindung), dann einschalten.
 
