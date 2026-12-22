@@ -687,8 +687,9 @@ func _ready() -> void:
 	# Overlapping sounds instead of cutting each other off.
 	audio_player.max_polyphony = 6
 	add_child(audio_player)
-	for kind in SOUND_KEYS:
-		audio_bank[kind] = Audio.make_sound(kind,520.0)
+	# Sounds are synthesised in code. Building all of them here held the loading screen for a
+	# noticeable time on phones; now they are built one per frame after start, or on first use.
+	_warm_sounds()
 	resized.connect(_responsive_layout)
 	_responsive_layout()
 	set_process(false)
@@ -1154,13 +1155,33 @@ func _play_moment(key: String) -> void:
 	_play_event_sound(key)
 	sound_delay = maxf(waiting,sound_delay)
 
+func sound(key: String) -> AudioStreamWAV:
+	if not audio_bank.has(key):
+		audio_bank[key] = Audio.make_sound(key,520.0)
+	return audio_bank[key]
+
+# One sound per frame; the connection ends with the last sound or when the view is freed.
+func _warm_sounds() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree!=null and not tree.process_frame.is_connected(_warm_next_sound):
+		tree.process_frame.connect(_warm_next_sound)
+
+func _warm_next_sound() -> void:
+	for kind in SOUND_KEYS:
+		if not audio_bank.has(kind):
+			sound(kind)
+			return
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree!=null and tree.process_frame.is_connected(_warm_next_sound):
+		tree.process_frame.disconnect(_warm_next_sound)
+
 func _play_event_sound(key: String) -> void:
-	if not sound_on or sound_delay>0.0 or not audio_bank.has(key):
+	if not sound_on or sound_delay>0.0 or not key in SOUND_KEYS:
 		return
 	# One polyphonic player per sound so different sounds never cut each other off.
 	if not sound_players.has(key):
 		var player := AudioStreamPlayer.new()
-		player.stream = audio_bank[key]
+		player.stream = sound(key)
 		player.volume_db = audio_player.volume_db+float(SOUND_VOLUME.get(key,0.0))
 		player.bus = "SFX"
 		player.max_polyphony = 4

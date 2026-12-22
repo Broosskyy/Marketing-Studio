@@ -15,6 +15,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
+	var sounds_at_start: int = game.eater_view.audio_bank.size()
 	await process_frame
 	game.set_process(false)
 	game.sound_enabled = false
@@ -23,6 +24,9 @@ func _run() -> void:
 	game._new_board()
 	game._refresh()
 	check(game.remaining == 20 and game.icons.size() == 32, "initial board and artwork")
+	for warm_frame in range(game.eater_view.SOUND_KEYS.size()+2):
+		await process_frame
+	check(sounds_at_start==0 and game.eater_view.audio_bank.size()==game.eater_view.SOUND_KEYS.size(), "World Eater sounds are built after start, one per frame, not during loading")
 	var art_ok := true
 	for texture in game.icons:
 		if texture == null:
@@ -784,7 +788,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.audio_bank.size()==game.eater_view.SOUND_KEYS.size() and game.eater_view.region_picker.item_count==17, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.SOUND_KEYS.all(func(k): return game.eater_view.sound(k)!=null) and game.eater_view.audio_bank.size()==game.eater_view.SOUND_KEYS.size() and game.eater_view.region_picker.item_count==17, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -843,7 +847,7 @@ func _run() -> void:
 	hz_run.pos = hz_run.vent_centers[0]
 	var hz_near: bool = hz_view._hazard_near()
 	hz_view.run = hz_saved
-	check(hz_hot and not hz_cold and hz_near and hz_view.audio_bank.has("grid") and hz_view.audio_bank.has("victory"), "Laser grids and vents warn with a sound when they switch on nearby; rounds end with fanfare or power-down")
+	check(hz_hot and not hz_cold and hz_near and hz_view.sound("grid")!=null and hz_view.sound("victory")!=null, "Laser grids and vents warn with a sound when they switch on nearby; rounds end with fanfare or power-down")
 	game.eater_view._choose(1)
 	check(game.eater_view.run.adventure and game.eater_view.run.adventure_row==1 and game.eater_view.run.region>=1 and game.eater_view.field.visible and game.eater_view.run.running, "Adventure UI advances into the chosen arena")
 	game.eater_view._leave()
@@ -2210,7 +2214,7 @@ func _run() -> void:
 	var snd_ok := true
 	var snd_seen := {}
 	for snd_key in sv.SOUND_KEYS:
-		var snd: AudioStreamWAV = sv.audio_bank[snd_key]
+		var snd: AudioStreamWAV = sv.sound(snd_key)
 		var snd_peak := 0
 		for snd_i in range(0, snd.data.size(), 64):
 			snd_peak = maxi(snd_peak, absi(snd.data.decode_s16(snd_i)))
@@ -3355,7 +3359,7 @@ func _run() -> void:
 	var frost_event := {"kind":2,"p":Vector2(200,200),"r":78.0,"from":Vector2.ZERO,"fx":"frost_blast"}
 	var offscreen_event := {"kind":1,"p":Vector2(1500,1500),"r":10.0,"from":Vector2(1500,1500),"fx":""}
 	check(combat_view._event_sound_key(frost_event)=="frost" and combat_view._select_event_sound([{"kind":0},frost_event])=="frost","distinct frost sound priority")
-	check(combat_view.audio_bank["frost"].data!=combat_view.audio_bank["pulse"].data,"distinct synthesized combat sounds")
+	check(combat_view.sound("frost").data!=combat_view.sound("pulse").data,"distinct synthesized combat sounds")
 	combat_view._add_combat_visual(offscreen_event)
 	check(combat_view.visuals.is_empty(),"offscreen particles culled")
 	check(combat_view._visual_in_view({"p":Vector2(900,200),"from":Vector2(100,200),"r":10.0}),"cross-screen beam preserved")

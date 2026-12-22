@@ -796,3 +796,15 @@ Beim automatischen Durchspielen gefunden:
   - alle Hauptseiten auf Deutsch durchgesehen.
   - Dabei behoben: „HELD LEVEL“ heißt jetzt „HELDENSTUFE“ wie im Rest des Spiels, der Minispiel-Knopf „CLASSIC“ heißt „KLASSIK“.
   - neue Prüfung im Spieltest (1310 Prüfungen).
+
+
+## Paket 89 · Schnellerer Start (22.12.2026)
+
+- **Gemessen:** Der Aufbau des Spiels (nach dem Laden) dauerte am Desktop rund 1 s. Davon entfielen:
+  - 370 ms auf die 21 World-Eater-Soundeffekte. Sie werden im Code erzeugt und wurden alle vor dem ersten Bild gebaut; der Ladebalken stand so lange auf „Starte …“.
+  - 165 ms auf das Laden von rund 90 Bildern. Das ist nötig und bleibt.
+- **Jetzt:** Die Sounds entstehen nach dem Start, einer pro Bild, während das Menü schon zu sehen ist. Wird ein Sound vorher gebraucht, entsteht er sofort.
+- **Ergebnis:** vom Erzeugen der Szene bis zum ersten Bild 2,0 s → 1,3 s (Desktop). Auf schwachen Handys ist der Gewinn entsprechend größer.
+- **Geprüft:**
+  - neue Prüfung: beim Start ist noch kein Sound gebaut, nach wenigen Bildern sind alle da;
+  - Spieltest 1311 Prüfungen, UI-Soak ohne Probleme.
