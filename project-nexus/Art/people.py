@@ -9,6 +9,7 @@ import human as H
 import body as B
 import skin as S
 import figure as Fg
+import cloth as C
 import wardrobe as W
 from cast import CAST
 
@@ -43,14 +44,19 @@ def near_bones(fit, v, bones):
 
 
 class Build:
-    def __init__(self, name, refine=1, size=2048):
-        self.name = name
+    """One dressed person. detail 1: close up, 0: far version with the same textures."""
+
+    def __init__(self, name, detail=1, size=2048, paint=True, fresh=True):
+        self.name, self.detail = name, detail
         c = CAST[name]
-        nx.reset()
+        if fresh:
+            nx.reset()
         os.makedirs(TEX, exist_ok=True)
-        self.person = p = Fg.Person(c['traits'], c['look'], TEX+name, refine, size)
-        self.o = o = W.Outfit(p.fit, TEX, name, refine)
-        c['wear'](o) if callable(c.get('wear')) else getattr(W, c.get('wear', 'courier'))(o, **c.get('wear_args', {}))
+        S.QUIET = not paint
+        look = dict(c['look'], hair_density=c['look'].get('hair_density', 1.)*(1 if detail else .30))
+        self.person = p = Fg.Person(c['traits'], look, TEX+name, detail, size if paint else 64)
+        self.o = o = W.Outfit(p.fit, TEX, name, detail)
+        getattr(W, c.get('wear', 'courier'))(o, **c.get('wear_args', {}))
         o.done()
         self.parts = p.parts+o.parts
         self.look = c['look']
@@ -86,10 +92,11 @@ class Build:
                 continue
             key = p['mat']
             if key in pm:
-                m = pm[key]
-                m.name = shared.get(key, f'{self.name}_{key}')
+                nm = shared.get(key, f'{self.name}_{key}')
+                m = bpy.data.materials.get(nm) or pm[key]
+                m.name = nm
             else:
-                m = bpy.data.materials.get(key) or Fg.material(key, TEX+key+'_C.jpg', normal=TEX+key+'_N.jpg', rough=.78 if 'boot' not in key and 'glove' not in key else .5, sheen=.25)
+                m = bpy.data.materials.get(key) or Fg.material(key, os.path.join(C.PREVIEW, key+'_C.jpg'), normal=TEX+key+'_N.jpg', rough=.78 if 'boot' not in key and 'glove' not in key else .5, sheen=.25)
             p['ob'] = Fg.mesh(p['name'], p['v'], p['f'], p['uv'], m)
             if p['uv'] is not None:
                 p['ob']['uv'] = 'keep'
@@ -109,8 +116,65 @@ class Build:
         return f
 
 
+def export(name, folder='heroes', size=2048):
+    """Writes heroes/<name>.nxm with two levels of detail and Data/people/<name>.json with its materials."""
+    fine = Build(name, 1, size)
+    m = nx.Model(name)
+    weights, shapes = {}, {}
+    bones = [tuple(b) for b in fine.person.fit.bones]
+    for s in 'rl':
+        e = next(p for p in fine.person.parts if p['name'] == 'eye_'+s)
+        bones.append(('eye_'+s, 'head', tuple(e['pivot'])))
+    names = [b[0] for b in bones]
+    m.bones = bones
+
+    def put(b, lod):
+        groups = {}
+        for p in b.parts:
+            soft = p['name'] in ('head', 'lashes', 'teeth', 'tongue', 'hair', 'body') or p['name'].startswith('eye')
+            groups.setdefault(p['name'] if soft or not p.get('ob') else 'gear' if p['ob'].get('uv') != 'keep' else p['name'], []).append(p)
+        for g, ps in groups.items():
+            if lod and g in ('teeth', 'tongue', 'lashes'):
+                continue
+            w = np.concatenate([p['w'] for p in ps])
+            w = np.pad(w, ((0, 0), (0, len(names)-w.shape[1])))
+            if g.startswith('eye_'):
+                w[:] = 0
+                w[:, names.index(g)] = 1
+            f = [p['ob'] for p in ps]
+            mo = {}
+            if len(ps) == 1 and ps[0]['morphs'] and not lod:
+                p = ps[0]
+                quad = np.array([q.vertices[:] for q in f[0].data.polygons]) if len({len(q.vertices) for q in f[0].data.polygons}) == 1 else None
+                n0 = H.normals(p['v'], quad)
+                for key, d in p['morphs'].items():
+                    mo[key] = (d.astype(np.float32), (H.normals(p['v']+d, quad)-n0).astype(np.float32))
+            keep = f[0].get('uv')
+            ob = f[0] if len(f) == 1 else nx.join(f, g)
+            if keep == 'keep':
+                ob['uv'] = 'keep'
+            node = g+('' if not lod else f'_lod{lod}')
+            ob.name = node
+            m.add(ob, node, lod=lod)
+            weights[node] = top4(w)
+            shapes[node] = mo
+        return m
+    put(fine, 0)
+    put(Build(name, 0, paint=False, fresh=False), 1)
+    S.QUIET = False
+    path = m.export(folder, ao_rays=0 if '-noao' in sys.argv else 24, ao_dist=.30, weights=weights, morphs=shapes, packed=True)
+    d = os.path.join(RES, 'Data', 'people')
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, name+'.json'), 'w') as f:
+        json.dump(dict(materials=fine.materials), f, indent=1)
+    return path
+
+
 if __name__ == '__main__':
     name = sys.argv[1]
+    if '-x' in sys.argv:
+        export(name)
+        sys.exit()
     b = Build(name, 0 if '-q0' in sys.argv else 1, 1024 if '-q0' in sys.argv or '-d' in sys.argv else 2048)
     print({p['name']: len(p['ob'].data.polygons) for p in b.parts})
     b.prepare_view()

@@ -83,7 +83,7 @@ class Outfit:
         p.flat(self.tex+key, colours)
         out = hem(a, f, uv, w, depth)
         self.parts.append(dict(name=name, v=out[0], f=out[1], uv=out[2], w=out[3], mat=key, morphs={}))
-        self.materials.append(dict(name=key, shader='cloth', tex='people/'+key, texRegion=f'people/{key}_R', colorA=list(colours[0]), colorB=list(colours[1]), colorC=list(colours[2]), smoothness=1, bump=1, param=[.30*fuzz*2, .5, .35, 14]))
+        self.materials.append(dict(name=key, shader='cloth', texNormal=f'people/{key}_N', texMask=f'people/{key}_M', texRegion=f'people/{key}_R', colorA=list(colours[0]), colorB=list(colours[1]), colorC=list(colours[2]), smoothness=1, bump=1, param=[.30*fuzz*2, .5, .35, 14]))
         return self.parts[-1]
 
     def gear(self, name, ob, bone=None, surface=None):
@@ -248,7 +248,7 @@ def boots(o, top=.30, sole='rubber', calf=.006, paint=None, colours=None, thick=
     p.flat(o.tex+key, colours)
     out = hem(a, f, uv, w, .014, .005)
     o.parts.append(dict(name='boots', v=out[0], f=out[1], uv=out[2], w=out[3], mat=key, morphs={}))
-    o.materials.append(dict(name=key, shader='cloth', tex='people/'+key, texRegion=f'people/{key}_R', colorA=list(colours[0]), colorB=list(colours[1]), colorC=list(colours[2]), smoothness=1, bump=1, param=[.05, .5, .1, 14]))
+    o.materials.append(dict(name=key, shader='cloth', texNormal=f'people/{key}_N', texMask=f'people/{key}_M', texRegion=f'people/{key}_R', colorA=list(colours[0]), colorB=list(colours[1]), colorC=list(colours[2]), smoothness=1, bump=1, param=[.05, .5, .1, 14]))
     from shapely.geometry import MultiPoint
     for s, q, ww in ((1, vs[1], ws[1]), (-1, vs[2], ws[2])):
         h = MultiPoint(q[q[:, 2] < .05][:, :2]).convex_hull.buffer(.0035).simplify(.0010)
@@ -296,7 +296,7 @@ def gloves(o, fingers=False, colours=((.16, .13, .12), (.55, .42, .25), (.30, .1
     p.flat(o.tex+key, colours)
     out = hem(a, f, uv, w, .004, .0016)
     o.parts.append(dict(name='gloves', v=out[0], f=out[1], uv=out[2], w=out[3], mat=key, morphs={}))
-    o.materials.append(dict(name=key, shader='cloth', tex='people/'+key, texRegion=f'people/{key}_R', colorA=list(colours[0]), colorB=list(colours[1]), colorC=list(colours[2]), smoothness=1, bump=1, param=[.05, .5, .1, 14]))
+    o.materials.append(dict(name=key, shader='cloth', texNormal=f'people/{key}_N', texMask=f'people/{key}_M', texRegion=f'people/{key}_R', colorA=list(colours[0]), colorB=list(colours[1]), colorC=list(colours[2]), smoothness=1, bump=1, param=[.05, .5, .1, 14]))
 
 
 # ---------------------------------------------------------------- the courier outfit

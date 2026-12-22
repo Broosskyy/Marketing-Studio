@@ -317,13 +317,17 @@ def style(head, kind, seed=1):
     return out
 
 
-def build(fit, kind, seed=1):
+def build(fit, kind, seed=1, density=1.):
     """Hair of a head: vertices, faces, uv per corner (or None for a shaved head)."""
     head = Head(fit)
     V, F, U, k = [], [], [], 0
     for i, (P, w) in enumerate(style(head, kind, seed)):
         rng = np.random.default_rng(seed*7+i)
-        v, f, u = cards(P, head, w*rng.uniform(.75, 1.2, len(P)), seed=seed+i)
+        w = w*rng.uniform(.75, 1.2, len(P))
+        if density < 1:                                       # fewer, wider, shorter stepped ribbons for the far version
+            k_ = rng.random(len(P)) < density
+            P, w = P[k_][:, ::2], w[k_]/density**.55
+        v, f, u = cards(P, head, w, seed=seed+i)
         V.append(v)
         F.append(f+k)
         U.append(u)

@@ -307,7 +307,7 @@ class Person:
                     part['morphs'][e] = d
 
     def hair_part(self):
-        r = HR.build(self.fit, self.look.get('style', 'bob'), self.look.get('seed', 1))
+        r = HR.build(self.fit, self.look.get('style', 'bob'), self.look.get('seed', 1), self.look.get('hair_density', 1.))
         if r is None:
             return
         v, f, uv = r

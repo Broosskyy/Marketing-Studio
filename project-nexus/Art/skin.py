@@ -308,7 +308,12 @@ def eye_texture(size=512, iris=(.30, .42, .36), ring=(.10, .10, .10), seed=1):
     return np.clip(col*shade[..., None], 0, 1)
 
 
+QUIET = False          # True while the far version of a figure is built: same textures, nothing to write
+
+
 def save(path, rgb, quality=92, size=None):
+    if QUIET:
+        return
     from PIL import Image
     im = Image.fromarray((np.clip(rgb, 0, 1)*255+.5).astype(np.uint8))
     if size and im.width > size:

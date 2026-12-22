@@ -1,10 +1,14 @@
 """Clothes: cut from the body surface, draped with Blender's cloth solver, finished with hems and painted panels."""
 import numpy as np
+import os
 import bpy
 import human as H
 import skin as S
 from figure import subdivide, mesh
 
+
+PREVIEW = os.environ.get('NEXUS_TMP', '/tmp/nexus-people')          # coloured pictures of the cloth for previews only
+os.makedirs(PREVIEW, exist_ok=True)
 
 def cut(fit, choose, refine=1):
     """Faces of the body for which choose(centres) is true, refined. Returns (vertices, faces, uv, weights, normals)."""
@@ -250,4 +254,4 @@ class Paint:
     def flat(self, path, colours):
         """Coloured picture for previews and distant levels of detail."""
         c = (self.zone@np.array(colours, np.float32))*np.clip(self.shade, 0, 1.6)[:, None]
-        S.save(path+'_C.jpg', self.image(np.clip(c, 0, 1)))
+        S.save(os.path.join(PREVIEW, os.path.basename(path))+'_C.jpg', self.image(np.clip(c, 0, 1)))

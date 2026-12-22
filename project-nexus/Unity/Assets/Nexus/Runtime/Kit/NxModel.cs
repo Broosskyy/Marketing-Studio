@@ -34,8 +34,8 @@ namespace Nexus
         }
         void Release() { if (own != null) foreach (var m in own) if (m) Destroy(m); own = null; }
         void OnDestroy() => Release();
-        public void State(Vector4 s) { if (own != null) foreach (var m in own) m.SetVector(Kit.StateId, s); }
-        public void State(Vector4 s, Color reveal) { if (own != null) foreach (var m in own) { m.SetVector(Kit.StateId, s); m.SetColor(Kit.RevealId, reveal); } }
+        public void State(Vector4 s) { if (own != null) foreach (var m in own) if (m.HasProperty(Kit.StateId)) m.SetVector(Kit.StateId, s); }
+        public void State(Vector4 s, Color reveal) { if (own != null) foreach (var m in own) if (m.HasProperty(Kit.StateId)) { m.SetVector(Kit.StateId, s); m.SetColor(Kit.RevealId, reveal); } }
         public void Show(bool on) { foreach (var p in parts) if (p.renderer) p.renderer.enabled = on; }
         public void Layer(int layer) { foreach (var t in GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer; }
         public Bounds Bounds { get { var b = new Bounds(transform.position, Vector3.zero); bool first = true; foreach (var p in parts) if (p.renderer) { if (first) b = p.renderer.bounds; else b.Encapsulate(p.renderer.bounds); first = false; } return b; } }

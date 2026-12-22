@@ -3095,6 +3095,36 @@
 "alpha": 1,
 "cutout": false,
 "wind": 0
+},
+{
+"name": "lashes",
+"shader": "surface",
+"color": [
+0.05,
+0.035,
+0.03
+],
+"smoothness": 0.35
+},
+{
+"name": "teeth",
+"shader": "surface",
+"color": [
+0.86,
+0.82,
+0.76
+],
+"smoothness": 0.75
+},
+{
+"name": "tongue",
+"shader": "surface",
+"color": [
+0.62,
+0.28,
+0.27
+],
+"smoothness": 0.6
 }
 ]
 }

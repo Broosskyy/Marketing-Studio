@@ -248,8 +248,9 @@ class Model:
         self.nodes.append(dict(name=node, ob=ob, parent=parent, pivot=Vector(pivot), rot=euler(rot).to_quaternion(), lod=lod, collider=collider, ao=ao)); return self
     def socket(self, node, at, parent=None, rot=(0, 0, 0)): return self.add(None, node, parent, at, rot)
     def tris(self, lod=None): return sum(len(_tris(n['ob'])['mat']) for n in self.nodes if n['ob'] and not n['name'].startswith('col_') and (lod is None or n['lod'] in (-1, lod)))
-    def export(self, folder='', ao_rays=32, ao_dist=1.5, weights=None):
-        """Write Resources/Models/<folder>/<name>.nxm. weights: {node: (idx[nv,4], w[nv,4])} with self.bones=[(name,parent,(x,y,z))]."""
+    def export(self, folder='', ao_rays=32, ao_dist=1.5, weights=None, morphs=None, packed=False):
+        """Write Resources/Models/<folder>/<name>.nxm. weights: {node: (idx[nv,4], w[nv,4])} with self.bones=[(name,parent,(x,y,z))].
+        morphs: {node: {name: (dp[nv,3], dn[nv,3])}}, stored sparse. packed: smaller file (NXM2), see _pack."""
         buf = bytearray(); meshes = []; nodes = []; index = {n['name']: i for i, n in enumerate(self.nodes)}
         data = {n['name']: _tris(n['ob']) for n in self.nodes if n['ob']}
         occ = {}
@@ -275,6 +276,8 @@ class Model:
                 cols = [np.round(Pl, 5), np.round(Nl, 3), np.round(uv, 4), C.astype(np.float32)]
                 w = weights and weights.get(n['name'])
                 if w is not None: cols += [w[0][d['V']].astype(np.float32), w[1][d['V']].astype(np.float32)]
+                mo = (morphs or {}).get(n['name'])
+                if mo: cols.append(d['V'][:, None].astype(np.float32))
                 A = np.concatenate(cols, 1).astype(np.float32)
                 order = np.argsort(np.repeat(d['mat'], 3), kind='stable'); A = A[order]
                 U, inv = np.unique(A, axis=0, return_inverse=True); inv = inv.ravel(); first = np.full(len(U), len(inv)); np.minimum.at(first, inv, np.arange(len(inv)))
@@ -286,13 +289,21 @@ class Model:
                 sw = [0, 2, 1]; off = len(buf)
                 buf += U[:, 0:3][:, sw].astype('<f4').tobytes() + U[:, 3:6][:, sw].astype('<f4').tobytes() + U[:, 6:8].astype('<f4').tobytes() + U[:, 8:12].astype(np.uint8).tobytes()
                 if w is not None: buf += U[:, 12:16].astype(np.uint8).tobytes() + U[:, 16:20].astype('<f4').tobytes()
-                buf += I.astype('<u4').tobytes()
-                meshes.append(dict(name=n['name'], verts=len(U), indices=int(I.size), offset=off, skinned=w is not None, subs=subs))
+                buf += I.astype('<u4').tobytes(); shapes = []
+                for key, (dp, dn) in (mo or {}).items():
+                    src = U[:, -1].astype(np.int64); a, b = np.round(dp[src], 5)[:, sw], np.round(dn[src], 3)[:, sw]; hit = np.flatnonzero((np.abs(a).max(1) > 1.5e-5) | (np.abs(b).max(1) > .004))
+                    if len(hit): shapes.append(dict(name=key, count=len(hit), offset=len(buf))); buf += hit.astype('<u4').tobytes()+a[hit].astype('<f4').tobytes()+b[hit].astype('<f4').tobytes()
+                meshes.append(dict(name=n['name'], verts=len(U), indices=int(I.size), offset=off, skinned=w is not None, subs=subs, **({'shapes': shapes} if shapes else {})))
             nodes.append(dict(name=n['name'], parent=index[n['parent']] if n['parent'] else -1, p=_u(t), r=_uq(r), mesh=mi, lod=n['lod'], collider=n['collider']))
         head = dict(version=1, name=self.name, nodes=nodes, meshes=meshes, bones=[dict(name=b[0], parent=[x[0] for x in self.bones].index(b[1]) if b[1] else -1, p=_u(b[2])) for b in self.bones] if self.bones else [])
         h = json.dumps(head, separators=(',', ':')).encode(); path = os.path.join(RES, 'Models', folder); os.makedirs(path, exist_ok=True); path = os.path.join(path, self.name+'.nxm')
-        with open(path, 'wb') as f: f.write(b'NXM1'+struct.pack('<I', len(h))+h+bytes(buf))
+        with open(path, 'wb') as f: f.write(b'NXM2'+struct.pack('<III', len(h), len(buf), 0)+h+_pack(bytes(buf)) if packed else b'NXM1'+struct.pack('<I', len(h))+h+bytes(buf))
         t = sum(m['indices'] for m in meshes)//3; print(f'{self.name}: {len(nodes)} nodes, {t} tris, {os.path.getsize(path)//1024} KiB'); return path
+
+def _pack(b):
+    """Body of an NXM2 file: byte planes of the 4 byte words, raw deflate. Undone in NxmImporter.Plain, Tools/nxm.py and the simulator."""
+    import zlib
+    c = zlib.compressobj(9, zlib.DEFLATED, -15); a = np.frombuffer(b, np.uint8).reshape(-1, 4).T.tobytes(); return c.compress(a)+c.flush()
 
 def hash_name(s):
     h = 2166136261

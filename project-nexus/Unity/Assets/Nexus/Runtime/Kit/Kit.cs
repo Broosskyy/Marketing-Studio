@@ -45,7 +45,7 @@ namespace Nexus
         public static NxModel Spawn(string path, Vector3 pos, Quaternion rot, Transform parent = null) { var m = Spawn(path, parent); m.transform.SetPositionAndRotation(pos, rot); return m; }
 
         // ---- materials
-        static void LoadDefs() { defs = new Dictionary<string, MatDef>(); var t = Resources.Load<TextAsset>("Data/materials"); if (!t) { Lost("Data/materials"); return; } foreach (var m in JsonUtility.FromJson<MatFile>(t.text).materials) defs[m.name] = m; }
+        static void LoadDefs() { defs = new Dictionary<string, MatDef>(); var t = Resources.Load<TextAsset>("Data/materials"); if (!t) { Lost("Data/materials"); return; } foreach (var m in JsonUtility.FromJson<MatFile>(t.text).materials) defs[m.name] = m; foreach (var f in Resources.LoadAll<TextAsset>("Data/people")) foreach (var m in JsonUtility.FromJson<MatFile>(f.text).materials) defs[m.name] = m; }
         public static MatDef Def(string name) { if (defs == null) LoadDefs(); return defs.TryGetValue(name, out var d) ? d : null; }
         public static Material Mat(string name)
         {

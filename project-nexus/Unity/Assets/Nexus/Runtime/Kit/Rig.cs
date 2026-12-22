@@ -45,6 +45,8 @@ namespace Nexus
     {
         public event Action<string> Event;
         public Transform[] T; public float Speed = 1; public Vector2 Aim; public float AimWeight, Lean, LeanForward; public bool Feet; public Vector3 LocalVelocity; public Transform LeftHand; public float LeftHandWeight;
+        /// <summary>Only on V2 people, null on V1 models.</summary>
+        public Fingers Hands; public Face Face; int fingR = -1, thumbR, fingL, thumbL;
         Vector3[] bind; Vector3 rootBind; Pose basePose, from, upper, action, mix, tmpA, tmpB; bool[] mask;
         string cur; RigClip clip; float time, fade = 1, fadeLen = .2f, phase, moveSpeed; bool moving;
         RigClip up; float upTime, upWeight, upTarget, upFade; RigClip act; float actTime, actWeight, actOut, actSpeed = 1; bool actUpper; public Vector3 Kick, kickV; float footL, footR, drop; readonly Vector3[] scarfV = new Vector3[3], scarfX = new Vector3[3];
@@ -54,13 +56,13 @@ namespace Nexus
 
         public static Rig On(NxModel m)
         {
-            var r = m.gameObject.AddComponent<Rig>(); r.Bind(m); return r;
+            var r = m.gameObject.AddComponent<Rig>(); r.Bind(m); r.Hands = Fingers.On(m); r.Face = Face.On(m); return r;
         }
         void Bind(NxModel m)
         {
             var names = AnimBank.Bones; int n = names.Length; T = new Transform[n]; bind = new Vector3[n]; for (int i = 0; i < n; i++) { T[i] = m.Bone(names[i]); if (!T[i]) T[i] = Kit.Child(i == 0 ? transform : T[0], names[i]); bind[i] = T[i].localPosition; } rootBind = bind[0];
             basePose = new Pose(n); from = new Pose(n); upper = new Pose(n); action = new Pose(n); mix = new Pose(n); tmpA = new Pose(n); tmpB = new Pose(n); int B(string s) => AnimBank.Bone(s);
-            hips = B("hips"); spine = B("spine"); chest = B("chest"); neck = B("neck"); headB = B("head"); armR = B("arm_r"); foreR = B("fore_r"); handR = B("hand_r"); armL = B("arm_l"); foreL = B("fore_l"); handL = B("hand_l"); thighR = B("thigh_r"); shinR = B("shin_r"); footRi = B("foot_r"); thighL = B("thigh_l"); shinL = B("shin_l"); footLi = B("foot_l"); scarf = B("scarf1");
+            hips = B("hips"); spine = B("spine"); chest = B("chest"); neck = B("neck"); headB = B("head"); armR = B("arm_r"); foreR = B("fore_r"); handR = B("hand_r"); armL = B("arm_l"); foreL = B("fore_l"); handL = B("hand_l"); thighR = B("thigh_r"); shinR = B("shin_r"); footRi = B("foot_r"); thighL = B("thigh_l"); shinL = B("shin_l"); footLi = B("foot_l"); scarf = B("scarf1"); fingR = B("fing_r"); thumbR = B("thumb_r"); fingL = B("fing_l"); thumbL = B("thumb_l");
             mask = new bool[n]; for (int i = 0; i < n; i++) mask[i] = !(i == hips || names[i].StartsWith("thigh") || names[i].StartsWith("shin") || names[i].StartsWith("foot") || names[i].StartsWith("toe") || names[i].StartsWith("scarf")); Play("idle", 0);
         }
 
@@ -69,13 +71,17 @@ namespace Nexus
         {
             var root = m.transform; root.SetParent(transform, false); root.localPosition = Vector3.zero; root.localRotation = Quaternion.identity; var names = AnimBank.Bones;
             var model = new Vector3[names.Length]; for (int i = 0; i < names.Length; i++) { var b = m.Bone(names[i]); model[i] = b ? root.InverseTransformPoint(b.position) : Vector3.zero; }
-            foreach (var p in m.parts) if (p.renderer is SkinnedMeshRenderer s) { var b = s.bones; for (int i = 0; i < b.Length; i++) { int k = b[i] ? AnimBank.Bone(b[i].name) : 0; b[i] = T[Mathf.Max(0, k)]; } s.bones = b; s.rootBone = T[hips]; }
+            foreach (var p in m.parts) if (p.renderer is SkinnedMeshRenderer s) { var b = s.bones; for (int i = 0; i < b.Length; i++) { int k = b[i] ? AnimBank.Bone(b[i].name) : 0; b[i] = k >= 0 ? T[k] : Own(b[i].name) ?? T[handOf(b[i].name)]; } s.bones = b; s.rootBone = T[hips]; }
             foreach (var t in m.nodes)
             {
                 int k = t.name.IndexOf("__", StringComparison.Ordinal); if (k < 0 || t.parent != root) continue; int bone = AnimBank.Bone(t.name.Substring(0, k)); if (bone < 0) continue; Vector3 p = t.localPosition-model[bone]; var q = t.localRotation; t.SetParent(T[bone], false); t.localPosition = p; t.localRotation = q;
             }
             foreach (var b in m.bones) if (b && b.parent == root) Destroy(b.gameObject); m.bones = T;
         }
+
+        /// <summary>Joint that only V2 people have: fingers, eyes.</summary>
+        Transform Own(string n) { var m = GetComponent<NxModel>(); return m ? m.Bone(n) : null; }
+        int handOf(string n) => n.EndsWith("_l") ? handL : n.EndsWith("_r") ? handR : 0;
 
         // ---- layers
         public void Play(string name, float blend = .18f, float at = 0) { if (cur == name && !moving) return; var c = AnimBank.Get(name); if (c == null) return; from.Set(basePose); cur = name; clip = c; time = at; fade = blend <= 0 ? 1 : 0; fadeLen = Mathf.Max(.01f, blend); moving = false; }
@@ -111,6 +117,7 @@ namespace Nexus
                 float o = actTime; actTime += dt*actSpeed; var c = act; float len = act.Length; actWeight = actTime > len-actOut ? Mathf.Clamp01((len-actTime)/actOut) : Mathf.MoveTowards(actWeight, 1, dt/.07f); AnimBank.Sample(act, actTime, action); AnimBank.Blend(mix, action, Kit.Ease(actWeight), tmpA, actUpper ? mask : null); mix.Set(tmpA); if (actTime >= len) { act = null; actWeight = 0; } Fire(c, o, actTime);
             }
             for (int i = 0; i < T.Length; i++) T[i].localRotation = mix.Q[i];
+            if (Hands != null && fingR >= 0) Hands.Tick(mix.Q[fingR], mix.Q[thumbR], mix.Q[fingL], mix.Q[thumbL]);
             T[hips].localPosition = rootBind+mix.Root; Procedural(dt);
         }
 

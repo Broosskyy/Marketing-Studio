@@ -11,18 +11,19 @@ using UnityEngine.Rendering;
 namespace Nexus.EditorTools
 {
     /// <summary>Imports the models written by Art/nx.py: a prefab with one child per node, LOD group, colliders and material slot names.</summary>
-    [ScriptedImporter(3, "nxm")]
+    [ScriptedImporter(4, "nxm")]
     public class NxmImporter : ScriptedImporter
     {
         [Serializable] class Node { public string name; public int parent; public float[] p, r; public int mesh = -1, lod = -1; public string collider; }
         [Serializable] class Sub { public string mat; public int first, count; }
-        [Serializable] class MeshInfo { public string name; public int verts, indices, offset; public bool skinned; public Sub[] subs; }
+        [Serializable] class Shape { public string name; public int count, offset; }
+        [Serializable] class MeshInfo { public string name; public int verts, indices, offset; public bool skinned; public Sub[] subs; public Shape[] shapes; }
         [Serializable] class Bone { public string name; public int parent; public float[] p; }
         [Serializable] class Head { public int version; public string name; public Node[] nodes; public MeshInfo[] meshes; public Bone[] bones; }
 
         public override void OnImportAsset(AssetImportContext ctx)
         {
-            var file = File.ReadAllBytes(ctx.assetPath); if (file.Length < 8 || Encoding.ASCII.GetString(file, 0, 4) != "NXM1") { ctx.LogImportError("Not an NXM file"); return; }
+            var file = Plain(File.ReadAllBytes(ctx.assetPath)); if (file.Length < 8 || Encoding.ASCII.GetString(file, 0, 4) != "NXM1") { ctx.LogImportError("Not an NXM file"); return; }
             int hl = BitConverter.ToInt32(file, 4), start = 8+hl; var head = JsonUtility.FromJson<Head>(Encoding.UTF8.GetString(file, 8, hl));
             var root = new GameObject(head.name); var model = root.AddComponent<NxModel>();
 
@@ -57,6 +58,13 @@ namespace Nexus.EditorTools
             ctx.AddObjectToAsset("root", root); ctx.SetMainObject(root);
         }
 
+        /// <summary>NXM2 files hold the same body as NXM1, split into byte planes and deflated. Returns the NXM1 form.</summary>
+        public static byte[] Plain(byte[] f)
+        {
+            if (f.Length < 16 || f[3] != (byte)'2') return f; int hl = BitConverter.ToInt32(f, 4), size = BitConverter.ToInt32(f, 8), n = size/4; var r = new byte[8+hl+size]; f[3] = (byte)'1'; Buffer.BlockCopy(f, 0, r, 0, 8); f[3] = (byte)'2'; Buffer.BlockCopy(f, 16, r, 8, hl); var a = new byte[size];
+            using (var s = new System.IO.Compression.DeflateStream(new MemoryStream(f, 16+hl, f.Length-16-hl), System.IO.Compression.CompressionMode.Decompress)) { int at = 0, k; while (at < size && (k = s.Read(a, at, size-at)) > 0) at += k; }
+            for (int i = 0, o = 8+hl; i < n; i++) for (int k = 0; k < 4; k++) r[o++] = a[k*n+i]; return r;
+        }
         static Vector3 V(float[] p) => new Vector3(p[0], p[1], p[2]);
         static void Readable(Mesh m, bool on) { var so = new SerializedObject(m); var p = so.FindProperty("m_IsReadable"); if (p != null) { p.boolValue = on; so.ApplyModifiedPropertiesWithoutUndo(); } }
 
@@ -78,7 +86,11 @@ namespace Nexus.EditorTools
             var idx = new int[info.indices]; Buffer.BlockCopy(file, at, idx, 0, idx.Length*4);
             var m = new Mesh { indexFormat = n > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16, vertices = pos, normals = nrm, uv = tex, colors32 = col, subMeshCount = info.subs.Length }; if (w != null) m.boneWeights = w;
             for (int s = 0; s < info.subs.Length; s++) { var part = new int[info.subs[s].count]; Array.Copy(idx, info.subs[s].first, part, 0, part.Length); m.SetTriangles(part, s, false); }
-            m.RecalculateBounds(); m.RecalculateTangents(); m.Optimize(); return m;
+            m.RecalculateBounds(); m.RecalculateTangents(); if (info.shapes == null || info.shapes.Length == 0) { m.Optimize(); return m; }
+            // Facial expressions. The vertex order has to stay as written, so only the index order is optimised.
+            m.OptimizeIndexBuffers();
+            foreach (var s in info.shapes) { at = start+s.offset; var hit = new int[s.count]; Buffer.BlockCopy(file, at, hit, 0, s.count*4); at += s.count*4; var a = F(s.count*3); var b = F(s.count*3); var dp = new Vector3[n]; var dn = new Vector3[n]; for (int i = 0; i < s.count; i++) { dp[hit[i]] = new Vector3(a[i*3], a[i*3+1], a[i*3+2]); dn[hit[i]] = new Vector3(b[i*3], b[i*3+1], b[i*3+2]); } m.AddBlendShapeFrame(s.name, 100, dp, dn, null); }
+            return m;
         }
     }
 
@@ -89,7 +101,7 @@ namespace Nexus.EditorTools
         {
             var t = (TextureImporter)assetImporter; if (assetPath.Contains("/Nexus/Resources/UI/")) { t.alphaIsTransparency = true; t.mipmapEnabled = true; t.npotScale = TextureImporterNPOTScale.None; t.wrapMode = TextureWrapMode.Clamp; t.maxTextureSize = 2048; t.textureCompression = TextureImporterCompression.CompressedHQ; return; }
             if (!assetPath.Contains("/Nexus/Resources/Textures/")) return; string n = Path.GetFileNameWithoutExtension(assetPath);
-            t.wrapMode = TextureWrapMode.Repeat; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 8; t.mipmapEnabled = true; t.maxTextureSize = 1024;
+            t.wrapMode = TextureWrapMode.Repeat; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 8; t.mipmapEnabled = true; t.maxTextureSize = 1024; bool person = assetPath.Contains("/Textures/people/"); if (person) { if (n.EndsWith("_head_A")) t.maxTextureSize = 2048; t.streamingMipmaps = true; if (n.EndsWith("_R")) t.sRGBTexture = false; if (n == "hair_strands_A") { t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = .38f; } }
             if (n.EndsWith("_N")) t.textureType = TextureImporterType.NormalMap; else if (n.EndsWith("_M")) { t.sRGBTexture = false; t.alphaSource = TextureImporterAlphaSource.FromInput; }
             else if (n.StartsWith("leaf") || n.StartsWith("grass")) { t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = .4f; }
             var a = t.GetPlatformTextureSettings("Android"); a.overridden = true; a.maxTextureSize = 512; a.format = TextureImporterFormat.ASTC_6x6; t.SetPlatformTextureSettings(a);
