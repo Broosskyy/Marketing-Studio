@@ -68,14 +68,15 @@ def soft(fit, steps=160):
     c = fit.head['chest'][2]
     k = S.smooth(c-.10, c-.03, z)*S.smooth(c+.215, c+.15, z)*S.smooth(-.02, .03, y)*S.smooth(.19, .15, x)
     v = relax(fit.v, f, steps, 1-k)
-    for s in (1, -1):                                       # and nothing pointed under a shirt
-        m = np.flatnonzero((x > .03) & (x < .14) & (np.sign(fit.v[:, 0]) == s) & (np.abs(z-c) < .14) & (y > 0) & np.isin(np.arange(len(v)), np.unique(f)))
-        q = fit.v[m[np.argmax(fit.v[m, 1])]]
-        r = S.smooth(.050, .022, np.linalg.norm(fit.v-q, axis=1))
-        v = relax(v, f, 140, 1-r)
-    n = H.normals(fit.v, f)
-    out = np.maximum(((v-fit.v)*n).sum(1), 0)
-    return v, v+n*0*out[:, None]
+    # the finest mesh of the front: cloth would buckle there and stand out as a point
+    e = np.linalg.norm(fit.v[f]-fit.v[np.roll(f, -1, 1)], axis=2)
+    size = np.full(len(v), 1.)
+    np.minimum.at(size, f.ravel(), e.ravel())
+    size[(x < .03) | (x > .17) | (y < .05) | (np.abs(z-c) > .2)] = 1.
+    poles = [int(np.argmin(np.where(fit.v[:, 0]*s > 0, size, 1.))) for s in (1, -1)]
+    for i in poles:
+        v = relax(v, f, 140, 1-S.smooth(.050, .022, np.linalg.norm(fit.v-fit.v[i], axis=1)))
+    return v, v[poles]
 
 
 def body_object(fit, name='_body', inflate=.0, v=None):
@@ -237,7 +238,7 @@ class Paint:
         if kind == 'twill':
             h = np.sin((u+v)*2*np.pi*.5)*.6+np.sin((u-v)*2*np.pi*.25)*.25
         elif kind == 'knit':
-            h = np.abs(np.sin(u*np.pi*.33))*1.6+.4*np.sin(v*2*np.pi*.33+np.abs(np.sin(u*np.pi*.33))*3)
+            h = np.abs(np.sin(u*np.pi*.5))*1.3+.35*np.sin(v*2*np.pi*.45+np.abs(np.sin(u*np.pi*.5))*3)
         elif kind == 'leather':
             h = (S.fbm(self.p, 700, 3, 3)-.5)*5
         else:

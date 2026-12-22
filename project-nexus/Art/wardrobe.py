@@ -47,7 +47,7 @@ class Outfit:
         self.fit, self.tex, self.prefix, self.q = fit, tex, prefix, quality
         self.parts, self.materials = [], []
         self.collider = None
-        self.calm, _ = C.soft(fit)
+        self.calm, self.poles = C.soft(fit)
         self.calm_fit = type('F', (), dict(v=self.calm, w=fit.w, head=fit.head))()
 
     def body(self):
@@ -76,6 +76,10 @@ class Outfit:
             if not np.isfinite(a).all():
                 raise RuntimeError(f'cloth solver failed for {name}')
             a = relax(a, f, 1)
+            for q in self.poles:
+                k = S.smooth(.055, .025, np.linalg.norm(v-q, axis=1))
+                if k.max() > .5:
+                    a = relax(a, f, 220, 1-k)
         a = outside(a, self.calm_fit, least)
         uv = fit_uv(uv)
         p = Paint(v, f, uv, size)          # painted in the bind shape, so that panels stay straight
@@ -608,7 +612,7 @@ def top(o, colours, name='top', length=.0, sleeve=1.86, collar=.034, ease=.012, 
         a = np.where(arm, arm_param(q, hd), 0)
         body = a <= 0
         front = body & (y > hd['chest'][1])
-        p.weave(weave, .00016 if weave != 'knit' else .0004)
+        p.weave(weave, .00016 if weave != 'knit' else .00026)
 
         def ribs(k, t):
             zone = np.array([0, 0, 1.])

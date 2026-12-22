@@ -25,7 +25,7 @@ namespace Nexus
         }
         IEnumerator Boot()
         {
-            Hud.Loading(true); yield return null; World.Create(transform); yield return World.I.Load(); Anomaly.Create(transform); Life.Create(transform); yield return null; Setup(); yield return null; State = Mode.Menu; Hud.Loading(false); Story.Create(transform); Sfx.Song("menu_loop"); Hud.Open("title", null); Look.Refresh(); if (Auto) Walkthrough.Begin(gameObject);
+            Hud.Loading(true); yield return null; World.Create(transform); yield return World.I.Load(); Anomaly.Create(transform); Life.Create(transform); yield return null; Setup(); yield return null; State = Mode.Menu; Hud.Loading(false); Story.Create(transform); Sfx.Song("menu_loop"); if (Direct) { Direct = false; Continue(); } else Hud.Open("title", null); Look.Refresh(); if (Auto) Walkthrough.Begin(gameObject);
         }
         void Setup()
         {
@@ -38,7 +38,9 @@ namespace Nexus
         public static Vector3 Deck() { Vector3 a = World.On("start_roof"); for (float z = 20; z > 2; z -= 2) { Vector3 p = a+Vector3.forward*z; if (Kit.Ground(p, out var h, 1.4f, 3) && Mathf.Abs(h.point.y-a.y) < .6f && !Physics.CheckCapsule(h.point+Vector3.up*.6f, h.point+Vector3.up*1.6f, .5f, L.Sight, QueryTriggerInteraction.Ignore) && !Physics.Linecast(h.point+Vector3.up*1.2f, a+Vector3.up*1.2f, L.Sight, QueryTriggerInteraction.Ignore)) return h.point; } return a; }
 
         // ---- flow
-        public static void NewGame() { File_(SavePath, true); real = new Profile(); Combine(); Hero.Refit(); Hero.Change(Form.Civilian, true); Hero.Teleport(Deck(), 180); State = Mode.Play; Story.I.Opening(); }
+        /// <summary>Skip the title once after the scene was loaded again.</summary>
+        public static bool Direct;
+        public static void NewGame() { var old = real.Data; File_(SavePath, true); real = new Profile(); real.Data.custom = old.custom; real.Data.person = old.person; Combine(); Hero.Refit(); Hero.Change(Form.Civilian, true); Hero.Teleport(Deck(), 180); State = Mode.Play; Story.I.Opening(); }
         public static void Continue() { State = Mode.Play; if (Profile.Flag("opening_done")) { Vector3 p = World.On("plaza_center")+new Vector3(0, 0, 30); Hero.Teleport(p, 180); Hero.Change(Form.Suit, true); Music(); Story.I.Free(); } else { Hero.Teleport(Deck(), 180); Story.I.Opening(); } }
         static void Combine() { real.LevelUp += l => { Hud.Banner("LEVEL "+l, "+1 skill point  ·  +100 credits"); Sfx.Ui("ui_levelup"); }; Hero.Watch(); }
         public static bool HasSave => File.Exists(SavePath); static void File_(string p, bool drop) { try { if (drop && File.Exists(p)) { File.Copy(p, p+".old", true); File.Delete(p); } } catch (Exception e) { Debug.LogWarning("Nexus: "+e.Message); } }

@@ -22,6 +22,9 @@ namespace Nexus
         public List<Num> records = new List<Num>();
         public List<Num> supply = new List<Num>();
         public string voxels = "";
+        /// <summary>The character made in the editor. Used in place of Juno when custom is set.</summary>
+        public bool custom;
+        public PersonLook person = new PersonLook();
         public float playtime;
         public double saved;
     }
@@ -54,7 +57,7 @@ namespace Nexus
         static SaveData Migrate(SaveData d)
         {
             d.items = d.items ?? new List<Stack>(); d.equipped = d.equipped ?? new List<Pair>(); d.skills = d.skills ?? new List<string>(); d.flags = d.flags ?? new List<string>();
-            d.records = d.records ?? new List<Num>(); d.supply = d.supply ?? new List<Num>(); d.voxels = d.voxels ?? "";
+            d.records = d.records ?? new List<Num>(); d.supply = d.supply ?? new List<Num>(); d.voxels = d.voxels ?? ""; d.person = (d.person ?? new PersonLook()).Clean();
             d.items.RemoveAll(s => s == null || s.n <= 0 || Catalog.Get(s.id) == null); d.credits = Math.Max(0, d.credits); d.xp = Math.Max(0, d.xp); d.version = SaveData.Current; return d;
         }
 

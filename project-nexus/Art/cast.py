@@ -51,6 +51,8 @@ for k in 'abc':
     CAST['trooper_'+k]['wear_args'] = dict(kind=k)
     CAST['trooper_'+k]['masked'] = True
 CAST['cindermail']['masked'] = True
+for k in ('trooper_a', 'trooper_b', 'trooper_c', 'cindermail'):                # a balaclava, not skin, under the helmet
+    CAST[k]['look'] = dict(CAST[k]['look'], skin=(.075, .072, .078), lips=(.075, .072, .078), blush=0, beard=0)
 for k in ('citizen_b', 'citizen_c', 'citizen_h', 'citizen_d'):
     CAST[k]['look']['neckline'] = .10
 

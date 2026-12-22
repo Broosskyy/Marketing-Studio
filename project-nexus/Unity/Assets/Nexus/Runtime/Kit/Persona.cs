@@ -34,6 +34,12 @@ namespace Nexus
             }
             Sliders(m, look);
         }
+        /// <summary>Other cloth colours for a repeated passer-by, always the same for the same number.</summary>
+        public static void Recolour(NxModel m, int seed)
+        {
+            var r = new System.Random(seed*7919); m.Own(); var a = Rgb(PersonLook.Cloths[r.Next(PersonLook.Cloths.Length)]); var b = Rgb(PersonLook.Cloths[r.Next(PersonLook.Cloths.Length)]);
+            foreach (var mat in m.Mine) if (mat && mat.HasProperty("_ColorA") && Main(mat.name)) { mat.SetColor("_ColorA", a); mat.SetColor("_ColorB", b); }
+        }
         static bool Main(string n) => n.Contains("_top") || n.Contains("_coat") || n.Contains("_skirt") || n.Contains("_jacket");
 
         public static void Sliders(NxModel m, PersonLook look)

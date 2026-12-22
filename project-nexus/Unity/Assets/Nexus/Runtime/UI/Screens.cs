@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace Nexus
 {
     /// <summary>All full-screen menus. Each screen is rebuilt when it opens, so it always shows the current state.</summary>
-    public sealed class Screens : MonoBehaviour
+    public sealed partial class Screens : MonoBehaviour
     {
         public bool Open => root.gameObject.activeSelf; public string Current => Open ? now : null; RectTransform root; string now, arg, from; Slot tab = Slot.Weapon; string picked; bool selling, stage; int skillPane; string page = "Game"; int roomTab; bool uiHidden; float held; Transform bodyKeep; readonly List<Action> live = new List<Action>(); float scroll;
         static Color Dim => Settings.Contrast ? new Color(.02f, .03f, .045f, .97f) : new Color(.03f, .045f, .065f, .88f);
@@ -18,7 +18,7 @@ namespace Nexus
         // ---- flow
         public void Show(string screen, string a)
         {
-            if (screen == "title" && !Open) from = null; bool first = now == null; now = screen; arg = a; if (screen == "settings" && from == null) from = "title"; root.gameObject.SetActive(true); held = 0; scroll = 0; if (screen == "pause" || screen == "settings" || screen == "map" || screen == "shop" || screen == "craft") Pause(true); if (screen == "inventory") Portrait(true); if (first && screen != "title" && screen != "showroom") Sfx.Ui("ui_open", .6f); Draw();
+            if (screen == "title" && !Open) from = null; bool first = now == null; now = screen; arg = a; if (screen == "settings" && from == null) from = "title"; root.gameObject.SetActive(true); held = 0; scroll = 0; if (screen == "pause" || screen == "settings" || screen == "map" || screen == "shop" || screen == "craft") Pause(true); if (screen == "inventory") Portrait(true); if (first && screen != "title" && screen != "showroom" && screen != "person") Sfx.Ui("ui_open", .6f); Draw();
         }
         void Pause(bool on) { if (Game.State != Mode.Play) return; Game.Paused = on; Controls.Locked = on || Cam.Directing; }
         /// <summary>The inventory shows the hero live. During a fight the game pauses instead.</summary>
@@ -27,12 +27,12 @@ namespace Nexus
             var h = Game.Hero; if (on) { bool calm = !h.Riding && !h.Dead && h.Grounded && !Mawgrid.Now && !Foe.All.Any(f => f && f.Awake); if (!calm) { Pause(true); return; } stage = true; Controls.Locked = true; h.Guns.Holster(); Cam.Orbit = true; Cam.OrbitYaw = h.transform.eulerAngles.y+158; Cam.OrbitPitch = 5; Cam.OrbitDist = 5.6f; Look.Portrait(5.6f); } else if (stage) { stage = false; Cam.Orbit = false; Controls.Locked = false; Look.Portrait(0); Cam.Snap(); }
         }
         public void Hide() { if (!Open) return; Portrait(false); Pause(false); root.gameObject.SetActive(false); now = null; from = null; live.Clear(); if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null); Sfx.Ui("ui_back", .5f); }
-        public void Back() { if (now == "settings") { Settings.Save(); string f = from; from = null; if (f != null) { Show(f, null); return; } } if (now == "title" || now == "showroom") return; Hide(); }
+        public void Back() { if (now == "settings") { Settings.Save(); string f = from; from = null; if (f != null) { Show(f, null); return; } } if (now == "title" || now == "showroom" || now == "person") return; Hide(); }
         void Update()
         {
             if (!Open) return; for (int i = 0; i < live.Count; i++) live[i](); if (stage && Game.Hero) { Cam.OrbitAt = Game.Hero.Center+Cam.View.transform.right*1.35f; Look.Portrait(Cam.OrbitDist); } if (now == "title" && Controls.Raw("pause") && page == "") { } if (now == "settings" && Controls.Raw("pause") && Game.State != Mode.Play) Back(); if (now == "inventory" && held > .2f && Controls.Raw("inventory") || now == "map" && held > .2f && Controls.Raw("map")) Hide(); held += Time.unscaledDeltaTime;
         }
-        void Draw() { Ui.Wipe(root); live.Clear(); switch (now) { case "title": Title(); break; case "pause": PauseMenu(); break; case "settings": SettingsMenu(); break; case "inventory": Inventory(); break; case "shop": Shop(); break; case "craft": Craft(); break; case "map": Map(); break; case "showroom": Room(); break; } }
+        void Draw() { Ui.Wipe(root); live.Clear(); switch (now) { case "title": Title(); break; case "pause": PauseMenu(); break; case "settings": SettingsMenu(); break; case "inventory": Inventory(); break; case "shop": Shop(); break; case "craft": Craft(); break; case "map": Map(); break; case "showroom": Room(); break; case "person": Person(); break; } }
         RectTransform Head(string title, bool cover = true)
         {
             if (cover) Ui.Flat(root, Dim, true).Fill(); Ui.Text(root, title, 58, Ui.Cream, TextAnchor.UpperLeft, true, true).At(0, 1, 90, -54, 900, 70); var c = Ui.Text(root, "", 36, Ui.Cream, TextAnchor.UpperRight, true, true).At(1, 1, -190, -66, 300, 44); Ui.Glyph(c.transform, "coin", Ui.Amber).At(1, .5f, 38, 0, 30, 30, .5f, .5f); live.Add(() => c.text = Game.Profile.Credits.ToString("N0")); var b = Ui.Button(root, "", Back, "arrow").R.At(1, 1, -70, -54, 64, 64); b.GetComponentsInChildren<Image>().First(i => i.name == "img" && i.sprite == Ui.Icon("arrow")).At(.5f, .5f, 0, 0, 30, 30).transform.localRotation = Quaternion.Euler(0, 0, 90); return Ui.Box(root, "body").Fill(90, 150, 70, 60);
@@ -42,7 +42,7 @@ namespace Nexus
         void Title()
         {
             var shade = Ui.Img(root, Ui.Soft, new Color(.02f, .035f, .055f, .92f)); shade.At(0, .5f, -900, 0, 2100, 2200, 0, .5f); Ui.Text(root, "PROJECT NEXUS", 124, Ui.Cream, TextAnchor.LowerLeft, true, true).At(0, .5f, 118, 190, 1300, 140, 0, 0); Ui.Text(root, "Ascension", 56, Ui.Amber, TextAnchor.UpperLeft, true).At(0, .5f, 126, 196, 900, 70, 0, 1); var col = Ui.Box(root).At(0, .5f, 122, 90, 440, 520, 0, 1); float y = 0; GameObject first = null; void B(string t, string icon, Action a) { var b = Ui.Button(col, t, a, icon, 30); b.R.At(0, 1, 0, -y, 440, 66); first = first ? first : b.R.gameObject; y += 78; }
-            if (Game.HasSave) B("Continue", "arrow", () => { Hide(); Game.Continue(); }); B(Game.HasSave ? "New game" : "Start", "wing", () => { if (Game.HasSave) Confirm("Start over?", "Your current save is replaced. One backup copy stays on disk.", "Start over", Begin); else Begin(); }); B("Atelier showroom", "eye", () => { Hide(); Game.State = Mode.Play; Look.Weather = Sky.Clear; if (!Game.Profile.Flag("opening_done")) Story.I.Free(); else Game.Continue(); Showroom.I.Enter(); }); B("Settings", "gear", () => { from = "title"; Show("settings", null); }); if (!Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer) B("Quit", "dash", () => { Game.Save(); Application.Quit(); }); Ui.Text(root, "Prototype "+Application.version+", single player", 22, Ui.Muted, TextAnchor.LowerLeft).At(0, 0, 122, 44, 800, 30); Ui.Select(first);
+            if (Game.HasSave) B("Continue", "arrow", () => { Hide(); Game.Continue(); }); B(Game.HasSave ? "New game" : "Start", "wing", () => { if (Game.HasSave) Confirm("Start over?", "Your current save is replaced. One backup copy stays on disk.", "Start over", Begin); else Begin(); }); B("Atelier showroom", "eye", () => { Hide(); Game.State = Mode.Play; Look.Weather = Sky.Clear; if (!Game.Profile.Flag("opening_done")) Story.I.Free(); else Game.Continue(); Showroom.I.Enter(); }); B("Character editor", "armor", () => { Hide(); Game.State = Mode.Play; Look.Weather = Sky.Clear; Showroom.I.Tailor(); }); B("Settings", "gear", () => { from = "title"; Show("settings", null); }); if (!Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer) B("Quit", "dash", () => { Game.Save(); Application.Quit(); }); Ui.Text(root, "Prototype "+Application.version+", single player", 22, Ui.Muted, TextAnchor.LowerLeft).At(0, 0, 122, 44, 800, 30); Ui.Select(first);
         }
         void Begin() { Hide(); Hud.Fade(Game.NewGame); }
         void Confirm(string t, string text, string yes, Action act)

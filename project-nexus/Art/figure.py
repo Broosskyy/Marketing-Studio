@@ -200,7 +200,10 @@ class Person:
         S.save(self.tex+'_body_N.jpg', S.normal_map(can, h), 92, 512)
         S.save(self.tex+'_body_M.png', np.concatenate([can.image(np.stack([np.zeros(len(r)), np.ones(len(r)), 1-th], -1)), can.image(1-r)[..., None]], -1), size=256)
         used, inv = np.unique(H.F[k], return_inverse=True)
-        self.add('body', fit.v[used], inv.reshape(-1, 4), uv, fit.w[used], 'body')
+        pos = fit.v[used].copy()                                       # skin under the collar steps back behind the cloth
+        nrm = H.normals(fit.v, H.F[H.faces('body')])[used]
+        pos -= nrm*(.030*S.smooth(fit.head['neck'][2]-.035, fit.head['neck'][2]-low-.01, pos[:, 2])*(np.abs(pos[:, 0]) < .2))[:, None]
+        self.add('body', pos, inv.reshape(-1, 4), uv, fit.w[used], 'body')
 
     def eyes(self):
         """Eyeballs with a cornea bulge, one texture for both, looking along +Y."""

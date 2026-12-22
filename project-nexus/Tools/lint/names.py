@@ -14,6 +14,7 @@ for n, f in uses(r'"((?:%s)/[a-z0-9_]+)"' % allm):
     if n not in mod and not n.endswith('_'): report('model', n, f)
 nodes = set(); mats = set(json.load(open(R+'/Data/materials.json')).keys()); mj = json.load(open(R+'/Data/materials.json'));
 if isinstance(mj, dict) and len(mj) < 4: mats = {m['name'] for m in next(v for v in mj.values() if isinstance(v, list))}
+for q in glob.glob(R+'/Data/people/*.json'): mats |= {m['name'] for m in json.load(open(q))['materials']}
 used = set()
 for m in mod:
     h, _, _ = nxm.load(f'{R}/Models/{m}.nxm'); nodes |= {n['name'] for n in h['nodes']}; used |= {(s['mat'], m) for k in h['meshes'] for s in k['subs'] if not k['name'].startswith('col_')}

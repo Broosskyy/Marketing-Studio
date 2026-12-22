@@ -3128,14 +3128,10 @@
 },
 {
 "name": "synd_plate",
-"color": [
-0.36,
-0.345,
-0.355
-],
+"color": [0.50, 0.29, 0.19],
 "tex": "paint",
 "tile": 0.8,
-"metallic": 0.6,
+"metallic": 0.25,
 "smoothness": 0.5,
 "bump": 1,
 "coat": 0,

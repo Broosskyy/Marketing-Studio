@@ -176,6 +176,11 @@ class Out:
 def export(name, folder='heroes', size=2048):
     """Writes heroes/<name>.nxm with two levels of detail and Data/people/<name>.json with its materials."""
     fine = Build(name, 1, 1024 if name.startswith(('citizen', 'trooper', 'cinder')) else size)
+    if '-p' in sys.argv and os.fork() == 0:                    # pictures in a copy of the process, the model is only built once
+        try:
+            views(fine)
+        finally:
+            os._exit(0)
     out = Out(name, fine.person)
     hide = CAST[name].get('masked') and ('hair', 'lashes', 'teeth', 'tongue', 'eye_r', 'eye_l')
     pick = lambda b: [p for p in b.parts if not (hide and p['name'] in hide)]
@@ -255,13 +260,7 @@ def export_base(name, folder='heroes'):
     return out.write(folder, list(mats.values()))
 
 
-if __name__ == '__main__':
-    name = sys.argv[1]
-    if '-x' in sys.argv:
-        export_base(name) if name in BASES else export(name)
-        sys.exit()
-    b = Build(name, 0 if '-q0' in sys.argv else 1, 1024 if '-q0' in sys.argv or '-d' in sys.argv else 2048)
-    print({p['name']: len(p['ob'].data.polygons) for p in b.parts})
+def views(b):
     b.prepare_view()
     if '-p' in sys.argv:
         for y in sys.argv[sys.argv.index('-p')+1].split(','):
@@ -270,3 +269,13 @@ if __name__ == '__main__':
         e = b.person.fit.v[H.JOINTS_ALL['joint-r-eye']].mean(0)
         for y in sys.argv[sys.argv.index('-f')+1].split(','):
             b.show('face'+y, (0, .03, e[2]-.06), 1.25, float(y), size=(600, 720), samples=16)
+
+
+if __name__ == '__main__':
+    name = sys.argv[1]
+    if '-x' in sys.argv:
+        export_base(name) if name in BASES else export(name)
+        sys.exit()
+    b = Build(name, 0 if '-q0' in sys.argv else 1, 1024 if '-q0' in sys.argv or '-d' in sys.argv else 2048)
+    print({p['name']: len(p['ob'].data.polygons) for p in b.parts})
+    views(b)

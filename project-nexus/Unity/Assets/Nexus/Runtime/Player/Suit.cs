@@ -19,7 +19,7 @@ namespace Nexus
 
         public static Suit Create(Transform hero)
         {
-            var civ = Kit.Spawn("heroes/juno", hero); var s = civ.gameObject.AddComponent<Suit>(); s.civ = civ; civ.Own(); s.Rig = Rig.On(civ); civ.Layer(L.Hero);
+            var save = Game.Profile.Data; bool own = save.custom && Kit.Has("heroes/"+PersonLook.Body(save.person.body).Id); var civ = own ? Persona.Spawn(save.person, hero) : Kit.Spawn("heroes/juno", hero); var s = civ.gameObject.AddComponent<Suit>(); s.civ = civ; civ.Own(); s.Rig = Rig.On(civ); civ.Layer(L.Hero);
             s.glow = Kit.Child(s.Rig.Chest, "glow", new Vector3(0, .1f, .35f)).gameObject.AddComponent<Light>(); s.glow.type = LightType.Point; s.glow.range = 4; s.glow.intensity = 0; s.glow.shadows = LightShadows.None; s.thruster = Sfx.Loop("thruster_loop", s.Rig.Chest, 6); s.hum = Sfx.Loop("ascend_loop", s.Rig.Chest, 6); return s;
         }
 
