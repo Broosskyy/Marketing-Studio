@@ -9,7 +9,7 @@ Stand 22.12.2026. Beide Ausgaben sind **dieselbe App**: gleicher Paketname, glei
 | Server | nicht nötig | nötig (Hosting, Kosten vorher freigeben) |
 | Konto nötig | nein | nein, das Spiel läuft auch ohne Anmeldung |
 | Käufe | keine | Oberfläche und Serverprüfung sind fertig, echte Käufe noch nicht (siehe unten) |
-| Datenschutz | `docs/store/DATENSCHUTZ.md` | eigene Fassung mit Konto, Server und Käufen nötig |
+| Datenschutz | `docs/store/DATENSCHUTZ.md` | Entwurf: `docs/store/DATENSCHUTZ_ONLINE.md` |
 
 ## So wird gebaut
 
@@ -46,7 +46,7 @@ Eine Webfassung wird immer ganz oder gar nicht gespeichert. Dateien zweier Fassu
 1. **Offline-Ausgabe, geschlossener Test (24./25.12.):** braucht Play-Konto, Upload-Schlüssel, Kontakt-E-Mail, Adresse für die Datenschutzerklärung und 12 Tester für 14 Tage.
 2. **Offline-Ausgabe öffentlich** nach dem Test.
 3. **Server aufsetzen** (nach deiner Freigabe der Kosten): Hosting, Domain, Sicherungen, erster Admin mit Zwei-Faktor-Anmeldung. Die Startliste im Dashboard zeigt, was noch fehlt.
-4. **Rechtliches für online:** Datenschutzerklärung, Impressum, Nutzungsbedingungen, Formular „Datensicherheit“ bei Google.
+4. **Rechtliches für online:** Datenschutzerklärung (Entwurf: `docs/store/DATENSCHUTZ_ONLINE.md`), Impressum, Nutzungsbedingungen, Formular „Datensicherheit“ bei Google.
 5. **Online-Ausgabe** erst in der Testspur, dann als Update für alle.
 6. **Echte Käufe** zuletzt: Google-Billing-Baustein in die App, Produkte in der Play Console, Dienstkonto für die Serverprüfung.
 
