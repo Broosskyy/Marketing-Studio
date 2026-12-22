@@ -1,0 +1,212 @@
+{
+ "rows": [
+  {
+   "en": "Talk",
+   "de": "Reden"
+  },
+  {
+   "en": "Lift: go up",
+   "de": "Aufzug: nach oben"
+  },
+  {
+   "en": "Lift: go down",
+   "de": "Aufzug: nach unten"
+  },
+  {
+   "en": "Call the lift",
+   "de": "Aufzug rufen"
+  },
+  {
+   "en": "Metro: go down",
+   "de": "Metro: hinuntergehen"
+  },
+  {
+   "en": "Metro: {0}",
+   "de": "Metro: {0}"
+  },
+  {
+   "en": "Stairs up to {0}",
+   "de": "Treppe hinauf: {0}"
+  },
+  {
+   "en": "Train to {0}",
+   "de": "Zug nach: {0}"
+  },
+  {
+   "en": "Station Square",
+   "de": "Bahnhofsplatz"
+  },
+  {
+   "en": "Concord Plaza",
+   "de": "Concord-Platz"
+  },
+  {
+   "en": "Observatory Quarter",
+   "de": "Sternwartenviertel"
+  },
+  {
+   "en": "Undercroft",
+   "de": "Unterstadt"
+  },
+  {
+   "en": "Metro, Lower Hall",
+   "de": "Metro, untere Halle"
+  },
+  {
+   "en": "Parcel Garage",
+   "de": "Paketgarage"
+  },
+  {
+   "en": "Lamplight Arcade",
+   "de": "Lampenlicht-Spielhalle"
+  },
+  {
+   "en": "Harbour Market",
+   "de": "Hafenmarkt"
+  },
+  {
+   "en": "Cinder Camp",
+   "de": "Cinder-Lager"
+  },
+  {
+   "en": "Fold Ring",
+   "de": "Faltenring"
+  },
+  {
+   "en": "Hollow Falls",
+   "de": "Hohle Fälle"
+  },
+  {
+   "en": "The Spindle, Launch Deck",
+   "de": "Die Spindel, Startdeck"
+  },
+  {
+   "en": "Lantern Canal",
+   "de": "Laternenkanal"
+  },
+  {
+   "en": "Meridian Avenue",
+   "de": "Meridian-Allee"
+  },
+  {
+   "en": "Old Harbour",
+   "de": "Alter Hafen"
+  },
+  {
+   "en": "Saltgate Customs",
+   "de": "Zollhof Saltgate"
+  },
+  {
+   "en": "Lanternhill Old Town",
+   "de": "Altstadt Laternenberg"
+  },
+  {
+   "en": "Station Quarter",
+   "de": "Bahnhofsviertel"
+  },
+  {
+   "en": "Saltgate",
+   "de": "Saltgate"
+  },
+  {
+   "en": "The Works",
+   "de": "Die Werke"
+  },
+  {
+   "en": "Sunder Gorge",
+   "de": "Sunderschlucht"
+  },
+  {
+   "en": "Tamarind Heights",
+   "de": "Tamarindenhöhen"
+  },
+  {
+   "en": "Atelier",
+   "de": "Atelier"
+  },
+  {
+   "en": "The Terraces",
+   "de": "Die Terrassen"
+  },
+  {
+   "en": "Meridian",
+   "de": "Meridian"
+  },
+  {
+   "en": "Outskirts",
+   "de": "Umland"
+  },
+  {
+   "en": "You're the courier! My cousin still has the parcel you dropped from 200 metres.",
+   "de": "Du bist die Kurierin! Meine Cousine hat noch das Paket, das du aus 200 Metern abgeworfen hast."
+  },
+  {
+   "en": "My grandmother remembers the first Fold. She still keeps a square loaf of bread from it.",
+   "de": "Meine Großmutter erinnert sich an die erste Falte. Sie hat noch ein quadratisches Brot von damals."
+  },
+  {
+   "en": "They say the arcade cabinets were built from what fell out of the sky.",
+   "de": "Es heißt, die Spielautomaten wurden aus dem gebaut, was vom Himmel fiel."
+  },
+  {
+   "en": "If you go up to Tamarind Heights, stay off the Syndicate's ridge.",
+   "de": "Wenn du auf die Tamarindenhöhen gehst, halt dich vom Grat des Syndikats fern."
+  },
+  {
+   "en": "The tram is late. The tram has been late since the Fold.",
+   "de": "Die Bahn hat Verspätung. Sie hat Verspätung seit der Falte."
+  },
+  {
+   "en": "Nice suit. Is that brass real?",
+   "de": "Schöner Anzug. Ist das echtes Messing?"
+  },
+  {
+   "en": "Someone put portals in the plaza and nobody asked the district council.",
+   "de": "Jemand hat Portale auf den Platz gestellt, und niemand hat den Bezirksrat gefragt."
+  },
+  {
+   "en": "I sell fish. The fish are normal. That is my entire slogan.",
+   "de": "Ich verkaufe Fisch. Der Fisch ist normal. Das ist mein ganzer Werbespruch."
+  },
+  {
+   "en": "The old town has nine cats and one of them is a landlord.",
+   "de": "Die Altstadt hat neun Katzen, und eine davon ist Vermieterin."
+  },
+  {
+   "en": "Take the metro. It is the only thing here that has never fallen from the sky.",
+   "de": "Nimm die Metro. Sie ist das Einzige hier, das nie vom Himmel gefallen ist."
+  },
+  {
+   "en": "At night you can see light behind the gorge. Nobody lives there.",
+   "de": "Nachts sieht man Licht hinter der Schlucht. Dort wohnt niemand."
+  },
+  {
+   "en": "The foundry still runs one crucible. For the bells, they say. Nobody has heard a bell.",
+   "de": "Die Gießerei betreibt noch einen Tiegel. Für die Glocken, heißt es. Niemand hat je eine Glocke gehört."
+  },
+  {
+   "en": "The customs house has more guards than parcels these days.",
+   "de": "Das Zollhaus hat zurzeit mehr Wachen als Pakete."
+  },
+  {
+   "en": "There is a flat for rent on Garden Row. Good windows, loud pigeons.",
+   "de": "In der Gartenzeile ist eine Wohnung frei. Gute Fenster, laute Tauben."
+  },
+  {
+   "en": "Fresh this morning. Ask me again in the evening and I will say the same.",
+   "de": "Heute früh frisch. Frag mich am Abend noch mal, dann sage ich dasselbe."
+  },
+  {
+   "en": "Pears, lamp oil, string. Everything a person needs.",
+   "de": "Birnen, Lampenöl, Schnur. Alles, was der Mensch braucht."
+  },
+  {
+   "en": "You look like someone who flies past shops. Stop once in a while.",
+   "de": "Du siehst aus wie jemand, der an Läden vorbeifliegt. Bleib ab und zu stehen."
+  },
+  {
+   "en": "Two for the price of two. I am not a charity.",
+   "de": "Zwei zum Preis von zwei. Ich bin kein Wohltätigkeitsverein."
+  }
+ ]
+}

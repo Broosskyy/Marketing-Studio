@@ -212,8 +212,10 @@ def yard(inst):
             at('crate', cx+1.3*math.cos(b), cy-1.3*math.sin(b), a+12)
         if m == 'barrel_stack':
             at('barrel', cx-1.5*math.cos(b), cy+1.5*math.sin(b), 0)
-    for m, x, y, a in (('container_red', -196, -334, 90), ('container_teal', -193.2, -334.4, 90), ('container_ochre', -196, -342, 88), ('container_teal', -106.5, -336, 90), ('container_red', -106.5, -344, 91), ('container_ochre', -109.4, -337, 90), ('container_red', -136, -330, 0), ('container_teal', -164, -331, 4), ('container_ochre', -118, -352, 20), ('container_red', -180, -351, 340), ('crane_small', -122, -336, 140), ('pallet_goods', -140, -338, 10), ('pallet_goods', -160, -338.6, 80), ('pallet_goods', -161.6, -339, 20), ('barrel_stack', -142, -346, 40), ('crate', -156, -346, 20), ('crate', -157, -345, 50), ('pallet_goods', -176, -332, 30), ('pallet_goods', -124.4, -358, 0), ('barrel_stack', -194, -354, 90), ('cart', -146, -324, 60), ('lamp_blade', -170, -326, 0), ('lamp_blade', -130, -326, 0), ('lamp_blade', -176, -356, 0), ('lamp_blade', -124, -350, 0)):
+    for m, x, y, a in (('container_red', -196, -334, 90), ('container_teal', -193.2, -334.4, 90), ('container_ochre', -196, -342, 88), ('container_teal', -106.5, -336, 90), ('container_red', -106.5, -344, 91), ('container_ochre', -109.4, -337, 90), ('container_red', -136, -330, 0), ('container_teal', -164, -331, 4), ('container_ochre', -118, -352, 20), ('container_red', -180, -351, 340), ('crane_small', -122, -336, 140), ('pallet_goods', -140, -338, 10), ('pallet_goods', -160, -338.6, 80), ('pallet_goods', -161.6, -339, 20), ('barrel_stack', -142, -346, 40), ('crate', -156, -346, 20), ('crate', -157, -345, 50), ('pallet_goods', -176, -332, 30), ('pallet_goods', -124.4, -358, 0), ('barrel_stack', -194, -354, 90), ('cart', -146, -324, 60), ('container_red', -190, -372, 0), ('container_teal', -190, -375, 2), ('container_ochre', -112, -372, 0), ('container_teal', -112, -375.2, 0), ('container_red', -198.6, -350, 90), ('container_ochre', -105.8, -354, 90), ('container_teal', -177, -324, 90), ('container_red', -123, -323, 88), ('container_ochre', -140, -331, 90), ('container_teal', -160.4, -325, 90), ('barrel_stack', -146, -333, 0), ('pallet_goods', -154, -334, 45), ('crate', -152.6, -333, 10), ('pallet_goods', -168, -350, 10), ('pallet_goods', -134, -351, 70), ('crate', -132.8, -350, 20), ('scrap_heap', -199, -382, 0), ('fish_stall', -106.5, -386, 270), ('barrel_stack', -118, -360, 30), ('pallet_goods', -183, -358, 0), ('lamp_blade', -170, -326, 0), ('lamp_blade', -130, -326, 0), ('lamp_blade', -176, -356, 0), ('lamp_blade', -124, -350, 0)):
         at(m, x, y, a)
+    for m, x, y, a in (('container_ochre', -196, -334.2, 90), ('container_red', -106.5, -340, 90), ('container_teal', -190, -373.4, 4), ('container_red', -112, -373.6, 356)):
+        inst(m, x, y, P.Z(x, y, 'harbour')+G+2.62, a)
 
 
 def dress(inst, local, base):
@@ -244,3 +246,65 @@ def dress(inst, local, base):
             inst(m, wx, wy, base(place)+z, yaw+a)
             n += 1
     print('things inside buildings', n)
+
+
+def roofs(I, R, inst):
+    """Rooftop routes: planks across narrow streets wherever two roofs face each other at the same height, gardens and pigeon lofts on flat roofs."""
+    r = random.Random(77)
+    used = []
+    n = [0, 0]
+
+    def h(x, y, top):
+        return top-float(R.cast((x, top, y), (0, -1, 0))[0])
+    for isle, most in (('oldtown', 34), ('station', 12)):
+        count = 0
+        for s in P.ST.values():
+            if s['isle'] != isle:
+                continue
+            l = s['line']
+            for d in np.arange(6, l.length-6, 1.2):
+                if count >= most:
+                    break
+                a, b = l.interpolate(d-1).coords[0], l.interpolate(d+1).coords[0]
+                t = math.atan2(b[1]-a[1], b[0]-a[0])
+                nx_, ny = -math.sin(t), math.cos(t)
+                x, y = l.interpolate(d).coords[0]
+                z = P.Z(x, y, isle)
+                if any(math.hypot(x-u[0], y-u[1]) < 13 for u in used):
+                    continue
+                edge = []
+                for sgn in (-1, 1):
+                    for o in np.arange(1.2, 6.6, .3):
+                        q = h(x+nx_*o*sgn, y+ny*o*sgn, z+40)
+                        if q > z+5.5:
+                            edge.append((o, h(x+nx_*(o+1.0)*sgn, y+ny*(o+1.0)*sgn, z+40), h(x+nx_*(o+1.7)*sgn, y+ny*(o+1.7)*sgn, z+40)))
+                            break
+                if len(edge) < 2 or abs(edge[0][1]-edge[1][1]) > .85 or max(edge[0][1], edge[1][1]) > z+26 or any(abs(e[1]-e[2]) > .95 for e in edge):
+                    continue
+                w = edge[0][0]+edge[1][0]
+                size = next((k for k in (6, 9, 12) if w+2.0 <= k), None)
+                if not size:
+                    continue
+                m = (edge[1][0]-edge[0][0])/2
+                top = max(edge[0][1], edge[1][1])
+                c = (x+nx_*m, y+ny*m)
+                if max(h(c[0]+nx_*k, c[1]+ny*k, top+2.2) for k in (-1.2, 0, 1.2)) > top+.02:
+                    continue
+                inst(f'roof_plank_{size}', c[0], c[1], top+.06, 90-math.degrees(math.atan2(ny, nx_)))
+                used.append((x, y))
+                count += 1
+        n[0] += count
+    for i in list(I):
+        m = i['m'].split('/')[1]
+        if not m.startswith(('ot_', 'st_', 'hb_', 'house_', 'mid_')) or r.random() > .5:
+            continue
+        x, z, y = i['p']
+        a = math.radians(i['yaw'])
+        for lx, ly in ((0, 0), (0, -2), (1.5, 1), (-1.5, -1)):
+            cx, cy = x+lx*math.cos(a)+ly*math.sin(a), y-lx*math.sin(a)+ly*math.cos(a)
+            H = [h(cx+u*math.cos(a)+v*math.sin(a), cy-u*math.sin(a)+v*math.cos(a), z+60) for u in (-2.9, -1.4, 0, 1.4, 2.9) for v in (-2.4, 0, 2.3)]
+            if min(H) > z+5 and max(H)-min(H) < .06:
+                inst(r.choice(('roof_garden', 'pigeon_loft', 'roof_garden')), cx, cy, min(H), i['yaw'])
+                n[1] += 1
+                break
+    print('roof planks and roof gardens', n)

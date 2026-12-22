@@ -735,6 +735,28 @@ def rail_build():
     return out
 
 
+def plank_(L):
+    """Boards laid from roof to roof, with a rope on one side. Origin in the middle, runs along +y."""
+    def f(m):
+        r = m.r
+        for k in range(3):
+            x = -.42+k*.42
+            m.box(x-.19, x+.19, -L/2+r.uniform(-.15, .1), L/2+r.uniform(-.1, .15), -.06, 0, 'wood_light' if k == 1 else 'wood', .01)
+        for y in np.linspace(-L/2+.6, L/2-.6, max(2, round(L/2.2))):
+            m.box(-.66, .66, y-.06, y+.06, -.13, -.06, 'wood')
+        for s in (-1, 1):
+            m.tube([(.7, s*(L/2-.3), -.2), (.7, s*(L/2-.3), 1.1)], .035, 'wood', 5)
+        m.tube([(.7, -L/2+.3, 1.05), (.7, 0, .85), (.7, L/2-.3, 1.05)], .018, 'fabric_cream', 4)
+        if m.c:
+            m.c.box(-.66, .66, -L/2, L/2, -.1, 0, 'c')
+    return f
+
+
+for _k in (6, 9, 12):
+    REG[f'roof_plank_{_k}'] = plank_(_k)
+    KIT[f'roof_plank_{_k}'] = (REG[f'roof_plank_{_k}'], 2, 1.5)
+
+
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a and a[0] == 'prev':

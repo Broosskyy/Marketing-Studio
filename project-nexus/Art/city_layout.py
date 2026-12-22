@@ -173,6 +173,7 @@ def verify(I, A, W):
         a['p'][1] = round(hi-d, 3); q = np.array([a['p'][0], a['p'][1]+1.0, a['p'][2]]); D = np.array([(math.cos(t), 0, math.sin(t)) for t in np.linspace(0, 2*math.pi, 12, endpoint=False)]); near = R.cast(np.repeat(q[None], 12, 0), D).min(); up = float(R.cast(q, (0, 1, 0))[0])
         if near < (.35 if 'crate' not in a['name'] else .3) or up < .9: print('  ! tight', a['name'], a['p'], 'side', round(float(near), 2), 'up', round(up, 2)); bad += 1
     import city_life; W += city_life.clear_walks(R); SPOTS.extend(city_life.spots(I, W, R)); print(len(SPOTS), 'spots')
+    city_life.roofs(I, R, lambda m, x, y, z, yaw: I.append(dict(m='city/'+m, p=[round(float(x), 3), round(float(z), 3), round(float(y), 3)], yaw=round(yaw % 360, 2), s=1)))
     out = []
     for n, kind, closed, width, P in W:
         Q = []
