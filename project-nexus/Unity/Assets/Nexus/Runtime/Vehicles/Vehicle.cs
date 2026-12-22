@@ -18,7 +18,26 @@ namespace Nexus
         {
             Driven = false; Now = null; Cam.Ride = null; var e = M.Node("exit_l"); Vector3 p = e ? e.position : transform.position-transform.right*2; if (Physics.CheckCapsule(p+Vector3.up*.6f, p+Vector3.up*1.5f, .3f, L.Sight, QueryTriggerInteraction.Ignore)) p = transform.position+transform.right*2.6f; if (Physics.CheckCapsule(p+Vector3.up*.6f, p+Vector3.up*1.5f, .3f, L.Sight, QueryTriggerInteraction.Ignore)) p = transform.position+Vector3.up*2.6f; if (Kit.Ground(p, out var g, 2, 5)) p = g.point+Vector3.up*.05f; Game.Hero.Stand(p, transform.eulerAngles.y); Sfx.Play("door_car", p); Hud.Help("");
         }
-        protected virtual void Update() { if (!Driven) return; exitWait -= Time.deltaTime; if (exitWait <= 0 && Controls.Down("use")) { Exit(); return; } if (Controls.Down("reload") && !(this is Tank) && !(this is Mech)) Flip(); if (transform.position.y < World.Water-1.5f) { Recover(); Hud.Note("Vehicle recovered from the water"); } }
+        protected virtual void Update() { if (!Driven) return; exitWait -= Time.deltaTime; if (exitWait <= 0 && Controls.Down("use")) { Exit(); return; } if (Controls.Down("reload") && !(this is Tank) && !(this is Mech)) Flip(); if (transform.position.y < World.Water-1.5f) { Ashore(); Hud.Note("Vehicle recovered from the water"); } else Remember(); }
+        Vector3 dry, dryNext; float dryYaw, dryYawNext, dryT;
+        /// <summary>Keeps a place that was good a moment ago: upright, on solid ground and well above the water.</summary>
+        void Remember()
+        {
+            dryT -= Time.deltaTime;
+            if (dryT > 0 || transform.up.y < .9f || transform.position.y < World.Water+1 || !Kit.Ground(transform.position+Vector3.up, out _, .5f, 2)) return;
+            dryT = 1.5f; dry = dryNext; dryYaw = dryYawNext; dryNext = transform.position; dryYawNext = transform.eulerAngles.y;
+        }
+        /// <summary>Out of the water: back onto the mission's road, else to the last dry place, else home.</summary>
+        void Ashore()
+        {
+            if (Traffic.Closed != null && B)
+            {
+                Vector3 p = World.Along(Traffic.Closed, World.Nearest(Traffic.Closed, transform.position), out var d);
+                Place(p, Mathf.Atan2(d.x, d.z)*Mathf.Rad2Deg);
+            }
+            else if (dry != default) Place(dry, dryYaw);
+            else Recover();
+        }
         public void Flip() { transform.SetPositionAndRotation(transform.position+Vector3.up*1.2f, Quaternion.Euler(0, transform.eulerAngles.y, 0)); if (B) { B.linearVelocity = Vector3.zero; B.angularVelocity = Vector3.zero; } }
         public void Recover() { Place(spawnP, spawnR.eulerAngles.y); } public void Place(Vector3 p, float yaw) { transform.SetPositionAndRotation(p+Vector3.up*.4f, Quaternion.Euler(0, yaw, 0)); if (B) { B.position = transform.position; B.rotation = transform.rotation; B.linearVelocity = Vector3.zero; B.angularVelocity = Vector3.zero; } }
         public bool Take(Hit h) { if (!Alive) return false; Armor -= h.Damage*.6f; Cam.Quake(Center, .25f, 20); Sfx.Play("hit_metal", h.Point); if (Armor <= 0) { Exit(); Fx.Explode(Center, 6); Armor = MaxArmor; Recover(); Hud.Note(Title+" was knocked out and towed back"); Game.Hero.Take(new Hit { Damage = 20, Dir = Vector3.up, Push = 12 }); } return true; }

@@ -223,14 +223,53 @@ namespace Nexus
                 yield return Fails("losing the van", () => Step == "chase" && Vehicle.Now == car);
                 Controls.LetGo();
             }
+            Vector3 wet = car.transform.position;
+            car.transform.position = car.B.position = new Vector3(wet.x, World.Water-2, wet.z);
+            yield return null;
+            yield return null;
+            float off = Kit.Flat(World.Along(Places.Chase, World.Nearest(Places.Chase, wet), out _)-car.transform.position).magnitude;
+            Check($"a car in the water comes back onto the road beside it ({off:0.0} m, height {car.transform.position.y:0.0})", off < 4 && car.transform.position.y > -1 && Vehicle.Now == car);
             StartCoroutine(Later("ch2_chase", 9));
-            float t = Time.time;
-            yield return Drive(() => Step != "chase" || Now.Failed, 260, scene);
-            string end = Now != null && Now.Failed ? $", lost at {scene.Gap:0} m, driving {Vehicle.Now != null}, out of reach {scene.Pace.Lost:0.0} s, bot moved {lifts}, van {(scene.Target ? scene.Target.Ratio*100 : 0):0} %" : "";
-            Check($"the van is stopped ({Time.time-t:0} s, retries {Now?.Retries}{end})", Step == "teo");
+            // Losing is part of the chase, so the bot may use the checkpoint like a player. Every lost attempt is written into the result.
+            string lost = "";
+            for (int tries = 0; tries < 3 && Step == "chase"; tries++)
+            {
+                float t = Time.time;
+                yield return Drive(() => Step != "chase" || Now.Failed, 260, scene);
+                lost += $", {Time.time-t:0} s";
+                if (Now == null || !Now.Failed) break;
+                lost += $" lost at {scene.Gap:0} m {(Vehicle.Now ? "out of reach" : "with a wrecked car")}, van {(scene.Target ? scene.Target.Ratio*100 : 0):0} %";
+                yield return Until(() => Now != null && !Now.Failed && Step == "chase" && Vehicle.Now == car, 12);
+            }
+            Check($"the van is stopped (bot moved {lifts}{lost})", Step == "teo");
             yield return Until(() => Conversation.Active, 8);
             yield return Wait(1);
             yield return Shot("ch2_teo");
+        }
+        /// <summary>Stays with the parcel thief by its marker and leaves every other foe alone.</summary>
+        IEnumerator Hunt(float max)
+        {
+            float t = 0;
+            while (CityEvents.Now != null && t < max)
+            {
+                t += Time.deltaTime;
+                var thief = CityEvents.I.Thief;
+                if (!thief || H.Dead)
+                {
+                    Controls.LetGo();
+                    yield return null;
+                    continue;
+                }
+                if (!H.Flying) H.TakeOff();
+                float d = (thief.Center-H.Center).magnitude;
+                Vector3 to = d > 45 ? thief.Center+Vector3.up*10 : thief.Center;
+                Aim(to);
+                Controls.AutoMove = d > 14 ? Vector2.up : Vector2.zero;
+                Controls.Keep("boost", d > 40);
+                Controls.Keep("fire", d < 60);
+                yield return null;
+            }
+            Controls.LetGo();
         }
         IEnumerator Drive(Func<bool> done, float max, ReturnAddress scene)
         {
@@ -727,6 +766,7 @@ namespace Nexus
             StartCoroutine(Later("sq4_guard", 6));
             yield return Fight(() => Step != "guard", 200);
             yield return EndMission("sq4", 60);
+            yield return Until(() => Aftermath.Present("Nine"), 3);
             Check("people of the finished stories stand in the city", Aftermath.Present("Nela") && Aftermath.Present("Basri") && Aftermath.Present("Wim") && Aftermath.Present("Nine"));
 
             foreach (CityEvents.Kind k in Enum.GetValues(typeof(CityEvents.Kind)))
@@ -742,7 +782,8 @@ namespace Nexus
                 }
                 Check($"city event {k} starts", ok);
                 yield return Fly(CityEvents.At+Vector3.up*8, 14, 20);
-                yield return Fight(() => CityEvents.Now == null, 100);
+                if (k == CityEvents.Kind.Pursuit) yield return Hunt(140);
+                else yield return Fight(() => CityEvents.Now == null, 100);
                 Check($"city event {k} is solved", CityEvents.Solved == n+1);
                 yield return Wait(1);
             }
@@ -776,6 +817,7 @@ namespace Nexus
                 yield return StartMission("ch"+n);
                 yield return Chapter(n, n == 2 || n == 6);
                 yield return EndMission("ch"+n);
+                if (n == 3) yield return Until(() => Aftermath.Present("Rook"), 3);
                 if (n == 3) Check("Teo sits in the cell after being watched", Aftermath.Present("Teo") && Aftermath.Present("Rook"));
             }
             foreach (var a in First) Check($"choice {a.Key} is {a.Value}", C.Chose(a.Key, a.Value));

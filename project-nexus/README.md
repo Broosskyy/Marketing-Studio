@@ -52,7 +52,7 @@ Was erst geplant ist, steht getrennt davon im [Masterplan](Docs/Masterplan.md).
 | Bereich | Umgesetzt | Geprüft |
 |---|---|---|
 | Spielregeln, Wirtschaft, Rätsel, Netzkern | ja | 94 automatische Tests bestanden |
-| Geschichte, Akt 1 mit Nebengeschichten und zweitem Durchgang | ja | Simulation: Kapitel 1 bis 6 (93 Prüfungen), Nebengeschichten (55), Wiederholung (78) |
+| Geschichte, Akt 1 mit Nebengeschichten und zweitem Durchgang | ja | Simulation: Kapitel 1 bis 6 (94 Prüfungen), Nebengeschichten (55), Wiederholung (78) |
 | Kampf, Bewegung, Kräfte, Truppen, Postmeister | ja | Simulation: 119 Prüfungen |
 | Stadt, Innenräume, Aktivitäten, Menüs, Modi, Figuren, Effekte | ja | Simulation: 172 Prüfungen |
 | Online-Modus | fünf Modi, Konten, Handel | Simulation: 41 Prüfungen. Dazu getrennte Server- und Clientprozesse auf einem Rechner mit künstlicher Verzögerung und Paketverlust, Absturztest. Nie über ein echtes Netz |

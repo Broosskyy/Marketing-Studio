@@ -26,6 +26,8 @@ namespace Nexus
         Mark mark;
         Actor citizen;
         Hornet thief;
+        /// <summary>The drone with the parcel while a pursuit is on, for tests.</summary>
+        public Foe Thief => thief;
         Vector3 heading;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
