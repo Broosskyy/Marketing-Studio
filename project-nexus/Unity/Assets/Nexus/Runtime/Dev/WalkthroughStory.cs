@@ -82,7 +82,7 @@ namespace Nexus
         {
             if (H.Armored && (H.transform.position-p).magnitude > 14)
             {
-                yield return Fly(p+Vector3.up*6, 5, max);
+                yield return Fly(p+Vector3.up*6, 5, max, 2.5f);
                 if (H.Flying) Controls.Press("fly");
                 yield return Until(() => H.Grounded, 5);
             }
@@ -132,7 +132,7 @@ namespace Nexus
                 if (Use.Now != u && !Conversation.Active) Lift(Places.Free(u.At+Vector3.down, Mathf.Max(1, u.R-1)));
                 yield return Wait(.2f);
             }
-            Check($"\"{label}\" can be used", Use.Now == u);
+            Check($"\"{label}\" can be used{(Use.Now == u ? "" : $" (offered instead: {Use.Now?.Label() ?? "nothing"}, {(u.At-H.Center).magnitude:0.0} m away, reach {u.R:0.0}, listed {Use.All.Contains(u)}, allowed {u.When == null || u.When()})")}", Use.Now == u);
             Controls.Press("use");
             yield return Wait(.3f);
         }
@@ -330,7 +330,7 @@ namespace Nexus
             {
                 yield return Fly(Places.Spot("customs_yard")+Vector3.up*3, 6, 20);
                 yield return Until(() => scene.Alarm, 15);
-                Check("flying into the yard raises the alarm", scene.Alarm);
+                Check($"flying into the yard raises the alarm{(scene.Alarm ? "" : $" (guards {scene.Guards.Count(x => x)}, most alert {scene.Guards.Where(x => x).Select(x => x.Notice).DefaultIfEmpty(0).Max():0.00}, nearest {scene.Guards.Where(x => x).Select(x => (x.transform.position-H.transform.position).magnitude).DefaultIfEmpty(0).Min():0} m)")}", scene.Alarm);
                 StartCoroutine(Later("ch3_alarm", 4));
                 yield return Fight(() => !scene.Alarm, 150);
                 Check("the loud way clears the yard", !scene.Alarm && Step == "yard");
@@ -364,6 +364,7 @@ namespace Nexus
                 yield return null;
                 Controls.Press("use");
                 yield return Wait(.15f);
+                if (g && g.Foe.Alive || scene.Alarm) Debug.Log($"[walk] guard {i}: offered {Use.Now?.Label() ?? "nothing"}, {(g ? $"{(g.transform.position-H.transform.position).magnitude:0.0} m away, notice {g.Notice:0.00}" : "gone")}, most alert {scene.Guards.Where(x => x).Select(x => x.Notice).DefaultIfEmpty(0).Max():0.00}, alarm {scene.Alarm}, hero speed {H.Velocity.magnitude:0.0}");
                 if (g && g.Foe.Alive) continue;
                 tied++;
             }

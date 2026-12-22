@@ -37,13 +37,14 @@ if ($Test) {
         while ($waiting.Count -and $running.Count -lt [Math]::Max(1, $Jobs)) {
             $part = $waiting.Dequeue(); $out = Join-Path $project "Shots\$part"; New-Item -ItemType Directory -Force $out | Out-Null
             Get-ChildItem $out -File | Where-Object { $_.Name -match '^\d\d+_.*\.png$|^report\.txt$|^player\.log$' } | Remove-Item
-            $p = Start-Process $exe -PassThru -ArgumentList @("-nexus-walk", "-nexus-part", $part, "-nexus-out", "`"$out`"", "-screen-width", "1920", "-screen-height", "1080", "-screen-fullscreen", "0", "-logFile", "`"$out\player.log`"")
+            $extra = if ($Jobs -gt 1) { "-nexus-cap", "60" } else { @() }   # side by side the games share the processor
+            $p = Start-Process $exe -PassThru -ArgumentList ($extra+@("-nexus-walk", "-nexus-part", $part, "-nexus-out", "`"$out`"", "-screen-width", "1920", "-screen-height", "1080", "-screen-fullscreen", "0", "-logFile", "`"$out\player.log`""))
             $null = $p.Handle; $running += [pscustomobject]@{ Part = $part; Out = $out; Process = $p; Since = Get-Date }
         }
         Start-Sleep -Milliseconds 500
         foreach ($r in @($running | Where-Object { $_.Process.HasExited })) {
             $report = Join-Path $r.Out "report.txt"; Write-Host ("== {0}   ({1:N0} s, exit code {2})" -f $r.Part, ((Get-Date)-$r.Since).TotalSeconds, $r.Process.ExitCode)
-            if (Test-Path $report) { Get-Content $report -TotalCount 6 -Encoding UTF8 | Select-Object -Skip 1; Select-String -Path $report -Pattern "^FAIL|ERROR" -Encoding UTF8 | ForEach-Object { $_.Line } } else { Write-Host "no report, see $($r.Out)\player.log" }
+            if (Test-Path $report) { Get-Content $report -TotalCount 6 -Encoding UTF8 | Select-Object -Skip 1; Select-String -Path $report -Pattern "^FAIL|ERROR" -CaseSensitive -Encoding UTF8 | ForEach-Object { $_.Line } } else { Write-Host "no report, see $($r.Out)\player.log" }
             if ($r.Process.ExitCode -ne 0 -or -not (Test-Path $report)) { $bad++ }
         }
         $running = @($running | Where-Object { -not $_.Process.HasExited })

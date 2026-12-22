@@ -35,8 +35,9 @@ namespace Nexus
             foreach (var p in parts) { if (!p.renderer) continue; var m = p.renderer.sharedMaterials; for (int i = 0; i < m.Length; i++) { if (!m[i]) continue; if (!made.TryGetValue(m[i], out var c)) made.Add(m[i], c = new Material(m[i])); m[i] = c; } p.renderer.sharedMaterials = m; }
             own = new Material[made.Count]; made.Values.CopyTo(own, 0); return own;
         }
-        void Release() { if (own != null) foreach (var m in own) if (m) Destroy(m); own = null; }
-        void OnDestroy() => Release();
+        void Release(float later = 0) { if (own != null) foreach (var m in own) if (m) Destroy(m, later); own = null; }
+        /// <summary>Debris is cloned from this model and goes on using its materials, so they outlive it for a while. Without a material Unity draws magenta.</summary>
+        void OnDestroy() => Release(12);
         public void State(Vector4 s) { if (own != null) foreach (var m in own) if (m.HasProperty(Kit.StateId)) m.SetVector(Kit.StateId, s); }
         public void State(Vector4 s, Color reveal) { if (own != null) foreach (var m in own) if (m.HasProperty(Kit.StateId)) { m.SetVector(Kit.StateId, s); m.SetColor(Kit.RevealId, reveal); } }
         public void Show(bool on) { foreach (var p in parts) if (p.renderer) p.renderer.enabled = on; }

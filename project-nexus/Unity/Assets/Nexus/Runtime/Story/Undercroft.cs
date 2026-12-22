@@ -305,7 +305,7 @@ namespace Nexus
                 wheel.localRotation *= Quaternion.Euler(0, 0, 45);
                 if (Water.Shared) Once();
             }, () => At("valves"));
-            u.Label = () => (Water.Open(i) ? Loc.T("Close:") : Loc.T("Open:"))+name;
+            u.Label = () => (Water.Open(i) ? Loc.T("Close:") : Loc.T("Open:"))+" "+name;
         }
         bool toldShared;
         void Once()

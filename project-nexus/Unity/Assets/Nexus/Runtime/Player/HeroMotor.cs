@@ -15,7 +15,7 @@ namespace Nexus
             Unstick(dt);
             Platform(); Fit(); if (climb > 0) { Climb(dt); return; } if (Hooked) { Swing(dt, wish); return; } if (Hook(dt)) return; if (dash > 0) { Dash(dt); return; }
             if (Controls.Down("dash") && Dashable()) { StartDash(wish, mag); return; }
-            if (Armored && !Busy && (Controls.Down("fly") || (!Grounded && airTime > .15f && Controls.Down("jump") && jumps <= 0 && !Flying))) { if (Flying) { Flying = false; } else TakeOff(); buffer = 0; }
+            if (Armored && !Busy && (Controls.Down("fly") || (!Grounded && airTime > .15f && Controls.Down("jump") && jumps <= 0 && WallSide == 0 && !Flying))) { if (Flying) { Flying = false; } else TakeOff(); buffer = 0; }
             if (Flying) Fly(dt, mag); else if (Grounded) Walk(dt, wish, mag); else Air(dt, wish, mag); wind = wind ? wind : Sfx.Loop("wind_loop", transform, 5, true); wind.volume = Mathf.MoveTowards(wind.volume, Mathf.InverseLerp(14, 70, Velocity.magnitude)*.55f*Sfx.Effects, dt*2); wind.pitch = .8f+Mathf.InverseLerp(10, 80, Velocity.magnitude)*.6f;
         }
 
@@ -40,7 +40,7 @@ namespace Nexus
 
         void Air(float dt, Vector3 wish, float mag)
         {
-            airTime += dt; coyote -= dt; float g = 24*Gravity*(Velocity.y > 0 && Controls.Held("jump") ? .72f : 1.12f); if (buffer > 0) { if (coyote > 0) { Jump(); return; } if (jumps > 0 && airTime > .08f) { jumps--; buffer = 0; Velocity.y = Armored ? 10.5f : 7.2f; Vector3 v2 = Kit.Flat(Velocity); if (mag > .2f) v2 = wish*Mathf.Max(v2.magnitude, 6); Velocity = new Vector3(v2.x, Velocity.y, v2.z); Rig.Do("air_roll", 1.1f); Sfx.Play("thruster_boost", transform.position, .5f, 1.2f); Fx.Ring(transform.position, Vector3.up, .2f, 1.3f, .35f, Fx.Teal, Fx.Amber); } }
+            airTime += dt; coyote -= dt; float g = 24*Gravity*(Velocity.y > 0 && Controls.Held("jump") ? .72f : 1.12f); if (buffer > 0) { if (coyote > 0) { Jump(); return; } if (jumps > 0 && airTime > .08f && WallSide == 0) { jumps--; buffer = 0; Velocity.y = Armored ? 10.5f : 7.2f; Vector3 v2 = Kit.Flat(Velocity); if (mag > .2f) v2 = wish*Mathf.Max(v2.magnitude, 6); Velocity = new Vector3(v2.x, Velocity.y, v2.z); Rig.Do("air_roll", 1.1f); Sfx.Play("thruster_boost", transform.position, .5f, 1.2f); Fx.Ring(transform.position, Vector3.up, .2f, 1.3f, .35f, Fx.Teal, Fx.Amber); } }
             if (!slamming && Controls.Down("down") && airTime > .25f && Armored) { slamming = true; Rig.Do("air_slam"); Sfx.Play("swing_heavy", Center); } if (slamming) { Velocity = Vector3.Lerp(Velocity, Vector3.down*62+wish*6, 1-Mathf.Exp(-7*dt)); if (Kit.Chance(dt*60)) Fx.Emit(Puff.Glow, Center, Vector3.up, .3f, 1, 3, .4f, .4f, Fx.Teal); Sweep(Velocity*dt, false); fallSpeed = -Velocity.y; return; }
             Vector3 f = Kit.Flat(Velocity); float top = Mathf.Max(Armored ? 9 : 5.5f, f.magnitude); f = Vector3.MoveTowards(f, wish*top, (mag > .05f ? 20 : 3)*dt); if (WallRun(dt, wish, mag, ref f, ref g)) { } Velocity = new Vector3(f.x, Mathf.Max(Velocity.y-g*dt, -58), f.z); fallSpeed = -Velocity.y; if (mag > .3f && Velocity.y < 6 && Ledge(wish)) return; Sweep(Velocity*dt, false);
         }
@@ -51,7 +51,14 @@ namespace Nexus
         }
         bool Ledge(Vector3 wish)
         {
-            Vector3 p = transform.position, d = wish.normalized; if (!Physics.Raycast(p+Vector3.up*.9f, d, out var w, .75f, L.Sight, QueryTriggerInteraction.Ignore) && !Physics.Raycast(p+Vector3.up*.25f, d, out w, .75f, L.Sight, QueryTriggerInteraction.Ignore) || Mathf.Abs(w.normal.y) > .3f) return false; Vector3 over = w.point-w.normal*.38f; if (!Physics.Raycast(new Vector3(over.x, p.y+2.5f, over.z), Vector3.down, out var t, 2.3f, L.Sight, QueryTriggerInteraction.Ignore) || t.normal.y < .7f) return false; if (Physics.CheckCapsule(t.point+Vector3.up*.5f, t.point+Vector3.up*1.5f, .28f, L.Sight, QueryTriggerInteraction.Ignore)) return false;
+            Vector3 p = transform.position, d = wish.normalized; if (!Physics.Raycast(p+Vector3.up*.9f, d, out var w, .75f, L.Sight, QueryTriggerInteraction.Ignore) && !Physics.Raycast(p+Vector3.up*.25f, d, out w, .75f, L.Sight, QueryTriggerInteraction.Ignore) || Mathf.Abs(w.normal.y) > .3f) return false; Vector3 side = Vector3.Cross(Vector3.up, w.normal).normalized; RaycastHit t = default; bool room = false;
+            // Behind the edge first, then on top of it (thin parapets), then the same a little to each side in case something stands there.
+            for (int i = 0; i < 6 && !room; i++)
+            {
+                Vector3 over = w.point-w.normal*(i%2 == 0 ? .38f : .14f)+side*(i < 2 ? 0 : i < 4 ? .5f : -.5f);
+                room = Physics.Raycast(new Vector3(over.x, p.y+2.5f, over.z), Vector3.down, out t, 2.3f, L.Sight, QueryTriggerInteraction.Ignore) && t.normal.y >= .7f && !Physics.CheckCapsule(t.point+Vector3.up*.5f, t.point+Vector3.up*1.5f, .28f, L.Sight, QueryTriggerInteraction.Ignore);
+            }
+            if (!room) return false;
             climb = .001f; climbFrom = p; climbTo = t.point; Hold(t); face = Mathf.Atan2(-w.normal.x, -w.normal.z)*Mathf.Rad2Deg; Velocity = Vector3.zero; bool low = t.point.y-p.y < 1.25f; climbLen = low ? .30f : .44f; climbOut = low ? 5 : 3; Rig.Play(low ? "mantle" : "ledge_up", .06f); Climbs++; Sfx.Play("cloth", Center); return true;
         }
         void Climb(float dt) { Carried(); climb += dt/climbLen; float k = Mathf.Min(1, climb); Vector3 p = climbFrom; p.y = Mathf.Lerp(climbFrom.y, climbTo.y+.02f, Kit.Ease(k*1.35f)); p.x = Mathf.Lerp(climbFrom.x, climbTo.x, Kit.Ease((k-.45f)/.55f)); p.z = Mathf.Lerp(climbFrom.z, climbTo.z, Kit.Ease((k-.45f)/.55f)); cc.enabled = false; transform.position = p; cc.enabled = true; if (k >= 1) { climb = 0; Grounded = true; airTime = 0; Velocity = transform.forward*climbOut; fallSpeed = 0; } }
@@ -66,7 +73,7 @@ namespace Nexus
 
         public void Launch(Vector3 v) { Velocity = v; Grounded = false; airTime = .05f; coyote = 0; jumps = 1; slide = dash = 0; if (Flying) Flying = false; Rig.Play("jump", .06f); }
         Vector3 bumpN; void OnControllerColliderHit(ControllerColliderHit c) => bumpN = c.normal;
-        public void TakeOff() { if (!Armored) return; if (!Rules.Now.Flight) { Hud.Note(Loc.T("Flight is off in this mode")); return; } Flying = true; slamming = false; slide = 0; if (Grounded) { Velocity += Vector3.up*13; Grounded = false; Fx.Ring(transform.position, Vector3.up, .4f, 4.5f, .5f, Fx.Amber, Fx.White); Fx.Emit(Puff.Dust, transform.position, Vector3.up, .7f, 14, 6, .8f, 1.1f, new Color(.8f, .75f, .67f, .5f)); } else Velocity *= .7f; airTime = 0; boostTime = 0; Sfx.Play("thruster_start", Center); Game.Report("airborne"); }
+        public void TakeOff() { if (!Armored) return; if (!Rules.Now.Flight) { Hud.Note(Loc.T("Flight is off in this mode")); return; } Flying = true; slamming = false; slide = 0; wallN = Vector3.zero; if (Grounded) { Velocity += Vector3.up*13; Grounded = false; Fx.Ring(transform.position, Vector3.up, .4f, 4.5f, .5f, Fx.Amber, Fx.White); Fx.Emit(Puff.Dust, transform.position, Vector3.up, .7f, 14, 6, .8f, 1.1f, new Color(.8f, .75f, .67f, .5f)); } else Velocity *= .7f; airTime = 0; boostTime = 0; Sfx.Play("thruster_start", Center); Game.Report("airborne"); }
         void Fly(float dt, float mag)
         {
             airTime += dt; var m = Controls.Move; var cam = Cam.View.transform; float vert = (Controls.Held("jump") ? 1 : 0)-(Controls.Held("down") ? 1 : 0); Vector3 dir = cam.right*m.x*.85f+cam.forward*m.y+Vector3.up*vert*.8f; dir = Vector3.ClampMagnitude(dir, 1); if (landLock > 0 || Busy) dir = Vector3.zero;

@@ -287,8 +287,23 @@ namespace Nexus
             }
         }
 
+        /// <summary>Is the hero in a room? Most of five rays upwards must meet a ceiling, so a branch or a wire does not count.</summary>
+        void Roof(bool below)
+        {
+            var h = Game.Hero;
+            if (!h) return;
+            int hits = 0;
+            for (int i = 0; i < 5; i++)
+            {
+                Vector3 o = h.Center+(i == 0 ? Vector3.zero : Quaternion.Euler(0, i*90, 0)*Vector3.forward*2);
+                if (Physics.Raycast(o, Vector3.up, 14, L.Sight, QueryTriggerInteraction.Ignore)) hits++;
+            }
+            Look.Roofed = hits >= 4 && !below;
+        }
+
         public void Tick(Vector3 eye, bool below)
         {
+            Roof(below);
             int max = Mathf.Min(pool.Length, new[] { 4, 8, 14, 20, 24 }[Mathf.Clamp(Settings.Quality, 0, 4)]);
             int n = 0;
             for (int i = 0; i < lamps.Length; i++)
@@ -310,11 +325,11 @@ namespace Nexus
                 pool[i].enabled = i < n;
                 if (i >= n) continue;
                 var s = lamps[pick[i]];
-                bool indoor = below || s.Range > 14;
+                float day = below ? 1.7f : s.Range > 14 ? .8f : .25f;
                 pool[i].transform.position = s.P;
                 pool[i].color = s.C;
                 pool[i].range = s.Range;
-                pool[i].intensity = s.Power*Mathf.Lerp(indoor ? .8f : .25f, 1.6f, Look.Night);
+                pool[i].intensity = s.Power*Mathf.Lerp(Mathf.Lerp(day, 1.6f, Look.Night), 2.8f, Look.Shelter);
             }
         }
     }

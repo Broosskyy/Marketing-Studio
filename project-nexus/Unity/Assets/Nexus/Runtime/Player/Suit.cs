@@ -86,7 +86,7 @@ namespace Nexus
             // Thrusters, trails, aura
             bool lit = Worn && !Busy && !faded; float th = lit ? Thrust : 0; for (int i = 0; i < flames.Count; i++) { var f = flames[i]; float.TryParse(f.name, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.CurrentCulture, out float l); float s = th*(.85f+.15f*Mathf.Sin(Time.time*47+i*2)); f.localScale = Vector3.Lerp(f.localScale, new Vector3(l*.24f*(.6f+.4f*th), l*s*1.15f, l*.24f*(.6f+.4f*th)), 1-Mathf.Exp(-16*dt)); f.gameObject.SetActive(f.localScale.y > .02f); }
             foreach (var tr in trails) if (tr) { tr.emitting = lit && h.Flying && h.Velocity.sqrMagnitude > 90; tr.widthMultiplier = .5f+Mathf.InverseLerp(12, 70, h.Velocity.magnitude)*1.2f; } if (trailStyle == 3 && lit && h.Flying && h.Velocity.sqrMagnitude > 200 && Kit.Chance(dt*40)) Fx.Emit(Puff.Pixel, Rig.Chest.position-h.Velocity.normalized, -h.Velocity, .5f, 1, 2, .22f, 1.2f, Color.white);
-            thruster.volume = Mathf.MoveTowards(thruster.volume, th*.5f*Sfx.Effects, dt*3); thruster.pitch = .75f+th*.55f; hum.volume = Mathf.MoveTowards(hum.volume, energy > .5f ? .45f*Sfx.Effects : 0, dt); glow.intensity = Mathf.MoveTowards(glow.intensity, (Worn ? 1.1f : 0)+energy*9+over*3, dt*14); glow.range = 4+energy*6;
+            thruster.volume = Mathf.MoveTowards(thruster.volume, th*.5f*Sfx.Effects, dt*3); thruster.pitch = .75f+th*.55f; hum.volume = Mathf.MoveTowards(hum.volume, energy > .5f ? .45f*Sfx.Effects : 0, dt); glow.intensity = Mathf.MoveTowards(glow.intensity, (Worn ? 1.1f : 0)+energy*9+over*3, dt*14); glow.range = 4+energy*6; glow.enabled = !faded;
             Aura(dt, lit); Energy(dt);
         }
         void Aura(float dt, bool lit)

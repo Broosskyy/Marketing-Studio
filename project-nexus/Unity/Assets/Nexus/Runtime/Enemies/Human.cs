@@ -625,7 +625,7 @@ namespace Nexus
             Vector3 p = transform.position;
             if (flat.sqrMagnitude > .1f && Physics.Raycast(p+Vector3.up*.5f, flat, .7f, L.Sight, QueryTriggerInteraction.Ignore)) v = new Vector3(0, v.y, 0);
             p += v*dt;
-            if (v.y < 0 && Kit.Ground(p, out var g, 1, .3f-v.y*dt))
+            if (v.y < 0 && Kit.Ground(p, out var g, 1-v.y*dt, .3f-v.y*dt))
             {
                 p.y = g.point.y;
                 v.y = 0;

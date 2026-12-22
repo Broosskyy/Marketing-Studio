@@ -935,7 +935,7 @@ def metro_passage(m):
     n = 14 if m.lod == 0 else 8
     pr = [(9.2*math.cos(PI*i/n), 1.0+5.6*math.sin(PI*i/n)) for i in range(n+1)]
     G = [[(x, y, z) for x, z in pr] for y in np.linspace(-L/2, L/2, 8)]
-    m.sheet(G, 'ceramic_white', flip=False)
+    m.sheet(G, 'ceramic_white', flip=True)
     for y in np.linspace(-L/2, L/2, 8):
         m.tube([(x*.985, y, z-.05) for x, z in pr], .16, 'ceramic_teal', 5)
     for s in (-1, 1):

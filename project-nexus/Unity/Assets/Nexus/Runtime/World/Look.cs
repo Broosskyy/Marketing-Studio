@@ -24,6 +24,9 @@ namespace Nexus
         /// <summary>Weather changes by itself every few minutes while nothing else sets it.</summary>
         public static bool Drift = true;
         public static float Wet, Rift, Night, Exposure;
+        /// <summary>1 under a roof, 0 outside. Rooms get brighter lamps and the picture opens up a little.</summary>
+        public static float Shelter;
+        public static bool Roofed;
         public static Vector3 RiftDir = new Vector3(0, .5f, 1);
         public static float Hurt, Focus, Speed;
         public static bool Studio;
@@ -59,7 +62,8 @@ namespace Nexus
         public static void Create(Transform root)
         {
             Hour = 17.35f;
-            Rift = Hurt = Focus = Speed = Wet = Exposure = 0;
+            Rift = Hurt = Focus = Speed = Wet = Exposure = Shelter = 0;
+            Roofed = false;
             Studio = false;
             Weather = Sky.Clear;
             Drift = true;
@@ -476,13 +480,14 @@ namespace Nexus
             Focus = Mathf.MoveTowards(Focus, Time.timeScale < .6f ? 1 : 0, dt*4);
             // Bright moments fade quickly and never exceed one and a half stops, so enemies stay visible.
             Exposure = Mathf.MoveTowards(Mathf.Clamp(Exposure, -1.5f, 1.5f), 0, dt*1.9f);
+            Shelter = Mathf.MoveTowards(Shelter, Roofed ? 1 : 0, dt*1.2f);
             vignette.intensity.value = .2f+Hurt*.28f+Focus*.14f;
             vignette.color.value = Color.Lerp(Color.black, new Color(.5f, .03f, .02f), Hurt);
             chroma.intensity.value = Mathf.Clamp01(Hurt*.6f+Speed*.35f+Focus*.4f);
             lens.intensity.value = -Speed*.22f;
             grade.saturation.value = mood.Colour+Now.Colour-Focus*38-Hurt*20;
             grade.contrast.value = mood.Contrast;
-            grade.postExposure.value = Mathf.Clamp(.25f+Exposure+Night*.35f+Now.Light, -.8f, 1.6f);
+            grade.postExposure.value = Mathf.Clamp(.25f+Exposure+Night*.35f+Now.Light+Shelter*.45f, -.8f, 1.6f);
             bloom.intensity.value = Mathf.Lerp(.62f, .5f, Mathf.Clamp01(Exposure))+Now.Fold*.12f;
             white.temperature.value = mood.Warm-Now.Grey*6;
             white.tint.value = mood.Tint+Now.Fold*10;

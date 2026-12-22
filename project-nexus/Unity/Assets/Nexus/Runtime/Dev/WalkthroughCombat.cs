@@ -299,13 +299,17 @@ namespace Nexus
             if (f == Form.Suit) yield return Shot("grapple");
             Controls.AutoMove = Vector2.up;
             float top = 0;
+            int climbs = h.Climbs;
+            Vector3 high = s;
             for (float t = 0; t < 2.6f; t += Time.deltaTime)
             {
+                if (h.transform.position.y-y > top) high = h.transform.position;
                 top = Mathf.Max(top, h.transform.position.y-y);
                 yield return null;
             }
             Controls.LetGo();
             yield return Until(() => h.Grounded, 4);
+            Debug.Log($"[walk] {f}: line from {s:0.00} to {at:0.00}, hooked {hooked}, highest at {high:0.00}, climbed {h.Climbs-climbs}, wall ahead {(Ray(high+Vector3.up*.9f, Kit.Flat(at-s).normalized, 3, out var ahead) ? $"{ahead.distance:0.00} m {ahead.collider.name}" : "none")}, room on the edge {!Physics.CheckCapsule(at+Kit.Flat(at-s).normalized*.38f+Vector3.up*1.5f, at+Kit.Flat(at-s).normalized*.38f+Vector3.up*2.5f, .28f, L.Sight, QueryTriggerInteraction.Ignore)}");
             Check($"{f}: the grapple line pulls up {top:0.0} m, standing {h.transform.position.y-y:0.0} m higher (edge {at.y+1-s.y:0.0} m)", hooked && h.transform.position.y-y > at.y-s.y-1);
         }
         IEnumerator Landings()
