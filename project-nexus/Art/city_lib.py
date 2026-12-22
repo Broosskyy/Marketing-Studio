@@ -30,14 +30,15 @@ TRIM = ['limestone', 'limestone_dark', 'concrete', 'concrete_dark', 'paving', 'p
 TRIM_ON = True
 def trim_keep(mb, most=2):
     """Plain materials that stay separate: the ones with the largest big faces. Everything else moves to the trim sheet."""
-    V = np.concatenate(mb.P) if mb.P else np.zeros((0, 3)); a = {}; tot = 0
+    V = np.concatenate(mb.P) if mb.P else np.zeros((0, 3)); a = {}; tot = 0; big = {}
     for f, m in zip(mb.F, mb.M):
         n = mb.mats[m]
         if n not in TRIM: continue
         p = V[list(f)]; ar = np.linalg.norm(sum(np.cross(p[i]-p[0], p[i+1]-p[0]) for i in range(1, len(p)-1)))/2; tot += ar
         if ar > 1.2: a[n] = a.get(n, 0)+ar
+        if ar > 40: big[n] = big.get(n, 0)+ar      # a floor this wide would be stretched along its band
     k = [n for n, v in sorted(a.items(), key=lambda q: -q[1]) if v > max(40, .16*tot) or n == 'terracotta' and v > 60][:most]
-    return set(k)
+    return set(k) | set(sorted(big, key=big.get)[-3:])
 def trim_uv(p, n, band):
     """Fit a face into its band: the long side runs along the sheet, one texture scale in both directions."""
     ax = int((np.abs(n)+[1e-6, 2e-6, 0]).argmax()); q = p[:, [1, 2]] if ax == 0 else p[:, [0, 2]] if ax == 1 else p[:, [0, 1]]; e = np.ptp(q, axis=0)

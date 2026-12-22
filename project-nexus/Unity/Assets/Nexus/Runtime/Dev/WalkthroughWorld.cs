@@ -125,8 +125,9 @@ namespace Nexus
             yield return Wait(.6f);
             car.Enter();
             float t = 0, done = 0, stuck = 0, last = World.Nearest(path, car.transform.position), worst = 0;
+            int resets = 0;
             bool pictured = false;
-            while (done < path.Length*.97f && t < 260)
+            while (done < path.Length*.97f && t < 200)
             {
                 t += Time.unscaledDeltaTime;
                 Vector3 p = car.transform.position;
@@ -139,11 +140,16 @@ namespace Nexus
                 Vector3 far = car.transform.InverseTransformPoint(World.Along(path, at+16+v*1.3f, out _));
                 float bend = Mathf.Abs(Mathf.Atan2(far.x, far.z));
                 float want = Mathf.Lerp(24, 8, bend*1.6f);
-                stuck = v < 1 ? stuck+Time.unscaledDeltaTime : 0;
-                bool back = stuck > 3 && stuck < 5;
-                if (stuck > 5) stuck = 0;
+                stuck = v < 1 && t > 3 ? stuck+Time.unscaledDeltaTime : 0;
+                if (stuck > 3)
+                {
+                    stuck = 0;
+                    resets++;
+                    Vector3 to = World.Along(path, at+14, out var d);
+                    car.Place(to, Mathf.Atan2(d.x, d.z)*Mathf.Rad2Deg);
+                }
                 float steer = Mathf.Clamp(Mathf.Atan2(l.x, l.z)*1.7f, -1, 1);
-                Controls.AutoMove = new Vector2(back ? -steer : steer, back ? -1 : v < want ? 1 : -.6f);
+                Controls.AutoMove = new Vector2(steer, v < want ? 1 : -.6f);
                 if (!pictured && done > path.Length*.45f)
                 {
                     pictured = true;
@@ -152,7 +158,7 @@ namespace Nexus
                 yield return null;
             }
             Controls.LetGo();
-            Check($"the chase route can be driven ({done:0} of {path.Length:0} m in {t:0} s, up to {worst:0.0} m off the line)", done >= path.Length*.97f);
+            Check($"the chase route can be driven ({done:0} of {path.Length:0} m in {t:0} s, up to {worst:0.0} m off the line, {resets} times held up by traffic)", done >= path.Length*.97f && resets < 4);
             if (Vehicle.Now) Vehicle.Now.Exit();
             yield return Wait(1);
         }

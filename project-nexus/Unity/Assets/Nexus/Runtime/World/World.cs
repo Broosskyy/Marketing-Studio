@@ -72,6 +72,26 @@ namespace Nexus
             Ready = true;
         }
 
+        /// <summary>The city, the atelier and the halls below the ground are far apart and never needed together. On at once, off with the camera.</summary>
+        void Switch(Vector3 hero, Vector3 eye)
+        {
+            void Set(Transform root, bool a, bool b)
+            {
+                if (root.gameObject.activeSelf != (a || b)) root.gameObject.SetActive(a || b);
+            }
+            Set(City, Mathf.Abs(hero.x) <= 1000, Mathf.Abs(eye.x) <= 1000);
+            Set(Showroom, hero.x > 1000, eye.x > 1000);
+            Set(Below, hero.x < -2500, eye.x < -2500);
+        }
+
+        /// <summary>Makes sure that the ground and the buildings at a position exist right now, before somebody is put there.</summary>
+        public static void Prepare(Vector3 p)
+        {
+            if (!I || I.Stream == null) return;
+            I.Switch(p, Cam.View ? Cam.Position : p);
+            if (!I.Stream.Has(p)) I.Stream.Need(p, 3);
+        }
+
         static readonly string[] named = { "arcade_cabinet", "portal_gate", "showroom_stage", "vending_machine", "holo_terminal", "fountain", "fold_engine", "uc_mirror", "uc_valve", "uc_platform", "uc_gate", "uc_water" };
 
         /// <summary>Closest permanently loaded prop of that name, for example the movable parts of the Undercroft: World.Part("uc_mirror", position).</summary>
@@ -101,14 +121,12 @@ namespace Nexus
             if (!Ready || !Cam.View) return;
             Vector3 c = Cam.Position, h = Game.Hero ? Game.Hero.transform.position : c;
             Shader.SetGlobalVector("_NxPlayer", Game.Hero ? (Vector4)h : Vector4.zero);
+            Switch(h, c);
             Stream.Tick(c, h, Settings.Quality < 2 ? .0015f : .0025f);
             lightNext -= Time.unscaledDeltaTime;
             if (lightNext > 0) return;
             lightNext = .4f;
             bool far = c.x > 1000 || c.x < -1000;
-            if (Showroom.gameObject.activeSelf != c.x > 1000) Showroom.gameObject.SetActive(c.x > 1000);
-            if (City.gameObject.activeSelf == far) City.gameObject.SetActive(!far);
-            if (Below.gameObject.activeSelf != c.x < -2500) Below.gameObject.SetActive(c.x < -2500);
             lamps.Tick(c, far);
         }
 
@@ -117,7 +135,7 @@ namespace Nexus
 
         public static bool Has(string a) => anchors.ContainsKey(a); public static Vector3 At(string a) => anchors.TryGetValue(a, out var v) ? v.p : Vector3.zero; public static float Yaw(string a) => anchors.TryGetValue(a, out var v) ? v.yaw : 0;
         /// <summary>Anchor position dropped onto the ground.</summary>
-        public static Vector3 On(string a) { var p = At(a); if (I && I.Stream != null && !I.Stream.Has(p)) I.Stream.Need(p, 3); return Kit.Ground(p, out var h, 1.5f, 6) ? h.point : p; }
+        public static Vector3 On(string a) { var p = At(a); Prepare(p); return Kit.Ground(p, out var h, 1.5f, 6) ? h.point : p; }
         public static PathDef Path(string n) => paths.TryGetValue(n, out var p) ? p : null; public static IEnumerable<PathDef> Paths(string kind) { foreach (var p in paths.Values) if (p.kind == kind) yield return p; }
         static void Measure(PathDef p) { int n = p.P.Length; p.D = new float[n+1]; for (int i = 1; i <= n; i++) p.D[i] = p.D[i-1]+(i < n || p.closed ? Vector3.Distance(p.P[i-1], p.P[i%n]) : 0); p.Length = p.D[n]; }
         public static Vector3 Along(PathDef p, float d, out Vector3 dir) { int n = p.P.Length; if (p.closed) d = Mathf.Repeat(d, p.Length); else d = Mathf.Clamp(d, 0, p.Length-.01f); int lo = 0, hi = n; while (hi-lo > 1) { int mid = (lo+hi)/2; if (p.D[mid] <= d) lo = mid; else hi = mid; } Vector3 a = p.P[lo], b = p.P[(lo+1)%n]; if (!p.closed && lo >= n-1) { a = p.P[n-2]; b = p.P[n-1]; dir = (b-a).normalized; return b; } float seg = p.D[lo+1]-p.D[lo]; dir = (b-a).normalized; return Vector3.Lerp(a, b, seg > 0 ? (d-p.D[lo])/seg : 0); }

@@ -214,3 +214,33 @@ def yard(inst):
             at('barrel', cx-1.5*math.cos(b), cy+1.5*math.sin(b), 0)
     for m, x, y, a in (('container_red', -196, -334, 90), ('container_teal', -193.2, -334.4, 90), ('container_ochre', -196, -342, 88), ('container_teal', -106.5, -336, 90), ('container_red', -106.5, -344, 91), ('container_ochre', -109.4, -337, 90), ('container_red', -136, -330, 0), ('container_teal', -164, -331, 4), ('container_ochre', -118, -352, 20), ('container_red', -180, -351, 340), ('crane_small', -122, -336, 140), ('pallet_goods', -140, -338, 10), ('pallet_goods', -160, -338.6, 80), ('pallet_goods', -161.6, -339, 20), ('barrel_stack', -142, -346, 40), ('crate', -156, -346, 20), ('crate', -157, -345, 50), ('pallet_goods', -176, -332, 30), ('pallet_goods', -124.4, -358, 0), ('barrel_stack', -194, -354, 90), ('cart', -146, -324, 60), ('lamp_blade', -170, -326, 0), ('lamp_blade', -130, -326, 0), ('lamp_blade', -176, -356, 0), ('lamp_blade', -124, -350, 0)):
         at(m, x, y, a)
+
+
+def dress(inst, local, base):
+    """Goods, furniture and tools inside the public buildings. Only put down where the building leaves room."""
+    import city_layout as CL
+    G_ = 'pallet_goods'
+    plan = dict(
+        customs_house=(.1, [(G_, -16, 8.4, 0), ('barrel_stack', -16.2, 5.6, 90), (G_, -15.8, 2.6, 15), ('crate', -14.4, 2.2, 40), (G_, 4.6, 9.2, 0), (G_, 6.4, 9.2, 5), ('crate', 8.1, 9.3, 20), ('crate', -7.4, -9.4, 10), (G_, -5.4, -9.4, 0), (G_, -3.6, -9.3, 8), ('barrel_stack', -1.2, -9.6, 0), (G_, 1.6, -9.3, 80), ('crate', 3.2, -9.4, 30), ('crate', 4.6, -8.2, 5), (G_, 4.7, -4.6, 0), ('barrel_stack', 4.9, -2.4, 90), (G_, -3.4, .6, 20), ('crate', -2.2, .2, 50), (G_, 2.8, 3.4, 70), ('cart', .6, -5.4, 30), (G_, -7.2, 5.2, 90), ('crate', 16.3, -9.5, 0), (G_, 14.6, -9.6, 0), ('ingots', 8, -9.4, 0), ('ingots', 7, -7.2, 90), ('ingots', 7, -5.2, 90), ('barrel_stack', 16.6, -6.6, 90), ('planter_round', -9.6, 9.6, 0)]),
+        foundry=(.1, [('ingots', x, y, a) for x, y, a in ((-22, 9, 0), (-19.4, 9.4, 90), (-16.4, 9, 0), (18, 9, 0), (21, 8.6, 90), (6, -2.6, 0), (-6.4, -2.4, 90), (12, 10.4, 0))]+[('crucible', -11, 5, 30), ('crucible', 13.6, 3.4, 200), (G_, 23, 4, 0), (G_, 23.4, 1.6, 10), ('barrel_stack', -24, 3, 90), ('scrap_heap', -22, -4, 0), ('scrap_heap', 21.6, -5, 90), ('cart', 3.4, 7.6, 60), ('crate', 9, 11, 10), ('crate', 7.6, 11.2, 60), (G_, -13, 11, 0)]),
+        station_hall=(.1, [('cart', -14, 6, 80), (G_, -22, 11, 0), (G_, -20, 11.4, 20), ('planter_round', 9.5, 10, 0), ('planter_round', -9.5, 10, 0), ('market_stall', 21, 5, 270), ('bin', -6.4, 9.6, 0), ('bin', 6.4, 9.6, 0), ('vending_machine', 28.4, -1.5, 270)]),
+        post_office=(.1, [(G_, -17, 9, 0), (G_, -15, 9.4, 10), ('cart', -12, 7, 40), ('cart', 11, 8, 300), ('crate', 14, 9, 20), ('planter_round', 6, 12, 0), ('planter_round', -6, 12, 0)]),
+        research_lab=(.1, [('charge_post', 8.4, 6.4, 0), ('charge_post', -8.4, 6.4, 0), ('planter_round', 5.4, 9.4, 0), ('planter_round', -5.4, 9.4, 0), ('canister', -12.4, -1, 0), ('canister', -12.4, 0, 40), ('canister', 12.4, 1, 0)]))
+    from city_places import ANCH
+    dirs = np.array([(math.cos(a), 0, math.sin(a)) for a in np.linspace(0, 2*math.pi, 12, endpoint=False)])
+    n = 0
+    for place, (z, items) in plan.items():
+        R = CL.Ray(CL.world([dict(m='city/'+place, p=[0, 0, 0], yaw=0, s=1)]))
+        yaw = P.PLACE[place][2]
+        for m, x, y, a in items:
+            r = {G_: .85, 'barrel_stack': .9, 'crate': .6, 'scrap_heap': 2.4, 'crucible': 1.5, 'cart': 1.4, 'ingots': .9, 'market_stall': 1.9}.get(m, .6)
+            o = np.array([x, z+.6, y])
+            floor = float(R.cast(o, (0, -1, 0))[0])
+            if abs(floor-.6) > .1 or R.cast(np.repeat(o[None], 12, 0), dirs).min() < r:
+                continue
+            if any(math.hypot(x-q[0], y-q[1]) < r+1.1 and abs(q[2]-z) < 2 for q in ANCH[place].values()):
+                continue
+            wx, wy = local(place, x, y)
+            inst(m, wx, wy, base(place)+z, yaw+a)
+            n += 1
+    print('things inside buildings', n)

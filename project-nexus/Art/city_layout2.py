@@ -90,7 +90,7 @@ def extend(I, A, W, L, Zn, inst, anc, light, dens, smooth):
     pt('oldtown_center', -379, 112, 90)
     pt('works_center', 409, -285, 0)
     pt('tech_center', 405, 90, 180)
-    pt('station_center', -345, -243, 0)
+    pt('station_center', -345, -238.6, 0)
     pt('blocks_center', -310, 93, 0)
     for k, (x, y, a) in enumerate(((-322, 74, 60), (-298, 76, 300), (-322, 112, 120), (-298, 108, 240), (-310, 114, 180))):
         pt(f'blocks_civ_{k+1}', x, y, a)
@@ -113,6 +113,7 @@ def extend(I, A, W, L, Zn, inst, anc, light, dens, smooth):
     city_gorge.extend(I, A, W, L, Zn, inst, anc, light)
     import city_life
     city_life.yard(inst)
+    city_life.dress(inst, local, base)
     city_life.traffic(W)
     city_life.boats(W)
     fill(I, A, light)

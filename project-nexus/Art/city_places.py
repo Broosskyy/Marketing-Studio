@@ -968,6 +968,9 @@ def undercroft(m):
     W, D, T = UW, UD, UTOP
     r = m.r
     m.box(-W/2, W/2, -D/2, D/2, -3.6, -3.2, 'moss_wet', col=True)
+    # dark shell behind the vaults, so that no gap between them shows daylight
+    m.raw([(x, y, z) for z in (-3.7, T+9) for x, y in ((-W/2-1.6, -D/2-1.6), (W/2+1.6, -D/2-1.6), (W/2+1.6, D/2+1.6), (-W/2-1.6, D/2+1.6))], [(1, 0, 4, 5), (2, 1, 5, 6), (3, 2, 6, 7), (0, 3, 7, 4)], 'seabed')
+    slab(m, Polygon(rect(W+3.2, D+3.2)).difference(Point(0, 26.5).buffer(15.4, 8)), T+9, .2, 'seabed', 'seabed', col=False)
     lo, hi = walks()
     for g, z in ((lo, 1.0), (hi, 4.0)):
         for p in g.geoms if hasattr(g, 'geoms') else [g]:
