@@ -191,11 +191,12 @@ namespace Nexus
             for (int i = 0; i < 16; i++) Part(-137.5f, i*.31f, -364.2f-i*.58f, -133, .53f+i*.31f, -363.6f-i*.58f, "limestone");
         }
 
+        // the same footprint as the finished cistern of the world area
         static readonly Vector4[] walks =
         {
-            new Vector4(-4, -50, 4, -36), new Vector4(-34, -26, 34, -18), new Vector4(-34, -16, -24, 12), new Vector4(24, -12, 34, 28), new Vector4(-20, -26, -10, 12), new Vector4(-10, 14, 10, 34), new Vector4(10, -12, 20, -4),
+            new Vector4(-5, -54, 5, -36), new Vector4(-34, -27, 34, -17), new Vector4(-34, -17, -24, 14), new Vector4(24, -17, 34, 14), new Vector4(-20, -17, -9, 14), new Vector4(9, -17, 20, 2), new Vector4(-12, 15, 12, 36),
         };
-        static readonly Vector4[] high = { new Vector4(10, 16, 20, 28), new Vector4(-34, 18, -20, 30), new Vector4(-8, 40, 8, 52) };
+        static readonly Vector4[] high = { new Vector4(-35, 17, -20, 31), new Vector4(9.5f, 15.5f, 20, 31), new Vector4(-9, 41, 9, 56) };
         static void Cistern()
         {
             Vector3 o = table0;
@@ -208,6 +209,20 @@ namespace Nexus
             Block(new Vector4(40, -58, 41, 58), -3, 22, "limestone_dark");
             Block(new Vector4(-40, -59, 40, -58), -3, 22, "limestone_dark");
             Block(new Vector4(-40, 58, 40, 59), -3, 22, "limestone_dark");
+            // stairs: at the left, from the engine to the right, from the engine to the exit
+            for (int i = 0; i < 12; i++)
+            {
+                float y = 1+(i+1)*.25f, k = i/12f, n = (i+1)/12f;
+                Block(new Vector4(-29, 11.4f+5.6f*k, -25, 11.4f+5.6f*n), 1, y, "limestone");
+                Block(new Vector4(5+4.5f*k, 26.3f, 5+4.5f*n, 29.7f), 1, y, "limestone");
+                Block(new Vector4(-2, 35.8f+5.4f*k, 2, 35.8f+5.4f*n), 0, y, "limestone");
+            }
+            for (int x = -2; x <= 2; x++)
+                for (int z = -3; z <= 3; z++)
+                {
+                    if (x == 0 && (z == 1 || z == 2)) continue;
+                    Build.Box(root, "column", o+new Vector3(x*13.333f, 9.5f, z*14.5f), new Vector3(1.8f, 25, 1.8f), "limestone");
+                }
         }
         static readonly Vector3 table0 = new Vector3(-3000, 0, 0);
     }

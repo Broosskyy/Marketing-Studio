@@ -102,31 +102,51 @@ namespace Nexus
             Lit = false;
             awake = step == "clamps" || step == "choice";
             NoSuit = !awake;
-            Vector3 p = step == "light" ? At3(0, Walk, -44) : step == "valves" ? At3(-16, Walk, -2) : step == "climb" ? At3(17, High, 20) : step == "engine" ? At3(0, High, 46) : At3(0, Walk, 18);
+            Vector3 p = step == "light" ? At3(0, Walk, -44) : step == "valves" ? At3(-16, Walk, -2) : step == "climb" ? At3(17, High, 20) : step == "engine" ? At3(4, High, 46) : At3(0, Walk, 18);
             Put(p, step == "engine" ? 180 : 0, awake ? Form.Suit : Form.Civilian);
             safe = p;
-            Lights();
-            var w = Build.Box(Stage, "water", At3(0, -1.25f, 0), new Vector3(80, .1f, 116), "water", false);
-            w.gameObject.layer = L.World;
+            machine = Own("fold_engine", At3(0, Walk, 27));
+            if (!machine) Lights();
+            if (!Own("uc_water", o)) Build.Box(Stage, "water", At3(0, -1.25f, 0), new Vector3(80, .1f, 116), "water", false).gameObject.layer = L.World;
+            Lend();
+            Quay();
             // the way from the landing to the first walkway
-            var s = Platform("city/pk_platform_c", At3(0, Walk, -34.4f));
+            var s = Platform("city/pk_platform_c", At3(-3.5f, Walk, -34.7f));
             var m = s.gameObject.AddComponent<Slider>();
-            m.By = new Vector3(0, 0, 6.8f);
+            m.By = new Vector3(0, 0, 7.1f);
             m.Period = 7;
             bool lit = step != "light";
-            Pillar(-14, -8);
-            Pillar(-22, -9);
-            Pillar(-4, -3);
             MakeMirrors(lit);
             MakeWater(step);
             MakeCourse();
             MakeEngine();
             if (step == "light" || step == "valves" || step == "climb") Barrier(true);
         }
-        void Pillar(float x, float z)
+        // ---- parts the world brings along
+        NxModel machine;
+        readonly List<GameObject> lent = new List<GameObject>();
+        /// <summary>A movable part of the finished cistern, or null as long as there is only the stand-in room.</summary>
+        static NxModel Own(string name, Vector3 near)
         {
-            Build.Box(Stage, "pillar", At3(x, 9.5f, z), new Vector3(1.8f, 25, 1.8f), "limestone");
-            Build.Box(Stage, "ring", At3(x, 3.2f, z), new Vector3(2.2f, .35f, 2.2f), "brass", false);
+            foreach (var m in World.Named) if (m && m.gameObject.activeSelf && m.name.EndsWith(name) && (m.transform.position-near).magnitude < 5) return m;
+            return null;
+        }
+        /// <summary>The mirrors of the room step aside for those of the mission, which stand where the columns leave a way for the light.</summary>
+        void Lend()
+        {
+            foreach (var m in World.Named)
+            {
+                if (!m || !m.name.EndsWith("uc_mirror") || !m.gameObject.activeSelf || (m.transform.position-o).magnitude > 80) continue;
+                m.gameObject.SetActive(false);
+                lent.Add(m.gameObject);
+            }
+        }
+        /// <summary>A landing in front of the right shaft, and a curtain of light over the stairs so that the water is the way up.</summary>
+        void Quay()
+        {
+            Build.Box(Stage, "quay", At3(29, -1, 21), new Vector3(10, 4, 14), "limestone_dark");
+            Build.Box(Stage, "curtain", At3(-26.5f, 4.5f, 11.2f), new Vector3(5.4f, 7, .2f), "hologram");
+            Build.Box(Stage, "curtain", At3(-29.15f, 4.5f, 14.2f), new Vector3(.2f, 7, 6), "hologram");
         }
         void Lights()
         {
@@ -144,7 +164,8 @@ namespace Nexus
         /// <summary>A platform that carries whoever stands on it.</summary>
         NxModel Platform(string model, Vector3 p)
         {
-            var m = Prop(model, p);
+            // The stone platform of the finished cistern measures 4.4 m.
+            var m = Kit.Has("city/uc_platform") ? Prop("city/uc_platform", p, 0, (model.EndsWith("_a") ? 4 : 3)/4.4f) : Prop(model, p);
             foreach (var c in m.GetComponentsInChildren<MeshCollider>()) c.convex = true;
             var b = m.gameObject.AddComponent<Rigidbody>();
             b.isKinematic = true;
@@ -156,7 +177,7 @@ namespace Nexus
         {
             stands.Clear();
             beams.Clear();
-            var at = new[] { Places.Spot("undercroft_mirror_1"), Places.Spot("undercroft_mirror_2"), Places.Spot("undercroft_mirror_3") };
+            var at = Stands;
             lens = Lens(At3(-29, Walk+1.6f, 3));
             for (int i = 0; i < 3; i++)
             {
@@ -177,6 +198,8 @@ namespace Nexus
             if (Mirrors.Solution() == 0) Debug.LogError("Nexus: the mirrors of the Undercroft cannot reach the lens");
             Shine();
         }
+        /// <summary>Between the columns: from each mirror the light reaches exactly the next one.</summary>
+        public Vector3[] Stands => new[] { At3(-14, Walk, -22), At3(11.5f, Walk, -4), At3(-14.5f, Walk, 10) };
         Vector3 Eye(int i) => i == LightPath.Lens ? lens.position : stands[i].position+Vector3.up*1.6f;
         bool Clear(int a, int b)
         {
@@ -187,6 +210,11 @@ namespace Nexus
         {
             var t = Kit.Child(Stage, "mirror");
             t.position = p;
+            if (Kit.Has("city/uc_mirror"))
+            {
+                Prop("city/uc_mirror", p, 0, .85f, t);
+                return t;
+            }
             var foot = Build.Box(t, "foot", p+Vector3.up*.45f, new Vector3(.5f, .9f, .5f), "limestone_dark", false);
             foot.gameObject.layer = L.World;
             Build.Box(t, "frame", p+Vector3.up*1.6f, new Vector3(1.5f, 1.3f, .1f), "brass", false);
@@ -252,7 +280,7 @@ namespace Nexus
         void MakeWater(string step)
         {
             Water = new WaterWorks();
-            rafts[0] = Raft.Make(Platform("city/pk_platform_a", At3(-29, Walk, 15)), new Vector3(1.45f, 1, 1.45f));
+            rafts[0] = Raft.Make(Platform("city/pk_platform_a", At3(-31.7f, Walk, 15.5f)), new Vector3(1.15f, 1, .72f));
             rafts[1] = Raft.Make(Platform("city/pk_platform_a", At3(22, Walk, 22)), new Vector3(.96f, 1, 1.5f));
             Valve(0, Places.Spot("undercroft_valve_1"), Loc.T("main valve"));
             Valve(1, Places.Spot("undercroft_valve_2"), Loc.T("right shaft"));
@@ -260,15 +288,21 @@ namespace Nexus
         }
         void Valve(int i, Vector3 p, string name)
         {
-            var post = Build.Box(Stage, "valve", p+Vector3.up*.6f, new Vector3(.35f, 1.2f, .35f), "iron_black", false);
-            var ring = Prop("city/pk_ring", p+Vector3.up*1.3f, Places.Yaw("undercroft_valve_"+(i+1)), .16f);
-            foreach (var c in ring.GetComponentsInChildren<Collider>()) Destroy(c);
+            var own = Own("uc_valve", p);
+            Transform wheel = own ? own.Node("wheel") : null;
+            if (!wheel)
+            {
+                Build.Box(Stage, "valve", p+Vector3.up*.6f, new Vector3(.35f, 1.2f, .35f), "iron_black", false);
+                var ring = Prop("city/pk_ring", p+Vector3.up*1.3f, Places.Yaw("undercroft_valve_"+(i+1)), .16f);
+                foreach (var c in ring.GetComponentsInChildren<Collider>()) Destroy(c);
+                wheel = ring.transform;
+            }
             var u = Add(p+Vector3.up, 2.8f, "", () =>
             {
                 Water.Turn(i);
                 Sfx.Play("servo", p, 1, .7f);
                 Fx.Emit(Puff.Smoke, p+Vector3.up*1.3f, Vector3.up, .6f, 8, 2, .5f, .8f, new Color(.8f, .9f, .95f, .5f));
-                ring.transform.rotation *= Quaternion.Euler(0, 0, 45);
+                wheel.localRotation *= Quaternion.Euler(0, 0, 45);
                 if (Water.Shared) Once();
             }, () => At("valves"));
             u.Label = () => (Water.Open(i) ? Loc.T("Close:") : Loc.T("Open:"))+name;
@@ -303,21 +337,21 @@ namespace Nexus
                 relay.rotation = Quaternion.LookRotation(Kit.Flat(last.position-relay.position));
                 power = true;
                 var s = ferry.gameObject.AddComponent<Slider>();
-                s.By = new Vector3(-9, 0, 1.2f);
+                s.By = new Vector3(-9, 0, .9f);
                 s.Period = 7;
                 Fx.Shell(last.position, .5f, 5, .8f, Fx.White, Fx.Teal);
                 Sfx.Ui("ui_reward");
                 Shine();
             }, () => At("climb") && !power);
-            var a = Platform("city/pk_platform_c", At3(15, High, 31.4f));
+            var a = Platform("city/pk_platform_c", At3(15, High, 33.6f));
             a.gameObject.AddComponent<Crumble>();
-            var b = Platform("city/pk_platform_c", At3(14.5f, High, 35.4f));
+            var b = Platform("city/pk_platform_c", At3(14.5f, High, 37.9f));
             ferry = b.transform;
-            Platform("city/pk_platform_c", At3(0, 2.5f, 37));
             Shine();
         }
         /// <summary>The platform that only moves with light.</summary>
         Transform ferry;
+        public Transform Ferry => ferry;
         public bool Powered => power;
 
         // ---- engine
@@ -333,19 +367,22 @@ namespace Nexus
             barrier.Clear();
             if (!on) return;
             void Side(float x, float z, float w, float d) => barrier.Add(Build.Box(Stage, "barrier", At3(x, 6, z), new Vector3(w, 14, d), "hologram").gameObject);
-            Side(0, 13.8f, 20, .2f);
-            Side(0, 34.2f, 20, .2f);
-            Side(-10.2f, 24, .2f, 20.4f);
-            Side(10.2f, 24, .2f, 20.4f);
+            Side(0, 14.8f, 24.4f, .2f);
+            Side(0, 36.2f, 24.4f, .2f);
+            Side(-12.2f, 25.5f, .2f, 21.4f);
+            Side(12.2f, 25.5f, .2f, 21.4f);
         }
         void MakeEngine()
         {
             Vector3 p = At3(0, Walk, 27);
-            Build.Box(Stage, "base", p+Vector3.up*.4f, new Vector3(5, .8f, 5), "iron_black");
-            Build.Box(Stage, "core", p+Vector3.up*3, new Vector3(1.4f, 4.6f, 1.4f), "brass");
             rings = Kit.Child(Stage, "rings");
-            rings.position = p+Vector3.up*3.6f;
-            for (int i = 0; i < 3; i++)
+            rings.position = p+Vector3.up*(machine ? 5.2f : 3.6f);
+            if (!machine)
+            {
+                Build.Box(Stage, "base", p+Vector3.up*.4f, new Vector3(5, .8f, 5), "iron_black");
+                Build.Box(Stage, "core", p+Vector3.up*3, new Vector3(1.4f, 4.6f, 1.4f), "brass");
+            }
+            for (int i = 0; i < 3 && !machine; i++)
             {
                 var r = Prop("city/pk_ring", rings.position, 0, .55f+i*.17f, rings);
                 foreach (var c in r.GetComponentsInChildren<Collider>()) Destroy(c);
@@ -438,7 +475,7 @@ namespace Nexus
         public override void Tick(float dt)
         {
             if (!inside) return;
-            rings.Rotate(12*dt, 34*dt, 5*dt);
+            Spin(dt);
             Vector3 h = Hero.transform.position-o;
             for (int i = 0; i < 2; i++) rafts[i].Want = o.y+1+1.5f*Water.Lift(i);
             if (Hero.Grounded && h.y > .8f)
@@ -459,6 +496,19 @@ namespace Nexus
                     swarm = 7;
                     Enemy<Kite>(At3(Kit.R(-9, 9), 11, 20), 0, true);
                 }
+            }
+        }
+        void Spin(float dt)
+        {
+            rings.Rotate(12*dt, 34*dt, 5*dt);
+            if (!machine) return;
+            Turn("ring_a", new Vector3(0, 22, 0));
+            Turn("ring_b", new Vector3(31, 0, 0));
+            Turn("ring_c", new Vector3(0, 0, 44));
+            void Turn(string node, Vector3 speed)
+            {
+                var n = machine.Node(node);
+                if (n) n.Rotate(speed*dt);
             }
         }
         void Fight(float dt, Vector3 h)
@@ -503,6 +553,8 @@ namespace Nexus
             toldShared = false;
             clamps.Clear();
             barrier.Clear();
+            foreach (var g in lent) if (g) g.SetActive(true);
+            lent.Clear();
             relay = null;
             power = false;
             Lit = false;
@@ -528,7 +580,7 @@ namespace Nexus
         float goal = -999, wait;
         public static Raft Make(NxModel m, Vector3 scale)
         {
-            m.transform.localScale = scale;
+            m.transform.localScale = Vector3.Scale(m.transform.localScale, scale);
             var r = m.gameObject.AddComponent<Raft>();
             r.Want = m.transform.position.y;
             return r;

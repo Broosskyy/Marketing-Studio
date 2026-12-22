@@ -347,9 +347,9 @@ namespace Nexus
             yield return Stroll(V(0, 1, -30), 3, 3);
             yield return Until(() => H.Grounded && H.transform.position.y > .8f+o.y, 6);
             Check("a fall ends on the last safe spot", (H.transform.position-dry).magnitude < 14 && H.transform.position.y > .8f+o.y);
-            yield return Ride("the first platform", V(0, 1, -37.2f), V(0, 1, -24), () => H.transform.position.z-o.z > -26.5f, 40);
+            yield return Ride("the first platform", V(-3.5f, 1, -37.2f), V(-3.5f, 1, -24), () => H.transform.position.z-o.z > -26.5f, 40);
             // mirrors
-            Vector3[] stand = { Places.Spot("undercroft_mirror_1"), Places.Spot("undercroft_mirror_2"), Places.Spot("undercroft_mirror_3") };
+            Vector3[] stand = scene.Stands;
             int turns = 0;
             for (int i = 0; i < 3 && !scene.Lit; i++)
             {
@@ -373,17 +373,19 @@ namespace Nexus
             yield return Until(() => scene.RaftHeight(0)-o.y < 1.1f, 14);
             yield return Turn(scene, 0);
             sprint = true;
-            yield return Ride("the left raft", V(-29, 1, 11), V(-29, 1, 15), () => H.transform.position.y-o.y > 3.7f, 25);
+            yield return Ride("the left raft", V(-31.7f, 1, 12.5f), V(-31.7f, 1, 15.5f), () => H.transform.position.y-o.y > 3.7f, 25);
             yield return Stroll(V(-29, 4, 21), 1.5f, 6);
             yield return Turn(scene, 2);
             yield return Shot("ch4_water");
             // down again, over to the right raft, open its shaft and get on while it rises
-            yield return Stroll(V(-29, 4, 15), 1, 5);
+            yield return Stroll(V(-31.7f, 4, 15.5f), 1, 5);
             yield return Turn(scene, 1);
             for (int i = 0; i < 3; i++)
             {
                 sprint = true;
-                yield return Stroll(V(25.5f, 1, 22), 1, 8);
+                yield return Stroll(V(30.5f, 1, 18), 2, 8);
+                sprint = true;
+                yield return Stroll(V(25.2f, 1, 22), .8f, 5);
                 if (scene.RaftHeight(1)-o.y < 2.1f) break;
                 yield return Turn(scene, 1);
                 yield return Until(() => scene.RaftHeight(1)-o.y < 1.1f, 12);
@@ -403,8 +405,8 @@ namespace Nexus
             yield return Course(scene, o);
             yield return StepIs("engine", 4);
             yield return Shot("ch4_hall");
-            yield return Stroll(V(0, 4, 42), 1, 5);
-            yield return Stroll(V(0, 1, 37), .8f, 5, true);
+            yield return Stroll(V(0, 4, 41.8f), .7f, 5);
+            yield return Stroll(V(0, 1, 35), .8f, 5);
             yield return Stroll(V(0, 1, 32), 2, 8, true);
             Game.God = false;
             yield return Until(() => Conversation.Active, 6);
@@ -455,8 +457,11 @@ namespace Nexus
             Vector3 o = scene.Origin, p = H.transform.position-o, q = to-o;
             if (Mathf.Abs(p.x-q.x) > 6)
             {
-                if (p.z > -18) yield return Stroll(o+new Vector3(p.x, 1, -22), 2, 14);
-                yield return Stroll(o+new Vector3(q.x, 1, -22), 2, 16);
+                // lanes that pass the columns
+                float Lane(float x) => Mathf.Sign(x)*(Mathf.Abs(x) > 22 ? 30.5f : 17);
+                if (p.z > -17) yield return Stroll(o+new Vector3(Lane(p.x), 1, -19.5f), 2, 14);
+                yield return Stroll(o+new Vector3(Lane(q.x), 1, -19.5f), 2, 16);
+                if (q.z > -12) yield return Stroll(o+new Vector3(Lane(q.x), 1, q.z-2), 2, 14);
             }
             yield return Stroll(to, 1.9f, 14);
             if (Kit.Flat(H.transform.position-to).magnitude > 2.4f) Lift(Places.Free(to+Vector3.back*1.6f, 3));
@@ -466,7 +471,7 @@ namespace Nexus
         {
             Vector3 p = Places.Spot("undercroft_valve_"+(valve+1));
             bool was = scene.Water.Open(valve);
-            if (Mathf.Abs(H.transform.position.y-p.y) > 1.5f) yield return Stroll(scene.Origin+new Vector3(-29, 1, 10), 2, 6);
+            if (Mathf.Abs(H.transform.position.y-p.y) > 1.5f) yield return Stroll(scene.Origin+new Vector3(-31.7f, 1, 10), 1.5f, 6);
             yield return Around(scene, p);
             Controls.Press("use");
             yield return Wait(.4f);
@@ -494,7 +499,7 @@ namespace Nexus
         IEnumerator Course(Undercroft scene, Vector3 o)
         {
             float t = 0;
-            Vector3 goal = o+new Vector3(5, 4, 41.6f);
+            Vector3 goal = o+new Vector3(5, 4, 42.4f);
             float lastX = 0;
             while (Step == "climb" && t < 90)
             {
@@ -521,10 +526,10 @@ namespace Nexus
                 if (H.Grounded)
                 {
                     bool ground = Physics.Raycast(p+d.normalized*.75f+Vector3.up*.5f, Vector3.down, 1.4f, L.Solid, QueryTriggerInteraction.Ignore);
-                    var slider = scene.GetComponentsInChildren<Slider>().Last();
-                    bool near = slider.transform.position.x-o.x > 13 && slider.transform.position.x > lastX;
-                    lastX = slider.transform.position.x;
-                    bool ready = d.magnitude < 5.4f && (p.z-o.z > 29 || near);
+                    float x = scene.Ferry.position.x;
+                    bool near = x-o.x > 13 && x > lastX;
+                    lastX = x;
+                    bool ready = d.magnitude < 5.4f && (p.z-o.z > 31.8f || near);
                     Controls.AutoMove = ground || ready ? Vector2.up*Mathf.Clamp(d.magnitude*.6f, .3f, 1) : Vector2.zero;
                     if (!ground && ready && d.magnitude > 1.4f) Controls.Press("jump");
                 }
