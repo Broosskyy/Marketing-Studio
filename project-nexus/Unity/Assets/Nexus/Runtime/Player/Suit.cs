@@ -56,6 +56,8 @@ namespace Nexus
         public void Wear(bool on, bool instant) { if (instant) { t = -1; Worn = on; foreach (var p in plates) { p.K = on ? 1 : 0; p.Locked = on; } dissolve = on ? 1 : 0; Apply(); return; } dir = on ? 1 : -1; t = 0; foreach (var p in plates) p.Locked = !on; if (on) { Worn = true; Fx.Ring(transform.position, Vector3.up, .2f, 2.4f, .8f, Fx.Teal, Fx.Amber, .2f); } }
         public void Set(float overdrive, float ascended) { over = overdrive; energy = ascended; }
         public void Flash(float v) => hit = Mathf.Max(hit, v);
+        bool stowed; /// <summary>Wings fold into the back unit while a seat is taken.</summary>
+        public void Stow(bool on) => stowed = on;
         public void Fade(bool f) { if (f == faded) return; faded = f; Apply(); }
 
         void Apply()
@@ -75,7 +77,7 @@ namespace Nexus
             wing = Kit.Damp(wing, Fold, 7, dt); float flutter = h.Velocity.magnitude*.02f;
             foreach (var p in plates)
             {
-                if (!p.T) continue; if (p.Weapon) p.K = Mathf.MoveTowards(p.K, Worn && over > .5f ? 1 : 0, dt*2.6f); float k = p.K; if (k <= 0) { p.T.localScale = Vector3.one*.001f; continue; } if (k >= 1 && !p.Wing) { p.T.localPosition = p.Home; p.T.localRotation = p.Turn; p.T.localScale = Vector3.one; continue; }
+                if (!p.T) continue; if (p.Weapon) p.K = Mathf.MoveTowards(p.K, Worn && over > .5f ? 1 : 0, dt*2.6f); if (p.Wing && t < 0) p.K = Mathf.MoveTowards(p.K, Worn && !stowed ? 1 : 0, dt*2.4f); float k = p.K; if (k <= 0) { p.T.localScale = Vector3.one*.001f; continue; } if (k >= 1 && !p.Wing) { p.T.localPosition = p.Home; p.T.localRotation = p.Turn; p.T.localScale = Vector3.one; continue; }
                 float e = Kit.OutBack(k); Vector3 from = p.T.parent.InverseTransformPoint(Rig.Chest.TransformPoint(Pack)), mid = Vector3.Lerp(from, p.Home, .5f)+new Vector3(p.Side*.35f, .12f, -.12f), a = Vector3.LerpUnclamped(from, mid, e), b = Vector3.LerpUnclamped(mid, p.Home, e); if (k < 1) p.T.localPosition = Vector3.LerpUnclamped(a, b, e); else p.T.localPosition = p.Home;
                 var q = p.Turn*Quaternion.Euler(p.Spin*(1-k), p.Spin*.7f*(1-k), 0); if (p.Wing) { float f = wing*(1-p.Row*.06f), w = Mathf.Sin(Time.time*(9+p.Row)+p.Row)*Mathf.Min(3, flutter*3); q = Quaternion.Euler(0, p.Side*(-38*f), p.Side*(-(46+p.Row*17)*f+w-h.Bank*.12f*p.Side))*p.Turn; } p.T.localRotation = q; p.T.localScale = Vector3.one*Mathf.Clamp01(k*2.2f);
             }

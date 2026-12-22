@@ -305,7 +305,7 @@ def _nodes(m):
     """Build an approximate Cycles version of the library material."""
     try: lib = {x['name']: x for x in json.load(open(MATFILE))['materials']}
     except FileNotFoundError: lib = {}
-    d = lib.get(m.name, {}); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new
+    d = dict(lib.get(m.name.split('|')[0], {})); d.update(color=list(m['tint'])) if 'tint' in m else None; m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new
     out = nt.nodes.new('ShaderNodeOutputMaterial'); b = nt.nodes.new('ShaderNodeBsdfPrincipled'); L(b.outputs[0], out.inputs[0])
     lin = lambda c: tuple((v/12.92 if v <= .04045 else ((v+.055)/1.055)**2.4) for v in c[:3])
     c = lin(d.get('color', [.7, .7, .7])); b.inputs['Metallic'].default_value = d.get('metallic', 0); b.inputs['Roughness'].default_value = 1-d.get('smoothness', .4)

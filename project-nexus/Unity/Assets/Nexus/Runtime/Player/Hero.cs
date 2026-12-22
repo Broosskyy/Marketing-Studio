@@ -76,7 +76,7 @@ namespace Nexus
             if (Dead) { deadTime += dt; Rig.Tick(dt); Suit.Tick(dt, this); if (deadTime > 3.2f) Revive(); return; }
             if (Form == Form.Overdrive || Form == Form.Ascended) { if (!Game.Dev) formTime -= dt; if (formTime <= 0 && !Busy) Change(Form.Suit); }
             regenWait -= dt; if (regenWait <= 0) { Shield = Mathf.Min(MaxShield, Shield+26*dt); if (!Armored) Health = Mathf.Min(MaxHealth, Health+6*dt); } if (!boosting && !Blade.Blocking) Energy = Mathf.Min(MaxEnergy, Energy+(Form == Form.Ascended ? 34 : 17)*core.B*dt); if (Game.Dev) { Ult = 1; Energy = MaxEnergy; }
-            if (Riding) { transform.position = seat.position; transform.rotation = seat.rotation; Rig.Tick(dt); Suit.Tick(dt, this); return; }
+            if (Riding) { transform.rotation = seat.rotation; transform.position = seat.position-seat.up*(Rig.Base == "drive" ? .38f : 0); Suit.Fold = 1; Rig.Tick(dt); Suit.Tick(dt, this); return; }
             Commands(); Guns.Tick(dt); Blade.Tick(dt); Powers.Tick(dt); Motor(dt); Animate(dt); Suit.Tick(dt, this); Guns.Late(dt); Blade.Late(dt);
             if (Grounded && (safeTime += dt) > 1 && transform.position.y > World.Water+.5f) { safeTime = 0; if (Kit.Ground(transform.position, out _, .5f, 1.5f)) Safe = transform.position; } if (transform.position.y < World.Water-3 || transform.position.y < -80) Splash();
         }
@@ -90,10 +90,10 @@ namespace Nexus
             if (Controls.Down("emote") && Grounded && Speed < .5f) { emote = (emote+1)%Emotes.Length; Rig.Play(Emotes[emote], .25f); emoting = true; Guns.Holster(); }
         }
         public static readonly string[] Emotes = { "wave", "dance", "cheer", "salute" }; int emote = -1; bool emoting; bool Suits() => Game.Allow("suit");
-        public void Teleport(Vector3 p, float yaw) { cc.enabled = false; transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0)); cc.enabled = true; Velocity = Vector3.zero; face = yaw; Cam.Yaw = yaw; Cam.Pitch = 6; Grounded = false; platform = null; Physics.SyncTransforms(); Cam.Snap(); if (Pet) Pet.Home(); }
+        public void Teleport(Vector3 p, float yaw) { Flying = boosting = slamming = false; Bank = 0; cc.enabled = false; transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0)); cc.enabled = true; Velocity = Vector3.zero; face = yaw; Cam.Yaw = yaw; Cam.Pitch = 6; Grounded = false; platform = null; Physics.SyncTransforms(); Cam.Snap(); if (Pet) Pet.Home(); }
 
         // ---- vehicles
-        public bool Riding { get; private set; } Transform seat; public void Sit(Transform s, string pose, bool visible) { Riding = true; seat = s; cc.enabled = false; Flying = false; Velocity = Vector3.zero; Rig.Cancel(); Rig.Hold(null); Rig.AimWeight = 0; Rig.Feet = false; Rig.Lean = Rig.LeanForward = 0; Rig.Play(pose, .1f); Guns.Holster(); Guns.Show(visible); Suit.Fade(!visible); Suit.Thrust = 0; }
-        public void Stand(Vector3 p, float yaw) { Riding = false; Suit.Fade(false); Guns.Show(true); Teleport(p, yaw); Rig.Play("idle", .1f); }
+        public bool Riding { get; private set; } Transform seat; public void Sit(Transform s, string pose, bool visible) { Riding = true; seat = s; cc.enabled = false; Flying = false; Velocity = Vector3.zero; Rig.Cancel(); Rig.Hold(null); Rig.AimWeight = 0; Rig.Feet = false; Rig.Lean = Rig.LeanForward = 0; Rig.Play(pose, .1f); Guns.Holster(); Guns.Show(visible); Suit.Fade(!visible); Suit.Stow(true); Suit.Thrust = 0; }
+        public void Stand(Vector3 p, float yaw) { Riding = false; Suit.Fade(false); Suit.Stow(false); Guns.Show(true); Teleport(p, yaw); Rig.Play("idle", .1f); }
     }
 }
