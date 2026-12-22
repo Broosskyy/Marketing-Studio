@@ -255,6 +255,78 @@
 {
 "en": "Juno is the heroine of the story. Your own character flies, fights and wears every exosuit in the same way. Looks never change strength.",
 "de": "Juno ist die Heldin der Geschichte. Deine eigene Figur fliegt, kämpft und trägt jeden Exosuit genauso. Aussehen verändert nie die Stärke."
+},
+{
+"en": "Compare",
+"de": "Vergleich"
+},
+{
+"en": "Kept",
+"de": "Bleibt stehen"
+},
+{
+"en": "Keep for comparison",
+"de": "Zum Vergleich merken"
+},
+{
+"en": "Clear",
+"de": "Leeren"
+},
+{
+"en": "Next to it: {0}",
+"de": "Daneben: {0}"
+},
+{
+"en": "Technical view",
+"de": "Technische Ansicht"
+},
+{
+"en": "Finished",
+"de": "Fertig"
+},
+{
+"en": "Triangles",
+"de": "Dreiecke"
+},
+{
+"en": "Texture grid",
+"de": "Texturraster"
+},
+{
+"en": "Level of detail",
+"de": "Detailstufe"
+},
+{
+"en": "By distance",
+"de": "Nach Abstand"
+},
+{
+"en": "Near",
+"de": "Nah"
+},
+{
+"en": "Far",
+"de": "Fern"
+},
+{
+"en": "Farthest",
+"de": "Sehr fern"
+},
+{
+"en": "Triangles: {0}",
+"de": "Dreiecke: {0}"
+},
+{
+"en": "Materials: {0}",
+"de": "Materialien: {0}"
+},
+{
+"en": "Bones: {0}",
+"de": "Knochen: {0}"
+},
+{
+"en": "Face shapes: {0}",
+"de": "Gesichtsformen: {0}"
 }
 ]
 }

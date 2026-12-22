@@ -1,0 +1,410 @@
+{
+ "materials": [
+  {
+   "name": "base_f1_eye",
+   "shader": "eye",
+   "smoothness": 0.95,
+   "param": [
+    0.18,
+    0.25,
+    0.34,
+    0.16
+   ],
+   "extra": [
+    0.5,
+    0.5,
+    0.35,
+    0
+   ],
+   "colorA": [
+    0.5,
+    0.4,
+    0.25
+   ],
+   "colorB": [
+    0.15,
+    0.12,
+    0.08
+   ],
+   "colorC": [
+    0.88,
+    0.86,
+    0.83
+   ]
+  },
+  {
+   "name": "base_f1_head",
+   "shader": "skin",
+   "tex": "people/base_f1_head",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "base_f1_body",
+   "shader": "skin",
+   "tex": "people/base_f1_body",
+   "smoothness": 1,
+   "bump": 1
+  },
+  {
+   "name": "base_f1_hair",
+   "shader": "hair",
+   "tex": "people/hair_strands",
+   "smoothness": 0.62,
+   "cutoff": 0.38,
+   "twoSided": true,
+   "colorA": [
+    0.6192,
+    0.6048,
+    0.5903999999999999
+   ],
+   "colorB": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "colorC": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "param": [
+    0.08,
+    0.8,
+    0.6,
+    1
+   ]
+  },
+  {
+   "name": "base_f1_c_jogger_top",
+   "shader": "cloth",
+   "texNormal": "people/base_f1_c_jogger_top_N",
+   "texMask": "people/base_f1_c_jogger_top_M",
+   "texRegion": "people/base_f1_c_jogger_top_R",
+   "colorA": [
+    0.28,
+    0.52,
+    0.58
+   ],
+   "colorB": [
+    0.93,
+    0.9,
+    0.84
+   ],
+   "colorC": [
+    0.2,
+    0.24,
+    0.3
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.3,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "base_f1_c_jogger_trousers",
+   "shader": "cloth",
+   "texNormal": "people/base_f1_c_jogger_trousers_N",
+   "texMask": "people/base_f1_c_jogger_trousers_M",
+   "texRegion": "people/base_f1_c_jogger_trousers_R",
+   "colorA": [
+    0.17,
+    0.19,
+    0.24
+   ],
+   "colorB": [
+    0.28,
+    0.52,
+    0.58
+   ],
+   "colorC": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.24,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "base_f1_c_jogger_boots",
+   "shader": "cloth",
+   "texNormal": "people/base_f1_c_jogger_boots_N",
+   "texMask": "people/base_f1_c_jogger_boots_M",
+   "texRegion": "people/base_f1_c_jogger_boots_R",
+   "colorA": [
+    0.9,
+    0.88,
+    0.84
+   ],
+   "colorB": [
+    0.9,
+    0.42,
+    0.3
+   ],
+   "colorC": [
+    0.28,
+    0.52,
+    0.58
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.05,
+    0.5,
+    0.1,
+    14
+   ]
+  },
+  {
+   "name": "base_f1_c_punk_top",
+   "shader": "cloth",
+   "texNormal": "people/base_f1_c_punk_top_N",
+   "texMask": "people/base_f1_c_punk_top_M",
+   "texRegion": "people/base_f1_c_punk_top_R",
+   "colorA": [
+    0.12,
+    0.12,
+    0.14
+   ],
+   "colorB": [
+    0.8,
+    0.27,
+    0.42
+   ],
+   "colorC": [
+    0.2,
+    0.2,
+    0.23
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.048,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "base_f1_c_punk_trousers",
+   "shader": "cloth",
+   "texNormal": "people/base_f1_c_punk_trousers_N",
+   "texMask": "people/base_f1_c_punk_trousers_M",
+   "texRegion": "people/base_f1_c_punk_trousers_R",
+   "colorA": [
+    0.46,
+    0.2,
+    0.27
+   ],
+   "colorB": [
+    0.12,
+    0.12,
+    0.14
+   ],
+   "colorC": [
+    0.12,
+    0.12,
+    0.14
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.24,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "base_f1_c_punk_boots",
+   "shader": "cloth",
+   "texNormal": "people/base_f1_c_punk_boots_N",
+   "texMask": "people/base_f1_c_punk_boots_M",
+   "texRegion": "people/base_f1_c_punk_boots_R",
+   "colorA": [
+    0.09,
+    0.085,
+    0.09
+   ],
+   "colorB": [
+    0.16,
+    0.15,
+    0.16
+   ],
+   "colorC": [
+    0.8,
+    0.27,
+    0.42
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.05,
+    0.5,
+    0.1,
+    14
+   ]
+  },
+  {
+   "name": "base_f1_officer_top",
+   "shader": "cloth",
+   "texNormal": "people/base_f1_officer_top_N",
+   "texMask": "people/base_f1_officer_top_M",
+   "texRegion": "people/base_f1_officer_top_R",
+   "colorA": [
+    0.115,
+    0.165,
+    0.235
+   ],
+   "colorB": [
+    0.86,
+    0.8,
+    0.68
+   ],
+   "colorC": [
+    0.07,
+    0.085,
+    0.11
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.27,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "base_f1_officer_trousers",
+   "shader": "cloth",
+   "texNormal": "people/base_f1_officer_trousers_N",
+   "texMask": "people/base_f1_officer_trousers_M",
+   "texRegion": "people/base_f1_officer_trousers_R",
+   "colorA": [
+    0.8,
+    0.755,
+    0.66
+   ],
+   "colorB": [
+    0.115,
+    0.165,
+    0.235
+   ],
+   "colorC": [
+    0.3,
+    0.28,
+    0.25
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.24,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "base_f1_officer_coat",
+   "shader": "cloth",
+   "texNormal": "people/base_f1_officer_coat_N",
+   "texMask": "people/base_f1_officer_coat_M",
+   "texRegion": "people/base_f1_officer_coat_R",
+   "colorA": [
+    0.115,
+    0.165,
+    0.235
+   ],
+   "colorB": [
+    0.86,
+    0.8,
+    0.68
+   ],
+   "colorC": [
+    0.07,
+    0.085,
+    0.11
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "twoSided": true,
+   "param": [
+    0.3,
+    0.5,
+    0.35,
+    14
+   ]
+  },
+  {
+   "name": "base_f1_officer_boots",
+   "shader": "cloth",
+   "texNormal": "people/base_f1_officer_boots_N",
+   "texMask": "people/base_f1_officer_boots_M",
+   "texRegion": "people/base_f1_officer_boots_R",
+   "colorA": [
+    0.12,
+    0.085,
+    0.065
+   ],
+   "colorB": [
+    0.05,
+    0.045,
+    0.045
+   ],
+   "colorC": [
+    0.86,
+    0.8,
+    0.68
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.05,
+    0.5,
+    0.1,
+    14
+   ]
+  },
+  {
+   "name": "base_f1_officer_gloves",
+   "shader": "cloth",
+   "texNormal": "people/base_f1_officer_gloves_N",
+   "texMask": "people/base_f1_officer_gloves_M",
+   "texRegion": "people/base_f1_officer_gloves_R",
+   "colorA": [
+    0.1,
+    0.085,
+    0.08
+   ],
+   "colorB": [
+    0.86,
+    0.8,
+    0.68
+   ],
+   "colorC": [
+    0.115,
+    0.165,
+    0.235
+   ],
+   "smoothness": 1,
+   "bump": 1,
+   "param": [
+    0.05,
+    0.5,
+    0.1,
+    14
+   ]
+  }
+ ]
+}

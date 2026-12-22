@@ -311,7 +311,7 @@ def gloves(o, fingers=False, colours=((.16, .13, .12), (.55, .42, .25), (.30, .1
         _, i = t.query(c)
         fc = fw[body[i]].mean(1)
         return (np.abs(c[:, 0]) > .3) & (a > 2-cuff/.25) & (True if fingers else (fc < .78))
-    v, f, uv, w, n = cut(fit, pick, 1)
+    v, f, uv, w, n = cut(fit, pick, 0)
     a = v+n*(.0016+.003*S.smooth(1.97, 1.86, arm_param(v, hd)))[:, None]
     uv = fit_uv(uv)
     p = Paint(v, f, uv, 1024)

@@ -19,7 +19,8 @@ namespace Nexus
                 Check($"{b.Id}: all hairstyles, outfits and sliders work{missing}", missing == ""); S.Closeup(2); yield return Wait(.2f); yield return Shot("person_"+b.Id);
             }
             for (int i = 0; i < 12; i++) { S.Draft = PersonLook.Random(new System.Random(i)); S.Fit(); yield return null; } Check("random characters without an error", errors == bugs);
-            var hero = Persona.Spawn(PersonLook.Random(new System.Random(3)), Game.Hero.transform.parent); var rig = Rig.On(hero); rig.Play("run", 0); rig.Tick(.1f); Check("own character has the hero skeleton", rig.Chest && rig.HandR && rig.FootL && rig.Face != null); Destroy(hero.gameObject); Hud.Close(); S.Leave(); yield return Wait(2); Check("back in the city", !Showroom.Inside && !Controls.Locked);
+            var hero = Persona.Spawn(PersonLook.Random(new System.Random(3)), Game.Hero.transform.parent); var rig = Rig.On(hero); rig.Play("run", 0); rig.Tick(.1f); Check("own character has the hero skeleton", rig.Chest && rig.HandR && rig.FootL && rig.Face != null); Destroy(hero.gameObject); Hud.Close(); S.Leave(); yield return Wait(2);
+            S.Enter(); yield return Wait(2); var people = S.Entries.Where(e => e.Tab == Showroom.Tabs[0] && !e.Live).ToArray(); S.Show(people[0]); S.Pin(true); S.Show(people[1]); yield return null; Check("two models stand side by side", S.Pinned == people[0] && S.Compared); for (int v = 0; v < 3; v++) { S.View = v; S.Technical(); yield return null; } S.View = 0; for (int l = 0; l < 3; l++) { S.Detail = l-1; S.Technical(); yield return null; } S.Detail = -1; S.Technical(); Check("model numbers are counted: "+S.Numbers.Replace("\n", ", "), S.Numbers.Length > 20); S.Pin(false); Hud.Close(); S.Leave(); yield return Wait(2); Check("back in the city", !Showroom.Inside && !Controls.Locked);
         }
     }
 }
