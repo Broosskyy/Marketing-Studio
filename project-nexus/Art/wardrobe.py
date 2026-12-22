@@ -69,6 +69,9 @@ class Outfit:
         if solver:
             d, _ = cKDTree(v[rim]).query(v)
             hold = np.clip(1-d/pin, 0, 1)
+            hd = self.fit.head
+            q = v-np.array([0, 0, hd['chest'][2]+.02])          # the front of the chest hangs smooth instead of catching on the body
+            hold = np.maximum(hold, .75*S.smooth(.11, .06, np.abs(q[:, 2]))*S.smooth(.03, .06, v[:, 1])*S.smooth(.17, .13, np.abs(v[:, 0]))*(np.abs(v[:, 0]) < .2))
             a = drape(a, f, hold, self.body(), frames=frames, grow=grow, gravity=gravity)
             if not np.isfinite(a).all():
                 raise RuntimeError(f'cloth solver failed for {name}')
@@ -156,6 +159,27 @@ def on_arm(p, head):
     return (x > A[0]+.012) & (a > .02) & (p[:, 2] > head['hand_r'][2]-.25)
 
 
+def level(a, v, f, z, near):
+    """Bring a cut edge to one height."""
+    r = rim_of(f, len(v)) & (np.abs(v[:, 2]-z) < near)
+    a[r, 2] = z
+    e = a[r]
+    c = np.sign(e[:, 0])
+    for s in (1, -1):                                                  # and to a smooth outline
+        k = np.flatnonzero(r)[c == s]
+        if len(k) < 6:
+            continue
+        m = a[k][:, :2].mean(0)
+        d = a[k][:, :2]-m
+        t, h = np.arctan2(d[:, 1], d[:, 0]), np.linalg.norm(d, axis=1)
+        o = np.argsort(t)
+        x = h[o]
+        for _ in range(12):
+            x = x*.5+(np.roll(x, 1)+np.roll(x, -1))*.25
+        h[o] = np.maximum(x, h[o]*.97)
+        a[k, :2] = m+np.stack([np.cos(t), np.sin(t)], -1)*h[:, None]
+
+
 def shoe(fit, s, grow=.0055, stations=22, ring=24):
     """Upper of a shoe as a loft through slices of the real foot. Returns vertices and quads."""
     hd = fit.head
@@ -201,6 +225,10 @@ def shoe(fit, s, grow=.0055, stations=22, ring=24):
         for j in range(ring-1):
             q = (i*ring+j, i*ring+j+1, (i+1)*ring+j+1, (i+1)*ring+j)
             F.append(q)
+    for i, flip in ((0, 0), (stations-1, 1)):                          # close heel and toe
+        for j in range(ring//2-1):
+            q = (i*ring+j, i*ring+ring-1-j, i*ring+ring-2-j, i*ring+j+1)
+            F.append(q if flip else q[::-1])
     V = np.array(V)
     F = np.array(F)
     n = H.normals(V, F)
@@ -221,6 +249,7 @@ def boots(o, top=.30, sole='rubber', calf=.006, paint=None, colours=None, thick=
     a = relax(v, f, 6)+n*(.0045+calf*S.smooth(.10, .18, v[:, 2]))[:, None]
     folds = .0024*np.sin(v[:, 2]*210+3*np.sin(v[:, 1]*40))*S.smooth(.07, .10, v[:, 2])*S.smooth(.22, .15, v[:, 2])
     a = outside(a+n*folds[:, None], fit, .003)
+    level(a, v, f, top, .035)
     uv = fit_uv(uv)*np.array([1, .52])
     vs, fs, us, ws, bs = [a], [f], [uv], [w], [v]
     k = len(a)
@@ -547,3 +576,729 @@ def scarf(o, skin):
         F += [(a+j, a+nw+j, a+nw+j+1, a+j+1) for j in range(nw-1)]
     ob = nx.from_arrays('scarf', [tuple(p) for p in V], F, 'scarf_cloth')
     o.gear('scarf', ob, bone=('chest', 'neck', 'scarf1', 'scarf2', 'scarf3'))
+
+
+# ---------------------------------------------------------------- general cuts for everybody else
+def top(o, colours, name='top', length=.0, sleeve=1.86, collar=.034, ease=.012, grow=.06, open_neck=0., paint=(), size=1024, fuzz=.5, weave='twill', gravity=.35, loose=0.):
+    """Upper garment. sleeve in arm units (0 shoulder, 1 elbow, 2 wrist), length: metres below the waist.
+    paint: names out of zip, buttons, yoke, stripe, rib, pocket, side, lapel, seams, patch, band, plackard."""
+    fit, hd = o.fit, o.fit.head
+    waist, neck, chest = hd['spine'][2]-.015-length, hd['neck'][2], hd['chest'][2]
+
+    def pick(c):
+        a = arm_param(c, hd)
+        x = np.abs(c[:, 0])
+        lim = neck+collar-.35*(c[:, 1]-hd['neck'][1])
+        if open_neck:
+            lim = lim-open_neck*np.maximum(0, 1-x/.075)*(c[:, 1] > hd['neck'][1])
+        return np.where(on_arm(c, hd), a < sleeve, (c[:, 2] > waist) & (c[:, 2] < lim) & (x < .30))
+
+    def eas(v):
+        a = arm_param(v, hd)*on_arm(v, hd)
+        e = ease+loose*S.smooth(.1, .6, a)+loose*S.smooth(neck-.1, waist, v[:, 2])*(a <= 0)
+        if 'rib' in paint:
+            e = e-(ease*.6+loose*.8)*S.smooth(sleeve-.22, sleeve-.04, a)+.006*S.smooth(waist+.16, waist+.05, v[:, 2])*(a <= 0)
+        return e-ease*.5*S.smooth(neck-.02, neck+.02, v[:, 2])*(a <= 0)
+
+    def draw(p):
+        q = p.p
+        x, y, z = q[:, 0], q[:, 1], q[:, 2]
+        ax = np.abs(x)
+        arm = on_arm(q, hd)
+        a = np.where(arm, arm_param(q, hd), 0)
+        body = a <= 0
+        front = body & (y > hd['chest'][1])
+        p.weave(weave, .00016 if weave != 'knit' else .0004)
+
+        def ribs(k, t):
+            zone = np.array([0, 0, 1.])
+            k = k.astype(np.float32)
+            p.zone = p.zone*(1-k[:, None])+zone*k[:, None]
+            p.height += k*.0010*np.sin(t)
+            p.shade *= 1-.2*k*(np.sin(t) < -.3)
+        if 'yoke' in paint:
+            p.panel(np.maximum(-(z-(chest+.13+.25*ax)), a-.30), 1)
+        if 'band' in paint:
+            p.panel(np.where(body, np.abs(z-(chest+.01))-.040, np.abs(a-.62)*.28-.026), 1)
+        if 'side' in paint:
+            p.panel(np.where(a > 0, 1, np.maximum(np.abs(y+.004)-.035, .095-ax)), 2)
+        if 'stripe' in paint:
+            p.panel(np.where(arm & (a > .05), np.abs(y-hd['arm_r'][1])-.011, 1)*np.where(q[:, 2] > hd['arm_r'][2]-10, 1, 1), 1)
+        if 'patch' in paint:
+            p.panel(np.where((a > .86) & (a < 1.22), np.maximum(np.abs(a-1.04)*.25-.045, y-hd['fore_r'][1]+.0), 1), 2)
+        if 'rib' in paint:
+            t = np.where(arm, np.arctan2(y-hd['hand_r'][1], ax-hd['hand_r'][0])*.075, np.arctan2(x, y)*.12)
+            ribs((z < waist+.040) & body | (a > sleeve-.16) | body & (np.hypot(x, y-hd['neck'][1]) < .082) & (z > neck-.004-.35*(y-hd['neck'][1])), t*900)
+            p.seam(np.where(body, z-(waist+.04), 1), stitch=False)
+        mid = np.where(front, np.abs(x), 1)
+        if 'zip' in paint:
+            k = S.smooth(.0065, .0052, mid)
+            p.zone = p.zone*(1-k[:, None])+np.array([0, 0, 1.])*k[:, None]
+            teeth = S.smooth(.0030, .0022, mid)
+            p.metal = np.maximum(p.metal, teeth*.9)
+            p.rough = p.rough*(1-teeth)+.32*teeth
+            p.height += teeth*(.0008+.0008*(np.sin(z*2100) > 0))
+            p.seam(np.where(front, np.abs(mid-.013), 1), .0009)
+        if 'buttons' in paint or 'double' in paint:
+            off = .045 if 'double' in paint else .0
+            p.seam(np.where(front, x-(-.018 if not off else -.07), 1), .0014)
+            for h in np.arange(waist+.05, neck-.035, .075 if off else .062):
+                for s in ((1, -1) if off else (1,)):
+                    d = np.where(front, np.hypot(x-s*off, z-h), 1)
+                    k = S.smooth(.0085, .0070, d)
+                    p.metal = np.maximum(p.metal, k*(.95 if off else 0))
+                    p.rough = p.rough*(1-k)+.33*k
+                    p.height += k*.0022-S.smooth(.0030, .0018, d)*.0012
+                    p.zone = p.zone*(1-k[:, None])+np.array([0, 1. if off else 0, 0 if off else 1.])*k[:, None]
+        if 'pocket' in paint:
+            for s in (1, -1):
+                d = np.where(front, np.maximum(np.abs(x-s*.082)-.040, np.abs(z-(chest+.045))-.046), 1)
+                p.panel(d, 0, raised=.0016)
+                p.seam(np.where(d < -.002, z-(chest+.066)-.18*np.abs(x-s*.082), 1))
+        if 'pouch' in paint:
+            d = np.where(front, np.maximum(ax-.095+.35*np.maximum(z-(waist+.09), 0), np.abs(z-(waist+.105))-.060), 1)
+            p.panel(d, 0, raised=.0022)
+        if 'lapel' in paint:
+            d = np.where(front, np.maximum(ax-(.018+.50*np.maximum(z-chest, 0)), chest-.02-z), 1)
+            p.panel(d, 1, raised=.0018)
+        if 'cuff' in paint:
+            p.panel(np.where(arm, (sleeve-.20-a)*.25, 1), 1, raised=.0018)
+            p.panel(np.where(arm, np.abs(a-(sleeve-.27))*.25-.004, 1), 1)
+        if 'rank' in paint:
+            for h in (.17, .24, .31):
+                p.panel(np.where(arm, np.abs(a-h-.6*np.abs(y-hd['arm_r'][1]))*.28-.0045, 1), 1)
+        p.seam(np.where(arm, (a-.06)*.28, 1))
+        p.seam(np.where(body & (np.abs(y+.004) < .03) & (ax > .1), y+.004, 1))
+        if 'rib' not in paint:
+            p.seam(np.where(body, z-(waist+.014), 1), .0009)
+            p.seam(np.where(arm, (a-(sleeve-.07))*.25, 1), .0009)
+        p.wear(.5, 2)
+    return o.garment(name, pick, eas, draw, colours, grow=grow, pin=.03, gravity=gravity, frames=20, size=size, relaxed=8, fuzz=fuzz)
+
+
+def pants(o, colours, name='trousers', ankle=.12, ease=.014, width=.0, paint=(), size=1024, weave='twill', high=.0, fuzz=.4, grow=.035):
+    """Trousers. ankle: height of the hem, width: extra room at the hem. paint: cargo, stripe, knee, crease, patches, cuff."""
+    fit, hd = o.fit, o.fit.head
+    zt = hd['spine'][2]-.012+high
+
+    def pick(c):
+        x = np.abs(c[:, 0])
+        return (c[:, 2] < zt) & (c[:, 2] > ankle) & (x < .27) & ~((x > .215) & (c[:, 2] > hd['thigh_r'][2]-.25))
+
+    def eas(v):
+        z = v[:, 2]
+        return .005+ease*S.smooth(zt-.05, .72, z)+width*S.smooth(.62, ankle, z)
+
+    def draw(p):
+        q = p.p
+        ax, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]
+        kz = hd['shin_r'][2]
+        lx = hd['thigh_r'][0]+(hd['shin_r'][0]-hd['thigh_r'][0])*np.clip((hd['thigh_r'][2]-z)/(hd['thigh_r'][2]-kz), 0, 1.8)
+        out = ax > lx+.02
+        p.weave(weave, .00016)
+        if 'knee' in paint:
+            kn = np.where(y > hd['shin_r'][1]-.005, np.maximum(np.abs(z-kz)-.075, np.abs(ax-lx)-.050), 1)
+            p.panel(kn, 2, rough=.6, raised=.0018)
+        if 'stripe' in paint:
+            p.panel(np.where(out, np.abs(y+.012)-.010, 1), 1)
+        if 'cargo' in paint:
+            pc = np.where(out & (y > -.05), np.maximum(np.abs(z-(hd['thigh_r'][2]-.24))-.075, np.abs(y-.010)-.050), 1)
+            p.panel(pc, 0, raised=.0028)
+            p.panel(np.where(pc < .004, np.abs(z-(hd['thigh_r'][2]-.180))-.018, 1), 0, raised=.0024)
+        if 'crease' in paint:
+            p.height += .0010*S.smooth(.006, .0, np.where(y > 0, np.abs(ax-lx), 1))
+        if 'patches' in paint:
+            p.panel(np.where(y > 0, np.maximum(np.abs(z-kz-.05)-.05, np.abs(ax-lx-.01)-.04), 1), 1, rough=.8)
+        if 'cuff' in paint:
+            p.panel(np.where(z < ankle+.045, z-ankle-.045, 1), 0, raised=.003)
+        p.seam(np.where(y > .02, (z-(zt-.055))+.8*(ax-.11), 1)*np.where(ax > .06, 1, 9))
+        p.seam(np.where((y > 0) & (z > hd['thigh_r'][2]-.05), q[:, 0], 1))
+        p.seam(np.where((y < 0) & (z > hd['thigh_r'][2]-.07), q[:, 0], 1))
+        p.seam(np.where(z > zt-.06, z-(zt-.038), 1))
+        p.wear(.7, 3)
+    return o.garment(name, pick, eas, draw, colours, grow=grow, pin=.03, gravity=.3, frames=20, relaxed=12, size=size, fuzz=fuzz, weave=weave)
+
+
+def skirt(o, colours, name='skirt', top_z=None, hem_z=.55, flare=.05, gap=0., span=2*np.pi, centre=np.pi, paint=None, size=1024, ease=.012, folds=.010, waves=9, on=('top', 'trousers'), fuzz=.5, weave='twill', solver=False):
+    """Hanging cloth around the hips: coat tails, aprons, skirts. span/centre: covered angle, 0 = front."""
+    fit, hd = o.fit, o.fit.head
+    z0 = top_z if top_z is not None else hd['spine'][2]
+    names = [n for n in on if any(p['name'] == n for p in o.parts)]
+    sf = o.surface(*names) if names else Surface((fit.v, H.F[H.faces('body')], fit.w))
+    seg, rows = (72, 22) if o.q else (36, 11)
+    closed = span > 6.2 and gap <= 0
+    ang = centre+np.linspace(-.5, .5, seg+1)*(span-gap)
+    way = np.stack([np.sin(ang), np.cos(ang)], -1)
+    ctr = np.array([0, hd['hips'][1]-.005])
+    Z = np.linspace(z0, hem_z, rows)
+    cl = sf.p[(np.abs(sf.p[:, 0]) < .27) & (sf.p[:, 2] < z0+.05)]
+    arms = arm_param(cl, hd)*on_arm(cl, hd) > 0
+    cl = cl[~arms]
+    rel = cl[:, :2]-ctr
+    R = np.zeros((rows, seg+1))
+    for i, z in enumerate(Z):
+        m = np.abs(cl[:, 2]-z) < (.022 if i else .008)
+        R[i] = (rel[m]@way.T).max(0) if m.any() else R[i-1]          # support function: cloth spans from leg to leg
+    for i in range(1, rows):
+        R[i] = np.maximum(R[i], R[i-1]*.985)
+    for _ in range(4):
+        R[1:-1] = R[1:-1]*.5+(R[2:]+R[:-2])*.25
+    t = np.linspace(0, 1, rows)[:, None]
+    wave = np.sin(ang*waves)+.4*np.sin(ang*(waves*1.7)+1.3)
+    room = np.clip((z0-Z)/.12, 0, 1)[:, None]
+    R = R+.004+ease*room+flare*t**1.3+folds*t**.8*wave[None]
+    V = np.concatenate([(ctr+way[None]*R[..., None]), np.repeat(Z[:, None, None], seg+1, 1)+.006*wave[None, :, None]*t[..., None]*0], -1).reshape(-1, 3)
+    F, U = [], []
+    n = seg+1
+    for i in range(rows-1):
+        for j in range(seg):
+            F.append((i*n+j, (i+1)*n+j, (i+1)*n+j+1, i*n+j+1))
+            U.append([(j/seg, 1-i/(rows-1)), (j/seg, 1-(i+1)/(rows-1)), ((j+1)/seg, 1-(i+1)/(rows-1)), ((j+1)/seg, 1-i/(rows-1))])
+    F, U = np.array(F), np.array(U)*.98+.01
+    if closed:                                                          # weld the seam at the back
+        k = np.arange(len(V))
+        k[seg::n] = k[0::n]
+        F = k[F]
+    nr = H.normals(V, F)
+    if ((nr[:, :2])*(V[:, :2]-ctr)).sum(1).mean() < 0:
+        F, U = F[:, ::-1], U[:, ::-1]
+    w = np.zeros((len(V), len(fit.names)))
+    s = S.smooth(-.10, .10, V[:, 0])
+    d = np.clip((z0-V[:, 2])/max(z0-hem_z, .01), 0, 1)
+    leg = .62*S.smooth(.05, .8, d)
+    w[:, fit.names.index('hips')] = 1-leg
+    w[:, fit.names.index('thigh_r')] = leg*s
+    w[:, fit.names.index('thigh_l')] = leg*(1-s)
+    up = S.smooth(hd['spine'][2]-.04, hd['spine'][2]+.06, V[:, 2])
+    w *= (1-up)[:, None]
+    w[:, fit.names.index('spine')] += up
+    p = Paint(V, F, U, size)
+    p.fuzz[:] = fuzz
+    p.weave(weave, .00016)
+    if paint:
+        paint(p, z0, hem_z)
+    e = np.minimum(np.abs(p.uv[:, 1]-.99)*(z0-hem_z), np.abs(p.uv[:, 1]-.01)*(z0-hem_z))
+    p.seam(e-.012, .0011)
+    p.wear(.6, 5)
+    key = f'{o.prefix}_{name}'
+    p.save(o.tex+key)
+    p.flat(o.tex+key, colours)
+    out = hem(V, F, U, w, .010)
+    o.parts.append(dict(name=name, v=out[0], f=out[1], uv=out[2], w=out[3], mat=key, morphs={}))
+    o.materials.append(dict(name=key, shader='cloth', texNormal=f'people/{key}_N', texMask=f'people/{key}_M', texRegion=f'people/{key}_R', colorA=list(colours[0]), colorB=list(colours[1]), colorC=list(colours[2]), smoothness=1, bump=1, twoSided=True, param=[.30*fuzz*2, .5, .35, 14]))
+    return o.parts[-1]
+
+
+def shell(o, name, at, size, surface, material='armor_dark', thick=.012, lift=.003, up=(0, 0, 1), corner=4., shape=None, bone=None, bulge=0., n=14, edge=.45, trim=None, normal=None):
+    """Plate that follows the body under it. size: width, height. corner: 2 round .. 8 square. shape(u, v) -> (u, v) bends the outline."""
+    q, nr = surface.lay(np.array([at], float))
+    nr = nr[0] if normal is None else H.unit(np.array(normal, float))
+    u = H.unit(np.cross(np.array(up, float), nr))
+    if (np.abs(np.cross(np.array(up, float), nr))).max() < 1e-3:
+        u = np.array([1., 0, 0])
+    v = np.cross(nr, u)
+    m = n if o.q else max(6, n//2)
+    g = np.linspace(-1, 1, m+1)
+    a, b = np.meshgrid(g, g, indexing='xy')
+    a, b = a.ravel(), b.ravel()
+    k = np.maximum(np.abs(a), np.abs(b))/np.maximum((np.abs(a)**corner+np.abs(b)**corner)**(1/corner), 1e-9)
+    a, b = a*k, b*k
+    if shape:
+        a, b = shape(a, b)
+    p = q[0]+np.outer(a*size[0]/2, u)+np.outer(b*size[1]/2, v)
+    base, bn = surface.lay(p+nr*.04, 10)
+    base = p+nr*(((base-p)@nr)[:, None])                               # keep the outline, take only the depth
+    d = (base-p)@nr
+    grid = d.reshape(m+1, m+1)
+    for _ in range(5):
+        e = np.pad(grid, 1, mode='edge')
+        grid = grid*.4+.15*(e[:-2, 1:-1]+e[2:, 1:-1]+e[1:-1, :-2]+e[1:-1, 2:])
+    d = np.maximum(grid.ravel(), d-.002)
+    rim = np.maximum(np.abs(np.linspace(-1, 1, m+1)[None].repeat(m+1, 0)), np.abs(np.linspace(-1, 1, m+1)[:, None].repeat(m+1, 1))).ravel()
+    dome = bulge*(1-rim**2)
+    lower = p+np.outer(d+lift-.004, nr)
+    upper = p+np.outer(d+lift+thick*np.where(rim > .999, edge, 1)+dome, nr)
+    V = np.concatenate([upper, lower])
+    F = []
+    c = m+1
+    for i in range(m):
+        for j in range(m):
+            F.append((i*c+j, i*c+j+1, (i+1)*c+j+1, (i+1)*c+j))
+    ring = [(0, j) for j in range(m)]+[(i, m) for i in range(m)]+[(m, j) for j in range(m, 0, -1)]+[(i, 0) for i in range(m, 0, -1)]
+    ids = [i*c+j for i, j in ring]
+    for x, y in zip(ids, ids[1:]+ids[:1]):
+        F.append((y, x, x+c*c, y+c*c))
+    ob = nx.from_arrays(name, [tuple(x) for x in V], F, material)
+    nx.sharp(ob, 38)
+    parts = [ob]
+    if trim:                                                           # raised line inside the rim
+        inner = shell_line(upper, nr, ring, c, trim)
+        parts.append(inner)
+    ob = nx.join(parts, name) if len(parts) > 1 else ob
+    o.gear(name, ob, bone=bone, surface=surface)
+    return ob
+
+
+def shell_line(upper, nr, ring, c, trim):
+    material, inset, width = trim
+    pts = np.array([upper[i*c+j] for i, j in ring])
+    mid = pts.mean(0)
+    grid = upper.reshape(c, c, 3)
+    # take the second row of the grid so that the line stays on the plate
+    m = c-1
+    k = max(1, int(round(m*inset)))
+    r = [(k, j) for j in range(k, m-k)]+[(i, m-k) for i in range(k, m-k)]+[(m-k, j) for j in range(m-k, k, -1)]+[(i, k) for i in range(m-k, k, -1)]
+    path = [tuple(grid[i, j]+nr*width*.2) for i, j in r]
+    return nx.pipe(path, width, material, 6, closed=True)
+
+
+def helmet(o, name, colour='armor_dark', visor='visor', style='grunt', glow='armor_glow'):
+    """Closed helmet from the shape of the head: shell, visor band, chin, ear caps."""
+    fit, hd = o.fit, o.fit.head
+    h = hd['head']
+    body = Surface((fit.v, H.F[H.faces('body')], fit.w))
+    head = body.p[(body.p[:, 2] > h[2]-.062) & (np.abs(body.p[:, 0]) < .12)]
+    lo, hi = head.min(0), head.max(0)
+    c = (lo+hi)/2
+    r = (hi-lo)/2+np.array([.014, .020, .020])
+    P = []
+
+    def dome(k, z0, z1, mat, seg=40, rows=18, a0=0., a1=2*np.pi, exp=2.3, thick=.0, face=0.):
+        V, F = [], []
+        for i in range(rows+1):
+            f = z0+(z1-z0)*i/rows
+            s = max(0., 1-abs(f)**exp)**(1/exp)
+            for j in range(seg+1):
+                t = a0+(a1-a0)*j/seg
+                x, y = np.sin(t), np.cos(t)
+                sq = (abs(x)**2.4+abs(y)**2.4)**(-1/2.4)
+                jaw = 1-face*max(0., -f)*(.35+.65*max(0., y))
+                V.append((c[0]+x*sq*s*r[0]*k*jaw, c[1]+y*sq*s*r[1]*k, c[2]+f*r[2]*k))
+        w = seg+1
+        for i in range(rows):
+            for j in range(seg):
+                F.append((i*w+j+1, i*w+j, (i+1)*w+j, (i+1)*w+j+1))
+        ob = nx.from_arrays('dome', V, F, mat)
+        return ob
+    P.append(dome(1.03, -.92, 1., colour, face=.18))
+    if style == 'grunt':
+        P.append(dome(1.055, -.10, .30, visor, 30, 6, -1.15, 1.15))
+        P.append(dome(1.075, .30, .40, colour, 34, 3, -1.45, 1.45))
+        P.append(dome(1.066, .06, .10, glow, 26, 2, -.95, .95))
+    elif style == 'heavy':
+        P.append(dome(1.06, .02, .16, visor, 30, 4, -1.0, 1.0))
+        P.append(dome(1.12, .18, .62, colour, 36, 6, -1.7, 1.7))
+        P.append(dome(1.14, -.80, -.06, colour, 30, 8, -.75, .75, face=.2))
+        P.append(dome(1.072, .07, .11, glow, 26, 2, -.8, .8))
+    elif style == 'scout':
+        P.append(dome(1.05, -.30, .55, visor, 34, 12, -1.25, 1.25))
+        for s in (1, -1):
+            P.append(nx.cyl(.016, .020, 20, 'gun_metal', 'y', (c[0]+s*.035, c[1]+r[1]*1.06, c[2]+.018), .003))
+            P.append(nx.cyl(.0115, .004, 20, glow, 'y', (c[0]+s*.035, c[1]+r[1]*1.06+.011, c[2]+.018), .001))
+    elif style == 'post':
+        P.append(dome(1.12, -.86, .16, colour, 36, 10, -1.2, 1.2, face=.25))
+        P.append(dome(1.135, .02, .085, visor, 30, 3, -.72, .72))
+        P.append(dome(1.142, .040, .064, glow, 26, 2, -.62, .62))
+        P.append(dome(1.10, .26, 1., colour, 36, 8, -2.2, 2.2))
+        for x in (-.030, -.015, 0, .015, .030):
+            P.append(nx.box((.006, .010, .040), (c[0]+x, c[1]+r[1]*1.11, c[2]-r[2]*.52), 'gun_metal', .002))
+    for s in (1, -1):
+        P.append(nx.cyl(.030, .022, 28, 'gun_metal', 'x', (c[0]+s*(r[0]*1.05), c[1]-.004, c[2]-.012), .004))
+        P.append(nx.cyl(.015, .030, 20, glow if style != 'heavy' else 'brass', 'x', (c[0]+s*(r[0]*1.05), c[1]-.004, c[2]-.012), .002))
+    if style in ('grunt', 'heavy'):
+        P.append(nx.cyl(.020, .040, 22, 'gun_metal', 'y', (c[0], c[1]+r[1]*1.02, c[2]-r[2]*.62), .004))
+    ob = nx.join(P, name)
+    o.gear(name, ob, 'head')
+    return c, r
+
+
+def pads(o, on, main, trim=('brass', .12, .0014), parts=('chest', 'back', 'shoulder', 'arm', 'fore', 'thigh', 'knee', 'shin'), k=1., thick=.012, second=None):
+    """A set of armour plates laid onto the clothes."""
+    hd = o.fit.head
+    sf = o.surface(*on)
+    second = second or main
+    ch = hd['chest'][2]
+    taper = lambda a, b: (a*(1-.20*np.maximum(0, -b)), b)
+    cut_ = lambda f=.16, g=0.: (lambda a, b: (a*(1-f*np.maximum(0, -b)-g*np.maximum(0, b)), b))
+    if 'chest' in parts:
+        for s in (1, -1):
+            shell(o, f'chest_{s}', (s*.068, .14, ch+.085), (.142*k, .185*k), sf, main, thick, .004, corner=7, shape=lambda a, b, s=s: (a*(1-.16*np.maximum(0, -b)), b+.16*a*s*(b < 0)+.05*a*s), bulge=.003, trim=trim, bone='chest')
+        for i, (h, w) in enumerate(((-.030, .205), (-.083, .185), (-.134, .180))):
+            shell(o, f'belly_{i}', (0, .14, ch+h*k), (w*k, .048*k), sf, second if i % 2 else main, thick*.8, .003, corner=8, shape=lambda a, b: (a, b-.35*(1-np.abs(a))), bone='spine' if i else 'chest', n=12)
+    if 'back' in parts:
+        shell(o, 'back_top', (0, -.14, ch+.095), (.270*k, .215*k), sf, main, thick, .004, corner=7, shape=cut_(.22), trim=trim, bone='chest')
+        for i, h in enumerate((-.045, -.095, -.140)):
+            shell(o, f'back_{i}', (0, -.14, ch+h*k), (.125*k, .044*k), sf, second, thick*.8, .003, corner=7, bone='spine' if i else 'chest', n=10)
+        for s in (1, -1):
+            shell(o, f'tasset_{s}', (s*.17, .02, hd['hips'][2]-.055), (.135*k, .150*k), sf, main, thick, .006, corner=7, shape=cut_(.2), trim=trim, bone='hips', normal=(s*.93, .30, .1), n=12)
+    for s, d in ((1, 'r'), (-1, 'l')):
+        A, E, W_ = [hd[f'{n}_{d}'] for n in ('arm', 'fore', 'hand')]
+        T, K, Fo = [hd[f'{n}_{d}'] for n in ('thigh', 'shin', 'foot')]
+        if 'shoulder' in parts:
+            dirn = H.unit(E-A)
+            shell(o, 'shoulder_'+d, A+dirn*.030+np.array([s*.05, 0, .06]), (.165*k, .150*k), sf, main, thick*1.1, .008, up=-dirn, corner=5, shape=cut_(.12), bulge=.006, trim=trim, bone='arm_'+d, normal=(s*.72, 0, .70))
+            shell(o, 'shoulder2_'+d, A+dirn*.105+np.array([s*.05, 0, .03]), (.128*k, .070*k), sf, second, thick, .005, up=-dirn, corner=7, bone='arm_'+d, normal=(s*.80, 0, .60), n=12)
+            shell(o, 'shoulder3_'+d, A+dirn*.160+np.array([s*.05, 0, .0]), (.115*k, .055*k), sf, main, thick, .004, up=-dirn, corner=7, bone='arm_'+d, normal=(s*.82, 0, .57), n=12)
+        if 'fore' in parts:
+            dirn = H.unit(W_-E)
+            shell(o, 'fore_'+d, E+dirn*.130+np.array([s*.04, -.02, .02]), (.106*k, .185*k), sf, main, thick, .004, up=-dirn, corner=7, shape=cut_(.22), trim=trim, bone='fore_'+d, normal=(s*.72, -.45, .53))
+            shell(o, 'elbow_'+d, E+np.array([s*.01, -.05, 0]), (.075*k, .085*k), sf, second, thick, .005, up=-dirn, corner=3.2, bulge=.005, bone='fore_'+d, normal=(s*.35, -.93, .1), n=12)
+        if 'thigh' in parts:
+            shell(o, 'thigh_'+d, T+(K-T)*.46+np.array([s*.05, .08, 0]), (.158*k, .240*k), sf, main, thick, .005, corner=7, shape=cut_(.20), trim=trim, bone='thigh_'+d, normal=(s*.45, .89, 0))
+        if 'knee' in parts:
+            shell(o, 'knee_'+d, K+np.array([0, .08, .010]), (.112*k, .105*k), sf, second, thick*1.1, .006, corner=4, bulge=.008, shape=lambda a, b: (a*(1-.2*np.abs(b)), b), bone='shin_'+d, normal=(0, 1, .05), n=12)
+        if 'shin' in parts:
+            shell(o, 'shin_'+d, K+(Fo-K)*.47+np.array([0, .08, 0]), (.112*k, .270*k), sf, main, thick, .006, corner=7, shape=cut_(.22), trim=trim, bone='shin_'+d, normal=(0, 1, 0))
+
+
+# ---------------------------------------------------------------- outfits
+def leather_boot(o, mask=(1,), bands=(.150,), toe=True):
+    hd = o.fit.head
+
+    def paint(p):
+        q = p.p
+        y, z = q[:, 1], q[:, 2]
+        p.weave('leather', .00014)
+        if toe:
+            p.panel(np.where(z < .1, z-.075-.5*(y-hd['toe_r'][1]), 1)*np.where(y > hd['toe_r'][1]-.012, 1, 9), 1, rough=.42)
+        for h in bands:
+            p.panel(np.abs(z-h-.10*(y-hd['foot_r'][1]))-.0085, 1, rough=.45, raised=.0022)
+        p.seam(np.where(z > .10, y-hd['foot_r'][1]+.002, 1))
+        p.wear(1., 5)
+    return paint
+
+
+def sneaker(o):
+    hd = o.fit.head
+
+    def paint(p):
+        q = p.p
+        y, z = q[:, 1], q[:, 2]
+        p.weave('knit', .0002)
+        p.panel(np.where(z < .1, z-.050-.35*(y-hd['toe_r'][1]), 1)*np.where(y > hd['toe_r'][1]+.02, 1, 9), 1, rough=.6)
+        p.panel(np.where(y < hd['foot_r'][1]-.02, np.abs(z-.07)-.040, 1), 1, rough=.6)
+        p.panel(np.abs((y-hd['foot_r'][1]-.04)-.6*(z-.05))-.007, 2)
+        for i in range(5):                                             # laces
+            p.panel(np.where((z > .055) & (y > hd['foot_r'][1]+.02), np.abs(y-hd['foot_r'][1]-.035-.016*i)-.0028, 1), 1, raised=.0018)
+        p.wear(.5, 5)
+    return paint
+
+
+def belt(o, on, material='leather', width=.034, buckle='brass', drop=0., name='belt'):
+    hd = o.fit.head
+    h = hd['hips'][2]+.048-drop
+    ring = [(.16*np.sin(t), .125*np.cos(t)-.008, h-.012*np.cos(t)) for t in np.linspace(0, 2*np.pi, 13)[:-1]]
+    sf = o.surface(*on)
+    o.strap(name, ring, width, .0042, material, sf, closed=True, n=56 if o.q else 28)
+    if buckle:
+        b = nx.box((width+.012, .010, width), (0, 0, 0), buckle, .003)
+        nx.cut(b, nx.box((width-.008, .03, width-.018), (0, 0, 0)))
+        q, n = sf.lay(np.array([[.0, .16, h-.012]]))
+        o.gear(name+'_buckle', nx.move(b, tuple(q[0]+n[0]*.006)), 'hips')
+    return sf
+
+
+def pouch(o, sf, at, size=(.062, .034, .075), material='leather', lid='leather_dark', bone='hips', name='pouch', metal='brass'):
+    q, n = sf.lay(np.array([at], float))
+    a = np.degrees(np.arctan2(n[0][0], n[0][1]))
+    w, d, h = size
+    P = [nx.box((w, d, h), (0, d*.42, 0), material, .008, seg=2), nx.box((w+.004, d+.004, h*.40), (0, d*.46, h*.35), lid, .007, seg=2), nx.box((w*.20, .006, h*.45), (0, d*1.02, h*.16), metal, .002)]
+    for x in P:
+        nx.move(x, tuple(q[0]+n[0]*.004), (0, 0, -a))
+    o.gear(name, nx.join(P, name), bone)
+
+
+def mechanic(o):
+    """Teo: washed mustard hoodie under a work vest, cargo trousers, trainers, headphones."""
+    hd = o.fit.head
+    c = ((.74, .53, .20), (.26, .30, .33), (.62, .43, .15))
+    top(o, c, sleeve=1.42, collar=.030, ease=.016, grow=.07, paint=('rib', 'pouch', 'seams'), fuzz=.8, weave='knit', loose=.006, length=.03)
+    pants(o, ((.30, .32, .25), (.74, .53, .20), (.17, .18, .16)), ankle=.105, ease=.018, width=.010, paint=('cargo', 'knee'))
+    boots(o, .150, sole='rubber', paint=sneaker(o), colours=((.82, .80, .75), (.26, .30, .33), (.74, .53, .20)), calf=.002, thick=.030)
+    sf = belt(o, ('top', 'trousers'), 'leather_dark', buckle='gun_metal')
+    pouch(o, sf, (.17, .02, hd['hips'][2]+.01), (.075, .040, .10), 'cloth_dark', 'leather_dark')
+    hood(o, 'cloth_ochre')
+    cans(o)
+
+
+def hood(o, material, drop=.0):
+    """Hood lying on the shoulders."""
+    hd = o.fit.head
+    n = hd['neck']
+    V, F = [], []
+    seg, rows = (40, 12) if o.q else (20, 7)
+    for i in range(rows+1):
+        t = i/rows
+        for j in range(seg+1):
+            a = np.pi*(.14+1.72*j/seg)                                # open at the front
+            b = -np.cos(a)
+            rx, ry = .068+.030*np.sin(np.pi*t)+.020*t, .070+.040*np.sin(np.pi*t)*max(b, 0)+.012*t
+            x, y = np.sin(a)*rx, np.cos(a)*ry
+            z = .038-.105*t*(.45+.75*max(b, 0))+.026*np.sin(np.pi*t)*(.4+.8*max(b, 0))-.05*max(-b, 0)
+            f = 1+.05*np.sin(a*9+t*4)*t
+            V.append((n[0]+x*f, n[1]+.004+y*f-.050*np.sin(np.pi*t*.9)*max(b, 0)**2, n[2]+z-drop))
+    w = seg+1
+    for i in range(rows):
+        for j in range(seg):
+            F.append((i*w+j, (i+1)*w+j, (i+1)*w+j+1, i*w+j+1))
+    V = np.array(V)
+    F = np.array(F)
+    nr = H.normals(V, F)
+    if (nr[:, :2]*(V[:, :2]-n[:2])).sum(1).mean() < 0:
+        F = F[:, ::-1]
+        nr = -nr
+    k = len(V)
+    V2 = np.concatenate([V, V-nr*.006])
+    rim = rim_of(F, k)
+    e = np.stack([F, np.roll(F, -1, 1)], -1).reshape(-1, 2)
+    key = {}
+    for a, b in e:
+        key[tuple(sorted((a, b)))] = key.get(tuple(sorted((a, b))), 0)+1
+    side = [(b, a, a+k, b+k) for a, b in e if key[tuple(sorted((a, b)))] == 1]
+    ob = nx.from_arrays('hood', [tuple(p) for p in V2], [tuple(f) for f in F]+[tuple(f[::-1]+k) for f in F]+side, material)
+    o.gear('hood', ob, bone=('chest', 'neck'))
+
+
+def cans(o, colour='gun_accent'):
+    """Headphones resting around the neck."""
+    n = o.fit.head['neck']
+    P = []
+    path = [(.074*np.sin(a), n[1]+.006+.074*np.cos(a), n[2]+.020-.022*np.cos(a)) for a in np.linspace(.75, 2*np.pi-.75, 22)]
+    P.append(nx.pipe(path, .0055, 'gun_dark', 8))
+    for s in (1, -1):
+        at = (s*.052, n[1]+.066, n[2]-.012)
+        for r, d, m, y in ((.027, .020, 'gun_dark', 0), (.021, .024, colour, .002), (.026, .010, 'leather_dark', -.012)):
+            c = nx.cyl(r, d, 24, m, 'y', (0, y, 0), .003)
+            P.append(nx.move(c, at, (18, 0, -s*24)))
+    o.gear('cans', nx.join(P, 'cans'), bone=('chest', 'neck'))
+
+
+def officer(o):
+    """Captain Rook, city watch: fitted midnight coat with cream piping, high collar, tall boots."""
+    hd = o.fit.head
+    c = ((.115, .165, .235), (.86, .80, .68), (.07, .085, .11))
+    top(o, c, sleeve=1.90, collar=.044, ease=.011, grow=.035, paint=('double', 'yoke_off', 'cuff', 'rank', 'pocket_off'), fuzz=.45)
+    pants(o, ((.80, .755, .66), (.115, .165, .235), (.30, .28, .25)), ankle=.30, ease=.007, paint=('stripe',), grow=.02)
+
+    def tails(p, z0, z1):
+        e = np.minimum(p.uv[:, 0]-.01, .99-p.uv[:, 0])*.9
+        p.panel(e-.012, 1)
+        p.panel((p.uv[:, 1]-.035)*(z0-z1), 1)
+    skirt(o, c, 'coat', top_z=hd['spine'][2]+.005, hem_z=.60, flare=.050, gap=.55, paint=tails, folds=.012, waves=7, on=('top', 'trousers'), ease=.016)
+    boots(o, .40, calf=.010, paint=leather_boot(o, bands=(.36,)), colours=((.12, .085, .065), (.05, .045, .045), (.86, .80, .68)))
+    gloves(o, True, ((.10, .085, .08), (.86, .80, .68), (.115, .165, .235)))
+    sf = belt(o, ('top',), 'leather_dark', .040, 'brass', drop=-.055)
+    ch = hd['chest'][2]
+    o.strap('sash', [(-.095, .02, hd['neck'][2]-.02), (-.075, .11, ch+.12), (0, .14, ch+.02), (.085, .13, ch-.10), (.14, .05, ch-.165)], .030, .0036, 'leather', sf, n=44)
+    q, n = sf.lay(np.array([(.078, .16, ch+.105)]))
+    star = nx.extrude([(.016*np.sin(a)*(1 if i % 2 else .45), .016*np.cos(a)*(1 if i % 2 else .45)) for i, a in enumerate(np.linspace(0, 2*np.pi, 13)[:-1])], .005, 'brass', .001, axis='y')
+    o.gear('badge', nx.move(star, tuple(q[0]+n[0]*.004)), 'chest')
+    for s in (1, -1):
+        shell(o, f'epaulette_{s}', hd['arm_r']*np.array([s, 1, 1])+np.array([-s*.026, .0, .06]), (.046, .095), sf, 'brass', .004, -.002, up=(-s, 0, .3), corner=5, bone='clav_r' if s > 0 else 'clav_l', normal=(s*.25, 0, 1), n=8)
+
+
+def tycoon(o):
+    """Aurel Vane: long ash coat with a satin lapel over a black roll neck, brass wax seal, leather gloves."""
+    hd = o.fit.head
+    c = ((.205, .195, .205), (.46, .115, .085), (.085, .08, .085))
+    top(o, c, sleeve=1.90, collar=.050, ease=.013, grow=.035, paint=('lapel', 'buttons', 'cuff'), fuzz=.7, loose=.002)
+    pants(o, ((.10, .10, .11), (.46, .115, .085), (.07, .07, .08)), ankle=.10, ease=.013, width=.006, paint=('crease',))
+
+    def tails(p, z0, z1):
+        e = np.minimum(p.uv[:, 0]-.01, .99-p.uv[:, 0])*.9
+        p.panel(e-.020, 1)
+    skirt(o, c, 'coat', top_z=hd['spine'][2]+.005, hem_z=.36, flare=.075, gap=.55, paint=tails, folds=.010, waves=7, on=('top', 'trousers'), ease=.018, fuzz=.7)
+    boots(o, .16, calf=.002, paint=leather_boot(o, bands=(), toe=True), colours=((.07, .055, .05), (.04, .035, .035), (.46, .115, .085)), thick=.022)
+    gloves(o, True, ((.09, .07, .065), (.46, .115, .085), (.10, .10, .11)))
+    sf = o.surface('top')
+    ch = hd['chest'][2]
+    q, n = sf.lay(np.array([(-.085, .16, ch+.115)]))
+    seal = nx.lathe([(0, .006), (.012, .0055), (.016, .004), (.0185, .0015), (.018, 0), (0, 0)], 26, 'synd_trim', 'y')
+    o.gear('seal', nx.move(nx.join([seal, nx.box((.014, .004, .009), (0, .0065, 0), 'brass', .001)], 'seal'), tuple(q[0]+n[0]*.002)), 'chest')
+
+
+def keeper(o):
+    """Dispatcher Ondra: chunky cardigan, long apron with pockets, soft trousers, headset."""
+    hd = o.fit.head
+    top(o, ((.47, .235, .205), (.80, .69, .48), (.36, .17, .15)), sleeve=1.55, collar=.022, open_neck=.05, ease=.017, grow=.05, paint=('rib', 'buttons'), fuzz=1., weave='knit', loose=.005, length=.06)
+    pants(o, ((.27, .29, .33), (.5, .3, .2), (.2, .2, .2)), ankle=.12, ease=.016, width=.012)
+
+    def apron(p, z0, z1):
+        h = z0-z1
+        u, v = p.uv[:, 0], (p.uv[:, 1]-.01)*h
+        d = np.maximum(np.abs(u-.5)*.55-.13, np.abs(v-h*.66)-.07)
+        p.panel(d, 1, raised=.0018)
+        p.seam(np.where(d < 0, np.abs(u-.5), 1))
+    skirt(o, ((.23, .36, .33), (.27, .41, .38), (.8, .69, .48)), 'apron', top_z=hd['spine'][2]+.02, hem_z=.50, span=3.4, centre=0, gap=.0001, flare=.03, folds=.006, paint=apron, on=('top', 'trousers'), ease=.006)
+    sf = o.surface('top', 'apron')
+    boots(o, .150, calf=.002, paint=leather_boot(o, bands=()), colours=((.33, .21, .14), (.22, .14, .10), (.8, .7, .5)), thick=.030)
+    pouch(o, sf, (.175, .0, hd['hips'][2]+.03), (.05, .03, .11), 'leather', 'leather_dark')
+
+
+# citizens: eight cuts that mix the parts
+def c_jogger(o):
+    top(o, ((.28, .52, .58), (.93, .90, .84), (.20, .24, .30)), sleeve=1.86, collar=.032, paint=('zip', 'band', 'rib'), ease=.013)
+    pants(o, ((.17, .19, .24), (.28, .52, .58), (.1, .1, .1)), ankle=.14, ease=.006, paint=('stripe',), grow=.02)
+    boots(o, .14, paint=sneaker(o), colours=((.90, .88, .84), (.90, .42, .30), (.28, .52, .58)), calf=.002, thick=.030)
+
+
+def c_suit(o):
+    hd = o.fit.head
+    c = ((.33, .36, .40), (.27, .295, .33), (.90, .88, .84))
+    top(o, c, sleeve=1.90, collar=.020, open_neck=.05, paint=('lapel', 'buttons'), ease=.013, length=.12, grow=.03)
+    pants(o, ((.33, .36, .40), (.3, .3, .3), (.2, .2, .2)), ankle=.10, ease=.013, width=.006, paint=('crease',))
+    boots(o, .14, paint=leather_boot(o, bands=()), colours=((.24, .145, .09), (.17, .10, .07), (.1, .1, .1)), calf=.002, thick=.022)
+
+
+def c_dress(o):
+    hd = o.fit.head
+    c = ((.78, .56, .22), (.93, .89, .80), (.60, .28, .20))
+    top(o, c, sleeve=.62, collar=.0, open_neck=.055, paint=('seams',), ease=.008, grow=.02)
+
+    def rows(p, z0, z1):
+        p.panel(np.abs((p.uv[:, 1]-.10)*(z0-z1))-.010, 1)
+        p.panel(np.abs((p.uv[:, 1]-.16)*(z0-z1))-.004, 2)
+    skirt(o, c, 'skirt', top_z=hd['spine'][2]+.004, hem_z=.43, flare=.10, folds=.020, waves=11, paint=rows, on=('top',), ease=.010)
+    leggings(o, ((.20, .19, .22), (.2, .2, .2), (.2, .2, .2)))
+    boots(o, .19, paint=leather_boot(o), colours=((.40, .22, .14), (.28, .16, .11), (.8, .7, .5)), calf=.004, thick=.030)
+    belt(o, ('top', 'skirt'), 'leather', .024, 'brass', drop=-.075)
+
+
+def leggings(o, c):
+    pants(o, c, ankle=.11, ease=.0, grow=.0, paint=())
+
+
+def c_worker(o):
+    hd = o.fit.head
+    top(o, ((.86, .84, .78), (.5, .5, .5), (.7, .7, .66)), sleeve=1.30, collar=.018, paint=('buttons', 'cuff_off', 'pocket'), ease=.015, loose=.003, length=.02)
+    pants(o, ((.23, .33, .43), (.17, .25, .33), (.2, .2, .2)), ankle=.105, ease=.016, width=.010, paint=('patches', 'cuff'))
+    boots(o, .19, paint=leather_boot(o, bands=(.16,)), colours=((.55, .36, .18), (.36, .23, .13), (.8, .7, .5)), calf=.006, thick=.032)
+    sf = belt(o, ('top', 'trousers'), 'leather', .030, 'gun_metal')
+    ch = hd['chest'][2]
+    for s in (1, -1):
+        o.strap(f'brace_{s}', [(s*.075, .12, hd['hips'][2]+.07), (s*.080, .14, ch), (s*.085, .10, ch+.13), (s*.080, .02, hd['neck'][2]), (s*.066, -.09, ch+.11), (s*.045, -.12, ch-.02), (s*.040, -.13, hd['hips'][2]+.08)], .024, .0028, 'cloth_dark', sf, n=46 if o.q else 24)
+
+
+def c_elder(o):
+    top(o, ((.41, .47, .37), (.70, .60, .42), (.33, .38, .30)), sleeve=1.88, collar=.030, paint=('rib', 'patch', 'buttons'), ease=.017, weave='knit', fuzz=1., loose=.003, length=.03)
+    pants(o, ((.48, .41, .32), (.4, .3, .2), (.3, .3, .2)), ankle=.10, ease=.018, width=.012, paint=('crease',))
+    boots(o, .14, paint=leather_boot(o, bands=()), colours=((.30, .19, .13), (.2, .13, .1), (.1, .1, .1)), calf=.002)
+
+
+def c_punk(o):
+    hd = o.fit.head
+    top(o, ((.12, .12, .14), (.80, .27, .42), (.20, .20, .23)), sleeve=1.88, collar=.040, paint=('zip', 'stripe', 'side'), ease=.012, weave='leather', fuzz=.08, grow=.05)
+    pants(o, ((.46, .20, .27), (.12, .12, .14), (.12, .12, .14)), ankle=.20, ease=.006, paint=('knee',), grow=.02)
+    boots(o, .285, paint=leather_boot(o, bands=(.14, .18, .22, .26)), colours=((.09, .085, .09), (.16, .15, .16), (.8, .27, .42)), calf=.012, thick=.036)
+    belt(o, ('top', 'trousers'), 'leather_dark', .034, 'gun_metal')
+
+
+def c_coat(o):
+    hd = o.fit.head
+    c = ((.62, .44, .30), (.50, .35, .24), (.20, .16, .13))
+    top(o, c, sleeve=1.88, collar=.046, paint=('double', 'lapel'), ease=.017, fuzz=.8, grow=.04, loose=.003)
+    pants(o, ((.16, .17, .20), (.2, .2, .2), (.2, .2, .2)), ankle=.12, ease=.010)
+    skirt(o, c, 'coat', top_z=hd['spine'][2]+.005, hem_z=.50, flare=.05, gap=.35, folds=.008, waves=7, on=('top', 'trousers'), ease=.020, fuzz=.8)
+    boots(o, .24, paint=leather_boot(o), colours=((.10, .085, .08), (.07, .06, .06), (.6, .5, .3)), calf=.008)
+    belt(o, ('top', 'coat'), 'leather_dark', .030, 'brass', drop=-.070)
+
+
+def c_street(o):
+    top(o, ((.90, .87, .80), (.24, .42, .62), (.24, .42, .62)), sleeve=.80, collar=.010, paint=('band', 'seams'), ease=.017, loose=.006, length=.06, grow=.05)
+    pants(o, ((.24, .42, .62), (.18, .32, .48), (.2, .2, .2)), ankle=.40, ease=.020, width=.014, paint=('cargo',))
+    boots(o, .15, paint=sneaker(o), colours=((.18, .19, .22), (.90, .87, .80), (.94, .55, .20)), calf=.002, thick=.032)
+    sf = o.surface('top')
+    hd = o.fit.head
+    ch = hd['chest'][2]
+    o.strap('sling', [(.09, .02, hd['neck'][2]-.02), (.07, .12, ch+.12), (0, .15, ch+.02), (-.085, .14, ch-.10), (-.15, .04, ch-.17), (-.10, -.10, ch-.08), (0, -.13, ch+.03), (.08, -.09, ch+.13)], .032, .003, 'cloth_dark', sf, closed=True, n=60 if o.q else 32)
+    pouch(o, sf, (-.02, -.16, ch-.02), (.19, .060, .13), 'cloth_teal', 'cloth_dark', 'chest', 'bag')
+
+
+# ---------------------------------------------------------------- Syndicate
+SYND = ((.215, .205, .215), (.33, .075, .065), (.125, .12, .13))
+
+
+def undersuit(o, c, high=.3):
+    top(o, c, sleeve=1.90, collar=.046, ease=.007, grow=.03, paint=('side', 'seams', 'band_off'), weave='twill', fuzz=.25)
+    pants(o, c, ankle=.22, ease=.010, paint=('knee', 'cargo'), grow=.03, fuzz=.25)
+    boots(o, high, calf=.012, paint=leather_boot(o, bands=(.14, .20, .26)), colours=((.10, .095, .10), (.16, .15, .155), c[1]), thick=.034)
+    gloves(o, True, ((.10, .095, .10), c[1], (.2, .19, .2)))
+
+
+def trooper(o, kind='a'):
+    """Syndicate troops. a: rifle line, b: breacher with heavy plates, c: marksman with sensor mask and shoulder cloth."""
+    hd = o.fit.head
+    undersuit(o, SYND)
+    on = ('top', 'trousers', 'boots')
+    red = ('synd_trim', .12, .0016)
+    if kind == 'a':
+        pads(o, on, 'synd_plate', red, k=1.10, thick=.011, second='synd_dark')
+        helmet(o, 'helmet', 'synd_plate', style='grunt', glow='synd_glow')
+    elif kind == 'b':
+        pads(o, on, 'synd_plate', ('synd_trim', .12, .0024), k=1.24, thick=.020, second='synd_dark')
+        helmet(o, 'helmet', 'synd_plate', style='heavy', glow='synd_glow')
+        sf = o.surface(*on)
+        ch = hd['chest'][2]
+        ring = [(.105*np.sin(a), hd['neck'][1]+.012+.110*np.cos(a), hd['neck'][2]+.018-.030*np.cos(a)) for a in np.linspace(0, 2*np.pi, 29)]
+        o.gear('gorget', nx.pipe(ring, .017, 'synd_plate', 10), 'chest')
+    else:
+        pads(o, on, 'synd_plate', red, parts=('chest', 'back', 'fore', 'knee', 'shin'), second='synd_dark', k=.94)
+        helmet(o, 'helmet', 'synd_plate', style='scout', glow='synd_glow')
+        skirt(o, SYND[::-1], 'cape', top_z=hd['spine'][2]+.02, hem_z=.62, flare=.05, gap=.0001, span=2.5, centre=np.pi, folds=.010, waves=8, on=('trousers',), ease=.02)
+    sf = belt(o, ('top', 'trousers'), 'leather_dark', .046, 'gun_metal')
+    for i, (x, y) in enumerate(((.15, .06), (-.15, .06), (.16, -.05), (-.16, -.05))):
+        pouch(o, sf, (x, y, hd['hips'][2]+.030), (.050, .030, .070), 'cloth_dark', 'leather_dark', name=f'pouch{i}', metal='gun_metal')
+    # power pack
+    ch = hd['chest'][2]
+    P = [nx.box((.20, .070, .22), (0, -.185, ch+.02), 'synd_plate', .014, seg=3)]
+    for s in (1, -1):
+        P.append(nx.cyl(.030, .200, 22, 'gun_metal', 'z', (s*.060, -.215, ch+.02), .008))
+        P.append(nx.cyl(.0315, .016, 22, 'synd_glow', 'z', (s*.060, -.215, ch+.06), .002))
+    o.gear('pack', nx.join(P, 'pack'), 'chest')
+
+
+def postmaster(o):
+    """CINDERMAIL, the suit of Aurel Vane: furnace plates, brass letter slots, wax red seals, tails like singed paper."""
+    hd = o.fit.head
+    c = ((.13, .12, .125), (.40, .085, .06), (.075, .07, .075))
+    undersuit(o, c, .33)
+    on = ('top', 'trousers', 'boots')
+    pads(o, on, 'mail_plate', ('brass', .12, .0026), k=1.26, thick=.022, second='mail_dark')
+    helmet(o, 'helmet', 'mail_plate', style='post', glow='mail_glow')
+    ch = hd['chest'][2]
+    sf = o.surface(*on)
+    # collar like an opened envelope
+    for s in (1, -1):
+        pts = [(0, 0), (.120, .030), (.170, .125), (.085, .105), (.012, .060)]
+        w = nx.extrude([(s*x, z) for x, z in (pts if s > 0 else pts[::-1])], .014, 'mail_plate', .004, axis='y', seg=2)
+        nx.move(w, (s*.045, hd['neck'][1]-.040, hd['neck'][2]-.050), (16, 0, s*-8))
+        o.gear(f'collar_{s}', w, 'chest')
+        e = nx.pipe([(s*(.045+x), hd['neck'][1]-.030+z*.27, hd['neck'][2]-.050+z) for x, z in pts[1:4]], .0045, 'brass', 8)
+        o.gear(f'collar_edge_{s}', e, 'chest')
+    # letter slot furnace in the chest
+    q, n = sf.lay(np.array([(0, .16, ch+.055)]))
+    b = q[0]+np.array([0, .040, 0])
+    P = [nx.box((.085, .022, .062), tuple(b), 'mail_dark', .006, seg=2), nx.box((.070, .010, .010), tuple(b+np.array([0, .012, .012])), 'mail_glow', .002), nx.box((.070, .010, .010), tuple(b+np.array([0, .012, -.010])), 'mail_glow', .002), nx.box((.092, .012, .006), tuple(b+np.array([0, .012, .029])), 'brass', .002), nx.box((.092, .012, .006), tuple(b+np.array([0, .012, -.029])), 'brass', .002)]
+    o.gear('furnace', nx.join(P, 'furnace'), 'chest')
+    # pack: boiler with two chimneys and a satchel of burning letters
+    P = [nx.cyl(.095, .26, 36, 'mail_plate', 'z', (0, -.235, ch+.02), .020)]
+    for h in (-.085, .02, .125):
+        P.append(nx.lathe([(.094, -.008), (.101, -.005), (.101, .005), (.094, .008)], 36, 'brass', 'z', (0, -.235, ch+h)))
+    for s in (1, -1):
+        P.append(nx.pipe([(s*.055, -.235, ch+.13), (s*.085, -.245, ch+.23), (s*.130, -.255, ch+.33), (s*.140, -.258, ch+.41)], .024, 'mail_dark', 16))
+        P.append(nx.lathe([(.024, -.012), (.032, -.008), (.034, .014), (.026, .016), (.024, .0)], 24, 'brass', 'z', (s*.140, -.258, ch+.415)))
+        P.append(nx.cyl(.022, .006, 20, 'mail_glow', 'z', (s*.140, -.258, ch+.410), .001))
+    P.append(nx.box((.10, .012, .026), (0, -.334, ch-.02), 'mail_glow', .004))
+    o.gear('boiler', nx.join(P, 'boiler'), 'chest')
+
+    def edge(p, z0, z1):
+        h = (p.uv[:, 1]-.01)*(z0-z1)
+        burn = S.noise(p.p, 26, 3)*.09+S.noise(p.p, 90, 4)*.03
+        p.panel(h-.03-burn, 1)
+        p.shade *= .35+.65*S.smooth(.0, .16, h+burn*.3)
+    for i, (cen, sp, hem_z) in enumerate(((np.pi, 1.5, .28), (1.75, .8, .42), (-1.75, .8, .42))):
+        skirt(o, ((.80, .74, .62), (.40, .085, .06), (.1, .1, .1)), f'tail{i}', top_z=hd['spine'][2]-.01, hem_z=hem_z, span=sp, centre=cen, gap=.0001, flare=.09, folds=.012, waves=6, paint=edge, on=('trousers',), ease=.034)
+    belt(o, ('top', 'trousers'), 'leather_dark', .050, 'brass')
+    q, n = sf.lay(np.array([(.0, .16, hd['hips'][2]+.035)]))
+    seal = nx.lathe([(0, .014), (.024, .013), (.032, .010), (.037, .004), (.036, 0), (0, 0)], 34, 'gun_hot', 'y')
+    o.gear('seal', nx.move(seal, tuple(q[0]+np.array([0, .010, 0]))), 'hips')

@@ -131,11 +131,12 @@ class Person:
         self.skin_faces = body[~(is_head | inner | ears)]
         fh = self.head_faces
         uv = S.head_uv(H.UV[H.FT[fh]])
+        uv[..., 0] *= .90                                             # the strip on the right holds the ears and the mouth cavity
         k = np.isin(fh, body[inner])
-        uv[k] = (H.UV[H.FT[fh[k]]]-np.array([.755, .0]))*np.array([.35, .35])+np.array([.012, .006])
+        uv[k] = (H.UV[H.FT[fh[k]]]-np.array([.755, .0]))*np.array([.35, .35])+np.array([.908, .02])
         k = np.isin(fh, body[ears])
         q = H.UV[H.FT[fh[k]]]
-        uv[k] = (q-np.array([.008, .545]))*np.array([1.15, 1.15])+np.array([.012, .885])
+        uv[k] = (q-np.array([.0, .53]))*np.array([.56, .56])+np.array([.908, .90])
         self.head_uv = uv
         self._bake(size)
         self.head_part(refine)

@@ -176,7 +176,7 @@ def texture(size=1024, atlas=4, seed=7):
             x0 = rng.uniform(.05, .95)
             r = abs(x0-.5)*2
             end = rng.uniform(.70, 1.0)*(1-.32*r**2)
-            start = rng.uniform(0, .05)*r
+            start = rng.uniform(0, .13)
             drift = rng.normal(0, .045)
             wob = rng.normal(0, .018)
             x = (x0+drift*s+wob*np.sin(s*rng.uniform(3, 8)+rng.uniform(0, 6))+(.5-x0)*.30*s**2)*w
@@ -187,7 +187,7 @@ def texture(size=1024, atlas=4, seed=7):
                 xi = np.floor(x).astype(int)+o
                 ok = on & (xi >= 2) & (xi < w-2)
                 d = np.abs(xi+.5-x)
-                cov = np.clip(th*.5+.6-d, 0, 1)*np.clip((end-s)*18, 0, 1)
+                cov = np.clip(th*.5+.6-d, 0, 1)*np.clip((end-s)*18, 0, 1)*np.clip((s-start)*22+.15, 0, 1)
                 yy, xx = y[ok], xi[ok]+k*w
                 cv = cov[ok]
                 up = cv > a[yy, xx]*rng.uniform(.6, 1.1)
@@ -250,13 +250,13 @@ def style(head, kind, seed=1):
             fwd = np.stack([.35*np.sin(q[:, 0]*30+1), np.full(len(p), 1.0 if kind == 'crop' else -.55), np.full(len(p), .0 if kind == 'crop' else .95*(1-s))], -1)
             down = np.stack([q[:, 0]*0, np.full(len(p), -.35), np.full(len(p), -1.)], -1)
             return _tangent(fwd, n)*top[:, None]+_tangent(down, n)*(1-top)[:, None]+n*(.55*(1-s)*top)[:, None]
-        for i, (cnt, lift, w) in enumerate(((620, .001, .0055), (620, .003, .0048), (320, .006, .0040))):
+        for i, (cnt, lift, w) in enumerate(((1500, .001, .0046), (1300, .003, .0040), (520, .006, .0036))):
             p = roots(head, cnt, seed+i, front=.060, temple=.032)
             q = rel(p)
             top = smooth(.040, .085, q[:, 2])
             L = (.020 if kind == 'crop' else .010 if kind == 'undercut' else .014)*(1-top)+top*(.045 if kind == 'crop' else .082 if kind == 'undercut' else .070)*(.75+.35*smooth(-.08, .06, q[:, 1]))
-            P = grow(head, p, comb, L*rng.uniform(.75, 1.12, len(p)), 8, lift=lift, stiff=.70, gravity=.05 if kind == 'crop' else .02, out=.9, seed=seed+i, wave=.25)
-            out.append((gather(P, 170, .60, seed+i), w))
+            P = grow(head, p, comb, L*rng.uniform(.75, 1.12, len(p)), 5, lift=lift, stiff=.70, gravity=.05 if kind == 'crop' else .02, out=.9, seed=seed+i, wave=.25)
+            out.append((gather(P, 340, .55, seed+i), w))
     elif kind == 'swept':
         # medium length, combed back, a few loose strands
         def comb(p, n, s):
@@ -326,7 +326,7 @@ def build(fit, kind, seed=1, density=1.):
         w = w*rng.uniform(.75, 1.2, len(P))
         if density < 1:                                       # fewer, wider, shorter stepped ribbons for the far version
             k_ = rng.random(len(P)) < density
-            P, w = P[k_][:, ::2], w[k_]/density**.55
+            P, w = P[k_][:, ::2 if density < .5 else 1], w[k_]/density**.55
         v, f, u = cards(P, head, w, seed=seed+i)
         V.append(v)
         F.append(f+k)

@@ -9,7 +9,9 @@ namespace Nexus
     {
         [Serializable] public class Part { public Renderer renderer; public string[] slots; }
         public Part[] parts = new Part[0]; public Transform[] nodes = new Transform[0], bones = new Transform[0];
-        Dictionary<string, Transform> map; Material[] own;
+        Dictionary<string, Transform> map; Material[] own; static readonly Material[] none = new Material[0];
+        /// <summary>The private material copies made by Own().</summary>
+        public Material[] Mine => own ?? none;
 
         public Transform Node(string n)
         {

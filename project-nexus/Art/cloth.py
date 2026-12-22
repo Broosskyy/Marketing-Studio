@@ -61,13 +61,18 @@ def rim_of(f, n):
     return r
 
 
-def soft(fit, steps=60):
+def soft(fit, steps=160):
     """Body with a calm chest: what a jacket sees instead of every detail of the skin."""
     f = H.F[H.faces('body')]
     z, y, x = fit.v[:, 2], fit.v[:, 1], np.abs(fit.v[:, 0])
     c = fit.head['chest'][2]
     k = S.smooth(c-.10, c-.03, z)*S.smooth(c+.215, c+.15, z)*S.smooth(-.02, .03, y)*S.smooth(.19, .15, x)
     v = relax(fit.v, f, steps, 1-k)
+    for s in (1, -1):                                       # and nothing pointed under a shirt
+        m = np.flatnonzero((x > .03) & (x < .14) & (np.sign(fit.v[:, 0]) == s) & (np.abs(z-c) < .14) & (y > 0) & np.isin(np.arange(len(v)), np.unique(f)))
+        q = fit.v[m[np.argmax(fit.v[m, 1])]]
+        r = S.smooth(.050, .022, np.linalg.norm(fit.v-q, axis=1))
+        v = relax(v, f, 140, 1-r)
     n = H.normals(fit.v, f)
     out = np.maximum(((v-fit.v)*n).sum(1), 0)
     return v, v+n*0*out[:, None]

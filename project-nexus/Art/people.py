@@ -11,7 +11,8 @@ import skin as S
 import figure as Fg
 import cloth as C
 import wardrobe as W
-from cast import CAST
+import hair as HR
+from cast import BASES, CAST
 
 RES = nx.RES
 LIBRARY = {m['name'] for m in json.load(open(nx.MATFILE))['materials']}
@@ -66,10 +67,13 @@ class Build:
     def mats(self):
         n, k = self.name, self.look
         hair = np.array(k['hair'])
+        eye = dict(name=n+'_eye', shader='eye', tex=f'people/{n}_eye', smoothness=.95, param=[.18, .25, .34, .16], extra=[.5, .5, 0, 1])
+        if n in BASES:                                        # the editor picks the colour, so the shader draws the iris
+            eye = dict(name=n+'_eye', shader='eye', smoothness=.95, param=[.18, .25, .34, .16], extra=[.5, .5, .35, 0], colorA=[.5, .4, .25], colorB=[.15, .12, .08], colorC=[.88, .86, .83])
         return [
+            eye,
             dict(name=n+'_head', shader='skin', tex=f'people/{n}_head', smoothness=1, bump=1),
             dict(name=n+'_body', shader='skin', tex=f'people/{n}_body', smoothness=1, bump=1),
-            dict(name=n+'_eye', shader='eye', tex=f'people/{n}_eye', smoothness=.95, param=[.18, .25, .34, .16], extra=[.5, .5, 0, 1]),
             dict(name=n+'_hair', shader='hair', tex='people/hair_strands', smoothness=.62, cutoff=.38, twoSided=True, colorA=[float(x) for x in hair*.72], colorB=[float(x) for x in np.clip(hair*1.25, 0, 1)], colorC=[float(x) for x in np.clip(hair*1.6+.08, 0, 1)], param=[.08, .8, .6, 1]),
         ]
 
@@ -116,36 +120,37 @@ class Build:
         return f
 
 
-def export(name, folder='heroes', size=2048):
-    """Writes heroes/<name>.nxm with two levels of detail and Data/people/<name>.json with its materials."""
-    fine = Build(name, 1, size)
-    m = nx.Model(name)
-    weights, shapes = {}, {}
-    bones = [tuple(b) for b in fine.person.fit.bones]
-    for s in 'rl':
-        e = next(p for p in fine.person.parts if p['name'] == 'eye_'+s)
-        bones.append(('eye_'+s, 'head', tuple(e['pivot'])))
-    names = [b[0] for b in bones]
-    m.bones = bones
+class Out:
+    """Collects parts of one or more figures on the same body into one model file."""
 
-    def put(b, lod):
+    def __init__(self, name, person):
+        self.name, self.m = name, nx.Model(name)
+        self.weights, self.shapes, self.materials = {}, {}, {}
+        bones = [tuple(b) for b in person.fit.bones]
+        for s in 'rl':
+            e = next(p for p in person.parts if p['name'] == 'eye_'+s)
+            bones.append(('eye_'+s, 'head', tuple(e['pivot'])))
+        self.names = [b[0] for b in bones]
+        self.m.bones = bones
+
+    def put(self, parts, lod, prefix='', gear='gear'):
         groups = {}
-        for p in b.parts:
-            soft = p['name'] in ('head', 'lashes', 'teeth', 'tongue', 'hair', 'body') or p['name'].startswith('eye')
-            groups.setdefault(p['name'] if soft or not p.get('ob') else 'gear' if p['ob'].get('uv') != 'keep' else p['name'], []).append(p)
+        for p in parts:
+            own = p['ob'].get('uv') == 'keep' or p['name'] in ('lashes', 'teeth', 'tongue')
+            groups.setdefault(p['name'] if own else gear, []).append(p)
         for g, ps in groups.items():
             if lod and g in ('teeth', 'tongue', 'lashes'):
                 continue
             w = np.concatenate([p['w'] for p in ps])
-            w = np.pad(w, ((0, 0), (0, len(names)-w.shape[1])))
+            w = np.pad(w, ((0, 0), (0, len(self.names)-w.shape[1])))
             if g.startswith('eye_'):
                 w[:] = 0
-                w[:, names.index(g)] = 1
+                w[:, self.names.index(g)] = 1
             f = [p['ob'] for p in ps]
             mo = {}
             if len(ps) == 1 and ps[0]['morphs'] and not lod:
                 p = ps[0]
-                quad = np.array([q.vertices[:] for q in f[0].data.polygons]) if len({len(q.vertices) for q in f[0].data.polygons}) == 1 else None
+                quad = np.array([q.vertices[:] for q in f[0].data.polygons])
                 n0 = H.normals(p['v'], quad)
                 for key, d in p['morphs'].items():
                     mo[key] = (d.astype(np.float32), (H.normals(p['v']+d, quad)-n0).astype(np.float32))
@@ -153,27 +158,107 @@ def export(name, folder='heroes', size=2048):
             ob = f[0] if len(f) == 1 else nx.join(f, g)
             if keep == 'keep':
                 ob['uv'] = 'keep'
-            node = g+('' if not lod else f'_lod{lod}')
+            node = prefix+g+('' if not lod else f'_lod{lod}')
             ob.name = node
-            m.add(ob, node, lod=lod)
-            weights[node] = top4(w)
-            shapes[node] = mo
-        return m
-    put(fine, 0)
-    put(Build(name, 0, paint=False, fresh=False), 1)
+            self.m.add(ob, node, lod=lod)
+            self.weights[node] = top4(w)
+            self.shapes[node] = mo
+
+    def write(self, folder, materials):
+        path = self.m.export(folder, ao_rays=0 if '-noao' in sys.argv else 24, ao_dist=.30, weights=self.weights, morphs=self.shapes, packed=True)
+        d = os.path.join(RES, 'Data', 'people')
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, self.name+'.json'), 'w') as f:
+            json.dump(dict(materials=materials), f, indent=1)
+        return path
+
+
+def export(name, folder='heroes', size=2048):
+    """Writes heroes/<name>.nxm with two levels of detail and Data/people/<name>.json with its materials."""
+    fine = Build(name, 1, 1024 if name.startswith(('citizen', 'trooper', 'cinder')) else size)
+    out = Out(name, fine.person)
+    hide = CAST[name].get('masked') and ('hair', 'lashes', 'teeth', 'tongue', 'eye_r', 'eye_l')
+    pick = lambda b: [p for p in b.parts if not (hide and p['name'] in hide)]
+    out.put(pick(fine), 0)
+    far = Build(name, 0, paint=False, fresh=False)
     S.QUIET = False
-    path = m.export(folder, ao_rays=0 if '-noao' in sys.argv else 24, ao_dist=.30, weights=weights, morphs=shapes, packed=True)
-    d = os.path.join(RES, 'Data', 'people')
-    os.makedirs(d, exist_ok=True)
-    with open(os.path.join(d, name+'.json'), 'w') as f:
-        json.dump(dict(materials=fine.materials), f, indent=1)
-    return path
+    out.put(pick(far), 1)
+    return out.write(folder, fine.materials)
+
+
+# ---------------------------------------------------------------- character editor
+SLIDERS = dict(jaw=[('chin/chin-width', 1.)], chin_length=[('chin/chin-height', 1.)], chin_out=[('chin/chin-prominent', 1.)], cheekbones=[('cheek/cheek-bones', 1.)], cheeks=[('cheek/cheek-volume', 1.), ('head/head-fat', .4)], nose_width=[('nose/nose-scale-horiz', 1.)],
+               nose_length=[('nose/nose-scale-vert', .8)], nose_bridge=[('nose/nose-hump', 1.)], nose_tip=[('nose/nose-point', 1., 'up', 'down')], mouth_width=[('mouth/mouth-scale-horiz', .8)], lips=[('mouth/mouth-upperlip-volume', .8), ('mouth/mouth-lowerlip-volume', .8)],
+               ears=[('ears/ear-scale', 1.)], brows=[('eyebrows/eyebrows-trans', .8, 'up', 'down')])
+
+
+def slider_shapes(person):
+    """Blend shapes s_<slider>_up / _down for the character editor."""
+    fit = person.fit
+    head = person.parts[0]
+    for key, targets in SLIDERS.items():
+        for tag in ('up', 'down'):
+            d = 0
+            for t in targets:
+                n = t[0]+'-'+((t[2] if tag == 'up' else t[3]) if len(t) > 2 else ('incr' if tag == 'up' else 'decr'))
+                g, r = n.split('/')
+                for q in ((n,) if n in H.TARGETS else (f'{g}/r-{r}', f'{g}/l-{r}')):
+                    d = d+H.conv(H.delta(q))*t[1]
+            head['morphs'][f's_{key}_{tag}'] = person.M@fit.carry(d)
+    for p in person.parts:
+        if p['name'] == 'lashes':
+            person._follow(p)
+
+
+def export_base(name, folder='heroes'):
+    """heroes/<name>.nxm for the character editor: one body with every hairstyle and outfit it can wear as its own nodes."""
+    spec = BASES[name]
+    out, mats = None, {}
+    for detail in (1, 0):
+        if detail:
+            nx.reset()
+        S.QUIET = not detail
+        look = dict(spec['look'], hair_density=.62 if detail else .22, neckline=.10)
+        p = Fg.Person(spec['traits'], dict(look, style='buzz'), TEX+name, detail, 2048 if detail else 64)
+        if detail:
+            slider_shapes(p)
+        b = Build.__new__(Build)
+        b.name, b.person, b.look, b.o = name, p, look, None
+        b.parts = p.parts
+        b.objects()
+        if detail:
+            out = Out(name, p)
+            mats.update({m['name']: m for m in b.mats()})
+        out.put(b.parts, 1-detail)
+        for st in spec['hair']:
+            r = HR.build(p.fit, st, look.get('seed', 1), look['hair_density'])
+            if r is None:
+                continue
+            v, f, uv = r
+            q = Fg.Person.__new__(Fg.Person)
+            q.fit, q.parts, q.tex, q.look = p.fit, [], p.tex, dict(look, style=st)
+            q.hair_part()
+            b.parts = q.parts
+            b.objects()
+            q.parts[0]['name'] = st
+            out.put(q.parts, 1-detail, 'hair_')
+        for wear in spec['wear']:
+            o = W.Outfit(p.fit, TEX, f'{name}_{wear}', detail)
+            getattr(W, wear)(o)
+            o.done()
+            b.parts = o.parts
+            b.objects()
+            out.put(o.parts, 1-detail, f'wear_{wear}_')
+            if detail:
+                mats.update({m['name']: m for m in o.materials})
+    S.QUIET = False
+    return out.write(folder, list(mats.values()))
 
 
 if __name__ == '__main__':
     name = sys.argv[1]
     if '-x' in sys.argv:
-        export(name)
+        export_base(name) if name in BASES else export(name)
         sys.exit()
     b = Build(name, 0 if '-q0' in sys.argv else 1, 1024 if '-q0' in sys.argv or '-d' in sys.argv else 2048)
     print({p['name']: len(p['ob'].data.polygons) for p in b.parts})

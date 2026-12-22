@@ -1,4 +1,6 @@
 """Traits and looks of the characters. Everything here is our own mix; no real person is a model."""
+import numpy as np
+
 JUNO = dict(
     traits=dict(gender=0, age=.5, muscle=.62, weight=.42, race=(2, 1, .7), proportions=.85, breast=.3, details={
         'eyes/eye-scale-incr': .85, 'eyes/eye-height2-incr': .35, 'eyes/eye-corner2-up': .35, 'head/head-oval': .4, 'head/head-fat-decr': .55, 'head/head-invertedtriangular': .45, 'head/head-scale-horiz-decr': .15, 'nose/nose-scale-horiz-decr': .35, 'nose/nose-scale-vert-decr': .25,
@@ -16,4 +18,50 @@ VANE = dict(
 ONDRA = dict(
     traits=dict(gender=0, age=.86, muscle=.5, weight=.68, race=(1.5, .4, .4), proportions=.5, breast=.5, details={'eyes/eye-scale-incr': .3, 'head/head-round': .4, 'nose/nose-scale-horiz-incr': .2, 'chin/chin-width-incr': .2}),
     look=dict(skin=(.74, .545, .44), hair=(.55, .52, .49), iris=(.24, .18, .11), brow=(.32, .27, .24), lips=(.62, .38, .35), style='curls', seed=11, old=.9, blush=.8, liner=.1, tired=.5))
+
+# People of Meridian and the Syndicate. Faces of the troops are hidden, so they stay simple.
+def person(gender, age, race, hair, style, seed, wear, skin, muscle=.5, weight=.45, prop=.6, details=None, **look):
+    t = dict(gender=gender, age=age, muscle=muscle, weight=weight, race=race, proportions=prop, details=dict({'eyes/eye-scale-incr': .4}, **(details or {})))
+    if gender < .5:
+        t['breast'] = .35
+    return dict(traits=t, wear=wear, look=dict(dict(skin=skin, hair=hair, iris=(.28, .20, .12), brow=tuple(h*.72 for h in hair), brow_thick=.8 if gender < .5 else 1., style=style, seed=seed, hair_density=.62, liner=.3 if gender < .5 else .1, lash=.9 if gender < .5 else .6, lips=tuple(np.clip(np.array(skin)*np.array([.90, .68, .72]), 0, 1))), **look))
+
+
+JUNO.update(wear='courier')
+TEO.update(wear='mechanic')
+ROOK.update(wear='officer')
+VANE.update(wear='tycoon')
+ONDRA.update(wear='keeper')
+ONDRA['look']['neckline'] = .10
 CAST = dict(juno=JUNO, teo=TEO, rook=ROOK, vane=VANE, ondra=ONDRA)
+CAST.update(
+    citizen_a=person(0, .42, (0, 2, .3), (.10, .08, .08), 'pony', 21, 'c_jogger', (.46, .30, .22), .6, .4, .8),
+    citizen_b=person(1, .62, (2, .4, .2), (.24, .16, .11), 'crop', 22, 'c_suit', (.77, .58, .47), .55, .55, .6, beard=.5),
+    citizen_c=person(0, .52, (.3, .2, 2), (.13, .10, .10), 'long', 23, 'c_dress', (.82, .65, .53), .45, .42, .75, {'mouth/mouth-upperlip-volume-incr': .1}),
+    citizen_d=person(1, .56, (.2, 2, .2), (.09, .075, .07), 'afro', 24, 'c_worker', (.38, .245, .18), .75, .5, .7, beard=.6),
+    citizen_e=person(1, .92, (1.6, .2, .8), (.80, .78, .75), 'undercut', 25, 'c_elder', (.76, .575, .475), .35, .5, .35, old=.95, beard=.8, tired=.6),
+    citizen_f=person(0, .44, (1.4, .8, .6), (.64, .20, .38), 'undercut', 26, 'c_punk', (.74, .55, .45), .55, .45, .7, liner=.9, piercing=1),
+    citizen_g=person(0, .72, (1.2, 1., .3), (.40, .33, .29), 'bob', 27, 'c_coat', (.62, .435, .34), .45, .55, .55, old=.5),
+    citizen_h=person(1, .40, (1, .4, 1.8), (.15, .12, .11), 'quiff', 28, 'c_street', (.79, .60, .47), .5, .35, .7),
+    trooper_a=person(.9, .55, (1, 1, 1), (.15, .12, .10), 'buzz', 31, 'trooper', (.6, .44, .35), .72, .5, .85),
+    trooper_b=person(1, .6, (1, 1, 1), (.15, .12, .10), 'buzz', 32, 'trooper', (.6, .44, .35), .95, .68, .6),
+    trooper_c=person(.15, .5, (1, 1, 1), (.15, .12, .10), 'buzz', 33, 'trooper', (.6, .44, .35), .6, .4, .9),
+    cindermail=dict(traits=dict(VANE['traits'], muscle=.95, weight=.6), look=dict(VANE['look'], style='buzz'), wear='postmaster'))
+for k in 'abc':
+    CAST['trooper_'+k]['wear_args'] = dict(kind=k)
+    CAST['trooper_'+k]['masked'] = True
+CAST['cindermail']['masked'] = True
+for k in ('citizen_b', 'citizen_c', 'citizen_h', 'citizen_d'):
+    CAST[k]['look']['neckline'] = .10
+
+# Bodies of the character editor. Painted in a light tone; the game tints skin, hair, eyes and cloth.
+EDIT = dict(skin=(.84, .665, .565), hair=(.86, .84, .82), hair_root=(.20, .17, .15), iris=(.62, .60, .56), brow=(.26, .20, .165), lips=(.74, .47, .44), blush=.35, seed=3, scalp=.42)
+BASES = dict(
+    base_f1=dict(traits=dict(gender=0, age=.48, muscle=.55, weight=.42, race=(1, 1, 1), proportions=.8, breast=.35, details={'eyes/eye-scale-incr': .6, 'head/head-oval': .3, 'head/head-fat-decr': .3}),
+                 look=dict(EDIT, brow_thick=.7, liner=.35), hair=('bob', 'long', 'pony', 'afro', 'undercut'), wear=('c_jogger', 'c_punk', 'officer')),
+    base_f2=dict(traits=dict(gender=0, age=.66, muscle=.85, weight=.58, race=(1, 1, .6), proportions=.65, breast=.4, details={'eyes/eye-scale-incr': .4, 'head/head-square': .3, 'cheek/cheek-bones-incr': .3}),
+                 look=dict(EDIT, brow_thick=.85, liner=.2, old=.3), hair=('bun', 'curls', 'crop', 'bob'), wear=('c_worker', 'c_coat', 'c_dress')),
+    base_m1=dict(traits=dict(gender=1, age=.48, muscle=.6, weight=.42, race=(1, 1, 1), proportions=.8, details={'eyes/eye-scale-incr': .45, 'head/head-fat-decr': .35}),
+                 look=dict(EDIT, brow_thick=.95, liner=.05, lash=.6), hair=('quiff', 'crop', 'swept', 'afro', 'undercut'), wear=('mechanic', 'c_street', 'c_punk')),
+    base_m2=dict(traits=dict(gender=1, age=.70, muscle=.88, weight=.62, race=(1, 1, .7), proportions=.6, details={'eyes/eye-scale-incr': .3, 'head/head-square': .35, 'chin/chin-width-incr': .3}),
+                 look=dict(EDIT, brow_thick=1.05, liner=.05, lash=.6, old=.35, beard=.55), hair=('crop', 'swept', 'curls', 'long'), wear=('c_worker', 'c_suit', 'tycoon')))

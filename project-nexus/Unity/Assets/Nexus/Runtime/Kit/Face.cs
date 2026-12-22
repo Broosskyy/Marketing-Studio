@@ -39,7 +39,7 @@ namespace Nexus
             {
                 var s = p.renderer as SkinnedMeshRenderer; if (!s || !s.sharedMesh || s.sharedMesh.blendShapeCount == 0) continue;
                 if (!f) f = m.gameObject.GetComponent<Face>() ?? m.gameObject.AddComponent<Face>();
-                for (int i = 0; i < s.sharedMesh.blendShapeCount; i++) { string n = s.sharedMesh.GetBlendShapeName(i); if (!f.shapes.TryGetValue(n, out var h)) f.shapes.Add(n, h = new Shape { Name = n }); h.At.Add((s, i)); }
+                for (int i = 0; i < s.sharedMesh.blendShapeCount; i++) { string n = s.sharedMesh.GetBlendShapeName(i); if (n.StartsWith("s_")) continue; if (!f.shapes.TryGetValue(n, out var h)) f.shapes.Add(n, h = new Shape { Name = n }); h.At.Add((s, i)); }
             }
             if (!f) return null; f.all = new Shape[f.shapes.Count]; f.shapes.Values.CopyTo(f.all, 0); f.eyeR = m.Bone("eye_r"); f.eyeL = m.Bone("eye_l"); f.head = m.Bone("head"); if (f.eyeR) f.restR = f.eyeR.localRotation; if (f.eyeL) f.restL = f.eyeL.localRotation; f.blink = Kit.R(.4f, 4f); return f;
         }

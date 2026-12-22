@@ -3125,6 +3125,216 @@
 0.27
 ],
 "smoothness": 0.6
+},
+{
+"name": "synd_plate",
+"color": [
+0.36,
+0.345,
+0.355
+],
+"tex": "paint",
+"tile": 0.8,
+"metallic": 0.6,
+"smoothness": 0.5,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5215686274509804,
+0.5450980392156862,
+0.5647058823529412
+],
+"wear": 0.6,
+"shader": "armor",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "synd_trim",
+"color": [
+0.42,
+0.09,
+0.07
+],
+"tex": "paint",
+"tile": 0.8,
+"metallic": 0.1,
+"smoothness": 0.55,
+"bump": 1,
+"coat": 0.7,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.6235294117647059,
+0.6392156862745098,
+0.6509803921568628
+],
+"wear": 1,
+"shader": "armor",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "synd_glow",
+"color": [
+1,
+0.42,
+0.22
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 5,
+"emission": [
+1,
+0.32,
+0.14
+],
+"wearColor": [
+0.07058823529411765,
+0.18823529411764706,
+0.17254901960784313
+],
+"wear": 0,
+"shader": "armor",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "mail_plate",
+"color": [
+0.4,
+0.095,
+0.065
+],
+"tex": "paint",
+"tile": 0.8,
+"metallic": 0.1,
+"smoothness": 0.62,
+"bump": 1,
+"coat": 0.7,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.6235294117647059,
+0.6392156862745098,
+0.6509803921568628
+],
+"wear": 1,
+"shader": "armor",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "mail_dark",
+"color": [
+0.1,
+0.095,
+0.1
+],
+"tex": "paint",
+"tile": 0.8,
+"metallic": 0.6,
+"smoothness": 0.55,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5215686274509804,
+0.5450980392156862,
+0.5647058823529412
+],
+"wear": 1,
+"shader": "armor",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "mail_glow",
+"color": [
+1,
+0.55,
+0.2
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 7,
+"emission": [
+1,
+0.42,
+0.12
+],
+"wearColor": [
+0.07058823529411765,
+0.18823529411764706,
+0.17254901960784313
+],
+"wear": 0,
+"shader": "armor",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "synd_dark",
+"color": [
+0.19,
+0.185,
+0.2
+],
+"tex": "paint",
+"tile": 0.8,
+"metallic": 0.6,
+"smoothness": 0.5,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5215686274509804,
+0.5450980392156862,
+0.5647058823529412
+],
+"wear": 1,
+"shader": "armor",
+"alpha": 1,
+"cutout": false,
+"wind": 0
 }
 ]
 }
