@@ -6,13 +6,14 @@ namespace Nexus
     /// <summary>Kite Line: jump and run over the canal. Suit off, clock on. Moving, falling and swinging parts, sixteen seals to collect.</summary>
     public sealed class Parkour : MonoBehaviour
     {
-        public static Parkour I; public bool Active; float time; int seals, total, check; Vector3 origin; Quaternion turn; readonly List<Vector3> checks = new List<Vector3>(); readonly List<Seal> list = new List<Seal>(); float fall; Vector3 goal; const float Gold = 62;
+        public static Parkour I; public bool Active; /// <summary>Parts to stand on, in order.</summary>
+        public readonly List<Transform> Route = new List<Transform>(); float time; int seals, total, check; Vector3 origin; Quaternion turn; readonly List<Vector3> checks = new List<Vector3>(); readonly List<Seal> list = new List<Seal>(); float fall; Vector3 goal; const float Gold = 62;
         sealed class Seal { public Transform T; public bool Got; }
         public static void Create(Transform root)
         {
             I = new GameObject("Parkour").AddComponent<Parkour>(); I.transform.SetParent(root, false); I.origin = World.At("parkour_dir"); I.turn = Quaternion.Euler(0, World.Yaw("parkour_dir"), 0); I.Build(); Vector3 s = World.On("parkour_start"); var post = Kit.Spawn("city/holo_terminal", I.transform); post.transform.SetPositionAndRotation(s+Vector3.right*1.4f, Quaternion.Euler(0, World.Yaw("parkour_start"), 0)); Use.Add(post.transform.position+Vector3.up, 3, "Run the Kite Line", I.Begin, () => !I.Active); Mark.Add("parkour", "Kite Line", "run", s, new Color(.5f, .9f, .85f));
         }
-        Transform Put(string m, Vector3 local, float yaw = 0, float scale = 1) { var t = Kit.Spawn("city/"+m, transform).transform; t.position = origin+turn*local; t.rotation = turn*Quaternion.Euler(0, yaw, 0); t.localScale = Vector3.one*scale; foreach (var c in t.GetComponentsInChildren<MeshCollider>()) c.convex = true; return t; }
+        Transform Put(string m, Vector3 local, float yaw = 0, float scale = 1) { var t = Kit.Spawn("city/"+m, transform).transform; t.position = origin+turn*local; t.rotation = turn*Quaternion.Euler(0, yaw, 0); t.localScale = Vector3.one*scale; foreach (var c in t.GetComponentsInChildren<MeshCollider>()) c.convex = true; if (m != "pk_beam" || local.y < 5) Route.Add(t); return t; }
         Transform Moving(Transform t, Vector3 by, float period, float phase = 0) { var b = t.gameObject.AddComponent<Rigidbody>(); b.isKinematic = true; var s = t.gameObject.AddComponent<Slider>(); s.By = turn*by; s.Period = period; s.Phase = phase; return t; }
         void Coin(Vector3 local) { var t = Kit.Spawn("creatures/loot_credit", transform).transform; foreach (var c in t.GetComponentsInChildren<Collider>()) Destroy(c); t.position = origin+turn*local; t.localScale = Vector3.one*1.6f; var g = Fx.Surface(t, Fx.Quad, 0, Fx.Amber*.4f, Fx.Amber*.2f, Vector4.zero, .2f); g.transform.localScale = Vector3.one; list.Add(new Seal { T = t }); total++; }
         void Check(Vector3 local) { checks.Add(origin+turn*(local+Vector3.up*.1f)); }

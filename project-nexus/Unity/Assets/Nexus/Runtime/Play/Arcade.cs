@@ -19,7 +19,7 @@ namespace Nexus
         {
             float dt = Time.deltaTime; bool near = Game.Hero && (Game.Hero.transform.position-transform.position-World.At("arcade_cab_1")).sqrMagnitude < 900; if (!Playing && !near) return; if (Playing)
             {
-                Controls.Locked = false; Vector2 m = Controls.Move; bool leave = Controls.Raw("pause") || Controls.Down("use"); Controls.Locked = true; if (leave) { Quit(); return; } if (!game.Over && !game.Won) { game.Steer(m.x, m.y); game.Tick(dt); } else { over += dt; if (over > .1f && last == 0) { last = 1; End(); } if (over > 2.6f) Quit(); }
+                Controls.Locked = false; Vector2 m = Controls.Move; bool leave = Controls.Raw("pause") || Controls.Down("use"); Controls.Locked = true; if (leave) { Quit(); return; } if (!game.Over && !game.Won) { game.Steer(m.x, -m.y); game.Tick(dt); } else { over += dt; if (over > .1f && last == 0) { last = 1; End(); } if (over > 2.6f) Quit(); }
             }
             else { demo += dt; if (game.Over || game.Won) game = new Lamplighter(Random.Range(0, 99)); if (demo > .4f) { demo = 0; float a = Random.value*6.28f; game.Steer(Mathf.Cos(a), Mathf.Sin(a)); } game.Tick(dt); game.Sound = null; }
             if (game.Sound != null) { Sfx.Ui(game.Sound); game.Sound = null; } t += dt; if (Time.frameCount%2 == 0) Draw();

@@ -11,7 +11,7 @@ namespace Nexus
     /// <summary>All full-screen menus. Each screen is rebuilt when it opens, so it always shows the current state.</summary>
     public sealed class Screens : MonoBehaviour
     {
-        public bool Open => root.gameObject.activeSelf; RectTransform root; string now, arg, from; Slot tab = Slot.Weapon; string picked; bool selling, stage; int skillPane; string page = "Game"; int roomTab; bool uiHidden; float held; Transform bodyKeep; readonly List<Action> live = new List<Action>(); float scroll;
+        public bool Open => root.gameObject.activeSelf; public string Current => Open ? now : null; RectTransform root; string now, arg, from; Slot tab = Slot.Weapon; string picked; bool selling, stage; int skillPane; string page = "Game"; int roomTab; bool uiHidden; float held; Transform bodyKeep; readonly List<Action> live = new List<Action>(); float scroll;
         static Color Dim => Settings.Contrast ? new Color(.02f, .03f, .045f, .97f) : new Color(.03f, .045f, .065f, .88f);
         void Awake() { root = Ui.Box(transform, "root").Fill(); root.gameObject.SetActive(false); }
 
