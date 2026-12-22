@@ -61,6 +61,7 @@ namespace Nexus
         public static void HitStop(float s) { if (!Auto) stop = Mathf.Max(stop, s); } public static void Slow(float scale, float seconds) { slow = scale; slowT = seconds; }
         void Update()
         {
+            if (NetPlay.Frame()) return;
             float dt = Time.unscaledDeltaTime; Controls.Frame(); Controls.RumbleTick(); stop -= dt; if (slowT > 0) { slowT -= dt; if (slowT <= 0) slow = 1; } Time.timeScale = Paused ? 0 : (stop > 0 ? .04f : 1)*(slowT > 0 ? slow : 1)*TimeWarp; Time.fixedDeltaTime = Mathf.Clamp(.02f*Time.timeScale, .002f, .02f); bool free = State != Mode.Play || Paused || Hud.Blocking || Showroom.Inside; Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; if (State != Mode.Play) return; Played += Time.deltaTime; if (Hero) Use.Tick(Hero);
             Look.Focus = Hero && Hero.Aiming ? 1 : 0; saveNext -= dt; if (saveNext <= 0) { saveNext = 45; Save(); } marketNext -= dt; if (marketNext <= 0) { marketNext = 30; real.Market.Tick(.5f); } if (Time.frameCount%30 == 0) { int awake = 0; foreach (var f in Foe.All) if (f.Awake) awake++; if (!Mawgrid.Now) Sfx.Intensity(awake > 0 ? Mathf.Clamp01(.45f+awake*.12f) : 0); if (Settings.Quality >= 0 && awake > 0 && !fight && !Mawgrid.Now && !Race.I.Active && !VoxelZone.Inside) { fight = true; Sfx.Song("combat_base", "combat_top"); } else if (awake == 0 && fight && !Mawgrid.Now) { calm += 30; if (calm > 240) { fight = false; calm = 0; if (!Race.I.Active && !VoxelZone.Inside) Music(); } } else calm = 0; }
         }

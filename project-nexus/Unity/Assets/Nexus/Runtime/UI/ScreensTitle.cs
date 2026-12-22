@@ -9,8 +9,6 @@ namespace Nexus
     /// <summary>Main menu, training settings and the collection.</summary>
     public sealed partial class Screens
     {
-        /// <summary>Set by the online part. Without it the two buttons do not appear.</summary>
-        public static Action Online, Coop;
         int shelf;
 
         void Title()
@@ -35,8 +33,8 @@ namespace Nexus
                 if (Game.HasSave) Confirm("Start over?", "Your current save is replaced. One backup copy stays on disk.", "Start over", Begin);
                 else Begin();
             });
-            if (Online != null) Big("Online", "rift", () => { Hide(); Online(); });
-            if (Coop != null) Big("Co-op", "shield", () => { Hide(); Coop(); });
+            Big("Online", "rift", () => { Hide(); NetPlay.Open(); });
+            Big("Co-op", "shield", () => { Hide(); NetPlay.Open("waves"); });
             Big("Settings", "gear", () => { from = "title"; Show("settings", null); });
             if (!Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer) Big("Quit", "dash", () => { Game.Save(); Application.Quit(); });
 

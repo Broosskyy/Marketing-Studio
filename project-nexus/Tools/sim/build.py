@@ -8,7 +8,7 @@ else:   # any .NET SDK 8 or newer works as well, Unity itself is not needed
 rt = sorted(glob.glob(SHARED+'/Microsoft.NETCore.App/*'), key=lambda f: [int(x) if x.isdigit() else 0 for x in os.path.basename(f).split('-')[0].split('.')])[-1]; refs = [f for f in glob.glob(rt+'/*.dll') if os.path.basename(f).startswith(('System', 'netstandard', 'mscorlib', 'Microsoft')) and 'Native' not in f]
 M = sys.argv[1] if len(sys.argv) > 1 else 'build'
 if M == 'build':
-    files = glob.glob(H+'/*.cs')+glob.glob(A+'/Core/*.cs')+glob.glob(A+'/Runtime/**/*.cs', recursive=True)
+    files = glob.glob(H+'/*.cs')+glob.glob(A+'/Core/**/*.cs', recursive=True)+glob.glob(A+'/Runtime/**/*.cs', recursive=True)
     open(O+'/a.rsp', 'w').write('\n'.join(['-nostdlib', '-noconfig', '-langversion:latest', '-target:exe', '-optimize+', '-debug:embedded', '-nowarn:1701,1702,0649,0169,0414,0108,0660,0661', '-main:UnityEngine.Sim', '-d:UNITY_STANDALONE;UNITY_6000_3_OR_NEWER', f'-out:{O}/bin/sim.dll', *('-r:'+r for r in refs), *(f'"{f}"' for f in files)]))
     r = subprocess.run([DOTNET, CSC, '@'+O+'/a.rsp'], capture_output=True, text=True); err = sorted({l for l in r.stdout.splitlines() if ' error ' in l}); print(len(err), 'errors')
     for l in err[:int(os.environ.get('N', 60))]: print(l[l.rfind('/', 0, l.find('('))+1:][:260])
