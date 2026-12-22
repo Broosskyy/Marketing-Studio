@@ -1,5 +1,6 @@
 """Integration test of the online game: a real server process and separate client processes that talk over UDP on localhost.
 Usage: python3 test.py <part>...   Parts: rules modes cut social cheat eco crash load16 load64, or: all
+       python3 test.py unity [mode]   the game client in the simulation of Tools/sim against this server and a second client process
 Every part starts its own server on its own port, so parts can run at the same time. Latency, jitter and loss are added inside the
 clients in both directions. Exit code 0 means that everything passed. Build first with build.py, or give NEXUS_SERVER and NEXUS_CLIENT."""
 import json
@@ -17,7 +18,7 @@ import build
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get('NEXUS_OUT', os.path.join(HERE, 'out'))
 MODES = ['tdm', 'ffa', 'dom', 'gun', 'waves']
-PORTS = {p: 28100+20*i for i, p in enumerate(['rules', 'modes', 'cut', 'social', 'cheat', 'eco', 'crash', 'load16', 'load64'])}
+PORTS = {p: 28100+20*i for i, p in enumerate(['rules', 'modes', 'cut', 'social', 'cheat', 'eco', 'crash', 'load16', 'load64', 'unity'])}
 problems = []
 
 
@@ -257,6 +258,36 @@ def load(count):
     s.quit()
 
 
+def unity(mode='tdm'):
+    """Three processes: server, headless client, and the Unity client code inside the simulation. This is not a run of Unity itself."""
+    sim = os.path.join(HERE, '../Tools/sim/build.py')
+    out = os.environ.setdefault('SIM_OUT', '/tmp/nexus-sim-net')
+    if subprocess.run([sys.executable, sim, 'build']).returncode:
+        check(False, 'the simulation compiles')
+        return
+    port = PORTS['unity']
+    s = Server(port, folder('unity'), '--time', 25, '--lobby', 5, '--countdown', 2, '--result', 4)
+    log = os.path.join(out, 'online_separate.txt')
+    with open(log, 'w') as f:
+        game = subprocess.Popen([sys.executable, sim, '200', 'online', '-nexus-server', '127.0.0.1:%d' % port, '-nexus-mode', mode], stdout=f, stderr=subprocess.STDOUT)
+    end = time.time()+60
+    while 'lets this client in' not in open(log).read() and time.time() < end and game.poll() is None:
+        time.sleep(.05)
+    b = Client(port, name='Bob', mode=mode, matches=1, lag=40, jitter=10, loss=1, seed=6)
+    r = b.end(120)
+    code = game.wait(120)
+    text = open(log).read()
+    passed = [x for x in text.splitlines() if x.startswith(('PASS', 'FAIL'))]
+    for x in passed:
+        print('       '+x)
+    check(code == 0 and passed and all(x.startswith('PASS') for x in passed), 'every step of the game client passed')
+    told = [x.split('RESULT ', 1)[1].strip() for x in text.splitlines() if 'RESULT ' in x]
+    match, winner, how, score, table = (r.get('results') or ['||||'])[0].split('|')
+    check(bool(told) and told[0] == '%s %s %s' % (match, score, table), 'game client and headless client report the same result: %s' % told)
+    check(any('match %s ended' % match in x and x.endswith('result '+table) for x in s.lines), 'the server says the same')
+    s.quit()
+
+
 def ticks(pid):
     try:
         f = open('/proc/%d/stat' % pid).read().rsplit(')', 1)[1].split()
@@ -265,13 +296,17 @@ def ticks(pid):
         return 0
 
 
-PARTS = {'rules': rules, 'modes': modes, 'cut': cut, 'social': social, 'cheat': cheat, 'eco': eco, 'crash': crash, 'load16': lambda: load(16), 'load64': lambda: load(64)}
+PARTS = {'rules': rules, 'modes': modes, 'cut': cut, 'social': social, 'cheat': cheat, 'eco': eco, 'crash': crash, 'load16': lambda: load(16), 'load64': lambda: load(64), 'unity': unity}
 
 
 def main():
     wanted = sys.argv[1:] or ['all']
+    if wanted[0] == 'unity' and len(wanted) == 2 and wanted[1] in MODES:
+        mode = wanted[1]
+        PARTS['unity '+mode] = lambda: unity(mode)
+        wanted = ['unity '+mode]
     if wanted == ['all']:
-        wanted = list(PARTS)
+        wanted = [p for p in PARTS if p != 'unity']
     if any(p not in PARTS for p in wanted):
         print(__doc__)
         return 2

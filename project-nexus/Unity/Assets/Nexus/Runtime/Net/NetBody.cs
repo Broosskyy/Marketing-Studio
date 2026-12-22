@@ -36,9 +36,10 @@ namespace Nexus
         readonly Dictionary<int, NxModel> guns = new Dictionary<int, NxModel>();
         readonly List<Transform> legs = new List<Transform>();
         Transform trunk;
+        readonly List<(Transform t, Quaternion rest, int side, int row)> wings = new List<(Transform, Quaternion, int, int)>();
         int gun = -1, combo;
         bool alive, grounded = true, reloading, faded;
-        float face, stride, age, lift, flash, fell, stepNext;
+        float face, stride, age, lift, flash, fell, stepNext, folded = 1;
         AudioSource thrust;
 
         public static NetBody Make(Transform parent, int slot, Mate m)
@@ -68,6 +69,7 @@ namespace Nexus
             model.Own();
             model.Layer(L.Hero);
             Strip(model);
+            Plates();
             rig = Rig.On(model);
             rig.Play("idle_hero", 0);
             // Same grip as in the single player game, see Arsenal and Blade.
@@ -92,6 +94,32 @@ namespace Nexus
             trunk = model.Node("body") ?? model.Node("torso");
             foreach (var n in model.nodes) if (n && n.name.StartsWith("leg_")) legs.Add(n);
             muzzle = model.Node("muzzle") ?? model.Node("head") ?? model.Node("mouth");
+        }
+
+        /// <summary>Finds the wing blades and puts away the shoulder weapons, which belong to abilities that do not exist online.</summary>
+        void Plates()
+        {
+            foreach (var n in model.nodes)
+            {
+                int k = n ? n.name.IndexOf("__", System.StringComparison.Ordinal) : -1;
+                if (k < 0) continue;
+                string piece = n.name.Substring(k+2);
+                if (piece.StartsWith("weapon")) n.localScale = Vector3.one*.001f;
+                if (piece.StartsWith("wing")) wings.Add((n, n.localRotation, piece.EndsWith("_l") ? -1 : 1, piece[5]-'0'));
+            }
+        }
+
+        /// <summary>Wings lie on the back while running and open in the air. Same angles as in Suit.</summary>
+        void Wings(float dt)
+        {
+            bool open = Now.Has(Nexus.Net.Look.Hovering) || Now.Has(Nexus.Net.Look.Dashing);
+            folded = Kit.Damp(folded, open ? 0 : grounded ? 1 : .7f, 9, dt);
+            foreach (var (t, rest, side, row) in wings)
+            {
+                float f = folded*(1-row*.06f);
+                t.localRotation = Quaternion.Euler(0, side*-38*f, side*-(46+row*17)*f)*rest;
+                t.localScale = Vector3.one*Mathf.Lerp(1, .62f, folded);
+            }
         }
 
         static void Strip(NxModel m)
@@ -222,6 +250,7 @@ namespace Nexus
             else if (speed < .4f) rig.Play("idle_hero", .18f);
             else rig.Move(speed, back);
             Steps(speed, ground, dt);
+            Wings(dt);
             Arms(s, dt);
             bool jets = s.Has(Nexus.Net.Look.Hovering);
             if (thrust) thrust.volume = Mathf.MoveTowards(thrust.volume, jets ? .45f*Sfx.Effects : 0, dt*3);

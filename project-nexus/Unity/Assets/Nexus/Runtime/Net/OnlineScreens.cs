@@ -15,7 +15,6 @@ namespace Nexus
     /// </summary>
     public sealed partial class OnlineScreens : MonoBehaviour
     {
-        static readonly Color Dim = new Color(.02f, .035f, .055f, .93f);
         NetPlay play;
         RectTransform root, area;
         string page = "home", drawn = "", note = "", chat = "";
@@ -129,8 +128,7 @@ namespace Nexus
             Ui.Wipe(root);
             if (want == "") return;
             bool room = play.Set && want != "problem";
-            if (room) Ui.Img(root, Ui.Soft, Dim).At(0, .5f, -900, 0, 2300, 2400, 0, .5f);
-            else Ui.Flat(root, new Color(.02f, .035f, .055f, .86f), true).Fill();
+            Ui.Flat(root, new Color(.02f, .035f, .055f, room ? .66f : .9f), true).Fill();
             area = Ui.Box(root, "area").Fill(118, 90, 90, 70);
             noteT = NetHud.Plain(Ui.Text(root, "", 28, Ui.Amber, TextAnchor.LowerLeft, false, true, true)).At(0, 0, 122, 40, 1500, 36);
             switch (want)
@@ -239,11 +237,18 @@ namespace Nexus
             B(Loc.T("Cancel"), "dash", 0, 200, 420, play.Disconnect);
         }
 
+        /// <summary>Text of a failure. A technical code after a colon stays as it is.</summary>
+        static string Reason(string why)
+        {
+            int k = why.IndexOf(": ", StringComparison.Ordinal);
+            return k < 0 ? Loc.T(Capital(why)) : Loc.T(Capital(why.Substring(0, k)))+" ("+why.Substring(k+2)+")";
+        }
+
         void Trouble()
         {
             bool key = play.Problem.Contains("different key");
             Title(Loc.T("Not connected"));
-            T(Loc.T(Capital(play.Problem)), 32, Ui.Cream, 0, 130, 1200, 90).Wrap();
+            T(Reason(play.Problem), 32, Ui.Cream, 0, 130, 1200, 90).Wrap();
             float y = 260;
             if (key)
             {

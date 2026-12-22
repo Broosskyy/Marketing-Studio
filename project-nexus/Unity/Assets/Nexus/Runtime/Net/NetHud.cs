@@ -97,6 +97,7 @@ namespace Nexus
             ping.T = Ui.Text(root, "", 22, Ui.Muted, TextAnchor.UpperLeft, false, false, true).At(0, 1, 58, -84, 400, 28);
             board = Ui.Box(canvas.transform, "board").At(.5f, .5f, 0, 0, 1240, 760);
             board.gameObject.SetActive(false);
+            root.gameObject.SetActive(false);
         }
 
         void Cross()
@@ -234,7 +235,7 @@ namespace Nexus
         public void Tick(float dt)
         {
             var n = play.Net;
-            bool on = play.InMatch;
+            bool on = play.InMatch && play.Screens.Page == "";
             if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on);
             Connection(n);
             while (lines.Count > 0 && Time.unscaledTime > lines[0].until) Drop();
@@ -249,7 +250,7 @@ namespace Nexus
 
         void Connection(Client n)
         {
-            string s = n.Line == Line.Reconnecting ? "Connection lost. Trying to return" : play.Mode == NetPlay.Kind_.Practice && n.Room != null ? "Offline practice" : "";
+            string s = n.Line == Line.Reconnecting ? "Connection lost. Trying to return" : play.Mode == NetPlay.Kind_.Practice && play.Screens.Page == "" ? "Offline practice" : "";
             if (line.text != Loc.T(s)) line.text = Loc.T(s);
             ping.Set(Mathf.RoundToInt((float)n.Ping*1000), "", " ms");
         }

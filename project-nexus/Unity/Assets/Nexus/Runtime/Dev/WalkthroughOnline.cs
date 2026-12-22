@@ -212,6 +212,8 @@ namespace Nexus
                 if (two || t < 7 || !net.Alive) continue;
                 two = true;
                 Controls.Keep("map", true);
+                yield return Beat();
+                yield return Beat();
                 yield return Shot(shot+"_board");
                 Controls.Keep("map", false);
             }
