@@ -226,7 +226,8 @@ namespace Nexus
             StartCoroutine(Later("ch2_chase", 9));
             float t = Time.time;
             yield return Drive(() => Step != "chase" || Now.Failed, 260, scene);
-            Check($"the van is stopped ({Time.time-t:0} s, retries {Now?.Retries})", Step == "teo");
+            string end = Now != null && Now.Failed ? $", lost at {scene.Gap:0} m, driving {Vehicle.Now != null}, out of reach {scene.Pace.Lost:0.0} s, bot moved {lifts}, van {(scene.Target ? scene.Target.Ratio*100 : 0):0} %" : "";
+            Check($"the van is stopped ({Time.time-t:0} s, retries {Now?.Retries}{end})", Step == "teo");
             yield return Until(() => Conversation.Active, 8);
             yield return Wait(1);
             yield return Shot("ch2_teo");

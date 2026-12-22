@@ -86,6 +86,7 @@ namespace Nexus
         void Park()
         {
             Vector3 p = World.Along(road, home, out var d);
+            Traffic.Closed = road;
             var go = new GameObject("van");
             go.transform.SetParent(Stage, false);
             van = go.AddComponent<Van>();
@@ -125,6 +126,7 @@ namespace Nexus
             said.Clear();
             Life.Panic = false;
             pace = new ChasePace(Level, 62);
+            Traffic.Closed = road;
             van.Run();
             Call("ch2_run");
             Sfx.Song("race_loop");
@@ -179,6 +181,7 @@ namespace Nexus
             if (van.Ratio < .5f) Once("ch2_half");
             if (van.Ratio > 0) return;
             van.Halt();
+            Traffic.Closed = null;
             Hero.Invulnerable = 2;
             Run.Extra("dodge", crateHits <= 2);
             foreach (var c in cargo) if (c) Destroy(c.gameObject);
@@ -257,6 +260,7 @@ namespace Nexus
         public override void Clean()
         {
             Life.Panic = false;
+            Traffic.Closed = null;
             cargo.Clear();
             van = null;
             base.Clean();

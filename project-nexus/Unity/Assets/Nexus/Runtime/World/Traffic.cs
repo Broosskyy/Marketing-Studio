@@ -13,7 +13,7 @@ namespace Nexus
             public NxModel M;
             public World.PathDef P;
             public Transform[] W;
-            public float D, V, Max, Len, Horn;
+            public float D, V, Max, Len, Horn, Side;
             public bool Shown = true;
         }
 
@@ -33,6 +33,18 @@ namespace Nexus
         float placeNext;
         int turn;
         Vector3 last = new Vector3(9e5f, 0, 0);
+
+        /// <summary>A road that a mission needs for itself, for example the chase. Cars leave it out of sight and pull over in sight.</summary>
+        public static World.PathDef Closed;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reset() => Closed = null;
+
+        static bool OnClosed(Vector3 p)
+        {
+            if (Closed == null) return false;
+            Vector3 q = World.Along(Closed, World.Nearest(Closed, p), out _);
+            return Kit.Flat(q-p).sqrMagnitude < 4.2f*4.2f;
+        }
 
         float Range => Settings.Quality < 2 ? 170 : 260;
         public int Count => cars.Count;
@@ -88,7 +100,8 @@ namespace Nexus
                 placeNext = .15f;
                 var c = cars[turn++%cars.Count];
                 bool late = Mathf.Repeat(Look.Hour, 24) < 5.5f && turn%cars.Count > cars.Count/3;
-                if (c.P == null || (c.T.position-eye).magnitude > Range+30)
+                float far = (c.T.position-eye).magnitude;
+                if (c.P == null || far > Range+30 || far > 55 && OnClosed(c.T.position))
                 {
                     if (late) Hide(c);
                     else Place(c, eye, false);
@@ -111,10 +124,11 @@ namespace Nexus
             for (int k = 0; k < 10 && near.Count > 0; k++)
             {
                 var e = entries[near[Random.Range(0, near.Count)]];
-                if (Occupied(e.At)) continue;
+                if (Occupied(e.At) || OnClosed(e.At)) continue;
                 c.P = e.P;
                 c.D = e.D;
                 c.V = c.Max*.7f;
+                c.Side = 0;
                 World.Along(c.P, c.D, out var dir);
                 c.T.SetPositionAndRotation(e.At, Quaternion.LookRotation(dir));
                 Show(c, true);
@@ -129,6 +143,20 @@ namespace Nexus
             foreach (var v in Vehicle.All)
                 if (v && (v.transform.position-p).sqrMagnitude < 12*12) return true;
             return false;
+        }
+
+        /// <summary>Where to pull over for a speeding player: -1 left, 1 right, 0 when nobody comes close within the next seconds.</summary>
+        static float Yield(Vector3 p, Vector3 right)
+        {
+            var v = Vehicle.Now;
+            if (!v || !v.B) return 0;
+            Vector3 speed = Kit.Flat(v.B.linearVelocity), to = Kit.Flat(v.transform.position-p);
+            if (speed.sqrMagnitude < 13*13 || to.sqrMagnitude > 120*120 || Mathf.Abs(v.transform.position.y-p.y) > 4) return 0;
+            float t = -Vector3.Dot(to, speed)/speed.sqrMagnitude;
+            if (t < -.2f || t > 3.5f) return 0;
+            Vector3 miss = to+speed*Mathf.Max(0, t);
+            if (miss.sqrMagnitude > 3.8f*3.8f) return 0;
+            return Vector3.Dot(miss, right) > .6f ? -1 : 1;
         }
 
         void Drive(Car c, float dt, Vector3 eye, Hero hero)
@@ -165,12 +193,16 @@ namespace Nexus
                     Sfx.Play("horn", p, .35f, Kit.R(.85f, 1.15f), 8);
                 }
             }
+            float side = Yield(p, right);
+            if (side != 0) want = Mathf.Min(want, 3);
+            c.Side = Mathf.MoveTowards(c.Side, side*2.9f, (side != 0 ? 4.5f : 1.2f)*dt);
             c.V = Mathf.MoveTowards(c.V, want, (want < c.V ? 13 : 3.6f)*dt);
             c.D += c.V*dt;
             Vector3 front = World.Along(c.P, c.D+c.Len*.32f, out _), back = World.Along(c.P, c.D-c.Len*.32f, out var way);
             Vector3 dir = front-back;
             if (dir.sqrMagnitude < .01f) dir = way;
-            c.T.SetPositionAndRotation((back+front)*.5f, Kit.Damp(c.T.rotation, Quaternion.LookRotation(dir), 9, dt));
+            Vector3 aside = Vector3.Cross(Vector3.up, way).normalized*c.Side;
+            c.T.SetPositionAndRotation((back+front)*.5f+aside, Kit.Damp(c.T.rotation, Quaternion.LookRotation(dir), 9, dt));
             if ((p-eye).sqrMagnitude > 70*70) return;
             foreach (var w in c.W)
                 if (w) w.Rotate(c.V/.34f*Mathf.Rad2Deg*dt, 0, 0, Space.Self);
