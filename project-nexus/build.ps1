@@ -27,7 +27,7 @@ Invoke-Build "BuildWindows" "Win64" "Builds\Windows\NexusAscension.exe"
 if ($Android) { Invoke-Build "BuildAndroid" "Android" "Builds\Android\NexusAscension.apk" }
 if ($Web) { Invoke-Build "BuildWeb" "WebGL" "Builds\Web\index.html" }
 if ($Test) {
-    foreach ($part in "opening", "city", "play", "arms", "menus", "show") {
+    foreach ($part in "opening", "city", "districts", "play", "arms", "moves", "powers", "troops", "postmaster", "menus", "show", "person", "modes", "look", "chapter2", "chapter3", "chapter4", "chapter5", "chapter6", "sidequests") {
         $out = Join-Path $project "Shots\$part"; New-Item -ItemType Directory -Force $out | Out-Null
         Start-Process (Join-Path $project "Builds\Windows\NexusAscension.exe") -Wait -ArgumentList @("-nexus-walk", "-nexus-part", $part, "-nexus-out", "`"$out`"", "-screen-width", "1920", "-screen-height", "1080", "-screen-fullscreen", "0", "-logFile", "`"$out\player.log`"")
         Write-Host "== $part"; $report = Join-Path $out "report.txt"; if (Test-Path $report) { Get-Content $report -TotalCount 5; Select-String -Path $report -Pattern "^FAIL|ERROR" | ForEach-Object { $_.Line } } else { Write-Host "no report, see $out\player.log" }
