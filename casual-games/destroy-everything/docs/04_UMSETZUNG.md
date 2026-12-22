@@ -782,3 +782,17 @@ Beim automatischen Durchspielen gefunden:
   - Layout-Prüfung und UI-Soak ohne Probleme;
   - echte Starts auf 390×844 und 1280×720 aufgenommen.
   - Neue Prüfung: Das Menü behält sein Bild, wenn das klassische Spielfeld im Hintergrund die Welt wechselt.
+
+
+## Paket 88 · Sprache beim ersten Start (22.12.2026)
+
+- **Fehler:** Ein neuer Spielstand startete immer auf Englisch, auch auf deutschen Handys. Deutsche Tester hätten erst in den Einstellungen umstellen müssen.
+- **Jetzt:**
+  - Ein neuer Spielstand übernimmt die Sprache des Geräts: Deutsch auf deutschsprachigen Geräten, sonst Englisch.
+  - Der Ladebildschirm beim ersten Start folgt derselben Regel.
+  - Bestehende Spielstände behalten die Sprache, die in den Einstellungen gewählt ist. Am Speicherstand ändert sich nichts.
+- **Geprüft:**
+  - erster Start mit leerem Spielstand und deutscher Systemsprache aufgenommen: Ladebildschirm und World Eater sind auf Deutsch;
+  - alle Hauptseiten auf Deutsch durchgesehen.
+  - Dabei behoben: „HELD LEVEL“ heißt jetzt „HELDENSTUFE“ wie im Rest des Spiels, der Minispiel-Knopf „CLASSIC“ heißt „KLASSIK“.
+  - neue Prüfung im Spieltest (1310 Prüfungen).

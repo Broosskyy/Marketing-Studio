@@ -48,7 +48,8 @@ var main_node: Node
 
 static func saved_language(path: String = SAVE_PATH) -> String:
 	if not FileAccess.file_exists(path):
-		return "en"
+		# First start: the game will begin in the device language (core/progress_store.gd).
+		return "de" if OS.get_locale_language().to_lower().begins_with("de") else "en"
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return "en"

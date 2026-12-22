@@ -205,7 +205,15 @@ static func load_state() -> Dictionary:
 	var data = _read(PATH)
 	if data.is_empty():
 		data = _read(BACKUP)
-	return defaults() if data.is_empty() else data
+	if data.is_empty():
+		# New player: start in the phone's language. Saved games keep the language chosen in Settings.
+		data = defaults()
+		data.language = device_language()
+	return data
+
+# "de" on German-language devices, otherwise "en" (the two languages of the game).
+static func device_language(locale: String = OS.get_locale_language()) -> String:
+	return "de" if locale.to_lower().begins_with("de") else "en"
 
 static func save_state(data: Dictionary) -> bool:
 	var file = FileAccess.open(TEMP, FileAccess.WRITE)
