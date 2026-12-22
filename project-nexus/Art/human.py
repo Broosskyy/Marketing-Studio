@@ -220,3 +220,14 @@ def normals(v, f):
     for k in range(f.shape[1]):
         np.add.at(out, f[:, k], n)
     return out/np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)
+
+
+def patch(f, fit):
+    """Region of the base UV layout per face: 'head' faces are painted on their own texture."""
+    u = UV[FT[f]].mean(1)
+    head = (u[:, 0] > .635) & (u[:, 1] > .14) & (u[:, 1] < .83)
+    inner = (u[:, 1] < .14) & (u[:, 0] > .75)
+    ears = (u[:, 0] < .156) & (u[:, 1] > .53) & (u[:, 1] < .65)
+    c = fit.v[F[f]].mean(1)
+    up = (c[:, 2] > fit.head['neck'][2]-.04) & (np.abs(c[:, 0]) < .2)          # the forearm shares that corner of the layout
+    return head & up, inner & up, ears & up

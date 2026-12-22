@@ -3,10 +3,10 @@ JUNO = dict(
     traits=dict(gender=0, age=.5, muscle=.62, weight=.42, race=(2, 1, .7), proportions=.85, breast=.3, details={
         'eyes/eye-scale-incr': .85, 'eyes/eye-height2-incr': .35, 'eyes/eye-corner2-up': .35, 'head/head-oval': .4, 'head/head-fat-decr': .55, 'head/head-invertedtriangular': .45, 'head/head-scale-horiz-decr': .15, 'nose/nose-scale-horiz-decr': .35, 'nose/nose-scale-vert-decr': .25,
         'nose/nose-point-up': .35, 'nose/nose-scale-depth-decr': .2, 'mouth/mouth-upperlip-volume-incr': .10, 'mouth/mouth-scale-horiz-incr': .1, 'chin/chin-width-decr': .35, 'chin/chin-prominent-incr': .15, 'cheek/cheek-bones-incr': .45, 'neck/neck-scale-horiz-decr': .2}),
-    look=dict(skin=(.79, .575, .455), hair=(.47, .20, .115), iris=(.20, .40, .34), brow=(.24, .12, .075), freckles=.9, blush=.55, lips=(.69, .39, .35), style='bob', seed=3, liner=.55))
+    look=dict(skin=(.79, .575, .455), hair=(.47, .20, .115), iris=(.20, .40, .34), brow=(.34, .17, .11), brow_thick=.62, freckles=.9, blush=.55, lips=(.69, .39, .35), style='bob', seed=3, liner=.55))
 TEO = dict(
     traits=dict(gender=1, age=.5, muscle=.55, weight=.38, race=(1, .3, 1.4), proportions=.8, details={'eyes/eye-scale-incr': .5, 'head/head-fat-decr': .4, 'nose/nose-scale-vert-decr': .15, 'chin/chin-width-incr': .15, 'cheek/cheek-bones-incr': .3}),
-    look=dict(skin=(.80, .60, .46), hair=(.12, .10, .10), iris=(.26, .16, .09), brow=(.09, .07, .06), brow_thick=1.15, brow_arch=.6, lips=(.68, .44, .39), style='quiff', seed=5, beard=.35, blush=.35, liner=.15, lash=.7, lip_strength=.5))
+    look=dict(skin=(.80, .60, .46), hair=(.12, .10, .10), iris=(.26, .16, .09), brow=(.09, .07, .06), brow_thick=.8, brow_arch=.6, lips=(.68, .44, .39), style='quiff', seed=5, beard=.35, blush=.35, liner=.15, lash=.7, lip_strength=.5))
 ROOK = dict(
     traits=dict(gender=0, age=.68, muscle=.70, weight=.50, race=(.3, 2, 0), proportions=.8, breast=.3, details={'eyes/eye-scale-incr': .45, 'head/head-square': .25, 'chin/chin-width-incr': .2, 'cheek/cheek-bones-incr': .5, 'mouth/mouth-lowerlip-volume-incr': .1}),
     look=dict(skin=(.42, .275, .205), hair=(.17, .15, .145), iris=(.20, .115, .06), brow=(.06, .045, .04), lips=(.44, .24, .22), style='bun', seed=7, old=.35, blush=.25, liner=.4, scar=((.030, .026), (.052, -.030))))

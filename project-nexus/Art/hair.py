@@ -119,7 +119,9 @@ def gather(P, clumps, tight=.7, seed=3, twist=0.):
     rng = np.random.default_rng(seed)
     n, m = P.shape[:2]
     g = rng.permutation(n)[:clumps]
-    _, i = cKDTree(P[g][:, 0]).query(P[:, 0])
+    j = max(1, m//3)
+    key = np.concatenate([P[:, 0], P[:, j]], 1)
+    _, i = cKDTree(key[g]).query(key)
     G = P[g][i]
     s = np.linspace(0, 1, m)[None, :, None]
     k = tight*s**1.1
@@ -223,7 +225,9 @@ def style(head, kind, seed=1):
             side = np.where(p[:, 0] > part, 1., -1.)
             y = q[:, 1]
             fwd = smooth(.02, .075, y)
-            d = np.stack([side*(.95-.45*s), -.30*(1-fwd)-.62*fwd*smooth(.0, .5, s*np.ones(len(p)))+.10*fwd, np.full(len(p), -.55-1.2*s)], -1)
+            front = smooth(-.045, .045, y)                 # behind the crown the hair falls straight back, without a parting
+            around = np.clip((p[:, 0]-part)/.05, -1, 1)
+            d = np.stack([side*(.95-.45*s)*front+.35*around*(1-front), (-.30*(1-fwd)-.62*fwd*smooth(.0, .5, s*np.ones(len(p)))+.10*fwd)*front-(1-front)*(1-s), np.full(len(p), -.55-1.2*s)], -1)
             return _tangent(d, n)*(1-.35*s)+np.array([0, 0, -1.])*.35*s
         base = dict(front=.063, temple=.034)
         for i, (cnt, lift, w) in enumerate(((340, .001, .0125), (340, .005, .0100), (210, .009, .0070))):

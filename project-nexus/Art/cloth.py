@@ -9,7 +9,8 @@ from figure import subdivide, mesh
 def cut(fit, choose, refine=1):
     """Faces of the body for which choose(centres) is true, refined. Returns (vertices, faces, uv, weights, normals)."""
     body = H.faces('body')
-    body = body[H.UV[H.FT[body]].mean(1)[:, 0] < .635]
+    h, i, e = H.patch(body, fit)
+    body = body[~(h | i | e)]
     c = fit.v[H.F[body]].mean(1)
     f = body[choose(c)]
     uv = H.UV[H.FT[f]]
@@ -36,6 +37,9 @@ def relax(v, f, steps=10, keep=None, k=.5):
     A, _ = mat(es)
     Bm, bd = mat(es[cnt == 1])
     rim = bd > 0
+    for _ in range(30):                                   # straighten the cut edges first
+        w = Bm@v
+        v = np.where((rim & (bd == 2))[:, None], v*.5+w*.5, v)
     for _ in range(steps):
         w = np.where(rim[:, None], Bm@v, A@v)
         d = (w-v)*k
@@ -53,11 +57,24 @@ def rim_of(f, n):
     return r
 
 
-def body_object(fit, name='_body', inflate=.0):
+def soft(fit, steps=60):
+    """Body with a calm chest: what a jacket sees instead of every detail of the skin."""
     f = H.F[H.faces('body')]
+    z, y, x = fit.v[:, 2], fit.v[:, 1], np.abs(fit.v[:, 0])
+    c = fit.head['chest'][2]
+    k = S.smooth(c-.10, c-.03, z)*S.smooth(c+.215, c+.15, z)*S.smooth(-.02, .03, y)*S.smooth(.19, .15, x)
+    v = relax(fit.v, f, steps, 1-k)
     n = H.normals(fit.v, f)
+    out = np.maximum(((v-fit.v)*n).sum(1), 0)
+    return v, v+n*0*out[:, None]
+
+
+def body_object(fit, name='_body', inflate=.0, v=None):
+    f = H.F[H.faces('body')]
+    src = fit.v if v is None else v
+    n = H.normals(src, f)
     used, inv = np.unique(f, return_inverse=True)
-    return mesh(name, (fit.v+n*inflate)[used], inv.reshape(f.shape), None, None)
+    return mesh(name, (src+n*inflate)[used], inv.reshape(f.shape), None, None)
 
 
 def drape(v, f, pin, body, frames=28, grow=.05, stiff=8., gravity=.6, thick=.003, bend=.5, seed=1):
@@ -179,6 +196,7 @@ class Paint:
         self.shade = np.ones(len(self.p), np.float32)
         self.rough = np.full(len(self.p), .82, np.float32)
         self.metal = np.zeros(len(self.p), np.float32)
+        self.fuzz = np.full(len(self.p), .5, np.float32)
         self.scale = np.linalg.norm(self.p.max(0)-self.p.min(0))/size
 
     image = S.Canvas.image
@@ -225,12 +243,11 @@ class Paint:
         self.rough += .06*(d-.5)
 
     def save(self, path, strength=1.):
-        S.save(path+'_z.png', self.image(self.zone))
-        S.save(path+'_n.png', S.normal_map(self, self.height, strength))
-        s = np.clip(self.shade*.5, 0, 1)
-        S.save(path+'_m.png', np.concatenate([self.image(np.stack([self.metal, np.ones_like(s), s], -1)), self.image(np.clip(1-self.rough, 0, 1))[..., None]], -1))
+        S.save(path+'_R.png', self.image(self.zone), size=512)
+        S.save(path+'_N.jpg', S.normal_map(self, self.height, strength), 94)
+        S.save(path+'_M.png', np.concatenate([self.image(np.stack([self.metal, np.clip(self.shade, 0, 1), self.fuzz], -1)), self.image(np.clip(1-self.rough, 0, 1))[..., None]], -1), size=512)
 
     def flat(self, path, colours):
         """Coloured picture for previews and distant levels of detail."""
         c = (self.zone@np.array(colours, np.float32))*np.clip(self.shade, 0, 1.6)[:, None]
-        S.save(path+'_c.jpg', self.image(np.clip(c, 0, 1)))
+        S.save(path+'_C.jpg', self.image(np.clip(c, 0, 1)))

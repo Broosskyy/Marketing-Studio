@@ -3065,6 +3065,36 @@
 0,
 0.4
 ]
+},
+{
+"name": "scarf_cloth",
+"color": [
+0.13,
+0.4,
+0.38
+],
+"tex": "fabric",
+"tile": 0.35,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.1843137254901961,
+0.42745098039215684,
+0.4117647058823529
+],
+"wear": 0,
+"shader": "cloth",
+"alpha": 1,
+"cutout": false,
+"wind": 0
 }
 ]
 }

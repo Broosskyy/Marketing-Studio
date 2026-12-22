@@ -308,7 +308,12 @@ def eye_texture(size=512, iris=(.30, .42, .36), ring=(.10, .10, .10), seed=1):
     return np.clip(col*shade[..., None], 0, 1)
 
 
-def save(path, rgb, quality=92):
+def save(path, rgb, quality=92, size=None):
     from PIL import Image
     im = Image.fromarray((np.clip(rgb, 0, 1)*255+.5).astype(np.uint8))
-    im.save(path, quality=quality) if path.endswith('.jpg') else im.save(path)
+    if size and im.width > size:
+        im = im.resize((size, size), Image.LANCZOS)
+    if path.endswith('.jpg'):
+        im.save(path, quality=quality, subsampling=0)
+    else:
+        im.save(path, optimize=True)

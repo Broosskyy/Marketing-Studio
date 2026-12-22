@@ -125,10 +125,7 @@ class Person:
         z = fit.v[H.F[body]][:, :, 2]
         cut = fit.head['neck'][2]-.01
         # the head patch of the uv layout, wherever it is on the body
-        u = H.UV[H.FT[body]].mean(1)
-        is_head = (u[:, 0] > .635) & (u[:, 1] > .14) & (u[:, 1] < .83)
-        inner = (u[:, 1] < .14) & (u[:, 0] > .75)
-        ears = (u[:, 0] < .156) & (u[:, 1] > .53) & (u[:, 1] < .65)
+        is_head, inner, ears = H.patch(body, fit)
         self.head_faces = body[is_head | inner | ears]
         self.neck_z = cut
         self.skin_faces = body[~(is_head | inner | ears)]
@@ -160,11 +157,11 @@ class Person:
         col = S.mix(col, np.array(look.get('hair_root', look['hair']), np.float32)*.55, m)
         ear = c.mask('ears')
         col = np.clip(col, 0, 1)
-        S.save(tex+'_head.jpg', c.image(col))
-        S.save(tex+'_head_n.png', S.normal_map(c, h))
+        S.save(tex+'_head_A.jpg', c.image(col))
+        S.save(tex+'_head_N.jpg', S.normal_map(c, h), 94, 1024)
         self.rough = r
-        S.save(tex+'_head_m.png', np.concatenate([c.image(np.stack([np.zeros(len(r)), np.ones(len(r)), th], -1)), c.image(1-r)[..., None]], -1))
-        S.save(tex+'_eye.jpg', S.eye_texture(512, look.get('iris', (.30, .42, .36)), seed=look.get('seed', 1)))
+        S.save(tex+'_head_M.png', np.concatenate([c.image(np.stack([np.zeros(len(r)), np.ones(len(r)), 1-th], -1)), c.image(1-r)[..., None]], -1), size=512)
+        S.save(tex+'_eye_A.jpg', S.eye_texture(512, look.get('iris', (.30, .42, .36)), seed=look.get('seed', 1)))
 
     def add(self, name, v, f, uv, w, mat):
         self.parts.append(dict(name=name, v=v, f=f, uv=uv, w=w, mat=mat, morphs={}))
@@ -192,14 +189,15 @@ class Person:
         f = self.skin_faces
         c = fit.v[H.F[f]].mean(1)
         hands = (np.abs(c[:, 0]) > .40)
-        neck = c[:, 2] > fit.head['neck'][2]-self.look.get('neckline', .10)
-        k = f[hands | neck & (np.abs(c[:, 0]) < .16)]
+        low = self.look.get('neckline', .02)
+        neck = (c[:, 2] > fit.head['neck'][2]-low) & (np.abs(c[:, 0]) < .075+low*.6)
+        k = f[hands | neck]
         uv = H.UV[H.FT[k]]
         can = S.Canvas(fit.v, k, uv, 1024)
         col, h, r, th = S.body_skin(can, fit.v, self.look)
-        S.save(self.tex+'_body.jpg', can.image(col))
-        S.save(self.tex+'_body_n.png', S.normal_map(can, h))
-        S.save(self.tex+'_body_m.png', np.concatenate([can.image(np.stack([np.zeros(len(r)), np.ones(len(r)), th], -1)), can.image(1-r)[..., None]], -1))
+        S.save(self.tex+'_body_A.jpg', can.image(col))
+        S.save(self.tex+'_body_N.jpg', S.normal_map(can, h), 92, 512)
+        S.save(self.tex+'_body_M.png', np.concatenate([can.image(np.stack([np.zeros(len(r)), np.ones(len(r)), 1-th], -1)), can.image(1-r)[..., None]], -1), size=256)
         used, inv = np.unique(H.F[k], return_inverse=True)
         self.add('body', fit.v[used], inv.reshape(-1, 4), uv, fit.w[used], 'body')
 
@@ -323,12 +321,12 @@ class Person:
     def preview_materials(self):
         t = self.tex
         lk = self.look
-        strands = os.path.join(os.path.dirname(t), 'hair_strands.png')
+        strands = os.path.join(os.path.dirname(t), 'hair_strands_A.png')
         if not os.path.exists(strands):
             c, a = HR.texture()
             S.save(strands, np.stack([c, c, c, a], -1))
         tint = np.array(lk['hair'])
-        return dict(head=material('p_head', t+'_head.jpg', normal=t+'_head_n.png', rough=.47, sss=.55), body=material('p_body', t+'_body.jpg', normal=t+'_body_n.png', rough=.5, sss=.4), eye=material('p_eye', t+'_eye.jpg', rough=.12, coat=1.), lash=material('p_lash', color=(.05, .035, .03), rough=.6),
+        return dict(head=material('p_head', t+'_head_A.jpg', normal=t+'_head_N.jpg', rough=.47, sss=.55), body=material('p_body', t+'_body_A.jpg', normal=t+'_body_N.jpg', rough=.5, sss=.4), eye=material('p_eye', t+'_eye_A.jpg', rough=.12, coat=1.), lash=material('p_lash', color=(.05, .035, .03), rough=.6),
                     teeth=material('p_teeth', color=(.86, .82, .76), rough=.25), tongue=material('p_tongue', color=(.62, .28, .27), rough=.4), hair=material('p_hair', strands, alpha=True, rough=.52, tint=tint))
 
     def objects(self):
