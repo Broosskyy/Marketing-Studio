@@ -18,6 +18,9 @@ namespace Nexus
             yield return Roles(at);
             yield return Nerve(at);
             yield return Firefight(at);
+            yield return Beasts(at);
+            yield return Elites(at);
+            yield return CampFight();
             Game.God = false;
             h.Change(Form.Suit, true);
         }
@@ -140,7 +143,7 @@ namespace Nexus
                     if (now > bolts) shots += now-bolts;
                     bolts = now;
                     sentry |= Foe.All.Any(f => f is CinderTurret);
-                    if (!shot && t > (r == Role.Marksman ? 2.2f : r == Role.Engineer ? 3 : 4))
+                    if (!shot && t > 2 && m.TakesAim)
                     {
                         shot = true;
                         yield return Shot("role_"+r);
@@ -151,6 +154,127 @@ namespace Nexus
                 bool ok = shots > 0 && (r != Role.Engineer || sentry) && (r != Role.Breacher || seen.Contains("shield_hold") || seen.Contains("shield_bash")) && (r != Role.Marksman || seen.Contains("aim_kneel"));
                 Check($"{r}: {shots} shots, clips {string.Join(" ", seen.OrderBy(x => x))}", ok);
             }
+            Gone();
+        }
+
+        /// <summary>Hound and wraith against a vulnerable hero who stands still, then their special weaknesses.</summary>
+        IEnumerator Beasts(Vector3 at)
+        {
+            var h = Game.Hero;
+            Gone();
+            yield return Place(at, Vector3.forward);
+            Game.God = false;
+            var hound = Foe.Spawn<BrassHound>(at+Vector3.forward*14, 180);
+            hound.Awake = true;
+            hound.Health = hound.Max = 6000;
+            bool vented = false, shot = false;
+            float hurt = 0;
+            for (float t = 0; t < 40 && !vented; t += Time.deltaTime)
+            {
+                hurt += h.MaxShield+h.MaxHealth-h.Shield-h.Health;
+                h.Health = h.MaxHealth;
+                h.Shield = h.MaxShield;
+                vented = hound.Venting;
+                if (hound.Airborne && !shot)
+                {
+                    shot = true;
+                    yield return Shot("hound_leap");
+                }
+                Aim(hound.Center);
+                yield return null;
+            }
+            yield return Wait(.4f);
+            yield return Shot("hound_vent");
+            float hp = hound.Health;
+            hound.Take(new Hit { Damage = 100, FromHero = true, Dir = Vector3.forward, Point = hound.Center });
+            float open = hp-hound.Health;
+            Check($"the hound attacks ({hurt:0} damage), overheats ({vented}, heat {hound.Heat:0.00}) and lies open ({open:0} from 100)", hurt > 20 && vented && open > 140);
+            yield return Until(() => !hound.Venting, 5);
+            yield return Until(() => hound.Heat > .2f, 20);
+            hound.Chill(.5f);
+            yield return null;
+            yield return null;
+            Check("frost quenches the furnace", hound.Heat == 0 && hound.Stunned);
+            Gone();
+
+            yield return Place(at, Vector3.forward);
+            var w = Foe.Spawn<FoldWraith>(at+Vector3.forward*14, 180);
+            w.Awake = true;
+            w.Health = w.Max = 6000;
+            yield return Wait(.8f);
+            hp = w.Health;
+            w.Take(new Hit { Damage = 100, FromHero = true, Kind = Element.Kinetic, Dir = Vector3.forward, Point = w.Center });
+            float loose = hp-w.Health;
+            hp = w.Health;
+            w.Take(new Hit { Damage = 100, FromHero = true, Kind = Element.Shock, Dir = Vector3.forward, Point = w.Center });
+            float pinned = hp-w.Health;
+            hurt = 0;
+            shot = false;
+            var kinds = new HashSet<string>();
+            for (float t = 0; t < 26; t += Time.deltaTime)
+            {
+                float d = h.MaxShield+h.MaxHealth-h.Shield-h.Health;
+                if (d > 1) kinds.Add((w.Center-h.Center).magnitude < 4 ? "blades" : "squares");
+                hurt += d;
+                h.Health = h.MaxHealth;
+                h.Shield = h.MaxShield;
+                Aim(w.Center);
+                if (!shot && t > 3)
+                {
+                    shot = true;
+                    yield return Shot("wraith");
+                }
+                yield return null;
+            }
+            Check($"the wraith: bullet {loose:0} of 100, lightning {pinned:0}, hits with {string.Join(" and ", kinds)} for {hurt:0}", loose < 20 && pinned > 80 && kinds.Count == 2);
+            Gone();
+            Game.God = true;
+        }
+
+        IEnumerator Elites(Vector3 at)
+        {
+            var h = Game.Hero;
+            var said = new List<string>();
+            foreach (Elite k in System.Enum.GetValues(typeof(Elite)))
+            {
+                if (k == Elite.None) continue;
+                Gone();
+                yield return Place(at, Vector3.forward);
+                Foe f = k == Elite.Volatile ? (Foe)Foe.Spawn<Skitter>(at+Vector3.forward*6, 180) : Foe.Spawn<Lancer>(at+Vector3.forward*6, 180);
+                float plain = f.Max;
+                f.Elevate(k);
+                yield return Wait(.7f);
+                if (k == Elite.Plated) yield return Shot("elite_plated");
+                float hp = f.Health;
+                f.Take(new Hit { Damage = 40, FromHero = true, Dir = Vector3.forward, Point = f.Center });
+                said.Add($"{f.Name} {k}: health {plain:0} to {f.Max:0}, 40 became {hp-f.Health:0}");
+                f.Take(new Hit { Damage = 5000, FromHero = true, Dir = Vector3.forward, Point = f.Center, Heavy = true });
+                f.Take(new Hit { Damage = 5000, FromHero = true, Dir = Vector3.forward, Point = f.Center, Heavy = true });
+                yield return Wait(.3f);
+            }
+            Check($"elite kinds: {string.Join("; ", said)}", said.Count == 5);
+            Gone();
+        }
+
+        /// <summary>A camp in the wild as the player meets it, with a vulnerable hero.</summary>
+        IEnumerator CampFight()
+        {
+            var h = Game.Hero;
+            Gone();
+            Vector3 c = World.On("wild_camp");
+            h.Change(Form.Suit, true);
+            yield return Place(c+new Vector3(0, 6, -34), Vector3.forward);
+            var foes = new List<Foe>();
+            var s = Reinforce.Camp(c, foes.Add);
+            yield return Wait(2);
+            Aim(c);
+            yield return Shot("camp");
+            Game.God = false;
+            float began = Time.time;
+            foreach (var f in foes) f.Awake = true;
+            yield return Fight(() => foes.All(f => !f || !f.Alive), 120);
+            Game.God = true;
+            Check($"camp with {foes.Count} enemies cleared in {Time.time-began:0} s", foes.All(f => !f || !f.Alive));
             Gone();
         }
 

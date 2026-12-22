@@ -219,6 +219,13 @@ namespace Nexus
             Strike(Center+transform.forward*1.2f, 1.7f, 18, 14);
         }
         protected override string Stance() => Up ? "shield_hold" : null;
+        /// <summary>The plate stays upright: square to the hero as cover, swung aside while the breacher fires.</summary>
+        protected override void Carry(float dt)
+        {
+            if (guard <= 0 || !shield || Mood != Mood.Fight || stun > 0) return;
+            float side = state == 2 ? 0 : aiming ? -52 : -8;
+            shield.transform.rotation = Kit.Damp(shield.transform.rotation, transform.rotation*Quaternion.Euler(0, side, 0), 16, dt);
+        }
 
         public override bool Take(Hit h)
         {
@@ -257,6 +264,7 @@ namespace Nexus
         protected override string Spare => "heroes/citizen_d";
         protected override string Weapon => "weapons/longshore";
         protected override float Range => 60;
+        protected override Vector3 AimAt => state is 1 or 2 ? line : base.AimAt;
         public override string Call => "Marksman";
         protected override void Setup()
         {

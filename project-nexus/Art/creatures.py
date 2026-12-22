@@ -128,7 +128,8 @@ def mawgrid(air=False):
 
 from creatures_px import PX
 from creatures_mech import MECH
-ALL = {'mawgrid': mawgrid, 'mawgrid_air': lambda: mawgrid(True), **PX, **MECH}
+from creatures_beast import BEAST
+ALL = {'mawgrid': mawgrid, 'mawgrid_air': lambda: mawgrid(True), **PX, **MECH, **BEAST}
 OPEN = {'jaw_top': (34, 0, 0), 'jaw_bottom': (-30, 0, 0), 'jaw_r': (0, 0, -34), 'jaw_l': (0, 0, 34)}
 
 def turn(b, P):

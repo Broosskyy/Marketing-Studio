@@ -35,6 +35,7 @@ namespace Nexus
         protected virtual string AimClip => "aim";
         protected virtual float Range => 42;
         public virtual string Call => Name;
+        public bool TakesAim => aiming && rig.AimWeight > .95f;
         /// <summary>Clip playing now, for tests.</summary>
         public string Clip => rig.Current;
 
@@ -506,7 +507,19 @@ namespace Nexus
             rig.LeftHand = support;
             rig.LeftHandWeight = Kit.Damp(rig.LeftHandWeight, support && up && armed && !rig.Acting ? 1 : 0, 10, dt);
             rig.Tick(dt);
+            if (gun && armed) Point(up && aiming, dt);
+            Carry(dt);
         }
+        /// <summary>The weapon itself turns the last bit onto the target.</summary>
+        void Point(bool on, float dt)
+        {
+            var q = on && AimAt.sqrMagnitude > .1f ? Quaternion.LookRotation(AimAt) : grip.rotation;
+            gun.transform.rotation = Kit.Damp(gun.transform.rotation, q, on ? 20 : 12, dt);
+        }
+        /// <summary>For things in the other hand, after the pose is set.</summary>
+        protected virtual void Carry(float dt) { }
+        /// <summary>Direction the weapon points in while aiming.</summary>
+        protected virtual Vector3 AimAt => aim != null ? aim.Center-gun.transform.position : transform.forward;
         float turn;
         void Base(Vector3 l, float speed, bool act)
         {
