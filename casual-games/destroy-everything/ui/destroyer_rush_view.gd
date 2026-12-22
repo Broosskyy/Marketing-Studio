@@ -4,13 +4,16 @@ signal closed
 signal round_ended
 const Art = preload("res://ui/arcade_art.gd")
 const Rules = preload("res://core/destroyer_rush.gd")
-const Audio = preload("res://core/arcade_audio.gd")
+const Sfx = preload("res://core/sfx_player.gd")
 var run := Rules.new()
 # Feedback (set by the game when the round opens): sounds on the SFX bus, short vibrations.
-var sound_on := true
+var sound_on := true:
+	set(on):
+		sound_on = on
+		if sfx!=null:
+			sfx.enabled = on
 var haptics := true
-var sound_players := {}
-var last_sound := ""
+var sfx: Node
 var target_art: Array[Texture2D] = []
 var hazard_art: Texture2D
 var boss_art: Texture2D
@@ -45,6 +48,9 @@ var layout_column: VBoxContainer
 var layout_choices: BoxContainer
 
 func _ready() -> void:
+	sfx = Sfx.new()
+	sfx.enabled = sound_on
+	add_child(sfx)
 	var shade := ColorRect.new()
 	shade.color = Color(0.035,0.07,0.13,0.94)
 	add_child(shade)
@@ -219,6 +225,7 @@ func _button(value: String, accent: Color) -> Button:
 	button.custom_minimum_size = Vector2(88, 46)
 	button.add_theme_font_size_override("font_size", 17)
 	Art.action(button, accent)
+	button.pressed.connect(func() -> void: sfx.play("click"))
 	return button
 
 func enter(best: int, wins: int, low_effects: bool, bosses: bool = false, day: int = -1, claimed: bool = false) -> void:
@@ -364,23 +371,11 @@ func _tap(slot: int) -> void:
 	if not run.running:
 		_finish()
 
-const RESULT_SOUNDS := {"hit":"hit","armor":"metal","shield":"metal","hazard":"explosive","win":"reward","choice":"reward"}
+const RESULT_SOUNDS := {"hit":"kill","armor":"metal","shield":"metal","hazard":"hurt","win":"victory","choice":"levelup"}
 const RESULT_BUZZ := {"hit":12,"armor":20,"shield":20,"hazard":60,"win":80}
 
 func _feedback_for(result: String) -> void:
-	last_sound = str(RESULT_SOUNDS.get(result,""))
-	if sound_on and last_sound!="":
-		if not sound_players.has(last_sound):
-			var player := AudioStreamPlayer.new()
-			player.stream = Audio.make_sound(last_sound,520.0)
-			player.bus = "SFX"
-			player.volume_db = -13.0
-			player.max_polyphony = 4
-			add_child(player)
-			sound_players[last_sound] = player
-		var voice: AudioStreamPlayer = sound_players[last_sound]
-		voice.pitch_scale = 0.85 if result=="shield" else randf_range(0.92,1.1)
-		voice.play()
+	sfx.play(str(RESULT_SOUNDS.get(result,"")))
 	if haptics and not reduced and RESULT_BUZZ.has(result) and OS.has_feature("mobile"):
 		Input.vibrate_handheld(int(RESULT_BUZZ[result]))
 

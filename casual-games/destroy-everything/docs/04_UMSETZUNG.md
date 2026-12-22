@@ -851,3 +851,22 @@ Beim automatischen Durchspielen gefunden:
 - **Speicherstände:** neuer Bereich `cosmetics`. Alte Stände behalten den getragenen Pass-Skin. Bearbeitete Stände können keine geplanten Kauf-Looks freischalten.
 - **Balance (Bot, je 10 Läufe pro Region):** Albtraum ohne Skills 10–80 % Siege, mit Stufe 35 40–90 %. Endlos im Schnitt rund 2 Sektoren weiter. Einzelwerte in `docs/07_BALANCE.md`.
 - **Geprüft:** siehe Commit; nicht geprüft: echtes Handy.
+
+
+## Paket 92 · Online-Ausgabe, Shop-Verwaltung, Webseite, Updates und Klänge (22.12.2026)
+
+- **Shop-Verwaltung:** Artikel und Pakete im Admin-Dashboard anlegen, ändern, planen und abschalten. Dazu Gutscheine, Geschenke ans Postfach, Support-Anfragen, Meldungen und eine Startliste.
+- **Webseite:** Startseite, Registrieren, Anmelden, Kontobereich, Downloads (Web, Android, iPhone-Hinweis), Support.
+- **Online-Seiten im Spiel:** sechs Reiter (Start, Shop, Freunde, Gilde, Kampf, Ranglisten). Alles wird aus Listen gewählt, niemand tippt eine Nummer ein. Live-Arena mit den echten Mechs, Gegnern und Effekten; getragene Looks sehen auch die Mitspieler.
+- **Zwei Ausgaben, automatische Updates:** siehe `docs/10_ZWEI_AUSGABEN.md`.
+- **Behoben, Einstellungen im Browser:** Geänderte Einstellungen wurden erst beim Starten eines Laufs gespeichert. Wer die Seite vorher schloss, verlor sie. Jetzt wird nach spätestens einer Sekunde gespeichert.
+- **Behoben, stumme Musik:** Zwei Musikwechsel innerhalb von 0,8 s ließen die neue Musik verstummen.
+- **Klänge neu (`tools/sfx_gen.py`):**
+  - 54 Effekte in 89 Fassungen, selbst erzeugt, ohne Samples und Lizenzen. Häufige Klänge wechseln zwischen zwei bis vier Fassungen.
+  - Bisher stumm oder ohne eigenen Klang: Treffer auf Gegner, kritischer Treffer, eigener Schaden, wenig Leben, Knöpfe im Kampf, Upgrade-Auswahl, Aufwertungen, Ausrüsten, Kauf, Geschenk, Gutschein, Stufe, Live-Arena, Öffnen und Schließen von Seiten.
+  - Bedienklänge lagen vorher rund 20 dB unter der Musik und waren praktisch unhörbar.
+  - Alle Dateien sind auf eine gemessene Lautheit eingestellt (Bereich, den ein Handylautsprecher wiedergibt). `python3 tools/sfx_gen.py --check` misst sie nach.
+  - Bei großen Momenten (Boss, Sieg, Evolution) tritt die Musik kurz zurück. Ein Begrenzer verhindert Übersteuern.
+  - Die Töne passen zur Tonart der Musik.
+  - `core/sfx_player.gd` spielt sie für alle Bildschirme; vorher hatte jeder Bildschirm eigenen Code.
+- **Geprüft:** Mitschnitt echter Läufe gemessen (kein Übersteuern, Musik durchgehend hörbar). **Nicht geprüft:** Anhören auf einem echten Handy; diese Umgebung hat keinen Lautsprecher.

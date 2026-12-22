@@ -31,6 +31,7 @@ const TIPS := [
 const TIP_TIME := 3.2
 
 var update_check: Script = load("res://core/update_check.gd")
+var sound_bank: Script = load("res://core/arcade_audio.gd")
 var german := false
 var bar: ProgressBar
 var status: Label
@@ -182,7 +183,7 @@ func _set_status() -> void:
 
 func _process(delta: float) -> void:
 	# Browser: a new build that is already downloaded starts now (the page reloads by itself).
-	if stage in ["start","loading"] and update_check.switch_on_waiting_web_build():
+	if stage in ["start","loading","sounds"] and update_check.switch_on_waiting_web_build():
 		set_process(false)
 		return
 	frames += 1
@@ -205,6 +206,14 @@ func _process(delta: float) -> void:
 			target = 0.85 * float(step) / float(STEPS.size())
 			if step >= STEPS.size():
 				packed = res as PackedScene
+				stage = "sounds"
+		"sounds":
+			# All effects, a few milliseconds per frame: no hitch at the first explosion.
+			var until := Time.get_ticks_msec() + 12
+			var more := true
+			while more and Time.get_ticks_msec() < until:
+				more = sound_bank.warm()
+			if not more:
 				stage = "starting"
 				frames = 0
 		"starting":

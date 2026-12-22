@@ -30,6 +30,9 @@ Stand 16.12.2026. Danach 14 Tage geschlossener Test mit mindestens 12 Testern (G
 - Kein Pay-to-Win, keine bezahlten Zufallsbelohnungen; Truhen nur erspielt (mit Garantie-Zählung).
 - Spielstände dürfen nie beschädigt werden: jede Datenänderung mit Migration bzw. Standardwert und Test.
 
+## Zwei Ausgaben
+Zuerst erscheint die Offline-Ausgabe (Einzelspieler, ohne Internet), kurz danach die Online-Ausgabe als Update derselben App: `docs/10_ZWEI_AUSGABEN.md`.
+
 ## Offene Entscheidungen
 
 1. iOS gleichzeitig oder später? (braucht Mac oder Mac-Build-Dienst)

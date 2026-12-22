@@ -20,8 +20,8 @@ Loot Launch bleibt komplett getrennt: eigene Projekte, eigene Datenbank, eigene 
 - **Neon Free** reicht für die Beta. Die Grenzen ändern sich: prüfe sie beim Anlegen im Vercel-Dashboard.
 - **Live-Arenen (Echtzeit-PvP) laufen auf Vercel nicht.** Serverless-Funktionen können keinen Dauerprozess halten. Der Server antwortet dort ehrlich mit „Live arenas need the dedicated server“.
   - Konten, Cloud-Speicher, Gilden, Ranglisten, Weltboss, Freunde, Lobbys und Matches funktionieren.
-- Die App bleibt offline, bis wir das freigeben: `ONLINE_ENABLED` im Spiel bleibt `false`.
-  - Der Server ist also zuerst nur für das Dashboard und für Tests da.
+- Das Spiel bleibt offline, bis wir die Online-Ausgabe freigeben (`docs/10_ZWEI_AUSGABEN.md`).
+  - Der Server ist also zuerst nur für das Dashboard, die Webseite und für Tests da.
 
 ## Einmalige Einrichtung (du, im Browser, ca. 20 Minuten)
 

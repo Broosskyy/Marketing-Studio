@@ -8,7 +8,7 @@ signal round_ended
 const Rules = preload("res://core/tower_defense.gd")
 const Art = preload("res://ui/arcade_art.gd")
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
-const Audio = preload("res://core/arcade_audio.gd")
+const Sfx = preload("res://core/sfx_player.gd")
 const StarRow = preload("res://ui/star_row.gd")
 const FLOORS = [preload("res://art/arena_v060/scrapyard_floor.svg"),preload("res://art/arena_v060/reactor_floor.svg"),preload("res://art/arena_v060/harbor_floor.svg"),preload("res://art/arena_v060/frost_floor.svg"),preload("res://art/arena_v062/magma_floor.svg"),preload("res://art/arena_v070/neon_floor.svg")]
 const ROAD_COLORS = [Color("#5a5447"),Color("#3b4660"),Color("#4d5a63"),Color("#7d93ad"),Color("#3a2a26"),Color("#2a2347")]
@@ -28,7 +28,6 @@ const GATE_CORE = preload("res://art/td_v080/gate_core.svg")
 const PROPS = [["crate","tire","barrel","dumpster","scrap"],["console","coolant","plasma_battery","hazard_barrel","cables"],["buoy","shipping_crate","bollard","fuel_tank","container_blue"],["coolant","containment","pillar","fuel_tank","container_blue"],["hazard_barrel","crusher","engine","explosive","container_red"],["console","plasma_battery","beam_emitter","container_red","cables"]]
 # Floor tint per world (the SVG floors are shared with World Eater).
 const FLOOR_TINT = [Color(0.78,0.82,0.88),Color(0.78,0.82,0.88),Color(0.78,0.82,0.88),Color(0.85,0.9,0.98),Color(0.8,0.72,0.7),Color(0.9,0.9,1.0)]
-const SOUND_KEYS = ["turret","explosive","zap","frost","kill","wave","boss_alarm","metal","reward","unlock","boss_down","click","laser","build","levelup","sell","whistle","victory","defeat","heartbeat"]
 const STEP := 1.0/60.0
 const PREVIEW_MAX := 420.0
 const LOW_LIVES := 5
@@ -36,7 +35,11 @@ const LOW_LIVES := 5
 var run := Rules.new()
 var german := false
 var reduced := false
-var sound_on := true
+var sound_on := true:
+	set(on):
+		sound_on = on
+		if sfx!=null:
+			sfx.enabled = on
 var haptics := true
 var state: Dictionary = Rules.defaults()
 var map_pick := 0
@@ -50,8 +53,7 @@ var banner := ""
 var banner_time := 0.0
 var banner_color := Color.WHITE
 var announced := false
-var sound_players := {}
-var sound_last := {}
+var sfx: Node
 var props: Array[Dictionary] = []
 var view_scale := 1.0
 var view_origin := Vector2.ZERO
@@ -100,6 +102,9 @@ func say(en: String, de: String) -> String:
 	return de if german else en
 
 func _ready() -> void:
+	sfx = Sfx.new()
+	sfx.enabled = sound_on
+	add_child(sfx)
 	var bg := ColorRect.new()
 	bg.color = Color("#0d1826")
 	add_child(bg)
@@ -300,6 +305,7 @@ func _button(value: String, accent: Color) -> Button:
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	Art.action(button,accent)
+	button.pressed.connect(func() -> void: sfx.play("click"))
 	return button
 
 # Opened by the game with the saved progress (stars per map, open maps, endless records).
@@ -443,7 +449,7 @@ func _process(delta: float) -> void:
 	flash = maxf(0.0,flash-delta*2.5)
 	if run.running and run.lives<=LOW_LIVES:
 		# Critical core: a heartbeat, faster with fewer lives.
-		_sound("heartbeat",0.7+0.12*float(run.lives))
+		sfx.play("heartbeat")
 	banner_time = maxf(0.0,banner_time-delta)
 	_refresh_bar()
 	field.queue_redraw()
@@ -457,7 +463,7 @@ func _consume_events() -> void:
 		var at: Vector2 = event.p
 		match str(event.kind):
 			"cannon":
-				_sound("turret",0.08)
+				sfx.play("turret")
 				for tower in run.towers:
 					if Vector2(tower.p)==at:
 						var level_size := 66.0*(1.0+0.12*float(int(tower.level)-1))
@@ -465,21 +471,21 @@ func _consume_events() -> void:
 						break
 			"boom":
 				fx.append({"kind":"boom","p":at,"r":float(event.v),"t":0.0,"life":0.42})
-				_sound("explosive",0.1)
+				sfx.play("explosive")
 				shake = maxf(shake,3.0)
 			"tesla":
 				fx.append({"kind":"tesla","links":event.links,"t":0.0,"life":0.18,"seed":randi()})
-				_sound("zap",0.09)
+				sfx.play("zap")
 			"frost":
 				fx.append({"kind":"frost","p":at,"r":float(event.v),"t":0.0,"life":0.45})
-				_sound("frost",0.25)
+				sfx.play("frost")
 			"kill":
 				fx.append({"kind":"kill","p":at,"v":int(Rules.ENEMIES[int(event.v)].bounty),"big":int(event.v)==Rules.BOSS,"t":0.0,"life":0.8})
-				_sound("kill",0.05)
+				sfx.play("kill")
 				if int(event.v)==Rules.BOSS:
 					shake = 16.0
 					flash = 0.6
-					_sound("boss_down",0.0)
+					sfx.play("boss_down")
 					_buzz(90)
 			"leak":
 				if run.lives>0 and run.lives<=LOW_LIVES and not low_warned:
@@ -487,72 +493,54 @@ func _consume_events() -> void:
 					_show_banner(say("CORE CRITICAL","KERN KRITISCH"),Color("#ff6a5a"))
 				flash = 0.9
 				shake = maxf(shake,8.0+2.0*float(event.v))
-				_sound("metal",0.1)
+				sfx.play("hurt")
 				_buzz(40)
 			"build":
 				fx.append({"kind":"build","p":at,"t":0.0,"life":0.5})
-				_sound("build",0.05)
+				sfx.play("build")
 			"upgrade":
 				fx.append({"kind":"upgrade","p":at,"v":int(event.v),"t":0.0,"life":0.75})
-				_sound("levelup",0.05)
+				sfx.play("levelup")
 				_buzz(25)
 			"sell":
 				fx.append({"kind":"build","p":at,"t":0.0,"life":0.35})
-				_sound("sell",0.05)
+				sfx.play("sell")
 			"wave":
 				var bonus := int(event.v)
 				var record := int(state.endless[run.map_index]) if run.map_index<state.endless.size() else 0
 				if run.endless and record>0 and run.wave==record+1:
 					_show_banner(say("NEW RECORD • WAVE %d","NEUER REKORD • WELLE %d") % run.wave,Color("#e6bc69"))
-					_sound("unlock",0.0)
+					sfx.play("unlock")
 				else:
 					_show_banner(say("WAVE %d","WELLE %d") % run.wave+(" +%d" % bonus if bonus>0 else ""),Color("#ffe39a"))
-				_sound("wave",0.0)
+				sfx.play("wave")
 			"boss":
 				_show_banner(say("BOSS INCOMING","BOSS KOMMT"),Color("#ff6a5a"))
-				_sound("boss_alarm",0.0)
+				sfx.play("boss_alarm")
 				shake = maxf(shake,10.0)
 			"cleared":
+				sfx.play("wave_clear")
 				_show_banner(say("WAVE CLEAR +%d","WELLE GESCHAFFT +%d") % int(event.v),Color("#8ff0a8"))
 			"strike":
 				fx.append({"kind":"strike","p":at,"r":float(event.v),"t":0.0,"life":1.1})
 				fx.append({"kind":"scorch","p":at,"r":float(event.v),"t":0.0,"life":5.0})
 				# Whistle while the shell falls, then the blast as it lands.
-				_sound("whistle",0.0)
+				sfx.play("whistle")
 				if is_inside_tree():
 					get_tree().create_timer(0.2).timeout.connect(func() -> void:
-						_sound("explosive",0.0)
-						_sound("boss_down",0.0))
+						sfx.play("impact_big"))
 				shake = 18.0
 				flash = 0.25
 				_buzz(70)
 			"won":
-				_sound("victory",0.0)
+				sfx.play("victory")
 			"lost":
-				_sound("defeat",0.0)
+				sfx.play("defeat")
 
 func _show_banner(text: String, color: Color) -> void:
 	banner = text
 	banner_color = color
 	banner_time = 1.6
-
-func _sound(key: String, spacing: float) -> void:
-	if not sound_on or not is_inside_tree():
-		return
-	if spacing>0.0 and clock-float(sound_last.get(key,-10.0))<spacing:
-		return
-	sound_last[key] = clock
-	if not sound_players.has(key):
-		var player := AudioStreamPlayer.new()
-		player.stream = Audio.make_sound(key,520.0)
-		player.bus = "SFX"
-		player.volume_db = -14.0 if key in ["turret","kill","zap","explosive"] else -10.0
-		player.max_polyphony = 4
-		add_child(player)
-		sound_players[key] = player
-	var voice: AudioStreamPlayer = sound_players[key]
-	voice.pitch_scale = randf_range(0.93,1.08)
-	voice.play()
 
 func _buzz(ms: int) -> void:
 	if haptics and not reduced and OS.has_feature("mobile"):
@@ -620,7 +608,7 @@ func tap_world(world: Vector2) -> void:
 			best_distance = distance
 	selected = -1 if best==selected else best
 	if best>=0:
-		_sound("click",0.03)
+		sfx.play("click")
 	_refresh_bar()
 
 func _refresh_bar() -> void:
@@ -742,7 +730,7 @@ func report(reward: Dictionary, progress: Dictionary, message: String = "") -> v
 			result_text.text = "\n".join(lines), 0.0, float(coins), 0.9).set_delay(0.2)
 	if won and not reduced:
 		for k in range(int(reward.get("stars",0))):
-			get_tree().create_timer(0.38+0.22*float(k)).timeout.connect(_sound.bind("reward",0.0))
+			get_tree().create_timer(0.38+0.22*float(k)).timeout.connect(sfx.play.bind("pickup",k))
 	var next_map := map_pick+1
 	next_button.visible = won and not run.endless and next_map<Rules.MAPS.size() and next_map<int(state.open)
 	next_button.text = say("NEXT MAP: %s »","NÄCHSTE KARTE: %s »") % map_name(next_map) if next_map<Rules.MAPS.size() else ""

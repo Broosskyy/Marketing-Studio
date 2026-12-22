@@ -12,7 +12,8 @@ python3 server.py --test-payments                          # Server starten: htt
 - **Spiel mit Server (Desktop):** `godot --path casual-games/destroy-everything -- --online=http://127.0.0.1:8080`. Dann erscheint im Menü ONLINE mit Registrieren, Anmelden, Cloud-Speicher und Konto löschen.
   - Ohne diese Startoption und in allen Release-Builds bleibt das Spiel offline.
 - **Demo-Daten:** `DESTROY_ADMIN_PASSWORD=... python3 dev/seed_demo.py` (Server mit `--test-payments` auf Port 8787 bzw. `DESTROY_URL`).
-- **Tests:** `python3 -m unittest test_server test_arena test_services`. Der Ende-zu-Ende-Test im Spiel ist `tools/online_e2e.gd` (siehe Kopf der Datei).
+- **Webseite:** http://127.0.0.1:8080/ (Registrieren, Anmelden, Konto, Downloads, Support).
+- **Tests:** `python3 -m unittest test_server test_arena test_services test_store test_google`. Klick-Prüfungen im Browser: `dev/admin_ui_check.js`, `dev/site_ui_check.js`. Der Ende-zu-Ende-Test im Spiel ist `tools/online_e2e.gd` (siehe Kopf der Datei).
 
 ### Was der Server kann
 
@@ -20,7 +21,11 @@ python3 server.py --test-payments                          # Server starten: htt
 |---|---|
 | Konto | Registrieren, Anmelden, Abmelden, Passwort ändern, Daten-Export (DSGVO-Auskunft), Konto löschen. Beim Löschen werden Name, Passwort, Cloud-Stände, Items, Freunde und Gilde entfernt; Matches bleiben anonym. Passwörter werden mit scrypt gespeichert. |
 | Cloud-Speicher | Bis zu 200 KB pro Stand, die letzten 10 Revisionen bleiben erhalten. Ein älteres Gerät überschreibt nie unbemerkt (Konflikt mit Rev.-Nummer). Im Spiel wird vor dem Laden eine Sicherung angelegt. Der geladene Stand läuft durch dieselbe Prüfung wie eine Speicherdatei. |
-| Shop | Produkte und Preise aus dem Plan (nur Kosmetik). **Nur Testzahlungen** mit `--test-payments`, ohne echtes Geld. Echte Google-Play-Prüfung ist nicht angebunden (`/shop/google/verify` antwortet 501). Erstattung entzieht die Items. |
+| Shop | Artikel und Pakete (nur Kosmetik und Materialien gegen erspielte Münzen) im Dashboard bearbeitbar: Preis, Inhalt, Zeitraum, Grenzen. **Nur Testzahlungen** mit `--test-payments`, ohne echtes Geld. Die Google-Play-Prüfung ist vorbereitet und gegen nachgebaute Google-Antworten getestet. Erstattung entzieht die Items. |
+| Gutscheine, Postfach | Codes mit Laufzeit und Mengengrenze, Geschenke und Nachrichten an einzelne oder alle Spieler. Jedes Geschenk wird genau einmal gutgeschrieben. |
+| Freunde, Gilden | Anfragen, Einladungen, Blockieren, Melden; Gildenwand, Rollen, Wochenziel mit Belohnung. |
+| Support | Anfragen aus Spiel und Webseite, Antworten im Dashboard. |
+| Google-Anmeldung | vorbereitet, gegen nachgebaute Antworten getestet; braucht eine Client-ID von dir. |
 | Belohnungsvideos | Protokoll mit Tageslimit und Schutz gegen doppelte Einlösung. Ohne Werbeanbieter: echte Prüfung (AdMob-Serverbestätigung) fehlt noch. Standardmäßig aus. |
 | Einstellungen | Wartungsmodus, Neuigkeit im Spiel (DE/EN), Shop/Werbung an/aus, Tageslimits, `version.json` für den Update-Hinweis. |
 | Admin-Dashboard | Übersicht (Spieler, neu, aktiv pro Tag/7/30 Tage, Cloud, Käufe, Werbung, Weltboss, Diagramme), Spieler suchen und Details (sperren mit Grund, abmelden, umbenennen, Passwort zurücksetzen mit Einmal-Passwort, Items vergeben/entziehen, Cloud-Stand ansehen/wiederherstellen, Weltboss-Treffer löschen, Daten exportieren, Konto löschen), Käufe und Erstattungen, Werbung, Gilden (umbenennen/auflösen) und Ranglisten, Einstellungen, Admins mit Rollen (support/admin/owner), Protokoll jeder Admin-Aktion. |
@@ -28,12 +33,12 @@ python3 server.py --test-payments                          # Server starten: htt
 
 ### Auf Vercel betreiben
 Anleitung: `docs/09_VERCEL.md`. Der Server nutzt dort Postgres (`DATABASE_URL`); lokal bleibt SQLite.
-Tests gegen Postgres: `DESTROY_TEST_DATABASE_URL=postgresql://… python3 -m unittest test_server test_arena test_services`. **Achtung:** Das löscht diese Datenbank.
+Tests gegen Postgres: `DESTROY_TEST_DATABASE_URL=postgresql://… python3 -m unittest test_server test_arena test_services test_store test_google`. **Achtung:** Das löscht diese Datenbank.
 
 ### Bevor das öffentlich gehen kann (nicht erledigt, braucht deine Freigabe)
 - Hosting: Vercel ist vorbereitet (siehe oben), Backups und Überwachung fehlen noch. Kosten werden vorher geklärt.
 - E-Mail für Passwort-Vergessen fehlt. Bis dahin setzt der Support das Passwort im Dashboard zurück.
-- Echte Kaufprüfung über die Google Play Developer API und AdMob-Serverbestätigung.
+- Zugangsdaten für Google-Anmeldung und Kaufprüfung, Google-Billing-Baustein in der App, AdMob-Serverbestätigung.
 - Datenschutzerklärung und Impressum anpassen.
 - `--test-payments` nie auf einem öffentlichen Server verwenden.
 

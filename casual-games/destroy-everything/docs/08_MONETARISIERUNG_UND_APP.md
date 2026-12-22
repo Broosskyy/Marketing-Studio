@@ -137,11 +137,7 @@ Ein eigenes Konto mit E-Mail und Passwort wird **nicht** empfohlen. Es bräuchte
 
 **Automatische Updates**
 - Android: Google Play installiert Updates automatisch, das ist Standard. Für jede neue Version wird `core/build_info.gd` (VERSION, CODE) und `export_presets.cfg` erhöht; ein Test prüft, dass beides übereinstimmt.
-- Optionaler Hinweis „neue Version verfügbar":
-  - `core/update_check.gd` ist vorbereitet.
-  - Zum Einschalten braucht es eine `version.json` neben der Webversion, die Adresse in `URL`, die Android-Berechtigung INTERNET und einen Satz in der Datenschutzerklärung.
-  - Alternative: Googles „In-App Updates" (Play-Core-Plugin) kann das Update direkt im Spiel starten.
-- Web: Neue Version nach dem Neuladen der Seite, nur nach deiner Freigabe zur Veröffentlichung.
+- Web und Online-Ausgabe: fertig, siehe `docs/10_ZWEI_AUSGABEN.md`.
 
 ## 7. Technik für Werbung und Käufe (wenn freigegeben)
 
@@ -187,4 +183,4 @@ Keine Rechtsberatung, nur eine Prüfliste:
 3. Belohnungsvideos mit AdMob: ja/nein?
 4. Preise für Unterstützer-Paket, Skins und Pass bestätigen oder ändern?
 5. Server für Kaufprüfung: A kostenlos (dein Konto) oder B bezahlt?
-6. Update-Hinweis (`version.json`) einschalten: ja/nein? Braucht einen Satz in der Datenschutzerklärung.
+6. Erledigt: Der Update-Hinweis gehört zur Online-Ausgabe, die Offline-Ausgabe fragt nichts ab.

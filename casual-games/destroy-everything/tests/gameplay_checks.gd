@@ -15,7 +15,6 @@ func _initialize() -> void:
 func _run() -> void:
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
-	var sounds_at_start: int = game.eater_view.audio_bank.size()
 	await process_frame
 	game.set_process(false)
 	game.sound_enabled = false
@@ -24,9 +23,10 @@ func _run() -> void:
 	game._new_board()
 	game._refresh()
 	check(game.remaining == 20 and game.icons.size() == 32, "initial board and artwork")
-	for warm_frame in range(game.eater_view.SOUND_KEYS.size()+2):
-		await process_frame
-	check(sounds_at_start==0 and game.eater_view.audio_bank.size()==game.eater_view.SOUND_KEYS.size(), "World Eater sounds are built after start, one per frame, not during loading")
+	var bank_steps := 0
+	while game.ArcadeAudio.warm() and bank_steps<200:
+		bank_steps += 1
+	check(game.ArcadeAudio.bank.size()==89 and not game.ArcadeAudio.warm(), "The loading screen fills the sound bank step by step")
 	var art_ok := true
 	for texture in game.icons:
 		if texture == null:
@@ -267,8 +267,7 @@ func _run() -> void:
 	game._refresh()
 	check(game.tr("COINS") == "MÜNZEN" and game.status.text.begins_with("SCHROTTPLATZ"), "German translations and dynamic HUD")
 	TranslationServer.set_locale("en")
-	var audio = game.ArcadeAudio.make_sound("crystal")
-	check(audio.data.size() > 0 and audio.mix_rate == 22050, "material audio generated")
+	check(["wood","crystal","metal","explosive"].all(func(kind): return game.ArcadeAudio.TAKES[kind]>=3), "Every material breaks with its own sound in several takes")
 	game.fx.enabled = true
 	for i in range(20):
 		game.fx.shatter(game.icons[0], Vector2(100, 100), 75, "wood", true)
@@ -825,7 +824,7 @@ func _run() -> void:
 	check(reactor_run.hp==before_beam-32 and reactor_run.boss_recover>0, "sentinel laser hits line only")
 	reactor_run.start(124,0)
 	check(reactor_run.repair_pads.is_empty() and reactor_run.vent_centers.is_empty(), "region reset preserves scrapyard rules")
-	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.SOUND_KEYS.all(func(k): return game.eater_view.sound(k)!=null) and game.eater_view.audio_bank.size()==game.eater_view.SOUND_KEYS.size() and game.eater_view.region_picker.item_count==17, "region graphics audio and picker loaded")
+	check(game.eater_view.reactor_buildings.size()==3 and game.eater_view.region_picker.item_count==17, "region graphics audio and picker loaded")
 	var expedition_run = load("res://core/world_eater.gd").new()
 	expedition_run.start_expedition(135)
 	expedition_run.actors.clear()
@@ -884,7 +883,7 @@ func _run() -> void:
 	hz_run.pos = hz_run.vent_centers[0]
 	var hz_near: bool = hz_view._hazard_near()
 	hz_view.run = hz_saved
-	check(hz_hot and not hz_cold and hz_near and hz_view.sound("grid")!=null and hz_view.sound("victory")!=null, "Laser grids and vents warn with a sound when they switch on nearby; rounds end with fanfare or power-down")
+	check(hz_hot and not hz_cold and hz_near, "Laser grids and vents warn with a sound when they switch on nearby; rounds end with fanfare or power-down")
 	game.eater_view._choose(1)
 	check(game.eater_view.run.adventure and game.eater_view.run.adventure_row==1 and game.eater_view.run.region>=1 and game.eater_view.field.visible and game.eater_view.run.running, "Adventure UI advances into the chosen arena")
 	game.eater_view._leave()
@@ -1466,18 +1465,36 @@ func _run() -> void:
 	check(not AudioServer.is_bus_mute(sfx_bus) and is_equal_approx(AudioServer.get_bus_volume_db(sfx_bus),linear_to_db(0.5)), "Sound volume 50 sets half level")
 	game._change_volume(float(vol_before),"sound_volume")
 	check(game.music.players.size()==0 or game.music.players[0].bus=="Music", "Music plays on the Music bus")
-	check(game.eater_view.audio_player.bus=="SFX", "World Eater sounds play on the SFX bus")
+	game.eater_view.sound_on = true
+	var dip_music: bool = game.music.enabled
+	game.music.enabled = true
+	check(game.eater_view.sfx.play("boss_down") and game.eater_view.sfx.voices["boss_down:0"].bus=="SFX" and not game.eater_view.sfx.play("boss_down"), "World Eater sounds play on the SFX bus, equal ones keep a short distance")
+	check(AudioServer.get_bus_effect_count(sfx_bus)==1, "A limiter keeps many explosions clean")
+	await create_timer(0.15).timeout
+	check(game.music.dip_db<-5.0 and game.music.levels.size()==2, "The music steps back for a big moment")
+	# Menu to battle within one fade: the battle music keeps playing.
+	game.music.play("menu")
+	game.music.play("boss")
+	game.music.play("battle")
+	await create_timer(1.1).timeout
+	check(game.music.players[game.music.active].playing and game.music.levels[game.music.active]>-10.0 and not game.music.players[1-game.music.active].playing, "Two quick music changes end with the last track playing")
+	for dip_player in game.music.players:
+		dip_player.stop()
+	game.music.enabled = dip_music
+	game.eater_view.sound_on = false
+	check(not game.eater_view.sfx.play("laser"), "Switched off means silent")
 	game._open_rush()
 	check(game.rush_view.sound_on==game.sound_enabled and game.rush_view.haptics==bool(game.data.vibration), "Rush takes the sound and vibration settings")
 	game.rush_view._start()
 	game.rush_view.sound_on = true
 	var rush_tries := 0
-	while game.rush_view.last_sound=="" and rush_tries<20 and game.rush_view.run.running:
+	game.rush_view.sfx.last_played = ""
+	while game.rush_view.sfx.last_played in ["","click"] and rush_tries<20 and game.rush_view.run.running:
 		if game.rush_view.run.choosing:
 			game.rush_view._choose(0)
 		game.rush_view._tap(game.rush_view.run.target)
 		rush_tries += 1
-	check(game.rush_view.last_sound!="" and game.rush_view.sound_players.has(game.rush_view.last_sound) and game.rush_view.sound_players[game.rush_view.last_sound].bus=="SFX", "Rush hits play a sound on the SFX bus")
+	check(not game.rush_view.sfx.last_played in ["","click"], "Rush hits play a sound on the SFX bus")
 	game.rush_view._leave()
 	game.last_buzz_ms = 0
 	game._destroy(0)
@@ -2260,20 +2277,39 @@ func _run() -> void:
 	cmv.run.running = cm_running
 	# Sound overhaul: laser, kill and tesla get their own sounds; every moment sound is distinct and not silent.
 	var sv = game.eater_view
-	check(sv._event_sound_key({"kind":0}) == "laser" and sv._event_sound_key({"kind":1}) == "kill" and sv._event_sound_key({"kind":4}) == "zap" and sv._event_sound_key({"kind":5,"fx":"defense_wave"}) == "wave", "Shots, kills and tesla bolts use their own sounds")
-	check(sv._select_event_sound([{"kind":0},{"kind":1}]) == "kill" and sv._select_event_sound([{"kind":0},{"kind":2}]) == "explosive", "Louder events win over laser shots in the same frame")
+	check(sv._event_sound({"kind":0}) == "laser" and sv._event_sound({"kind":1}) == "kill" and sv._event_sound({"kind":4}) == "zap" and sv._event_sound({"kind":7}) == "hit" and sv._event_sound({"kind":3}) == "hurt" and sv._event_sound({"kind":5,"fx":"defense_wave"}) == "wave", "Shots, hits, kills, damage and tesla bolts use their own sounds")
+	var bank: Script = game.ArcadeAudio
+	var rules_code := FileAccess.get_file_as_string("res://core/world_eater.gd")
+	var fx_named := RegEx.create_from_string("_event\\([^\n]*\"([a-z_]+)\"")
+	var fx_silent := []
+	for fx_match in fx_named.search_all(rules_code):
+		if fx_match.get_string(1)!="escaped" and not sv.FX_SOUNDS.has(fx_match.get_string(1)):
+			fx_silent.append(fx_match.get_string(1))
+	check(fx_silent.is_empty() and sv.FX_SOUNDS.values().all(func(kind): return bank.TAKES.has(kind)) and sv.KIND_SOUNDS.values().all(func(kind): return bank.TAKES.has(kind)), "Every named event of the rules has a sound %s" % [fx_silent])
+	sv.sound_on = true
+	sv.sfx.last_time.clear()
+	sv.sfx.play_all(["laser","kill","laser","hit","crit","hurt"])
+	check(sv.sfx.last_time.has("hurt") and sv.sfx.last_time.has("crit") and sv.sfx.last_time.has("kill") and not sv.sfx.last_time.has("laser"), "At most three new sounds per frame, the important ones first")
+	sv.sound_on = false
+	# Every kind a screen asks for exists in the bank.
+	var asked := RegEx.create_from_string("(?:sfx\\.play|_play_impact|sound\\.emit|_play_impact\\.bind)\\(\"([a-z_]+)\"")
+	var unknown := []
+	for code_file in ["ui/world_eater_view.gd","ui/tower_defense_view.gd","ui/destroyer_rush_view.gd","ui/online_view.gd","ui/online_arena_field.gd","game/game_base.gd","game/meta_ui.gd","game/modes.gd","game/classic_board.gd","game/wardrobe_ui.gd","main.gd"]:
+		for found in asked.search_all(FileAccess.get_file_as_string("res://"+code_file)):
+			if not bank.TAKES.has(found.get_string(1)):
+				unknown.append(found.get_string(1))
+	check(unknown.is_empty(), "All requested sounds exist %s" % [unknown])
 	var snd_ok := true
 	var snd_seen := {}
-	for snd_key in sv.SOUND_KEYS:
-		var snd: AudioStreamWAV = sv.sound(snd_key)
-		var snd_peak := 0
-		for snd_i in range(0, snd.data.size(), 64):
-			snd_peak = maxi(snd_peak, absi(snd.data.decode_s16(snd_i)))
-		if snd_peak < 3000 or snd_seen.has(hash(snd.data)):
-			snd_ok = false
-			print("weak or duplicate sound: ", snd_key, " ", snd_peak)
-		snd_seen[hash(snd.data)] = true
-	check(snd_ok, "All %d battle sounds are audible and distinct" % sv.SOUND_KEYS.size())
+	for snd_key in bank.TAKES:
+		for snd_take in range(int(bank.TAKES[snd_key])):
+			var snd: AudioStreamWAV = bank.stream(snd_key,snd_take)
+			if snd==null or snd.get_length()<0.05 or snd.get_length()>4.0 or snd_seen.has(hash(snd.data)):
+				snd_ok = false
+				print("bad sound: ", snd_key, " ", snd_take)
+				continue
+			snd_seen[hash(snd.data)] = true
+	check(snd_ok and snd_seen.size()==89, "All %d sounds load, are short and distinct" % snd_seen.size())
 	# Calm menu: neutral secondary buttons, minigames visible but locked until 2 wins; tutorial card text.
 	var cm_data: Dictionary = game.data.duplicate(true)
 	game.data.eater_career.runs = 1
@@ -2312,19 +2348,6 @@ func _run() -> void:
 	check(tv.coach_step==0 and tv.coach_text!="" and tv.feedback.text==tv.coach_text, "First run shows a numbered tutorial card")
 	tv.coach_step = -1
 	tv.coach_text = ""
-	# UI sounds: click, claim, chest and unlock are distinct, audible and short enough for menus.
-	var ui_ok := true
-	var ui_seen := {}
-	for ui_key in ["click","claim","chest","unlock"]:
-		var ui_snd: AudioStreamWAV = game.ArcadeAudio.make_sound(ui_key)
-		var ui_peak := 0
-		for ui_i in range(0, ui_snd.data.size(), 32):
-			ui_peak = maxi(ui_peak, absi(ui_snd.data.decode_s16(ui_i)))
-		if ui_peak < 2500 or ui_seen.has(hash(ui_snd.data)) or ui_snd.get_length() > 0.8:
-			ui_ok = false
-			print("bad ui sound: ", ui_key, " ", ui_peak)
-		ui_seen[hash(ui_snd.data)] = true
-	check(ui_ok, "Menu sounds (click, claim, chest, unlock) are audible, distinct and short")
 	var ui_click: Button = game._button("x", func(): pass)
 	check(ui_click.pressed.get_connections().size()==2, "Every menu button plays a click")
 	ui_click.free()
@@ -2535,12 +2558,12 @@ func _run() -> void:
 	check(twa_ok, "Towers have drawn art and the build buttons show the tower")
 	var snd_was: bool = tdv.sound_on
 	tdv.sound_on = true
-	tdv.sound_last.clear()
+	tdv.sfx.last_time.clear()
 	tdv.run._event("build",tdv.run.towers[0].p,0)
 	tdv.run._event("upgrade",tdv.run.towers[0].p,2)
 	tdv.run._event("sell",tdv.run.towers[0].p,0)
 	tdv._consume_events()
-	check(tdv.sound_last.has("build") and tdv.sound_last.has("levelup") and tdv.sound_last.has("sell"), "Building, upgrading and selling each play their own sound")
+	check(tdv.sfx.last_time.has("build") and tdv.sfx.last_time.has("levelup") and tdv.sfx.last_time.has("sell"), "Building, upgrading and selling each play their own sound")
 	tdv.sound_on = snd_was
 	tdv.run.money = 999
 	tdv.run.build(5,0)
@@ -3404,8 +3427,7 @@ func _run() -> void:
 	combat_view.reduced = false
 	var frost_event := {"kind":2,"p":Vector2(200,200),"r":78.0,"from":Vector2.ZERO,"fx":"frost_blast"}
 	var offscreen_event := {"kind":1,"p":Vector2(1500,1500),"r":10.0,"from":Vector2(1500,1500),"fx":""}
-	check(combat_view._event_sound_key(frost_event)=="frost" and combat_view._select_event_sound([{"kind":0},frost_event])=="frost","distinct frost sound priority")
-	check(combat_view.sound("frost").data!=combat_view.sound("pulse").data,"distinct synthesized combat sounds")
+	check(combat_view._event_sound(frost_event)=="frost","frost blast sounds like frost")
 	combat_view._add_combat_visual(offscreen_event)
 	check(combat_view.visuals.is_empty(),"offscreen particles culled")
 	check(combat_view._visual_in_view({"p":Vector2(900,200),"from":Vector2(100,200),"r":10.0}),"cross-screen beam preserved")

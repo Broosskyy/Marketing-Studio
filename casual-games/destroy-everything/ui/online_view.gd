@@ -320,7 +320,7 @@ func _ready() -> void:
 		tab.custom_minimum_size.y = 50
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tab.add_theme_font_size_override("font_size",18)
-		tab.pressed.connect(func() -> void: sound.emit("click"))
+		tab.pressed.connect(func() -> void: sound.emit("tab"))
 		tab.pressed.connect(_select_page.bind(id))
 		tab_grid.add_child(tab)
 		tabs.append(tab)
@@ -1266,6 +1266,7 @@ func _build_arena(column: Container) -> void:
 	arena_info = _text(arena_box,"",19,GOLD)
 	arena_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	arena_field = ArenaField.new()
+	arena_field.sound.connect(func(kind: String) -> void: sound.emit(kind))
 	arena_field.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	arena_box.add_child(arena_field)
 	arena_hud = _text(arena_box,"",18)
@@ -1331,6 +1332,8 @@ func _got_arena(answer: Dictionary) -> void:
 			fight_tab = "arena"
 		_refresh()
 	elif was!=str(arena_data.get("status","")):
+		if arena_data.get("status","")=="done":
+			sound.emit("stage_clear")
 		_release_controls()
 		_refresh()
 	if arena_data.is_empty():

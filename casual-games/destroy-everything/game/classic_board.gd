@@ -241,7 +241,7 @@ func _hit(i: int, automatic: bool) -> void:
 		fx.play_sprite(5, at, 125, 0.30)
 	if critical or hp[i] > 0:
 		fx.burst(at, (tr("CRITICAL -%d") if critical else "-%d") % damage, Color("#ffcf66") if critical else Color("#dce8f9"), critical)
-		_beep(560.0 if critical else 240.0)
+		_play_impact("crit" if critical else "hit")
 	if hp[i] == 0:
 		_destroy(i)
 		# Explosive objects and combo milestones trigger adjacent damage.
@@ -308,7 +308,7 @@ func _mega_blast() -> void:
 		_update_block(i)
 		if hp[i] == 0:
 			_destroy(i)
-	_beep(880.0)
+	_play_impact("impact_big")
 	if weak_target >= 0 and hp[weak_target] <= 0:
 		_select_weak_target()
 	_finish_board()
@@ -370,7 +370,7 @@ func _finish_board() -> void:
 		fx.celebrate(tr("CIRCUIT COMPLETE!"), tr("+%d coins • +%d crystals • +%d scrap • +1 chest") % [bonus + int(circuit.coins), circuit.crystals, circuit.scrap], Color("#e0a6ff"))
 	else:
 		fx.celebrate(message, tr("+%d coins") % bonus, Color("#ffe28a"))
-	_beep(780.0)
+	_play_impact("stage_clear")
 	_buzz(70)
 	_new_board()
 
@@ -430,4 +430,4 @@ func _destroy(i: int) -> void:
 	if combo % 25 == 0:
 		fx.play_sprite(12, at, 112, 0.50)
 	if big:
-		_beep(640.0)
+		_play_impact("reward")

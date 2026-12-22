@@ -48,12 +48,12 @@ func _tried(kind: String) -> String:
 
 
 func _wear_look(id: String) -> void:
-	_change_looks(func() -> bool: return Cosmetics.equip(data,id),"claim")
+	_change_looks(func() -> bool: return Cosmetics.equip(data,id),"equip")
 
 
 # Buying wears it at once: that is why the player bought it.
 func _buy_look(id: String) -> void:
-	_change_looks(func() -> bool: return Cosmetics.buy(data,id) and Cosmetics.equip(data,id),"unlock")
+	_change_looks(func() -> bool: return Cosmetics.buy(data,id) and Cosmetics.equip(data,id),"purchase")
 
 
 func _change_looks(change: Callable, sound: String) -> void:

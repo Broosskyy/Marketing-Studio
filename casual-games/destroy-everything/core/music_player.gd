@@ -9,11 +9,16 @@ const TRACKS := {
 }
 const FADE := 0.8
 const VOLUME_DB := -9.0
+const DIP_DB := -7.0
 
 var enabled := true
 var current := ""
 var players: Array[AudioStreamPlayer] = []
 var active := 0
+var levels: Array[float] = [-80.0,-80.0]
+var dip_db := 0.0
+var dip_tween: Tween
+var fade_tween: Tween
 
 func _ready() -> void:
 	add_to_group("music")
@@ -37,12 +42,35 @@ func play(track: String) -> void:
 	var stream: AudioStreamOggVorbis = TRACKS[track]
 	stream.loop = true
 	fresh.stream = stream
-	fresh.volume_db = -40.0
+	_level(-40.0,active)
 	fresh.play()
-	var tween := create_tween().set_parallel(true)
-	tween.tween_property(fresh,"volume_db",VOLUME_DB,FADE)
-	tween.tween_property(old,"volume_db",-80.0,FADE)
-	tween.chain().tween_callback(old.stop)
+	# Two changes in a row: the first fade must not go on, it would stop the new track at its end.
+	if fade_tween!=null and fade_tween.is_valid():
+		fade_tween.kill()
+	fade_tween = create_tween().set_parallel(true)
+	fade_tween.tween_method(_level.bind(active),-40.0,VOLUME_DB,FADE)
+	fade_tween.tween_method(_level.bind(1-active),levels[1-active],-80.0,FADE)
+	fade_tween.chain().tween_callback(old.stop)
+
+func _level(value: float, index: int) -> void:
+	levels[index] = value
+	players[index].volume_db = value+dip_db
+
+# Steps back for a big moment and returns slowly.
+func dip(seconds: float) -> void:
+	if not enabled or players.is_empty():
+		return
+	if dip_tween!=null and dip_tween.is_valid():
+		dip_tween.kill()
+	dip_tween = create_tween()
+	dip_tween.tween_method(_set_dip,dip_db,DIP_DB,0.08)
+	dip_tween.tween_interval(seconds)
+	dip_tween.tween_method(_set_dip,DIP_DB,0.0,0.7)
+
+func _set_dip(value: float) -> void:
+	dip_db = value
+	for index in range(players.size()):
+		players[index].volume_db = levels[index]+dip_db
 
 func set_enabled(on: bool) -> void:
 	enabled = on

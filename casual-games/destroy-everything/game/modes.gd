@@ -270,7 +270,7 @@ func _settle_eater() -> void:
 	reward["xp_before"] = xp_before
 	reward["xp_after"] = int(data.hero.xp)
 	if Hero.level(data.hero)>Hero.level({"xp":xp_before}):
-		_play_impact("unlock")
+		_play_impact("levelup")
 	_apply_looks()
 	var stage_info: Dictionary = reward.get("stage",{})
 	if int(stage_info.get("opened",0))>0:
@@ -412,6 +412,7 @@ func _buy_workshop(id: int) -> void:
 	if not Store.save_state(data):
 		data = previous
 		return
+	_play_impact("upgrade")
 	eater_view.workshop_levels = data.eater_workshop.duplicate()
 	_refresh_workshop()
 	_refresh()

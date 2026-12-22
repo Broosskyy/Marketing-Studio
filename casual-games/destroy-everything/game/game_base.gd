@@ -10,6 +10,7 @@ const MENU_SPEND := Color("#3d9bff")
 const Career = preload("res://core/eater_career.gd")
 const RewardFX = preload("res://core/reward_fx.gd")
 const ArcadeAudio = preload("res://core/arcade_audio.gd")
+const Sfx = preload("res://core/sfx_player.gd")
 const Hero = preload("res://core/hero_progress.gd")
 const LootArt = preload("res://ui/loot_art.gd")
 const GeneratedArt = preload("res://ui/generated_art.gd")
@@ -282,12 +283,9 @@ var combo_timer := 0.0
 var auto_timer := 0.0
 var save_timer := 0.0
 var dirty := false
-var tone: AudioStreamPlayer
+var sfx: Node
 var sound_enabled := true
 var music: Node
-var tone_cache: Dictionary = {}
-var impact_players: Array[AudioStreamPlayer] = []
-var impact_cursor := 0
 
 # Overridden in a later layer; declared here so earlier layers can call them.
 func _refresh() -> void:
@@ -382,7 +380,7 @@ func _build_rpg_dialogs() -> void:
 	var tabs := HBoxContainer.new()
 	hero_content.add_child(tabs)
 	for i in range(4):
-		var tab := _button(["PROFILE","CHESTS","INVENTORY","SKILLS"][i],_select_hero_section.bind(i))
+		var tab := _button(["PROFILE","CHESTS","INVENTORY","SKILLS"][i],_select_hero_section.bind(i),"tab")
 		tab.custom_minimum_size.y = 62
 		tab.add_theme_font_size_override("font_size",18)
 		Art.action(tab,Color("#65bdf4"))
@@ -425,7 +423,7 @@ func _build_rpg_dialogs() -> void:
 	var shop_tab_row := HBoxContainer.new()
 	shop_content.add_child(shop_tab_row)
 	for i in range(3):
-		var tab := _button(["MATERIALS","FORGE","SKINS"][i],_select_shop_page.bind(i))
+		var tab := _button(["MATERIALS","FORGE","SKINS"][i],_select_shop_page.bind(i),"tab")
 		tab.custom_minimum_size.y = 56
 		tab.add_theme_font_size_override("font_size",18)
 		shop_tab_row.add_child(tab)
@@ -766,6 +764,7 @@ func _style_dialog(dialog: AcceptDialog) -> void:
 	if not styled_dialogs.has(dialog):
 		styled_dialogs.append(dialog)
 		dialog.visibility_changed.connect(_sync_dialog_dim)
+		dialog.visibility_changed.connect(func() -> void: _play_impact("open" if dialog.visible else "close"))
 	dialog.add_theme_constant_override("buttons_min_width",240)
 	dialog.add_theme_constant_override("buttons_min_height",64)
 	dialog.get_ok_button().add_theme_font_size_override("font_size",24)
@@ -842,6 +841,7 @@ func _stat(parent: HBoxContainer, title: String, accent: Color) -> Label:
 
 func _toggle_sound(on: bool) -> void:
 	sound_enabled = on
+	_play_impact("reward")
 	data.sound = on
 	dirty = true
 
@@ -881,6 +881,11 @@ func _setup_audio_buses() -> void:
 			var index := AudioServer.bus_count-1
 			AudioServer.set_bus_name(index,bus_name)
 			AudioServer.set_bus_send(index,"Master")
+			if bus_name=="SFX":
+				# Many explosions at once stay clean instead of crackling.
+				var limiter := AudioEffectHardLimiter.new()
+				limiter.ceiling_db = -1.0
+				AudioServer.add_bus_effect(index,limiter)
 	_apply_volume("music_volume")
 	_apply_volume("sound_volume")
 
@@ -1084,13 +1089,13 @@ func _decorate_button(button: Button, texture: Texture2D, width: int = 36) -> vo
 	button.add_theme_constant_override("h_separation", 6)
 
 
-func _button(text: String, action: Callable) -> Button:
+func _button(text: String, action: Callable, sound: String = "click") -> Button:
 	var button := Button.new()
 	button.text = text
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.custom_minimum_size.y = 58
 	button.add_theme_font_size_override("font_size",22)
-	button.pressed.connect(_play_impact.bind("click"))
+	button.pressed.connect(_play_impact.bind(sound))
 	button.pressed.connect(action)
 	return button
 
@@ -1164,6 +1169,7 @@ func _upgrade_power() -> void:
 	if int(quote.count) == 0:
 		return
 	dirty = true
+	_play_impact("upgrade")
 	if _weapon_tier() != old_tier:
 		fx.celebrate(tr("NEW WEAPON!"), tr(WEAPONS[_weapon_tier()]), Color("#8ee7bb"))
 	else:
@@ -1176,6 +1182,7 @@ func _upgrade_auto() -> void:
 	if int(quote.count) == 0:
 		return
 	dirty = true
+	_play_impact("upgrade")
 	fx.burst(size / 2, tr("DRONE UPGRADED!"), Color("#75c7ff"), true)
 	_refresh()
 
@@ -1202,24 +1209,9 @@ func _short_number(value: int) -> String:
 
 
 func _play_impact(kind: String) -> void:
-	if not sound_enabled or impact_players.is_empty():
-		return
-	if not tone_cache.has(kind):
-		tone_cache[kind] = ArcadeAudio.make_sound(kind)
-	var player := impact_players[impact_cursor]
-	impact_cursor = (impact_cursor + 1) % impact_players.size()
-	player.stream = tone_cache[kind]
-	player.play()
-
-
-func _beep(freq: float) -> void:
-	if not sound_enabled:
-		return
-	var key := int(freq)
-	if not tone_cache.has(key):
-		tone_cache[key] = ArcadeAudio.make_sound("reward" if freq >= 640.0 else "tone", freq)
-	tone.stream = tone_cache[key]
-	tone.play()
+	if sfx!=null:
+		sfx.enabled = sound_enabled
+		sfx.play(kind)
 
 
 func _save() -> void:

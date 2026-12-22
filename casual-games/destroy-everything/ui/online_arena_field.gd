@@ -1,4 +1,5 @@
 extends Control
+signal sound(kind: String)
 # Live arena: draws what the server sent (20 times a second there, about 6 here) with the art of the
 # game: floor, mechs in their skins, enemies, beams, hits. Touch anywhere to steer (floating stick).
 # It decides nothing: hits and movement are the server's; damage numbers come from the health it reports.
@@ -45,6 +46,8 @@ func update_state(value: Dictionary) -> void:
 		effects.clear()
 		enemy_positions.clear()
 		room_id = int(value.get("id",-1))
+		if room_id>=0 and value.get("status","")=="active":
+			sound.emit("fight")
 		release()
 	elif not value.is_empty():
 		_compare(value)
@@ -103,9 +106,12 @@ func _compare(next: Dictionary) -> void:
 		var at := Vector2(float(player.x),float(player.y))
 		if float(player.get("pulse_cd",0))>float(old.get("pulse_cd",0))+1.0:
 			effects.append({"kind":"pulse","p":at,"age":0.0,"life":0.45})
+			sound.emit("pulse")
 		var lost := int(old.hp)-int(player.hp)
 		if lost>0:
 			_hit(at,lost,int(player.hp)<=0,_attacker_of(at,player,next))
+			if player.id==next.get("you"):
+				sound.emit("hurt")
 	if next.get("mode")=="coop":
 		var old_enemies: Array = snapshot.get("enemies",[])
 		var new_enemies: Array = next.get("enemies",[])
@@ -151,6 +157,9 @@ func _hit(at: Vector2, amount: int, final: bool, from: Dictionary) -> void:
 		return
 	if not from.is_empty():
 		effects.append({"kind":"beam","p":at,"from":int(from.id),"look":String(from.get("look",{}).get("beam","")),"age":0.0,"life":0.22})
+	sound.emit("explosive" if final else "hit")
+	if not from.is_empty() and from.id==snapshot.get("you"):
+		sound.emit("laser")
 	effects.append({"kind":"number","p":at,"text":str(amount),"age":0.0,"life":0.7})
 	effects.append({"kind":"boom" if final else "spark","p":at,"age":0.0,"life":0.5 if final else 0.25})
 

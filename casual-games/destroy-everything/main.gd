@@ -360,16 +360,8 @@ func _ready() -> void:
 	add_child(fx)
 	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fx.enabled = data.effects
-	tone = AudioStreamPlayer.new()
-	tone.volume_db = -20
-	tone.bus = "SFX"
-	add_child(tone)
-	for i in range(4):
-		var player := AudioStreamPlayer.new()
-		player.volume_db = -22
-		player.bus = "SFX"
-		add_child(player)
-		impact_players.append(player)
+	sfx = Sfx.new()
+	add_child(sfx)
 	_resize_board()
 	var saved_board: Dictionary = data.board_state.duplicate(true)
 	if not saved_board.is_empty() and int(saved_board.world)!=Store.world_for_stage(int(data.stage)):

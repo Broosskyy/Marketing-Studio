@@ -362,7 +362,7 @@ func _claim_pass(tier: int) -> void:
 		data = previous
 		return
 	dirty = false
-	_play_impact("claim")
+	_play_impact("tier")
 	_refresh_pass()
 	_refresh()
 
@@ -621,6 +621,7 @@ func _buy_talent(branch: int) -> void:
 		data = previous
 		return
 	dirty = false
+	_play_impact("upgrade")
 	_refresh_talents()
 	_refresh()
 
@@ -847,6 +848,7 @@ func _upgrade_gear(slot: int, tier: int) -> void:
 		data = previous
 		return
 	dirty = false
+	_play_impact("upgrade")
 	_refresh_hero()
 	_refresh()
 
@@ -861,6 +863,7 @@ func _equip_loot(slot: int, tier: int) -> void:
 		data = previous
 		return
 	dirty = false
+	_play_impact("equip")
 	_refresh_hero()
 	_refresh()
 
@@ -885,6 +888,7 @@ func _buy_materials(id: int) -> void:
 		data = previous
 		return
 	dirty = false
+	_play_impact("purchase")
 	_build_shop_cards()
 	_refresh()
 
@@ -897,6 +901,7 @@ func _socket_up(slot: int) -> void:
 		data = previous
 		return
 	dirty = false
+	_play_impact("upgrade")
 	_build_shop_cards()
 	_refresh()
 
@@ -1341,7 +1346,7 @@ func _claim_mastery(kit: int,tier: int) -> void:
 		data=previous
 		return
 	dirty=false
-	_play_impact("claim")
+	_play_impact("tier")
 	_refresh_mastery()
 	_refresh()
 
@@ -1645,7 +1650,7 @@ func _claim_login() -> void:
 		login_status.text = tr("Save failed. No reward granted.")
 		return
 	dirty = false
-	_play_impact("claim")
+	_play_impact("gift")
 	login_status.text = tr("Day %d claimed!") % int(reward.day) + "\n" + _login_reward_text(reward)
 	_refresh_login()
 	_refresh()
@@ -1765,7 +1770,7 @@ func _claim_event(tier: int) -> void:
 		event_status.text = tr("Save failed. No reward granted.")
 		return
 	dirty = false
-	_play_impact("claim")
+	_play_impact("tier")
 	event_status.text = tr("+%d coins • +%d crystals • +%d scrap") % [reward.coins,reward.crystals,reward.scrap] + (" • " + tr("+1 chest") if int(reward.chests)>0 else "")
 	_refresh_event()
 	_refresh()

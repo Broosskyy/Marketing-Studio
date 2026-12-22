@@ -25,7 +25,7 @@ var look_blast := "blast_original"
 var look_beam := "beam_original"
 var look_aura := "aura_original"
 var look_shiny := false
-const Audio = preload("res://core/arcade_audio.gd")
+const Sfx = preload("res://core/sfx_player.gd")
 var run := Rules.new()
 var props: Array[Texture2D] = []
 var enemy_art: Texture2D
@@ -102,7 +102,6 @@ var pulse_key := false
 var building_art: Array[Texture2D] = []
 var debris: Array[Dictionary] = []
 var fx_rng := RandomNumberGenerator.new()
-var sound_players: Dictionary = {}
 var start_button: Button
 var workshop_button: Button
 var double_button: Button
@@ -250,10 +249,12 @@ var harbor_art: Texture2D
 var cargo_art: Texture2D
 var harbor_buildings: Array[Texture2D] = []
 var reactor_buildings: Array[Texture2D] = []
-var sound_on := true
-var audio_bank: Dictionary = {}
-var audio_player: AudioStreamPlayer
-var sound_delay := 0.0
+var sound_on := true:
+	set(on):
+		sound_on = on
+		if sfx!=null:
+			sfx.enabled = on
+var sfx: Node
 var hud_refresh_left := 0.0
 const HUD_INTERVAL := 1.0/15.0
 var visible_world := Rect2()
@@ -709,16 +710,11 @@ func _ready() -> void:
 	_apply_asset_kit()
 	_preview_loadout(loadout_picker.selected)
 	_build_lighting()
-	audio_player = AudioStreamPlayer.new()
-	audio_player.bus = "SFX"
-	audio_player.max_polyphony = 4
-	audio_player.volume_db = -13.0
-	# Overlapping sounds instead of cutting each other off.
-	audio_player.max_polyphony = 6
-	add_child(audio_player)
+	sfx = Sfx.new()
+	sfx.enabled = sound_on
+	add_child(sfx)
 	# Sounds are synthesised in code. Building all of them here held the loading screen for a
 	# noticeable time on phones; now they are built one per frame after start, or on first use.
-	_warm_sounds()
 	resized.connect(_responsive_layout)
 	_responsive_layout()
 	set_process(false)
@@ -790,7 +786,7 @@ func _update_scene_fx(dt: float) -> void:
 			art = overlord_art
 			name = say("THE OVERLORD","DER OVERLORD")
 		_notice(name,say("BOSS INCOMING • KEEP MOVING","BOSS IM ANMARSCH • IN BEWEGUNG BLEIBEN"),art,2.4)
-		_play_moment("boss_alarm")
+		sfx.play("boss_alarm")
 		if not reduced:
 			boss_alarm = 1.8
 			shake = maxf(shake,10.0)
@@ -800,7 +796,7 @@ func _update_scene_fx(dt: float) -> void:
 	elif run.form>seen_form and run.running and intro_left<=0:
 		_notice(say("EVOLUTION MK %d","EVOLUTION MK %d") % (run.form+1),say("More power • larger frame","Mehr Kraft • größerer Körper"),form_art[run.form-1],1.6)
 	if run.form>seen_form and run.running:
-		_play_moment("evolve")
+		sfx.play("evolve")
 	if run.form>seen_form and run.running and not reduced:
 		evo_wave = 1.0
 		shake = maxf(shake,8.0)
@@ -826,7 +822,7 @@ func _track_boss(dt: float) -> void:
 				boss_last_pos = actor.p
 				break
 	if boss_was_alive and not alive and run.boss_spawned:
-		_play_moment("boss_down")
+		sfx.play("boss_down")
 	if boss_was_alive and not alive and run.boss_spawned and not reduced:
 		# The boss just fell: big burst at its last position.
 		boss_burst = 1.0
@@ -846,7 +842,7 @@ func _track_combo(dt: float) -> void:
 			callout_text = "x%d %s" % [milestone,labels[milestone]]
 			callout_color = Color("#ffd24d") if milestone==10 else Color("#ff8a3c") if milestone==25 else Color("#ff4a5a") if milestone==50 else Color("#c77dff")
 			callout_left = 1.3
-			_play_moment("combo")
+			sfx.play("combo",COMBO_MILESTONES.find(milestone))
 			if not reduced:
 				shake = maxf(shake,6.0+float(milestone)*0.06)
 			_buzz(50)
@@ -1146,82 +1142,21 @@ func _preview_region(index: int) -> void:
 		_refresh_mastery_preview()
 	field.queue_redraw()
 
-# Event sounds, lowest priority first; moments (boss, combo, evolution) play on top.
-const SOUND_KEYS := ["laser","zap","hit","turret","repair","dash","metal","kill","reward","pulse","explosive","frost","wave","combo","evolve","boss_alarm","boss_down","grid","steam","victory","defeat"]
-const SOUND_VOLUME := {"laser":-7.0,"zap":-5.0,"hit":-2.0,"turret":-4.0,"kill":0.0,"boss_alarm":2.0,"boss_down":4.0,"combo":1.0,"evolve":1.0,"wave":1.0,"grid":-6.0,"steam":-8.0,"victory":3.0,"defeat":1.0}
+# What an event of the rules sounds like ("" = nothing).
+const FX_SOUNDS := {
+	"defense_wave":"wave","turret_built":"build","turret":"turret","core_hit":"hurt","frost_blast":"frost","magma_blast":"explosive",
+	"repair_drone":"repair","dash":"dash","pulse":"pulse","fusion":"reward","station":"upgrade","elite_spawn":"elite_alarm","elite_volley":"zap",
+	"elite_defeated":"elite_down","boss_summon":"elite_alarm","mutator":"elite_alarm","carrier":"gift","carrier_caught":"claim","carrier_escaped":"denied",
+	"blitz_start":"fight","blitz_won":"reward","blitz_lost":"denied","chain":"explosive","bomber":"explosive","mortar":"explosive","rocket":"explosive",
+	"siege":"impact_big","orbital":"explosive","meteor":"impact_big","skill_blast":"explosive","thunder":"thunder","arc":"zap",
+	"cyclone":"blade","orbit":"blade","halo":"blade","drone":"laser","shield":"shield","second_wind":"shield","surge":"upgrade","crit":"crit"}
+const KIND_SOUNDS := {0:"laser",1:"kill",2:"explosive",3:"hurt",4:"zap",5:"pickup",6:"explosive",7:"hit",8:"explosive",9:"impact_big"}
+const LOW_HP := 30.0
+var heartbeat_at := 0.0
 
-func _event_sound_key(event: Dictionary) -> String:
-	match String(event.get("fx","")):
-		"defense_wave": return "wave"
-		"turret_built": return "reward"
-		"core_hit": return "metal"
-		"frost_blast": return "frost"
-		"repair_drone": return "repair"
-		"dash": return "dash"
-		"pulse": return "pulse"
-		"fusion","station","elite_defeated","carrier_caught": return "reward"
-		"chain": return "explosive"
-		"blitz_won": return "reward"
-		"bomber": return "explosive"
-	match int(event.kind):
-		2,6,8,9: return "explosive"
-		5: return "reward"
-		3: return "metal"
-		0: return "laser"
-		1: return "kill"
-		4: return "zap"
-	return ""
-
-func _select_event_sound(events: Array) -> String:
-	var priority := -1
-	for event in events:
-		priority = maxi(priority,SOUND_KEYS.find(_event_sound_key(event)))
-	return SOUND_KEYS[priority] if priority>=0 else ""
-
-func _play_moment(key: String) -> void:
-	# Big moments ignore the event-sound spacing so they are never swallowed.
-	var waiting := sound_delay
-	sound_delay = 0.0
-	_play_event_sound(key)
-	sound_delay = maxf(waiting,sound_delay)
-
-func sound(key: String) -> AudioStreamWAV:
-	if not audio_bank.has(key):
-		audio_bank[key] = Audio.make_sound(key,520.0)
-	return audio_bank[key]
-
-# One sound per frame; the connection ends with the last sound or when the view is freed.
-func _warm_sounds() -> void:
-	var tree := Engine.get_main_loop() as SceneTree
-	if tree!=null and not tree.process_frame.is_connected(_warm_next_sound):
-		tree.process_frame.connect(_warm_next_sound)
-
-func _warm_next_sound() -> void:
-	for kind in SOUND_KEYS:
-		if not audio_bank.has(kind):
-			sound(kind)
-			return
-	var tree := Engine.get_main_loop() as SceneTree
-	if tree!=null and tree.process_frame.is_connected(_warm_next_sound):
-		tree.process_frame.disconnect(_warm_next_sound)
-
-func _play_event_sound(key: String) -> void:
-	if not sound_on or sound_delay>0.0 or not key in SOUND_KEYS:
-		return
-	# One polyphonic player per sound so different sounds never cut each other off.
-	if not sound_players.has(key):
-		var player := AudioStreamPlayer.new()
-		player.stream = sound(key)
-		player.volume_db = audio_player.volume_db+float(SOUND_VOLUME.get(key,0.0))
-		player.bus = "SFX"
-		player.max_polyphony = 4
-		add_child(player)
-		sound_players[key] = player
-	var voice: AudioStreamPlayer = sound_players[key]
-	# Slight random pitch keeps repeated hits from sounding mechanical.
-	voice.pitch_scale = fx_rng.randf_range(0.9,1.12) if key in ["laser","zap","hit","kill","turret","metal","explosive"] else 1.0
-	voice.play()
-	sound_delay = 0.1 if key in ["frost","explosive","pulse"] else 0.07 if key=="laser" else 0.055
+func _event_sound(event: Dictionary) -> String:
+	var fx := String(event.get("fx",""))
+	return String(FX_SOUNDS[fx]) if FX_SOUNDS.has(fx) else String(KIND_SOUNDS.get(int(event.kind),""))
 
 func _build_enemies() -> void:
 	var bodies: Array[String] = [
@@ -1259,6 +1194,7 @@ func _button(value: String, color: Color) -> Button:
 	button.custom_minimum_size = Vector2(84,54)
 	button.add_theme_font_size_override("font_size",22)
 	Art.action(button,color)
+	button.pressed.connect(func() -> void: sfx.play("click"))
 	return button
 
 func set_career(profile: Dictionary) -> void:
@@ -1520,7 +1456,6 @@ func _start() -> void:
 	classic_td_button.hide()
 	_responsive_layout()
 	Art.action(start_button,Color("#7ad59f"))
-	sound_delay = 0.0
 	result_sent = false
 	hitstop_left = 0.0
 	boss_alarm = 0.0
@@ -1620,10 +1555,12 @@ func _process(delta: float) -> void:
 	_update_scene_fx(delta)
 	if _hazard_hot() and not hazard_was_hot and _hazard_near():
 		# Grids / vents switching on near the player get their own warning sound.
-		_play_moment("grid" if run.region==5 else "steam")
-	sound_delay = maxf(0.0,sound_delay-delta)
-	if sound_on and sound_delay<=0.0:
-		_play_event_sound(_select_event_sound(run.events))
+		sfx.play("grid" if run.region==5 else "steam")
+	sfx.play_all(run.events.map(_event_sound))
+	if run.running and run.hp<LOW_HP and sfx.clock-heartbeat_at>0.5+0.018*run.hp:
+		# Nearly destroyed: a heartbeat, faster with less health.
+		heartbeat_at = sfx.clock
+		sfx.play("heartbeat")
 	shake = maxf(0.0,shake-delta*36.0)
 	damage_flash = maxf(0.0,damage_flash-delta*2.6)
 	for e in run.events:
@@ -1715,7 +1652,7 @@ func _process(delta: float) -> void:
 				return
 			outro_left = 0.0
 		# Natural end of a round (not leaving through the menu): fanfare or power-down.
-		_play_moment("victory" if run.won or run.expedition_pending else "defeat")
+		sfx.play("victory" if run.won or run.expedition_pending else "defeat")
 		_finish()
 
 func _hazard_hot() -> bool:
@@ -2061,6 +1998,7 @@ func _show_choices() -> void:
 	feedback.text = say("Choose one upgrade. Time paused.","Wähle ein Upgrade. Zeit pausiert.")
 	_float_choices(true)
 	_pop_choice_cards()
+	sfx.play("levelup")
 
 # Upgrade cards slide in one after another with a little overshoot (process is paused, tweens run).
 func _pop_choice_cards() -> void:
@@ -2963,9 +2901,7 @@ func _leave() -> void:
 		pause_card.hide()
 	run.cancel()
 	set_process(false)
-	audio_player.stop()
-	for voice in sound_players.values():
-		voice.stop()
+	sfx.stop()
 	_reset_input()
 	hide()
 	closed.emit()
@@ -3602,7 +3538,7 @@ func _draw_field() -> void:
 		field.draw_texture_rect(vignette_texture,Rect2(Vector2.ZERO,field.size),false)
 	if not reduced and damage_flash>0:
 		field.draw_rect(Rect2(Vector2.ZERO,field.size),Color(1.0,0.18,0.13,damage_flash*0.14))
-	if run.running and run.hp<30.0:
+	if run.running and run.hp<LOW_HP:
 		# Low health: red edges beat like a heartbeat, faster the lower it gets.
 		var beat := absf(sin(run.elapsed*(5.0+(30.0-run.hp)*0.25)))
 		var danger_alpha := (0.18+0.32*beat) if not reduced else 0.3
