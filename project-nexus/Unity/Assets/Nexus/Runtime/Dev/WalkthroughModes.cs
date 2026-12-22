@@ -1,0 +1,77 @@
+using System.Collections;
+using UnityEngine;
+
+namespace Nexus
+{
+    public sealed partial class Walkthrough
+    {
+        /// <summary>Main menu, collection, training ring and creative island. The story profile must stay untouched.</summary>
+        IEnumerator Modes()
+        {
+            int bugs = errors;
+            foreach (var s in new[] { "title", "collection" })
+            {
+                Hud.Open(s, null);
+                yield return null;
+                yield return Shot("menu_"+s);
+                Check($"{s} opens", Hud.Screen == s && errors == bugs);
+                Hud.Close();
+                yield return null;
+            }
+            int credits = Game.Profile.Credits;
+            FreePlay.Begin(FreePlay.Kind.Training);
+            yield return Wait(2);
+            Check("training opens its settings", Hud.Screen == "training");
+            yield return Shot("menu_training");
+            Hud.Close();
+            yield return Wait(.5f);
+            var t = FreePlay.I;
+            t.Hostile = false;
+            for (int i = 0; i < FreePlay.Opponents.Count; i++)
+            {
+                t.Opponent = i;
+                t.Count = 3;
+                t.Call();
+                yield return Wait(1.2f);
+                Check($"three opponents in the ring: {FreePlay.Opponents[i].Name} ({Foe.All.Count})", Foe.All.Count >= 3);
+            }
+            float health = 0;
+            foreach (var f in Foe.All) health += f.Health;
+            foreach (var f in Foe.All.ToArray()) f.Take(new Hit { Damage = 40, Dir = Vector3.forward, Point = f.Center, FromHero = true });
+            foreach (var f in Foe.All) health -= f.Health;
+            yield return Wait(.3f);
+            Check($"damage is measured ({t.Dealt:0} of {health:0})", health > 20 && Mathf.Abs(t.Dealt-health) < 1);
+            bool still = true;
+            foreach (var f in Foe.All) still &= !f.Awake;
+            Check("opponents stand still when asked to", still);
+            t.Clear();
+            Destroy(t.gameObject);
+            FreePlay.I = null;
+            Game.EndPreview();
+            Game.God = false;
+            Check("training leaves the story profile alone", Game.Profile.Credits == credits);
+            yield return Wait(.3f);
+
+            int alloy = Game.Profile.Count("alloy");
+            FreePlay.Begin(FreePlay.Kind.Creative);
+            yield return Wait(3);
+            Check("creative island is entered", VoxelZone.Inside);
+            var map = VoxelZone.I.Map;
+            int x = VoxelWorld.X/2+3, z = VoxelWorld.Z/2+3;
+            int y = VoxelWorld.Y-4;
+            map.Set(x, y, z, Block.Lamp);
+            VoxelZone.I.Save();
+            var again = new VoxelWorld();
+            again.Load(Game.Profile.Data.voxels);
+            Check("creative island is saved", again[x, y, z] == Block.Lamp);
+            Check("creative mode has plenty of material", Game.Profile.Count("alloy") > 1000);
+            Destroy(FreePlay.I.gameObject);
+            FreePlay.I = null;
+            Game.EndPreview();
+            Check("creative mode leaves the story profile alone", Game.Profile.Count("alloy") == alloy && Game.Profile.Credits == credits);
+            VoxelZone.I.Leave();
+            yield return Wait(2);
+            Check("menus and modes ran without an error", errors == bugs);
+        }
+    }
+}

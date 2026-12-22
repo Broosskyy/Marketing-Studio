@@ -61,6 +61,8 @@ namespace Nexus
             Game.Profile.Raise("opening_done"); Game.Save(); float t = Time.time-started; Game.Profile.Beat("opening", t, true); Hud.Objective(null, null); Hud.Help(""); Hud.Summary("MERIDIAN STANDS", new[] { ("Time", RaceClock.Format(t)), ("Enemies defeated", Game.Kills.ToString()), ("Level", Game.Profile.Level.ToString()), ("Credits", Game.Profile.Credits.ToString("N0")) }, "The city is open. Races, the Kite Line, the arcade, the Terraces, the Cinder camp and the Fold Ring are marked on your map."); Free();
         }
         public void Free() { title = false; gear = true; Life.Panic = false; Activities.I.Open(); }
+        /// <summary>Everything unlocked and no story running: training, creative mode, arcade.</summary>
+        public void Loose() { title = false; gear = true; quest = null; Life.Panic = false; }
         public void Skip() { StopAllCoroutines(); Hud.Say("", "", 0); Cam.Skip(); quest = null; foreach (var f in Foe.All.ToArray()) f.Take(new Hit { Damage = 9999, Dir = Vector3.up }); if (Mawgrid.Now) Destroy(Mawgrid.Now.gameObject); Hud.Boss(false); Hud.Objective(null, null); Anomaly.Close(); Anomaly.Shrink(); Look.Weather = Sky.Clear; Controls.Locked = false; Game.Profile.Raise("opening_done"); Free(); Game.Music(); }
         void Update()
         {

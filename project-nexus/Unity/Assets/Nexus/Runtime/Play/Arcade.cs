@@ -15,7 +15,7 @@ namespace Nexus
         Transform cabinet; Material quad; Material Emissive() { var m = new Material(Unlit()); m.mainTexture = tex; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex); if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", Color.white*1.5f); return m; }
         void Begin() { if (!Game.Profile.Spend(10)) { Hud.Note("10 credits per game"); Sfx.Ui("ui_error"); return; } Start_(); }
         public void Start_() { Playing = true; over = 0; game = new Lamplighter(Random.Range(0, 9999)); Controls.Locked = true; Sfx.Song("arcade_loop"); Sfx.Ui("arc_level"); last = 0; if (cabinet) { Cam.Orbit = true; Cam.OrbitAt = cabinet.TransformPoint(0, 1.39f, .14f); Cam.OrbitDist = 1.05f; Cam.OrbitYaw = cabinet.eulerAngles.y+180; Cam.OrbitPitch = 9; Game.Hero.Fade(true); } Hud.Arcade(true); }
-        public void Quit() { if (!Playing) return; Playing = false; Controls.Locked = false; Cam.Orbit = false; Game.Hero.Fade(false); Hud.Arcade(false); Game.Music(); }
+        public void Quit() { if (!Playing) return; if (FreePlay.Now == FreePlay.Kind.Arcade) { Playing = false; FreePlay.End(); return; } Playing = false; Controls.Locked = false; Cam.Orbit = false; Game.Hero.Fade(false); Hud.Arcade(false); Game.Music(); }
         void Update()
         {
             float dt = Time.deltaTime; bool near = Game.Hero && (Game.Hero.transform.position-transform.position-World.At("arcade_cab_1")).sqrMagnitude < 900; if (!Playing && !near) return; if (Playing)

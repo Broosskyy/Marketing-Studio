@@ -1,0 +1,232 @@
+{
+"rows": [
+{
+"en": "New story",
+"de": "Neue Geschichte"
+},
+{
+"en": "Start the story",
+"de": "Geschichte beginnen"
+},
+{
+"en": "Continue",
+"de": "Fortsetzen"
+},
+{
+"en": "Online",
+"de": "Online"
+},
+{
+"en": "Co-op",
+"de": "Koop"
+},
+{
+"en": "Quit",
+"de": "Beenden"
+},
+{
+"en": "Training",
+"de": "Training"
+},
+{
+"en": "Opponents, powers and combos",
+"de": "Gegner, Kräfte und Kombos"
+},
+{
+"en": "Creative",
+"de": "Kreativ"
+},
+{
+"en": "Build an island of your own",
+"de": "Baue deine eigene Insel"
+},
+{
+"en": "Arcade",
+"de": "Spielhalle"
+},
+{
+"en": "Lamplighter on the old cabinet",
+"de": "Lamplighter am alten Automaten"
+},
+{
+"en": "Face, hair, clothes",
+"de": "Gesicht, Haare, Kleidung"
+},
+{
+"en": "Collection",
+"de": "Sammlung"
+},
+{
+"en": "What you own and what is missing",
+"de": "Was du hast und was noch fehlt"
+},
+{
+"en": "Atelier",
+"de": "Atelier"
+},
+{
+"en": "Every model, effect and sound",
+"de": "Alle Modelle, Effekte und Geräusche"
+},
+{
+"en": "Prototype {0}",
+"de": "Prototyp {0}"
+},
+{
+"en": "Start over?",
+"de": "Neu beginnen?"
+},
+{
+"en": "Your current save is replaced. One backup copy stays on disk.",
+"de": "Dein Spielstand wird ersetzt. Eine Sicherung bleibt erhalten."
+},
+{
+"en": "Start over",
+"de": "Neu beginnen"
+},
+{
+"en": "Cancel",
+"de": "Abbrechen"
+},
+{
+"en": "TRAINING",
+"de": "TRAINING"
+},
+{
+"en": "Choose opponents, try every power, nothing is lost",
+"de": "Wähle Gegner, teste jede Kraft, nichts geht verloren"
+},
+{
+"en": "Training settings",
+"de": "Trainingseinstellungen"
+},
+{
+"en": "Opponent",
+"de": "Gegner"
+},
+{
+"en": "Number",
+"de": "Anzahl"
+},
+{
+"en": "Rules",
+"de": "Regeln"
+},
+{
+"en": "Fight back",
+"de": "Greifen an"
+},
+{
+"en": "Stand still",
+"de": "Stehen still"
+},
+{
+"en": "Endless energy",
+"de": "Endlose Energie"
+},
+{
+"en": "Normal energy",
+"de": "Normale Energie"
+},
+{
+"en": "Unbreakable",
+"de": "Unverwundbar"
+},
+{
+"en": "Normal health",
+"de": "Normale Gesundheit"
+},
+{
+"en": "Call opponents",
+"de": "Gegner rufen"
+},
+{
+"en": "Clear the ring",
+"de": "Ring räumen"
+},
+{
+"en": "Back to the main menu",
+"de": "Zurück zum Hauptmenü"
+},
+{
+"en": "Training stays near the ring",
+"de": "Das Training bleibt beim Ring"
+},
+{
+"en": "Damage {0}   per second {1}   best {2}",
+"de": "Schaden {0}   pro Sekunde {1}   Bestwert {2}"
+},
+{
+"en": "Owned",
+"de": "Im Besitz"
+},
+{
+"en": "In your collection",
+"de": "In deiner Sammlung"
+},
+{
+"en": "Can be crafted at a workbench",
+"de": "An einer Werkbank herstellbar"
+},
+{
+"en": "Harbour Market, about {0} credits",
+"de": "Hafenmarkt, etwa {0} Credits"
+},
+{
+"en": "Reward from the story, a boss or an activity",
+"de": "Belohnung aus Geschichte, Bosskampf oder Aktivität"
+},
+{
+"en": "Common",
+"de": "Gewöhnlich"
+},
+{
+"en": "Rare",
+"de": "Selten"
+},
+{
+"en": "Epic",
+"de": "Episch"
+},
+{
+"en": "Legendary",
+"de": "Legendär"
+},
+{
+"en": "Mythic",
+"de": "Mythisch"
+},
+{
+"en": "Resume",
+"de": "Weiter"
+},
+{
+"en": "Paused",
+"de": "Pause"
+},
+{
+"en": "Inventory and skills",
+"de": "Inventar und Fähigkeiten"
+},
+{
+"en": "Map",
+"de": "Karte"
+},
+{
+"en": "Save and return to title",
+"de": "Speichern und zum Hauptmenü"
+},
+{
+"en": "Return to a safe place",
+"de": "An einen sicheren Ort"
+},
+{
+"en": "Skip the opening",
+"de": "Auftakt überspringen"
+},
+{
+"en": "Controls",
+"de": "Steuerung"
+}
+]
+}
