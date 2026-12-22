@@ -67,7 +67,7 @@ def shell(S, G):
     for s in (1, -1): csg(outer, shallow(prism(DLO, 'x', *span(X(s), .3), 'car_trim'), solid, X(s), .16))
     for p in (WIND, BACK): csg(outer, shallow(prism(p, 'z', .5, 3, 'car_trim'), solid, '+z', .10))
     for hy, r, h in ((HF, RF, .362), (HR, RR, .378)):
-        for s in (1, -1): csg(outer, nx.cyl(r+.032, .70, 64, 'car_trim', 'x', (s*.85, hy, h), bev=.03))
+        for s in (1, -1): csg(outer, nx.cyl(r+.032, .56 if LIP else .70, 64, 'car_trim', 'x', (s*(.93 if LIP else .85), hy, h), bev=.03))
     doors = []
     for s in (-1, 1):
         d = dup(outer, 'door'); csg(d, prism(DOOR, 'x', *span(X(s), .3), 'car_trim'), 'INTERSECT'); doors.append(d)

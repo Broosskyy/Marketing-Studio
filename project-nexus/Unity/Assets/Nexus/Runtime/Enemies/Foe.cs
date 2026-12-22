@@ -48,7 +48,7 @@ namespace Nexus
         {
             if (!Flier) V.y -= 26*dt; else if (stun > 0) V.y -= 10*dt; Vector3 p = transform.position, step = V*dt; float len = step.magnitude; if (len > .0005f && Physics.SphereCast(p+Vector3.up*(Size+.25f), Size*.7f, step/len, out var h, len+.05f, L.Sight, QueryTriggerInteraction.Ignore) && h.normal.y < .6f) { V = Vector3.ProjectOnPlane(V, h.normal); step = V*dt; } p += step;
             if (Flier) { if (Kit.Ground(p, out var g, 3, 1.4f) && p.y < g.point.y+1.4f) { p.y = Mathf.Lerp(p.y, g.point.y+1.4f, dt*6); if (V.y < 0) V.y = 0; } }
-            else { bool was = grounded; grounded = V.y <= .1f && Kit.Ground(p, out h, 1.1f, was ? .5f : .05f+Mathf.Max(0, -step.y)) ; if (grounded) { if (!was && V.y < -9) { Touch(-V.y); } p.y = h.point.y; V.y = Mathf.Min(0, V.y); if (V.y < -1) V.y = -1; } } transform.position = p;
+            else { bool was = grounded; bool land = Kit.Ground(p, out h, 1.1f, was ? .5f : .05f+Mathf.Max(0, -step.y)); grounded = V.y <= .1f && land; if (grounded) { if (!was && V.y < -9) { Touch(-V.y); } p.y = h.point.y; V.y = Mathf.Min(0, V.y); if (V.y < -1) V.y = -1; } } transform.position = p;
         }
         protected virtual void Touch(float speed) { Fx.Emit(Puff.Dust, transform.position, Vector3.up, .8f, 5, 2.5f, .5f, .7f, new Color(.8f, .75f, .67f, .5f)); }
         public void Pull(Vector3 dv) { V += dv; grounded = false; stagger = Mathf.Max(stagger, 20); }
