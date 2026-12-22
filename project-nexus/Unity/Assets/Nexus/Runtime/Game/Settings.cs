@@ -6,6 +6,23 @@ using UnityEngine.Rendering.Universal;
 
 namespace Nexus
 {
+    /// <summary>Stored settings. A scripted test run starts from the defaults and keeps changes in memory, so that it never touches the player's own settings.</summary>
+    public static class Prefs
+    {
+        static readonly bool scripted = Array.IndexOf(Environment.GetCommandLineArgs(), "-nexus-walk") >= 0;
+        static readonly Dictionary<string, object> memory = new Dictionary<string, object>();
+
+        static T Get<T>(string k, T d) => memory.TryGetValue(k, out var v) && v is T t ? t : d;
+        public static int GetInt(string k, int d) => scripted ? Get(k, d) : PlayerPrefs.GetInt(k, d);
+        public static float GetFloat(string k, float d) => scripted ? Get(k, d) : PlayerPrefs.GetFloat(k, d);
+        public static string GetString(string k, string d) => scripted ? Get(k, d) : PlayerPrefs.GetString(k, d);
+        public static void SetInt(string k, int v) { if (scripted) memory[k] = v; else PlayerPrefs.SetInt(k, v); }
+        public static void SetFloat(string k, float v) { if (scripted) memory[k] = v; else PlayerPrefs.SetFloat(k, v); }
+        public static void SetString(string k, string v) { if (scripted) memory[k] = v; else PlayerPrefs.SetString(k, v); }
+        public static void DeleteKey(string k) { if (scripted) memory.Remove(k); else PlayerPrefs.DeleteKey(k); }
+        public static void Save() { if (!scripted) PlayerPrefs.Save(); }
+    }
+
     public enum Saver { Off, Auto, On }
 
     /// <summary>
@@ -48,19 +65,19 @@ namespace Nexus
         static int shownResolution = -1;
 
         // ---- store
-        static float F(string k, float d) => PlayerPrefs.GetFloat("nexus."+k, d);
-        static bool B(string k, bool d) => PlayerPrefs.GetInt("nexus."+k, d ? 1 : 0) == 1;
+        static float F(string k, float d) => Prefs.GetFloat("nexus."+k, d);
+        static bool B(string k, bool d) => Prefs.GetInt("nexus."+k, d ? 1 : 0) == 1;
 
         public static void Load()
         {
             Level = LoadLevel();
             Auto = B("auto", true);
-            Battery = (Saver)Mathf.Clamp(PlayerPrefs.GetInt("nexus.battery", (int)Saver.Auto), 0, 2);
-            Resolution = Mathf.Clamp(PlayerPrefs.GetInt("nexus.resolution", 0), 0, heights.Length-1);
+            Battery = (Saver)Mathf.Clamp(Prefs.GetInt("nexus.battery", (int)Saver.Auto), 0, 2);
+            Resolution = Mathf.Clamp(Prefs.GetInt("nexus.resolution", 0), 0, heights.Length-1);
             PerfPanel = B("panel", false);
             GpuDriven = B("gpudriven", false);
-            Difficulty = Mathf.Clamp(PlayerPrefs.GetInt("nexus.difficulty", 1), 0, 2);
-            FrameCap = Mathf.Clamp(PlayerPrefs.GetInt("nexus.cap", Mobile ? 60 : 0), 0, 1000);
+            Difficulty = Mathf.Clamp(Prefs.GetInt("nexus.difficulty", 1), 0, 2);
+            FrameCap = Mathf.Clamp(Prefs.GetInt("nexus.cap", Mobile ? 60 : 0), 0, 1000);
             Sensitivity = F("sens", 1);
             Fov = F("fov", 68);
             Volume = F("volume", 1);
@@ -78,16 +95,17 @@ namespace Nexus
             Access.Load();
             Dynamic = 1;
             shownResolution = 0;   // the window starts as the player left it, only a chosen size changes it
+            Walkthrough.Options();
             Apply();
         }
 
         /// <summary>New key first, then the old five steps, then detection. The old key is never removed.</summary>
         static int LoadLevel()
         {
-            int level = PlayerPrefs.GetInt("nexus.level", -1);
+            int level = Prefs.GetInt("nexus.level", -1);
             if (level < 0)
             {
-                int old = PlayerPrefs.GetInt("nexus.quality", -1);
+                int old = Prefs.GetInt("nexus.quality", -1);
                 level = old >= 0 ? Profiles.FromOld(old) : Profiles.Detect();
             }
             return Mathf.Clamp(level, 0, Profiles.Limit);
@@ -95,18 +113,18 @@ namespace Nexus
 
         public static void Save()
         {
-            PlayerPrefs.SetInt("nexus.level", Level);
-            PlayerPrefs.SetInt("nexus.quality", Quality);
-            PlayerPrefs.SetInt("nexus.battery", (int)Battery);
-            PlayerPrefs.SetInt("nexus.resolution", Resolution);
-            PlayerPrefs.SetInt("nexus.cap", FrameCap);
-            PlayerPrefs.SetInt("nexus.difficulty", Difficulty);
+            Prefs.SetInt("nexus.level", Level);
+            Prefs.SetInt("nexus.quality", Quality);
+            Prefs.SetInt("nexus.battery", (int)Battery);
+            Prefs.SetInt("nexus.resolution", Resolution);
+            Prefs.SetInt("nexus.cap", FrameCap);
+            Prefs.SetInt("nexus.difficulty", Difficulty);
             var numbers = new Dictionary<string, float> { { "sens", Sensitivity }, { "fov", Fov }, { "volume", Volume }, { "music", Music }, { "effects", Effects }, { "shake", Shake }, { "ui", UiScale }, { "scale", Scale } };
-            foreach (var n in numbers) PlayerPrefs.SetFloat("nexus."+n.Key, n.Value);
+            foreach (var n in numbers) Prefs.SetFloat("nexus."+n.Key, n.Value);
             var flags = new Dictionary<string, bool> { { "invert", InvertY }, { "vibration", Vibration }, { "subtitles", Subtitles }, { "blur", Blur }, { "numbers", Numbers }, { "contrast", Contrast }, { "auto", Auto }, { "panel", PerfPanel }, { "gpudriven", GpuDriven } };
-            foreach (var f in flags) PlayerPrefs.SetInt("nexus."+f.Key, f.Value ? 1 : 0);
+            foreach (var f in flags) Prefs.SetInt("nexus."+f.Key, f.Value ? 1 : 0);
             Access.Save();
-            PlayerPrefs.Save();
+            Prefs.Save();
             Apply();
         }
 
@@ -161,7 +179,7 @@ namespace Nexus
             QualitySettings.globalTextureMipmapLimit = p.MipLimit;
             int cap = Saving ? 30 : FrameCap;
             Application.targetFrameRate = cap <= 0 ? -1 : cap;
-            QualitySettings.vSyncCount = cap <= 0 && !Mobile && !Application.isBatchMode ? 1 : 0;
+            QualitySettings.vSyncCount = cap <= 0 && !Mobile && !Application.isBatchMode && !Game.Auto ? 1 : 0;   // a test run measures the real cost
             AudioListener.volume = Volume;
             Sfx.Music = Music;
             Sfx.Effects = Effects;

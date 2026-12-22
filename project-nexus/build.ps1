@@ -3,7 +3,9 @@
 #   .\build.ps1 -Android        Android APK as well
 #   .\build.ps1 -Web            browser build as well
 #   .\build.ps1 -Test           start the finished build with the scripted walkthrough (real screenshots, frame times, report)
-param([switch]$Android, [switch]$Web, [switch]$Test, [string]$Editor = "")
+#   .\build.ps1 -Test -SkipBuild -Parts city,look    repeat single parts with the build that is already there
+#   .\build.ps1 -Test -Jobs 3   several parts at once. Quicker for the checks, but the frame times then mean nothing
+param([switch]$Android, [switch]$Web, [switch]$Test, [switch]$SkipBuild, [string[]]$Parts, [int]$Jobs = 1, [string]$Editor = "")
 $ErrorActionPreference = "Stop"
 $project = Join-Path $PSScriptRoot "Unity"
 $version = ((Get-Content (Join-Path $project "ProjectSettings\ProjectVersion.txt"))[0] -split ": ")[1].Trim()
@@ -23,13 +25,28 @@ function Invoke-Build([string]$method, [string]$target, [string]$result) {
     Write-Host "$method finished: $(Join-Path $project $result)"
 }
 
-Invoke-Build "BuildWindows" "Win64" "Builds\Windows\NexusAscension.exe"
+if (-not $SkipBuild) { Invoke-Build "BuildWindows" "Win64" "Builds\Windows\NexusAscension.exe" }
 if ($Android) { Invoke-Build "BuildAndroid" "Android" "Builds\Android\NexusAscension.apk" }
 if ($Web) { Invoke-Build "BuildWeb" "WebGL" "Builds\Web\index.html" }
 if ($Test) {
-    foreach ($part in "opening", "city", "districts", "play", "arms", "moves", "powers", "troops", "postmaster", "menus", "show", "person", "modes", "look", "chapter2", "chapter3", "chapter4", "chapter5", "chapter6", "sidequests", "replay") {
-        $out = Join-Path $project "Shots\$part"; New-Item -ItemType Directory -Force $out | Out-Null
-        Start-Process (Join-Path $project "Builds\Windows\NexusAscension.exe") -Wait -ArgumentList @("-nexus-walk", "-nexus-part", $part, "-nexus-out", "`"$out`"", "-screen-width", "1920", "-screen-height", "1080", "-screen-fullscreen", "0", "-logFile", "`"$out\player.log`"")
-        Write-Host "== $part"; $report = Join-Path $out "report.txt"; if (Test-Path $report) { Get-Content $report -TotalCount 5; Select-String -Path $report -Pattern "^FAIL|ERROR" | ForEach-Object { $_.Line } } else { Write-Host "no report, see $out\player.log" }
+    $all = "opening", "city", "districts", "play", "arms", "moves", "powers", "troops", "postmaster", "menus", "show", "person", "modes", "look", "chapter2", "chapter3", "chapter4", "chapter5", "chapter6", "sidequests", "replay"
+    if ($Parts) { $all = $Parts | ForEach-Object { $_ -split "," } | Where-Object { $_ } }
+    $exe = Join-Path $project "Builds\Windows\NexusAscension.exe"; if (-not (Test-Path $exe)) { throw "No build at $exe. Run without -SkipBuild first." }
+    $waiting = [System.Collections.Queue]::new(@($all)); $running = @(); $bad = 0
+    while ($waiting.Count -or $running.Count) {
+        while ($waiting.Count -and $running.Count -lt [Math]::Max(1, $Jobs)) {
+            $part = $waiting.Dequeue(); $out = Join-Path $project "Shots\$part"; New-Item -ItemType Directory -Force $out | Out-Null
+            Get-ChildItem $out -File | Where-Object { $_.Name -match '^\d\d+_.*\.png$|^report\.txt$|^player\.log$' } | Remove-Item
+            $p = Start-Process $exe -PassThru -ArgumentList @("-nexus-walk", "-nexus-part", $part, "-nexus-out", "`"$out`"", "-screen-width", "1920", "-screen-height", "1080", "-screen-fullscreen", "0", "-logFile", "`"$out\player.log`"")
+            $null = $p.Handle; $running += [pscustomobject]@{ Part = $part; Out = $out; Process = $p; Since = Get-Date }
+        }
+        Start-Sleep -Milliseconds 500
+        foreach ($r in @($running | Where-Object { $_.Process.HasExited })) {
+            $report = Join-Path $r.Out "report.txt"; Write-Host ("== {0}   ({1:N0} s, exit code {2})" -f $r.Part, ((Get-Date)-$r.Since).TotalSeconds, $r.Process.ExitCode)
+            if (Test-Path $report) { Get-Content $report -TotalCount 6 -Encoding UTF8 | Select-Object -Skip 1; Select-String -Path $report -Pattern "^FAIL|ERROR" -Encoding UTF8 | ForEach-Object { $_.Line } } else { Write-Host "no report, see $($r.Out)\player.log" }
+            if ($r.Process.ExitCode -ne 0 -or -not (Test-Path $report)) { $bad++ }
+        }
+        $running = @($running | Where-Object { -not $_.Process.HasExited })
     }
+    Write-Host "$($all.Count) parts played, $bad with problems"
 }

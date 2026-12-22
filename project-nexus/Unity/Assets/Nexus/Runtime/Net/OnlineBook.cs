@@ -23,7 +23,7 @@ namespace Nexus
         public string name = "Courier", last = "127.0.0.1";
         public List<Entry> servers = new List<Entry>();
         public string Name => string.IsNullOrEmpty(name) ? "Courier" : name;
-        static string File_ => Path.Combine(Application.persistentDataPath, Game.Auto ? "nexus_online_auto.json" : "nexus_online.json");
+        static string File_ => Path.Combine(Application.persistentDataPath, Game.Auto ? $"nexus_online_auto_{Walkthrough.Tag}.json" : "nexus_online.json");
 
         public static OnlineBook Load()
         {

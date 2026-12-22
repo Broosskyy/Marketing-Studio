@@ -29,7 +29,7 @@ namespace Nexus
         float quiet, again;
         readonly Dictionary<Foe, float> seen = new Dictionary<Foe, float>();
         static readonly List<Foe> gone = new List<Foe>();
-        static string IslandPath => Path.Combine(Application.persistentDataPath, Game.Auto ? "nexus_creative_auto.txt" : "nexus_creative.txt");
+        static string IslandPath => Path.Combine(Application.persistentDataPath, Game.Auto ? $"nexus_creative_auto_{Walkthrough.Tag}.txt" : "nexus_creative.txt");
 
         /// <summary>Everything that can be called into the ring.</summary>
         public static readonly List<(string Name, Action<Vector3, float> Make)> Opponents = new List<(string, Action<Vector3, float>)>

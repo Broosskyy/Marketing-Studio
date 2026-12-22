@@ -12,7 +12,7 @@ namespace Nexus
     public sealed class Game : MonoBehaviour
     {
         public static Game I; public static Hero Hero; static Profile real, preview; public static Profile Profile => preview ?? real; public static Mode State = Mode.Boot; public static bool Paused, Dev, God; public static readonly System.Random Rng = new System.Random(); public static float TimeWarp = 1; public static Func<string> Status; public static Car Car; public static int Kills; public static float Played; static float stop, slow = 1, slowT; float saveNext = 40, marketNext = 30; public static bool Auto;   // automatic walkthrough
-        static string SavePath => Path.Combine(Application.persistentDataPath, Auto ? "nexus_auto.json" : "nexus_save.json");
+        static string SavePath => Path.Combine(Application.persistentDataPath, Auto ? $"nexus_auto_{Walkthrough.Tag}.json" : "nexus_save.json");
 
         void Awake()
         {

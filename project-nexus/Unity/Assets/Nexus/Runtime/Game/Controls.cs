@@ -23,7 +23,7 @@ namespace Nexus
             B("reload", "<Keyboard>/r", "<Gamepad>/dpad/down"); B("swap", "<Keyboard>/tab", "<Gamepad>/buttonNorth"); B("form", "<Keyboard>/g", "<Gamepad>/dpad/left"); B("use", "<Keyboard>/e", "<Gamepad>/dpad/up"); B("suit", "<Keyboard>/z", "<Gamepad>/dpad/right"); B("overdrive", "<Keyboard>/x"); B("ascend", "<Keyboard>/t"); B("skill1", "<Keyboard>/1"); B("skill2", "<Keyboard>/2"); B("skill3", "<Keyboard>/3"); B("skill4", "<Keyboard>/4"); B("ultimate", "<Keyboard>/q"); B("grenade", "<Keyboard>/5"); B("heal", "<Keyboard>/h"); B("slow", "<Keyboard>/b"); B("lock", "<Mouse>/middleButton"); B("map", "<Keyboard>/m"); B("inventory", "<Keyboard>/i", "<Gamepad>/select"); B("emote", "<Keyboard>/n"); B("pause", "<Keyboard>/escape", "<Gamepad>/start");
             B("scroll_up", "<Mouse>/scroll/up"); B("scroll_down", "<Mouse>/scroll/down"); B("horn", "<Keyboard>/h", "<Gamepad>/leftStickPress"); B("brake", "<Keyboard>/space", "<Gamepad>/buttonSouth");
             B("grapple", "<Keyboard>/capsLock"); B("shoulder", "<Keyboard>/o"); B("inspect", "<Keyboard>/y"); Map.FindAction("grapple").AddBinding("<Mouse>/backButton"); Map.FindAction("shoulder").AddBinding("<Mouse>/forwardButton");
-            foreach (var a in Map.actions) cache[a.name] = a; string saved = PlayerPrefs.GetString("nexus.bindings", ""); if (saved != "") try { Map.LoadBindingOverridesFromJson(saved); } catch (Exception e) { Debug.LogWarning("Nexus: stored key bindings are not readable, using defaults ("+e.Message+")"); PlayerPrefs.DeleteKey("nexus.bindings"); }
+            foreach (var a in Map.actions) cache[a.name] = a; string saved = Prefs.GetString("nexus.bindings", ""); if (saved != "") try { Map.LoadBindingOverridesFromJson(saved); } catch (Exception e) { Debug.LogWarning("Nexus: stored key bindings are not readable, using defaults ("+e.Message+")"); Prefs.DeleteKey("nexus.bindings"); }
             Map.Enable(); Touch = Application.isMobilePlatform; 
         }
         static bool combo => Gamepad.current != null && Gamepad.current.leftShoulder.isPressed;   // left shoulder plus a face button reaches skills on a pad
@@ -66,9 +66,9 @@ namespace Nexus
         public static void Rebind(string n, Action done)
         {
             op?.Dispose(); var a = cache[n]; Map.Disable(); op = a.PerformInteractiveRebinding(0).WithControlsExcluding("<Mouse>/position").WithControlsExcluding("<Mouse>/delta").WithCancelingThrough("<Keyboard>/escape").OnMatchWaitForAnother(.05f).OnComplete(o => End()).OnCancel(o => End()); op.Start();
-            void End() { op?.Dispose(); op = null; Map.Enable(); PlayerPrefs.SetString("nexus.bindings", Map.SaveBindingOverridesAsJson()); PlayerPrefs.Save(); done?.Invoke(); }
+            void End() { op?.Dispose(); op = null; Map.Enable(); Prefs.SetString("nexus.bindings", Map.SaveBindingOverridesAsJson()); Prefs.Save(); done?.Invoke(); }
         }
-        public static void ResetBindings() { Map.RemoveAllBindingOverrides(); PlayerPrefs.DeleteKey("nexus.bindings"); }
+        public static void ResetBindings() { Map.RemoveAllBindingOverrides(); Prefs.DeleteKey("nexus.bindings"); }
         public static string Conflict(string n) { string p = cache[n].bindings[0].effectivePath; foreach (var r in Rebindable) if (r.id != n && cache[r.id].bindings[0].effectivePath == p) return r.label; return null; }
         public static void Rumble(float low, float high, float time) { if (!Settings.Vibration) return; if (Gamepad.current != null && Pad) { Gamepad.current.SetMotorSpeeds(low, high); rumbleEnd = Time.unscaledTime+time; } }
         static float rumbleEnd; public static void RumbleTick() { if (rumbleEnd > 0 && Time.unscaledTime > rumbleEnd) { rumbleEnd = 0; Gamepad.current?.ResetHaptics(); } }

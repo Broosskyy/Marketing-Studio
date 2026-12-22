@@ -26,22 +26,22 @@ namespace Nexus
         public static void Load()
         {
             string system = Application.systemLanguage == SystemLanguage.German ? "de" : "en";
-            Loc.Use(PlayerPrefs.GetString("nexus.language", system));
-            int f = PlayerPrefs.GetInt("nexus.access", 0);
+            Loc.Use(Prefs.GetString("nexus.language", system));
+            int f = Prefs.GetInt("nexus.access", 0);
             ToggleAim = (f & 1) != 0;
             ToggleBlock = (f & 2) != 0;
             ToggleBoost = (f & 4) != 0;
             Calm = (f & 8) != 0;
-            Colours = Mathf.Clamp(PlayerPrefs.GetInt("nexus.colours", 0), 0, 2);
-            AimHelp = Mathf.Clamp01(PlayerPrefs.GetFloat("nexus.aimhelp", .6f));
+            Colours = Mathf.Clamp(Prefs.GetInt("nexus.colours", 0), 0, 2);
+            AimHelp = Mathf.Clamp01(Prefs.GetFloat("nexus.aimhelp", .6f));
         }
 
         public static void Save()
         {
-            PlayerPrefs.SetString("nexus.language", Loc.Language);
-            PlayerPrefs.SetInt("nexus.access", (ToggleAim ? 1 : 0)|(ToggleBlock ? 2 : 0)|(ToggleBoost ? 4 : 0)|(Calm ? 8 : 0));
-            PlayerPrefs.SetInt("nexus.colours", Colours);
-            PlayerPrefs.SetFloat("nexus.aimhelp", AimHelp);
+            Prefs.SetString("nexus.language", Loc.Language);
+            Prefs.SetInt("nexus.access", (ToggleAim ? 1 : 0)|(ToggleBlock ? 2 : 0)|(ToggleBoost ? 4 : 0)|(Calm ? 8 : 0));
+            Prefs.SetInt("nexus.colours", Colours);
+            Prefs.SetFloat("nexus.aimhelp", AimHelp);
         }
 
         public static void Apply()

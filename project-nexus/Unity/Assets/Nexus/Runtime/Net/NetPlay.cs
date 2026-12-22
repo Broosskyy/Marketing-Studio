@@ -116,7 +116,7 @@ namespace Nexus
             Forget();
             Mode = kind;
             bool local = kind == Kind_.Practice;
-            string folder = Path.Combine(Application.persistentDataPath, local ? "practice" : "server");
+            string folder = Path.Combine(Application.persistentDataPath, local ? Game.Auto ? "practice_auto_"+Walkthrough.Tag : "practice" : "server");
             if (local)
             {
                 practice = folder;
