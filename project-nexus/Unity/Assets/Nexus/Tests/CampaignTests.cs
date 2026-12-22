@@ -329,16 +329,17 @@ namespace Nexus.Tests
         [Test] public void WaterNeedsAllThreeValves()
         {
             var w = new WaterWorks();
-            Assert.IsFalse(w.Turn(2), "the third valve is out of reach");
-            w.Turn(0);
-            Assert.AreEqual(3, w.Level);
-            Assert.IsFalse(w.Turn(2));
-            w.Turn(1);
-            Assert.AreEqual(WaterWorks.ValveLevel, w.Level);
-            Assert.IsTrue(w.Turn(2));
-            Assert.IsTrue(w.TunnelOpen);
-            w.Turn(1);
-            Assert.IsTrue(w.Flooded && !w.TunnelOpen);
+            Assert.AreEqual(0, w.Lift(0));
+            w.Turn(WaterWorks.Main);
+            Assert.IsTrue(w.Shared);
+            Assert.AreEqual(1, w.Lift(0), "the open right shaft takes half");
+            w.Turn(WaterWorks.Right);
+            Assert.AreEqual(2, w.Lift(0));
+            Assert.AreEqual(0, w.Lift(1));
+            w.Turn(WaterWorks.Reservoir);
+            w.Turn(WaterWorks.Right);
+            Assert.AreEqual(2, w.Lift(1));
+            Assert.AreEqual(2, w.Lift(0));
         }
 
         [Test] public void LightGoesWhereMirrorsFace()

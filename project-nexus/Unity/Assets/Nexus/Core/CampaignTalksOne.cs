@@ -143,7 +143,7 @@ namespace Nexus
                 .Say("Juno", "The parcels come from under the city. The old cistern.")
                 .Say("Rook", "Then that's where my warrant ends and your bad habits begin."),
             new Talk("ch4_door")
-                .Say("Ondra", "That hatch was bricked up when I was a girl. My mother said, there's an engine down there that keeps the wells warm.")
+                .Say("Ondra", "That hatch was bricked up when I was small. My mother said, there's an engine down there that keeps the wells warm.")
                 .Say("Juno", "Did she say who built it?")
                 .Say("Ondra", "She said eat your soup."),
             new Talk("ch4_down")
@@ -157,9 +157,9 @@ namespace Nexus
             new Talk("ch4_lit")
                 .Say("Juno", "And it still works. Better than the tram."),
             new Talk("ch4_valves")
-                .Say("Juno", "Three valves, one raft. The exit is up there. So the water has to do the climbing."),
+                .Say("Juno", "Two rafts, three valves, and the way on is up there. So the water has to do the climbing."),
             new Talk("ch4_flood")
-                .Say("Juno", "Too high. The door is under water."),
+                .Say("Juno", "Half way. Both of them. They're sharing the pressure like siblings share a sofa."),
             new Talk("ch4_climb")
                 .Say("Juno", "Moving floors. Of course. A cellar with ambitions."),
             new Talk("ch4_fall")

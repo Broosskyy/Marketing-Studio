@@ -323,6 +323,15 @@ namespace Nexus
             if (s.Log != null && !D.log.Contains(e)) D.log.Add(e);
         }
 
+        /// <summary>Counts a mission as done without playing or paying it, for a skipped opening.</summary>
+        public void Pass(string id)
+        {
+            if (!Done(id)) D.done.Add(id);
+            if (Running(id)) D.resume = "";
+            P.Raise(SeamKey);
+            Changed?.Invoke();
+        }
+
         /// <summary>Leave without finishing. A repeat is undone completely.</summary>
         public void Abandon()
         {

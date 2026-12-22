@@ -9,13 +9,26 @@ namespace Nexus
     public sealed class Story : MonoBehaviour
     {
         public static Story I; Quest quest; public Quest Quest => quest; public bool Running => quest != null && !quest.Done; bool gear = true; Transform chest; float started; int wave; Vector3 Plaza => World.On("plaza_center"); public float Best; float talk;
-        public static void Create(Transform root) { I = new GameObject("Story").AddComponent<Story>(); I.transform.SetParent(root, false); I.title = true; } bool title; float orbit;
-        public bool Allow(string what) => gear || what != "suit"; public void Report(string ev, int n) { quest?.Report(ev, n); if (Activities.I) Activities.I.Report(ev, n); }
-        public Vector3? Goal { get { var s = quest?.Now; if (s == null || s.Anchor == null) return null; return s.Id == "rift" ? Plaza+Vector3.up*45 : s.Id == "deck" ? World.On("start_roof") : World.At(s.Anchor); } }
+        public static void Create(Transform root) { I = new GameObject("Story").AddComponent<Story>(); I.transform.SetParent(root, false); I.title = true; Director.Create(I.transform); } bool title; float orbit;
+        
+        /// <summary>What the story currently permits: the suit is locked before the first suit-up and in the Undercroft, the energy form until chapter four unlocks it.</summary>
+        public bool Allow(string what)
+        {
+            if (what == "suit") return gear && !Undercroft.NoSuit;
+            if (what == "ascend") return Game.Dev || Game.Profile.Flag(Campaign.Ascend);
+            return true;
+        }
+        public void Report(string ev, int n)
+        {
+            quest?.Report(ev, n);
+            Director.Report(ev, n);
+            if (Activities.I) Activities.I.Report(ev, n);
+        }
+        public Vector3? Goal { get { var s = quest?.Now; if (s == null) return Director.Goal; if (s.Anchor == null) return null; return s.Id == "rift" ? Plaza+Vector3.up*45 : s.Id == "deck" ? World.On("start_roof") : World.At(s.Anchor); } }
 
         public void Opening()
         {
-            title = false; gear = false; wave = 0; quest = Nexus.StoryQuests.Opening(); quest.Entered += Enter; quest.Finished += s => { Game.Profile.Earn(s.Credits); if (s.Xp > 0) Game.Profile.Learn(s.Xp); Sfx.Ui("ui_objective", .7f); }; quest.Completed += Done; started = Time.time; Look.Hour = 17.35f; Look.Weather = Sky.Clear; Life.Panic = false; Sfx.Song("explore_base", "explore_top"); var h = Game.Hero; Vector3 p = h.transform.position; h.Rig.Play("idle", 0);
+            title = false; gear = false; wave = 0; broken = false; quest = Nexus.StoryQuests.Opening(); quest.Entered += Enter; quest.Finished += s => { Game.Profile.Earn(s.Credits); if (s.Xp > 0) Game.Profile.Learn(s.Xp); Sfx.Ui("ui_objective", .7f); }; quest.Completed += Done; started = Time.time; Look.Hour = 17.35f; Look.Weather = Sky.Clear; Life.Panic = false; Sfx.Song("explore_base", "explore_top"); var h = Game.Hero; Vector3 p = h.transform.position; h.Rig.Play("idle", 0);
             Cam.Direct(() => { Controls.Locked = false; Cam.Yaw = 180; Cam.Pitch = 4; Cam.Snap(); quest.Begin(); Hud.Say("Juno", "Forty-one parcels, one lunch break, zero crashes. Halcyon, tell me that was the last one.", 5.5f); StartCoroutine(Later(6, () => Hud.Say("Halcyon", "One left. Concord Plaza. The straight route is down.", 4.5f))); },
                 new Cam.Shot { A = new Vector3(150, 62, -230), B = new Vector3(96, 88, -150), LookA = new Vector3(0, 70, 0), LookB = new Vector3(0, 90, 60), Time = 5, FovA = 52, FovB = 46 }, new Cam.Shot { A = new Vector3(-46, 26, -36), B = new Vector3(-22, 20, 4), LookA = new Vector3(0, 28, 60), LookB = new Vector3(6, 60, 120), Time = 4.4f, FovA = 58, FovB = 50 }, new Cam.Shot { A = p+new Vector3(3.4f, 1.1f, -4.8f), B = p+new Vector3(1.7f, 1.5f, -2.6f), LookA = p+Vector3.up*1.25f, LookB = p+Vector3.up*1.5f, Time = 4.2f, FovA = 40, FovB = 34 }); Hud.Say("", "Meridian. Nineteen years after the Fold.", 6.5f);
         }
@@ -56,34 +69,66 @@ namespace Nexus
         {
             Sfx.Play("chest_open", m.transform.position); var lid = m.Node("lid"); for (float t = 0; t < 1; t += Time.deltaTime*1.6f) { if (lid) lid.localRotation = Quaternion.Euler(-112*Kit.OutBack(t), 0, 0); yield return null; } Vector3 p = m.At("loot")+Vector3.up*.4f; Fx.Explode(p, 2.4f, Boom.Gold, false); Fx.Emit(Puff.Spark, p, Vector3.up, .4f, 60, 9, .06f, 1.6f, Fx.Amber); string[] gifts = { "helix", "shiny_mercury", "impact_bloom" }; foreach (var g in gifts) { Pickup.Drop(g, 1, p, .8f); yield return new WaitForSeconds(.25f); } for (int i = 0; i < 6; i++) Pickup.Drop("credits", 50, p); Game.Report("chest");
         }
+        bool broken;
         void Done()
         {
-            Game.Profile.Raise("opening_done"); Game.Save(); float t = Time.time-started; Game.Profile.Beat("opening", t, true); Hud.Objective(null, null); Hud.Help(""); Hud.Summary("MERIDIAN STANDS", new[] { ("Time", RaceClock.Format(t)), ("Enemies defeated", Game.Kills.ToString()), ("Level", Game.Profile.Level.ToString()), ("Credits", Game.Profile.Credits.ToString("N0")) }, "The city is open. Races, the Kite Line, the arcade, the Terraces, the Cinder camp and the Fold Ring are marked on your map."); Free();
+            float t = Time.time-started;
+            Game.Profile.Raise("opening_done");
+            Game.Profile.Raise(Campaign.SeamKey);
+            Game.Profile.Beat("opening", t, true);
+            var reward = Director.Opened(!broken, t);
+            Game.Save();
+            Hud.Objective(null, null);
+            Hud.Help("");
+            var rows = new List<(string, string)>(Director.Rows(CampaignScript.Get("ch1"), reward))
+            {
+                (Loc.T("Enemies defeated"), Game.Kills.ToString()),
+                (Loc.T("Level"), Game.Profile.Level.ToString()),
+            };
+            Hud.Summary("MERIDIAN STANDS", rows.ToArray(), Loc.T("The monster is gone. The parcel it came in is still on the plaza, and it rattles."));
+            quest = null;
+            StartCoroutine(Key());
         }
-        public void Free() { title = false; gear = true; Life.Panic = false; Activities.I.Open(); }
-        public void Skip() { StopAllCoroutines(); Hud.Say("", "", 0); Cam.Skip(); quest = null; foreach (var f in Foe.All.ToArray()) f.Take(new Hit { Damage = 9999, Dir = Vector3.up }); if (Mawgrid.Now) Destroy(Mawgrid.Now.gameObject); Hud.Boss(false); Hud.Objective(null, null); Anomaly.Close(); Anomaly.Shrink(); Look.Weather = Sky.Clear; Controls.Locked = false; Game.Profile.Raise("opening_done"); Free(); Game.Music(); }
+        /// <summary>The token falls out of the parcel. From here on the campaign takes over.</summary>
+        IEnumerator Key()
+        {
+            while (Hud.Blocking) yield return null;
+            yield return new WaitForSeconds(.6f);
+            Conversation.Play(CampaignTalks.Get("ch1_key"), new List<Actor>(), () =>
+            {
+                Hud.Loot(Loc.T("Seam Key"), Looks.Rarity(Rarity.Epic), true);
+                Free();
+            });
+        }
+        public void Free() { title = false; gear = true; Life.Panic = false; Activities.I.Open(); Director.Resume(); }
+        public void Skip() { StopAllCoroutines(); Hud.Say("", "", 0); Cam.Skip(); quest = null; foreach (var f in Foe.All.ToArray()) f.Take(new Hit { Damage = 9999, Dir = Vector3.up }); if (Mawgrid.Now) Destroy(Mawgrid.Now.gameObject); Hud.Boss(false); Hud.Objective(null, null); Anomaly.Close(); Anomaly.Shrink(); Look.Weather = Sky.Clear; Controls.Locked = false; Game.Profile.Raise("opening_done"); Director.C.Pass("ch1"); Free(); Game.Music(); }
         void Update()
         {
-            if (title && Game.State == Mode.Menu) { orbit += Time.unscaledDeltaTime*3; Quaternion q = Quaternion.Euler(0, orbit+200, 0); Cam.Free = false; Cam.View.transform.position = new Vector3(0, 92+Mathf.Sin(orbit*.05f)*14, 20)+q*Vector3.back*170; Cam.View.transform.rotation = Quaternion.LookRotation(new Vector3(0, 78, 40)-Cam.View.transform.position)*Quaternion.Euler(0, -9, 0); Cam.View.fieldOfView = 46; Cam.Title = true; return; } Cam.Title = false; if (quest == null || quest.Done || !Game.Hero) return; var h = Game.Hero; var s = quest.Now; Vector3 p = h.transform.position; if (s.Id == "deck" && Kit.Flat(p-World.On("start_roof")).magnitude < 5) quest.Report("edge"); if (s.Id == "rift" && Anomaly.Open && Kit.Flat(p-Plaza).magnitude < 70) quest.Report("rift"); if (s.Id == "suit" && h.Armored) quest.Report("suit"); if (s.Id == "jump" && (h.Flying || h.Armored && p.y < World.At("start_roof").y-15)) quest.Report("airborne"); if (s.Id == "fly" && h.Flying && (h.Velocity.magnitude > 34 || Kit.Flat(p-Plaza).magnitude < 60)) quest.Report("boosted");
+            if (title && Game.State == Mode.Menu) { orbit += Time.unscaledDeltaTime*3; Quaternion q = Quaternion.Euler(0, orbit+200, 0); Cam.Free = false; Cam.View.transform.position = new Vector3(0, 92+Mathf.Sin(orbit*.05f)*14, 20)+q*Vector3.back*170; Cam.View.transform.rotation = Quaternion.LookRotation(new Vector3(0, 78, 40)-Cam.View.transform.position)*Quaternion.Euler(0, -9, 0); Cam.View.fieldOfView = 46; Cam.Title = true; return; } Cam.Title = false; if (quest == null || quest.Done || !Game.Hero) return; var h = Game.Hero; broken |= h.Dead; var s = quest.Now; Vector3 p = h.transform.position; if (s.Id == "deck" && Kit.Flat(p-World.On("start_roof")).magnitude < 5) quest.Report("edge"); if (s.Id == "rift" && Anomaly.Open && Kit.Flat(p-Plaza).magnitude < 70) quest.Report("rift"); if (s.Id == "suit" && h.Armored) quest.Report("suit"); if (s.Id == "jump" && (h.Flying || h.Armored && p.y < World.At("start_roof").y-15)) quest.Report("airborne"); if (s.Id == "fly" && h.Flying && (h.Velocity.magnitude > 34 || Kit.Flat(p-Plaza).magnitude < 60)) quest.Report("boosted");
         }
     }
 
     /// <summary>Repeatable content after the opening: roof rifts, the Cinder camp, arena waves, parcels and NPC work.</summary>
     public sealed class Activities : MonoBehaviour
     {
-        public static Activities I; public bool Opened; sealed class Site { public string Id; public Vector3 P; public List<Foe> Foes = new List<Foe>(); public float Wait; public Transform Tear; public bool Camp; public Mark M; } readonly List<Site> sites = new List<Site>(); int arena; bool fighting; readonly List<Foe> crowd = new List<Foe>(); Vector3 ring; (string t, string ev, int n, int pay) job; int jobCount; int jobIndex; NxModel boss; Rig giver; static readonly (string t, string ev, int n, int pay)[] jobs = { ("Close 2 roof rifts", "site", 2, 320), ("Defeat 15 creatures", "kill", 15, 260), ("Finish the Meridian Loop", "race", 1, 300), ("Mine 20 blocks on the Terraces", "mine", 20, 180), ("Reach the gate of the Kite Line", "parkour", 1, 240), ("Light every lamp in the arcade", "arcade", 1, 260), ("Clear the Cinder camp", "camp", 1, 380) };
+        public static Activities I; public bool Opened; sealed class Site { public string Id; public Vector3 P; public List<Foe> Foes = new List<Foe>(); public float Wait; public Transform Tear; public bool Camp; public Mark M; } readonly List<Site> sites = new List<Site>(); int arena; bool fighting; readonly List<Foe> crowd = new List<Foe>(); Vector3 ring; (string t, string ev, int n, int pay) job; int jobCount; int jobIndex;
+        /// <summary>The dispatcher at her table. Conversations borrow her.</summary>
+        public Actor Ondra { get; private set; }
+        public bool HasJob => job.t != null;
+        public bool Fighting => fighting;
+         static readonly (string t, string ev, int n, int pay)[] jobs = { ("Close 2 roof rifts", "site", 2, 320), ("Defeat 15 creatures", "kill", 15, 260), ("Finish the Meridian Loop", "race", 1, 300), ("Mine 20 blocks on the Terraces", "mine", 20, 180), ("Reach the gate of the Kite Line", "parkour", 1, 240), ("Light every lamp in the arcade", "arcade", 1, 260), ("Clear the Cinder camp", "camp", 1, 380) };
         public static void Create(Transform root)
         {
             I = new GameObject("Activities").AddComponent<Activities>(); I.transform.SetParent(root, false); for (int i = 1; i <= 6; i++) if (World.Has("invader_"+i)) { var s = new Site { Id = "invader_"+i, P = World.On("invader_"+i) }; s.M = Mark.Add(s.Id, "Roof rift", "rift", s.P, new Color(1, .3f, .7f), () => I.Opened && s.Wait <= 0); I.sites.Add(s); } var c = new Site { Id = "camp", P = World.On("wild_camp"), Camp = true }; c.M = Mark.Add("camp", "Cinder camp", "skull", c.P, new Color(1, .5f, .25f), () => I.Opened && c.Wait <= 0); I.sites.Add(c);
-            I.ring = World.On("ruin_ring"); Mark.Add("arena", "Fold Ring: arena", "sword", I.ring, new Color(1, .4f, .5f), () => I.Opened); Use.Add(I.ring+Vector3.up, 4, "Fold Ring: start arena waves", I.Arena, () => I.Opened && !I.fighting); for (int i = 1; i <= 6; i++) { string id = "secret_"+i; if (!World.Has(id) || Game.Profile.Flag(id)) continue; Vector3 p = World.On(id); var g = Kit.Spawn("creatures/chest", I.transform); g.transform.position = p; foreach (var x in g.GetComponentsInChildren<Collider>()) Destroy(x); var l = Fx.Surface(g.transform, Fx.Quad, 0, Fx.Amber*.4f, Fx.Amber*.15f, Vector4.zero, .3f); l.transform.localScale = Vector3.one*2.4f; l.transform.localPosition = Vector3.up*.4f; l.gameObject.AddComponent<Facing>(); Use u = null; u = Use.Add(p+Vector3.up*.5f, 2.6f, "Collect the lost parcel", () => { u.Remove(); Destroy(g.gameObject); Game.Profile.Raise(id); int n = 0; for (int k = 1; k <= 6; k++) if (Game.Profile.Flag("secret_"+k)) n++; Game.Profile.Earn(150); Game.Profile.Learn(60); Sfx.Ui("pickup_rare"); Hud.Banner($"LOST PARCEL {n}/6", n == 6 ? "All delivered: Opaline paint unlocked" : "+150 credits"); if (n == 6) Game.Profile.Add("paint_opal"); }); }
-            Vector3 np = World.On("npc_mission"); I.boss = Kit.Spawn("heroes/citizen_b", I.transform); I.boss.transform.SetPositionAndRotation(np, Quaternion.Euler(0, World.Yaw("npc_mission"), 0)); I.giver = Rig.On(I.boss); I.giver.Play("idle", 0); Mark.Add("jobs", "Dispatcher Ondra", "letter", np, new Color(1, .85f, .5f), () => I.Opened); Use.Add(np+Vector3.up, 2.8f, () => I.job.t == null ? "Ask Ondra for work" : "Ondra: "+I.job.t, I.Talk, () => I.Opened);
+            I.ring = World.On("ruin_ring"); Mark.Add("arena", "Fold Ring: arena", "sword", I.ring, new Color(1, .4f, .5f), () => I.Opened); Use.Add(I.ring+Vector3.up, 4, "Fold Ring: start arena waves", I.Arena, () => I.Opened && !I.fighting && !Director.Busy); for (int i = 1; i <= 6; i++) { string id = "secret_"+i; if (!World.Has(id) || Game.Profile.Flag(id)) continue; Vector3 p = World.On(id); var g = Kit.Spawn("creatures/chest", I.transform); g.transform.position = p; foreach (var x in g.GetComponentsInChildren<Collider>()) Destroy(x); var l = Fx.Surface(g.transform, Fx.Quad, 0, Fx.Amber*.4f, Fx.Amber*.15f, Vector4.zero, .3f); l.transform.localScale = Vector3.one*2.4f; l.transform.localPosition = Vector3.up*.4f; l.gameObject.AddComponent<Facing>(); Use u = null; u = Use.Add(p+Vector3.up*.5f, 2.6f, "Collect the lost parcel", () => { u.Remove(); Destroy(g.gameObject); Game.Profile.Raise(id); int n = 0; for (int k = 1; k <= 6; k++) if (Game.Profile.Flag("secret_"+k)) n++; Game.Profile.Earn(150); Game.Profile.Learn(60); Sfx.Ui("pickup_rare"); Hud.Banner($"LOST PARCEL {n}/6", n == 6 ? "All delivered: Opaline paint unlocked" : "+150 credits"); if (n == 6) Game.Profile.Add("paint_opal"); }); }
+            Vector3 np = World.On("npc_mission"); I.Ondra = Actor.Make("Ondra", np, World.Yaw("npc_mission"), I.transform); Mark.Add("jobs", "Dispatcher Ondra", "letter", np, new Color(1, .85f, .5f), () => I.Opened); Use.Add(np+Vector3.up, 2.8f, () => I.job.t == null ? "Ask Ondra for work" : "Ondra: "+I.job.t, I.Talk, () => I.Opened && !Director.Busy && (I.HasJob || Director.C.Next?.Start != "npc_mission"));
         }
-        void Talk() { giver.Do("talk"); if (job.t != null) { Hud.Say("Ondra", $"{job.t}. {jobCount} of {job.n} so far. The pay does not spoil.", 4); return; } job = jobs[jobIndex++%jobs.Length]; jobCount = 0; Hud.Say("Ondra", new[] { "Good, you still have both wings. ", "I had a normal courier for this. He quit. ", "Nobody else flies there. " }[jobIndex%3]+job.t+$". {job.pay} credits.", 5); Hud.Objective("Dispatch", job.t); }
-        public void Report(string ev, int n) { if (job.t == null || job.ev != ev) return; jobCount += n; if (jobCount < job.n) { Hud.Objective("Dispatch", $"{job.t}  ({jobCount}/{job.n})"); return; } Game.Profile.Earn(job.pay); Game.Profile.Learn(120); Hud.Banner("DISPATCH COMPLETE", $"+{job.pay} credits"); Sfx.Ui("ui_reward"); Hud.Objective(null, null); job = default; }
+        void Talk() { Ondra.Look(Game.Hero.transform.position); Ondra.Act("talk", 3); if (job.t != null) { Hud.Say("Ondra", $"{job.t}. {jobCount} of {job.n} so far. The pay does not spoil.", 4); return; } job = jobs[jobIndex++%jobs.Length]; jobCount = 0; Hud.Say("Ondra", new[] { "Good, you still have both wings. ", "I had a normal courier for this. He quit. ", "Nobody else flies there. " }[jobIndex%3]+job.t+$". {job.pay} credits.", 5); Hud.Objective("Dispatch", job.t); }
+        public void Report(string ev, int n) { if (job.t == null || job.ev != ev) return; jobCount += n; if (jobCount < job.n) { if (!Director.Busy) Hud.Objective("Dispatch", $"{job.t}  ({jobCount}/{job.n})"); return; } Game.Profile.Earn(job.pay); Game.Profile.Learn(120); Hud.Banner("DISPATCH COMPLETE", $"+{job.pay} credits"); Sfx.Ui("ui_reward"); if (!Director.Busy) Hud.Objective(null, null); job = default; }
         public void Open() { Opened = true; }
         void Update()
         {
-            if (giver && (giver.transform.position-Cam.Position).sqrMagnitude < 3600) giver.Tick(Time.deltaTime); if (!Opened || !Game.Hero || Story.I.Running) return; Vector3 h = Game.Hero.transform.position; foreach (var s in sites) { if (s.Wait > 0) { s.Wait -= Time.deltaTime; continue; } float d = (s.P-h).magnitude; if (!s.Camp) { if (!s.Tear) { s.Tear = Kit.Child(transform, "rift"); s.Tear.position = s.P+Vector3.up*7; var q = Fx.Surface(s.Tear, Fx.Quad, 7, Fx.Magenta, Fx.Violet, Vector4.one, .5f); q.transform.localScale = Vector3.one*7; q.gameObject.AddComponent<Facing>(); } if (Kit.Chance(Time.deltaTime*4) && d < 160) Fx.Emit(Puff.Pixel, s.Tear.position+UnityEngine.Random.insideUnitSphere*3, Vector3.down, .4f, 1, 2, .3f, 2, Color.white); } if (s.Foes.Count == 0 && d < (s.Camp ? 85 : 75)) Fill(s); s.Foes.RemoveAll(f => !f || !f.Alive); if (s.Foes.Count == 0 && filled.Contains(s.Id)) Clear(s); else if (d > 190 && s.Foes.Count > 0) { foreach (var f in s.Foes) Destroy(f.gameObject); s.Foes.Clear(); filled.Remove(s.Id); } }
+            if (!Opened || !Game.Hero || Director.Busy) return; Vector3 h = Game.Hero.transform.position; foreach (var s in sites) { if (s.Wait > 0) { s.Wait -= Time.deltaTime; continue; } float d = (s.P-h).magnitude; if (!s.Camp) { if (!s.Tear) { s.Tear = Kit.Child(transform, "rift"); s.Tear.position = s.P+Vector3.up*7; var q = Fx.Surface(s.Tear, Fx.Quad, 7, Fx.Magenta, Fx.Violet, Vector4.one, .5f); q.transform.localScale = Vector3.one*7; q.gameObject.AddComponent<Facing>(); } if (Kit.Chance(Time.deltaTime*4) && d < 160) Fx.Emit(Puff.Pixel, s.Tear.position+UnityEngine.Random.insideUnitSphere*3, Vector3.down, .4f, 1, 2, .3f, 2, Color.white); } if (s.Foes.Count == 0 && d < (s.Camp ? 85 : 75)) Fill(s); s.Foes.RemoveAll(f => !f || !f.Alive); if (s.Foes.Count == 0 && filled.Contains(s.Id)) Clear(s); else if (d > 190 && s.Foes.Count > 0) { foreach (var f in s.Foes) Destroy(f.gameObject); s.Foes.Clear(); filled.Remove(s.Id); } }
         }
         readonly HashSet<string> filled = new HashSet<string>(); void Fill(Site s) { if (!filled.Add(s.Id)) return; Vector3 P(float r) { for (int i = 0; i < 8; i++) { var o = UnityEngine.Random.insideUnitCircle*r; Vector3 p = s.P+new Vector3(o.x, 0, o.y); if (Kit.Ground(p, out var g, 2.5f, 4) && !Physics.CheckSphere(g.point+Vector3.up*1.2f, .7f, L.Sight, QueryTriggerInteraction.Ignore)) return g.point; } return s.P; } void A(Foe f) { f.Home = s.P; f.Leash = 30; s.Foes.Add(f); } if (s.Camp) { for (int i = 0; i < 4; i++) A(Foe.Spawn<Warden>(P(12), Kit.R(0, 360))); for (int i = 0; i < 3; i++) A(Foe.Spawn<Hornet>(P(10)+Vector3.up*6, 0)); } else { for (int i = 0; i < 4; i++) A(Foe.Spawn<Skitter>(P(6), Kit.R(0, 360))); A(Foe.Spawn<Lancer>(P(6), 0)); for (int i = 0; i < 2; i++) A(Foe.Spawn<Kite>(s.P+Vector3.up*(8+i*3), 0)); } }
         void Clear(Site s) { filled.Remove(s.Id); s.Wait = 420; if (s.Tear) { Fx.Explode(s.Tear.position, 5, Boom.Void); Destroy(s.Tear.gameObject); } int pay = s.Camp ? 380 : 180; Game.Profile.Earn(pay); Game.Profile.Learn(100); Pickup.Drop(Loot.Gear(Game.Rng, 2), 1, s.P+Vector3.up*1.5f); Hud.Banner(s.Camp ? "CAMP CLEARED" : "RIFT CLOSED", $"+{pay} credits"); Sfx.Ui("ui_reward"); Game.Report(s.Camp ? "camp" : "site"); }

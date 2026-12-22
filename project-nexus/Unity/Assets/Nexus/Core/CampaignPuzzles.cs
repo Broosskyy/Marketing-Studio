@@ -152,7 +152,9 @@ namespace Nexus
         /// Way for someone on foot from a cell to any cell of the goal row. They climb one layer at most and jump down two.
         /// Returns the cells after the start, or null when the street is blocked.
         /// </summary>
-        public List<Cell> Path(int x, int z, int goal, Func<int, int, bool> avoid = null)
+        public List<Cell> Path(int x, int z, int goal, Func<int, int, bool> avoid = null) => Path(x, z, new Cell(-1, goal), avoid);
+        /// <param name="goal">Cell to reach; a negative X accepts the whole row.</param>
+        public List<Cell> Path(int x, int z, Cell goal, Func<int, int, bool> avoid = null)
         {
             var from = new Dictionary<int, int>();
             var open = new Queue<int>();
@@ -163,7 +165,7 @@ namespace Nexus
             {
                 int k = open.Dequeue();
                 int cx = k/1000, cz = k%1000;
-                if (cz == goal)
+                if (cz == goal.Z && (goal.X < 0 || cx == goal.X))
                 {
                     var l = new List<Cell>();
                     while (from[k] >= 0)
@@ -174,7 +176,7 @@ namespace Nexus
                     l.Reverse();
                     return l;
                 }
-                int s = Math.Sign(goal-cz);
+                int s = goal.Z < cz ? -1 : 1;
                 foreach (var d in new[] { new Cell(0, s), new Cell(1, 0), new Cell(-1, 0), new Cell(0, -s) })
                 {
                     int nx = cx+d.X, nz = cz+d.Z;
@@ -251,26 +253,25 @@ namespace Nexus
     }
 
     /// <summary>
-    /// The water of the cistern: three valves with different strength fill one basin. The raft reaches the third valve only at one level
-    /// and the high tunnel only at another, and too much water floods the tunnel.
+    /// The water of the cistern. Two rafts float in shafts. The main valve and the reservoir each bring two units of pressure, a raft needs two to
+    /// reach the high ledge. While the right shaft is open both rafts share what there is. The reservoir valve sits on the high ledge of the left shaft.
     /// </summary>
     public sealed class WaterWorks
     {
-        public const int ValveLevel = 2, TunnelLevel = 4;
-        static readonly int[] strength = { 2, 1, 2 };
+        public const int Main = 0, Right = 1, Reservoir = 2;
+        /// <summary>Somebody left the right shaft open.</summary>
         readonly bool[] open = { false, true, false };
         public bool Open(int valve) => open[valve];
-        public int Level => Enumerable.Range(0, 3).Sum(i => open[i] ? strength[i] : 0);
-        public bool Flooded => Level > TunnelLevel;
-        public bool TunnelOpen => Level == TunnelLevel;
-        /// <summary>The third valve hangs on the far wall and can only be reached from the raft.</summary>
-        public bool Reach(int valve) => valve < 2 || Level == ValveLevel;
-        public bool Turn(int valve)
+        public void Turn(int valve) => open[valve] = !open[valve];
+        int Supply => (open[Main] ? 2 : 0)+(open[Reservoir] ? 2 : 0);
+        /// <summary>Pressure under a raft: 0 at the walkway, 1 half way, 2 at the high ledge. Raft 0 is left, 1 is right.</summary>
+        public int Lift(int raft)
         {
-            if (!Reach(valve) && !open[valve]) return false;
-            open[valve] = !open[valve];
-            return true;
+            if (raft == 1 && !open[Right]) return 0;
+            return Math.Min(2, open[Right] ? Supply/2 : Supply);
         }
+        /// <summary>Both rafts hang half way because they share the pressure.</summary>
+        public bool Shared => open[Right] && Supply == 2;
     }
 
     /// <summary>

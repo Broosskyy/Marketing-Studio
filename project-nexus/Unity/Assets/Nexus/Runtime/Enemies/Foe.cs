@@ -34,7 +34,11 @@ namespace Nexus
             if (stun > 0) { stun -= dt; if (!Pixel && Kit.Chance(dt*10)) Fx.Beam(Center, Center+UnityEngine.Random.insideUnitSphere*Size*1.5f, .08f, .08f, Fx.White, Fx.Cyan, true); } else if (build >= 1) { if (Awake && aim != null) Think(dt); else Idle(dt); } stagger = Mathf.MoveTowards(stagger, 0, dt*14); Move(dt); Motion(dt); if (transform.position.y < World.Water-2) { Health = 0; Fall(new Hit { Dir = Vector3.up }); }
         }
         protected virtual void Alert() => Sfx.Play(Pixel ? "px_chirp" : "bot_alert", Center, .6f, 1, 7, .2f); float wanderT; Vector3 wander;
-        protected virtual void Idle(float dt) { wanderT -= dt; if (wanderT <= 0) { wanderT = Kit.R(2, 5); var r = UnityEngine.Random.insideUnitCircle*6; wander = Kit.Chance(.4f) ? transform.position : Home+new Vector3(r.x, 0, r.y); } Walk(wander-transform.position, .35f, dt); }
+        /// <summary>Replaces the idle wandering, for guards on a route.</summary>
+        public Action<float> Duty;
+        public void Go(Vector3 target, float k, float dt) => Walk(target-transform.position, k, dt);
+        public void Gaze(Vector3 dir, float dt) { Brake(dt); Face(dir, 5, dt); }
+        protected virtual void Idle(float dt) { if (Duty != null) { Duty(dt); return; } wanderT -= dt; if (wanderT <= 0) { wanderT = Kit.R(2, 5); var r = UnityEngine.Random.insideUnitCircle*6; wander = Kit.Chance(.4f) ? transform.position : Home+new Vector3(r.x, 0, r.y); } Walk(wander-transform.position, .35f, dt); }
 
         /// <summary>Accelerate towards a direction, bending around walls and other enemies.</summary>
         protected void Walk(Vector3 d, float k, float dt, bool face = true)

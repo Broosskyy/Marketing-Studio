@@ -8,7 +8,7 @@ namespace Nexus
     public static class Settings
     {
         public static readonly string[] Names = { "Low", "Medium", "High", "Ultra", "Cinematic" };
-        public static int Quality = 2, FrameCap = 0; public static float Sensitivity = 1, Fov = 68, Volume = 1, Music = .55f, Effects = .9f, Shake = 1, UiScale = 1, Scale = 1; public static int Difficulty = 1; public static float EnemyDamage => new[] { .55f, 1, 1.45f }[Difficulty]; public static bool InvertY, Vibration = true, Subtitles = true, Blur = true, Numbers = true, Contrast;
+        public static int Quality = 2, FrameCap = 0; public static float Sensitivity = 1, Fov = 68, Volume = 1, Music = .55f, Effects = .9f, Shake = 1, UiScale = 1, Scale = 1; public static int Difficulty = 1; public static float EnemyDamage => Director.Level.EnemyDamage; public static bool InvertY, Vibration = true, Subtitles = true, Blur = true, Numbers = true, Contrast;
         public static void Load()
         {
             int def = Application.isMobilePlatform || Application.platform == RuntimePlatform.WebGLPlayer ? (SystemInfo.systemMemorySize > 5000 ? 1 : 0) : SystemInfo.graphicsMemorySize > 7000 ? 3 : SystemInfo.graphicsMemorySize > 2500 ? 2 : 1; float F(string k, float d) => PlayerPrefs.GetFloat("nexus."+k, d); bool B(string k, bool d) => PlayerPrefs.GetInt("nexus."+k, d ? 1 : 0) == 1;
