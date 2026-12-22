@@ -21,7 +21,9 @@ namespace Nexus
     public static class Kit
     {
         public static readonly int StateId = Shader.PropertyToID("_State"), RevealId = Shader.PropertyToID("_RevealColor"), ColorId = Shader.PropertyToID("_Color"), EmissionId = Shader.PropertyToID("_Emission"), SurfaceId = Shader.PropertyToID("_Surface"), DetailId = Shader.PropertyToID("_Detail"), ScrollId = Shader.PropertyToID("_Scroll"), WearId = Shader.PropertyToID("_WearColor"), ShinyAId = Shader.PropertyToID("_ShinyA"), ShinyBId = Shader.PropertyToID("_ShinyB");
-        [Serializable] public class MatDef { public string name, tex, shader; public float[] color, emission, wearColor; public float tile = 1, metallic, smoothness = .4f, bump = 1, coat, glow, wear, alpha = 1, wind; public bool cutout; }
+        [Serializable] public class MatDef { public string name, tex, shader; public float[] color, emission, wearColor; public float tile = 1, metallic, smoothness = .4f, bump = 1, coat, glow, wear, alpha = 1, wind; public bool cutout;
+            public string texNormal, texMask, texDetail, texRegion; public float[] colorA, colorB, colorC, param, extra; public float cutoff; public bool twoSided;   // character materials, see CharacterMats
+        }
         [Serializable] class MatFile { public MatDef[] materials; }
         static Dictionary<string, MatDef> defs; static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>(); static readonly Dictionary<string, GameObject> prefabs = new Dictionary<string, GameObject>(); static readonly Dictionary<string, Texture2D> texs = new Dictionary<string, Texture2D>(); static readonly HashSet<string> missing = new HashSet<string>();
         public static readonly List<string> Missing = new List<string>();
@@ -30,6 +32,7 @@ namespace Nexus
         static void Reset() { defs = null; mats.Clear(); prefabs.Clear(); texs.Clear(); missing.Clear(); Missing.Clear(); }
 
         static void Lost(string what) { if (missing.Add(what)) { Missing.Add(what); Debug.LogWarning("Nexus: missing "+what); } }
+        public static void Lack(string what) => Lost(what);
 
         // ---- models
         public static bool Has(string path) => Prefab(path);
@@ -54,6 +57,7 @@ namespace Nexus
 
         public static Material Make(MatDef d)
         {
+            if (CharacterMats.Is(d.shader)) return CharacterMats.Make(d);
             if (d.shader == "hologram" || d.shader == "glass") return Fx.Mat(d.shader == "glass" ? 9 : 8, C(d.shader == "glass" ? d.color : d.emission).linear*(d.shader == "glass" ? 1 : 1.6f), C(d.color).linear, new Vector4(d.shader == "glass" ? d.alpha : 1, 0, 0, 0));
             string sh = d.shader == "armor" || (d.shader == "surface" && d.coat >= .5f) ? "Armor" : d.shader == "foliage" ? "Foliage" : d.shader == "window" ? "Window" : d.shader == "pixel" ? "Pixel" : d.shader == "water" ? "Water" : "Surface";
             var m = new Material(Sh(sh)) { name = d.name, enableInstancing = true }; m.SetColor(ColorId, C(d.color)); if (sh == "Water") { m.SetColor("_Shallow", new Color(.16f, .52f, .48f)); return m; }

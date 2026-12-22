@@ -32,6 +32,7 @@ Shader "Nexus/Pixel"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma vertex NxVertex
             #pragma fragment Cubes
             #include "Nexus.hlsl"
@@ -55,6 +56,7 @@ Shader "Nexus/Pixel"
             #pragma vertex NxShadowVertex
             #pragma fragment NxDepthFragment
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #include "Nexus.hlsl"
             ENDHLSL
@@ -68,6 +70,7 @@ Shader "Nexus/Pixel"
             #pragma vertex NxVertex
             #pragma fragment NxDepthFragment
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #include "Nexus.hlsl"
             ENDHLSL
         }
@@ -80,6 +83,20 @@ Shader "Nexus/Pixel"
             #pragma vertex NxVertex
             #pragma fragment NxDepthNormalsFragment
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+            #include "Nexus.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "MotionVectors" Tags { "LightMode"="MotionVectors" }
+            ColorMask RG Cull Back
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex NxMotionVertex
+            #pragma fragment NxMotionFragment
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #include "Nexus.hlsl"
             ENDHLSL
         }

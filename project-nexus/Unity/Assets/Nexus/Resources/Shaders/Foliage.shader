@@ -32,6 +32,7 @@ Shader "Nexus/Foliage"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma vertex NxVertex
             #pragma fragment Leaves
             #define NX_WORLD
@@ -57,6 +58,7 @@ Shader "Nexus/Foliage"
             #pragma vertex NxShadowVertex
             #pragma fragment NxDepthFragment
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #define NX_WORLD
             #define NX_FOLIAGE
@@ -73,6 +75,7 @@ Shader "Nexus/Foliage"
             #pragma vertex NxVertex
             #pragma fragment NxDepthFragment
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #define NX_WORLD
             #define NX_FOLIAGE
             #define NX_CUTOUT
@@ -88,6 +91,23 @@ Shader "Nexus/Foliage"
             #pragma vertex NxVertex
             #pragma fragment NxDepthNormalsFragment
             #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+            #define NX_WORLD
+            #define NX_FOLIAGE
+            #define NX_CUTOUT
+            #include "Nexus.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "MotionVectors" Tags { "LightMode"="MotionVectors" }
+            ColorMask RG Cull Off
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex NxMotionVertex
+            #pragma fragment NxMotionFragment
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #define NX_WORLD
             #define NX_FOLIAGE
             #define NX_CUTOUT
