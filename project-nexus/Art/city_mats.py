@@ -135,6 +135,11 @@ NEW = dict(
 )
 
 
+# clothes and hair of the people in the streets
+NEW.update({n: (c, 'fabric', .35, .2, 0) for n, c in dict(cloth_sky=(.36, .50, .66), cloth_plum=(.40, .22, .36), cloth_moss=(.32, .38, .22), cloth_rust=(.60, .28, .17), cloth_sand=(.70, .60, .44), cloth_rose=(.68, .42, .42)).items()})
+NEW.update({n: (c, 'hair', .2, .55, 0) for n, c in dict(hair_grey=(.52, .50, .48), hair_black=(.05, .045, .05), hair_sand=(.50, .36, .20)).items()})
+
+
 # materials that shine by themselves: name -> (colour, emission)
 GLOW = dict(screen=((.05, .16, .17), (.16, .62, .58)), fold_energy=((.42, .30, .78), (.55, .42, 1.0)), molten=((1, .42, .10), (1.0, .38, .08)))
 
@@ -161,7 +166,7 @@ def register():
 
 
 if __name__ == '__main__':
-    a = sys.argv[1:] or ['cobble', 'brick', 'corrugated', 'slate', 'trim']
+    a = [f for f in sys.argv[1:] if f != 'register'] if len(sys.argv) > 1 else ['cobble', 'brick', 'corrugated', 'slate', 'trim']
     for f in a:
         globals()[f]()
     register()

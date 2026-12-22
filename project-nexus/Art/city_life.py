@@ -42,6 +42,12 @@ def traffic(W):
                 W.append((f'traffic_{k}', 'traffic', True, 3.2, [(x, y, P.Z(x, y, isle)+.03) for x, y in pts]))
 
 
+def boats(W):
+    """Closed courses on open water, clear of bridges and shores."""
+    for k, pts in enumerate((((-420, -540), (-150, -528), (120, -528), (420, -560), (300, -640), (0, -650), (-320, -630)), ((-622, -230), (-618, -104), (-650, -92), (-684, -170), (-676, -260), (-640, -290)), ((602, -300), (604, -120), (604, 60), (650, 120), (668, -80), (650, -300)))):
+        W.append((f'boat_{k+1}', 'boat', True, 3, [(x, y, -4.4) for x, y in P.spline(list(pts), True, 14)]))
+
+
 def strolls():
     """Raw walking lines: pavements, lanes and rings around squares and parks."""
     out = []

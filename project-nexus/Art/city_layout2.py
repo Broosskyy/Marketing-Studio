@@ -107,12 +107,14 @@ def extend(I, A, W, L, Zn, inst, anc, light, dens, smooth):
         x0, y0, x1, y1 = g.bounds
         zone(n, ((x0+x1)/2, (y0+y1)/2, 45), (x1-x0+20, y1-y0+20, 130))
     zone('undercroft', (UNDER[0], UNDER[1], 10), (90, 130, 60))
+    zone('customs', (-152, -352, 12), (100, 84, 40))
     zone('metro', (*METRO, 3), (24, 64, 14))
     import city_gorge
     city_gorge.extend(I, A, W, L, Zn, inst, anc, light)
     import city_life
     city_life.yard(inst)
     city_life.traffic(W)
+    city_life.boats(W)
     fill(I, A, light)
 
 

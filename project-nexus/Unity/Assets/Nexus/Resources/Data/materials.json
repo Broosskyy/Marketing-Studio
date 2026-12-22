@@ -3749,6 +3749,276 @@
 "alpha": 1,
 "cutout": false,
 "wind": 0
+},
+{
+"name": "cloth_sky",
+"color": [
+0.36,
+0.5,
+0.66
+],
+"tex": "fabric",
+"tile": 0.35,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.36,
+0.5,
+0.66
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "cloth_plum",
+"color": [
+0.4,
+0.22,
+0.36
+],
+"tex": "fabric",
+"tile": 0.35,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.4,
+0.22,
+0.36
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "cloth_moss",
+"color": [
+0.32,
+0.38,
+0.22
+],
+"tex": "fabric",
+"tile": 0.35,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.32,
+0.38,
+0.22
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "cloth_rust",
+"color": [
+0.6,
+0.28,
+0.17
+],
+"tex": "fabric",
+"tile": 0.35,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.6,
+0.28,
+0.17
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "cloth_sand",
+"color": [
+0.7,
+0.6,
+0.44
+],
+"tex": "fabric",
+"tile": 0.35,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7,
+0.6,
+0.44
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "cloth_rose",
+"color": [
+0.68,
+0.42,
+0.42
+],
+"tex": "fabric",
+"tile": 0.35,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.68,
+0.42,
+0.42
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "hair_grey",
+"color": [
+0.52,
+0.5,
+0.48
+],
+"tex": "hair",
+"tile": 0.2,
+"metallic": 0,
+"smoothness": 0.55,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.52,
+0.5,
+0.48
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "hair_black",
+"color": [
+0.05,
+0.045,
+0.05
+],
+"tex": "hair",
+"tile": 0.2,
+"metallic": 0,
+"smoothness": 0.55,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.05,
+0.045,
+0.05
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "hair_sand",
+"color": [
+0.5,
+0.36,
+0.2
+],
+"tex": "hair",
+"tile": 0.2,
+"metallic": 0,
+"smoothness": 0.55,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5,
+0.36,
+0.2
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
 }
 ]
 }

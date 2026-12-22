@@ -8,7 +8,8 @@ namespace Nexus
     /// <summary>Loads the city from Resources/Data/layout.json and answers questions about it: anchors, paths, zones, surfaces.</summary>
     public sealed class World : MonoBehaviour
     {
-        [Serializable] class Inst { public string m; public float[] p; public float yaw, s = 1; public string v; public int t; } [Serializable] class Kind { public string m; public int k; } [Serializable] class FarDef { public string n; public int t, x, z; } [Serializable] class Anch { public string name; public float[] p; public float yaw; } [Serializable] public class PathDef { public string name, kind; public bool closed; public float width; public float[] pts; [NonSerialized] public Vector3[] P; [NonSerialized] public float[] D; [NonSerialized] public float Length; } [Serializable] class Lit { public float[] p, color; public float range, intensity; } [Serializable] class ZoneDef { public string name; public float[] c, size; } [Serializable] class Layout { public Inst[] instances; public Anch[] anchors; public PathDef[] paths; public Lit[] lights; public ZoneDef[] zones; public Kind[] kinds; public FarDef[] far; }
+        [Serializable] class Inst { public string m; public float[] p; public float yaw, s = 1; public string v; public int t; } [Serializable] class Kind { public string m; public int k; } [Serializable] class FarDef { public string n; public int t, x, z; } [Serializable] class Anch { public string name; public float[] p; public float yaw; } [Serializable] public class PathDef { public string name, kind; public bool closed; public float width; public float[] pts; [NonSerialized] public Vector3[] P; [NonSerialized] public float[] D; [NonSerialized] public float Length; } [Serializable] class Lit { public float[] p, color; public float range, intensity; } [Serializable] class ZoneDef { public string name; public float[] c, size; } [Serializable] public class SpotDef { public int k; public float[] p; public float yaw; }
+        [Serializable] class Layout { public Inst[] instances; public Anch[] anchors; public PathDef[] paths; public Lit[] lights; public SpotDef[] spots; public ZoneDef[] zones; public Kind[] kinds; public FarDef[] far; }
         public const float Water = -4.5f; public static World I; public static float Progress; public static bool Ready; static Layout data; static readonly Dictionary<string, (Vector3 p, float yaw)> anchors = new Dictionary<string, (Vector3, float)>(); static readonly Dictionary<string, PathDef> paths = new Dictionary<string, PathDef>(); public Transform City, Showroom; float lightNext;
         public Transform Below;
         public Streamer Stream;
@@ -71,7 +72,23 @@ namespace Nexus
             Ready = true;
         }
 
-        static readonly string[] named = { "arcade_cabinet", "portal_gate", "showroom_stage", "vending_machine", "holo_terminal", "fountain" };
+        static readonly string[] named = { "arcade_cabinet", "portal_gate", "showroom_stage", "vending_machine", "holo_terminal", "fountain", "fold_engine", "uc_mirror", "uc_valve", "uc_platform", "uc_gate", "uc_water" };
+
+        /// <summary>Closest permanently loaded prop of that name, for example the movable parts of the Undercroft: World.Part("uc_mirror", position).</summary>
+        public static NxModel Part(string name, Vector3 near)
+        {
+            NxModel best = null;
+            float d = 9e9f;
+            foreach (var m in Named)
+            {
+                if (!m || m.name != name) continue;
+                float x = (m.transform.position-near).sqrMagnitude;
+                if (x >= d) continue;
+                d = x;
+                best = m;
+            }
+            return best;
+        }
 
         static bool IsNamed(string model)
         {
@@ -95,6 +112,9 @@ namespace Nexus
             lamps.Tick(c, far);
         }
 
+        /// <summary>Places where people sit, sell, talk and work.</summary>
+        public static SpotDef[] Spots => data?.spots ?? new SpotDef[0];
+
         public static bool Has(string a) => anchors.ContainsKey(a); public static Vector3 At(string a) => anchors.TryGetValue(a, out var v) ? v.p : Vector3.zero; public static float Yaw(string a) => anchors.TryGetValue(a, out var v) ? v.yaw : 0;
         /// <summary>Anchor position dropped onto the ground.</summary>
         public static Vector3 On(string a) { var p = At(a); if (I && I.Stream != null && !I.Stream.Has(p)) I.Stream.Need(p, 3); return Kit.Ground(p, out var h, 1.5f, 6) ? h.point : p; }
@@ -103,8 +123,23 @@ namespace Nexus
         public static Vector3 Along(PathDef p, float d, out Vector3 dir) { int n = p.P.Length; if (p.closed) d = Mathf.Repeat(d, p.Length); else d = Mathf.Clamp(d, 0, p.Length-.01f); int lo = 0, hi = n; while (hi-lo > 1) { int mid = (lo+hi)/2; if (p.D[mid] <= d) lo = mid; else hi = mid; } Vector3 a = p.P[lo], b = p.P[(lo+1)%n]; if (!p.closed && lo >= n-1) { a = p.P[n-2]; b = p.P[n-1]; dir = (b-a).normalized; return b; } float seg = p.D[lo+1]-p.D[lo]; dir = (b-a).normalized; return Vector3.Lerp(a, b, seg > 0 ? (d-p.D[lo])/seg : 0); }
         public static float Nearest(PathDef p, Vector3 x) { float best = 9e9f, at = 0; int n = p.P.Length; for (int i = 0; i < (p.closed ? n : n-1); i++) { Vector3 a = p.P[i], b = p.P[(i+1)%n], ab = b-a; float t = Mathf.Clamp01(Vector3.Dot(x-a, ab)/Mathf.Max(.01f, ab.sqrMagnitude)); float d = (a+ab*t-x).sqrMagnitude; if (d < best) { best = d; at = p.D[i]+t*ab.magnitude; } } return at; }
         public static bool In(string zone, Vector3 p) { if (data == null) return false; foreach (var z in data.zones) if (z.name == zone) { var d = p-V(z.c); return Mathf.Abs(d.x) < z.size[0]*.5f && Mathf.Abs(d.y) < z.size[1]*.5f && Mathf.Abs(d.z) < z.size[2]*.5f; } return false; }
-        static readonly string[] order = { "garage", "arcade", "market", "camp", "ruin_ring", "waterfall", "spindle_deck", "plaza", "canal", "avenue", "harbour", "wild", "showroom", "voxel", "city" }; static readonly Dictionary<string, string> titles = new Dictionary<string, string> { { "garage", "Parcel Garage" }, { "arcade", "Lamplight Arcade" }, { "market", "Harbour Market" }, { "camp", "Cinder Camp" }, { "ruin_ring", "Fold Ring" }, { "waterfall", "Hollow Falls" }, { "spindle_deck", "The Spindle, Launch Deck" }, { "plaza", "Concord Plaza" }, { "canal", "Lantern Canal" }, { "avenue", "Meridian Avenue" }, { "harbour", "Old Harbour" }, { "wild", "Tamarind Heights" }, { "showroom", "Atelier" }, { "voxel", "The Terraces" }, { "city", "Meridian" } };
-        public static string Place(Vector3 p) { foreach (var z in order) if (In(z, p)) return titles[z]; return "Outskirts"; }
+        /// <summary>Named areas from the most to the least specific.</summary>
+        static readonly (string zone, string title)[] places =
+        {
+            ("undercroft", "Undercroft"), ("metro", "Metro, Lower Hall"), ("garage", "Parcel Garage"), ("arcade", "Lamplight Arcade"), ("market", "Harbour Market"),
+            ("camp", "Cinder Camp"), ("ruin_ring", "Fold Ring"), ("waterfall", "Hollow Falls"), ("spindle_deck", "The Spindle, Launch Deck"), ("plaza", "Concord Plaza"),
+            ("canal", "Lantern Canal"), ("avenue", "Meridian Avenue"), ("quay", "Old Harbour"), ("customs", "Saltgate Customs"), ("oldtown", "Lanternhill Old Town"),
+            ("station", "Station Quarter"), ("harbour", "Saltgate"), ("works", "The Works"), ("tech", "Observatory Quarter"), ("gorge", "Sunder Gorge"),
+            ("wild", "Tamarind Heights"), ("showroom", "Atelier"), ("voxel", "The Terraces"), ("city", "Meridian")
+        };
+
+        public static string Place(Vector3 p)
+        {
+            foreach (var (zone, title) in places)
+                if (In(zone, p)) return Loc.T(title);
+            return Loc.T("Outskirts");
+        }
+
         public static string SurfaceAt(RaycastHit h) { string n = h.collider.name; if (n.Contains("terrain") || n.Contains("grass") || n.Contains("cliff") || n.Contains("rock")) return "grass"; if (n.Contains("pk_") || n.Contains("bridge") || n.Contains("monorail") || n.Contains("dock") || n.Contains("rail") || h.collider.gameObject.layer == L.Vehicle) return "metal"; return "stone"; }
     }
 

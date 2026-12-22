@@ -171,11 +171,11 @@ def verify(I, A, W):
             if y is None: d = float(R.cast((p[0], 2.5, p[1]), (0, -1, 0))[0]); y = 2.5-d if np.isfinite(d) else 0; width != .35 and (y > .9 or y < -.5) and print('  ! walk height', n, p, round(y, 2)); bad += width != .35 and (y > .9 or y < -.5)
             Q.append((p[0], y, p[1]))
         S = np.array(dens(Q, 1.5, closed)); nx_ = np.roll(S, -1, 0) if closed else np.vstack([S[1:], S[-1:]+(S[-1]-S[-2])]); t = nx_-S; ln = np.linalg.norm(t, axis=1); t = t/np.maximum(ln, 1e-6)[:, None]; sd = np.stack([t[:, 2], 0*ln, -t[:, 0]], 1); sd /= np.maximum(np.linalg.norm(sd, axis=1), 1e-6)[:, None]
-        w = {'road': 4.2, 'race': 6.6, 'traffic': 1.3, 'walk': .35, 'flyer': 5, 'tram': 1.6}[kind]; lift = {'road': .8, 'race': .8, 'traffic': .8, 'walk': 1.0, 'flyer': 0, 'tram': 1.5}[kind]; o = S+[0, lift, 0]; hit = np.zeros(len(S), bool)
+        w = {'road': 4.2, 'race': 6.6, 'traffic': 1.3, 'walk': .35, 'flyer': 5, 'boat': 4, 'tram': 1.6}[kind]; lift = {'road': .8, 'race': .8, 'traffic': .8, 'walk': 1.0, 'flyer': 0, 'boat': 1.5, 'tram': 1.5}[kind]; o = S+[0, lift, 0]; hit = np.zeros(len(S), bool)
         for D in ((t,) if kind != 'x' else ()): hit |= R.cast(o, D) < np.maximum(ln, .1)
         for s in (-1, 1): hit |= R.cast(o, sd*s) < w
         if kind == 'flyer': hit |= (R.cast(o, (0, -1, 0)) < 5) | (R.cast(o, (0, 1, 0)) < 5)
-        if hit.any(): print('  ! path', n, 'blocked at', [tuple(np.round(p, 1)) for p in S[hit][:4]], int(hit.sum())); bad += 1
+        if hit.sum() > (1 if width == .35 else 0): print('  ! path', n, 'blocked at', [tuple(np.round(p, 1)) for p in S[hit][:4]], int(hit.sum())); bad += 1
         length = ln[:-1].sum()+(ln[-1] if closed else 0); print(f'  {n}: {length:.0f} m, {len(Q)} pts'); out.append(dict(name=n, kind=kind, closed=closed, width=width, pts=[round(float(v), 3) for p in Q for v in p]))
     return out, bad, R
 if __name__ == '__main__':

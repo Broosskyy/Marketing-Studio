@@ -126,8 +126,8 @@ namespace Nexus
             body.isKinematic = true;
             var parent = transform.parent;
             uses.Add(Use.Add(Vector3.up, 1.9f, () => Loc.T(up ? "Lift: go down" : "Lift: go up"), Go, () => !Moving, transform));
-            uses.Add(Use.Add(low+Vector3.up, 3.2f, Loc.T("Call the lift"), Go, () => !Moving && up, parent));
-            uses.Add(Use.Add(high+Vector3.up, 3.2f, Loc.T("Call the lift"), Go, () => !Moving && !up, parent));
+            uses.Add(Use.Add(low+Vector3.up, 3.2f, () => Loc.T("Call the lift"), Go, () => !Moving && up, parent));
+            uses.Add(Use.Add(high+Vector3.up, 3.2f, () => Loc.T("Call the lift"), Go, () => !Moving && !up, parent));
         }
 
         void OnDestroy()
@@ -181,8 +181,8 @@ namespace Nexus
             foreach (var s in stops)
             {
                 string id = s.id;
-                Use.Add(World.At(id)+Vector3.up, 3.2f, Loc.T("Metro: go down"), () => Down(id));
-                Mark.Add(id, Loc.F("Metro: {0}", Loc.T(s.name)), "tram", World.At(id), new Color(.45f, .85f, .8f));
+                Use.Add(World.At(id)+Vector3.up, 3.2f, () => Loc.T("Metro: go down"), () => Down(id));
+                Mark.Add(id, Loc.F("Metro: {0}", Loc.T(s.name)), "goal", World.At(id), new Color(.45f, .85f, .8f));
             }
             Use.Add(World.At("metro_in")+Vector3.up, 3, () => Loc.F("Stairs up to {0}", Loc.T(Title(from))), () => Leave(from));
             Use.Add(World.At("metro_out")+Vector3.up, 3, () => Loc.F("Stairs up to {0}", Loc.T(Title(from))), () => Leave(from));
