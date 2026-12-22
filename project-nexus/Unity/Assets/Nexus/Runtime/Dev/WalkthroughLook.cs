@@ -47,9 +47,11 @@ namespace Nexus
                 Check($"hour {hour:0.0}: the sky draws the {(dark ? "moon" : "sun")}", light.w == (dark ? 1 : 0));
                 if (!dark) continue;
                 Cam.Face(light);
+                yield return Wait(.5f);
                 yield return Shot("moon_"+hour.ToString("00.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', '_'));
             }
             Look.Hour = 16;
+            Cam.Face(new Vector3(.4f, .12f, 1));      // the pictures that follow show the square again, not the moon
         }
 
         IEnumerator Skies()

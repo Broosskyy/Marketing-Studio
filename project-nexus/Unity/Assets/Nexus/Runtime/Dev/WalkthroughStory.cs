@@ -146,12 +146,25 @@ namespace Nexus
             yield return Until(() => Now != null && Now.Mission == m, 3);
             Check($"{id} starts from its place in the city", Now != null && Now.Mission == m);
         }
+        /// <summary>Every line of the result screen has a gap between the label on the left and the value on the right.</summary>
+        static bool RowsFit()
+        {
+            var all = FindObjectsByType<UnityEngine.UI.Text>(FindObjectsSortMode.None);
+            var labels = all.Where(x => x.name == "row_label").ToArray();
+            var values = all.Where(x => x.name == "row_value").ToArray();
+            return labels.Length > 0 && labels.Length == values.Length && labels.All(l =>
+            {
+                var v = values.FirstOrDefault(x => Mathf.Abs(x.rectTransform.anchoredPosition.y-l.rectTransform.anchoredPosition.y) < 1);
+                return v && l.preferredWidth+v.preferredWidth+20 <= v.rectTransform.rect.width;
+            });
+        }
         IEnumerator EndMission(string id, float max = 40)
         {
             Debug.Log($"[walk] {id}: the bot was moved {lifts} times so far");
             yield return Until(() => C.Done(id) && Now == null && Hud.Blocking, max);
             Check($"{id} ends with a result", C.Done(id) && Now == null && Hud.Blocking);
             yield return Wait(1);
+            Check($"{id}: no label of the result runs into its value", RowsFit());
             yield return Shot(id+"_summary");
             Hud.Close();
             yield return Wait(.5f);
