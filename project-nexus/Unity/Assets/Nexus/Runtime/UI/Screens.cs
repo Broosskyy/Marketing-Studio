@@ -134,7 +134,7 @@ namespace Nexus
         }
 
         // ---- map
-        static readonly Vector2 MapC = new Vector2(0, 130); const float MapR = 440;
+        static readonly Vector2 MapC = new Vector2(20, 75); const float MapR = 620;   // same numbers as in Art/ui/map.py
         void Map()
         {
             var b = Head("Meridian"); var tex = Resources.Load<Texture2D>("UI/map"); var frame = Ui.Box(b).At(0, .5f, 0, -8, 870, 870); var raw = Ui.Box(frame).Fill().gameObject.AddComponent<RawImage>(); raw.texture = tex; Ui.Frame(frame, Ui.Line).Fill(); Vector2 P(Vector3 w) => new Vector2((w.x-MapC.x)/MapR*435, (w.z-MapC.y)/MapR*435); bool busy = Story.I.Running, fight = Foe.All.Any(f => f && f.Awake) || Mawgrid.Now; var area = Ui.Box(b).Fill(940, 0, 0, 0); var list = Ui.List(area, out var sr, 8); ((RectTransform)sr.transform).Fill(0, 60, 0, 0); Ui.Text(area, busy ? "Travel opens after the first mission" : fight ? "No travel while something is hunting you" : "Choose a place to travel there", 26, Ui.Muted, TextAnchor.UpperLeft).At(0, 1, 0, 0, 700, 34); GameObject first = null; foreach (var m in Mark.All)

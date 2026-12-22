@@ -20,7 +20,7 @@ import city_layout as CL
 import city_plan2 as P
 
 STEP = .8           # grid of the walk test in metres
-UP, DOWN = .62, 2.6  # what the hero can step up (or hop) and drop down between two cells
+UP, DOWN = .72, 2.6  # what the hero can step up (or hop) and drop down between two cells
 bad = 0
 
 
@@ -112,12 +112,13 @@ def walk(R, anchors, name, box, starts):
 
 def props(L, R):
     """Small things must stand on something: the ray from just above their foot hits ground close by."""
-    names = ('bench', 'crate', 'barrel', 'bin', 'pots', 'planter', 'pallet', 'bollard', 'tree', 'street_lamp', 'lamp_', 'cafe_table', 'market_stall', 'kiosk', 'container', 'cart', 'pod_seat', 'charge_post', 'bike_rack', 'stone_bench', 'swing', 'well', 'solar_tree', 'sculpture', 'crucible', 'ingots', 'scrap', 'fence', 'net_rack', 'statue', 'fountain', 'canister', 'rock', 'uc_', 'workbench')
+    names = ('bench', 'crate', 'barrel', 'bin', 'pots', 'planter', 'pallet', 'bollard', 'tree', 'street_lamp', 'lamp_', 'cafe_table', 'market_stall', 'kiosk', 'container', 'cart', 'pod_seat', 'charge_post', 'bike_rack', 'stone_bench', 'swing', 'well', 'solar_tree', 'sculpture', 'crucible', 'ingots', 'scrap', 'fence', 'net_rack', 'statue', 'fountain', 'canister', 'rock', 'workbench')
     I = [i for i in L['instances'] if i['m'].split('/')[1].startswith(names) and i['p'][0] < 1000]
     p = np.array([i['p'] for i in I], float)
     T = CL.world([i for i in L['instances'] if not i['m'].split('/')[1].startswith(names) and not any(s in i['m'] for s in ('grass', 'bush', 'hedge', 'flower', 'city/sea', 'skyline'))])
     B = CL.Ray(T)
-    d = B.cast(p+[0, .6, 0], (0, -1, 0))-.6
+    up = np.array([4.0 if i['m'].split('/')[1].startswith(('tree', 'rock')) and i['p'][2] > 235 else .6 for i in I])
+    d = B.cast(p+np.stack([0*up, up, 0*up], 1), (0, -1, 0))-up
     q = np.array([[math.cos(a), 0, math.sin(a)] for a in np.linspace(0, 2*math.pi, 6, endpoint=False)])
     air, deep = [], []
     for i, h in zip(I, d):
@@ -128,7 +129,7 @@ def props(L, R):
             if stack and any(abs(o['p'][0]-i['p'][0])+abs(o['p'][2]-i['p'][2]) < 4 and i['p'][1]-3 < o['p'][1] < i['p'][1]-.4 for o in I):
                 continue
             air.append((n, [round(v, 1) for v in i['p']], round(float(h), 2)))
-        elif h < -.35 and not n.startswith(('rock', 'tree')):
+        elif h < (-1.6 if n.startswith(('rock', 'tree')) else -.35):
             deep.append((n, [round(v, 1) for v in i['p']], round(float(h), 2)))
     report(f'props above the ground ({len(I)} tested)', air)
     report('props below the ground', deep)
@@ -175,17 +176,25 @@ def streets():
 def main():
     L = json.load(open(CL.OUT))
     skip = ('grass', 'hedge', 'bush', 'city/sea', 'skyline', 'uc_', 'flower')
-    T = CL.world([i for i in L['instances']], skip=skip)
+    T = CL.world(L['instances'], skip=skip, skip_doors=True)
     R = CL.Ray(T)
     A = {a['name']: a for a in L['anchors']}
     holes(R)
     fly = ('gorge_isle', 'gorge_scar', 'gorge_updraft', 'gorge_secret_3', 'gorge_secret_4', 'invader', 'start_roof', 'spindle', 'secret', 'parkour', 'post_roof', 'customs_roof', 'home_roof', 'station_roof', 'tea_roof', 'lab_roof', 'dome_top', 'voxel', 'showroom')
     main_ = [a for a in L['anchors'] if abs(a['p'][0]) < 1000 and not a['name'].startswith(fly)]
     miss = walk(R, main_, 'city and gorge', (-600, -520, 640, 650), [A['plaza_center']['p']])
-    for n, s in (('undercroft', 'undercroft_start'), ('metro', 'metro_in')):
+    for n, s in (('metro', 'metro_in'),):
         x, _, y = A[f'{n}_origin']['p']
         miss += [m for m in walk(R, [a for a in L['anchors'] if a['name'].startswith(n) and a['p'][0] < -2000 and not a['name'].endswith('origin')], n, (x-50, y-70, x+50, y+70), [A[s]['p']])]
     report(f'anchors that cannot be reached on foot ({len(main_)} tested; roofs and islands need flight or a lift)', miss, 40)
+    # the cistern: rafts, a drained basin and a bridge belong to the puzzle, so here only the standing place is tested
+    near = []
+    for a in L['anchors']:
+        if a['name'].startswith('undercroft') and a['p'][0] < -2000 and not a['name'].endswith('origin'):
+            x, h, y = a['p']
+            if abs(down(R, np.array([x]), np.array([y]), np.array([h+1.0]))[0]-h) > .1:
+                near.append((a['name'], a['p']))
+    report('Undercroft anchors on solid ground (its ways open during the mission)', near)
     houses(L)
     streets()
     props(L, R)

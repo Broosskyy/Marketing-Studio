@@ -96,7 +96,7 @@ def terrain():
             ox, oy = round(x0+w/2), round(y0+d/2)
             nx.reset()
             M = nx.Model(f'gorge_{i}{j}')
-            for lod, step in enumerate((3.0, 9.0)):
+            for lod, step in enumerate((2.1, 8.4)):
                 X, Y = np.linspace(x0, x0+w, round(w/step)+1), np.linspace(y0, y0+d, round(d/step)+1)
                 gx, gy = np.meshgrid(X, Y)
                 a = gx.ravel()

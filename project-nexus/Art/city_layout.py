@@ -16,11 +16,12 @@ def load(m):
     _c[m] = (h['nodes'], W, P); return _c[m]
 def xform(i):
     a = math.radians(i.get('yaw', 0)); s = i.get('s', 1); return np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])*s, np.array(i['p'], float)
-def world(I, vis=False, skip=()):
+def world(I, vis=False, skip=(), skip_doors=False):
     T = []
     for i in I:
         if any(k in i['m'] for k in skip): continue
         for d, V, _, _, _, F, _ in load(i['m'])[1]:
+            if d['name'].startswith('door_') and skip_doors: continue
             if d['name'].startswith('col_') or d['collider'] != 'none': R, p = xform(i); T.append((V@R.T+p)[F])
     return np.concatenate(T).astype(np.float32)
 class Ray:
@@ -154,6 +155,15 @@ def build():
     import city_layout2; city_layout2.extend(I, A, W, L, Z, inst, anc, light, dens, smooth)
     return I, A, W, L, Z
 SPOTS = []
+def seat(I):
+    """Puts trees and rocks of the wild regions onto the exported terrain, whose cells are coarser than the height function."""
+    G_ = Ray(world([i for i in I if i['m'].split('/')[1].startswith(('terrain', 'gorge_')) and 'falls' not in i['m'] and 'shrine' not in i['m']])); n = 0
+    for i in I:
+        m = i['m'].split('/')[1]
+        if not m.startswith(('tree_', 'rock_', 'bush', 'grass_', 'cairn')) or i['p'][2] < 235 or abs(i['p'][0]) > 700: continue
+        x, y, z = i['p']; d = float(G_.cast((x, y+6, z), (0, -1, 0))[0])-2; s = i.get('s', 1) or 1; sink = .12 if m.startswith('tree') else .25*s if m.startswith('rock') else .06
+        if np.isfinite(d) and .05 < abs(4-d) < 5.9 and abs(4-d-sink) > .12: i['p'][1] = round(y+4-d-sink, 3); n += 1
+    print('seated on the terrain:', n)
 def verify(I, A, W):
     bad = 0; nofol = ('grass', 'hedge', 'bush', 'city/sea', 'skyline', 'uc_'); T = world(I, skip=nofol); R = Ray(T); print('collider triangles', len(T))
     for a in A:
@@ -179,7 +189,7 @@ def verify(I, A, W):
         length = ln[:-1].sum()+(ln[-1] if closed else 0); print(f'  {n}: {length:.0f} m, {len(Q)} pts'); out.append(dict(name=n, kind=kind, closed=closed, width=width, pts=[round(float(v), 3) for p in Q for v in p]))
     return out, bad, R
 if __name__ == '__main__':
-    I, A, W, L, Z = build(); miss = sorted({i['m'] for i in I if not os.path.exists(os.path.join(RES, 'Models', i['m']+'.nxm'))})
+    I, A, W, L, Z = build(); seat(I); miss = sorted({i['m'] for i in I if not os.path.exists(os.path.join(RES, 'Models', i['m']+'.nxm'))})
     if miss: print('missing models', miss); I2 = [i for i in I if i['m'] not in miss]
     else: I2 = I
     P, bad, _ = verify(I2, A, W); ground = sum(1 for _ in ()); json.dump(dict(instances=I, anchors=A, paths=P, lights=L, zones=Z, spots=SPOTS), open(OUT, 'w'), separators=(',', ':')); print(len(I), 'instances', len(A), 'anchors', len(P), 'paths', len(L), 'lights;', bad, 'problems;', os.path.getsize(OUT)//1024, 'KiB')

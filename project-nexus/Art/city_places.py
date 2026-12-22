@@ -241,7 +241,7 @@ def customs_house(m):
         for x in (-12, -11, -10):
             chair(m, x, 3.9, H1, 180)
             chair(m, x, 6.1, H1, 0)
-        sofa(m, -8, -1.2, H1, 1.9, 0, 'leather')
+        sofa(m, -11.6, 9.3, H1, 1.9, 180, 'leather')
         for x in (-1.5, 2.5, 6.5):
             for y in (-8.6, -5.2, 3.6, 7.6):
                 if not (x > 6 and y < 0):

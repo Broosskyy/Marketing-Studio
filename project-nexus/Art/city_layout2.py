@@ -117,6 +117,7 @@ def extend(I, A, W, L, Zn, inst, anc, light, dens, smooth):
     city_life.traffic(W)
     city_life.boats(W)
     fill(I, A, light)
+    I[:] = [i for i in I if not (i['m'].startswith(('city/tree', 'city/bush', 'city/boat', 'city/rowboat')) and 350 < i['p'][0] < 420 and 236 < i['p'][2] < 275 and i['p'][1] < city_gorge.Z(i['p'][0], i['p'][2])-.6)]
 
 
 LAMPS = dict(street_lamp=(4.4, 13, 3), street_lamp_tall=(8.4, 18, 5), lamp_lane=(3.1, 10, 3), lamp_blade=(5.6, 13, 3))
