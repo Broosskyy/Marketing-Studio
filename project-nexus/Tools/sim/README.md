@@ -5,6 +5,7 @@ Führt den echten Spielcode ohne Unity aus. Kleine Nachbauten ersetzen die Unity
 ```sh
 sh Tools/sim/run.sh                          # alle sechs Teile parallel, knapp eine Minute
 PARTS="opening arms" sh Tools/sim/run.sh     # nur einzelne Teile
+SIM_SEED=3 sh Tools/sim/run.sh               # anderer Zufall, deckt seltene Fehler auf
 ```
 
 Sie findet Abstürze, hängende Aufträge, unerreichbare Orte und kaputte Menüs. **Sie ersetzt keinen Test in Unity:** Grafik, Klang, Leistung, Import und das genaue Verhalten der Physik bleiben ungeprüft.

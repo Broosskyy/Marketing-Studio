@@ -39,7 +39,7 @@ namespace Nexus
             if (Controls.Down("form") && G.Item == "triad") Morph((G.Form+1)%3); if (hero.Aiming) Draw(); if (Controls.Down("reload")) Reload(); if (reload >= 0) { reload += dt; if (reload >= G.D.Reload) { reload = -1; G.Ammo = G.D.Mag; if (G.Mag) G.Mag.gameObject.SetActive(true); } idle = Mathf.Min(idle, 1); return; }
             bool held = Controls.Held("fire"), down = Controls.Down("fire") || held && !semi; semi = held; if (held && !drawn) Draw(); if (!drawn || swapT > 0) return;
             if (G.D.Mode == FireMode.Charge) { if (held && G.Ammo > 0 && cool <= 0) { if (charge == 0) { chargeSound.clip = Resources.Load<AudioClip>("Audio/charge_arclight"); chargeSound.volume = .6f*Sfx.Effects; chargeSound.Play(); } charge = Mathf.Min(1, charge+dt/G.D.Charge); idle = 0; Orb(); if (charge >= 1 && Kit.Chance(dt*30)) Fx.Beam(G.Muzzle.position, G.Muzzle.position-G.Muzzle.forward*.5f+UnityEngine.Random.insideUnitSphere*.1f, .08f, .06f, Fx.White, Fx.Teal, true); } else if (charge > 0) { if (charge >= .98f) Fire(); charge = 0; chargeSound.Stop(); Orb(); } if (down && G.Ammo <= 0) Dry(); }
-            else { bool go = G.D.Mode == FireMode.Auto ? held : down; if (go) { if (G.Ammo <= 0) Dry(); else if (cool <= 0) Fire(); idle = 0; } } if (idle > 7 && !hero.Aiming) Holster();
+            else { bool go = G.D.Mode == FireMode.Auto ? held : down || held && cool <= -.06f; if (go) { if (G.Ammo <= 0) Dry(); else if (cool <= 0) Fire(); idle = 0; } } if (idle > 7 && !hero.Aiming) Holster();
         }
         void Orb() { if (!chargeOrb) chargeOrb = Fx.Surface(G.Muzzle, Fx.Quad, 0, Fx.White, Fx.Teal, Vector4.zero, .02f); chargeOrb.enabled = charge > 0; chargeOrb.transform.localScale = Vector3.one*charge*.5f; chargeOrb.transform.rotation = Cam.View.transform.rotation; }
         void Dry() { if (cool > 0) return; cool = .3f; Sfx.Play("dry", hero.Center, .7f); Reload(); }
@@ -60,7 +60,7 @@ namespace Nexus
 
         void Fire()
         {
-            var d = G.D; cool = 60f/d.Rpm*(hero.Form == Form.Overdrive ? .72f : 1); G.Ammo--; Draw(); idle = 0; Vector3 from = G.Muzzle ? G.Muzzle.position : hero.Center, eye = hero.Center+Vector3.up*.4f; if (Physics.Linecast(eye, from, L.Sight, QueryTriggerInteraction.Ignore)) from = eye; Vector3 dir = (aimPoint-from).normalized; if (Vector3.Dot(dir, Cam.Forward) < .3f) dir = Cam.Forward; Color c = d.Mode == FireMode.Projectile || d.Mode == FireMode.Charge ? Fx.Teal : hero.Form == Form.Ascended ? Fx.White : Fx.Amber; float dmg = d.Damage*hero.Power;
+            var d = G.D; cool = 60f/d.Rpm*(hero.Form == Form.Overdrive ? .72f : 1); G.Ammo--; Draw(); idle = 0; Vector3 from = G.Muzzle ? G.Muzzle.position : hero.Center, eye = hero.Center+Vector3.up*.4f; if (Physics.Linecast(eye, from, L.Sight, QueryTriggerInteraction.Ignore)) from = eye; var close = Close(); if (close != null) { aimTarget = close; aimPoint = close.Center; from = hero.Center-Kit.Flat(close.Center-hero.Center).normalized*.5f+Vector3.up*.1f; } Vector3 dir = (aimPoint-from).normalized; if (close == null && Vector3.Dot(dir, Cam.Forward) < .3f) dir = Cam.Forward; Color c = d.Mode == FireMode.Projectile || d.Mode == FireMode.Charge ? Fx.Teal : hero.Form == Form.Ascended ? Fx.White : Fx.Amber; float dmg = d.Damage*hero.Power;
             Fx.Muzzle(G.Muzzle, c, .35f+d.Kick*.16f); Sfx.Play(d.Sound, from, .85f, 1, 9, .01f); if (d.Mode == FireMode.Projectile) { var b = Bolt.Shoot(from, Spreaded(dir, Spread)*d.Speed, dmg, true, Fx.White, Fx.Teal, .55f); b.Blast = d.Blast; b.Style = Boom.Plasma; b.OnHit = Hit; b.Radius = .2f; if (aimTarget != null) { b.Aim = aimTarget; b.Turn = 50; } }
             else for (int i = 0; i < d.Pellets; i++)
             {
@@ -69,6 +69,11 @@ namespace Nexus
             }
             float k = d.Kick*(Game.Profile.Has("steady") ? .65f : 1)*(hero.Aiming ? .7f : 1); hero.Rig.Recoil(k*1.1f); Cam.Punch(k*.55f); Cam.Yaw += Kit.R(-.25f, .25f)*k; Cam.Quake(from, .03f+k*.045f, 10); bloom = Mathf.Min(bloom+d.Spread*.35f+.05f, 5); G.KickV -= 16; G.Heat = Mathf.Min(1, G.Heat+.05f+d.Kick*.05f); Controls.Rumble(.1f+k*.15f, .2f+k*.2f, .07f);
             if (G.Eject && d.Mode != FireMode.Charge && d.Mode != FireMode.Projectile && Kit.Chance(d.Rpm > 500 ? .5f : 1)) { Fx.Emit(Puff.Chip, G.Eject.position, G.Eject.right+Vector3.up*.6f, .15f, 1, 3.2f, .022f, 1.4f, Color.white); Sfx.Play("casing", hero.transform.position, .22f, 1, 3, .12f); }
+        }
+        /// <summary>An enemy touching the player. The muzzle is already past it then, so the shot has to start at the body.</summary>
+        ITarget Close()
+        {
+            ITarget best = null; float near = 1.7f; Vector3 f = Kit.Flat(Cam.Forward).normalized; foreach (var t in Combat.Targets) { if (t.Side != 1 || !t.Alive) continue; Vector3 d = t.Center-hero.Center; float m = d.magnitude; if (m < near && Vector3.Dot(Kit.Flat(d), f) > -.2f) { near = m; best = t; } } return best;
         }
         static Vector3 Spreaded(Vector3 d, float deg) { if (deg <= 0) return d; var r = UnityEngine.Random.insideUnitCircle*Mathf.Tan(deg*Mathf.Deg2Rad); var q = Quaternion.LookRotation(d); return (d+q*new Vector3(r.x, r.y, 0)).normalized; }
         static bool Weak(Vector3 from, Vector3 dir, float range) => Physics.Raycast(from, dir, out var h, range, L.Shot, QueryTriggerInteraction.Ignore) && h.collider.name.StartsWith("weak");

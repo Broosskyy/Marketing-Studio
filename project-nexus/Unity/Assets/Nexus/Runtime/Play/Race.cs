@@ -10,6 +10,8 @@ namespace Nexus
         sealed class Rival { public Car C; public float Total, Last, Skill, Stuck; public string Name; }
         public static void Create(Transform root) { I = new GameObject("Race").AddComponent<Race>(); I.transform.SetParent(root, false); I.path = World.Path("race_loop"); Vector3 p = World.On("race_start"); Mark.Add("race", "Meridian Loop", "flag", p, new Color(1, .55f, .35f)); var post = Kit.Spawn("city/holo_terminal", I.transform); post.transform.SetPositionAndRotation(p+new Vector3(-9.5f, 0, 3), Quaternion.Euler(0, 90, 0)); Use.Add(post.transform.position+Vector3.up, 3.2f, "Start time trial: Meridian Loop", I.Begin, () => !I.Active); }
         float Part() { int prev = (Clock.Next+Gates-1)%Gates; float d = World.Nearest(path, car.transform.position)-at[prev]; return Mathf.Clamp(Mathf.Repeat(d+path.Length*.5f, path.Length)-path.Length*.5f, -20, path.Length/Gates+20); }
+        /// <summary>True once the car is well past a gate it did not drive through.</summary>
+        public bool Missed => Active && count <= 0 && Clock.Next > 0 && Part() > path.Length/Gates+16; public float GateAt => at[Clock.Next]; float missNote;
         public void Begin()
         {
             if (Active || path == null) return; if (Vehicle.Now) Vehicle.Now.Exit(); Active = true; Clock = new RaceClock(Gates, 1); float s = World.Nearest(path, World.At("race_start")); at.Clear(); for (int i = 0; i < Gates; i++) at.Add(Mathf.Repeat(s+12+path.Length*i/Gates, path.Length)); for (int i = 0; i < Gates; i++) { var g = Kit.Spawn("city/pk_ring", transform).transform; Vector3 p = World.Along(path, at[i], out var d); g.SetPositionAndRotation(p+Vector3.up*2.6f, Quaternion.LookRotation(d)); g.localScale = new Vector3(1.8f, 1.15f, 1.6f); g.gameObject.SetActive(false); gates.Add(g); } Vector3 a = World.Along(path, s, out var dir); float yaw = Mathf.Atan2(dir.x, dir.z)*Mathf.Rad2Deg; Vector3 side = Vector3.Cross(Vector3.up, dir);
@@ -21,6 +23,7 @@ namespace Nexus
         {
             if (!Active) return; float dt = Time.deltaTime; if (dt <= 0) return; if (count > 0) { count -= dt; int c = Mathf.CeilToInt(count); if (c < said) { said = c; if (c > 0) { Hud.Big(c.ToString()); Sfx.Ui("race_tick"); } } if (count <= 0) { Hud.Big("GO"); Sfx.Ui("race_go"); Clock.Start(); car.Frozen = false; foreach (var r in rivals) r.C.Frozen = false; } return; }
             Clock.Tick(dt); for (int i = 0; i < Gates; i++) { bool on = i == Clock.Next || i == (Clock.Next+1)%Gates; if (gates[i].gameObject.activeSelf != on) gates[i].gameObject.SetActive(on); } Vector3 local = Quaternion.Inverse(gates[Clock.Next].rotation)*(car.transform.position-gates[Clock.Next].position); if (Mathf.Abs(local.x) < 10 && Mathf.Abs(local.z) < 3.5f && Mathf.Abs(local.y) < 7) { var g = gates[Clock.Next]; Fx.Ring(g.position, g.forward, 3, 9, .5f, Fx.White, Fx.Amber); Sfx.Ui("checkpoint"); car.Boost = Mathf.Min(1, car.Boost+.08f); Clock.Cross(Clock.Next); if (Clock.Done) { Finish(); return; } }
+            missNote -= dt; if (Missed && missNote <= 0) { missNote = 4; Hud.Note($"Gate {Clock.Next} missed. Turn back"); Sfx.Ui("ui_error"); }
             foreach (var r in rivals) Drive(r, dt); if (!car.Driven) Stop("Race left"); else if (Clock.Time > 300) Stop("Out of time");
         }
         void Drive(Rival r, float dt)

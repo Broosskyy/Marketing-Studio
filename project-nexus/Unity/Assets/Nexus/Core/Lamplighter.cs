@@ -48,7 +48,7 @@ namespace Nexus
         }
         void Place()
         {
-            var far = Distances(1, H-2); Keeper = new Walker { X = 1, Y = H-2 }; int n = Math.Min(4, 1+Level*2-(Level > 1 ? 1 : 0)); var cells = new List<(int d, int x, int y)>(); for (int x = 0; x < W; x++) for (int y = 0; y < H; y++) if (far[x, y] > 14) cells.Add((far[x, y], x, y)); cells.Sort((a, b) => b.d.CompareTo(a.d));
+            var far = Distances(1, H-2); Keeper = new Walker { X = 1, Y = H-2 }; int n = Math.Min(4, 1+Level); var cells = new List<(int d, int x, int y)>(); for (int x = 0; x < W; x++) for (int y = 0; y < H; y++) if (far[x, y] > 14) cells.Add((far[x, y], x, y)); cells.Sort((a, b) => b.d.CompareTo(a.d));
             Shades = new Walker[n]; for (int i = 0; i < n; i++) { var c = cells[Math.Min(cells.Count-1, i*cells.Count/(n+1))]; Shades[i] = new Walker { X = c.x, Y = c.y, Kind = i, Wait = 1+i*1.5f }; } grace = 1.2f; Flare = 0; wantX = wantY = 0;
         }
         public void Steer(float x, float y) { if (Math.Abs(x) < .4f && Math.Abs(y) < .4f) return; if (Math.Abs(x) > Math.Abs(y)) { wantX = Math.Sign(x); wantY = 0; } else { wantX = 0; wantY = Math.Sign(y); } }
@@ -58,7 +58,7 @@ namespace Nexus
             if (Over) return; dt = Math.Min(dt, .1f); if (grace > 0) { grace -= dt; return; } clock += dt; Flare = Math.Max(0, Flare-dt); Move(ref Keeper, dt*(5.6f+.2f*Level), true);
             for (int i = 0; i < Shades.Length; i++)
             {
-                ref var s = ref Shades[i]; if (s.Wait > 0) { s.Wait -= dt; continue; } Move(ref s, dt*(Flare > 0 ? 2.6f : 3.0f+.4f*Level), false);
+                ref var s = ref Shades[i]; if (s.Wait > 0) { s.Wait -= dt; continue; } Move(ref s, dt*(Flare > 0 ? 2.6f : 2.9f+.3f*Level), false);
                 float dx = s.Px-Keeper.Px, dy = s.Py-Keeper.Py; if (dx*dx+dy*dy > .45f) continue;
                 if (Flare > 0) { Score += 200; Sound = "arc_hit"; s = new Walker { X = W/2-(W/2+1)%2, Y = 1, Kind = s.Kind, Wait = 4 }; while (!Free(s.X, s.Y)) { s.X--; if (s.X < 1) { s.X = W-2; s.Y++; } } }
                 else { Lives--; Sound = "arc_lose"; if (Lives <= 0) { Over = true; Won = false; } else Place(); return; }
@@ -82,7 +82,7 @@ namespace Nexus
         {
             if (Map[x, y] == Tile.Lamp) { Map[x, y] = Tile.Lit; Lamps--; Score += 10; Sound = "arc_eat"; }
             else if (Map[x, y] == Tile.Flare) { Map[x, y] = Tile.Path; Flare = 6; Score += 50; Sound = "arc_blip"; }
-            if (Lamps > 0) return; if (Level >= WinLevel) { Over = Won = true; Score += 1000; Sound = "arc_win"; } else { Level++; Score += 500; Sound = "arc_level"; Build(); }
+            if (Lamps > 0) return; if (Level >= WinLevel) { Over = Won = true; Score += 1000; Sound = "arc_win"; } else { Level++; Lives++; Score += 500; Sound = "arc_level"; Build(); }
         }
         void Think(ref Walker s)
         {
