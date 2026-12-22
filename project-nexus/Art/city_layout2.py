@@ -1,0 +1,81 @@
+"""V2 part of the layout: districts, places, anchors, paths. Called by city_layout.build()."""
+import math
+
+import numpy as np
+
+import city_plan2 as P
+from city_plan2 import C, G, Point
+
+
+def local(place, lx, ly):
+    """Local place coordinates to the plan."""
+    x, y, yaw = P.PLACE[place][:3]
+    q = math.radians(yaw)
+    return x+lx*math.cos(q)+ly*math.sin(q), y-lx*math.sin(q)+ly*math.cos(q)
+
+
+def base(place):
+    """Floor level of a place: the pavement in front of it."""
+    x, y, yaw, w, d, z = P.PLACE[place]
+    fx, fy = local(place, 0, d/2+1)
+    return P.Z(fx, fy)+G if z is None else z+G
+
+
+UNDER = (-3000.0, 0.0)          # the Undercroft is a space of its own, far from the city
+
+
+def extend(I, A, W, L, Zn, inst, anc, light, dens, smooth):
+    import city_ground2 as GR
+    from city_places import ANCH, PLACES
+    # ground and bridges
+    for isle in P.ISLE:
+        for n, x, y in GR.chunk_list(isle):
+            inst(n, x, y, 0)
+    for k, b in P.BR2.items():
+        for i in range(b['spans']):
+            c = b['p0']+b['d']*(20*i+10)
+            inst('bridge_side', c[0], c[1], 0, b['yaw'])
+    # places
+    for n, (x, y, yaw, w, d, z) in P.PLACE.items():
+        if n not in PLACES:
+            continue
+        zb = base(n)
+        inst(n, x, y, zb, yaw)
+        for a, (lx, ly, lz, ay) in ANCH.get(n, {}).items():
+            ax, ay_ = local(n, lx, ly)
+            anc(a, ax, ay_, None, yaw+ay, zb+lz+1.7)
+    inst('undercroft', *UNDER, 0)
+    for a, (lx, ly, lz, ay) in ANCH['undercroft'].items():
+        anc(a, UNDER[0]+lx, UNDER[1]+ly, None, ay, lz+1.7)
+    A[[a['name'] for a in A].index('undercroft_origin')].update(p=[UNDER[0], 0, UNDER[1]], _free=1)
+    # free standing anchors
+    up = lambda x, y: P.Z(x, y)+G+3
+    pt = lambda n, x, y, yaw=0: anc(n, x, y, None, yaw, up(x, y))
+    pt('customs_gate', -150, -312.4, 180)
+    pt('customs_yard', -150, -338, 180)
+    pt('customs_exit', -208, -357, 270)
+    pt('customs_worker_2', -186, -380, 45)
+    pt('customs_worker_3', -110, -382, 315)
+    for k, (x, y, a) in enumerate(((-158, -318, 0), (-142, -318, 0), (-184, -326, 20), (-116, -326, 340), (-172, -342, 0), (-128, -344, 0), (-150, -352, 0), (-190, -362, 60), (-110, -362, 300), (-164, -358, 0))):
+        pt(f'customs_post_{k+1}', x, y, a)
+    pt('rook_post', 13, -292, 300)
+    pt('harbour_center', 123, -349, 0)
+    pt('oldtown_center', -379, 112, 90)
+    pt('works_center', 409, -285, 0)
+    pt('tech_center', 405, 90, 180)
+    pt('station_center', -345, -243, 0)
+    pt('blocks_center', -310, 93, 0)
+    for k, (x, y, a) in enumerate(((-322, 74, 60), (-298, 76, 300), (-322, 112, 120), (-298, 108, 240), (-310, 114, 180))):
+        pt(f'blocks_civ_{k+1}', x, y, a)
+    pt('blocks_safe', -289.5, 86, 270)
+    # chase: closed drivable route; the start is beside the Parcel Garage
+    pts = [(x, y, (P.Z(x, y) if P.isle_of(x, y) else 0)+.03) for x, y in P.CHASE]
+    W.append(('chase', 'road', True, 8, pts))
+    k = min(range(len(pts)), key=lambda i: (pts[i][0]-150)**2+(pts[i][1]+52)**2)
+    a, b = pts[k], pts[(k+1) % len(pts)]
+    anc('chase_start', a[0], a[1], None, math.degrees(math.atan2(b[0]-a[0], b[1]-a[1])), 3)
+    zone = lambda n, c, s: Zn.append(dict(name=n, c=[c[0], c[2], c[1]], size=[s[0], s[2], s[1]]))
+    for n, g in P.ISLE.items():
+        x0, y0, x1, y1 = g.bounds
+        zone(n, ((x0+x1)/2, (y0+y1)/2, 45), (x1-x0+20, y1-y0+20, 130))
+    zone('undercroft', (UNDER[0], UNDER[1], 10), (90, 130, 40))
