@@ -53,7 +53,7 @@ Richtungen in der Controllerspalte meinen das Steuerkreuz. Alle Tasten lassen si
 | Windows, Android, Browser | Buildskripte vorhanden, noch nie gebaut |
 | Mehrspieler | nicht umgesetzt |
 
-Im Bosstest ist die Testfigur unverwundbar. Der Test zeigt, dass der Kampf zu Ende gespielt werden kann, aber nicht, ob er fair ist.
+Den Boss besiegt der Bot in der Simulation auch ohne Unverwundbarkeit: drei von drei Läufen, ohne Niederlage, in 95 bis 149 Sekunden. Der Arenatest läuft mit unverwundbarer Figur. Wie schwer sich beides für Menschen anfühlt, ist offen.
 
 ## Aufbau
 
