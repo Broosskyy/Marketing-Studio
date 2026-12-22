@@ -75,6 +75,7 @@ namespace Nexus
             Blur = B("blur", true);
             Numbers = B("numbers", true);
             Contrast = B("contrast", false);
+            Access.Load();
             Dynamic = 1;
             shownResolution = 0;   // the window starts as the player left it, only a chosen size changes it
             Apply();
@@ -104,6 +105,7 @@ namespace Nexus
             foreach (var n in numbers) PlayerPrefs.SetFloat("nexus."+n.Key, n.Value);
             var flags = new Dictionary<string, bool> { { "invert", InvertY }, { "vibration", Vibration }, { "subtitles", Subtitles }, { "blur", Blur }, { "numbers", Numbers }, { "contrast", Contrast }, { "auto", Auto }, { "panel", PerfPanel }, { "gpudriven", GpuDriven } };
             foreach (var f in flags) PlayerPrefs.SetInt("nexus."+f.Key, f.Value ? 1 : 0);
+            Access.Save();
             PlayerPrefs.Save();
             Apply();
         }
@@ -163,6 +165,7 @@ namespace Nexus
             AudioListener.volume = Volume;
             Sfx.Music = Music;
             Sfx.Effects = Effects;
+            Access.Apply();
             Fx.Density = p.Particles;
             Pipeline(p);
             Resize();

@@ -227,6 +227,98 @@
 {
 "en": "Controls",
 "de": "Steuerung"
+},
+{
+"en": "Journal",
+"de": "Tagebuch"
+},
+{
+"en": "Act one: Return to Sender",
+"de": "Akt eins: Zurück an Absender"
+},
+{
+"en": "Side stories",
+"de": "Nebengeschichten"
+},
+{
+"en": "Not reached yet",
+"de": "Noch nicht erreicht"
+},
+{
+"en": "Finish the chapter before it to open this one.",
+"de": "Schließe das Kapitel davor ab, dann öffnet sich dieses."
+},
+{
+"en": "Bonus goals",
+"de": "Bonusziele"
+},
+{
+"en": "Best time {0}:{1}",
+"de": "Bestzeit {0}:{1}"
+},
+{
+"en": "Play again",
+"de": "Noch einmal spielen"
+},
+{
+"en": "Start",
+"de": "Beginnen"
+},
+{
+"en": "Your choices",
+"de": "Deine Entscheidungen"
+},
+{
+"en": "None yet",
+"de": "Noch keine"
+},
+{
+"en": "Access",
+"de": "Bedienhilfen"
+},
+{
+"en": "Language",
+"de": "Sprache"
+},
+{
+"en": "Size of texts and buttons",
+"de": "Größe von Text und Tasten"
+},
+{
+"en": "Signal colours",
+"de": "Signalfarben"
+},
+{
+"en": "Red-green",
+"de": "Rot-Grün"
+},
+{
+"en": "Blue-yellow",
+"de": "Blau-Gelb"
+},
+{
+"en": "Normal",
+"de": "Normal"
+},
+{
+"en": "Calmer flashes",
+"de": "Ruhigere Blitze"
+},
+{
+"en": "Aim help with controller and touch",
+"de": "Zielhilfe mit Controller und Touch"
+},
+{
+"en": "Aim: press once instead of holding",
+"de": "Zielen: einmal drücken statt halten"
+},
+{
+"en": "Block: press once instead of holding",
+"de": "Blocken: einmal drücken statt halten"
+},
+{
+"en": "Sprint: press once instead of holding",
+"de": "Sprint: einmal drücken statt halten"
 }
 ]
 }

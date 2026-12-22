@@ -10,7 +10,9 @@ namespace Nexus
     /// <summary>Small toolkit on top of uGUI: fonts, icons, rounded panels, buttons, sliders, lists. All screens are built with it.</summary>
     public static class Ui
     {
-        public static readonly Color Ink = new Color(.045f, .065f, .09f, .82f), Deep = new Color(.03f, .045f, .065f, .96f), Cream = new Color(.955f, .92f, .86f), Muted = new Color(.70f, .69f, .65f), Amber = new Color(1, .69f, .29f), Teal = new Color(.36f, .94f, .82f), Coral = new Color(1, .42f, .28f), Line = new Color(1, .92f, .78f, .16f), Clear = new Color(0, 0, 0, 0);
+        public static readonly Color Ink = new Color(.045f, .065f, .09f, .82f), Deep = new Color(.03f, .045f, .065f, .96f), Cream = new Color(.955f, .92f, .86f), Muted = new Color(.70f, .69f, .65f), Line = new Color(1, .92f, .78f, .16f), Clear = new Color(0, 0, 0, 0);
+        /// <summary>Signal colours, changed by the colour setting.</summary>
+        public static Color Amber = new Color(1, .69f, .29f), Teal = new Color(.36f, .94f, .82f), Coral = new Color(1, .42f, .28f);
         static Font head, headM, body, bodyB; static readonly Dictionary<string, Sprite> icons = new Dictionary<string, Sprite>(), items = new Dictionary<string, Sprite>(); static Sprite round, ring, soft, disc, arc; [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { icons.Clear(); items.Clear(); round = ring = soft = disc = arc = null; head = null; }
         static Font F(string n) { var f = Resources.Load<Font>("UI/"+n); return f ? f : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); }
         static void Load()
@@ -30,7 +32,7 @@ namespace Nexus
 
         public static Canvas Canvas(Transform root, string name, int order)
         {
-            var go = new GameObject(name); go.transform.SetParent(root, false); var c = go.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = order; var s = go.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = .6f; go.AddComponent<GraphicRaycaster>(); return c;
+            var go = new GameObject(name); go.transform.SetParent(root, false); var c = go.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = order; var s = go.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; Access.Fit(s); s.matchWidthOrHeight = .6f; go.AddComponent<GraphicRaycaster>(); return c;
         }
         public static void Events(Transform root) { if (EventSystem.current) return; var e = new GameObject("EventSystem"); e.transform.SetParent(root, false); e.AddComponent<EventSystem>(); var m = e.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>(); m.AssignDefaultActions(); }
 

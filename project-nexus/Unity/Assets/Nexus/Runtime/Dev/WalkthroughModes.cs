@@ -1,10 +1,54 @@
 using System.Collections;
+using System.Linq;
 using UnityEngine;
 
 namespace Nexus
 {
     public sealed partial class Walkthrough
     {
+        /// <summary>Journal, language and accessibility settings.</summary>
+        IEnumerator Comfort()
+        {
+            Hud.Open("journal", null);
+            yield return null;
+            Check("journal opens", Hud.Screen == "journal");
+            yield return Shot("menu_journal");
+            Hud.Close();
+            yield return Wait(.3f);
+            string was = Loc.Language;
+            Loc.Use("de");
+            Hud.Open("settings", null);
+            yield return null;
+            Check("settings appear in German", GameObject.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsSortMode.None).Any(t => t.text == "Bedienhilfen"));
+            Hud.Close();
+            Loc.Use(was);
+            yield return Wait(.3f);
+
+            Access.ToggleAim = true;
+            Controls.Press("aim");
+            yield return null;
+            yield return null;
+            yield return null;
+            Check("aiming stays on after one press", Controls.Held("aim"));
+            Controls.Press("aim");
+            yield return null;
+            yield return null;
+            yield return null;
+            Check("a second press ends it", !Controls.Held("aim"));
+            Access.ToggleAim = false;
+
+            Color teal = Ui.Teal;
+            Access.Colours = 1;
+            Settings.UiScale = 1.3f;
+            Settings.Apply();
+            var scaler = FindObjectsByType<UnityEngine.UI.CanvasScaler>(FindObjectsSortMode.None)[0];
+            Check("colours and text size change", Ui.Teal != teal && scaler.referenceResolution.x < 1500);
+            Access.Colours = 0;
+            Settings.UiScale = 1;
+            Settings.Apply();
+            Check("and change back", Ui.Teal == teal && Mathf.Abs(scaler.referenceResolution.x-1920) < 1);
+        }
+
         /// <summary>Main menu, collection, training ring and creative island. The story profile must stay untouched.</summary>
         IEnumerator Modes()
         {
@@ -73,6 +117,7 @@ namespace Nexus
             Check("creative mode leaves the story profile alone", Game.Profile.Count("alloy") == alloy && Game.Profile.Credits == credits);
             VoxelZone.I.Leave();
             yield return Wait(2);
+            yield return Comfort();
             Check("menus and modes ran without an error", errors == bugs);
         }
     }
