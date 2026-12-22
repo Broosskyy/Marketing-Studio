@@ -68,6 +68,7 @@ def extend(I, A, W, L, Zn, inst, anc, light, dens, smooth):
     for k, (x, y, a) in enumerate(((-322, 74, 60), (-298, 76, 300), (-322, 112, 120), (-298, 108, 240), (-310, 114, 180))):
         pt(f'blocks_civ_{k+1}', x, y, a)
     pt('blocks_safe', -289.5, 86, 270)
+    W.append(('tram_2', 'tram', True, 3, [(p[0], p[1], P.RAIL_Z) for p in P.rail_loop()]))
     # chase: closed drivable route; the start is beside the Parcel Garage
     pts = [(x, y, (P.Z(x, y) if P.isle_of(x, y) else 0)+.03) for x, y in P.CHASE]
     W.append(('chase', 'road', True, 8, pts))
@@ -79,3 +80,29 @@ def extend(I, A, W, L, Zn, inst, anc, light, dens, smooth):
         x0, y0, x1, y1 = g.bounds
         zone(n, ((x0+x1)/2, (y0+y1)/2, 45), (x1-x0+20, y1-y0+20, 130))
     zone('undercroft', (UNDER[0], UNDER[1], 10), (90, 130, 40))
+    fill(I, A, light)
+
+
+LAMPS = dict(street_lamp=(4.4, 13, 3), street_lamp_tall=(8.4, 18, 5), lamp_lane=(3.1, 10, 3), lamp_blade=(5.6, 13, 3))
+
+
+def fill(I, A, light):
+    """Houses, trees and props of all districts, plus the second rail line."""
+    import city_fill as F
+    import city_props2 as R
+    spots = [(a['p'][0], a['p'][2]) for a in A]
+    out, report = F.fill(spots)
+    for isle in out.values():
+        for m, x, y, z, yaw, s, v in isle.out:
+            d = dict(m='city/'+m, p=[round(float(x), 3), round(float(z), 3), round(float(y), 3)], yaw=round(float(yaw) % 360, 2), s=round(float(s), 3))
+            if v:
+                d['v'] = v
+            I.append(d)
+            if m in LAMPS:
+                h, r, i = LAMPS[m]
+                light(x, y, z+h, r=r, i=i)
+    pieces = {n: np.round(R.rail_point((a+b)/2)[0]) for n, a, b in R.rail_chunks()}
+    pieces.update({n: np.round(np.mean([p[:2] for p in q], axis=0)) for n, q in P.rail_bulbs().items()})
+    for n, c in pieces.items():
+        I.append(dict(m='city/'+n, p=[float(c[0]), 0.0, float(c[1])], yaw=0.0, s=1.0))
+    print('districts (houses, instances, built area, share):', report)

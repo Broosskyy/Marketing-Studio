@@ -321,7 +321,7 @@ RAIL_Z = 11.0
 RAIL2_LINE = LineString(RAIL2)
 
 
-def rail_loop():
+def rail_loop(parts=False):
     """Both directions of the second line as one closed curve with turning loops at the ends."""
     a = list(RAIL2_LINE.parallel_offset(3.4, 'left', join_style=1).coords)
     b = list(RAIL2_LINE.parallel_offset(3.4, 'right', join_style=1).coords)
@@ -340,7 +340,14 @@ def rail_loop():
         o = o if o@(m-inside) > 0 else -o
         c = m+o*18
         return [tuple(c+r*(-math.cos(t)*s+math.sin(t)*o)) for t in np.linspace(-.55, math.pi+.55, 14)]
+    if parts:
+        return dict(rail2_end_a=spline([b[0]]+bulb(b[0], a[0])+[a[0]], False, 3), rail2_end_b=spline([a[-1]]+bulb(a[-1], b[-1])+[b[-1]], False, 3))
     return spline(a+bulb(a[-1], b[-1])+b[::-1]+bulb(b[0], a[0]), True, 4)
+
+
+def rail_bulbs():
+    """Single track turning loops at both ends."""
+    return rail_loop(True)
 
 
 # ---------------------------------------------------------------- chase: closed road route through core, harbour, Works and tech quarter

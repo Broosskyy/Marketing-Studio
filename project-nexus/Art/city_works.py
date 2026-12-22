@@ -295,6 +295,28 @@ def tc_drum(m):
         m.c.prism(ngon(3.6, 8), 25, 30, 'c')
 
 
+@big('tech', 18, 18)
+def tc_spire(m):
+    """Tower of turned storeys with planted corners, 66 m."""
+    footing(m, rrect(18, 18, 3, 3), 'concrete')
+    z, k = 0, 6 if m.lod == 0 else 3 if m.lod == 1 else 1
+    tiers = [(17.5, 7.6), (16.6, 11.4), (15.4, 11.4), (14, 11.4), (12.2, 11.4), (9.6, 7.6)]
+    for i, (w, h) in enumerate(tiers):
+        P = [(x*math.cos(i*.21)-y*math.sin(i*.21), x*math.sin(i*.21)+y*math.cos(i*.21)) for x, y in rrect(w, w, 3.4, max(k-2, 1))]
+        shell(m, P, z, z+h, 3.8, 'ceramic_white' if i % 2 == 0 else 'ceramic_teal', 'brass', 2.9, feature=1 if i in (1, 4) else None)
+        z += h
+        m.band(P, [(0, z-.1), (.6, z+.05), (.6, z+.4), (.1, z+.45)], 'ceramic_white')
+        m.poly([(*p, z+.42) for p in offset(P, .1)], 'paving')
+        if m.lod < 2:
+            for j in range(4):
+                a = i*.21+PI/4+j*PI/2
+                q = w*.55
+                shrub(m, q*math.cos(a), q*math.sin(a), z+.4, 1.3, 'leaf', 5)
+        if m.c:
+            m.c.prism(P, z-h if i else -4, z+.42, 'c')
+    m.lathe([(2.6, z+.4), (2.0, z+3), (.5, z+4), (.12, z+13), (0, z+13)], 12, 'patina')
+
+
 @big('tech', 26, 16)
 def tc_wave(m):
     """Low research wing under a wave roof."""
