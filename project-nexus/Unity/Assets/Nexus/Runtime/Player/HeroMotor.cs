@@ -12,6 +12,7 @@ namespace Nexus
         void Motor(float dt)
         {
             Vector3 wish = Wish(out float mag); if (Busy && !Flying || landLock > 0) { wish = Vector3.zero; mag = 0; } landLock -= dt; buffer -= dt; dashReady -= dt; Aiming = Guns.CanAim && Controls.Held("aim") && !Busy && slide <= 0 && climb <= 0; if (Controls.Down("jump")) buffer = .13f; if (mag > .1f || Controls.Held("fire")) emoting = false;
+            Unstick(dt);
             Platform(); Fit(); if (climb > 0) { Climb(dt); return; } if (Hooked) { Swing(dt, wish); return; } if (Hook(dt)) return; if (dash > 0) { Dash(dt); return; }
             if (Controls.Down("dash") && Dashable()) { StartDash(wish, mag); return; }
             if (Armored && !Busy && (Controls.Down("fly") || (!Grounded && airTime > .15f && Controls.Down("jump") && jumps <= 0 && !Flying))) { if (Flying) { Flying = false; } else TakeOff(); buffer = 0; }
@@ -51,9 +52,9 @@ namespace Nexus
         bool Ledge(Vector3 wish)
         {
             Vector3 p = transform.position, d = wish.normalized; if (!Physics.Raycast(p+Vector3.up*.9f, d, out var w, .75f, L.Sight, QueryTriggerInteraction.Ignore) && !Physics.Raycast(p+Vector3.up*.25f, d, out w, .75f, L.Sight, QueryTriggerInteraction.Ignore) || Mathf.Abs(w.normal.y) > .3f) return false; Vector3 over = w.point-w.normal*.38f; if (!Physics.Raycast(new Vector3(over.x, p.y+2.5f, over.z), Vector3.down, out var t, 2.3f, L.Sight, QueryTriggerInteraction.Ignore) || t.normal.y < .7f) return false; if (Physics.CheckCapsule(t.point+Vector3.up*.5f, t.point+Vector3.up*1.5f, .28f, L.Sight, QueryTriggerInteraction.Ignore)) return false;
-            climb = .001f; climbFrom = p; climbTo = t.point; face = Mathf.Atan2(-w.normal.x, -w.normal.z)*Mathf.Rad2Deg; Velocity = Vector3.zero; bool low = t.point.y-p.y < 1.25f; climbLen = low ? .30f : .44f; climbOut = low ? 5 : 3; Rig.Play(low ? "mantle" : "ledge_up", .06f); Climbs++; Sfx.Play("cloth", Center); return true;
+            climb = .001f; climbFrom = p; climbTo = t.point; Hold(t); face = Mathf.Atan2(-w.normal.x, -w.normal.z)*Mathf.Rad2Deg; Velocity = Vector3.zero; bool low = t.point.y-p.y < 1.25f; climbLen = low ? .30f : .44f; climbOut = low ? 5 : 3; Rig.Play(low ? "mantle" : "ledge_up", .06f); Climbs++; Sfx.Play("cloth", Center); return true;
         }
-        void Climb(float dt) { climb += dt/climbLen; float k = Mathf.Min(1, climb); Vector3 p = climbFrom; p.y = Mathf.Lerp(climbFrom.y, climbTo.y+.02f, Kit.Ease(k*1.35f)); p.x = Mathf.Lerp(climbFrom.x, climbTo.x, Kit.Ease((k-.45f)/.55f)); p.z = Mathf.Lerp(climbFrom.z, climbTo.z, Kit.Ease((k-.45f)/.55f)); cc.enabled = false; transform.position = p; cc.enabled = true; if (k >= 1) { climb = 0; Grounded = true; airTime = 0; Velocity = transform.forward*climbOut; fallSpeed = 0; } }
+        void Climb(float dt) { Carried(); climb += dt/climbLen; float k = Mathf.Min(1, climb); Vector3 p = climbFrom; p.y = Mathf.Lerp(climbFrom.y, climbTo.y+.02f, Kit.Ease(k*1.35f)); p.x = Mathf.Lerp(climbFrom.x, climbTo.x, Kit.Ease((k-.45f)/.55f)); p.z = Mathf.Lerp(climbFrom.z, climbTo.z, Kit.Ease((k-.45f)/.55f)); cc.enabled = false; transform.position = p; cc.enabled = true; if (k >= 1) { climb = 0; Grounded = true; airTime = 0; Velocity = transform.forward*climbOut; fallSpeed = 0; } }
 
         bool Dashable() { if (Busy || dashReady > 0) return false; if (!Grounded && !Flying && dashes <= 0) return false; if (Armored && Energy < 10) { Hud.Note("Energy low"); return false; } return true; }
         void StartDash(Vector3 wish, float mag)

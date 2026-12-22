@@ -100,12 +100,47 @@ namespace Nexus
             climbOut = Mathf.Clamp(Speed, 4, 9);
             climbFrom = p;
             climbTo = top.point;
+            Hold(top);
             face = Mathf.Atan2(-w.normal.x, -w.normal.z)*Mathf.Rad2Deg;
             buffer = 0;
             Climbs++;
             Rig.Play("mantle", .05f);
             Sfx.Play("cloth", Center);
             return true;
+        }
+
+        // ---- climbing onto things that move
+        Transform held;
+        Vector3 heldAt;
+        void Hold(RaycastHit h)
+        {
+            held = h.collider.transform;
+            heldAt = held.InverseTransformPoint(climbTo);
+        }
+        /// <summary>The ledge may be on a lift: move the whole climb along with it.</summary>
+        void Carried()
+        {
+            if (!held) return;
+            Vector3 d = held.TransformPoint(heldAt)-climbTo;
+            climbTo += d;
+            climbFrom += d;
+        }
+        float stuckT;
+        Vector3 stuckAt;
+        /// <summary>Falling without getting anywhere means the body is inside something. Set it on top.</summary>
+        void Unstick(float dt)
+        {
+            Vector3 p = transform.position;
+            bool stuck = !Grounded && !Flying && climb <= 0 && Velocity.y < -8 && Mathf.Abs(p.y-stuckAt.y) < .5f*dt;
+            stuckT = stuck ? stuckT+dt : 0;
+            stuckAt = p;
+            if (stuckT < .3f) return;
+            stuckT = 0;
+            Velocity = Vector3.zero;
+            if (!Kit.Ground(p, out var h, 2.4f, .5f)) return;
+            cc.enabled = false;
+            transform.position = h.point+Vector3.up*.05f;
+            cc.enabled = true;
         }
 
         /// <summary>A hard landing while running turns into a roll that keeps the speed and takes most of the damage out of the fall.</summary>
