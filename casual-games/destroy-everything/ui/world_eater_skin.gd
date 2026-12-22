@@ -369,6 +369,95 @@ static func install_font() -> void:
 		theme.set_font("font",type,lilita)
 	for type in ["Window","AcceptDialog","ConfirmationDialog"]:
 		theme.set_font("title_font",type,lilita)
+	install_controls(theme)
+
+static func _picture(source: String) -> Texture2D:
+	# Not through arcade_art.gd: that script loads this one, and a circle leaks both at exit.
+	var img := Image.new()
+	return ImageTexture.create_from_image(img) if img.load_svg_from_string(source)==OK else null
+
+static func _switch(on: bool, off_color: String, enabled: bool = true) -> Texture2D:
+	# On is told apart by colour, knob position and a tick, never by colour alone.
+	var knob := 56 if on else 22
+	var tick := '<path d="M48 22 l6 6 l11 -12" fill="none" stroke="#1a5bc2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' if on else ""
+	return _picture('<svg xmlns="http://www.w3.org/2000/svg" width="78" height="44" viewBox="0 0 78 44"><g opacity="%s"><rect x="2" y="2" width="74" height="40" rx="20" fill="%s" stroke="#0b1424" stroke-width="3"/><circle cx="%d" cy="22" r="15" fill="#f6fbff"/>%s</g></svg>' % ["1" if enabled else "0.45","#3d9bff" if on else off_color,knob,tick])
+
+# One look for every picker, switch, slider and plain button (they used to fall back to the
+# engine's black strips with tiny dots, which hid what can be tapped).
+static func install_controls(theme: Theme) -> void:
+	var field := _slab(Color("#24344f"),Color("#152037"),4,14)
+	field.set_border_width_all(2)
+	field.border_width_bottom = 5
+	field.border_color = Color("#4d6a94")
+	var field_hover: StyleBoxFlat = field.duplicate()
+	field_hover.bg_color = Color("#2d4163")
+	var field_off: StyleBoxFlat = field.duplicate()
+	field_off.bg_color = Color("#222c3f")
+	field_off.border_color = Color("#36445c")
+	for state in ["normal","pressed","hover_pressed"]:
+		theme.set_stylebox(state,"OptionButton",field)
+	theme.set_stylebox("hover","OptionButton",field_hover)
+	theme.set_stylebox("disabled","OptionButton",field_off)
+	theme.set_stylebox("focus","OptionButton",StyleBoxEmpty.new())
+	theme.set_color("font_color","OptionButton",Color("#fff9e8"))
+	theme.set_icon("arrow","OptionButton",_picture('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path d="M6 10 L14 19 L22 10" fill="none" stroke="#ffd36b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'))
+	theme.set_constant("arrow_margin","OptionButton",10)
+	var list := card(Color("#16233a"),Color("#7d9cc8"),16)
+	for side in [SIDE_TOP,SIDE_BOTTOM]:
+		list.set_content_margin(side,8.0)
+	theme.set_stylebox("panel","PopupMenu",list)
+	var row := StyleBoxFlat.new()
+	row.bg_color = Color("#3d9bff")
+	row.set_corner_radius_all(10)
+	theme.set_stylebox("hover","PopupMenu",row)
+	theme.set_constant("v_separation","PopupMenu",16)
+	theme.set_font_size("font_size","PopupMenu",22)
+	# Rows with a switch are full-width cards: the whole row is the touch target.
+	var toggle := StyleBoxFlat.new()
+	toggle.bg_color = Color("#1a2640")
+	toggle.set_corner_radius_all(14)
+	toggle.content_margin_left = 14
+	toggle.content_margin_right = 12
+	toggle.content_margin_top = 6
+	toggle.content_margin_bottom = 6
+	for state in ["normal","pressed","hover","hover_pressed","disabled"]:
+		theme.set_stylebox(state,"CheckButton",toggle)
+	theme.set_stylebox("focus","CheckButton",StyleBoxEmpty.new())
+	for state in ["font_color","font_pressed_color","font_hover_color","font_hover_pressed_color"]:
+		theme.set_color(state,"CheckButton",Color("#eef4fa"))
+	theme.set_icon("checked","CheckButton",_switch(true,""))
+	theme.set_icon("unchecked","CheckButton",_switch(false,"#46587a"))
+	theme.set_icon("checked_disabled","CheckButton",_switch(true,"",false))
+	theme.set_icon("unchecked_disabled","CheckButton",_switch(false,"#46587a",false))
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("#0d1627")
+	track.border_color = Color("#3b5073")
+	track.set_border_width_all(2)
+	track.set_corner_radius_all(9)
+	track.content_margin_top = 9
+	track.content_margin_bottom = 9
+	theme.set_stylebox("slider","HSlider",track)
+	var filled: StyleBoxFlat = track.duplicate()
+	filled.bg_color = Color("#3d9bff")
+	filled.border_color = Color("#8cc3ff")
+	theme.set_stylebox("grabber_area","HSlider",filled)
+	theme.set_stylebox("grabber_area_highlight","HSlider",filled)
+	var knob := _picture('<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="#f6fbff" stroke="#1a5bc2" stroke-width="4"/></svg>')
+	for state in ["grabber","grabber_highlight","grabber_disabled"]:
+		theme.set_icon(state,"HSlider",knob)
+	var groove := StyleBoxFlat.new()
+	groove.bg_color = Color("#0d1627")
+	groove.set_corner_radius_all(8)
+	groove.border_color = Color("#31425f")
+	groove.set_border_width_all(1)
+	theme.set_stylebox("background","ProgressBar",groove)
+	# Plain buttons without an own colour are neutral slabs.
+	var slate: Array = PALETTE["slate"]
+	var off: Array = PALETTE["disabled"]
+	theme.set_stylebox("normal","Button",_slab(slate[0],slate[1],6))
+	theme.set_stylebox("hover","Button",_slab(Color(slate[0]).lightened(0.1),slate[1],6))
+	theme.set_stylebox("pressed","Button",_slab(slate[0],slate[1],2))
+	theme.set_stylebox("disabled","Button",_slab(off[0],off[1],4))
 
 static func display(node: Control) -> void:
 	if display_font!=null:

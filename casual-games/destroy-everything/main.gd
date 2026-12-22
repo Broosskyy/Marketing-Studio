@@ -89,12 +89,12 @@ func _ready() -> void:
 	var settings := _button("MENU", _show_menu)
 	settings.size_flags_horizontal = Control.SIZE_SHRINK_END
 	settings.custom_minimum_size = Vector2(102, 42)
-	settings.add_theme_font_size_override("font_size", 14)
+	settings.add_theme_font_size_override("font_size", 17)
 	Art.action(settings, Color("#7192b5"))
 	var rush_button := _button("RUSH", _open_rush)
 	rush_button.custom_minimum_size = Vector2(82, 42)
 	rush_button.size_flags_horizontal = Control.SIZE_SHRINK_END
-	rush_button.add_theme_font_size_override("font_size", 14)
+	rush_button.add_theme_font_size_override("font_size", 17)
 	Art.action(rush_button, Color("#f0a755"))
 	title_row.add_child(rush_button)
 	title_row.add_child(settings)
@@ -180,6 +180,7 @@ func _ready() -> void:
 	mission_label.add_theme_color_override("font_color", Color("#c2d2e8"))
 	info.add_child(mission_label)
 	hint = _label("SMASH  •  EARN  •  UPGRADE", 14)
+	hint.add_theme_font_size_override("font_size",15) # one line next to the drone switch
 	hint.add_theme_color_override("font_color", Color("#ffdc99"))
 	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -190,7 +191,7 @@ func _ready() -> void:
 	drone_toggle = _button("DRONE ON", _toggle_drone_pause)
 	drone_toggle.custom_minimum_size = Vector2(106, 34)
 	drone_toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
-	drone_toggle.add_theme_font_size_override("font_size", 13)
+	drone_toggle.add_theme_font_size_override("font_size", 14)
 	Art.action(drone_toggle, Color("#65bdf4"))
 	hint_row.add_child(drone_toggle)
 	reward_summary = _label("", 18)
@@ -297,22 +298,22 @@ func _ready() -> void:
 	options_scroll.add_child(options)
 	settings_dialog.add_child(options_scroll)
 	var effects := CheckButton.new()
-	effects.custom_minimum_size.y = 54
-	effects.add_theme_font_size_override("font_size",20)
+	effects.custom_minimum_size.y = 68
+	effects.add_theme_font_size_override("font_size",22)
 	effects.text = "Particles and impact animations"
 	effects.button_pressed = data.effects
 	effects.toggled.connect(_toggle_effects)
 	options.add_child(effects)
 	var sound := CheckButton.new()
-	sound.custom_minimum_size.y = 54
-	sound.add_theme_font_size_override("font_size",20)
+	sound.custom_minimum_size.y = 68
+	sound.add_theme_font_size_override("font_size",22)
 	sound.text = "Sound effects"
 	sound.button_pressed = sound_enabled
 	sound.toggled.connect(_toggle_sound)
 	options.add_child(sound)
 	var music_toggle := CheckButton.new()
-	music_toggle.custom_minimum_size.y = 54
-	music_toggle.add_theme_font_size_override("font_size",20)
+	music_toggle.custom_minimum_size.y = 68
+	music_toggle.add_theme_font_size_override("font_size",22)
 	music_toggle.text = "Music"
 	music_toggle.button_pressed = data.music
 	music_toggle.toggled.connect(_toggle_music)
@@ -320,24 +321,25 @@ func _ready() -> void:
 	options.add_child(_volume_slider("Music volume","music_volume"))
 	options.add_child(_volume_slider("Sound volume","sound_volume"))
 	var vibration_toggle := CheckButton.new()
-	vibration_toggle.custom_minimum_size.y = 54
-	vibration_toggle.add_theme_font_size_override("font_size",20)
+	vibration_toggle.custom_minimum_size.y = 68
+	vibration_toggle.add_theme_font_size_override("font_size",22)
 	vibration_toggle.text = "Vibration"
 	vibration_toggle.button_pressed = data.vibration
 	vibration_toggle.toggled.connect(_toggle_vibration)
 	options.add_child(vibration_toggle)
-	options.add_child(_label("Interface size", 16))
+	options.add_child(_label("Interface size", 20))
 	var ui_size := OptionButton.new()
-	ui_size.custom_minimum_size.y = 54
+	ui_size.custom_minimum_size.y = 64
 	ui_size.add_theme_font_size_override("font_size",22)
 	for item in ["Auto","Normal","Large"]:
 		ui_size.add_item(item)
 	ui_size.select(int(data.get("ui_size",0)))
 	ui_size.item_selected.connect(_change_ui_size)
 	options.add_child(ui_size)
-	options.add_child(_label("Language / Sprache", 16))
+	options.add_child(_label("Language / Sprache", 20))
 	var language := OptionButton.new()
-	language.custom_minimum_size.y = 54
+	language_picker = language
+	language.custom_minimum_size.y = 64
 	language.add_theme_font_size_override("font_size",22)
 	language.add_item("English")
 	language.add_item("Deutsch")
@@ -347,6 +349,7 @@ func _ready() -> void:
 	var full := _button("FULLSCREEN / WINDOW",_toggle_fullscreen)
 	Art.action(full,Color("#65bdf4"))
 	options.add_child(full)
+	Art.action(full,MENU_NEUTRAL)
 	fx = RewardFX.new()
 	fx.sprite_art = GeneratedArt.load_set(GeneratedArt.EFFECTS, GeneratedArt.FX_NAMES)
 	fx.sprite_art.append_array(extra_fx_art)
@@ -586,7 +589,7 @@ func _build_menu() -> void:
 	collection_page_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for button in [collection_previous,collection_next]:
 		button.custom_minimum_size = Vector2(80,54)
-		Art.action(button,Color("#65bdf4"))
+		Art.action(button,MENU_NEUTRAL)
 	pages.add_child(collection_previous)
 	pages.add_child(collection_page_label)
 	pages.add_child(collection_next)
@@ -626,7 +629,7 @@ func _build_menu() -> void:
 	for button in [weekly_previous,weekly_next]:
 		button.custom_minimum_size = Vector2(70,48)
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		Art.action(button,Color("#65bdf4"))
+		Art.action(button,MENU_NEUTRAL)
 	weekly_nav.add_child(weekly_previous)
 	weekly_nav.add_child(weekly_page_label)
 	weekly_nav.add_child(weekly_next)
@@ -639,13 +642,17 @@ func _build_menu() -> void:
 	weekly_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	weekly_rows.add_theme_constant_override("separation", 6)
 	weekly_scroll.add_child(weekly_rows)
-	weekly_bonus_label = _label("All 6 missions: 10k coins • 40 scrap • 5 crystals • 1 chest • 250 XP • 150 pass XP",15)
+	weekly_bonus_label = _label("Bonus for all 6 missions",18)
 	weekly_content.add_child(weekly_bonus_label)
+	var weekly_bonus_chips := _chips({"coins":10000,"crystals":5,"scrap":40,"chests":1,"xp":250,"pass_xp":150})
+	weekly_bonus_chips.alignment = FlowContainer.ALIGNMENT_CENTER
+	weekly_content.add_child(weekly_bonus_chips)
 	weekly_bonus_button = _button("CLAIM ALL-MODE BONUS",_claim_weekly_bonus)
 	Art.action(weekly_bonus_button,Color("#6ed18d"))
 	weekly_content.add_child(weekly_bonus_button)
 	var back := _button("DAILY MISSIONS",_return_daily)
-	Art.action(back,Color("#79acd8"))
+	Art.action(back,MENU_NEUTRAL)
+	AtlasSkin.icon(back,"nav_missions",40)
 	weekly_content.add_child(back)
 
 
@@ -734,8 +741,10 @@ func _fit_nav_button(button: Button) -> void:
 	var font: Font = button.get_theme_font("font")
 	# icon (46) + icon gap + the button's own content margins
 	var available := button.size.x-46.0-float(button.get_theme_constant("h_separation"))-button.get_theme_stylebox("normal").get_minimum_size().x-6.0
-	var font_size := 22
-	while font_size>15 and font.get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>available:
+	# Two-line labels (locked Minigames) are measured by their longest line.
+	var lines := button.text.split("\n")
+	var font_size := 22 if lines.size()==1 else 18
+	while font_size>15 and Array(lines).any(func(line: String) -> bool: return font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>available):
 		font_size -= 1
 	if button.get_theme_font_size("font_size")!=font_size:
 		button.add_theme_font_size_override("font_size",font_size)
@@ -757,9 +766,9 @@ func _resize_menu() -> void:
 		button.custom_minimum_size.y = 58 if compact else 64
 		button.add_theme_font_size_override("font_size",18 if compact else 20)
 	for label in menu_mode_descriptions:
-		label.add_theme_font_size_override("font_size",12 if compact else 14)
+		label.add_theme_font_size_override("font_size",15 if compact else TEXT_MIN)
 	for label in menu_mode_stats:
-		label.add_theme_font_size_override("font_size",14 if compact else 16)
+		label.add_theme_font_size_override("font_size",15 if compact else TEXT_MIN)
 	menu_title.add_theme_font_size_override("font_size",28 if size.x<540 else 36)
 	menu_record.add_theme_font_size_override("font_size",16 if compact else 20)
 	for picture in menu_art:
@@ -1121,7 +1130,7 @@ func _apply_menu_unlocks() -> void:
 		minigames_button.visible = Unlocks.feature_unlocked(data,"hero")
 		minigames_button.disabled = not minigames_open
 		if not minigames_open:
-			minigames_button.text = tr("MINIGAMES • %d WINS") % int(Unlocks.FEATURES["minigames"][1])
+			minigames_button.text = (tr("MINIGAMES • %d WINS") % int(Unlocks.FEATURES["minigames"][1])).replace(" • ","\n")
 
 func _play_event() -> void:
 	var event := WeeklyEvent.current(_day())

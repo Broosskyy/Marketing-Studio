@@ -31,6 +31,11 @@ func _initialize():
 		for lang in ["en","de"]:
 			for ui_size in [1,2]:
 				cases.append([lang,ui_size])
+	# "-- case=0" … "-- case=3" checks one language/size only, so the four can run side by side
+	# (each with its own XDG_DATA_HOME).
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("case="):
+			cases = [cases[clampi(int(arg.trim_prefix("case=")),0,cases.size()-1)]]
 	game = load("res://main.tscn").instantiate()
 	root.add_child(game)
 
@@ -92,6 +97,7 @@ func _close_all():
 		w.hide()
 	if game.eater_view.visible:
 		game.eater_view.paused_run = false
+		game.eater_view.pause_card.hide()
 		game.eater_view.run.choosing = false
 		game.eater_view.run.revive_offer = false
 		game.eater_view.run.expedition_pending = false

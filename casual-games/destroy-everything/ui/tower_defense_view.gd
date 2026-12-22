@@ -159,7 +159,7 @@ func _ready() -> void:
 		var tower_button := _button("",TOWER_COLORS[type].darkened(0.35))
 		tower_button.custom_minimum_size = Vector2(0,58)
 		tower_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tower_button.add_theme_font_size_override("font_size",14)
+		tower_button.add_theme_font_size_override("font_size",17)
 		tower_button.clip_text = true
 		tower_button.icon = tower_icon(type,30)
 		tower_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -185,7 +185,7 @@ func _ready() -> void:
 	play_column.add_child(bottom_row)
 	strike_button = _button("",Color("#34506e"))
 	strike_button.custom_minimum_size = Vector2(132,58)
-	strike_button.add_theme_font_size_override("font_size",15)
+	strike_button.add_theme_font_size_override("font_size",17)
 	strike_button.pressed.connect(_toggle_strike)
 	bottom_row.add_child(strike_button)
 	wave_button = _button("",Color("#3fd174"))
@@ -233,7 +233,7 @@ func _build_start_panel() -> void:
 		var map_button := _button("",Color("#34506e"))
 		map_button.custom_minimum_size = Vector2(0,48)
 		map_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		map_button.add_theme_font_size_override("font_size",14)
+		map_button.add_theme_font_size_override("font_size",17)
 		map_button.toggle_mode = true
 		map_button.pressed.connect(_pick_map.bind(i))
 		cell.add_child(map_button)
@@ -243,7 +243,7 @@ func _build_start_panel() -> void:
 		cell.add_child(stars)
 		map_stars.append(stars)
 	endless_toggle = CheckButton.new()
-	endless_toggle.add_theme_font_size_override("font_size",16)
+	endless_toggle.add_theme_font_size_override("font_size",17)
 	column.add_child(endless_toggle)
 	start_button = _button("START",Color("#3fd174"))
 	start_button.custom_minimum_size.y = 64
@@ -284,6 +284,7 @@ func _build_result_panel() -> void:
 	column.add_child(menu_button)
 
 func _label(value: String, extent: int) -> Label:
+	extent = maxi(extent,17) # about 12 dp on a phone, see game_base.gd
 	var label := Label.new()
 	label.text = value
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -206,8 +206,8 @@ func _refresh_workshop() -> void:
 	for child in workshop_rows.get_children():
 		child.queue_free()
 	var german: bool = data.language=="de"
-	var wallet := _label(("%s Münzen" if german else "%s coins") % _short_number(int(data.coins)),26)
-	wallet.add_theme_color_override("font_color",Color("#ffd37c"))
+	var wallet := _chips({"show_zero":true,"coins":int(data.coins)},"",36,28,Color("#ffd37c"))
+	wallet.alignment = FlowContainer.ALIGNMENT_CENTER
 	workshop_rows.add_child(wallet)
 	var names: Array = EaterRules.WORKSHOP_NAMES_DE if german else EaterRules.WORKSHOP_NAMES
 	for i in range(4):
@@ -218,10 +218,13 @@ func _refresh_workshop() -> void:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation",10)
 		row.add_child(line)
+		var badge := _badge_picture(AtlasSkin.art(["gear_weapon","gear_thrusters","gear_reactor","gear_module"][i]),76)
+		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(badge)
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(info)
-		var title := _label(String(names[i]),19)
+		var title := _label(String(names[i]),20)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		info.add_child(title)
 		var bar := ProgressBar.new()
@@ -244,8 +247,11 @@ func _refresh_workshop() -> void:
 			var cost: int = EaterRules.workshop_cost(level)
 			buy = _button(_short_number(cost),_buy_workshop.bind(i))
 			buy.disabled = int(data.coins)<cost
-			Art.action(buy,Color("#3fd174"))
-		buy.custom_minimum_size = Vector2(130,60)
+			Art.action(buy,MENU_SPEND)
+			AtlasSkin.icon(buy,"loot_coins",34)
+		buy.custom_minimum_size = Vector2(140,72)
+		buy.size_flags_horizontal = Control.SIZE_SHRINK_END
+		buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(buy)
 
 

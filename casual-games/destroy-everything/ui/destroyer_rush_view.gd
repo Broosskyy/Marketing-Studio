@@ -205,6 +205,7 @@ func _picture() -> TextureRect:
 	return picture
 
 func _label(value: String, extent: int) -> Label:
+	extent = maxi(extent,17) # about 12 dp on a phone, see game_base.gd
 	var label := Label.new()
 	label.text = value # raw key: auto-translation follows later language switches
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

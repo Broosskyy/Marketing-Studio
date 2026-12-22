@@ -808,3 +808,24 @@ Beim automatischen Durchspielen gefunden:
 - **Geprüft:**
   - neue Prüfung: beim Start ist noch kein Sound gebaut, nach wenigen Bildern sind alle da;
   - Spieltest 1311 Prüfungen, UI-Soak ohne Probleme.
+
+
+## Paket 90 · Oberfläche überarbeitet (22.12.2026)
+
+- **Gemessen:** Auf einem 390 px breiten Handy waren 96 Texte in 43 Bildschirmen kleiner als 10,5 dp. Jetzt sind es auf Deutsch noch zwei („DROHNE AN“ im Klassik-Modus und „Verteidigung“ auf der Ergebniskarte, je 10,2 dp), auf Englisch drei („DRONE ON“ und zwei Modusnamen auf der Ergebniskarte, ab 9,5 dp).
+- **Bilder statt Textzeilen:**
+  - Belohnungen, Preise und Bestände erscheinen als Bild mit Zahl: Aufgaben, Karriere, Meisterschaft, Event, Pass, Login, Shop, Schmiede, Werkstatt.
+  - Dabei werden auch Belohnungen angezeigt, die es schon gab, die aber nirgends standen (z. B. Truhe, Helden-EP und Pass-EP bei der Meisterschaft).
+  - Truhen: Chancen als vier Karten, die Garantie als zwei Balken.
+- **Route:** Abenteuer zeigt eine Karte mit Wegen, Expedition, Dungeon und Bossjagd zeigen den nächsten Boss groß und alle Bosse als Reihe. Die alte Buchstaben-Anzeige ist weg.
+- **Farben:** Grün = spielen, Gold = abholen, Blau = kaufen und gewählter Reiter, Grau = Rest der Menüs.
+- **Bedienelemente:** Auswahlfelder, Schalter und Regler haben ein eigenes Aussehen statt des Godot-Standards.
+- **Ergebnis eines Laufs:** Die Karte bekommt mehr Platz; vorher wurde sie unten abgeschnitten.
+- **Behoben:**
+  - kleine Handys mit großer Schrift: „Extrahieren“ lag unter dem Bildschirmrand;
+  - Querformat mit großer Schrift: Die Event-Seite war abgeschnitten und scrollt jetzt.
+- **Werkzeuge:** `tools/ui_tour.gd` nimmt alle Bildschirme in Handygröße auf und nennt zu kleine Texte. `tools/layout_check.gd -- case=0` bis `case=3` prüft je eine Sprache und Schriftgröße, damit die vier Fälle gleichzeitig laufen können.
+- **Geprüft:**
+  - Spieltest 1315 Prüfungen, darunter neu: Bilder auf Wochen- und Meisterschaftskarten entsprechen der echten Gutschrift, die gezeichnete Route den erlaubten Wegen;
+  - UI-Soak ohne Probleme, Layout ohne Fehler bei 360×780, 360×640 und 844×390 (Deutsch, Englisch, normale und große Schrift), kein unübersetzter Text;
+  - nicht geprüft: echtes Handy.

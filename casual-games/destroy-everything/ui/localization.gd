@@ -1,6 +1,20 @@
 extends RefCounted
 
 const GERMAN = {
+	"%s guaranteed in %d chests at the latest": "%s garantiert in spätestens %d Truhen",
+	"Epic or better": "Episch oder besser",
+	"1 reward ready": "1 Belohnung verfügbar",
+	"Bonus for all 6 missions": "Bonus für alle 6 Missionen",
+	"One chest per cleared stage. Extra chest for bosses.": "Eine Truhe pro Level, zusätzliche Truhe pro Boss.",
+	"NEXT RANK • 1 point": "NÄCHSTER RANG • 1 Punkt",
+	"Stage %d": "Stufe %d",
+	"Coins": "Münzen",
+	"Crystals": "Kristalle",
+	"Scrap": "Schrott",
+	"Boss cores": "Bosskerne",
+	"Chests": "Truhen",
+	"Hero XP": "Helden-EP",
+	"Pass XP": "Pass-EP",
 	"MENU": "MENÜ",
 	"COINS": "MÜNZEN",
 	"STAGE": "LEVEL",

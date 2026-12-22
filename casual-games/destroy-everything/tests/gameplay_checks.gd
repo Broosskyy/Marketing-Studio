@@ -224,6 +224,43 @@ func _run() -> void:
 	check(weekly_save.weekly.counts[3] == 1, "weekly clock rollback rejected")
 	check(not game.Store.weekly_sync(weekly_save, 10) and game.Store.weekly_sync(weekly_save, 11) and weekly_save.weekly.counts == [0,0,0,0,0,0] and not weekly_save.weekly.claimed[0], "only Monday resets weekly")
 	game._refresh_weekly()
+	# Rewards as pictures: what a card shows must be exactly what claiming pays out.
+	var chip_kinds := func(node: Node) -> Dictionary:
+		var found := {}
+		for chip in node.find_children("*","HBoxContainer",true,false):
+			if chip.has_meta("kind"):
+				found[chip.get_meta("kind")] = String((chip.get_child(1) as Label).text)
+		return found
+	var chip_data: Dictionary = game.Store.defaults()
+	game.Store.weekly_sync(chip_data,20000)
+	chip_data.weekly.counts[1] = game.Store.WEEKLY_GOALS[1]
+	var chip_before := [int(chip_data.hero.chests),int(chip_data.hero.xp),int(chip_data.destroyer_pass.xp)]
+	var chip_paid: Dictionary = game.Store.weekly_claim(chip_data,1,20000)
+	var chip_shown: Dictionary = chip_kinds.call(game.weekly_cards[1])
+	check(chip_shown=={"coins":"+%d" % chip_paid.coins,"crystals":"+%d" % chip_paid.crystals,"chests":"+%d" % (int(chip_data.hero.chests)-chip_before[0]),"xp":"+%d" % (int(chip_data.hero.xp)-chip_before[1]),"pass_xp":"+%d" % (int(chip_data.destroyer_pass.xp)-chip_before[2])}, "Weekly card pictures match the real payout")
+	var mastery_data: Dictionary = game.Store.defaults()
+	mastery_data.eater_career.kit_wins[0] = 99
+	var mastery_ok := true
+	game._refresh_mastery()
+	for m_tier in range(3):
+		var m_before := {"coins":int(mastery_data.coins),"crystals":int(mastery_data.hero.crystals),"scrap":int(mastery_data.hero.scrap),"chests":int(mastery_data.hero.chests),"xp":int(mastery_data.hero.xp),"pass_xp":int(mastery_data.destroyer_pass.xp)}
+		mastery_ok = game.Store.claim_kit_mastery(mastery_data,0,m_tier) and mastery_ok
+		var m_after := {"coins":int(mastery_data.coins),"crystals":int(mastery_data.hero.crystals),"scrap":int(mastery_data.hero.scrap),"chests":int(mastery_data.hero.chests),"xp":int(mastery_data.hero.xp),"pass_xp":int(mastery_data.destroyer_pass.xp)}
+		var m_shown: Dictionary = chip_kinds.call(game.mastery_rows.get_child(m_tier+1))
+		for m_key in m_after:
+			mastery_ok = mastery_ok and m_shown.get(m_key,"")=="+"+String(game._short_number(m_after[m_key]-m_before[m_key]))
+	check(mastery_ok, "Mastery card pictures match the real payout")
+	var route_ok := true
+	var route_rules = load("res://core/world_eater.gd").new()
+	var route_view = load("res://ui/route_map.gd")
+	for route_seed in range(20):
+		route_rules.start_adventure(route_seed)
+		for r_col in range(3):
+			route_rules.adventure_row = 1
+			route_rules.adventure_col = r_col
+			for r_next in range((route_rules.adventure_map[2] as Array).size()):
+				route_ok = route_ok and route_view.linked(r_col,(route_rules.adventure_map[1] as Array).size(),r_next,(route_rules.adventure_map[2] as Array).size())==(r_next in route_rules.adventure_options())
+	check(route_ok, "The drawn route shows exactly the ways the game allows")
 	check(game.weekly_rows.get_child_count() == 6 and game.weekly_cards[0].visible and not game.weekly_cards[3].visible, "weekly menu renders three missions per page")
 	check(int(game.data.daily_counts[0]) > 0 and int(game.data.daily_counts[1]) > 0 and int(game.data.daily_counts[2]) > 0, "gameplay records all three mission types")
 	TranslationServer.set_locale("de")
@@ -356,7 +393,7 @@ func _run() -> void:
 	check(game.inventory_grid.get_child_count() == 5 and game._gear_bonus_text(2, 3) == "+20% coins", "amulet filter and real stat label")
 	game._filter_inventory(-1)
 	check(game.inventory_grid.get_child_count() == 15, "all items restored")
-	check(game.shop_rows.get_child_count() == 6 and game.shop_tabs.size()==3, "earned material shop and three tabs")
+	check(game.shop_rows.find_children("*","Button",true,false).size() == game.Hero.MATERIAL_OFFERS.size()+2 and game.shop_tabs.size()==3, "earned material shop and three tabs")
 	var upgrade_save: Dictionary = game.Store.defaults()
 	upgrade_save.coins = 100000
 	check(not game.Hero.upgrade(upgrade_save, 0, 3), "unowned gear cannot upgrade")
@@ -1258,6 +1295,11 @@ func _run() -> void:
 	check(LoginT.clean({"step":99,"last_day":"x"}).step==6 and LoginT.clean({}).last_day==-1 and StoreT.defaults().has("login"), "Login data is sanitized; old saves start fresh")
 	game._open_login()
 	check(game.login_dialog.visible and game.login_tiles.get_child_count()==7, "Login dialog shows seven days")
+	var orphans_before: int = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	game._refresh_login()
+	await process_frame
+	await process_frame
+	check(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))<=orphans_before, "Rebuilding the login page leaves no unused pictures behind")
 	game.login_dialog.hide()
 	var mut = load("res://core/world_eater.gd").new()
 	mut.start_endless(42)
@@ -2845,7 +2887,7 @@ func _run() -> void:
 	check(not game.eater_view.result_card.visible and not game.eater_view.result_dim.visible,"new run clears result overlay")
 	game.eater_view._leave()
 	game._refresh_daily()
-	check(game.daily_rows.get_child_count()==5 and game.daily_rows.get_child(0) is PanelContainer,"daily missions include challenge shortcut and graphic cards")
+	check(game.daily_rows.get_children().filter(func(c): return c is PanelContainer).size()==3 and game.daily_rows.get_children().filter(func(c): return c is Button).size()==2,"daily missions include challenge shortcut and graphic cards")
 	game._open_eater()
 	game.eater_view._start()
 	var presentation = game.eater_view
@@ -2988,10 +3030,10 @@ func _run() -> void:
 	for child in game.pass_rows.get_children():
 		if child.visible:
 			visible_pass += 1
-	check(visible_pass==3,"pass displays three tiers per page")
+	check(visible_pass==game.PASS_PAGE_SIZE,"pass displays one page of tiers")
 	game.pass_page=0
 	game._change_pass_page(1)
-	check(game.pass_page==1 and game.pass_rows.get_child(3).visible and not game.pass_rows.get_child(0).visible,"pass page navigation")
+	check(game.pass_page==1 and game.pass_rows.get_child(game.PASS_PAGE_SIZE).visible and not game.pass_rows.get_child(0).visible,"pass page navigation")
 	game._open_collection()
 	game._change_collection_page(1)
 	check(game.collection_page==1 and game.collection_grid.get_child(12).visible and not game.collection_grid.get_child(0).visible,"collection page navigation")
@@ -3415,9 +3457,9 @@ func _run() -> void:
 	game.data=challenge_save
 	game.career_page=0
 	game._refresh_career()
-	check(game.career_rows.get_child_count()==3 and game.career_previous.disabled,"career UI paginated")
+	check(game.career_rows.find_children("*","Button",true,false).size()==3 and game.career_previous.disabled,"career UI paginated")
 	game._change_career_page(3)
-	check(game.career_page==3 and not game.career_next.disabled and game.career_rows.get_child_count()==3,"career mastery page")
+	check(game.career_page==3 and not game.career_next.disabled and game.career_rows.find_children("*","Button",true,false).size()==3,"career mastery page")
 	var grand_run = load("res://core/world_eater.gd").new()
 	var grand_save: Dictionary = game.Store.defaults()
 	grand_run.start_expedition(1064,true)
@@ -3496,7 +3538,7 @@ func _run() -> void:
 	game._select_shop_page(1)
 	check(game.shop_rows.get_child_count()==7,"forge shows socket card, four recipes and slot picker")
 	game._select_shop_page(2)
-	check(game.shop_rows.get_child_count()==6 and not game.Hero.commerce_enabled(),"purchase preview remains disabled")
+	check(game.shop_rows.find_children("*","Button",true,false).size()==game.Hero.CATALOG.size()+1 and game.shop_rows.find_children("*","Button",true,false).all(func(b): return b.disabled) and not game.Hero.commerce_enabled(),"purchase preview remains disabled")
 	game._select_shop_page(0)
 	check(game.LootArt.WEAPON_FORMS.size()==5 and game.LootArt.ARMOR_FORMS.size()==5 and game.LootArt.AMULET_FORMS.size()==5,"five distinct designs per equipment slot")
 	var forms_seen: Dictionary = {}

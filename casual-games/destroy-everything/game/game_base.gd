@@ -6,6 +6,7 @@ const Store = preload("res://core/progress_store.gd")
 # Calm menu: only PLAY is green; claimable things are gold; everything else shares one neutral colour.
 const MENU_NEUTRAL := Color("#34506e")
 const MENU_CLAIM := Color("#e6bc69")
+const MENU_SPEND := Color("#3d9bff")
 const Career = preload("res://core/eater_career.gd")
 const RewardFX = preload("res://core/reward_fx.gd")
 const ArcadeAudio = preload("res://core/arcade_audio.gd")
@@ -53,7 +54,8 @@ var shop_rows: VBoxContainer
 var shop_tabs: Array[Button] = []
 var shop_page := 0
 var shop_forge_slot := 0
-var shop_wallet: Label
+var shop_wallet: VBoxContainer
+var language_picker: OptionButton
 var loot_nav_button: Button
 var ui_icons: Array[Texture2D] = []
 const UI_ICON_SOURCES = [
@@ -231,14 +233,14 @@ var collection_page := 0
 var collection_page_label: Label
 var collection_previous: Button
 var collection_next: Button
-const PASS_PAGE_SIZE = 3
+const PASS_PAGE_SIZE = 5
 const COLLECTION_PAGE_SIZE = 12
 var collection_dialog: AcceptDialog
 var login_dialog: AcceptDialog
 var login_today: Label
 var styled_dialogs: Array[AcceptDialog] = []
 var dialog_dim: CanvasLayer
-var login_tiles: GridContainer
+var login_tiles: HFlowContainer
 var login_claim: Button
 var login_status: Label
 var collection_grid: GridContainer
@@ -397,7 +399,8 @@ func _build_rpg_dialogs() -> void:
 	_style_dialog(shop_dialog)
 	var shop_content := VBoxContainer.new()
 	shop_dialog.add_child(shop_content)
-	shop_wallet = _label("",19)
+	shop_content.add_theme_constant_override("separation",10)
+	shop_wallet = VBoxContainer.new()
 	shop_content.add_child(shop_wallet)
 	var shop_tab_row := HBoxContainer.new()
 	shop_content.add_child(shop_tab_row)
@@ -414,6 +417,7 @@ func _build_rpg_dialogs() -> void:
 	shop_content.add_child(shop_scroll)
 	shop_rows = VBoxContainer.new()
 	shop_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shop_rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shop_rows.add_theme_constant_override("separation", 10)
 	shop_scroll.add_child(shop_rows)
 	_build_shop_cards()
@@ -485,6 +489,8 @@ func _open_records() -> void:
 	_refresh_records(records_tabs.selected)
 	var available := Store.career_available(data)
 	career_open_button.text = tr("CAREER CHALLENGES") + (" • %d" % available if available>0 else "")
+	Art.action(career_open_button,MENU_CLAIM if available>0 else MENU_NEUTRAL)
+	AtlasSkin.icon(career_open_button,"nav_records",40)
 	_popup(records_dialog, Vector2i(720,720))
 
 
@@ -778,6 +784,8 @@ func _toggle_fullscreen() -> void:
 
 
 func _open_settings() -> void:
+	if is_instance_valid(language_picker):
+		language_picker.select(1 if data.language=="de" else 0)
 	_popup(settings_dialog, Vector2i(600, 760))
 
 
@@ -869,10 +877,13 @@ func _change_volume(value: float, key: String) -> void:
 func _volume_slider(title: String, key: String) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation",10)
+	var inset := Control.new()
+	inset.custom_minimum_size.x = 4
+	row.add_child(inset)
 	var caption := _label(title,20)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	caption.autowrap_mode = TextServer.AUTOWRAP_OFF
-	caption.custom_minimum_size.x = 170
+	caption.custom_minimum_size.x = 180
 	row.add_child(caption)
 	var slider := HSlider.new()
 	slider.min_value = 0
@@ -881,7 +892,7 @@ func _volume_slider(title: String, key: String) -> Control:
 	slider.value = float(data.get(key,100))
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.custom_minimum_size.y = 40
+	slider.custom_minimum_size.y = 54
 	slider.value_changed.connect(_change_volume.bind(key))
 	row.add_child(slider)
 	return row
@@ -911,7 +922,11 @@ func _world() -> int:
 	return legacy_world_id if int(data.stage) == legacy_world_stage else Store.world_for_stage(int(data.stage))
 
 
+# Smallest body text on menus and pages: 17 canvas px are about 12 dp on a 390 dp wide phone.
+const TEXT_MIN := 17
+
 func _label(text: String, font_size: int) -> Label:
+	font_size = maxi(font_size,TEXT_MIN)
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -928,6 +943,99 @@ func _badge_picture(texture: Texture2D, extent: int) -> TextureRect:
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return picture
+
+
+# Amounts as picture + number ("coin 2500") instead of a sentence. Order and pictures are the
+# same on every page, so a reward is recognised without reading. Long-press/hover names it.
+const CHIPS := [["coins","loot_coins","Coins"],["crystals","loot_crystals","Crystals"],["scrap","loot_scrap","Scrap"],["cores","boss_token","Boss cores"],["chests","chest_common","Chests"],["xp","loot_xp","Hero XP"],["pass_xp","pass_badge","Pass XP"]]
+
+func _chips(amounts: Dictionary, prefix: String = "+", extent: int = 28, font_size: int = 18, ink: Color = Color("#f4f8ff")) -> HFlowContainer:
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation",12)
+	flow.add_theme_constant_override("v_separation",4)
+	flow.mouse_filter = Control.MOUSE_FILTER_PASS
+	for entry in CHIPS:
+		var amount := int(amounts.get(entry[0],0))
+		if amount<=0 and not amounts.get("show_zero",false):
+			continue
+		if not amounts.has(entry[0]):
+			continue
+		var chip := HBoxContainer.new()
+		chip.add_theme_constant_override("separation",4)
+		chip.tooltip_text = tr(String(entry[2]))
+		chip.set_meta("kind",entry[0])
+		chip.add_child(_badge_picture(AtlasSkin.art(String(entry[1])),extent))
+		var value := _label(prefix+_short_number(amount),font_size)
+		value.autowrap_mode = TextServer.AUTOWRAP_OFF
+		value.add_theme_color_override("font_color",ink)
+		chip.add_child(value)
+		flow.add_child(chip)
+	return flow
+
+
+# One card for every kind of goal (daily, weekly, career, mastery, event): picture, title,
+# bar with the count inside, reward pictures, and one button. Gold always means "take it".
+func _task_card(picture: Texture2D, title: String, value: int, goal: int, reward: Dictionary, claimed: bool, ready: bool, on_claim: Callable) -> PanelContainer:
+	var card := PanelContainer.new()
+	var edge := MENU_CLAIM if ready and not claimed else Color("#4f9f78") if claimed else Color("#4a5d80")
+	card.add_theme_stylebox_override("panel",Art.panel(Color("#3a2c12") if ready and not claimed else Color("#172c2a") if claimed else Color("#192c43"),edge,16,3 if ready and not claimed else 2))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",12)
+	card.add_child(row)
+	var info := HBoxContainer.new()
+	info.add_theme_constant_override("separation",12)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(info)
+	var badge := _badge_picture(picture,68)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	info.add_child(badge)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",6)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	info.add_child(column)
+	var heading := _label(title,20)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	column.add_child(heading)
+	column.add_child(_count_bar(value,goal,edge))
+	column.add_child(_chips(reward))
+	var claim := _button("Claimed" if claimed else "Claim",on_claim)
+	claim.custom_minimum_size = Vector2(124,64)
+	claim.size_flags_horizontal = Control.SIZE_SHRINK_END
+	claim.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	claim.add_theme_font_size_override("font_size",20)
+	claim.disabled = claimed or not ready
+	Art.action(claim,MENU_CLAIM)
+	row.add_child(claim)
+	return card
+
+
+func _count_bar(value: int, goal: int, accent: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.max_value = maxi(1,goal)
+	bar.value = mini(value,goal)
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = 26
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_theme_stylebox_override("fill",Art.panel(accent.darkened(0.15),accent,8))
+	var count := _label("%s / %s" % [_short_number(mini(value,goal)),_short_number(goal)],17)
+	count.autowrap_mode = TextServer.AUTOWRAP_OFF
+	count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	count.add_theme_constant_override("outline_size",5)
+	count.add_theme_color_override("font_outline_color",Color("#0b1424"))
+	bar.add_child(count)
+	count.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return bar
+
+
+# Picture for the free lower part of a page. It only takes space that is left over, so on short
+# screens it shrinks away instead of pushing content.
+func _page_art(texture: Texture2D, tint: Color = Color.WHITE) -> TextureRect:
+	var art := _badge_picture(texture,0)
+	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	art.modulate = tint
+	return art
 
 
 func _illustrated_label(texture: Texture2D, title: String, font_size: int) -> HBoxContainer:

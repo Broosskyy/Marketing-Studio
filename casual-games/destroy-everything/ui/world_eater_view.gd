@@ -75,6 +75,8 @@ var result_chips: GridContainer
 var result_reason: Label
 # Newly unlocked modes as small picture cards on the result card.
 var result_unlocks: HBoxContainer
+const RouteMap = preload("res://ui/route_map.gd")
+var route_map: RouteMap
 var result_new_best := false
 var enemy_variants: Array[Texture2D] = []
 var shake := 0.0
@@ -316,7 +318,8 @@ func _ready() -> void:
 	header.add_child(fullscreen)
 	region_picker = OptionButton.new()
 	region_picker.custom_minimum_size.y = 60
-	region_picker.add_theme_font_size_override("font_size",24)
+	region_picker.add_theme_font_size_override("font_size",20)
+	region_picker.size_flags_stretch_ratio = 1.35
 	region_picker.get_popup().add_theme_font_size_override("font_size",24)
 	region_picker.add_item("Scrapyard")
 	region_picker.add_item("Reactor Complex")
@@ -350,7 +353,7 @@ func _ready() -> void:
 	loadout_picker.custom_minimum_size.y = 60
 	loadout_picker.clip_text = true
 	loadout_picker.fit_to_longest_item = false
-	loadout_picker.add_theme_font_size_override("font_size",22)
+	loadout_picker.add_theme_font_size_override("font_size",20)
 	loadout_picker.get_popup().add_theme_font_size_override("font_size",22)
 	loadout_picker.item_selected.connect(_preview_loadout)
 	selection_row.add_child(loadout_picker)
@@ -473,6 +476,7 @@ func _ready() -> void:
 	field.draw.connect(_draw_field)
 	field.gui_input.connect(_field_input)
 	field.resized.connect(field.queue_redraw)
+	field.resized.connect(func() -> void: _fit_result_card.call_deferred())
 	# Overlay the boss HUD without resizing the arena or intercepting touch input.
 	boss_hud = PanelContainer.new()
 	boss_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -485,7 +489,7 @@ func _ready() -> void:
 	var boss_col := VBoxContainer.new()
 	boss_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	boss_hud.add_child(boss_col)
-	boss_title.add_theme_font_size_override("font_size",14)
+	boss_title.add_theme_font_size_override("font_size",TEXT_MIN)
 	boss_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	boss_col.add_child(boss_title)
@@ -525,7 +529,7 @@ func _ready() -> void:
 	pause_hint.text = say("Leaving ends the run without rewards.","Verlassen beendet die Runde ohne Belohnung.")
 	pause_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pause_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	pause_hint.add_theme_font_size_override("font_size",14)
+	pause_hint.add_theme_font_size_override("font_size",TEXT_MIN)
 	pause_hint.add_theme_color_override("font_color",Color("#9fb0cf"))
 	pause_col.add_child(pause_hint)
 	pause_card.hide()
@@ -586,7 +590,7 @@ func _ready() -> void:
 	result_col.add_child(result_chips)
 	result_unlocks = HBoxContainer.new()
 	result_unlocks.alignment = BoxContainer.ALIGNMENT_CENTER
-	result_unlocks.add_theme_constant_override("separation",8)
+	result_unlocks.add_theme_constant_override("separation",6)
 	result_unlocks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	result_col.add_child(result_unlocks)
 	result_reward = _label("",17)
@@ -594,6 +598,9 @@ func _ready() -> void:
 	result_reward.add_theme_color_override("font_color",Color("#b9c6e0"))
 	result_col.add_child(result_reward)
 	_hide_result_card()
+	route_map = RouteMap.new()
+	route_map.hide()
+	col.add_child(route_map)
 	choice_box = VBoxContainer.new()
 	choice_box.size_flags_vertical = Control.SIZE_SHRINK_END
 	col.add_child(choice_box)
@@ -607,26 +614,32 @@ func _ready() -> void:
 	for i in range(3):
 		var b := _button("",Color("#bf98f0"))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = 96
+		b.custom_minimum_size.y = 108
 		b.pressed.connect(_choose.bind(i))
 		layout_choices.add_child(b)
 		choice_buttons.append(b)
 		# Small category badge in the card's top-left corner (weapon, stats, skill, fusion).
 		var tag := Label.new()
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tag.add_theme_font_size_override("font_size",13)
+		tag.add_theme_font_size_override("font_size",TEXT_MIN)
 		tag.add_theme_color_override("font_color",Color("#fff6df"))
 		tag.add_theme_color_override("font_outline_color",Color(0,0,0,0.7))
 		tag.add_theme_constant_override("outline_size",4)
-		tag.position = Vector2(12,5)
+		# Top right: the picture sits on the left and used to be covered by the badge.
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		b.add_child(tag)
+		tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		tag.offset_right = -14
+		tag.offset_top = 3
 		card_tags.append(tag)
 	choice_box.hide()
 	choice_home = col
 	choice_home_index = choice_box.get_index()
 	choice_box.visibility_changed.connect(func() -> void:
-		if not choice_box.visible and is_instance_valid(choice_overlay):
-			choice_overlay.hide())
+		if not choice_box.visible:
+			route_map.hide()
+			if is_instance_valid(choice_overlay):
+				choice_overlay.hide())
 	feedback = _label("",19)
 	col.add_child(feedback)
 	pulse_button = _button("PULSE",Color("#6ccce9"))
@@ -1212,7 +1225,10 @@ func _build_landmarks() -> void:
 		var source := '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><defs><linearGradient id="r" x2="0.8" y2="1"><stop stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient></defs><g stroke="#172632" stroke-width="5" stroke-linejoin="round"><path d="M22 83L119 24 218 75 218 170 120 222 22 169Z" fill="%s"/><path d="M22 83 120 140 218 75 119 24Z" fill="url(#r)"/><path d="M120 140V222L22 169V83Z" fill="#35414b"/><path d="M218 75V170L120 222V140Z" fill="#263741"/><path d="M43 101 43 150 66 164 66 114Z M83 124 83 172 105 185 105 137Z M139 149 139 196 166 181 166 135Z M181 123 181 171 201 159 201 111Z" fill="%s"/><path d="M65 82 119 50 176 80 120 112Z" fill="#304653"/><path d="M65 82 65 65 119 34 176 64 176 80 120 112Z" fill="#718996"/><path d="M91 67 119 50 147 66 120 83Z" fill="%s"/><path d="M23 83 120 140 218 75" stroke="%s" stroke-width="4" fill="none"/></g></svg>' % [palette[2],palette[1],palette[0],palette[1],palette[2],palette[2]]
 		building_art.append(Art.texture(source))
 
+const TEXT_MIN := 17 # about 12 dp on a phone, see game_base.gd
+
 func _label(value: String, extent: int) -> Label:
+	extent = maxi(extent,TEXT_MIN)
 	var label := Label.new()
 	label.text = value
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1821,7 +1837,7 @@ func _compact(value: int) -> String:
 
 func _refresh() -> void:
 	# Compact HUD: one punchy headline (time • score • form), one short line for extras.
-	status.text = "%ds     %s" % [ceili(run.time_limit()-run.elapsed),_compact(run.score)]
+	status.text = "%ds  •  %s" % [ceili(run.time_limit()-run.elapsed),say("%s POINTS","%s PUNKTE") % _compact(run.score)]
 	stats.text = say("DODGE!","AUSWEICHEN!") if run.boss_warning>0 else ""
 	dash_button.disabled = not run.running or run.choosing or run.dash_cd>0
 	dash_button.text = say("DASH\nREADY","SPRINT\nBEREIT") if run.dash_cd<=0 else say("DASH\n%.1fs","SPRINT\n%.1fs") % run.dash_cd
@@ -1873,7 +1889,7 @@ func _refresh() -> void:
 	if run.combo>=3:
 		stats.text = ("COMBO x%d" % run.combo) + ("   " + stats.text if stats.text!="" else "")
 	if run.form>0:
-		status.text += "     MK%d" % (run.form+1)
+		status.text += "  •  MK%d" % (run.form+1)
 	if run.expert:
 		status.text = say("EXPERT • ","EXPERTE • ")+status.text
 	if run.survival:
@@ -2135,19 +2151,28 @@ func _node_text(node: Dictionary) -> String:
 	var region_name: String = say(Rules.REGION_NAMES[int(node.region)],REGION_NAMES_DE[int(node.region)])
 	return "%s\n%s" % [kinds[String(node.kind)],region_name]
 
-func _adventure_route_text() -> String:
-	var marks := {"fight":"K","elite":"E","rest":"R","forge":"S","treasure":"$"} if german else {"fight":"B","elite":"E","rest":"R","forge":"F","treasure":"$"}
-	var lines: Array[String] = []
-	for r in range(run.adventure_map.size()):
-		var parts: Array[String] = []
-		for c in range((run.adventure_map[r] as Array).size()):
-			var mark: String = marks[String(run.adventure_map[r][c].kind)]
-			parts.append("[%s]" % mark if r==run.adventure_row and c==run.adventure_col else (" %s " % mark if r>run.adventure_row else " · "))
-		lines.append(" ".join(parts))
-	lines.reverse()
-	lines.append(say("B battle • E elite • R rest • F forge • $ treasure","K Kampf • E Elite • R Rast • S Schmiede • $ Schatz"))
-	return "\n".join(lines)
+func _choice_icon(index: int, art_name: String) -> void:
+	choice_buttons[index].icon = null
+	AtlasSkin.icon(choice_buttons[index],art_name,64)
 
+# Endless has no end to draw a way to; every other multi-arena run shows where you are.
+func _show_route() -> void:
+	if run.endless:
+		route_map.hide()
+		return
+	var kinds := {"fight":say("BATTLE","KAMPF"),"elite":say("ELITE","ELITE"),"rest":say("REST","RAST"),"forge":say("FORGE","SCHMIEDE"),"treasure":say("TREASURE","SCHATZ"),"boss":say("FINAL BOSS","ENDBOSS")}
+	if run.adventure:
+		route_map.show_route(run.adventure_map,Vector2i(run.adventure_row,run.adventure_col),run.adventure_options(),kinds)
+		return
+	var bosses: Array[Texture2D] = [boss_art,reactor_art,harbor_art,frost_warden_art,magma_boss_art,neon_boss_art]
+	var steps: Array = []
+	for i in range(run.expedition_length):
+		steps.append([{"kind":"boss","art":bosses[i%bosses.size()]}])
+	var next_region: int = mini(run.region+1,Rules.REGION_NAMES.size()-1)
+	kinds["next"] = say("NEXT: %s","ALS NÄCHSTES: %s") % String(say(Rules.REGION_NAMES[next_region],REGION_NAMES_DE[next_region])).to_upper()
+	route_map.show_route(steps,Vector2i(run.region,0),[0] as Array[int],kinds)
+
+const RELIC_ART := ["icon_crystal_epic","gear_weapon","loot_coins","gear_thrusters","gear_shield","loot_energy","gear_armor","gear_reactor"]
 const RELIC_COLORS := ["#e2556a","#ff9b54","#e9bf65","#65bdf4","#8fb6d9","#bf98f0","#3fd174","#ffd36b"]
 
 func _relic_text(id: int) -> String:
@@ -2168,7 +2193,7 @@ func _show_relic_choices() -> void:
 		choice_buttons[i].visible = i<run.relic_offer.size()
 		if i<run.relic_offer.size():
 			choice_buttons[i].text = _relic_text(int(run.relic_offer[i]))
-			choice_buttons[i].icon = null
+			_choice_icon(i,RELIC_ART[int(run.relic_offer[i])])
 			Art.action(choice_buttons[i],Color(RELIC_COLORS[int(run.relic_offer[i])]))
 	var owned: Array[String] = []
 	for r in run.relics:
@@ -2185,10 +2210,10 @@ func _show_adventure_choices() -> void:
 		if i<options.size():
 			var node: Dictionary = run.adventure_map[run.adventure_row+1][options[i]]
 			choice_buttons[i].text = _node_text(node)
+			_choice_icon(i,RouteMap.ICONS[String(node.kind)])
 			Art.action(choice_buttons[i],Color(NODE_COLORS[String(node.kind)]))
-	feedback.text = _adventure_route_text()
-	if _tip(TIP_ROUTE):
-		feedback.text += "\n" + _adventure_route_text()
+	feedback.text = say("Choose your next stop.","Wähle deinen nächsten Halt.")
+	_tip(TIP_ROUTE)
 
 func _finish() -> void:
 	set_process(false)
@@ -2216,8 +2241,9 @@ func _finish() -> void:
 		for i in range(3):
 			choice_buttons[i].show()
 			choice_buttons[i].text = options[i]
-			choice_buttons[i].icon = null
+			_choice_icon(i,["repair","critical","fx_thruster"][i])
 			Art.action(choice_buttons[i],Color("#bf98f0"))
+		_show_route()
 		start_button.text = say("EXTRACT • BANK LOOT","EXTRAHIEREN • BEUTE SICHERN")
 		status.text = say("SECTOR %d CLEARED • NEXT MAP +%d%%","SEKTOR %d GESCHAFFT • NÄCHSTE KARTE +%d%%") % [run.expedition_clears,roundi((Rules.endless_scale(run.endless_depth+1)-1.0)*100.0)] if run.endless else say("BOSS DEFEATED • %d/%d","BOSS BESIEGT • %d/%d") % [run.expedition_clears,run.expedition_length]
 		stats.text = say("MASS %d • SCORE %d","MASSE %d • PUNKTE %d") % [run.mass,run.score]
@@ -2273,6 +2299,12 @@ func _finish() -> void:
 		for chip in result_chips.get_children():
 			chip.queue_free()
 		_show_result_card()
+		# The result gets the room: settings for the next run come back with "Menu" or the mode picker.
+		meter_row.hide()
+		stage_row.hide()
+		kit_preview.hide()
+		expert_toggle.hide()
+		danger_button.hide()
 		field.queue_redraw()
 		round_ended.emit()
 
@@ -2353,10 +2385,6 @@ func report(text: String, record: int, victories: int, reward: Dictionary = {}) 
 
 func _show_result_card() -> void:
 	result_dim.show()
-	# Fit narrow screens (large interface on a small phone): never wider than the view.
-	var half := minf(280.0,(result_card.get_parent() as Control).size.x*0.5-10.0)
-	result_card.offset_left = -half
-	result_card.offset_right = half
 	result_card.show()
 	_fit_result_card()
 	result_card.pivot_offset = result_card.size*0.5
@@ -2373,6 +2401,12 @@ func _fit_result_card() -> void:
 	if not result_card.visible:
 		return
 	var room := field.size.y-12.0
+	# Never wider than the view (large interface on a small phone). Measured here and not once when
+	# the card opens: the arena may get its final size a frame later or after a rotation.
+	var half_width := minf(280.0,(result_card.get_parent() as Control).size.x*0.5-10.0)
+	result_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	result_card.offset_left = -half_width
+	result_card.offset_right = half_width
 	var inner := maxf(120.0,(result_card.offset_right-result_card.offset_left)-40.0)
 	for line in [result_headline,result_reason,result_best_badge,result_reward]:
 		line.custom_minimum_size.x = inner
@@ -2527,16 +2561,17 @@ func _fill_result_unlocks(modes: Array) -> void:
 		cell.add_theme_constant_override("separation",0)
 		var pic := TextureRect.new()
 		pic.texture = info[0]
-		pic.custom_minimum_size = Vector2(46,40)
+		pic.custom_minimum_size = Vector2(46,56)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cell.add_child(pic)
-		var name := _label(String(info[1]),11)
-		name.custom_minimum_size.x = 62
+		# Always the full name (a clipped "Frachthaf..." tells nobody what is new); long ones shrink.
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var name := _label(String(info[1]),TEXT_MIN)
 		name.autowrap_mode = TextServer.AUTOWRAP_OFF
-		name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		name.clip_text = true
+		var name_width := ThemeDB.get_default_theme().default_font.get_string_size(name.text,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x
+		name.add_theme_font_size_override("font_size",clampi(int(15.0*92.0/maxf(name_width,1.0)),12,15))
 		name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cell.add_child(name)
 		result_unlocks.add_child(cell)
@@ -2550,7 +2585,7 @@ func _fill_result_chips(reward: Dictionary) -> void:
 	for chip in result_chips.get_children():
 		chip.queue_free()
 	var chest_count := (2 if bool(reward.get("bonus_chest",false)) else 1) if bool(reward.get("chest",false)) else 0
-	var rows := [["icon_coin",int(reward.get("coins",0)),Color("#ffd36b")],["",int(reward.get("xp",0)),Color("#9ad7ff")],["chest_common",chest_count,Color("#e9eefb")],["icon_crystal",int(reward.get("crystals",0)),Color("#b9a4ff")],["loot_scrap",int(reward.get("scrap",0)),Color("#c9d3e6")],["core_colossus",int(reward.get("cores",0)),Color("#ff9a5c")]]
+	var rows := [["loot_coins",int(reward.get("coins",0)),Color("#ffd36b")],["loot_xp",int(reward.get("xp",0)),Color("#9ad7ff")],["chest_common",chest_count,Color("#e9eefb")],["loot_crystals",int(reward.get("crystals",0)),Color("#b9a4ff")],["loot_scrap",int(reward.get("scrap",0)),Color("#c9d3e6")],["boss_token",int(reward.get("cores",0)),Color("#ff9a5c")]]
 	for row in rows:
 		if int(row[1])<=0:
 			continue
@@ -2569,9 +2604,7 @@ func _fill_result_chips(reward: Dictionary) -> void:
 			icon.custom_minimum_size = Vector2(34,34)
 			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			line.add_child(icon)
-		var amount := _label(("+%s XP" % _grouped(int(row[1]))) if String(row[0])=="" else "+"+_grouped(int(row[1])),20)
-		if String(row[0])=="core_colossus" and tex==null:
-			amount.text = (say("+%d boss core","+%d Bosskern") if int(row[1])==1 else say("+%d boss cores","+%d Bosskerne")) % int(row[1])
+		var amount := _label("+"+_grouped(int(row[1])),20)
 		amount.add_theme_color_override("font_color",row[2])
 		amount.autowrap_mode = TextServer.AUTOWRAP_OFF
 		amount.custom_minimum_size = Vector2.ZERO
@@ -2742,7 +2775,7 @@ func _build_mode_sheet() -> void:
 			var sub := Label.new()
 			sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			sub.add_theme_font_size_override("font_size",14)
+			sub.add_theme_font_size_override("font_size",TEXT_MIN)
 			sub.add_theme_color_override("font_color",Color("#b9c6e0"))
 			sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			inner.add_child(sub)
@@ -3558,8 +3591,8 @@ func _responsive_layout() -> void:
 	contract_label.add_theme_font_size_override("font_size",15 if compact else 19)
 	feedback.add_theme_font_size_override("font_size",16 if compact else 19)
 	field.custom_minimum_size.y = (110 if compact else 170)-(48 if classic_td_button!=null and classic_td_button.visible else 0)
-	kit_picture.custom_minimum_size = Vector2(48,48) if compact else Vector2(70,68)
-	kit_description.add_theme_font_size_override("font_size",14 if compact else 16)
+	kit_picture.custom_minimum_size = Vector2(48,48) if size.y<1000 else Vector2(70,68)
+	kit_description.add_theme_font_size_override("font_size",15 if size.y<1000 else 18)
 	for b in choice_buttons:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		# Short screens (tablets with large text): smaller cards keep the extract button on screen.
