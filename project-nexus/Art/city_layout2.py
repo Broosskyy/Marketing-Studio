@@ -110,6 +110,9 @@ def extend(I, A, W, L, Zn, inst, anc, light, dens, smooth):
     zone('metro', (*METRO, 3), (24, 64, 14))
     import city_gorge
     city_gorge.extend(I, A, W, L, Zn, inst, anc, light)
+    import city_life
+    city_life.yard(inst)
+    city_life.traffic(W)
     fill(I, A, light)
 
 

@@ -150,23 +150,25 @@ def build():
     for k, (p, c) in enumerate(wk): W.append((f'walk_{k+1}', 'walk', c, 1.6, [(q[0], q[1], None) for q in dens(p, 10, c)]))
     fly = [[(0, 60, 95), (60, 15, 88), (62, -60, 80), (20, -120, 72), (-60, -110, 78), (-150, -90, 90), (-150, 0, 104), (-70, 40, 100)], [(150, 60, 112), (152, 175, 120), (60, 205, 126), (-60, 205, 120), (-152, 190, 112), (-150, 122, 102), (-62, 108, 92), (62, 108, 100)], [(155, -60, 72), (232, -90, 64), (236, -215, 70), (120, -262, 80), (0, -240, 86), (-130, -262, 90), (-232, -230, 96), (-232, -90, 100), (-140, -80, 96), (0, -88, 84)]]
     for k, p in enumerate(fly): W.append((f'fly_{k+1}', 'flyer', True, 8, [tuple(q) for q in smooth(p, 6)]))
-    for n, c, s in (('plaza', (0, 45, 10), (136, 116, 20)), ('avenue', (0, -110, 8), (34, 180, 16)), ('spindle_deck', (0, 150, 166), (54, 78, 12)), ('garage', (gx, gy, 4), (21, 31, 8)), ('arcade', (ax, ay, 5), (23, 29, 10)), ('market', (66, -226, 6), (49, 25, 12)), ('harbour', (0, -228, 8), (430, 36, 16)), ('canal', (0, -88, 0), (500, 20, 10)), ('city', (0, 0, 110), (500, 500, 240)), ('wild', (0, 350, 25), (270, 215, 60)), ('camp', (*N.CAMP, 5), (28, 26, 8)), ('ruin_ring', (*N.RING, 14), (46, 46, 20)), ('waterfall', (fx, fy-4, 12), (26, 26, 24)), ('showroom', (2000, 0, 6), (34, 34, 14)), ('voxel', (-2000, 0, 32), (128, 128, 64))): Z.append(dict(name=n, c=[c[0], c[2], c[1]], size=[s[0], s[2], s[1]]))
+    for n, c, s in (('plaza', (0, 45, 10), (136, 116, 20)), ('avenue', (0, -110, 8), (34, 180, 16)), ('spindle_deck', (0, 150, 166), (54, 78, 12)), ('garage', (gx, gy, 4), (21, 31, 8)), ('arcade', (ax, ay, 5), (23, 29, 10)), ('market', (66, -226, 6), (49, 25, 12)), ('quay', (0, -228, 8), (430, 36, 16)), ('canal', (0, -88, 0), (500, 20, 10)), ('city', (0, 0, 110), (500, 500, 240)), ('wild', (0, 350, 25), (270, 215, 60)), ('camp', (*N.CAMP, 5), (28, 26, 8)), ('ruin_ring', (*N.RING, 14), (46, 46, 20)), ('waterfall', (fx, fy-4, 12), (26, 26, 24)), ('showroom', (2000, 0, 6), (34, 34, 14)), ('voxel', (-2000, 0, 32), (128, 128, 64))): Z.append(dict(name=n, c=[c[0], c[2], c[1]], size=[s[0], s[2], s[1]]))
     import city_layout2; city_layout2.extend(I, A, W, L, Z, inst, anc, light, dens, smooth)
     return I, A, W, L, Z
+SPOTS = []
 def verify(I, A, W):
-    bad = 0; nofol = ('grass', 'hedge', 'bush', 'sea', 'skyline', 'uc_'); T = world(I, skip=nofol); R = Ray(T); print('collider triangles', len(T))
+    bad = 0; nofol = ('grass', 'hedge', 'bush', 'city/sea', 'skyline', 'uc_'); T = world(I, skip=nofol); R = Ray(T); print('collider triangles', len(T))
     for a in A:
         if a.pop('_free', 0): a.pop('_hi', 0); continue
         hi = a.pop('_hi') or 3; o = np.array([a['p'][0], hi, a['p'][2]]); d = float(R.cast(o, (0, -1, 0))[0])
         if not np.isfinite(d) or d > hi+4 and hi < 20: print('  ! no ground under', a['name'], a['p'], d); bad += 1; a['p'][1] = 0; continue
         a['p'][1] = round(hi-d, 3); q = np.array([a['p'][0], a['p'][1]+1.0, a['p'][2]]); D = np.array([(math.cos(t), 0, math.sin(t)) for t in np.linspace(0, 2*math.pi, 12, endpoint=False)]); near = R.cast(np.repeat(q[None], 12, 0), D).min(); up = float(R.cast(q, (0, 1, 0))[0])
         if near < (.35 if 'crate' not in a['name'] else .3) or up < .9: print('  ! tight', a['name'], a['p'], 'side', round(float(near), 2), 'up', round(up, 2)); bad += 1
+    import city_life; W += city_life.clear_walks(R); SPOTS.extend(city_life.spots(I, W, R)); print(len(SPOTS), 'spots')
     out = []
     for n, kind, closed, width, P in W:
         Q = []
         for p in P:
             y = p[2]
-            if y is None: d = float(R.cast((p[0], 2.5, p[1]), (0, -1, 0))[0]); y = 2.5-d if np.isfinite(d) else 0; (y > .9 or y < -.5) and print('  ! walk height', n, p, round(y, 2)); bad += y > .9 or y < -.5
+            if y is None: d = float(R.cast((p[0], 2.5, p[1]), (0, -1, 0))[0]); y = 2.5-d if np.isfinite(d) else 0; width != .35 and (y > .9 or y < -.5) and print('  ! walk height', n, p, round(y, 2)); bad += width != .35 and (y > .9 or y < -.5)
             Q.append((p[0], y, p[1]))
         S = np.array(dens(Q, 1.5, closed)); nx_ = np.roll(S, -1, 0) if closed else np.vstack([S[1:], S[-1:]+(S[-1]-S[-2])]); t = nx_-S; ln = np.linalg.norm(t, axis=1); t = t/np.maximum(ln, 1e-6)[:, None]; sd = np.stack([t[:, 2], 0*ln, -t[:, 0]], 1); sd /= np.maximum(np.linalg.norm(sd, axis=1), 1e-6)[:, None]
         w = {'road': 4.2, 'race': 6.6, 'traffic': 1.3, 'walk': .35, 'flyer': 5, 'tram': 1.6}[kind]; lift = {'road': .8, 'race': .8, 'traffic': .8, 'walk': 1.0, 'flyer': 0, 'tram': 1.5}[kind]; o = S+[0, lift, 0]; hit = np.zeros(len(S), bool)
@@ -180,4 +182,4 @@ if __name__ == '__main__':
     I, A, W, L, Z = build(); miss = sorted({i['m'] for i in I if not os.path.exists(os.path.join(RES, 'Models', i['m']+'.nxm'))})
     if miss: print('missing models', miss); I2 = [i for i in I if i['m'] not in miss]
     else: I2 = I
-    P, bad, _ = verify(I2, A, W); ground = sum(1 for _ in ()); json.dump(dict(instances=I, anchors=A, paths=P, lights=L, zones=Z), open(OUT, 'w'), separators=(',', ':')); print(len(I), 'instances', len(A), 'anchors', len(P), 'paths', len(L), 'lights;', bad, 'problems;', os.path.getsize(OUT)//1024, 'KiB')
+    P, bad, _ = verify(I2, A, W); ground = sum(1 for _ in ()); json.dump(dict(instances=I, anchors=A, paths=P, lights=L, zones=Z, spots=SPOTS), open(OUT, 'w'), separators=(',', ':')); print(len(I), 'instances', len(A), 'anchors', len(P), 'paths', len(L), 'lights;', bad, 'problems;', os.path.getsize(OUT)//1024, 'KiB')

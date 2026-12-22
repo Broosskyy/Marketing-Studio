@@ -8,31 +8,96 @@ namespace Nexus
     /// <summary>Loads the city from Resources/Data/layout.json and answers questions about it: anchors, paths, zones, surfaces.</summary>
     public sealed class World : MonoBehaviour
     {
-        [Serializable] class Inst { public string m; public float[] p; public float yaw, s = 1; } [Serializable] class Anch { public string name; public float[] p; public float yaw; } [Serializable] public class PathDef { public string name, kind; public bool closed; public float width; public float[] pts; [NonSerialized] public Vector3[] P; [NonSerialized] public float[] D; [NonSerialized] public float Length; } [Serializable] class Lit { public float[] p, color; public float range, intensity; } [Serializable] class ZoneDef { public string name; public float[] c, size; } [Serializable] class Layout { public Inst[] instances; public Anch[] anchors; public PathDef[] paths; public Lit[] lights; public ZoneDef[] zones; }
-        public const float Water = -4.5f; public static World I; public static float Progress; public static bool Ready; static Layout data; static readonly Dictionary<string, (Vector3 p, float yaw)> anchors = new Dictionary<string, (Vector3, float)>(); static readonly Dictionary<string, PathDef> paths = new Dictionary<string, PathDef>(); public Transform City, Showroom; readonly List<Light> pool = new List<Light>(); float lightNext; public static readonly List<NxModel> Named = new List<NxModel>(); public static int Triangles;
+        [Serializable] class Inst { public string m; public float[] p; public float yaw, s = 1; public string v; public int t; } [Serializable] class Kind { public string m; public int k; } [Serializable] class FarDef { public string n; public int t, x, z; } [Serializable] class Anch { public string name; public float[] p; public float yaw; } [Serializable] public class PathDef { public string name, kind; public bool closed; public float width; public float[] pts; [NonSerialized] public Vector3[] P; [NonSerialized] public float[] D; [NonSerialized] public float Length; } [Serializable] class Lit { public float[] p, color; public float range, intensity; } [Serializable] class ZoneDef { public string name; public float[] c, size; } [Serializable] class Layout { public Inst[] instances; public Anch[] anchors; public PathDef[] paths; public Lit[] lights; public ZoneDef[] zones; public Kind[] kinds; public FarDef[] far; }
+        public const float Water = -4.5f; public static World I; public static float Progress; public static bool Ready; static Layout data; static readonly Dictionary<string, (Vector3 p, float yaw)> anchors = new Dictionary<string, (Vector3, float)>(); static readonly Dictionary<string, PathDef> paths = new Dictionary<string, PathDef>(); public Transform City, Showroom; float lightNext;
+        public Transform Below;
+        public Streamer Stream;
+        Lamps lamps;
+        public static readonly List<NxModel> Named = new List<NxModel>(); public static int Triangles;
 
         public static void Create(Transform root) { I = new GameObject("World").AddComponent<World>(); I.transform.SetParent(root, false); Ready = false; Progress = 0; Named.Clear(); }
         static Vector3 V(float[] a) => new Vector3(a[0], a[1], a[2]);
         public IEnumerator Load()
         {
             var t = Resources.Load<TextAsset>("Data/layout"); if (!t) { Debug.LogError("Nexus: Data/layout is missing"); Ready = true; yield break; } data = JsonUtility.FromJson<Layout>(t.text); anchors.Clear(); foreach (var a in data.anchors) anchors[a.name] = (V(a.p), a.yaw); paths.Clear(); foreach (var p in data.paths) { p.P = new Vector3[p.pts.Length/3]; for (int i = 0; i < p.P.Length; i++) p.P[i] = new Vector3(p.pts[i*3], p.pts[i*3+1], p.pts[i*3+2]); Measure(p); paths[p.name] = p; }
-            City = Kit.Child(transform, "City"); Showroom = Kit.Child(transform, "Showroom"); float budget = Time.realtimeSinceStartup; int n = 0; foreach (var i in data.instances)
-            {
-                var parent = i.p[0] > 1500 ? Showroom : City; var m = Kit.Spawn(i.m, parent); m.transform.localPosition = V(i.p); m.transform.localRotation = Quaternion.Euler(0, i.yaw, 0); m.transform.localScale = Vector3.one*(i.s <= 0 ? 1 : i.s); if (i.m.EndsWith("arcade_cabinet") || i.m.EndsWith("portal_gate") || i.m.EndsWith("showroom_stage") || i.m.EndsWith("vending_machine") || i.m.EndsWith("holo_terminal") || i.m.EndsWith("bench") || i.m.EndsWith("fountain")) Named.Add(m);
-                if (i.m.Contains("tree") || i.m.Contains("grass") || i.m.Contains("bush")) foreach (var r in m.GetComponentsInChildren<MeshRenderer>()) if (r.name.EndsWith("lod2") || i.m.Contains("grass")) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                n++; if (Time.realtimeSinceStartup-budget > .03f) { Progress = n/(float)data.instances.Length*.9f; yield return null; budget = Time.realtimeSinceStartup; }
-            }
-            for (int i = 0; i < 24; i++) { var l = Kit.Child(transform, "lamp").gameObject.AddComponent<Light>(); l.type = LightType.Point; l.shadows = LightShadows.None; l.enabled = false; pool.Add(l); } Physics.SyncTransforms(); Showroom.gameObject.SetActive(false); Progress = .95f; yield return null; Ready = true;
+            yield return Fill();
         }
+
+        /// <summary>Ground and landmarks are placed for good, everything else goes to the streamer.</summary>
+        IEnumerator Fill()
+        {
+            City = Kit.Child(transform, "City");
+            Showroom = Kit.Child(transform, "Showroom");
+            Below = Kit.Child(transform, "Below");
+            Stream = new Streamer(transform);
+            var kinds = new Dictionary<string, int>();
+            foreach (var k in data.kinds ?? new Kind[0]) kinds[k.m] = k.k;
+            float budget = Time.realtimeSinceStartup;
+            int n = 0;
+            foreach (var i in data.instances)
+            {
+                n++;
+                var item = new Streamer.Item { Model = i.m, Paint = i.v, P = V(i.p), Yaw = i.yaw, Scale = i.s };
+                bool below = i.p[0] < -1500;
+                if (kinds.TryGetValue(i.m, out int tier) && tier > 0 && i.p[0] < 1500)
+                {
+                    Stream.Add(below ? 1 : tier, !below && i.t == 1, item);
+                    continue;
+                }
+                var m = Streamer.Make(i.m, i.v, i.p[0] > 1500 ? Showroom : below ? Below : City);
+                Streamer.Put(m.transform, item);
+                if (IsNamed(i.m)) Named.Add(m);
+                if (Time.realtimeSinceStartup-budget <= .03f) continue;
+                Progress = n/(float)data.instances.Length*.6f;
+                yield return null;
+                budget = Time.realtimeSinceStartup;
+            }
+            foreach (var f in data.far ?? new FarDef[0]) Stream.Far(f.n, f.t == 1, f.x, f.z, City);
+            Progress = .65f;
+            yield return null;
+            var source = new Lamps.Lamp[data.lights.Length];
+            for (int i = 0; i < source.Length; i++)
+            {
+                var d = data.lights[i];
+                source[i] = new Lamps.Lamp { P = V(d.p), C = Kit.C(d.color), Range = d.range, Power = d.intensity };
+            }
+            lamps = new Lamps(transform, source, 24);
+            Travel.Create(transform);
+            Stream.LoadAll(At("start_roof"));
+            Physics.SyncTransforms();
+            Showroom.gameObject.SetActive(false);
+            Progress = .95f;
+            yield return null;
+            Ready = true;
+        }
+
+        static readonly string[] named = { "arcade_cabinet", "portal_gate", "showroom_stage", "vending_machine", "holo_terminal", "fountain" };
+
+        static bool IsNamed(string model)
+        {
+            foreach (var n in named) if (model.EndsWith(n)) return true;
+            return false;
+        }
+
         void Update()
         {
-            if (!Ready || !Cam.View) return; Vector3 c = Cam.Position; Shader.SetGlobalVector("_NxPlayer", Game.Hero ? (Vector4)Game.Hero.transform.position : Vector4.zero); lightNext -= Time.unscaledDeltaTime; if (lightNext > 0) return; lightNext = .4f; bool far = c.x > 1000 || c.x < -1000; if (Showroom.gameObject.activeSelf != c.x > 1000) Showroom.gameObject.SetActive(c.x > 1000); if (City.gameObject.activeSelf == far) City.gameObject.SetActive(!far);
-            int max = far && c.x < 0 ? 0 : new[] { 4, 8, 14, 20, 24 }[Settings.Quality]; Array.Sort(data.lights, (a, b) => (V(a.p)-c).sqrMagnitude.CompareTo((V(b.p)-c).sqrMagnitude)); for (int i = 0; i < pool.Count; i++) { bool on = i < max && i < data.lights.Length && (V(data.lights[i].p)-c).sqrMagnitude < 8100; pool[i].enabled = on; if (!on) continue; var d = data.lights[i]; pool[i].transform.position = V(d.p); pool[i].color = Kit.C(d.color); pool[i].range = d.range; bool indoor = far || d.range > 14; pool[i].intensity = d.intensity*Mathf.Lerp(indoor ? .8f : .25f, 1.6f, Look.Night); }
+            if (!Ready || !Cam.View) return;
+            Vector3 c = Cam.Position, h = Game.Hero ? Game.Hero.transform.position : c;
+            Shader.SetGlobalVector("_NxPlayer", Game.Hero ? (Vector4)h : Vector4.zero);
+            Stream.Tick(c, h, Settings.Quality < 2 ? .0015f : .0025f);
+            lightNext -= Time.unscaledDeltaTime;
+            if (lightNext > 0) return;
+            lightNext = .4f;
+            bool far = c.x > 1000 || c.x < -1000;
+            if (Showroom.gameObject.activeSelf != c.x > 1000) Showroom.gameObject.SetActive(c.x > 1000);
+            if (City.gameObject.activeSelf == far) City.gameObject.SetActive(!far);
+            if (Below.gameObject.activeSelf != c.x < -2500) Below.gameObject.SetActive(c.x < -2500);
+            lamps.Tick(c, far);
         }
 
         public static bool Has(string a) => anchors.ContainsKey(a); public static Vector3 At(string a) => anchors.TryGetValue(a, out var v) ? v.p : Vector3.zero; public static float Yaw(string a) => anchors.TryGetValue(a, out var v) ? v.yaw : 0;
         /// <summary>Anchor position dropped onto the ground.</summary>
-        public static Vector3 On(string a) { var p = At(a); return Kit.Ground(p, out var h, 1.5f, 6) ? h.point : p; }
+        public static Vector3 On(string a) { var p = At(a); if (I && I.Stream != null && !I.Stream.Has(p)) I.Stream.Need(p, 3); return Kit.Ground(p, out var h, 1.5f, 6) ? h.point : p; }
         public static PathDef Path(string n) => paths.TryGetValue(n, out var p) ? p : null; public static IEnumerable<PathDef> Paths(string kind) { foreach (var p in paths.Values) if (p.kind == kind) yield return p; }
         static void Measure(PathDef p) { int n = p.P.Length; p.D = new float[n+1]; for (int i = 1; i <= n; i++) p.D[i] = p.D[i-1]+(i < n || p.closed ? Vector3.Distance(p.P[i-1], p.P[i%n]) : 0); p.Length = p.D[n]; }
         public static Vector3 Along(PathDef p, float d, out Vector3 dir) { int n = p.P.Length; if (p.closed) d = Mathf.Repeat(d, p.Length); else d = Mathf.Clamp(d, 0, p.Length-.01f); int lo = 0, hi = n; while (hi-lo > 1) { int mid = (lo+hi)/2; if (p.D[mid] <= d) lo = mid; else hi = mid; } Vector3 a = p.P[lo], b = p.P[(lo+1)%n]; if (!p.closed && lo >= n-1) { a = p.P[n-2]; b = p.P[n-1]; dir = (b-a).normalized; return b; } float seg = p.D[lo+1]-p.D[lo]; dir = (b-a).normalized; return Vector3.Lerp(a, b, seg > 0 ? (d-p.D[lo])/seg : 0); }
