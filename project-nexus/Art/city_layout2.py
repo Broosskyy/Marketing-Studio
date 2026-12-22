@@ -108,6 +108,8 @@ def extend(I, A, W, L, Zn, inst, anc, light, dens, smooth):
         zone(n, ((x0+x1)/2, (y0+y1)/2, 45), (x1-x0+20, y1-y0+20, 130))
     zone('undercroft', (UNDER[0], UNDER[1], 10), (90, 130, 60))
     zone('metro', (*METRO, 3), (24, 64, 14))
+    import city_gorge
+    city_gorge.extend(I, A, W, L, Zn, inst, anc, light)
     fill(I, A, light)
 
 
