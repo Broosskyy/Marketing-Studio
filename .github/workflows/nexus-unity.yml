@@ -1,4 +1,5 @@
 name: Project Nexus Unity
+# Builds need UNITY_EMAIL, UNITY_PASSWORD and UNITY_LICENSE (or UNITY_SERIAL) as repository secrets.
 on:
   workflow_dispatch:
   push:
