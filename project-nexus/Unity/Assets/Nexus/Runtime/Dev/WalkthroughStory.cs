@@ -148,6 +148,7 @@ namespace Nexus
         }
         IEnumerator EndMission(string id, float max = 40)
         {
+            Debug.Log($"[walk] {id}: the bot was moved {lifts} times so far");
             yield return Until(() => C.Done(id) && Now == null && Hud.Blocking, max);
             Check($"{id} ends with a result", C.Done(id) && Now == null && Hud.Blocking);
             yield return Wait(1);
@@ -192,7 +193,6 @@ namespace Nexus
             yield return StartMission("ch"+n);
             yield return Chapter(n, n%2 == 0);
             yield return EndMission("ch"+n);
-            Debug.Log($"[walk] lifts {lifts}, retries, choices {string.Join(" ", C.Choices().Select(c => c.Id))}");
         }
         IEnumerator Chapter(int n, bool fail) => n == 2 ? Chapter2(fail) : n == 3 ? Chapter3(!fail) : n == 4 ? Chapter4(fail) : n == 5 ? Chapter5() : Chapter6(fail);
 
@@ -240,7 +240,6 @@ namespace Nexus
             while (!done() && t < max)
             {
                 t += Time.deltaTime;
-                if (Time.frameCount%150 == 0) Debug.Log($"[walk] drive {Step} t {t:0} car {car.transform.position} yaw {car.transform.eulerAngles.y:0} way {World.Along(path, World.Nearest(path, car.transform.position)+8, out _)} v {car.B.linearVelocity.magnitude:0} now {Vehicle.Now} gap {scene?.Gap:0} van {scene?.Target?.Ratio:0.00}");
                 if (Vehicle.Now != car || !scene || !scene.Target)
                 {
                     Controls.LetGo();
@@ -317,7 +316,6 @@ namespace Nexus
         {
             Controls.Keep("down", true);
             int tied = 0;
-            Debug.Log($"[walk] guards {scene.Guards.Count} alarm {scene.Alarm}");
             for (int i = 0; i < 12 && scene.Guards.Count > 0 && !scene.Alarm; i++)
             {
                 Guard g = scene.Guards.Where(x => x).OrderBy(x => scene.Guards.Count(o => o && o != x && Vector3.Angle(o.transform.forward, x.transform.position-o.transform.position) < 60 && (o.transform.position-x.transform.position).magnitude < 30)).First();
@@ -386,7 +384,6 @@ namespace Nexus
             {
                 sprint = true;
                 yield return Stroll(V(25.5f, 1, 22), 1, 8);
-                Debug.Log($"[walk] at the right raft, height {scene.RaftHeight(1)-o.y:0.0}");
                 if (scene.RaftHeight(1)-o.y < 2.1f) break;
                 yield return Turn(scene, 1);
                 yield return Until(() => scene.RaftHeight(1)-o.y < 1.1f, 12);
@@ -521,7 +518,6 @@ namespace Nexus
                 Vector3 to = next ? next.position : goal;
                 Vector3 d = Kit.Flat(to-p);
                 Cam.Yaw = Angle(d);
-                if (t < 24 && Time.frameCount%8 == 0) Debug.Log($"[walk] course p {p-o} to {to-o} next {next?.name} ground {H.Grounded}");
                 if (H.Grounded)
                 {
                     bool ground = Physics.Raycast(p+d.normalized*.75f+Vector3.up*.5f, Vector3.down, 1.4f, L.Solid, QueryTriggerInteraction.Ignore);
@@ -615,7 +611,6 @@ namespace Nexus
                 t += Time.time-t0;
             }
             Controls.LetGo();
-            Debug.Log($"[walk] blocks {scene.Field?.Cubes.Count} hint {scene.Hint.Cube?.X},{scene.Hint.Cube?.Y},{scene.Hint.Cube?.Z} {scene.Hint.Dx},{scene.Hint.Dz} row {scene.Hint.Row}");
         }
         static bool Free(FallingBlocks s, Cube c, int dx, int dz)
         {
