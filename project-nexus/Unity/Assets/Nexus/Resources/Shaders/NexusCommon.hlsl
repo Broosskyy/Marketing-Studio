@@ -18,6 +18,7 @@ float4 _NxMist;                                 // ground mist: density, height 
 float4 _NxCloud;                                // cover, brightness, lightning flash, share of the other side
 float4 _NxQuality;                              // x scene colour available, y reflection steps, z waves and ripples, w detailed effects
 float4 _NxPlayer;
+float4 _NxPeek;                                 // xyz the hero, w 1 = giants between camera and hero become see-through
 float4 _NxCloudShadow;                          // xy offset, z 1/size, w strength (0 = off)
 float4 _NxContact;                              // x strength (0 = off), y length in metres, z steps
 float4 _NxDither;                               // x width of dithered edges, y frame offset

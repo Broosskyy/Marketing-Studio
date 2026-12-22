@@ -9,6 +9,9 @@ namespace Nexus
         float face, coyote, buffer, slide, dash, wallTime, climb, airTime, boostTime, fallSpeed, dashReady, landLock; int jumps, dashes; bool boosting, slamming, sonic; Vector3 dashDir, wallN, climbFrom, climbTo, groundN = Vector3.up; Transform platform; Vector3 platformPos; Quaternion platformRot; string groundTag = ""; AudioSource wind;
         Vector3 Wish(out float mag) { var m = Controls.Move; mag = Mathf.Min(1, m.magnitude); return Quaternion.Euler(0, Cam.Yaw, 0)*new Vector3(m.x, 0, m.y); }
 
+        /// <summary>For test reports: what the movement is busy with.</summary>
+        public string Motion => $"at {transform.position} v {Velocity.magnitude:0.0} ground {Grounded} fly {Flying} hook {Hooked} climb {climb:0.00} dash {dash:0.00} slide {slide:0.00} land {landLock:0.00} busy {busy:0.00} crouch {Crouched} swing {Blade.Swinging} {Blade.Clip} block {Blade.Blocking} drawn {Guns.Drawn} firing {Guns.Firing}";
+
         void Motor(float dt)
         {
             Vector3 wish = Wish(out float mag); if (Busy && !Flying || landLock > 0) { wish = Vector3.zero; mag = 0; } landLock -= dt; buffer -= dt; dashReady -= dt; Aiming = Guns.CanAim && Controls.Held("aim") && !Busy && slide <= 0 && climb <= 0; if (Controls.Down("jump")) buffer = .13f; if (mag > .1f || Controls.Held("fire")) emoting = false;

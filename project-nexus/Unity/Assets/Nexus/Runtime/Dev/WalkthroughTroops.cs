@@ -84,9 +84,10 @@ namespace Nexus
             yield return Place(at+Vector3.back*60, Vector3.back);
             yield return Until(() => s.Members.All(m => m.Suspicion < .02f && m.Mood == GuardMood.Patrol), 20);
             var lead = s.Leader;
+            float shown = Time.time;   // he can already see while Place waits
             yield return Place(lead.transform.position+lead.transform.forward*13, -lead.transform.forward);
             bool doubt = false;
-            float time = 0;
+            float time = Time.time-shown;
             while (time < 6 && lead && lead.Mood != GuardMood.Fight)
             {
                 time += Time.deltaTime;

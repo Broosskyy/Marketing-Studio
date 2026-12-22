@@ -16,7 +16,18 @@ Die Ergebnisse liegen in `Unity/Builds`, die Protokolle in `Unity/Logs`. Der ers
 
 `-Test` startet den fertigen Build für jeden der 21 Testteile einmal mit gespielter Eingabe. Danach enthält `Unity/Shots/<Teil>` echte Screenshots und eine `report.txt` mit Grafikkarte, Bildzeiten, Speicher und allen bestandenen oder gescheiterten Prüfungen. Der Testlauf benutzt einen eigenen Spielstand.
 
-Das Skript ist noch nicht auf einem PC gelaufen.
+Der ganze Testlauf dauert rund 70 Minuten. Monitor und Fenster dabei in Ruhe lassen. Einzelne Teile gehen schneller:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1 -Test -SkipBuild -Parts 'city,look'          # nur diese Teile, ohne neuen Build
+powershell -ExecutionPolicy Bypass -File build.ps1 -Test -SkipBuild -Jobs 3                     # drei Teile gleichzeitig
+```
+
+Mit `-Jobs` über 1 ist die Bildrate auf 60 begrenzt. Die Prüfungen gelten dann, die Bildzeiten nicht.
+
+Der fertige Build versteht im Testmodus (`-nexus-walk`) außerdem `-nexus-level 0..6` (Grafikstufe), `-nexus-cap <Bilder pro Sekunde>`, `-nexus-panel` (Leistungsanzeige) und `-nexus-lang de`. Ohne Angabe spielt der Bot auf Englisch, weil er Knöpfe an ihrer Beschriftung erkennt.
+
+Gelaufen ist das Skript bisher auf einem PC mit Windows 11 und GeForce RTX 5060, nur für Windows. `-Android` und `-Web` sind ungetestet.
 
 ## Ohne Unity-Lizenz
 

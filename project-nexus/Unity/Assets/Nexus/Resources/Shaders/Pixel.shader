@@ -38,7 +38,7 @@ Shader "Nexus/Pixel"
             #include "Nexus.hlsl"
             half4 Cubes(NxVaryings i) : SV_Target
             {
-                UNITY_SETUP_INSTANCE_ID(i); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); float edge; NxClipReveal(i.positionOS, edge); float3 n = NxUnit(i.normalWS);
+                UNITY_SETUP_INSTANCE_ID(i); NxPeek(i.positionWS, i.positionCS.xy); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); float edge; NxClipReveal(i.positionOS, edge); float3 n = NxUnit(i.normalWS);
                 float cell = NxHash3(floor(i.positionOS*4+i.normalWS*.01)); float beat = .75+.25*sin(_Time.y*5+floor(i.positionOS.y*3)*.9);
                 NxSurface s; s.albedo = _Color.rgb*lerp(.78, 1.12, cell); s.metallic = 0; s.smoothness = .55; s.occlusion = i.color.r; s.alpha = 1; s.coat = 0; s.normalWS = n;
                 s.emission = _Emission.rgb*beat*lerp(.55, 1.15, cell)*i.color.r+_Emission.rgb*pow(1-saturate(dot(n, v)), 3)*.5; float scan = step(.93, frac(i.positionWS.y*.7-_Time.y*.9)); s.emission += _Emission.rgb*scan*.7;

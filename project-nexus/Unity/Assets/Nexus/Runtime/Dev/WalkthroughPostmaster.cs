@@ -32,6 +32,8 @@ namespace Nexus
                 float had = h.Health+h.Shield;
                 var hurt = new Dictionary<string, float>();
                 var bot = new Duelist();
+                var dealt = new Dictionary<string, float>();
+                float air = 0, gap = 0, all = 0, ratio = 1, quiet = 0;
                 while (!over && Time.time-began < 240)
                 {
                     var b = Postmaster.Now;
@@ -51,6 +53,18 @@ namespace Nexus
                         }
                         if (i == 0 && b.DoingFor > .55f && pictures.Add(was)) yield return Shot("post_"+was.ToLower());
                         bot.Play(h, b);
+                        all += Time.deltaTime;
+                        if (h.Flying) air += Time.deltaTime;
+                        gap += Kit.Flat(b.Center-h.Center).magnitude*Time.deltaTime;
+                        if (b.Ratio < ratio) dealt[was] = (dealt.TryGetValue(was, out float y) ? y : 0)+ratio-b.Ratio;
+                        quiet = b.Ratio < ratio ? 0 : quiet+Time.deltaTime;
+                        ratio = b.Ratio;
+                        if (quiet > 12)
+                        {
+                            quiet = -20;
+                            Debug.Log($"DUEL {i+1} quiet: boss {b.Doing} at {b.transform.position}, camera {Cam.Position}, form {h.Form}, health {h.Health:0}, energy {h.Energy:0}, move {Controls.Move}, hero {h.Motion}");
+                            yield return Shot("post_quiet");
+                        }
                         if (b && b.LastBeam && b.LastBeam.Clashing) clashes++;
                     }
                     float now = h.Health+h.Shield;
@@ -63,7 +77,7 @@ namespace Nexus
                 Controls.LetGo();
                 if (over) won++;
                 float left = Postmaster.Now ? Postmaster.Now.Ratio : 0;
-                done.Add($"{(over ? "won" : "lost")} in {Time.time-began:0} s, lowest {low*100:0} %, {opened} openings, {parries} parries, {hurt.Values.Sum():0} damage taken ({string.Join(" ", hurt.Select(q => $"{q.Key} {q.Value:0}"))})"+(clashes > 0 ? ", beam met" : "")+(over ? "" : $", boss at {left*100:0} %"));
+                done.Add($"{(over ? "won" : "lost")} in {Time.time-began:0} s, lowest {low*100:0} %, {opened} openings, {parries} parries, {hurt.Values.Sum():0} damage taken ({string.Join(" ", hurt.Select(q => $"{q.Key} {q.Value:0}"))})"+(clashes > 0 ? ", beam met" : "")+(bot.Falls > 0 ? $", fell off the roof {bot.Falls}x and flew back {bot.Returns}x" : "")+$", flying {air/Mathf.Max(all, .1f)*100:0} % of the time, {gap/Mathf.Max(all, .1f):0.0} m away, dealt in % ({string.Join(" ", dealt.Select(q => $"{q.Key} {q.Value*100:0}"))})"+(over ? "" : $", boss at {left*100:0} %"));
                 Duel.Cancel();
                 yield return Until(() => !h.Dead, 12);
                 yield return Wait(1);
@@ -78,7 +92,8 @@ namespace Nexus
         /// <summary>A player of middling skill: 0.2 s late, reads two attacks out of three.</summary>
         sealed class Duelist
         {
-            public int Parries;
+            public int Parries, Falls, Returns;
+            bool below;
             float skill, act;
             int k;
             string doing;
@@ -88,6 +103,7 @@ namespace Nexus
             public void Play(Hero h, Postmaster b)
             {
                 if (h.Dead) return;
+                if (Back(h, b.Home)) return;
                 float dt = Time.deltaTime;
                 act -= dt;
                 if (b.Doing != doing)
@@ -112,6 +128,30 @@ namespace Nexus
                 else if (close && far < 3.5f && k%2 == 0) Controls.Press("melee");
                 else Controls.Press(Keys[k%Keys.Length]);
                 k++;
+            }
+            /// <summary>Whoever drops off the roof flies up again: first straight up and away from the wall, then in over the edge.</summary>
+            bool Back(Hero h, Vector3 home)
+            {
+                float y = h.transform.position.y-home.y;
+                if (!below && y > -4) return false;
+                if (!below)
+                {
+                    below = true;
+                    Falls++;
+                    Controls.LetGo();
+                }
+                if (!h.Flying) h.TakeOff();
+                Vector3 d = Kit.Flat(home-h.transform.position);
+                Cam.Face(d);
+                bool over = y > 3;
+                Controls.Keep("jump", !over);
+                Controls.AutoMove = new Vector2(0, over ? 1 : -.4f);
+                if (!over || d.magnitude > 9) return true;
+                below = false;
+                Returns++;
+                Controls.LetGo();
+                Controls.Press("fly");
+                return true;
             }
             void Defend(Hero h, Postmaster b, float far, float t)
             {

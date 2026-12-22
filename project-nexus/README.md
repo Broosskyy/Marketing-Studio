@@ -2,7 +2,7 @@
 
 Open-World-Actionspiel in Unity 6 (URP, C#), Version 0.2. Schauplatz ist die Hafenstadt Meridian, Hauptfigur ist die Kurierin Juno Varr mit dem Exoanzug HALCYON. Alle Inhalte sind für dieses Projekt entstanden oder gemeinfrei: Die Körper der Menschen bauen auf dem Grundmodell von MakeHuman (CC0) auf.
 
-**Stand: Der Code ist gegen Unity 6000.3.31f1 kompiliert und in einer eigenen Simulation durchgespielt. In Unity selbst lief das Projekt noch nicht.** Es gibt deshalb noch keinen Build, keine echten Screenshots und keine gemessene Bildrate. Alle Bilder in `Docs/previews` sind Blender-Vorschauen der Modelle.
+**Stand Dezember 2026: Das Spiel läuft in Unity 6000.3.31f1 und als Windows-Build.** Ein Testbot spielt alle 21 Testteile darin durch, macht echte Screenshots und misst Bildzeiten (siehe [Gemessene Bildzeiten](#gemessene-bildzeiten)). Von Menschen ist es noch nicht durchgespielt. Alle Bilder in `Docs/previews` sind weiterhin Blender-Vorschauen der Modelle, echte Spielbilder erzeugt `build.ps1 -Test` in `Unity/Shots`.
 
 ## Starten
 
@@ -41,29 +41,47 @@ Richtungen in der Controllerspalte meinen das Steuerkreuz. Alle Tasten lassen si
 - **Online:** fünf Modi auf einem eigenen Server, der Treffer, Punkte und Handel selbst berechnet. Einzelheiten und Grenzen in [Docs/Online.md](Docs/Online.md).
 - **Weitere Modi:** Training, Kreativinsel, Spielautomat, Rennen, Parcours, Arena, Sammlung, Atelier. Übersicht mit Wirtschaft in [Docs/Modi_und_Wirtschaft.md](Docs/Modi_und_Wirtschaft.md).
 - **Fahrzeuge:** Kestrel mit Schwebemodus, Kart, Panzer, Mech, Hoverboard.
-- **Bedienhilfen:** Deutsch und Englisch, Zielhilfe, Umschalten statt Halten, ruhige Lichteffekte, Farbsätze, Untertitel.
+- **Bedienhilfen:** Englisch und teilweise Deutsch, Zielhilfe, Umschalten statt Halten, ruhige Lichteffekte, Farbsätze, Untertitel.
 
 Was erst geplant ist, steht getrennt davon im [Masterplan](Docs/Masterplan.md).
 
 ## Was geprüft ist
 
-„Simulation“ meint das eigene Programm in `Tools/sim`. Es führt den echten Spielcode mit vereinfachter Physik aus und ersetzt keinen Lauf in Unity.
+„Unity“ meint den fertigen Windows-Build, gespielt vom Testbot auf einem PC (Windows 11, GeForce RTX 5060): 519 Prüfungen in 21 Teilen bestanden. „Simulation“ meint das eigene Programm in `Tools/sim`, das den Spielcode mit vereinfachter Physik ausführt.
 
 | Bereich | Umgesetzt | Geprüft |
 |---|---|---|
 | Spielregeln, Wirtschaft, Rätsel, Netzkern | ja | 94 automatische Tests bestanden |
-| Geschichte, Akt 1 mit Nebengeschichten und zweitem Durchgang | ja | Simulation: Kapitel 1 bis 6 (94 Prüfungen), Nebengeschichten (55), Wiederholung (78) |
-| Kampf, Bewegung, Kräfte, Truppen, Postmeister | ja | Simulation: 119 Prüfungen |
-| Stadt, Innenräume, Aktivitäten, Menüs, Modi, Figuren, Effekte | ja | Simulation: 172 Prüfungen |
+| Geschichte, Akt 1 mit Nebengeschichten und zweitem Durchgang | ja | Unity: Kapitel 1 bis 6 (94 Prüfungen), Nebengeschichten (55), Wiederholung (79) |
+| Kampf, Bewegung, Kräfte, Truppen, Postmeister | ja | Unity: 119 Prüfungen. Das Duell mit dem Postmeister gewinnt ein verwundbarer Bot |
+| Stadt, Innenräume, Aktivitäten, Menüs, Modi, Figuren, Effekte | ja | Unity: 172 Prüfungen |
 | Online-Modus | fünf Modi, Konten, Handel | Simulation: 41 Prüfungen. Dazu getrennte Server- und Clientprozesse auf einem Rechner mit künstlicher Verzögerung und Paketverlust, Absturztest. Nie über ein echtes Netz |
-| Shader | ja | 680 Stufen kompiliert, Aussehen in Unity ungeprüft |
+| Shader | ja | in Unity kompiliert, Aussehen anhand der Screenshots geprüft |
 | Geräusche und Musik | ja | nie angehört. Gesprochene Dialoge fehlen, es gibt Untertitel und Lippenbewegung |
 | Touch und Controller | ja, Touch nicht im Online-Modus | ohne Gerät ungetestet |
-| Leistung und Grafikprofile | ja | **nicht gemessen** |
-| Builds für Windows, Android, Browser | Skripte vorhanden | **noch nie gebaut** |
+| Leistung und Grafikprofile | ja | Stufe Ultra auf einem PC gemessen. Schwächere Grafikkarten, Laptops und Handys: nicht gemessen |
+| Übersetzung | Eröffnung, Untertitel dort, Hauptmenü, Orte | Deutsch ist unvollständig: Inventar, Werkbank, Atelier, Steuerungshinweise und spätere Kapitel sind noch großteils Englisch |
+| Windows-Build | ja | gebaut und gespielt |
+| Builds für Android und Browser | Skripte vorhanden | **noch nie gebaut** |
 | Koop-Kampagne, offene Online-Welt, Konsolen | nein | siehe Masterplan |
 
 Wie schwer und wie lang sich das Spiel für Menschen anfühlt, ist offen. In den Tests spielen Bots, teils mit unverwundbarer Figur.
+
+## Gemessene Bildzeiten
+
+Windows-Build, 1920 × 1080, Stufe Ultra, ohne V-Sync, GeForce RTX 5060, ein Lauf je Teil. „p99“ heißt: 99 von 100 Bildern waren schneller fertig. Zwischen zwei Läufen schwanken die Werte um rund ein bis zwei Millisekunden.
+
+| Bereich | Mittelwert (Median) | p95 | p99 |
+|---|---|---|---|
+| Stadt und Orte | 4,5 ms | 10,4 ms | 14,1 ms |
+| Eröffnung mit Flug und Boss Mawgrid | 9,8 ms | 17,2 ms | 20,4 ms |
+| Waffen, Fähigkeiten, Fahrzeuge | 8,5 ms | 13,2 ms | 19,9 ms |
+| Truppenkampf | 8,9 ms | 16,2 ms | 22,4 ms |
+| Duell mit dem Postmeister | 11,8 ms | 18,3 ms | 21,8 ms |
+| Kapitel 3 | 7,9 ms | 18,3 ms | 21,7 ms |
+| Atelier, Laden neuer Modelle | 4,4 ms | 7,1 ms | 56,8 ms |
+
+60 Bilder pro Sekunde (16,7 ms) hält das Spiel damit meistens, in Kämpfen fallen einzelne Bilder darunter. Gebremst wird vom Hauptprozessor, nicht von der Grafikkarte. Beim Wechsel der Modelle im Atelier ruckelt es sichtbar.
 
 ## Vorher und nachher
 

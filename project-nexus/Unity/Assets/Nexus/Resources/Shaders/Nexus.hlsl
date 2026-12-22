@@ -44,6 +44,13 @@ void NxClipReveal(float3 positionOS, out float edge)
     edge = 0; float rev = _State.x; if (rev >= .999) return;
     float n = NxFbm(positionOS*16)*.75+NxHash3(floor(positionOS*42))*.25; float d = rev*1.08-n; clip(d-.001); edge = saturate(1-d/.09);
 }
+// Only for materials with a reveal above 1 (giants): whatever lies in a tube between the camera and the hero is dithered away.
+void NxPeek(float3 positionWS, float2 pixel)
+{
+    if (_NxPeek.w < .5 || _State.x < 1.5) return;
+    float3 a = _WorldSpaceCameraPos, ab = _NxPeek.xyz-a, ap = positionWS-a; float t = dot(ap, ab)/max(dot(ab, ab), .01); if (t > .94) return;
+    float d = length(ap-ab*max(t, 0)); clip(saturate((d-1.7)/1.3)-NxIgn(pixel)-.001);
+}
 
 // Shiny families: 1 mercury, 2 energy veins, 3 deep sky, 4 hologram, 5 plasma, 6 pixel storm, 7 stained glass, 8 living ink.
 // _NxQuality.w = 0 (phones, low levels) uses fewer layers of the same picture.
@@ -172,7 +179,7 @@ half4 NxLight(NxVaryings i, NxSurface s, float3 viewWS)
 }
 half4 NxForward(NxVaryings i) : SV_Target
 {
-    UNITY_SETUP_INSTANCE_ID(i); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); NxSurface s = NxEvaluate(i, v);
+    UNITY_SETUP_INSTANCE_ID(i); NxPeek(i.positionWS, i.positionCS.xy); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); NxSurface s = NxEvaluate(i, v);
     half4 c = NxLight(i, s, v); c.rgb = NxFog(c.rgb, i.positionWS); return c;
 }
 
@@ -184,7 +191,7 @@ void NxAlphaClip(NxVaryings i)
     clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv*_Surface.w).a-_Detail.w);
     #endif
 }
-half4 NxDepthFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NxAlphaClip(i); return i.positionCS.z; }
+half4 NxDepthFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NxPeek(i.positionWS, i.positionCS.xy); NxAlphaClip(i); return i.positionCS.z; }
 float4 NxMotionFragment(NxMotionVaryings i) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(i); float e; NxClipReveal(i.positionOS, e);
@@ -193,5 +200,5 @@ float4 NxMotionFragment(NxMotionVaryings i) : SV_Target
     #endif
     return NxMotionOutput(i);
 }
-half4 NxDepthNormalsFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NxAlphaClip(i); return half4(NxUnit(i.normalWS), 0); }
+half4 NxDepthNormalsFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NxPeek(i.positionWS, i.positionCS.xy); NxAlphaClip(i); return half4(NxUnit(i.normalWS), 0); }
 #endif

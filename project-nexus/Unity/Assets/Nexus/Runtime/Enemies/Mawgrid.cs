@@ -36,24 +36,14 @@ namespace Nexus
                 Vector3 d = x < y && x < z ? Vector3.right*(l.x < 0 ? -x : x) : y < z ? Vector3.up*(l.y < 0 ? -y : y) : Vector3.forward*(l.z < 0 ? -z : z); d = t.TransformVector(d); if (d.y < 0 && !H.Flying) d = Kit.Flat(l.sqrMagnitude > .01f ? t.TransformVector(l) : transform.forward).normalized*2; H.Shove(Vector3.ClampMagnitude(d, 1.6f));
             }
         }
-        /// <summary>Distance along a ray to the boss hull, or max. A ray that starts inside a box ignores that box.</summary>
-        public float Block(Vector3 o, Vector3 dir, float max, float r)
-        {
-            foreach (var (t, h) in hulls)
-            {
-                if (!t) continue; Vector3 a = t.InverseTransformPoint(o), d = t.InverseTransformDirection(dir), e = h+Vector3.one*r; float near = 0, far = max; bool inside = Mathf.Abs(a.x) < e.x && Mathf.Abs(a.y) < e.y && Mathf.Abs(a.z) < e.z; if (inside) continue;
-                for (int i = 0; i < 3 && near <= far; i++) { if (Mathf.Abs(d[i]) < 1e-5f) { if (Mathf.Abs(a[i]) > e[i]) far = -1; continue; } float p = (-e[i]-a[i])/d[i], q = (e[i]-a[i])/d[i]; near = Mathf.Max(near, Mathf.Min(p, q)); far = Mathf.Min(far, Mathf.Max(p, q)); } if (near <= far) max = Mathf.Min(max, near);
-            }
-            return max;
-        }
         NxModel Load(string p) { var x = Kit.Spawn(p, transform); x.Own(); x.Layer(L.Foe); return x; }
         void Use(NxModel x)
         {
             m = x; body = x.Node("body"); neck = x.Node("neck"); jawT = x.Node("jaw_top"); jawB = x.Node("jaw_bottom"); jawL = x.Node("jaw_l"); jawR = x.Node("jaw_r"); lure = x.Node("lure"); coreT = x.Node("core"); string[] n = { "fl", "fr", "ml", "mr", "rl", "rr" }; for (int i = 0; i < 6; i++) { leg[i] = x.Node("leg_"+n[i]); shin[i] = x.Node("shin_"+n[i]); } for (int i = 0; i < 3; i++) tail[i] = x.Node("tail_"+(i+1)); wing[0] = x.Node("wing_l1"); wing[1] = x.Node("wing_l2"); wing[2] = x.Node("wing_r1"); wing[3] = x.Node("wing_r2"); bodyY = body ? body.localPosition.y : 0;
-            // Rough collision hull: body, neck and legs. It stops shots, pushes the player out and keeps the camera outside.
+            // Rough collision hull: body, neck and legs. It stops shots and pushes the player out. The camera may enter it: the shader opens the view to the hero.
             hulls.Clear();
             void Box(Transform t, Vector3 c, Vector3 s) { if (!t) return; var o = Kit.Child(t, "hull", c).gameObject; o.layer = L.Foe; o.AddComponent<BoxCollider>().size = s; hulls.Add((o.transform, s*.5f)); } Box(body, new Vector3(0, 6, -1.5f), new Vector3(9, 6.5f, 12)); Box(neck, new Vector3(0, 0, .8f), new Vector3(8, 7, 4)); for (int i = 0; i < 6; i++) Box(shin[i], new Vector3(0, -2.4f, 0), new Vector3(1.8f, 5, 1.8f));
-            // Jaws only push and block the camera. Shots pass between them to reach the core.
+            // Jaws only push. Shots pass between them to reach the core.
             void Soft(Transform t, Vector3 c, Vector3 z) { if (t) hulls.Add((Kit.Child(t, "soft", c), z*.5f)); } Soft(jawB, new Vector3(0, -.9f, 2), new Vector3(4.6f, 5.6f, 5.2f)); Soft(jawT, new Vector3(0, -.2f, 2.6f), new Vector3(5, 3, 6.4f)); Soft(jawL, new Vector3(.8f, 0, 2.3f), new Vector3(2.4f, 4.6f, 5.8f)); Soft(jawR, new Vector3(-.8f, 0, 2.3f), new Vector3(2.4f, 4.6f, 5.8f));
         }
         void OnDestroy() { Combat.Targets.Remove(this); if (Now == this) Now = null; Clear(); }
@@ -84,7 +74,7 @@ namespace Nexus
 
         void Update()
         {
-            float dt = Time.deltaTime; if (dt <= 0) return; age += dt; t += dt; flash = Mathf.MoveTowards(flash, 0, dt*5); open = Mathf.Max(0, open-dt); m.State(new Vector4(1, flash, open > 0 ? .7f : Phase == 3 ? .35f : 0, 0), Fx.Magenta); if (!H) return; aim = H.Center; if (state >= 100) Cinematic(dt); else if (Phase == 3) Sky(dt); else Ground(dt); Body(dt); if (state < 100) PushOut();
+            float dt = Time.deltaTime; if (dt <= 0) return; age += dt; t += dt; flash = Mathf.MoveTowards(flash, 0, dt*5); open = Mathf.Max(0, open-dt); m.State(new Vector4(2, flash, open > 0 ? .7f : Phase == 3 ? .35f : 0, 0), Fx.Magenta); if (!H) return; aim = H.Center; Shader.SetGlobalVector("_NxPeek", Cam.Directing ? Vector4.zero : new Vector4(aim.x, aim.y, aim.z, 1)); if (state >= 100) Cinematic(dt); else if (Phase == 3) Sky(dt); else Ground(dt); Body(dt); if (state < 100) PushOut();
         }
         void Cinematic(float dt)
         {

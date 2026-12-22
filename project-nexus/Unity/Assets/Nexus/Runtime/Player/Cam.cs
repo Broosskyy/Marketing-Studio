@@ -31,7 +31,9 @@ namespace Nexus
         void LateUpdate()
         {
             float dt = Time.unscaledDeltaTime; if (Title) return; if (directing) { shotT += Mathf.Min(dt, .05f); float k = Kit.Ease(shotT/shot.Time); Vector3 o = shot.Follow ? shot.Follow.position : Vector3.zero; transform.position = o+Vector3.Lerp(shot.A, shot.B, k); transform.rotation = Quaternion.LookRotation(o+Vector3.Lerp(shot.LookA, shot.LookB, k)-transform.position); View.fieldOfView = Mathf.Lerp(shot.FovA > 0 ? shot.FovA : 50, shot.FovB > 0 ? shot.FovB : shot.FovA > 0 ? shot.FovA : 50, k); Shake(dt); if (shotT >= shot.Time) Next(); return; }
-            var l = Controls.Look; if (Orbit) { OrbitYaw += l.x; OrbitPitch = Mathf.Clamp(OrbitPitch-l.y, -25, 70); transform.rotation = Quaternion.Euler(OrbitPitch, OrbitYaw, 0); transform.position = Kit.Damp(transform.position, OrbitAt-transform.forward*OrbitDist, 14, dt); View.fieldOfView = Kit.Damp(View.fieldOfView, 34, 8, dt); return; }
+            var l = Controls.Look; if (Orbit) { OrbitYaw += l.x; OrbitPitch = Mathf.Clamp(OrbitPitch-l.y, -25, 70); transform.rotation = Quaternion.Euler(OrbitPitch, OrbitYaw, 0); Vector3 back = -transform.forward; float room = OrbitDist, near = OrbitDist*.45f;
+                if (Physics.SphereCast(OrbitAt+back*near, .35f, back, out var pillar, OrbitDist-near, L.Sight, QueryTriggerInteraction.Ignore)) room = near+pillar.distance;   // stay in front of columns and walls
+                transform.position = Kit.Damp(transform.position, OrbitAt+back*room, 14, dt); View.fieldOfView = Kit.Damp(View.fieldOfView, 34, 8, dt); return; }
             if (Free) { Yaw += l.x; Pitch = Mathf.Clamp(Pitch-l.y, -89, 89); transform.rotation = Quaternion.Euler(Pitch, Yaw, 0); var m = Controls.Move; float s = (Controls.Held("boost") ? 40 : 10)*dt; transform.position += (transform.right*m.x+transform.forward*m.y+Vector3.up*((Controls.Held("jump") ? 1 : 0)-(Controls.Held("down") ? 1 : 0)))*s; return; }
             var h = Game.Hero; float zoom = h && h.Aiming ? h.Guns.Zoom : 1; l = Access.Aid(l, transform, dt); Yaw += l.x/zoom; Pitch = Mathf.Clamp(Pitch-l.y/zoom, -86, 86); Kit.Spring(ref kickP, ref kickV, 0, 4, .7f, dt); if (h) Follow(dt); Shake(dt);
         }
@@ -45,7 +47,7 @@ namespace Nexus
         }
         void Place(float shoulder, float dt)
         {
-            var q = Quaternion.Euler(Pitch-kickP, Yaw, 0); Vector3 from = pivot, off = q*new Vector3(shoulder, .12f, 0); if (Physics.SphereCast(from, .16f, off.normalized, out var a, off.magnitude, L.Sight, QueryTriggerInteraction.Ignore)) off = off.normalized*Mathf.Max(0, a.distance-.02f); Vector3 s = from+off, back = q*Vector3.back; float want = dist; if (Physics.SphereCast(s, .2f, back, out var b, dist, L.Sight, QueryTriggerInteraction.Ignore)) want = Mathf.Max(.35f, b.distance); if (!Ride && Mawgrid.Now) want = Mathf.Max(.35f, Mawgrid.Now.Block(s, back, want, .35f)); blockDist = want < blockDist ? want : dt == 0 ? want : Kit.Damp(blockDist, want, 7, dt);
+            var q = Quaternion.Euler(Pitch-kickP, Yaw, 0); Vector3 from = pivot, off = q*new Vector3(shoulder, .12f, 0); if (Physics.SphereCast(from, .16f, off.normalized, out var a, off.magnitude, L.Sight, QueryTriggerInteraction.Ignore)) off = off.normalized*Mathf.Max(0, a.distance-.02f); Vector3 s = from+off, back = q*Vector3.back; float want = dist; if (Physics.SphereCast(s, .2f, back, out var b, dist, L.Sight, QueryTriggerInteraction.Ignore)) want = Mathf.Max(.35f, b.distance); blockDist = want < blockDist ? want : dt == 0 ? want : Kit.Damp(blockDist, want, 7, dt);
             transform.position = s+back*blockDist; transform.rotation = q*Quaternion.Euler(0, 0, Roll); View.fieldOfView = fov; if (Game.Hero) Game.Hero.Fade(!Ride && Vector3.Distance(transform.position, Game.Hero.transform.position+Vector3.up*1.4f) < .75f);
         }
         void Shake(float dt)
