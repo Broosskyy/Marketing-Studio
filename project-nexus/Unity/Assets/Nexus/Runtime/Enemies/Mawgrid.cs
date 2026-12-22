@@ -9,7 +9,8 @@ namespace Nexus
     {
         public Mawgrid Boss; public float Health, Max, R = 1; public string Kind; bool dead; public int Side => 1; public bool Alive => this && !dead && Boss && Boss.Open(this); public Vector3 Center => transform.position; public float Radius => R; public int Surface => 1; public float Ratio => Mathf.Clamp01(Health/Max);
         public static BossPart On(Mawgrid b, Transform t, string kind, float hp, float r) { var p = t.gameObject.AddComponent<BossPart>(); p.Boss = b; p.Kind = kind; p.Health = p.Max = hp; p.R = r; var o = Kit.Child(t, "weak").gameObject; o.layer = L.Foe; o.AddComponent<SphereCollider>().radius = r; Combat.Targets.Add(p); return p; }
-        void OnDestroy() => Combat.Targets.Remove(this); public bool Take(Hit h) { if (!Alive) return false; if (Settings.Numbers && h.FromHero) Hud.Number(h.Point == default ? Center : h.Point, h.Damage, h.Crit); Health -= h.Damage; Boss.Hurt(this, h); if (Health <= 0 && !dead) { dead = true; Boss.Broken(this); } return true; }
+        void OnDestroy() => Combat.Targets.Remove(this); float burst, burstT; /// <summary>One burst never takes more than 40 % of a part, so the ultimate alone does not skip a phase.</summary>
+        public bool Take(Hit h) { if (!Alive) return false; if (Time.time > burstT) { burst = Max*.4f; burstT = Time.time+1.2f; } h.Damage = Mathf.Min(h.Damage, burst); if (h.Damage <= 0) return true; burst -= h.Damage; if (Settings.Numbers && h.FromHero) Hud.Number(h.Point == default ? Center : h.Point, h.Damage, h.Crit); Health -= h.Damage; Boss.Hurt(this, h); if (Health <= 0 && !dead) { dead = true; Boss.Broken(this); } return true; }
     }
 
     /// <summary>
@@ -52,6 +53,8 @@ namespace Nexus
             // Rough collision hull: body, neck and legs. It stops shots, pushes the player out and keeps the camera outside.
             hulls.Clear();
             void Box(Transform t, Vector3 c, Vector3 s) { if (!t) return; var o = Kit.Child(t, "hull", c).gameObject; o.layer = L.Foe; o.AddComponent<BoxCollider>().size = s; hulls.Add((o.transform, s*.5f)); } Box(body, new Vector3(0, 6, -1.5f), new Vector3(9, 6.5f, 12)); Box(neck, new Vector3(0, 0, .8f), new Vector3(8, 7, 4)); for (int i = 0; i < 6; i++) Box(shin[i], new Vector3(0, -2.4f, 0), new Vector3(1.8f, 5, 1.8f));
+            // Jaws only push and block the camera. Shots pass between them to reach the core.
+            void Soft(Transform t, Vector3 c, Vector3 z) { if (t) hulls.Add((Kit.Child(t, "soft", c), z*.5f)); } Soft(jawB, new Vector3(0, -.9f, 2), new Vector3(4.6f, 5.6f, 5.2f)); Soft(jawT, new Vector3(0, -.2f, 2.6f), new Vector3(5, 3, 6.4f)); Soft(jawL, new Vector3(.8f, 0, 2.3f), new Vector3(2.4f, 4.6f, 5.8f)); Soft(jawR, new Vector3(-.8f, 0, 2.3f), new Vector3(2.4f, 4.6f, 5.8f));
         }
         void OnDestroy() { Combat.Targets.Remove(this); if (Now == this) Now = null; Clear(); }
         void Clear() { foreach (var w in maze) if (w) w.Sink(); maze.Clear(); foreach (var l in lamps) if (l) Destroy(l.gameObject); lamps.Clear(); }

@@ -87,7 +87,8 @@ namespace Nexus.EditorTools
     {
         void OnPreprocessTexture()
         {
-            if (!assetPath.Contains("/Nexus/Resources/Textures/")) return; var t = (TextureImporter)assetImporter; string n = Path.GetFileNameWithoutExtension(assetPath);
+            var t = (TextureImporter)assetImporter; if (assetPath.Contains("/Nexus/Resources/UI/")) { t.alphaIsTransparency = true; t.mipmapEnabled = true; t.npotScale = TextureImporterNPOTScale.None; t.wrapMode = TextureWrapMode.Clamp; t.maxTextureSize = 2048; t.textureCompression = TextureImporterCompression.CompressedHQ; return; }
+            if (!assetPath.Contains("/Nexus/Resources/Textures/")) return; string n = Path.GetFileNameWithoutExtension(assetPath);
             t.wrapMode = TextureWrapMode.Repeat; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 8; t.mipmapEnabled = true; t.maxTextureSize = 1024;
             if (n.EndsWith("_N")) t.textureType = TextureImporterType.NormalMap; else if (n.EndsWith("_M")) { t.sRGBTexture = false; t.alphaSource = TextureImporterAlphaSource.FromInput; }
             else if (n.StartsWith("leaf") || n.StartsWith("grass")) { t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = .4f; }
