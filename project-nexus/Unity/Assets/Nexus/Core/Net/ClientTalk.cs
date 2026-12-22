@@ -189,6 +189,22 @@ namespace Nexus.Net
         }
 
         // ---- answers
+        Event? result;
+        double resultAt;
+        /// <summary>The result travels apart from the snapshots and may overtake the last one. It waits until the final score is here.</summary>
+        void Hold(Event e)
+        {
+            result = e;
+            resultAt = clock;
+            Reveal();
+        }
+        void Reveal()
+        {
+            if (result == null || Board.Phase != Phase.Result && clock-resultAt < 1) return;
+            var e = result.Value;
+            result = null;
+            Add(e);
+        }
         void Add(Event e)
         {
             if (Events.Count < 500) Events.Add(e);
@@ -213,7 +229,7 @@ namespace Nexus.Net
                 case Down.Blast: Add(new Event { Type = type, At = new V3(r.Float(), r.Float(), r.Float()), R = r.Float() }); break;
                 case Down.Say:
                 case Down.Note: Add(new Event { Type = type, Text = r.Text(), Arg = r.Text() }); break;
-                case Down.Result: Add(new Event { Type = type, A = r.SInt(8), Flag = r.Bool(), Flag2 = r.Bool(), N = r.UShort(), B = r.UShort(), R = r.Bool() ? 1 : 0, Text = r.Text() }); break;
+                case Down.Result: Hold(new Event { Type = type, A = r.SInt(8), Flag = r.Bool(), Flag2 = r.Bool(), N = r.UShort(), B = r.UShort(), R = r.Bool() ? 1 : 0, Text = r.Text() }); break;
                 case Down.Party: ReadParty(r); break;
                 case Down.Chat: Add(new Event { Type = type, A = r.Byte(), Arg = r.Text()+"|"+r.Text(), Text = r.Text() }); break;
                 case Down.Friends: ReadFriends(r); break;

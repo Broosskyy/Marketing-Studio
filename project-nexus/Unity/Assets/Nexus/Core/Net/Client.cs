@@ -245,6 +245,7 @@ namespace Nexus.Net
                 Login();
                 timed = false;
             }
+            Reveal();
             View(now);
             Tick(now);
         }
@@ -481,6 +482,7 @@ namespace Nexus.Net
             Alive = false;
             Smooth = default;
             Board = default;
+            result = null;
             RenderTick = 0;
             a = b = null;
         }

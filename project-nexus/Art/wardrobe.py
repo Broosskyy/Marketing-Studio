@@ -1213,7 +1213,7 @@ def c_street(o):
     sf = o.surface('top')
     hd = o.fit.head
     ch = hd['chest'][2]
-    o.strap('sling', [(.09, .02, hd['neck'][2]-.02), (.07, .12, ch+.12), (0, .15, ch+.02), (-.085, .14, ch-.10), (-.15, .04, ch-.17), (-.10, -.10, ch-.08), (0, -.13, ch+.03), (.08, -.09, ch+.13)], .032, .003, 'cloth_dark', sf, closed=True, n=60 if o.q else 32)
+    o.strap('sling', [(.09, .02, hd['neck'][2]-.02), (.07, .12, ch+.12), (0, .15, ch+.02), (-.085, .14, ch-.10), (-.15, .04, ch-.17), (-.10, -.10, ch-.08), (0, -.13, ch+.03), (.08, -.09, ch+.13)], .032, .003, 'cloth_dark', sf, gap=.005, closed=True, n=60 if o.q else 32)
     pouch(o, sf, (-.02, -.16, ch-.02), (.19, .060, .13), 'cloth_teal', 'cloth_dark', 'chest', 'bag')
 
 
