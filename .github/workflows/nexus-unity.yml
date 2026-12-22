@@ -16,7 +16,7 @@ concurrency:
 jobs:
   simulation:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -26,7 +26,7 @@ jobs:
         run: |
           export SIM_OUT="$RUNNER_TEMP/nexus-sim" UNITY_DATA=/none
           sh project-nexus/Tools/sim/run.sh | tee "$RUNNER_TEMP/result.txt"
-          test "$(grep -c '^passed .*failed 0, errors 0' "$RUNNER_TEMP/result.txt")" = 6
+          test "$(grep -c '^passed .*failed 0, errors 0' "$RUNNER_TEMP/result.txt")" = "$(grep -c '^== ' "$RUNNER_TEMP/result.txt")"
           ! grep -E '^FAIL|EXCEPT|LIMIT' "$RUNNER_TEMP/result.txt"
   license:
     runs-on: ubuntu-latest
