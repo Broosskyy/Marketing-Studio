@@ -18,7 +18,7 @@ namespace Nexus
             h.Suit = Suit.Create(go.transform); h.Guns = go.AddComponent<Arsenal>(); h.Blade = go.AddComponent<Blade>(); h.Powers = go.AddComponent<Powers>(); h.Guns.Init(h); h.Blade.Init(h); h.Powers.Init(h); h.Rig.Event += h.OnAnim; h.Safe = pos; h.face = yaw; h.Refit(); h.Suit.Wear(false, true); h.Health = h.MaxHealth; h.Energy = h.MaxEnergy; Combat.Targets.Add(h); Game.Profile.Changed += h.Queue; return h;
         }
         void OnDestroy() { Combat.Targets.Remove(this); if (Game.Profile != null) Game.Profile.Changed -= Queue; }
-        void Queue() => pending = true; public void Watch() { Game.Profile.Changed -= Queue; Game.Profile.Changed += Queue; pending = true; }
+        void Queue() => pending = true; public void Watch() { Game.Profile.Changed -= Queue; Game.Profile.Changed += Queue; pending = true; Powers.Watch(); }
         string worn = "";
         /// <summary>Apply equipment. Called after every change of the profile, does work only when something visible changed.</summary>
         public void Refit()

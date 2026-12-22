@@ -245,6 +245,7 @@ namespace Nexus
                 End();
                 return;
             }
+            if (target != null && !target.Alive) target = null;
             Search(dt);
             if (!fixedGun) Follow(dt);
             Vector3 d = target != null ? target.Center-Center : transform.forward;

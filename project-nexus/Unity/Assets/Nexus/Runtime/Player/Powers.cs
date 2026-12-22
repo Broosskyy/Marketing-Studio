@@ -48,6 +48,13 @@ namespace Nexus
             if (Game.Profile != null) Game.Profile.Changed -= Fill;
             Dismiss();
         }
+        /// <summary>Follow the current profile, after a new game or a loaded save.</summary>
+        public void Watch()
+        {
+            Game.Profile.Changed -= Fill;
+            Game.Profile.Changed += Fill;
+            Fill();
+        }
         /// <summary>Read the slots from the profile. Cooldowns travel with the ability.</summary>
         public void Fill()
         {
