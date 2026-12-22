@@ -267,6 +267,7 @@ namespace Nexus
         public static void Migrate(SaveData d)
         {
             var c = d.campaign = d.campaign ?? new CampaignSave();
+            d.flags = d.flags ?? new List<string>();
             c.resume = c.resume ?? "";
             c.started = c.started ?? new List<string>();
             c.done = c.done ?? new List<string>();

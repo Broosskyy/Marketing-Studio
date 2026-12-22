@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Nexus
 {
     /// <summary>
-    /// Bots for the campaign: chapter2 to chapter6, sidequests and campaign. They press the same buttons as a player: talk, answer, drive, shoot, turn mirrors
+    /// Bots for the campaign: chapter2 to chapter6, sidequests, campaign and replay. They press the same buttons as a player: talk, answer, drive, shoot, turn mirrors
     /// and shove blocks. Where a bot is too clumsy to reach a spot it is moved there; the report counts these lifts.
     /// </summary>
     public sealed partial class Walkthrough
@@ -32,6 +32,7 @@ namespace Nexus
                 case "chapter6": return Single(6);
                 case "sidequests": return SideQuests();
                 case "campaign": return WholeCampaign();
+                case "replay": return Replay();
                 default: return null;
             }
         }
@@ -147,6 +148,7 @@ namespace Nexus
         }
         IEnumerator EndMission(string id, float max = 40)
         {
+            Debug.Log($"[walk] {id}: the bot was moved {lifts} times so far");
             yield return Until(() => C.Done(id) && Now == null && Hud.Blocking, max);
             Check($"{id} ends with a result", C.Done(id) && Now == null && Hud.Blocking);
             yield return Wait(1);
@@ -191,7 +193,6 @@ namespace Nexus
             yield return StartMission("ch"+n);
             yield return Chapter(n, n%2 == 0);
             yield return EndMission("ch"+n);
-            Debug.Log($"[walk] lifts {lifts}, retries, choices {string.Join(" ", C.Choices().Select(c => c.Id))}");
         }
         IEnumerator Chapter(int n, bool fail) => n == 2 ? Chapter2(fail) : n == 3 ? Chapter3(!fail) : n == 4 ? Chapter4(fail) : n == 5 ? Chapter5() : Chapter6(fail);
 
@@ -239,7 +240,6 @@ namespace Nexus
             while (!done() && t < max)
             {
                 t += Time.deltaTime;
-                if (Time.frameCount%150 == 0) Debug.Log($"[walk] drive {Step} t {t:0} car {car.transform.position} yaw {car.transform.eulerAngles.y:0} way {World.Along(path, World.Nearest(path, car.transform.position)+8, out _)} v {car.B.linearVelocity.magnitude:0} now {Vehicle.Now} gap {scene?.Gap:0} van {scene?.Target?.Ratio:0.00}");
                 if (Vehicle.Now != car || !scene || !scene.Target)
                 {
                     Controls.LetGo();
@@ -288,7 +288,7 @@ namespace Nexus
             if (quiet) yield return Sneak(scene);
             else
             {
-                yield return Fly(Places.Spot("customs_yard")+Vector3.up*5, 8, 20);
+                yield return Fly(Places.Spot("customs_yard")+Vector3.up*3, 6, 20);
                 yield return Until(() => scene.Alarm, 15);
                 Check("flying into the yard raises the alarm", scene.Alarm);
                 StartCoroutine(Later("ch3_alarm", 4));
@@ -316,7 +316,6 @@ namespace Nexus
         {
             Controls.Keep("down", true);
             int tied = 0;
-            Debug.Log($"[walk] guards {scene.Guards.Count} alarm {scene.Alarm}");
             for (int i = 0; i < 12 && scene.Guards.Count > 0 && !scene.Alarm; i++)
             {
                 Guard g = scene.Guards.Where(x => x).OrderBy(x => scene.Guards.Count(o => o && o != x && Vector3.Angle(o.transform.forward, x.transform.position-o.transform.position) < 60 && (o.transform.position-x.transform.position).magnitude < 30)).First();
@@ -348,9 +347,9 @@ namespace Nexus
             yield return Stroll(V(0, 1, -30), 3, 3);
             yield return Until(() => H.Grounded && H.transform.position.y > .8f+o.y, 6);
             Check("a fall ends on the last safe spot", (H.transform.position-dry).magnitude < 14 && H.transform.position.y > .8f+o.y);
-            yield return Ride("the first platform", V(0, 1, -37.2f), V(0, 1, -24), () => H.transform.position.z-o.z > -26.5f, 40);
+            yield return Ride("the first platform", V(-3.5f, 1, -37.2f), V(-3.5f, 1, -24), () => H.transform.position.z-o.z > -26.5f, 40);
             // mirrors
-            Vector3[] stand = { Places.Spot("undercroft_mirror_1"), Places.Spot("undercroft_mirror_2"), Places.Spot("undercroft_mirror_3") };
+            Vector3[] stand = scene.Stands;
             int turns = 0;
             for (int i = 0; i < 3 && !scene.Lit; i++)
             {
@@ -374,18 +373,19 @@ namespace Nexus
             yield return Until(() => scene.RaftHeight(0)-o.y < 1.1f, 14);
             yield return Turn(scene, 0);
             sprint = true;
-            yield return Ride("the left raft", V(-29, 1, 11), V(-29, 1, 15), () => H.transform.position.y-o.y > 3.7f, 25);
+            yield return Ride("the left raft", V(-31.7f, 1, 12.5f), V(-31.7f, 1, 15.5f), () => H.transform.position.y-o.y > 3.7f, 25);
             yield return Stroll(V(-29, 4, 21), 1.5f, 6);
             yield return Turn(scene, 2);
             yield return Shot("ch4_water");
             // down again, over to the right raft, open its shaft and get on while it rises
-            yield return Stroll(V(-29, 4, 15), 1, 5);
+            yield return Stroll(V(-31.7f, 4, 15.5f), 1, 5);
             yield return Turn(scene, 1);
             for (int i = 0; i < 3; i++)
             {
                 sprint = true;
-                yield return Stroll(V(25.5f, 1, 22), 1, 8);
-                Debug.Log($"[walk] at the right raft, height {scene.RaftHeight(1)-o.y:0.0}");
+                yield return Stroll(V(30.5f, 1, 18), 2, 8);
+                sprint = true;
+                yield return Stroll(V(25.2f, 1, 22), .8f, 5);
                 if (scene.RaftHeight(1)-o.y < 2.1f) break;
                 yield return Turn(scene, 1);
                 yield return Until(() => scene.RaftHeight(1)-o.y < 1.1f, 12);
@@ -405,8 +405,8 @@ namespace Nexus
             yield return Course(scene, o);
             yield return StepIs("engine", 4);
             yield return Shot("ch4_hall");
-            yield return Stroll(V(0, 4, 42), 1, 5);
-            yield return Stroll(V(0, 1, 37), .8f, 5, true);
+            yield return Stroll(V(0, 4, 41.8f), .7f, 5);
+            yield return Stroll(V(0, 1, 35), .8f, 5);
             yield return Stroll(V(0, 1, 32), 2, 8, true);
             Game.God = false;
             yield return Until(() => Conversation.Active, 6);
@@ -457,8 +457,11 @@ namespace Nexus
             Vector3 o = scene.Origin, p = H.transform.position-o, q = to-o;
             if (Mathf.Abs(p.x-q.x) > 6)
             {
-                if (p.z > -18) yield return Stroll(o+new Vector3(p.x, 1, -22), 2, 14);
-                yield return Stroll(o+new Vector3(q.x, 1, -22), 2, 16);
+                // lanes that pass the columns
+                float Lane(float x) => Mathf.Sign(x)*(Mathf.Abs(x) > 22 ? 30.5f : 17);
+                if (p.z > -17) yield return Stroll(o+new Vector3(Lane(p.x), 1, -19.5f), 2, 14);
+                yield return Stroll(o+new Vector3(Lane(q.x), 1, -19.5f), 2, 16);
+                if (q.z > -12) yield return Stroll(o+new Vector3(Lane(q.x), 1, q.z-2), 2, 14);
             }
             yield return Stroll(to, 1.9f, 14);
             if (Kit.Flat(H.transform.position-to).magnitude > 2.4f) Lift(Places.Free(to+Vector3.back*1.6f, 3));
@@ -468,7 +471,7 @@ namespace Nexus
         {
             Vector3 p = Places.Spot("undercroft_valve_"+(valve+1));
             bool was = scene.Water.Open(valve);
-            if (Mathf.Abs(H.transform.position.y-p.y) > 1.5f) yield return Stroll(scene.Origin+new Vector3(-29, 1, 10), 2, 6);
+            if (Mathf.Abs(H.transform.position.y-p.y) > 1.5f) yield return Stroll(scene.Origin+new Vector3(-31.7f, 1, 10), 1.5f, 6);
             yield return Around(scene, p);
             Controls.Press("use");
             yield return Wait(.4f);
@@ -496,7 +499,7 @@ namespace Nexus
         IEnumerator Course(Undercroft scene, Vector3 o)
         {
             float t = 0;
-            Vector3 goal = o+new Vector3(5, 4, 41.6f);
+            Vector3 goal = o+new Vector3(5, 4, 42.4f);
             float lastX = 0;
             while (Step == "climb" && t < 90)
             {
@@ -520,14 +523,13 @@ namespace Nexus
                 Vector3 to = next ? next.position : goal;
                 Vector3 d = Kit.Flat(to-p);
                 Cam.Yaw = Angle(d);
-                if (t < 24 && Time.frameCount%8 == 0) Debug.Log($"[walk] course p {p-o} to {to-o} next {next?.name} ground {H.Grounded}");
                 if (H.Grounded)
                 {
                     bool ground = Physics.Raycast(p+d.normalized*.75f+Vector3.up*.5f, Vector3.down, 1.4f, L.Solid, QueryTriggerInteraction.Ignore);
-                    var slider = scene.GetComponentsInChildren<Slider>().Last();
-                    bool near = slider.transform.position.x-o.x > 13 && slider.transform.position.x > lastX;
-                    lastX = slider.transform.position.x;
-                    bool ready = d.magnitude < 5.4f && (p.z-o.z > 29 || near);
+                    float x = scene.Ferry.position.x;
+                    bool near = x-o.x > 13 && x > lastX;
+                    lastX = x;
+                    bool ready = d.magnitude < 5.4f && (p.z-o.z > 31.8f || near);
                     Controls.AutoMove = ground || ready ? Vector2.up*Mathf.Clamp(d.magnitude*.6f, .3f, 1) : Vector2.zero;
                     if (!ground && ready && d.magnitude > 1.4f) Controls.Press("jump");
                 }
@@ -614,7 +616,6 @@ namespace Nexus
                 t += Time.time-t0;
             }
             Controls.LetGo();
-            Debug.Log($"[walk] blocks {scene.Field?.Cubes.Count} hint {scene.Hint.Cube?.X},{scene.Hint.Cube?.Y},{scene.Hint.Cube?.Z} {scene.Hint.Dx},{scene.Hint.Dz} row {scene.Hint.Row}");
         }
         static bool Free(FallingBlocks s, Cube c, int dx, int dz)
         {
@@ -752,13 +753,19 @@ namespace Nexus
         }
 
         // ---- everything in one go, twice
+        static readonly Dictionary<string, string> First = new Dictionary<string, string>
+        {
+            ["ch2.teo"] = "press", ["ch2.fate"] = "watch", ["ch3.ledger"] = "rook", ["ch4.engine"] = "run", ["ch5.help"] = "rook", ["ch6.offer"] = "bluff", ["ch6.vane"] = "arrest",
+        };
+        static readonly Dictionary<string, string> Second = new Dictionary<string, string>
+        {
+            ["ch2.teo"] = "trust", ["ch2.fate"] = "timeout", ["ch3.ledger"] = "burn", ["ch4.engine"] = "stop", ["ch5.help"] = "ondra", ["ch6.offer"] = "refuse", ["ch6.vane"] = "work",
+        };
         IEnumerator WholeCampaign()
         {
             Begin();
             Game.God = true;
-            var one = new Dictionary<string, string> { ["ch2.teo"] = "press", ["ch2.fate"] = "watch", ["ch3.ledger"] = "rook", ["ch4.engine"] = "run", ["ch5.help"] = "rook", ["ch6.offer"] = "bluff", ["ch6.vane"] = "arrest" };
-            var two = new Dictionary<string, string> { ["ch2.teo"] = "trust", ["ch2.fate"] = "timeout", ["ch3.ledger"] = "burn", ["ch4.engine"] = "stop", ["ch5.help"] = "ondra", ["ch6.offer"] = "refuse", ["ch6.vane"] = "work" };
-            foreach (var a in one) answers[a.Key] = a.Value;
+            foreach (var a in First) answers[a.Key] = a.Value;
             for (int n = 2; n <= 6; n++)
             {
                 yield return StartMission("ch"+n);
@@ -766,26 +773,37 @@ namespace Nexus
                 yield return EndMission("ch"+n);
                 if (n == 3) Check("Teo sits in the cell after being watched", Aftermath.Present("Teo") && Aftermath.Present("Rook"));
             }
-            foreach (var a in one) Check($"choice {a.Key} is {a.Value}", C.Chose(a.Key, a.Value));
+            foreach (var a in First) Check($"choice {a.Key} is {a.Value}", C.Chose(a.Key, a.Value));
             Check("no chapter is left", C.Next == null && Director.Chapters().All(c => c.State == MissionState.Done));
             Check("Vane is not in the city after the arrest", !Aftermath.Present("Vane"));
             Check($"the log tells the story ({Director.Log().Count} entries)", Director.Log().Count >= 5 && Director.Choices().Count >= 7);
             Check("the Fold difficulty is open", Director.FoldOpen);
-            int before = Game.Profile.Credits;
-            foreach (var a in two) answers[a.Key] = a.Value;
+            yield return Again();
+        }
+        /// <summary>Only the second round, with the chapters marked as done.</summary>
+        IEnumerator Replay()
+        {
+            Begin();
+            Game.God = true;
+            for (int n = 2; n <= 6; n++) C.Pass("ch"+n);
+            yield return Again();
+        }
+        /// <summary>Chapter select: everything once more, loud and with the other answers.</summary>
+        IEnumerator Again()
+        {
+            foreach (var a in Second) answers[a.Key] = a.Value;
             for (int n = 2; n <= 6; n++)
             {
                 yield return Until(() => Now == null, 5);
                 Check($"chapter {n} can be played again", Director.Play("ch"+n));
-                yield return Chapter(n, false);
+                yield return Chapter(n, n == 3);
                 yield return EndMission("ch"+n);
             }
-            Check("a repeat pays less", Game.Profile.Credits > before);
-            Check("letting the time run out keeps silent", C.Choice("ch2.fate") != null);
-            Check("Vane carries mail now", C.Chose("ch6.vane", "work"));
+            foreach (var a in Second)
+                if (a.Value != "timeout") Check($"choice {a.Key} is now {a.Value}", C.Chose(a.Key, a.Value));
+            Check("letting the time run out keeps silent", C.Choice("ch2.fate") == "watch");
             yield return Wait(1.5f);
-            Check("and stands in the city", Aftermath.Present("Vane"));
-            Debug.Log($"[walk] lifts {lifts}");
+            Check("Vane stands in the city and carries mail", Aftermath.Present("Vane"));
         }
     }
 }

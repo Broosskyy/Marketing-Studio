@@ -57,6 +57,7 @@ namespace Nexus
 
         static SaveData Migrate(SaveData d)
         {
+            Campaign.Migrate(d);
             d.items = d.items ?? new List<Stack>(); d.equipped = d.equipped ?? new List<Pair>(); d.skills = d.skills ?? new List<string>(); d.flags = d.flags ?? new List<string>();
             d.records = d.records ?? new List<Num>(); d.supply = d.supply ?? new List<Num>(); d.voxels = d.voxels ?? ""; d.person = (d.person ?? new PersonLook()).Clean();
             d.items.RemoveAll(s => s == null || s.n <= 0 || Catalog.Get(s.id) == null); d.credits = Math.Max(0, d.credits); d.xp = Math.Max(0, d.xp);
