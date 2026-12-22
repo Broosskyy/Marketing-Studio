@@ -20,6 +20,9 @@ float4 _NxContact;                              // x strength (0 = off), y lengt
 float4 _NxDither;                               // x width of dithered edges, y frame offset
 TEXTURE2D(_NxNoiseTex); SAMPLER(sampler_NxNoiseTex);   // tiling: R billow, G fine billow, B streaks, A white noise
 
+// Some modelled vertices have no usable normal. A plain normalize would give NaN there and bloom would spread it.
+float3 NxUnit(float3 v) { float d = dot(v, v); return d > 1e-8 ? v*rsqrt(d) : float3(0, 1, 0); }
+
 float NxHash(float2 p) { p = frac(p*float2(123.34, 456.21)); p += dot(p, p+45.32); return frac(p.x*p.y); }
 float NxHash3(float3 p) { p = frac(p*.1031); p += dot(p, p.zyx+31.32); return frac((p.x+p.y)*p.z); }
 float NxNoise(float3 x)

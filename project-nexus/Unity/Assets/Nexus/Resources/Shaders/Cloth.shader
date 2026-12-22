@@ -83,7 +83,7 @@ Shader "Nexus/Cloth"
             s.occlusion = i.color.r*mask.g;
             s.gloss = lerp(saturate(_Surface.y*mask.a)*lerp(.8, 1, groove), .62, wet*.8);
             s.sheenRough = clamp(_Params.y, .12, 1);
-            s.sheen = _SheenColor.rgb*lerp(1, base*2, .5)*_Params.x*mask.b*(1-metal)*(1-wet)*.35;
+            s.sheen = _SheenColor.rgb*lerp(1, base*2, .5)*_Params.x*lerp(.55, 1, mask.b)*(1-metal)*(1-wet)*.35;
 
             InputData inputData = NxInputData(i.positionWS, i.positionCS, s.normal, v);
             AmbientOcclusionFactor ao = CreateAmbientOcclusionFactor(inputData.normalizedScreenSpaceUV, s.occlusion);

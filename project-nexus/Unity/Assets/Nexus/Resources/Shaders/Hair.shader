@@ -56,10 +56,10 @@ Shader "Nexus/Hair"
             float ndl = dot(s.normal, l.direction);
             float shadow = l.shadowAttenuation;
             float lit = saturate(ndl*.62+.38);
-            float3 col = s.albedo*lit*lit*shadow;
+            float3 col = s.albedo*lit*(.55+.45*lit)*shadow;
             // R lobe keeps the light colour, TRT lobe has crossed the strand and takes its colour, both fade behind the head
             float front = saturate(ndl*1.4+.35)*shadow*_Params.y;
-            col += (StrandLobe(s.t1, h, s.gloss1)*.10+StrandLobe(s.t2, h, s.gloss2)*_GlintColor.rgb*s.albedo*1.6)*front;
+            col += (StrandLobe(s.t1, h, s.gloss1)*.035+StrandLobe(s.t2, h, s.gloss2)*_GlintColor.rgb*s.albedo*1.1)*front;
             // TT lobe: light from behind glows through thin strands
             float back = pow(saturate(dot(-s.view, l.direction)), 6)*saturate(1-abs(dot(s.normal, s.view))*.7);
             col += s.albedo*back*_Params.z*2.2*lerp(.25, 1, shadow);
@@ -89,10 +89,10 @@ Shader "Nexus/Hair"
             float wet = _NxWeather.x*.8;
             s.albedo = tex.rgb*_Color.rgb*lerp(_RootColor.rgb, _TipColor.rgb, smoothstep(.05, .95, tip+(strand-.5)*.25))*lerp(1-_Strand.w, 1+_Strand.w, strand)*(1-.4*wet);
             s.occlusion = i.color.r*mask.g;
-            float3 t = normalize(f.t*dir.x+f.b*dir.y);
+            float3 t = NxUnit(f.t*dir.x+f.b*dir.y);
             float shift = wave*_Strand.z*.35;
-            s.t1 = normalize(t+s.normal*(shift-_Params.x));
-            s.t2 = normalize(t+s.normal*(shift+_Params.x*1.5));
+            s.t1 = NxUnit(t+s.normal*(shift-_Params.x));
+            s.t2 = NxUnit(t+s.normal*(shift+_Params.x*1.5));
             float gloss = saturate(lerp(_Surface.y*mask.a, .85, wet));
             s.gloss1 = exp2(3+gloss*7);
             s.gloss2 = exp2(2+gloss*5);
@@ -101,7 +101,7 @@ Shader "Nexus/Hair"
             AmbientOcclusionFactor ao = CreateAmbientOcclusionFactor(inputData.normalizedScreenSpaceUV, s.occlusion);
             float3 col = s.albedo*inputData.bakedGI*ao.indirectAmbientOcclusion;
             // environment highlight along the strands: mirror around the normal closest to the viewer
-            float3 bent = normalize(lerp(s.normal, normalize(cross(cross(s.t1, v), s.t1)), .6));
+            float3 bent = normalize(lerp(s.normal, NxUnit(cross(cross(s.t1, v), s.t1)), .6));
             col += GlossyEnvironmentReflection(reflect(-v, bent), i.positionWS, saturate(1.05-gloss*.7), ao.indirectAmbientOcclusion, inputData.normalizedScreenSpaceUV)*lerp(.03, s.albedo, .35)*.55*_Params.y;
             #define SHADE_HAIR(L) col += HairLight(s, L);
             NX_ALL_LIGHTS(SHADE_HAIR)

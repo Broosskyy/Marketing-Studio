@@ -65,7 +65,7 @@ NxSurface NxEvaluate(NxVaryings i, float3 viewWS)
     float4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv); float4 m = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, uv);
     s.alpha = tex.a*_Color.a*_Scroll.z;
     float3 nTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv), _Surface.z);
-    float3 n = normalize(i.normalWS), t = normalize(i.tangentWS.xyz-n*dot(n, i.tangentWS.xyz)+1e-5), b = cross(n, t)*i.tangentWS.w;
+    float3 n = NxUnit(i.normalWS), t = NxUnit(i.tangentWS.xyz-n*dot(n, i.tangentWS.xyz)+1e-4*n.zxy), b = cross(n, t)*i.tangentWS.w;
     s.normalWS = normalize(t*nTS.x+b*nTS.y+n*max(nTS.z, 1e-3));
     float ao = i.color.r, wear = i.color.g, rnd = i.color.b, mask = i.color.a;
     s.albedo = tex.rgb*_Color.rgb*lerp(.93, 1.07, rnd); s.metallic = _Surface.x*m.r; s.smoothness = saturate(_Surface.y*m.a*2); s.occlusion = ao*lerp(1, m.g, .8); s.coat = _Detail.y;
@@ -83,7 +83,7 @@ NxSurface NxEvaluate(NxVaryings i, float3 viewWS)
     s.emission += float3(1, .28, .05)*_State.w*_State.w*4*saturate(wear+.35);
     s.emission += _RevealColor.rgb*edge*edge*7; s.emission = lerp(s.emission, float3(1.6, 1.4, 1.2), saturate(_State.y)*.65);
     #ifdef NX_WORLD
-    NxApplyAnomaly(i.positionWS, normalize(i.normalWS), s.albedo, s.metallic, s.smoothness, s.emission);
+    NxApplyAnomaly(i.positionWS, NxUnit(i.normalWS), s.albedo, s.metallic, s.smoothness, s.emission);
     #endif
     return s;
 }
@@ -115,5 +115,5 @@ float4 NxMotionFragment(NxMotionVaryings i) : SV_Target
     #endif
     return NxMotionOutput(i);
 }
-half4 NxDepthNormalsFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NxAlphaClip(i); return half4(NormalizeNormalPerPixel(i.normalWS), 0); }
+half4 NxDepthNormalsFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NxAlphaClip(i); return half4(NxUnit(i.normalWS), 0); }
 #endif

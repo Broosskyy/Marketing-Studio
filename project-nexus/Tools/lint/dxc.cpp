@@ -1,8 +1,9 @@
-// Minimal DXC front end: dxc <libdxcompiler.so> <entry> <profile> <file> <include root> [-D...]; prints errors.
+// Minimal DXC front end: dxc <libdxcompiler.so> <entry> <profile> <file> <include root> [-D...]; prints errors. DXC_OUT=file keeps the result.
 #include <dlfcn.h>
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
+#include <cstdlib>
 #include <string>
 #include <vector>
 #include <fstream>
@@ -36,5 +37,5 @@ int main(int c, char** v)
     if (f(CLib, ILibId, (void**)&lib) || f(CComp, ICompId, (void**)&comp)) { puts("DxcCreateInstance failed"); return 2; }
     std::ifstream i(v[4]); std::stringstream ss; ss << i.rdbuf(); std::string src = ss.str(); IBlobEnc* b; lib->Pinned(src.data(), src.size(), 65001, &b); Inc inc; inc.lib = lib; inc.root = v[5]; inc.dir = "."; std::vector<std::wstring> a; std::vector<const wchar_t*> p; for (int k = 6; k < c; k++) a.push_back(W(v[k])); for (auto& s : a) p.push_back(s.c_str());
     IOpRes* r = nullptr; HR x = comp->Compile(b, W(v[4]).c_str(), W(v[2]).c_str(), W(v[3]).c_str(), p.data(), p.size(), nullptr, 0, &inc, &r); if (x || !r) { printf("Compile call failed %x\n", x); return 2; }
-    HR s; r->Status(&s); IBlobEnc* e = nullptr; r->Errors(&e); if (s && e && e->Size()) printf("%.*s\n", (int)e->Size(), (char*)e->Ptr()); return s ? 1 : 0;
+    HR s; r->Status(&s); IBlobEnc* e = nullptr; r->Errors(&e); if (s && e && e->Size()) printf("%.*s\n", (int)e->Size(), (char*)e->Ptr()); const char* out = getenv("DXC_OUT"); IBlob* o = nullptr; if (!s && out && !r->Result(&o) && o) std::ofstream(out, std::ios::binary).write((char*)o->Ptr(), o->Size()); return s ? 1 : 0;
 }

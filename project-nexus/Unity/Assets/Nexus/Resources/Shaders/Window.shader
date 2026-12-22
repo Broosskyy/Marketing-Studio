@@ -40,8 +40,8 @@ Shader "Nexus/Window"
             // One UV unit is one room. The view ray is intersected with the box behind the pane.
             half4 Rooms(NxVaryings i) : SV_Target
             {
-                UNITY_SETUP_INSTANCE_ID(i); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); float3 n = normalize(i.normalWS);
-                float3 t = normalize(i.tangentWS.xyz), b = cross(n, t)*i.tangentWS.w; float2 id = floor(i.uv), f = frac(i.uv); float rnd = NxHash(id+floor(i.positionWS.xz*.02)), rnd2 = NxHash(id*1.7+9);
+                UNITY_SETUP_INSTANCE_ID(i); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); float3 n = NxUnit(i.normalWS);
+                float3 t = NxUnit(i.tangentWS.xyz), b = cross(n, t)*i.tangentWS.w; float2 id = floor(i.uv), f = frac(i.uv); float rnd = NxHash(id+floor(i.positionWS.xz*.02)), rnd2 = NxHash(id*1.7+9);
                 float3 d = float3(-dot(v, t), -dot(v, b), -dot(v, n)); d.z = min(d.z, -1e-3); d.xy /= float2(4, 3.5); d.z /= 4; // room is 4 x 3.5 x 4 m, the ray enters along -n
                 d.z = -d.z; float3 o = float3(f, 0), inv = 1/(abs(d) < 1e-4 ? 1e-4 : d); float3 k = max((0-o)*inv, (1-o)*inv); float dist = min(k.x, min(k.y, k.z)); float3 h = o+d*dist;
                 float3 wall = lerp(float3(.62, .52, .42), lerp(float3(.45, .55, .52), float3(.66, .42, .32), step(.5, rnd2)), step(.4, rnd));
