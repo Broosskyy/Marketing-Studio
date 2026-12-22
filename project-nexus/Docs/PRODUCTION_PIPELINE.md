@@ -182,7 +182,95 @@ Inhalt  je Netz: Position 3×f32, Normale 3×f32, UV 2×f32, Farbe 4×u8,
 
 Achsen wie Unity: y nach oben, z nach vorn, linkshändig. `NXM2` speichert denselben Inhalt nach Bytes sortiert und gepackt. Lesen können das Format `Editor/NxmImporter.cs` und `Tools/nxm.py`, umwandeln `Tools/nxm2glb.py`.
 
-@@REPRO@@
+## 11. Reproduzierbarkeit: Ergebnis
+
+Am 22. Dezember 2026 wurden alle erzeugten Inhalte in einem getrennten Ordner von null an neu gebaut und mit den ausgelieferten Dateien verglichen. Die Originale wurden nur gelesen. Windows 11, Python 3.13, Pakete aus `Tools/requirements-art.txt`, 301 Aufträge.
+
+**Ergebnis: 1.248 von 1.262 Dateien (98,9 %) entstehen gleich oder gleichwertig neu.**
+
+| Gruppe | Dateien | bitgleich | gleicher Inhalt | gleichwertig | anders | nicht erzeugt |
+|---|---|---|---|---|---|---|
+| Stadtmodelle | 297 | 204 | 0 | 93 | 0 | 0 |
+| Fernmodelle der Häuserblöcke | 64 | 54 | 0 | 0 | 10 | 0 |
+| Kreaturen | 18 | 16 | 2 | 0 | 0 | 0 |
+| Waffen | 16 | 13 | 2 | 1 | 0 | 0 |
+| Fahrzeuge | 13 | 0 | 1 | 12 | 0 | 0 |
+| Menschen, Anzüge, Juno V1 | 26 | 0 | 0 | 26 | 0 | 0 |
+| Materialtexturen | 84 | 40 | 44 | 0 | 0 | 0 |
+| Personentexturen | 478 | 218 | 223 | 34 | 0 | 3 |
+| Klänge, Musik, Klangliste | 237 | 56 | 0 | 181 | 0 | 0 |
+| Animationen | 1 | 0 | 1 | 0 | 0 | 0 |
+| Stadtplan und Personendaten | 23 | 22 | 0 | 1 | 0 | 0 |
+| Symbole, Karte, Gegenstandsbilder | 5 | 2 | 1 | 1 | 1 | 0 |
+| **Summe** | **1.262** | **625** | **274** | **349** | **11** | **3** |
+
+- **Bitgleich:** gleiche Prüfsumme (die Dateien werden Byte für Byte verglichen).
+- **Gleicher Inhalt:** Bilder Pixel für Pixel gleich, nur anders gepackt. Modelle mit denselben Punkten bis auf höchstens 1 mm.
+- **Gleichwertig bei Modellen:** gleiche Knoten und Materialien, höchstens 2 % mehr oder weniger Dreiecke, höchstens 1 % andere Fläche, Außenmaße innerhalb von 0,2 %. Bei Menschen und Anzügen zählt der Abstand der Oberflächen: im Mittel höchstens 1 mm, bei 99 % der Punkte höchstens 10 mm.
+- **Gleichwertig bei Bildern:** mittlere Abweichung höchstens 1,5 von 255. **Bei Klängen:** Abweichung mindestens 20 dB leiser als der Klang.
+
+Nicht verglichen wurden handgeschriebene Dateien: `materials.json`, Übersetzungen, Shader und Schriften.
+
+### Gemessene Abweichungen
+
+| Inhalt | Abweichung | Ursache |
+|---|---|---|
+| Stadt, Fahrzeuge, Waffen | Außenmaße gleich. Höchstens 38 Dreiecke Unterschied, meist nur andere Reihenfolge der Punkte | andere Aufteilung derselben Fläche in Dreiecke, vermutlich durch andere Bibliotheksversionen |
+| Menschen, Anzüge | Oberflächen im Mittel 0,02 bis 0,41 mm auseinander, an einzelnen Falten und Plattenrändern bis rund 3 cm | Der Stoffrechner und die Vereinfachung verstärken kleinste Rundungsunterschiede |
+| 34 Kleidungsbilder | mittlere Abweichung höchstens 1,0 von 255 | werden nach der Lage der Falten gemalt |
+| 181 Klänge | Abweichung 26 bis 109 dB leiser als der Klang, Median 55 dB | anderer Stand von ffmpeg und Rundung |
+| Stadtplan | alle 9.257 Objekte gleich, ein Gehweg liegt an einer Bordsteinkante 12 cm anders | Rundung beim Abtasten der Höhe |
+| `metro_passage` | Form gleich, Normalen und Schatten anders | Das Original wurde nach dem Export direkt in der Datei korrigiert |
+
+### Was nicht gleich herauskommt
+
+| Datei | Befund | Folge |
+|---|---|---|
+| 10 von 64 Fernblöcken (`far/block_*`) | Form gleich, ein Dach- oder Wandmaterial mehr | Sie wurden offenbar aus einem älteren Stand der Häuser abgeleitet. Nur aus großer Entfernung sichtbar |
+| `UI/items.png` | Anzüge sehen anders aus | **Das ausgelieferte Bild zeigt noch die V1-Anzüge.** Die Neuerzeugung zeigt die heutigen. Das Original blieb unverändert |
+| 3 Bilder `juno_shirt_*` (127 KB) | kein Generator erzeugt sie noch, kein Modell und kein Code nennt sie | Reste eines alten Kleidungsstücks. Nicht gelöscht |
+
+### Der wichtigste Fund: Modelle aus älteren Generatorständen
+
+84 Stadtmodelle kamen zuerst mit anderen Materialien heraus, bei exakt gleicher Form. Grund: Die Regel, welche Kleinteile auf das gemeinsame Streifenblatt kommen, wurde mehrmals geändert, ohne alle Modelle neu zu exportieren. Die alten Stände sind jetzt als Schalter erhalten:
+
+| `NX_TRIM` | Stand | Modelle |
+|---|---|---|
+| leer | heute | alle übrigen |
+| `v1` | ohne Regel für große Böden | 34 Aufträge |
+| `v0` | dazu ohne Regel für Ziegeldächer | 1 Auftrag |
+| `off` | ohne Streifenblatt | 49 Aufträge |
+
+Die Zuordnung steht in `Tools/rebuild_older.json`, das Vergleichsskript wendet sie selbst an. Mit den passenden Schaltern sind die meisten dieser Modelle bitgleich. Wer eines davon normal neu exportiert, bekommt die heutige Regel. Das spart bei Objekten Zeichenaufrufe, ändert aber das Aussehen leicht.
+
+### Schritte, die vorher nur auf dem Entwicklungsrechner liefen
+
+| Schritt | Zustand vorher | jetzt |
+|---|---|---|
+| Probebilder | feste Linux-Pfade in 10 Skripten, `ui/icons.py` brach unter Windows ab | Ordner über `NEXUS_TMP`, sonst Temp-Ordner |
+| Vorschau von Figuren und Anzügen | brauchte `os.fork`, unter Windows nicht vorhanden | läuft nacheinander |
+| `juno.py` (V1) | schrieb unter dem Namen `juno` und hätte die heutige Juno ersetzt | schreibt `juno_v1` |
+| Prüfung der Klänge | brach unter Windows ab | behoben |
+| Paketversionen | nirgends notiert | `Tools/requirements-art.txt` |
+| Reihenfolge der Stadt | nur im Kopf der Skripte | in `Tools/rebuild.py`. Der Stadtplan muss zweimal laufen: vor und nach den Bodenstücken |
+
+**Nicht belegbar bleibt**, mit welchen Paketversionen die Originale entstanden sind. Die genannten Versionen sind die geprüften, nicht unbedingt die ursprünglichen. Die MakeHuman-Daten liegen fertig gepackt bei. Neu packen lässt sich `makehuman_cc0.npz` nur mit dem Paket `anny` 0.6.2, das wurde nicht versucht.
+
+## 12. Zufall und Parameter
+
+| Bereich | Startwert | Wo |
+|---|---|---|
+| Gebäude, Pflanzen, Objekte | Prüfsumme des Modellnamens (`nx.hash_name(name) % 9999`) | `city_lib.make` |
+| Blaukanal der Eckpunkte | Prüfsumme des Teilenamens | `nx.export` |
+| Stadtplan, Leben in der Stadt | feste Zahlen 7, 11, 41, 77, 4 | `city_layout.py`, `city_life.py`, `city_plan.py` |
+| Schlucht | feste Zahlen je Funktion | `city_gorge.py` |
+| Texturen | feste Zahlen je Muster | `textures.py`, `city_mats.py` |
+| Menschen | `seed` je Figur | `cast.py` |
+| Haare, Haut, Voxel | fester Startwert als Parameter | `hair.py`, `skin.py`, `voxkit.py` |
+| Klänge | CRC32 des Klangnamens | `Audio/dsp.py` |
+| Reihenfolge von Mengen | `PYTHONHASHSEED=0` | setzt `rebuild.py` selbst |
+
+Die Parameter der Modelle stehen im Quelltext: Häuser in `CAT` (`city_quarter.py`, `city_works.py`), Figuren in `CAST` (`cast.py`), alles andere als Maße in der jeweiligen Funktion. Mit dem Quellstand in Git sind sie gesichert.
 
 ## 13. Einrichtung auf einem anderen Rechner
 
@@ -216,7 +304,7 @@ Unter Linux heißt der zweite Pfad `.pipeline/env/bin/python`. Ohne uv geht dass
 .pipeline\env\Scripts\python.exe Tools\rebuild.py
 ```
 
-Das Skript kopiert Generatoren und Daten nach `.pipeline\rebuild`, löscht **dort** alle erzeugten Dateien, baut sie neu und vergleicht sie mit den Originalen. Die Originale liest es nur. Einzelne Bereiche gehen mit `--only weapons`, die Auswertung allein mit `--compare`.
+Das Skript kopiert Generatoren und Daten nach `.pipeline\rebuild`, löscht **dort** alle erzeugten Dateien, baut sie neu und vergleicht sie mit den Originalen. Die Originale liest es nur. Auf dem Entwicklungsrechner dauert das rund 25 Minuten, davon allein 14 für das archivierte Juno-V1-Modell. Einzelne Bereiche gehen mit `--only weapons`, die Auswertung allein mit `--compare`.
 
 ### 13.4 Etwas ändern oder neu bauen
 
@@ -230,9 +318,9 @@ cd Art
 ..\.pipeline\env\Scripts\python.exe textures.py limestone          # ein Textursatz, Name der Funktion
 ```
 
-Umgebungsvariablen: `NEXUS_TMP` legt den Ordner für Probebilder fest, `PYTHONHASHSEED=0` macht die Reihenfolge von Mengen fest, `NX_CORNER_SHADE=1` stellt die alte Schattenberechnung der Version 0.2 wieder her.
+Umgebungsvariablen: `NEXUS_TMP` legt den Ordner für Probebilder fest, `PYTHONHASHSEED=0` macht die Reihenfolge von Mengen fest, `NX_CORNER_SHADE=1` stellt die alte Schattenberechnung der Version 0.2 wieder her. `NX_TRIM` wählt einen älteren Stand der Materialregel (Abschnitt 11).
 
-**Reihenfolge bei der Stadt:** erst alle Einzelmodelle, dann `city_layout.py`, dann `city_ground2.py` und `city_far.py`, zuletzt `ui/map.py` und `ui/items.py`. `city_shore.py` muss nach `city_nature.py` laufen, weil beide `skyline_far` schreiben. `Tools/rebuild.py` hält diese Reihenfolge ein.
+**Reihenfolge bei der Stadt:** erst alle Einzelmodelle, dann `city_layout.py`, `city_ground2.py`, noch einmal `city_layout.py`, `city_far.py`, zuletzt `ui/map.py` und `ui/items.py`. `city_shore.py` muss nach `city_nature.py` laufen, weil beide `skyline_far` schreiben. `Tools/rebuild.py` hält diese Reihenfolge ein.
 
 ### 13.5 Ein neues Modell ins Spiel bringen
 

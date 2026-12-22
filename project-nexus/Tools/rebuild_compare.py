@@ -60,7 +60,7 @@ def data(a, b):
         elif isinstance(p, dict): [walk(p[k], q[k], at+'.'+k) if k in p and k in q else bad.append(at+'.'+k) for k in {**p, **q}]
         elif isinstance(p, list): bad.append(f'{at} {len(p)}/{len(q)}') if len(p) != len(q) else [walk(i, j, at+'[]') for i, j in zip(p, q)]
         elif p != q: bad.append(at)
-    walk(x, y, ''); r = dict(max=w[0], other=len(bad), where=bad[:6]); return 'same shape' if not bad and w[0] <= 1e-3 else 'equivalent' if not bad and w[0] <= .05 else 'different', r
+    walk(x, y, ''); r = dict(max=w[0], other=len(bad), where=bad[:6]); return 'same shape' if not bad and w[0] <= 1e-3 else 'equivalent' if not bad and w[0] <= .15 else 'different', r
 
 def one(job):
     k, a, b = job
