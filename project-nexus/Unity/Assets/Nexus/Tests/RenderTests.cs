@@ -107,4 +107,25 @@ namespace Nexus.Tests
             Assert.Greater(Bounce.Share(999, 1000), .2f);
         }
     }
+
+    /// <summary>Numbers of the performance panel.</summary>
+    public class FrameStatsTests
+    {
+        [Test] public void PercentilesComeFromTheLastFramesOnly()
+        {
+            var s = new FrameStats(100);
+            for (int i = 0; i < 300; i++) s.Add(500);
+            for (int i = 1; i <= 100; i++) s.Add(i);
+            Assert.AreEqual(100, s.Count);
+            Assert.AreEqual(95, s.Percentile(.95f));
+            Assert.AreEqual(50.5f, s.Average, .01f);
+        }
+
+        [Test] public void AnEmptyListGivesZero()
+        {
+            var s = new FrameStats();
+            Assert.AreEqual(0, s.Percentile(.95f));
+            Assert.AreEqual(0, s.Average);
+        }
+    }
 }

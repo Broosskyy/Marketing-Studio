@@ -186,7 +186,8 @@ namespace Nexus
             a.msaaSampleCount = p.Smoothing == AntialiasingMode.TemporalAntiAliasing ? 1 : p.Msaa;
             bool compute = SystemInfo.supportsComputeShaders;
             a.upscalingFilter = p.Upscaler == UpscalingFilterSelection.STP && !compute ? UpscalingFilterSelection.FSR : p.Upscaler;
-            // Experimental: draws the city through the GPU Resident Drawer. Off until it has been tried in Unity.
+            // Experimental, no menu entry: draws the city through the GPU Resident Drawer. Never tried in Unity. URP switches to its probe atlas then,
+            // which the Nexus shaders do not read, so reflections would come from the sky only.
             a.gpuResidentDrawerMode = GpuDriven && compute && Level >= Profiles.High && !Mobile ? GPUResidentDrawerMode.InstancedDrawing : GPUResidentDrawerMode.Disabled;
             ApplyScale();
         }

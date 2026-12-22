@@ -11,3 +11,5 @@ python3 Tools/preview/preview.py shiny | sky | water | fx | model heroes/juno
 ```
 
 Die Bilder landen in `Docs/previews/shader_*.png`.
+
+Weitere Szenen: `sky` (Himmel nach Stunde und Wetter), `shiny` (acht Familien, unten die sparsame Fassung), `water` (Brechung, Tiefe, Schaum, Spiegelung aus dem Bild), `fx` (Muster der Effekte). Nicht abgedeckt: Lichtschächte, Kontaktschatten, Wolkenschatten auf dem Boden, Lampen, Partikelbewegung und alles, was erst die Nachbearbeitung von URP macht.

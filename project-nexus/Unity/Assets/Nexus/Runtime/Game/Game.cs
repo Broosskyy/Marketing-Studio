@@ -19,6 +19,8 @@ namespace Nexus
             Loc_();
             I = this; Hero = null; State = Mode.Boot; Paused = Dev = God = false; TimeWarp = 1; Status = null; stop = 0; slow = 1; slowT = 0; Kills = 0; Played = 0; preview = null; Application.runInBackground = true; Screen.sleepTimeout = SleepTimeout.NeverSleep; if (Application.isMobilePlatform) Screen.orientation = ScreenOrientation.LandscapeLeft; Walkthrough.Args(); LoadSave(); L.Setup(); Controls.Create(); Cam.Create(transform); Sfx.Create(transform); Look.Create(transform); Fx.Create(transform); Settings.Load();
             AutoQuality.Create(transform);
+            CityTuner.Create(transform);
+            PerfPanel.Create(transform);
             Hud.Create(transform); StartCoroutine(Boot());
         }
         static void Loc_()
