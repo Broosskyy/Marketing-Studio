@@ -535,6 +535,6 @@ namespace Nexus
             if (awake) f.Sense = 250;
             return f;
         }
-        protected int Foes => Foe.All.Count(f => f && f.Alive && f.transform.IsChildOf(Stage));
+        protected int Foes => Foe.All.Count(f => f && f.Alive && f.Side == 1 && f.transform.IsChildOf(Stage));
     }
 }

@@ -263,7 +263,7 @@ namespace Nexus
             Vector3 p = roofs[i];
             cell = Kit.Child(Stage, "cell");
             cell.position = p;
-            Build.Box(cell, "board", p+Vector3.up*2.4f, new Vector3(4.2f, 2.2f, .2f), "sign_a", false);
+            Build.Box(cell, "board", p+Vector3.up*2.4f, new Vector3(4.2f, 2.2f, .2f), "steel_dark", false);
             Build.Box(cell, "post", p+Vector3.up*.7f, new Vector3(.2f, 1.4f, .2f), "iron_black", false);
             var g = Fx.Surface(cell, Fx.Sphere, 0, Fx.Lime, Fx.Teal, Vector4.zero, .3f);
             g.transform.position = p+Vector3.up*1.1f+Vector3.back*.6f;

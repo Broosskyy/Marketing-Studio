@@ -156,6 +156,7 @@ namespace Nexus
         void Fallen()
         {
             Run.Extra("punctual", fight < 240);
+            Game.Profile.Raise("postmaster_down");   // the duel may be repeated from now on
             Game.Status = null;
             Hero.Invulnerable = 5;
             Sfx.Ui("stinger_victory");

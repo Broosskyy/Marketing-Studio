@@ -433,7 +433,7 @@ namespace Nexus
         public static float Rate(float distance, float angle, bool sees, float noise, float detection)
         {
             if (distance < Near && noise > .6f) return 2.2f*detection;
-            if (!sees || distance > Range || angle > Cone) return noise > 1.5f && distance < 12 ? .35f*detection : -.35f;
+            if (!sees || distance > Range || angle > Cone) return noise > 1.5f && distance < 20 ? .35f*detection : -.35f;
             float k = 1-distance/Range;
             return (.25f+1.5f*k*k)*(.7f+.3f*Math.Min(2, noise))*detection;
         }

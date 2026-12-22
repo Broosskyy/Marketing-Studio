@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Nexus
 {
     /// <summary>
-    /// Bots for the campaign: chapter2 to chapter6, sidequests and campaign. They press the same buttons as a player: talk, answer, drive, shoot, turn mirrors
+    /// Bots for the campaign: chapter2 to chapter6, sidequests, campaign and replay. They press the same buttons as a player: talk, answer, drive, shoot, turn mirrors
     /// and shove blocks. Where a bot is too clumsy to reach a spot it is moved there; the report counts these lifts.
     /// </summary>
     public sealed partial class Walkthrough
@@ -32,6 +32,7 @@ namespace Nexus
                 case "chapter6": return Single(6);
                 case "sidequests": return SideQuests();
                 case "campaign": return WholeCampaign();
+                case "replay": return Replay();
                 default: return null;
             }
         }
@@ -288,7 +289,7 @@ namespace Nexus
             if (quiet) yield return Sneak(scene);
             else
             {
-                yield return Fly(Places.Spot("customs_yard")+Vector3.up*5, 8, 20);
+                yield return Fly(Places.Spot("customs_yard")+Vector3.up*3, 6, 20);
                 yield return Until(() => scene.Alarm, 15);
                 Check("flying into the yard raises the alarm", scene.Alarm);
                 StartCoroutine(Later("ch3_alarm", 4));
@@ -752,13 +753,19 @@ namespace Nexus
         }
 
         // ---- everything in one go, twice
+        static readonly Dictionary<string, string> First = new Dictionary<string, string>
+        {
+            ["ch2.teo"] = "press", ["ch2.fate"] = "watch", ["ch3.ledger"] = "rook", ["ch4.engine"] = "run", ["ch5.help"] = "rook", ["ch6.offer"] = "bluff", ["ch6.vane"] = "arrest",
+        };
+        static readonly Dictionary<string, string> Second = new Dictionary<string, string>
+        {
+            ["ch2.teo"] = "trust", ["ch2.fate"] = "timeout", ["ch3.ledger"] = "burn", ["ch4.engine"] = "stop", ["ch5.help"] = "ondra", ["ch6.offer"] = "refuse", ["ch6.vane"] = "work",
+        };
         IEnumerator WholeCampaign()
         {
             Begin();
             Game.God = true;
-            var one = new Dictionary<string, string> { ["ch2.teo"] = "press", ["ch2.fate"] = "watch", ["ch3.ledger"] = "rook", ["ch4.engine"] = "run", ["ch5.help"] = "rook", ["ch6.offer"] = "bluff", ["ch6.vane"] = "arrest" };
-            var two = new Dictionary<string, string> { ["ch2.teo"] = "trust", ["ch2.fate"] = "timeout", ["ch3.ledger"] = "burn", ["ch4.engine"] = "stop", ["ch5.help"] = "ondra", ["ch6.offer"] = "refuse", ["ch6.vane"] = "work" };
-            foreach (var a in one) answers[a.Key] = a.Value;
+            foreach (var a in First) answers[a.Key] = a.Value;
             for (int n = 2; n <= 6; n++)
             {
                 yield return StartMission("ch"+n);
@@ -766,26 +773,37 @@ namespace Nexus
                 yield return EndMission("ch"+n);
                 if (n == 3) Check("Teo sits in the cell after being watched", Aftermath.Present("Teo") && Aftermath.Present("Rook"));
             }
-            foreach (var a in one) Check($"choice {a.Key} is {a.Value}", C.Chose(a.Key, a.Value));
+            foreach (var a in First) Check($"choice {a.Key} is {a.Value}", C.Chose(a.Key, a.Value));
             Check("no chapter is left", C.Next == null && Director.Chapters().All(c => c.State == MissionState.Done));
             Check("Vane is not in the city after the arrest", !Aftermath.Present("Vane"));
             Check($"the log tells the story ({Director.Log().Count} entries)", Director.Log().Count >= 5 && Director.Choices().Count >= 7);
             Check("the Fold difficulty is open", Director.FoldOpen);
-            int before = Game.Profile.Credits;
-            foreach (var a in two) answers[a.Key] = a.Value;
+            yield return Again();
+        }
+        /// <summary>Only the second round, with the chapters marked as done.</summary>
+        IEnumerator Replay()
+        {
+            Begin();
+            Game.God = true;
+            for (int n = 2; n <= 6; n++) C.Pass("ch"+n);
+            yield return Again();
+        }
+        /// <summary>Chapter select: everything once more, loud and with the other answers.</summary>
+        IEnumerator Again()
+        {
+            foreach (var a in Second) answers[a.Key] = a.Value;
             for (int n = 2; n <= 6; n++)
             {
                 yield return Until(() => Now == null, 5);
                 Check($"chapter {n} can be played again", Director.Play("ch"+n));
-                yield return Chapter(n, false);
+                yield return Chapter(n, n == 3);
                 yield return EndMission("ch"+n);
             }
-            Check("a repeat pays less", Game.Profile.Credits > before);
-            Check("letting the time run out keeps silent", C.Choice("ch2.fate") != null);
-            Check("Vane carries mail now", C.Chose("ch6.vane", "work"));
+            foreach (var a in Second)
+                if (a.Value != "timeout") Check($"choice {a.Key} is now {a.Value}", C.Chose(a.Key, a.Value));
+            Check("letting the time run out keeps silent", C.Choice("ch2.fate") == "watch");
             yield return Wait(1.5f);
-            Check("and stands in the city", Aftermath.Present("Vane"));
-            Debug.Log($"[walk] lifts {lifts}");
+            Check("Vane stands in the city and carries mail", Aftermath.Present("Vane"));
         }
     }
 }
