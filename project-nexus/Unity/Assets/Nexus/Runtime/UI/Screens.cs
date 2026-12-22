@@ -71,7 +71,7 @@ namespace Nexus
                     Sl("Render scale", .5f, 1.5f, () => Settings.Scale, v => Settings.Scale = v, Pc); Sl("Field of view", 55, 95, () => Settings.Fov, v => Settings.Fov = v, v => v.ToString("0")+"°"); Tg("Motion blur", () => Settings.Blur, v => Settings.Blur = v); int[] caps = { 0, 30, 60, 120, 144 }; Ch("Frame limit", new[] { "V-sync", "30", "60", "120", "144" }, () => Mathf.Max(0, Array.IndexOf(caps, Settings.FrameCap)), v => Settings.FrameCap = caps[v]); if (!Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer) Tg("Full screen", () => Screen.fullScreen, v => Screen.fullScreenMode = v ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed); break;
                 case "Access":
                     Ch("Language", new[] { "English", "Deutsch" }, () => Loc.Language == "de" ? 1 : 0, v => { if (v == (Loc.Language == "de" ? 1 : 0)) return; Loc.Use(Access.Languages[v]); Draw(); });
-                    Sl("Size of texts and buttons", .8f, 1.3f, () => Settings.UiScale, v => Settings.UiScale = v, Pc);
+                    Sl("Size of displays while playing", .8f, 1.3f, () => Settings.UiScale, v => Settings.UiScale = v, Pc);
                     Ch("Signal colours", new[] { "Normal", "Red-green", "Blue-yellow" }, () => Access.Colours, v => Access.Colours = v);
                     Tg("Subtitles", () => Settings.Subtitles, v => Settings.Subtitles = v);
                     Tg("Darker menu backgrounds", () => Settings.Contrast, v => Settings.Contrast = v);

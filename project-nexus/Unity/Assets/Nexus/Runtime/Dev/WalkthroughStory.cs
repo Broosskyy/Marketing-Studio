@@ -638,7 +638,7 @@ namespace Nexus
             yield return Wait(1);
             yield return Shot("ch6_offer");
             yield return StepIs("duel", 80);
-            Check("the Postmaster stands on the roof", scene.Boss && scene.Boss.Body.Alive);
+            Check("the Postmaster stands on the roof", scene.Boss && scene.Boss.Alive);
             yield return Until(() => !Cam.Directing, 8);
             if (fail)
             {
@@ -649,7 +649,7 @@ namespace Nexus
                     H.Take(new Hit { Damage = 200, Dir = Vector3.up, Point = H.Center });
                     yield return Wait(.1f);
                 }
-                yield return Fails("losing the duel", () => Step == "duel" && scene.Boss && scene.Boss.Body && scene.Boss.Body.Alive);
+                yield return Fails("losing the duel", () => Step == "duel" && scene.Boss && scene.Boss.Alive);
                 Game.God = true;
                 yield return Until(() => !Cam.Directing, 8);
             }

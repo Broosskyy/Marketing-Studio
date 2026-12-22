@@ -19,6 +19,8 @@ namespace Nexus
         /// <summary>Training options.</summary>
         public bool Endless = true, Safe = true, Hostile = true;
         public int Count = 1, Opponent;
+        /// <summary>Opponents are asked to stand still.</summary>
+        public static bool Calm => I && I.kind == Kind.Training && !I.Hostile;
         /// <summary>Damage dealt in the current exchange, its duration and the best burst of this session.</summary>
         public float Dealt, Span, Best;
 
@@ -36,6 +38,14 @@ namespace Nexus
             ("Lancer", (p, y) => Foe.Spawn<Lancer>(p, y)),
             ("Kite", (p, y) => Foe.Spawn<Kite>(p+Vector3.up*7, y)),
             ("Brute", (p, y) => Foe.Spawn<Brute>(p, y)),
+            ("Trooper", (p, y) => Foe.Spawn<Trooper>(p, y)),
+            ("Breacher", (p, y) => Foe.Spawn<Breacher>(p, y)),
+            ("Marksman", (p, y) => Foe.Spawn<Marksman>(p, y)),
+            ("Engineer", (p, y) => Foe.Spawn<Engineer>(p, y)),
+            ("Warden", (p, y) => Foe.Spawn<Warden>(p, y)),
+            ("Hornet", (p, y) => Foe.Spawn<Hornet>(p+Vector3.up*5, y)),
+            ("Brass hound", (p, y) => Foe.Spawn<BrassHound>(p, y)),
+            ("Fold wraith", (p, y) => Foe.Spawn<FoldWraith>(p, y)),
         };
 
         public static void Begin(Kind kind)
@@ -104,6 +114,7 @@ namespace Nexus
         public static void End()
         {
             if (VoxelZone.Inside) VoxelZone.I.Save();
+            Rules.Use(Rules.Superhero);
             Hud.Fade(() =>
             {
                 Time.timeScale = 1;

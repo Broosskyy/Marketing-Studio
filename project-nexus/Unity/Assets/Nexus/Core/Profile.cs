@@ -19,6 +19,8 @@ namespace Nexus
         public List<Pair> equipped = new List<Pair>();
         public List<string> skills = new List<string>();
         public List<string> flags = new List<string>();
+        /// <summary>Ids of the four slotted powers, see PowerBook.</summary>
+        public List<string> powers = new List<string>();
         public List<Num> records = new List<Num>();
         public List<Num> supply = new List<Num>();
         public string voxels = "";
@@ -60,8 +62,8 @@ namespace Nexus
             Campaign.Migrate(d);
             d.items = d.items ?? new List<Stack>(); d.equipped = d.equipped ?? new List<Pair>(); d.skills = d.skills ?? new List<string>(); d.flags = d.flags ?? new List<string>();
             d.records = d.records ?? new List<Num>(); d.supply = d.supply ?? new List<Num>(); d.voxels = d.voxels ?? ""; d.person = (d.person ?? new PersonLook()).Clean();
+            d.powers = d.powers ?? new List<string>();
             d.items.RemoveAll(s => s == null || s.n <= 0 || Catalog.Get(s.id) == null); d.credits = Math.Max(0, d.credits); d.xp = Math.Max(0, d.xp);
-            Campaign.Migrate(d);
             d.version = SaveData.Current; return d;
         }
 
@@ -134,6 +136,9 @@ namespace Nexus
             Data.points -= s.Cost; Data.skills.Add(skill); Changed?.Invoke(); return true;
         }
 
+        /// <summary>Tell listeners that the loadout changed. Used by PowerBook.</summary>
+        public void Touch() => Changed?.Invoke();
+
         // ---- flags and records
         public bool Flag(string f) => Data.flags.Contains(f);
         public bool Raise(string f) { if (Flag(f)) return false; Data.flags.Add(f); Changed?.Invoke(); return true; }
@@ -159,24 +164,6 @@ namespace Nexus
         public void Bought(ItemDef d) => Entry(d.Id).v = Math.Max(-25, Entry(d.Id).v-1);
         public void Tick(float minutes) { float k = (float)Math.Exp(-minutes*.12f); foreach (var n in data.supply) n.v *= k; data.supply.RemoveAll(n => Math.Abs(n.v) < .05f); }
         static float Clamp(float v, float a, float b) => v < a ? a : v > b ? b : v;
-    }
-
-    public sealed class SkillDef { public string Id, Name, Text, Needs; public int Cost = 1; }
-    public static class Skills
-    {
-        public static readonly List<SkillDef> All = new List<SkillDef>
-        {
-            new SkillDef { Id = "air_dash", Name = "Second Wind", Text = "Dash twice before touching the ground." },
-            new SkillDef { Id = "slipstream", Name = "Slipstream", Text = "Boosting costs 30% less energy.", Needs = "air_dash" },
-            new SkillDef { Id = "meteor", Name = "Meteor", Text = "Landing shockwaves reach 50% further and stun.", Needs = "slipstream", Cost = 2 },
-            new SkillDef { Id = "steady", Name = "Steady Hands", Text = "35% less recoil and spread." },
-            new SkillDef { Id = "breaker", Name = "Breaker Rounds", Text = "Critical hits deal 25% more damage.", Needs = "steady" },
-            new SkillDef { Id = "salvo", Name = "Full Salvo", Text = "Seeker missiles fire six more warheads.", Needs = "breaker", Cost = 2 },
-            new SkillDef { Id = "riposte", Name = "Riposte", Text = "A perfect parry restores energy and staggers." },
-            new SkillDef { Id = "lifeline", Name = "Lifeline", Text = "Melee hits restore health.", Needs = "riposte" },
-            new SkillDef { Id = "ascendant", Name = "Ascendant", Text = "The Ascended form lasts 60% longer.", Needs = "lifeline", Cost = 2 },
-        };
-        public static SkillDef Get(string id) => All.Find(s => s.Id == id);
     }
 
     public sealed class Recipe { public string Id, Out; public int N = 1, Credits; public (string id, int n)[] In; public string Station = "bench"; }

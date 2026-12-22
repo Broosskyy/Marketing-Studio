@@ -1258,14 +1258,6 @@ def postmaster(o):
     plates.cindermail(o)
     ch = hd['chest'][2]
     sf = o.surface(*on)
-    # collar like an opened envelope
-    for s in (1, -1):
-        pts = [(0, 0), (.120, .030), (.170, .125), (.085, .105), (.012, .060)]
-        w = nx.extrude([(s*x, z) for x, z in (pts if s > 0 else pts[::-1])], .014, 'mail_plate', .004, axis='y', seg=2)
-        nx.move(w, (s*.045, hd['neck'][1]-.040, hd['neck'][2]-.050), (16, 0, s*-8))
-        o.gear(f'collar_{s}', w, 'chest')
-        e = nx.pipe([(s*(.045+x), hd['neck'][1]-.030+z*.27, hd['neck'][2]-.050+z) for x, z in pts[1:4]], .0045, 'brass', 8)
-        o.gear(f'collar_edge_{s}', e, 'chest')
     # letter slot furnace in the chest
     q, n = sf.lay(np.array([(0, .16, ch+.055)]))
     b = q[0]+np.array([0, .040, 0])
@@ -1291,5 +1283,6 @@ def postmaster(o):
         skirt(o, ((.80, .74, .62), (.40, .085, .06), (.1, .1, .1)), f'tail{i}', top_z=hd['spine'][2]-.01, hem_z=hem_z, span=sp, centre=cen, gap=.0001, flare=.09, folds=.012, waves=6, paint=edge, on=('trousers',), ease=.034)
     belt(o, ('top', 'trousers'), 'leather_dark', .050, 'brass')
     q, n = sf.lay(np.array([(.0, .16, hd['hips'][2]+.035)]))
-    seal = nx.lathe([(0, .014), (.024, .013), (.032, .010), (.037, .004), (.036, 0), (0, 0)], 34, 'gun_hot', 'y')
+    seal = nx.join([nx.lathe([(0, .012), (.020, .012), (.023, .015), (.031, .013), (.036, .005), (.035, 0), (0, 0)], 34, 'brass', 'y')]
+                   + [nx.box((.030, .004, .0035), (0, .0125, 0), 'mail_glow', .001, seg=1, rot=(0, r, 0)) for r in (35, -35)], 'seal')
     o.gear('seal', nx.move(seal, tuple(q[0]+np.array([0, .010, 0]))), 'hips')

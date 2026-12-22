@@ -41,7 +41,7 @@ namespace Nexus
             Access.Colours = 1;
             Settings.UiScale = 1.3f;
             Settings.Apply();
-            var scaler = FindObjectsByType<UnityEngine.UI.CanvasScaler>(FindObjectsSortMode.None)[0];
+            var scaler = FindObjectsByType<UnityEngine.UI.CanvasScaler>(FindObjectsSortMode.None).First(c => c.name == "Play");
             Check("colours and text size change", Ui.Teal != teal && scaler.referenceResolution.x < 1500);
             Access.Colours = 0;
             Settings.UiScale = 1;
@@ -63,6 +63,7 @@ namespace Nexus
                 yield return null;
             }
             int credits = Game.Profile.Credits;
+            string rules = Rules.Now.Id;
             FreePlay.Begin(FreePlay.Kind.Training);
             yield return Wait(2);
             Check("training opens its settings", Hud.Screen == "training");
@@ -71,6 +72,9 @@ namespace Nexus
             yield return Wait(.5f);
             var t = FreePlay.I;
             t.Hostile = false;
+            Rules.Use(Rules.Tactical);
+            Check("tactical rules forbid flight", !Rules.Now.Flight);
+            Rules.Use(rules);
             for (int i = 0; i < FreePlay.Opponents.Count; i++)
             {
                 t.Opponent = i;
@@ -95,6 +99,7 @@ namespace Nexus
             FreePlay.I = null;
             Game.EndPreview();
             Game.God = false;
+            Rules.Use(rules);
             Check("training leaves the story profile alone", Game.Profile.Credits == credits);
             yield return Wait(.3f);
 

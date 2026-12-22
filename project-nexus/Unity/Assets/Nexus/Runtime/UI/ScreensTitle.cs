@@ -70,7 +70,7 @@ namespace Nexus
         void Training()
         {
             var t = FreePlay.I;
-            var p = Ui.Panel(root, Ui.Deep, true).At(0, .5f, 60, 0, 520, 760);
+            var p = Ui.Panel(root, Ui.Deep, true).At(0, .5f, 60, 0, 520, 1010);
             Ui.Text(p.transform, "Training", 46, Ui.Cream, TextAnchor.UpperLeft, true, true).At(0, 1, 30, -24, 440, 60);
             float y = -100;
             void H(string s) { Ui.Text(p.transform, s, 25, Ui.Amber, TextAnchor.LowerLeft, false, true).At(0, 1, 30, y, 440, 32); y -= 40; }
@@ -91,6 +91,7 @@ namespace Nexus
             H("Number");
             Chips(new[] { "1", "2", "3", "4", "5", "6" }, t.Count-1, i => t.Count = i+1, 6);
             H("Rules");
+            Chips(Rules.All.Select(r => r.Name).ToArray(), Rules.All.ToList().IndexOf(Rules.Now), i => Rules.Use(Rules.All[i]), 3);
             Chips(new[] { "Fight back", "Stand still" }, t.Hostile ? 0 : 1, i => t.Hostile = i == 0, 2);
             Chips(new[] { "Endless energy", "Normal energy" }, t.Endless ? 0 : 1, i => t.Endless = i == 0, 2);
             Chips(new[] { "Unbreakable", "Normal health" }, t.Safe ? 0 : 1, i => t.Safe = i == 0, 2);

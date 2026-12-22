@@ -6,7 +6,7 @@ namespace Nexus
     /// <summary>Chapter six: up to the roof of the Old Post Office, three seals, a chair, the Postmaster, and a letter in a familiar hand.</summary>
     public sealed class PostRoof : MissionScene
     {
-        public PostmasterStage Boss { get; private set; }
+        public Postmaster Boss { get; private set; }
         readonly List<Clamp> seals = new List<Clamp>();
         Transform dome;
         float fight;
@@ -26,7 +26,7 @@ namespace Nexus
                 foreach (var c in seals) if (c && c.Alive) return c.Center;
                 return null;
             };
-            Spots["ch6_vane"] = () => Boss && Boss.Body ? Boss.Body.Center+Vector3.up*2 : Roof+Vector3.up*3;
+            Spots["ch6_vane"] = () => Boss ? Boss.Center+Vector3.up*2 : Roof+Vector3.up*3;
             if (Fresh) Setup(s.Id);
             switch (s.Id)
             {
@@ -116,9 +116,14 @@ namespace Nexus
             if ((Hero.transform.position-p).magnitude < 9) Put(On(0, -7), Places.Yaw("post_roof"));
             Fx.Beam(p, p+Vector3.up*40, 1.4f, 1, Fx.White, Fx.Coral);
             Fx.Shell(p+Vector3.up, 1, 9, .8f, Fx.Coral, Fx.Amber);
-            Boss = PostmasterStage.Spawn(p, Places.Yaw("post_roof")+180, Stage);
+            Boss = Postmaster.Spawn(p, Places.Yaw("post_roof")+180);
+            Boss.transform.SetParent(Stage, true);
+            Boss.Home = On(0, 0);
+            Boss.OwnWords = false;
+            Boss.Max *= Director.Level.EnemyHealth;
+            Boss.Health = Boss.Max;
             Boss.Fallen = Fallen;
-            Boss.Phase = n =>
+            Boss.PhaseBegan = n =>
             {
                 Call(n == 2 ? "ch6_phase2" : "ch6_phase3");
                 Aid();
@@ -129,11 +134,11 @@ namespace Nexus
             Sfx.Song("boss_base", "boss_top");
             Sfx.Intensity(.6f);
             // What was said and done before decides how he starts.
-            if (C.Chose("ch6.offer", "bluff")) Boss.Body.Take(new Hit { Damage = Boss.Body.Max*.12f, FromHero = true, Dir = Vector3.forward, Point = Boss.Body.Center });
+            if (C.Chose("ch6.offer", "bluff")) Boss.Health = Boss.Max*.88f;
             if (C.Chose("ch6.offer", "ask")) Boss.Stun(7);
             if (C.Chose("ch4.engine", "run")) Hero.Ult = 1;
-            else Boss.Drones = false;
-            Game.Status = () => Boss && Boss.Body ? Loc.F("CINDERMAIL {0}%     Phase {1}/3     {2}", Mathf.CeilToInt(Boss.Ratio*100), Boss.Stage, RaceClock.Format(fight)) : "";
+            else Boss.Support = false;
+            Game.Status = () => Boss ? Loc.F("CINDERMAIL {0}%     Phase {1}/3     {2}", Mathf.CeilToInt(Boss.Ratio*100), Boss.Phase, RaceClock.Format(fight)) : "";
         }
         /// <summary>Whoever still likes Juno helps from below.</summary>
         void Aid()
@@ -142,7 +147,7 @@ namespace Nexus
             helped = true;
             if (C.Friend("rook"))
             {
-                Vector3 b = Boss.Body.Center;
+                Vector3 b = Boss.Center;
                 for (int i = 0; i < 3; i++) Fx.Beam(b+Quaternion.Euler(0, i*120, 0)*new Vector3(0, -20, 34), b, .7f, 1.6f, Fx.White, Fx.Cyan);
                 Boss.Stun(5);
                 Hud.Say("Rook", Loc.T("Searchlights on. That's all I can do from down here, Varr."), 4);
@@ -199,7 +204,7 @@ namespace Nexus
         public override void Tick(float dt)
         {
             if (At("climb") && Hero.transform.position.y > Roof.y-2 && Kit.Flat(Hero.transform.position-Roof).magnitude < 26) Report("ch6.roof");
-            if (At("duel") && Boss && Boss.Body && Boss.Body.Alive)
+            if (At("duel") && Boss && Boss.Alive)
             {
                 fight += dt;
                 if (Hero.transform.position.y < Roof.y-14 && StepTime > 6)
@@ -214,6 +219,9 @@ namespace Nexus
         public override void Clean()
         {
             seals.Clear();
+            if (Boss) Hud.Boss(false);
+            FrankMark.Clear();
+            Posting.Clear();
             Boss = null;
             dome = null;
             Aftermath.Hide(false);

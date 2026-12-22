@@ -75,6 +75,7 @@ namespace Nexus
             // Rook's four loud cars draw two guards to the gate, Teo's open door makes the west side quiet.
             if (C.Chose("ch2.fate", "watch")) routes.RemoveRange(0, 2);
             else routes.RemoveAt(2);
+            var squad = new Squad();
             foreach (var r in routes)
             {
                 var way = r.posts.Select(P).ToArray();
@@ -82,6 +83,7 @@ namespace Nexus
                 Vector3 look = way.Length > 1 ? way[1]-way[0] : P("customs_yard")-way[0];
                 var f = Troops.Spawn(r.kind, way[0], Yaw(look));
                 Own(f, false);
+                if (f is Human person) squad.Add(person);
                 var g = Guard.On(f, way);
                 g.Alarm = Raise;
                 g.Down = Fell;

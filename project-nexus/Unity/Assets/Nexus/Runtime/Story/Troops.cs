@@ -6,20 +6,17 @@ namespace Nexus
 {
     public enum Troop { Rifle, Shield, Scout, Officer }
 
-    /// <summary>
-    /// The one place that decides who the Cinder Syndicate sends. Human troops come from the combat area; until they are merged
-    /// the armoured warden stands in for them. To switch, change the four lines in <see cref="Spawn"/>.
-    /// </summary>
+    /// <summary>The one place that decides who the Cinder Syndicate sends to a mission: people on the ground, drones as scouts.</summary>
     public static class Troops
     {
         public static Foe Spawn(Troop kind, Vector3 p, float yaw)
         {
             switch (kind)
             {
-                case Troop.Shield: return Foe.Spawn<Warden>(p, yaw);
+                case Troop.Shield: return Foe.Spawn<Breacher>(p, yaw);
                 case Troop.Scout: return Foe.Spawn<Hornet>(p+Vector3.up*4, yaw);
-                case Troop.Officer: return Foe.Spawn<Warden>(p, yaw);
-                default: return Foe.Spawn<Warden>(p, yaw);
+                case Troop.Officer: return Foe.Spawn<Engineer>(p, yaw);
+                default: return Foe.Spawn<Trooper>(p, yaw);
             }
         }
     }
@@ -79,6 +76,7 @@ namespace Nexus
         }
         void Gone()
         {
+            if (Foe is Human h && h.Seized) Tied = true;   // the silent takedown of the blade counts as well
             take?.Remove();
             All.Remove(this);
             Down?.Invoke(this);
@@ -178,138 +176,6 @@ namespace Nexus
         {
             Wake();
             Alarm?.Invoke(this);
-        }
-    }
-
-    /// <summary>
-    /// The Postmaster on stage. The real boss comes from the combat area with the same shape as Mawgrid (Spawn, Fallen, Now). Until then this
-    /// stand-in fights as an oversized warden who calls post drones and speeds up in three phases. Only <see cref="Spawn"/> has to change.
-    /// </summary>
-    public sealed class PostmasterStage : MonoBehaviour
-    {
-        public Action Fallen;
-        public Action<int> Phase;
-        public Foe Body { get; private set; }
-        public int Stage { get; private set; } = 1;
-        public float Ratio => Body && Body.Alive ? Body.Ratio : 0;
-        float call = 6, blink = 4;
-        bool over;
-        /// <summary>Whether he can call post drones.</summary>
-        public bool Drones = true;
-        /// <summary>He hesitates for a moment and can be hit freely.</summary>
-        public void Stun(float seconds)
-        {
-            hold = seconds;
-            Fx.Shell(Body.Center, 1, 5, .6f, Fx.Cyan, Fx.White);
-        }
-        float hold;
-
-        public static PostmasterStage Spawn(Vector3 at, float yaw, Transform parent)
-        {
-            var go = new GameObject("Postmaster");
-            go.transform.SetParent(parent, false);
-            go.transform.position = at;
-            var s = go.AddComponent<PostmasterStage>();
-            var f = Foe.Spawn<Warden>(at, yaw);
-            f.Name = "CINDERMAIL";
-            f.Health = f.Max = 2600*Director.Level.EnemyHealth;
-            f.Weight = 5;
-            f.Tier = 3;
-            f.transform.SetParent(go.transform, true);
-            f.M.transform.localScale = Vector3.one*1.18f;
-            f.Awake = true;
-            f.Sense = 300;
-            f.Leash = 40;
-            s.Body = f;
-            f.Died += x => s.End();
-            return s;
-        }
-        void End()
-        {
-            if (over) return;
-            over = true;
-            Fallen?.Invoke();
-        }
-
-        void Update()
-        {
-            float dt = Time.deltaTime;
-            if (dt <= 0 || !Body || !Body.Alive) return;
-            hold -= dt;
-            Body.enabled = hold <= 0;
-            if (hold > 0) return;
-            int want = Ratio > .66f ? 1 : Ratio > .33f ? 2 : 3;
-            if (want > Stage)
-            {
-                Stage = want;
-                Fx.Shell(Body.Center, 1, 9, .8f, Fx.Coral, Fx.Amber);
-                Fx.Warp(Body.Center, 12, .6f, .08f);
-                Combat.Blast(Body.Center, 8, 14*Director.Level.EnemyDamage, false, Element.Shock, 18);
-                Cam.Quake(Body.Center, .6f, 40);
-                Sfx.Play("overdrive_on", Body.Center);
-                call = 1;
-                Phase?.Invoke(Stage);
-            }
-            call -= dt;
-            if (call <= 0)
-            {
-                call = 15-Stage*2;
-                if (Drones) Call();
-            }
-            blink -= dt;
-            if (blink <= 0 && Stage > 1)
-            {
-                blink = 7-Stage;
-                Volley();
-            }
-        }
-        void Call()
-        {
-            int n = 0;
-            foreach (var f in Foe.All) if (f is Hornet && f.Alive) n++;
-            for (int i = n; i < 1+Stage; i++)
-            {
-                Vector3 p = transform.position+Quaternion.Euler(0, Kit.R(0, 360), 0)*Vector3.forward*Kit.R(8, 13)+Vector3.up*Kit.R(5, 8);
-                var f = Foe.Spawn<Hornet>(p, 0);
-                f.transform.SetParent(transform, true);
-                f.Awake = true;
-                f.Sense = 200;
-            }
-        }
-        /// <summary>A ring of letters that burst where Juno stood a second ago.</summary>
-        void Volley()
-        {
-            var h = Game.Hero;
-            Vector3 at = h.transform.position;
-            for (int i = 0; i < 3+Stage; i++)
-            {
-                Vector3 p = at+(i == 0 ? Vector3.zero : Quaternion.Euler(0, i*360f/(2+Stage), 0)*Vector3.forward*5);
-                if (Kit.Ground(p, out var g, 6, 12)) Drop.At(g.point, .95f, 2.6f, 16*Director.Level.EnemyDamage, transform);
-            }
-        }
-
-        /// <summary>A telegraphed burst on the ground.</summary>
-        sealed class Drop : MonoBehaviour
-        {
-            float t, power, radius;
-            public static void At(Vector3 p, float delay, float r, float damage, Transform parent)
-            {
-                var d = Kit.Child(parent, "letter").gameObject.AddComponent<Drop>();
-                d.transform.position = p;
-                d.t = delay;
-                d.radius = r;
-                d.power = damage;
-                Fx.Ring(p+Vector3.up*.06f, Vector3.up, r, r*.2f, delay, Fx.Coral, Fx.Amber);
-            }
-            void Update()
-            {
-                t -= Time.deltaTime;
-                if (t > 0) return;
-                Fx.Explode(transform.position+Vector3.up*.4f, radius, Boom.Fire);
-                Sfx.Play("boom_small", transform.position, .7f);
-                Combat.Blast(transform.position+Vector3.up*.5f, radius, power, false, Element.Blast, 10);
-                Destroy(gameObject);
-            }
         }
     }
 }

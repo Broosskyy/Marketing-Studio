@@ -281,8 +281,8 @@
 "de": "Sprache"
 },
 {
-"en": "Size of texts and buttons",
-"de": "Größe von Text und Tasten"
+"en": "Size of displays while playing",
+"de": "Größe der Anzeigen im Spiel"
 },
 {
 "en": "Signal colours",
@@ -323,6 +323,22 @@
 {
 "en": "Made by {0}.",
 "de": "Hergestellt von {0}."
+},
+{
+"en": "Warden",
+"de": "Wärter"
+},
+{
+"en": "Hornet",
+"de": "Hornisse"
+},
+{
+"en": "Brass hound",
+"de": "Messinghund"
+},
+{
+"en": "Fold wraith",
+"de": "Faltengeist"
 }
 ]
 }

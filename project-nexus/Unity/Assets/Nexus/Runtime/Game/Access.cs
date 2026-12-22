@@ -53,11 +53,11 @@ namespace Nexus
             foreach (var s in scalers) Fit(s);
         }
 
-        /// <summary>Text size: a smaller reference screen makes everything larger.</summary>
+        /// <summary>A smaller reference screen makes everything larger. Full-screen menus fill the height already, so they only shrink.</summary>
         public static void Fit(CanvasScaler s)
         {
             if (!scalers.Contains(s)) scalers.Add(s);
-            s.referenceResolution = new Vector2(1920, 1080)/Mathf.Clamp(Settings.UiScale, .8f, 1.3f);
+            s.referenceResolution = new Vector2(1920, 1080)/Mathf.Clamp(Settings.UiScale, .8f, s.name == "Screens" || s.name == "Online" ? 1 : 1.3f);
         }
 
         // ---- aim help
