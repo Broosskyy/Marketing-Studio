@@ -111,6 +111,7 @@ namespace Nexus
                 yield return WallRunning(f);
                 yield return Line(f);
             }
+            yield return Lift();
             yield return Landings();
             yield return Energy_();
             Game.God = false;
@@ -181,6 +182,48 @@ namespace Nexus
             }
             yield return Until(() => h.Grounded, 3);
             Check($"{f}: jump {one:0.0} m, double jump {two:0.0} m", one > .8f && two > one*1.3f);
+        }
+        /// <summary>Climb onto a lift while it rises and sinks: the hero must end up on it, never in it.</summary>
+        IEnumerator Lift()
+        {
+            var h = Game.Hero;
+            h.Change(Form.Civilian, true);
+            Vector3 at = World.On("plaza_center")+new Vector3(14, 0, 24);
+            var lift = Kit.Spawn("city/pk_mover", null).transform;
+            lift.position = at;
+            foreach (var c in lift.GetComponentsInChildren<MeshCollider>()) c.convex = true;
+            lift.gameObject.AddComponent<Rigidbody>().isKinematic = true;
+            var s = lift.gameObject.AddComponent<Slider>();
+            s.By = Vector3.up*7;
+            s.Period = 5.5f;
+            int good = 0, tries = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                bool rising = i%2 == 0;
+                yield return Place(at+Vector3.back*3.2f, Vector3.forward);
+                float last = lift.position.y;
+                for (float t = 0; t < 12; t += Time.deltaTime)
+                {
+                    float y = lift.position.y-at.y, v = lift.position.y-last;
+                    last = lift.position.y;
+                    if (rising ? v > 0 && y > .5f+i*.1f && y < 1.4f : v < 0 && y < 3.2f && y > 2) break;
+                    yield return null;
+                }
+                int n = h.Climbs;
+                Controls.AutoMove = Vector2.up;
+                Controls.Press("jump");
+                yield return Until(() => h.Climbs > n, 1);
+                Controls.LetGo();
+                if (h.Climbs == n) continue;
+                tries++;
+                yield return Wait(.7f);
+                float off = h.transform.position.y-lift.position.y;
+                bool on = h.Grounded && (off > -.3f && off < .8f || h.transform.position.y-at.y < .4f);
+                if (on) good++;
+                else Debug.Log($"lift {i}: grounded {h.Grounded}, {off:0.00} m from the plate, velocity {h.Velocity}");
+            }
+            Destroy(lift.gameObject);
+            Check($"climbing onto a moving lift ends on it ({good} of {tries})", tries >= 3 && good == tries);
         }
         IEnumerator Climbing(Form f)
         {
