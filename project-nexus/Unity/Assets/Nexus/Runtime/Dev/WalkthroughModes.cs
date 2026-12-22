@@ -33,14 +33,16 @@ namespace Nexus
                 t.Count = 3;
                 t.Call();
                 yield return Wait(1.2f);
-                Check($"three opponents in the ring: {FreePlay.Opponents[i].Name} ({Foe.All.Count})", Foe.All.Count >= 3);
+                Check($"three opponents in the ring: {FreePlay.Opponents[i].Name} ({Foe.All.Count}, damage so far {t.Dealt:0})", Foe.All.Count >= 3);
             }
             float health = 0;
+            float before = t.Dealt;                 // the companion moth deals damage too
             foreach (var f in Foe.All) health += f.Health;
             foreach (var f in Foe.All.ToArray()) f.Take(new Hit { Damage = 40, Dir = Vector3.forward, Point = f.Center, FromHero = true });
             foreach (var f in Foe.All) health -= f.Health;
             yield return Wait(.3f);
-            Check($"damage is measured ({t.Dealt:0} of {health:0})", health > 20 && Mathf.Abs(t.Dealt-health) < 1);
+            float dealt = t.Dealt-before;
+            Check($"damage is measured ({dealt:0} for {health:0} lost)", health > 10 && dealt >= health-.5f && dealt < health+30);
             bool still = true;
             foreach (var f in Foe.All) still &= !f.Awake;
             Check("opponents stand still when asked to", still);

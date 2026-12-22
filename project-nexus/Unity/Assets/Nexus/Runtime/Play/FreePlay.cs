@@ -127,6 +127,7 @@ namespace Nexus
         public void Clear()
         {
             foreach (var f in Foe.All.ToArray()) if (f) Destroy(f.gameObject);
+            Foe.All.Clear();                       // removed on purpose, not defeated
             seen.Clear();
         }
 
