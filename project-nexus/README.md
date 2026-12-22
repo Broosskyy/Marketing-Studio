@@ -1,6 +1,6 @@
 # Nexus Ascension
 
-Spielbarer Ausschnitt eines Open-World-Actionspiels in Unity 6 (URP, C#). Schauplatz ist die Hafenstadt Meridian, Hauptfigur ist die Kurierin Juno Varr mit dem Exoanzug HALCYON. Figuren, Modelle, Texturen, Geräusche und Musik sind für dieses Projekt entstanden.
+Open-World-Actionspiel in Unity 6 (URP, C#), Version 0.2. Schauplatz ist die Hafenstadt Meridian, Hauptfigur ist die Kurierin Juno Varr mit dem Exoanzug HALCYON. Alle Inhalte sind für dieses Projekt entstanden oder gemeinfrei: Die Körper der Menschen bauen auf dem Grundmodell von MakeHuman (CC0) auf.
 
 **Stand: Der Code ist gegen Unity 6000.3.31f1 kompiliert und in einer eigenen Simulation durchgespielt. In Unity selbst lief das Projekt noch nicht.** Es gibt deshalb noch keinen Build, keine echten Screenshots und keine gemessene Bildrate. Alle Bilder in `Docs/previews` sind Blender-Vorschauen der Modelle.
 
@@ -26,34 +26,32 @@ Builds, automatischer Testlauf und CI stehen in [Docs/Build.md](Docs/Build.md).
 | Granate, Heilung, Zeitlupe | 5, H, B | LB + LT, LB + links, nicht belegt |
 | Anzug, Overdrive, Energieform | Z, X, T | rechts, LB + rechts, LB + oben |
 | Benutzen, Ziel erfassen | E, mittlere Maustaste | oben, LB + rechter Stick |
+| Greifhaken, Schulterseite, Waffe betrachten | Feststelltaste, O, Y | nicht belegt |
 | Inventar, Karte, Pause | I, M, Esc | Select, Start |
 
 Richtungen in der Controllerspalte meinen das Steuerkreuz. Alle Tasten lassen sich in den Einstellungen umbelegen. Auf Touchgeräten erscheint eine Bildschirmsteuerung.
 
 ## Inhalt
 
-- **Auftakt:** Hochhausdach, Anzug anlegen, Sprung, Flug, Riss über dem Platz, Pixelwesen, Landeschlag, Bosskampf in drei Phasen, Belohnung.
-- **Stadt:** Turm, Plätze, Straßen mit Verkehr und Passanten, Dächer, vier begehbare Orte (Werkstatt, Spielhalle, Markt, Atelier) und ein Naturgebiet.
-- **Kampf:** 9 Schusswaffen, 4 Nahkampfwaffen, 4 Fähigkeiten, Granate, Ultimate, zwei Anzüge, Overdrive und Energieform.
+- **Geschichte:** Akt 1 mit sechs Kapiteln, Gesprächen, Entscheidungen mit Folgen, Kontrollpunkten, Nebengeschichten und Tagebuch. Einzelheiten in [Docs/Story.md](Docs/Story.md).
+- **Stadt:** Altstadt, Bahnhofsviertel, Technikviertel, Werkviertel, Hafen, Vororte, die Schlucht Sunder Gorge und die Zisterne unter der Altstadt. Begehbare Gebäude, Metro, Tagesablauf der Leute, Verkehr, Boote, Vögel.
+- **Figuren:** neue Menschen mit Gesicht, Mimik, Haaren und Händen, dazu ein Charaktereditor.
+- **Kampf:** Schuss- und Nahkampfwaffen, Parade, lautloses Ausschalten, Greifhaken, drei Kraftwege (Technik, innere Energie, Mystik), zwei Anzüge, Overdrive und Energieform.
+- **Gegner:** Truppen des Cinder Syndicate, die in Gruppen vorgehen und sich ergeben können, Kreaturen, Drohnen, zwei Bosse mit je drei Phasen.
+- **Online:** fünf Modi auf einem eigenen Server, der Treffer, Punkte und Handel selbst berechnet. Einzelheiten und Grenzen in [Docs/Online.md](Docs/Online.md).
+- **Weitere Modi:** Training, Kreativinsel, Spielautomat, Rennen, Parcours, Arena, Sammlung, Atelier. Übersicht mit Wirtschaft in [Docs/Modi_und_Wirtschaft.md](Docs/Modi_und_Wirtschaft.md).
 - **Fahrzeuge:** Kestrel mit Schwebemodus, Kart, Panzer, Mech, Hoverboard.
-- **Aktivitäten:** Rennen, Kletterparcours, Arena, spielbarer Spielautomat, Voxel-Terrassen mit Abbau, Bau und Handwerk.
-- **Wirtschaft:** Beute, Verkauf mit nachgebenden Preisen, Kauf, Herstellung, sichtbare Ausrüstung. Kein Echtgeld.
-- **Atelier:** Alle Modelle, Lackierungen, Effekte, Geräusche und Animationen zum Ansehen, dazu ein Entwicklermodus.
+- **Bedienhilfen:** Deutsch und Englisch, Zielhilfe, Umschalten statt Halten, ruhige Lichteffekte, Farbsätze, Untertitel.
+
+Was erst geplant ist, steht getrennt davon im [Masterplan](Docs/Masterplan.md).
 
 ## Was geprüft ist
 
-| Bereich | Stand |
-|---|---|
-| Spielregeln (Inventar, Handel, Herstellung, Voxel, Speicherstand, Spielautomat) | umgesetzt, 24 automatische Tests bestanden |
-| Spielablauf mit Bots (Auftakt, Stadt, Aktivitäten, Waffen, Menüs, Atelier) | umgesetzt, in der Simulation bestanden, in Unity ungetestet |
-| Grafik, Schatten, Effekte, Licht in Innenräumen | umgesetzt, Shader kompilieren, Aussehen in Unity ungeprüft |
-| Geräusche und Musik | umgesetzt, nie angehört |
-| Touch und Controller | umgesetzt, ohne Gerät ungetestet |
-| Leistung und Grafikprofile | umgesetzt, nicht gemessen |
-| Windows, Android, Browser | Buildskripte vorhanden, noch nie gebaut |
-| Mehrspieler | nicht umgesetzt |
+@@STATUS@@
 
-Den Boss besiegt der Bot in der Simulation auch ohne Unverwundbarkeit: drei von drei Läufen, ohne Niederlage, in 95 bis 149 Sekunden. Der Arenatest läuft mit unverwundbarer Figur. Wie schwer sich beides für Menschen anfühlt, ist offen.
+## Vorher und nachher
+
+Blender-Vorschauen, keine Spielbilder: [Juno](Docs/previews/v2/figuren_v1_v2_juno.jpg), [Passanten](Docs/previews/v2/figuren_v1_v2_passanten.jpg), [HALCYON](Docs/previews/v2/anzug_v1_v2_halcyon.jpg), [BASALT](Docs/previews/v2/anzug_v1_v2_basalt.jpg), [Stadt](Docs/previews/v2/world_blender_v1_city_left_v2_city_right_aerial.jpg). V1 ist in [Docs/v1](Docs/v1/README.md) archiviert.
 
 ## Aufbau
 
@@ -61,4 +59,5 @@ Den Boss besiegt der Bot in der Simulation auch ohne Unverwundbarkeit: drei von 
 - `Unity/Assets/Nexus/Runtime`: das Spiel, komplett aus Code aufgebaut, die Stadt kommt aus `Resources/Data/layout.json`
 - `Unity/Assets/Nexus/Editor`: Import der `.nxm`-Modelle, Projekteinrichtung, Builds
 - `Art`, `Audio`: Skripte, die Modelle, Texturen, Animationen und Klänge erzeugen
+- `Server`: Spielserver und Testclients für den Online-Modus
 - `Tools`: Codeprüfung und Simulation

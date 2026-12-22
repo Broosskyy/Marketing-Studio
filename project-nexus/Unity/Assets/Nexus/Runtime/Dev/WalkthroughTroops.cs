@@ -38,10 +38,16 @@ namespace Nexus
             h.Change(Form.Civilian, true);
             Gone();
             yield return Place(at+Vector3.back*40, Vector3.back);
-            Vector3 a = at+Vector3.left*3, b = at+new Vector3(-3, 0, 14);
+            Vector3 a = at+Vector3.left*3, b = at+new Vector3(-3, 0, 26);      // long enough that nobody turns round during the takedown
             var s = Squad.Spawn(a, 0, new[] { a, b }, Role.Trooper, Role.Trooper, Role.Engineer);
             bool raised = false;
-            s.Alerted += x => raised = true;
+            string why = "";
+            s.Alerted += x =>
+            {
+                raised = true;
+                var m = s.Members.OrderByDescending(o => o.Suspicion).First();
+                why = $", raised by {m.name}, eyes {m.Eyes}, mood {m.Mood}, {Vector3.Distance(m.transform.position, h.transform.position):0.0} m, angle {Vector3.Angle(m.transform.forward, h.Center-m.Center):0}, low {h.Low}, {(m.transform.position-a).magnitude:0.0} m along, takedowns {h.Blade.Takedowns}, bodies {Fallen.All.Count(o => o.Found)}";
+            };
             yield return Wait(3);
             var last = s.Members[2];
             Check($"the squad walks its route ({(last.transform.position-a).magnitude:0.0} m, {last.Mood})", s.Members.All(m => m.Mood == GuardMood.Patrol) && s.Members[0].transform.position.z > a.z+1.5f);
@@ -73,8 +79,10 @@ namespace Nexus
                 yield return null;
             }
             Controls.LetGo();
-            Check($"takedown from behind while crouched, the others noticed nothing ({s.Members.Count} left)", h.Blade.Takedowns > before && s.Members.Count == 2 && !raised);
-            // Walk into view.
+            Check($"takedown from behind while crouched, the others noticed nothing ({s.Members.Count} left{why})", h.Blade.Takedowns > before && s.Members.Count == 2 && !raised);
+            // Walk into view, once the last scene is forgotten.
+            yield return Place(at+Vector3.back*60, Vector3.back);
+            yield return Until(() => s.Members.All(m => m.Suspicion < .02f && m.Mood == GuardMood.Patrol), 20);
             var lead = s.Leader;
             yield return Place(lead.transform.position+lead.transform.forward*13, -lead.transform.forward);
             bool doubt = false;

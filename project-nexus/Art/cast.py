@@ -39,7 +39,7 @@ CAST.update(
     citizen_b=person(1, .62, (2, .4, .2), (.24, .16, .11), 'crop', 22, 'c_suit', (.77, .58, .47), .55, .55, .6, beard=.5),
     citizen_c=person(0, .52, (.3, .2, 2), (.13, .10, .10), 'long', 23, 'c_dress', (.82, .65, .53), .45, .42, .75, {'mouth/mouth-upperlip-volume-incr': .1}),
     citizen_d=person(1, .56, (.2, 2, .2), (.09, .075, .07), 'afro', 24, 'c_worker', (.38, .245, .18), .75, .5, .7, beard=.6),
-    citizen_e=person(1, .92, (1.6, .2, .8), (.80, .78, .75), 'undercut', 25, 'c_elder', (.76, .575, .475), .35, .5, .35, old=.95, beard=.8, tired=.6),
+    citizen_e=person(1, .92, (1.6, .2, .8), (.80, .78, .75), 'undercut', 25, 'c_elder', (.76, .575, .475), .35, .5, .35, old=.95, beard=.34, tired=.6),
     citizen_f=person(0, .44, (1.4, .8, .6), (.64, .20, .38), 'undercut', 26, 'c_punk', (.74, .55, .45), .55, .45, .7, liner=.9, piercing=1),
     citizen_g=person(0, .72, (1.2, 1., .3), (.40, .33, .29), 'bob', 27, 'c_coat', (.62, .435, .34), .45, .55, .55, old=.5),
     citizen_h=person(1, .40, (1, .4, 1.8), (.15, .12, .11), 'quiff', 28, 'c_street', (.79, .60, .47), .5, .35, .7),

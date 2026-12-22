@@ -1208,7 +1208,7 @@ def c_coat(o):
 
 def c_street(o):
     top(o, ((.90, .87, .80), (.24, .42, .62), (.24, .42, .62)), sleeve=.80, collar=.010, paint=('band', 'seams'), ease=.017, loose=.006, length=.06, grow=.05)
-    pants(o, ((.24, .42, .62), (.18, .32, .48), (.2, .2, .2)), ankle=.40, ease=.020, width=.014, paint=('cargo',))
+    pants(o, ((.24, .42, .62), (.18, .32, .48), (.2, .2, .2)), ankle=.16, ease=.016, width=.010, paint=('cargo',))
     boots(o, .15, paint=sneaker(o), colours=((.18, .19, .22), (.90, .87, .80), (.94, .55, .20)), calf=.002, thick=.032)
     sf = o.surface('top')
     hd = o.fit.head

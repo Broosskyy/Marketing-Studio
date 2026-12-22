@@ -37,7 +37,7 @@ namespace Nexus
             bool plasma = g.Speed > 0 || d.Mode == FireMode.Charge;
             Color c = plasma ? Fx.Teal : Fx.Amber;
             Vector3 from = b.Muzzle;
-            Fx.Muzzle(b.Barrel, c, .35f+d.Kick*.16f);
+            Fx.Muzzle(b.Barrel, d, c);
             Sfx.Play(d.Sound, from, .85f, 1, 9, .01f);
             b.Recoil(d);
             for (int i = 0; i < g.Pellets; i++)
@@ -50,7 +50,7 @@ namespace Nexus
                     continue;
                 }
                 if (i%3 == 0) Tracer(from, end, d, c);
-                if (wall && i%2 == 0) Fx.Impact(end, normal, 0, 0, false);
+                if (wall && i%2 == 0) Fx.Hit(end, normal, Ground.Stone, .8f);
             }
         }
 

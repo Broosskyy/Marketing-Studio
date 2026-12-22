@@ -31,7 +31,7 @@ namespace Nexus
             {
                 var r = hits[i]; if (r.distance <= 0) continue; end = r.point; var t = Of(r.collider); if (t != null && (!t.Alive || !done.Add(t))) continue;
                 h.Point = r.point; h.Normal = r.normal; h.Dir = dir; h.Part = r.collider; if (t != null && !(h.FromHero && t.Side == 0)) { var shot = Zones.Apply(h, t, hits, i, n); bool crit = shot.Crit; bool ok = t.Take(shot); Fx.Impact(r.point, r.normal, t.Surface, impactSkin, crit); if (ok) onHit?.Invoke(t, crit); if (pierce-- >= 1) continue; }
-                else if (t == null) { Fx.Impact(r.point, r.normal, 0, impactSkin, false); if (Kit.Chance(.35f)) Sfx.Play("ricochet", r.point, .5f, 1, 4, .06f); }
+                else if (t == null) { if (impactSkin == 0) Fx.Hit(r.point, r.normal, Fx.On(r), Mathf.Clamp(h.Damage/25, .4f, 3)); else Fx.Impact(r.point, r.normal, 0, impactSkin, false); if (Kit.Chance(.35f)) Sfx.Play("ricochet", r.point, .5f, 1, 4, .06f); }
                 return end;
             }
             return n > 0 && done.Count > 0 ? from+dir*range : end;

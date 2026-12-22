@@ -203,6 +203,7 @@ class Person:
         pos = fit.v[used].copy()                                       # skin under the collar steps back behind the cloth
         nrm = H.normals(fit.v, H.F[H.faces('body')])[used]
         pos -= nrm*(.030*S.smooth(fit.head['neck'][2]-max(.035, low-.05), fit.head['neck'][2]-max(.035, low-.05)-.026, pos[:, 2])*(np.abs(pos[:, 0]) < .2))[:, None]
+        pos -= nrm*(.022*S.smooth(.088, .108, np.abs(pos[:, 0]))*(np.abs(pos[:, 0]) < .2))[:, None]     # and on top of the shoulders
         self.add('body', pos, inv.reshape(-1, 4), uv, fit.w[used], 'body')
 
     def eyes(self):

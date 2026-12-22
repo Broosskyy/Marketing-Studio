@@ -238,6 +238,16 @@ namespace Nexus
         }
         static void Jet(Transform at, float length, float width, float life, Color a, Color b) => Beam(at.position, at.position+at.forward*length, width, life, a, b);
 
+        /// <summary>Flash that fits a weapon.</summary>
+        public static void Muzzle(Transform at, WeaponDef d, Color c)
+        {
+            var kind = d.Mode == FireMode.Charge || d.Mode == FireMode.Projectile ? MuzzleKind.Energy
+                : d.Pellets > 1 ? MuzzleKind.Shotgun
+                : d.Zoom >= 4 ? MuzzleKind.Precision
+                : d.Aim == "aim_pistol" ? MuzzleKind.Pistol : MuzzleKind.Rifle;
+            Muzzle(at, kind, c, .35f+d.Kick*.16f);
+        }
+
         /// <summary>Muzzle flash by weapon family. Short and never brighter than the target behind it.</summary>
         public static void Muzzle(Transform at, MuzzleKind kind, Color c, float size)
         {
@@ -295,14 +305,15 @@ namespace Nexus
         };
 
         /// <summary>Surface of a hit, read from the names of the object and its parents. Remembered per collider.</summary>
-        public static Ground On(RaycastHit hit)
+        public static Ground On(RaycastHit hit) => On(hit.collider);
+        public static Ground On(Collider c)
         {
-            if (!hit.collider) return Ground.Stone;
-            int id = hit.collider.GetInstanceID();
+            if (!c) return Ground.Stone;
+            int id = c.GetInstanceID();
             if (known.TryGetValue(id, out var g)) return g;
             if (known.Count > 4000) known.Clear();
             g = Ground.Stone;
-            var t = hit.collider.transform;
+            var t = c.transform;
             for (int up = 0; up < 4 && t; up++, t = t.parent)
             {
                 string name = t.name.ToLowerInvariant();

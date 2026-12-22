@@ -213,7 +213,7 @@ namespace Nexus
                 Combat.Blast(p, Blast, Damage, Hero, Kind == Element.Energy ? Element.Blast : Kind, 12, 45, OnHit);
             }
             else if (t != null) Strike(t, p, n, part);
-            else if (age < Life) Fx.Impact(p, n, 0, 0, false);
+            else if (age < Life) Fx.Hit(p, n, Fx.On(part), .8f);
             var done = Done;
             Done = null;
             done?.Invoke(this, t);
