@@ -17,6 +17,7 @@ namespace Nexus
             public RectTransform Root;
             public Text Name;
             public Image Bar;
+            public Mate Of;
         }
 
         sealed class Number
@@ -42,7 +43,8 @@ namespace Nexus
         readonly List<(GameObject o, float until)> lines = new List<(GameObject, float)>();
         float hitUntil, hurtUntil, sayUntil, boardNext;
         int second = -1, shownGun = -1, count = -1;
-        string shownMode, killerName, said = "";
+        RoomInfo shownRoom;
+        string killerName, said = "";
 
         public static NetHud Make(NetPlay p)
         {
@@ -265,10 +267,9 @@ namespace Nexus
                 if (n.Board.Phase == Phase.Countdown) Sfx.Ui(s > 0 ? "race_tick" : "race_go", .7f);
             }
             clock.color = n.Board.Phase == Phase.Overtime || n.Board.Phase == Phase.Live && s <= 30 ? Ui.Amber : Ui.Cream;
-            string m = n.Mode.Id+n.Rules.Id+n.Room.Limit;
-            if (m != shownMode)
+            if (n.Room != shownRoom)
             {
-                shownMode = m;
+                shownRoom = n.Room;
                 mode.text = Loc.T(n.Mode.Name)+", "+Loc.T(n.Rules.Name)+(n.Mode.Teams == 1 ? "" : ", "+Loc.F("to {0}", n.Room.Limit));
                 zoneRow.gameObject.SetActive(n.Mode.Id == "dom");
             }
@@ -383,8 +384,11 @@ namespace Nexus
             var t = tags[i] ??= Make();
             t.Root.gameObject.SetActive(true);
             t.Root.anchorMin = t.Root.anchorMax = new Vector2(p.x, p.y);
-            string s = Label(b.Mate);
-            if (t.Name.text != s) t.Name.text = s;
+            if (t.Of != b.Mate)
+            {
+                t.Of = b.Mate;
+                t.Name.text = Label(b.Mate);
+            }
             t.Name.color = friend ? Ui.Teal : Ui.Coral;
             if (!n.Sample(i, out Ent e, out _, out _, out _, out _)) return;
             Scale(t.Bar, e.Health/100f);

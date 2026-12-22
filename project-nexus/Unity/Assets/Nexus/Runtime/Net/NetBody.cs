@@ -32,7 +32,7 @@ namespace Nexus
 
         NxModel model, weapon;
         Rig rig;
-        Transform hold, hilt, muzzle, support;
+        Transform frame, hold, hilt, muzzle, support;
         readonly Dictionary<int, NxModel> guns = new Dictionary<int, NxModel>();
         readonly List<Transform> legs = new List<Transform>();
         Transform trunk;
@@ -65,12 +65,18 @@ namespace Nexus
             int paint = (int)(Catalog.Get(Mate.Paint)?.A ?? 0);
             // Bots wear different colours, so that they can be told apart.
             if (Mate.Bot) paint = 1+Slot%5;
+            // The rigid plates only follow the bones when the armour is put on somebody, the same way as in Suit. That somebody stays invisible.
+            var wearer = Kit.Spawn("heroes/juno", transform);
+            Strip(wearer);
+            wearer.Show(false);
+            rig = Rig.On(wearer);
             model = Kit.Spawn(path, transform, Looks.Suit(paint, 0));
+            rig.Adopt(model);
             model.Own();
             model.Layer(L.Hero);
             Strip(model);
             Plates();
-            rig = Rig.On(model);
+            frame = wearer.transform;
             rig.Play("idle_hero", 0);
             // Same grip as in the single player game, see Arsenal and Blade.
             Vector3 fd = new Vector3(.150f, -.200f, .026f).normalized;
@@ -91,6 +97,7 @@ namespace Nexus
             Strip(model);
             float tall = model.Bounds.size.y;
             if (tall > .1f) model.transform.localScale = Vector3.one*(Tables.Kinds[(int)Mate.Kind].Height/tall);
+            frame = model.transform;
             trunk = model.Node("body") ?? model.Node("torso");
             foreach (var n in model.nodes) if (n && n.name.StartsWith("leg_")) legs.Add(n);
             muzzle = model.Node("muzzle") ?? model.Node("head") ?? model.Node("mouth");
@@ -231,7 +238,7 @@ namespace Nexus
             bool back = Mathf.Abs(move) > 100;
             float turn = back ? Mathf.DeltaAngle(180, move) : move;
             face = Mathf.LerpAngle(face, s.Yaw+Mathf.Clamp(turn, -65, 65), 1-Mathf.Exp(-13*dt));
-            model.transform.rotation = Quaternion.Euler(0, face, 0);
+            frame.rotation = Quaternion.Euler(0, face, 0);
             bool ground = s.Has(Nexus.Net.Look.Grounded);
             if (ground && !grounded) Land(s);
             if (!ground && grounded && s.Velocity.y > 2) rig.Play("jump", .08f);
@@ -286,7 +293,7 @@ namespace Nexus
             rig.Hold(Hold(), 1, .1f);
             rig.Aim = new Vector2(Mathf.DeltaAngle(face, s.Yaw), s.Pitch);
             rig.AimWeight = Kit.Damp(rig.AimWeight, 1, 14, dt);
-            rig.LocalVelocity = model.transform.InverseTransformDirection(s.Velocity);
+            rig.LocalVelocity = frame.InverseTransformDirection(s.Velocity);
             rig.LeftHand = support;
             rig.LeftHandWeight = Kit.Damp(rig.LeftHandWeight, support && !busy && !rig.Acting && gun != Tables.Blade ? 1 : 0, 12, dt);
             rig.Tick(dt);
@@ -297,7 +304,7 @@ namespace Nexus
             if (!alive) return;
             float speed = Kit.Flat(s.Velocity).magnitude;
             face = Mathf.LerpAngle(face, s.Yaw, 1-Mathf.Exp(-9*dt));
-            model.transform.rotation = Quaternion.Euler(0, face, 0);
+            frame.rotation = Quaternion.Euler(0, face, 0);
             stride += dt*(3+speed*1.7f);
             // These creatures come from a game with few frames, so their steps are counted in twelfths of a second.
             float beat = Mathf.Floor(stride*2.4f)/2.4f, wide = Mathf.Clamp01(speed/3)*28;
