@@ -628,7 +628,11 @@ namespace Nexus
         {
             var scene = (PostRoof)Director.Scene;
             yield return StepIs("climb", 5);
-            Vector3 roof = Places.Spot("post_roof");
+            Vector3 roof = Places.Spot("post_roof"), door = Places.Spot("post_door");
+            // out from under the portico first, then up
+            Vector3 street = door+Kit.Flat(door-roof).normalized*24;
+            yield return Fly(street+Vector3.up*6, 6, 12);
+            yield return Fly(street+Vector3.up*36, 6, 12);
             yield return Fly(roof+Vector3.up*9-Kit.Flat(roof-H.transform.position).normalized*18, 8, 40);
             yield return StepIs("seals", 10);
             yield return Shot("ch6_seals");

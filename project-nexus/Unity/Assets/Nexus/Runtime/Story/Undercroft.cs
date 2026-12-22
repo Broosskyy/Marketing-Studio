@@ -102,7 +102,7 @@ namespace Nexus
             Lit = false;
             awake = step == "clamps" || step == "choice";
             NoSuit = !awake;
-            Vector3 p = step == "light" ? At3(0, Walk, -44) : step == "valves" ? At3(-16, Walk, -2) : step == "climb" ? At3(17, High, 20) : step == "engine" ? At3(4, High, 46) : At3(0, Walk, 18);
+            Vector3 p = step == "light" ? At3(-3.2f, Walk, -46) : step == "valves" ? At3(-16, Walk, -2) : step == "climb" ? At3(17, High, 20) : step == "engine" ? At3(4, High, 46) : At3(0, Walk, 18);
             Put(p, step == "engine" ? 180 : 0, awake ? Form.Suit : Form.Civilian);
             safe = p;
             machine = Own("fold_engine", At3(0, Walk, 27));
