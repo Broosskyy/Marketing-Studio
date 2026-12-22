@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Nexus
 {
     /// <summary>One damage event. Everything that hurts goes through this struct.</summary>
-    public struct Hit { public float Damage, Stagger; public Vector3 Point, Dir, Normal; public Element Kind; public bool Crit, FromHero; public Collider Part; public float Push; }
+    public struct Hit { public float Damage, Stagger; public Vector3 Point, Dir, Normal; public Element Kind; public bool Crit, FromHero; public Collider Part; public float Push; public WeaponDef Gun; public Zone Zone; public bool Heavy, GuardBreak; public ITarget From; }
 
     /// <summary>Anything that can be damaged. Side 0 is the player's side, 1 hostile, 2 neutral props.</summary>
     public interface ITarget { int Side { get; } bool Alive { get; } Vector3 Center { get; } float Radius { get; } int Surface { get; } bool Take(Hit h); }
@@ -30,7 +30,7 @@ namespace Nexus
             for (int i = 0; i < n; i++)
             {
                 var r = hits[i]; if (r.distance <= 0) continue; end = r.point; var t = Of(r.collider); if (t != null && (!t.Alive || !done.Add(t))) continue;
-                h.Point = r.point; h.Normal = r.normal; h.Dir = dir; h.Part = r.collider; if (t != null && !(h.FromHero && t.Side == 0)) { bool crit = h.Crit; bool ok = t.Take(h); Fx.Impact(r.point, r.normal, t.Surface, impactSkin, crit); if (ok) onHit?.Invoke(t, crit); if (pierce-- >= 1) continue; }
+                h.Point = r.point; h.Normal = r.normal; h.Dir = dir; h.Part = r.collider; if (t != null && !(h.FromHero && t.Side == 0)) { var shot = Zones.Apply(h, t, hits, i, n); bool crit = shot.Crit; bool ok = t.Take(shot); Fx.Impact(r.point, r.normal, t.Surface, impactSkin, crit); if (ok) onHit?.Invoke(t, crit); if (pierce-- >= 1) continue; }
                 else if (t == null) { Fx.Impact(r.point, r.normal, 0, impactSkin, false); if (Kit.Chance(.35f)) Sfx.Play("ricochet", r.point, .5f, 1, 4, .06f); }
                 return end;
             }
@@ -45,33 +45,6 @@ namespace Nexus
             int count = 0; found.Clear(); foreach (var t in Targets) if (t.Alive && (t.Side == 2 || t.Side == (fromHero ? 1 : 0)) && (t.Center-p).magnitude < radius+t.Radius) found.Add(t);
             foreach (var t in found.ToArray()) { Vector3 d = t.Center-p; float k = 1-Mathf.Clamp01((d.magnitude-t.Radius)/radius); var dir = (d.normalized+Vector3.up*.35f).normalized; if (t.Take(new Hit { Damage = damage*(.35f+.65f*k), Stagger = stagger*k, Point = t.Center-d.normalized*t.Radius*.8f, Dir = dir, Normal = -dir, Kind = kind, FromHero = fromHero, Push = push*k })) { count++; onHit?.Invoke(t, false); } }
             int n = Physics.OverlapSphereNonAlloc(p, radius, cols, 1 << L.Debris | 1 << L.Vehicle, QueryTriggerInteraction.Ignore); for (int i = 0; i < n; i++) if (cols[i].attachedRigidbody && !cols[i].attachedRigidbody.isKinematic) cols[i].attachedRigidbody.AddExplosionForce(push*(cols[i].gameObject.layer == L.Debris ? 1 : cols[i].attachedRigidbody.mass*.4f), p, radius*1.3f, .6f, ForceMode.Impulse); return count;
-        }
-    }
-
-    /// <summary>Pooled projectile: plasma, missiles, thrown shield, grenades and enemy shots share the same flight code.</summary>
-    public sealed class Bolt : MonoBehaviour
-    {
-        public float Damage, Blast, Gravity, Turn, Life, Radius = .12f; public Vector3 V; public bool Hero; public ITarget Aim; public Vector3 AimPoint; public bool HasPoint; public Boom Style; public System.Action<Bolt, ITarget> Done; public System.Action<ITarget, bool> OnHit; public string Sound; TrailRenderer trail; Transform body; float age; int bounces;
-        public static Bolt Shoot(Vector3 p, Vector3 v, float damage, bool hero, Color a, Color b, float size = .35f, string model = null)
-        {
-            var go = new GameObject("bolt"); var o = go.AddComponent<Bolt>(); go.transform.position = p; go.transform.rotation = Quaternion.LookRotation(v); o.V = v; o.Damage = damage; o.Hero = hero; o.Life = 5; if (model != null) { o.body = Kit.Spawn(model, go.transform).transform; } var r = Fx.Surface(go.transform, Fx.Quad, 0, a, b, Vector4.zero, .1f); o.glow = r.transform; o.glow.localScale = Vector3.one*size*(model == null ? 2.6f : 1.4f); o.trail = Fx.Trail(go.transform, model == null ? .12f : .5f, size, a, b); return o;
-        }
-        Transform glow; public Bolt Bouncy(int n) { bounces = n; return this; }
-        void Update()
-        {
-            float dt = Time.deltaTime; if (dt <= 0) return; age += dt; if (age > Life) { End(null, transform.position, Vector3.up); return; } V += Vector3.down*Gravity*dt; if (Turn > 0) { Vector3? at = Aim != null && Aim.Alive ? Aim.Center : HasPoint ? AimPoint : (Vector3?)null; if (at.HasValue) V = Vector3.RotateTowards(V, (at.Value-transform.position).normalized*V.magnitude, Turn*Mathf.Deg2Rad*dt*Mathf.Clamp01(age*3), 0); }
-            Vector3 p = transform.position, step = V*dt; float len = step.magnitude; if (Cam.View && glow) glow.rotation = Cam.View.transform.rotation;
-            if (Physics.SphereCast(p, Radius, V.normalized, out var h, len, Hero ? L.Shot : L.Solid, QueryTriggerInteraction.Ignore))
-            {
-                var t = Combat.Of(h.collider); if (t != null && Hero && t.Side == 0) { transform.position = p+step; return; } if (bounces > 0 && t == null) { bounces--; V = Vector3.Reflect(V, h.normal)*.62f; transform.position = h.point+h.normal*(Radius+.02f); Sfx.Play("casing", h.point, .8f, .6f); return; } End(t, h.point, h.normal); return;
-            }
-            if (!Hero) foreach (var t in Combat.Targets) if (t.Side == 0 && t.Alive) { Vector3 d = t.Center-p; float along = Mathf.Clamp(Vector3.Dot(d, V.normalized), 0, len); if ((d-V.normalized*along).sqrMagnitude < (t.Radius+Radius)*(t.Radius+Radius)) { End(t, p+V.normalized*along, -V.normalized); return; } }
-            transform.position = p+step; if (V.sqrMagnitude > .1f) transform.rotation = Quaternion.LookRotation(V); if (body && bounces > 0) body.Rotate(500*dt, 300*dt, 0);
-        }
-        void End(ITarget t, Vector3 p, Vector3 n)
-        {
-            if (Blast > 0) { Fx.Explode(p, Blast, Style); Combat.Blast(p, Blast, Damage, Hero, Element.Blast, 12, 45, OnHit); } else if (t != null) { bool ok = t.Take(new Hit { Damage = Damage, Point = p, Normal = n, Dir = V.normalized, Kind = Element.Energy, FromHero = Hero, Stagger = 8, Push = 3 }); Fx.Impact(p, n, Hero ? t.Surface : 0, 0, false); if (ok) OnHit?.Invoke(t, false); } else if (age < Life) Fx.Impact(p, n, 0, 0, false);
-            Done?.Invoke(this, t); if (trail) { trail.transform.SetParent(null, true); } Destroy(gameObject);
         }
     }
 
