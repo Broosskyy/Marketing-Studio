@@ -15,7 +15,7 @@ namespace Nexus
         static Font F(string n) { var f = Resources.Load<Font>("UI/"+n); return f ? f : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); }
         static void Load()
         {
-            if (head) return; head = F("Jost-SemiBold"); headM = F("Jost-Medium"); body = F("BarlowCondensed-Medium"); bodyB = F("BarlowCondensed-SemiBold"); var t = Resources.Load<Texture2D>("UI/icons"); var n = Resources.Load<TextAsset>("UI/icons.txt") ?? Resources.Load<TextAsset>("UI/icons"); if (t && n) { var l = n.text.Split('\n'); float s = t.width/8f; for (int i = 0; i < l.Length; i++) if (l[i].Trim() != "") icons[l[i].Trim()] = Sprite.Create(t, new Rect(i%8*s, t.height-(i/8+1)*s, s, s), Vector2.one*.5f, 100); }
+            if (head) return; head = F("Jost-SemiBold"); headM = F("Jost-Medium"); body = F("BarlowCondensed-Medium"); bodyB = F("BarlowCondensed-SemiBold"); var t = Resources.Load<Texture2D>("UI/icons"); var n = Resources.Load<TextAsset>("UI/icons"); if (t && n) { var l = n.text.Split('\n'); float s = t.width/8f; for (int i = 0; i < l.Length; i++) if (l[i].Trim() != "") icons[l[i].Trim()] = Sprite.Create(t, new Rect(i%8*s, t.height-(i/8+1)*s, s, s), Vector2.one*.5f, 100); }
             round = Shape(48, 15, (d, r) => Mathf.Clamp01(.5f-d)); ring = Shape(48, 15, (d, r) => Mathf.Clamp01(.5f-d)*Mathf.Clamp01(d+2.2f)); soft = Shape(64, 31, (d, r) => Mathf.Pow(Mathf.Clamp01(-d/30), 1.6f)); disc = Shape(128, 0, null, d => Mathf.Clamp01((62-d))); arc = Shape(128, 0, null, d => Mathf.Clamp01(62-d)*Mathf.Clamp01(d-52));
         }
         static Sprite Shape(int n, int border, Func<float, float, float> box, Func<float, float> radial = null)

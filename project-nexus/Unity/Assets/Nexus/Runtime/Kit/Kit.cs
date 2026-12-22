@@ -77,7 +77,7 @@ namespace Nexus
         public static Transform Child(Transform parent, string name, Vector3 local = default) { var t = new GameObject(name).transform; t.SetParent(parent, false); t.localPosition = local; return t; }
         public static bool Ground(Vector3 p, out RaycastHit h, float up = 2, float down = 60) => Physics.Raycast(p+Vector3.up*up, Vector3.down, out h, up+down, L.Sight, QueryTriggerInteraction.Ignore);
         /// <summary>A critically damped spring with room for overshoot, used for recoil, plates and UI.</summary>
-        public static void Spring(ref Vector3 x, ref Vector3 v, Vector3 target, float freq, float damp, float dt) { dt = Mathf.Min(dt, .033f); float w = freq*Mathf.PI*2; v += (w*w*(target-x)-2*damp*w*v)*dt; x += v*dt; }
-        public static void Spring(ref float x, ref float v, float target, float freq, float damp, float dt) { dt = Mathf.Min(dt, .033f); float w = freq*Mathf.PI*2; v += (w*w*(target-x)-2*damp*w*v)*dt; x += v*dt; }
+        public static void Spring(ref Vector3 x, ref Vector3 v, Vector3 target, float freq, float damp, float dt) { dt = Mathf.Min(dt, .1f); float w = freq*Mathf.PI*2; int n = Mathf.Max(1, Mathf.CeilToInt(w*dt/.35f)); dt /= n; while (n-- > 0) { v += (w*w*(target-x)-2*damp*w*v)*dt; x += v*dt; } }
+        public static void Spring(ref float x, ref float v, float target, float freq, float damp, float dt) { dt = Mathf.Min(dt, .1f); float w = freq*Mathf.PI*2; int n = Mathf.Max(1, Mathf.CeilToInt(w*dt/.35f)); dt /= n; while (n-- > 0) { v += (w*w*(target-x)-2*damp*w*v)*dt; x += v*dt; } }
     }
 }

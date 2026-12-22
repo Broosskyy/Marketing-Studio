@@ -54,7 +54,7 @@ namespace Nexus
             }
             if (ult > 3.4f) ult = -1;
         }
-        System.Collections.IEnumerator Rays(ITarget[] t, Vector3 c) { for (int i = 0; i < 16; i++) { Vector3 p = t.Length > 0 ? t[i%t.Length].Center+Random.insideUnitSphere*2 : c+Kit.Flat(Random.onUnitSphere)*20+Vector3.down*10; Fx.Beam(c, p, 1.1f, .3f, Fx.White*2, Fx.Amber); Fx.Explode(p, 3.4f, Boom.Gold, i%3 == 0); Combat.Blast(p, 4, 90*hero.Power, true, Element.Energy, 8, 40, hero.Guns.Hit); yield return new WaitForSeconds(.06f); } }
+        System.Collections.IEnumerator Rays(ITarget[] t, Vector3 c) { for (int i = 0; i < 16; i++) { var tg = t.Length > 0 ? t[i%t.Length] : null; Vector3 p = tg != null && tg.Alive ? tg.Center+Random.insideUnitSphere*2 : c+Kit.Flat(Random.onUnitSphere)*20+Vector3.down*10; Fx.Beam(c, p, 1.1f, .3f, Fx.White*2, Fx.Amber); Fx.Explode(p, 3.4f, Boom.Gold, i%3 == 0); Combat.Blast(p, 4, 90*hero.Power, true, Element.Energy, 8, 40, hero.Guns.Hit); yield return new WaitForSeconds(.06f); } }
         void OnDisable() { if (slow > 0) { slow = 0; Game.TimeWarp = 1; } }
     }
 
