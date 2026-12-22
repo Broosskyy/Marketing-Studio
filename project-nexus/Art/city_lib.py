@@ -25,9 +25,28 @@ def offset(P, d, closed=True):
         t1 = (b-a)/max(np.hypot(*(b-a)), 1e-9); t2 = (c-b)/max(np.hypot(*(c-b)), 1e-9); n1 = np.array([t1[1], -t1[0]]); n2 = np.array([t2[1], -t2[0]]); k = n1+n2; o.append(b+k*(d/max(.25, 1+n1@n2)))
     return [tuple(p) for p in o]
 
+# ---- trim sheet (see city_mats.py): small parts of a model share one material
+TRIM = ['limestone', 'limestone_dark', 'concrete', 'concrete_dark', 'paving', 'paving_dark', 'wood', 'wood_light', 'leather', 'terracotta', 'fabric_awning', 'fabric_cream', 'fabric_teal', 'ceramic_white', 'ceramic_teal', 'patina', 'copper', 'brass', 'steel', 'steel_dark', 'iron_black', 'glass']
+TRIM_ON = True
+def trim_keep(mb, most=2):
+    """Plain materials that stay separate: the ones with the largest big faces. Everything else moves to the trim sheet."""
+    V = np.concatenate(mb.P) if mb.P else np.zeros((0, 3)); a = {}; tot = 0
+    for f, m in zip(mb.F, mb.M):
+        n = mb.mats[m]
+        if n not in TRIM: continue
+        p = V[list(f)]; ar = np.linalg.norm(sum(np.cross(p[i]-p[0], p[i+1]-p[0]) for i in range(1, len(p)-1)))/2; tot += ar
+        if ar > 1.2: a[n] = a.get(n, 0)+ar
+    k = [n for n, v in sorted(a.items(), key=lambda q: -q[1]) if v > max(40, .16*tot) or n == 'terracotta' and v > 60][:most]
+    return set(k)
+def trim_uv(p, n, band):
+    """Fit a face into its band: the long side runs along the sheet, one texture scale in both directions."""
+    ax = int((np.abs(n)+[1e-6, 2e-6, 0]).argmax()); q = p[:, [1, 2]] if ax == 0 else p[:, [0, 2]] if ax == 1 else p[:, [0, 1]]; e = np.ptp(q, axis=0)
+    if e[1] > e[0]*1.02: q = q[:, ::-1]*[1, -1]
+    h = 4/len(TRIM); lo = q[:, 1].min(); H = max(np.ptp(q[:, 1]), 1e-6); s = min(1, h*.86/H); off = (h-H*s)/2; k = min(1, max(s, .22)); return [(u*k, 4-h*(band+1)+off+(v-lo)*s) for u, v in q]
+
 FOL = {'leaf', 'leaf_dark', 'leaf_gold', 'blossom', 'grassblade'}
 class MB:
-    def __init__(s, lod=0, seed=1): s.lod = lod; s.P = []; s.n = 0; s.F = []; s.M = []; s.U = []; s.mats = []; s.T = np.eye(4); s.r = random.Random(seed); s.c = None; s.sock = []; s.C = []; s.cen = None; s.far = False
+    def __init__(s, lod=0, seed=1): s.lod = lod; s.P = []; s.n = 0; s.F = []; s.M = []; s.U = []; s.mats = []; s.T = np.eye(4); s.r = random.Random(seed); s.c = None; s.sock = []; s.C = []; s.cen = None; s.far = False; s.keep = None; s.few = False
     # ---- transforms
     @contextmanager
     def at(s, p=(0, 0, 0), yaw=0, sc=1, M=None):
@@ -158,19 +177,32 @@ class MB:
     # ---- output
     def tris(s): return sum(len(f)-2 for f in s.F)
     def build(s, name, smooth=35):
-        V = np.concatenate(s.P) if s.P else np.zeros((0, 3)); K = np.round(V, 4); U, first, inv = np.unique(K, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); F, M, T, CC = [], [], [], []
+        V = np.concatenate(s.P) if s.P else np.zeros((0, 3)); K = np.round(V, 4); U, first, inv = np.unique(K, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); F, M, T, CC = [], [], [], []; mats = list(s.mats); band = {}
+        if s.keep is not None and TRIM_ON:   # sheet materials collapse into one slot, plants and lights into one or two
+            cnt = {}; [cnt.__setitem__(mats[m], cnt.get(mats[m], 0)+1) for m in s.M]; al = {'dirt': 'leather'} if 'leather' in TRIM else {}
+            if s.few:
+                for grp, most in ((('leaf', 'leaf_dark', 'leaf_gold', 'blossom'), 1), (('sign_coral', 'sign_teal', 'sign_white'), 1), (('lamp_warm', 'sign_amber'), 1)):
+                    have = sorted((g for g in grp if g in cnt), key=lambda g: -cnt[g]); al.update({g: have[0] for g in have[most:]})
+            for i, n in enumerate(mats):
+                if n in al: mats[i] = al[n]
+            pos = {}; same = [pos.setdefault(n, i) for i, n in enumerate(mats)]; s.M = [same[m] for m in s.M]
+            go = [i for i, n in enumerate(mats) if n in TRIM and n not in s.keep]
+            if len(go) > 1: mats.append('trim'); band = {i: TRIM.index(mats[i]) for i in go}
         for f, m, u, ce in zip(s.F, s.M, s.U, s.C):
             g = inv[list(f)]; keep = [i for i in range(len(g)) if g[i] != g[i-1]]
             if len(set(g[keep].tolist())) < 3: continue
             p = V[list(f)]
             if len(keep) != len(g): p = p[keep]
             if len(p) < 5 and np.abs(sum(np.cross(p[i]-p[0], p[i+1]-p[0]) for i in range(1, len(p)-1))).max() < 1e-6: continue   # no area, no normal
+            if m in band:
+                n = sum((np.cross(p[i]-p[0], p[i+1]-p[0]) for i in range(1, len(p)-1)), np.zeros(3)); F.append(g[keep].tolist()); M.append(len(mats)-1); T += trim_uv(p, n, band[m]); CC.append(ce); continue
             if u is None:
                 n = np.zeros(3)
                 for i in range(1, len(p)-1): n += np.cross(p[i]-p[0], p[i+1]-p[0])
                 a = np.abs(n)+[1e-6, 2e-6, 0]; ax = int(a.argmax()); sg = 1 if n[ax] >= 0 else -1; u2 = [(q[1]*sg, q[2]) for q in p] if ax == 0 else [(-q[0]*sg, q[2]) for q in p] if ax == 1 else [(q[0]*sg, q[1]) for q in p]
             else: u2 = [u[i] for i in keep]
             F.append(g[keep].tolist()); M.append(m); T += u2; CC.append(ce)
+        used = sorted(set(M)); M = [used.index(x) for x in M]; mats = [mats[i] for i in used]
         me = bpy.data.meshes.new(name); me.from_pydata(U.tolist(), [], F); me.polygons.foreach_set('material_index', M); l = me.uv_layers.new(name='UVMap'); l.data.foreach_set('uv', np.asarray(T, np.float32).ravel()); me.update()
         me.shade_smooth()
         if smooth is not None: me.set_sharp_from_angle(angle=rad(smooth))
@@ -181,7 +213,7 @@ class MB:
                 k += len(f)
             me.normals_split_custom_set(no.tolist())
         o = nx._link(me, name); o['uv'] = 'keep'
-        for m in s.mats: me.materials.append(nx.mat(m))
+        for m in mats: me.materials.append(nx.mat(m))
         return o
 
 # ---------------------------------------------------------------- small architectural vocabulary (facade frame: -y is outward)
@@ -419,7 +451,8 @@ def make(name, fn, folder='city', rays=20, dist=2.2, lods=3, extra=None, export=
     M = nx.Model(name); obs = []; sock = []; col = None
     for l in range(lods):
         m = MB(l, seed or nx.hash_name(name) % 9999); m.far = l == 2 and dist >= 2 and folder == 'city' and name in REG; m.c = MB(0) if l == 0 else None; fn(m)
-        if l == 0: sock = m.sock; col = m.c
+        if l == 0: sock = m.sock; col = m.c; keep_ = trim_keep(m)
+        m.few = name in REG; m.keep = keep_ if l < 2 else set(list(keep_)[:1])
         o = m.build(name if l == 0 else f'{name}_lod{l}', smooth); obs.append(o); M.add(o, name if l == 0 else f'{name}_lod{l}', lod=l if lods > 1 else -1)
     if col and col.F: M.add(col.build('col_'+name, None), 'col_'+name, collider='mesh')
     for n, p in sock: M.socket(n, p)
