@@ -305,7 +305,7 @@ def _nodes(m):
     """Build an approximate Cycles version of the library material."""
     try: lib = {x['name']: x for x in json.load(open(MATFILE))['materials']}
     except FileNotFoundError: lib = {}
-    d = dict(lib.get(m.name.split('|')[0], {})); d.update(color=list(m['tint'])) if 'tint' in m else None; m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new
+    d = dict(lib.get(m.name.split('|')[0], {})); d.update(color=list(m['tint']), **({'emission': list(m['tint'])} if d.get('glow') else {})) if 'tint' in m else None; m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new
     out = nt.nodes.new('ShaderNodeOutputMaterial'); b = nt.nodes.new('ShaderNodeBsdfPrincipled'); L(b.outputs[0], out.inputs[0])
     lin = lambda c: tuple((v/12.92 if v <= .04045 else ((v+.055)/1.055)**2.4) for v in c[:3])
     c = lin(d.get('color', [.7, .7, .7])); b.inputs['Metallic'].default_value = d.get('metallic', 0); b.inputs['Roughness'].default_value = 1-d.get('smoothness', .4)
@@ -351,7 +351,7 @@ def preview(name, target=(0, 0, 1), dist=4, yaw=35, pitch=15, size=(900, 900), s
     w = bpy.data.worlds.new('_w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes.get('Background') or nt.nodes.new('ShaderNodeBackground')
     gr = nt.nodes.new('ShaderNodeValToRGB'); tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Generated'], sep.inputs[0]); nt.links.new(sep.outputs[2], gr.inputs[0])
     gr.color_ramp.elements[0].color = (.55, .42, .3, 1); gr.color_ramp.elements[1].color = (.10, .22, .42, 1); gr.color_ramp.elements[1].position = .6; nt.links.new(gr.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = 1.1*bright
-    sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.render.resolution_x, sc.render.resolution_y = size; sc.render.film_transparent = False
+    sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.render.resolution_x, sc.render.resolution_y = size; sc.render.film_transparent = globals().get("TRANSPARENT", False)
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = exposure
     f = path or os.path.join(PREVIEW, name+'.png'); os.makedirs(os.path.dirname(f), exist_ok=True); sc.render.filepath = f; bpy.ops.render.render(write_still=True)
     for o in tmp: bpy.data.objects.remove(o)

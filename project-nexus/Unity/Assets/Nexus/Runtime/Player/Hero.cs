@@ -90,6 +90,8 @@ namespace Nexus
             if (Controls.Down("emote") && Grounded && Speed < .5f) { emote = (emote+1)%Emotes.Length; Rig.Play(Emotes[emote], .25f); emoting = true; Guns.Holster(); }
         }
         public static readonly string[] Emotes = { "wave", "dance", "cheer", "salute" }; int emote = -1; bool emoting; bool Suits() => Game.Allow("suit");
+        /// <summary>Moves the body without changing its speed, still blocked by the world.</summary>
+        public void Shove(Vector3 d) { if (!Riding && !Dead) cc.Move(d); }
         public void Teleport(Vector3 p, float yaw) { Flying = boosting = slamming = false; Bank = 0; cc.enabled = false; transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0)); cc.enabled = true; Velocity = Vector3.zero; face = yaw; Cam.Yaw = yaw; Cam.Pitch = 6; Grounded = false; platform = null; Physics.SyncTransforms(); Cam.Snap(); if (Pet) Pet.Home(); }
 
         // ---- vehicles

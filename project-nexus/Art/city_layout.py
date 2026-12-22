@@ -85,7 +85,7 @@ def build():
     # interiors
     gx, gy, ga = by['garage_workshop'][0]; g = lambda lx, ly: on('garage_workshop', 0, lx, ly, None, 0); gz = G+.04
     on('garage_workshop', 0, -8.6, -5.0, 'workbench', gz, 0); on('garage_workshop', 0, 6.2, -8.6, 'shop_counter', gz, 0) if 0 else None
-    for n, lx, ly, a in (('garage_inside', 5, 0, 0), ('garage_door', 6.5, 12.5, 0), ('workbench', -8.6, -3.6, 180), ('car_spawn', 6.5, 1, 0), ('kart_spawn', -4, 1, 0), ('tank_spawn', 9, 19.0, 90), ('mech_spawn', -11, 6.5, 90)): x, y = g(lx, ly); anc(n, x, y, None, ga+a, 2.3)
+    for n, lx, ly, a in (('garage_inside', 5, 0, 0), ('garage_door', 6.5, 12.5, 0), ('workbench', -8.6, -3.6, 180), ('car_spawn', 6.5, 1, 0), ('kart_spawn', -4, 13.4, 0), ('tank_spawn', -17, 19.0, 90), ('mech_spawn', 14, 13.8, 0)): x, y = g(lx, ly); anc(n, x, y, None, ga+a, 2.3)
     for lx in (-11, -4, 3, 10):
         for ly in (-1, 5): x, y = g(lx, ly); light(x, y, 5.0, (1, .84, .62), 11, 4)
     a_ = lambda lx, ly: on('arcade_hall', 0, lx, ly, None, 0); ax, ay, aa = by['arcade_hall'][0]; az = G+.05; cabs = []

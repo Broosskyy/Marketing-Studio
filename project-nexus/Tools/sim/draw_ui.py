@@ -4,7 +4,7 @@ import base64, json, os, re, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 R = os.path.dirname(os.path.abspath(__file__))+'/../../Unity/Assets/Nexus/Resources/UI/'
-S = 1; W, H = 1920, 1080; fonts = {}; icons = np.asarray(Image.open(R+'icons.png').convert('RGBA')).astype(np.float32)/255; warn = []
+S = 1; W, H = 1920, 1080; fonts = {}; icons = np.asarray(Image.open(R+'icons.png').convert('RGBA')).astype(np.float32)/255; warn = []; items = np.asarray(Image.open(R+'items.png').convert('RGBA')).astype(np.float32)/255
 def font(n, s):
     k = (n, s)
     if k not in fonts: fonts[k] = ImageFont.truetype(R+(n or 'Jost-Medium')+'.ttf', max(1, int(s)))
@@ -22,6 +22,7 @@ def sprite(e, w, h):
     if not sp: return np.ones((h, w), np.float32)
     x, y, sw, sh = map(int, sp['r'])
     if sp['icon']: a = icons[icons.shape[0]-y-sh:icons.shape[0]-y, x:x+sw]
+    elif (sp.get('atlas') or '').endswith('items'): a = items[items.shape[0]-y-sh:items.shape[0]-y, x:x+sw]
     elif sp['px']: q = np.frombuffer(base64.b64decode(sp['px']), np.uint8); n = int(len(q)**.5) if sw*sh != len(q) else sw; a = q.reshape(-1, n)[::-1].astype(np.float32)/255
     else: return np.ones((h, w), np.float32)
     if e['sl'] and sp['b'] > 0:

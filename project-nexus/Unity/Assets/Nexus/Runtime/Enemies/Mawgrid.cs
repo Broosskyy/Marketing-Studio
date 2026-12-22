@@ -26,12 +26,32 @@ namespace Nexus
             var go = new GameObject("Mawgrid") { layer = L.Foe }; go.transform.position = at+Vector3.up*70; var b = go.AddComponent<Mawgrid>(); b.home = at; b.yaw = yaw; go.transform.rotation = Quaternion.Euler(0, yaw, 0); b.Health = b.Max *= 1+.06f*(Game.Profile.Level-1); b.ground = b.Load("creatures/mawgrid"); b.air = b.Load("creatures/mawgrid_air"); b.air.gameObject.SetActive(false); b.Use(b.ground); for (int i = 1; i <= 4; i++) b.nodes.Add(BossPart.On(b, b.ground.Node("back_node_"+i), "node", 520, 1.3f)); b.core = BossPart.On(b, b.coreT, "core", 9e9f, 1.5f);
             b.beamA = Fx.Surface(go.transform, Fx.Cross, 5, Fx.White*2, Fx.Magenta*1.5f, new Vector4(5, 0, 0, 0), .1f); b.beamB = Fx.Surface(go.transform, Fx.Cross, 13, Fx.White, Fx.Cyan, Vector4.one, .1f); b.beamA.enabled = b.beamB.enabled = false; b.beamSound = Sfx.Loop("beam_loop", go.transform, 20); Combat.Targets.Add(b); Now = b; b.state = 100; return b;
         }
+        readonly List<(Transform t, Vector3 h)> hulls = new List<(Transform, Vector3)>();
+        void PushOut()
+        {
+            if (Cam.Directing) return; foreach (var (t, h) in hulls)
+            {
+                if (!t) continue; Vector3 l = t.InverseTransformPoint(H.Center), e = h+Vector3.one*.75f; float x = e.x-Mathf.Abs(l.x), y = e.y-Mathf.Abs(l.y), z = e.z-Mathf.Abs(l.z); if (x <= 0 || y <= 0 || z <= 0) continue;
+                Vector3 d = x < y && x < z ? Vector3.right*(l.x < 0 ? -x : x) : y < z ? Vector3.up*(l.y < 0 ? -y : y) : Vector3.forward*(l.z < 0 ? -z : z); d = t.TransformVector(d); if (d.y < 0 && !H.Flying) d = Kit.Flat(l.sqrMagnitude > .01f ? t.TransformVector(l) : transform.forward).normalized*2; H.Shove(Vector3.ClampMagnitude(d, 1.6f));
+            }
+        }
+        /// <summary>Distance along a ray to the boss hull, or max. A ray that starts inside a box ignores that box.</summary>
+        public float Block(Vector3 o, Vector3 dir, float max, float r)
+        {
+            foreach (var (t, h) in hulls)
+            {
+                if (!t) continue; Vector3 a = t.InverseTransformPoint(o), d = t.InverseTransformDirection(dir), e = h+Vector3.one*r; float near = 0, far = max; bool inside = Mathf.Abs(a.x) < e.x && Mathf.Abs(a.y) < e.y && Mathf.Abs(a.z) < e.z; if (inside) continue;
+                for (int i = 0; i < 3 && near <= far; i++) { if (Mathf.Abs(d[i]) < 1e-5f) { if (Mathf.Abs(a[i]) > e[i]) far = -1; continue; } float p = (-e[i]-a[i])/d[i], q = (e[i]-a[i])/d[i]; near = Mathf.Max(near, Mathf.Min(p, q)); far = Mathf.Min(far, Mathf.Max(p, q)); } if (near <= far) max = Mathf.Min(max, near);
+            }
+            return max;
+        }
         NxModel Load(string p) { var x = Kit.Spawn(p, transform); x.Own(); x.Layer(L.Foe); return x; }
         void Use(NxModel x)
         {
             m = x; body = x.Node("body"); neck = x.Node("neck"); jawT = x.Node("jaw_top"); jawB = x.Node("jaw_bottom"); jawL = x.Node("jaw_l"); jawR = x.Node("jaw_r"); lure = x.Node("lure"); coreT = x.Node("core"); string[] n = { "fl", "fr", "ml", "mr", "rl", "rr" }; for (int i = 0; i < 6; i++) { leg[i] = x.Node("leg_"+n[i]); shin[i] = x.Node("shin_"+n[i]); } for (int i = 0; i < 3; i++) tail[i] = x.Node("tail_"+(i+1)); wing[0] = x.Node("wing_l1"); wing[1] = x.Node("wing_l2"); wing[2] = x.Node("wing_r1"); wing[3] = x.Node("wing_r2"); bodyY = body ? body.localPosition.y : 0;
-            // Rough collision hull: body, neck and legs. The player can stand on the back.
-            void Box(Transform t, Vector3 c, Vector3 s) { if (!t) return; var o = Kit.Child(t, "hull", c).gameObject; o.layer = L.Foe; o.AddComponent<BoxCollider>().size = s; } Box(body, new Vector3(0, 6, -1.5f), new Vector3(9, 6.5f, 12)); Box(neck, new Vector3(0, 0, .8f), new Vector3(8, 7, 4)); for (int i = 0; i < 6; i++) Box(shin[i], new Vector3(0, -2.4f, 0), new Vector3(1.8f, 5, 1.8f));
+            // Rough collision hull: body, neck and legs. It stops shots, pushes the player out and keeps the camera outside.
+            hulls.Clear();
+            void Box(Transform t, Vector3 c, Vector3 s) { if (!t) return; var o = Kit.Child(t, "hull", c).gameObject; o.layer = L.Foe; o.AddComponent<BoxCollider>().size = s; hulls.Add((o.transform, s*.5f)); } Box(body, new Vector3(0, 6, -1.5f), new Vector3(9, 6.5f, 12)); Box(neck, new Vector3(0, 0, .8f), new Vector3(8, 7, 4)); for (int i = 0; i < 6; i++) Box(shin[i], new Vector3(0, -2.4f, 0), new Vector3(1.8f, 5, 1.8f));
         }
         void OnDestroy() { Combat.Targets.Remove(this); if (Now == this) Now = null; Clear(); }
         void Clear() { foreach (var w in maze) if (w) w.Sink(); maze.Clear(); foreach (var l in lamps) if (l) Destroy(l.gameObject); lamps.Clear(); }
@@ -61,7 +81,7 @@ namespace Nexus
 
         void Update()
         {
-            float dt = Time.deltaTime; if (dt <= 0) return; age += dt; t += dt; flash = Mathf.MoveTowards(flash, 0, dt*5); open = Mathf.Max(0, open-dt); m.State(new Vector4(1, flash, open > 0 ? .7f : Phase == 3 ? .35f : 0, 0), Fx.Magenta); if (!H) return; aim = H.Center; if (state >= 100) Cinematic(dt); else if (Phase == 3) Sky(dt); else Ground(dt); Body(dt);
+            float dt = Time.deltaTime; if (dt <= 0) return; age += dt; t += dt; flash = Mathf.MoveTowards(flash, 0, dt*5); open = Mathf.Max(0, open-dt); m.State(new Vector4(1, flash, open > 0 ? .7f : Phase == 3 ? .35f : 0, 0), Fx.Magenta); if (!H) return; aim = H.Center; if (state >= 100) Cinematic(dt); else if (Phase == 3) Sky(dt); else Ground(dt); Body(dt); if (state < 100) PushOut();
         }
         void Cinematic(float dt)
         {

@@ -44,7 +44,7 @@ namespace Nexus
         }
         void Place(float shoulder, float dt)
         {
-            var q = Quaternion.Euler(Pitch-kickP, Yaw, 0); Vector3 from = pivot, off = q*new Vector3(shoulder, .12f, 0); if (Physics.SphereCast(from, .16f, off.normalized, out var a, off.magnitude, L.Sight, QueryTriggerInteraction.Ignore)) off = off.normalized*Mathf.Max(0, a.distance-.02f); Vector3 s = from+off, back = q*Vector3.back; float want = dist; if (Physics.SphereCast(s, .2f, back, out var b, dist, L.Sight, QueryTriggerInteraction.Ignore)) want = Mathf.Max(.35f, b.distance); blockDist = want < blockDist ? want : dt == 0 ? want : Kit.Damp(blockDist, want, 7, dt);
+            var q = Quaternion.Euler(Pitch-kickP, Yaw, 0); Vector3 from = pivot, off = q*new Vector3(shoulder, .12f, 0); if (Physics.SphereCast(from, .16f, off.normalized, out var a, off.magnitude, L.Sight, QueryTriggerInteraction.Ignore)) off = off.normalized*Mathf.Max(0, a.distance-.02f); Vector3 s = from+off, back = q*Vector3.back; float want = dist; if (Physics.SphereCast(s, .2f, back, out var b, dist, L.Sight, QueryTriggerInteraction.Ignore)) want = Mathf.Max(.35f, b.distance); if (!Ride && Mawgrid.Now) want = Mathf.Max(.35f, Mawgrid.Now.Block(s, back, want, .35f)); blockDist = want < blockDist ? want : dt == 0 ? want : Kit.Damp(blockDist, want, 7, dt);
             transform.position = s+back*blockDist; transform.rotation = q*Quaternion.Euler(0, 0, Roll); View.fieldOfView = fov; if (Game.Hero) Game.Hero.Fade(!Ride && Vector3.Distance(transform.position, Game.Hero.transform.position+Vector3.up*1.4f) < .75f);
         }
         void Shake(float dt)
