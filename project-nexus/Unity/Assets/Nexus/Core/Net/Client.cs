@@ -177,7 +177,7 @@ namespace Nexus.Net
             {
                 bool final = why == "left" || why == "logged in somewhere else" || why == "account deleted" || why.StartsWith("removed") || why == "account is blocked" || why == "malformed data" || why == "session is over" || why == "server is closing";
                 if (Line == Line.Online) lostAt = now;
-                if (!final && session != "" && now-lostAt < 40)
+                if (!final && (session != "" || Config.Secret != null) && now-lostAt < 40)
                 {
                     Line = Line.Reconnecting;
                     retryAt = now+.5;

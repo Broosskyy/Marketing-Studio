@@ -36,6 +36,7 @@ Type 'help' while it runs for the commands of the administrator.";
                 Console.WriteLine(Help);
                 return 2;
             }
+            Close(c.Folder);
             Server server;
             try
             {
@@ -68,6 +69,16 @@ Type 'help' while it runs for the commands of the administrator.";
             Say("closed");
             closed.Set();
             return 0;
+        }
+
+        /// <summary>The folder holds the secret key of the server, so nobody else on the machine may read it.</summary>
+        static void Close(string folder)
+        {
+            System.IO.Directory.CreateDirectory(folder);
+#if NET8_0_OR_GREATER
+            if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
+                System.IO.File.SetUnixFileMode(folder, System.IO.UnixFileMode.UserRead | System.IO.UnixFileMode.UserWrite | System.IO.UnixFileMode.UserExecute);
+#endif
         }
 
         static void Run(Server server)

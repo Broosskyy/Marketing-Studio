@@ -70,6 +70,8 @@ namespace Nexus.Net
             Net.Loose = OnLoose;
             Net.Reliable = OnReliable;
             Net.Left = OnLeft;
+            // Built now, so that the first match does not wait for it.
+            for (int i = 0; i < Arenas.Count; i++) Arenas.Get(i);
             Bank = new Bank(Path.Combine(c.Folder, "ledger"));
             Bank.Log = s => Log(s);
         }

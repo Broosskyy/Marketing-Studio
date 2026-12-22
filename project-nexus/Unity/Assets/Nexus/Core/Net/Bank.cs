@@ -79,6 +79,8 @@ namespace Nexus.Net
         public const string Mint = "$mint", Fee = "$fee", Shop = "$shop", Credits = "credits", Xp = "xp";
         public const int DailyCap = 3000, StartCredits = 500;
         public const long MaxBalance = 5000000, MaxPrice = 250000;
+        /// <summary>Every new account has these. They cannot be traded, otherwise new accounts would be a source of money.</summary>
+        public static readonly string[] Starters = { "lark", "gravel", "longshore", "helix", "halcyon", "paint_courier" };
         const int Remember = 64;
         readonly Dictionary<string, Account> accounts = new Dictionary<string, Account>();
         readonly Dictionary<string, Dictionary<string, long>> holdings = new Dictionary<string, Dictionary<string, long>>();
@@ -430,7 +432,7 @@ namespace Nexus.Net
             accounts[a.Id] = a;
             Save(a);
             var l = Move(new List<Entry>(), Mint, a.Id, Credits, StartCredits);
-            foreach (var i in new[] { "lark", "gravel", "longshore", "helix", "halcyon", "paint_courier" }) Move(l, Mint, a.Id, i, 1);
+            foreach (var i in Starters) Move(l, Mint, a.Id, i, 1);
             Commit("start:"+a.Id, "start", l, null, null, 0, "", o => safe?.Invoke());
             return a;
         }
@@ -479,7 +481,7 @@ namespace Nexus.Net
         public static bool Tradable(string asset)
         {
             var d = Catalog.Get(asset);
-            return d != null && d.Price > 0 && d.Slot != Slot.Record;
+            return d != null && d.Price > 0 && d.Slot != Slot.Record && Array.IndexOf(Starters, asset) < 0;
         }
 
         static long Worth(string asset, long n) => asset == Credits ? n : (Catalog.Get(asset)?.Price ?? 0)*n;

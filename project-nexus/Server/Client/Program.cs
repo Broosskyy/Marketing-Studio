@@ -31,7 +31,6 @@ namespace Nexus.Net
                 case "cheat": return Cheat();
                 case "eco": return Economy();
                 case "crash": return Crash();
-                case "verify": return Verify();
                 case "social": return Social();
                 case "rules": return Rules();
                 default: return 2;

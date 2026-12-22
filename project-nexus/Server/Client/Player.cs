@@ -11,7 +11,8 @@ namespace Nexus.Net
         public readonly List<string> Results = new List<string>();
         public readonly List<string> Notes = new List<string>();
         public readonly List<Event> Answers = new List<Event>();
-        public int Payout, Snapshots, Shots, Reconnected;
+        public readonly List<string> Talk = new List<string>();
+        public int Payout, Shots, Hits;
         /// <summary>Replaces the brain, for tests.</summary>
         public Func<Cmd, Cmd> Twist;
         public bool Idle;
@@ -65,6 +66,8 @@ namespace Nexus.Net
             {
                 if (e.Type == Down.Result) Result(e);
                 else if (e.Type == Down.EcoResult) Answers.Add(e);
+                else if (e.Type == Down.Hit) Hits++;
+                else if (e.Type == Down.Chat) Talk.Add(e.Text);
                 else if (e.Type == Down.Note) Notes.Add(string.Format(e.Text, e.Arg));
             }
             Net.Events.Clear();
@@ -88,7 +91,7 @@ namespace Nexus.Net
         {
             var c = Net;
             var j = new Json().Add("line", c.Line.ToString()).Add("error", c.Error ?? "").Add("account", c.AccountId ?? "").Add("results", Results).Add("notes", Notes).Add("payout", Payout).Add("credits", c.Credits);
-            j.Add("snapshots", c.Snapshots).Add("broken", c.Broken).Add("compared", c.Compared).Add("corrections", c.Corrections).Add("reconnects", c.Reconnects).Add("shots", Shots);
+            j.Add("snapshots", c.Snapshots).Add("broken", c.Broken).Add("compared", c.Compared).Add("corrections", c.Corrections).Add("reconnects", c.Reconnects).Add("shots", Shots).Add("hits", Hits);
             j.Add("error_mean", c.Compared > 0 ? c.ErrorSum/c.Compared : 0).Add("error_p95", Percentile(c.Errors, .95)).Add("error_p99", Percentile(c.Errors, .99)).Add("error_max", c.ErrorMax);
             if (c.Link != null)
                 j.Add("rtt_ms", c.Link.Rtt*1000).Add("loss", c.Link.LossIn).Add("kbit_in", c.Link.BytesIn*8/1000.0/seconds).Add("kbit_out", c.Link.BytesOut*8/1000.0/seconds).Add("delay_ms", c.Delay*1000).Add("snap_bytes", c.Snapshots > 0 ? c.SnapshotBytes/(double)c.Snapshots : 0);
