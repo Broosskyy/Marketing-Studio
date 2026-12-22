@@ -110,6 +110,8 @@ namespace Nexus
             else Set(Key(d.Slot), id);
             Changed?.Invoke(); return true;
         }
+        /// <summary>Wear something without owning it. Only used on preview copies in the showroom.</summary>
+        public void Force(Slot s, string id) { Set(Key(s), id); Changed?.Invoke(); }
         public void Unequip(Slot s) { if (s == Slot.Shiny || s == Slot.Aura || s == Slot.Pet) { Set(Key(s), null); Changed?.Invoke(); } }
 
         // ---- level: each level needs 120 more xp than the last

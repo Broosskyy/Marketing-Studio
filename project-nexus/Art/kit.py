@@ -136,7 +136,7 @@ def torus(R, r, m, at=(0, 0, 0), ax='y', seg=24, n=8, sq=1):
     a = np.arange(n)*2*math.pi/n+math.pi/n; L = [_place(np.stack([np.cos(t)*(R+r*math.cos(b)), np.sin(t)*(R+r*math.cos(b))], 1), r*sq*math.sin(b), ax) for b in a for t in [np.arange(seg)*2*math.pi/seg]]
     ob = loops(L, m, closed=True, angle=60); return nx.move(ob, [q*S for q in at])
 
-def screw(at, r=3, m='gun_metal', side=0, h=1.2, ax='x', seg=8):
+def screw(at, r=3, m='gun_metal', side=0, h=1.2, ax='x', seg=6):
     """Socket-head screw on the plate surface at |x|; mirrored unless side is set."""
     p = [(r, -.6), (r*.86, h), (r*.5, h), (r*.44, h*.15), (0, h*.15)]; o = []
     for s in ((1, -1) if not side else (side,)):
@@ -172,11 +172,11 @@ def rail(y0, y1, z, m='gun_dark', w=10, pitch=10, h=5, ax='x'):
 
 def grip(m='gun_grip', top=(6, 48), bot=(-24, -62), hx=13.5, hy=22, base='brass', back='gun_body', fingers=3):
     """Raked pistol grip with finger swells, back strap and base cap."""
-    L = []; N = 13; top, bot = np.array(top, float), np.array(bot, float)
+    L = []; N = 10; top, bot = np.array(top, float), np.array(bot, float)
     for i in range(N):
         u = i/(N-1); c = top+(bot-top)*u; sw = math.cos(u*fingers*2*math.pi)*1.6*(1-abs(2*u-1)**4); bulge = 1+.10*math.sin(math.pi*u)
-        q = sup(hx*bulge, 1, 2.5, 20); y = q[:, 1]*hy*(1-.10*u); y = np.where(y > 0, y+sw, y)+c[0]-3*math.sin(math.pi*u)
-        L.append(np.stack([q[:, 0], y, np.full(20, c[1])+(-y+c[0])*.25*(-1)], 1))
+        q = sup(hx*bulge, 1, 2.5, 16); y = q[:, 1]*hy*(1-.10*u); y = np.where(y > 0, y+sw, y)+c[0]-3*math.sin(math.pi*u)
+        L.append(np.stack([q[:, 0], y, np.full(16, c[1])+(-y+c[0])*.25*(-1)], 1))
     o = [loops(L, m)]
     d = (bot-top)/np.linalg.norm(bot-top); sl = -d[0]/d[1]
     if back:
@@ -226,15 +226,16 @@ def shift(ob, dy=0, dz=0, dx=0, rot=(0, 0, 0), about=(0, 0, 0), scale=(1, 1, 1))
 class Build:
     """Collect parts per node, then join, export and preview. Pivots and sockets in mm (scale=1 for metres)."""
     def __init__(self, name, folder, unit=S): self.name, self.folder, self.u = name, folder, unit; self.p = {}; self.info = {}; self.order = []
-    def node(self, n, pivot=(0, 0, 0), parent='body', rot=(0, 0, 0)): self.info[n] = (pivot, parent if n != self.order_root(n) else None, rot); self.order.append(n) if n not in self.order else 0; self.p.setdefault(n, []); return self
+    def node(self, n, pivot=(0, 0, 0), parent=None, rot=(0, 0, 0)): self.info[n] = (pivot, (parent or self.order_root(n)) if n != self.order_root(n) else None, rot); self.order.append(n) if n not in self.order else 0; self.p.setdefault(n, []); return self
     def order_root(self, n): return self.order[0] if self.order else n
     def add(self, n, *obs):
         if n not in self.info: self.node(n)
         for o in obs: self.p[n] += list(o) if isinstance(o, (tuple, list)) else [o]
         return self
     def sock(self, n, at, parent=None, rot=(0, 0, 0)): return self.node(n, at, parent or self.order[0], rot)
-    def done(self, ao=.12, rays=32, clean=True):
-        m = nx.Model(self.name); self.ob = {}
+    def done(self, ao=.12, rays=32, scale=1):
+        m = nx.Model(self.name); self.ob = {}; self.scale = scale; self.u *= scale
+        if scale != 1: [q.data.transform(Matrix.Scale(scale, 4)) for o in self.p.values() for q in o]
         for n in self.order:
             pv, par, rot = self.info[n]; ob = nx.join(self.p[n], n) if self.p[n] else None
             if ob: ob.name = n; self.ob[n] = ob

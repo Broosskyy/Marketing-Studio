@@ -1,0 +1,3064 @@
+{
+"materials": [
+{
+"name": "limestone",
+"color": [
+0.9098039215686274,
+0.8627450980392157,
+0.7764705882352941
+],
+"tex": "limestone",
+"tile": 4,
+"metallic": 0,
+"smoothness": 0.3,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.9098039215686274,
+0.8627450980392157,
+0.7764705882352941
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "limestone_dark",
+"color": [
+0.7254901960784313,
+0.6588235294117647,
+0.5568627450980392
+],
+"tex": "limestone",
+"tile": 4,
+"metallic": 0,
+"smoothness": 0.25,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7254901960784313,
+0.6588235294117647,
+0.5568627450980392
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "plaster_white",
+"color": [
+0.9333333333333333,
+0.9098039215686274,
+0.8627450980392157
+],
+"tex": "plaster",
+"tile": 3,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.9333333333333333,
+0.9098039215686274,
+0.8627450980392157
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "plaster_ochre",
+"color": [
+0.8509803921568627,
+0.6352941176470588,
+0.3607843137254902
+],
+"tex": "plaster",
+"tile": 3,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8509803921568627,
+0.6352941176470588,
+0.3607843137254902
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "plaster_rose",
+"color": [
+0.788235294117647,
+0.5411764705882353,
+0.4549019607843137
+],
+"tex": "plaster",
+"tile": 3,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.788235294117647,
+0.5411764705882353,
+0.4549019607843137
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "terracotta",
+"color": [
+0.7098039215686275,
+0.3764705882352941,
+0.23529411764705882
+],
+"tex": "rooftile",
+"tile": 2,
+"metallic": 0,
+"smoothness": 0.35,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7098039215686275,
+0.3764705882352941,
+0.23529411764705882
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "ceramic_white",
+"color": [
+0.9490196078431372,
+0.9333333333333333,
+0.9019607843137255
+],
+"tex": "tile",
+"tile": 1.2,
+"metallic": 0,
+"smoothness": 0.8,
+"bump": 1,
+"coat": 0.6,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.9490196078431372,
+0.9333333333333333,
+0.9019607843137255
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "ceramic_teal",
+"color": [
+0.1843137254901961,
+0.4980392156862745,
+0.47843137254901963
+],
+"tex": "tile",
+"tile": 1.2,
+"metallic": 0,
+"smoothness": 0.85,
+"bump": 1,
+"coat": 0.7,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.1843137254901961,
+0.4980392156862745,
+0.47843137254901963
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "concrete",
+"color": [
+0.6509803921568628,
+0.6313725490196078,
+0.6
+],
+"tex": "concrete",
+"tile": 4,
+"metallic": 0,
+"smoothness": 0.25,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.6509803921568628,
+0.6313725490196078,
+0.6
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "concrete_dark",
+"color": [
+0.4196078431372549,
+0.40784313725490196,
+0.38823529411764707
+],
+"tex": "concrete",
+"tile": 4,
+"metallic": 0,
+"smoothness": 0.3,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.4196078431372549,
+0.40784313725490196,
+0.38823529411764707
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "copper",
+"color": [
+0.7098039215686275,
+0.41568627450980394,
+0.24313725490196078
+],
+"tex": "brushed",
+"tile": 1,
+"metallic": 1,
+"smoothness": 0.65,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8784313725490196,
+0.6039215686274509,
+0.41568627450980394
+],
+"wear": 1,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "patina",
+"color": [
+0.3686274509803922,
+0.611764705882353,
+0.5411764705882353
+],
+"tex": "patina",
+"tile": 3,
+"metallic": 0.55,
+"smoothness": 0.35,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7098039215686275,
+0.41568627450980394,
+0.24313725490196078
+],
+"wear": 1,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "brass",
+"color": [
+0.7803921568627451,
+0.6039215686274509,
+0.29411764705882354
+],
+"tex": "brushed",
+"tile": 1,
+"metallic": 1,
+"smoothness": 0.72,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.9215686274509803,
+0.788235294117647,
+0.5294117647058824
+],
+"wear": 1,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "steel",
+"color": [
+0.6078431372549019,
+0.6274509803921569,
+0.6392156862745098
+],
+"tex": "brushed",
+"tile": 1,
+"metallic": 1,
+"smoothness": 0.6,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8352941176470589,
+0.8470588235294118,
+0.8549019607843137
+],
+"wear": 1,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "steel_dark",
+"color": [
+0.26666666666666666,
+0.2823529411764706,
+0.2980392156862745
+],
+"tex": "brushed",
+"tile": 1,
+"metallic": 1,
+"smoothness": 0.5,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5450980392156862,
+0.5647058823529412,
+0.5803921568627451
+],
+"wear": 1,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "iron_black",
+"color": [
+0.14901960784313725,
+0.1568627450980392,
+0.16862745098039217
+],
+"tex": "paint",
+"tile": 1.5,
+"metallic": 0.6,
+"smoothness": 0.45,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.4196078431372549,
+0.43137254901960786,
+0.4470588235294118
+],
+"wear": 1,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "asphalt",
+"color": [
+0.29411764705882354,
+0.2901960784313726,
+0.2901960784313726
+],
+"tex": "asphalt",
+"tile": 4,
+"metallic": 0,
+"smoothness": 0.3,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.29411764705882354,
+0.2901960784313726,
+0.2901960784313726
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "paving",
+"color": [
+0.7215686274509804,
+0.6745098039215687,
+0.6039215686274509
+],
+"tex": "paving",
+"tile": 3,
+"metallic": 0,
+"smoothness": 0.35,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7215686274509804,
+0.6745098039215687,
+0.6039215686274509
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "paving_dark",
+"color": [
+0.49019607843137253,
+0.4588235294117647,
+0.4196078431372549
+],
+"tex": "paving",
+"tile": 3,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.49019607843137253,
+0.4588235294117647,
+0.4196078431372549
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "curb",
+"color": [
+0.7764705882352941,
+0.7411764705882353,
+0.6862745098039216
+],
+"tex": "concrete",
+"tile": 2,
+"metallic": 0,
+"smoothness": 0.3,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7764705882352941,
+0.7411764705882353,
+0.6862745098039216
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "roadpaint",
+"color": [
+0.9372549019607843,
+0.9137254901960784,
+0.8549019607843137
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.35,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.9372549019607843,
+0.9137254901960784,
+0.8549019607843137
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "wood",
+"color": [
+0.5568627450980392,
+0.37254901960784315,
+0.23137254901960785
+],
+"tex": "wood",
+"tile": 2,
+"metallic": 0,
+"smoothness": 0.35,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5568627450980392,
+0.37254901960784315,
+0.23137254901960785
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "wood_light",
+"color": [
+0.7450980392156863,
+0.5764705882352941,
+0.39215686274509803
+],
+"tex": "wood",
+"tile": 2,
+"metallic": 0,
+"smoothness": 0.35,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7450980392156863,
+0.5764705882352941,
+0.39215686274509803
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "glass",
+"color": [
+0.10588235294117647,
+0.16470588235294117,
+0.18823529411764706
+],
+"tex": "",
+"tile": 1,
+"metallic": 0.0,
+"smoothness": 0.96,
+"bump": 1,
+"coat": 1,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.10588235294117647,
+0.16470588235294117,
+0.18823529411764706
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "glass_clear",
+"color": [
+0.8117647058823529,
+0.8901960784313725,
+0.8862745098039215
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.97,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8117647058823529,
+0.8901960784313725,
+0.8862745098039215
+],
+"wear": 0,
+"shader": "glass",
+"alpha": 0.22,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "facade",
+"color": [
+0.12549019607843137,
+0.20392156862745098,
+0.22745098039215686
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.95,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.12549019607843137,
+0.20392156862745098,
+0.22745098039215686
+],
+"wear": 0,
+"shader": "window",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "facade_shop",
+"color": [
+0.16470588235294117,
+0.16470588235294117,
+0.14901960784313725
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.95,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.16470588235294117,
+0.16470588235294117,
+0.14901960784313725
+],
+"wear": 0,
+"shader": "window",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "water",
+"color": [
+0.11372549019607843,
+0.35294117647058826,
+0.3686274509803922
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.95,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.11372549019607843,
+0.35294117647058826,
+0.3686274509803922
+],
+"wear": 0,
+"shader": "water",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "sign_amber",
+"color": [
+0.16470588235294117,
+0.08627450980392157,
+0.03137254901960784
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 4,
+"emission": [
+1.0,
+0.7019607843137254,
+0.2784313725490196
+],
+"wearColor": [
+0.16470588235294117,
+0.08627450980392157,
+0.03137254901960784
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "sign_coral",
+"color": [
+0.16470588235294117,
+0.050980392156862744,
+0.03137254901960784
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 4,
+"emission": [
+1.0,
+0.4196078431372549,
+0.2901960784313726
+],
+"wearColor": [
+0.16470588235294117,
+0.050980392156862744,
+0.03137254901960784
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "sign_teal",
+"color": [
+0.023529411764705882,
+0.1411764705882353,
+0.13333333333333333
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 4,
+"emission": [
+0.30980392156862746,
+0.8784313725490196,
+0.7843137254901961
+],
+"wearColor": [
+0.023529411764705882,
+0.1411764705882353,
+0.13333333333333333
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "sign_white",
+"color": [
+0.13333333333333333,
+0.13333333333333333,
+0.13333333333333333
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 5,
+"emission": [
+1.0,
+0.9411764705882353,
+0.8392156862745098
+],
+"wearColor": [
+0.13333333333333333,
+0.13333333333333333,
+0.13333333333333333
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "lamp_warm",
+"color": [
+0.16470588235294117,
+0.12549019607843137,
+0.06274509803921569
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 6,
+"emission": [
+1.0,
+0.8156862745098039,
+0.5411764705882353
+],
+"wearColor": [
+0.16470588235294117,
+0.12549019607843137,
+0.06274509803921569
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "hologram",
+"color": [
+0.023529411764705882,
+0.18823529411764706,
+0.17254901960784313
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 2,
+"emission": [
+0.43529411764705883,
+0.9411764705882353,
+0.8549019607843137
+],
+"wearColor": [
+0.023529411764705882,
+0.18823529411764706,
+0.17254901960784313
+],
+"wear": 0,
+"shader": "hologram",
+"alpha": 0.5,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "fabric_awning",
+"color": [
+0.7607843137254902,
+0.30196078431372547,
+0.20392156862745098
+],
+"tex": "fabric",
+"tile": 0.8,
+"metallic": 0,
+"smoothness": 0.15,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7607843137254902,
+0.30196078431372547,
+0.20392156862745098
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "fabric_cream",
+"color": [
+0.9137254901960784,
+0.8627450980392157,
+0.7529411764705882
+],
+"tex": "fabric",
+"tile": 0.8,
+"metallic": 0,
+"smoothness": 0.15,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.9137254901960784,
+0.8627450980392157,
+0.7529411764705882
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "fabric_teal",
+"color": [
+0.17254901960784313,
+0.43137254901960786,
+0.41568627450980394
+],
+"tex": "fabric",
+"tile": 0.8,
+"metallic": 0,
+"smoothness": 0.15,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.17254901960784313,
+0.43137254901960786,
+0.41568627450980394
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "grass",
+"color": [
+0.43529411764705883,
+0.5411764705882353,
+0.23529411764705882
+],
+"tex": "grass",
+"tile": 4,
+"metallic": 0,
+"smoothness": 0.15,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.43529411764705883,
+0.5411764705882353,
+0.23529411764705882
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "meadow",
+"color": [
+0.5411764705882353,
+0.6039215686274509,
+0.2823529411764706
+],
+"tex": "grass",
+"tile": 5,
+"metallic": 0,
+"smoothness": 0.12,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5411764705882353,
+0.6039215686274509,
+0.2823529411764706
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "dirt",
+"color": [
+0.5411764705882353,
+0.4196078431372549,
+0.2980392156862745
+],
+"tex": "dirt",
+"tile": 4,
+"metallic": 0,
+"smoothness": 0.15,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5411764705882353,
+0.4196078431372549,
+0.2980392156862745
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "rock",
+"color": [
+0.5607843137254902,
+0.5215686274509804,
+0.47843137254901963
+],
+"tex": "rock",
+"tile": 6,
+"metallic": 0,
+"smoothness": 0.25,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5607843137254902,
+0.5215686274509804,
+0.47843137254901963
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "rock_moss",
+"color": [
+0.45098039215686275,
+0.47843137254901963,
+0.3215686274509804
+],
+"tex": "rock",
+"tile": 6,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.45098039215686275,
+0.47843137254901963,
+0.3215686274509804
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "sand",
+"color": [
+0.8470588235294118,
+0.7568627450980392,
+0.592156862745098
+],
+"tex": "dirt",
+"tile": 5,
+"metallic": 0,
+"smoothness": 0.15,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8470588235294118,
+0.7568627450980392,
+0.592156862745098
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "bark",
+"color": [
+0.41568627450980394,
+0.3215686274509804,
+0.25098039215686274
+],
+"tex": "bark",
+"tile": 1.5,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.41568627450980394,
+0.3215686274509804,
+0.25098039215686274
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "leaf",
+"color": [
+0.43529411764705883,
+0.5803921568627451,
+0.25098039215686274
+],
+"tex": "leaf",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.35,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.43529411764705883,
+0.5803921568627451,
+0.25098039215686274
+],
+"wear": 0,
+"shader": "foliage",
+"alpha": 1,
+"cutout": true,
+"wind": 1
+},
+{
+"name": "leaf_gold",
+"color": [
+0.8313725490196079,
+0.6039215686274509,
+0.20784313725490197
+],
+"tex": "leaf",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.35,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8313725490196079,
+0.6039215686274509,
+0.20784313725490197
+],
+"wear": 0,
+"shader": "foliage",
+"alpha": 1,
+"cutout": true,
+"wind": 1
+},
+{
+"name": "leaf_dark",
+"color": [
+0.24705882352941178,
+0.41568627450980394,
+0.22745098039215686
+],
+"tex": "leaf",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.35,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.24705882352941178,
+0.41568627450980394,
+0.22745098039215686
+],
+"wear": 0,
+"shader": "foliage",
+"alpha": 1,
+"cutout": true,
+"wind": 1
+},
+{
+"name": "blossom",
+"color": [
+0.8980392156862745,
+0.5607843137254902,
+0.6274509803921569
+],
+"tex": "leaf",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.3,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8980392156862745,
+0.5607843137254902,
+0.6274509803921569
+],
+"wear": 0,
+"shader": "foliage",
+"alpha": 1,
+"cutout": true,
+"wind": 1
+},
+{
+"name": "grassblade",
+"color": [
+0.5254901960784314,
+0.6274509803921569,
+0.27450980392156865
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5254901960784314,
+0.6274509803921569,
+0.27450980392156865
+],
+"wear": 0,
+"shader": "foliage",
+"alpha": 1,
+"cutout": false,
+"wind": 1
+},
+{
+"name": "skin",
+"color": [
+0.788235294117647,
+0.5568627450980392,
+0.4196078431372549
+],
+"tex": "skin",
+"tile": 0.25,
+"metallic": 0,
+"smoothness": 0.42,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.788235294117647,
+0.5568627450980392,
+0.4196078431372549
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "skin_light",
+"color": [
+0.8980392156862745,
+0.7176470588235294,
+0.5882352941176471
+],
+"tex": "skin",
+"tile": 0.25,
+"metallic": 0,
+"smoothness": 0.42,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8980392156862745,
+0.7176470588235294,
+0.5882352941176471
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "skin_dark",
+"color": [
+0.47843137254901963,
+0.2901960784313726,
+0.2
+],
+"tex": "skin",
+"tile": 0.25,
+"metallic": 0,
+"smoothness": 0.45,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.47843137254901963,
+0.2901960784313726,
+0.2
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "hair",
+"color": [
+0.16862745098039217,
+0.10980392156862745,
+0.08627450980392157
+],
+"tex": "hair",
+"tile": 0.2,
+"metallic": 0,
+"smoothness": 0.55,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.16862745098039217,
+0.10980392156862745,
+0.08627450980392157
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "hair_auburn",
+"color": [
+0.47843137254901963,
+0.20784313725490197,
+0.12549019607843137
+],
+"tex": "hair",
+"tile": 0.2,
+"metallic": 0,
+"smoothness": 0.55,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.47843137254901963,
+0.20784313725490197,
+0.12549019607843137
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "eye_white",
+"color": [
+0.9411764705882353,
+0.9215686274509803,
+0.8941176470588236
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.9,
+"bump": 1,
+"coat": 1,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.9411764705882353,
+0.9215686274509803,
+0.8941176470588236
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "iris",
+"color": [
+0.2901960784313726,
+0.5490196078431373,
+0.47843137254901963
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.95,
+"bump": 1,
+"coat": 1,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.2901960784313726,
+0.5490196078431373,
+0.47843137254901963
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "black_gloss",
+"color": [
+0.06274509803921569,
+0.06666666666666667,
+0.07450980392156863
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.92,
+"bump": 1,
+"coat": 1,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.06274509803921569,
+0.06666666666666667,
+0.07450980392156863
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "cloth_jacket",
+"color": [
+0.7215686274509804,
+0.2823529411764706,
+0.1803921568627451
+],
+"tex": "fabric",
+"tile": 0.35,
+"metallic": 0,
+"smoothness": 0.22,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7215686274509804,
+0.2823529411764706,
+0.1803921568627451
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "cloth_dark",
+"color": [
+0.1803921568627451,
+0.19607843137254902,
+0.21568627450980393
+],
+"tex": "fabric",
+"tile": 0.3,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.1803921568627451,
+0.19607843137254902,
+0.21568627450980393
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "cloth_cream",
+"color": [
+0.8901960784313725,
+0.8392156862745098,
+0.7372549019607844
+],
+"tex": "fabric",
+"tile": 0.35,
+"metallic": 0,
+"smoothness": 0.18,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8901960784313725,
+0.8392156862745098,
+0.7372549019607844
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "cloth_teal",
+"color": [
+0.1843137254901961,
+0.42745098039215684,
+0.4117647058823529
+],
+"tex": "fabric",
+"tile": 0.35,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.1843137254901961,
+0.42745098039215684,
+0.4117647058823529
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "cloth_ochre",
+"color": [
+0.7764705882352941,
+0.5725490196078431,
+0.24705882352941178
+],
+"tex": "fabric",
+"tile": 0.35,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7764705882352941,
+0.5725490196078431,
+0.24705882352941178
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "leather",
+"color": [
+0.4196078431372549,
+0.24705882352941178,
+0.15294117647058825
+],
+"tex": "leather",
+"tile": 0.3,
+"metallic": 0,
+"smoothness": 0.42,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.6588235294117647,
+0.4627450980392157,
+0.3137254901960784
+],
+"wear": 1,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "leather_dark",
+"color": [
+0.2,
+0.1411764705882353,
+0.11372549019607843
+],
+"tex": "leather",
+"tile": 0.3,
+"metallic": 0,
+"smoothness": 0.45,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.43137254901960786,
+0.3176470588235294,
+0.25098039215686274
+],
+"wear": 1,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "rubber",
+"color": [
+0.11372549019607843,
+0.11764705882352941,
+0.12549019607843137
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.3,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.11372549019607843,
+0.11764705882352941,
+0.12549019607843137
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "undersuit",
+"color": [
+0.13725490196078433,
+0.15294117647058825,
+0.16862745098039217
+],
+"tex": "weave",
+"tile": 0.12,
+"metallic": 0.2,
+"smoothness": 0.42,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.13725490196078433,
+0.15294117647058825,
+0.16862745098039217
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "armor_primary",
+"color": [
+0.9411764705882353,
+0.9137254901960784,
+0.8588235294117647
+],
+"tex": "paint",
+"tile": 0.8,
+"metallic": 0.1,
+"smoothness": 0.72,
+"bump": 1,
+"coat": 0.7,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.6235294117647059,
+0.6392156862745098,
+0.6509803921568628
+],
+"wear": 1,
+"shader": "armor",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "armor_secondary",
+"color": [
+0.7686274509803922,
+0.2823529411764706,
+0.16470588235294117
+],
+"tex": "paint",
+"tile": 0.8,
+"metallic": 0.2,
+"smoothness": 0.72,
+"bump": 1,
+"coat": 0.8,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.6901960784313725,
+0.6588235294117647,
+0.6274509803921569
+],
+"wear": 1,
+"shader": "armor",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "armor_dark",
+"color": [
+0.16862745098039217,
+0.18823529411764706,
+0.21176470588235294
+],
+"tex": "paint",
+"tile": 0.8,
+"metallic": 0.6,
+"smoothness": 0.55,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5215686274509804,
+0.5450980392156862,
+0.5647058823529412
+],
+"wear": 1,
+"shader": "armor",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "armor_metal",
+"color": [
+0.788235294117647,
+0.6313725490196078,
+0.35294117647058826
+],
+"tex": "brushed",
+"tile": 0.5,
+"metallic": 1,
+"smoothness": 0.75,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.9411764705882353,
+0.8509803921568627,
+0.6509803921568628
+],
+"wear": 1,
+"shader": "armor",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "armor_glow",
+"color": [
+0.07058823529411765,
+0.18823529411764706,
+0.17254901960784313
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 6,
+"emission": [
+0.34509803921568627,
+0.9411764705882353,
+0.8156862745098039
+],
+"wearColor": [
+0.07058823529411765,
+0.18823529411764706,
+0.17254901960784313
+],
+"wear": 0,
+"shader": "armor",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "armor_core",
+"color": [
+0.16470588235294117,
+0.07058823529411765,
+0.03137254901960784
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 9,
+"emission": [
+1.0,
+0.6039215686274509,
+0.23529411764705882
+],
+"wearColor": [
+0.16470588235294117,
+0.07058823529411765,
+0.03137254901960784
+],
+"wear": 0,
+"shader": "armor",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "visor",
+"color": [
+0.10196078431372549,
+0.07058823529411765,
+0.0392156862745098
+],
+"tex": "",
+"tile": 1,
+"metallic": 0.6,
+"smoothness": 0.97,
+"bump": 1,
+"coat": 1,
+"glow": 0.6,
+"emission": [
+1.0,
+0.6509803921568628,
+0.25098039215686274
+],
+"wearColor": [
+0.10196078431372549,
+0.07058823529411765,
+0.0392156862745098
+],
+"wear": 0,
+"shader": "armor",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "gun_body",
+"color": [
+0.9019607843137255,
+0.8705882352941177,
+0.8117647058823529
+],
+"tex": "paint",
+"tile": 0.6,
+"metallic": 0.2,
+"smoothness": 0.62,
+"bump": 1,
+"coat": 0.3,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5568627450980392,
+0.5764705882352941,
+0.5882352941176471
+],
+"wear": 1,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "gun_dark",
+"color": [
+0.16470588235294117,
+0.17647058823529413,
+0.19215686274509805
+],
+"tex": "paint",
+"tile": 0.6,
+"metallic": 0.6,
+"smoothness": 0.5,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.49019607843137253,
+0.5137254901960784,
+0.5294117647058824
+],
+"wear": 1,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "gun_metal",
+"color": [
+0.5529411764705883,
+0.5725490196078431,
+0.5882352941176471
+],
+"tex": "brushed",
+"tile": 0.4,
+"metallic": 1,
+"smoothness": 0.68,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8156862745098039,
+0.8313725490196079,
+0.8392156862745098
+],
+"wear": 1,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "gun_accent",
+"color": [
+0.7686274509803922,
+0.2823529411764706,
+0.16470588235294117
+],
+"tex": "paint",
+"tile": 0.6,
+"metallic": 0.2,
+"smoothness": 0.65,
+"bump": 1,
+"coat": 0.4,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5568627450980392,
+0.5764705882352941,
+0.5882352941176471
+],
+"wear": 1,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "gun_grip",
+"color": [
+0.10980392156862745,
+0.11372549019607843,
+0.12156862745098039
+],
+"tex": "weave",
+"tile": 0.08,
+"metallic": 0,
+"smoothness": 0.3,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.10980392156862745,
+0.11372549019607843,
+0.12156862745098039
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "gun_glow",
+"color": [
+0.0392156862745098,
+0.16470588235294117,
+0.14901960784313725
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 7,
+"emission": [
+0.34509803921568627,
+0.9411764705882353,
+0.8156862745098039
+],
+"wearColor": [
+0.0392156862745098,
+0.16470588235294117,
+0.14901960784313725
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "gun_hot",
+"color": [
+0.16470588235294117,
+0.06274509803921569,
+0.03137254901960784
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 8,
+"emission": [
+1.0,
+0.5411764705882353,
+0.23529411764705882
+],
+"wearColor": [
+0.16470588235294117,
+0.06274509803921569,
+0.03137254901960784
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "car_paint",
+"color": [
+0.7215686274509804,
+0.2235294117647059,
+0.12156862745098039
+],
+"tex": "flake",
+"tile": 0.3,
+"metallic": 0.35,
+"smoothness": 0.86,
+"bump": 1,
+"coat": 1,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7215686274509804,
+0.2235294117647059,
+0.12156862745098039
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "car_paint_b",
+"color": [
+0.12941176470588237,
+0.3215686274509804,
+0.30980392156862746
+],
+"tex": "flake",
+"tile": 0.3,
+"metallic": 0.35,
+"smoothness": 0.86,
+"bump": 1,
+"coat": 1,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.12941176470588237,
+0.3215686274509804,
+0.30980392156862746
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "car_paint_c",
+"color": [
+0.8862745098039215,
+0.8470588235294118,
+0.7725490196078432
+],
+"tex": "flake",
+"tile": 0.3,
+"metallic": 0.15,
+"smoothness": 0.86,
+"bump": 1,
+"coat": 1,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8862745098039215,
+0.8470588235294118,
+0.7725490196078432
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "car_paint_d",
+"color": [
+0.8274509803921568,
+0.6274509803921569,
+0.22745098039215686
+],
+"tex": "flake",
+"tile": 0.3,
+"metallic": 0.3,
+"smoothness": 0.86,
+"bump": 1,
+"coat": 1,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8274509803921568,
+0.6274509803921569,
+0.22745098039215686
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "car_trim",
+"color": [
+0.11764705882352941,
+0.12549019607843137,
+0.13725490196078433
+],
+"tex": "paint",
+"tile": 0.8,
+"metallic": 0.2,
+"smoothness": 0.5,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.11764705882352941,
+0.12549019607843137,
+0.13725490196078433
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "car_glass",
+"color": [
+0.0784313725490196,
+0.09803921568627451,
+0.10980392156862745
+],
+"tex": "",
+"tile": 1,
+"metallic": 0.1,
+"smoothness": 0.97,
+"bump": 1,
+"coat": 1,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.0784313725490196,
+0.09803921568627451,
+0.10980392156862745
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "tire",
+"color": [
+0.10588235294117647,
+0.10588235294117647,
+0.10980392156862745
+],
+"tex": "rubbertread",
+"tile": 0.4,
+"metallic": 0,
+"smoothness": 0.25,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.10588235294117647,
+0.10588235294117647,
+0.10980392156862745
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "rim",
+"color": [
+0.7254901960784313,
+0.7411764705882353,
+0.7529411764705882
+],
+"tex": "brushed",
+"tile": 0.4,
+"metallic": 1,
+"smoothness": 0.78,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7254901960784313,
+0.7411764705882353,
+0.7529411764705882
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "headlight",
+"color": [
+0.2,
+0.18823529411764706,
+0.1568627450980392
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 10,
+"emission": [
+1.0,
+0.9450980392156862,
+0.8156862745098039
+],
+"wearColor": [
+0.2,
+0.18823529411764706,
+0.1568627450980392
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "taillight",
+"color": [
+0.16470588235294117,
+0.023529411764705882,
+0.01568627450980392
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 7,
+"emission": [
+1.0,
+0.22745098039215686,
+0.13333333333333333
+],
+"wearColor": [
+0.16470588235294117,
+0.023529411764705882,
+0.01568627450980392
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "tank_paint",
+"color": [
+0.48627450980392156,
+0.47843137254901963,
+0.3333333333333333
+],
+"tex": "paint",
+"tile": 1.2,
+"metallic": 0.3,
+"smoothness": 0.35,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.6549019607843137,
+0.6549019607843137,
+0.611764705882353
+],
+"wear": 1,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "px_magenta",
+"color": [
+1.0,
+0.1803921568627451,
+0.5333333333333333
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.5,
+"bump": 1,
+"coat": 0,
+"glow": 0.9,
+"emission": [
+1.0,
+0.1803921568627451,
+0.5333333333333333
+],
+"wearColor": [
+1.0,
+0.1803921568627451,
+0.5333333333333333
+],
+"wear": 0,
+"shader": "pixel",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "px_cyan",
+"color": [
+0.13333333333333333,
+0.8470588235294118,
+0.9411764705882353
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.5,
+"bump": 1,
+"coat": 0,
+"glow": 0.9,
+"emission": [
+0.13333333333333333,
+0.8470588235294118,
+0.9411764705882353
+],
+"wearColor": [
+0.13333333333333333,
+0.8470588235294118,
+0.9411764705882353
+],
+"wear": 0,
+"shader": "pixel",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "px_lime",
+"color": [
+0.6588235294117647,
+0.9411764705882353,
+0.22745098039215686
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.5,
+"bump": 1,
+"coat": 0,
+"glow": 0.9,
+"emission": [
+0.6588235294117647,
+0.9411764705882353,
+0.22745098039215686
+],
+"wearColor": [
+0.6588235294117647,
+0.9411764705882353,
+0.22745098039215686
+],
+"wear": 0,
+"shader": "pixel",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "px_yellow",
+"color": [
+1.0,
+0.8509803921568627,
+0.12156862745098039
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.5,
+"bump": 1,
+"coat": 0,
+"glow": 0.9,
+"emission": [
+1.0,
+0.8509803921568627,
+0.12156862745098039
+],
+"wearColor": [
+1.0,
+0.8509803921568627,
+0.12156862745098039
+],
+"wear": 0,
+"shader": "pixel",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "px_orange",
+"color": [
+1.0,
+0.47843137254901963,
+0.12156862745098039
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.5,
+"bump": 1,
+"coat": 0,
+"glow": 0.9,
+"emission": [
+1.0,
+0.47843137254901963,
+0.12156862745098039
+],
+"wearColor": [
+1.0,
+0.47843137254901963,
+0.12156862745098039
+],
+"wear": 0,
+"shader": "pixel",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "px_white",
+"color": [
+0.9647058823529412,
+0.9490196078431372,
+1.0
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.5,
+"bump": 1,
+"coat": 0,
+"glow": 0.9,
+"emission": [
+0.9647058823529412,
+0.9490196078431372,
+1.0
+],
+"wearColor": [
+0.9647058823529412,
+0.9490196078431372,
+1.0
+],
+"wear": 0,
+"shader": "pixel",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "px_black",
+"color": [
+0.0784313725490196,
+0.06274509803921569,
+0.10980392156862745
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.6,
+"bump": 1,
+"coat": 0,
+"glow": 0.2,
+"emission": [
+0.0784313725490196,
+0.06274509803921569,
+0.10980392156862745
+],
+"wearColor": [
+0.0784313725490196,
+0.06274509803921569,
+0.10980392156862745
+],
+"wear": 0,
+"shader": "pixel",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "px_violet",
+"color": [
+0.29411764705882354,
+0.16470588235294117,
+0.5490196078431373
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.5,
+"bump": 1,
+"coat": 0,
+"glow": 0.5,
+"emission": [
+0.29411764705882354,
+0.16470588235294117,
+0.5490196078431373
+],
+"wearColor": [
+0.29411764705882354,
+0.16470588235294117,
+0.5490196078431373
+],
+"wear": 0,
+"shader": "pixel",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "px_core",
+"color": [
+1.0,
+1.0,
+1.0
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.5,
+"bump": 1,
+"coat": 0,
+"glow": 10,
+"emission": [
+1.0,
+1.0,
+1.0
+],
+"wearColor": [
+1.0,
+1.0,
+1.0
+],
+"wear": 0,
+"shader": "pixel",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "default",
+"color": [
+0.7215686274509804,
+0.6901960784313725,
+0.6431372549019608
+],
+"tex": "",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.4,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7215686274509804,
+0.6901960784313725,
+0.6431372549019608
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "lips",
+"color": [
+0.7,
+0.4,
+0.34
+],
+"tex": "skin",
+"tile": 0.25,
+"metallic": 0,
+"smoothness": 0.55,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7,
+0.4,
+0.34
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+}
+]
+}

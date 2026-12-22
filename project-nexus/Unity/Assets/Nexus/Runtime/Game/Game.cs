@@ -1,0 +1,63 @@
+using System;
+using System.Collections;
+using System.IO;
+using UnityEngine;
+
+namespace Nexus
+{
+    public enum Mode { Boot, Menu, Play }
+
+    /// <summary>Entry point. Builds every system in code, owns time, save data and the global state. The scene only holds this component.</summary>
+    [DefaultExecutionOrder(-100)]
+    public sealed class Game : MonoBehaviour
+    {
+        public static Game I; public static Hero Hero; static Profile real, preview; public static Profile Profile => preview ?? real; public static Mode State = Mode.Boot; public static bool Paused, Dev, God; public static readonly System.Random Rng = new System.Random(); public static float TimeWarp = 1; public static Func<string> Status; public static Car Car; public static int Kills; public static float Played; static float stop, slow = 1, slowT; float saveNext = 40, marketNext = 30; public static bool Auto;   // automatic walkthrough
+        static string SavePath => Path.Combine(Application.persistentDataPath, Auto ? "nexus_auto.json" : "nexus_save.json");
+
+        void Awake()
+        {
+            I = this; Hero = null; State = Mode.Boot; Paused = Dev = God = false; TimeWarp = 1; Status = null; stop = 0; slow = 1; slowT = 0; Kills = 0; Played = 0; preview = null; Application.runInBackground = true; Screen.sleepTimeout = SleepTimeout.NeverSleep; if (Application.isMobilePlatform) Screen.orientation = ScreenOrientation.LandscapeLeft; Walkthrough.Args(); LoadSave(); L.Setup(); Controls.Create(); Cam.Create(transform); Sfx.Create(transform); Look.Create(transform); Fx.Create(transform); Settings.Load(); Hud.Create(transform); StartCoroutine(Boot());
+        }
+        IEnumerator Boot()
+        {
+            Hud.Loading(true); yield return null; World.Create(transform); yield return World.I.Load(); Anomaly.Create(transform); Life.Create(transform); yield return null; Setup(); yield return null; State = Mode.Menu; Hud.Loading(false); Story.Create(transform); Sfx.Song("menu_loop"); Hud.Open("title", null); Look.Refresh(); if (Auto) Walkthrough.Begin(gameObject);
+        }
+        void Setup()
+        {
+            Vector3 deck = Deck(); Hero = Hero.Create(deck, 180); real.Gained += (d, n) => { }; real.LevelUp += l => { Hud.Banner("LEVEL "+l, "+1 skill point  ·  +100 credits"); Sfx.Ui("ui_levelup"); }; for (int i = 1; i <= 20; i++) if (World.Has("crate_"+i)) Crate.Make(World.On("crate_"+i), World.Yaw("crate_"+i), World.I.City);
+            Car = Vehicle.Make<Car>("Kestrel", World.On("car_spawn")+Vector3.up*.4f, World.Yaw("car_spawn")); if (Kit.Has("vehicles/sprinter")) Vehicle.Make<Kart>("Sprinter", World.On("kart_spawn")+Vector3.up*.3f, World.Yaw("kart_spawn")); if (Kit.Has("vehicles/bastion")) Vehicle.Make<Tank>("Bastion", World.On("tank_spawn"), World.Yaw("tank_spawn")); if (Kit.Has("vehicles/colossus")) Vehicle.Make<Mech>("Colossus", World.On("mech_spawn"), World.Yaw("mech_spawn")); Vector3 bp = World.On("plaza_center")+new Vector3(-16, .3f, 32); if (Kit.Has("vehicles/hoverboard")) Vehicle.Make<Board>("Sandpiper", bp, 180);
+            Use.Add(World.At("workbench")+Vector3.up, 3.2f, "Workbench: craft and upgrade", () => Hud.Open("craft", "bench")); Mark.Add("bench", "Parcel Garage", "wrench", World.At("workbench"), new Color(1, .7f, .3f)); Use.Add(World.At("shop_counter")+Vector3.up, 3.4f, "Harbour Market: buy and sell", () => Hud.Open("shop", null)); Mark.Add("shop", "Harbour Market", "bag", World.At("shop_counter"), new Color(.5f, .85f, .7f)); foreach (var m in World.Named) if (m) { var t = m.transform; if (m.name == "vending_machine") Use.Add(t.position+Vector3.up, 2.3f, "Med Gel, 40 credits", () => { if (Profile.Spend(40)) { Profile.Add("medgel"); Hud.Loot("Med Gel", Looks.Rarity(Rarity.Common)); Sfx.Play("buy", t.position); } else { Hud.Note("Not enough credits"); Sfx.Ui("ui_error"); } }); else if (m.name == "holo_terminal" && t.parent == World.I.City) Use.Add(t.position+Vector3.up, 2.6f, "City map", () => Hud.Open("map", null)); }
+            Race.Create(transform); Parkour.Create(transform); Arcade.Create(transform); VoxelZone.Create(transform); Showroom.Create(transform); Activities.Create(transform);
+        }
+        /// <summary>A free spot on the launch deck, some metres behind the edge.</summary>
+        public static Vector3 Deck() { Vector3 a = World.On("start_roof"); for (float z = 20; z > 2; z -= 2) { Vector3 p = a+Vector3.forward*z; if (Kit.Ground(p, out var h, 1.4f, 3) && Mathf.Abs(h.point.y-a.y) < .6f && !Physics.CheckCapsule(h.point+Vector3.up*.6f, h.point+Vector3.up*1.6f, .5f, L.Sight, QueryTriggerInteraction.Ignore) && !Physics.Linecast(h.point+Vector3.up*1.2f, a+Vector3.up*1.2f, L.Sight, QueryTriggerInteraction.Ignore)) return h.point; } return a; }
+
+        // ---- flow
+        public static void NewGame() { File_(SavePath, true); real = new Profile(); Combine(); Hero.Refit(); Hero.Change(Form.Civilian, true); Hero.Teleport(Deck(), 180); State = Mode.Play; Story.I.Opening(); }
+        public static void Continue() { State = Mode.Play; if (Profile.Flag("opening_done")) { Vector3 p = World.On("plaza_center")+new Vector3(0, 0, 30); Hero.Teleport(p, 180); Hero.Change(Form.Suit, true); Music(); Story.I.Free(); } else { Hero.Teleport(Deck(), 180); Story.I.Opening(); } }
+        static void Combine() { real.LevelUp += l => { Hud.Banner("LEVEL "+l, "+1 skill point  ·  +100 credits"); Sfx.Ui("ui_levelup"); }; Hero.Watch(); }
+        public static bool HasSave => File.Exists(SavePath); static void File_(string p, bool drop) { try { if (drop && File.Exists(p)) { File.Copy(p, p+".old", true); File.Delete(p); } } catch (Exception e) { Debug.LogWarning("Nexus: "+e.Message); } }
+        static void LoadSave()
+        {
+            real = null; foreach (var p in new[] { SavePath, SavePath+".bak" }) try { if (File.Exists(p)) { var d = JsonUtility.FromJson<SaveData>(File.ReadAllText(p)); if (d != null && d.version <= SaveData.Current && d.version > 0) { real = new Profile(d); break; } } } catch (Exception e) { Debug.LogWarning("Nexus: save file "+p+" is not readable ("+e.Message+")"); } if (real == null) real = new Profile();
+        }
+        public static void Save() { if (real == null || State == Mode.Boot) return; if (VoxelZone.Inside) VoxelZone.I.Save(); real.Data.saved = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); real.Data.playtime += Played; Played = 0; try { string t = SavePath+".tmp"; File.WriteAllText(t, JsonUtility.ToJson(real.Data)); if (File.Exists(SavePath)) File.Copy(SavePath, SavePath+".bak", true); File.Copy(t, SavePath, true); File.Delete(t); } catch (Exception e) { Debug.LogWarning("Nexus: could not save ("+e.Message+")"); Hud.Note("Saving failed"); } }
+        void OnApplicationPause(bool p) { if (p) Save(); } void OnApplicationQuit() => Save();
+        /// <summary>Copy of the profile with everything available. Used in the showroom, never saved.</summary>
+        public static Profile Preview() { if (preview == null) { var d = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(real.Data)); preview = new Profile(d); Dev = true; } return preview; } public static void EndPreview() { preview = null; Dev = DevMode; } public static bool DevMode;
+
+        // ---- time
+        public static void HitStop(float s) { if (!Auto) stop = Mathf.Max(stop, s); } public static void Slow(float scale, float seconds) { slow = scale; slowT = seconds; }
+        void Update()
+        {
+            float dt = Time.unscaledDeltaTime; Controls.Frame(); Controls.RumbleTick(); stop -= dt; if (slowT > 0) { slowT -= dt; if (slowT <= 0) slow = 1; } Time.timeScale = Paused ? 0 : (stop > 0 ? .04f : 1)*(slowT > 0 ? slow : 1)*TimeWarp; Time.fixedDeltaTime = Mathf.Clamp(.02f*Time.timeScale, .002f, .02f); bool free = State != Mode.Play || Paused || Hud.Blocking || Showroom.Inside; Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; if (State != Mode.Play) return; Played += Time.deltaTime; if (Hero) Use.Tick(Hero);
+            Look.Focus = Hero && Hero.Aiming ? 1 : 0; saveNext -= dt; if (saveNext <= 0) { saveNext = 45; Save(); } marketNext -= dt; if (marketNext <= 0) { marketNext = 30; real.Market.Tick(.5f); } if (Time.frameCount%30 == 0) { int awake = 0; foreach (var f in Foe.All) if (f.Awake) awake++; if (!Mawgrid.Now) Sfx.Intensity(awake > 0 ? Mathf.Clamp01(.45f+awake*.12f) : 0); if (Settings.Quality >= 0 && awake > 0 && !fight && !Mawgrid.Now && !Race.I.Active && !VoxelZone.Inside) { fight = true; Sfx.Song("combat_base", "combat_top"); } else if (awake == 0 && fight && !Mawgrid.Now) { calm += 30; if (calm > 240) { fight = false; calm = 0; if (!Race.I.Active && !VoxelZone.Inside) Music(); } } else calm = 0; }
+        }
+        static bool fight; static int calm; void LateUpdate() => Controls.EndFrame();
+        public static void Music() { fight = false; if (Mawgrid.Now) { Sfx.Song("boss_base", "boss_top"); Sfx.Intensity(.6f); } else { Sfx.Song("explore_base", "explore_top"); Sfx.Intensity(0); } }
+
+        // ---- events
+        public static void Report(string ev, int n = 1) { if (Story.I) Story.I.Report(ev, n); } public static bool Allow(string what) => !Story.I || Story.I.Allow(what);
+        public static void Kill(Foe f, Hit h) { if (h.Damage >= 9000) return; Kills++; Profile.Learn(new[] { 0, 14, 32, 70 }[Mathf.Clamp(f.Tier, 0, 3)]); if (Hero) Hero.Ult = Mathf.Min(1, Hero.Ult+.035f*f.Tier); Sfx.Ui("kill_confirm", .6f); Hud.Kill(f.Name); Report("kill"); }
+    }
+}

@@ -1,0 +1,83 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Nexus
+{
+    /// <summary>Three carried guns: aiming, fire modes, recoil, heat, reload with a real magazine, moving parts and the transforming Triad.</summary>
+    public sealed class Arsenal : MonoBehaviour
+    {
+        sealed class Gun { public string Item; public WeaponDef D; public NxModel M; public int Ammo; public Transform Muzzle, Bolt, Mag, Hand, Eject; public Vector3 BoltHome; public float Kick, KickV, Heat; public List<Transform> Coils = new List<Transform>(); public int Form; public Dictionary<Transform, (Vector3 p, Quaternion q)> Rest; }
+        Hero hero; readonly Gun[] guns = new Gun[3]; int cur; float cool, reload = -1, idle, charge, bloom, swapT; bool drawn, semi, visible = true; Transform hold; AudioSource chargeSound; MeshRenderer chargeOrb; Vector3 aimPoint; ITarget aimTarget; int impact;
+        [Serializable] class NodePose { public string n; public float[] p, e; } [Serializable] class FormPose { public string name; public float[] muzzle; public NodePose[] nodes; } [Serializable] class TriadFile { public FormPose[] forms; } TriadFile triad;
+        Gun G => guns[cur]; public WeaponDef Def => G?.D; public int Ammo => G?.Ammo ?? 0; public string Name => G == null ? "" : Catalog.Get(G.Item).Name+(G.Item == "triad" ? new[] { " / Rifle", " / Precision", " / Cannon" }[G.Form] : ""); public string ItemId => G?.Item; public bool Reloading => reload >= 0; public float ReloadProgress => reload < 0 ? 0 : reload/G.D.Reload; public bool Drawn => drawn && G != null; public bool Firing => idle < .35f && drawn; public bool CanAim => G != null && !VoxelZone.Inside; public float Zoom => G?.D.Zoom ?? 1.3f; public string AimClip => G?.D.Aim ?? "aim"; public Transform Support => drawn && !hero.Blade.Swinging ? G?.Hand : null; public float Spread => G == null ? 0 : (G.D.Spread*(hero.Aiming ? .45f : 1.25f)+bloom)*(Game.Profile.Has("steady") ? .65f : 1); public float ChargeLevel => charge; public ITarget Target => aimTarget; public Vector3 AimPoint => aimPoint; public float Heat => G?.Heat ?? 0;
+
+        public void Init(Hero h)
+        {
+            hero = h; hold = Kit.Child(h.Rig.HandR, "grip"); var t = Resources.Load<TextAsset>("Data/triad"); if (t) triad = JsonUtility.FromJson<TriadFile>(t.text); h.Rig.Event += OnAnim; chargeSound = gameObject.AddComponent<AudioSource>(); chargeSound.playOnAwake = false; chargeSound.spatialBlend = 0;
+            Vector3 fd = new Vector3(.150f, -.200f, .026f).normalized; hold.localRotation = Quaternion.LookRotation(fd, Vector3.forward); hold.localPosition = fd*.055f+new Vector3(-.018f, 0, .012f);
+        }
+        public void Load()
+        {
+            impact = (int)(Catalog.Get(Game.Profile.Worn(Slot.Impact))?.A ?? 0); int pi = (int)(Catalog.Get(Game.Profile.Worn(Slot.Paint))?.A ?? 0), fam = (int)(Catalog.Get(Game.Profile.Worn(Slot.Shiny))?.A ?? 0); var paint = Looks.Suit(pi, fam);
+            for (int i = 0; i < 3; i++)
+            {
+                string id = Game.Profile.Get("weapon"+(i+1)); int keep = -1; if (guns[i] != null) { if (guns[i].Item == id) keep = guns[i].Ammo; Destroy(guns[i].M.gameObject); guns[i] = null; } if (id == null) continue; var d = Catalog.Gun(id); var m = Kit.Spawn(d.Model, hold, paint); m.Layer(L.Hero); foreach (var c in m.GetComponentsInChildren<Collider>()) Destroy(c); var g = new Gun { Item = id, D = d, M = m, Ammo = keep >= 0 ? keep : d.Mag, Muzzle = m.Node("muzzle"), Bolt = m.Node("bolt") ?? m.Node("slide") ?? m.Node("pump"), Mag = m.Node("mag"), Hand = m.Node("hand_l"), Eject = m.Node("eject") }; if (id == "vesper") g.Bolt = m.Node("slide"); if (id == "gravel") { g.Bolt = m.Node("pump"); g.Hand = g.Hand ?? g.Bolt; }
+                if (g.Bolt) g.BoltHome = g.Bolt.localPosition; foreach (var n in new[] { "coil_1", "coil_2", "coil_3" }) if (m.Node(n)) g.Coils.Add(m.Node(n)); var l = m.Node("barrel_long"); bool evo = id == "lark_evo" || id == "arclight" || id == "longshore"; if (l) l.gameObject.SetActive(evo); var s = m.Node("barrel_std"); if (s) s.gameObject.SetActive(!evo || !l); if (evo && m.Node("muzzle_long")) g.Muzzle = m.Node("muzzle_long");
+                if (id == "triad") { g.Rest = new Dictionary<Transform, (Vector3, Quaternion)>(); foreach (var n in m.nodes) g.Rest[n] = (n.localPosition, n.localRotation); } guns[i] = g;
+            }
+            if (G == null) for (int i = 0; i < 3; i++) if (guns[i] != null) cur = i; Refresh();
+        }
+        void Refresh() { for (int i = 0; i < 3; i++) if (guns[i] != null) guns[i].M.gameObject.SetActive(i == cur && drawn && visible); }
+        public void Show(bool on) { visible = on; Refresh(); } public void Holster() { if (!drawn) return; drawn = false; reload = -1; charge = 0; chargeSound.Stop(); Refresh(); } void Draw() { idle = 0; if (drawn || G == null) return; drawn = true; swapT = .16f; Refresh(); Sfx.Play("weapon_swap", hero.Center, .5f); }
+        public void Swap(int to) { if (to == cur && drawn || guns[to] == null) return; cur = to; reload = -1; charge = 0; chargeSound.Stop(); drawn = false; Draw(); cool = .22f; }
+
+        public void Tick(float dt)
+        {
+            if (G == null || VoxelZone.Inside) return; cool -= dt; idle += dt; swapT -= dt; bloom = Kit.Damp(bloom, 0, 7, dt); G.Heat = Mathf.MoveTowards(G.Heat, 0, dt*.35f); Target_(); if (hero.Busy || hero.Blade.Swinging || hero.Blade.Blocking || hero.Powers.Channeling) { return; }
+            if (Controls.Down("swap") || Controls.Down("scroll_down")) for (int i = 1; i < 3; i++) if (guns[(cur+i)%3] != null) { Swap((cur+i)%3); break; } if (Controls.Down("scroll_up")) for (int i = 2; i > 0; i--) if (guns[(cur+i)%3] != null) { Swap((cur+i)%3); break; }
+            if (Controls.Down("form") && G.Item == "triad") Morph((G.Form+1)%3); if (hero.Aiming) Draw(); if (Controls.Down("reload")) Reload(); if (reload >= 0) { reload += dt; if (reload >= G.D.Reload) { reload = -1; G.Ammo = G.D.Mag; if (G.Mag) G.Mag.gameObject.SetActive(true); } idle = Mathf.Min(idle, 1); return; }
+            bool held = Controls.Held("fire"), down = Controls.Down("fire") || held && !semi; semi = held; if (held && !drawn) Draw(); if (!drawn || swapT > 0) return;
+            if (G.D.Mode == FireMode.Charge) { if (held && G.Ammo > 0 && cool <= 0) { if (charge == 0) { chargeSound.clip = Resources.Load<AudioClip>("Audio/charge_arclight"); chargeSound.volume = .6f*Sfx.Effects; chargeSound.Play(); } charge = Mathf.Min(1, charge+dt/G.D.Charge); idle = 0; Orb(); if (charge >= 1 && Kit.Chance(dt*30)) Fx.Beam(G.Muzzle.position, G.Muzzle.position-G.Muzzle.forward*.5f+UnityEngine.Random.insideUnitSphere*.1f, .08f, .06f, Fx.White, Fx.Teal, true); } else if (charge > 0) { if (charge >= .98f) Fire(); charge = 0; chargeSound.Stop(); Orb(); } if (down && G.Ammo <= 0) Dry(); }
+            else { bool go = G.D.Mode == FireMode.Auto ? held : down; if (go) { if (G.Ammo <= 0) Dry(); else if (cool <= 0) Fire(); idle = 0; } } if (idle > 7 && !hero.Aiming) Holster();
+        }
+        void Orb() { if (!chargeOrb) chargeOrb = Fx.Surface(G.Muzzle, Fx.Quad, 0, Fx.White, Fx.Teal, Vector4.zero, .02f); chargeOrb.enabled = charge > 0; chargeOrb.transform.localScale = Vector3.one*charge*.5f; chargeOrb.transform.rotation = Cam.View.transform.rotation; }
+        void Dry() { if (cool > 0) return; cool = .3f; Sfx.Play("dry", hero.Center, .7f); Reload(); }
+        public void Reload() { if (G == null || reload >= 0 || G.Ammo >= G.D.Mag) return; if (!drawn) Draw(); reload = 0; charge = 0; chargeSound.Stop(); hero.Rig.Do("reload", AnimBank.Get("reload").Length/G.D.Reload, true); }
+        void OnAnim(string e)
+        {
+            if (G == null || reload < 0) return; if (e == "mag_out") { Sfx.Play("reload_out", hero.Center, .7f); if (G.Mag) { var c = Instantiate(G.Mag.gameObject, G.Mag.position, G.Mag.rotation).transform; Debris.Throw(c, hero.Velocity*.5f+Vector3.down*1.5f-hero.transform.right*.5f, 5, .4f); G.Mag.gameObject.SetActive(false); } } else if (e == "mag_in") { Sfx.Play("reload_in", hero.Center, .8f); if (G.Mag) G.Mag.gameObject.SetActive(true); } else if (e == "rack") { Sfx.Play("reload_rack", hero.Center, .8f); G.KickV -= 9; }
+        }
+        void Morph(int f) { G.Form = f; G.D = Catalog.Gun(f == 0 ? "triad" : f == 1 ? "triad_precision" : "triad_cannon"); G.Ammo = G.D.Mag; cool = .5f; Draw(); var mz = G.M.Node(f == 0 ? "muzzle" : f == 1 ? "muzzle_precision" : "muzzle_cannon"); if (mz) G.Muzzle = mz; Sfx.Play("weapon_form", hero.Center); hero.Rig.Do("inspect", 2.2f, true); Fx.Emit(Puff.Spark, G.M.transform.position, Vector3.up, .9f, 10, 3, .03f, .3f, Fx.Teal); }
+
+        void Target_()
+        {
+            Vector3 o = Cam.Position, d = Cam.Forward; float skip = Vector3.Dot(hero.Center-o, d)+.4f; o += d*Mathf.Max(0, skip); aimPoint = o+d*G.D.Range; aimTarget = null; if (Physics.SphereCast(o, .05f, d, out var h, 900, L.Shot, QueryTriggerInteraction.Ignore)) { aimPoint = h.point; aimTarget = Combat.Of(h.collider); if (aimTarget != null && (aimTarget.Side == 0 || !aimTarget.Alive)) aimTarget = null; }
+            // Gentle aim help for sticks and touch only.
+            if ((Controls.Pad || Controls.Touch) && aimTarget == null) { var t = Combat.Seek(o, d, G.D.Range, hero.Aiming ? 3.2f : 2.2f); if (t != null) { aimTarget = t; aimPoint = t.Center; } } if (hero.Lock != null && hero.Lock.Alive) { aimPoint = hero.Lock.Center; aimTarget = hero.Lock; }
+        }
+        public void Hit(ITarget t, bool crit) { hero.Charge(crit ? 90 : 45); Hud.Hitmark(crit, !t.Alive); if (crit) Sfx.Ui("hit_crit", .5f); else Sfx.Ui("hit_confirm", .35f); }
+
+        void Fire()
+        {
+            var d = G.D; cool = 60f/d.Rpm*(hero.Form == Form.Overdrive ? .72f : 1); G.Ammo--; Draw(); idle = 0; Vector3 from = G.Muzzle ? G.Muzzle.position : hero.Center, eye = hero.Center+Vector3.up*.4f; if (Physics.Linecast(eye, from, L.Sight, QueryTriggerInteraction.Ignore)) from = eye; Vector3 dir = (aimPoint-from).normalized; if (Vector3.Dot(dir, Cam.Forward) < .3f) dir = Cam.Forward; Color c = d.Mode == FireMode.Projectile || d.Mode == FireMode.Charge ? Fx.Teal : hero.Form == Form.Ascended ? Fx.White : Fx.Amber; float dmg = d.Damage*hero.Power;
+            Fx.Muzzle(G.Muzzle, c, .35f+d.Kick*.16f); Sfx.Play(d.Sound, from, .85f, 1, 9, .01f); if (d.Mode == FireMode.Projectile) { var b = Bolt.Shoot(from, Spreaded(dir, Spread)*d.Speed, dmg, true, Fx.White, Fx.Teal, .55f); b.Blast = d.Blast; b.Style = Boom.Plasma; b.OnHit = Hit; b.Radius = .2f; if (aimTarget != null) { b.Aim = aimTarget; b.Turn = 50; } }
+            else for (int i = 0; i < d.Pellets; i++)
+            {
+                Vector3 v = Spreaded(dir, Spread); bool crit = Weak(from, v, d.Range) || Kit.Chance(.06f); var h = new Hit { Damage = dmg*(crit ? d.Crit*(Game.Profile.Has("breaker") ? 1.25f : 1) : 1), Kind = d.Mode == FireMode.Charge ? Element.Energy : Element.Kinetic, FromHero = true, Crit = crit, Stagger = d.Damage*.35f, Push = d.Kick*1.6f }; Vector3 end = Combat.Ray(from, v, d.Range, h, L.Shot, d.Pierce, impact, Hit);
+                if (d.Mode == FireMode.Charge) { Fx.Beam(from, end, .5f, .45f, Fx.White*2, Fx.Teal); Fx.Beam(from, end, .9f, .28f, Fx.White, Fx.Violet, true); Fx.Explode(end, 1.4f, Boom.Plasma, false); Fx.Warp(from, 2.4f, .25f, .06f); } else if (i%3 == 0) Fx.Beam(from+v*.4f, end, d.Pellets > 1 ? .025f : .045f, .07f, c*1.4f, c*.6f);
+            }
+            float k = d.Kick*(Game.Profile.Has("steady") ? .65f : 1)*(hero.Aiming ? .7f : 1); hero.Rig.Recoil(k*1.1f); Cam.Punch(k*.55f); Cam.Yaw += Kit.R(-.25f, .25f)*k; Cam.Quake(from, .03f+k*.045f, 10); bloom = Mathf.Min(bloom+d.Spread*.35f+.05f, 5); G.KickV -= 16; G.Heat = Mathf.Min(1, G.Heat+.05f+d.Kick*.05f); Controls.Rumble(.1f+k*.15f, .2f+k*.2f, .07f);
+            if (G.Eject && d.Mode != FireMode.Charge && d.Mode != FireMode.Projectile && Kit.Chance(d.Rpm > 500 ? .5f : 1)) { Fx.Emit(Puff.Chip, G.Eject.position, G.Eject.right+Vector3.up*.6f, .15f, 1, 3.2f, .022f, 1.4f, Color.white); Sfx.Play("casing", hero.transform.position, .22f, 1, 3, .12f); }
+        }
+        static Vector3 Spreaded(Vector3 d, float deg) { if (deg <= 0) return d; var r = UnityEngine.Random.insideUnitCircle*Mathf.Tan(deg*Mathf.Deg2Rad); var q = Quaternion.LookRotation(d); return (d+q*new Vector3(r.x, r.y, 0)).normalized; }
+        static bool Weak(Vector3 from, Vector3 dir, float range) => Physics.Raycast(from, dir, out var h, range, L.Shot, QueryTriggerInteraction.Ignore) && h.collider.name.StartsWith("weak");
+
+        public void Late(float dt)
+        {
+            if (G == null || !drawn) return; var g = G; Kit.Spring(ref g.Kick, ref g.KickV, 0, 9, .55f, dt); if (g.Bolt) g.Bolt.localPosition = g.BoltHome+Vector3.forward*Mathf.Clamp(g.Kick*.055f, -.06f, .02f); for (int i = 0; i < g.Coils.Count; i++) g.Coils[i].Rotate(0, 0, (120+g.Heat*1400)*(i%2 == 0 ? 1 : -1)*dt, Space.Self);
+            Quaternion rest = hold.rotation; bool point = (hero.Aiming || Firing) && !Reloading; if (point) { var q = Quaternion.LookRotation((aimPoint-g.M.transform.position).normalized, Vector3.up); g.M.transform.rotation = Quaternion.Slerp(g.M.transform.rotation, q*Quaternion.Euler(-Mathf.Clamp(hero.Rig.Kick.y*14, -2, 14), 0, 0), 1-Mathf.Exp(-22*dt)); } else g.M.transform.rotation = Quaternion.Slerp(g.M.transform.rotation, rest, 1-Mathf.Exp(-12*dt)); g.M.transform.localPosition = Vector3.back*Mathf.Clamp(-hero.Rig.Kick.z*.02f, -.03f, .08f);
+            if (g.Rest != null && triad != null && triad.forms.Length > g.Form) foreach (var n in triad.forms[g.Form].nodes) { var t = g.M.Node(n.n); if (!t || !g.Rest.TryGetValue(t, out var r)) continue; t.localPosition = Kit.Damp(t.localPosition, r.p+new Vector3(n.p[0], n.p[1], n.p[2]), 9, dt); t.localRotation = Kit.Damp(t.localRotation, r.q*Quaternion.Euler(n.e[0], n.e[1], n.e[2]), 9, dt); }
+        }
+    }
+}

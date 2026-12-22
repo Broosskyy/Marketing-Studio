@@ -45,7 +45,7 @@ namespace Nexus.Tests
     {
         [Test] public void OpeningRunsFromStartToEnd()
         {
-            var q = Story.Opening(); int entered = 0; bool done = false; q.Entered += _ => entered++; q.Completed += () => done = true; q.Begin(); Assert.IsFalse(q.Report("boss"));
+            var q = StoryQuests.Opening(); int entered = 0; bool done = false; q.Entered += _ => entered++; q.Completed += () => done = true; q.Begin(); Assert.IsFalse(q.Report("boss"));
             foreach (var s in q.Steps.ToList()) { Assert.AreEqual(s, q.Now); if (s.Need > 1) { Assert.IsFalse(q.Report(s.Event, s.Need-1)); Assert.IsTrue(q.Report(s.Event)); } else Assert.IsTrue(q.Report(s.Event)); }
             Assert.IsTrue(done); Assert.AreEqual(q.Steps.Count, entered); Assert.IsFalse(q.Report("edge"));
         }

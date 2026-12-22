@@ -21,11 +21,11 @@ namespace Nexus
         }
     }
 
-    public static class Story
+    public static class StoryQuests
     {
         /// <summary>The opening of the game, matching the first five minutes in the design.</summary>
         public static Quest Opening() => new Quest("opening",
-            new Step { Id = "deck", Title = "Morning shift", Hint = "Walk to the edge of the launch deck", Event = "edge", Anchor = "start_roof" },
+            new Step { Id = "deck", Title = "Last delivery", Hint = "Walk to the edge of the launch deck", Event = "edge", Anchor = "start_roof" },
             new Step { Id = "suit", Title = "Suit up", Hint = "Activate HALCYON", Event = "suit", Xp = 40 },
             new Step { Id = "jump", Title = "Leave the deck", Hint = "Jump off the Spindle", Event = "airborne" },
             new Step { Id = "fly", Title = "Kitesail", Hint = "Hold flight and boost through the city", Event = "boosted", Xp = 60 },
