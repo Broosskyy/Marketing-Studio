@@ -1,0 +1,72 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+
+namespace Nexus.Tests
+{
+    /// <summary>Automatic quality: reaches the target, does not swing, ignores hitches.</summary>
+    public class FrameGovernorTests
+    {
+        /// <summary>A made-up machine: cost falls with the picture area and with the level.</summary>
+        static List<int> Run(FrameGovernor g, Func<int, float> levelMs, float seconds, Func<float, float> extra = null)
+        {
+            var levels = new List<int> { g.Level };
+            var rng = new Random(3);
+            for (float t = 0; t < seconds;)
+            {
+                float ms = levelMs(g.Level)*(.35f+.65f*g.Scale*g.Scale)*(1+(float)rng.NextDouble()*.06f)+(extra == null ? 0 : extra(t));
+                g.Feed(ms, ms/1000);
+                t += ms/1000;
+                if (g.Level != levels[levels.Count-1]) levels.Add(g.Level);
+            }
+            return levels;
+        }
+
+        [Test] public void ASlowMachineEndsNearTheTarget()
+        {
+            var g = new FrameGovernor(5, 0, 6);
+            Run(g, l => 6+l*9f, 120);
+            Assert.LessOrEqual(g.Typical, g.TargetMs*1.12f);
+            Assert.Less(g.Level, 5);
+        }
+
+        [Test] public void ItDoesNotSwingBetweenLevels()
+        {
+            var g = new FrameGovernor(3, 0, 6);
+            var seen = Run(g, l => l <= 2 ? 8 : 34, 170);
+            Assert.LessOrEqual(seen.Count, 2, string.Join(" ", seen));
+        }
+
+        [Test] public void AFastMachineClimbsToItsLimit()
+        {
+            var g = new FrameGovernor(2, 0, 4);
+            Run(g, l => 3+l, 160);
+            Assert.AreEqual(4, g.Level);
+            Assert.AreEqual(1, g.Scale, .001f);
+        }
+
+        [Test] public void AComfortableLevelIsLeftAlone()
+        {
+            var g = new FrameGovernor(3, 0, 6);
+            var seen = Run(g, l => 14.5f, 120);
+            Assert.AreEqual(1, seen.Count);
+            Assert.AreEqual(1, g.Scale, .001f);
+        }
+
+        [Test] public void HitchesAreIgnored()
+        {
+            var g = new FrameGovernor(3, 0, 6);
+            for (int i = 0; i < 6000; i++) g.Feed(i%200 == 0 ? 900 : 14, .016f);
+            Assert.AreEqual(3, g.Level);
+            Assert.AreEqual(1, g.Scale, .001f);
+        }
+
+        [Test] public void TheLowestLevelIsNeverLeftDownward()
+        {
+            var g = new FrameGovernor(1, 1, 6);
+            Run(g, l => 90, 60);
+            Assert.AreEqual(1, g.Level);
+            Assert.AreEqual(g.MinScale, g.Scale, .001f);
+        }
+    }
+}
