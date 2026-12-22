@@ -190,7 +190,7 @@ namespace Nexus
         void None()
         {
             Title(Loc.T("Online"));
-            T(Loc.T("The browser version cannot connect. Browsers do not let games open the network connections this mode needs. Please use the version for Windows, Linux or Android."), 32, Ui.Cream, 0, 150, 1100, 160).Wrap();
+            T(Loc.T("The browser version cannot connect. Browsers do not let games open the network connections this mode needs. Please use the version for Windows or Linux."), 32, Ui.Cream, 0, 150, 1100, 160).Wrap();
             B(Loc.T("Back"), "arrow", 0, 340, 420, NetPlay.Close);
         }
 
@@ -205,6 +205,7 @@ namespace Nexus
             B(Loc.T("Host on this PC"), "rift", 0, 492, 520, () => Start_(play.HostHere));
             B(Loc.T("Practice with bots"), "gun", 0, 566, 520, () => Start_(play.Practice));
             B(Loc.T("Back"), "dash", 0, 670, 520, NetPlay.Close);
+            if (Application.isMobilePlatform) T(Loc.T("On phones this mode needs a controller for now"), 28, Ui.Amber, 4, 750, 900, 36);
             float x = 700;
             Info(x, 194, "Connect", "Join a server of a friend or a community. There is no official server yet.");
             Info(x, 392, "Host on this PC", "Starts a server in the background. Others in the same network join with your address, you play along.");
