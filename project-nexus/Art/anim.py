@@ -176,6 +176,7 @@ def sheet(names, path, model='halcyon', n=5, yaw=40, hide=()):
     for ob, _, _ in src: bpy.data.objects.remove(ob)
     W_, H_ = n*1.15, len(names)*2.15; cx, cz = (n-1)*1.15/2, 1.0-(len(names)-1)*2.15/2; f = 5
     nx.preview('', target=(cx, 0, cz), dist=max(W_, H_)*3, yaw=0, pitch=0, size=(int(130*W_), int(130*H_)), lens=36*2.95, samples=6, ground=False, path=path)
+import anim_combat; anim_combat.add(sys.modules[__name__])
 if __name__ == '__main__':
     bake()
     if len(sys.argv) > 1: sheet(sys.argv[2].split(','), sys.argv[1], n=int(sys.argv[3]) if len(sys.argv) > 3 else 5)
