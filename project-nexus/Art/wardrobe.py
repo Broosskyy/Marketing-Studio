@@ -1232,21 +1232,9 @@ def trooper(o, kind='a'):
     """Syndicate troops. a: rifle line, b: breacher with heavy plates, c: marksman with sensor mask and shoulder cloth."""
     hd = o.fit.head
     undersuit(o, SYND)
-    on = ('top', 'trousers', 'boots')
-    red = ('synd_trim', .12, .0016)
-    if kind == 'a':
-        pads(o, on, 'synd_plate', red, k=1.10, thick=.011, second='synd_dark')
-        helmet(o, 'helmet', 'synd_plate', style='grunt', glow='synd_glow')
-    elif kind == 'b':
-        pads(o, on, 'synd_plate', ('synd_trim', .12, .0024), k=1.24, thick=.020, second='synd_dark')
-        helmet(o, 'helmet', 'synd_plate', style='heavy', glow='synd_glow')
-        sf = o.surface(*on)
-        ch = hd['chest'][2]
-        ring = [(.105*np.sin(a), hd['neck'][1]+.012+.110*np.cos(a), hd['neck'][2]+.018-.030*np.cos(a)) for a in np.linspace(0, 2*np.pi, 29)]
-        o.gear('gorget', nx.pipe(ring, .017, 'synd_plate', 10), 'chest')
-    else:
-        pads(o, on, 'synd_plate', red, parts=('chest', 'back', 'fore', 'knee', 'shin'), second='synd_dark', k=.94)
-        helmet(o, 'helmet', 'synd_plate', style='scout', glow='synd_glow')
+    import plates
+    plates.trooper(o, kind)
+    if kind == 'c':
         skirt(o, SYND[::-1], 'cape', top_z=hd['spine'][2]+.02, hem_z=.62, flare=.05, gap=.0001, span=2.5, centre=np.pi, folds=.010, waves=8, on=('trousers',), ease=.02)
     sf = belt(o, ('top', 'trousers'), 'leather_dark', .046, 'gun_metal')
     for i, (x, y) in enumerate(((.15, .06), (-.15, .06), (.16, -.05), (-.16, -.05))):
@@ -1266,8 +1254,8 @@ def postmaster(o):
     c = ((.13, .12, .125), (.40, .085, .06), (.075, .07, .075))
     undersuit(o, c, .33)
     on = ('top', 'trousers', 'boots')
-    pads(o, on, 'mail_plate', ('brass', .12, .0026), k=1.26, thick=.022, second='mail_dark')
-    helmet(o, 'helmet', 'mail_plate', style='post', glow='mail_glow')
+    import plates
+    plates.cindermail(o)
     ch = hd['chest'][2]
     sf = o.surface(*on)
     # collar like an opened envelope

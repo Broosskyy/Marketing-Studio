@@ -9,5 +9,5 @@ PlayerSettings:
   defaultScreenOrientation: 3
   m_ActiveColorSpace: 1
   runInBackground: 1
-  bundleVersion: 0.1.0
+  bundleVersion: 0.2.0
   activeInputHandler: 1

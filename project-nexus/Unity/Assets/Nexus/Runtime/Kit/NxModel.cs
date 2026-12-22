@@ -24,6 +24,7 @@ namespace Nexus
         /// <summary>Assign materials. Resolve returns the material for a slot name, or null for the default.</summary>
         public NxModel Paint(Func<string, Material> resolve = null)
         {
+            resolve = Makers.Under(name, resolve);
             foreach (var p in parts) { if (!p.renderer) continue; var m = new Material[p.slots.Length]; for (int i = 0; i < m.Length; i++) m[i] = resolve?.Invoke(p.slots[i]) ?? Kit.Mat(p.slots[i]); p.renderer.sharedMaterials = m; }
             return this;
         }

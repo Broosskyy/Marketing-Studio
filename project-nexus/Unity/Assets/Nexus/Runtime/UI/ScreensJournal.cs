@@ -14,7 +14,7 @@ namespace Nexus
             var body = Head("Journal");
             var all = Director.Chapters().Concat(Director.SideQuests()).ToList();
             var current = Director.Run?.Mission.Id;
-            if (story == null || all.All(e => e.Mission.Id != story)) story = current ?? all.LastOrDefault(e => e.State != MissionState.Locked).Mission?.Id ?? all[0].Mission.Id;
+            if (story == null || all.All(e => e.Mission.Id != story)) story = current ?? all.FirstOrDefault(e => e.State == MissionState.Open).Mission?.Id ?? all[0].Mission.Id;
             float y = 0;
             void Row(Director.Entry e)
             {

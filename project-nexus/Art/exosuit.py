@@ -223,9 +223,11 @@ def around(p):
 
 
 class Suit:
-    def __init__(self, name, wearer='juno'):
+    glow, metal, dark = GLOW, METAL, DARK
+
+    def __init__(self, name, wearer='juno', fit=None):
         self.name = name
-        self.fit = fit = H.Fit(H.shape(**CAST[wearer]['traits']))
+        self.fit = fit = fit or H.Fit(H.shape(**CAST[wearer]['traits']))
         self.hd = {k: np.array(v, float) for k, v in fit.head.items()}
         self.m = nx.Model(name)
         self.m.bones = [tuple(b) for b in fit.bones]
@@ -330,7 +332,7 @@ class Suit:
                     for _ in range(6):
                         n = grad(base, at)
                         at = at-n*body(at)[:, None]*.9
-                    parts.append(bolt(at[0].astype(float), n[0].astype(float), br, METAL if mat != METAL else DARK))
+                    parts.append(bolt(at[0].astype(float), n[0].astype(float), br, self.metal if mat != self.metal else self.dark))
         if rim and Q > .5:
             def frame_(p):
                 d = base(p)
@@ -344,7 +346,7 @@ class Suit:
                 t = top(a, b)
                 g = np.min([line(a, b, path)-w/2 for path, w in glows], 0)
                 return np.maximum(np.maximum(np.maximum(d-t+.0016, t-.006-d), g), r+.002)
-            x = self._mesh(light, lo, hi, .0018, 260*len(glows), GLOW)
+            x = self._mesh(light, lo, hi, .0018, 260*len(glows), self.glow)
             if x:
                 nx.mask(x, 1)
             parts.append(x)
@@ -358,7 +360,7 @@ class Suit:
         out = []
         for f, lo, hi, mt, tr, h in items:
             x = self._mesh(f, lo, hi, h, tr, mt)
-            if x and mt in (GLOW, CORE):
+            if x and mt in (GLOW, CORE, self.glow):
                 nx.mask(x, 1)
             out.append(x)
         if keep:
