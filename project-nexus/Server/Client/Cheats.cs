@@ -151,7 +151,7 @@ namespace Nexus.Net
                 }
             }
             Wait(1);
-            Check(honest.Net.Line == Line.Online && honest.Net.Playing, "20000 random packets: server and match go on");
+            Check(honest.Net.Line == LineState.Online && honest.Net.Playing, "20000 random packets: server and match go on");
             var d = new Dialer("127.0.0.1", (int)Get("port", 27960), Tables.Version+1, Tables.Content, null, q => { }, q => { });
             Pump(3, () =>
             {
@@ -178,7 +178,7 @@ namespace Nexus.Net
             // Genuine connection, senseless contents.
             var z = Enter("Fuzz", 9);
             crowd = new[] { honest, cheater, z };
-            for (int i = 0; i < 400 && z.Net.Line == Line.Online; i++)
+            for (int i = 0; i < 400 && z.Net.Line == LineState.Online; i++)
             {
                 var b = new byte[r.Next(1, 200)];
                 r.NextBytes(b);
@@ -187,9 +187,9 @@ namespace Nexus.Net
                 z.Net.Raw(b);
                 if (i%10 == 0) Wait(.02);
             }
-            Until(() => z.Net.Line != Line.Online, 3);
-            Check(z.Net.Line != Line.Online, "senseless messages end the connection: "+z.Net.Error);
-            Check(honest.Net.Line == Line.Online && honest.Net.Playing, "the others keep playing");
+            Until(() => z.Net.Line != LineState.Online, 3);
+            Check(z.Net.Line != LineState.Online, "senseless messages end the connection: "+z.Net.Error);
+            Check(honest.Net.Line == LineState.Online && honest.Net.Playing, "the others keep playing");
             z.Net.Dispose();
             crowd = new[] { honest, cheater };
         }

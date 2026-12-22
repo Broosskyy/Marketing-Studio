@@ -252,7 +252,7 @@ namespace Nexus
 
         void Connection(Client n)
         {
-            string s = n.Line == Line.Reconnecting ? "Connection lost. Trying to return" : play.Mode == NetPlay.Kind_.Practice && play.Screens.Page == "" ? "Offline practice" : "";
+            string s = n.Line == LineState.Reconnecting ? "Connection lost. Trying to return" : play.Mode == NetPlay.Kind_.Practice && play.Screens.Page == "" ? "Offline practice" : "";
             if (line.text != Loc.T(s)) line.text = Loc.T(s);
             ping.Set(Mathf.RoundToInt((float)n.Ping*1000), "", " ms");
         }

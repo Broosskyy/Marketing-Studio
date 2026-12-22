@@ -54,7 +54,7 @@ namespace Nexus
         bool background;
 
         public double Now => clock.Elapsed.TotalSeconds;
-        public bool InMatch => Net != null && Net.Line == Line.Online && Net.Room != null && Net.Room.Playing && Set;
+        public bool InMatch => Net != null && Net.Line == LineState.Online && Net.Room != null && Net.Room.Playing && Set;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
@@ -207,7 +207,7 @@ namespace Nexus
             foreach (var e in Net.Events) On(e);
             Net.Events.Clear();
             if (Net == null) return;
-            if (Net.Line == Line.Failed && Problem == null) Problem = Net.Error;
+            if (Net.Line == LineState.Failed && Problem == null) Problem = Net.Error;
             Stage();
             Actors(dt);
             Hud_.Tick(dt);

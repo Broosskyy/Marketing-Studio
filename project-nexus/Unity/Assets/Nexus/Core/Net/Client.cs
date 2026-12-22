@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Nexus.Net
 {
-    public enum Line { Offline, Connecting, Online, Reconnecting, Failed }
+    public enum LineState { Offline, Connecting, Online, Reconnecting, Failed }
 
     public sealed class ClientConfig
     {
@@ -71,7 +71,7 @@ namespace Nexus.Net
     {
         const int Kept = 64, Memory = 256;
         public readonly ClientConfig Config;
-        public Line Line { get; private set; } = Line.Offline;
+        public LineState Line { get; private set; } = LineState.Offline;
         public string Error { get; private set; }
         public Link Link => dialer?.Link;
         public string Fingerprint { get; private set; }
@@ -155,7 +155,7 @@ namespace Nexus.Net
         // ---- connection
         public void Connect(double now)
         {
-            Line = Line.Connecting;
+            Line = LineState.Connecting;
             Error = null;
             Dial(now);
         }
@@ -176,20 +176,20 @@ namespace Nexus.Net
 
         void Fail(string why, double now)
         {
-            if (Line == Line.Online || Line == Line.Reconnecting)
+            if (Line == LineState.Online || Line == LineState.Reconnecting)
             {
                 bool final = why == "left" || why == "logged in somewhere else" || why == "account deleted" || why.StartsWith("removed") || why == "account is blocked" || why == "malformed data" || why == "session is over" || why == "server is closing";
-                if (Line == Line.Online) lostAt = now;
+                if (Line == LineState.Online) lostAt = now;
                 if (!final && (session != "" || Config.Secret != null) && now-lostAt < 40)
                 {
-                    Line = Line.Reconnecting;
+                    Line = LineState.Reconnecting;
                     retryAt = now+.5;
                     HasBody = false;
                     return;
                 }
             }
             Error = why;
-            Line = Line.Failed;
+            Line = LineState.Failed;
             HasBody = false;
         }
 
@@ -204,7 +204,7 @@ namespace Nexus.Net
         public void Quit(double now)
         {
             dialer?.Quit(now);
-            Line = Line.Offline;
+            Line = LineState.Offline;
             HasBody = false;
         }
 
@@ -221,8 +221,8 @@ namespace Nexus.Net
 
         public void Update(double now)
         {
-            if (Line == Line.Offline || Line == Line.Failed) return;
-            if (Line == Line.Reconnecting && dialer == null)
+            if (Line == LineState.Offline || Line == LineState.Failed) return;
+            if (Line == LineState.Reconnecting && dialer == null)
             {
                 if (now < retryAt) return;
                 Dial(now);

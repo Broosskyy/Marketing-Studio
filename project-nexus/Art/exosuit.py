@@ -240,7 +240,7 @@ class Suit:
         fingers = [n for n in fit.names if n[:2] in ('f1', 'f2', 'f3', 'f4', 'th') and n.endswith('_r') and n not in ('thigh_r',)]
         self.torso = part(['chest', 'spine', 'hips', 'neck', 'clav_r', 'clav_l'], 60)
         t = self.torso
-        fill = lambda p: smin(t(p), ellipsoid(sym(p), (0, .022, 1.372), (.128, .092, .100)), .045)      # one calm chest shape instead of two
+        fill = lambda p: smin(t(p), ellipsoid(sym(p), (0, .020, 1.364), (.132, .100, .108)), .05)      # one calm chest shape instead of two
         self.chest = type('Chest', (), dict(v=t.v, __call__=lambda _, p: fill(p)))()
         self.trunk = part(['chest', 'spine', 'hips', 'thigh_r', 'thigh_l'], 30)
         self.neck = part(['neck', 'chest', 'head'], 10)
@@ -257,7 +257,7 @@ class Suit:
         if Q < .5:
             h *= 1.35
         try:
-            return mesh('part', f, lo, hi, h, max(int(tris*(1. if Q > .5 else .22)), 60), mt)
+            return mesh('part', f, lo, hi, h, max(int(tris*(.80 if Q > .5 else .20)), 60), mt)
         except AssertionError:
             print('EMPTY', self.now, mt)
 
@@ -389,6 +389,15 @@ class Suit:
             v, F, w = refine(v, F, w)
             n = H.normals(v, F)
             v = v-n*self.quilt(v)[:, None]
+        if len(F)*2 > (30000 if Q > .5 else 9000):                     # hands of the source mesh are very fine
+            T = np.concatenate([F[:, [0, 1, 2]], F[:, [0, 2, 3]]])
+            tree = cKDTree(v)
+            goal = 30000 if Q > .5 else 9000
+            nv, F = fast_simplification.simplify(v.astype(np.float32), T.astype(np.int32), target_reduction=1-goal/len(T), agg=2.5)
+            d, i = tree.query(nv, k=3)
+            k = 1/np.maximum(d, 1e-5)
+            w = (w[i]*(k/k.sum(1, keepdims=True))[..., None]).sum(1)
+            v = nv
         ob = nx.from_arrays('undersuit', v, F, 'undersuit')
         self.m.add(ob, 'undersuit')
         from people import top4
@@ -464,9 +473,9 @@ def halcyon():
     core = V(0, .0, 1.352)
     # ---- chest
     C = s.chest
-    s.plate('chest_breast', 'chest', C, front, [(.026, 1.452), (.066, 1.474), (.122, 1.456), (.152, 1.410), (.150, 1.352), (.128, 1.300), (.090, 1.268), (.030, 1.280), (.046, 1.33), (.052, 1.36), (.040, 1.41)], PRI, .008, .021, both=True, rim=DARK,
+    s.plate('chest_breast', 'chest', C, front, [(.022, 1.452), (.066, 1.476), (.126, 1.460), (.158, 1.412), (.156, 1.350), (.138, 1.292), (.098, 1.258), (.030, 1.266), (.036, 1.30), (.046, 1.345), (.045, 1.37), (.034, 1.41)], PRI, .008, .021, both=True, rim=DARK,
             steps=[([(.056, 1.446), (.112, 1.440), (.136, 1.402), (.137, 1.376), (.100, 1.386), (.060, 1.402)], .0034)], cuts=[([(.054, 1.345), (.098, 1.326), (.146, 1.346)], .0028)], glows=[([(.070, 1.374), (.100, 1.364), (.130, 1.352)], .0030)], bolts=[(.066, 1.300, .0045), (.120, 1.312, .0045)], tris=3000)
-    s.plate('chest_sternum', 'chest', C, fronts, [(-.05, 1.444), (.012, 1.444), (.026, 1.410), (.040, 1.366), (.038, 1.330), (.022, 1.284), (.008, 1.262), (-.05, 1.262)], DARK, .008, .0265, rim=DARK,
+    s.plate('chest_sternum', 'chest', C, fronts, [(-.05, 1.444), (.012, 1.444), (.024, 1.410), (.036, 1.366), (.035, 1.335), (.022, 1.284), (.012, 1.254), (-.05, 1.254)], DARK, .008, .0265, rim=DARK,
             cuts=[([(.0, 1.306), (.0, 1.27)], .0028)], steps=[([(-.05, 1.430), (.007, 1.430), (.016, 1.402), (-.05, 1.394)], .0025)], tris=2400,
             extra=lambda p, f: smax(f, -(length((p-core)[..., [0, 2]])-.0245), .003))
     q = np.array([[0, .02, 1.352]])
@@ -479,13 +488,14 @@ def halcyon():
         (lambda p: np.maximum(cylinder(p, c(.010), c(.021), .0168, .002), -np.min([box(p, c(.0215), (.03, .0035, .0013), 0, (0, r, 0)) for r in (0, 60, 120)], 0)), (-.04, y0-.01, 1.31), (.04, y0+.05, 1.40), CORE, 900, .0016),
         (lambda p: np.min([box(p-V(np.cos(np.radians(r))*.0205, 0, np.sin(np.radians(r))*.0205), c(.024), (.0035, .0022, .0022), .0008, (0, -r, 0)) for r in range(0, 360, 60)], 0), (-.04, y0-.01, 1.31), (.04, y0+.05, 1.40), DARK, 500, .0016)])
     s.plate('chest_collarbone', 'chest', T, lambda p: (p[..., 0], p[..., 1], 1.40-p[..., 2]), [(.062, .036), (.118, .030), (.136, -.004), (.128, -.050), (.074, -.062), (.060, -.02)], DARK, .005, .017, both=True, tris=700)
-    s.plate('chest_rib', 'chest', T, front, [(.030, 1.268), (.044, 1.280), (.074, 1.266), (.112, 1.284), (.114, 1.246), (.100, 1.206), (.058, 1.200), (.036, 1.232)], SEC, .006, .016, both=True, rim=DARK, cuts=[([(.034, 1.246), (.070, 1.234), (.112, 1.250)], .0016), ([(.046, 1.220), (.070, 1.214), (.106, 1.224)], .0016)], tris=1500)
+
+    s.plate('chest_rib', 'chest', T, front, [(.026, 1.256), (.072, 1.252), (.104, 1.246), (.126, 1.270), (.122, 1.232), (.104, 1.198), (.060, 1.196), (.034, 1.226)], SEC, .006, .016, both=True, rim=DARK, cuts=[([(.034, 1.246), (.070, 1.234), (.112, 1.250)], .0016), ([(.046, 1.220), (.070, 1.214), (.106, 1.224)], .0016)], tris=1500)
     s.plate('chest_flank', 'chest', T, side, [(-.062, 1.318), (.030, 1.322), (.046, 1.270), (.030, 1.205), (-.040, 1.205), (-.066, 1.260)], DARK, .005, .014, both=True, slots=[([(-.044, 1.292-.022*i), (.020, 1.300-.022*i)], .0055) for i in range(4)], tris=1500)
     for i, (z, w) in enumerate(((1.216, .036), (1.166, .044), (1.116, .046))):
         s.plate(f'belt_abs{i}', 'spine', tr, front, [(.003, z+.002), (w, z+.018), (w+.012, z+.004), (w+.006, z-.024), (.003, z-.036)], PRI if i != 1 else SEC, .006, .0165-.001*i, both=True, bevel=.006, cuts=[([(.010, z-.022), (w, z-.008)], .0014)] if i != 1 else (), tris=700)
-        s.plate(f'belt_oblique{i}', 'spine', tr, front, [(w+.014, z+.020), (w+.044, z+.034), (w+.054, z+.014), (w+.046, z-.012), (w+.014, z-.020)], DARK, .005, .0125, both=True, tris=600)
+        s.plate(f'belt_oblique{i}', 'spine', tr, front, [(w+.016, z+.022), (w+.070, z+.040), (w+.084, z+.016), (w+.072, z-.014), (w+.014, z-.022)], DARK, .005, .0135, both=True, tris=600)
     # ---- collar and helmet
-    neck = lambda p: s.neck(p)
+    neck = s.torso
     ring = lambda p: p[..., 2]-1.500+.42*(p[..., 1]-.02)-.10*np.abs(p[..., 0])
     s.solid('chest_gorget', 'chest', [(lambda p: smax(shell(neck(p), .006+.10*np.clip(ring(p)+.02, 0, .05), .017+.10*np.clip(ring(p)+.02, 0, .05), .003), np.abs(ring(p))-.021, .005), (-.13, -.12, 1.42), (.13, .15, 1.58), DARK, 2600, .0028),
                                       (lambda p: smax(shell(neck(p), .012+.10*np.clip(ring(p)+.02, 0, .05), .0205+.10*np.clip(ring(p)+.02, 0, .05), .002), np.abs(ring(p)-.012)-.0045, .002), (-.13, -.12, 1.42), (.13, .15, 1.58), PRI, 1400, .0022)])
@@ -589,9 +599,9 @@ def legs(s):
     s.plate('belt_rear', 'hips', tr, back, [(.012, 1.020), (.070, 1.026), (.092, .990), (.080, .945), (.040, .925), (.014, .950)], DARK, .006, .015, both=True, cuts=[([(.012, .985), (.050, .972), (.09, .985)], .0016)], tris=900)
     t = Limb(Hp, K, (.42, .90, 0), .072)
     L = float(np.linalg.norm(K-Hp))
-    s.plate('leg_cuisse', 'thigh', s.thigh, t, [(-.050, .110), (.010, .092), (.066, .110), (.078, .180), (.062, .300), (.034, .345), (-.028, .345), (-.056, .300), (-.066, .180)], PRI, .007, .0195, both=True, rim=DARK,
+    s.plate('leg_cuisse', 'thigh', s.thigh, t, [(-.060, .100), (.010, .080), (.078, .098), (.092, .175), (.076, .310), (.040, .360), (-.034, .360), (-.068, .310), (-.080, .175)], PRI, .007, .0195, both=True, rim=DARK,
             steps=[([(-.034, .128), (.008, .115), (.048, .128), (.056, .180), (.044, .280), (.022, .312), (-.018, .312), (-.040, .280), (-.048, .180)], .0035)], cuts=[([(-.064, .215), (.0, .240), (.074, .215)], .0016)], glows=[([(-.026, .286), (.0, .296), (.028, .286)], .0026)], bolts=[(-.034, .146, .0045), (.044, .146, .0045)], tris=3000)
-    s.plate('leg_outer', 'thigh', s.thigh, Limb(Hp, K, (1, -.35, 0), .072), [(-.036, .130), (.030, .130), (.040, .200), (.024, .300), (-.022, .300), (-.040, .200)], DARK, .006, .015, both=True, slots=[([(-.018, .160+.018*i), (.018, .160+.018*i)], .0058) for i in range(5)], tris=1300)
+    s.plate('leg_outer', 'thigh', s.thigh, Limb(Hp, K, (1, -.35, 0), .072), [(-.046, .120), (.030, .120), (.034, .200), (.022, .310), (-.030, .310), (-.050, .200)], DARK, .006, .015, both=True, slots=[([(-.018, .160+.018*i), (.018, .160+.018*i)], .0058) for i in range(5)], tris=1300)
     kn = Limb(K-H.unit(Fo-K)*.06, K+H.unit(Fo-K)*.06, (.05, 1, 0), .058)
     s.plate('leg_knee', 'shin', s.leg, kn, [(-.034, .010), (.0, -.004), (.034, .010), (.044, .050), (.030, .098), (.0, .116), (-.030, .098), (-.044, .050)], SEC, .010, .026, both=True, rim=DARK, steps=[([(-.018, .026), (.0, .016), (.018, .026), (.024, .050), (.016, .078), (.0, .090), (-.016, .078), (-.024, .050)], .004)], tris=1300)
     g = Limb(K, Fo, (.08, 1, 0), .050)
@@ -638,7 +648,7 @@ def wings(s, by):
         lo, hi = np.minimum(O, e)-.06, np.maximum(O, e)+.06
         parts = [s._mesh(lambda p: blade(p, t0=.10, lo=-.38), lo, hi, .0030, 1500, (PRI, SEC, PRI)[i]),
                  s._mesh(lambda p: blade(p, t0=.06, t1=.90, lo=-1., hi=-.46), lo, hi, .0030, 900, DARK),
-                 s._mesh(lambda p: np.maximum(blade(p, t0=.14, t1=.86, thick=.0062, lo=-.445, hi=-.395), -1), lo, hi, .0020, 500, GLOW),
+                 s._mesh(lambda p: np.maximum(blade(p, t0=.14, t1=.86, thick=.0074, lo=-.455, hi=-.375), -1), lo, hi, .0020, 500, GLOW),
                  s._mesh(lambda p, O=O: smin(cylinder(p, O-(n*.013), O+(n*.013), .0165, .003), cone(p, O, O+d*.075, .012, .007), .006), O-.05, O+.10, .0026, 700, DARK),
                  s._mesh(lambda p, O=O: cylinder(p, O-(n*.0155), O+(n*.0155), .0075, .001), O-.03, O+.03, .0020, 260, METAL)]
         if parts[2]:
@@ -717,8 +727,8 @@ def basalt():
     s.plate('chest_flank', 'chest', T, side, [(-.070, 1.310), (.030, 1.310), (.036, 1.205), (-.060, 1.200)], DARK, .004, .020, both=True, slots=[([(-.050, 1.290-.022*i), (.018, 1.290-.022*i)], .0065) for i in range(4)], tris=1300)
     ring = lambda p: p[..., 2]-1.512+.50*(p[..., 1]-.02)-.10*np.abs(p[..., 0])
     s.solid('chest_collar', 'chest', [
-        (lambda p: smax(shell(s.neck(p), .030, .056, .006), np.abs(ring(p))-.034, .008), (-.18, -.17, 1.38), (.18, .20, 1.62), PRI, 3600, .0036),
-        (lambda p: smax(shell(s.neck(p), .018, .050, .004), np.abs(ring(p)-.010)-.034, .005), (-.18, -.17, 1.38), (.18, .20, 1.62), DARK, 1800, .0036)])
+        (lambda p: smax(shell(s.torso(p), .030, .056, .006), np.abs(ring(p))-.034, .008), (-.18, -.17, 1.38), (.18, .20, 1.62), PRI, 3600, .0036),
+        (lambda p: smax(shell(s.torso(p), .018, .050, .004), np.abs(ring(p)-.010)-.034, .005), (-.18, -.17, 1.38), (.18, .20, 1.62), DARK, 1800, .0036)])
     heavy_helmet(s)
     # ---- back: reactor hump with stacks
     by = -.135
@@ -749,7 +759,7 @@ def basalt():
     s.plate('arm_inner', 'arm', U, Limb(A, E, (-.2, 1, 0), .052), [(-.030, .120), (.030, .120), (.034, .215), (-.034, .215)], DARK, .002, .017, both=True, slots=[([(-.018, .140+.018*i), (.018, .140+.018*i)], .0062) for i in range(4)], tris=800)
     d = H.unit(W-E)
     L = float(np.linalg.norm(W-E))
-    G = Grown(s.fore, .012, (lambda p: cone(p, E+d*.075, E+d*(L-.045), .047, .054), .02))
+    G = Grown(s.elbow, .012, (lambda p: cone(p, E+d*.075, E+d*(L-.045), .047, .054), .02))
     f = Limb(E, W, (.72, -.45, .53), .064)
     s.plate('arm_gauntlet', 'fore', G, f, [(-.110, .046), (.0, .026), (.110, .046), (.118, .090), (.112, L-.022), (.0, L-.004), (-.112, L-.022), (-.118, .090)], PRI, .002, .024, bevel=.010, both=True, rim=DARK,
             steps=[([(-.044, .062), (.044, .062), (.050, .110), (.040, L-.046), (-.040, L-.046), (-.050, .110)], .0085)], cuts=[([(-.12, .120), (-.050, .120)], .0032), ([(.12, .120), (.050, .120)], .0032)], slots=[([(-.024, .098+.017*i), (.024, .098+.017*i)], .0068) for i in range(5)], bolts=[(-.082, .072, .006), (.082, .072, .006), (-.080, L-.044, .006), (.080, L-.044, .006)], h=.0027, tris=4600)

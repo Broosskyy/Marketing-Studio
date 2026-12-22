@@ -55,6 +55,8 @@ for k in ('trooper_a', 'trooper_b', 'trooper_c', 'cindermail'):                #
     CAST[k]['look'] = dict(CAST[k]['look'], skin=(.075, .072, .078), lips=(.075, .072, .078), blush=0, beard=0)
 for k in ('citizen_b', 'citizen_c', 'citizen_h', 'citizen_d'):
     CAST[k]['look']['neckline'] = .10
+for k, x in dict(teo=.36, ondra=.385, citizen_c=.215, citizen_d=.33, citizen_h=.24).items():     # skin of the arm starts inside the sleeve
+    CAST[k]['look']['arms'] = x
 
 # Bodies of the character editor. Painted in a light tone; the game tints skin, hair, eyes and cloth.
 EDIT = dict(skin=(.84, .665, .565), hair=(.86, .84, .82), hair_root=(.20, .17, .15), iris=(.62, .60, .56), brow=(.26, .20, .165), lips=(.74, .47, .44), blush=.35, seed=3, scalp=.42)
@@ -62,8 +64,8 @@ BASES = dict(
     base_f1=dict(traits=dict(gender=0, age=.48, muscle=.55, weight=.42, race=(1, 1, 1), proportions=.8, breast=.35, details={'eyes/eye-scale-incr': .6, 'head/head-oval': .3, 'head/head-fat-decr': .3}),
                  look=dict(EDIT, brow_thick=.7, liner=.35), hair=('bob', 'long', 'pony', 'afro', 'undercut'), wear=('c_jogger', 'c_punk', 'officer')),
     base_f2=dict(traits=dict(gender=0, age=.66, muscle=.85, weight=.58, race=(1, 1, .6), proportions=.65, breast=.4, details={'eyes/eye-scale-incr': .4, 'head/head-square': .3, 'cheek/cheek-bones-incr': .3}),
-                 look=dict(EDIT, brow_thick=.85, liner=.2, old=.3), hair=('bun', 'curls', 'crop', 'bob'), wear=('c_worker', 'c_coat', 'c_dress')),
+                 look=dict(EDIT, brow_thick=.85, liner=.2, old=.3, arms=.215, neckline=.10), hair=('bun', 'curls', 'crop', 'bob'), wear=('c_worker', 'c_coat', 'c_dress')),
     base_m1=dict(traits=dict(gender=1, age=.48, muscle=.6, weight=.42, race=(1, 1, 1), proportions=.8, details={'eyes/eye-scale-incr': .45, 'head/head-fat-decr': .35}),
-                 look=dict(EDIT, brow_thick=.95, liner=.05, lash=.6), hair=('quiff', 'crop', 'swept', 'afro', 'undercut'), wear=('mechanic', 'c_street', 'c_punk')),
+                 look=dict(EDIT, brow_thick=.95, liner=.05, lash=.6, arms=.24, neckline=.06), hair=('quiff', 'crop', 'swept', 'afro', 'undercut'), wear=('mechanic', 'c_street', 'c_punk')),
     base_m2=dict(traits=dict(gender=1, age=.70, muscle=.88, weight=.62, race=(1, 1, .7), proportions=.6, details={'eyes/eye-scale-incr': .3, 'head/head-square': .35, 'chin/chin-width-incr': .3}),
-                 look=dict(EDIT, brow_thick=1.05, liner=.05, lash=.6, old=.35, beard=.55), hair=('crop', 'swept', 'curls', 'long'), wear=('c_worker', 'c_suit', 'tycoon')))
+                 look=dict(EDIT, brow_thick=1.05, liner=.05, lash=.6, old=.35, beard=.55, arms=.33, neckline=.10), hair=('crop', 'swept', 'curls', 'long'), wear=('c_worker', 'c_suit', 'tycoon')))

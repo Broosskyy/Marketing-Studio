@@ -77,9 +77,8 @@ class Outfit:
                 raise RuntimeError(f'cloth solver failed for {name}')
             a = relax(a, f, 1)
             for q in self.poles:
-                k = S.smooth(.055, .025, np.linalg.norm(v-q, axis=1))
-                if k.max() > .5:
-                    a = relax(a, f, 220, 1-k)
+                if np.linalg.norm(v-q, axis=1).min() < .03:
+                    a = C.level(a, a[np.argmin(np.linalg.norm(v-q, axis=1))])
         a = outside(a, self.calm_fit, least)
         uv = fit_uv(uv)
         p = Paint(v, f, uv, size)          # painted in the bind shape, so that panels stay straight

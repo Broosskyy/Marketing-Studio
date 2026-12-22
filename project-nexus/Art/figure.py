@@ -189,9 +189,9 @@ class Person:
         fit = self.fit
         f = self.skin_faces
         c = fit.v[H.F[f]].mean(1)
-        hands = (np.abs(c[:, 0]) > .40)
+        hands = (np.abs(c[:, 0]) > self.look.get('arms', .40))
         low = self.look.get('neckline', .02)
-        neck = (c[:, 2] > fit.head['neck'][2]-low) & (np.abs(c[:, 0]) < .075+low*.6)
+        neck = (c[:, 2] > fit.head['neck'][2]-low) & (np.abs(c[:, 0]) < .075+low*1.0)
         k = f[hands | neck]
         uv = H.UV[H.FT[k]]
         can = S.Canvas(fit.v, k, uv, 1024)
@@ -202,7 +202,7 @@ class Person:
         used, inv = np.unique(H.F[k], return_inverse=True)
         pos = fit.v[used].copy()                                       # skin under the collar steps back behind the cloth
         nrm = H.normals(fit.v, H.F[H.faces('body')])[used]
-        pos -= nrm*(.030*S.smooth(fit.head['neck'][2]-max(.035, low-.05), fit.head['neck'][2]-max(.035, low-.05)-.045, pos[:, 2])*(np.abs(pos[:, 0]) < .2))[:, None]
+        pos -= nrm*(.030*S.smooth(fit.head['neck'][2]-max(.035, low-.05), fit.head['neck'][2]-max(.035, low-.05)-.026, pos[:, 2])*(np.abs(pos[:, 0]) < .2))[:, None]
         self.add('body', pos, inv.reshape(-1, 4), uv, fit.w[used], 'body')
 
     def eyes(self):

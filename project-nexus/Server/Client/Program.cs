@@ -60,7 +60,7 @@ namespace Nexus.Net
         {
             var p = new Player(Config(name, seed), seed);
             p.Net.Connect(Now);
-            Pump(10, () => p.Net.Line == Line.Online && p.Net.Name != null || p.Net.Line == Line.Failed, p);
+            Pump(10, () => p.Net.Line == LineState.Online && p.Net.Name != null || p.Net.Line == LineState.Failed, p);
             return p;
         }
 
@@ -74,7 +74,7 @@ namespace Nexus.Net
             double cut = Get("cut", 0.0), limit = Get("limit", 90.0);
             var p = Enter(Get("name", "Tester"), (int)Get("seed", 1));
             var c = p.Net;
-            if (c.Line != Line.Online)
+            if (c.Line != LineState.Online)
             {
                 Say(p.Report(1).ToString());
                 return 1;
@@ -108,10 +108,10 @@ namespace Nexus.Net
                     lost = true;
                     c.Cut(Now);
                 }
-                return p.Results.Count >= matches || c.Line == Line.Failed;
+                return p.Results.Count >= matches || c.Line == LineState.Failed;
             }, p);
             // Stay until the lobby is back, which is the last step of the flow.
-            Pump(12, () => c.Room != null && !c.Room.Playing || c.Line != Line.Online, p);
+            Pump(12, () => c.Room != null && !c.Room.Playing || c.Line != LineState.Online, p);
             bool back = c.Room != null && !c.Room.Playing;
             double seconds = Now-start;
             Say(p.Report(seconds).Add("back_in_lobby", back).Add("arena", c.Arena?.Id ?? "").Add("mode", c.Mode?.Id ?? "").Add("seconds", seconds).ToString());
@@ -132,8 +132,8 @@ namespace Nexus.Net
                 all[i].Net.Connect(Now);
                 Pump(.02, () => false, all.Take(i+1).ToArray());
             }
-            Pump(10, () => all.All(p => p.Net.Line == Line.Online), all);
-            int online = all.Count(p => p.Net.Line == Line.Online);
+            Pump(10, () => all.All(p => p.Net.Line == LineState.Online), all);
+            int online = all.Count(p => p.Net.Line == LineState.Online);
             for (int i = 0; i < count; i++) all[i].Net.Quick(ModeDef.IndexOf(modes[i%modes.Length]), 0);
             Pump(20, () => all.All(p => p.Net.Playing && p.Net.Board.Phase == Phase.Live), all);
             Say("measuring");
@@ -142,7 +142,7 @@ namespace Nexus.Net
             double t = Now;
             Pump(seconds, () => false, all);
             double s = Now-t;
-            int still = all.Count(p => p.Net.Line == Line.Online && p.Net.Playing);
+            int still = all.Count(p => p.Net.Line == LineState.Online && p.Net.Playing);
             double each(long bytes) => bytes*8/1000.0/s/count;
             double max = all.Select((p, i) => ((p.Net.Link?.BytesIn ?? 0)-worst[i])*8/1000.0/s).Max();
             var errors = all.SelectMany(p => p.Net.Errors).ToList();

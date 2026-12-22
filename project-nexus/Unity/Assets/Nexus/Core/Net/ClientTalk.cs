@@ -20,7 +20,7 @@ namespace Nexus.Net
 
         void Go()
         {
-            if (Line == Line.Online && Link != null) Link.Reliable(w);
+            if (Line == LineState.Online && Link != null) Link.Reliable(w);
         }
 
         // ---- requests
@@ -238,8 +238,8 @@ namespace Nexus.Net
                 Config.Secret = secret;
                 Config.AccountId = AccountId;
             }
-            if (Line == Line.Reconnecting) Reconnects++;
-            Line = Line.Online;
+            if (Line == LineState.Reconnecting) Reconnects++;
+            Line = LineState.Online;
             request = Math.Max(request, last);
             Restart();
             Again();

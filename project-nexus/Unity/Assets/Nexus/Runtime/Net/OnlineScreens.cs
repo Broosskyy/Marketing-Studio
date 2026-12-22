@@ -83,7 +83,7 @@ namespace Nexus
             if (!NetPlay.Supported) return "none";
             if (play.Problem != null) return "problem";
             if (play.Mode == NetPlay.Kind_.None) return "home";
-            if (Net == null || Net.Line == Line.Connecting || Net.Line == Line.Offline) return "wait";
+            if (Net == null || Net.Line == LineState.Connecting || Net.Line == LineState.Offline) return "wait";
             if (play.Result != null && !seen && Net.Board.Phase != Phase.Countdown) return "result";
             if (play.InMatch) return overlay ? "pause" : "";
             if (Net.Room != null && page != "friends") return "room";

@@ -152,8 +152,8 @@ namespace Nexus
             };
             long credits = Game.Profile.Credits;
             yield return Press("Practice with bots");
-            yield return For(() => NetPlay.I.Net?.Line == Line.Online, 12);
-            Check("practice starts its own server", NetPlay.I.Net?.Line == Line.Online);
+            yield return For(() => NetPlay.I.Net?.Line == LineState.Online, 12);
+            Check("practice starts its own server", NetPlay.I.Net?.Line == LineState.Online);
             yield return Shot("online_practice_menu");
             var net = NetPlay.I.Net;
             foreach (string mode in new[] { "Domination", "Breakwater" })
@@ -244,14 +244,14 @@ namespace Nexus
                 c.Folder += "_auto_"+port;
             };
             yield return Press("Host on this PC");
-            yield return For(() => NetPlay.I.Net?.Line == Line.Online, 15);
+            yield return For(() => NetPlay.I.Net?.Line == LineState.Online, 15);
             var net = NetPlay.I.Net;
-            Check("this computer hosts a server", net?.Line == Line.Online && net.Counts);
+            Check("this computer hosts a server", net?.Line == LineState.Online && net.Counts);
             yield return Shot("online_menu");
             guest = new Guest(port, "Wren");
             yield return Press("Team Deathmatch");
             yield return Press("Private room");
-            yield return For(() => net.Room != null && guest.Net.Line == Line.Online, 6);
+            yield return For(() => net.Room != null && guest.Net.Line == LineState.Online, 6);
             Check("a private room has a code", net.Room != null && net.Room.Code.Length >= 4);
             guest.Net.Join(net.Room.Code);
             yield return For(() => net.Room.Members.Count == 2, 5);
@@ -312,10 +312,10 @@ namespace Nexus
             if (!field) yield break;
             field.text = address;
             yield return Press("Connect");
-            yield return For(() => NetPlay.I.Net?.Line == Line.Online, 10);
+            yield return For(() => NetPlay.I.Net?.Line == LineState.Online, 10);
             var net = NetPlay.I.Net;
-            Check("the separate server lets this client in", net?.Line == Line.Online);
-            if (net?.Line != Line.Online) yield break;
+            Check("the separate server lets this client in", net?.Line == LineState.Online);
+            if (net?.Line != LineState.Online) yield break;
             string mode = Argument("-nexus-mode") ?? "tdm";
             yield return Press(ModeDef.All[ModeDef.IndexOf(mode)].Name);
             yield return Press("Quick match");

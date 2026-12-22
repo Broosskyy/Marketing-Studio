@@ -75,8 +75,25 @@ def soft(fit, steps=160):
     size[(x < .03) | (x > .17) | (y < .05) | (np.abs(z-c) > .2)] = 1.
     poles = [int(np.argmin(np.where(fit.v[:, 0]*s > 0, size, 1.))) for s in (1, -1)]
     for i in poles:
-        v = relax(v, f, 140, 1-S.smooth(.050, .022, np.linalg.norm(fit.v-fit.v[i], axis=1)))
+        v = level(v, v[i])
     return v, v[poles]
+
+
+def level(v, at, r0=.040, r1=.075):
+    """Replace the surface around a point of the chest by a smooth sheet through its surroundings."""
+    from scipy.interpolate import RBFInterpolator
+    d = np.hypot(v[:, 0]-at[0], v[:, 2]-at[2])
+    front = (v[:, 1] > at[1]-.055) & (v[:, 1] < at[1]+.05)
+    ring = np.flatnonzero(front & (d > r0) & (d < r1))
+    inner = np.flatnonzero(front & (d <= r0+.012))
+    if len(ring) < 12 or not len(inner):
+        return v
+    ring = ring[::max(1, len(ring)//260)]
+    y = RBFInterpolator(v[ring][:, [0, 2]], v[ring, 1], kernel='thin_plate_spline', smoothing=1e-5)(v[inner][:, [0, 2]])
+    k = S.smooth(r0+.012, r0-.010, d[inner])
+    v = v.copy()
+    v[inner, 1] += (y-v[inner, 1])*k
+    return v
 
 
 def body_object(fit, name='_body', inflate=.0, v=None):

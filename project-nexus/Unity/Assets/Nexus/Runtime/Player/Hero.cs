@@ -32,7 +32,9 @@ namespace Nexus
         // ---- forms
         public bool Change(Form f, bool instant = false)
         {
-            if (f == Form || Dead || (Busy && !instant)) return false; if ((f == Form.Overdrive || f == Form.Ascended) && Form == Form.Civilian) return false; var old = Form; if (f == Form.Ascended && !instant && Ult < .35f && !Game.Dev) { Hud.Note("Ascended form needs 35% ultimate charge"); Sfx.Ui("ui_error"); return false; }
+            if (f == Form || Dead || (Busy && !instant)) return false; if ((f == Form.Overdrive || f == Form.Ascended) && Form == Form.Civilian) return false;
+            if (f == Form.Ascended && !Game.Allow("ascend")) { Hud.Note(Loc.T("Something is missing for this form")); Sfx.Ui("ui_error"); return false; }
+            var old = Form; if (f == Form.Ascended && !instant && Ult < .35f && !Game.Dev) { Hud.Note("Ascended form needs 35% ultimate charge"); Sfx.Ui("ui_error"); return false; }
             Form = f; Stats(); if (f == Form.Civilian) { Flying = false; Suit.Wear(false, instant); if (!instant) { Busy_(.9f); Sfx.Play("suit_off", Center); } Suit.Set(0, 0); }
             else if (old == Form.Civilian) { Suit.Wear(true, instant); Shield = MaxShield; Energy = MaxEnergy; if (!instant) { Busy_(2.5f); Rig.Do("suit_on"); Sfx.Play("suit_on", Center); Game.Report("suit"); Invulnerable = 2.6f; } }
             if (f == Form.Overdrive) { formTime = 22; Suit.Set(1, 0); if (!instant) { Busy_(1.5f); Rig.Do("overdrive"); Sfx.Play("overdrive_on", Center); Invulnerable = 1.6f; } } if (f == Form.Ascended) { formTime = Game.Profile.Has("ascendant") ? 29 : 18; Suit.Set(0, 1); if (!instant) { if (!Game.Dev) Ult -= .35f; Busy_(2.1f); Rig.Do("ascend"); Sfx.Play("ascend_on", Center); Invulnerable = 2.6f; } } if (f == Form.Suit && old != Form.Civilian) { Suit.Set(0, 0); if (!instant) Sfx.Play("suit_off", Center, .6f, 1.2f); }

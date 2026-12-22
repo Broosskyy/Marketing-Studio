@@ -204,7 +204,7 @@ namespace Nexus.Net
                 }
                 if (asked[i] == 0)
                 {
-                    if (!more || s.Net.Line != Line.Online || b.Net.Line != Line.Online || Now < since[i]) return;
+                    if (!more || s.Net.Line != LineState.Online || b.Net.Line != LineState.Online || Now < since[i]) return;
                     since[i] = Now+.3;
                     asked[i] = s.Net.Propose(b.Net.AccountId, Goods((good, 1)), Goods(("credits", 20)));
                     return;
@@ -233,7 +233,7 @@ namespace Nexus.Net
             Until(() =>
             {
                 for (int i = 0; i < pairs; i++) Turn(i, false);
-                return crowd.All(p => p.Net.Line == Line.Online && p.Net.OpenRequests == 0) && accepted.All(x => x == 0);
+                return crowd.All(p => p.Net.Line == LineState.Online && p.Net.OpenRequests == 0) && accepted.All(x => x == 0);
             }, 25);
             foreach (var p in crowd) p.Net.Ask(Want.Profile);
             Wait(1);
