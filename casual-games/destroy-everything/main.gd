@@ -2,7 +2,7 @@ extends "res://game/modes.gd"
 # Layer 6/6: scene entry, main menu, frame loop.
 const UpdateCheck = preload("res://core/update_check.gd")
 
-# Filled by core/update_check.gd; that check is switched off in this build (no network use).
+# Filled by core/update_check.gd (no network use in the offline edition).
 var update_info: Dictionary = UpdateCheck.none()
 var update_checker: Node
 
@@ -388,10 +388,17 @@ func _ready() -> void:
 	for view in [td_view, eater_view, online_view]:
 		view.visibility_changed.connect(_sync_backdrop)
 	_show_menu()
+	# Settings and other changes outside a run are saved after a moment: a browser tab can be closed
+	# without any warning.
+	var saver := Timer.new()
+	saver.wait_time = 1.0
+	saver.autostart = true
+	saver.timeout.connect(_save_quietly)
+	add_child(saver)
 	update_checker = UpdateCheck.new()
 	add_child(update_checker)
 	update_checker.checked.connect(_on_update_checked)
-	update_checker.start(BuildInfo.CODE)
+	update_checker.start(BuildInfo.CODE,BuildInfo.online_url())
 	# First launch: drop new players straight into the core mode instead of a menu wall.
 	if int(data.eater_wins)==0 and int(data.eater_best)==0 and DisplayServer.get_name()!="headless":
 		_open_eater.call_deferred()
@@ -926,8 +933,12 @@ func _process(delta: float) -> void:
 		_save()
 
 
+func _save_quietly() -> void:
+	if dirty and not playing:
+		_save()
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if data != null and (started_once or dirty):
 			_save()
 	# Android Back: World Eater handles itself; other screens return to the menu; menu quits.
@@ -998,7 +1009,7 @@ func _start_daily_challenge(index: int) -> void:
 # One clear next step on the main menu, tapping it goes straight there.
 func _next_goal(rewards_ready: int) -> Array:
 	if bool(update_info.get("available",false)):
-		return ["update",tr("UPDATE: version %s is ready") % String(update_info.version)]
+		return ["update",tr("UPDATE: version %s is ready") % String(update_info.version) if String(update_info.version)!="" else tr("UPDATE: a new version is ready")]
 	if _login_ready():
 		return ["login",tr("NEXT: claim today's login bonus")]
 	if WeeklyEvent.ready_count(data,_day())>0:
@@ -1082,6 +1093,7 @@ func _apply_cloud_save(raw: Dictionary) -> bool:
 
 func _on_update_checked(info: Dictionary) -> void:
 	update_info = info
+	online_client.update = info
 	if is_instance_valid(next_goal_button):
 		_refresh_menu_summary()
 
@@ -1112,7 +1124,9 @@ func _follow_next_goal() -> void:
 			menu_navigation_buttons[index].pressed.emit()
 		return
 	match next_goal_kind:
-		"update": OS.shell_open(String(update_info.url))
+		"update":
+			_save()
+			UpdateCheck.follow(update_info)
 		"rewards": _open_reward_center()
 		"login": _open_login()
 		"event": _open_event()

@@ -4018,9 +4018,20 @@ func _run() -> void:
 	daily_a.settled = false
 	daily_a.settle(daily_data)
 	check(int(daily_data.eater_daily_day)==20500 and int(daily_data.eater_daily_best)==2, "daily best resets on a new day")
+	# A changed setting is on disk shortly after, without starting a run (browser tabs just close).
+	var quiet_playing: bool = game.playing
+	var quiet_vibration: bool = bool(game.data.vibration)
+	game.playing = false
+	game._toggle_vibration(not quiet_vibration)
+	game._save_quietly()
+	var quiet_saved: bool = bool(game.Store.load_state().vibration)==(not quiet_vibration) and not game.dirty
+	game._toggle_vibration(quiet_vibration)
+	game._save_quietly()
+	game.playing = quiet_playing
+	check(quiet_saved,"settings are saved without starting a run")
 	# Update hint: switched off (no network), pure version compare, shown as the next goal only.
 	var UpdateCheck = load("res://core/update_check.gd")
-	check(not UpdateCheck.enabled() and game.update_checker!=null and game.update_checker.request==null and not game.update_checker.start(10), "update check is off and makes no request")
+	check(game.update_checker!=null and game.update_checker.request==null and not game.update_checker.start(10,OS.get_environment("NO_SUCH_ADDRESS")) and not UpdateCheck.switch_on_waiting_web_build(), "offline edition never asks for updates (Google Play does that)")
 	var upd_remote := {"latest_code":11,"latest_version":"1.0.0-beta.2","urls":{"android":"https://play.google.com/store/apps/details?id=com.broosskyy.destroyeverything","web":"https://example.org/"}}
 	var upd_new: Dictionary = UpdateCheck.evaluate(upd_remote,10,"android")
 	var upd_same: Dictionary = UpdateCheck.evaluate(upd_remote,11,"android")
@@ -4037,6 +4048,14 @@ func _run() -> void:
 	check(upd_kind=="update" and upd_text.contains("1.0.0-beta.2") and game.next_goal_kind==upd_before, "available update becomes the menu's next goal, not a popup")
 	# Online test server: only with a start option; cloud saves pass the normal save checks.
 	var OnlineInfo = load("res://core/build_info.gd")
+	check(OnlineInfo.online_url(PackedStringArray([]),true)=="" and not ProjectSettings.has_setting("destroy_online/base_url"), "the repository holds the offline edition: even with the online tag there is no server address")
+	ProjectSettings.set_setting("destroy_online/base_url","https://server.example/")
+	var online_address: String = OnlineInfo.online_url(PackedStringArray([]),true)
+	var offline_address: String = OnlineInfo.online_url(PackedStringArray([]),false)
+	ProjectSettings.set_setting("destroy_online/base_url","http://server.example")
+	var plain_address: String = OnlineInfo.online_url(PackedStringArray([]),true)
+	ProjectSettings.set_setting("destroy_online/base_url",null)
+	check(online_address=="https://server.example" and offline_address=="" and plain_address=="", "online edition: address only with the tag, and only https")
 	check(OnlineInfo.online_url(PackedStringArray(["--online=http://127.0.0.1:8080/"]))=="http://127.0.0.1:8080" and not OnlineInfo.online_available(PackedStringArray([])) and OnlineInfo.online_url(PackedStringArray(["--other"]))=="", "online needs an explicit local server option")
 	var cloud_before: Dictionary = game.data.duplicate(true)
 	check(not game._apply_cloud_save({"coins":5}) and not game._apply_cloud_save({"version":99,"coins":5}) and game.data==cloud_before, "broken or newer cloud saves change nothing")

@@ -26,4 +26,4 @@ if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$work/export.log"; then exit 1; fi
 for f in index.html index.wasm index.pck; do test -s "$work/site/$f"; done
 mkdir -p dist
 cp -a "$work/site/." dist/
-printf '%s\n' "${VERCEL_GIT_COMMIT_SHA:-local}" > dist/build.txt
+python3 tools/finish_web_export.py dist "${VERCEL_GIT_COMMIT_SHA:-local}"

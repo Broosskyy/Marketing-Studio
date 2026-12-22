@@ -11,6 +11,11 @@ on:
         type: choice
         options: [game, server, both]
         default: game
+      edition:
+        description: 'Game: offline (single player) or online (needs the repository variable DE_ONLINE_URL)'
+        type: choice
+        options: [offline, online]
+        default: offline
       confirm:
         description: 'Type VEROEFFENTLICHEN to publish'
         type: string
@@ -52,11 +57,15 @@ jobs:
           mkdir -p "$HOME/.local/share/godot/export_templates"
           mv /tmp/godot-templates/templates "$HOME/.local/share/godot/export_templates/4.8.stable"
       - name: Import, smoke test and export the web build
+        env:
+          EDITION: ${{ inputs.edition }}
+          ONLINE_URL: ${{ vars.DE_ONLINE_URL }}
         run: |
           set -euxo pipefail
           engine=Godot_v4.8-stable_linux.x86_64
           project="$GITHUB_WORKSPACE/casual-games/destroy-everything"
           site="$RUNNER_TEMP/site"
+          if [ "${EDITION:-offline}" = online ]; then python3 "$project/tools/make_online_edition.py" "$ONLINE_URL"; fi
           "$engine" --headless --path "$project" --editor --import --quit 2>&1 | tee /tmp/import.log
           ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log
           "$engine" --headless --path "$project" --quit-after 120 2>&1 | tee /tmp/smoke.log
@@ -65,7 +74,7 @@ jobs:
           "$engine" --headless --path "$project" --export-release Web "$site/index.html" 2>&1 | tee /tmp/export.log
           ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/export.log
           test -s "$site/index.html" && test -s "$site/index.wasm" && test -s "$site/index.pck"
-          printf '%s\n' "$GITHUB_SHA" > "$site/build.txt"
+          python3 "$project/tools/finish_web_export.py" "$site" "$GITHUB_SHA"
           cp "$project/deploy/vercel-game.json" "$site/vercel.json"
       - name: Publish the exported files (no source code) to Vercel
         env:

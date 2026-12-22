@@ -69,8 +69,10 @@ jobs:
           timeout 240 "$engine" --headless --path "$project" --script res://tools/ui_soak.gd -- 1 2>&1 | tee /tmp/soak.log
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/soak.log; then exit 1; fi
           grep -q 'SOAK problems: 0' /tmp/soak.log
-          # Account + cloud save in the real game against a local test server (no internet, no money).
-          python3 "$project/online/server.py" --db "$RUNNER_TEMP/e2e.sqlite3" --port 8791 > /tmp/e2e_server.log 2>&1 &
+          # All online pages in the real game against a local test server (no internet, no real money).
+          export DESTROY_ADMIN_PASSWORD="ci-only-$RANDOM$RANDOM$RANDOM"
+          python3 "$project/online/server.py" --db "$RUNNER_TEMP/e2e.sqlite3" --create-admin chef
+          python3 "$project/online/server.py" --db "$RUNNER_TEMP/e2e.sqlite3" --port 8791 --test-payments > /tmp/e2e_server.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8791/health && break; sleep 0.5; done
           timeout 120 "$engine" --headless --path "$project" --script res://tools/online_e2e.gd -- --online=http://127.0.0.1:8791 2>&1 | tee /tmp/e2e.log
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/e2e.log; then exit 1; fi
@@ -114,6 +116,16 @@ jobs:
             # Google Play: new apps must target Android 16 (API 36) since 31.08.2026.
             "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump badging DestroyEverything-test.apk | tee /tmp/badging.txt | grep -E "^package:|sdkVersion|targetSdkVersion"
             grep -q "targetSdkVersion:'36'" /tmp/badging.txt
+            # The offline edition has no internet permission at all.
+            if "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump permissions DestroyEverything-test.apk | grep android.permission.INTERNET; then exit 1; fi
+            # Build check of the online edition (placeholder address, not kept): same app id, internet permission.
+            cp -r "$project" "$RUNNER_TEMP/online-project"
+            python3 "$RUNNER_TEMP/online-project/tools/make_online_edition.py" https://server.example
+            "$engine" --headless --path "$RUNNER_TEMP/online-project" --export-debug Android "$RUNNER_TEMP/online-check.apk" 2>&1 | tee /tmp/online.log
+            if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/online.log; then exit 1; fi
+            "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump badging "$RUNNER_TEMP/online-check.apk" | tee /tmp/online_badging.txt | grep -E "^package:|uses-permission"
+            grep -q "package: name='com.broosskyy.destroyeverything'" /tmp/online_badging.txt
+            grep -q android.permission.INTERNET /tmp/online_badging.txt
           fi
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/native.log; then exit 1; fi
           sha256sum ./* > SHA256SUMS

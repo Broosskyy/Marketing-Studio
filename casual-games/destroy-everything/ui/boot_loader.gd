@@ -30,6 +30,7 @@ const TIPS := [
 ]
 const TIP_TIME := 3.2
 
+var update_check: Script = load("res://core/update_check.gd")
 var german := false
 var bar: ProgressBar
 var status: Label
@@ -180,6 +181,10 @@ func _set_status() -> void:
 		status.text = say("Loading… %d%%", "Lade… %d%%") % roundi(shown * 100.0)
 
 func _process(delta: float) -> void:
+	# Browser: a new build that is already downloaded starts now (the page reloads by itself).
+	if stage in ["start","loading"] and update_check.switch_on_waiting_web_build():
+		set_process(false)
+		return
 	frames += 1
 	tip_clock += delta
 	if tip_clock >= TIP_TIME:

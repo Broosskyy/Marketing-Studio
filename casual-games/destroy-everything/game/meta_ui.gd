@@ -164,12 +164,18 @@ func _build_pass_dialog() -> void:
 	Art.action(pass_claim_all,MENU_CLAIM)
 	content.add_child(pass_claim_all)
 	var premium_toggle := CheckButton.new()
-	premium_toggle.text = "Show premium preview (purchases disabled)"
+	premium_toggle.text = "Show the premium looks" if BuildInfo.online_available() else "Show premium preview (purchases disabled)"
 	premium_toggle.custom_minimum_size.y = 46
 	premium_toggle.add_theme_font_size_override("font_size",18)
 	premium_toggle.set_pressed_no_signal(pass_show_premium)
 	premium_toggle.toggled.connect(_toggle_pass_premium)
 	content.add_child(premium_toggle)
+	pass_shop_button = _button("ONLINE SHOP",func() -> void:
+		pass_dialog.hide()
+		_open_online_shop())
+	Art.action(pass_shop_button,MENU_SPEND)
+	pass_shop_button.hide()
+	content.add_child(pass_shop_button)
 	var page_nav := HBoxContainer.new()
 	content.add_child(page_nav)
 	pass_previous = _button("‹",_change_pass_page.bind(-1))
@@ -312,14 +318,23 @@ func _refresh_pass() -> void:
 		premium_panel.add_child(paid_column)
 		paid_column.add_child(_illustrated_label(generated_rewards[2], tr("PREMIUM"), 17))
 		paid_column.add_child(_pass_reward_chips(tier,true))
-		var locked := _label("Not available", 15)
+		var locked := _label("" if Pass.reward(tier,true).item=="" else _premium_note(Pass.reward(tier,true).item,tier), 17)
 		locked.add_theme_color_override("font_color", Color("#e6bc69"))
 		paid_column.add_child(locked)
 	_apply_pass_page()
 
 
+func _premium_note(item: String, tier: int) -> String:
+	if Cosmetics.owned(data,item):
+		return tr("Yours")
+	if Cosmetics.PASS_PREMIUM in Cosmetics.entitled:
+		return tr("From tier %d") % tier
+	return tr("With Premium Pass") if BuildInfo.online_available() else tr("Not available")
+
+
 func _toggle_pass_premium(enabled: bool) -> void:
 	pass_show_premium = enabled
+	pass_shop_button.visible = enabled and BuildInfo.online_available() and not Cosmetics.PASS_PREMIUM in Cosmetics.entitled
 	for panel in pass_premium_cards:
 		panel.visible = enabled
 

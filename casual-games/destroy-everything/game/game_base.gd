@@ -80,6 +80,7 @@ var pass_summary: Label
 var pass_progress: ProgressBar
 var pass_claim_all: Button
 var pass_show_premium := false
+var pass_shop_button: Button
 var pass_premium_cards: Array[PanelContainer] = []
 var pass_button: Button
 var info_panel: PanelContainer

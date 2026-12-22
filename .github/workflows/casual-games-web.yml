@@ -6,6 +6,12 @@ on:
       - 'casual-games/**'
       - '.github/workflows/casual-games-web.yml'
   workflow_dispatch:
+    inputs:
+      edition:
+        description: 'offline = single player, no server. online = needs the repository variable DE_ONLINE_URL (https address of the server)'
+        type: choice
+        options: [offline, online]
+        default: offline
 permissions:
   contents: read
 concurrency:
@@ -32,10 +38,14 @@ jobs:
           mv /tmp/godot-templates/templates "$HOME/.local/share/godot/export_templates/4.8.stable"
       - name: Import, validate and export
         shell: bash
+        env:
+          EDITION: ${{ inputs.edition }}
+          ONLINE_URL: ${{ vars.DE_ONLINE_URL }}
         run: |
           set -euxo pipefail
           engine=Godot_v4.8-stable_linux.x86_64
           project="$GITHUB_WORKSPACE/casual-games/destroy-everything"
+          if [ "${EDITION:-offline}" = online ]; then python3 "$project/tools/make_online_edition.py" "$ONLINE_URL"; fi
           "$engine" --version
           "$engine" --headless --path "$project" --editor --import --quit 2>&1 | tee /tmp/import.log
           ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log
@@ -47,8 +57,7 @@ jobs:
           test -s "$RUNNER_TEMP/casual-site/index.html"
           test -s "$RUNNER_TEMP/casual-site/index.wasm"
           test -s "$RUNNER_TEMP/casual-site/index.pck"
-          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/casual-site/build.txt"
-          touch "$RUNNER_TEMP/casual-site/.nojekyll"
+          python3 "$project/tools/finish_web_export.py" "$RUNNER_TEMP/casual-site" "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
           name: destroy-everything-web

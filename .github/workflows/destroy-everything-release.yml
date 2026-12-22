@@ -11,6 +11,12 @@ name: Destroy Everything Android release (AAB)
 # NOT accepted by Google Play.
 on:
   workflow_dispatch:
+    inputs:
+      edition:
+        description: 'offline = single player, no server. online = needs the repository variable DE_ONLINE_URL (https address of the server)'
+        type: choice
+        options: [offline, online]
+        default: offline
   # Build check on the development branch when this file changes (still no publishing).
   push:
     branches: [claude/serene-tesla-m4znho]
@@ -76,6 +82,9 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Tests, build template, export AAB
         shell: bash
+        env:
+          EDITION: ${{ inputs.edition }}
+          ONLINE_URL: ${{ vars.DE_ONLINE_URL }}
         run: |
           set -euxo pipefail
           engine=/tmp/godot/Godot_v4.8-stable_linux.x86_64
@@ -84,6 +93,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/import.log; then exit 1; fi
           timeout 300 "$engine" --headless --path "$project" --script res://tests/gameplay_checks.gd 2>&1 | tee /tmp/gameplay.log
           if grep -E 'SCRIPT ERROR|Parse Error|FAIL:' /tmp/gameplay.log; then exit 1; fi
+          if [ "${EDITION:-offline}" = online ]; then python3 "$project/tools/make_online_edition.py" "$ONLINE_URL"; fi
           # Install the Gradle build template by hand (same layout the editor creates).
           src="$(find "$HOME/.local/share/godot/export_templates" -name android_source.zip -print -quit)"
           test -n "$src"
@@ -102,11 +112,20 @@ jobs:
           test -s "$RUNNER_TEMP/release/DestroyEverything.apk"
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/export_apk.log; then exit 1; fi
           "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify "$RUNNER_TEMP/release/DestroyEverything.apk"
+          # Only the online edition may use the internet.
+          permissions="$("$ANDROID_HOME/build-tools/35.0.1/aapt2" dump permissions "$RUNNER_TEMP/release/DestroyEverything.apk")"
+          echo "$permissions"
+          if [ "${EDITION:-offline}" = online ]; then
+            grep -q android.permission.INTERNET <<< "$permissions"
+          elif grep -q android.permission.INTERNET <<< "$permissions"; then
+            echo "The offline edition must not have the internet permission"; exit 1
+          fi
           cd "$RUNNER_TEMP/release"
+          echo "edition: ${EDITION:-offline}" > EDITION.txt
           echo "signing: $SIGNING" > SIGNING.txt
           sha256sum ./* > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: destroy-everything-aab-${{ env.SIGNING }}
+          name: destroy-everything-${{ inputs.edition || 'offline' }}-aab-${{ env.SIGNING }}
           path: ${{ runner.temp }}/release
           retention-days: 14
