@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace Nexus
 {
-    public enum Element { Kinetic, Blade, Energy, Blast, Shock, Impact }
     /// <summary>One damage event. Everything that hurts goes through this struct.</summary>
     public struct Hit { public float Damage, Stagger; public Vector3 Point, Dir, Normal; public Element Kind; public bool Crit, FromHero; public Collider Part; public float Push; }
 
