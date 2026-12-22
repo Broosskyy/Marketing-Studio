@@ -59,6 +59,29 @@ def lift(M, name, x, y, z0, z1, w=2.6, d=2.6, mat='brass'):
     M.socket(name+'_top', (x, y, z1))
 
 
+def hall_fittings(m, top):
+    """What makes the customs hall a working room: beams, inlaid floor, queue ropes, inspection tables and double racks."""
+    for y in (-8.2, -4.4, -.6, 3.2, 7.0):
+        m.box(-17.3, 9, y-.16, y+.16, top-.62, top-.29, 'wood', skip='t')
+    for x in (-4.6, -1.4):
+        m.box(x-.09, x+.09, -9.9, 9.9, .1, .108, 'brass', skip='b')
+    m.box(-4.5, -1.5, -9.9, 9.9, .1, .106, 'fabric_awning', skip='b')
+    for x in (-14.6, -12.4, -10.2, -8.0, -5.8):                      # queue in front of the counter
+        m.lathe([(.2, .1), (.2, .14), (.03, .18), (.03, 1.02), (.06, 1.05), (0, 1.1)], 8, 'brass', x, 3.5)
+    for a in (-14.6, -12.4, -10.2, -8.0):
+        m.tube([(a, 3.5, .98), (a+1.1, 3.5, .78), (a+2.2, 3.5, .98)], .025, 'fabric_awning', 5)
+    for x, y in ((-8.6, -1.6), (-12.6, -1.6)):                       # inspection tables with half opened parcels
+        table(m, x, y, .1, 2.6, 1.1)
+        m.cbox(x-.6, y, .86, .7, .5, .42, 'wood_light', .02)
+        m.cbox(x+.5, y+.1, .86, .5, .5, .3, 'leather', .02)
+        m.lod == 0 and m.cbox(x+.05, y-.2, .86, .3, .22, .03, 'fabric_cream')
+        chair(m, x+.3, y-1.1, .1, 180)
+        pendant(m, x, y, top-.3, 2.1)
+    for x in (2.2, 6.0):                                             # double racks for held goods
+        for side, yaw in ((.32, 0), (-.32, 180)):
+            shelf(m, x, -1.0+side, .1, 3.4, 3.0, .6, yaw, 'steel_dark', ('leather', 'wood_light', 'fabric_cream', 'copper'))
+
+
 def shaft(m, x, y, z0, z1, w=3.0, d=3.0):
     """Open iron guide frame of a lift."""
     for a in (-1, 1):
@@ -229,6 +252,7 @@ def customs_house(m):
         for y in (-3.4, -6.2, -8.6):
             shelf(m, 17.1, y, .1, 2.2, 2.6, .6, 270, 'steel_dark', ('brass', 'fabric_cream', 'copper', 'steel'))
         shelf(m, 9.0, -10.1, .1, 3.0, 2.6, .6, 180, 'steel_dark', ('brass', 'fabric_cream', 'copper', 'steel'))
+        hall_fittings(m, H1)
         for x, y in ((-16.2, -9.4), (-11, -9.6), (-16.6, -5)):
             m.cbox(x, y, .1, .9, .9, .5, 'wood_light', .03, col=True)
         # office

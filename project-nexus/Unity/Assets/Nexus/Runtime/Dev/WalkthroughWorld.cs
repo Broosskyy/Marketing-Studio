@@ -124,7 +124,7 @@ namespace Nexus
             h.Teleport(World.On("chase_start")+Vector3.right*2.6f, World.Yaw("chase_start"));
             yield return Wait(.6f);
             car.Enter();
-            float t = 0, done = 0, stuck = 0, last = World.Nearest(path, car.transform.position), worst = 0;
+            float t = 0, done = 0, stuck = 0, mark = 0, last = World.Nearest(path, car.transform.position), worst = 0;
             int resets = 0;
             bool pictured = false;
             while (done < path.Length*.97f && t < 200)
@@ -140,8 +140,13 @@ namespace Nexus
                 Vector3 far = car.transform.InverseTransformPoint(World.Along(path, at+16+v*1.3f, out _));
                 float bend = Mathf.Abs(Mathf.Atan2(far.x, far.z));
                 float want = Mathf.Lerp(24, 8, bend*1.6f);
-                stuck = v < 1 && t > 3 ? stuck+Time.unscaledDeltaTime : 0;
-                if (stuck > 3)
+                if (done > mark+4)
+                {
+                    mark = done;
+                    stuck = 0;
+                }
+                else stuck += Time.unscaledDeltaTime;
+                if (stuck > 5)      // blocked by traffic, or circling after a bump: this simple driver does not reverse
                 {
                     stuck = 0;
                     resets++;
@@ -158,7 +163,7 @@ namespace Nexus
                 yield return null;
             }
             Controls.LetGo();
-            Check($"the chase route can be driven ({done:0} of {path.Length:0} m in {t:0} s, up to {worst:0.0} m off the line, {resets} times held up by traffic)", done >= path.Length*.97f && resets < 4);
+            Check($"the chase route can be driven ({done:0} of {path.Length:0} m in {t:0} s, up to {worst:0.0} m off the line, {resets} times held up)", done >= path.Length*.97f && resets < 4);
             if (Vehicle.Now) Vehicle.Now.Exit();
             yield return Wait(1);
         }
