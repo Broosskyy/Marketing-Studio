@@ -29,7 +29,7 @@ namespace Nexus
         /// <summary>Turns a heading towards a goal the way this body can: it gets going softly, never faster than its limit, and stops without swinging over.</summary>
         public static float Turn(float from, float to, ref float speed, GaitDef g, float dt, float hurry = 1)
         {
-            float d = Mathf.DeltaAngle(from, to), most = Mathf.Min(715, g.Turn*hurry), want = Mathf.Clamp(d*g.Eager*hurry, -most, most);
+            float d = Mathf.DeltaAngle(from, to), most = Mathf.Min(620, g.Turn*hurry), want = Mathf.Clamp(d*g.Eager*hurry, -most, most);
             speed = Mathf.MoveTowards(speed, want, most*g.Eager*1.6f*hurry*dt);
             if (Mathf.Abs(speed*dt) > Mathf.Abs(d)) { speed = d/Mathf.Max(dt, .001f); return to; }
             return from+speed*dt;
@@ -121,7 +121,7 @@ namespace Nexus
         void Gaze(Vector3 up, float dt)
         {
             float want = act != null && !actUpper ? 0 : Mathf.Clamp(Look, -75, 75);
-            look = Kit.Damp(look, want, 16, dt);
+            look = Kit.Damp(look, want, 11, dt);
             if (Mathf.Abs(look) < .2f) return;
             T[chest].rotation = Quaternion.AngleAxis(look*.28f*(1-AimWeight), up)*T[chest].rotation;
             T[neck].rotation = Quaternion.AngleAxis(look*.27f, up)*T[neck].rotation;

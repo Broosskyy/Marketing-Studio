@@ -16,8 +16,12 @@ namespace Nexus
         float hipTurn, hipTurnV;
         float still;
         /// <summary>Clips and shares that make the current step. The feet read their path from the same mixture.</summary>
-        readonly RigClip[] part = new RigClip[6];
-        readonly float[] share = new float[6];
+        readonly RigClip[] part = new RigClip[8];
+        readonly float[] share = new float[8];
+        /// <summary>Speed and directions (ahead, back, left, right) the pose shows. They run after the real ones, so the trunk and the arms never change over in one frame. The feet use the real speed.</summary>
+        float shows;
+        readonly float[] toward = new float[4];
+        bool begun;
         int parts;
 
         /// <summary>True while the legs take steps.</summary>
@@ -34,7 +38,7 @@ namespace Nexus
         {
             v.y = 0;
             if (!moving || sneak != low) Soften(blend);
-            if (!moving) { moving = true; clip = other = null; Begin(v); }
+            if (!moving) { moving = true; clip = other = null; shows = placed ? Mathf.Min(v.magnitude, 1.2f) : v.magnitude; begun = false; Begin(v); }
             go = v;
             this.steady = steady;
             sneak = low;
@@ -64,7 +68,7 @@ namespace Nexus
         };
         void Part(int gait, int dir, float w)
         {
-            if (w < .01f) return;
+            if (w < .02f) return;
             var c = Bank.Get(names[gait, dir], Gait.Set);
             if (c == null) return;
             for (int i = 0; i < parts; i++) if (part[i] == c) { share[i] += w; return; }
@@ -100,7 +104,7 @@ namespace Nexus
             }
             // The hips follow with limited speed: never a snap when the direction flips.
             // Body and hips together stay below what a person can do, the swing of the clip comes on top.
-            float speed = Mathf.Clamp(Mathf.Clamp((want-hipTurn)*9, -420, 420), Mathf.Min(0, -500-spin), Mathf.Max(0, 500-spin));
+            float speed = Mathf.Clamp(Mathf.Clamp((want-hipTurn)*9, -420, 420), Mathf.Min(0, -480-spin), Mathf.Max(0, 480-spin));
             hipTurnV = Mathf.MoveTowards(hipTurnV, speed, 5200*dt);
             hipTurn += hipTurnV*dt;
             if (!moving && Mathf.Abs(hipTurn) < .05f) hipTurn = hipTurnV = 0;
@@ -118,9 +122,17 @@ namespace Nexus
 
             // Which clips. Speeds count relative to the leg, so a giant walks where a person would have to run.
             parts = 0;
-            float like = v/Mathf.Sqrt(Mathf.Max(.2f, legs.Length > 0 ? legs[0].Reach*scale/Stride.Leg : 1));
-            int dir = ahead >= 0 ? 0 : 1, across = side < 0 ? 2 : 3;
-            float swing = 1;
+            shows = Kit.Damp(shows, v, v > shows ? 9 : 12, dt);
+            float like = shows/Mathf.Sqrt(Mathf.Max(.2f, legs.Length > 0 ? legs[0].Reach*scale/Stride.Leg : 1));
+            float all4 = 0, swing = 1;
+            for (int i = 0; i < 4; i++)
+            {
+                float to = i < 2 ? ahead > 0 == (i == 0) ? wf : 0 : side < 0 == (i == 2) ? ws : 0;
+                toward[i] = begun ? Kit.Damp(toward[i], to, 15, dt) : to;
+                all4 += toward[i];
+            }
+            begun = true;
+            for (int i = 0; i < 4; i++) toward[i] /= Mathf.Max(.001f, all4);
             if (Gait.Float > 0)
             {
                 // No legs to put down: the body leans into the way and the cloth of the pose does the rest.
@@ -132,26 +144,25 @@ namespace Nexus
             }
             if (sneak)
             {
-                Part(3, dir, wf);
-                Part(3, across, ws);
+                for (int i = 0; i < 4; i++) Part(3, i, toward[i]);
             }
             else
             {
                 float walk = Bank.Get("go_walk_f", Gait.Set)?.speed ?? 1.4f, run = Bank.Get("go_run_f", Gait.Set)?.speed ?? 5.2f, sprint = Bank.Get("go_sprint_f", Gait.Set)?.speed ?? 8.6f;
                 float k = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(walk*1.25f, 2.75f, like)), top = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(run, sprint, like));
-                Part(0, dir, (1-k)*wf);
-                Part(0, across, (1-k)*ws);
-                Part(1, dir, k*(1-top)*wf);
-                Part(1, across, k*(1-top)*ws);
-                Part(2, dir, k*top*wf);
-                Part(2, across, k*top*ws);
+                for (int i = 0; i < 4; i++)
+                {
+                    Part(0, i, (1-k)*toward[i]);
+                    Part(1, i, k*(1-top)*toward[i]);
+                    Part(2, i, k*top*toward[i]);
+                }
                 // Slower or faster than drawn: the same movement, smaller or larger.
                 swing = Mathf.Lerp(Mathf.Clamp(.45f+.55f*like/walk, .5f, 1.25f), Mathf.Lerp(.62f, 1, Mathf.InverseLerp(2, run, like)), k);
             }
             float sum = 0;
             for (int i = 0; i < parts; i++) Bank.Add(part[i], phase*part[i].Length, basePose, ref sum, share[i]);
             // Hardly moving: mostly the standing pose.
-            float stand = 1-Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.1f, .75f, v));
+            float stand = 1-Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.1f, .75f, shows));
             if (stand > .01f) Bank.Add(Bank.Get(sneak ? "crouch" : Gait.Idle, Gait.Set) ?? Bank.Get("idle"), still, basePose, ref sum, sum*stand/(1.0001f-stand));
             ClipBank.Norm(basePose, sum);
             Shape(swing*(steady ? .6f : 1));

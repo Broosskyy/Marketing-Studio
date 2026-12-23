@@ -39,7 +39,7 @@ namespace Nexus
             // Lines every half metre, so that a sliding foot can be seen.
             void Lines(Vector3 o, Quaternion q, float from, float to) { for (float z = from; z <= to; z += .5f) Block(o+q*new Vector3(0, .001f, z), new Vector3(6, .004f, .03f), q, true); }
             Vector3 p = Ground0("flat");
-            Block(p+Vector3.down*.5f, new Vector3(50, 1, 160), Quaternion.identity);
+            Block(p+Vector3.down*.5f, new Vector3(50, 1, 400), Quaternion.identity);
             Lines(p, Quaternion.identity, -20, 60);
             for (int i = -6; i <= 6; i++) Block(p+new Vector3(i*.5f, .001f, 20), new Vector3(.03f, .004f, 80), Quaternion.identity, true);
             foreach (var (n, a) in new[] { ("up", -18f), ("down", 18f) })
@@ -51,10 +51,10 @@ namespace Nexus
             }
             p = Ground0("stairs");
             Block(p+Vector3.down*.5f, new Vector3(6, 1, 20), Quaternion.identity);
-            for (int i = 0; i < 40; i++) Block(p+new Vector3(0, .16f*(i+1)-1, 1.35f+.30f*i), new Vector3(6, 2, .3f), Quaternion.identity);
+            for (int i = 0; i < 110; i++) Block(p+new Vector3(0, .16f*(i+1)-1, 1.35f+.30f*i), new Vector3(6, 2, .3f), Quaternion.identity);
             p = Ground0("descend");
             Block(p+new Vector3(0, -.5f, -8.8f), new Vector3(6, 1, 20), Quaternion.identity);
-            for (int i = 0; i < 40; i++) Block(p+new Vector3(0, -.16f*(i+1)-1, 1.35f+.30f*i), new Vector3(6, 2, .3f), Quaternion.identity);
+            for (int i = 0; i < 110; i++) Block(p+new Vector3(0, -.16f*(i+1)-1, 1.35f+.30f*i), new Vector3(6, 2, .3f), Quaternion.identity);
             p = Ground0("rough");
             var r = new System.Random(5);
             for (int x = -4; x < 5; x++)
@@ -185,12 +185,12 @@ namespace Nexus
             ["up"] = () => Steady(3, 0, false, false, "up"), ["down"] = () => Steady(3, 0, false, false, "down"), ["stairs"] = () => Steady(2.4f, 0, false, false, "stairs"),
             ["descend"] = () => Steady(2.4f, 0, false, false, "descend"), ["rough"] = () => Steady(2.4f, 0, false, false, "rough"), ["run up stairs"] = () => Steady(5.2f, 0, false, false, "stairs"),
             ["start"] = () => new Scene_ { Length = 1.6f, Rate = 58, Script = t => new Want { V = t > .3f ? Vector3.forward*5.2f : Vector3.zero } },
-            ["stop"] = () => new Scene_ { Length = 3, Rate = 34, Script = t => new Want { V = t < 1.5f ? Vector3.forward*5.2f : Vector3.zero } },
-            ["halt"] = () => new Scene_ { Length = 3, Script = t => new Want { V = t < 1.5f ? Vector3.forward*8.6f : Vector3.zero } },
-            ["pivot"] = () => new Scene_ { Length = 3, Script = t => new Want { V = t < 1.5f ? Vector3.forward*5.2f : Vector3.back*5.2f } },
-            ["corner"] = () => new Scene_ { Length = 3, Rate = 50, Script = t => new Want { V = t < 1.5f ? Vector3.forward*5.2f : Vector3.right*5.2f } },
-            ["curve"] = () => new Scene_ { Length = 4, Rate = 60, Script = t => new Want { V = Quaternion.Euler(0, Mathf.Max(0, t-1)*150, 0)*Vector3.forward*5.2f } },
-            ["strafe"] = () => new Scene_ { Length = 4, Rate = 50, Script = t => new Want { V = ((int)(t/.8f)%2 == 0 ? Vector3.right : Vector3.left)*3.4f, Face = true, Hold = true } },
+            ["stop"] = () => new Scene_ { Length = 2.2f, Start = .8f, Rate = 34, Script = t => new Want { V = t < 1.5f ? Vector3.forward*5.2f : Vector3.zero } },
+            ["halt"] = () => new Scene_ { Length = 2.2f, Start = .8f, Script = t => new Want { V = t < 1.5f ? Vector3.forward*8.6f : Vector3.zero } },
+            ["pivot"] = () => new Scene_ { Length = 2.2f, Start = .8f, Script = t => new Want { V = t < 1.5f ? Vector3.forward*5.2f : Vector3.back*5.2f } },
+            ["corner"] = () => new Scene_ { Length = 2.2f, Start = .8f, Rate = 50, Script = t => new Want { V = t < 1.5f ? Vector3.forward*5.2f : Vector3.right*5.2f } },
+            ["curve"] = () => new Scene_ { Length = 3.2f, Start = .8f, Rate = 60, Script = t => new Want { V = Quaternion.Euler(0, Mathf.Max(0, t-1)*150, 0)*Vector3.forward*5.2f } },
+            ["strafe"] = () => new Scene_ { Length = 3.6f, Start = .6f, Rate = 50, Script = t => new Want { V = ((int)(t/.8f)%2 == 0 ? Vector3.right : Vector3.left)*3.4f, Face = true, Hold = true } },
             ["turn"] = () => new Scene_ { Length = 3, Script = t => new Want { Face = true, Yaw = t < .4f ? 0 : 90 } },
             ["turn about"] = () => new Scene_ { Length = 3, Script = t => new Want { Face = true, Yaw = t < .4f ? 0 : 175 } },
             ["spin"] = () => new Scene_ { Length = 4, Script = t => new Want { Face = true, Hold = true, Yaw = t*90 } },
@@ -276,7 +276,7 @@ namespace Nexus
             Tune();
             Stage();
             yield return null;
-            var t = new StringBuilder("body;scene;speed m/s;slide %;slide cm/s;longest slide cm;under ground cm;floats cm;steps per minute;in the air %;hip range cm;hip height cm;heading deg/s;joint peak deg/s;joint;at s\n");
+            var t = new StringBuilder("body;scene;speed m/s;slide %;slide cm/s;longest slide cm;at s;under ground cm;at s;floats cm;steps per minute;in the air %;hip range cm;hip height cm;heading deg/s;joint peak deg/s;joint;at s\n");
             var all = new Dictionary<(string, string), FootMeter>();
             string bad = "", wide = "", deep = "", spun = "", pace_ = "", jerk = "";
             foreach (var who in new[] { "juno", "halcyon", "basalt", "trooper_a", "trooper_b", "citizen_a" })
@@ -294,7 +294,7 @@ namespace Nexus
                     speed /= n;
                     all[(who, name)] = m;
                     float share = m.Slide*100/Mathf.Max(speed, .5f);
-                    t.AppendLine(string.Join(";", who, name, N(speed), N(share), N(m.Slide*100), N(m.Longest*100), N(m.Under*100), N(m.Hover*100), m.Steps.ToString("0"), N(m.Air*100), N(m.Bob*100), N(m.HipMean*100), m.Heading.ToString("0"), m.Peak.ToString("0"), m.PeakBone, N(m.PeakTime)));
+                    t.AppendLine(string.Join(";", who, name, N(speed), N(share), N(m.Slide*100), N(m.Longest*100), N(m.LongestTime), N(m.Under*100), N(m.UnderTime), N(m.Hover*100), m.Steps.ToString("0"), N(m.Air*100), N(m.Bob*100), N(m.HipMean*100), m.Heading.ToString("0"), m.Peak.ToString("0"), m.PeakBone, N(m.PeakTime)));
                     string at = $" {who} {name}";
                     if (straight.Contains(name)) { if (share > 5) bad += $"{at} {share:0.0}"; }
                     else if (!changes.Contains(name) && s.Script(s.Start).V.sqrMagnitude > 1 && share > 8) wide += $"{at} {share:0.0}";
@@ -303,7 +303,7 @@ namespace Nexus
                     if (straight.Contains(name))
                     {
                         float want = Nexus.Stride.StepsPerMinute(Nexus.Stride.Of(f.Rig.Gait, speed, Nexus.Stride.Leg));
-                        if (Mathf.Abs(m.Steps/want-1) > .06f) pace_ += $"{at} {m.Steps:0} instead of {want:0}";
+                        if (Mathf.Abs(m.Steps/want-1) > .06f) { pace_ += $"{at} {m.Steps:0} instead of {want:0}"; log.AppendLine($"  landings of{at}: {m.Beats}"); }
                     }
                     f.Gone();
                     yield return null;
@@ -335,9 +335,12 @@ namespace Nexus
             {
                 var f = Puppet("trooper_a");
                 f.Rig.Close = false;
-                Vector3 p = Cam.Position+Kit.Flat(Cam.Forward).normalized*far;
-                p.y = Cam.Position.y-1.5f;
-                void Run(int n) { for (int i = 0; i < n; i++) { p.x += .05f; f.Root.position = p; f.Rig.Go(new Vector3(1, 0, 3)); f.Rig.Tick(1/60f); } }
+                // In front of the camera of the hero, at this distance, on real ground: the feet have something to look for.
+                Vector3 p = Cam.Position+Vector3.forward*far;
+                p.y = Level(new Vector3(p.x, Cam.Position.y, p.z));
+                float turn = 0;
+                // Runs in a circle of two metres, so that the distance stays the same.
+                void Run(int n) { for (int i = 0; i < n; i++) { turn += 3.16f/2/60; var q = Quaternion.Euler(0, turn*Mathf.Rad2Deg, 0); f.Root.SetPositionAndRotation(p+q*Vector3.left*2, q); f.Rig.Go(new Vector3(0, 0, 3.16f)); f.Rig.Tick(1/60f); } }
                 Run(120);
                 yield return null;
                 GC.Collect();
@@ -411,6 +414,7 @@ idle; basalt; clip:idle_heavy; yaw=25
             Tune();
             Stage();
             yield return Bright(stageAt, 11);
+            Game.Hero.Teleport(Ground0("gym")+new Vector3(0, .05f, -12), 0);
             const int columns = 9;
             Eye(280, 380, 16);
             string file = Argument("-nexus-strips");

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Nexus
@@ -11,7 +12,7 @@ namespace Nexus
     public sealed class FootMeter
     {
         /// <summary>A sole point closer to the ground than this touches it.</summary>
-        const float Touch = .012f;
+        const float Touch = .012f, Free = .017f;
         sealed class Foot { public Vector3 heel, ball, tip, ankle; public bool on; public float since; public readonly List<float> lands = new List<float>(); public float ankleLow = 9; }
         readonly Rig rig;
         readonly Func<Vector3, float> level;
@@ -27,6 +28,10 @@ namespace Nexus
         public float Slide => held > 0 ? slid/held : 0;
         /// <summary>Longest way a foot slid during one contact, metres.</summary>
         public float Longest { get; private set; }
+        public float LongestTime { get; private set; }
+        public float UnderTime { get; private set; }
+        /// <summary>Times of all landings, for the log.</summary>
+        public string Beats => string.Join(" | ", feet.Select(f => string.Join(" ", f.lands.Select(x => x.ToString("0.00")))));
         /// <summary>Deepest point under the ground and highest point of an ankle, metres.</summary>
         public float Under { get; private set; }
         public float High { get; private set; }
@@ -67,9 +72,9 @@ namespace Nexus
                 var f = feet[i];
                 rig.Sole(i, out var heel, out var ball, out var tip);
                 float ground = level(ball), h = heel.y-level(heel), b = ball.y-ground, t = tip.y-level(tip), low = Mathf.Min(h, Mathf.Min(b, t));
-                bool on = low < Touch;
+                bool on = low < (f.on ? Free : Touch);
                 any |= on;
-                Under = Mathf.Max(Under, -low);
+                if (-low > Under) { Under = -low; UnderTime = time; }
                 Vector3 ankle = (i == 0 ? rig.FootR : rig.FootL).position;
                 High = Mathf.Max(High, ankle.y-ground);
                 if (!first && on && f.on)
@@ -80,7 +85,7 @@ namespace Nexus
                     slid += d.magnitude;
                     held += dt;
                     f.since += d.magnitude;
-                    Longest = Mathf.Max(Longest, f.since);
+                    if (f.since > Longest) { Longest = f.since; LongestTime = time; }
                 }
                 if (on && !f.on) { f.since = 0; if (f.lands.Count == 0 || time-f.lands[f.lands.Count-1] > .12f) f.lands.Add(time); }
                 if (rig.FeetPlaced && rig.FootDown(i)) { hoverSum += Mathf.Max(0, low); hoverN++; Hover = hoverSum/hoverN; }
