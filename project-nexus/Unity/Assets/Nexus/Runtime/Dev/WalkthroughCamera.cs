@@ -24,7 +24,9 @@ namespace Nexus
         sealed class Watcher
         {
             public string Name;
-            public int Frames, Wall, Body, Seen, Scoped, Jumps, Bosses, Framed;
+            public int Frames, Wall, Body, Seen, Scoped, Jumps, Bosses, Framed, Near;
+            /// <summary>Situations of the camera that came up.</summary>
+            public readonly HashSet<string> Modes = new HashSet<string>();
             public float Points, Jump, Turn, Shiver, ShiverMax;
             public ITarget Boss;
             /// <summary>Turning by the test bot, which is no fault of the camera.</summary>
@@ -62,6 +64,7 @@ namespace Nexus
                 Transform own = Cam.Ride ? Cam.Ride.root == Cam.Ride ? Cam.Ride : Cam.Ride.GetComponentInParent<Vehicle>()?.transform : null;
                 Vector3 p = view.transform.position, hero = Cam.Ride ? Cam.Ride.position : h.transform.position;
                 Frames++;
+                if (Modes.Count < 40) Modes.Add(Cam.Mode);
                 Vector3 eye = Cam.Ride ? hero+Vector3.up*1.6f : h.Rig.Chest.position;
                 bool wall = Inside(p, eye);
                 if (wall) { Wall++; if (Wall < 6) Notes.AppendLine($"  {Name}: camera in a wall at {p:0.00}, hero {hero:0.00}, yaw {Cam.Yaw:0} pitch {Cam.Pitch:0}"); }
@@ -70,7 +73,10 @@ namespace Nexus
                 bool body = false;
                 for (int i = 0; i < n; i++) if (!own || !near[i].transform.IsChildOf(own)) body = true;
                 if (body) { Body++; if (Body < 6) Notes.AppendLine($"  {Name}: camera in {near[0].name} at {p:0.00}, hero {hero:0.00}"); }
+                // With less than a metre between back and wall nobody can stand in the picture without the view being turned. These pictures are counted on their own.
+                bool pressed = !Cam.Ride && !scoped && Physics.SphereCast(hero+Vector3.up*(h.Low ? .7f : 1.2f), .1f, -view.transform.forward, out _, 1.1f, L.Solid, QueryTriggerInteraction.Ignore);
                 if (scoped) Scoped++;
+                else if (pressed) Near++;
                 else if (!Cam.Ride) See(h, p, hero);
                 if (Boss != null && Boss.Alive && !h.Dead && !scoped)
                 {
@@ -97,7 +103,7 @@ namespace Nexus
                 }
                 if (Shown(h)) Points += k/5f; else trunk = false;
                 if (trunk && k >= 2) Seen++;
-                else if (Frames-Seen-Scoped < 6) Notes.AppendLine($"  {Name}: hero not seen ({k} of 5 points, drawn {Shown(h)}) from {p:0.00}, hero {hero:0.00}, yaw {Cam.Yaw:0} pitch {Cam.Pitch:0}, {h.Motion}");
+                else if (Frames-Seen-Scoped-Near < 6) Notes.AppendLine($"  {Name}: hero not seen ({k} of 5 points, drawn {Shown(h)}) from {p:0.00}, hero {hero:0.00}, yaw {Cam.Yaw:0} pitch {Cam.Pitch:0}, {h.Motion}");
             }
             /// <summary>Is the body drawn at all? A camera in the head switches it off.</summary>
             static bool Shown(Hero h)
@@ -121,10 +127,11 @@ namespace Nexus
                 rel = now;
             }
             float Seconds => Frames;
-            public float SeenShare => Frames > Scoped ? Seen*100f/(Frames-Scoped) : 100;
-            public float PointShare => Frames > Scoped ? Points*100f/(Frames-Scoped) : 100;
+            int Judged => Frames-Scoped-Near;
+            public float SeenShare => Judged > 0 ? Seen*100f/Judged : 100;
+            public float PointShare => Judged > 0 ? Points*100f/Judged : 100;
             public float FramedShare => Bosses > 0 ? Framed*100f/Bosses : 100;
-            public string Row => string.Join(";", Name, Frames, Wall, Body, N(SeenShare), N(PointShare), Jump.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture), Jumps, N(Turn), N(Shiver/Mathf.Max(1, Frames)), N(ShiverMax), Bosses > 0 ? N(FramedShare) : "");
+            public string Row => string.Join(";", Name, Frames, Wall, Body, N(SeenShare), N(PointShare), Jump.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture), Jumps, N(Turn), N(Shiver/Mathf.Max(1, Frames)), N(ShiverMax), Bosses > 0 ? N(FramedShare) : "", N(Near*100f/Mathf.Max(1, Frames)), string.Join(" ", Modes));
         }
         /// <summary>Length of this picture. Films advance in fixed steps.</summary>
         static float Clock => Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;
@@ -491,9 +498,10 @@ namespace Nexus
                 foreach (var v in Vehicle.All.ToArray()) if (v && v != Game.Car && (v is Tank || v is Mech || v is Board)) yield return Scene(v.Title, Drive(v, road+Vector3.up*.4f, yaw, 9));
             }
             if (Wanted("states")) yield return States(open);
+            if (Wanted("modes")) yield return Modes(open, walls);
             if (Argument("-nexus-films") != null) yield return Films(open, walls, corners);
             Game.God = false;
-            var s = new StringBuilder("scene;pictures;in a wall;in a body;player seen %;points of the body seen %;largest jump m;jumps over 0.5 m;turned by itself deg;trembling mm;largest trembling mm;boss and player in the picture %\n");
+            var s = new StringBuilder("scene;pictures;in a wall;in a body;player seen %;points of the body seen %;largest jump m;jumps over 0.5 m;turned by itself deg;trembling mm;largest trembling mm;boss and player in the picture %;back to a wall %;situations\n");
             foreach (var w in watched) s.AppendLine(w.Row);
             Table("camera", s);
             Judge();
@@ -582,6 +590,116 @@ namespace Nexus
             yield return Until(() => !Cam.Directing, 3);
             yield return null;
             Check($"after a directed shot the picture is back at once (opening {fov:0} -> {Cam.View.fieldOfView:0})", Mathf.Abs(Cam.View.fieldOfView-fov) < 3 && !Controls.Locked);
+        }
+
+        /// <summary>Every situation once, brought about by playing, with a picture. The name says which one the camera thinks it is in.</summary>
+        IEnumerator Modes(Vector3 open, IList<(Vector3 p, Vector3 d)> walls)
+        {
+            var h = Game.Hero;
+            var missed = new List<string>();
+            IEnumerator See(string id, float wait = .1f)
+            {
+                yield return Until(() => Cam.Mode == id, 2.5f);
+                if (Cam.Mode != id) missed.Add($"{id} (was {Cam.Mode})");
+                yield return Wait(wait);
+                yield return Shot("mode_"+id);
+            }
+            IEnumerator Start_(Form f = Form.Suit)
+            {
+                Controls.LetGo();
+                Clear();
+                if (h.Form != f) yield return Dress(f, "halcyon");
+                if (h.Flying) Controls.Press("fly");
+                yield return Place(open, Vector3.forward);
+                yield return Wait(.4f);
+            }
+            watch = new Watcher { Name = "all situations" };
+            watched.Add(watch);
+            yield return Start_();
+            yield return See("explore", .6f);
+            Controls.AutoMove = Vector2.up;
+            Controls.Keep("boost", true);
+            yield return See("sprint", .8f);
+            Controls.Keep("down", true);
+            yield return See("slide", .25f);
+            Controls.LetGo();
+            yield return Wait(1);
+            Controls.Keep("down", true);
+            yield return See("crouch", .4f);
+            yield return Start_();
+            h.Teleport(open+Vector3.up*22, 0);
+            yield return See("fall", .1f);
+            yield return Start_();
+            Controls.Press("jump");
+            yield return Wait(.2f);
+            Controls.Press("fly");
+            yield return See("fly", .8f);
+            Controls.AutoMove = Vector2.up;
+            Controls.AutoLook = new Vector2(0, 30);
+            yield return Wait(.5f);
+            Controls.AutoLook = null;
+            Controls.Keep("boost", true);
+            yield return See("fast", .8f);
+            yield return Start_();
+            // Weapons by size.
+            foreach (var (gun, id) in new[] { ("vesper", "aim_light"), ("lark", "aim"), ("arclight", "aim_heavy"), ("longshore", "scope") })
+            {
+                Game.Profile.Add(gun, 1, true);
+                Game.Profile.Equip(gun, 1);
+                Controls.Press("weapon1");
+                yield return Wait(.8f);
+                if (h.Guns.ItemId != gun) { h.Guns.Swap(0); yield return Wait(.5f); }
+                Controls.Keep("aim", true);
+                yield return See(id, .5f);
+                Controls.Keep("aim", false);
+                yield return Wait(.4f);
+            }
+            Game.Profile.Equip("lark", 1);
+            yield return Start_();
+            var f = Dummy<Skitter>(open+Vector3.forward*9, 90000);
+            f.Awake = true;
+            yield return See("fight", .8f);
+            Controls.Press("melee");
+            yield return See("melee", .2f);
+            yield return Wait(1);
+            Aim(f.Center);
+            yield return null;
+            Controls.Press("lock");
+            yield return See("lock", .7f);
+            h.Lock = null;
+            yield return Start_();
+            var big = Dummy<Brute>(open+Vector3.forward*10, 90000);
+            big.Awake = true;
+            yield return See("boss", 1);
+            yield return Start_();
+            Controls.Press("overdrive");
+            h.Energy = h.MaxEnergy;
+            yield return See("change", .5f);
+            yield return Wait(2);
+            yield return Start_();
+            if (walls.Count > 0)
+            {
+                var (p, d) = walls[0];
+                Vector3 along = Vector3.Cross(Vector3.up, d);
+                yield return Place(p+d*.15f, along);
+                Controls.AutoMove = Vector2.up;
+                Controls.Keep("boost", true);
+                yield return Wait(.45f);
+                Controls.Press("jump");
+                Controls.Keep("jump", true);
+                yield return See("wall", .15f);
+                Controls.LetGo();
+            }
+            yield return Start_();
+            Game.Car.Place(open+Vector3.right*4, 0);
+            yield return Wait(.3f);
+            Game.Car.Enter();
+            yield return See("ride", 1);
+            Game.Car.Exit();
+            yield return Wait(.5f);
+            Check($"every situation has its picture{(missed.Count > 0 ? ", missing: "+string.Join(", ", missed) : "")}", missed.Count == 0);
+            yield return Start_();
+            watch = null;
         }
 
         IEnumerator Films(Vector3 open, IList<(Vector3 p, Vector3 d)> walls, IList<(Vector3 p, Vector3 d)> corners)

@@ -78,7 +78,7 @@ namespace Nexus
         void Update()
         {
             float dt = Time.deltaTime*(Powers.Slowing ? 1.9f : 1); if (dt <= 0 || !World.Ready) return; if (pending) { pending = false; Refit(); } busy = Mathf.Max(0, busy-dt); Invulnerable = Mathf.Max(0, Invulnerable-dt);
-            if (Dead) { deadTime += dt; Rig.Tick(dt); Suit.Tick(dt, this); if (deadTime > 3.2f) Revive(); return; }
+            if (Dead) { Lock = null; aims = false; Controls.Release(); deadTime += dt; Rig.Tick(dt); Suit.Tick(dt, this); if (deadTime > 3.2f) Revive(); return; }
             if (Form == Form.Overdrive || Form == Form.Ascended) { if (!Game.Dev) formTime -= dt; if (formTime <= 0 && !Busy) Change(Form.Suit); }
             regenWait -= dt; if (regenWait <= 0 && Rules.Now.Regen) { Shield = Mathf.Min(MaxShield, Shield+26*dt); if (!Armored) Health = Mathf.Min(MaxHealth, Health+6*dt); } if (!boosting && !Blade.Blocking) Energy = Mathf.Min(MaxEnergy, Energy+(Form == Form.Ascended ? 34 : 17)*core.B*(Game.Profile.Has("i_flow") ? 1.25f : 1)*dt); if (Game.Dev) { Ult = 1; Energy = MaxEnergy; }
             if (Riding) { transform.rotation = seat.rotation; transform.position = seat.position-seat.up*(Rig.Base == "drive" ? .38f : 0); Suit.Fold = 1; Rig.Tick(dt); Suit.Tick(dt, this); return; }
@@ -97,10 +97,10 @@ namespace Nexus
         public static readonly string[] Emotes = { "wave", "dance", "cheer", "salute" }; int emote = -1; bool emoting; bool Suits() => Game.Allow("suit");
         /// <summary>Moves the body without changing its speed, still blocked by the world.</summary>
         public void Shove(Vector3 d) { if (!Riding && !Dead) cc.Move(d); }
-        public void Teleport(Vector3 p, float yaw) { Flying = boosting = slamming = false; Unhook(); climb = 0; Bank = 0; cc.enabled = false; transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0)); cc.enabled = true; Velocity = Vector3.zero; face = yaw; Cam.Yaw = yaw; Cam.Pitch = 6; Grounded = false; platform = null; Physics.SyncTransforms(); Cam.Snap(); if (Pet) Pet.Home(); }
+        public void Teleport(Vector3 p, float yaw) { Still(); cc.enabled = false; transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0)); cc.enabled = true; Velocity = Vector3.zero; face = yaw; Cam.Yaw = yaw; Cam.Pitch = 6; Grounded = false; platform = null; Physics.SyncTransforms(); Cam.Snap(); if (Pet) Pet.Home(); }
 
         // ---- vehicles
-        public bool Riding { get; private set; } Transform seat; public void Sit(Transform s, string pose, bool visible) { Riding = true; seat = s; cc.enabled = false; Flying = false; Velocity = Vector3.zero; Rig.Cancel(); Rig.Hold(null); Rig.AimWeight = 0; Rig.Feet = false; Rig.Lean = Rig.LeanForward = 0; Rig.Play(pose, .1f); Guns.Holster(); Guns.Show(visible); Suit.Fade(!visible); Suit.Stow(true); Suit.Thrust = 0; }
+        public bool Riding { get; private set; } Transform seat; public void Sit(Transform s, string pose, bool visible) { Still(); Lock = null; Controls.Release(); Riding = true; seat = s; cc.enabled = false; Rig.Cancel(); Rig.Hold(null); Rig.AimWeight = 0; Rig.Feet = false; Rig.Lean = Rig.LeanForward = 0; Rig.Play(pose, .1f); Guns.Holster(); Guns.Show(visible); Suit.Fade(!visible); Suit.Stow(true); Suit.Thrust = 0; }
         public void Stand(Vector3 p, float yaw) { Riding = false; Suit.Fade(false); Suit.Stow(false); Guns.Show(true); Teleport(p, yaw); Rig.Play("idle", .1f); }
     }
 }

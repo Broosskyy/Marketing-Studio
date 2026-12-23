@@ -266,5 +266,35 @@ namespace Nexus.Tests
             }
             return l.ToArray();
         }
+
+        // ---- camera
+        [Test]
+        public void EverySituationOfTheCameraIsWithinReason()
+        {
+            var ids = new System.Collections.Generic.HashSet<string>();
+            foreach (var m in CameraModes.All)
+            {
+                Assert.IsTrue(ids.Add(m.Id), m.Id);
+                Assert.That(m.Enter, Is.InRange(.1f, 1.5f), m.Id);
+                Assert.That(m.Distance, Is.InRange(.1f, 1.5f), m.Id);
+                Assert.That(m.Fov, Is.InRange(-8f, 10f), m.Id);
+                Assert.That(Math.Abs(m.Roll), Is.LessThanOrEqualTo(6f), m.Id);
+                Assert.That(m.Lag, Is.InRange(0f, .3f), m.Id);
+                Assert.That(m.Rise, Is.InRange(.05f, .5f), m.Id);
+                Assert.AreSame(m, CameraModes.Of(m.Id));
+            }
+            Assert.That(ids.Count, Is.GreaterThanOrEqualTo(20));
+            Assert.AreSame(CameraModes.Explore, CameraModes.Of("no such thing"));
+        }
+        [Test]
+        public void ALargeBodyIsSeenFromFurtherAway()
+        {
+            CameraDef small = MoveProfiles.Camera("small"), person = MoveProfiles.Camera("person"), giant = MoveProfiles.Camera("giant");
+            Assert.Less(small.Distance, person.Distance);
+            Assert.Less(person.Distance, giant.Distance);
+            Assert.Less(small.Height, giant.Height);
+            Assert.Less(new CameraDef().Distance, CameraDef.Suit().Distance);
+            Assert.Less(CameraDef.Suit().Distance, CameraDef.Heavy().Distance);
+        }
     }
 }
