@@ -103,6 +103,18 @@ def header(seconds=75):
         time.sleep(2)
 
 
+def settled(quiet=10, seconds=90):
+    """A device that just booted still changes its display settings, and Android restarts every app then.
+    Waits until they stay the same for a while."""
+    end, last, since = time.time() + seconds, None, time.time()
+    while time.time() < end:
+        now = re.findall(r"mGlobalConfiguration[=:] *(.*)", shell("dumpsys activity activities"))[:1] + re.findall(r"DisplayCutout\{insets=Rect\([^)]*\)", shell("dumpsys window displays"))[:1]
+        if now != last: last, since = now, time.time()
+        elif time.time() - since >= quiet: return True
+        time.sleep(1)
+    return False
+
+
 size = re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1]
 width, height = int(size[0]), int(size[1])
 release = shell("getprop ro.build.version.release").strip()
@@ -110,6 +122,7 @@ print("Device: Android %s (API %s), %dx%d, page size %s" % (release, shell("getp
 shell("settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put secure immersive_mode_confirmations confirmed")
 adb("uninstall", APP)
 check("Success" in adb("install", "-g", apk, limit=300), "installs")
+print("Device settled: %s" % settled())
 adb("logcat", "-c")
 print(start().strip())
 check(wait(running, 20), "starts")
@@ -130,7 +143,7 @@ check(bool(save()), "leaving the game writes the save")
 start(); since = time.time(); shown = False
 while not shown and time.time() - since < 25:
     time.sleep(1.5); back_again = picture("06_returned_%02ds" % (time.time() - since))
-    shown = len(set(back_again.resize((40, 80)).getdata())) > 200
+    shown = len(back_again.resize((40, 80)).getcolors(3200)) > 200
 check(bool(running()) and in_front() and shown, "returning works, picture is back after %.0f s" % (time.time() - since))
 before = save()
 shell("input keyevent 3"); time.sleep(2); shell("am kill " + APP); time.sleep(2)
@@ -138,6 +151,14 @@ if running(): shell("am force-stop " + APP)
 start(); time.sleep(3); menu = header()[1]; picture("07_started_again")
 after = save()
 check(bool(before) and all(before.get(k) == after.get(k) for k in ("coins", "eater_best", "language")), "the save survives when the system ends the app")
+# The player changes the font size of the phone while the game waits in the background. Android restarts apps for that.
+shell("input keyevent 3"); time.sleep(3); before = save()
+shell("settings put system font_scale 1.3"); time.sleep(2)
+start(); time.sleep(3); menu = header(40)[1]; picture("08_other_font_size")
+if menu is None:
+    print("note: the app closed itself after the font size changed, opened a second time")
+    start(); time.sleep(3); menu = header()[1]; picture("08_opened_again")
+check(menu is not None and bool(before) and all(before.get(k) == save().get(k) for k in ("coins", "eater_best", "language")), "a new system font size harms neither game nor save")
 # Back key: a window closes alone, then the game leaves from the menu.
 if menu:
     tap(menu[0], menu[1], 2.0)
@@ -145,7 +166,7 @@ if menu:
     if check(gear is not None, "the menu opens"):
         tap(gear[0], gear[1], 2.0); opened = picture("10_settings")
         shell("input keyevent 4"); time.sleep(1.5); closed = picture("11_back")
-        check(bool(running()) and in_front() and list(opened.getdata())[::997] != list(closed.getdata())[::997], "back key closes the open window, not the game")
+        check(bool(running()) and in_front() and opened.tobytes()[::997] != closed.tobytes()[::997], "back key closes the open window, not the game")
         shell("input keyevent 4"); time.sleep(3)
         check(not in_front(), "back key in the menu leaves the game")
 # New phone: Android's own backup brings the save back (tested with the system's local test storage).
