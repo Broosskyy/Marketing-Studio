@@ -277,6 +277,25 @@ namespace Nexus
             foreach (Element e in (Element[])Enum.GetValues(typeof(Element)))
                 if (e != Element.Kinetic && e != Element.Impact && e != Element.Blade) yield return One<Lancer>("power_"+e.ToString().ToLower(), Blow.Medium, 6, f => new Hit { Damage = 60, Stagger = 30, Push = 4, Kind = e, Via = Source.Power }, 4000, 6);
 
+            // ---- fast fire: one figure that grows beside the enemy, and none when they are switched off
+            Gone();
+            yield return Place(at, Vector3.forward);
+            var many = Dummy<Lancer>(at+Vector3.forward*7, 9000);
+            yield return Wait(1.7f);
+            Aim(many.Center);
+            IEnumerator Burst(int n) { for (int i = 0; i < n; i++) { many.Take(new Hit { Damage = 14, Stagger = 2, Kind = Element.Kinetic, Via = Source.Gun, FromHero = true, Dir = Vector3.forward, Point = many.Center-Vector3.forward*many.Radius, Normal = Vector3.back }); yield return new WaitForSeconds(.07f); } }
+            yield return Burst(10);
+            int figures = DamageNumbers.Shown;
+            float sum = DamageNumbers.Largest;
+            yield return Shot("numbers");
+            Check($"ten fast hits make one figure ({figures} on screen, it says {sum:0} of 140)", figures == 1 && Mathf.Abs(sum-140) < 2);
+            yield return Wait(1.2f);
+            bool shown = Settings.Numbers;
+            Settings.Numbers = false;
+            yield return Burst(3);
+            Check($"figures can be switched off ({DamageNumbers.Shown} on screen)", DamageNumbers.Shown == 0);
+            Settings.Numbers = shown;
+
             // ---- real swings: the picture of contact belongs to the motion
             Gone();
             yield return Place(at, Vector3.forward);
