@@ -34,10 +34,16 @@ const save = (page, change) => page.evaluate((change) => new Promise((done) => {
 		const running = async () => { await page.waitForFunction(() => { const s = document.getElementById('status'); return !s || getComputedStyle(s).visibility === 'hidden'; }, null, { timeout: 40000 }); await page.waitForTimeout(4500); };
 		const click = async (x, y, rest = 900) => { await page.mouse.click(x, y); await page.waitForTimeout(rest); };
 		const picture = async (step) => { if (pictures) await page.screenshot({ path: path.join(pictures, `${name}_${step}.png`) }); };
-		await page.goto(ADDRESS); await running();
-		await click(314, 22); await click(317, 253); await picture("0_settings"); await click(347, 291, 1800);
-		await page.goto(ADDRESS + 'blank'); const start = await save(page, progress);
+		// Only preparation: on a busy machine the clicks can come before the game listens, then once more.
+		let start = null;
+		for (let i = 0; i < 3 && !start; i++) {
+			await page.goto(ADDRESS); await running();
+			await click(314, 22); await click(317, 253); await picture("0_settings"); await click(347, 291, 1800);
+			await page.goto(ADDRESS + 'blank'); start = await save(page, progress);
+			if (!start) console.log(`${name}: no save yet, starting again`);
+		}
 		check(!!start, `${name}: has a save of its own`);
+		if (!start) throw new Error(`${name} never got a save, nothing after this would mean anything`);
 		await page.goto(ADDRESS); await running(); await picture('1_menu');
 		return { page, click, picture };
 	};
