@@ -36,6 +36,21 @@ namespace Nexus
             }
         }
 
+        // ---- changes of form: the rise starts with the motion, the burst comes with the event of the clip and cuts the rise off
+        AudioSource rise;
+        AudioClip rising;
+        void Rise(string name)
+        {
+            rise = Sfx.Play(name, Center, 1, 1, 9);
+            rising = rise ? rise.clip : null;
+        }
+        void Burst()
+        {
+            if (rise && rise.clip == rising && rise.isPlaying && Form != Form.Suit) rise.Stop();
+            rise = null;
+            Sfx.Play(Form == Form.Overdrive ? "form_burst_over" : Form == Form.Ascended ? "form_burst_sun" : "suit_ignite", Center, 1, 1, 10);
+        }
+
         /// <summary>A foot touches down. Two blended clips may both report the same foot; that is one step.</summary>
         void Step(string foot)
         {

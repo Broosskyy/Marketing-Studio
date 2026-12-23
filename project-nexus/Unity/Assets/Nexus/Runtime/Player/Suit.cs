@@ -71,7 +71,7 @@ namespace Nexus
             if (t >= 0)
             {
                 float len = dir > 0 ? 2.45f : 1.5f; t += dt/len; float u = dir > 0 ? t : 1-t; dissolve = Mathf.Clamp01((u-.10f)/.42f);
-                foreach (var p in plates) { if (p.Weapon) continue; float k = Mathf.Clamp01((u-p.Delay)/.13f); p.K = k; if (dir > 0 && k >= 1 && !p.Locked) { p.Locked = true; if (Kit.Chance(.45f)) { Fx.Emit(Puff.Spark, p.T.position, transform.forward, .9f, 4, 3, .035f, .3f, Fx.Amber); Fx.Flare(p.T.position, .3f, .1f, Fx.Amber, Fx.Teal); } } }
+                foreach (var p in plates) { if (p.Weapon) continue; float k = Mathf.Clamp01((u-p.Delay)/.13f); p.K = k; if (dir > 0 && k >= 1 && !p.Locked) { p.Locked = true; bool heart = p.T.name.Contains("__chest"); Sfx.Play(heart ? "suit_chest" : "suit_plate", p.T.position, heart ? .9f : .6f, Mathf.Lerp(.8f, 1.35f, Mathf.InverseLerp(.2f, 1.9f, p.T.position.y-transform.position.y)), 4, heart ? .5f : .06f); if (Kit.Chance(.45f)) { Fx.Emit(Puff.Spark, p.T.position, transform.forward, .9f, 4, 3, .035f, .3f, Fx.Amber); Fx.Flare(p.T.position, .3f, .1f, Fx.Amber, Fx.Teal); } } }
                 if (t >= 1) { t = -1; Worn = dir > 0; dissolve = Worn ? 1 : 0; foreach (var p in plates) if (!p.Weapon) { p.K = Worn ? 1 : 0; p.Locked = Worn; } if (Worn) { Fx.Shell(Rig.Chest.position, .4f, 2.1f, .5f, Fx.Teal, Fx.Amber); Fx.Ring(transform.position, Vector3.up, .3f, 4, .6f, Fx.Teal, Fx.White); } }
             }
             wing = Kit.Damp(wing, Fold, 7, dt); float flutter = h.Velocity.magnitude*.02f;

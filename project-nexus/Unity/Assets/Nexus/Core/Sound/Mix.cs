@@ -31,7 +31,7 @@ namespace Nexus
             new BusDef { Bus = Bus.Ui, Rank = 70, Voices = 8, Same = 3, Level = -27, Spread = 12, Walls = false, Gap = .02f },
             new BusDef { Bus = Bus.Speech, Rank = 90, Voices = 3, Same = 1, Level = -18, Spread = 7, Walls = false },
             new BusDef { Bus = Bus.Warn, Rank = 95, Voices = 6, Same = 3, Level = -17, Spread = 6, Walls = false, Gap = .06f },
-            new BusDef { Bus = Bus.Hero, Rank = 80, Voices = 8, Same = 2, Level = -17, Spread = 9, Walls = false },
+            new BusDef { Bus = Bus.Hero, Rank = 80, Voices = 12, Same = 4, Level = -17, Spread = 9, Walls = false },
             new BusDef { Bus = Bus.Weapon, Rank = 60, Voices = 14, Same = 7, Level = -14, Spread = 8 },
             new BusDef { Bus = Bus.Impact, Rank = 50, Voices = 14, Same = 5, Level = -17, Spread = 9 },
             new BusDef { Bus = Bus.Boom, Rank = 65, Voices = 8, Same = 4, Level = -12, Spread = 7 },

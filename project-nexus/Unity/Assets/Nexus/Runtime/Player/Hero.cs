@@ -39,8 +39,8 @@ namespace Nexus
             if (f == Form.Ascended && !Game.Allow("ascend")) { Hud.Note(Loc.T("Something is missing for this form")); Sfx.Ui("ui_error"); return false; }
             var old = Form; if (f == Form.Ascended && !instant && Ult < .35f && !Game.Dev) { Hud.Note("Ascended form needs 35% ultimate charge"); Sfx.Ui("ui_error"); return false; }
             Form = f; Stats(); if (f == Form.Civilian) { Flying = false; Suit.Wear(false, instant); if (!instant) { Busy_(.9f); Sfx.Play("suit_off", Center); } Suit.Set(0, 0); }
-            else if (old == Form.Civilian) { Suit.Wear(true, instant); Shield = MaxShield; Energy = MaxEnergy; if (!instant) { Busy_(2.5f); Rig.Do("suit_on"); Sfx.Play("suit_on", Center); Game.Report("suit"); Invulnerable = 2.6f; } }
-            if (f == Form.Overdrive) { formTime = 22; Suit.Set(1, 0); if (!instant) { Busy_(1.5f); Rig.Do("overdrive"); Sfx.Play("overdrive_on", Center); Invulnerable = 1.6f; } } if (f == Form.Ascended) { formTime = Game.Profile.Has("ascendant") ? 29 : 18; Suit.Set(0, 1); if (!instant) { if (!Game.Dev) Ult -= .35f; Busy_(2.1f); Rig.Do("ascend"); Sfx.Play("ascend_on", Center); Invulnerable = 2.6f; } } if (f == Form.Suit && old != Form.Civilian) { Suit.Set(0, 0); if (!instant) Sfx.Play("suit_off", Center, .6f, 1.2f); }
+            else if (old == Form.Civilian) { Suit.Wear(true, instant); Shield = MaxShield; Energy = MaxEnergy; if (!instant) { Busy_(2.5f); Rig.Do("suit_on"); Rise("suit_start"); Game.Report("suit"); Invulnerable = 2.6f; } }
+            if (f == Form.Overdrive) { formTime = 22; Suit.Set(1, 0); if (!instant) { Busy_(1.5f); Rig.Do("overdrive"); Rise("form_rise_over"); Invulnerable = 1.6f; } } if (f == Form.Ascended) { formTime = Game.Profile.Has("ascendant") ? 29 : 18; Suit.Set(0, 1); if (!instant) { if (!Game.Dev) Ult -= .35f; Busy_(2.1f); Rig.Do("ascend"); Rise("form_rise_sun"); Invulnerable = 2.6f; } } if (f == Form.Suit && old != Form.Civilian) { Suit.Set(0, 0); if (!instant) Sfx.Play("suit_off", Center, .6f, 1.2f); }
             Changed?.Invoke(f); return true;
         }
         void Busy_(float t) => busy = Mathf.Max(busy, t);
@@ -50,7 +50,7 @@ namespace Nexus
             {
                 case "step_r": case "step_l": case "soft_r": case "soft_l": Step(e); break;
                 case "core": Fx.Flare(Rig.Chest.position+transform.forward*.2f, 1.4f, .3f, Fx.Amber, Fx.White); break; case "helmet": Sfx.Play("helmet_close", Center, .8f); break;
-                case "ignite": bool asc = Form == Form.Ascended; Fx.Light(Center, asc ? Fx.Amber : Fx.Teal, 40, 22, .7f); Fx.Shell(Center, .6f, asc ? 6 : 3, .7f, asc ? Fx.White : Fx.Teal, Fx.Amber); if (Form != Form.Suit) { Fx.Warp(Center, 9, .6f, .09f); Cam.Quake(Center, .55f, 30); Combat.Blast(Center, 7, 60*Power, true, Element.Shock, 16, 80); if (Kit.Ground(transform.position, out var h, 1, 4)) { Fx.Ring(h.point, h.normal, .5f, 8, .7f, Fx.White, asc ? Fx.Amber : Fx.Coral); Fx.Scorch(h.point, h.normal, 5, Fx.Amber); } Look_(); } break;
+                case "ignite": Burst(); bool asc = Form == Form.Ascended; Fx.Light(Center, asc ? Fx.Amber : Fx.Teal, 40, 22, .7f); Fx.Shell(Center, .6f, asc ? 6 : 3, .7f, asc ? Fx.White : Fx.Teal, Fx.Amber); if (Form != Form.Suit) { Fx.Warp(Center, 9, .6f, .09f); Cam.Quake(Center, .55f, 30); Combat.Blast(Center, 7, 60*Power, true, Element.Shock, 16, 80); if (Kit.Ground(transform.position, out var h, 1, 4)) { Fx.Ring(h.point, h.normal, .5f, 8, .7f, Fx.White, asc ? Fx.Amber : Fx.Coral); Fx.Scorch(h.point, h.normal, 5, Fx.Amber); } Look_(); } break;
                 case "slam": break; default: Blade.OnAnim(e); break;
             }
         }

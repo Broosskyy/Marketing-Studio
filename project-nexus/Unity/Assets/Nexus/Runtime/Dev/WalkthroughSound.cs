@@ -225,9 +225,9 @@ namespace Nexus
             log.AppendLine($"  stages of the change: {string.Join(", ", stages)}; sounds {string.Join(", ", Sfx.Log.Skip(suit).Select(x => $"{x.Name} {x.Time-Sfx.Log[suit].Time:0.00}"))}");
             Game.Dev = true;
             h.Ult = 1;
-            yield return Answer("halcyon", "overdrive", "overdrive|form_|ascend|suit_", () => h.Change(Form.Overdrive), 3);
+            yield return Answer("halcyon", "overdrive", "form_burst_over", () => h.Change(Form.Overdrive), 3);
             yield return Until(() => !h.Busy, 6);
-            yield return Answer("halcyon", "ascended form", "ascend|form_|overdrive", () => h.Change(Form.Ascended), 4);
+            yield return Answer("halcyon", "ascended form", "form_burst_sun", () => h.Change(Form.Ascended), 4);
             yield return Until(() => !h.Busy, 6);
             Game.Dev = false;
             h.Change(Form.Suit, true);
