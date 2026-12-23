@@ -142,10 +142,10 @@ def acts(A):
 
 # ---------------------------------------------------------------- rolls
 BALLS = dict(head=((0, .02, .09), .115), neck=((0, -.02, .02), .09), chest=((0, -.05, .10), .125), spine=((0, -.04, .02), .115), hips=((0, -.05, -.03), .135), shin_r=((0, 0, 0), .055), shin_l=((0, 0, 0), .055), hand_r=((0, 0, 0), .035), hand_l=((0, 0, 0), .035))
-def low(A, pose):
+def low(A, pose, feet=True):
     """Lowest point of the body: every important bone is a ball. Feet count with their soles."""
     R, P = A.solve(pose); z = [(P[b]+R[b]@np.array(o, float))[2]-r for b, (o, r) in BALLS.items()]
-    for s in 'rl':
+    for s in 'rl' if feet else '':
         f = 'foot_'+s
         for y in (-.05, .127, .19): z.append((P[f]+R[f]@np.array([0, y, -.085]))[2])
     return min(z)
@@ -182,6 +182,25 @@ def rolling(A, name, T, start, events=()):
     A.clip(name, T, f, False, events)
 
 
+def defeat(A):
+    """The knees give way, a moment upright on them, then the body falls forward and lies on its front with the head turned aside."""
+    old = next(c for c in A.CLIPS if c['name'] == 'death'); old['name'] = 'death_v1'; down = np.array([0, .2, -1])
+    f = A.keys([
+        (0, dict(kr=(.2, 1, 0), kl=(-.2, 1, 0))),
+        (.13, dict(hip=(0, -.07, -.09), hipr=(-9, 0, 9), spine=(-9, 0, 4), chest=(-8, 0, 6), head=(18, 0, -8), hr=(.30, .28, -.08), hl=(-.24, .26, -.14), er=(1, -.5, .1), el=(-1, -.5, .1), fr=(.12, .02, .085), fl=(-.13, -.22, .10), pl=(-14, 0, 6))),
+        (.40, dict(hip=(.02, -.03, -.27), hipr=(16, 2, 6), spine=(15, 0, 2), chest=(12, 0, 2), head=(10, 0, 0), hr=(.06, .25, -.30), hl=(-.30, .08, -.30), pr=(-24, 0, 0), pl=(-46, 0, 0), fr=(.13, -.10, .135), fl=(-.14, -.28, .19))),
+        (.55, dict(fr=(.13, -.26, .20), fl=(-.15, -.37, .15), pr=(-80, 0, 0), pl=(-115, 0, 0))),
+        (.70, dict(hip=(.03, .02, -.46), hipr=(9, 4, 4), spine=(16, 2, 0), chest=(15, 2, 0), neck=(8, 0, 0), head=(20, 0, 0), hl=(-.27, .06, -.33), fr=(.13, -.38, .075), fl=(-.15, -.42, .075), pr=(-158, 0, 0), pl=(-160, 0, 0))),
+        (.84, dict(hipr=(18, 6, 2), spine=(18, 3, 0))),
+        (1.06, dict(hip=(.05, .20, -.66), hipr=(62, 9, 0), spine=(8, 2, 0), chest=(4, 0, 0), neck=(-6, 0, 10), head=(-12, 0, 26), hr=(.30, .26, .12), hl=(-.32, .20, -.12), er=(1, -.2, -.3), el=(-1, -.3, .1), fr=(.14, -.44, .07), fl=(-.20, -.44, .07), pr=(-162, 0, 0), pl=(-160, 0, 0), kr=(.2, .3, -1), kl=(-.8, .3, -.6))),
+        (1.22, dict(hip=(.06, .27, -.80), hipr=(97, 5, 0), spine=(-2, 0, 0), chest=(-5, 0, 0), neck=(-6, 0, 24), head=(-6, 0, 38), hr=(.33, .07, .24), hl=(-.36, .05, -.34), wr=(0, 0, 0), fr=(.16, -.57, .06), fl=(-.27, -.40, .06), pr=(-166, 0, 0), pl=(-158, 0, 0), cr=30, cl=34)),
+        (1.30, dict(hipr=(95, 5, 0), hip=(.06, .27, -.79))), (1.5, dict(hip=(.06, .27, -.80), hipr=(97, 5, 0)))])
+    T = 1.5; ks = np.linspace(0, T, 46); fall = np.array([low(A, f(k), False) for k in ks]); w = np.clip((ks-.45)/.2, 0, 1); drop = PchipInterpolator(ks, np.convolve(np.pad(np.where(ks < .6, np.minimum(fall, 0), fall)*w, 1, mode='edge'), [.2, .6, .2], 'valid'))
+    def g(t):
+        p = f(t); d = float(drop(min(T, max(0, t)))); p['hip'] = (p['hip'][0], p['hip'][1], p['hip'][2]-d); return p
+    A.clip('death', T, g, False, old['events'])
+
+
 def rolls(A):
     by = {c['name']: c for c in A.CLIPS}
     for n, T, start in (('roll', .62, dict(lean=14, hip=-.08, hr=(.26, .16, -.20), hl=(-.26, -.06, -.24))), ('land_roll', .66, dict(lean=30, hip=-.20, hr=(.24, .30, -.16), hl=(-.24, .30, -.18)))):
@@ -197,6 +216,7 @@ def add(A):
     flight(A)
     acts(A)
     rolls(A)
+    defeat(A)
     # Slow loops need few pictures: the game goes from one to the next in a straight line anyway.
     for c in A.CLIPS[first:]:
         if c['loop']: c['rate'] = 10 if c['dur'] > 5 else 20 if c['dur'] > 1 else 30
