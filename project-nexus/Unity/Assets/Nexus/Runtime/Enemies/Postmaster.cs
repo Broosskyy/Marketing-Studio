@@ -47,6 +47,8 @@ namespace Nexus
         bool falling;
         Rig rig;
         NxModel hammer;
+        Grip hands;
+        Grip.Item held;
         Transform core, head, trailAt;
         TrailRenderer trail;
         GameObject coreHit;
@@ -95,12 +97,15 @@ namespace Nexus
         }
         void Hammer()
         {
-            Vector3 d = new Vector3(.150f, -.200f, .026f).normalized;
-            var hilt = Kit.Child(rig.HandR, "hilt", d*.06f);
-            hilt.localRotation = Quaternion.LookRotation(Vector3.forward, -d);
+            var hilt = Kit.Child(rig.HandR, "hilt");
             hammer = Kit.Spawn("weapons/gavel", hilt, Looks.Suit(3, 0));
             hammer.transform.localScale = Vector3.one*1.3f;
             hammer.Layer(L.Foe);
+            hands = rig.Arm(M, Fits.Of("cindermail"));
+            held = hands.Add(hammer, Grips.Get("gavel"));
+            held.Want = true;
+            held.Out = 1;
+            hands.Main = held;
             foreach (var c in hammer.GetComponentsInChildren<Collider>()) Destroy(c);
             trailAt = hammer.Node("trail_b") ?? hammer.Node("muzzle") ?? hammer.transform;
             trail = Fx.Trail(trailAt, .22f, .5f, Fx.Amber, Fx.Coral);

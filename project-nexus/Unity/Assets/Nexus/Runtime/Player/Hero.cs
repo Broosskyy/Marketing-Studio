@@ -73,7 +73,7 @@ namespace Nexus
         void Revive() { Dead = false; var p = Game.Profile; int fee = Mathf.Min(p.Credits, 40); p.Spend(fee); Health = MaxHealth; Shield = MaxShield; Energy = MaxEnergy; Teleport(Safe, face); Rig.Cancel(); Rig.Play("idle", 0); Invulnerable = 3; Fx.Shell(Center, 3, .5f, .6f, Fx.Teal, Fx.Amber); if (fee > 0) Hud.Note($"Recovery fee: {fee} credits"); }
         public void Heal(float v) { Health = Mathf.Min(MaxHealth, Health+v); }
         public void Charge(float dealt) => Ult = Mathf.Min(1, Ult+dealt*.00022f);
-        public void Fade(bool f) => Suit.Fade(f);
+        public void Fade(bool f) { Suit.Fade(f); Guns.Fade(f); Blade.Fade(f); }
 
         void Update()
         {

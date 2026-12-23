@@ -32,7 +32,9 @@ namespace Nexus
 
         NxModel model, weapon;
         Rig rig;
-        Transform frame, hold, hilt, muzzle, support;
+        Transform frame, hold, hilt, muzzle;
+        Grip hands;
+        readonly List<Grip.Item> recent = new List<Grip.Item>();
         readonly Dictionary<int, NxModel> guns = new Dictionary<int, NxModel>();
         readonly List<Transform> legs = new List<Transform>();
         Transform trunk;
@@ -78,14 +80,12 @@ namespace Nexus
             Plates();
             frame = wearer.transform;
             rig.Play("idle_hero", 0);
-            // Same grip as in the single player game, see Arsenal and Blade.
-            Vector3 fd = new Vector3(.150f, -.200f, .026f).normalized;
+            // Weapons lie in the hands and on the body the same way as in the single player game, see Grip.
             hold = Kit.Child(rig.HandR, "grip");
-            hold.localRotation = Quaternion.LookRotation(fd, Vector3.forward);
-            hold.localPosition = fd*.055f+new Vector3(-.018f, 0, .012f);
             hilt = Kit.Child(rig.HandR, "hilt");
-            hilt.localRotation = Quaternion.LookRotation(Vector3.forward, -fd);
-            hilt.localPosition = fd*.06f;
+            hands = rig.Arm(wearer, Nexus.Fits.Of(path));
+            Take(Tables.Blade);
+            gun = -1;
             thrust = Sfx.Loop("thruster_loop", transform, 5);
         }
 
@@ -138,7 +138,7 @@ namespace Nexus
         {
             if (gun == index || rig == null) return;
             gun = index;
-            if (weapon) weapon.gameObject.SetActive(false);
+            if (hands.Main != null) hands.Main.Want = false;
             string id = index == Tables.Blade ? "tideblade" : index < Tables.Guns.Length ? Tables.Guns[index].Id : "lark";
             if (!guns.TryGetValue(index, out weapon))
             {
@@ -150,13 +150,23 @@ namespace Nexus
                 if (far) far.gameObject.SetActive(evo);
                 if (near) near.gameObject.SetActive(!evo || !far);
                 guns[index] = weapon;
+                hands.Add(weapon, Grips.Get(id) ?? Grips.Get("lark"));
             }
             weapon.gameObject.SetActive(true);
             muzzle = weapon.Node("barrel_long") && weapon.Node("barrel_long").gameObject.activeSelf && weapon.Node("muzzle_long") ? weapon.Node("muzzle_long") : weapon.Node("muzzle") ?? weapon.transform;
-            support = weapon.Node("hand_l") ?? weapon.Node("pump");
+            var item = hands.Find(weapon);
+            item.Muzzle = muzzle;
+            item.Want = true;
+            hands.Main = item;
+            // The last two guns and the blade stay on the body, older ones are gone.
+            recent.Remove(item);
+            if (index != Tables.Blade) recent.Add(item);
+            if (recent.Count <= 2) return;
+            recent[0].M.gameObject.SetActive(false);
+            recent.RemoveAt(0);
         }
 
-        string Hold() => gun == Tables.Blade ? "melee_ready" : gun >= 0 && gun < Tables.Guns.Length ? Catalog.Gun(Tables.Guns[gun].Id).Aim : "aim";
+        string Hold() => gun == Tables.Blade ? "melee_ready" : gun >= 0 && gun < Tables.Guns.Length ? Grips.Hold(Grips.Get(Tables.Guns[gun].Id).Class).Aim : "aim";
 
         // ---- every frame
         public void Show(in State s, float dt)
@@ -294,8 +304,6 @@ namespace Nexus
             rig.Aim = new Vector2(Mathf.DeltaAngle(face, s.Yaw), s.Pitch);
             rig.AimWeight = Kit.Damp(rig.AimWeight, 1, 14, dt);
             rig.LocalVelocity = frame.InverseTransformDirection(s.Velocity);
-            rig.LeftHand = support;
-            rig.LeftHandWeight = Kit.Damp(rig.LeftHandWeight, support && !busy && !rig.Acting && gun != Tables.Blade ? 1 : 0, 12, dt);
             rig.Tick(dt);
         }
 
@@ -329,7 +337,7 @@ namespace Nexus
             if (faded == on) return;
             faded = on;
             model.Show(!on);
-            if (weapon) weapon.Show(!on);
+            foreach (var g in guns.Values) if (g) g.Show(!on);
         }
 
         public void Swing()
