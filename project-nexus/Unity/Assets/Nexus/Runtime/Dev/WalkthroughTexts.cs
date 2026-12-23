@@ -10,7 +10,7 @@ namespace Nexus
 {
     /// <summary>
     /// Part "texts": opens every screen, tab and box in every language and measures the letters that were drawn. It fails when a text is cut off, leaves
-    /// the screen or its button, lies on another text, is too small to read, has no translation or shows a rawKey key. -nexus-lang de walks one language only,
+    /// the screen or its button, lies on another text, is too small to read, has no translation or shows a raw key. -nexus-lang de walks one language only,
     /// -nexus-textsize 0..2 sets the text size, -nexus-size 2560x1080 the window, -nexus-texts menus|items|hud|talk|person|atelier takes one piece. Pictures of the other parts are measured the same way, there the findings are only noted (-nexus-strict: they fail).
     /// </summary>
     public sealed partial class Walkthrough
@@ -91,7 +91,7 @@ namespace Nexus
                 if (size < Smallest-.4f) faults.Add($"too small ({size:0.0}): {text}");
                 var b = l.GetComponentInParent<Button>();
                 if (b && !Within(at, AreaOf((RectTransform)b.transform, ((RectTransform)b.transform).rect), 4*unit)) faults.Add($"outside of its button: {text}");
-                if (rawKey.IsMatch(l.text) && !(Showroom.Inside && Hud.Screen == "showroom")) faults.Add($"rawKey key: {text}");
+                if (rawKey.IsMatch(l.text) && !(Showroom.Inside && Hud.Screen == "showroom")) faults.Add($"raw key: {text}");
                 if (picture && !(Showroom.Inside && l.fontSize < 22))
                 {
                     float c = Contrast(picture, at, l.color);
