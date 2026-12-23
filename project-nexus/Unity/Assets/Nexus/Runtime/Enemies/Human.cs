@@ -388,6 +388,7 @@ namespace Nexus
         protected override void Struck(Hit h, Vector3 l)
         {
             if (!rig || seized) return;
+            rig.Jolt(h.Dir, Mathf.Clamp(h.Stagger/70+h.Push*.04f, .08f, 1));
             if (h.Push/Weight > 11 || h.Stagger > 100)
             {
                 Down(1.1f);

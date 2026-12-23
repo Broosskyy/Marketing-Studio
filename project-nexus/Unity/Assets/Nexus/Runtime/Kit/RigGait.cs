@@ -99,7 +99,8 @@ namespace Nexus
                 Bank.Sample(clip, time, basePose);
             }
             // The hips follow with limited speed: never a snap when the direction flips.
-            float speed = Mathf.Clamp((want-hipTurn)*9, -420, 420);
+            // Body and hips together stay below what a person can do, the swing of the clip comes on top.
+            float speed = Mathf.Clamp(Mathf.Clamp((want-hipTurn)*9, -420, 420), Mathf.Min(0, -500-spin), Mathf.Max(0, 500-spin));
             hipTurnV = Mathf.MoveTowards(hipTurnV, speed, 5200*dt);
             hipTurn += hipTurnV*dt;
             if (!moving && Mathf.Abs(hipTurn) < .05f) hipTurn = hipTurnV = 0;

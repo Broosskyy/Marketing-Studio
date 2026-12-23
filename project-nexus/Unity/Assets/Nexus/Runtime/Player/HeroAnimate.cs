@@ -10,7 +10,7 @@ namespace Nexus
         /// <summary>Fall speed of the last frame in the air, smoothed flight speed, its change along the body.</summary>
         float airVy, soar, surge;
         Vector3 localWas;
-        bool stood = true, flew, braking, stepRound;
+        bool stood = true, flew, braking, stepRound, dodging;
 
         void Animate(float dt)
         {
@@ -47,6 +47,7 @@ namespace Nexus
                 else if (Grounded) Ground(r, local, aim);
                 else if (wallN == Vector3.zero) Airborne(r);
             }
+            Dodge(r);
             stood = Grounded || climb > 0;
             flew = Flying;
             if (!Grounded) airVy = Velocity.y;
@@ -66,8 +67,23 @@ namespace Nexus
             r.Tick(dt);
         }
 
+        /// <summary>The dash of a suit goes where the stick points while the body may look somewhere else: then it is thrown sideways or backwards. The roll of a person always goes ahead (see Heading).</summary>
+        void Dodge(Rig r)
+        {
+            bool now = dash > 0;
+            if (now && !dodging && Armored)
+            {
+                Vector3 d = Quaternion.Inverse(transform.rotation)*dashDir;
+                float a = Mathf.Atan2(d.x, d.z)*Mathf.Rad2Deg;
+                if (Mathf.Abs(a) > 45) r.Do(Mathf.Abs(a) > 135 ? "dash_b" : a > 0 ? "dash_r" : "dash_l", 1.2f);
+            }
+            dodging = now;
+        }
+
         float Heading(Vector3 v, bool aim)
         {
+            if (dash > 0 && !Armored) return Mathf.Atan2(dashDir.x, dashDir.z)*Mathf.Rad2Deg;
+            if (dash > 0) return face;
             if (Blade.Swinging && Blade.Dir.HasValue) return Blade.Dir.Value;
             if (aim || Blade.Blocking) return Round(aim);
             stepRound = false;

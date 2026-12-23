@@ -101,6 +101,41 @@ def flight(A):
     A.clip('float_idle', 12, float_i, True); A.clip('float_move', 8, float_m, True)
 
 
+# ---------------------------------------------------------------- short changes
+def acts(A):
+    """Dodging sideways and backwards, landing on both feet: one version per body, ending in its own way of standing."""
+    def flip(d):
+        o = {}
+        for k, v in d.items():
+            n = {'hr': 'hl', 'hl': 'hr', 'er': 'el', 'el': 'er', 'wr': 'wl', 'wl': 'wr', 'fr': 'fl', 'fl': 'fr', 'pr': 'pl', 'pl': 'pr', 'kr': 'kl', 'kl': 'kr', 'cr': 'cl', 'cl': 'cr', 'tr': 'tl', 'tl': 'tr'}.get(k, k)
+            if k in ('hipr', 'spine', 'chest', 'neck', 'head', 'wr', 'wl', 'pr', 'pl'): v = (v[0], -v[1], -v[2])
+            elif isinstance(v, tuple): v = (-v[0], v[1], v[2])
+            o[n] = v
+        return o
+    # To the right: the left leg pushes and stays behind, the trunk goes first, the eyes stay level.
+    right = [(0, dict(hip=(-.02, 0, -.13), hipr=(8, 9, 0), spine=(6, 3, 0), hr=(.30, .04, -.22), hl=(-.32, .06, -.18))),
+             (.08, dict(hip=(.05, 0, -.17), hipr=(9, 31, 12), spine=(5, 5, -3), chest=(2, -9, -7), neck=(-2, -8, 0), head=(-7, -14, -2), hr=(.33, .16, -.10), hl=(-.45, -.04, .02), er=(.8, -.7, -.3), el=(-.6, -.6, -.8), fr=(.19, .07, .25), fl=(-.56, -.10, .25), pr=(-12, 10, -8), pl=(-40, 24, 6), kr=(.25, 1, 0), kl=(-.1, 1, .1))),
+             (.36, dict(hip=(.0, 0, -.12), hipr=(9, 7, 4), spine=(5, 0, 0), chest=(0, -2, -2), neck=(0, -1, 0), head=(-7, -3, -2), hr=(.32, .10, -.18), hl=(-.36, .05, -.16), fr=(.23, .02, .085), fl=(-.19, -.05, .12), pr=(0, 0, -6), pl=(-14, 0, 6)))]
+    A.clip('dash_r', .36, A.keys(right)); A.clip('dash_l', .36, A.keys([(t, flip(d)) for t, d in right]))
+    A.clip('dash_b', .36, A.keys([
+        (0, dict(hip=(0, .02, -.14), hipr=(6, 0, 0), spine=(8, 0, 0), hr=(.28, .16, -.16), hl=(-.28, .16, -.16))),
+        (.08, dict(hip=(0, -.05, -.15), hipr=(-20, 0, 8), spine=(9, 0, -3), chest=(9, 0, -4), neck=(4, 0, 0), head=(4, 0, -1), hr=(.31, .30, .0), hl=(-.33, .27, -.03), er=(.8, -.6, -.6), el=(-.8, -.6, -.6), fr=(.13, .44, .27), fl=(-.13, .20, .19), pr=(-24, 0, 0), pl=(-32, 0, 0))),
+        (.36, dict(hip=(0, 0, -.13), hipr=(5, 0, 5), spine=(5, 0, -2), chest=(1, 0, -2), neck=(0, 0, 0), head=(-6, 0, 0), hr=(.31, .10, -.18), hl=(-.32, .08, -.18), fr=(.16, .12, .085), fl=(-.15, -.12, .10), pr=(4, 0, -6), pl=(-10, 0, 6)))]))
+    end = {f: stand(STAND['idle_'+f])[0](0) for f in ('light', 'grace', 'heavy')}
+    A.clip('land_light', .40, A.keys([
+        (0, dict(hip=(0, 0, -.06), hipr=(8, 0, 0), hr=(.38, .14, -.06), hl=(-.38, .12, -.08), fr=(.12, .08, .085), fl=(-.12, -.06, .085))),
+        (.09, dict(hip=(.01, -.02, -.25), hipr=(24, 0, 4), spine=(12, 0, 0), chest=(4, 0, 0), head=(-26, 0, 0), hr=(.31, .20, -.20), hl=(-.34, .04, -.19), pr=(-4, 0, -8), pl=(-16, 0, 8))),
+        (.20, dict(hip=(.01, 0, -.13), hipr=(14, 0, 4), head=(-14, 0, 0))), (.40, end['light'])]))
+    A.clip('land_grace', .56, A.keys([
+        (0, dict(hip=(0, 0, -.05), hipr=(5, 0, 0), hr=(.42, -.02, -.02), hl=(-.42, -.02, -.02), fr=(.08, .20, .085), fl=(-.08, -.16, .085), pl=(-26, 0, 6))),
+        (.12, dict(hip=(0, .02, -.24), hipr=(10, 0, 8), spine=(4, 0, -2), chest=(-3, 0, -3), head=(-10, 0, -2), hr=(.44, -.08, -.09), hl=(-.44, -.10, -.07), er=(.8, -.8, .1), el=(-.8, -.8, .1), fr=(.08, .24, .085), fl=(-.08, -.26, .085), pl=(-40, 0, 6), cr=6, cl=6)),
+        (.30, dict(hip=(0, .01, -.12))), (.56, end['grace'])]))
+    A.clip('land_heavy', .82, A.keys([
+        (0, dict(hip=(0, 0, -.07), hipr=(8, 0, 0), hr=(.42, .12, -.08), hl=(-.42, .12, -.08), er=(1, -.5, .2), el=(-1, -.5, .2), fr=(.23, .05, .085), fl=(-.23, -.05, .085), kr=(.5, 1, 0), kl=(-.5, 1, 0), pr=(0, 0, -20), pl=(0, 0, 20), cr=70, cl=70)),
+        (.10, dict(hip=(0, -.05, -.40), hipr=(30, 0, 0), spine=(14, 0, 0), chest=(8, 0, 0), head=(-34, 0, 0), hr=(.40, .20, -.30), hl=(-.40, .20, -.30))),
+        (.30, dict(hip=(0, -.05, -.36), hipr=(28, 0, 0), chest=(10, 0, 0), head=(-34, 0, 0))), (.82, end['heavy'])]))
+
+
 def add(A):
     first = len(A.CLIPS)
     for name, p in STAND.items(): f, T = stand(p); A.clip(name, T, f, True)
@@ -108,6 +143,7 @@ def add(A):
         poses, T = air(p)
         for n, f in poses.items(): A.clip(n+fam, T, f, True)
     flight(A)
+    acts(A)
     # Slow loops need few pictures: the game goes from one to the next in a straight line anyway.
     for c in A.CLIPS[first:]:
         if c['loop']: c['rate'] = 10 if c['dur'] > 5 else 20 if c['dur'] > 1 else 30

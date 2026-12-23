@@ -24,14 +24,59 @@ namespace Nexus
                 return Free(p, p+v*42) && Free(p, p+Quaternion.Euler(0, 90, 0)*v*20) && Free(p, p+Quaternion.Euler(0, -90, 0)*v*20);
             });
             yield return Bright(a, 12);
-            var t = new StringBuilder("body;movement;speed m/s;foot slides m/s;share of speed %;steps per minute;highest foot cm;foot below ground cm;body faces away from travel deg\n");
+            // Columns as in the table of 0.2.3 (Docs/OverhaulV2/daten/gait_vorher.csv). "Under ground" now looks at heel, ball and toes and not at the ankle.
+            var t = new StringBuilder("body;movement;speed m/s;foot slides m/s;share of speed %;steps per minute;highest foot cm;sole under ground cm;body faces away from travel deg;in the air %;heading deg/s;joint peak deg/s;joint;share by the formula of 0.2.3 %\n");
             var cases = new (string n, Vector2 move, bool aim, bool boost, bool low)[]
             {
                 ("walk slowly", Vector2.up*.25f, false, false, false), ("walk", Vector2.up*.5f, false, false, false), ("run", Vector2.up, false, false, false), ("sprint", Vector2.up, false, true, false),
                 ("aim forward", Vector2.up, true, false, false), ("aim right", Vector2.right, true, false, false), ("aim left", Vector2.left, true, false, false), ("aim back", Vector2.down, true, false, false),
                 ("aim forward right", new Vector2(.7f, .7f), true, false, false), ("aim back left", new Vector2(-.7f, -.7f), true, false, false), ("crouch", Vector2.up, false, false, true),
             };
-            float worst = 0;
+            string wide = "", deep = "", spun = "", beat = "";
+            var steps = new Dictionary<string, float>();
+            FootMeter m = null;
+            float off = 0, speed = 0;
+            var ankle = new[] { new List<Vector4>(), new List<Vector4>() };
+            // The old measure: an ankle within 1.5 cm of its lowest height counts as standing. Kept so that both tables can be compared.
+            float Old()
+            {
+                float slide = 0, span = 0;
+                foreach (var f in ankle)
+                {
+                    float floor = f.Select(v => v.y).OrderBy(v => v).ElementAt(f.Count/20);
+                    for (int i = 1; i < f.Count; i++)
+                    {
+                        if (f[i].y >= floor+.015f || f[i-1].y >= floor+.015f) continue;
+                        slide += new Vector2(f[i].x-f[i-1].x, f[i].z-f[i-1].z).magnitude;
+                        span += f[i].w-f[i-1].w;
+                    }
+                }
+                return span > 0 ? slide/span : 0;
+            }
+            IEnumerator Watch(float seconds)
+            {
+                m = new FootMeter(h.Rig, Level);
+                off = speed = 0;
+                foreach (var l in ankle) l.Clear();
+                int n = 0;
+                while (m.Time < seconds)
+                {
+                    yield return null;
+                    m.Sample(Time.deltaTime);
+                    for (int i = 0; i < 2; i++)
+                    {
+                        Vector3 p = (i == 0 ? h.Rig.FootR : h.Rig.FootL).position;
+                        ankle[i].Add(new Vector4(p.x, p.y-h.transform.position.y, p.z, m.Time));
+                    }
+                    speed += h.Speed;
+                    if (h.Speed > .2f) off += Vector3.Angle(h.transform.forward, Kit.Flat(h.Velocity));
+                    n++;
+                }
+                speed /= n;
+                off /= n;
+            }
+            string F2(float v) => v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            void Row(string who, string what) => t.AppendLine(string.Join(";", who, what, F2(speed), F2(m.Slide), N(m.Slide/Mathf.Max(.1f, speed)*100), m.Steps.ToString("0"), N((m.High-.085f)*100), N(m.Under*100), N(off), N(m.Air*100), m.Heading.ToString("0"), m.Peak.ToString("0"), m.PeakBone, N(Old()/Mathf.Max(.1f, speed)*100)));
             foreach (var (name, form, armour) in wearers)
             {
                 yield return Dress(form, armour);
@@ -44,50 +89,61 @@ namespace Nexus
                     Controls.Keep("down", c.low);
                     Controls.AutoMove = c.move;
                     yield return new WaitForSeconds(1);
-                    var foot = new[] { new List<Vector4>(), new List<Vector4>() };
-                    float speed = 0, off = 0, time = 0;
-                    int n = 0;
-                    while (time < 1.6f)
-                    {
-                        yield return null;
-                        time += Time.deltaTime;
-                        n++;
-                        speed += h.Speed;
-                        if (h.Speed > .2f) off += Vector3.Angle(h.transform.forward, Kit.Flat(h.Velocity));
-                        for (int i = 0; i < 2; i++)
-                        {
-                            Vector3 p = (i == 0 ? h.Rig.FootR : h.Rig.FootL).position;
-                            foot[i].Add(new Vector4(p.x, p.y-h.transform.position.y, p.z, time));
-                        }
-                    }
+                    // As long as there is room: a sprint needs fifteen metres per second.
+                    yield return Watch(c.boost ? 2 : 3);
                     Controls.LetGo();
-                    speed /= n;
-                    float slide = 0, span = 0, high = 0, low = 9;
-                    int steps = 0;
-                    foreach (var f in foot)
+                    Row(name, c.n);
+                    float share = m.Slide/Mathf.Max(.1f, speed)*100;
+                    bool ahead = !c.aim && !c.low;
+                    if (share > (ahead ? 5 : 8)) wide += $" {name} {c.n} {share:0.0}";
+                    if (m.Under > .010f) deep += $" {name} {c.n} {m.Under*100:0.0}";
+                    if (m.Heading > 720) spun += $" {name} {c.n} {m.Heading:0}";
+                    steps[name+c.n] = m.Steps;
+                    if (ahead)
                     {
-                        float floor = f.Select(v => v.y).OrderBy(v => v).ElementAt(f.Count/20);
-                        high = Mathf.Max(high, f.Max(v => v.y)-floor);
-                        low = Mathf.Min(low, floor);
-                        bool down = false;
-                        for (int i = 1; i < f.Count; i++)
-                        {
-                            bool on = f[i].y < floor+.015f && f[i-1].y < floor+.015f;
-                            if (on && !down) steps++;
-                            down = on;
-                            if (!on) continue;
-                            slide += new Vector2(f[i].x-f[i-1].x, f[i].z-f[i-1].z).magnitude;
-                            span += f[i].w-f[i-1].w;
-                        }
+                        float want = Nexus.Stride.StepsPerMinute(Nexus.Stride.Of(h.Body.Gait, speed, Nexus.Stride.Leg));
+                        if (Mathf.Abs(m.Steps/want-1) > .08f) beat += $" {name} {c.n} {m.Steps:0} instead of {want:0}";
                     }
-                    float s = span > 0 ? slide/span : 0;
-                    worst = Mathf.Max(worst, s);
-                    t.AppendLine(string.Join(";", name, c.n, speed.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), s.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), N(s/Mathf.Max(.1f, speed)*100), (steps/1.6f*60).ToString("0"), N(high*100), N(low*100), N(off/n)));
                 }
+                // Changes: start, stop, round about, blows from the keyboard in every direction.
+                (string n, float s, System.Action go)[] turns =
+                {
+                    ("start", 1, () => Controls.AutoMove = Vector2.up), ("stop", 1.2f, () => Controls.AutoMove = Vector2.zero), ("start sideways", 1, () => Controls.AutoMove = Vector2.right), ("round about", 1.2f, () => Controls.AutoMove = Vector2.left),
+                    ("sprint and stop", 1.6f, () => { Controls.AutoMove = Vector2.zero; }), ("jump running", 1.6f, () => { Controls.AutoMove = Vector2.up; Controls.Press("jump"); }), ("blow", .9f, () => { Controls.LetGo(); Controls.Press("melee"); }),
+                };
+                yield return Place(a+d*8, d);
+                foreach (var c in turns)
+                {
+                    if (c.n == "sprint and stop") { Controls.AutoMove = Vector2.up; Controls.Keep("boost", true); yield return new WaitForSeconds(.9f); Controls.Keep("boost", false); }
+                    c.go();
+                    yield return Watch(c.s);
+                    Row(name, c.n);
+                    if (m.Heading > 720) spun += $" {name} {c.n} {m.Heading:0}";
+                }
+                Controls.LetGo();
+                if (form == Form.Civilian) continue;
+                yield return Place(a+d*2, d);
+                h.TakeOff();
+                (string n, float s, System.Action go)[] air =
+                {
+                    ("take off", 1.4f, () => { }), ("fly", 1.2f, () => Controls.AutoMove = Vector2.up), ("fly boost", 1, () => Controls.Keep("boost", true)), ("fly round", 1.2f, () => { Controls.Keep("boost", false); Controls.AutoMove = Vector2.right; }), ("fly stop", 1.2f, () => Controls.LetGo()),
+                };
+                foreach (var c in air)
+                {
+                    c.go();
+                    yield return Watch(c.s);
+                    Row(name, c.n);
+                    if (m.Heading > 720) spun += $" {name} {c.n} {m.Heading:0}";
+                }
+                Controls.LetGo();
             }
             Table("gait", t);
             Game.God = false;
-            Check($"the feet were measured, worst sliding {worst:0.0} m/s", worst > 0);
+            Check("the hero's feet slide at most 5 % ahead and 8 % sideways, aiming and crouched"+wide, wide == "");
+            Check("no sole goes deeper than 1 cm into the ground"+deep, deep == "");
+            Check("no body turns faster than 720 degrees per second"+spun, spun == "");
+            Check("steps per minute fit speed and leg"+beat, beat == "");
+            Check($"the three bodies walk differently: running {steps["junorun"]:0}, {steps["halcyonrun"]:0} and {steps["basaltrun"]:0} steps per minute", steps["basaltrun"] < steps["junorun"]*.9f && steps["basaltrun"] < steps["halcyonrun"]*.92f);
         }
 
         // ---------------------------------------------------------------- film

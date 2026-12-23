@@ -140,7 +140,7 @@ def bake():
     with ProcessPoolExecutor(6) as pool: done = list(pool.map(_rows, range(len(CLIPS)), chunksize=4))
     for c, a in zip(CLIPS, done):
         n = len(a); data.append(a); out.append(dict(name=c['name'], frames=n, fps=(n-1)/c['dur'], loop=c['loop'], speed=c['speed'], offset=off, events=[dict(t=float(e[0]), name=e[1]) for e in c['events']], **{k: c[k] for k in EXTRA if k in c})); off += a.size
-    h = json.dumps(dict(version=1, bones=names, stride=3+4*len(names), clips=out), separators=(',', ':')).encode(); h += b' '*(-len(h) % 4); p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../Unity/Assets/Nexus/Resources/Anims'); os.makedirs(p, exist_ok=True); p += '/heroes.bytes'
+    h = json.dumps(dict(version=1, bones=names, stride=3+4*len(names), clips=out), separators=(',', ':')).encode(); h += b' '*(-len(h) % 4); p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../Unity/Assets/Nexus/Resources/Anims'); os.makedirs(p, exist_ok=True); p = os.environ.get('ANIM_OUT', p+'/heroes.bytes')   # ANIM_OUT: a try for -nexus-anims, without touching the game
     with open(p, 'wb') as f: f.write(b'NXA1'+struct.pack('<I', len(h))+h); [f.write(a.astype('<f4').tobytes()) for a in data]
     print(len(CLIPS), 'clips', off*4//1024, 'KiB')
 
