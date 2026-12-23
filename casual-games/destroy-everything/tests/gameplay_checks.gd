@@ -4446,7 +4446,11 @@ func _wardrobe_checks(game) -> void:
 	check("\n".join(about.privacy(false,false)).contains("collects no data") and not "\n".join(about.privacy(false,false)).contains("server") and "\n".join(about.privacy(true,false)).contains("server stores") and "\n".join(about.privacy(false,true)).contains("IP address"),"about page: the privacy text fits the edition and the platform")
 	check(about.policy_address("https://game.example","")=="https://game.example/datenschutz" and about.policy_address("","https://me.example/p")=="https://me.example/p" and about.policy_address("","")=="" and about.policy_address("http://127.0.0.1:8080","")=="","about page: links only a real https address")
 	check(FileAccess.get_file_as_string("res://export_presets.cfg").count("include_filter=\"ui/fonts/*.txt\"")==4,"exports: the font licences travel with every build")
-	game.about_dialog.hide()
+	about.picker.show_popup()
+	game._back_step()
+	check(not about.picker.get_popup().visible and game.about_dialog.visible,"back key: an open selection list closes alone")
+	game._back_step()
+	check(not game.about_dialog.visible,"back key: then the page closes")
 	# Server catalogue and game catalogue must offer the same things for the same price.
 	var text := FileAccess.get_file_as_string("res://online/store.py").get_slice("STARTER = [",1).get_slice("\n]",0)
 	var same := text!=""

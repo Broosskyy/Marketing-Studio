@@ -986,6 +986,11 @@ func _dialog_open() -> bool:
 
 
 func _close_top_dialog() -> bool:
+	# An open selection list lies on top of its page.
+	for list in find_children("*","PopupMenu",true,false):
+		if list.visible:
+			list.hide()
+			return true
 	var top: Window
 	for child in get_children():
 		if child is Window and child.visible and (top==null or not top.has_focus()):

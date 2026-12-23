@@ -208,7 +208,10 @@ if menu:
         check(bool(running()) and in_front() and opened.tobytes()[::997] != closed.tobytes()[::997], "back key closes the open window, not the game")
         # Settings, "take your save along": copy the code and paste it again, through Android's clipboard.
         tap(gear[0], gear[1], 2.0); copy = found = None; y = 0.86
-        while copy is None and y > 0.45: tap(0.5, y, 1.0); copy = wide_button(picture(None), 0.03, 0.25); y -= 0.03
+        while copy is None and y > 0.45:
+            tap(0.5, y, 1.2); image = picture(None); copy = wide_button(image, 0.03, 0.25); y -= 0.03
+            # Another page of the settings opened (its switches are gone): back, and on with the button above.
+            if copy is None and blue_button(image, 0.05, 0.35, 0.75) is None: shell("input keyevent 4"); time.sleep(1.5); tap(gear[0], gear[1], 2.0)
         if copy:
             tap(0.5, copy, 1.5); y = copy + 0.38
             while found is None and y > copy + 0.06: tap(0.5, y, 1.0); found = wide_button(picture(None), copy + 0.06, 0.85); y -= 0.025
