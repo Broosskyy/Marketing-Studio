@@ -67,7 +67,7 @@ namespace Nexus
                 if (r.Two) { Most("left palm", r.PalmL, MostLeft); Most("left wrist", r.WristL, MostWrist); }
                 if (r.Aiming) Most("butt", r.Butt, MostButt);
                 if (r.Aiming && pose != "shot") Most("muzzle", r.Muzzle, MostMuzzle);
-                Deep(out float deep, out string where);
+                Deep(Game.Hero.Rig, out float deep, out string where);
                 Most("in the body at "+where, deep, MostDeep);
             }
             t.Append((bad.Count == 0 ? "ok" : string.Join(", ", bad))+";"+line);
@@ -102,38 +102,6 @@ namespace Nexus
                 yield return Wait(.6f);
             }
             s.Save($"melee_{body}_{blade}");
-        }
-
-        /// <summary>The armed enemies, calm and in the fight.</summary>
-        IEnumerator Armed(Vector3 at)
-        {
-            var s = new Sheet(8, 2, 400, 400);
-            int x = 0;
-            foreach (Role r in System.Enum.GetValues(typeof(Role)))
-            {
-                Gone();
-                yield return Place(at, Vector3.forward);
-                var q = Squad.Spawn(at+Vector3.forward*13, 180, null, r);
-                var m = q.Members[0];
-                m.Health = m.Max = 9000;
-                for (int k = 0; k < 2; k++)
-                {
-                    if (k == 1) { m.Awake = true; yield return Until(() => m.TakesAim, 8); }
-                    else yield return Wait(.6f);
-                    for (int side = 0; side < 2; side++)
-                    {
-                        yield return null;
-                        if (!m) break;
-                        Vector3 c = m.transform.position+Vector3.up*1.25f;
-                        Stand(c+m.transform.right*(side == 0 ? 2.6f : -2.6f)+m.transform.forward*1.2f+Vector3.up*.2f, c);
-                        yield return Snap();
-                        s.Put(x, side, cell);
-                    }
-                    x++;
-                }
-            }
-            Gone();
-            s.Save("grip_enemies");
         }
     }
 }

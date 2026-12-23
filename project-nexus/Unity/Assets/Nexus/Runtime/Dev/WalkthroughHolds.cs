@@ -30,12 +30,14 @@ namespace Nexus
             Eye(520, 520, 26);
             var t = new StringBuilder(Head_);
             string[] sees = Picked("see", "right,left,front,hand,support"), all = Picked("pose", "aim,ready,run,reload_18,reload_60");
+            if (Picked("body", "enemies").Contains("enemies")) yield return Armed(at, sees, t);
             foreach (var (name, form, armour) in wearers)
             {
                 if (!Picked("body", "juno,halcyon,basalt").Contains(name)) continue;
                 yield return Dress(form, armour);
                 foreach (var g in Picked("gun", string.Join(",", guns.Concat(blades))))
                 {
+                    if (all[0] == "melee") { yield return Swing_(name, g, at); continue; }
                     yield return Hand_(g, at);
                     var s = new Sheet(all.Length, sees.Length, 520, 520);
                     for (int i = 0; i < all.Length; i++)
@@ -57,6 +59,36 @@ namespace Nexus
             }
             Table("holds", t);
             Game.God = false;
+        }
+
+        /// <summary>The armed enemies: calm, in the fight and right after a shot.</summary>
+        IEnumerator Armed(Vector3 at, string[] sees, StringBuilder t)
+        {
+            foreach (Role role in Enum.GetValues(typeof(Role)))
+            {
+                Gone();
+                yield return Place(at, Vector3.forward);
+                var m = Squad.Spawn(at+Vector3.forward*13, 180, null, role).Members[0];
+                m.Health = m.Max = 90000;
+                var s = new Sheet(3, sees.Length, 520, 520);
+                for (int i = 0; i < 3 && m; i++)
+                {
+                    if (i == 0) yield return Wait(1);
+                    else { m.Awake = true; yield return Until(() => m.TakesAim, 8); yield return Wait(i == 1 ? .25f : .6f); }
+                    var r = m.GetComponentInChildren<Rig>();
+                    m.enabled = false;
+                    Note(t, r, i > 0 && m.TakesAim ? Game.Hero.Center : (Vector3?)null, role.ToString(), r.Grip.Main?.D.Id ?? "none", i == 0 ? "calm" : i == 1 ? "aim" : "fight");
+                    for (int k = 0; k < sees.Length; k++)
+                    {
+                        See(r, sees[k]);
+                        yield return Snap();
+                        s.Put(i, k, cell);
+                    }
+                    m.enabled = true;
+                }
+                s.Save("hold_enemy_"+role);
+            }
+            Gone();
         }
 
         static void Freeze(bool on) => Game.Hero.enabled = !on;
@@ -134,9 +166,9 @@ namespace Nexus
         }
         static void Draw_() { var h = Game.Hero; for (int i = 0; i < 3; i++) if (h.Guns.Slot_ == i) { h.Guns.Swap(i); return; } }
 
-        void See(string side)
+        void See(string side) => See(Game.Hero.Rig, side);
+        void See(Rig r, string side)
         {
-            var r = Game.Hero.Rig;
             Transform b = r.transform;
             Vector3 f = b.forward, s = b.right, u = b.up, c = r.Chest.position+u*.05f+f*.12f;
             var m = r.Grip.Main;
@@ -160,35 +192,33 @@ namespace Nexus
 
         const string Head_ = "body;weapon;pose;weapon turned in the hand deg;right palm mm;left palm mm;left hand at;butt to pocket mm;right wrist deg;left wrist deg;muzzle off target deg;eye to sight line mm;deepest in the body mm;where\n";
         /// <summary>One line of the table from the bones as they stand.</summary>
-        Grip.Reading Note(StringBuilder t, string body, string gun, string pose)
+        Grip.Reading Note(StringBuilder t, string body, string gun, string pose) { var h = Game.Hero; bool on = h.Aiming || h.Guns.Firing; return Note(t, h.Rig, on ? h.Guns.AimPoint : (Vector3?)null, body, gun, pose); }
+        Grip.Reading Note(StringBuilder t, Rig rig, Vector3? target, string body, string gun, string pose)
         {
-            var h = Game.Hero;
-            var g = h.Rig.Grip;
-            var r = g.Read(h.Aiming || h.Guns.Firing ? h.Guns.AimPoint : (Vector3?)null);
-            Deep(out float deep, out string where);
-            t.AppendLine(string.Join(";", body, gun, pose, r.Held ? N(r.Tilt) : "carried", N(r.PalmR), r.Two ? N(r.PalmL) : "", r.Step, r.Aiming ? N(r.Butt) : "", N(r.WristR), r.Two ? N(r.WristL) : "", h.Aiming ? N(r.Muzzle) : "", r.Aiming ? N(r.Eye) : "", N(deep), where));
+            var r = rig.Grip.Read(target);
+            Deep(rig, out float deep, out string where);
+            t.AppendLine(string.Join(";", body, gun, pose, r.Held ? N(r.Tilt) : "carried", N(r.PalmR), r.Two ? N(r.PalmL) : "", r.Step, r.Aiming ? N(r.Butt) : "", N(r.WristR), r.Two ? N(r.WristL) : "", target.HasValue ? N(r.Muzzle) : "", r.Aiming ? N(r.Eye) : "", N(deep), where));
             return r;
         }
 
         // ---- how deep the weapon stands in the body
         readonly Dictionary<Vector3Int, List<(Vector3 p, Vector3 n)>> skin = new Dictionary<Vector3Int, List<(Vector3, Vector3)>>();
         /// <summary>Points of the weapon in hand against the surface of the figure as it is drawn now. The hands themselves are left out, they are meant to touch.</summary>
-        void Deep(out float deep, out string where)
+        void Deep(Rig rig, out float deep, out string where)
         {
             const float Cell = .03f;
             deep = 0;
             where = "";
-            var h = Game.Hero;
-            var main = h.Rig.Grip.Main;
+            var main = rig.Grip.Main;
             if (main == null || !main.M || !main.M.gameObject.activeInHierarchy) return;
             skin.Clear();
             Vector3Int Key(Vector3 p) => new Vector3Int(Mathf.FloorToInt(p.x/Cell), Mathf.FloorToInt(p.y/Cell), Mathf.FloorToInt(p.z/Cell));
             void Add(Vector3 p, Vector3 n) { var k = Key(p); if (!skin.TryGetValue(k, out var l)) skin[k] = l = new List<(Vector3, Vector3)>(); l.Add((p, n)); }
             var bake = new Mesh();
-            Vector3 a = h.Rig.HandR.position, b = h.Rig.HandL.position;
-            foreach (var r in h.Rig.GetComponentsInChildren<Renderer>())
+            Vector3 a = rig.HandR.position, b = rig.HandL.position;
+            foreach (var r in rig.GetComponentsInChildren<Renderer>())
             {
-                if (!r.enabled || r.GetComponentInParent<NxModel>() is NxModel own && Weapon_(own) || r.name.Contains("lod") || r is TrailRenderer || r is LineRenderer || r is ParticleSystemRenderer) continue;
+                if (!r.enabled || r.GetComponentInParent<NxModel>() is NxModel own && Weapon_(rig, own) || r.name.Contains("lod") || r is TrailRenderer || r is LineRenderer || r is ParticleSystemRenderer) continue;
                 Mesh mesh;
                 if (r is SkinnedMeshRenderer s) { if (!s.sharedMesh || s.name.StartsWith("layer")) continue; s.BakeMesh(bake, true); mesh = bake; }
                 else { var f = r.GetComponent<MeshFilter>(); if (!f || !f.sharedMesh || !f.sharedMesh.isReadable) continue; mesh = f.sharedMesh; }
@@ -220,12 +250,12 @@ namespace Nexus
                         if (skin.TryGetValue(k+new Vector3Int(x, y, z), out var l)) foreach (var q in l) { Vector3 d = p-q.p; float e = d.sqrMagnitude; if (e < best) { best = e; side = Vector3.Dot(d, q.n); behind = side < 0 ? 1 : 0; } }
                     if (behind == 0 || -side*1000 <= deep) continue;
                     deep = -side*1000;
-                    Vector3 o = h.Rig.Chest.InverseTransformPoint(p);
+                    Vector3 o = rig.Chest.InverseTransformPoint(p);
                     where = $"{r.name} at {o.x*100:0} {o.y*100:0} {o.z*100:0} cm from the chest";
                 }
             }
         }
-        static bool Weapon_(NxModel m) { foreach (var i in Game.Hero.Rig.Grip.Items) if (i.M == m) return true; return false; }
+        static bool Weapon_(Rig rig, NxModel m) { foreach (var i in rig.Grip.Items) if (i.M == m) return true; return false; }
     }
 }
 #endif
