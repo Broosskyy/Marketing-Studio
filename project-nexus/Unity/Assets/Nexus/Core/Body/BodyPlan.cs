@@ -26,7 +26,9 @@ namespace Nexus
         public CameraDef Camera = new CameraDef();
         /// <summary>Where weapons rest on this body.</summary>
         public FitDef Fit = new FitDef();
-        public VoiceDef Voice = new VoiceDef();
+        VoiceDef voice;
+        /// <summary>Sound of the body, by its id unless an entry brings its own.</summary>
+        public VoiceDef Voice { get => voice ??= Voices.Of(Id); set => voice = value; }
     }
 
     public enum WeightClass { Light, Medium, Heavy, Giant, Floating }
