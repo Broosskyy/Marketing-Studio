@@ -112,3 +112,25 @@ Siegquote (Skill 0,6, 12 Läufe je Feld, Einzelwerte schwanken stark):
 | Verteidigung | 1320 / 2173 / 3002 | 92 / 92 / 100 % | 42 / 67 / 92 % | 17 / 75 / 50 % | 0 / 25 / 17 % |
 
 **Wochenboss:** 20-faches statt 5-faches Bossleben. Mit Kampfkraft 500 bis 700 schafft der Bot rund 70 % des Bosses (Belohnung 1 und 2) und besiegt ihn in 25 bis 42 % der Fälle, mit rund 3000 in 75 bis 83 %. An die Online-Ausgabe werden weiter höchstens 50 000 Punkte gemeldet.
+
+## Meisterstufen und Meisterkern (23.12., Paket 98)
+**Vorher:** Werkstatt voll nach rund 70 Läufen, alle 120 Stufen nach rund 220. Danach gab es nichts mehr zu erreichen. Über eine Million Münzen blieben liegen, denn der einzige Abnehmer war der Umweg über Schrott in die Kernsockel (über 10 Mio. Münzen für rund 28 % mehr Grundschaden).
+
+**Neu**
+- **Meisterstufen:** Nach Stufe 20 geht jede Arena bis Meister 100 weiter. Immer zwei verschiedene Regeln. Je Stufe +4 % Gegnerleben und +2 % erlittener Schaden (auf die Werte von Stufe 20), +6 % Münzen, alle vier Stufen ein Bosskern mehr. Empfohlene Kampfkraft +50 je Stufe.
+- **Meisterkern:** Öffnet, wenn alle fünf Werkstatt-Linien voll sind. 100 Stufen, je +1,5 % Schaden, Treffer durch 1,01 geteilt. Preis 50 000 + 5 000 × Stufe Münzen und 4 + Stufe/10 Bosskerne.
+
+Siegquote nach Kernstufe und Arena-Stufe (Skill 0,55, 18 Läufe je Feld, ein Spielstand nach 230 Läufen):
+
+| Kern | Kampfkraft | St. 20 | Meister 5 | 10 | 20 | 40 | 60 |
+|---|---|---|---|---|---|---|---|
+| 0 | 3617 | 50 % | 39 % | 28 % | 11 % | 0 % | 0 % |
+| 20 | 3917 | 67 % | 61 % | 33 % | 22 % | 6 % | 0 % |
+| 50 | 4367 | 100 % | 100 % | 100 % | 44 % | 6 % | 0 % |
+| 100 | 5117 | 100 % | 100 % | 100 % | 94 % | 50 % | 6 % |
+
+Verlauf über 410 Läufe (Skill 0,6 / 0,45, 6 Läufe am Tag, gut 9 Stunden Spielzeit): Kern 33 / 31 nach Lauf 210, 65 / 61 nach Lauf 410. Siegquote anfangs meist 60–80 %, gegen Ende 30–70 %. Münzen und Bosskerne werden laufend ausgegeben.
+
+Zwei Fehlversuche, damit sie niemand wiederholt: Ein billiger Kern (30 000 + 3 000 × Stufe) machte das letzte Drittel zu leicht (80–100 % Siege). Ein hoher Kernpreis (4 + Stufe/5) ließ schwächere Spieler festfahren: keine Siege, keine Bosskerne, 4 Mio. Münzen ohne Nutzen.
+
+Der Bot spielt nach drei Niederlagen in Folge eine leichtere, schon gewonnene Stufe. `career_bot.gd … masters` mit `CORES=0,50 STAGES=20,30` misst einzelne Felder, `KEEP=datei` / `FROM=datei` teilt lange Laufbahnen auf.

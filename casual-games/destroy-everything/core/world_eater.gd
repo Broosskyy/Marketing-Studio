@@ -164,6 +164,8 @@ const ELITE_HUNT := 4
 const METEOR_RAIN := 5
 const TURBO := 6
 var mutator := -1
+# Second rule of a master stage.
+var mutator_two := -1
 var rain_cd := 0.0
 var second_wind_used := false
 var phase_left := 0.0
@@ -365,6 +367,7 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	danger = 0
 	ability = -1
 	mutator = -1
+	mutator_two = -1
 	rain_cd = 0.0
 	second_wind_used = false
 	phase_left = 0.0
@@ -1063,6 +1066,9 @@ func advance_expedition(choice: int) -> bool:
 	_event(pos,140.0,5)
 	return true
 
+func _rule(id: int) -> bool:
+	return mutator==id or mutator_two==id
+
 func _apply_mutator(id: int) -> void:
 	mutator = id
 	if id in [0,1]:
@@ -1097,7 +1103,7 @@ func add_actor(at: Vector2, extent: float, health: float, kind: int, art: int = 
 	if actors.size() >= MAX_ACTORS or (kind != 2 and actors.size() >= MAX_ACTORS - 1):
 		return
 	var actual_health := health*(1.4*float(DANGER_HEALTH[danger]) if expert and kind in [1,2] else 1.0)
-	if mutator==2 and kind==1:
+	if _rule(2) and kind==1:
 		actual_health *= 1.6
 		extent *= 1.25
 	actors.append({"p":at, "v":Vector2.ZERO, "r":extent, "hp":actual_health, "max_hp":actual_health, "kind":kind, "art":art, "attack":0.0})
@@ -1142,7 +1148,7 @@ func _carrier_tick() -> void:
 	_event(at,100,5,Vector2.ZERO,"carrier")
 
 func _elite_spawn_tick() -> void:
-	if elapsed<elite_next or elite_spawned>=(5 if mutator==ELITE_HUNT else ELITE_LIMIT) or boss_spawned or actors.size()>=MAX_ACTORS-1:
+	if elapsed<elite_next or elite_spawned>=(5 if _rule(ELITE_HUNT) else ELITE_LIMIT) or boss_spawned or actors.size()>=MAX_ACTORS-1:
 		return
 	if actors.any(func(a: Dictionary) -> bool: return bool(a.get("elite",false)) and float(a.hp)>0):
 		return
@@ -1157,7 +1163,7 @@ func _elite_spawn_tick() -> void:
 	unit.aim = at
 	unit.attack = 1.0
 	elite_spawned += 1
-	elite_next = elapsed+(9.0 if mutator==ELITE_HUNT else 24.0)
+	elite_next = elapsed+(9.0 if _rule(ELITE_HUNT) else 24.0)
 	_event(at,120.0,5,Vector2.ZERO,"elite_spawn")
 
 func _elite_tick(a: Dictionary,dt: float) -> void:
@@ -1281,11 +1287,11 @@ func _kill(index: int) -> void:
 			skill_blasts.append(a.p)
 		if relics.has(0):
 			hp = minf(100.0,hp+3.0)
-		mass += 3+(3 if mutator==2 and int(a.kind)==1 else 0)
+		mass += 3+(3 if _rule(2) and int(a.kind)==1 else 0)
 		if event_type==3 and event_left>0.0 and int(a.kind)==1:
 			score += 120
 			event_bounties += 1
-		score += 210 if mutator==3 and int(a.kind)==1 else 140 if int(a.kind)==1 else 2500
+		score += 210 if _rule(3) and int(a.kind)==1 else 140 if int(a.kind)==1 else 2500
 		if bool(a.get("elite",false)):
 			elite_kills += 1
 			mass += 5
@@ -1643,7 +1649,7 @@ func _world_event(dt: float) -> void:
 			for i in range(actors.size()-1,-1,-1):
 				if int(actors[i].kind)==5:
 					actors.remove_at(i)
-	if mutator==METEOR_RAIN:
+	if _rule(METEOR_RAIN):
 		rain_cd -= dt
 		if rain_cd<=0.0 and elapsed>6.0 and meteors.size()<8:
 			var target := (pos+Vector2.from_angle(rng.randf_range(0.0,TAU))*rng.randf_range(40.0,280.0)).clamp(Vector2(60,60),map_size-Vector2(60,60))
@@ -2211,7 +2217,7 @@ func _step(dt: float, direction: Vector2) -> void:
 		_carrier_tick()
 	if spawn_cd <= 0 and not defense:
 		_spawn_enemy()
-		spawn_cd = maxf(0.48,2.1-0.25*survival_wave) if survival else maxf(0.65, 2.4 - elapsed * 0.023)*(0.85*float(DANGER_SPAWN[danger]) if expert else 1.0)/(1.0+0.1*float(endless_depth) if endless else 1.0)*(0.7 if mutator==3 else 1.0)*stage_spawn
+		spawn_cd = maxf(0.48,2.1-0.25*survival_wave) if survival else maxf(0.65, 2.4 - elapsed * 0.023)*(0.85*float(DANGER_SPAWN[danger]) if expert else 1.0)/(1.0+0.1*float(endless_depth) if endless else 1.0)*(0.7 if _rule(3) else 1.0)*stage_spawn
 	if cooldown <= 0:
 		_attack()
 		cooldown = (0.38 if (weapon & 2)!=0 else 0.48)*(0.55 if overdrive_left>0 else 1.0)
@@ -2226,7 +2232,7 @@ func _step(dt: float, direction: Vector2) -> void:
 		elif kind == 1 and defense and bool(a.get("td",false)):
 			_defense_enemy_tick(a,dt)
 		elif kind == 1:
-			_enemy_tick(a,dt*1.25 if mutator==TURBO else dt)
+			_enemy_tick(a,dt*1.25 if _rule(TURBO) else dt)
 		elif kind==6:
 			var direction_x := 1.0 if int(a.art)==0 else -1.0
 			var truck_position: Vector2 = a.p
@@ -2353,7 +2359,36 @@ func decline_revive() -> void:
 static func workshop_cost(level: int) -> int:
 	return roundi(1500.0*pow(1.6,level))
 
-func apply_workshop(levels: Array) -> void:
+# Master core: opens when all lines are finished and then goes on for a long time. Every level gives
+# more damage and less damage taken. Paid with coins and with boss cores, which only bosses drop.
+const MASTER_MAX := 100
+const MASTER_DAMAGE := 0.015
+const MASTER_GUARD := 0.01
+
+static func master_cost(level: int) -> Dictionary:
+	return {"coins":50000+5000*level,"cores":4+int(level/10)}
+
+static func master_open(levels: Array) -> bool:
+	return levels.size()>=WORKSHOP_LINES and levels.all(func(level) -> bool: return int(level)>=WORKSHOP_MAX)
+
+static func master_ready(data: Dictionary) -> bool:
+	var level := int(data.get("eater_master",0))
+	if level>=MASTER_MAX or not master_open(data.get("eater_workshop",[])):
+		return false
+	var cost := master_cost(level)
+	return int(data.get("coins",0))>=int(cost.coins) and int((data.get("hero",{}) as Dictionary).get("cores",0))>=int(cost.cores)
+
+static func master_buy(data: Dictionary) -> bool:
+	if not master_ready(data):
+		return false
+	var level := int(data.get("eater_master",0))
+	var cost := master_cost(level)
+	data.coins = int(data.coins)-int(cost.coins)
+	data.hero.cores = int(data.hero.cores)-int(cost.cores)
+	data.eater_master = level+1
+	return true
+
+func apply_workshop(levels: Array, master: int = 0) -> void:
 	if not running or elapsed>0.0 or workshop_applied or endless_daily:
 		return
 	workshop_applied = true
@@ -2365,6 +2400,10 @@ func apply_workshop(levels: Array) -> void:
 	energy = mini(100,energy+8*lv[2])
 	coin_bonus = 0.06*float(lv[3])
 	workshop_guard = WORKSHOP_GUARD*float(lv[4])
+	if master>0 and master_open(levels):
+		var core := float(mini(master,MASTER_MAX))
+		damage *= 1.0+MASTER_DAMAGE*core
+		workshop_guard = 1.0-(1.0-workshop_guard)/(1.0+MASTER_GUARD*core)
 
 # What the equipped gear does in World Eater, in percent of the base values (shown on the hero screen).
 static func gear_effect(hero: Dictionary) -> Dictionary:
@@ -2519,16 +2558,18 @@ func mode_reward() -> float:
 # Until the very first win hits hurt less, so nobody is stuck before the workshop opens up.
 const FIRST_WIN_HURT := 0.65
 func apply_stage(stage: int, before_first_win: bool = false) -> void:
-	arena_stage = clampi(stage,1,ArenaLevels.MAX_STAGE)
+	arena_stage = clampi(stage,1,ArenaLevels.LAST_STAGE)
 	threat = ArenaLevels.threat(arena_stage)
 	stage_hurt = ArenaLevels.hurt(arena_stage)*(FIRST_WIN_HURT if before_first_win else 1.0)
 	stage_spawn = ArenaLevels.spawn_factor(arena_stage)
-	var twist := ArenaLevels.twist(region,arena_stage)
-	if twist>=0:
-		_apply_mutator(twist)
-	if twist==ELITE_HUNT:
+	var rules := ArenaLevels.twists(region,arena_stage)
+	# The second rule first, so that the first one stays in "mutator".
+	for i in range(rules.size()-1,-1,-1):
+		_apply_mutator(rules[i])
+	mutator_two = rules[1] if rules.size()>1 else -1
+	if _rule(ELITE_HUNT):
 		elite_next = 10.0
-	elif twist==TURBO:
+	if _rule(TURBO):
 		speed *= 1.15
 
 # Hero XP for the kit played: growth plus a bonus per boss.

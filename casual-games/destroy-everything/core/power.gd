@@ -11,6 +11,8 @@ static func parts(data: Dictionary) -> Dictionary:
 	var workshop := 0
 	for level in data.eater_workshop:
 		workshop += int(level)
+	if Rules.master_open(data.eater_workshop):
+		workshop += int(data.get("eater_master",0))
 	var skill_ranks := 0
 	for value in Skills.ranks(data.hero):
 		skill_ranks += value

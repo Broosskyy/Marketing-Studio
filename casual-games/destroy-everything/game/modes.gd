@@ -250,10 +250,6 @@ func _settle_eater() -> void:
 	reward["new_modes"] = new_modes
 	if not new_modes.is_empty():
 		_play_impact("unlock")
-	if top_place>=0 and top_place<3:
-		message += "\n" + tr("Your top runs: place %d!") % (top_place+1)
-	if event_gain>0:
-		message += "\n" + tr("Event %s: +%d") % [tr(_event_name(WeeklyEvent.current(_day()))),event_gain]
 	if not unlocked_names.is_empty():
 		# Keep the result card compact: several modes can open with one win.
 		var shown_names := unlocked_names.slice(0,3)
@@ -273,11 +269,19 @@ func _settle_eater() -> void:
 		_play_impact("levelup")
 	_apply_looks()
 	var stage_info: Dictionary = reward.get("stage",{})
+	if ArenaLevels.master(int(stage_info.get("opened",0)))==1:
+		_play_impact("unlock")
 	if int(stage_info.get("opened",0))>0:
-		message += "\n" + tr("Stage %d unlocked!") % int(stage_info.opened)
+		var master := ArenaLevels.master(int(stage_info.opened))
+		message += "\n" + (tr("Master stages are open: two rules at once, more coins and boss cores.") if master==1 else tr("Master stage %d unlocked!") % master if master>1 else tr("Stage %d unlocked!") % int(stage_info.opened))
 	if reward.has("weekly_tiers"):
 		for tier in reward.weekly_tiers:
 			message += "\n" + tr("Weekly boss reward %d/3 unlocked!") % (int(tier)+1)
+	# Nice to know, so at the end: a small screen drops the last lines first.
+	if top_place>=0 and top_place<3:
+		message += "\n" + tr("Your top runs: place %d!") % (top_place+1)
+	if event_gain>0:
+		message += "\n" + tr("Event %s: +%d") % [tr(_event_name(WeeklyEvent.current(_day()))),event_gain]
 	eater_view.expedition_best = int(data.eater_expedition_best)
 	eater_view.set_arena_levels(data.get("arena_levels",{}))
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
@@ -362,9 +366,13 @@ func _refresh_workshop() -> void:
 		child.get_parent().remove_child(child)
 		child.queue_free()
 	var german: bool = data.language=="de"
-	var wallet := _chips({"show_zero":true,"coins":int(data.coins)},"",36,28,Color("#ffd37c"))
+	var master_open: bool = EaterRules.master_open(data.eater_workshop)
+	var wallet := _chips({"show_zero":true,"coins":int(data.coins),"cores":int(data.hero.cores)} if master_open else {"show_zero":true,"coins":int(data.coins)},"",36,28,Color("#ffd37c"))
 	wallet.alignment = FlowContainer.ALIGNMENT_CENTER
 	workshop_wallet.add_child(wallet)
+	# Once it is open the master core is the only thing left to buy here, so it comes first.
+	if master_open:
+		_add_master_core(true)
 	var names: Array = EaterRules.WORKSHOP_NAMES_DE if german else EaterRules.WORKSHOP_NAMES
 	for i in range(EaterRules.WORKSHOP_LINES):
 		var level: int = int(data.eater_workshop[i])
@@ -409,6 +417,88 @@ func _refresh_workshop() -> void:
 		buy.size_flags_horizontal = Control.SIZE_SHRINK_END
 		buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(buy)
+	var bought := 0
+	for part in data.eater_workshop:
+		bought += int(part)
+	if not master_open and bought*2>=EaterRules.WORKSHOP_LINES*EaterRules.WORKSHOP_MAX:
+		_add_master_core(false)
+
+
+# The long-term upgrade after all five lines: more damage and less damage taken per level.
+func _add_master_core(open: bool) -> void:
+	var level: int = int(data.eater_master)
+	var cost: Dictionary = EaterRules.master_cost(level)
+	var row := PanelContainer.new()
+	row.set_meta("master_core",open)
+	row.add_theme_stylebox_override("panel",AtlasSkin.card(Color("#2a2340") if open else Color("#1a2640"),Color("#e6bc69") if open else Color("#2c3d5f"),16))
+	workshop_rows.add_child(row)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation",10)
+	row.add_child(line)
+	var badge := _badge_picture(AtlasSkin.art("icon_boss_core"),76)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(badge)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(info)
+	var title := _label(tr("Master core • +1.5% damage, hits hurt 1% less"),20)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	info.add_child(title)
+	if not open:
+		row.modulate = Color(1,1,1,0.6)
+		var hint := _label(tr("Opens when all five lines are at level 10"),17)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		info.add_child(hint)
+		return
+	var bar := ProgressBar.new()
+	bar.max_value = EaterRules.MASTER_MAX
+	bar.value = level
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = 16
+	bar.add_theme_stylebox_override("background",AtlasSkin.card(Color("#0e1524"),Color("#2c3d5f"),6))
+	bar.add_theme_stylebox_override("fill",AtlasSkin.bar_fill("energy_fill",null))
+	info.add_child(bar)
+	var level_text := _label(tr("Level %d/%d") % [level,EaterRules.MASTER_MAX],17)
+	level_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	level_text.add_theme_color_override("font_color",Color("#ffd37c"))
+	info.add_child(level_text)
+	var side := VBoxContainer.new()
+	side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	side.add_theme_constant_override("separation",6)
+	line.add_child(side)
+	var buy: Button
+	if level>=EaterRules.MASTER_MAX:
+		buy = _button("MAX",func() -> void: pass)
+		buy.disabled = true
+	else:
+		# Both prices in sight; the one that is missing turns red.
+		var short: bool = int(data.hero.cores)<int(cost.cores)
+		var price := _chips({"cores":int(cost.cores)},"",30,20,Color("#ff9d7a") if short else Color("#f4f8ff"))
+		price.alignment = FlowContainer.ALIGNMENT_CENTER
+		side.add_child(price)
+		buy = _button(_short_number(int(cost.coins)),_buy_master_core)
+		buy.disabled = not EaterRules.master_ready(data)
+		Art.action(buy,MENU_SPEND)
+		AtlasSkin.icon(buy,"loot_coins",34)
+	buy.custom_minimum_size = Vector2(140,72)
+	buy.set_meta("master_buy",true)
+	side.add_child(buy)
+
+
+func _buy_master_core() -> void:
+	var previous: Dictionary = data.duplicate(true)
+	if not EaterRules.master_buy(data):
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	_play_impact("upgrade")
+	eater_view.progress = data
+	eater_view._refresh_workshop_button()
+	eater_view._refresh_stage_power()
+	_refresh_workshop()
+	_refresh()
 
 
 func _buy_workshop(id: int) -> void:

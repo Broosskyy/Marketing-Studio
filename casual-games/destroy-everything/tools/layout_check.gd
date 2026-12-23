@@ -15,7 +15,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_stage","eater_stage_lost","eater_mode_stage","mode_sheet","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","eater_first_win","workshop","shop","shop_forge","wardrobe","wardrobe_aura","hero","hero_skills","hero_chests","hero_inventory","talents","pass","collection","records","settings","transfer","transfer_found","about","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
+const SCREENS := ["menu","eater","eater_stage","eater_stage_lost","eater_mode_stage","eater_master","eater_master_won","mode_sheet","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","eater_first_win","workshop","workshop_master","shop","shop_forge","wardrobe","wardrobe_aura","wardrobe_master","hero","hero_skills","hero_chests","hero_inventory","talents","pass","collection","records","settings","transfer","transfer_found","about","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
 
 var lang_mode := false
 var english_words: Dictionary = {}
@@ -147,6 +147,25 @@ func _open(screen: String):
 				game.eater_view.run.revive_available = false
 				game.eater_view.run.hp = 0.0
 				game.eater_view._process(0.05)
+		"eater_master","eater_master_won":
+			# After the last stage: two rules at once. Winning stage 20 opens them.
+			var done: Array = []
+			done.resize(20 if screen=="eater_master" else 19)
+			done.fill(3)
+			for region in range(6):
+				game.data.arena_levels[str(region)] = {"open":done.size()+1,"stars":done.duplicate()}
+			game._open_eater()
+			game.eater_view.region_picker.select(5)
+			game.eater_view._preview_region(5)
+			if screen=="eater_master_won":
+				game.eater_view._start()
+				var last = game.eater_view.run
+				last.running = false
+				last.won = true
+				last.score = 123456
+				last.mass = 90
+				game.eater_view._finish()
+				game._settle_eater()
 		"eater_skills":
 			# Everything a long-time player sees at once: all skills, a shiny skin and an aura.
 			game.data.hero.xp = game.Hero.level_xp(50)
@@ -276,7 +295,13 @@ func _open(screen: String):
 			# The fullest card there is: first win, level up with a new skill, new modes, a long chain.
 			_first_win()
 		"event": game._open_event()
-		"workshop": game._open_workshop()
+		"workshop","workshop_master":
+			game.data.eater_workshop = [10,10,10,10,10] if screen=="workshop_master" else [10,9,6,4,3]
+			game.data.eater_master = 37 if screen=="workshop_master" else 0
+			if screen=="workshop_master":
+				game.data.coins = 1234567
+				game.data.hero.cores = 5
+			game._open_workshop()
 		"shop": game._open_shop()
 		"shop_forge":
 			game._open_shop()
@@ -288,6 +313,17 @@ func _open(screen: String):
 			game._open_wardrobe()
 			game._select_wardrobe_kind("aura")
 			game._try_look("aura_storm")
+		"wardrobe_master":
+			# The looks for master stages, tried on together.
+			var masters: Array = []
+			masters.resize(33)
+			masters.fill(2)
+			game.data.arena_levels["0"] = {"open":34,"stars":masters}
+			game._open_wardrobe()
+			game._select_wardrobe_kind("aura")
+			game._try_look("aura_master")
+			game._select_wardrobe_kind("mech")
+			game._try_look("mech_master")
 		"hero_skills":
 			game._open_hero()
 			game._select_hero_section(3)
@@ -456,7 +492,7 @@ func _process(_d):
 	if idx%2==0:
 		_close_all()
 		_open(screen)
-		wait = 45 if screen in ["eater_result","eater_levelup"] else 8
+		wait = 45 if screen in ["eater_result","eater_levelup","eater_master_won"] else 8
 	else:
 		if lang_mode:
 			_scan_language(screen)

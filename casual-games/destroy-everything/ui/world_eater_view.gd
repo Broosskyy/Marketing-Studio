@@ -1477,7 +1477,7 @@ func _start() -> void:
 		if danger_level>0:
 			run.apply_danger(danger_level,setup_career)
 	run.apply_loadout(loadout_picker.selected,setup_career)
-	run.apply_workshop(workshop_levels)
+	run.apply_workshop(workshop_levels,int(progress.get("eater_master",0)))
 	if setup_hero is Dictionary and not (setup_hero as Dictionary).is_empty():
 		run.apply_gear(setup_hero)
 		if region_picker.selected!=DUEL_MODE:
@@ -1619,7 +1619,7 @@ func _process(delta: float) -> void:
 			feedback.text = say("Loot drone caught • +700 score, repair","Beutedrohne gefangen • +700 Punkte, Reparatur")
 		elif e.get("fx","")=="mutator":
 			if run.arena_stage>0:
-				feedback.text = twist_name(run.mutator)+" • "+twist_text(run.mutator)
+				feedback.text = twist_name(run.mutator)+" • "+twist_text(run.mutator) if run.mutator_two<0 else twist_name(run.mutator)+" + "+twist_name(run.mutator_two)
 			else:
 				feedback.text = say("MUTATOR: ","MUTATOR: ")+twist_name(run.mutator)+" • "+twist_text(run.mutator)
 				_tip(TIP_MUTATOR)
@@ -1958,7 +1958,7 @@ func _refresh() -> void:
 			relic_names.append(_relic_text(int(r)).get_slice("\n",0))
 		contract_label.text += "\n" + say("FLOOR %d/%d","ETAGE %d/%d") % [run.region+1,run.expedition_length] + (" • " + ", ".join(relic_names) if not relic_names.is_empty() else "")
 	if run.mutator>=0:
-		contract_label.text += "\n" + twist_name(run.mutator)
+		contract_label.text += "\n" + twist_name(run.mutator) + (" + "+twist_name(run.mutator_two) if run.mutator_two>=0 else "")
 	if run.combo>=3:
 		stats.text = ("COMBO x%d" % run.combo) + ("   " + stats.text if stats.text!="" else "")
 	if run.form>0:
@@ -2448,6 +2448,7 @@ func _refresh_workshop_button() -> void:
 	var ready := false
 	for level in progress.get("eater_workshop",[]):
 		ready = ready or int(level)<Rules.WORKSHOP_MAX and int(progress.get("coins",0))>=Rules.workshop_cost(int(level))
+	ready = ready or not progress.is_empty() and Rules.master_ready(progress)
 	workshop_button.text = say("WORKSHOP • UPGRADE READY","WERKSTATT • UPGRADE BEREIT") if ready else say("WORKSHOP • PERMANENT UPGRADES","WERKSTATT • DAUERHAFTE UPGRADES")
 	Art.action(workshop_button,Color("#3d9bff") if ready else Color("#2f3f60"))
 
@@ -2506,7 +2507,7 @@ func _fit_result_card() -> void:
 		line.custom_minimum_size.x = inner
 	# Start from the full card every time, so a second measurement can bring parts back.
 	result_best_badge.visible = result_new_best
-	result_reward.max_lines_visible = -1
+	_whole_reward_text()
 	result_reward.visible = true
 	result_image.visible = true
 	result_level.visible = result_level.get_child_count()>0
@@ -2538,10 +2539,11 @@ func _fit_result_card() -> void:
 	if _card_height(inner)>room and not duel:
 		result_reason.visible = false
 	# Still too tall (small phone, many lines): fewer text lines first, then the record badge.
-	for lines in [3,2,1]:
+	var lines := result_reward.text.split("\n")
+	for count in range(lines.size()-1,0,-1):
 		if _card_height(inner)<=room:
 			break
-		result_reward.max_lines_visible = lines
+		_cut_reward_text(lines.slice(0,count))
 	if _card_height(inner)>room:
 		result_best_badge.visible = false
 	if _card_height(inner)>room and not result_chips.get_children().is_empty():
@@ -2559,6 +2561,20 @@ func _fit_result_card() -> void:
 	result_card.offset_top = -half
 	result_card.offset_bottom = half
 	result_card.pivot_offset = result_card.size*0.5
+
+# Lines are really taken out of the text: a label that only hides them (max_lines_visible) can keep
+# reporting its old height, and the card then grew over the edge of the arena.
+var reward_full := ""
+var reward_cut := ""
+func _cut_reward_text(lines: PackedStringArray) -> void:
+	reward_cut = "\n".join(lines)
+	result_reward.text = reward_cut
+
+func _whole_reward_text() -> void:
+	if reward_cut!="" and result_reward.text==reward_cut:
+		result_reward.text = reward_full
+	reward_cut = ""
+	reward_full = result_reward.text
 
 func _size_unlock_pictures(tall: float) -> void:
 	for cell in result_unlocks.get_children():
@@ -2642,7 +2658,7 @@ func _refresh_stage_row() -> void:
 	var open := ArenaLevels.open_stage(arena_levels,region)
 	stage_pick = clampi(stage_pick,1,open)
 	var twist := ArenaLevels.twist(region,stage_pick)
-	stage_label.text = say("STAGE %d/%d","STUFE %d/%d") % [stage_pick,ArenaLevels.last(region)] + (" • "+twist_name(twist) if twist>=0 else "")
+	stage_label.text = stage_name(stage_pick,true) if ArenaLevels.master(stage_pick)>0 else say("STAGE %d/%d","STUFE %d/%d") % [stage_pick,_shown_last(region)] + (" • "+twist_name(twist) if twist>=0 else "")
 	_refresh_stage_power()
 	stage_stars.set_stars(ArenaLevels.stars(arena_levels,region,stage_pick))
 	stage_prev.disabled = stage_pick<=1
@@ -2658,6 +2674,19 @@ func _refresh_stage_power() -> void:
 	stage_power.text = say("Power %d • recommended %d","Kampfkraft %d • empfohlen %d") % [own,asked]
 	stage_power.add_theme_color_override("font_color",Color("#8ff0b0") if own>=asked else Color("#ffd37c") if own*4>=asked*3 else Color("#ff9d7a"))
 
+# "Stage 7", or "Master 3" for the stages after the last regular one.
+func stage_name(stage: int, loud: bool = false) -> String:
+	var master := ArenaLevels.master(stage)
+	var text := say("Master %d","Meister %d") % master if master>0 else say("Stage %d","Stufe %d") % stage
+	return text.to_upper() if loud else text
+
+func _shown_last(row: int) -> int:
+	return mini(ArenaLevels.last(row),ArenaLevels.MAX_STAGE)
+
+# One rule per line, name and meaning.
+func _rules_text(rules: Array) -> String:
+	return "\n".join(rules.map(func(id) -> String: return twist_name(int(id))+": "+twist_text(int(id))))
+
 # Rules of an arena stage or an endless sector (mutator numbers of core/world_eater.gd).
 func twist_name(id: int) -> String:
 	return [say("POWDER KEG","PULVERFASS"),say("STORM CELLS","GEWITTERZELLEN"),say("GIANTS","GIGANTEN"),say("FRENZY","RASEREI"),say("ELITE HUNT","ELITEJAGD"),say("METEOR RAIN","METEORREGEN"),"TURBO"][clampi(id,0,6)]
@@ -2669,8 +2698,8 @@ func twist_text(id: int) -> String:
 var region_text := ""
 func _describe_stage() -> void:
 	var region := _stage_region()
-	var twist := ArenaLevels.twist(region,stage_pick) if region>=0 else -1
-	contract_label.text = region_text if twist<0 else twist_name(twist)+": "+twist_text(twist)
+	var rules: Array = ArenaLevels.twists(region,stage_pick) if region>=0 else []
+	contract_label.text = region_text if rules.is_empty() else _rules_text(rules)
 
 func _step_stage(delta: int) -> void:
 	stage_pick += delta
@@ -2694,16 +2723,20 @@ func _show_stage_result(stage_result: Dictionary) -> void:
 		result_stars.hide()
 		next_stage_button.hide()
 		return
+	# The big moment of an arena belongs into the headline, not into the small print.
+	if ArenaLevels.master(int(stage_result.get("opened",0)))==1:
+		result_headline.text = say("ARENA MASTERED!","ARENA GEMEISTERT!")
+		result_headline.add_theme_color_override("font_color",Color("#ffd45a"))
 	result_stars.show()
 	result_stars.pop(int(stage_result.get("stars",0)),not reduced)
 	var stage := int(stage_result.get("stage",1))
 	var region := _stage_region()
 	var has_next := int(stage_result.get("stars",0))>0 and region>=0 and stage<ArenaLevels.last(region) and ArenaLevels.open_stage(arena_levels,region)>stage
 	next_stage_button.visible = has_next
-	next_stage_button.text = say("STAGE %d »","STUFE %d »") % (stage+1)
+	next_stage_button.text = stage_name(stage+1,true)+" »"
 	# With a next stage waiting, "play again" steps back to a neutral colour.
 	Art.action(start_button,Color("#34506e") if has_next else Color("#7ad59f"))
-	start_button.text = say("RETRY STAGE %d","STUFE %d NOCHMAL") % stage if has_next or int(stage_result.get("stars",0))<3 else say("PLAY AGAIN","NOCH EINMAL")
+	start_button.text = say("RETRY %s","%s NOCHMAL") % stage_name(stage,true) if has_next or int(stage_result.get("stars",0))<3 else say("PLAY AGAIN","NOCH EINMAL")
 	call_deferred("_fit_result_card")
 
 func _play_next_stage() -> void:
@@ -3051,7 +3084,8 @@ func _open_mode_sheet() -> void:
 		var row := _stage_region(index)
 		parts[4].visible = open and row>=0
 		if row>=0:
-			parts[4].text = "%d/%d" % [ArenaLevels.open_stage(arena_levels,row),ArenaLevels.last(row)]
+			var open_now := ArenaLevels.open_stage(arena_levels,row)
+			parts[4].text = stage_name(open_now,true) if ArenaLevels.master(open_now)>0 else "%d/%d" % [open_now,_shown_last(row)]
 		var selected: bool = index==region_picker.selected
 		var accent := Color("#3fd174") if selected else Color("#2f3f60")
 		for state in ["normal","hover","pressed","focus"]:

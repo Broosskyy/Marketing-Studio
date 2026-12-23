@@ -1417,7 +1417,7 @@ func _change_career_page(delta: int) -> void:
 const CAREER_ART := ["crate","dumpster","nav_records","levelup","rocket","boss_token","colossus","beam_emitter","player_mk3","icon_boss_emblem","chest_epic","gear_weapon",
 	"toolbox","engine","nav_collection","nav_missions","chest_common","chest_rare","kit_scout","kit_engineer","kit_phantom","sentinel","enemy_swarm","shield_guard",
 	"explosive","hazard_barrel","explosion_large","critical","fx_lightning","overdrive_icon","colossus","leviathan","boss_overlord","enemy_bomber","magma_titan","frost_warden",
-	"kit_bulwark","hero_titan","levelup","player_mk2","player_mk4","hero_ranger","icon_boss_core","icon_boss_core","chest_legendary","icon_chip","gear_module","gear_reactor"]
+	"kit_bulwark","hero_titan","levelup","player_mk2","player_mk4","hero_ranger","icon_boss_core","icon_boss_core","chest_legendary","icon_chip","gear_module","gear_reactor","icon_boss_emblem","hero_titan","boss_overlord"]
 
 func _refresh_career() -> void:
 	for child in career_rows.get_children():
@@ -1429,7 +1429,7 @@ func _refresh_career() -> void:
 		count += int(Store.career_claimed(data,i))
 	var pages: int = Store.CAREER_GOALS.size()/3
 	career_summary.text = tr("%d / %d career rewards claimed") % [count,Store.CAREER_GOALS.size()]
-	career_page_label.text = "%s • %d/%d" % [tr(["CLASSIC","RUSH & BOSSES","WORLD EATER","MASTERY","COLLECTION","DAILY RUSH","CHARACTERS","SURVIVAL","CHAIN REACTIONS","BLITZ","BOSS HUNT","DANGER","HERO LEVELS","HERO STARS","BOSS CORES","SOCKETS"][career_page]),career_page+1,pages]
+	career_page_label.text = "%s • %d/%d" % [tr(["CLASSIC","RUSH & BOSSES","WORLD EATER","MASTERY","COLLECTION","DAILY RUSH","CHARACTERS","SURVIVAL","CHAIN REACTIONS","BLITZ","BOSS HUNT","DANGER","HERO LEVELS","HERO STARS","BOSS CORES","SOCKETS","MASTER STAGES"][career_page]),career_page+1,pages]
 	career_previous.disabled = career_page==0
 	career_next.disabled = career_page==pages-1
 	for id in range(career_page*3,career_page*3+3):

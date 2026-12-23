@@ -954,3 +954,14 @@ Ein Bot spielt jetzt ganze Laufbahnen (`tools/career_bot.gd`, Zahlen in `docs/07
 - **Wegweiser im Menü** nennt jetzt die Stufe, die zur Kampfkraft passt („NÄCHSTES ZIEL: Magmaschmiede • Stufe 7"), und zeigt nicht die ganze Woche auf eine Wochenboss-Belohnung, für die der Held noch zu schwach ist.
 - **Werkstatt-Knopf** in World Eater wird blau („UPGRADE BEREIT"), sobald die Münzen für eine Verbesserung reichen.
 - **Garderobe der Offline-Ausgabe** zeigt nur noch Skins, die man dort auch bekommen kann. Die Hinweise „Geplant, nicht zu kaufen" sind weg.
+
+## Paket 98 · Weiter nach Stufe 20 (23.12.2026)
+
+- **Meisterstufen:** Wer Stufe 20 einer Arena gewinnt, hat sie gemeistert („ARENA GEMEISTERT!"). Danach folgen Meister 1, 2, 3 … mit zwei Regeln auf einmal, mehr Münzen und mehr Bosskernen. Kein neuer Menüpunkt: Es ist dieselbe Stufenauswahl.
+- **Meisterkern** in der Werkstatt: langfristige Verbesserung nach den fünf Linien, bezahlt mit Münzen und Bosskernen. Ab halb voller Werkstatt ist er als gesperrtes Ziel zu sehen. „NÄCHSTES ZIEL" und der blaue Werkstatt-Knopf kennen ihn.
+- **Neue Looks, nur erspielbar:** Aura „Meisterring" (10 Meisterstufen) und Mech-Skin „Großmeister" in Rot und Gold für alle zehn Mechs (40 Meisterstufen).
+- **Drei neue Karriereziele:** 1, 15 und 60 Meisterstufen (jetzt 51).
+- **Alte Spielstände:** Neues Feld `eater_master`, `arena_levels` wächst über 20 hinaus. Wer Stufe 20 schon gewonnen hat, findet Meister 1 offen vor. Ohne gewonnene Vorstufe öffnet keine Meisterstufe, ohne volle Werkstatt wirkt kein Meisterkern.
+- Zahlen und Messungen: `docs/07_BALANCE.md`.
+- **Ergebniskarte:** Bei sehr vollen Karten im Querformat ragten Überschrift und letzte Zeile über den Rand, weil ein gekürztes Textfeld seine alte Höhe behielt. Die Zeilen werden jetzt wirklich entfernt. Wichtiges (neue Bereiche, Looks, Stufen) steht oben, Bestenliste und Event stehen unten und fallen zuerst weg.
+- **Geprüft:** Spieltest 1505, Layout in drei Größen und beiden Sprachen, Sprachscan, Dauertest, Online-Gesamttest 49, Server 13/18/16/22, Web-Ausgabe mit Spielstand-Umzug 9/9.

@@ -1296,15 +1296,15 @@ func _run() -> void:
 	check(HeroT.clean({"sockets":[99,-1,"x"]}).sockets==[50,0,0] and HeroT.clean({}).sockets==[0,0,0], "Sockets are sanitized; old saves start at zero")
 	var StoreT = load("res://core/progress_store.gd")
 	var ach: Dictionary = StoreT.defaults()
-	check(StoreT.CAREER_GOALS.size()==48 and StoreT.CAREER_COINS.size()==48 and StoreT.CAREER_CRYSTALS.size()==48 and StoreT.CAREER_SCRAP.size()==48 and StoreT.career_values(ach).size()==48 and game.CAREER_LABELS.size()==48, "48 career challenges with matching rewards and labels")
+	check(StoreT.CAREER_GOALS.size()==51 and StoreT.CAREER_COINS.size()==51 and StoreT.CAREER_CRYSTALS.size()==51 and StoreT.CAREER_SCRAP.size()==51 and StoreT.career_values(ach).size()==51 and game.CAREER_LABELS.size()==51, "51 career challenges with matching rewards and labels")
 	CareerT.record(ach.eater_career,{"kit":0,"won":true,"best_chain":6,"blitz":5,"cores":30,"hero_xp":0})
 	var ach_values: Array = StoreT.career_values(ach)
 	check(ach_values[24]==6 and ach_values[27]==5 and ach_values[42]==30, "Chains, blitz and boss cores feed career challenges")
 	check(StoreT.claim_career(ach,24) and StoreT.claim_career(ach,25) and not StoreT.claim_career(ach,26), "Chain ×4 and ×6 claimable, ×8 not yet")
-	check(StoreT.clean_career_claimed(float(1<<47))==(1<<47), "Claimed mask keeps the new high bits")
+	check(StoreT.clean_career_claimed(float(1<<50))==(1<<50), "Claimed mask keeps the new high bits")
 	game.career_page = 0
 	game._change_career_page(99)
-	check(game.career_page==15 and game.career_next.disabled, "Career pages reach the last of 16 pages")
+	check(game.career_page==16 and game.career_next.disabled, "Career pages reach the last of 17 pages")
 	game._change_career_page(-99)
 	var LoginT = load("res://core/login_calendar.gd")
 	var login_save: Dictionary = StoreT.defaults()
@@ -2456,6 +2456,59 @@ func _run() -> void:
 			al_twists[AL.twist(al_region,al_stage)] = true
 			al_changes = al_changes and AL.twist(al_region,al_stage)!=AL.twist(al_region,al_stage-1)
 	check(al_twists.size()==AL.TWISTS and al_changes, "all stage rules appear and never twice in a row")
+	# Master stages: an arena goes on after stage 20, with two different rules and always tougher.
+	var ma_old: Array = []
+	ma_old.resize(20)
+	ma_old.fill(2)
+	var ma_levels: Dictionary = AL.clean({"0":{"open":20,"stars":ma_old}})
+	check(AL.open_stage(ma_levels,0)==21 and AL.master(21)==1 and AL.master(20)==0 and AL.masters_won(ma_levels)==0 and AL.total_stars(ma_levels,0)==40, "a finished stage 20 opens master stage 1")
+	var ma_won: Dictionary = AL.record(ma_levels,0,21,3)
+	check(int(ma_won.opened)==22 and AL.masters_won(ma_levels)==1 and AL.stars(ma_levels,0,21)==3 and AL.clean(JSON.parse_string(JSON.stringify(ma_levels)))["0"].open==22, "a won master stage counts, opens the next one and survives saving")
+	var ma_fine := true
+	for ma_region in range(AL.REGIONS):
+		for ma_stage in range(21,AL.LAST_STAGE+1):
+			var ma_rules: Array = AL.twists(ma_region,ma_stage)
+			ma_fine = ma_fine and ma_rules.size()==2 and ma_rules[0]!=ma_rules[1] and ma_rules.min()>=0 and ma_rules.max()<AL.TWISTS and AL.threat(ma_stage)>AL.threat(ma_stage-1) and AL.hurt(ma_stage)>AL.hurt(ma_stage-1) and AL.reward_factor(ma_stage)>AL.reward_factor(ma_stage-1) and AL.recommended(ma_stage)>AL.recommended(ma_stage-1) and AL.cores(ma_stage)>=AL.cores(ma_stage-1)
+	check(ma_fine and AL.twists(0,1).is_empty() and AL.twists(0,5).size()==1, "every master stage has two rules, is harder and pays more")
+	check(AL.last(0)==AL.LAST_STAGE and AL.last(AL.REGIONS)==AL.MODE_STAGES and is_equal_approx(AL.threat(20),AL.THREAT_TOP) and is_equal_approx(AL.hurt(20),AL.HURT_TOP), "stages 1 to 20 and the challenge modes keep their values")
+	for ma_stage in range(21,34):
+		var ma_run = game.EaterRules.new()
+		ma_run.start(ma_stage,0)
+		var ma_speed: float = ma_run.speed
+		ma_run.apply_stage(ma_stage)
+		var ma_rules: Array = AL.twists(0,ma_stage)
+		check(ma_run.mutator==ma_rules[0] and ma_run.mutator_two==ma_rules[1] and ma_run._rule(ma_rules[0]) and ma_run._rule(ma_rules[1]) and (ma_run.speed>ma_speed)==(6 in ma_rules) and (ma_run.elite_next==10.0)==(4 in ma_rules), "master stage %d plays by both rules" % (ma_stage-20))
+		for ma_step in range(150):
+			if ma_run.choosing: ma_run.choose(0)
+			ma_run.tick(0.1,Vector2.RIGHT)
+	# Master core: only after all five lines, paid with coins and boss cores, capped, kept in the save.
+	var mc_save: Dictionary = game.Store.defaults() if game.Store.has_method("defaults") else game.data.duplicate(true)
+	mc_save.eater_workshop = [10,10,10,10,9]
+	mc_save.eater_master = 0
+	mc_save.coins = 50000
+	mc_save.hero.cores = 4
+	check(not game.EaterRules.master_buy(mc_save) and int(mc_save.coins)==50000, "the master core stays closed until every line is finished")
+	mc_save.eater_workshop = [10,10,10,10,10]
+	var mc_power: int = game.Power.total(mc_save)
+	check(game.EaterRules.master_buy(mc_save) and int(mc_save.coins)==0 and int(mc_save.hero.cores)==0 and int(mc_save.eater_master)==1 and game.Power.total(mc_save)==mc_power+15 and not game.EaterRules.master_buy(mc_save), "a level of the master core costs coins and boss cores and adds power")
+	mc_save.coins = 1000000000
+	mc_save.hero.cores = 3
+	check(not game.EaterRules.master_ready(mc_save), "coins alone do not buy the master core")
+	mc_save.hero.cores = 1000
+	mc_save.eater_master = game.EaterRules.MASTER_MAX
+	check(not game.EaterRules.master_buy(mc_save), "the master core ends at its last level")
+	var mc_values := []
+	for mc_level in [0,50,100,999]:
+		var mc_run = game.EaterRules.new()
+		mc_run.start(5,0)
+		mc_run.apply_workshop([10,10,10,10,10],mc_level)
+		mc_values.append([mc_run.damage,mc_run.workshop_guard])
+	check(is_equal_approx(mc_values[1][0],mc_values[0][0]*1.75) and is_equal_approx(mc_values[0][1],0.25) and is_equal_approx(mc_values[1][1],0.5) and mc_values[2]==mc_values[3] and mc_values[3][1]<0.65, "the master core gives damage and protection, both limited")
+	var mc_closed = game.EaterRules.new()
+	mc_closed.start(5,0)
+	var mc_plain: float = mc_closed.damage
+	mc_closed.apply_workshop([0,0,0,0,0],50)
+	check(mc_closed.damage==mc_plain and mc_closed.workshop_guard==0.0, "an edited save gets nothing from a master core without the workshop")
 	# The same hit hurts more on a high stage and less with armor plating.
 	var hit_loss := func(stage: int, plating: int) -> float:
 		var hit_run = game.EaterRules.new()
@@ -2553,6 +2606,9 @@ func _run() -> void:
 	check(sv2.next_stage_button.visible and sv2.next_stage_button.text.contains("3") and sv2.result_stars.visible, "After a won stage: stars and a NEXT STAGE button")
 	sv2._show_stage_result({})
 	check(not sv2.next_stage_button.visible and not sv2.result_stars.visible, "Non-stage runs show no stars")
+	sv2._show_stage_result({"stars":1,"stage":20,"opened":21})
+	check(sv2.result_headline.text==sv2.say("ARENA MASTERED!","ARENA GEMEISTERT!") and sv2.stage_name(21)==sv2.say("Master 1","Meister 1") and sv2.stage_name(20)==sv2.say("Stage 20","Stufe 20"), "opening the master stages is the headline of the result card")
+	sv2._show_stage_result({})
 	sv2.set_arena_levels({})
 	sv2._preview_region(0)
 	# The picture guard (Android): acts only when nothing was drawn during the current stay in the game.
@@ -4474,6 +4530,10 @@ func _wardrobe_checks(game) -> void:
 	save.eater_dungeon_wins = 50
 	save.eater_career.bosses = 5000
 	save.eater_career.elites = 5000
+	var all_masters: Array = []
+	all_masters.resize(60)
+	all_masters.fill(1)
+	save.arena_levels = game.ArenaLevels.clean({"0":{"open":61,"stars":all_masters}})
 	game.Pass.earn(save.destroyer_pass,game.Pass.MAX_XP)
 	game.Pass.claim_all(save)
 	var paid := ids.filter(func(id): return Items.ITEMS[id].how in ["store","premium"])

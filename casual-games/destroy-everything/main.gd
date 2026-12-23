@@ -1090,6 +1090,8 @@ func _next_goal(rewards_ready: int) -> Array:
 		for part in data.eater_workshop:
 			if int(part)<EaterRules.WORKSHOP_MAX and int(data.coins)>=EaterRules.workshop_cost(int(part)):
 				return ["workshop",tr("NEXT: improve your mech in the workshop")]
+		if EaterRules.master_ready(data):
+			return ["workshop",tr("NEXT: raise your master core")]
 	if not Unlocks.mode_unlocked(data,12) or not Unlocks.mode_unlocked(data,11):
 		var target := 12 if not Unlocks.mode_unlocked(data,12) else 11
 		var missing := Unlocks.mode_requirement(target)-Unlocks.wins(data)
@@ -1110,7 +1112,9 @@ func _next_goal(rewards_ready: int) -> Array:
 		return ["skills",tr("NEXT: hero level %d brings %s") % [skill[1],tr(String(Skills.LIST[skill[0]].name))]]
 	var stage := _stage_goal()
 	if not stage.is_empty():
-		return ["stage:%d" % stage[0],tr("NEXT: %s • stage %d") % [tr("Scrapyard") if stage[0]==0 else tr(Unlocks.MODE_NAMES[stage[0]]),stage[1]]]
+		var place := tr("Scrapyard") if stage[0]==0 else tr(Unlocks.MODE_NAMES[stage[0]])
+		var master := ArenaLevels.master(stage[1]) if stage[0] not in eater_view.STAGE_MODES else 0
+		return ["stage:%d" % stage[0],tr("NEXT: %s • master stage %d") % [place,master] if master>0 else tr("NEXT: %s • stage %d") % [place,stage[1]]]
 	return ["play",tr("NEXT: beat your World Eater best (%s)") % _short_number(int(data.eater_best))]
 
 # Combat power with which the weekly boss usually falls (tools/career_bot.gd modes).

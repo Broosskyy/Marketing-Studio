@@ -1,5 +1,6 @@
 extends RefCounted
 # Arena stages: every arena (region 0..5) has stages 1..MAX_STAGE, the challenge modes 1..MODE_STAGES.
+# After its last stage an arena goes on with master stages (21 = master 1): two rules at once, tougher every time.
 # A win opens the next stage.
 # Each stage keeps its best star count (0..3):
 #   1 star  = boss defeated
@@ -10,6 +11,7 @@ extends RefCounted
 # "arena_levels": {"0": {"open": n, "stars": [..]}, ...}; cleaned on every load.
 
 const MAX_STAGE := 20
+const LAST_STAGE := 120
 const REGIONS := 6
 # The challenge modes have stages too. They follow the arenas in the same table: row 6 = MODES[0] and so on.
 const MODES := ["adventure","grand","hunt","dungeon","survival","defense"]
@@ -28,6 +30,11 @@ const SPAWN_TOP := 1.4
 const TWIST_FROM := 3
 const TWISTS := 7
 const REWARD_STEP := 0.12
+# Added per master stage, as a share of stage 20 (tools/career_bot.gd, docs/07_BALANCE.md).
+const MASTER_THREAT := 0.04
+const MASTER_HURT := 0.02
+const MASTER_POWER := 50
+const MASTER_REWARD := 0.06
 
 static func defaults() -> Dictionary:
 	var levels := {}
@@ -54,6 +61,9 @@ static func clean(value: Variant) -> Dictionary:
 		# Saves from the time when an arena ended at stage 10: a finished last stage opens the next one.
 		while open < last(region) and stars.size() >= open and int(stars[open - 1]) > 0:
 			open += 1
+		# Master stages open one by one: each needs a won stage before it.
+		while region < REGIONS and open > MAX_STAGE and (stars.size() < open - 1 or int(stars[open - 2]) == 0):
+			open -= 1
 		levels[str(region)] = {"open": open, "stars": stars}
 	return levels
 
@@ -63,10 +73,23 @@ static func _way(stage: int) -> float:
 
 # Boss cores for a won stage: the higher, the more, so pushing on beats repeating stage 1.
 static func cores(stage: int) -> int:
-	return 1 + int(clampi(stage, 1, MAX_STAGE) / 6)
+	return 1 + int(clampi(stage, 1, MAX_STAGE) / 6) + int(master(stage) / 4)
 
 static func last(row: int) -> int:
-	return MODE_STAGES if row >= REGIONS else MAX_STAGE
+	return MODE_STAGES if row >= REGIONS else LAST_STAGE
+
+# Number of a master stage: 0 up to stage 20, 1 for stage 21 and so on.
+static func master(stage: int) -> int:
+	return clampi(stage, 1, LAST_STAGE) - MAX_STAGE if stage > MAX_STAGE else 0
+
+# Master stages won in all arenas together.
+static func masters_won(levels: Dictionary) -> int:
+	var total := 0
+	for region in range(REGIONS):
+		var list: Array = (levels.get(str(region), {}) as Dictionary).get("stars", [])
+		for i in range(MAX_STAGE, list.size()):
+			total += int(int(list[i]) > 0)
+	return total
 
 # Challenge modes: factors for a row and stage, 1.0 at stage 1.
 static func _mode_factor(tops: Array, row: int, stage: int, bend: float) -> float:
@@ -90,11 +113,11 @@ static func stars_left(won: bool, left: float) -> int:
 	return 0 if not won else 3 if left >= 0.66 else 2 if left >= 0.33 else 1
 
 static func threat(stage: int) -> float:
-	return 1.0 + (THREAT_TOP - 1.0) * pow(_way(stage), 0.9)
+	return (1.0 + (THREAT_TOP - 1.0) * pow(_way(stage), 0.9)) * (1.0 + MASTER_THREAT * float(master(stage)))
 
 # Damage the player takes, as a factor.
 static func hurt(stage: int) -> float:
-	return 1.0 + (HURT_TOP - 1.0) * pow(_way(stage), 0.75)
+	return (1.0 + (HURT_TOP - 1.0) * pow(_way(stage), 0.75)) * (1.0 + MASTER_HURT * float(master(stage)))
 
 # Time between two enemies, as a factor (smaller = more enemies).
 static func spawn_factor(stage: int) -> float:
@@ -105,14 +128,24 @@ static func spawn_factor(stage: int) -> float:
 static func twist(region: int, stage: int) -> int:
 	return -1 if stage < TWIST_FROM or region >= REGIONS else (region * 3 + stage - TWIST_FROM) % TWISTS
 
+# All rules of a stage: none, one, or two different ones on a master stage.
+static func twists(region: int, stage: int) -> Array[int]:
+	var first := twist(region, stage)
+	var rules: Array[int] = []
+	if first >= 0:
+		rules.append(first)
+		if master(stage) > 0:
+			rules.append((first + 1 + (region + stage * 5) % (TWISTS - 1)) % TWISTS)
+	return rules
+
 # Combat power (core/power.gd) with which a careful player wins this stage about three times out of four.
 # Measured with tools/career_bot.gd; shown before the start, nothing is locked by it.
 const POWER := [100,250,700,1100,1500,1800,2050,2300,2500,2700,2850,2950,3050,3150,3250,3350,3450,3550,3650,3750]
 static func recommended(stage: int, row: int = 0) -> int:
-	return int(MODE_POWER[clampi(stage, 1, MODE_STAGES) - 1]) if row >= REGIONS else int(POWER[clampi(stage, 1, MAX_STAGE) - 1])
+	return int(MODE_POWER[clampi(stage, 1, MODE_STAGES) - 1]) if row >= REGIONS else int(POWER[clampi(stage, 1, MAX_STAGE) - 1]) + MASTER_POWER * master(stage)
 
 static func reward_factor(stage: int) -> float:
-	return 1.0 + REWARD_STEP * float(clampi(stage, 1, MAX_STAGE) - 1)
+	return 1.0 + REWARD_STEP * float(clampi(stage, 1, MAX_STAGE) - 1) + MASTER_REWARD * float(master(stage))
 
 static func stars_for(won: bool, contract_done: bool, hp_fraction: float) -> int:
 	if not won:

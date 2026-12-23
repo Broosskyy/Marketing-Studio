@@ -65,6 +65,9 @@ static func aura_picture(look: String) -> Texture2D:
 		"aura_hero":
 			for i in range(12):
 				shapes += '<path d="M80 4 88 46 72 46Z" transform="rotate(%d 80 80)" fill="%s" opacity="%s"/>' % [i*30,tone,"1" if i%2==0 else ".5"]
+		"aura_master":
+			for i in range(8):
+				shapes += '<path d="M80 6 96 14 92 30 68 30 64 14Z" transform="rotate(%d 80 80)" fill="%s" stroke="#eafff6" stroke-width="3"/>' % [i*45,tone if i%2==0 else "#ffd45a"]
 		"aura_crown":
 			for i in range(5):
 				shapes += '<path d="M80 2 84 16 98 20 84 24 80 38 76 24 62 20 76 16Z" transform="rotate(%d 80 80)" fill="#fff0b0" stroke="%s" stroke-width="2"/>' % [i*72,tone]
@@ -167,6 +170,15 @@ static func draw_aura(canvas: CanvasItem, look: String, at: Vector2, radius: flo
 				var side := way.orthogonal()*radius*0.10
 				var far := radius*(1.75 if i%2==0 else 1.5)+radius*0.08*sin(t*3.0+float(i))
 				canvas.draw_colored_polygon(PackedVector2Array([at+way*radius*0.9+side,at+way*far,at+way*radius*0.9-side]),Color(tone,0.42))
+		"aura_master":
+			# Armour plates that circle the mech in one direction, a dashed ring in the other.
+			for i in range(8):
+				var way := Vector2.from_angle(t*0.8+float(i)*TAU/8.0)
+				var side := way.orthogonal()*radius*0.24
+				canvas.draw_colored_polygon(PackedVector2Array([at+way*radius*1.72,at+way*radius*1.62+side,at+way*radius*1.42+side*0.75,at+way*radius*1.42-side*0.75,at+way*radius*1.62-side]),Color(tone if i%2==0 else Color("#ffd45a"),0.72))
+			for i in range(6):
+				var start := -t*1.2+float(i)*TAU/6.0
+				canvas.draw_arc(at,radius*1.26,start,start+0.62,8,Color(tone,0.8),3,true)
 		"aura_crown":
 			canvas.draw_arc(at,radius*1.5,0,TAU,44,Color(tone,0.55),3,true)
 			for i in range(5):

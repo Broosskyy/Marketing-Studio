@@ -23,7 +23,7 @@ const FUTURE = "user://progress.future.json"
 static func defaults() -> Dictionary:
 	return {"version": SAVE_VERSION, "coins": 0, "classic_coins": 0, "power": 1, "auto": 0, "stage": 1,
 		"broken": 0, "best_combo": 0, "rush_best": 0, "rush_wins": 0, "daily_rush_day":-1, "daily_rush_claimed":false, "daily_rush_best":0, "daily_rush_lifetime_best":0, "daily_rush_wins":0, "boss_rush_best": 0, "boss_rush_wins": 0, "eater_best": 0, "eater_wins": 0, "eater_workshop": [0,0,0,0,0], "eater_endless_best": 0, "eater_endless_score": 0, "eater_daily_day": 0, "eater_daily_best": 0, "eater_daily_score": 0, "eater_expedition_best": 0, "eater_expedition_wins": 0, "eater_grand_best":0, "eater_grand_wins":0, "eater_hunt_best":0, "eater_hunt_wins":0, "eater_dungeon_best":0, "eater_dungeon_wins":0, "eater_dungeon_floors":0, "survival_best":0,"survival_wins":0,"survival_boss_best":0,"defense_best":0,"defense_wins":0,"defense_wave_best":0,"defense_endless_best":0,"effects": true, "sound": true, "music": true, "vibration": true, "ui_size": 0, "music_volume": 80, "sound_volume": 100,
-		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "online": {"pending":[],"done":[]}, "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0, "login": Login.defaults(), "tips_seen":0, "weekly_boss": {"week":-1,"best":0,"tiers":0}, "event": {"week":-1,"progress":0,"claimed":0}, "top_runs": [], "unlocks_seen": [], "arena_levels": ArenaLevels.defaults(), "tower_defense": TowerDefense.defaults(), "cosmetics": Cosmetics.defaults()}
+		"prestige": 0, "last_seen": 0, "board_state": {}, "drone_paused": false, "language": "en", "collection": {}, "daily_day": -1, "daily_counts": [0, 0, 0], "daily_claimed": [false, false, false], "weekly": weekly_defaults(), "online": {"pending":[],"done":[]}, "hero": Hero.defaults(), "destroyer_pass": DestroyerPass.defaults(), "eater_career": Career.defaults(), "career_claimed":0, "login": Login.defaults(), "tips_seen":0, "weekly_boss": {"week":-1,"best":0,"tiers":0}, "event": {"week":-1,"progress":0,"claimed":0}, "top_runs": [], "unlocks_seen": [], "arena_levels": ArenaLevels.defaults(), "eater_master": 0, "tower_defense": TowerDefense.defaults(), "cosmetics": Cosmetics.defaults()}
 
 static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -63,6 +63,8 @@ static func _read(path: String) -> Dictionary:
 		for i in range(mini(5,workshop.size())):
 			if workshop[i] is int or workshop[i] is float:
 				data.eater_workshop[i] = clampi(int(workshop[i]),0,10)
+	var master: Variant = parsed.get("eater_master", 0)
+	data.eater_master = clampi(int(master),0,EaterRun.MASTER_MAX) if (master is int or master is float) and is_finite(float(master)) else 0
 	data.power = clampi(data.power, 1, 200)
 	data.auto = clampi(data.auto, 0, 100)
 	data.stage = clampi(data.stage, 1, 1000)
@@ -454,10 +456,10 @@ static func weekly_bonus_claim(data: Dictionary,day: int) -> bool:
 # Pass XP of a career goal and of a kit medal (times bronze 1, silver 2, gold 3).
 const CAREER_PASS_XP := 25
 const MASTERY_PASS_XP := 30
-const CAREER_GOALS = [1000,10000,100,5,10,10,10,25,3,10,20,3,20,36,46,5,15,30,7,3,7,3,5,20, 4,6,8, 5,25,100, 1,5,20, 1,1,5, 10,20,10, 1,3,7, 25,100,500, 10,50,150]
-const CAREER_COINS = [2500,10000,5000,10000,5000,7500,7500,5000,15000,10000,25000,25000,5000,15000,30000,10000,30000,60000,15000,25000,50000,15000,40000,100000, 5000,15000,40000, 5000,20000,60000, 10000,25000,75000, 15000,30000,80000, 10000,40000,25000, 15000,40000,100000, 10000,30000,80000, 15000,40000,120000]
-const CAREER_CRYSTALS = [1,3,2,3,2,3,3,2,5,4,8,5,2,5,10,3,7,12,4,6,12,4,8,15, 2,4,8, 2,5,12, 3,6,12, 4,8,15, 3,8,5, 4,8,15, 3,6,12, 4,8,20]
-const CAREER_SCRAP = [10,30,15,30,15,20,20,15,40,30,60,50,20,40,80,20,50,100,30,50,100,30,75,150, 15,40,100, 15,50,120, 20,60,150, 30,80,200, 20,80,50, 30,80,200, 20,60,150, 40,100,300]
+const CAREER_GOALS = [1000,10000,100,5,10,10,10,25,3,10,20,3,20,36,46,5,15,30,7,3,7,3,5,20, 4,6,8, 5,25,100, 1,5,20, 1,1,5, 10,20,10, 1,3,7, 25,100,500, 10,50,150, 1,15,60]
+const CAREER_COINS = [2500,10000,5000,10000,5000,7500,7500,5000,15000,10000,25000,25000,5000,15000,30000,10000,30000,60000,15000,25000,50000,15000,40000,100000, 5000,15000,40000, 5000,20000,60000, 10000,25000,75000, 15000,30000,80000, 10000,40000,25000, 15000,40000,100000, 10000,30000,80000, 15000,40000,120000, 25000,80000,250000]
+const CAREER_CRYSTALS = [1,3,2,3,2,3,3,2,5,4,8,5,2,5,10,3,7,12,4,6,12,4,8,15, 2,4,8, 2,5,12, 3,6,12, 4,8,15, 3,8,5, 4,8,15, 3,6,12, 4,8,20, 5,15,40]
+const CAREER_SCRAP = [10,30,15,30,15,20,20,15,40,30,60,50,20,40,80,20,50,100,30,50,100,30,75,150, 15,40,100, 15,50,120, 20,60,150, 30,80,200, 20,80,50, 30,80,200, 20,60,150, 40,100,300, 50,150,400]
 
 static func clean_career_claimed(raw: Variant) -> int:
 	if not (raw is int or raw is float) or not is_finite(float(raw)):
@@ -493,8 +495,9 @@ static func career_values(data: Dictionary) -> Array[int]:
 	var chain := int(data.eater_career.get("best_chain",0))
 	var blitz := int(data.eater_career.get("blitz",0))
 	var hunts := int(data.get("eater_hunt_wins",0))
+	var masters := ArenaLevels.masters_won(data.get("arena_levels",{}))
 	var cores := int(data.eater_career.get("cores_total",0))
-	values.append_array([chain,chain,chain, blitz,blitz,blitz, hunts,hunts,hunts, hardcore,nightmare,nightmare, best_level,best_level,stars, five_star,five_star,five_star, cores,cores,cores, sockets,sockets,sockets])
+	values.append_array([chain,chain,chain, blitz,blitz,blitz, hunts,hunts,hunts, hardcore,nightmare,nightmare, best_level,best_level,stars, five_star,five_star,five_star, cores,cores,cores, sockets,sockets,sockets, masters,masters,masters])
 	return values
 
 static func career_claimed(data: Dictionary,id: int) -> bool:

@@ -55,6 +55,13 @@
   "de": "Gold",
   "how": "pass"
  },
+ "mech_master": {
+  "kind": "mech",
+  "art": "master",
+  "en": "Grandmaster",
+  "de": "Großmeister",
+  "how": "goal"
+ },
  "mech_neon": {
   "kind": "mech",
   "art": "neon",
@@ -233,6 +240,14 @@
   "de": "Heldenlicht",
   "how": "goal",
   "color": "#ffe07a"
+ },
+ "aura_master": {
+  "kind": "aura",
+  "art": "master",
+  "en": "Master ring",
+  "de": "Meisterring",
+  "how": "goal",
+  "color": "#3dffb4"
  },
  "aura_crown": {
   "kind": "aura",

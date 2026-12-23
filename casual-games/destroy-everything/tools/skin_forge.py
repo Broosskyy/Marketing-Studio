@@ -37,6 +37,7 @@ SKINS = {
     "founder":{"a":["#0c0d12","#23262f","#4a4f5e","#8d95a8"],"b":["#6e4208","#dc9a1e","#ffe27a","#fffbe2"],"metal":["#17130c","#5d4a24","#c9a95e"],"glow":"#ffd45a","pattern":"stripes","aura":"#ffc23c"},
     "void":   {"a":["#07051a","#1d1250","#4a2ea6","#a48bff"],"b":["#0b3a5e","#1f9fd0","#8cf0ff","#ffffff"],"metal":["#090714","#211c40","#544c86"],"glow":"#c58bff","pattern":"galaxy","aura":"#7a4bff"},
     "royal":  {"a":["#3d4664","#b9c3dd","#f6f8ff","#ffffff"],"b":["#7a4a08","#e0a326","#ffe79a","#fffdf0"],"metal":["#14204a","#2f4fa8","#8db0ff"],"glow":"#5b9bff","pattern":"trim","depth":1.2,"aura":"#ffd76a"},
+    "master": {"a":["#3a0610","#a3142a","#f04a48","#ffc9b0"],"b":["#7a4a08","#e8a526","#ffe58a","#fffdf0"],"metal":["#1a1216","#4e4048","#b9a6a6"],"glow":"#6dffce","pattern":"trim","depth":1.25,"aura":"#ffb347"},
 }
 # Explosions: fire colours dark -> hot, smoke colours dark -> light.
 BLASTS = {

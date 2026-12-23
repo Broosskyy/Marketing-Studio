@@ -8,6 +8,7 @@ extends RefCounted
 # derived, so an edited save cannot turn into a purchase.
 const KINDS := ["mech","blast","beam","aura"]
 const Hero = preload("res://core/hero_progress.gd")
+const ArenaLevels = preload("res://core/arena_levels.gd")
 # Shiny: win this many World Eater runs in a skin and it starts to sparkle, for good.
 const SHINY_WINS := 10
 const PRODUCTS := {
@@ -22,7 +23,9 @@ const GOALS := {
 	"bosses": {"text":"Defeat 25 bosses in World Eater","target":25},
 	"elites": {"text":"Defeat 30 elites","target":30},
 	"wins": {"text":"Win 40 World Eater runs","target":40},
-	"level": {"text":"Reach hero level 20","target":20}}
+	"level": {"text":"Reach hero level 20","target":20},
+	"masters": {"text":"Win 10 master stages","target":10},
+	"grandmaster": {"text":"Win 40 master stages","target":40}}
 const ITEMS := {
 	"mech_original": {"kind":"mech","art":"","name":"Original","how":"start"},
 	"mech_rust": {"kind":"mech","art":"rust","name":"Rust bucket","how":"coins","cost":10000},
@@ -32,6 +35,7 @@ const ITEMS := {
 	"mech_frost": {"kind":"mech","art":"frost","name":"Frost","how":"pass","tier":10},
 	"mech_nova": {"kind":"mech","art":"nova","name":"Nova","how":"pass","tier":20},
 	"mech_gold": {"kind":"mech","art":"gold","name":"Gold","how":"pass","tier":30},
+	"mech_master": {"kind":"mech","art":"master","name":"Grandmaster","how":"goal","goal":"grandmaster"},
 	"mech_neon": {"kind":"mech","art":"neon","name":"Neon","how":"store","product":"skin_neon"},
 	"mech_magma": {"kind":"mech","art":"magma","name":"Magma","how":"store","product":"skin_magma"},
 	"mech_chrome": {"kind":"mech","art":"chrome","name":"Chrome","how":"store","product":"skin_chrome"},
@@ -56,6 +60,7 @@ const ITEMS := {
 	"aura_ice": {"kind":"aura","art":"ice","name":"Ice ring","how":"crystals","cost":50,"color":"#a6ecff"},
 	"aura_storm": {"kind":"aura","art":"storm","name":"Storm","how":"goal","goal":"wins","color":"#8f9bff"},
 	"aura_hero": {"kind":"aura","art":"hero","name":"Hero light","how":"goal","goal":"level","color":"#ffe07a"},
+	"aura_master": {"kind":"aura","art":"master","name":"Master ring","how":"goal","goal":"masters","color":"#3dffb4"},
 	"aura_crown": {"kind":"aura","art":"crown","name":"Golden orbit","how":"store","product":"supporter_pack","color":"#ffc23c"},
 	"aura_void": {"kind":"aura","art":"void","name":"Void","how":"premium","tier":20,"color":"#9a5cff"}}
 const PASS_SKINS := ["mech_original","mech_frost","mech_nova","mech_gold"]
@@ -116,6 +121,7 @@ static func goal_value(data: Dictionary, goal: String) -> int:
 		"elites": return int(data.eater_career.get("elites",0))
 		"wins": return int(data.get("eater_wins",0))
 		"level": return Hero.level(data.hero)
+		"masters","grandmaster": return ArenaLevels.masters_won(data.get("arena_levels",{}))
 	return 0
 
 static func owned(data: Dictionary, id: String) -> bool:

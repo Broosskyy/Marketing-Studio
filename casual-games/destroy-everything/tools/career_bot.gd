@@ -3,6 +3,7 @@ extends SceneTree
 # (rewards, chests, gear, workshop, talents, next stage). Prints how strength and win rate develop,
 # so too easy, too slow or empty stretches show up. Starts from a new save and never writes to disk.
 # Run: godot --headless --path . --script res://tools/career_bot.gd -- RUNS SKILL SEED RUNS_PER_DAY
+# KEEP=file writes the state at the end as JSON, FROM=file goes on from there (long careers in parts).
 const Store = preload("res://core/progress_store.gd")
 const Hero = preload("res://core/hero_progress.gd")
 const WE = preload("res://core/world_eater.gd")
@@ -35,6 +36,12 @@ func _initialize() -> void:
 		print("CAREER needs an empty user:// folder")
 		quit(1)
 		return
+	if OS.get_environment("FROM")!="":
+		_from(OS.get_environment("FROM"))
+	if a.size()>4 and a[4]=="masters":
+		_masters(skill)
+		quit()
+		return
 	if a.size()>4 and a[4]=="modes":
 		_modes(runs,skill,per_day)
 		quit()
@@ -47,8 +54,9 @@ func _initialize() -> void:
 	print(" runs | won | time up | hp left | boss s | min | hero power     workshop | stages stars | coins scrap cryst cores | gear")
 	var block := {"n":0,"won":0,"hp":0.0,"boss":0.0,"t":0.0,"late":0}
 	var minutes := 0.0
+	var first := maxi(FIRST_DAY,int(data.daily_day)+1)
 	for i in range(runs):
-		var day := FIRST_DAY+int(i/per_day)
+		var day := first+int(i/per_day)
 		Store.daily_sync(data,day)
 		Store.weekly_sync(data,day)
 		Login.claim(data,day)
@@ -57,6 +65,7 @@ func _initialize() -> void:
 		var fight := _play(run,skill)
 		run.settle(data)
 		var key := "%d/%d" % pick
+		losses = 0 if run.won or losses>=3 else losses+1
 		lost_in[key] = 0 if run.won else int(lost_in.get(key,0))+1
 		Store.record_eater_missions(data,day,run.destroyed,run.won,1 if run.won else 0,run.overdrives_used)
 		Event.record(data,day,{"mode":REGION_MODE[pick[0]],"destroyed":run.destroyed,"kills":run.elite_kills,"bosses":int(run.won),"elites":run.elite_kills})
@@ -75,7 +84,31 @@ func _initialize() -> void:
 	print("MILESTONES (run, minutes played incl. menus):")
 	for name in marks:
 		print("  %-28s run %3d  %4d min" % [name,marks[name][0],marks[name][1]])
+	if OS.get_environment("KEEP")!="":
+		FileAccess.open(OS.get_environment("KEEP"),FileAccess.WRITE).store_string(JSON.stringify(data))
 	quit()
+
+# The state of an earlier part, cleaned like a save file.
+func _from(path: String) -> void:
+	DirAccess.copy_absolute(path,ProjectSettings.globalize_path(Store.PATH))
+	data = Store.load_state()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Store.PATH))
+
+# Win rate of the master stages by level of the master core. CORES=0,25 and STAGES=20,30 pick the cells.
+func _masters(skill: float) -> void:
+	var cores := [0,10,25,50,100] if OS.get_environment("CORES")=="" else Array(OS.get_environment("CORES").split(",")).map(func(s: String) -> int: return int(s))
+	var stages := [20,21,25,30,35,40,50,60] if OS.get_environment("STAGES")=="" else Array(OS.get_environment("STAGES").split(",")).map(func(s: String) -> int: return int(s))
+	for core in cores:
+		data.eater_master = core
+		var line := "CORE %3d power %5d |" % [core,Power.total(data)]
+		for stage in stages:
+			var won := 0
+			for n in range(18):
+				var trial := _prepare(rng.randi(),n%Levels.REGIONS,stage)
+				_play(trial,skill)
+				won += int(trial.won)
+			line += "  %d: %3d%%" % [stage,roundi(100.0*won/18.0)]
+		print(line)
 
 # Plays one run like a person: looks every 0.3 s, acts on what was there one look ago, and with
 # (1 - skill) does not notice a danger and just drives to the next target. Returns the boss fight time.
@@ -116,8 +149,21 @@ func _greedy(run) -> Vector2:
 
 # Like a player: go on in the same arena while it works, try a lost stage a second time, then move to the
 # arena with the lowest open stage. With everything won: the stage with the fewest stars.
+# After three losses in a row: one easier stage that is already won, for coins and boss cores.
 var here := 0
+var losses := 0
 func _pick() -> Array:
+	if losses>=3:
+		var easy := []
+		var most := 0
+		for region in range(Levels.REGIONS):
+			for stage in range(1,Levels.open_stage(data.arena_levels,region)+1):
+				var asked := Levels.recommended(stage,region)
+				if Levels.stars(data.arena_levels,region,stage)>0 and asked>most and asked<=0.9*Power.total(data):
+					most = asked
+					easy = [region,stage]
+		if not easy.is_empty():
+			return easy
 	var best := []
 	var best_value := 1e9
 	for region in range(Levels.REGIONS):
@@ -199,7 +245,7 @@ func _modes(runs: int, skill: float, per_day: int) -> void:
 						trial.level_threat = trial.threat
 						trial.threat = 1.0
 					trial.apply_loadout(0,data.eater_career)
-					trial.apply_workshop(data.eater_workshop)
+					trial.apply_workshop(data.eater_workshop,int(data.eater_master))
 					trial.apply_gear(data.hero)
 					trial.apply_skills(data.hero)
 					_play(trial,skill)
@@ -226,7 +272,7 @@ func _prepare(seed_value: int, region: int, stage: int) -> WE:
 	run.apply_stage(stage,int(data.eater_wins)==0)
 	_tune(run,stage)
 	run.apply_loadout(0,data.eater_career)
-	run.apply_workshop(data.eater_workshop)
+	run.apply_workshop(data.eater_workshop,int(data.eater_master))
 	run.apply_gear(data.hero)
 	run.apply_skills(data.hero)
 	return run
@@ -282,6 +328,7 @@ func _spend(day: int) -> void:
 				data.eater_workshop[what[1]] = int(data.eater_workshop[what[1]])+1
 			"gear": Hero.upgrade(data,what[1],what[2])
 			"socket": Hero.socket_up(data,what[1])
+	while WE.master_buy(data): pass
 	for branch in [0,1,2]:
 		while Hero.spend_talent(data.hero,branch): pass
 
@@ -317,6 +364,10 @@ func _marks(run: int, minutes: float) -> void:
 	_mark("60 stages won",_open_stages()>=60,run,minutes)
 	_mark("90 stages won",_open_stages()>=90,run,minutes)
 	_mark("all 120 stages won",_open_stages()>=120,run,minutes)
+	for at in [10,30,60,120]:
+		_mark("%d master stages won" % at,Levels.masters_won(data.arena_levels)>=at,run,minutes)
+	for at in [10,25,50,100]:
+		_mark("master core %d" % at,int(data.eater_master)>=at,run,minutes)
 	_mark("all 360 stars",_stars()>=360,run,minutes)
 
 func _line(run: int, block: Dictionary, minutes: float) -> void:
@@ -324,4 +375,4 @@ func _line(run: int, block: Dictionary, minutes: float) -> void:
 	for slot in range(3):
 		var tier := int(data.hero.gear[slot])
 		gear += "- " if tier<0 else "%s%d+%d " % [Hero.RARITY[tier].left(1),Hero.rank(data.hero,slot,tier),Hero.socket_level(data.hero,slot)]
-	print("%5d | %3d%% | %7d | %7.0f | %6.1f | %3d | %4d %5d %12s | %6d %5d | %7d %5d %5d %4d | %s" % [run,roundi(100.0*block.won/block.n),block.late,block.hp/maxf(1.0,block.won),block.boss/block.n,roundi(minutes),Hero.level(data.hero),Power.total(data),"/".join(data.eater_workshop.map(func(l) -> String: return str(int(l)))),_open_stages(),_stars(),int(data.coins),int(data.hero.scrap),int(data.hero.crystals),int(data.hero.cores),gear])
+	print("%5d | %3d%% | %7d | %7.0f | %6.1f | %3d | %4d %5d %12s | %6d %5d | %7d %5d %5d %4d | %s" % [run,roundi(100.0*block.won/block.n),block.late,block.hp/maxf(1.0,block.won),block.boss/block.n,roundi(minutes),Hero.level(data.hero),Power.total(data),"/".join(data.eater_workshop.map(func(l) -> String: return str(int(l)))) if int(data.eater_master)==0 else "core %d" % int(data.eater_master),_open_stages()+Levels.masters_won(data.arena_levels),_stars(),int(data.coins),int(data.hero.scrap),int(data.hero.crystals),int(data.hero.cores),gear])
