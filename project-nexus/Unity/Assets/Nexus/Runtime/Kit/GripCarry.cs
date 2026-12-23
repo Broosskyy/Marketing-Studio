@@ -57,7 +57,7 @@ namespace Nexus
         void Swung(Item m, float dt)
         {
             lead = aim = 0; leftWarm = poseWarm = false; load = look = 0; string clip = rig.Act != null ? rig.Act.name : rig.UpName; var rel = Lies(m, 0, 0); float o = Kit.Ease(m.Out); var pose = m.D.Class == HoldClass.Shield ? Strapped() : Pos3.Of(R.Hand)*rel.Inverse; bool shield = m.D.Class == HoldClass.Shield;
-            bool two = m.D.Support == Support.Handle && m.Out > .5f && clip != "guard_kick" && clip != "takedown" && clip != "throw" && clip != "boss_call" && clip != "boss_cards" && clip != "death" && clip != "boss_fall" && (Grips.Heavy(m.D.Class) || clip == "block" || clip == "block_hit" || clip == "fin_tide" || clip == "counter"); leftW = Mathf.MoveTowards(leftW, two ? 1 : 0, dt*9); rightW = 0; R.Forget();
+            bool two = m.D.Support == Support.Handle && m.Out > .5f && clip != "guard_kick" && clip != "takedown" && clip != "throw" && clip != "boss_idle" && clip != "boss_kneel" && clip != "boss_call" && clip != "boss_cards" && clip != "death" && clip != "boss_fall" && (Grips.Heavy(m.D.Class) || clip == "block" || clip == "block_hit" || clip == "fin_tide" || clip == "counter"); leftW = Mathf.MoveTowards(leftW, two ? 1 : 0, dt*9); rightW = 0; R.Forget();
             if (o < 1) { pose = Pos3.Lerp(Place(m), pose, o); }
             else if (leftW > .001f)
             {

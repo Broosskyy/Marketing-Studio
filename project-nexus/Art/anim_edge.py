@@ -139,3 +139,28 @@ def add(A, GR, breathe):
     PA = G(hr=(.30, .40, .26), hl=(-.26, .24, .08), chest=(-6, 0, -20), hipr=(2, 0, 6), head=(0, 0, 8), br=(.22, .50, .84), gr=(.7, .6, -.3)); strike('parry', .4, [(0, GS), (.07, PA), (.4, GS)])
     strike('counter', .60, [(0, PA), (.10, G(hip=(0, -.06, -.16), hipr=(10, 0, -40), chest=(4, 0, -30), head=(-4, 0, 66), hr=(.34, -.02, .04), er=(1, -.6, .1), hl=(-.10, .40, .08), br=(-.10, .98, .12), gr=(0, .1, -1))),
         (.20, dict(hip=(0, .26, -.20), hipr=(14, 0, 30), spine=(6, 0, 12), chest=(4, 0, 24), head=(-10, 0, -60), hr=(.10, .56, .10), hl=(-.38, -.12, -.02), fl=(-.12, .54, .085), fr=(.18, -.30, .12), pr=(-40, 0, -30), br=(-.06, 1, .04), gr=(0, 0, -1))), (.32, dict(hr=(.10, .55, .10))), (.60, GS)], hits(.18))
+
+
+def boss(A, BOSS, breathe):
+    """The Postmaster's hammer strikes, told by the hammer. Same names, lengths and events as in anim_combat.py; only what the arms do is new."""
+    mix, REST = A.mix, A.REST; k = dict(cant=14, radius=.018); both = dict(k, two=-.25); C = {c['name']: c for c in A.CLIPS}
+    # at rest the hammer lies over the right shoulder, the other hand stays behind the back
+    BS = mix(BOSS, dict(hr=(.17, .25, .02), er=(.7, -1, -.1), br=(.20, -.74, .64), gr=(.1, .65, .72))); B = lambda **o: mix(BS, o)
+    C['boss_idle']['fn'] = breathe(lead(A, mix(REST, BS), **k), 1.6, 4.0)
+    a = B(hip=(0, -.10, .02), hipr=(-14, 0, -20), spine=(-14, 0, -6), chest=(-24, 0, -10), head=(24, 0, 26), hr=(.12, .02, .50), hl=(-.04, .0, .48), er=(1, .2, .4), el=(-.8, .4, .4), fl=(-.14, .24, .28), pl=(-14, 0, 0), br=(.16, -.76, .62), gr=(0, .62, .76))
+    b = mix(a, dict(hip=(0, .18, -.42), hipr=(34, 0, 8), spine=(24, 0, 0), chest=(20, 0, 4), head=(-44, 0, -10), hr=(.08, .52, -.18), hl=(-.02, .48, -.22), fl=(-.18, .44, .085), fr=(.18, -.34, .15), pr=(-58, 0, -10), pl=(0, 0, 0), br=(-.04, .94, -.33), gr=(0, -.33, -.94)))
+    m = {**REST, **a}; m.update({x: tuple((np.array({**REST, **a}[x], float)+np.array({**REST, **b}[x], float))/2) for x in ('hip', 'hipr', 'spine', 'chest', 'neck', 'head', 'fl', 'fr', 'pr', 'pl')}); m.update(hr=(.10, .44, .32), br=(.05, .55, .83), gr=(0, .83, -.55))
+    C['boss_stamp']['fn'] = strokes(A, [(0, BS), (.55, a), (.82, mix(a, dict(hip=(0, -.12, .04), hr=(.12, .0, .51), br=(.16, -.88, .45), gr=(0, .45, .88)))), (.872, m), (.92, b), (1.30, mix(b, dict(hip=(0, .18, -.40)))), (1.70, BS)], **both)
+    a = B(hip=(.04, -.08, -.20), hipr=(12, 0, -50), spine=(6, 0, -16), chest=(6, 0, -30), head=(-8, 0, 78), hr=(.38, .06, .04), hl=(.02, .30, .02), er=(1, -.6, .1), fr=(.24, -.26, .085), pr=(0, 0, -64), br=(.50, -.85, .05), gr=(.85, .5, 0))
+    b = mix(a, dict(hip=(0, .12, -.22), hipr=(12, 0, 40), spine=(6, 0, 14), chest=(6, 0, 28), head=(-10, 0, -66), hr=(.0, .52, .02), hl=(-.42, .02, .02), fl=(-.16, .36, .085), fr=(.20, -.30, .12), pr=(-36, 0, -30), br=(-.55, .83, -.05), gr=(-.83, -.55, 0)))
+    m = {**REST, **a}; m.update({x: tuple((np.array({**REST, **a}[x], float)+np.array({**REST, **b}[x], float))/2) for x in ('hip', 'hipr', 'spine', 'chest', 'neck', 'head', 'fl', 'fr', 'pr', 'pl')}); m.update(hr=(.26, .42, .02), br=(.76, .65, .0), gr=(-.65, .76, 0))
+    C['boss_sweep']['fn'] = strokes(A, [(0, BS), (.42, a), (.484, m), (.54, b), (.80, mix(b, dict(hr=(-.24, .36, .02), chest=(6, 0, 36), br=(-.95, -.25, .10), gr=(.25, -.95, 0)))), (1.25, BS)], **both)
+    a = B(hip=(0, -.16, -.28), hipr=(24, 0, -34), spine=(10, 0, -10), chest=(6, 0, -26), head=(-26, 0, 64), hr=(.32, -.04, .02), er=(1, -.6, .2), hl=(-.08, .42, .10), fr=(.20, -.40, .085), pr=(0, 0, -50), br=(-.15, .97, .18), gr=(0, .18, -.98))
+    b = mix(a, dict(hip=(0, .32, -.24), hipr=(28, 0, 26), spine=(8, 0, 10), chest=(2, 0, 24), head=(-28, 0, -54), hr=(.10, .54, .08), hl=(-.40, -.18, .0), fl=(-.13, .62, .085), fr=(.18, -.38, .14), pr=(-52, 0, -24), br=(-.05, .99, .10), gr=(0, .1, -.99)))
+    C['boss_lunge']['fn'] = strokes(A, [(0, BS), (.38, a), (.48, b), (.72, b), (1.10, BS)], **both)
+    C['boss_kneel']['fn'] = breathe(lead(A, mix(REST, dict(hip=(0, .0, -.48), hipr=(26, 0, 16), spine=(22, 0, 0), chest=(18, 0, 0), head=(8, 0, -8), hr=(.20, .38, -.22), hl=(-.20, .20, -.30), er=(1, -.6, 0), el=(-1, -.6, 0), cr=80, cl=40, fr=(.17, -.28, .14), fl=(-.15, .24, .085), pr=(-56, 0, -14), tr=44, kr=(.4, 1, 0), kl=(-.3, 1, .1), br=(.08, .10, .99), gr=(0, 1, -.1))), **k), 3, 2.0)
+    for n in ('boss_cards', 'boss_call'):                                             # these throw and call with the free hand: only start and end change to the new rest
+        f, d = C[n]['fn'], C[n]['dur']; r = {**REST, **lead(A, mix(REST, BS), **k)}; r.pop('br', None); r.pop('gr', None)
+        def fn(t, f=f, d=d, r=r):
+            w = min(1, min(t, d-t)/.30); w = w*w*(3-2*w); q = f(t); return {x: (np.array(r[x], float)*(1-w)+np.array(q[x], float)*w) if np.ndim(r[x]) else r[x]*(1-w)+q[x]*w for x in r}
+        C[n]['fn'] = fn
