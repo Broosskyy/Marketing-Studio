@@ -201,6 +201,18 @@ def defeat(A):
     A.clip('death', T, g, False, old['events'])
 
 
+def skids(A):
+    """Sliding: down on one hip, the lower leg folded underneath, the other stretched ahead, a hand trailing on the ground. The rough ground shakes the body a little."""
+    old = next(c for c in A.CLIPS if c['name'] == 'slide'); old['name'] = 'slide_v1'
+    T = .8; w = 2*np.pi/T
+    def f(t):
+        a, b, c = np.sin(w*t), np.sin(w*2*t+1), np.sin(w*5*t+.4)
+        return dict(hip=(.02, -.10, -.76), hipr=(-34+1.2*b, -8, 12+1.5*a), spine=(8+1.5*b, -7, -6), chest=(12+1.5*c, -8, -8-1.5*a), neck=(4, 0, 0), head=(12-1.5*c, -8, -4), hr=(.30, .34+.02*a, -.02+.02*b), hl=(-.40, -.26+.02*a, -.60), er=(.8, -.6, .1), el=(-1, -.4, .5), wl=(40, 0, 0), fr=(.12, .74+.01*a, .11+.008*c), fl=(.03, .17, .135), pr=(30, 0, -6), pl=(-24, 0, -78), kr=(.15, .5, 1), kl=(-1, .8, .02), cr=24, cl=8)
+    drop = min(low(A, f(k*T/16), False) for k in range(16))
+    def g(t): p = f(t); p['hip'] = (p['hip'][0], p['hip'][1], p['hip'][2]-drop+.004); return p
+    A.clip('slide', T, g, True, old['events'])
+
+
 def reels(A):
     """Blows that make a person stagger. Named after the side they come from. The chest is hit first, the head whips after it, the hips are pulled along, one foot catches the weight."""
     by = {c['name']: c for c in A.CLIPS}
@@ -235,6 +247,7 @@ def add(A):
         for n, f in poses.items(): A.clip(n+fam, T, f, True)
     flight(A)
     acts(A)
+    skids(A)
     reels(A)
     rolls(A)
     defeat(A)
