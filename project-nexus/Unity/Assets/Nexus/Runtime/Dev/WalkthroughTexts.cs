@@ -10,13 +10,13 @@ namespace Nexus
 {
     /// <summary>
     /// Part "texts": opens every screen, tab and box in every language and measures the letters that were drawn. It fails when a text is cut off, leaves
-    /// the screen or its button, lies on another text, is too small to read, has no translation or shows a raw key. -nexus-lang de walks one language only,
-    /// -nexus-textsize 0..2 sets the text size. Pictures of the other parts are measured the same way, there the findings are only noted.
+    /// the screen or its button, lies on another text, is too small to read, has no translation or shows a rawKey key. -nexus-lang de walks one language only,
+    /// -nexus-textsize 0..2 sets the text size. Pictures of the other parts are textCount the same way, there the findings are only noted.
     /// </summary>
     public sealed partial class Walkthrough
     {
-        /// <summary>The state of this picture is measured already.</summary>
-        bool looked = false;
+        /// <summary>The state of this picture is textCount already.</summary>
+        bool textsDone = false;
 #if NEXUS_SIM
         IEnumerator Texts() { yield break; }
         void Notice(string where) { }
@@ -24,23 +24,23 @@ namespace Nexus
 #else
         /// <summary>Smallest letters on a screen with 1080 lines, in pixels.</summary>
         const float Smallest = 18;
-        static readonly Regex raw = new Regex(@"\{\d|\[[a-z]+\d?\]|(?<![A-Za-z])[a-z]+_[a-z_0-9]+");
-        readonly Dictionary<string, HashSet<string>> known = new Dictionary<string, HashSet<string>>();
-        int measured; float least = 999; string leastText = "";
+        static readonly Regex rawKey = new Regex(@"\{\d|\[[a-z]+\d?\]|(?<![A-Za-z])[a-z]+_[a-z_0-9]+");
+        readonly Dictionary<string, HashSet<string>> translated = new Dictionary<string, HashSet<string>>();
+        int textCount; float tiniest = 999; string tiniestText = "";
 
         sealed class Seen_ { public Label L; public Rect R; public Transform Canvas; }
 
-        static Rect On(RectTransform t, Rect local)
+        static Rect AreaOf(RectTransform t, Rect local)
         {
             Vector3 a = t.TransformPoint(local.min), b = t.TransformPoint(local.max);
             return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
         }
-        static bool Inside(Rect a, Rect b, float slack) => a.xMin >= b.xMin-slack && a.xMax <= b.xMax+slack && a.yMin >= b.yMin-slack && a.yMax <= b.yMax+slack;
+        static bool Within(Rect a, Rect b, float slack) => a.xMin >= b.xMin-slack && a.xMax <= b.xMax+slack && a.yMin >= b.yMin-slack && a.yMax <= b.yMax+slack;
         static bool Cross(Rect a, Rect b, float slack) => Mathf.Min(a.xMax, b.xMax)-Mathf.Max(a.xMin, b.xMin) > slack && Mathf.Min(a.yMax, b.yMax)-Mathf.Max(a.yMin, b.yMin) > slack;
         static string Short_(string s) { s = Regex.Replace(s, "<[^>]*>", "").Replace('\n', ' '); return s.Length > 60 ? s.Substring(0, 57)+"..." : s; }
 
         /// <summary>Everything that is wrong with the texts on the screen right now.</summary>
-        List<string> Faults()
+        List<string> TextFaults()
         {
             var faults = new List<string>();
             var shown = new List<Seen_>();
@@ -53,27 +53,27 @@ namespace Nexus
                 if (front && !l.transform.IsChildOf(front)) continue;                       // behind a question
                 var canvas = l.canvas;
                 if (!canvas || canvas.renderMode != RenderMode.ScreenSpaceOverlay || l.transform.lossyScale.x < .01f) continue;
-                var at = On(l.rectTransform, l.Drawn);
+                var at = AreaOf(l.rectTransform, l.Drawn);
                 string text = Short_(l.text);
                 var mask = l.GetComponentInParent<RectMask2D>();
                 if (mask)
                 {
-                    var view = On((RectTransform)mask.transform, ((RectTransform)mask.transform).rect);
+                    var view = AreaOf((RectTransform)mask.transform, ((RectTransform)mask.transform).rect);
                     if (at.yMin < view.yMin-1 || at.yMax > view.yMax+1 || at.xMax < view.xMin || at.xMin > view.xMax) continue;      // scrolled away
                     if (mask.name != "compass" && (at.xMin < view.xMin-2 || at.xMax > view.xMax+2)) faults.Add($"cut off at the side: {text}");
                     if (mask.name == "compass") continue;
                 }
                 if (l.Clipped) faults.Add($"too long for its box ({l.rectTransform.rect.width:0} x {l.rectTransform.rect.height:0}, letters {l.Shown} of {l.fontSize}): {text}");
-                if (!Inside(at, screen, 1)) faults.Add($"leaves the screen: {text}");
+                if (!Within(at, screen, 1)) faults.Add($"leaves the screen: {text}");
                 float size = l.Shown*l.transform.lossyScale.y/unit;
-                if (size < least) { least = size; leastText = text; }
+                if (size < tiniest) { tiniest = size; tiniestText = text; }
                 if (size < Smallest-.4f) faults.Add($"too small ({size:0.0}): {text}");
                 var b = l.GetComponentInParent<Button>();
-                if (b && !Inside(at, On((RectTransform)b.transform, ((RectTransform)b.transform).rect), 4*unit)) faults.Add($"outside of its button: {text}");
-                if (raw.IsMatch(l.text) && !(Showroom.Inside && Hud.Screen == "showroom")) faults.Add($"raw key: {text}");
+                if (b && !Within(at, AreaOf((RectTransform)b.transform, ((RectTransform)b.transform).rect), 4*unit)) faults.Add($"outside of its button: {text}");
+                if (rawKey.IsMatch(l.text) && !(Showroom.Inside && Hud.Screen == "showroom")) faults.Add($"rawKey key: {text}");
                 shown.Add(new Seen_ { L = l, R = at, Canvas = canvas.transform });
             }
-            measured += shown.Count;
+            textCount += shown.Count;
             for (int i = 0; i < shown.Count; i++)
                 for (int k = i+1; k < shown.Count; k++)
                     if (Cross(shown[i].R, shown[k].R, 4*unit)) faults.Add($"on top of each other: {Short_(shown[i].L.text)} | {Short_(shown[k].L.text)}");
@@ -83,9 +83,9 @@ namespace Nexus
             {
                 if (!b.isActiveAndEnabled || !b.IsInteractable() || b.navigation.mode == Navigation.Mode.None || front && !b.transform.IsChildOf(front) || b.GetComponentInParent<RectMask2D>()) continue;
                 var t = (RectTransform)b.transform;
-                var r = On(t, t.rect);
+                var r = AreaOf(t, t.rect);
                 string name = b.name+" "+(b.GetComponentInChildren<Text>() is Text x && x ? Short_(x.text) : "");
-                if (!Inside(r, screen, 1)) faults.Add($"button leaves the screen: {name}");
+                if (!Within(r, screen, 1)) faults.Add($"button leaves the screen: {name}");
                 foreach (var (o, q) in buttons) if (Cross(r, q, 4*unit) && !o.transform.IsChildOf(t) && !t.IsChildOf(o.transform)) faults.Add($"buttons on top of each other: {name} | {o.name}");
                 buttons.Add((b, r));
             }
@@ -100,12 +100,12 @@ namespace Nexus
         bool Foreign(string s)
         {
             if (!s.Any(char.IsLetter) || Showroom.Inside && s == s.ToLowerInvariant()) return false;
-            if (!known.TryGetValue(Loc.Language, out var values))
+            if (!translated.TryGetValue(Loc.Language, out var values))
             {
                 values = new HashSet<string>();
                 foreach (var f in Resources.LoadAll<TextAsset>("Data/loc"))
                     if (f.name.StartsWith(Loc.Language+"_")) foreach (var r in JsonUtility.FromJson<LocTable>(f.text).rows) values.Add(r.Text);
-                known[Loc.Language] = values;
+                translated[Loc.Language] = values;
             }
             if (values.Contains(s)) return false;
             // filled patterns such as "+150 Credits"
@@ -120,28 +120,28 @@ namespace Nexus
         /// <summary>For every picture of every part: findings are written down, they do not fail the part.</summary>
         void Notice(string where)
         {
-            foreach (var f in Faults()) log.AppendLine($"  TEXT {where}: {f}");
+            foreach (var f in TextFaults()) log.AppendLine($"  TEXT {where}: {f}");
         }
 
-        int states;
+        int stateCount;
         /// <summary>Measure one state. The layout needs two frames.</summary>
         IEnumerator Legible(string where, bool picture = true)
         {
             yield return null;
             Canvas.ForceUpdateCanvases();
             yield return new WaitForEndOfFrame();
-            var f = Faults();
-            states++;
+            var f = TextFaults();
+            stateCount++;
             string name = Loc.Language+" "+where;
             if (f.Count > 0)
             {
                 Check($"{name}: {f.Count} texts with a problem", false);
                 foreach (var x in f.Take(12)) log.AppendLine("      "+x);
             }
-            if (picture || f.Count > 0) { looked = true; yield return Shot(Loc.Language+"_"+where.Replace(' ', '_')); looked = false; }
+            if (picture || f.Count > 0) { textsDone = true; yield return Shot(Loc.Language+"_"+where.Replace(' ', '_')); textsDone = false; }
         }
 
-        bool Push(string name)
+        bool PushButton(string name)
         {
             var b = Named(name);
             if (b) b.onClick.Invoke();
@@ -167,8 +167,8 @@ namespace Nexus
                 if (only != null && l.Code != only) continue;
                 Loc.Use(l.Code);
                 Loc.Missing = l.Code == "en" ? null : new HashSet<string>();
-                least = 999;
-                measured = states = 0;
+                tiniest = 999;
+                textCount = stateCount = 0;
                 int bad = failed;
                 if (part_ == null || part_ == "menus") yield return MenuTexts();
                 if (part_ == null || part_ == "items") yield return ItemTexts();
@@ -176,7 +176,7 @@ namespace Nexus
                 if (part_ == null || part_ == "talk") yield return TalkTexts();
                 if (part_ == null || part_ == "person") yield return PersonTexts();
                 if (part_ == null || part_ == "atelier") yield return AtelierTexts();
-                Check($"{l.Name}: {measured} texts in {states} states at {Screen.width}x{Screen.height}, text size {Access.TextSize}, smallest letters {least:0.0} ({leastText})", failed == bad);
+                Check($"{l.Name}: {textCount} texts in {stateCount} states at {Screen.width}x{Screen.height}, text size {Access.TextSize}, smallest letters {tiniest:0.0} ({tiniestText})", failed == bad);
             }
             Loc.Missing = null;
             Loc.Use("en");
@@ -193,33 +193,33 @@ namespace Nexus
                 if (!b || !Game.HasSave) continue;
                 b.onClick.Invoke();
                 yield return Legible("question");
-                Push("cancel");
+                PushButton("cancel");
             }
             Hud.Close();
             Hud.Open("pause", null);
             yield return Legible("pause");
             Hud.Open("help", null);
-            foreach (var page in HelpBook.Pages) { Push("help_"+page.Id); yield return Legible("help "+page.Id, page.Id == "power" || page.Id == "fight" || page.Id == "move"); }
+            foreach (var page in HelpBook.Pages) { PushButton("help_"+page.Id); yield return Legible("help "+page.Id, page.Id == "power" || page.Id == "fight" || page.Id == "move"); }
             Hud.Close();
             Hud.Open("settings", null);
             foreach (var page in new[] { "Game", "Picture", "Sound", "Access", "Keys", "About" })
             {
-                Push("settings_"+page);
+                PushButton("settings_"+page);
                 yield return Legible("settings "+page);
                 var list = FindObjectsByType<ScrollRect>(FindObjectsSortMode.None).FirstOrDefault(s => s.isActiveAndEnabled);
                 if (list && list.content.rect.height > list.viewport.rect.height+4) { list.verticalNormalizedPosition = 0; yield return Legible("settings "+page+" end"); }
             }
-            Push("settings_Keys");
+            PushButton("settings_Keys");
             yield return null;
             Labelled(Loc.T("Restore the default keys"))?.onClick.Invoke();
             yield return Legible("question keys", false);
-            if (Hud.Question) Push("cancel");
+            if (Hud.Question) PushButton("cancel");
             Hud.Close();
             Hud.Open("map", null);
             yield return Legible("map");
             Hud.Close();
             Hud.Open("journal", null);
-            foreach (var m in CampaignScript.All) if (Named("story_"+m.Id)) { Push("story_"+m.Id); yield return Legible("journal "+m.Id, m == CampaignScript.All[0]); }
+            foreach (var m in CampaignScript.All) if (Named("story_"+m.Id)) { PushButton("story_"+m.Id); yield return Legible("journal "+m.Id, m == CampaignScript.All[0]); }
             Hud.Close();
             Hud.Open("training", null);
             yield return Legible("training");
@@ -239,26 +239,26 @@ namespace Nexus
         IEnumerator ItemTexts()
         {
             Hud.Open("inventory", null);
-            Push("pane_0");
+            PushButton("pane_0");
             foreach (Slot s in Enum.GetValues(typeof(Slot)))
             {
                 if (!Named("cat_"+s)) continue;
-                Push("cat_"+s);
+                PushButton("cat_"+s);
                 yield return Legible("bag "+s, s == Slot.Weapon || s == Slot.Consumable || s == Slot.Paint);
-                foreach (var d in Catalog.All.Where(x => x.Slot == s)) if (Named("item_"+d.Id)) { Push("item_"+d.Id); yield return Legible("bag "+d.Id, false); }
+                foreach (var d in Catalog.All.Where(x => x.Slot == s)) if (Named("item_"+d.Id)) { PushButton("item_"+d.Id); yield return Legible("bag "+d.Id, false); }
             }
-            Push("pane_1");
-            for (int i = 0; i < Skills.Pages.Length; i++) { Push("page_"+i); yield return Legible("skills "+i); }
-            Push("slot_1");
+            PushButton("pane_1");
+            for (int i = 0; i < Skills.Pages.Length; i++) { PushButton("page_"+i); yield return Legible("skills "+i); }
+            PushButton("slot_1");
             yield return Legible("powers");
-            Push("power_cancel");
+            PushButton("power_cancel");
             Hud.Close();
             foreach (var trade in new[] { 0, 1 })
             {
                 Hud.Open("shop", null);
-                Push("trade_"+trade);
-                foreach (Slot s in Enum.GetValues(typeof(Slot))) if (Named("cat_"+s)) { Push("cat_"+s); yield return Legible((trade == 0 ? "buy " : "sell ")+s, s == Slot.Weapon || s == Slot.Material); }
-                Push("trade_0");
+                PushButton("trade_"+trade);
+                foreach (Slot s in Enum.GetValues(typeof(Slot))) if (Named("cat_"+s)) { PushButton("cat_"+s); yield return Legible((trade == 0 ? "buy " : "sell ")+s, s == Slot.Weapon || s == Slot.Material); }
+                PushButton("trade_0");
                 Hud.Close();
             }
             foreach (var place in new[] { "bench", "terrace" })
@@ -266,15 +266,15 @@ namespace Nexus
                 if (!Crafting.All.Any(r => r.Station == place)) continue;
                 Hud.Open("craft", place);
                 yield return Legible("craft "+place);
-                foreach (var r in Crafting.All.Where(x => x.Station == place)) if (Named("make_"+r.Out)) { Push("make_"+r.Out); yield return Legible("craft "+r.Out, false); }
+                foreach (var r in Crafting.All.Where(x => x.Station == place)) if (Named("make_"+r.Out)) { PushButton("make_"+r.Out); yield return Legible("craft "+r.Out, false); }
                 Hud.Close();
             }
             Hud.Open("collection", null);
             for (int i = 0; Named("shelf_"+i); i++)
             {
-                Push("shelf_"+i);
+                PushButton("shelf_"+i);
                 yield return Legible("collection "+i, i == 0);
-                foreach (var d in Catalog.All) if (Named("item_"+d.Id)) { Push("item_"+d.Id); yield return Legible("collection "+d.Id, false); }
+                foreach (var d in Catalog.All) if (Named("item_"+d.Id)) { PushButton("item_"+d.Id); yield return Legible("collection "+d.Id, false); }
             }
             Hud.Close();
         }
@@ -388,15 +388,15 @@ namespace Nexus
             Showroom.I.Tailor();
             yield return Until(() => Hud.Screen == "person", 5);
             yield return Wait(.6f);
-            Push("who_0");
+            PushButton("who_0");
             yield return Legible("person juno");
-            Push("who_1");
+            PushButton("who_1");
             foreach (var b in PersonLook.Bodies)
             {
                 Showroom.I.Draft.body = b.Id;
                 Showroom.I.Draft.Clean();
                 Showroom.I.Fit();
-                for (int i = 0; i < 4; i++) { Push("person_"+i); yield return Legible($"person {b.Id} {i}", b == PersonLook.Bodies[0]); }
+                for (int i = 0; i < 4; i++) { PushButton("person_"+i); yield return Legible($"person {b.Id} {i}", b == PersonLook.Bodies[0]); }
             }
             Hud.Close();
             Showroom.I.Leave();
@@ -410,7 +410,7 @@ namespace Nexus
             yield return Wait(.6f);
             for (int i = 0; i < Showroom.Tabs.Length; i++)
             {
-                Push("tab_"+i);
+                PushButton("tab_"+i);
                 yield return Legible("atelier "+i);
                 if (Showroom.Tabs[i] == "Sound") continue;
                 foreach (var e in Showroom.I.Entries.Where(x => x.Tab == Showroom.Tabs[i]).ToArray())

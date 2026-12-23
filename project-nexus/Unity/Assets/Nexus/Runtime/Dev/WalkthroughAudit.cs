@@ -23,6 +23,8 @@ namespace Nexus
                 case "gait": return Gait();
                 case "reel": return Reel();
                 case "light": return Light_();
+                case "texts": return Texts();
+                case "pad": return PadMenus();
                 default: return null;
             }
         }
