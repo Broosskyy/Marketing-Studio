@@ -25,9 +25,20 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Test -SkipBuild -Jobs 3     
 
 Mit `-Jobs` über 1 ist die Bildrate auf 60 begrenzt. Die Prüfungen gelten dann, die Bildzeiten nicht.
 
+Vier Messteile laufen nur, wenn man sie nennt. Sie schreiben Tabellen und Bildtafeln nach `Unity/Shots/<Teil>`:
+
+| Teil | Misst |
+|---|---|
+| `gait` | wie weit die Füße in jeder Gangart rutschen |
+| `grips` | Lage jeder Waffe in den Händen, dazu Nahaufnahmen |
+| `light` | Helligkeit an 29 Orten zu fünf Tageszeiten, Wirkung des Helligkeitsreglers |
+| `reel` | Filmbilder aller Bewegungen von zwei Seiten, mehrere tausend Dateien |
+
+`-nexus-words` zählt nebenbei jede Sekunde die sichtbaren und neuen Wörter (`words.csv`).
+
 Der fertige Build versteht im Testmodus (`-nexus-walk`) außerdem `-nexus-level 0..6` (Grafikstufe), `-nexus-cap <Bilder pro Sekunde>`, `-nexus-panel` (Leistungsanzeige) und `-nexus-lang de`. Ohne Angabe spielt der Bot auf Englisch, weil er Knöpfe an ihrer Beschriftung erkennt.
 
-Gelaufen ist das Skript bisher auf einem PC mit Windows 11 und GeForce RTX 5060, nur für Windows. `-Android` und `-Web` sind ungetestet.
+Gelaufen ist das Skript bisher auf einem PC mit Windows 11 und GeForce RTX 5060, nur für Windows. `-Android` und `-Web` sind ungetestet. `-Android` braucht zusätzlich Unitys Modul „Android Build Support“, NDK r27c unter `.pipeline/ndk`, das Android SDK und ein JDK 17, siehe [ANDROID_BUILD_AND_MOBILE.md](OverhaulV2/ANDROID_BUILD_AND_MOBILE.md).
 
 ## Unit-Tests in Unity
 

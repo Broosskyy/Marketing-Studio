@@ -51,7 +51,7 @@ namespace Nexus
         public static int Quality { get => Profiles.All[Level].Tier; set => Pick(Profiles.FromOld(value)); }
 
         public static int FrameCap, Difficulty = 1;
-        public static float Sensitivity = 1, Fov = 68, Volume = 1, Music = .55f, Effects = .9f, Shake = 1, UiScale = 1, Scale = 1;
+        public static float Sensitivity = 1, Fov = 68, Volume = 1, Music = .55f, Effects = .9f, Shake = 1, UiScale = 1, Scale = 1, Brightness = 1;
         public static bool InvertY, Vibration = true, Subtitles = true, Blur = true, Numbers = true, Contrast;
         public static float EnemyDamage => Challenge.Of(Difficulty).EnemyDamage;
         public static bool Mobile => Application.isMobilePlatform;
@@ -88,6 +88,7 @@ namespace Nexus
             Music = F("music", .55f);
             Effects = F("effects", .9f);
             Shake = F("shake", 1);
+            Brightness = Mathf.Clamp(F("brightness", 1), .7f, 1.5f);
             UiScale = F("ui", 1);
             Scale = Mathf.Clamp(F("scale", 1), .5f, 1.5f);
             InvertY = B("invert", false);
@@ -123,7 +124,7 @@ namespace Nexus
             Prefs.SetInt("nexus.resolution", Resolution);
             Prefs.SetInt("nexus.cap", FrameCap);
             Prefs.SetInt("nexus.difficulty", Difficulty);
-            var numbers = new Dictionary<string, float> { { "sens", Sensitivity }, { "fov", Fov }, { "volume", Volume }, { "music", Music }, { "effects", Effects }, { "shake", Shake }, { "ui", UiScale }, { "scale", Scale } };
+            var numbers = new Dictionary<string, float> { { "sens", Sensitivity }, { "fov", Fov }, { "volume", Volume }, { "music", Music }, { "effects", Effects }, { "shake", Shake }, { "ui", UiScale }, { "scale", Scale }, { "brightness", Brightness } };
             foreach (var n in numbers) Prefs.SetFloat("nexus."+n.Key, n.Value);
             var flags = new Dictionary<string, bool> { { "invert", InvertY }, { "vibration", Vibration }, { "subtitles", Subtitles }, { "blur", Blur }, { "numbers", Numbers }, { "contrast", Contrast }, { "auto", Auto }, { "panel", PerfPanel }, { "gpudriven", GpuDriven } };
             foreach (var f in flags) Prefs.SetInt("nexus."+f.Key, f.Value ? 1 : 0);

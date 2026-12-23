@@ -17,6 +17,28 @@ namespace Nexus
             "customs_vault", "customs_office", "customs_roof", "station_inside", "station_gallery", "station_platform", "tea_inside", "home_inside", "lab_inside", "lab_upper", "foundry_inside", "foundry_catwalk", "dome_inside", "post_roof", "undercroft_start", "undercroft_engine"
         };
 
+        /// <summary>No sky reaches the halls below the city. Before 0.2.4 they turned black together with the evening above.</summary>
+        IEnumerator Halls()
+        {
+            float hour = Look.Hour;
+            var sky = Look.Weather;
+            yield return Visit("undercroft_start");
+            Look.Hour = 17.35f;
+            yield return Wait(.6f);
+            Color evening = RenderSettings.ambientEquatorColor;
+            Look.Hour = 23;
+            Look.Set(Sky.Storm, true);
+            yield return Wait(.6f);
+            Color night = RenderSettings.ambientEquatorColor;
+            Check($"light below the city does not follow the night above ({evening.grayscale:0.00} and {night.grayscale:0.00})", Mathf.Abs(evening.grayscale-night.grayscale) < .02f);
+            yield return Visit("plaza_center");
+            yield return Wait(.6f);
+            Color above = RenderSettings.ambientEquatorColor;
+            Check($"the night above stays a night ({above.grayscale:0.00})", above.grayscale < evening.grayscale*.8f);
+            Look.Hour = hour;
+            Look.Set(sky, true);
+        }
+
         IEnumerator Districts()
         {
             var h = Game.Hero;
@@ -42,6 +64,7 @@ namespace Nexus
                 Check($"{a}: hero stays inside", Kit.Flat(h.transform.position-World.At(a)).magnitude < 2 && Mathf.Abs(h.transform.position.y-World.At(a).y) < 1.2f);
                 if (a == "customs_office" || a == "station_inside" || a == "tea_inside" || a == "home_inside" || a == "lab_inside" || a == "undercroft_engine") yield return Shot("room_"+a);
             }
+            yield return Halls();
             yield return Doors();
             yield return Metro();
             yield return Escape();

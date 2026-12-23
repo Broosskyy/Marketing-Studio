@@ -1,6 +1,6 @@
 # Nexus Ascension
 
-Open-World-Actionspiel in Unity 6 (URP, C#), Version 0.2.3. Schauplatz ist die Hafenstadt Meridian, Hauptfigur ist die Kurierin Juno Varr mit dem Exoanzug HALCYON. Modelle, Texturen, Klänge und Musik entstehen mit eigenen Skripten. Fremd sind drei Dinge: das Körpermodell von MakeHuman und die Gesichtsausdrücke von Mika Suominen (beide CC0) als Grundlage aller Menschen und Anzüge sowie die Schriften Jost und Barlow Condensed (SIL Open Font License).
+Open-World-Actionspiel in Unity 6 (URP, C#), Version 0.2.4. Schauplatz ist die Hafenstadt Meridian, Hauptfigur ist die Kurierin Juno Varr mit dem Exoanzug HALCYON. Modelle, Texturen, Klänge und Musik entstehen mit eigenen Skripten. Fremd sind drei Dinge: das Körpermodell von MakeHuman und die Gesichtsausdrücke von Mika Suominen (beide CC0) als Grundlage aller Menschen und Anzüge sowie die Schriften Jost und Barlow Condensed (SIL Open Font License).
 
 **Stand Dezember 2026: Das Spiel läuft in Unity 6000.3.31f1 und als Windows-Build.** Ein Testbot spielt alle 21 Testteile darin durch, macht echte Screenshots und misst Bildzeiten (siehe [Gemessene Bildzeiten](#gemessene-bildzeiten)). Von Menschen ist es noch nicht durchgespielt. Alle Bilder in `Docs/previews` sind weiterhin Blender-Vorschauen der Modelle, echte Spielbilder erzeugt `build.ps1 -Test` in `Unity/Shots`.
 
@@ -43,24 +43,24 @@ Richtungen in der Controllerspalte meinen das Steuerkreuz. Alle Tasten lassen si
 - **Fahrzeuge:** Kestrel mit Schwebemodus, Kart, Panzer, Mech, Hoverboard.
 - **Bedienhilfen:** Englisch und teilweise Deutsch, Zielhilfe, Umschalten statt Halten, ruhige Lichteffekte, Farbsätze, Untertitel.
 
-Was erst geplant ist, steht getrennt davon im [Masterplan](Docs/Masterplan.md).
+Was erst geplant ist, steht getrennt davon: der aktuelle Vorschlag im [Masterplan für 0.3](Docs/OverhaulV2/MASTERPLAN.md), ältere Pläne in [Docs/Masterplan.md](Docs/Masterplan.md).
 
 ## Was geprüft ist
 
-„Unity“ meint den fertigen Windows-Build, gespielt vom Testbot auf einem PC (Windows 11, GeForce RTX 5060): 572 Prüfungen in 21 Teilen bestanden, alle auf demselben Build 0.2.3. „Simulation“ meint das eigene Programm in `Tools/sim`, das den Spielcode mit vereinfachter Physik ausführt.
+„Unity“ meint den fertigen Windows-Build, gespielt vom Testbot auf einem PC (Windows 11, GeForce RTX 5060): 574 Prüfungen in 21 Teilen bestanden, alle auf demselben Build 0.2.4. „Simulation“ meint das eigene Programm in `Tools/sim`, das den Spielcode mit vereinfachter Physik ausführt.
 
 | Bereich | Umgesetzt | Geprüft |
 |---|---|---|
-| Spielregeln, Wirtschaft, Rätsel, Netzkern | ja | 101 automatische Tests in Unity bestanden, darunter Prüfungen der Modelle |
+| Spielregeln, Wirtschaft, Rätsel, Netzkern | ja | 105 automatische Tests in Unity bestanden, darunter Prüfungen der Modelle |
 | Geschichte, Akt 1 mit Nebengeschichten und zweitem Durchgang | ja | Unity: Kapitel 1 bis 6 (104 Prüfungen), Nebengeschichten (59), Wiederholung (89) |
 | Kampf, Bewegung, Kräfte, Truppen, Postmeister | ja | Unity: 135 Prüfungen. Das Duell mit dem Postmeister gewinnt ein verwundbarer Bot |
-| Stadt, Innenräume, Aktivitäten, Menüs, Modi, Figuren, Effekte | ja | Unity: 185 Prüfungen, Talente und Kräfte dabei mit echten Klicks in den Menüs |
+| Stadt, Innenräume, Aktivitäten, Menüs, Modi, Figuren, Effekte | ja | Unity: 187 Prüfungen, Talente und Kräfte dabei mit echten Klicks in den Menüs |
 | Online-Modus | fünf Modi, Konten, Handel | Simulation: 41 Prüfungen. Dazu getrennte Server- und Clientprozesse auf einem Rechner mit künstlicher Verzögerung und Paketverlust, Absturztest. Nie über ein echtes Netz |
 | Shader | ja | in Unity kompiliert, Aussehen anhand der Screenshots geprüft |
 | Geräusche und Musik | ja | nie angehört. Gesprochene Dialoge fehlen, es gibt Untertitel und Lippenbewegung |
 | Touch und Controller | ja, Touch nicht im Online-Modus | ohne Gerät ungetestet |
 | Leistung und Grafikprofile | ja | Stufe Ultra auf einem PC gemessen. Schwächere Grafikkarten, Laptops und Handys: nicht gemessen |
-| Übersetzung | Eröffnung, Untertitel dort, Hauptmenü, Orte | Deutsch ist unvollständig: Inventar, Werkbank, Atelier, Steuerungshinweise und spätere Kapitel sind noch großteils Englisch |
+| Übersetzung | Geschichte, Untertitel, Hauptmenü, Orte, Materialien | Deutsch ist unvollständig: Rund 200 Sätze fehlen, vor allem Beschreibungen von Gegenständen, Atelier, Einstellungen und Steuerungshinweise |
 | Windows-Build | ja | gebaut und gespielt |
 | Builds für Android und Browser | Skripte vorhanden | **noch nie gebaut** |
 | Koop-Kampagne, offene Online-Welt, Konsolen | nein | siehe Masterplan |
@@ -69,7 +69,7 @@ Wie schwer und wie lang sich das Spiel für Menschen anfühlt, ist offen. In den
 
 ## Gemessene Bildzeiten
 
-Windows-Build, 1920 × 1080, Stufe Ultra, ohne V-Sync, GeForce RTX 5060, ein Lauf je Teil. „p99“ heißt: 99 von 100 Bildern waren schneller fertig. Zwischen zwei Läufen schwanken die Werte um rund ein bis zwei Millisekunden.
+Windows-Build, 1920 × 1080, Stufe Ultra, ohne V-Sync, GeForce RTX 5060, ein Lauf je Teil mit Version 0.2.3. „p99“ heißt: 99 von 100 Bildern waren schneller fertig. Zwischen zwei Läufen schwanken die Werte um rund ein bis zwei Millisekunden.
 
 | Bereich | Mittelwert (Median) | p95 | p99 |
 |---|---|---|---|

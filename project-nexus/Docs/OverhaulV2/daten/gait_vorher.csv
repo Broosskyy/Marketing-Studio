@@ -1,0 +1,34 @@
+﻿body;movement;speed m/s;foot slides m/s;share of speed %;steps per minute;highest foot cm;foot below ground cm;body faces away from travel deg
+juno;walk slowly;0.33;0.24;75.4;113;2.2;5.7;0.0
+juno;walk;1.30;0.23;17.5;150;9.0;6.4;0.0
+juno;run;5.20;0.88;17.0;188;19.8;7.9;0.0
+juno;sprint;8.60;0.27;3.1;188;29.3;7.0;0.0
+juno;aim forward;3.40;1.39;40.9;150;11.3;7.7;0.0
+juno;aim right;3.40;3.95;116.3;150;11.4;7.7;90.0
+juno;aim left;3.40;3.95;116.3;150;11.3;7.7;90.0
+juno;aim back;3.40;1.21;35.5;150;13.9;8.2;180.0
+juno;aim forward right;3.33;2.39;71.6;150;11.1;7.7;45.0
+juno;aim back left;3.33;2.37;71.0;150;13.8;8.3;135.0
+juno;crouch;2.40;1.15;48.1;150;11.6;8.4;0.0
+halcyon;walk slowly;0.41;0.24;57.9;75;3.3;5.6;0.0
+halcyon;walk;1.65;0.36;21.7;150;9.2;8.3;0.0
+halcyon;run;6.60;0.57;8.7;225;23.8;7.5;0.0
+halcyon;sprint;12.50;1.16;9.2;300;33.0;6.9;0.0
+halcyon;aim forward;3.40;1.38;40.6;150;11.3;7.7;0.0
+halcyon;aim right;3.40;3.95;116.3;150;11.3;7.7;90.0
+halcyon;aim left;3.40;3.95;116.1;150;11.3;7.7;90.0
+halcyon;aim back;3.40;1.19;34.9;150;13.8;8.3;180.0
+halcyon;aim forward right;3.33;2.39;71.6;150;11.2;7.8;45.0
+halcyon;aim back left;3.33;2.37;71.0;150;13.8;8.3;135.0
+halcyon;crouch;2.40;1.15;47.7;150;11.6;8.4;0.0
+basalt;walk slowly;0.41;0.26;63.2;75;4.4;5.1;0.0
+basalt;walk;1.65;0.35;21.0;150;9.2;8.3;0.0
+basalt;run;6.60;0.56;8.5;188;23.8;7.6;0.0
+basalt;sprint;12.50;1.14;9.1;263;33.1;6.4;0.0
+basalt;aim forward;3.40;1.39;40.7;150;11.3;7.8;0.0
+basalt;aim right;3.40;3.95;116.3;150;11.2;7.7;90.0
+basalt;aim left;3.40;3.95;116.2;150;11.4;7.7;90.0
+basalt;aim back;3.40;1.19;34.9;150;13.8;8.3;180.0
+basalt;aim forward right;3.33;2.39;71.7;150;11.2;7.7;45.0
+basalt;aim back left;3.33;2.37;71.0;113;13.8;8.3;135.0
+basalt;crouch;2.40;1.17;48.7;150;11.8;8.4;0.0

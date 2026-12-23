@@ -123,6 +123,7 @@ namespace Nexus
             Shader.SetGlobalVector("_NxPlayer", Game.Hero ? (Vector4)h : Vector4.zero);
             Switch(h, c);
             Stream.Tick(c, h, Settings.Quality < 2 ? .0015f : .0025f);
+            Look.Buried = c.x < -2500;
             lightNext -= Time.unscaledDeltaTime;
             if (lightNext > 0) return;
             lightNext = .4f;

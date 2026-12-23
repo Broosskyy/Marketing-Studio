@@ -26,7 +26,15 @@ function Invoke-Build([string]$method, [string]$target, [string]$result) {
 }
 
 if (-not $SkipBuild) { Invoke-Build "BuildWindows" "Win64" "Builds\Windows\NexusAscension.exe" }
-if ($Android) { Invoke-Build "BuildAndroid" "Android" "Builds\Android\NexusAscension.apk" }
+if ($Android) {
+    # Tools that are already on this computer. Values set outside win. Without them Unity looks for its own.
+    $ndk = Get-ChildItem (Join-Path $PSScriptRoot ".pipeline\ndk") -Directory -ErrorAction SilentlyContinue | Select-Object -Last 1
+    $jdk = Get-ChildItem "$env:ProgramFiles\Microsoft" -Directory -Filter "jdk-17*" -ErrorAction SilentlyContinue | Select-Object -Last 1
+    if (-not $env:NEXUS_ANDROID_SDK -and (Test-Path "$env:LOCALAPPDATA\Android\Sdk")) { $env:NEXUS_ANDROID_SDK = "$env:LOCALAPPDATA\Android\Sdk" }
+    if (-not $env:NEXUS_ANDROID_NDK -and $ndk) { $env:NEXUS_ANDROID_NDK = $ndk.FullName }
+    if (-not $env:NEXUS_ANDROID_JDK -and $jdk) { $env:NEXUS_ANDROID_JDK = $jdk.FullName }
+    Invoke-Build "BuildAndroid" "Android" "Builds\Android\NexusAscension.apk"
+}
 if ($Web) { Invoke-Build "BuildWeb" "WebGL" "Builds\Web\index.html" }
 if ($Test) {
     $all = "opening", "city", "districts", "play", "arms", "moves", "powers", "troops", "postmaster", "menus", "show", "person", "modes", "look", "chapter2", "chapter3", "chapter4", "chapter5", "chapter6", "sidequests", "replay"

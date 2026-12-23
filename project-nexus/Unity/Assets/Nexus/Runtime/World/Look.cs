@@ -17,6 +17,8 @@ namespace Nexus
     public sealed class Look : MonoBehaviour
     {
         const float SunUp = 6, SunDown = 19.8f, CloudSize = 2600;
+        /// <summary>The halls below were lit for the hour of the opening, so that is the hour they keep.</summary>
+        const float BuriedHour = 17.35f;
         static Look me;
 
         public static float Hour = 17.35f, Rate = 1/90f;
@@ -27,6 +29,8 @@ namespace Nexus
         /// <summary>1 under a roof, 0 outside. Rooms get brighter lamps and the picture opens up a little.</summary>
         public static float Shelter;
         public static bool Roofed;
+        /// <summary>The camera is in the halls below the city. No sky reaches them, so hour and weather outside must not change their light.</summary>
+        public static bool Buried;
         public static Vector3 RiftDir = new Vector3(0, .5f, 1);
         public static float Hurt, Focus, Speed;
         public static bool Studio;
@@ -39,6 +43,7 @@ namespace Nexus
         Volume volume;
         Bloom bloom;
         ColorAdjustments grade;
+        LiftGammaGain tone;
         Vignette vignette;
         ChromaticAberration chroma;
         MotionBlur blur;
@@ -63,7 +68,7 @@ namespace Nexus
         {
             Hour = 17.35f;
             Rift = Hurt = Focus = Speed = Wet = Exposure = Shelter = 0;
-            Roofed = false;
+            Roofed = Buried = false;
             Studio = false;
             Weather = Sky.Clear;
             Drift = true;
@@ -137,6 +142,8 @@ namespace Nexus
             grade.saturation.Override(7);
             grade.postExposure.Override(.25f);
             grade.colorFilter.Override(Color.white);
+            tone = p.Add<LiftGammaGain>();
+            tone.gamma.Override(new Vector4(1, 1, 1, 0));
             vignette = p.Add<Vignette>();
             vignette.intensity.Override(.2f);
             vignette.smoothness.Override(.5f);
@@ -363,14 +370,15 @@ namespace Nexus
 
         void Daylight(float dt)
         {
-            var k = SkyKey.At(keys, Hour);
-            bool day = Hour > SunUp && Hour < SunDown;
-            Night = day ? Mathf.Max(Mathf.InverseLerp(7.2f, SunUp, Hour), Mathf.InverseLerp(18.6f, SunDown, Hour)) : 1;
-            float arc = day ? (Hour-SunUp)/(SunDown-SunUp) : Mathf.Repeat(Hour-SunDown, 24)/(24-SunDown+SunUp);
+            float hour = Buried ? BuriedHour : Hour;
+            var k = SkyKey.At(keys, hour);
+            bool day = hour > SunUp && hour < SunDown;
+            Night = day ? Mathf.Max(Mathf.InverseLerp(7.2f, SunUp, hour), Mathf.InverseLerp(18.6f, SunDown, hour)) : 1;
+            float arc = day ? (hour-SunUp)/(SunDown-SunUp) : Mathf.Repeat(hour-SunDown, 24)/(24-SunDown+SunUp);
             var direction = Quaternion.Euler(Mathf.Lerp(8, 172, arc), 118, 0);
             // The light changes hands between sun and moon. It fades out first, so nobody sees the shadows jump.
             float handover = Mathf.Clamp01(Mathf.Min(arc, 1-arc)*26);
-            float grey = Now.Grey;
+            float grey = Buried ? 0 : Now.Grey;
             float lum = k.Mid.grayscale;
             var cloudy = new Color(lum, lum*1.02f, lum*1.08f)*.75f;
             Color top = Color.Lerp(k.Top, cloudy*.8f, grey), mid = Color.Lerp(k.Mid, cloudy, grey), low = Color.Lerp(k.Low, cloudy*1.15f, grey), fog = Color.Lerp(k.Fog, cloudy, grey);
@@ -487,6 +495,8 @@ namespace Nexus
             lens.intensity.value = -Speed*.22f;
             grade.saturation.value = mood.Colour+Now.Colour-Focus*38-Hurt*20;
             grade.contrast.value = mood.Contrast;
+            // Gamma instead of exposure: dark parts open up while the sky and lamps keep their drawing.
+            tone.gamma.value = new Vector4(1, 1, 1, Settings.Brightness-1);
             grade.postExposure.value = Mathf.Clamp(.25f+Exposure+Night*.35f+Now.Light+Shelter*.45f, -.8f, 1.6f);
             bloom.intensity.value = Mathf.Lerp(.62f, .5f, Mathf.Clamp01(Exposure))+Now.Fold*.12f;
             white.temperature.value = mood.Warm-Now.Grey*6;

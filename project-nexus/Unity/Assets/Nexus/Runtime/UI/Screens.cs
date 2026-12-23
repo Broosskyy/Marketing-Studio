@@ -67,6 +67,7 @@ namespace Nexus
                     Tg("Adjust the quality to the speed", () => Settings.Auto, v => Settings.Auto = v);
                     if (Settings.CanResize) Ch("Resolution", Settings.Resolutions, () => Settings.Resolution, v => Settings.Resolution = v);
                     if (Settings.Mobile) Ch("Battery saver", new[] { "Off", "Automatic", "On" }, () => (int)Settings.Battery, v => Settings.Battery = (Saver)v);
+                    Sl("Brightness", .7f, 1.5f, () => Settings.Brightness, v => Settings.Brightness = v, Pc);
                     Tg("Performance panel (F3)", () => Settings.PerfPanel, v => Settings.PerfPanel = v);
                     Sl("Render scale", .5f, 1.5f, () => Settings.Scale, v => Settings.Scale = v, Pc); Sl("Field of view", 55, 95, () => Settings.Fov, v => Settings.Fov = v, v => v.ToString("0")+"°"); Tg("Motion blur", () => Settings.Blur, v => Settings.Blur = v); int[] caps = { 0, 30, 60, 120, 144 }; Ch("Frame limit", new[] { "V-sync", "30", "60", "120", "144" }, () => Mathf.Max(0, Array.IndexOf(caps, Settings.FrameCap)), v => Settings.FrameCap = caps[v]); if (!Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer) Tg("Full screen", () => Screen.fullScreen, v => Screen.fullScreenMode = v ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed); break;
                 case "Access":

@@ -119,8 +119,9 @@ namespace Nexus.EditorTools
 
         static void Player()
         {
-            PlayerSettings.companyName = "Meridian Works"; PlayerSettings.productName = "Nexus Ascension"; PlayerSettings.bundleVersion = "0.2.3"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.runInBackground = true; PlayerSettings.defaultScreenWidth = 1920; PlayerSettings.defaultScreenHeight = 1080; PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.resizableWindow = true;
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft; PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "works.meridian.nexusascension"); PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26; PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64; PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP); PlayerSettings.Android.bundleVersionCode = 1;
+            PlayerSettings.companyName = "Meridian Works"; PlayerSettings.productName = "Nexus Ascension"; PlayerSettings.bundleVersion = "0.2.4"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.runInBackground = true; PlayerSettings.defaultScreenWidth = 1920; PlayerSettings.defaultScreenHeight = 1080; PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.resizableWindow = true;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation; PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortraitUpsideDown = false; PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true; PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "works.meridian.nexusascension"); PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26; PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64; PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP); PlayerSettings.Android.bundleVersionCode = 204;   // 0.2.4
+           
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x); PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip; PlayerSettings.WebGL.decompressionFallback = true; PlayerSettings.WebGL.initialMemorySize = 512; PlayerSettings.gcIncremental = true;
             PlayerSettings.enableFrameTimingStats = true;   // measured by AutoQuality
             KeepGpuVariants();
@@ -143,9 +144,26 @@ namespace Nexus.EditorTools
         }
 
         [MenuItem("Nexus/Build Windows", priority = 20)] public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "Builds/Windows/NexusAscension.exe");
-        [MenuItem("Nexus/Build Android APK", priority = 21)] public static void BuildAndroid() { EditorUserBuildSettings.buildAppBundle = false; Build(BuildTarget.Android, "Builds/Android/NexusAscension.apk"); }
+        [MenuItem("Nexus/Build Android APK", priority = 21)] public static void BuildAndroid() { EditorUserBuildSettings.buildAppBundle = false; AndroidTools(); Build(BuildTarget.Android, "Builds/Android/NexusAscension.apk"); }
         [MenuItem("Nexus/Build Browser", priority = 22)] public static void BuildWeb() => Build(BuildTarget.WebGL, "Builds/Web");
         [MenuItem("Nexus/Build Linux", priority = 23)] public static void BuildLinux() => Build(BuildTarget.StandaloneLinux64, "Builds/Linux/NexusAscension.x86_64");
+
+        /// <summary>
+        /// Uses the tools named in NEXUS_ANDROID_SDK, NEXUS_ANDROID_NDK and NEXUS_ANDROID_JDK, when they are set. build.ps1 fills them in.
+        /// The class belongs to the Android module, which is not installed everywhere, so it is looked up by name.
+        /// </summary>
+        static void AndroidTools()
+        {
+            var tools = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UnityEditor.Android.AndroidExternalToolsSettings")).FirstOrDefault(t => t != null);
+            if (tools == null) return;
+            foreach (var (name, property) in new[] { ("NEXUS_ANDROID_SDK", "sdkRootPath"), ("NEXUS_ANDROID_NDK", "ndkRootPath"), ("NEXUS_ANDROID_JDK", "jdkRootPath") })
+            {
+                string path = Environment.GetEnvironmentVariable(name);
+                if (string.IsNullOrEmpty(path)) continue;
+                tools.GetProperty(property)?.SetValue(null, path);
+                Debug.Log($"Nexus: {property} = {path}");
+            }
+        }
 
         static void Build(BuildTarget t, string path)
         {

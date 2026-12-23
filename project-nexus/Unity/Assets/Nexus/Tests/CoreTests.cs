@@ -25,6 +25,40 @@ namespace Nexus.Tests
         [Test] public void RecordsKeepTheBest() { var p = new Profile(); Assert.IsTrue(p.Beat("race", 80, true)); Assert.IsFalse(p.Beat("race", 81, true)); Assert.IsTrue(p.Beat("race", 79, true)); Assert.IsTrue(p.Beat("score", 10, false)); Assert.IsFalse(p.Beat("score", 9, false)); }
     }
 
+    public class KeyNameTests
+    {
+        [Test] public void NamedKeysFollowTheLanguageOfTheGame()
+        {
+            string was = Loc.Language;
+            Loc.Use("en");
+            Assert.AreEqual("Space", KeyNames.Of("<Keyboard>/space", "Leer"));
+            Assert.AreEqual("Ctrl", KeyNames.Of("<Keyboard>/leftCtrl", "Strg"));
+            Loc.Use(was);
+        }
+        [Test] public void LettersKeepTheNameOnTheKeyboard() { Assert.AreEqual("Z", KeyNames.Of("<Keyboard>/y", "Z")); Assert.AreEqual("K", KeyNames.Of("<Keyboard>/k", "K")); }
+    }
+
+#if UNITY_5_3_OR_NEWER   // reads the tables of the project, the simulation has none
+    public class GermanTests
+    {
+        [OneTimeSetUp] public void ReadTheTables() { foreach (var file in UnityEngine.Resources.LoadAll<UnityEngine.TextAsset>("Data/loc")) Loc.Add(UnityEngine.JsonUtility.FromJson<LocTable>(file.text)); Assert.Greater(Loc.Count, 1000); }
+        [Test] public void MaterialsAndConsumablesHaveAGermanName()
+        {
+            string was = Loc.Language;
+            Loc.Use("de");
+            foreach (var d in Catalog.All) if (d.Stacks) Assert.IsTrue(Loc.Has(d.Name), d.Name);
+            Loc.Use(was);
+        }
+        [Test] public void EveryHintOfTheFirstBossHasAGermanLine()
+        {
+            string was = Loc.Language;
+            Loc.Use("de");
+            foreach (var s in new[] { "Destroy the pylons on its back", "The core is open", "Bait a bite, then strike the core", "Take it out of the sky" }) Assert.AreNotEqual(s, Loc.T(s));
+            Loc.Use(was);
+        }
+    }
+#endif
+
     public class EconomyTests
     {
         [Test] public void FloodingTheMarketLowersThePrice() { var p = new Profile(); p.Add("prism", 40); var d = Catalog.Get("prism"); int first = p.Market.Bid(d); p.Sell("prism", 30); Assert.Less(p.Market.Bid(d), first); for (int i = 0; i < 60; i++) p.Market.Tick(1); Assert.AreEqual(first, p.Market.Bid(d)); }
