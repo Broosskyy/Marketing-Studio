@@ -18,6 +18,7 @@ namespace Nexus
                 case "powers": return PowerPart();
                 case "troops": return Troops();
                 case "postmaster": return PostmasterPart();
+                case "faults": return Faults();
                 default: return null;
             }
         }
