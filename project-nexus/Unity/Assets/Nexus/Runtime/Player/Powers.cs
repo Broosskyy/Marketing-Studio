@@ -76,7 +76,7 @@ namespace Nexus
         {
             if (hero.Busy || Channeling) return false;
             if (slot >= Rules.Now.PowerSlots) return Refuse("This slot is closed in this mode");
-            if (s.Def.Suit && !hero.Armored) return Refuse("Suit up to use this ability");
+            if (s.Def.Suit && !hero.Armored) return Refuse("Suit up to use this power");
             if (s.Left > 0) return Refuse(null);
             if (hero.Energy < s.Cost) return Refuse("Energy low");
             return true;
@@ -177,7 +177,7 @@ namespace Nexus
         void TryUltimate()
         {
             if (!Rules.Now.Ultimate) Refuse("No ultimate in this mode");
-            else if (!hero.Armored) Refuse("Suit up to use this ability");
+            else if (!hero.Armored) Refuse("Suit up to use this power");
             else if (hero.Ult < 1) Refuse(Loc.F("Ultimate at {0}%", (int)(hero.Ult*100)));
             else Ultimate();
         }

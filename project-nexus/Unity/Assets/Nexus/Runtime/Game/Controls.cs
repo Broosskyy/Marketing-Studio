@@ -62,7 +62,8 @@ namespace Nexus
             if (Map == null || !cache.TryGetValue(n, out var a)) return ""; if (Pad) { string c = n == "skill1" ? "LB+X" : n == "skill2" ? "LB+Y" : n == "skill3" ? "LB+B" : n == "skill4" ? "LB+Down" : n == "ultimate" ? "LB+RB" : n == "overdrive" ? "LB+Right" : n == "ascend" ? "LB+Up" : n == "grapple" ? "LB+L3" : n == "shoulder" ? "LB+View" : null; if (c != null) return c; }
             for (int i = 0; i < a.bindings.Count; i++) { bool g = a.bindings[i].effectivePath.StartsWith("<Gamepad>"); if (g == Pad) { string shown = a.GetBindingDisplayString(i, InputBinding.DisplayStringOptions.DontIncludeInteractions); return Pad ? shown : KeyNames.Of(a.bindings[i].effectivePath, shown); } } return a.GetBindingDisplayString(0);
         }
-        static InputActionRebindingExtensions.RebindingOperation op;
+        static InputActionRebindingExtensions.RebindingOperation op; /// <summary>The keys page waits for a key.</summary>
+        public static bool Listening => op != null;
         public static void Rebind(string n, Action done)
         {
             op?.Dispose(); var a = cache[n]; Map.Disable(); op = a.PerformInteractiveRebinding(0).WithControlsExcluding("<Mouse>/position").WithControlsExcluding("<Mouse>/delta").WithCancelingThrough("<Keyboard>/escape").OnMatchWaitForAnother(.05f).OnComplete(o => End()).OnCancel(o => End()); op.Start();

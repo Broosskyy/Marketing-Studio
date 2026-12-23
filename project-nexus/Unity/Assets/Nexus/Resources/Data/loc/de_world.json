@@ -2,7 +2,7 @@
  "rows": [
   {
    "en": "Talk",
-   "de": "Reden"
+   "de": "Sprechen"
   },
   {
    "en": "Lift: go up",
@@ -37,16 +37,8 @@
    "de": "Bahnhofsplatz"
   },
   {
-   "en": "Concord Plaza",
-   "de": "Concord-Platz"
-  },
-  {
    "en": "Observatory Quarter",
    "de": "Sternwartenviertel"
-  },
-  {
-   "en": "Undercroft",
-   "de": "Unterstadt"
   },
   {
    "en": "Metro, Lower Hall",
@@ -58,7 +50,7 @@
   },
   {
    "en": "Lamplight Arcade",
-   "de": "Lampenlicht-Spielhalle"
+   "de": "Spielhalle Lampenlicht"
   },
   {
    "en": "Harbour Market",
@@ -70,7 +62,7 @@
   },
   {
    "en": "Fold Ring",
-   "de": "Faltenring"
+   "de": "Fold-Ring"
   },
   {
    "en": "Hollow Falls",
@@ -105,10 +97,6 @@
    "de": "Bahnhofsviertel"
   },
   {
-   "en": "Saltgate",
-   "de": "Saltgate"
-  },
-  {
    "en": "The Works",
    "de": "Die Werke"
   },
@@ -121,16 +109,8 @@
    "de": "Tamarindenhöhen"
   },
   {
-   "en": "Atelier",
-   "de": "Atelier"
-  },
-  {
    "en": "The Terraces",
    "de": "Die Terrassen"
-  },
-  {
-   "en": "Meridian",
-   "de": "Meridian"
   },
   {
    "en": "Outskirts",
@@ -142,7 +122,7 @@
   },
   {
    "en": "My grandmother remembers the first Fold. She still keeps a square loaf of bread from it.",
-   "de": "Meine Großmutter erinnert sich an die erste Falte. Sie hat noch ein quadratisches Brot von damals."
+   "de": "Meine Großmutter erinnert sich an den ersten Fold. Sie hat noch ein quadratisches Brot von damals."
   },
   {
    "en": "They say the arcade cabinets were built from what fell out of the sky.",
@@ -154,7 +134,7 @@
   },
   {
    "en": "The tram is late. The tram has been late since the Fold.",
-   "de": "Die Bahn hat Verspätung. Sie hat Verspätung seit der Falte."
+   "de": "Die Bahn hat Verspätung. Sie hat Verspätung seit dem Fold."
   },
   {
    "en": "Nice suit. Is that brass real?",
@@ -210,11 +190,11 @@
   },
   {
    "en": "Take the Fold shard",
-   "de": "Faltensplitter nehmen"
+   "de": "Fold-Splitter nehmen"
   },
   {
    "en": "Fold shards: {0} of {1}",
-   "de": "Faltensplitter: {0} von {1}"
+   "de": "Fold-Splitter: {0} von {1}"
   },
   {
    "en": "ALL SHARDS FOUND",

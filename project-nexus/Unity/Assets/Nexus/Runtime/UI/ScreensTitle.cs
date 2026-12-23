@@ -64,7 +64,7 @@ namespace Nexus
                 Showroom.I.Enter();
             });
             Ui.Text(root, Loc.F("Prototype {0}", Application.version), 22, Ui.Muted, TextAnchor.LowerLeft).At(0, 0, 122, 44, 800, 30);
-            Ui.Select(first);
+            entry = first;
         }
 
         void Training()
@@ -135,7 +135,7 @@ namespace Nexus
         static string Source(ItemDef d)
         {
             if (Crafting.All.Any(r => r.Out == d.Id)) return "Can be crafted at a workbench";
-            if (d.Price > 0) return Loc.F("Harbour Market, about {0} credits", d.Price.ToString("N0"));
+            if (d.Price > 0) return Loc.F("Harbour Market, about {0} credits", Loc.N(d.Price));
             return "Reward from the story, a boss or an activity";
         }
     }

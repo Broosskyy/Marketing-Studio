@@ -302,7 +302,7 @@ namespace Nexus
         {
             var l = new List<(string, string)> { (Loc.T("Time"), RaceClock.Format(r.Seconds)) };
             if (r.Retries > 0) l.Add((Loc.T("New attempts"), r.Retries.ToString()));
-            foreach (var b in m.Extras) l.Add((Loc.T(b.Text), r.Extras.Contains(b) ? Loc.T("Done") : Loc.T("Not this time")));
+            foreach (var b in m.Extras) l.Add((Loc.T(b.Text), r.Extras.Contains(b) ? Loc.T("Achieved") : Loc.T("Not this time")));
             foreach (var c in C.Choices()) if (c.Id.StartsWith(m.Id+".", StringComparison.Ordinal)) l.Add((Loc.T(c.Question), Short(Loc.T(c.Answer))));
             l.Add((Loc.T("Pay"), Loc.F("{0} credits, {1} XP", r.Credits, r.Xp)));
             return l.ToArray();
