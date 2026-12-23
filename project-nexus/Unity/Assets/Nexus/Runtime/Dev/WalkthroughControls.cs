@@ -337,6 +337,11 @@ namespace Nexus
             float drift = Mathf.Abs(Cam.Yaw-pitch);
             Settings.DeadZone = .125f;
             Controls.Tune();
+            // The Input System keeps a value until the stick moves, and a test stick stands exactly still.
+            Send(new GamepadState());
+            yield return null;
+            yield return null;
+            pitch = Cam.Yaw-drift;
             for (int i = 0; i < 12; i++) { Send(new GamepadState { rightStick = new Vector2(.35f, 0) }); yield return null; }
             Send(new GamepadState());
             Check($"a larger dead zone keeps a worn stick quiet ({drift:0.00}, with the normal one {Mathf.Abs(Cam.Yaw-pitch)-drift:0.00} degrees)", drift < .01f && Mathf.Abs(Cam.Yaw-pitch) > .5f);
@@ -461,12 +466,16 @@ namespace Nexus
                 Controls.AutoMove = Vector2.up;
                 yield return Until(() => !h.Grounded, 3);
                 yield return new WaitForSeconds(after);
-                float y = h.transform.position.y;
                 Controls.Press("jump");
                 yield return null;
                 yield return null;
-                // The jump from the ground is stronger than the one in the air.
-                if (h.Velocity.y > 7.25f) late++;
+                bool rose = h.Velocity.y > 4;
+                // It was one from the ground if the one in the air is still there afterwards.
+                yield return new WaitForSeconds(.3f);
+                Controls.Press("jump");
+                yield return null;
+                yield return null;
+                if (rose && h.Velocity.y > 4) late++;
                 Controls.LetGo();
                 yield return Until(() => h.Grounded, 3);
             }
