@@ -1,4 +1,4 @@
-# Store-Texte – Destroy Everything (Entwurf, Stand 22.12.2026)
+# Store-Texte – Destroy Everything (Entwurf, Stand 23.12.2026)
 
 Alle Aussagen entsprechen dem aktuellen Build 1.0.0-beta.3: keine Käufe, keine Werbung, kein Online-Zwang. Vor Änderungen am Spiel (Werbung, Käufe, Server) müssen diese Texte angepasst werden.
 Google-Play-Grenzen: Titel ≤ 30 Zeichen, Kurzbeschreibung ≤ 80 Zeichen, Beschreibung ≤ 4000 Zeichen.
@@ -39,7 +39,7 @@ FORTSCHRITT, DER SICH LOHNT
 FAIR
 • Keine Käufe, keine Werbung
 • Kein Pay-to-win
-• Spielt komplett offline, dein Fortschritt bleibt auf deinem Gerät
+• Spielt komplett offline, dein Fortschritt bleibt bei dir: auf dem Gerät und in deiner eigenen Android-Sicherung
 • Deutsch und Englisch
 • Einstellbar: Oberflächengröße, Musik- und Effekt-Lautstärke, Vibration, reduzierte Effekte
 
@@ -79,7 +79,7 @@ PROGRESSION THAT MATTERS
 FAIR
 • No purchases, no ads
 • No pay-to-win
-• Fully offline, your progress stays on your device
+• Fully offline, your progress stays with you: on your device and in your own Android backup
 • English and German
 • Adjustable interface size, music and effect volume, vibration, reduced effects
 
@@ -95,7 +95,7 @@ FAIR
 - Kontakt-E-Mail für den Store-Eintrag (Pflichtfeld).
 
 ## Grafiken für den Store (`docs/store/screenshots/`)
-Erstellt mit `tools/store_screenshots.gd` aus echten Spielszenen (neu aufgenommen am 22.12.), 1080×1920 (Play: 2–8 Handy-Screenshots, 9:16).
+Erstellt mit `tools/store_screenshots.gd` aus echten Spielszenen (neu aufgenommen am 23.12.), 1080×1920 (Play: 2–8 Handy-Screenshots, 9:16).
 | Datei | Inhalt |
 |---|---|
 | `en_/de_01_menu` | Hauptmenü |
@@ -104,7 +104,11 @@ Erstellt mit `tools/store_screenshots.gd` aus echten Spielszenen (neu aufgenomme
 | `en_/de_04_frost` | Frost-Region mit Meteor-Telegraph |
 | `en_/de_05_hero` | Held, Ausrüstung und Kampfkraft |
 | `en_/de_06_skins` | Skins mit Live-Vorschau (gezeigt wird nur, was man erspielen kann) |
+| `en_/de_07_tower_defense` | Tower Defense, Magma-Schmiede, Welle 8 |
+| `en_/de_08_adventure` | Abenteuer mit Routenwahl |
 | `play_icon_512.png` | **App-Icon** 512×512: Mk4-Mech vor Explosion, ohne Text |
 | `play_feature_1024x500.png` | **Vorschaubild** 1024×500: Logo links, Mk4-Mech in der brennenden Stadt rechts, sonst kein Text |
+
+Empfohlene Reihenfolge im Store: 03, 02, 07, 06, 04, 08, 05, 01. Die ersten zwei bis drei Bilder entscheiden, deshalb Kampf vor Menü.
 
 Hinweise: Für die Aufnahmen wurden Läufe per Bot gespielt; im Boss-Bild wurden Mech und Boss nebeneinander gestellt und ihre LP stabil gehalten, damit der Angriff sichtbar ist – alle Inhalte stammen sonst unverändert aus dem Spiel. Icon und Vorschaubild entstehen mit `node tools/splash/render.js` aus der vorhandenen Spielgrafik (gleiche Szene wie das Startbild).

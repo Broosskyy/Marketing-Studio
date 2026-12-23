@@ -33,6 +33,29 @@ func _equip_chests() -> void:
 		for tier in range(4,-1,-1):
 			if game.Hero.equip(hero,slot,tier):
 				break
+# Plays tower defense by its own rules (earned money only) until a wave is in full swing.
+func _play_defense(until_wave: int) -> void:
+	var run = game.td_view.run
+	var kinds := [0,3,1,2,3,0,1,2]
+	for i in range(20000):
+		if not run.running or (run.wave>=until_wave and run.enemies.size()>=7):
+			break
+		for spot in range(run.towers.size()):
+			if int(run.towers[spot].type)<0 and run.build(spot,kinds[spot%kinds.size()]):
+				break
+		for spot in range(run.towers.size()):
+			if int(run.towers[spot].type)>=0 and run.money>200:
+				run.upgrade(spot)
+		if run.can_call_wave() and run.enemies.is_empty():
+			run.call_wave()
+		run.step(0.05)
+	run.take_events()
+	print("tower defense: wave ",run.wave," enemies ",run.enemies.size()," lives ",run.lives)
+# The phone app has no window button (it always fills the screen).
+func _hide_window_buttons() -> void:
+	for button in game.find_children("*","Button",true,false):
+		if button.pressed.is_connected(game._toggle_fullscreen) or button.tooltip_text=="Fullscreen / window":
+			button.hide()
 func _close_dialogs():
 	for w in game.find_children("*","AcceptDialog",true,false):
 		if w.visible: w.hide()
@@ -89,7 +112,7 @@ func _process(_d):
 		return false
 	match step:
 		0:
-			_close_dialogs(); wait = 6
+			_close_dialogs(); _hide_window_buttons(); wait = 6
 		1:
 			_shot("01_menu")
 			_start_region(0, 1)
@@ -131,6 +154,28 @@ func _process(_d):
 			wait = 26
 		7:
 			_shot("06_skins")
+			_close_dialogs()
+			game._open_tower_defense()
+			game.td_view.map_pick = 4
+			game.td_view._begin(false)
+			_play_defense(8)
+			wait = 50
+		8:
+			_shot("07_tower_defense")
+			game.td_view._leave()
+			_close_dialogs()
+			game._open_eater()
+			game.eater_view.region_picker.select(3)
+			game.eater_view._start()
+			_ff(20.0)
+			var map = game.eater_view.run
+			map.running = false
+			map.expedition_pending = true
+			map.expedition_clears = 1
+			game.eater_view._finish()
+			wait = 30
+		9:
+			_shot("08_adventure")
 			quit()
 	step += 1
 	return false

@@ -151,7 +151,10 @@ if menu:
 # New phone: Android's own backup brings the save back (tested with the system's local test storage).
 if int(shell("getprop ro.build.version.sdk")) >= 28:
     local = re.search(r"\S*LocalTransport\S*", shell("bmgr list transports"))
-    shell("am force-stop " + APP)
+    # Not "force-stop": Android never backs up an app that was stopped by force.
+    if in_front(): shell("input keyevent 3"); time.sleep(3)
+    shell("am kill " + APP); time.sleep(1)
+    print("Backup allowed: %s" % ("ALLOW_BACKUP" in shell("dumpsys package " + APP)))
     shell("run-as %s sed -i -E 's/\"coins\": *[0-9.]+/\"coins\":4321/' files/progress.json" % APP)
     marked = save().get("coins")
     print(shell("settings put secure backup_local_transport_parameters 'is_encrypted=true'; bmgr enable true; bmgr transport %s; bmgr backupnow %s" % (local.group(0) if local else "", APP)).strip())
