@@ -39,7 +39,7 @@ namespace Nexus
         readonly List<(Transform t, Quaternion rest, int side, int row)> wings = new List<(Transform, Quaternion, int, int)>();
         int gun = -1, combo;
         bool alive, grounded = true, reloading, faded;
-        float face, stride, age, lift, flash, fell, stepNext, folded = 1;
+        float face, stride, age, lift, flash, fell, fallen, folded = 1;
         AudioSource thrust;
 
         public static NetBody Make(Transform parent, int slot, Mate m)
@@ -69,7 +69,8 @@ namespace Nexus
             var wearer = Kit.Spawn("heroes/juno", transform);
             Strip(wearer);
             wearer.Show(false);
-            rig = Rig.On(wearer);
+            rig = Rig.On(wearer, BodyPlans.Of(true, Mate.Armor).Gait);
+            rig.Event += Sole;
             model = Kit.Spawn(path, transform, Looks.Suit(paint, 0));
             rig.Adopt(model);
             model.Own();
@@ -233,16 +234,14 @@ namespace Nexus
                 return;
             }
             Vector3 flat = Kit.Flat(s.Velocity);
-            float speed = flat.magnitude, move = speed > .4f ? Mathf.DeltaAngle(s.Yaw, Mathf.Atan2(flat.x, flat.z)*Mathf.Rad2Deg) : 0;
-            // Legs follow the way, the chest turns back to the view. Walking backwards plays the backwards clip.
-            bool back = Mathf.Abs(move) > 100;
-            float turn = back ? Mathf.DeltaAngle(180, move) : move;
-            face = Mathf.LerpAngle(face, s.Yaw+Mathf.Clamp(turn, -65, 65), 1-Mathf.Exp(-13*dt));
+            float speed = flat.magnitude;
+            face = Rig.Turn(face, s.Yaw, ref faceV, rig.Gait, dt, 1.4f);
             frame.rotation = Quaternion.Euler(0, face, 0);
             bool ground = s.Has(Nexus.Net.Look.Grounded);
             if (ground && !grounded) Land(s);
             if (!ground && grounded && s.Velocity.y > 2) rig.Play("jump", .08f);
             grounded = ground;
+            fallen = ground ? 0 : -s.Velocity.y;
             if (s.Has(Nexus.Net.Look.Dashing))
             {
                 if (rig.Base != "dash")
@@ -253,10 +252,9 @@ namespace Nexus
                 }
             }
             else if (s.Has(Nexus.Net.Look.Sliding)) rig.Play("slide", .1f);
-            else if (!ground) rig.Play(s.Has(Nexus.Net.Look.Hovering) ? "hover" : s.Velocity.y > 1 && rig.Base == "jump" ? "jump" : "fall", .18f);
-            else if (speed < .4f) rig.Play("idle_hero", .18f);
-            else rig.Move(speed, back);
-            Steps(speed, ground, dt);
+            else if (!ground) rig.Play(s.Has(Nexus.Net.Look.Hovering) ? "hover" : s.Velocity.y > 1 ? rig.Base == "jump" ? "jump" : "air_up" : s.Velocity.y > -4 ? "air_top" : "air_down", .22f);
+            else if (speed < .4f) rig.Play(rig.Gait.Idle, .25f);
+            else rig.Go(frame.InverseTransformDirection(flat), true);
             Wings(dt);
             Arms(s, dt);
             bool jets = s.Has(Nexus.Net.Look.Hovering);
@@ -266,19 +264,15 @@ namespace Nexus
 
         void Land(in State s)
         {
-            rig.Do("land", 1.3f);
+            rig.Impact(fallen);
+            if (fallen > 9) rig.Do("land", 1.3f);
             Sfx.Play("land_soft", s.Pos, .6f);
             Fx.Emit(Puff.Dust, s.Pos, Vector3.up, .8f, 5, 2, .5f, .7f, new Color(.8f, .75f, .67f, .4f), .3f);
         }
 
-        void Steps(float speed, bool ground, float dt)
-        {
-            if (!ground || speed < 1) return;
-            stepNext -= dt*speed;
-            if (stepNext > 0) return;
-            stepNext = 2.6f;
-            Sfx.Play("step_suit", transform.position, .35f);
-        }
+        float faceV;
+        /// <summary>A foot has landed.</summary>
+        void Sole(string e) { if (grounded && (e == "step_r" || e == "step_l")) Sfx.Play("step_suit", transform.position, .35f); }
 
         void Arms(in State s, float dt)
         {

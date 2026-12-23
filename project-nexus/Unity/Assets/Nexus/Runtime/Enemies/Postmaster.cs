@@ -81,7 +81,7 @@ namespace Nexus
             M = own ? Kit.Spawn("heroes/cindermail", transform) : Kit.Spawn("heroes/basalt", transform, Looks.Suit(3, 0));
             M.transform.localScale = Vector3.one*1.12f;
             Plates.Hang(M);
-            rig = Rig.On(M);
+            rig = Rig.On(M, Gaits.Get("heavy"));
             rig.Event += OnAnim;
             rig.Play("fall", 0);
             head = rig.HeadBone;
@@ -395,7 +395,7 @@ namespace Nexus
             if (act == Act.Open) rig.Play("boss_kneel", .2f);
             else if (Flier) rig.Play(speed > 9 ? "fly" : "hover", .25f);
             else if (!grounded) rig.Play("fall", .15f);
-            else if (speed > .5f) rig.Move(speed, l.z < -.3f);
+            else if (speed > .4f) rig.Go(l);
             else rig.Play("boss_idle", .25f);
             rig.Hold(act == Act.Beam || act == Act.Hover && beam ? "cast" : null, 1, .12f);
             rig.LeanForward = Kit.Damp(rig.LeanForward, Flier ? Mathf.Clamp(l.z*2, -16, 24) : 0, 6, dt);

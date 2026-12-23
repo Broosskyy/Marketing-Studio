@@ -85,7 +85,7 @@ namespace Nexus
             if (who == "Nine") a.M.transform.localPosition = Vector3.up*1.5f;
             else
             {
-                a.Rig = Rig.On(a.M);
+                a.Rig = Rig.On(a.M, who == "Juno" ? Gaits.Get("light") : Gaits.Get(who == "Vane" ? "mage" : "human").Vary(who.Length*31+who[0]));
                 a.Rig.Play("idle", 0);
                 a.Rig.Tick(.01f);
             }

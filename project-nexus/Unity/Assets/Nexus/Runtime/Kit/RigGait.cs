@@ -34,11 +34,25 @@ namespace Nexus
         {
             v.y = 0;
             if (!moving || sneak != low) Soften(blend);
-            if (!moving) { moving = true; clip = null; Begin(v); }
+            if (!moving) { moving = true; clip = other = null; Begin(v); }
             go = v;
             this.steady = steady;
             sneak = low;
             cur = low ? "sneak" : v.z < -.35f*v.magnitude ? "back" : "move";
+        }
+        RigClip other;
+        float otherK;
+        /// <summary>Two base clips at once, for poses that depend on a speed: k 0 shows the first, 1 the second. Call it every frame with the new share.</summary>
+        public void Between(string a, string b, float k, float blend = .3f)
+        {
+            RigClip x = Bank.Get(a, Gait.Set), y = Bank.Get(b, Gait.Set);
+            if (x == null || y == null) { Play(x != null ? a : b, blend); return; }
+            if (moving || clip != x || other != y) Soften(blend);
+            moving = false;
+            clip = x;
+            other = y;
+            otherK = k;
+            cur = k > .5f ? b : a;
         }
         /// <summary>Straight ahead or straight back.</summary>
         public void Move(float speed, bool backwards = false, float blend = .22f) => Go(new Vector3(0, 0, backwards ? -speed : speed), false, false, blend);
@@ -68,6 +82,13 @@ namespace Nexus
                 float angle = Mathf.Atan2(go.x, go.z)*Mathf.Rad2Deg, v = plan.magnitude;
                 want = Stride.Hips(angle)*(steady ? 1 : .8f)*Mathf.InverseLerp(.15f, .9f, v);
                 Steps(dt, angle, v);
+            }
+            else if (other != null)
+            {
+                float sum = 0;
+                Bank.Add(clip, still, basePose, ref sum, 1.0001f-otherK);
+                Bank.Add(other, still, basePose, ref sum, otherK);
+                ClipBank.Norm(basePose, sum);
             }
             else
             {
@@ -99,6 +120,15 @@ namespace Nexus
             float like = v/Mathf.Sqrt(Mathf.Max(.2f, legs.Length > 0 ? legs[0].Reach*scale/Stride.Leg : 1));
             int dir = ahead >= 0 ? 0 : 1, across = side < 0 ? 2 : 3;
             float swing = 1;
+            if (Gait.Float > 0)
+            {
+                // No legs to put down: the body leans into the way and the cloth of the pose does the rest.
+                float fast = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.4f, 4, v)), all = 0;
+                Bank.Add(Bank.Get("float_idle"), still, basePose, ref all, 1.0001f-fast);
+                Bank.Add(Bank.Get("float_move"), still, basePose, ref all, fast);
+                ClipBank.Norm(basePose, all);
+                return;
+            }
             if (sneak)
             {
                 Part(3, dir, wf);

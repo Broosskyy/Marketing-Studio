@@ -12,6 +12,12 @@ ST, SW = 17, 25                                          # samples of the foot p
 DIR = dict(f=(0, 1), b=(0, -1), r=(1, 0), l=(-1, 0))
 
 
+def clear(k, pitch):
+    """Height a swinging foot needs so that the tip of the toes stays above the ground (the same rule as Clear in RigFeet.cs)."""
+    a = np.radians(max(0, -pitch)*(1-min(1, max(0, 1-k*4, k*4-3))))
+    return .066*np.sin(a)-BALL_UP*(1-np.cos(a))+.018*min(1, 7*min(k, 1-k))
+
+
 def curve(*pts):
     k, v = zip(*pts)
     return PchipInterpolator(k, v)
@@ -119,7 +125,7 @@ def cycle(A, kind, d, p):
         ph %= 1; base = np.array([x*p.w, 0.])
         if ph < p.duty: k = ph/p.duty; at = base+way*travel*(p.lead-k); pit = float(F.on(k)); z = 0; toe = max(0, -pit)
         else:
-            k = (ph-p.duty)/(1-p.duty); s = k*k*(3-2*k); at = base+way*(travel*(p.lead-1)+p.v*T*(s-(1-p.duty)*k)); pit = float(F.air(k)); z = float(F.up(k)); toe = max(0, -pit)*max(0, 1-k*4)
+            k = (ph-p.duty)/(1-p.duty); s = k*k*(3-2*k); at = base+way*(travel*(p.lead-1)+p.v*T*(s-(1-p.duty)*k)); pit = float(F.air(k)); z = float(F.up(k)); toe = max(0, -pit)*min(1, max(0, 1-k*4, k*4-3)); z = max(z, clear(k, pit))
             at = at+np.array([x*float(F.out(k)), 0])
         a, u = ankle(pit); yaw = np.radians(-x*p.toe); at = at+np.array([-np.sin(yaw), np.cos(yaw)])*a
         return (at[0], at[1]-.022, z+u), (pit, 0, -x*p.toe), toe

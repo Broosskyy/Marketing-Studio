@@ -92,6 +92,8 @@ namespace Nexus
             float speed = Mathf.InverseLerp(.5f, 5, plan.magnitude+moved.magnitude*.5f), calm = steady || AimWeight > .5f ? .55f : 1;
             float f = onFeet || Gait.Float > 0 ? Gait.Lean*Tanh(a.z/16)*calm : 0, s = onFeet || Gait.Float > 0 ? Gait.Bank*Tanh(a.x/15)*Mathf.Lerp(.5f, 1, speed)*calm : 0;
             if (Gait.Float > 0) f += Mathf.Clamp(go.z*3, -14, 22)*(moving ? 1 : 0);
+            // Uphill into the slope, downhill a little back over the heels.
+            if (onFeet && plan.sqrMagnitude > .3f) f += Mathf.Clamp(grade*(grade > 0 ? 24 : 13), -8, 13)*Vector3.Dot(plan.normalized, transform.forward);
             leanF = Kit.Damp(leanF, f, Mathf.Min(16, Gait.Eager), dt);
             leanS = Kit.Damp(leanS, s, Mathf.Min(14, Gait.Eager*.9f), dt);
             float fwd = leanF+LeanForward, roll = leanS+Lean;

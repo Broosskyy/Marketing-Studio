@@ -47,6 +47,10 @@ namespace Nexus
         public override Vector3 Center => transform.position+Vector3.up*(downT > 0 ? .5f : low ? .75f : 1.1f);
         public Vector3 Eye => transform.position+Vector3.up*(low ? 1.05f : 1.62f);
 
+        /// <summary>Way of moving (see Gaits). The one with the shield is heavy on the feet, riflemen carry their shoulders first.</summary>
+        protected virtual string Way => Body.EndsWith("_b") ? "knight" : Body.EndsWith("_c") ? "human" : "fighter";
+        static int born;
+
         // ---- setup
         protected void Person(string name, float health, float pace)
         {
@@ -60,7 +64,7 @@ namespace Nexus
             Weight = 1;
             M = Kit.Spawn(Kit.Has(Body) ? Body : Spare, transform);
             Plates.Hang(M);
-            rig = Rig.On(M);
+            rig = Rig.On(M, Gaits.Get(Way).Vary(++born));
             rig.Event += OnAnim;
             rig.Play("guard", 0);
             Weak(rig.HeadBone, .17f, Vector3.up*.09f);
@@ -509,14 +513,18 @@ namespace Nexus
             if ((Cam.Position-transform.position).sqrMagnitude > 14400) return;
             if (downT > 0 && (grounded || downT < 1)) downT -= dt;
             Mark_();
-            Vector3 l = transform.InverseTransformDirection(Kit.Flat(V));
+            // The shown body turns with the speed its weight allows, the thinking one may be faster.
+            shown = Mathf.Abs(Mathf.DeltaAngle(shown, yaw)) < .01f ? yaw : Rig.Turn(shown, yaw, ref shownV, rig.Gait, dt, 1.2f);
+            M.transform.localRotation = Quaternion.Euler(0, Mathf.DeltaAngle(yaw, shown), 0);
+            Vector3 l = M.transform.InverseTransformDirection(Kit.Flat(V));
             float speed = l.magnitude;
             bool act = !seized && downT <= 0 && Mood != GuardMood.Surrender && lifted <= 0 && !(Airborne && stun > 0);
             Base(l, speed, act);
             bool up = act && Mood == GuardMood.Fight && stun <= 0;
-            rig.Hold(up && aiming ? AimClip : up && speed > .5f ? "ready" : null, 1, .12f);
+            bool walks = act && speed > .35f;
+            rig.Hold(up && aiming ? AimClip : up && speed > .5f ? "ready" : walks && armed && Mood == GuardMood.Patrol && speed < 2.2f ? "patrol" : null, 1, .15f);
             Vector3 to = To;
-            rig.Aim = new Vector2(Mathf.DeltaAngle(yaw+turn, Mathf.Atan2(to.x, to.z)*Mathf.Rad2Deg), Mathf.Atan2(to.y, Kit.Flat(to).magnitude)*Mathf.Rad2Deg);
+            rig.Aim = new Vector2(Mathf.DeltaAngle(shown, Mathf.Atan2(to.x, to.z)*Mathf.Rad2Deg), Mathf.Atan2(to.y, Kit.Flat(to).magnitude)*Mathf.Rad2Deg);
             rig.AimWeight = Kit.Damp(rig.AimWeight, up && aiming ? 1 : 0, 10, dt);
             rig.LeftHand = support;
             rig.LeftHandWeight = Kit.Damp(rig.LeftHandWeight, support && up && armed && !rig.Acting ? 1 : 0, 10, dt);
@@ -534,27 +542,15 @@ namespace Nexus
         protected virtual void Carry(float dt) { }
         /// <summary>Direction the weapon points in while aiming.</summary>
         protected virtual Vector3 AimAt => aim != null ? aim.Center-gun.transform.position : transform.forward;
-        float turn;
+        float shown, shownV;
         void Base(Vector3 l, float speed, bool act)
         {
-            float want = 0;
             if (seized) rig.Play("taken", .08f);
             else if (Mood == GuardMood.Surrender) rig.Play("surrender", .3f);
             else if (lifted > 0 || Airborne && stun > 0) rig.Play("lifted", .15f);
             else if (downT > 0) rig.Play(downT < AnimBank.Get("getup").Length ? "getup" : "knockdown", .1f);
-            else if (speed > .35f)
-            {
-                // Legs turn towards the direction of travel, the upper body keeps aiming.
-                float a = Mathf.Atan2(l.x, l.z)*Mathf.Rad2Deg;
-                bool back = Mathf.Abs(a) > 110;
-                want = Mathf.Clamp(back ? Mathf.DeltaAngle(180, a) : a, -65, 65);
-                if (Mood == GuardMood.Patrol && speed < 2) rig.Play("patrol", .25f);
-                else if (low && speed < 3) rig.Play("crouch_walk", .2f);
-                else rig.Move(speed, back);
-            }
+            else if (speed > .35f) rig.Go(l, aiming, low && speed < 3);
             else if (act) rig.Play(Stance() ?? (Mood == GuardMood.Suspicious || Mood == GuardMood.Search ? "wary" : "guard"), .22f);
-            turn = Kit.Damp(turn, want, 9, Time.deltaTime);
-            M.transform.localRotation = Quaternion.Euler(0, turn, 0);
         }
         /// <summary>A light above the head grows with suspicion.</summary>
         void Mark_()

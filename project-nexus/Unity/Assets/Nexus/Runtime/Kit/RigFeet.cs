@@ -45,6 +45,8 @@ namespace Nexus
         float planted;
         bool onFeet, placed;
         Vector3 rootWas, plan, moved, accel, planWas;
+        /// <summary>Climb of the way: metres up per metre ahead.</summary>
+        float grade;
         float yawWas, spin, drop, step, stepV;
 
         /// <summary>How much work a figure is worth: 2 nearby or the hero (looks at the ground under every step), 1 middle (feet are held, one look per step), 0 far (clips only).</summary>
@@ -123,7 +125,9 @@ namespace Nexus
                 }
             foreach (var l in legs) if (placed && l.on && l.down) { l.at = l.on.TransformPoint(l.onAt); l.onYaw = l.on.eulerAngles.y; }
             step += -d.y;
-            d.y = 0;
+            Vector3 level = new Vector3(d.x, 0, d.z);
+            grade = Kit.Damp(grade, plan.sqrMagnitude > .3f ? Mathf.Clamp(d.y/dt/Mathf.Max(1, plan.magnitude), -.7f, .7f) : 0, 5, dt);
+            d = level;
             spin = Kit.Damp(spin, turn/dt, 20, dt);
             moved = Kit.Damp(moved, d/dt, 30, dt);
             // Steps follow the wanted speed, unless a wall keeps the body from going there.
@@ -273,14 +277,25 @@ namespace Nexus
         /// <summary>The clips of a family already carry its width. This is the family's own factor, so that a personal variation counts on top.</summary>
         float Family => Gaits.Get(Gait.Id).Width;
 
+        /// <summary>Share of the heel lift that the toes take back: all of it when the foot leaves and when it arrives, none in between.</summary>
+        static float Toes(float k) => Mathf.Clamp01(Mathf.Max(1-k*4, k*4-3));
+        /// <summary>Height a swinging foot needs so that the tip of the toes does not touch the ground.</summary>
+        float Clear(Leg l)
+        {
+            float a = Mathf.Max(0, -l.pitch)*(1-Toes(l.k))*Mathf.Deg2Rad;
+            return (.066f*Mathf.Sin(a)-l.ballUp*(1-Mathf.Cos(a))+.018f*Mathf.Clamp01(Mathf.Min(l.k, 1-l.k)*7))*scale;
+        }
+
         /// <summary>Place of a swinging foot between the footprints.</summary>
         void Fly(Leg l, float up)
         {
             float k = l.k, s = k*k*(3-2*k);
+            up = Mathf.Max(up, Clear(l));
             Vector3 p = Vector3.Lerp(l.from, l.land, s);
             float rise = l.land.y-l.from.y;
-            // Upstairs the foot first goes up and then forward, downstairs the other way round.
-            p.y = Mathf.Lerp(l.from.y, l.land.y, rise > 0 ? 1-(1-k)*(1-k)*(1-k) : k*k*k)+up+Mathf.Abs(rise)*.35f*4*k*(1-k);
+            // Along a slope the foot follows the ground. Upstairs it is a little ahead in height, downstairs a little behind, so it clears the edges.
+            float h = Mathf.Clamp01(rise > 0 ? k*1.22f : (k-.18f)*1.22f);
+            p.y = Mathf.Lerp(l.from.y, l.land.y, h*h*(3-2*h))+up+Mathf.Min(.07f*scale, Mathf.Abs(rise)*.3f)*4*k*(1-k);
             l.at = p;
             l.yaw = Mathf.LerpAngle(l.yawFrom, l.yawLand, s);
             l.normal = Vector3.Slerp(l.normalFrom, target, s);
@@ -419,7 +434,7 @@ namespace Nexus
             c.rotation = l.turn;
             if (l.toe < 0) return;
             // While the heel is up, the toes stay flat on the ground.
-            float bend = l.pitch < 0 ? -l.pitch*(l.down ? 1 : Mathf.Clamp01(1-l.k*4)) : 0;
+            float bend = l.pitch < 0 ? -l.pitch*(l.down ? 1 : Toes(l.k)) : 0;
             T[l.toe].localRotation = Quaternion.Slerp(T[l.toe].localRotation, Quaternion.Euler(-bend, 0, 0), w);
         }
         Vector3 Knee(Leg l, Quaternion level, float w)

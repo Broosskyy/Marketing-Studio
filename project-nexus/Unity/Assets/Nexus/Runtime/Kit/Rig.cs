@@ -146,11 +146,12 @@ namespace Nexus
         /// <summary>Base clip of the whole body. A family with its own version of the clip shows that one.</summary>
         public void Play(string name, float blend = .18f, float at = 0)
         {
-            if (cur == name && !moving) return;
+            if (cur == name && !moving && other == null) return;
             var c = Bank.Get(name, Gait.Set);
             if (c == null) return;
             cur = name;
             clip = c;
+            other = null;
             time = at;
             moving = false;
             Soften(blend);
