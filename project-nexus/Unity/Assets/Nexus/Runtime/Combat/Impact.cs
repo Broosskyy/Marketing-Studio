@@ -22,6 +22,8 @@ namespace Nexus
         public static float Held { get; private set; }
         /// <summary>Number of blows per class since the start, for the tests.</summary>
         public static readonly int[] Count = new int[11];
+        /// <summary>Told about every blow against the hero: attack or null, how it ended, what it took.</summary>
+        public static event System.Action<AttackDef, Blow, float> Suffered;
         /// <summary>Look of the bullets in use, set by the shot right before it lands.</summary>
         public static int Skin;
 
@@ -30,7 +32,7 @@ namespace Nexus
         static float ready;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { Last = 0; On = null; Held = 0; System.Array.Clear(Count, 0, Count.Length); Skin = 0; frame = -1; ready = 0; }
+        static void Reset() { Suffered = null; Last = 0; On = null; Held = 0; System.Array.Clear(Count, 0, Count.Length); Skin = 0; frame = -1; ready = 0; }
 
         /// <summary>Was the newest blow graded in this frame?</summary>
         public static bool Fresh => frame == Time.frameCount;
@@ -63,6 +65,21 @@ namespace Nexus
             Sound(p, on.Surface, h.Kind, via, blow, d);
             if (h.FromHero) Feel(p, via, blow, d);
             return blow;
+        }
+        /// <summary>Things that break: the feel of the blow without a number, because nobody fights a crate.</summary>
+        public static void Prop(ITarget on, in Hit h)
+        {
+            if (!h.FromHero || h.Damage >= 9000) return;
+            var via = Via(h);
+            var blow = via == Source.Gun ? Blow.Light : h.Heavy || h.Damage > 60 ? Blow.Heavy : Blow.Medium;
+            Feel(h.Point == default ? on.Center : h.Point, via, blow, Impacts.Of(blow));
+        }
+        /// <summary>A vehicle of the player is hit: metal and sparks, without number or hit marker.</summary>
+        public static void Dent(ITarget on, in Hit h)
+        {
+            Vector3 p = h.Point == default ? on.Center : h.Point;
+            Sfx.Play("impact_armour", p, .7f, h.Damage > 20 ? .85f : 1.05f, 7, .05f);
+            Fx.Clank(p, h.Normal == default ? -h.Dir : h.Normal, h.Dir, h.Damage > 20 ? 1.4f : .9f);
         }
         /// <summary>For bodies whose health lives on a server: the picture, sound and feel without a pause.</summary>
         public static void Net(Vector3 p, Vector3 dir, Blow blow, int surface, bool mine)
@@ -141,6 +158,7 @@ namespace Nexus
         /// </summary>
         public static void Suffer(Hero h, in Hit hit, Blow blow, float shield, float health)
         {
+            Suffered?.Invoke(hit.Attack, blow, shield+health);
             var d = Impacts.Of(blow);
             Last = blow;
             On = h;
@@ -152,7 +170,7 @@ namespace Nexus
                     p = c+front*.85f+Vector3.up*.15f;
                     Sfx.Play("parry", c);
                     Fx.Parry(p, front);
-                    Game.HitStop(d.Stop);
+                    if (!NetPlay.Active) Game.HitStop(d.Stop);
                     Cam.Punch(-d.Punch);
                     Controls.Rumble(d.Low, d.High, d.Buzz);
                     return;
@@ -180,6 +198,22 @@ namespace Nexus
                 Sfx.Play(h.Armored ? "hurt_suit" : "hurt_body", c, Mathf.Lerp(.5f, 1, health/35), 1, 5, .08f);
                 Fx.Emit(h.Armored ? Puff.Spark : Puff.Dust, p, back, .5f, h.Armored ? 8 : 3, h.Armored ? 6 : 1.6f, h.Armored ? .045f : .25f, .4f, h.Armored ? Fx.Coral : new Color(.8f, .6f, .5f, .5f));
             }
+        }
+        /// <summary>The hero goes down: a dull end without an explosion. Light and colour leave, they do not burst.</summary>
+        public static void Down(Hero h)
+        {
+            Sfx.Play("downed", h.Center, 1, 1, 9);
+            Fx.Emit(Puff.Dust, h.transform.position, Vector3.up, .9f, 9, 2.2f, .5f, .9f, new Color(.8f, .75f, .67f, .5f), .5f);
+            if (h.Armored) Fx.Emit(Puff.Spark, h.Center, Vector3.up, .9f, 10, 3, .04f, .7f, Fx.Teal, .3f);
+            Controls.Rumble(.8f, .2f, .35f);
+        }
+        /// <summary>Back on the feet: light gathers from outside to the body, the opposite of every hit.</summary>
+        public static void Back(Hero h)
+        {
+            Sfx.Play("revive", h.Center, .9f, 1, 9);
+            Fx.Shell(h.Center, 3, .5f, .6f, Fx.Teal, Fx.Amber);
+            Fx.Ring(h.transform.position+Vector3.up*.1f, Vector3.up, 2.6f, .4f, .6f, Fx.White, Fx.Teal, .08f);
+            Fx.Accent(Family.Heal, h.Center, Vector3.up, Vector3.up, .8f);
         }
     }
 }

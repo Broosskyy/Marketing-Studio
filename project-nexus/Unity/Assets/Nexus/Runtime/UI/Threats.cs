@@ -78,7 +78,7 @@ namespace Nexus
             bool on = h && !h.Dead && Cam.View && !Cam.Directing;
             if (on)
                 foreach (var s in Telegraph.Live)
-                    if (s.By && s.By.Alive && !Cam.OnScreen(s.From, out _) && (s.From-h.Center).sqrMagnitude < 4900) list.Add(s);
+                    if (s.By && !Cam.OnScreen(s.From, out _) && (s.From-h.Center).sqrMagnitude < 4900) list.Add(s);
             if (list.Count > 1) list.Sort(Urgent);
             for (int i = 0; i < Most; i++)
             {

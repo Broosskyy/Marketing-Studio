@@ -284,10 +284,7 @@ namespace Nexus
         void Contact(Vector3 c, bool last, float dmg)
         {
             if (move == Move.Launch) Launches++;
-            Sfx.Play(move == Move.Kick ? "hit_metal" : "blade_hit", c, .9f);
-            Game.HitStop(move == Move.Counter ? .12f : last ? .09f : .045f);
-            Cam.Quake(c, last ? .4f : .2f, 14);
-            Controls.Rumble(last ? .7f : .4f, .6f, .1f);
+            Sfx.Play(move == Move.Kick ? "hit_metal" : "blade_hit", c, .7f);      // pause, camera and vibration follow from the blow itself, see Impact.Land
             if (Game.Profile.Has("lifeline")) hero.Heal(6*near.Count);
             if (def.Id == "twinfangs" && last) hero.Powers.Chain(near[0], dmg*.6f, 3);
         }

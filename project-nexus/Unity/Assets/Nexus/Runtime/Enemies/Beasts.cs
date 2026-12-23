@@ -10,7 +10,7 @@ namespace Nexus
     {
         enum Act { Circle, Crouch, Leap, Skid, Inhale, Breath, Vent }
         Act act;
-        float t, side = 1, heat, breath;
+        float t, side = 1, heat, breath, warn;
         bool bit;
         Vector3 line, home;
         Transform body, neck, head, jaw, core;
@@ -85,22 +85,30 @@ namespace Nexus
             if (!Sees)
             {
                 // Something in the way: go round it for a while, then over it.
-                if (t > 3 && far < 16 && Token(2.2f)) Enter(Act.Crouch);
+                if (t > 3 && far < 16 && Token(2.6f)) Wind();
                 return;
             }
-            if (far < 7 && heat > .25f && Token(3)) Enter(Act.Inhale);
-            else if (far < 13 && far > 2.5f && Token(2.2f))
+            if (far < 7 && heat > .25f && Token(3.4f))
             {
-                Enter(Act.Crouch);
-                Sfx.Play("bot_alert", Center, .6f, .7f);
-                Fx.Flare(head.position, .8f, .35f, Fx.Coral, Fx.Amber, head);
+                Enter(Act.Inhale);
+                warn = Telegraph.Begin(this, "hound.breath", M.Node("mouth") ?? head);
+                Telegraph.Lane(this, "hound.breath", transform.forward, 7.5f, 4.4f, warn);
+                Sfx.Play("hound_growl", Center, .5f, .8f);
             }
+            else if (far < 13 && far > 2.5f && Token(2.6f)) Wind();
+        }
+        void Wind()
+        {
+            Enter(Act.Crouch);
+            warn = Telegraph.Begin(this, "hound.pounce", head);
+            Sfx.Play("hound_growl", Center, .7f);
         }
         void Crouch(float dt)
         {
             Brake(dt);
             Face(To, 9, dt);
-            if (t < .5f) return;
+            if (t < warn) return;
+            Telegraph.Strike(this, "hound.pounce");
             Vector3 d = To;
             float time = Mathf.Clamp(d.magnitude/19, .3f, .65f)*(Sees ? 1 : 1.4f);
             V = Kit.Flat(d)/time+Vector3.up*(13*time+Mathf.Max(0, d.y)/time*.7f);
@@ -114,7 +122,7 @@ namespace Nexus
             if (!bit && Far < 1.7f)
             {
                 bit = true;
-                Strike(Center, 1.6f, 17, 9);
+                Strike(Center, "hound.pounce");
                 Sfx.Play("boss_bite", Center, .6f, 1.3f);
                 V = new Vector3(V.x*.3f, V.y, V.z*.3f);
             }
@@ -132,8 +140,10 @@ namespace Nexus
         {
             Brake(dt);
             Face(To, 5, dt);
+            Telegraph.Aim(this, transform.forward);
             if (Kit.Chance(dt*30)) Fx.Emit(Puff.Glow, M.At("mouth")+Random.insideUnitSphere*.8f, transform.position-M.At("mouth"), .3f, 1, 2, .2f, .3f, Fx.Coral);
-            if (t < .75f) return;
+            if (t < warn) return;
+            Telegraph.Strike(this, "hound.breath");
             Enter(Act.Breath);
             breath = 0;
             Sfx.Play("beam_start", Center, .8f, .7f);
@@ -149,7 +159,7 @@ namespace Nexus
             {
                 breath = .16f;
                 Vector3 d = aim.Center-m;
-                if (d.magnitude < 7.5f && Vector3.Angle(f, d) < 26 && Sees) Game.Hero.Take(new Hit { Damage = 6*Settings.EnemyDamage, Dir = f, Point = aim.Center, Kind = Element.Energy, From = this });
+                if (d.magnitude < 7.5f && Vector3.Angle(f, d) < 26 && Sees) Game.Hero.Take(new Hit { Damage = Attacks.Get("hound.breath").Damage*Settings.EnemyDamage, Dir = f, Point = aim.Center, Kind = Element.Energy, From = this, Attack = Attacks.Get("hound.breath") });
             }
             if (t < 1.5f) return;
             Hot(.6f);
@@ -175,9 +185,7 @@ namespace Nexus
         void Quench()
         {
             heat = 0;
-            stun = Mathf.Max(stun, 2.2f);
-            Release();
-            Enter(Act.Skid);
+            Halt(2.2f);
             Fx.Emit(Puff.Smoke, Center, Vector3.up, .8f, 16, 4, .9f, 1.4f, new Color(.95f, .97f, 1, .7f));
             Sfx.Play("glass_break", Center, .7f, .6f);
             Hud.Note(Loc.T("Furnace quenched"));
@@ -212,7 +220,7 @@ namespace Nexus
             float pitch = aim != null && Awake ? Mathf.Clamp(-Mathf.Atan2(To.y, Kit.Flat(To).magnitude)*Mathf.Rad2Deg*.5f, -30, 25) : 6;
             Turn(neck, (low ? 22 : limp ? 34 : air ? -8 : Mathf.Sin(ph)*4*k)+pitch*.5f, limp ? 0 : Mathf.Sin(age*.9f)*7*(1-k), 0, dt);
             Turn(head, (limp ? 14 : low ? -16 : 0)+pitch*.5f, Mathf.Sin(age*1.3f+1)*6*(1-k), stun > 0 ? Mathf.Sin(age*30)*6 : 0, dt);
-            Turn(jaw, act == Act.Breath ? 34 : air ? 30 : act == Act.Inhale ? 24*t : low ? 12 : 3+Mathf.Sin(age*7)*3, 0, 0, dt);
+            Turn(jaw, act == Act.Breath ? 34 : air ? 30 : act == Act.Inhale ? 24*Mathf.Min(1, t/Mathf.Max(.1f, warn)) : low ? 12 : 3+Mathf.Sin(age*7)*3, 0, 0, dt);
             for (int i = 0; i < 3; i++) Turn(tail[i], (limp ? -16 : air ? 10 : 4)+Mathf.Sin(age*3-i*.7f)*5, Mathf.Sin(age*(2+speed*.5f)-i*.8f)*(9+5*k), 0, dt);
             core.localScale = Vector3.one*(1+(act == Act.Vent ? .16f+.06f*Mathf.Sin(age*20) : 0));
         }
@@ -242,7 +250,7 @@ namespace Nexus
     {
         enum Act { Drift, Vanish, Cut, Judge, Rest }
         Act act;
-        float t, anchor, grip, side = 1, whole = 1, noteT;
+        float t, anchor, grip, side = 1, whole = 1, noteT, warn = .55f;
         bool cut;
         int marks;
         Vector3 home, to;
@@ -323,7 +331,7 @@ namespace Nexus
             {
                 Enter(Act.Judge);
                 marks = 0;
-                Sfx.Play("px_chirp", Center, .8f, .5f);
+                Sfx.Play("wraith_breath", Center, .8f);
             }
         }
         /// <summary>Gone for a moment. A light shows where it will come out.</summary>
@@ -350,21 +358,23 @@ namespace Nexus
             Face(To, 99, 1);
             Enter(Act.Cut);
             Fx.Explode(Center, 1.4f, Boom.Pixel, false);
-            Sfx.Play("px_spawn", Center, .8f);
+            Sfx.Play("px_spawn", Center, .5f);
+            warn = Telegraph.Begin(this, "wraith.cut");
         }
         void Cut(float dt)
         {
             Brake(dt);
-            if (t < .42f) Face(To, 6, dt);
-            if (t > .55f && !cut)
+            if (t < warn-.13f) Face(To, 6, dt);
+            if (t > warn && !cut)
             {
                 cut = true;
+                Telegraph.Strike(this, "wraith.cut");
                 Vector3 p = Center+transform.forward*1.4f, r = transform.right;
                 Fx.Beam(p-r*1.8f+Vector3.up*.6f, p+r*1.8f-Vector3.up*.5f, .4f, .18f, Fx.White, Fx.Cyan);
                 Sfx.Play("swing_heavy", Center, .8f, 1.2f);
-                Strike(p, 1.9f, 26, 12);
+                Strike(p, "wraith.cut");
             }
-            if (t < .95f) return;
+            if (t < warn+.4f) return;
             cut = false;
             Enter(Act.Rest);
         }
@@ -389,13 +399,16 @@ namespace Nexus
 
         public override bool Take(Hit h)
         {
+            if (dead) return false;
             bool pins = h.Heavy || h.Kind != Element.Kinetic && h.Kind != Element.Blade && h.Kind != Element.Impact && h.Kind != Element.Blast;
             if (act == Act.Vanish && !pins) return false;
             if (pins) grip += h.Heavy ? 30 : h.Damage;
             if (grip >= 20 && !Anchored) Pin();
             else if (!Anchored)
             {
-                h.Damage *= .15f;
+                // Shown as "no effect": the little that gets through should not teach that bullets work here.
+                h.Guard(.15f);
+                h.Kept = .01f;
                 h.Stagger = h.Push = 0;
                 Fx.Emit(Puff.Pixel, h.Point == default ? Center : h.Point, h.Dir, .4f, 3, 5, .08f, .4f, Fx.Cyan);
                 if (noteT <= 0)
@@ -424,9 +437,9 @@ namespace Nexus
             body.localScale = new Vector3(whole*(1+.10f*drift*Mathf.Sin(step*31)), Mathf.Lerp(2.2f, 1, whole), whole);
             Turn(body, limp ? 22 : Mathf.Clamp(Vector3.Dot(V, transform.forward)*3, -14, 16), 0, limp ? Mathf.Sin(age*26)*5 : 0, dt);
             Turn(head, limp ? 26 : 0, Mathf.Sin(age*.7f)*12, act == Act.Judge ? 14 : 0, dt);
-            float raise = act == Act.Cut ? t < .5f ? -150 : 30 : act == Act.Judge ? -118 : limp ? 14 : -12+Mathf.Sin(age*1.4f)*7;
-            Turn(armR, raise, act == Act.Cut && t > .5f ? -40 : 0, limp ? 4 : 10, dt);
-            Turn(armL, act == Act.Cut ? raise*.8f : raise, act == Act.Cut && t > .5f ? 40 : 0, limp ? -4 : -10, dt);
+            float raise = act == Act.Cut ? t < warn-.05f ? -150 : 30 : act == Act.Judge ? -118 : limp ? 14 : -12+Mathf.Sin(age*1.4f)*7;
+            Turn(armR, raise, act == Act.Cut && t > warn-.05f ? -40 : 0, limp ? 4 : 10, dt);
+            Turn(armL, act == Act.Cut ? raise*.8f : raise, act == Act.Cut && t > warn-.05f ? 40 : 0, limp ? -4 : -10, dt);
             Turn(bladeR, act == Act.Cut ? -30 : act == Act.Judge ? -40 : -12, 0, 0, dt);
             Turn(bladeL, act == Act.Cut ? -30 : act == Act.Judge ? -40 : -12, 0, 0, dt);
             for (int i = 0; i < 4; i++) Turn(rag[i], 10+Mathf.Sin(age*2.2f+i*1.7f)*12+Kit.Flat(V).magnitude*4, 0, Mathf.Sin(age*1.6f+i)*12, dt);
@@ -442,9 +455,9 @@ namespace Nexus
     /// <summary>A square of ground that folds open after a warning.</summary>
     public sealed class FoldMark : MonoBehaviour
     {
-        const float Wait = .85f, Half = 2.3f;
+        const float Half = 2.3f;
         Foe owner;
-        float t;
+        float t, wait;
         Transform plate;
 
         public static void Open(Vector3 p, Foe owner)
@@ -455,13 +468,14 @@ namespace Nexus
             var r = Fx.Surface(m.transform, Fx.Quad, 7, Fx.Magenta, Fx.Violet, new Vector4(.4f, 0, 0, 0), .1f);
             r.transform.localRotation = Quaternion.Euler(90, 45, 0);
             m.plate = r.transform;
-            Sfx.Play("px_chirp", p, .5f, .7f);
+            m.wait = Telegraph.Mark(owner, "wraith.marks", p);
         }
         void Update()
         {
             t += Time.deltaTime*TimeField.Rate(transform.position);
             plate.localScale = Vector3.one*Half*2*Mathf.Min(1, t*5)*(1-.08f*Mathf.Sin(t*40));
-            if (t < Wait) return;
+            if (t < wait) return;
+            Telegraph.Strike(owner, "wraith.marks");
             Vector3 p = transform.position;
             Fx.Explode(p+Vector3.up, 2, Boom.Pixel, false);
             Fx.Beam(p, p+Vector3.up*6, 2.4f, .28f, Fx.White, Fx.Magenta);
@@ -470,7 +484,7 @@ namespace Nexus
             var h = Game.Hero;
             Vector3 d = h.Center-p;
             if (h.Alive && Kit.Flat(d).magnitude < Half && d.y < 5)
-                h.Take(new Hit { Damage = 20*Settings.EnemyDamage, Dir = Vector3.up, Point = h.Center, Kind = Element.Gravity, Push = 9, From = owner });
+                h.Take(new Hit { Damage = Attacks.Get("wraith.marks").Damage*Settings.EnemyDamage, Dir = Vector3.up, Point = h.Center, Kind = Element.Gravity, Push = 9, Attack = Attacks.Get("wraith.marks") });
             Destroy(gameObject);
         }
     }

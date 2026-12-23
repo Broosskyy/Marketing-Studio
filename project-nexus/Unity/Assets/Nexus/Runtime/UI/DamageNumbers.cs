@@ -12,6 +12,7 @@ namespace Nexus
     {
         sealed class Figure { public Text T; public ITarget On; public Vector3 At, Off; public float Age, Since, Sum, Side; public Blow Blow; public int Hits; public bool Loose; }
         static DamageNumbers me;
+        static readonly List<DamageNumbers> roots = new List<DamageNumbers>();
         const int Most = 14;
         readonly List<Figure> live = new List<Figure>();
         readonly Stack<Figure> free = new Stack<Figure>();
@@ -22,8 +23,15 @@ namespace Nexus
         public static float Largest { get { float m = 0; if (me) foreach (var f in me.live) m = Mathf.Max(m, f.Sum); return m; } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { me = null; Joined = 0; }
-        public static void Make(RectTransform root) => me = root.gameObject.AddComponent<DamageNumbers>();
+        static void Reset() { me = null; roots.Clear(); Joined = 0; }
+        /// <summary>The newest picture gets the figures: the online match draws over the normal one and gives them back when it ends.</summary>
+        public static void Make(RectTransform root) => root.gameObject.AddComponent<DamageNumbers>();
+        void Awake() { roots.Add(this); me = this; }
+        void OnDestroy()
+        {
+            roots.Remove(this);
+            if (me == this) me = roots.Count > 0 ? roots[roots.Count-1] : null;
+        }
 
         public static void Add(ITarget on, Vector3 at, float v, Blow blow)
         {

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Nexus
 {
     /// <summary>Classes of sound. Each has its place in the mix, its own number of voices and its own rank when voices run short.</summary>
-    public enum Bus { Ui, Speech, Warn, Hero, Weapon, Impact, Boom, Creature, Step, Body, World }
+    public enum Bus { Ui, Speech, Warn, Hero, Weapon, Impact, Boom, Creature, Step, Body, World, Handling }
 
     public sealed class BusDef
     {
@@ -28,7 +28,7 @@ namespace Nexus
     {
         static readonly BusDef[] all =
         {
-            new BusDef { Bus = Bus.Ui, Rank = 70, Voices = 8, Same = 3, Level = -23, Spread = 9, Walls = false, Gap = .02f },
+            new BusDef { Bus = Bus.Ui, Rank = 70, Voices = 8, Same = 3, Level = -27, Spread = 12, Walls = false, Gap = .02f },
             new BusDef { Bus = Bus.Speech, Rank = 90, Voices = 3, Same = 1, Level = -18, Spread = 7, Walls = false },
             new BusDef { Bus = Bus.Warn, Rank = 95, Voices = 6, Same = 3, Level = -17, Spread = 6, Walls = false, Gap = .06f },
             new BusDef { Bus = Bus.Hero, Rank = 80, Voices = 8, Same = 2, Level = -17, Spread = 9, Walls = false },
@@ -36,20 +36,23 @@ namespace Nexus
             new BusDef { Bus = Bus.Impact, Rank = 50, Voices = 14, Same = 5, Level = -17, Spread = 9 },
             new BusDef { Bus = Bus.Boom, Rank = 65, Voices = 8, Same = 4, Level = -12, Spread = 7 },
             new BusDef { Bus = Bus.Creature, Rank = 55, Voices = 10, Same = 4, Level = -17, Spread = 9 },
-            new BusDef { Bus = Bus.Step, Rank = 25, Voices = 10, Same = 5, Level = -23, Spread = 9 },
-            new BusDef { Bus = Bus.Body, Rank = 20, Voices = 6, Same = 3, Level = -26, Spread = 9 },
+            new BusDef { Bus = Bus.Step, Rank = 25, Voices = 10, Same = 5, Level = -30, Spread = 5 },
+            new BusDef { Bus = Bus.Body, Rank = 20, Voices = 6, Same = 3, Level = -28, Spread = 8 },
             new BusDef { Bus = Bus.World, Rank = 35, Voices = 10, Same = 4, Level = -20, Spread = 11 },
+            // Magazines, bolts and holsters: meant for the hero alone, far below the shot.
+            new BusDef { Bus = Bus.Handling, Rank = 45, Voices = 6, Same = 2, Level = -24, Spread = 5, Walls = false },
         };
         public static BusDef Of(Bus b) => all[(int)b];
+        public static int Classes => all.Length;
 
         static readonly (string start, Bus bus)[] words =
         {
             ("ui_", Bus.Ui), ("arc_", Bus.Ui), ("hit_confirm", Bus.Ui), ("hit_crit", Bus.Ui), ("kill_confirm", Bus.Ui), ("buy", Bus.Ui), ("sell", Bus.Ui), ("equip", Bus.Ui), ("craft", Bus.Ui), ("checkpoint", Bus.Ui), ("race_", Bus.Ui),
             ("warn_", Bus.Warn), ("bot_alert", Bus.Warn), ("voice_", Bus.Speech),
-            ("step_", Bus.Step), ("body_", Bus.Body), ("cloth", Bus.Body), ("servo", Bus.Body), ("rustle", Bus.Body), ("draw_", Bus.Body), ("stow_", Bus.Body),
-            ("parry", Bus.Hero), ("block_", Bus.World), ("block", Bus.Hero), ("guard_", Bus.Hero), ("shield_", Bus.Hero), ("suit_", Bus.Hero), ("form_", Bus.Hero), ("helmet", Bus.Hero), ("overdrive", Bus.Hero), ("ascend", Bus.Hero), ("heal", Bus.Hero), ("revive", Bus.Hero), ("downed", Bus.Hero), ("low_health", Bus.Hero),
+            ("step_", Bus.Step), ("body_", Bus.Body), ("cloth", Bus.Body), ("servo", Bus.Body), ("rustle", Bus.Body), ("draw_", Bus.Handling), ("stow_", Bus.Handling),
+            ("parry", Bus.Hero), ("hurt_", Bus.Hero), ("block_", Bus.World), ("block", Bus.Hero), ("guard_", Bus.Hero), ("shield_", Bus.Hero), ("suit_", Bus.Hero), ("form_", Bus.Hero), ("helmet", Bus.Hero), ("overdrive", Bus.Hero), ("ascend", Bus.Hero), ("heal", Bus.Hero), ("revive", Bus.Hero), ("downed", Bus.Hero), ("low_health", Bus.Hero),
             ("dash", Bus.Hero), ("land_", Bus.Hero), ("slide_", Bus.Hero), ("climb_", Bus.Hero), ("wall_", Bus.Hero), ("grapple_", Bus.Hero), ("thruster", Bus.Hero), ("flight_", Bus.Hero), ("sonic", Bus.Boom), ("effort_", Bus.Hero), ("teleport", Bus.Hero), ("time_slow", Bus.Hero),
-            ("shot_", Bus.Weapon), ("reload_", Bus.Weapon), ("weapon_", Bus.Weapon), ("dry", Bus.Weapon), ("swing", Bus.Weapon), ("blade_", Bus.Weapon), ("charge_", Bus.Weapon), ("missiles", Bus.Weapon), ("enemy_shot", Bus.Weapon), ("casing", Bus.Body), ("beam_", Bus.Weapon), ("chain", Bus.Weapon), ("fam_", Bus.Weapon), ("bolt_", Bus.Weapon), ("pump", Bus.Weapon),
+            ("shot_", Bus.Weapon), ("reload_", Bus.Handling), ("weapon_", Bus.Handling), ("dry", Bus.Handling), ("swing", Bus.Hero), ("blade_", Bus.Weapon), ("charge_", Bus.Weapon), ("missiles", Bus.Weapon), ("enemy_shot", Bus.Weapon), ("casing", Bus.Body), ("beam_", Bus.Weapon), ("chain", Bus.Weapon), ("fam_", Bus.Weapon), ("bolt_", Bus.Weapon), ("pump", Bus.Handling),
             ("hit_", Bus.Impact), ("impact_", Bus.Impact), ("ricochet", Bus.Impact), ("glass_", Bus.Impact), ("crate_", Bus.Impact), ("hammer_", Bus.Impact), ("crash", Bus.Impact), ("bodyfall", Bus.Impact),
             ("boom_", Bus.Boom), ("shockwave", Bus.Boom), ("emp", Bus.Boom), ("ultimate", Bus.Boom), ("gravity_well", Bus.Boom), ("thunder", Bus.Boom),
             ("px_", Bus.Creature), ("boss_", Bus.Creature), ("bot_", Bus.Creature), ("motte_", Bus.Creature), ("foe_", Bus.Creature), ("hound_", Bus.Creature), ("wraith_", Bus.Creature), ("troop_", Bus.Creature), ("mech_", Bus.Creature),
@@ -110,6 +113,8 @@ namespace Nexus
             volume = walls <= 0 ? 1 : walls == 1 ? .62f : .4f;
             cutoff = walls <= 0 ? 22000 : walls == 1 ? 1900 : 900;
         }
+        /// <summary>Upper limit in Hz that air leaves over a distance. A fight two streets away rumbles instead of hissing.</summary>
+        public static float Air(float metres) => metres < 28 ? 22000 : Math.Max(1400, 22000*(float)Math.Pow(28/metres, 1.15));
     }
 
     /// <summary>

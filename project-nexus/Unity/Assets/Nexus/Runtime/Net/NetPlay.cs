@@ -246,14 +246,16 @@ namespace Nexus
                     if (e.Flag && Net.Room.Playing) Result = null;
                     break;
                 case Down.Hurt:
-                    Cam.Quake(Cam.Position, .12f, 5);
                     if (Own) Own.Hurt();
-                    Look.Hurt = Mathf.Min(1, Look.Hurt+.35f);
-                    Sfx.Ui("hit_shield", .5f);
+                    NetFeel.Hurt(Own, e.N, Net.Shield);
                     break;
                 case Down.Hit:
-                    if (e.A < Match.Max && Bodies[e.A]) Bodies[e.A].Hurt();
-                    Sfx.Ui(e.Flag2 ? "kill_confirm" : e.Flag ? "hit_crit" : "hit_confirm", .6f);
+                    if (e.A < Match.Max && Bodies[e.A])
+                    {
+                        Bodies[e.A].Hurt();
+                        NetFeel.Hit(Bodies[e.A], Own, e.N, e.Flag, e.Flag2);
+                    }
+                    Sfx.Ui(e.Flag2 ? "kill_confirm" : e.Flag ? "hit_crit" : "hit_confirm", .4f);
                     break;
                 case Down.Kill:
                     if (Net.Room != null && e.A == Net.Room.You) killer = e.B;

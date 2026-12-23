@@ -70,6 +70,7 @@ namespace Nexus
             Strip(wearer);
             wearer.Show(false);
             rig = Rig.On(wearer);
+            rig.Event += OnAnim;
             model = Kit.Spawn(path, transform, Looks.Suit(paint, 0));
             rig.Adopt(model);
             model.Own();
@@ -271,13 +272,20 @@ namespace Nexus
             Fx.Emit(Puff.Dust, s.Pos, Vector3.up, .8f, 5, 2, .5f, .7f, new Color(.8f, .75f, .67f, .4f), .3f);
         }
 
+        /// <summary>Feet of people: the clip says when, the floor and the armour say how.</summary>
+        void OnAnim(string e)
+        {
+            if (!e.StartsWith("step_") && !e.StartsWith("soft_") || !grounded || !alive || (Cam.Position-transform.position).sqrMagnitude > 900) return;
+            Vector3 foot = (e[5] == 'r' ? rig.FootR : rig.FootL).position;
+            Foley.Step(BodyPlans.Of(true, Mate.Armor).Voice, foot, Foley.Below(foot+Vector3.up*.2f), Kit.Flat(Now.Velocity).magnitude, Now.Has(Nexus.Net.Look.Sliding), .8f);
+        }
         void Steps(float speed, bool ground, float dt)
         {
-            if (!ground || speed < 1) return;
+            if (rig != null || !ground || speed < 1) return;
             stepNext -= dt*speed;
             if (stepNext > 0) return;
             stepNext = 2.6f;
-            Sfx.Play("step_suit", transform.position, .35f);
+            Sfx.Play("step_pixel", transform.position, .35f);
         }
 
         void Arms(in State s, float dt)

@@ -22,8 +22,6 @@ namespace Nexus
         public float Speed;
         /// <summary>How many hits belong to it, for bursts.</summary>
         public int Count = 1;
-        /// <summary>Longest wait for a free attack slot. 0 for attacks that never need one.</summary>
-        public float Hold = 1.6f;
         public Element Element = Element.Impact;
 
         public bool Parry => Kind == Threat.Melee || Kind == Threat.Ranged;
@@ -48,47 +46,47 @@ namespace Nexus
         {
             // pixel creatures
             A("skitter.leap", Threat.Melee, .5f, 13, 1.3f, 5);
-            A("lancer.charge", Threat.Melee, 1, 26, 1.9f, 14);
+            A("lancer.charge", Threat.Melee, 1, 26, 2, 14);
             A("kite.volley", Threat.Ranged, .45f, 8, speed: 30, count: 9, element: Element.Energy);
             A("kite.dive", Threat.Melee, .7f, 15, 2.2f, 8);
             A("brute.slam", Threat.Area, .95f, 32, 7, 16);
-            A("brute.throw", Threat.Area, .8f, 30, 4, 14, 26);
+            A("brute.throw", Threat.Area, .8f, 30, 4, 12, 26, element: Element.Blast);
             // cinder syndicate
             A("warden.burst", Threat.Ranged, .46f, 9, speed: 58, count: 7, element: Element.Kinetic);
             A("hornet.burst", Threat.Ranged, .45f, 6, speed: 52, count: 6, element: Element.Kinetic);
-            A("hornet.missile", Threat.Area, .7f, 22, 3, 14, 17, element: Element.Blast);
-            A("trooper.burst", Threat.Ranged, .45f, 8, speed: 60, count: 4, element: Element.Kinetic);
-            A("breacher.blast", Threat.Ranged, .65f, 7, speed: 46, count: 7, element: Element.Kinetic);
-            A("breacher.bash", Threat.Melee, .45f, 22, 2, 14);
-            A("marksman.shot", Threat.Ranged, 1.78f, 44, speed: 150, element: Element.Kinetic);
-            A("engineer.grenade", Threat.Area, .9f, 30, 4.2f, 14, 14, element: Element.Blast);
-            A("engineer.pistol", Threat.Ranged, .4f, 7, speed: 50, element: Element.Kinetic);
-            A("turret.burst", Threat.Ranged, .45f, 6, speed: 60, count: 5, element: Element.Kinetic);
-            A("hound.pounce", Threat.Melee, .5f, 24, 2, 12);
-            A("hound.breath", Threat.Area, .75f, 9, 6, 1, count: 8, element: Element.Energy);
-            A("wraith.cut", Threat.Melee, .55f, 22, 2.6f, 8, element: Element.Blade);
-            A("wraith.marks", Threat.Area, .85f, 24, 2, 10, element: Element.Energy);
+            A("hornet.missile", Threat.Area, .7f, 22, 3, 12, 17, element: Element.Blast);
+            A("trooper.burst", Threat.Ranged, .45f, 9, speed: 62, count: 6, element: Element.Kinetic);
+            A("breacher.blast", Threat.Ranged, .65f, 6, speed: 55, count: 6, element: Element.Kinetic);
+            A("breacher.bash", Threat.Melee, .5f, 18, 1.7f, 14);
+            A("marksman.shot", Threat.Ranged, 1.78f, 36, speed: 130, element: Element.Kinetic);
+            A("engineer.grenade", Threat.Area, .9f, 26, 4, 12, 15, element: Element.Blast);
+            A("engineer.pistol", Threat.Ranged, .42f, 7, speed: 52, count: 4, element: Element.Kinetic);
+            A("turret.burst", Threat.Ranged, .45f, 5, speed: 60, count: 12, element: Element.Kinetic);
+            A("hound.pounce", Threat.Melee, .5f, 17, 1.6f, 9);
+            A("hound.breath", Threat.Area, .9f, 6, 7.5f, 0, count: 9, element: Element.Energy);
+            A("wraith.cut", Threat.Melee, .55f, 26, 1.9f, 12, element: Element.Blade);
+            A("wraith.marks", Threat.Area, .85f, 20, 2.3f, 9, count: 3, element: Element.Gravity);
             // elites
             A("elite.nova", Threat.Area, .9f, 16, 5.2f, 4, element: Element.Shock);
-            A("elite.burst", Threat.Area, .8f, 34, 5, 14, element: Element.Blast);
+            A("elite.burst", Threat.Area, .8f, 24, 4.5f, 12, element: Element.Blast);
             // the Postmaster
-            A("postmaster.stamp", Threat.Area, .8f, 24, 4, 12);
-            A("postmaster.sweep", Threat.Melee, .5f, 18, 3.4f, 12);
-            A("postmaster.lunge", Threat.Melee, .55f, 22, 2.8f, 14);
-            A("postmaster.cards", Threat.Ranged, .5f, 9, speed: 34, count: 5, element: Element.Blade);
-            A("postmaster.beam", Threat.Heavy, .9f, 9, count: 12, element: Element.Energy);
-            A("postmaster.dive", Threat.Area, 1.2f, 30, 6, 16);
-            A("postmaster.post", Threat.Area, .95f, 26, 3, 12, element: Element.Blast);
-            A("postmaster.vent", Threat.Area, .55f, 6, 3.4f, 13, element: Element.Blast);
+            A("postmaster.stamp", Threat.Area, .78f, 46, 3.1f, 13);
+            A("postmaster.sweep", Threat.Melee, .45f, 38, 2.1f, 12);
+            A("postmaster.lunge", Threat.Melee, .72f, 42, 2.2f, 14);
+            A("postmaster.cards", Threat.Ranged, .42f, 11, speed: 24, count: 6, element: Element.Energy);
+            A("postmaster.beam", Threat.Ranged, .9f, 7, count: 16, element: Element.Shock);
+            A("postmaster.dive", Threat.Area, 1.2f, 48, 3.4f, 13);
+            A("postmaster.post", Threat.Area, .95f, 22, 1.9f, 7, element: Element.Blast);
+            A("postmaster.vent", Threat.Area, .7f, 6, 3.4f, 13, element: Element.Blast);
             // Mawgrid
-            A("mawgrid.charge", Threat.Heavy, 1.1f, 34, 5, 24);
-            A("mawgrid.bite", Threat.Grab, 1, 34, 5, 18);
-            A("mawgrid.stomp", Threat.Area, .9f, 30, 9, 16);
-            A("mawgrid.tail", Threat.Heavy, .95f, 28, 8, 20);
-            A("mawgrid.beam", Threat.Heavy, .9f, 14, count: 10, element: Element.Energy);
-            A("mawgrid.volley", Threat.Ranged, .5f, 10, speed: 34, count: 12, element: Element.Energy);
-            A("mawgrid.rain", Threat.Area, 1, 24, 4, 12, 30, element: Element.Blast);
-            A("mawgrid.dive", Threat.Heavy, 1.1f, 40, 9, 22);
+            A("mawgrid.charge", Threat.Heavy, 1.1f, 38, 7, 20);
+            A("mawgrid.bite", Threat.Grab, 1.15f, 46, 7, 24);
+            A("mawgrid.stomp", Threat.Area, 1, 24, 9, 15);
+            A("mawgrid.tail", Threat.Heavy, .95f, 28, 17, 24);
+            A("mawgrid.beam", Threat.Heavy, .9f, 13, 1.7f, 4, count: 12, element: Element.Energy);
+            A("mawgrid.volley", Threat.Ranged, .5f, 9, speed: 38, count: 26, element: Element.Energy);
+            A("mawgrid.rain", Threat.Area, 1, 24, 4.2f, 12, 42, count: 18, element: Element.Blast);
+            A("mawgrid.dive", Threat.Heavy, 1.1f, 40, 9, 26);
         }
 
         /// <summary>

@@ -13,17 +13,25 @@ namespace Nexus
         public sealed class Sign
         {
             public AttackDef Def;
-            public Foe By;
+            /// <summary>Who attacks: an enemy or a boss that is no Foe. Null for what is left behind.</summary>
+            public Component By;
             public Transform At;
             public Vector3 Place, Dir;
             public float Age, Span, Size, Length;
             /// <summary>Was the enemy in the picture when it began?</summary>
             public bool Seen, Struck, Flat, Lane;
+            /// <summary>Runs with the clock of the enemy, which cold slows down. A mark for something in the air does not.</summary>
+            public bool Tied;
             internal Transform T;
             internal MeshRenderer R;
             /// <summary>Where the danger comes from.</summary>
-            public Vector3 From => By ? By.Center : Place;
+            public Vector3 From => Flat && !By ? Place : Mid(By, Place);
         }
+        static Vector3 Mid(Component c, Vector3 or) => !c ? or : c is ITarget t ? t.Center : c.transform.position;
+        static float Tall(Component c) => c is Foe f ? f.Height : c is Mawgrid ? 7 : 1.5f;
+        static float Wide(Component c) => c is ITarget t ? t.Radius : .5f;
+        /// <summary>Still able to do what it announced?</summary>
+        static bool Able(Component c) => c && (!(c is ITarget t) || t.Alive) && !(c is Foe f && f.Stunned && !f.Frozen);
         /// <summary>One announcement that ended in an attack, for the table of the test bot.</summary>
         public struct Record { public AttackDef Def; public float Waited, Planned; public bool Seen; }
 
@@ -54,32 +62,34 @@ namespace Nexus
         static bool InView(Vector3 p) => !Cam.View || Cam.OnScreen(p, out _);
 
         /// <summary>Announce an attack at the body of the enemy. Returns the seconds until it may hurt.</summary>
-        public static float Begin(Foe by, string id, Transform at = null, float span = -1)
+        public static float Begin(Component by, string id, Transform at = null, float span = -1)
         {
             var d = Attacks.Get(id);
-            bool seen = InView(by.Center);
-            float wait = span >= 0 ? span : Attacks.Wait(d, Settings.Difficulty, seen);
+            Vector3 mid = Mid(by, default);
+            bool seen = InView(mid);
+            float wait = span >= 0 ? span : Attacks.Wait(d, Settings.Difficulty, seen), tall = Tall(by);
             var s = Make(d, by, wait, seen);
             if (s != null)
             {
                 s.At = at;
-                s.Place = by.Center+Vector3.up*by.Height*.35f;
-                s.Size = Mathf.Clamp(by.Height*.42f, .75f, 2.6f);
+                s.Place = mid+Vector3.up*tall*.35f;
+                s.Size = Mathf.Clamp(tall*.42f, .75f, 2.6f);
             }
-            Cue(d, by.Center, 1);
+            Cue(d, mid, 1);
             return wait;
         }
         /// <summary>Announce an area on the ground. The ring shows the true reach, the filling the time.</summary>
-        public static float Mark(Foe by, string id, Vector3 at, float radius = -1, float span = -1, bool sound = true)
+        public static float Mark(Component by, string id, Vector3 at, float radius = -1, float span = -1, bool sound = true, bool tied = false)
         {
             var d = Attacks.Get(id);
-            bool seen = InView(by ? by.Center : at);
+            bool seen = InView(Mid(by, at));
             float wait = span >= 0 ? span : Attacks.Wait(d, Settings.Difficulty, seen);
             if (Kit.Ground(at, out var g, 2, 12)) at = g.point;
             var s = Make(d, by, wait, seen);
             if (s != null)
             {
                 s.Flat = true;
+                s.Tied = tied;
                 s.Place = at;
                 s.Size = (radius > 0 ? radius : d.Radius)*2;
             }
@@ -87,10 +97,10 @@ namespace Nexus
             return wait;
         }
         /// <summary>Announce a lane that somebody will run down. The direction may still turn, see Aim.</summary>
-        public static float Lane(Foe by, string id, Vector3 dir, float length, float width, float span = -1)
+        public static float Lane(Component by, string id, Vector3 dir, float length, float width, float span = -1)
         {
             var d = Attacks.Get(id);
-            bool seen = InView(by.Center);
+            bool seen = InView(Mid(by, default));
             float wait = span >= 0 ? span : Attacks.Wait(d, Settings.Difficulty, seen);
             var s = Make(d, by, wait, seen);
             if (s != null)
@@ -103,27 +113,46 @@ namespace Nexus
             return wait;
         }
         /// <summary>Turn the lane with the enemy until it has made up its mind.</summary>
-        public static void Aim(Foe by, Vector3 dir)
+        public static void Aim(Component by, Vector3 dir)
         {
             foreach (var s in Live) if (s.By == by && s.Lane) s.Dir = dir;
         }
+        /// <summary>Move a mark on the ground while its place is not decided yet.</summary>
+        public static void Shift(Component by, string id, Vector3 at)
+        {
+            foreach (var s in Live)
+                if (s.By == by && s.Flat && s.Def.Id == id) s.Place = Kit.Ground(at, out var g, 2, 12) ? g.point : at;
+        }
+        /// <summary>Time of an event inside a clip, so that the sign ends exactly with the motion.</summary>
+        public static float Moment(string clip, string what)
+        {
+            var c = AnimBank.Get(clip);
+            if (c != null && c.events != null) foreach (var e in c.events) if (e.name == what) return e.t;
+            return .4f;
+        }
         /// <summary>The enemy was stopped: the sign goes, nothing will come.</summary>
-        public static void Cancel(Foe by)
+        public static void Cancel(Component by)
         {
             for (int i = Live.Count-1; i >= 0; i--) if (Live[i].By == by) me.Drop(i);
         }
         /// <summary>The attack comes now. Keeps the record that the table of the test bot reads.</summary>
-        public static void Strike(Foe by, string id)
+        public static void Strike(Component by, string id)
         {
-            for (int i = Live.Count-1; i >= 0; i--)
+            // The oldest sign counts: an attack may show a star at the body first and its place on the ground later.
+            Sign first = null;
+            foreach (var s in Live)
             {
-                var s = Live[i];
                 if (s.By != by || s.Def.Id != id || s.Struck) continue;
-                s.Struck = true;
-                Note(new Record { Def = s.Def, Waited = s.Age, Planned = s.Span, Seen = s.Seen });
+                if (first == null) first = s;
+                if (!s.Flat || !by) { s.Struck = true; if (!by) break; }
+            }
+            if (first == null)
+            {
+                if (Game.Auto && Mute.Count < 60) Mute.Add(id);
                 return;
             }
-            if (Game.Auto && Mute.Count < 60) Mute.Add(id);
+            first.Struck = true;
+            Note(new Record { Def = first.Def, Waited = first.Age, Planned = first.Span, Seen = first.Seen });
         }
         static void Note(Record r) { if (Game.Auto && Records.Count < 4000) Records.Add(r); }
 
@@ -134,7 +163,7 @@ namespace Nexus
             Sfx.Play(cues[(int)d.Kind], at, vol, pitch, 11, .05f);
         }
 
-        static Sign Make(AttackDef d, Foe by, float span, bool seen)
+        static Sign Make(AttackDef d, Component by, float span, bool seen)
         {
             if (!me) return null;
             if (Live.Count >= 40) me.Drop(0);
@@ -146,6 +175,7 @@ namespace Nexus
             s.Span = Mathf.Max(.05f, span);
             s.Seen = seen;
             s.Struck = s.Flat = s.Lane = false;
+            s.Tied = true;
             s.Length = 0;
             s.T.gameObject.SetActive(true);
             Live.Add(s);
@@ -178,9 +208,9 @@ namespace Nexus
             for (int i = Live.Count-1; i >= 0; i--)
             {
                 var s = Live[i];
-                s.Age += dt;
-                // Ground marks outlive a fallen thrower only when something is still on its way; signs at a body never do.
-                bool gone = !s.Flat && (!s.By || !s.By.Alive || s.By.Stunned);
+                s.Age += dt*(s.Tied && s.By is Foe f && f ? f.Tempo : TimeField.Rate(s.From));
+                // Ground marks outlive a fallen thrower, because something may still be on its way; signs at a body never do.
+                bool gone = !s.Flat && !Able(s.By);
                 if (gone || s.Age > s.Span+(s.Flat ? .06f : .12f)) { Drop(i); continue; }
                 Draw(s, eye);
             }
@@ -211,18 +241,17 @@ namespace Nexus
             }
             else
             {
-                Vector3 p = s.At ? s.At.position : s.By.Center+Vector3.up*s.By.Height*.35f;
+                Vector3 p = s.At ? s.At.position : Mid(s.By, s.Place)+Vector3.up*Tall(s.By)*.35f;
                 if (eye)
                 {
                     Vector3 to = eye.position-p;
                     float far = to.magnitude;
                     // In front of the body, and never smaller than the eye can catch at a distance.
-                    p += to/Mathf.Max(.1f, far)*Mathf.Min(s.By.Radius+.25f, far*.4f);
+                    p += to/Mathf.Max(.1f, far)*Mathf.Min(Wide(s.By)+.25f, far*.4f);
                     s.T.position = p;
                     s.T.rotation = eye.rotation;
                     s.T.localScale = Vector3.one*Mathf.Clamp(s.Size, far*.035f, far*.22f)*(1+.25f*Mathf.Max(0, .12f-s.Age)/.12f);
                 }
-                if (kind == 2) kind = 1;
             }
             block.Clear();
             Color a = c*bright;

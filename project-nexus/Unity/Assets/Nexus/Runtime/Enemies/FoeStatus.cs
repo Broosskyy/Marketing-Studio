@@ -34,14 +34,18 @@ namespace Nexus
         protected virtual float Resist => 0;
 
         protected float chill, frozen, lifted, juggle;
-        float chillRest, liftTop, drop;
-        Vector3 tilt, tiltV;
+        float chillRest, liftTop, drop, prone, proneFor;
+        Vector3 tilt, tiltV, proneAxis;
 
         public bool Chilled => chill > .3f || frozen > 0;
         public bool Frozen => frozen > 0;
         public bool Lifted => lifted > 0;
         public bool Airborne => !Flier && !grounded;
         public bool Stunned => stun > 0 || frozen > 0;
+        /// <summary>Lies on the ground after a blow and gets up again.</summary>
+        public bool Prone => prone > 0;
+        /// <summary>How fast this enemy's own clock runs: cold and time fields slow it, frost stops it.</summary>
+        public float Tempo { get; private set; } = 1;
         Color Glow => frozen > 0 || chill > .3f ? Fx.Cyan : lifted > 0 ? Fx.Violet : Pixel ? Fx.Magenta : Fx.Amber;
 
         /// <summary>Advance all states and return the enemy's own time step.</summary>
@@ -57,7 +61,18 @@ namespace Nexus
                 if (frozen <= 0) Thaw();
             }
             if (lifted > 0 && (lifted -= dt) <= 0) Drop();
-            return dt*TimeField.Rate(Center)*(1-.45f*Mathf.Clamp01(chill)*(1-Resist));
+            float rate = TimeField.Rate(Center)*(1-.45f*Mathf.Clamp01(chill)*(1-Resist));
+            Tempo = frozen > 0 ? 0 : rate;
+            return dt*rate;
+        }
+        /// <summary>Stop the enemy in what it does: the attack, its sign and its place among the attackers are gone.</summary>
+        protected void Halt(float seconds)
+        {
+            if (seconds <= 0) return;
+            stun = Mathf.Max(stun, seconds);
+            Release();
+            Telegraph.Cancel(this);
+            Staggered();
         }
 
         // ---- frost
@@ -71,6 +86,11 @@ namespace Nexus
             chill = 1;
             frozen = Mathf.Lerp(3, .9f, Resist);
             Release();
+            if (Resist < .5f)
+            {
+                Telegraph.Cancel(this);
+                Staggered();
+            }
             Fx.Shell(Center, Size*.4f, Size*1.6f, .35f, Fx.White, Fx.Cyan);
             Fx.Emit(Puff.Chip, Center, Vector3.up, .8f, 10, 3, .08f, .9f, Color.white, Size*.6f);
             Sfx.Play("glass_break", Center, .4f, 1.7f);
@@ -107,9 +127,7 @@ namespace Nexus
             lifted = Mathf.Max(lifted, seconds*(1-Resist)/Mathf.Max(1, Weight*.45f));
             liftTop = transform.position.y+height/Mathf.Max(1, Weight*.5f);
             grounded = false;
-            stun = Mathf.Max(stun, lifted+.3f);
-            Release();
-            Staggered();
+            Halt(lifted+.3f);
         }
         void Rise(float dt)
         {
@@ -153,9 +171,7 @@ namespace Nexus
             V = new Vector3(V.x*.2f, Flier ? up*.4f : up, V.z*.2f);
             grounded = false;
             juggle = 1.3f;
-            stun = Mathf.Max(stun, 1.2f);
-            Release();
-            Staggered();
+            Halt(1.2f);
             return true;
         }
         /// <summary>Hold height for the next blow of an air combo.</summary>
@@ -176,9 +192,7 @@ namespace Nexus
         /// <summary>The hero parried this enemy's blow.</summary>
         public virtual void Parried()
         {
-            stun = Mathf.Max(stun, 1.8f*(1-Resist*.6f)/Mathf.Max(1, Weight*.5f));
-            Release();
-            Staggered();
+            Halt(1.8f*(1-Resist*.6f)/Mathf.Max(1, Weight*.5f));
         }
 
         /// <summary>Own way of going down instead of bursting into parts. True when it took over.</summary>
@@ -191,6 +205,7 @@ namespace Nexus
             if (dead) return;
             dead = true;
             Release();
+            Telegraph.Cancel(this);
             Died?.Invoke(this);
             Destroy(gameObject);
         }
@@ -207,13 +222,14 @@ namespace Nexus
                 else if (h.Kind == Element.Shock && Chilled)
                 {
                     h.Damage *= 1.35f;
-                    stun = Mathf.Max(stun, 1.4f*(1-Resist));
+                    if (Resist < .5f) Halt(1.4f*(1-Resist));
+                    else stun = Mathf.Max(stun, 1.4f*(1-Resist));
                 }
                 if (lifted > 0 && h.Kind != Element.Gravity) h.Damage *= 1.25f;
                 if (h.Kind == Element.Frost) Chill(.12f);
             }
             if (h.Damage < 9000) EliteGuard(ref h);
-            float push = Mathf.Clamp(h.Stagger*.012f+h.Push*.03f, .05f, 1.2f)/Mathf.Max(.7f, Weight*.6f);
+            float push = Impacts.Jolt(h.Stagger, h.Push, Weight);
             Vector3 local = Quaternion.Inverse(transform.rotation)*h.Dir;
             tiltV += new Vector3(local.z, 0, -local.x)*push*260;
             Struck(h, local);
@@ -227,7 +243,30 @@ namespace Nexus
             if (Humanoid) return;
             Kit.Spring(ref tilt, ref tiltV, Vector3.zero, 2.6f, .42f, dt);
             tilt = Vector3.ClampMagnitude(tilt, 26);
-            if (M.Node("body") || M.Node("pelvis") || M.Node("torso")) M.transform.localRotation = Quaternion.Euler(tilt);
+            if (!(M.Node("body") || M.Node("pelvis") || M.Node("torso"))) return;
+            var q = Quaternion.Euler(tilt);
+            float lie = 0;
+            if (prone > 0 && frozen <= 0)
+            {
+                prone -= dt;
+                // Down fast, up slowly.
+                lie = Kit.Ease(Mathf.Min((proneFor-prone)*6, prone*2.4f));
+                q = Quaternion.AngleAxis(82*lie, proneAxis)*q;
+            }
+            M.transform.localRotation = q;
+            M.transform.localPosition = Vector3.up*Size*.55f*lie;
+        }
+
+        /// <summary>Bodies without clips for it are thrown over by a hard blow as well: away from it, on the ground for a moment, then up again.</summary>
+        void Thrown(in Hit h)
+        {
+            if (Humanoid || Flier || Resist > 0 || Weight >= 3 || prone > 0 || h.Damage >= 9000 || lifted > 0 || juggle > 0) return;
+            if (Impacts.React(h.Stagger, h.Push, Weight, Airborne) < Reaction.Fall) return;
+            Vector3 d = Kit.Flat(h.Dir);
+            if (d.sqrMagnitude < .02f) d = -transform.forward;
+            proneAxis = Quaternion.Inverse(transform.rotation)*Vector3.Cross(Vector3.up, d.normalized);
+            prone = proneFor = Mathf.Clamp(.9f+.4f/Weight, 1, 1.6f);
+            Halt(proneFor);
         }
     }
 }

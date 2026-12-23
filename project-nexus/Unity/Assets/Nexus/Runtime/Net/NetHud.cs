@@ -80,6 +80,7 @@ namespace Nexus
         {
             canvas = Ui.Canvas(transform, "NetPlay", 12);
             root = Ui.Box(canvas.transform, "match").Fill();
+            DamageNumbers.Make(Ui.Box(root, "numbers").Fill());
             var dark = new Color(.02f, .03f, .045f, .5f);
             Ui.Img(root, Ui.Soft, dark).At(0, 0, 250, 96, 860, 300, .5f, .5f);
             Ui.Img(root, Ui.Soft, dark).At(1, 0, -190, 96, 760, 320, .5f, .5f);

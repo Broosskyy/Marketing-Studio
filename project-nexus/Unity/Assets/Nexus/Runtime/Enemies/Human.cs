@@ -175,7 +175,7 @@ namespace Nexus
             if (first)
             {
                 rig.Do("point", 1.3f, true);
-                Sfx.Play("bot_alert", Center, .6f, 1.2f);
+                Sfx.Play("troop_alert", Center, .8f);
                 Say(Kit.Pick("Courier! Weapons free!", "It is the wing suit. Take cover!", "Contact! Contact!"));
             }
             Squad?.Raise(this);
@@ -384,7 +384,7 @@ namespace Nexus
         protected override void Struck(Hit h, Vector3 l)
         {
             if (!rig || seized) return;
-            if (h.Push/Weight > 11 || h.Stagger > 100)
+            if (Impacts.React(h.Stagger, h.Push, Weight, Airborne) >= Reaction.Fall)
             {
                 Down(1.1f);
                 return;
@@ -413,7 +413,7 @@ namespace Nexus
             foreach (var c in M.GetComponentsInChildren<Collider>()) Destroy(c);
             if (gun && armed && !seized) Debris.Throw(gun.transform, h.Dir*3+Vector3.up*3, 8);
             Fallen.Leave(M, rig, h, seized || downT > 0 && grounded, grounded ? 0 : V.y);
-            Sfx.Play("land_soft", Center, .7f, .8f);
+            Sfx.Play("troop_down", Center, .8f);
             return true;
         }
 
@@ -498,8 +498,10 @@ namespace Nexus
         // ---- animation
         protected virtual void OnAnim(string e)
         {
-            if (e != "step_r" && e != "step_l") return;
-            if ((Cam.Position-transform.position).sqrMagnitude < 400) Sfx.Play("step_stone", transform.position, .22f, .9f, 3, .1f);
+            if (e != "step_r" && e != "step_l" && e != "soft_r" && e != "soft_l") return;
+            if ((Cam.Position-transform.position).sqrMagnitude > 625) return;
+            Vector3 foot = (e[5] == 'r' ? rig.FootR : rig.FootL).position;
+            Foley.Step(Weight > 1.4f ? Foley.Plates : Foley.Boots, foot, Foley.Below(foot+Vector3.up*.2f), Kit.Flat(V).magnitude, low, .75f);
         }
         /// <summary>Clip for standing still, chosen by the class. Null for the default.</summary>
         protected virtual string Stance() => null;

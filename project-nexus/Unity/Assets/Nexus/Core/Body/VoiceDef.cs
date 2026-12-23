@@ -18,7 +18,7 @@ namespace Nexus
         public string Servo;
         public float ServoPitch = 1;
         /// <summary>Landing: body layer, and the fall speed in m/s from which it counts as heavy.</summary>
-        public string Land;
+        public string Land, LandHeavy = "land_heavy";
         public float LandHard = 13, LandPitch = 1;
         /// <summary>Sliding along the ground.</summary>
         public string Slide = "slide_cloth";

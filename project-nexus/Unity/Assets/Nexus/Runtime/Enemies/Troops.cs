@@ -77,7 +77,7 @@ namespace Nexus
             step = Step.Shoot;
             t = 0;
             burst = 0;
-            shotT = -.35f;
+            shotT = 0;
         }
         void Rise(float dt)
         {
@@ -98,15 +98,15 @@ namespace Nexus
             {
                 if (shotT < 1 || Far > 60 || !Token(1.8f)) return;
                 burst = 6;
-                shotT = -.3f;
-                Fx.Flare(muzzle.position, .5f, .28f, Fx.Coral, Fx.Amber, muzzle);
+                shotT = .12f-Telegraph.Begin(this, "trooper.burst", muzzle);
                 return;
             }
             if (shotT < .12f) return;
             shotT = 0;
+            if (burst == 6) Telegraph.Strike(this, "trooper.burst");
             // Without a line of sight the burst goes to the last known place.
             Vector3 at = Eyes || Squad == null ? Lead(muzzle.position, 62) : Squad.Seen-muzzle.position;
-            Fire(muzzle, at+Random.insideUnitSphere*at.magnitude*spread, 62, 9, .13f, Fx.Amber, Fx.Coral, "enemy_shot", .5f);
+            Fire("trooper.burst", muzzle, at+Random.insideUnitSphere*at.magnitude*spread, .13f, Fx.Amber, Fx.Coral, "enemy_shot", .5f);
             rig.Recoil(.5f);
             if (--burst > 0) return;
             shotT = Kit.R(-.6f, .1f);
@@ -116,6 +116,7 @@ namespace Nexus
         protected override void Finish()
         {
             burst = 0;
+            Telegraph.Cancel(this);
             Release();
         }
     }
@@ -124,7 +125,7 @@ namespace Nexus
     public sealed class Breacher : Human
     {
         const float Guard = 190;
-        float guard = Guard, t, open;
+        float guard = Guard, t, open, warn;
         int state;
         NxModel shield;
         bool bash;
@@ -176,15 +177,16 @@ namespace Nexus
                 state = 2;
                 t = 0;
                 bash = true;
-                rig.Do("shield_bash", 1);
-                Fx.Flare(shield ? shield.transform.position : Center+transform.forward*.6f, .8f, .3f, Fx.Coral, Fx.Amber);      // a broken shield is gone
+                // The arm draws back as long as the sign says: the motion itself is the clock for the parry.
+                warn = Telegraph.Begin(this, "breacher.bash");
+                rig.Do("shield_bash", Telegraph.Moment("shield_bash", "hit")/warn);
             }
             else if (Far < 11 && t > 1.6f && Eyes && Token(2))
             {
                 state = 1;
                 t = 0;
-                Fx.Flare(muzzle.position, .9f, .5f, Fx.Coral, Fx.White, muzzle);
-                Sfx.Play("reload_rack", Center, .8f, .8f);
+                warn = Telegraph.Begin(this, "breacher.blast", muzzle);
+                Sfx.Play("pump_rack", Center, .8f, .9f);
             }
         }
         void Blast(float dt)
@@ -192,16 +194,17 @@ namespace Nexus
             Brake(dt);
             aiming = true;
             open = Mathf.Max(open, .05f);
-            if (t < .65f) return;
+            if (t < warn) return;
+            Telegraph.Strike(this, "breacher.blast");
             Vector3 d = To.normalized;
-            for (int i = 0; i < 6; i++) Fire(muzzle, d+Random.insideUnitSphere*.085f, 55, 6, .11f, Fx.Amber, Fx.Coral, i == 0 ? "shot_cannon" : "enemy_shot", i == 0 ? .7f : .1f);
+            for (int i = 0; i < 6; i++) Fire("breacher.blast", muzzle, d+Random.insideUnitSphere*.085f, .11f, Fx.Amber, Fx.Coral, i == 0 ? "shot_cannon" : "enemy_shot", i == 0 ? .7f : .1f);
             rig.Recoil(2);
             Rest(1.3f);
         }
         void Bash(float dt)
         {
             Brake(dt);
-            if (t > .9f) Rest(.8f);
+            if (t > warn+.5f) Rest(.8f);
         }
         void Rest(float seconds)
         {
@@ -215,8 +218,9 @@ namespace Nexus
             base.OnAnim(e);
             if (e != "hit" || !bash) return;
             bash = false;
+            Telegraph.Strike(this, "breacher.bash");
             Sfx.Play("swing_heavy", Center, .7f);
-            Strike(Center+transform.forward*1.2f, 1.7f, 18, 14);
+            Strike(Center+transform.forward*1.2f, "breacher.bash");
         }
         protected override string Stance() => Up ? "shield_hold" : null;
         /// <summary>The plate stays upright: square to the hero as cover, swung aside while the breacher fires.</summary>
@@ -236,25 +240,28 @@ namespace Nexus
         void Block(ref Hit h)
         {
             guard -= h.GuardBreak ? 200 : h.Heavy || h.Kind == Element.Shock || h.Kind == Element.Blast ? h.Damage*1.5f : h.Damage;
-            h.Damage *= .12f;
+            h.Guard(.12f);
             h.Stagger *= .15f;
             h.Push *= .2f;
-            Sfx.Play("hit_shield", h.Point, .6f, .8f, 6, .06f);
-            Fx.Ring(shield.transform.position, -h.Dir, .1f, .9f, .2f, Fx.White, Fx.Amber);
             if (guard > 0) return;
-            stun = 2.2f;
-            Sfx.Play("glass_break", Center, 1, .8f);
+            h.Broken = true;
+            Halt(2.2f);
             Debris.Throw(shield.transform, transform.forward*4+Vector3.up*5, 7);
             Hud.Note(Loc.T("Guard broken"));
         }
-        protected override void Finish() => bash = false;
+        protected override void Finish()
+        {
+            bash = false;
+            if (state is 1 or 2) state = 0;
+            t = 0;
+        }
     }
 
     /// <summary>Long rifle. A thin line shows the aim, it stands still just before the shot. Changes place after two shots.</summary>
     public sealed class Marksman : Human
     {
-        const float Aimed = 1.5f, Locked = .28f;
-        float t;
+        const float Locked = .28f;
+        float t, aimed = 1.5f;
         int state, shots;
         bool there;
         Vector3 line;
@@ -329,7 +336,7 @@ namespace Nexus
             {
                 state = 1;
                 t = 0;
-                Sfx.Play("bot_alert", Center, .3f, 1.8f);
+                aimed = Telegraph.Begin(this, "marksman.shot", muzzle)-Locked;
             }
             else if (t > 1.6f && !Eyes) Begin();
         }
@@ -345,7 +352,7 @@ namespace Nexus
                 Begin();
                 return;
             }
-            if (t < Aimed) return;
+            if (t < aimed) return;
             state = 2;
             t = 0;
         }
@@ -355,7 +362,8 @@ namespace Nexus
             aiming = true;
             Draw(.1f);
             if (t < Locked) return;
-            Fire(muzzle, line, 130, 36, .2f, Fx.White, Fx.Coral, "shot_cannon", .8f);
+            Telegraph.Strike(this, "marksman.shot");
+            Fire("marksman.shot", muzzle, line, .2f, Fx.White, Fx.Coral, "shot_cannon", .8f);
             rig.Recoil(2.2f);
             Finish();
             shots++;
@@ -390,6 +398,7 @@ namespace Nexus
         protected override void Finish()
         {
             if (ray) ray.enabled = false;
+            Telegraph.Cancel(this);
             aiming = false;
             Release();
         }
@@ -399,7 +408,7 @@ namespace Nexus
     public sealed class Engineer : Human
     {
         float t, nade = 4, build = 1;
-        int state;
+        int state, shots;
         CinderTurret turret;
 
         protected override string Body => "heroes/trooper_c";
@@ -455,20 +464,34 @@ namespace Nexus
             }
             else if (nade <= 0 && Far > 6 && Far < 32 && Token(1.5f))
             {
+                Telegraph.Begin(this, "engineer.grenade", rig.HandR, Telegraph.Moment("throw", "release")/1.15f);
                 Act("throw");
                 nade = Kit.R(6, 9);
                 Say("Grenade out!");
             }
-            else if (Eyes && shotT > .45f && Far < 40)
-            {
-                shotT = 0;
-                Fire(muzzle, Lead(muzzle.position, 52)+Random.insideUnitSphere*Far*.05f, 52, 7, .12f, Fx.Amber, Fx.Coral, "enemy_shot", .4f);
-                rig.Recoil(.4f);
-            }
+            else if (Eyes && Far < 40) Pop();
             if (t > (Eyes ? 6 : 1.5f) || Far < 7 && t > 1.5f) Begin();
+        }
+        /// <summary>Four aimed shots after a sign, then a pause. Before, single shots came without end and without a sign.</summary>
+        void Pop()
+        {
+            if (shots <= 0)
+            {
+                if (shotT < .7f) return;
+                shots = 4;
+                shotT = .28f-Telegraph.Begin(this, "engineer.pistol", muzzle);
+                return;
+            }
+            if (shotT < .28f) return;
+            if (shots == 4) Telegraph.Strike(this, "engineer.pistol");
+            shotT = 0;
+            shots--;
+            Fire("engineer.pistol", muzzle, Lead(muzzle.position, 52)+Random.insideUnitSphere*Far*.05f, .12f, Fx.Amber, Fx.Coral, "enemy_shot", .4f);
+            rig.Recoil(.4f);
         }
         void Act(string clip)
         {
+            shots = 0;
             state = 2;
             t = 0;
             aiming = false;
@@ -497,19 +520,24 @@ namespace Nexus
             Vector3 from = rig.HandR.position, at = Game.Hero.transform.position+Kit.Flat(Game.Hero.Velocity)*.5f;
             if (Kit.Ground(at, out var g, 1, 12)) at = g.point;
             Vector3 d = at-from;
-            float time = Mathf.Clamp(Kit.Flat(d).magnitude/15, .7f, 1.6f);
-            var b = Bolt.Shoot(from, Vector3.up, 26*Settings.EnemyDamage, false, Fx.Amber, Fx.Coral, .2f, "weapons/grenade");
+            var a = Attacks.Get("engineer.grenade");
+            float time = Mathf.Clamp(Kit.Flat(d).magnitude/a.Speed, a.Warn, 1.6f);
+            var b = Bolt.Shoot(from, Vector3.up, a.Damage*Settings.EnemyDamage, false, Fx.Amber, Fx.Coral, .2f, "weapons/grenade");
             b.Gravity = 16;
             b.V = d/time+Vector3.up*8*time;
-            b.Blast = 4;
+            b.Blast = a.Radius;
+            b.Attack = a;
             b.Life = time+1;
-            Fx.Ring(at, Vector3.up, 4, 3.6f, time, Fx.Coral, Fx.Amber, .05f);
+            Telegraph.Strike(this, "engineer.grenade");
+            Telegraph.Mark(this, "engineer.grenade", at, -1, time, false);
             Release();
         }
         protected override string Stance() => Mood == GuardMood.Fight && low ? "cover" : null;
         protected override void Finish()
         {
             doing = null;
+            shots = 0;
+            Telegraph.Cancel(this);
             Release();
         }
     }
@@ -551,17 +579,22 @@ namespace Nexus
             if (burst > 0)
             {
                 if (t < .09f) return;
+                if (burst == 12) Telegraph.Strike(this, "turret.burst");
                 t = 0;
                 burst--;
-                Fire(M.Node(burst%2 == 0 ? "muzzle" : "muzzle_l") ?? head, head.forward+Random.insideUnitSphere*.03f, 60, 5, .1f, Fx.Amber, Fx.Coral, "enemy_shot", .35f);
+                Fire("turret.burst", M.Node(burst%2 == 0 ? "muzzle" : "muzzle_l") ?? head, head.forward+Random.insideUnitSphere*.03f, .1f, Fx.Amber, Fx.Coral, "enemy_shot", .35f);
                 if (burst == 0) t = -1.4f;
             }
             else if (on && Sees && t > .8f && Far < 50)
             {
                 burst = 12;
-                t = -.35f;
-                Fx.Flare(head.position, .7f, .35f, Fx.Coral, Fx.Amber, head);
+                t = .09f-Telegraph.Begin(this, "turret.burst", head);
             }
+        }
+        protected override void Staggered()
+        {
+            burst = 0;
+            t = 0;
         }
         protected override void Idle(float dt)
         {
