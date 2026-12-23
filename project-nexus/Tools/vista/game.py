@@ -121,3 +121,21 @@ def city(sc, centre, r0=70, r1=260, r2=900, night=0., far=True, skip=(), lights=
     if night and lights:
         q = sorted(L['lights'], key=lambda x: np.hypot(x['p'][0]-c[0], x['p'][2]-c[2]))[:lights]; mat('g_lamp', 'flat', 'ffffff', e='ffc890', power=90*night, light=True); sc.place(Model(('g_lamp', ball(.11, 1))), np.array([T(x['p']) for x in q]))
     return L
+def ground(points, near=60):
+    """Height of the city floor at (x, z) points: highest upward triangle of the islands, streets and squares, None where there is none."""
+    L = json.load(open(RES+'Data/layout.json')); pts = np.atleast_2d(np.asarray(points, float)); best = [None]*len(pts)
+    for i in L['instances']:
+        n = i['m']
+        if not n.startswith(('city/isle', 'city/street', 'city/terrain', 'city/square', 'city/deck')): continue
+        M = T(i['p'], i.get('yaw', 0), i.get('s', 1))
+        for nd, m, arr in nxm(n)[1]:
+            if m is None or nd['name'].startswith('col_') or nd['lod'] > 0: continue
+            P = arr[0] @ M[:3, :3].T+M[:3, 3]; q = P[arr[6]]; lo, hi = q[:, :, [0, 2]].min(1), q[:, :, [0, 2]].max(1); c = np.cross(q[:, 1]-q[:, 0], q[:, 2]-q[:, 0]); c = c/np.maximum(np.linalg.norm(c, axis=1), 1e-9)[:, None]; up = np.abs(c[:, 1]) > .5
+            for k, (x, z) in enumerate(pts):
+                s = np.nonzero(up & (lo[:, 0] <= x) & (hi[:, 0] >= x) & (lo[:, 1] <= z) & (hi[:, 1] >= z))[0]
+                for a, b, d in q[s]:
+                    e = (b[2]-d[2])*(a[0]-d[0])+(d[0]-b[0])*(a[2]-d[2])
+                    if abs(e) < 1e-9: continue
+                    u = ((b[2]-d[2])*(x-d[0])+(d[0]-b[0])*(z-d[2]))/e; v = ((d[2]-a[2])*(x-d[0])+(a[0]-d[0])*(z-d[2]))/e
+                    if u >= -1e-6 and v >= -1e-6 and u+v <= 1+1e-6: y = u*a[1]+v*b[1]+(1-u-v)*d[1]; best[k] = y if best[k] is None else max(best[k], y)
+    return best

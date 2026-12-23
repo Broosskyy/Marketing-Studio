@@ -1,5 +1,6 @@
 """Fluesterforst with the tree town Lindenhall. Region 2."""
 from elven import *
+from post import mark
 STREAM = curve([(-6, -30), (-3, 0), (4, 26), (-5, 52), (6, 84), (2, 130), (14, 200)], 8)
 def height(x, z): d, _ = segd(x, z, STREAM); w = 9+5*nfbm(z/30, 0*z, 0, 2, 3); return -.5+26*smooth(w, w+58, d)+5*(nfbm(x/24, z/24, 0, 5, 2)-.5)*smooth(3, 14, d)+1.*(nfbm(x/4, z/4, 0, 3, 8)-.5)-1.1*smooth(5, 1.5, d)
 def mask(x, z, y, ny): d, _ = segd(x, z, STREAM); return 1-smooth(.42, .7, nfbm(x/7, z/7, 0, 4, 21))*.55, 0*x, smooth(6, 2.5, d), 0*x
@@ -38,4 +39,4 @@ def nah():
     ferns(s, L, rng, (-18, 18, 1, 50), 2600); stones(s, L, rng, (-9, 9, 0, 60), 300, (.15, .8)); mu = [s.model(mushroom(.16+.05*k, .09+.02*k, .018, .5, k)) for k in range(3)]; place_mix(s, mu, L.scatter(rng, 500, (-9, 9, 2, 22), lambda x, z, y: (nfbm(x/2, z/2, 0, 2, 31) > .62)*1., (.6, 1.5)), .15)
     meadow(s, L, rng, (0, 0, 0), (0, 0, 20), lambda x, z, y: smooth(2.8, 4.4, segd(x, z, STREAM)[0])*(nfbm(x/5, z/5, 0, 3, 14) > .44), 16, 1500, .2, flower=.35, colours=((.75, .8, 1), (1, 1, 1), (.8, .6, 1)), tint=(.8, .95, .8))
     p = np.stack([rng.uniform(-9, 9, 130), rng.uniform(.1, 5, 130), rng.uniform(3, 34, 130)], 1); p[:, 1] += np.maximum(L.y(p[:, 0], p[:, 2]), -.6); s.add('firefly', many(ico(0).at(scale=.013), [T(q) for q in p]))
-    s.light(sunD=sun(18, -2), sunC=(0, 0, 0), zen=(.08, .2, .42), hor=(.3, .5, .56), glow=(.7, .5, .3), skyK=1.0, starA=.3, fogD=.011, fogY=-1, fogH=16, fogC=(.86, .96, .97), fogN=.8, fogS=9, fogFar=400); s.look((-.55, 1.45, 1.2), (.7, 2.75, 14), 50, .01, 8.2); s.post = dict(ev=-.25, bloom=.1); return s
+    s.light(sunD=sun(18, -2), sunC=(0, 0, 0), zen=(.08, .2, .42), hor=(.3, .5, .56), glow=(.7, .5, .3), skyK=1.0, starA=.3, fogD=.011, fogY=-1, fogH=16, fogC=(.86, .96, .97), fogN=.8, fogS=9, fogFar=400); mark(s, L.on(-3.3, 7.3, 152)); s.look((-.55, 1.45, 1.2), (.7, 2.75, 14), 50, .01, 8.2); s.post = dict(ev=-.25, bloom=.1); return s

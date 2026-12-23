@@ -23,7 +23,7 @@ def load(names):
 def options(args): return dict(x.split('=') for x in args if '=' in x)
 
 def build(n, args):
-    calm(); import vista; vista.room(2300, '(build)', 3600); t = time.time(); S = load([n]); f, w, h, spp, folder, post = S[n]; s = f(); o = options(args); final = 'final' in args; W = int(o.get('w', w if final else 1280)); H = int(W*h/w); p = dict(s.post); p.update(post); s.rng = None; no = {x for m in s.models for x, _ in m.parts}-set(vista.MATS)
+    calm(); import vista; vista.room(1700 if n[0] == 'e' and n[1].isdigit() else 2300, '(build)', 3600); t = time.time(); S = load([n]); f, w, h, spp, folder, post = S[n]; s = f(); o = options(args); final = 'final' in args; W = int(o.get('w', w if final else 1280)); H = int(W*h/w); p = dict(s.post); p.update(post); s.rng = None; no = {x for m in s.models for x, _ in m.parts}-set(vista.MATS)
     if no: print(f'{n}: materials missing: {sorted(no)}'); sys.exit(3)
     os.makedirs(READY, exist_ok=True); pickle.dump(dict(scene=s, mats=vista.MATS, order=vista.ORDER, tex=vista.TEXN, w=W, h=H, spp=int(o.get('spp', spp if final else 72)), post=p, folder=folder, final=final), open(READY+n+'.pkl', 'wb'), 4)
     print(f'{n}: {time.time()-t:.0f} s, {len(s.models)} models, {sum(m.tris for m in s.models)/1e6:.2f} M triangles, {sum(len(M) for _, M, _ in s.inst)} instances, {sum(len(M)*s.models[i].tris for i, M, _ in s.inst)/1e6:.0f} M shown; peak {vista.peak():.0f} MB; largest', *(f'{m.tris/1e3:.0f}k:{m.parts[0][0]}' for m in sorted(s.models, key=lambda m: -m.tris)[:4]), flush=True)

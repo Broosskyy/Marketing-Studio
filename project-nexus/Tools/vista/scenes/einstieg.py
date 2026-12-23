@@ -21,6 +21,28 @@ def f():
     s = base(); room(s, 5.2, 3.4, 2.7, ((-.7, .95, 1.5, 1.25),), tint=(.95, .88, .78), beams=False); skyline(s, 90); s.place(table(1.9, .85), T((0, 0, 1.2))); clutter(s); mat('steel_', 'metal', 'c8ccd0', '909498', k=(.1, 0), rough=.3); s.place(letter(True), lying((-.02, .806, 1.02), -8, 1.25)); s.place(parcel(.44, .26, .32), T((.52, .8, 1.36), -14)); s.place(parcel(.3, .16, .24, (.9, .8, .75)), T((.56, 1.06, 1.38), 12)); s.place(letter(), lying((-.24, .803, 1.3), 24)); s.place(letter(), lying((-.2, .808, 1.32), -12)); s.place(thing('creatures/motte'), T((.16, .9, 1.36), 196, 1.)); s.place(person('juno', 'talk', .5), T((-.86, 0, 1.12), 78)); [s.place(Model(('redtile_' if 'redtile_' in MATS else 'postgold', lathe([(.07, 0), (.1, .16), (.09, .17), (.07, .03)], 18))), T((x, .95, 3.3))) for x in (-1.2, -.2)]; s.add('ivy', leaves(R(1), np.stack([R(2).uniform(-1.3, -.1, 40), np.full(40, 1.1), np.full(40, 3.3)], 1)[:, None]+np.array([0, .06, .0])*np.arange(3)[None, :, None], 7, .05, 0, .6, .6, .05))
     s.light(sunD=sun(-22, 24), sunC=(16, 11, 7), **SOFT, skyK=1.4, bounces=8, fogD=.02, fogY=0, fogH=5, fogC=(.99, .98, .97)); s.look((.1, 1.62, .05), (-.02, .8, 1.32), 47, .012, 1.35); s.post = dict(ev=-.1, bloom=.09); return s
 
+def courier(pose, t, bend=None, bag=True, lit=False):
+    """Juno in everyday clothes with the parcels on the back. lit: the warm letter in the right hand."""
+    m, F = person('juno', pose, t, bend, bones=True); M = F['chest'] @ T((0, .02, -.235))
+    if bag: m.put(parcel(.34, .2, .2), M @ T((0, -.2, 0))); m.put(parcel(.28, .15, .18, (.9, .8, .75)), M @ T((.01, .005, 0), 6)); [m.add('leatherdark', tube([M[:3, :3] @ np.array(v)+M[:3, 3] for v in ((x, .17, -.02), (x*1.05, .22, .12), (x*1.05, .16, .3), (x*1.1, -.02, .36), (x*1.1, -.16, .28), (x, -.19, .02))], .016, 6)) for x in (-.11, .11)]
+    if lit: m.put(held(F, letter(True), 'r', (70, 0, 0), (0, .05, 0)))
+    return m
+def thief(who, pose, t, col, bend=None):
+    """A citizen with cap and a scarf over mouth and nose."""
+    m, F = person(who, pose, t, bend, bones=True); H = F['head']; m.put(hat(F, 'cap', col)); m.add('cloak', lathe([(.098, .075), (.108, .04), (.112, -.02), (.105, -.07), (.085, -.1)], 28).at(M=H @ T((0, 0, .012), 0, (.86, 1, 1.02))).tint(np.array(col)*1.5)); return m
+@sb('e1_3_altstadt')
+def f():
+    """On the way through the old town. Houses, ground and people are models of the game."""
+    s = base(); city(s, (-389, 0, 158), 60, 190, 620, 0., True); g = lambda x, z: ground([(x, z)])[0]; P = lambda x, z, a: T((x, g(x, z), z), a)
+    s.place(courier('walk', .14), P(-390.3, 163.2, 170)); s.place(thing('creatures/motte'), T((-389.2, g(-389.2, 161.6)+1.95, 161.6), 160, 1.1)); s.place(person('citizen_c', 'talk', .5), P(-392.1, 158.6, 60)); s.place(person('citizen_f', 'idle', .8), P(-390.9, 157.9, 250)); s.place(person('citizen_e', 'walk', .3), P(-386.7, 152.4, 350)); s.place(person('citizen_h', 'walk', .1), P(-387.9, 147, 176)); [s.place(m, P(x, z, a)) for m, x, z, a in ((crate(.6), -386.6, 160.6, 10), (crate(.5), -386.4, 159.7, 30), (barrel(), -393.2, 160.8, 0))]
+    birds(s, (-388, 40, 130), 9, 10, .9); morning(s, 152, 27, fogD=.0012, fogH=30, fogY=10); s.look((-391.5, g(-391.5, 168.4)+1.75, 168.4), (-388.6, g(-388.6, 155)+2.3, 155), 54, .01, 5.2); s.post = dict(ev=.05); return s
+@sb('e1_4_diebe')
+def f():
+    """The first fight: two thieves want the bag, one after the other. Houses and people are models of the game."""
+    s = base(); city(s, (-411, 0, 152), 60, 190, 620, 0., True); g = lambda x, z: ground([(x, z)])[0]; P = lambda x, z, a: T((x, g(x, z), z), a)
+    s.place(courier('dash', .2), P(-412., 148.9, 24)); s.place(thief('citizen_b', 'melee_1', .3, (.12, .13, .17)), P(-410.6, 151., 202)); s.place(thief('citizen_g', 'melee_ready', .4, (.3, .1, .08)), P(-412.4, 154.6, 176)); s.place(thing('creatures/motte'), T((-411., g(-411, 149.6)+2.35, 149.6), 30, 1.1)); s.place(parcel(.3, .16, .24, (.9, .8, .75)), P(-410.2, 148.5, 40)); [s.place(m, P(x, z, a)) for m, x, z, a in ((crate(.7), -414.1, 152.4, 12), (crate(.55), -414., 151.4, 40), (barrel(), -408.5, 153.2, 0))]
+    birds(s, (-411, 34, 190), 8, 12, 1); s.light(sunD=sun(58, 15), sunC=(15, 8.6, 4), zen=(.16, .28, .6), hor=(1., .72, .5), glow=(1.5, .7, .28), **cumulus(.45), fogD=.0016, fogY=5, fogH=30, fogC=(1, .95, .9)); s.look((-410.7, g(-411, 144.6)+1.7, 144.6), (-411.5, g(-411.5, 151)+1.15, 151), 56, .01, 5.4); s.post = dict(ev=.05); return s
+
 # ---------------------------------------------------------------- 2 classic fantasy: a given word
 @sb('e2_1_muehle')
 def f():

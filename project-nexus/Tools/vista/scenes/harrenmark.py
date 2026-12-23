@@ -1,5 +1,5 @@
 """Harrenmark: meadow kingdom around the bridge town Eichfurt. Region 1, also the stage of the classic fantasy opening."""
-from nature import *
+from post import *
 
 RIVER = curve([(-620, 760), (-330, 520), (-190, 360), (-60, 262), (60, 214), (190, 206), (330, 150), (470, 20), (640, -160)], 10); PATHW = curve([(-3, -14), (0, 6), (6, 34), (-6, 80), (-34, 130), (-30, 176), (-12, 214), (6, 262), (24, 300), (44, 330)], 8); FAR_ROAD = curve([(44, 330), (90, 372), (150, 420), (230, 470), (330, 560), (420, 740)], 8)
 CH = np.array([165., 372.])   # castle hill
@@ -71,4 +71,4 @@ def nah():
     s.place(quadruped('horse'), T((7.4, 0, 5.1), 200), (.42, .27, .16)); s.place(cart(True, 1), T((-7.6, 0, 3.6), 24)); [s.place(m_, T(p, a)) for m_, p, a in ((barrel(), (5.9, 0, 6.6), 0), (barrel(), (6.5, 0, 6.2), 30), (crate(.6), (5.5, 0, 6.), 12), (sack(1), (5.8, .6, 6.05), 0), (bench(), (3.1, 0, 17.6), 80))]
     s.place(banner(.9, 2.6, (.55, .1, .08)), T((-7.75, 5.6, 9.5), 90)); s.place(banner(.9, 2.6, (.12, .24, .45)), T((8.1, 5.6, 11.5), 270))
     s.light(sunD=sun(-28, -3.5), sunC=(0, 0, 0), zen=(.05, .1, .3), hor=(.34, .3, .44), glow=(1.25, .5, .2), glowP=2.4, glowH=5, anti=(.3, .25, .4), gnd=(.03, .03, .04), skyK=.3, starA=.6, c1=(3500, 3900, .42, 2600), c1b=(.0012, .3, 0, 3), cloudC=(.9, .62, .6), cAmbLo=(.35, .2, .25), cAmbHi=(.2, .2, .34), fogD=.0022, fogH=9, fogC=(.95, .95, .97), fogN=.6, fogS=14)
-    s.look((.35, 1.72, -1.9), (.45, 2.75, 16), 47, .012, 8.5); s.post = dict(ev=-.5, bloom=.08, denoise=1); return s
+    mark(s, T((3.3, 0, 4.4), 205)); s.look((.35, 1.72, -1.9), (.45, 2.75, 16), 47, .012, 8.5); s.post = dict(ev=-.5, bloom=.08, denoise=1); return s
