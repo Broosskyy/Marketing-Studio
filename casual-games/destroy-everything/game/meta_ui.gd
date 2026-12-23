@@ -6,6 +6,7 @@ func _open_daily() -> void:
 		dirty = true
 		_save()
 	_refresh_daily()
+	daily_dialog.title = tr("Daily missions") + " • " + _new_in()
 	_popup(daily_dialog, Vector2i(720,650))
 
 
@@ -37,6 +38,7 @@ func _open_weekly() -> void:
 		_save()
 	weekly_page = _first_ready_weekly_page()
 	_refresh_weekly()
+	weekly_dialog.title = tr("Weekly missions") + " • " + _new_in(true)
 	_popup(weekly_dialog, Vector2i(720, 790))
 
 
@@ -69,7 +71,7 @@ func _refresh_weekly() -> void:
 		var card := _task_card(AtlasSkin.art(WEEKLY_ART[i]),tr(WEEKLY_LABELS[i]),int(data.weekly.counts[i]),int(Store.WEEKLY_GOALS[i]),{"coins":Store.WEEKLY_COINS[i],"crystals":Store.WEEKLY_CRYSTALS[i],"chests":1,"xp":100,"pass_xp":100},claimed,ready,_claim_weekly.bind(i))
 		weekly_rows.add_child(card)
 		weekly_cards.append(card)
-	weekly_summary.text = tr("%d / 6 rewards claimed") % claimed_count + " • " + tr("Resets Monday at 00:00 UTC")
+	weekly_summary.text = tr("%d / 6 rewards claimed") % claimed_count
 	weekly_bonus_button.text = tr("WEEKLY BONUS CLAIMED" if data.weekly.bonus_claimed else "CLAIM ALL-MODE BONUS")
 	weekly_bonus_button.disabled = not Store.weekly_bonus_ready(data)
 	Art.action(weekly_bonus_button,MENU_CLAIM)
@@ -1101,7 +1103,7 @@ func _build_shop_cards() -> void:
 			var title := _label(tr(Hero.RARITY[tier])+" • "+tr(Hero.SLOTS[shop_forge_slot]),21)
 			title.add_theme_color_override("font_color",accent)
 			col.add_child(title)
-			col.add_child(_label(tr("Requires %s Lv %d • Current Lv %d") % [tr(Hero.RARITY[tier-1]),cost.rank,Hero.rank(data.hero,shop_forge_slot,tier-1)],15))
+			col.add_child(_label(tr("Requires %s Lv %d (now %d)") % [tr(Hero.RARITY[tier-1]),cost.rank,Hero.rank(data.hero,shop_forge_slot,tier-1)],15))
 			var forge_price := _chips(cost,"")
 			forge_price.alignment = FlowContainer.ALIGNMENT_CENTER
 			col.add_child(forge_price)

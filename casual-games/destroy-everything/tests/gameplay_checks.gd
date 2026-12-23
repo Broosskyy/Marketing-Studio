@@ -938,6 +938,12 @@ func _run() -> void:
 	game.data.eater_daily_day = daily_today
 	check(game._daily_challenges_open(daily_today)==0, "daily challenges: none open after both played")
 	game._open_daily_challenges()
+	var language_before := TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	# 1970-01-05 was a Monday (day 4).
+	check(game._new_in(false,4*86400.0+3600.0)=="new in 23 h" and game._new_in(false,5*86400.0-600.0)=="new in 10 min" and game._new_in(false,5*86400.0-0.5)=="new in 1 min", "reset time: hours and minutes until the next day")
+	check(game._new_in(true,4*86400.0)=="new in 7 days" and game._new_in(true,6*86400.0+3600.0)=="new in 5 days" and game._new_in(true,10*86400.0+7200.0)=="new in 22 h" and game._new_in(true,9*86400.0+3600.0)=="new in 47 h", "reset time: days until Monday, hours at the end")
+	TranslationServer.set_locale(language_before)
 	check(game.challenge_dialog.visible and game.daily_choice_buttons.size()==2, "daily challenges: one entry offers Daily Rush and Daily Endless")
 	game._start_daily_challenge(1)
 	check(not game.challenge_dialog.visible and game.eater_view.visible and game.eater_view.region_picker.selected==9, "daily challenges: Daily Endless opens World Eater on the daily seed")

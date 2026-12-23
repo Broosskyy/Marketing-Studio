@@ -75,3 +75,6 @@ Zuerst erscheint die Offline-Ausgabe (Einzelspieler, ohne Internet), kurz danach
 - Store-Bilder und Store-Texte sind auf dem Stand vom 23.12. (8 Bilder je Sprache, empfohlene Reihenfolge in `docs/store/STORE_TEXTE.md`).
 - Von dir fehlen weiterhin die vier Punkte aus „Stand 22.12.“.
 - Auf einem echten Handy noch zu prüfen: flüssiges Spielen, Klang, Vibration, Akku.
+- Für den Weg zum geschlossenen Test gibt es eine Schritt-für-Schritt-Anleitung mit allen Antworten: `docs/store/PLAY_CONSOLE.md` (Paket 94).
+- Neu im Spiel: Spielstand als Code mitnehmen, Infos für Fehlermeldungen kopieren, Seite „Datenschutz & Lizenzen“ (von Google und der Godot-Lizenz verlangt).
+- Zusätzlich von dir gebraucht: Name und Anschrift für die Datenschutzseite. Sie kommen als Repo-Variablen hinein, nicht ins Repo.

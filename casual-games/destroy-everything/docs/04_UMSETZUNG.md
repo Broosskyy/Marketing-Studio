@@ -908,3 +908,6 @@ Bisher lief nur die Desktop- und Webfassung in den Prüfungen. Jetzt startet Git
 - **Anleitung:** `docs/store/PLAY_CONSOLE.md` führt Schritt für Schritt bis zum geschlossenen Test, mit allen Antworten für die Fragebögen und einem Text für die Tester.
 - **Speicher im Dauertest:** Fünf Runden durch alle Modi (rund 80 Läufe): konstant 193 MB, keine wachsenden Objekte. `tools/ui_soak.gd` schlägt künftig an, wenn etwas wächst.
 - **Neue Prüfungen:** `tools/web_save_transfer.js` (echter Browser, drei Geräte), Zwischenablage in der echten Android-App (`tools/android_device_check.py`).
+- **Zurück-Taste:** Eine offene Auswahlliste schließt sich zuerst allein, danach die Seite. Vorher schloss die Taste die Seite unter der Liste.
+- **Missionen:** Statt „Reset 00:00 UTC“ steht dort, wie lange es noch dauert („neu in 16 Std.“, „neu in 5 Tagen“).
+- **Schmiede:** Kürzere Bedingung („Benötigt Selten Stufe 3 (jetzt 0)“), Karten halten Abstand zum Rollbalken.

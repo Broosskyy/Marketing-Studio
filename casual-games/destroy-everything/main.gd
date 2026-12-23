@@ -644,7 +644,7 @@ func _build_menu() -> void:
 	collection_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(collection_grid)
 	daily_dialog = AcceptDialog.new()
-	daily_dialog.title = "Daily missions • UTC reset"
+	daily_dialog.title = "Daily missions"
 	daily_dialog.ok_button_text = "Close"
 	add_child(daily_dialog)
 	_style_dialog(daily_dialog)
@@ -652,7 +652,7 @@ func _build_menu() -> void:
 	daily_rows.add_theme_constant_override("separation", 14)
 	daily_dialog.add_child(daily_rows)
 	weekly_dialog = AcceptDialog.new()
-	weekly_dialog.title = "Weekly missions • Monday UTC"
+	weekly_dialog.title = "Weekly missions"
 	weekly_dialog.ok_button_text = "Close"
 	add_child(weekly_dialog)
 	_style_dialog(weekly_dialog)
@@ -1030,7 +1030,8 @@ func _open_daily_challenges() -> void:
 		var column := VBoxContainer.new()
 		column.add_theme_constant_override("separation",14)
 		challenge_dialog.add_child(column)
-		column.add_child(_label(tr("Same seed for everyone today. New challenges at midnight (UTC)."),17))
+		daily_choice_note = _label("",17)
+		column.add_child(daily_choice_note)
 		for i in range(2):
 			var button := _button("",_start_daily_challenge.bind(i))
 			button.custom_minimum_size.y = 96
@@ -1039,6 +1040,7 @@ func _open_daily_challenges() -> void:
 			column.add_child(button)
 			daily_choice_buttons.append(button)
 	var today := _day()
+	daily_choice_note.text = tr("The same map for everyone today.") + " " + tr("New challenges") + ": " + _new_in()
 	daily_choice_buttons[0].text = tr("DAILY RUSH") + "\n" + tr("Reward available" if _daily_rush_open(today) else "Practice")
 	daily_choice_buttons[1].text = tr("DAILY ENDLESS") + "\n" + (tr("Not played today") if _daily_endless_open(today) else tr("Today: sector %d") % int(data.eater_daily_best))
 	_popup(challenge_dialog,Vector2i(560,420))

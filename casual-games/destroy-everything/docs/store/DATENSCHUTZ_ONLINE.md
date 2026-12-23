@@ -10,7 +10,7 @@
 
 **Kurzfassung:** Ohne Konto bleibt alles auf deinem Gerät. Mit Konto speichern wir nur, was das Online-Spiel braucht. Es gibt keine Werbung, keine Analyse-Dienste und keine Weitergabe an Dritte zu Werbezwecken.
 
-1. **Spielen ohne Konto.** Dein Spielstand liegt nur auf deinem Gerät und, wenn du die Android-Sicherung eingeschaltet hast, in deiner eigenen Sicherung in deinem Google-Konto. Darauf haben wir keinen Zugriff. Die App fragt beim Start auf unserem Server nach, ob es eine neue Version gibt. Dabei wird technisch bedingt deine IP-Adresse übertragen.
+1. **Spielen ohne Konto.** Dein Spielstand liegt nur auf deinem Gerät und, wenn du die Android-Sicherung eingeschaltet hast, in deiner eigenen Sicherung in deinem Google-Konto. Darauf haben wir keinen Zugriff. Die App fragt beim Start auf unserem Server nach, ob es eine neue Version gibt. Dabei wird technisch bedingt deine IP-Adresse übertragen. Spielstand-Codes und Infos für Fehlermeldungen verlassen dein Gerät nur, wenn du sie selbst verschickst.
 2. **Konto.** Gespeichert werden Spielername, ein nicht umkehrbarer Prüfwert deines Passworts und deines Wiederherstellungscodes, Zeitpunkt der Anmeldung und der letzten Nutzung sowie die Tage, an denen du aktiv warst. Eine E-Mail-Adresse fragen wir nicht ab. Zweck: Bereitstellung des Spiels (Art. 6 Abs. 1 lit. b DSGVO).
 3. **Anmeldung mit Google (freiwillig).** Wir speichern nur die von Google vergebene Kennung deines Kontos, nicht deine E-Mail-Adresse und nicht deinen Namen. Es gelten zusätzlich die Datenschutzhinweise von Google. [Nur aufnehmen, wenn eingeschaltet.]
 4. **Cloud-Speicher.** Wenn du ihn nutzt, speichern wir die letzten zehn Fassungen deines Spielstands mit Zeitpunkt und Gerätebezeichnung.
@@ -31,7 +31,7 @@ Stand: [Datum]
 
 **Summary:** Without an account everything stays on your device. With an account we store only what the online game needs. No ads, no analytics, no sharing with third parties for advertising.
 
-1. **Playing without an account.** Your save stays on your device and, if Android backup is switched on, in your own backup in your Google account, which we cannot access. At start the app asks our server whether a new version exists; your IP address is transmitted for technical reasons.
+1. **Playing without an account.** Your save stays on your device and, if Android backup is switched on, in your own backup in your Google account, which we cannot access. At start the app asks our server whether a new version exists; your IP address is transmitted for technical reasons. Save codes and bug report info leave your device only if you send them yourself.
 2. **Account.** We store your player name, a one-way hash of your password and recovery code, when you signed up and last played, and the days you were active. We do not ask for an e-mail address. Purpose: providing the game (Art. 6(1)(b) GDPR).
 3. **Google sign-in (optional).** We store only the account identifier issued by Google, not your e-mail address or name. [Only if switched on.]
 4. **Cloud save.** If you use it, we keep the last ten versions of your save with time and device label.

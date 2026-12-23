@@ -199,6 +199,7 @@ var wardrobe_button: Button
 var help_list: VBoxContainer
 var challenge_dialog: AcceptDialog
 var daily_choice_buttons: Array[Button] = []
+var daily_choice_note: Label
 var reward_button: Button
 var reward_dialog: AcceptDialog
 var center_summary: Label
@@ -359,6 +360,18 @@ func _day() -> int:
 	return int(Time.get_unix_time_from_system() / 86400.0)
 
 
+# How long until the next change of day (or week), in words a player can use without knowing the time zone.
+func _new_in(weekly := false, now := Time.get_unix_time_from_system()) -> String:
+	var seconds := 86400.0 - fposmod(now,86400.0)
+	if weekly:
+		seconds += 86400.0 * (WeeklyEvent.days_left(int(now / 86400.0)) - 1)
+	if seconds > 172800.0:
+		return tr("new in %d days") % ceili(seconds / 86400.0)
+	if seconds > 5400.0:
+		return tr("new in %d h") % roundi(seconds / 3600.0)
+	return tr("new in %d min") % maxi(1,ceili(seconds / 60.0))
+
+
 func _change_language(index: int) -> void:
 	data.language = "de" if index == 1 else "en"
 	TranslationServer.set_locale(data.language)
@@ -443,7 +456,12 @@ func _build_rpg_dialogs() -> void:
 	shop_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	shop_rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shop_rows.add_theme_constant_override("separation", 10)
-	shop_scroll.add_child(shop_rows)
+	# Keeps the cards clear of the scroll bar.
+	var shop_frame := MarginContainer.new()
+	shop_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shop_frame.add_theme_constant_override("margin_right",12)
+	shop_scroll.add_child(shop_frame)
+	shop_frame.add_child(shop_rows)
 	_build_shop_cards()
 	records_dialog = AcceptDialog.new()
 	records_dialog.title = "Personal records • local"
