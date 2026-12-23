@@ -8,8 +8,20 @@ static var held: Array = []
 # done(result): one of the values above.
 static func copy(text: String, file_name: String, done: Callable) -> void:
 	if not OS.has_feature("web"):
+		if not DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+			done.call(FAILED)
+			return
 		DisplayServer.clipboard_set(text)
-		done.call(COPIED if DisplayServer.clipboard_get()==text else FAILED)
+		# Android writes on another thread a moment later, so reading back at once would find the old text.
+		var tree := Engine.get_main_loop() as SceneTree
+		for attempt in range(10):
+			if DisplayServer.clipboard_get()==text:
+				break
+			await tree.create_timer(0.1,true,false,true).timeout
+		var copied := DisplayServer.clipboard_get()==text
+		# tools/android_device_check.py looks for this line.
+		print("Clipboard: " + ("copied" if copied else "copying failed"))
+		if done.is_valid(): done.call(COPIED if copied else FAILED)
 		return
 	_listen("deCopied",func(args: Array) -> void:
 		var copied: bool = args.size()>0 and args[0]==true

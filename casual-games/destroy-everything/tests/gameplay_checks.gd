@@ -938,6 +938,12 @@ func _run() -> void:
 	game.data.eater_daily_day = daily_today
 	check(game._daily_challenges_open(daily_today)==0, "daily challenges: none open after both played")
 	game._open_daily_challenges()
+	var copy_results := []
+	var note_copy := func(result: int) -> void: copy_results.append(result)
+	var copy_start := Time.get_ticks_msec()
+	await game.Clip.copy("DE copy test","x.txt",note_copy)
+	var copy_works := DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD) and DisplayServer.clipboard_get()=="DE copy test"
+	check(copy_results==[game.Clip.COPIED if copy_works else game.Clip.FAILED] and Time.get_ticks_msec()-copy_start<3000, "copying answers exactly once and says what really happened")
 	var language_before := TranslationServer.get_locale()
 	TranslationServer.set_locale("en")
 	# 1970-01-05 was a Monday (day 4).

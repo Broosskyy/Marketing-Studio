@@ -911,3 +911,4 @@ Bisher lief nur die Desktop- und Webfassung in den Prüfungen. Jetzt startet Git
 - **Zurück-Taste:** Eine offene Auswahlliste schließt sich zuerst allein, danach die Seite. Vorher schloss die Taste die Seite unter der Liste.
 - **Missionen:** Statt „Reset 00:00 UTC“ steht dort, wie lange es noch dauert („neu in 16 Std.“, „neu in 5 Tagen“).
 - **Schmiede:** Kürzere Bedingung („Benötigt Selten Stufe 3 (jetzt 0)“), Karten halten Abstand zum Rollbalken.
+- **Kopieren auf Android ab 9:** Der Code lag in der Zwischenablage, das Spiel meldete trotzdem „hat nicht geklappt“. Grund: Android schreibt einen Moment später, als das Spiel nachsieht. Es wartet jetzt bis zu eine Sekunde. Aufgefallen auf den Bildern aus dem Emulator; der Test prüft die Meldung seitdem mit.

@@ -213,7 +213,9 @@ if menu:
             # Another page of the settings opened (its switches are gone): back, and on with the button above.
             if copy is None and blue_button(image, 0.05, 0.35, 0.75) is None: shell("input keyevent 4"); time.sleep(1.5); tap(gear[0], gear[1], 2.0)
         if copy:
-            tap(0.5, copy, 1.5); y = copy + 0.38
+            tap(0.5, copy, 2.5); y = copy + 0.38
+            # The game must also say so: it reads the clipboard back before it answers.
+            check("Clipboard: copied" in adb("logcat", "-d", limit=60), "copying is reported as done")
             while found is None and y > copy + 0.06: tap(0.5, y, 1.0); found = wide_button(picture(None), copy + 0.06, 0.85); y -= 0.025
         picture("11_save_code")
         check(copy is not None and found is not None, "the save code goes through the clipboard and is recognised")
