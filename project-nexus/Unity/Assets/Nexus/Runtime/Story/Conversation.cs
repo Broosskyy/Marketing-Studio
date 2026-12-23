@@ -296,14 +296,15 @@ namespace Nexus
     {
         readonly List<Ui.Btn> rows = new List<Ui.Btn>();
         RectTransform box;
-        Image bar;
+        Image bar, back;
         Text title;
 
         public static ChoicePanel Make(Transform root)
         {
             var c = Ui.Canvas(root, "answers", 30);
             var p = c.gameObject.AddComponent<ChoicePanel>();
-            p.box = Ui.Box(c.transform, "answers").At(.5f, 0, 0, 90, 1060, 300, .5f, 0);
+            p.box = Ui.Box(c.transform, "answers").At(.5f, 0, 0, 130, 1060, 300, .5f, 0);
+            p.back = Hud.Glass(p.box);
             p.title = Ui.Text(p.box, "", 26, Ui.Amber, TextAnchor.LowerCenter, true, true, true).At(.5f, 1, 0, 8, 1000, 34, .5f, 0);
             var back = Ui.Flat(p.box, new Color(1, 1, 1, .16f)).At(.5f, 1, 0, -2, 1040, 4, .5f, 1);
             p.bar = Ui.Flat(back.transform, Ui.Amber).Fill();
@@ -337,6 +338,7 @@ namespace Nexus
         {
             if (!box.gameObject.activeSelf) return;
             bar.transform.localScale = new Vector3(Conversation.Left, 1, 1);
+            Hud.Behind(back, 1, title, null);
             bar.color = Conversation.Left < .3f ? Ui.Coral : Ui.Amber;
             for (int i = 0; i < rows.Count; i++) rows[i].Mark(i == Conversation.Mark);
         }

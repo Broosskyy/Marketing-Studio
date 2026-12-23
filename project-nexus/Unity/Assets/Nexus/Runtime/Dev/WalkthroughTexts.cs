@@ -392,7 +392,7 @@ namespace Nexus
             yield return Wait(.6f);
             yield return Legible("messages");
             Game.Status = null;
-            yield return Wait(3.4f);
+            yield return Wait(7);                                                          // the list of loot slides out
             foreach (var (a, b) in new[] { ("MAWGRID UNFOLDS", "Take off and finish it above the plaza"), ("LEVEL 12", "+1 skill point  ·  +100 credits"), ("POSTMASTER DEFEATED", "At the first attempt"), ("THE TERRACES", "Dig, build, craft") })
             {
                 Hud.Banner(a, b);

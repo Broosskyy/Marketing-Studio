@@ -15,7 +15,7 @@ namespace Nexus
         {
             Ui.Img(root, Ui.Soft, new Color(.02f, .035f, .055f, .92f)).At(0, .5f, -900, 0, 2300, 2300, 0, .5f);
             Ui.Text(root, "PROJECT NEXUS", 112, Ui.Cream, TextAnchor.LowerLeft, true, true).At(0, .5f, 118, 300, 1300, 130, 0, 0);
-            Ui.Text(root, "Ascension", 50, Ui.Amber, TextAnchor.UpperLeft, true).At(0, .5f, 126, 306, 900, 62, 0, 1);
+            Ui.Text(root, "Ascension", 50, Ui.Amber, TextAnchor.UpperLeft, true, false, true).At(0, .5f, 126, 306, 900, 62, 0, 1);
             var col = Ui.Box(root).At(0, .5f, 122, 218, 460, 700, 0, 1);
             float y = 0;
             GameObject first = null;
@@ -63,7 +63,7 @@ namespace Nexus
                 else Game.Continue();
                 Showroom.I.Enter();
             });
-            Ui.Text(root, Loc.F("Prototype {0}", Application.version), 22, Ui.Muted, TextAnchor.LowerLeft).At(0, 0, 122, 44, 800, 30);
+            Ui.Text(root, Loc.F("Prototype {0}", Application.version), 22, Ui.Cream, TextAnchor.LowerLeft, false, false, true).At(0, 0, 122, 44, 800, 30);
             entry = first;
         }
 
