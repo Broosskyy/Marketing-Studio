@@ -62,7 +62,9 @@ namespace Nexus
             else if (leftW > .001f)
             {
                 Vector3 hint = -root.right*.7f-root.up*.6f-root.forward*.1f; var hold = Handle(m, pose, dt); L.Reach(hold, hint, Vector3.zero, Kit.Ease(leftW), dt);
-                if (L.Miss > .004f && leftW > .99f) { Vector3 d = Vector3.ClampMagnitude(L.Hand.position-hold.P, .35f); pose.P += d; R.Reach(pose*rel, root.right*.7f-root.up*.6f-root.forward*.2f, Vector3.zero, 1, dt); pose = Pos3.Of(R.Hand)*rel.Inverse; hold.P += d; L.Reach(hold, hint, Vector3.zero, 1, 0); }
+                // too far for the left arm: the weapon comes nearer, and the right hand with it. Grows with the hand, so that nothing jumps
+                Vector3 to = L.Up.position-hold.P; float over = Mathf.Min(.35f*scale, to.magnitude-.5318f*scale*.997f)*Kit.Ease(leftW);
+                if (over > .002f) { Vector3 d = to.normalized*over; pose.P += d; R.Reach(pose*rel, root.right*.7f-root.up*.6f-root.forward*.2f, Vector3.zero, 1, dt); pose = Pos3.Of(R.Hand)*rel.Inverse; hold.P += d; L.Reach(hold, hint, Vector3.zero, Kit.Ease(leftW), 0); }
                 LeftGap = L.Miss; L.Close(m.D.Width*m.Size, Kit.Ease(leftW), Fit);
             }
             if (leftW <= .001f) { L.Forget(); LeftGap = 0; } Put(m, pose); R.Close(shield ? .012f : m.D.Radius*m.Size, Mathf.Clamp01(m.Out*4-2), Fit);
