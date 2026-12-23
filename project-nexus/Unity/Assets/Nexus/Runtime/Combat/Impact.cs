@@ -212,7 +212,7 @@ namespace Nexus
         public static void Back(Hero h)
         {
             Sfx.Play("revive", h.Center, .9f, 1, 9);
-            Fx.Shell(h.Center, 3, .5f, .6f, Fx.Teal, Fx.Amber);
+            Fx.Shell(h.Center, 1.9f, .45f, .6f, Fx.Teal*.28f, Fx.Amber*.22f);
             Fx.Ring(h.transform.position+Vector3.up*.1f, Vector3.up, 2.6f, .4f, .6f, Fx.White, Fx.Teal, .08f);
             Fx.Accent(Family.Heal, h.Center, Vector3.up, Vector3.up, .8f);
         }
