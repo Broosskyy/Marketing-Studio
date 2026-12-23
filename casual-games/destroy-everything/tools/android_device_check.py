@@ -117,8 +117,11 @@ shell("input keyevent 4"); time.sleep(1.5); picture("05_back_in_run")
 check(bool(running()) and in_front(), "back key during a run does not close the game")
 shell("input keyevent 3"); time.sleep(3)
 check(bool(save()), "leaving the game writes the save")
-start(); time.sleep(4); picture("06_returned")
-check(bool(running()) and in_front(), "returning works")
+start(); since = time.time(); shown = False
+while not shown and time.time() - since < 25:
+    time.sleep(1.5); back_again = picture("06_returned_%02ds" % (time.time() - since))
+    shown = len(set(back_again.resize((40, 80)).getdata())) > 200
+check(bool(running()) and in_front() and shown, "returning works, picture is back after %.0f s" % (time.time() - since))
 before = save()
 shell("input keyevent 3"); time.sleep(2); shell("am kill " + APP); time.sleep(2)
 if running(): shell("am force-stop " + APP)
@@ -145,6 +148,6 @@ for line in trouble[:4]: print("   " + line)
 crash = [l for l in log.splitlines() if re.search(r" F DEBUG |linker|page size|16 ?[Kk]B", l)]
 if trouble:
     for line in crash[:70]: print("CRASH " + line[31:230])
-for line in [l for l in log.splitlines() if re.search(r"\bgodot\b", l, re.I)][:15]: print("LOG " + line[:200])
+for line in [l for l in log.splitlines() if re.search(r" (Godot|godot|GodotActivity) *:|Device event|BackNavigation|OnBackInvoked|EGL|Surface.*destroyeverything", l) and "ShaderGLES3" not in l][-110:]: print("LOG " + line[:200])
 print("Android device check: %d failures (%d passed)" % (bad, good))
 sys.exit(1 if bad else 0)

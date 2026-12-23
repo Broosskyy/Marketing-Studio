@@ -941,6 +941,8 @@ func _notification(what: int) -> void:
 		if data != null and (started_once or dirty):
 			_save()
 	# Android Back: World Eater handles itself; other screens return to the menu; menu quits.
+	if OS.is_debug_build() and OS.has_feature("android") and what in [NOTIFICATION_WM_GO_BACK_REQUEST,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_IN]:
+		print("Device event %d at %d ms, frame %d" % [what,Time.get_ticks_msec(),Engine.get_process_frames()])
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(menu_layer):
 		# An open window is on top of everything: only that one closes.
 		if _close_top_dialog():
