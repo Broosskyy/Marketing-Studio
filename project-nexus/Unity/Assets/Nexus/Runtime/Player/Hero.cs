@@ -11,6 +11,8 @@ namespace Nexus
         public float Health = 100, MaxHealth = 100, Shield, MaxShield, Energy = 100, MaxEnergy = 100, Ult; public Form Form { get; private set; } public Suit Suit { get; private set; } public Arsenal Guns { get; private set; } public Blade Blade { get; private set; } public Powers Powers { get; private set; } public Pet Pet { get; private set; } public ITarget Lock; public Rig Rig => Suit.Rig;
         float formTime, regenWait, safeTime, deadTime; public float FormTime => formTime; public bool Dead { get; private set; } public bool Busy => busy > 0; float busy; public float Invulnerable; public Vector3 Safe; public string Pose; public void Turn(float d) { face += d; transform.rotation = Quaternion.Euler(0, face, 0); } bool pending; public event Action<Form> Changed; public float Power => Powers.Heat*core.A*(Form == Form.Overdrive ? 1.45f : Form == Form.Ascended ? 1.9f : 1)*(1+.03f*(Game.Profile.Level-1)); ItemDef core, armorDef;
         public int Side => 0; public bool Alive => this && !Dead && gameObject.activeInHierarchy; public Vector3 Center => transform.position+Vector3.up*1.05f; public float Radius => .55f; public int Surface => 0; public bool Armored => Form != Form.Civilian;
+        /// <summary>Movement, camera, weapon and sound numbers of the body worn right now.</summary>
+        public BodyPlan Body => BodyPlans.Of(Armored, armorDef?.Id);
 
         public static Hero Create(Vector3 pos, float yaw)
         {

@@ -1,8 +1,9 @@
 """Signed distance sculpting: smooth organic forms and fitted armour plates with exact normals."""
-import numpy as np, bpy
+import numpy as np
 from skimage.measure import marching_cubes
 import fast_simplification
-import nx
+try: import nx, bpy   # only files that build meshes need Blender, clips and fields do not
+except ImportError: nx = bpy = None
 
 def V(*a): return np.array(a, np.float32)
 def length(p): return np.sqrt((p*p).sum(-1))

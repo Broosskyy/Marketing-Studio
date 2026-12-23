@@ -19,7 +19,7 @@ namespace Nexus
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { head = null; data = null; clips.Clear(); index.Clear(); }
         static void Load()
         {
-            if (head != null) return; var f = Resources.Load<TextAsset>("Anims/heroes").bytes; int n = BitConverter.ToInt32(f, 4); head = JsonUtility.FromJson<Head>(Encoding.UTF8.GetString(f, 8, n)); data = new float[(f.Length-8-n)/4]; Buffer.BlockCopy(f, 8+n, data, 0, data.Length*4);
+            if (head != null) return; var f = Walkthrough.Swap("-nexus-anims") ?? Resources.Load<TextAsset>("Anims/heroes").bytes; int n = BitConverter.ToInt32(f, 4); head = JsonUtility.FromJson<Head>(Encoding.UTF8.GetString(f, 8, n)); data = new float[(f.Length-8-n)/4]; Buffer.BlockCopy(f, 8+n, data, 0, data.Length*4);
             foreach (var c in head.clips) clips[c.name] = c; for (int i = 0; i < head.bones.Length; i++) index[head.bones[i]] = i;
         }
         public static RigClip Get(string n) { Load(); return n != null && clips.TryGetValue(n, out var c) ? c : null; }
@@ -41,7 +41,7 @@ namespace Nexus
     }
 
     /// <summary>Plays clips on the shared skeleton: base layer, held upper body pose, one-shot actions, aim, lean, foot placement and cloth.</summary>
-    public sealed class Rig : MonoBehaviour
+    public sealed partial class Rig : MonoBehaviour
     {
         public event Action<string> Event;
         public Transform[] T; public float Speed = 1; public Vector2 Aim; public float AimWeight, Lean, LeanForward; public bool Feet; public Vector3 LocalVelocity; public Transform LeftHand; public float LeftHandWeight;
@@ -85,8 +85,6 @@ namespace Nexus
 
         // ---- layers
         public void Play(string name, float blend = .18f, float at = 0) { if (cur == name && !moving) return; var c = AnimBank.Get(name); if (c == null) return; from.Set(basePose); cur = name; clip = c; time = at; fade = blend <= 0 ? 1 : 0; fadeLen = Mathf.Max(.01f, blend); moving = false; }
-        /// <summary>Walk, run and sprint share one phase, so feet stay in step while the speed changes.</summary>
-        public void Move(float speed, bool backwards = false, float blend = .16f) { string n = backwards ? "back" : "move"; if (cur != n) { from.Set(basePose); cur = n; clip = null; fade = 0; fadeLen = blend; moving = true; } moveSpeed = speed; }
         public void Hold(string name, float weight = 1, float blend = .15f) { if (name == null) { upTarget = 0; upFade = blend; return; } var c = AnimBank.Get(name); if (c == null) return; if (up != c) { up = c; upTime = 0; } upTarget = weight; upFade = blend; }
         public void Do(string name, float speed = 1, bool upperOnly = false, float blendOut = .16f) { var c = AnimBank.Get(name); if (c == null) return; if (act != null && actWeight > .2f) { from.Set(basePose); } act = c; actTime = 0; actSpeed = speed; actUpper = upperOnly; actOut = blendOut; if (actWeight <= 0) actWeight = .01f; }
         public void Stop() { if (act != null) actTime = Mathf.Max(actTime, act.Length-actOut); }
@@ -94,19 +92,6 @@ namespace Nexus
         public void Recoil(float amount) => kickV += new Vector3(Kit.R(-.4f, .4f), .8f, -2.2f)*amount;
 
         void Fire(RigClip c, float a, float b) { if (c?.events == null || Event == null) return; foreach (var e in c.events) if (a < e.t && b >= e.t || c.loop && b > c.Length && b-c.Length >= e.t && a < c.Length) Event(e.name); }
-
-        void SampleBase(float dt)
-        {
-            if (moving)
-            {
-                bool back = cur == "back"; float s = Mathf.Max(.2f, moveSpeed); RigClip a, b; float k; if (back) { a = b = AnimBank.Get("run_back"); k = 0; } else if (s < 1.45f) { a = b = AnimBank.Get("walk"); k = 0; } else if (s < 5.6f) { a = AnimBank.Get("walk"); b = AnimBank.Get("run"); k = Mathf.InverseLerp(1.45f, 5.6f, s); } else { a = AnimBank.Get("run"); b = AnimBank.Get("sprint"); k = Mathf.InverseLerp(5.6f, 9.6f, s); }
-                float len = Mathf.Lerp(a.Length, b.Length, k), native = Mathf.Lerp(a.speed, b.speed, k), rate = Mathf.Clamp(s/native, .35f, 1.7f)/len, old = phase; phase += dt*rate; foreach (var e in a.events) { float t = e.t/a.Length; if (old < t && phase >= t) Event?.Invoke(e.name); } if (phase >= 1) phase -= 1;
-                AnimBank.Sample(a, phase*a.Length, tmpA); if (k > 0) { AnimBank.Sample(b, phase*b.Length, tmpB); AnimBank.Blend(tmpA, tmpB, k, mix); } else mix.Set(tmpA);
-                if (s < .9f) { AnimBank.Sample(AnimBank.Get("idle"), Time.time, tmpB); AnimBank.Blend(tmpB, mix, s/.9f, tmpA); mix.Set(tmpA); }
-            }
-            else { float o = time; time += dt; Fire(clip, o, time); if (clip.loop && time > clip.Length) time -= clip.Length; AnimBank.Sample(clip, time, mix); }
-            if (fade < 1) { fade = Mathf.Min(1, fade+dt/fadeLen); AnimBank.Blend(from, mix, Kit.Ease(fade), basePose); } else basePose.Set(mix);
-        }
 
         public void Tick(float dt)
         {
@@ -120,40 +105,5 @@ namespace Nexus
             if (Hands != null && fingR >= 0) Hands.Tick(mix.Q[fingR], mix.Q[thumbR], mix.Q[fingL], mix.Q[thumbL]);
             T[hips].localPosition = rootBind+mix.Root; Procedural(dt);
         }
-
-        void Procedural(float dt)
-        {
-            Vector3 right = transform.right, upv = transform.up; Kit.Spring(ref Kick, ref kickV, Vector3.zero, 4.2f, .62f, dt);
-            if (Mathf.Abs(Lean) > .1f || Mathf.Abs(LeanForward) > .1f) T[hips].rotation = Quaternion.AngleAxis(-Lean, transform.forward)*Quaternion.AngleAxis(LeanForward, right)*T[hips].rotation;
-            float p = Mathf.Clamp(Aim.y, -70, 70)*AimWeight, y = Mathf.Clamp(Aim.x, -80, 80)*AimWeight; if (AimWeight > .01f) { var q = Quaternion.AngleAxis(y*.5f, upv)*Quaternion.AngleAxis(-p*.5f, right); T[spine].rotation = q*T[spine].rotation; T[chest].rotation = q*T[chest].rotation; }
-            if (Kick.sqrMagnitude > 1e-6f) { T[chest].rotation = Quaternion.AngleAxis(Kick.z*9, right)*Quaternion.AngleAxis(Kick.x*8, upv)*T[chest].rotation; T[handR].position += transform.TransformVector(new Vector3(0, Kick.y*.02f, Kick.z*.03f)); }
-            if (Feet) PlaceFeet(dt); else { drop = Kit.Damp(drop, 0, 12, dt); footL = footR = 0; }
-            if (LeftHand && LeftHandWeight > .01f) { TwoBone(T[armL], T[foreL], T[handL], Vector3.Lerp(T[handL].position, LeftHand.position, LeftHandWeight), -transform.right*.7f-upv); }
-            if (scarf >= 0 && T[scarf].childCount >= 0 && scarf+2 < T.Length) Cloth(dt);
-        }
-        void PlaceFeet(float dt)
-        {
-            Vector3 fr = T[footRi].position, fl = T[footLi].position; float baseY = transform.position.y; float a = Offset(fr, baseY), b = Offset(fl, baseY); footR = Kit.Damp(footR, a, 14, dt); footL = Kit.Damp(footL, b, 14, dt); drop = Kit.Damp(drop, Mathf.Min(0, Mathf.Min(a, b)), 12, dt);
-            T[hips].position += Vector3.up*drop; TwoBone(T[thighR], T[shinR], T[footRi], fr+Vector3.up*footR, transform.forward); TwoBone(T[thighL], T[shinL], T[footLi], fl+Vector3.up*footL, transform.forward);
-        }
-        static float Offset(Vector3 foot, float baseY) => Physics.Raycast(new Vector3(foot.x, baseY+.55f, foot.z), Vector3.down, out var h, 1.05f, L.Solid, QueryTriggerInteraction.Ignore) ? Mathf.Clamp(h.point.y-baseY, -.45f, .45f) : 0;
-
-        /// <summary>Analytic two bone solver that keeps the bend direction near the hint.</summary>
-        public static void TwoBone(Transform a, Transform b, Transform c, Vector3 target, Vector3 hint)
-        {
-            var keep = c.rotation; Vector3 pa = a.position, pb = b.position, pc = c.position; float l1 = Vector3.Distance(pa, pb), l2 = Vector3.Distance(pb, pc), d = Mathf.Clamp(Vector3.Distance(pa, target), Mathf.Abs(l1-l2)+.01f, (l1+l2)*.999f); Vector3 dir = (target-pa).normalized; if (dir == Vector3.zero) return;
-            Vector3 bend = Vector3.ProjectOnPlane(pb-pa, dir); if (bend.sqrMagnitude < .0004f) bend = Vector3.ProjectOnPlane(hint, dir); bend.Normalize(); float x = (l1*l1+d*d-l2*l2)/(2*d), h = Mathf.Sqrt(Mathf.Max(0, l1*l1-x*x)); Vector3 e = pa+dir*x+bend*h, t = pa+dir*d;
-            a.rotation = Quaternion.FromToRotation(pb-pa, e-pa)*a.rotation; b.rotation = Quaternion.FromToRotation(c.position-b.position, t-b.position)*b.rotation; c.rotation = keep;
-        }
-        void Cloth(float dt)
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                var t = T[scarf+i]; Vector3 flow = Vector3.down*2.4f-LocalWorld()*.35f+new Vector3(Mathf.Sin(Time.time*2.1f+i), 0, Mathf.Cos(Time.time*1.7f+i))*.35f; Vector3 rest = i < 2 ? T[scarf+i+1].localPosition : T[scarf+2].localPosition; if (rest.sqrMagnitude < 1e-6f) continue;
-                Vector3 want = Vector3.ClampMagnitude(flow, 6).normalized; Kit.Spring(ref scarfX[i], ref scarfV[i], want, 2.4f-i*.4f, .45f, dt); if (scarfX[i].sqrMagnitude < .01f) continue; Vector3 d = scarfX[i].normalized; float behind = Vector3.Dot(d, transform.forward); if (behind > -.12f) d = (d-transform.forward*(behind+.12f)).normalized;
-                Vector3 now = t.parent.rotation*rest; t.rotation = Quaternion.FromToRotation(now, d)*t.parent.rotation;
-            }
-        }
-        Vector3 LocalWorld() => transform.TransformDirection(LocalVelocity);
     }
 }

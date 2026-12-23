@@ -71,6 +71,8 @@ Alle Teile liefen auf **einem** unveränderten Build mit 167 Dateien, Prüfsumme
 | Übersetzung ohne Unity (Simulation) | 0 Fehler |
 | Tester-ZIP | alle 167 Dateien nach dem Packen mit dem geprüften Build verglichen, gleich |
 
+**574 oder 576?** Beide Zahlen stimmen, sie zählen Verschiedenes. Die 21 Spielteile enthalten zusammen **574** Prüfungen. Dazu kommen 2 Prüfungen des Messteils `light`, zusammen 576 in 22 Teilen. Als Vergleichszahl gilt ab jetzt nur noch die Zahl der Spielteile: 572 in 0.2.3, 574 in 0.2.4. Messteile werden getrennt genannt.
+
 `gait`, `grips` und `reel` liefen auf einem früheren Zwischenstand von 0.2.4. An Bewegung und Waffen hat sich danach nichts geändert.
 
 **Bildzeiten**, einzeln gespielt, RTX 5060, 1080p, *Ultra*:
