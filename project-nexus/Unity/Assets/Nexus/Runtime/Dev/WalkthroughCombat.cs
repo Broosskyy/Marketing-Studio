@@ -19,10 +19,10 @@ namespace Nexus
                 case "troops": return Troops();
                 case "postmaster": return PostmasterPart();
                 case "faults": return Faults();
+#if !NEXUS_SIM
                 case "signs": return SignPart();
                 case "blows": return BlowPart();
                 case "mortal": return MortalPart();
-#if !NEXUS_SIM
                 case "sound": return SoundPart();
                 case "film": return FilmPart();
 #endif

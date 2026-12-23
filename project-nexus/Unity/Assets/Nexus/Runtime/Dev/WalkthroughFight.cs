@@ -1,3 +1,4 @@
+#if !NEXUS_SIM
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -432,3 +433,4 @@ namespace Nexus
         }
     }
 }
+#endif
