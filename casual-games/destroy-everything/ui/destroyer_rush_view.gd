@@ -74,7 +74,7 @@ func _ready() -> void:
 	title_label.add_theme_color_override("font_color", Color("#ffe39a"))
 	header.add_child(title_label)
 	var close := _button("BACK", Color("#7899bf"))
-	close.pressed.connect(_leave)
+	close.pressed.connect(back_step)
 	header.add_child(close)
 	record = _label("", 16)
 	column.add_child(record)
@@ -274,6 +274,13 @@ var paused := false
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and visible and run.running and not paused:
 		pause()
+
+# Back button on screen and back key of the phone: a running round pauses first.
+func back_step() -> void:
+	if run.running and not paused:
+		pause()
+	else:
+		_leave()
 
 func pause() -> void:
 	paused = true

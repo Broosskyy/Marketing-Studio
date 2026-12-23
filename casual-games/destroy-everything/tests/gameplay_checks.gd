@@ -2756,7 +2756,9 @@ func _run() -> void:
 	check(game.rush_view.paused and not game.rush_view.is_processing() and game.rush_view.run.running, "Rush pauses when the app loses focus")
 	game.rush_view._start()
 	check(not game.rush_view.paused and game.rush_view.is_processing() and is_equal_approx(game.rush_view.run.remaining,rush_left), "Rush continues where it paused")
-	game._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	game._back_step()
+	check(game.rush_view.visible and game.rush_view.paused and game.rush_view.run.running, "Android Back pauses a running Rush round first")
+	game._back_step()
 	check(not game.rush_view.visible and not game.rush_view.run.running and game.menu_layer.visible, "Android Back leaves Rush cleanly to the menu")
 	game.data = game.Store.defaults()
 	check(not game._login_ready() and game._next_goal(0)[0]=="play", "No login bonus before the first World Eater run")
@@ -4354,23 +4356,41 @@ func _wardrobe_checks(game) -> void:
 	await process_frame
 	check(game.get_global_rect().is_equal_approx(whole),"cutout: phones without one use the whole screen")
 	# Android back key: closes what is on top, one thing at a time, and never the game by surprise.
-	var back := Node.NOTIFICATION_WM_GO_BACK_REQUEST
 	game._show_menu()
 	game._open_shop()
-	game.propagate_notification(back)
-	check(not game._dialog_open() and game.menu_layer.visible and not game.is_queued_for_deletion(),"back key: closes the open window first, not the game")
+	game.last_back = -game.BACK_GAP
+	game.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	game.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(not game._dialog_open() and game.menu_layer.visible,"back key: one press closes only the open window, even when Android 16 reports it twice")
 	game._open_eater()
 	game._popup(game.settings_dialog,Vector2i(600,760))
-	game.propagate_notification(back)
+	game._back_step()
 	check(not game._dialog_open() and game.eater_view.visible,"back key: a window over World Eater closes alone")
-	await process_frame
-	game.eater_view._build_mode_sheet() if game.eater_view.mode_sheet==null else null
+	if game.eater_view.mode_sheet==null:
+		game.eater_view._build_mode_sheet()
 	game.eater_view.mode_sheet.show()
-	game.propagate_notification(back)
+	game._back_step()
 	check(not game.eater_view.mode_sheet.visible and game.eater_view.visible,"back key: the mode list closes alone")
-	await process_frame
-	game.propagate_notification(back)
+	game.eater_view._start()
+	game._back_step()
+	game._back_step()
+	check(game.eater_view.visible and game.eater_view.paused_run and game.eater_view.run.running,"back key: a run pauses and is never lost")
+	game.eater_view._leave()
+	game._open_eater()
+	game._back_step()
 	check(not game.eater_view.visible and game.menu_layer.visible,"back key: then World Eater returns to the menu")
+	# Tower defense: back pauses the round, leaving is a second, clear step.
+	game._open_tower_defense()
+	game.td_view._start()
+	game._back_step()
+	game._back_step()
+	check(game.td_view.visible and game.td_view.run.running and game.td_view.pause_layer.visible and not game.td_view.is_processing(),"back key: a tower defense round pauses and is never lost")
+	game.td_view.resume_button.pressed.emit()
+	check(game.td_view.is_processing() and not game.td_view.pause_layer.visible and game.td_view.run.running,"tower defense: continues where it paused")
+	game.td_view._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(game.td_view.pause_layer.visible,"tower defense: a phone call pauses the round")
+	game.td_view.quit_button.pressed.emit()
+	check(not game.td_view.visible and not game.td_view.run.running and not game.td_view.pause_layer.visible and game.menu_layer.visible,"tower defense: leaving from the pause returns to the menu")
 	# Server catalogue and game catalogue must offer the same things for the same price.
 	var text := FileAccess.get_file_as_string("res://online/store.py").get_slice("STARTER = [",1).get_slice("\n]",0)
 	var same := text!=""

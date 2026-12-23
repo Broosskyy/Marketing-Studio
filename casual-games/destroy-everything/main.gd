@@ -940,29 +940,38 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if data != null and (started_once or dirty):
 			_save()
-	# Android Back: World Eater handles itself; other screens return to the menu; menu quits.
 	if OS.is_debug_build() and OS.has_feature("android") and what in [NOTIFICATION_WM_GO_BACK_REQUEST,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_IN]:
 		print("Device event %d at %d ms, frame %d" % [what,Time.get_ticks_msec(),Engine.get_process_frames()])
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(menu_layer):
-		# An open window is on top of everything: only that one closes.
-		if _close_top_dialog():
-			if is_instance_valid(eater_view):
-				eater_view.back_used = Engine.get_process_frames()
-			return
-		if is_instance_valid(eater_view) and eater_view.visible:
-			return
-		if is_instance_valid(rush_view) and rush_view.visible:
-			rush_view._leave()
-		elif is_instance_valid(td_view) and td_view.visible:
-			td_view._leave()
-		elif is_instance_valid(online_view) and online_view.visible:
-			online_view._back()
-		elif menu_layer.visible:
-			if data != null:
-				_save()
-			get_tree().quit()
-		else:
-			_show_menu()
+		# Android 16 reports one press twice, about 20 ms apart.
+		var now := Time.get_ticks_msec()
+		if now-last_back>=BACK_GAP:
+			last_back = now
+			_back_step()
+
+
+const BACK_GAP := 250
+var last_back := -BACK_GAP
+
+# Back key of the phone, one step at a time: a running round pauses, an open window closes,
+# a screen returns to the menu, and only the menu leaves the game.
+func _back_step() -> void:
+	if _close_top_dialog():
+		return
+	if is_instance_valid(eater_view) and eater_view.visible:
+		eater_view.back_step()
+	elif is_instance_valid(rush_view) and rush_view.visible:
+		rush_view.back_step()
+	elif is_instance_valid(td_view) and td_view.visible:
+		td_view.back_step()
+	elif is_instance_valid(online_view) and online_view.visible:
+		online_view._back()
+	elif menu_layer.visible:
+		if data != null:
+			_save()
+		get_tree().quit()
+	else:
+		_show_menu()
 
 
 # Daily Rush and Daily Endless share one menu entry ("Daily challenges").

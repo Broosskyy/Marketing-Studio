@@ -8,7 +8,7 @@
 
 **Kurzfassung:** Destroy Everything erhebt, verarbeitet und übermittelt keine personenbezogenen Daten. Das Spiel funktioniert vollständig offline.
 
-1. **Spielstand.** Dein Fortschritt (z. B. Münzen, Ausrüstung, Rekorde, Einstellungen) wird ausschließlich lokal auf deinem Gerät im privaten App-Speicher abgelegt. Er wird nicht an uns oder Dritte übertragen. Beim Deinstallieren der App wird er gelöscht. Ob dein Betriebssystem App-Daten in eigene Geräte-Backups aufnimmt, richtet sich nach deinen Systemeinstellungen.
+1. **Spielstand.** Dein Fortschritt (z. B. Münzen, Ausrüstung, Rekorde, Einstellungen) wird ausschließlich lokal auf deinem Gerät im privaten App-Speicher abgelegt. Er wird nicht an uns oder Dritte übertragen. Beim Deinstallieren der App wird er gelöscht. Wenn du auf deinem Gerät die Android-Sicherung eingeschaltet hast, nimmt Android den Spielstand in deine eigene Sicherung in deinem Google-Konto auf, damit er auf einem neuen Gerät wieder da ist. Wir haben darauf keinen Zugriff; abschalten kannst du das in den Android-Einstellungen.
 2. **Keine Konten, keine Werbung, keine Käufe, keine Analyse.** Es gibt keine Registrierung, keine Werbe- oder Tracking-Dienste und keine In-App-Käufe.
 3. **Keine Internetverbindung.** Die App baut keine Verbindungen zu Servern auf.
 4. **Berechtigungen.** Die App nutzt nur die Vibration für spürbares Feedback (abschaltbar in den Einstellungen).
@@ -23,7 +23,7 @@ Stand: [Datum]
 
 **Summary:** Destroy Everything does not collect, process or share any personal data. The game works fully offline.
 
-1. **Save data.** Your progress (e.g. coins, gear, records, settings) is stored only locally in the app's private storage on your device. It is never sent to us or third parties and is removed when you uninstall the app. Whether your operating system includes app data in your own device backups depends on your system settings.
+1. **Save data.** Your progress (e.g. coins, gear, records, settings) is stored only locally in the app's private storage on your device. It is never sent to us or third parties and is removed when you uninstall the app. If Android backup is switched on for your device, Android includes the save in your own backup in your Google account, so it is there again on a new device. We have no access to it; you can switch this off in the Android settings.
 2. **No accounts, ads, purchases or analytics.** There is no sign-up, no advertising or tracking service and no in-app purchase.
 3. **No internet connection.** The app does not connect to any server.
 4. **Permissions.** The app only uses vibration for haptic feedback (can be turned off in settings).

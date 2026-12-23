@@ -36,6 +36,7 @@ def check(ok, text):
 
 def picture(name):
     raw = adb("exec-out", "screencap", "-p", binary=True)
+    if name is None: return Image.open(io.BytesIO(raw)).convert("RGB")
     path = os.path.join(folder, name + ".png")
     with open(path, "wb") as f: f.write(raw)
     if "--log-pictures" in sys.argv:
@@ -92,6 +93,16 @@ def start():
     return text
 
 
+def header(seconds=75):
+    """Waits for the World Eater header. A device that just booted may put its own start screen on top once."""
+    end, again = time.time() + seconds, 0
+    while True:
+        image = picture(None); found = blue_button(image, 0.0, 0.2)
+        if found or time.time() > end: return image, found
+        if running() and not in_front() and again < 2: again += 1; print("note: started again, another screen was on top"); start()
+        time.sleep(2)
+
+
 size = re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1]
 width, height = int(size[0]), int(size[1])
 release = shell("getprop ro.build.version.release").strip()
@@ -103,11 +114,10 @@ adb("logcat", "-c")
 print(start().strip())
 check(wait(running, 20), "starts")
 time.sleep(4); picture("01_loading")
-time.sleep(22); first = picture("02_first_screen")
-check(bool(running()) and in_front(), "first screen is reached")
+first, menu = header(); picture("02_first_screen")
+check(bool(running()) and in_front() and menu is not None, "first screen is reached")
 cutout = re.search(r"DisplayCutout\{insets=Rect\(\d+, (\d+) -", shell("dumpsys window displays"))
 cutout = int(cutout.group(1)) if cutout else 0
-menu = blue_button(first, 0.0, 0.2)
 print("Cutout: %d px, menu button: %s" % (cutout, menu))
 check(menu is not None and menu[2] * first.size[1] >= cutout, "the header stays below the camera cutout")
 # First start opens World Eater; the green button at the bottom starts the run.
@@ -125,11 +135,10 @@ check(bool(running()) and in_front() and shown, "returning works, picture is bac
 before = save()
 shell("input keyevent 3"); time.sleep(2); shell("am kill " + APP); time.sleep(2)
 if running(): shell("am force-stop " + APP)
-start(); time.sleep(20); picture("07_started_again")
+start(); time.sleep(3); menu = header()[1]; picture("07_started_again")
 after = save()
 check(bool(before) and all(before.get(k) == after.get(k) for k in ("coins", "eater_best", "language")), "the save survives when the system ends the app")
 # Back key: a window closes alone, then the game leaves from the menu.
-menu = blue_button(picture("08_before_menu"), 0.0, 0.2)
 if menu:
     tap(menu[0], menu[1], 2.0)
     gear = blue_button(picture("09_menu"), 0.0, 0.35, 0.6)
@@ -139,6 +148,16 @@ if menu:
         check(bool(running()) and in_front() and list(opened.getdata())[::997] != list(closed.getdata())[::997], "back key closes the open window, not the game")
         shell("input keyevent 4"); time.sleep(3)
         check(not in_front(), "back key in the menu leaves the game")
+# New phone: Android's own backup brings the save back (tested with the system's local test storage).
+if int(shell("getprop ro.build.version.sdk")) >= 28:
+    local = re.search(r"\S*LocalTransport\S*", shell("bmgr list transports"))
+    shell("am force-stop " + APP)
+    shell("run-as %s sed -i -E 's/\"coins\": *[0-9.]+/\"coins\":4321/' files/progress.json" % APP)
+    marked = save().get("coins")
+    print(shell("settings put secure backup_local_transport_parameters 'is_encrypted=true'; bmgr enable true; bmgr transport %s; bmgr backupnow %s" % (local.group(0) if local else "", APP)).strip())
+    adb("uninstall", APP); adb("install", "-g", apk, limit=300); time.sleep(3)
+    start(); time.sleep(3); header(); picture("12_new_phone"); shell("input keyevent 3"); time.sleep(3)
+    check(marked == 4321 and save().get("coins") == 4321, "the save comes back on a new phone (Android backup): %s" % save().get("coins"))
 print("Memory: " + " ".join(re.findall(r"TOTAL(?: PSS)?:?\s+\d+", shell("dumpsys meminfo " + APP))[:1]))
 log = adb("logcat", "-d", limit=120)
 with open(os.path.join(folder, "logcat.txt"), "w") as f: f.write(log)

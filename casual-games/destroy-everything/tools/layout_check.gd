@@ -15,7 +15,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","workshop","shop","shop_forge","wardrobe","wardrobe_aura","hero","hero_skills","hero_chests","hero_inventory","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_result"]
+const SCREENS := ["menu","eater","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","workshop","shop","shop_forge","wardrobe","wardrobe_aura","hero","hero_skills","hero_chests","hero_inventory","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
 
 var lang_mode := false
 var english_words: Dictionary = {}
@@ -293,6 +293,10 @@ func _open(screen: String):
 			game.td_view._start()
 			game.td_view.run.build(0,0)
 			game.td_view.tap_world(game.td_view.run.towers[1].p)
+		"tower_defense_pause":
+			game._open_tower_defense()
+			game.td_view._start()
+			game.td_view.pause()
 		"tower_defense_result":
 			game._open_tower_defense()
 			game.td_view._start()

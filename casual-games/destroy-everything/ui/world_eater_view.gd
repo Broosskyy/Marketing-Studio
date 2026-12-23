@@ -1366,19 +1366,24 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	set_process(false)
 	_preview_region(region_picker.selected)
 
-# Frame in which the back key already closed a window on top.
-var back_used := -1
-
 func _notification(what: int) -> void:
-	# Mobile: leaving the app or pressing Back pauses a live run instead of losing it.
-	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_GO_BACK_REQUEST]:
-		if visible and run.running and not run.choosing and not run.revive_offer and is_processing():
-			_pause_run()
-		elif what==NOTIFICATION_WM_GO_BACK_REQUEST and visible and not run.running and not run.expedition_pending and back_used!=Engine.get_process_frames():
-			if mode_sheet!=null and mode_sheet.visible:
-				mode_sheet.hide()
-			else:
-				_leave()
+	# Mobile: leaving the app pauses a live run instead of losing it.
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		_pause_live_run()
+
+func _pause_live_run() -> void:
+	if visible and run.running and not run.choosing and not run.revive_offer and is_processing():
+		_pause_run()
+
+# Back key of the phone.
+func back_step() -> void:
+	_pause_live_run()
+	if run.running or run.expedition_pending:
+		return
+	if mode_sheet!=null and mode_sheet.visible:
+		mode_sheet.hide()
+	else:
+		_leave()
 
 func _music(track: String) -> void:
 	var player = get_tree().get_first_node_in_group("music") if is_inside_tree() else null

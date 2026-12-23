@@ -46,6 +46,11 @@ var state: Dictionary = Rules.defaults()
 var map_pick := 0
 var selected := -1
 var speed := 1
+var pause_layer: Control
+var pause_title: Label
+var pause_note: Label
+var resume_button: Button
+var quit_button: Button
 var acc := 0.0
 var fx: Array[Dictionary] = []
 var shake := 0.0
@@ -143,7 +148,7 @@ func _ready() -> void:
 	back.name = "Back"
 	back.autowrap_mode = TextServer.AUTOWRAP_OFF
 	back.custom_minimum_size = Vector2(104,44)
-	back.pressed.connect(_leave)
+	back.pressed.connect(back_step)
 	header.add_child(back)
 	hud_label = _label("",17)
 	hud_label.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -204,6 +209,7 @@ func _ready() -> void:
 	bottom_row.add_child(wave_button)
 	_build_start_panel()
 	_build_result_panel()
+	_build_pause_layer()
 	set_process(false)
 
 func _build_start_panel() -> void:
@@ -262,6 +268,61 @@ func _build_start_panel() -> void:
 	leave.name = "Leave"
 	leave.pressed.connect(_leave)
 	column.add_child(leave)
+
+# A stray back swipe or tap never throws a round away: it pauses first, leaving is a second step.
+func _build_pause_layer() -> void:
+	pause_layer = Control.new()
+	add_child(pause_layer)
+	pause_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var scrim := ColorRect.new()
+	scrim.color = Color(0.02,0.04,0.08,0.62)
+	pause_layer.add_child(scrim)
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.add_to_group(SafeArea.BEHIND)
+	var center := CenterContainer.new()
+	pause_layer.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = 380
+	panel.add_theme_stylebox_override("panel",Art.panel(Color("#13243a"),Color("#4f9be0"),20,2))
+	center.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",12)
+	panel.add_child(column)
+	pause_title = _label("",30)
+	column.add_child(pause_title)
+	resume_button = _button("",Color("#3fd174"))
+	resume_button.custom_minimum_size.y = 64
+	resume_button.pressed.connect(resume)
+	column.add_child(resume_button)
+	quit_button = _button("",Color("#e3604f"))
+	quit_button.custom_minimum_size.y = 56
+	quit_button.pressed.connect(_leave)
+	column.add_child(quit_button)
+	pause_note = _label("",17)
+	column.add_child(pause_note)
+	pause_layer.hide()
+
+func pause() -> void:
+	if not run.running or pause_layer.visible:
+		return
+	set_process(false)
+	pause_title.text = say("PAUSED","PAUSE")
+	resume_button.text = say("RESUME","WEITER")
+	quit_button.text = say("LEAVE ROUND","RUNDE VERLASSEN")
+	pause_note.text = say("Cleared waves are still paid.","Geschaffte Wellen werden trotzdem belohnt.")
+	pause_layer.show()
+
+func resume() -> void:
+	pause_layer.hide()
+	set_process(true)
+
+# Back button on screen and back key of the phone.
+func back_step() -> void:
+	if run.running:
+		pause()
+	else:
+		_leave()
 
 func _build_result_panel() -> void:
 	result_panel = PanelContainer.new()
@@ -671,6 +732,8 @@ func _refresh_bar() -> void:
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_RESIZED:
 		_place_panels()
+	elif what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and visible:
+		pause()
 
 func _place_panels() -> void:
 	var width := minf(size.x-32.0,560.0)
@@ -758,6 +821,7 @@ func _leave() -> void:
 		run.lost = true
 		announced = true
 		round_ended.emit()
+	pause_layer.hide()
 	set_process(false)
 	hide()
 	closed.emit()
