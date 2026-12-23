@@ -4,7 +4,7 @@ from land import *
 
 def folk_mats():
     mat('cloak', 'cloth', 'ffffff', 'f0f0f0', k=(0, 520, 0), rough=.95, spec=.12, bump=1.2, trans=.06); mat('leather', 'flat', '6b4428', '4a2d1a', k=(1,), scale=9, rough=.6, spec=.7); mat('leatherdark', 'flat', '35241a', '231711', k=(1,), scale=9, rough=.55, spec=.7); mat('steelw', 'metal', 'b9bcc0', '6b6660', k=(.35, 0), rough=.32, scale=5); mat('gem', 'flat', 'bff4ff', e='7fe6ff', power=14, light=True, bump=0); mat('paper', 'flat', 'efe3c4', 'd8c79c', k=(1,), scale=14, rough=.9, spec=.2); mat('wax', 'flat', '9c1f1a', '7d1512', k=(1,), scale=20, rough=.35)
-    mat('fur', 'flat', 'ffffff', 'cfcfcf', k=(1,), scale=60, bump=1.6, rough=1, spec=.1); mat('horn', 'flat', 'cbb78f', '8d7752', k=(1,), scale=10, rough=.5); mat('eye', 'flat', '120c08', rough=.05, spec=2)
+    mat('fur', 'flat', 'ffffff', 'cfcfcf', k=(1,), scale=40, bump=.25, rough=.9, spec=.25); mat('hairy', 'flat', 'ffffff', 'cfcfcf', k=(1,), scale=30, rough=.6, spec=.6); mat('horn', 'flat', 'cbb78f', '8d7752', k=(1,), scale=10, rough=.5); mat('eye', 'flat', '120c08', rough=.05, spec=2)
 def cloakmesh(F, hem=.28, col=(.35, .22, .13), open_=62, flare=.3, sway=(0, 0, -.06), seed=0, folds=9, hood=False, top=1.47):
     """Cloak around the shoulders of a posed person."""
     m = Model(); C_ = F['chest']; H = F['head'][:3, 3]; base = C_[:3, 3]+C_[:3, :3] @ np.array([0, .215, -.03]); d = C_[:3, :3] @ np.array([0, 0, 1.]); yaw = math.atan2(d[0], d[2]); n, k = 74, 34; a = np.radians(np.linspace(open_, 360-open_, n))[None]; t = np.linspace(0, 1, k)[:, None]; L = base[1]-hem
@@ -35,6 +35,9 @@ def sidesword(F): M = np.eye(4); M[:3, :3] = F['hips'][:3, :3]; M[:3, 3] = F['hi
 def shieldback(F, col=(.6, .15, .1), r=.33): M = np.eye(4); M[:3, :3] = F['chest'][:3, :3]; M[:3, 3] = F['chest'][:3, 3]; return _mv(Model(('plank', lathe([(.001, .05), (r*.6, .035), (r, 0), (r, -.02), (.001, .02)], 36).tint(np.array(col)*1.8)), ('iron', lathe([(r*1.02, -.015), (r*1.03, .012), (r*.96, .02)], 36)), ('iron', lathe([(.001, .1), (.05, .09), (.085, .05), (.09, .035)], 18))), M @ T((0, -.03, -.27), 0, 1, -90))
 def bowback(F): M = np.eye(4); M[:3, :3] = F['chest'][:3, :3]; M[:3, 3] = F['chest'][:3, 3]; t = np.linspace(-1, 1, 17); return _mv(Model(('timber', tube(np.stack([0*t, t*.72, -.16*(1-t*t)*-1-.02], 1), .013*(1.2-.5*np.abs(t)), 6)), ('rope', tube([(0, -.72, -.02), (0, .72, -.02)], .003, 4)), ('leather', cyl(.05, .5, 12, .06, at=(.13, -.3, -.02))), ('straw', join([tube([(.13+math.cos(k)*.025, .1, -.02+math.sin(k)*.025), (.13+math.cos(k)*.035, .36, -.02+math.sin(k)*.035)], .005, 4) for k in range(7)]))), M @ T((0, 0, -.2), 0, 1, 0, 28))
 
+def beard(F, col='#7a3f1c', L=.34, n=260, seed=0):
+    """Full beard hanging from the chin."""
+    rng = R(seed); a = rng.uniform(-1.25, 1.25, n); up = rng.random(n); p = np.stack([np.sin(a)*.068, .012+.05*np.abs(a)/1.25*up+.03*up, .035+np.cos(a)*.072*(1-.15*up)], 1); H_ = F['head']; w = p @ H_[:3, :3].T+H_[:3, 3]; o = np.stack([np.sin(a)*.35, 0*a, .28+.5*np.cos(a)], 1) @ H_[:3, :3].T; ln = L*rng.uniform(.55, 1.1, n)*(1-.35*np.abs(a)/1.25); m = Model(); u = np.linspace(0, 1, 6)[None, :, None]; q = w[:, None]+o[:, None]*(.09*np.sin(u*pi*.6))+np.array([0, -1, 0])*ln[:, None, None]*u; q[..., 0] -= (q[..., 0]-H_[0, 3])*.35*u[..., 0]; c = np.array([int(col[i:i+2], 16)/255 for i in (1, 3, 5)]); m.add('hairy', stems(q, np.linspace(.013, .004, 6)[None]*np.ones((n, 1)), 4).tint(c)); return m
 LINEN = ('#cdbb98', '#a48f68', '#8b7550')
 def dressed(kind='wanderer', pose='walk', t=.1, seed=0, col=None, bend=None, hood=None, tool=None):
     """Ready made people of the fantasy regions. Returns a Model facing +z, feet on y = 0."""
@@ -50,6 +53,10 @@ def dressed(kind='wanderer', pose='walk', t=.1, seed=0, col=None, bend=None, hoo
     if kind == 'wanderer': m.put(pack(F))
     if kind == 'ranger': m.put(bowback(F))
     if kind == 'knight': m.put(sidesword(F)).put(shieldback(F))
+    if kind in ('smith', 'miner'): m.put(beard(F, hc, .34, seed=seed)); m.add('leather', cloth(*[tuple(F['chest'][:3, 3]+F['chest'][:3, :3] @ np.array(v)) for v in ((-.13, .08, .15), (.13, .08, .15), (.2, -.75, .17), (-.2, -.75, .17))], 0, 10, 1.5, .02))
+    if kind == 'miner': m.put(hat(F, 'cap', (.35, .3, .28)))
+    if tool == 'hammer': m.put(held(F, Model(('timber', tube([(0, -.25, 0), (0, .5, 0)], .018, 7)), ('steelw', box(.2, .11, .11, (0, .48, 0), .015))), 'r', (-35, 0, 0)))
+    if tool == 'pick': m.put(held(F, Model(('timber', tube([(0, -.45, 0), (0, .55, 0)], .018, 7)), ('steelw', tube([(-.32, .44, 0), (-.15, .54, 0), (.15, .54, 0), (.32, .44, 0)], [.006, .022, .022, .006], 6))), 'r', (-30, 90, 0)))
     if tool == 'lantern': m.put(held(F, _mv(lantern(.8), T((0, -.02, 0))), 'l'))
     if kind == 'villager' and seed % 3 == 0: m.put(hat(F, 'straw' if seed % 2 == 0 else 'cap', (.4, .3, .2)))
     return m.done()

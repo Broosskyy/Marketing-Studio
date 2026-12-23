@@ -45,6 +45,7 @@ def S(name, stype, *fields):
 H = u64
 AppInfo = S('AppInfo', 0, ('an', C.c_char_p), ('av', u32), ('en', C.c_char_p), ('ev', u32), ('api', u32))
 InstInfo = S('InstInfo', 1, ('flags', u32), ('app', P), ('nl', u32), ('layers', P), ('ne', u32), ('exts', P))
+CacheInfo = S('CacheInfo', 17, ('flags', u32), ('size', sz), ('data', P))
 QPool = S('QPool', 11, ('flags', u32), ('type', u32), ('count', u32), ('stats', u32))
 QInfo = S('QInfo', 2, ('flags', u32), ('family', u32), ('count', u32), ('prio', P))
 DevInfo = S('DevInfo', 3, ('flags', u32), ('nq', u32), ('q', P), ('nl', u32), ('layers', P), ('ne', u32), ('exts', P), ('feat', P))
@@ -174,14 +175,20 @@ class Gpu:
     def tlas(self, inst):
         b = self.upload(inst); d = GeoData(); d.insts = Insts(data=self.addr(b)); r = self._accel(0, [Geo(type=2, data=d, flags=1)], [len(inst)]); self.free(b); return r
 
-    def pipeline(self, code, kinds, push):
+    def _pipe(self, pi, p, store):
+        """Creates the pipeline, with the driver's compiled form kept in the file store."""
+        vk = self.vk; d = open(store, 'rb').read() if store and os.path.exists(store) else b''; b = C.create_string_buffer(d, len(d)) if d else None; h = H()
+        self.ok(vk.vkCreatePipelineCache(self.dev, C.byref(CacheInfo(flags=0, size=len(d), data=C.cast(b, P) if d else None)), None, C.byref(h))); self.ok(vk.vkCreateComputePipelines(self.dev, h, 1, C.byref(pi), None, C.byref(p)))
+        if store: n = C.c_size_t(); vk.vkGetPipelineCacheData(self.dev, h, C.byref(n), None); o = C.create_string_buffer(n.value); self.ok(vk.vkGetPipelineCacheData(self.dev, h, C.byref(n), o)); open(store, 'wb').write(o.raw[:n.value])
+        vk.vkDestroyPipelineCache(self.dev, h, None)
+    def pipeline(self, code, kinds, push, store=None):
         """kinds: per binding 'a' (acceleration structure) or 'b' (storage buffer)."""
         vk = self.vk; n = len(kinds); T = {'a': 1000150000, 'b': 7}
         bs = (Binding*n)(*[Binding(binding=i, type=T[k], count=1, stages=32) for i, k in enumerate(kinds)]); l = H()
         self.ok(vk.vkCreateDescriptorSetLayout(self.dev, C.byref(LayoutInfo(n=n, b=C.cast(bs, P))), None, C.byref(l)))
         pr = PushRange(stages=32, size=push); la = (H*1)(l); pl = H(); self.ok(vk.vkCreatePipelineLayout(self.dev, C.byref(PipeLayout(n=1, sets=C.cast(la, P), np=1, push=C.cast(C.pointer(pr), P))), None, C.byref(pl)))
         cb = C.create_string_buffer(code, len(code)); m = H(); self.ok(vk.vkCreateShaderModule(self.dev, C.byref(ShaderInfo(size=len(code), code=C.cast(cb, P))), None, C.byref(m)))
-        pi = PipeInfo(stage=Stage(stage=32, module=m, name=b'main'), layout=pl, idx=-1); p = H(); self.ok(vk.vkCreateComputePipelines(self.dev, H(0), 1, C.byref(pi), None, C.byref(p)))
+        pi = PipeInfo(stage=Stage(stage=32, module=m, name=b'main'), layout=pl, idx=-1); p = H(); self._pipe(pi, p, store)
         ps = (PoolSize*2)(PoolSize(type=T['a'], count=4), PoolSize(type=7, count=64)); dp = H(); self.ok(vk.vkCreateDescriptorPool(self.dev, C.byref(DPoolInfo(max=1, n=2, sizes=C.cast(ps, P))), None, C.byref(dp)))
         ds = H(); self.ok(vk.vkAllocateDescriptorSets(self.dev, C.byref(DAlloc(pool=dp, n=1, layouts=C.cast(la, P))), C.byref(ds))); return dict(pipe=p, layout=pl, set=ds, kinds=kinds, push=push)
 

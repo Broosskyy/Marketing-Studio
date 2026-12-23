@@ -32,6 +32,15 @@ def broadleaf(seed=0, h=11, r=.28, bare=.28, spread=.62, dense=1., leaf=.15, bar
     big = RA[:, 0] > 0; m = Model((bark, stems(T0, R0, 12)), (bark, stems(A, RA, 7)), (bark, stems(B, RB, 4)), (bark, stems(C, RC, 3))); c = np.array([T0[0, -1, 0]*.7, h*(.5+bare*.4), T0[0, -1, 2]*.7]); nl = int(13*dense*detail); m.add(green, leaves(rng, C, nl, leaf, .1, .45, aspect, leaf*.45, centre=c, hang=droop)); m.add(green, leaves(rng, B, int(8*dense), leaf, .3, .45, aspect, leaf*.4, centre=c, hang=droop)); return m.done()
 
 @cached
+def fartree(seed=0, h=10, w=4., green='leaf', leaf=.42, n=3400, crown=.2, bark='bark', shape='round'):
+    """Tree for the distance: lumps of foliage covered with leaves, closed and light."""
+    rng = np.random.default_rng(seed); m = Model((bark, tube([(0, -.4, 0), (rng.normal(0, .15), h*.3, 0), (0, h*.6, 0)], [.03*h, .022*h, .01*h], 6))); k = 13 if shape == 'round' else 6; c = []
+    for i in range(k):
+        t = i/(k-1); a = i*2.4+rng.random(); q = math.sin((.18+.78*t)*pi)**.7 if shape == 'round' else 1-t*.9; y = h*(crown+(.86-crown)*t); r = w*(.27 if shape == 'round' else .46)*(.6+.5*q)*rng.uniform(.75, 1.3); e = w*.5*q*(0 if i == k-1 else 1)*rng.uniform(.75, 1.2); c.append((math.cos(a)*e, y, math.sin(a)*e, r))
+    P, N_ = [], []
+    for x, y, z, r in c: b = ico(2); f = 1+.32*(nfbm(b.v[:, 0]*1.6+x+seed, b.v[:, 1]*1.6+y, b.v[:, 2]*1.6+z, 3, seed)-.5); v = b.v*f[:, None]*[r, r*.82, r]+[x, y, z]; m.add(green, Mesh(v*1, b.f).tint((.8, .84, .74))); d = rng.normal(size=(n//k, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True); P.append(d*[r, r*.82, r]*rng.uniform(.92, 1.16, (len(d), 1))+[x, y, z]); N_.append(d)
+    P, N_ = np.concatenate(P), np.concatenate(N_); a = np.cross(N_, rng.normal(size=N_.shape)); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(N_, a)+N_*.55*rng.normal(0, 1, (len(N_), 1)); s = leaf*rng.uniform(.6, 1.2, (len(P), 1)); v = np.stack([P-a*s*.5, P-b*s*.32, P+a*s*.5, P+b*s*.32], 1).reshape(-1, 3); i = np.arange(len(P))[:, None]*4; f = np.concatenate([i+[0, 1, 2], i+[0, 2, 3]]); lt = np.clip(.72+.4*(P[:, 1]-h*crown)/(h*(1-crown)), .6, 1.1); C = np.ones((len(v), 4)); C[:, :3] = np.repeat(lt*rng.uniform(.8, 1.15, len(P)), 4)[:, None]; C[:, 3] = np.repeat(rng.random(len(P)), 4); m.add(green, Mesh(v, f, np.repeat(N_, 4, 0), None, C)); return m.done()
+@cached
 def conifer(seed=0, h=16, r=.24, spread=.2, green='needle', bark='bark', bare=.08, n=120, droop=.55, dense=1., snow=0):
     """Spruce: drooping boughs around a straight trunk, twigs with needle tufts."""
     rng = np.random.default_rng(seed); k = 8; y = np.linspace(0, 1, k); T0 = np.stack([np.cumsum(rng.normal(0, .012, k))*h*.2, y*h, np.cumsum(rng.normal(0, .012, k))*h*.2], 1)[None]; T0[0, 0, [0, 2]] = 0; R0 = (r*(1-y*.96)*(1+.4*np.exp(-y*18)))[None]

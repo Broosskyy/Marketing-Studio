@@ -75,7 +75,7 @@ class Scene:
     def light(s, **k): s.sky.update(k); return s
 
 def oct16(n):
-    n = n/np.maximum(np.abs(n).sum(1, keepdims=True), 1e-9); x, y = n[:, 0], n[:, 1]; neg = n[:, 2] < 0; a = np.where(neg, (1-np.abs(y))*np.where(x >= 0, 1, -1), x); b = np.where(neg, (1-np.abs(x))*np.where(y >= 0, 1, -1), y); q = lambda v: np.round(np.clip(v, -1, 1)*32767).astype(np.int32).astype(np.uint32) & 0xffff
+    n = np.nan_to_num(n, nan=0, posinf=0, neginf=0); n = n/np.maximum(np.abs(n).sum(1, keepdims=True), 1e-9); x, y = n[:, 0], n[:, 1]; neg = n[:, 2] < 0; a = np.where(neg, (1-np.abs(y))*np.where(x >= 0, 1, -1), x); b = np.where(neg, (1-np.abs(x))*np.where(y >= 0, 1, -1), y); q = lambda v: np.round(np.clip(v, -1, 1)*32767).astype(np.int32).astype(np.uint32) & 0xffff
     return q(a) | (q(b) << 16)
 def rgba8(c): q = np.round(np.clip(c, 0, 1)*255).astype(np.uint32); return q[:, 0] | q[:, 1] << 8 | q[:, 2] << 16 | q[:, 3] << 24
 
@@ -85,7 +85,7 @@ def shader():
     if _code is None:
         src = open(HERE+'/trace.hlsl', encoding='utf8').read(); t = {1: 'float', 2: 'float2', 3: 'float3', 4: 'float4'}; src = src.replace('/*PARAMS*/', 'struct Params { '+' '.join(f'{t[n]} {k};' for k, n in PAR)+' };')
         import hashlib; h = hashlib.sha1(src.encode()).hexdigest()[:16]; f = os.path.join(OUT, f'trace_{h}.spv'); os.makedirs(OUT, exist_ok=True)
-        if not os.path.exists(f): room(2000, '(shader)'); t0 = time.time(); c = gpu.compile(src); open(f, 'wb').write(c); print(f'shader {time.time()-t0:.1f} s')
+        if not os.path.exists(f): room(2000, '(shader)', 1800); t0 = time.time(); c = gpu.compile(src); open(f, 'wb').write(c); print(f'shader {time.time()-t0:.1f} s')
         _code = open(f, 'rb').read()
     return _code
 
@@ -97,6 +97,11 @@ def commit_free():
     m = M(); m.n = C.sizeof(M)
     try: C.windll.kernel32.GlobalMemoryStatusEx(C.byref(m)); return min(m.af, m.ap+m.af)/2**20
     except AttributeError: return 1e9
+def peak():
+    """Most memory this process ever asked for, in MB."""
+    import ctypes as C
+    class M(C.Structure): _fields_ = [('n', C.c_uint32), ('faults', C.c_uint32)]+[(k, C.c_size_t) for k in ('pw', 'w', 'qpp', 'qp', 'qpn', 'qn', 'pf', 'ppf')]
+    m = M(); m.n = C.sizeof(M); f = C.windll.psapi.GetProcessMemoryInfo; f.argtypes = [C.c_void_p, C.c_void_p, C.c_uint32]; f(C.c_void_p(-1), C.byref(m), m.n); return m.ppf/2**20
 class NoRoom(Exception): pass
 def room(mb, what='', patience=60):
     """Waits for memory, but not for long: the job holds a slot of the queue meanwhile. make.py tries again later."""
@@ -114,7 +119,7 @@ def device():
     global _gpu
     if _gpu is None:
         if not IN_SLOT: raise SystemExit('Pictures are only rendered through the queue: use make.py')
-        code = shader(); mark = f'{OUT}/pipeline_{hashlib.sha1(code).hexdigest()[:12]}.ok'; room(1500 if os.path.exists(mark) else 3500, '(pipeline)'); t = time.time(); _gpu = gpu.Gpu(); _gpu.pl = _gpu.pipeline(code, 'a'+'b'*11, 40); open(mark, 'w').close(); print(f'  pipeline {time.time()-t:.1f} s', flush=True)
+        code = shader(); store = f'{OUT}/pipeline_{hashlib.sha1(code).hexdigest()[:12]}.bin'; room(1500, '(pipeline)'); t = time.time(); _gpu = gpu.Gpu(); _gpu.pl = _gpu.pipeline(code, 'a'+'b'*11, 40, store); print(f'  pipeline {time.time()-t:.1f} s, peak memory {peak():.0f} MB', flush=True)   # peak 606 MB when compiled anew
     return _gpu
 def tiles(g, w, h, push, size=32):
     """One pass over w x h in small tiles, waits for the card after each. Returns the tile size for the next pass."""
@@ -132,7 +137,7 @@ def tiles(g, w, h, push, size=32):
 class Ready:
     """Scene on the card."""
     def __init__(s, sc):
-        room(900+int(sum(m.tris for m in sc.models)*6e-4), '(scene)'); t0 = time.time(); g = s.g = device(); s.sc = sc; s.own = []; vs, is_, geo, starts, V0, I0 = [], [], [], [], 0, 0; mi = {n: k for k, n in enumerate(ORDER)}; blas = []; used = []
+        room(700+int(sum(m.tris for m in sc.models)*3.5e-4), '(scene)'); t0 = time.time(); g = s.g = device(); s.sc = sc; s.own = []; vs, is_, geo, starts, V0, I0 = [], [], [], [], 0, 0; mi = {n: k for k, n in enumerate(ORDER)}; blas = []; used = []
         for m in sc.models:
             starts.append(len(geo)); gl = []
             for name, x in m.parts:
@@ -186,7 +191,7 @@ def film(x, con=1.0):
     x = np.maximum(x, 0); l = x @ np.array([.2126, .7152, .0722], np.float32); k = np.clip((l-.6)/9, 0, .55)[..., None]; x = x*(1-k)+l[..., None]*k; x = .94*x+.03*(x.sum(2, keepdims=True)-x)
     x = .18*(x/.18)**con*.72; y = (x*(2.51*x+.03))/(x*(2.43*x+.59)+.14); return np.where(y <= .0031308, y*12.92, 1.055*np.maximum(y, 1e-9)**(1/2.4)-.055)
 def develop(x, ev=0, auto=True, key=.18, bloom=.06, sat=1.12, con=1.0, lift=(0, 0, 0), gain=(1, 1, 1), vig=.22, sharp=.35, warm=0, glare=1.0, denoise=0, aux=None, gamma=1.0):
-    x = np.nan_to_num(x.astype(np.float32)); h, w = x.shape[:2]
+    x = np.maximum(np.nan_to_num(x.astype(np.float32)), 0); h, w = x.shape[:2]
     if denoise and aux is not None: x = clean(x, aux, denoise)
     if auto: l = np.log(np.maximum(x @ (.2126, .7152, .0722), 1e-5)); l = np.clip(l, np.percentile(l, 4), np.percentile(l, 96)); ev = ev+math.log2(key/math.exp(l.mean()))
     x = x*2.**ev
@@ -197,13 +202,14 @@ def develop(x, ev=0, auto=True, key=.18, bloom=.06, sat=1.12, con=1.0, lift=(0, 
     return (y*255+np.random.default_rng(0).random(y.shape)*.9).clip(0, 255).astype(np.uint8), ev
 def clean(x, aux, amount=1):
     """Own small noise filter: averages light, not surface colour, and stops at edges of depth and direction."""
-    alb = np.maximum(aux[..., :3], .02); n = aux[..., 3:6]; z = np.log(np.maximum(aux[..., 6:7], .1)); L = x/alb; l = np.log1p(L); step = 1
-    for it in range(3):
+    from scipy.ndimage import median_filter
+    aux = np.nan_to_num(np.asarray(aux, np.float32), nan=0, posinf=6e4); alb = np.maximum(aux[..., :3], .02); n = aux[..., 3:6]; z = np.log(np.clip(aux[..., 6:7], .1, 6e4)); L = x/alb; g = L.max(2); m = median_filter(g, 5, mode='nearest'); solid = (n**2).sum(2) > .05; k = np.where(solid & (g > 2.2*m+1e-5), (2.2*m+1e-5)/np.maximum(g, 1e-9), 1)[..., None]; L = L*np.where((alb.max(2) > .9)[..., None], 1, k); f0 = .5/max(float(np.median(L)), 1e-6); guide = lambda L: np.stack([median_filter(np.log1p(L[..., c]*f0), 5 if amount > .8 else 3, mode='nearest') for c in range(3)], 2); l = guide(L); step = 1   # single bright dots away, stars and lamps stay
+    for it in range(4):
         s, W = np.zeros_like(L), np.zeros(L.shape[:2]+(1,), np.float32)
         for dy in (-1, 0, 1):
             for dx in (-1, 0, 1):
                 q = lambda a: np.roll(a, (dy*step, dx*step), (0, 1)); wt = np.exp(-((q(n)-n)**2).sum(2, keepdims=True)*8-np.abs(q(z)-z)*20/step-((q(l)-l)**2).sum(2, keepdims=True)*(6/amount)*(1+it))*(.5 if dx else 1)*(.5 if dy else 1); s += q(L)*wt; W += wt
-        L = s/W; l = np.log1p(L); step *= 2
+        L = s/W; l = guide(L) if it < 1 else np.log1p(L*f0); step *= 2
     return L*alb
 def save(img, path, q=91):
     from PIL import Image; os.makedirs(os.path.dirname(path), exist_ok=True); Image.fromarray(img).save(path, quality=q, subsampling=0 if q > 92 else 1, optimize=True)
