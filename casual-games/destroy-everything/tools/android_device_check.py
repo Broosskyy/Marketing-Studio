@@ -224,7 +224,11 @@ if menu:
         check(not in_front(), "back key in the menu leaves the game")
 # New phone: Android's own backup brings the save back (tested with the system's local test storage).
 if int(shell("getprop ro.build.version.sdk")) >= 28:
-    local = re.search(r"\S*LocalTransport\S*", shell("bmgr list transports"))
+    # Right after booting the system may not list its test storage yet.
+    for attempt in range(10):
+        local = re.search(r"\S*LocalTransport\S*", shell("bmgr list transports"))
+        if local: break
+        time.sleep(3)
     # Not "force-stop": Android never backs up an app that was stopped by force.
     if in_front(): shell("input keyevent 3"); time.sleep(3)
     shell("am kill " + APP); time.sleep(1)

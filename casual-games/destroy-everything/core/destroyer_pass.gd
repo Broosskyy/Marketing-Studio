@@ -6,12 +6,16 @@ const SEASON = 1
 const TIERS = 30
 const XP_PER_TIER = 100
 const MAX_XP = TIERS * XP_PER_TIER
+# A run adds this share of its points, so 30 tiers last one to two weeks of daily play, not one evening.
+const RUN_SHARE := 0.25
+# After the last tier every BONUS_XP pass XP give a chest, without end.
+const BONUS_XP := 150
 const Cosmetics = preload("res://core/cosmetics.gd")
 const HERO = preload("res://core/hero_progress.gd")
 const MAX_COINS = 1000000000000
 
 static func defaults() -> Dictionary:
-	return {"season": SEASON, "xp": 0, "claimed": 0, "skin": 0, "skin_mask": 1}
+	return {"season": SEASON, "xp": 0, "claimed": 0, "skin": 0, "skin_mask": 1, "bonus_xp": 0, "bonus_claimed": 0}
 
 static func clean(raw: Variant) -> Dictionary:
 	var result := defaults()
@@ -21,6 +25,11 @@ static func clean(raw: Variant) -> Dictionary:
 		var value: Variant = raw.get(key, result[key])
 		if (value is int or value is float) and is_finite(float(value)):
 			result[key] = int(clampf(float(value), 0.0, float((1 << TIERS) - 1)))
+	for key in ["bonus_xp", "bonus_claimed"]:
+		var value: Variant = raw.get(key, 0)
+		if (value is int or value is float) and is_finite(float(value)):
+			result[key] = int(clampf(float(value), 0.0, 1000000000.0))
+	result.bonus_claimed = mini(int(result.bonus_claimed), int(int(result.bonus_xp) / BONUS_XP))
 	result.xp = mini(MAX_XP, result.xp)
 	result.claimed = int(result.claimed) & ((1 << unlocked(result)) - 1)
 	result.skin_mask = 1
@@ -35,7 +44,19 @@ static func unlocked(state: Dictionary) -> int:
 	return clampi(int(state.xp) / XP_PER_TIER, 0, TIERS)
 
 static func earn(state: Dictionary, xp: int) -> void:
-	state.xp = mini(MAX_XP, int(state.xp) + maxi(0, xp))
+	var total := int(state.xp) + maxi(0, xp)
+	state.xp = mini(MAX_XP, total)
+	if total > MAX_XP:
+		state["bonus_xp"] = mini(1000000000, int(state.get("bonus_xp", 0)) + total - MAX_XP)
+
+# Points of a finished run (any mode).
+static func earn_run(state: Dictionary, xp: int) -> void:
+	if xp > 0:
+		earn(state, maxi(5, roundi(xp * RUN_SHARE)))
+
+# Bonus chests waiting after the last tier.
+static func bonus_ready(state: Dictionary) -> int:
+	return maxi(0, int(int(state.get("bonus_xp", 0)) / BONUS_XP) - int(state.get("bonus_claimed", 0)))
 
 static func is_claimed(state: Dictionary, tier: int) -> bool:
 	return tier >= 1 and tier <= TIERS and (int(state.claimed) & (1 << (tier - 1))) != 0
@@ -76,7 +97,7 @@ static func claimable_count(state: Dictionary) -> int:
 	for tier in range(1,unlocked(state)+1):
 		if not is_claimed(state,tier):
 			count += 1
-	return count
+	return count + bonus_ready(state)
 
 static func claim_all(data: Dictionary) -> Dictionary:
 	var total := {"count":0,"coins":0,"hero_xp":0,"chests":0}
@@ -87,4 +108,10 @@ static func claim_all(data: Dictionary) -> Dictionary:
 		total.count += 1
 		for key in ["coins","hero_xp","chests"]:
 			total[key] += int(grant[key])
+	var bonus := bonus_ready(data.destroyer_pass)
+	if bonus > 0:
+		data.destroyer_pass["bonus_claimed"] = int(data.destroyer_pass.get("bonus_claimed", 0)) + bonus
+		data.hero.chests = mini(HERO.LIMIT, int(data.hero.chests) + bonus)
+		total.count += bonus
+		total.chests += bonus
 	return total

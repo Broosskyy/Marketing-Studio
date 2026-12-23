@@ -517,7 +517,7 @@ func _run() -> void:
 		boss_run.tap(boss_run.target)
 	check(boss_run.won, "third boss defeated")
 	var boss_grant: Dictionary = boss_run.settle(boss_save)
-	check(boss_grant.coins > 4000 and boss_save.hero.chests == 2 and boss_save.hero.crystals == 2 and boss_save.hero.scrap == 10 and boss_save.hero.xp == 200 and boss_save.destroyer_pass.xp == 100, "boss rush rewards")
+	check(boss_grant.coins > 4000 and boss_save.hero.chests == 2 and boss_save.hero.crystals == 2 and boss_save.hero.scrap == 10 and boss_save.hero.xp == 200 and boss_save.destroyer_pass.xp == 35 and int(boss_grant.pass_xp) == 35, "boss rush rewards")
 	check(boss_save.boss_rush_wins == 1 and boss_save.boss_rush_best > 0 and boss_save.rush_wins == 0 and boss_save.rush_best == 0, "boss rush records independent")
 	check(boss_run.settle(boss_save).is_empty(), "boss rush cannot settle twice")
 	boss_run.start(48, true)
@@ -2403,7 +2403,98 @@ func _run() -> void:
 	var al_again: Dictionary = AL.record(al_levels,0,1,1)
 	var al_lost: Dictionary = AL.record(al_levels,0,2,0)
 	check(int(al_first.opened)==2 and AL.open_stage(al_levels,0)==2 and AL.stars(al_levels,0,1)==2 and not bool(al_again.improved) and int(al_lost.opened)==0, "A win opens the next stage, best stars are kept, a loss opens nothing")
-	check(AL.clean({"0":{"open":99,"stars":[5,-2,"x",2]},"3":"bad"})["0"]["open"]==10 and AL.clean({"0":{"open":99,"stars":[5,-2,"x",2]}})["0"]["stars"]==[3,0,0,2] and AL.clean("junk")["4"]["open"]==1, "Stage data is clamped and cleaned on load")
+	check(AL.clean({"0":{"open":99,"stars":[5,-2,"x",2]},"3":"bad"})["0"]["open"]==AL.MAX_STAGE and AL.clean({"0":{"open":99,"stars":[5,-2,"x",2]}})["0"]["stars"]==[3,0,0,2] and AL.clean("junk")["4"]["open"]==1, "Stage data is clamped and cleaned on load")
+	# Saves from the time with ten stages go on at stage 11 and keep every star.
+	var al_old: Dictionary = AL.clean({"1":{"open":10,"stars":[3,3,2,3,1,3,2,2,3,2]},"2":{"open":10,"stars":[3,3,2,3,1,3,2,2,3,0]}})
+	check(al_old["1"].open==11 and al_old["1"].stars==[3,3,2,3,1,3,2,2,3,2] and al_old["2"].open==10, "a finished stage 10 opens stage 11, an unfinished one does not")
+	var al_rising: bool = AL.hurt(1)==1.0 and AL.threat(1)==1.0 and AL.spawn_factor(1)==1.0
+	var al_twists := {}
+	for al_stage in range(2,AL.MAX_STAGE+1):
+		al_rising = al_rising and AL.hurt(al_stage)>AL.hurt(al_stage-1) and AL.threat(al_stage)>AL.threat(al_stage-1) and AL.spawn_factor(al_stage)<AL.spawn_factor(al_stage-1) and AL.recommended(al_stage)>AL.recommended(al_stage-1) and AL.reward_factor(al_stage)>AL.reward_factor(al_stage-1) and AL.cores(al_stage)>=AL.cores(al_stage-1)
+	check(al_rising and AL.POWER.size()==AL.MAX_STAGE, "every stage is harder, asks for more power and pays more than the one before")
+	var al_changes := true
+	for al_region in range(AL.REGIONS):
+		check(AL.twist(al_region,1)==-1 and AL.twist(al_region,2)==-1, "the first two stages of arena %d are plain" % al_region)
+		for al_stage in range(3,AL.MAX_STAGE+1):
+			al_twists[AL.twist(al_region,al_stage)] = true
+			al_changes = al_changes and AL.twist(al_region,al_stage)!=AL.twist(al_region,al_stage-1)
+	check(al_twists.size()==AL.TWISTS and al_changes, "all stage rules appear and never twice in a row")
+	# The same hit hurts more on a high stage and less with armor plating.
+	var hit_loss := func(stage: int, plating: int) -> float:
+		var hit_run = game.EaterRules.new()
+		hit_run.start(5,0)
+		hit_run.apply_stage(stage)
+		hit_run.apply_workshop([0,0,0,0,plating])
+		hit_run.hp = 80.0
+		hit_run._ability_guard(100.0)
+		return 100.0-hit_run.hp
+	check(is_equal_approx(hit_loss.call(1,0),20.0) and is_equal_approx(hit_loss.call(20,0),20.0*AL.hurt(20)) and is_equal_approx(hit_loss.call(20,10),20.0*AL.hurt(20)*0.75), "hits hurt more on high stages, armor plating takes a quarter off")
+	var plated = game.EaterRules.new()
+	plated.start_expedition(5)
+	plated.apply_workshop([0,0,0,0,8])
+	plated.expedition_pending = true
+	plated.running = false
+	plated.won = true
+	check(plated.advance_expedition(0) and is_equal_approx(plated.workshop_guard,0.2), "armor plating stays on in the next arena of an expedition")
+	var newcomer = game.EaterRules.new()
+	newcomer.start(5,0)
+	newcomer.apply_stage(1,true)
+	newcomer.hp = 80.0
+	newcomer._ability_guard(100.0)
+	check(is_equal_approx(newcomer.hp,100.0-20.0*newcomer.FIRST_WIN_HURT), "hits hurt less until the first win")
+	# Stage rules at work.
+	var rule_stage := func(rule: int) -> Array:
+		for rule_region in range(AL.REGIONS):
+			for candidate in range(3,AL.MAX_STAGE+1):
+				if AL.twist(rule_region,candidate)==rule: return [rule_region,candidate]
+		return []
+	var hunt_at: Array = rule_stage.call(4)
+	var elite_run = game.EaterRules.new()
+	elite_run.start(7,hunt_at[0])
+	elite_run.apply_stage(hunt_at[1])
+	var elites_met := 0
+	for hunt_tick in range(700):
+		elite_run.hp = 100.0
+		elite_run.choosing = false
+		if elite_run.boss_spawned or not elite_run.running: break
+		elite_run.tick(0.1,Vector2.RIGHT.rotated(float(hunt_tick)*0.07))
+		for unit in elite_run.actors:
+			if bool(unit.get("elite",false)) and float(unit.hp)>0.0:
+				unit.hp = 0.0
+				elites_met += 1
+	check(elites_met>=3, "Elite Hunt brings more than the usual two elites: %d" % elites_met)
+	var rain_at: Array = rule_stage.call(5)
+	var rain_run = game.EaterRules.new()
+	rain_run.start(7,rain_at[0])
+	rain_run.apply_stage(rain_at[1])
+	var rain_drops := 0
+	for rain_tick in range(150):
+		rain_run.hp = 100.0
+		rain_run.choosing = false
+		var falling: int = rain_run.meteors.size()
+		rain_run.tick(0.1,Vector2.ZERO)
+		rain_drops += maxi(0,rain_run.meteors.size()-falling)
+	check(rain_drops>=3 and rain_run.elapsed<24.0, "Meteor Rain falls from the start, not only during the event")
+	var turbo_at: Array = rule_stage.call(6)
+	var turbo_run = game.EaterRules.new()
+	turbo_run.start(7,turbo_at[0])
+	var plain_speed: float = turbo_run.speed
+	turbo_run.apply_stage(turbo_at[1])
+	check(is_equal_approx(turbo_run.speed,plain_speed*1.15), "Turbo makes the player faster too")
+	turbo_run.start(7,0)
+	check(turbo_run.mutator==-1 and turbo_run.stage_hurt==1.0 and turbo_run.stage_spawn==1.0 and turbo_run.workshop_guard==0.0, "a new run starts without the last stage's rules")
+	# Pass: a run counts a share, and after the last tier the points lead to bonus chests.
+	var bonus_save: Dictionary = game.Store.defaults()
+	game.Pass.earn_run(bonus_save.destroyer_pass,100)
+	check(int(bonus_save.destroyer_pass.xp)==roundi(100*game.Pass.RUN_SHARE), "a run adds its share to the pass")
+	game.Pass.earn(bonus_save.destroyer_pass,game.Pass.MAX_XP+2*game.Pass.BONUS_XP)
+	game.Pass.claim_all(bonus_save)
+	var chests_after_tiers: int = int(bonus_save.hero.chests)
+	check(int(bonus_save.destroyer_pass.xp)==game.Pass.MAX_XP and int(bonus_save.destroyer_pass.bonus_claimed)==2 and game.Pass.claimable_count(bonus_save.destroyer_pass)==0 and chests_after_tiers==6+2, "after the last tier the pass pays bonus chests, each one once")
+	game.Pass.earn(bonus_save.destroyer_pass,game.Pass.BONUS_XP)
+	var bonus_clean: Dictionary = game.Pass.clean(bonus_save.destroyer_pass)
+	check(game.Pass.bonus_ready(bonus_clean)==1 and game.Pass.unlocked(bonus_clean)==30, "bonus progress survives saving")
+	check(game.Pass.bonus_ready(game.Pass.clean({"season":1,"xp":3000,"claimed":0,"bonus_xp":"x","bonus_claimed":-5}))==0 and game.Pass.bonus_ready(game.Pass.clean({"season":1,"xp":3000,"claimed":0}))==0, "old or broken pass data has no bonus waiting")
 	check(AL.threat(1)==1.0 and AL.threat(10)>2.5 and AL.reward_factor(5)>1.4, "Higher stages: tougher enemies, bigger rewards")
 	var st_run = load("res://core/world_eater.gd").new()
 	st_run.start(5,0)
@@ -3500,7 +3591,7 @@ func _run() -> void:
 	check(game.Store.career_available(challenge_save)==0 and not game.Store.claim_career(challenge_save,0),"career starts locked")
 	challenge_save.broken=10000
 	check(game.Store.career_available(challenge_save)==2,"old destruction statistics unlock career rewards")
-	check(game.Store.claim_career(challenge_save,0) and challenge_save.coins==2500 and challenge_save.hero.crystals==1 and challenge_save.hero.scrap==10 and challenge_save.hero.xp==150 and challenge_save.hero.chests==1 and challenge_save.destroyer_pass.xp==100,"career reward exact")
+	check(game.Store.claim_career(challenge_save,0) and challenge_save.coins==2500 and challenge_save.hero.crystals==1 and challenge_save.hero.scrap==10 and challenge_save.hero.xp==150 and challenge_save.hero.chests==1 and challenge_save.destroyer_pass.xp==25,"career reward exact")
 	check(not game.Store.claim_career(challenge_save,0) and not game.Store.claim_career(challenge_save,-1) and not game.Store.claim_career(challenge_save,24),"career claim duplicate and invalid ids rejected")
 	check(game.Store.clean_career_claimed(challenge_save.career_claimed)==1 and game.Store.clean_career_claimed(null)==0,"career migration and persisted mask")
 	challenge_save.hero.owned=[16,16,16]
@@ -3975,7 +4066,7 @@ func _run() -> void:
 	var without_bonus: int = int(plain_run.settle(plain_data).get("coins",0))
 	check(with_bonus==roundi(without_bonus*1.6), "salvage scanner raises coin reward")
 	game.data.coins = 1500
-	game.data.eater_workshop = [0,0,0,0]
+	game.data.eater_workshop = [0,0,0,0,0]
 	game._open_workshop()
 	game._buy_workshop(0)
 	check(int(game.data.eater_workshop[0])==1 and int(game.data.coins)==0 and game.eater_view.workshop_levels[0]==1, "buying a workshop level spends coins")
@@ -4149,7 +4240,7 @@ func _run() -> void:
 	cloud_good.eater_workshop = [3,99,-4,"x"]
 	var cloud_applied: bool = game._apply_cloud_save(JSON.parse_string(JSON.stringify(cloud_good)))
 	var cloud_backup: Variant = JSON.parse_string(FileAccess.get_file_as_string(game.CLOUD_BACKUP))
-	check(cloud_applied and int(game.data.coins)==31337 and game.data.eater_workshop==[3,10,0,0] and cloud_backup is Dictionary and int(cloud_backup.coins)==int(cloud_before.coins) and not FileAccess.file_exists(game.CLOUD_TEMP), "cloud save is cleaned like a file, device progress backed up")
+	check(cloud_applied and int(game.data.coins)==31337 and game.data.eater_workshop==[3,10,0,0,0] and cloud_backup is Dictionary and int(cloud_backup.coins)==int(cloud_before.coins) and not FileAccess.file_exists(game.CLOUD_TEMP), "cloud save is cleaned like a file, device progress backed up")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.CLOUD_BACKUP))
 	game.data = cloud_before
 	game.Store.save_state(game.data)

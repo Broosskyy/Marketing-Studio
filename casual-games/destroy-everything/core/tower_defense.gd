@@ -575,7 +575,7 @@ func settle(data: Dictionary) -> Dictionary:
 		# First-time stars pay a bonus once; replays still pay the base reward.
 		result.coins = 2500+1500*map_index+800*maxi(0,earned-before)
 		result.xp = 120
-		result.pass_xp = 60
+		result.pass_xp = 20
 	else:
 		result.coins = 50*cleared*(1+map_index)
 		result.xp = 5*cleared

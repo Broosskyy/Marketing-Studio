@@ -130,8 +130,10 @@ var endless_daily := false
 var daily_day := 0
 var pending_scale := 1.0
 var threat := 1.0
-# Arena stage (1..10) for a plain arena run; 0 = not a stage run (expeditions, modes).
+# Arena stage (1..20) for a plain arena run; 0 = not a stage run (expeditions, modes).
 var arena_stage := 0
+var stage_hurt := 1.0
+var stage_spawn := 1.0
 # Boss Hunt is the endgame gauntlet: each later boss is tougher (balance bot, docs/07_BALANCE.md).
 const HUNT_THREAT := [1.0,1.3,1.6,1.9,2.2]
 var loadout := 0
@@ -153,7 +155,12 @@ const ABILITY_LEVEL := 10
 var ability := -1
 # Endless mutators from sector 2 on: 0 Powder Keg, 1 Storm Cells, 2 Giants, 3 Frenzy.
 const MUTATOR_COUNT := 4
+# Only as the rule of an arena stage: 4 Elite Hunt, 5 Meteor Rain, 6 Turbo.
+const ELITE_HUNT := 4
+const METEOR_RAIN := 5
+const TURBO := 6
 var mutator := -1
+var rain_cd := 0.0
 var second_wind_used := false
 var phase_left := 0.0
 var repair_used := 0
@@ -259,9 +266,12 @@ var settled := false
 var revive_available := true
 var revive_offer := false
 # Permanent workshop levels bought with coins between runs.
-const WORKSHOP_NAMES = ["Weapon core • +5% damage", "Servo motors • +3% speed", "Reactor core • +8 start energy", "Salvage scanner • +6% coins"]
-const WORKSHOP_NAMES_DE = ["Waffenkern • +5% Schaden", "Servomotoren • +3% Tempo", "Reaktorkern • +8 Startenergie", "Bergungsscanner • +6% Münzen"]
+const WORKSHOP_NAMES = ["Weapon core • +5% damage", "Servo motors • +3% speed", "Reactor core • +8 start energy", "Salvage scanner • +6% coins", "Armor plating • hits hurt 2.5% less"]
+const WORKSHOP_NAMES_DE = ["Waffenkern • +5% Schaden", "Servomotoren • +3% Tempo", "Reaktorkern • +8 Startenergie", "Bergungsscanner • +6% Münzen", "Panzerung • Treffer tun 2,5% weniger weh"]
 const WORKSHOP_MAX = 10
+const WORKSHOP_LINES := 5
+const WORKSHOP_GUARD := 0.025
+var workshop_guard := 0.0
 var coin_bonus := 0.0
 # Equipment in World Eater: weapon adds damage, armor reduces damage taken, amulet adds coins.
 const GEAR_DAMAGE_PER_POINT := 0.2
@@ -333,6 +343,8 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	endless_depth = 0
 	threat = 1.0
 	arena_stage = 0
+	stage_hurt = 1.0
+	stage_spawn = 1.0
 	loadout = 0
 	loadout_applied = false
 	revive_available = true
@@ -340,11 +352,13 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	coin_bonus = 0.0
 	gear_applied = false
 	gear_guard = 0.0
+	workshop_guard = 0.0
 	workshop_applied = false
 	expert = false
 	danger = 0
 	ability = -1
 	mutator = -1
+	rain_cd = 0.0
 	second_wind_used = false
 	phase_left = 0.0
 	repair_used = 0
@@ -920,7 +934,7 @@ func advance_expedition(choice: int) -> bool:
 	if not expedition or not expedition_pending or running or settled or hp<=0 or (stage()>=expedition_length-1 and not endless) or choice<0 or choice>2:
 		return false
 	# Carry the entire earned build to the next arena. Reset local threats and mission clocks.
-	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions,"pulse_evolved":pulse_evolved,"dash_evolved":dash_evolved,"coin_bonus":coin_bonus,"gear_guard":gear_guard,"ability":ability,"second_wind":second_wind_used,"danger":danger,"expert":expert,"skills":skills.duplicate(),"aux_bonus":aux_bonus}
+	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions,"pulse_evolved":pulse_evolved,"dash_evolved":dash_evolved,"coin_bonus":coin_bonus,"gear_guard":gear_guard,"workshop_guard":workshop_guard,"ability":ability,"second_wind":second_wind_used,"danger":danger,"expert":expert,"skills":skills.duplicate(),"aux_bonus":aux_bonus}
 	var seed_value := rng.randi()
 	var was_endless := endless
 	var was_hunt := boss_hunt
@@ -991,6 +1005,7 @@ func advance_expedition(choice: int) -> bool:
 	next_upgrade = int(carry.next_upgrade)
 	coin_bonus = float(carry.coin_bonus)
 	gear_guard = float(carry.gear_guard)
+	workshop_guard = float(carry.workshop_guard)
 	gear_applied = true
 	workshop_applied = true
 	skills.assign(carry.skills)
@@ -1110,14 +1125,14 @@ func _carrier_tick() -> void:
 	_event(at,100,5,Vector2.ZERO,"carrier")
 
 func _elite_spawn_tick() -> void:
-	if elapsed<elite_next or elite_spawned>=ELITE_LIMIT or boss_spawned or actors.size()>=MAX_ACTORS-1:
+	if elapsed<elite_next or elite_spawned>=(5 if mutator==ELITE_HUNT else ELITE_LIMIT) or boss_spawned or actors.size()>=MAX_ACTORS-1:
 		return
 	if actors.any(func(a: Dictionary) -> bool: return bool(a.get("elite",false)) and float(a.hp)>0):
 		return
 	var at := (pos+Vector2.from_angle(rng.randf_range(0,TAU))*350.0).clamp(Vector2(70,70),map_size-Vector2(70,70))
 	var subtype := (region+elite_spawned)%3
 	var health := [165.0,145.0,220.0]
-	add_actor(at,36.0 if subtype==2 else 29.0,float(health[subtype]),1,subtype)
+	add_actor(at,36.0 if subtype==2 else 29.0,float(health[subtype])*(threat if arena_stage>0 else 1.0),1,subtype)
 	var unit: Dictionary = actors[-1]
 	unit.elite = true
 	unit.warning = 0.0
@@ -1125,7 +1140,7 @@ func _elite_spawn_tick() -> void:
 	unit.aim = at
 	unit.attack = 1.0
 	elite_spawned += 1
-	elite_next = elapsed+24.0
+	elite_next = elapsed+(9.0 if mutator==ELITE_HUNT else 24.0)
 	_event(at,120.0,5,Vector2.ZERO,"elite_spawn")
 
 func _elite_tick(a: Dictionary,dt: float) -> void:
@@ -1369,7 +1384,7 @@ func _ability_guard(hp_before: float) -> void:
 		if ability==6 and phase_left>0.0:
 			hp = hp_before
 			return
-		hp = maxf(0.0,hp_before-loss*(1.0-gear_guard)*(0.85 if ability==2 else 1.0)*(float(DANGER_HURT[danger]) if expert else 1.0))
+		hp = maxf(0.0,hp_before-loss*(1.0-gear_guard)*(1.0-workshop_guard)*(0.85 if ability==2 else 1.0)*(float(DANGER_HURT[danger]) if expert else 1.0)*stage_hurt)
 	if skills[Skills.SHIELD]>0 and hp<hp_before:
 		if shield_left>0.0:
 			hp = hp_before
@@ -1611,6 +1626,12 @@ func _world_event(dt: float) -> void:
 			for i in range(actors.size()-1,-1,-1):
 				if int(actors[i].kind)==5:
 					actors.remove_at(i)
+	if mutator==METEOR_RAIN:
+		rain_cd -= dt
+		if rain_cd<=0.0 and elapsed>6.0 and meteors.size()<8:
+			var target := (pos+Vector2.from_angle(rng.randf_range(0.0,TAU))*rng.randf_range(40.0,280.0)).clamp(Vector2(60,60),map_size-Vector2(60,60))
+			meteors.append({"p":target,"left":1.2})
+			rain_cd = 1.7
 	for i in range(meteors.size()-1,-1,-1):
 		var meteor: Dictionary = meteors[i]
 		meteor.left -= dt
@@ -2173,7 +2194,7 @@ func _step(dt: float, direction: Vector2) -> void:
 		_carrier_tick()
 	if spawn_cd <= 0 and not defense:
 		_spawn_enemy()
-		spawn_cd = maxf(0.48,2.1-0.25*survival_wave) if survival else maxf(0.65, 2.4 - elapsed * 0.023)*(0.85*float(DANGER_SPAWN[danger]) if expert else 1.0)/(1.0+0.1*float(endless_depth) if endless else 1.0)*(0.7 if mutator==3 else 1.0)
+		spawn_cd = maxf(0.48,2.1-0.25*survival_wave) if survival else maxf(0.65, 2.4 - elapsed * 0.023)*(0.85*float(DANGER_SPAWN[danger]) if expert else 1.0)/(1.0+0.1*float(endless_depth) if endless else 1.0)*(0.7 if mutator==3 else 1.0)*stage_spawn
 	if cooldown <= 0:
 		_attack()
 		cooldown = (0.38 if (weapon & 2)!=0 else 0.48)*(0.55 if overdrive_left>0 else 1.0)
@@ -2188,7 +2209,7 @@ func _step(dt: float, direction: Vector2) -> void:
 		elif kind == 1 and defense and bool(a.get("td",false)):
 			_defense_enemy_tick(a,dt)
 		elif kind == 1:
-			_enemy_tick(a,dt)
+			_enemy_tick(a,dt*1.25 if mutator==TURBO else dt)
 		elif kind==6:
 			var direction_x := 1.0 if int(a.art)==0 else -1.0
 			var truck_position: Vector2 = a.p
@@ -2320,12 +2341,13 @@ func apply_workshop(levels: Array) -> void:
 		return
 	workshop_applied = true
 	var lv: Array[int] = []
-	for i in range(4):
+	for i in range(WORKSHOP_LINES):
 		lv.append(clampi(int(levels[i]) if i<levels.size() else 0,0,WORKSHOP_MAX))
 	damage *= 1.0+0.05*float(lv[0])
 	speed *= 1.0+0.03*float(lv[1])
 	energy = mini(100,energy+8*lv[2])
 	coin_bonus = 0.06*float(lv[3])
+	workshop_guard = WORKSHOP_GUARD*float(lv[4])
 
 # What the equipped gear does in World Eater, in percent of the base values (shown on the hero screen).
 static func gear_effect(hero: Dictionary) -> Dictionary:
@@ -2438,7 +2460,7 @@ func settle(data: Dictionary) -> Dictionary:
 	var cores := int(data.hero.cores)-old_cores
 	crystals = int(data.hero.crystals)-old_crystals
 	scrap = int(data.hero.scrap)-old_scrap
-	Pass.earn(data.destroyer_pass,mini(420 if extended else 260 if expedition else 100,mass+(160 if extended and won else 90 if expedition and won else 30 if won else 0)))
+	Pass.earn_run(data.destroyer_pass,mini(420 if extended else 260 if expedition else 100,mass+(160 if extended and won else 90 if expedition and won else 30 if won else 0)))
 	data.eater_career = Career.clean(data.get("eater_career",{}))
 	var unlocks := Career.record(data.eater_career,{"bosses":expedition_clears if expedition else int(won),"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"expeditions":int(expedition and won),"best_mass":mass,"kit":loadout,"won":won,"hero_xp":hero_xp(),"best_chain":best_chain,"blitz":blitz_done,"cores":boss_cores()})
 	var mastery: Dictionary = {"coins":0,"medals":[]}
@@ -2448,9 +2470,20 @@ func settle(data: Dictionary) -> Dictionary:
 	return {"coins":int(data.coins)-before_coins,"xp":xp,"chest":chest,"bonus_chest":bonus_chest,"expedition":expedition,"clears":expedition_clears,"unlocks":unlocks,"medals":mastery.medals,"mastery_coins":mastery.coins,"crystals":crystals,"scrap":scrap,"cores":cores,"destroyed":expedition_destroyed+destroyed,"stage":stage_result}
 
 # Stage runs: tougher enemies and boss (threat), set right after start().
-func apply_stage(stage: int) -> void:
+# Until the very first win hits hurt less, so nobody is stuck before the workshop opens up.
+const FIRST_WIN_HURT := 0.65
+func apply_stage(stage: int, before_first_win: bool = false) -> void:
 	arena_stage = clampi(stage,1,ArenaLevels.MAX_STAGE)
 	threat = ArenaLevels.threat(arena_stage)
+	stage_hurt = ArenaLevels.hurt(arena_stage)*(FIRST_WIN_HURT if before_first_win else 1.0)
+	stage_spawn = ArenaLevels.spawn_factor(arena_stage)
+	var twist := ArenaLevels.twist(region,arena_stage)
+	if twist>=0:
+		_apply_mutator(twist)
+	if twist==ELITE_HUNT:
+		elite_next = 10.0
+	elif twist==TURBO:
+		speed *= 1.15
 
 # Hero XP for the kit played: growth plus a bonus per boss.
 func hero_xp() -> int:
@@ -2460,7 +2493,7 @@ func hero_xp() -> int:
 # One boss core per boss defeated, more on harder settings.
 func boss_cores() -> int:
 	var bosses := survival_bosses if survival else expedition_clears if expedition else int(won)
-	return bosses*(1+(1 if expert else 0)+danger)
+	return bosses*((ArenaLevels.cores(arena_stage) if arena_stage>0 and not expedition else 1)+(1 if expert else 0)+danger)
 
 func _settle_weekly_boss(data: Dictionary) -> Dictionary:
 	var state := weekly_boss_clean(data.get("weekly_boss",{}))
@@ -2490,7 +2523,7 @@ func _settle_weekly_boss(data: Dictionary) -> Dictionary:
 	data.coins = mini(1000000000000,int(data.coins)+coins)
 	var xp := mini(500,mass*3+roundi(300.0*fraction))
 	Hero.earn(data.hero,xp,chests>0)
-	Pass.earn(data.destroyer_pass,mini(200,mass+roundi(100.0*fraction)))
+	Pass.earn_run(data.destroyer_pass,mini(200,mass+roundi(100.0*fraction)))
 	data.eater_career = Career.clean(data.get("eater_career",{}))
 	var unlocks := Career.record(data.eater_career,{"bosses":int(won),"elites":elite_kills,"stations":stations_captured,"best_mass":mass,"kit":loadout,"won":won,"hero_xp":hero_xp(),"best_chain":best_chain,"blitz":blitz_done,"cores":0})
 	return {"coins":int(data.coins)-before,"xp":xp,"chest":chests>0,"bonus_chest":false,"expedition":false,"clears":int(won),"unlocks":unlocks,"medals":[],"mastery_coins":0,"crystals":int(data.hero.crystals)-old_crystals,"scrap":int(data.hero.scrap)-old_scrap,"cores":int(data.hero.cores)-old_cores,"destroyed":destroyed,"weekly_tiers":newly,"weekly_damage":dealt,"weekly_percent":roundi(100.0*fraction)}
@@ -2515,7 +2548,7 @@ func _settle_defense(data: Dictionary) -> Dictionary:
 	var old_scrap := int(data.hero.scrap)
 	Hero.add_crystals(data.hero,5 if won else held)
 	Hero.add_scrap(data.hero,25 if won else 4*held)
-	Pass.earn(data.destroyer_pass,mini(300,mass+40*held+(100 if won else 0)))
+	Pass.earn_run(data.destroyer_pass,mini(300,mass+40*held+(100 if won else 0)))
 	data.eater_career = Career.clean(data.get("eater_career",{}))
 	var unlocks := Career.record(data.eater_career,{"bosses":0,"elites":elite_kills,"stations":0,"best_mass":mass,"kit":loadout,"won":won,"hero_xp":hero_xp(),"best_chain":best_chain,"blitz":blitz_done,"cores":0})
 	return {"coins":int(data.coins)-before,"xp":xp,"chest":won,"bonus_chest":false,"expedition":false,"clears":held,"unlocks":unlocks,"medals":[],"mastery_coins":0,"crystals":int(data.hero.crystals)-old_crystals,"scrap":int(data.hero.scrap)-old_scrap,"cores":0,"destroyed":destroyed}
@@ -2542,7 +2575,7 @@ func _settle_survival(data: Dictionary) -> Dictionary:
 	Hero.add_scrap(data.hero,scrap)
 	var old_cores := int(data.hero.get("cores",0))
 	Hero.add_cores(data.hero,boss_cores())
-	Pass.earn(data.destroyer_pass,mini(350,mass+50*survival_bosses+(100 if won else 0)))
+	Pass.earn_run(data.destroyer_pass,mini(350,mass+50*survival_bosses+(100 if won else 0)))
 	data.eater_career=Career.clean(data.get("eater_career",{}))
 	var unlocks := Career.record(data.eater_career,{"bosses":survival_bosses,"elites":elite_kills,"stations":stations_captured,"best_mass":mass,"kit":loadout,"won":won,"hero_xp":hero_xp(),"best_chain":best_chain,"blitz":blitz_done,"cores":boss_cores()})
 	return {"coins":int(data.coins)-before,"xp":xp,"chest":won,"bonus_chest":won,"expedition":false,"clears":survival_bosses,"unlocks":unlocks,"medals":[],"mastery_coins":0,"crystals":int(data.hero.crystals)-old_crystals,"scrap":int(data.hero.scrap)-old_scrap,"cores":int(data.hero.cores)-old_cores,"destroyed":destroyed}

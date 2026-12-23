@@ -128,6 +128,7 @@ const AtlasSkin = preload("res://ui/world_eater_skin.gd")
 const EaterRules = preload("res://core/world_eater.gd")
 var workshop_dialog: AcceptDialog
 var workshop_rows: VBoxContainer
+var workshop_wallet: VBoxContainer
 var last_eater_coins := 0
 const Tile = preload("res://ui/object_tile.gd")
 const Localization = preload("res://ui/localization.gd")

@@ -20,6 +20,7 @@ const Look = preload("res://ui/cosmetic_art.gd")
 # Worn looks (core/cosmetics.gd): pictures and colours only.
 const Skills = preload("res://core/skills.gd")
 const Hero = preload("res://core/hero_progress.gd")
+const Power = preload("res://core/power.gd")
 var drone_art: Texture2D
 var look_mech := "mech_original"
 var look_blast := "blast_original"
@@ -107,7 +108,7 @@ var fx_rng := RandomNumberGenerator.new()
 var start_button: Button
 var workshop_button: Button
 var double_button: Button
-var workshop_levels: Array = [0,0,0,0]
+var workshop_levels: Array = [0,0,0,0,0]
 # Game feel: brief hit-stop on heavy kills, slow-motion outro after a boss win, haptics.
 var hitstop_left := 0.0
 var outro_left := -1.0
@@ -209,6 +210,7 @@ var arena_levels: Dictionary = ArenaLevels.defaults()
 var stage_pick := 1
 var stage_row: HBoxContainer
 var stage_label: Label
+var stage_power: Label
 var stage_stars: Control
 var stage_prev: Button
 var stage_next: Button
@@ -383,15 +385,22 @@ func _ready() -> void:
 	stage_prev.custom_minimum_size = Vector2(64,52)
 	stage_prev.pressed.connect(_step_stage.bind(-1))
 	stage_row.add_child(stage_prev)
-	var stage_box := VBoxContainer.new()
-	stage_box.add_theme_constant_override("separation",0)
+	# Name, stars and power flow: beside each other where there is room, otherwise in two lines.
+	var stage_box := HFlowContainer.new()
+	stage_box.alignment = FlowContainer.ALIGNMENT_CENTER
+	stage_box.add_theme_constant_override("h_separation",12)
+	stage_box.add_theme_constant_override("v_separation",0)
 	stage_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	stage_row.add_child(stage_box)
 	stage_label = _label("",20)
-	stage_box.add_child(stage_label)
 	stage_stars = StarRow.new(22.0)
-	stage_stars.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	stage_box.add_child(stage_stars)
+	stage_stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stage_power = _label("",TEXT_MIN)
+	for part in [stage_label,stage_stars,stage_power]:
+		stage_box.add_child(part)
+		if part is Label:
+			part.autowrap_mode = TextServer.AUTOWRAP_OFF
 	stage_next = _button("»",Color("#34506e"))
 	stage_next.custom_minimum_size = Vector2(64,52)
 	stage_next.pressed.connect(_step_stage.bind(1))
@@ -425,7 +434,7 @@ func _ready() -> void:
 	expert_toggle.add_theme_font_size_override("font_size",22)
 	# Long danger texts (German) must wrap instead of widening the whole view past the screen.
 	expert_toggle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	expert_toggle.toggled.connect(func(_value: bool): _refresh_mastery_preview(); _refresh_danger())
+	expert_toggle.toggled.connect(func(_value: bool): _refresh_mastery_preview(); _refresh_danger(); _refresh_stage_power())
 	col.add_child(expert_toggle)
 	danger_button = _button("",Color("#8a2b3a"))
 	danger_button.pressed.connect(_cycle_danger)
@@ -1148,6 +1157,8 @@ func _preview_region(index: int) -> void:
 		stats.text = say("BEST %d • WINS %d • BOSSES %d/3","REKORD %d • SIEGE %d • BOSSE %d/3") % [survival_best,survival_wins,survival_boss_best]
 	else:
 		_refresh_mastery_preview()
+	region_text = contract_label.text
+	_describe_stage()
 	field.queue_redraw()
 
 # What an event of the rules sounds like ("" = nothing).
@@ -1447,7 +1458,7 @@ func _start() -> void:
 		run.start(duel_seed,_selected_region(duel_arena))
 	else:
 		run.start(int(Time.get_ticks_usec()),_selected_region(region_picker.selected))
-		run.apply_stage(stage_pick)
+		run.apply_stage(stage_pick,wins==0)
 	var setup_career: Dictionary = duel_career if region_picker.selected==DUEL_MODE else career
 	var setup_hero: Variant = duel_hero if region_picker.selected==DUEL_MODE else hero_state
 	if expert_toggle.button_pressed and not run.weekly_boss:
@@ -1596,9 +1607,11 @@ func _process(delta: float) -> void:
 		elif e.get("fx","")=="carrier_caught":
 			feedback.text = say("Loot drone caught • +700 score, repair","Beutedrohne gefangen • +700 Punkte, Reparatur")
 		elif e.get("fx","")=="mutator":
-			var mutators := [say("POWDER KEG • explosives everywhere","PULVERFASS • überall Sprengstoff"),say("STORM CELLS • batteries arc in chains","GEWITTERZELLEN • Batterien blitzen in Ketten"),say("GIANTS • bigger enemies, more mass","GIGANTEN • größere Gegner, mehr Masse"),say("FRENZY • more enemies, +50% kill score","RASEREI • mehr Gegner, +50% Punkte")]
-			feedback.text = say("MUTATOR: ","MUTATOR: ")+mutators[clampi(run.mutator,0,3)]
-			_tip(TIP_MUTATOR)
+			if run.arena_stage>0:
+				feedback.text = twist_name(run.mutator)+" • "+twist_text(run.mutator)
+			else:
+				feedback.text = say("MUTATOR: ","MUTATOR: ")+twist_name(run.mutator)+" • "+twist_text(run.mutator)
+				_tip(TIP_MUTATOR)
 		elif e.get("fx","")=="boss_summon":
 			feedback.text = say("The boss calls escorts!","Der Boss ruft Verstärkung!")
 		elif e.get("fx","")=="surge":
@@ -1934,7 +1947,7 @@ func _refresh() -> void:
 			relic_names.append(_relic_text(int(r)).get_slice("\n",0))
 		contract_label.text += "\n" + say("FLOOR %d/%d","ETAGE %d/%d") % [run.region+1,run.expedition_length] + (" • " + ", ".join(relic_names) if not relic_names.is_empty() else "")
 	if run.mutator>=0:
-		contract_label.text += "\n" + [say("POWDER KEG","PULVERFASS"),say("STORM CELLS","GEWITTERZELLEN"),say("GIANTS","GIGANTEN"),say("FRENZY","RASEREI")][clampi(run.mutator,0,3)]
+		contract_label.text += "\n" + twist_name(run.mutator)
 	if run.combo>=3:
 		stats.text = ("COMBO x%d" % run.combo) + ("   " + stats.text if stats.text!="" else "")
 	if run.form>0:
@@ -2402,6 +2415,8 @@ func _result_reason() -> String:
 			return say("The core fell in wave %d. Tip: build turrets early and upgrade the ones facing the most enemies.","Der Kern fiel in Welle %d. Tipp: Früh Geschütze bauen und die an der Hauptseite verbessern.") % maxi(1,run.defense_wave)
 		if run.hp<=0.0:
 			return say("Destroyed! Let the turrets fight and dash out of crowds.","Zerstört! Lass die Geschütze kämpfen und sprinte aus Gedränge heraus.")
+	if not run.won and run.arena_stage>0 and not run.expert and not progress.is_empty() and Power.total(progress)<ArenaLevels.recommended(run.arena_stage):
+		return say("Your power: %d, recommended: %d. Workshop and hero make you stronger for good.","Deine Kampfkraft: %d, empfohlen: %d. Werkstatt und Held machen dich dauerhaft stärker.") % [Power.total(progress),ArenaLevels.recommended(run.arena_stage)]
 	if run.won and wins==0:
 		return say("Tip: collect your rewards in the menu and get stronger for good in the workshop.","Tipp: Hol dir im Menü deine Belohnungen und werde in der Werkstatt dauerhaft stärker.")
 	if run.won and not progress.is_empty() and not Unlocks.mode_unlocked(progress,11):
@@ -2596,14 +2611,41 @@ func _refresh_stage_row() -> void:
 		return
 	var open := ArenaLevels.open_stage(arena_levels,region)
 	stage_pick = clampi(stage_pick,1,open)
-	stage_label.text = say("STAGE %d/%d","STUFE %d/%d") % [stage_pick,ArenaLevels.MAX_STAGE] + (say(" • enemies +%d%%"," • Gegner +%d%%") % roundi((ArenaLevels.threat(stage_pick)-1.0)*100.0) if stage_pick>1 else "")
+	var twist := ArenaLevels.twist(region,stage_pick)
+	stage_label.text = say("STAGE %d/%d","STUFE %d/%d") % [stage_pick,ArenaLevels.MAX_STAGE] + (" • "+twist_name(twist) if twist>=0 else "")
+	_refresh_stage_power()
 	stage_stars.set_stars(ArenaLevels.stars(arena_levels,region,stage_pick))
 	stage_prev.disabled = stage_pick<=1
 	stage_next.disabled = stage_pick>=open
 
+# Own strength next to what the stage asks for: the reason to visit the workshop and the hero.
+func _refresh_stage_power() -> void:
+	stage_power.visible = not progress.is_empty() and not expert_toggle.button_pressed
+	if not stage_power.visible:
+		return
+	var own := Power.total(progress)
+	var asked := ArenaLevels.recommended(stage_pick)
+	stage_power.text = say("Power %d • recommended %d","Kampfkraft %d • empfohlen %d") % [own,asked]
+	stage_power.add_theme_color_override("font_color",Color("#8ff0b0") if own>=asked else Color("#ffd37c") if own*4>=asked*3 else Color("#ff9d7a"))
+
+# Rules of an arena stage or an endless sector (mutator numbers of core/world_eater.gd).
+func twist_name(id: int) -> String:
+	return [say("POWDER KEG","PULVERFASS"),say("STORM CELLS","GEWITTERZELLEN"),say("GIANTS","GIGANTEN"),say("FRENZY","RASEREI"),say("ELITE HUNT","ELITEJAGD"),say("METEOR RAIN","METEORREGEN"),"TURBO"][clampi(id,0,6)]
+
+func twist_text(id: int) -> String:
+	return [say("explosives everywhere","überall Sprengstoff"),say("batteries arc in chains","Batterien blitzen in Ketten"),say("bigger enemies, more mass","größere Gegner, mehr Masse"),say("more enemies, +50% kill score","mehr Gegner, +50% Punkte"),say("elites come early and often","Elitegegner kommen früh und oft"),say("lure enemies under the meteors","locke Gegner unter die Meteore"),say("everything is faster, you too","alles ist schneller, du auch")][clampi(id,0,6)]
+
+# The line about the arena makes room for the rule of the stage, if it has one.
+var region_text := ""
+func _describe_stage() -> void:
+	var region := _stage_region()
+	var twist := ArenaLevels.twist(region,stage_pick) if region>=0 else -1
+	contract_label.text = region_text if twist<0 else twist_name(twist)+": "+twist_text(twist)
+
 func _step_stage(delta: int) -> void:
 	stage_pick += delta
 	_refresh_stage_row()
+	_describe_stage()
 
 func set_arena_levels(levels: Dictionary) -> void:
 	arena_levels = ArenaLevels.clean(levels)
@@ -3095,6 +3137,9 @@ func _station_color() -> Color:
 
 # Text in the world: always the same size on the screen, however far the camera is away.
 func _world_caption(at: Vector2, text: String, color: Color) -> void:
+	# The preview before a run is a small picture; captions would only run into each other there.
+	if not run.running and not paused_run:
+		return
 	var font := ThemeDB.fallback_font
 	var text_size := roundi(float(TEXT_MIN)/maxf(zoom,0.3))
 	var width := font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size).x

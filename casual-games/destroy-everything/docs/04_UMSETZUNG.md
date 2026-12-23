@@ -926,3 +926,18 @@ Ein Bot spielt mit leerem Spielstand wie ein neuer Tester, jede Station wird fot
 - **Offline-Ausgabe:** Der Pass zeigt keine Premium-Vorschau mehr, denn dort gibt es nichts zu kaufen.
 - **Prüfung:** `tools/layout_check.gd` meldet jetzt auch Text, den das Spielfeld abschneidet, und prüft die vollste Ergebniskarte (erster Sieg).
 - Store-Bilder 01–04 und 08 neu aufgenommen.
+
+
+## Paket 96 · Stufen, die fordern (23.12.2026)
+
+Ein Bot spielt jetzt ganze Laufbahnen (`tools/career_bot.gd`, Zahlen in `docs/07_BALANCE.md`). Ergebnis davor: 900 von 900 Läufen gewonnen, Aufrüsten war wirkungslos. Neu:
+
+- **20 statt 10 Stufen je Arena.** Gegner halten mehr aus, treffen härter und kommen schneller. Alte Spielstände behalten Sterne und Stufen; wer Stufe 10 geschafft hat, macht bei 11 weiter.
+- **Regeln ab Stufe 3:** Pulverfass, Gewitterzellen, Giganten, Raserei, Elitejagd, Meteorregen, Turbo. Jede Stufe hat eine feste Regel, nie zweimal dieselbe hintereinander.
+- **Kampfkraft vor dem Start:** „Kampfkraft 1210 • empfohlen 1500", grün, gelb oder rot. Nach einer Niederlage mit zu wenig Kraft nennt die Ergebniskarte beide Zahlen und verweist auf Werkstatt und Held.
+- **Werkstatt:** fünfte Linie Panzerung (Treffer tun je Stufe 2,5 % weniger weh). Die Werkstatt ist auf dem Handy eine ganze Seite mit fester Münzanzeige.
+- **Bosskerne** steigen mit der Stufe, höhere Stufen lohnen sich mehr als Stufe 1 zu wiederholen.
+- **Destroyer Pass:** voll nach etwa einer Woche statt nach 13 Läufen, danach Bonustruhen ohne Ende. Bereits gesammelte Pass-EP und Belohnungen bleiben.
+- **Einstieg:** bis zum ersten Sieg tun Treffer 35 % weniger weh.
+- **Vorschaubild:** keine überlappenden Schilder mehr vor dem Start.
+- **Gerätetest:** wartet jetzt, bis Android seinen lokalen Sicherungsspeicher meldet. Im Lauf 51298275822 schlug die Sicherungsprüfung auf Android 16 (16 KB) deshalb fehl.

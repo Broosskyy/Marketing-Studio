@@ -53,7 +53,7 @@ You pilot a tiny destroyer mech – and everything smaller than you gets eaten. 
 WORLD EATER – THE CORE
 • Six regions with their own hazards: Scrapyard, Reactor, Harbor, Frost, Magma and Neon City
 • Six multi-phase bosses with telegraphed attacks – learn the patterns and dodge
-• 10 stages per region with up to 3 stars
+• 20 stages per region with up to 3 stars, most with a rule of their own
 • Chain reactions: explosives and batteries take whole blocks with them
 • Upgrades and fusions every run – no two runs play the same
 

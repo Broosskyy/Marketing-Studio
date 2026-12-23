@@ -250,7 +250,7 @@ func _hit(i: int, automatic: bool) -> void:
 			var bonus := 100 * int(data.stage) * (1 + int(data.prestige))
 			_credit_classic(bonus)
 			reward_summary.text = tr("WEAK POINT! +%d coins") % bonus
-			Pass.earn(data.destroyer_pass, 3)
+			Pass.earn(data.destroyer_pass, 1)
 		if explosive or combo % 5 == 0 or precision:
 			_chain(i, damage + int(data.stage), explosive)
 	if weak_target >= 0 and hp[weak_target] <= 0:
@@ -353,7 +353,7 @@ func _finish_board() -> void:
 	Hero.earn(data.hero, 25, true)
 	if Hero.level(data.hero) > previous_level:
 		fx.play_sprite(10, board.get_global_rect().get_center() - fx.global_position, 140, 0.65)
-	Pass.earn(data.destroyer_pass, 20)
+	Pass.earn(data.destroyer_pass, 8)
 	var circuit := Store.circuit_reward(int(data.stage))
 	if not circuit.is_empty():
 		_credit(int(circuit.coins))
@@ -394,7 +394,8 @@ func _destroy(i: int) -> void:
 	if int(data.stage) % 5 == 0 and i == blocks.size() - 1:
 		Hero.add_scrap(data.hero, 5 + int(data.stage / 5))
 		Hero.add_crystals(data.hero, 1)
-	Pass.earn(data.destroyer_pass, 16 if int(data.stage) % 5 == 0 and i == blocks.size() - 1 else 1)
+	# A point for every fifth object, so tapping fills the pass no faster than World Eater runs.
+	Pass.earn(data.destroyer_pass, 8 if int(data.stage) % 5 == 0 and i == blocks.size() - 1 else 1 if int(data.broken) % 5 == 0 else 0)
 	var collection_id := _collection_id(i)
 	data.collection[str(collection_id)] = mini(Store.MAX_COINS, _collection_count(collection_id) + 1)
 	if int(data.broken) in MILESTONES:

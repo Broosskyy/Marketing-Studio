@@ -174,7 +174,7 @@ func settle(data: Dictionary, today: int = -1) -> Dictionary:
 	data[wins_key] = mini(1000000000, int(data.get(wins_key,0)) + 1)
 	data.coins = mini(1000000000000, int(data.coins) + coins)
 	var xp := 200 if boss_mode else 100
-	var pass_xp := 100 if boss_mode else 50
+	var pass_xp := 35 if boss_mode else 18
 	HERO.earn(data.hero, xp, true)
 	PASS.earn(data.destroyer_pass, pass_xp)
 	if boss_mode:
@@ -198,11 +198,11 @@ func _settle_daily(data: Dictionary,today: int) -> Dictionary:
 		return result
 	data.daily_rush_claimed=true
 	data.daily_rush_wins=mini(1000000000,int(data.daily_rush_wins)+1)
-	result={"coins":6000+score,"xp":250,"chests":2,"pass_xp":150,"crystals":3,"scrap":15}
+	result={"coins":6000+score,"xp":250,"chests":2,"pass_xp":50,"crystals":3,"scrap":15}
 	data.coins=mini(1000000000000,int(data.coins)+int(result.coins))
 	HERO.earn(data.hero,250,true)
 	HERO.earn(data.hero,0,true)
 	HERO.add_crystals(data.hero,3)
 	HERO.add_scrap(data.hero,15)
-	PASS.earn(data.destroyer_pass,150)
+	PASS.earn(data.destroyer_pass,50)
 	return result

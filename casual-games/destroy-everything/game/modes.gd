@@ -341,20 +341,32 @@ func _open_workshop() -> void:
 		_style_dialog(workshop_dialog)
 		workshop_rows = VBoxContainer.new()
 		workshop_rows.add_theme_constant_override("separation",10)
-		workshop_dialog.add_child(workshop_rows)
+		workshop_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation",10)
+		workshop_dialog.add_child(column)
+		workshop_wallet = VBoxContainer.new()
+		column.add_child(workshop_wallet)
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(0,220)
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		column.add_child(scroll)
+		scroll.add_child(workshop_rows)
 	_refresh_workshop()
-	_popup(workshop_dialog,Vector2i(560,620))
+	_popup(workshop_dialog,Vector2i(640,1000))
 
 
 func _refresh_workshop() -> void:
-	for child in workshop_rows.get_children():
+	for child in workshop_rows.get_children()+workshop_wallet.get_children():
+		child.get_parent().remove_child(child)
 		child.queue_free()
 	var german: bool = data.language=="de"
 	var wallet := _chips({"show_zero":true,"coins":int(data.coins)},"",36,28,Color("#ffd37c"))
 	wallet.alignment = FlowContainer.ALIGNMENT_CENTER
-	workshop_rows.add_child(wallet)
+	workshop_wallet.add_child(wallet)
 	var names: Array = EaterRules.WORKSHOP_NAMES_DE if german else EaterRules.WORKSHOP_NAMES
-	for i in range(4):
+	for i in range(EaterRules.WORKSHOP_LINES):
 		var level: int = int(data.eater_workshop[i])
 		var row := PanelContainer.new()
 		row.add_theme_stylebox_override("panel",AtlasSkin.card(Color("#1a2640"),Color("#2c3d5f"),16))
@@ -362,7 +374,7 @@ func _refresh_workshop() -> void:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation",10)
 		row.add_child(line)
-		var badge := _badge_picture(AtlasSkin.art(["gear_weapon","gear_thrusters","gear_reactor","gear_module"][i]),76)
+		var badge := _badge_picture(AtlasSkin.art(["gear_weapon","gear_thrusters","gear_reactor","gear_module","gear_shield"][i]),76)
 		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(badge)
 		var info := VBoxContainer.new()
@@ -414,6 +426,8 @@ func _buy_workshop(id: int) -> void:
 		return
 	_play_impact("upgrade")
 	eater_view.workshop_levels = data.eater_workshop.duplicate()
+	eater_view.progress = data
+	eater_view._refresh_stage_power()
 	_refresh_workshop()
 	_refresh()
 
@@ -498,13 +512,13 @@ func _settle_rush() -> void:
 	if daily_challenge:
 		rush_view.challenge_claimed = int(data.daily_rush_day)==rush_view.run.daily_day and data.daily_rush_claimed
 		if int(reward.coins)>0:
-			message = tr("+%d coins • +250 XP • +2 chests • +3 crystals • +15 scrap • +150 pass XP") % int(reward.coins)
+			message = tr("+%d coins • +250 XP • +2 chests • +3 crystals • +15 scrap • +50 pass XP") % int(reward.coins)
 		elif rush_view.run.daily_day!=_day():
 			message=tr("Daily challenge expired. Return to the menu for today's run.")
 		elif rush_view.challenge_claimed:
 			message=tr("Daily reward already earned. Practice or improve your record.")
 	elif reward.coins>0:
-		message=tr("+%d coins • +200 XP • +2 chests • +2 crystals • +10 scrap • +100 pass XP") % int(reward.coins) if bosses else tr("+%d coins • +100 XP • +1 chest • +50 pass XP") % int(reward.coins)
+		message=tr("+%d coins • +200 XP • +2 chests • +2 crystals • +10 scrap • +35 pass XP") % int(reward.coins) if bosses else tr("+%d coins • +100 XP • +1 chest • +18 pass XP") % int(reward.coins)
 	rush_view.report(message,int(data[best_key]),int(data[wins_key]))
 	_refresh()
 

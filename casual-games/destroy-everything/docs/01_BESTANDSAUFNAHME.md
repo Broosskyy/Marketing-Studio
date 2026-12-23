@@ -62,7 +62,7 @@ Legende: ✅ fertig und getestet · 🟡 teilweise · 🧩 vorbereitet, nicht in
 | Truhen | ✅ | nur erspielbar, nicht kaufbar |
 | Talente | ✅ | 3 Zweige × 5 Ränge |
 | World-Eater-Kits | ✅ | 7 Kits (Standard, Scout, Bulwark, Engineer, Demolisher, Reactor, Phantom), freischaltbar |
-| Werkstatt (World Eater) | ✅ | 4 Upgrades × 10 Stufen (V1.06) |
+| Werkstatt (World Eater) | ✅ | 5 Upgrades × 10 Stufen (Panzerung seit Paket 96) |
 | Destroyer Pass | ✅ | 30 Stufen, Gratis-Spur aktiv, Premium nur Vorschau |
 | Tages-/Wochenmissionen | ✅ | 3 Tages-, 6 Wochenziele |
 | Sammlung, Meisterschaft, Medaillen, Karriere | ✅ | |

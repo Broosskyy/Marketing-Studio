@@ -64,3 +64,31 @@ Bot (`tools/balance_bot.gd`, `BOT_LEVEL=<Stufe>`), ohne Ausrüstung und Werkstat
 | Albtraum | 38 % (10–80) | 48 % (20–70) | 63 % (40–80) | 69 % (40–90) |
 
 Endlos (6 Läufe): im Schnitt Sektor 14,5 ohne Skills, 16,8 mit Stufe 20, 17,4 mit Stufe 50. Skills machen also vor allem die harten Einstellungen erreichbar, ohne sie zu verschenken. Bei 10 Läufen pro Feld schwanken Einzelwerte stark.
+
+## Ganze Laufbahn: Stufen, die fordern (23.12., Paket 96)
+Werkzeug: `tools/career_bot.gd`. Der Bot spielt einen neuen Spielstand Lauf für Lauf und gibt die Beute aus (Belohnungen, Truhen, Ausrüstung, Werkstatt, Talente, Sockel). Er schaut alle 0,3 s, handelt nach dem vorigen Blick und übersieht Gefahren mit Wahrscheinlichkeit 1 − Skill. Nur Arena-Stufen, keine anderen Modi, keine Wiederbelebung. „Minuten" = Laufzeit plus 20 s Menü je Lauf.
+
+`godot --headless --path . --script res://tools/career_bot.gd -- LÄUFE SKILL SEED LÄUFE_PRO_TAG [matrix]` mit leerem `user://`. `TUNE=Treffer,Leben,Nachschub` probiert andere Zuschläge je Stufe aus, `STAGES=1,5,9` wählt die Spalten der Matrix.
+
+**Vorher:** 900 von 900 Läufen gewonnen (Skill 0,5 / 0,7 / 0,9). Alle 60 Stufen fielen beim ersten Versuch in rund 80 Minuten, der Pass war nach 13 Läufen voll. Höhere Stufen gaben den Gegnern nur mehr Leben, getroffen wurde man gleich stark. Stärker werden hatte also keine Wirkung auf den Erfolg.
+
+**Neu:** 20 Stufen je Arena. Bis Stufe 20 steigen Gegnerleben auf ×4,0, erlittener Schaden auf ×2,15 und die Gegnerzahl auf ×1,4 (`core/arena_levels.gd`). Ab Stufe 3 hat jede Stufe eine Regel (Pulverfass, Gewitterzellen, Giganten, Raserei, Elitejagd, Meteorregen, Turbo). Werkstatt-Linie Panzerung: bis −25 % Schaden. Bosskerne steigen mit der Stufe (1 bis 4).
+
+Siegquote nach Kampfkraft und Stufe (Skill 0,6, 16 Läufe je Feld, Einzelwerte schwanken deutlich):
+
+| Kampfkraft | St. 1 | 3 | 5 | 7 | 9 | 11 | 14 | 17 | 20 |
+|---|---|---|---|---|---|---|---|---|---|
+| 824 | 100 % | 56 % | 50 % | 44 % | 0 % | 25 % | 6 % | 0 % | 0 % |
+| 1416 | 100 % | 100 % | 69 % | 56 % | 50 % | 44 % | 19 % | 0 % | 6 % |
+| 2005 | 100 % | 100 % | 100 % | 69 % | 44 % | 56 % | 50 % | 25 % | 13 % |
+| 2664 | 100 % | 100 % | 100 % | 88 % | 63 % | 88 % | 44 % | 38 % | 25 % |
+| 3108 | 100 % | 100 % | 100 % | 100 % | 94 % | 81 % | 69 % | 38 % | 31 % |
+| 3369 | 100 % | 100 % | 100 % | 100 % | 81 % | 94 % | 75 % | 56 % | 50 % |
+
+Daraus stammt die empfohlene Kampfkraft vor dem Start (`ArenaLevels.POWER`, gerundet, nichts wird dadurch gesperrt).
+
+Verlauf (Skill 0,6 / 0,4): Siegquote meist 60–90 %, im letzten Drittel 30–60 %, einzelne Zehnerblöcke auch bei 10 %. 30 Stufen nach Lauf 39 / 43, 60 nach 77 / 86, 90 nach 113 / 147, alle 120 nach 182 / 217. Pass voll nach 43 / 45 Läufen (bei 6 Läufen am Tag gut eine Woche), danach je 150 Pass-EP eine Bonustruhe.
+
+Bis zum allerersten Sieg tun Treffer 35 % weniger weh: Der erste Lauf ohne jede Verbesserung gelang dem Bot vorher nur in 69 % der Fälle, jetzt in 16 von 16.
+
+**Offen:** Der Bot ist kein Mensch. Nach den ersten Testern prüfen: Wo hören sie auf? Verlieren sie eine Stufe mehr als drei Mal am Stück? Stellschrauben sind `THREAT_TOP`, `HURT_TOP`, `SPAWN_TOP`.

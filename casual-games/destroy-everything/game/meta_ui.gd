@@ -275,7 +275,14 @@ func _refresh_pass() -> void:
 	var state: Dictionary = data.destroyer_pass
 	var level := Pass.unlocked(state)
 	pass_summary.text = tr("Tier %d / %d • %d / %d pass XP") % [level, Pass.TIERS, state.xp, Pass.MAX_XP]
+	pass_progress.max_value = Pass.MAX_XP
 	pass_progress.value = state.xp
+	if level>=Pass.TIERS:
+		# All tiers reached: the bar now fills towards the next bonus chest.
+		var towards := int(state.get("bonus_xp",0))%Pass.BONUS_XP
+		pass_summary.text = tr("All %d tiers reached • next bonus chest %d / %d") % [Pass.TIERS,towards,Pass.BONUS_XP]
+		pass_progress.max_value = Pass.BONUS_XP
+		pass_progress.value = towards
 	var available := Pass.claimable_count(state)
 	pass_claim_all.text = tr("CLAIM ALL FREE REWARDS (%d)") % available
 	pass_claim_all.disabled = available==0
@@ -1327,7 +1334,7 @@ func _refresh_mastery() -> void:
 	for tier in range(Career.MASTERY_GOALS.size()):
 		var claimed := (int(data.eater_career.kit_mastery[kit])&(1<<tier))!=0
 		var ready := wins>=int(Career.MASTERY_GOALS[tier])
-		mastery_rows.add_child(_task_card(AtlasSkin.art(["chest_common","chest_rare","chest_legendary"][tier]),tr(["BRONZE","SILVER","GOLD"][tier]),wins,int(Career.MASTERY_GOALS[tier]),{"coins":Career.MASTERY_COINS[tier],"crystals":Career.MASTERY_CRYSTALS[tier],"scrap":Career.MASTERY_SCRAP[tier],"chests":1,"xp":100*(tier+1),"pass_xp":75*(tier+1)},claimed,ready,_claim_mastery.bind(kit,tier)))
+		mastery_rows.add_child(_task_card(AtlasSkin.art(["chest_common","chest_rare","chest_legendary"][tier]),tr(["BRONZE","SILVER","GOLD"][tier]),wins,int(Career.MASTERY_GOALS[tier]),{"coins":Career.MASTERY_COINS[tier],"crystals":Career.MASTERY_CRYSTALS[tier],"scrap":Career.MASTERY_SCRAP[tier],"chests":1,"xp":100*(tier+1),"pass_xp":Store.MASTERY_PASS_XP*(tier+1)},claimed,ready,_claim_mastery.bind(kit,tier)))
 
 
 func _star_up(kit: int) -> void:
@@ -1428,7 +1435,7 @@ func _refresh_career() -> void:
 	for id in range(career_page*3,career_page*3+3):
 		var claimed := Store.career_claimed(data,id)
 		var ready: bool = values[id]>=Store.CAREER_GOALS[id]
-		career_rows.add_child(_task_card(AtlasSkin.art(CAREER_ART[id]),tr(CAREER_LABELS[id]),values[id],int(Store.CAREER_GOALS[id]),{"coins":Store.CAREER_COINS[id],"crystals":Store.CAREER_CRYSTALS[id],"scrap":Store.CAREER_SCRAP[id],"chests":1,"xp":150,"pass_xp":100},claimed,ready,_claim_career.bind(id)))
+		career_rows.add_child(_task_card(AtlasSkin.art(CAREER_ART[id]),tr(CAREER_LABELS[id]),values[id],int(Store.CAREER_GOALS[id]),{"coins":Store.CAREER_COINS[id],"crystals":Store.CAREER_CRYSTALS[id],"scrap":Store.CAREER_SCRAP[id],"chests":1,"xp":150,"pass_xp":Store.CAREER_PASS_XP},claimed,ready,_claim_career.bind(id)))
 	career_rows.add_child(_page_art(AtlasSkin.art(CAREER_ART[career_page*3+2]),Color(1,1,1,0.9)))
 	(career_rows.get_parent() as ScrollContainer).scroll_vertical = 0
 
