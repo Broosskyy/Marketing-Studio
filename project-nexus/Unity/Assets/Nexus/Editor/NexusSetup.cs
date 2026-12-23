@@ -18,7 +18,7 @@ namespace Nexus.EditorTools
     [InitializeOnLoad]
     public static class NexusSetup
     {
-        const string Gen = "Assets/Nexus/Generated", ScenePath = "Assets/Nexus/Nexus.unity"; const int Revision = 5;
+        const string Gen = "Assets/Nexus/Generated", ScenePath = "Assets/Nexus/Nexus.unity"; const int Revision = 6;
         static readonly string[] Levels = Profiles.All.Select(p => p.Key).ToArray();
 
         static NexusSetup() { EditorApplication.delayCall += () => { if (!Application.isBatchMode && !EditorApplication.isPlayingOrWillChangePlaymode && !Ready()) Prepare(); }; }
@@ -62,9 +62,9 @@ namespace Nexus.EditorTools
             Set(o, "m_SoftShadowsSupported", p.SoftShadow > 0);
             Set(o, "m_SoftShadowQuality", Mathf.Max(1, p.SoftShadow));
             Set(o, "m_AdditionalLightsPerObjectLimit", p.Tier == 0 ? Mathf.Min(4, p.Lamps) : 8);
-            Set(o, "m_AdditionalLightShadowsSupported", p.LampShadows);
+            Set(o, "m_AdditionalLightShadowsSupported", p.LampShadows > 0);
             Set(o, "m_AdditionalLightsShadowmapResolution", p.Tier >= 4 ? 4096 : 2048);
-            Set(o, "m_ColorGradingMode", q >= Profiles.Medium ? 1 : 0);
+            Set(o, "m_ColorGradingMode", 1);   // one curve for all: the short table cuts the lights off before the curve
             Set(o, "m_UseSRPBatcher", true);
             Set(o, "m_ReflectionProbeBlending", false);
             Set(o, "m_ShadowDepthBias", 1f);
@@ -82,7 +82,7 @@ namespace Nexus.EditorTools
             AssetDatabase.AddObjectToAsset(ao, data);
             data.rendererFeatures.Add(ao);
             var s = new SerializedObject(ao);
-            Set(s, "m_Settings.Intensity", 1.1f);
+            Set(s, "m_Settings.Intensity", .95f);
             Set(s, "m_Settings.Radius", .55f);
             Set(s, "m_Settings.DirectLightingStrength", .18f);
             Set(s, "m_Settings.Downsample", q < Profiles.Ultra);

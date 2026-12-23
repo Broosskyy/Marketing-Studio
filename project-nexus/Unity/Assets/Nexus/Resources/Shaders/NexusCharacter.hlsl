@@ -119,6 +119,7 @@ float NxLobe(float ndh, float ndl, float ndv, float perceptualRoughness)
 // Energy, hit flash and dissolve edge look the same on suit, skin and cloth.
 void NxCharState(NxCharVaryings i, float3 n, float3 v, float edge, inout float3 color)
 {
+    color += NxFigureRim(n, v);
     float en = _State.z;
     if (en > .001)
     {
@@ -161,10 +162,11 @@ float4 NxCharMotion(NxMotionVaryings i) : SV_Target
 #if defined(_ADDITIONAL_LIGHTS)
 #define NX_ALL_LIGHTS(SHADE) \
     { Light light = NxSun(inputData, half4(1, 1, 1, 1), ao); SHADE(light) } \
-    uint nxLights = GetAdditionalLightsCount(); \
+    uint nxLights = GetAdditionalLightsCount(); float3 nxBack = 0; \
     LIGHT_LOOP_BEGIN(nxLights) \
-        Light light = GetAdditionalLight(lightIndex, inputData, half4(1, 1, 1, 1), ao); SHADE(light) \
-    LIGHT_LOOP_END
+        Light light = GetAdditionalLight(lightIndex, inputData, half4(1, 1, 1, 1), ao); nxBack += NxBounce(light, inputData.normalWS); light.distanceAttenuation = min(light.distanceAttenuation, NX_LAMP_MOST); SHADE(light) \
+    LIGHT_LOOP_END \
+    col += s.albedo*nxBack*lerp(_NxRooms.w, 1, ao.indirectAmbientOcclusion);
 #else
 #define NX_ALL_LIGHTS(SHADE) { Light light = NxSun(inputData, half4(1, 1, 1, 1), ao); SHADE(light) }
 #endif

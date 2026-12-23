@@ -26,6 +26,9 @@ namespace Nexus
                 case "views": return Views();
                 case "sight": return Sight();
                 case "uhd": return Uhd();
+                case "fields": return Fields();
+                case "zones": return Zones();
+                case "moods": return Moods();
                 default: return null;
             }
         }

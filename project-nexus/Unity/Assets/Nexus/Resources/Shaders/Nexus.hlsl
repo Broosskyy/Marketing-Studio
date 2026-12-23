@@ -149,7 +149,7 @@ NxSurface NxEvaluate(NxVaryings i, float3 viewWS)
     s.albedo = tex.rgb*_Color.rgb*lerp(.93, 1.07, rnd); s.metallic = _Surface.x*m.r; s.smoothness = saturate(_Surface.y*m.a*2); s.occlusion = ao*lerp(1, m.g, .8); s.coat = _Detail.y;
     // edge wear breaks up along the height map, dirt settles where light does not reach
     float worn = smoothstep(.35, .8, wear*_Detail.x*(.55+m.b)); s.albedo = lerp(s.albedo, _WearColor.rgb, worn*.8); s.metallic = lerp(s.metallic, .9, worn*.7); s.coat *= 1-worn;
-    float macro = NxNoise(i.positionWS*.23)*.6+NxNoise(i.positionWS*1.7)*.4; s.albedo *= lerp(.86, 1.06, macro); s.albedo *= lerp(float3(.62, .56, .50), 1, saturate(ao*1.25)); s.smoothness *= lerp(.75, 1, ao);
+    float macro = NxNoise(i.positionWS*.23)*.6+NxNoise(i.positionWS*1.7)*.4; s.albedo *= lerp(.86, 1.06, macro); s.albedo *= lerp(float3(.72, .68, .63), 1, saturate(ao*1.25)); s.smoothness *= lerp(.75, 1, ao);
     s.emission = _Emission.rgb;
     #ifdef NX_WORLD
     float up = saturate(s.normalWS.y), wetness = _NxWeather.x*saturate(.35+up);
@@ -175,6 +175,9 @@ NxSurface NxEvaluate(NxVaryings i, float3 viewWS)
 half4 NxLight(NxVaryings i, NxSurface s, float3 viewWS)
 {
     SurfaceData d = (SurfaceData)0; d.albedo = s.albedo; d.metallic = s.metallic; d.smoothness = s.smoothness; d.normalTS = half3(0, 0, 1); d.emission = s.emission; d.occlusion = s.occlusion; d.alpha = s.alpha; d.clearCoatMask = s.coat; d.clearCoatSmoothness = .93;
+    #ifdef NX_FIGURE
+    d.emission += NxFigureRim(s.normalWS, viewWS);
+    #endif
     return NxPBR(NxInputData(i.positionWS, i.positionCS, s.normalWS, viewWS), d);
 }
 half4 NxForward(NxVaryings i) : SV_Target

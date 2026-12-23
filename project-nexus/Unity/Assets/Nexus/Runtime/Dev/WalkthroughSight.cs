@@ -105,7 +105,7 @@ namespace Nexus
         static readonly (string name, string anchor, Vector3 from, Vector3 to)[] free =
         {
             ("under the avenue bridge", "boss_node_4", new Vector3(-22, -2.6f, 1), new Vector3(20, -1.5f, -1)),
-            ("on the canal", "boss_node_4", new Vector3(-60, -1.8f, 0), new Vector3(10, 1, 0)),
+            ("on the canal", "boss_node_4", new Vector3(-36, -1.2f, 3), new Vector3(20, 1, -1)),
             ("avenue, eye level", "boss_node_5", new Vector3(5, 1.7f, -30), new Vector3(0, 4, 60)),
             ("avenue, from above", "boss_node_5", new Vector3(12, 34, -50), new Vector3(0, 0, 40)),
             ("trees in the wild", "wild_camp", new Vector3(9, 2.4f, -14), new Vector3(-12, 3, 22)),
