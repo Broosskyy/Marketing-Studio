@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Nexus
 {
@@ -198,10 +199,13 @@ namespace Nexus
             GC.Collect();
         }
 
+        /// <summary>A finger is on the screen.</summary>
+        public static bool Fingers => Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed;
+        static bool Busy => Fingers || Keyboard.current != null && Keyboard.current.anyKey.isPressed || Gamepad.current != null && Gamepad.current.wasUpdatedThisFrame;
         /// <summary>The display stays on while somebody plays. In a menu that nobody touches for three minutes the system may switch it off.</summary>
         static void Awake(float dt)
         {
-            idle = Controls.Busy ? 0 : idle+dt;
+            idle = Busy ? 0 : idle+dt;
             int want = idle > 180 && (Game.Paused || Game.State != Mode.Play) ? -2 : SleepTimeout.NeverSleep;   // -2: as set in the system
             if (Screen.sleepTimeout != want) Screen.sleepTimeout = want;
         }

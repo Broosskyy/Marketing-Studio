@@ -136,7 +136,14 @@ namespace Nexus
         /// <summary>Lets go of everything, when a menu opens or another app comes to the front.</summary>
         public void Drop()
         {
-            foreach (var f in fingers.Values) { if (f.Act != null) Release(f.Act); pool.Push(f); }
+            foreach (var f in fingers.Values)
+            {
+                string a = f.Act;
+                f.Act = null;   // first, or the finger itself would count as somebody who still holds it
+                f.Key = null;
+                if (a != null) Release(a);
+                pool.Push(f);
+            }
             fingers.Clear();
             foreach (var k in keys.Values) k.Down = 0;
             foreach (var a in latched) Controls.TouchRelease(a);

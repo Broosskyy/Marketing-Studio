@@ -51,11 +51,7 @@ namespace Nexus
         static readonly HashSet<string> nextDown = new HashSet<string>(), nextUp = new HashSet<string>(), nextAuto = new HashSet<string>(); static void Move_(HashSet<string> from, HashSet<string> to) { foreach (var k in from) to.Add(k); from.Clear(); }
         /// <summary>Touch and scripted presses are collected during a frame and shown to everybody in the next one, whatever the script order.</summary>
         public static void TouchPress(string n) { TouchHeld.Add(n); nextDown.Add(n); } public static void TouchRelease(string n) { TouchHeld.Remove(n); nextUp.Add(n); }
-        public static void Frame() { Move_(nextDown, TouchDown); Move_(nextUp, TouchUp); Move_(nextAuto, syntheticDown); Pad = Gamepad.current != null && Gamepad.current.wasUpdatedThisFrame && (Gamepad.current.leftStick.ReadValue().sqrMagnitude > .1f || Gamepad.current.buttonSouth.isPressed) || Pad && !(Keyboard.current != null && Keyboard.current.anyKey.isPressed); Fingers = Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed; if (Fingers) { Touch = true; Pad = false; } }
-        /// <summary>A finger is on the screen.</summary>
-        public static bool Fingers { get; private set; }
-        /// <summary>Somebody is doing something, for the display timeout of phones.</summary>
-        public static bool Busy => Fingers || Keyboard.current != null && Keyboard.current.anyKey.isPressed || Gamepad.current != null && Gamepad.current.wasUpdatedThisFrame;
+        public static void Frame() { Move_(nextDown, TouchDown); Move_(nextUp, TouchUp); Move_(nextAuto, syntheticDown); Pad = Gamepad.current != null && Gamepad.current.wasUpdatedThisFrame && (Gamepad.current.leftStick.ReadValue().sqrMagnitude > .1f || Gamepad.current.buttonSouth.isPressed) || Pad && !(Keyboard.current != null && Keyboard.current.anyKey.isPressed); if (Device.Fingers) { Touch = true; Pad = false; } }
         /// <summary>Let go of everything that is held by touch, when another app comes to the front.</summary>
         public static void Release() { TouchHeld.Clear(); nextDown.Clear(); nextUp.Clear(); TouchMove = TouchLook = Vector2.zero; Access.Release(); }
         public static void EndFrame() { TouchDown.Clear(); TouchUp.Clear(); syntheticDown.Clear(); }

@@ -399,13 +399,14 @@ namespace Nexus
             Show();
         }
 
-        /// <summary>Everything on a canvas that a finger can hit, for the check of the test bot: smaller than 48 dp in either direction, or partly outside.</summary>
+        /// <summary>Everything on a canvas that a finger can hit, for the check of the test bot: smaller than 48 dp in either direction, partly outside, or partly under another one.</summary>
         public static List<string> Flaws(Transform root)
         {
             var bad = new List<string>();
             var corners = new Vector3[4];
             float need = Handheld.Finger*Device.Density-1;
             var safe = Device.Safe;
+            var seen = new List<(string id, Rect at, Transform t)>();
             foreach (var s in root.GetComponentsInChildren<Selectable>())
             {
                 if (!s.IsInteractable()) continue;
@@ -416,7 +417,23 @@ namespace Nexus
                 string id = s.name+" "+(s.GetComponentInChildren<Text>() ? s.GetComponentInChildren<Text>().text : "");
                 if (w < need || h < need) bad.Add($"{id}: {w/Device.Density:0} x {h/Device.Density:0} dp");
                 if (!scrolled && (corners[0].x < safe.xMin-1 || corners[2].x > safe.xMax+1 || corners[0].y < safe.yMin-1 || corners[2].y > safe.yMax+1)) bad.Add($"{id}: outside of the screen");
+                var at = Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+                if (scrolled && s.GetComponentInParent<ScrollRect>().viewport is RectTransform v)
+                {
+                    v.GetWorldCorners(corners);
+                    at = Rect.MinMaxRect(Mathf.Max(at.xMin, corners[0].x), Mathf.Max(at.yMin, corners[0].y), Mathf.Min(at.xMax, corners[2].x), Mathf.Min(at.yMax, corners[2].y));
+                }
+                if (at.width > 0 && at.height > 0) seen.Add((id, at, s.transform));
             }
+            float much = 6*Device.Density;
+            for (int i = 0; i < seen.Count; i++)
+                for (int j = 0; j < i; j++)
+                {
+                    var (a, b) = (seen[i], seen[j]);
+                    if (a.t.IsChildOf(b.t) || b.t.IsChildOf(a.t)) continue;
+                    float x = Mathf.Min(a.at.xMax, b.at.xMax)-Mathf.Max(a.at.xMin, b.at.xMin), y = Mathf.Min(a.at.yMax, b.at.yMax)-Mathf.Max(a.at.yMin, b.at.yMin);
+                    if (x > much && y > much) bad.Add($"{a.id} lies over {b.id} ({x/Device.Density:0} x {y/Device.Density:0} dp)");
+                }
             return bad;
         }
     }
