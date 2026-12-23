@@ -339,6 +339,25 @@ namespace Nexus
                 yield return Wait(.2f);
             }
 
+            // ---- the place: water where there is water, wind where it is high
+            Vector3 shore = default;
+            if (Find((p, v) => { shore = p; return Ambience.Wet(p+v*9+Vector3.up*3) && Ambience.Wet(p+v*17+Vector3.up*3) && Ambience.Wet(p+Quaternion.Euler(0, 45, 0)*v*17+Vector3.up*3); }, 12, 400))
+            {
+                yield return Place(shore, Vector3.forward);
+                yield return Wait(3);
+                float sea = LoudLoop("water_loop");
+                yield return Place(square, Vector3.forward);
+                yield return Wait(3);
+                Check($"water is heard at the shore ({sea:0.00}) and not on the square ({LoudLoop("water_loop"):0.00})", sea > .1f && LoudLoop("water_loop") < .01f);
+            }
+            else Check("the city has a shore", false);
+            if (roof)
+            {
+                yield return Place(r0, Kit.Flat(r1-r0).normalized);
+                yield return Wait(2);
+                log.AppendLine($"  wind on a roof {h.transform.position.y:0} m up: {LoudLoop("height"):0.00}");
+            }
+
             // ---- walls: the same sound in the open and behind a house
             yield return Place(square, Vector3.forward);
             yield return Wait(.5f);

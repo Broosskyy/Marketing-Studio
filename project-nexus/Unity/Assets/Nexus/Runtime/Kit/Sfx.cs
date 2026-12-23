@@ -162,7 +162,7 @@ namespace Nexus
             if (!me || name == null) return null;
             // General sounds of movement become those of the body that makes them.
             var h = Game.Hero;
-            if (h && (pos-h.transform.position).sqrMagnitude < 4.5f) name = h.Speaks(name, ref vol, ref pitch);
+            if (h && (pos-h.transform.position).sqrMagnitude < 4.5f) if ((name = h.Speaks(name, ref vol, ref pitch)) == null) return null;
             var g = Of(name);
             var d = Mix.Of(g.Bus);
             if (Twice(g, pos, Mathf.Max(gap, d.Gap))) return null;

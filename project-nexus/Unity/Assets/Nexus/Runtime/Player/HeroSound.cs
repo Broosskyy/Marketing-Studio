@@ -31,8 +31,28 @@ namespace Nexus
                 case "land_soft": pitch *= v.LandPitch; return v.Land ?? name;
                 case "land_heavy": pitch *= v.LandPitch; return v.LandHeavy ?? name;
                 case "dash": pitch *= v.DashPitch; return v.Dash ?? name;
+                case "casing":
+                    if (dropping) return name;
+                    // It leaves the gun now and is heard when it reaches the ground.
+                    for (int i = 0; i < shells.Length; i++) if (shells[i] <= 0) { shells[i] = Kit.R(.34f, .46f); break; }
+                    return null;
                 case "weapon_swap": return wasDrawn ? name : "draw_gun";
                 default: return name;
+            }
+        }
+
+        readonly float[] shells = new float[6];
+        bool dropping;
+        void Shells(float dt)
+        {
+            for (int i = 0; i < shells.Length; i++)
+            {
+                if (shells[i] <= 0 || (shells[i] -= dt) > 0 || Flying) continue;
+                var f = Foley.Below(transform.position+Vector3.up*.2f);
+                bool soft = f == Floor.Grass || f == Floor.Soil || f == Floor.Sand || f == Floor.Snow || f == Floor.Water || f == Floor.Cloth;
+                dropping = true;
+                if (!soft) Sfx.Play("casing", transform.position+transform.right*.8f, f == Floor.Metal || f == Floor.Grate ? .3f : .22f, f == Floor.Wood ? .85f : 1, 3, .05f);
+                dropping = false;
             }
         }
 
@@ -89,6 +109,7 @@ namespace Nexus
         {
             var v = Voice;
             bool able = !Dead && !Riding;
+            Shells(dt);
             // ---- wind: Motor sets it only on the way to its end, all other states are here
             if (wind && (!able || climb > 0 || Hooked || dash > 0))
                 wind.volume = Mathf.MoveTowards(wind.volume, able && climb <= 0 ? Mathf.InverseLerp(14, 70, Velocity.magnitude)*.55f*Sfx.Effects : 0, dt*2);
