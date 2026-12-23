@@ -124,6 +124,21 @@ namespace Nexus
             Cells(p, n, 1.8f*size);
             Warp(p, 2.4f*size, .22f, .05f);
         }
+        /// <summary>
+        /// The energy shield of a body is used up: its cells light up on both sides and run down. No glass and no burst, those belong to a guard that
+        /// was broken by a blow.
+        /// </summary>
+        public static void Shed(Vector3 c)
+        {
+            if (!me || !Cam.View) return;
+            Vector3 eye = (Cam.Position-c).normalized, side = Vector3.Cross(Vector3.up, eye).normalized;
+            for (int i = -1; i <= 1; i += 2)
+            {
+                Cells(c+side*i*.62f+Vector3.up*.25f, eye, .95f);
+                Cells(c+side*i*.5f-Vector3.up*.45f, eye, .7f);
+                Emit(Puff.Glow, c+side*i*.45f+Vector3.up*.4f, Vector3.down, .35f, 6, 3.2f, .06f, .55f, ShieldCore, .3f);
+            }
+        }
         /// <summary>Steel on steel at the right moment: a crossed star and a fan of sparks to both sides.</summary>
         public static void Parry(Vector3 p, Vector3 front)
         {

@@ -191,7 +191,7 @@ namespace Nexus
             // ---- shield: gone and back
             if (Armored && MaxShield > 0 && wasForm == (int)Form)
             {
-                if (Shield <= 0 && wasShield > 0) { broke = true; Sfx.Play("shield_break", Center, .9f); Fx.Shards(Center+transform.forward*.4f, Vector3.up, .7f); }
+                if (Shield <= 0 && wasShield > 0) { broke = true; Sfx.Play("shield_break", Center, .9f); Fx.Shed(Center); }
                 else if (broke && Shield >= MaxShield*.98f) { broke = false; Sfx.Play("shield_back", Center, .7f); Fx.Cells(Center+transform.forward*.45f, transform.forward, 1.1f); }
             }
             if (!Armored) broke = false;
