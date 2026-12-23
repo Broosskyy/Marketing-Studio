@@ -1,7 +1,7 @@
 """Standing, jumping and flying of the body families. Everything here can stand for minutes on the screen, so the loops are long, the weight wanders from leg to leg with pauses,
 and breathing, weight and gaze have different lengths. Conventions as in anim.py: hands in chest space, feet in model space, x right, y forward, z up."""
 import numpy as np
-from scipy.interpolate import CubicSpline
+from scipy.interpolate import CubicSpline, PchipInterpolator
 from anim_gait import ankle
 
 S = lambda t, ph=0: np.sin(2*np.pi*(t+ph))
@@ -140,6 +140,54 @@ def acts(A):
         (.30, dict(hip=(0, -.05, -.36), hipr=(28, 0, 0), chest=(10, 0, 0), head=(-34, 0, 0))), (.82, end['heavy'])]))
 
 
+# ---------------------------------------------------------------- rolls
+BALLS = dict(head=((0, .02, .09), .115), neck=((0, -.02, .02), .09), chest=((0, -.05, .10), .125), spine=((0, -.04, .02), .115), hips=((0, -.05, -.03), .135), shin_r=((0, 0, 0), .055), shin_l=((0, 0, 0), .055), hand_r=((0, 0, 0), .035), hand_l=((0, 0, 0), .035))
+def low(A, pose):
+    """Lowest point of the body: every important bone is a ball. Feet count with their soles."""
+    R, P = A.solve(pose); z = [(P[b]+R[b]@np.array(o, float))[2]-r for b, (o, r) in BALLS.items()]
+    for s in 'rl':
+        f = 'foot_'+s
+        for y in (-.05, .127, .19): z.append((P[f]+R[f]@np.array([0, y, -.085]))[2])
+    return min(z)
+
+
+def rolling(A, name, T, start, events=()):
+    """Over hands, one shoulder and the back onto the feet. The angle of the trunk and how tightly it is tucked are drawn, the height of the hips comes from what touches the ground."""
+    H = A.H; S = start
+    #            k      0            .13          .28          .45          .62          .78          .90           1
+    K = [0, .13, .28, .45, .62, .78, .90, 1]
+    ang = PchipInterpolator(K, [S['lean'], 62, 128, 205, 282, 338, 378, 374]); tight = PchipInterpolator(K, [.0, .35, .85, 1, 1, .86, .42, .0])
+    slant = PchipInterpolator(K, [0, 8, 20, 22, 12, 4, 0, 0]); hipy = PchipInterpolator(K, [0, .02, -.10, -.06, .10, .10, .0, .02]); high = PchipInterpolator(K, [S['hip'], -.36, -.4, -.5, -.6, -.55, -.34, -.10])
+    air = PchipInterpolator(K, [0, 0, .5, 1, 1, .75, .05, 0])            # feet: 0 placed on the ground, 1 tucked to the body
+    touch = PchipInterpolator(K, [0, .25, 1, 1, 1, 1, .3, 0])             # height: 0 drawn, 1 lying on the ground
+    reach = PchipInterpolator(K, [0, 1, 1, .45, .0, .0, .1, 0])           # hands: 1 on the ground ahead, 0 at the shins
+    def pose(k):
+        a, w, h = float(ang(k)), float(tight(k)), float(air(k)); Rm = A.rot((-a, 0, 0)); hip = np.array([.03*np.sin(np.pi*k), float(hipy(k)), float(high(k))]); c = np.array(H['hips'])+hip
+        def leg(x, y0, y1, up0, body):
+            # First half the foot still stands where the roll began, second half where it ends.
+            g = np.array([x, y0 if k < .4 else y1, .085]); p = (up0 if k < .4 else 0); gy, gz = ankle(p); g = g+(0, gy, gz-.085)
+            return tuple(g*(1-h)+(c+Rm@np.array(body))*h), (p*(1-h)+(-a+(360 if k > .5 else 0)-22)*h, 0, 0)
+        up = -10-46*min(1, k/.2); fr, pr = leg(.12, -.16, .20, up, (.11, .30*w, -.86+.40*w)); fl, pl = leg(-.12, -.02 if k < .4 else -.18, -.18, up, (-.12, .20*w, -.84+.36*w))
+        if k > .4: fr = (.12, fr[1], fr[2]); fl = (-.12, fl[1], fl[2])
+        r = float(reach(k)); e = 1-min(1, k/.13); x = max(0, (k-.8)/.2); shin = np.array([.21, .34, -.20])
+        def hand(s): run = np.array([.27, (.20 if s < 0 else -.14), (-.12 if s < 0 else -.24)]); base = np.array(S['hr'] if s > 0 else S['hl'])*(s, 1, 1); down = np.array([.20, .34, -.02]); q = down*r+shin*(1-r); q = q*(1-e)+base*e; q = q*(1-x)+run*x; return (q[0]*s, q[1], q[2])
+        lean = 32*w; curl = (.55*w)
+        return dict(hip=tuple(hip), hipr=(a, float(slant(k)), 0), spine=(lean, 0, 0), chest=(lean*.8, 0, 0), neck=(22*w, 0, 0), head=(26*w-(1-w)*min(24, a if a < 180 else a-360)*.8, 0, 0), hr=hand(1), hl=hand(-1), er=(1, -.6+.5*r, .1), el=(-1, -.6+.5*r, .1),
+                    wr=(-46*r, 0, 0), wl=(-46*r, 0, 0), fr=fr, fl=fl, pr=pr, pl=pl, kr=tuple((Rm@np.array([.28, 1, .25]))*h+np.array([.25, 1, 0])*(1-h)), kl=tuple((Rm@np.array([-.28, 1, .25]))*h+np.array([-.25, 1, 0])*(1-h)), cr=22+30*(1-r), cl=22+30*(1-r))
+    # Lying on the ground: found once per picture and smoothed, so the body does not hop over its own corners.
+    ks = np.linspace(0, 1, 41); fall = np.array([low(A, pose(k)) for k in ks]); soft = np.convolve(np.pad(fall, 2, mode='edge'), [.1, .2, .4, .2, .1], 'valid'); drop = PchipInterpolator(ks, soft)
+    def f(t):
+        k = min(1, max(0, t/T)); p = pose(k); d = float(drop(k))*float(touch(k)); h = float(air(k)); up = lambda v, n: (v[0], v[1], v[2]-d*n)
+        p['hip'] = up(p['hip'], 1); p['fr'] = up(p['fr'], h); p['fl'] = up(p['fl'], h); return p
+    A.clip(name, T, f, False, events)
+
+
+def rolls(A):
+    by = {c['name']: c for c in A.CLIPS}
+    for n, T, start in (('roll', .62, dict(lean=14, hip=-.08, hr=(.26, .16, -.20), hl=(-.26, -.06, -.24))), ('land_roll', .66, dict(lean=30, hip=-.20, hr=(.24, .30, -.16), hl=(-.24, .30, -.18)))):
+        old = by[n]; old['name'] = n+'_v1'; rolling(A, n, T, start, old['events'])
+
+
 def add(A):
     first = len(A.CLIPS)
     for name, p in STAND.items(): f, T = stand(p); A.clip(name, T, f, True)
@@ -148,6 +196,7 @@ def add(A):
         for n, f in poses.items(): A.clip(n+fam, T, f, True)
     flight(A)
     acts(A)
+    rolls(A)
     # Slow loops need few pictures: the game goes from one to the next in a straight line anyway.
     for c in A.CLIPS[first:]:
         if c['loop']: c['rate'] = 10 if c['dur'] > 5 else 20 if c['dur'] > 1 else 30
