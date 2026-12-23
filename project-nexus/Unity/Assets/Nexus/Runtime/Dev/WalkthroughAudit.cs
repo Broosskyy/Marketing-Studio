@@ -23,6 +23,9 @@ namespace Nexus
                 case "gait": return Gait();
                 case "reel": return Reel();
                 case "light": return Light_();
+                case "views": return Views();
+                case "sight": return Sight();
+                case "uhd": return Uhd();
                 default: return null;
             }
         }
