@@ -13,12 +13,15 @@ def resets(since):
     return subprocess.run(['wevtutil', 'qe', 'System', '/q:'+q, '/f:text', '/c:20'], capture_output=True, text=True, errors='replace').stdout.count('Event[')
 def calm(): import ctypes; k = ctypes.windll.kernel32; k.GetCurrentProcess.restype = ctypes.c_void_p; k.SetPriorityClass(ctypes.c_void_p(k.GetCurrentProcess()), 0x4000)   # below normal
 def files(): return sorted(glob.glob(HERE+'/scenes/[a-z]*.py'))
-def wanted(args): a = [x for x in args if '=' not in x and x not in ('final', 'build', 'ready')]; return [n for f in files() for n in re.findall(r"^@(?:shot|sb)\('([^']+)'", open(f, encoding='utf8').read(), re.M) if not a or any(n.startswith(x) for x in a)]
+def names_in(f):
+    if f.endswith('/tafeln.py') or f.endswith('\\tafeln.py'): import inhalt; return ['tafel_'+w['id'] for w in inhalt.WELTEN]
+    return re.findall(r"^@(?:shot|sb)\('([^']+)'", open(f, encoding='utf8').read(), re.M)
+def wanted(args): a = [x for x in args if '=' not in x and x not in ('final', 'build', 'ready')]; return [n for f in files() for n in names_in(f) if not a or any(n.startswith(x) for x in a)]
 def load(names):
     """Imports the scene files that hold the names."""
     from vista import SHOTS
     for f in files():
-        if any(re.search(rf"^@(shot|sb)\('{x}'", open(f, encoding='utf8').read(), re.M) for x in names): importlib.import_module('scenes.'+os.path.basename(f)[:-3])
+        if set(names) & set(names_in(f)): importlib.import_module('scenes.'+os.path.basename(f)[:-3])
     return SHOTS
 def options(args): return dict(x.split('=') for x in args if '=' in x)
 
@@ -35,7 +38,7 @@ def shoot():
             n = names[0]; t = time.time(); d = pickle.load(open(READY+n+'.pkl', 'rb')); vista.MATS.clear(); vista.MATS.update(d['mats']); vista.ORDER[:] = d['order']; vista.TEXN[:] = d['tex']; r = vista.Ready(d['scene']); x, aux = r.shoot(d['w'], d['h'], d['spp']); r.free(); np.savez(f'{OUT}/{n}.npz', x=x.astype(np.float32), a=aux.astype(np.float16)); del d, r; names.pop(0); json.dump(names, open(TODO, 'w')); print(f'{n}: {time.time()-t:.0f} s in the slot, peak memory {vista.peak():.0f} MB', flush=True)
     except vista.NoRoom as e: print('  not enough memory now', e, flush=True)
 def develop(n):
-    calm(); import numpy as np, vista; vista.room(1500, '(develop)', 3600); z = np.load(f'{OUT}/{n}.npz'); d = pickle.load(open(READY+n+'.pkl', 'rb')); p = dict(denoise=.7); p.update(d['post']); d.pop('scene'); d.pop('tex'); img, ev = vista.develop(z['x'].astype(np.float32), aux=z['a'].astype(np.float32), **p); f = f"{ROOT}/Docs/OverhaulV2/{d['folder']}/{n}.jpg" if d['final'] else f'{OUT}/{n}.jpg'; vista.save(img, f, 88 if d['final'] else 91)
+    calm(); import numpy as np, vista; vista.room(1500, '(develop)', 3600); z = np.load(f'{OUT}/{n}.npz'); d = pickle.load(open(READY+n+'.pkl', 'rb')); p = dict(denoise=1.2); p.update(d['post']); d.pop('scene'); d.pop('tex'); img, ev = vista.develop(z['x'].astype(np.float32), aux=z['a'].astype(np.float32), **p); f = f"{ROOT}/Docs/OverhaulV2/{d['folder']}/{n}.jpg" if d['final'] else f'{OUT}/{n}.jpg'; vista.save(img, f, 88 if d['final'] else 91)
     l = img.astype(float) @ [.21, .72, .07]; print(f'{n}: exposure {ev:+.2f}, brightness median {np.median(l):.0f}, 5 % {np.percentile(l, 5):.0f}, 95 % {np.percentile(l, 95):.0f}, {os.path.getsize(f)/1024:.0f} KB -> {f}', flush=True)
 
 def step(*a): return subprocess.run([sys.executable, '-B', HERE+'/make.py', *a]).returncode

@@ -201,15 +201,16 @@ def develop(x, ev=0, auto=True, key=.18, bloom=.06, sat=1.12, con=1.0, lift=(0, 
     if sharp: y = np.clip(y+(y-_blur(y, .9*h/1080))*sharp, 0, 1)
     return (y*255+np.random.default_rng(0).random(y.shape)*.9).clip(0, 255).astype(np.uint8), ev
 def clean(x, aux, amount=1):
-    """Own small noise filter: averages light, not surface colour, and stops at edges of depth and direction."""
-    from scipy.ndimage import median_filter
-    aux = np.nan_to_num(np.asarray(aux, np.float32), nan=0, posinf=6e4); alb = np.maximum(aux[..., :3], .02); n = aux[..., 3:6]; z = np.log(np.clip(aux[..., 6:7], .1, 6e4)); L = x/alb; g = L.max(2); m = median_filter(g, 5, mode='nearest'); solid = (n**2).sum(2) > .05; k = np.where(solid & (g > 2.2*m+1e-5), (2.2*m+1e-5)/np.maximum(g, 1e-9), 1)[..., None]; L = L*np.where((alb.max(2) > .9)[..., None], 1, k); f0 = .5/max(float(np.median(L)), 1e-6); guide = lambda L: np.stack([median_filter(np.log1p(L[..., c]*f0), 5 if amount > .8 else 3, mode='nearest') for c in range(3)], 2); l = guide(L); step = 1   # single bright dots away, stars and lamps stay
-    for it in range(4):
+    """Own small noise filter: averages light, not surface colour, and stops at edges of depth and direction. amount 2 and more is for fog, where light does not depend on the surface."""
+    from scipy.ndimage import median_filter; soft = .1*amount
+    aux = np.nan_to_num(np.asarray(aux, np.float32), nan=0, posinf=6e4); alb = np.maximum(aux[..., :3], .02); n = aux[..., 3:6]; z = np.log(np.clip(aux[..., 6:7], .1, 6e4)); solid = ((n**2).sum(2) > .05); alb = np.where(solid[..., None] & (alb.max(2) < .9)[..., None], alb+soft, alb); L = x/alb; g = L.max(2); m = median_filter(g, 5, mode='nearest'); k = np.where(solid & (g > 1.8*m+1e-5), (1.8*m+1e-5)/np.maximum(g, 1e-9), 1)[..., None]; L = L*np.where((alb.max(2) > 1.)[..., None], 1, k); f0 = .5/max(float(np.median(L)), 1e-6)
+    guide = lambda L, r: np.stack([median_filter(np.log1p(L[..., c]*f0), r, mode='nearest') for c in range(3)], 2); l = guide(L, 5 if amount <= 1 else 7); step = 1
+    for it in range(4 if amount <= 1 else 5):
         s, W = np.zeros_like(L), np.zeros(L.shape[:2]+(1,), np.float32)
         for dy in (-1, 0, 1):
             for dx in (-1, 0, 1):
-                q = lambda a: np.roll(a, (dy*step, dx*step), (0, 1)); wt = np.exp(-((q(n)-n)**2).sum(2, keepdims=True)*8-np.abs(q(z)-z)*20/step-((q(l)-l)**2).sum(2, keepdims=True)*(6/amount)*(1+it))*(.5 if dx else 1)*(.5 if dy else 1); s += q(L)*wt; W += wt
-        L = s/W; l = guide(L) if it < 1 else np.log1p(L*f0); step *= 2
+                q = lambda a: np.roll(a, (dy*step, dx*step), (0, 1)); wt = np.exp(-((q(n)-n)**2).sum(2, keepdims=True)*8/max(1,amount)-np.abs(q(z)-z)*20/step-((q(l)-l)**2).sum(2, keepdims=True)*(6/amount)*(1+it))*(.5 if dx else 1)*(.5 if dy else 1); s += q(L)*wt; W += wt
+        L = s/W; l = guide(L, 3) if it < 1 else np.log1p(L*f0); step *= 2
     return L*alb
 def save(img, path, q=91):
     from PIL import Image; os.makedirs(os.path.dirname(path), exist_ok=True); Image.fromarray(img).save(path, quality=q, subsampling=0 if q > 92 else 1, optimize=True)
