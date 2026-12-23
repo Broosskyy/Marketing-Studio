@@ -645,6 +645,7 @@ namespace Nexus
     public sealed partial class Walkthrough
     {
         IEnumerator ControlPart(string p) => null;
+        IEnumerator Worn() => null;
     }
 }
 #endif

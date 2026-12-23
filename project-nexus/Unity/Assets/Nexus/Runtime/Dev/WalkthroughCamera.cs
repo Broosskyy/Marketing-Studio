@@ -19,6 +19,29 @@ namespace Nexus
         /// <summary>Parts for camera and controls, null for all others.</summary>
         IEnumerator ControlPart(string p) => p == "camera" ? CameraPart() : p == "controls" ? ControlsPart() : null;
 
+        /// <summary>-nexus-wear basalt plays any part in another armour, to see that nothing is impossible in it.</summary>
+        IEnumerator Worn()
+        {
+            string id = Argument("-nexus-wear");
+            if (!string.IsNullOrEmpty(id)) StartCoroutine(Keep());
+            return null;
+            IEnumerator Keep()
+            {
+                int worn = 0;
+                while (true)
+                {
+                    var p = Game.Profile;
+                    if (p != null && Game.Hero && Game.Hero.Armored && !Game.Hero.Busy && Game.Hero.Body.Id != id)
+                    {
+                        p.Add(id, 1, true);
+                        p.Equip(id);
+                        if (worn++ < 3) log.AppendLine($"  {id} put on, t={Time.realtimeSinceStartup:0}");
+                    }
+                    yield return Wait(1);
+                }
+            }
+        }
+
         // ---------------------------------------------------------------- measuring
         /// <summary>Sums over the pictures of one scene.</summary>
         sealed class Watcher
