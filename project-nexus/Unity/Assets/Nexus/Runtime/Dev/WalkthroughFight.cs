@@ -32,6 +32,7 @@ namespace Nexus
             Game.Profile.Unequip(Slot.Pet);
             Telegraph.Records.Clear();
             Telegraph.Mute.Clear();
+            int signs = 0, covered = 0;
             IEnumerator Watch(string who, float max, Func<bool> alive, Func<Vector3> look, Action<float> stand, int times = 3)
             {
                 var want = Attacks.All.Where(a => a.Who == who).Select(a => a.Id).ToList();
@@ -44,6 +45,11 @@ namespace Nexus
                     Aim(look());
                     foreach (var s in Telegraph.Live)
                     {
+                        if (!s.Flat && !s.Lane && s.Age > .05f && s.T.position != default)
+                        {
+                            signs++;
+                            if (Physics.Linecast(Cam.Position, s.T.position, 1 << h.gameObject.layer, QueryTriggerInteraction.Ignore)) covered++;
+                        }
                         if (s.Age < s.Span*.55f || !pictured.Add(s.Def.Id)) continue;
                         yield return Shot("sign_"+s.Def.Id.Replace('.', '_'));
                         break;
@@ -142,6 +148,7 @@ namespace Nexus
             Gone();
 
             yield return BossSigns(at, Watch);
+            Check($"no sign hides behind the hero ({covered} of {signs} pictures)", signs > 200 && covered < signs*.02f);
             SignTable();
             Game.God = false;
         }

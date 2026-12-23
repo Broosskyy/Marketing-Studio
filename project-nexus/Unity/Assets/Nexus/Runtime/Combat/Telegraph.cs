@@ -236,6 +236,18 @@ namespace Nexus
                 Draw(s, eye);
             }
         }
+        /// <summary>The hero stands between the camera and the enemy most of the time. A sign that would be behind the hero moves out beside the outline.</summary>
+        static Vector3 Clear(Vector3 p, Transform eye, float r)
+        {
+            var h = Game.Hero;
+            if (!h) return p;
+            Vector3 a = eye.InverseTransformPoint(h.Center), b = eye.InverseTransformPoint(p);
+            if (a.z < .5f || b.z < a.z) return p;
+            float wide = .5f/a.z+r/b.z, off = b.x/b.z-a.x/a.z, up = b.y/b.z-a.y/a.z;
+            if (Mathf.Abs(off) >= wide || Mathf.Abs(up) > 1.05f/a.z+r/b.z) return p;
+            b.x = (a.x/a.z+(off < 0 ? -wide : wide))*b.z;
+            return eye.TransformPoint(b);
+        }
         void Draw(Sign s, Transform eye)
         {
             float k = Mathf.Clamp01(s.Age/s.Span), rim = .09f;
@@ -269,7 +281,7 @@ namespace Nexus
                     float far = to.magnitude;
                     // In front of the body, and never smaller than the eye can catch at a distance.
                     p += to/Mathf.Max(.1f, far)*Mathf.Min(Wide(s.By)+.25f, far*.4f);
-                    s.T.position = p;
+                    s.T.position = Clear(p, eye, Mathf.Clamp(s.Size, far*.046f, far*.22f)*.4f);
                     s.T.rotation = eye.rotation;
                     s.T.localScale = Vector3.one*Mathf.Clamp(s.Size, far*.046f, far*.22f)*(1+.25f*Mathf.Max(0, .12f-s.Age)/.12f);
                 }
