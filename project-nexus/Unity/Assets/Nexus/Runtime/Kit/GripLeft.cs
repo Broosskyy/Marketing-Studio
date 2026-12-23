@@ -42,15 +42,16 @@ namespace Nexus
         const float Grab = .13f, Pull_ = .24f, Drop = .29f, Fetch = .43f, Under = .555f, Seat = .627f, Reach_ = .73f, Back = .813f, Free = .865f, Stroke = .62f; float lastU = -1; bool dropped;
         Pos3 MagHold(Item m, Vector3 shift)
         {
-            var d = m.D; Vector3 mag = In(m, m.Mag.parent.TransformPoint(m.MagHome))+W(m, d.Hold)+shift, th = -V(d.Out).normalized; Vector3 fd = Quaternion.AngleAxis(d.Class == HoldClass.Pistol ? 62 : 48, th)*Vector3.ProjectOnPlane(Vector3.forward, th).normalized; return L.On(mag, fd, th, d.Thick*m.Size, Fit);
+            var d = m.D; Vector3 mag = In(m, m.Mag.parent.TransformPoint(m.MagHome))+W(m, d.Hold)+shift, th = -V(d.Out).normalized; Vector3 fd = Quaternion.AngleAxis(d.Class == HoldClass.Pistol ? 90 : 48, th)*Vector3.ProjectOnPlane(Vector3.forward, th).normalized; return L.On(mag, fd, th, d.Thick*m.Size, Fit);
         }
         Pos3 Pouch() { var h = rig.Hips; Vector3 p = h.TransformPoint(V(Fit.Pouch)); return L.On(p, h.rotation*new Vector3(.10f, -.95f, .28f).normalized, h.rotation*new Vector3(0, .28f, .95f).normalized, .016f, Fit); }
         /// <summary>Hand at the part that has to be worked, pulled back by some amount.</summary>
         Pos3 Part(Item m, Pos3 pose)
         {
             var d = m.D; if (!m.Moving) return pose*Contact(m, W(m, d.From), 0, 35); Vector3 at = In(m, m.Moving.position)+W(m, d.Handle);
-            if (d.Cycle == Cycle.SideBolt) return pose*R.On(at, new Vector3(-.80f, -.15f, -.30f).normalized, new Vector3(0, 1, -.1f).normalized, .008f, Fit);
-            return pose*L.On(at, new Vector3(.86f, .05f, .34f).normalized, new Vector3(.25f, .35f, -.9f).normalized, d.Cycle == Cycle.Slide ? .017f : .013f, Fit);
+            if (d.Cycle == Cycle.SideBolt) return pose*R.On(at, new Vector3(-.42f, .34f, .84f).normalized, new Vector3(.12f, .94f, -.32f).normalized, .010f, Fit);
+            if (d.Cycle == Cycle.Slide) return pose*L.On(at, new Vector3(.97f, .17f, .17f).normalized, new Vector3(-.06f, .85f, -.52f).normalized, .017f, Fit);
+            return pose*L.On(at, new Vector3(.86f, .05f, .34f).normalized, new Vector3(.25f, .35f, -.9f).normalized, .013f, Fit);
         }
         Pos3 Bolt(Item m, Pos3 pose) => Part(m, pose);
 

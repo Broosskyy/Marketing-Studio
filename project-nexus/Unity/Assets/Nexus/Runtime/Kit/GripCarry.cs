@@ -15,6 +15,7 @@ namespace Nexus
                 case CarryAt.Hip: b = rig.Hips; at = new Vector3(Fit.Belt+.040f, -.030f, -.060f); along = new Vector3(0, -.93f, .36f); up = new Vector3(0, .36f, .93f); break;
                 case CarryAt.Waist: b = rig.Hips; at = new Vector3(-Fit.Belt-.030f, .000f, -.200f); along = new Vector3(-.16f, -.52f, -.84f); up = new Vector3(0, -.84f, .52f); break;
                 case CarryAt.Loin: b = rig.Hips; if (d.Class == HoldClass.Twin) { at = new Vector3(.030f*s, .080f, -Fit.Loin-.030f-(i.Left ? .034f : 0)); along = new Vector3(-.96f*s, -.28f, 0); up = new Vector3(.28f*s, -.96f, 0); } else { at = new Vector3(.02f, .06f, -Fit.Loin-.045f); along = new Vector3(-.95f, .30f, 0); up = new Vector3(.30f, .95f, 0); } break;
+                case CarryAt.BackL when d.Class == HoldClass.Hammer: b = rig.Chest; at = new Vector3(-.02f, -.04f, -back-.05f*i.Size); along = new Vector3(-.42f, .90f, 0); up = new Vector3(-.90f, -.42f, 0); break;
                 case CarryAt.BackL: b = rig.Chest; at = new Vector3(-.030f, .020f, -back); along = new Vector3(.58f, -.82f, 0); up = new Vector3(.82f, .58f, 0); break;
                 default:
                     b = rig.Chest; if (d.Class == HoldClass.Shield) { at = new Vector3(0, .010f, -back-.02f); along = Vector3.back; up = Vector3.up; }

@@ -96,7 +96,7 @@ namespace Nexus
         /// <summary>A thick breastplate or a long gun puts the support out of reach. Then the chest turns further away from the target, as far as the left arm is short, and the head stays.</summary>
         void Turn(Item m, float dt)
         {
-            float want = 0; if (m.D.Shoulder && !OneHand && m.D.Support != Support.None && lastPose) { Vector3 c = Pocket+root.rotation*lastTurn*(OnPoint(m, m.D.From)-Butt(m)); want = Mathf.Clamp((Vector3.Distance(c, L.Up.position)-.615f*scale)/(.0040f*scale), 0, 24)*Kit.Ease(lead); }
+            float want = 0; if (m.D.Shoulder && !OneHand && m.D.Support != Support.None && lastPose) { Vector3 c = Pocket+root.rotation*lastTurn*(OnPoint(m, m.D.From)-Butt(m)); want = Mathf.Clamp((Vector3.Distance(c, L.Up.position)-.615f*scale)/(.0040f*scale), 0, 32)*Kit.Ease(lead); }
             side_ = Kit.Damp(side_, want, 8, dt); if (side_ < .05f) return; Vector3 up = root.up; Transform chest = rig.Chest, spine = chest.parent, neck = rig.Neck, head = rig.HeadBone; spine.rotation = Quaternion.AngleAxis(side_*.4f, up)*spine.rotation; chest.rotation = Quaternion.AngleAxis(side_*.6f, up)*chest.rotation; neck.rotation = Quaternion.AngleAxis(-side_*.5f, up)*neck.rotation; head.rotation = Quaternion.AngleAxis(-side_*.5f, up)*head.rotation;
         }
         float side_; Quaternion lastTurn = Quaternion.identity; bool lastPose;
@@ -140,7 +140,7 @@ namespace Nexus
         /// <summary>Bring the eye to the sight line: the neck leans over and forward, the face keeps looking at the target.</summary>
         void Head(Item m, Pos3 pose, Vector3 dir, float weight)
         {
-            float w = weight*Mathf.Lerp(.30f, 1, bare); if (w < .01f || !m.D.Shoulder) return; Transform neck = rig.Neck, head = rig.HeadBone; Vector3 line = pose.At(W(m, m.D.Sight)), f = pose.Q*Vector3.forward, eye = head.position+head.rotation*new Vector3(.020f, .035f, .072f)*scale, d = line-eye; d -= f*Vector3.Dot(d, f); Vector3 arm = eye-neck.position; Vector3 ax = Vector3.Cross(arm, d); if (ax.sqrMagnitude < 1e-8f) return;
+            float w = weight*Mathf.Lerp(.45f, 1, bare); if (w < .01f || !m.D.Shoulder) return; Transform neck = rig.Neck, head = rig.HeadBone; Vector3 line = pose.At(W(m, m.D.Sight)), f = pose.Q*Vector3.forward, eye = head.position+head.rotation*new Vector3(.020f, .035f, .072f)*scale, d = line-eye; d -= f*Vector3.Dot(d, f); Vector3 arm = eye-neck.position; Vector3 ax = Vector3.Cross(arm, d); if (ax.sqrMagnitude < 1e-8f) return;
             float deg = Mathf.Min(Fit.Cheek, d.magnitude/arm.magnitude*Mathf.Rad2Deg)*w; ax.Normalize(); neck.rotation = Quaternion.AngleAxis(deg*.62f, ax)*neck.rotation; head.rotation = Quaternion.AngleAxis(deg*.38f, ax)*head.rotation; var back = Quaternion.FromToRotation(head.rotation*Vector3.forward, dir); head.rotation = Quaternion.Slerp(Quaternion.identity, back, .75f*w)*head.rotation;
         }
 
