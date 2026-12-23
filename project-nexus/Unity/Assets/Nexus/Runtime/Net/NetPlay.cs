@@ -47,6 +47,8 @@ namespace Nexus
         NetShots effects;
         Keys pressed;
         int slot, room = -1;
+        /// <summary>Weapon slot in the hand.</summary>
+        public int Hand => slot;
         string practice;
         float kick, kickV, dist = 3.5f, block = 9, fov = 68, orbit;
         Vector3 pivot, aimPoint;

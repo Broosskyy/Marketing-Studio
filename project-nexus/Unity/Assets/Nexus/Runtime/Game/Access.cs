@@ -57,6 +57,8 @@ namespace Nexus
         public static void Fit(CanvasScaler s)
         {
             if (!scalers.Contains(s)) scalers.Add(s);
+            // On a phone the finger decides: two units per dp, so that text and buttons keep a readable size on every display.
+            if (Device.Small) { s.referenceResolution = new Vector2(Screen.width, Screen.height)/(Device.Density*.5f*Mathf.Clamp(Settings.UiScale, .85f, s.name == "Screens" || s.name == "Online" ? 1 : 1.15f)); return; }
             s.referenceResolution = new Vector2(1920, 1080)/Mathf.Clamp(Settings.UiScale, .8f, s.name == "Screens" || s.name == "Online" ? 1 : 1.3f);
         }
 

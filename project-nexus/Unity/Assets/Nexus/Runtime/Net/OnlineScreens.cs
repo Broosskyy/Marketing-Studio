@@ -144,6 +144,7 @@ namespace Nexus
                 case "friends": FriendsPage(); break;
                 case "market": MarketPage(); break;
             }
+            TouchMenu.Fit(root, "online_"+want);
         }
 
         // ---- building blocks
@@ -202,13 +203,12 @@ namespace Nexus
             T(Loc.T("Address of the server"), 24, Ui.Muted, 4, 280, 400, 30);
             Field(address, "127.0.0.1", 80, 0, 314, 520, s => address = s, _ => Connect());
             Ui.Select(B(Loc.T("Connect"), "arrow", 0, 388, 520, Connect).R.gameObject);
-            B(Loc.T("Host on this PC"), "rift", 0, 492, 520, () => Start_(play.HostHere));
+            B(Loc.T(Device.Handheld ? "Host on this device" : "Host on this PC"), "rift", 0, 492, 520, () => Start_(play.HostHere));
             B(Loc.T("Practice with bots"), "gun", 0, 566, 520, () => Start_(play.Practice));
             B(Loc.T("Back"), "dash", 0, 670, 520, NetPlay.Close);
-            if (Application.isMobilePlatform) T(Loc.T("On phones this mode needs a controller for now"), 28, Ui.Amber, 4, 750, 900, 36);
             float x = 700;
             Info(x, 194, "Connect", "Join a server of a friend or a community. There is no official server yet.");
-            Info(x, 392, "Host on this PC", "Starts a server in the background. Others in the same network join with your address, you play along.");
+            Info(x, 392, Device.Handheld ? "Host on this device" : "Host on this PC", "Starts a server in the background. Others in the same network join with your address, you play along.");
             Info(x, 566, "Practice with bots", "Works without a network. Nothing is earned and nothing is kept.");
         }
 

@@ -303,7 +303,9 @@ namespace Nexus
         {
             var c = Ui.Canvas(root, "answers", 30);
             var p = c.gameObject.AddComponent<ChoicePanel>();
-            p.box = Ui.Box(c.transform, "answers").At(.5f, 0, 0, 90, 1060, 300, .5f, 0);
+            // On a phone an answer is as high as a finger needs.
+            float high = Device.Small ? 98 : 78;
+            p.box = Ui.Box(c.transform, "answers").At(.5f, 0, 0, Device.Small ? 24 : 90, 1060, high*3+66, .5f, 0);
             p.title = Ui.Text(p.box, "", 26, Ui.Amber, TextAnchor.LowerCenter, true, true, true).At(.5f, 1, 0, 8, 1000, 34, .5f, 0);
             var back = Ui.Flat(p.box, new Color(1, 1, 1, .16f)).At(.5f, 1, 0, -2, 1040, 4, .5f, 1);
             p.bar = Ui.Flat(back.transform, Ui.Amber).Fill();
@@ -312,7 +314,7 @@ namespace Nexus
             {
                 int k = i;
                 var b = Ui.Button(p.box, "", () => Conversation.Pick(k), null, 27);
-                b.Bg.At(.5f, 1, 0, -16-i*88, 1040, 78, .5f, 1);
+                b.Bg.At(.5f, 1, 0, -16-i*(high+10), 1040, high, .5f, 1);
                 b.Label.Wrap();
                 p.rows.Add(b);
             }
@@ -329,7 +331,7 @@ namespace Nexus
             {
                 bool on = i < q.Options.Length;
                 rows[i].B.gameObject.SetActive(on);
-                if (on) rows[i].Label.text = (Controls.Touch ? "" : Controls.Key("skill"+(i+1))+"    ")+Loc.T(q.Options[i].Text);
+                if (on) rows[i].Label.text = (TouchPad.On ? "" : Controls.Key("skill"+(i+1))+"    ")+Loc.T(q.Options[i].Text);
             }
         }
         public void Hide() => box.gameObject.SetActive(false);

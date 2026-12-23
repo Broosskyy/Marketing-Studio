@@ -145,6 +145,7 @@ namespace Nexus
             var g = Ui.Box(root, "gun").At(1, 0, -58, 48, 420, 120);
             ammo.T = Ui.Text(g, "", 76, Ui.Cream, TextAnchor.LowerRight, true, true, true).At(1, 0, 0, 24, 260, 80);
             gun = Ui.Text(g, "", 26, Ui.Amber, TextAnchor.LowerRight, false, true, true).At(1, 0, 0, 0, 400, 30);
+            Hud.Between(canvas, v, g, line, ping.T);
         }
 
         // ---- events

@@ -212,6 +212,7 @@ namespace Nexus
         {
             if (!Handheld) return;
             Controls.Release();
+            if (TouchPad.I) TouchPad.I.Drop();
             if (!away) { next = 1; return; }
             if (Game.State == Mode.Play && !NetPlay.Active && !Cam.Directing && !Hud.Blocking && !Showroom.Inside) Hud.Open("pause", null);
         }

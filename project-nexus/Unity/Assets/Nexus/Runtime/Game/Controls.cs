@@ -65,6 +65,7 @@ namespace Nexus
 
         public static string Key(string n)
         {
+            if (TouchPad.On && !Hud.Blocking) { TouchPad.Point(n); return TouchPad.Name(n); }
             if (Map == null || !cache.TryGetValue(n, out var a)) return ""; if (Pad) { string c = n == "skill1" ? "LB+X" : n == "skill2" ? "LB+Y" : n == "skill3" ? "LB+B" : n == "skill4" ? "LB+Down" : n == "ultimate" ? "LB+RB" : n == "overdrive" ? "LB+Right" : n == "ascend" ? "LB+Up" : n == "grapple" ? "LB+L3" : n == "shoulder" ? "LB+View" : null; if (c != null) return c; }
             for (int i = 0; i < a.bindings.Count; i++) { bool g = a.bindings[i].effectivePath.StartsWith("<Gamepad>"); if (g == Pad) { string shown = a.GetBindingDisplayString(i, InputBinding.DisplayStringOptions.DontIncludeInteractions); return Pad ? shown : KeyNames.Of(a.bindings[i].effectivePath, shown); } } return a.GetBindingDisplayString(0);
         }
