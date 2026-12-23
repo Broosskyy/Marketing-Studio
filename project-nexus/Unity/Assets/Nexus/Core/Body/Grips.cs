@@ -78,7 +78,7 @@ namespace Nexus
             Add(new HoldDef { Class = HoldClass.Rifle, Low = low, Run = run, Tuck = tuck, Load = load, LookA = a, LookB = b });
             Add(new HoldDef { Class = HoldClass.Smg, Low = low, Run = run, Tuck = tuck, Load = load, LookA = a, LookB = b });
             Add(new HoldDef { Class = HoldClass.Shotgun, Low = low, Run = run, Tuck = tuck, Load = load, LookA = a, LookB = b });
-            Add(new HoldDef { Class = HoldClass.Precision, Low = St(0, -.03f, .01f, 30, -24, 0), Run = St(-.01f, -.06f, .02f, 14, -60, -8), Tuck = tuck, Load = load, LookA = a, LookB = b });
+            Add(new HoldDef { Class = HoldClass.Precision, Low = St(0, -.03f, .01f, 30, -24, 0), Run = St(-.01f, -.06f, .02f, 14, -60, -8), Tuck = tuck, Load = St(.0f, -.090f, .0f, -12, -16, 26), LookA = a, LookB = b });
             Add(new HoldDef { Class = HoldClass.Launcher, Low = St(0, -.05f, .02f, 26, -22, 0), Run = St(-.01f, -.08f, .03f, 14, -56, -8), Tuck = tuck, Load = load, LookA = a, LookB = b });
             Add(new HoldDef { Class = HoldClass.Crossbow, Low = low, Run = run, Tuck = tuck, Load = load, LookA = a, LookB = b });
             Add(new HoldDef { Class = HoldClass.Pistol, Aim = "aim_pistol", Ready = "ready", Swings = true, Low = St(.045f, -.055f, .300f, 38, -10, 0), Run = St(.06f, -.02f, .24f, -20, -14, 0), Tuck = St(.05f, .02f, .22f, -30, -18, 0), Load = St(.055f, .030f, .330f, -22, -16, 22), LookA = St(.05f, .07f, .30f, -14, -66, -12), LookB = St(.05f, .06f, .29f, -20, 52, 18) });
