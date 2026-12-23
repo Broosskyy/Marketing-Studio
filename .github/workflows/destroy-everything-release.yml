@@ -120,6 +120,17 @@ jobs:
           elif grep -q android.permission.INTERNET <<< "$permissions"; then
             echo "The offline edition must not have the internet permission"; exit 1
           fi
+          # What Google Play checks on upload: target Android 16 (API 36) and support for 16 KB memory pages.
+          curl -fsSL --retry 3 https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o /tmp/bundletool.jar
+          java -jar /tmp/bundletool.jar dump manifest --bundle="$RUNNER_TEMP/release/DestroyEverything.aab" | tee /tmp/manifest.xml | grep -E "versionCode|uses-sdk|uses-permission|appCategory|screenOrientation"
+          grep -q 'targetSdkVersion="36"' /tmp/manifest.xml
+          java -jar /tmp/bundletool.jar dump config --bundle="$RUNNER_TEMP/release/DestroyEverything.aab" | tee /tmp/bundle_config.json
+          java -jar /tmp/bundletool.jar build-apks --mode=universal --bundle="$RUNNER_TEMP/release/DestroyEverything.aab" --output=/tmp/universal.apks --ks="$HOME/.android/debug.keystore" --ks-pass=pass:android --ks-key-alias=androiddebugkey --key-pass=pass:android
+          unzip -qo /tmp/universal.apks -d /tmp/universal
+          for apk in /tmp/universal/universal.apk "$RUNNER_TEMP/release/DestroyEverything.apk"; do
+            "$ANDROID_HOME/build-tools/35.0.1/zipalign" -c -P 16 4 "$apk"
+            python3 "$project/tools/check_page_size.py" "$apk"
+          done
           cd "$RUNNER_TEMP/release"
           echo "edition: ${EDITION:-offline}" > EDITION.txt
           echo "signing: $SIGNING" > SIGNING.txt

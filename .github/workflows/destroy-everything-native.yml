@@ -116,6 +116,7 @@ jobs:
             # Google Play: new apps must target Android 16 (API 36) since 31.08.2026.
             "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump badging DestroyEverything-test.apk | tee /tmp/badging.txt | grep -E "^package:|sdkVersion|targetSdkVersion"
             grep -q "targetSdkVersion:'36'" /tmp/badging.txt
+            python3 "$project/tools/check_page_size.py" DestroyEverything-test.apk
             # The offline edition has no internet permission at all.
             if "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump permissions DestroyEverything-test.apk | grep android.permission.INTERNET; then exit 1; fi
             # Build check of the online edition (placeholder address, not kept): same app id, internet permission.
