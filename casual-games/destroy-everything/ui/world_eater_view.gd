@@ -1363,7 +1363,7 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	choice_box.hide()
 	start_button.show()
 	start_button.text = say("START RUN","RUN STARTEN")
-	workshop_button.text = say("WORKSHOP • PERMANENT UPGRADES","WERKSTATT • DAUERHAFTE UPGRADES")
+	_refresh_workshop_button()
 	workshop_button.show()
 	_apply_newcomer()
 	double_button.hide()
@@ -2443,7 +2443,16 @@ func _result_reason() -> String:
 	return say("Time up, boss had %d%% left. Tip: upgrade your gear (Hero).","Zeit abgelaufen, Boss hatte noch %d%%. Tipp: Ausrüstung verbessern (Held).") % left
 
 
+# Blue, the colour for buying, as soon as the coins are enough for the next level of any line.
+func _refresh_workshop_button() -> void:
+	var ready := false
+	for level in progress.get("eater_workshop",[]):
+		ready = ready or int(level)<Rules.WORKSHOP_MAX and int(progress.get("coins",0))>=Rules.workshop_cost(int(level))
+	workshop_button.text = say("WORKSHOP • UPGRADE READY","WERKSTATT • UPGRADE BEREIT") if ready else say("WORKSHOP • PERMANENT UPGRADES","WERKSTATT • DAUERHAFTE UPGRADES")
+	Art.action(workshop_button,Color("#3d9bff") if ready else Color("#2f3f60"))
+
 func report(text: String, record: int, victories: int, reward: Dictionary = {}) -> void:
+	_refresh_workshop_button()
 	best = record
 	wins = victories
 	feedback.text = text

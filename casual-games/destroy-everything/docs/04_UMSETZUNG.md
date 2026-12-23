@@ -951,3 +951,6 @@ Ein Bot spielt jetzt ganze Laufbahnen (`tools/career_bot.gd`, Zahlen in `docs/07
 - **Schwarzes Bild nach dem Zurückkehren:** Der Gerätetest 51303335886 hat es ein zweites Mal gezeigt, diesmal mit Ursache im Protokoll. Kommt man sehr schnell zurück, zeichnet die Engine noch einmal auf eine Fläche, die Android schon entfernt hat (`eglSwapBuffers failed: EGL_BAD_SURFACE`), und wartet danach endlos auf eine neue (`mSurfaceIsBad` in Godots `GLSurfaceView`). `core/picture_guard.gd` bemerkt das nach einigen Sekunden und fordert eine neue Fläche an.
 - **Gerätetest** prüft das jetzt mit 12 sehr schnellen Rückkehrern und stellt den Fehler zusätzlich von außen nach.
 - **Online-Gesamttest:** las eine Zeile zu spät und schlug auf einem langsamen Rechner einmal fehl. Das Spiel war in Ordnung, der Test liest jetzt sofort.
+- **Wegweiser im Menü** nennt jetzt die Stufe, die zur Kampfkraft passt („NÄCHSTES ZIEL: Magmaschmiede • Stufe 7"), und zeigt nicht die ganze Woche auf eine Wochenboss-Belohnung, für die der Held noch zu schwach ist.
+- **Werkstatt-Knopf** in World Eater wird blau („UPGRADE BEREIT"), sobald die Münzen für eine Verbesserung reichen.
+- **Garderobe der Offline-Ausgabe** zeigt nur noch Skins, die man dort auch bekommen kann. Die Hinweise „Geplant, nicht zu kaufen" sind weg.

@@ -4,6 +4,7 @@ const Cosmetics = preload("res://core/cosmetics.gd")
 const Look = preload("res://ui/cosmetic_art.gd")
 const Skills = preload("res://core/skills.gd")
 const Power = preload("res://core/power.gd")
+const ArenaLevels = preload("res://core/arena_levels.gd")
 const StyleStage = preload("res://ui/style_stage.gd")
 const KIND_NAMES := {"mech":"MECHS","blast":"BLASTS","beam":"LASERS","aura":"AURAS"}
 const WARDROBE_PAGE := 2
@@ -71,12 +72,6 @@ func _change_looks(change: Callable, sound: String) -> void:
 	_refresh()
 
 
-# Real prices are only planned, so they are always shown together with "planned".
-func _planned_price(cents: int) -> String:
-	var amount := "%d.%02d" % [int(cents/100),cents%100]
-	return amount.replace(".",",")+" €" if data.language=="de" else "€"+amount
-
-
 # Where a look comes from, in one short line.
 func _look_source(id: String) -> String:
 	var item: Dictionary = Cosmetics.ITEMS[id]
@@ -87,15 +82,21 @@ func _look_source(id: String) -> String:
 	match String(item.how):
 		"goal": return tr(String(Cosmetics.GOALS[item.goal].text))
 		"pass": return tr("Free in the Destroyer Pass at tier %d") % int(item.tier)
-		"store": return tr("Planned: %s. Not for sale in this version.") % (tr(String(Cosmetics.PRODUCTS[item.product].name))+" "+_planned_price(int(Cosmetics.PRODUCTS[item.product].cents)) if item.product=="supporter_pack" else _planned_price(int(Cosmetics.PRODUCTS[item.product].cents)))
-		"premium": return tr("Planned: Premium Pass tier %d. Not for sale in this version.") % int(item.tier)
 	return ""
+
+
+# Looks that only the online shop will hand out stay out of sight in the offline edition, unless owned.
+func _shown_looks(kind: String) -> Array[String]:
+	var shown := Cosmetics.of_kind(kind)
+	if not BuildInfo.online_available():
+		shown = shown.filter(func(id: String) -> bool: return not Cosmetics.ITEMS[id].how in ["store","premium"] or Cosmetics.owned(data,id))
+	return shown
 
 
 func _build_wardrobe() -> void:
 	var id := _tried(wardrobe_kind)
 	_build_wardrobe_head(id)
-	var ids := Cosmetics.of_kind(wardrobe_kind)
+	var ids := _shown_looks(wardrobe_kind)
 	var grid := GridContainer.new()
 	grid.columns = 6 if size.x>=1000 else 3
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -165,7 +166,7 @@ func _build_wardrobe_head(id: String) -> void:
 		button = _button(tr("ONLINE SHOP"),_open_online_shop)
 		Art.action(button,MENU_SPEND)
 	else:
-		button = _button(tr("LOCKED") if item.how=="goal" else tr("LATER"),_try_look.bind(id))
+		button = _button(tr("LOCKED"),_try_look.bind(id))
 		button.disabled = true
 		Art.action(button,MENU_NEUTRAL)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -234,7 +235,7 @@ func _look_tile(id: String, selected: bool) -> Button:
 			match String(item.how):
 				"goal": state_text = "%d/%d" % [mini(Cosmetics.goal_value(data,String(item.goal)),int(Cosmetics.GOALS[item.goal].target)),int(Cosmetics.GOALS[item.goal].target)]
 				"pass": state_text = tr("Pass tier %d") % int(item.tier)
-				_: state_text = tr("SHOP") if BuildInfo.online_available() else tr("LATER")
+				_: state_text = tr("SHOP")
 		var state := _label(state_text,16)
 		state.autowrap_mode = TextServer.AUTOWRAP_OFF
 		state.mouse_filter = Control.MOUSE_FILTER_IGNORE

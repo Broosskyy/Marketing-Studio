@@ -427,6 +427,7 @@ func _buy_workshop(id: int) -> void:
 	_play_impact("upgrade")
 	eater_view.workshop_levels = data.eater_workshop.duplicate()
 	eater_view.progress = data
+	eater_view._refresh_workshop_button()
 	eater_view._refresh_stage_power()
 	_refresh_workshop()
 	_refresh()

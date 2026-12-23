@@ -122,6 +122,16 @@ def header(seconds=75):
         time.sleep(2)
 
 
+def explain(word, turn, clock):
+    """Everything about the moment in which the picture stayed away."""
+    own = running()
+    print("%s %d stayed black, running %s, in front %s" % (word, turn, own, in_front()))
+    for line in shell("dumpsys SurfaceFlinger --list | grep -i destroyeverything").splitlines()[:8]: print("%s layer %s" % (word, line))
+    for line in [l.strip() for l in shell("dumpsys activity activities").splitlines() if re.search(r"ResumedActivity|mVisible|state=", l) and (APP in l or "state=" in l)][:8]: print("%s activity %s" % (word, line[:200]))
+    lines = adb("logcat", "-d", "-T", clock, limit=60).splitlines()
+    for line in [l for l in lines if re.search(r"^\S+ \S+ +%s " % own, l) or re.search(r"ActivityTaskManager|WindowManager:|SurfaceFlinger", l) and "destroyeverything" in l][:150]: print("%s %s" % (word, line[6:236]))
+
+
 def guard_log(): return adb("logcat", "-d", limit=60).count("Picture guard: nothing was drawn")
 
 
@@ -210,27 +220,31 @@ for turn in range(5):
         time.sleep(0.7); shown = len(picture(None).resize((40, 80)).getcolors(3200)) > 200
     times.append(time.time() - since if shown else -1.0)
     if not shown or turn == 4: picture("06_returned_%d" % turn)
-    if not shown:
-        print("RETURN %d stayed black, running %s, in front %s" % (turn, running(), in_front()))
-        for line in shell("dumpsys SurfaceFlinger --list | grep -i destroyeverything").splitlines()[:8]: print("RETURN layer " + line)
-        lines = adb("logcat", "-d", "-T", clock, limit=60).splitlines()
-        for line in [l for l in lines if re.search(r"odot|EGL|Surface|destroyeverything|GLThread|Device event", l)][:90]: print("RETURN " + line[:220])
+    if not shown: explain("RETURN", turn, clock)
 check(bool(running()) and in_front() and min(times) >= 0, "returning works 5 times, picture is back after %s s" % ", ".join("%.0f" % t for t in times))
 # Very quick returns: the moment in which Android may already have taken the drawing surface away.
 times = []
 for turn in range(12):
+    clock = shell("date '+%m-%d %H:%M:%S.000'").strip()
     shell("input keyevent 3"); time.sleep(0.15 * (turn % 6))
     start(); since = time.time(); shown = False
     while not shown and time.time() - since < 25:
         time.sleep(0.5); shown = in_front() and len(picture(None).resize((40, 80)).getcolors(3200)) > 200
     times.append(time.time() - since if shown else -1.0)
+    if not shown: picture("06_quick_%d" % turn); explain("QUICK", turn, clock)
 helped = guard_log()
 check(bool(running()) and min(times) >= 0, "12 quick returns, picture is back after %s s, the picture guard helped %d times" % (", ".join("%.0f" % t for t in times), helped))
 # The same fault on purpose: from outside, with Java's debugger, the drawing thread is told that its surface is bad.
 if break_surface():
     came = wait(lambda: guard_log() > helped, 20, 1.0); time.sleep(3)
-    one = picture("06_surface_repaired"); time.sleep(1.5); two = picture(None)
-    check(came and in_front() and len(one.resize((40, 80)).getcolors(3200)) > 200 and one.tobytes() != two.tobytes(), "a lost drawing surface is replaced and the game goes on")
+    back = in_front() and len(picture("06_surface_repaired").resize((40, 80)).getcolors(3200)) > 200
+    # The picture may stand still (a choice is open), so the frames count: the game reports them when it is left.
+    shell("input keyevent 3"); time.sleep(3)
+    log = adb("logcat", "-d", limit=60)
+    lost = re.findall(r"new surface requested \(\d+\) at frame (\d+)", log); last = re.findall(r"Device event \d+ at \d+ ms, frame (\d+)", log)
+    drawn = int(last[-1]) - int(lost[-1]) if lost and last else 0
+    check(came and back and drawn > 15, "a lost drawing surface is replaced and the game goes on (%d frames after it)" % drawn)
+    start(); time.sleep(3)
 before = save()
 shell("input keyevent 3"); time.sleep(2); shell("am kill " + APP); time.sleep(2)
 if running(): shell("am force-stop " + APP)

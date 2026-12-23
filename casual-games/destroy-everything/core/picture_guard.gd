@@ -18,6 +18,8 @@ var active := false
 var turn := 0
 var seen_frame := -1
 var rebuilt := 0
+# One question at a time: they would pile up while the drawing thread is busy.
+var asked := false
 
 func start() -> void:
 	if OS.get_name() != "Android" or not Engine.has_singleton("AndroidRuntime"):
@@ -58,6 +60,7 @@ func _resume() -> void:
 	active = true
 	turn += 1
 	seen_frame = -1
+	asked = false
 	_later(_look.bind(turn), CHECK_MS)
 
 func _later(what: Callable, ms: int) -> void:
@@ -71,16 +74,18 @@ func _stands_still(of_turn: int) -> bool:
 func _look(of_turn: int) -> void:
 	if not active or of_turn != turn:
 		return
-	if _stands_still(of_turn):
+	if _stands_still(of_turn) and not asked:
 		# A long calculation also stops the picture. Only a drawing thread that answers is truly stuck.
 		var view = _drawing_view()
 		if view != null:
+			asked = true
 			view.queueEvent(runtime.createRunnableFromGodotCallable(_answer.bind(of_turn)))
 	seen_frame = Engine.get_process_frames()
 	_later(_look.bind(of_turn), CHECK_MS)
 
 # On the drawing thread.
 func _answer(of_turn: int) -> void:
+	asked = false
 	if _stands_still(of_turn):
 		_later(_rebuild.bind(of_turn), 0)
 
@@ -88,10 +93,11 @@ func _rebuild(of_turn: int) -> void:
 	if not _stands_still(of_turn):
 		return
 	var view = _drawing_view()
-	if view == null:
+	# Not on the screen (the player is leaving again): nothing has to be drawn.
+	if view == null or int(view.getWindowVisibility()) != VISIBLE:
 		return
 	rebuilt += 1
-	print("Picture guard: nothing was drawn, new surface requested (%d)" % rebuilt)
+	print("Picture guard: nothing was drawn, new surface requested (%d) at frame %d, surface valid %s, window focus %s" % [rebuilt, seen_frame, view.getHolder().getSurface().isValid(), view.hasWindowFocus()])
 	view.setVisibility(INVISIBLE)
 	_later(_show.bind(view), 120)
 

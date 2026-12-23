@@ -1098,7 +1098,8 @@ func _next_goal(rewards_ready: int) -> Array:
 	var week := Store.week_for_day(_day())
 	var mask := int(weekly.get("tiers",0)) if int(weekly.get("week",-1))==week else 0
 	var tiers := int(mask&1!=0)+int(mask&2!=0)+int(mask&4!=0)
-	if int(data.eater_wins)>0 and tiers<3:
+	# The last reward takes a strong hero: do not point there all week in vain.
+	if int(data.eater_wins)>0 and (tiers==0 or tiers<3 and Power.total(data)>=WEEKLY_KILL_POWER):
 		return ["weekly",tr("NEXT: Weekly Boss • rewards %d/3") % tiers]
 	if int(data.eater_wins)>0 and int(data.get("eater_dungeon_wins",0))==0:
 		return ["dungeon",tr("NEXT: Dungeon • deepest floor %d/5") % int(data.get("eater_dungeon_floors",0))]
@@ -1107,7 +1108,33 @@ func _next_goal(rewards_ready: int) -> Array:
 	var skill := Skills.upcoming(hero_level)
 	if skill[0]>=0 and skill[1]-hero_level<=2:
 		return ["skills",tr("NEXT: hero level %d brings %s") % [skill[1],tr(String(Skills.LIST[skill[0]].name))]]
+	var stage := _stage_goal()
+	if not stage.is_empty():
+		return ["stage:%d" % stage[0],tr("NEXT: %s • stage %d") % [tr("Scrapyard") if stage[0]==0 else tr(Unlocks.MODE_NAMES[stage[0]]),stage[1]]]
 	return ["play",tr("NEXT: beat your World Eater best (%s)") % _short_number(int(data.eater_best))]
+
+# Combat power with which the weekly boss usually falls (tools/career_bot.gd modes).
+const WEEKLY_KILL_POWER := 2200
+
+# [mode, stage] that fits the player's power best: the hardest open stage that is still recommended,
+# otherwise the easiest one. Empty when every open stage is won.
+func _stage_goal() -> Array:
+	var own := Power.total(data)
+	var best: Array = []
+	var best_asked := 0
+	for mode in [0,1,2,4,5,16]+eater_view.STAGE_MODES.keys():
+		if not Unlocks.mode_unlocked(data,mode):
+			continue
+		var row: int = eater_view._stage_region(mode)
+		var stage := ArenaLevels.open_stage(data.arena_levels,row)
+		if ArenaLevels.stars(data.arena_levels,row,stage)>0:
+			continue
+		var asked := ArenaLevels.recommended(stage,row)
+		var fits := asked<=own
+		if best.is_empty() or (asked>best_asked if fits and best_asked<=own else asked<best_asked):
+			best = [mode,stage]
+			best_asked = asked
+	return best
 
 const CLOUD_TEMP := "user://progress.cloud.json"
 const CLOUD_BACKUP := "user://progress.before-cloud.json"
@@ -1247,6 +1274,10 @@ func _follow_next_goal() -> void:
 		var index := MENU_FEATURES.find(feature)
 		if index>=0 and index<menu_navigation_buttons.size():
 			menu_navigation_buttons[index].pressed.emit()
+		return
+	if next_goal_kind.begins_with("stage:"):
+		_open_eater()
+		eater_view._pick_mode(int(next_goal_kind.substr(6)))
 		return
 	match next_goal_kind:
 		"update":

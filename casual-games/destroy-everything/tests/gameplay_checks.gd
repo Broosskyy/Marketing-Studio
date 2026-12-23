@@ -1783,6 +1783,24 @@ func _run() -> void:
 	game.data.hero.xp = 50*99*99
 	game.data.hero.talents = [5,5,5]
 	game.data.login.last_day = game._day()
+	# A strong hero gets the hardest open stage that suits the combat power.
+	game.data.arena_levels = game.ArenaLevels.clean({"0":{"open":2,"stars":[3]},"1":{"open":6,"stars":[3,3,3,3,3]},"11":{"open":10,"stars":[3,3,3,3,3,3,3,3,3]}})
+	var goal_power: int = game.Power.total(game.data)
+	var goal_stage: Array = game._stage_goal()
+	check(goal_power>=1800 and goal_power<3750 and goal_stage==[1,6] and String(game._next_goal(0)[0])=="stage:1" and String(game._next_goal(0)[1]).contains("6"), "Next goal: the hardest open stage within reach")
+	game.data.hero.xp = 0
+	game.data.hero.talents = [0,0,0]
+	check(game._stage_goal()[1]==1, "Next goal: a weaker hero gets an easy stage")
+	game.data.hero.xp = 50*99*99
+	game.data.hero.talents = [5,5,5]
+	game.data.weekly_boss.tiers = 3
+	check((String(game._next_goal(0)[0])=="weekly")==(goal_power>=game.WEEKLY_KILL_POWER), "Next goal: the last weekly reward is only suggested to strong heroes")
+	game.data.weekly_boss.tiers = 7
+	for goal_row in range(game.ArenaLevels.ROWS):
+		var goal_full: Array = []
+		goal_full.resize(game.ArenaLevels.last(goal_row))
+		goal_full.fill(1)
+		game.data.arena_levels[str(goal_row)] = {"open":game.ArenaLevels.last(goal_row),"stars":goal_full}
 	check(String(game._next_goal(0)[0])=="play", "Next goal: beat your best when everything is done")
 	game.data.hero.owned = [1,0,0]
 	game.data.hero.gear = [0,-1,-1]
@@ -2551,6 +2569,20 @@ func _run() -> void:
 	pg.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	check(not pg._stands_still(3) and not pg.active and pg.turn==4, "picture guard rests while the game is in the background")
 	pg.free()
+	# The workshop button calls when the coins are enough.
+	var wb_view = game.eater_view
+	var wb_kept: Dictionary = wb_view.progress
+	wb_view.progress = {"coins":1499,"eater_workshop":[0,0,0,0,0]}
+	wb_view._refresh_workshop_button()
+	var wb_quiet: String = wb_view.workshop_button.text
+	wb_view.progress = {"coins":1500,"eater_workshop":[10,10,0,10,10]}
+	wb_view._refresh_workshop_button()
+	var wb_loud: String = wb_view.workshop_button.text
+	wb_view.progress = {"coins":900000,"eater_workshop":[10,10,10,10,10]}
+	wb_view._refresh_workshop_button()
+	check(wb_loud!=wb_quiet and wb_view.workshop_button.text==wb_quiet, "workshop button shows when an upgrade can be paid")
+	wb_view.progress = wb_kept
+	wb_view._refresh_workshop_button()
 	# Challenge modes have stages of their own.
 	var ms_names: Array = AL.MODES
 	check(ms_names.size()==AL.ROWS-AL.REGIONS and AL.MODE_THREAT.size()==ms_names.size() and AL.MODE_HURT.size()==ms_names.size() and AL.MODE_SPAWN.size()==ms_names.size() and AL.MODE_POWER.size()==AL.MODE_STAGES, "every challenge mode has its stage values")
@@ -4471,7 +4503,7 @@ func _wardrobe_checks(game) -> void:
 	for kind in Items.KINDS:
 		game._select_wardrobe_kind(kind)
 		var tiles: Array = game.shop_rows.find_children("*","Button",true,false).filter(func(b): return b.has_meta("look"))
-		check(tiles.size()==Items.of_kind(kind).size(),"wardrobe: one tile per look ("+kind+")")
+		check(tiles.size()==game._shown_looks(kind).size() and tiles.size()>=4 and game._shown_looks(kind).all(func(id): return not Items.ITEMS[id].how in ["store","premium"]),"wardrobe: one tile per look that can be had in this edition ("+kind+")")
 	game._try_look("mech_neon")
 	var act: Array = game.shop_head.find_children("*","Button",true,false).filter(func(b): return b.has_meta("look_action"))
 	check(act.size()==1 and act[0].disabled and game.style_stage.mech=="mech_neon" and save.cosmetics.mech=="mech_rust","wardrobe: a paid look can be tried on, not bought")
