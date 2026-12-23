@@ -160,6 +160,19 @@ namespace Nexus
             }
         }
 
+        /// <summary>Stick, mouse and three buttons for the free camera, which flies while the game stands still and everything else is locked.</summary>
+        public static void Pilot(out Vector2 look, out Vector2 move, out float up, out bool fast, out bool lens)
+        {
+            bool shut = locked;
+            locked = false;
+            look = Look;
+            move = Move;
+            up = (Held("jump") ? 1 : 0)-(Held("down") ? 1 : 0);
+            fast = Held("boost");
+            lens = Held("aim");
+            locked = shut;
+        }
+
         // ---- once per frame
         /// <summary>Touch and scripted presses are collected during a frame and shown to everybody in the next one, whatever the script order.</summary>
         public static void TouchPress(string n)

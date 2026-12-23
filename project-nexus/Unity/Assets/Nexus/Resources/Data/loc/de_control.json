@@ -20,5 +20,7 @@
   { "en": "Walk", "de": "Laufen" },
   { "en": "Press a key", "de": "Taste drücken" },
   { "en": "also: {0}", "de": "auch: {0}" },
-  { "en": "Also used by: {0}", "de": "Wird auch benutzt für: {0}" }
+  { "en": "Also used by: {0}", "de": "Wird auch benutzt für: {0}" },
+  { "en": "Photo mode", "de": "Fotomodus" },
+  { "en": "{0} up · {1} down · {2} faster · {3} closer · {4} take the picture · {5} back", "de": "{0} hoch · {1} runter · {2} schneller · {3} näher · {4} Bild machen · {5} zurück" }
 ]}

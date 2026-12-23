@@ -32,6 +32,32 @@ namespace Nexus
             tg("Calmer camera", () => Access.Still, v => Access.Still = v);
         }
 
+        // ---- photo mode
+        static bool CanPhoto => !Controls.Touch && Application.platform != RuntimePlatform.WebGLPlayer && !Cam.Directing;
+        /// <summary>The game stands still and the camera flies. One line of help, which is not on the picture.</summary>
+        void PhotoMode()
+        {
+            if (!Cam.Free) Cam.Release();
+            var help = Ui.Text(root, Loc.F("{0} up · {1} down · {2} faster · {3} closer · {4} take the picture · {5} back", Controls.Key("jump"), Controls.Key("down"), Controls.Key("boost"), Controls.Key("aim"), Controls.Key("fire"), Controls.Pad ? "Start" : "Esc"), 26, Ui.Cream, TextAnchor.LowerCenter, false, true).At(.5f, 0, 0, 36, 1500, 40);
+            int hide = 0;
+            live.Add(() =>
+            {
+                help.enabled = hide <= 0;
+                if (hide > 0 && --hide == 1) Expose();
+                if (held > .3f && hide == 0 && Controls.Raw("fire")) hide = 4;
+            });
+        }
+        /// <summary>Saves what the camera sees next to the saved games. Nothing leaves the computer.</summary>
+        static void Expose()
+        {
+#if !NEXUS_SIM
+            string dir = System.IO.Path.Combine(Application.persistentDataPath, "Photos");
+            System.IO.Directory.CreateDirectory(dir);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss")+".png"));
+#endif
+            Sfx.Ui("ui_click");
+        }
+
         void KeyRows(Transform list, Func<string, float, Transform> row, ScrollRect sr)
         {
             foreach (var (id, label) in Controls.Rebindable)

@@ -736,6 +736,29 @@ namespace Nexus
                 yield return See("wall", .15f);
                 Controls.LetGo();
             }
+            // Free flight of the photo mode: straight at a wall and into the ground, while the game stands still.
+            yield return Start_();
+            if (walls.Count > 0) yield return Place(walls[0].p+walls[0].d*3, -walls[0].d);
+            Hud.Open("photo", null);
+            Vector3 stood = h.transform.position;
+            int inside = 0;
+            float went = 0;
+            for (float t = 0; t < 5; t += Clock)
+            {
+                Vector3 was = Cam.Position;
+                Controls.AutoMove = Vector2.up;
+                Controls.AutoLook = new Vector2(t < 1.5f ? 0 : 50, t < 1.5f ? 0 : -18);
+                yield return null;
+                went += (Cam.Position-was).magnitude;
+                if (Physics.CheckSphere(Cam.Position, .07f, L.Sight, QueryTriggerInteraction.Ignore)) inside++;
+            }
+            Controls.LetGo();
+            yield return Shot("mode_photo");
+            bool free = Cam.Free;
+            Hud.Close();
+            yield return null;
+            yield return null;
+            Check($"photo mode flies ({went:0.0} m), stays out of walls ({inside} pictures inside), leaves the hero where they are and gives the picture back", free && went > 4 && inside == 0 && (h.transform.position-stood).magnitude < .05f && !Cam.Free && (Cam.Position-h.Center).magnitude < 7);
             yield return Start_();
             Game.Car.Place(open+Vector3.right*4, 0);
             yield return Wait(.3f);
