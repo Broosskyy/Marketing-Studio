@@ -9,6 +9,7 @@ extends Node
 # touch nothing but the numbers in here and the view.
 
 const CHECK_MS := 2000
+const LONGEST_MS := 16000
 const VISIBLE := 0
 const INVISIBLE := 4
 
@@ -20,6 +21,8 @@ var seen_frame := -1
 var rebuilt := 0
 # One question at a time: they would pile up while the drawing thread is busy.
 var asked := false
+# Grows with every new surface: a slow phone needs time to build one, asking again too early would start it over.
+var rest_ms := CHECK_MS
 
 func start() -> void:
 	if OS.get_name() != "Android" or not Engine.has_singleton("AndroidRuntime"):
@@ -61,7 +64,8 @@ func _resume() -> void:
 	turn += 1
 	seen_frame = -1
 	asked = false
-	_later(_look.bind(turn), CHECK_MS)
+	rest_ms = CHECK_MS
+	_later(_look.bind(turn), rest_ms)
 
 func _later(what: Callable, ms: int) -> void:
 	if clock != null:
@@ -81,7 +85,7 @@ func _look(of_turn: int) -> void:
 			asked = true
 			view.queueEvent(runtime.createRunnableFromGodotCallable(_answer.bind(of_turn)))
 	seen_frame = Engine.get_process_frames()
-	_later(_look.bind(of_turn), CHECK_MS)
+	_later(_look.bind(of_turn), rest_ms)
 
 # On the drawing thread.
 func _answer(of_turn: int) -> void:
@@ -100,6 +104,15 @@ func _rebuild(of_turn: int) -> void:
 	print("Picture guard: nothing was drawn, new surface requested (%d) at frame %d, surface valid %s, window focus %s" % [rebuilt, seen_frame, view.getHolder().getSurface().isValid(), view.hasWindowFocus()])
 	view.setVisibility(INVISIBLE)
 	_later(_show.bind(view), 120)
+	_give_time()
+
+# Drops the checks that are already on their way and starts over with a longer rest.
+func _give_time() -> void:
+	turn += 1
+	seen_frame = -1
+	asked = false
+	rest_ms = mini(rest_ms * 2, LONGEST_MS)
+	_later(_look.bind(turn), rest_ms)
 
 func _show(view: Object) -> void:
 	view.setVisibility(VISIBLE)

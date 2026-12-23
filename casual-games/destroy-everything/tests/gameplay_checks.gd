@@ -2568,6 +2568,13 @@ func _run() -> void:
 	pg.seen_frame += 1
 	pg.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	check(not pg._stands_still(3) and not pg.active and pg.turn==4, "picture guard rests while the game is in the background")
+	pg.active = true
+	pg.asked = true
+	var rests: Array[int] = []
+	for i in range(5):
+		pg._give_time()
+		rests.append(pg.rest_ms)
+	check(rests==[4000,8000,16000,16000,16000] and pg.turn==9 and not pg.asked and not pg._stands_still(4) and not pg._stands_still(9), "picture guard waits longer after every attempt")
 	pg.free()
 	# The workshop button calls when the coins are enough.
 	var wb_view = game.eater_view
