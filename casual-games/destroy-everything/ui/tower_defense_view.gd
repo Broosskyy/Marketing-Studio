@@ -675,6 +675,13 @@ func tap_world(world: Vector2) -> void:
 		sfx.play("click")
 	_refresh_bar()
 
+# What a tap on the board can do right now: build while a spot is free, afterwards improve.
+func _idle_hint() -> String:
+	for tower in run.towers:
+		if int(tower.type)<0:
+			return say("Tap a build spot (+) to place a tower.","Tippe auf einen Bauplatz (+), um einen Turm zu bauen.")
+	return say("Tap a tower to upgrade or sell it.","Tippe auf einen Turm, um ihn zu verbessern oder zu verkaufen.")
+
 func _refresh_bar() -> void:
 	if not is_instance_valid(hud_label):
 		return
@@ -706,7 +713,7 @@ func _refresh_bar() -> void:
 		upgrade_button.disabled = cost<0 or run.money<cost
 		sell_button.text = "%s +%d" % [say("SELL","VERKAUFEN"),run.sell_value(selected)]
 	else:
-		info_label.text = say("Tap a build spot (+) to place a tower.","Tippe auf einen Bauplatz (+), um einen Turm zu bauen.") if run.running else ""
+		info_label.text = _idle_hint() if run.running else ""
 	var strike_label := say("AIRSTRIKE","LUFTSCHLAG")
 	var look := "armed" if strike_armed else "ready" if run.strike_ready() else "wait"
 	if strike_armed:

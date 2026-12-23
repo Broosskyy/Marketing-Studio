@@ -2559,6 +2559,15 @@ func _run() -> void:
 	check(int(tdv.run.towers[2].type)==1 and tdv.tower_row.visible and tdv.sell_button.text.contains("+"), "Building from the bar places the tower and shows upgrade/sell")
 	tdv._toggle_strike()
 	check(not tdv.strike_armed and tdv.strike_button.disabled, "The airstrike button is locked until it is ready")
+	var hint_types := []
+	var hint_free: String = tdv._idle_hint()
+	for tower in tdv.run.towers:
+		hint_types.append(tower.type)
+		tower.type = 0
+	var hint_full: String = tdv._idle_hint()
+	for i in range(hint_types.size()):
+		tdv.run.towers[i].type = hint_types[i]
+	check(hint_free.contains("+") and not hint_full.contains("+") and hint_full!=hint_free, "The hint stops asking for a new tower once every spot is taken")
 	# Tower art and sounds: drawn plates/heads, build-button pictures, own sounds per action.
 	var twa_ok: bool = tdv.TOWER_BASES.size()==4 and tdv.TOWER_HEADS.size()==4 and tdv.build_buttons[0].icon!=null and tdv.build_buttons[0].icon.get_size()==Vector2(30,30)
 	check(twa_ok, "Towers have drawn art and the build buttons show the tower")

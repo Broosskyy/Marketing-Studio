@@ -883,6 +883,7 @@ Bisher lief nur die Desktop- und Webfassung in den Prüfungen. Jetzt startet Git
   - Tower Defense und Destroyer Rush brachen die Runde sofort ab. Jetzt pausieren sie zuerst; Verlassen ist ein zweiter Schritt. Tower Defense hat dafür ein Pausenfenster und pausiert auch bei einem Anruf.
 - **Behoben, Querformat:** Bei hohen Fenstern ragte die Titelleiste 16 Pixel aus dem Bild.
 - **Spielstand auf neuem Handy:** Die Android-Sicherung war ausgeschaltet. Jetzt nimmt Android den Spielstand in die eigene Sicherung des Spielers auf. Wir haben darauf keinen Zugriff; der Datenschutz-Entwurf nennt es.
+- **Tower Defense:** Sind alle Bauplätze belegt, erklärt der Hinweis jetzt das Verbessern und Verkaufen statt weiter zum Bauen aufzufordern.
 - **Handy-App:** Der Vollbild-Knopf ist dort ausgeblendet, weil die App immer den ganzen Bildschirm nutzt.
 - **Store-Paket:** Der Release-Lauf prüft jetzt Zielversion Android 16 (API 36) und 16-KB-Speicherseiten, beides verlangt Google Play.
 - **Store-Bilder:** neu aufgenommen, acht je Sprache, dazu Tower Defense und Abenteuer-Karte.
