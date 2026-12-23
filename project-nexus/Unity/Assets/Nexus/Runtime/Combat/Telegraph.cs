@@ -22,6 +22,8 @@ namespace Nexus
             public bool Seen, Struck, Flat, Lane;
             /// <summary>Runs with the clock of the enemy, which cold slows down. A mark for something in the air does not.</summary>
             public bool Tied;
+            /// <summary>Made in this frame: its time starts with the next one, like the clock of the enemy.</summary>
+            internal bool New;
             internal Transform T;
             internal MeshRenderer R;
             /// <summary>Where the danger comes from.</summary>
@@ -130,6 +132,8 @@ namespace Nexus
             if (c != null && c.events != null) foreach (var e in c.events) if (e.name == what) return e.t;
             return .4f;
         }
+        /// <summary>Speed of a clip, held back where a faster one would come before anybody can answer.</summary>
+        public static float Fair(string id, string clip, string what, float rate) => Mathf.Min(rate, Moment(clip, what)/Attacks.Least(Attacks.Get(id)));
         /// <summary>The enemy was stopped: the sign goes, nothing will come.</summary>
         public static void Cancel(Component by)
         {
@@ -152,7 +156,7 @@ namespace Nexus
                 return;
             }
             first.Struck = true;
-            Note(new Record { Def = first.Def, Waited = first.Age, Planned = first.Span, Seen = first.Seen });
+            Note(new Record { Def = first.Def, Waited = first.New ? 0 : first.Age+Time.deltaTime*(first.Tied && first.By is Foe f && f ? f.Tempo : 1), Planned = first.Span, Seen = first.Seen });
         }
         static void Note(Record r) { if (Game.Auto && Records.Count < 4000) Records.Add(r); }
 
@@ -172,6 +176,7 @@ namespace Nexus
             s.By = by;
             s.At = null;
             s.Age = 0;
+            s.New = true;
             s.Span = Mathf.Max(.05f, span);
             s.Seen = seen;
             s.Struck = s.Flat = s.Lane = false;
@@ -208,10 +213,11 @@ namespace Nexus
             for (int i = Live.Count-1; i >= 0; i--)
             {
                 var s = Live[i];
-                s.Age += dt*(s.Tied && s.By is Foe f && f ? f.Tempo : TimeField.Rate(s.From));
+                if (s.New) s.New = false;       // a long frame would otherwise be counted here and not by the enemy
+                else s.Age += dt*(s.Tied && s.By is Foe f && f ? f.Tempo : TimeField.Rate(s.From));
                 // Ground marks outlive a fallen thrower, because something may still be on its way; signs at a body never do.
                 bool gone = !s.Flat && !Able(s.By);
-                if (gone || s.Age > s.Span+(s.Flat ? .06f : .12f)) { Drop(i); continue; }
+                if (gone || s.Age > s.Span+(s.Flat ? .09f : .12f)) { Drop(i); continue; }
                 Draw(s, eye);
             }
         }

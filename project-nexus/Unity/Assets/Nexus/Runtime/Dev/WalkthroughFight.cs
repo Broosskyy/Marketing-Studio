@@ -188,7 +188,7 @@ namespace Nexus
                 if (b.Phase == 1 && (walked || t > 110)) foreach (var n in b.Nodes.ToArray()) for (int i = 0; i < 400 && n.Alive; i++) n.Take(new Hit { Damage = 9000, FromHero = true, Dir = Vector3.up, Point = n.Center });
                 else if (b.Phase == 2 && (pushed += 7) > 30) typeof(Mawgrid).GetMethod("Damage", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(b, new object[] { 99999f, default(Hit) });
                 if (b.Phase == 3) return;
-                float[] angles = { 0, 20, 180, 150 }, far = { 26, 11, 13, 9 };
+                float[] angles = { 0, 20, 180, 150 }, far = { 33, 11, 13, 9 };
                 Vector3 p = b.transform.position+Quaternion.Euler(0, b.transform.eulerAngles.y+angles[k%4], 0)*Vector3.forward*far[k%4];
                 k++;
                 if (Kit.Ground(p+Vector3.up*3, out var g, 2, 20)) p = g.point;

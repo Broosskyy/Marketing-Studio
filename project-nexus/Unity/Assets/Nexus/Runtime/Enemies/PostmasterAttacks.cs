@@ -38,11 +38,13 @@ namespace Nexus
         // Every sign ends with the event of its clip, so the hammer itself shows when to parry.
         void Swing(float rate)
         {
+            rate = Telegraph.Fair("postmaster.sweep", "boss_sweep", "hit", rate);
             rig.Do("boss_sweep", rate);
             Telegraph.Begin(this, "postmaster.sweep", trailAt, Telegraph.Moment("boss_sweep", "hit")/rate);
         }
         void Deal(float rate, bool upper)
         {
+            rate = Telegraph.Fair("postmaster.cards", "boss_cards", "release", rate);
             rig.Do("boss_cards", rate, upper);
             Telegraph.Begin(this, "postmaster.cards", rig.HandL, Telegraph.Moment("boss_cards", "release")/rate);
         }
