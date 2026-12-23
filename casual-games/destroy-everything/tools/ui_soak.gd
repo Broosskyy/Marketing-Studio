@@ -19,6 +19,8 @@ var extra_i := 0
 var coins_before := 0
 var scrap_before := 0
 var extra_modes := ["rush","boss_rush","daily_rush"]
+# What the game keeps in memory after each round: it must not grow from round to round.
+var kept: Array = []
 
 func _initialize():
 	var args := OS.get_cmdline_user_args()
@@ -44,6 +46,7 @@ func _process(_d):
 			if mode_i>=modes.size():
 				mode_i = 0
 				round += 1
+				_measure()
 				if round>=rounds:
 					state = "rush"; extra_i = 0; return false
 			_close_dialogs()
@@ -139,7 +142,17 @@ func _process(_d):
 			state = "idle"
 	return false
 
+func _measure() -> void:
+	kept.append([int(Performance.get_monitor(Performance.OBJECT_COUNT)),int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)),int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)),Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.0])
+	log_lines.append("round %d keeps %d objects, %d nodes, %d resources, %d orphans, %.1f MB" % ([round]+kept[-1]))
+
 func _report():
+	# The first round fills caches; from the second on the game must stay the same size.
+	if kept.size()>=3:
+		var first: Array = kept[1]
+		var last: Array = kept[-1]
+		if last[0]>first[0]*1.05+50 or last[1]>first[1]+20 or last[4]>first[4]*1.05+2.0:
+			problems.append("memory grows from round to round: %s -> %s" % [str(first),str(last)])
 	for l in log_lines: print(l)
 	print("SOAK problems: ", problems.size())
 	for p in problems: print("  ", p)

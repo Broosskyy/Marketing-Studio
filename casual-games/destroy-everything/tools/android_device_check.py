@@ -63,6 +63,19 @@ def blue_button(image, top, bottom, left=0.4):
     return xs[len(xs) // 2] / w, ys[len(ys) // 2] / h, ys[len(ys) // 50] / h
 
 
+def wide_button(image, top, bottom):
+    """Middle of the first wide blue button between two heights. Looks left of the centre: switches and sliders end further right."""
+    w, h = image.size
+    rows = [y for y in range(int(h * top), int(h * bottom), 3) if sum(1 for x in range(int(w * 0.08), int(w * 0.24), 4)
+            if (lambda c: c[2] > 225 and 40 < c[0] < 95 and 130 < c[1] < 185)(image.getpixel((x, y)))) > 0.85 * (w * 0.16 / 4)]
+    if len(rows) < 6: return None
+    end = rows[0]
+    for y in rows:
+        if y - end > 12: break
+        end = y
+    return (rows[0] + end) / 2 / h
+
+
 def running(): return shell("pidof " + APP).strip()
 
 
@@ -193,6 +206,15 @@ if menu:
         tap(gear[0], gear[1], 2.0); opened = picture("10_settings")
         shell("input keyevent 4"); time.sleep(1.5); closed = picture("11_back")
         check(bool(running()) and in_front() and opened.tobytes()[::997] != closed.tobytes()[::997], "back key closes the open window, not the game")
+        # Settings, "take your save along": copy the code and paste it again, through Android's clipboard.
+        tap(gear[0], gear[1], 2.0); copy = found = None; y = 0.86
+        while copy is None and y > 0.45: tap(0.5, y, 1.0); copy = wide_button(picture(None), 0.03, 0.25); y -= 0.03
+        if copy:
+            tap(0.5, copy, 1.5); y = copy + 0.38
+            while found is None and y > copy + 0.06: tap(0.5, y, 1.0); found = wide_button(picture(None), copy + 0.06, 0.85); y -= 0.025
+        picture("11_save_code")
+        check(copy is not None and found is not None, "the save code goes through the clipboard and is recognised")
+        if copy: shell("input keyevent 4"); time.sleep(1.5)
         shell("input keyevent 4"); time.sleep(3)
         check(not in_front(), "back key in the menu leaves the game")
 # New phone: Android's own backup brings the save back (tested with the system's local test storage).

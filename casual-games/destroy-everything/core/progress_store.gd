@@ -129,6 +129,11 @@ static func _read(path: String) -> Dictionary:
 	data.tips_seen = int(clampf(float(tips),0.0,1023.0)) if (tips is int or tips is float) and is_finite(float(tips)) else 0
 	return data
 
+# A save written by a newer build than this one.
+static func is_newer(raw: Dictionary) -> bool:
+	var version: Variant = raw.get("version",0)
+	return (version is int or version is float) and int(version)>SAVE_VERSION
+
 # Upgrades an older save one version at a time. Each step only adds or renames
 # fields; unknown keys are kept so nothing written by the player is lost.
 static func migrate(raw: Dictionary, target: int = SAVE_VERSION, steps: Dictionary = {}) -> Dictionary:

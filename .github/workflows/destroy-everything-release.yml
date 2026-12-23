@@ -85,6 +85,8 @@ jobs:
         env:
           EDITION: ${{ inputs.edition }}
           ONLINE_URL: ${{ vars.DE_ONLINE_URL }}
+          DE_PRIVACY_URL: ${{ vars.DE_PRIVACY_URL }}
+          DE_CONTACT: ${{ vars.DE_CONTACT }}
         run: |
           set -euxo pipefail
           engine=/tmp/godot/Godot_v4.8-stable_linux.x86_64
@@ -94,6 +96,7 @@ jobs:
           timeout 300 "$engine" --headless --path "$project" --script res://tests/gameplay_checks.gd 2>&1 | tee /tmp/gameplay.log
           if grep -E 'SCRIPT ERROR|Parse Error|FAIL:' /tmp/gameplay.log; then exit 1; fi
           if [ "${EDITION:-offline}" = online ]; then python3 "$project/tools/make_online_edition.py" "$ONLINE_URL"; fi
+          python3 "$project/tools/set_app_info.py"
           # Install the Gradle build template by hand (same layout the editor creates).
           src="$(find "$HOME/.local/share/godot/export_templates" -name android_source.zip -print -quit)"
           test -n "$src"

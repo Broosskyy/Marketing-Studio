@@ -893,3 +893,18 @@ Bisher lief nur die Desktop- und Webfassung in den Prüfungen. Jetzt startet Git
   - Sie haben PC-Prozessoren. Geprüft wird deshalb eine Fassung für x86_64 aus demselben Projekt, nicht die Handy-Datei (arm64) selbst.
   - Der Emulator mit 16-KB-Seiten kann Bibliotheken nicht laden, die mitten in einer Seite enden (Absturz in Androids eigenem Ladeprogramm). Für diesen einen Lauf werden sie aufgefüllt.
   - Tempo, Klang, Vibration und Akkuverbrauch lassen sich dort nicht beurteilen. Das bleibt Aufgabe eines echten Handys.
+
+
+## Paket 94 · Spielstand mitnehmen, Datenschutz im Spiel, Play-Console-Anleitung (23.12.2026)
+
+- **Spielstand mitnehmen (Einstellungen):**
+  - Der Spielstand wird zu einem Code (rund 1.000 bis 3.000 Zeichen), den man sich selbst schickt und auf dem anderen Gerät einfügt. Ohne Konto und ohne Server, zum Beispiel vom Browser in die App.
+  - Vor dem Laden zeigt die Seite beide Stände (Heldenstufe, Siege, Münzen). Ersetzt wird erst nach dem Knopfdruck. Der ersetzte Stand bleibt auf dem Gerät und lässt sich zurückholen.
+  - Abgeschnittene oder veränderte Codes werden abgelehnt; Codes aus einer neueren Version bitten um ein Update. Sprache, Lautstärke und Oberflächengröße des Geräts bleiben.
+  - Erlaubt der Browser kein Kopieren, landet der Code als Textdatei in den Downloads. Erlaubt er kein Einfügen, fragt er mit seinem eigenen Eingabefeld.
+- **Infos für Fehlermeldung kopieren:** Version, Gerät, Bildschirm, Bildrate, Speicher und Fortschritt in fünf Zeilen. Es wird nichts verschickt.
+- **Datenschutz & Lizenzen (Einstellungen):** Google verlangt den Datenschutzhinweis auch in der App, die Godot-Lizenz ihren Text im Spiel. Beides fehlte. Der Text passt sich an Ausgabe (offline/online) und Plattform (App/Browser) an.
+- **Datenschutzseite im Web:** `tools/privacy_page.py` schreibt sie beim Web-Build, sobald Name, Anschrift und E-Mail als Repo-Variablen hinterlegt sind. Ohne diese Angaben entsteht keine Seite; im Repo stehen sie nie.
+- **Anleitung:** `docs/store/PLAY_CONSOLE.md` führt Schritt für Schritt bis zum geschlossenen Test, mit allen Antworten für die Fragebögen und einem Text für die Tester.
+- **Speicher im Dauertest:** Fünf Runden durch alle Modi (rund 80 Läufe): konstant 193 MB, keine wachsenden Objekte. `tools/ui_soak.gd` schlägt künftig an, wenn etwas wächst.
+- **Neue Prüfungen:** `tools/web_save_transfer.js` (echter Browser, drei Geräte), Zwischenablage in der echten Android-App (`tools/android_device_check.py`).

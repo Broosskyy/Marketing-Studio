@@ -41,11 +41,15 @@ jobs:
         env:
           EDITION: ${{ inputs.edition }}
           ONLINE_URL: ${{ vars.DE_ONLINE_URL }}
+          DE_PRIVACY_URL: ${{ vars.DE_PRIVACY_URL }}
+          DE_CONTACT: ${{ vars.DE_CONTACT }}
+          DE_CONTROLLER: ${{ vars.DE_CONTROLLER }}
         run: |
           set -euxo pipefail
           engine=Godot_v4.8-stable_linux.x86_64
           project="$GITHUB_WORKSPACE/casual-games/destroy-everything"
           if [ "${EDITION:-offline}" = online ]; then python3 "$project/tools/make_online_edition.py" "$ONLINE_URL"; fi
+          python3 "$project/tools/set_app_info.py"
           "$engine" --version
           "$engine" --headless --path "$project" --editor --import --quit 2>&1 | tee /tmp/import.log
           ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log
@@ -58,6 +62,7 @@ jobs:
           test -s "$RUNNER_TEMP/casual-site/index.wasm"
           test -s "$RUNNER_TEMP/casual-site/index.pck"
           python3 "$project/tools/finish_web_export.py" "$RUNNER_TEMP/casual-site" "$GITHUB_SHA"
+          if [ "${EDITION:-offline}" != online ]; then python3 "$project/tools/privacy_page.py" "$RUNNER_TEMP/casual-site"; fi
       - uses: actions/upload-artifact@v4
         with:
           name: destroy-everything-web

@@ -4400,6 +4400,53 @@ func _wardrobe_checks(game) -> void:
 	check(game.td_view.pause_layer.visible,"tower defense: a phone call pauses the round")
 	game.td_view.quit_button.pressed.emit()
 	check(not game.td_view.visible and not game.td_view.run.running and not game.td_view.pause_layer.visible and game.menu_layer.visible,"tower defense: leaving from the pause returns to the menu")
+	# Save code: to another device and back, nothing lost, nothing replaced by accident.
+	var SaveCode = load("res://core/save_code.gd")
+	var code_before: Dictionary = game.data.duplicate(true)
+	var travel: Dictionary = game.data.duplicate(true)
+	travel.coins = 77123
+	travel.eater_wins = 41
+	travel.language = "de"
+	travel.ui_size = 2
+	var travel_code: String = SaveCode.encode(travel)
+	var arrived: Dictionary = SaveCode.decode("Hallo, mein Code:\n"+travel_code.substr(0,120)+"\n"+travel_code.substr(120)+"\nviel Spaß")
+	check(int(arrived.get("coins",0))==77123 and int(arrived.get("eater_wins",0))==41,"save code: survives a message with greeting and line breaks (%d characters)" % travel_code.length())
+	check(SaveCode.decode("").is_empty() and SaveCode.decode("hello").is_empty() and SaveCode.decode(travel_code.left(-1)).is_empty() and SaveCode.decode(travel_code.substr(0,200)).is_empty() and SaveCode.decode(travel_code.replace(travel_code.substr(40,6),"AAAAAA")).is_empty(),"save code: cut off or changed codes are refused")
+	game._open_settings()
+	game._open_transfer()
+	var page_t = game.transfer_page
+	check(not game.settings_dialog.visible and game.transfer_dialog.visible and not page_t.load_button.visible,"save transfer: own page, nothing to load without a code")
+	page_t._read("DE1:kaputt")
+	check(not page_t.load_button.visible and page_t.found_label.text!="" and page_t.found.is_empty(),"save transfer: a broken code explains itself and offers nothing")
+	travel.version = 99
+	page_t._read(SaveCode.encode(travel))
+	check(not page_t.load_button.visible and page_t.found_label.text.contains("newer"),"save transfer: a save from a newer version asks for an update")
+	travel.version = game.Store.SAVE_VERSION
+	page_t._read(travel_code)
+	check(page_t.load_button.visible and page_t.found_label.text.contains("41") and game.data==code_before,"save transfer: shows what is in the code before anything changes")
+	page_t._load()
+	check(int(game.data.coins)==77123 and int(game.data.eater_wins)==41 and game.data.language==code_before.language and game.data.ui_size==code_before.ui_size,"save transfer: loads the progress and keeps the settings of this device")
+	page_t.reset()
+	check(page_t.undo_button.visible and game.restore_replaced_save() and int(game.data.coins)==int(code_before.coins) and int(game.data.eater_wins)==int(code_before.eater_wins),"save transfer: the save from before comes back")
+	game.transfer_dialog.hide()
+	var report: String = game.bug_report()
+	check(report.contains(load("res://core/build_info.gd").VERSION) and report.split("\n").size()==5 and not report.contains("@"),"bug report: version, device and progress in five lines")
+	game.data = code_before
+	game._save()
+	# Privacy text and licences inside the app (Google Play and the licences ask for both).
+	game._open_settings()
+	game._open_about()
+	var about = game.about_page
+	var empty_licences := 0
+	for i in range(about.picker.item_count):
+		about._show_licence(i)
+		if about.licence.text.length()<100:
+			empty_licences += 1
+	check(game.about_dialog.visible and not game.settings_dialog.visible and about.picker.item_count>8 and empty_licences==0,"about page: every one of the %d licence entries has its text" % about.picker.item_count)
+	check("\n".join(about.privacy(false,false)).contains("collects no data") and not "\n".join(about.privacy(false,false)).contains("server") and "\n".join(about.privacy(true,false)).contains("server stores") and "\n".join(about.privacy(false,true)).contains("IP address"),"about page: the privacy text fits the edition and the platform")
+	check(about.policy_address("https://game.example","")=="https://game.example/datenschutz" and about.policy_address("","https://me.example/p")=="https://me.example/p" and about.policy_address("","")=="" and about.policy_address("http://127.0.0.1:8080","")=="","about page: links only a real https address")
+	check(FileAccess.get_file_as_string("res://export_presets.cfg").count("include_filter=\"ui/fonts/*.txt\"")==4,"exports: the font licences travel with every build")
+	game.about_dialog.hide()
 	# Server catalogue and game catalogue must offer the same things for the same price.
 	var text := FileAccess.get_file_as_string("res://online/store.py").get_slice("STARTER = [",1).get_slice("\n]",0)
 	var same := text!=""

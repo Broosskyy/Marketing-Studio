@@ -1,6 +1,8 @@
 extends "res://game/modes.gd"
 # Layer 6/6: scene entry, main menu, frame loop.
 const UpdateCheck = preload("res://core/update_check.gd")
+const Clip = preload("res://core/clipboard.gd")
+const SaveTransfer = preload("res://ui/save_transfer.gd")
 
 # Filled by core/update_check.gd (no network use in the offline edition).
 var update_info: Dictionary = UpdateCheck.none()
@@ -353,6 +355,37 @@ func _ready() -> void:
 	Art.action(full,Color("#65bdf4"))
 	options.add_child(full)
 	Art.action(full,MENU_NEUTRAL)
+	var transfer := _button("TAKE YOUR SAVE ALONG",_open_transfer)
+	Art.action(transfer,MENU_NEUTRAL)
+	options.add_child(transfer)
+	report_button = _button(REPORT_TEXT,_copy_report)
+	Art.action(report_button,MENU_NEUTRAL)
+	options.add_child(report_button)
+	transfer_dialog = AcceptDialog.new()
+	transfer_dialog.title = "Take your save along"
+	transfer_dialog.ok_button_text = "Close"
+	add_child(transfer_dialog)
+	_style_dialog(transfer_dialog)
+	transfer_scroll = ScrollContainer.new()
+	transfer_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	transfer_dialog.add_child(transfer_scroll)
+	var about := _button("PRIVACY & LICENCES",_open_about)
+	Art.action(about,MENU_NEUTRAL)
+	options.add_child(about)
+	about_dialog = AcceptDialog.new()
+	about_dialog.title = "Privacy & licences"
+	about_dialog.ok_button_text = "Close"
+	add_child(about_dialog)
+	_style_dialog(about_dialog)
+	about_scroll = ScrollContainer.new()
+	about_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	about_dialog.add_child(about_scroll)
+	# Long text: keeps clear of the scroll bar.
+	about_frame = MarginContainer.new()
+	about_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	about_frame.add_theme_constant_override("margin_right",16)
+	about_frame.add_theme_constant_override("margin_left",6)
+	about_scroll.add_child(about_frame)
 	fx = RewardFX.new()
 	fx.sprite_art = GeneratedArt.load_set(GeneratedArt.EFFECTS, GeneratedArt.FX_NAMES)
 	fx.sprite_art.append_array(extra_fx_art)
@@ -1080,16 +1113,89 @@ func _cloud_save_data() -> Dictionary:
 	_save()
 	return data.duplicate(true)
 
-# A downloaded save goes through the same checks and migration as a save file on disk. This
-# device's progress is kept in CLOUD_BACKUP first; nothing changes if any step fails.
-func _apply_cloud_save(raw: Dictionary) -> bool:
+# A save from elsewhere, cleaned and migrated like a save file on disk. Empty when it is unusable.
+func checked_save(raw: Dictionary) -> Dictionary:
 	var file := FileAccess.open(CLOUD_TEMP, FileAccess.WRITE)
 	if file == null:
-		return false
+		return {}
 	file.store_string(JSON.stringify(raw))
 	file.close()
 	var loaded: Dictionary = Store._read(CLOUD_TEMP)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(CLOUD_TEMP))
+	return loaded
+
+# How the game looks and sounds belongs to the device, not to the progress.
+const DEVICE_SETTINGS := ["language","ui_size","effects","sound","music","music_volume","sound_volume","vibration"]
+var transfer_dialog: AcceptDialog
+var transfer_scroll: ScrollContainer
+var transfer_page: SaveTransfer
+
+func _open_transfer() -> void:
+	settings_dialog.hide()
+	# Built when opened, so it always shows the current language and progress.
+	if is_instance_valid(transfer_page):
+		transfer_page.free()
+	transfer_page = SaveTransfer.new()
+	transfer_scroll.add_child(transfer_page)
+	transfer_page.setup(self)
+	_popup(transfer_dialog,Vector2i(600,760))
+
+const AboutPage = preload("res://ui/about_page.gd")
+var about_dialog: AcceptDialog
+var about_scroll: ScrollContainer
+var about_frame: MarginContainer
+var about_page: AboutPage
+
+func _open_about() -> void:
+	settings_dialog.hide()
+	if is_instance_valid(about_page):
+		about_page.free()
+	about_page = AboutPage.new()
+	about_frame.add_child(about_page)
+	about_page.setup(self)
+	about_scroll.scroll_vertical = 0
+	_popup(about_dialog,Vector2i(600,760))
+
+func replace_save(raw: Dictionary) -> bool:
+	var wanted := raw.duplicate(true)
+	for key in DEVICE_SETTINGS:
+		wanted[key] = data[key]
+	return _apply_cloud_save(wanted)
+
+func has_replaced_save() -> bool:
+	return FileAccess.file_exists(CLOUD_BACKUP)
+
+# Swaps back: the save that is active now becomes the one kept aside.
+func restore_replaced_save() -> bool:
+	var before: Dictionary = Store._read(CLOUD_BACKUP)
+	return not before.is_empty() and replace_save(before)
+
+const REPORT_TEXT := "COPY INFO FOR A BUG REPORT"
+var report_button: Button
+
+# What helps to find a fault, and nothing about the person. It only goes to the clipboard.
+func bug_report() -> String:
+	var area := DisplayServer.screen_get_size()
+	var lines := ["Destroy Everything %s (%d)%s" % [BuildInfo.VERSION,BuildInfo.CODE," online" if BuildInfo.online_available() else ""],
+		"%s %s, %s" % [OS.get_distribution_name(),OS.get_version(),OS.get_model_name()],
+		"%dx%d, %d dpi, %d Hz, %s" % [area.x,area.y,DisplayServer.screen_get_dpi(),roundi(DisplayServer.screen_get_refresh_rate()),RenderingServer.get_video_adapter_name()],
+		"%d fps, %d MB, %d min" % [roundi(Engine.get_frames_per_second()),int(OS.get_static_memory_usage()/1048576.0),Time.get_ticks_msec()/60000],
+		"hero %d, wins %d, stage %d, size %d, %s" % [Hero.level(data.hero),int(data.eater_wins),int(data.stage),int(data.ui_size),String(data.language)]]
+	return "\n".join(lines)
+
+func _copy_report() -> void:
+	Clip.copy(bug_report(),"destroy-everything-info.txt",_report_copied)
+
+func _report_copied(result: int) -> void:
+	report_button.text = ["COPYING DID NOT WORK","COPIED: PASTE IT INTO YOUR MESSAGE","SAVED AS A FILE IN YOUR DOWNLOADS"][result]
+	if is_inside_tree():
+		await get_tree().create_timer(3.0).timeout
+	report_button.text = REPORT_TEXT
+
+# A downloaded save goes through the same checks and migration as a save file on disk. This
+# device's progress is kept in CLOUD_BACKUP first; nothing changes if any step fails.
+func _apply_cloud_save(raw: Dictionary) -> bool:
+	var loaded := checked_save(raw)
 	if loaded.is_empty():
 		return false
 	var backup := FileAccess.open(CLOUD_BACKUP, FileAccess.WRITE)

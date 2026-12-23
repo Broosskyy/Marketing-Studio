@@ -15,7 +15,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","workshop","shop","shop_forge","wardrobe","wardrobe_aura","hero","hero_skills","hero_chests","hero_inventory","talents","pass","collection","records","settings","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
+const SCREENS := ["menu","eater","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","workshop","shop","shop_forge","wardrobe","wardrobe_aura","hero","hero_skills","hero_chests","hero_inventory","talents","pass","collection","records","settings","transfer","transfer_found","about","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
 
 var lang_mode := false
 var english_words: Dictionary = {}
@@ -89,13 +89,14 @@ func _scan_language(label: String):
 	var regex := RegEx.create_from_string("[A-Za-zÄÖÜäöüß]{4,}")
 	for node in game.find_children("*","Control",true,false):
 		var c := node as Control
-		if not c.is_visible_in_tree():
+		if not c.is_visible_in_tree() or c.has_meta("foreign"):
 			continue
 		var raw = c.get("text")
 		if raw==null or str(raw)=="":
 			continue
 		var shown: String = c.tr(str(raw)) if c.auto_translate_mode!=Node.AUTO_TRANSLATE_MODE_DISABLED else str(raw)
-		for m in regex.search_all(shown):
+		# Names stay as they are.
+		for m in regex.search_all(shown.replace("Godot Engine","")):
 			if english_words.has(m.get_string().to_lower()):
 				var key := shown.substr(0,70).replace("\n"," / ")
 				if not lang_hits.has(key):
@@ -274,6 +275,14 @@ func _open(screen: String):
 		"collection": game._open_collection()
 		"records": game._open_records()
 		"settings": game._open_settings()
+		"transfer": game._open_transfer()
+		"about": game._open_about()
+		"transfer_found":
+			game._open_transfer()
+			var other: Dictionary = game.data.duplicate(true)
+			other.coins = 88000
+			game.transfer_page.field.text = load("res://core/save_code.gd").encode(other)
+			game.transfer_page._read(game.transfer_page.field.text)
 		"missions": game._open_daily()
 		"weekly": game._open_weekly()
 		"daily_challenges": game._open_daily_challenges()
