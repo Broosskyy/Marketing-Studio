@@ -40,7 +40,7 @@ def cloth(col='#7a6a58', col2=None, weave=900, rough=.9, sheen=.35, scale=1.0, w
     c += f'M.rough={F(rough)}; M.f0=.02; M.sheen={F(sheen)}; M.col*=mix(1.,.72,sst(.0,-.45,gC)); M.col*=1.+.22*sst(.1,.6,gC); {pattern}'
     if dirt: c += f'M.col=mix(M.col,vec3f(.07,.05,.035),{F(dirt)}*sst(.55,.0,p.z*1.6+.35*(f-.5)));'
     if tl: c += f'M.tl={F(tl)}; M.th={F(th)};'
-    return Mat(c, f'(.00022*(sin(q.x*{F(weave)})*sin(q.z*{F(weave)}*.97)+sin(q.y*{F(weave)}))+{F(.0012+wrinkle)}*fbm(q*{F(19*scale)}))', eps=.0012)
+    return Mat(c, f'(.00022*(sin(q.x*{F(weave)})*sin(q.z*{F(weave)}*.97)+sin(q.y*{F(weave)}))+{F(.0012+wrinkle*.01)}*fbm(q*{F(19*scale)}))', eps=.0012)
 def knit(col='#8a8272', pitch=90, sheen=.5): return Mat(f'let f=fbm(q*9.); M.col={c3(col)}*(.75+.5*f)*(.75+.25*(sin(q.z*{F(pitch*2)})*.5+.5)); M.rough=.95; M.f0=.02; M.sheen={F(sheen)};', f'(.0016*abs(sin(q.z*{F(pitch)}+.9*abs(sin((q.x+q.y)*{F(pitch*1.2)})))))', eps=.0012)
 def _d(comb): return v3(np.array(comb, float)/np.linalg.norm(comb))
 def fur(col='#6b5a48', col2='#2e241b', comb=(0, 0, -1), scale=1.0, tip=None, sheen=.6, extra=''):

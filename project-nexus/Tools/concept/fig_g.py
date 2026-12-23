@@ -23,7 +23,7 @@ def boat(s=1.0):
     return [tuple(V(*x)*s for x in t) for t in o]
 
 @figure('G1', 'Papierfalter')
-def g1():
+def g1(t=1.):
     # one single sheet, printed with a city map; crane and boat show two of the other foldings
     f = Fig('G1', 2.02, az=24, man=((1.10, -.70), 10), target=(-.06, .10, 1.0), frame=2.50); T = []; tp, hl, hr, ch, rf, bk, nk = (0, -.03, 1.95), (-.108, .02, 1.735), (.108, .02, 1.735), (0, .085, 1.585), (0, .145, 1.755), (0, -.19, 1.70), (0, -.04, 1.55)
     T += turn([(tp, rf, hr), (tp, hl, rf), (rf, ch, hr), (rf, hl, ch), (tp, hr, bk), (tp, bk, hl), (hr, nk, bk), (hl, bk, nk), (hr, ch, nk), (hl, nk, ch), (tp, (0, -.10, 1.90), (.02, -.30, 1.99)), (tp, bk, (.02, -.30, 1.99))]); n0, nb, sr, sl, st, wr, wl, wf, wb, bb = (0, .05, 1.525), (0, -.10, 1.55), (.255, -.02, 1.505), (-.255, -.02, 1.495), (0, .165, 1.33), (.115, .02, 1.05), (-.115, .02, 1.05), (0, .10, 1.03), (0, -.09, 1.05), (0, -.15, 1.34)
@@ -34,6 +34,8 @@ def g1():
     er, tr_, d1, d2 = (.53, .06, 1.60), (.80, .24, 1.93), (.52, .14, 1.13), (.44, -.17, 1.16); T += turn([(sr, er, d1), (er, tr_, (.67, .20, 1.50))], up=(.3, 1, -.1))+turn([(sr, er, d2), (er, tr_, (.62, -.04, 1.50))], up=(.2, -1, -.1))+turn([(tr_, (.74, .20, 1.86), (.90, .30, 1.90)), (tr_, (.80, .24, 1.93), (.84, .24, 2.05)), ((.74, .20, 1.86), tr_, (.82, .31, 1.99))], up=(0, 1, 0))
     el, tl = (-.47, .16, 1.24), (-.66, .98, 1.10); T += turn([(sl, el, (-.36, .10, 1.02)), (el, tl, (-.50, .28, 1.10))], up=(-1, .5, 0))+turn([(sl, el, (-.30, -.06, 1.06)), (el, tl, (-.42, .26, 1.13))], up=(1, -.4, 0))+turn([(el, tl, (-.50, .30, 1.36))], up=(-1, .3, .5))
     for s, kn, an, ft in ((1, (.12, .05, .56), (.13, -.06, .09), (.15, .20, .004)), (-1, (-.13, .12, .60), (-.16, .10, .22), (-.18, .36, .13))): w = .055; T += turn([(V(*kn)+V(w, 0, 0), V(*kn)+V(0, .07, 0), an), (V(*kn)-V(w, 0, 0), V(*kn)+V(0, .07, 0), an), (V(*kn)+V(w, 0, 0), V(*kn)-V(0, .06, 0), an), (V(*kn)-V(w, 0, 0), V(*kn)-V(0, .06, 0), an), (V(*an)+V(.0, -.03, .02), ft, V(*an)+V(.045, .03, .02)), (V(*an)+V(.0, -.03, .02), ft, V(*an)+V(-.045, .03, .02)), (V(*an)+V(.045, .03, .02), ft, V(*an)+V(0, .02, .085)), (V(*an)+V(-.045, .03, .02), ft, V(*an)+V(0, .02, .085))], (kn[0], kn[1]))
+    if t < 1:   # still flat: the depth comes last, folds stand up in between
+        T = [tuple(V(x[0]*(1+.30*(1-t)), x[1]*t+(1-t)*.05*np.sin(x[0]*31+x[2]*17)*min(1, t*3), x[2]*(1+.03*(1-t))) for x in q) for q in T]
     M_ = MAP(); 
     for k in range(0, len(T), 40): f.add(Tris(T[k:k+40]), M_)
     mv = lambda tr, t, R: [tuple(V(*t)+np.asarray(R)@x for x in q) for q in tr]; f.add(Tris(mv(crane(1.25), (-.62, .55, 1.62), rot(8, 14, -30))), MAP(2.)); f.add(Tris(mv(boat(1.25), (.52, .62, .0), rot(0, 4, 62))), MAP(2.)); return f
@@ -69,15 +71,19 @@ def g3():
     x = coiff; f.add(ell((0, -.018, .055), (.098, .110, .100)).disp('sin(p.y*150.+7.*fbm(p*16.))', .0035).at(c, H_) & plane(c+H_@V(0, 0, .066), H_@V(0, .9, -1)), m.wood('#4a2c18', '#24130a', ax=1, scale=2)); hk = [P.at('head', (.085, .01, .145)), P.at('head', (-.085, .01, .145)), J['hand_r']+V(.0, 0, .028), J['hand_l']+V(0, 0, .03), J['calf_r']+V(0, .05, .05), J['calf_l']+V(0, .055, .03), P.at('spine_03', (.19, -.02, .28)), P.at('spine_03', (-.19, -.02, .28)), P.at('pelvis', (0, -.16, .08))]; tops = [(.10, .0), (-.10, .0), (.34, .16), (-.34, .16), (.18, .24), (-.18, .24), (.14, -.10), (-.14, -.10), (0, -.22)]
     f.add(segs([(a, V(b[0]*.9, b[1]*.9, 5.2)) for a, b in zip(hk, tops)], .0026), m.flat('#efe9da', .6)); f.add(U(0, *[torus(a+V(0, 0, .002), .009, .0026, rot(90)) for a in hk]), m.iron(.35)); return f
 
-@figure('G4', 'Schwarm')
-def g4():
-    # about two hundred pigeons agree on being a person; one arm is already flying apart
-    P = folk.Person(dict(gender=.6, age=.6, muscle=.7, weight=.9), height=1.95, pose=dict(hips=(0, 0, .0), turn=(0, 0, 8), spine=(4, 0, 2), chest=(2, 0, 2), neck=(4, 0, 4), head=(0, 0, 6), arm_r=dict(at=(.66, .28, 1.70), pole=(1, -.4, -.4), dir=(.5, .4, .6), palm=(0, 1, 0)), arm_l=dict(at=(-.44, .30, 1.02), pole=(-1, -.6, 0), dir=(-.1, .7, -.5), palm=(.5, 0, -.8)), leg_r=dict(at=(.17, .22, .10), yaw=-12), leg_l=dict(at=(-.17, -.16, .10), yaw=12)))
-    f = Fig('G4', 2.45, az=20, man=((1.42, -.72), 8), target=(.14, .06, 1.18), frame=2.95); rng = np.random.default_rng(8); hd = U(.016, ell((0, 0, 0), (.048, .092, .050), rot(14)), ell((0, .062, .030), (.034, .045, .040), rot(40)), ball((0, .098, .066), .0265), cone((0, .118, .064), (0, .142, .058), .008, .0025)); tail = box((0, -.130, -.018), (.030, .060, .0055), .004, rot(8)); fold = U(.010, hd, tail, Sym(ell((.044, -.024, .012), (.013, .096, .040), rot(6, -10, 5))))
+def pigeon():
+    """Three poses of one bird (folded, flying, wings up) and its feathers."""
+    hd = U(.016, ell((0, 0, 0), (.048, .092, .050), rot(14)), ell((0, .062, .030), (.034, .045, .040), rot(40)), ball((0, .098, .066), .0265), cone((0, .118, .064), (0, .142, .058), .008, .0025)); tail = box((0, -.130, -.018), (.030, .060, .0055), .004, rot(8)); fold = U(.010, hd, tail, Sym(ell((.044, -.024, .012), (.013, .096, .040), rot(6, -10, 5))))
     wing = lambda s, up, sw=0: ext([(0, .055), (.10, .075), (.20, .045), (.275, -.02), (.235, -.035), (.15, -.045), (.06, -.055), (0, -.05)], .0042, bev=-.002, r=.0015).at((s*.025, .0, .028), (np.diag([s, 1, 1.])@rot(0, -up, sw) if s > 0 else np.diag([-1., 1, 1.])@rot(0, -up, sw)))
     fly = U(.010, hd, box((0, -.135, -.012), (.052, .062, .0045), .003, rot(6)), wing(1, 26), wing(-1, 26)); upw = U(.010, hd, box((0, -.135, -.018), (.056, .060, .0045), .003, rot(14)), wing(1, 62, -14), wing(-1, 62, -14))
     fe = 'let y=a.y; let x=abs(a.x); let r1=n3(vec3f(a.w*533.,2.,1.)); let r2=n3(vec3f(a.w*919.,7.,1.)); let g=n3(vec3f(a.xyz*vec3f(260.,90.,260.))); var c=mix(vec3f(.20,.215,.245),vec3f(.40,.41,.43),r1); c=mix(c,vec3f(.70,.68,.64),step(.80,r2)); c=mix(c,vec3f(.25,.13,.085),step(r2,.14)); let wg=step(.045,x)+step(.036,x)*step(y,.03)*step(-.12,y); let bar=(sst(.011,.006,abs(y+.052))+sst(.011,.006,abs(y+.085)))*clamp(wg,0.,1.); let tip=sst(.15,.21,x); c=mix(c,vec3f(.030,.030,.036),clamp(bar+tip,0.,1.)*.85); c=mix(c,vec3f(.045,.047,.055),sst(-.150,-.172,y)); let nk=sst(.035,.06,y)*sst(.108,.080,y)*step(x,.045); let ir=.5+.5*sin(nv*9.+a.z*60.); c=mix(c,mix(vec3f(.035,.17,.10),vec3f(.20,.045,.17),ir),nk*.85); c=mix(c,vec3f(.035,.04,.05),step(.100,y)*.6); c=mix(c,vec3f(.60,.52,.42),step(.121,y)); let ey=length(vec2f(y-.103,a.z-.070)); c=mix(c,vec3f(.60,.16,.03),step(ey,.0052)); c=mix(c,vec3f(.01),step(ey,.0026)); M.col=c*(.72+.5*g); M.rough=.62; M.sheen=.35; M.metal=nk*.35;'
-    mt = Mat(fe, None, eps=.0009); X_, N_ = on_skin(P, 5000, 4); K = []
+    mt = Mat(fe, None, eps=.0009); return fold, fly, upw, mt
+
+@figure('G4', 'Schwarm')
+def g4(agree=1.):
+    # about two hundred pigeons agree on being a person; one arm is already flying apart
+    P = folk.Person(dict(gender=.6, age=.6, muscle=.7, weight=.9), height=1.95, pose=dict(hips=(0, 0, .0), turn=(0, 0, 8), spine=(4, 0, 2), chest=(2, 0, 2), neck=(4, 0, 4), head=(0, 0, 6), arm_r=dict(at=(.66, .28, 1.70), pole=(1, -.4, -.4), dir=(.5, .4, .6), palm=(0, 1, 0)), arm_l=dict(at=(-.44, .30, 1.02), pole=(-1, -.6, 0), dir=(-.1, .7, -.5), palm=(.5, 0, -.8)), leg_r=dict(at=(.17, .22, .10), yaw=-12), leg_l=dict(at=(-.17, -.16, .10), yaw=12)))
+    f = Fig('G4', 2.45, az=20, man=((1.42, -.72), 8), target=(.14, .06, 1.18), frame=2.95); rng = np.random.default_rng(8); fold, fly, upw, mt = pigeon(); X_, N_ = on_skin(P, 5000, 4); K = []
     from scipy.spatial import cKDTree
     hx, hn = P.at('head', (0, .02, .04)), None; g_ = [(x, n, 0) for x, n in zip(X_, N_)]+[(hx+d*V(.10, .11, .13), d, 1) for d in (nrm(rng.normal(size=3)) for _ in range(260))]+[(P.jp['hand_'+q]+rng.normal(0, .05, 3), nrm(rng.normal(size=3)), 1) for q in 'rl' for _ in range(20)]
     for x, n, h in g_:
@@ -90,10 +96,14 @@ def g4():
         if arm > .35 and rng.random() < arm: x = x+V(rng.uniform(0, .30), rng.uniform(-.1, .2), rng.uniform(-.05, .32))*arm; (B if rng.random() < .5 else C_).append((x, look(nrm(V(-.3, 0, 1)+rng.normal(0, .3, 3)), nrm(V(.9, .3, .4)+rng.normal(0, .4, 3))), k))
         else: (A if rng.random() < .86 else C_).append((x, R, k))
     for _ in range(24): t = rng.random(); (B if rng.random() < .6 else C_).append((V(.62+.55*t+rng.normal(0, .10), .25+rng.normal(0, .22), 1.72+.62*t+rng.normal(0, .14)), look(nrm(V(-.25, 0, 1)+rng.normal(0, .3, 3)), nrm(V(.8, .2, .5)+rng.normal(0, .35, 3))), rng.uniform(.9, 1.08)))
+    if agree < 1:   # not agreed yet: a turning cloud
+        for x, R, k in list(A):
+            if rng.random() > agree*.35: q = V(x[0]-.1, x[1], 0); o_ = 1-agree; w = o_*(.5+.9*x[2]); c_, s_ = np.cos(w), np.sin(w); z = V((q[0]*c_-q[1]*s_)*(1+.9*o_), (q[0]*s_+q[1]*c_)*(1+1.6*o_), x[2]*1.02+.05)+rng.normal(0, .16*o_+.02, 3); z[2] = max(z[2], .15); (B if rng.random() < .55 else C_).append((z, look(nrm(V(0, 0, 1)+rng.normal(0, .35, 3)), nrm(V(-q[1], q[0], .25)+rng.normal(0, .35, 3))), k))
+        A.clear()
     for x, y, a in ((-.50, .62, 40), (.44, .72, -70), (-.72, .30, 150), (.72, .36, 20)): A.append((V(x, y, .085), rot(z=a), 1.))
     for L, n in ((A, fold), (B, fly), (C_, upw)):
         for k in range(0, len(L), 60): f.add(Inst(n, L[k:k+60]), mt)
-    f.kw['count'] = len(A)+len(B)+len(C_); f.add(U(0, *[cone((x+s*.016, y+.0, .055), (x+s*.018, y+.01, .004), .0045) for x, y in ((-.50, .62), (.44, .72), (-.72, .30), (.72, .36)) for s in (1, -1)]), m.flat('#b0402e', .6)); f.add(balls([(x, y, .006) for x, y in zip(rng.uniform(-.6, .6, 26), rng.uniform(.5, .95, 26))], rng.uniform(.004, .011, 26)), m.flat('#c9a56a', .8)); f.add(U(.06, ell((0, 0, 1.15), (.16, .10, .30))), m.flat('#15161a', .9)); return f
+    f.kw['count'] = len(A)+len(B)+len(C_); f.add(U(0, *[cone((x+s*.016, y+.0, .055), (x+s*.018, y+.01, .004), .0045) for x, y in ((-.50, .62), (.44, .72), (-.72, .30), (.72, .36)) for s in (1, -1)]), m.flat('#b0402e', .6)); f.add(balls([(x, y, .006) for x, y in zip(rng.uniform(-.6, .6, 26), rng.uniform(.5, .95, 26))], rng.uniform(.004, .011, 26)), m.flat('#c9a56a', .8)); f.add(U(.06, ell((0, 0, 1.15), (.16, .10, .30))), m.flat('#15161a', .9)) if agree == 1 else None; return f
 
 @figure('G5', 'Teppichreiter')
 def g5():

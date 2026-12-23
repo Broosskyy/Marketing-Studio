@@ -14,7 +14,8 @@ def a1():
     for i in range(3): z = 1.035-.040*i; _, cy, rx, ry = P.sect(max(z, .93)); f.add(P.on('pelvis' if i else 'spine_01', I(.002, Loft([(z-.05, 0, cy, rx+.058+.016*i, ry+.056+.012*i), (z+.03, 0, cy, rx+.036+.012*i, ry+.036+.010*i)]).shell(.0036), box((0, 0, z-.012), (1, 1, .030)))), steel if i != 1 else red)
     for s in (1, -1): f.add(P.on('pelvis', I(.004, Loft([(.70, s*.128, .02, .100, .112), (.93, s*.105, .02, .105, .125)]).shell(.004), box((s*.24, 0, .81), (.19, 1, .115)), plane((0, .0, .80), (0, -1, .3)))), red); 
     belt(f, P, under, 1.045, .017, .036, trim)
-    for q in 'rl': f.add(pauldron(P, q, r=.118, h=.088, n=3), red if q == 'l' else steel, P.frame('upperarm_'+q)); c, R = P.limb('lowerarm_'+q); f.add(U(0, C(.003, ell((0, .008, 0), (.058, .058, .066)).shell(.0034), box((0, -1.0, 0), (1, 1, 1))), I(.002, ell((0, .0, 0), (.080, .030, .030)).shell(.003), plane((0, 0, 0), (0, -1, 0)))).at(c, R), steel); gauntlet(f, P, q, steel, under); cuisse(f, P, q, steel); greave(f, P, q, steel); boots(f, P, dark, .16, .012)
+    for q in 'rl': f.add(pauldron(P, q, r=.118, h=.088, n=3), red if q == 'l' else steel, P.frame('upperarm_'+q)); c, R = P.limb('lowerarm_'+q); f.add(U(0, C(.003, ell((0, .008, 0), (.058, .058, .066)).shell(.0034), box((0, -1.0, 0), (1, 1, 1))), I(.002, ell((0, .0, 0), (.080, .030, .030)).shell(.003), plane((0, 0, 0), (0, -1, 0)))).at(c, R), steel); gauntlet(f, P, q, steel, under); cuisse(f, P, q, steel); greave(f, P, q, steel)
+    boots(f, P, dark, .16, .012)
     # promise cord on the shield arm
     a, R = P.limb('upperarm_l', .62); 
     for i in range(3): f.add(torus((0, 0, .012*i), .067-.001*i, .0052).at(a, R@rot(5*i-4, 4)), m.cloth('#b98b2f', weave=1500)); 
@@ -26,7 +27,7 @@ def a1():
     f.add(out(U(.004, tube([surf(.115*np.sin(t), .10+.115*np.cos(t)) for t in np.linspace(.35, 5.93, 30)], .0105), tube([surf(.04+.0, .205), surf(.0, .10), surf(-.02, -.06), surf(.0, -.30)], .0105, smooth=6), tube([surf(-.04, .205), surf(-.0, .10), surf(.02, -.06), surf(.0, -.30)], .0105, smooth=6))), m.flat('#e2d8c0', .5), (c, Rs)); f.add(out(balls([surf(x, z, .013) for x in (-.305, .305) for z in (-.30, -.10, .10, .30, .47)]+[surf(x, z, .013) for x in (-.12, .12) for z in (.565, -.52)], .0085)), trim)
     f.add(shoulder_cape(P, 1.02, 1.75, collide=[f.parts[k][0] for k in range(len(f.parts)) if False], back=.045, wide=.95, key='a1', wind=(.4, -1.2, 0), gust=.5), wool)
     for s in (1, -1): f.add(P.on('spine_03', cyl((s*.150, .062, 1.418), (s*.153, .072, 1.420), .022, r=.004)), trim)
-    return f
+    f.P = P; return f
 
 @figure('A2', 'Glockenträger')
 def a2():
@@ -158,22 +159,22 @@ def a7():
     f.kw['face'] = P.at('head', (0, .03, .06))+sh; return f
 
 @figure('A8', 'Laternenruferin')
-def a8():
+def a8(lit=9):
     # drags a forked pole with nine lanterns; every light is a helper. Plum and ochre shawls, wide hat of straw
     P = folk.Person(dict(gender=0, age=.72, muscle=.4, weight=.62, race=(.1, .1, 1)), face=dict(mouthSmile=.35, eyeSquint=.35, browInnerUp=.25), height=1.62, look=(14, 6), pose=dict(hips=(.02, 0, -.05), turn=(0, 0, -8), spine=(14, 0, 4), chest=(10, 0, 6), neck=(-6, 0, 6), head=(-10, 6, 10), arm_r=dict(at=(.38, .26, 1.18), pole=(1, -.8, -.3), dir=(-.35, .8, .2), palm=(-.8, -.4, 0)), hand_r='grip', arm_l=dict(at=(.12, .34, .98), pole=(-1, -.2, -.4), dir=(.9, .4, .1), palm=(0, -.6, -.8)), hand_l='grip', leg_r=dict(at=(.14, -.22, .085), yaw=-20, pitch=-16, toe=14), leg_l=dict(at=(-.12, .20, .076), yaw=6)))
-    f = Fig('A8', 1.95, az=30, face=P.at('head', (0, .03, .06)), man=((-1.0, -.72), -12), target=(.12, .10, 1.0), frame=2.42, exposure=.95, bloom=.10); f.dark = .30; plum = m.cloth('#5c2f4a', scale=1.2, dirt=.45, pattern='M.col=mix(M.col,vec3f(.36,.17,.03),step(.955,a.y)); M.col=mix(M.col,vec3f(.36,.17,.03),step(.89,a.y)*step(a.y,.905));'); och = m.cloth('#b57a2c', scale=1.2, pattern='let k=abs(fract(a.x*18.+a.y*6.)-.5)+abs(fract(a.x*18.-a.y*6.)-.5); M.col=mix(M.col,vec3f(.22,.03,.03),sst(.30,.22,k));'); teal = m.cloth('#2f5a5c', scale=1.2, dirt=.4)
+    f = Fig('A8', 1.95, az=30, face=P.at('head', (0, .03, .06)), man=((-1.0, -.72), -12), target=(.12, .10, 1.0), frame=2.42, exposure=.95, bloom=.05); f.dark = .30; plum = m.cloth('#5c2f4a', scale=1.2, dirt=.45, pattern='M.col=mix(M.col,vec3f(.36,.17,.03),step(.955,a.y)); M.col=mix(M.col,vec3f(.36,.17,.03),step(.89,a.y)*step(a.y,.905));'); och = m.cloth('#b57a2c', scale=1.2, pattern='let k=abs(fract(a.x*18.+a.y*6.)-.5)+abs(fract(a.x*18.-a.y*6.)-.5); M.col=mix(M.col,vec3f(.22,.03,.03),sst(.30,.22,k));'); teal = m.cloth('#2f5a5c', scale=1.2, dirt=.4)
     P.dress(f, m.skin('olive', age=.9), iris='#33261a', body=False); hc = m.strands('#b9b4aa'); f.add(coiff.brows(P, thick=.9), m.strands('#8c8780')); f.add(coiff.grow(P, coiff.scalp, coiff.tangent(P, (0, -1, -.3)), .16, n=2200, r=.0018, layers=.005, grav=.1, stand=.05, stick=.9), hc)
     shirt(f, P, plum, .90, 1.47, .9, .016); f.add(P.wear(.012, U(0, r_arm(P, 'r', .8, 1.98), r_arm(P, 'l', .8, 1.98)), folds(), soft=.7), teal); f.add(skirt(P, 1.02, .92, 2.9, .030, 1.45, key='a8', n=42, m_=96), plum); f.add(skirt(P, 1.03, .50, 2.2, .044, 1.25, key='a8b', n=24, m_=80), teal); boots(f, P, m.leather('#4a3426'), .16, .012); belt(f, P, m.cloth('#c9a13b'), 1.04, .035, .050)
     f.add(shoulder_cape(P, .50, 2.0, key='a8', wide=1.03, back=.0, n=26, m_=64, gather=1.2), och); k = P.height/1.75; f.add(P.on('spine_03', U(.03, *[ell(V(0, .012, 1.455+.030*i)*k, V(.140-.020*i, .125-.016*i, .030)*k, rot(8*(-1)**i, 6*(-1)**i)) for i in range(3)])).disp('(fbm(p*22.)-.5)+.5*sin(p.z*90.+5.*fbm(p*8.))', .010), och)
-    c, H_ = P.frame('head', (0, -.002, .145)); hat = rev([(0, .115), (.018, .108), (.085, .055), (.17, .012), (.285, -.045), (.283, -.055), (.165, .000), (.08, .040), (0, .085)], .003); f.add(hat.disp('sin(length(p.xy)*420.)*.5+.6*(fbm(vec3f(atan2(p.x,p.y)*20.,length(p.xy)*30.,1.))-.5)', .0018).at(c, H_@rot(-8, 3)), m.cloth('#c8a566', weave=1300, scale=2), (c, H_))
+    c, H_ = P.frame('head', (0, -.002, .145)); hat = rev([(0, .115), (.018, .108), (.085, .055), (.17, .012), (.285, -.045), (.283, -.055), (.165, .000), (.08, .040), (0, .085)], .003); f.add(hat.disp('sin(length(p.xy)*420.)*.5+.6*(fbm(vec3f(atan2(p.x,p.y)*20.,length(p.xy)*30.,1.))-.5)', .0018).at(c, H_@rot(9, 3)), m.cloth('#c8a566', weave=1300, scale=2), (c, H_))
     p, R = P.palm('r'); top = V(p[0]+.10, p[1]-.10, 2.02); bot = V(p[0]-.02, p[1]+.03, .02); z = nrm(top-bot); wd = m.wood('#5a3c25', scale=1.6); f.add(tube([bot, bot+z*.6+V(.012, 0, 0), p, p+z*.4+V(-.012, 0, 0), top], [.019, .018, .0175, .019, .024], smooth=6).disp('fbm(p*vec3f(30.,30.,8.))-.5', .010), wd); arms = []; hooks = []
-    for a, h, L in ((20, -.06, .42), (140, -.10, .36), (255, -.04, .40), (80, -.34, .30), (200, -.36, .33), (320, -.30, .34), (110, .02, .20), (285, .06, .16), (0, .10, .0)):
+    for a, h, L in ((20, -.06, .42), (140, -.10, .36), (255, -.04, .40), (80, -.34, .30), (200, -.36, .33), (348, -.36, .20), (110, .02, .20), (285, .06, .16), (0, .10, .0)):
         t = np.radians(a); d = V(np.sin(t), np.cos(t), .28); o = top+z*h; e = o+d*L; arms.append(tube([o, o+d*L*.5+V(0, 0, .035), e], [.014, .010, .007], smooth=5)); hooks.append(e)
     f.add(U(.015, *arms), wd); fr = m.metal('#5d5348', .45); fr2 = m.brass(.35); pn = [pane((1., .50, .16), 7.), pane((1., .62, .26), 6.), pane((1., .42, .14), 8.)]; rng = np.random.default_rng(2)
     for i, e in enumerate(hooks):
         dz = .03+.05*(i % 3); f.add(cone(e, e-V(0, 0, dz), .0022), fr); q = e-V(0, 0, dz); out = q-V(top[0], top[1], q[2]); Rl = rot(rng.uniform(-6, 6), rng.uniform(-6, 6), rng.uniform(0, 90))
-        for n, key in lantern(1.18+.22*(i % 2)-.12*(i == 7), i % 3): f.add(n.at(q, Rl), pn[i % 3] if key == 'pane' else (fr if i % 2 else fr2), (q, Rl))
-    return f
+        for n, key in lantern(1.18+.22*(i % 2)-.12*(i == 7), i % 3): f.add(n.at(q, Rl), (pn[i % 3] if i < lit else m.flat('#4a4438', .15, coat=.8)) if key == 'pane' else (fr if i % 2 else fr2), (q, Rl))
+    f.P = P; return f
 
 @figure('A9', 'Totengräber')
 def a9():

@@ -13,7 +13,7 @@ def r_arm(P, q, t0=0.0, t1=2.0, r=.10):
     k = P.height/1.75; J = [P.J[b+'_'+q] for b in ('upperarm', 'lowerarm', 'hand')]; n = []
     for i in (0, 1):
         a, b = max(t0-i, 0), min(t1-i, 1)
-        if b > a: d = J[i+1]-J[i]; e = nrm(d)*.03*k; A, B = J[i]+d*a, J[i]+d*b; n.append(cyl(A-(e if t0 < i else 0), B+(e if t1 > i+1 else 0), r*k*(1.0 if i == 0 else .8), r=.0005))
+        if b > a: d = J[i+1]-J[i]; e = nrm(d)*.03*k; A, B = J[i]+d*a, J[i]+d*b; n.append(cyl(A-(e if t0 < i else 0), B+(e if t1 > i+1 else 0), r*k*(1.0 if i == 0 else .8), r=.0005)); t0 or i or n.append(ball(J[0], r*k*1.15))   # shoulder cap
     return U(0, *n)
 def r_leg(P, q, z0, z1): k = P.height/1.75; s = 1 if q == 'r' else -1; return box((s*.16*k, 0, (z0+z1)/2), (.155*k, .5, (z1-z0)/2))
 def z_(P, s): return P.height/1.75*s
@@ -177,7 +177,7 @@ def arc(a, b, seed=0, n=9, jag=.10, bow=(0, 0, 0)):
 def coat(f, P, mat, length=.62, hem=1.9, off=.024, slot=.03, key='coat', t=1.86, z=1.0, z1=1.485, collar=.07, lining=None, a=(7, 58), wrinkle=(55, 12), pocket=False, arms='rl', **kw):
     """Open coat or jacket: soft upper part with a front slit, simulated skirt (length 0: ends at the waist), stand-up collar."""
     k = P.height/1.75; up = [r_torso(P, (.96 if length else .90)*k, z1*k)]+[r_arm(P, q, 0, t, .13) for q in arms]; n = P.wear(off*k, U(0, *up), folds(*wrinkle), soft=.9); n = C(.004, n, P.on('spine_03', ext([(-.004-slot*.4, .85*k), (.004+slot*.4, .85*k), (slot, 1.25*k), (slot*2.3, 1.55*k), (-slot*2.3, 1.55*k), (-slot, 1.25*k)], .16, c=(0, .20, 0), R=np.stack([V(1, 0, 0), V(0, 0, 1), V(0, -1, 0)], 1)))) if slot else n; f.add(n, mat)
-    if length: f.add(drape.cape(waist_ring(P, z, off+.010, 64)[a[0]:a[1]], length*k, hem*k, n=int(14+length*30), m=68, collide=[P.body], key=key, gather=1.12, spread=.06, stiff=.4, **kw), mat)
+    if length: f.add(drape.cape(waist_ring(P, z, off+.010, 64)[a[0]:a[1]], length*k, hem*k, n=int(14+length*30), m=68, collide=[P.loose.grow(.024)], key=key+'L', gather=1.12, spread=.06, stiff=.4, **kw), mat)
     if collar: y = P.J['neck_01'][1]; f.add(P.on('spine_03', C(.003, Loft([(1.405*k, 0, y-.012, .118*k, .100*k), (1.445*k, 0, y-.012, .098*k, .090*k), ((1.445+collar)*k, 0, y-.020, .104*k, .098*k)]).shell(.0042), ext([(0, 1.36*k), (.12, 1.62*k), (-.12, 1.62*k)], .2, c=(0, .20, 0), R=np.stack([V(1, 0, 0), V(0, 0, 1), V(0, -1, 0)], 1)))), lining or mat)
 def ribbon(pts, w, up=(0, 0, 1), th=.0036, h=.0045, wave=.0, waves=3., n=44, taper=1.0, twist=0, seed=0):
     """Strip of cloth along a path. wave: flutter in metres, growing towards the free end."""

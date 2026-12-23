@@ -239,7 +239,7 @@ class Person:
         if body: f.add(sd.Plain(s.body), skin)
         if head:
             f.add(s.head, skin)
-            for q in 'rl': n, (c, R), k = s.eyes[q]; f.add(n, m.eye(iris, size=k, glowc=glow), (c, R)); L = s.eye0['lash_'+q]; L = L[((L-c)@s.R['head'])[:, 2] > .001]; f.add(sd.balls(L, .00019*s.height/1.75), m.flat(lash, .6))
+            for q in 'rl': n, (c, R), k = s.eyes[q]; f.add(n, m.eye(iris, size=k, glowc=glow), (c, R)); L = s.eye0['lash_'+q]; z = ((L-c)@s.R['head'])[:, 2]; L = L[z > min(.001, np.median(z))]; f.add(sd.balls(L, .00019*s.height/1.75), m.flat(lash, .6))
         if hands:
             for q in 'rl': f.add(s.hand[q], skin)
 

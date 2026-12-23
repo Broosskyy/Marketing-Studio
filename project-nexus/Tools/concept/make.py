@@ -1,6 +1,6 @@
 """Figures: python make.py quick|proof|final|sil <ids ...>   (ids like A1 B5, a family letter, or all)
 quick: clay preview on the processor. proof: small path traced pictures through the queue. final: full size pictures."""
-import importlib, os, sys, time
+import importlib, json, os, sys, time
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import sd, studio, folk, mats as m, card, quick as qk
@@ -15,9 +15,20 @@ def load(ids):
     o = []
     for i in ids: o += [k for k in REG] if i == 'all' else [k for k in REG if k[0] == i] if len(i) == 1 else [i]
     return o
+def place(id, f):
+    """Picture section and place of the grey person, from a small outline made on the processor. Kept until the figure's script changes."""
+    import hashlib, inspect, layout
+    p = f'{WORK}/cache/lay_{id}_{hashlib.sha1(inspect.getsource(REG[id][0]).encode()).hexdigest()[:10]}.json'
+    if not os.path.exists(p):
+        v = view(f); fr = v['frame']*1.7; a = qk.quick(f, 320, 400, **{**v, 'frame': fr}, mask=True); q = layout.solve(a, fr, v['target'], v.get('az', 22)); json.dump(q, open(p, 'w'))
+    q = json.load(open(p)); return dict(frame=q[0], target=tuple(q[1]), man=tuple(q[2]))
 def build(id, man=True):
     fn, name, info = REG[id]; f = fn(); f.id = id; f.name = f'{id} {name}'
-    if man and f.kw.get('man') is not None: f.add(folk.scale_man(*f.kw['man']), GREY)
+    if f.kw.get('man') is not None and not f.kw.get('fixed'): f.kw.update(place(id, f))
+    if man and f.kw.get('man') is not None:
+        q = f.kw['man']
+        if len(q) == 3: a = np.radians(f.kw.get('az', 22)); q = (np.array([-np.cos(a), np.sin(a)])*q[0]-np.array([np.sin(a), np.cos(a)])*q[1]+np.array(f.kw.get('target', (0, 0, 0)))[:2], -f.kw.get('az', 22)+q[2])   # (right in the picture, behind the figure, turn)
+        f.add(folk.scale_man(*q), GREY)
     f._human = GREY; return f
 def font(s, bold=False): return ImageFont.truetype('C:/Windows/Fonts/'+('segoeuib.ttf' if bold else 'segoeui.ttf'), s)
 def sheet(path, ims, cols, labels=None, bg=(214, 214, 212)):
@@ -28,7 +39,7 @@ def sheet(path, ims, cols, labels=None, bg=(214, 214, 212)):
     S.save(path, quality=88); return S
 def im(a): return Image.fromarray((np.clip(a, 0, 1)*255+.5).astype(np.uint8))
 def view(f): return {k: f.kw[k] for k in ('az', 'el', 'frame', 'target') if k in f.kw}
-SIZE = dict(proof=(560, 700, 64), final=(1200, 1500, 200))
+SIZE = dict(proof=(560, 700, 64), final=(1200, 1500, 72))
 def jobs_of(i, cmd, opt):
     """All pictures wanted of one figure."""
     f = build(i); W, H, n = SIZE[cmd]; v = view(f); n = int(n*f.kw.get('spp', 1)); o = []
@@ -43,7 +54,7 @@ def worker(folder, cmd, opt, ids):
         try:
             for k, j in enumerate(jobs_of(i, cmd, opt)): card.store(folder, order.index(i)*8+k, j)
             print(i, 'built', f'{time.time()-t:.0f} s', flush=True)
-        except Exception: print(i, 'FAILED', traceback.format_exc()[-700:], flush=True)
+        except Exception: print(i, 'FAILED', chr(10).join(l for l in traceback.format_exc().split(chr(10)) if "^^^" not in l)[-900:], flush=True)
 def main(cmd, ids, opt):
     ids = load(ids); t = time.time()
     if cmd == 'quick':
@@ -56,7 +67,7 @@ def main(cmd, ids, opt):
         import json, subprocess
         f = card.folder(cmd); n = min(opt.get('n', 4), len(ids)); opt['order'] = ids; env = {**os.environ, 'OMP_NUM_THREADS': '2', 'OPENBLAS_NUM_THREADS': '2'}; P = [subprocess.Popen([sys.executable, '-B', __file__, 'worker', f, cmd, json.dumps(opt), *ids[k::n]], creationflags=0x4000, env=env) for k in range(n)]; [p.wait() for p in P]
         card.run(f); o = []; lab = []
-        for j, R in card.fetch(f): a = studio.develop(j, R); p = f'{WORK}/{cmd}_{j["name"]}.png'; studio.save(a, p); o.append(im(a)); lab.append(j['name'])
+        for j, R in card.fetch(f): a = studio.develop(j, R); p = f'{WORK}/{cmd}_{j["name"]}.png'; studio.save(a, p); np.savez_compressed(f'{WORK}/{cmd}_{j["name"]}.npz', a=(np.clip(R['a'], 0, 1)*255).astype(np.uint8), hum=(np.clip(R['hum'], 0, 1)*255).astype(np.uint8), frame=j['kw'].get('frame', 0), target=j['kw'].get('target', (0, 0, 0)), az=j['kw'].get('az', 22)); o.append(im(a)); lab.append(j['name'])
         print('ready', f'{time.time()-t:.0f} s', lab, flush=True); import shutil; shutil.rmtree(f, ignore_errors=True)
         if cmd == 'proof' and o: sheet(f'{WORK}/proof{opt.get("tag", "")}.jpg', o, opt.get('cols', min(4, len(o))), lab)
 if __name__ == '__main__':

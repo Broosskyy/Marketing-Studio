@@ -60,7 +60,7 @@ def shot(fig, name=None, W=900, H=1200, az=22, el=4, frame=None, target=None, sp
     if fig.__dict__.get('_prog') is None or fig.__dict__.get('_nparts') != len(fig.parts): fig._prog = sd.write(fig, human); fig._nparts = len(fig.parts)
     src, const, c, (blo, bhi) = fig._prog; clear = const['GLASS'] == 'true' or fig.sigm > 0
     code = program(src, const, depth or (5 if clear else 4), itmax=1100 if clear else 800); cam = camera(target, az, el, frame, W/H)
-    return dict(name=name or fig.name, kw={k: v for k, v in fig.kw.items() if k in ('exposure', 'bloom')}, code=code, unif=pack(cam, lights((0, 0, hh*.52), az, S, key, rim, fill), W, H, 1, blo, bhi, fig.dark if dark is None else dark, S), data=c.data, tex=c.tex, W=W, H=H, spp=spp)
+    return dict(name=name or fig.name, kw={**{k: v for k, v in fig.kw.items() if k in ('exposure', 'bloom')}, 'frame': float(frame), 'target': [float(x) for x in target], 'az': float(az)}, code=code, unif=pack(cam, lights((0, 0, hh*.52), az, S, key, rim, fill), W, H, 1, blo, bhi, fig.dark if dark is None else dark, S), data=c.data, tex=c.tex, W=W, H=H, spp=spp)
 
 def develop(job, R, exposure=1.0, dn=True, bloom=None): kw = job['kw']; return finish(R, exposure*kw.get('exposure', 1.0), kw.get('bloom', .05) if bloom is None else bloom, dn)
 
