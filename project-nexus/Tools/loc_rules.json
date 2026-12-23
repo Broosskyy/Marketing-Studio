@@ -40,7 +40,7 @@
   { "file": "Runtime/Player/Cam.cs", "text": "^MainCamera$", "why": "tag of Unity" },
   { "file": "Runtime/UI/KeyCaps.cs", "text": "^(LB\\+?|LB\\+(Up|Down|Left|Right|View))$", "why": "buttons of a pad, taken apart and translated" },
   { "file": "Runtime/Dev/PerfPanel.cs", "call": "line.Append|Open|*.StartNew|Many|StartNew|ProfilerRecorder.StartNew", "why": "numbers of the panel, its words go through Loc.T; names of counters" },
-  { "file": "Core/Loc.cs", "text": "^\\\\\\[|^\\\\\\{|^\\[0-9\\]", "why": "patterns" },
+  { "file": "Core/Loc.cs", "text": "^\\\\\\[|^\\\\\\{|^\\(?\\[0-9", "why": "patterns" },
   { "file": "Core/Net/Client.cs", "text": "^cannot reach the server", "why": "cut in two by OnlineScreens.Reason, the first part has its entry" },
   { "file": "Runtime/UI/KeyCaps.cs", "text": "^<color", "why": "colour around a key" },
   { "file": "Runtime/UI/Hud.cs", "text": "^\\[use\\] $|^\\[use\\] \\{0\\}$|^\\[use\\]\\s*$", "why": "key in front of a prompt that is translated already" },
