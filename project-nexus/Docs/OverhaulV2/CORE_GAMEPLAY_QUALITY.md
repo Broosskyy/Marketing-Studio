@@ -65,11 +65,15 @@ Danach: Schritte nach Untergrund und Gewicht, Rüstungsgeräusche, Raumhall je G
 
 | Paket | Inhalt | Umfang |
 |---|---|---|
-| U1 | HUD in drei Stufen: *ruhig, normal, voll*. Elemente erscheinen, wenn sie gebraucht werden | M |
-| U2 | Alle Tastennamen aus der Belegung, richtig für Tastatur, Controller und Berührung. Der erste Teil ist in 0.2.4 enthalten | S |
-| U3 | Hilfe und Lexikon, durchsuchbar, Einträge erscheinen mit dem ersten Vorkommen | M |
+| U1 | Anzeigen treten zurück, wenn nichts passiert, und kommen mit dem ersten Schuss, Treffer oder Tastendruck zurück. Einstellung *Ruhig* oder *Immer alle*. **Umgesetzt**, eine dritte Stufe fehlt | M |
+| U2 | Alle Tastennamen aus der Belegung, richtig für Tastatur, Controller und Berührung. **Umgesetzt:** Im Text steht `[jump]`, gezeichnet wird das Tastenbild. Auf Touchgeräten fehlen noch Symbole für sechs Aktionen, deren Hinweise entfallen dort | S |
+| U3 | Hilfe im Pausenmenü, neun Seiten, jederzeit lesbar. **Umgesetzt**, eine Suche und Einträge nach Fortschritt fehlen | M |
 | U4 | Übersicht der Formen, Ausrüstung am Körper, Vergleich | M, mit Phase 3 |
-| U5 | Prüfteil *text*: jede Ansicht in beiden Sprachen und vier Seitenverhältnissen, meldet Überlappung, Abschneiden und fremde Sprache | M |
+| U5 | Prüfteile `texts` und `pad`. **Umgesetzt**, Ergebnisse unten | M |
+
+**Lesbarkeit.** Schrift vor der Spielwelt hat einen dunklen Rand. Hinter Ziel, Meldung, Untertitel und den Namen im Atelier liegt dunkles Glas in der Größe des Textes. Die Schriftgröße gibt es in drei Stufen, sie wirkt in allen Menüs, Anzeigen und Untertiteln. Passt eine Übersetzung nicht, wird die Schrift etwas kleiner, höchstens um ein Viertel.
+
+**Menüs mit dem Controller.** Nach jeder Wahl wird die Ansicht neu gezeichnet. Die Markierung bleibt jetzt auf demselben Element, und Listen rollen mit. B und Esc schließen immer nur eine Sache: erst die Rückfrage, dann das Menü. Das Atelier ließ sich vorher mit Esc gar nicht verlassen.
 
 ## Fahrzeuge und Fortbewegung
 

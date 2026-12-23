@@ -102,15 +102,15 @@ Rund 1.430 deutsche Einträge sind vorhanden. Geschichte und Untertitel sind wei
 
 | Paket | Inhalt | Umfang |
 |---|---|---|
-| N1 | Hinweis-System mit den Regeln oben, gut lesbar, Symbole je Eingabegerät | M |
+| N1 | Hinweis-System, gut lesbar, Symbole je Eingabegerät. **Umgesetzt** sind die Regeln 1 (nur ein Hinweis, ohne die Pause von 90 Sekunden), 3, 4, 5 und 7. Regel 6 fehlt | M |
 | N2 | Anzeige stufenweise freischalten | M |
 | N3 | Akt 0: Wohnung, Altstadt, zwei Diebe, Dachweg | L |
 | N4 | Riss und Mawgrid neu eingebettet, Phase 2 später | M |
 | N5 | Ruhigerer Boden im Riss, klare Umrisse der Gegner | S |
 | N6 | Titelbild und Modi freischalten | S |
-| N7 | Lexikon (gemeinsam mit U3) | M |
+| N7 | Lexikon (gemeinsam mit U3). **Umgesetzt** als Hilfe im Pausenmenü | M |
 | N8 | Drei Trainer | M |
-| N10 | Fehlende rund 200 deutsche Sätze, dazu ein Test, der jeden Satz ohne Eintrag meldet | S |
+| N10 | Fehlende deutsche Sätze, dazu ein Test, der jeden Satz ohne Eintrag meldet. **Umgesetzt** | S |
 | N9 | Testspieler „Neuling“ und Messung der Leselast | S, **zuerst** |
 
 ## Abnahme

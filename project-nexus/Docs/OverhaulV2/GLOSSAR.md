@@ -4,7 +4,7 @@ Der englische Satz im Quelltext ist der Schlüssel, die deutschen Sätze liegen 
 
 ## Ton
 
-- **Du.** Das Spiel und alle Figuren duzen, auch Juno und Halcyon. Einzige Ausnahme ist der **Postmeister**: Er siezt, das gehört zu ihm.
+- **Du.** Das Spiel selbst duzt immer, ebenso Halcyon, Teo, Ondra, Basri, Marisol und Haas. **Sie** sagen nur vier Figuren: der Postmeister Aurel Vane, Captain Rook, Nela und Wim. Juno siezt sie zurück. Eine Figur wechselt die Anrede nie.
 - Kurze, ganze Sätze. Hinweise sagen, was zu tun ist: „Zerstöre die Pylonen auf seinem Rücken“, nicht „Pylonen zerstören, um fortzufahren“.
 - Knöpfe stehen in der Grundform: „Kaufen“, „Zurück“, „Neue Geschichte“.
 - Kein halbes Englisch. Englisch bleiben nur Eigennamen und die unten genannten Wörter.
@@ -20,7 +20,7 @@ Der englische Satz im Quelltext ist der Schlüssel, die deutschen Sätze liegen 
 | Undercroft | Unterstadt | |
 | Concord Plaza | Concord Plaza | Eigenname |
 | the Terraces | die Terrassen | |
-| Postmaster | Postmeister | siezt |
+| Postmaster | Postmeister | sagt „Sie“ |
 | Conductor | Blitzleiter | Boss, nicht „Schaffner“ |
 | Warden | Wächter | |
 | Brute | Hüne | |
