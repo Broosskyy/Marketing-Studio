@@ -3,55 +3,79 @@ using UnityEngine;
 namespace Nexus
 {
     /// <summary>
-    /// Keeps the way between hero and camera free. Three steps: from the body to the point over the shoulder, from there back along the view, and the same for the
-    /// place where the view will be a moment later. The last one is what makes the camera glide along a wall instead of jumping in front of it.
+    /// Keeps the way between hero and camera free, in this order: from the body to the point over the shoulder, from there back along the view, and the same for
+    /// the places where the view will be a moment later. Looking ahead is what makes the camera glide along a wall instead of jumping in front of it.
+    /// The lens need not stand exactly behind the hero: beside a wall it swings to the free side, and it does the same when something cuts in too quickly.
+    /// The direction of the view never changes by that, the hero only stands a little further from the middle of the picture.
     /// </summary>
     public sealed partial class Cam
     {
         const int Walls = L.Solid, Bodies = 1 << L.Foe;
         /// <summary>Radius of the ball that stands for the camera: no smaller than the corners of the near plane.</summary>
         const float Ball = .22f, Slim = .12f;
-        /// <summary>Enemies from this radius on are walls for the camera. It looks over smaller ones.</summary>
+        /// <summary>Enemies from this radius on are walls for the camera. It looks over smaller ones and slides around them.</summary>
         const float Bulk = 1.3f;
-        static readonly RaycastHit[] hits = new RaycastHit[16];
+        /// <summary>Most degrees the lens may stand beside and above the straight line.</summary>
+        const float Aside = 32, Above = 18;
+        static readonly RaycastHit[] hits = new RaycastHit[32];
 
-        Follow boom, yawV, pitchV;
+        Follow boom, yawV, pitchV, swing, rise;
         /// <summary>Share of the shoulder offset in use, 0 behind the head, 1 all of it.</summary>
         Follow hand;
-        float oldYaw, oldPitch, tight, sideT, clearT;
-        int over = 1;
+        /// <summary>Way the lens has given small enemies.</summary>
+        Follow ex, ey, ez;
+        float oldYaw, oldPitch, tight, sideT, clearT, half = 50;
+        int over = 1, choice = -1;
         bool open;
+        Vector3 pace;
 
+        // ---- how far something is free
         /// <summary>Free way of a ball. Own is left out: the vehicle one sits in.</summary>
         static float Way(Vector3 from, Vector3 dir, float most, float ball, int mask, Transform own)
         {
             if (most <= 0) return 0;
-            int n = Physics.SphereCastNonAlloc(from, ball, dir, hits, most, mask, QueryTriggerInteraction.Ignore);
-            float free = most;
+            // A ball that touches something from the start tells nothing about the way ahead. A smaller one does, in the end one as thin as a ray.
+            for (float r = ball; r > .02f; r *= .5f)
+                if (Nearest(Physics.SphereCastNonAlloc(from, r, dir, hits, most, mask, QueryTriggerInteraction.Ignore), most, own, false, out float free)) return free;
+            Nearest(Physics.SphereCastNonAlloc(from, .02f, dir, hits, most, mask, QueryTriggerInteraction.Ignore), most, own, true, out float thin);
+            return Mathf.Max(0, thin-.05f);
+        }
+        static bool Nearest(int n, float most, Transform own, bool last, out float free)
+        {
+            free = most;
             for (int i = 0; i < n; i++)
             {
                 var c = hits[i].collider;
                 float d = hits[i].distance;
-                if (d >= free) continue;
                 if (own && c.transform.IsChildOf(own)) continue;
                 if (c.gameObject.layer == L.Foe && !Large(c)) continue;
-                // The ball already touches it. A thin ray tells whether it is in the way or only beside it.
+#if !NEXUS_SIM
                 if (d <= 0 && hits[i].point == Vector3.zero)
                 {
-#if !NEXUS_SIM
-                    if (!c.Raycast(new Ray(from, dir), out var r, most+ball)) continue;
-                    d = Mathf.Max(0, r.distance-ball);
-#endif
+                    if (last) continue;                         // the middle of the ball is inside, there is no way out to look for
+                    return false;
                 }
-                free = Mathf.Min(free, d);
+#endif
+                if (d >= free) continue;
+                free = d;
+                struck = c;
             }
-            return free;
+            return true;
         }
+        static Collider struck;
         static bool Large(Collider c)
         {
             var f = c.GetComponentInParent<Foe>();
             return !f || f.Radius >= Bulk || f.Height > 3;       // no foe of its own: a part of the giant
         }
+        static Vector3 Reach(Vector3 from, Vector3 to, float ball, Transform own)
+        {
+            Vector3 d = to-from;
+            float l = d.magnitude;
+            return l < .01f ? to : from+d/l*Way(from, d/l, l, ball, Walls, own);
+        }
+        /// <summary>From the shoulder to the lens: straight back, so many degrees to the left and up.</summary>
+        static Vector3 Back(Quaternion q, float left, float up) => q*(Quaternion.Euler(up, left, 0)*Vector3.back);
 
         /// <summary>Side the camera stands on, -1 to 1. Changes over by itself while the chosen shoulder is against a wall and the other one is free.</summary>
         float Side(float dt)
@@ -68,12 +92,14 @@ namespace Nexus
         /// <summary>Share of the shoulder offset that is free on the side in use and on the other one.</summary>
         float freeSide = 1, freeOther = 1;
 
+        // ---- one step
         void Boom(Hero h, Vector3 at, float dt)
         {
-            Transform own = Vessel();
-            var q = Quaternion.Euler(Pitch-kickP, Yaw, 0);
+            Transform own = Vessel(dt);
+            Change(ref at, dt);
+            var q = Quaternion.Euler(Pitch-kickP+leftPitch.X, Yaw+leftYaw.X, 0);
             // From the middle of the body, which is always in free space, to the place looked at.
-            Vector3 mid = Ride ? Ride.position+Vector3.up*.6f : h.transform.position+Vector3.up*(h.Low ? .6f : .95f);
+            Vector3 mid = Ride ? Ride.position+Vector3.up*Mathf.Max(.6f, RideHeight*.45f) : h.transform.position+Vector3.up*(h.Low ? .6f : .95f);
             at.y += Over(h, at, q, dt);
             Vector3 anchor = Reach(mid, at, Ball, own);
 
@@ -87,26 +113,32 @@ namespace Nexus
                 Vector3 other = q*new Vector3(-sign*Mathf.Max(off, .4f), .12f, 0);
                 freeOther = Way(anchor, other.normalized, other.magnitude, Ball+.02f, Walls, own)/other.magnitude;
             }
-            float dist = far.X, soon = 1, later = dist;
+            float dist = far.X, soon = 1, later = dist, when = .2f;
             if (dt <= 0) hand.Set(freeSide);
             else
             {
-                later = Ahead(h, anchor, arm, dist, own, dt, out soon);
+                later = Ahead(anchor, arm, dist, own, dt, out soon, out when);
                 soon = Mathf.Min(soon, freeSide);
                 hand.To(soon, soon < hand.X ? .17f : .55f, dt);
                 hand.Most(freeSide);
             }
-            Vector3 from = anchor+arm*hand.X, back = q*Vector3.back;
-            float hard = Way(from, back, dist, Ball, Walls | Bodies, own), goal = Mathf.Min(hard, later);
-            goal = Mathf.Min(goal, Behind(from, back, dist, dt));
+
+            Vector3 from = anchor+arm*hand.X;
+            float beside = Beside(from, q, dist, off, sign, own, dt);
+            Vector3 back = Back(q, swing.X, rise.X);
+            struck = null;
+            float hard = Way(from, back, dist, Ball, Walls | Bodies, own);
+            blocker = struck;
+            if (dt > 0 && hard < boom.X-.25f) hard = Hold(from, q, hard, own, ref back);
+            float goal = Mathf.Min(Mathf.Min(hard, later), Mathf.Min(beside, Behind(from, back, dist)));
             hard = Mathf.Min(hard, Dry(from, back, dist));
             if (dt <= 0) boom.Set(hard);
             else if (open && goal >= dist-.001f) boom.Set(dist);     // nothing in the way: the wanted distance has its own soft changes
             else
             {
-                // In at once when something comes, out again only after it has been free for a moment. Rows of posts would pump otherwise.
+                // In quickly when something comes, out again only after it has been free for a moment. Rows of posts would pump otherwise.
                 clearT = goal > boom.X+.05f ? clearT+dt : 0;
-                if (goal < boom.X) boom.To(goal, .2f, dt);
+                if (goal < boom.X) boom.To(goal, goal < later ? .2f : when, dt);
                 else if (clearT > .12f) boom.To(goal, .75f, dt);
                 else boom.V = 0;
             }
@@ -115,70 +147,124 @@ namespace Nexus
             open = boom.X >= dist-.02f;
             float squeeze = Ride || dist < 2 ? 0 : Mathf.InverseLerp(2, .8f, boom.X);
             tight = dt <= 0 ? squeeze : Kit.Damp(tight, squeeze, 4, dt);
-            transform.SetPositionAndRotation(from+back*boom.X, q*Quaternion.Euler(0, 0, Roll));
-        }
-        static Vector3 Reach(Vector3 from, Vector3 to, float ball, Transform own)
-        {
-            Vector3 d = to-from;
-            float l = d.magnitude;
-            return l < .01f ? to : from+d/l*Way(from, d/l, l, ball, Walls, own);
+            Vector3 p = Evade(from+back*boom.X, own, dt);
+            transform.SetPositionAndRotation(p, q*Quaternion.Euler(0, 0, Roll));
         }
 
         /// <summary>
-        /// Free way of the boom, and free share of the shoulder, where they will be in up to a quarter of a second, if the view goes on turning and the body goes
-        /// on moving like now.
+        /// Free way of the boom, and free share of the shoulder, where they will be in up to a quarter of a second if the view goes on turning and the body goes on
+        /// moving like now. Of all these places the one counts for which the boom has to hurry most.
         /// </summary>
-        float Ahead(Hero h, Vector3 anchor, Vector3 arm, float dist, Transform own, float dt, out float side)
+        float Ahead(Vector3 anchor, Vector3 arm, float dist, Transform own, float dt, out float side, out float when)
         {
             side = 1;
-            yawV.To(Mathf.Clamp(Mathf.DeltaAngle(oldYaw, Yaw)/dt, -420, 420), .14f, dt);
-            pitchV.To(Mathf.Clamp((Pitch-oldPitch)/dt, -260, 260), .14f, dt);
+            when = .2f;
+            yawV.To(Mathf.Clamp(Mathf.DeltaAngle(oldYaw, Yaw)/dt, -420, 420), .11f, dt);
+            pitchV.To(Mathf.Clamp((Pitch-oldPitch)/dt, -260, 260), .11f, dt);
             oldYaw = Yaw;
             oldPitch = Pitch;
-            Vector3 v = Ride ? Vector3.zero : Vector3.ClampMagnitude(h.Velocity, 24);
-            if (Mathf.Abs(yawV.X)+Mathf.Abs(pitchV.X) < 4 && v.sqrMagnitude < 1) return dist;
-            float free = dist, reach = arm.magnitude;
-            Quaternion back = Quaternion.Inverse(Quaternion.Euler(Pitch, Yaw, 0));
-            for (int i = 1; i <= 2; i++)
+            Vector3 v = Vector3.ClampMagnitude(pace, 45);
+            bool moves = v.sqrMagnitude > 1;
+            if (Mathf.Abs(yawV.X)+Mathf.Abs(pitchV.X) < 4 && !moves) return dist;
+            float free = dist, haste = 0, urgent = dist, reach = arm.magnitude;
+            float y = Yaw+leftYaw.X, x = Pitch+leftPitch.X;
+            Quaternion back = Quaternion.Inverse(Quaternion.Euler(x, y, 0));
+            for (int i = 1; i <= 4; i++)
             {
-                float t = i*.13f, keep = i == 1 ? 0 : .15f;     // what is further ahead may still change, it counts a little less
-                Quaternion turn = Quaternion.Euler(Mathf.Clamp(Pitch+pitchV.X*t, -86, 86), Yaw+yawV.X*t, 0);
-                Vector3 a = Reach(anchor, anchor+v*t, Slim, own), d = turn*(back*arm)/reach;
+                float t = i*.065f, keep = Mathf.Max(0, i-2)*.07f;     // what is further ahead may still change, it counts a little less
+                Quaternion turn = Quaternion.Euler(Mathf.Clamp(x+pitchV.X*t, -86, 86), y+yawV.X*t, 0);
+                Vector3 a = moves ? Reach(anchor, anchor+v*t, Slim, own) : anchor, d = turn*(back*arm)/reach;
                 float share = Way(a, d, reach, Slim, Walls, own)/reach;
                 side = Mathf.Min(side, Mathf.Lerp(share, 1, keep));
-                free = Mathf.Min(free, Mathf.Lerp(Way(a+d*reach*share, turn*Vector3.back, dist, Ball, Walls, own), dist, keep));
+                float way = Mathf.Lerp(Way(a+d*reach*share, Back(turn, swing.X, rise.X), dist, Ball, Walls, own), dist, keep);
+                free = Mathf.Min(free, way);
+                float hurry = (boom.X-way)/t;
+                if (hurry <= haste) continue;
+                haste = hurry;
+                urgent = way;
+                when = Mathf.Clamp(t*1.1f, .08f, .22f);
+            }
+            return haste > 0 ? urgent : free;
+        }
+
+        // ---- standing beside the straight line
+        /// <summary>Places tried when it is tight straight behind: degrees towards the shoulder in use (minus: across to the other one), and up.</summary>
+        static readonly Vector2[] places = { new Vector2(14, 0), new Vector2(28, 0), new Vector2(0, 15), new Vector2(-24, 0), new Vector2(-34, 0), new Vector2(18, 13), new Vector2(-28, 13) };
+        /// <summary>Near a wall the lens swings to where most of the boom is free. Returns how far it is free there.</summary>
+        float Beside(Vector3 from, Quaternion q, float dist, float off, float sign, Transform own, float dt)
+        {
+            float free = Way(from, Back(q, 0, 0), dist, Ball, Walls | Bodies, own), want = dist*.65f, left = 0, up = 0;
+            int best = -1;
+            if (free < want*.96f && mode != CameraModes.Scope)
+            {
+                // The hero has to stay in the picture: the narrower the view, the less room there is.
+                float room = half*.72f, a = Mathf.Atan2(off*hand.X, Mathf.Max(boom.X, .9f))*Mathf.Rad2Deg, most = Mathf.Min(free, want)+(choice < 0 ? .45f : .2f);
+                for (int i = 0; i < places.Length; i++)
+                {
+                    float s = Mathf.Clamp(places[i].x, -Mathf.Min(Aside, room+a), Mathf.Clamp(room-a, 0, Aside)), r = Pitch > 25 ? 0 : places[i].y;
+                    if (Mathf.Abs(s)+r < 6) continue;
+                    float way = Way(from, Back(q, -sign*s, r), want, Ball, Walls | Bodies, own), worth = way-.008f*Mathf.Abs(s)-.012f*r+(i == choice ? .25f : 0);
+                    if (worth <= most) continue;
+                    most = worth;
+                    best = i;
+                    left = -sign*s;
+                    up = r;
+                    free = way >= want-.01f ? dist : way;
+                }
+            }
+            choice = best;
+            if (dt <= 0) { swing.Set(left); rise.Set(up); }
+            else
+            {
+                swing.To(left, .45f, dt);
+                rise.To(up, .45f, dt);
             }
             return free;
         }
-        /// <summary>The vehicle that is being driven. It never is in the way.</summary>
-        Transform Vessel()
+        /// <summary>Degrees around the present place that are tried when something cuts in.</summary>
+        static readonly Vector2[] around =
         {
-            if (vesselOf == Ride) return vessel;
-            vesselOf = Ride;
-            var v = Ride ? Ride.GetComponentInParent<Vehicle>() : null;
-            return vessel = v ? v.transform : Ride;
-        }
-        Transform vessel, vesselOf;
-        /// <summary>Above the water the view stays above it too.</summary>
-        static float Dry(Vector3 from, Vector3 back, float dist)
+            new Vector2(4, 0), new Vector2(-4, 0), new Vector2(8, 0), new Vector2(-8, 0), new Vector2(0, 6), new Vector2(14, 0), new Vector2(-14, 0), new Vector2(0, 13), new Vector2(22, 0), new Vector2(-22, 0),
+        };
+        /// <summary>
+        /// Something is in the way at once and the boom cannot come in that quickly. The lens stays beside it or above it for the moment if that is a shorter way
+        /// than jumping in front of it, and comes in meanwhile.
+        /// </summary>
+        float Hold(Vector3 from, Quaternion q, float hard, Transform own, ref Vector3 back)
         {
-            float over = from.y-World.Water-.3f;
-            return back.y >= -.01f || over <= 0 ? dist : Mathf.Min(dist, over/-back.y);
+            if (mode == CameraModes.Scope) return hard;
+            float s0 = swing.X, r0 = rise.X, best = boom.X-hard, free = hard;
+            for (int i = 0; i < around.Length; i++)
+            {
+                float s = Mathf.Clamp(s0+around[i].x, -Aside, Aside), r = Mathf.Clamp(r0+around[i].y, 0, Above), move = boom.X*Mathf.Deg2Rad*Mathf.Sqrt((s-s0)*(s-s0)+(r-r0)*(r-r0));
+                if (move < .02f || move > best-.05f) continue;
+                Vector3 d = Back(q, s, r);
+                float way = Way(from, d, boom.X, Ball, Walls | Bodies, own), miss = boom.X-way, cost = Mathf.Sqrt(move*move+miss*miss);
+                if (cost > best-.05f) continue;
+                best = cost;
+                free = way;
+                back = d;
+                swing.X = s;
+                rise.X = r;
+            }
+            if (free > hard) { swing.V = rise.V = 0; Held++; }
+            return free;
         }
+
+        // ---- enemies
         /// <summary>Something large walks up behind the camera: give way before it is there.</summary>
-        float Behind(Vector3 from, Vector3 back, float dist, float dt)
+        float Behind(Vector3 from, Vector3 back, float dist)
         {
             if (large == null && foes == 0) return dist;
             const float Room = 1.6f;
             float way = Way(from, back, dist+Room, .5f, Bodies, null);
             return way >= dist+Room-.01f ? dist : Mathf.Max(.3f, way-Room*.4f);
         }
-
         /// <summary>A smaller enemy between camera and hero: look over it instead of moving in, otherwise the view pumps in every fight.</summary>
         float Over(Hero h, Vector3 at, Quaternion q, float dt)
         {
             float want = 0;
-            if (!Ride && foes > 0 && mode.Base == CameraBase.Foot)
+            if (!Ride && foes > 0 && mode.Base == CameraBase.Foot && Pitch < 45)
             {
                 Vector3 back = q*Vector3.back;
                 int n = Physics.SphereCastNonAlloc(at, .3f, back, hits, far.X+.6f, Bodies, QueryTriggerInteraction.Ignore);
@@ -186,14 +272,129 @@ namespace Nexus
                 {
                     var f = hits[i].collider.GetComponentInParent<Foe>();
                     if (!f || f.Radius >= Bulk || f.Height > 3) continue;
+                    float along = Vector3.Dot(f.transform.position-at, back);
+                    if (along < .9f) continue;                  // right beside the hero there is nothing to look over
                     // The line from the camera to the chest has to pass above its head.
-                    float along = Mathf.Max(.4f, Vector3.Dot(f.transform.position-at, back)), top = f.transform.position.y+f.Height+.15f-(h.transform.position.y+1.2f);
-                    want = Mathf.Max(want, Mathf.Clamp(top*far.X/along-(far.X*back.y+.3f), 0, 1.5f));
+                    float top = f.transform.position.y+f.Height+.15f-(h.transform.position.y+1.2f);
+                    want = Mathf.Max(want, top*far.X/along-(far.X*back.y+.3f));
                 }
+                // No higher than the hero stays in the picture, and not at all in tight places or when looking down anyway.
+                want = Mathf.Clamp(want, 0, Mathf.Min(1.2f, boom.X*.32f))*(1-Mathf.InverseLerp(20, 45, Pitch));
             }
             lift.To(want, want > lift.X ? .4f : 1.1f, dt);
             if (dt <= 0) lift.Set(want);
             return lift.X;
+        }
+        /// <summary>Nobody walks or flies through the lens: it slides around smaller enemies that come too close, upwards rather than sideways.</summary>
+        Vector3 Evade(Vector3 p, Transform own, float dt)
+        {
+            Vector3 want = Vector3.zero;
+            foreach (var f in Foe.All)
+            {
+                if (!f || !f.Alive || f.Radius >= Bulk || (f.transform.position-p).sqrMagnitude > 25) continue;
+                Vector3 d = p-Middle(f, p);
+                float l = d.magnitude, keep = f.Radius*.85f+(f.Flier ? 1.1f : .7f);
+                if (l >= keep) continue;
+                d = (d+Vector3.up*.3f).normalized;
+                want += d*(keep-l);
+            }
+            if (dt <= 0) { ex.Set(want.x); ey.Set(want.y); ez.Set(want.z); }
+            Vector3 push = Vector3.ClampMagnitude(new Vector3(ex.To(want.x, .16f, dt), ey.To(want.y, .16f, dt), ez.To(want.z, .16f, dt)), 2);
+            p = Aside_(p, push, own);
+            // What is too quick for that must not reach the lens either.
+            foreach (var f in Foe.All)
+            {
+                if (!f || !f.Alive || f.Radius >= Bulk || (f.transform.position-p).sqrMagnitude > 25) continue;
+                Vector3 m = Middle(f, p), d = p-m;
+                float l = d.magnitude, keep = f.Radius*.85f+.2f;
+                if (l < keep) p = Aside_(p, (l > .01f ? d/l : Vector3.up)*(keep-l), own);
+            }
+            return p;
+        }
+        static Vector3 Aside_(Vector3 p, Vector3 push, Transform own)
+        {
+            float l = push.magnitude;
+            return l < .005f ? p : p+push/l*Way(p, push/l, l, Slim, Walls, own);
+        }
+        /// <summary>Point on the axis of its capsule that is nearest to p.</summary>
+        static Vector3 Middle(Foe f, Vector3 p)
+        {
+            float r = f.Radius*.85f, tall = Mathf.Max(0, Mathf.Max(f.Height, r*2)*.5f-r);
+            Vector3 c = f.transform.position+Vector3.up*f.Height*.5f;
+            c.y += Mathf.Clamp(p.y-c.y, -tall, tall);
+            return c;
+        }
+
+        // ---- vehicles and water
+        /// <summary>The vehicle that is being driven. It never is in the way, nor in the moment after getting out.</summary>
+        Transform Vessel(float dt)
+        {
+            leaveT -= dt;
+            if (vesselOf == Ride) return Ride || leaveT > 0 ? vessel : null;
+            vesselOf = Ride;
+            if (!Ride)
+            {
+                leaveT = .8f;
+                return vessel;
+            }
+            var v = Ride.GetComponentInParent<Vehicle>();
+            return vessel = v ? v.transform : Ride;
+        }
+        Transform vessel, vesselOf;
+        float leaveT;
+        /// <summary>Getting in and out: place and direction of the view glide over to the new ones.</summary>
+        void Change(ref Vector3 at, float dt)
+        {
+            if (dt <= 0)
+            {
+                ox.Set(0);
+                oy.Set(0);
+                oz.Set(0);
+                leftYaw.Set(0);
+                leftPitch.Set(0);
+            }
+            else if (rode != Ride)
+            {
+                Vector3 gap = seen-at;
+                if (gap.sqrMagnitude < 200)
+                {
+                    ox.X += gap.x;
+                    oy.X += gap.y;
+                    oz.X += gap.z;
+                    leftYaw.Set(Mathf.DeltaAngle(Yaw, oldYaw)+leftYaw.X);
+                    leftPitch.Set(oldPitch-Pitch+leftPitch.X);
+                    oldYaw = Yaw;                               // no turning of the player, nothing to look ahead for
+                    oldPitch = Pitch;
+                    glideT = .8f;
+                }
+            }
+            rode = Ride;
+            at += new Vector3(ox.To(0, glideT, dt), oy.To(0, glideT, dt), oz.To(0, glideT, dt));
+            leftYaw.To(0, .7f, dt);
+            leftPitch.To(0, .7f, dt);
+            glideT = Mathf.MoveTowards(glideT, .3f, dt*.5f);
+            seen = at;
+        }
+        Follow leftYaw, leftPitch;
+        Transform rode;
+        Vector3 seen;
+        float glideT = .3f;
+
+        /// <summary>Above the water the view stays above it too.</summary>
+        static float Dry(Vector3 from, Vector3 back, float dist)
+        {
+            float over = from.y-World.Water-.3f;
+            return back.y >= -.01f || over <= 0 ? dist : Mathf.Min(dist, over/-back.y);
+        }
+
+        // ---- for test reports
+        Collider blocker;
+        /// <summary>How often the lens stood aside because something cut in.</summary>
+        public static int Held;
+        public static string Report()
+        {
+            var c = I;
+            return $"boom {c.boom.X:0.00} of {c.far.X:0.00}, hand {c.hand.X:0.00}, swing {c.swing.X:0} {c.rise.X:0}, place {c.choice}, lift {c.lift.X:0.00}, given way {new Vector3(c.ex.X, c.ey.X, c.ez.X).magnitude:0.00}, in the way {(c.blocker ? c.blocker.name : "nothing")}, {Mode}";
         }
     }
 }

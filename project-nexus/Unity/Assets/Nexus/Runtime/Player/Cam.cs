@@ -115,6 +115,15 @@ namespace Nexus
         public static void Snap()
         {
             if (!I || !Game.Hero || !View) return;
+            // Getting out of a vehicle puts the hero beside it: that is a step, not a journey.
+            Vector3 at = Game.Hero.transform.position;
+            if (I.rode && !Ride && !I.away && (at-I.rode.position).sqrMagnitude < 150)
+            {
+                I.px.Set(at.x);
+                I.py.Set(at.y);
+                I.pz.Set(at.z);
+                return;
+            }
             I.kickP = I.kickV = 0;
             I.yawV.Set(0);
             I.pitchV.Set(0);
@@ -130,14 +139,29 @@ namespace Nexus
         /// <summary>Share of the turning speed that is left while aiming with this magnification, with the player's own settings for aiming and for scopes.</summary>
         public static float Slow(float zoom) => (zoom > 3 ? Settings.ZoomSpeed : zoom > 1 ? Settings.AimSpeed : 1)/zoom;
 
+        /// <summary>Milliseconds the camera took for the last picture.</summary>
+        public static double Cost;
         void LateUpdate()
         {
+            long began = System.Diagnostics.Stopwatch.GetTimestamp();
+            Frame();
+            Cost = (System.Diagnostics.Stopwatch.GetTimestamp()-began)*1000.0/System.Diagnostics.Stopwatch.Frequency;
+        }
+        void Frame()
+        {
             float dt = Step;
-            if (Title) { away = true; return; }
-            if (directing) { away = true; Shoot(dt); return; }
-            if (Orbit) { away = true; Around(dt); return; }
-            if (Free) { away = true; Photo(dt); return; }
             var h = Game.Hero;
+            if (Title || directing || Orbit || Free)
+            {
+                // Whoever looked through a scope just now is a whole person in the next shot.
+                if (!away && h && !Ride) Through(h, false, false);
+                away = true;
+                if (Title) return;
+                if (directing) Shoot(dt);
+                else if (Orbit) Around(dt);
+                else Photo(dt);
+                return;
+            }
             if (!h) return;
             if (away)
             {
@@ -314,10 +338,26 @@ namespace Nexus
             Look.Speed = Kit.Damp(Look.Speed, h.Flying ? boost*motion : 0, 4, dt);
 
             Vector3 at = Pivot(h, m, dt);
+            pace = h.Velocity;
             Boom(h, at, dt);
-            View.fieldOfView = fov.X;
+            Open();
             Vector3 head = h.transform.position+Vector3.up*(h.Low ? up.X : body.Height+.06f);
-            h.Fade(scope && far.X < body.AimDistance*.6f || Vector3.Distance(transform.position, head) < .34f);
+            bool eye = scope && far.X < body.AimDistance*.6f;
+            Through(h, eye || Vector3.Distance(transform.position, head) < .34f, eye);
+        }
+        bool eyed;
+        /// <summary>The body is not drawn while the lens is inside the head, the weapon not while the view goes through its scope.</summary>
+        void Through(Hero h, bool body, bool gun)
+        {
+            h.Fade(body);
+            if (gun == eyed) return;
+            eyed = gun;
+            h.Guns.Show(!gun);
+        }
+        void Open()
+        {
+            View.fieldOfView = fov.X;
+            half = Mathf.Atan(Mathf.Tan(fov.X*.5f*Mathf.Deg2Rad)*View.aspect)*Mathf.Rad2Deg;
         }
 
         /// <summary>
@@ -333,9 +373,6 @@ namespace Nexus
                 px.Set(foot.x);
                 py.Set(foot.y);
                 pz.Set(foot.z);
-                ox.Set(0);
-                oy.Set(0);
-                oz.Set(0);
                 return foot+Vector3.up*up.X;
             }
             px.X += by.x;
@@ -348,8 +385,7 @@ namespace Nexus
             float l = flat.magnitude, high = foot.y-py.X, most = h.Flying ? 2.4f : 1.1f, rise = h.Flying ? 1.6f : 1;
             if (l > .001f) flat /= 1+l/most;
             high /= 1+Mathf.Abs(high)/rise;
-            Vector3 left = new Vector3(ox.To(0, .3f, dt), oy.To(0, .3f, dt), oz.To(0, .3f, dt));
-            return foot-flat+left+Vector3.up*(up.X-high);
+            return foot-flat+Vector3.up*(up.X-high);
         }
 
         void Drive(float dt)
@@ -368,8 +404,9 @@ namespace Nexus
             py.To(at.y, .2f, dt);
             float high = at.y-py.X;
             high /= 1+Mathf.Abs(high)/.7f;
+            pace = body ? body.linearVelocity : Vector3.zero;
             Boom(null, at+Vector3.up*(RideHeight-high), dt);
-            View.fieldOfView = fov.X;
+            Open();
         }
     }
 }
