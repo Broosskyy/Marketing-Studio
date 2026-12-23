@@ -15,7 +15,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_stage","eater_stage_lost","eater_mode_stage","eater_master","eater_master_won","mode_sheet","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","eater_first_win","workshop","workshop_master","shop","shop_forge","wardrobe","wardrobe_aura","wardrobe_master","hero","hero_skills","hero_chests","hero_found","hero_found_double","hero_better","forge_late","hero_inventory","talents","pass","collection","records","settings","transfer","transfer_found","about","missions","missions_late","weekly_late","menu_daily","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
+const SCREENS := ["menu","eater","eater_stage","eater_stage_lost","eater_mode_stage","eater_master","eater_master_won","mode_sheet","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","eater_first_win","workshop","workshop_master","shop","shop_forge","wardrobe","wardrobe_aura","wardrobe_master","hero","hero_skills","hero_chests","hero_found","hero_found_double","hero_better","forge_late","hero_inventory","talents","pass","pass_rounds","pass_round_done","wardrobe_crystal","wardrobe_emerald","collection","trophies","trophies_bosses","trophies_objects","records","settings","transfer","transfer_found","about","missions","missions_late","weekly_late","menu_daily","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
 
 var lang_mode := false
 var english_words: Dictionary = {}
@@ -357,7 +357,28 @@ func _open(screen: String):
 		"hero": game._open_hero()
 		"talents": game._open_talents()
 		"pass": game._open_pass()
-		"collection": game._open_collection()
+		"pass_rounds":
+			game.data.destroyer_pass = game.Pass.clean({"season":1,"xp":3000,"claimed":(1<<30)-1,"bonus_xp":7950,"bonus_claimed":53})
+			game._open_pass()
+		"pass_round_done":
+			game.data.destroyer_pass = game.Pass.clean({"season":1,"xp":3000,"claimed":(1<<30)-1,"bonus_xp":3000,"bonus_claimed":19})
+			game._open_pass()
+			game._claim_all_pass()
+		"wardrobe_crystal","wardrobe_emerald":
+			game.data.hero.crystals = 260
+			game.data.destroyer_pass = game.Pass.clean({"season":1,"xp":3000,"claimed":(1<<30)-1,"bonus_xp":7950,"bonus_claimed":53})
+			var set_name := String(screen).trim_prefix("wardrobe_")
+			game._open_wardrobe()
+			for kind in ["mech","blast","beam","aura"]:
+				game._select_wardrobe_kind(kind)
+				game._try_look(kind+"_"+set_name)
+		"collection":
+			game._open_collection()
+			game._select_collection_tab(3)
+		"trophies","trophies_bosses","trophies_objects":
+			game.data.trophies = {"foe_0":993,"foe_1":4100,"foe_2":575,"foe_6":205,"foe_7":12000,"foe_9":44,"foe_3":9,"foe_5":193,"foe_8":82,"elite_0":41,"elite_1":1050,"elite_2":2,"boss_0":47,"boss_1":111,"boss_2":8,"boss_3":300,"boss_4":14,"prop_0":965,"prop_1":13350,"prop_2":1186,"prop_3":36017,"prop_4":40,"building":687,"truck":43,"vault":182}
+			game._open_collection()
+			game._select_collection_tab(["trophies","trophies_bosses","trophies_objects"].find(screen))
 		"records": game._open_records()
 		"settings": game._open_settings()
 		"transfer": game._open_transfer()
@@ -433,6 +454,7 @@ func _first_win() -> void:
 	first.score = 35702
 	first.mass = 90
 	first.best_chain = 9
+	first.tally = {"foe_0":160,"prop_0":420,"boss_0":1}
 	game.eater_view._finish()
 	restore_data = kept
 
@@ -444,7 +466,31 @@ func _inside_scroll(node: Node) -> bool:
 		p = p.get_parent()
 	return false
 
+var word_break := RegEx.create_from_string("[^\\s\\-–/•…]+")
+var broken: Dictionary = {}
+
+# A box too narrow for a word breaks it in the middle ("Reaktorwächt-er"). Looks into scroll areas as well.
+func _scan_words(label: String) -> void:
+	for node in game.find_children("*","Control",true,false):
+		var c := node as Control
+		if not (c is Label or c is Button) or not c.is_visible_in_tree() or c.size.x<=1.0 or int(c.get("autowrap_mode"))==TextServer.AUTOWRAP_OFF:
+			continue
+		var raw := str(c.get("text"))
+		var shown: String = c.tr(raw) if c.auto_translate_mode!=Node.AUTO_TRANSLATE_MODE_DISABLED else raw
+		var box := c.get_theme_stylebox("normal")
+		var room := c.size.x-(box.get_minimum_size().x if box!=null else 0.0)
+		var font := c.get_theme_font("font")
+		for m in word_break.search_all(shown):
+			var wide := font.get_string_size(m.get_string(),HORIZONTAL_ALIGNMENT_LEFT,-1,c.get_theme_font_size("font_size")).x
+			if wide>room+1.0:
+				var key := "%s|%s" % [label,m.get_string()]
+				if not broken.has(key):
+					broken[key] = true
+					problems += 1
+					print("BROKEN WORD %s %s: %.0f > %.0f in \"%s\"" % [label,m.get_string(),wide,room,shown.substr(0,50).replace("\n"," / ")])
+
 func _scan(label: String):
+	_scan_words(label)
 	var reported := 0
 	for node in game.find_children("*","Control",true,false):
 		var c := node as Control

@@ -127,6 +127,7 @@ const Art = preload("res://ui/arcade_art.gd")
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
 const EaterRules = preload("res://core/world_eater.gd")
 const Power = preload("res://core/power.gd")
+const Trophies = preload("res://core/trophies.gd")
 var workshop_dialog: AcceptDialog
 var workshop_rows: VBoxContainer
 var workshop_wallet: VBoxContainer
@@ -258,6 +259,11 @@ var login_tiles: HFlowContainer
 var login_claim: Button
 var login_status: Label
 var collection_grid: GridContainer
+# 0 to 2: trophies of World Eater, 3: objects of the Classic minigame.
+var collection_tab := 0
+var collection_tabs: Array[Button] = []
+var collection_pages: HBoxContainer
+var collection_note: Label
 var collection_summary: Label
 var weapon_picture: TextureRect
 var weapon_icons: Array[Texture2D] = []

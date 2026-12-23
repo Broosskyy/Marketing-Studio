@@ -5,6 +5,7 @@ const Hero = preload("res://core/hero_progress.gd")
 const Career = preload("res://core/eater_career.gd")
 const Rules = preload("res://core/world_eater.gd")
 const Skills = preload("res://core/skills.gd")
+const Trophies = preload("res://core/trophies.gd")
 
 static func parts(data: Dictionary) -> Dictionary:
 	var gear: Dictionary = Rules.gear_effect(data.hero)
@@ -23,7 +24,7 @@ static func parts(data: Dictionary) -> Dictionary:
 	for id in range(Career.KIT_COUNT):
 		kits = maxi(kits,8*(Career.kit_level(data.eater_career,id)-1)+30*int(data.eater_career.kit_stars[id]))
 	return {"level":10*Hero.level(data.hero),"skills":40*skill_ranks,"gear":6*int(gear.damage)+8*int(gear.guard)+2*int(gear.coins),
-		"workshop":15*workshop,"talents":15*talents,"kit":kits}
+		"workshop":15*workshop,"talents":15*talents,"kit":kits,"trophies":roundi(600.0*Trophies.damage_bonus(data.get("trophies")))}
 
 static func total(data: Dictionary) -> int:
 	var sum := 90

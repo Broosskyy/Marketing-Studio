@@ -6,6 +6,7 @@ const Skills = preload("res://core/skills.gd")
 const Career = preload("res://core/eater_career.gd")
 const Pass = preload("res://core/destroyer_pass.gd")
 const ArenaLevels = preload("res://core/arena_levels.gd")
+const Trophies = preload("res://core/trophies.gd")
 const MAP = Vector2(1800, 1300)
 const HARBOR_MAP = Vector2(2400,1700)
 const FROST_MAP = Vector2(2200,1600)
@@ -87,6 +88,9 @@ var hp := 100.0
 var elapsed := 0.0
 var score := 0
 var destroyed := 0
+# What this run smashed, by trophy; carried on through every arena of an expedition.
+var tally := {}
+var trophies_applied := false
 var kills := 0
 var weapon := 0
 var damage := 18.0
@@ -413,6 +417,8 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	elapsed = 0.0
 	score = 0
 	destroyed = 0
+	tally = {}
+	trophies_applied = false
 	kills = 0
 	weapon = 0
 	damage = 18.0
@@ -949,7 +955,7 @@ func advance_expedition(choice: int) -> bool:
 	if not expedition or not expedition_pending or running or settled or hp<=0 or (stage()>=expedition_length-1 and not endless) or choice<0 or choice>2:
 		return false
 	# Carry the entire earned build to the next arena. Reset local threats and mission clocks.
-	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions,"pulse_evolved":pulse_evolved,"dash_evolved":dash_evolved,"coin_bonus":coin_bonus,"gear_guard":gear_guard,"workshop_guard":workshop_guard,"ability":ability,"second_wind":second_wind_used,"danger":danger,"expert":expert,"skills":skills.duplicate(),"aux_bonus":aux_bonus,"mode":[mode_stage,mode_row,level_threat,stage_hurt,stage_spawn]}
+	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions,"pulse_evolved":pulse_evolved,"dash_evolved":dash_evolved,"coin_bonus":coin_bonus,"gear_guard":gear_guard,"workshop_guard":workshop_guard,"ability":ability,"second_wind":second_wind_used,"danger":danger,"expert":expert,"skills":skills.duplicate(),"aux_bonus":aux_bonus,"tally":tally,"mode":[mode_stage,mode_row,level_threat,stage_hurt,stage_spawn]}
 	var seed_value := rng.randi()
 	var was_endless := endless
 	var was_hunt := boss_hunt
@@ -1001,6 +1007,7 @@ func advance_expedition(choice: int) -> bool:
 	expedition_elites = int(carry.elites)
 	expedition_stations = int(carry.stations)
 	expedition_destroyed = int(carry.destroyed)
+	tally = carry.tally
 	loadout = int(carry.kit)
 	loadout_applied = bool(carry.kit_applied)
 	mass = int(carry.mass)
@@ -1216,6 +1223,10 @@ func _elite_tick(a: Dictionary,dt: float) -> void:
 		move = 1.0 if distance>270.0 else -1.0 if distance<190.0 else 0.0
 	a.p += offset.normalized()*move*pace*dt
 
+func _tally(id: String) -> void:
+	if id!="":
+		tally[id] = int(tally.get(id,0))+1
+
 func _kill(index: int) -> void:
 	var a: Dictionary = actors[index]
 	actors.remove_at(index)
@@ -1230,6 +1241,7 @@ func _kill(index: int) -> void:
 		_event(a.p,60,5,Vector2.ZERO,"carrier_escaped" if bool(a.get("escaped",false)) else "")
 		return
 	_event(a.p, float(a.r) * 2.0, 1)
+	_tally(Trophies.key(a,region,overlord))
 	combo = mini(30,combo+1)
 	combo_time = 2.8
 	score += combo*5
@@ -1955,6 +1967,7 @@ func _station_tick(dt: float) -> void:
 		if float(station.progress)+0.00001>=STATION_HOLD:
 			station.used = true
 			stations_captured += 1
+			_tally("station")
 			score += 250
 			match region:
 				0:
@@ -2432,6 +2445,13 @@ func apply_gear(hero: Dictionary) -> bool:
 	coin_bonus += _softened((Hero.points(hero,2)+float(sets.coins)),0.01,GEAR_COIN_CAP)
 	return true
 
+# Trophies: a little damage for every level reached (core/trophies.gd). Daily Endless stays equal for all.
+func apply_trophies(state: Variant) -> void:
+	if not running or elapsed>0.0 or trophies_applied or endless_daily:
+		return
+	trophies_applied = true
+	damage *= 1.0+Trophies.damage_bonus(state)
+
 func cancel() -> void:
 	expedition_pending = false
 	running = false
@@ -2466,6 +2486,11 @@ func settle(data: Dictionary) -> Dictionary:
 		var left := defense_core_hp/DEFENSE_CORE_HP if defense else hp/100.0
 		reward["stage"] = ArenaLevels.record(data.arena_levels,mode_row,mode_stage,ArenaLevels.stars_left(won,left))
 		reward.stage["stage"] = mode_stage
+	if data.get("trophies") is Dictionary:
+		reward["trophies"] = Trophies.add(data,tally)
+		var before := int(data.coins)
+		data.coins = mini(1000000000000,before+int(reward.trophies.coins))
+		reward.coins = int(reward.coins)+int(data.coins)-before
 	return reward
 
 func _settle_run(data: Dictionary) -> Dictionary:

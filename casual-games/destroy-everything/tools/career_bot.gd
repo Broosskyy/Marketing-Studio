@@ -10,6 +10,8 @@ const WE = preload("res://core/world_eater.gd")
 const Levels = preload("res://core/arena_levels.gd")
 const Unlocks = preload("res://core/unlocks.gd")
 const Power = preload("res://core/power.gd")
+const Trophies = preload("res://core/trophies.gd")
+const Pass = preload("res://core/destroyer_pass.gd")
 const Login = preload("res://core/login_calendar.gd")
 const Career = preload("res://core/eater_career.gd")
 const Event = preload("res://core/weekly_event.gd")
@@ -79,11 +81,13 @@ func _initialize() -> void:
 		block.late += int(not run.won and run.hp>0)
 		_marks(i+1,minutes)
 		if block.n==10 or i==runs-1:
+			print("     trophies %d" % Trophies.levels(data.trophies))
 			_line(i+1,block,minutes)
 			block = {"n":0,"won":0,"hp":0.0,"boss":0.0,"t":0.0,"late":0}
 	print("MILESTONES (run, minutes played incl. menus):")
 	for name in marks:
 		print("  %-28s run %3d  %4d min" % [name,marks[name][0],marks[name][1]])
+	print("TROPHIES %d/%d levels, +%.1f %% damage: %s" % [Trophies.levels(data.trophies),Trophies.max_levels(),100.0*Trophies.damage_bonus(data.trophies),", ".join(Trophies.ENTRIES.keys().map(func(id: String) -> String: return "%s %d (%d)" % [id,Trophies.count(data.trophies,id),Trophies.level(data.trophies,id)]))])
 	if OS.get_environment("KEEP")!="":
 		FileAccess.open(OS.get_environment("KEEP"),FileAccess.WRITE).store_string(JSON.stringify(data))
 	quit()
@@ -248,6 +252,7 @@ func _modes(runs: int, skill: float, per_day: int) -> void:
 					trial.apply_workshop(data.eater_workshop,int(data.eater_master))
 					trial.apply_gear(data.hero)
 					trial.apply_skills(data.hero)
+					trial.apply_trophies(data.trophies)
 					_play(trial,skill)
 					while trial.expedition_pending and trial.expedition_clears<25:
 						var ways: Array = trial.adventure_options() if trial.adventure else [0,1,2]
@@ -275,6 +280,7 @@ func _prepare(seed_value: int, region: int, stage: int) -> WE:
 	run.apply_workshop(data.eater_workshop,int(data.eater_master))
 	run.apply_gear(data.hero)
 	run.apply_skills(data.hero)
+	run.apply_trophies(data.trophies)
 	return run
 
 # Try other difficulty curves without touching the game: TUNE=hurt,health,spawn per stage.
@@ -358,6 +364,8 @@ func _marks(run: int, minutes: float) -> void:
 	_mark("all gear legendary or better",range(3).all(func(s: int) -> bool: return int(data.hero.gear[s])>=3),run,minutes)
 	_mark("first mythic",range(3).any(func(s: int) -> bool: return int(data.hero.gear[s])>=4),run,minutes)
 	_mark("pass complete",int(data.destroyer_pass.xp)>=3000,run,minutes)
+	for at in [1,2,4]:
+		_mark("pass round %d" % at,Pass.rounds(data.destroyer_pass)>=at,run,minutes)
 	_mark("30 stages won",_open_stages()>=30,run,minutes)
 	_mark("60 stages won",_open_stages()>=60,run,minutes)
 	_mark("90 stages won",_open_stages()>=90,run,minutes)

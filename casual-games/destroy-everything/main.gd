@@ -614,7 +614,7 @@ func _build_menu() -> void:
 	column.add_child(version_label)
 	_resize_menu()
 	collection_dialog = AcceptDialog.new()
-	collection_dialog.title = "Smash collection"
+	collection_dialog.title = "Trophies & collection"
 	collection_dialog.ok_button_text = "Close"
 	add_child(collection_dialog)
 	_style_dialog(collection_dialog)
@@ -622,7 +622,19 @@ func _build_menu() -> void:
 	collection_dialog.add_child(content)
 	collection_summary = _label("",24)
 	content.add_child(collection_summary)
+	collection_note = _label("",17)
+	content.add_child(collection_note)
+	var kinds := HBoxContainer.new()
+	content.add_child(kinds)
+	for i in range(4):
+		var tab := _button(["ENEMIES","BOSSES","OBJECTS","CLASSIC"][i],_select_collection_tab.bind(i))
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.custom_minimum_size.y = 58
+		tab.add_theme_font_size_override("font_size",17)
+		kinds.add_child(tab)
+		collection_tabs.append(tab)
 	var pages := HBoxContainer.new()
+	collection_pages = pages
 	content.add_child(pages)
 	collection_previous = _button("‹",_change_collection_page.bind(-1))
 	collection_next = _button("›",_change_collection_page.bind(1))
@@ -640,7 +652,8 @@ func _build_menu() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content.add_child(scroll)
 	collection_grid = GridContainer.new()
-	collection_grid.columns = 4 if size.x>=900 else 3
+	collection_grid.add_theme_constant_override("h_separation",8)
+	collection_grid.add_theme_constant_override("v_separation",8)
 	collection_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(collection_grid)
 	daily_dialog = AcceptDialog.new()
@@ -730,7 +743,8 @@ func _refresh_menu_summary() -> void:
 		online_button.text = "ONLINE"+(" (%d)" % online_client.unread() if online_client.unread()>0 else "")
 	if menu_mode_stats.size()!=5 or menu_resource_labels.size()!=4:
 		return
-	menu_record.text = tr("Power %d • Hero Lv %d • Pass %d/30") % [Power.total(data),Hero.level(data.hero),Pass.unlocked(data.destroyer_pass)]
+	var tier := Pass.unlocked(data.destroyer_pass)
+	menu_record.text = tr("Power %d • Hero Lv %d • Pass %d/30") % [Power.total(data),Hero.level(data.hero),tier] if tier<Pass.TIERS else tr("Power %d • Hero Lv %d • Pass round %d") % [Power.total(data),Hero.level(data.hero),Pass.rounds(data.destroyer_pass)+1]
 	menu_record.visible = Unlocks.feature_unlocked(data,"hero")
 	var amounts := [int(data.coins),int(data.hero.crystals),int(data.hero.scrap),int(data.hero.chests)]
 	var names := ["COINS","Crystals","Scrap","CHESTS"]
@@ -824,7 +838,7 @@ func _resize_menu() -> void:
 	if is_instance_valid(inventory_grid):
 		inventory_grid.columns = 3 if size.x>=900 else 2
 	if is_instance_valid(collection_grid):
-		collection_grid.columns = 4 if size.x>=900 else 3
+		collection_grid.columns = _collection_columns()
 
 
 func _animate_menu() -> void:

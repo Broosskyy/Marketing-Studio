@@ -361,7 +361,7 @@ func _run() -> void:
 	check(game.Pass.unlocked(pass_save.destroyer_pass) == 30, "pass progression cap")
 	check(int(game.data.destroyer_pass.xp) > 0, "gameplay grants pass XP")
 	game._refresh_pass()
-	check(game.pass_rows.get_child_count() == 30, "pass UI renders both tracks")
+	check(game.pass_rows.get_child_count() == 32, "pass UI renders both tracks")
 	# Reproduce mobile screenshot geometry, then check wide layout.
 	game.menu_layer.hide()
 	game.root_column.show()
@@ -457,6 +457,7 @@ func _run() -> void:
 	check(variants_ok, "four new junkyard objects have stable collection IDs")
 	check(game._collection_id(0) == 2, "original junkyard collection ID retained")
 	game._open_collection()
+	game._select_collection_tab(3)
 	check(game.collection_grid.get_child_count() == 46, "expanded collection contains 36 entries")
 	game.collection_dialog.hide()
 	check(game.fx.sprite_art[8] == game.reward_fx2_art[1] and game.fx.sprite_art[9] == game.reward_fx2_art[2] and game.fx.sprite_art[10] == game.reward_fx2_art[3], "smoke shockwave and levelup sprites wired")
@@ -3426,6 +3427,7 @@ func _run() -> void:
 	game._change_pass_page(1)
 	check(game.pass_page==1 and game.pass_rows.get_child(game.PASS_PAGE_SIZE).visible and not game.pass_rows.get_child(0).visible,"pass page navigation")
 	game._open_collection()
+	game._select_collection_tab(3)
 	game._change_collection_page(1)
 	check(game.collection_page==1 and game.collection_grid.get_child(12).visible and not game.collection_grid.get_child(0).visible,"collection page navigation")
 	game.collection_dialog.hide()
@@ -3702,6 +3704,106 @@ func _run() -> void:
 	cr_cap.gear = [4,4,4]
 	var cr_top_gear: Dictionary = game.EaterRules.gear_percent(cr_cap)
 	check(cr_grow and cr_top_gear.guard>cr_before.guard and cr_top_gear.coins>cr_before.coins and cr_top_gear.guard<=32.0 and cr_top_gear.coins<=90.0, "every socket level and Mythic gear have an effect, within limits")
+	# Pass rounds after tier 30: chests on the way, a bigger reward and a look at the end.
+	var pr_save: Dictionary = game.Store.defaults()
+	game.Pass.earn(pr_save.destroyer_pass,game.Pass.MAX_XP)
+	game.Pass.claim_all(pr_save)
+	pr_save.coins = 0
+	pr_save.hero.chests = 0
+	game.Pass.earn(pr_save.destroyer_pass,game.Pass.round_goal()-1)
+	var pr_first: Dictionary = game.Pass.claim_all(pr_save)
+	check(pr_first.rounds==0 and int(pr_save.hero.chests)==19 and game.Pass.rounds(pr_save.destroyer_pass)==0 and game.Pass.round_xp(pr_save.destroyer_pass)==2999 and not game.Cosmetics.owned(pr_save,"beam_emerald"), "one point before the end the round is not done")
+	game.Pass.earn(pr_save.destroyer_pass,1)
+	check(game.Pass.round_xp(pr_save.destroyer_pass)==game.Pass.round_goal() and game.Pass.claimable_count(pr_save.destroyer_pass)==1, "the full round waits to be collected")
+	var pr_end: Dictionary = game.Pass.claim_all(pr_save)
+	check(pr_end.rounds==1 and pr_end.coins==10000 and int(pr_save.coins)==10000 and int(pr_save.hero.chests)==19+1+3 and int(pr_save.hero.crystals)==15 and int(pr_save.hero.cores)==5, "the end of a round pays once, in full")
+	check(game.Cosmetics.owned(pr_save,"beam_emerald") and not game.Cosmetics.owned(pr_save,"blast_emerald") and game.Pass.round_xp(pr_save.destroyer_pass)==0 and game.Pass.claim_all(pr_save).count==0, "the first round brings its look, the next one starts at zero")
+	game.Pass.earn(pr_save.destroyer_pass,3*game.Pass.round_goal())
+	check(game.Pass.claim_all(pr_save).rounds==3 and ["beam_emerald","blast_emerald","aura_emerald","mech_emerald"].all(func(id: String) -> bool: return game.Cosmetics.owned(pr_save,id)) and game.Cosmetics.round_look(5)=="", "four rounds, four looks")
+	var pr_clean: Dictionary = game.Pass.clean(JSON.parse_string(JSON.stringify(pr_save.destroyer_pass)))
+	check(game.Pass.rounds(pr_clean)==4 and game.Pass.rounds(game.Pass.clean({"season":1,"xp":3000,"bonus_xp":100,"bonus_claimed":900}))==0, "rounds survive saving and cannot be made up")
+	var pr_before: Dictionary = game.data
+	game.data = pr_save
+	game._open_pass()
+	check(game.pass_page==game._pass_pages()-1 and game.pass_rows.get_child(30).visible and not game.pass_rows.get_child(0).visible, "after the last tier the pass opens at its rounds")
+	# The player is told about the round and its look, on the pass page and in the reward list.
+	pr_save.destroyer_pass = game.Pass.clean({"season":1,"xp":3000,"claimed":(1<<30)-1,"bonus_xp":3000,"bonus_claimed":19})
+	game._refresh_pass()
+	game._claim_all_pass()
+	check(game.pass_summary.text.contains(game._look_title("beam_emerald")) and game.pass_summary.text.contains("10000"), "a finished round says what it brought")
+	pr_save = game.data
+	pr_save.destroyer_pass = game.Pass.clean({"season":1,"xp":3000,"claimed":(1<<30)-1,"bonus_xp":6000,"bonus_claimed":39})
+	game._claim_reward_center()
+	check(game.reward_status.text.contains(game._look_title("blast_emerald")) and game.Pass.rounds(game.data.destroyer_pass)==2, "the reward list names the look as well")
+	game.pass_dialog.hide()
+	game.data = pr_before
+	# Trophies: every enemy, boss and object of World Eater counts, levels give damage for good.
+	var tr_rules: Variant = game.Trophies
+	check(tr_rules.ENTRIES.size()==30 and tr_rules.max_levels()==180 and tr_rules.PAGES.all(func(page: String) -> bool: return tr_rules.of_page(page).size()==10), "30 trophies on three pages")
+	var tr_goals := true
+	for id in tr_rules.ENTRIES:
+		var tr_list: Array = tr_rules.goals(id)
+		for i in range(1,tr_list.size()):
+			tr_goals = tr_goals and int(tr_list[i])>=2*int(tr_list[i-1])
+		tr_goals = tr_goals and tr_list.size()==tr_rules.LEVELS and game._trophy_picture(id)!=null
+	check(tr_goals, "every trophy has six growing goals and a picture")
+	var tr_kinds := {"prop_4":{"kind":0,"art":3},"foe_7":{"kind":1,"art":7},"elite_2":{"kind":1,"art":2,"elite":true},"boss_4":{"kind":2,"art":0},"building":{"kind":3,"art":1},"vault":{"kind":4,"art":0},"":{"kind":5,"art":0},"truck":{"kind":6,"art":1}}
+	check(tr_kinds.keys().all(func(id: String) -> bool: return tr_rules.key(tr_kinds[id],4,false)==id) and tr_rules.key({"kind":2,"art":0},4,true)=="boss_overlord", "everything smashed has its trophy, pickups have none")
+	var tr_known := true
+	for tr_region in range(6):
+		for tr_art in range(10):
+			for tr_unit in [{"kind":0,"art":tr_art},{"kind":1,"art":tr_art},{"kind":2,"art":tr_art},{"kind":3,"art":tr_art},{"kind":1,"art":tr_art%3,"elite":true}]:
+				tr_known = tr_known and tr_rules.ENTRIES.has(tr_rules.key(tr_unit,tr_region,false))
+	check(tr_known, "no actor of any region is left without a trophy")
+	var tr_save: Dictionary = game.Store.defaults()
+	var tr_gain: Dictionary = tr_rules.add(tr_save,{"foe_0":19,"boss_0":1,"nonsense":5})
+	check(tr_gain.risen.size()==1 and tr_gain.risen[0].id=="boss_0" and tr_gain.coins==500 and not tr_save.trophies.has("nonsense"), "first boss is a level, 19 of 20 is not")
+	tr_gain = tr_rules.add(tr_save,{"foe_0":81})
+	check(tr_gain.risen[0].level==2 and tr_gain.risen[0].steps==2 and tr_gain.coins==1500 and tr_rules.levels(tr_save.trophies)==3 and tr_rules.next_goal(tr_save.trophies,"foe_0")==400, "two levels at once pay both")
+	check(tr_rules.add(tr_save,{"foe_0":1}).coins==0, "a level pays only once")
+	tr_rules.add(tr_save,{"boss_1":999999})
+	check(tr_rules.next_goal(tr_save.trophies,"boss_1")==0 and tr_rules.level(tr_save.trophies,"boss_1")==6, "the last level is the end")
+	check(tr_rules.clean({"foe_0":50.0,"foe_1":-3,"foe_2":"x","foe_3":INF,"bad":7},tr_save.eater_career)=={"foe_0":50}, "broken trophy counts are dropped")
+	var tr_old: Dictionary = game.Career.defaults()
+	tr_old.regions[2].wins = 5
+	tr_old.regions[2].expert_wins = 2
+	check(tr_rules.clean(null,tr_old)=={"boss_2":7} and tr_rules.clean({},tr_old)=={}, "old saves keep the bosses they have beaten, once")
+	var tr_run: Variant = load("res://core/world_eater.gd").new()
+	tr_run.start(5,0)
+	var tr_plain: float = tr_run.damage
+	tr_run.apply_trophies(tr_save.trophies)
+	tr_run.apply_trophies(tr_save.trophies)
+	check(is_equal_approx(tr_run.damage,tr_plain*(1.0+0.002*tr_rules.levels(tr_save.trophies))), "trophy damage applies once per run")
+	tr_run.start_endless(5,3000)
+	tr_plain = tr_run.damage
+	tr_run.apply_trophies(tr_save.trophies)
+	check(tr_run.damage==tr_plain, "Daily Endless ignores trophies")
+	# Counts of all arenas of an expedition arrive together.
+	tr_run.start_expedition(9)
+	tr_run.add_actor(tr_run.pos+Vector2(300,0),20.0,1.0,1,9)
+	tr_run._kill(tr_run.actors.size()-1)
+	tr_run.boss_spawned = true
+	tr_run.add_actor(tr_run.pos+Vector2(300,0),50.0,1.0,2,0)
+	tr_run._kill(tr_run.actors.size()-1)
+	check(tr_run.expedition_pending and tr_run.advance_expedition(0), "trophy probe reaches the second arena")
+	tr_run.add_actor(tr_run.pos+Vector2(300,0),20.0,1.0,1,9)
+	tr_run._kill(tr_run.actors.size()-1)
+	check(int(tr_run.tally.get("foe_9",0))==2 and int(tr_run.tally.get("boss_0",0))==1, "the count goes on in the next arena")
+	tr_run.start(6,1)
+	check(tr_run.tally.is_empty(), "a new run starts counting at zero")
+	tr_run.add_actor(tr_run.pos+Vector2(300,0),50.0,1.0,2,0)
+	tr_run._kill(tr_run.actors.size()-1)
+	var tr_pay: Dictionary = game.Store.defaults()
+	var tr_reward: Dictionary = tr_run.settle(tr_pay)
+	check(int(tr_pay.trophies.get("boss_1",0))==1 and int(tr_reward.trophies.coins)==500 and int(tr_reward.coins)==int(tr_pay.coins), "a run brings its trophies, shown coins are the paid ones")
+	check(game.Power.total(tr_save)-game.Power.total(game.Store.defaults())==roundi(1.2*tr_rules.levels(tr_save.trophies)), "trophies count into combat power")
+	var tr_before: Dictionary = game.data
+	game.data = tr_save
+	for tr_tab in range(3):
+		game._select_collection_tab(tr_tab)
+		check(game.collection_grid.get_child_count()==10 and not game.collection_pages.visible, "trophy page %d shows ten cards" % tr_tab)
+	check(game._tenths(14.6)==("14,6" if game.data.language=="de" else "14.6"), "decimals follow the language")
+	game.data = tr_before
 	# The career page opens at the goal that is closest to done.
 	var ca_before: Dictionary = game.data
 	game.data = game.Store.defaults()
@@ -4648,6 +4750,13 @@ func _wardrobe_checks(game) -> void:
 			if not ResourceLoader.exists("res://art/skins/%s/%s.webp" % [Items.ITEMS[id].art,key]):
 				skins_complete = false
 	check(skins_complete,"wardrobe: every skin fits every mech")
+	# A picture that only the drawing code asks for has to stay loaded, or the mech turns into a white box.
+	var held := true
+	for id in Items.of_kind("mech"):
+		for key in ["player_mk1","player_mk2","player_mk3","player_mk4","kit_phantom"]:
+			var weak: WeakRef = weakref(game.Look.mech(id,key))
+			held = held and weak.get_ref()!=null
+	check(held and game.Look.mechs.size()<=game.Look.KEEP,"wardrobe: skin pictures stay loaded while they are drawn, and only a few of them")
 	save.coins = 1000000000
 	save.hero.crystals = 100000
 	save.hero.xp = 50*99*99
@@ -4661,6 +4770,9 @@ func _wardrobe_checks(game) -> void:
 	save.arena_levels = game.ArenaLevels.clean({"0":{"open":61,"stars":all_masters}})
 	game.Pass.earn(save.destroyer_pass,game.Pass.MAX_XP)
 	game.Pass.claim_all(save)
+	# Four pass rounds as well, without what they pay, so the prices below stay easy to follow.
+	save.destroyer_pass.bonus_xp = 4*game.Pass.round_goal()
+	save.destroyer_pass.bonus_claimed = 4*Items.ROUND_CHESTS
 	var paid := ids.filter(func(id): return Items.ITEMS[id].how in ["store","premium"])
 	check(paid.size()>=8 and paid.all(func(id): return not Items.owned(save,id) and not Items.buy(save,id) and not Items.equip(save,id)),"wardrobe: paid looks cannot be obtained in this build, not even with a full save")
 	var earned := ids.filter(func(id): return Items.ITEMS[id].how not in ["store","premium"])
@@ -4668,7 +4780,7 @@ func _wardrobe_checks(game) -> void:
 		if not Items.owned(save,id):
 			Items.buy(save,id)
 	check(earned.all(func(id): return Items.owned(save,id) and Items.equip(save,id)),"wardrobe: every other look can be earned by playing")
-	check(save.coins==1000000000-10000-25000-15000-8000-12000+46500 and save.hero.crystals==100000-60-40-30-50,"wardrobe: exact prices in earned currency")
+	check(save.coins==1000000000-10000-25000-15000-8000-12000+46500 and save.hero.crystals==100000-60-40-30-50-300-140-90-180,"wardrobe: exact prices in earned currency")
 	var cheat: Dictionary = JSON.parse_string(JSON.stringify(save))
 	cheat.cosmetics.bought = ["mech_neon","mech_void","aura_crown","mech_rust","mech_rust",7,"nonsense"]
 	cheat.cosmetics.mech = "mech_neon"

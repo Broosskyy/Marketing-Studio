@@ -265,7 +265,15 @@ func _settle_eater() -> void:
 		message += "\n" + tr("NEW: %s") % new_line
 	for look in Cosmetics.owned_ids(data):
 		if not looks_before.has(look):
-			message += "\n" + tr("New look: %s") % tr(String(Cosmetics.ITEMS[look].name))
+			message += "\n" + tr("New look: %s") % _look_title(look)
+	var risen: Array = reward.get("trophies",{}).get("risen",[])
+	if risen.size()==1:
+		message += "\n" + tr("Trophy %s: level %d") % [tr(String(Trophies.ENTRIES[risen[0].id].name)),int(risen[0].level)]
+	elif risen.size()>1:
+		var steps := 0
+		for entry in risen:
+			steps += int(entry.steps)
+		message += "\n" + tr("%d trophies gained a level: +%s %% damage") % [risen.size(),_tenths(100.0*Trophies.DAMAGE_PER_LEVEL*steps)]
 	if turned_shiny:
 		message += "\n" + tr("SHINY: your skin %s sparkles from now on!") % tr(String(Cosmetics.ITEMS[worn_skin].name))
 		_play_impact("unlock")

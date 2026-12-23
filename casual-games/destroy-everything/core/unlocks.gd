@@ -17,7 +17,7 @@ const FEATURE_HELP := {
 	"rewards": "Rewards: everything ready to collect in one place.",
 	"hero": "Hero: equip gear and open chests - stronger in every run.",
 	"shop": "Shop: trade coins and crystals for upgrades.",
-	"collection": "Collection: every object you have smashed, with bonuses.",
+	"collection": "Collection: whatever you smash gives trophies and lasting damage.",
 	"pass": "Destroyer Pass: earn XP by playing and unlock 30 reward levels.",
 	"records": "Records: your best runs and scores.",
 	"minigames": "Minigames: Classic, Destroyer Rush and Boss Rush for a quick break."}

@@ -232,20 +232,27 @@ func _open_pass_from_shop() -> void:
 
 
 func _open_pass() -> void:
-	pass_page = clampi(int(maxi(0,Pass.unlocked(data.destroyer_pass)-1)/PASS_PAGE_SIZE),0,ceili(float(Pass.TIERS)/PASS_PAGE_SIZE)-1)
+	# Everything collected: straight to the rounds that go on after the last tier.
+	var tier := Pass.unlocked(data.destroyer_pass)
+	pass_page = _pass_pages()-1 if tier>=Pass.TIERS and Pass.claimable_count(data.destroyer_pass)==Pass.bonus_ready(data.destroyer_pass) else int(maxi(0,tier-1)/PASS_PAGE_SIZE)
 	_refresh_pass()
 	_popup(pass_dialog, Vector2i(900,850))
 
 
 func _change_pass_page(delta: int) -> void:
-	pass_page = clampi(pass_page+delta,0,ceili(float(Pass.TIERS)/PASS_PAGE_SIZE)-1)
+	pass_page = clampi(pass_page+delta,0,_pass_pages()-1)
 	_apply_pass_page()
 
 
+# The tiers in pages, plus one page for the rounds after them.
+func _pass_pages() -> int:
+	return ceili(float(Pass.TIERS)/PASS_PAGE_SIZE)+1
+
+
 func _apply_pass_page() -> void:
-	var pages := ceili(float(Pass.TIERS)/PASS_PAGE_SIZE)
+	var pages := _pass_pages()
 	for i in range(pass_rows.get_child_count()):
-		pass_rows.get_child(i).visible = int(i/PASS_PAGE_SIZE)==pass_page
+		pass_rows.get_child(i).visible = (int(i/PASS_PAGE_SIZE) if i<Pass.TIERS else pages-1)==pass_page
 	pass_page_label.text = "%d / %d" % [pass_page+1,pages]
 	pass_previous.disabled = pass_page==0
 	pass_next.disabled = pass_page>=pages-1
@@ -283,12 +290,17 @@ func _pass_reward_chips(tier: int, premium: bool) -> VBoxContainer:
 	return column
 
 
+# "Laser: Emerald": some names stand for a whole set, so the kind goes with them.
+func _look_title(id: String) -> String:
+	var kinds := {"mech":"Skin: %s","blast":"Explosion: %s","beam":"Laser: %s","aura":"Aura: %s"}
+	return tr(String(kinds[Cosmetics.ITEMS[id].kind])) % tr(String(Cosmetics.ITEMS[id].name))
+
+
 func _look_preview(id: String, extent: int) -> VBoxContainer:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation",0)
 	column.add_child(_badge_picture(Look.picture(id,"player_mk3"),extent))
-	var kinds := {"mech":"Skin: %s","blast":"Explosion: %s","beam":"Laser: %s","aura":"Aura: %s"}
-	var title := _label(tr(String(kinds[Cosmetics.ITEMS[id].kind])) % tr(String(Cosmetics.ITEMS[id].name)),17)
+	var title := _label(_look_title(id),17)
 	title.add_theme_color_override("font_color",Color("#ffe39a"))
 	column.add_child(title)
 	return column
@@ -303,7 +315,7 @@ func _refresh_pass() -> void:
 	if level>=Pass.TIERS:
 		# All tiers reached: the bar now fills towards the next bonus chest.
 		var towards := int(state.get("bonus_xp",0))%Pass.BONUS_XP
-		pass_summary.text = tr("All %d tiers reached • next bonus chest %d / %d") % [Pass.TIERS,towards,Pass.BONUS_XP]
+		pass_summary.text = tr("Pass round %d • next chest %d / %d") % [Pass.rounds(state)+1,towards,Pass.BONUS_XP]
 		pass_progress.max_value = Pass.BONUS_XP
 		pass_progress.value = towards
 	var available := Pass.claimable_count(state)
@@ -355,7 +367,53 @@ func _refresh_pass() -> void:
 		var locked := _label("" if Pass.reward(tier,true).item=="" else _premium_note(Pass.reward(tier,true).item,tier), 17)
 		locked.add_theme_color_override("font_color", Color("#e6bc69"))
 		paid_column.add_child(locked)
+	_add_pass_rounds()
 	_apply_pass_page()
+
+
+# After the last tier the pass goes on in rounds: a chest on the way every few runs, a bigger reward
+# at the end and, for the first rounds, a look that cannot be had any other way.
+func _add_pass_rounds() -> void:
+	var state: Dictionary = data.destroyer_pass
+	var open := Pass.unlocked(state)>=Pass.TIERS
+	var done := Pass.rounds(state)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel",Art.panel(Color("#2a2030") if open else Color("#192c43"),Color("#d59a4a") if open else Color("#4a5d80"),16,2))
+	pass_rows.add_child(card)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",7)
+	card.add_child(column)
+	var title := _label(tr("PASS ROUND %d") % (done+1),26)
+	title.add_theme_color_override("font_color",Color("#ffe39a"))
+	column.add_child(title)
+	column.add_child(_label(tr("A chest every %d pass XP. At the end of the round:") % Pass.BONUS_XP if open else tr("The pass goes on after tier %d: endless rounds with chests, crystals and looks.") % Pass.TIERS,17))
+	column.add_child(_count_bar(Pass.round_xp(state),Pass.round_goal(),Color("#e7ad45")))
+	var chips := _chips(Pass.round_reward(data),"+",32,20)
+	chips.alignment = FlowContainer.ALIGNMENT_CENTER
+	column.add_child(chips)
+	var number := 1
+	var look := Cosmetics.round_look(number)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation",8)
+	grid.add_theme_constant_override("v_separation",8)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pass_rows.add_child(grid)
+	while look!="":
+		var owned := Cosmetics.owned(data,look)
+		var tile := PanelContainer.new()
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tile.add_theme_stylebox_override("panel",Art.panel(Color("#172c2a") if owned else Color("#192c43"),Color("#4f9f78") if owned else MENU_CLAIM if number==done+1 and open else Color("#4a5d80"),14,2))
+		tile.set_meta("round",number)
+		grid.add_child(tile)
+		var inner := VBoxContainer.new()
+		tile.add_child(inner)
+		inner.add_child(_look_preview(look,92))
+		var note := _label(tr("Yours") if owned else tr("Pass round %d") % number,17)
+		note.add_theme_color_override("font_color",Color("#8fe8b4") if owned else Color("#c3cede"))
+		inner.add_child(note)
+		number += 1
+		look = Cosmetics.round_look(number)
 
 
 func _premium_note(item: String, tier: int) -> String:
@@ -375,6 +433,7 @@ func _toggle_pass_premium(enabled: bool) -> void:
 
 func _claim_all_pass() -> void:
 	var previous: Dictionary = data.duplicate(true)
+	var looks_before := Cosmetics.owned_ids(data)
 	var reward := Pass.claim_all(data)
 	if int(reward.count)==0:
 		return
@@ -382,9 +441,20 @@ func _claim_all_pass() -> void:
 		data = previous
 		return
 	dirty = false
-	_play_impact("claim")
+	_play_impact("unlock" if int(reward.rounds)>0 else "claim")
 	_refresh_pass()
+	if int(reward.rounds)>0:
+		pass_summary.text = tr("ROUND %d DONE! +%d coins • +%d chests") % [Pass.rounds(data.destroyer_pass),int(reward.coins),int(reward.chests)]+_new_looks_line(looks_before)
 	_refresh()
+
+
+# One line for everything that was not owned before, "" when there is nothing.
+func _new_looks_line(before: Array) -> String:
+	var line := ""
+	for look in Cosmetics.owned_ids(data):
+		if not before.has(look):
+			line += "\n" + tr("New look: %s") % _look_title(look)
+	return line
 
 
 func _claim_pass(tier: int) -> void:
@@ -448,7 +518,8 @@ func _refresh_hero() -> void:
 	picture.texture = Look.mech(worn,"player_mk3")
 	# Tall phone pages have room: a bigger hero on a lit stage instead of empty space below.
 	var tall := size.y>=1100 and size.y>size.x
-	picture.custom_minimum_size = Vector2(150, 280) if tall else Vector2(150, 190)
+	picture.custom_minimum_size = Vector2(120, 280) if tall else Vector2(120, 190)
+	picture.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var stage := PanelContainer.new()
@@ -555,13 +626,13 @@ func _refresh_hero() -> void:
 		Art.action(all_chests,MENU_NEUTRAL)
 		loot_column.add_child(all_chests)
 	var odds := HBoxContainer.new()
-	odds.add_theme_constant_override("separation",6)
+	odds.add_theme_constant_override("separation",4)
 	chests.add_child(odds)
 	for tier in range(4):
 		var odd := PanelContainer.new()
 		odd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		odd.add_theme_stylebox_override("panel",Art.panel(Color("#192c43"),Color(LootArt.COLORS[tier]),12,2))
-		var odd_text := _label("%s\n%d%%" % [tr(Hero.RARITY[tier]),[60,30,8,2][tier]],18)
+		var odd_text := _label("%s\n%d%%" % [tr(Hero.RARITY[tier]),[60,30,8,2][tier]],17)
 		odd_text.add_theme_color_override("font_color",Color(LootArt.COLORS[tier]).lightened(0.25))
 		odd.add_child(odd_text)
 		odds.add_child(odd)
@@ -704,7 +775,7 @@ func _equipped_badge(slot: int) -> PanelContainer:
 	column.add_child(picture)
 	# Wide enough for "Legendär" and "+20 Spezialschaden"; wrap only between words so a phone
 	# never shows broken words like "Legend / är".
-	card.custom_minimum_size.x = 136
+	card.custom_minimum_size.x = 154
 	column.add_child(_label(tr(Hero.SLOTS[slot]), 17))
 	column.add_child(_label(tr(Hero.RARITY[tier]) if tier>=0 else tr("Empty"),14))
 	column.add_child(_label(_gear_bonus_text(slot,tier) if tier>=0 else "—",13))
@@ -1364,6 +1435,7 @@ func _reward_row(button: Button, title: String, count: int, accent: Color) -> vo
 
 func _claim_reward_center() -> void:
 	var previous: Dictionary=data.duplicate(true)
+	var looks_before := Cosmetics.owned_ids(data)
 	var reward := Store.claim_all_rewards(data,_day())
 	if int(reward.count)==0:
 		_refresh_reward_center()
@@ -1374,7 +1446,7 @@ func _claim_reward_center() -> void:
 		return
 	dirty=false
 	_play_impact("claim")
-	reward_status.text=tr("Claimed %d rewards • +%d coins • +%d crystals • +%d scrap • +%d chests • +%d XP") % [reward.count,reward.coins,reward.crystals,reward.scrap,reward.chests,reward.xp]
+	reward_status.text=tr("Claimed %d rewards • +%d coins • +%d crystals • +%d scrap • +%d chests • +%d XP") % [reward.count,reward.coins,reward.crystals,reward.scrap,reward.chests,reward.xp]+_new_looks_line(looks_before)
 	_refresh_reward_center()
 	_refresh()
 
@@ -1558,9 +1630,93 @@ func _collection_count(id: int) -> int:
 
 
 func _open_collection() -> void:
+	_select_collection_tab(collection_tab)
+	_popup(collection_dialog, Vector2i(850,850))
+
+
+func _collection_columns() -> int:
+	return (4 if size.x>=900 else 3) if collection_tab==3 else (4 if size.x>=900 else 2)
+
+
+func _select_collection_tab(tab: int) -> void:
+	collection_tab = tab
+	for i in range(collection_tabs.size()):
+		Art.action(collection_tabs[i],MENU_SPEND if i==tab else MENU_NEUTRAL)
 	for child in collection_grid.get_children():
 		collection_grid.remove_child(child)
 		child.queue_free()
+	collection_grid.columns = _collection_columns()
+	collection_pages.visible = tab==3
+	if tab==3:
+		collection_note.text = "Objects from the Classic minigame."
+		_fill_classic_collection()
+		return
+	(collection_grid.get_parent() as ScrollContainer).scroll_vertical = 0
+	collection_summary.text = tr("TROPHIES %d / %d • +%s %% damage") % [Trophies.levels(data.trophies),Trophies.max_levels(),_tenths(100.0*Trophies.damage_bonus(data.trophies))]
+	collection_note.text = tr("Every level: +%s %% damage for good, plus coins. Counts in every World Eater run.") % _tenths(100.0*Trophies.DAMAGE_PER_LEVEL)
+	for id in Trophies.of_page(Trophies.PAGES[tab]):
+		collection_grid.add_child(_trophy_card(id))
+
+
+# One decimal as a player reads it, "14.6" or in German "14,6".
+func _tenths(value: float) -> String:
+	var text := "%.1f" % value
+	return text.replace(".",",") if data.language=="de" else text
+
+
+const TROPHY_PICTURES := {"foe_0":"scout","foe_1":"shooter","foe_2":"heavy","foe_4":"shield_guard","foe_5":"mortar_unit","foe_6":"enemy_bomber","foe_7":"enemy_swarm","foe_8":"enemy_carrier","foe_9":"enemy_runner",
+	"elite_0":"scout","elite_1":"shooter","elite_2":"heavy","boss_0":"colossus","boss_1":"sentinel","boss_2":"leviathan","boss_3":"frost_warden","boss_4":"magma_titan","boss_overlord":"boss_overlord",
+	"prop_0":"crate","prop_1":"plasma_battery","prop_2":"buoy","prop_4":"barrel","prop_5":"console","building":"workshop","truck":"truck","vault":"chest_legendary","station":"beam_emitter"}
+const TROPHY_COLORS := [Color("#4a5d80"),Color("#c98652"),Color("#b9c7da"),Color("#e6bc69"),Color("#59d6ff"),Color("#bf8cff"),Color("#ff7596")]
+
+func _trophy_picture(id: String) -> Texture2D:
+	match id:
+		"foe_3": return preload("res://art/arena_v060/repair_drone.svg")
+		"boss_5": return preload("res://art/arena_v070/glitch_tyrant.svg")
+		"prop_3": return preload("res://art/arena_v060/frost_crystal.svg")
+	return AtlasSkin.art(String(TROPHY_PICTURES[id]))
+
+
+# Picture, name, six level dots and the way to the next level. Not met yet: only the outline.
+func _trophy_card(id: String) -> PanelContainer:
+	var have := Trophies.count(data.trophies,id)
+	var level := Trophies.level(data.trophies,id)
+	var color: Color = TROPHY_COLORS[level]
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel",Art.panel(Color("#192c43").lerp(color,0.08*float(mini(level,3))),color,14,2))
+	card.set_meta("trophy",id)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",4)
+	card.add_child(column)
+	var picture := _badge_picture(_trophy_picture(id),88)
+	if have==0:
+		picture.modulate = Color(0.18,0.21,0.29,0.9)
+	elif id.begins_with("elite_"):
+		picture.modulate = Color("#fff0a1")
+	column.add_child(picture)
+	var title := _label(tr(String(Trophies.ENTRIES[id].name)),18)
+	title.add_theme_color_override("font_color",color if level>0 else Color("#c3cede"))
+	column.add_child(title)
+	var dots := HBoxContainer.new()
+	dots.alignment = BoxContainer.ALIGNMENT_CENTER
+	dots.add_theme_constant_override("separation",5)
+	column.add_child(dots)
+	for step in range(1,Trophies.LEVELS+1):
+		var dot := Panel.new()
+		dot.custom_minimum_size = Vector2(16,16)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dot.add_theme_stylebox_override("panel",Art.panel(TROPHY_COLORS[step] if step<=level else Color("#101b2b"),TROPHY_COLORS[step] if step<=level else Color("#4a5d80"),8,2))
+		dots.add_child(dot)
+	var goal := Trophies.next_goal(data.trophies,id)
+	if goal>0:
+		column.add_child(_count_bar(have,goal,TROPHY_COLORS[level+1]))
+	else:
+		column.add_child(_label(tr("MAX")+" • "+_short_number(have),17))
+	return card
+
+
+func _fill_classic_collection() -> void:
 	var unlocked := 0
 	for id in range(46):
 		var is_boss := (id >= 20 and id < 25) or id == 29
@@ -1589,7 +1745,6 @@ func _open_collection() -> void:
 			card.add_child(_label("x%d" % count,17))
 	collection_summary.text = tr("%d / 46 discovered") % unlocked
 	_apply_collection_page()
-	_popup(collection_dialog, Vector2i(850,850))
 
 
 func _change_collection_page(delta: int) -> void:

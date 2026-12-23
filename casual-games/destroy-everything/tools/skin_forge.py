@@ -38,6 +38,8 @@ SKINS = {
     "void":   {"a":["#07051a","#1d1250","#4a2ea6","#a48bff"],"b":["#0b3a5e","#1f9fd0","#8cf0ff","#ffffff"],"metal":["#090714","#211c40","#544c86"],"glow":"#c58bff","pattern":"galaxy","aura":"#7a4bff"},
     "royal":  {"a":["#3d4664","#b9c3dd","#f6f8ff","#ffffff"],"b":["#7a4a08","#e0a326","#ffe79a","#fffdf0"],"metal":["#14204a","#2f4fa8","#8db0ff"],"glow":"#5b9bff","pattern":"trim","depth":1.2,"aura":"#ffd76a"},
     "master": {"a":["#3a0610","#a3142a","#f04a48","#ffc9b0"],"b":["#7a4a08","#e8a526","#ffe58a","#fffdf0"],"metal":["#1a1216","#4e4048","#b9a6a6"],"glow":"#6dffce","pattern":"trim","depth":1.25,"aura":"#ffb347"},
+    "crystal":{"a":["#0b2f45","#1597a6","#86f3e4","#ffffff"],"b":["#53209a","#b45cff","#f0c6ff","#ffffff"],"metal":["#15203a","#46618f","#b9cdf0"],"glow":"#ff8ef2","pattern":"shards","depth":1.15,"aura":"#7ff0ff","aura_power":0.7},
+    "emerald":{"a":["#02291a","#08794a","#35d68b","#d2ffe6"],"b":["#6e4a08","#e0a92a","#ffe894","#fffdf0"],"metal":["#10120f","#3a3f38","#9fa89a"],"glow":"#fff08a","pattern":"trim","depth":1.3,"aura":"#2fe08c"},
 }
 # Explosions: fire colours dark -> hot, smoke colours dark -> light.
 BLASTS = {
@@ -47,6 +49,8 @@ BLASTS = {
     "neon":     {"fire":["#5c0a7a","#ff2bd6","#ff9bf0","#ffffff"],"smoke":["#0b1c3a","#1577a0","#4df3ff"]},
     "void":     {"fire":["#1c0b52","#6a2bff","#c49bff","#ffffff"],"smoke":["#07061a","#221a52","#5b4aa8"]},
     "royal":    {"fire":["#8a4d00","#ffb21f","#fff09a","#ffffff"],"smoke":["#5e5a6e","#b9b6c9","#ffffff"]},
+    "crystal":  {"fire":["#5a1fa8","#c46bff","#9ff8ea","#ffffff"],"smoke":["#0d2b40","#2f8fa6","#c0fff4"]},
+    "emerald":  {"fire":["#04502f","#17c777","#ffe98a","#ffffff"],"smoke":["#0c1f17","#3a6b52","#a9d8bf"]},
 }
 
 def rgb(text): return np.array([int(text[i:i+2],16) for i in (1,3,5)],float)/255.0
@@ -212,6 +216,6 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser(description=__doc__); parser.add_argument("--sheet"); parser.add_argument("--only"); args = parser.parse_args()
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(3) as pool:
-        total = sum(pool.map(build_skin,[s for s in SKINS if not args.only or s in args.only.split(",")]))+(0 if args.only else sum(pool.map(build_blast,BLASTS)))
+        total = sum(pool.map(build_skin,[s for s in SKINS if not args.only or s in args.only.split(",")]))+sum(pool.map(build_blast,[b for b in BLASTS if not args.only or b in args.only.split(",")]))
     print("written: %.2f MB" % (total/1e6))
     if args.sheet: sheet(args.sheet)

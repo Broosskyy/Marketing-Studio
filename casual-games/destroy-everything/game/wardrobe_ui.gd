@@ -80,6 +80,7 @@ func _look_source(id: String) -> String:
 			"premium": return tr("Premium Pass from the online shop, tier %d") % int(item.tier)
 	match String(item.how):
 		"goal": return tr(String(Cosmetics.GOALS[item.goal].text))
+		"rounds": return tr("Destroyer Pass: finish round %d after tier 30") % int(item.round)
 		"pass": return tr("Free in the Destroyer Pass at tier %d") % int(item.tier)
 	return ""
 
@@ -158,7 +159,7 @@ func _build_wardrobe_head(id: String) -> void:
 		button = _button(tr("GET IT"),_buy_look.bind(id))
 		button.disabled = not Cosmetics.can_buy(data,id)
 		Art.action(button,MENU_SPEND)
-	elif item.how=="pass":
+	elif item.how in ["pass","rounds"]:
 		button = _button(tr("TO THE PASS"),_open_pass_from_shop)
 		Art.action(button,MENU_NEUTRAL)
 	elif item.how in ["store","premium"] and BuildInfo.online_available():
@@ -234,11 +235,12 @@ func _look_tile(id: String, selected: bool) -> Button:
 			match String(item.how):
 				"goal": state_text = "%d/%d" % [mini(Cosmetics.goal_value(data,String(item.goal)),int(Cosmetics.GOALS[item.goal].target)),int(Cosmetics.GOALS[item.goal].target)]
 				"pass": state_text = tr("Pass tier %d") % int(item.tier)
+				"rounds": state_text = tr("Pass round %d") % int(item.round)
 				_: state_text = tr("SHOP")
 		var state := _label(state_text,16)
 		state.autowrap_mode = TextServer.AUTOWRAP_OFF
 		state.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		state.add_theme_color_override("font_color",Color("#8fe8b4") if worn else Color("#cfe0f4") if owned else Color("#e6bc69") if item.how in ["goal","pass"] else Color("#9fb0c8"))
+		state.add_theme_color_override("font_color",Color("#8fe8b4") if worn else Color("#cfe0f4") if owned else Color("#e6bc69") if item.how in ["goal","pass","rounds"] else Color("#9fb0c8"))
 		column.add_child(state)
 	return tile
 
@@ -319,7 +321,7 @@ func _level_bar() -> ProgressBar:
 
 
 # ---------- combat power ----------
-const POWER_NAMES := {"level":"Level","skills":"Skills","gear":"Equipment","workshop":"Workshop","talents":"Talents","kit":"Kit"}
+const POWER_NAMES := {"level":"Level","skills":"Skills","gear":"Equipment","workshop":"Workshop","talents":"Talents","kit":"Kit","trophies":"Trophies"}
 
 # Big number plus what it is made of. The smallest useful overview: where does my strength come from?
 func _power_card() -> PanelContainer:

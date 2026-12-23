@@ -987,3 +987,17 @@ Anlass: Blick auf das Spiel mit Spielständen nach 7, 84 und 450 Läufen statt m
 - **Farben:** Verbessern und Herstellen sind blau (Ausgeben), Anlegen und Zerlegen neutral, der Wochenbonus gold. Grün bleibt SPIELEN vorbehalten.
 - **Karriere** öffnet bei dem Ziel, das am nächsten dran ist (ab der Hälfte).
 - Zahlen: `docs/07_BALANCE.md`.
+
+## Paket 101 · Trophäen, Pass-Runden und Kristall-Looks (23.12.2026)
+
+Anlass: Die Spielstände nach 84 und 450 Läufen zeigten drei tote Stellen. Die Sammlung stand für World-Eater-Spieler für immer auf 0/46, nach Pass-Stufe 30 kam nur noch ein Balken bis zur nächsten Truhe, und alle Kristall-Looks zusammen kosteten 180 Kristalle.
+
+- **Trophäen** (`core/trophies.gd`): 30 Stück für Gegner, Bosse und Objekte, je sechs Stufen. Jede Stufe gibt dauerhaft +0,2 % Schaden und Münzen. Abholen muss man nichts, die Ergebniskarte nennt neue Stufen. Unbekanntes ist als dunkler Umriss zu sehen. Im Täglichen Endlos und in Duellen zählt der Bonus nicht, dort soll es gleich zugehen. Die alte Sammlung des Klassik-Modus ist der vierte Reiter.
+- **Pass-Runden:** Nach Stufe 30 geht der Pass in Runden weiter. Weiterhin alle 150 Pass-EP eine Truhe, nach 20 Truhen endet die Runde mit Münzen (wachsen mit der besten Stufe), 15 Kristallen, 5 Bosskernen und 3 Truhen. Die ersten vier Runden bringen den Smaragd-Satz (Laser, Explosion, Aura, Mech-Skin), den es nirgends sonst gibt. Kein Ablaufdatum, kein Kauf.
+- **Kristall-Satz:** Laser 90, Explosion 140, Aura 180, Mech-Skin 300 Kristalle. Nur Aussehen.
+- **Alte Spielstände:** Neues Feld `trophies`; vorher gezählte Boss-Siege werden übernommen. Runden rechnen sich aus dem vorhandenen Feld `bonus_claimed`. Wer schon viele Bonus-Truhen hat, besitzt die Looks seiner Runden sofort. Das Rundenende selbst zahlt nur für Runden, die ab jetzt fertig werden.
+- **Fehler behoben – weißes Quadrat statt Mech:** Mit angelegtem Skin wurde der Mech im Lauf ab der ersten Entwicklung zu einem weißen Kasten, ebenso in der Shop-Vorschau nach 5 Sekunden. Ursache: Das Bild wurde beim Zeichnen geladen und vor dem Anzeigen wieder freigegeben. `ui/cosmetic_art.gd` hält jetzt die letzten 24 Skin-Bilder fest. Ein Test sichert das ab, er schlägt ohne die Reparatur an. Die veröffentlichte Fassung hat diese Skins noch nicht und war nicht betroffen.
+- **Entwicklungs-Karte** („EVOLUTION MK 2") zeigt den Mech im getragenen Skin.
+- **Getrennte Wörter:** `tools/layout_check.gd` meldet jetzt Wörter, die ein zu schmales Feld mitten im Wort trennt. Gefunden und behoben: „Spezialschaden" im Heldenprofil, „Legendary" bei den Truhen, zwei Bossnamen im Querformat.
+- Zahlen: `docs/07_BALANCE.md`.
+- **Geprüft:** Spieltest 1560, Layout in drei Größen und beiden Sprachen, dazu mit dem Spielstand nach 450 Läufen, Sprachscan, Dauertest, Online-Gesamttest 50, Server 15/18/16/22, Web-Ausgabe mit Spielstand-Umzug 9/9.

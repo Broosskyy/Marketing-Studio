@@ -5,14 +5,27 @@ const Items = preload("res://core/cosmetics.gd")
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
 const FRAMES := 12
 static var blasts: Dictionary = {}
+# Skin pictures in use, last used at the end. Without a hold on them a picture that is loaded while
+# drawing is freed again before the frame is on screen, and a white box appears in its place.
+const KEEP := 24
+static var mechs: Dictionary = {}
 
 # key = mech picture ("player_mk1", "kit_scout", …); look = cosmetic id. Unknown looks keep the original.
 static func mech(look: String, key: String, fallback: Texture2D = null) -> Texture2D:
 	var art := String(Items.ITEMS.get(look,{}).get("art",""))
 	var path := "res://art/skins/%s/%s.webp" % [art,key]
-	if art!="" and ResourceLoader.exists(path):
-		return load(path) as Texture2D
-	return AtlasSkin.art(key,fallback)
+	if art=="":
+		return AtlasSkin.art(key,fallback)
+	var tex: Texture2D = mechs.get(path)
+	if tex==null:
+		if not ResourceLoader.exists(path):
+			return AtlasSkin.art(key,fallback)
+		tex = load(path) as Texture2D
+	mechs.erase(path)
+	mechs[path] = tex
+	if mechs.size()>KEEP:
+		mechs.erase(mechs.keys()[0])
+	return tex
 
 static func blast(look: String) -> Dictionary:
 	var art := String(Items.ITEMS.get(look,{}).get("art",""))
@@ -34,6 +47,8 @@ static func blast(look: String) -> Dictionary:
 static func beam(look: String, clock: float = 0.0) -> Color:
 	if look=="beam_rainbow":
 		return Color.from_hsv(fmod(clock*0.55,1.0),0.75,1.0)
+	if look=="beam_crystal":
+		return Color("#5ff5dc").lerp(Color("#d07bff"),0.5+0.5*sin(clock*3.0))
 	return color(look)
 
 static func color(look: String) -> Color:
@@ -42,7 +57,7 @@ static func color(look: String) -> Color:
 static func beam_picture(look: String) -> Texture2D:
 	var stops := ""
 	for i in range(7):
-		var tone: Color = Color.from_hsv(float(i)/7.0,0.8,1.0) if look=="beam_rainbow" else beam(look)
+		var tone: Color = Color.from_hsv(float(i)/7.0,0.8,1.0) if look=="beam_rainbow" else beam(look,float(i)*0.17-0.5)
 		stops += '<stop offset="%.2f" stop-color="#%s"/>' % [float(i)/6.0,tone.to_html(false)]
 	var img := Image.new()
 	var source := '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><defs><linearGradient id="g">%s</linearGradient></defs><g stroke="url(#g)" stroke-linecap="round" fill="none"><path d="M22 111 118 55" stroke-width="40" opacity=".22"/><path d="M22 111 118 55" stroke-width="22" opacity=".9"/></g><path d="M22 111 118 55" stroke="#fff" stroke-width="8" stroke-linecap="round"/><g fill="url(#g)"><path d="m122 14 9 26 25-6-17 20 17 20-26-4-9 25-8-25-27 3 18-19-17-20 26 6Z"/></g><circle cx="122" cy="54" r="13" fill="#fff"/></svg>' % stops
@@ -68,6 +83,12 @@ static func aura_picture(look: String) -> Texture2D:
 		"aura_master":
 			for i in range(8):
 				shapes += '<path d="M80 6 96 14 92 30 68 30 64 14Z" transform="rotate(%d 80 80)" fill="%s" stroke="#eafff6" stroke-width="3"/>' % [i*45,tone if i%2==0 else "#ffd45a"]
+		"aura_crystal":
+			for i in range(8):
+				shapes += '<path d="M80 2 90 20 80 44 70 20Z" transform="rotate(%d 80 80)" fill="%s" stroke="#ffffff" stroke-width="3"/><path d="M80 2 80 44 70 20Z" transform="rotate(%d 80 80)" fill="#ffffff" opacity=".35"/>' % [i*45,tone if i%2==0 else "#c77bff",i*45]
+		"aura_emerald":
+			for i in range(6):
+				shapes += '<path d="M80 6 95 15 95 31 80 40 65 31 65 15Z" transform="rotate(%d 80 80)" fill="%s" stroke="#ffe27a" stroke-width="4"/>' % [i*60,tone]
 		"aura_crown":
 			for i in range(5):
 				shapes += '<path d="M80 2 84 16 98 20 84 24 80 38 76 24 62 20 76 16Z" transform="rotate(%d 80 80)" fill="#fff0b0" stroke="%s" stroke-width="2"/>' % [i*72,tone]
@@ -114,6 +135,23 @@ static func draw_shards(canvas: CanvasItem, look: String, at: Vector2, extent: f
 				var tone := Color.from_hsv(fmod(float(i)*0.29+turn,1.0),0.7,1.0,fade)
 				canvas.draw_line(spot-way*extent*0.2,spot,Color(tone,fade*0.55),3,true)
 				canvas.draw_circle(spot,maxf(2.0,extent*0.05),tone)
+		"blast_crystal":
+			# Splinters in two colours that turn while they fly.
+			for i in range(10):
+				var way := Vector2.from_angle(turn+float(i)*TAU/10.0)
+				var mid := at+way*extent*(0.3+out*(1.1 if i%2==0 else 0.8))
+				var spin := Vector2.from_angle(turn+float(i)*1.7+age*4.0)*extent*(0.17 if i%2==0 else 0.12)
+				canvas.draw_colored_polygon(PackedVector2Array([mid+spin,mid+spin.orthogonal()*0.45,mid-spin*0.7]),Color(0.56,0.97,0.90,fade) if i%2==0 else Color(0.80,0.50,1.0,fade))
+		"blast_emerald":
+			# Cut stones with a golden edge.
+			for i in range(6):
+				var way := Vector2.from_angle(turn+float(i)*TAU/6.0)
+				var mid := at+way*extent*(0.35+out*0.85)
+				var gem := PackedVector2Array()
+				for k in range(7):
+					gem.append(mid+Vector2.from_angle(turn+age*2.0+float(k%6)*TAU/6.0)*extent*0.13)
+				canvas.draw_colored_polygon(gem.slice(0,6),Color(0.18,0.88,0.55,fade))
+				canvas.draw_polyline(gem,Color(1.0,0.89,0.48,fade),3,true)
 		"blast_neon":
 			for i in range(3):
 				var half := extent*(0.35+out*(0.45+0.28*float(i)))
@@ -179,6 +217,25 @@ static func draw_aura(canvas: CanvasItem, look: String, at: Vector2, radius: flo
 			for i in range(6):
 				var start := -t*1.2+float(i)*TAU/6.0
 				canvas.draw_arc(at,radius*1.26,start,start+0.62,8,Color(tone,0.8),3,true)
+		"aura_crystal":
+			# Crystals that breathe in and out around the mech.
+			for i in range(8):
+				var way := Vector2.from_angle(t*0.55+float(i)*TAU/8.0)
+				var spot := at+way*radius*(1.5+0.10*sin(t*2.2+float(i)*PI))
+				var side := way.orthogonal()*radius*0.13
+				var ink := Color(tone,0.85) if i%2==0 else Color(0.78,0.48,1.0,0.85)
+				canvas.draw_colored_polygon(PackedVector2Array([spot+way*radius*0.34,spot+side,spot-way*radius*0.24,spot-side]),ink)
+				canvas.draw_colored_polygon(PackedVector2Array([spot+way*radius*0.34,spot-way*radius*0.24,spot-side]),Color(1,1,1,0.30))
+		"aura_emerald":
+			# Cut stones on a golden ring.
+			canvas.draw_arc(at,radius*1.5,0,TAU,44,Color(1.0,0.85,0.42,0.55),3,true)
+			for i in range(6):
+				var spot := at+Vector2.from_angle(t*0.6+float(i)*TAU/6.0)*radius*1.5
+				var gem := PackedVector2Array()
+				for k in range(7):
+					gem.append(spot+Vector2.from_angle(t*0.6+float(i)*TAU/6.0+float(k%6)*TAU/6.0)*radius*0.22)
+				canvas.draw_colored_polygon(gem.slice(0,6),Color(tone,0.85))
+				canvas.draw_polyline(gem,Color(1.0,0.91,0.55,0.95),2,true)
 		"aura_crown":
 			canvas.draw_arc(at,radius*1.5,0,TAU,44,Color(tone,0.55),3,true)
 			for i in range(5):

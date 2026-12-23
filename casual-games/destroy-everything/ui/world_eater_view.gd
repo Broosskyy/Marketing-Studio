@@ -820,7 +820,7 @@ func _update_scene_fx(dt: float) -> void:
 	elif run.boss_phase>seen_phase and run.running:
 		_notice(say("BOSS PHASE %d","BOSS-PHASE %d") % run.boss_phase,say("New attack pattern","Neues Angriffsmuster"),null,1.7)
 	elif run.form>seen_form and run.running and intro_left<=0:
-		_notice(say("EVOLUTION MK %d","EVOLUTION MK %d") % (run.form+1),say("More power • larger frame","Mehr Kraft • größerer Körper"),form_art[run.form-1],1.6)
+		_notice(say("EVOLUTION MK %d","EVOLUTION MK %d") % (run.form+1),say("More power • larger frame","Mehr Kraft • größerer Körper"),Look.mech(look_mech,"player_mk%d" % (run.form+1),form_art[run.form-1]),1.6)
 	if run.form>seen_form and run.running:
 		sfx.play("evolve")
 	if run.form>seen_form and run.running and not reduced:
@@ -1482,6 +1482,8 @@ func _start() -> void:
 		run.apply_gear(setup_hero)
 		if region_picker.selected!=DUEL_MODE:
 			run.apply_skills(setup_hero)
+	if region_picker.selected!=DUEL_MODE:
+		run.apply_trophies(progress.get("trophies"))
 	if run.ability>=0:
 		_tip(TIP_ABILITY)
 	_steady_message(true)

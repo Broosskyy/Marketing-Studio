@@ -1,7 +1,7 @@
 extends RefCounted
 # Looks only: mech skins, explosions, laser colours and auras. Nothing here changes damage, speed, health,
 # coins or rankings. Three ways to get one:
-#   - by playing: earned coins or crystals, a goal, or a free Destroyer Pass tier
+#   - by playing: earned coins or crystals, a goal, a free Destroyer Pass tier or a pass round after it
 #   - "store": only with a purchase, code or gift the server confirmed (online edition, see entitled)
 #   - "premium": premium track of the Destroyer Pass, same rule plus the earned tier
 # The save only holds what was bought with earned currency and what is worn. Everything else is
@@ -17,6 +17,8 @@ const PRODUCTS := {
 	"skin_magma": {"name":"Magma","price":"1.99 EUR","cents":199},
 	"skin_chrome": {"name":"Chrome","price":"1.99 EUR","cents":199},
 	"fx_neon": {"name":"Neon","price":"1.99 EUR","cents":199}}
+# Rounds of the Destroyer Pass after its last tier: this many bonus chests make one round.
+const ROUND_CHESTS := 20
 # Goals: save counter and amount.
 const GOALS := {
 	"dungeon": {"text":"Clear the dungeon","target":1},
@@ -36,6 +38,8 @@ const ITEMS := {
 	"mech_nova": {"kind":"mech","art":"nova","name":"Nova","how":"pass","tier":20},
 	"mech_gold": {"kind":"mech","art":"gold","name":"Gold","how":"pass","tier":30},
 	"mech_master": {"kind":"mech","art":"master","name":"Grandmaster","how":"goal","goal":"grandmaster"},
+	"mech_crystal": {"kind":"mech","art":"crystal","name":"Crystal","how":"crystals","cost":300},
+	"mech_emerald": {"kind":"mech","art":"emerald","name":"Emerald","how":"rounds","round":4},
 	"mech_neon": {"kind":"mech","art":"neon","name":"Neon","how":"store","product":"skin_neon"},
 	"mech_magma": {"kind":"mech","art":"magma","name":"Magma","how":"store","product":"skin_magma"},
 	"mech_chrome": {"kind":"mech","art":"chrome","name":"Chrome","how":"store","product":"skin_chrome"},
@@ -46,6 +50,8 @@ const ITEMS := {
 	"blast_plasma": {"kind":"blast","art":"plasma","name":"Plasma","how":"coins","cost":15000},
 	"blast_frost": {"kind":"blast","art":"frost","name":"Ice shards","how":"crystals","cost":40},
 	"blast_fireworks": {"kind":"blast","art":"fireworks","name":"Fireworks","how":"goal","goal":"bosses"},
+	"blast_crystal": {"kind":"blast","art":"crystal","name":"Crystal","how":"crystals","cost":140},
+	"blast_emerald": {"kind":"blast","art":"emerald","name":"Emerald","how":"rounds","round":2},
 	"blast_neon": {"kind":"blast","art":"neon","name":"Neon","how":"store","product":"fx_neon"},
 	"blast_void": {"kind":"blast","art":"void","name":"Void","how":"premium","tier":15},
 	"blast_royal": {"kind":"blast","art":"royal","name":"Royal","how":"premium","tier":25},
@@ -53,6 +59,8 @@ const ITEMS := {
 	"beam_toxic": {"kind":"beam","art":"toxic","name":"Toxic","how":"coins","cost":8000,"color":"#9dff2e"},
 	"beam_gold": {"kind":"beam","art":"gold","name":"Gold","how":"crystals","cost":30,"color":"#ffd23c"},
 	"beam_pink": {"kind":"beam","art":"pink","name":"Pink","how":"goal","goal":"elites","color":"#ff5fc4"},
+	"beam_crystal": {"kind":"beam","art":"crystal","name":"Crystal","how":"crystals","cost":90,"color":"#b9a4ff"},
+	"beam_emerald": {"kind":"beam","art":"emerald","name":"Emerald","how":"rounds","round":1,"color":"#2fe08c"},
 	"beam_rainbow": {"kind":"beam","art":"rainbow","name":"Rainbow","how":"store","product":"supporter_pack","color":"#ff6a6a"},
 	"beam_void": {"kind":"beam","art":"void","name":"Void","how":"premium","tier":5,"color":"#9a5cff"},
 	"aura_original": {"kind":"aura","art":"","name":"None","how":"start","color":"#59e6ff"},
@@ -61,6 +69,8 @@ const ITEMS := {
 	"aura_storm": {"kind":"aura","art":"storm","name":"Storm","how":"goal","goal":"wins","color":"#8f9bff"},
 	"aura_hero": {"kind":"aura","art":"hero","name":"Hero light","how":"goal","goal":"level","color":"#ffe07a"},
 	"aura_master": {"kind":"aura","art":"master","name":"Master ring","how":"goal","goal":"masters","color":"#3dffb4"},
+	"aura_crystal": {"kind":"aura","art":"crystal","name":"Crystal","how":"crystals","cost":180,"color":"#8feaf0"},
+	"aura_emerald": {"kind":"aura","art":"emerald","name":"Emerald","how":"rounds","round":3,"color":"#2fe08c"},
 	"aura_crown": {"kind":"aura","art":"crown","name":"Golden orbit","how":"store","product":"supporter_pack","color":"#ffc23c"},
 	"aura_void": {"kind":"aura","art":"void","name":"Void","how":"premium","tier":20,"color":"#9a5cff"}}
 const PASS_SKINS := ["mech_original","mech_frost","mech_nova","mech_gold"]
@@ -124,6 +134,16 @@ static func goal_value(data: Dictionary, goal: String) -> int:
 		"masters","grandmaster": return ArenaLevels.masters_won(data.get("arena_levels",{}))
 	return 0
 
+static func pass_rounds(data: Dictionary) -> int:
+	return int(int(data.destroyer_pass.get("bonus_claimed",0))/ROUND_CHESTS)
+
+# The look a finished pass round brings, "" after the last one.
+static func round_look(number: int) -> String:
+	for id in ITEMS:
+		if ITEMS[id].how=="rounds" and int(ITEMS[id].round)==number:
+			return id
+	return ""
+
 static func owned(data: Dictionary, id: String) -> bool:
 	if not ITEMS.has(id):
 		return false
@@ -134,6 +154,7 @@ static func owned(data: Dictionary, id: String) -> bool:
 		"start": return true
 		"coins","crystals": return id in data.cosmetics.bought
 		"goal": return goal_value(data,String(item.goal))>=int(GOALS[item.goal].target)
+		"rounds": return pass_rounds(data)>=int(item.round)
 		"pass": return (int(data.destroyer_pass.skin_mask)&(1<<int(int(item.tier)/10)))!=0
 		# Premium track of the pass: the pass itself is checked by the server, the tier is earned by playing.
 		"premium": return PASS_PREMIUM in entitled and int(int(data.destroyer_pass.xp)/100)>=int(item.tier)

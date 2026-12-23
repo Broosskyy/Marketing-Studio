@@ -10,8 +10,12 @@ const MAX_XP = TIERS * XP_PER_TIER
 const RUN_SHARE := 0.25
 # After the last tier every BONUS_XP pass XP give a chest, without end.
 const BONUS_XP := 150
+# These chests go on in rounds of Cosmetics.ROUND_CHESTS. The end of a round pays this on top; the first
+# rounds also bring a look (Cosmetics.round_look). Coins grow with the best stage.
+const ROUND_REWARD := {"coins":10000,"chests":3,"crystals":15,"cores":5}
 const Cosmetics = preload("res://core/cosmetics.gd")
 const HERO = preload("res://core/hero_progress.gd")
+const ArenaLevels = preload("res://core/arena_levels.gd")
 const MAX_COINS = 1000000000000
 
 static func defaults() -> Dictionary:
@@ -58,6 +62,22 @@ static func earn_run(state: Dictionary, xp: int) -> void:
 static func bonus_ready(state: Dictionary) -> int:
 	return maxi(0, int(int(state.get("bonus_xp", 0)) / BONUS_XP) - int(state.get("bonus_claimed", 0)))
 
+# Rounds finished and collected.
+static func rounds(state: Dictionary) -> int:
+	return int(int(state.get("bonus_claimed", 0)) / Cosmetics.ROUND_CHESTS)
+
+static func round_goal() -> int:
+	return Cosmetics.ROUND_CHESTS * BONUS_XP
+
+# Points in the round that is running (full while its end waits to be collected).
+static func round_xp(state: Dictionary) -> int:
+	return clampi(int(state.get("bonus_xp", 0)) - rounds(state) * round_goal(), 0, round_goal())
+
+static func round_reward(data: Dictionary) -> Dictionary:
+	var grant := ROUND_REWARD.duplicate()
+	grant.coins = ArenaLevels.grown(int(grant.coins), data.get("arena_levels", {}))
+	return grant
+
 static func is_claimed(state: Dictionary, tier: int) -> bool:
 	return tier >= 1 and tier <= TIERS and (int(state.claimed) & (1 << (tier - 1))) != 0
 
@@ -100,7 +120,7 @@ static func claimable_count(state: Dictionary) -> int:
 	return count + bonus_ready(state)
 
 static func claim_all(data: Dictionary) -> Dictionary:
-	var total := {"count":0,"coins":0,"hero_xp":0,"chests":0}
+	var total := {"count":0,"coins":0,"hero_xp":0,"chests":0,"rounds":0}
 	for tier in range(1,unlocked(data.destroyer_pass)+1):
 		var grant := claim(data,tier)
 		if grant.is_empty():
@@ -110,8 +130,19 @@ static func claim_all(data: Dictionary) -> Dictionary:
 			total[key] += int(grant[key])
 	var bonus := bonus_ready(data.destroyer_pass)
 	if bonus > 0:
-		data.destroyer_pass["bonus_claimed"] = int(data.destroyer_pass.get("bonus_claimed", 0)) + bonus
 		data.hero.chests = mini(HERO.LIMIT, int(data.hero.chests) + bonus)
 		total.count += bonus
 		total.chests += bonus
+	var before := rounds(data.destroyer_pass)
+	if bonus > 0:
+		data.destroyer_pass["bonus_claimed"] = int(data.destroyer_pass.get("bonus_claimed", 0)) + bonus
+	for number in range(rounds(data.destroyer_pass) - before):
+		var grant := round_reward(data)
+		data.coins = mini(MAX_COINS, int(data.coins) + int(grant.coins))
+		data.hero.chests = mini(HERO.LIMIT, int(data.hero.chests) + int(grant.chests))
+		HERO.add_crystals(data.hero, int(grant.crystals))
+		HERO.add_cores(data.hero, int(grant.cores))
+		total.rounds += 1
+		total.coins += int(grant.coins)
+		total.chests += int(grant.chests)
 	return total

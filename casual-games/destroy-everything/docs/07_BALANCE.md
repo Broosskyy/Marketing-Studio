@@ -154,3 +154,14 @@ Laufbahn mit 6 Läufen am Tag (Skill 0,45 / 0,6): Werkstatt voll nach Lauf 68 / 
 - Ungerade Sockelstufen zählten bisher gar nicht, jetzt +0,5 je Stufe.
 
 Messung (6 Läufe am Tag, Skill 0,45 / 0,6): Kampfkraft nach 80 Läufen 3205 / 3211 (vorher 2895 / 2951). Siegquote über die ersten 80 Läufe im Schnitt 80 / 75 % (vorher 71 / 76 %). Erstes mythisches Teil nach Lauf 47 / 66. Ab Lauf 210 weiter 60–80 %. Der Bot tauscht jetzt überschüssige Kristalle gegen Schrott.
+
+## Trophäen und Pass-Runden (23.12., Paket 101)
+**Trophäen:** 30 Trophäen × 6 Stufen × 0,2 % = höchstens +36 % Schaden. Die Ziele richten sich danach, wie oft etwas in einem Lauf vorkommt (Objekte 50 … 35 000, häufige Gegner 20 … 10 000, Bosse 1 … 250). Münzen je Stufe: 500 bis 16 000, verdoppelt sich.
+
+Gemessen (Bot): 71–75 Stufen nach 80–85 Läufen (gut +14 % Schaden), die ersten 19 schon nach 10 Läufen. Es steigt also fast in jedem Lauf etwas auf, später seltener.
+
+**Pass-Runden:** Eine Runde sind 20 Truhen à 150 Pass-EP = 3 000 Pass-EP, bei rund 58 Pass-EP je Lauf etwa 52 Läufe. Stufe 30 war nach Lauf 43 erreicht, nach 85 Läufen standen 2465 / 2325 Punkte der ersten Runde. Die erste Runde endet damit hochgerechnet um Lauf 95, die vierte um Lauf 250.
+
+**Kristalle:** Der Kristall-Satz kostet zusammen 710. Kristalle lassen sich weiter gegen Schrott tauschen und in der Schmiede ausgeben, der Satz ist ein Ziel für Spieler, die lieber sparen.
+
+Vier Laufbahnen (Skill 0,45 einmal, 0,6 dreimal): Siegquote über die ersten 80 Läufe 76 / 83 / 80 / 76 % (Paket 100: 80 / 75 % bei Skill 0,45 / 0,6), Kampfkraft nach 80 Läufen 3180 / 3295 / 3239 / 3270 (vorher 3205 / 3211). Die Unterschiede liegen im Bereich der Streuung, leichter ist das Spiel dadurch nicht spürbar geworden. Ab Lauf 210 über 60 Läufe im Schnitt 73 %, Kern 45. Alle Werte stammen vom Bot, nicht von Menschen.

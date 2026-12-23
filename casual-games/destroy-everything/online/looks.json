@@ -62,6 +62,20 @@
   "de": "Großmeister",
   "how": "goal"
  },
+ "mech_crystal": {
+  "kind": "mech",
+  "art": "crystal",
+  "en": "Crystal",
+  "de": "Kristall",
+  "how": "crystals"
+ },
+ "mech_emerald": {
+  "kind": "mech",
+  "art": "emerald",
+  "en": "Emerald",
+  "de": "Smaragd",
+  "how": "rounds"
+ },
  "mech_neon": {
   "kind": "mech",
   "art": "neon",
@@ -132,6 +146,20 @@
   "de": "Feuerwerk",
   "how": "goal"
  },
+ "blast_crystal": {
+  "kind": "blast",
+  "art": "crystal",
+  "en": "Crystal",
+  "de": "Kristall",
+  "how": "crystals"
+ },
+ "blast_emerald": {
+  "kind": "blast",
+  "art": "emerald",
+  "en": "Emerald",
+  "de": "Smaragd",
+  "how": "rounds"
+ },
  "blast_neon": {
   "kind": "blast",
   "art": "neon",
@@ -184,6 +212,22 @@
   "de": "Pink",
   "how": "goal",
   "color": "#ff5fc4"
+ },
+ "beam_crystal": {
+  "kind": "beam",
+  "art": "crystal",
+  "en": "Crystal",
+  "de": "Kristall",
+  "how": "crystals",
+  "color": "#b9a4ff"
+ },
+ "beam_emerald": {
+  "kind": "beam",
+  "art": "emerald",
+  "en": "Emerald",
+  "de": "Smaragd",
+  "how": "rounds",
+  "color": "#2fe08c"
  },
  "beam_rainbow": {
   "kind": "beam",
@@ -248,6 +292,22 @@
   "de": "Meisterring",
   "how": "goal",
   "color": "#3dffb4"
+ },
+ "aura_crystal": {
+  "kind": "aura",
+  "art": "crystal",
+  "en": "Crystal",
+  "de": "Kristall",
+  "how": "crystals",
+  "color": "#8feaf0"
+ },
+ "aura_emerald": {
+  "kind": "aura",
+  "art": "emerald",
+  "en": "Emerald",
+  "de": "Smaragd",
+  "how": "rounds",
+  "color": "#2fe08c"
  },
  "aura_crown": {
   "kind": "aura",
