@@ -203,6 +203,7 @@ namespace Nexus
             {
                 var k = Get(p.Id, p.Icon);
                 k.Spot = p;
+                k.Said = null;
                 Put(k, TouchLayout.Where(stand, p, size), TouchLayout.Big(p, size));
             }
             float r = TouchLayout.Big(TouchLayout.Stick, size);
@@ -271,6 +272,7 @@ namespace Nexus
             k.Ring = pill ? Ui.Frame(k.R, Edge).Fill() : Ui.Img(k.R, Ui.Arc, Edge).Fill();
             k.Icon = Ui.Glyph(k.R, icon, Ui.Cream);
             k.Label = Ui.Text(k.R, "", 13, Ui.Cream, TextAnchor.MiddleCenter, false, true, true);
+            if (pill) k.Label.Wrap();
             return k;
         }
         public static void Put(Key k, Vector2 at, float size, float wide = 0)
@@ -713,7 +715,10 @@ namespace Nexus
                     if (k.Said == say) break;
                     k.Said = say;
                     k.Label.text = Loc.Line(say);
-                    Put(k, k.At, k.Size, Mathf.Clamp(k.Label.preferredWidth+58, 96, 240));
+                    k.Label.fontSize = 15;
+                    var (at, wide) = TouchLayout.Reach(stand, size, k.Label.preferredWidth+58);
+                    Put(k, at, k.Size, wide);
+                    if (k.Label.preferredWidth > wide-48) k.Label.fontSize = 12;   // two lines
                     break;
             }
         }

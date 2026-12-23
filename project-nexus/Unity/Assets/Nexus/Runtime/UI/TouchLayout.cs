@@ -35,9 +35,9 @@ namespace Nexus
         public static readonly TouchSpot Stick = new TouchSpot("stick", null, 122, 106, 116, true);
 
         static readonly TouchSpot Pause = new TouchSpot("pause", "pause", 30, 30, 48, false, true), Map = new TouchSpot("map", "map", 88, 30, 48, false, true), Inventory = new TouchSpot("inventory", "bag", 146, 30, 48, false, true);
-        static readonly TouchSpot Act = new TouchSpot("use", "hand", 372, 164, 56);
+        static readonly TouchSpot Act = new TouchSpot("use", "hand", 378, 163, 56);
         /// <summary>The four powers side by side, for players who want them without opening.</summary>
-        static readonly TouchSpot One = new TouchSpot("skill1", "missile", 120, 184, 60), Two = new TouchSpot("skill2", "beam", 314, 40, 54), Three = new TouchSpot("skill3", "shield", 314, 102, 54), Four = new TouchSpot("skill4", "well", 314, 224, 54), OneUp = new TouchSpot("skill1", "missile", 136, 174, 60), TwoUp = new TouchSpot("skill2", "beam", 328, 40, 54);
+        static readonly TouchSpot One = new TouchSpot("skill1", "missile", 120, 184, 60), Two = new TouchSpot("skill2", "beam", 314, 40, 54), Three = new TouchSpot("skill3", "shield", 314, 100, 54), Four = new TouchSpot("skill4", "well", 314, 226, 54), OneUp = new TouchSpot("skill1", "missile", 136, 174, 60), TwoUp = new TouchSpot("skill2", "beam", 328, 40, 54);
         static readonly Dictionary<Stand, TouchSpot[]> sets = new Dictionary<Stand, TouchSpot[]>
         {
             [Stand.Foot] = new[]
@@ -92,14 +92,14 @@ namespace Nexus
         /// <summary>Tablets are held at the sides, not at the corners: everything a little higher and larger.</summary>
         static bool Large(Vector2 area) => area.y >= 600;
         /// <summary>Factor for sizes and distances. Very low screens shrink the whole cluster instead of letting the top row fall off.</summary>
-        public static float Scale(Vector2 area) => Mathf.Min(Size*(Large(area) ? 1.18f : 1), Mathf.Max(.7f, (area.y-12)/300));
+        public static float Scale(Vector2 area) => Mathf.Min(Size*(Large(area) ? 1.18f : 1), Mathf.Max(.7f, (area.y-6)/344));
         public static float Lift(Vector2 area) => Large(area) ? Mathf.Min(110, area.y*.12f) : 0;
 
         public static Vector2 Where(Stand stand, TouchSpot p, Vector2 area)
         {
             float k = Scale(area), x = p.X*k, y = p.Top ? area.y-p.Y*k : p.Y*k+Lift(area);
-            // On narrow screens the button for things in reach stays in the free middle.
-            if (p.Id == "use") x = Mathf.Min(x, area.x*.47f);
+            // On narrow screens the button for things in reach ends beside the stick.
+            if (p.Id == "use") x = Mathf.Min(x, area.x-(Stick.X+Stick.Size*.5f+8)*k-Pill*.5f);
             bool left = p.Stick != LeftHanded && !p.Top;   // the top row stays where every game has it
             var at = new Vector2(left ? x : area.x-x, y);
             if (moved.TryGetValue(stand+"."+p.Id, out var m)) at += new Vector2(m.x*(LeftHanded && !p.Top ? -1 : 1), m.y);
@@ -129,6 +129,14 @@ namespace Nexus
         }
         /// <summary>Usual width of the button for things in reach. Only long texts make it wider.</summary>
         public const float Pill = 110;
+        /// <summary>Middle and width of that button for a text that wants the given width. It grows away from the action buttons and ends before the stick.</summary>
+        public static (Vector2 at, float wide) Reach(Stand stand, Vector2 area, float want)
+        {
+            var at = Where(stand, Act, area);
+            float way = LeftHanded ? 1 : -1, from = at.x-way*Pill*.5f, to = Where(stand, Stick, area).x-way*(Big(Stick, area)*.5f+8);
+            float wide = Mathf.Clamp(want, 96, Mathf.Clamp(Mathf.Abs(to-from), Pill, 240));
+            return (new Vector2(from+way*wide*.5f, at.y), wide);
+        }
 
         /// <summary>Middle of a bubble around an opened button: on an arc that points to the middle of the screen.</summary>
         public static Vector2 Bubble(Vector2 centre, int i, int count, bool stick, Vector2 area)
