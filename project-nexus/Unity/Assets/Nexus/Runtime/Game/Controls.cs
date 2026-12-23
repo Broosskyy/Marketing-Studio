@@ -195,7 +195,7 @@ namespace Nexus
             Hand(nextDown, TouchDown);
             Hand(nextUp, TouchUp);
             Hand(nextAuto, syntheticDown);
-            Device();
+            Watch();
             bool far = Map != null && cache["stick"].ReadValue<Vector2>().sqrMagnitude > .9f;
             edge = far ? edge+Cam.Step : 0;
         }
@@ -207,7 +207,7 @@ namespace Nexus
         }
 
         /// <summary>Which device is in use. A stick that only trembles does not count, and neither does a mouse on a shaking table.</summary>
-        static void Device()
+        static void Watch()
         {
             if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
             {
