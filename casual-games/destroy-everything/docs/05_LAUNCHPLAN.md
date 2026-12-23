@@ -69,3 +69,9 @@ Zuerst erscheint die Offline-Ausgabe (Einzelspieler, ohne Internet), kurz danach
   3. Kontakt-E-Mail und eine Internetadresse für die Datenschutzerklärung;
   4. mindestens 12 Tester für 14 Tage am Stück.
 - Noch offen: Test auf einem echten Handy.
+
+## Stand 23.12.
+- Die echte App läuft in Emulatoren mit Android 7, 11 und 16. Dabei gefundene Fehler (Frontkamera, Zurück-Taste, fehlende Sicherung) sind behoben: Paket 93 in `docs/04_UMSETZUNG.md`.
+- Store-Bilder und Store-Texte sind auf dem Stand vom 23.12. (8 Bilder je Sprache, empfohlene Reihenfolge in `docs/store/STORE_TEXTE.md`).
+- Von dir fehlen weiterhin die vier Punkte aus „Stand 22.12.“.
+- Auf einem echten Handy noch zu prüfen: flüssiges Spielen, Klang, Vibration, Akku.

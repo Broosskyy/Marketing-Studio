@@ -870,3 +870,23 @@ Beim automatischen Durchspielen gefunden:
   - Die Töne passen zur Tonart der Musik.
   - `core/sfx_player.gd` spielt sie für alle Bildschirme; vorher hatte jeder Bildschirm eigenen Code.
 - **Geprüft:** Mitschnitt echter Läufe gemessen (kein Übersteuern, Musik durchgehend hörbar). **Nicht geprüft:** Anhören auf einem echten Handy; diese Umgebung hat keinen Lautsprecher.
+
+
+## Paket 93 · Die echte App auf Android 7, 11 und 16 (23.12.2026)
+
+Bisher lief nur die Desktop- und Webfassung in den Prüfungen. Jetzt startet GitHub die echte App in Android-Emulatoren und spielt sie an (`.github/workflows/destroy-everything-device.yml`, `tools/android_device_check.py`). Der Lauf startet von Hand oder wenn sich die Prüfdateien ändern; er veröffentlicht nichts.
+
+- **Behoben, Frontkamera:** Das Spiel kannte keine Aussparung für die Kamera. Titel und Schließen-Knopf lagen auf neuen Handys teilweise darunter. Jetzt bleiben alle Knöpfe und Texte im freien Bereich, nur Hintergründe reichen bis zum Rand (`core/safe_area.gd`).
+- **Behoben, Zurück-Taste:**
+  - Bei offenem Fenster (Shop, Held, Einstellungen) beendete sie das ganze Spiel. Jetzt schließt sie nur das Fenster.
+  - Android 16 meldet einen Druck doppelt, rund 20 ms auseinander. Die zweite Meldung wird verworfen.
+  - Tower Defense und Destroyer Rush brachen die Runde sofort ab. Jetzt pausieren sie zuerst; Verlassen ist ein zweiter Schritt. Tower Defense hat dafür ein Pausenfenster und pausiert auch bei einem Anruf.
+- **Behoben, Querformat:** Bei hohen Fenstern ragte die Titelleiste 16 Pixel aus dem Bild.
+- **Spielstand auf neuem Handy:** Die Android-Sicherung war ausgeschaltet. Jetzt nimmt Android den Spielstand in die eigene Sicherung des Spielers auf. Wir haben darauf keinen Zugriff; der Datenschutz-Entwurf nennt es.
+- **Handy-App:** Der Vollbild-Knopf ist dort ausgeblendet, weil die App immer den ganzen Bildschirm nutzt.
+- **Store-Paket:** Der Release-Lauf prüft jetzt Zielversion Android 16 (API 36) und 16-KB-Speicherseiten, beides verlangt Google Play.
+- **Store-Bilder:** neu aufgenommen, acht je Sprache, dazu Tower Defense und Abenteuer-Karte.
+- **Grenze der Emulatoren:**
+  - Sie haben PC-Prozessoren. Geprüft wird deshalb eine Fassung für x86_64 aus demselben Projekt, nicht die Handy-Datei (arm64) selbst.
+  - Der Emulator mit 16-KB-Seiten kann Bibliotheken nicht laden, die mitten in einer Seite enden (Absturz in Androids eigenem Ladeprogramm). Für diesen einen Lauf werden sie aufgefüllt.
+  - Tempo, Klang, Vibration und Akkuverbrauch lassen sich dort nicht beurteilen. Das bleibt Aufgabe eines echten Handys.
