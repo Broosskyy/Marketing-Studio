@@ -450,6 +450,9 @@ namespace Nexus
             // Between the direction of the pelvis and that of the foot, a little outwards.
             Vector3 hip = Vector3.ProjectOnPlane(T[hips].rotation*Vector3.forward, Vector3.up).normalized, foot = Quaternion.Euler(0, l.yaw, 0)*Vector3.forward;
             Vector3 want = (hip+foot*.9f+level*new Vector3(l.side*.10f*Gait.Width, 0, 0)).normalized;
+            // The knee opens around the side axis of the hips. So it points ahead below a hanging leg and up on a raised one, without turning over in between.
+            Vector3 down = (l.goal-T[l.thigh].position).normalized, open = Vector3.Cross(down, Vector3.Cross(Vector3.up, want));
+            if (open.sqrMagnitude > .01f) want = open.normalized;
             // Lying, kneeling or tipped over the pose knows better.
             Vector3 pose = T[l.shin].position-T[l.thigh].position, line = (T[l.foot].position-T[l.thigh].position).normalized;
             pose = Vector3.ProjectOnPlane(pose, line);
