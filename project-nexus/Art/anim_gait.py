@@ -15,7 +15,7 @@ DIR = dict(f=(0, 1), b=(0, -1), r=(1, 0), l=(-1, 0))
 def clear(k, pitch):
     """Height a swinging foot needs so that the tip of the toes stays above the ground (the same rule as Clear in RigFeet.cs)."""
     a = np.radians(max(0, -pitch)*(1-min(1, max(0, 1-k*4, k*4-3))))
-    return .066*np.sin(a)-BALL_UP*(1-np.cos(a))+.018*min(1, 7*min(k, 1-k))
+    return .066*np.sin(a)-BALL_UP*(1-np.cos(a))+.018*min(1, 14*k, 7*(1-k))
 
 
 def curve(*pts):

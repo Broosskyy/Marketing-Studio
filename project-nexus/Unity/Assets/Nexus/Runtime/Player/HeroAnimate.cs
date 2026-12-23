@@ -30,7 +30,8 @@ namespace Nexus
             Vector3 local = Quaternion.Inverse(transform.rotation)*Velocity;
             r.LocalVelocity = local;
             Suit.Fold = Flying && Velocity.magnitude > 8 ? 0 : Flying ? .25f : 1;
-            r.Feet = Grounded && !Flying && climb <= 0;
+            r.Close = true;
+            r.Feet = Grounded && !Flying && climb <= 0 && !Showroom.Inside;
 
             if (Flying) Soar(r, local, aim, dt);
             else

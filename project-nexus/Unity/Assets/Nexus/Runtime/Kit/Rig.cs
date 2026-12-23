@@ -65,6 +65,8 @@ namespace Nexus
             var r = m.gameObject.AddComponent<Rig>();
             r.Bank = ClipBank.Of(family);
             if (gait != null) r.Gait = gait;
+            // The turntable of the showroom turns the figure, not its feet. A test bench that wants real steps switches them on.
+            r.Feet = !m.GetComponentInParent<Showroom>();
             r.Bind(m);
             r.Hands = Fingers.On(m);
             r.Face = Face.On(m);

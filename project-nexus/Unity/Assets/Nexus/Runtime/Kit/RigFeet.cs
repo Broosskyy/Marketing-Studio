@@ -266,12 +266,19 @@ namespace Nexus
             Vector3 land = root+plan*rem+Quaternion.Euler(0, ahead+hipTurn, 0)*new Vector3(l.side*(wide+Bow(l.k)*4*l.k*(1-l.k)), 0, 0)+way*(pace.Travel*lead)-Vector3.ClampMagnitude(Kit.Flat(accel)*.010f, .24f)*scale;
             bool look = Detail == 2 || Detail == 1 && (!l.probed || l.k > .6f && l.rest < .5f);
             if (look && l.k > .6f) l.rest = 1;
+            Commit(l, ref land);
             Probe(l, ref land, look);
             l.land = land;
+            l.rate = 1/Mathf.Max(.05f, (1-duty)*pace.Cycle);
             float toe = 0;
             for (int i = 0; i < parts; i++) toe += part[i].toe*share[i];
             l.yawLand = ahead+hipTurn*.9f+l.side*toe/sum;
             Fly(l, Lift(l.k)*scale);
+        }
+        /// <summary>Shortly before it lands a foot keeps its goal, otherwise it would be dragged along the ground when the body brakes or turns. Only a big mistake is still put right.</summary>
+        void Commit(Leg l, ref Vector3 land)
+        {
+            if (l.k > .7f && Kit.Flat(land-l.land).sqrMagnitude < .16f*scale*scale) land = l.land;
         }
         bool OthersDown(Leg l) { foreach (var o in legs) if (o != l && !o.down) return false; return true; }
         /// <summary>The clips of a family already carry its width. This is the family's own factor, so that a personal variation counts on top.</summary>
@@ -283,7 +290,7 @@ namespace Nexus
         float Clear(Leg l)
         {
             float a = Mathf.Max(0, -l.pitch)*(1-Toes(l.k))*Mathf.Deg2Rad;
-            return (.066f*Mathf.Sin(a)-l.ballUp*(1-Mathf.Cos(a))+.018f*Mathf.Clamp01(Mathf.Min(l.k, 1-l.k)*7))*scale;
+            return (.066f*Mathf.Sin(a)-l.ballUp*(1-Mathf.Cos(a))+.018f*Mathf.Clamp01(Mathf.Min(l.k*14, (1-l.k)*7)))*scale;
         }
 
         /// <summary>Place of a swinging foot between the footprints.</summary>
@@ -319,6 +326,7 @@ namespace Nexus
             }
             l.k = Mathf.Min(1, l.k+dt*Mathf.Max(l.rate, 2.5f));
             Vector3 land = want+moved*((1-l.k)/Mathf.Max(l.rate, 2.5f));
+            Commit(l, ref land);
             Probe(l, ref land, Detail > 0 && (Detail == 2 || !l.probed));
             l.land = land;
             l.yawLand = yaw+Mathf.Clamp(spin*(1-l.k)/Mathf.Max(l.rate, 2.5f), -30, 30);
