@@ -47,7 +47,7 @@ namespace Nexus
         public static Image Panel(Transform p, Color c, bool ray = false) { Load(); return Img(p, round, c, true, ray); } public static Image Frame(Transform p, Color c) { Load(); return Img(p, ring, c, true); } public static Image Flat(Transform p, Color c, bool ray = false) => Img(p, null, c, false, ray); public static Image Glyph(Transform p, string icon, Color c) { var i = Img(p, Icon(icon), c); i.preserveAspect = true; return i; }
         public static Text Text(Transform p, string s, int size, Color c, TextAnchor a = TextAnchor.MiddleLeft, bool title = false, bool strong = false, bool shadow = false)
         {
-            Load(); var t = Box(p, "text").gameObject.AddComponent<Label>(); t.font = title ? strong ? head : headM : strong ? bodyB : body; t.fontSize = size; t.color = c; t.alignment = a; t.text = Loc.T(s); t.raycastTarget = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; if (shadow) { var o = t.gameObject.AddComponent<Shadow>(); o.effectColor = new Color(0, 0, 0, .55f); o.effectDistance = new Vector2(1.5f, -1.5f); } return t;
+            Load(); var t = Box(p, "text").gameObject.AddComponent<Label>(); t.font = title ? strong ? head : headM : strong ? bodyB : body; t.fontSize = size; t.color = c; t.alignment = a; t.text = Loc.T(s); t.raycastTarget = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; t.Shade = shadow; return t;
         }
         public static Text Wrap(this Text t) { t.horizontalOverflow = HorizontalWrapMode.Wrap; return t; }
 

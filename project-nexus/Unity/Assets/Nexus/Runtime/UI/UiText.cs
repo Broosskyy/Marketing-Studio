@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace Nexus
 {
 #if NEXUS_SIM   // the simulation has no font to measure
-    public sealed class Label : Text { public bool Clipped => false; public int Shown => fontSize; public Rect Drawn => default; }
+    public sealed class Label : Text { public bool Clipped => false; public int Shown => fontSize; public Rect Drawn => default; public bool Shade; }
 #else
     /// <summary>
     /// Text of all screens. It follows the text size of the settings and stays inside its box: where a translation is longer than the room, the letters
@@ -13,8 +13,12 @@ namespace Nexus
     public sealed class Label : Text
     {
         const float Least = .75f;
-        static readonly UIVertex[] quad = new UIVertex[4];
+        static readonly UIVertex[] quad = new UIVertex[4], dark = new UIVertex[4];
         string text_; Vector2 box_; int font_, size; float scale_; bool wrap_, clipped;
+
+        /// <summary>A dark edge around the letters, for texts in front of the world: readable on snow, sand and sky.</summary>
+        public bool Shade { get => shade; set { if (shade == value) return; shade = value; SetVerticesDirty(); } }
+        bool shade;
 
         /// <summary>Where letters were drawn, in the space of this element. For the checks.</summary>
         public Rect Drawn { get; private set; }
@@ -63,6 +67,21 @@ namespace Nexus
             return wrap ? k : Mathf.Max(k, Wide(size)/box.x);
         }
 
+        static void Edge(VertexHelper h, float w)
+        {
+            for (int d = 0; d < 5; d++)
+            {
+                var by = d == 4 ? new Vector3(0, -w*1.5f) : new Vector3((d & 1) == 0 ? -w : w, d < 2 ? -w : w);
+                for (int j = 0; j < 4; j++)
+                {
+                    dark[j] = quad[j];
+                    dark[j].position += by;
+                    dark[j].color = new Color32(4, 7, 11, (byte)(quad[j].color.a*.42f));
+                }
+                h.AddUIVertexQuad(dark);
+            }
+        }
+
         protected override void OnPopulateMesh(VertexHelper h)
         {
             if (!font) return;
@@ -73,21 +92,32 @@ namespace Nexus
             float unit = 1/pixelsPerUnit;
             int n = verts.Count;
             h.Clear();
-            Vector2 low = Vector2.one*1e9f, top = -low;
+            Vector2 low = Vector2.one*1e9f, top = -low, shift = Vector2.zero;
             if (n > 0)
             {
+                float edge = Mathf.Clamp(size*.05f, 1.3f, 2.4f);
                 Vector2 first = new Vector2(verts[0].position.x, verts[0].position.y)*unit, off = PixelAdjustPoint(first)-first;
+                shift = off;
                 for (int i = 0; i < n; i++)
                 {
                     int k = i & 3;
                     quad[k] = verts[i];
                     quad[k].position = quad[k].position*unit+(Vector3)off;
-                    if (k != 3) continue;
-                    h.AddUIVertexQuad(quad);
-                    if ((quad[2].position-quad[0].position).sqrMagnitude < .01f) continue;      // a space
+                    if (k != 3 || (quad[2].position-quad[0].position).sqrMagnitude < .01f) continue;      // a space
+                    if (shade) Edge(h, edge);
+                    if (!shade) h.AddUIVertexQuad(quad);
                     for (int j = 0; j < 4; j += 2) { low = Vector2.Min(low, quad[j].position); top = Vector2.Max(top, quad[j].position); }
                 }
             }
+            // the letters on top of all edges
+            if (shade)
+                for (int i = 0; i < n; i++)
+                {
+                    int k = i & 3;
+                    quad[k] = verts[i];
+                    quad[k].position = quad[k].position*unit+(Vector3)shift;
+                    if (k == 3) h.AddUIVertexQuad(quad);
+                }
             Drawn = top.x > low.x ? Rect.MinMaxRect(low.x, low.y, top.x, top.y) : default;
             m_DisableFontTextureRebuiltCallback = false;
         }

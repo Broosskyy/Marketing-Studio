@@ -5,7 +5,7 @@
   { "en": "[jump] Jump. Press it again in the air for a second jump.", "de": "[jump] Springen. In der Luft noch einmal gedrückt: zweiter Sprung." },
   { "en": "[dash] Dash. Nothing can hit you while you dash.", "de": "[dash] Ausweichen. Währenddessen kann dich nichts treffen." },
   { "en": "[down] Crouch. While sprinting you slide.", "de": "[down] Ducken. Beim Rennen rutschst du." },
-  { "en": "[grapple] Grapple line: pulls you to ledges and light enemies to you.", "de": "[grapple] Greifleine: zieht dich an Kanten und leichte Gegner zu dir." },
+  { "en": "[grapple] Grapple line: pulls you to ledges and light enemies to you.", "de": "[grapple] Greifhaken: zieht dich an Kanten hoch und leichte Gegner zu dir." },
   { "en": "[use] Talk, open, get in, pick up.", "de": "[use] Sprechen, öffnen, einsteigen, aufheben." },
   { "en": "Flying", "de": "Fliegen" },
   { "en": "[suit] Put the exosuit on or take it off.", "de": "[suit] Exoanzug anlegen oder ablegen." },

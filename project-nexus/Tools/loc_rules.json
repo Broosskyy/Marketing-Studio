@@ -80,6 +80,7 @@
   "MMB": ""
  },
  "used_elsewhere": {
+  "{0}%": "Runtime/UI/Screens.cs, sliders of the settings",
   "Breakwater Court": "Core/Net/Arenas.cs",
   "Lantern Locks": "Core/Net/Arenas.cs",
   "Switchyard Nine": "Core/Net/Arenas.cs",

@@ -148,5 +148,6 @@
   { "en": "N NE E SE S SW W NW", "de": "N NO O SO S SW W NW" },
   { "en": "Arms", "de": "Waffen" },
   { "en": "Resolve", "de": "Wille" },
-  { "en": "{0} m", "de": "{0} m" }
+  { "en": "{0} m", "de": "{0} m" },
+  { "en": "{0}%", "de": "{0} %" }
 ] }

@@ -86,7 +86,7 @@ namespace Nexus
             yield return Wait(.5f);
 
             // ---- every screen can be reached
-            foreach (var (screen, arg) in new[] { ("title", null), ("pause", null), ("help", null), ("inventory", null), ("shop", null), ("craft", "bench"), ("map", null), ("journal", null), ("training", null), ("collection", (string)null) })
+            foreach (var (screen, arg) in new[] { ("title", null), ("pause", null), ("help", null), ("inventory", null), ("shop", null), ("craft", "bench"), ("map", null), ("journal", null), ("collection", (string)null) })
             {
                 Hud.Open(screen, arg);
                 yield return Walkable(screen);
@@ -94,6 +94,10 @@ namespace Nexus
                 Hud.Close();
                 yield return Wait(.2f);
             }
+            FreePlay.Begin(FreePlay.Kind.Training);
+            yield return Until(() => Hud.Screen == "training", 5);
+            yield return Walkable("training");
+            yield return EndTraining();
             Hud.Open("settings", null);
             foreach (var page in new[] { "Game", "Picture", "Sound", "Access", "Keys", "About" }) { PushButton("settings_"+page); yield return Walkable("settings "+page); }
 

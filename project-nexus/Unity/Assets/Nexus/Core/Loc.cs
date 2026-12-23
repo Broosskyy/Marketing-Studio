@@ -48,8 +48,12 @@ namespace Nexus
             if (to == null || table?.rows == null) return;
             lines.Clear();
             foreach (var row in table.rows)
-                if (!string.IsNullOrEmpty(row?.en) && !string.IsNullOrEmpty(row.Text)) to.Rows[row.en] = row.Text;
+                if (!string.IsNullOrEmpty(row?.en) && !string.IsNullOrEmpty(row.Text)) to.Rows[row.en] = Tidy(row.Text);
         }
+
+        /// <summary>"35 %" and "120 m" stay in one line: the space in front of a unit does not break.</summary>
+        public static string Tidy(string s) => s.IndexOf(' ') < 0 ? s : unit.Replace(s, "$1\u00A0$2");
+        static readonly Regex unit = new Regex(@"([0-9}]) (%|km/h|m|s|XP)(?![\p{L}\d])");
 
         public static void Use(string language)
         {
@@ -83,12 +87,12 @@ namespace Nexus
         /// <summary>For the HUD: the whole line, or its pattern with the numbers taken out ("+150 credits" uses the entry "+{0} credits"). Lines that are already translated pass unchanged.</summary>
         public static string Line(string english)
         {
-            if (now == Languages[0] || string.IsNullOrEmpty(english)) return english;
+            if (string.IsNullOrEmpty(english)) return english;
             if (now.Rows.TryGetValue(english, out var s)) return s;
             if (lines.TryGetValue(english, out s)) return s;
             var numbers = new List<object>();
-            string pattern = Regex.Replace(english, "[0-9]+(?:[.:,][0-9]+)*", m => { numbers.Add(m.Value); return "{"+(numbers.Count-1)+"}"; });
-            s = numbers.Count > 0 && english.IndexOf('{') < 0 && now.Rows.TryGetValue(pattern, out var g) ? string.Format(g, numbers.ToArray()) : english;
+            string pattern = Regex.Replace(english, "[0-9]+(?:[.:,][0-9]+)*", m => { numbers.Add(m.Value.Length > 3 && int.TryParse(m.Value, out int v) ? N(v) : m.Value); return "{"+(numbers.Count-1)+"}"; });
+            s = numbers.Count > 0 && english.IndexOf('{') < 0 && now.Rows.TryGetValue(pattern, out var g) ? string.Format(g, numbers.ToArray()) : now == Languages[0] && numbers.Count > 0 && english.IndexOf('{') < 0 ? string.Format(pattern, numbers.ToArray()) : english;
             if (lines.Count > 400) lines.Clear();
             return lines[english] = s;
         }

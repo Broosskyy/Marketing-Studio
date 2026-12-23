@@ -32,6 +32,11 @@ namespace Nexus.Tests
             Assert.AreEqual("1,5", Loc.N(1.5f, "0.0"));
             Assert.AreEqual("1,5 s", Loc.F("{0:0.0} s", 1.5f));
         }
+        [Test] public void AUnitStaysWithItsNumber()
+        {
+            Assert.AreEqual("bis zu 35\u00A0% mehr, 120\u00A0m weit, 3 Minuten", Loc.Tidy("bis zu 35 % mehr, 120 m weit, 3 Minuten"));
+            Assert.AreEqual("{0}\u00A0% Energie", Loc.Tidy("{0} % Energie"));
+        }
         [Test] public void ALineWithNumbersFindsItsPattern()
         {
             Loc.Add(Table(("+{0} test coins", "+{0} Testtaler"), ("Test wave {0} of {1}", "Von {1} Testwellen die {0}.")));
@@ -39,6 +44,9 @@ namespace Nexus.Tests
             Assert.AreEqual("+150 Testtaler", Loc.Line("+150 test coins"));
             Assert.AreEqual("Von 9 Testwellen die 3.", Loc.Line("Test wave 3 of 9"));
             Assert.AreEqual("no entry 5", Loc.Line("no entry 5"));
+            Assert.AreEqual("+12.500 Testtaler", Loc.Line("+12500 test coins"));
+            Loc.Use("en");
+            Assert.AreEqual("+12,500 test coins at 1:07", Loc.Line("+12500 test coins at 1:07"));
         }
         [Test] public void AnUnknownLanguageFallsBackToEnglish()
         {

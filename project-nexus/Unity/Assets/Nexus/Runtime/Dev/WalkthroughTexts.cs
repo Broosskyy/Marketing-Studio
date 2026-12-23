@@ -39,8 +39,29 @@ namespace Nexus
         static bool Cross(Rect a, Rect b, float slack) => Mathf.Min(a.xMax, b.xMax)-Mathf.Max(a.xMin, b.xMin) > slack && Mathf.Min(a.yMax, b.yMax)-Mathf.Max(a.yMin, b.yMin) > slack;
         static string Short_(string s) { s = Regex.Replace(s, "<[^>]*>", "").Replace('\n', ' '); return s.Length > 60 ? s.Substring(0, 57)+"..." : s; }
 
+        /// <summary>Contrast of light letters with the picture around them, as the web guidelines count it. 3 is their limit for large letters.</summary>
+        const float LeastContrast = 3;
+        float weakest = 99; string weakestText = "";
+        static float Light01(Color c) { float F(float v) => v <= .03928f ? v/12.92f : Mathf.Pow((v+.055f)/1.055f, 2.4f); return .2126f*F(c.r)+.7152f*F(c.g)+.0722f*F(c.b); }
+        static float Contrast(Texture2D p, Rect at, Color letters)
+        {
+            var l = new List<float>();
+            int x0 = Mathf.Clamp((int)at.xMin-2, 0, p.width-1), x1 = Mathf.Clamp((int)at.xMax+2, 0, p.width-1), y0 = Mathf.Clamp((int)at.yMin-1, 0, p.height-1), y1 = Mathf.Clamp((int)at.yMax+1, 0, p.height-1);
+            int step = Mathf.Max(1, (int)Mathf.Sqrt((x1-x0)*(y1-y0)/3000f));
+            for (int y = y0; y <= y1; y += step) for (int x = x0; x <= x1; x += step) l.Add(Light01(p.GetPixel(x, y)));
+            if (l.Count < 20) return 99;
+            l.Sort();
+            // a third of the box at most is letters: the brighter end of what lies behind them, or the darker end for dark letters
+            float own = Light01(letters);
+            bool dark = own < .2f;
+            float behind = l[(int)(l.Count*(dark ? .45f : .55f))];
+            // muted letters are drawn half transparent
+            own = dark ? own : Mathf.Lerp(behind, own, letters.a);
+            return (Mathf.Max(own, behind)+.05f)/(Mathf.Min(own, behind)+.05f);
+        }
+
         /// <summary>Everything that is wrong with the texts on the screen right now.</summary>
-        List<string> TextFaults()
+        List<string> TextFaults(Texture2D picture = null)
         {
             var faults = new List<string>();
             var shown = new List<Seen_>();
@@ -71,6 +92,12 @@ namespace Nexus
                 var b = l.GetComponentInParent<Button>();
                 if (b && !Within(at, AreaOf((RectTransform)b.transform, ((RectTransform)b.transform).rect), 4*unit)) faults.Add($"outside of its button: {text}");
                 if (rawKey.IsMatch(l.text) && !(Showroom.Inside && Hud.Screen == "showroom")) faults.Add($"rawKey key: {text}");
+                if (picture && !(Showroom.Inside && l.fontSize < 22))
+                {
+                    float c = Contrast(picture, at, l.color);
+                    if (c < weakest) { weakest = c; weakestText = text; }
+                    if (c < LeastContrast) faults.Add($"weak contrast ({c:0.0}): {text}");
+                }
                 shown.Add(new Seen_ { L = l, R = at, Canvas = canvas.transform });
             }
             textCount += shown.Count;
@@ -104,7 +131,7 @@ namespace Nexus
             {
                 values = new HashSet<string>();
                 foreach (var f in Resources.LoadAll<TextAsset>("Data/loc"))
-                    if (f.name.StartsWith(Loc.Language+"_")) foreach (var r in JsonUtility.FromJson<LocTable>(f.text).rows) values.Add(r.Text);
+                    if (f.name.StartsWith(Loc.Language+"_")) foreach (var r in JsonUtility.FromJson<LocTable>(f.text).rows) values.Add(Loc.Tidy(r.Text));
                 translated[Loc.Language] = values;
             }
             if (values.Contains(s)) return false;
@@ -115,12 +142,15 @@ namespace Nexus
                 string p = "^"+Regex.Replace(Regex.Escape(v), @"\\\{\d+[^}]*}", ".+")+"$";
                 if (Regex.IsMatch(s, p, RegexOptions.Singleline)) return false;
             }
-            return !(s.Length < 3 || Regex.IsMatch(s, @"^[\d\W]*(km/h|m|x|ms|XP)?[\d\W]*$"));
+            if (Loc.Languages.Any(l => l.Name == s)) return false;                        // languages are written in their own language
+            return !(s.Length < 3 || Regex.IsMatch(s, @"^[\d\W]*(km/h|m|x|ms|XP|p|K)?[\d\W]*$"));
         }
-        /// <summary>For every picture of every part: findings are written down, they do not fail the part.</summary>
+        /// <summary>For every picture of every part: findings are written down. With -nexus-strict they fail the part.</summary>
         void Notice(string where)
         {
-            foreach (var f in TextFaults()) log.AppendLine($"  TEXT {where}: {f}");
+            var l = TextFaults();
+            if (l.Count > 0 && Array.IndexOf(Environment.GetCommandLineArgs(), "-nexus-strict") >= 0) Check($"{where}: {l.Count} texts with a problem", false);
+            foreach (var f in l) log.AppendLine($"  TEXT {where}: {f}");
         }
 
         int stateCount;
@@ -129,8 +159,20 @@ namespace Nexus
         {
             yield return null;
             Canvas.ForceUpdateCanvases();
+            // boxes that slide in come to rest first
+            Vector3 was = Vector3.one*9e9f;
+            for (float t = 0; t < 1.5f; t += Time.unscaledDeltaTime)
+            {
+                Vector3 now = Vector3.zero;
+                foreach (var l in FindObjectsByType<Label>(FindObjectsSortMode.None)) if (l.isActiveAndEnabled && l.transform.parent.name == "objective") now += l.transform.parent.localPosition;
+                if ((now-was).sqrMagnitude < .01f) break;
+                was = now;
+                yield return null;
+            }
             yield return new WaitForEndOfFrame();
-            var f = TextFaults();
+            var seen = picture ? ScreenCapture.CaptureScreenshotAsTexture() : null;
+            var f = TextFaults(seen);
+            if (seen) Destroy(seen);
             stateCount++;
             string name = Loc.Language+" "+where;
             if (f.Count > 0)
@@ -138,7 +180,7 @@ namespace Nexus
                 Check($"{name}: {f.Count} texts with a problem", false);
                 foreach (var x in f.Take(12)) log.AppendLine("      "+x);
             }
-            if (picture || f.Count > 0) { textsDone = true; yield return Shot(Loc.Language+"_"+where.Replace(' ', '_')); textsDone = false; }
+            if (picture || f.Count > 0) { textsDone = true; yield return Shot(Loc.Language+"_"+Regex.Replace(where, @"[^\w.]+", "_")); textsDone = false; }
         }
 
         bool PushButton(string name)
@@ -175,6 +217,7 @@ namespace Nexus
                 Loc.Use(l.Code);
                 Loc.Missing = l.Code == "en" ? null : new HashSet<string>();
                 tiniest = 999;
+                weakest = 99;
                 textCount = stateCount = 0;
                 int bad = failed;
                 if (part_ == null || part_ == "menus") yield return MenuTexts();
@@ -183,7 +226,7 @@ namespace Nexus
                 if (part_ == null || part_ == "talk") yield return TalkTexts();
                 if (part_ == null || part_ == "person") yield return PersonTexts();
                 if (part_ == null || part_ == "atelier") yield return AtelierTexts();
-                Check($"{l.Name}: {textCount} texts in {stateCount} states at {Screen.width}x{Screen.height}, text size {Access.TextSize}, smallest letters {tiniest:0.0} ({tiniestText})", failed == bad);
+                Check($"{l.Name}: {textCount} texts in {stateCount} states at {Screen.width}x{Screen.height}, text size {Access.TextSize}, smallest letters {tiniest:0.0} ({tiniestText}), weakest contrast {weakest:0.0} ({weakestText})", failed == bad);
             }
             Loc.Missing = null;
             Loc.Use("en");
@@ -228,9 +271,11 @@ namespace Nexus
             Hud.Open("journal", null);
             foreach (var m in CampaignScript.All) if (Named("story_"+m.Id)) { PushButton("story_"+m.Id); yield return Legible("journal "+m.Id, m == CampaignScript.All[0]); }
             Hud.Close();
-            Hud.Open("training", null);
+            FreePlay.Begin(FreePlay.Kind.Training);
+            yield return Until(() => Hud.Screen == "training", 5);
+            yield return Wait(.5f);
             yield return Legible("training");
-            Hud.Close();
+            yield return EndTraining();
             // the longest lines a mission can end with
             foreach (var m in CampaignScript.All)
             {
@@ -241,6 +286,21 @@ namespace Nexus
                 yield return Legible("summary "+m.Id, m == CampaignScript.All[0]);
                 Hud.Close();
             }
+        }
+
+        /// <summary>Back to the story and its profile.</summary>
+        IEnumerator EndTraining()
+        {
+            Hud.Close();
+            yield return Wait(.3f);
+            var t = FreePlay.I;
+            t.Clear();
+            Destroy(t.gameObject);
+            FreePlay.I = null;
+            Game.EndPreview();
+            Game.God = true;
+            Game.Hero.Teleport(World.On("plaza_center")+Vector3.forward*30, 0);
+            yield return Wait(.5f);
         }
 
         IEnumerator ItemTexts()
@@ -384,6 +444,7 @@ namespace Nexus
             var asks = lines.Where(x => x.Ask != null).Select(x => x.Ask).ToList();
             foreach (var q in asks)
             {
+                Hud.Say("", "", 0);
                 panel.Show(q);
                 yield return Legible("question "+q.Id, q == asks[0]);
             }
