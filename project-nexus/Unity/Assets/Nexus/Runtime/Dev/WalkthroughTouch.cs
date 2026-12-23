@@ -685,7 +685,7 @@ namespace Nexus
                 Check($"a button is dragged to another place ({before} to {after})", (after-before).magnitude > 60);
                 yield return Shot("editor_moved");
                 string text = TouchLayout.Pack();
-                yield return Poke("Done");
+                yield return Poke("OK");
                 yield return Frames(3);
                 Check("the editor closes", !TouchEditor.I);
                 TouchLayout.Reset();
@@ -696,7 +696,7 @@ namespace Nexus
                 yield return Poke("Default places");
                 Check("one tap brings the usual places back", (TouchLayout.Where(Way.Foot, jump.Spot, area)-before).magnitude < 1);
                 foreach (var st in new[] { Way.Fly, Way.Car }) { yield return Poke(() => Named("stand_"+st), st.ToString()); yield return Wait(.2f); yield return Shot("editor_"+st.ToString().ToLowerInvariant()); }
-                yield return Poke("Done");
+                yield return Poke("OK");
             }
             Hud.Open("title", null);
             yield return Wait(.3f);

@@ -56,7 +56,7 @@ namespace Nexus
             var foot = Ui.Box(area, "foot").At(.5f, .5f, 0, -20, 330, 100, .5f, .5f);
             Ui.Text(foot, "Drag the buttons to where your thumbs are", 14, Ui.Muted, TextAnchor.MiddleCenter).At(.5f, 1, 0, 0, 320, 30, .5f, 1);
             Ui.Button(foot, "Default places", () => { TouchLayout.Reset(stand); Page(stand); }, null, 14, TextAnchor.MiddleCenter).R.At(0, 0, 0, 6, 160, 48);
-            var ok = Ui.Button(foot, "Done", Close, null, 14, TextAnchor.MiddleCenter);
+            var ok = Ui.Button(foot, "OK", Close, null, 14, TextAnchor.MiddleCenter);
             ok.R.At(1, 0, 0, 6, 160, 48);
             ok.Mark(true);
             Page(TouchPad.I && TouchPad.I.Stand >= Stand.Foot && TouchPad.I.Stand != Stand.Arcade ? TouchPad.I.Stand : Stand.Foot);
