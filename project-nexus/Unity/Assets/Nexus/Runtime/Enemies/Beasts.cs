@@ -465,7 +465,7 @@ namespace Nexus
             var m = new GameObject("fold mark").AddComponent<FoldMark>();
             m.transform.position = p+Vector3.up*.05f;
             m.owner = owner;
-            var r = Fx.Surface(m.transform, Fx.Quad, 7, Fx.Magenta, Fx.Violet, new Vector4(.4f, 0, 0, 0), .1f);
+            var r = Fx.Surface(m.transform, Fx.Quad, 7, Fx.Magenta*.5f, Fx.Violet*.5f, new Vector4(.4f, 0, 0, 0), .1f);
             r.transform.localRotation = Quaternion.Euler(90, 45, 0);
             m.plate = r.transform;
             m.wait = Telegraph.Mark(owner, "wraith.marks", p);

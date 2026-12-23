@@ -83,15 +83,19 @@ namespace Nexus
             float peak = Mathf.Max(1, color.maxColorComponent);
             var cg = new Color(color.r/peak, color.g/peak, color.b/peak).gamma;
             cg.a = color.a <= 0 ? 1 : Mathf.Min(1, color.a);
+            bool matter = kind == Puff.Pixel && color == Color.white;
             float floor = float.NegativeInfinity;
             bool heavy = kind == Puff.Spark || kind == Puff.Pixel || kind == Puff.Chip;
             if (heavy && life > .25f && Profiles.Now.Tier > 0 && Kit.Ground(pos+Vector3.up*.2f, out var ground, .3f, 6)) floor = ground.point.y+size*.4f;
             for (int i = 0; i < count; i++)
             {
                 Vector3 at = pos+Random.insideUnitSphere*radius, v = Vector3.Lerp(dir, Random.onUnitSphere, spread).normalized*speed*Kit.R(.35f, 1.15f);
-                me.Throw(new Piece { Kind = kind, At = at, V = v, Size = size*Kit.R(.6f, 1.35f), Life = life*Kit.R(.6f, 1.25f), Colour = cg, Floor = floor, Left = heavy ? 2 : 0 });
+                me.Throw(new Piece { Kind = kind, At = at, V = v, Size = size*Kit.R(.6f, 1.35f), Life = life*Kit.R(.6f, 1.25f), Colour = matter ? Matter[Random.Range(0, Matter.Length)] : cg, Floor = floor, Left = heavy ? 2 : 0 });
             }
         }
+
+        // What pixel creatures are made of. Plain white cubes looked like paper at night and covered what was behind them.
+        static readonly Color[] Matter = { new Color(.24f, .13f, .47f), new Color(.24f, .13f, .47f), new Color(.17f, .10f, .33f), new Color(.17f, .10f, .33f), new Color(.10f, .09f, .15f), new Color(.38f, .85f, .92f), new Color(.38f, .85f, .92f), new Color(.93f, .28f, .62f), new Color(.72f, .93f, .30f), new Color(.95f, .55f, .22f), new Color(.92f, .92f, .95f) };
 
         Item Get(Mesh mesh, int mode) { Room(); var it = free.Count > 0 ? free.Pop() : null; if (it == null) { var t = Kit.Child(transform, "fx"); it = new Item { T = t, F = t.gameObject.AddComponent<MeshFilter>(), R = t.gameObject.AddComponent<MeshRenderer>() }; it.R.shadowCastingMode = ShadowCastingMode.Off; it.R.receiveShadows = false; } it.T.gameObject.SetActive(true); it.T.SetParent(transform, false); it.T.localRotation = Quaternion.identity; it.F.sharedMesh = mesh; it.R.sharedMaterial = Shared(mode); it.Age = 0; it.Follow = null; it.Face = it.Beam = false; it.Fade = true; it.Spin = 0; it.P = new Vector4(.3f, 0, 0, 0); it.Open = false; live.Add(it); return it; }
         void Drop(Item i) { i.T.gameObject.SetActive(false); free.Push(i); }

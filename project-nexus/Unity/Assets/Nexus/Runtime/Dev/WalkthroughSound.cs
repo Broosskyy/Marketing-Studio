@@ -45,7 +45,8 @@ namespace Nexus
         static double Ms(long ticks) => ticks*1000.0/Stopwatch.Frequency;
 
         /// <summary>Do something and look which sound answers. Expected holds beginnings of names, separated by |.</summary>
-        IEnumerator Answer(string body, string action, string expected, Action go, float window = .5f)
+        /// <summary>since: the moment to count from, when it is not the call itself (feet on the ground, hand on the edge).</summary>
+        IEnumerator Answer(string body, string action, string expected, Action go, float window = .5f, Func<bool> since = null)
         {
             var want = expected.Split('|');
             int from = Sfx.Log.Count;
@@ -57,6 +58,7 @@ namespace Nexus
             {
                 yield return null;
                 left -= Time.unscaledDeltaTime;
+                if (since != null && since()) { t0 = Stopwatch.GetTimestamp(); since = null; }
                 if (at < 0) for (int i = from; i < Sfx.Log.Count; i++) if (want.Any(w => Sfx.Log[i].Name.StartsWith(w))) { at = i; break; }
             }
             var others = string.Join(" ", Sfx.Log.Skip(from).Select(x => x.Name).Distinct().Where(x => !want.Any(w => x.StartsWith(w))).Take(8));
@@ -68,7 +70,7 @@ namespace Nexus
             }
             var p = Sfx.Log[at];
             double mix = FirstSample(p);
-            actions.AppendLine(string.Join(";", body, action, expected, p.Name, Num((float)Ms(p.Ticks-t0), "0"), mix < 0 ? "-" : Num((float)mix, "0.0"), Num(p.Loud), others));
+            actions.AppendLine(string.Join(";", body, action, expected, p.Name, Num((float)Math.Max(0, Ms(p.Ticks-t0)), "0"), mix < 0 ? "-" : Num((float)mix, "0.0"), Num(p.Loud), others));
         }
         /// <summary>Milliseconds from the call to the first sample in the mixer, or -1.</summary>
         double FirstSample(Sfx.Played p)
@@ -89,6 +91,7 @@ namespace Nexus
             var h = Game.Hero;
             Game.God = true;
             Gone();
+            Game.Profile.Unequip(Slot.Pet);     // the moth shoots on its own and would answer for the hero
             foreach (var v in Sfx.Pool) v.gameObject.AddComponent<Probe>();
             AudioSettings.GetDSPBufferSize(out int buffer, out int count);
             int rate = AudioSettings.outputSampleRate;
@@ -103,8 +106,12 @@ namespace Nexus
             bool wall = false, edge = false, roof = false;
             Vector3 w0 = default, w1 = default, s0 = default, s1 = default, r0 = default, r1 = default;
             Find((p, v) => wall = WallLane(p, v, out w0, out w1));
-            Find((p, v) => edge = StepUp(p, v, 1.6f, 2.6f, out s0, out s1));
+            Find((p, v) => edge = StepUp(p, v, 1.7f, 2.9f, out s0, out s1), 4);
             Find((p, v) => roof = RoofEdge(p, v, out r0, out r1));
+
+            log.AppendLine($"  found: a wall to run along {wall}, a ledge {edge}, a roof {roof}");
+            int climbs = 0, air = 0;
+            bool Landed() { if (!h.Grounded) air++; return air > 2 && h.Grounded; }
 
             // ---- steps: every foot that touches down in the clip has exactly one step in the ear
             var feet = new StringBuilder("body;movement;feet down;steps heard;twice;late frames;mean volume of the ground;ground;body layer\n");
@@ -121,14 +128,15 @@ namespace Nexus
                     void Foot(string e) { if (e.StartsWith("step_") || e.StartsWith("soft_")) down.Add((Time.frameCount, Stopwatch.GetTimestamp(), e[5])); }
                     h.Rig.Event += Foot;
                     int from = Sfx.Log.Count;
-                    for (float t = 0; t < 2.5f; t += Time.deltaTime)
+                    for (float t = 0; t < (gait == "walk" ? 5 : 2.5f); t += Time.deltaTime)
                     {
                         yield return null;
                     }
                     h.Rig.Event -= Foot;
+                    int upto = Sfx.Log.Count-from;
                     yield return Wait(.15f);
-                    var grounds = Sfx.Log.Skip(from).Where(x => x.Name.StartsWith("step_") && x.Name != "step_water").ToList();
-                    var layer = Sfx.Log.Skip(from).Where(x => x.Name.StartsWith("body_")).ToList();
+                    var grounds = Sfx.Log.Skip(from).Take(upto).Where(x => x.Name.StartsWith("step_") && x.Name != "step_water").ToList();
+                    var layer = Sfx.Log.Skip(from).Take(upto).Where(x => x.Name.StartsWith("body_")).ToList();
                     int twice = 0, late = 0;
                     for (int i = 1; i < grounds.Count; i++) if (grounds[i].Time-grounds[i-1].Time < .09f) twice++;
                     foreach (var x in grounds) if (!down.Any(q => q.frame == x.Frame)) late++;
@@ -151,9 +159,9 @@ namespace Nexus
 
                 // ---- single movements
                 yield return Place(a+d*2, d);
-                yield return Answer(name, "jump and land", "land_", () => Controls.Press("jump"), 1.4f);
+                yield return Answer(name, "jump and land", "land_", () => { air = 0; Controls.Press("jump"); }, 1.4f, Landed);
                 yield return Place(a+d*2, d);
-                yield return Answer(name, "fall from 9 m", "land_", () => h.Teleport(a+d*2+Vector3.up*9, Angle(d)), 2.4f);
+                yield return Answer(name, "fall from 9 m", "land_", () => { air = 0; h.Teleport(a+d*2+Vector3.up*9, Angle(d)); }, 2.4f, Landed);
                 yield return Place(a+d*2, d);
                 Controls.AutoMove = Vector2.up;
                 yield return Wait(.6f);
@@ -173,7 +181,7 @@ namespace Nexus
                 {
                     yield return Place(s0, s1);
                     Controls.AutoMove = Vector2.up;
-                    yield return Answer(name, "climb", "climb_grab", () => Controls.Press("jump"), 1.8f);
+                    yield return Answer(name, "climb", "climb_grab", () => { climbs = h.Climbs; Controls.Press("jump"); }, 1.8f, () => h.Climbs > climbs);
                     Controls.LetGo();
                 }
                 if (wall)
@@ -195,7 +203,7 @@ namespace Nexus
                     yield return Place(r0, Kit.Flat(r1-r0).normalized);
                     Aim(r1);
                     yield return Wait(.3f);
-                    yield return Answer(name, "grapple", "grapple_", () => { Aim(r1); Controls.Press("grapple"); }, .8f);
+                    yield return Answer(name, "grapple", "grapple_fire", () => { Aim(r1); Controls.Press("grapple"); }, .8f);
                     yield return Wait(1.4f);
                 }
             }
@@ -241,7 +249,17 @@ namespace Nexus
                 yield return Place(square, Vector3.forward);
                 yield return Wait(.3f);
                 yield return Answer("halcyon", g.Id+" draw", "draw_gun|weapon_swap", () => { h.Guns.Holster(); Controls.Press("weapon1"); Controls.Keep("aim", true); }, .6f);
-                yield return Answer("halcyon", g.Id+" fire", "shot_|beam_|fam_|charge_", () => Controls.Keep("fire", true), 1.6f);
+                if (Catalog.Gun(g.Id).Mode == FireMode.Charge)
+                {
+                    // Held, it hums and shoots nothing; the shot comes when the finger lifts.
+                    Controls.Keep("fire", true);
+                    yield return Wait(.5f);
+                    var hum = h.GetComponentsInChildren<AudioSource>().FirstOrDefault(q => q.isPlaying && q.clip && q.clip.name.StartsWith("charge_"));
+                    Check($"{g.Id}: charging is heard ({(hum ? hum.clip.name : "nothing")})", hum);
+                    yield return Wait(1.1f);
+                    yield return Answer("halcyon", g.Id+" fire", "shot_", () => Controls.Keep("fire", false), .5f);
+                }
+                else yield return Answer("halcyon", g.Id+" fire", "shot_", () => Controls.Keep("fire", true), 1);
                 Controls.Keep("fire", false);
                 yield return Wait(.3f);
                 yield return Answer("halcyon", g.Id+" reload", "reload_", () => Controls.Press("reload"), 1.2f);
@@ -258,7 +276,7 @@ namespace Nexus
                 yield return Answer("halcyon", m.Id+" cuts air", "swing", () => Controls.Press("melee"), .9f);
                 yield return Wait(.8f);
                 var f = Dummy<Lancer>(square+Vector3.forward*2.1f, 9000);
-                yield return Wait(.4f);
+                yield return Wait(.9f);     // it builds itself up first
                 Aim(f.Center);
                 yield return Answer("halcyon", m.Id+" cuts metal", "blade_hit|hit_metal", () => Controls.Press("melee"), .9f);
                 yield return Wait(.6f);
@@ -322,27 +340,32 @@ namespace Nexus
             }
 
             // ---- walls: the same sound in the open and behind a house
-            if (wall)
+            yield return Place(square, Vector3.forward);
+            yield return Wait(.5f);
+            RaycastHit house = default;
+            Vector3 ear = Cam.Position;
+            for (int i = 0; i < 48 && !house.collider; i++)
             {
-                Vector3 n = Vector3.Cross(w1, Vector3.up);
-                yield return Place(w0-n*3, n);
-                if (Physics.Raycast(w0+Vector3.up, n, 3, L.Sight)) n = -n;
-                yield return Wait(.5f);
-                Vector3 ear = Cam.Position;
-                float gap = 9;
-                Sfx.Play("impact_heavy", ear-Cam.View.transform.forward*gap, 1, 1, 6);
+                Vector3 look = Quaternion.Euler(-6, i*7.5f, 0)*Vector3.forward;
+                if (Physics.Raycast(ear, look, out var q, 70, L.Sight, QueryTriggerInteraction.Ignore) && q.distance > 12 && Mathf.Abs(q.normal.y) < .1f && q.collider.bounds.size.y > 8) house = q;
+            }
+            if (house.collider)
+            {
+                Vector3 n = (house.point-ear).normalized;
+                float gap = house.distance+7;
+                Sfx.Play("impact_heavy", house.point-n*2, 1, 1, 6);
                 var open = Sfx.Log[Sfx.Log.Count-1];
                 yield return Wait(.6f);
-                Sfx.Play("impact_heavy", w0-n*(gap-2), 1, 1, 6);
+                Sfx.Play("impact_heavy", ear+n*gap, 1, 1, 6);
                 var shut = Sfx.Log[Sfx.Log.Count-1];
                 log.AppendLine($"  walls: open {open.Walls} walls, loudness {open.Loud:0.00}; behind the house {shut.Walls} walls, loudness {shut.Loud:0.00}");
-                Check($"a house swallows sound ({shut.Walls} walls)", shut.Walls > 0 && open.Walls == 0);
+                Check($"a house swallows sound ({shut.Walls} walls, {open.Loud:0.00} in front of it, {shut.Loud:0.00} behind)", shut.Walls > 0 && open.Walls == 0 && shut.Loud < open.Loud*.7f);
             }
 
             // ---- crowded: warnings keep their voice
             yield return Wait(1);
             int refused = Sfx.Refused[(int)Bus.Warn], given = 0;
-            string[] crowd = { "step_stone", "hit_metal", "shot_rifle", "impact_heavy", "boom_small", "casing", "px_chirp", "cloth" };
+            string[] crowd = { "step_stone", "hit_metal", "shot_lark", "impact_heavy", "boom_small", "casing", "px_chirp", "cloth" };
             for (int i = 0; i < 40; i++)
             {
                 for (int k = 0; k < 6; k++) Sfx.Play(crowd[(i+k)%crowd.Length], h.Center+UnityEngine.Random.insideUnitSphere*12+Vector3.up*4, 1, 1, 6, 0);
@@ -374,7 +397,12 @@ namespace Nexus
             {
                 // The event lies somewhere in the last frame: half a frame on average, a whole one at worst.
                 float dt = 1000f/60, mid = syncs[syncs.Count/2], most = syncs[(int)(syncs.Count*.95f)];
-                Check($"step to first sample in the mixer: {mid+dt*.5f:0} ms on average, {most+dt:0} ms in the worst twentieth ({syncs.Count} steps; the call alone {mid:0.0} and {most:0.0} ms; the way through the sound card is not measured)", mid+dt*.5f < 35 && most+dt < 35);
+                // Every measured delay with every place the event can have had in its frame.
+                var all = new List<float>();
+                foreach (float x in syncs) for (int i = 0; i < 16; i++) all.Add(x+dt*(i+.5f)/16);
+                all.Sort();
+                float mean = all.Average(), slow = all[(int)(all.Count*.95f)];
+                Check($"step to first sample in the mixer: {mean:0} ms on average, {slow:0} ms in the worst twentieth ({syncs.Count} steps; the call alone {mid:0.0} and {most:0.0} ms; the way through the sound card is not measured)", mean < 35 && slow < 35);
             }
             else Check($"steps could be timed ({syncs.Count})", false);
             string rest = string.Join(", ", Loops().Select(q => $"{q.Key} {q.Value}"));

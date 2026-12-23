@@ -24,6 +24,8 @@ namespace Nexus
         static Color ShieldCore => shield_.a > 0 ? shield_ : shield_ = Kit.Hex("#A8FFF0", 1.8f);
         static Color ShieldRim => shieldRim_.a > 0 ? shieldRim_ : shieldRim_ = Kit.Hex("#2AB8C8", 1.4f);
 
+        static readonly Color PixelDark = new Color(.20f, .11f, .42f), PixelLit = new Color(.35f, .95f, 1);
+
         /// <summary>Contact light: small, short, never wider than a hand times the strength.</summary>
         static void Touch(Vector3 p, float size, float glow, Color c)
         {
@@ -39,7 +41,14 @@ namespace Nexus
             Vector3 away = (dir*.75f+n*.45f).normalized;
             float s = Mathf.Sqrt(Mathf.Max(.2f, size));
             Color c = strong ? Amber : surface == 1 ? Of(Family.Cyber).Core : Warm;
-            if (surface == 1) Emit(Puff.Pixel, p, away, .38f, Mathf.CeilToInt(5*size), 5.5f*s, .12f*s, .6f, Color.white);
+            // An element answers with its own form, so the material holds back there.
+            bool formed = kind != Element.Kinetic && kind != Element.Impact && kind != Element.Blade;
+            if (formed) size *= .6f;
+            if (surface == 1)
+            {
+                Emit(Puff.Pixel, p, away, .38f, Mathf.CeilToInt(4*size), 5.5f*s, .11f*s, .6f, PixelDark);
+                Emit(Puff.Pixel, p, away, .45f, Mathf.CeilToInt(2*size), 6.5f*s, .07f*s, .5f, PixelLit);
+            }
             else if (surface == 2)
             {
                 Emit(Puff.Spark, p, n, .42f, Mathf.CeilToInt(6*size), 9*s, .045f, .32f, c);
@@ -52,7 +61,7 @@ namespace Nexus
             }
             Touch(p+n*.05f, size, glow, c);
             if (kind == Element.Kinetic || kind == Element.Impact && size < 1.4f) return;
-            Accent(Families.Of(kind).Family, p, n, dir, size*.55f);
+            Accent(Families.Of(kind).Family, p+n*.12f, n, dir, formed ? size*1.7f : size*.6f);
         }
 
         /// <summary>The older impact looks that can be bought and equipped. Unchanged.</summary>
@@ -96,6 +105,16 @@ namespace Nexus
             Vector3 along = Vector3.ProjectOnPlane(dir, n);
             Emit(Puff.Spark, p, (along.sqrMagnitude > .05f ? along.normalized : n)+n*.35f, .25f, Mathf.CeilToInt(7*size), 11, .04f, .28f, Steel);
             Emit(Puff.Chip, p, n, .4f, 1, 4, .04f, .8f, Color.white);
+        }
+        /// <summary>
+        /// A guard holds: two brackets left and right of the body, because the camera stands behind it and would not see a mark on the blade. An area that
+        /// the guard only halves leaves them open and red.
+        /// </summary>
+        public static void Guard(Vector3 p, Vector3 front, float size, bool half)
+        {
+            if (!me) return;
+            var i = Put(quad, 28, p, 1.7f*size, 2.1f*size, .2f, half ? Coral : Amber, half ? Coral*.5f : White*.7f, new Vector4(half ? 1 : 0, 0, 0, 0));
+            i.Face = true;
         }
         /// <summary>A guard or shield breaks: pieces fall, and that is the whole effect.</summary>
         public static void Shards(Vector3 p, Vector3 n, float size)

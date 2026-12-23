@@ -75,7 +75,7 @@ namespace Nexus
 
         void Update()
         {
-            float dt = Time.deltaTime; if (dt <= 0) return; age += dt; t += dt; flash = Mathf.MoveTowards(flash, 0, dt*5); open = Mathf.Max(0, open-dt); m.State(new Vector4(2, flash, open > 0 ? .7f : Phase == 3 ? .35f : 0, 0), Fx.Magenta); if (!H) return; aim = H.Center; Shader.SetGlobalVector("_NxPeek", Cam.Directing ? Vector4.zero : new Vector4(aim.x, aim.y, aim.z, 1)); if (state >= 100) Cinematic(dt); else if (Phase == 3) Sky(dt); else Ground(dt); Body(dt); if (state < 100) PushOut();
+            float dt = Time.deltaTime; if (dt <= 0) return; age += dt; t += dt; flash = Kit.Damp(flash, 0, 11, dt); open = Mathf.Max(0, open-dt); m.State(new Vector4(2, flash, open > 0 ? .7f : Phase == 3 ? .35f : 0, 0), Fx.Magenta); if (!H) return; aim = H.Center; Shader.SetGlobalVector("_NxPeek", Cam.Directing ? Vector4.zero : new Vector4(aim.x, aim.y, aim.z, 1)); if (state >= 100) Cinematic(dt); else if (Phase == 3) Sky(dt); else Ground(dt); Body(dt); if (state < 100) PushOut();
         }
         void Cinematic(float dt)
         {

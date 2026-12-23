@@ -4,7 +4,7 @@ Shader "Nexus/Fx"
     Properties
     {
         [HDR] _ColorA ("A", Color) = (1,1,1,1) [HDR] _ColorB ("B", Color) = (1,.3,.1,1)
-        _Mode ("0 soft 1 smoke 2 fire 3 spark 4 ring 5 beam 6 shell 7 portal 8 hologram 9 glass 10 decal 11 trail 12 pixel 13 bolt 14 distortion 15 scorch 16 flame cone 17 shield 18 sheath 19 frost 20 gravity lens 21 tear 22 plasma ball 23 pressure wave 24 muzzle star 25 bullet mark 26 sign of an attack 27 hit on a shield", Float) = 0
+        _Mode ("0 soft 1 smoke 2 fire 3 spark 4 ring 5 beam 6 shell 7 portal 8 hologram 9 glass 10 decal 11 trail 12 pixel 13 bolt 14 distortion 15 scorch 16 flame cone 17 shield 18 sheath 19 frost 20 gravity lens 21 tear 22 plasma ball 23 pressure wave 24 muzzle star 25 bullet mark 26 sign of an attack 27 hit on a shield 28 guard that holds", Float) = 0
         _P ("Params", Vector) = (1,1,0,0) _Life ("Life", Range(0,1)) = 0 _Soft ("Soft distance", Float) = .6
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 0 [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("ZTest", Float) = 4
     }
@@ -126,6 +126,14 @@ Shader "Nexus/Fx"
                 {
                     float2 hx = c*4.2; float2 g = abs(frac(float2(hx.x+hx.y*.577, hx.y*1.1547))-.5); float cell = smoothstep(.36, .49, max(g.x, g.y)); float run = exp(-abs(r-age*1.1)*5), edge = saturate(1-r);
                     col = A*cell*run*edge*2.2+B*run*edge*.5; soft = 1;
+                }
+                else if (m == 28) // a guard that holds: brackets left and right, _P.x 1 with a gap in the middle
+                {
+                    float ang = abs(atan2(c.y, abs(c.x))), rr = lerp(.72, .90, sqrt(age)), px = max(fwidth(r), .004);
+                    float bar = smoothstep(.055+px, .02, abs(r-rr))*smoothstep(.78, .70, ang), tip = smoothstep(.05+px, .02, abs(ang-.72)*r)*step(rr-.13, r)*step(r, rr+.02);
+                    if (_P.x > .5) bar *= smoothstep(.16, .24, ang);
+                    float echo = smoothstep(.03+px, .0, abs(r-rr+.14))*smoothstep(.55, .40, ang)*.5;
+                    col = A*(bar+tip)+B*echo; a = saturate(bar+tip+echo)*.3; soft = 1; col *= 1-age*age; a *= 1-age*age;
                 }
                 float k = vc.a*soft*near*_ColorA.a; float fog = exp(-_NxFogParams.x*self*.6); return half4(col*k*fog, a*k);
             }

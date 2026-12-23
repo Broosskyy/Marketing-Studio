@@ -94,7 +94,7 @@ namespace Nexus
             Health -= d;
             var blow = Impacts.Grade(new BlowFacts { Damage = s+d, Max = MaxHealth+MaxShield, Push = h.Push, Heavy = h.Heavy, Kept = 1, Kill = Health <= 0, Blocked = held, Broken = broken });
             Impact.Suffer(this, h, blow, s, d);
-            Suit.Flash(held ? .15f : .4f);
+            Suit.Flash(held ? .2f : .7f);
             Look.Hurt = Mathf.Min(1, Look.Hurt+(s+d)/60);
             if (blow != Blow.Blocked && blow != Blow.Broken) Cam.Quake(Center, .12f+h.Damage*.008f, 20);
             Hud.Damaged(h.Dir);

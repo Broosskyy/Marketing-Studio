@@ -81,7 +81,7 @@ namespace Nexus
                 float e = Kit.OutBack(k); Vector3 from = p.T.parent.InverseTransformPoint(Rig.Chest.TransformPoint(Pack)), mid = Vector3.Lerp(from, p.Home, .5f)+new Vector3(p.Side*.35f, .12f, -.12f), a = Vector3.LerpUnclamped(from, mid, e), b = Vector3.LerpUnclamped(mid, p.Home, e); if (k < 1) p.T.localPosition = Vector3.LerpUnclamped(a, b, e); else p.T.localPosition = p.Home;
                 var q = p.Turn*Quaternion.Euler(p.Spin*(1-k), p.Spin*.7f*(1-k), 0); if (p.Wing) { float f = wing*(1-p.Row*.06f), w = Mathf.Sin(Time.time*(9+p.Row)+p.Row)*Mathf.Min(3, flutter*3); q = Quaternion.Euler(0, p.Side*(-38*f), p.Side*(-(46+p.Row*17)*f+w-h.Bank*.12f*p.Side))*p.Turn; } p.T.localRotation = q; p.T.localScale = Vector3.one*Mathf.Clamp01(k*2.2f);
             }
-            hit = Mathf.MoveTowards(hit, 0, dt*5); Apply();
+            hit = Kit.Damp(hit, 0, 9, dt); Apply();
 
             // Thrusters, trails, aura
             bool lit = Worn && !Busy && !faded; float th = lit ? Thrust : 0; for (int i = 0; i < flames.Count; i++) { var f = flames[i]; float.TryParse(f.name, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.CurrentCulture, out float l); float s = th*(.85f+.15f*Mathf.Sin(Time.time*47+i*2)); f.localScale = Vector3.Lerp(f.localScale, new Vector3(l*.24f*(.6f+.4f*th), l*s*1.15f, l*.24f*(.6f+.4f*th)), 1-Mathf.Exp(-16*dt)); f.gameObject.SetActive(f.localScale.y > .02f); }

@@ -250,7 +250,7 @@ namespace Nexus
                     p += to/Mathf.Max(.1f, far)*Mathf.Min(Wide(s.By)+.25f, far*.4f);
                     s.T.position = p;
                     s.T.rotation = eye.rotation;
-                    s.T.localScale = Vector3.one*Mathf.Clamp(s.Size, far*.035f, far*.22f)*(1+.25f*Mathf.Max(0, .12f-s.Age)/.12f);
+                    s.T.localScale = Vector3.one*Mathf.Clamp(s.Size, far*.046f, far*.22f)*(1+.25f*Mathf.Max(0, .12f-s.Age)/.12f);
                 }
             }
             block.Clear();

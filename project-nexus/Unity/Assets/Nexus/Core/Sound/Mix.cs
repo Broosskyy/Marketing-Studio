@@ -151,10 +151,18 @@ namespace Nexus
             if (order.Length > 1 && order[0] == last) (order[0], order[order.Length-1]) = (order[order.Length-1], order[0]);
             at = 0;
         }
-        public int Next()
+        /// <summary>The variant that comes next. It counts as used only after Take, so that a sound without a voice does not shift the order that is heard.</summary>
+        public int Peek()
         {
             if (at >= order.Length) Mix();
-            return order[at++];
+            return order[at];
+        }
+        public void Take() => at++;
+        public int Next()
+        {
+            int k = Peek();
+            Take();
+            return k;
         }
     }
 }

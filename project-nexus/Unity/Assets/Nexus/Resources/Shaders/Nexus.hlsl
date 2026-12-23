@@ -166,7 +166,7 @@ NxSurface NxEvaluate(NxVaryings i, float3 viewWS)
     // supernatural energy climbs over the surface, weapon heat and hit flash
     float en = _State.z; if (en > .001) { float w = NxFbm(i.positionOS*6+float3(0, -_Time.y*1.6, 0)); float fr = pow(1-saturate(dot(s.normalWS, viewWS)), 2.2); float vein = smoothstep(.09, 0, abs(w-.5)); s.emission += _RevealColor.rgb*en*(vein*2.2+fr*2.6+.10); s.albedo *= 1-.35*en; }
     s.emission += float3(1, .28, .05)*_State.w*_State.w*4*saturate(wear+.35);
-    s.emission += _RevealColor.rgb*edge*edge*7; s.emission = lerp(s.emission, float3(1.6, 1.4, 1.2), saturate(_State.y)*.65);
+    s.emission += _RevealColor.rgb*edge*edge*7; s.emission += (s.albedo*1.1+.03+pow(1-saturate(dot(s.normalWS, viewWS)), 2.2)*float3(1.9, 1.6, 1.3))*saturate(_State.y);
     #ifdef NX_WORLD
     NxApplyAnomaly(i.positionWS, NxUnit(i.normalWS), s.albedo, s.metallic, s.smoothness, s.emission);
     #endif

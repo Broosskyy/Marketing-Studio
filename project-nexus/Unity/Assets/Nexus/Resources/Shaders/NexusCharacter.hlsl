@@ -127,7 +127,8 @@ void NxCharState(NxCharVaryings i, float3 n, float3 v, float edge, inout float3 
         color = color*(1-.35*en)+_RevealColor.rgb*en*(smoothstep(.09, 0, abs(w-.5))*2.2+fr*2.6+.10);
     }
     color += _RevealColor.rgb*edge*edge*7;
-    color = lerp(color, float3(1.6, 1.4, 1.2), saturate(_State.y)*.65);
+    // A hit lights the outline and lifts the colours. Painting the body white would hide it for as long as somebody shoots at it.
+    color += (color*.55+.03+pow(1-saturate(dot(n, v)), 2.2)*float3(1.9, 1.6, 1.3))*saturate(_State.y);
 }
 
 half4 NxCharDepth(NxCharVaryings i) : SV_Target

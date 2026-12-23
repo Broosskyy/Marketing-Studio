@@ -29,6 +29,7 @@ namespace Nexus
             Game.God = true;
             Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
             var pictured = new HashSet<string>();
+            Game.Profile.Unequip(Slot.Pet);
             Telegraph.Records.Clear();
             Telegraph.Mute.Clear();
             IEnumerator Watch(string who, float max, Func<bool> alive, Func<Vector3> look, Action<float> stand, int times = 3)
@@ -88,7 +89,7 @@ namespace Nexus
             Gone();
             yield return Place(at, Vector3.forward);
             var c = Foe.Spawn<Lancer>(at+Vector3.forward*4, 180);
-            c.Pace = 0;
+            c.Pace = c.Sense = 0;       // stays asleep, or it runs away in a charge and never stands near enough
             c.Elevate(Elite.Charged);
             var vol = Foe.Spawn<Skitter>(at+new Vector3(3, 0, 6), 180);
             vol.Pace = 0;
@@ -233,6 +234,7 @@ namespace Nexus
             var h = Game.Hero;
             Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
             Game.God = true;
+            Game.Profile.Unequip(Slot.Pet);     // the moth hits the same enemy and would mix with the blow that is looked at
             var graded = new List<string>();
             IEnumerator One<T>(string name, Blow want, float far, Func<T, Hit> hit, float health = 4000, int n = 8, Action<T> before = null) where T : Foe
             {
@@ -241,10 +243,10 @@ namespace Nexus
                 yield return Place(at, Vector3.forward);
                 var f = Dummy<T>(at+Vector3.forward*far, health);
                 before?.Invoke(f);
-                yield return Wait(.5f);
+                yield return Wait(.7f);
                 Aim(f.Center);
                 Controls.Keep("aim", far > 4);
-                yield return Wait(.5f);
+                yield return Wait(1);       // the squares of its arrival are gone, a shield is up
                 var x = hit(f);
                 x.FromHero = true;
                 if (x.Dir == default) x.Dir = (f.Center-h.Center).normalized;
@@ -253,12 +255,12 @@ namespace Nexus
                 Time.captureFramerate = 60;
                 yield return null;
                 f.Take(x);
-                bool ok = Impact.Last == want;
-                graded.Add($"{name} {Impact.Last}, pause {Impact.Held*1000:0} ms");
+                var got = Impact.Last;
+                graded.Add($"{name} {got}, pause {Impact.Held*1000:0} ms");
                 yield return BlowStrip(name, n);
                 Time.captureFramerate = 0;
                 Controls.LetGo();
-                Check($"{name}: {want} (was {Impact.Last})", ok);
+                Check($"{name}: {want} (was {got})", got == want);
             }
             yield return One<Lancer>("gun_light", Blow.Light, 7, f => new Hit { Damage = 14, Stagger = 6, Kind = Element.Kinetic, Via = Source.Gun });
             yield return One<Lancer>("gun_weakspot", Blow.Critical, 7, f => new Hit { Damage = 40, Stagger = 10, Kind = Element.Kinetic, Via = Source.Gun, Crit = true });
@@ -289,7 +291,7 @@ namespace Nexus
 
             // ---- the hero is hit
             Game.God = false;
-            IEnumerator Me(string name, Blow want, float raise, Action<Hero> before, string attack, float damage, Form form = Form.Suit, int n = 8)
+            IEnumerator Me(string name, Blow want, float raise, Action<Hero> before, string attack, float damage, Form form = Form.Suit, int n = 8, Action<Hero> late = null)
             {
                 Gone();
                 yield return Until(() => !h.Dead, 12);
@@ -303,6 +305,7 @@ namespace Nexus
                 yield return Wait(1);
                 h.Invulnerable = 0;
                 if (raise > 0) { Controls.Keep("block", true); yield return new WaitForSeconds(raise); }
+                late?.Invoke(h);
                 Time.captureFramerate = 60;
                 yield return null;
                 var a = attack == null ? null : Attacks.Get(attack);
@@ -319,7 +322,7 @@ namespace Nexus
             yield return Me("blocked", Blow.Blocked, .7f, null, "lancer.charge", 26);
             yield return Me("ring_in_parry_window", Blow.Blocked, .06f, null, "brute.slam", 32);
             yield return Me("guard_broken", Blow.Broken, .7f, null, "mawgrid.tail", 28);
-            yield return Me("guard_empty", Blow.Broken, .7f, x => x.Energy = 3, "lancer.charge", 26);
+            yield return Me("guard_empty", Blow.Broken, .7f, null, "lancer.charge", 26, Form.Suit, 8, x => x.Energy = 3);
             yield return Me("shield_holds", Blow.Medium, 0, null, "lancer.charge", 26);
             yield return Me("shield_gone", Blow.Medium, 0, x => x.Shield = 6, "lancer.charge", 26);
             yield return Me("body", Blow.Medium, 0, null, "lancer.charge", 26, Form.Civilian);
@@ -343,6 +346,7 @@ namespace Nexus
             {
                 ("pixel creatures", () => { Up<Skitter>(-5, 16); Up<Skitter>(0, 18); Up<Skitter>(5, 16); Up<Lancer>(-8, 22); Up<Lancer>(8, 22); Up<Kite>(0, 22, 8); Up<Brute>(3, 26); }),
                 ("squad", () => { var s = Squad.Spawn(at+Vector3.forward*20, 180, null, Role.Trooper, Role.Trooper, Role.Breacher, Role.Engineer, Role.Marksman); foreach (var m in s.Members) m.Awake = true; }),
+                ("everybody at once, hard", () => { Settings.Difficulty = 2; Up<Skitter>(-5, 14); Up<Skitter>(5, 14); Up<Lancer>(-9, 20); Up<Lancer>(9, 20); Up<Brute>(0, 26); Up<Kite>(-6, 20, 8); Up<Warden>(-14, 22); Up<Hornet>(8, 20, 6); Up<BrassHound>(0, 18); var s = Squad.Spawn(at+new Vector3(4, 0, 24), 180, null, Role.Trooper, Role.Breacher, Role.Marksman); foreach (var m in s.Members) m.Awake = true; }),
                 ("machines and beasts", () => { Up<Warden>(-8, 20); Up<Hornet>(6, 20, 6); Up<BrassHound>(0, 24); Up<FoldWraith>(10, 24); }),
             };
             void Up<T>(float x, float z, float y = 0) where T : Foe
@@ -362,6 +366,8 @@ namespace Nexus
                 by[id] = (by.TryGetValue(id, out float v) ? v : 0)+lost;
             }
             Impact.Suffered += Felt;
+            int normal = Settings.Difficulty;
+            Game.Profile.Unequip(Slot.Pet);
             var lines = new List<string>();
             foreach (var (name, spawn) in fights)
             {
@@ -417,6 +423,7 @@ namespace Nexus
                 Controls.LetGo();
                 int left = Foe.All.Count(f => f && f.Alive);
                 if (left == 0) won++;
+                Settings.Difficulty = normal;
                 lines.Add($"{name}: {start} enemies, {left} left after {t:0} s, {falls} defeats, lowest {low*100:0} %, at most {most} attackers");
                 yield return Wait(1);
             }

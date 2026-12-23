@@ -105,7 +105,7 @@ namespace Nexus
         }
         static AudioClip Next(Group g, out float gain)
         {
-            string name = g.Clips.Count == 0 ? g.Name : g.Clips.Count == 1 ? g.Clips[0] : g.Clips[g.Order.Next()];
+            string name = g.Clips.Count == 0 ? g.Name : g.Clips.Count == 1 ? g.Clips[0] : g.Clips[g.Order.Peek()];
             if (!gains.TryGetValue(name, out gain) || gain == 0) gain = 1;
             return Load(name);
         }
@@ -134,7 +134,7 @@ namespace Nexus
             if (at < 0) { Refused[(int)bus]++; return -1; }
             return at;
         }
-        AudioSource Start(int i, Group g, AudioClip c, float vol, float pitch, float loud)
+        AudioSource Run(int i, Group g, AudioClip c, float vol, float pitch, float loud)
         {
             var s = pool[i];
             s.Stop();
@@ -144,6 +144,7 @@ namespace Nexus
             s.pitch = pitch;
             // Unity mutes the voices with the highest number first when the machine runs out.
             s.priority = 140-Mix.Of(g.Bus).Rank;
+            if (g.Clips.Count > 1) g.Order.Take();
             state[i] = new Mix.Voice { Busy = true, Bus = g.Bus, Name = g.Id, Loud = loud };
             ends[i] = Time.unscaledTime+c.length/Mathf.Max(.1f, pitch);
             s.Play();
@@ -183,7 +184,7 @@ namespace Nexus
             var f = me.filters[i];
             f.enabled = cutoff < 16000;
             if (f.enabled) f.cutoffFrequency = cutoff;
-            me.Start(i, g, c, v*through, pitch*Kit.R(.96f, 1.04f)*Mathf.Lerp(.55f, 1, Mathf.Clamp01(Time.timeScale)), loud*through);
+            me.Run(i, g, c, v*through, pitch*Kit.R(.96f, 1.04f)*Mathf.Lerp(.55f, 1, Mathf.Clamp01(Time.timeScale)), loud*through);
             Note(g, c, v*through, loud*through, walls, pos, s);
             return s;
         }
@@ -209,7 +210,7 @@ namespace Nexus
             var s = me.pool[i];
             s.spatialBlend = 0;
             me.filters[i].enabled = false;
-            me.Start(i, g, c, v, pitch, v);
+            me.Run(i, g, c, v, pitch, v);
             Note(g, c, v, v, 0, Vector3.zero, s);
             return s;
         }

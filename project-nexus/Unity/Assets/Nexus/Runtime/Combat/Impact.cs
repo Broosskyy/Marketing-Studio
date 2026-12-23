@@ -176,6 +176,7 @@ namespace Nexus
                     return;
                 case Blow.Blocked:
                     Sfx.Play("block", c, d.Volume*Mathf.Lerp(.7f, 1, hit.Damage/40), Mathf.Lerp(1.08f, .88f, hit.Damage/50));
+                    Fx.Guard(c+front*.55f, front, Mathf.Lerp(.85f, 1.25f, hit.Damage/45), hit.Attack != null && !hit.Attack.Parry);
                     Fx.Emit(Puff.Spark, c+front*.6f, front, .5f, 6+(int)Mathf.Min(8, hit.Damage*.3f), 8, .05f, .3f, Fx.Amber);
                     Fx.Emit(Puff.Dust, h.transform.position, -front, .5f, 3, 2, .3f, .5f, new Color(.8f, .75f, .67f, .4f));
                     Cam.Quake(c, .06f+hit.Damage*.004f, 20);

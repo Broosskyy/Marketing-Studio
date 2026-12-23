@@ -48,7 +48,7 @@ namespace Nexus
 
         void Update()
         {
-            float dt = Time.deltaTime; if (dt <= 0 || dead) return; dt = Statuses(dt); age += dt; flash = Mathf.MoveTowards(flash, 0, dt*6); if (build < 1) { build = Mathf.Min(1, build+dt*2.2f); float s = Mathf.Floor(build*8)/8; M.transform.localScale = new Vector3(1+(1-s)*.6f, Mathf.Max(.12f, s), 1+(1-s)*.6f)*Bulk; } M.State(new Vector4(1, Mathf.Max(flash, frozen > 0 ? .45f : 0), 0, stun > 0 ? .6f : 0), Glow);
+            float dt = Time.deltaTime; if (dt <= 0 || dead) return; dt = Statuses(dt); age += dt; flash = Kit.Damp(flash, 0, 11, dt); if (build < 1) { build = Mathf.Min(1, build+dt*2.2f); float s = Mathf.Floor(build*8)/8; M.transform.localScale = new Vector3(1+(1-s)*.6f, Mathf.Max(.12f, s), 1+(1-s)*.6f)*Bulk; } M.State(new Vector4(1, Mathf.Max(flash, frozen > 0 ? .9f : 0), 0, stun > 0 ? .6f : 0), Glow);
             if (token > 0 && (tokenT -= dt) < 0) Release(); var h = Game.Hero; aim = h && h.Alive ? h : null; bool near = !Watchful && h && (h.transform.position-transform.position).sqrMagnitude < Sense*Sense; if (!Awake && near && (Sees || (h.transform.position-transform.position).sqrMagnitude < 200)) { Awake = true; Alert(); foreach (var f in All) if (f != this && !f.Awake && !f.Watchful && (f.transform.position-transform.position).sqrMagnitude < 700) f.Awake = true; }
             if (frozen > 0) { } else if (stun > 0) { stun -= dt; if (!Pixel && Kit.Chance(dt*10)) Fx.Beam(Center, Center+UnityEngine.Random.insideUnitSphere*Size*1.5f, .08f, .08f, Fx.White, Fx.Cyan, true); } else if (build >= 1) { if (Awake && aim != null) Think(dt); else Idle(dt); } stagger = Mathf.MoveTowards(stagger, 0, dt*14); Move(dt); if (frozen <= 0) Motion(dt); Flinch(dt); EliteTick(dt); if (transform.position.y < World.Water-2) { Health = 0; Fall(new Hit { Dir = Vector3.up }); }
         }
@@ -103,7 +103,7 @@ namespace Nexus
             }
             Thrown(h);
             // The light of a hit sits where it landed; the whole body only answers faintly, or a fast weapon turns the enemy into a white shape.
-            flash = Mathf.Max(flash, Impacts.Of(Impact.Land(this, h, h.Damage, Max, Weight, Health <= 0)).Glow*.4f);
+            flash = Mathf.Max(flash, Impacts.Of(Impact.Land(this, h, h.Damage, Max, Weight, Health <= 0)).Glow);
             if (Health <= 0) Fall(h);
             return true;
         }
@@ -426,12 +426,12 @@ namespace Nexus
         public static Pickup Drop(string id, int n, Vector3 p, float power = 1)
         {
             var d = Catalog.Get(id); string model = looks.TryGetValue(id, out var l) ? l : d?.Model ?? "creatures/chest"; bool gear = d != null && d.Equips; if (gear) model = d.Slot == Slot.Weapon || d.Slot == Slot.Melee ? d.Model : "creatures/chest"; if (d != null && d.Slot == Slot.Armor) model = "creatures/chest"; if (!Kit.Has(model)) model = "creatures/chest"; var go = new GameObject("loot_"+id) { layer = L.Pickup }; go.transform.position = p; var o = go.AddComponent<Pickup>(); o.Id = id; o.N = n; o.v = new Vector3(Kit.R(-4, 4), Kit.R(5, 8), Kit.R(-4, 4))*power; if (Kit.Has(model)) { var m = Kit.Spawn(model, go.transform); foreach (var c in m.GetComponentsInChildren<Collider>()) Destroy(c); o.model = m.transform; }
-            Color col = id == "credits" ? new Color(1, .75f, .3f) : id == "heart" ? new Color(.4f, 1, .7f) : Looks.Rarity(d?.Rarity ?? Rarity.Common); int r = d == null ? 0 : (int)d.Rarity; var hc = col.linear*2; hc.a = 1; if (gear || r >= 2) { var b = Fx.Surface(go.transform, Fx.Cross, 5, hc, hc*.5f, new Vector4(.5f, 0, 0, 0), .1f); b.transform.localRotation = Quaternion.Euler(-90, 0, 0); b.transform.localScale = new Vector3(.35f+.05f*r, .35f+.05f*r, 2.2f+r*.7f); } var g = Fx.Surface(go.transform, Fx.Quad, 0, hc*.5f, hc*.2f, Vector4.zero, .2f); g.transform.localScale = Vector3.one*(gear ? 1.4f : .7f); o.halo = g.transform; All.Add(o); if (All.Count > 70) Destroy(All[0].gameObject); return o;
+            Color col = id == "credits" ? new Color(1, .75f, .3f) : id == "heart" ? new Color(.4f, 1, .7f) : Looks.Rarity(d?.Rarity ?? Rarity.Common); int r = d == null ? 0 : (int)d.Rarity; var hc = col.linear*2; hc.a = 1; if (gear || r >= 2) { var b = Fx.Surface(go.transform, Fx.Cross, 5, hc*.6f, hc*.3f, new Vector4(.5f, 0, 0, 0), .1f); b.transform.localRotation = Quaternion.Euler(-90, 0, 0); o.tall = new Vector3(.22f+.04f*r, .22f+.04f*r, 2.2f+r*.6f); b.transform.localScale = Vector3.zero; o.pillar = b.transform; } var g = Fx.Surface(go.transform, Fx.Quad, 0, hc*.5f, hc*.2f, Vector4.zero, .2f); g.transform.localScale = Vector3.one*(gear ? 1.4f : .7f); o.halo = g.transform; All.Add(o); if (All.Count > 70) Destroy(All[0].gameObject); return o;
         }
-        Transform halo; void OnDestroy() => All.Remove(this);
+        Transform halo, pillar; Vector3 tall; void OnDestroy() => All.Remove(this);
         void Update()
         {
-            float dt = Time.deltaTime; Age += dt; var h = Game.Hero; if (halo) halo.rotation = Cam.View.transform.rotation; if (model) { model.localRotation = Quaternion.Euler(0, Age*85, 0); model.localPosition = Vector3.up*(rest ? .1f+.08f*Mathf.Sin(Age*3) : 0); } if (!h) return; Vector3 d = h.Center-transform.position; float reach = h.Riding ? 9 : 5.5f; if (Age > .7f && h.Alive && (d.magnitude < reach || pulled)) { pulled = true; v = Vector3.Lerp(v, d.normalized*(14+h.Velocity.magnitude), dt*9); transform.position += v*dt; if (d.magnitude < 1) Collect(h); return; }
+            float dt = Time.deltaTime; Age += dt; var h = Game.Hero; if (halo) halo.rotation = Cam.View.transform.rotation; if (pillar && Age < 1.6f) { float k = Mathf.Clamp01((Age-.8f)/.6f); pillar.localScale = new Vector3(tall.x*k, tall.y*k, tall.z*k); /* the fall of the enemy comes first */ } if (model) { model.localRotation = Quaternion.Euler(0, Age*85, 0); model.localPosition = Vector3.up*(rest ? .1f+.08f*Mathf.Sin(Age*3) : 0); } if (!h) return; Vector3 d = h.Center-transform.position; float reach = h.Riding ? 9 : 5.5f; if (Age > .7f && h.Alive && (d.magnitude < reach || pulled)) { pulled = true; v = Vector3.Lerp(v, d.normalized*(14+h.Velocity.magnitude), dt*9); transform.position += v*dt; if (d.magnitude < 1) Collect(h); return; }
             if (rest) { if (Age > 150) Destroy(gameObject); return; } v.y -= 20*dt; Vector3 p = transform.position+v*dt; if (v.y < 0 && Kit.Ground(transform.position, out var g, .3f, .5f-v.y*dt)) { p.y = g.point.y+.4f; if (v.y < -4) { v = new Vector3(v.x*.4f, -v.y*.35f, v.z*.4f); } else rest = true; } if (p.y < World.Water) { p.y = World.Water+.2f; rest = true; } transform.position = p;
         }
         public void Collect(Hero h)
