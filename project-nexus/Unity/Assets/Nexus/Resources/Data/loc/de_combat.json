@@ -162,5 +162,8 @@
   {"en": "Superhero", "de": "Superheld"},
   {"en": "Flight, suits and every power.", "de": "Flug, Anzüge und jede Kraft."},
   {"en": "Tactical", "de": "Taktisch"},
-  {"en": "No flight, one power, and every shot counts.", "de": "Kein Flug, eine Kraft, und jeder Schuss zählt."}
+  {"en": "No flight, one power, and every shot counts.", "de": "Kein Flug, eine Kraft, und jeder Schuss zählt."},
+  {"en": "Immune", "de": "Immun"},
+  {"en": "Small", "de": "Klein"},
+  {"en": "Large", "de": "Groß"}
 ] }

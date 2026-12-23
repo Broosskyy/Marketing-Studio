@@ -4,7 +4,16 @@ using UnityEngine;
 namespace Nexus
 {
     /// <summary>One damage event. Everything that hurts goes through this struct.</summary>
-    public struct Hit { public float Damage, Stagger; public Vector3 Point, Dir, Normal; public Element Kind; public bool Crit, FromHero; public Collider Part; public float Push; public WeaponDef Gun; public HitZone Zone; public bool Heavy, GuardBreak; public ITarget From; }
+    public struct Hit { public float Damage, Stagger; public Vector3 Point, Dir, Normal; public Element Kind; public bool Crit, FromHero; public Collider Part; public float Push; public WeaponDef Gun; public HitZone Zone; public bool Heavy, GuardBreak; public ITarget From;
+        /// <summary>The announced attack this belongs to. Decides whether a guard helps. Null behaves like a plain blow.</summary>
+        public AttackDef Attack;
+        /// <summary>Where it came from. Unknown is worked out from the kind of damage.</summary>
+        public Source Via;
+        /// <summary>Protection it met on the way: share that is left (0 means none was met), whether that was a shield, and whether the guard broke.</summary>
+        public float Kept; public bool Shielded, Broken;
+        /// <summary>A shield, plate or guard takes most of it. Keeps count, so that the blow is shown as what it was.</summary>
+        public void Guard(float share, bool shield = false) { Damage *= share; Kept = (Kept <= 0 ? 1 : Kept)*share; Shielded |= shield; }
+    }
 
     /// <summary>Anything that can be damaged. Side 0 is the player's side, 1 hostile, 2 neutral props.</summary>
     public interface ITarget { int Side { get; } bool Alive { get; } Vector3 Center { get; } float Radius { get; } int Surface { get; } bool Take(Hit h); }
@@ -30,7 +39,7 @@ namespace Nexus
             for (int i = 0; i < n; i++)
             {
                 var r = hits[i]; if (r.distance <= 0) continue; end = r.point; var t = Of(r.collider); if (t != null && (!t.Alive || !done.Add(t))) continue;
-                h.Point = r.point; h.Normal = r.normal; h.Dir = dir; h.Part = r.collider; if (t != null && !(h.FromHero && t.Side == 0)) { var shot = Zones.Apply(h, t, hits, i, n); bool crit = shot.Crit; bool ok = t.Take(shot); Fx.Impact(r.point, r.normal, t.Surface, impactSkin, crit); if (ok) onHit?.Invoke(t, crit); if (pierce-- >= 1) continue; }
+                h.Point = r.point; h.Normal = r.normal; h.Dir = dir; h.Part = r.collider; if (t != null && !(h.FromHero && t.Side == 0)) { var shot = Zones.Apply(h, t, hits, i, n); bool crit = shot.Crit; Impact.Skin = impactSkin; bool ok = t.Take(shot); Fx.Impact(r.point, r.normal, t.Surface, impactSkin, crit); if (ok) onHit?.Invoke(t, crit); if (pierce-- >= 1) continue; }
                 else if (t == null) { if (impactSkin == 0) Fx.Hit(r.point, r.normal, Fx.On(r), Mathf.Clamp(h.Damage/25, .4f, 3)); else Fx.Impact(r.point, r.normal, 0, impactSkin, false); if (Kit.Chance(.35f)) Sfx.Play("ricochet", r.point, .5f, 1, 4, .06f); }
                 return end;
             }
@@ -40,10 +49,10 @@ namespace Nexus
 
         static readonly List<ITarget> found = new List<ITarget>(); static readonly Collider[] cols = new Collider[64];
         /// <summary>Area damage with falloff. Hostile blasts hurt the player's side, the hero's blasts hurt enemies and props.</summary>
-        public static int Blast(Vector3 p, float radius, float damage, bool fromHero, Element kind = Element.Blast, float push = 14, float stagger = 40, System.Action<ITarget, bool> onHit = null)
+        public static int Blast(Vector3 p, float radius, float damage, bool fromHero, Element kind = Element.Blast, float push = 14, float stagger = 40, System.Action<ITarget, bool> onHit = null, AttackDef attack = null)
         {
             int count = 0; found.Clear(); foreach (var t in Targets) if (t.Alive && (t.Side == 2 || t.Side == (fromHero ? 1 : 0)) && (t.Center-p).magnitude < radius+t.Radius) found.Add(t);
-            foreach (var t in found.ToArray()) { Vector3 d = t.Center-p; float k = 1-Mathf.Clamp01((d.magnitude-t.Radius)/radius); var dir = (d.normalized+Vector3.up*.35f).normalized; if (t.Take(new Hit { Damage = damage*(.35f+.65f*k), Stagger = stagger*k, Point = t.Center-d.normalized*t.Radius*.8f, Dir = dir, Normal = -dir, Kind = kind, FromHero = fromHero, Push = push*k })) { count++; onHit?.Invoke(t, false); } }
+            foreach (var t in found.ToArray()) { Vector3 d = t.Center-p; float k = 1-Mathf.Clamp01((d.magnitude-t.Radius)/radius); var dir = (d.normalized+Vector3.up*.35f).normalized; if (t.Take(new Hit { Damage = damage*(.35f+.65f*k), Stagger = stagger*k, Point = t.Center-d.normalized*t.Radius*.8f, Dir = dir, Normal = -dir, Kind = kind, FromHero = fromHero, Push = push*k, Via = Source.Blast, Attack = attack })) { count++; onHit?.Invoke(t, false); } }
             int n = Physics.OverlapSphereNonAlloc(p, radius, cols, 1 << L.Debris | 1 << L.Vehicle, QueryTriggerInteraction.Ignore); for (int i = 0; i < n; i++) if (cols[i].attachedRigidbody && !cols[i].attachedRigidbody.isKinematic) cols[i].attachedRigidbody.AddExplosionForce(push*(cols[i].gameObject.layer == L.Debris ? 1 : cols[i].attachedRigidbody.mass*.4f), p, radius*1.3f, .6f, ForceMode.Impulse); return count;
         }
     }

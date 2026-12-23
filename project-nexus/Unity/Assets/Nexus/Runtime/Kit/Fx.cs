@@ -77,7 +77,7 @@ namespace Nexus
         {
             if (!me) return;
             float share = Bounce.Share(me.alive, Profiles.Now.ParticleLimit);
-            count = Mathf.Min(Mathf.CeilToInt(count*Density*share), 160);
+            count = Mathf.Min(Mathf.CeilToInt(count*Density*share*(Access.Calm ? .6f : 1)), 160);
             if (count <= 0) return;
             me.alive += count;
             float peak = Mathf.Max(1, color.maxColorComponent);
@@ -96,10 +96,13 @@ namespace Nexus
         Item Get(Mesh mesh, int mode) { Room(); var it = free.Count > 0 ? free.Pop() : null; if (it == null) { var t = Kit.Child(transform, "fx"); it = new Item { T = t, F = t.gameObject.AddComponent<MeshFilter>(), R = t.gameObject.AddComponent<MeshRenderer>() }; it.R.shadowCastingMode = ShadowCastingMode.Off; it.R.receiveShadows = false; } it.T.gameObject.SetActive(true); it.T.SetParent(transform, false); it.T.localRotation = Quaternion.identity; it.F.sharedMesh = mesh; it.R.sharedMaterial = Shared(mode); it.Age = 0; it.Follow = null; it.Face = it.Beam = false; it.Fade = true; it.Spin = 0; it.P = new Vector4(.3f, 0, 0, 0); it.Open = false; live.Add(it); return it; }
         void Drop(Item i) { i.T.gameObject.SetActive(false); free.Push(i); }
 
+        /// <summary>Close to the lens a normal flash fills the picture and hides hero and enemy, so it shrinks there. The setting for reduced effects takes off more.</summary>
+        static float Lens(Vector3 pos, float size) => Families.Near(Cam.View ? (Cam.Position-pos).magnitude : 10, size, Access.Calm);
+
         public static void Ring(Vector3 pos, Vector3 normal, float from, float to, float life, Color a, Color b, float width = .25f) { if (!me) return; var i = me.Get(quad, 4); i.T.position = pos+normal*.06f; i.T.rotation = Quaternion.LookRotation(-normal, Mathf.Abs(normal.y) > .9f ? Vector3.forward : Vector3.up); i.S0 = Vector3.one*from*2; i.S1 = Vector3.one*to*2; i.Span = life; i.A = a; i.B = b; i.P.x = width; }
-        public static void Flare(Vector3 pos, float size, float life, Color a, Color b, Transform follow = null) { if (!me) return; if (Access.Calm) { size *= .6f; a *= .35f; b *= .35f; } var i = me.Get(quad, 0); i.T.position = pos; i.Face = true; i.S0 = Vector3.one*size; i.S1 = Vector3.one*size*.35f; i.Span = life; i.A = a; i.B = b; i.Follow = follow; if (follow) i.Offset = follow.InverseTransformPoint(pos); }
+        public static void Flare(Vector3 pos, float size, float life, Color a, Color b, Transform follow = null) { if (!me) return; float k = Lens(pos, size); if (k < 1) { size *= Mathf.Sqrt(k); a *= k; b *= k; } var i = me.Get(quad, 0); i.T.position = pos; i.Face = true; i.S0 = Vector3.one*size; i.S1 = Vector3.one*size*.35f; i.Span = life; i.A = a; i.B = b; i.Follow = follow; if (follow) i.Offset = follow.InverseTransformPoint(pos); }
         public static void Warp(Vector3 pos, float size, float life, float power = .05f) { if (!me) return; var i = me.Get(quad, 14); i.T.position = pos; i.Face = true; i.S0 = Vector3.one*size*.25f; i.S1 = Vector3.one*size; i.Span = life; i.A = Color.white; i.B = Color.white; i.P.x = power; }
-        public static void Shell(Vector3 pos, float from, float to, float life, Color a, Color b) { if (!me) return; if (Access.Calm) { a *= .35f; b *= .35f; } var i = me.Get(sphere, 6); i.T.position = pos; i.S0 = Vector3.one*from; i.S1 = Vector3.one*to; i.Span = life; i.A = a; i.B = b; i.P.x = 0; }
+        public static void Shell(Vector3 pos, float from, float to, float life, Color a, Color b) { if (!me) return; float k = Lens(pos, to*.5f); a *= k; b *= k; var i = me.Get(sphere, 6); i.T.position = pos; i.S0 = Vector3.one*from; i.S1 = Vector3.one*to; i.Span = life; i.A = a; i.B = b; i.P.x = 0; }
         public static void Beam(Vector3 a, Vector3 b, float width, float life, Color ca, Color cb, bool bolt = false) { if (!me) return; var i = me.Get(cross, bolt ? 13 : 5); i.Beam = true; i.Va = a; i.Vb = b; i.S0 = new Vector3(width, width, 1); i.S1 = new Vector3(width*.15f, width*.15f, 1); i.Span = life; i.A = ca; i.B = cb; i.P.x = Mathf.Max(1, Vector3.Distance(a, b)*.15f); }
         public static void Scorch(Vector3 pos, Vector3 normal, float size, Color glow, float life = 14) { if (!me) return; var i = me.Get(quad, 15); i.T.position = pos+normal*.03f; i.T.rotation = Quaternion.LookRotation(-normal)*Quaternion.Euler(0, 0, Kit.R(0, 360)); i.S0 = i.S1 = Vector3.one*size; i.Span = life; i.A = glow; i.B = glow; i.Fade = false; me.decals.Enqueue(i); if (me.decals.Count > Profiles.Now.Surfaces/2) { var o = me.decals.Dequeue(); if (live_(o)) o.Age = o.Span; } }
         static bool live_(Item i) => me.live.Contains(i);
@@ -153,11 +156,11 @@ namespace Nexus
             if (sound) Sfx.Play(r > 4.5f ? "boom_big" : "boom_small", pos, 1, 1, 10+r*3);
         }
         /// <summary>Bullet or blade impact by surface.</summary>
+        /// <summary>Sparks of a hit for code that draws its own. Silent when the blow itself (Combat/Impact.cs) has already been drawn here.</summary>
         public static void Impact(Vector3 pos, Vector3 normal, int surface, int skin, bool crit)
         {
-            Color c = crit ? Amber*1.5f : surface == 1 ? Cyan : Kit.Hex("#FFD9A0", 2); if (skin == 1) { Ring(pos, normal, .05f, crit ? 1.3f : .75f, .3f, Kit.Hex("#FFB7D0", 2.4f), Coral, .3f); Emit(Puff.Glow, pos, normal, .7f, 5, 2.2f, .28f, .45f, Kit.Hex("#FF9FC0", 2)); }
-            if (surface == 1 || skin == 2) Emit(Puff.Pixel, pos, normal, .55f, crit ? 12 : 6, 5, .14f, .6f, Color.white); else { Emit(Puff.Spark, pos, normal, .45f, crit ? 14 : 7, 9, .05f, .35f, c); if (surface == 0) { Emit(Puff.Dust, pos, normal, .4f, 2, 1.4f, .4f, .7f, new Color(.8f, .75f, .67f, .5f)); Emit(Puff.Chip, pos, normal, .4f, 2, 4, .045f, .9f, Color.white); } }
-            Flare(pos+normal*.05f, crit ? 1.1f : .55f, .07f, c, c*.5f);
+            if (!me || Nexus.Impact.Covers(pos)) return;
+            Skinned(pos, normal, surface, skin, crit);
         }
         public static void Muzzle(Transform at, Color a, float size) { if (!at) return; Flare(at.position+at.forward*.08f, size, .055f, a*1.5f, a*.6f, at); Emit(Puff.Spark, at.position, at.forward, .16f, 4, 14, .04f, .14f, a); Emit(Puff.Smoke, at.position, at.forward, .25f, 1, 2.2f, .28f*size, .55f, new Color(.8f, .78f, .74f, .35f)); Light(at.position, a, 5*size, 7, .06f); }
 
