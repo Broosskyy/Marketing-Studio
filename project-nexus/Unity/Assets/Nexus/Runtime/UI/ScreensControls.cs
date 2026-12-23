@@ -26,7 +26,7 @@ namespace Nexus
             tg("Controller vibration", () => Settings.Vibration, v => Settings.Vibration = v);
             sl("Strength of the vibration", 0, 1, () => Settings.Vibes, v => Settings.Vibes = v, P);
             ch("Camera distance", new[] { "Near", "Normal", "Far" }, () => Settings.CamDistance, v => Settings.CamDistance = v);
-            ch("Camera shoulder", new[] { "Left", "Right" }, () => Cam.Shoulder < 0 ? 0 : 1, v => Cam.Shoulder = v == 0 ? -1 : 1);
+            ch("Camera shoulder", new[] { "Left side", "Right side" }, () => Cam.Shoulder < 0 ? 0 : 1, v => Cam.Shoulder = v == 0 ? -1 : 1);
             ch("Camera follows by itself (controller and touch)", new[] { "Off", "Gentle", "Strong" }, () => Settings.AutoFollow, v => Settings.AutoFollow = v);
             sl("Camera shake", 0, 1.5f, () => Settings.Shake, v => Settings.Shake = v, P);
             tg("Calmer camera", () => Access.Still, v => Access.Still = v);
