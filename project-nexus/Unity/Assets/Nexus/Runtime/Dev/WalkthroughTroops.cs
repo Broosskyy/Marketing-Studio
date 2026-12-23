@@ -16,6 +16,7 @@ namespace Nexus
             yield return Stealth(at);
             yield return Hearing(at);
             yield return Roles(at);
+            yield return Shieldless(at);
             yield return Nerve(at);
             yield return Firefight(at);
             yield return Beasts(at);
@@ -163,6 +164,38 @@ namespace Nexus
                 bool ok = shots > 0 && (r != Role.Engineer || sentry) && (r != Role.Breacher || seen.Contains("shield_hold") || seen.Contains("shield_bash")) && (r != Role.Marksman || seen.Contains("aim_kneel"));
                 Check($"{r}: {shots} shots, clips {string.Join(" ", seen.OrderBy(x => x))}", ok);
             }
+            Gone();
+        }
+
+        /// <summary>A breacher whose shield is broken still rams at close range. The shield is gone from the world by then.</summary>
+        IEnumerator Shieldless(Vector3 at)
+        {
+            var h = Game.Hero;
+            Gone();
+            yield return Place(at, Vector3.forward);
+            var s = Squad.Spawn(at+Vector3.forward*6, 180, null, Role.Breacher);
+            var m = s.Members[0];
+            m.Awake = true;
+            m.Health = m.Max = 9000;
+            yield return Until(() => m.Mood == GuardMood.Fight && m.Clip == "shield_hold", 6);
+            for (int i = 0; i < 6 && m.Clip == "shield_hold"; i++)
+            {
+                m.Take(new Hit { Damage = 40, Heavy = true, GuardBreak = true, FromHero = true, Kind = Element.Impact, Dir = -m.transform.forward, Point = m.Center+m.transform.forward*.6f });
+                yield return Wait(.3f);
+            }
+            bool broken = m.Clip != "shield_hold";
+            yield return Wait(8);                       // the pieces are removed after seven seconds
+            bool rammed = false;
+            for (float t = 0; t < 14 && !rammed; t += Time.deltaTime)
+            {
+                if (Vector3.Distance(h.transform.position, m.transform.position) > 2.4f) h.Teleport(m.transform.position+m.transform.forward*2, m.transform.eulerAngles.y+180);
+                h.Health = h.MaxHealth;
+                h.Shield = h.MaxShield;
+                rammed = m.Clip == "shield_bash";
+                yield return null;
+            }
+            yield return Wait(1);
+            Check($"a breacher without a shield still rams (shield broken {broken}, now {m.Mood})", broken && rammed);
             Gone();
         }
 

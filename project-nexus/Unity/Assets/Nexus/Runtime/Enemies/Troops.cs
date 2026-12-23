@@ -177,7 +177,7 @@ namespace Nexus
                 t = 0;
                 bash = true;
                 rig.Do("shield_bash", 1);
-                Fx.Flare(shield.transform.position, .8f, .3f, Fx.Coral, Fx.Amber);
+                Fx.Flare(shield ? shield.transform.position : Center+transform.forward*.6f, .8f, .3f, Fx.Coral, Fx.Amber);      // a broken shield is gone
             }
             else if (Far < 11 && t > 1.6f && Eyes && Token(2))
             {
