@@ -344,6 +344,8 @@ namespace Nexus
             Expose(3.4f);
             PhaseBegan?.Invoke(Phase);
         }
+        // Only a broken guard, a parry or an opening stops him.
+        protected override bool Steady => true;
         public override void Parried()
         {
             poise += 90;

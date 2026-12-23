@@ -266,6 +266,31 @@ namespace Nexus.Tests
             Assert.Greater(c1, c2);
         }
 
+        // ---- the sum of all sounds
+        [Test] public void TheMixNeverPassesTheCeiling()
+        {
+            var l = new Limiter(48000);
+            for (int block = 0; block < 60; block++)
+            {
+                var d = new float[1024];
+                float loud = block is > 20 and < 30 ? 2.4f : block == 40 ? 6 : .3f;
+                for (int i = 0; i < d.Length; i++) d[i] = loud*(float)Math.Sin((block*512+i/2)*.11);
+                l.Run(d, 2);
+                foreach (float x in d) Assert.LessOrEqual(Math.Abs(x), Limiter.Ceiling+1e-4f);
+            }
+            Assert.Less(l.Deepest, .2f);
+        }
+        [Test] public void QuietSoundsPassUnchanged()
+        {
+            var l = new Limiter(48000);
+            var d = new float[1024];
+            for (int i = 0; i < d.Length; i++) d[i] = .8f*(float)Math.Sin(i*.07);
+            var was = (float[])d.Clone();
+            l.Run(d, 2);
+            CollectionAssert.AreEqual(was, d);
+            Assert.AreEqual(1, l.Deepest);
+        }
+
         // ---- recoil
         [Test] public void WeaponClassesKickDifferently()
         {

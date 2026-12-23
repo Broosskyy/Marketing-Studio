@@ -8,7 +8,7 @@ namespace Nexus
     {
         int stage, volleys;
         bool again;
-        float side = 1, hoverY;
+        float side = 1, hoverY, due;
         Vector3 line;
         EnemyBeam beam;
 
@@ -334,7 +334,9 @@ namespace Nexus
                 else to = g.point;
                 Vector3 d = Vector3.ClampMagnitude(Kit.Flat(to-Home), Arena-1);
                 line = new Vector3(Home.x+d.x, to.y, Home.z+d.z);
-                Telegraph.Mark(this, "postmaster.dive", line, -1, .22f+Mathf.Max(0, (line-transform.position).magnitude-1.2f)/32, false, true);
+                float span = .22f+Mathf.Max(0, (line-transform.position).magnitude-1.2f)/32;
+                due = t+span;
+                Telegraph.Mark(this, "postmaster.dive", line, -1, span, false, true);
                 rig.Do("boss_stamp", 1.9f);
                 return;
             }
@@ -343,7 +345,7 @@ namespace Nexus
                 Vector3 d = line-transform.position;
                 if (t < .72f) V = Kit.Damp(V, Vector3.up, 6, dt);
                 else V = d.normalized*32;
-                if (d.magnitude > 1.2f && t < 1.9f) return;
+                if (d.magnitude > 1.2f && t < due+.06f) return;       // held up on the way he strikes where he is, but never later than the ring says
                 stage = 2;
                 t = 0;
                 Flier = false;

@@ -128,7 +128,7 @@ void NxCharState(NxCharVaryings i, float3 n, float3 v, float edge, inout float3 
     }
     color += _RevealColor.rgb*edge*edge*7;
     // A hit lights the outline and lifts the colours. Painting the body white would hide it for as long as somebody shoots at it.
-    color += (color*.55+.03+pow(1-saturate(dot(n, v)), 2.2)*float3(1.9, 1.6, 1.3))*saturate(_State.y);
+    color += (color*.55+.03+pow(1-saturate(dot(n, v)), 3.5)*float3(1.5, 1.2, .95))*saturate(_State.y);
 }
 
 half4 NxCharDepth(NxCharVaryings i) : SV_Target

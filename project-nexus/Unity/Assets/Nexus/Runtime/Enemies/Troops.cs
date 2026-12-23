@@ -529,7 +529,7 @@ namespace Nexus
             b.Attack = a;
             b.Life = time+1;
             // The hand sign has ended with the throw; what counts for the player is the ring until it goes off.
-            b.Done = (o, hit) => Telegraph.Strike(this, "engineer.grenade");
+            b.Done = (o, hit) => Telegraph.Strike(this, "engineer.grenade", o.transform.position);
             Telegraph.Mark(this, "engineer.grenade", at, -1, time, false);
             Release();
         }

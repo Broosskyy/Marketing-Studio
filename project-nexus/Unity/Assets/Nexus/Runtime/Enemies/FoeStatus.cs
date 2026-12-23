@@ -65,10 +65,12 @@ namespace Nexus
             Tempo = frozen > 0 ? 0 : rate;
             return dt*rate;
         }
+        /// <summary>Goes on with its attack whatever hits it. Then its sign must stay as well, or the attack comes without a warning.</summary>
+        protected virtual bool Steady => false;
         /// <summary>Stop the enemy in what it does: the attack, its sign and its place among the attackers are gone.</summary>
         protected void Halt(float seconds)
         {
-            if (seconds <= 0) return;
+            if (seconds <= 0 || Steady) return;
             stun = Mathf.Max(stun, seconds);
             Release();
             Telegraph.Cancel(this);

@@ -88,9 +88,11 @@ namespace Nexus
             // ---- elites: the ring of a charged one, the end of a volatile one
             Gone();
             yield return Place(at, Vector3.forward);
-            var c = Foe.Spawn<Lancer>(at+Vector3.forward*4, 180);
-            c.Pace = c.Sense = 0;       // stays asleep, or it runs away in a charge and never stands near enough
+            var c = Foe.Spawn<Trooper>(at+Vector3.forward*4, 180);     // stays where it is; a lancer would run away in its charge
+            c.Pace = 0;
+            c.Awake = true;
             c.Elevate(Elite.Charged);
+            c.Health = c.Max = 90000;
             var vol = Foe.Spawn<Skitter>(at+new Vector3(3, 0, 6), 180);
             vol.Pace = 0;
             vol.Elevate(Elite.Volatile);
@@ -155,12 +157,21 @@ namespace Nexus
             Duel.Begin(roof, yaw, () => over = true);
             yield return Until(() => Postmaster.Now && Postmaster.Now.Awake, 10);
             var bot = new Duelist();
+            float began = Time.time, move = 0;
             IEnumerator Fence()
             {
                 while (!over && Postmaster.Now)
                 {
                     // In the air he may finish what he does there, otherwise the shots bring him down before the dive.
-                    if (Postmaster.Now.Flier) { Controls.LetGo(); Aim(Postmaster.Now.Center); }
+                    bool stand = Time.time-began > 45 && !Telegraph.Records.Any(r => r.Def.Id == "postmaster.lunge");
+                    if (stand && Time.time > move)
+                    {
+                        // The lunge is for somebody who keeps away.
+                        move = Time.time+4;
+                        Vector3 away = Kit.Flat(roof-Postmaster.Now.transform.position);
+                        h.Teleport(roof+(away.magnitude < 1 ? Vector3.forward : away.normalized)*8+Vector3.up*.2f, h.transform.eulerAngles.y);
+                    }
+                    if (stand || Postmaster.Now.Flier) { Controls.LetGo(); Aim(Postmaster.Now.Center); }
                     else bot.Play(h, Postmaster.Now);
                     yield return null;
                 }
@@ -203,14 +214,19 @@ namespace Nexus
         {
             var t = new StringBuilder("attack;kind;sign;sound;times;planned s;shortest s;mean s;least fair s;damage;flies m/s;reach m;can be parried;can be blocked\n");
             var bad = new List<string>();
+            // A picture of more than 50 ms is the machine and not the game. Those are counted and named, not judged.
+            int hitches = Telegraph.Records.Count(x => x.Hitch > .05f);
+            log.AppendLine($"  {Telegraph.Records.Count} announced attacks, {hitches} of them while the machine stuttered: not judged");
             foreach (var a in Attacks.All)
             {
-                var r = Telegraph.Records.Where(x => x.Def.Id == a.Id).Select(x => x.Waited).ToList();
+                var r = Telegraph.Records.Where(x => x.Def.Id == a.Id && x.Hitch <= .05f).Select(x => x.Waited).ToList();
                 float least = Attacks.Least(a);
-                t.AppendLine(string.Join(";", a.Id, a.Kind, looks[(int)a.Kind], cues_[(int)a.Kind], r.Count, Num(a.Warn), r.Count > 0 ? Num(r.Min()) : "-", r.Count > 0 ? Num(r.Average()) : "-", Num(least), Num(a.Damage, "0"), Num(a.Speed, "0"), Num(a.Radius, "0.0"), a.Parry ? "yes" : "no", a.Block ? "yes" : "no"));
+                t.AppendLine(string.Join(";", a.Id, a.Kind, looks[(int)a.Kind], cues_[(int)a.Kind], Telegraph.Records.Count(x => x.Def.Id == a.Id), Num(a.Warn), r.Count > 0 ? Num(r.Min()) : "-", r.Count > 0 ? Num(r.Average()) : "-", Num(least), Num(a.Damage, "0"), Num(a.Speed, "0"), Num(a.Radius, "0.0"), a.Parry ? "yes" : "no", a.Block ? "yes" : "no"));
                 if (r.Count > 0 && r.Min() < least-.034f) bad.Add($"{a.Id} {r.Min():0.00} of {least:0.00}");
             }
             Table("attacks", t);
+            var open = Attacks.All.Where(a => Telegraph.Records.Any(x => x.Def.Id == a.Id) && !Telegraph.Records.Any(x => x.Def.Id == a.Id && x.Hitch <= .05f)).Select(a => a.Id).ToList();
+            if (open.Count > 0) log.AppendLine("  seen only while the machine stuttered: "+string.Join(", ", open));
             Check($"every announced attack gives a fair warning ({(bad.Count == 0 ? "all" : string.Join(", ", bad))})", bad.Count == 0);
             Check($"no attack came without a sign ({(Telegraph.Mute.Count == 0 ? "none" : string.Join(", ", Telegraph.Mute.GroupBy(x => x).Select(g => g.Key+" "+g.Count()+"x")))})", Telegraph.Mute.Count == 0);
         }

@@ -181,6 +181,8 @@ namespace Nexus
                 {
                     yield return Place(s0, s1);
                     Controls.AutoMove = Vector2.up;
+                    Vector3 foot = h.transform.position;
+                    yield return Until(() => Kit.Flat(h.transform.position-foot).magnitude > 2.7f, 3);     // the edge begins 4.2 m from here, the jump belongs right before it
                     yield return Answer(name, "climb", "climb_grab", () => { climbs = h.Climbs; Controls.Press("jump"); }, 1.8f, () => h.Climbs > climbs);
                     Controls.LetGo();
                 }
@@ -351,12 +353,16 @@ namespace Nexus
                 Check($"water is heard at the shore ({sea:0.00}) and not on the square ({LoudLoop("water_loop"):0.00})", sea > .1f && LoudLoop("water_loop") < .01f);
             }
             else Check("the city has a shore", false);
-            if (roof)
-            {
-                yield return Place(r0, Kit.Flat(r1-r0).normalized);
-                yield return Wait(2);
-                log.AppendLine($"  wind on a roof {h.transform.position.y:0} m up: {LoudLoop("height"):0.00}");
-            }
+            Vector3 top = default;
+            for (int x = -180; x <= 180; x += 12)
+                for (int z = -180; z <= 180; z += 12)
+                    if (Physics.Raycast(new Vector3(x, 260, z), Vector3.down, out var g, 250, L.Solid, QueryTriggerInteraction.Ignore) && g.normal.y > .95f && g.point.y > top.y && g.point.y < 90) top = g.point;
+            yield return Place(top, Vector3.forward);
+            yield return Wait(2);
+            float blow = LoudLoop("height"), high = h.transform.position.y;
+            yield return Place(square, Vector3.forward);
+            yield return Wait(2);
+            Check($"it blows on a roof {high:0} m up ({blow:0.00}) and not on the square ({LoudLoop("height"):0.00})", blow > .06f && LoudLoop("height") < .01f);
 
             // ---- walls: the same sound in the open and behind a house
             yield return Place(square, Vector3.forward);
@@ -433,7 +439,7 @@ namespace Nexus
 
         // ---------------------------------------------------------------- film with sound
         bool rolling;
-        int filmed;
+        int filmed, topped;
         /// <summary>One picture and its samples per frame. The engine runs in steps of a thirtieth of a second and renders the sound for exactly that time.</summary>
         IEnumerator FilmCrew()
         {
@@ -470,7 +476,11 @@ namespace Nexus
                 using (var b = new NativeArray<float>(n, Allocator.Temp))
                 {
                     AudioRenderer.Render(b);
-                    for (int i = 0; i < n; i++) file.Write((short)(Mathf.Clamp(b[i], -1, 1)*32767));
+                    for (int i = 0; i < n; i++)
+                    {
+                        if (Mathf.Abs(b[i]) >= .999f) topped++;
+                        file.Write((short)(Mathf.Clamp(b[i], -1, 1)*32767));
+                    }
                     written += n*2;
                 }
                 ScreenCapture.CaptureScreenshotIntoRenderTexture(full);
@@ -615,6 +625,7 @@ namespace Nexus
             Duel.Cancel();
             File.WriteAllText(Path.Combine(outDir, "cuts.csv"), cuts.ToString());
             Check($"film with sound: {filmed} pictures, {filmed/30f:0} s", filmed > 1500);
+            Check($"the sum of all sounds is never cut off ({topped} samples at the top, deepest cut of the ceiling {20*Mathf.Log10(Ceiling.Deepest):0.0} dB)", topped == 0);
         }
         /// <summary>A sign that can be parried is about to end.</summary>
         static bool Guarding(Hero h, out bool near)

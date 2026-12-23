@@ -19,6 +19,7 @@ namespace Nexus
             water = Sfx.Loop("water_loop", transform, 5, true);
             height = Sfx.Loop("wind_loop", transform, 5, true);
             height.name = "loop_height";
+            if (Cam.View && !Cam.View.TryGetComponent<Ceiling>(out _)) Cam.View.gameObject.AddComponent<Ceiling>();
             height.pitch = .72f;        // slower than the wind of a flight
         }
         static bool City(Vector3 p) => Kit.Flat(p).sqrMagnitude < 420*420 && !VoxelZone.Inside;
@@ -40,10 +41,23 @@ namespace Nexus
             foreach (bool w in wet) if (w) n++;
             var h = Game.Hero;
             float near = Mathf.InverseLerp(50, 5, p.y-World.Water)*Mathf.Min(1, n/3f);
-            float up = City(p) && h && !h.Flying ? Mathf.InverseLerp(14, 95, p.y) : 0;
+            float up = City(p) && h && !h.Flying ? Mathf.InverseLerp(9, 70, p.y) : 0;
             Level(water, near*.55f, dt);
             Level(height, up*.32f, dt);
         }
         static void Level(AudioSource s, float v, float dt) => s.volume = Mathf.MoveTowards(s.volume, v*Sfx.Effects, dt*.5f);
+    }
+
+    /// <summary>Sits on the ear of the game and keeps the sum of all sounds below the top. The browser has no such hook: there the sum is cut off as before.</summary>
+    public sealed class Ceiling : MonoBehaviour
+    {
+        Limiter limiter;
+        public static float Deepest { get; private set; } = 1;
+        void Awake() => limiter = new Limiter(AudioSettings.outputSampleRate);
+        void OnAudioFilterRead(float[] data, int channels)
+        {
+            limiter?.Run(data, channels);
+            if (limiter != null) Deepest = limiter.Deepest;
+        }
     }
 }

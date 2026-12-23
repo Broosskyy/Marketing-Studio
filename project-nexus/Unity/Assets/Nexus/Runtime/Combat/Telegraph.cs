@@ -24,6 +24,8 @@ namespace Nexus
             public bool Tied;
             /// <summary>Made in this frame: its time starts with the next one, like the clock of the enemy.</summary>
             internal bool New;
+            /// <summary>Longest picture while it was shown. A stutter of the machine swallows part of any warning.</summary>
+            internal float Hitch;
             internal Transform T;
             internal MeshRenderer R;
             /// <summary>Where the danger comes from.</summary>
@@ -35,7 +37,7 @@ namespace Nexus
         /// <summary>Still able to do what it announced?</summary>
         static bool Able(Component c) => c && (!(c is ITarget t) || t.Alive) && !(c is Foe f && f.Stunned && !f.Frozen);
         /// <summary>One announcement that ended in an attack, for the table of the test bot.</summary>
-        public struct Record { public AttackDef Def; public float Waited, Planned; public bool Seen; }
+        public struct Record { public AttackDef Def; public float Waited, Planned, Hitch; public bool Seen; }
 
         public static readonly List<Sign> Live = new List<Sign>();
         public static readonly List<Record> Records = new List<Record>();
@@ -133,31 +135,37 @@ namespace Nexus
             return .4f;
         }
         /// <summary>Speed of a clip, held back where a faster one would come before anybody can answer.</summary>
-        public static float Fair(string id, string clip, string what, float rate) => Mathf.Min(rate, Moment(clip, what)/Attacks.Least(Attacks.Get(id)));
+        public static float Fair(string id, string clip, string what, float rate) => Mathf.Min(rate, Moment(clip, what)/(Attacks.Least(Attacks.Get(id))+.03f));     // two pictures to spare
         /// <summary>The enemy was stopped: the sign goes, nothing will come.</summary>
         public static void Cancel(Component by)
         {
             for (int i = Live.Count-1; i >= 0; i--) if (Live[i].By == by) me.Drop(i);
         }
         /// <summary>The attack comes now. Keeps the record that the table of the test bot reads.</summary>
-        public static void Strike(Component by, string id)
+        public static void Strike(Component by, string id, Vector3? at = null)
         {
-            // The oldest sign counts: an attack may show a star at the body first and its place on the ground later.
+            // The oldest sign counts: an attack may show a star at the body first and its place on the ground later. Things that fall one after
+            // the other belong to the nearest mark.
             Sign first = null;
+            float best = 0;
             foreach (var s in Live)
             {
                 if (s.By != by || s.Def.Id != id || s.Struck) continue;
-                if (first == null) first = s;
+                float off = at is Vector3 p ? Kit.Flat(s.Place-p).sqrMagnitude : 0;
+                if (first == null || off < best) { first = s; best = off; }
                 if (!s.Flat || !by) { s.Struck = true; if (!by) break; }
             }
             if (first == null)
             {
-                if (Game.Auto && Mute.Count < 60) Mute.Add(id);
+                // A sign that ran out just before a late picture still was a warning.
+                if (last.By == by && last.Id == id && Time.time-last.End < .2f) { Note(new Record { Def = Attacks.Get(id), Waited = last.Age+Time.time-last.End, Planned = last.Span, Seen = last.Seen, Hitch = last.Hitch }); last.By = null; }
+                else if (Game.Auto && Mute.Count < 60) Mute.Add(id);
                 return;
             }
             first.Struck = true;
-            Note(new Record { Def = first.Def, Waited = first.New ? 0 : first.Age+Time.deltaTime*(first.Tied && first.By is Foe f && f ? f.Tempo : 1), Planned = first.Span, Seen = first.Seen });
+            Note(new Record { Def = first.Def, Waited = first.New ? 0 : first.Age+Time.deltaTime*(first.Tied && first.By is Foe f && f ? f.Tempo : 1), Planned = first.Span, Seen = first.Seen, Hitch = Mathf.Max(first.Hitch, Time.deltaTime) });
         }
+        static (Component By, string Id, float End, float Age, float Span, float Hitch, bool Seen) last;
         static void Note(Record r) { if (Game.Auto && Records.Count < 4000) Records.Add(r); }
 
         static void Cue(AttackDef d, Vector3 at, float vol)
@@ -177,6 +185,7 @@ namespace Nexus
             s.At = null;
             s.Age = 0;
             s.New = true;
+            s.Hitch = Time.deltaTime;
             s.Span = Mathf.Max(.05f, span);
             s.Seen = seen;
             s.Struck = s.Flat = s.Lane = false;
@@ -213,11 +222,17 @@ namespace Nexus
             for (int i = Live.Count-1; i >= 0; i--)
             {
                 var s = Live[i];
+                s.Hitch = Mathf.Max(s.Hitch, dt);
                 if (s.New) s.New = false;       // a long frame would otherwise be counted here and not by the enemy
                 else s.Age += dt*(s.Tied && s.By is Foe f && f ? f.Tempo : TimeField.Rate(s.From));
                 // Ground marks outlive a fallen thrower, because something may still be on its way; signs at a body never do.
                 bool gone = !s.Flat && !Able(s.By);
-                if (gone || s.Age > s.Span+(s.Flat ? .09f : .12f)) { Drop(i); continue; }
+                if (gone || s.Age > s.Span+(s.Flat ? .09f : .12f))
+                {
+                    if (!gone && !s.Struck) last = (s.By, s.Def.Id, Time.time, s.Age, s.Span, s.Hitch, s.Seen);
+                    Drop(i);
+                    continue;
+                }
                 Draw(s, eye);
             }
         }

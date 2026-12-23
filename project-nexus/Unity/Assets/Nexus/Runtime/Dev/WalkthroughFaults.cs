@@ -183,6 +183,21 @@ namespace Nexus
             yield return Wait(5);
             string song = SongNow();
             Check($"the duel keeps its own music (after 5 s: {song})", Postmaster.Now && song.StartsWith("boss"));
+
+            // ---- a blow that does not stop him must not take his warning away either
+            var pm = Postmaster.Now;
+            int shown = 0, kept = 0;
+            for (float t = 0, next = 0; t < 40 && shown < 3 && pm && pm.Alive; t += Time.deltaTime)
+            {
+                yield return null;
+                var s = Telegraph.Live.FirstOrDefault(x => x.By == pm && !x.Struck && x.Span-x.Age > .25f);
+                if (s == null || t < next) continue;
+                next = t+3;
+                shown++;
+                pm.Take(new Hit { Damage = 5, Kind = Element.Shock, FromHero = true, Dir = Vector3.forward, Point = pm.Center });
+                if (Telegraph.Live.Contains(s) && s.By == pm) kept++;
+            }
+            Check($"a shock that does not stop the Postmaster leaves his warning up ({kept} of {shown})", shown > 0 && kept == shown);
             Gone();
             yield return Wait(1);
             Game.God = false;

@@ -91,7 +91,7 @@ namespace Nexus
                 V += h.Dir*h.Push/Mathf.Max(.5f, Weight);
                 if (h.Push/Weight > 9) { V.y = Mathf.Max(V.y, 5); grounded = false; }
             }
-            if (stagger > 60)
+            if (stagger > 60 && !Steady)
             {
                 // The blow that takes the balance is shown as a heavy one, also when many light ones came before it.
                 stagger = 0;
