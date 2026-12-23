@@ -16,8 +16,11 @@ namespace Nexus
         static readonly RaycastHit[] hits = new RaycastHit[16];
 
         Follow boom, yawV, pitchV;
+        /// <summary>Share of the shoulder offset in use, 0 behind the head, 1 all of it.</summary>
+        Follow hand;
         float oldYaw, oldPitch, tight, sideT, clearT;
         int over = 1;
+        bool open;
 
         /// <summary>Free way of a ball. Own is left out: the vehicle one sits in.</summary>
         static float Way(Vector3 from, Vector3 dir, float most, float ball, int mask, Transform own)
@@ -84,13 +87,21 @@ namespace Nexus
                 Vector3 other = q*new Vector3(-sign*Mathf.Max(off, .4f), .12f, 0);
                 freeOther = Way(anchor, other.normalized, other.magnitude, Ball+.02f, Walls, own)/other.magnitude;
             }
-            Vector3 from = anchor+arm/reach*free, back = q*Vector3.back;
-
-            float dist = far.X, hard = Way(from, back, dist, Ball, Walls | Bodies, own), goal = hard;
-            if (dt > 0) goal = Mathf.Min(goal, Ahead(h, anchor, arm/reach*free, dist, own, dt));
+            float dist = far.X, soon = 1, later = dist;
+            if (dt <= 0) hand.Set(freeSide);
+            else
+            {
+                later = Ahead(h, anchor, arm, dist, own, dt, out soon);
+                soon = Mathf.Min(soon, freeSide);
+                hand.To(soon, soon < hand.X ? .17f : .55f, dt);
+                hand.Most(freeSide);
+            }
+            Vector3 from = anchor+arm*hand.X, back = q*Vector3.back;
+            float hard = Way(from, back, dist, Ball, Walls | Bodies, own), goal = Mathf.Min(hard, later);
             goal = Mathf.Min(goal, Behind(from, back, dist, dt));
             hard = Mathf.Min(hard, Dry(from, back, dist));
             if (dt <= 0) boom.Set(hard);
+            else if (open && goal >= dist-.001f) boom.Set(dist);     // nothing in the way: the wanted distance has its own soft changes
             else
             {
                 // In at once when something comes, out again only after it has been free for a moment. Rows of posts would pump otherwise.
@@ -101,6 +112,7 @@ namespace Nexus
             }
             boom.Most(hard);
             boom.X = Mathf.Max(boom.X, Mathf.Min(hard, .3f));
+            open = boom.X >= dist-.02f;
             float squeeze = Ride || dist < 2 ? 0 : Mathf.InverseLerp(2, .8f, boom.X);
             tight = dt <= 0 ? squeeze : Kit.Damp(tight, squeeze, 4, dt);
             transform.SetPositionAndRotation(from+back*boom.X, q*Quaternion.Euler(0, 0, Roll));
@@ -112,24 +124,29 @@ namespace Nexus
             return l < .01f ? to : from+d/l*Way(from, d/l, l, ball, Walls, own);
         }
 
-        /// <summary>Free way of the boom where it will be in about a quarter of a second, if the view goes on turning and the body goes on moving like now.</summary>
-        float Ahead(Hero h, Vector3 anchor, Vector3 arm, float dist, Transform own, float dt)
+        /// <summary>
+        /// Free way of the boom, and free share of the shoulder, where they will be in up to a quarter of a second, if the view goes on turning and the body goes
+        /// on moving like now.
+        /// </summary>
+        float Ahead(Hero h, Vector3 anchor, Vector3 arm, float dist, Transform own, float dt, out float side)
         {
+            side = 1;
             yawV.To(Mathf.Clamp(Mathf.DeltaAngle(oldYaw, Yaw)/dt, -420, 420), .14f, dt);
             pitchV.To(Mathf.Clamp((Pitch-oldPitch)/dt, -260, 260), .14f, dt);
             oldYaw = Yaw;
             oldPitch = Pitch;
             Vector3 v = Ride ? Vector3.zero : Vector3.ClampMagnitude(h.Velocity, 24);
             if (Mathf.Abs(yawV.X)+Mathf.Abs(pitchV.X) < 4 && v.sqrMagnitude < 1) return dist;
-            float free = dist;
+            float free = dist, reach = arm.magnitude;
+            Quaternion back = Quaternion.Inverse(Quaternion.Euler(Pitch, Yaw, 0));
             for (int i = 1; i <= 2; i++)
             {
-                float t = i*.13f;
-                Quaternion turn = Quaternion.Euler(Mathf.Clamp(Pitch+pitchV.X*t, -86, 86), Yaw+yawV.X*t, 0), now = Quaternion.Euler(Pitch, Yaw, 0);
-                Vector3 a = Reach(anchor, anchor+v*t, Slim, own), from = Reach(a, a+turn*Quaternion.Inverse(now)*arm, Slim, own);
-                float way = Way(from, turn*Vector3.back, dist, Ball, Walls, own);
-                // What is further ahead in time may still change, it counts a little less.
-                free = Mathf.Min(free, i == 1 ? way : Mathf.Lerp(way, dist, .15f));
+                float t = i*.13f, keep = i == 1 ? 0 : .15f;     // what is further ahead may still change, it counts a little less
+                Quaternion turn = Quaternion.Euler(Mathf.Clamp(Pitch+pitchV.X*t, -86, 86), Yaw+yawV.X*t, 0);
+                Vector3 a = Reach(anchor, anchor+v*t, Slim, own), d = turn*(back*arm)/reach;
+                float share = Way(a, d, reach, Slim, Walls, own)/reach;
+                side = Mathf.Min(side, Mathf.Lerp(share, 1, keep));
+                free = Mathf.Min(free, Mathf.Lerp(Way(a+d*reach*share, turn*Vector3.back, dist, Ball, Walls, own), dist, keep));
             }
             return free;
         }

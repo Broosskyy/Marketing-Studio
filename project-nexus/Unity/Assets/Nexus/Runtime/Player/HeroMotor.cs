@@ -150,7 +150,6 @@ namespace Nexus
             if (Crouched) top = b.Crouch;
             if (Aiming || Blade.Blocking) top = b.Aim;
             if (Blade.Swinging) top *= .35f;
-            top *= mag;
             if (slide <= 0 && low.Waits && Speed > 6.5f)
             {
                 low.Drop();
@@ -182,7 +181,7 @@ namespace Nexus
             if (left > 1e-5f)
             {
                 Braking(v, wish, mag, dt);
-                Vector3 want = wish*top;
+                Vector3 want = wish*top;               // half a stick is half the pace, the wish carries its length already
                 Locomotion.Run(b, ref v.x, ref v.z, want.x, want.z, mag >= .05f, left, out float x, out float z);
                 dx += x;
                 dz += z;

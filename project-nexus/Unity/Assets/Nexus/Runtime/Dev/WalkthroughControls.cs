@@ -178,7 +178,7 @@ namespace Nexus
             // Half a stick is half a run.
             var h = Game.Hero;
             yield return Straight();
-            foreach (var (tilt, low, high) in new[] { (.08f, 0f, .02f), (.5f, .2f, .62f), (1f, .95f, 1.05f) })
+            foreach (var (tilt, low, high) in new[] { (.08f, 0f, .02f), (.5f, .38f, .62f), (1f, .95f, 1.05f) })
             {
                 yield return Place(laneAt, laneTo);
                 for (float t = 0; t < 1.1f; t += Clock) { Send(new GamepadState { leftStick = new Vector2(0, tilt) }); yield return null; }
