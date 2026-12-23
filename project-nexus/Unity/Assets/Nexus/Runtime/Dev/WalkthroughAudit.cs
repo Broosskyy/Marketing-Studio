@@ -23,6 +23,7 @@ namespace Nexus
                 case "gait": return Gait();
                 case "reel": return Reel();
                 case "light": return Light_();
+                case "bench": return TestBench();
                 default: return null;
             }
         }
