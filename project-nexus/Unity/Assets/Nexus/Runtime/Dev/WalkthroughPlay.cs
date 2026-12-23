@@ -9,7 +9,7 @@ namespace Nexus
     /// <summary>The longer checks: small bots finish the race, the Kite Line, the arcade machine and the arena; every ability, weapon, vehicle, button and showroom entry is used once.</summary>
     public sealed partial class Walkthrough
     {
-        IEnumerator Part(string p) => StoryPart(p) ?? CombatPart(p) ?? AuditPart(p) ?? (p == "look" ? LookPart() : p == "city" ? City() : p == "play" ? Play() : p == "arms" ? Arms() : p == "menus" ? Menus() : p == "person" ? Person() : p == "modes" ? Modes() : p == "districts" ? Districts() : ShowAll());
+        IEnumerator Part(string p) => StoryPart(p) ?? CombatPart(p) ?? AuditPart(p) ?? ControlPart(p) ?? (p == "look" ? LookPart() : p == "city" ? City() : p == "play" ? Play() : p == "arms" ? Arms() : p == "menus" ? Menus() : p == "person" ? Person() : p == "modes" ? Modes() : p == "districts" ? Districts() : ShowAll());
         static IEnumerator Wait(float s) { yield return new WaitForSecondsRealtime(s); }
         static float Angle(Vector3 d) => Mathf.Atan2(d.x, d.z)*Mathf.Rad2Deg;
 

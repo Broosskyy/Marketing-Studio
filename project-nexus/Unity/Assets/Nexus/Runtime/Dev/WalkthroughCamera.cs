@@ -1,0 +1,613 @@
+#if !NEXUS_SIM
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEngine;
+
+namespace Nexus
+{
+    /// <summary>
+    /// Part "camera": real play next to walls, in corners and small rooms, in fights, at the big bosses, in flight, on lifts and in vehicles.
+    /// Every picture that is shown is measured after everything has moved: is the camera inside something, can the player be seen, did it jump.
+    /// -nexus-scenes walls,street limits the run, -nexus-films writes pictures for short films.
+    /// </summary>
+    public sealed partial class Walkthrough
+    {
+        /// <summary>Parts for camera and controls, null for all others.</summary>
+        IEnumerator ControlPart(string p) => p == "camera" ? CameraPart() : p == "controls" ? ControlsPart() : null;
+
+        // ---------------------------------------------------------------- measuring
+        /// <summary>Sums over the pictures of one scene.</summary>
+        sealed class Watcher
+        {
+            public string Name;
+            public int Frames, Wall, Body, Seen, Scoped, Jumps, Bosses, Framed;
+            public float Points, Jump, Turn, Shiver, ShiverMax;
+            public ITarget Boss;
+            /// <summary>Turning by the test bot, which is no fault of the camera.</summary>
+            public bool Steered;
+            public readonly StringBuilder Notes = new StringBuilder();
+            const int Hides = 1<<L.World | 1<<L.Foe | 1<<L.Vehicle;
+            static readonly Collider[] near = new Collider[24];
+            Vector3 cam, at, rel, relOld;
+            Quaternion rot;
+            int run;
+
+            /// <summary>The next picture starts afresh, after a teleport.</summary>
+            public void Cut() => run = 0;
+
+            static bool Inside(Vector3 p, Vector3 eye)
+            {
+                if (Physics.CheckSphere(p, .07f, L.Sight, QueryTriggerInteraction.Ignore)) return true;
+                // A way out that meets a wall which cannot be seen on the way back ends inside of it.
+                return Physics.Linecast(eye, p, L.Sight, QueryTriggerInteraction.Ignore) && !Physics.Linecast(p, eye, L.Sight, QueryTriggerInteraction.Ignore);
+            }
+            static bool Clear(Vector3 from, Vector3 to, Transform own)
+            {
+                Vector3 d = to-from;
+                if (!Physics.Raycast(from, d.normalized, out var h, d.magnitude-.05f, Hides, QueryTriggerInteraction.Ignore)) return true;
+                return own && h.collider.transform.IsChildOf(own) || Through(h.collider);
+            }
+            /// <summary>The giant is drawn open between camera and hero.</summary>
+            static bool Through(Collider c) => Mawgrid.Now && c.transform.IsChildOf(Mawgrid.Now.transform);
+
+            public void Take()
+            {
+                var h = Game.Hero;
+                var view = Cam.View;
+                if (!h || !view || Cam.Directing || Cam.Title || Cam.Orbit) { run = 0; return; }
+                Transform own = Cam.Ride ? Cam.Ride.root == Cam.Ride ? Cam.Ride : Cam.Ride.GetComponentInParent<Vehicle>()?.transform : null;
+                Vector3 p = view.transform.position, hero = Cam.Ride ? Cam.Ride.position : h.transform.position;
+                Frames++;
+                Vector3 eye = Cam.Ride ? hero+Vector3.up*1.6f : h.Rig.Chest.position;
+                bool wall = Inside(p, eye);
+                if (wall) { Wall++; if (Wall < 6) Notes.AppendLine($"  {Name}: camera in a wall at {p:0.00}, hero {hero:0.00}, yaw {Cam.Yaw:0} pitch {Cam.Pitch:0}"); }
+                bool scoped = h.Aiming && h.Guns.Zoom > 3;
+                int n = Physics.OverlapSphereNonAlloc(p, .12f, near, 1<<L.Foe | 1<<L.Vehicle, QueryTriggerInteraction.Ignore);
+                bool body = false;
+                for (int i = 0; i < n; i++) if (!own || !near[i].transform.IsChildOf(own)) body = true;
+                if (body) { Body++; if (Body < 6) Notes.AppendLine($"  {Name}: camera in {near[0].name} at {p:0.00}, hero {hero:0.00}"); }
+                if (scoped) Scoped++;
+                else if (!Cam.Ride) See(h, p, hero);
+                if (Boss != null && Boss.Alive && !h.Dead && !scoped)
+                {
+                    Bosses++;
+                    if (Cam.OnScreen(Boss.Center, out _) && Cam.OnScreen(h.Center, out _)) Framed++;
+                }
+                if (run > 0) Step(p, hero, view.transform.rotation, h);
+                cam = p;
+                at = hero;
+                rot = view.transform.rotation;
+                run++;
+            }
+            void See(Hero h, Vector3 p, Vector3 hero)
+            {
+                var r = h.Rig;
+                int k = 0;
+                bool trunk = false;
+                for (int i = 0; i < 5; i++)
+                {
+                    Vector3 q = i == 0 ? r.HeadBone.position+Vector3.up*.08f : i == 1 ? r.Chest.position : i == 2 ? r.FootL.position+Vector3.up*.05f : i == 3 ? r.FootR.position+Vector3.up*.05f : hero+Vector3.up*(h.Low ? .5f : .95f);
+                    if (!Cam.OnScreen(q, out _) || !Clear(p, q, null)) continue;
+                    k++;
+                    if (i < 2) trunk = true;
+                }
+                if (Shown(h)) Points += k/5f; else trunk = false;
+                if (trunk && k >= 2) Seen++;
+                else if (Frames-Seen-Scoped < 6) Notes.AppendLine($"  {Name}: hero not seen ({k} of 5 points, drawn {Shown(h)}) from {p:0.00}, hero {hero:0.00}, yaw {Cam.Yaw:0} pitch {Cam.Pitch:0}, {h.Motion}");
+            }
+            /// <summary>Is the body drawn at all? A camera in the head switches it off.</summary>
+            static bool Shown(Hero h)
+            {
+                foreach (var r in h.Suit.GetComponentsInChildren<SkinnedMeshRenderer>()) if (r.enabled) return true;
+                return false;
+            }
+            void Step(Vector3 p, Vector3 hero, Quaternion q, Hero h)
+            {
+                // Steps are given for a picture of 1/60 s, a slow picture may move further.
+                float k = Mathf.Min(1, 1/60f/Mathf.Max(.001f, Clock));
+                float turn = Quaternion.Angle(q, rot), input = Controls.AutoLook.HasValue ? Controls.AutoLook.Value.magnitude*Clock : 0;
+                float arc = Mathf.Max(Vector3.Distance(p, hero), 1.5f)*turn*Mathf.Deg2Rad;
+                float jump = Mathf.Max(0, (p-cam).magnitude-(hero-at).magnitude-arc*1.05f)*k;
+                if (jump > Jump) Jump = jump;
+                if (jump > .5f) { Jumps++; if (Jumps < 8) Notes.AppendLine($"  {Name}: camera jumps {jump:0.00} m from {cam:0.00} to {p:0.00}, hero {hero:0.00}, {h.Motion}"); }
+                if (!Steered) Turn = Mathf.Max(Turn, (turn-input)*k);
+                Vector3 now = p-hero;
+                if (run > 2) { float s = (now-2*rel+relOld).magnitude*1000; Shiver += s; ShiverMax = Mathf.Max(ShiverMax, s); }
+                relOld = rel;
+                rel = now;
+            }
+            float Seconds => Frames;
+            public float SeenShare => Frames > Scoped ? Seen*100f/(Frames-Scoped) : 100;
+            public float PointShare => Frames > Scoped ? Points*100f/(Frames-Scoped) : 100;
+            public float FramedShare => Bosses > 0 ? Framed*100f/Bosses : 100;
+            public string Row => string.Join(";", Name, Frames, Wall, Body, N(SeenShare), N(PointShare), Jump.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture), Jumps, N(Turn), N(Shiver/Mathf.Max(1, Frames)), N(ShiverMax), Bosses > 0 ? N(FramedShare) : "");
+        }
+        /// <summary>Length of this picture. Films advance in fixed steps.</summary>
+        static float Clock => Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;
+
+        Watcher watch;
+        readonly List<Watcher> watched = new List<Watcher>();
+        string filming;
+        int filmed;
+        RenderTexture big, small;
+        Texture2D shotT;
+        IEnumerator Watch_()
+        {
+            var end = new WaitForEndOfFrame();
+            while (true)
+            {
+                yield return end;
+                watch?.Take();
+                if (filming != null) Expose();
+            }
+        }
+        /// <summary>One picture of the film as the player sees it, half the size of the screen.</summary>
+        void Expose()
+        {
+            int w = 960, h = 540;
+            if (!big || big.width != Screen.width) { big = new RenderTexture(Screen.width, Screen.height, 0, RenderTextureFormat.ARGB32); small = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32); shotT = new Texture2D(w, h, TextureFormat.RGB24, false); }
+            ScreenCapture.CaptureScreenshotIntoRenderTexture(big);
+            Graphics.Blit(big, small, new Vector2(1, -1), new Vector2(0, 1));
+            var old = RenderTexture.active;
+            RenderTexture.active = small;
+            shotT.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            shotT.Apply();
+            RenderTexture.active = old;
+            File.WriteAllBytes(Path.Combine(outDir, "film_"+filming, $"{filmed++:0000}.jpg"), shotT.EncodeToJPG(86));
+        }
+        /// <summary>Plays a scene in fixed steps of 1/30 s and keeps every picture.</summary>
+        IEnumerator Film_(string name, IEnumerator scene)
+        {
+            string dir = Path.Combine(outDir, "film_"+name);
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            Directory.CreateDirectory(dir);
+            filmed = 0;
+            Time.captureFramerate = 30;
+            yield return null;
+            filming = name;
+            yield return scene;
+            filming = null;
+            Time.captureFramerate = 0;
+        }
+
+        bool Wanted(string name)
+        {
+            string only = Argument("-nexus-scenes");
+            return string.IsNullOrEmpty(only) || only.Split(',').Contains(name);
+        }
+        IEnumerator Scene(string name, IEnumerator play, ITarget boss = null, bool steered = false)
+        {
+            watch = new Watcher { Name = name, Boss = boss, Steered = steered };
+            watched.Add(watch);
+            yield return play;
+            var w = watch;
+            watch = null;
+            Controls.LetGo();
+            if (w.Notes.Length > 0) log.Append(w.Notes);
+            Debug.Log("CAMERA "+w.Row);
+        }
+
+        // ---------------------------------------------------------------- places
+        /// <summary>Several ground points that pass the test, at least a few metres apart.</summary>
+        static List<(Vector3 p, Vector3 d)> Spots(int count, float apart, Func<Vector3, Vector3, (bool ok, Vector3 p, Vector3 d)> test, float step = 6)
+        {
+            var l = new List<(Vector3 p, Vector3 d)>();
+            Find((p, d) =>
+            {
+                var r = test(p, d);
+                if (r.ok && l.All(x => (x.p-r.p).sqrMagnitude > apart*apart)) l.Add((r.p, r.d));
+                return l.Count >= count;
+            }, step);
+            return l;
+        }
+        static bool Wall(Vector3 p, Vector3 d, float reach, out RaycastHit w) => Ray(p+Vector3.up*1.2f, d, reach, out w) && Mathf.Abs(w.normal.y) < .1f && Ray(p+Vector3.up*2.4f, d, reach+.4f, out _);
+        static bool Room(Vector3 p) => !Physics.CheckCapsule(p+Vector3.up*.5f, p+Vector3.up*1.5f, .36f, L.Solid, QueryTriggerInteraction.Ignore) && Kit.Ground(p+Vector3.up*.3f, out var g, .5f, .6f) && g.normal.y > .9f;
+
+        /// <summary>Look once around, up and down on the way, without walking.</summary>
+        IEnumerator LookAround(float seconds, float speed = 90)
+        {
+            for (float t = 0; t < seconds; t += Clock)
+            {
+                Controls.AutoLook = new Vector2(speed, Mathf.Sin(t*1.7f)*34);
+                yield return null;
+            }
+            Controls.AutoLook = null;
+        }
+        /// <summary>Turn the view like a player: at most so fast, slower near the goal.</summary>
+        static void Turn(Vector3 to, float fast = 200)
+        {
+            Vector3 d = to-Cam.Position;
+            float yaw = Mathf.DeltaAngle(Cam.Yaw, Mathf.Atan2(d.x, d.z)*Mathf.Rad2Deg), pitch = Mathf.DeltaAngle(Cam.Pitch, -Mathf.Asin(Mathf.Clamp(d.normalized.y, -1, 1))*Mathf.Rad2Deg);
+            Controls.AutoLook = new Vector2(Mathf.Clamp(yaw*7, -fast, fast), Mathf.Clamp(-pitch*7, -fast*.6f, fast*.6f));
+        }
+
+        // ---------------------------------------------------------------- scenes
+        IEnumerator Walls(IList<(Vector3 p, Vector3 d)> places)
+        {
+            foreach (var (p, d) in places)
+            {
+                yield return Place(p, d);
+                watch.Cut();
+                yield return LookAround(4.2f);
+                Vector3 side = Vector3.Cross(Vector3.up, d);
+                foreach (float s in new[] { 1f, -1f })
+                {
+                    Controls.AutoMove = Vector2.up;
+                    Controls.Keep("boost", true);
+                    for (float t = 0; t < 1.6f; t += Clock) { Turn(Cam.Position+side*s*20-Vector3.up*3); yield return null; }
+                }
+                Controls.LetGo();
+            }
+        }
+        IEnumerator Rooms(string[] anchors)
+        {
+            foreach (var a in anchors)
+            {
+                if (!World.Has(a)) continue;
+                Vector3 at = World.On(a), d = Quaternion.Euler(0, World.Yaw(a), 0)*Vector3.forward;
+                // Next to the anchor stands a person, there may be a counter on it.
+                foreach (float r in new[] { 1.2f, 1.8f, 2.4f, 0 })
+                    if (Room(at+d*r)) { at += d*r; break; }
+                yield return Place(at, d);
+                yield return Wait(1);
+                watch.Cut();
+                yield return LookAround(4.2f);
+                for (int i = 0; i < 4; i++)
+                {
+                    Controls.AutoMove = Vector2.up;
+                    float yaw = World.Yaw(a)+i*90+40;
+                    for (float t = 0; t < 1.3f; t += Clock) { Turn(Cam.Position+Quaternion.Euler(12, yaw, 0)*Vector3.forward*20); yield return null; }
+                }
+                Controls.LetGo();
+                if (a == "shop_counter" || a == "home_inside" || a == "tea_inside") yield return Shot("room_"+a);
+            }
+        }
+        /// <summary>Runs from place to place through the streets, jumps now and then, turns early or late.</summary>
+        IEnumerator Street(float seconds)
+        {
+            var h = Game.Hero;
+            var r = new System.Random(7);
+            Vector3 c = World.On("plaza_center"), goal = c;
+            float left = 0, jump = 2, still = 0;
+            for (float t = 0; t < seconds; t += Clock)
+            {
+                left -= Clock;
+                still = h.Speed < 1 ? still+Clock : 0;
+                if (left <= 0 || still > .8f || Kit.Flat(goal-h.transform.position).magnitude < 4)
+                {
+                    float a = (float)r.NextDouble()*Mathf.PI*2;
+                    goal = c+new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a))*(30+(float)r.NextDouble()*110)+Vector3.up;
+                    left = 6;
+                    still = 0;
+                }
+                Turn(new Vector3(goal.x, Cam.Position.y-3, goal.z), 150);
+                Controls.AutoMove = Vector2.up;
+                Controls.Keep("boost", t%14 < 9);
+                if ((jump -= Clock) < 0) { jump = 2.7f; Controls.Press("jump"); }
+                yield return null;
+            }
+        }
+        /// <summary>A fight the way a player of middling skill leads it: the view follows at a limited speed.</summary>
+        IEnumerator Battle(Func<bool> over, float seconds, bool ground = true)
+        {
+            var h = Game.Hero;
+            float act = 1;
+            int k = 0;
+            string[] keys = { "dash", "melee", "melee", "skill1", "jump", "melee", "dash", "skill2" };
+            for (float t = 0; t < seconds && !over(); t += Clock)
+            {
+                if (h.Dead) { Controls.LetGo(); yield return null; continue; }
+                ITarget foe = null;
+                float best = 9e9f;
+                foreach (var x in Combat.Targets) if (x.Side == 1 && x.Alive) { float d = (x.Center-h.Center).sqrMagnitude; if (d < best) { best = d; foe = x; } }
+                if (foe != null) Turn(foe.Center, 260);
+                bool gun = t%9 < 5;
+                Controls.Keep("fire", gun);
+                Controls.Keep("aim", gun && t%9 > 2);
+                Controls.AutoMove = best > 120 ? Vector2.up : new Vector2(Mathf.Sin(t*1.3f), best < 20 && gun ? -.8f : .2f);
+                if ((act -= Clock) < 0) { act = .7f; if (!gun || k%3 == 0) Controls.Press(keys[k%keys.Length]); k++; }
+                if (ground && h.Flying) Controls.Press("fly");
+                yield return null;
+            }
+            Controls.LetGo();
+        }
+        void Troop(Vector3 at, params Action<Vector3>[] kinds)
+        {
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                Vector3 p = at+Quaternion.Euler(0, i*360f/kinds.Length+20, 0)*Vector3.forward*7;
+                kinds[i](Kit.Ground(p, out var g, 3, 6) ? g.point : p);
+            }
+        }
+        /// <summary>Between the houses and over them, with and without boost, now and then against a wall.</summary>
+        IEnumerator Airborne(float seconds)
+        {
+            var h = Game.Hero;
+            var r = new System.Random(11);
+            Vector3 c = World.On("plaza_center"), goal = c+Vector3.up*20;
+            float left = 0;
+            if (!h.Flying) h.TakeOff();
+            for (float t = 0; t < seconds; t += Clock)
+            {
+                if ((left -= Clock) < 0 || (goal-h.transform.position).magnitude < 12)
+                {
+                    float a = (float)r.NextDouble()*Mathf.PI*2;
+                    goal = c+new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a))*(40+(float)r.NextDouble()*110)+Vector3.up*(6+(float)r.NextDouble()*30);
+                    left = 5;
+                }
+                if (!h.Flying) h.TakeOff();
+                Turn(goal, 130);
+                Controls.AutoMove = Vector2.up;
+                Controls.Keep("boost", t%12 > 6);
+                h.Energy = h.MaxEnergy;
+                yield return null;
+            }
+            Controls.LetGo();
+        }
+        IEnumerator Lifts()
+        {
+            var h = Game.Hero;
+            Vector3 at = World.On("plaza_center")+new Vector3(14, 0, 24);
+            foreach (Vector3 by in new[] { Vector3.up*7, Vector3.right*9, new Vector3(5, 4, 3) })
+            {
+                var plate = Kit.Spawn("city/pk_mover", null).transform;
+                plate.position = at;
+                foreach (var c in plate.GetComponentsInChildren<MeshCollider>()) c.convex = true;
+                plate.gameObject.AddComponent<Rigidbody>().isKinematic = true;
+                var s = plate.gameObject.AddComponent<Slider>();
+                s.By = by;
+                s.Period = 4;
+                yield return null;
+                yield return Place(plate.position+Vector3.up*.6f, Vector3.forward);
+                yield return Wait(.6f);
+                watch.Cut();
+                yield return Wait(6);
+                if (!h.Grounded) log.AppendLine($"  lift {by}: the hero is not on the plate");
+                Destroy(plate.gameObject);
+            }
+        }
+        IEnumerator Drive(Vehicle v, Vector3 at, float yaw, float seconds)
+        {
+            if (!v) yield break;
+            v.Place(at, yaw);
+            Game.Hero.Teleport(at+Quaternion.Euler(0, yaw, 0)*Vector3.right*2.6f, yaw);
+            yield return Wait(.4f);
+            v.Enter();
+            yield return Wait(.4f);
+            watch.Cut();
+            for (float t = 0; t < seconds; t += Clock)
+            {
+                Controls.AutoMove = new Vector2(Mathf.Sin(t*.9f), t%8 < 6 ? 1 : -1);
+                Controls.AutoLook = new Vector2(Mathf.Sin(t*.6f)*50, 0);
+                yield return null;
+            }
+            Controls.LetGo();
+            yield return Shot("drive_"+v.Title);
+            v.Exit();
+            yield return Wait(.5f);
+            watch.Cut();
+        }
+
+        // ---------------------------------------------------------------- the part
+        IEnumerator CameraPart()
+        {
+            var h = Game.Hero;
+            Look.Rate = 0;
+            Look.Drift = false;
+            Look.Set(Sky.Clear, true);
+            Look.Hour = 14;
+            Game.God = true;
+            StartCoroutine(Watch_());
+            var walls = Spots(8, 12, (p, d) =>
+            {
+                if (!Wall(p, d, 4, out var w)) return (false, p, d);
+                Vector3 at = new Vector3(w.point.x, p.y, w.point.z)+w.normal*.5f;
+                return (Room(at), at, w.normal);
+            });
+            var corners = Spots(6, 12, (p, d) =>
+            {
+                Vector3 side = Vector3.Cross(Vector3.up, d);
+                if (!Wall(p, d, 6, out var a) || Vector3.Dot(-a.normal, d) < .9f || !Wall(p, side, 6, out var b) || Vector3.Dot(-b.normal, side) < .9f) return (false, p, d);
+                Vector3 at = p+d*(a.distance-.6f)+side*(b.distance-.6f);
+                return (Room(at), at, -(d+side).normalized);
+            });
+            log.AppendLine($"  {walls.Count} walls, {corners.Count} corners");
+            foreach (var (name, form, armour) in new[] { ("person", Form.Civilian, "halcyon"), ("suit", Form.Suit, "halcyon"), ("heavy", Form.Suit, "basalt") })
+            {
+                yield return Dress(form, armour);
+                if (Wanted("walls")) yield return Scene("walls "+name, Walls(walls));
+                if (Wanted("corners")) yield return Scene("corners "+name, Walls(corners));
+                if (Wanted("rooms")) yield return Scene("rooms "+name, Rooms(new[] { "shop_counter", "home_inside", "tea_inside", "metro_center", "arcade_cab_1", "metro_in", "workbench" }));
+                if (Wanted("street"))
+                {
+                    yield return Place(World.On("plaza_center")+new Vector3(0, 0, 34), Vector3.forward);
+                    yield return Scene("street "+name, Street(name == "heavy" ? 25 : 40));
+                }
+            }
+            yield return Dress(Form.Suit, "halcyon");
+            Vector3 open = World.On("plaza_center")+new Vector3(0, 0, 34);
+            if (Wanted("fight"))
+            {
+                yield return Place(open, Vector3.forward);
+                Troop(open, p => Foe.Spawn<Skitter>(p, 0).Health *= 6, p => Foe.Spawn<Lancer>(p, 0).Health *= 6, p => Foe.Spawn<Brute>(p, 0).Health *= 6, p => Foe.Spawn<Skitter>(p, 0).Health *= 6);
+                StartCoroutine(Later("fight", 6));
+                yield return Scene("fight in the open", Battle(() => false, 30), null, true);
+                Clear();
+                yield return Wait(.5f);
+                Vector3 at = walls.Count > 2 ? walls[2].p : open;
+                yield return Place(at, walls[2].d);
+                Troop(at+walls[2].d*3, p => Foe.Spawn<Lancer>(p, 0).Health *= 6, p => Foe.Spawn<Brute>(p, 0).Health *= 6, p => Foe.Spawn<Skitter>(p, 0).Health *= 6);
+                StartCoroutine(Later("fight_wall", 6));
+                yield return Scene("fight at a wall", Battle(() => false, 30), null, true);
+                Clear();
+            }
+            if (Wanted("lock")) yield return LockScene(open);
+            if (Wanted("postmaster"))
+            {
+                Vector3 at = World.On(Duel.Anchor);
+                float yaw = World.Yaw(Duel.Anchor);
+                yield return Place(at+Quaternion.Euler(0, yaw, 0)*Vector3.forward*-10, Quaternion.Euler(0, yaw, 0)*Vector3.forward);
+                Duel.Begin(at, yaw, () => { });
+                yield return Until(() => Postmaster.Now, 5);
+                yield return Wait(3);
+                StartCoroutine(Later("duel", 8));
+                yield return Scene("duel", Battle(() => !Postmaster.Now, 40), Postmaster.Now, true);
+                Duel.Cancel();
+                yield return Wait(.5f);
+                Clear();
+            }
+            if (Wanted("mawgrid"))
+            {
+                Vector3 at = World.On("boss_spawn");
+                yield return Place(at+Vector3.back*22, Vector3.forward);
+                var boss = Mawgrid.Spawn(at, 180);
+                yield return Until(() => !Cam.Directing, 12);
+                yield return Wait(5);
+                yield return Until(() => !Cam.Directing, 12);
+                StartCoroutine(Later("giant", 6));
+                StartCoroutine(Later("giant_near", 18));
+                yield return Scene("giant", Battle(() => !Mawgrid.Now, 45), boss, true);
+                if (boss) Destroy(boss.gameObject);
+                yield return Wait(1);
+            }
+            if (Wanted("air"))
+            {
+                yield return Place(open, Vector3.forward);
+                StartCoroutine(Later("air", 9));
+                yield return Scene("flight between houses", Airborne(45));
+                if (h.Flying) Controls.Press("fly");
+                yield return Wait(2);
+            }
+            if (Wanted("lifts")) yield return Scene("on moving plates", Lifts());
+            if (Wanted("drive"))
+            {
+                Vector3 road = World.On("race_start");
+                float yaw = World.Yaw("race_start");
+                yield return Scene("Kestrel", Drive(Game.Car, road+Vector3.up*.4f, yaw, 14));
+                foreach (var v in Vehicle.All.ToArray()) if (v && v != Game.Car && (v is Tank || v is Mech || v is Board)) yield return Scene(v.Title, Drive(v, road+Vector3.up*.4f, yaw, 9));
+            }
+            if (Wanted("states")) yield return States(open);
+            if (Argument("-nexus-films") != null) yield return Films(open, walls, corners);
+            Game.God = false;
+            var s = new StringBuilder("scene;pictures;in a wall;in a body;player seen %;points of the body seen %;largest jump m;jumps over 0.5 m;turned by itself deg;trembling mm;largest trembling mm;boss and player in the picture %\n");
+            foreach (var w in watched) s.AppendLine(w.Row);
+            Table("camera", s);
+            Judge();
+        }
+        /// <summary>A target that circles and jumps is kept in view while the hero walks around it.</summary>
+        IEnumerator LockScene(Vector3 open)
+        {
+            var h = Game.Hero;
+            yield return Place(open, Vector3.forward);
+            var f = Dummy<Lancer>(open+Vector3.forward*8, 90000);
+            yield return Wait(.5f);
+            Aim(f.Center);
+            yield return null;
+            Controls.Press("lock");
+            yield return Wait(.2f);
+            Check("the lock takes the enemy in front", h.Lock != null);
+            IEnumerator Around()
+            {
+                for (float t = 0; t < 10; t += Clock)
+                {
+                    if (f) f.transform.position = open+Quaternion.Euler(0, t*70, 0)*Vector3.forward*(8+4*Mathf.Sin(t));
+                    Controls.AutoMove = new Vector2(Mathf.Sin(t), Mathf.Cos(t*.7f));
+                    yield return null;
+                }
+            }
+            yield return Scene("locked on", Around(), f, true);
+            h.Lock = null;
+            Clear();
+        }
+
+        /// <summary>What must not be left over from one state of the camera in the next.</summary>
+        IEnumerator States(Vector3 open)
+        {
+            var h = Game.Hero;
+            yield return Dress(Form.Suit, "halcyon");
+            yield return Place(open, Vector3.forward);
+            h.TakeOff();
+            for (float t = 0; t < 1.5f; t += Clock) { Controls.AutoMove = new Vector2(1, .4f); Controls.AutoLook = new Vector2(140, 0); yield return null; }
+            float roll = Cam.Roll;
+            Controls.LetGo();
+            h.Teleport(open+Vector3.up*.1f, 0);
+            yield return null;
+            Check($"the camera is level right after a teleport out of a curve (was {roll:0.0}, is {Cam.Roll:0.0} degrees)", Mathf.Abs(Cam.Roll) < .3f);
+            yield return Wait(.5f);
+
+            // The lock must not outlive the enemy's reach, a vehicle or a defeat.
+            var f = Dummy<Lancer>(open+Vector3.forward*8, 90000);
+            yield return Wait(.4f);
+            Aim(f.Center);
+            yield return null;
+            Controls.Press("lock");
+            yield return Wait(.2f);
+            Game.Car.Place(open+Vector3.right*4, 0);
+            yield return Wait(.3f);
+            Game.Car.Enter();
+            yield return Wait(.3f);
+            bool kept = h.Lock != null;
+            Game.Car.Exit();
+            Check("getting into a vehicle ends the lock", !kept);
+            h.Lock = null;
+            yield return Wait(.3f);
+            Game.God = false;
+            yield return Place(open, Vector3.forward);
+            Aim(f.Center);
+            yield return null;
+            Controls.Press("lock");
+            yield return Wait(.2f);
+            h.Invulnerable = 0;
+            h.Take(new Hit { Damage = 99999, Dir = Vector3.back });
+            bool dead = h.Dead;
+            yield return Wait(.6f);
+            yield return Shot("death");
+            yield return Until(() => !h.Dead, 12);
+            Check("the lock ends with a defeat", dead && h.Lock == null);
+            h.Lock = null;
+            Game.God = true;
+            Clear();
+            yield return Wait(.5f);
+
+            // A cut scene that starts while the shake or a scope is on ends in the normal picture.
+            yield return Place(open, Vector3.forward);
+            float fov = Cam.View.fieldOfView;
+            Cam.Direct(null, new Cam.Shot { A = open+new Vector3(3, 3, -5), B = open+new Vector3(-3, 3, -5), LookA = open, LookB = open, Time = .8f, FovA = 20 });
+            yield return Wait(.3f);
+            Check("a directed shot runs and locks the controls", Cam.Directing && Controls.Locked);
+            yield return Until(() => !Cam.Directing, 3);
+            yield return null;
+            Check($"after a directed shot the picture is back at once (opening {fov:0} -> {Cam.View.fieldOfView:0})", Mathf.Abs(Cam.View.fieldOfView-fov) < 3 && !Controls.Locked);
+        }
+
+        IEnumerator Films(Vector3 open, IList<(Vector3 p, Vector3 d)> walls, IList<(Vector3 p, Vector3 d)> corners)
+        {
+            watch = new Watcher { Name = "films" };
+            yield return Dress(Form.Suit, "halcyon");
+            yield return Place(open, Vector3.forward);
+            yield return Film_("street", Street(12));
+            if (corners.Count > 0) yield return Film_("corner", Walls(corners.Take(1).ToList()));
+            yield return Film_("room", Rooms(new[] { "home_inside" }));
+            yield return Place(open, Vector3.forward);
+            yield return Film_("flight", Airborne(12));
+            watch = null;
+        }
+
+        void Judge()
+        {
+            foreach (var w in watched)
+            {
+                bool fight = w.Steered;
+                Check($"{w.Name}: camera never in a wall or a body ({w.Wall} and {w.Body} of {w.Frames} pictures)", w.Wall == 0 && w.Body == 0);
+                if (w.Name != "Kestrel" && w.Points > 0) Check($"{w.Name}: the player is seen in {w.SeenShare:0.0} % of the pictures", w.SeenShare >= (fight ? 97 : 99.5f));
+                Check($"{w.Name}: largest jump of the camera {w.Jump:0.00} m", w.Jump <= .5f);
+                if (w.Bosses > 60) Check($"{w.Name}: opponent and player together in {w.FramedShare:0} % of the pictures", w.FramedShare >= 90);
+            }
+        }
+    }
+}
+#endif
