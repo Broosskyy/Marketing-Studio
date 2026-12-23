@@ -2132,6 +2132,7 @@ func _run() -> void:
 	fit_view.result_headline.text = "RUN"
 	fit_view.result_reason.text = "Tip line one that is fairly long and wraps on a phone"
 	fit_view.result_reward.text = "Event X: +188\nNEW: A, B, C"
+	for old_chip in fit_view.result_chips.get_children(): old_chip.free()
 	fit_view.result_card.show()
 	fit_view._fit_result_card()
 	check(not fit_view.result_image.visible and not fit_view.result_reason.visible and fit_view.result_reward.visible, "Short arena: result card drops banner and tip, keeps the reward lines")
@@ -2342,11 +2343,11 @@ func _run() -> void:
 	check(cm_locked and not cm_mini.disabled and cm_mini.text.contains(game.tr("MINIGAMES")) and not cm_mini.text.contains("2"), "Minigames show up locked with their requirement and open after 2 wins")
 	game.data.unlocks_seen = []
 	game._apply_menu_unlocks()
-	var nf_new: bool = cm_mini.text.begins_with(game.tr("NEW")) and game._new_feature()=="hero"
+	var nf_new: bool = cm_mini.get_node("NewTag").visible and cm_mini.text==game.tr("MINIGAMES") and game._new_feature()=="hero"
 	var nf_goal: Array = game._next_goal(0)
 	game._mark_feature_seen("minigames")
 	game._apply_menu_unlocks()
-	check(nf_new and (String(nf_goal[0])=="new:hero" or String(nf_goal[0]) in ["login","event","rewards","hero"]) and cm_mini.text==game.tr("MINIGAMES") and "minigames" in game.data.unlocks_seen, "Newly opened areas show NEW and explain themselves until opened once")
+	check(nf_new and (String(nf_goal[0])=="new:hero" or String(nf_goal[0]) in ["login","event","rewards","hero"]) and cm_mini.text==game.tr("MINIGAMES") and not cm_mini.get_node("NewTag").visible and "minigames" in game.data.unlocks_seen, "Newly opened areas show NEW and explain themselves until opened once")
 	check(game.Store.clean_unlocks_seen(["hero","hero","bogus",5]) == ["hero"] and game.Store.defaults().unlocks_seen == [], "Seen-areas list is cleaned on load")
 	var mig_path := "user://__unlock_migration.json"
 	var mig_file := FileAccess.open(mig_path, FileAccess.WRITE)
@@ -3431,7 +3432,7 @@ func _run() -> void:
 	game._refresh_menu_summary()
 	check(game.menu_modes.get_child_count()==5 and game.menu_mode_buttons.size()==5 and game.menu_art.size()==5,"five illustrated mode cards")
 	check(game.menu_mode_stats[1].text.contains("12") and game.menu_mode_stats[2].text.contains("7") and game.menu_mode_stats[3].text.contains("4"),"mode cards reflect independent records")
-	check(game.menu_resource_labels[1].text=="15" and game.menu_navigation_buttons[3].text.ends_with("3") and game.reward_button.text.ends_with("4") and game.next_goal_button.text.contains("4"),"wallet, reward notifications and next goal")
+	check(game.menu_resource_labels[1].text=="15" and game.menu_navigation_buttons[3].get_node("NewTag").text in ["3",game.tr("NEW")] and int(game.menu_navigation_buttons[3].get_meta("count"))==3 and game.reward_button.text.ends_with("4") and game.next_goal_button.text.contains("4"),"wallet, reward notifications and next goal")
 	game.size = Vector2(640,900)
 	game._resize_menu()
 	check(game.menu_modes.columns==1 and game.menu_mode_buttons[0].custom_minimum_size.y>=64 and game.menu_art[0].custom_minimum_size.y>=150,"portrait mode cards: one big card per row")
@@ -4005,6 +4006,39 @@ func _run() -> void:
 	game.eater_view.run.elapsed = 7.0
 	game.eater_view._coach()
 	check(game.eater_view.coaching and game.eater_view.coach_step==1 and game.eater_view.dash_button.modulate!=Color.WHITE, "first run coaches dash with glowing button")
+	# The tutorial goes step by step: full energy early on does not jump ahead, the boss step comes last.
+	var cv = game.eater_view
+	cv._start()
+	var coach_order := [cv.coach_step]
+	cv.run.energy = 100
+	for tick in range(260):
+		cv.run.elapsed += 0.1
+		cv._coach()
+		if coach_order[-1]!=cv.coach_step and cv.coach_text!="":
+			coach_order.append(cv.coach_step)
+	cv.run.boss_spawned = true
+	cv._coach()
+	coach_order.append(cv.coach_step)
+	check(coach_order==[-1,0,1,2,3,4], "tutorial steps come in order: %s" % str(coach_order))
+	cv.run.elapsed += 13.0
+	cv._coach()
+	check(not cv.coaching and cv.dash_button.modulate==Color.WHITE and cv.overdrive_button.modulate==Color.WHITE, "tutorial ends after the boss hint")
+	# Events and quick goals lie on the arena, the panel above keeps its height.
+	cv._refresh()
+	var calm := String(cv.contract_label.text)
+	cv.run.event_left = 8.0
+	cv.run.event_type = 1
+	cv.run.blitz_kind = 3
+	cv.run.blitz_left = 6.0
+	cv._refresh()
+	var extra_lines: Array = cv._extras()
+	check(cv.contract_label.text==calm and extra_lines.size()>=2 and String(extra_lines[0][0]).begins_with("BLITZ") and extra_lines.all(func(entry: Array) -> bool: return float(entry[1])>=0.0 and float(entry[1])<=1.0), "events and quick goals do not change the panel above the arena")
+	cv.run.event_left = 0.0
+	cv.run.blitz_kind = -1
+	cv.result_card.show()
+	var room_made: bool = not cv.hud.visible
+	cv._hide_result_card()
+	check(room_made and cv.hud.visible, "the result card takes the place of the panel")
 	game.eater_view.wins = 3
 	game.eater_view._start()
 	check(not game.eater_view.coaching, "experienced players get no coaching")

@@ -74,6 +74,7 @@ func _drive():
 	var v = game.eater_view
 	if v.run.running and not v.run.choosing:
 		v.pointer = 0
+		v.touch_origin = Vector2(v.field.size.x*0.24,v.field.size.y-110.0)
 		v.stick = bot._bot_dir(v.run)
 	elif v.run.choosing:
 		v.run.choose(0)

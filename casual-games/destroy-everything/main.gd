@@ -757,9 +757,11 @@ func _refresh_menu_summary() -> void:
 			available += int(not data.weekly.claimed[i] and int(data.weekly.counts[i])>=Store.WEEKLY_GOALS[i])
 		available += int(Store.weekly_bonus_ready(data))
 	var pass_count := Pass.claimable_count(data.destroyer_pass)
-	menu_navigation_buttons[3].text = tr("DESTROYER PASS") + (" • %d" % pass_count if pass_count>0 else "")
+	menu_navigation_buttons[3].text = tr("DESTROYER PASS")
+	menu_navigation_buttons[3].set_meta("count",pass_count)
 	var career_count := Store.career_available(data)
-	menu_navigation_buttons[4].text = tr("RECORDS") + (" • %d" % career_count if career_count>0 else "")
+	menu_navigation_buttons[4].text = tr("RECORDS")
+	menu_navigation_buttons[4].set_meta("count",career_count)
 	var total := 0
 	for count in Store.reward_counts(data,today):
 		total += count
@@ -1278,9 +1280,10 @@ func _apply_menu_unlocks() -> void:
 		nav.visible = features[i]=="" or Unlocks.feature_unlocked(data,features[i])
 		# Newly opened areas are gold with "NEW" until the player looks inside once.
 		var is_new := _feature_is_new(features[i])
-		# Pass and Records carry a count set by _refresh_menu_summary; the others show their label.
-		var base := nav.text.trim_prefix(tr("NEW") + " • ") if i in [3,4] else tr(String(nav.get_meta("label","")))
-		nav.text = tr("NEW") + " • " + base if is_new else base
+		nav.text = tr(String(nav.get_meta("label","")))
+		# Pass and Records count what can be claimed there (set by _refresh_menu_summary).
+		var count := int(nav.get_meta("count",0))
+		_corner_tag(nav,tr("NEW") if is_new else str(count) if count>0 else "")
 		# Only the area the next-goal line explains is gold; other new ones just say NEW.
 		Art.action(nav,MENU_CLAIM if is_new and features[i]==_new_feature() else MENU_NEUTRAL)
 	# Minigames stay visible from the start, locked with the requirement, so players know they exist.
@@ -1291,6 +1294,32 @@ func _apply_menu_unlocks() -> void:
 		minigames_button.disabled = not minigames_open
 		if not minigames_open:
 			minigames_button.text = (tr("MINIGAMES • %d WINS") % int(Unlocks.FEATURES["minigames"][1])).replace(" • ","\n")
+
+# A small gold tag on the corner of the button. Next to the name it cut long names off.
+func _corner_tag(nav: Button, text: String) -> void:
+	var tag := nav.get_node_or_null("NewTag") as Label
+	if tag==null:
+		if text=="":
+			return
+		tag = _label("",17)
+		tag.name = "NewTag"
+		tag.autowrap_mode = TextServer.AUTOWRAP_OFF
+		tag.custom_minimum_size = Vector2.ZERO
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tag.add_theme_color_override("font_color",Color("#33210a"))
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = Color("#ffd15c")
+		plate.set_corner_radius_all(8)
+		plate.content_margin_left = 8
+		plate.content_margin_right = 8
+		tag.add_theme_stylebox_override("normal",plate)
+		nav.add_child(tag)
+		tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		tag.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		tag.offset_right = -4
+		tag.offset_top = -4
+	tag.text = text
+	tag.visible = text!=""
 
 func _play_event() -> void:
 	var event := WeeklyEvent.current(_day())

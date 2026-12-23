@@ -912,3 +912,17 @@ Bisher lief nur die Desktop- und Webfassung in den Prüfungen. Jetzt startet Git
 - **Missionen:** Statt „Reset 00:00 UTC“ steht dort, wie lange es noch dauert („neu in 16 Std.“, „neu in 5 Tagen“).
 - **Schmiede:** Kürzere Bedingung („Benötigt Selten Stufe 3 (jetzt 0)“), Karten halten Abstand zum Rollbalken.
 - **Kopieren auf Android ab 9:** Der Code lag in der Zwischenablage, das Spiel meldete trotzdem „hat nicht geklappt“. Grund: Android schreibt einen Moment später, als das Spiel nachsieht. Es wartet jetzt bis zu eine Sekunde. Aufgefallen auf den Bildern aus dem Emulator; der Test prüft die Meldung seitdem mit.
+
+
+## Paket 95 · Die ersten Minuten (23.12.2026)
+
+Ein Bot spielt mit leerem Spielstand wie ein neuer Tester, jede Station wird fotografiert (`tools/first_session.gd`). Behoben, was dabei auffiel:
+
+- **Tutorial:** Die fünf Schritte kommen der Reihe nach. Vorher sprang die Anzeige von 1 auf 4 und zurück auf 2, sobald die Energie voll war. Ein Schritt endet, wenn er gemacht wurde. Der Boss-Hinweis steht jetzt unter dem Bossbalken, vorher lag er dahinter.
+- **Ruhiges Spielfeld:** Events, Blitz-Ziele, Stationen und Tresor stehen als kleine Schilder mit Zeitbalken auf dem Spielfeld. Vorher vergrößerten sie den Kasten darüber und das ganze Feld verschob sich mitten im Kampf. Combo-Zeile und lange Hinweise verschieben ebenfalls nichts mehr.
+- **Ergebniskarte:** Nutzt den Platz des Kastens darüber und wird nicht mehr abgeschnitten, auch nicht im Querformat mit großer Schrift. Nach dem ersten Sieg gibt es einen passenden Tipp statt eines Hinweises auf den noch gesperrten Dungeon.
+- **Hauptmenü:** „NEU“ und die Zahl offener Belohnungen sitzen als goldenes Schild auf der Ecke. Vorher wurde „NEU • DESTROYER PA…“ abgeschnitten.
+- **Lesbarkeit:** Beschriftungen auf dem Spielfeld (Stationen, Gegner, Türme) sind immer gleich groß, egal wie weit die Kamera weg ist. Die Combo-Plakette bleibt im Bild.
+- **Offline-Ausgabe:** Der Pass zeigt keine Premium-Vorschau mehr, denn dort gibt es nichts zu kaufen.
+- **Prüfung:** `tools/layout_check.gd` meldet jetzt auch Text, den das Spielfeld abschneidet, und prüft die vollste Ergebniskarte (erster Sieg).
+- Store-Bilder 01–04 und 08 neu aufgenommen.

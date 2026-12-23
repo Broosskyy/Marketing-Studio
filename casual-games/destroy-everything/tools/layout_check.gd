@@ -15,7 +15,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","workshop","shop","shop_forge","wardrobe","wardrobe_aura","hero","hero_skills","hero_chests","hero_inventory","talents","pass","collection","records","settings","transfer","transfer_found","about","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
+const SCREENS := ["menu","eater","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","eater_first_win","workshop","shop","shop_forge","wardrobe","wardrobe_aura","hero","hero_skills","hero_chests","hero_inventory","talents","pass","collection","records","settings","transfer","transfer_found","about","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
 
 var lang_mode := false
 var english_words: Dictionary = {}
@@ -104,7 +104,12 @@ func _scan_language(label: String):
 					print("ENGLISH %s [%s]: %s" % [label,m.get_string(),key])
 				break
 
+var restore_data: Dictionary = {}
+
 func _close_all():
+	if not restore_data.is_empty():
+		game.data = restore_data
+		restore_data = {}
 	for w in game.find_children("*","AcceptDialog",true,false):
 		w.hide()
 	if game.eater_view.visible:
@@ -247,6 +252,9 @@ func _open(screen: String):
 			up.mass = 90
 			game.eater_view._finish()
 			game._settle_eater()
+		"eater_first_win":
+			# The fullest card there is: first win, level up with a new skill, new modes, a long chain.
+			_first_win()
 		"event": game._open_event()
 		"workshop": game._open_workshop()
 		"shop": game._open_shop()
@@ -315,6 +323,23 @@ func _open(screen: String):
 			game.td_view.announced = true
 			game.td_view.report({"coins":3300,"xp":120,"stars":3,"opened":1},{"open":2,"stars":[3,0,0],"endless":[0,0,0],"wins":1})
 
+func _first_win() -> void:
+	var kept: Dictionary = game.data
+	game.data = game.Store.defaults()
+	game.data.language = kept.language
+	game.data.ui_size = kept.ui_size
+	game._open_eater()
+	game.eater_view._start()
+	var first = game.eater_view.run
+	first.running = false
+	first.won = true
+	first.boss_spawned = true
+	first.score = 35702
+	first.mass = 90
+	first.best_chain = 9
+	game.eater_view._finish()
+	restore_data = kept
+
 func _inside_scroll(node: Node) -> bool:
 	var p := node.get_parent()
 	while p!=null:
@@ -333,6 +358,9 @@ func _scan(label: String):
 		if c.get_viewport()==root and c.get_canvas_layer_node()==null:
 			bounds = Rect2(game._usable_rect())
 		var r := c.get_global_rect()
+		# A label that is popping for a moment (score jump) counts with its resting size.
+		if not c.scale.is_equal_approx(Vector2.ONE):
+			r = Rect2(r.get_center()-c.size*0.5,c.size)
 		if r.position.x < bounds.position.x-2.0 or r.end.x > bounds.end.x+2.0 or r.position.y < bounds.position.y-2.0 or r.end.y > bounds.end.y+2.0:
 			var text: String = str(c.get("text")) if c.get("text")!=null else ""
 			print("OVERFLOW %s %s %s x=[%.0f..%.0f] y=[%.0f..%.0f] bound=%s %s" % [label,c.get_class(),c.name,r.position.x,r.end.x,r.position.y,r.end.y,bounds.size,text.substr(0,60)])
@@ -340,6 +368,17 @@ func _scan(label: String):
 			problems += 1
 			if reported>=6:
 				return
+		# Text that an area cuts off (the arena cuts everything that hangs over its edge).
+		if (c is Label or c is Button) and str(c.get("text")).strip_edges()!="":
+			var around := c.get_parent()
+			while around!=null and not (around is Control and (around as Control).clip_contents):
+				around = around.get_parent()
+			if around!=null:
+				var area := (around as Control).get_global_rect().grow(2.0)
+				if r.size.y>0.0 and not area.encloses(r):
+					print("CUT OFF %s %s y=[%.0f..%.0f] area=[%.0f..%.0f] %s" % [label,c.name,r.position.y,r.end.y,area.position.y,area.end.y,str(c.get("text")).substr(0,50)])
+					reported += 1
+					problems += 1
 	for w in game.find_children("*","AcceptDialog",true,false):
 		if w.visible:
 			var main_rect: Rect2 = root.get_visible_rect()

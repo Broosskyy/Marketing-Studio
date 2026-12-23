@@ -172,6 +172,8 @@ func _build_pass_dialog() -> void:
 	premium_toggle.set_pressed_no_signal(pass_show_premium)
 	premium_toggle.toggled.connect(_toggle_pass_premium)
 	content.add_child(premium_toggle)
+	# The offline edition sells nothing, so it does not show what it cannot give.
+	premium_toggle.visible = BuildInfo.online_available()
 	pass_shop_button = _button("ONLINE SHOP",func() -> void:
 		pass_dialog.hide()
 		_open_online_shop())

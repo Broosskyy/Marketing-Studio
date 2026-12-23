@@ -53,6 +53,7 @@ const FROST_CRYSTAL_ART = preload("res://art/arena_v060/frost_crystal.svg")
 const FROST_TOWER_ART = preload("res://art/arena_v060/frost_tower.svg")
 const REGION_LIGHTS = [Color("#e9bf81"),Color("#69d5ff"),Color("#ffd098"),Color("#a3e6ff"),Color("#ff9a54"),Color("#ff4fd8")]
 var vault_art: Texture2D
+var hud: PanelContainer
 var contract_label: Label
 var reduced := false
 var field: Control
@@ -135,6 +136,8 @@ var paused_run := false
 var coach_step := -1
 # First-run tutorial card: big, numbered, pops in on every new step, points at the button to press.
 var coach_text := ""
+var coach_since := 0.0
+var coach_overdrive := false
 var coach_pop := 0.0
 # One-time tips for systems beyond the basics. Bit per tip, stored in the save.
 var tips_seen := 0
@@ -430,7 +433,7 @@ func _ready() -> void:
 	danger_button.hide()
 	col.add_child(danger_button)
 	_refresh_loadouts()
-	var hud := PanelContainer.new()
+	hud = PanelContainer.new()
 	hud.add_theme_stylebox_override("panel",AtlasSkin.card(Color("#121b2e"),Color("#2a3a5c"),18))
 	col.add_child(hud)
 	var hud_col := VBoxContainer.new()
@@ -618,6 +621,8 @@ func _ready() -> void:
 	result_reward.add_theme_color_override("font_color",Color("#b9c6e0"))
 	result_col.add_child(result_reward)
 	_hide_result_card()
+	# The result gets the room of the panel above the arena; the card says everything itself.
+	result_card.visibility_changed.connect(func() -> void: hud.visible = not result_card.visible)
 	route_map = RouteMap.new()
 	route_map.hide()
 	col.add_child(route_map)
@@ -993,7 +998,7 @@ func _draw_notice() -> void:
 	var text_width := width-inset-8
 	var title_size := 21 if text_width>=280 else 16
 	field.draw_string(font,box.position+Vector2(inset,32),intro_title,HORIZONTAL_ALIGNMENT_LEFT,text_width,title_size,Color(1,0.86,0.57,alpha))
-	field.draw_string(font,box.position+Vector2(inset,58),intro_subtitle,HORIZONTAL_ALIGNMENT_LEFT,text_width,12,Color(0.81,0.9,1,alpha))
+	field.draw_string(font,box.position+Vector2(inset,58),intro_subtitle,HORIZONTAL_ALIGNMENT_LEFT,text_width,TEXT_MIN,Color(0.81,0.9,1,alpha))
 
 func _apply_asset_kit() -> void:
 	# The original model and its IDs remain unchanged; only the artwork is replaced.
@@ -1221,7 +1226,7 @@ func _refresh_expert() -> void:
 	var index := _selected_region(region_picker.selected)
 	var unlocked := Career.expert_unlocked(career,index)
 	# Only shown once usable: a locked "defeat boss first" switch is clutter for new players.
-	expert_toggle.visible = region_picker.visible and index>=0 and index<6 and unlocked
+	expert_toggle.visible = region_picker.visible and index>=0 and index<6 and unlocked and not result_card.visible
 	expert_toggle.disabled = not unlocked
 	if not unlocked:
 		expert_toggle.set_pressed_no_signal(false)
@@ -1255,7 +1260,7 @@ func _refresh_mastery_preview() -> void:
 
 func _sync_kit_preview() -> void:
 	if is_instance_valid(kit_preview):
-		kit_preview.visible = loadout_picker.visible
+		kit_preview.visible = loadout_picker.visible and not (result_card!=null and result_card.visible)
 
 func set_looks(mech: String, blast: String, beam: String, aura: String, shiny: bool) -> void:
 	look_mech = mech
@@ -1457,6 +1462,7 @@ func _start() -> void:
 			run.apply_skills(setup_hero)
 	if run.ability>=0:
 		_tip(TIP_ABILITY)
+	_steady_message(true)
 	workshop_button.hide()
 	double_button.hide()
 	field.show()
@@ -1483,6 +1489,7 @@ func _start() -> void:
 	coaching = wins==0 and best<3000 and region_picker.selected==0
 	coach_step = -1
 	coach_text = ""
+	coach_overdrive = false
 	shake = 0.0
 	damage_flash = 0.0
 	visuals.clear()
@@ -1684,31 +1691,48 @@ func _tip(id: int) -> bool:
 	tips_seen |= 1<<id
 	feedback.text = [
 		say("TIP • Explosive and electric objects set off their neighbours. Line them up for big chain bonuses!","TIPP • Explosive und elektrische Objekte reißen Nachbarn mit. Kettenreaktionen bringen große Boni!"),
-		say("TIP • Blitz: an optional quick goal. Finish in time for score, energy and repair. Missing it costs nothing.","TIPP • Blitz: ein freiwilliges Kurzziel. Rechtzeitig geschafft gibt es Punkte, Energie und Reparatur. Verpassen kostet nichts."),
+		say("TIP • Blitz: a quick goal for score, energy and repair. Missing it costs nothing.","TIPP • Blitz: Kurzziel für Punkte, Energie und Reparatur. Verpassen kostet nichts."),
 		say("TIP • Pick your next stop. Elite is harder but pays more; rest and forge make you stronger.","TIPP • Wähle deinen nächsten Halt. Elite ist härter, zahlt aber mehr; Rast und Schmiede machen dich stärker."),
-		say("TIP • Each new sector has a mutator that changes the rules. Check the line under your HP.","TIPP • Jeder neue Sektor hat einen Mutator, der die Regeln ändert. Er steht unter deinen LP."),
+		say("TIP • Each new sector has a mutator that changes the rules. You see it at the top.","TIPP • Jeder neue Sektor hat einen Mutator, der die Regeln ändert. Er steht oben."),
 		say("TIP • Danger levels: Hardcore and Nightmare pay far more and give extra boss cores. No revive on Hardcore!","TIPP • Gefahrenstufen: Hardcore und Albtraum zahlen viel mehr und geben extra Bosskerne. Keine Wiederbelebung auf Hardcore!"),
 		say("TIP • Your hero's ability is active this run. See it in the hero mastery card.","TIPP • Die Fähigkeit deines Helden ist in diesem Lauf aktiv. Details auf der Heldenkarte.")][id]
 	tips_changed.emit(tips_seen)
 	return true
 
+# First run: five steps in a fixed order. A step ends when the player has done it (or after a while),
+# so the numbers never jump. Overdrive waits for full energy, the boss step for the boss.
 func _coach() -> void:
-	var step := 0
+	var now := run.elapsed
+	if coach_step<0:
+		_coach_step(0)
+	var shown := now-coach_since
 	if run.boss_spawned:
-		step = 4
-	elif run.energy>=100 and run.overdrive_left<=0.0:
-		step = 3
-	elif run.elapsed>=14.0:
-		step = 2
-	elif run.elapsed>=6.0:
-		step = 1
-	var glow_on: Button = [null,dash_button,pulse_button,overdrive_button,null][step]
-	var pulse := 1.0+0.35*(0.5+0.5*sin(run.elapsed*8.0))
-	for b in [dash_button,pulse_button,overdrive_button]:
-		b.modulate = Color(pulse,pulse,pulse) if b==glow_on else Color.WHITE
-	if step==coach_step:
-		return
+		if coach_step<4:
+			_coach_step(4)
+		elif shown>=12.0:
+			coach_text = ""
+			coaching = false
+	elif coach_step==0 and now>=5.0:
+		_coach_step(1)
+	elif coach_step==1 and (shown>=9.0 or shown>=1.5 and run.dash_cd>0.0):
+		_coach_step(2)
+	elif coach_step==2 and (shown>=9.0 or shown>=1.5 and run.pulse_cd>0.0):
+		coach_step = 3
+		coach_text = ""
+	if coach_step==3:
+		if coach_text=="" and run.energy>=100 and not coach_overdrive:
+			_coach_step(3)
+			coach_overdrive = true
+		elif coach_text!="" and (now-coach_since>=10.0 or now-coach_since>=1.5 and run.overdrive_left>0.0):
+			coach_text = ""
+	var glow_on: Button = [null,dash_button,pulse_button,overdrive_button,null][coach_step] if coach_text!="" else null
+	var pulse := 1.0+0.35*(0.5+0.5*sin(now*8.0))
+	for button in [dash_button,pulse_button,overdrive_button]:
+		button.modulate = Color(pulse,pulse,pulse) if button==glow_on else Color.WHITE
+
+func _coach_step(step: int) -> void:
 	coach_step = step
+	coach_since = run.elapsed
 	coach_pop = 1.0
 	coach_text = [
 		say("Drag anywhere to move • smash everything to grow!","Irgendwo ziehen zum Bewegen • zerstöre alles, um zu wachsen!"),
@@ -1718,25 +1742,83 @@ func _coach() -> void:
 		say("BOSS! Dodge the red zones, hit it when it's exposed","BOSS! Weiche roten Zonen aus, triff ihn, wenn er verwundbar ist")][step]
 	feedback.text = coach_text
 
-func _draw_coach_card() -> void:
-	if not coaching or not run.running or coach_text=="" or run.choosing:
+# Everything at the top left of the arena, one below the other: boss bar, tutorial, short-lived extras.
+func _draw_top_left() -> void:
+	if not run.running or run.choosing:
 		return
+	var y := 8.0
+	if boss_hud.visible:
+		y = boss_hud.position.y+boss_hud.size.y+6.0
+	# Further down the combo plate needs its place on the right.
+	var width := clampf(field.size.x-(200.0 if boss_hud.visible else 142.0),180.0,420.0)
+	if coaching and coach_text!="":
+		y += _draw_coach_card(y,width)+6.0
+	var extras := _extras()
+	for i in range(mini(extras.size(),1 if coaching else 3)):
+		_draw_extra(extras[i],y,width)
+		y += EXTRA_HEIGHT+5.0
+
+const EXTRA_HEIGHT := 34.0
+
+# Events, quick goals, stations: they come and go, so they lie on the arena. In the panel above they
+# changed its height, and the whole arena jumped. Each entry: text, share of the time left, colour.
+func _extras() -> Array:
+	var list := []
+	if run.defense and run.defense_focus>=0:
+		var pad: Dictionary = run.defense_pads[run.defense_focus]
+		var pad_cost := run.defense_pad_cost(run.defense_focus)
+		var verb := (say("BUILD","BAUEN") if int(pad.level)==0 else say("UPGRADE","VERBESSERN"))+" "+(say("TESLA (hits 3)","TESLA (trifft 3)") if int(pad.get("type",0))==Rules.DEFENSE_TESLA else say("CANNON","KANONE"))
+		list.append([say("%s: %d parts","%s: %d Teile") % [verb,pad_cost] if run.defense_parts>=pad_cost else say("%s: %d of %d parts","%s: %d von %d Teilen") % [verb,run.defense_parts,pad_cost],minf(1.0,float(run.defense_parts)/maxf(1.0,float(pad_cost))),Color("#ffd24d")])
+	if run.blitz_kind>=0:
+		var goal: int = 3 if run.blitz_kind==1 else int(Rules.BLITZ_GOALS[run.blitz_kind])
+		var goal_text: String = [say("Smash %d/%d","Zerstöre %d/%d") % [mini(run.blitz_progress(),goal),goal] if run.blitz_kind==0 else "",say("Chain ×%d","Kette ×%d") % goal,say("Enemies %d/%d","Gegner %d/%d") % [mini(run.blitz_progress(),goal),goal] if run.blitz_kind==2 else "",say("No damage","Kein Schaden")][run.blitz_kind]
+		list.append(["BLITZ • %s • %ds" % [goal_text,ceili(run.blitz_left)],run.blitz_left/float(Rules.BLITZ_TIME[run.blitz_kind]),Color("#7fd6ff")])
+	if run.event_left>0:
+		list.append([[say("METEOR STORM","METEORITENSTURM"),say("GOLD RUSH","GOLDRAUSCH"),say("POWER SURGE +50%","ENERGIESCHUB +50%"),say("BOUNTY +120/KILL","KOPFGELD +120")][clampi(run.event_type,0,3)]+" • %ds" % ceili(run.event_left),run.event_left/10.0,Color("#ffb347")])
+	if run.station_focus>=0:
+		var share := float(run.stations[run.station_focus].progress)/Rules.STATION_HOLD
+		list.append([_station_name()+" • "+(say("CONTESTED","UMKÄMPFT") if run.station_contested else "%d%%" % roundi(100.0*share)),share,Color("#ff856d") if run.station_contested else _station_color()])
+	if run.vault_until>0:
+		list.append([say("VAULT • %ds","TRESOR • %ds") % ceili(run.vault_until-run.elapsed),(run.vault_until-run.elapsed)/20.0,Color("#ffd24d")])
+	if run.vent_shutdown>0:
+		list.append([say("VENTS OFF • %ds","ENERGIEZONEN AUS • %ds") % ceili(run.vent_shutdown),run.vent_shutdown/18.0,Color("#84ffc1")])
+	elif run.cargo_jam>0:
+		list.append([say("CARGO SLOW • %ds","LKW LANGSAM • %ds") % ceili(run.cargo_jam),run.cargo_jam/14.0,Color("#84ffc1")])
+	return list
+
+func _draw_extra(entry: Array, y: float, width: float) -> void:
+	var font := ThemeDB.fallback_font
+	var text := String(entry[0])
+	var color: Color = entry[2]
+	var text_size := TEXT_MIN
+	var needed := font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size).x
+	if needed>width-22.0:
+		text_size = maxi(13,floori(float(text_size)*(width-22.0)/needed))
+		needed = width-22.0
+	var box := Rect2(Vector2(8.0,y),Vector2(needed+22.0,EXTRA_HEIGHT))
+	field.draw_rect(box,Color(0.03,0.06,0.10,0.86))
+	field.draw_rect(Rect2(box.position,Vector2(4.0,box.size.y)),color)
+	field.draw_rect(Rect2(box.position+Vector2(4.0,box.size.y-4.0),Vector2((box.size.x-4.0)*clampf(float(entry[1]),0.0,1.0),4.0)),color)
+	field.draw_string(font,box.position+Vector2(13.0,22.0),text,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size,Color.WHITE)
+
+# Returns its height.
+func _draw_coach_card(y: float, width: float) -> float:
 	coach_pop = maxf(0.0,coach_pop-get_process_delta_time()*3.0)
 	var font := ThemeDB.fallback_font
-	# Top-left, beside the minimap; text wraps to at most three lines.
-	var width := clampf(field.size.x-142.0,180.0,420.0)
 	var grow := 1.0+(0.0 if reduced else 0.08*coach_pop)
-	var text_size := 19 if width>=260 else 17
-	var box := Rect2(Vector2(8.0,8.0),Vector2(width,40.0+3.0*float(text_size+5))*grow)
+	var text_size := 19 if width>=260 else TEXT_MIN
+	var text := coach_text.replace(" • ","\n")
+	var text_height := font.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,width-24.0,text_size).y
+	var height := 38.0+text_height
+	var box := Rect2(Vector2(8.0,y),Vector2(width,height*grow))
 	field.draw_rect(box,Color(0.03,0.06,0.10,0.92))
 	field.draw_rect(box,Color(0.43,0.82,0.55,1.0),false,3.0)
-	var label := say("TUTORIAL %d/5","TUTORIAL %d/5") % (coach_step+1)
-	field.draw_string(font,box.position+Vector2(12,22),label,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#6ed18d"))
+	field.draw_string(font,box.position+Vector2(12,22),say("TUTORIAL %d/5","TUTORIAL %d/5") % (coach_step+1),HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("#6ed18d"))
 	# Progress dots: done steps filled.
 	for i in range(5):
 		var dot := box.position+Vector2(box.size.x-14.0-float(4-i)*13.0,17.0)
 		field.draw_circle(dot,4.0,Color("#6ed18d") if i<=coach_step else Color(1,1,1,0.25))
-	field.draw_multiline_string(font,box.position+Vector2(12,44),coach_text.replace(" • ","\n"),HORIZONTAL_ALIGNMENT_LEFT,box.size.x-24,text_size,3,Color.WHITE)
+	field.draw_multiline_string(font,box.position+Vector2(12,30.0+font.get_ascent(text_size)),text,HORIZONTAL_ALIGNMENT_LEFT,box.size.x-24,text_size,-1,Color.WHITE)
 	# Point down at the action button this step is about.
 	var target: Button = [null,dash_button,pulse_button,overdrive_button,null][coach_step]
 	if target!=null and target.visible:
@@ -1745,6 +1827,7 @@ func _draw_coach_card() -> void:
 		var tip := Vector2(tip_x,field.size.y-8.0+bob)
 		field.draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-16,-22),tip+Vector2(16,-22)]),Color("#6ed18d"))
 		field.draw_rect(Rect2(tip+Vector2(-6,-46),Vector2(12,26)),Color("#6ed18d"))
+	return height
 
 static func this_week() -> int:
 	return int((today()+3)/7)
@@ -1836,9 +1919,9 @@ func _refresh() -> void:
 	if show_boss:
 		boss_bar.max_value = run.boss_max_health
 		boss_bar.value = run.boss_health
-		boss_title.text = say("THE OVERLORD • PHASE %d/3","DER OVERLORD • PHASE %d/3") % run.boss_phase if run.overlord else (say("GLITCH TYRANT • PHASE %d/3","GLITCH-TYRANN • PHASE %d/3") if run.region==5 else say("MAGMA TITAN • PHASE %d/3","MAGMATITAN • PHASE %d/3") if run.region==4 else say("FROST WARDEN • PHASE %d/3","FROSTWÄCHTER • PHASE %d/3") if run.region==3 else say("HARBOR LEVIATHAN • PHASE %d/3","HAFENLEVIATHAN • PHASE %d/3") if run.region==2 else say("REACTOR SENTINEL • PHASE %d/3","REAKTORWÄCHTER • PHASE %d/3") if run.region==1 else say("IRON COLOSSUS • PHASE %d/3","EISENKOLOSS • PHASE %d/3")) % run.boss_phase
+		boss_title.text = say("THE OVERLORD • %d/3","DER OVERLORD • %d/3") % run.boss_phase if run.overlord else (say("GLITCH TYRANT • %d/3","GLITCH-TYRANN • %d/3") if run.region==5 else say("MAGMA TITAN • %d/3","MAGMATITAN • %d/3") if run.region==4 else say("FROST WARDEN • %d/3","FROSTWÄCHTER • %d/3") if run.region==3 else say("HARBOR LEVIATHAN • %d/3","HAFENLEVIATHAN • %d/3") if run.region==2 else say("REACTOR SENTINEL • %d/3","REAKTORWÄCHTER • %d/3") if run.region==1 else say("IRON COLOSSUS • %d/3","EISENKOLOSS • %d/3")) % run.boss_phase
 		if run.weekly_boss:
-			boss_title.text = say("WEEKLY BOSS • %d%% DAMAGE","WOCHENBOSS • %d%% SCHADEN") % roundi(100.0*run.weekly_fraction())
+			boss_title.text = say("WEEKLY BOSS • %d%%","WOCHENBOSS • %d%%") % roundi(100.0*run.weekly_fraction())
 		if run.boss_recover>0:
 			boss_title.text += say(" • EXPOSED"," • VERWUNDBAR")
 		elif run.boss_warning>0:
@@ -1852,22 +1935,6 @@ func _refresh() -> void:
 		contract_label.text += "\n" + say("FLOOR %d/%d","ETAGE %d/%d") % [run.region+1,run.expedition_length] + (" • " + ", ".join(relic_names) if not relic_names.is_empty() else "")
 	if run.mutator>=0:
 		contract_label.text += "\n" + [say("POWDER KEG","PULVERFASS"),say("STORM CELLS","GEWITTERZELLEN"),say("GIANTS","GIGANTEN"),say("FRENZY","RASEREI")][clampi(run.mutator,0,3)]
-	if run.blitz_kind>=0:
-		var blitz_names := [say("BLITZ: smash %d objects","BLITZ: %d Objekte zerstören"),say("BLITZ: chain ×%d","BLITZ: Kette ×%d"),say("BLITZ: defeat %d enemies","BLITZ: %d Gegner besiegen"),say("BLITZ: no damage","BLITZ: kein Schaden")]
-		var goal: int = 3 if run.blitz_kind==1 else int(Rules.BLITZ_GOALS[run.blitz_kind])
-		var line: String = blitz_names[run.blitz_kind] % goal if run.blitz_kind!=3 else blitz_names[3]
-		if run.blitz_kind in [0,2]:
-			line += " %d/%d" % [mini(run.blitz_progress(),goal),goal]
-		contract_label.text += "\n%s • %ds" % [line,ceili(run.blitz_left)]
-	if run.vault_until>0:
-		contract_label.text += say(" • VAULT %ds"," • TRESOR %ds") % ceili(run.vault_until-run.elapsed)
-	if run.station_focus>=0:
-		var station: Dictionary = run.stations[run.station_focus]
-		contract_label.text += " • "+(say("CONTESTED","UMKÄMPFT") if run.station_contested else "%s %d%%" % [_station_name(),roundi(100.0*float(station.progress)/Rules.STATION_HOLD)])
-	elif run.vent_shutdown>0:
-		contract_label.text += say(" • VENTS OFF %ds"," • ENERGIEZONEN AUS %ds") % ceili(run.vent_shutdown)
-	elif run.cargo_jam>0:
-		contract_label.text += say(" • CARGO SLOW %ds"," • LKW LANGSAM %ds") % ceili(run.cargo_jam)
 	if run.combo>=3:
 		stats.text = ("COMBO x%d" % run.combo) + ("   " + stats.text if stats.text!="" else "")
 	if run.form>0:
@@ -1882,16 +1949,10 @@ func _refresh() -> void:
 	if run.defense:
 		status.text = (say("WAVE %d • ","WELLE %d • ") % maxi(1,run.defense_wave) if run.defense_endless else say("WAVE %d/5 • ","WELLE %d/5 • ") % maxi(1,run.defense_wave))+status.text
 		contract_label.text = say("CORE %d%% • PARTS %d • ENEMIES %d","KERN %d%% • TEILE %d • GEGNER %d") % [ceili(run.defense_core_hp),run.defense_parts,run.defense_enemies_left()]
-		if run.defense_focus>=0:
-			var pad_level := int(run.defense_pads[run.defense_focus].level)
-			var pad_cost := run.defense_pad_cost(run.defense_focus)
-			var verb := (say("BUILD","BAUEN") if pad_level==0 else say("UPGRADE","VERBESSERN"))+" "+(say("TESLA (hits 3)","TESLA (trifft 3)") if int(run.defense_pads[run.defense_focus].get("type",0))==Rules.DEFENSE_TESLA else say("CANNON","KANONE"))
-			contract_label.text += "\n" + ((say("%s: %d parts","%s: %d Teile") % [verb,pad_cost]) if run.defense_parts>=pad_cost else say("%s: need %d parts (have %d)","%s: %d Teile nötig (hast %d)") % [verb,pad_cost,run.defense_parts])
 	if run.expedition:
 		status.text = (say("SECTOR %d   ","SEKTOR %d   ") % (run.endless_depth+1) if run.endless else say("SECTOR %d/%d • ","SEKTOR %d/%d • ") % [run.stage()+1,run.expedition_length])+status.text
-	if run.event_left>0:
-		contract_label.text = (say("METEOR STORM","METEORITENSTURM") if run.event_type==0 else say("GOLD RUSH","GOLDRAUSCH") if run.event_type==1 else say("POWER SURGE +50%","ENERGIESCHUB +50%") if run.event_type==2 else say("BOUNTY +120/KILL","KOPFGELD +120/KILL"))+" %ds" % ceili(run.event_left)+" • "+contract_label.text
-	stats.visible = stats.text!="" or not run.running
+	# Combo and warning are shown on the arena. As a line up here they came and went and moved everything below.
+	stats.visible = run.survival or not run.running
 	overdrive_button.disabled = not run.running or run.choosing or run.energy<100 or run.overdrive_left>0.0
 	overdrive_button.text = say("POWER %.1fs","POWER %.1fs") % run.overdrive_left if run.overdrive_left>0 else ("OVERDRIVE!" if run.energy>=100 else "OVERDRIVE\n%d%%" % run.energy)
 	pulse_button.disabled = not run.running or run.choosing or run.pulse_cd > 0
@@ -2199,8 +2260,15 @@ func _show_adventure_choices() -> void:
 	feedback.text = say("Choose your next stop.","Wähle deinen nächsten Halt.")
 	_tip(TIP_ROUTE)
 
+# During a run the message below the arena always takes two lines, so a longer tip does not move the arena.
+func _steady_message(on: bool) -> void:
+	var font := feedback.get_theme_font("font")
+	feedback.custom_minimum_size.y = ceilf(2.0*font.get_height(feedback.get_theme_font_size("font_size"))) if on else 0.0
+	feedback.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if on else VERTICAL_ALIGNMENT_TOP
+
 func _finish() -> void:
 	set_process(false)
+	_steady_message(false)
 	_music("menu")
 	for b in [dash_button,pulse_button,overdrive_button]:
 		b.modulate = Color.WHITE
@@ -2334,6 +2402,10 @@ func _result_reason() -> String:
 			return say("The core fell in wave %d. Tip: build turrets early and upgrade the ones facing the most enemies.","Der Kern fiel in Welle %d. Tipp: Früh Geschütze bauen und die an der Hauptseite verbessern.") % maxi(1,run.defense_wave)
 		if run.hp<=0.0:
 			return say("Destroyed! Let the turrets fight and dash out of crowds.","Zerstört! Lass die Geschütze kämpfen und sprinte aus Gedränge heraus.")
+	if run.won and wins==0:
+		return say("Tip: collect your rewards in the menu and get stronger for good in the workshop.","Tipp: Hol dir im Menü deine Belohnungen und werde in der Werkstatt dauerhaft stärker.")
+	if run.won and not progress.is_empty() and not Unlocks.mode_unlocked(progress,11):
+		return say("Next: the enemies of the next stage are tougher and pay more.","Weiter: Die nächste Stufe hat stärkere Gegner und zahlt mehr.")
 	if run.won or run.extracted:
 		return say("Next: try Expert, another arena or the Dungeon.","Weiter: Experte, eine andere Arena oder den Dungeon probieren.")
 	if run.hp<=0.0:
@@ -2399,6 +2471,7 @@ func _fit_result_card() -> void:
 	# Start from the full card every time, so a second measurement can bring parts back.
 	result_best_badge.visible = result_new_best
 	result_reward.max_lines_visible = -1
+	result_reward.visible = true
 	result_image.visible = true
 	result_level.visible = result_level.get_child_count()>0
 	result_image.custom_minimum_size.y = 96
@@ -2411,12 +2484,18 @@ func _fit_result_card() -> void:
 		result_image.custom_minimum_size.y = 48
 	if _card_height(inner)>room:
 		result_image.visible = false
-	# The line above the card already says how the run ended.
 	result_headline.visible = true
+	_size_unlock_pictures(56.0)
+	result_headline.add_theme_font_size_override("font_size",32)
 	result_score.add_theme_font_size_override("font_size",52)
+	if chain_chip!=null and is_instance_valid(chain_chip):
+		chain_chip.visible = true
 	if _card_height(inner)>room:
-		result_headline.visible = duel
+		result_headline.add_theme_font_size_override("font_size",24)
 		result_score.add_theme_font_size_override("font_size",38)
+	# Nice to know, but it opens a row of its own.
+	if _card_height(inner)>room and chain_chip!=null and is_instance_valid(chain_chip):
+		chain_chip.visible = false
 	# The level row stays longest when something was gained; without a level-up it is the first to go.
 	if _card_height(inner)>room and result_level.visible and not bool(result_level.get_meta("level_up",false)):
 		result_level.visible = false
@@ -2429,11 +2508,23 @@ func _fit_result_card() -> void:
 		result_reward.max_lines_visible = lines
 	if _card_height(inner)>room:
 		result_best_badge.visible = false
+	if _card_height(inner)>room and not result_chips.get_children().is_empty():
+		result_reward.visible = false
+	# Phone on its side with large text: smaller pictures of the new modes, then no headline (stars and score stay).
+	if _card_height(inner)>room:
+		_size_unlock_pictures(34.0)
+	if _card_height(inner)>room and not duel:
+		result_headline.visible = false
 	result_card.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var half := minf(_card_height(inner),room)*0.5
 	result_card.offset_top = -half
 	result_card.offset_bottom = half
 	result_card.pivot_offset = result_card.size*0.5
+
+func _size_unlock_pictures(tall: float) -> void:
+	for cell in result_unlocks.get_children():
+		if cell is VBoxContainer:
+			(cell.get_child(0) as Control).custom_minimum_size.y = tall
 
 # Height the card needs, measured from the fonts. Label minimum sizes are only refreshed while
 # a label is visible and laid out, so a just-shown wrapped label reports a stale (huge) height.
@@ -2445,11 +2536,22 @@ func _card_height(inner: float) -> float:
 		var item := child as Control
 		if item==null or not item.visible:
 			continue
-		total += _wrapped_height(item as Label,inner) if item is Label else item.get_combined_minimum_size().y
+		total += _wrapped_height(item as Label,inner) if item is Label else _chips_height() if item==result_chips else item.get_combined_minimum_size().y
 		shown += 1
 	total += float(col.get_theme_constant("separation"))*float(maxi(0,shown-1))
 	var panel := result_card.get_theme_stylebox("panel")
 	return total+(panel.get_minimum_size().y if panel!=null else 0.0)
+
+# Counted here as well: a grid only notices a frame later that one of its chips was hidden.
+func _chips_height() -> float:
+	var count := 0
+	var tallest := 0.0
+	for chip in result_chips.get_children():
+		if not chip.is_queued_for_deletion() and (chip as Control).visible:
+			count += 1
+			tallest = maxf(tallest,(chip as Control).get_combined_minimum_size().y)
+	var rows := ceili(float(count)/float(maxi(1,result_chips.columns)))
+	return tallest*float(rows)+float(result_chips.get_theme_constant("v_separation"))*float(maxi(0,rows-1))
 
 func _wrapped_height(label: Label, width: float) -> float:
 	var font := label.get_theme_font("font")
@@ -2460,6 +2562,7 @@ func _wrapped_height(label: Label, width: float) -> float:
 	var height := font.get_multiline_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,width,font_size).y
 	if label.max_lines_visible>0:
 		height = minf(height,line_height*float(label.max_lines_visible))
+	height += float(label.get_theme_constant("line_spacing"))*maxf(0.0,roundf(height/line_height)-1.0)
 	return maxf(height,line_height)
 
 func _hide_result_card() -> void:
@@ -2483,7 +2586,7 @@ func _refresh_stage_row() -> void:
 	if stage_row==null:
 		return
 	var region := _stage_region()
-	stage_row.visible = region_picker.visible and region>=0
+	stage_row.visible = region_picker.visible and region>=0 and not result_card.visible
 	if classic_td_button!=null:
 		var show_link := region_picker.visible and region_picker.selected in [13,14] and not run.running
 		if show_link!=classic_td_button.visible:
@@ -2642,7 +2745,10 @@ func _bar_box(fill: Color, edge: Color) -> StyleBoxFlat:
 	box.set_corner_radius_all(8)
 	return box
 
+var chain_chip: PanelContainer
+
 func _fill_result_chips(reward: Dictionary) -> void:
+	chain_chip = null
 	for chip in result_chips.get_children():
 		chip.queue_free()
 	var chest_count := (2 if bool(reward.get("bonus_chest",false)) else 1) if bool(reward.get("chest",false)) else 0
@@ -2672,7 +2778,7 @@ func _fill_result_chips(reward: Dictionary) -> void:
 		line.add_child(amount)
 		result_chips.add_child(chip)
 	if run.best_chain>=3:
-		var chain_chip := PanelContainer.new()
+		chain_chip = PanelContainer.new()
 		chain_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chain_chip.add_theme_stylebox_override("panel",AtlasSkin.card(Color("#2a1d14"),Color("#ff9a3d"),14))
 		var chain_label := _label(say("Best chain ×%d","Beste Kette ×%d") % run.best_chain,20)
@@ -2987,6 +3093,15 @@ func _station_reward() -> String:
 func _station_color() -> Color:
 	return Color("#ff8be8") if run.region==5 else Color("#ffd179") if run.region in [0,3] else Color("#81e5ff") if run.region==1 else Color("#b2ffc0")
 
+# Text in the world: always the same size on the screen, however far the camera is away.
+func _world_caption(at: Vector2, text: String, color: Color) -> void:
+	var font := ThemeDB.fallback_font
+	var text_size := roundi(float(TEXT_MIN)/maxf(zoom,0.3))
+	var width := font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size).x
+	at.x -= width*0.5
+	field.draw_string_outline(font,at,text,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size,6,Color("#12202a"))
+	field.draw_string(font,at,text,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size,color)
+
 func _draw_stations() -> void:
 	var color := _station_color()
 	var art: Texture2D = NEON_RELAY_ART if run.region==5 else MAGMA_RELAY_ART if run.region==4 else FROST_RELAY_ART if run.region==3 else AtlasSkin.art("crusher" if run.region==0 else "console" if run.region==1 else "shipping_crate")
@@ -3008,8 +3123,7 @@ func _draw_stations() -> void:
 			field.draw_arc(at,Rules.STATION_RADIUS+7,-PI*0.5,-PI*0.5+TAU*float(station.progress)/Rules.STATION_HOLD,40,Color("#ff856d") if run.station_contested else color,6,true)
 		_sprite(art,at,58,Color(0.65,0.72,0.76) if used else Color.WHITE)
 		var caption := say("USED","BENUTZT") if used else say("OFFLINE","OFFLINE") if not ready else say("CONTESTED","UMKÄMPFT") if focus and run.station_contested else _station_name()
-		field.draw_string_outline(font,at+Vector2(-66,Rules.STATION_RADIUS+17),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,4,Color("#12202a"))
-		field.draw_string(font,at+Vector2(-66,Rules.STATION_RADIUS+17),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,active_color)
+		_world_caption(at+Vector2(0,Rules.STATION_RADIUS+4.0+17.0/maxf(zoom,0.3)),caption,active_color)
 
 func _draw_defense() -> void:
 	var font := ThemeDB.fallback_font
@@ -3039,8 +3153,7 @@ func _draw_defense() -> void:
 		var tesla := int(pad.get("type",0))==Rules.DEFENSE_TESLA
 		var kind_name := say("TESLA","TESLA") if tesla else say("CANNON","KANONE")
 		var caption := kind_name+" "+(say("MAX","MAX") if level>=Rules.DEFENSE_COSTS.size() else ("%s %d" % [say("BUILD","BAUEN") if level==0 else "Lv%d»%d" % [level,level+1],cost]))
-		field.draw_string_outline(font,at+Vector2(-66,Rules.DEFENSE_PAD_RADIUS+18),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,4,Color("#12202a"))
-		field.draw_string(font,at+Vector2(-66,Rules.DEFENSE_PAD_RADIUS+18),caption,HORIZONTAL_ALIGNMENT_CENTER,132,15,color)
+		_world_caption(at+Vector2(0,Rules.DEFENSE_PAD_RADIUS+4.0+17.0/maxf(zoom,0.3)),caption,color)
 
 func _elite_name(subtype: int) -> String:
 	return [say("RAMMER","RAMMBOT"),say("BARRAGE","SALVENBOT"),say("BULWARK","BASTION")][clampi(subtype,0,2)]
@@ -3294,11 +3407,10 @@ func _draw_field() -> void:
 			var ring_color := Color("#acffd4") if float(a.get("recovery",0.0))>0.0 else Color("#ffe083")
 			field.draw_arc(at,r*1.35,0,TAU,32,ring_color,4,true)
 			var caption := _elite_name(int(a.art))
-			field.draw_string_outline(ThemeDB.fallback_font,at+Vector2(-65,-r-24),caption,HORIZONTAL_ALIGNMENT_CENTER,130,16,5,Color("#14202b"))
-			field.draw_string(ThemeDB.fallback_font,at+Vector2(-65,-r-24),caption,HORIZONTAL_ALIGNMENT_CENTER,130,16,ring_color)
+			_world_caption(at+Vector2(0,-r-24),caption,ring_color)
 		if kind==1 and int(a.art)==3:
 			field.draw_arc(at,r*1.35,0,TAU,24,Color("#82ffbd"),3,true)
-			field.draw_string(ThemeDB.fallback_font,at+Vector2(-45,-r-24),say("REPAIR","REPARATUR"),HORIZONTAL_ALIGNMENT_CENTER,90,14,Color("#a8ffce"))
+			_world_caption(at+Vector2(0,-r-24),say("REPAIR","REPARATUR"),Color("#a8ffce"))
 		if kind==1 and int(a.art)==4:
 			var guard_color := Color("#6edbff") if float(a.attack)<=0.0 else Color("#ffcf85")
 			field.draw_arc(at,r*1.35,0,TAU,24,guard_color,3,true)
@@ -3560,7 +3672,7 @@ func _draw_field() -> void:
 		for strip in [Rect2(0,0,field.size.x,14),Rect2(0,field.size.y-14,field.size.x,14),Rect2(0,0,14,field.size.y),Rect2(field.size.x-14,0,14,field.size.y)]:
 			field.draw_rect(strip,Color(1.0,0.15,0.12,danger_alpha))
 	_draw_objective_arrow()
-	_draw_coach_card()
+	_draw_top_left()
 	_draw_notice()
 	# Round minimap uses a shared coordinate transform, keeping all markers inside its frame.
 	var map_center := Vector2(field.size.x-65,65)
@@ -3583,7 +3695,8 @@ func _draw_field() -> void:
 		# Pops on every kill (combo_time was just reset to 2.8) and grows with the combo.
 		var pop := clampf((run.combo_time-2.45)/0.35,0.0,1.0) if not reduced else 0.0
 		var combo_scale := 1.0+0.35*pop+0.012*float(mini(run.combo,30))
-		var combo_at := Vector2(field.size.x-70,136)
+		# The plate grows with the combo and stays inside the arena.
+		var combo_at := Vector2(field.size.x-maxf(70.0,61.0*combo_scale+4.0),136)
 		_sprite(combo_art,combo_at,122.0*combo_scale)
 		var combo_label := "x%d" % run.combo
 		var combo_size := roundi((18.0+float(mini(run.combo,30))*0.4)*(1.0+0.3*pop))
