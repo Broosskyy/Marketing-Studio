@@ -28,6 +28,7 @@ def trousers(f, P, mat, z0=.06, z1=1.0, off=.014, loose=0.0, fold=None, soft=.7)
     """loose widens the legs towards the hem."""
     k = P.height/1.75; e = fold or folds(60, 14)
     if loose: e = f'({e}+{F(loose)}*sst({F(.80*k)},{F(.25*k)},r.z)*(1.+.35*sin(atan2(r.y-.03,abs(r.x)-{F(.16*k)})*5.+r.z*9.)))'
+    e = f'min({e},{F(max(.004, .045-off*k))})'      # the body volume ends 5.5 cm outside the skin: wider legs would be cut open there
     return f.add(P.wear(off*k, r_box(P, z0*k, z1*k), e, soft=soft), mat)
 def boots(f, P, mat, h=.32, off=.012, sole=None, cuff=0.0, toe=1.0, heel=.012, flare=.0, shoe=False, qs='rl'):
     """Boot with real sole; h: height of the shaft."""

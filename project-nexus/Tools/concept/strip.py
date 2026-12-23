@@ -91,7 +91,7 @@ def flat(P, t=.003):
     """Shadow lying in front of the person: silhouette turned down to the floor and stretched."""
     n = outline(P, t=t); q = X(n, (0, .03, t*.9), rot(-90)); return I(0, q, box((0, 1.5, 0), (2, 2.2, .1)))
 
-@strip('C3', 'Platz nehmen: Sie setzt sich, und alles Lose hebt sich', az=30, target=(-.04, .10, 1.08), frame=2.60)
+@strip('C3', 'Platz nehmen: Sie setzt sich, und alles Lose hebt sich', az=30, target=(-.04, .10, 1.24), frame=2.95)
 def s_c3(w):
     for t, k in (('Sie gießt Tee ein', 0.), ('Der Stuhl fehlt, das macht nichts', .38), ('Die Dinge werden leicht', .70), ('Sie sitzt, fünf Dinge warten', 1.)): yield t, (lambda k=k: fig('C3', t=k))
 
@@ -154,7 +154,7 @@ def map_open(w):
         for j in range(3): x0, x1 = -.42+.14*i, -.28+.14*i; z0, z1 = -.27+.18*j, -.09+.18*j; y = lambda k: .022*(-1)**k; a, b, d, e = V(x0, y(i), z0), V(x1, y(i+1), z0), V(x1, y(i+1), z1), V(x0, y(i), z1); T += [tuple(c+R@q for q in t) for t in ((a, b, d), (a, d, e))]
     f.add(Tris(T), fig_g.MAP(1.6)); return f
 
-@strip('G4', 'Schwarm: Die Person zerstiebt und einigt sich neu', az=20, target=(.12, .06, 1.20), frame=2.95)
+@strip('G4', 'Schwarm: Die Person zerstiebt und einigt sich neu', az=16, target=(.14, .06, 1.36), frame=3.35)
 def s_g4(w):
     def two():
         import fig_g

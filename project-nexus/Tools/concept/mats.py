@@ -41,11 +41,11 @@ def cloth(col='#7a6a58', col2=None, weave=900, rough=.9, sheen=.35, scale=1.0, w
     if dirt: c += f'M.col=mix(M.col,vec3f(.07,.05,.035),{F(dirt)}*sst(.55,.0,p.z*1.6+.35*(f-.5)));'
     if tl: c += f'M.tl={F(tl)}; M.th={F(th)};'
     return Mat(c, f'(.00022*(sin(q.x*{F(weave)})*sin(q.z*{F(weave)}*.97)+sin(q.y*{F(weave)}))+{F(.0012+wrinkle*.01)}*fbm(q*{F(19*scale)}))', eps=.0012)
-def pinstripe(P, col='#25262c', line='#8a867c', amt=.75, k=1.):
+def pinstripe(P, col='#25262c', line='#8a867c', amt=.75, k=1., mult=1., w=(.075, .030), **kw):
     """Suit cloth: the stripes run along the nearest limb (angle around its bone), as a tailor would cut it."""
     J = P.jp; S = [(J['pelvis'], J['neck_01'], .15*k, 44)]+[(J[a+'_'+s], J[b+'_'+s], r*k, n) for s in 'rl' for a, b, r, n in (('thigh', 'calf', .080, 22), ('calf', 'foot', .060, 22), ('upperarm', 'lowerarm', .055, 16), ('lowerarm', 'hand', .045, 16))]; c = 'var bd=9.; var bl=0.;'
-    for a, b, r, n in S: d = np.asarray(b, float)-np.asarray(a, float); L = np.linalg.norm(d); d = d/L; u = np.cross(d, (0, 1, 0)); u /= np.linalg.norm(u); w = np.cross(d, u); c += f'{{let e=p-{v3(a)}; let h=clamp(dot(e,{v3(d)}),0.,{F(L)}); let o=e-{v3(d)}*h; let s=length(o)/{F(r)}; if(s<bd){{bd=s; bl=sst(.075,.030,abs(fract(atan2(dot(e,{v3(u)}),dot(e,{v3(w)}))*{F(n/6.2831853)})-.5));}}}}'
-    return cloth(col, weave=1500, rough=.8, pattern=c+f'M.col=mix(M.col,{c3(line)},bl*{F(amt)});')
+    for a, b, r, n in S: d = np.asarray(b, float)-np.asarray(a, float); L = np.linalg.norm(d); d = d/L; u = np.cross(d, (0, 1, 0)); u /= np.linalg.norm(u); o_ = np.cross(d, u); c += f'{{let e=p-{v3(a)}; let h=clamp(dot(e,{v3(d)}),0.,{F(L)}); let o=e-{v3(d)}*h; let s=length(o)/{F(r)}; if(s<bd){{bd=s; bl=sst({F(w[0])},{F(w[1])},abs(fract(atan2(dot(e,{v3(u)}),dot(e,{v3(o_)}))*{F(round(n*mult)/6.2831853)})-.5));}}}}'
+    return cloth(col, **{**dict(weave=1500, rough=.8), **kw}, pattern=c+f'M.col=mix(M.col,{c3(line)},bl*{F(amt)});')
 def knit(col='#8a8272', pitch=90, sheen=.5): return Mat(f'let f=fbm(q*9.); M.col={c3(col)}*(.75+.5*f)*(.75+.25*(sin(q.z*{F(pitch*2)})*.5+.5)); M.rough=.95; M.f0=.02; M.sheen={F(sheen)};', f'(.0016*abs(sin(q.z*{F(pitch)}+.9*abs(sin((q.x+q.y)*{F(pitch*1.2)})))))', eps=.0012)
 def _d(comb): return v3(np.array(comb, float)/np.linalg.norm(comb))
 def fur(col='#6b5a48', col2='#2e241b', comb=(0, 0, -1), scale=1.0, tip=None, sheen=.6, extra=''):

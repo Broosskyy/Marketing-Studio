@@ -41,16 +41,16 @@ def batch(folder):
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler); srv.daemon_threads = True; S.update(jobs=queue.Queue(), blobs={}); threading.Thread(target=srv.serve_forever, daemon=True).start(); prof = os.path.join(WORK, 'edge', str(os.getpid()))   # own profile: two runs at once would otherwise share one window
     p = subprocess.Popen([EDGE, '--headless=new', '--guest', '--no-first-run', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--enable-dawn-features=use_dxc,allow_unsafe_apis', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-background-networking', '--disable-extensions', '--user-data-dir='+prof, f'http://127.0.0.1:{srv.server_port}/'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=0x4000)
     try:
-        start = time.time()
+        start = time.time(); last = 0
         for path in sorted(glob.glob(folder+'/*.job')):
             if os.path.exists(path+'.npy') or os.path.exists(path+'.err'): continue
-            if time.time()-start > 200: print('   rest in the next run', flush=True); break
+            if last and time.time()-start+last*1.25 > 270: print('   rest in the next run', flush=True); break      # one place in the queue stays under five minutes
             t0 = time.time(); q = pickle.load(open(path, 'rb')); S['blobs'].clear(); T = []
             for x in q['tex']: t = np.load(x); T.append(dict(id=put(np.ascontiguousarray(t.transpose(2, 1, 0) if t.ndim == 3 else t.transpose(2, 1, 0, 3)).tobytes()), n=list(t.shape[:3]), c=1 if t.ndim == 3 else 4)); del t
             j = dict(msg=dict(code=put(q['code'].encode()), unif=put(q['unif']), data=put(q['data'].tobytes()), tex=T, W=q['W'], H=q['H'], spp=q['spp'], per=1, tile=128), ev=threading.Event(), log=[]); S['jobs'].put(j)
             if not j['ev'].wait(280): print(os.path.basename(path), 'timeout', flush=True); open(path+'.err', 'w').write('timeout'); break
             if 'err' in j: open(path+'.err', 'w', encoding='utf8').write(j['err']); print(os.path.basename(path), 'failed', flush=True); continue
-            np.save(path+'.npy', np.frombuffer(j['raw'], np.float32).astype(np.float32)); print(f'   {q["name"]} {q["W"]}x{q["H"]} {q["spp"]} spp {time.time()-t0:.1f} s', ', '.join(j['log']), flush=True); S['blobs'].clear()
+            last = time.time()-t0; np.save(path+'.npy', np.frombuffer(j['raw'], np.float32).astype(np.float32)); print(f'   {q["name"]} {q["W"]}x{q["H"]} {q["spp"]} spp {time.time()-t0:.1f} s', ', '.join(j['log']), flush=True); S['blobs'].clear()
     finally: subprocess.run(['taskkill', '/PID', str(p.pid), '/T', '/F'], capture_output=True); srv.shutdown(); time.sleep(1); shutil.rmtree(prof, ignore_errors=True)
 
 def store(folder, i, q):

@@ -39,10 +39,17 @@ def sheet(path, ims, cols, labels=None, bg=(214, 214, 212)):
     S.save(path, quality=88); return S
 def im(a): return Image.fromarray((np.clip(a, 0, 1)*255+.5).astype(np.uint8))
 def view(f): return {k: f.kw[k] for k in ('az', 'el', 'frame', 'target') if k in f.kw}
-SIZE = dict(proof=(560, 700, 64), final=(1200, 1500, 72))
+SIZE = dict(proof=(560, 700, 64), final=(1000, 1250, 72), pilot=(900, 1125, 60))
+def around(f, turns=(0, 78, 180)):
+    """The same figure from several sides: one scale for all, every view centred by its own outline."""
+    v = view(f); fr = v['frame']*1.8; o = []
+    for t in turns:
+        az = v.get('az', 22)+t; a = qk.quick(f, 256, 320, **{**v, 'az': az, 'frame': fr}, mask=True); s = fr/320; ys, xs = np.nonzero(a); X = np.flatnonzero(np.bincount(xs, minlength=256) >= 2); Y = np.flatnonzero(np.bincount(ys, minlength=320) >= 2); x0, x1, top, bot = (X[0]-128)*s, (X[-1]+1-128)*s, (160-Y[0])*s, (160-Y[-1]-1)*s; r = np.radians(az); T = np.array(v['target'], float); T[:2] += np.array([-np.cos(r), np.sin(r)])*(x0+x1)/2; o.append([az, max((top-bot)/.88, (x1-x0)/.8/.92), T, top, bot])
+    F_ = max(q[1] for q in o); z = v['target'][2]+(max(q[3] for q in o)+min(q[4] for q in o))/2+.01*F_; return [(az, dict(az=az, frame=F_, target=(T[0], T[1], z), el=v.get('el', 4))) for az, _, T, _, _ in o]
 def jobs_of(i, cmd, opt):
     """All pictures wanted of one figure."""
-    f = build(i); W, H, n = SIZE[cmd]; v = view(f); n = int(n*f.kw.get('spp', 1)); o = []
+    f = build(i, cmd != 'pilot'); W, H, n = SIZE[cmd]; v = view(f); n = int(n*f.kw.get('spp', 1)); o = []
+    if cmd == 'pilot': return [studio.shot(f, f'{i}_{k}', W, H, spp=n, human=GREY, **q) for k, (_, q) in enumerate(around(f, opt.get('turns', (0, 78, 180))))]
     for az in opt.get('az', [v.get('az', 22)]): o.append(studio.shot(f, i+(f'_{az}' if 'az' in opt else ''), W, H, spp=n, human=GREY, **{**v, 'az': az}))
     if opt.get('face') and 'face' in f.kw: o.append(studio.shot(f, i+'_face', 560, 700, spp=n, human=GREY, az=opt.get('faz', v.get('az', 22)), el=v.get('el', 4), frame=f.kw.get('faceframe', .46), target=f.kw['face'], S=.7))
     return o

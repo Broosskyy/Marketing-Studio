@@ -16,7 +16,7 @@ def beard_area(q, up=0.0):
 
 def grow(P, area, field, length, n=1800, r=.0024, tip=.0006, steps=16, curl=0.0, curl_f=60, grav=.25, lift=.004, layers=.012, seed=3, collide=(), h=.0017, clump=.6, key='', region=None, follow=.45, k=5, bake=True, stand=.25, stick=0.0):
     """field(x, q, t): wanted direction (world) for strand points x with root coordinates q at share t of the length. length: metres or function of q."""
-    x, nn, q, s, f = _head(P); w = area(q); rng = np.random.default_rng(seed); tri = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]); A = np.linalg.norm(np.cross(x[tri[:, 1]]-x[tri[:, 0]], x[tri[:, 2]]-x[tri[:, 0]]), axis=1)*w[tri].min(1); i = rng.choice(len(tri), n, p=A/A.sum()); a = rng.random((n, 2)); a = np.where(a.sum(1, keepdims=True) > 1, 1-a, a); b = np.c_[1-a.sum(1), a]
+    x, nn, q, s, f = _head(P); w = area(q); rng = np.random.default_rng(seed); tri = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]); A = np.linalg.norm(np.cross(x[tri[:, 1]]-x[tri[:, 0]], x[tri[:, 2]]-x[tri[:, 0]]), axis=1)*w[tri].min(1); A = A if A.sum() > 0 else np.linalg.norm(x[tri].mean(1)-x[w.argmax()], axis=1) < .02; i = rng.choice(len(tri), n, p=A/A.sum()); a = rng.random((n, 2)); a = np.where(a.sum(1, keepdims=True) > 1, 1-a, a); b = np.c_[1-a.sum(1), a]
     X = (x[tri[i]]*b[..., None]).sum(1); N_ = nrm_rows((nn[tri[i]]*b[..., None]).sum(1)); Q = (q[tri[i]]*b[..., None]).sum(1); L = (length(Q) if callable(length) else np.full(n, length))*(1+rng.normal(size=n)*.09); L = np.maximum(L, .006); lay = lift+layers*rng.random(n)**1.5; out = [X-N_*.002]; d = nrm_rows(N_*stand+nrm_rows(field(X, Q, 0))*(1-stand)); p = X.copy(); ph = rng.random((n, 3))*6.28
     # neighbouring roots share their noise so that locks form
     from scipy.spatial import cKDTree
