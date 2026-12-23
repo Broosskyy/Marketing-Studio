@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/destroy-everything-device.yml
       - casual-games/destroy-everything/tools/android_device_check.py
+      - casual-games/destroy-everything/tools/pad_android_template.py
 permissions:
   contents: read
 concurrency:
@@ -23,8 +24,10 @@ jobs:
         include:
           - { api: 24, image: "system-images;android-24;google_apis;x86_64" }
           - { api: 30, image: "system-images;android-30;google_apis;x86_64" }
-          - { api: 36, image: "system-images;android-36;google_apis_ps16k;x86_64" }
-    name: Android API ${{ matrix.api }}
+          - { api: 36, image: "system-images;android-36;google_apis;x86_64" }
+          - { api: 36, image: "system-images;android-36;google_apis_ps16k;x86_64", note: " with 16 KB pages" }
+          - { api: 36, image: "system-images;android-36;google_apis_ps16k;x86_64", note: " with 16 KB pages, padded", pad: true }
+    name: Android API ${{ matrix.api }}${{ matrix.note }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -68,6 +71,7 @@ jobs:
           project="$GITHUB_WORKSPACE/casual-games/destroy-everything"
           # The emulator has a PC processor, so only here the game is built for x86_64.
           sed -i 's#architectures/arm64-v8a=true#architectures/arm64-v8a=false#; s#architectures/x86_64=false#architectures/x86_64=true#' "$project/export_presets.cfg"
+          if [ "${{ matrix.pad }}" = true ]; then python3 "$project/tools/pad_android_template.py" "$HOME/.local/share/godot/export_templates/4.8.stable/android_debug.apk"; fi
           "$engine" --headless --path "$project" --editor --import --quit > /tmp/import.log 2>&1
           "$engine" --headless --path "$project" --export-debug Android /tmp/game.apk > /tmp/export.log 2>&1 || { tail -40 /tmp/export.log; exit 1; }
           ls -la /tmp/game.apk
@@ -88,6 +92,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: device-api-${{ matrix.api }}
+          name: device-api-${{ matrix.api }}${{ matrix.note }}
           path: ${{ runner.temp }}/pictures
           retention-days: 7

@@ -5,6 +5,7 @@ extends Control
 signal closed
 signal round_ended
 
+const SafeArea = preload("res://core/safe_area.gd")
 const Rules = preload("res://core/tower_defense.gd")
 const Art = preload("res://ui/arcade_art.gd")
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
@@ -109,6 +110,7 @@ func _ready() -> void:
 	bg.color = Color("#0d1826")
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.add_to_group(SafeArea.BEHIND)
 	start_art = TextureRect.new()
 	start_art.texture = load("res://art/menu_background.webp")
 	start_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -117,6 +119,7 @@ func _ready() -> void:
 	start_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(start_art)
 	start_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	start_art.add_to_group(SafeArea.BEHIND)
 	var margin := MarginContainer.new()
 	add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

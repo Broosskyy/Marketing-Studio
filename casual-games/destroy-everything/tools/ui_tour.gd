@@ -14,6 +14,7 @@ var small: Dictionary = {}
 
 func _initialize():
 	var args := OS.get_cmdline_user_args()
+	read_cutout(args)
 	out_dir = args[0]
 	if args.size()>1: tour_lang = args[1]
 	tour = Array(args[2].split(",")) if args.size()>2 else SCREENS.duplicate()

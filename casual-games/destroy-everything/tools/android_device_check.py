@@ -5,9 +5,10 @@
 
 Start, playing, the back key, leaving and returning, the save after the system ended the app,
 no crash and no script error. --log-pictures prints small pictures into the log (CI).
-Needs a debug APK, because the save is read with "run-as".
+Needs a debug APK, because the save is read with "run-as", and Pillow.
 """
 import base64, io, json, os, re, subprocess, sys, time
+from PIL import Image
 
 APP = "com.broosskyy.destroyeverything"
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -38,12 +39,21 @@ def picture(name):
     path = os.path.join(folder, name + ".png")
     with open(path, "wb") as f: f.write(raw)
     if "--log-pictures" in sys.argv:
-        from PIL import Image
         small = Image.open(io.BytesIO(raw)).convert("RGB")
         small.thumbnail((480, 860))
         out = io.BytesIO(); small.save(out, "JPEG", quality=62)
         print("PICTURE %s %s" % (name, base64.b64encode(out.getvalue()).decode()), flush=True)
-    return raw
+    return Image.open(io.BytesIO(raw)).convert("RGB")
+
+
+def blue_button(image, top, bottom, left=0.4):
+    """Finds the blue button of the header: (x, y, upper edge), all as a share of the screen."""
+    w, h = image.size
+    hits = [(x, y) for y in range(int(h * top), int(h * bottom), 4) for x in range(int(w * left), w, 4)
+            if (lambda c: c[2] > 225 and 40 < c[0] < 95 and 130 < c[1] < 185)(image.getpixel((x, y)))]
+    if len(hits) < 30: return None
+    xs, ys = sorted(p[0] for p in hits), sorted(p[1] for p in hits)
+    return xs[len(xs) // 2] / w, ys[len(ys) // 2] / h, ys[len(ys) // 50] / h
 
 
 def running(): return shell("pidof " + APP).strip()
@@ -93,8 +103,13 @@ adb("logcat", "-c")
 print(start().strip())
 check(wait(running, 20), "starts")
 time.sleep(4); picture("01_loading")
-time.sleep(22); picture("02_first_screen")
+time.sleep(22); first = picture("02_first_screen")
 check(bool(running()) and in_front(), "first screen is reached")
+cutout = re.search(r"DisplayCutout\{insets=Rect\(\d+, (\d+) -", shell("dumpsys window displays"))
+cutout = int(cutout.group(1)) if cutout else 0
+menu = blue_button(first, 0.0, 0.2)
+print("Cutout: %d px, menu button: %s" % (cutout, menu))
+check(menu is not None and menu[2] * first.size[1] >= cutout, "the header stays below the camera cutout")
 # First start opens World Eater; the green button at the bottom starts the run.
 tap(0.5, 0.958, 3.0); picture("03_run")
 drag(0.5, 0.6, 0.8, 0.45, 2500); drag(0.5, 0.6, 0.2, 0.5, 2500); picture("04_run_later")
@@ -110,12 +125,26 @@ if running(): shell("am force-stop " + APP)
 start(); time.sleep(20); picture("07_started_again")
 after = save()
 check(bool(before) and all(before.get(k) == after.get(k) for k in ("coins", "eater_best", "language")), "the save survives when the system ends the app")
+# Back key: a window closes alone, then the game leaves from the menu.
+menu = blue_button(picture("08_before_menu"), 0.0, 0.2)
+if menu:
+    tap(menu[0], menu[1], 2.0)
+    gear = blue_button(picture("09_menu"), 0.0, 0.35, 0.6)
+    if check(gear is not None, "the menu opens"):
+        tap(gear[0], gear[1], 2.0); opened = picture("10_settings")
+        shell("input keyevent 4"); time.sleep(1.5); closed = picture("11_back")
+        check(bool(running()) and in_front() and list(opened.getdata())[::997] != list(closed.getdata())[::997], "back key closes the open window, not the game")
+        shell("input keyevent 4"); time.sleep(3)
+        check(not in_front(), "back key in the menu leaves the game")
 print("Memory: " + " ".join(re.findall(r"TOTAL(?: PSS)?:?\s+\d+", shell("dumpsys meminfo " + APP))[:1]))
 log = adb("logcat", "-d", limit=120)
 with open(os.path.join(folder, "logcat.txt"), "w") as f: f.write(log)
 trouble = [l for l in log.splitlines() if re.search(r"FATAL EXCEPTION|SCRIPT ERROR|USER ERROR|ANR in " + APP + r"|Fatal signal|godot.*E .*ERROR", l)]
 check(not trouble, "no crash and no script error")
-for line in trouble[:20]: print("   " + line)
-for line in [l for l in log.splitlines() if re.search(r"\bgodot\b", l, re.I)][:40]: print("LOG " + line[:200])
+for line in trouble[:4]: print("   " + line)
+crash = [l for l in log.splitlines() if re.search(r" F DEBUG |linker|page size|16 ?[Kk]B", l)]
+if trouble:
+    for line in crash[:70]: print("CRASH " + line[31:230])
+for line in [l for l in log.splitlines() if re.search(r"\bgodot\b", l, re.I)][:15]: print("LOG " + line[:200])
 print("Android device check: %d failures (%d passed)" % (bad, good))
 sys.exit(1 if bad else 0)

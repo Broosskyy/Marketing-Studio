@@ -9,6 +9,7 @@ signal gift_requested(id: int)
 signal pay_requested(offer: Dictionary)
 signal rules_opened
 
+const SafeArea = preload("res://core/safe_area.gd")
 const BuildInfo = preload("res://core/build_info.gd")
 const Client = preload("res://core/online_client.gd")
 const Cosmetics = preload("res://core/cosmetics.gd")
@@ -287,6 +288,7 @@ func _ready() -> void:
 	bg.color = Color("#101b2c")
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.add_to_group(SafeArea.BEHIND)
 	var frame := MarginContainer.new()
 	add_child(frame)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

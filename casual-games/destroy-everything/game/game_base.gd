@@ -11,6 +11,7 @@ const Career = preload("res://core/eater_career.gd")
 const RewardFX = preload("res://core/reward_fx.gd")
 const ArcadeAudio = preload("res://core/arcade_audio.gd")
 const Sfx = preload("res://core/sfx_player.gd")
+const SafeArea = preload("res://core/safe_area.gd")
 const Hero = preload("res://core/hero_progress.gd")
 const LootArt = preload("res://ui/loot_art.gd")
 const GeneratedArt = preload("res://ui/generated_art.gd")
@@ -171,6 +172,8 @@ const BOSS_NAMES = ["Scrap press", "Crystal titan", "Factory mech", "Space shutt
 var backdrop: ColorRect
 # Menu background layers (colour, picture, ambient lights, shade); hidden behind full-screen modes.
 var backdrop_layers: Array[CanvasItem] = []
+# Left, top, right, bottom: kept free for the camera cutout and the gesture bar.
+var safe_margin := Vector4.ZERO
 var world_art: TextureRect
 var background_cache: Dictionary = {}
 var boss_icons: Array[Texture2D] = []
@@ -646,20 +649,53 @@ func _start_play() -> void:
 	_refresh()
 
 
+# The part of the screen that buttons and texts may use.
+func _usable_rect() -> Rect2i:
+	var all := Vector2i(get_viewport_rect().size)
+	return Rect2i(int(safe_margin.x),int(safe_margin.y),all.x-int(safe_margin.x+safe_margin.z),all.y-int(safe_margin.y+safe_margin.w))
+
+
+# A page: full width below its title bar.
+func _page_rect() -> Rect2i:
+	var usable := _usable_rect()
+	return Rect2i(usable.position+Vector2i(6,48),usable.size-Vector2i(12,54))
+
+
+# In the middle, but never with the title bar above the edge.
+func _centered(window_size: Vector2i) -> Vector2i:
+	var usable := _usable_rect()
+	var at := usable.position+(usable.size-window_size)/2
+	return Vector2i(at.x,maxi(at.y,usable.position.y+48))
+
+
+func _apply_safe_area() -> void:
+	var margin: Vector4 = SafeArea.margin(get_window())
+	if margin==safe_margin:
+		return
+	safe_margin = margin
+	SafeArea.stretch(self,-margin)
+	for node in get_tree().get_nodes_in_group(SafeArea.BEHIND):
+		if node is Control and is_ancestor_of(node):
+			SafeArea.stretch(node,margin)
+	for dialog in styled_dialogs:
+		if is_instance_valid(dialog) and dialog.visible and bool(dialog.get_meta("page",false)):
+			_hold_page_rect(dialog)
+
+
 func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
-	var viewport_size := Vector2i(get_viewport_rect().size)
+	var viewport_size := _usable_rect().size
 	# Phones held upright: big screens open as full pages instead of windows over the menu,
 	# so the player is always on exactly one screen (feedback: too many layers, hard to follow).
 	var page := requested.y>=640 and viewport_size.y>viewport_size.x
 	dialog.set_meta("page",page)
 	if page:
-		var page_size := Vector2i(viewport_size.x-12,viewport_size.y-54)
+		var page_size := _page_rect().size
 		dialog.min_size = Vector2i(0,0)
 		dialog.max_size = viewport_size
 		dialog.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dialog.get_label().custom_minimum_size.x = maxi(200,page_size.x-46)
 		dialog.size = page_size
-		dialog.popup(Rect2i(Vector2i(6,48),page_size))
+		dialog.popup(_page_rect())
 		_hold_page_rect(dialog)
 		return
 	var width := mini(requested.x, maxi(300, viewport_size.x - 24))
@@ -671,6 +707,7 @@ func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
 	text_label.custom_minimum_size.x = maxi(200, width - 46)
 	dialog.size = Vector2i(width, height)
 	dialog.popup_centered(Vector2i(width, height))
+	dialog.position = _centered(dialog.size)
 	_fit_dialog_height.call_deferred(dialog, height)
 	_fit_dialog_settled(dialog, height)
 
@@ -681,10 +718,10 @@ func _hold_page_rect(dialog: AcceptDialog) -> void:
 	for i in range(3):
 		if not is_instance_valid(dialog) or not dialog.visible:
 			return
-		var viewport_size := Vector2i(get_viewport_rect().size)
-		dialog.max_size = viewport_size
-		dialog.size = Vector2i(viewport_size.x-12,viewport_size.y-54)
-		dialog.position = Vector2i(6,48)
+		var page := _page_rect()
+		dialog.max_size = _usable_rect().size
+		dialog.size = page.size
+		dialog.position = page.position
 		if not is_inside_tree():
 			return
 		await get_tree().process_frame
@@ -712,7 +749,7 @@ func _fit_dialog_height(dialog: AcceptDialog, limit: int) -> void:
 	var target := clampi(needed + 8, 220, limit)
 	if target != dialog.size.y:
 		dialog.size.y = target
-		dialog.position.y = int((get_viewport_rect().size.y - target) / 2.0)
+		dialog.position.y = _centered(dialog.size).y
 
 
 func _scroll_overflow(node: Node) -> int:
@@ -864,6 +901,8 @@ func _apply_ui_scale() -> void:
 	var window := get_window()
 	if window!=null:
 		window.content_scale_factor = _ui_scale(int(data.get("ui_size",0)))
+		if is_inside_tree():
+			_apply_safe_area()
 
 func _change_ui_size(index: int) -> void:
 	data.ui_size = clampi(index,0,2)
@@ -944,6 +983,17 @@ func _dialog_open() -> bool:
 		if child is Window and child.visible:
 			return true
 	return false
+
+
+func _close_top_dialog() -> bool:
+	var top: Window
+	for child in get_children():
+		if child is Window and child.visible and (top==null or not top.has_focus()):
+			top = child
+	if top==null:
+		return false
+	top.hide()
+	return true
 
 
 func _world() -> int:

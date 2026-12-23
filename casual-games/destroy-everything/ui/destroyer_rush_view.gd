@@ -2,6 +2,7 @@ extends Control
 
 signal closed
 signal round_ended
+const SafeArea = preload("res://core/safe_area.gd")
 const Art = preload("res://ui/arcade_art.gd")
 const Rules = preload("res://core/destroyer_rush.gd")
 const Sfx = preload("res://core/sfx_player.gd")
@@ -55,6 +56,7 @@ func _ready() -> void:
 	shade.color = Color(0.035,0.07,0.13,0.94)
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.add_to_group(SafeArea.BEHIND)
 	var margin := MarginContainer.new()
 	layout_margin = margin
 	add_child(margin)

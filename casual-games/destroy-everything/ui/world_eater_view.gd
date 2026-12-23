@@ -7,6 +7,7 @@ signal workshop_requested
 signal double_requested
 signal tips_changed(mask: int)
 signal classic_td_requested
+const SafeArea = preload("res://core/safe_area.gd")
 const Ads = preload("res://core/ads.gd")
 const Rules = preload("res://core/world_eater.gd")
 const Career = preload("res://core/eater_career.gd")
@@ -297,6 +298,7 @@ func _ready() -> void:
 	bg.color = Color("#101d2c")
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.add_to_group(SafeArea.BEHIND)
 	var margin := MarginContainer.new()
 	layout_margin = margin
 	add_child(margin)
@@ -328,6 +330,7 @@ func _ready() -> void:
 	fullscreen.tooltip_text = "Fullscreen / window"
 	fullscreen.pressed.connect(func(): fullscreen_requested.emit())
 	header.add_child(fullscreen)
+	fullscreen.visible = not OS.has_feature("mobile")
 	region_picker = OptionButton.new()
 	region_picker.custom_minimum_size.y = 60
 	region_picker.add_theme_font_size_override("font_size",20)
@@ -1363,13 +1366,19 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	set_process(false)
 	_preview_region(region_picker.selected)
 
+# Frame in which the back key already closed a window on top.
+var back_used := -1
+
 func _notification(what: int) -> void:
 	# Mobile: leaving the app or pressing Back pauses a live run instead of losing it.
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_GO_BACK_REQUEST]:
 		if visible and run.running and not run.choosing and not run.revive_offer and is_processing():
 			_pause_run()
-		elif what==NOTIFICATION_WM_GO_BACK_REQUEST and visible and not run.running and not run.expedition_pending:
-			_leave()
+		elif what==NOTIFICATION_WM_GO_BACK_REQUEST and visible and not run.running and not run.expedition_pending and back_used!=Engine.get_process_frames():
+			if mode_sheet!=null and mode_sheet.visible:
+				mode_sheet.hide()
+			else:
+				_leave()
 
 func _music(track: String) -> void:
 	var player = get_tree().get_first_node_in_group("music") if is_inside_tree() else null
@@ -1915,6 +1924,7 @@ func _build_choice_overlay() -> void:
 	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	choice_overlay.add_child(scrim)
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.add_to_group(SafeArea.BEHIND)
 	var center := CenterContainer.new()
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	choice_overlay.add_child(center)

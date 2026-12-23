@@ -1470,8 +1470,14 @@ func _run() -> void:
 	game.music.enabled = true
 	check(game.eater_view.sfx.play("boss_down") and game.eater_view.sfx.voices["boss_down:0"].bus=="SFX" and not game.eater_view.sfx.play("boss_down"), "World Eater sounds play on the SFX bus, equal ones keep a short distance")
 	check(AudioServer.get_bus_effect_count(sfx_bus)==1, "A limiter keeps many explosions clean")
-	await create_timer(0.15).timeout
-	check(game.music.dip_db<-5.0 and game.music.levels.size()==2, "The music steps back for a big moment")
+	# Frame by frame, because a busy machine can draw a few very long frames.
+	var deepest := 0.0
+	for i in range(240):
+		await process_frame
+		deepest = minf(deepest,game.music.dip_db)
+		if deepest<-5.0:
+			break
+	check(deepest<-5.0 and game.music.levels.size()==2, "The music steps back for a big moment")
 	# Menu to battle within one fade: the battle music keeps playing.
 	game.music.play("menu")
 	game.music.play("boss")
@@ -4322,6 +4328,49 @@ func _wardrobe_checks(game) -> void:
 	check(game.eater_view.result_level.get_meta("level_up") and named.size()==1 and int(named[0].get_meta("skill"))==Skills.CRIT,"result: level-up names the new skill")
 	game.eater_view._fill_result_level(100,100)
 	check(not game.eater_view.result_level.visible,"result: no level row without XP")
+	# Camera cutout and gesture bar: everything moves inside, backgrounds still reach the edge.
+	var SafeArea = game.SafeArea
+	check(SafeArea.from_rects(Rect2i(0,130,1080,2210),Vector2i(1080,2340))==Vector4(0,130,0,0),"cutout: top margin from the phone's report")
+	check(SafeArea.from_rects(Rect2i(),Vector2i(1080,2340))==Vector4.ZERO and SafeArea.from_rects(Rect2i(0,2000,1080,300),Vector2i(1080,2340)).y<300.0,"cutout: a nonsense report cannot hide the game")
+	game.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	SafeArea.forced = Vector4(0,4,0,2)
+	game._apply_safe_area()
+	await process_frame
+	var whole: Rect2 = game.get_viewport_rect()
+	var unit := whole.size.x/float(root.size.x)
+	check(absf(game.get_global_rect().position.y-ceil(4*unit))<1.5 and absf(whole.end.y-game.get_global_rect().end.y-ceil(2*unit))<1.5,"cutout: the interface stays inside")
+	var edge_to_edge := true
+	for node in get_nodes_in_group(SafeArea.BEHIND):
+		if node.is_visible_in_tree() and not node.get_global_rect().grow(1.0).encloses(whole):
+			edge_to_edge = false
+	check(edge_to_edge,"cutout: backgrounds reach the edge")
+	game._popup(game.settings_dialog,Vector2i(600,760))
+	await process_frame
+	var page: Window = game.settings_dialog
+	check(page.position.y-page.get_theme_constant("title_height")>=game._usable_rect().position.y and page.position.y+page.size.y<=game._usable_rect().end.y,"cutout: windows stay inside, close button reachable")
+	page.hide()
+	SafeArea.forced = Vector4.ZERO
+	game._apply_safe_area()
+	await process_frame
+	check(game.get_global_rect().is_equal_approx(whole),"cutout: phones without one use the whole screen")
+	# Android back key: closes what is on top, one thing at a time, and never the game by surprise.
+	var back := Node.NOTIFICATION_WM_GO_BACK_REQUEST
+	game._show_menu()
+	game._open_shop()
+	game.propagate_notification(back)
+	check(not game._dialog_open() and game.menu_layer.visible and not game.is_queued_for_deletion(),"back key: closes the open window first, not the game")
+	game._open_eater()
+	game._popup(game.settings_dialog,Vector2i(600,760))
+	game.propagate_notification(back)
+	check(not game._dialog_open() and game.eater_view.visible,"back key: a window over World Eater closes alone")
+	await process_frame
+	game.eater_view._build_mode_sheet() if game.eater_view.mode_sheet==null else null
+	game.eater_view.mode_sheet.show()
+	game.propagate_notification(back)
+	check(not game.eater_view.mode_sheet.visible and game.eater_view.visible,"back key: the mode list closes alone")
+	await process_frame
+	game.propagate_notification(back)
+	check(not game.eater_view.visible and game.menu_layer.visible,"back key: then World Eater returns to the menu")
 	# Server catalogue and game catalogue must offer the same things for the same price.
 	var text := FileAccess.get_file_as_string("res://online/store.py").get_slice("STARTER = [",1).get_slice("\n]",0)
 	var same := text!=""

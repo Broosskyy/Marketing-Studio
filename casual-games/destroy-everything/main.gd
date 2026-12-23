@@ -65,6 +65,8 @@ func _ready() -> void:
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop_layers = [backdrop, world_art, ambient, shade]
+	for layer in backdrop_layers:
+		layer.add_to_group(SafeArea.BEHIND)
 	resized.connect(_resize_board)
 	var margin := MarginContainer.new()
 	add_child(margin)
@@ -347,6 +349,7 @@ func _ready() -> void:
 	language.item_selected.connect(_change_language)
 	options.add_child(language)
 	var full := _button("FULLSCREEN / WINDOW",_toggle_fullscreen)
+	full.visible = not OS.has_feature("mobile")
 	Art.action(full,Color("#65bdf4"))
 	options.add_child(full)
 	Art.action(full,MENU_NEUTRAL)
@@ -386,7 +389,10 @@ func _ready() -> void:
 	saver.wait_time = 1.0
 	saver.autostart = true
 	saver.timeout.connect(_save_quietly)
+	saver.timeout.connect(_apply_safe_area)
 	add_child(saver)
+	get_window().size_changed.connect(_apply_safe_area)
+	_apply_safe_area()
 	update_checker = UpdateCheck.new()
 	add_child(update_checker)
 	update_checker.checked.connect(_on_update_checked)
@@ -425,6 +431,7 @@ func _build_menu() -> void:
 	column.add_child(top_actions)
 	top_actions.add_child(title)
 	var full := _button("",_toggle_fullscreen)
+	full.visible = not OS.has_feature("mobile") # the phone app always fills the screen
 	full.icon = Art.fullscreen_icon()
 	full.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	full.tooltip_text = tr("FULLSCREEN / WINDOW")
@@ -935,6 +942,11 @@ func _notification(what: int) -> void:
 			_save()
 	# Android Back: World Eater handles itself; other screens return to the menu; menu quits.
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(menu_layer):
+		# An open window is on top of everything: only that one closes.
+		if _close_top_dialog():
+			if is_instance_valid(eater_view):
+				eater_view.back_used = Engine.get_process_frames()
+			return
 		if is_instance_valid(eater_view) and eater_view.visible:
 			return
 		if is_instance_valid(rush_view) and rush_view.visible:

@@ -3,6 +3,8 @@
 # Run under a display (font metrics):
 # xvfb-run -a -s "-screen 0 1280x1024x24" godot --path . --rendering-driver opengl3 --resolution 360x780 --script res://tools/layout_check.gd
 # Writes to the local user:// save of the machine it runs on (language / interface size).
+# With "-- cutout=0,48,0,16" these pixels (left, top, right, bottom) stand for a camera cutout and
+# a gesture bar.
 # With "-- lang" it instead reports English words still visible on German screens.
 extends SceneTree
 
@@ -19,7 +21,16 @@ var lang_mode := false
 var english_words: Dictionary = {}
 var lang_hits: Dictionary = {}
 
+const SafeArea = preload("res://core/safe_area.gd")
+
+static func read_cutout(args: PackedStringArray) -> void:
+	for arg in args:
+		if arg.begins_with("cutout="):
+			var parts := arg.trim_prefix("cutout=").split(",")
+			SafeArea.forced = Vector4(float(parts[0]),float(parts[1]),float(parts[2]),float(parts[3]))
+
 func _initialize():
+	read_cutout(OS.get_cmdline_user_args())
 	lang_mode = "lang" in OS.get_cmdline_user_args() or "lang_en" in OS.get_cmdline_user_args()
 	if "lang_en" in OS.get_cmdline_user_args():
 		cases.append(["en",1])
@@ -303,9 +314,11 @@ func _scan(label: String):
 	var reported := 0
 	for node in game.find_children("*","Control",true,false):
 		var c := node as Control
-		if not c.is_visible_in_tree() or _inside_scroll(c) or c.size.x<=0:
+		if not c.is_visible_in_tree() or _inside_scroll(c) or c.size.x<=0 or c.is_in_group(SafeArea.BEHIND):
 			continue
 		var bounds: Rect2 = c.get_viewport().get_visible_rect()
+		if c.get_viewport()==root and c.get_canvas_layer_node()==null:
+			bounds = Rect2(game._usable_rect())
 		var r := c.get_global_rect()
 		if r.position.x < bounds.position.x-2.0 or r.end.x > bounds.end.x+2.0 or r.position.y < bounds.position.y-2.0 or r.end.y > bounds.end.y+2.0:
 			var text: String = str(c.get("text")) if c.get("text")!=null else ""
@@ -317,7 +330,9 @@ func _scan(label: String):
 	for w in game.find_children("*","AcceptDialog",true,false):
 		if w.visible:
 			var main_rect: Rect2 = root.get_visible_rect()
-			if w.position.x < -2 or w.position.x+w.size.x > int(main_rect.size.x)+2:
+			# The title bar sits above the window itself.
+			var usable: Rect2i = game._usable_rect()
+			if w.position.x < -2 or w.position.x+w.size.x > int(main_rect.size.x)+2 or w.position.y-w.get_theme_constant("title_height")<usable.position.y-2 or w.position.y+w.size.y>usable.end.y+2:
 				print("OVERFLOW %s dialog %s pos=%s size=%s screen=%s" % [label,w.title,w.position,w.size,main_rect.size])
 				problems += 1
 
