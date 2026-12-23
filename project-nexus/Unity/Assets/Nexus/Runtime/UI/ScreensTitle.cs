@@ -116,6 +116,7 @@ namespace Nexus
                 var all = Catalog.All.Where(d => d.Slot == kinds[k].s).ToArray();
                 var b = Ui.Button(body, Loc.T(kinds[i].t)+$"   {all.Count(d => pr.Owns(d.Id))}/{all.Length}", () => { shelf = k; picked = null; scroll = 0; Draw(); }, kinds[i].i, 24);
                 b.R.At(0, 1, 0, -i*58, 300, 52);
+                b.B.name = "shelf_"+i;
                 b.Mark(i == shelf);
             }
             var list = Ui.Box(body).At(0, 1, 330, 0, 640, 820);

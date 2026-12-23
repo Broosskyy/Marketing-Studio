@@ -21,6 +21,7 @@ namespace Nexus
                 bool shut = e.State == MissionState.Locked;
                 var b = Ui.Button(body, shut ? "Not reached yet" : e.Mission.Title, () => { story = e.Mission.Id; Draw(); }, shut ? "lock" : e.State == MissionState.Done ? "check" : e.State == MissionState.Running ? "flag" : "goal", 26);
                 b.R.At(0, 1, 0, -y, 470, 54);
+                b.B.name = "story_"+e.Mission.Id;
                 b.Mark(e.Mission.Id == story);
                 y += 60;
             }

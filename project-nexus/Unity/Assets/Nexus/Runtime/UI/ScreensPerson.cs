@@ -15,11 +15,11 @@ namespace Nexus
         {
             var S = Showroom.I; var d = S.Draft; Drag(root); var left = Ui.Panel(root, new Color(.03f, .045f, .065f, .82f), true).At(0, .5f, 40, 0, 520, 1000); Ui.Text(left.transform, "Character editor", 44, Ui.Cream, TextAnchor.UpperLeft, true, true).At(0, 1, 26, -18, 460, 56);
             void Again() { S.Fit(); Draw(); }
-            var who = new[] { "Juno Varr", "Own character" }; for (int i = 0; i < 2; i++) { int k = i; var b = Ui.Button(left.transform, who[i], () => { S.Custom = k == 1; S.Fit(); S.Closeup(0); Draw(); }, null, 25, TextAnchor.MiddleCenter); b.R.At(0, 1, 26+i*236, -92, 228, 52); b.Mark(S.Custom == (k == 1)); }
+            var who = new[] { "Juno Varr", "Own character" }; for (int i = 0; i < 2; i++) { int k = i; var b = Ui.Button(left.transform, who[i], () => { S.Custom = k == 1; S.Fit(); S.Closeup(0); Draw(); }, null, 25, TextAnchor.MiddleCenter); b.R.At(0, 1, 26+i*236, -92, 228, 52); b.B.name = "who_"+i; b.Mark(S.Custom == (k == 1)); }
             if (!S.Custom) Ui.Text(left.transform, "Juno is the heroine of the story. Your own character flies, fights and wears every exosuit in the same way. Looks never change strength.", 26, Ui.Muted, TextAnchor.UpperLeft).Wrap().At(0, 1, 28, -170, 464, 200);
             else
             {
-                for (int i = 0; i < 4; i++) { int k = i; var b = Ui.Button(left.transform, personTabs[i], () => { personTab = k; S.Closeup(k == 1 || k == 2 ? 2 : 0); keep = 0; Draw(); }, null, 23, TextAnchor.MiddleCenter); b.R.At(0, 1, 26+i*118, -158, 112, 46); b.Mark(personTab == k); }
+                for (int i = 0; i < 4; i++) { int k = i; var b = Ui.Button(left.transform, personTabs[i], () => { personTab = k; S.Closeup(k == 1 || k == 2 ? 2 : 0); keep = 0; Draw(); }, null, 23, TextAnchor.MiddleCenter); b.R.At(0, 1, 26+i*118, -158, 112, 46); b.B.name = "person_"+i; b.Mark(personTab == k); }
                 var area = Ui.Box(left.transform).Fill(26, 218, 22, 210); var list = Ui.List(area, out var sr, 8); ((RectTransform)sr.transform).Fill();
                 void H(string t) => Ui.Text(list, t, 24, Ui.Amber, TextAnchor.LowerLeft, false, true).Row(36);
                 void Chips(string[] o, int now, Action<int> set, int per = 2) { for (int i = 0; i < o.Length; i += per) { var row = Ui.Box(list).Row(48); for (int j = 0; j < per && i+j < o.Length; j++) { int k = i+j; float w = 466f/per; var x = Ui.Button(row, o[k], () => { set(k); keep = sr.verticalNormalizedPosition; Again(); }, null, 23, TextAnchor.MiddleCenter); x.R.At(0, .5f, j*w, 0, w-6, 46); x.Mark(k == now); } } }

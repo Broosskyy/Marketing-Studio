@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace Nexus
 {
 #if NEXUS_SIM   // the simulation has no font to measure
-    public sealed class Label : Text { public bool Clipped => false; public int Shown => fontSize; }
+    public sealed class Label : Text { public bool Clipped => false; public int Shown => fontSize; public Rect Drawn => default; }
 #else
     /// <summary>
     /// Text of all screens. It follows the text size of the settings and stays inside its box: where a translation is longer than the room, the letters
@@ -15,6 +15,9 @@ namespace Nexus
         const float Least = .75f;
         static readonly UIVertex[] quad = new UIVertex[4];
         string text_; Vector2 box_; int font_, size; float scale_; bool wrap_, clipped;
+
+        /// <summary>Where letters were drawn, in the space of this element. For the checks.</summary>
+        public Rect Drawn { get; private set; }
 
         /// <summary>Size of the letters that are drawn, in units of the canvas.</summary>
         public int Shown { get { Fit(); return size; } }
@@ -70,6 +73,7 @@ namespace Nexus
             float unit = 1/pixelsPerUnit;
             int n = verts.Count;
             h.Clear();
+            Vector2 low = Vector2.one*1e9f, top = -low;
             if (n > 0)
             {
                 Vector2 first = new Vector2(verts[0].position.x, verts[0].position.y)*unit, off = PixelAdjustPoint(first)-first;
@@ -78,9 +82,13 @@ namespace Nexus
                     int k = i & 3;
                     quad[k] = verts[i];
                     quad[k].position = quad[k].position*unit+(Vector3)off;
-                    if (k == 3) h.AddUIVertexQuad(quad);
+                    if (k != 3) continue;
+                    h.AddUIVertexQuad(quad);
+                    if ((quad[2].position-quad[0].position).sqrMagnitude < .01f) continue;      // a space
+                    for (int j = 0; j < 4; j += 2) { low = Vector2.Min(low, quad[j].position); top = Vector2.Max(top, quad[j].position); }
                 }
             }
+            Drawn = top.x > low.x ? Rect.MinMaxRect(low.x, low.y, top.x, top.y) : default;
             m_DisableFontTextureRebuiltCallback = false;
         }
     }
