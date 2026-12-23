@@ -35,8 +35,14 @@ def check(ok, text):
 
 
 def picture(name):
-    raw = adb("exec-out", "screencap", "-p", binary=True)
-    if name is None: return Image.open(io.BytesIO(raw)).convert("RGB")
+    # Android 7 sometimes hands over a damaged picture: take it again.
+    for attempt in range(4):
+        raw = adb("exec-out", "screencap", "-p", binary=True)
+        try: whole = Image.open(io.BytesIO(raw)).convert("RGB"); break
+        except (OSError, SyntaxError):
+            if attempt == 3: raise
+            time.sleep(1)
+    if name is None: return whole
     path = os.path.join(folder, name + ".png")
     with open(path, "wb") as f: f.write(raw)
     if "--log-pictures" in sys.argv:
