@@ -2,6 +2,18 @@ extends SceneTree
 
 var failures := 0
 
+func _start_mode(run: RefCounted, mode: String) -> void:
+	match mode:
+		"adventure": run.start_adventure(7)
+		"grand": run.start_expedition(7,true)
+		"hunt": run.start_boss_hunt(7)
+		"dungeon": run.start_dungeon(7)
+		"survival": run.start_survival(7)
+		"defense": run.start_defense(7)
+		"defense_endless": run.start_defense(7,true)
+		"endless": run.start_endless(7)
+		"weekly": run.start_weekly_boss(2930)
+
 func check(condition: bool, label: String) -> void:
 	if condition:
 		print("PASS: " + label)
@@ -1706,7 +1718,14 @@ func _run() -> void:
 	check(wk.boss_spawned and wk.elapsed<=6.5, "Weekly boss arrives after about 6 s (%.1f s)" % wk.elapsed)
 	var wk_normal = wk_rules.new()
 	wk_normal.start(1,wk.region)
-	check(wk.boss_max_health>=wk_normal.boss_base()*wk_rules.BOSS_VITALITY*4.9, "Weekly boss has 5x boss health")
+	check(wk.boss_max_health>=wk_normal.boss_base()*wk_rules.BOSS_VITALITY*wk_rules.WEEKLY_BOSS_HEALTH*0.99, "Weekly boss has far more health than an arena boss")
+	var wk_full = wk_rules.new()
+	for wk_n in range(5):
+		wk_full.start_weekly_boss(2930+wk_n)
+		wk_full.boss_spawned = true
+		wk_full.won = true
+		wk_full.boss_max_health = wk_full.boss_base()*wk_rules.BOSS_VITALITY*wk_rules.WEEKLY_BOSS_HEALTH
+		check(wk_full.world_boss_points()>0 and wk_full.world_boss_points()<=50000, "A full weekly boss kill stays within the server cap")
 	wk.boss_health = wk.boss_max_health*0.45
 	wk.running = false
 	var wk_save: Dictionary = load("res://core/progress_store.gd").defaults()
@@ -2517,6 +2536,82 @@ func _run() -> void:
 	sv2._show_stage_result({})
 	check(not sv2.next_stage_button.visible and not sv2.result_stars.visible, "Non-stage runs show no stars")
 	sv2.set_arena_levels({})
+	sv2._preview_region(0)
+	# The picture guard (Android): acts only when nothing was drawn during the current stay in the game.
+	var pg = load("res://core/picture_guard.gd").new()
+	pg.start()
+	check(pg.clock==null and not pg.active, "picture guard sleeps outside Android")
+	pg.active = true
+	pg.turn = 3
+	pg.seen_frame = Engine.get_process_frames()
+	check(pg._stands_still(3) and not pg._stands_still(2), "picture guard notices a picture that stands still")
+	pg.seen_frame -= 1
+	check(not pg._stands_still(3), "picture guard leaves a running game alone")
+	pg.seen_frame += 1
+	pg.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	check(not pg._stands_still(3) and not pg.active and pg.turn==4, "picture guard rests while the game is in the background")
+	pg.free()
+	# Challenge modes have stages of their own.
+	var ms_names: Array = AL.MODES
+	check(ms_names.size()==AL.ROWS-AL.REGIONS and AL.MODE_THREAT.size()==ms_names.size() and AL.MODE_HURT.size()==ms_names.size() and AL.MODE_SPAWN.size()==ms_names.size() and AL.MODE_POWER.size()==AL.MODE_STAGES, "every challenge mode has its stage values")
+	for ms_n in range(ms_names.size()):
+		var ms_row: int = AL.REGIONS+ms_n
+		var ms_rising := true
+		for ms_stage in range(2,AL.MODE_STAGES+1):
+			ms_rising = ms_rising and AL.mode_threat(ms_row,ms_stage)>AL.mode_threat(ms_row,ms_stage-1) and AL.mode_hurt(ms_row,ms_stage)>AL.mode_hurt(ms_row,ms_stage-1) and AL.recommended(ms_stage,ms_row)>AL.recommended(ms_stage-1,ms_row) and AL.mode_reward(ms_stage)>AL.mode_reward(ms_stage-1)
+		check(ms_rising and is_equal_approx(AL.mode_threat(ms_row,1),1.0) and is_equal_approx(AL.mode_hurt(ms_row,1),1.0) and is_equal_approx(AL.mode_spawn(ms_row,1),1.0), "%s: stage 1 plays as before, every next one is harder and pays more" % ms_names[ms_n])
+		var ms_run = game.EaterRules.new()
+		_start_mode(ms_run,ms_names[ms_n])
+		ms_run.apply_mode_stage(4)
+		check(ms_run.mode_row==ms_row and ms_run.mode_stage==4 and ms_run.level_threat>1.5 and ms_run.stage_hurt>1.0, "%s: stage 4 is set" % ms_names[ms_n])
+		ms_run.running = false
+		ms_run.expedition_pending = false
+		ms_run.won = true
+		ms_run.hp = 50.0
+		if ms_run.defense:
+			ms_run.defense_core_hp = ms_run.DEFENSE_CORE_HP*0.5
+		var ms_low = game.EaterRules.new()
+		_start_mode(ms_low,ms_names[ms_n])
+		for ms_key in ["score","mass","expedition_clears","survival_bosses"]:
+			ms_run.set(ms_key,{"score":60000,"mass":300,"expedition_clears":3,"survival_bosses":3}[ms_key])
+			ms_low.set(ms_key,ms_run.get(ms_key))
+		ms_low.running = false
+		ms_low.expedition_pending = false
+		ms_low.won = true
+		var ms_save: Dictionary = game.Store.defaults()
+		var ms_low_save: Dictionary = game.Store.defaults()
+		var ms_gain: Dictionary = ms_run.settle(ms_save)
+		var ms_low_gain: Dictionary = ms_low.settle(ms_low_save)
+		check(int(ms_gain.stage.stars)==2 and int(ms_gain.stage.opened)==0 and int(ms_gain.stage.stage)==4 and AL.stars(ms_save.arena_levels,ms_row,4)==2, "%s: stars land in the save" % ms_names[ms_n])
+		check(int(ms_gain.coins)>int(ms_low_gain.coins) and int(ms_gain.xp)>int(ms_low_gain.xp) and int(ms_gain.crystals)>=int(ms_low_gain.crystals) and (ms_low_gain.get("stage",{}) as Dictionary).is_empty(), "%s: higher stages pay more" % ms_names[ms_n])
+	var ms_carry = game.EaterRules.new()
+	ms_carry.start_dungeon(7)
+	ms_carry.apply_mode_stage(5)
+	ms_carry.running = false
+	ms_carry.expedition_pending = true
+	ms_carry.expedition_clears = 1
+	ms_carry._roll_relics()
+	check(ms_carry.advance_expedition(0) and ms_carry.mode_stage==5 and ms_carry.level_threat>1.5 and ms_carry.stage_hurt>1.0, "the stage stays through all arenas of a run")
+	for ms_free in ["endless","weekly","defense_endless"]:
+		var ms_none = game.EaterRules.new()
+		_start_mode(ms_none,ms_free)
+		ms_none.apply_mode_stage(5)
+		check(ms_none.mode_stage==0 and is_equal_approx(ms_none.level_threat,1.0), "%s has no stages" % ms_free)
+	var ms_old: Dictionary = AL.clean({"0":{"open":4,"stars":[3,2,1]}})
+	check(ms_old.size()==AL.ROWS and int(ms_old["0"].open)==4 and int(ms_old["11"].open)==1 and int(AL.clean({"9":{"open":50,"stars":[]}})["9"].open)==AL.MODE_STAGES, "old saves get the new rows, arena progress stays")
+	sv2.set_arena_levels({"9":{"open":3,"stars":[3,2]}})
+	sv2.region_picker.select(11)
+	sv2._preview_region(11)
+	var ms_picker_shown: bool = sv2.region_picker.visible
+	sv2.region_picker.show()
+	sv2._refresh_stage_row()
+	check(sv2.stage_row.visible and sv2.stage_pick==3 and sv2.stage_label.text.contains("3/10"), "The dungeon offers its stages before the start")
+	sv2.region_picker.select(8)
+	sv2._preview_region(8)
+	check(not sv2.stage_row.visible, "Endless has no stage choice")
+	sv2.region_picker.visible = ms_picker_shown
+	sv2.set_arena_levels({})
+	sv2.region_picker.select(0)
 	sv2._preview_region(0)
 	# Neon City: sixth World Eater arena.
 	var neon_rules = load("res://core/world_eater.gd")

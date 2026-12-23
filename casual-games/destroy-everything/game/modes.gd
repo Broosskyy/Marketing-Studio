@@ -134,7 +134,7 @@ func _report_eater_online(run: RefCounted) -> void:
 	if not online_client.signed_in():
 		return
 	if run.weekly_boss:
-		online_client.report_boss(roundi(run.weekly_damage()))
+		online_client.report_boss(run.world_boss_points())
 	elif run.endless_daily:
 		online_client.report_score("endless_day",int(data.eater_daily_best))
 	elif not run.endless:

@@ -133,6 +133,10 @@ var threat := 1.0
 # Arena stage (1..20) for a plain arena run; 0 = not a stage run (expeditions, modes).
 var arena_stage := 0
 var stage_hurt := 1.0
+# Stage (1..10) of a challenge mode, its row in core/arena_levels.gd, and how much tougher enemies are.
+var mode_stage := 0
+var mode_row := -1
+var level_threat := 1.0
 var stage_spawn := 1.0
 # Boss Hunt is the endgame gauntlet: each later boss is tougher (balance bot, docs/07_BALANCE.md).
 const HUNT_THREAT := [1.0,1.3,1.6,1.9,2.2]
@@ -345,6 +349,9 @@ func start(seed_value: int, region_id: int = 0) -> void:
 	arena_stage = 0
 	stage_hurt = 1.0
 	stage_spawn = 1.0
+	mode_stage = 0
+	mode_row = -1
+	level_threat = 1.0
 	loadout = 0
 	loadout_applied = false
 	revive_available = true
@@ -650,7 +657,7 @@ func _defense_spawn(subtype: int) -> void:
 	if defense_endless and defense_wave>DEFENSE_WAVES:
 		# Endless gets steeper past wave 5 so every run ends in a real last stand.
 		scale *= pow(1.15,float(defense_wave-DEFENSE_WAVES))
-	var health := 380.0 if subtype==4 else enemy_health(subtype)*scale
+	var health := (380.0 if subtype==4 else enemy_health(subtype)*scale)*level_threat
 	var before := actors.size()
 	add_actor(at,36.0 if subtype==4 else enemy_extent(subtype),health,1,subtype)
 	if actors.size()>before:
@@ -736,7 +743,7 @@ func _defense_enemy_tick(a: Dictionary, dt: float) -> void:
 		_event(pos,radius*2.0,3)
 	var to_core: Vector2 = defense_core-Vector2(a.p)
 	if to_core.length()<DEFENSE_CORE_RADIUS+float(a.r)*0.6:
-		defense_core_hp = maxf(0.0,defense_core_hp-(30.0 if subtype==4 else 14.0 if subtype==2 else 5.0 if subtype==7 else 8.0))
+		defense_core_hp = maxf(0.0,defense_core_hp-(30.0 if subtype==4 else 14.0 if subtype==2 else 5.0 if subtype==7 else 8.0)*stage_hurt)
 		defense_leaks += 1
 		a.hp = 0.0
 		a.breached = true
@@ -757,7 +764,7 @@ func _survival_tick() -> void:
 	if survival_bosses<3 and not boss_spawned and elapsed>=float(SURVIVAL_BOSS_TIMES[survival_bosses]) and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		var boss: Dictionary = actors[-1]
-		boss.hp=(850.0+250.0*survival_bosses)*BOSS_VITALITY
+		boss.hp=(850.0+250.0*survival_bosses)*BOSS_VITALITY*level_threat
 		boss.max_hp=boss.hp
 		boss_health=boss.hp
 		boss_max_health=boss.hp
@@ -865,12 +872,13 @@ func _apply_relic(id: int) -> void:
 func dungeon_loot() -> Dictionary:
 	if not dungeon:
 		return {"scrap":0,"crystals":0}
-	var factor := 1.5 if relics.has(2) else 1.0
+	var factor := (1.5 if relics.has(2) else 1.0)*mode_reward()
 	var floors := expedition_clears
 	return {"scrap":roundi(float(12*floors+(30 if won else 0))*factor),"crystals":roundi(float(2*floors+(4 if won else 0))*factor)}
 
 const WEEKLY_BOSS_LIMIT := 120.0
-const WEEKLY_BOSS_HEALTH := 5.0
+# Tough enough that the last reward takes a well equipped hero (tools/career_bot.gd modes).
+const WEEKLY_BOSS_HEALTH := 20.0
 const WEEKLY_BOSS_TIERS := [0.2,0.5,1.0]
 const WEEKLY_BOSS_REWARDS := [{"coins":4000,"scrap":15,"crystals":0,"cores":0,"chests":0},{"coins":8000,"scrap":30,"crystals":4,"cores":1,"chests":0},{"coins":12000,"scrap":50,"crystals":8,"cores":2,"chests":1}]
 const WEEKLY_BOSS_BASE_COINS := 6000
@@ -888,6 +896,10 @@ func weekly_damage() -> float:
 	if not weekly_boss or boss_max_health<=0.0 or not boss_spawned:
 		return 0.0
 	return boss_max_health if won else clampf(boss_max_health-boss_health,0.0,boss_max_health)
+
+# What the shared world boss of the online edition counts: at most 50 000 for a full kill (server cap).
+func world_boss_points() -> int:
+	return roundi(weekly_damage()*5.0/WEEKLY_BOSS_HEALTH)
 
 func weekly_fraction() -> float:
 	return weekly_damage()/boss_max_health if boss_max_health>0.0 else 0.0
@@ -934,7 +946,7 @@ func advance_expedition(choice: int) -> bool:
 	if not expedition or not expedition_pending or running or settled or hp<=0 or (stage()>=expedition_length-1 and not endless) or choice<0 or choice>2:
 		return false
 	# Carry the entire earned build to the next arena. Reset local threats and mission clocks.
-	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions,"pulse_evolved":pulse_evolved,"dash_evolved":dash_evolved,"coin_bonus":coin_bonus,"gear_guard":gear_guard,"workshop_guard":workshop_guard,"ability":ability,"second_wind":second_wind_used,"danger":danger,"expert":expert,"skills":skills.duplicate(),"aux_bonus":aux_bonus}
+	var carry := {"mass":mass,"hp":hp,"score":score,"weapon":weapon,"damage":damage,"speed":speed,"radius":radius,"form":form,"energy":energy,"orbit":orbit_blades,"rocket":rocket_launcher,"next_upgrade":next_upgrade,"time":expedition_time+elapsed,"clears":expedition_clears,"length":expedition_length,"elites":expedition_elites+elite_kills,"stations":expedition_stations+stations_captured,"destroyed":expedition_destroyed+destroyed,"kit":loadout,"kit_applied":loadout_applied,"fusions":fusions,"pulse_evolved":pulse_evolved,"dash_evolved":dash_evolved,"coin_bonus":coin_bonus,"gear_guard":gear_guard,"workshop_guard":workshop_guard,"ability":ability,"second_wind":second_wind_used,"danger":danger,"expert":expert,"skills":skills.duplicate(),"aux_bonus":aux_bonus,"mode":[mode_stage,mode_row,level_threat,stage_hurt,stage_spawn]}
 	var seed_value := rng.randi()
 	var was_endless := endless
 	var was_hunt := boss_hunt
@@ -1006,6 +1018,11 @@ func advance_expedition(choice: int) -> bool:
 	coin_bonus = float(carry.coin_bonus)
 	gear_guard = float(carry.gear_guard)
 	workshop_guard = float(carry.workshop_guard)
+	mode_stage = int(carry.mode[0])
+	mode_row = int(carry.mode[1])
+	level_threat = float(carry.mode[2])
+	stage_hurt = float(carry.mode[3])
+	stage_spawn = float(carry.mode[4])
 	gear_applied = true
 	workshop_applied = true
 	skills.assign(carry.skills)
@@ -1104,8 +1121,8 @@ func _spawn_enemy(boss: bool = false) -> void:
 	for n in range(count):
 		var spot := at+Vector2(n*26.0,(n%2)*22.0)
 		add_actor(spot,52.0 if boss else enemy_extent(subtype),boss_base()*BOSS_VITALITY if boss else enemy_health(subtype)+elapsed*(0.3 if subtype==7 else 0.7),2 if boss else 1,subtype)
-		if threat>1.0 and not actors.is_empty():
-			actors[actors.size()-1].hp = float(actors[actors.size()-1].hp)*threat
+		if threat*level_threat>1.0 and not actors.is_empty():
+			actors[actors.size()-1].hp = float(actors[actors.size()-1].hp)*threat*level_threat
 			actors[actors.size()-1].max_hp = float(actors[actors.size()-1].hp)
 
 static func enemy_extent(subtype: int) -> float:
@@ -1120,7 +1137,7 @@ func _carrier_tick() -> void:
 		return
 	carrier_spawned = true
 	var at := (pos+Vector2.from_angle(rng.randf_range(0,TAU))*300.0).clamp(Vector2(80,80),map_size-Vector2(80,80))
-	add_actor(at,enemy_extent(8),enemy_health(8)*maxf(1.0,threat),1,8)
+	add_actor(at,enemy_extent(8),enemy_health(8)*maxf(1.0,threat*level_threat),1,8)
 	actors[actors.size()-1].leave = elapsed+14.0
 	_event(at,100,5,Vector2.ZERO,"carrier")
 
@@ -1132,7 +1149,7 @@ func _elite_spawn_tick() -> void:
 	var at := (pos+Vector2.from_angle(rng.randf_range(0,TAU))*350.0).clamp(Vector2(70,70),map_size-Vector2(70,70))
 	var subtype := (region+elite_spawned)%3
 	var health := [165.0,145.0,220.0]
-	add_actor(at,36.0 if subtype==2 else 29.0,float(health[subtype])*(threat if arena_stage>0 else 1.0),1,subtype)
+	add_actor(at,36.0 if subtype==2 else 29.0,float(health[subtype])*(threat if arena_stage>0 else level_threat),1,subtype)
 	var unit: Dictionary = actors[-1]
 	unit.elite = true
 	unit.warning = 0.0
@@ -2174,7 +2191,7 @@ func _step(dt: float, direction: Vector2) -> void:
 	elif (((boss_hunt or weekly_boss) and elapsed>=BOSS_HUNT_TIME) or elapsed>=BOSS_TIME or (contract_done and elapsed>=BOSS_TIME_CONTRACT)) and not boss_spawned and actors.size()<MAX_ACTORS:
 		_spawn_enemy(true)
 		boss_spawned = true
-		boss_health = boss_base()*BOSS_VITALITY*(1.4*float(DANGER_HEALTH[danger]) if expert else 1.0)*threat
+		boss_health = boss_base()*BOSS_VITALITY*(1.4*float(DANGER_HEALTH[danger]) if expert else 1.0)*threat*level_threat
 		overlord = is_overlord_sector(endless, endless_depth)
 		if overlord:
 			boss_health *= OVERLORD_HEALTH
@@ -2389,12 +2406,21 @@ func coin_payout() -> int:
 	if expert:
 		var factor := float(DANGER_REWARD[danger])
 		coins = mini(roundi(10000*factor),roundi(coins*factor))
-	return roundi(coins*(1.0+coin_bonus))
+	return roundi(coins*(1.0+coin_bonus)*mode_reward())
 
 func settle(data: Dictionary) -> Dictionary:
 	if running or settled or expedition_pending:
 		return {}
 	settled = true
+	var reward := _settle_run(data)
+	if mode_stage>0:
+		data.arena_levels = ArenaLevels.clean(data.get("arena_levels",{}))
+		var left := defense_core_hp/DEFENSE_CORE_HP if defense else hp/100.0
+		reward["stage"] = ArenaLevels.record(data.arena_levels,mode_row,mode_stage,ArenaLevels.stars_left(won,left))
+		reward.stage["stage"] = mode_stage
+	return reward
+
+func _settle_run(data: Dictionary) -> Dictionary:
 	if survival:
 		return _settle_survival(data)
 	if defense:
@@ -2439,6 +2465,7 @@ func settle(data: Dictionary) -> Dictionary:
 		stage_result["stage"] = arena_stage
 	var xp_cap := roundi(lerpf(350.0,1500.0 if extended else 900.0 if expedition else 350.0,progress))
 	var xp := mini(xp_cap,mass*3+(500 if extended and won else 300 if expedition and won else 100 if won else 0))
+	xp = roundi(xp*mode_reward())
 	if expert:
 		var factor := float(DANGER_REWARD[danger])
 		xp = mini(roundi(350*factor),roundi(xp*factor))
@@ -2452,6 +2479,8 @@ func settle(data: Dictionary) -> Dictionary:
 	var scrap := (40 if extended else 20 if expedition else 12 if expert else 8) if won else expedition_clears*5 if extended and extracted else 5 if expedition and extracted else 0
 	var old_crystals := int(data.hero.crystals)
 	var old_scrap := int(data.hero.scrap)
+	crystals = roundi(crystals*mode_reward())
+	scrap = roundi(scrap*mode_reward())
 	var extra := dungeon_loot()
 	Hero.add_crystals(data.hero,crystals+int(extra.crystals))
 	Hero.add_scrap(data.hero,scrap+int(extra.scrap))
@@ -2470,6 +2499,23 @@ func settle(data: Dictionary) -> Dictionary:
 	return {"coins":int(data.coins)-before_coins,"xp":xp,"chest":chest,"bonus_chest":bonus_chest,"expedition":expedition,"clears":expedition_clears,"unlocks":unlocks,"medals":mastery.medals,"mastery_coins":mastery.coins,"crystals":crystals,"scrap":scrap,"cores":cores,"destroyed":expedition_destroyed+destroyed,"stage":stage_result}
 
 # Stage runs: tougher enemies and boss (threat), set right after start().
+# Stages of the challenge modes, set right after start_dungeon() and the others. Endless, the weekly
+# boss and the duel have none: they are measured by score.
+func apply_mode_stage(stage: int) -> void:
+	if endless or weekly_boss or defense_endless:
+		return
+	var name := "survival" if survival else "defense" if defense else "adventure" if adventure else "dungeon" if dungeon else "hunt" if boss_hunt else "grand" if expedition and expedition_length==5 else ""
+	if name=="":
+		return
+	mode_row = ArenaLevels.REGIONS+ArenaLevels.MODES.find(name)
+	mode_stage = clampi(stage,1,ArenaLevels.MODE_STAGES)
+	level_threat = ArenaLevels.mode_threat(mode_row,mode_stage)
+	stage_hurt = ArenaLevels.mode_hurt(mode_row,mode_stage)
+	stage_spawn = ArenaLevels.mode_spawn(mode_row,mode_stage)
+
+func mode_reward() -> float:
+	return ArenaLevels.mode_reward(mode_stage) if mode_stage>0 else 1.0
+
 # Until the very first win hits hurt less, so nobody is stuck before the workshop opens up.
 const FIRST_WIN_HURT := 0.65
 func apply_stage(stage: int, before_first_win: bool = false) -> void:
@@ -2493,7 +2539,7 @@ func hero_xp() -> int:
 # One boss core per boss defeated, more on harder settings.
 func boss_cores() -> int:
 	var bosses := survival_bosses if survival else expedition_clears if expedition else int(won)
-	return bosses*((ArenaLevels.cores(arena_stage) if arena_stage>0 and not expedition else 1)+(1 if expert else 0)+danger)
+	return roundi(bosses*((ArenaLevels.cores(arena_stage) if arena_stage>0 and not expedition else 1)+(1 if expert else 0)+danger)*mode_reward())
 
 func _settle_weekly_boss(data: Dictionary) -> Dictionary:
 	var state := weekly_boss_clean(data.get("weekly_boss",{}))
@@ -2541,13 +2587,15 @@ func _settle_defense(data: Dictionary) -> Dictionary:
 	# Endless pays by waves held (full rewards from wave 10); a normal defense by waves out of 5.
 	var progress := 1.0 if won else clampf(float(held)/(10.0 if defense_endless else float(DEFENSE_WAVES)),0.0,1.0)
 	var coins := mini(roundi(lerpf(LOSS_COIN_BASE,30000.0,progress)),score+(8000 if won else 0))
+	coins = roundi(coins*mode_reward())
 	var xp := mini(roundi(lerpf(300.0,1000.0,progress)),mass*3+80*held+(250 if won else 0))
+	xp = roundi(xp*mode_reward())
 	data.coins = mini(1000000000000,before+coins)
 	Hero.earn(data.hero,xp,won)
 	var old_crystals := int(data.hero.crystals)
 	var old_scrap := int(data.hero.scrap)
-	Hero.add_crystals(data.hero,5 if won else held)
-	Hero.add_scrap(data.hero,25 if won else 4*held)
+	Hero.add_crystals(data.hero,roundi((5 if won else held)*mode_reward()))
+	Hero.add_scrap(data.hero,roundi((25 if won else 4*held)*mode_reward()))
 	Pass.earn_run(data.destroyer_pass,mini(300,mass+40*held+(100 if won else 0)))
 	data.eater_career = Career.clean(data.get("eater_career",{}))
 	var unlocks := Career.record(data.eater_career,{"bosses":0,"elites":elite_kills,"stations":0,"best_mass":mass,"kit":loadout,"won":won,"hero_xp":hero_xp(),"best_chain":best_chain,"blitz":blitz_done,"cores":0})
@@ -2562,9 +2610,11 @@ func _settle_survival(data: Dictionary) -> Dictionary:
 	# Like expeditions: the cap grows with bosses beaten, only a full survival pays 40 000.
 	var survival_progress := 1.0 if won else clampf(float(survival_bosses)/3.0,0.0,1.0)
 	var coins := mini(roundi(lerpf(LOSS_COIN_BASE,40000.0,survival_progress)),score+(10000 if won else 0))
+	coins = roundi(coins*mode_reward())
 	var xp := mini(roundi(lerpf(350.0,1200.0,survival_progress)),mass*3+100*survival_bosses+(250 if won else 0))
-	var crystals := 6 if won else survival_bosses
-	var scrap := 30 if won else 5*survival_bosses
+	xp = roundi(xp*mode_reward())
+	var crystals := roundi((6 if won else survival_bosses)*mode_reward())
+	var scrap := roundi((30 if won else 5*survival_bosses)*mode_reward())
 	data.coins=mini(1000000000000,before+coins)
 	Hero.earn(data.hero,xp,won)
 	if won:

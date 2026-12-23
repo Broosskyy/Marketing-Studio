@@ -12,6 +12,10 @@ boot_splash/image="res://art/boot_splash.png"
 boot_splash/stretch_mode=1
 boot_splash/use_filter=true
 
+[autoload]
+
+PictureGuard="*res://core/picture_guard.gd"
+
 [display]
 window/size/viewport_width=640
 window/size/viewport_height=900

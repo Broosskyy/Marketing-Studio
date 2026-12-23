@@ -92,3 +92,23 @@ Verlauf (Skill 0,6 / 0,4): Siegquote meist 60–90 %, im letzten Drittel 30–60
 Bis zum allerersten Sieg tun Treffer 35 % weniger weh: Der erste Lauf ohne jede Verbesserung gelang dem Bot vorher nur in 69 % der Fälle, jetzt in 16 von 16.
 
 **Offen:** Der Bot ist kein Mensch. Nach den ersten Testern prüfen: Wo hören sie auf? Verlieren sie eine Stufe mehr als drei Mal am Stück? Stellschrauben sind `THREAT_TOP`, `HURT_TOP`, `SPAWN_TOP`.
+
+## Herausforderungen mit Stufen, zäherer Wochenboss (23.12., Paket 97)
+`career_bot.gd -- LÄUFE SKILL SEED LÄUFE_PRO_TAG modes`, dazu `MODES=dungeon,hunt` und `STAGES=1,4,7,10`. Der Bot spielt die Laufbahn und probiert zwischendurch jeden Modus 12 Mal aus.
+
+**Vorher:** Abenteuer, Dungeon, Großexpedition, Bossjagd, Überleben, Verteidigung und Wochenboss gewann der Bot schon mit Kampfkraft 500 in 92 bis 100 % der Fälle. Danach gab es dort nichts mehr zu erreichen.
+
+**Neu:** je 10 Stufen, Stufe 1 spielt sich wie bisher. Bis Stufe 10 steigen Gegnerleben (×3,3 bis ×4,6), Schaden (×1,75 bis ×2,4) und teils die Gegnerzahl (`MODE_THREAT`, `MODE_HURT`, `MODE_SPAWN` in `core/arena_levels.gd`). Belohnung +15 % je Stufe. Endlos, Endlose Verteidigung, Duell und Wochenboss haben keine Stufen, dort zählt der Rekord.
+
+Siegquote (Skill 0,6, 12 Läufe je Feld, Einzelwerte schwanken stark):
+
+| Modus | Kampfkraft | St. 1 | 4 | 7 | 10 |
+|---|---|---|---|---|---|
+| Abenteuer | 1541 / 2356 / 3016 | 100 / 100 / 100 % | 100 / 92 / 100 % | 0 / 42 / 100 % | 8 / 17 / 33 % |
+| Dungeon | 1541 / 2356 / 3016 | 100 / 100 / 100 % | 100 / 100 / 100 % | 42 / 100 / 100 % | 0 / 33 / 50 % |
+| Großexpedition | 1346 / 2223 / 3152 | 100 / 100 / 100 % | 25 / 100 / 100 % | 0 / 50 / 67 % | 0 / 8 / 42 % |
+| Bossjagd | 1346 / 2223 / 3152 | 100 / 100 / 100 % | 42 / 100 / 100 % | 8 / 17 / 42 % | 0 / 0 / 50 % |
+| Überleben | 1320 / 2173 / 3002 | 100 / 100 / 100 % | 42 / 100 / 100 % | 8 / 50 / 100 % | 0 / 8 / 17 % |
+| Verteidigung | 1320 / 2173 / 3002 | 92 / 92 / 100 % | 42 / 67 / 92 % | 17 / 75 / 50 % | 0 / 25 / 17 % |
+
+**Wochenboss:** 20-faches statt 5-faches Bossleben. Mit Kampfkraft 500 bis 700 schafft der Bot rund 70 % des Bosses (Belohnung 1 und 2) und besiegt ihn in 25 bis 42 % der Fälle, mit rund 3000 in 75 bis 83 %. An die Online-Ausgabe werden weiter höchstens 50 000 Punkte gemeldet.

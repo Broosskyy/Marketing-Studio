@@ -1,5 +1,6 @@
 extends RefCounted
-# Arena stages: every arena (region 0..4) has stages 1..MAX_STAGE. A win opens the next stage.
+# Arena stages: every arena (region 0..5) has stages 1..MAX_STAGE, the challenge modes 1..MODE_STAGES.
+# A win opens the next stage.
 # Each stage keeps its best star count (0..3):
 #   1 star  = boss defeated
 #   2 stars = boss defeated and the arena contract done
@@ -10,6 +11,15 @@ extends RefCounted
 
 const MAX_STAGE := 20
 const REGIONS := 6
+# The challenge modes have stages too. They follow the arenas in the same table: row 6 = MODES[0] and so on.
+const MODES := ["adventure","grand","hunt","dungeon","survival","defense"]
+const ROWS := 12
+const MODE_STAGES := 10
+# Last stage of each mode: enemy health, damage taken, spawn rate (tools/career_bot.gd, docs/07_BALANCE.md).
+const MODE_THREAT := [3.7,3.3,3.5,3.5,3.4,4.6]
+const MODE_HURT := [1.95,1.75,1.8,1.8,1.85,2.4]
+const MODE_SPAWN := [1.3,1.2,1.0,1.3,1.3,1.0]
+const MODE_POWER := [100,900,1400,1800,2200,2550,2900,3200,3500,3750]
 # Enemy health, damage taken, spawn rate. Tuned with tools/career_bot.gd (docs/07_BALANCE.md).
 # Values of the last stage; the way there rises fast at first and flattens towards the end.
 const THREAT_TOP := 4.0
@@ -21,7 +31,7 @@ const REWARD_STEP := 0.12
 
 static func defaults() -> Dictionary:
 	var levels := {}
-	for region in range(REGIONS):
+	for region in range(ROWS):
 		levels[str(region)] = {"open": 1, "stars": []}
 	return levels
 
@@ -29,20 +39,20 @@ static func clean(value: Variant) -> Dictionary:
 	var levels := defaults()
 	if not value is Dictionary:
 		return levels
-	for region in range(REGIONS):
+	for region in range(ROWS):
 		var entry: Variant = (value as Dictionary).get(str(region), {})
 		if not entry is Dictionary:
 			continue
 		var open_raw: Variant = (entry as Dictionary).get("open", 1)
-		var open := clampi(int(open_raw), 1, MAX_STAGE) if (open_raw is int or open_raw is float) and is_finite(float(open_raw)) else 1
+		var open := clampi(int(open_raw), 1, last(region)) if (open_raw is int or open_raw is float) and is_finite(float(open_raw)) else 1
 		var stars: Array = []
 		var raw_stars: Variant = (entry as Dictionary).get("stars", [])
 		if raw_stars is Array:
-			for i in range(mini((raw_stars as Array).size(), MAX_STAGE)):
+			for i in range(mini((raw_stars as Array).size(), last(region))):
 				var star: Variant = raw_stars[i]
 				stars.append(clampi(int(star), 0, 3) if (star is int or star is float) and is_finite(float(star)) else 0)
 		# Saves from the time when an arena ended at stage 10: a finished last stage opens the next one.
-		while open < MAX_STAGE and stars.size() >= open and int(stars[open - 1]) > 0:
+		while open < last(region) and stars.size() >= open and int(stars[open - 1]) > 0:
 			open += 1
 		levels[str(region)] = {"open": open, "stars": stars}
 	return levels
@@ -54,6 +64,30 @@ static func _way(stage: int) -> float:
 # Boss cores for a won stage: the higher, the more, so pushing on beats repeating stage 1.
 static func cores(stage: int) -> int:
 	return 1 + int(clampi(stage, 1, MAX_STAGE) / 6)
+
+static func last(row: int) -> int:
+	return MODE_STAGES if row >= REGIONS else MAX_STAGE
+
+# Challenge modes: factors for a row and stage, 1.0 at stage 1.
+static func _mode_factor(tops: Array, row: int, stage: int, bend: float) -> float:
+	return 1.0 + (float(tops[row - REGIONS]) - 1.0) * pow(float(clampi(stage, 1, MODE_STAGES) - 1) / float(MODE_STAGES - 1), bend)
+
+static func mode_threat(row: int, stage: int) -> float:
+	return _mode_factor(MODE_THREAT, row, stage, 1.0)
+
+static func mode_hurt(row: int, stage: int) -> float:
+	return _mode_factor(MODE_HURT, row, stage, 0.8)
+
+static func mode_spawn(row: int, stage: int) -> float:
+	return 1.0 / _mode_factor(MODE_SPAWN, row, stage, 1.0)
+
+# Coins, XP, scrap, crystals and boss cores of a challenge mode.
+static func mode_reward(stage: int) -> float:
+	return 1.0 + 0.15 * float(clampi(stage, 1, MODE_STAGES) - 1)
+
+# Challenge modes: won = 1 star, with a third left 2, with two thirds left 3 (health, or the core).
+static func stars_left(won: bool, left: float) -> int:
+	return 0 if not won else 3 if left >= 0.66 else 2 if left >= 0.33 else 1
 
 static func threat(stage: int) -> float:
 	return 1.0 + (THREAT_TOP - 1.0) * pow(_way(stage), 0.9)
@@ -69,13 +103,13 @@ static func spawn_factor(stage: int) -> float:
 # Rule of a stage: -1 = none, otherwise a mutator of core/world_eater.gd. Fixed per arena and stage,
 # so a lost stage can be planned for, and neighbouring stages never play the same.
 static func twist(region: int, stage: int) -> int:
-	return -1 if stage < TWIST_FROM else (region * 3 + stage - TWIST_FROM) % TWISTS
+	return -1 if stage < TWIST_FROM or region >= REGIONS else (region * 3 + stage - TWIST_FROM) % TWISTS
 
 # Combat power (core/power.gd) with which a careful player wins this stage about three times out of four.
 # Measured with tools/career_bot.gd; shown before the start, nothing is locked by it.
 const POWER := [100,250,700,1100,1500,1800,2050,2300,2500,2700,2850,2950,3050,3150,3250,3350,3450,3550,3650,3750]
-static func recommended(stage: int) -> int:
-	return int(POWER[clampi(stage, 1, MAX_STAGE) - 1])
+static func recommended(stage: int, row: int = 0) -> int:
+	return int(MODE_POWER[clampi(stage, 1, MODE_STAGES) - 1]) if row >= REGIONS else int(POWER[clampi(stage, 1, MAX_STAGE) - 1])
 
 static func reward_factor(stage: int) -> float:
 	return 1.0 + REWARD_STEP * float(clampi(stage, 1, MAX_STAGE) - 1)
@@ -102,16 +136,16 @@ static func total_stars(levels: Dictionary, region: int) -> int:
 
 # Records a finished stage. Returns {"stars": earned, "improved": bool, "opened": next stage or 0}.
 static func record(levels: Dictionary, region: int, stage: int, earned: int) -> Dictionary:
-	var key := str(clampi(region, 0, REGIONS - 1))
+	var key := str(clampi(region, 0, ROWS - 1))
 	var entry: Dictionary = levels.get(key, {"open": 1, "stars": []})
-	stage = clampi(stage, 1, MAX_STAGE)
+	stage = clampi(stage, 1, last(region))
 	var list: Array = entry.get("stars", [])
 	while list.size() < stage:
 		list.append(0)
 	var improved := earned > int(list[stage - 1])
 	list[stage - 1] = maxi(int(list[stage - 1]), earned)
 	var opened := 0
-	if earned > 0 and stage == int(entry.get("open", 1)) and stage < MAX_STAGE:
+	if earned > 0 and stage == int(entry.get("open", 1)) and stage < last(region):
 		entry.open = stage + 1
 		opened = stage + 1
 	entry.stars = list

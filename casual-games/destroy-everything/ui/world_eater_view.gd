@@ -88,6 +88,7 @@ var result_chips: GridContainer
 var result_reason: Label
 # Newly unlocked modes as small picture cards on the result card.
 var result_unlocks: HBoxContainer
+var action_box: BoxContainer
 var result_level: VBoxContainer
 const RouteMap = preload("res://ui/route_map.gd")
 var route_map: RouteMap
@@ -700,24 +701,32 @@ func _ready() -> void:
 	for pair in [[pulse_button,pulse_meter],[dash_button,dash_meter],[overdrive_button,overdrive_meter]]:
 		pair[0].add_child(pair[1])
 		pair[1].set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Below each other on an upright phone, beside each other where the screen is wide and low.
+	action_box = BoxContainer.new()
+	action_box.vertical = true
+	col.add_child(action_box)
 	next_stage_button = _button("",Color("#7ad59f"))
 	next_stage_button.custom_minimum_size.y = 76
 	next_stage_button.pressed.connect(_play_next_stage)
 	next_stage_button.hide()
-	col.add_child(next_stage_button)
+	next_stage_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action_box.add_child(next_stage_button)
 	start_button = _button("START",Color("#7ad59f"))
 	start_button.custom_minimum_size.y = 76
 	start_button.pressed.connect(_start)
-	col.add_child(start_button)
+	start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action_box.add_child(start_button)
 	double_button = _button("",Color("#ffb52e"))
 	double_button.custom_minimum_size.y = 64
 	double_button.pressed.connect(_double_reward)
-	col.add_child(double_button)
+	double_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action_box.add_child(double_button)
 	double_button.hide()
 	workshop_button = _button("",Color("#2f3f60"))
 	workshop_button.custom_minimum_size.y = 60
 	workshop_button.pressed.connect(func() -> void: workshop_requested.emit())
-	col.add_child(workshop_button)
+	workshop_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action_box.add_child(workshop_button)
 	_build_choice_overlay()
 	_build_landmarks()
 	_build_forms()
@@ -1150,7 +1159,7 @@ func _preview_region(index: int) -> void:
 		contract_label.text = say("Endless Defense: the waves never stop and grow every time. Brutes every 5th wave. How long does your core hold?","Endlose Verteidigung: Die Wellen hören nie auf und werden immer stärker. Brecher jede 5. Welle. Wie lange hält dein Kern?")
 		stats.text = say("BEST WAVE %d","BESTE WELLE %d") % defense_endless_best
 	elif index==13:
-		contract_label.text = say("Defense: protect the reactor core from 5 waves. Kills give parts, stand on a pad to build or upgrade a turret: cannons hit hard, teslas hit 3 at once.","Verteidigung: Schütze den Reaktorkern vor 5 Wellen. Besiegte Gegner geben Teile, stell dich auf ein Feld, um ein Geschütz zu bauen oder zu verbessern: Kanonen treffen hart, Teslas treffen 3 auf einmal.")
+		contract_label.text = say("Protect the reactor core. Kills give parts: stand on a pad to build a turret. Cannons hit hard, teslas hit 3 at once.","Schütze den Reaktorkern. Gegner geben Teile: Stell dich auf ein Feld und baue Geschütze. Kanonen treffen hart, Teslas 3 auf einmal.")
 		stats.text = say("BEST %d • WINS %d • BEST WAVE %d/5","REKORD %d • SIEGE %d • BESTE WELLE %d/5") % [defense_best,defense_wins,defense_wave_best]
 	elif index==7:
 		contract_label.text = say("Survival: last 180 s and defeat all three bosses. Supply drops every 30 s.","Überleben: 180 s durchhalten und drei Bosse besiegen. Nachschub alle 30 s.")
@@ -1459,6 +1468,8 @@ func _start() -> void:
 	else:
 		run.start(int(Time.get_ticks_usec()),_selected_region(region_picker.selected))
 		run.apply_stage(stage_pick,wins==0)
+	if STAGE_MODES.has(region_picker.selected):
+		run.apply_mode_stage(stage_pick)
 	var setup_career: Dictionary = duel_career if region_picker.selected==DUEL_MODE else career
 	var setup_hero: Variant = duel_hero if region_picker.selected==DUEL_MODE else hero_state
 	if expert_toggle.button_pressed and not run.weekly_boss:
@@ -2415,8 +2426,9 @@ func _result_reason() -> String:
 			return say("The core fell in wave %d. Tip: build turrets early and upgrade the ones facing the most enemies.","Der Kern fiel in Welle %d. Tipp: Früh Geschütze bauen und die an der Hauptseite verbessern.") % maxi(1,run.defense_wave)
 		if run.hp<=0.0:
 			return say("Destroyed! Let the turrets fight and dash out of crowds.","Zerstört! Lass die Geschütze kämpfen und sprinte aus Gedränge heraus.")
-	if not run.won and run.arena_stage>0 and not run.expert and not progress.is_empty() and Power.total(progress)<ArenaLevels.recommended(run.arena_stage):
-		return say("Your power: %d, recommended: %d. Workshop and hero make you stronger for good.","Deine Kampfkraft: %d, empfohlen: %d. Werkstatt und Held machen dich dauerhaft stärker.") % [Power.total(progress),ArenaLevels.recommended(run.arena_stage)]
+	var asked := ArenaLevels.recommended(maxi(run.arena_stage,run.mode_stage),run.mode_row) if run.arena_stage>0 or run.mode_stage>0 else 0
+	if not run.won and not run.extracted and not run.expert and not progress.is_empty() and Power.total(progress)<asked:
+		return say("Your power: %d, recommended: %d. Workshop and hero make you stronger for good.","Deine Kampfkraft: %d, empfohlen: %d. Werkstatt und Held machen dich dauerhaft stärker.") % [Power.total(progress),asked]
 	if run.won and wins==0:
 		return say("Tip: collect your rewards in the menu and get stronger for good in the workshop.","Tipp: Hol dir im Menü deine Belohnungen und werde in der Werkstatt dauerhaft stärker.")
 	if run.won and not progress.is_empty() and not Unlocks.mode_unlocked(progress,11):
@@ -2530,6 +2542,9 @@ func _fit_result_card() -> void:
 		_size_unlock_pictures(34.0)
 	if _card_height(inner)>room and not duel:
 		result_headline.visible = false
+	# Stars, level-up and new modes at once: the names of the modes have to do.
+	if _card_height(inner)>room:
+		_size_unlock_pictures(0.0)
 	result_card.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var half := minf(_card_height(inner),room)*0.5
 	result_card.offset_top = -half
@@ -2540,6 +2555,7 @@ func _size_unlock_pictures(tall: float) -> void:
 	for cell in result_unlocks.get_children():
 		if cell is VBoxContainer:
 			(cell.get_child(0) as Control).custom_minimum_size.y = tall
+			(cell.get_child(0) as Control).visible = tall>0.0
 
 # Height the card needs, measured from the fonts. Label minimum sizes are only refreshed while
 # a label is visible and laid out, so a just-shown wrapped label reports a stale (huge) height.
@@ -2593,8 +2609,13 @@ static func _grouped(value: int) -> String:
 		digits = digits.substr(0,digits.length()-3)
 	return ("-" if value<0 else "")+digits+out
 
-func _stage_region() -> int:
-	var index := region_picker.selected
+# Row in the stage table for the picked mode: the arena, a challenge mode, or -1 without stages.
+const STAGE_MODES := {3:"adventure",6:"grand",10:"hunt",11:"dungeon",7:"survival",13:"defense"}
+func _stage_region(index: int = -1) -> int:
+	if index<0:
+		index = region_picker.selected
+	if STAGE_MODES.has(index):
+		return ArenaLevels.REGIONS+ArenaLevels.MODES.find(STAGE_MODES[index])
 	return _selected_region(index) if index in [0,1,2,4,5,NEON_MODE] else -1
 
 func _refresh_stage_row() -> void:
@@ -2612,7 +2633,7 @@ func _refresh_stage_row() -> void:
 	var open := ArenaLevels.open_stage(arena_levels,region)
 	stage_pick = clampi(stage_pick,1,open)
 	var twist := ArenaLevels.twist(region,stage_pick)
-	stage_label.text = say("STAGE %d/%d","STUFE %d/%d") % [stage_pick,ArenaLevels.MAX_STAGE] + (" • "+twist_name(twist) if twist>=0 else "")
+	stage_label.text = say("STAGE %d/%d","STUFE %d/%d") % [stage_pick,ArenaLevels.last(region)] + (" • "+twist_name(twist) if twist>=0 else "")
 	_refresh_stage_power()
 	stage_stars.set_stars(ArenaLevels.stars(arena_levels,region,stage_pick))
 	stage_prev.disabled = stage_pick<=1
@@ -2624,7 +2645,7 @@ func _refresh_stage_power() -> void:
 	if not stage_power.visible:
 		return
 	var own := Power.total(progress)
-	var asked := ArenaLevels.recommended(stage_pick)
+	var asked := ArenaLevels.recommended(stage_pick,_stage_region())
 	stage_power.text = say("Power %d • recommended %d","Kampfkraft %d • empfohlen %d") % [own,asked]
 	stage_power.add_theme_color_override("font_color",Color("#8ff0b0") if own>=asked else Color("#ffd37c") if own*4>=asked*3 else Color("#ff9d7a"))
 
@@ -2668,7 +2689,7 @@ func _show_stage_result(stage_result: Dictionary) -> void:
 	result_stars.pop(int(stage_result.get("stars",0)),not reduced)
 	var stage := int(stage_result.get("stage",1))
 	var region := _stage_region()
-	var has_next := int(stage_result.get("stars",0))>0 and stage<ArenaLevels.MAX_STAGE and region>=0 and ArenaLevels.open_stage(arena_levels,region)>stage
+	var has_next := int(stage_result.get("stars",0))>0 and region>=0 and stage<ArenaLevels.last(region) and ArenaLevels.open_stage(arena_levels,region)>stage
 	next_stage_button.visible = has_next
 	next_stage_button.text = say("STAGE %d »","STUFE %d »") % (stage+1)
 	# With a next stage waiting, "play again" steps back to a neutral colour.
@@ -2971,7 +2992,7 @@ func _build_mode_sheet() -> void:
 			var picture := TextureRect.new()
 			picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			picture.custom_minimum_size = Vector2(0,96)
+			picture.custom_minimum_size = Vector2(0,64)
 			picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			inner.add_child(picture)
@@ -2988,7 +3009,14 @@ func _build_mode_sheet() -> void:
 			sub.add_theme_color_override("font_color",Color("#b9c6e0"))
 			sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			inner.add_child(sub)
-			mode_cards[index] = [card,picture,title,sub]
+			# Which stage is open here, in the corner of the picture.
+			var reached := Label.new()
+			reached.add_theme_font_size_override("font_size",TEXT_MIN)
+			reached.add_theme_color_override("font_color",Color("#e6bc69"))
+			reached.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			reached.position = Vector2(12,8)
+			card.add_child(reached)
+			mode_cards[index] = [card,picture,title,sub,reached]
 	mode_sheet.hide()
 
 func _open_mode_sheet() -> void:
@@ -3011,6 +3039,10 @@ func _open_mode_sheet() -> void:
 			parts[3].text = say("Unlocks after %d wins","Frei nach %d Siegen") % need if need>1 else say("Unlocks after your first win","Frei nach deinem ersten Sieg")
 			if index==14:
 				parts[3].text = say("Win Defense once to unlock","Gewinne einmal Verteidigung")
+		var row := _stage_region(index)
+		parts[4].visible = open and row>=0
+		if row>=0:
+			parts[4].text = "%d/%d" % [ArenaLevels.open_stage(arena_levels,row),ArenaLevels.last(row)]
 		var selected: bool = index==region_picker.selected
 		var accent := Color("#3fd174") if selected else Color("#2f3f60")
 		for state in ["normal","hover","pressed","focus"]:
@@ -3869,6 +3901,9 @@ func _responsive_layout() -> void:
 	var compact := size.y<760
 	var wide := size.x>=900 and size.x>size.y*1.1
 	layout_choices.vertical = not wide
+	action_box.vertical = not wide
+	action_box.add_theme_constant_override("separation",7 if wide or not compact else 4)
+	workshop_button.custom_minimum_size.y = 76 if wide else 60
 	layout_column.add_theme_constant_override("separation",4 if compact else 7)
 	for edge in ["left","right","top","bottom"]:
 		layout_margin.add_theme_constant_override("margin_"+edge,6 if compact else 12)

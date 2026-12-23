@@ -122,6 +122,38 @@ def header(seconds=75):
         time.sleep(2)
 
 
+def guard_log(): return adb("logcat", "-d", limit=60).count("Picture guard: nothing was drawn")
+
+
+def break_surface():
+    """Sets mSurfaceIsBad in the engine's drawing thread, exactly what a failed eglSwapBuffers leaves behind."""
+    adb("forward", "tcp:8790", "jdwp:" + running())
+    jdb = subprocess.Popen(["jdb", "-attach", "localhost:8790"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    os.set_blocking(jdb.stdout.fileno(), False)
+
+    def say(command, rest=2.0):
+        jdb.stdin.write((command + "\n").encode()); jdb.stdin.flush(); time.sleep(rest)
+        answer = (jdb.stdout.read() or b"").decode("utf-8", "replace")
+        print("JDB %s -> %s" % (command, answer.replace("\n", " | ")[-700:])); return answer
+
+    ok = False
+    try:
+        time.sleep(4); thread = re.search(r"GLSurfaceView\$GLThread\)(\S+)", say("threads", 4))
+        if thread:
+            thread = thread.group(1)
+            say("suspend " + thread); say("thread " + thread); stack = say("where", 3)
+            depth = re.search(r"\[(\d+)\] \S*GLThread\.guardedRun", stack)
+            if depth:
+                if int(depth.group(1)) > 1: say("up %d" % (int(depth.group(1)) - 1))
+                ok = "= true" in say("set this.mSurfaceIsBad = true")
+            say("resume " + thread)
+        say("quit", 1)
+    except OSError as fault: print("note: debugger: %s" % fault)
+    jdb.kill(); adb("forward", "--remove-all")
+    if not ok: print("note: the fault could not be set from outside, only the quick returns were tested")
+    return ok
+
+
 def app_trouble(lines):
     """Crashes and script errors of the game. Other apps of the test device crash now and then too; they do not count."""
     found = []
@@ -184,6 +216,21 @@ for turn in range(5):
         lines = adb("logcat", "-d", "-T", clock, limit=60).splitlines()
         for line in [l for l in lines if re.search(r"odot|EGL|Surface|destroyeverything|GLThread|Device event", l)][:90]: print("RETURN " + line[:220])
 check(bool(running()) and in_front() and min(times) >= 0, "returning works 5 times, picture is back after %s s" % ", ".join("%.0f" % t for t in times))
+# Very quick returns: the moment in which Android may already have taken the drawing surface away.
+times = []
+for turn in range(12):
+    shell("input keyevent 3"); time.sleep(0.15 * (turn % 6))
+    start(); since = time.time(); shown = False
+    while not shown and time.time() - since < 25:
+        time.sleep(0.5); shown = in_front() and len(picture(None).resize((40, 80)).getcolors(3200)) > 200
+    times.append(time.time() - since if shown else -1.0)
+helped = guard_log()
+check(bool(running()) and min(times) >= 0, "12 quick returns, picture is back after %s s, the picture guard helped %d times" % (", ".join("%.0f" % t for t in times), helped))
+# The same fault on purpose: from outside, with Java's debugger, the drawing thread is told that its surface is bad.
+if break_surface():
+    came = wait(lambda: guard_log() > helped, 20, 1.0); time.sleep(3)
+    one = picture("06_surface_repaired"); time.sleep(1.5); two = picture(None)
+    check(came and in_front() and len(one.resize((40, 80)).getcolors(3200)) > 200 and one.tobytes() != two.tobytes(), "a lost drawing surface is replaced and the game goes on")
 before = save()
 shell("input keyevent 3"); time.sleep(2); shell("am kill " + APP); time.sleep(2)
 if running(): shell("am force-stop " + APP)

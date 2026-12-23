@@ -35,6 +35,10 @@ func _initialize() -> void:
 		print("CAREER needs an empty user:// folder")
 		quit(1)
 		return
+	if a.size()>4 and a[4]=="modes":
+		_modes(runs,skill,per_day)
+		quit()
+		return
 	if a.size()>4 and a[4]=="matrix":
 		_matrix(runs,skill,per_day)
 		quit()
@@ -149,6 +153,66 @@ func _matrix(runs: int, skill: float, per_day: int) -> void:
 					won += int(trial.won)
 				line += " %3d%%" % roundi(100.0*won/16.0)
 			print(line)
+		var pick := _pick()
+		var run := _prepare(rng.randi(),pick[0],pick[1])
+		_play(run,skill)
+		run.settle(data)
+		lost_in["%d/%d" % pick] = 0 if run.won else 2
+		_spend(FIRST_DAY+int(i/per_day))
+
+# How the other modes go at the same combat power: won share, and how far a run gets on average.
+func _modes(runs: int, skill: float, per_day: int) -> void:
+	var names := ["adventure","dungeon","grand","hunt","survival","defense","weekly","endless","expert","hardcore","nightmare"]
+	if OS.get_environment("MODES")!="":
+		names = Array(OS.get_environment("MODES").split(","))
+	var levels := [1] if OS.get_environment("STAGES")=="" else Array(OS.get_environment("STAGES").split_floats(",")).map(func(s: float) -> int: return int(s))
+	print("MODES skill %.2f (won, average progress; 12 runs each)" % skill)
+	for i in range(runs+1):
+		if i in [2,20,60,130]:
+			for mode_try in range(names.size()*levels.size()):
+				var mode: String = names[int(mode_try/levels.size())]
+				var level: int = levels[mode_try%levels.size()]
+				var won := 0
+				var far := 0.0
+				var hp_left := 0.0
+				var length := 0.0
+				for n in range(12):
+					var trial := WE.new()
+					var seed_value := rng.randi()
+					match mode:
+						"adventure": trial.start_adventure(seed_value)
+						"dungeon": trial.start_dungeon(seed_value)
+						"grand": trial.start_expedition(seed_value,true)
+						"hunt": trial.start_boss_hunt(seed_value)
+						"survival": trial.start_survival(seed_value)
+						"defense": trial.start_defense(seed_value)
+						"weekly": trial.start_weekly_boss(3000+n)
+						"endless": trial.start_endless(seed_value)
+						_:
+							trial.start(seed_value,n%Levels.REGIONS)
+							trial.apply_stage(1)
+							trial.expert = true
+							trial.danger = ["expert","hardcore","nightmare"].find(mode)
+					trial.apply_mode_stage(level)
+					if trial.mode_stage>0 and OS.get_environment("TUNE")!="":
+						_tune(trial,level)
+						trial.level_threat = trial.threat
+						trial.threat = 1.0
+					trial.apply_loadout(0,data.eater_career)
+					trial.apply_workshop(data.eater_workshop)
+					trial.apply_gear(data.hero)
+					trial.apply_skills(data.hero)
+					_play(trial,skill)
+					while trial.expedition_pending and trial.expedition_clears<25:
+						var ways: Array = trial.adventure_options() if trial.adventure else [0,1,2]
+						if not trial.advance_expedition(int(ways[rng.randi_range(0,ways.size()-1)]) if not trial.adventure else rng.randi_range(0,ways.size()-1)):
+							break
+						_play(trial,skill)
+					won += int(trial.won and not trial.expedition_pending)
+					hp_left += trial.hp/12.0
+					length += (trial.expedition_time+trial.elapsed)/12.0
+					far += (trial.weekly_fraction() if trial.weekly_boss else float(trial.survival_bosses) if trial.survival else float(trial.defense_waves_held()) if trial.defense else float(trial.expedition_clears) if trial.expedition else float(trial.won))/12.0
+				print("MODE %5d %-10s stage %2d won %3d%%  progress %5.1f  hp %3.0f  %4.0f s" % [Power.total(data),mode,level,roundi(100.0*won/12.0),far,hp_left,length])
 		var pick := _pick()
 		var run := _prepare(rng.randi(),pick[0],pick[1])
 		_play(run,skill)

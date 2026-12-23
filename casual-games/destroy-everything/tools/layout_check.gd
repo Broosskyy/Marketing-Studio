@@ -15,7 +15,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_stage","eater_stage_lost","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","eater_first_win","workshop","shop","shop_forge","wardrobe","wardrobe_aura","hero","hero_skills","hero_chests","hero_inventory","talents","pass","collection","records","settings","transfer","transfer_found","about","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
+const SCREENS := ["menu","eater","eater_stage","eater_stage_lost","eater_mode_stage","mode_sheet","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","eater_first_win","workshop","shop","shop_forge","wardrobe","wardrobe_aura","hero","hero_skills","hero_chests","hero_inventory","talents","pass","collection","records","settings","transfer","transfer_found","about","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
 
 var lang_mode := false
 var english_words: Dictionary = {}
@@ -132,13 +132,16 @@ func _close_all():
 func _open(screen: String):
 	match screen:
 		"eater": game._open_eater()
-		"eater_stage","eater_stage_lost":
+		"eater_stage","eater_stage_lost","eater_mode_stage":
 			# A high stage with a rule of its own, asking for more power than the player has.
 			for region in range(6):
 				game.data.arena_levels[str(region)] = {"open":14,"stars":[3,3,3,2,2,3,3,1,2,2,3,2,1]}
+			for mode in range(6,12):
+				game.data.arena_levels[str(mode)] = {"open":7,"stars":[3,3,2,3,1,1]}
 			game._open_eater()
-			game.eater_view.region_picker.select(5)
-			game.eater_view._preview_region(5)
+			var pick: int = 13 if screen=="eater_mode_stage" else 5
+			game.eater_view.region_picker.select(pick)
+			game.eater_view._preview_region(pick)
 			if screen=="eater_stage_lost":
 				game.eater_view._start()
 				game.eater_view.run.revive_available = false
@@ -157,6 +160,11 @@ func _open(screen: String):
 			fight.meteor_skill_cd = 0.4
 			for n in range(5):
 				fight.add_actor(fight.pos+Vector2.from_angle(float(n)*1.25)*190.0,24.0,260.0,1,n%3)
+		"mode_sheet":
+			for region in range(12):
+				game.data.arena_levels[str(region)] = {"open":10 if region>5 else 14,"stars":[3,3,2,3,1,1]}
+			game._open_eater()
+			game.eater_view._open_mode_sheet()
 		"eater_run":
 			game._open_eater()
 			game.eater_view._start()

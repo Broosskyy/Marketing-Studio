@@ -238,11 +238,12 @@ func _run() -> void:
 	run.destroyed = 400
 	coins_then = int(game.data.coins)
 	game._settle_eater()
-	await _idle()
+	# Read at once: on a slow machine the arena goes on a few frames later and clears the line.
 	var bonus_line := ""
 	for node in game.eater_view.find_children("*", "Label", true, false):
 		if node.text.contains("Live event: +"):
 			bonus_line = node.text.get_slice("Live event: +", 1).get_slice(" ", 0)
+	await _idle()
 	game._open_online()
 	await _idle()
 	await _tab(view.RANKS)

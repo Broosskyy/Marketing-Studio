@@ -941,3 +941,13 @@ Ein Bot spielt jetzt ganze Laufbahnen (`tools/career_bot.gd`, Zahlen in `docs/07
 - **Einstieg:** bis zum ersten Sieg tun Treffer 35 % weniger weh.
 - **Vorschaubild:** keine überlappenden Schilder mehr vor dem Start.
 - **Gerätetest:** wartet jetzt, bis Android seinen lokalen Sicherungsspeicher meldet. Im Lauf 51298275822 schlug die Sicherungsprüfung auf Android 16 (16 KB) deshalb fehl.
+
+## Paket 97 · Herausforderungen mit Stufen, Schutz vor schwarzem Bild (23.12.2026)
+
+- **Je 10 Stufen** für Abenteuer, Großexpedition, Bossjagd, Dungeon, Überleben und Verteidigung: Auswahl, Sterne (Leben am Ende, bei der Verteidigung der Kern) und empfohlene Kampfkraft wie bei den Arenen, +15 % Belohnung je Stufe. Alte Spielstände bekommen die neuen Zeilen, Arena-Fortschritt bleibt.
+- **Modusauswahl** zeigt auf jeder Karte die offene Stufe („14/20"). Der lange Text der Verteidigung ist gekürzt.
+- **Wochenboss** hält viermal so viel aus: Die letzte Belohnung braucht einen gut ausgerüsteten Helden.
+- **Querformat:** Start, Wiederholen und Werkstatt stehen nebeneinander statt übereinander. Dadurch passt die ganze Ergebniskarte auf das Handy.
+- **Schwarzes Bild nach dem Zurückkehren:** Der Gerätetest 51303335886 hat es ein zweites Mal gezeigt, diesmal mit Ursache im Protokoll. Kommt man sehr schnell zurück, zeichnet die Engine noch einmal auf eine Fläche, die Android schon entfernt hat (`eglSwapBuffers failed: EGL_BAD_SURFACE`), und wartet danach endlos auf eine neue (`mSurfaceIsBad` in Godots `GLSurfaceView`). `core/picture_guard.gd` bemerkt das nach einigen Sekunden und fordert eine neue Fläche an.
+- **Gerätetest** prüft das jetzt mit 12 sehr schnellen Rückkehrern und stellt den Fehler zusätzlich von außen nach.
+- **Online-Gesamttest:** las eine Zeile zu spät und schlug auf einem langsamen Rechner einmal fehl. Das Spiel war in Ordnung, der Test liest jetzt sofort.
