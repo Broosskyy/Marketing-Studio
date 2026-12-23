@@ -201,6 +201,26 @@ def defeat(A):
     A.clip('death', T, g, False, old['events'])
 
 
+def reels(A):
+    """Blows that make a person stagger. Named after the side they come from. The chest is hit first, the head whips after it, the hips are pulled along, one foot catches the weight."""
+    by = {c['name']: c for c in A.CLIPS}
+    for name, dx, dy in (('reel_front', 0, -1), ('reel_back', 0, 1), ('reel_right', -1, 0), ('reel_left', 1, 0)):
+        old = by[name]; old['name'] = name+'_v1'
+        P = lambda a, z=0, lean=0: (a*dy+lean, a*dx, z)                       # tips the trunk where the blow throws it
+        tw = 9*(dx or .8); foot = {}; catch = {}
+        if dy < 0: foot = dict(fr=(.16, -.30, .17), pr=(-26, 0, -14)); catch = dict(fr=(.18, -.44, .10), pr=(-14, 0, -20))
+        elif dy > 0: foot = dict(fl=(-.13, .34, .17), pl=(8, 0, 6)); catch = dict(fl=(-.14, .46, .085), pl=(0, 0, 8))
+        elif dx > 0: foot = dict(fr=(.34, -.02, .16), pr=(-12, 0, -12)); catch = dict(fr=(.46, -.02, .085), pr=(0, 0, -18))
+        else: foot = dict(fl=(-.34, .02, .16), pl=(-12, 0, 12)); catch = dict(fl=(-.46, .02, .085), pl=(0, 0, 18))
+        base = dict(hip=(0, 0, -.05), hipr=(4, 0, 0), spine=(3, 0, 0), chest=(2, 0, 0), head=(-5, 0, 0), hr=(.27, .12, -.23), hl=(-.27, .13, -.22), fr=(.13, -.08, .085), fl=(-.13, .08, .085), pr=(0, 0, -12), pl=(0, 0, 8), kr=(.25, 1, 0), kl=(-.25, 1, 0), cr=48, cl=48)
+        A.clip(name, .60, A.keys([(0, base),
+            (.05, dict(hip=(dx*.03, dy*.03, -.07), hipr=P(3, tw*.3, 4), spine=P(12, tw*.5), chest=P(17, tw), neck=P(-8), head=P(-13, -tw), hr=(.30-dx*.04, .14-dy*.16, -.12), hl=(-.30-dx*.04, .14-dy*.16, -.12), cr=20, cl=20)),
+            (.14, dict(hip=(dx*.11, dy*.12, -.12), hipr=P(9, tw*.4, 6), spine=P(11, tw*.4, 2), chest=P(9, tw*.5, 2), neck=P(6), head=P(10, 0), hr=(.40-dx*.08, .12-dy*.20, .0), hl=(-.40-dx*.08, .12-dy*.20, .0), **foot)),
+            (.27, dict(hip=(dx*.17, dy*.19, -.18), hipr=P(3, tw*.2, 12), spine=P(-1, 0, 8), chest=P(-3, 0, 6), neck=(0, 0, 0), head=P(-2, 0, -10), hr=(.34, .16, -.16), hl=(-.34, .16, -.16), cr=52, cl=52, **catch)),
+            (.42, dict(hip=(dx*.12, dy*.12, -.11), hipr=(8, 0, 0), spine=(5, 0, 0), chest=(3, 0, 0), head=(-8, 0, 0))),
+            (.60, base)]), False, old['events'])
+
+
 def rolls(A):
     by = {c['name']: c for c in A.CLIPS}
     for n, T, start in (('roll', .62, dict(lean=14, hip=-.08, hr=(.26, .16, -.20), hl=(-.26, -.06, -.24))), ('land_roll', .66, dict(lean=30, hip=-.20, hr=(.24, .30, -.16), hl=(-.24, .30, -.18)))):
@@ -215,6 +235,7 @@ def add(A):
         for n, f in poses.items(): A.clip(n+fam, T, f, True)
     flight(A)
     acts(A)
+    reels(A)
     rolls(A)
     defeat(A)
     # Slow loops need few pictures: the game goes from one to the next in a straight line anyway.
