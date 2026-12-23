@@ -1,0 +1,90 @@
+name: Destroy Everything on Android devices
+# Starts the real game in Android emulators (oldest supported, middle, newest with 16 KB memory pages).
+# Test only: builds a throwaway APK for the emulator, publishes nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/serene-tesla-m4znho]
+    paths:
+      - .github/workflows/destroy-everything-device.yml
+      - casual-games/destroy-everything/tools/android_device_check.py
+permissions:
+  contents: read
+concurrency:
+  group: destroy-device-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 24, image: "system-images;android-24;google_apis;x86_64" }
+          - { api: 30, image: "system-images;android-30;google_apis;x86_64" }
+          - { api: 36, image: "system-images;android-36;google_apis_ps16k;x86_64" }
+    name: Android API ${{ matrix.api }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Godot, Android SDK and emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          sdk="${ANDROID_HOME:?Android SDK missing}"
+          manager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          yes | "$manager" --sdk_root="$sdk" --licenses > /dev/null || true
+          "$manager" --sdk_root="$sdk" "platform-tools" "build-tools;36.1.0" "platforms;android-36" "emulator" "${{ matrix.image }}" > /tmp/sdk.log 2>&1 &
+          sdk_job=$!
+          base=https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+          curl -fsSL --retry 3 "$base/Godot_v4.8-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          curl -fsSL --retry 3 "$base/Godot_v4.8-stable_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -q /tmp/godot.zip -d /tmp/godot && chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config/godot" "$HOME/.android"
+          mv /tmp/templates/templates "$HOME/.local/share/godot/export_templates/4.8.stable"
+          wait $sdk_job || { tail -30 /tmp/sdk.log; exit 1; }
+          python3 -m pip install --quiet pillow
+          keytool -genkeypair -keystore "$HOME/.android/destroy-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 365 -dname "CN=Destroy Everything CI Test"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$sdk" "$HOME/.android/destroy-debug.keystore" > "$HOME/.config/godot/editor_settings-4.8.tres"
+      - name: Start the emulator and build the game for it
+        shell: bash
+        run: |
+          set -euo pipefail
+          avd="$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager -print -quit)"
+          echo no | "$avd" create avd -n phone -k "${{ matrix.image }}" --force > /dev/null
+          config="$(find "$HOME/.android/avd" "$HOME/.config/.android/avd" -name config.ini 2>/dev/null | head -1)"
+          printf 'hw.lcd.width=1080\nhw.lcd.height=2340\nhw.lcd.density=440\nhw.ramSize=3072\nhw.keyboard=yes\nhw.mainKeys=no\ndisk.dataPartition.size=4G\n' >> "$config"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on > /tmp/emulator.log 2>&1 &
+          engine=/tmp/godot/Godot_v4.8-stable_linux.x86_64
+          project="$GITHUB_WORKSPACE/casual-games/destroy-everything"
+          # The emulator has a PC processor, so only here the game is built for x86_64.
+          sed -i 's#architectures/arm64-v8a=true#architectures/arm64-v8a=false#; s#architectures/x86_64=false#architectures/x86_64=true#' "$project/export_presets.cfg"
+          "$engine" --headless --path "$project" --editor --import --quit > /tmp/import.log 2>&1
+          "$engine" --headless --path "$project" --export-debug Android /tmp/game.apk > /tmp/export.log 2>&1 || { tail -40 /tmp/export.log; exit 1; }
+          ls -la /tmp/game.apk
+          "$ANDROID_HOME/build-tools/36.1.0/zipalign" -c -P 16 -v 4 /tmp/game.apk | grep -E "\.so|Verif"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 300 adb wait-for-device
+          for i in $(seq 1 150); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
+          [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { tail -40 /tmp/emulator.log; exit 1; }
+          sleep 10
+      - name: Play on the device
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          # A camera cutout like on current phones (Android 9 and newer).
+          if [ "${{ matrix.api }}" -ge 28 ]; then adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall || true; sleep 5; fi
+          python3 casual-games/destroy-everything/tools/android_device_check.py /tmp/game.apk "$RUNNER_TEMP/pictures" --log-pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-api-${{ matrix.api }}
+          path: ${{ runner.temp }}/pictures
+          retention-days: 7
