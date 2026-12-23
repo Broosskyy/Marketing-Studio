@@ -149,7 +149,7 @@ namespace Nexus
         // ---------------------------------------------------------------- film
         int film;
         string scene;
-        StringBuilder jumps;
+        StringBuilder jumps, cuts;
         Quaternion[] was;
         /// <summary>Films for some seconds at 30 pictures per second of game time and notes joints that jump between two pictures.</summary>
         IEnumerator Roll(string name, float seconds, float angle = 65, float far = 3.6f)
@@ -188,7 +188,7 @@ namespace Nexus
             Eye(960, 540, 40);
             was = new Quaternion[h.Rig.T.Length];
             jumps = new StringBuilder("scene;picture;clip;joint;degrees in one picture\n");
-            var cuts = new StringBuilder("scene;first picture\n");
+            cuts = new StringBuilder("scene;first picture\n");
             reelYaw = Angle(d);
             foreach (var (name, form, armour) in wearers)
             {
@@ -251,6 +251,14 @@ namespace Nexus
                 }
                 Controls.LetGo();
             }
+            Stage();
+            foreach (var (name, form, armour) in wearers)
+            {
+                Time.captureFramerate = 0;
+                yield return Dress(form, armour);
+                yield return Gym(name, form);
+            }
+            Destroy(stage.gameObject);
             Time.captureFramerate = 0;
             Table("reel_jumps", jumps);
             Table("reel_scenes", cuts);

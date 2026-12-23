@@ -19,7 +19,7 @@ namespace Nexus
     {
         // ---------------------------------------------------------------- stage
         static readonly Vector3 stageAt = new Vector3(0, 640, 0);
-        static readonly string[] grounds = { "flat", "up", "down", "stairs", "descend", "rough" };
+        static readonly string[] grounds = { "flat", "up", "down", "stairs", "descend", "rough", "gym" };
         static Vector3 Ground0(string kind) => stageAt+Vector3.right*(Array.IndexOf(grounds, kind)*60);
         Transform stage;
         void Stage()
@@ -63,7 +63,77 @@ namespace Nexus
                     float h = (float)r.NextDouble()*.12f;
                     Block(p+new Vector3(x*.45f, h-.5f, z*.45f), new Vector3(.45f, 1, .45f), Quaternion.Euler((float)r.NextDouble()*12-6, 0, (float)r.NextDouble()*12-6));
                 }
+            // Things to climb, to run along and to swing to.
+            p = Ground0("gym");
+            Block(p+new Vector3(0, -.5f, 40), new Vector3(24, 1, 120), Quaternion.identity);
+            Lines(p, Quaternion.identity, -10, 40);
+            Block(p+new Vector3(0, 1.05f, 12.5f), new Vector3(5, 2.1f, 3), Quaternion.identity);
+            Block(p+new Vector3(-6, .5f, 12.5f), new Vector3(4, 1, 1.2f), Quaternion.identity);
+            Block(p+new Vector3(8, 4, 24), new Vector3(1, 8, 36), Quaternion.identity);
+            Block(p+new Vector3(0, 8, 64), new Vector3(8, 4, 8), Quaternion.identity);
             Physics.SyncTransforms();
+        }
+        /// <summary>Film scenes that were missing until 0.2.4: climbing, vaulting, wall run, grapple, blows from four sides, defeat. They follow the old scenes, so those stay picture for picture comparable.</summary>
+        IEnumerator Gym(string name, Form form)
+        {
+            var h = Game.Hero;
+            Vector3 p = Ground0("gym");
+            reelYaw = 0;
+            IEnumerator At(Vector3 o, float yaw = 0)
+            {
+                Controls.LetGo();
+                Time.captureFramerate = 0;
+                h.Teleport(p+o+Vector3.up*.05f, yaw);
+                Cam.Yaw = yaw;
+                Cam.Pitch = 5;
+                yield return new WaitForSeconds(.4f);
+                Time.captureFramerate = 30;
+                for (int k = 0; k < was.Length; k++) was[k] = h.Rig.T[k].localRotation;
+            }
+            IEnumerator Act(string n, float s, Vector2 move, string press = null, float angle = 65, float far = 4.6f)
+            {
+                cuts.AppendLine($"{name} {n};{film}");
+                Controls.AutoMove = move;
+                if (press != null) Controls.Press(press);
+                yield return Roll(name+" "+n, s, angle, far);
+            }
+            yield return At(new Vector3(0, 0, 8.6f));
+            yield return Act("climb run up", .32f, Vector2.up);
+            int climbs = h.Climbs;
+            yield return Act("climb", 1.4f, Vector2.up, "jump");
+            Check($"{name} climbs the wall of the gym", h.Climbs > climbs);
+            yield return At(new Vector3(-6, 0, 5));
+            Controls.Keep("boost", true);
+            yield return Act("vault", 1.6f, Vector2.up);
+            yield return At(new Vector3(6.6f, 0, 8), 6);
+            Controls.Keep("boost", true);
+            yield return Act("wall run up", .7f, Vector2.up);
+            yield return Act("wall run", 1.7f, Vector2.up, "jump", -65, 5.5f);
+            yield return At(new Vector3(0, 0, 38));
+            Cam.Face(p+new Vector3(0, 9.4f, 60)-Cam.Position);
+            int hooks = h.Hooks;
+            yield return Act("grapple", 1.9f, Vector2.zero, "grapple", 75, 7);
+            Check($"{name} swings to the platform", h.Hooks > hooks);
+            yield return At(new Vector3(0, 0, 0));
+            Game.God = false;
+            foreach (var (n, d) in new[] { ("front", Vector3.back), ("right", Vector3.left), ("back", Vector3.forward), ("left", Vector3.right) })
+            {
+                h.Invulnerable = 0;
+                h.Take(new Hit { Damage = 24, Dir = d, Kind = Element.Kinetic, Point = h.Center-d*.3f });
+                yield return Act("blow from the "+n, .7f, Vector2.zero, null, 35, 3.6f);
+                h.Health = h.MaxHealth;
+            }
+            if (form == Form.Civilian)
+            {
+                h.Invulnerable = 0;
+                h.Take(new Hit { Damage = 5000, Dir = Vector3.back, Kind = Element.Kinetic, Point = h.Center });
+                yield return Act("defeat", 2.2f, Vector2.zero, null, 50, 4);
+                Time.captureFramerate = 0;
+                yield return Until(() => !h.Dead, 8);
+                yield return Wait(.5f);
+            }
+            Game.God = true;
+            Controls.LetGo();
         }
         static float Level(Vector3 p) => Physics.Raycast(p+Vector3.up*.6f, Vector3.down, out var h, 4, L.Solid, QueryTriggerInteraction.Ignore) ? h.point.y : p.y-9;
 
@@ -183,10 +253,9 @@ namespace Nexus
         }
 
         // ---------------------------------------------------------------- numbers from files
-        static string Option(string name) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, name); return i >= 0 && i+1 < a.Length ? a[i+1] : null; }
         void Tune()
         {
-            string f = Option("-nexus-gaits");
+            string f = Argument("-nexus-gaits");
             if (f == null || !File.Exists(f)) return;
             foreach (var line in File.ReadAllLines(f))
             {
@@ -254,7 +323,38 @@ namespace Nexus
             Check($"Basalt takes fewer and heavier steps than Juno at the same speed ({J("basalt", "run").Steps:0} and {J("juno", "run").Steps:0} per minute, hips {J("basalt", "run").HipMean*100:0} and {J("juno", "run").HipMean*100:0} cm)", J("basalt", "run").Steps < J("juno", "run").Steps*.88f && J("basalt", "run").HipMean < J("juno", "run").HipMean-.02f);
             Check($"Halcyon stays in the air longer than Basalt ({J("halcyon", "run").Air*100:0} % and {J("basalt", "run").Air*100:0} %)", J("halcyon", "run").Air > J("basalt", "run").Air+.05f);
             Check($"standing figures do not take steps ({J("juno", "stand").Landings+J("basalt", "stand").Landings+J("halcyon", "stand").Landings} landings)", J("juno", "stand").Slide < .005f && J("basalt", "stand").Slide < .005f);
+            yield return Price();
             Destroy(stage.gameObject);
+        }
+        /// <summary>What a figure costs: time of the whole rig per frame and memory, near, at middle distance and far away.</summary>
+        IEnumerator Price()
+        {
+            var c = new StringBuilder("distance m;detail;microseconds per figure and frame;bytes per figure and frame\n");
+            float leak = 0;
+            foreach (float far in new[] { 8f, 30, 90 })
+            {
+                var f = Puppet("trooper_a");
+                f.Rig.Close = false;
+                Vector3 p = Cam.Position+Kit.Flat(Cam.Forward).normalized*far;
+                p.y = Cam.Position.y-1.5f;
+                void Run(int n) { for (int i = 0; i < n; i++) { p.x += .05f; f.Root.position = p; f.Rig.Go(new Vector3(1, 0, 3)); f.Rig.Tick(1/60f); } }
+                Run(120);
+                yield return null;
+                GC.Collect();
+                int before = GC.CollectionCount(0);
+                long memory = GC.GetTotalMemory(false);
+                var w = System.Diagnostics.Stopwatch.StartNew();
+                const int n = 3000;
+                Run(n);
+                w.Stop();
+                float bytes = GC.CollectionCount(0) > before ? 9999 : (GC.GetTotalMemory(false)-memory)/(float)n;
+                leak = Mathf.Max(leak, bytes);
+                c.AppendLine(string.Join(";", far.ToString("0"), f.Rig.Detail, N((float)w.Elapsed.TotalMilliseconds*1000/n), N(bytes)));
+                f.Gone();
+                yield return null;
+            }
+            Table("price", c);
+            Check($"a moving figure needs no memory per frame ({leak:0.0} bytes)", leak < 16);
         }
 
         // ---------------------------------------------------------------- pictures
@@ -313,7 +413,7 @@ idle; basalt; clip:idle_heavy; yaw=25
             yield return Bright(stageAt, 11);
             const int columns = 9;
             Eye(280, 380, 16);
-            string file = Option("-nexus-strips");
+            string file = Argument("-nexus-strips");
             var lines = (file != null && File.Exists(file) ? File.ReadAllText(file) : usualStrips).Split('\n').Select(l => l.Trim()).Where(l => l != "" && l[0] != '#').Select(l => l.Split(';').Select(x => x.Trim()).ToArray()).ToList();
             foreach (var group in lines.GroupBy(l => l[0]))
             {
