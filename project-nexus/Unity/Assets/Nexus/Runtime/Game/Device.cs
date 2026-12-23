@@ -35,7 +35,7 @@ namespace Nexus
         // ---- start options
         /// <summary>
         /// Options the program was started with, never null. Android has none, there the text extra "unity" of the start call is read as well:
-        /// adb shell am start -n works.meridian.nexusascension/com.unity3d.player.UnityPlayerGameActivity -e unity "-nexus-walk -nexus-part touch"
+        /// adb shell am start -n works.meridian.nexusascension/com.unity3d.player.UnityPlayerActivity -e unity "-nexus-walk -nexus-part touch"
         /// </summary>
         public static string[] Args
         {
