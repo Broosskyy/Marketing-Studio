@@ -103,6 +103,15 @@ def header(seconds=75):
         time.sleep(2)
 
 
+def app_trouble(lines):
+    """Crashes and script errors of the game. Other apps of the test device crash now and then too; they do not count."""
+    found = []
+    for i, line in enumerate(lines):
+        if re.search(r"SCRIPT ERROR|USER ERROR|ANR in " + re.escape(APP) + r"|Fatal signal .*\(\S*everything\)|godot.*E .*ERROR", line): found.append(line)
+        elif "FATAL EXCEPTION" in line and any("Process: " + APP in l for l in lines[i + 1:i + 12]): found.append(line)
+    return found
+
+
 def settled(quiet=10, seconds=90):
     """A device that just booted still changes its display settings, and Android restarts every app then.
     Waits until they stay the same for a while."""
@@ -196,7 +205,7 @@ if int(shell("getprop ro.build.version.sdk")) >= 28:
 print("Memory: " + " ".join(re.findall(r"TOTAL(?: PSS)?:?\s+\d+", shell("dumpsys meminfo " + APP))[:1]))
 log = adb("logcat", "-d", limit=120)
 with open(os.path.join(folder, "logcat.txt"), "w") as f: f.write(log)
-trouble = [l for l in log.splitlines() if re.search(r"FATAL EXCEPTION|SCRIPT ERROR|USER ERROR|ANR in " + APP + r"|Fatal signal|godot.*E .*ERROR", l)]
+trouble = app_trouble(log.splitlines())
 check(not trouble, "no crash and no script error")
 for line in trouble[:4]: print("   " + line)
 crash = [l for l in log.splitlines() if re.search(r" F DEBUG |linker|page size|16 ?[Kk]B", l)]

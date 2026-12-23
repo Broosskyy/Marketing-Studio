@@ -887,6 +887,8 @@ Bisher lief nur die Desktop- und Webfassung in den Prüfungen. Jetzt startet Git
 - **Handy-App:** Der Vollbild-Knopf ist dort ausgeblendet, weil die App immer den ganzen Bildschirm nutzt.
 - **Store-Paket:** Der Release-Lauf prüft jetzt Zielversion Android 16 (API 36) und 16-KB-Speicherseiten, beides verlangt Google Play.
 - **Store-Bilder:** neu aufgenommen, acht je Sprache, dazu Tower Defense und Abenteuer-Karte.
+- **Geprüft je Gerät:** installieren, starten, spielen, Zurück-Taste, fünfmal weg- und zurückwechseln, vom System beendet werden, geänderte Schriftgröße, Einstellungen, Spielstand auf neuem Handy (ab Android 9), keine Abstürze.
+- **Einmal aufgefallen, nicht wiederholbar:** Im Emulator mit 16-KB-Seiten blieb das Bild nach einem App-Wechsel einmal 25 s schwarz. Danach klappten alle 20 gezielten Versuche. Bitte auf dem echten Handy mit darauf achten; der Lauf protokolliert es, falls es wieder vorkommt.
 - **Grenze der Emulatoren:**
   - Sie haben PC-Prozessoren. Geprüft wird deshalb eine Fassung für x86_64 aus demselben Projekt, nicht die Handy-Datei (arm64) selbst.
   - Der Emulator mit 16-KB-Seiten kann Bibliotheken nicht laden, die mitten in einer Seite enden (Absturz in Androids eigenem Ladeprogramm). Für diesen einen Lauf werden sie aufgefüllt.
