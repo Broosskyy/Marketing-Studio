@@ -171,7 +171,7 @@ def _(r, v):
     return rev(b, 'shell', .25, 4, 1, .15)
 
 
-@clip('dry', gain=.45, peak=-6)
+@clip('dry', gain=.80, peak=-6)
 def _(r, v):
     b = np.zeros(N(.2))
     add(b, clunk(r, 2700, .025, .08, 11000, .15), 0, .5)
