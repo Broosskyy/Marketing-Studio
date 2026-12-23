@@ -137,9 +137,11 @@ namespace Nexus
             else
             {
                 // In quickly when something comes, out again only after it has been free for a moment. Rows of posts would pump otherwise.
+                // Right behind the head nobody wants to stay, from there it goes out at once and faster.
+                float easy = Mathf.Clamp01(boom.X-.6f);
                 clearT = goal > boom.X+.05f ? clearT+dt : 0;
                 if (goal < boom.X) boom.To(goal, goal < later ? .2f : when, dt);
-                else if (clearT > .12f) boom.To(goal, .75f, dt);
+                else if (clearT > .12f*easy) boom.To(goal, Mathf.Lerp(.35f, .75f, easy), dt);
                 else boom.V = 0;
             }
             boom.Most(hard);
@@ -153,7 +155,8 @@ namespace Nexus
 
         /// <summary>
         /// Free way of the boom, and free share of the shoulder, where they will be in up to a quarter of a second if the view goes on turning and the body goes on
-        /// moving like now. Of all these places the one counts for which the boom has to hurry most.
+        /// moving like now. Of all these places the one counts for which the boom has to hurry most. What it can follow at an easy pace needs no start ahead of time:
+        /// it would only bring the lens closer than necessary.
         /// </summary>
         float Ahead(Vector3 anchor, Vector3 arm, float dist, Transform own, float dt, out float side, out float when)
         {
@@ -166,15 +169,16 @@ namespace Nexus
             Vector3 v = Vector3.ClampMagnitude(pace, 45);
             bool moves = v.sqrMagnitude > 1;
             if (Mathf.Abs(yawV.X)+Mathf.Abs(pitchV.X) < 4 && !moves) return dist;
-            float free = dist, haste = 0, urgent = dist, reach = arm.magnitude;
+            const float Easy = 5;
+            float free = dist, haste = Easy, urgent = dist, reach = arm.magnitude;
             float y = Yaw+leftYaw.X, x = Pitch+leftPitch.X;
             Quaternion back = Quaternion.Inverse(Quaternion.Euler(x, y, 0));
             for (int i = 1; i <= 4; i++)
             {
                 float t = i*.065f, keep = Mathf.Max(0, i-2)*.07f;     // what is further ahead may still change, it counts a little less
                 Quaternion turn = Quaternion.Euler(Mathf.Clamp(x+pitchV.X*t, -86, 86), y+yawV.X*t, 0);
-                Vector3 a = moves ? Reach(anchor, anchor+v*t, Slim, own) : anchor, d = turn*(back*arm)/reach;
-                float share = Way(a, d, reach, Slim, Walls, own)/reach;
+                Vector3 a = moves ? Reach(anchor, anchor+v*t, Ball, own) : anchor, d = turn*(back*arm)/reach;
+                float share = Way(a, d, reach, Ball+.02f, Walls, own)/reach;
                 side = Mathf.Min(side, Mathf.Lerp(share, 1, keep));
                 float way = Mathf.Lerp(Way(a+d*reach*share, Back(turn, swing.X, rise.X), dist, Ball, Walls, own), dist, keep);
                 free = Mathf.Min(free, way);
@@ -184,7 +188,7 @@ namespace Nexus
                 urgent = way;
                 when = Mathf.Clamp(t*1.1f, .08f, .22f);
             }
-            return haste > 0 ? urgent : free;
+            return haste > Easy ? urgent : Mathf.Max(free, boom.X);
         }
 
         // ---- standing beside the straight line
@@ -216,8 +220,8 @@ namespace Nexus
             if (dt <= 0) { swing.Set(left); rise.Set(up); }
             else
             {
-                swing.To(left, .45f, dt);
-                rise.To(up, .45f, dt);
+                swing.To(left, .25f, dt);
+                rise.To(up, .25f, dt);
             }
             return free;
         }
