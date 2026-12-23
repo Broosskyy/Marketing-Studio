@@ -2407,20 +2407,29 @@ func apply_workshop(levels: Array, master: int = 0) -> void:
 
 # What the equipped gear does in World Eater, in percent of the base values (shown on the hero screen).
 static func gear_effect(hero: Dictionary) -> Dictionary:
+	var exact := gear_percent(hero)
+	return {"damage":roundi(exact.damage),"guard":roundi(exact.guard),"coins":roundi(exact.coins)}
+
+static func gear_percent(hero: Dictionary) -> Dictionary:
 	var sets := Hero.set_bonuses(hero)
-	var damage_points := float(Hero.bonus(hero,0)+int(sets.damage))
-	var guard_points := float(Hero.bonus(hero,1)+int(sets.special))
-	var coin_points := float(Hero.bonus(hero,2)+int(sets.coins))
-	return {"damage":roundi(100.0*GEAR_DAMAGE_PER_POINT*damage_points/18.0),"guard":roundi(100.0*minf(GEAR_GUARD_CAP,0.003*guard_points)),"coins":roundi(100.0*minf(GEAR_COIN_CAP,0.01*coin_points))}
+	var damage_points := (Hero.points(hero,0)+float(sets.damage))
+	var guard_points := (Hero.points(hero,1)+float(sets.special))
+	var coin_points := (Hero.points(hero,2)+float(sets.coins))
+	return {"damage":100.0*GEAR_DAMAGE_PER_POINT*damage_points/18.0,"guard":100.0*_softened(guard_points,0.003,GEAR_GUARD_CAP),"coins":100.0*_softened(coin_points,0.01,GEAR_COIN_CAP)}
+
+# Full value up to the mark, 40 percent of it after that: every paid upgrade does something. With a
+# hard cap Mythic armor and the last socket levels had no effect at all.
+static func _softened(points: float, each: float, mark: float) -> float:
+	return minf(mark,points*each)+maxf(0.0,points*each-mark)*0.4
 
 func apply_gear(hero: Dictionary) -> bool:
 	if not running or elapsed>0.0 or gear_applied or endless_daily:
 		return false
 	gear_applied = true
 	var sets := Hero.set_bonuses(hero)
-	damage += GEAR_DAMAGE_PER_POINT*float(Hero.bonus(hero,0)+int(sets.damage))
-	gear_guard = minf(GEAR_GUARD_CAP,0.003*float(Hero.bonus(hero,1)+int(sets.special)))
-	coin_bonus += minf(GEAR_COIN_CAP,0.01*float(Hero.bonus(hero,2)+int(sets.coins)))
+	damage += GEAR_DAMAGE_PER_POINT*(Hero.points(hero,0)+float(sets.damage))
+	gear_guard = _softened((Hero.points(hero,1)+float(sets.special)),0.003,GEAR_GUARD_CAP)
+	coin_bonus += _softened((Hero.points(hero,2)+float(sets.coins)),0.01,GEAR_COIN_CAP)
 	return true
 
 func cancel() -> void:

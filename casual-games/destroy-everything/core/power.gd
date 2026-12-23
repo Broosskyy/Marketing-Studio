@@ -30,3 +30,40 @@ static func total(data: Dictionary) -> int:
 	for value in parts(data).values():
 		sum += int(value)
 	return sum
+
+# What the worn gear is worth in combat power, unrounded, so that small steps count too.
+static func gear_worth(hero: Dictionary) -> float:
+	var gear := Rules.gear_percent(hero)
+	return 6.0*float(gear.damage)+8.0*float(gear.guard)+2.0*float(gear.coins)
+
+# The strongest combination of owned items, set bonuses included. What is worn stays unless
+# something is really better.
+static func best_gear(hero: Dictionary) -> Array[int]:
+	var best: Array[int] = [int(hero.gear[0]),int(hero.gear[1]),int(hero.gear[2])]
+	var worth := gear_worth(hero)+0.01
+	var trial := {"gear":[-1,-1,-1],"owned":hero.owned,"ranks":hero.ranks,"sockets":hero.get("sockets",[0,0,0])}
+	var choices: Array = []
+	for slot in range(3):
+		var own: Array[int] = [-1]
+		for tier in range(Hero.RARITY.size()):
+			if (int(hero.owned[slot])&(1<<tier))!=0:
+				own.append(tier)
+		choices.append(own)
+	for a in choices[0]:
+		for b in choices[1]:
+			for c in choices[2]:
+				trial.gear = [a,b,c]
+				var value := gear_worth(trial)
+				if value>worth:
+					worth = value
+					best = [a,b,c]
+	return best
+
+static func wear_best(hero: Dictionary) -> bool:
+	var best := best_gear(hero)
+	var changed := false
+	for slot in range(3):
+		if best[slot]>=0 and best[slot]!=int(hero.gear[slot]):
+			Hero.equip(hero,slot,best[slot])
+			changed = true
+	return changed

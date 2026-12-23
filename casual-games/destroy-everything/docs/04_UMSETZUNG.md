@@ -974,3 +974,15 @@ Ein Bot spielt jetzt ganze Laufbahnen (`tools/career_bot.gd`, Zahlen in `docs/07
 - **Klassik-Modus:** zählt weiter für Objekte, Level und Spezialangriffe. Die anderen Aufgabenarten gibt es nur in World Eater. An vier von sieben Tagen geht im Klassik-Modus deshalb nur eine der drei Aufgaben.
 - **Fehler in der Online-Arena behoben:** Wer eine laufende Arena verließ, wurde bis zu 90 Sekunden lang wieder hineingezogen und konnte keine neue starten. Gefunden, weil ein GitHub-Lauf einmal rot war. Verlassen ist jetzt endgültig. Wer nur 20 Sekunden nichts tut, sieht weiterhin das Ergebnis.
 - **Geprüft:** Spieltest 1516, Layout in drei Größen und beiden Sprachen, Sprachscan, Dauertest, Online-Gesamttest 50, Server 15/18/16/22, Web-Ausgabe mit Spielstand-Umzug 9/9.
+
+## Paket 100 · Beute, die sich lohnt (23.12.2026)
+
+Anlass: Blick auf das Spiel mit Spielständen nach 7, 84 und 450 Läufen statt mit einem vorbereiteten Stand.
+
+- **Seltener ist immer besser:** Ein neues Teil ist sofort stärker als alles darunter. Alte Spielstände werden beim Laden angehoben, Getragenes bleibt getragen.
+- **Bessere Funde werden sofort angelegt:** Truhe und Schmiede tun das selbst. Die Truhe zeigt „ANGELEGT: +44 Schaden (vorher +37)", „DOPPELT: jetzt Lv 10" oder dass die jetzige Ausrüstung mehr bringt (Set-Bonus). Vorher stand dort nur der Name.
+- **„ALLE ÖFFNEN"** ab drei Truhen, gezeigt wird der beste Fund mit der Summe.
+- **„BESTE AUSRÜSTUNG ANLEGEN"** im Heldenprofil und als nächstes Ziel im Menü, nur wenn es wirklich etwas Besseres gibt. Rechnet Set-Boni mit.
+- **Schmiede:** zeigt den Wert des Teils neben dem jetzigen, Herstellbares steht oben. Schmieden hat jetzt einen Ton.
+- **Karriere** öffnet bei dem Ziel, das am nächsten dran ist (ab der Hälfte).
+- Zahlen: `docs/07_BALANCE.md`.

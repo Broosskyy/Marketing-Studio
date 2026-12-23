@@ -15,7 +15,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_stage","eater_stage_lost","eater_mode_stage","eater_master","eater_master_won","mode_sheet","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","eater_first_win","workshop","workshop_master","shop","shop_forge","wardrobe","wardrobe_aura","wardrobe_master","hero","hero_skills","hero_chests","hero_inventory","talents","pass","collection","records","settings","transfer","transfer_found","about","missions","missions_late","weekly_late","menu_daily","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
+const SCREENS := ["menu","eater","eater_stage","eater_stage_lost","eater_mode_stage","eater_master","eater_master_won","mode_sheet","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","eater_first_win","workshop","workshop_master","shop","shop_forge","wardrobe","wardrobe_aura","wardrobe_master","hero","hero_skills","hero_chests","hero_found","hero_found_double","hero_better","forge_late","hero_inventory","talents","pass","collection","records","settings","transfer","transfer_found","about","missions","missions_late","weekly_late","menu_daily","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
 
 var lang_mode := false
 var english_words: Dictionary = {}
@@ -330,6 +330,27 @@ func _open(screen: String):
 		"hero_chests":
 			game._open_hero()
 			game._select_hero_section(1)
+		"hero_found","hero_found_double","hero_better","forge_late":
+			# Weeks later: an upgraded Epic, then a Legendary from a chest.
+			var hero: Dictionary = game.data.hero
+			hero.owned = [15,15,7] if screen!="hero_better" else [31,15,7]
+			hero.gear = [2,3,2]
+			for tier in range(4):
+				for slot in range(3):
+					hero.ranks[game.Hero.item_index(slot,tier)] = [10,9,10,7][tier] if (int(hero.owned[slot])&(1<<tier))!=0 else 0
+			hero.sockets = [17,16,15]
+			game.data.hero = game.Hero.clean(hero)
+			game.data.hero.chests = 13
+			if screen=="forge_late":
+				game._open_shop()
+				game._select_forge_slot(2)
+				game._select_shop_page(1)
+				return
+			if screen!="hero_better":
+				if screen=="hero_found": game.data.hero.gear = [3,3,2]
+				game.last_loot = {"slot":0,"tier":3,"pity":true,"duplicate":false,"rank_up":false,"coins":2300,"scrap":46,"opened":14,"fresh":1,"levels":9,"was":37,"worn":true} if screen=="hero_found" else {"slot":1,"tier":2,"pity":false,"duplicate":true,"rank_up":true,"coins":300,"scrap":6,"opened":1,"fresh":0,"levels":1,"was":44,"worn":false}
+			game._open_hero()
+			if screen!="hero_better": game._select_hero_section(1)
 		"hero_inventory":
 			game._open_hero()
 			game._select_hero_section(2)

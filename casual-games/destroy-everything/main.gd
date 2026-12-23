@@ -1073,6 +1073,8 @@ func _next_goal(rewards_ready: int) -> Array:
 		return ["new:"+fresh,tr("NEW • %s") % tr(Unlocks.FEATURE_HELP[fresh])]
 	if Unlocks.wins(data)==0:
 		return ["play",tr("NEXT: defeat the Iron Colossus in the Scrapyard")]
+	if Power.best_gear(data.hero)!=[int(data.hero.gear[0]),int(data.hero.gear[1]),int(data.hero.gear[2])]:
+		return ["hero",tr("NEXT: put on better gear")]
 	for slot in range(3):
 		var tier := int(data.hero.gear[slot])
 		if tier<0:

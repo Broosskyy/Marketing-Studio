@@ -45,6 +45,7 @@ static func clean(raw: Variant) -> Dictionary:
 				var rank: Variant = ranks[index]
 				if (rank is int or rank is float) and is_finite(float(rank)):
 					result.ranks[index] = int(clampf(float(rank), 1.0, float(MAX_RANK)))
+		carry(result, slot)
 	var sockets: Variant = raw.get("sockets", [])
 	if sockets is Array and sockets.size() == 3:
 		for i in range(3):
@@ -136,6 +137,10 @@ static func socket_level(hero: Dictionary, slot: int) -> int:
 static func socket_bonus(hero: Dictionary, slot: int) -> int:
 	return int(socket_level(hero,slot)/2)
 
+# World Eater counts the odd levels too, so that no paid level is without effect.
+static func points(hero: Dictionary, slot: int) -> float:
+	return float(bonus(hero,slot))+0.5*float(socket_level(hero,slot)%2)
+
 static func socket_cost(hero: Dictionary, slot: int) -> Dictionary:
 	var level := socket_level(hero,slot)
 	if slot<0 or slot>=3 or level>=SOCKET_MAX:
@@ -197,11 +202,42 @@ static func open_chest(hero: Dictionary, roll: int, slot: int) -> Dictionary:
 	hero.opened = mini(LIMIT, int(hero.opened) + 1)
 	var duplicate := (int(hero.owned[slot]) & (1 << tier)) != 0
 	hero.owned[slot] = int(hero.owned[slot]) | (1 << tier)
+	# A second one makes the first one better; once it is at the top the chest pays more instead.
+	var index := item_index(slot,tier)
+	var topped := duplicate and int(hero.ranks[index]) >= MAX_RANK
 	if not duplicate:
-		hero.ranks[item_index(slot,tier)] = 1
-	var scrap := 2 * (tier + 1) if duplicate else 0
+		hero.ranks[index] = 1
+	elif not topped:
+		hero.ranks[index] = int(hero.ranks[index]) + 1
+	carry(hero, slot)
+	var scrap := (5 if topped else 2) * (tier + 1) if duplicate else 0
 	add_scrap(hero, scrap)
-	return {"slot":slot,"tier":tier,"pity":pity_hit,"duplicate":duplicate,"coins":100 * (tier + 1) if duplicate else 0,"scrap":scrap}
+	return {"slot":slot,"tier":tier,"pity":pity_hit,"duplicate":duplicate,"rank_up":duplicate and not topped,"coins":(500 if topped else 100) * (tier + 1) if duplicate else 0,"scrap":scrap}
+
+# A rarer item is never weaker than the ones below it: it starts at the rank that beats them. Before
+# this a fresh Legendary (+20) was worse than an upgraded Epic (+37), and a Mythic worse than that.
+static func carried_rank(hero: Dictionary, slot: int, tier: int) -> int:
+	var below := 0
+	for lower in range(tier):
+		if (int(hero.owned[slot]) & (1 << lower)) != 0:
+			below = maxi(below, item_bonus(hero, slot, lower))
+	var needed := 1
+	while needed < MAX_RANK and bonus_at(tier, needed) <= below:
+		needed += 1
+	return needed
+
+static func carry(hero: Dictionary, slot: int) -> void:
+	for tier in range(RARITY.size()):
+		if (int(hero.owned[slot]) & (1 << tier)) != 0:
+			var index := item_index(slot, tier)
+			hero.ranks[index] = maxi(int(hero.ranks[index]), carried_rank(hero, slot, tier))
+
+static func bonus_at(tier: int, at_rank: int) -> int:
+	return int(BONUS[tier]) + maxi(0, at_rank - 1) * (tier + 1)
+
+# What an item is worth, also for one that is not owned yet (forge, inventory).
+static func preview_bonus(hero: Dictionary, slot: int, tier: int) -> int:
+	return maxi(item_bonus(hero, slot, tier), bonus_at(tier, carried_rank(hero, slot, tier)))
 
 static func equip(hero: Dictionary, slot: int, tier: int) -> bool:
 	if slot < 0 or slot >= 3 or tier < 0 or tier >= RARITY.size() or (int(hero.owned[slot]) & (1 << tier)) == 0:
@@ -245,6 +281,7 @@ static func craft_mythic(data: Dictionary, slot: int) -> bool:
 	data.hero.cores = int(data.hero.get("cores",0)) - CORE_COST[4]
 	data.hero.owned[slot] = int(data.hero.owned[slot]) | 16
 	data.hero.ranks[item_index(slot,4)] = 1
+	carry(data.hero,slot)
 	return true
 
 static func rank(hero: Dictionary, slot: int, tier: int) -> int:
@@ -255,7 +292,7 @@ static func rank(hero: Dictionary, slot: int, tier: int) -> int:
 static func item_bonus(hero: Dictionary, slot: int, tier: int) -> int:
 	if slot < 0 or slot >= 3 or tier < 0 or tier >= RARITY.size():
 		return 0
-	return int(BONUS[tier]) + maxi(0, rank(hero, slot, tier) - 1) * (tier + 1)
+	return bonus_at(tier, rank(hero, slot, tier))
 
 static func upgrade_cost(hero: Dictionary, slot: int, tier: int) -> Dictionary:
 	var current := rank(hero, slot, tier)
@@ -273,6 +310,7 @@ static func upgrade(data: Dictionary, slot: int, tier: int) -> bool:
 	hero.scrap -= int(cost.scrap)
 	data.coins -= int(cost.coins)
 	hero.ranks[item_index(slot,tier)] += 1
+	carry(hero, slot)
 	return true
 
 # Earned currency only; no cash value or live purchase path.
@@ -325,7 +363,8 @@ static func recipe(tier: int) -> Dictionary:
 static func salvage_value(hero: Dictionary, slot: int, tier: int) -> int:
 	if slot<0 or slot>=3 or tier<0 or tier>=4 or (int(hero.owned[slot])&(1<<tier))==0 or int(hero.gear[slot])==tier:
 		return 0
-	return 4*(tier+1)*maxi(1,rank(hero,slot,tier))
+	# Ranks that came with the item (carried_rank) cost nothing, so they bring nothing back.
+	return 4*(tier+1)*maxi(1,rank(hero,slot,tier)-carried_rank(hero,slot,tier)+1)
 
 static func salvage(hero: Dictionary, slot: int, tier: int) -> int:
 	var value := salvage_value(hero,slot,tier)
@@ -353,4 +392,5 @@ static func forge(data: Dictionary,slot: int,tier: int) -> bool:
 	data.hero.cores = int(data.hero.get("cores",0)) - int(cost.get("cores",0))
 	data.hero.owned[slot] = int(data.hero.owned[slot]) | (1<<tier)
 	data.hero.ranks[item_index(slot,tier)] = 1
+	carry(data.hero,slot)
 	return true

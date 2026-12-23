@@ -415,6 +415,8 @@ func _run() -> void:
 	game.Hero.earn(upgrade_save.hero, 0, true)
 	var duplicate: Dictionary = game.Hero.open_chest(upgrade_save.hero, 99, 0)
 	check(duplicate.scrap == 8 and upgrade_save.hero.scrap == 8, "duplicate loot grants scrap")
+	check(duplicate.rank_up and game.Hero.rank(upgrade_save.hero, 0, 3) == 2, "a duplicate raises the item by one level")
+	upgrade_save.hero.ranks[3] = 1
 	game.Hero.equip(upgrade_save.hero, 0, 3)
 	check(game.Hero.upgrade(upgrade_save, 0, 3), "affordable equipment upgrade")
 	check(upgrade_save.coins == 99000 and upgrade_save.hero.scrap == 0 and game.Hero.rank(upgrade_save.hero, 0, 3) == 2, "upgrade spends exact costs")
@@ -1267,7 +1269,7 @@ func _run() -> void:
 	geared.start(81,0)
 	var plain_damage: float = geared.damage
 	check(geared.apply_gear(gear_hero) and not geared.apply_gear(gear_hero), "Gear applies once per run")
-	check(geared.damage>plain_damage+10.0 and geared.gear_guard>0.1 and geared.gear_guard<=0.25 and geared.coin_bonus>0.3, "Mythic gear adds damage, armor and coins in World Eater")
+	check(geared.damage>plain_damage+10.0 and geared.gear_guard>0.25 and geared.gear_guard<=0.32 and geared.coin_bonus>0.3, "Mythic gear adds damage, armor and coins in World Eater")
 	var gear_shown: Dictionary = load("res://core/world_eater.gd").gear_effect(gear_hero)
 	check(gear_shown.damage==roundi(100.0*(geared.damage-plain_damage)/18.0) and gear_shown.guard==roundi(100.0*geared.gear_guard) and gear_shown.coins==roundi(100.0*(geared.coin_bonus-0.06*float(geared.workshop_levels[3] if "workshop_levels" in geared else 0))), "Hero screen shows the real World Eater gear effect (%s)" % str(gear_shown))
 	check(load("res://core/world_eater.gd").gear_effect(HeroT.defaults()).damage==0, "Hero screen shows no gear effect without gear")
@@ -3641,9 +3643,81 @@ func _run() -> void:
 		check(game.Hero.equip(forge_save.hero,slot,4),"mythic equips "+str(slot))
 	check(forge_save.coins==0 and forge_save.hero.scrap==0 and forge_save.hero.crystals==0 and int(forge_save.hero.cores)==0,"forge exact material costs incl. boss cores")
 	check(not game.Hero.craft_mythic(forge_save,0) and game.Hero.rank(forge_save.hero,0,3)==5,"no duplicate craft and legendary preserved")
-	check(game.Hero.set_bonuses(forge_save.hero).coins==25 and game.Hero.bonus(forge_save.hero,0)==35,"mythic gear and full set bonuses")
+	check(game.Hero.set_bonuses(forge_save.hero).coins==25 and game.Hero.bonus(forge_save.hero,0)==40,"mythic gear and full set bonuses")
 	var forge_clean: Dictionary = game.Hero.clean(forge_save.hero)
-	check(forge_clean.gear==[4,4,4] and forge_clean.ranks.size()==15 and game.Hero.rank(forge_clean,2,4)==1,"mythic save round trip")
+	check(forge_clean.gear==[4,4,4] and forge_clean.ranks.size()==15 and game.Hero.rank(forge_clean,2,4)==2,"mythic save round trip")
+	# A rarer item always beats the ones below it, however it was gained.
+	var cr_hero: Dictionary = game.Hero.defaults()
+	cr_hero.owned = [7,0,0]
+	cr_hero.gear = [2,-1,-1]
+	cr_hero.ranks[2] = 10
+	cr_hero.chests = 60
+	check(game.Hero.preview_bonus(cr_hero,0,3)==40 and game.Hero.preview_bonus(cr_hero,1,3)==20, "the forge shows what an item will really be worth")
+	var cr_found: Dictionary = game.Hero.open_chest(cr_hero,99,0)
+	check(cr_found.tier==3 and game.Hero.rank(cr_hero,0,3)==6 and game.Hero.item_bonus(cr_hero,0,3)>game.Hero.item_bonus(cr_hero,0,2), "a found Legendary is stronger than the maxed Epic")
+	check(game.Hero.salvage_value(cr_hero,0,3)==16, "levels that came with an item bring no scrap back")
+	var cr_all := true
+	for cr_seed in range(40):
+		var cr_test: Dictionary = game.Hero.defaults()
+		for i in range(60):
+			cr_test.chests = 1
+			game.Hero.open_chest(cr_test,(cr_seed*37+i*53)%100,(cr_seed+i*7)%3)
+		for slot in range(3):
+			var cr_last := 0
+			for tier in range(5):
+				if (int(cr_test.owned[slot])&(1<<tier))!=0:
+					cr_all = cr_all and game.Hero.item_bonus(cr_test,slot,tier)>cr_last and game.Hero.rank(cr_test,slot,tier)<=game.Hero.MAX_RANK
+					cr_last = game.Hero.item_bonus(cr_test,slot,tier)
+		cr_all = cr_all and JSON.stringify(game.Hero.clean(cr_test))==JSON.stringify(cr_test)
+	check(cr_all, "40 loot careers: every rarer item beats the one below, saving changes nothing")
+	var cr_old: Dictionary = game.Hero.clean({"owned":[31,0,0],"gear":[3,-1,-1],"ranks":[1,7,1,10,0,0,0,0,0,0,0,0,1,0,0]})
+	check(game.Hero.rank(cr_old,0,4)==6 and game.Hero.item_bonus(cr_old,0,4)==60 and int(cr_old.gear[0])==3, "old saves: the forgotten Mythic catches up, what is worn stays")
+	check(game.Power.best_gear(cr_old)==[4,-1,-1] and game.Power.wear_best(cr_old) and not game.Power.wear_best(cr_old) and int(cr_old.gear[0])==4, "best gear is found and put on once")
+	# Topped out: the chest pays more instead of raising a level.
+	cr_hero.ranks[3] = 10
+	var cr_top: Dictionary = game.Hero.open_chest(cr_hero,99,0)
+	check(cr_top.duplicate and not cr_top.rank_up and cr_top.scrap==20 and cr_top.coins==2000 and game.Hero.rank(cr_hero,0,3)==10, "a duplicate of a maxed item pays more")
+	# Sets: a slightly better single piece does not break a set that is worth more.
+	var cr_set: Dictionary = game.Hero.defaults()
+	cr_set.owned = [4,4,6]
+	cr_set.gear = [2,2,2]
+	for slot in range(3):
+		cr_set.ranks[game.Hero.item_index(slot,2)] = 3
+	cr_set.ranks[game.Hero.item_index(2,1)] = 9
+	check(game.Hero.item_bonus(cr_set,2,1)>game.Hero.item_bonus(cr_set,2,2) and game.Power.best_gear(cr_set)==[2,2,2], "best gear counts the set bonus")
+	# No upgrade without effect: every socket level and Mythic armor above the mark add something.
+	var cr_cap: Dictionary = game.Hero.defaults()
+	cr_cap.owned = [31,31,31]
+	cr_cap.gear = [3,3,3]
+	for slot in range(3):
+		for tier in range(5):
+			cr_cap.ranks[game.Hero.item_index(slot,tier)] = 10
+	var cr_grow := true
+	var cr_before: Dictionary = game.EaterRules.gear_percent(cr_cap)
+	for level in range(1,51):
+		cr_cap.sockets = [level,level,level]
+		var cr_now: Dictionary = game.EaterRules.gear_percent(cr_cap)
+		cr_grow = cr_grow and cr_now.damage>cr_before.damage and cr_now.guard>cr_before.guard and cr_now.coins>cr_before.coins
+		cr_before = cr_now
+	cr_cap.gear = [4,4,4]
+	var cr_top_gear: Dictionary = game.EaterRules.gear_percent(cr_cap)
+	check(cr_grow and cr_top_gear.guard>cr_before.guard and cr_top_gear.coins>cr_before.coins and cr_top_gear.guard<=32.0 and cr_top_gear.coins<=90.0, "every socket level and Mythic gear have an effect, within limits")
+	# The career page opens at the goal that is closest to done.
+	var ca_before: Dictionary = game.data
+	game.data = game.Store.defaults()
+	game.data.boss_rush_wins = 9
+	check(game._first_career_page()==int(game.Store.career_values(game.data).find(9)/3), "career opens where the next goal is almost done")
+	game.data = ca_before
+	# In the game: a better find is put on at once, all chests together keep the best one.
+	var cr_data_before: Dictionary = game.data
+	game.data = game.Store.defaults()
+	game.data.hero.chests = 14
+	game._open_all_chests()
+	check(int(game.data.hero.chests)==0 and int(game.data.hero.opened)==14 and int(game.last_loot.opened)==14 and game.Power.best_gear(game.data.hero)==[int(game.data.hero.gear[0]),int(game.data.hero.gear[1]),int(game.data.hero.gear[2])] and int(game.last_loot.coins)+int(game.last_loot.fresh)>0, "opening all chests at once puts the best finds on")
+	check(int(game.data.coins)==int(game.last_loot.coins) and int(game.data.hero.scrap)==int(game.last_loot.scrap), "all chests: the shown coins and scrap are the paid ones")
+	game.chest_revealing = false
+	game.last_loot = {}
+	game.data = cr_data_before
 	var legacy_ranks: Dictionary = game.Hero.defaults()
 	legacy_ranks.owned=[8,8,8]
 	legacy_ranks.ranks=[0,0,0,3,0,0,0,4,0,0,0,5]

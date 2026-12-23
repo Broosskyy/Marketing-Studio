@@ -126,6 +126,7 @@ var hero_art: Texture2D
 const Art = preload("res://ui/arcade_art.gd")
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
 const EaterRules = preload("res://core/world_eater.gd")
+const Power = preload("res://core/power.gd")
 var workshop_dialog: AcceptDialog
 var workshop_rows: VBoxContainer
 var workshop_wallet: VBoxContainer
@@ -511,6 +512,7 @@ func _craft_mythic(slot: int) -> void:
 	var previous: Dictionary = data.duplicate(true)
 	if not Hero.craft_mythic(data,slot):
 		return
+	Power.wear_best(data.hero)
 	if not Store.save_state(data):
 		data = previous
 		return

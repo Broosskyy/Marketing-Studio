@@ -3,7 +3,6 @@ extends "res://game/classic_board.gd"
 const Cosmetics = preload("res://core/cosmetics.gd")
 const Look = preload("res://ui/cosmetic_art.gd")
 const Skills = preload("res://core/skills.gd")
-const Power = preload("res://core/power.gd")
 const ArenaLevels = preload("res://core/arena_levels.gd")
 const StyleStage = preload("res://ui/style_stage.gd")
 const KIND_NAMES := {"mech":"MECHS","blast":"BLASTS","beam":"LASERS","aura":"AURAS"}

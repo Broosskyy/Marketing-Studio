@@ -63,7 +63,16 @@ func _first_career_page() -> int:
 	for id in range(Store.CAREER_GOALS.size()):
 		if not Store.career_claimed(data,id) and values[id]>=Store.CAREER_GOALS[id]:
 			return int(id/3)
-	return 2
+	# Nothing to collect: the goal that is closest to done, if one is at least half done. Otherwise
+	# the World Eater page.
+	var best := 2
+	var share := 0.5
+	for id in range(Store.CAREER_GOALS.size()):
+		var part := float(values[id])/float(Store.CAREER_GOALS[id])
+		if not Store.career_claimed(data,id) and part>share:
+			best = int(id/3)
+			share = part
+	return best
 
 
 func _refresh_weekly() -> void:
@@ -468,6 +477,11 @@ func _refresh_hero() -> void:
 	looks.visible = Unlocks.feature_unlocked(data,"shop")
 	profile.add_child(looks)
 	profile.add_child(_power_card())
+	if Power.best_gear(data.hero)!=[int(data.hero.gear[0]),int(data.hero.gear[1]),int(data.hero.gear[2])]:
+		var best := _button("PUT ON YOUR BEST GEAR",_wear_best_gear)
+		best.disabled = chest_revealing
+		Art.action(best,MENU_CLAIM)
+		profile.add_child(best)
 	profile.add_child(_illustrated_label(badge_art[1], tr("HERO LEVEL %d   •   %d XP") % [Hero.level(data.hero), data.hero.xp], 23))
 	var hero_level := Hero.level(data.hero)
 	var xp_bar := ProgressBar.new()
@@ -517,12 +531,29 @@ func _refresh_hero() -> void:
 		loot_column.add_child(result_label)
 		if bool(last_loot.get("pity",false)):
 			loot_column.add_child(_label(tr("Guaranteed by the pity counter"), 15))
-		if last_loot.duplicate:
-			loot_column.add_child(_label(tr("+%d coins") % int(last_loot.coins) + " • " + tr("+%d scrap") % int(last_loot.get("scrap",0)), 15))
+		if bool(last_loot.get("worn",false)):
+			var better := _label(tr("PUT ON: %s (before +%d)") % [_gear_bonus_text(int(last_loot.slot),int(last_loot.tier)),int(last_loot.was)],20)
+			better.add_theme_color_override("font_color",Color("#6ee08a"))
+			loot_column.add_child(better)
+		elif bool(last_loot.get("rank_up",false)):
+			loot_column.add_child(_label(tr("DUPLICATE: now Lv %d") % Hero.rank(data.hero,int(last_loot.slot),int(last_loot.tier)) + " • " + _gear_bonus_text(int(last_loot.slot),int(last_loot.tier)),18))
+		elif not last_loot.duplicate:
+			loot_column.add_child(_label(_gear_bonus_text(int(last_loot.slot),int(last_loot.tier)) + " • " + tr("in your inventory, what you wear is worth more"),18))
+		if int(last_loot.get("coins",0))>0 or int(last_loot.get("scrap",0))>0:
+			var paid := _chips({"coins":int(last_loot.coins),"scrap":int(last_loot.get("scrap",0))})
+			paid.alignment = FlowContainer.ALIGNMENT_CENTER
+			loot_column.add_child(paid)
+		if int(last_loot.get("opened",1))>1:
+			loot_column.add_child(_label(tr("%d chests: %d new items, %d levels gained") % [int(last_loot.opened),int(last_loot.fresh),int(last_loot.levels)],18))
 	var chest := _button(tr("OPEN EARNED CHEST  •  %d") % data.hero.chests, _open_earned_chest)
 	chest.disabled = int(data.hero.chests) <= 0 or chest_revealing
 	Art.action(chest, Color("#e6bc69"))
 	loot_column.add_child(chest)
+	if int(data.hero.chests)>=3:
+		var all_chests := _button(tr("OPEN ALL %d") % int(data.hero.chests),_open_all_chests)
+		all_chests.disabled = chest_revealing
+		Art.action(all_chests,MENU_NEUTRAL)
+		loot_column.add_child(all_chests)
 	var odds := HBoxContainer.new()
 	odds.add_theme_constant_override("separation",6)
 	chests.add_child(odds)
@@ -720,8 +751,12 @@ func _equipment_set_panel() -> PanelContainer:
 	return panel
 
 
+# Half points as a player reads them: 3 levels are "1.5" (German "1,5").
+func _half(steps: int) -> String:
+	return str(steps/2)+("" if steps%2==0 else ",5" if data.language=="de" else ".5")
+
 func _gear_bonus_text(slot: int, tier: int) -> String:
-	var amount: int = Hero.item_bonus(data.hero, slot, tier)
+	var amount: int = Hero.preview_bonus(data.hero, slot, tier)
 	if slot == 0:
 		return tr("+%d DMG") % amount
 	if slot == 1:
@@ -830,16 +865,42 @@ func _reveal_chest_texture(tier: int) -> Texture2D:
 func _open_earned_chest() -> void:
 	if chest_revealing:
 		return
+	_open_chests(1)
+
+func _open_all_chests() -> void:
+	if not chest_revealing:
+		_open_chests(int(data.hero.chests))
+
+# Opens this many chests and shows the best find. A better item is put on right away.
+func _open_chests(count: int) -> void:
 	var previous: Dictionary = data.duplicate(true)
-	var result: Dictionary = Hero.open_chest(data.hero, randi_range(0,99), randi_range(0,2))
+	var result: Dictionary = {}
+	var sum := {"coins":0,"scrap":0,"fresh":0,"levels":0,"opened":0}
+	for i in range(count):
+		var found: Dictionary = Hero.open_chest(data.hero, randi_range(0,99), randi_range(0,2))
+		if found.is_empty():
+			break
+		sum.opened += 1
+		sum.coins += int(found.coins)
+		sum.scrap += int(found.scrap)
+		sum.fresh += int(not found.duplicate)
+		sum.levels += int(found.rank_up)
+		if result.is_empty() or int(found.tier)>int(result.tier) or (int(found.tier)==int(result.tier) and result.duplicate and not found.duplicate):
+			result = found
 	if result.is_empty():
 		return
-	_credit(int(result.coins))
+	result.merge(sum,true)
+	result["was"] = Hero.item_bonus(previous.hero,int(result.slot),int(previous.hero.gear[int(result.slot)]))
+	Power.wear_best(data.hero)
+	result["worn"] = int(data.hero.gear[int(result.slot)])==int(result.tier) and int(previous.hero.gear[int(result.slot)])!=int(result.tier)
+	_credit(int(sum.coins))
 	if not Store.save_state(data):
 		data = previous
 		return
 	dirty = false
 	_play_impact("chest")
+	if int(result.tier)>=3 and bool(result.worn):
+		_play_impact("unlock")
 	last_loot = result
 	chest_revealing = true
 	hero_section = 1
@@ -874,6 +935,19 @@ func _upgrade_gear(slot: int, tier: int) -> void:
 		return
 	dirty = false
 	_play_impact("upgrade")
+	_refresh_hero()
+	_refresh()
+
+
+func _wear_best_gear() -> void:
+	var previous: Dictionary = data.duplicate(true)
+	if not Power.wear_best(data.hero):
+		return
+	if not Store.save_state(data):
+		data = previous
+		return
+	dirty = false
+	_play_impact("equip")
 	_refresh_hero()
 	_refresh()
 
@@ -950,10 +1024,12 @@ func _forge_item(slot: int,tier: int) -> void:
 	var previous: Dictionary = data.duplicate(true)
 	if not Hero.forge(data,slot,tier):
 		return
+	Power.wear_best(data.hero)
 	if not Store.save_state(data):
 		data = previous
 		return
 	dirty = false
+	_play_impact("upgrade")
 	_build_shop_cards()
 	if hero_dialog.visible:
 		_refresh_hero()
@@ -1079,7 +1155,7 @@ func _build_shop_cards() -> void:
 		var socket_col := VBoxContainer.new()
 		socket_card.add_child(socket_col)
 		var socket_level := Hero.socket_level(data.hero,shop_forge_slot)
-		socket_col.add_child(_label(tr("CORE SOCKET • %s • Lv %d/%d • +%d bonus") % [tr(Hero.SLOTS[shop_forge_slot]),socket_level,Hero.SOCKET_MAX,Hero.socket_bonus(data.hero,shop_forge_slot)],19))
+		socket_col.add_child(_label(tr("CORE SOCKET • %s • Lv %d/%d • +%s bonus") % [tr(Hero.SLOTS[shop_forge_slot]),socket_level,Hero.SOCKET_MAX,_half(socket_level)],19))
 		var socket_cost := Hero.socket_cost(data.hero,shop_forge_slot)
 		if not socket_cost.is_empty():
 			var socket_price := _chips(socket_cost,"")
@@ -1105,9 +1181,13 @@ func _build_shop_cards() -> void:
 			button.add_theme_font_size_override("font_size",18)
 			Art.action(button,MENU_SPEND if slot==shop_forge_slot else MENU_NEUTRAL)
 			slots.add_child(button)
-		for tier in range(1,Hero.RARITY.size()):
+		# What can still be made comes first, finished items (only good for scrap) after it.
+		var order: Array = range(1,Hero.RARITY.size())
+		var have := func(tier: int) -> bool: return (int(data.hero.owned[shop_forge_slot])&(1<<tier))!=0
+		order = order.filter(func(tier: int) -> bool: return not have.call(tier))+order.filter(have)
+		for tier: int in order:
 			var cost := Hero.recipe(tier)
-			var owned := (int(data.hero.owned[shop_forge_slot])&(1<<tier))!=0
+			var owned: bool = have.call(tier)
 			var accent := Color(LootArt.COLORS[tier])
 			var card := PanelContainer.new()
 			card.add_theme_stylebox_override("panel",Art.panel(Color("#192c43"),accent,12,2))
@@ -1126,6 +1206,10 @@ func _build_shop_cards() -> void:
 			var title := _label(tr(Hero.RARITY[tier])+" • "+tr(Hero.SLOTS[shop_forge_slot]),21)
 			title.add_theme_color_override("font_color",accent)
 			col.add_child(title)
+			# What the item is worth on the day it is forged, next to what is worn now.
+			var worth := _label(_gear_bonus_text(shop_forge_slot,tier) + ("" if owned or int(data.hero.gear[shop_forge_slot])<0 else " • " + tr("now +%d") % Hero.item_bonus(data.hero,shop_forge_slot,int(data.hero.gear[shop_forge_slot]))),17)
+			worth.add_theme_color_override("font_color",Color("#6ee08a"))
+			col.add_child(worth)
 			col.add_child(_label(tr("Requires %s Lv %d (now %d)") % [tr(Hero.RARITY[tier-1]),cost.rank,Hero.rank(data.hero,shop_forge_slot,tier-1)],15))
 			var forge_price := _chips(cost,"")
 			forge_price.alignment = FlowContainer.ALIGNMENT_CENTER
@@ -1133,6 +1217,8 @@ func _build_shop_cards() -> void:
 			if (int(data.hero.owned[shop_forge_slot])&(1<<(tier-1)))!=0 and Hero.salvage_value(data.hero,shop_forge_slot,tier-1)>0 and owned:
 				var salvage_button := _button(tr("SALVAGE %s • +%d scrap") % [tr(Hero.RARITY[tier-1]),Hero.salvage_value(data.hero,shop_forge_slot,tier-1)],_salvage_item.bind(shop_forge_slot,tier-1))
 				salvage_button.custom_minimum_size.y = 48
+				salvage_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				salvage_button.add_theme_font_size_override("font_size",17)
 				Art.action(salvage_button,Color("#7192b5"))
 				col.add_child(salvage_button)
 			var blocked := _forge_block_reason(shop_forge_slot,tier)

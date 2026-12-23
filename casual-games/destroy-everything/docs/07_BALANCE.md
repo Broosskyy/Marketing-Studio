@@ -143,3 +143,14 @@ Der Bot spielt nach drei Niederlagen in Folge eine leichtere, schon gewonnene St
 Gemessen je Lauf (Bot, 63 Läufe): rund 100 zerstörte Objekte, 40 Gegner (später 60–80), 1–3 Elitegegner, Kette 6–12, fast immer ein Tresor. Daran sind die Ziele ausgerichtet: die leichte Aufgabe braucht einen bis zwei Läufe, die Stufen-Aufgabe drei bis vier Siege. Ob Menschen die Ketten so oft schaffen wie der Bot, muss die Beta zeigen.
 
 Laufbahn mit 6 Läufen am Tag (Skill 0,45 / 0,6): Werkstatt voll nach Lauf 68 / 56 (vorher 81–85), Siegquote weiter 60–90 % in den ersten 80 Läufen. Ab Lauf 210 über 60 Läufe: Kern 36 → 44, Siegquote meist 60–80 %, im letzten Zehnerblock 20 %.
+
+## Ausrüstung: seltener ist immer besser (23.12., Paket 100)
+**Vorher:** Ein neues legendäres Teil hatte +20, ein ausgebautes episches +37, ein neues mythisches +35 gegen +56. Im Probespiel trug der Bot deshalb nach 450 Läufen und 527 Truhen noch ein episches Amulett, das legendäre und zwei mythische Teile lagen ungenutzt im Inventar. 909 Kristalle waren übrig (der Bot tauschte sie allerdings auch nicht gegen Schrott).
+
+**Neu**
+- Ein selteneres Teil startet auf der Stufe, mit der es alle darunter schlägt (`Hero.carried_rank`). Geschenkte Stufen bringen beim Zerlegen keinen Schrott, sonst ließe sich damit Schrott drucken.
+- Ein doppelter Fund hebt das Teil um eine Stufe. Ist es voll, zahlt die Truhe 5 statt 2 Schrott und 500 statt 100 Münzen je Seltenheitsstufe.
+- Schutz (25 %) und Münzbonus (60 %) der Ausrüstung hatten eine harte Grenze. Darüber waren mythische Rüstung, mythisches Amulett und die letzten Sockelstufen wirkungslos. Jetzt zählt jeder Punkt über der Marke zu 40 %. Höchstwerte: rund 30 % Schutz, 88 % Münzen.
+- Ungerade Sockelstufen zählten bisher gar nicht, jetzt +0,5 je Stufe.
+
+Messung (6 Läufe am Tag, Skill 0,45 / 0,6): Kampfkraft nach 80 Läufen 3205 / 3211 (vorher 2895 / 2951). Siegquote über die ersten 80 Läufe im Schnitt 80 / 75 % (vorher 71 / 76 %). Erstes mythisches Teil nach Lauf 47 / 66. Ab Lauf 210 weiter 60–80 %. Der Bot tauscht jetzt überschüssige Kristalle gegen Schrott.

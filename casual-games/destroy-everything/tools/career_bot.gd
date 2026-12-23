@@ -295,11 +295,9 @@ func _spend(day: int) -> void:
 	for slot in range(3):
 		for tier in range(1,5):
 			Hero.forge(data,slot,tier)
-		var best := -1
-		for tier in range(5):
-			if (int(data.hero.owned[slot])&(1<<tier))!=0 and (best<0 or Hero.item_bonus(data.hero,slot,tier)>=Hero.item_bonus(data.hero,slot,best)):
-				best = tier
-		if best>=0: Hero.equip(data.hero,slot,best)
+	Power.wear_best(data.hero)
+	# Crystals beyond what the forge takes become scrap.
+	while int(data.hero.crystals)>=60 and Hero.exchange_scrap(data.hero): pass
 	# Cheapest useful purchase first until nothing is affordable any more.
 	for n in range(200):
 		if int(data.coins)>=120000: Hero.buy_materials(data,2)
