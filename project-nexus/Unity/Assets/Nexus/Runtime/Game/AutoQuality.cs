@@ -33,7 +33,7 @@ namespace Nexus
             governor.MaxLevel = Ceiling();
         }
         /// <summary>Climbing by itself ends one step above the detected level. Extreme and Cinematic are the player's choice.</summary>
-        static int Ceiling() => Mathf.Clamp(Profiles.Detect()+1, 0, Mathf.Min(Profiles.Limit, Profiles.Ultra));
+        static int Ceiling() => Device.MaxLevel(Mathf.Clamp(Profiles.Detect()+1, 0, Mathf.Min(Profiles.Limit, Profiles.Ultra)));
 
         void Update()
         {

@@ -24,7 +24,7 @@ namespace Nexus
             B("scroll_up", "<Mouse>/scroll/up"); B("scroll_down", "<Mouse>/scroll/down"); B("horn", "<Keyboard>/h", "<Gamepad>/leftStickPress"); B("brake", "<Keyboard>/space", "<Gamepad>/buttonSouth");
             B("grapple", "<Keyboard>/capsLock"); B("shoulder", "<Keyboard>/o"); B("inspect", "<Keyboard>/y"); Map.FindAction("grapple").AddBinding("<Mouse>/backButton"); Map.FindAction("shoulder").AddBinding("<Mouse>/forwardButton");
             foreach (var a in Map.actions) cache[a.name] = a; string saved = Prefs.GetString("nexus.bindings", ""); if (saved != "") try { Map.LoadBindingOverridesFromJson(saved); } catch (Exception e) { Debug.LogWarning("Nexus: stored key bindings are not readable, using defaults ("+e.Message+")"); Prefs.DeleteKey("nexus.bindings"); }
-            Map.Enable(); Touch = Application.isMobilePlatform; 
+            Map.Enable(); Touch = Device.Handheld;
         }
         static bool combo => Gamepad.current != null && Gamepad.current.leftShoulder.isPressed;   // left shoulder plus a face button reaches skills on a pad
 
@@ -45,13 +45,19 @@ namespace Nexus
             get
             {
                 if (AutoLook.HasValue) return AutoLook.Value*Time.unscaledDeltaTime; if (Locked || Map == null) return Vector2.zero; var m = cache["look"].ReadValue<Vector2>()*.085f*Settings.Sensitivity; var s = cache["stick"].ReadValue<Vector2>(); if (Cursor.lockState != CursorLockMode.Locked && !Application.isMobilePlatform) m = Vector2.zero;
-                s *= s.magnitude; m += s*(210*Settings.Sensitivity*Time.unscaledDeltaTime); m += TouchLook*.16f*Settings.Sensitivity; if (Settings.InvertY) m.y = -m.y; return m;
+                s *= s.magnitude; m += s*(210*Settings.Sensitivity*Time.unscaledDeltaTime); m += TouchLook; if (Settings.InvertY) m.y = -m.y; return m;
             }
         }
         static readonly HashSet<string> nextDown = new HashSet<string>(), nextUp = new HashSet<string>(), nextAuto = new HashSet<string>(); static void Move_(HashSet<string> from, HashSet<string> to) { foreach (var k in from) to.Add(k); from.Clear(); }
         /// <summary>Touch and scripted presses are collected during a frame and shown to everybody in the next one, whatever the script order.</summary>
         public static void TouchPress(string n) { TouchHeld.Add(n); nextDown.Add(n); } public static void TouchRelease(string n) { TouchHeld.Remove(n); nextUp.Add(n); }
-        public static void Frame() { Move_(nextDown, TouchDown); Move_(nextUp, TouchUp); Move_(nextAuto, syntheticDown); Pad = Gamepad.current != null && Gamepad.current.wasUpdatedThisFrame && (Gamepad.current.leftStick.ReadValue().sqrMagnitude > .1f || Gamepad.current.buttonSouth.isPressed) || Pad && !(Keyboard.current != null && Keyboard.current.anyKey.isPressed); if (!Touch && Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed) Touch = true; }
+        public static void Frame() { Move_(nextDown, TouchDown); Move_(nextUp, TouchUp); Move_(nextAuto, syntheticDown); Pad = Gamepad.current != null && Gamepad.current.wasUpdatedThisFrame && (Gamepad.current.leftStick.ReadValue().sqrMagnitude > .1f || Gamepad.current.buttonSouth.isPressed) || Pad && !(Keyboard.current != null && Keyboard.current.anyKey.isPressed); Fingers = Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed; if (Fingers) { Touch = true; Pad = false; } }
+        /// <summary>A finger is on the screen.</summary>
+        public static bool Fingers { get; private set; }
+        /// <summary>Somebody is doing something, for the display timeout of phones.</summary>
+        public static bool Busy => Fingers || Keyboard.current != null && Keyboard.current.anyKey.isPressed || Gamepad.current != null && Gamepad.current.wasUpdatedThisFrame;
+        /// <summary>Let go of everything that is held by touch, when another app comes to the front.</summary>
+        public static void Release() { TouchHeld.Clear(); nextDown.Clear(); nextUp.Clear(); TouchMove = TouchLook = Vector2.zero; Access.Release(); }
         public static void EndFrame() { TouchDown.Clear(); TouchUp.Clear(); syntheticDown.Clear(); }
 
         // Scripted input for the automatic walkthrough.
@@ -70,7 +76,7 @@ namespace Nexus
         }
         public static void ResetBindings() { Map.RemoveAllBindingOverrides(); Prefs.DeleteKey("nexus.bindings"); }
         public static string Conflict(string n) { string p = cache[n].bindings[0].effectivePath; foreach (var r in Rebindable) if (r.id != n && cache[r.id].bindings[0].effectivePath == p) return r.label; return null; }
-        public static void Rumble(float low, float high, float time) { if (!Settings.Vibration) return; if (Gamepad.current != null && Pad) { Gamepad.current.SetMotorSpeeds(low, high); rumbleEnd = Time.unscaledTime+time; } }
+        public static void Rumble(float low, float high, float time) { if (!Settings.Vibration) return; if (Touch && !Pad) Device.Rumble(low, high, time); if (Gamepad.current != null && Pad) { Gamepad.current.SetMotorSpeeds(low, high); rumbleEnd = Time.unscaledTime+time; } }
         static float rumbleEnd; public static void RumbleTick() { if (rumbleEnd > 0 && Time.unscaledTime > rumbleEnd) { rumbleEnd = 0; Gamepad.current?.ResetHaptics(); } }
     }
 }
