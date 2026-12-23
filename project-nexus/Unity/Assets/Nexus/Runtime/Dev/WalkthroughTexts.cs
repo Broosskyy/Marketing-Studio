@@ -11,7 +11,7 @@ namespace Nexus
     /// <summary>
     /// Part "texts": opens every screen, tab and box in every language and measures the letters that were drawn. It fails when a text is cut off, leaves
     /// the screen or its button, lies on another text, is too small to read, has no translation or shows a rawKey key. -nexus-lang de walks one language only,
-    /// -nexus-textsize 0..2 sets the text size. Pictures of the other parts are textCount the same way, there the findings are only noted.
+    /// -nexus-textsize 0..2 sets the text size, -nexus-size 2560x1080 the window, -nexus-texts menus|items|hud|talk|person|atelier takes one piece. Pictures of the other parts are textCount the same way, there the findings are only noted.
     /// </summary>
     public sealed partial class Walkthrough
     {
@@ -161,6 +161,13 @@ namespace Nexus
             p.Earn(12345);
             if (int.TryParse(Argument("-nexus-textsize"), out int size)) { Access.TextSize = Mathf.Clamp(size, 0, 2); Settings.Apply(); }
             string only = Argument("-nexus-lang");
+            if (Argument("-nexus-size") is string wish && wish.Split('x') is string[] side && side.Length == 2 && int.TryParse(side[0], out int wide) && int.TryParse(side[1], out int high))
+            {
+                Screen.SetResolution(wide, high, FullScreenMode.Windowed);
+                yield return Until(() => Screen.width == wide && Screen.height == high, 4);
+                yield return Wait(1);
+                Check($"the window has the size {wide} x {high} ({Screen.width} x {Screen.height})", Screen.width == wide && Screen.height == high);
+            }
             string part_ = Argument("-nexus-texts");                                        // menus, items, hud, talk, person, atelier
             foreach (var l in Loc.Languages)
             {
