@@ -140,11 +140,22 @@ shell("input keyevent 4"); time.sleep(1.5); picture("05_back_in_run")
 check(bool(running()) and in_front(), "back key during a run does not close the game")
 shell("input keyevent 3"); time.sleep(3)
 check(bool(save()), "leaving the game writes the save")
-start(); since = time.time(); shown = False
-while not shown and time.time() - since < 25:
-    time.sleep(1.5); back_again = picture("06_returned_%02ds" % (time.time() - since))
-    shown = len(back_again.resize((40, 80)).getcolors(3200)) > 200
-check(bool(running()) and in_front() and shown, "returning works, picture is back after %.0f s" % (time.time() - since))
+# Leave and return several times: a picture that stays black once in a while is a real fault too.
+times = []
+for turn in range(5):
+    if turn: shell("input keyevent 3"); time.sleep(2.5)
+    clock = shell("date '+%m-%d %H:%M:%S.000'").strip()
+    start(); since = time.time(); shown = False
+    while not shown and time.time() - since < 25:
+        time.sleep(0.7); shown = len(picture(None).resize((40, 80)).getcolors(3200)) > 200
+    times.append(time.time() - since if shown else -1.0)
+    if not shown or turn == 4: picture("06_returned_%d" % turn)
+    if not shown:
+        print("RETURN %d stayed black, running %s, in front %s" % (turn, running(), in_front()))
+        for line in shell("dumpsys SurfaceFlinger --list | grep -i destroyeverything").splitlines()[:8]: print("RETURN layer " + line)
+        lines = adb("logcat", "-d", "-T", clock, limit=60).splitlines()
+        for line in [l for l in lines if re.search(r"odot|EGL|Surface|destroyeverything|GLThread|Device event", l)][:90]: print("RETURN " + line[:220])
+check(bool(running()) and in_front() and min(times) >= 0, "returning works 5 times, picture is back after %s s" % ", ".join("%.0f" % t for t in times))
 before = save()
 shell("input keyevent 3"); time.sleep(2); shell("am kill " + APP); time.sleep(2)
 if running(): shell("am force-stop " + APP)
