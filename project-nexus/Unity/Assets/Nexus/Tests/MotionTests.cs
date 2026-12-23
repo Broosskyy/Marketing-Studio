@@ -110,7 +110,7 @@ namespace Nexus.Tests
             {
                 var m = b.Move;
                 Assert.Greater(Locomotion.Height(m), 1.4f, b.Id);          // a chest-high wall with the pull-up behind it
-                Assert.Greater(Locomotion.Leap(m), 7.5f, b.Id);            // the widest gap of the Kite Line is 6.4 m
+                Assert.Greater(Locomotion.Leap(m), 6.4f*1.05f, b.Id);      // the widest gap of the Kite Line is 6.4 m, one jump has to do
                 Assert.Less(Locomotion.Braking(m, m.Sprint), 4, b.Id);
                 Assert.Less(Locomotion.Start(m), 1, b.Id);
             }
@@ -232,7 +232,7 @@ namespace Nexus.Tests
             Assert.AreEqual(Known, Path(), $"path {string.Join(", ", Path().Select(h => "0x"+h.ToString("x8")))}");
             Assert.AreEqual(Path(), Path());
         }
-        static readonly uint[] Known = { 0, 0 };
+        static readonly uint[] Known = { 0xcfb2ec44, 0xfb35d6e2 };     // written down on 23 December with the mover of version 0.2.4
         static uint[] Path()
         {
             var r = new Random(4711);
