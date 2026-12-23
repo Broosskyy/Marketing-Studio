@@ -12,7 +12,7 @@ Dieses Dokument ordnet die Baustellen der Phase 1 und behandelt Kamera, Steuerun
 | 4 | Waffe schräg in der Hand, linke Hand daneben, beim Laufen unsichtbar | 396 Messungen und Nahaufnahmen | M4 |
 | 5 | Kein Gewicht: Drehen wie auf dem Teller, kein Bremsen | Filmstreifen | M3 |
 | 6 | Alle Körper bewegen sich gleich | HALCYON und BASALT messgleich | M7, danach Phase 3 |
-| 7 | Hilfen nennen feste Tasten, auch wenn sie umbelegt sind | `Vehicle.cs`, `Parkour.cs`, `VoxelZone.cs` | U2 |
+| 7 | Hilfen nennen feste Tasten, auch wenn sie umbelegt sind. **Behoben** | `Vehicle.cs`, `Parkour.cs`, `VoxelZone.cs` | U2 |
 | 8 | Zwei getrennte Bewegungsprogramme für Kampagne und Online | Code | M1 |
 
 Die Reihenfolge der Arbeit folgt nicht genau dem Rang: M1 kommt zuerst, weil sonst alles andere doppelt gebaut wird.

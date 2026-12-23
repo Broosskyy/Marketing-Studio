@@ -41,7 +41,7 @@ Richtungen in der Controllerspalte meinen das Steuerkreuz. Alle Tasten lassen si
 - **Online:** fünf Modi auf einem eigenen Server, der Treffer, Punkte und Handel selbst berechnet. Einzelheiten und Grenzen in [Docs/Online.md](Docs/Online.md).
 - **Weitere Modi:** Training, Kreativinsel, Spielautomat, Rennen, Parcours, Arena, Sammlung, Atelier. Übersicht mit Wirtschaft in [Docs/Modi_und_Wirtschaft.md](Docs/Modi_und_Wirtschaft.md).
 - **Fahrzeuge:** Kestrel mit Schwebemodus, Kart, Panzer, Mech, Hoverboard.
-- **Bedienhilfen:** Englisch und teilweise Deutsch, Zielhilfe, Umschalten statt Halten, ruhige Lichteffekte, Farbsätze, Untertitel.
+- **Bedienhilfen:** Deutsch und Englisch, drei Schriftgrößen, Hilfe zum Nachlesen im Pausenmenü, Zielhilfe, Umschalten statt Halten, ruhige Lichteffekte, Farbsätze, Untertitel.
 
 Was erst geplant ist, steht getrennt davon: der aktuelle Vorschlag im [Masterplan für 0.3](Docs/OverhaulV2/MASTERPLAN.md), ältere Pläne in [Docs/Masterplan.md](Docs/Masterplan.md).
 
@@ -60,7 +60,7 @@ Was erst geplant ist, steht getrennt davon: der aktuelle Vorschlag im [Masterpla
 | Geräusche und Musik | ja | nie angehört. Gesprochene Dialoge fehlen, es gibt Untertitel und Lippenbewegung |
 | Touch und Controller | ja, Touch nicht im Online-Modus | ohne Gerät ungetestet |
 | Leistung und Grafikprofile | ja | Stufe Ultra auf einem PC gemessen. Schwächere Grafikkarten, Laptops und Handys: nicht gemessen |
-| Übersetzung | Geschichte, Untertitel, Hauptmenü, Orte, Materialien | Deutsch ist unvollständig: Rund 200 Sätze fehlen, vor allem Beschreibungen von Gegenständen, Atelier, Einstellungen und Steuerungshinweise |
+| Übersetzung | Deutsch und Englisch vollständig | Quelltext: kein Text ohne Eintrag (`Tools/loc_check.py`). Unity: Prüfteil `texts` liest alle Menüs, Anzeigen und Dialoge in beiden Sprachen. Von Menschen noch nicht gelesen |
 | Windows-Build | ja | gebaut und gespielt |
 | Builds für Android und Browser | Skripte vorhanden | **noch nie gebaut** |
 | Koop-Kampagne, offene Online-Welt, Konsolen | nein | siehe Masterplan |
