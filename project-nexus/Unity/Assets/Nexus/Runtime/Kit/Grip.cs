@@ -68,7 +68,7 @@ namespace Nexus
             if (m.H.Swings && m.D.Class != HoldClass.Pistol) { Swung(m, dt); Carry(m); return; }
             Held(m, dt); Carry(m);
         }
-        void Rest(float dt) { lead = aim = leftW = rightW = 0; leftWarm = poseWarm = false; load = look = 0; R.Forget(); L.Forget(); LeftGap = 0; }
+        void Rest(float dt) { lead = aim = leftW = rightW = side_ = 0; leftWarm = poseWarm = lastPose = false; load = look = 0; R.Forget(); L.Forget(); LeftGap = 0; }
 
         /// <summary>Guns: from the shoulder (or the eye) outwards.</summary>
         void Held(Item m, float dt)
@@ -77,7 +77,7 @@ namespace Nexus
             bool rolls = clip == "roll" || clip == "dash" || clip == "land_roll" || clip == "air_roll" || clip == "jump" || rig.Base == "fall" || rig.Base == "slide" || clip != null && clip.StartsWith("reel"); float want = rig.AimWeight*(reloading || looking ? 0 : 1);
             lead = Mathf.MoveTowards(lead, body ? 1 : 0, dt*7); aim = Kit.Damp(aim, want, 20, dt); if (aim > .985f && want > .985f) aim = 1; run = Kit.Damp(run, Mathf.InverseLerp(4.8f, 7, fast)*(rig.Base == "hover" ? 0 : 1), 7, dt); tuck = Kit.Damp(tuck, rolls ? 1 : 0, 12, dt); load = Kit.Damp(load, reloading && rig.ActLeft > .22f ? 1 : touch ? .35f : 0, reloading ? 11 : 9, dt); look = Kit.Damp(look, looking && rig.ActLeft > .35f ? 1 : 0, 7, dt); if (looking) { float u = rig.ActTime/act.Length; lookSide = Kit.Ease((u-.44f)/.16f); }
             // where it belongs
-            Vector3 dir = Direction(m); var body_ = Body(m, dir, dt); var pose = body_;
+            Turn(m, dt); Vector3 dir = Direction(m); var body_ = Body(m, dir, dt); var pose = body_;
             var rel = Lies(m, 0, 0); if (lead < 1) { var hand = Pos3.Of(R.Hand)*rel.Inverse; pose = Pos3.Lerp(hand, pose, Kit.Ease(lead)); }
             float o = Kit.Ease(m.Out); if (m.Out < 1) { var from = Place(m); pose = Pos3.Lerp(from, pose, o); pose.P += (root.right*.10f*Mathf.Sign(root.InverseTransformPoint(from.P).x+.02f)+root.forward*.05f)*Mathf.Sin(o*Mathf.PI)*scale; }
             float worked = Worked(m, reloading); Head(m, pose, dir, aim*lead*o);
@@ -87,12 +87,19 @@ namespace Nexus
             if (R.Bend > 26 && worked <= 0 && rightW > .5f) { goal = Ease_(goal, m, R, 8, out float t); Tilt = t; R.Reach(goal, hintR, Vector3.zero, rightW, 0); }
             if (R.Miss > .004f && worked <= 0 && m.Out >= 1 && lead >= 1) { Vector3 d = R.Hand.position-goal.P; pose.P += d; }
             else if (lead <= 0 && m.Out >= 1) pose = Pos3.Of(R.Hand)*rel.Inverse;
-            Put(m, pose);
+            Put(m, pose); lastTurn = Quaternion.Inverse(root.rotation)*pose.Q; lastPose = true;
             R.Close(m.D.Radius*m.Size, worked > .3f ? 0 : Mathf.Max(rightW, lead < 1 ? 1 : 0)*Mathf.Clamp01(m.Out*4-2), Fit, Finger(m, pose)); if (worked > .3f) R.Close(.010f, 1, Fit);
             // left hand
             bool second = body && !OneHand && m.D.Support != Support.None && m.Out > .55f; leftW = Mathf.MoveTowards(leftW, second ? 1 : 0, dt*(reloading ? 9 : 7)); if (leftW <= 0) { leftWarm = false; L.Forget(); LeftGap = 0; return; }
             Left(m, pose, reloading ? rig.ActTime/act.Length : -1, dt);
         }
+        /// <summary>A thick breastplate or a long gun puts the support out of reach. Then the chest turns further away from the target, as far as the left arm is short, and the head stays.</summary>
+        void Turn(Item m, float dt)
+        {
+            float want = 0; if (m.D.Shoulder && !OneHand && m.D.Support != Support.None && lastPose) { Vector3 c = Pocket+root.rotation*lastTurn*(OnPoint(m, m.D.From)-Butt(m)); want = Mathf.Clamp((Vector3.Distance(c, L.Up.position)-.615f*scale)/(.0040f*scale), 0, 24)*Kit.Ease(lead); }
+            side_ = Kit.Damp(side_, want, 8, dt); if (side_ < .05f) return; Vector3 up = root.up; Transform chest = rig.Chest, spine = chest.parent, neck = rig.Neck, head = rig.HeadBone; spine.rotation = Quaternion.AngleAxis(side_*.4f, up)*spine.rotation; chest.rotation = Quaternion.AngleAxis(side_*.6f, up)*chest.rotation; neck.rotation = Quaternion.AngleAxis(-side_*.5f, up)*neck.rotation; head.rotation = Quaternion.AngleAxis(-side_*.5f, up)*head.rotation;
+        }
+        float side_; Quaternion lastTurn = Quaternion.identity; bool lastPose;
         /// <summary>Turn the hand a little towards the forearm where the wrist would bend too far. The palm stays where it is.</summary>
         Pos3 Ease_(Pos3 goal, Item m, GripArm a, float most, out float tilt)
         {

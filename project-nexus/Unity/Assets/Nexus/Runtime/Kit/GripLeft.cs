@@ -17,8 +17,9 @@ namespace Nexus
         /// <summary>The comfortable place on the support: tries a few turns of the hand around the guard and slides back as far as the arm needs.</summary>
         Pos3 Support_(Item m, Pos3 pose, float dt)
         {
-            var d = m.D; Vector3 s = L.Up.position; float full = .5318f*scale, best = 1e9f, bestSlide = d.Rest, bestRoll = 0, bestYaw = 35; Vector3 a = OnPoint(m, d.From), b = OnPoint(m, d.To); int rolls = d.Support == Support.Rail ? 4 : d.Support == Support.Fore ? 1 : 1, yaws = 4;
-            for (int i = 0; i < rolls; i++) for (int j = 0; j < yaws; j++) for (int k = 0; k < 3; k++)
+            var d = m.D; Vector3 s = L.Up.position; float full = .5318f*scale, best = 1e9f; Vector3 a = OnPoint(m, d.From), b = OnPoint(m, d.To); int rolls = d.Support == Support.Rail ? 4 : d.Support == Support.Fore ? 1 : 1, yaws = 4;
+            // the choice changes slowly, so looking for it in every fourth frame is enough
+            bool look_ = !leftWarm || tick++%4 == 0; if (look_) { bestSlide = d.Rest; bestRoll = 0; bestYaw = 35; } for (int i = 0; look_ && i < rolls; i++) for (int j = 0; j < yaws; j++) for (int k = 0; k < 3; k++)
             {
                 float roll = i*20, yaw = d.Support == Support.Rail ? 12+j*18 : 8+j*18, slide = k*.5f; if (d.Support == Support.Wrap && k > 0) break; var c = pose*Contact(m, Vector3.Lerp(a, b, slide), roll, yaw); Vector3 to = c.P-s; float far = to.magnitude; Vector3 f = to/Mathf.Max(.01f, far); float x = Mathf.Min(far/full, 1), over = Mathf.Max(0, far/full-.97f);
                 // the forearm points between the line from the shoulder and the elbow hanging down
@@ -27,6 +28,7 @@ namespace Nexus
             if (!leftWarm) { slideAt = bestSlide; rollAt = bestRoll; yawAt = bestYaw; leftWarm = true; } else { slideAt = Kit.Damp(slideAt, bestSlide, 7, dt); rollAt = Kit.Damp(rollAt, bestRoll, 7, dt); yawAt = Kit.Damp(yawAt, bestYaw, 7, dt); }
             return pose*Contact(m, Vector3.Lerp(a, b, slideAt), rollAt, yawAt);
         }
+        float bestSlide, bestRoll, bestYaw; int tick;
         static float Sq(float v) => v*v;
         Vector3 OnPoint(Item m, P3 p) => m.On ? In(m, m.On.TransformPoint(V(p))) : W(m, p);
         Pos3 Contact(Item m, Vector3 at, float roll, float yaw)
