@@ -502,6 +502,7 @@ namespace Nexus
                 yield return Scene("Kestrel", Drive(Game.Car, road+Vector3.up*.4f, yaw, 14));
                 foreach (var v in Vehicle.All.ToArray()) if (v && v != Game.Car && (v is Tank || v is Mech || v is Board)) yield return Scene(v.Title, Drive(v, road+Vector3.up*.4f, yaw, 9));
             }
+            if (Wanted("talks")) yield return Talks(open, walls);
             if (Wanted("states")) yield return States(open);
             if (Wanted("modes")) yield return Modes(open, walls);
             if (Environment.GetCommandLineArgs().Contains("-nexus-films")) yield return Films(open, walls, corners);
@@ -535,6 +536,46 @@ namespace Nexus
             yield return Scene("locked on", Around(), f, true);
             h.Lock = null;
             Clear();
+        }
+
+        /// <summary>Conversations in the open and with the back to a wall: the camera of the talk stays out of walls and heads and shows the one who speaks.</summary>
+        IEnumerator Talks(Vector3 open, IList<(Vector3 p, Vector3 d)> walls)
+        {
+            var h = Game.Hero;
+            yield return Dress(Form.Civilian, "halcyon");
+            var end = new WaitForEndOfFrame();
+            int frames = 0, wall = 0, head = 0, face = 0, n = 0;
+            string first = "";
+            foreach (var (p, d) in new[] { (open, Vector3.forward) }.Concat(walls.Take(5)))
+            {
+                yield return Place(p+d*.3f, d);
+                Vector3 to = p+d*2.1f;
+                if (Kit.Ground(to+Vector3.up, out var g, 1, 4)) to = g.point;
+                var other = Actor.Make("Ondra", to, Angle(-d), Game.I.transform);
+                yield return null;
+                bool over = false;
+                Conversation.Play(CampaignTalks.Get("ch2_brief"), new List<Actor> { other }, () => over = true);
+                float line = 0;
+                for (float t = 0; t < 40 && !over; t += Clock)
+                {
+                    if ((line += Clock) > 1.3f) { line = 0; Controls.Press("use"); }
+                    if (line > .6f && line-Clock <= .6f && n < 12 && t < 5) { n++; yield return Shot("talk"); }
+                    yield return end;
+                    if (!Cam.Directing || !Conversation.Active) continue;
+                    frames++;
+                    Vector3 c = Cam.Position, own = h.Rig.HeadBone.position+Vector3.up*.08f;
+                    if (Physics.CheckSphere(c, .07f, L.Sight, QueryTriggerInteraction.Ignore)) { wall++; if (first == "") first = $"wall at {c:0.00}"; }
+                    if ((c-own).magnitude < .3f || (c-other.Head).magnitude < .3f) { head++; if (first == "") first = $"head at {c:0.00}"; }
+                    bool Sees(Vector3 q) => Cam.OnScreen(q, out _) && !Physics.Linecast(c, q, L.Sight, QueryTriggerInteraction.Ignore);
+                    if (Sees(own) || Sees(other.Head)) face++;
+                }
+                Conversation.Cancel();
+                Destroy(other.gameObject);
+                yield return Wait(.3f);
+            }
+            Controls.LetGo();
+            Check($"talks: camera never in a wall or a head ({wall} and {head} of {frames} pictures) {first}", frames > 200 && wall+head == 0);
+            Check($"talks: a face is seen in {face*100f/Mathf.Max(1, frames):0.0} % of the pictures", face >= frames*.99f);
         }
 
         /// <summary>What must not be left over from one state of the camera in the next.</summary>

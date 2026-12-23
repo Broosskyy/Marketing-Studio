@@ -127,6 +127,9 @@ namespace Nexus
             I.Track(Game.Hero, 0);
         }
 
+        /// <summary>Share of the turning speed that is left while aiming with this magnification, with the player's own settings for aiming and for scopes.</summary>
+        public static float Slow(float zoom) => (zoom > 3 ? Settings.ZoomSpeed : zoom > 1 ? Settings.AimSpeed : 1)/zoom;
+
         void LateUpdate()
         {
             float dt = Step;
@@ -154,7 +157,7 @@ namespace Nexus
             bool mine = look.sqrMagnitude > 1e-6f;
             still = mine ? 0 : still+dt;
             float zoom = h.Aiming && !Ride ? h.Guns.Zoom : 1;
-            look = Access.Aid(look, transform, dt)*((zoom > 3 ? Settings.ZoomSpeed : zoom > 1 ? Settings.AimSpeed : 1)/zoom);
+            look = Access.Aid(look, transform, dt)*Slow(zoom);
             Yaw += look.x;
             Pitch = Mathf.Clamp(Pitch-look.y, -86, 86);
             if (h.Dead)
