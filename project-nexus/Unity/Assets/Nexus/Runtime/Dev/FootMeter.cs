@@ -1,0 +1,135 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Nexus
+{
+    /// <summary>
+    /// Measures how a figure moves: how far a foot slides while it touches the ground, how deep it goes in, steps per minute (from the time between landings, not from a count in a window),
+    /// how fast joints and the heading turn. Used by the test bot and by the motion lab (Tools/motion).
+    /// </summary>
+    public sealed class FootMeter
+    {
+        /// <summary>A sole point closer to the ground than this touches it.</summary>
+        const float Touch = .012f;
+        sealed class Foot { public Vector3 heel, ball, tip, ankle; public bool on; public float since; public readonly List<float> lands = new List<float>(); public float ankleLow = 9; }
+        readonly Rig rig;
+        readonly Func<Vector3, float> level;
+        readonly Foot[] feet;
+        readonly Quaternion[] was;
+        readonly float[] peak;
+        float time, slid, held, headWas, bodyWas;
+        bool first = true;
+        int frames;
+
+        public float Time => time;
+        /// <summary>Metres per second a touching foot moves over the ground, on average.</summary>
+        public float Slide => held > 0 ? slid/held : 0;
+        /// <summary>Longest way a foot slid during one contact, metres.</summary>
+        public float Longest { get; private set; }
+        /// <summary>Deepest point under the ground and highest point of an ankle, metres.</summary>
+        public float Under { get; private set; }
+        public float High { get; private set; }
+        /// <summary>Lowest sole point while a foot should stand: a positive number means it floats.</summary>
+        public float Hover { get; private set; }
+        /// <summary>Highest turning speed of the hips and of the chest around the vertical, degrees per second.</summary>
+        public float Heading { get; private set; }
+        /// <summary>Highest turning speed of any joint and its name, without fingers and cloth.</summary>
+        public float Peak { get; private set; }
+        public string PeakBone { get; private set; } = "";
+        public float PeakTime { get; private set; }
+        /// <summary>Share of time without a foot on the ground.</summary>
+        public float Air => frames > 0 ? (float)air/frames : 0;
+        /// <summary>Range of the hips above the ground, metres.</summary>
+        public float Bob => hipHigh-hipLow;
+        public float HipMean => frames > 0 ? hipSum/frames : 0;
+        int air, hoverN;
+        float hipHigh = -9, hipLow = 9, hipSum, hoverSum;
+
+        public FootMeter(Rig r, Func<Vector3, float> ground)
+        {
+            rig = r;
+            level = ground;
+            feet = new Foot[r.Legs];
+            for (int i = 0; i < feet.Length; i++) feet[i] = new Foot();
+            was = new Quaternion[r.T.Length];
+            peak = new float[r.T.Length];
+        }
+
+        static float Yaw(Quaternion q) { Vector3 f = q*Vector3.forward; return Mathf.Atan2(f.x, f.z)*Mathf.Rad2Deg; }
+        public void Sample(float dt)
+        {
+            time += dt;
+            frames++;
+            bool any = false;
+            for (int i = 0; i < feet.Length; i++)
+            {
+                var f = feet[i];
+                rig.Sole(i, out var heel, out var ball, out var tip);
+                float ground = level(ball), h = heel.y-level(heel), b = ball.y-ground, t = tip.y-level(tip), low = Mathf.Min(h, Mathf.Min(b, t));
+                bool on = low < Touch;
+                any |= on;
+                Under = Mathf.Max(Under, -low);
+                Vector3 ankle = (i == 0 ? rig.FootR : rig.FootL).position;
+                High = Mathf.Max(High, ankle.y-ground);
+                if (!first && on && f.on)
+                {
+                    // The point that carries: the lower one of heel and ball.
+                    Vector3 d = h < b ? heel-f.heel : ball-f.ball;
+                    d.y = 0;
+                    slid += d.magnitude;
+                    held += dt;
+                    f.since += d.magnitude;
+                    Longest = Mathf.Max(Longest, f.since);
+                }
+                if (on && !f.on) { f.since = 0; if (f.lands.Count == 0 || time-f.lands[f.lands.Count-1] > .12f) f.lands.Add(time); }
+                if (rig.FeetPlaced && rig.FootDown(i)) { hoverSum += Mathf.Max(0, low); hoverN++; Hover = hoverSum/hoverN; }
+                f.on = on;
+                f.heel = heel;
+                f.ball = ball;
+                f.tip = tip;
+            }
+            if (!any) air++;
+            float hip = rig.Hips.position.y-level(rig.Hips.position);
+            hipHigh = Mathf.Max(hipHigh, hip);
+            hipLow = Mathf.Min(hipLow, hip);
+            hipSum += hip;
+            float head = Yaw(rig.Chest.rotation), body = Yaw(rig.Hips.rotation);
+            if (!first && Mathf.Abs(rig.Hips.up.y) > .6f) Heading = Mathf.Max(Heading, Mathf.Max(Mathf.Abs(Mathf.DeltaAngle(headWas, head)), Mathf.Abs(Mathf.DeltaAngle(bodyWas, body)))/dt);
+            headWas = head;
+            bodyWas = body;
+            for (int k = 0; k < was.Length; k++)
+            {
+                var q = rig.T[k].localRotation;
+                string n = rig.Bank.Bones[k];
+                if (!first && !n.StartsWith("scarf") && !n.StartsWith("fing") && !n.StartsWith("thumb") && !n.StartsWith("toe"))
+                {
+                    float v = Quaternion.Angle(q, was[k])/dt;
+                    peak[k] = Mathf.Max(peak[k], v);
+                    if (v > Peak) { Peak = v; PeakBone = n; PeakTime = time; }
+                }
+                was[k] = q;
+            }
+            first = false;
+        }
+        public float PeakOf(string bone) => peak[Mathf.Max(0, rig.Bank.Bone(bone))];
+
+        /// <summary>Steps per minute from the time between the landings of each foot.</summary>
+        public float Steps
+        {
+            get
+            {
+                float sum = 0;
+                int n = 0;
+                foreach (var f in feet)
+                {
+                    if (f.lands.Count < 2) continue;
+                    sum += (f.lands[f.lands.Count-1]-f.lands[0])/(f.lands.Count-1);
+                    n++;
+                }
+                return n > 0 ? 120/(sum/n) : 0;
+            }
+        }
+        public int Landings { get { int n = 0; foreach (var f in feet) n += f.lands.Count; return n; } }
+    }
+}

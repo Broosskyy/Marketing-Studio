@@ -2,23 +2,164 @@ using UnityEngine;
 
 namespace Nexus
 {
-    /// <summary>Locomotion: which steps the legs take and how fast they run.</summary>
+    /// <summary>
+    /// Steps in any direction. The clips are cycles of one common phase (0: the right foot lands), mixed by speed and by the direction seen from the hips.
+    /// How long a cycle lasts comes from the real speed and the length of the leg (Stride), so the figure takes longer steps and not faster ones.
+    /// </summary>
     public sealed partial class Rig
     {
-        /// <summary>Walk, run and sprint share one phase, so feet stay in step while the speed changes.</summary>
-        public void Move(float speed, bool backwards = false, float blend = .16f) { string n = backwards ? "back" : "move"; if (cur != n) { from.Set(basePose); cur = n; clip = null; fade = 0; fadeLen = blend; moving = true; } moveSpeed = speed; }
+        /// <summary>Way of the steps in the space of the model, metres per second.</summary>
+        Vector3 go;
+        bool steady, sneak;
+        Pace pace = new Pace { Cycle = 1, Duty = .62f, Travel = .8f };
+        /// <summary>Current turn of the hips towards the way, and how quickly it changes.</summary>
+        float hipTurn, hipTurnV;
+        float still;
+        /// <summary>Clips and shares that make the current step. The feet read their path from the same mixture.</summary>
+        readonly RigClip[] part = new RigClip[6];
+        readonly float[] share = new float[6];
+        int parts;
+
+        /// <summary>True while the legs take steps.</summary>
+        public bool Walking => moving;
+        /// <summary>Steps per minute at this moment, for tests.</summary>
+        public float Cadence => moving ? Stride.StepsPerMinute(pace) : 0;
+        public float Phase => phase;
+
+        /// <summary>
+        /// Walk, run or sneak. The velocity is in the space of the model, so any direction works without turning the figure.
+        /// Steady: the chest keeps facing ahead (aiming, blocking), the hips turn below it and the body moves less up and down.
+        /// </summary>
+        public void Go(Vector3 v, bool steady = false, bool low = false, float blend = .22f)
+        {
+            v.y = 0;
+            if (!moving || sneak != low) Soften(blend);
+            if (!moving) { moving = true; clip = null; Begin(v); }
+            go = v;
+            this.steady = steady;
+            sneak = low;
+            cur = low ? "sneak" : v.z < -.35f*v.magnitude ? "back" : "move";
+        }
+        /// <summary>Straight ahead or straight back.</summary>
+        public void Move(float speed, bool backwards = false, float blend = .22f) => Go(new Vector3(0, 0, backwards ? -speed : speed), false, false, blend);
+
+        static readonly string[,] names =
+        {
+            { "go_walk_f", "go_walk_b", "go_walk_l", "go_walk_r" }, { "go_run_f", "go_run_b", "go_run_l", "go_run_r" },
+            { "go_sprint_f", "go_run_b", "go_run_l", "go_run_r" }, { "go_crouch_f", "go_crouch_b", "go_crouch_l", "go_crouch_r" },
+        };
+        void Part(int gait, int dir, float w)
+        {
+            if (w < .01f) return;
+            var c = Bank.Get(names[gait, dir], Gait.Set);
+            if (c == null) return;
+            for (int i = 0; i < parts; i++) if (part[i] == c) { share[i] += w; return; }
+            if (parts == part.Length) return;
+            part[parts] = c;
+            share[parts++] = w;
+        }
 
         void SampleBase(float dt)
         {
+            still += dt;
+            float want = 0;
             if (moving)
             {
-                bool back = cur == "back"; float s = Mathf.Max(.2f, moveSpeed); RigClip a, b; float k; if (back) { a = b = AnimBank.Get("run_back"); k = 0; } else if (s < 1.45f) { a = b = AnimBank.Get("walk"); k = 0; } else if (s < 5.6f) { a = AnimBank.Get("walk"); b = AnimBank.Get("run"); k = Mathf.InverseLerp(1.45f, 5.6f, s); } else { a = AnimBank.Get("run"); b = AnimBank.Get("sprint"); k = Mathf.InverseLerp(5.6f, 9.6f, s); }
-                float len = Mathf.Lerp(a.Length, b.Length, k), native = Mathf.Lerp(a.speed, b.speed, k), rate = Mathf.Clamp(s/native, .35f, 1.7f)/len, old = phase; phase += dt*rate; foreach (var e in a.events) { float t = e.t/a.Length; if (old < t && phase >= t) Event?.Invoke(e.name); } if (phase >= 1) phase -= 1;
-                AnimBank.Sample(a, phase*a.Length, tmpA); if (k > 0) { AnimBank.Sample(b, phase*b.Length, tmpB); AnimBank.Blend(tmpA, tmpB, k, mix); } else mix.Set(tmpA);
-                if (s < .9f) { AnimBank.Sample(AnimBank.Get("idle"), Time.time, tmpB); AnimBank.Blend(tmpB, mix, s/.9f, tmpA); mix.Set(tmpA); }
+                float angle = Mathf.Atan2(go.x, go.z)*Mathf.Rad2Deg, v = plan.magnitude;
+                want = Stride.Hips(angle)*(steady ? 1 : .8f)*Mathf.InverseLerp(.15f, .9f, v);
+                Steps(dt, angle, v);
             }
-            else { float o = time; time += dt; Fire(clip, o, time); if (clip.loop && time > clip.Length) time -= clip.Length; AnimBank.Sample(clip, time, mix); }
-            if (fade < 1) { fade = Mathf.Min(1, fade+dt/fadeLen); AnimBank.Blend(from, mix, Kit.Ease(fade), basePose); } else basePose.Set(mix);
+            else
+            {
+                float o = time;
+                time += dt;
+                Fire(clip, o, time);
+                if (clip.loop && time > clip.Length) time -= clip.Length;
+                Bank.Sample(clip, time, basePose);
+            }
+            // The hips follow with limited speed: never a snap when the direction flips.
+            float speed = Mathf.Clamp((want-hipTurn)*9, -420, 420);
+            hipTurnV = Mathf.MoveTowards(hipTurnV, speed, 5200*dt);
+            hipTurn += hipTurnV*dt;
+            if (!moving && Mathf.Abs(hipTurn) < .05f) hipTurn = hipTurnV = 0;
+        }
+
+        void Steps(float dt, float angle, float v)
+        {
+            float rel = (angle-hipTurn)*Mathf.Deg2Rad, ahead = Mathf.Cos(rel), side = Mathf.Sin(rel), wf = ahead*ahead, ws = side*side;
+            float want = Mathf.Max(v, Stride.Slowest);
+            pace = Stride.Of(Gait, want, legs.Length > 0 ? legs[0].Reach*scale : Stride.Leg, Mathf.Abs(side), Mathf.Clamp01(-ahead*1.5f), sneak);
+            float old = phase;
+            phase += dt/pace.Cycle;
+            if (phase >= 1) phase -= Mathf.Floor(phase);
+            wasPhase = old;
+
+            // Which clips. Speeds count relative to the leg, so a giant walks where a person would have to run.
+            parts = 0;
+            float like = v/Mathf.Sqrt(Mathf.Max(.2f, legs.Length > 0 ? legs[0].Reach*scale/Stride.Leg : 1));
+            int dir = ahead >= 0 ? 0 : 1, across = side < 0 ? 2 : 3;
+            float swing = 1;
+            if (sneak)
+            {
+                Part(3, dir, wf);
+                Part(3, across, ws);
+            }
+            else
+            {
+                float walk = Bank.Get("go_walk_f", Gait.Set)?.speed ?? 1.4f, run = Bank.Get("go_run_f", Gait.Set)?.speed ?? 5.2f, sprint = Bank.Get("go_sprint_f", Gait.Set)?.speed ?? 8.6f;
+                float k = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(walk*1.25f, 2.75f, like)), top = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(run, sprint, like));
+                Part(0, dir, (1-k)*wf);
+                Part(0, across, (1-k)*ws);
+                Part(1, dir, k*(1-top)*wf);
+                Part(1, across, k*(1-top)*ws);
+                Part(2, dir, k*top*wf);
+                Part(2, across, k*top*ws);
+                // Slower or faster than drawn: the same movement, smaller or larger.
+                swing = Mathf.Lerp(Mathf.Clamp(.45f+.55f*like/walk, .5f, 1.25f), Mathf.Lerp(.62f, 1, Mathf.InverseLerp(2, run, like)), k);
+            }
+            float sum = 0;
+            for (int i = 0; i < parts; i++) Bank.Add(part[i], phase*part[i].Length, basePose, ref sum, share[i]);
+            // Hardly moving: mostly the standing pose.
+            float stand = 1-Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.1f, .75f, v));
+            if (stand > .01f) Bank.Add(Bank.Get(sneak ? "crouch" : Gait.Idle, Gait.Set) ?? Bank.Get("idle"), still, basePose, ref sum, sum*stand/(1.0001f-stand));
+            ClipBank.Norm(basePose, sum);
+            Shape(swing*(steady ? .6f : 1));
+            if (!onFeet) Beat(old);
+        }
+
+        /// <summary>Scales the swing of a cycle around its middle: bounce of the hips, turn of the trunk, arms.</summary>
+        void Shape(float swing)
+        {
+            float bounce = swing*Gait.Bounce, arms = swing*Gait.Arms;
+            Vector3 mid = Vector3.zero;
+            float sum = 0;
+            for (int i = 0; i < parts; i++) { mid += Bank.Mean(part[i]).Root*share[i]; sum += share[i]; }
+            if (sum <= 0) return;
+            mid /= sum;
+            if (Mathf.Abs(bounce-1) > .02f) basePose.Root = mid+(basePose.Root-mid)*bounce;
+            basePose.Root.y -= Gait.Sink+(steady && !sneak ? .035f : 0);
+            if (Mathf.Abs(arms-1) < .03f && Mathf.Abs(swing-1) < .03f) return;
+            int main = 0;
+            for (int i = 1; i < parts; i++) if (share[i] > share[main]) main = i;
+            var m = Bank.Mean(part[main]).Q;
+            var q = basePose.Q;
+            void Turn(int b, float k) => q[b] = Quaternion.SlerpUnclamped(m[b], q[b], k);
+            Turn(hips, swing);
+            Turn(spine, swing);
+            Turn(chest, swing);
+            Turn(armR, arms);
+            Turn(armL, arms);
+            Turn(foreR, arms);
+            Turn(foreL, arms);
+        }
+
+        /// <summary>Step sounds for figures whose feet are not placed (far away).</summary>
+        void Beat(float old)
+        {
+            if (Event == null || parts == 0) return;
+            bool wrap = phase < old;
+            if (wrap) Event(sneak ? "soft_r" : "step_r");
+            if (old < .5f && (phase >= .5f || wrap)) Event(sneak ? "soft_l" : "step_l");
         }
     }
 }
