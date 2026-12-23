@@ -829,7 +829,7 @@ func _populate_inventory() -> void:
 			equip.add_theme_font_size_override("font_size",18)
 			equip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			equip.disabled = not owned or equipped or chest_revealing
-			Art.action(equip, accent)
+			Art.action(equip, MENU_NEUTRAL)
 			column.add_child(equip)
 			if tier==4 and not owned:
 				var craft := _button("FORGE MYTHIC", _craft_mythic.bind(slot))
@@ -837,7 +837,7 @@ func _populate_inventory() -> void:
 				craft.add_theme_font_size_override("font_size",18)
 				craft.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				craft.disabled = chest_revealing or not Hero.can_craft(data,slot)
-				Art.action(craft,Color("#ff7596"))
+				Art.action(craft,MENU_SPEND)
 				column.add_child(_label("Legendary Lv 5 • 25k coins • 120 scrap • 15 crystals • 6 boss cores",15))
 				column.add_child(craft)
 			if owned:
@@ -847,7 +847,7 @@ func _populate_inventory() -> void:
 				enhance.add_theme_font_size_override("font_size",17)
 				enhance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				enhance.disabled = cost.is_empty() or chest_revealing or int(data.hero.scrap) < int(cost.get("scrap",0)) or int(data.coins) < int(cost.get("coins",0))
-				Art.action(enhance, Color("#6ed18d"))
+				Art.action(enhance, MENU_SPEND)
 				column.add_child(enhance)
 	inventory_stats.text = tr("INVENTORY • %d / 15 discovered") % owned_count
 	if inventory_grid.get_child_count()==0:
@@ -1219,7 +1219,7 @@ func _build_shop_cards() -> void:
 				salvage_button.custom_minimum_size.y = 48
 				salvage_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				salvage_button.add_theme_font_size_override("font_size",17)
-				Art.action(salvage_button,Color("#7192b5"))
+				Art.action(salvage_button,MENU_NEUTRAL)
 				col.add_child(salvage_button)
 			var blocked := _forge_block_reason(shop_forge_slot,tier)
 			var craft := _button(tr("FORGE ITEM") if blocked=="" else blocked,_forge_item.bind(shop_forge_slot,tier))

@@ -984,5 +984,6 @@ Anlass: Blick auf das Spiel mit Spielständen nach 7, 84 und 450 Läufen statt m
 - **„ALLE ÖFFNEN"** ab drei Truhen, gezeigt wird der beste Fund mit der Summe.
 - **„BESTE AUSRÜSTUNG ANLEGEN"** im Heldenprofil und als nächstes Ziel im Menü, nur wenn es wirklich etwas Besseres gibt. Rechnet Set-Boni mit.
 - **Schmiede:** zeigt den Wert des Teils neben dem jetzigen, Herstellbares steht oben. Schmieden hat jetzt einen Ton.
+- **Farben:** Verbessern und Herstellen sind blau (Ausgeben), Anlegen und Zerlegen neutral, der Wochenbonus gold. Grün bleibt SPIELEN vorbehalten.
 - **Karriere** öffnet bei dem Ziel, das am nächsten dran ist (ab der Hälfte).
 - Zahlen: `docs/07_BALANCE.md`.

@@ -688,7 +688,7 @@ func _build_menu() -> void:
 	weekly_bonus_box = VBoxContainer.new()
 	weekly_content.add_child(weekly_bonus_box)
 	weekly_bonus_button = _button("CLAIM ALL-MODE BONUS",_claim_weekly_bonus)
-	Art.action(weekly_bonus_button,Color("#6ed18d"))
+	Art.action(weekly_bonus_button,MENU_CLAIM)
 	weekly_content.add_child(weekly_bonus_button)
 	var back := _button("DAILY MISSIONS",_return_daily)
 	Art.action(back,MENU_NEUTRAL)
