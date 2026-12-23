@@ -1,6 +1,6 @@
 # Nexus Ascension
 
-Open-World-Actionspiel in Unity 6 (URP, C#), Version 0.2. Schauplatz ist die Hafenstadt Meridian, Hauptfigur ist die Kurierin Juno Varr mit dem Exoanzug HALCYON. Modelle, Texturen, Klänge und Musik entstehen mit eigenen Skripten. Fremd sind drei Dinge: das Körpermodell von MakeHuman und die Gesichtsausdrücke von Mika Suominen (beide CC0) als Grundlage aller Menschen und Anzüge sowie die Schriften Jost und Barlow Condensed (SIL Open Font License).
+Open-World-Actionspiel in Unity 6 (URP, C#), Version 0.2.3. Schauplatz ist die Hafenstadt Meridian, Hauptfigur ist die Kurierin Juno Varr mit dem Exoanzug HALCYON. Modelle, Texturen, Klänge und Musik entstehen mit eigenen Skripten. Fremd sind drei Dinge: das Körpermodell von MakeHuman und die Gesichtsausdrücke von Mika Suominen (beide CC0) als Grundlage aller Menschen und Anzüge sowie die Schriften Jost und Barlow Condensed (SIL Open Font License).
 
 **Stand Dezember 2026: Das Spiel läuft in Unity 6000.3.31f1 und als Windows-Build.** Ein Testbot spielt alle 21 Testteile darin durch, macht echte Screenshots und misst Bildzeiten (siehe [Gemessene Bildzeiten](#gemessene-bildzeiten)). Von Menschen ist es noch nicht durchgespielt. Alle Bilder in `Docs/previews` sind weiterhin Blender-Vorschauen der Modelle, echte Spielbilder erzeugt `build.ps1 -Test` in `Unity/Shots`.
 
@@ -47,14 +47,14 @@ Was erst geplant ist, steht getrennt davon im [Masterplan](Docs/Masterplan.md).
 
 ## Was geprüft ist
 
-„Unity“ meint den fertigen Windows-Build, gespielt vom Testbot auf einem PC (Windows 11, GeForce RTX 5060): 519 Prüfungen in 21 Teilen bestanden. „Simulation“ meint das eigene Programm in `Tools/sim`, das den Spielcode mit vereinfachter Physik ausführt.
+„Unity“ meint den fertigen Windows-Build, gespielt vom Testbot auf einem PC (Windows 11, GeForce RTX 5060): 572 Prüfungen in 21 Teilen bestanden, alle auf demselben Build 0.2.3. „Simulation“ meint das eigene Programm in `Tools/sim`, das den Spielcode mit vereinfachter Physik ausführt.
 
 | Bereich | Umgesetzt | Geprüft |
 |---|---|---|
-| Spielregeln, Wirtschaft, Rätsel, Netzkern | ja | 94 automatische Tests bestanden |
-| Geschichte, Akt 1 mit Nebengeschichten und zweitem Durchgang | ja | Unity: Kapitel 1 bis 6 (94 Prüfungen), Nebengeschichten (55), Wiederholung (79) |
-| Kampf, Bewegung, Kräfte, Truppen, Postmeister | ja | Unity: 119 Prüfungen. Das Duell mit dem Postmeister gewinnt ein verwundbarer Bot |
-| Stadt, Innenräume, Aktivitäten, Menüs, Modi, Figuren, Effekte | ja | Unity: 172 Prüfungen |
+| Spielregeln, Wirtschaft, Rätsel, Netzkern | ja | 101 automatische Tests in Unity bestanden, darunter Prüfungen der Modelle |
+| Geschichte, Akt 1 mit Nebengeschichten und zweitem Durchgang | ja | Unity: Kapitel 1 bis 6 (104 Prüfungen), Nebengeschichten (59), Wiederholung (89) |
+| Kampf, Bewegung, Kräfte, Truppen, Postmeister | ja | Unity: 135 Prüfungen. Das Duell mit dem Postmeister gewinnt ein verwundbarer Bot |
+| Stadt, Innenräume, Aktivitäten, Menüs, Modi, Figuren, Effekte | ja | Unity: 185 Prüfungen, Talente und Kräfte dabei mit echten Klicks in den Menüs |
 | Online-Modus | fünf Modi, Konten, Handel | Simulation: 41 Prüfungen. Dazu getrennte Server- und Clientprozesse auf einem Rechner mit künstlicher Verzögerung und Paketverlust, Absturztest. Nie über ein echtes Netz |
 | Shader | ja | in Unity kompiliert, Aussehen anhand der Screenshots geprüft |
 | Geräusche und Musik | ja | nie angehört. Gesprochene Dialoge fehlen, es gibt Untertitel und Lippenbewegung |
@@ -73,13 +73,14 @@ Windows-Build, 1920 × 1080, Stufe Ultra, ohne V-Sync, GeForce RTX 5060, ein Lau
 
 | Bereich | Mittelwert (Median) | p95 | p99 |
 |---|---|---|---|
-| Stadt und Orte | 4,5 ms | 10,4 ms | 14,1 ms |
-| Eröffnung mit Flug und Boss Mawgrid | 9,8 ms | 17,2 ms | 20,4 ms |
-| Waffen, Fähigkeiten, Fahrzeuge | 8,5 ms | 13,2 ms | 19,9 ms |
-| Truppenkampf | 8,9 ms | 16,2 ms | 22,4 ms |
-| Duell mit dem Postmeister | 11,8 ms | 18,3 ms | 21,8 ms |
-| Kapitel 3 | 7,9 ms | 18,3 ms | 21,7 ms |
-| Atelier, Laden neuer Modelle | 4,4 ms | 7,1 ms | 56,8 ms |
+| Stadt | 4,6 ms | 11,0 ms | 15,1 ms |
+| Orte und Innenräume | 6,0 ms | 14,4 ms | 18,7 ms |
+| Eröffnung mit Flug und Boss Mawgrid | 7,6 ms | 18,2 ms | 21,5 ms |
+| Waffen, Fähigkeiten, Fahrzeuge | 8,2 ms | 11,9 ms | 18,5 ms |
+| Truppenkampf | 8,6 ms | 13,4 ms | 19,5 ms |
+| Duell mit dem Postmeister | 10,5 ms | 17,2 ms | 20,3 ms |
+| Kapitel 3 | 7,9 ms | 18,3 ms | 21,6 ms |
+| Atelier, Laden neuer Modelle | 4,0 ms | 6,8 ms | 56,2 ms |
 
 60 Bilder pro Sekunde (16,7 ms) hält das Spiel damit meistens, in Kämpfen fallen einzelne Bilder darunter. Gebremst wird vom Hauptprozessor, nicht von der Grafikkarte. Beim Wechsel der Modelle im Atelier ruckelt es sichtbar.
 
@@ -92,6 +93,6 @@ Blender-Vorschauen, keine Spielbilder: [Juno](Docs/previews/v2/figuren_v1_v2_jun
 - `Unity/Assets/Nexus/Core`: Spielregeln ohne Unity-Abhängigkeit
 - `Unity/Assets/Nexus/Runtime`: das Spiel, komplett aus Code aufgebaut, die Stadt kommt aus `Resources/Data/layout.json`
 - `Unity/Assets/Nexus/Editor`: Import der `.nxm`-Modelle, Projekteinrichtung, Builds
-- `Art`, `Audio`: Skripte, die Modelle, Texturen, Animationen und Klänge erzeugen
+- `Art`, `Audio`: Skripte, die Modelle, Texturen, Animationen und Klänge erzeugen. Anleitung und Einrichtung in [Docs/PRODUCTION_PIPELINE.md](Docs/PRODUCTION_PIPELINE.md), Nutzung in anderen Spielen und Engines in [Docs/ENGINE_REUSE.md](Docs/ENGINE_REUSE.md)
 - `Server`: Spielserver und Testclients für den Online-Modus
-- `Tools`: Codeprüfung und Simulation
+- `Tools`: Codeprüfung, Simulation, Neuerzeugung aller Inhalte zum Vergleich (`rebuild.py`) und Ausgabe als glTF (`nxm2glb.py`)

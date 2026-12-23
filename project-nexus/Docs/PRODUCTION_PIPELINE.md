@@ -294,6 +294,8 @@ uv venv --python 3.13 .pipeline\env
 uv pip install --python .pipeline\env\Scripts\python.exe -r Tools\requirements-art.txt
 ```
 
+Diese Schritte wurden auf dem Entwicklungsrechner in einer leeren Umgebung nachgestellt: gleiche Paketversionen, drei Probemodelle bitgleich. Auf einem zweiten Rechner wurden sie noch nicht ausprobiert.
+
 Unter Linux heißt der zweite Pfad `.pipeline/env/bin/python`. Ohne uv geht dasselbe mit `python -m venv` und `pip`.
 
 **Smart App Control:** Ist diese Windows-Funktion an, prüft sie unbekannte Programmdateien. Auf dem Entwicklungsrechner hat sie eine Umgebung mit Python 3.11 dauerhaft gesperrt. Die Umgebung mit Python 3.13 durfte starten, nachdem eine numpy-Datei beim ersten Laden einmal abgelehnt worden war. Bei einer Sperre die Schutzfunktion bitte nicht abschalten. Besser Python von python.org nehmen, denn dieses Installationsprogramm ist signiert.

@@ -326,7 +326,7 @@ Dreiecke gezählt aus den Modelldateien, Stufe 0 ist die feinste.
 | `metro_passage.nxm` wurde lokal direkt gepatcht, der Generator dazu geändert, aber nicht ausgeführt | `be75880`: identische Verdeckungswerte trotz gedrehter Normalen |
 | Mögliche Zufallsabweichung bei einem Wandmaterial der Fernstufe | `Art/city_lib.py:456`, Menge aus Zeichenketten |
 
-Fazit: Quellen vollständig, Neuerzeugung plausibel, aber nicht bewiesen.
+Fazit zum Zeitpunkt des Audits: Quellen vollständig, Neuerzeugung plausibel, aber nicht bewiesen. Inzwischen wurde sie durchgeführt, siehe [Abschnitt 14.3](#143-neuerzeugung-aller-inhalte).
 
 ### 5.4 Wie leicht entstehen neue Varianten?
 
@@ -725,7 +725,7 @@ Für das Projekt selbst ist **keine Lizenzdatei** vorhanden.
 
 ### 11.1 Im Audit neu gefundene Fehler
 
-Nicht behoben, weil Änderungen am Spiel ausgeschlossen waren.
+Während des Audits nicht behoben, weil Änderungen am Spiel ausgeschlossen waren. Was danach geschah, steht in [Abschnitt 14](#14-nachtrag-stand-version-023).
 
 | Schwere | Fehler | Beleg |
 |---|---|---|
@@ -868,3 +868,58 @@ Reihenfolge mit dem besten Verhältnis von Nutzen zu Aufwand: zuerst Generatorum
 - Grafikspeicher, Ladezeiten, Zahl aktiver Objekte
 - Verhalten auf jeder Hardware außer dem Test-PC
 - Eindruck auf menschliche Spieler
+
+---
+
+## 14. Nachtrag, Stand Version 0.2.3
+
+Stand 23. Dezember 2026. Die Abschnitte 1 bis 13 beschreiben weiterhin den geprüften Stand `d376ef9`. Dieser Abschnitt sagt, was sich seither geändert hat.
+
+### 14.1 Fehler aus Abschnitt 11.1
+
+| Fehler | Stand | Nachweis |
+|---|---|---|
+| Talente und Kräfte unerreichbar | behoben. Vier Seiten zeigen alle 27 Talente, alle 15 Kräfte lassen sich auf die vier Plätze legen | Testteil „powers“ lernt und belegt alles mit echten Klicks |
+| „Fold“ nicht wählbar | behoben. Erscheint nach Kapitel 6, das Spiel weist darauf hin | „chapter6“, „menus“ |
+| Training ohne alle Kräfte | behoben | „modes“ |
+| Mond fehlt | behoben | „look“, Screenshots `moon_*` |
+| „Level 5 · 2 skill points“ nicht übersetzbar | behoben. Andere zusammengesetzte Texte können noch betroffen sein | `R/UI/ScreensSkills.cs` |
+| `Lamps` und `LampShadows` ohne volle Wirkung | **offen** | |
+
+### 14.2 Weitere behobene Fehler
+
+| Fehler | Ursache und Lösung |
+|---|---|
+| Schwarze Plattformen in Kapitel 4, ebenso Böden in Zoll, Metro und Bahnhof | Große Flächen bekamen beim Export volle Eckenschatten. Der Import korrigiert das, die Modelldateien blieben unverändert. Ein Unit-Test prüft alle Modelle |
+| Angaben im Menü „About“ | nennt jetzt MakeHuman, Mika Suominen, beide Schriften und die Werkzeuge |
+| Zeilen im Ergebnisbildschirm liefen ineinander | lange Antworten stehen kleiner. Jedes Kapitel prüft den Abstand |
+| Fehlermeldung, wenn ein Schildträger ohne Schild rammt | Zugriff auf den schon entfernten Schild. Fiel erst im Abschlusslauf auf, steckte aber schon im geprüften Stand. Der neue Test löste den Fehler vor der Korrektur aus und läuft danach sauber |
+
+### 14.3 Neuerzeugung aller Inhalte
+
+In einem getrennten Ordner wurden 1.262 Dateien neu erzeugt und verglichen: 625 bitgleich, 274 mit gleichem Inhalt, 349 gleichwertig, 11 abweichend. 3 Dateien erzeugt kein Skript mehr. Damit sind 98,9 % reproduzierbar. Messregeln, Abweichungen und Einrichtung stehen in [PRODUCTION_PIPELINE.md](PRODUCTION_PIPELINE.md). Dort steht auch, dass 84 Stadtmodelle aus älteren Ständen der Skripte stammen.
+
+Die Punkte aus Abschnitt 5.3 zu Paketversionen, Linux-Pfaden, `os.fork` und Gesamtskript sind erledigt. Welche Paketversionen ursprünglich benutzt wurden, bleibt unbekannt.
+
+Von den ausgelieferten Inhalten unter `Resources` wurde nur die Übersetzungsdatei `de_core.json` ergänzt.
+
+### 14.4 Abschlussprüfung
+
+| Prüfung | Ergebnis |
+|---|---|
+| Unit-Tests in Unity | 101 von 101 bestanden |
+| 21 Testteile auf demselben Windows-Build 0.2.3 | 572 Prüfungen bestanden, 0 fehlgeschlagen, 0 Fehlermeldungen |
+| Build vor und nach dem Lauf | Prüfsummen gleich |
+| Bildzeiten, einzeln gemessen | im Rahmen der üblichen Schwankung wie vorher, siehe README |
+| Screenshots | Übersichten aller Teile durchgesehen, die geänderten Stellen in Version 0.2.3 noch einmal |
+
+Vorher waren es 519 Prüfungen. Zwei frühere Abschlussläufe wurden verworfen, weil danach noch Fehler behoben wurden.
+
+### 14.5 Weiterhin offen
+
+- Das Bild `UI/items.png` zeigt im Inventar noch die Anzüge der Version 1. Eine aktuelle Fassung lässt sich erzeugen, das Original blieb unangetastet.
+- Drei ungenutzte Bilder `juno_shirt_*` liegen noch im Projekt.
+- Einige senkrechte Flächen sind sehr dunkel.
+- Deutsch ist weiter unvollständig.
+- Die Ausgabe als glTF wurde in Blender geprüft, nicht in Godot. Animationen gibt sie noch nicht aus.
+- Kein Mensch hat das Spiel ganz durchgespielt oder die Klänge beurteilt.
