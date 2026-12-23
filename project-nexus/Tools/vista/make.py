@@ -42,7 +42,7 @@ def step(*a): return subprocess.run([sys.executable, '-B', HERE+'/make.py', *a])
 def main(args):
     from pathlib import Path; names = wanted(args); tree = Path(HERE).parents[2].name; bad = []; print(len(names), 'pictures:', *names, flush=True)
     while names:
-        part, names = names[:4], names[4:]; part = [n for n in part if ('ready' in args and os.path.exists(READY+n+'.pkl')) or step('--build', n, *args) == 0 or bad.append(n)]
+        q = 8 if 'ready' in args else 4; part, names = names[:q], names[q:]; part = [n for n in part if ('ready' in args and os.path.exists(READY+n+'.pkl')) or step('--build', n, *args) == 0 or bad.append(n)]
         if 'build' in args or not part: continue
         if step('--shader'): return 1   # compiled outside the queue
         json.dump(part, open(TODO, 'w')); left = part; tries = 0

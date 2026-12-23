@@ -12,7 +12,7 @@ def openings_md():
     o = ['# Ausarbeitung: sechs Einstiege im Vergleich', 'Stand: Vorschlag zur Entscheidung. **Nichts davon ist gebaut, und nichts davon verändert das heutige Spiel.** Bilder zum Durchblättern und Ankreuzen: [welten/uebersicht.html](welten/uebersicht.html).',
          '**Zu den Bildern:** Jedes Bild ist beschriftet. *Echtes Spielbild* ist eine Aufnahme aus dem heutigen Spiel. *Konzeptbild* ist mit eigenem Code gezeichnet (`Tools/vista`) und zeigt eine Absicht, nicht den Stand. Figuren, Kleidung und manche Häuser darin sind Modelle aus dem Spiel.',
          '**Zu den Zahlen:** Minuten und Wörter sind geplante Höchstwerte für Neulinge. Sie sind nicht gemessen. Noch hat niemand einen dieser Einstiege gespielt.', '## Was für alle sechs gilt',
-         '- Höchstens eine neue Eingabe je Minute und höchstens 40 neue Wörter je Minute. Heute sind es 217 in der ersten Minute.\n- Keine Lebensanzeige, keine Stufen, keine Beute, bevor sie gebraucht werden.\n- In den ersten zehn Minuten kommen diese Wörter nicht vor: Halcyon, Boost, Fold, Energie, Schild, Talent.\n- Alle enden an derselben Stelle: Juno hat den warmen Brief, und Kapitel 1 „Zurück an Absender“ beginnt. Die gebaute Geschichte und die Stadt bleiben.\n- Wer Spiele dieser Art kennt, darf überspringen.']
+         '- Höchstens eine neue Eingabe je Minute (Umsehen und Gehen am Anfang zählen nicht mit) und höchstens 40 neue Wörter je Minute. Heute sind es 217 in der ersten Minute.\n- Keine Lebensanzeige, keine Stufen, keine Beute, bevor sie gebraucht werden.\n- In den ersten zehn Minuten kommen diese Wörter nicht vor: Halcyon, Boost, Fold, Energie, Stufe, Talent.\n- Fünf der sechs enden an derselben Stelle: Juno hat den warmen Brief, und Kapitel 1 „Zurück an Absender“ beginnt. Nur bei Nummer 4 ist der Anschluss noch nicht gelöst. Die gebaute Geschichte und die Stadt bleiben in jedem Fall.\n- Wer Spiele dieser Art kennt, darf überspringen.']
     for k, e in enumerate(EINSTIEGE, 1):
         o += [f"## {k}. „{e['name']}“: {e['art']}", e['idee'], table(SPALTEN, e['minuten']), f"Neue Wörter zusammen: {sum(m[5] for m in e['minuten'])}, höchstens {max(m[5] for m in e['minuten'])} in einer Minute.",
               table(('Frage', 'Antwort'), [('Erste Wahl', e['wahl']), ('Erster Kampf', e['kampf']), ('Erstes Staunen', e['staunen']), ('Weg in Geschichte und Stadt', e['anschluss']), ('Schon vorhanden', e['vorhanden']), ('Muss neu entstehen', e['neu']), ('Technik', e['technik']), ('Aufwand', e['aufwand']), ('Risiken', e['risiken']), ('Verständlich ohne Technikwörter', e['einfach']), ('Mit einem Freund', e['freund'])]),
@@ -46,7 +46,11 @@ def into(name, text, mark):
 # ---------------------------------------------------------------- page
 E = lambda t: re.sub(r'`([^`]+)`', r'<code>\1</code>', re.sub(r'\*([^*]+)\*', r'<em>\1</em>', re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', html.escape(str(t), quote=False))))
 def paras(t): return ''.join(f'<p>{E(p)}</p>' for p in t.split('\n\n'))
-def img(n, cap, base=None, eager=False): d = '' if where(n) == 'welten' else '../einstiege/'; return f'<a href="{d}{n}.jpg" target="_blank"><img src="{d}{n}.jpg" alt="{html.escape(cap)}" {"" if eager else "loading=lazy"} decoding="async"></a>'
+def size(n):
+    try:
+        from PIL import Image; return Image.open(f'{DOCS}{where(n)}/{n}.jpg').size
+    except OSError: return (1920, 960) if n.endswith('_weit') else (1280, 720)
+def img(n, cap, eager=False): d = '' if where(n) == 'welten' else '../einstiege/'; w, h = size(n); return f'<a href="{d}{n}.jpg" target="_blank"><img src="{d}{n}.jpg" width="{w}" height="{h}" alt="{html.escape(cap)}" {"" if eager else "loading=lazy"} decoding="async"></a>'
 def tick(i, t, extra=''): return f'<label class="tick {extra}"><input type="checkbox" id="{i}" data-t="{html.escape(t.replace(chr(42), ''))}"><span>{E(t)}</span></label>'
 def tab(head, rows, cls=''): return f'<div class="wide"><table class="{cls}"><thead><tr>'+''.join(f'<th>{E(h)}</th>' for h in head)+'</tr></thead><tbody>'+''.join('<tr>'+''.join(f'<td>{E(c)}</td>' for c in r)+'</tr>' for r in rows)+'</tbody></table></div>'
 def facts(rows): return '<dl>'+''.join(f'<div><dt>{a}</dt><dd>{E(b)}</dd></div>' for a, b in rows)+'</dl>'

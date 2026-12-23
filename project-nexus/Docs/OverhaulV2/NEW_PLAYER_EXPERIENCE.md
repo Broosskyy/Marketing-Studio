@@ -133,10 +133,10 @@ Stand: Vorschlag zur Entscheidung. **Nichts davon ist gebaut, und nichts davon v
 
 ## Was für alle sechs gilt
 
-- Höchstens eine neue Eingabe je Minute und höchstens 40 neue Wörter je Minute. Heute sind es 217 in der ersten Minute.
+- Höchstens eine neue Eingabe je Minute (Umsehen und Gehen am Anfang zählen nicht mit) und höchstens 40 neue Wörter je Minute. Heute sind es 217 in der ersten Minute.
 - Keine Lebensanzeige, keine Stufen, keine Beute, bevor sie gebraucht werden.
-- In den ersten zehn Minuten kommen diese Wörter nicht vor: Halcyon, Boost, Fold, Energie, Schild, Talent.
-- Alle enden an derselben Stelle: Juno hat den warmen Brief, und Kapitel 1 „Zurück an Absender“ beginnt. Die gebaute Geschichte und die Stadt bleiben.
+- In den ersten zehn Minuten kommen diese Wörter nicht vor: Halcyon, Boost, Fold, Energie, Stufe, Talent.
+- Fünf der sechs enden an derselben Stelle: Juno hat den warmen Brief, und Kapitel 1 „Zurück an Absender“ beginnt. Nur bei Nummer 4 ist der Anschluss noch nicht gelöst. Die gebaute Geschichte und die Stadt bleiben in jedem Fall.
 - Wer Spiele dieser Art kennt, darf überspringen.
 
 ## 1. „Erster Tag“: überarbeiteter Beginn in der Stadt
@@ -362,14 +362,14 @@ Die ersten Minuten spielt man Motte, Junos kleine Messingmotte. Sie wurde einmal
 | 7 | Motte fliegt voraus zur Straßenbahn | hinterherlaufen | Rennen | Schwung | 10 |
 | 8 | Teehaus, Trinkgeld | Paket abgeben, Jacke wählen | Auswählen | erster Erfolg | 35 |
 | 9 | gesperrte Gasse, die Dächer | hinaufspringen | Springen | Freiheit | 8 |
-| 10 | zwei Diebe. Motte setzt sich dem ersten auf die Nase | ausweichen, dann zuschlagen | Ausweichen, Schlagen | geschafft | 16 |
+| 10 | zwei Diebe. Motte setzt sich dem ersten auf die Nase | ausweichen. Zuschlagen kommt in Minute 11 | Ausweichen | Anspannung und Lachen | 14 |
 
-Neue Wörter zusammen: 97, höchstens 35 in einer Minute.
+Neue Wörter zusammen: 95, höchstens 35 in einer Minute.
 
 | Frage | Antwort |
 |---|---|
 | Erste Wahl | Was Motte neben dem Schlüssel noch mitbringt: Löffel, Knopf oder Blume. Es liegt danach in der Wohnung, und Juno sagt etwas dazu. |
-| Erster Kampf | Minute 10, die beiden Diebe. Motte hilft, das macht den ersten Kampf leichter und lustiger. |
+| Erster Kampf | Minute 10 bis 11, die beiden Diebe. Motte hilft, das macht den ersten Kampf leichter und lustiger. |
 | Erstes Staunen | Minute 2: Die Altstadt liegt unter einem, und man kann einfach hin. |
 | Weg in Geschichte und Stadt | Geht in „Erster Tag“ über. Wer Motte war, weiß, warum Juno an ihr hängt. |
 | Schon vorhanden | Motte als Modell und Begleiterin, Postamt mit begehbarem Dach, Altstadt, Markt, Tauben und Möwen, Wohnung. |
