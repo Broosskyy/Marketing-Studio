@@ -97,6 +97,21 @@ class ArenaTests(unittest.TestCase):
         self.h.tick()
         self.assertEqual(self.h.rooms[rid]["winner_team"],0)
         self.assertEqual(self.h.rooms[rid]["status"],"done")
+    def test_leaving_is_final(self):
+        rid=self.h.create([(3,"Cara"),(4,"Dan")],"coop")
+        self.assertIsNone(self.h.leave(3)["arena"])
+        self.h.tick()
+        self.assertEqual(self.h.rooms[rid]["status"],"active")
+        self.assertIsNone(self.h.snapshot(3)["arena"])
+        self.assertFalse(self.h.active(3))
+        with self.assertRaises(ArenaError): self.h.input(3,{"id":rid,"seq":9,"x":0,"y":0,"attack":False})
+        self.assertEqual(self.h.snapshot(4)["arena"]["id"],rid)
+        new=self.h.create([(3,"Cara"),(5,"Eve")],"pvp")
+        self.assertEqual(self.h.snapshot(3)["arena"]["id"],new)
+    def test_idle_player_still_sees_the_result(self):
+        rid=self.h.create([(3,"Cara"),(4,"Dan")],"coop")
+        self.h.rooms[rid]["players"][3].update(hp=0,left=True)
+        self.assertEqual(self.h.snapshot(3)["arena"]["id"],rid)
     def test_tdm_requires_four(self):
         with self.assertRaises(ArenaError): self.h.create([(7,"Gail"),(8,"Hank")],"tdm")
 if __name__=="__main__": unittest.main()

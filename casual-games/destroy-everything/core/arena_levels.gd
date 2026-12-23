@@ -144,6 +144,25 @@ const POWER := [100,250,700,1100,1500,1800,2050,2300,2500,2700,2850,2950,3050,31
 static func recommended(stage: int, row: int = 0) -> int:
 	return int(MODE_POWER[clampi(stage, 1, MODE_STAGES) - 1]) if row >= REGIONS else int(POWER[clampi(stage, 1, MAX_STAGE) - 1]) + MASTER_POWER * master(stage)
 
+# How much rewards outside a run are worth to this player: like a win on the best stage won so far.
+# Fixed amounts were half a win on day one and a fiftieth of one a few weeks later.
+static func growth(levels: Variant) -> float:
+	var best := 1
+	if levels is Dictionary:
+		for region in range(REGIONS):
+			var entry: Variant = levels.get(str(region), {})
+			if entry is Dictionary and entry.get("stars", []) is Array:
+				var stars: Array = entry.stars if entry.has("stars") else []
+				for i in range(stars.size()-1, best-1, -1):
+					if int(stars[i]) > 0:
+						best = i + 1
+						break
+	return reward_factor(best)
+
+static func grown(coins: int, levels: Variant) -> int:
+	# Round numbers read better: whole hundreds.
+	return roundi(float(coins) * growth(levels) / 100.0) * 100
+
 static func reward_factor(stage: int) -> float:
 	return 1.0 + REWARD_STEP * float(clampi(stage, 1, MAX_STAGE) - 1) + MASTER_REWARD * float(master(stage))
 

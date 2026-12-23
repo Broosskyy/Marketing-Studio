@@ -24,7 +24,7 @@ MODI FÜR JEDEN TAG
 • Wochenboss: jede Woche ein neuer Riesenboss mit 3 Belohnungsstufen
 • Endlos-Modus mit Mutatoren und täglicher Endlos-Herausforderung
 • Tower Defense: 6 Karten, 4 Turmarten zum Aufwerten und Verkaufen, 15 Wellen oder endlos
-• Wöchentliche Events mit drei Belohnungsstufen
+• Jeden Tag drei neue Aufgaben, jede Woche ein Event mit drei Belohnungsstufen
 • Klassik, Destroyer Rush und Boss Rush für zwischendurch
 
 FORTSCHRITT, DER SICH LOHNT
@@ -64,7 +64,7 @@ MODES FOR EVERY DAY
 • Weekly Boss: a new giant boss every week with 3 reward tiers
 • Endless mode with mutators and a daily Endless challenge
 • Tower Defense: 6 maps, 4 tower types to upgrade and sell, 15 waves or endless
-• Weekly events with three reward tiers
+• Three new missions every day, a new event every week with three reward tiers
 • Classic, Destroyer Rush and Boss Rush for quick sessions
 
 PROGRESSION THAT MATTERS

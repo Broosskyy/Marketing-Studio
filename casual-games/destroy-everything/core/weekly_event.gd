@@ -6,6 +6,7 @@ extends RefCounted
 const Hero = preload("res://core/hero_progress.gd")
 const DestroyerPass = preload("res://core/destroyer_pass.gd")
 const Unlocks = preload("res://core/unlocks.gd")
+const ArenaLevels = preload("res://core/arena_levels.gd")
 
 const MAX_COINS := 1000000000000
 # id, goal (what is counted), target, featured World Eater mode index.
@@ -96,12 +97,15 @@ static func ready_count(data: Dictionary, day: int) -> int:
 		count += int(tier_ready(data, day, tier))
 	return count
 
+static func tier_coins(data: Dictionary, tier: int) -> int:
+	return ArenaLevels.grown(TIER_COINS[tier], data.get("arena_levels", {}))
+
 static func claim(data: Dictionary, day: int, tier: int) -> Dictionary:
 	if not tier_ready(data, day, tier):
 		return {}
 	data.event.claimed = int(data.event.claimed) | (1 << tier)
 	var before := int(data.coins)
-	data.coins = mini(MAX_COINS, before + int(TIER_COINS[tier]))
+	data.coins = mini(MAX_COINS, before + tier_coins(data, tier))
 	Hero.add_crystals(data.hero, int(TIER_CRYSTALS[tier]))
 	Hero.add_scrap(data.hero, int(TIER_SCRAP[tier]))
 	Hero.earn(data.hero, 0, tier == 2)

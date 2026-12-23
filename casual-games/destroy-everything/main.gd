@@ -685,9 +685,8 @@ func _build_menu() -> void:
 	weekly_scroll.add_child(weekly_rows)
 	weekly_bonus_label = _label("Bonus for all 6 missions",18)
 	weekly_content.add_child(weekly_bonus_label)
-	var weekly_bonus_chips := _chips({"coins":10000,"crystals":5,"scrap":40,"chests":1,"xp":250,"pass_xp":150})
-	weekly_bonus_chips.alignment = FlowContainer.ALIGNMENT_CENTER
-	weekly_content.add_child(weekly_bonus_chips)
+	weekly_bonus_box = VBoxContainer.new()
+	weekly_content.add_child(weekly_bonus_box)
 	weekly_bonus_button = _button("CLAIM ALL-MODE BONUS",_claim_weekly_bonus)
 	Art.action(weekly_bonus_button,Color("#6ed18d"))
 	weekly_content.add_child(weekly_bonus_button)
@@ -750,8 +749,7 @@ func _refresh_menu_summary() -> void:
 	var today := _day()
 	daily_rush_button.text = tr("DAILY CHALLENGES") + " • " + (tr("%d open") % _daily_challenges_open(today) if _daily_challenges_open(today)>0 else tr("Practice"))
 	if int(data.daily_day)==today:
-		for i in range(Store.DAILY_GOALS.size()):
-			available += int(not data.daily_claimed[i] and int(data.daily_counts[i])>=Store.DAILY_GOALS[i])
+		available += Store.daily_available(data,today)
 	if int(data.weekly.week)==Store.week_for_day(today):
 		for i in range(Store.WEEKLY_GOALS.size()):
 			available += int(not data.weekly.claimed[i] and int(data.weekly.counts[i])>=Store.WEEKLY_GOALS[i])
@@ -1110,12 +1108,29 @@ func _next_goal(rewards_ready: int) -> Array:
 	var skill := Skills.upcoming(hero_level)
 	if skill[0]>=0 and skill[1]-hero_level<=2:
 		return ["skills",tr("NEXT: hero level %d brings %s") % [skill[1],tr(String(Skills.LIST[skill[0]].name))]]
+	# One mission of today, the one that is closest to done. Then the stage goal takes over again.
+	var mission := _open_mission()
+	if mission>=0:
+		return ["daily",tr("TODAY: %s") % _daily_label(mission)+" • %d/%d" % [int(data.daily_counts[mission]),Store.Daily.goal(int(data.daily_day),mission)]]
 	var stage := _stage_goal()
 	if not stage.is_empty():
 		var place := tr("Scrapyard") if stage[0]==0 else tr(Unlocks.MODE_NAMES[stage[0]])
 		var master := ArenaLevels.master(stage[1]) if stage[0] not in eater_view.STAGE_MODES else 0
 		return ["stage:%d" % stage[0],tr("NEXT: %s • master stage %d") % [place,master] if master>0 else tr("NEXT: %s • stage %d") % [place,stage[1]]]
 	return ["play",tr("NEXT: beat your World Eater best (%s)") % _short_number(int(data.eater_best))]
+
+# The unfinished mission of today with the most progress, -1 when all are done.
+func _open_mission() -> int:
+	if int(data.daily_day)!=_day() or not Unlocks.feature_unlocked(data,"rewards"):
+		return -1
+	var best := -1
+	var share := -1.0
+	for i in range(Store.Daily.COUNT):
+		var part := float(data.daily_counts[i])/float(Store.Daily.goal(int(data.daily_day),i))
+		if part<1.0 and part>share:
+			best = i
+			share = part
+	return best
 
 # Combat power with which the weekly boss usually falls (tools/career_bot.gd modes).
 const WEEKLY_KILL_POWER := 2200
@@ -1290,6 +1305,7 @@ func _follow_next_goal() -> void:
 		"rewards": _open_reward_center()
 		"login": _open_login()
 		"event": _open_event()
+		"daily": _open_daily()
 		"hero": _open_hero()
 		"talents": _open_talents()
 		"workshop": _open_workshop()

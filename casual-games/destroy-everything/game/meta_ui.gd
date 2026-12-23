@@ -10,16 +10,24 @@ func _open_daily() -> void:
 	_popup(daily_dialog, Vector2i(720,650))
 
 
-const DAILY_ART := ["crate","icon_boss_emblem","overdrive_icon"]
 const WEEKLY_ART := ["dumpster","icon_boss_emblem","overdrive_icon","rocket","player_mk3","colossus"]
+
+func _daily_label(slot: int) -> String:
+	var day := int(data.daily_day)
+	return tr(String(Store.Daily.KINDS[Store.Daily.kind(day,slot)].label)) % Store.Daily.goal(day,slot)
 
 func _refresh_daily() -> void:
 	for child in daily_rows.get_children():
 		daily_rows.remove_child(child)
 		child.queue_free()
 	for i in range(3):
-		var reached: bool = int(data.daily_counts[i])>=Store.DAILY_GOALS[i]
-		daily_rows.add_child(_task_card(AtlasSkin.art(DAILY_ART[i]),tr(DAILY_LABELS[i]),int(data.daily_counts[i]),int(Store.DAILY_GOALS[i]),{"coins":Store.DAILY_REWARDS[i],"pass_xp":40},data.daily_claimed[i],reached,_claim_daily.bind(i)))
+		var reward: Dictionary = Store.daily_reward(data,i)
+		reward["pass_xp"] = 40
+		var goal: int = Store.Daily.goal(int(data.daily_day),i)
+		daily_rows.add_child(_task_card(AtlasSkin.art(String(Store.Daily.KINDS[Store.Daily.kind(int(data.daily_day),i)].art)),_daily_label(i),int(data.daily_counts[i]),goal,reward,data.daily_claimed[i],Store.daily_done(data,i),_claim_daily.bind(i)))
+	var grows := _label("New missions every day. The higher your best stage, the more coins.",17)
+	grows.add_theme_color_override("font_color",Color("#b9c6e0"))
+	daily_rows.add_child(grows)
 	var weekly := _button("WEEKLY MISSIONS", _open_weekly)
 	Art.action(weekly, MENU_NEUTRAL)
 	AtlasSkin.icon(weekly,"chest_rare",40)
@@ -68,10 +76,16 @@ func _refresh_weekly() -> void:
 		var claimed: bool = data.weekly.claimed[i]
 		var ready: bool = int(data.weekly.counts[i])>=Store.WEEKLY_GOALS[i]
 		claimed_count += int(claimed)
-		var card := _task_card(AtlasSkin.art(WEEKLY_ART[i]),tr(WEEKLY_LABELS[i]),int(data.weekly.counts[i]),int(Store.WEEKLY_GOALS[i]),{"coins":Store.WEEKLY_COINS[i],"crystals":Store.WEEKLY_CRYSTALS[i],"chests":1,"xp":100,"pass_xp":100},claimed,ready,_claim_weekly.bind(i))
+		var card := _task_card(AtlasSkin.art(WEEKLY_ART[i]),tr(WEEKLY_LABELS[i]),int(data.weekly.counts[i]),int(Store.WEEKLY_GOALS[i]),{"coins":Store.weekly_coins(data,i),"crystals":Store.WEEKLY_CRYSTALS[i],"chests":1,"xp":100,"pass_xp":100},claimed,ready,_claim_weekly.bind(i))
 		weekly_rows.add_child(card)
 		weekly_cards.append(card)
 	weekly_summary.text = tr("%d / 6 rewards claimed") % claimed_count
+	for child in weekly_bonus_box.get_children():
+		weekly_bonus_box.remove_child(child)
+		child.queue_free()
+	var bonus := _chips({"coins":Store.weekly_bonus_coins(data),"crystals":5,"scrap":40,"chests":1,"xp":250,"pass_xp":150})
+	bonus.alignment = FlowContainer.ALIGNMENT_CENTER
+	weekly_bonus_box.add_child(bonus)
 	weekly_bonus_button.text = tr("WEEKLY BONUS CLAIMED" if data.weekly.bonus_claimed else "CLAIM ALL-MODE BONUS")
 	weekly_bonus_button.disabled = not Store.weekly_bonus_ready(data)
 	Art.action(weekly_bonus_button,MENU_CLAIM)
@@ -1619,7 +1633,7 @@ func _refresh_login() -> void:
 		head.add_theme_color_override("font_color",Color("#2a1a05") if today else accent)
 		box.add_child(head)
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
-		var reward: Dictionary = Login.REWARDS[i]
+		var reward: Dictionary = Login.reward_for(data,i)
 		var kinds: Array = CHIPS.filter(func(entry: Array) -> bool: return int(reward.get(entry[0],0))>0)
 		# One reward: big picture and number. Several (days 6 and 7): every reward with its picture.
 		if kinds.size()==1 or done:
@@ -1642,7 +1656,7 @@ func _refresh_login() -> void:
 	login_claim.disabled = not ready
 	login_claim.text = tr("CLAIM TODAY'S REWARD") if ready else tr("COME BACK TOMORROW")
 	var step := int(login.step)
-	login_today.text = (tr("TODAY: DAY %d") % (step+1) + "\n" + _login_reward_text(Login.REWARDS[step]).replace("\n"," • ")) if ready else tr("Today's reward claimed. See you tomorrow!")
+	login_today.text = (tr("TODAY: DAY %d") % (step+1) + "\n" + _login_reward_text(Login.reward_for(data,step)).replace("\n"," • ")) if ready else tr("Today's reward claimed. See you tomorrow!")
 
 func _open_login() -> void:
 	if login_dialog==null:
@@ -1768,7 +1782,7 @@ func _refresh_event() -> void:
 		var goal := WeeklyEvent.tier_goal(event,tier)
 		var claimed := (int(data.event.claimed) & (1<<tier))!=0
 		var ready := WeeklyEvent.tier_ready(data,today,tier)
-		event_rows.add_child(_task_card(AtlasSkin.art(["chest_common","chest_rare","chest_legendary"][tier]),tr("Stage %d") % (tier+1),progress,goal,{"coins":int(WeeklyEvent.TIER_COINS[tier]),"crystals":int(WeeklyEvent.TIER_CRYSTALS[tier]),"scrap":int(WeeklyEvent.TIER_SCRAP[tier]),"chests":1 if tier==2 else 0,"pass_xp":60},claimed,ready,_claim_event.bind(tier)))
+		event_rows.add_child(_task_card(AtlasSkin.art(["chest_common","chest_rare","chest_legendary"][tier]),tr("Stage %d") % (tier+1),progress,goal,{"coins":WeeklyEvent.tier_coins(data,tier),"crystals":int(WeeklyEvent.TIER_CRYSTALS[tier]),"scrap":int(WeeklyEvent.TIER_SCRAP[tier]),"chests":1 if tier==2 else 0,"pass_xp":60},claimed,ready,_claim_event.bind(tier)))
 	event_play.text = tr("PLAY %s") % (_event_mode_name(event) if mode_open else tr("World Eater"))
 
 func _claim_event(tier: int) -> void:

@@ -132,7 +132,6 @@ var workshop_wallet: VBoxContainer
 var last_eater_coins := 0
 const Tile = preload("res://ui/object_tile.gd")
 const Localization = preload("res://ui/localization.gd")
-const DAILY_LABELS = ["Smash 30 objects", "Clear 3 stages or arenas", "Use 3 specials or Overdrives"]
 var daily_dialog: AcceptDialog
 var daily_rows: VBoxContainer
 var weekly_dialog: AcceptDialog
@@ -144,6 +143,7 @@ var weekly_next: Button
 var weekly_summary: Label
 var weekly_bonus_button: Button
 var weekly_bonus_label: Label
+var weekly_bonus_box: VBoxContainer
 var weekly_cards: Array[PanelContainer] = []
 const WEEKLY_LABELS = ["Smash 250 objects", "Clear 15 stages or arenas", "Use 20 specials or Overdrives", "Win 3 Destroyer Rush runs","Win 5 World Eater runs","Win 2 Boss Hunts or Dungeons"]
 const COLORS = [Color("#8ee7bb"), Color("#75c7ff"), Color("#ffc66b"), Color("#eea6ff"), Color("#ff8b87")]

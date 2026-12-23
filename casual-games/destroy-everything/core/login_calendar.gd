@@ -4,6 +4,7 @@ extends RefCounted
 # Rewards are earned resources only; nothing here can be bought.
 
 const Hero = preload("res://core/hero_progress.gd")
+const ArenaLevels = preload("res://core/arena_levels.gd")
 const DAYS := 7
 const REWARDS := [
 	{"coins":2000},
@@ -34,12 +35,19 @@ static func clean(raw: Variant) -> Dictionary:
 static func available(login: Dictionary, day: int) -> bool:
 	return day>=0 and day>int(login.get("last_day",-1))
 
+# Coins grow with the best stage won, the rest stays the same.
+static func reward_for(data: Dictionary, step: int) -> Dictionary:
+	var reward: Dictionary = REWARDS[step].duplicate()
+	if reward.has("coins"):
+		reward.coins = ArenaLevels.grown(int(reward.coins),data.get("arena_levels",{}))
+	return reward
+
 static func claim(data: Dictionary, day: int) -> Dictionary:
 	var login: Dictionary = data.get("login",defaults())
 	if not available(login,day):
 		return {}
 	var step := int(login.step)
-	var reward: Dictionary = REWARDS[step]
+	var reward := reward_for(data,step)
 	data.coins = mini(LIMIT*1000,int(data.coins)+int(reward.get("coins",0)))
 	Hero.add_scrap(data.hero,int(reward.get("scrap",0)))
 	Hero.add_crystals(data.hero,int(reward.get("crystals",0)))

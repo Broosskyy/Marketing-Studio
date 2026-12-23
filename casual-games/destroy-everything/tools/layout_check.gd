@@ -15,7 +15,7 @@ var case_i := 0
 var screen_i := 0
 var wait := 0
 var problems := 0
-const SCREENS := ["menu","eater","eater_stage","eater_stage_lost","eater_mode_stage","eater_master","eater_master_won","mode_sheet","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","eater_first_win","workshop","workshop_master","shop","shop_forge","wardrobe","wardrobe_aura","wardrobe_master","hero","hero_skills","hero_chests","hero_inventory","talents","pass","collection","records","settings","transfer","transfer_found","about","missions","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
+const SCREENS := ["menu","eater","eater_stage","eater_stage_lost","eater_mode_stage","eater_master","eater_master_won","mode_sheet","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","eater_first_win","workshop","workshop_master","shop","shop_forge","wardrobe","wardrobe_aura","wardrobe_master","hero","hero_skills","hero_chests","hero_inventory","talents","pass","collection","records","settings","transfer","transfer_found","about","missions","missions_late","weekly_late","menu_daily","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
 
 var lang_mode := false
 var english_words: Dictionary = {}
@@ -348,6 +348,25 @@ func _open(screen: String):
 			game.transfer_page.field.text = load("res://core/save_code.gd").encode(other)
 			game.transfer_page._read(game.transfer_page.field.text)
 		"missions": game._open_daily()
+		"missions_late","weekly_late","menu_daily":
+			# Weeks later: grown rewards, one mission nearly done, and the menu points at it.
+			var won: Array = []
+			won.resize(45)
+			won.fill(3)
+			game.data.arena_levels["0"] = {"open":46,"stars":won}
+			game.data.eater_career.runs = 200
+			# The day itself, not daily_sync: the prepared save may carry a later date than this computer.
+			game.data.daily_day = game._day()
+			var goals: Array = game.Store.Daily.goals(game._day())
+			game.data.daily_counts = [goals[0],goals[1]-1,1]
+			game.data.daily_claimed = [false,false,false]
+			game.Store.weekly_sync(game.data,game._day())
+			game.data.weekly.claimed = [false,false,false,false,false,false]
+			game.data.weekly.bonus_claimed = false
+			if screen=="missions_late": game._open_daily()
+			elif screen=="weekly_late": game._open_weekly()
+			else:
+				game.next_goal_button.text = game.tr("TODAY: %s") % game._daily_label(1)+" • %d/%d" % [goals[1]-1,goals[1]]
 		"weekly": game._open_weekly()
 		"daily_challenges": game._open_daily_challenges()
 		"rewards": game._open_reward_center()

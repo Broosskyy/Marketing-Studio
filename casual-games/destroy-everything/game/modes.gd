@@ -204,6 +204,10 @@ static func _event_summary(r, mode: int) -> Dictionary:
 	var bosses: int = int(r.survival_bosses) if r.survival else int(r.expedition_clears) if r.expedition else (0 if r.defense else int(r.won))
 	return {"mode":mode,"destroyed":int(r.destroyed),"kills":int(r.kills),"bosses":bosses,"elites":int(r.elite_kills)}
 
+# What only the daily missions count (core/daily_missions.gd).
+static func _daily_summary(r, reward: Dictionary) -> Dictionary:
+	return {"enemies":int(r.kills),"chain":int(r.best_chain),"elites":int(r.elite_kills),"vaults":int(r.vault_opened),"stars":int(reward.get("stage",{}).get("stars",0))}
+
 func _settle_eater() -> void:
 	var previous: Dictionary = data.duplicate(true)
 	var open_before := Unlocks.open_ids(data)
@@ -213,7 +217,9 @@ func _settle_eater() -> void:
 	if reward.is_empty():
 		return
 	var eater_stages: int = maxi(int(eater_view.run.expedition_clears),1 if eater_view.run.won else 0)
-	Store.record_eater_missions(data,_day(),int(reward.destroyed),bool(eater_view.run.won and not eater_view.run.survival),eater_stages,int(eater_view.run.overdrives_used))
+	Store.daily_sync(data,_day())
+	var done_before := range(3).map(func(i: int) -> bool: return Store.daily_done(data,i))
+	Store.record_eater_missions(data,_day(),int(reward.destroyed),bool(eater_view.run.won and not eater_view.run.survival),eater_stages,int(eater_view.run.overdrives_used),_daily_summary(eater_view.run,reward))
 	if eater_view.run.won and (eater_view.run.boss_hunt or eater_view.run.dungeon):
 		Store.weekly_record(data,5,_day())
 	# Live event of the online edition: more coins for signed-in players.
@@ -277,6 +283,10 @@ func _settle_eater() -> void:
 	if reward.has("weekly_tiers"):
 		for tier in reward.weekly_tiers:
 			message += "\n" + tr("Weekly boss reward %d/3 unlocked!") % (int(tier)+1)
+	if Unlocks.feature_unlocked(data,"rewards"):
+		for i in range(3):
+			if Store.daily_done(data,i) and not done_before[i]:
+				message += "\n" + tr("Daily mission done: %s") % _daily_label(i)
 	# Nice to know, so at the end: a small screen drops the last lines first.
 	if top_place>=0 and top_place<3:
 		message += "\n" + tr("Your top runs: place %d!") % (top_place+1)

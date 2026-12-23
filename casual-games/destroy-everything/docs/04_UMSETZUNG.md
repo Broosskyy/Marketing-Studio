@@ -965,3 +965,12 @@ Ein Bot spielt jetzt ganze Laufbahnen (`tools/career_bot.gd`, Zahlen in `docs/07
 - Zahlen und Messungen: `docs/07_BALANCE.md`.
 - **Ergebniskarte:** Bei sehr vollen Karten im Querformat ragten Überschrift und letzte Zeile über den Rand, weil ein gekürztes Textfeld seine alte Höhe behielt. Die Zeilen werden jetzt wirklich entfernt. Wichtiges (neue Bereiche, Looks, Stufen) steht oben, Bestenliste und Event stehen unten und fallen zuerst weg.
 - **Geprüft:** Spieltest 1505, Layout in drei Größen und beiden Sprachen, Sprachscan, Dauertest, Online-Gesamttest 49, Server 13/18/16/22, Web-Ausgabe mit Spielstand-Umzug 9/9.
+
+## Paket 99 · Ein Grund, morgen wiederzukommen (23.12.2026)
+
+- **Tagesaufgaben wechseln täglich:** sieben Zusammenstellungen aus acht Arten (Objekte, Gegner, Kette, Stufen, Sterne, Spezialangriffe, Elitegegner, Tresore). Alle ab dem ersten Lauf machbar, der Tag bestimmt die Auswahl, kein Zufall. Code: `core/daily_missions.gd`.
+- **Belohnungen wachsen mit der besten Stufe:** Tages- und Wochenaufgaben, Wochenbonus, Event, Login-Münzen. Die Karten zeigen genau den Betrag, der ausgezahlt wird.
+- **Sichtbar im Spiel:** „HEUTE: 3 Level oder Arenen schaffen · 2/3" als nächstes Ziel im Menü und „Tagesaufgabe geschafft: …" auf der Ergebniskarte.
+- **Klassik-Modus:** zählt weiter für Objekte, Level und Spezialangriffe. Die anderen Aufgabenarten gibt es nur in World Eater. An vier von sieben Tagen geht im Klassik-Modus deshalb nur eine der drei Aufgaben.
+- **Fehler in der Online-Arena behoben:** Wer eine laufende Arena verließ, wurde bis zu 90 Sekunden lang wieder hineingezogen und konnte keine neue starten. Gefunden, weil ein GitHub-Lauf einmal rot war. Verlassen ist jetzt endgültig. Wer nur 20 Sekunden nichts tut, sieht weiterhin das Ergebnis.
+- **Geprüft:** Spieltest 1516, Layout in drei Größen und beiden Sprachen, Sprachscan, Dauertest, Online-Gesamttest 50, Server 15/18/16/22, Web-Ausgabe mit Spielstand-Umzug 9/9.

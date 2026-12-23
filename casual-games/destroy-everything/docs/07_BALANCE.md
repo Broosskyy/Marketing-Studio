@@ -134,3 +134,12 @@ Verlauf über 410 Läufe (Skill 0,6 / 0,45, 6 Läufe am Tag, gut 9 Stunden Spiel
 Zwei Fehlversuche, damit sie niemand wiederholt: Ein billiger Kern (30 000 + 3 000 × Stufe) machte das letzte Drittel zu leicht (80–100 % Siege). Ein hoher Kernpreis (4 + Stufe/5) ließ schwächere Spieler festfahren: keine Siege, keine Bosskerne, 4 Mio. Münzen ohne Nutzen.
 
 Der Bot spielt nach drei Niederlagen in Folge eine leichtere, schon gewonnene Stufe. `career_bot.gd … masters` mit `CORES=0,50 STAGES=20,30` misst einzelne Felder, `KEEP=datei` / `FROM=datei` teilt lange Laufbahnen auf.
+
+## Belohnungen außerhalb der Läufe wachsen mit (23.12., Paket 99)
+**Vorher:** Ein Sieg auf Stufe 1 bringt rund 10 000 Münzen, auf Stufe 20 rund 33 000, dazu kommt der Scanner-Bonus. Alle drei Tagesaufgaben zusammen brachten immer 1 050. Es waren außerdem jeden Tag dieselben drei.
+
+**Neu:** Faktor = Münzfaktor der höchsten gewonnenen Arena-Stufe (`ArenaLevels.growth`): 1,0 am Anfang, 3,28 bei Stufe 20, 4,48 bei Meister 20. Er gilt für Tagesaufgaben (Grundwert 1 000 / 2 000 / 1 500), Wochenaufgaben, Wochenbonus, Event-Stufen und die Münzen im Login-Kalender. Kristalle, Schrott, Kisten und Kerne wachsen nicht mit.
+
+Gemessen je Lauf (Bot, 63 Läufe): rund 100 zerstörte Objekte, 40 Gegner (später 60–80), 1–3 Elitegegner, Kette 6–12, fast immer ein Tresor. Daran sind die Ziele ausgerichtet: die leichte Aufgabe braucht einen bis zwei Läufe, die Stufen-Aufgabe drei bis vier Siege. Ob Menschen die Ketten so oft schaffen wie der Bot, muss die Beta zeigen.
+
+Laufbahn mit 6 Läufen am Tag (Skill 0,45 / 0,6): Werkstatt voll nach Lauf 68 / 56 (vorher 81–85), Siegquote weiter 60–90 % in den ersten 80 Läufen. Ab Lauf 210 über 60 Läufe: Kern 36 → 44, Siegquote meist 60–80 %, im letzten Zehnerblock 20 %.

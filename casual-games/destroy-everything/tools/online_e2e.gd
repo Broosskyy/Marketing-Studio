@@ -205,6 +205,13 @@ func _run() -> void:
 	check(mine.size() == 1 and float(mine[0].x) > before.x + 5.0, "touch control moves the mech on the server")
 	await _press("LEAVE")
 	check(view.arena_data.is_empty() and not view.arena_box.visible, "leaving the arena")
+	# The friend is still in there: neither the next question for the arena nor the lobby pulls the player back.
+	view._poll()
+	await _idle()
+	view.fight_tab = "lobby"
+	view._poll()
+	await _idle()
+	check(view.arena_data.is_empty() and not view.arena_box.visible and view.fight_tab == "lobby", "an arena that was left stays left while the friend goes on")
 
 	# Guild with week goal, board and world boss
 	await _tab(view.GUILD)

@@ -67,7 +67,7 @@ func _initialize() -> void:
 		var key := "%d/%d" % pick
 		losses = 0 if run.won or losses>=3 else losses+1
 		lost_in[key] = 0 if run.won else int(lost_in.get(key,0))+1
-		Store.record_eater_missions(data,day,run.destroyed,run.won,1 if run.won else 0,run.overdrives_used)
+		Store.record_eater_missions(data,day,run.destroyed,run.won,1 if run.won else 0,run.overdrives_used,{"enemies":run.kills,"chain":run.best_chain,"elites":run.elite_kills,"vaults":int(run.vault_opened),"stars":Levels.stars_left(run.won,run.hp/100.0)})
 		Event.record(data,day,{"mode":REGION_MODE[pick[0]],"destroyed":run.destroyed,"kills":run.elite_kills,"bosses":int(run.won),"elites":run.elite_kills})
 		_spend(day)
 		minutes += (run.elapsed+20.0)/60.0

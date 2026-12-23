@@ -94,10 +94,10 @@ static func _read(path: String) -> Dictionary:
 	if counts is Array and counts.size() == 3:
 		for i in range(3):
 			if (counts[i] is int or counts[i] is float) and is_finite(float(counts[i])):
-				data.daily_counts[i] = clampi(int(counts[i]), 0, DAILY_GOALS[i])
+				data.daily_counts[i] = clampi(int(clampf(float(counts[i]),0.0,1000000.0)), 0, Daily.goal(int(data.daily_day), i))
 	if claimed is Array and claimed.size() == 3:
 		for i in range(3):
-			data.daily_claimed[i] = claimed[i] == true and data.daily_counts[i] >= DAILY_GOALS[i]
+			data.daily_claimed[i] = claimed[i] == true and daily_done(data, i)
 	var rush_day: Variant = parsed.get("daily_rush_day",-1)
 	if (rush_day is int or rush_day is float) and is_finite(float(rush_day)):
 		data.daily_rush_day = int(clampf(float(rush_day),-1.0,100000000.0))
@@ -296,8 +296,25 @@ static func prestige_reset(data: Dictionary) -> bool:
 	data.board_state = {}
 	return true
 
-const DAILY_GOALS = [30, 3, 3]
-const DAILY_REWARDS = [300, 500, 250]
+const Daily = preload("res://core/daily_missions.gd")
+
+static func daily_done(data: Dictionary, id: int) -> bool:
+	return int(data.daily_counts[id]) >= Daily.goal(int(data.daily_day), id)
+
+# What a mission pays right now, as shown on its card.
+static func daily_reward(data: Dictionary, id: int) -> Dictionary:
+	var reward := {"coins":ArenaLevels.grown(Daily.COINS[id], data.get("arena_levels", {}))}
+	if Daily.CRYSTALS[id] > 0:
+		reward["crystals"] = Daily.CRYSTALS[id]
+	if Daily.SCRAP[id] > 0:
+		reward["scrap"] = Daily.SCRAP[id]
+	return reward
+
+static func weekly_coins(data: Dictionary, id: int) -> int:
+	return ArenaLevels.grown(WEEKLY_COINS[id], data.get("arena_levels", {}))
+
+static func weekly_bonus_coins(data: Dictionary) -> int:
+	return ArenaLevels.grown(10000, data.get("arena_levels", {}))
 
 static func daily_sync(data: Dictionary, day: int) -> bool:
 	if day <= int(data.daily_day):
@@ -311,18 +328,21 @@ static func daily_record(data: Dictionary, id: int, day: int) -> void:
 	if id < 0 or id >= 3 or day < int(data.daily_day):
 		return
 	daily_sync(data, day)
-	data.daily_counts[id] = mini(DAILY_GOALS[id], int(data.daily_counts[id]) + 1)
+	Daily.add(data.daily_counts, int(data.daily_day), {["smash","stages","specials"][id]:1})
 	weekly_record(data, id, day)
 
 static func daily_claim(data: Dictionary, id: int, day: int) -> int:
 	if id < 0 or id >= 3 or day < int(data.daily_day):
 		return 0
 	daily_sync(data, day)
-	if data.daily_claimed[id] or int(data.daily_counts[id]) < DAILY_GOALS[id]:
+	if data.daily_claimed[id] or not daily_done(data, id):
 		return 0
 	data.daily_claimed[id] = true
 	var before := int(data.coins)
-	data.coins = mini(MAX_COINS, before + int(DAILY_REWARDS[id]))
+	var reward := daily_reward(data, id)
+	data.coins = mini(MAX_COINS, before + int(reward.coins))
+	Hero.add_crystals(data.hero, int(reward.get("crystals", 0)))
+	Hero.add_scrap(data.hero, int(reward.get("scrap", 0)))
 	return int(data.coins) - before
 
 # Monday 00:00 UTC. Unix epoch day zero was Thursday.
@@ -411,7 +431,7 @@ static func weekly_claim(data: Dictionary, id: int, day: int) -> Dictionary:
 		return {}
 	data.weekly.claimed[id] = true
 	var before := int(data.coins)
-	data.coins = mini(MAX_COINS, before + WEEKLY_COINS[id])
+	data.coins = mini(MAX_COINS, before + weekly_coins(data, id))
 	Hero.add_crystals(data.hero, WEEKLY_CRYSTALS[id])
 	Hero.earn(data.hero, 100, true)
 	DestroyerPass.earn(data.destroyer_pass, 100)
@@ -420,13 +440,13 @@ static func weekly_claim(data: Dictionary, id: int, day: int) -> Dictionary:
 # A settled World Eater run contributes its real destruction total, once.
 # Cleared arenas count as stages and Overdrives as special attacks, so every daily and
 # weekly mission can be finished in the core mode.
-static func record_eater_missions(data: Dictionary, day: int, destroyed: int, won: bool, stages: int = 0, specials: int = 0) -> void:
+static func record_eater_missions(data: Dictionary, day: int, destroyed: int, won: bool, stages: int = 0, specials: int = 0, more: Dictionary = {}) -> void:
 	if day<0 or day<int(data.daily_day) or week_for_day(day)<int(data.weekly.week):
 		return
 	daily_sync(data,day)
-	data.daily_counts[0] = mini(DAILY_GOALS[0],int(data.daily_counts[0])+clampi(destroyed,0,DAILY_GOALS[0]))
-	data.daily_counts[1] = mini(DAILY_GOALS[1],int(data.daily_counts[1])+clampi(stages,0,DAILY_GOALS[1]))
-	data.daily_counts[2] = mini(DAILY_GOALS[2],int(data.daily_counts[2])+clampi(specials,0,DAILY_GOALS[2]))
+	var amounts := more.duplicate()
+	amounts.merge({"smash":destroyed,"stages":stages,"specials":specials},true)
+	Daily.add(data.daily_counts,int(data.daily_day),amounts)
 	weekly_record(data,0,day,destroyed)
 	if stages>0:
 		weekly_record(data,1,day,stages)
@@ -445,7 +465,7 @@ static func weekly_bonus_claim(data: Dictionary,day: int) -> bool:
 	if not weekly_bonus_ready(data):
 		return false
 	data.weekly.bonus_claimed = true
-	data.coins = mini(MAX_COINS,int(data.coins)+10000)
+	data.coins = mini(MAX_COINS,int(data.coins)+weekly_bonus_coins(data))
 	Hero.add_scrap(data.hero,40)
 	Hero.add_crystals(data.hero,5)
 	Hero.earn(data.hero,250,true)
@@ -529,8 +549,8 @@ static func daily_available(data: Dictionary,day: int) -> int:
 	if int(data.daily_day)!=day:
 		return 0
 	var count := 0
-	for i in range(DAILY_GOALS.size()):
-		count += int(not data.daily_claimed[i] and int(data.daily_counts[i])>=DAILY_GOALS[i])
+	for i in range(Daily.COUNT):
+		count += int(not data.daily_claimed[i] and daily_done(data,i))
 	return count
 
 static func weekly_available(data: Dictionary,day: int) -> int:
@@ -560,8 +580,8 @@ static func claim_all_rewards(data: Dictionary,day: int) -> Dictionary:
 	var before := {"coins":int(data.coins),"crystals":int(data.hero.crystals),"scrap":int(data.hero.scrap),"chests":int(data.hero.chests),"xp":int(data.hero.xp)}
 	var count := 0
 	if day==int(data.daily_day):
-		for id in range(DAILY_GOALS.size()):
-			if not data.daily_claimed[id] and int(data.daily_counts[id])>=DAILY_GOALS[id]:
+		for id in range(Daily.COUNT):
+			if not data.daily_claimed[id] and daily_done(data,id):
 				daily_claim(data,id,day)
 				DestroyerPass.earn(data.destroyer_pass,40)
 				count += 1

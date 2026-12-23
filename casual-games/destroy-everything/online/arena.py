@@ -11,8 +11,12 @@ class ArenaHub:
         self.lock=threading.RLock()
         self.rooms={}
         self.next_id=1
+    # Whoever pressed "leave" is out for good: the arena may go on for the others, but it must not pull
+    # this player back in or keep them from starting a new one. ("left" is also set after 20 s without
+    # any input; those players may come back and see the result.)
+    def _member(self,r,pid): return pid in r["players"] and not r["players"][pid]["quit"]
     def _active(self,pid):
-        return next((r for r in self.rooms.values() if r["status"]=="active" and pid in r["players"]),None)
+        return next((r for r in self.rooms.values() if r["status"]=="active" and self._member(r,pid)),None)
     def active(self,pid):
         with self.lock: return self._active(pid) is not None
     def create(self,members,mode,looks=None):
@@ -26,11 +30,11 @@ class ArenaHub:
                 angle=i*math.tau/len(members)
                 team=i%2 if mode=="tdm" else 0
                 x,y=(180 if team==0 else 780,200+200*(i//2)) if mode=="tdm" else (480+220*math.cos(angle),300+180*math.sin(angle))
-                players[pid]={"id":pid,"name":name,"x":x,"y":y,"spawn_x":x,"spawn_y":y,"hp":100,"seq":-1,"dx":0,"dy":0,"attack":False,"pulse":False,"dash":False,"cd":0,"pulse_cd":0,"dash_cd":0,"dash_time":0,"idle":0,"input_age":0,"team":team,"kills":0,"deaths":0,"respawn":0,"left":False,"look":(looks or {}).get(pid,{})}
+                players[pid]={"id":pid,"name":name,"x":x,"y":y,"spawn_x":x,"spawn_y":y,"hp":100,"seq":-1,"dx":0,"dy":0,"attack":False,"pulse":False,"dash":False,"cd":0,"pulse_cd":0,"dash_cd":0,"dash_time":0,"idle":0,"input_age":0,"team":team,"kills":0,"deaths":0,"respawn":0,"left":False,"quit":False,"look":(looks or {}).get(pid,{})}
             self.rooms[rid]={"id":rid,"mode":mode,"status":"active","elapsed":0,"age":0,"wave":0,"players":players,"enemies":[],"winner":None,"success":False,"spawn":0,"kills":0,"team_scores":[0,0],"winner_team":None}
             return rid
     def _room(self,pid):
-        return self._active(pid) or next((r for r in reversed(list(self.rooms.values())) if pid in r["players"]),None)
+        return self._active(pid) or next((r for r in reversed(list(self.rooms.values())) if self._member(r,pid)),None)
     def snapshot(self,pid):
         with self.lock:
             r=self._room(pid)
@@ -54,7 +58,7 @@ class ArenaHub:
         with self.lock:
             r=self._active(pid)
             if r:
-                r["players"][pid].update(hp=0,left=True,respawn=0)
+                r["players"][pid].update(hp=0,left=True,quit=True,respawn=0)
             return self.snapshot(pid)
     def tick(self):
         with self.lock:

@@ -208,23 +208,23 @@ func _run() -> void:
 	game._show_menu()
 	check(game.menu_layer.visible and not game.playing, "return to menu pauses gameplay")
 	var daily: Dictionary = game.Store.defaults()
-	game.Store.daily_sync(daily, 100)
-	check(game.Store.daily_claim(daily, 0, 100) == 0, "unfinished daily mission cannot be claimed")
-	for i in range(35):
-		game.Store.daily_record(daily, 0, 100)
-	check(daily.daily_counts[0] == 30, "daily progress capped at goal")
-	check(game.Store.daily_claim(daily, 0, 100) == 300 and daily.coins == 300, "daily reward granted exactly")
-	check(game.Store.daily_claim(daily, 0, 100) == 0, "daily reward cannot be claimed twice")
-	check(not game.Store.daily_sync(daily, 99) and daily.daily_claimed[0], "daily clock rollback rejected")
-	check(game.Store.daily_sync(daily, 101) and daily.daily_counts[0] == 0 and not daily.daily_claimed[0], "new UTC day resets missions")
+	game.Store.daily_sync(daily, 105)
+	check(game.Store.daily_claim(daily, 0, 105) == 0, "unfinished daily mission cannot be claimed")
+	for i in range(85):
+		game.Store.daily_record(daily, 0, 105)
+	check(daily.daily_counts[0] == 80, "daily progress capped at goal")
+	check(game.Store.daily_claim(daily, 0, 105) == 1000 and daily.coins == 1000, "daily reward granted exactly")
+	check(game.Store.daily_claim(daily, 0, 105) == 0, "daily reward cannot be claimed twice")
+	check(not game.Store.daily_sync(daily, 104) and daily.daily_claimed[0], "daily clock rollback rejected")
+	check(game.Store.daily_sync(daily, 106) and daily.daily_counts[0] == 0 and not daily.daily_claimed[0], "new UTC day resets missions")
 	var weekly_save: Dictionary = game.Store.defaults()
 	check(game.Store.week_for_day(3) == 0 and game.Store.week_for_day(4) == 1 and game.Store.week_for_day(10) == 1 and game.Store.week_for_day(11) == 2, "weekly boundaries are Monday UTC")
 	check(game.Store.weekly_claim(weekly_save, 0, 4).is_empty(), "unfinished weekly cannot claim")
 	for i in range(260):
-		game.Store.daily_record(weekly_save, 0, 4)
-	check(weekly_save.weekly.counts[0] == 250 and weekly_save.daily_counts[0] == 30, "weekly counts continue beyond daily cap")
-	game.Store.daily_record(weekly_save, 1, 5)
-	game.Store.daily_record(weekly_save, 2, 5)
+		game.Store.daily_record(weekly_save, 0, 7)
+	check(weekly_save.weekly.counts[0] == 250 and weekly_save.daily_counts[0] == 80, "weekly counts continue beyond daily cap")
+	game.Store.daily_record(weekly_save, 1, 8)
+	game.Store.daily_record(weekly_save, 2, 8)
 	game.Store.weekly_record(weekly_save, 3, 5)
 	check(weekly_save.weekly.counts == [250,1,1,1,0,0], "all weekly event types counted")
 	var weekly_grant: Dictionary = game.Store.weekly_claim(weekly_save, 0, 5)
@@ -274,7 +274,7 @@ func _run() -> void:
 				route_ok = route_ok and route_view.linked(r_col,(route_rules.adventure_map[1] as Array).size(),r_next,(route_rules.adventure_map[2] as Array).size())==(r_next in route_rules.adventure_options())
 	check(route_ok, "The drawn route shows exactly the ways the game allows")
 	check(game.weekly_rows.get_child_count() == 6 and game.weekly_cards[0].visible and not game.weekly_cards[3].visible, "weekly menu renders three missions per page")
-	check(int(game.data.daily_counts[0]) > 0 and int(game.data.daily_counts[1]) > 0 and int(game.data.daily_counts[2]) > 0, "gameplay records all three mission types")
+	check(range(3).all(func(i: int) -> bool: return int(game.data.weekly.counts[i]) > 0), "gameplay records all three mission types")
 	TranslationServer.set_locale("de")
 	game._refresh()
 	check(game.tr("COINS") == "MÜNZEN" and game.status.text.begins_with("SCHROTTPLATZ"), "German translations and dynamic HUD")
@@ -1911,12 +1911,63 @@ func _run() -> void:
 	ul_view.progress = ul_progress_before
 	# World Eater fills every play mission: arenas count as stages, Overdrives as specials.
 	var mission_save: Dictionary = game.Store.defaults()
-	game.Store.record_eater_missions(mission_save,40,12,true,2,5)
+	game.Store.record_eater_missions(mission_save,42,12,true,2,5)
 	check(mission_save.daily_counts==[12,2,3] and mission_save.weekly.counts[1]==2 and mission_save.weekly.counts[2]==5 and mission_save.weekly.counts[4]==1,"world eater arenas and overdrives count for missions")
-	game.Store.record_eater_missions(mission_save,40,0,false,-4,-9)
+	game.Store.record_eater_missions(mission_save,42,0,false,-4,-9)
 	check(mission_save.daily_counts==[12,2,3] and mission_save.weekly.counts[1]==2,"negative mission amounts ignored")
-	game.Store.record_eater_missions(mission_save,40,0,false,999,999)
-	check(mission_save.weekly.counts[1]==15 and mission_save.weekly.counts[2]==20 and mission_save.daily_counts[1]==3,"mission amounts capped")
+	game.Store.record_eater_missions(mission_save,42,0,false,999,999)
+	check(mission_save.weekly.counts[1]==15 and mission_save.weekly.counts[2]==20 and mission_save.daily_counts==[12,3,3],"mission amounts capped")
+	# Three different missions every day, all of them possible from the first run on.
+	var dm = game.Store.Daily
+	var dm_ok: bool = dm.COINS.size()==3 and dm.CRYSTALS.size()==3 and dm.SCRAP.size()==3
+	var dm_german: Dictionary = load("res://ui/localization.gd").GERMAN
+	for dm_day in range(14):
+		var dm_kinds: Array = range(3).map(func(i: int) -> String: return dm.kind(dm_day,i))
+		dm_ok = dm_ok and dm.today(dm_day).size()==3 and dm_kinds[0]!=dm_kinds[1] and dm_kinds[1]!=dm_kinds[2] and dm_kinds[0]!=dm_kinds[2] and dm.today(dm_day)!=dm.today(dm_day+1)
+		for i in range(3):
+			dm_ok = dm_ok and dm.goal(dm_day,i)>0 and dm_german.has(dm.KINDS[dm_kinds[i]].label) and game.AtlasSkin.art(dm.KINDS[dm_kinds[i]].art)!=null
+			# Every kind really arrives from a settled World Eater run.
+			var dm_run: Dictionary = game._daily_summary(game.EaterRules.new(),{})
+			dm_ok = dm_ok and (dm_run.has(dm_kinds[i]) or dm_kinds[i] in ["smash","stages","specials"])
+	check(dm_ok, "daily missions: seven sets take turns, every kind has a text, a picture and a counter")
+	var dm_save: Dictionary = game.Store.defaults()
+	game.Store.record_eater_missions(dm_save,45,0,false,0,2,{"chain":5})
+	game.Store.record_eater_missions(dm_save,45,0,false,0,2,{"chain":6})
+	check(dm.kind(45,0)=="chain" and dm_save.daily_counts==[6,0,4] and not game.Store.daily_done(dm_save,0), "daily chain mission keeps the best run and does not add up")
+	game.Store.record_eater_missions(dm_save,45,0,true,3,9,{"chain":20})
+	check(dm_save.daily_counts==dm.goals(45) and game.Store.daily_available(dm_save,45)==3, "daily missions stop at their goals and wait to be claimed")
+	var dm_loaded: Dictionary = game.checked_save(dm_save)
+	check(dm_loaded.daily_counts==dm.goals(45), "daily mission progress survives saving")
+	dm_save.daily_counts = [1e18,-5,"x"]
+	check(game.checked_save(dm_save).daily_counts==[8,0,0], "damaged mission counters are cleaned")
+	# Rewards outside of runs are worth as much later on as on the first day.
+	var dm_levels: Dictionary = {}
+	check(game.ArenaLevels.growth(dm_levels)==1.0 and game.ArenaLevels.growth({"0":{"open":5,"stars":[1,1,0,0]},"7":{"open":9,"stars":[3,3,3,3,3,3,3,3]}})==game.ArenaLevels.reward_factor(2) and game.ArenaLevels.growth(null)==1.0 and game.ArenaLevels.growth({"0":7,"1":{"stars":3}})==1.0, "mission coins grow with the best arena stage won, damaged data counts as none")
+	var dm_stars: Array = []
+	dm_stars.resize(20)
+	dm_stars.fill(1)
+	var dm_rich: Dictionary = game.Store.defaults()
+	dm_rich.arena_levels = game.ArenaLevels.clean({"3":{"open":21,"stars":dm_stars}})
+	game.Store.daily_sync(dm_rich,42)
+	dm_rich.daily_counts = dm.goals(42)
+	var dm_shown: Array = range(3).map(func(i: int) -> Dictionary: return game.Store.daily_reward(dm_rich,i))
+	var dm_paid := int(game.Store.daily_claim(dm_rich,0,42))+int(game.Store.daily_claim(dm_rich,1,42))+int(game.Store.daily_claim(dm_rich,2,42))
+	check(dm_shown[0].coins==3300 and dm_paid==dm_shown[0].coins+dm_shown[1].coins+dm_shown[2].coins and int(dm_rich.coins)==dm_paid and int(dm_rich.hero.crystals)==1 and int(dm_rich.hero.scrap)==10, "daily missions pay exactly what the card shows, three times as much at stage 20")
+	check(game.Store.weekly_coins(dm_rich,0)==8200 and game.Store.weekly_bonus_coins(dm_rich)==32800 and game.WeeklyEvent.tier_coins(dm_rich,0)==13100 and load("res://core/login_calendar.gd").reward_for(dm_rich,0).coins==6600 and load("res://core/login_calendar.gd").REWARDS[0].coins==2000, "weekly missions, event and login bonus grow the same way")
+	# The menu points at the mission that is closest to done; with all done the stage goal is back.
+	var dm_data_before: Dictionary = game.data
+	game.data = dm_rich
+	game.data.hero.xp = 100
+	game.data.eater_wins = 60
+	game.Store.daily_sync(game.data,game._day())
+	game.data.daily_counts = [0,1,0]
+	check(game._open_mission()==1, "the mission with the most progress is the goal of the day")
+	game.data.daily_counts = dm.goals(game._day())
+	check(game._open_mission()==-1, "finished missions are no goal any more")
+	game._open_daily()
+	check(game.daily_rows.get_child(0).find_children("*","Label",true,false).any(func(l: Label) -> bool: return l.text==game._daily_label(0)), "mission page names today's mission")
+	game.daily_dialog.hide()
+	game.data = dm_data_before
 	var overdrive_run = load("res://core/world_eater.gd").new()
 	overdrive_run.start(901)
 	overdrive_run.energy = 100
@@ -3633,8 +3684,8 @@ func _run() -> void:
 	shared_save.weekly = game.Store.clean_weekly({"week":1,"counts":[250,15,20,3],"claimed":[true,true,true,true]})
 	check(shared_save.weekly.counts==[250,15,20,3,0,0] and shared_save.weekly.claimed==[true,true,true,true,false,false],"old weekly progress preserved")
 	check(not game.Store.weekly_bonus_claim(shared_save,5),"all-mode bonus locked until all six claims")
-	game.Store.record_eater_missions(shared_save,5,45,true)
-	check(shared_save.daily_counts[0]==30 and shared_save.weekly.counts[4]==1,"world eater destruction and victory count")
+	game.Store.record_eater_missions(shared_save,7,45,true)
+	check(shared_save.daily_counts[0]==45 and shared_save.weekly.counts[4]==1,"world eater destruction and victory count")
 	game.Store.weekly_record(shared_save,4,5,4)
 	game.Store.weekly_record(shared_save,5,5,2)
 	game.Store.weekly_claim(shared_save,4,5)
@@ -3709,7 +3760,7 @@ func _run() -> void:
 	game.data.hero.crystals = 15
 	game.Pass.earn(game.data.destroyer_pass,300)
 	game.Store.daily_sync(game.data,game._day())
-	game.data.daily_counts[0]=30
+	game.data.daily_counts[0]=game.Store.Daily.goal(int(game.data.daily_day),0)
 	game._refresh_menu_summary()
 	check(game.menu_modes.get_child_count()==5 and game.menu_mode_buttons.size()==5 and game.menu_art.size()==5,"five illustrated mode cards")
 	check(game.menu_mode_stats[1].text.contains("12") and game.menu_mode_stats[2].text.contains("7") and game.menu_mode_stats[3].text.contains("4"),"mode cards reflect independent records")
@@ -4036,7 +4087,7 @@ func _run() -> void:
 	var reward_center_save: Dictionary = game.Store.defaults()
 	var day_center := 21000
 	game.Store.daily_sync(reward_center_save,day_center)
-	reward_center_save.daily_counts=[30,3,3]
+	reward_center_save.daily_counts=game.Store.Daily.goals(day_center)
 	game.Store.weekly_sync(reward_center_save,day_center)
 	reward_center_save.weekly.counts=game.Store.WEEKLY_GOALS.duplicate()
 	reward_center_save.broken=1000
@@ -4053,7 +4104,7 @@ func _run() -> void:
 	check(migrated_mastery.kit_mastery[0]==1 and migrated_mastery.kit_mastery.size()==7,"mastery migration clamps claim flags")
 	var expired_center: Dictionary=game.Store.defaults()
 	game.Store.daily_sync(expired_center,day_center)
-	expired_center.daily_counts=[30,3,3]
+	expired_center.daily_counts=game.Store.Daily.goals(day_center)
 	check(game.Store.claim_all_rewards(expired_center,day_center+1).count==0,"old daily rewards not claimed")
 	game.data=reward_center_save
 	game._refresh_reward_center()
