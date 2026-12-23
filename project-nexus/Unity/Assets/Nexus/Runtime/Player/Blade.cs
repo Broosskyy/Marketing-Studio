@@ -219,6 +219,11 @@ namespace Nexus
             Begin(Move.Counter, "counter", 1.15f, t);
         }
 
+        static string Heavy(string name)
+        {
+            string h = "heavy_"+(name.StartsWith("melee_") ? name.Substring(6) : name);
+            return AnimBank.Get(h) != null ? h : name;
+        }
         void Begin(Move m, string name, float rate, ITarget t = null)
         {
             Show(true);
@@ -227,8 +232,9 @@ namespace Nexus
             clip = name;
             hitsInSwing = 0;
             float sp = (m == Move.Kick ? 1 : def.C)*rate*(hero.Form == Form.Overdrive ? 1.25f : 1)*hero.Haste;
-            hero.Rig.Do(name, sp, false, .14f);
-            swing = AnimBank.Get(name).Length/sp*.80f;
+            string act = Grips.Heavy(Grips.Get(def.Id).Class) ? Heavy(name) : name;                  // both hands have their own set of strikes
+            hero.Rig.Do(act, sp, false, .14f);
+            swing = AnimBank.Get(act).Length/sp*.80f;
             window = swing+.55f;
             trailOn = m != Move.Kick;
             Dir = Cam.Yaw;

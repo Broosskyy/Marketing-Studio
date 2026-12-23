@@ -69,7 +69,7 @@ namespace Nexus
             // ---- melee. z of the weapon follows the thumb side of the fist.
             Add(new GripDef { Id = "tideblade", Class = HoldClass.Blade, Shoulder = false, Grip = V(0, 0, -.026f), Up = V(0, 0, 1), Radius = .015f, Turn = 0, Cant = 22, Support = Support.Handle, From = V(0, 0, -.120f), To = V(0, 0, -.105f), Width = .015f, Carry = CarryAt.Waist, Middle = V(0, 0, .30f), EdgeA = V(0, .02f, .10f), EdgeB = V(0, .062f, 1.035f), Edge = .04f });
             Add(new GripDef { Id = "twinfangs", Class = HoldClass.Twin, Shoulder = false, Grip = V(0, 0, -.018f), Up = V(0, 0, 1), Radius = .016f, Turn = 0, Cant = 14, Carry = CarryAt.Loin, Middle = V(0, 0, .10f), EdgeA = V(0, .01f, .07f), EdgeB = V(0, .080f, .345f), Edge = .05f });
-            Add(new GripDef { Id = "gavel", Class = HoldClass.Hammer, Shoulder = false, Grip = V(0, 0, .055f), Up = V(0, 0, 1), Radius = .018f, Turn = 0, Cant = 14, Support = Support.Handle, From = V(0, 0, -.150f), To = V(0, 0, .320f), Width = .018f, Carry = CarryAt.BackR, Middle = V(0, 0, .30f), EdgeA = V(0, -.10f, .80f), EdgeB = V(0, .20f, .80f), Edge = .14f });
+            Add(new GripDef { Id = "gavel", Class = HoldClass.Hammer, Shoulder = false, Grip = V(0, 0, .130f), Up = V(0, 0, 1), Radius = .018f, Turn = 180, Cant = 14, Support = Support.Handle, From = V(0, 0, -.145f), To = V(0, 0, .020f), Width = .018f, Carry = CarryAt.BackR, Middle = V(0, 0, .30f), EdgeA = V(0, -.10f, .80f), EdgeB = V(0, .20f, .80f), Edge = .14f });
             Add(new GripDef { Id = "bulwark", Class = HoldClass.Shield, Shoulder = false, Grip = V(0, 0, 0), Up = V(-1, 0, 0), Radius = .010f, Turn = 0, Cant = 0, Carry = CarryAt.BackR, Middle = V(0, 0, .02f), EdgeA = V(-.40f, 0, .07f), EdgeB = V(.40f, 0, .07f), Edge = .40f });
             var evo = all["lark"]; Add(new GripDef { Id = "lark_evo", Class = evo.Class, Support = evo.Support, From = evo.From, To = evo.To, Width = evo.Width, Butt = evo.Butt, Sight = evo.Sight, Hold = evo.Hold, Out = evo.Out, Cycle = evo.Cycle, Moving = evo.Moving, Handle = evo.Handle, Travel = evo.Travel, Middle = evo.Middle });
 
@@ -83,8 +83,11 @@ namespace Nexus
             Add(new HoldDef { Class = HoldClass.Crossbow, Low = low, Run = run, Tuck = tuck, Load = load, LookA = a, LookB = b });
             Add(new HoldDef { Class = HoldClass.Pistol, Aim = "aim_pistol", Ready = "ready", Swings = true, Low = St(.045f, -.055f, .300f, 38, -10, 0), Run = St(.06f, -.02f, .24f, -20, -14, 0), Tuck = St(.05f, .02f, .22f, -30, -18, 0), Load = St(.055f, .030f, .330f, -22, -16, 22), LookA = St(.05f, .07f, .30f, -14, -66, -12), LookB = St(.05f, .06f, .29f, -20, 52, 18) });
             foreach (var c in new[] { HoldClass.Blade, HoldClass.Twin, HoldClass.Hammer, HoldClass.Shield, HoldClass.Bow, HoldClass.Staff, HoldClass.Wand, HoldClass.Orb, HoldClass.Book, HoldClass.GreatBlade, HoldClass.GreatAxe, HoldClass.Spear, HoldClass.Dagger })
-                Add(new HoldDef { Class = c, Aim = "melee_ready", Ready = "melee_ready", Swings = true, Low = St(.18f, -.25f, .20f, -30, -20, 0), Run = St(.2f, -.25f, .1f, -10, -10, 0), Tuck = St(.15f, -.2f, .2f, -40, -30, 0), Load = St(.1f, -.1f, .3f, 0, 0, 0), LookA = St(.1f, 0, .3f, -40, -40, 0), LookB = St(.1f, 0, .3f, -40, 40, 0) });
+                Add(new HoldDef { Class = c, Aim = Heavy(c) ? "heavy_ready" : "melee_ready", Ready = Heavy(c) ? "heavy_ready" : "melee_ready", Swings = true, Low = St(.18f, -.25f, .20f, -30, -20, 0), Run = St(.2f, -.25f, .1f, -10, -10, 0), Tuck = St(.15f, -.2f, .2f, -40, -30, 0), Load = St(.1f, -.1f, .3f, 0, 0, 0), LookA = St(.1f, 0, .3f, -40, -40, 0), LookB = St(.1f, 0, .3f, -40, 40, 0) });
         }
+
+        /// <summary>Swung with both hands: these have their own set of strikes, heavy_&lt;name&gt;.</summary>
+        public static bool Heavy(HoldClass c) => c == HoldClass.Hammer || c == HoldClass.GreatBlade || c == HoldClass.GreatAxe;
 
         /// <summary>Clips that move the whole body while both hands stay on the weapon.</summary>
         public static bool Keeps(string clip)
