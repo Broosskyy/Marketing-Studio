@@ -62,7 +62,7 @@ namespace Nexus
         public void Solve(float dt)
         {
             scale = R.Scale = L.Scale = root.lossyScale.x; var m = Main; bool stows = Stow || Grips.Stows(rig.Base) && rig.AimWeight < .25f;
-            foreach (var i in Items) { bool on = i.Want && !stows; float to = on ? 1 : 0; i.Speed = on ? rig.AimWeight > .1f || !i.D.Shoulder ? 6.5f : 4 : 3.2f; i.Out = Mathf.MoveTowards(i.Out, to, dt*i.Speed); i.Since += dt; if (i.M) i.Size = i.M.transform.lossyScale.x; }
+            foreach (var i in Items) { bool on = i.Want && !stows; float to = on ? 1 : 0; i.Speed = on ? i.H.Swings && i.D.Class != HoldClass.Pistol ? 13 : rig.AimWeight > .1f || !i.D.Shoulder ? 6.5f : 4 : 3.2f; i.Out = Mathf.MoveTowards(i.Out, to, dt*i.Speed); i.Since += dt; if (i.M) i.Size = i.M.transform.lossyScale.x; }
             pocket = Kit.Damp(pocket, V(Fit.Pocket), 5, dt); bare = Kit.Damp(bare, Fit.Bare ? 1 : 0, 5, dt); Kit.Spring(ref push, ref pushV, 0, 5.5f, .62f, dt); Kit.Spring(ref rise, ref riseV, 0, 4.4f, .55f, dt); push = Mathf.Clamp(push, -.035f, .012f); Parts();
             if (m == null || !m.M || m.Out <= 0 && !m.Want) { Rest(dt); Carry(null); return; }
             if (m.H.Swings && m.D.Class != HoldClass.Pistol) { Swung(m, dt); Carry(m); return; }

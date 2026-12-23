@@ -22,7 +22,7 @@ namespace Nexus
 
         /// <summary>Of the last blow, for tests: how near the edge itself came to the target that was struck.</summary>
         public float Closest { get; private set; }
-        public int Struck => struck.Count;
+        public int Struck => struck.Count; public float Late_ => clock-hitAt;
 
         /// <summary>How far the middle of the hero stands from the surface of the target when the blow lands. Follows from arm and weapon.</summary>
         float Near => move == Move.Kick ? .55f : def.Id == "gavel" ? .95f : def.Id == "tideblade" ? .90f : def.Id == "bulwark" ? .50f : .45f;

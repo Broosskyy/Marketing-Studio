@@ -21,6 +21,7 @@ namespace Nexus
             {
                 case "grips": return Grips();
                 case "holds": return Holds();
+                case "edges": return Edges();
                 case "gait": return Gait();
                 case "reel": return Reel();
                 case "light": return Light_();
