@@ -55,6 +55,7 @@ namespace Nexus
             if (Wanted("keys")) yield return Keys_();
             if (Wanted("devices")) yield return Devices();
             if (Wanted("stuck")) yield return Stuck();
+            if (Wanted("look")) yield return Looking();
             if (Wanted("feel")) yield return Feel();
             if (Wanted("rates")) yield return Rates();
             InputSystem.RemoveDevice(pad);
@@ -291,6 +292,109 @@ namespace Nexus
             Check($"a dash ends with a teleport ({Kit.Flat(h.transform.position-stood).magnitude:0.0} m further)", Kit.Flat(h.transform.position-stood).magnitude < .2f);
         }
 
+        // ---------------------------------------------------------------- looking, settings, presses that belong to a menu
+        IEnumerator Looking()
+        {
+            var h = Game.Hero;
+            yield return Dress(Form.Suit, "halcyon");
+            yield return Straight();
+            yield return Place(laneAt, laneTo);
+            // How far the right stick turns the view in half a second.
+            float turned = 0;
+            IEnumerator Swing(float seconds = .5f)
+            {
+                Cam.Yaw = Angle(laneTo);
+                yield return null;
+                float yaw = Cam.Yaw, t = 0;
+                while (t < seconds) { Send(new GamepadState { rightStick = new Vector2(.6f, 0), leftTrigger = Controls.Held("aim") ? 1 : 0 }); yield return null; t += Clock; }
+                turned = Mathf.Abs(Cam.Yaw-yaw)/t;
+                Send(new GamepadState());
+                yield return null;
+            }
+            yield return Swing();
+            float normal = turned;
+            Settings.PadSpeed = 2;
+            yield return Swing();
+            float quick = turned;
+            Settings.PadSpeed = 1;
+            Settings.Sensitivity = 3;
+            yield return Swing();
+            float other = turned;
+            Settings.Sensitivity = 1;
+            Check($"the speed of the pad is its own setting ({normal:0} -> {quick:0} degrees per second, with a faster mouse {other:0})", normal > 5 && Mathf.Abs(quick/normal-2) < .15f && Mathf.Abs(other/normal-1) < .1f);
+            Settings.InvertY = true;
+            float pitch = Cam.Pitch;
+            for (int i = 0; i < 12; i++) { Send(new GamepadState { rightStick = new Vector2(0, .8f) }); yield return null; }
+            Send(new GamepadState());
+            yield return null;
+            Settings.InvertY = false;
+            Check($"looking up can be inverted ({pitch:0.0} -> {Cam.Pitch:0.0} degrees)", Cam.Pitch > pitch+.5f);
+            Settings.DeadZone = .4f;
+            Controls.Tune();
+            yield return null;
+            pitch = Cam.Yaw;
+            for (int i = 0; i < 12; i++) { Send(new GamepadState { rightStick = new Vector2(.35f, 0) }); yield return null; }
+            float drift = Mathf.Abs(Cam.Yaw-pitch);
+            Settings.DeadZone = .125f;
+            Controls.Tune();
+            for (int i = 0; i < 12; i++) { Send(new GamepadState { rightStick = new Vector2(.35f, 0) }); yield return null; }
+            Send(new GamepadState());
+            Check($"a larger dead zone keeps a worn stick quiet ({drift:0.00}, with the normal one {Mathf.Abs(Cam.Yaw-pitch)-drift:0.00} degrees)", drift < .01f && Mathf.Abs(Cam.Yaw-pitch) > .5f);
+            yield return null;
+
+            // Everything is still there after storing and loading.
+            (Settings.PadSpeed, Settings.TouchSpeed, Settings.AimSpeed, Settings.ZoomSpeed, Settings.DeadZone, Settings.Vibes, Settings.CamDistance, Settings.AutoFollow, Access.Still) = (1.4f, 1.6f, .7f, .5f, .2f, .3f, 2, 1, true);
+            Settings.Save();
+            (Settings.PadSpeed, Settings.TouchSpeed, Settings.AimSpeed, Settings.ZoomSpeed, Settings.DeadZone, Settings.Vibes, Settings.CamDistance, Settings.AutoFollow, Access.Still) = (1, 1, 1, 1, .125f, 1, 1, 0, false);
+            Settings.Load();
+            bool kept = Settings.PadSpeed == 1.4f && Settings.TouchSpeed == 1.6f && Settings.AimSpeed == .7f && Settings.ZoomSpeed == .5f && Settings.DeadZone == .2f && Settings.Vibes == .3f && Settings.CamDistance == 2 && Settings.AutoFollow == 1 && Access.Still;
+            (Settings.PadSpeed, Settings.TouchSpeed, Settings.AimSpeed, Settings.ZoomSpeed, Settings.DeadZone, Settings.Vibes, Settings.CamDistance, Settings.AutoFollow, Access.Still) = (1, 1, 1, 1, .125f, 1, 1, 0, false);
+            Settings.Save();
+            Check("settings for looking, pad and camera are stored", kept);
+            Hud.Open("settings", null);
+            yield return Wait(.3f);
+            yield return Click("settings_Controls");
+            yield return Shot("page_controls");
+            Loc.Use("de");
+            yield return Click("settings_Controls");
+            yield return Shot("page_controls_de");
+            yield return Click("settings_Keys");
+            yield return Shot("page_keys_de");
+            Loc.Use("en");
+            Hud.Close();
+            yield return Wait(.3f);
+
+            // The key that ends a film belongs to the film.
+            yield return Place(laneAt, laneTo);
+            yield return Wait(.3f);
+            Cam.Direct(null, new Cam.Shot { A = laneAt+new Vector3(3, 3, -5), B = laneAt+new Vector3(-3, 3, -5), LookA = laneAt, LookB = laneAt, Time = 5 });
+            yield return Wait(.3f);
+            float y = h.transform.position.y, top = 0;
+            Send(Key.Space);
+            for (float t = 0; t < .5f; t += Clock) { yield return null; top = Mathf.Max(top, h.transform.position.y-y); }
+            Send();
+            bool over = !Cam.Directing;
+            yield return null;
+            Check($"the key that skips a film does not make the hero jump ({top:0.00} m)", over && top < .05f);
+
+            // Left shoulder and right stick lock on, they must not start a slide as well.
+            yield return Wait(.5f);
+            Controls.AutoMove = Vector2.up;
+            yield return Wait(.7f);
+            Controls.Keep("boost", true);
+            yield return Wait(.7f);
+            bool slid = false;
+            Send(new GamepadState().WithButton(GamepadButton.LeftShoulder));
+            yield return null;
+            Send(new GamepadState().WithButton(GamepadButton.LeftShoulder).WithButton(GamepadButton.RightStick));
+            for (int i = 0; i < 6; i++) { yield return null; slid |= h.Sliding; }
+            Send(new GamepadState());
+            Controls.LetGo();
+            Check("two buttons that lock on do not start a slide", !slid);
+            h.Lock = null;
+            yield return Wait(1);
+        }
+
         // ---------------------------------------------------------------- presses that come a little early or late
         IEnumerator Feel()
         {
@@ -337,8 +441,7 @@ namespace Nexus
                 h.Energy = h.MaxEnergy;
                 from = h.transform.position;
                 Controls.Press("dash");
-                float ready = form == Form.Civilian ? .60f : .24f;
-                yield return new WaitForSeconds(ready);
+                yield return new WaitForSeconds(h.Body.Move.DashWait-.1f);
                 Controls.Press("dash");
                 yield return Wait(1);
                 float both = Kit.Flat(h.transform.position-from).magnitude;
@@ -347,13 +450,6 @@ namespace Nexus
             yield return Dress(Form.Civilian, "halcyon");
 
             // jump just after leaving an edge
-            Vector3 edge = default, over = default;
-            bool ok = Find((p, d) =>
-            {
-                edge = p;
-                over = d;
-                return false;
-            }, 40);
             var plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
             plate.transform.localScale = new Vector3(4, 1, 4);
             plate.transform.position = laneAt+Vector3.up*4;
@@ -375,7 +471,7 @@ namespace Nexus
                 yield return Until(() => h.Grounded, 3);
             }
             Destroy(plate);
-            Check($"a jump just after the edge counts as one from the ground ({late} of 3)", late == 3 && !ok);
+            Check($"a jump just after the edge counts as one from the ground ({late} of 3)", late == 3);
 
             // The way from the device to the picture: pressed before the picture, moved in the picture.
             yield return Place(laneAt, laneTo);
@@ -510,24 +606,29 @@ namespace Nexus
         IEnumerator Leap_(Action<string, float> note, string what, bool far, float ground)
         {
             var h = Game.Hero;
+            // Measured between two crossings of the same height, which lie between two pictures.
+            float line = ground+.3f, top = 0, time = 0, began = -1;
+            Vector3 last = h.transform.position, from = last;
             Controls.Keep("jump", true);
-            yield return Until(() => h.Velocity.y > 1, .5f);
-            Vector3 from = h.transform.position, last = from;
-            float top = 0, y0 = from.y, time = 0;
             for (int i = 0; i < 2000; i++)
             {
-                last = h.transform.position;
                 yield return null;
                 time += Time.deltaTime;
                 Vector3 p = h.transform.position;
-                top = Mathf.Max(top, p.y-y0);
-                if (time > .2f && (p.y <= y0+.3f || h.Grounded))
+                top = Mathf.Max(top, p.y-ground);
+                float k = Mathf.InverseLerp(last.y, p.y, line), at = time-Time.deltaTime*(1-k);
+                if (began < 0 && last.y < line && p.y >= line)
                 {
-                    float k = Mathf.InverseLerp(last.y, p.y, y0+.3f);
+                    began = at;
+                    from = Vector3.Lerp(last, p, k);
+                }
+                else if (began >= 0 && p.y <= line)
+                {
                     if (far) note(what+" way", Vector3.Dot(Vector3.Lerp(last, p, k)-from, laneTo));
-                    note(what+" time", time-Time.deltaTime*(1-k));
+                    note(what+" time", at-began);
                     break;
                 }
+                last = p;
             }
             note(what+" height", top);
             Controls.LetGo();
