@@ -60,6 +60,21 @@ namespace Nexus
 #endif
             return Controls.Key(action);
         }
+        /// <summary>For narrow places such as the slots of the HUD. A direction of the cross is one word there.</summary>
+        public static string Short(string action)
+        {
+            string k = Controls.Key(action);
+            switch (k)
+            {
+                case "LB+Up": return Loc.T("LB+Up");
+                case "LB+Down": return Loc.T("LB+Down");
+                case "LB+Left": return Loc.T("LB+Left");
+                case "LB+Right": return Loc.T("LB+Right");
+                default: return k.StartsWith("LB+", StringComparison.Ordinal) ? k : Label(action);
+            }
+        }
+        /// <summary>What a list of keys shows: the name on the device in use, or the key when the pad has no button for it.</summary>
+        public static string Label(string action) { string s = Caps(action); return s != "" ? s : Controls.Key(action); }
         /// <summary>The key inside a sentence. Without a key the action is called by its name.</summary>
         public static string Name(string action)
         {

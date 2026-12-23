@@ -330,7 +330,7 @@ namespace Nexus
             {
                 bool on = i < q.Options.Length;
                 rows[i].B.gameObject.SetActive(on);
-                if (on) rows[i].Label.text = (Controls.Touch ? "" : Controls.Key("skill"+(i+1))+"    ")+Loc.T(q.Options[i].Text);
+                if (on) rows[i].Label.text = (Controls.Touch ? "" : KeyCaps.Short("skill"+(i+1))+"    ")+Loc.T(q.Options[i].Text);
             }
         }
         public void Hide() => box.gameObject.SetActive(false);

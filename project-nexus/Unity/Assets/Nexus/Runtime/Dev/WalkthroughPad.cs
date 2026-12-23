@@ -129,6 +129,18 @@ namespace Nexus
             yield return Pad_(GamepadButton.DpadRight);
             yield return Pad_(GamepadButton.DpadRight);
 
+            // ---- the list of keys calls a button what the hints call it, in the language of the game
+            PushButton("settings_Keys");
+            yield return null;
+            var strange = new List<string>();
+            foreach (var (id, _) in Controls.Rebindable)
+            {
+                var b = Named("key_"+id);
+                string says = b ? b.GetComponentInChildren<Text>().text : "no button";
+                if (says != KeyCaps.Label(id) || says.Contains("Stick Press") || says.Contains("D-Pad")) strange.Add(id+" = "+says);
+            }
+            Check($"the keys page and the hints use the same names{(strange.Count > 0 ? ": "+string.Join(", ", strange) : "")}", strange.Count == 0);
+
             // ---- B and Esc close one thing at a time
             PushButton("settings_Keys");
             yield return null;

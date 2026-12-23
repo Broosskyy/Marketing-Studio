@@ -234,6 +234,15 @@ def main():
     show('Loc.F with the wrong number of values', [f'{t.raw!r} has {len(holes(t.raw))}, the call gives {t.args-1}  {t.file.split("/")[-1]}:{t.line}' for t in formats if (holes(t.raw) or [-1])[-1]+1 != t.args-1 and '...' not in t.raw])
     fixed = [f'{en!r}  {place(l)}' for en, l in keys.items() if mine(l) and not any(l[0].file.endswith(x) for x in ('KeyNames.cs',)) and re.search(r'(?<![A-Za-z])(LMB|RMB|MMB|Shift|Ctrl|Alt|Space|Tab|Esc|W/A/S/D|W/S|A/D)(?![A-Za-z])|·\s*[A-Z] [a-z]|^[A-Z] [a-z].*·|Press [A-Z] ', en) and en not in RULES['key_words']]
     show('fixed key names, use Controls.Key(...) so the hint follows the bindings and the device', fixed)
+    # a number written with ToString("N0") follows the language of Windows, not the one of the game: an English game then shows 29.550 on a German computer
+    loose = []
+    for f in sorted(glob.glob(SRC+'**/*.cs', recursive=True)):
+        f = f.replace('\\', '/')
+        if '/Dev/' in f or '/Tests/' in f or '/Editor/' in f: continue
+        for n, l in enumerate(open(f, encoding='utf-8-sig').read().split('\n'), 1):
+            for m in re.finditer(r'ToString\("(?:[NFP]\d|#,?[0#.]*|0\.0+)"\)', l):
+                if not re.search(r'\bname = [\w.]*$', l[:m.start()].rstrip('.')): loose.append(f'{m.group(0)}  {f.split("/")[-1]}:{n}')
+    show('numbers in the language of Windows, use Loc.N(...)', loose)
     for lang in langs:
         rows, bad, names = load(lang); have = lambda k: k in rows or capital(k) in rows
         print(f'---- {lang}: {len(rows)} rows')
