@@ -81,7 +81,7 @@ namespace Nexus
         }
 
         /// <summary>Whole numbers with the separator of the language: 12,500 or 12.500.</summary>
-        public static string N(int v) => v.ToString("N0", now.Numbers);
+        public static string N(long v) => v.ToString("N0", now.Numbers);
         public static string N(float v, string format) => v.ToString(format, now.Numbers);
 
         /// <summary>For the HUD: the whole line, or its pattern with the numbers taken out ("+150 credits" uses the entry "+{0} credits"). Lines that are already translated pass unchanged.</summary>

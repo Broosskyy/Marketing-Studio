@@ -194,7 +194,7 @@ namespace Nexus
         }
         public void Collect(Hero h)
         {
-            var p = Game.Profile; if (Id == "credits") { p.Earn(N); Hud.Loot($"+{N} credits", new Color(1, .8f, .4f)); Sfx.Ui("coin", .5f); } else if (Id == "heart") { h.Heal(N); h.Shield = Mathf.Min(h.MaxShield, h.Shield+N); Sfx.Ui("pickup", .4f); } else { var d = Catalog.Get(Id); if (d != null && !d.Stacks && p.Owns(Id)) { int c = Mathf.Max(20, d.Price/4); p.Earn(c); Hud.Loot(Loc.F("{0} (duplicate): +{1} credits", Loc.T(d.Name), c), Looks.Rarity(d.Rarity)); } else { p.Add(Id, N); Hud.Loot(N > 1 ? Loc.F("{0} × {1}", N, Loc.T(d?.Name ?? Id)) : d?.Name ?? Id, Looks.Rarity(d?.Rarity ?? Rarity.Common), d != null && d.Equips); Sfx.Ui(d != null && d.Rarity >= Rarity.Epic ? "pickup_rare" : "pickup", .6f); } } Fx.Flare(transform.position, .8f, .15f, Fx.White, Fx.Amber); Destroy(gameObject);
+            var p = Game.Profile; if (Id == "credits") { p.Earn(N); Hud.Loot($"+{N} credits", new Color(1, .8f, .4f)); Sfx.Ui("coin", .5f); } else if (Id == "heart") { h.Heal(N); h.Shield = Mathf.Min(h.MaxShield, h.Shield+N); Sfx.Ui("pickup", .4f); } else { var d = Catalog.Get(Id); if (d != null && !d.Stacks && p.Owns(Id)) { int c = Mathf.Max(20, d.Price/4); p.Earn(c); Hud.Loot(Loc.F("{0} (duplicate): +{1} credits", Loc.T(d.Name), Loc.N(c)), Looks.Rarity(d.Rarity)); } else { p.Add(Id, N); Hud.Loot(N > 1 ? Loc.F("{0} × {1}", N, Loc.T(d?.Name ?? Id)) : d?.Name ?? Id, Looks.Rarity(d?.Rarity ?? Rarity.Common), d != null && d.Equips); Sfx.Ui(d != null && d.Rarity >= Rarity.Epic ? "pickup_rare" : "pickup", .6f); } } Fx.Flare(transform.position, .8f, .15f, Fx.White, Fx.Amber); Destroy(gameObject);
         }
     }
 }

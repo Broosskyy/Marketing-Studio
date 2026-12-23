@@ -240,9 +240,11 @@ def main():
         f = f.replace('\\', '/')
         if '/Dev/' in f or '/Tests/' in f or '/Editor/' in f: continue
         for n, l in enumerate(open(f, encoding='utf-8-sig').read().split('\n'), 1):
+            for m in re.finditer(r'Loc\.F\("[^"]*\{\d\} credits[^"]*",(.{0,60})', l):
+                if 'Loc.N(' not in m.group(1): loose.append(f'credits without Loc.N  {f.split("/")[-1]}:{n}')
             for m in re.finditer(r'ToString\("(?:[NFP]\d|#,?[0#.]*|0\.0+)"\)', l):
                 if not re.search(r'\bname = [\w.]*$', l[:m.start()].rstrip('.')): loose.append(f'{m.group(0)}  {f.split("/")[-1]}:{n}')
-    show('numbers in the language of Windows, use Loc.N(...)', loose)
+    show('numbers in the language of Windows or without thousands separators, use Loc.N(...)', loose)
     for lang in langs:
         rows, bad, names = load(lang); have = lambda k: k in rows or capital(k) in rows
         print(f'---- {lang}: {len(rows)} rows')

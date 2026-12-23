@@ -57,6 +57,8 @@ namespace Nexus
             float behind = l[(int)(l.Count*(dark ? .45f : .55f))];
             // muted letters are drawn half transparent
             own = dark ? own : Mathf.Lerp(behind, own, letters.a);
+            // letters that are not in the picture (a black screen, something in front) cannot be read, whatever their colour says
+            own = dark ? Mathf.Max(own, l[(int)(l.Count*.02f)]) : Mathf.Min(own, l[(int)(l.Count*.98f)]);
             return (Mathf.Max(own, behind)+.05f)/(Mathf.Min(own, behind)+.05f);
         }
 
@@ -94,7 +96,9 @@ namespace Nexus
                 if (rawKey.IsMatch(l.text) && !(Showroom.Inside && Hud.Screen == "showroom")) faults.Add($"raw key: {text}");
                 if (picture && !(Showroom.Inside && l.fontSize < 22))
                 {
-                    float c = Contrast(picture, at, l.color);
+                    var ink = l.color;
+                    ink.a *= l.canvasRenderer.GetInheritedAlpha();
+                    float c = Contrast(picture, at, ink);
                     if (c < weakest) { weakest = c; weakestText = text; }
                     if (c < LeastContrast) faults.Add($"weak contrast ({c:0.0}): {text}");
                 }
@@ -159,6 +163,7 @@ namespace Nexus
         {
             yield return null;
             Canvas.ForceUpdateCanvases();
+            for (float t = 0; Hud.Dark && t < 4; t += Time.unscaledDeltaTime) yield return null;
             // boxes that slide in come to rest first
             Vector3 was = Vector3.one*9e9f;
             for (float t = 0; t < 1.5f; t += Time.unscaledDeltaTime)
@@ -281,7 +286,7 @@ namespace Nexus
             {
                 var rows = new List<(string, string)> { (Loc.T("Time"), "12:34"), (Loc.T("New attempts"), "3") };
                 foreach (var x in m.Extras) rows.Add((Loc.T(x.Text), Loc.T("Not this time")));
-                rows.Add((Loc.T("Pay"), Loc.F("{0} credits, {1} XP", 1250, 800)));
+                rows.Add((Loc.T("Pay"), Loc.F("{0} credits, {1} XP", Loc.N(1250), Loc.N(800))));
                 Hud.Summary(m.Title, rows.ToArray(), Loc.T(m.Summary));
                 yield return Legible("summary "+m.Id, m == CampaignScript.All[0]);
                 Hud.Close();

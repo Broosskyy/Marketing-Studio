@@ -85,7 +85,7 @@ namespace Nexus
 
         void MarketPage()
         {
-            Title(Loc.T("Trade"), Loc.F("{0} credits", Net.Credits)+". "+Loc.T("Online credits are earned in matches and cannot be bought"));
+            Title(Loc.T("Trade"), Loc.F("{0} credits", Loc.N(Net.Credits))+". "+Loc.T("Online credits are earned in matches and cannot be bought"));
             Tab("own", "My items", 0);
             Tab("shop", "Shop", 272);
             Tab("auctions", "Auctions", 544);
@@ -99,7 +99,7 @@ namespace Nexus
             if (chosen != null && tab == "own") Offer_();
         }
 
-        static string Named(string asset, int n) => asset == Bank.Credits ? Loc.F("{0} credits", n) : (n > 1 ? n+" × " : "")+Loc.T(Catalog.Get(asset)?.Name ?? asset);
+        static string Named(string asset, int n) => asset == Bank.Credits ? Loc.F("{0} credits", Loc.N(n)) : (n > 1 ? n+" × " : "")+Loc.T(Catalog.Get(asset)?.Name ?? asset);
 
         static string Named(List<(string asset, int n)> l)
         {
@@ -136,7 +136,7 @@ namespace Nexus
             string id = chosen;
             var p = Ui.Panel(root, Ui.Deep, true).At(.5f, .5f, 0, 0, 1000, 420);
             Ui.Text(p.transform, Named(id, 1), 44, Ui.Cream, TextAnchor.UpperLeft, true, true).At(0, 1, 40, -32, 900, 54);
-            T(Loc.F("Price: {0} credits", price), 34, Ui.Amber, 40, 100, 600, 44, p.transform);
+            T(Loc.F("Price: {0} credits", Loc.N(price)), 34, Ui.Amber, 40, 100, 600, 44, p.transform);
             int[] steps = { -100, -10, 10, 100 };
             for (int i = 0; i < 4; i++)
             {
@@ -198,7 +198,7 @@ namespace Nexus
             {
                 if (!Bank.Tradable(d.Id) || !d.Stacks && Net.Items.ContainsKey(d.Id)) continue;
                 var it = d;
-                Row(l, Named(d.Id, 1), Loc.F("{0} credits", d.Price), (Loc.T("Buy"), () => Net.Buy(it.Id, 1)));
+                Row(l, Named(d.Id, 1), Loc.F("{0} credits", Loc.N(d.Price)), (Loc.T("Buy"), () => Net.Buy(it.Id, 1)));
             }
         }
 
