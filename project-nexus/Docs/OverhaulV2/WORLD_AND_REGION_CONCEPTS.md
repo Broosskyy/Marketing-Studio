@@ -210,6 +210,9 @@ Ein helles Königreich mit Fluss, Feldern, Burg und einer Marktstadt mit steilen
 ![Nah: Marktplatz von Eichfurt zur blauen Stunde.](welten/harrenmark_nah.jpg)
 *Nah: Marktplatz von Eichfurt zur blauen Stunde.*
 
+![Materialtafel Harrenmark](welten/tafel_harrenmark.jpg)
+*Materialtafel, von links: Kalkstein, Eiche, Lehmputz, Dachziegel, Stroh, Pflaster*
+
 |  |  |
 |---|---|
 | **Farben** | Wiese `#62783a`, Weizen `#d8b45a`, Dachziegel `#b0573a`, Kalkstein `#a89c86`, Sommerhimmel `#7fa6c8` |
@@ -234,6 +237,9 @@ Bäume, so dick wie Häuser, und eine Stadt, die in ihnen wohnt. Lindenhall ist 
 
 ![Nah: Waldboden in der Dämmerung mit Laternen und Glühwürmchen.](welten/fluesterforst_nah.jpg)
 *Nah: Waldboden in der Dämmerung mit Laternen und Glühwürmchen.*
+
+![Materialtafel Flüsterforst](welten/tafel_fluesterforst.jpg)
+*Materialtafel, von links: helles Holz, Rinde, Blattschindeln, Goldschindeln, Moosfels, Waldboden*
 
 |  |  |
 |---|---|
@@ -260,6 +266,9 @@ Eine Stadt im Inneren eines Berges, groß genug für eigenes Wetter. Unten flie�
 ![Nah: der stille See unter den Hallen, zwei Bergleute machen Pause.](welten/tiefenhall_nah.jpg)
 *Nah: der stille See unter den Hallen, zwei Bergleute machen Pause.*
 
+![Materialtafel Tiefenhall](welten/tafel_tiefenhall.jpg)
+*Materialtafel, von links: Höhlenfels, behauener Stein, polierter Basalt, Gold, Glut, Kristall*
+
 |  |  |
 |---|---|
 | **Farben** | behauener Fels `#6e6a66`, Gold `#d9a441`, Glut `#e8712a`, Lichtkristall `#8cc4ff`, Tiefe `#2f3238` |
@@ -284,6 +293,9 @@ Felsnadeln ragen aus einem Wolkenmeer, auf ihnen Hallen mit geschwungenen Däche
 
 ![Nah: Abendglocke im Hof.](welten/hohenklang_nah.jpg)
 *Nah: Abendglocke im Hof.*
+
+![Materialtafel Hohenklang](welten/tafel_hohenklang.jpg)
+*Materialtafel, von links: rotes Holz, Glasurziegel, Kalkwand, Bronze, Karst, Papierfenster*
 
 |  |  |
 |---|---|
@@ -310,6 +322,9 @@ Weiße Häuser mit blauen Dächern an der Steilküste, rosa Salzbecken, bunte Se
 ![Nah: Der Hafen, kurz bevor der Sturm kommt.](welten/salzwind_nah.jpg)
 *Nah: Der Hafen, kurz bevor der Sturm kommt.*
 
+![Materialtafel Windkliff](welten/tafel_salzwind.jpg)
+*Materialtafel, von links: Kalkputz, blaue Ziegel, Kreide, Segeltuch, Stegholz, Salz*
+
 |  |  |
 |---|---|
 | **Farben** | Kalkweiß `#f4f1ea`, Dachblau `#2f6f9f`, Sole `#ee9fa8`, flaches Meer `#35a0a0`, Segelrot `#d8492f` |
@@ -334,6 +349,9 @@ Langhäuser mit geschwungenen Firsten an einem gefrorenen Fjord. Draußen ist es
 
 ![Nah: Morgensonne am Eisbogen, der Schlitten ist bereit.](welten/eisfjord_nah.jpg)
 *Nah: Morgensonne am Eisbogen, der Schlitten ist bereit.*
+
+![Materialtafel Skarheim am Glasfjord](welten/tafel_eisfjord.jpg)
+*Materialtafel, von links: geteertes Holz, Schnee, klares Eis, Torfdach, Fell, Eisen*
 
 |  |  |
 |---|---|
@@ -360,6 +378,9 @@ Schwarze Erde ist die beste Erde. Auf Terrassen wachsen Tee und violetter Lein, 
 ![Nah: heiße Quellen zwischen Basaltsäulen bei Nacht.](welten/aschgaerten_nah.jpg)
 *Nah: heiße Quellen zwischen Basaltsäulen bei Nacht.*
 
+![Materialtafel Aschgärten](welten/tafel_aschgaerten.jpg)
+*Materialtafel, von links: Basaltsockel, Ockerputz, rote Ziegel, Aschenboden, Lava, Basaltfels*
+
 |  |  |
 |---|---|
 | **Farben** | Asche `#37302d`, Ocker `#d8963c`, Glut `#ff5a14`, Tee `#6f8a34`, Lein `#9a6ac0` |
@@ -384,6 +405,9 @@ Pilze so hoch wie Häuser, Hütten auf Stelzen, ein Moor, das nachts leuchtet. H
 
 ![Nah: Nacht. Die Hüte leuchten, die Fähre wartet.](welten/schimmermoor_nah.jpg)
 *Nah: Nacht. Die Hüte leuchten, die Fähre wartet.*
+
+![Materialtafel Schimmermoor](welten/tafel_schimmermoor.jpg)
+*Materialtafel, von links: Pilzstiel, Pilzhut, Leuchthut, Strohdach, Stegholz, Torf*
 
 |  |  |
 |---|---|
@@ -410,6 +434,9 @@ Eine Stadt, die sechs Stunden dem Land gehört und sechs Stunden dem Meer. Diese
 ![Nah: dieselbe Straße bei Flut.](welten/ebbstadt_nah.jpg)
 *Nah: dieselbe Straße bei Flut.*
 
+![Materialtafel Ebbstadt](welten/tafel_ebbstadt.jpg)
+*Materialtafel, von links: Muschelkalk, blaues Mosaik, goldenes Mosaik, Perlmutt, Koralle, nasser Sand*
+
 |  |  |
 |---|---|
 | **Farben** | Muschelkalk `#ece3d2`, Mosaik `#1f6f8c`, Koralle `#d85a4a`, Tiefe `#1fa8a0`, nasser Sand `#c0a67e` |
@@ -434,6 +461,9 @@ Eine Stadt aus Lehm und blauen Kacheln am Rand der Wüste. Tagsüber lebt man un
 
 ![Nah: Basar am Mittag unter Sonnensegeln.](welten/sarhim_nah.jpg)
 *Nah: Basar am Mittag unter Sonnensegeln.*
+
+![Materialtafel Sarhim](welten/tafel_sarhim.jpg)
+*Materialtafel, von links: Lehm, blaue Kacheln, Teppich, Sonnensegel, Holzgitter, Ton*
 
 |  |  |
 |---|---|
@@ -460,6 +490,9 @@ Der helle Süden von Meridian: Straßenbahn, Cafés, Balkone voller Pflanzen, Se
 ![Nah: Café am Kai an einem Sommerabend.](welten/sonnenkai_nah.jpg)
 *Nah: Café am Kai an einem Sommerabend.*
 
+![Materialtafel Sonnenkai](welten/tafel_sonnenkai.jpg)
+*Materialtafel, von links: heller Beton, Kaimauer, Ziegelfassade, Putzfassade, Glas, Rasen*
+
 |  |  |
 |---|---|
 | **Farben** | heller Putz `#efe9dd`, Koralle `#d8826a`, Hafenblau `#2f6fa8`, Platanen `#6f9a3c`, Abendlicht `#f0c060` |
@@ -484,6 +517,9 @@ Eine Stadt in drei Etagen. Unten Regen, Garküchen und Leuchttafeln, oben Gärte
 
 ![Nah: der Markt ganz unten bei Regen.](welten/untermarkt_nah.jpg)
 *Nah: der Markt ganz unten bei Regen.*
+
+![Materialtafel Untermarkt](welten/tafel_untermarkt.jpg)
+*Materialtafel, von links: nasse Straße, Rost, dunkles Blech, Plane, weißer Lack, altes Holz*
 
 |  |  |
 |---|---|

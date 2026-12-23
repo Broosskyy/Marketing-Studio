@@ -140,7 +140,7 @@ class Gpu:
         if not hasattr(self, 'qp'): self.qp = H(); self.ok(vk.vkCreateQueryPool(self.dev, C.byref(QPool(type=2, count=2)), None, C.byref(self.qp))); self.log = []
         self.ok(vk.vkBeginCommandBuffer(c, C.byref(BeginInfo(flags=1)))); vk.vkCmdResetQueryPool(c, self.qp, 0, 2); vk.vkCmdWriteTimestamp(c, 1, self.qp, 0); rec(c); vk.vkCmdWriteTimestamp(c, 0x2000, self.qp, 1); self.ok(vk.vkEndCommandBuffer(c))
         a = (P*1)(c); t = time.perf_counter(); self.ok(vk.vkQueueSubmit(self.q, 1, C.byref(Submit(nc=1, c=C.cast(a, P))), H(0))); self.ok(vk.vkQueueWaitIdle(self.q)); t = time.perf_counter()-t
-        r = (u64*2)(); vk.vkGetQueryPoolResults(self.dev, self.qp, 0, 2, C.c_size_t(16), r, u64(8), 3); own = (r[1]-r[0])*1e-9; self.log.append((what, t, own)); self.longest = max(getattr(self, 'longest', 0), t); return t
+        r = (u64*2)(); vk.vkGetQueryPoolResults(self.dev, self.qp, 0, 2, C.c_size_t(16), r, u64(8), 3); own = (r[1]-r[0])*1e-9; self.log.append((what, t, own)); self.longest = max(getattr(self, 'longest', 0), t); self.own = own; return t
     def times(self):
         """Text about the jobs since the last call: number, time on the clock and on the card, the three slowest."""
         l = self.log; self.log = []
@@ -200,12 +200,13 @@ class Gpu:
             else: x = BufDesc(buffer=t[0], offset=0, range=2**64-1); h = 0; w.buf = C.cast(C.pointer(x), P)
             keep += [x, h]; self.vk.vkUpdateDescriptorSets(self.dev, 1, C.byref(w), 0, None)
 
-    def dispatch(self, pl, push, gx, gy):
-        b = C.create_string_buffer(push, len(push)); vk = self.vk; s = (H*1)(pl['set'])
+    def dispatch(self, pl, jobs):
+        """Runs some small tiles (push constants, groups x, groups y) that do not touch each other in one go, waits, returns the seconds the card needed."""
+        b = [C.create_string_buffer(p, len(p)) for p, _, _ in jobs]; vk = self.vk; s = (H*1)(pl['set'])
         def rec(c):
             vk.vkCmdBindPipeline(c, 1, pl['pipe']); vk.vkCmdBindDescriptorSets(c, 1, pl['layout'], 0, 1, s, 0, None)
-            vk.vkCmdPushConstants(c, pl['layout'], 32, 0, len(push), b); vk.vkCmdDispatch(c, gx, gy, 1)
-        return self.run(rec, 'tile')
+            for q, (p, gx, gy) in zip(b, jobs): vk.vkCmdPushConstants(c, pl['layout'], 32, 0, len(p), q); vk.vkCmdDispatch(c, gx, gy, 1)
+        self.run(rec, 'tile' if len(jobs) == 1 else f'{len(jobs)} tiles'); return self.own
 
 if __name__ == '__main__':
     g = Gpu(); print(g.name, [(t.flags, t.heap) for t in g.mp.types[:g.mp.nt]])

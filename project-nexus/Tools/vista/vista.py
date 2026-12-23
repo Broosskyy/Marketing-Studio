@@ -112,7 +112,7 @@ def room(mb, what='', patience=60):
         time.sleep(3)
 
 IN_SLOT = False   # make.py sets this when it runs inside the shared queue
-TILE, LONG = 128, .02   # largest tile in pixels, seconds after which tiles get smaller
+TILE, LONG, GOAL = 128, .02, .008   # largest tile in pixels, card seconds after which tiles get smaller, card seconds of the tiles sent together
 _gpu = None
 def device():
     """Card with the finished pipeline. The driver compiles it once per shader and needs much memory for that, so this comes before any scene."""
@@ -121,18 +121,15 @@ def device():
         if not IN_SLOT: raise SystemExit('Pictures are only rendered through the queue: use make.py')
         code = shader(); store = f'{OUT}/pipeline_{hashlib.sha1(code).hexdigest()[:12]}.bin'; room(1500, '(pipeline)'); t = time.time(); _gpu = gpu.Gpu(); _gpu.pl = _gpu.pipeline(code, 'a'+'b'*11, 40, store); print(f'  pipeline {time.time()-t:.1f} s, peak memory {peak():.0f} MB', flush=True)   # peak 606 MB when compiled anew
     return _gpu
-def tiles(g, w, h, push, size=32):
-    """One pass over w x h in small tiles, waits for the card after each. Returns the tile size for the next pass."""
-    y = 0; load = 0
-    while y < h:
-        x = 0; row = size
-        while x < w:
-            n = min(row, size); d = g.dispatch(g.pl, push(x, min(w, x+n), y, min(h, y+row)), (n+7)//8, (row+7)//8); x += n; load += d
-            if d > LONG and size > 16: size //= 2
-            if load > .04: time.sleep(.002); load = 0
-        y += row
-        if d < LONG/4 and size < TILE: size *= 2
-    return size
+def tiles(g, w, h, push, state=(32, 1)):
+    """One pass over w x h in small tiles. Sends as many tiles together as the card finishes in about 8 ms, then waits for it. Returns tile size and number for the next pass."""
+    size, n = state; todo = [(x, min(w, x+size), y, min(h, y+size)) for y in range(0, h, size) for x in range(0, w, size)]; load = 0; at = 0; worst = 0
+    while at < len(todo):
+        part = todo[at:at+n]; at += len(part); d = g.dispatch(g.pl, [(push(*t), (t[1]-t[0]+7)//8, (t[3]-t[2]+7)//8) for t in part]); each = d/len(part); worst = max(worst, each); load += d; n = int(min(max(1, GOAL/max(each, 1e-6)), n*2, 64))
+        if load > .04: time.sleep(.002); load = 0
+    if worst > LONG and size > 16: return size//2, 1
+    if worst < LONG/6 and size < TILE: return size*2, max(1, n//4)
+    return size, n
 
 class Ready:
     """Scene on the card."""
@@ -171,12 +168,12 @@ class Ready:
         g = s.g; k = dict(s.sc.sky); k.update(cam or s.sc.cam); k.update(over); k['asp'] = w/h; k['pix'] = 2*k['tanH']/h; k['nLight'] = s.nl; k['sunD'] = np.asarray(k['sunD'])/np.linalg.norm(k['sunD'])
         q = b''.join(np.asarray(k[n], '<f4').reshape(-1).tobytes() for n, _ in PAR); assert len(q) == 4*sum(c for _, c in PAR), [n for n, c in PAR if np.size(k[n]) != c]
         pb = g.upload(np.frombuffer(q, np.uint8)); mb = g.upload(np.frombuffer(b''.join(MATS[n]['pack'] for n in ORDER), np.uint8)); zero = np.zeros(w*h*4, '<f4'); ab = g.upload(zero); xb = g.upload(np.zeros(w*h*8, '<f4')); f = s.fix; g.bind(g.pl, [s.tl, ab, xb, f[0], f[1], f[2], mb, f[4], f[5], f[6], f[7], pb]); t0 = time.time()
-        print('  scene:', g.times()); size = 32
+        print('  scene:', g.times()); size = (32, 1)
         for p in range(24): size = tiles(g, 1024, 512, lambda x0, x1, y0, y1: struct.pack('<10I', w, h, p, y0, y1, seed, 1, 1, x0, x1), size)
-        size = 32
+        size = (32, 1)
         for n in range(spp): size = tiles(g, w, h, lambda x0, x1, y0, y1: struct.pack('<10I', w, h, n, y0, y1, seed, 0, 1, x0, x1), size)
         r = g.download(ab, w*h*16).view('<f4').reshape(h, w, 4); a = g.download(xb, w*h*32).view('<f4').reshape(h, w, 8); [g.free(b) for b in (pb, mb, ab, xb)]
-        if not quiet: print(f'  {w}x{h}, {spp} samples, {time.time()-t0:.1f} s, tiles of {size}', flush=True); print('  picture:', g.times(), flush=True)
+        if not quiet: print(f'  {w}x{h}, {spp} samples, {time.time()-t0:.1f} s, tiles of {size[0]}, up to {size[1]} together', flush=True); print('  picture:', g.times(), flush=True)
         c = np.maximum(a[..., 7:8], 1); return r[..., :3]/np.maximum(r[..., 3:], 1), np.concatenate([a[..., :3]/np.maximum(spp, 1), a[..., 4:7]/c, a[..., 3:4]/c], 2)
     def free(s):
         for a in s.as_: s.g.destroyAS(s.g.dev, a, None)

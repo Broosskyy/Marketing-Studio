@@ -16,7 +16,7 @@ Python with numpy and Pillow (`.pipeline/v313`), a graphics card with ray tracin
 
 One picture has three steps. `build` makes the scene on the processor. `shoot` is the only step on the graphics card. `develop` turns light into a picture.
 
-**The graphics card is shared with running games.** `shoot` always goes through the queue (`.pipeline/run.py <tree> exec`), stops starting pictures after 150 s, draws tiles of 128 pixels with one sample per pass and waits after each tile. Measured: 3 to 14 ms per tile. After each job `make.py` looks for driver events in the Windows log and stops if there are any. Do not make the tiles larger.
+**The graphics card is shared with running games.** `shoot` always goes through the queue (`.pipeline/run.py <tree> exec`), stops starting pictures after 200 s, draws tiles of 128 pixels with one sample per pass and waits after each tile. Measured: 3 to 14 ms per tile. After each job `make.py` looks for driver events in the Windows log and stops if there are any. Do not make the tiles larger.
 
 ## Files
 
