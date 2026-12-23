@@ -240,7 +240,7 @@ namespace Nexus
         void Block(ref Hit h)
         {
             guard -= h.GuardBreak ? 200 : h.Heavy || h.Kind == Element.Shock || h.Kind == Element.Blast ? h.Damage*1.5f : h.Damage;
-            h.Guard(.12f);
+            h.Guard(.12f, true);
             h.Stagger *= .15f;
             h.Push *= .2f;
             if (guard > 0) return;

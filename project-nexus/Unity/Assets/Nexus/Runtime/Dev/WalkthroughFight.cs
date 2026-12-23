@@ -272,7 +272,8 @@ namespace Nexus
             yield return One<Skitter>("kill", Blow.Kill, 2.4f, f => new Hit { Damage = 400, Stagger = 60, Push = 9, Kind = Element.Blade }, 90, 12);
             yield return One<Trooper>("kill_person", Blow.Kill, 2.4f, f => new Hit { Damage = 400, Stagger = 60, Push = 9, Kind = Element.Blade }, 90, 12);
             yield return One<Breacher>("shield", Blow.Shield, 5, f => new Hit { Damage = 14, Stagger = 6, Kind = Element.Kinetic, Via = Source.Gun });
-            yield return One<Brute>("armour", Blow.Armour, 6, f => new Hit { Damage = 14, Stagger = 6, Kind = Element.Kinetic, Via = Source.Gun });
+            yield return One<Brute>("shield_arm", Blow.Shield, 6, f => new Hit { Damage = 14, Stagger = 6, Kind = Element.Kinetic, Via = Source.Gun });
+            yield return One<Lancer>("armour", Blow.Armour, 6, f => new Hit { Damage = 14, Stagger = 6, Kind = Element.Kinetic, Via = Source.Gun }, before: f => f.Elevate(Elite.Plated));
             yield return One<FoldWraith>("immune", Blow.Immune, 6, f => new Hit { Damage = 14, Stagger = 6, Kind = Element.Kinetic, Via = Source.Gun });
             foreach (Element e in (Element[])Enum.GetValues(typeof(Element)))
                 if (e != Element.Kinetic && e != Element.Impact && e != Element.Blade) yield return One<Lancer>("power_"+e.ToString().ToLower(), Blow.Medium, 6, f => new Hit { Damage = 60, Stagger = 30, Push = 4, Kind = e, Via = Source.Power }, 4000, 6);
