@@ -159,7 +159,9 @@ namespace Nexus
             {
                 while (!over && Postmaster.Now)
                 {
-                    bot.Play(h, Postmaster.Now);
+                    // In the air he may finish what he does there, otherwise the shots bring him down before the dive.
+                    if (Postmaster.Now.Flier) { Controls.LetGo(); Aim(Postmaster.Now.Center); }
+                    else bot.Play(h, Postmaster.Now);
                     yield return null;
                 }
             }
