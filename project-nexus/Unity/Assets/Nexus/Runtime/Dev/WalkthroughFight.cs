@@ -278,6 +278,38 @@ namespace Nexus
             foreach (Element e in (Element[])Enum.GetValues(typeof(Element)))
                 if (e != Element.Kinetic && e != Element.Impact && e != Element.Blade) yield return One<Lancer>("power_"+e.ToString().ToLower(), Blow.Medium, 6, f => new Hit { Damage = 60, Stagger = 30, Push = 4, Kind = e, Via = Source.Power }, 4000, 6);
 
+            // ---- the same heavy blow against different weights, seen from the side: who gives way, how far, and in which direction
+            var way = new Dictionary<string, float>();
+            IEnumerator Shove<T>(string name, float from) where T : Foe
+            {
+                Gone();
+                yield return Place(at-Vector3.forward*3, Vector3.forward);
+                var f = Dummy<T>(at+Vector3.forward*6, 9000);
+                yield return Wait(1.7f);
+                Vector3 dir = Vector3.right*from, a = f.transform.position, eye = a+new Vector3(from*1.5f, 1.9f, -7.5f), look = a+new Vector3(from*1.5f, 1.1f, 0);
+                f.transform.rotation = Quaternion.LookRotation(dir);        // from behind, so that no shield is in between
+                Cam.Direct(null, new Cam.Shot { A = eye, B = eye, LookA = look, LookB = look, Time = 2.4f, FovA = 50, FovB = 50 });
+                yield return Wait(.3f);
+                f.transform.rotation = Quaternion.LookRotation(dir);
+                a = f.transform.position;
+                Time.captureFramerate = 60;
+                yield return null;
+                f.Take(new Hit { Damage = 160, Stagger = 90, Push = 12, Heavy = true, Kind = Element.Blade, FromHero = true, Dir = dir, Point = f.Center-dir*f.Radius, Normal = -dir });
+                yield return BlowStrip("shove_"+name, 12, 4);
+                Time.captureFramerate = 0;
+                Vector3 went = Kit.Flat(f.transform.position-a);
+                way[name] = Vector3.Dot(went, dir);
+                graded.Add($"shove {name}: {way[name]:0.00} m along the blow, {Mathf.Abs(went.z):0.00} m aside, weight {f.Weight}");
+                yield return Until(() => !Cam.Directing, 4);
+            }
+            yield return Shove<Skitter>("skitter", 1);
+            yield return Shove<Lancer>("lancer", 1);
+            yield return Shove<Lancer>("lancer_back", -1);
+            yield return Shove<Trooper>("trooper", 1);
+            yield return Shove<Brute>("brute", 1);
+            Check("a heavy blow moves everybody away from it: "+string.Join(", ", way.Select(p => $"{p.Key} {p.Value:0.0} m")), way.Where(p => p.Key != "brute").All(p => p.Value > .5f) && way["brute"] > 0);
+            Check("light ones fly further than heavy ones", way["skitter"] > way["lancer"] && way["lancer"] > way["brute"]);
+
             // ---- fast fire: one figure that grows beside the enemy, and none when they are switched off
             Gone();
             yield return Place(at, Vector3.forward);
