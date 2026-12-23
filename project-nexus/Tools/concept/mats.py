@@ -52,7 +52,7 @@ def fur_d(comb=(0, 0, -1), scale=1.0):
     d = _d(comb); return f'(n3((p-{d}*dot(p,{d})*.72)*{F(62*scale)}+.6*n3(p*{F(20*scale)}))*1.1+n3((p-{d}*dot(p,{d})*.8)*{F(140*scale)})*.5-.7)'
 
 # ---- organic
-SKIN = {'fair': '#d9a88c', 'light': '#cf9a78', 'olive': '#b98560', 'tan': '#a06a45', 'brown': '#7a4b30', 'dark': '#4f2f20'}
+SKIN = {'fair': '#d9a88c', 'light': '#cf9a78', 'olive': '#b98560', 'tan': '#9c6b4b', 'brown': '#6f4836', 'dark': '#4a3026'}
 def skin(tone='light', rough=.48, flush=.2, age=0.0, extra=''):
     """a: lips, brows and lashes, blush, nails from the head and hand volumes (zero elsewhere)."""
     b = SKIN.get(tone, tone); return Mat(f'let f=fbm(p*22.); let g=n3(p*170.); M.col={c3(b)}*(.90+.16*f+.05*(g-.5)); M.col=mix(M.col,M.col*vec3f(1.10,.72,.66),clamp(a.z*{F(flush*1.6)}+.10*f,0.,1.)); M.col=mix(M.col,{c3(b)}*vec3f(.80,.42,.40),clamp(a.x,0.,1.)*.85); M.col=mix(M.col,{c3(b)}*1.18+.03,clamp(a.w,0.,1.)*.5); M.rough={F(rough)}+.12*(g-.5)-.10*a.x-.12*a.w; M.f0=.032; M.sss=.0042; M.ssc=vec3f(1.,.42,.26); M.col*=1.-{F(.15+.3*age)}*sst(.0,-.5,gC);{extra}', f'(.00016*n3(p*620.)+{F(.0002+.0007*age)}*fbm(p*90.))', eps=.0011)

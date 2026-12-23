@@ -128,7 +128,7 @@ class Person:
     """traits: for human.shape(). face: expression units and weights. size: overall height. bones: {bone: (length, thickness)} changes proportions of a bone and everything on it stays attached.
     pose: spine/neck/head: (pitch forward, roll to the right side, yaw to the left) in degrees; hips: shift (x, y, z) and turn; arm_r/arm_l, leg_r/leg_l: dict(at, pole, dir, palm) in world metres; hand_r: name of HANDS or tuple."""
     def __init__(s, traits=None, face=None, height=1.75, bones=None, pose=None, tone='light', res=1.0, name='', hands=True, look=(0, 0), details=None):
-        key = hashlib.sha1(repr((traits, face, height, bones, sorted((pose or {}).items(), key=str), res, look, 'v9')).encode()).hexdigest()[:16]; s.tone = tone; s.res = res; s.traits = traits or {}; f = f'{CACHE}/p{key}.pkl'; s.pose = pose or {}; s.height = height; s.lookat = look
+        key = hashlib.sha1(repr((traits, face, height, bones, sorted((pose or {}).items(), key=str), res, look, 'v10')).encode()).hexdigest()[:16]; s.tone = tone; s.res = res; s.traits = traits or {}; f = f'{CACHE}/p{key}.pkl'; s.pose = pose or {}; s.height = height; s.lookat = look
         if os.path.exists(f):
             try: d = pickle.load(open(f, 'rb')); s.__dict__.update(d); s._nodes(); return
             except Exception: pass
@@ -188,7 +188,7 @@ class Person:
     def _bake(s):
         raw = {}; v = s.v; mk = masks(); k = s.height/1.75*s.res
         for part, lev, h in (('rest', 1, .0062*k), ('head', 2, .00175*k), ('hand_r', 2, .0018*k), ('hand_l', 2, .0018*k)):
-            M, f = topology(part, lev); x = M@v; n = normals(x, f); at = np.concatenate([M@s.rest, np.zeros((len(x), 1))], 1) if part == 'rest' else M@mk; fc = x[f].mean(1); fn = nrm_rows(n[f].mean(1)); cp, cn = caps(x, f, h*.8); T_ = cKDTree(x); ca = at[T_.query(cp)[1]] if len(cp) else at[:0]; raw[part] = (*volume(np.concatenate([x, fc, cp]), np.concatenate([n, fn, cn]), h, pad=.03*k if part == 'rest' else .008*k, attr=np.concatenate([at, at[f].mean(1), ca]), attr_h=2), h)
+            M, f = topology(part, lev); x = M@v; n = normals(x, f); at = np.concatenate([M@s.rest, np.zeros((len(x), 1))], 1) if part == 'rest' else M@mk; fc = x[f].mean(1); fn = nrm_rows(n[f].mean(1)); cp, cn = caps(x, f, h*.8); T_ = cKDTree(x); ca = at[T_.query(cp)[1]] if len(cp) else at[:0]; raw[part] = (*volume(np.concatenate([x, fc, cp]), np.concatenate([n, fn, cn]), h, pad=.055*k if part == 'rest' else .008*k, attr=np.concatenate([at, at[f].mean(1), ca]), attr_h=2), h)
         s.raw = raw; s.eye0 = {}
         for q in 'rl':
             i = np.unique(H.F[H.faces(f'helper-{q}-eye')]); c = v[i].mean(0); s.eye0[q] = (c, np.percentile(np.linalg.norm(v[i]-c, axis=1), 90)); lash = np.unique(H.F[H.faces(f'helper-{q}-eyelashes-1', f'helper-{q}-eyelashes-2')]); s.eye0['lash_'+q] = v[lash]
@@ -239,7 +239,7 @@ class Person:
         if body: f.add(sd.Plain(s.body), skin)
         if head:
             f.add(s.head, skin)
-            for q in 'rl': n, (c, R), k = s.eyes[q]; f.add(n, m.eye(iris, size=k, glowc=glow), (c, R)); L = s.eye0['lash_'+q]; f.add(sd.balls(L[::1], .00026*s.height/1.75), m.flat(lash, .6))
+            for q in 'rl': n, (c, R), k = s.eyes[q]; f.add(n, m.eye(iris, size=k, glowc=glow), (c, R)); L = s.eye0['lash_'+q]; L = L[((L-c)@s.R['head'])[:, 2] > .001]; f.add(sd.balls(L, .00019*s.height/1.75), m.flat(lash, .6))
         if hands:
             for q in 'rl': f.add(s.hand[q], skin)
 

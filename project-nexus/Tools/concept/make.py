@@ -62,6 +62,11 @@ def main(cmd, ids, opt):
 if __name__ == '__main__':
     sys.modules['make'] = sys.modules['__main__']; a = sys.argv[1:]
     if a[0] == 'worker': import json; worker(a[1], a[2], json.loads(a[3]), a[4:])
+    elif a[0] == 'peek':   # peek <picture> <from> <to>: what is ready so far, while the queue still works
+        import glob; o = []; lab = []
+        for d in sorted(glob.glob(f'{WORK}/jobs/*')):
+            for j, R in card.fetch(d, True): o.append(im(studio.develop(j, R))); lab.append(j['name'])
+        lo, hi = int(a[2]), int(a[3]); print(lab); sheet(a[1], o[lo:hi], min(4, hi-lo), lab[lo:hi])
     else:
         opt = {}
         for x in [x for x in a if '=' in x]: k, v = x.split('=', 1); opt[k] = eval(v)

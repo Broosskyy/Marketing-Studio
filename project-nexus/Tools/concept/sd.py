@@ -284,3 +284,42 @@ def write(fig, human=None):
     lo, hi = fig.box(); src = {'BIND': '\n'.join(bind), 'PARTS': '\n'.join([fig.extra]+c.fn+parts), 'MAP': '\n'.join(body), 'BUMP': bm, 'MATER': mm, 'DENS': fig.dens or 'return vec4f(0);', 'VOLCOL': fig.volcol, 'SIGM': F(fig.sigm)}
     const = dict(GLASS='true' if any(m.ior for m in mats) else 'false', HUMAN=f'{mats.index(human)+1}u' if human in mats else '999u', STEP=F(fig.step))
     return src, const, c, (lo-.004, hi+.004)
+
+class Halfcut(N):
+    """Half space given by a WGSL expression of p (inside where negative); for cutting with a drawn edge."""
+    def __init__(s, code, grad=1.6): s.code = code; s.g = grad; s.lo = V(-9, -9, -9); s.hi = V(9, 9, 9)
+    def w(s, c, p): v = c.var('d'); c.out.append(f'var {v}=0.;{{let p={p};{v}=({s.code})/{F(s.g)};}}'); return v
+    def ev(s, x): return x[..., 0]+.055
+class Rays(N):
+    """Tapered rods (a, b, ra, rb); the material reads a.x = 0 at the root to 1 at the tip."""
+    def __init__(s, rows): s.r = [(V(a), V(b), float(p), float(q)) for a, b, p, q in rows]; s.lo = np.min([np.minimum(a, b) for a, b, *_ in s.r], 0)-.02; s.hi = np.max([np.maximum(a, b) for a, b, *_ in s.r], 0)+.02
+    def w(s, c, p):
+        o = c.push([y for a, b, q, r in s.r for y in ((*a, q), (*b, r))]); d, i, t = c.var('d'), c.var('i'), c.var('t'); c.out.append(f'var {d}=INF;var {t}=0.;for(var {i}=0;{i}<{len(s.r)};{i}++){{let a=D[{o}+2*{i}];let b=D[{o}+2*{i}+1];let v=b.xyz-a.xyz;let q={p}-a.xyz;let h=clamp(dot(q,v)/dot(v,v),0.,1.);let e=length(q-v*h)-mix(a.w,b.w,h);if(e<{d}){{{d}=e;{t}=h;}}}}gA=vec4f({t},0.,0.,0.);'); return d
+    def ev(s, x):
+        d = np.full(x.shape[:-1], 1e9)
+        for a, b, p, q in s.r: v = b-a; h = np.clip((x-a)@v/(v@v), 0, 1); d = np.minimum(d, ln(x-a-h[..., None]*v)-(p+(q-p)*h))
+        return d
+class Boxes(N):
+    """Many rounded boxes from data: rows (centre, half sizes, R, radius). a = (local position / half size, number 0..1)."""
+    def __init__(s, rows, k=0):
+        s.b = [(V(c), V(h), np.eye(3) if R is None else np.asarray(R, float), float(r)) for c, h, R, r in rows]; s.k = k; e = [np.abs(R)@h for c, h, R, r in s.b]; s.lo = np.min([c-x for (c, *_), x in zip(s.b, e)], 0); s.hi = np.max([c+x for (c, *_), x in zip(s.b, e)], 0)
+    def w(s, c, p):
+        o = c.push([x for q, h, R, r in s.b for x in ((*q, r), quat(R), (*h, np.linalg.norm(h)))]); d, i = c.var('d'), c.var('i'); n = len(s.b)
+        c.out.append(f'var {d}=INF;var a{i}=vec4f(0);for(var {i}=0;{i}<{n};{i}++){{let a=D[{o}+3*{i}];let h=D[{o}+3*{i}+2];let q0={p}-a.xyz;let bd=length(q0)-h.w;if(bd<{d}){{let b=D[{o}+3*{i}+1];let u=-b.xyz;let q=q0+2.*cross(u,cross(u,q0)+b.w*q0);let z=abs(q)-(h.xyz-a.w);let e=length(max(z,vec3f(0)))+min(max(z.x,max(z.y,z.z)),0.)-a.w;if(e<{d}){{{d}=e;a{i}=vec4f(q/h.xyz,(f32({i})+.5)/{F(n)});}}}}}}gA=a{i};'); return d
+    def ev(s, x):
+        d = np.full(x.shape[:-1], 1e9)
+        for c, h, R, r in s.b: q = np.abs((x-c)@R)-(h-r); d = np.minimum(d, ln(np.maximum(q, 0))+np.minimum(q.max(-1), 0)-r)
+        return d
+class Tris(N):
+    """Folded sheet from flat triangles (a, b, c), half thickness t. a = (side -1/+1, distance to the nearest fold, number 0..1, 0)."""
+    def __init__(s, tr, t=.0022): s.t = t; s.tr = np.array(tr, float).reshape(-1, 3, 3); s.lo = s.tr.min((0, 1))-t-.002; s.hi = s.tr.max((0, 1))+t+.002
+    def w(s, c, p):
+        rows = []
+        for q in s.tr: m = q.mean(0); rows += [(*m, np.linalg.norm(q-m, axis=1).max()), (*q[0], 0), (*q[1], 0), (*q[2], 0)]
+        o = c.push(rows); d, i = c.var('d'), c.var('i'); n = len(s.tr)
+        c.out.append(f'var {d}=INF;var a{i}=vec4f(0);for(var {i}=0;{i}<{n};{i}++){{let m=D[{o}+4*{i}];if(length({p}-m.xyz)-m.w-{F(s.t)}<{d}){{let a=D[{o}+4*{i}+1].xyz;let b=D[{o}+4*{i}+2].xyz;let c=D[{o}+4*{i}+3].xyz;let ba=b-a;let cb=c-b;let ac=a-c;let pa={p}-a;let pb={p}-b;let pc={p}-c;let nn=normalize(cross(ba,ac));let e1=length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.));let e2=length(pb-cb*clamp(dot(pb,cb)/dot(cb,cb),0.,1.));let e3=length(pc-ac*clamp(dot(pc,ac)/dot(ac,ac),0.,1.));let ed=min(e1,min(e2,e3));let ins=sign(dot(cross(ba,nn),pa))+sign(dot(cross(cb,nn),pb))+sign(dot(cross(ac,nn),pc));let h=dot(nn,pa);let e=select(ed,abs(h),abs(ins)>2.5)-{F(s.t)};if(e<{d}){{{d}=e;a{i}=vec4f(sign(h),ed,(f32({i})+.5)/{F(n)},0.);}}}}}}gA=a{i};'); return d
+    def ev(s, x):
+        d = np.full(x.shape[:-1], 1e9); sh = x.shape[:-1]; X_ = x.reshape(-1, 3); d = d.reshape(-1)
+        for a, b, c in s.tr:
+            n = np.cross(b-a, a-c); n = n/max(np.linalg.norm(n), 1e-9); g = lambda p, q: ln(X_-p-np.clip((X_-p)@(q-p)/max((q-p)@(q-p), 1e-9), 0, 1)[:, None]*(q-p)); ed = np.minimum(g(a, b), np.minimum(g(b, c), g(c, a))); i = np.sign((X_-a)@np.cross(b-a, n))+np.sign((X_-b)@np.cross(c-b, n))+np.sign((X_-c)@np.cross(a-c, n)); d = np.minimum(d, np.where(np.abs(i) > 2.5, np.abs((X_-a)@n), ed)-s.t)
+        return d.reshape(sh)

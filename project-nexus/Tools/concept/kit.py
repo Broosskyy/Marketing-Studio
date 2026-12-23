@@ -65,7 +65,7 @@ def shoulder_cape(P, length=1.1, hem=1.9, collide=(), wide=1.0, key='cape', back
     k = P.height/1.75; R = P.R['spine_03']; J = P.J['spine_03']; sx = P.J['upperarm_r'][0]*wide; q = np.array([(sx, .035*k, 1.425*k-drop), (sx*.98, -.01*k, 1.45*k-drop), (sx*.72, -.055*k, 1.485*k-drop), (sx*.35, -.075*k, 1.50*k-drop), (0, -.08*k, 1.502*k-drop)]); q[:, 1] -= back; q = np.concatenate([q, (q*V(-1, 1, 1))[-2::-1]]); return drape.cape(P.jp['spine_03']+(q-J)@R.T, length*k, hem*k, n=n, m=m_, collide=[P.body, P.head, *collide], gather=gather, key=key, spread=.12, **kw)
 def hood(f, P, mat, open_=1.0, peak=.05, lining=None, back=.03, wide=1.0, low=0.0):
     """Hood around the head: shell with a face opening, runs into a collar."""
-    k = P.height/1.75; J = P.J['head']; c = J+V(0, .012, .085)*k; o = ell(c+V(0, -.012*k, .012*k), (.112*k*wide, .140*k, .150*k)); o = U(.06*k, o, cone(c+V(0, -.06, .06)*k, c+V(0, -.10-back, .10+peak)*k, .07*k, .022*k), cone(c+V(0, -.035, -.06)*k, c+V(0, -.045, -.17-low)*k, .105*k*wide, .125*k*wide)); s = Shell(o, .0045*k); cut = ell(c+V(0, .135, -.012)*k, (.078*k*open_*wide, .12*k, .112*k*open_)); n = C(.010*k, s, cut, box(c+V(0, 0, -.42)*k, (.4, .4, .2*k))); rim = I(.003, o.grow(.004*k).shell(.007*k), cut.shell(.010*k)); n = U(.01, n, rim).disp(f'(fbm(p*22.)-.5)+.6*sin(p.y*{F(70/k)}+4.*fbm(p*9.))*fbm(p*14.)', .006*k); w = P.on('head', n); f.add(w, mat, P.frame('head')); return w
+    k = P.height/1.75; J = P.J['head']; c = J+V(0, .012, .085)*k; o = ell(c+V(0, -.012*k, .012*k), (.112*k*wide, .140*k, .150*k)); o = U(.06*k, o, cone(c+V(0, -.06, .06)*k, c+V(0, -.10-back, .10+peak)*k, .07*k, .022*k), cone(c+V(0, -.028, -.06)*k, c+V(0, -.016, -.17-low)*k, .108*k*wide, .134*k*wide)); s = Shell(o, .0045*k); cut = ell(c+V(0, .135, -.022)*k, (.080*k*open_*wide, .125*k, .122*k*open_)); n = C(.010*k, s, cut, box(c+V(0, 0, -.42)*k, (.4, .4, .2*k))); rim = I(.003, o.grow(.004*k).shell(.007*k), cut.shell(.010*k)); n = U(.01, n, rim).disp(f'(fbm(p*22.)-.5)+.6*sin(p.y*{F(70/k)}+4.*fbm(p*9.))*fbm(p*14.)', .006*k); w = P.on('head', n); f.add(w, mat, P.frame('head')); return w
 
 # ---------------------------------------------------------------- armour, designed in the rest pose
 def cuirass(P, z0=1.0, z1=1.42, off=.030, ridge=.016, belly=.0, neck=.105, arm=.078):
@@ -106,8 +106,9 @@ def sword(L=.95, w=.026, grip=.17, guard=.11, mats=None, tip=.12, fuller=True, g
     b = ext([(-w, 0), (-w*.94, L-tip), (0, L), (w*.94, L-tip), (w, 0)], .0042, bev=.0, r=.0006, c=(0, 0, 0), R=np.stack([V(1, 0, 0), V(0, 0, 1), V(0, -1, 0)], 1)); edge = Disp(b, '0.', .0); blade = I(.0008, ext([(-w, 0), (-w*.94, L-tip), (0, L), (w*.94, L-tip), (w, 0)], .0050, bev=-.0035, r=.0004, R=np.stack([V(1, 0, 0), V(0, 0, 1), V(0, -1, 0)], 1)), box((0, 0, L/2), (1, 1, 1))); 
     if fuller: blade = C(.002, blade, Sym(cone((0, .0075, .02), (0, .0075, L*.62), .0062, .004)), Sym(cone((0, -.0075, .02), (0, -.0075, L*.62), .0062, .004)))
     g = U(.012, cone((-guard, 0, -.006), (0, 0, -.004), .0085, .0115), cone((guard, 0, -.006), (0, 0, -.004), .0085, .0115), ball((guard, 0, -.006), .012), ball((-guard, 0, -.006), .012)); return [(blade, 'blade'), (g, 'guard'), (U(.004, cyl((0, 0, -grip), (0, 0, -.008), .0135, .0145).disp('sin(p.z*420.+atan2(p.x,p.y)*1.)', .0011)), 'grip'), (ell((0, 0, -grip-.016), (.024, .016, .022)), 'guard')]
-def held(f, parts, mats, c, R, k=1.0):
+def held(f, parts, mats, c, R, k=1.0, toward=None):
     """Add a list of (node, key) at a world frame."""
+    if toward is not None and R[:, 2]@V(*toward) < 0: R = R@rot(180)          # the hand gives the axis, toward says which end is up
     for n, key in parts: q = n.at(c, R, k); f.add(q, mats[key], (c, R))
 def curved_shield(w, h, r, th=.012, top=0.0, point=0.0, corner=.05):
     """Shield plate bent around a vertical axis; local x across, z up, y outwards. Node plus function for things on its face."""
@@ -171,3 +172,60 @@ def grass_on(f, height, xy, mat, L=(.05, .12), h=.0042, seed=2, r=.0028, lean=(0
 def arc(a, b, seed=0, n=9, jag=.10, bow=(0, 0, 0)):
     """Jagged lightning path from a to b."""
     g = np.random.default_rng(seed); a, b = V(*a), V(*b); L = np.linalg.norm(b-a); t = np.linspace(0, 1, n); w = np.sin(np.pi*t)**.5; o = g.normal(size=(n, 3))*L*jag*w[:, None]; return a+(b-a)*t[:, None]+o+np.array(bow, float)*np.sin(np.pi*t)[:, None]
+
+# ---------------------------------------------------------------- modern wardrobe
+def coat(f, P, mat, length=.62, hem=1.9, off=.024, slot=.03, key='coat', t=1.86, z=1.0, z1=1.485, collar=.07, lining=None, a=(7, 58), wrinkle=(55, 12), pocket=False, arms='rl', **kw):
+    """Open coat or jacket: soft upper part with a front slit, simulated skirt (length 0: ends at the waist), stand-up collar."""
+    k = P.height/1.75; up = [r_torso(P, (.96 if length else .90)*k, z1*k)]+[r_arm(P, q, 0, t, .13) for q in arms]; n = P.wear(off*k, U(0, *up), folds(*wrinkle), soft=.9); n = C(.004, n, P.on('spine_03', ext([(-.004-slot*.4, .85*k), (.004+slot*.4, .85*k), (slot, 1.25*k), (slot*2.3, 1.55*k), (-slot*2.3, 1.55*k), (-slot, 1.25*k)], .16, c=(0, .20, 0), R=np.stack([V(1, 0, 0), V(0, 0, 1), V(0, -1, 0)], 1)))) if slot else n; f.add(n, mat)
+    if length: f.add(drape.cape(waist_ring(P, z, off+.010, 64)[a[0]:a[1]], length*k, hem*k, n=int(14+length*30), m=68, collide=[P.body], key=key, gather=1.12, spread=.06, stiff=.4, **kw), mat)
+    if collar: y = P.J['neck_01'][1]; f.add(P.on('spine_03', C(.003, Loft([(1.405*k, 0, y-.012, .118*k, .100*k), (1.445*k, 0, y-.012, .098*k, .090*k), ((1.445+collar)*k, 0, y-.020, .104*k, .098*k)]).shell(.0042), ext([(0, 1.36*k), (.12, 1.62*k), (-.12, 1.62*k)], .2, c=(0, .20, 0), R=np.stack([V(1, 0, 0), V(0, 0, 1), V(0, -1, 0)], 1)))), lining or mat)
+def ribbon(pts, w, up=(0, 0, 1), th=.0036, h=.0045, wave=.0, waves=3., n=44, taper=1.0, twist=0, seed=0):
+    """Strip of cloth along a path. wave: flutter in metres, growing towards the free end."""
+    s = spline(np.array(pts, float), 12); i = np.linspace(0, len(s)-1, n); s = np.stack([np.interp(i, np.arange(len(s)), s[:, c]) for c in range(3)], 1); t = np.linspace(0, 1, n)[:, None]; d = np.gradient(s, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); u = V(*up)-d*(d@V(*up))[:, None]; u /= np.linalg.norm(u, axis=1, keepdims=True); o = np.cross(d, u); a = np.radians(twist)*t; e = u*np.cos(a)+o*np.sin(a); g = np.cross(d, e)
+    s = s+g*(np.sin(t*2*np.pi*waves+seed)*wave*t**.7)+e*(np.sin(t*2*np.pi*waves*.6+seed*2)*wave*.5*t); W = w*(1+(taper-1)*t); return drape.sheet(np.stack([s+e*W*x+g*(np.sin(x*6+t*9+seed)*W*.10) for x in np.linspace(-.5, .5, 7)], 1), th, h, k=3)
+def slices(node, axis, step, r, lo=None, hi=None, h=.012, minlen=.05, keep=None, jitter=0, seed=0):
+    """Contour lines of a body as thin wires: list of (n, 3) paths."""
+    from skimage.measure import find_contours
+    lo = V(node.lo if lo is None else lo); hi = V(node.hi if hi is None else hi); o = [i for i in range(3) if i != axis]; g = np.random.default_rng(seed); out = []
+    for z in np.arange(lo[axis]+step*.5, hi[axis], step):
+        a = np.arange(lo[o[0]]-.02, hi[o[0]]+.02, h); b = np.arange(lo[o[1]]-.02, hi[o[1]]+.02, h); x = np.zeros((len(a), len(b), 3)); x[..., o[0]] = a[:, None]; x[..., o[1]] = b[None]; x[..., axis] = z; d = node.ev(x.reshape(-1, 3)).reshape(len(a), len(b))
+        for c in find_contours(d, 0):
+            p = np.zeros((len(c), 3)); p[:, o[0]] = lo[o[0]]-.02+c[:, 0]*h; p[:, o[1]] = lo[o[1]]-.02+c[:, 1]*h; p[:, axis] = z+g.normal(0, jitter); L = np.linalg.norm(np.diff(p, axis=0), axis=1).sum()
+            if L < minlen: continue
+            n = max(6, int(L/.022)); i = np.linspace(0, len(p)-1, n); p = np.stack([np.interp(i, np.arange(len(p)), p[:, q]) for q in range(3)], 1)
+            if keep is None: out.append(p)
+            else:
+                m = keep(p); j = np.flatnonzero(np.diff(np.r_[0, m.astype(int), 0])); out += [p[s:e] for s, e in zip(j[::2], j[1::2]) if e-s > 2]
+    return out
+def wires(f, paths, r, mat, h=None, size=.55):
+    """Paths into volumes, grouped by place."""
+    h = h or max(r*.9, .0016); cells = {}
+    for p in paths: cells.setdefault(tuple(np.floor(p.mean(0)/size).astype(int)), []).append(p)
+    for q in cells.values(): n = 40; f.add(drape.strands(np.array([np.stack([np.interp(np.linspace(0, len(p)-1, n), np.arange(len(p)), p[:, c]) for c in range(3)], 1) for p in q]), r, r, h=h, k=2, pad=.004), mat)
+def shoes(f, P, mat, sole, h=.10): boots(f, P, mat, h, .010, sole, shoe=True, heel=.006)
+def person_nodes(P): return U(0, Plain(P.body), Plain(P.head), Plain(P.hand['r']), Plain(P.hand['l']))
+
+# ---------------------------------------------------------------- mechanics
+def piston(a, b, r=.03, t=.55):
+    """Hydraulic cylinder: (sleeve, polished rod)."""
+    a, b = V(*a), V(*b); m = a+(b-a)*t; d = nrm(b-a); return U(.002, cyl(a, m, r, r=.004), cyl(m-d*.02, m+d*.012, r*1.16, r=.003), ball(a, r*1.15)), U(.0, cone(a+(b-a)*.3, b, r*.52), ball(b, r*.95))
+def hinge(c, ax, r=.05, w=.06): ax = nrm(ax); return U(.002, cyl(V(*c)-ax*w, V(*c)+ax*w, r, r=.006), cyl(V(*c)-ax*(w+.012), V(*c)+ax*(w+.012), r*.55, r=.004))
+def link_chain(pts, s=.03, r=.006):
+    """Chain links along a path as instances."""
+    q = spline(np.array(pts, float), 12); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; n = max(2, int(L[-1]/(s*1.5))); t = np.linspace(0, L[-1], n); p = np.stack([np.interp(t, L, q[:, c]) for c in range(3)], 1); d = np.gradient(p, axis=0); one = tube([(np.cos(a)*s*.55, 0, np.sin(a)*s) for a in np.linspace(0, 2*np.pi, 13)], r); return Inst(one, [(p[i], look(d[i], (.3, .5, .8))@rot(z=90*(i % 2)), 1) for i in range(n)])
+
+def shrink(f, g, k, t=(0, 0, 0), R=None):
+    """All parts of figure g into f, scaled by k (for very small and very large people)."""
+    R = np.eye(3) if R is None else R
+    for n, mt, fr_ in g.parts: c, Q = (V(0, 0, 0), np.eye(3)) if fr_ is None else fr_; f.add(n.at(t, R, k), mt, (V(t)+R@V(c)*k, R@Q))
+def course(rng, w, d, z, h, t=.16, L=.34, skip=None, jit=.012, off=0.0, r=.022, c=(0, 0), R=None):
+    """One layer of wall stones around a rectangle w x d (half sizes). skip(x, y) leaves a gap."""
+    o = []
+    for (ax, ay, bx, by, a) in ((-w, d, w, d, 0), (w, d, w, -d, -90), (w, -d, -w, -d, 180), (-w, -d, -w, d, 90)):
+        A, B = V(ax, ay, 0), V(bx, by, 0); n = max(1, round(np.linalg.norm(B-A)/L)); u = (B-A)/n; cuts = np.linspace(0, 1, n+1); cuts[1:-1] += rng.uniform(-.18, .18, n-1)/n+off/n*.5
+        for i in range(n):
+            m = A+(B-A)*(cuts[i]+cuts[i+1])/2; l = np.linalg.norm(B-A)*(cuts[i+1]-cuts[i])/2
+            if skip and skip(m[0], m[1]): continue
+            o.append((V(m[0]+c[0]+rng.normal(0, jit), m[1]+c[1]+rng.normal(0, jit), z+rng.normal(0, jit*.3)), V(l-.006, t*rng.uniform(.9, 1.15), h/2-.006), rot(rng.normal(0, 1.2), rng.normal(0, 1.2), a+rng.normal(0, 1.5)), r))
+    return o
+def grey_part(P=None): return folk.scale_man()

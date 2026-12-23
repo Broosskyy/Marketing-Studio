@@ -38,7 +38,7 @@ def put(b): h = hashlib.sha1(b).hexdigest()[:16]; S['blobs'][h] = b; return h
 
 def batch(folder):
     """Render every job file of the folder in one Edge session."""
-    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler); srv.daemon_threads = True; S.update(jobs=queue.Queue(), blobs={}); threading.Thread(target=srv.serve_forever, daemon=True).start(); prof = os.path.join(WORK, 'edge')
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler); srv.daemon_threads = True; S.update(jobs=queue.Queue(), blobs={}); threading.Thread(target=srv.serve_forever, daemon=True).start(); prof = os.path.join(WORK, 'edge', str(os.getpid()))   # own profile: two runs at once would otherwise share one window
     p = subprocess.Popen([EDGE, '--headless=new', '--guest', '--no-first-run', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--enable-dawn-features=use_dxc,allow_unsafe_apis', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-background-networking', '--disable-extensions', '--user-data-dir='+prof, f'http://127.0.0.1:{srv.server_port}/'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=0x4000)
     try:
         start = time.time()
@@ -51,7 +51,7 @@ def batch(folder):
             if not j['ev'].wait(280): print(os.path.basename(path), 'timeout', flush=True); open(path+'.err', 'w').write('timeout'); break
             if 'err' in j: open(path+'.err', 'w', encoding='utf8').write(j['err']); print(os.path.basename(path), 'failed', flush=True); continue
             np.save(path+'.npy', np.frombuffer(j['raw'], np.float32).astype(np.float32)); print(f'   {q["name"]} {q["W"]}x{q["H"]} {q["spp"]} spp {time.time()-t0:.1f} s', ', '.join(j['log']), flush=True); S['blobs'].clear()
-    finally: subprocess.run(['taskkill', '/PID', str(p.pid), '/T', '/F'], capture_output=True); srv.shutdown()
+    finally: subprocess.run(['taskkill', '/PID', str(p.pid), '/T', '/F'], capture_output=True); srv.shutdown(); time.sleep(1); shutil.rmtree(prof, ignore_errors=True)
 
 def store(folder, i, q):
     """Write one job (name, code, unif, data, tex, W, H, spp, kw) into a folder."""
@@ -67,13 +67,15 @@ def run(folder):
     n = len(left())+1
     while left() and len(left()) < n: n = len(left()); subprocess.run(['py', '-3.14', QUEUE, 'figures', 'exec', '--', sys.executable, '-B', os.path.abspath(__file__), 'batch', folder], check=False)
 
-def fetch(folder):
+def fetch(folder, keep=False):
     """Yields (job, result) with means: rgb, a (figure mask), alb, hum (scale person mask), n, z."""
     for p in sorted(glob.glob(folder+'/*.job')):
         q = pickle.load(open(p, 'rb'))
         if os.path.exists(p+'.err'): print(q['name'], open(p+'.err', encoding='utf8').read()[:1500], flush=True); continue
-        if not os.path.exists(p+'.npy'): print(q['name'], 'no result', flush=True); continue
-        r = np.load(p+'.npy'); W, H = q['W'], q['H']; n = W*H*4; c = r[:n].reshape(H, W, 4); o = r[n:].reshape(H, W, 2, 4); s = float(q['spp']); yield q, dict(rgb=c[..., :3]/s, a=c[..., 3]/s, alb=o[..., 0, :3]/s, hum=o[..., 0, 3]/s, n=o[..., 1, :3]/s, z=o[..., 1, 3]/s); os.remove(p+'.npy')
+        if not os.path.exists(p+'.npy'):
+            if not keep: print(q['name'], 'no result', flush=True)
+            continue
+        r = np.load(p+'.npy'); W, H = q['W'], q['H']; n = W*H*4; c = r[:n].reshape(H, W, 4); o = r[n:].reshape(H, W, 2, 4); s = float(q['spp']); yield q, dict(rgb=c[..., :3]/s, a=c[..., 3]/s, alb=o[..., 0, :3]/s, hum=o[..., 0, 3]/s, n=o[..., 1, :3]/s, z=o[..., 1, 3]/s); keep or os.remove(p+'.npy')
 
 def folder(name):
     f = os.path.join(WORK, 'jobs', f'{name}{os.getpid()}'); shutil.rmtree(f, ignore_errors=True); os.makedirs(f); return f
