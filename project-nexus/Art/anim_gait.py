@@ -87,6 +87,8 @@ def numbers(kind, d, fam):
             if not isinstance(v, tuple): p[k] *= v
             elif d == 'f' or k in ('late', 'dip'): p[k] = v[0]
             elif k == 'cad': p[k] *= v[0]/KIND[kind][k]
+    # Wide arms of a heavy body on top of the wide arms of a sidestep would end level with the shoulders.
+    if p['ga'] > 24: p['ga'] = 24+(p['ga']-24)*.25
     return NS(**p)
 
 
