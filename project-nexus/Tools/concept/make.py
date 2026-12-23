@@ -1,0 +1,68 @@
+"""Figures: python make.py quick|proof|final|sil <ids ...>   (ids like A1 B5, a family letter, or all)
+quick: clay preview on the processor. proof: small path traced pictures through the queue. final: full size pictures."""
+import importlib, os, sys, time
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+import sd, studio, folk, mats as m, card, quick as qk
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.abspath(HERE+'/../../Docs/OverhaulV2/figuren'); WORK = card.WORK; GREY = m.clay('#a2a29e')
+REG = {}
+def figure(id, name, **info):
+    def d(fn): REG[id] = (fn, name, info); return fn
+    return d
+def load(ids):
+    for x in 'abcdefg':
+        if os.path.exists(f'{HERE}/fig_{x}.py'): importlib.import_module('fig_'+x)
+    o = []
+    for i in ids: o += [k for k in REG] if i == 'all' else [k for k in REG if k[0] == i] if len(i) == 1 else [i]
+    return o
+def build(id, man=True):
+    fn, name, info = REG[id]; f = fn(); f.id = id; f.name = f'{id} {name}'
+    if man and f.kw.get('man') is not None: f.add(folk.scale_man(*f.kw['man']), GREY)
+    f._human = GREY; return f
+def font(s, bold=False): return ImageFont.truetype('C:/Windows/Fonts/'+('segoeuib.ttf' if bold else 'segoeui.ttf'), s)
+def sheet(path, ims, cols, labels=None, bg=(214, 214, 212)):
+    h = max(i.height for i in ims); w = max(i.width for i in ims); rows = (len(ims)+cols-1)//cols; S = Image.new('RGB', (w*cols, (h+(26 if labels else 0))*rows), bg); d = ImageDraw.Draw(S)
+    for k, i in enumerate(ims):
+        x, y = k % cols*w, k//cols*(h+(26 if labels else 0)); S.paste(i, (x, y))
+        if labels: d.text((x+6, y+h+3), labels[k], (20, 20, 20), font(15))
+    S.save(path, quality=88); return S
+def im(a): return Image.fromarray((np.clip(a, 0, 1)*255+.5).astype(np.uint8))
+def view(f): return {k: f.kw[k] for k in ('az', 'el', 'frame', 'target') if k in f.kw}
+SIZE = dict(proof=(560, 700, 64), final=(1200, 1500, 200))
+def jobs_of(i, cmd, opt):
+    """All pictures wanted of one figure."""
+    f = build(i); W, H, n = SIZE[cmd]; v = view(f); n = int(n*f.kw.get('spp', 1)); o = []
+    for az in opt.get('az', [v.get('az', 22)]): o.append(studio.shot(f, i+(f'_{az}' if 'az' in opt else ''), W, H, spp=n, human=GREY, **{**v, 'az': az}))
+    if opt.get('face') and 'face' in f.kw: o.append(studio.shot(f, i+'_face', 560, 700, spp=n, human=GREY, az=opt.get('faz', v.get('az', 22)), el=v.get('el', 4), frame=f.kw.get('faceframe', .46), target=f.kw['face'], S=.7))
+    return o
+def worker(folder, cmd, opt, ids):
+    import traceback
+    load(['all']); order = opt['order']
+    for i in ids:
+        t = time.time()
+        try:
+            for k, j in enumerate(jobs_of(i, cmd, opt)): card.store(folder, order.index(i)*8+k, j)
+            print(i, 'built', f'{time.time()-t:.0f} s', flush=True)
+        except Exception: print(i, 'FAILED', traceback.format_exc()[-700:], flush=True)
+def main(cmd, ids, opt):
+    ids = load(ids); t = time.time()
+    if cmd == 'quick':
+        o = []; lab = []
+        for i in ids:
+            f = build(i); v = view(f)
+            for k, az in enumerate(opt.get('az', [v.get('az', 22)])): o.append(im(qk.quick(f, 280, 350, **{**v, 'az': az}))); lab.append(f'{f.name} az {az}')
+            print(i, f'{time.time()-t:.0f} s', len(f.parts), 'parts', flush=True); sheet(f'{WORK}/quick.jpg', o, opt.get('cols', 6), lab)
+    if cmd in SIZE:
+        import json, subprocess
+        f = card.folder(cmd); n = min(opt.get('n', 4), len(ids)); opt['order'] = ids; env = {**os.environ, 'OMP_NUM_THREADS': '2', 'OPENBLAS_NUM_THREADS': '2'}; P = [subprocess.Popen([sys.executable, '-B', __file__, 'worker', f, cmd, json.dumps(opt), *ids[k::n]], creationflags=0x4000, env=env) for k in range(n)]; [p.wait() for p in P]
+        card.run(f); o = []; lab = []
+        for j, R in card.fetch(f): a = studio.develop(j, R); p = f'{WORK}/{cmd}_{j["name"]}.png'; studio.save(a, p); o.append(im(a)); lab.append(j['name'])
+        print('ready', f'{time.time()-t:.0f} s', lab, flush=True); import shutil; shutil.rmtree(f, ignore_errors=True)
+        if cmd == 'proof' and o: sheet(f'{WORK}/proof{opt.get("tag", "")}.jpg', o, opt.get('cols', min(4, len(o))), lab)
+if __name__ == '__main__':
+    sys.modules['make'] = sys.modules['__main__']; a = sys.argv[1:]
+    if a[0] == 'worker': import json; worker(a[1], a[2], json.loads(a[3]), a[4:])
+    else:
+        opt = {}
+        for x in [x for x in a if '=' in x]: k, v = x.split('=', 1); opt[k] = eval(v)
+        main(a[0], [x for x in a[1:] if '=' not in x], opt)
