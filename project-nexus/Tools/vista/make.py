@@ -31,12 +31,16 @@ def build(n, args):
     os.makedirs(READY, exist_ok=True); pickle.dump(dict(scene=s, mats=vista.MATS, order=vista.ORDER, tex=vista.TEXN, w=W, h=H, spp=int(o.get('spp', spp if final else 160)), post=p, folder=folder, final=final), open(READY+n+'.pkl', 'wb'), 4)
     print(f'{n}: {time.time()-t:.0f} s, {len(s.models)} models, {sum(m.tris for m in s.models)/1e6:.2f} M triangles, {sum(len(M) for _, M, _ in s.inst)} instances, {sum(len(M)*s.models[i].tris for i, M, _ in s.inst)/1e6:.0f} M shown; peak {vista.peak():.0f} MB; largest', *(f'{m.tris/1e3:.0f}k:{m.parts[0][0]}' for m in sorted(s.models, key=lambda m: -m.tris)[:4]), flush=True)
 def shoot():
-    calm(); t0 = time.time(); import numpy as np, vista; vista.IN_SLOT = True; names = json.load(open(TODO))
-    try:
-        vista.device()
-        while names and time.time()-t0 < BUDGET:
-            n = names[0]; t = time.time(); d = pickle.load(open(READY+n+'.pkl', 'rb')); vista.MATS.clear(); vista.MATS.update(d['mats']); vista.ORDER[:] = d['order']; vista.TEXN[:] = d['tex']; pickle.dump({k: v for k, v in d.items() if k not in ('scene', 'tex')}, open(READY+n+'.meta', 'wb'), 4); r = vista.Ready(d['scene']); x, aux = r.shoot(d['w'], d['h'], d['spp']); r.free(); np.savez(f'{OUT}/{n}.npz', x=x.astype(np.float32), a=aux.astype(np.float16)); del d, r; names.pop(0); json.dump(names, open(TODO, 'w')); print(f'{n}: {time.time()-t:.0f} s in the slot, peak memory {vista.peak():.0f} MB', flush=True)
-    except vista.NoRoom as e: print('  not enough memory now', e, flush=True)
+    """Whatever fits into memory now is drawn first, the rest stays on the list for the next turn."""
+    calm(); t0 = time.time(); import numpy as np, vista; vista.IN_SLOT = True; names = json.load(open(TODO)); names.sort(key=lambda n: os.path.getsize(READY+n+'.pkl')); refused = []
+    try: vista.device()
+    except vista.NoRoom as e: print('  not enough memory now', e, flush=True); return
+    while names and time.time()-t0 < BUDGET:
+        n = names.pop(0); t = time.time()
+        try:
+            vista.room(500+int(os.path.getsize(READY+n+'.pkl')/2**20*2.2), f'({n})', 6); d = pickle.load(open(READY+n+'.pkl', 'rb')); vista.MATS.clear(); vista.MATS.update(d['mats']); vista.ORDER[:] = d['order']; vista.TEXN[:] = d['tex']; pickle.dump({k: v for k, v in d.items() if k not in ('scene', 'tex')}, open(READY+n+'.meta', 'wb'), 4); r = vista.Ready(d['scene'])
+        except vista.NoRoom: refused.append(n); d = None; continue
+        x, aux = r.shoot(d['w'], d['h'], d['spp']); r.free(); np.savez(f'{OUT}/{n}.npz', x=x.astype(np.float32), a=aux.astype(np.float16)); del d, r; json.dump(names+refused, open(TODO, 'w')); print(f'{n}: {time.time()-t:.0f} s in the slot, peak memory {vista.peak():.0f} MB', flush=True)
 def develop(n):
     calm(); import numpy as np, vista; z = np.load(f'{OUT}/{n}.npz'); d = pickle.load(open(READY+n+'.meta', 'rb')); vista.room(400+int(d['w']*d['h']*7e-4), '(develop)', 3600); p = dict(denoise=1.2); p.update(d['post']); img, ev = vista.develop(z['x'].astype(np.float32), aux=z['a'].astype(np.float32), **p); f = f"{ROOT}/Docs/OverhaulV2/{d['folder']}/{n}.jpg" if d['final'] else f'{OUT}/{n}.jpg'; vista.save(img, f, 88 if d['final'] else 91)
     l = img.astype(float) @ [.21, .72, .07]; print(f'{n}: exposure {ev:+.2f}, brightness median {np.median(l):.0f}, 5 % {np.percentile(l, 5):.0f}, 95 % {np.percentile(l, 95):.0f}, {os.path.getsize(f)/1024:.0f} KB -> {f}', flush=True)
@@ -53,7 +57,7 @@ def main(args):
             t = time.time(); r = subprocess.run(['py', '-3.14', QUEUE, tree, 'exec', '--', sys.executable, '-B', HERE+'/make.py', '--shoot']).returncode; now = json.load(open(TODO)); n = resets(t)
             if n: print(f'STOP: {n} driver events in the Windows log during this job'); return 2
             tries = tries+1 if len(now) == len(left) else 0; left = now
-            if left and (r or tries > 8): bad += left; print('job failed', left); break
+            if left and (r or tries > 40): bad += left; print('job failed', left); break
             if left: time.sleep(20 if tries else 2)   # let others in
         for n in part:
             if n not in bad: step('--develop', n); os.remove(READY+n+'.pkl')

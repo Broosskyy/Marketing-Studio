@@ -134,7 +134,7 @@ def tiles(g, w, h, push, state=(32, 1)):
 class Ready:
     """Scene on the card."""
     def __init__(s, sc):
-        room(700+int(sum(m.tris for m in sc.models)*3.5e-4), '(scene)'); t0 = time.time(); g = s.g = device(); s.sc = sc; s.own = []; vs, is_, geo, starts, V0, I0 = [], [], [], [], 0, 0; mi = {n: k for k, n in enumerate(ORDER)}; blas = []; used = []
+        room(350+int(sum(m.tris for m in sc.models)*1.5e-4), '(scene)', 6); t0 = time.time(); g = s.g = device(); s.sc = sc; s.own = []; vs, is_, geo, starts, V0, I0 = [], [], [], [], 0, 0; mi = {n: k for k, n in enumerate(ORDER)}; blas = []; used = []
         for m in sc.models:
             starts.append(len(geo)); gl = []
             for name, x in m.parts:
