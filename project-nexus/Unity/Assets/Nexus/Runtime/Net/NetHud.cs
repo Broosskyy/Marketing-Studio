@@ -218,7 +218,7 @@ namespace Nexus
         }
 
         /// <summary>Name of somebody. Computer players are always marked.</summary>
-        public static string Label(Mate m) => m.Kind != Kind.Person ? Loc.T(Tables.Kinds[(int)m.Kind].Name) : m.Bot ? "BOT "+m.Name : m.Name;
+        public static string Label(Mate m) => m.Kind != Kind.Person ? Loc.T(Tables.Kinds[(int)m.Kind].Name) : m.Bot ? Loc.F("Bot {0}", m.Name) : m.Name;
 
         void Feed(string text, Color c)
         {
@@ -428,7 +428,7 @@ namespace Nexus
             int own = n.Self?.Team ?? 0;
             all.Sort((a, b) => teams && a.Team != b.Team ? (a.Team == own ? -1 : 1) : a.Score != b.Score ? b.Score-a.Score : a.Deaths-b.Deaths);
             Ui.Panel(p, Ui.Deep).At(.5f, 1, 0, 0, width, 70+all.Count*50+(teams ? 14 : 0));
-            string[] heads = { "Score", "Defeats", "Assists", "Losses" };
+            string[] heads = { "Score", "Beaten", "Assists", "Losses" };
             for (int i = 0; i < 4; i++) Ui.Text(p, Loc.T(heads[i]), 22, Ui.Muted, TextAnchor.MiddleRight, false, true).At(.5f, 1, width*.5f-360+i*110-(more != null ? 200 : 0), -14, 130, 34, 1, 1);
             float y = 56;
             Mate before = null;

@@ -18,7 +18,7 @@ namespace Nexus
             car = Game.Car; car.Place(a-side*2.6f, yaw); car.Enter(); car.Frozen = true; string[] names = { "Oda", "Piet", "Ximena" }; for (int i = 0; i < 3; i++) { var c = Vehicle.Make<Car>("Rival "+names[i], World.Along(path, s-7*(i+1)+4, out _)+side*(i%2 == 0 ? 2.6f : -2.6f)+Vector3.up*.4f, yaw); c.M.Paint(n => n == "car_paint" ? Kit.Mat(new[] { "car_paint_b", "car_paint_c", "car_paint_d" }[i]) : null); c.Auto = true; c.CanHover = false; c.Frozen = true; rivals.Add(new Rival { C = c, Skill = .84f+i*.055f, Name = names[i], Last = World.Nearest(path, c.transform.position) }); }
             count = 3.99f; said = 4; Sfx.Song("race_loop"); Hud.Banner("MERIDIAN LOOP", "One lap, sixteen gates"); foreach (var u in Mark.All) if (u.Name.StartsWith("Rival")) u.Show = () => false; Game.Status = Line;
         }
-        string Line() => count > 0 ? "Get ready" : $"{RaceClock.Format(Clock.Time)}     Gate {(Clock.Next == 0 ? Gates : Clock.Next)}/{Gates}     Place {Place}/{rivals.Count+1}     Gold {RaceClock.Format(Gold)}";
+        string Line() => count > 0 ? Loc.T("Get ready") : Loc.F("{0}     Gate {1}/{2}     Place {3}/{4}     Gold {5}", RaceClock.Format(Clock.Time), Clock.Next == 0 ? Gates : Clock.Next, Gates, Place, rivals.Count+1, RaceClock.Format(Gold));
         void Update()
         {
             if (!Active) return; float dt = Time.deltaTime; if (dt <= 0) return; if (count > 0) { count -= dt; int c = Mathf.CeilToInt(count); if (c < said) { said = c; if (c > 0) { Hud.Big(c.ToString()); Sfx.Ui("race_tick"); } } if (count <= 0) { Hud.Big("GO"); Sfx.Ui("race_go"); Clock.Start(); car.Frozen = false; foreach (var r in rivals) r.C.Frozen = false; } return; }
@@ -32,7 +32,7 @@ namespace Nexus
         }
         void Finish()
         {
-            float t = Clock.Time; int place = Place, medal = RaceClock.Medal(t, Gold); bool best = Game.Profile.Beat("race", t, true); int pay = 120+medal*140+(place == 1 ? 200 : 0); Game.Profile.Earn(pay); Game.Profile.Learn(90+medal*50); if (medal == 3 && place == 1) Game.Profile.Add("trophy_race"); string m = new[] { "Finished", "Bronze", "Silver", "Gold" }[medal]; Hud.Banner(m.ToUpper()+"  "+RaceClock.Format(t), $"Place {place}{(best ? "  ·  personal best" : "")}  ·  +{pay} credits"); Sfx.Ui("stinger_victory", .8f); Game.Report("race"); End();
+            float t = Clock.Time; int place = Place, medal = RaceClock.Medal(t, Gold); bool best = Game.Profile.Beat("race", t, true); int pay = 120+medal*140+(place == 1 ? 200 : 0); Game.Profile.Earn(pay); Game.Profile.Learn(90+medal*50); if (medal == 3 && place == 1) Game.Profile.Add("trophy_race"); Hud.Banner(Loc.T(new[] { "FINISHED", "BRONZE", "SILVER", "GOLD" }[medal])+"  "+RaceClock.Format(t), Loc.F(best ? "Place {0}  ·  personal best  ·  +{1} credits" : "Place {0}  ·  +{1} credits", place, pay)); Sfx.Ui("stinger_victory", .8f); Game.Report("race"); End();
         }
         void Stop(string why) { Hud.Note(why); End(); } void End() { Active = false; car.Frozen = false; foreach (var r in rivals) if (r.C) Destroy(r.C.gameObject); rivals.Clear(); foreach (var g in gates) Destroy(g.gameObject); gates.Clear(); Mark.All.RemoveAll(x => x.Name == "" || x.T == null && x.Id.StartsWith("Rival")); Game.Status = null; Game.Music(); }
     }

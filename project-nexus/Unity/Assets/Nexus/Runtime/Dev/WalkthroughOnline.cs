@@ -202,7 +202,7 @@ namespace Nexus
                     far = Mathf.Max(far, (play.Own.transform.position-start).magnitude);
                     apart = Mathf.Max(apart, (play.Own.transform.position-ArenaSet.P(net.Me.Pos)).magnitude);
                 }
-                named |= FindObjectsByType<Text>(FindObjectsSortMode.None).Any(t => t.text.StartsWith("BOT "));
+                named |= FindObjectsByType<Text>(FindObjectsSortMode.None).Any(t => t.text.StartsWith("Bot "));
                 double t = real.Elapsed.TotalSeconds-begun;
                 if (!one && t > 3 && net.Alive)
                 {

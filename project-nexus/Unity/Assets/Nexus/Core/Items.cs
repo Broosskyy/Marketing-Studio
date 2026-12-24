@@ -75,7 +75,7 @@ namespace Nexus
             I("core_ember", "Ember Core", Slot.Core, Rarity.Common, 0, "Standard courier reactor.", null, 1, 1, 1);
             I("core_tidal", "Tidal Core", Slot.Core, Rarity.Rare, 1100, "Refills quickly. +35% energy regeneration.", null, 1.05f, 1.35f, .95f);
             I("core_prism", "Prism Core", Slot.Core, Rarity.Epic, 2800, "Focuses every discharge. +22% damage.", null, 1.22f, 1.1f, .9f);
-            I("core_fold", "Fold Core", Slot.Core, Rarity.Mythic, 9000, "Grown around a splinter of the Fold. Abilities recharge 30% faster.", null, 1.3f, 1.3f, .7f);
+            I("core_fold", "Fold Core", Slot.Core, Rarity.Mythic, 9000, "Grown around a splinter of the Fold. Powers recharge 30% faster.", null, 1.3f, 1.3f, .7f);
 
             // Paints: look only. A is the index in Looks
             I("paint_courier", "Courier Cream", Slot.Paint, Rarity.Common, 0, "Cream, coral and brass.", null, 0);

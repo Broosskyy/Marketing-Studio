@@ -15,10 +15,10 @@ namespace Nexus.Net
 
         public static readonly ModeDef[] All =
         {
-            new ModeDef { Id = "tdm", Name = "Team Deathmatch", Text = "Two teams. Every defeat of an opponent is a point", Teams = 2, Seats = 10, Limit = 75, Seconds = 420, Arenas = new[] { "switchyard", "locks" } },
+            new ModeDef { Id = "tdm", Name = "Team Deathmatch", Text = "Two teams. Every opponent you beat is a point", Teams = 2, Seats = 10, Limit = 75, Seconds = 420, Arenas = new[] { "switchyard", "locks" } },
             new ModeDef { Id = "ffa", Name = "Free for All", Text = "Everybody for themselves", Teams = 0, Seats = 8, Limit = 30, Seconds = 420, Arenas = new[] { "switchyard", "locks" } },
             new ModeDef { Id = "dom", Name = "Domination", Text = "Hold three zones. Every held zone earns points", Teams = 2, Seats = 10, Limit = 200, Seconds = 480, Arenas = new[] { "locks" } },
-            new ModeDef { Id = "gun", Name = "Gun Game", Text = "Every defeat gives the next weapon. The blade wins", Teams = 0, Seats = 8, Limit = 10, Seconds = 480, Arenas = new[] { "switchyard" } },
+            new ModeDef { Id = "gun", Name = "Gun Game", Text = "Every opponent you beat brings the next weapon. The last one is the blade", Teams = 0, Seats = 8, Limit = 10, Seconds = 480, Arenas = new[] { "switchyard" } },
             new ModeDef { Id = "waves", Name = "Breakwater", Text = "Together against six waves from the other reality", Teams = 1, Seats = 4, Limit = 6, Seconds = 900, Arenas = new[] { "breakwater" } },
         };
 

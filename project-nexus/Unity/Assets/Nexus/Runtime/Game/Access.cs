@@ -10,12 +10,18 @@ namespace Nexus
         public static bool ToggleAim, ToggleBlock, ToggleBoost, Calm;
         /// <summary>Calmer camera: hardly any tilt, shake and widening with speed.</summary>
         public static bool Still;
+        /// <summary>Letters of menus and displays: 0 normal, 1 larger, 2 largest.</summary>
+        public static int TextSize;
+        public static float TextScale => TextSize == 2 ? 1.25f : TextSize == 1 ? 1.12f : 1;
+        /// <summary>Displays step back when nothing happens.</summary>
+        public static bool Quiet = true;
+        /// <summary>Hints while playing: 0 all, 1 only those not carried out yet, 2 none.</summary>
+        public static int Hints = 1;
         /// <summary>0 default, 1 for red-green, 2 for blue-yellow weakness.</summary>
         public static int Colours;
         /// <summary>Help with a controller or on a touch screen, 0..1.</summary>
         public static float AimHelp = .6f;
-        public static readonly string[] Languages = { "en", "de" };
-        static readonly HashSet<string> latched = new HashSet<string>();
+                static readonly HashSet<string> latched = new HashSet<string>();
         static readonly List<CanvasScaler> scalers = new List<CanvasScaler>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -37,6 +43,9 @@ namespace Nexus
             Still = (f & 16) != 0;
             Colours = Mathf.Clamp(Prefs.GetInt("nexus.colours", 0), 0, 2);
             AimHelp = Mathf.Clamp01(Prefs.GetFloat("nexus.aimhelp", .6f));
+            TextSize = Mathf.Clamp(Prefs.GetInt("nexus.textsize", 0), 0, 2);
+            Quiet = Prefs.GetInt("nexus.quiet", 1) != 0;
+            Hints = Mathf.Clamp(Prefs.GetInt("nexus.hints", 1), 0, 2);
         }
 
         public static void Save()
@@ -45,6 +54,9 @@ namespace Nexus
             Prefs.SetInt("nexus.access", (ToggleAim ? 1 : 0)|(ToggleBlock ? 2 : 0)|(ToggleBoost ? 4 : 0)|(Calm ? 8 : 0)|(Still ? 16 : 0));
             Prefs.SetInt("nexus.colours", Colours);
             Prefs.SetFloat("nexus.aimhelp", AimHelp);
+            Prefs.SetInt("nexus.textsize", TextSize);
+            Prefs.SetInt("nexus.quiet", Quiet ? 1 : 0);
+            Prefs.SetInt("nexus.hints", Hints);
         }
 
         public static void Apply()

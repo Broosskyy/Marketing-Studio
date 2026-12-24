@@ -65,9 +65,9 @@ namespace Nexus
                 shapes = Mathf.Max(shapes, mesh.blendShapeCount);
                 foreach (var x in p.renderer.sharedMaterials) if (x) materials.Add(x);
             }
-            string text = Loc.F("Triangles: {0}", triangles[0].ToString("N0"));
-            if (triangles[1] > 0) text += "  /  "+triangles[1].ToString("N0");
-            if (triangles[2] > 0) text += "  /  "+triangles[2].ToString("N0");
+            string text = Loc.F("Triangles: {0}", Loc.N((int)triangles[0]));
+            if (triangles[1] > 0) text += "  /  "+Loc.N((int)triangles[1]);
+            if (triangles[2] > 0) text += "  /  "+Loc.N((int)triangles[2]);
             text += "\n"+Loc.F("Materials: {0}", materials.Count);
             if (m.bones.Length > 0) text += "   "+Loc.F("Bones: {0}", m.bones.Length);
             if (shapes > 0) text += "\n"+Loc.F("Face shapes: {0}", shapes);

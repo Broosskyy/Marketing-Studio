@@ -53,7 +53,7 @@ namespace Nexus
             left = 0;
             Draw();
             hero.Rig.Do("fire_mode", 1.1f, true);
-            Hud.Note(Loc.T(selector == Selector.Auto ? "Automatic" : selector == Selector.Burst ? "Burst of three" : "Single shots"));
+            Hud.Note(Loc.T(selector == Selector.Auto ? "Full auto" : selector == Selector.Burst ? "Burst of three" : "Single shots"));
         }
         /// <summary>Should the gun go off this frame? Burst keeps firing until its three rounds are out.</summary>
         bool Trigger(bool held, bool pressed)

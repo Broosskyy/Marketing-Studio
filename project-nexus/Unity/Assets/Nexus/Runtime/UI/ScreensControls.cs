@@ -14,8 +14,8 @@ namespace Nexus
 
         void ControlRows(SliderRow sl, SwitchRow tg, ChoiceRow ch)
         {
-            string N(float v) => v.ToString("0.0");
-            string P(float v) => Mathf.RoundToInt(v*100)+"%";
+            string N(float v) => Loc.N(v, "0.0");
+            string P(float v) => Loc.F("{0}%", Mathf.RoundToInt(v*100));
             if (!Application.isMobilePlatform) sl("Mouse sensitivity", .2f, 3, () => Settings.Sensitivity, v => Settings.Sensitivity = v, N);
             sl("Controller sensitivity", .2f, 3, () => Settings.PadSpeed, v => Settings.PadSpeed = v, N);
             if (Controls.Touch || Application.isMobilePlatform) sl("Touch sensitivity", .2f, 3, () => Settings.TouchSpeed, v => Settings.TouchSpeed = v, N);
@@ -65,7 +65,7 @@ namespace Nexus
                 string k = id, was = Controls.Key(k);
                 var r = row(label, 56);
                 Ui.Btn x = null;
-                x = Ui.Button(r, Controls.Waiting == k ? Loc.T("Press a key") : was, () =>
+                x = Ui.Button(r, Controls.Waiting == k ? Loc.T("Press a key") : KeyCaps.Label(k), () =>
                 {
                     x.Label.text = Loc.T("Press a key");
                     x.Mark(true);
@@ -77,7 +77,7 @@ namespace Nexus
                 string c = Controls.Conflict(k);
                 if (c != null) Ui.Text(r, Loc.F("also: {0}", Loc.T(c)), 22, Ui.Coral, TextAnchor.MiddleRight).At(1, .5f, -280, 0, 320, 40);
             }
-            Ui.Button(list, "Restore the default keys", () => { Controls.ResetBindings(); Draw(); }, "reload", 26).Bg.Row(60);
+            Ui.Button(list, "Restore the default keys", () => Confirm("Restore the default keys?", "All changes to the keys are lost.", "Restore", () => { Controls.ResetBindings(); Draw(); }), "reload", 26).Bg.Row(60);
         }
         /// <summary>The waiting is over. Without a change only the row itself goes back, because a new page would swallow the click that ended it.</summary>
         void Bound(Ui.Btn x, string k, string was, ScrollRect sr)
@@ -85,7 +85,7 @@ namespace Nexus
             if (!x.B || now != "settings" || page != "Keys") return;
             if (Controls.Key(k) == was)
             {
-                x.Label.text = was;
+                x.Label.text = KeyCaps.Label(k);
                 x.Mark(false);
                 return;
             }

@@ -94,23 +94,27 @@ Heute elf Auswahlmöglichkeiten, mit Spielstand zwölf. Neu: *Weiterspielen* ode
 
 ## Sprache
 
-Rund 1.430 deutsche Einträge sind vorhanden. Geschichte und Untertitel sind weitgehend übersetzt. **Es fehlen aber noch rund 200 Sätze**, gezählt im Quelltext: 63 im Atelier, 61 Beschreibungen von Waffen und Gegenständen, 36 in Menüs und Einstellungen, der Rest in Steuerung, Rennen und Hinweisen. Das ist die Mischung aus Deutsch und Englisch, die man im Spiel sieht. Fest eingebaute Tastennamen in Fahrzeug, Parkour und Terrassen richten sich weder nach Sprache noch nach Belegung. Mit 0.2.4 folgen die benannten Tasten der Spielsprache, vorher stand „Leer“ im englischen Spiel. Ebenfalls behoben: Der erste Boss gab seine Anweisung im deutschen Spiel auf Englisch, und acht Materialien hatten nur englische Namen. Noch offen: Der Kompass zeigt „E“ statt „O“.
+**Deutsch und Englisch sind vollständig**, gezählt im Quelltext mit `Tools/loc_check.py`: rund 2.030 Einträge, kein fehlender. Vorher fehlten rund 200 Sätze, vor allem im Atelier, bei Gegenständen und in den Einstellungen. Dazu kamen fast 100 Sätze, die der Code aus Teilen zusammensetzte und die sich deshalb gar nicht richtig übersetzen ließen. Begriffe, Tonfall und Anrede stehen im [Glossar](GLOSSAR.md).
 
-**Ziel für Phase 2:** Die erste Stunde vollständig in Deutsch und Englisch, von Menschen im Spiel gelesen.
+Tasten stehen im Text als Zeichen, zum Beispiel `[jump]`. Das Spiel setzt dafür die belegte Taste des benutzten Geräts ein. Auch Zahlen folgen der Sprache des Spiels und nicht der von Windows.
+
+Nach jeder Änderung an Texten gehört `py -3.14 Tools/loc_check.py` dazu. Das Programm braucht kein Unity und nennt fehlende, doppelte, überflüssige und unveränderte Einträge, falsche Platzhalter und Tasten sowie Wörter gegen das Glossar. Eine weitere Sprache beginnt mit `--new fr`.
+
+**Offen:** Kein Mensch hat die Texte bisher im Spiel gelesen. Die erste Stunde sollte in beiden Sprachen vor Phase 2 von jemandem gelesen werden, der das Spiel nicht kennt.
 
 ## Arbeitspakete
 
 | Paket | Inhalt | Umfang |
 |---|---|---|
-| N1 | Hinweis-System mit den Regeln oben, gut lesbar, Symbole je Eingabegerät | M |
+| N1 | Hinweis-System, gut lesbar, Symbole je Eingabegerät. **Umgesetzt** sind die Regeln 1 (nur ein Hinweis, ohne die Pause von 90 Sekunden), 3, 4, 5 und 7. Regel 6 fehlt | M |
 | N2 | Anzeige stufenweise freischalten | M |
 | N3 | Akt 0: Wohnung, Altstadt, zwei Diebe, Dachweg | L |
 | N4 | Riss und Mawgrid neu eingebettet, Phase 2 später | M |
 | N5 | Ruhigerer Boden im Riss, klare Umrisse der Gegner | S |
 | N6 | Titelbild und Modi freischalten | S |
-| N7 | Lexikon (gemeinsam mit U3) | M |
+| N7 | Lexikon (gemeinsam mit U3). **Umgesetzt** als Hilfe im Pausenmenü | M |
 | N8 | Drei Trainer | M |
-| N10 | Fehlende rund 200 deutsche Sätze, dazu ein Test, der jeden Satz ohne Eintrag meldet | S |
+| N10 | Fehlende deutsche Sätze, dazu ein Test, der jeden Satz ohne Eintrag meldet. **Umgesetzt** | S |
 | N9 | Testspieler „Neuling“ und Messung der Leselast | S, **zuerst** |
 
 ## Abnahme

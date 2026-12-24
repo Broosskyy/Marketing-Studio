@@ -14,7 +14,7 @@ namespace Nexus
         void Skill(RectTransform b)
         {
             var p = Game.Profile;
-            Ui.Text(b, Loc.F("Level {0}   ·   {1} skill points", p.Level, p.Data.points), 30, Ui.Amber, TextAnchor.UpperLeft, false, true).At(0, 1, 4, 0, 800, 40);
+            Ui.Text(b, Loc.F("Level {0}   ·   {1} skill {1|point|points}", p.Level, p.Data.points), 30, Ui.Amber, TextAnchor.UpperLeft, false, true).At(0, 1, 4, 0, 800, 40);
             for (int i = 0; i < Skills.Pages.Length; i++)
             {
                 int k = i;
@@ -48,7 +48,7 @@ namespace Nexus
             Ui.Glyph(c.R, have ? "check" : state == SkillState.Locked ? "lock" : s.Icon, have ? Ui.Amber : can ? Ui.Teal : Ui.Muted).At(0, 1, 20, -18, 38, 38);
             Ui.Text(c.R, s.Name, 29, have ? Ui.Amber : Ui.Cream, TextAnchor.MiddleLeft, true, true).At(0, 1, 72, -18, 280, 38);
             Ui.Text(c.R, s.Text, 24, Ui.Cream, TextAnchor.UpperLeft).Wrap().At(0, 1, 22, -64, 326, 66);
-            string foot = have ? "Learned" : state == SkillState.Locked ? Loc.F("Learn {0} first", Loc.T(Skills.Get(s.Needs).Name)) : s.Cost == 1 ? "1 point" : Loc.F("{0} points", s.Cost);
+            string foot = have ? "Learned" : state == SkillState.Locked ? Loc.F("Learn {0} first", Loc.T(Skills.Get(s.Needs).Name)) : Loc.F("{0} {0|point|points}", s.Cost);
             Ui.Text(c.R, foot, 22, Ui.Muted, TextAnchor.LowerLeft, false, true).At(0, 0, 22, 12, 230, 26);
             if (s.Power != null) Ui.Text(c.R, "Power", 22, have ? Ui.Teal : Ui.Muted, TextAnchor.LowerRight, false, true).At(1, 0, -20, 12, 110, 26);
         }
@@ -80,7 +80,7 @@ namespace Nexus
                 c.R.At(0, 1, i*288, -756, 280, 70);
                 c.B.name = "slot_"+i;
                 c.Mark(filling == i);
-                Ui.Text(c.R, Controls.Key("skill"+(i+1)), 22, Ui.Muted, TextAnchor.UpperRight, false, true).At(1, 1, -14, -8, 80, 26);
+                Ui.Text(c.R, KeyCaps.Caps("skill"+(i+1)), 22, Ui.Muted, TextAnchor.UpperRight, false, true).At(1, 1, -12, -6, 90, 26);
             }
         }
 
@@ -111,10 +111,12 @@ namespace Nexus
                     y -= 118;
                 }
             }
-            var no = Ui.Button(box.transform, "Cancel", () => { filling = -1; Draw(); }, null, 27, TextAnchor.MiddleCenter);
+            var no = Ui.Button(box.transform, "Cancel", Cancel, null, 27, TextAnchor.MiddleCenter);
             no.R.At(1, 1, -36, -24, 200, 54);
             no.B.name = "power_cancel";
-            Ui.Select(first ? first : no.R.gameObject);
+            void Cancel() { filling = -1; Unask(); }
+            Ask(veil.transform, Cancel);
+            entry = first ? first : no.R.gameObject;
         }
 
         void Put(Profile p, PowerDef d)

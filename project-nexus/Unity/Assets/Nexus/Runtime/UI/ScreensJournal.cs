@@ -21,6 +21,7 @@ namespace Nexus
                 bool shut = e.State == MissionState.Locked;
                 var b = Ui.Button(body, shut ? "Not reached yet" : e.Mission.Title, () => { story = e.Mission.Id; Draw(); }, shut ? "lock" : e.State == MissionState.Done ? "check" : e.State == MissionState.Running ? "flag" : "goal", 26);
                 b.R.At(0, 1, 0, -y, 470, 54);
+                b.B.name = "story_"+e.Mission.Id;
                 b.Mark(e.Mission.Id == story);
                 y += 60;
             }
@@ -49,7 +50,7 @@ namespace Nexus
             void Line(string s, Color c, int size = 27)
             {
                 s = Loc.T(s);
-                Ui.Text(list, s, size, c, TextAnchor.UpperLeft).Wrap().Row(size*1.36f*Mathf.Max(1, Mathf.Ceil(s.Length*size*.47f/720f)));
+                Ui.Text(list, s, size, c, TextAnchor.UpperLeft).Wrap();
             }
             Line(m.Summary, Ui.Muted);
             var log = Director.Log().Where(l => l.Mission.Id == m.Id).ToList();
@@ -69,7 +70,7 @@ namespace Nexus
                     Director.Play(m.Id);
                 }, "arrow", 28);
                 go.R.At(0, 0, 40, 36, 340, 60);
-                Ui.Select(go.R.gameObject);
+                entry = go.R.gameObject;
             }
 
             var side_ = Ui.Panel(body, Ui.Ink).At(1, 1, 0, 0, 420, 830);

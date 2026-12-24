@@ -37,7 +37,7 @@ Stand 23. Dezember 2026, Zweig `claude/inspiring-keller-zn33v5`. Geprüft wurden
 | Zwei Profil-Einstellungen ohne Wirkung (`Lamps`, `LampShadows`) | Regler täuscht | offen, L3 |
 | Zwei getrennte Bewegungsprogramme | doppelte Arbeit | offen, M1 |
 | Alle Inhalte liegen in `Resources` | jeder Build enthält alles | offen, Phase 4 |
-| Rund 200 Sätze ohne deutsche Fassung (Gegenstände, Atelier, Einstellungen) | gemischte Sprache | offen, N10 |
+| Rund 200 Sätze ohne deutsche Fassung (Gegenstände, Atelier, Einstellungen) | gemischte Sprache | behoben, N10 |
 | Wählt man in „Tasten“ zwei Zeilen nacheinander, bleibt die erste auf „Press a key“ stehen | verwirrt | offen, U2 |
 | Kompass zeigt im Deutschen „E“ | gemischte Sprache | offen, U2 |
 

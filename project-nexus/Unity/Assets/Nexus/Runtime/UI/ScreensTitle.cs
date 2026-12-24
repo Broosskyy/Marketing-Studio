@@ -14,8 +14,9 @@ namespace Nexus
         void Title()
         {
             Ui.Img(root, Ui.Soft, new Color(.02f, .035f, .055f, .92f)).At(0, .5f, -900, 0, 2300, 2300, 0, .5f);
+            Ui.Img(root, Ui.Soft, new Color(.02f, .035f, .055f, .75f)).At(0, .5f, 0, 274, 560, 190, 0, .5f);                 // amber letters need more shade than the white ones
             Ui.Text(root, "PROJECT NEXUS", 112, Ui.Cream, TextAnchor.LowerLeft, true, true).At(0, .5f, 118, 300, 1300, 130, 0, 0);
-            Ui.Text(root, "Ascension", 50, Ui.Amber, TextAnchor.UpperLeft, true).At(0, .5f, 126, 306, 900, 62, 0, 1);
+            Ui.Text(root, "Ascension", 50, Ui.Amber, TextAnchor.UpperLeft, true, false, true).At(0, .5f, 126, 306, 900, 62, 0, 1);
             var col = Ui.Box(root).At(0, .5f, 122, 218, 460, 700, 0, 1);
             float y = 0;
             GameObject first = null;
@@ -63,8 +64,8 @@ namespace Nexus
                 else Game.Continue();
                 Showroom.I.Enter();
             });
-            Ui.Text(root, Loc.F("Prototype {0}", Application.version), 22, Ui.Muted, TextAnchor.LowerLeft).At(0, 0, 122, 44, 800, 30);
-            Ui.Select(first);
+            Ui.Text(root, Loc.F("Prototype {0}", Application.version), 22, Ui.Cream, TextAnchor.LowerLeft, false, false, true).At(0, 0, 122, 44, 800, 30);
+            entry = first;
         }
 
         void Training()
@@ -116,6 +117,7 @@ namespace Nexus
                 var all = Catalog.All.Where(d => d.Slot == kinds[k].s).ToArray();
                 var b = Ui.Button(body, Loc.T(kinds[i].t)+$"   {all.Count(d => pr.Owns(d.Id))}/{all.Length}", () => { shelf = k; picked = null; scroll = 0; Draw(); }, kinds[i].i, 24);
                 b.R.At(0, 1, 0, -i*58, 300, 52);
+                b.B.name = "shelf_"+i;
                 b.Mark(i == shelf);
             }
             var list = Ui.Box(body).At(0, 1, 330, 0, 640, 820);
@@ -135,7 +137,7 @@ namespace Nexus
         static string Source(ItemDef d)
         {
             if (Crafting.All.Any(r => r.Out == d.Id)) return "Can be crafted at a workbench";
-            if (d.Price > 0) return Loc.F("Harbour Market, about {0} credits", d.Price.ToString("N0"));
+            if (d.Price > 0) return Loc.F("Harbour Market, about {0} credits", Loc.N(d.Price));
             return "Reward from the story, a boss or an activity";
         }
     }

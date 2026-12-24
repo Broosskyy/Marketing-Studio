@@ -276,7 +276,8 @@ namespace Nexus
             Gamepad.current.SetMotorSpeeds(rumbleLow, rumbleHigh);
             rumbleEnd = Mathf.Max(rumbleEnd, Time.unscaledTime+time);
         }
-        public static void RumbleTick() { if (rumbleEnd > 0 && Time.unscaledTime > rumbleEnd) Quiet(); }
+        public static void RumbleTick() { if (rumbleEnd > 0 && Time.unscaledTime > rumbleEnd) Quiet(); } /// <summary>The keys page waits for a key.</summary>
+        public static bool Listening => op != null;
         static void Quiet()
         {
             if (rumbleEnd <= 0) return;

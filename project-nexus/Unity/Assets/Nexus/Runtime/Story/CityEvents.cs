@@ -189,7 +189,7 @@ namespace Nexus
                 int pay = k == Kind.Rift ? 90 : 70;
                 Game.Profile.Earn(pay);
                 Game.Profile.Learn(35);
-                Hud.Note(Loc.F("Done: +{0} credits", pay));
+                Hud.Note(Loc.F("Done: +{0} credits", Loc.N(pay)));
                 if (citizen)
                 {
                     citizen.Pose = "idle";

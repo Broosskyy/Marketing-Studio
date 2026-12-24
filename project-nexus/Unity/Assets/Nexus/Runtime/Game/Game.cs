@@ -26,7 +26,7 @@ namespace Nexus
         }
         static void Loc_()
         {
-            foreach (var f in Resources.LoadAll<TextAsset>("Data/loc")) Loc.Add(JsonUtility.FromJson<LocTable>(f.text));
+            foreach (var f in Resources.LoadAll<TextAsset>("Data/loc")) Loc.Add(JsonUtility.FromJson<LocTable>(f.text), f.name.Split('_')[0]);
         }
         IEnumerator Boot()
         {
