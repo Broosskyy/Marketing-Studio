@@ -185,12 +185,13 @@ namespace Nexus
             switch (p.Do)
             {
                 case Do.Damage:
-                    float done = to.Hurt(new Harm { Amount = amount*scale*by.Power*Toughness.Of(to.Stuff, kind), Kind = kind, At = touch, Way = (touch-at).Unit, By = by.Key, Ability = d });
+                    float done = to.Hurt(new Harm { Amount = Damage.Of(amount*scale, by.Power, Toughness.Of(to.Stuff, kind), 1, to.Armour, to.Open), Kind = kind, At = touch, Way = (touch-at).Unit, By = by.Key, Ability = d });
                     Say(new Cue { Kind = CueKind.Hit, Def = d, Part = p, By = by, To = to, At = touch, Way = (touch-at).Unit, Amount = done, Index = index });
                     break;
                 case Do.Heal:
-                    to.Mend(amount*scale*by.Power);
-                    Say(new Cue { Kind = CueKind.Healed, Def = d, Part = p, By = by, To = to, At = to.Centre, Amount = amount*scale*by.Power, Index = index });
+                    float heal = Damage.Of(amount*scale, by.Power, 1);
+                    to.Mend(heal);
+                    Say(new Cue { Kind = CueKind.Healed, Def = d, Part = p, By = by, To = to, At = to.Centre, Amount = heal, Index = index });
                     break;
                 case Do.Guard: to.Guard(amount*scale, p.Seconds); break;
                 case Do.Push: case Do.Pull:
@@ -205,7 +206,7 @@ namespace Nexus
                 case Do.Gravity: to.Weigh(p.Amount, Math.Max(p.Seconds, p.Every*1.5f)); break;
                 case Do.Ail:
                     // Large bodies are held for a shorter time, they are never immune.
-                    float hold = p.Ail == Ailment.Hold || p.Ail == Ailment.Stun ? Math.Min(1, Math.Max(.25f, Sizes.Shove(1, to.Mass)*1.2f)) : 1;
+                    float hold = p.Ail == Ailment.Hold ? Math.Min(1, Math.Max(.25f, Sizes.Shove(1, to.Mass)*1.2f)) : 1;
                     to.Ail(p.Ail, p.Amount, p.Seconds*hold);
                     break;
                 case Do.Shift:
@@ -283,7 +284,7 @@ namespace Nexus
         {
             var no = Check(d, aim);
             if (no != CastNo.None) return no;
-            Now = d; held = true; beat = 0; grams = 0; law = board.World.Law(d.Family); begin = By.Feet;
+            Now = d; held = true; beat = 0; grams = 0; law = Damage.Law(board.World.Law(d.Family)); begin = By.Feet;
             if (aim.Way.Sqr < 1e-6f) aim.Way = d.Aim == Targeting.Point ? (aim.Point-By.Centre).Unit : d.Aim == Targeting.One ? (Actor(aim.Target).Centre-By.Centre).Unit : By.View;
             Aim = aim;
             From = (Find(d.Need.From) ?? Find(SocketFor.Core))?.Id ?? "core";

@@ -44,21 +44,17 @@ namespace Nexus
         Break, Take, Give, Turn,
     }
 
-    /// <summary>States that wear off. Each has one meaning for every body, how it looks is up to the body.</summary>
+    /// <summary>The four states everybody can learn: slowed, bound, burning, open. Each has one meaning for every body, how it looks is up to the body.</summary>
     public enum Ailment : byte
     {
-        /// <summary>Moves and acts more slowly.</summary>
+        /// <summary>Amount is the share of speed that is missing. Below zero it is faster instead.</summary>
         Slow,
-        /// <summary>Stays where it is but can act.</summary>
+        /// <summary>Bound: up to 1 it stays where it is but can act, from Full on it can do nothing at all.</summary>
         Hold,
-        /// <summary>Can neither move nor act.</summary>
-        Stun,
-        /// <summary>Loses health each second.</summary>
+        /// <summary>Loses Amount health each second.</summary>
         Burn,
-        /// <summary>Takes more damage.</summary>
-        Frail,
-        /// <summary>Moves faster.</summary>
-        Haste,
+        /// <summary>Takes more damage, Amount 1 is the most, see Damage.OpenMost.</summary>
+        Open,
     }
 
     /// <summary>When a part works.</summary>
@@ -69,6 +65,13 @@ namespace Nexus
     public enum Whom : byte { Foes, Friends, Self, Everybody }
     /// <summary>The space it fills. Chain jumps from one target to the next within Radius.</summary>
     public enum Spread : byte { Ball, Cone, Line, Chain }
+
+    /// <summary>Limits of the states.</summary>
+    public static class Ailments
+    {
+        /// <summary>Strength of Hold from which a body cannot act either.</summary>
+        public const float Full = 2;
+    }
 
     /// <summary>One effect. Lengths are those of a person and grow with the caster.</summary>
     public sealed class AbilityPart

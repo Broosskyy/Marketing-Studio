@@ -53,7 +53,7 @@ namespace Nexus
                 {
                     new AbilityPart { Do = Do.Damage, Spread = Spread.Chain, Count = 5, Amount = 32, Radius = 9 },
                     new AbilityPart { Do = Do.Damage, When = When.Beat, Spread = Spread.Chain, Count = 5, Amount = 9, Radius = 9 },
-                    new AbilityPart { Do = Do.Ail, When = When.End, Spread = Spread.Chain, Count = 5, Ail = Ailment.Stun, Amount = 1, Seconds = .9f, Radius = 9 },
+                    new AbilityPart { Do = Do.Ail, When = When.End, Spread = Spread.Chain, Count = 5, Ail = Ailment.Hold, Amount = Ailments.Full, Seconds = .9f, Radius = 9 },
                     new AbilityPart { Do = Do.Pull, When = When.End, Amount = 9, Radius = 9 },
                 } });
             // Geometry. The body becomes the edges of a solid around the target, then the solid closes.
@@ -141,9 +141,12 @@ namespace Nexus
                 return a;
             }
             float D(string id) => PowerBook.Get(id).Damage;
-            Of("seekers", 1, AbilityFamily.Technology, Targeting.Way, 60, 3, .15f, .5f, .2f, new AbilityPart { Do = Do.Spawn, When = When.Beat, What = "seeker", Amount = D("seekers"), Seconds = 6 }).Every = .05f;
+            // PowerDef.Suit on these two asks for a suit. What they really need is a place: Seekers one that holds the missiles, or it does not work, the dome of Aegis an arm,
+            // or it comes from the core. A suit has both, and so has everybody else with such a place. The flag goes away with the changeover.
+            var seekers = Of("seekers", 1, AbilityFamily.Technology, Targeting.Way, 60, 3, .15f, .5f, .2f, new AbilityPart { Do = Do.Spawn, When = When.Beat, What = "seeker", Amount = D("seekers"), Seconds = 6 });
+            seekers.Every = .05f; seekers.Need = new AbilityNeed { From = SocketFor.Store, Strict = true };
             // Missing: the dome keeps count of what it soaked up and gives it back. That needs a memory between two casts.
-            Of("aegis", 2, AbilityFamily.Protection, Targeting.Self, 0, 3, .1f, .1f, .1f, new AbilityPart { Do = Do.Guard, Whom = Whom.Self, Amount = 160, Seconds = 6 });
+            Of("aegis", 2, AbilityFamily.Protection, Targeting.Self, 0, 3, .1f, .1f, .1f, new AbilityPart { Do = Do.Guard, Whom = Whom.Self, Amount = 160, Seconds = 6 }).Need = new AbilityNeed { From = SocketFor.Arm };
             Of("drone", 3, AbilityFamily.Summoning, Targeting.Self, 0, 1, .2f, .1f, .2f, new AbilityPart { Do = Do.Spawn, What = "wasp", Amount = D("drone"), Seconds = 18 });
             Of("nano", 4, AbilityFamily.Technology, Targeting.Self, 0, 1, .15f, 4, 0, new AbilityPart { Do = Do.Guard, Whom = Whom.Self, Amount = 140, Seconds = 12 }, new AbilityPart { Do = Do.Heal, When = When.Beat, Whom = Whom.Self, Amount = 6 }).Every = .5f;
             Of("turret", 5, AbilityFamily.Mechanic, Targeting.Point, 8, 1, .3f, .1f, .2f, new AbilityPart { Do = Do.Spawn, What = "sentry", Amount = D("turret"), Seconds = 20 });
@@ -153,7 +156,7 @@ namespace Nexus
             Of("volley", 8, AbilityFamily.Ranged, Targeting.Way, 90, 1, .15f, 10, .2f, new AbilityPart { Do = Do.Spawn, When = When.Beat, What = "ember", Amount = D("volley"), Seconds = 3 }).Every = .11f;
             // Missing: shots that are under way turn around. Shots are no actors.
             Of("corona", 9, AbilityFamily.Super, Targeting.Around, 0, 9, .35f, .1f, .3f, new AbilityPart { Do = Do.Damage, Amount = D("corona"), Radius = 9, Rim = .5f }, new AbilityPart { Do = Do.Push, Amount = 24, Radius = 9 });
-            Of("kindle", 10, AbilityFamily.Transformation, Targeting.Self, 0, 1, .3f, 9, 0, new AbilityPart { Do = Do.Ail, Whom = Whom.Self, Ail = Ailment.Haste, Amount = .25f, Seconds = 9 }, new AbilityPart { Do = Do.Ail, Whom = Whom.Self, Ail = Ailment.Burn, Amount = 2, Seconds = 9 }).Moving = 1;
+            Of("kindle", 10, AbilityFamily.Transformation, Targeting.Self, 0, 1, .3f, 9, 0, new AbilityPart { Do = Do.Ail, Whom = Whom.Self, Ail = Ailment.Slow, Amount = -.25f, Seconds = 9 }, new AbilityPart { Do = Do.Ail, Whom = Whom.Self, Ail = Ailment.Burn, Amount = 2, Seconds = 9 }).Moving = 1;
             Of("well", 11, AbilityFamily.Gravity, Targeting.Point, 45, 9, .25f, .1f, .25f, new AbilityPart { Do = Do.Field, Radius = 9, Seconds = 3, Every = .1f, Parts = new[]
                 { new AbilityPart { Do = Do.Pull, When = When.Beat, Amount = 2.2f }, new AbilityPart { Do = Do.Damage, When = When.End, Amount = D("well"), Radius = 9, Rim = .5f, Kind = Element.Blast }, new AbilityPart { Do = Do.Push, When = When.End, Amount = 18, Radius = 9 } } });
             // Missing: the second hit freezes. States would have to add up.

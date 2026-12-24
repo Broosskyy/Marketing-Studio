@@ -24,6 +24,8 @@ namespace Nexus.Tests
             public Stuff Stuff { get; set; }
             public Can Can { get; set; } = Can.Jump;
             public float Power { get; set; } = 1;
+            public float Armour { get; set; }
+            public float Open { get; set; }
             public IReadOnlyList<BodySocket> Sockets { get; set; } = Nexus.Sockets.Of(BodyPlans.Get("juno"));
             public float Health = 1000, Energy = 100, Shield, Weight = 1;
             public V3 Pushed;
@@ -219,13 +221,41 @@ namespace Nexus.Tests
             Assert.AreEqual(1, open.Made.Count); Assert.AreEqual(0, open.Bag, "the whole load lies where it landed");
             Assert.AreEqual(0, shut.Made.Count); Assert.AreEqual(full*.5f, half, .01f, "where matter is fixed the ability still works, at half strength");
         }
-        [Test] public void ARealmChangesStrength()
+        [Test] public void ARealmChangesTheHowAndNeverTheWhether()
         {
-            var (w, b, me, c) = Scene("juno", 0, new V3(0, 0, 4)); w.Strength = 1.5f;
-            c.Cast(Abilities.Get("rootrise"), At(new V3(0, 0, 4))); Run(b, c, 3); float strong = 1000-w.All[1].Health;
-            (w, b, me, c) = Scene("juno", 0, new V3(0, 0, 4));
-            c.Cast(Abilities.Get("rootrise"), At(new V3(0, 0, 4))); Run(b, c, 3);
-            Assert.AreEqual(1.5f, strong/(1000-w.All[1].Health), .001f);
+            float Lost(float law)
+            {
+                var (w, b, me, c) = Scene("juno", 0, new V3(0, 0, 4)); w.Strength = law;
+                Assert.AreEqual(CastNo.None, c.Cast(Abilities.Get("rootrise"), At(new V3(0, 0, 4)))); Run(b, c, 3); return 1000-w.All[1].Health;
+            }
+            float home = Lost(1); Assert.Greater(home, 0);
+            Assert.AreEqual(1.1f, Lost(1.1f)/home, .001f);
+            // Whatever a realm says, it stays within fifteen percent: also a realm that says nothing at all may pass.
+            Assert.AreEqual(1+Damage.Foreign, Lost(5)/home, .001f); Assert.AreEqual(1-Damage.Foreign, Lost(0)/home, .001f);
+        }
+        [Test] public void EverySourceOfDamageHasItsLimit()
+        {
+            Assert.AreEqual(100, Damage.Of(100, 1, 1), .001f);
+            Assert.AreEqual(200, Damage.Of(100, 9, 1), .001f); Assert.AreEqual(50, Damage.Of(100, 0, 1), .001f);
+            Assert.AreEqual(200, Damage.Of(100, 1, 1, 7), .001f); Assert.AreEqual(100, Damage.Of(100, 1, 1, .2f), .001f, "a bad spot never saves anybody");
+            Assert.AreEqual(40, Damage.Of(100, 1, 1, 1, 1), .001f, "nobody is untouchable"); Assert.AreEqual(130, Damage.Of(100, 1, 1, 1, 0, 9), .001f);
+        }
+        [Test] public void ArmourAndOpenBelongToTheTarget()
+        {
+            float Lost(float armour, float open)
+            {
+                var (w, b, me, c) = Scene("juno", 0, new V3(0, 0, 4)); w.All[1].Armour = armour; w.All[1].Open = open;
+                c.Cast(Abilities.Get("rootrise"), At(new V3(0, 0, 4))); Run(b, c, 3); return 1000-w.All[1].Health;
+            }
+            Assert.AreEqual(.7f, Lost(.3f, 0)/Lost(0, 0), .001f); Assert.AreEqual(1.3f, Lost(0, 1)/Lost(0, 0), .001f);
+        }
+        [Test] public void ASuitIsAPlaceAndNoPermission()
+        {
+            foreach (var p in PowerBook.All) if (p.Suit) Assert.AreNotEqual(SocketFor.Emit, Abilities.Get(p.Id).Need.From, p.Id+" names the place it needs");
+            // No back, no missiles: the reason is the place and not the species. A body without arms still gets the dome, out of its core.
+            var rill = Scene("rill", 0, new V3(0, 0, 9)); Assert.AreEqual(CastNo.NoPlace, rill.Item4.Check(Abilities.Get("seekers"), new CastAim { Way = new V3(0, 0, 1) }));
+            foreach (var body in new[] { "tessel", "sedge", "gimbal", "tor", "juno" }) Assert.AreEqual(CastNo.None, Scene(body, 0, new V3(0, 0, 9)).Item4.Check(Abilities.Get("seekers"), new CastAim { Way = new V3(0, 0, 1) }), body);
+            foreach (var body in new[] { "tessel", "rill", "murmur" }) Assert.AreEqual(CastNo.None, Scene(body, 0, new V3(0, 0, 9)).Item4.Check(Abilities.Get("aegis"), default), body);
         }
         [Test] public void SizeChangesReachAndNotStrength()
         {

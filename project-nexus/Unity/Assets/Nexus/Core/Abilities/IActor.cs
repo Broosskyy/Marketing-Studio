@@ -36,6 +36,10 @@ namespace Nexus
         Can Can { get; }
         /// <summary>Factor on damage and healing it gives.</summary>
         float Power { get; }
+        /// <summary>Share of damage its gear keeps off, 0..1.</summary>
+        float Armour { get; }
+        /// <summary>Strength of the state Open it is in, 0..1.</summary>
+        float Open { get; }
         IReadOnlyList<BodySocket> Sockets { get; }
 
         float Pool(string id);
