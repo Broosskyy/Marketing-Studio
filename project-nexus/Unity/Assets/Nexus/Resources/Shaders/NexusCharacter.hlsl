@@ -121,7 +121,7 @@ float NxLobe(float ndh, float ndl, float ndv, float perceptualRoughness)
 // Energy, hit flash and dissolve edge look the same on suit, skin and cloth.
 void NxCharState(NxCharVaryings i, float3 n, float3 v, float edge, inout float3 color)
 {
-    color += NxFigureRim(n, v);
+    color += NxFigureRim(n, v, i.positionWS);
     float en = _State.z;
     if (en > .001)
     {

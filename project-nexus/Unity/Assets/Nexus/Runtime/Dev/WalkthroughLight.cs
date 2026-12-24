@@ -38,6 +38,7 @@ namespace Nexus
                 for (int x = 0; x < hours.Length; x++)
                 {
                     Look.Hour = hours[x];
+                    yield return Calm();
                     yield return Wait(.9f);   // the lamps are looked at every .4 s
                     yield return null;
                     Follow();
