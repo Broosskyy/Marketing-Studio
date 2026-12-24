@@ -56,7 +56,7 @@ namespace Nexus
         /// <summary>Melee: the clip swings the right arm, the weapon is firm in the fist, and the second hand holds on where the weapon wants two.</summary>
         void Swung(Item m, float dt)
         {
-            lead = aim = 0; leftWarm = poseWarm = false; load = look = 0; string clip = rig.Act != null ? rig.Act.name : rig.UpName; Slack(m, clip, dt); var rel = Lies(m, 0, 0); float o = Kit.Ease(m.Out); var pose = m.D.Class == HoldClass.Shield ? Strapped() : Pos3.Of(R.Hand)*rel.Inverse; bool shield = m.D.Class == HoldClass.Shield;
+            R.Free(); L.Free(); lead = aim = 0; leftWarm = poseWarm = false; load = look = 0; string clip = rig.Act != null ? rig.Act.name : rig.UpName; Slack(m, clip, dt); var rel = Lies(m, 0, 0); float o = Kit.Ease(m.Out); var pose = m.D.Class == HoldClass.Shield ? Strapped() : Pos3.Of(R.Hand)*rel.Inverse; bool shield = m.D.Class == HoldClass.Shield;
             bool two = m.D.Support == Support.Handle && m.Out > .5f && Grips.Both(clip, Grips.Heavy(m.D.Class)); leftW = Mathf.MoveTowards(leftW, two ? 1 : 0, dt*9); rightW = 0; R.Forget();
             if (o < 1) { pose = Pos3.Lerp(Place(m), pose, o); }
             else if (leftW > .001f)

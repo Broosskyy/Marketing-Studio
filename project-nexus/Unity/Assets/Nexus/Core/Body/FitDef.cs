@@ -11,6 +11,8 @@ namespace Nexus
         public bool Bare = true; public float Cheek = 34;
         /// <summary>Thickness of the palm from the wrist line, and knuckles from the wrist. The fingers are measured from the joints.</summary>
         public float Palm = .023f, Knuckle = .088f;
+        /// <summary>Half thickness of the forearm with everything on it. Keeps gauntlets out of the gun.</summary>
+        public float Sleeve = .050f;
         /// <summary>Surface of the back from the chest joint, of the lower back and belt from the hips, and half width of the thigh.</summary>
         public float Back = .175f, Loin = .100f, Belt = .165f, Thigh = .180f;
         /// <summary>Magazine pouch, from the hips.</summary>
@@ -34,6 +36,7 @@ namespace Nexus
             Cloth("juno", .080f, .175f, .100f, .165f, .178f); Cloth("base_f1", .081f, .192f, .105f, .175f, .222f); Cloth("base_f2", .086f, .090f, .110f, .175f, .226f); Cloth("base_m1", .101f, .130f, .100f, .130f, .172f, .025f, .100f); Cloth("base_m2", .098f, .112f, .100f, .165f, .218f, .026f, .106f);
             Plate("halcyon", .105f, .180f, .131f, .195f, .105f, .165f, .180f, .025f, .088f); Plate("basalt", .112f, .175f, .176f, .210f, .110f, .190f, .206f, .026f, .088f);
             Plate("trooper_a", .105f, .180f, .147f, .232f, .100f, .172f, .182f, .027f, .106f); Plate("trooper_b", .105f, .180f, .160f, .232f, .100f, .176f, .188f, .027f, .106f); Plate("trooper_c", .105f, .180f, .141f, .232f, .150f, .190f, .225f, .027f, .106f); Plate("cindermail", .105f, .180f, .163f, .320f, .155f, .190f, .245f, .027f, .100f);
+            all["basalt"].Sleeve = .084f; all["halcyon"].Sleeve = .053f; all["trooper_a"].Sleeve = .058f; all["trooper_b"].Sleeve = .067f; all["trooper_c"].Sleeve = .057f; foreach (var n in new[] { "base_f1", "base_f2", "base_m1", "base_m2" }) all[n].Sleeve = .044f;
         }
     }
 }

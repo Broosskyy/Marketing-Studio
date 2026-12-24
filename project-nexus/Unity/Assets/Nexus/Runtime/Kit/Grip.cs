@@ -91,7 +91,7 @@ namespace Nexus
             float worked = Worked(m, reloading); Head(m, pose, dir, aim*lead*o);
             // right hand
             rightW = Mathf.Max(Kit.Ease(lead), 1-o)*Mathf.Clamp01(m.Out*3.5f); var goal = pose*rel; Vector3 up = lean*Vector3.up, side = lean*Vector3.right, fwd = lean*Vector3.forward, hintR = side*tuned.ElbowR.x+up*tuned.ElbowR.y+fwd*tuned.ElbowR.z; Vector3 shrug = up*(tuned.Shrug*aim*(m.D.Shoulder ? 1 : 0)); if (worked > 0) goal = Pos3.Lerp(goal, Bolt(m, pose), Kit.Ease(worked));
-            R.Reach(goal, hintR, shrug, rightW, dt); Tilt = 0;
+            Fence(R, m, pose); R.Reach(goal, hintR, shrug, rightW, dt); Tilt = 0;
             if (R.Bend > 26 && worked <= 0 && rightW > .5f) { goal = Ease_(goal, m, R, 7.5f, out float t); Tilt = t; R.Reach(goal, hintR, Vector3.zero, rightW, 0); }
             // what does not aim gives way itself, before the wrist has to
             float spare = 1-aim*lead; if (spare > .01f && R.Bend > 29 && worked <= 0 && rightW > .5f)
@@ -121,6 +121,9 @@ namespace Nexus
         {
             Vector3 f = (a.Hand.position-a.Fore.position).normalized, h = goal.Q*a.Fd; tilt = Mathf.Min(most, a.Bend-26); var q = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(h, f), tilt); Vector3 mid = goal.At(a.Middle(m.D.Radius*m.Size, Fit)); return new Pos3(mid+q*(goal.P-mid), q*goal.Q);
         }
+
+        /// <summary>Tells an arm where the gun is. Only long guns are in the way of a forearm.</summary>
+        void Fence(GripArm a, Item m, Pos3 pose) { if (m.D.Shoulder) a.Shun(pose, new Vector3(-.025f, .035f, m.D.Butt.z)*m.Size, new Vector3(.025f, .130f, m.D.From.z+.10f)*m.Size, Fit.Sleeve); else a.Free(); }
 
         /// <summary>The wrist of the right hand in the space of the weapon.</summary>
         Pos3 Lies(Item m, float turnBy, float cantBy)
