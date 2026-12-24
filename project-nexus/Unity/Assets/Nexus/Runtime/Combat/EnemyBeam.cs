@@ -18,6 +18,8 @@ namespace Nexus
         public Transform From;
         public float Warn = .9f, Length = 60, Width = .5f, Dps = 30, Follow = 40, Strength = 1;
         public Color A = Fx.White, B = Fx.Coral;
+        /// <summary>The attack in the table. Set it and the beam announces itself.</summary>
+        public string Attack;
         /// <summary>Called when the hero wins the clash.</summary>
         public Action Broken;
         public Vector3 Dir { get; private set; }
@@ -28,6 +30,7 @@ namespace Nexus
 
         MeshRenderer line;
         float age, life, tick, spark;
+        bool told;
 
         public static EnemyBeam Fire(Foe owner, Transform from, Vector3 dir, float seconds)
         {
@@ -42,6 +45,7 @@ namespace Nexus
         {
             line = Fx.Surface(transform, Fx.Cross, 5, A, B, new Vector4(6, 0, 0, 0), .05f);
             Live.Add(this);
+            if (Attack != null) Warn = Telegraph.Begin(Owner, Attack, From);
         }
         void OnDestroy() => Live.Remove(this);
 
@@ -56,6 +60,11 @@ namespace Nexus
                 return;
             }
             var h = Game.Hero;
+            if (Firing && !told)
+            {
+                told = true;
+                if (Attack != null) Telegraph.Strike(Owner, Attack);
+            }
             Vector3 a = From ? From.position : Owner.Center, to = h ? h.Center-a : Dir;
             float turn = Follow*(Firing ? .55f : 1.6f)*(age > Warn-.25f && !Firing ? 0 : 1);
             Dir = Vector3.RotateTowards(Dir, to.normalized, turn*Mathf.Deg2Rad*dt, 0);
@@ -77,7 +86,7 @@ namespace Nexus
             Vector3 d = h.Center-a;
             float along = Mathf.Clamp(Vector3.Dot(d, Dir), 0, (end-a).magnitude);
             if ((d-Dir*along).magnitude < Width+h.Radius*.7f)
-                h.Take(new Hit { Damage = Dps*.12f*Settings.EnemyDamage, Dir = Dir, Point = h.Center, Kind = Element.Shock, From = Owner });
+                h.Take(new Hit { Damage = Dps*.12f*Settings.EnemyDamage, Dir = Dir, Point = h.Center, Kind = Element.Shock, From = Owner, Attack = Attack == null ? null : Attacks.Get(Attack) });
             return end;
         }
 

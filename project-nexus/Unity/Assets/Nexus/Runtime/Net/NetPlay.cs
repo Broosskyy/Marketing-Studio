@@ -47,6 +47,8 @@ namespace Nexus
         NetShots effects;
         Keys pressed;
         int slot, room = -1;
+        /// <summary>Weapon slot in the hand.</summary>
+        public int Hand => slot;
         string practice;
         float kick, kickV, dist = 3.5f, block = 9, fov = 68, orbit;
         Vector3 pivot, aimPoint;
@@ -246,14 +248,16 @@ namespace Nexus
                     if (e.Flag && Net.Room.Playing) Result = null;
                     break;
                 case Down.Hurt:
-                    Cam.Quake(Cam.Position, .12f, 5);
                     if (Own) Own.Hurt();
-                    Look.Hurt = Mathf.Min(1, Look.Hurt+.35f);
-                    Sfx.Ui("hit_shield", .5f);
+                    NetFeel.Hurt(Own, e.N, Net.Shield);
                     break;
                 case Down.Hit:
-                    if (e.A < Match.Max && Bodies[e.A]) Bodies[e.A].Hurt();
-                    Sfx.Ui(e.Flag2 ? "kill_confirm" : e.Flag ? "hit_crit" : "hit_confirm", .6f);
+                    if (e.A < Match.Max && Bodies[e.A])
+                    {
+                        Bodies[e.A].Hurt();
+                        NetFeel.Hit(Bodies[e.A], Own, e.N, e.Flag, e.Flag2);
+                    }
+                    Sfx.Ui(e.Flag2 ? "kill_confirm" : e.Flag ? "hit_crit" : "hit_confirm", .4f);
                     break;
                 case Down.Kill:
                     if (Net.Room != null && e.A == Net.Room.You) killer = e.B;
@@ -388,10 +392,9 @@ namespace Nexus
         // ---- input
         void Steer(float dt)
         {
-            float zoom = Zoom;
-            var l = Controls.Look;
-            Yaw = Mathf.Repeat(Yaw+l.x/zoom, 360);
-            Pitch = Mathf.Clamp(Pitch+l.y/zoom, -85, 85);
+            var l = Controls.Look*Cam.Slow(Zoom);
+            Yaw = Mathf.Repeat(Yaw+l.x, 360);
+            Pitch = Mathf.Clamp(Pitch+l.y, -85, 85);
             if (Controls.Down("jump")) pressed |= Keys.Jump;
             if (Controls.Down("dash")) pressed |= Keys.Dash;
             if (Controls.Down("reload")) pressed |= Keys.Reload;
@@ -517,7 +520,7 @@ namespace Nexus
             t.position = s+back*block;
             t.rotation = q;
             Cam.View.fieldOfView = fov;
-            b.Fade(b.Alive && (block < .7f || scope));
+            b.Fade(b.Alive && (block < .34f || scope));
             // Where the middle of the screen points, looked for behind the own body.
             Vector3 f = q*Vector3.forward, start = t.position+f*block;
             aimPoint = start+f*Look_(start, f);

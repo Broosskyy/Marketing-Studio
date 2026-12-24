@@ -52,23 +52,17 @@ namespace Nexus
         public float H, Power, Density;
         public Color Sun, Top, Mid, Low, Fog, FogSun;
 
-        static SkyKey K(float hour, string sun, float power, string top, string mid, string low, string fog, string fogSun, float glow, float density)
+        public static SkyKey Of(LightTable.Key k)
         {
-            return new SkyKey { H = hour, Sun = Kit.Hex(sun), Power = power, Top = Kit.Hex(top), Mid = Kit.Hex(mid), Low = Kit.Hex(low), Fog = Kit.Hex(fog), FogSun = Kit.Hex(fogSun, glow), Density = density };
+            return new SkyKey { H = k.h, Sun = Kit.Hex(k.sun), Power = k.power, Top = Kit.Hex(k.top), Mid = Kit.Hex(k.mid), Low = Kit.Hex(k.low), Fog = Kit.Hex(k.fog), FogSun = Kit.Hex(k.haze, k.glow), Density = k.density };
         }
 
-        public static SkyKey[] Day() => new[]
+        /// <summary>The keys of Data/light.json from midnight to midnight.</summary>
+        public static SkyKey[] Day()
         {
-            K(0, "#7FA0E8", .38f, "#0B1430", "#1A2A52", "#2C3B60", "#1C2946", "#2A3A66", .3f, .0011f),
-            K(5.2f, "#8FA8E0", .40f, "#16254E", "#43507E", "#B0808A", "#4E5878", "#C08070", .4f, .0014f),
-            K(7, "#FFB47A", 1.7f, "#3E6CA8", "#9FB4CC", "#F5C6A0", "#C9B9AE", "#FFB070", .8f, .0013f),
-            K(11, "#FFF1DC", 2.5f, "#2F6FBE", "#7FB2DE", "#CFE2EA", "#B4CBD8", "#FFF0D0", .35f, .0008f),
-            K(15.5f, "#FFE6C0", 2.4f, "#2F68B0", "#86B0D4", "#E2DCCB", "#C2C8C6", "#FFDDA0", .55f, .0009f),
-            K(17.4f, "#FFC184", 2.3f, "#35609E", "#A9B2BE", "#FFCF9A", "#D6BFA2", "#FFB060", 1.1f, .0011f),
-            K(19.2f, "#FF8450", 1.2f, "#24386E", "#8A6F92", "#FF9C6A", "#94707A", "#FF7A48", .9f, .0013f),
-            K(20.6f, "#8FA0E0", .42f, "#0F1A3C", "#2C3866", "#5A4E74", "#2C3556", "#403C66", .3f, .0012f),
-            K(24, "#7FA0E8", .38f, "#0B1430", "#1A2A52", "#2C3B60", "#1C2946", "#2A3A66", .3f, .0011f),
-        };
+            var keys = System.Array.ConvertAll(Ambience.Table.keys, Of);
+            return keys.Length > 1 ? keys : new[] { Of(new LightTable.Key { power = 1, density = .001f }), Of(new LightTable.Key { h = 24, power = 1, density = .001f }) };
+        }
 
         public static SkyKey At(SkyKey[] keys, float hour)
         {
@@ -78,48 +72,6 @@ namespace Nexus
             float k = Mathf.InverseLerp(a.H, b.H, hour);
             Color C(Color x, Color y) => Color.Lerp(x, y, k);
             return new SkyKey { H = hour, Power = Mathf.Lerp(a.Power, b.Power, k), Density = Mathf.Lerp(a.Density, b.Density, k), Sun = C(a.Sun, b.Sun), Top = C(a.Top, b.Top), Mid = C(a.Mid, b.Mid), Low = C(a.Low, b.Low), Fog = C(a.Fog, b.Fog), FogSun = C(a.FogSun, b.FogSun) };
-        }
-    }
-
-    /// <summary>Colour grading of a part of the city. Blends while the camera travels.</summary>
-    public struct Mood
-    {
-        public float Warm, Tint, Contrast, Colour;
-        public Color Fog;
-        public float FogShare;
-
-        static Mood M(float warm, float tint, float contrast, float colour, string fog = "#FFFFFF", float share = 0)
-        {
-            return new Mood { Warm = warm, Tint = tint, Contrast = contrast, Colour = colour, Fog = Kit.Hex(fog), FogShare = share };
-        }
-
-        public static readonly Mood Default = M(4, 0, 7, 7);
-        /// <summary>By zone name of the layout. Names of districts that are not built yet simply never match.</summary>
-        public static readonly (string zone, Mood mood)[] Of =
-        {
-            ("undercroft", M(-14, 6, 12, -4, "#2C5A5E", .5f)),
-            ("customs", M(-3, 2, 11, 2, "#8FA3A8", .25f)),
-            ("ruin_ring", M(-8, 12, 10, 12, "#8A6CB8", .3f)),
-            ("camp", M(9, 0, 12, 4, "#C08A5C", .2f)),
-            ("waterfall", M(-4, -4, 7, 12)),
-            ("wild", M(2, -5, 6, 13)),
-            ("market", M(8, 1, 7, 12)),
-            ("harbour", M(-2, -1, 8, 5, "#A8C0C8", .2f)),
-            ("oldtown", M(10, 2, 8, 6, "#D8B48C", .2f)),
-            ("works", M(6, 3, 12, -4, "#B08A66", .3f)),
-            ("tech", M(-7, 0, 9, 8, "#A8CCD8", .2f)),
-            ("station", M(3, 0, 9, 4)),
-            ("canal", M(1, -1, 7, 9)),
-        };
-
-        public static Mood At(Vector3 p)
-        {
-            foreach (var m in Of) if (World.In(m.zone, p)) return m.mood;
-            return Default;
-        }
-        public static Mood Toward(Mood a, Mood b, float k)
-        {
-            return new Mood { Warm = Mathf.Lerp(a.Warm, b.Warm, k), Tint = Mathf.Lerp(a.Tint, b.Tint, k), Contrast = Mathf.Lerp(a.Contrast, b.Contrast, k), Colour = Mathf.Lerp(a.Colour, b.Colour, k), Fog = Color.Lerp(a.Fog, b.Fog, k), FogShare = Mathf.Lerp(a.FogShare, b.FogShare, k) };
         }
     }
 }

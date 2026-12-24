@@ -213,7 +213,7 @@ namespace Nexus
             StartCoroutine(After(.21f, () =>
             {
                 Vector3 c = hero.Center;
-                Fx.Shell(c, .6f, 9, .45f, Fx.White*1.5f, Fx.Amber);
+                Fx.Wave(c, 9, .45f, Fx.White, Fx.Amber);
                 Fx.Warp(c, 16, .5f, .12f);
                 Fx.Light(c, Fx.Amber, 70, 30, .5f);
                 if (Kit.Ground(c, out var g, 0, 3)) Fx.Ring(g.point, g.normal, .5f, 9, .5f, Fx.White, Fx.Amber, .18f);
@@ -232,7 +232,7 @@ namespace Nexus
             hero.Rig.Do("burst", 1.1f);
             hero.Occupy(.45f);
             Sfx.Play("overdrive_on", hero.Center, .6f, 1.3f);
-            Fx.Shell(hero.Center, .5f, 3, .5f, Fx.Amber, Fx.Coral);
+            Fx.Emit(Puff.Fire, hero.Center+Vector3.down*.7f, Vector3.up, .12f, 9, 4.5f, .45f, .55f, Color.white, .45f);
         }
         void Burn(float dt)
         {

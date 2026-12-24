@@ -1,6 +1,7 @@
 # Builds Nexus Ascension on Windows and, on request, plays it with scripted input to test it.
 #   .\build.ps1                 Windows build
-#   .\build.ps1 -Android        Android APK as well
+#   .\build.ps1 -Android        Android APK as well, with its report: Unity\Builds\Android\NexusAscension.apk and .txt
+#   .\build.ps1 -Android -SkipBuild    only the APK
 #   .\build.ps1 -Web            browser build as well
 #   .\build.ps1 -Test           start the finished build with the scripted walkthrough (real screenshots, frame times, report)
 #   .\build.ps1 -Test -SkipBuild -Parts city,look    repeat single parts with the build that is already there
@@ -18,22 +19,30 @@ if (-not $Editor) {
 if (-not $Editor) { throw "Unity $version was not found. Install it in Unity Hub or pass -Editor <path to Unity.exe>." }
 $logs = Join-Path $project "Logs"; New-Item -ItemType Directory -Force $logs | Out-Null
 
-function Invoke-Build([string]$method, [string]$target, [string]$result) {
+function Invoke-Build([string]$method, [string]$target, [string]$result, [string]$class = "NexusSetup") {
     $log = Join-Path $logs "$method.log"; Write-Host "$method started, log: $log"
-    $p = Start-Process $Editor -Wait -PassThru -ArgumentList @("-batchmode", "-quit", "-projectPath", "`"$project`"", "-buildTarget", $target, "-executeMethod", "Nexus.EditorTools.NexusSetup.$method", "-logFile", "`"$log`"")
-    if ($p.ExitCode -ne 0 -or -not (Test-Path (Join-Path $project $result))) { Select-String -Path $log -Pattern "error CS|Nexus:|Error building|license" | Select-Object -Last 20 | ForEach-Object { Write-Host $_.Line }; throw "$method failed with exit code $($p.ExitCode)" }
+    $p = Start-Process $Editor -Wait -PassThru -ArgumentList @("-batchmode", "-quit", "-projectPath", "`"$project`"", "-buildTarget", $target, "-executeMethod", "Nexus.EditorTools.$class.$method", "-logFile", "`"$log`"")
+    if ($p.ExitCode -ne 0 -or -not (Test-Path (Join-Path $project $result))) { Select-String -Path $log -Pattern "error CS|Nexus:|Error building|license|FAILURE:|What went wrong|Could not resolve|error:" | Select-Object -Last 20 | ForEach-Object { Write-Host $_.Line }; throw "$method failed with exit code $($p.ExitCode)" }
     Write-Host "$method finished: $(Join-Path $project $result)"
 }
 
 if (-not $SkipBuild) { Invoke-Build "BuildWindows" "Win64" "Builds\Windows\NexusAscension.exe" }
 if ($Android) {
-    # Tools that are already on this computer. Values set outside win. Without them Unity looks for its own.
-    $ndk = Get-ChildItem (Join-Path $PSScriptRoot ".pipeline\ndk") -Directory -ErrorAction SilentlyContinue | Select-Object -Last 1
-    $jdk = Get-ChildItem "$env:ProgramFiles\Microsoft" -Directory -Filter "jdk-17*" -ErrorAction SilentlyContinue | Select-Object -Last 1
-    if (-not $env:NEXUS_ANDROID_SDK -and (Test-Path "$env:LOCALAPPDATA\Android\Sdk")) { $env:NEXUS_ANDROID_SDK = "$env:LOCALAPPDATA\Android\Sdk" }
-    if (-not $env:NEXUS_ANDROID_NDK -and $ndk) { $env:NEXUS_ANDROID_NDK = $ndk.FullName }
-    if (-not $env:NEXUS_ANDROID_JDK -and $jdk) { $env:NEXUS_ANDROID_JDK = $jdk.FullName }
-    Invoke-Build "BuildAndroid" "Android" "Builds\Android\NexusAscension.apk"
+    . (Join-Path $PSScriptRoot "Tools\android\tools.ps1")
+    $tools = Find-AndroidTools $PSScriptRoot $Editor
+    if (-not $tools.Module) { throw "The Unity module `"Android Build Support`" is missing in $(Split-Path $Editor). It has to be added once, with administrator rights. How: Docs\OverhaulV2\ANDROID_BUILD_AND_MOBILE.md. No APK was built." }
+    foreach ($n in "Sdk", "Ndk", "Jdk") { if (-not $tools.$n) { throw "The Android $n was not found. Install it with the Unity module (Android SDK and NDK tools, OpenJDK)." }; Write-Host "$n  $($tools.$n)" }
+    $env:NEXUS_ANDROID_SDK = $tools.Sdk; $env:NEXUS_ANDROID_NDK = $tools.Ndk; $env:NEXUS_ANDROID_JDK = $tools.Jdk
+    & (Join-Path $PSScriptRoot "Tools\android\key.ps1")
+    $keys = Join-Path $PSScriptRoot "private\android"
+    try {
+        # Only this process and the Unity it starts know the password, and only while they run.
+        $env:NEXUS_KEYSTORE = Join-Path $keys "nexus-test.keystore"
+        $env:NEXUS_KEYSTORE_PASS = (New-Object System.Management.Automation.PSCredential "key", ((Get-Content (Join-Path $keys "nexus-test.pass") -Raw).Trim() | ConvertTo-SecureString)).GetNetworkCredential().Password
+        Invoke-Build "BuildAndroid" "Android" "Builds\Android\NexusAscension.apk" "AndroidBuild"
+    }
+    finally { $env:NEXUS_KEYSTORE_PASS = $null }
+    & (Join-Path $PSScriptRoot "Tools\android\report.ps1"); if ($LASTEXITCODE) { throw "The APK was built, but its check found problems. See above." }
 }
 if ($Web) { Invoke-Build "BuildWeb" "WebGL" "Builds\Web\index.html" }
 if ($Test) {

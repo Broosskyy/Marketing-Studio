@@ -66,11 +66,12 @@ Shader "Nexus/Water"
                 n = normalize(n); float self = LinearEyeDepth(i.positionCS.z, _ZBufferParams), deep = LinearEyeDepth(SampleSceneDepth(uv), _ZBufferParams)-self; float2 ruv = uv+n.xz*.05*saturate(deep)/(1+away*.05); float scene = LinearEyeDepth(SampleSceneDepth(ruv), _ZBufferParams);
                 if (scene < self) { ruv = uv; scene = deep+self; }
                 float depth = max(scene-self, 0); Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS)); sun.shadowAttenuation *= NxCloudShade(i.positionWS);
+                NxAmbient ambient = NxAmbientAt(i.positionWS, float3(0, 1, 0));
                 // Red dies first in water, so the ground turns green before it disappears.
-                float3 light = SampleSH(float3(0, 1, 0))*.55+sun.color*.22*sun.shadowAttenuation, body = lerp(_Shallow.rgb, _Color.rgb, saturate(depth*.22))*light, through = exp(-depth*float3(.95, .42, .36));
+                float3 light = ambient.light*.55+sun.color*.22*sun.shadowAttenuation, body = lerp(_Shallow.rgb, _Color.rgb, saturate(depth*.22))*light, through = exp(-depth*float3(.95, .42, .36));
                 float3 under = _NxQuality.x > .5 ? SampleSceneColor(ruv) : _Shallow.rgb*light*.7; float3 col = under*through+body*(1-through);
                 float crest = saturate((h-.52)*3)*saturate(dot(-v, _NxSunDir.xyz)*.5+.5); col += _Shallow.rgb*sun.color*crest*.10*sun.shadowAttenuation;
-                float fr = .02+.98*pow(1-saturate(dot(n, v)), 5); float3 r = reflect(-v, n); r.y = abs(r.y); float3 refl = GlossyEnvironmentReflection(r, i.positionWS, .04, 1, uv); float4 mirror = Mirror(i.positionWS, r, i.positionCS.xy); refl = lerp(refl, mirror.rgb, mirror.w); col = lerp(col, refl, fr);
+                float fr = .02+.98*pow(1-saturate(dot(n, v)), 5); float3 r = reflect(-v, n); r.y = abs(r.y); float3 refl = GlossyEnvironmentReflection(r, i.positionWS, .04, 1, uv)*ambient.mirror; float4 mirror = Mirror(i.positionWS, r, i.positionCS.xy); refl = lerp(refl, mirror.rgb, mirror.w); col = lerp(col, refl, fr);
                 float3 half_ = normalize(v+sun.direction); col += sun.color*pow(saturate(dot(n, half_)), 900)*14*sun.shadowAttenuation;
                 #if defined(_ADDITIONAL_LIGHTS)
                 InputData inputData = NxInputData(i.positionWS, i.positionCS, n, v); uint count = GetAdditionalLightsCount();

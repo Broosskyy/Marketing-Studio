@@ -5,7 +5,8 @@ using UnityEngine.Rendering;
 namespace Nexus
 {
     public enum Puff { Spark, Glow, Smoke, Fire, Pixel, Dust, Chip }
-    public enum Boom { Fire, Plasma, Pixel, Gold, Void }
+    /// <summary>Kinds of explosions, see FxBursts.cs. New ones go to the end: the number is saved in places.</summary>
+    public enum Boom { Fire, Plasma, Pixel, Gold, Void, Shock, Frost, Impact }
 
     /// <summary>
     /// All visual effects: shared particle systems, pooled surfaces (rings, beams, shells, decals), lights and trails. Everything runs inside the
@@ -13,8 +14,8 @@ namespace Nexus
     ///
     /// Basic calls (this file)
     ///   Emit(kind, pos, dir, spread, count, speed, size, life, colour)   sparks, pixels and chips bounce once or twice off the floor
-    ///   Ring, Flare, Warp, Shell, Beam, Scorch, Light                    single surfaces
-    ///   Explode(pos, radius, style)                                      full explosion, Impact(pos, normal, 0..2, skin, crit), Muzzle(at, colour, size), Trail, Surface, Mat
+    ///   Ring, Flare, Warp, Shell, Beam, Scorch, Light                    single surfaces. A shell means a shield, for anything else there is Wave
+    ///   Explode(pos, radius, style or element)                           full explosion (FxBursts.cs), Impact(pos, normal, 0..2, skin, crit), Muzzle(at, colour, size), Trail, Surface, Mat
     /// Composed calls (FxMore.cs)
     ///   Ray(a, b, width, colours, life)                 beam with core, wound sheath and impact at the end
     ///   Lightning(a, b, width, colours, life, forks)    jagged bolt with branches
@@ -31,7 +32,7 @@ namespace Nexus
     {
         static Fx me; static Mesh quad, sphere, cross, cone, cube; static readonly int A = Shader.PropertyToID("_ColorA"), B = Shader.PropertyToID("_ColorB"), P = Shader.PropertyToID("_P"), Life = Shader.PropertyToID("_Life"); static readonly Dictionary<int, Material> modes = new Dictionary<int, Material>();
         ParticleSystem[] sys; readonly List<Item> live = new List<Item>(); readonly Stack<Item> free = new Stack<Item>(); readonly Queue<Item> decals = new Queue<Item>(); MaterialPropertyBlock block;
-        sealed class Item { public Transform T, Follow; public MeshFilter F; public MeshRenderer R; public float Age, Span; public Vector3 S0, S1, Offset, Va, Vb; public Color A, B; public Vector4 P; public bool Face, Beam, Fade, Open; public float Spin; public AnimationCurve Curve; }
+        sealed class Item { public Transform T, Follow; public MeshFilter F; public MeshRenderer R; public float Age, Span; public Vector3 S0, S1, Offset, Va, Vb; public Color A, B; public Vector4 P; public bool Face, Beam, Fade, Open, Run; public float Spin, Quick; public Vector3 Drift; public AnimationCurve Curve; }
         sealed class Flash { public Light L; public float Age, Span, Power; } readonly List<Flash> flashes = new List<Flash>(); public static float Density = 1;
 
         public static Color Teal => Kit.Hex("#5BF0D0", 2.2f); public static Color Amber => Kit.Hex("#FFB04A", 2.4f); public static Color Coral => Kit.Hex("#FF5A3A", 2.2f); public static Color Violet => Kit.Hex("#8A5BFF", 2.4f); public static Color White => Color.white*2.4f; public static Color Magenta => Kit.Hex("#FF2E88", 2.4f); public static Color Cyan => Kit.Hex("#2ED8F0", 2.4f); public static Color Lime => Kit.Hex("#A6F03A", 2.2f);
@@ -40,7 +41,7 @@ namespace Nexus
         {
             var m = new Material(Kit.Sh("Fx")) { name = "fx_"+mode, enableInstancing = true }; m.SetFloat("_Mode", mode); a.a = 1; b.a = 1; m.SetColor(A, a); m.SetColor(B, b); m.SetVector(P, p); m.SetFloat("_Soft", soft); m.SetFloat("_Cull", 0); m.SetFloat("_ZTest", 4); m.renderQueue = 3000+(behind ? -20 : 0); return m;
         }
-        static Material Shared(int mode) { if (!modes.TryGetValue(mode, out var m) || !m) modes[mode] = m = Mat(mode, Color.white, Color.white, new Vector4(.3f, 0, 0, 0), mode == 10 || mode == 15 || mode == 19 || mode == 25 ? .01f : .6f, mode == 10 || mode == 15 || mode == 19 || mode == 25); return m; }
+        static Material Shared(int mode) { if (!modes.TryGetValue(mode, out var m) || !m) modes[mode] = m = Mat(mode, Color.white, Color.white, new Vector4(.3f, 0, 0, 0), mode == 10 || mode == 15 || mode == 19 || mode == 25 ? .01f : mode == 29 ? .05f : .6f, mode == 10 || mode == 15 || mode == 19 || mode == 25); return m; }
 
         public static void Create(Transform root)
         {
@@ -77,87 +78,47 @@ namespace Nexus
         {
             if (!me) return;
             float share = Bounce.Share(me.alive, Profiles.Now.ParticleLimit);
-            count = Mathf.Min(Mathf.CeilToInt(count*Density*share), 160);
+            count = Mathf.Min(Mathf.CeilToInt(count*Density*share*(Access.Calm ? .6f : 1)), 160);
             if (count <= 0) return;
             me.alive += count;
             float peak = Mathf.Max(1, color.maxColorComponent);
             var cg = new Color(color.r/peak, color.g/peak, color.b/peak).gamma;
             cg.a = color.a <= 0 ? 1 : Mathf.Min(1, color.a);
+            bool matter = kind == Puff.Pixel && color == Color.white;
             float floor = float.NegativeInfinity;
             bool heavy = kind == Puff.Spark || kind == Puff.Pixel || kind == Puff.Chip;
             if (heavy && life > .25f && Profiles.Now.Tier > 0 && Kit.Ground(pos+Vector3.up*.2f, out var ground, .3f, 6)) floor = ground.point.y+size*.4f;
             for (int i = 0; i < count; i++)
             {
                 Vector3 at = pos+Random.insideUnitSphere*radius, v = Vector3.Lerp(dir, Random.onUnitSphere, spread).normalized*speed*Kit.R(.35f, 1.15f);
-                me.Throw(new Piece { Kind = kind, At = at, V = v, Size = size*Kit.R(.6f, 1.35f), Life = life*Kit.R(.6f, 1.25f), Colour = cg, Floor = floor, Left = heavy ? 2 : 0 });
+                me.Throw(new Piece { Kind = kind, At = at, V = v, Size = size*Kit.R(.6f, 1.35f), Life = life*Kit.R(.6f, 1.25f), Colour = matter ? Matter[Random.Range(0, Matter.Length)] : cg, Floor = floor, Left = heavy ? 2 : 0 });
             }
         }
 
-        Item Get(Mesh mesh, int mode) { Room(); var it = free.Count > 0 ? free.Pop() : null; if (it == null) { var t = Kit.Child(transform, "fx"); it = new Item { T = t, F = t.gameObject.AddComponent<MeshFilter>(), R = t.gameObject.AddComponent<MeshRenderer>() }; it.R.shadowCastingMode = ShadowCastingMode.Off; it.R.receiveShadows = false; } it.T.gameObject.SetActive(true); it.T.SetParent(transform, false); it.T.localRotation = Quaternion.identity; it.F.sharedMesh = mesh; it.R.sharedMaterial = Shared(mode); it.Age = 0; it.Follow = null; it.Face = it.Beam = false; it.Fade = true; it.Spin = 0; it.P = new Vector4(.3f, 0, 0, 0); it.Open = false; live.Add(it); return it; }
+        // What pixel creatures are made of. Plain white cubes looked like paper at night and covered what was behind them.
+        static readonly Color[] Matter = { new Color(.24f, .13f, .47f), new Color(.24f, .13f, .47f), new Color(.17f, .10f, .33f), new Color(.17f, .10f, .33f), new Color(.10f, .09f, .15f), new Color(.38f, .85f, .92f), new Color(.38f, .85f, .92f), new Color(.93f, .28f, .62f), new Color(.72f, .93f, .30f), new Color(.95f, .55f, .22f), new Color(.92f, .92f, .95f) };
+
+        Item Get(Mesh mesh, int mode) { Room(); var it = free.Count > 0 ? free.Pop() : null; if (it == null) { var t = Kit.Child(transform, "fx"); it = new Item { T = t, F = t.gameObject.AddComponent<MeshFilter>(), R = t.gameObject.AddComponent<MeshRenderer>() }; it.R.shadowCastingMode = ShadowCastingMode.Off; it.R.receiveShadows = false; } it.T.gameObject.SetActive(true); it.T.SetParent(transform, false); it.T.localRotation = Quaternion.identity; it.F.sharedMesh = mesh; it.R.sharedMaterial = Shared(mode); it.Age = 0; it.Follow = null; it.Face = it.Beam = false; it.Fade = true; it.Run = false; it.Quick = 0; it.Drift = Vector3.zero; it.Spin = 0; it.P = new Vector4(.3f, 0, 0, 0); it.Open = false; live.Add(it); return it; }
         void Drop(Item i) { i.T.gameObject.SetActive(false); free.Push(i); }
 
+        /// <summary>Close to the lens a normal flash fills the picture and hides hero and enemy, so it shrinks there. The setting for reduced effects takes off more.</summary>
+        static float Lens(Vector3 pos, float size) => Families.Near(Cam.View ? (Cam.Position-pos).magnitude : 10, size, Access.Calm);
+
         public static void Ring(Vector3 pos, Vector3 normal, float from, float to, float life, Color a, Color b, float width = .25f) { if (!me) return; var i = me.Get(quad, 4); i.T.position = pos+normal*.06f; i.T.rotation = Quaternion.LookRotation(-normal, Mathf.Abs(normal.y) > .9f ? Vector3.forward : Vector3.up); i.S0 = Vector3.one*from*2; i.S1 = Vector3.one*to*2; i.Span = life; i.A = a; i.B = b; i.P.x = width; }
-        public static void Flare(Vector3 pos, float size, float life, Color a, Color b, Transform follow = null) { if (!me) return; if (Access.Calm) { size *= .6f; a *= .35f; b *= .35f; } var i = me.Get(quad, 0); i.T.position = pos; i.Face = true; i.S0 = Vector3.one*size; i.S1 = Vector3.one*size*.35f; i.Span = life; i.A = a; i.B = b; i.Follow = follow; if (follow) i.Offset = follow.InverseTransformPoint(pos); }
+        public static void Flare(Vector3 pos, float size, float life, Color a, Color b, Transform follow = null) { if (!me) return; float k = Lens(pos, size); if (k < 1) { size *= Mathf.Sqrt(k); a *= k; b *= k; } var i = me.Get(quad, 0); i.T.position = pos; i.Face = true; i.S0 = Vector3.one*size; i.S1 = Vector3.one*size*.35f; i.Span = life; i.A = a; i.B = b; i.Follow = follow; if (follow) i.Offset = follow.InverseTransformPoint(pos); }
         public static void Warp(Vector3 pos, float size, float life, float power = .05f) { if (!me) return; var i = me.Get(quad, 14); i.T.position = pos; i.Face = true; i.S0 = Vector3.one*size*.25f; i.S1 = Vector3.one*size; i.Span = life; i.A = Color.white; i.B = Color.white; i.P.x = power; }
-        public static void Shell(Vector3 pos, float from, float to, float life, Color a, Color b) { if (!me) return; if (Access.Calm) { a *= .35f; b *= .35f; } var i = me.Get(sphere, 6); i.T.position = pos; i.S0 = Vector3.one*from; i.S1 = Vector3.one*to; i.Span = life; i.A = a; i.B = b; i.P.x = 0; }
+        public static void Shell(Vector3 pos, float from, float to, float life, Color a, Color b) { if (!me) return; float k = Lens(pos, to*.5f); a *= k; b *= k; var i = me.Get(sphere, 6); i.T.position = pos; i.S0 = Vector3.one*from; i.S1 = Vector3.one*to; i.Span = life; i.A = a; i.B = b; i.P.x = 0; }
         public static void Beam(Vector3 a, Vector3 b, float width, float life, Color ca, Color cb, bool bolt = false) { if (!me) return; var i = me.Get(cross, bolt ? 13 : 5); i.Beam = true; i.Va = a; i.Vb = b; i.S0 = new Vector3(width, width, 1); i.S1 = new Vector3(width*.15f, width*.15f, 1); i.Span = life; i.A = ca; i.B = cb; i.P.x = Mathf.Max(1, Vector3.Distance(a, b)*.15f); }
         public static void Scorch(Vector3 pos, Vector3 normal, float size, Color glow, float life = 14) { if (!me) return; var i = me.Get(quad, 15); i.T.position = pos+normal*.03f; i.T.rotation = Quaternion.LookRotation(-normal)*Quaternion.Euler(0, 0, Kit.R(0, 360)); i.S0 = i.S1 = Vector3.one*size; i.Span = life; i.A = glow; i.B = glow; i.Fade = false; me.decals.Enqueue(i); if (me.decals.Count > Profiles.Now.Surfaces/2) { var o = me.decals.Dequeue(); if (live_(o)) o.Age = o.Span; } }
         static bool live_(Item i) => me.live.Contains(i);
         public static void Light(Vector3 pos, Color c, float power, float range, float life) { if (!me) return; Flash best = null; int n = 0; foreach (var f in me.flashes) if (n++ < Profiles.Now.Flashes) if (best == null || !f.L.enabled || (best.L.enabled && f.Age/f.Span > best.Age/best.Span)) { best = f; if (!f.L.enabled) break; } best.L.enabled = true; best.L.transform.position = pos; best.L.color = c/Mathf.Max(1, c.maxColorComponent); best.L.range = range; best.Power = power; best.Age = 0; best.Span = life; best.L.intensity = power; }
 
-        static void Style(Boom s, out Color a, out Color b) { switch (s) { case Boom.Plasma: a = Teal; b = Kit.Hex("#1A9C9A", 1.6f); break; case Boom.Pixel: a = Cyan; b = Magenta; break; case Boom.Gold: a = Kit.Hex("#FFE9B0", 3); b = Amber; break; case Boom.Void: a = Violet; b = Kit.Hex("#3A1C9C", 1.6f); break; default: a = Kit.Hex("#FFD08A", 3); b = Kit.Hex("#FF6A1E", 2.2f); break; } }
-        /// <summary>Layered explosion: flash, fire or plasma, smoke, sparks, chips, ground ring, air distortion, scorch mark, light, shake, sound.</summary>
-        public static void Explode(Vector3 pos, float radius, Boom style = Boom.Fire, bool sound = true)
-        {
-            if (!me) return;
-            Style(style, out var a, out var b);
-            float r = radius;
-            bool rich = Profiles.Now.Tier > 0;
-            // 1 flash and light
-            Flare(pos, r*2.6f, .14f, a*1.5f, b);
-            Light(pos+Vector3.up*.6f, b, 26*r, r*7, .42f);
-            Shell(pos, r*.25f, r*1.05f, .30f, a, b);
-            // 2 pressure
-            if (rich) Pressure(pos, r*2.3f, .38f, b*.35f, .10f);
-            else Warp(pos, r*3.2f, .42f, .06f);
-            // 3 body
-            if (style == Boom.Fire || style == Boom.Gold)
-            {
-                Emit(Puff.Fire, pos, Vector3.up, .85f, 8+(int)(r*2), 1.2f+r*.7f, r*.85f, .45f, Color.white, r*.3f);
-                Emit(Puff.Fire, pos+Vector3.up*r*.25f, Vector3.up, .6f, 5+(int)r, 2+r*.8f, r*.55f, .75f, Color.white, r*.35f);
-            }
-            if (style == Boom.Pixel) Emit(Puff.Pixel, pos, Vector3.up, .85f, 26+(int)(r*8), 5+r*2.2f, .2f+.045f*r, 1.1f, Color.white, r*.25f);
-            if (style == Boom.Plasma || style == Boom.Void) Plasma(pos, r*1.1f, .5f, a, b);
-            if (style == Boom.Plasma && rich) for (int i = 0; i < 3; i++) Lightning(pos, pos+(Random.onUnitSphere+Vector3.up*.4f).normalized*r*1.5f, .16f+r*.03f, a, b, .16f+.05f*i, 0);
-            if (style == Boom.Void) Lens(pos, r*2.2f, .55f, .8f);
-            // 4 smoke that stays after the light has gone
-            if (style != Boom.Pixel)
-            {
-                Color smoke = style == Boom.Fire || style == Boom.Gold ? new Color(.40f, .37f, .35f) : Color.Lerp(b/b.maxColorComponent, Color.gray, .55f);
-                Emit(Puff.Smoke, pos+Vector3.up*r*.2f, Vector3.up, .6f, 6+(int)(r*1.6f), 1+r*.5f, r*.95f, 1.9f, smoke, r*.4f);
-                if (rich && r > 2.5f) Emit(Puff.Smoke, pos+Vector3.up*r*.5f, Vector3.up, .15f, 4+(int)r, 2.4f+r*.35f, r*.8f, 3.2f, smoke*.8f, r*.25f);
-            }
-            // 5 sparks in two speeds: a fast ring of streaks and slow embers
-            Emit(Puff.Spark, pos, Vector3.up, .85f, 16+(int)(r*5), 11+r*3.4f, .08f+.011f*r, .55f, a);
-            Emit(Puff.Spark, pos, Vector3.up, .7f, 8+(int)(r*2), 4+r*1.5f, .07f+.008f*r, 1.5f, b, r*.2f);
-            Emit(Puff.Glow, pos, Vector3.up, .9f, 6, 2+r, .5f+r*.16f, .5f, b, r*.3f);
-            // 6 what the ground answers
-            if (Kit.Ground(pos, out var h, .5f, r))
-            {
-                Ring(h.point, h.normal, r*.2f, r*2.1f, .5f, a, b, .22f);
-                Scorch(h.point, h.normal, r*2.2f, b);
-                Emit(Puff.Dust, h.point, h.normal, .75f, 8+(int)(r*2), 4+r*1.6f, r*.6f, 1.4f, new Color(.78f, .72f, .62f, .55f), r*.4f);
-                Emit(Puff.Chip, h.point, h.normal, .5f, 6+(int)(r*2), 5+r*1.4f, .10f+.025f*r, 1.8f, Color.white);
-            }
-            Cam.Quake(pos, .25f+.14f*r, 14+r*7);
-            if (sound) Sfx.Play(r > 4.5f ? "boom_big" : "boom_small", pos, 1, 1, 10+r*3);
-        }
         /// <summary>Bullet or blade impact by surface.</summary>
+        /// <summary>Sparks of a hit for code that draws its own. Silent when the blow itself (Combat/Impact.cs) has already been drawn here.</summary>
         public static void Impact(Vector3 pos, Vector3 normal, int surface, int skin, bool crit)
         {
-            Color c = crit ? Amber*1.5f : surface == 1 ? Cyan : Kit.Hex("#FFD9A0", 2); if (skin == 1) { Ring(pos, normal, .05f, crit ? 1.3f : .75f, .3f, Kit.Hex("#FFB7D0", 2.4f), Coral, .3f); Emit(Puff.Glow, pos, normal, .7f, 5, 2.2f, .28f, .45f, Kit.Hex("#FF9FC0", 2)); }
-            if (surface == 1 || skin == 2) Emit(Puff.Pixel, pos, normal, .55f, crit ? 12 : 6, 5, .14f, .6f, Color.white); else { Emit(Puff.Spark, pos, normal, .45f, crit ? 14 : 7, 9, .05f, .35f, c); if (surface == 0) { Emit(Puff.Dust, pos, normal, .4f, 2, 1.4f, .4f, .7f, new Color(.8f, .75f, .67f, .5f)); Emit(Puff.Chip, pos, normal, .4f, 2, 4, .045f, .9f, Color.white); } }
-            Flare(pos+normal*.05f, crit ? 1.1f : .55f, .07f, c, c*.5f);
+            if (!me || Nexus.Impact.Covers(pos)) return;
+            Skinned(pos, normal, surface, skin, crit);
         }
         public static void Muzzle(Transform at, Color a, float size) { if (!at) return; Flare(at.position+at.forward*.08f, size, .055f, a*1.5f, a*.6f, at); Emit(Puff.Spark, at.position, at.forward, .16f, 4, 14, .04f, .14f, a); Emit(Puff.Smoke, at.position, at.forward, .25f, 1, 2.2f, .28f*size, .55f, new Color(.8f, .78f, .74f, .35f)); Light(at.position, a, 5*size, 7, .06f); }
 
@@ -172,9 +133,9 @@ namespace Nexus
         {
             float dt = Time.deltaTime; Count(); Bounces(); var cam = Cam.View ? Cam.View.transform : null; for (int k = live.Count-1; k >= 0; k--)
             {
-                var i = live[k]; i.Age += dt; if (i.Age >= i.Span) { live.RemoveAt(k); Drop(i); continue; } float t = i.Age/i.Span, e = 1-(1-t)*(1-t)*(1-t);
-                if (i.Beam) { Vector3 d = i.Vb-i.Va; float len = d.magnitude; if (len < .01f) continue; i.T.position = i.Va; i.T.rotation = Quaternion.LookRotation(d/len); var s = Vector3.Lerp(i.S0, i.S1, t); i.T.localScale = new Vector3(s.x, s.y, len); }
-                else { if (i.Follow) i.T.position = i.Follow.TransformPoint(i.Offset); if (i.Face && cam) i.T.rotation = cam.rotation; i.T.localScale = Vector3.Lerp(i.S0, i.S1, e); }
+                var i = live[k]; i.Age += dt; if (i.Age >= i.Span) { live.RemoveAt(k); Drop(i); continue; } if (i.Age < 0) continue; float t = i.Age/i.Span, e = i.Quick > 0 ? Kit.OutBack(i.Age/i.Quick) : 1-(1-t)*(1-t)*(1-t);
+                if (i.Beam) { Vector3 va = i.Va, vb = i.Vb; if (i.Run) { float q = 1-Mathf.Min(1, t*1.8f); vb = Vector3.Lerp(i.Vb, i.Va, q*q); va = Vector3.Lerp(i.Va, i.Vb, (t-.25f)/.75f); } Vector3 d = vb-va; float len = d.magnitude; if (len < .01f) continue; i.T.position = va; i.T.rotation = Quaternion.LookRotation(d/len); var s = Vector3.Lerp(i.S0, i.S1, t); i.T.localScale = new Vector3(s.x, s.y, len); }
+                else { if (i.Follow) i.T.position = i.Follow.TransformPoint(i.Offset); else i.T.position += i.Drift*dt; if (i.Face && cam) i.T.rotation = cam.rotation; i.T.localScale = Vector3.Lerp(i.S0, i.S1, e); }
                 float f = i.Open ? 1 : i.Fade ? (1-t)*(1-t) : 1; block.Clear(); var ca = i.A; ca.a = i.Fade ? f : 1; block.SetVector(A, ca); block.SetVector(B, i.B); if (i.Open) i.P.x = Mathf.Clamp01(Mathf.Min(t*7, (1-t)*5)); block.SetVector(P, i.P); block.SetFloat(Life, i.Fade ? 0 : t); i.R.SetPropertyBlock(block);
             }
             foreach (var f in flashes) if (f.L.enabled) { f.Age += dt; float k = 1-f.Age/f.Span; if (k <= 0) f.L.enabled = false; else f.L.intensity = f.Power*k*k; }

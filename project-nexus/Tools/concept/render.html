@@ -1,0 +1,29 @@
+<!doctype html><script>
+const post=(u,b)=>fetch(u,{method:'POST',body:b}); const get=async u=>(await fetch(u)).arrayBuffer();
+(async()=>{
+ try{
+  const ad=await navigator.gpu.requestAdapter({powerPreference:'high-performance'}); const L=ad.limits;
+  const dev=await ad.requestDevice({requiredFeatures:['float32-filterable'],requiredLimits:{maxStorageBufferBindingSize:L.maxStorageBufferBindingSize,maxBufferSize:L.maxBufferSize,maxSampledTexturesPerShaderStage:L.maxSampledTexturesPerShaderStage,maxTextureDimension3D:L.maxTextureDimension3D}});
+  let miss=0, err=''; dev.addEventListener('uncapturederror',e=>{err+=e.error.message+'\n'}); dev.lost.then(async i=>{ try{ await post('/fail','device lost '+i.message) }catch(e){} setTimeout(()=>location.reload(),1500) });
+  const pipes=new Map(), texs=new Map(); const smp=dev.createSampler({magFilter:'linear',minFilter:'linear'});
+  const mk=(b,u)=>{const x=dev.createBuffer({size:Math.max(16,b.byteLength),usage:u|GPUBufferUsage.COPY_DST});dev.queue.writeBuffer(x,0,b);return x};
+  for(;;){
+   let j; try{ j=await (await fetch('/next')).json() }catch(e){ await new Promise(r=>setTimeout(r,700)); if(++miss>60) return; continue } miss=0; if(!j.W) continue;
+   try{ err=''; const tj=performance.now();
+    let pipe=pipes.get(j.code); if(!pipe){ const code=new TextDecoder().decode(await get('/blob/'+j.code)); const m=dev.createShaderModule({code}); const inf=await m.getCompilationInfo(); const bad=inf.messages.filter(x=>x.type=='error'); if(bad.length){ const ls=code.split('\n'); throw Error(bad.slice(0,4).map(x=>x.lineNum+':'+x.linePos+' '+x.message+'\n   '+(ls[x.lineNum-1]||'').slice(Math.max(0,x.linePos-90),x.linePos+90)).join('\n')); }
+      const t0=performance.now(); pipe=await dev.createComputePipelineAsync({layout:'auto',compute:{module:m,entryPoint:'main'}}); post('/log','compile '+(performance.now()-t0).toFixed(0)+' ms'); if(pipes.size>8) pipes.delete(pipes.keys().next().value); pipes.set(j.code,pipe); }
+    const ub=await get('/blob/'+j.unif), ubuf=mk(ub,GPUBufferUsage.UNIFORM), dbuf=mk(await get('/blob/'+j.data),GPUBufferUsage.STORAGE); const n=j.W*j.H;
+    const acc=dev.createBuffer({size:n*16,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC}), aov=dev.createBuffer({size:n*32,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC});
+    const ent=[{binding:0,resource:{buffer:ubuf}},{binding:1,resource:{buffer:acc}},{binding:2,resource:{buffer:aov}},{binding:3,resource:{buffer:dbuf}},{binding:4,resource:smp}]; let k=5;
+    for(const t of j.tex){ let x=texs.get(t.id); if(!x){ x=dev.createTexture({size:t.n,dimension:'3d',format:t.c==1?'r16float':'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST}); const b=await get('/blob/'+t.id); dev.queue.writeTexture({texture:x},b,{bytesPerRow:t.n[0]*2*t.c,rowsPerImage:t.n[1]},t.n); let tot=t.n[0]*t.n[1]*t.n[2]*2*t.c; for(const y of texs.values()) tot+=y.width*y.height*y.depthOrArrayLayers*(y.format=='r16float'?2:8); while(tot>1.6e9&&texs.size){ const o=texs.keys().next().value; const y=texs.get(o); if(j.tex.some(q=>q.id==o)) break; tot-=y.width*y.height*y.depthOrArrayLayers*(y.format=='r16float'?2:8); y.destroy(); texs.delete(o);} texs.set(t.id,x);} ent.push({binding:k++,resource:x.createView()}); }
+    dev.pushErrorScope('validation'); const bg=dev.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:ent}); const ve=await dev.popErrorScope(); if(ve) throw Error('bind '+ve.message);
+    const t1=performance.now(); const u32=new Uint32Array(ub.slice(0)); let seed=1; let T=j.tile, q=0, n2=0, small=false;
+    T=Math.min(T,128); let worst=0; // other programs use the card too: one small tile, one pass, then wait and pause. Slow tiles shrink.
+    let done=0; for(let s=0;s<j.spp;s+=j.per){ if(done&&performance.now()-tj>j.budget*1000) break; /* out of time: fewer samples instead of no picture */ done+=j.per; seed++; for(let y=0;y<j.H;)  { let x=0; const h=T; while(x<j.W){ const w=Math.min(T,j.W-x); u32[18]=seed; u32[20]=x;u32[21]=y;u32[22]=w;u32[23]=Math.min(h,j.H-y); dev.queue.writeBuffer(ubuf,0,u32); const t2=performance.now(); const e=dev.createCommandEncoder(),c=e.beginComputePass(); c.setPipeline(pipe);c.setBindGroup(0,bg);c.dispatchWorkgroups(Math.ceil(w/8),Math.ceil(h/8));c.end();dev.queue.submit([e.finish()]); await dev.queue.onSubmittedWorkDone(); const dt=performance.now()-t2; worst=Math.max(worst,dt); if(dt>60&&T>32){ small=true; q=0; } else if(dt<16) q++; else q=0; x+=w; if(++n2%24==0) await new Promise(r=>setTimeout(r,1)); } y+=h; if(small){T=Math.max(32,T>>1);small=false;} else if(T<128&&q>40){T*=2;q=0;} } }
+    post('/log','worst tile '+worst.toFixed(0)+' ms, tile '+T+', '+done+' samples');
+    await dev.queue.onSubmittedWorkDone(); post('/log','trace '+(performance.now()-t1).toFixed(0)+' ms'); const rb=dev.createBuffer({size:n*48,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ}); const e=dev.createCommandEncoder(); e.copyBufferToBuffer(acc,0,rb,0,n*16); e.copyBufferToBuffer(aov,0,rb,n*16,n*32); dev.queue.submit([e.finish()]); await rb.mapAsync(GPUMapMode.READ); if(err) throw Error(err); await post('/done/'+done,rb.getMappedRange().slice(0)); for(const b of [rb,acc,aov,ubuf,dbuf]) b.destroy();
+   }catch(e){ await post('/fail',String(e.message||e).slice(0,4000)); }
+  }
+ }catch(e){ await post('/log','start '+(e.message||e)); }
+})();
+</script>

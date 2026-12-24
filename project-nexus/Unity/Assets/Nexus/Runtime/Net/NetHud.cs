@@ -80,6 +80,7 @@ namespace Nexus
         {
             canvas = Ui.Canvas(transform, "NetPlay", 12);
             root = Ui.Box(canvas.transform, "match").Fill();
+            DamageNumbers.Make(Ui.Box(root, "numbers").Fill());
             var dark = new Color(.02f, .03f, .045f, .5f);
             Ui.Img(root, Ui.Soft, dark).At(0, 0, 250, 96, 860, 300, .5f, .5f);
             Ui.Img(root, Ui.Soft, dark).At(1, 0, -190, 96, 760, 320, .5f, .5f);
@@ -97,6 +98,7 @@ namespace Nexus
             feed = Ui.Box(root, "feed").At(1, 1, -58, -110, 620, 300);
             line = Ui.Text(canvas.transform, "", 28, Ui.Amber, TextAnchor.UpperLeft, false, true, true).At(0, 1, 58, -44, 700, 36);
             ping.T = Ui.Text(root, "", 22, Ui.Muted, TextAnchor.UpperLeft, false, false, true).At(0, 1, 58, -84, 400, 28);
+            Hud.Between(canvas, (RectTransform)root.Find("vitals"), (RectTransform)root.Find("gun"), line, ping.T);
             board = Ui.Box(canvas.transform, "board").At(.5f, .5f, 0, 0, 1240, 760);
             board.gameObject.SetActive(false);
             root.gameObject.SetActive(false);

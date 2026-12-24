@@ -16,6 +16,8 @@ namespace Nexus
         public int version = Current;
         public int credits = 250, xp, points;
         public List<Stack> items = new List<Stack>();
+        /// <summary>Items this version of the game does not know, from a later one or from a pack that is missing. They come back as soon as they are known.</summary>
+        public List<Stack> kept = new List<Stack>();
         public List<Pair> equipped = new List<Pair>();
         public List<string> skills = new List<string>();
         public List<string> flags = new List<string>();
@@ -63,8 +65,16 @@ namespace Nexus
             d.items = d.items ?? new List<Stack>(); d.equipped = d.equipped ?? new List<Pair>(); d.skills = d.skills ?? new List<string>(); d.flags = d.flags ?? new List<string>();
             d.records = d.records ?? new List<Num>(); d.supply = d.supply ?? new List<Num>(); d.voxels = d.voxels ?? ""; d.person = (d.person ?? new PersonLook()).Clean();
             d.powers = d.powers ?? new List<string>();
-            d.items.RemoveAll(s => s == null || s.n <= 0 || Catalog.Get(s.id) == null); d.credits = Math.Max(0, d.credits); d.xp = Math.Max(0, d.xp);
+            d.kept = d.kept ?? new List<Stack>(); d.items.RemoveAll(s => s == null || s.n <= 0); d.kept.RemoveAll(s => s == null || s.n <= 0 || string.IsNullOrEmpty(s.id));
+            Move(d.items, d.kept, s => Catalog.Get(s.id) == null); Move(d.kept, d.items, s => Catalog.Get(s.id) != null);
+            d.credits = Math.Max(0, d.credits); d.xp = Math.Max(0, d.xp);
             d.version = SaveData.Current; return d;
+        }
+
+        static void Move(List<Stack> from, List<Stack> to, Predicate<Stack> which)
+        {
+            foreach (var s in from.FindAll(which)) { var t = to.Find(x => x.id == s.id); if (t == null) to.Add(s); else t.n = Math.Max(t.n, s.n); }
+            from.RemoveAll(which);
         }
 
         // ---- wallet and stacks

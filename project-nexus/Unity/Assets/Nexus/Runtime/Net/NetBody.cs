@@ -32,14 +32,16 @@ namespace Nexus
 
         NxModel model, weapon;
         Rig rig;
-        Transform frame, hold, hilt, muzzle, support;
+        Transform frame, hold, hilt, muzzle;
+        Grip hands;
+        readonly List<Grip.Item> recent = new List<Grip.Item>();
         readonly Dictionary<int, NxModel> guns = new Dictionary<int, NxModel>();
         readonly List<Transform> legs = new List<Transform>();
         Transform trunk;
         readonly List<(Transform t, Quaternion rest, int side, int row)> wings = new List<(Transform, Quaternion, int, int)>();
         int gun = -1, combo;
         bool alive, grounded = true, reloading, faded;
-        float face, stride, age, lift, flash, fell, stepNext, folded = 1;
+        float face, stride, age, lift, flash, fell, fallen, folded = 1;
         AudioSource thrust;
 
         public static NetBody Make(Transform parent, int slot, Mate m)
@@ -69,7 +71,8 @@ namespace Nexus
             var wearer = Kit.Spawn("heroes/juno", transform);
             Strip(wearer);
             wearer.Show(false);
-            rig = Rig.On(wearer);
+            rig = Rig.On(wearer, BodyPlans.Of(true, Mate.Armor).Gait);
+            rig.Event += OnAnim;
             model = Kit.Spawn(path, transform, Looks.Suit(paint, 0));
             rig.Adopt(model);
             model.Own();
@@ -78,14 +81,12 @@ namespace Nexus
             Plates();
             frame = wearer.transform;
             rig.Play("idle_hero", 0);
-            // Same grip as in the single player game, see Arsenal and Blade.
-            Vector3 fd = new Vector3(.150f, -.200f, .026f).normalized;
+            // Weapons lie in the hands and on the body the same way as in the single player game, see Grip.
             hold = Kit.Child(rig.HandR, "grip");
-            hold.localRotation = Quaternion.LookRotation(fd, Vector3.forward);
-            hold.localPosition = fd*.055f+new Vector3(-.018f, 0, .012f);
             hilt = Kit.Child(rig.HandR, "hilt");
-            hilt.localRotation = Quaternion.LookRotation(Vector3.forward, -fd);
-            hilt.localPosition = fd*.06f;
+            hands = rig.Arm(wearer, Nexus.Fits.Of(path));
+            Take(Tables.Blade);
+            gun = -1;
             thrust = Sfx.Loop("thruster_loop", transform, 5);
         }
 
@@ -138,7 +139,7 @@ namespace Nexus
         {
             if (gun == index || rig == null) return;
             gun = index;
-            if (weapon) weapon.gameObject.SetActive(false);
+            if (hands.Main != null) hands.Main.Want = false;
             string id = index == Tables.Blade ? "tideblade" : index < Tables.Guns.Length ? Tables.Guns[index].Id : "lark";
             if (!guns.TryGetValue(index, out weapon))
             {
@@ -150,13 +151,23 @@ namespace Nexus
                 if (far) far.gameObject.SetActive(evo);
                 if (near) near.gameObject.SetActive(!evo || !far);
                 guns[index] = weapon;
+                hands.Add(weapon, Grips.Get(id) ?? Grips.Get("lark"));
             }
             weapon.gameObject.SetActive(true);
             muzzle = weapon.Node("barrel_long") && weapon.Node("barrel_long").gameObject.activeSelf && weapon.Node("muzzle_long") ? weapon.Node("muzzle_long") : weapon.Node("muzzle") ?? weapon.transform;
-            support = weapon.Node("hand_l") ?? weapon.Node("pump");
+            var item = hands.Find(weapon);
+            item.Muzzle = muzzle;
+            item.Want = true;
+            hands.Main = item;
+            // The last two guns and the blade stay on the body, older ones are gone.
+            recent.Remove(item);
+            if (index != Tables.Blade) recent.Add(item);
+            if (recent.Count <= 2) return;
+            recent[0].M.gameObject.SetActive(false);
+            recent.RemoveAt(0);
         }
 
-        string Hold() => gun == Tables.Blade ? "melee_ready" : gun >= 0 && gun < Tables.Guns.Length ? Catalog.Gun(Tables.Guns[gun].Id).Aim : "aim";
+        string Hold() => gun == Tables.Blade ? "melee_ready" : gun >= 0 && gun < Tables.Guns.Length ? Grips.Hold(Grips.Get(Tables.Guns[gun].Id).Class).Aim : "aim";
 
         // ---- every frame
         public void Show(in State s, float dt)
@@ -233,16 +244,14 @@ namespace Nexus
                 return;
             }
             Vector3 flat = Kit.Flat(s.Velocity);
-            float speed = flat.magnitude, move = speed > .4f ? Mathf.DeltaAngle(s.Yaw, Mathf.Atan2(flat.x, flat.z)*Mathf.Rad2Deg) : 0;
-            // Legs follow the way, the chest turns back to the view. Walking backwards plays the backwards clip.
-            bool back = Mathf.Abs(move) > 100;
-            float turn = back ? Mathf.DeltaAngle(180, move) : move;
-            face = Mathf.LerpAngle(face, s.Yaw+Mathf.Clamp(turn, -65, 65), 1-Mathf.Exp(-13*dt));
+            float speed = flat.magnitude;
+            face = Rig.Turn(face, s.Yaw, ref faceV, rig.Gait, dt, 1.4f);
             frame.rotation = Quaternion.Euler(0, face, 0);
             bool ground = s.Has(Nexus.Net.Look.Grounded);
             if (ground && !grounded) Land(s);
             if (!ground && grounded && s.Velocity.y > 2) rig.Play("jump", .08f);
             grounded = ground;
+            fallen = ground ? 0 : -s.Velocity.y;
             if (s.Has(Nexus.Net.Look.Dashing))
             {
                 if (rig.Base != "dash")
@@ -253,10 +262,9 @@ namespace Nexus
                 }
             }
             else if (s.Has(Nexus.Net.Look.Sliding)) rig.Play("slide", .1f);
-            else if (!ground) rig.Play(s.Has(Nexus.Net.Look.Hovering) ? "hover" : s.Velocity.y > 1 && rig.Base == "jump" ? "jump" : "fall", .18f);
-            else if (speed < .4f) rig.Play("idle_hero", .18f);
-            else rig.Move(speed, back);
-            Steps(speed, ground, dt);
+            else if (!ground) rig.Play(s.Has(Nexus.Net.Look.Hovering) ? "hover" : s.Velocity.y > 1 ? rig.Base == "jump" ? "jump" : "air_up" : s.Velocity.y > -4 ? "air_top" : "air_down", .22f);
+            else if (speed < .4f) rig.Play(rig.Gait.Idle, .25f);
+            else rig.Go(frame.InverseTransformDirection(flat), true);
             Wings(dt);
             Arms(s, dt);
             bool jets = s.Has(Nexus.Net.Look.Hovering);
@@ -266,18 +274,19 @@ namespace Nexus
 
         void Land(in State s)
         {
-            rig.Do("land", 1.3f);
+            rig.Impact(fallen);
+            if (fallen > 9) rig.Do("land", 1.3f);
             Sfx.Play("land_soft", s.Pos, .6f);
             Fx.Emit(Puff.Dust, s.Pos, Vector3.up, .8f, 5, 2, .5f, .7f, new Color(.8f, .75f, .67f, .4f), .3f);
         }
 
-        void Steps(float speed, bool ground, float dt)
+        float faceV;
+        /// <summary>Feet of people: the clip says when, the floor and the armour say how.</summary>
+        void OnAnim(string e)
         {
-            if (!ground || speed < 1) return;
-            stepNext -= dt*speed;
-            if (stepNext > 0) return;
-            stepNext = 2.6f;
-            Sfx.Play("step_suit", transform.position, .35f);
+            if (!e.StartsWith("step_") && !e.StartsWith("soft_") || !grounded || !alive || (Cam.Position-transform.position).sqrMagnitude > 900) return;
+            Vector3 foot = (e[5] == 'r' ? rig.FootR : rig.FootL).position;
+            Foley.Step(BodyPlans.Of(true, Mate.Armor).Voice, foot, Foley.Below(foot+Vector3.up*.2f), Kit.Flat(Now.Velocity).magnitude, Now.Has(Nexus.Net.Look.Sliding), .8f);
         }
 
         void Arms(in State s, float dt)
@@ -294,8 +303,6 @@ namespace Nexus
             rig.Aim = new Vector2(Mathf.DeltaAngle(face, s.Yaw), s.Pitch);
             rig.AimWeight = Kit.Damp(rig.AimWeight, 1, 14, dt);
             rig.LocalVelocity = frame.InverseTransformDirection(s.Velocity);
-            rig.LeftHand = support;
-            rig.LeftHandWeight = Kit.Damp(rig.LeftHandWeight, support && !busy && !rig.Acting && gun != Tables.Blade ? 1 : 0, 12, dt);
             rig.Tick(dt);
         }
 
@@ -329,7 +336,7 @@ namespace Nexus
             if (faded == on) return;
             faded = on;
             model.Show(!on);
-            if (weapon) weapon.Show(!on);
+            foreach (var g in guns.Values) if (g) g.Show(!on);
         }
 
         public void Swing()

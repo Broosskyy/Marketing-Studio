@@ -68,9 +68,11 @@ NxCharVaryings NxCharShadowVertex(NxCharAttributes i)
     return o;
 }
 
-void NxCharReveal(float3 positionOS, out float edge)
+#define NxCharReveal(positionOS, edge) NxCharRevealAt(positionOS, i.positionCS, edge)
+void NxCharRevealAt(float3 positionOS, float4 pixel, out float edge)
 {
     edge = 0;
+    NxNear(pixel);
     float rev = NxReveal();
     if (rev >= .999) return;
     float n = NxFbm(positionOS*16)*.75+NxHash3(floor(positionOS*42))*.25;
@@ -119,6 +121,7 @@ float NxLobe(float ndh, float ndl, float ndv, float perceptualRoughness)
 // Energy, hit flash and dissolve edge look the same on suit, skin and cloth.
 void NxCharState(NxCharVaryings i, float3 n, float3 v, float edge, inout float3 color)
 {
+    color += NxFigureRim(n, v);
     float en = _State.z;
     if (en > .001)
     {
@@ -127,7 +130,8 @@ void NxCharState(NxCharVaryings i, float3 n, float3 v, float edge, inout float3 
         color = color*(1-.35*en)+_RevealColor.rgb*en*(smoothstep(.09, 0, abs(w-.5))*2.2+fr*2.6+.10);
     }
     color += _RevealColor.rgb*edge*edge*7;
-    color = lerp(color, float3(1.6, 1.4, 1.2), saturate(_State.y)*.65);
+    // A hit lights the outline and lifts the colours. Painting the body white would hide it for as long as somebody shoots at it.
+    color += (color*.55+.03+pow(1-saturate(dot(n, v)), 3.5)*float3(1.5, 1.2, .95))*saturate(_State.y);
 }
 
 half4 NxCharDepth(NxCharVaryings i) : SV_Target
@@ -161,10 +165,11 @@ float4 NxCharMotion(NxMotionVaryings i) : SV_Target
 #if defined(_ADDITIONAL_LIGHTS)
 #define NX_ALL_LIGHTS(SHADE) \
     { Light light = NxSun(inputData, half4(1, 1, 1, 1), ao); SHADE(light) } \
-    uint nxLights = GetAdditionalLightsCount(); \
+    uint nxLights = GetAdditionalLightsCount(); float3 nxBack = 0; \
     LIGHT_LOOP_BEGIN(nxLights) \
-        Light light = GetAdditionalLight(lightIndex, inputData, half4(1, 1, 1, 1), ao); SHADE(light) \
-    LIGHT_LOOP_END
+        Light light = GetAdditionalLight(lightIndex, inputData, half4(1, 1, 1, 1), ao); nxBack += NxBounce(light, inputData.normalWS); light.distanceAttenuation = min(light.distanceAttenuation, NX_LAMP_MOST); SHADE(light) \
+    LIGHT_LOOP_END \
+    col += s.albedo*nxBack*lerp(_NxRooms.w, 1, ao.indirectAmbientOcclusion);
 #else
 #define NX_ALL_LIGHTS(SHADE) { Light light = NxSun(inputData, half4(1, 1, 1, 1), ao); SHADE(light) }
 #endif

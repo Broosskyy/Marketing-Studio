@@ -242,13 +242,15 @@ namespace Nexus
         public bool Afraid => Life.Panic || fear > 0;
         public Vector3 Position => t.position;
 
+        /// <summary>Most people walk like people, some quicker, some with broad shoulders, some quietly. Everybody gets small differences on top.</summary>
+        static readonly string[] ways = { "human", "light", "human", "fighter", "human", "mage", "human", "human", "light", "human", "mage" };
         Citizen(Transform root, int i)
         {
             m = Kit.Spawn("heroes/citizen_"+(char)('a'+i%8), root);
             if (i >= 8) Persona.Recolour(m, i);          // other hair, skin and cloth on the same bodies
             t = m.transform;
             t.localScale = Vector3.one*Kit.R(.94f, 1.05f);
-            rig = Rig.On(m);
+            rig = Rig.On(m, Gaits.Get(ways[i%ways.Length]).Vary(i));
             speed = Kit.R(1.1f, 1.75f);
             name = names[i%names.Length];
             Use.Add(Vector3.up, 2.2f, () => Loc.T("Talk"), Talk, () => Active && shown && !Afraid, t);

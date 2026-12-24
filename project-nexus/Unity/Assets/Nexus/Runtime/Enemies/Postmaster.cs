@@ -47,6 +47,8 @@ namespace Nexus
         bool falling;
         Rig rig;
         NxModel hammer;
+        Grip hands;
+        Grip.Item held;
         Transform core, head, trailAt;
         TrailRenderer trail;
         GameObject coreHit;
@@ -81,7 +83,7 @@ namespace Nexus
             M = own ? Kit.Spawn("heroes/cindermail", transform) : Kit.Spawn("heroes/basalt", transform, Looks.Suit(3, 0));
             M.transform.localScale = Vector3.one*1.12f;
             Plates.Hang(M);
-            rig = Rig.On(M);
+            rig = Rig.On(M, Gaits.Get("heavy"));
             rig.Event += OnAnim;
             rig.Play("fall", 0);
             head = rig.HeadBone;
@@ -95,12 +97,15 @@ namespace Nexus
         }
         void Hammer()
         {
-            Vector3 d = new Vector3(.150f, -.200f, .026f).normalized;
-            var hilt = Kit.Child(rig.HandR, "hilt", d*.06f);
-            hilt.localRotation = Quaternion.LookRotation(Vector3.forward, -d);
+            var hilt = Kit.Child(rig.HandR, "hilt");
             hammer = Kit.Spawn("weapons/gavel", hilt, Looks.Suit(3, 0));
             hammer.transform.localScale = Vector3.one*1.3f;
             hammer.Layer(L.Foe);
+            hands = rig.Arm(M, Fits.Of("cindermail"));
+            held = hands.Add(hammer, Grips.Get("gavel"));
+            held.Want = true;
+            held.Out = 1;
+            hands.Main = held;
             foreach (var c in hammer.GetComponentsInChildren<Collider>()) Destroy(c);
             trailAt = hammer.Node("trail_b") ?? hammer.Node("muzzle") ?? hammer.transform;
             trail = Fx.Trail(trailAt, .22f, .5f, Fx.Amber, Fx.Coral);
@@ -150,13 +155,25 @@ namespace Nexus
         void Arriving()
         {
             if (!grounded) return;
-            Slammed(5, 12, 6);
+            Arrived();
             rig.Do("land_hero");
             Hud.Banner(Title, Loc.T("Aurel Vane in the CINDERMAIL"));
             Say(Loc.T("Every parcel in this city is mine. You are overdue."), 4);
             Rest(1.6f);
             if (stunNext > 0) Expose(stunNext);
             stunNext = 0;
+        }
+        /// <summary>His landing opens the duel. It pushes, but hurts little: nobody could know where he comes down.</summary>
+        void Arrived()
+        {
+            Vector3 p = transform.position;
+            Fx.Explode(p+Vector3.up*.3f, 4, Boom.Impact, false);
+            Fx.Emit(Puff.Dust, p, Vector3.up, .7f, 16, 7, .9f, 1.2f, new Color(.8f, .75f, .67f, .6f), 1);
+            Sfx.Play("hammer_slam", p, 1, .9f, 40);
+            Cam.Quake(p, .5f, 34);
+            var h = Game.Hero;
+            if (h && h.Alive && (h.Center-Center).magnitude < 5) h.Take(new Hit { Damage = 12*Settings.EnemyDamage, Dir = Kit.Flat(To).normalized, Point = h.Center, Kind = Element.Blast, Push = 13, Attack = Attacks.Get("postmaster.stamp") });
+            ShockRing.Open(p, 7, 17*Force, this);
         }
         void Rest(float seconds)
         {
@@ -234,6 +251,7 @@ namespace Nexus
             openFor = seconds;
             rig.Cancel();
             rig.Hold(null);
+            Telegraph.Cancel(this);
             Enter(Act.Open);
             coreHit.SetActive(true);
             Fx.Flare(core.position, 2.2f, .4f, Fx.White, Fx.Amber, core);
@@ -243,12 +261,20 @@ namespace Nexus
             Brake(dt);
             if (Kit.Chance(dt*22)) Fx.Emit(Puff.Smoke, core.position, Vector3.up, .4f, 1, 2.5f, .4f, .9f, new Color(1, .7f, .5f, .5f));
             if (Kit.Chance(dt*14)) Fx.Emit(Puff.Spark, core.position, transform.forward, .7f, 3, 5, .05f, .5f, Fx.Amber);
+            Vector3 p = transform.position;
+            var vent = Attacks.Get("postmaster.vent");
+            if (stage == 0 && t > openFor-vent.Warn)
+            {
+                // The way back up pushes everybody off. It used to come without a word.
+                stage = 1;
+                Telegraph.Mark(this, "postmaster.vent", p, tied: true, span: openFor-t);
+            }
             if (t < openFor) return;
             coreHit.SetActive(false);
-            Vector3 p = transform.position;
+            Telegraph.Strike(this, "postmaster.vent");
             Fx.Ring(p, Vector3.up, .4f, 4, .35f, Fx.White, Fx.Coral);
             Sfx.Play("shockwave", p, .6f, 1.2f);
-            if (Far < 3.4f) Game.Hero.Take(new Hit { Damage = 6*Settings.EnemyDamage, Dir = Kit.Flat(To).normalized, Point = Game.Hero.Center, Kind = Element.Blast, Push = 13, From = this });
+            if (Far < vent.Radius) Game.Hero.Take(new Hit { Damage = vent.Damage*Settings.EnemyDamage, Dir = Kit.Flat(To).normalized, Point = Game.Hero.Center, Kind = Element.Blast, Push = vent.Push, Attack = vent });
             if (rising)
             {
                 rising = false;
@@ -292,8 +318,11 @@ namespace Nexus
             }
             // The next phase always starts at its mark, no matter how strong the blow was.
             float floor = Phase == 1 ? Max*.66f : Phase == 2 ? Max*.33f : -1;
+            float full = h.Damage;
             h.Damage = Mathf.Min(h.Damage, burst, Health-floor);
             burst -= h.Damage;
+            // What the suit swallows is shown as armour, never as "no effect": the blow was right, only too much at once.
+            if (h.Damage < full*.98f) h.Kept = Mathf.Max(.1f, h.Damage/full);
             poise += h.Stagger*.3f+(h.Kind == Element.Shock ? 5 : 0)+(h.Heavy ? 14 : 0);
             h.Stagger = h.Push = 0;
             bool took = base.Take(h);
@@ -313,16 +342,19 @@ namespace Nexus
             Phase++;
             rising = true;
             Clean();
-            Sfx.Play("glass_break", Center, 1, .7f);
+            Sfx.Play("guard_break", Center, 1, .8f, 14);
             Sfx.Intensity(Phase == 2 ? .75f : 1);
             Fx.Explode(Center, 2.6f, Boom.Fire);
             Game.HitStop(.12f);
             Expose(3.4f);
             PhaseBegan?.Invoke(Phase);
         }
+        // Only a broken guard, a parry or an opening stops him.
+        protected override bool Steady => true;
         public override void Parried()
         {
             poise += 90;
+            Telegraph.Cancel(this);
             rig.Do("reel_back", 1);
             Fx.Emit(Puff.Spark, trailAt.position, Vector3.up, .8f, 18, 9, .06f, .5f, Fx.Amber);
             if (poise > Guard) Expose(2.6f);
@@ -395,7 +427,7 @@ namespace Nexus
             if (act == Act.Open) rig.Play("boss_kneel", .2f);
             else if (Flier) rig.Play(speed > 9 ? "fly" : "hover", .25f);
             else if (!grounded) rig.Play("fall", .15f);
-            else if (speed > .5f) rig.Move(speed, l.z < -.3f);
+            else if (speed > .4f) rig.Go(l);
             else rig.Play("boss_idle", .25f);
             rig.Hold(act == Act.Beam || act == Act.Hover && beam ? "cast" : null, 1, .12f);
             rig.LeanForward = Kit.Damp(rig.LeanForward, Flier ? Mathf.Clamp(l.z*2, -16, 24) : 0, 6, dt);

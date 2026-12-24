@@ -116,7 +116,7 @@ namespace Nexus
 
         static string Argument(string name)
         {
-            var a = Environment.GetCommandLineArgs();
+            var a = Device.Args;
             int i = Array.IndexOf(a, name);
             return i >= 0 && i+1 < a.Length ? a[i+1] : null;
         }

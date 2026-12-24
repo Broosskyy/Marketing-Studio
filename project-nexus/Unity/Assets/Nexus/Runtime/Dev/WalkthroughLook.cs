@@ -81,7 +81,7 @@ namespace Nexus
                 yield return Wait(1);
                 yield return Shot("level_"+Profiles.All[i].Key.ToLowerInvariant());
                 var size = Settings.Internal;
-                Check($"level {Settings.LevelNames[i]}: {size.x}x{size.y}, {CityTuner.Casters} shadow casters, {CityTuner.Hidden} of {CityTuner.Total} hidden", Settings.Level == i && Settings.Quality == Profiles.All[i].Tier && size.x > 0);
+                Check($"level {Settings.LevelNames[i]}: {size.x}x{size.y}, {CityTuner.Casters} of {CityTuner.Total} fixed parts cast shadows, {World.I.Stream.Tally().hidden:P0} of the undergrowth hidden", Settings.Level == i && Settings.Quality == Profiles.All[i].Tier && size.x > 0);
             }
             Settings.Level = before;
             Settings.Auto = auto;

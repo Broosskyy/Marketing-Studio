@@ -7,7 +7,7 @@ namespace Nexus
     /// Melee. Tap for a four-part chain that ends in the weapon's own finisher, hold after a hit to launch the enemy and follow it up,
     /// tap in the air for an air chain, tap while blocking for a guard break, tap after a parry for a counter, and strike from behind unseen for a takedown.
     /// </summary>
-    public sealed class Blade : MonoBehaviour
+    public sealed partial class Blade : MonoBehaviour
     {
         /// <summary>What a single swing does on contact.</summary>
         enum Move { Chain, Finisher, Launch, Air, Spike, Counter, Kick }
@@ -18,6 +18,8 @@ namespace Nexus
         Hero hero;
         ItemDef def;
         NxModel weapon, second;
+        Grip grip;
+        Grip.Item held, heldL;
         Transform hold, holdL;
         TrailRenderer trail, trail2;
         AudioSource hum;
@@ -25,11 +27,13 @@ namespace Nexus
         Move move;
         int step, airStep, hitsInSwing;
         float window, swing, show, blockT, broken, counter;
-        bool queued, trailOn, thrown;
+        bool queued, trailOn, thrown, hidden;
         Foe victim;
 
         public bool Swinging => swing > 0;
         public bool Blocking { get; private set; }
+        /// <summary>What the arms hold between two blows. A heavy weapon stays in both hands, a light one may hang.</summary>
+        public string Stance => held == null || !Grips.Heavy(held.D.Class) ? Blocking ? "block" : null : Blocking ? "heavy_block" : show > 0 && swing <= 0 && !hero.Busy && !hero.Flying ? "heavy_ready" : null;
         public bool Parry => Blocking && blockT < ParryWindow;
         public bool CanCounter => counter > 0;
         public bool Out => show > 0;
@@ -44,15 +48,14 @@ namespace Nexus
             hero = h;
             hold = Kit.Child(h.Rig.HandR, "hilt");
             holdL = Kit.Child(h.Rig.HandL, "hilt");
-            Vector3 fd = new Vector3(.150f, -.200f, .026f).normalized;
-            hold.localPosition = fd*.06f;
-            hold.localRotation = Quaternion.LookRotation(Vector3.forward, -fd);
-            holdL.localPosition = new Vector3(-fd.x, fd.y, fd.z)*.06f;
-            holdL.localRotation = Quaternion.LookRotation(Vector3.forward, new Vector3(fd.x, -fd.y, -fd.z));
+            grip = h.Rig.Arm(h.Rig.GetComponent<NxModel>(), Fits.Of("juno"));
         }
 
         public void Load()
         {
+            grip.Remove(held);
+            grip.Remove(heldL);
+            held = heldL = null;
             if (weapon) Destroy(weapon.gameObject);
             if (second) Destroy(second.gameObject);
             if (hum) Destroy(hum.gameObject);
@@ -62,13 +65,14 @@ namespace Nexus
             def = Catalog.Get(Game.Profile.Worn(Slot.Melee));
             if (def == null) return;
             weapon = Make(hold);
+            held = grip.Add(weapon, Grips.Get(def.Id));
             trail = Edge(weapon);
             if (def.Id == "twinfangs")
             {
                 second = Make(holdL);
+                heldL = grip.Add(second, Grips.Get(def.Id), true);
                 trail2 = Edge(second);
             }
-            if (def.Id == "bulwark") weapon.transform.localRotation = Quaternion.Euler(0, 90, 0);
             if (def.Id == "tideblade" || def.Id == "twinfangs") hum = Sfx.Loop("blade_loop", hold, 3);
         }
         NxModel Make(Transform at)
@@ -77,7 +81,7 @@ namespace Nexus
             var m = Kit.Spawn(def.Model, at, Looks.Suit(paint, shiny));
             m.Layer(L.Hero);
             foreach (var c in m.GetComponentsInChildren<Collider>()) Destroy(c);
-            m.gameObject.SetActive(false);
+            m.gameObject.SetActive(!hidden);
             return m;
         }
         TrailRenderer Edge(NxModel m)
@@ -96,6 +100,7 @@ namespace Nexus
             broken -= dt;
             counter -= dt;
             if (hero.Grounded) airStep = 0;
+            Chase();
             if (swing > 0 && (swing -= dt) <= 0) EndSwing();
             if (show > 0 && (show -= dt) <= 0) Show(false);
             Guard(dt);
@@ -134,17 +139,44 @@ namespace Nexus
         void Show(bool on)
         {
             if (!weapon) return;
-            bool was = weapon.gameObject.activeSelf;
-            weapon.gameObject.SetActive(on && !thrown);
-            if (second) second.gameObject.SetActive(on);
+            bool was = held.Want;
+            held.Want = on && !thrown;
+            if (heldL != null) heldL.Want = on;
+            Refresh();
             if (!on)
             {
                 show = 0;
                 return;
             }
             hero.Guns.Holster();
+            grip.Main = held;
             show = Mathf.Max(show, 2.4f);
             if (!was && hum) Sfx.Play("blade_on", hero.Center, .6f);
+        }
+
+        /// <summary>Away from the hand and onto the body, because a gun is drawn.</summary>
+        public void Sheathe()
+        {
+            if (show > 0 && !Swinging && !Blocking) Show(false);
+        }
+        /// <summary>The camera is inside the hero.</summary>
+        public void Fade(bool on)
+        {
+            if (hidden == on) return;
+            hidden = on;
+            Refresh();
+        }
+        void Refresh()
+        {
+            if (weapon) weapon.gameObject.SetActive(!thrown && (held.Want || !hidden && carried));
+            if (second) second.gameObject.SetActive(heldL.Want || !hidden && carried);
+        }
+        bool carried = true;
+        /// <summary>Vehicles and small rooms: nothing hangs on the body.</summary>
+        public void Carried(bool on)
+        {
+            carried = on;
+            Refresh();
         }
 
         // ---- choosing and starting a swing
@@ -189,6 +221,11 @@ namespace Nexus
             Begin(Move.Counter, "counter", 1.15f, t);
         }
 
+        static string Heavy(string name)
+        {
+            string h = "heavy_"+(name.StartsWith("melee_") ? name.Substring(6) : name);
+            return AnimBank.Get(h) != null ? h : name;
+        }
         void Begin(Move m, string name, float rate, ITarget t = null)
         {
             Show(true);
@@ -197,21 +234,34 @@ namespace Nexus
             clip = name;
             hitsInSwing = 0;
             float sp = (m == Move.Kick ? 1 : def.C)*rate*(hero.Form == Form.Overdrive ? 1.25f : 1)*hero.Haste;
-            hero.Rig.Do(name, sp, false, .14f);
-            swing = AnimBank.Get(name).Length/sp*.80f;
+            string act = Grips.Heavy(Grips.Get(def.Id).Class) ? Heavy(name) : name;                  // both hands have their own set of strikes
+            hero.Rig.Do(act, sp, false, .14f);
+            swing = AnimBank.Get(act).Length/sp*.80f;
             window = swing+.55f;
             trailOn = m != Move.Kick;
             Dir = Cam.Yaw;
+            prey = t;
+            open = 0;
+            struck.Clear();
+            Closest = 0;
+            Blows++;
+            hitAt = clock+Moment(name)/sp;
             if (t != null) Lunge(t);
+        }
+        /// <summary>First moment of contact in a clip, seconds.</summary>
+        static float Moment(string name)
+        {
+            foreach (var e in AnimBank.Get(name).events) if (e.name == "hit") return e.t;
+            return .2f;
         }
         /// <summary>Close the gap to the target. In the air the hero flies at it.</summary>
         void Lunge(ITarget t)
         {
             Vector3 d = t.Center-hero.Center;
             Dir = Mathf.Atan2(d.x, d.z)*Mathf.Rad2Deg;
-            float gap = Kit.Flat(d).magnitude-t.Radius-def.B*.55f;
+            float gap = Kit.Flat(d).magnitude-t.Radius-Near;
             if (hero.Flying || !hero.Grounded) hero.Velocity = d.normalized*Mathf.Clamp(gap*5, 0, hero.Armored ? 34 : 9)+Vector3.up*(hero.Flying ? 0 : 2.4f);
-            else if (gap > 0) hero.Velocity = Kit.Flat(d).normalized*Mathf.Min(gap*4.6f, hero.Armored ? 30 : 9);
+            else if (gap > 0) hero.Velocity = Kit.Flat(d).normalized*Mathf.Min(gap*4.6f, hero.Armored ? 30 : 12);
         }
 
         // ---- contact
@@ -226,16 +276,12 @@ namespace Nexus
 
         void Strike()
         {
-            bool last = move == Move.Finisher || move == Move.Counter || move == Move.Spike;
-            float dmg = def.A*hero.Power*Factor(), reach = def.B*(move == Move.Finisher || move == Move.Counter ? 1.2f : 1);
-            Vector3 f = hero.transform.forward, c = hero.Center;
-            near.Clear();
-            foreach (var t in Combat.Targets.ToArray())
-                if (Reaches(t, c, f, reach) && Cut(t, c, dmg, last)) near.Add(t);
-            hitsInSwing += near.Count;
-            if (near.Count > 0) Contact(c, last, dmg);
-            if (move == Move.Finisher) FinisherEffect(c, f, dmg);
-            if (move == Move.Launch && hitsInSwing > 0 && Controls.Held("melee")) Follow();
+            // The edge is where the picture of this frame shows it only after the hands are placed, so the test runs in Late.
+            lastBlow = move == Move.Finisher || move == Move.Counter || move == Move.Spike;
+            blow = def.A*hero.Power*Factor();
+            open = After;
+            fresh = true;
+            struck.Clear();
             if (!hero.Grounded && !hero.Flying && move != Move.Launch) hero.Velocity.y = move == Move.Spike ? -4 : 3.2f;
         }
         float Factor()
@@ -250,14 +296,6 @@ namespace Nexus
                 default: return 1;
             }
         }
-        bool Reaches(ITarget t, Vector3 c, Vector3 f, float reach)
-        {
-            if (!t.Alive || t.Side == 0) return false;
-            Vector3 d = t.Center-c;
-            if (d.magnitude > reach+t.Radius) return false;
-            return clip == "melee_spin" || d.magnitude < t.Radius+.6f || Vector3.Dot(d.normalized, f) > .25f;
-        }
-
         bool Cut(ITarget t, Vector3 c, float dmg, bool last)
         {
             Vector3 d = (t.Center-c).normalized, p = t.Center-d*t.Radius*.8f;
@@ -284,10 +322,7 @@ namespace Nexus
         void Contact(Vector3 c, bool last, float dmg)
         {
             if (move == Move.Launch) Launches++;
-            Sfx.Play(move == Move.Kick ? "hit_metal" : "blade_hit", c, .9f);
-            Game.HitStop(move == Move.Counter ? .12f : last ? .09f : .045f);
-            Cam.Quake(c, last ? .4f : .2f, 14);
-            Controls.Rumble(last ? .7f : .4f, .6f, .1f);
+            Sfx.Play(move == Move.Kick ? "hit_metal" : "blade_hit", c, .7f);      // pause, camera and vibration follow from the blow itself, see Impact.Land
             if (Game.Profile.Has("lifeline")) hero.Heal(6*near.Count);
             if (def.Id == "twinfangs" && last) hero.Powers.Chain(near[0], dmg*.6f, 3);
         }
@@ -305,7 +340,7 @@ namespace Nexus
             if (clip == "fin_tide") Tide(c, f, dmg);
             else if (clip == "fin_gavel" && ground)
             {
-                Fx.Explode(g.point, 3.2f, Boom.Gold);
+                Fx.Explode(g.point, 3.2f, Boom.Impact);
                 Fx.Ring(g.point, g.normal, .4f, 6.5f, .5f, Fx.White, Fx.Amber, .16f);
                 Combat.Blast(g.point, 5.5f, dmg*.5f, true, Element.Impact, 14, 80, hero.Guns.Hit);
                 foreach (var foe in Foe.All.ToArray())
@@ -333,7 +368,7 @@ namespace Nexus
             Sfx.Play("shockwave", c, .6f, 1.5f);
             foreach (var t in Combat.Targets.ToArray())
             {
-                if (!t.Alive || t.Side == 0 || near.Contains(t)) continue;
+                if (!t.Alive || t.Side == 0 || struck.Contains(t)) continue;
                 Vector3 d = t.Center-c;
                 float along = Vector3.Dot(d, f);
                 if (along < 0 || along > 10 || Mathf.Abs(d.y) > 2.5f || Mathf.Abs(Vector3.Dot(d, side)) > 1.4f+along*.2f+t.Radius) continue;
@@ -400,7 +435,7 @@ namespace Nexus
             swing = .4f;
             clip = null;
             Sfx.Play("shield_throw", hero.Center);
-            weapon.gameObject.SetActive(false);
+            Refresh();
             var targets = new List<ITarget>();
             Combat.Around(hero.Center+Cam.Forward*12, 18, 1, targets);
             if (first != null)
@@ -436,9 +471,9 @@ namespace Nexus
         {
             thrown = false;
             Sfx.Play("shield_catch", hero.Center);
-            if (show > 0) weapon.gameObject.SetActive(true);
+            held.Want = show > 0;
+            held.Out = show > 0 ? 1 : 0;
+            Refresh();
         }
-
-        public void Late(float dt) { }
     }
 }

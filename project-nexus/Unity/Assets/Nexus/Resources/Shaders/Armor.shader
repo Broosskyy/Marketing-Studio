@@ -36,6 +36,7 @@ Shader "Nexus/Armor"
             #pragma vertex NxVertex
             #pragma fragment NxForward
             #define _CLEARCOAT
+            #define NX_FIGURE
             #include "Nexus.hlsl"
             ENDHLSL
         }
@@ -51,6 +52,7 @@ Shader "Nexus/Armor"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #define _CLEARCOAT
+            #define NX_FIGURE
             #include "Nexus.hlsl"
             ENDHLSL
         }
@@ -65,6 +67,7 @@ Shader "Nexus/Armor"
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #define _CLEARCOAT
+            #define NX_FIGURE
             #include "Nexus.hlsl"
             ENDHLSL
         }
@@ -79,6 +82,7 @@ Shader "Nexus/Armor"
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #define _CLEARCOAT
+            #define NX_FIGURE
             #include "Nexus.hlsl"
             ENDHLSL
         }

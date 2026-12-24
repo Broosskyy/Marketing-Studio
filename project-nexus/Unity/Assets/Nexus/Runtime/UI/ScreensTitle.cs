@@ -37,7 +37,7 @@ namespace Nexus
             Big("Online", "rift", () => { Hide(); NetPlay.Open(); });
             Big("Co-op", "shield", () => { Hide(); NetPlay.Open("waves"); });
             Big("Settings", "gear", () => { from = "title"; Show("settings", null); });
-            if (!Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer) Big("Quit", "dash", () => { Game.Save(); Application.Quit(); });
+            if (!Device.Handheld && Application.platform != RuntimePlatform.WebGLPlayer) Big("Quit", "dash", () => { Game.Save(); Application.Quit(); });
 
             var grid = Ui.Box(root).At(0, .5f, 620, 218, 700, 420, 0, 1);
             int n = 0;

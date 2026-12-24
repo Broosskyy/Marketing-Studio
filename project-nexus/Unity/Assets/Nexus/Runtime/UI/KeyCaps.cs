@@ -10,21 +10,13 @@ namespace Nexus
     /// <summary>Keys and buttons in texts. A text says [jump]; the screen shows the key, the button of the pad or the picture on the touch screen, always as they are bound now.</summary>
     public static class KeyCaps
     {
-        /// <summary>Pictures of the buttons in TouchPad. An action that is not here has no button on a touch screen.</summary>
-        static readonly Dictionary<string, string> touch = new Dictionary<string, string>
-        {
-            { "fire", "gun" }, { "jump", "jump" }, { "aim", "eye" }, { "melee", "sword" }, { "dash", "dash" }, { "fly", "wing" }, { "down", "down" }, { "reload", "reload" }, { "swap", "swap" }, { "ultimate", "ult" },
-            { "boost", "boost" }, { "suit", "suit" }, { "overdrive", "core" }, { "use", "hand" }, { "pause", "pause" }, { "inventory", "bag" }, { "map", "map" }, { "grenade", "grenade" }, { "heal", "heal" },
-            { "grapple", "goal" }, { "block", "shield" }, { "shoulder", "eye" }, { "brake", "jump" }, { "move", "form" },
-        };
         static readonly string[] steps = { "up", "left", "down", "right" };
 
         /// <summary>Picture of an action on a touch screen, null with keys or a pad.</summary>
         public static string Picture(string action)
         {
             if (!Controls.Touch || Controls.Pad) return null;
-            if (action.StartsWith("skill", StringComparison.Ordinal) && Game.Hero) return Game.Hero.Powers.Skills[action[5]-'1'].Icon;
-            return touch.TryGetValue(action, out var s) ? s : null;
+            return action == "move" ? "form" : TouchPad.Picture(action);   // the picture that is on the button right now
         }
         /// <summary>Can the player do this with the device in use?</summary>
         public static bool Has(string action) => Controls.Touch && !Controls.Pad ? Picture(action) != null : Caps(action) != "";
@@ -78,7 +70,7 @@ namespace Nexus
         /// <summary>The key inside a sentence. Without a key the action is called by its name.</summary>
         public static string Name(string action)
         {
-            string s = Controls.Touch && !Controls.Pad ? "" : Caps(action);
+            string s = Controls.Touch && !Controls.Pad ? TouchPad.Name(action) : Caps(action);
             if (s != "") return s;
             foreach (var (id, label) in Controls.Rebindable) if (id == action) return Loc.T(label);
             return action == "move" ? Loc.T("Move") : action;

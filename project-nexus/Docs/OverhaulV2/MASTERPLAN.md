@@ -1,81 +1,118 @@
-# Nexus Ascension 0.3: Full Game Overhaul V2
+# Nexus Ascension: Masterplan für das gemeinsame Multiversum
 
-Masterplan, Stand 23. Dezember 2026. **Dies ist ein Vorschlag zur Freigabe.** Umgesetzt sind bisher nur Sicherung, Messung und das kleine Korrekturpaket 0.2.4.
+Stand 24. Dezember 2026. Ersetzt die Fassung vom 23. Dezember ([Archiv](archiv/MASTERPLAN_vor_Multiversum.md)). Grundlage ist deine Neuausrichtung „The Unified Multiverse“. Was davon gebaut ist und was nicht, steht in jeder Zeile dabei.
 
 ## Kurzfassung
 
-1. **Deine Kritik stimmt in allen Punkten, und die Ursachen sind bekannt.** Figuren gleiten seitwärts, weil es keine Seitwärtsschritte gibt. Waffen liegen schräg in der Hand, weil nur die Waffe gedreht wird. Verwandlungen ähneln sich, weil alles ein Skelett und eine Bewegungssammlung teilt.
-2. **Das Fundament ist gut.** Regeln, Aufträge, Steuerung, Produktion und Tests tragen den Ausbau. Neu gebaut werden Bewegung, Griffe, Licht und Einstieg, nicht das ganze Spiel.
-3. **Reihenfolge:** erst das Gefühl, dann der Einstieg, dann neue Figuren, dann neue Welten, dann MMORPG.
-4. **Idee:** Kurierin zwischen Welten mit eigenen Gesetzen. Siegel dieser Welten machen Verwandlungen möglich. Das gibt Fantasy, Moderne und Kosmischem denselben Ursprung.
+1. **Ein Spiel, in dem Wesen jeder Art unter gemeinsamen Regeln leben.** Nicht ein Fantasy-Spiel mit Gästen und keine Sammlung von Modi. Ein Blockwesen, ein Ritter und ein Schwarm benutzen dieselben Regeln und lösen dieselbe Lage verschieden.
+2. **Der Prototyp bleibt und wird eine von vielen Herkunftswelten.** Meridian, Juno, HALCYON, BASALT und die sechs Kapitel behalten ihren Platz, setzen aber nicht mehr die Grenzen.
+3. **Erst der gemeinsame Unterbau, dann die Menge.** Hundert Figuren auf einem Menschenskelett wären hundert Verkleidungen. Deshalb kommen zuerst wenige, sehr verschiedene Wesen, die beweisen, dass der Unterbau trägt.
+4. **Deine Entscheidung steht vor der großen Produktion.** Geschichte, Bildsprache, Figuren und Welten legen wir dir als Bilder und Vergleiche vor.
 
-## Die Dokumente
+## Sieben Stufen, die nie vermischt werden
 
-| Frage | Dokument |
-|---|---|
-| Was ist der Stand, was wurde korrigiert? | [CURRENT_STATE_AUDIT.md](CURRENT_STATE_AUDIT.md) |
-| Was für ein Spiel wird das? | [GAME_VISION.md](GAME_VISION.md) |
-| Was stört am meisten, was wird zuerst besser? | [CORE_GAMEPLAY_QUALITY.md](CORE_GAMEPLAY_QUALITY.md) |
-| Bewegung | [MOVEMENT_AND_ANIMATION_OVERHAUL.md](MOVEMENT_AND_ANIMATION_OVERHAUL.md) |
-| Waffen | [WEAPON_GRIP_AUDIT.md](WEAPON_GRIP_AUDIT.md) |
-| Licht und Grafik | [LIGHTING_AND_GRAPHICS_OVERHAUL.md](LIGHTING_AND_GRAPHICS_OVERHAUL.md) |
-| Spielbeginn | [NEW_PLAYER_EXPERIENCE.md](NEW_PLAYER_EXPERIENCE.md) |
-| 56 Figuren, 10 Piloten | [CHARACTER_AND_TRANSFORMATION_CONCEPTS.md](CHARACTER_AND_TRANSFORMATION_CONCEPTS.md) |
-| Welten | [WORLD_AND_REGION_CONCEPTS.md](WORLD_AND_REGION_CONCEPTS.md) |
-| Geschichte | [STORY_AND_CAMPAIGN.md](STORY_AND_CAMPAIGN.md) |
-| Technik für den Ausbau | [MMORPG_ARCHITECTURE.md](MMORPG_ARCHITECTURE.md) |
-| Mehrspieler | [MULTIPLAYER_AND_CROSSPLAY.md](MULTIPLAYER_AND_CROSSPLAY.md) |
-| Produktion und Atelier | [ASSET_PRODUCTION_PIPELINE.md](ASSET_PRODUCTION_PIPELINE.md) |
-| Android | [ANDROID_BUILD_AND_MOBILE.md](ANDROID_BUILD_AND_MOBILE.md) |
-| Plattformen | [PLATFORM_STRATEGY.md](PLATFORM_STRATEGY.md) |
-| Abnahme und Tests | [QUALITY_GATES.md](QUALITY_GATES.md) |
-| Phasen und Pakete | [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) |
+| Kürzel | Bedeutung |
+|:-:|---|
+| **①** | im Spiel vorhanden und geprüft |
+| **②** | wird gerade gebaut |
+| **③** | kurzfristig, auf vorhandener Grundlage |
+| **④** | Machbarkeitspilot: klein, umkehrbar, kein fertiger Inhalt |
+| **⑤** | mittelfristig, braucht ④ und deine Freigabe |
+| **⑥** | langfristig |
+| **⑦** | Forschung: Ausgang offen, kein Versprechen |
 
-## Phasen auf einen Blick
+## Alle Bereiche auf einen Blick
 
-| Phase | Version | Ergebnis, das du selbst spürst |
-|---|---|---|
-| 0 Bestandsaufnahme | 0.2.4 | hellere Untergeschosse, Helligkeitsregler, richtige Inventarbilder |
-| 1 Kernspiel | 0.3 | Füße stehen, Waffen sitzen, nachts erkennt man etwas |
-| 2 Einstieg | 0.4 | eine erste Stunde, die neugierig macht |
-| 3 Figuren | 0.5 | Eidritterin, Torwächter und Papierfalter, spielbar und unverwechselbar |
-| 4 Welt | 0.6, 0.7 | Harrenmark, eine helle Fantasy-Region, danach Corrow |
-| 5 Rollenspiel | 0.8 | Klassen, Berufe, erstes Verlies |
-| 6 Mehrspieler | 0.9 | zu zweit durch ein Kapitel, danach eine gemeinsame Zone |
-| 7 Modi | danach einzeln | je Modus eine eigene Freigabe |
-| 8 Feinschliff | 1.0 | bereit für Fremde |
+| Bereich | Heute | Jetzt | Danach | Fernziel |
+|---|---|---|---|---|
+| Wesen und Körper | ① Mensch in vier Körpern, zwei Anzüge; Rasterwesen, Drohnen und ein Hund aus Messing nur als Gegner | ② Körper als Daten ④ Pilot A: fünf völlig verschiedene Wesen | ③ Gegner und Held auf dieselbe Grundlage ⑤ erste spielbare Wesen ohne Menschenform | ⑥ Dutzende Arten ⑦ Wesen, die Spieler selbst entwerfen |
+| Bewegung, Animation | ① Laufen, Fliegen, Klettern, 112 Bewegungen für ein Skelett | ② Schritte in acht Richtungen, eigene Profile, Skelettfamilien | ⑤ Bewegung ohne Beine, im Schwarm, fließend | ⑥ jede Art mit eigenem Gefühl |
+| Fähigkeiten | ① 15 Kräfte, 27 Talente | ④ Pilot F: eine Schnittstelle für alle Arten | ③ vorhandene Kräfte umstellen ⑤ Familien nach und nach | ⑥ Fähigkeiten kombinieren ⑦ eigene bauen |
+| Kampf, Gegner, Bosse | ① Trupps, Elite, drei Bosse | ② Trefferwirkung, Ton ④ Pilot B: drei Wesen, ein Gegner; Pilot G: 0,3 bis 30 m | ⑤ Bosse mit eigenen Regeln | ⑥ Titanen, gegnerische Zivilisationen |
+| Waffen, Ausrüstung | ① neun Schusswaffen, vier Nahkampfwaffen, 14 Gegenstandsarten | ② Griffe, Halterungen ④ Tragen ohne Hände | ⑤ sichtbare Ausrüstung, Qualität, Sets | ⑥ wachsende Artefakte |
+| Verwandlungen | ① vier Zustände | ② Regelkern für beliebige Formen (113 Einheitentests bestanden, noch nicht ans Spiel angeschlossen) | ③ Anschluss ⑤ ausgewählte Piloten | ⑥ Formen zum Bauen, Reisen, Erkunden |
+| Welten, Dimensionen | ① Meridian mit Umland, Terrassen, sechs Kapitel | ④ Pilot C: Wechsel ohne Verlust | ③ Pakete je Welt statt eines Blocks ⑤ zweite vollwertige Welt | ⑥ Welten beeinflussen sich ⑦ veränderbare Naturgesetze |
+| Bauen, Zerstören | ① Insel aus 64 × 48 × 64 Blöcken | ④ Pilot D: abbauen, sammeln, Neues daraus machen | ⑤ Bauorte in den Welten | ⑥ eigene Welten teilen ⑦ Planeten, neue Realitäten |
+| Physik | ① Kollision, Fahrzeuge | ④ Kosten von Trümmern und Größen messen | ⑤ zerstörbare Bereiche | ⑦ Zerstörung im großen Maßstab |
+| Fahrzeuge, Schiffe | ① Autos, Rennen, Verkehr | – | ⑤ jedes geeignete Wesen kann fahren | ⑥ Raumschiffe, Luft- und Weltraumkampf |
+| Licht, Bild, Effekte | ① sieben Grafikprofile, 4K | ② Nacht, Innenräume, Profile ④ Pilot E: Stile in einem Bild | ③ Regeln der Bildsprache prüfbar machen | ⑥ jede Welt mit eigenem Licht |
+| Ton | ① 237 Klangdateien, Musik je Ort | ② Treffer und Ton zeitgleich | ⑤ Stimme und Klang je Wesen | ⑥ Musik, die Welten verbindet |
+| Einstieg | ① Eröffnung, zu voll | ② sechs Einstiege im Vergleich | ⑤ neue erste Stunde | ⑥ eigener Anfang je Herkunft |
+| Kampagne allein | ① sechs Kapitel, vier Nebengeschichten | ② mehrere Hintergrundgeschichten zur Wahl | ⑤ neuer Bogen | ⑥ vollständige Kampagne über viele Welten |
+| Fortschritt, Wirtschaft | ① Stufe 1 bis 50, Werkbank, Laden | ② gemeinsames Modell für alle Arten | ⑤ Wege, Berufe | ⑥ Spielermarkt über Welten hinweg |
+| Zu mehreren | ① fünf Modi und Wellen-Koop, bis 24 Körper, nur auf einem Rechner geprüft | ② Aufbau neu gefasst | ⑤ Kapitel zu zweit übers Internet | ⑥ gemeinsame Welten, Gilden, Raids |
+| Spielerwelten | ① eigene Blockinsel, nur lokal | ④ Speicherform mit Besitz und Rückweg | ⑤ Freunde einladen | ⑥ veröffentlichen, gemeinsame Großprojekte |
+| Atelier, Produktion | ① Generatoren, Atelier | ② Prüfstand für Bewegung | ③ Wesen und Fähigkeiten vergleichen | ⑥ Werkzeug für das ganze Multiversum |
+| Plattformen | ① Windows | ② Android vorbereitet, **noch keine APK** | ③ erste APK, sobald das Modul installiert ist | ⑥ Linux, Steam Deck, Apple |
 
-Android läuft ab Phase 1 nebenher.
+## Phasen und Freigabepunkte
+
+| Phase | Version | Ergebnis | Braucht | Freigabe durch dich |
+|---|---|---|---|---|
+| 1 Kernspiel | 0.3 | Füße stehen, Waffen sitzen, nachts erkennt man etwas | – | **erteilt**, läuft |
+| P Piloten A bis G | neben 0.3 | gemessene Antworten: Was trägt, was nicht? | – | **erteilt**, läuft |
+| | | **◆ Halt 1: Identität.** Geschichte, Bildsprache, erste Wesen, zweite Welt | gemeinsame Szenen | **deine Wahl** |
+| 2 Unterbau und Einstieg | 0.4 | das heutige Spiel läuft auf dem gemeinsamen Unterbau, eine neue erste Stunde | Piloten A, B, F | Abnahme |
+| 3 Wesen | 0.5 | drei spielbare Wesen, die nichts gemeinsam haben außer den Regeln | Phase 2 | **◆ Halt 2** je Wesen: Umriss, Gang, Modell, Spiel |
+| 4 Welten | 0.6 | zweite vollwertige Welt mit eigenem Gesetz | Pilot C, Weltpakete | **◆ Halt 3:** Weltstil |
+| 5 Materie | 0.7 | bauen, zerstören, erschaffen als Teil des Abenteuers | Pilot D, Phase 4 | Abnahme |
+| 6 Rollenspiel | 0.8 | Wege, Ausrüstung, Berufe, erstes Verlies, alles allein spielbar | Phase 2, 3 | Abnahme |
+| 7 Gemeinsam | 0.9 | ein Kapitel zu zweit, dann eine gemeinsame Welt | Phase 2, 6 | **◆ Halt 4:** Server und laufende Kosten |
+| 8 Reife | 1.0 | ein Stand für Fremde | alles davor | **Veröffentlichung nur durch dich** |
+| F Forschung | – | Kosmisches, Naturgesetze, Schöpfung im Großen | Pilot D, Messungen | je Versuch |
+
+Einzelheiten und Abhängigkeiten: [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md).
 
 ## Ehrliche Einordnung
 
-- Ein vollständiges MMORPG mit offener Welt, vielen Regionen und Betrieb rund um die Uhr ist ein Vorhaben, an dem sonst große Teams über Jahre arbeiten. Mit Generatoren und KI geht vieles schneller. **Was sich nicht abkürzen lässt:** Menschen, die testen, Betrieb und Moderation, rechtliche Pflichten, laufende Serverkosten.
-- Der Plan ist deshalb so gebaut, dass **nach jeder Phase ein gutes Spiel dasteht**, auch wenn danach nichts mehr käme. Bis Phase 5 braucht es keinen Server.
-- Zwei Dinge können Messungen und ich nicht beurteilen: ob es **Spaß** macht und ob es **gut klingt**. Dafür braucht es dich und einige Neulinge.
+- **Der Umfang der Vision ist größer als alles, was eines der genannten Spiele allein leistet.** Generatoren und KI beschleunigen Modelle, Code und Prüfungen erheblich. Nicht abkürzen lassen sich Menschen, die testen, der Betrieb von Servern, Moderation und Recht.
+- **Vielfalt vervielfacht den Prüfaufwand.** Zehn Wesen, zwanzig Fähigkeiten und fünf Welten sind tausend Kombinationen. Deshalb Regeln, die für alle gelten, und Prüfungen, die Kombinationen selbst durchgehen.
+- **Nach jeder Phase steht ein gutes Spiel da**, auch wenn danach nichts mehr käme. Bis einschließlich Phase 6 braucht es keinen gemieteten Server.
+- **Nicht messbar** ist, ob es Spaß macht, gut klingt und berührt. Das beurteilst du, zusammen mit einigen Neulingen.
 
 ## Größte Risiken
 
 | Risiko | Gegenmittel |
 |---|---|
-| Zu viel gleichzeitig | eine Phase, dann Halt |
-| Viele Varianten statt echter Vielfalt | sechs Prüffragen, Umrissvergleich, deine Freigabe vor dem Bau |
-| Neue Bewegung fühlt sich träge an | Reaktionszeit wird mitgemessen |
-| Bewegung wird für Online ein zweites Mal gebaut | gemeinsamer Kern zuerst |
-| Generator schafft keinen natürlichen Gang | Aufnahmen mit freier Lizenz prüfen, deine Entscheidung |
-| Paketgröße, vor allem Android | Regionspakete ab Phase 4 |
-| Messungen täuschen | Bilder immer mit ansehen |
+| Alles anfangen, nichts fertig machen | eine Phase, dann Halt. Piloten bleiben klein |
+| Stilbruch: Figuren wirken wie aus verschiedenen Spielen | gemeinsame Szenen vor jeder Produktion, gleiche Regeln für Licht und Material |
+| Verkleidungen statt echter Vielfalt | ein Wesen zählt nur, wenn es sich anders bewegt, anders trägt **und** Aufgaben anders löst |
+| Der Umbau bricht das heutige Spiel | neue Systeme daneben bauen, einzeln umschalten, alle Spielteile bei jedem Schritt |
+| Zerstörung gegen Fortschritt anderer | Besitz, Rechte, geschützte Orte und Rückweg ab der ersten Zeile, Prüfung durch den Server |
+| Überforderung am Anfang | ein System erscheint erst, wenn man es braucht |
+| Ähnlichkeit mit geschützten Vorbildern | keine Übernahme, Umrissvergleich, Namen vor Veröffentlichung prüfen |
+| 16 GB Arbeitsspeicher am Entwicklungsrechner | bremst parallele Builds, nicht die Qualität |
 
-## Was von dir freizugeben ist
+## Dokumente
 
-| Nr. | Entscheidung | Meine Empfehlung |
-|---:|---|---|
-| 1 | Phase 1 beginnen | **ja**, unabhängig von allen anderen Punkten möglich |
-| 2 | Grundidee mit Gesetzen, Siegeln und Porto | ja |
-| 3 | Weltaufbau: zusammenhängende Regionen je Welt, dazwischen Nahttore | ja |
-| 4 | Einstieg A „Erster Tag“ | ja |
-| 5 | Die ersten drei Pilotfiguren: Eidritterin, Torwächter, Papierfalter | ja, zuerst nur Umrisse |
-| 6 | Pilotregion Harrenmark | ja |
-| 7 | Neuer Handlungsbogen ersetzt die beiden alten Pläne | ja, alte Dateien bleiben |
-| 8 | Android-Modul installieren (Administrator-Abfrage) | ja |
+| Frage | Dokument |
+|---|---|
+| Was für ein Spiel wird das? | [NEXUS_MULTIVERSE_VISION.md](NEXUS_MULTIVERSE_VISION.md) |
+| Welche Geschichte trägt es? | [MULTIVERSE_LORE_AND_COSMOLOGY.md](MULTIVERSE_LORE_AND_COSMOLOGY.md), Kampagne: [STORY_AND_CAMPAIGN.md](STORY_AND_CAMPAIGN.md) |
+| Wie greift alles ineinander? | [UNIFIED_GAME_DESIGN.md](UNIFIED_GAME_DESIGN.md), Einstieg: [NEW_PLAYER_EXPERIENCE.md](NEW_PLAYER_EXPERIENCE.md) |
+| Wie sieht es aus? | [NEXUS_ART_DIRECTION.md](NEXUS_ART_DIRECTION.md), Licht: [LIGHTING_AND_GRAPHICS_OVERHAUL.md](LIGHTING_AND_GRAPHICS_OVERHAUL.md) |
+| Welche Wesen? | [CHARACTER_DIVERSITY_CATALOG.md](CHARACTER_DIVERSITY_CATALOG.md) |
+| Wie funktionieren Wesen, Fähigkeiten, Verwandlungen? | [UNIVERSAL_CHARACTER_ARCHITECTURE.md](UNIVERSAL_CHARACTER_ARCHITECTURE.md), [UNIVERSAL_ABILITY_SYSTEM.md](UNIVERSAL_ABILITY_SYSTEM.md), [TRANSFORMATION_ARCHITECTURE.md](TRANSFORMATION_ARCHITECTURE.md) |
+| Welche Welten, wie verbunden? | [WORLD_AND_REGION_CONCEPTS.md](WORLD_AND_REGION_CONCEPTS.md), [WORLD_AND_DIMENSION_ARCHITECTURE.md](WORLD_AND_DIMENSION_ARCHITECTURE.md) |
+| Bauen und Zerstören | [WORLD_CREATION_AND_DESTRUCTION.md](WORLD_CREATION_AND_DESTRUCTION.md) |
+| Fortschritt, Handel | [UNIFIED_PROGRESSION_AND_ECONOMY.md](UNIFIED_PROGRESSION_AND_ECONOMY.md) |
+| Zu mehreren | [MULTIVERSE_MULTIPLAYER_ARCHITECTURE.md](MULTIVERSE_MULTIPLAYER_ARCHITECTURE.md) |
+| Was geht technisch, was nicht? | [TECHNICAL_FEASIBILITY_AND_LIMITATIONS.md](TECHNICAL_FEASIBILITY_AND_LIMITATIONS.md) |
+| Die Piloten | [MULTIVERSE_PILOT_PROJECTS.md](MULTIVERSE_PILOT_PROJECTS.md) |
+| Kernspiel 0.3 | [CORE_GAMEPLAY_QUALITY.md](CORE_GAMEPLAY_QUALITY.md), [MOVEMENT_AND_ANIMATION_OVERHAUL.md](MOVEMENT_AND_ANIMATION_OVERHAUL.md), [WEAPON_GRIP_AUDIT.md](WEAPON_GRIP_AUDIT.md) |
+| Produktion, Android, Plattformen | [ASSET_PRODUCTION_PIPELINE.md](ASSET_PRODUCTION_PIPELINE.md), [ANDROID_BUILD_AND_MOBILE.md](ANDROID_BUILD_AND_MOBILE.md), [PLATFORM_STRATEGY.md](PLATFORM_STRATEGY.md) |
+| Stand und Abnahme | [CURRENT_STATE_AUDIT.md](CURRENT_STATE_AUDIT.md), [QUALITY_GATES.md](QUALITY_GATES.md) |
 
-Für den Anfang genügt Punkt 1. Punkte 2 bis 7 werden erst ab Phase 2 oder 3 gebraucht.
+## Was von dir zu entscheiden ist
+
+| Nr. | Entscheidung | Meine Empfehlung | Wann |
+|---:|---|---|---|
+| 1 | Android-Modul installieren (Administrator-Abfrage und Lizenzbedingungen von Google) | ja | jederzeit |
+| 2 | Hintergrundgeschichte, fünf Fassungen in [MULTIVERSE_LORE_AND_COSMOLOGY.md](MULTIVERSE_LORE_AND_COSMOLOGY.md) | Fassung 4 „Großwerden“: Eine Welt ist ein Wesen, das groß geworden ist | Halt 1 |
+| 3 | Bildsprache, anhand der gemeinsamen Szenen, siehe [NEXUS_ART_DIRECTION.md](NEXUS_ART_DIRECTION.md) | A „Werkstück“: Die Form ist frei, der Stoff ist echt | Halt 1 |
+| 4 | Grundregel „Der Ort ändert, wie etwas wirkt, nie ob“ | ja | Halt 1 |
+| 5 | die ersten drei spielbaren Wesen | folgt mit dem Katalog | Halt 1 |
+| 6 | die nächsten Welten | als Paar, eine vertraute und eine fremde | Halt 1 |
+| 7 | Einstieg | folgt mit den Bildern | Halt 1 |
+
+Offene Empfehlungen bekommst du zusammen mit den Bildern.

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace Nexus
@@ -13,117 +14,76 @@ namespace Nexus
     public sealed partial class Walkthrough
     {
         // ---------------------------------------------------------------- weapons
+        /// <summary>Targets of the audit: degrees and millimetres.</summary>
+        const float MostTilt = 8, MostPalm = 15, MostButt = 25, MostWrist = 35, MostDeep = 10, MostMuzzle = 1, MostLeft = 20, MostTorn = 1, MostTwist = 60;
+        static readonly string[] motions = { "ready", "walk", "run", "sprint", "crouch", "jump", "dodge", "aim", "aim_up", "aim_down", "aim_side", "shot", "reload_10", "reload_20", "reload_35", "reload_50", "reload_60", "reload_78", "look_a", "look_b", "hover", "hover_aim", "fly", "change" };
+        /// <summary>Every gun on every body in every motion, with a verdict per line of the table. Pictures come from the part "holds".</summary>
         IEnumerator Grips()
         {
             var h = Game.Hero;
             Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
             yield return Bright(at, 12);
             Eye(400, 400, 30);
-            var t = new StringBuilder("body;weapon;pose;gun turned in the hand deg;palm to grip mm;fingers to grip mm;left wrist to support mm;left palm to support mm;left wrist bend deg;right wrist bend deg;muzzle off target deg;eye to sight line mm\n");
-            string[] guns = { "vesper", "lark", "lark_evo", "sirocco", "gravel", "longshore", "helix", "arclight", "triad" };
+            RenderPipelineManager.beginCameraRendering += Shown;
+            var t = new StringBuilder("verdict;"+Head_);
+            string[] all = Picked("pose", string.Join(",", motions));
             foreach (var (name, form, armour) in wearers)
             {
+                if (!Picked("body", "juno,halcyon,basalt").Contains(name)) continue;
                 yield return Dress(form, armour);
-                foreach (var g in guns)
-                    for (int f = 0; f < (g == "triad" ? 3 : 1); f++)
+                foreach (var g in Picked("gun", string.Join(",", guns)))
+                {
+                    if (blades.Contains(g)) continue;
+                    yield return Hand_(g, at);
+                    if (g == guns[0] || g == "lark") { yield return Strike_("ready", at); yield return Still(); Sees(h.Rig, name+" "+g); Freeze(false); }
+                    var bad = new List<string>();
+                    foreach (var p in all)
                     {
-                        if (f == 0)
-                        {
-                            Game.Profile.Add(g, 1, true);
-                            Game.Profile.Equip(g, 1);
-                            yield return Wait(.25f);
-                            h.Guns.Swap(0);
-                        }
-                        yield return Hold_(name, f == 0 ? g : g+"_"+(f+1), at, f, t);
+                        if (form == Form.Civilian && (p.StartsWith("hover") || p == "fly")) continue;
+                        if (h.Form != form) { h.Change(form, true); yield return Wait(.4f); }
+                        yield return Strike_(p, at);
+                        yield return Still();
+                        string why = Judge(t, name, g, p);
+                        Freeze(false);
+                        if (why != "") bad.Add($"{p}: {why}");
                     }
-                foreach (var m in new[] { "tideblade", "twinfangs", "gavel", "bulwark" }) yield return Swing_(name, m, at);
+                    Controls.LetGo();
+                    Check($"{g} sits right on {name} in {(form == Form.Civilian ? all.Count(p => !p.StartsWith("hover") && p != "fly") : all.Length)} motions"+(bad.Count > 0 ? "   "+string.Join(" | ", bad) : ""), bad.Count == 0);
+                }
             }
+            RenderPipelineManager.beginCameraRendering -= Shown;
             Table("grips", t);
-            yield return Armed(at);
             Game.God = false;
-            Check("every weapon was held by every body", true);
         }
 
-        static readonly string[] poses = { "aim", "aim_up", "aim_down", "ready", "walk", "run", "aim_side", "reload_a", "reload_b", "jump", "hover_aim", "fly" };
-        IEnumerator Hold_(string body, string gun, Vector3 at, int morph, StringBuilder t)
+        /// <summary>One measurement with its verdict. What a motion does not ask for (the butt while carrying the gun low, the left hand on its way to the pouch) is not judged.</summary>
+        string Judge(StringBuilder t, string body, string gun, string pose)
         {
-            var h = Game.Hero;
-            var s = new Sheet(poses.Length, 2, 400, 400);
-            yield return Place(at, Vector3.forward);
-            if (morph > 0)
+            var line = new StringBuilder();
+            var r = Note(line, body, gun, pose);
+            var bad = new List<string>();
+            void Most(string what, float v, float most) { if (v > most) bad.Add($"{what} {N(v)}"); }
+            bool stowed = pose == "fly" || pose == "change";
+            if (r.Held == stowed && pose != "change") bad.Add(stowed ? "still in the hand" : "not in the hand");
+            if (pose.StartsWith("reload") && !Game.Hero.Guns.Reloading) bad.Add("no reload");
+            Most("hand off its arm", r.Torn, MostTorn);
+            if (Game.Hero.Rig.Grip.Loose() is string loose && loose != "") bad.Add("magazine left behind "+loose);
+            if ((pose.StartsWith("aim") || pose == "shot" || pose == "hover_aim") && !r.Aiming) bad.Add("does not aim");
+            if (r.Held)
             {
-                Controls.Press("form");
-                yield return Wait(.9f);
+                Most("wrist wrung", r.Twist, MostTwist);
+                Most("turned in the hand", r.Tilt, MostTilt);
+                Most("right palm", r.PalmR, MostPalm);
+                Most("right wrist", r.WristR, MostWrist);
+                if (r.Two) { Most("left palm", r.PalmL, MostLeft); Most("left wrist", r.WristL, MostWrist); }
+                if (r.Aiming) Most("butt", r.Butt, MostButt);
+                if (r.Aiming && pose != "shot") Most("muzzle", r.Muzzle, MostMuzzle);
+                Deep(Game.Hero.Rig, out float deep, out string where);
+                if (deep < 0) bad.Add("depth not measured");
+                Most("in the body at "+where, deep, MostDeep);
             }
-            for (int i = 0; i < poses.Length; i++)
-            {
-                string p = poses[i];
-                Controls.LetGo();
-                if (h.Flying && p != "fly") { h.Teleport(at, 0); yield return Wait(.2f); }
-                Cam.Yaw = 0;
-                Cam.Pitch = p == "aim_up" ? -40 : p == "aim_down" ? 35 : 2;
-                if (p.Contains("aim")) Controls.Keep("aim", true);
-                switch (p)
-                {
-                    case "ready": Controls.Keep("aim", true); yield return Wait(.3f); Controls.LetGo(); yield return Wait(.7f); break;
-                    case "walk": Controls.AutoMove = Vector2.up*.35f; yield return Wait(.8f); break;
-                    case "run": Controls.AutoMove = Vector2.up*(body == "juno" ? 1 : .9f); yield return Wait(.8f); break;
-                    case "aim_side": Controls.AutoMove = Vector2.right; yield return Wait(.8f); break;
-                    case "reload_a":
-                        yield return Place(at, Vector3.forward);
-                        Controls.Press("fire");
-                        yield return Wait(.5f);
-                        Controls.Press("reload");
-                        yield return Wait(Mathf.Min(.45f, h.Guns.Def.Reload*.3f));
-                        break;
-                    case "reload_b": yield return Wait(h.Guns.Def.Reload*.35f); break;
-                    case "jump": yield return Wait(h.Guns.Def.Reload*.6f); Controls.Press("jump"); yield return Wait(.3f); break;
-                    case "hover_aim": if (h.Armored) h.TakeOff(); yield return Wait(.9f); break;
-                    case "fly": if (h.Armored) Controls.AutoMove = Vector2.up; yield return Wait(.5f); break;
-                    default: yield return Wait(.8f); break;
-                }
-                for (int side = 0; side < 2; side++)
-                {
-                    yield return null;
-                    var hand = h.Rig.HandR;
-                    Vector3 c = (hand.position+h.Rig.HandL.position)*.5f+Vector3.up*.03f;
-                    if (p == "fly" || p == "jump") c = h.Rig.Chest.position;
-                    float far = p == "fly" || p == "jump" ? 4.2f : 2.1f;
-                    Stand(c+(side == 0 ? h.transform.right*far+h.transform.forward*far*.35f : -h.transform.right*far+h.transform.forward*far*.45f)+Vector3.up*.25f, c);
-                    if (side == 0) Measure(body, gun, p, t);
-                    yield return Snap();
-                    s.Put(i, side, cell);
-                }
-            }
-            Controls.LetGo();
-            s.Save($"grip_{body}_{gun}");
-            h.Teleport(at, 0);
-        }
-
-        static Vector3 OnLine(Vector3 p, Vector3 a, Vector3 dir) => a+dir*Vector3.Dot(p-a, dir);
-        void Measure(string body, string gun, string pose, StringBuilder t)
-        {
-            var h = Game.Hero;
-            var r = h.Rig;
-            var hold = r.HandR.Find("grip");
-            NxModel m = null;
-            if (hold) foreach (Transform c in hold) if (c.gameObject.activeSelf && c.GetComponent<NxModel>()) m = c.GetComponent<NxModel>();
-            if (!m) { t.AppendLine($"{body};{gun};{pose};no weapon in the hand"); return; }
-            var own = r.GetComponent<NxModel>();
-            // The pistol grips of all guns run from (0, 48, 6) down to (0, -62, -24) mm in the model.
-            Vector3 top = m.transform.TransformPoint(0, .048f, .006f), low = m.transform.TransformPoint(0, -.062f, -.024f), axis = (low-top).normalized;
-            Transform fr = own.Bone("f2a_r"), fb = own.Bone("f2b_r"), fl = own.Bone("f2a_l");
-            Vector3 palm = fr ? (r.HandR.position+fr.position)*.5f : r.HandR.position, near = Vector3.Lerp(top, low, Mathf.Clamp01(Vector3.Dot(palm-top, axis)/(low-top).magnitude));
-            string mm(float v) => (v*1000).ToString("0");
-            var support = h.Guns.Support;
-            Vector3 palmL = fl ? (r.HandL.position+fl.position)*.5f : r.HandL.position;
-            float Bend(Transform fore, Transform hand, Transform finger) => finger ? Vector3.Angle(hand.position-fore.position, finger.position-hand.position) : 0;
-            var mz = m.Node("muzzle_long") && m.Node("muzzle_long").gameObject.activeInHierarchy ? m.Node("muzzle_long") : m.Node("muzzle");
-            var sight = m.Node("sight");
-            var ey = own.Bone("eye_r");
-            t.AppendLine(string.Join(";", body, gun, pose, N(Quaternion.Angle(m.transform.rotation, hold.rotation)), mm((palm-near).magnitude), fb ? mm((fb.position-OnLine(fb.position, top, axis)).magnitude) : "",
-                support ? mm((r.HandL.position-support.position).magnitude) : "", support ? mm((palmL-support.position).magnitude) : "", N(Bend(r.ForeL, r.HandL, fl)), N(Bend(r.ForeR, r.HandR, fr)),
-                mz ? N(Vector3.Angle(m.transform.forward, h.Guns.AimPoint-mz.position)) : "", sight && ey ? mm((ey.position-OnLine(ey.position, sight.position, m.transform.forward)).magnitude) : ""));
+            t.Append((bad.Count == 0 ? "ok" : string.Join(", ", bad))+";"+line);
+            return string.Join(", ", bad);
         }
 
         IEnumerator Swing_(string body, string blade, Vector3 at)
@@ -145,47 +105,17 @@ namespace Nexus
                     if (i == 10) { Controls.LetGo(); Controls.Press("melee"); yield return Wait(.9f); }
                     if (i == 11) { Controls.AutoMove = Vector2.up; yield return Wait(.6f); }
                     yield return i == 0 ? null : new WaitForSeconds(.085f);
+                    Freeze(true);
                     Vector3 c = h.Rig.Chest.position;
                     Stand(c+h.transform.forward*2.6f+h.transform.right*(side == 0 ? 3 : -3)+Vector3.up*.4f, c);
                     yield return Snap();
                     s.Put(i, side, cell);
+                    Freeze(false);
                 }
                 Controls.LetGo();
                 yield return Wait(.6f);
             }
             s.Save($"melee_{body}_{blade}");
-        }
-
-        /// <summary>The armed enemies, calm and in the fight.</summary>
-        IEnumerator Armed(Vector3 at)
-        {
-            var s = new Sheet(8, 2, 400, 400);
-            int x = 0;
-            foreach (Role r in System.Enum.GetValues(typeof(Role)))
-            {
-                Gone();
-                yield return Place(at, Vector3.forward);
-                var q = Squad.Spawn(at+Vector3.forward*13, 180, null, r);
-                var m = q.Members[0];
-                m.Health = m.Max = 9000;
-                for (int k = 0; k < 2; k++)
-                {
-                    if (k == 1) { m.Awake = true; yield return Until(() => m.TakesAim, 8); }
-                    else yield return Wait(.6f);
-                    for (int side = 0; side < 2; side++)
-                    {
-                        yield return null;
-                        if (!m) break;
-                        Vector3 c = m.transform.position+Vector3.up*1.25f;
-                        Stand(c+m.transform.right*(side == 0 ? 2.6f : -2.6f)+m.transform.forward*1.2f+Vector3.up*.2f, c);
-                        yield return Snap();
-                        s.Put(x, side, cell);
-                    }
-                    x++;
-                }
-            }
-            Gone();
-            s.Save("grip_enemies");
         }
     }
 }

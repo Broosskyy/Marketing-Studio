@@ -1,0 +1,19 @@
+{ "rows": [
+  { "en": "Mouse sensitivity", "de": "Empfindlichkeit der Maus" },
+  { "en": "Controller sensitivity", "de": "Empfindlichkeit des Controllers" },
+  { "en": "Touch sensitivity", "de": "Empfindlichkeit beim Tippen" },
+  { "en": "Sensitivity while aiming", "de": "Empfindlichkeit beim Zielen" },
+  { "en": "Sensitivity through a scope", "de": "Empfindlichkeit im Zielfernrohr" },
+  { "en": "Dead zone of the sticks", "de": "Ruhebereich der Sticks" },
+  { "en": "Strength of the vibration", "de": "Stärke der Vibration" },
+  { "en": "Camera distance", "de": "Abstand der Kamera" },
+  { "en": "Camera shoulder", "de": "Schulter der Kamera" },
+  { "en": "Camera follows by itself (controller and touch)", "de": "Kamera folgt von selbst (Controller und Touch)" },
+  { "en": "Calmer camera", "de": "Ruhigere Kamera" },
+  { "en": "Gentle", "de": "Sanft" },
+  { "en": "Left side", "de": "Links" },
+  { "en": "Right side", "de": "Rechts" },
+  { "en": "Walk", "de": "Laufen" },
+  { "en": "Photo mode", "de": "Fotomodus" },
+  { "en": "{0} up · {1} down · {2} faster · {3} closer · {4} take the picture · {5} back", "de": "{0} hoch · {1} runter · {2} schneller · {3} näher · {4} Bild machen · {5} zurück" }
+]}

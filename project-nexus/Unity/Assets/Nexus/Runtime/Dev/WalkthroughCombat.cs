@@ -18,6 +18,15 @@ namespace Nexus
                 case "powers": return PowerPart();
                 case "troops": return Troops();
                 case "postmaster": return PostmasterPart();
+                case "faults": return Faults();
+#if !NEXUS_SIM
+                case "signs": return SignPart();
+                case "blows": return BlowPart();
+                case "bursts": return BurstPart();
+                case "mortal": return MortalPart();
+                case "sound": return SoundPart();
+                case "film": return FilmPart();
+#endif
                 default: return null;
             }
         }

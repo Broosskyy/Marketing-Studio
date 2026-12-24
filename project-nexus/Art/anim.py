@@ -119,21 +119,32 @@ clip('cheer', 1.6, lambda t: (lambda j: dict(hip=(0, 0, -.06+.10*j), chest=(-10,
 clip('dance', 1.9, lambda t: (lambda s, c: dict(hip=(.05*s, 0, -.07+.03*c), hipr=(4, 6*s, 14*s), spine=(0, -6*s, -8*s), chest=(2, -5*s, -12*s), head=(3*c, 4*s, 10*s), hr=(.26+.05*s, .24+.05*c, .02+.10*s), hl=(-.26+.05*s, .24-.05*c, .02-.10*s), er=(1, -.5, -.6), el=(-1, -.5, -.6), cr=60, cl=60, fr=(.16, -.03, .085+.05*max(s, 0)), fl=(-.16, -.0, .085+.05*max(-s, 0)), pr=(-20*max(s, 0), 0, -18), pl=(-20*max(-s, 0), 0, 18), kr=(.5, 1, 0), kl=(-.5, 1, 0)))(S(t/.95), S(t/.475)), True)
 clip('sit', 4, lambda t: dict(hip=(0, -.10, -.50), hipr=(-4, 0, 0), spine=(4, 0, 0), chest=(4+S(t/4), 0, 0), head=(-2, 0, 8*S(t/4)), hr=(.16, .30, -.36), hl=(-.16, .30, -.36), fr=(.13, .40, .085), fl=(-.13, .36, .085), kr=(.15, 1, .4), kl=(-.15, 1, .4)), True)
 
-def bake():
-    names = [b[0] for b in BONES]; par = {b[0]: b[1] for b in BONES}; out = []; data = []; off = 0
-    for c in CLIPS:
-        n = max(int(round(c['dur']*FPS)), 1)+1; fr = []; prev = None
+EXTRA = ('plant', 'foot', 'duty', 'lead', 'wide', 'toe')   # read by the leg code of the game, see anim_gait.py
+def rows(i):
+    """All pictures of one clip as the game reads them."""
+    names = [b[0] for b in BONES]; par = {b[0]: b[1] for b in BONES}
+    for c in (CLIPS[i],):
+        n = max(int(round(c['dur']*c.get('rate', FPS))), 1)+1; fr = []; prev = None
         for i in range(n):
             t = c['dur']*i/(n-1); R, P = solve(c['fn'](t % c['dur'] if c['loop'] else t)); row = list(P['hips']-H['hips']); qs = []
             for b in names: q = quat(R[par[b]].T@R[b] if par[b] else R[b]); qs.append(q)
             qs = np.array(qs)
             if prev is not None: qs *= np.where((qs*prev).sum(1, keepdims=True) < 0, -1, 1)
             prev = qs; u = np.stack([-qs[:, 1], -qs[:, 3], -qs[:, 2], qs[:, 0]], 1); fr.append(np.concatenate([[row[0], row[2], row[1]], u.ravel()]))
-        a = np.array(fr, np.float32); assert np.isfinite(a).all(), c['name']; data.append(a); out.append(dict(name=c['name'], frames=n, fps=(n-1)/c['dur'], loop=c['loop'], speed=c['speed'], offset=off, events=[dict(t=float(e[0]), name=e[1]) for e in c['events']])); off += a.size
-    h = json.dumps(dict(version=1, bones=names, stride=3+4*len(names), clips=out), separators=(',', ':')).encode(); h += b' '*(-len(h) % 4); p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../Unity/Assets/Nexus/Resources/Anims'); os.makedirs(p, exist_ok=True); p += '/heroes.bytes'
+        a = np.array(fr, np.float32); assert np.isfinite(a).all(), c['name']
+    return a
+def bake():
+    from concurrent.futures import ProcessPoolExecutor
+    names = [b[0] for b in BONES]; out = []; data = []; off = 0
+    # The work is spread over a few processes. Each one reads this file again, so the clips do not have to be handed over.
+    with ProcessPoolExecutor(6) as pool: done = list(pool.map(_rows, range(len(CLIPS)), chunksize=4))
+    for c, a in zip(CLIPS, done):
+        n = len(a); data.append(a); out.append(dict(name=c['name'], frames=n, fps=(n-1)/c['dur'], loop=c['loop'], speed=c['speed'], offset=off, events=[dict(t=float(e[0]), name=e[1]) for e in c['events']], **{k: c[k] for k in EXTRA if k in c})); off += a.size
+    h = json.dumps(dict(version=1, bones=names, stride=3+4*len(names), clips=out), separators=(',', ':')).encode(); h += b' '*(-len(h) % 4); p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../Unity/Assets/Nexus/Resources/Anims'); os.makedirs(p, exist_ok=True); p = os.environ.get('ANIM_OUT', p+'/heroes.bytes')   # ANIM_OUT: a try for -nexus-anims, without touching the game
     with open(p, 'wb') as f: f.write(b'NXA1'+struct.pack('<I', len(h))+h); [f.write(a.astype('<f4').tobytes()) for a in data]
     print(len(CLIPS), 'clips', off*4//1024, 'KiB')
 
+def _rows(i): import anim; return anim.rows(i)
 def sheet(names, path, model='halcyon', n=5, yaw=40, hide=()):
     """Contact sheet: every row a clip, columns are moments."""
     import nx, suits; nx.reset(); suits.Q = .10; s = getattr(suits, model)(); src = [(o['ob'], s.w.get(o['name']), o['name']) for o in s.m.nodes if o['ob'] and 'weapon_' not in o['name'] and not any(h in o['name'] for h in hide)]
@@ -156,6 +167,8 @@ def sheet(names, path, model='halcyon', n=5, yaw=40, hide=()):
     W_, H_ = n*1.15, len(names)*2.15; cx, cz = (n-1)*1.15/2, 1.0-(len(names)-1)*2.15/2; f = 5
     nx.preview('', target=(cx, 0, cz), dist=max(W_, H_)*3, yaw=0, pitch=0, size=(int(130*W_), int(130*H_)), lens=36*2.95, samples=6, ground=False, path=path)
 import anim_combat; anim_combat.add(sys.modules[__name__])
+import anim_stand; anim_stand.add(sys.modules[__name__])
+import anim_gait; anim_gait.add(sys.modules[__name__]); anim_gait.finish(sys.modules[__name__])
 if __name__ == '__main__':
     bake()
     if len(sys.argv) > 1: sheet(sys.argv[2].split(','), sys.argv[1], n=int(sys.argv[3]) if len(sys.argv) > 3 else 5)
