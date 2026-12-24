@@ -18,6 +18,7 @@ namespace Nexus
         public HexGround Ground { get; private set; }
         public PilotCam Eye { get; private set; }
         public Shows Shows { get; private set; }
+        public Sent Sent { get; private set; }
         public readonly List<PilotBody> Bodies_ = new List<PilotBody>();
         readonly List<IActor> actors = new List<IActor>();
         public PilotBody Mine;
@@ -47,7 +48,7 @@ namespace Nexus
             h.Teleport(Home+Vector3.down*59.4f, 0); h.Fade(true); h.enabled = false; if (h.Pet) h.Pet.gameObject.SetActive(false);
             Play(false);
             Ground = HexGround.Create(transform);
-            Board = new CastBoard(this); Shows = new Shows(this);
+            Board = new CastBoard(this); Shows = new Shows(this); Sent = new Sent(this);
             Eye = gameObject.AddComponent<PilotCam>(); Eye.Begin();
             panel = gameObject.AddComponent<PilotPanel>(); panel.Field = this;
             Look.Drift = false; Look.Hour = 16.6f; Look.Set(Sky.Clear, true);
@@ -64,11 +65,11 @@ namespace Nexus
         /// <summary>The cast of a pilot. The bot and the menu use the same one.</summary>
         public void Setup(string pilot)
         {
-            Pilot = pilot; Clear(); Shows.Clear(); Ground.Undo(true); bags.Clear(); Bag = 0; Done.Clear(); if (course) Destroy(course.gameObject); course = null;
+            Pilot = pilot; Clear(); Shows.Clear(); Sent.Clear(); Ground.Undo(true); bags.Clear(); Bag = 0; Done.Clear(); if (course) Destroy(course.gameObject); course = null;
             switch (pilot)
             {
                 case "b":
-                    Mine = Add(Being.Of("plant", "Sedge"), new Vector3(0, 0, -7), 0, 0); Add(Learn(Being.Of("geometric", "Tessel"), "small_eclipse"), new Vector3(-5, 0, -5), 20, 0, true); Add(Learn(Being.Of("construct", "Gimbal"), "aegis"), new Vector3(5, 0, -5), -20, 0, true);
+                    Mine = Add(Being.Of("plant", "Sedge"), new Vector3(0, 0, -7), 0, 0); Add(Learn(Being.Of("geometric", "Tessel"), "small_eclipse"), new Vector3(-5, 0, -5), 20, 0, true); Add(Learn(Being.Of("construct", "Gimbal"), "seekers"), new Vector3(5, 0, -5), -20, 0, true);
                     Rival(new Vector3(0, 0, 9));
                     break;
                 case "f":
@@ -130,10 +131,10 @@ namespace Nexus
             foreach (var b in Bodies_) b.Caster.Tick(n);
             foreach (var c in Board.Cues)
             {
-                if (c.Kind == CueKind.Hit) { string k = c.By.Key+" "+c.Def.Id; Done.TryGetValue(k, out float v); Done[k] = v+c.Amount; }
+                if (c.Kind == CueKind.Hit) Count(c.By as PilotBody, c.Def.Id, c.Amount);
                 Heard?.Invoke(c); if (c.By is PilotBody p && p) p.Figure.Read(c); Shows.Read(c);
             }
-            Board.Cues.Clear(); Shows.Tick(dt); Apart(dt);
+            Board.Cues.Clear(); Shows.Tick(dt); Sent.Tick(dt); Apart(dt);
         }
         /// <summary>Bodies of about the same size push each other apart by mass, a much larger one shoves the smaller aside. Ground is dealt with by the colliders of the giants.</summary>
         void Apart(float dt)
@@ -181,8 +182,8 @@ namespace Nexus
             }
             return r;
         }
-        /// <summary>No ability of the pilots leaves a helper behind yet: said plainly instead of doing something that looks like it.</summary>
-        public void Spawn(string what, V3 p, V3 way, float radius, float amount, float seconds, IActor by) => Debug.Log("[pilot] spawn is not built: "+what);
+        public void Spawn(string what, V3 p, V3 way, float radius, float amount, float seconds, IActor by) { if (!Sent.Send(what, U(p), U(way), amount, seconds, by as PilotBody)) Debug.Log("[pilot] nothing is built for "+what); }
+        public void Count(PilotBody by, string what, float amount) { string k = by.Key+" "+what; Done.TryGetValue(k, out float v); Done[k] = v+amount; }
         public PilotBody Of(IActor a) => a as PilotBody;
     }
 

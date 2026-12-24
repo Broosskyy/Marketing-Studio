@@ -89,7 +89,7 @@ Kosten, Abklingzeit, Schaden und Text werden aus `PowerBook` **gelesen**, nicht 
 | Kraft | vollständig beschreibbar? | was fehlt |
 |---|---|---|
 | nano, blink, storm, kindle, rise, well | ja | – |
-| seekers, volley, drone, turret | Wirkung ja | `Spawn` muss die vorhandenen Geschosse und Helfer aufrufen |
+| seekers, volley, drone, turret | ja | im Pilot einfache eigene Geschosse und Helfer; im Spiel muss `Spawn` die vorhandenen aufrufen |
 | aegis | teilweise | Gedächtnis: Aufgefangenes zurückgeben |
 | sunbeam | teilweise | zwei Strahlen, die sich treffen |
 | corona, bubble | teilweise | Geschosse sind noch keine Ziele |
@@ -110,7 +110,7 @@ Kosten, Abklingzeit, Schaden und Text werden aus `PowerBook` **gelesen**, nicht 
 
 ## Grenzen
 
-- `Spawn` tut in den Piloten nichts und schreibt das ins Protokoll.
+- Geschosse und Helfer (`Spawn`) laufen im Pilot im Bild, nicht im Regelkern. Ein Server könnte sie so nicht nachrechnen.
 - Heben und Werfen durch mehrere Spieler gleichzeitig ist nicht geprüft, nur die Regeln dafür.
 - Balance ist nicht das Ziel der Zahlen. Sie sind so gewählt, dass man jede Fähigkeit beurteilen kann.
 - Die Netzwerkfähigkeit ist vorbereitet (feste Takte, Kennungen, Prüfung), aber nicht über eine Leitung gelaufen.
