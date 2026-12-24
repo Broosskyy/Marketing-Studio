@@ -270,7 +270,7 @@ namespace Nexus
         bool Wanted(string name)
         {
             string only = Argument("-nexus-scenes");
-            return string.IsNullOrEmpty(only) ? course.Contains(name) : only.Split(',').Contains(name);
+            return string.IsNullOrEmpty(only) ? course == null || course.Contains(name) : only.Split(',').Contains(name);
         }
         readonly StringBuilder story = new StringBuilder();
         IEnumerator Scene(string name, IEnumerator play, ITarget boss = null, bool steered = false)
