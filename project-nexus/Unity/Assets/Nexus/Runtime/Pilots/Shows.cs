@@ -34,6 +34,8 @@ namespace Nexus
             Dim = Mathf.MoveTowards(Dim, 1, dt*1.4f); Astray = Mathf.MoveTowards(Astray, 0, dt*17);
             for (int i = live.Count-1; i >= 0; i--) if (!live[i].Tick_(dt)) { live[i].Clear(); live.RemoveAt(i); }
         }
+        /// <summary>Somebody left the field: what they cast is gone, and nothing looks for them any more.</summary>
+        public void Forget(PilotBody b) { for (int i = live.Count-1; i >= 0; i--) { if (ReferenceEquals(live[i].Prey, b)) live[i].Prey = null; if (ReferenceEquals(live[i].By, b)) { live[i].Clear(); live.RemoveAt(i); } } }
         public void Clear() { foreach (var s in live) s.Clear(); live.Clear(); Dim = 1; Astray = 0; }
     }
 

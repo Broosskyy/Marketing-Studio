@@ -83,6 +83,15 @@ namespace Nexus
             }
         }
         internal void Say(in Cue c) => Cues.Add(c);
+        /// <summary>
+        /// Somebody leaves the world for good, a player who goes offline for example: what they left standing goes with them, and nobody reads a cue about them any more.
+        /// The end of a field does not work in this case. Whoever is only dead stays an actor, their fields run on.
+        /// </summary>
+        public void Forget(IActor a)
+        {
+            for (int i = fields.Count-1; i >= 0; i--) if (ReferenceEquals(fields[i].By, a)) { var f = fields[i]; fields.RemoveAt(i); f.By = null; spare.Push(f); }
+            Cues.RemoveAll(c => ReferenceEquals(c.By, a) || ReferenceEquals(c.To, a));
+        }
 
         /// <summary>Lets one part of an ability work at a place. A radius of 0 takes the one of the part. Returns the grams of matter that went into the bag, negative when they came out of it.</summary>
         internal long Work(AbilityDef d, AbilityPart p, IActor by, V3 at, V3 way, float radius, float scale)

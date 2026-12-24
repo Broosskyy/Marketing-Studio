@@ -113,7 +113,7 @@ namespace Nexus
             var b = o.AddComponent<PilotBody>(); b.Begin(this, being, ++key, side, yaw); if (mind) o.AddComponent<PilotMind>().B = b;
             Bodies_.Add(b); actors.Add(b); return b;
         }
-        public void Remove(PilotBody b) { b.Caster.Drop(); Bodies_.Remove(b); actors.Remove(b); if (Mine == b) Mine = null; Destroy(b.gameObject); }
+        public void Remove(PilotBody b) { b.Caster.Drop(); Board.Forget(b); Shows.Forget(b); Bodies_.Remove(b); actors.Remove(b); if (Mine == b) Mine = null; Destroy(b.gameObject); }
         void Clear() { while (Bodies_.Count > 0) Remove(Bodies_[0]); }
         /// <summary>Become another of the bodies on the field.</summary>
         public void Next() { var l = Bodies_.FindAll(b => b.Side == 0 && b.Alive); if (l.Count == 0) return; Be(l[(l.IndexOf(Mine)+1)%l.Count]); }
