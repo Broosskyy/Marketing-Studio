@@ -61,6 +61,7 @@ namespace Nexus
             if (r.Held == stowed && pose != "change") bad.Add(stowed ? "still in the hand" : "not in the hand");
             if (pose.StartsWith("reload") && !Game.Hero.Guns.Reloading) bad.Add("no reload");
             Most("hand off its arm", r.Torn, MostTorn);
+            if (Game.Hero.Rig.Grip.Loose() is string loose && loose != "") bad.Add("magazine left behind "+loose);
             if (r.Held)
             {
                 Most("wrist wrung", r.Twist, MostTwist);

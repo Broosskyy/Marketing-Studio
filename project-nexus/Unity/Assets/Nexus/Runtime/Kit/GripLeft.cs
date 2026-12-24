@@ -71,10 +71,13 @@ namespace Nexus
         /// <summary>The magazine goes where the hand goes.</summary>
         void Follow(Item m, float u)
         {
-            if (!m.Mag) return; if (u < lastU) dropped = false; lastU = u; var home = m.Mag.parent; bool hand = u > Grab+.03f && u < Drop || u > Fetch && u < Seat; bool on = u < Drop || u > Fetch;
+            if (!m.Mag) return; away = m; if (u < lastU) dropped = false; lastU = u; var home = m.Mag.parent; bool hand = u > Grab+.03f && u < Drop || u > Fetch && u < Seat; bool on = u < Drop || u > Fetch;
             if (hand) { var w = Pos3.Of(m.M.transform); var rel = MagHold(m, Vector3.zero).Inverse*new Pos3(In(m, home.TransformPoint(m.MagHome)), Quaternion.Inverse(w.Q)*home.rotation*m.MagTurn); var s = Pos3.Of(L.Hand)*rel; m.Mag.SetPositionAndRotation(s.P, s.Q); } else { m.Mag.localPosition = m.MagHome; m.Mag.localRotation = m.MagTurn; }
             if (!on && !dropped) { dropped = true; Dropped?.Invoke(m.Mag); } if (m.Mag.gameObject.activeSelf != on) m.Mag.gameObject.SetActive(on);
         }
+        /// <summary>The weapon whose magazine is on its way. A reload can be cut off by a change of weapons, a climb or a fall, and then nobody else would put it back.</summary>
+        Item away;
+        void Tidy() { if (away == null || away == Main && away.Out > .55f && rig.Act != null && rig.Act.name == "reload") return; if (away.M) Home(away); away = null; }
         void Home(Item m) { lastU = -1; dropped = false; if (!m.Mag) return; m.Mag.localPosition = m.MagHome; m.Mag.localRotation = m.MagTurn; if (!m.Mag.gameObject.activeSelf) m.Mag.gameObject.SetActive(true); }
 
         // ---- moving parts

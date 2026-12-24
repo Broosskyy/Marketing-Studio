@@ -66,7 +66,7 @@ namespace Nexus
         // ---- the frame
         public void Solve(float dt)
         {
-            R.Home(); L.Home(); scale = R.Scale = L.Scale = root.lossyScale.x; var m = Main; if (!ReferenceEquals(based, rig.Base)) { based = rig.Base; rests = Grips.Rests(based); far_ = Grips.Stows(based); } bool stows = Stow || far_ && rig.AimWeight < .25f;
+            R.Home(); L.Home(); Tidy(); scale = R.Scale = L.Scale = root.lossyScale.x; var m = Main; if (!ReferenceEquals(based, rig.Base)) { based = rig.Base; rests = Grips.Rests(based); far_ = Grips.Stows(based); } bool stows = Stow || far_ && rig.AimWeight < .25f;
             foreach (var i in Items) { bool on = i.Want && !stows; float to = on ? 1 : 0; i.Speed = on ? i.H.Swings && i.D.Class != HoldClass.Pistol ? 13 : rig.AimWeight > .1f || !i.D.Shoulder ? 6.5f : 4 : 3.2f; i.Out = Mathf.MoveTowards(i.Out, to, dt*i.Speed); i.Since += dt; if (i.M) i.Size = i.M.transform.lossyScale.x; }
             pocket = Kit.Damp(pocket, V(Fit.Pocket), 5, dt); bare = Kit.Damp(bare, Fit.Bare ? 1 : 0, 5, dt); Kit.Spring(ref push, ref pushV, 0, 5.5f, .62f, dt); Kit.Spring(ref rise, ref riseV, 0, 4.4f, .55f, dt); push = Mathf.Clamp(push, -.035f, .012f); Layers(dt); Parts();
             if (!Hands) { Mounted(dt); return; }
