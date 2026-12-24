@@ -142,20 +142,30 @@ namespace Nexus
             if (Grounded && V.y < 0) V.y = -Mathf.Max(.5f, Kit.Flat(V).magnitude*.6f); V.y -= gravity*dt; if (Weight < .3f) V.y = Mathf.Clamp(V.y, -3, 1.6f);
             float fall = V.y; bool was = Grounded; Vector3 before = transform.position; touched = null; var hit = C.Move(V*dt); Grounded = (hit & CollisionFlags.Below) != 0;
             if (Grounded) { air = Time.time; if (!was && fall < -3) { Figure.Land(-fall); if (Height > 5) Quake(Mathf.Clamp01(-fall/14)); } if (V.y < 0) V.y = 0; } if ((hit & CollisionFlags.Above) != 0 && V.y > 0) V.y = 0;
-            if (Grounded && touched) { var b = Of(touched); if (b && b != this) { Step(touched.transform, b); rideAt = ride.InverseTransformPoint(transform.position); } else Leave(); }
+            if (Grounded && touched)
+            {
+                var b = Of(touched);
+                if (b && b != this)
+                {
+                    // Whoever stands still keeps its place on the limb. Measured anew after every step of gravity, a sloping shoulder let it slide a little each frame, and further the longer the frames were.
+                    bool still = ride == touched.transform && wish == Vector3.zero && Kit.Flat(V).sqrMagnitude < .01f && footing > Mathf.Cos(C.slopeLimit*Mathf.Deg2Rad) && (ride.TransformPoint(rideAt)-transform.position).sqrMagnitude < Radius*Radius;
+                    Step(touched.transform, b); if (!still) rideAt = ride.InverseTransformPoint(transform.position);
+                }
+                else Leave();
+            }
             else if (ride) { if (Climbing || !Grounded && Time.time-air < .15f && fall <= 0) rideAt = ride.InverseTransformPoint(transform.position); else { if (was && !jump) Slips++; Leave(); } }
             // What a wall takes away is gone, otherwise a body keeps pushing with a speed it does not have.
             if (!Climbing) { Vector3 real = (transform.position-before)/dt; if (Kit.Flat(real).sqrMagnitude < Kit.Flat(V).sqrMagnitude*.25f && (hit & CollisionFlags.Sides) != 0) { V.x = Mathf.Lerp(V.x, real.x, .5f); V.z = Mathf.Lerp(V.z, real.z, .5f); } }
             if (transform.position.y < Field.transform.position.y-30) Put(Field.transform.position+Vector3.up*2, Yaw);
         }
         bool Hits(Vector3 from, float r, Vector3 dir, float far) => Physics.SphereCast(from-dir*r, r, dir, out _, far+r, L.Solid, QueryTriggerInteraction.Ignore);
-        Collider touched;
+        Collider touched; float footing;
         void OnControllerColliderHit(ControllerColliderHit h)
         {
-            if (h.normal.y > .35f) touched = h.collider; else if (Mathf.Abs(h.normal.y) < .45f) { wall = Kit.Flat(h.normal).normalized; wallN = h.normal; wallT = Time.time; if (!Grounded && (Can & Can.Climb) != 0) { var b = Of(h.collider); if (b && b != this) { Step(h.collider.transform, b); rideAt = ride.InverseTransformPoint(transform.position); } } }
+            if (h.normal.y > .35f) { touched = h.collider; footing = h.normal.y; } else if (Mathf.Abs(h.normal.y) < .45f) { wall = Kit.Flat(h.normal).normalized; wallN = h.normal; wallT = Time.time; if (!Grounded && (Can & Can.Climb) != 0) { var b = Of(h.collider); if (b && b != this) { Step(h.collider.transform, b); rideAt = ride.InverseTransformPoint(transform.position); } } }
             var body = h.collider.attachedRigidbody; if (body && !body.isKinematic && h.moveDirection.y > -.3f) { float k = Mathf.Min(1, Mass/Mathf.Max(.1f, body.mass)); body.AddForceAtPosition(Kit.Flat(h.moveDirection)*Mathf.Min(6, V.magnitude)*k*body.mass*.4f, h.point, ForceMode.Impulse); }
         }
-        public void Nudge(Vector3 d) { if (C.enabled) C.Move(d); }
+        public void Nudge(Vector3 d) { if (!C.enabled) return; C.Move(d); if (ride) rideAt = ride.InverseTransformPoint(transform.position); }
         public void Quake(float k) { Field.Eye.Shake(transform.position, k*Mathf.Min(1, Height/30), Height*3); }
 
         /// <summary>A foot of this body comes down. Whoever is under it has seen it coming for a while and is pushed out, hurt only by a fast one, see Sizes.Trample.</summary>
