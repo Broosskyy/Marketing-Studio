@@ -8,7 +8,7 @@ Stand 24. Dezember 2026. Zeichen ① bis ⑦ wie im [Masterplan](MASTERPLAN.md).
 
 1. **Eine Welt ist ein Datensatz**: Boden, Gesetze, Eigentum, Übergänge. Kein eigener Spielmodus und kein eigener Programmteil.
 2. **Ein Wesen reist mit allem, was es ist.** Pilot C ging mit derselben Juno durch Stadt, Klotzinsel und einen runden Kleinplaneten mit 22 % Schwere. Stufe, Ausrüstung, Aufgaben und Zustand kamen vollständig an, auch nach Speichern und Laden.
-3. **Kein Ladebild, aber auch keine Zauberei:** Die andere Seite wird vorbereitet, während man noch hier steht. Der Wechsel selbst dauert im Mittel 2,5 ms, bereit ist die andere Seite nach 0,01 bis 0,28 s. In der Sekunde danach ruckelt es noch bis zu 451 ms.
+3. **Kein Ladebild, aber auch keine Zauberei:** Die andere Seite wird vorbereitet, während man noch hier steht. Der Wechsel selbst dauert im Mittel 1,2 ms, bereit ist die andere Seite nach 0,02 bis 0,49 s. In der Sekunde danach ruckelt es noch bis zu 66 ms, bei voller Auslastung des Rechners einmal 451 ms.
 4. **Größe braucht drei Darstellungen**, nicht eine riesige: Stoff zum Anfassen (Meter), Landschaft als Bild (Kilometer), Zahlen (Planet, Kosmos).
 5. **Weiter als 10 km vom Nullpunkt** darf nichts stattfinden. Alles Größere rechnet in Sektoren.
 

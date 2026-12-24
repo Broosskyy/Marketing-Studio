@@ -4,7 +4,7 @@ Stand 24. Dezember 2026. Zeichen ① bis ⑦ wie im [Masterplan](MASTERPLAN.md).
 
 ## Kurzfassung
 
-1. **Alles ist Stoff mit Gewicht und Härte, und nichts entsteht aus nichts.** Pilot D: Ein Turm wird gebrochen, fällt, wird gesammelt und ist danach Brücke, Mauer und Hammer. Am Ende stimmt die Bilanz auf das Gramm, und alles lässt sich in 13 ms zurücknehmen.
+1. **Alles ist Stoff mit Gewicht und Härte, und nichts entsteht aus nichts.** Pilot D: Ein Turm wird gebrochen, fällt, wird gesammelt und ist danach Brücke und Mauer. Aus einer Kupfersäule wird ein Hammer. Am Ende stimmt die Bilanz auf das Gramm, und alles lässt sich in 13 ms zurücknehmen.
 2. **Drei Techniken, jede für ihren Zweck.** Glatte Oberfläche für Landschaft, Klötze für Gebautes und Klotzwelten, vorbereitete Bruchstücke für besondere Bauteile. Die ersten beiden teilen Daten, Regeln und Speicher.
 3. **Ein Eingriff ist winzig im Netz**: Der Wunsch eines Spielers misst 17 Byte. Die geänderten Zellen eines Schlags von 2,2 m Radius messen im Mittel 51 (Klötze) bis 157 Byte (glatt), im Speicher bleiben 1,6 bis 2,9 Byte je Zelle.
 4. **Ab einem Kilometer wird nicht mehr gegraben, sondern gerechnet.** Ein Planet aus Metern wäre unbezahlbar, ein Planet aus Zahlen passt in 33,3 KB.

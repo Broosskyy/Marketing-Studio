@@ -56,7 +56,7 @@ Stand 24. Dezember 2026. Zeichen ① bis ⑦ wie im [Masterplan](MASTERPLAN.md).
 
 | Was | Ergebnis |
 |---|---|
-| Kleiner Planet, auf dem man rundum läuft | **Gemessen:** 60 m Durchmesser, 239 m zu Fuß rundherum ohne Fehler, längstes Bild 17 bis 76 ms ④. Nur für eine Person |
+| Kleiner Planet, auf dem man rundum läuft | **Gemessen:** 60 m Durchmesser, einmal zu Fuß herum, 185 m in 15 s, längstes Bild 42 ms ④. Nur für eine Person |
 | Planet von 6000 km als rechnende Karte | **Gemessen:** 24 576 Felder, je 136 km breit, 0,7 ms je Schritt, 115 KB gespeichert |
 | Dieselbe Karte mit 34-km-Feldern | **Gemessen:** 11 bis 13 ms je Schritt, 1,3 MB. Nur nebenher rechenbar |
 | Vom All ohne Schnitt bis auf die Straße | Nicht versucht ⑦ |
