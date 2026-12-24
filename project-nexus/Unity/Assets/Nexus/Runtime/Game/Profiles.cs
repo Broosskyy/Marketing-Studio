@@ -92,7 +92,13 @@ namespace Nexus
             },
         };
 
-        public static QualityProfile Now => All[Mathf.Clamp(Settings.Level, 0, All.Length-1)];
+        public static QualityProfile Now => Of(Settings.Level);
+        /// <summary>Numbers of a level on this device: phones have their own ones.</summary>
+        public static QualityProfile Of(int level)
+        {
+            var l = Device.Handheld ? ProfilesPhone.All : All;
+            return l[Mathf.Clamp(level, 0, l.Length-1)];
+        }
 
         /// <summary>Old saves know five levels: Low, Medium, High, Ultra, Cinematic.</summary>
         public static int FromOld(int quality)
@@ -106,7 +112,7 @@ namespace Nexus
             get
             {
                 if (Application.platform == RuntimePlatform.WebGLPlayer) return Medium;
-                return Application.isMobilePlatform ? High : Cinematic;
+                return Device.Handheld ? High : Cinematic;
             }
         }
 
@@ -115,7 +121,7 @@ namespace Nexus
         {
             int gpu = SystemInfo.graphicsMemorySize, ram = SystemInfo.systemMemorySize, cores = SystemInfo.processorCount;
             if (Application.platform == RuntimePlatform.WebGLPlayer) return ram > 6000 && cores >= 8 ? Medium : Low;
-            if (Application.isMobilePlatform) return ram > 7000 && cores >= 8 ? Medium : ram > 3500 ? Low : VeryLow;
+            if (Device.Handheld) return Handheld.Level(Device.Class);
             int level = gpu > 11000 ? Extreme : gpu > 7500 ? Ultra : gpu > 3500 ? High : gpu > 1800 ? Medium : Low;
             string name = (SystemInfo.graphicsDeviceName ?? "").ToLowerInvariant();
             bool shared = name.Contains("intel") && !name.Contains("arc") || name.Contains("radeon(tm) graphics") || name.Contains("vega 8") || name.Contains("llvmpipe");

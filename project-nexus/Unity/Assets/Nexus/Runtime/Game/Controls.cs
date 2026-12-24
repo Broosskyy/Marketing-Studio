@@ -50,7 +50,7 @@ namespace Nexus
             AutoMove = AutoLook = null;
             TouchMove = TouchLook = Vector2.zero;
             locked = false;
-            Touch = Application.isMobilePlatform;
+            Touch = Device.Handheld;
         }
         /// <summary>Nothing stays pressed: switched buttons, fingers, vibration. For menus, films, vehicles, a defeat and when the window loses the focus.</summary>
         public static void Release()
@@ -154,7 +154,7 @@ namespace Nexus
                 float x = s.x, y = s.y;
                 Stick.Shape(ref x, ref y, 0, 1.8f);
                 m += new Vector2(x, y*.8f)*(210*Settings.PadSpeed*(1+.45f*Mathf.Clamp01((edge-.25f)*2.5f))*Cam.Step);
-                m += TouchLook*(.16f*Settings.TouchSpeed);
+                m += TouchLook;   // degrees already, TouchPad knows how large the display is
                 if (Settings.InvertY) m.y = -m.y;
                 return m;
             }
@@ -209,9 +209,10 @@ namespace Nexus
         /// <summary>Which device is in use. A stick that only trembles does not count, and neither does a mouse on a shaking table.</summary>
         static void Watch()
         {
-            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
+            if (Device.Fingers)
             {
                 Touch = true;
+                Pad = false;
                 return;
             }
 #if !NEXUS_SIM
@@ -219,12 +220,12 @@ namespace Nexus
             if (g == null) Pad = false;
             bool keys = Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame;
             var m = Mouse.current;
-            if (m != null && !Application.isMobilePlatform) keys |= m.delta.ReadValue().sqrMagnitude > 9 || m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame || m.middleButton.wasPressedThisFrame || m.scroll.ReadValue().sqrMagnitude > .01f;
+            if (m != null && !Device.Handheld) keys |= m.delta.ReadValue().sqrMagnitude > 9 || m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame || m.middleButton.wasPressedThisFrame || m.scroll.ReadValue().sqrMagnitude > .01f;
             bool pad = g != null && g.wasUpdatedThisFrame && Used(g);
             if (keys) Pad = false;
             else if (pad) Pad = true;
             // Computers with a touch screen: the buttons on the screen go away as soon as something else is used.
-            if ((keys || pad) && !Application.isMobilePlatform) Touch = false;
+            if ((keys || pad) && !Device.Handheld) Touch = false;
 #endif
         }
 #if !NEXUS_SIM
@@ -267,6 +268,7 @@ namespace Nexus
         /// <summary>A weak pulse never cuts a strong one short.</summary>
         public static void Rumble(float low, float high, float time)
         {
+            if (Touch && !Pad && !locked && Settings.Vibration && Settings.Vibes > 0) { Device.Rumble(low*Settings.Vibes, high*Settings.Vibes, time); return; }
             if (!Settings.Vibration || Settings.Vibes <= 0 || !Pad || Gamepad.current == null || locked) return;
             low = Mathf.Clamp01(low*Settings.Vibes);
             high = Mathf.Clamp01(high*Settings.Vibes);

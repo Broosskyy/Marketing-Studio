@@ -125,12 +125,12 @@ namespace Nexus.EditorTools
     {
         void OnPreprocessTexture()
         {
-            var t = (TextureImporter)assetImporter; if (assetPath.Contains("/Nexus/Resources/UI/")) { t.alphaIsTransparency = true; t.mipmapEnabled = true; t.npotScale = TextureImporterNPOTScale.None; t.wrapMode = TextureWrapMode.Clamp; t.maxTextureSize = 2048; t.textureCompression = TextureImporterCompression.CompressedHQ; return; }
+            var t = (TextureImporter)assetImporter; if (assetPath.Contains("/Nexus/Resources/UI/")) { t.alphaIsTransparency = true; t.mipmapEnabled = true; t.npotScale = TextureImporterNPOTScale.None; t.wrapMode = TextureWrapMode.Clamp; t.maxTextureSize = 2048; t.textureCompression = TextureImporterCompression.CompressedHQ; var u = t.GetPlatformTextureSettings("Android"); u.overridden = true; u.maxTextureSize = 2048; u.format = TextureImporterFormat.ASTC_4x4; t.SetPlatformTextureSettings(u); return; }
             if (!assetPath.Contains("/Nexus/Resources/Textures/")) return; string n = Path.GetFileNameWithoutExtension(assetPath);
             t.wrapMode = TextureWrapMode.Repeat; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 8; t.mipmapEnabled = true; t.maxTextureSize = 1024; bool person = assetPath.Contains("/Textures/people/"); if (person) { if (n.EndsWith("_head_A")) t.maxTextureSize = 2048; t.streamingMipmaps = true; if (n.EndsWith("_R")) t.sRGBTexture = false; if (n == "hair_strands_A") { t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = .38f; } }
             if (n.EndsWith("_N")) t.textureType = TextureImporterType.NormalMap; else if (n.EndsWith("_M")) { t.sRGBTexture = false; t.alphaSource = TextureImporterAlphaSource.FromInput; }
             else if (n.StartsWith("leaf") || n.StartsWith("grass")) { t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = .4f; }
-            var a = t.GetPlatformTextureSettings("Android"); a.overridden = true; a.maxTextureSize = 512; a.format = TextureImporterFormat.ASTC_6x6; t.SetPlatformTextureSettings(a);
+            var a = t.GetPlatformTextureSettings("Android"); a.overridden = true; a.maxTextureSize = !person || n.Contains("_head_") ? 1024 : 512; a.format = TextureImporterFormat.ASTC_6x6; t.SetPlatformTextureSettings(a);
         }
         void OnPreprocessAudio()
         {

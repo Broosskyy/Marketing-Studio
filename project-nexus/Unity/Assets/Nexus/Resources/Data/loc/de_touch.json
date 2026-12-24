@@ -1,0 +1,160 @@
+{
+"rows": [
+{
+"en": "Touch",
+"de": "Touch"
+},
+{
+"en": "Move the buttons",
+"de": "Knöpfe verschieben"
+},
+{
+"en": "Look speed",
+"de": "Blicktempo"
+},
+{
+"en": "Look speed while aiming",
+"de": "Blicktempo beim Zielen"
+},
+{
+"en": "Size of the buttons",
+"de": "Größe der Knöpfe"
+},
+{
+"en": "Visibility of the buttons",
+"de": "Sichtbarkeit der Knöpfe"
+},
+{
+"en": "Left-handed",
+"de": "Für Linkshänder"
+},
+{
+"en": "Four power buttons side by side",
+"de": "Vier Kräfte-Knöpfe nebeneinander"
+},
+{
+"en": "Stick stays in one place",
+"de": "Steuerkreis bleibt an einer Stelle"
+},
+{
+"en": "Aim only while the button is held",
+"de": "Nur zielen, solange der Knopf gehalten wird"
+},
+{
+"en": "Double tap locks on to an opponent",
+"de": "Doppeltippen erfasst einen Gegner"
+},
+{
+"en": "Gas and brake as buttons",
+"de": "Gas und Bremse als Knöpfe"
+},
+{
+"en": "Vibration",
+"de": "Vibration"
+},
+{
+"en": "On foot",
+"de": "Zu Fuß"
+},
+{
+"en": "Flying",
+"de": "Fliegen"
+},
+{
+"en": "Car",
+"de": "Auto"
+},
+{
+"en": "Tank",
+"de": "Panzer"
+},
+{
+"en": "Walker",
+"de": "Läufer"
+},
+{
+"en": "Board",
+"de": "Brett"
+},
+{
+"en": "Building",
+"de": "Bauen"
+},
+{
+"en": "Drag the buttons to where your thumbs are",
+"de": "Zieh die Knöpfe dorthin, wo deine Daumen sind"
+},
+{
+"en": "Default places",
+"de": "Zurücksetzen"
+},
+{
+"en": "OK",
+"de": "OK"
+},
+{
+"en": "Skip",
+"de": "Überspringen"
+},
+{
+"en": "Leave",
+"de": "Verlassen"
+},
+{
+"en": "[Suit]",
+"de": "[Anzug]"
+},
+{
+"en": "[Jump]",
+"de": "[Springen]"
+},
+{
+"en": "[Flight]",
+"de": "[Flug]"
+},
+{
+"en": "[Hand]",
+"de": "[Hand]"
+},
+{
+"en": "[Boost]",
+"de": "[Schub]"
+},
+{
+"en": "[Ascend]",
+"de": "[Aufstieg]"
+},
+{
+"en": "[Bag]",
+"de": "[Tasche]"
+},
+{
+"en": "[Map]",
+"de": "[Karte]"
+},
+{
+"en": "[Aim]",
+"de": "[Zielen]"
+},
+{
+"en": "[Fire]",
+"de": "[Feuer]"
+},
+{
+"en": "[Blade]",
+"de": "[Klinge]"
+},
+{
+"en": "[Dash]",
+"de": "[Ausweichen]"
+},
+{
+"en": "Host on this device",
+"de": "Auf diesem Gerät hosten"
+},
+{
+"en": "The device is getting warm. Picture and speed are reduced for a while.",
+"de": "Das Gerät wird warm. Bild und Tempo werden eine Weile verringert."
+}
+]
+}

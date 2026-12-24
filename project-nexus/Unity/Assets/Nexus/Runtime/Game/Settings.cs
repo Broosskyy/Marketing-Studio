@@ -9,7 +9,7 @@ namespace Nexus
     /// <summary>Stored settings. A scripted test run starts from the defaults and keeps changes in memory, so that it never touches the player's own settings.</summary>
     public static class Prefs
     {
-        static readonly bool scripted = Array.IndexOf(Environment.GetCommandLineArgs(), "-nexus-walk") >= 0;
+        static readonly bool scripted = Device.Has("-nexus-walk");
         static readonly Dictionary<string, object> memory = new Dictionary<string, object>();
 
         static T Get<T>(string k, T d) => memory.TryGetValue(k, out var v) && v is T t ? t : d;
@@ -62,14 +62,14 @@ namespace Nexus
         /// <summary>Scale of the damage figures. Off is the flag Numbers.</summary>
         public static float NumberScale = 1;
         public static float EnemyDamage => Challenge.Of(Difficulty).EnemyDamage;
-        public static bool Mobile => Application.isMobilePlatform;
+        public static bool Mobile => Device.Handheld;
         public static event Action Applied;
 
         /// <summary>Factor of the automatic adjustment, 1 when it is off.</summary>
         public static float Dynamic = 1;
         /// <summary>True while the battery saver limits the picture.</summary>
         public static bool Saving { get; private set; }
-        public static bool CanResize => !Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer;
+        public static bool CanResize => !Device.Handheld && Application.platform != RuntimePlatform.WebGLPlayer;
         static int shownResolution = -1;
 
         // ---- store
@@ -89,7 +89,7 @@ namespace Nexus
             GpuDriven = B("gpudriven", false);
             Difficulty = Mathf.Clamp(Prefs.GetInt("nexus.difficulty", 1), 0, Challenge.All.Length-1);
             Fit();
-            FrameCap = Mathf.Clamp(Prefs.GetInt("nexus.cap", Mobile ? 60 : 0), 0, 1000);
+            FrameCap = Mathf.Clamp(Prefs.GetInt("nexus.cap", Mobile ? Handheld.Rate(Device.Class) : 0), 0, 1000);
             Sensitivity = F("sens", 1);
             PadSpeed = F("padspeed", Sensitivity);              // up to 0.2.4 one value served all devices
             TouchSpeed = F("touchspeed", Sensitivity);
@@ -184,14 +184,14 @@ namespace Nexus
         {
             get
             {
-                float s = Profiles.ScaleFor(Profiles.Now, Screen.width, Screen.height)*Scale*Mathf.Clamp(Dynamic, .4f, 1);
+                float s = Profiles.ScaleFor(Profiles.Now, Screen.width, Screen.height)*Scale*Mathf.Clamp(Dynamic, .4f, 1)*Device.Scale;
                 return Mathf.Clamp(Saving ? s*.85f : s, .33f, 1.5f);
             }
         }
         /// <summary>Pixels rendered before upscaling, for the settings screen and the panel.</summary>
         public static Vector2Int Internal => new Vector2Int(Mathf.RoundToInt(Screen.width*EffectiveScale), Mathf.RoundToInt(Screen.height*EffectiveScale));
 
-        public static int TargetFps => Saving ? 30 : FrameCap > 0 ? FrameCap : 60;
+        public static int TargetFps => Saving ? 30 : Device.Cap(FrameCap > 0 ? FrameCap : 60);
 
         public static void Apply()
         {
@@ -200,8 +200,8 @@ namespace Nexus
             var p = Profiles.Now;
             if (QualitySettings.names.Length > Level && QualitySettings.GetQualityLevel() != Level) QualitySettings.SetQualityLevel(Level, true);
             QualitySettings.lodBias = p.Lod;
-            QualitySettings.globalTextureMipmapLimit = p.MipLimit;
-            int cap = Saving ? 30 : FrameCap;
+            QualitySettings.globalTextureMipmapLimit = p.MipLimit+Device.Textures;
+            int cap = Saving ? 30 : Device.Cap(FrameCap);
             Application.targetFrameRate = cap <= 0 ? -1 : cap;
             QualitySettings.vSyncCount = cap <= 0 && !Mobile && !Application.isBatchMode && !Game.Auto ? 1 : 0;   // a test run measures the real cost
             AudioListener.volume = Volume;
@@ -209,7 +209,7 @@ namespace Nexus
             Sfx.Effects = Effects;
             Access.Apply();
             Controls.Tune();
-            Fx.Density = p.Particles;
+            Fx.Density = p.Particles*Device.Sparks;
             Pipeline(p);
             Resize();
             Look.Refresh();
@@ -227,6 +227,7 @@ namespace Nexus
         static void Pipeline(QualityProfile p)
         {
             if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset a)) return;
+            if (Mobile) ProfilesPhone.Pipeline(a, p);
             a.shadowDistance = p.ShadowDistance;
             a.shadowCascadeCount = p.Cascades;
             a.msaaSampleCount = p.Smoothing == AntialiasingMode.TemporalAntiAliasing ? 1 : p.Msaa;

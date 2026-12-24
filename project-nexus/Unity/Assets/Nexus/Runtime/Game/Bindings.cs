@@ -151,6 +151,7 @@ namespace Nexus
         /// <summary>Name of the button on the device in use. Without one on the pad the key is shown.</summary>
         public static string Key(string n)
         {
+            if (TouchPad.On && !Hud.Blocking) { TouchPad.Point(n); return TouchPad.Name(n); }
             if (Map == null || !cache.TryGetValue(n, out var a) || !places.TryGetValue(n, out var at)) return "";
             if (Pad)
             {

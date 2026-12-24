@@ -23,6 +23,7 @@ namespace Nexus
 
         /// <summary>The hint on the screen, for the checks.</summary>
         public string Current => now?.Text;
+        public RectTransform Box => box;
         public int Waiting => list.Count(h => !h.Done);
 
         public Hints(Transform parent)
@@ -119,7 +120,7 @@ namespace Nexus
                 if (free || held > 7) wait -= dt;
                 if (wait <= 0)
                 {
-                    foreach (var h in list) if (!h.Done) { now = h; held = 0; break; }
+                    foreach (var h in list) if (!h.Done) { now = h; held = 0; if (TouchPad.On && h.Keys.Length > 0) TouchPad.Point(h.Keys[0]); break; }
                     // the story still waits for it: say it again
                     if (now == null && story && list.Count > 0 && (idle += dt) > Again)
                     {

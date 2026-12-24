@@ -98,6 +98,7 @@ namespace Nexus
             feed = Ui.Box(root, "feed").At(1, 1, -58, -110, 620, 300);
             line = Ui.Text(canvas.transform, "", 28, Ui.Amber, TextAnchor.UpperLeft, false, true, true).At(0, 1, 58, -44, 700, 36);
             ping.T = Ui.Text(root, "", 22, Ui.Muted, TextAnchor.UpperLeft, false, false, true).At(0, 1, 58, -84, 400, 28);
+            Hud.Between(canvas, (RectTransform)root.Find("vitals"), (RectTransform)root.Find("gun"), line, ping.T);
             board = Ui.Box(canvas.transform, "board").At(.5f, .5f, 0, 0, 1240, 760);
             board.gameObject.SetActive(false);
             root.gameObject.SetActive(false);

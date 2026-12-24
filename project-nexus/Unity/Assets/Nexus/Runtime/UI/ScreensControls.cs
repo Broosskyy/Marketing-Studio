@@ -16,9 +16,8 @@ namespace Nexus
         {
             string N(float v) => Loc.N(v, "0.0");
             string P(float v) => Loc.F("{0}%", Mathf.RoundToInt(v*100));
-            if (!Application.isMobilePlatform) sl("Mouse sensitivity", .2f, 3, () => Settings.Sensitivity, v => Settings.Sensitivity = v, N);
+            if (!Device.Handheld) sl("Mouse sensitivity", .2f, 3, () => Settings.Sensitivity, v => Settings.Sensitivity = v, N);
             sl("Controller sensitivity", .2f, 3, () => Settings.PadSpeed, v => Settings.PadSpeed = v, N);
-            if (Controls.Touch || Application.isMobilePlatform) sl("Touch sensitivity", .2f, 3, () => Settings.TouchSpeed, v => Settings.TouchSpeed = v, N);
             sl("Sensitivity while aiming", .2f, 2, () => Settings.AimSpeed, v => Settings.AimSpeed = v, P);
             sl("Sensitivity through a scope", .2f, 2, () => Settings.ZoomSpeed, v => Settings.ZoomSpeed = v, P);
             tg("Invert vertical look", () => Settings.InvertY, v => Settings.InvertY = v);
