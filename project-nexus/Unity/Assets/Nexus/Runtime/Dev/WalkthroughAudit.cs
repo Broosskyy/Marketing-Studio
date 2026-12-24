@@ -20,6 +20,9 @@ namespace Nexus
             switch (p)
             {
                 case "grips": return Grips();
+                case "holds": return Holds();
+                case "edges": return Edges();
+                case "hands": return HandsPart();
                 case "gait": return Gait();
                 case "reel": return Reel();
                 case "stride": return Stride_();

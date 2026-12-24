@@ -63,6 +63,7 @@ namespace Nexus
         {
             if (dead)
             {
+                if (e == "drop" && hammer) hands.Remove(held);
                 if (e == "drop" && hammer) Debris.Throw(hammer.transform, transform.forward*2+Vector3.up*2, 12);
                 return;
             }

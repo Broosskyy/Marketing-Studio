@@ -127,12 +127,14 @@ namespace Nexus
         float guard = Guard, t, open;
         int state;
         NxModel shield;
+        Grip.Item plate;
         bool bash;
 
         protected override string Body => "heroes/trooper_b";
         protected override string Spare => "heroes/citizen_b";
         protected override string Weapon => "weapons/gravel";
         public override string Call => "Breacher";
+        float swing;
         protected override void Setup()
         {
             Person("Cinder Breacher", 240, 4.6f);
@@ -141,6 +143,10 @@ namespace Nexus
             shield = Kit.Spawn("weapons/bulwark", Kit.Child(rig.ForeL, "shield", new Vector3(-.06f, -.12f, .08f)));
             shield.transform.localScale = Vector3.one*1.25f;
             foreach (var c in shield.GetComponentsInChildren<Collider>()) Destroy(c);
+            plate = hands.Add(shield, Grips.Get("bulwark"), true);
+            plate.Want = true;
+            plate.Out = 1;
+            hands.OneHand = true;
         }
         bool Up => guard > 0 && open <= 0 && stun <= 0 && Mood == GuardMood.Fight;
 
@@ -222,9 +228,11 @@ namespace Nexus
         /// <summary>The plate stays upright: square to the hero as cover, swung aside while the breacher fires.</summary>
         protected override void Carry(float dt)
         {
-            if (guard <= 0 || !shield || Mood != GuardMood.Fight || stun > 0) return;
-            float side = state == 2 ? 0 : aiming ? -52 : -8;
-            shield.transform.rotation = Kit.Damp(shield.transform.rotation, transform.rotation*Quaternion.Euler(0, side, 0), 16, dt);
+            hands.OneHand = guard > 0;
+            bool up = guard > 0 && Mood == GuardMood.Fight && stun <= 0;
+            hands.Guard = Mathf.MoveTowards(hands.Guard, up && state != 2 ? 1 : up ? .35f : 0, dt*4);
+            swing = Kit.Damp(swing, state == 2 ? 0 : aiming ? -40 : -6, 12, dt);
+            hands.Facing = transform.rotation*Quaternion.Euler(0, swing, 0)*Vector3.forward;
         }
 
         public override bool Take(Hit h)
@@ -244,6 +252,7 @@ namespace Nexus
             if (guard > 0) return;
             stun = 2.2f;
             Sfx.Play("glass_break", Center, 1, .8f);
+            hands.Remove(plate);
             Debris.Throw(shield.transform, transform.forward*4+Vector3.up*5, 7);
             Hud.Note(Loc.T("Guard broken"));
         }
