@@ -21,6 +21,7 @@ Der englische Satz im Quelltext ist der Schlüssel, die deutschen Sätze liegen 
 | Concord Plaza | Concord Plaza | Eigenname |
 | the Terraces | die Terrassen | |
 | Postmaster | Postmeister | sagt „Sie“ |
+| Save, backup | Spielstand, Sicherung | |
 | Conductor | Blitzleiter | Boss, nicht „Schaffner“ |
 | Warden | Wächter | |
 | Brute | Hüne | |
@@ -93,4 +94,4 @@ Leertaste, Umschalt, Strg, Alt, Tab, Enter, Esc, LMT, RMT, MMT. Knöpfe am Contr
 
 ## Prüfen
 
-`python Tools/loc_check.py` liest ohne Unity jeden Text aus dem Quelltext und meldet, was fehlt, nicht mehr gebraucht wird, doppelt ist, andere Platzhalter oder Tasten hat oder gegen dieses Glossar verstößt. Es endet mit einem Fehler, solange etwas offen ist. Ein Text, den kein Spieler sieht, bekommt eine Regel mit Begründung in `Tools/loc_rules.json`. Gemischte Sätze werden nicht im Code zusammengeklebt, sondern mit `Loc.F("{0} of {1} found", a, b)` gebildet, Mehrzahlen mit `{0|point|points}`. Eine weitere Sprache braucht eine Zeile in `Loc.Languages` und ihre Tabellen; `python Tools/loc_check.py --new fr` legt sie leer an. Wie es im Spiel aussieht, prüft der Testteil `texts`.
+`python Tools/loc_check.py` liest ohne Unity jeden Text aus dem Quelltext und meldet, was fehlt, nicht mehr gebraucht wird, doppelt ist, andere Platzhalter oder Tasten hat oder gegen dieses Glossar verstößt. Es endet mit einem Fehler, solange etwas offen ist. Neue Geräusche brauchen einen Namen in `Core/SoundNames.cs`, Zahlen gehen durch `Loc.N`. Ein Text, den kein Spieler sieht, bekommt eine Regel mit Begründung in `Tools/loc_rules.json`. Gemischte Sätze werden nicht im Code zusammengeklebt, sondern mit `Loc.F("{0} of {1} found", a, b)` gebildet, Mehrzahlen mit `{0|point|points}`. Eine weitere Sprache braucht eine Zeile in `Loc.Languages` und ihre Tabellen; `python Tools/loc_check.py --new fr` legt sie leer an. Wie es im Spiel aussieht, prüft der Testteil `texts`.
