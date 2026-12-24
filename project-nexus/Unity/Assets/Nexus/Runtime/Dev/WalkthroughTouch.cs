@@ -711,7 +711,7 @@ namespace Nexus
                 for (int i = 0; i < 8; i++)
                 {
                     seen |= 1 << (int)e.Now;
-                    if (!e.Free) covered += " "+e.Now;
+                    if (!e.Free) covered += " "+e.Now;   // right-handed there is room on every display
                     if (e.Now == Way.Fly || e.Now == Way.Car || e.Now == Way.Online) yield return Shot("editor_"+e.Now.ToString().ToLowerInvariant());
                     yield return Poke(() => Named("stand_next"), "next situation");
                     yield return Wait(.1f);

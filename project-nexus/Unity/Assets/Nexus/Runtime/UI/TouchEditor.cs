@@ -52,7 +52,10 @@ namespace Nexus
             bar.anchorMin = bar.anchorMax = bar.pivot = Vector2.zero;
             bar.sizeDelta = new Vector2(Wide, High);
             barGroup = bar.gameObject.AddComponent<CanvasGroup>();
-            Ui.Text(bar, "Drag the buttons to where your thumbs are", 13, Ui.Muted, TextAnchor.MiddleCenter).Wrap().At(.5f, 1, 0, 0, Wide, 36, .5f, 1);
+            var hint = Ui.Text(bar, "Drag the buttons to where your thumbs are", 13, Ui.Muted, TextAnchor.MiddleCenter).Wrap();
+            hint.At(.5f, 1, 0, 0, Wide, 36, .5f, 1);
+            hint.raycastTarget = true;   // on very small displays the block has to lie on a button: it can be pushed aside by its text
+            hint.gameObject.AddComponent<Mover>().Block = bar;
             void Turn(string name, int way, float x, float angle)
             {
                 var b = Ui.Button(bar, null, () => { int at = System.Array.FindIndex(pages, p => p.s == stand); Page(pages[(at+way+pages.Length)%pages.Length].s); });
@@ -131,6 +134,11 @@ namespace Nexus
             }
         }
 
+        sealed class Mover : MonoBehaviour, IDragHandler
+        {
+            public RectTransform Block;
+            public void OnDrag(PointerEventData e) => Block.anchoredPosition += e.delta/Device.Density;
+        }
         sealed class Handle : MonoBehaviour, IDragHandler, IPointerDownHandler, IPointerUpHandler
         {
             TouchEditor o;
