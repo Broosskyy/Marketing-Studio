@@ -1,6 +1,7 @@
 """Figures: python make.py quick|proof|final|sil <ids ...>   (ids like A1 B5, a family letter, or all)
 quick: clay preview on the processor. proof: small path traced pictures through the queue. final: full size pictures."""
-import importlib, json, os, sys, time
+import os; os.environ.setdefault('OPENBLAS_NUM_THREADS', '1'); os.environ.setdefault('OMP_NUM_THREADS', '2')      # memory is short: every thread of the matrix library keeps its own buffer
+import importlib, json, sys, time
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import sd, studio, folk, mats as m, card, quick as qk
@@ -10,7 +11,7 @@ def figure(id, name, **info):
     def d(fn): REG[id] = (fn, name, info); return fn
     return d
 def load(ids):
-    for x in 'abcdefg':
+    for x in 'abcdefghjklmnp':
         if os.path.exists(f'{HERE}/fig_{x}.py'): importlib.import_module('fig_'+x)
     o = []
     for i in ids: o += [k for k in REG] if i == 'all' else [k for k in REG if k[0] == i] if len(i) == 1 else [i]
@@ -28,7 +29,7 @@ def build(id, man=True):
     if man and f.kw.get('man') is not None:
         q = f.kw['man']
         if len(q) == 3: a = np.radians(f.kw.get('az', 22)); q = (np.array([-np.cos(a), np.sin(a)])*q[0]-np.array([np.sin(a), np.cos(a)])*q[1]+np.array(f.kw.get('target', (0, 0, 0)))[:2], -f.kw.get('az', 22)+q[2])   # (right in the picture, behind the figure, turn)
-        f.add(folk.scale_man(*q), GREY)
+        u = f.kw.get('unit', 1); f.add(folk.scale_man(*q) if u == 1 else folk.scale_man((0, 0), q[1]).at((*q[0], 0), k=1/u), GREY)      # unit: metres that one metre of the model stands for (giants, tiny ones)
     f._human = GREY; return f
 def font(s, bold=False): return ImageFont.truetype('C:/Windows/Fonts/'+('segoeuib.ttf' if bold else 'segoeui.ttf'), s)
 def sheet(path, ims, cols, labels=None, bg=(214, 214, 212)):
@@ -72,7 +73,7 @@ def main(cmd, ids, opt):
             print(i, f'{time.time()-t:.0f} s', len(f.parts), 'parts', flush=True); sheet(f'{WORK}/quick.jpg', o, opt.get('cols', 6), lab)
     if cmd in SIZE:
         import json, subprocess, shutil
-        f = opt.get('folder') or card.folder(cmd); n = min(opt.get('n', 4), len(ids)); opt['order'] = ids; env = {**os.environ, 'OMP_NUM_THREADS': '2', 'OPENBLAS_NUM_THREADS': '2'}; P = [subprocess.Popen([sys.executable, '-B', __file__, 'worker', f, cmd, json.dumps(opt), *ids[k::n]], creationflags=0x4000, env=env) for k in range(n if 'folder' not in opt else 0)]; [p.wait() for p in P]; o = []; lab = []
+        f = opt.get('folder') or card.folder(cmd); n = min(opt.get('n', 4), len(ids)); opt['order'] = ids; env = {**os.environ, 'OMP_NUM_THREADS': '2', 'OPENBLAS_NUM_THREADS': '1'}; P = [subprocess.Popen([sys.executable, '-B', __file__, 'worker', f, cmd, json.dumps(opt), *ids[k::n]], creationflags=0x4000, env=env) for k in range(n if 'folder' not in opt else 0)]; [p.wait() for p in P]; o = []; lab = []
         def keep():      # saved after every place in the queue, an interruption costs at most one picture
           for j, R in card.done(f): a = studio.develop(j, R); p = f'{WORK}/{cmd}_{j["name"]}.png'; studio.save(a, p); np.savez_compressed(f'{WORK}/{cmd}_{j["name"]}.npz', a=(np.clip(R['a'], 0, 1)*255).astype(np.uint8), hum=(np.clip(R['hum'], 0, 1)*255).astype(np.uint8), frame=j['kw'].get('frame', 0), target=j['kw'].get('target', (0, 0, 0)), az=j['kw'].get('az', 22)); o.append(im(a)); lab.append(j['name'])
         keep(); card.run(f, keep); print('ready', f'{time.time()-t:.0f} s', lab, flush=True); shutil.rmtree(f, ignore_errors=True)

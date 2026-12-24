@@ -4,6 +4,7 @@
     card.py batch <folder>   what the queue starts: Edge opens, renders every job of the folder, closes
 
 Rules of the shared PC: one 128 px tile per draw, one sample per pass, wait after every tile; slow tiles shrink by themselves (render.html). Nothing leaves the machine."""
+import os; os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 import glob, hashlib, http.server, json, os, pickle, queue, shutil, subprocess, sys, threading, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.path.abspath(os.path.join(HERE, '..', '..', '.pipeline', 'figs')); os.makedirs(WORK, exist_ok=True)

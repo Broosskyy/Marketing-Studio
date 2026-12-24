@@ -69,7 +69,7 @@ def sheet(G, th=.004, h=.005, closed=False, k=4, hem=.6, tex=True, thick=None):
     def dist(q):
         d, i = T.query(q, 1, workers=4); r = q-x[i]; dn = (r*N_[i]).sum(-1); dt = np.sqrt(np.maximum(d*d-dn*dn, 0)); return np.sqrt(dn*dn+np.maximum(dt-gp*.75, 0)**2)-t[i], dn, i
     ax = [lo[i]+h*np.arange(0, s[i], C) for i in range(3)]; cg = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3); c = dist(cg)[0].reshape([len(a) for a in ax]).astype(np.float32)
-    def up(a, axis, n_): q = np.arange(n_)/C; i = np.minimum(q.astype(int), a.shape[axis]-2); f = (q-i).reshape([-1 if j == axis else 1 for j in range(3)]); return np.take(a, i, axis)*(1-f)+np.take(a, i+1, axis)*f
+    def up(a, axis, n_): q = np.arange(n_)/C; i = np.minimum(q.astype(int), a.shape[axis]-2); f = (q-i).astype(np.float32).reshape([-1 if j == axis else 1 for j in range(3)]); return np.take(a, i, axis)*(1-f)+np.take(a, i+1, axis)*f
     D = up(up(up(c, 0, s[0]), 1, s[1]), 2, s[2]); I_ = np.argwhere(D < h*C*1.25)
     for a in range(0, len(I_), 300000): j = I_[a:a+300000]; D[j[:, 0], j[:, 1], j[:, 2]] = dist(lo+j*h)[0]
     A = None
@@ -95,7 +95,7 @@ def strands(paths, r0, r1=None, h=.002, pad=.006, k=4, tex=None):
     p = np.asarray(paths, float); c, n = p.shape[:2]; r = np.broadcast_to(np.linspace(r0, r0*.25 if r1 is None else r1, n) if np.ndim(r0) == 0 else r0, (c, n)); sp_ = ln(np.diff(p, axis=1)).max(); q = max(1, int(np.ceil(sp_/max(np.min(r[:, 0])*.9, h*.8)))); t = np.linspace(0, n-1, (n-1)*q+1); i = np.minimum(t.astype(int), n-2); f = t-i; x = (p[:, i]*(1-f)[None, :, None]+p[:, i+1]*f[None, :, None]).reshape(-1, 3); rr = (r[:, i]*(1-f)+r[:, i+1]*f).reshape(-1); T = cKDTree(x); lo, hi = x.min(0)-rr.max()-pad, x.max(0)+rr.max()+pad; C = 4; s = (np.ceil((hi-lo)/h/C).astype(int))*C+1
     def dist(g, kk): d, j = T.query(g, kk, workers=4); e = d-rr[j]; return e if kk == 1 else e.min(1)
     ax = [lo[a]+h*np.arange(0, s[a], C) for a in range(3)]; cg = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3); c_ = dist(cg, 1).reshape([len(a) for a in ax]).astype(np.float32)
-    def up(a, axis, n_): q = np.arange(n_)/C; i = np.minimum(q.astype(int), a.shape[axis]-2); f = (q-i).reshape([-1 if j == axis else 1 for j in range(3)]); return np.take(a, i, axis)*(1-f)+np.take(a, i+1, axis)*f
+    def up(a, axis, n_): q = np.arange(n_)/C; i = np.minimum(q.astype(int), a.shape[axis]-2); f = (q-i).astype(np.float32).reshape([-1 if j == axis else 1 for j in range(3)]); return np.take(a, i, axis)*(1-f)+np.take(a, i+1, axis)*f
     D = up(up(up(c_, 0, s[0]), 1, s[1]), 2, s[2]); I_ = np.argwhere(D < h*C*1.0+.001)
     for a in range(0, len(I_), 300000): j = I_[a:a+300000]; D[j[:, 0], j[:, 1], j[:, 2]] = dist(lo+j*h, k)
     return Brick(D.astype(np.float16), lo, h)
