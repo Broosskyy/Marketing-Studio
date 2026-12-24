@@ -361,7 +361,7 @@ namespace Nexus
                 Vector3 hip = root+Quaternion.Euler(0, yaw+hipTurn, 0)*Beside(l, wide), d = Kit.Flat(l.at-hip);
                 float behind = -Vector3.Dot(d, way), left = (1-ph)*pace.Cycle, most = Mathf.Max(pace.Travel*(1-lead)+.06f*big, .42f*big)+Mathf.Max(0, -ShiftBySlope), gone = d.magnitude;
                 // Left behind by a turn or a brake: it lets go early instead of pulling the body into a split.
-                bool over = left > .05f && ((gone > most && behind > 0 || l.miss > .017f*big) && (pace.Duty < .5f || OthersDown(l)) || gone > most+.18f*big);
+                bool over = left > .05f && ((gone > most && behind > 0 || l.miss > .026f*big) && (pace.Duty < .5f || OthersDown(l)) || gone > most+.18f*big);
                 if (l.armed && ph >= duty && left > .06f || over) { Raise(l, Mathf.Min(ph, .93f)); }
                 if (l.down) return;
             }
@@ -369,6 +369,7 @@ namespace Nexus
             {
                 float rate = Mathf.Max(l.rate, 4/Mathf.Sqrt(Mathf.Max(.05f, big)));
                 l.k += rate*dt;
+                if (l.k >= 1 && Kit.Flat(l.slack).sqrMagnitude > .0009f*big*big) l.k = .995f;
                 if (l.k >= 1) { l.at = l.land; l.yaw = l.yawLand; l.normal = l.target; l.own = false; Strike(l); l.armed = ph < duty; l.k = l.armed ? ph/duty : 0; return; }
             }
             else if (ph < was && was > l.lifted-.001f) { l.at = l.land; l.yaw = l.yawLand; l.normal = l.target; Strike(l); l.k = ph/duty; return; }
@@ -395,7 +396,7 @@ namespace Nexus
         /// <summary>A foot that let go late, after a turn or a brake, still gets the time of a quick step. Until it has landed the whole cycle waits for it.</summary>
         float Hurry()
         {
-            float most = 1, least = .16f*Mathf.Sqrt(Mathf.Max(.05f, big)), fast = 6*Mathf.Sqrt(Mathf.Max(.05f, big))+plan.magnitude*2.5f;
+            float most = 1, least = .16f*Mathf.Sqrt(Mathf.Max(.05f, big)), fast = Fast;
             if (placed && onFeet) foreach (var l in legs)
                 if (!l.down && !l.own)
                 {
@@ -403,8 +404,11 @@ namespace Nexus
                     float left = (1-Mathf.Repeat(phase+l.shift, 1))*pace.Cycle, way = Kit.Flat(l.land-l.at).magnitude;
                     most = Mathf.Min(most, Mathf.Min((1-l.lifted)*pace.Cycle/least, left*fast/Mathf.Max(.01f, way)));
                 }
-            return Mathf.Max(.1f, most);
+            return Mathf.Max(.04f, most);
         }
+        /// <summary>Fastest way of a foot through the air, metres per second.</summary>
+        float Fast => 6*Mathf.Sqrt(Mathf.Max(.05f, big))+plan.magnitude*2.5f;
+        float tick;
         bool OthersDown(Leg l) { foreach (var o in legs) if (o != l && !o.down) return false; return true; }
         /// <summary>The clips of a family already carry its width. This is the family's own factor, so that a personal variation counts on top.</summary>
         float Family => Gaits.Get(Gait.Id).Width;
@@ -440,8 +444,10 @@ namespace Nexus
             else l.slack += Way(l, l.landWas, l.kWas)-Way(l, l.land, l.kWas);
             float s0 = l.kWas*l.kWas*(3-2*l.kWas), fade = Mathf.Clamp01((1-k)/Mathf.Max(.001f, 1-l.kWas)), by = Mathf.DeltaAngle(l.yawWas, l.yawLand);
             l.twist += by;
-            l.twistSlack = (l.twistSlack-by*s0)*fade;
-            l.slack *= fade;
+            // What is left of an earlier goal fades until the foot lands, but no faster than a leg can move. The cycle waits for it (see Hurry).
+            l.twistSlack -= by*s0;
+            l.twistSlack = Mathf.MoveTowards(l.twistSlack, l.twistSlack*fade, 1100*tick);
+            l.slack = Vector3.MoveTowards(l.slack, l.slack*fade, Fast*tick);
             l.at = Way(l, l.land, k)+aside+l.slack+Vector3.up*(up+Mathf.Min(.09f*big, Kit.Flat(l.slack).magnitude*.12f));
             l.yaw = l.yawFrom+l.twist*s+l.twistSlack;
             l.normal = Vector3.Slerp(l.normalFrom, l.target, s);
@@ -475,29 +481,53 @@ namespace Nexus
         void Fit(Leg l, ref Vector3 p)
         {
             Vector3 ahead = Quaternion.Euler(0, l.fresh || l.down ? l.yaw : l.yawLand, 0)*Vector3.forward, n = l.target;
-            float tip = (l.ball+.07f*build)*scale, edge = .035f*big, low = .010f*big, slope = -(n.x*ahead.x+n.z*ahead.z)/n.y;
+            float tip = (l.ball+.07f*build)*scale, edge = .035f*big, slope = -(n.x*ahead.x+n.z*ahead.z)/n.y;
             Vector3 o = p;
-            if (!Height(o+ahead*tip, out float y)) return;
+            if (!Height(o+ahead*tip, out float y)) { Rest(l, ref p, ahead, tip); return; }
             float d = y-(o.y+slope*tip), move = 0;
-            if (d < -edge || d > low)
+            if (d < -edge || d > edge)
             {
-                float a = 0, b = tip, least = d > 0 ? Mathf.Min(low, d*.5f) : edge;
+                float a = 0, b = tip;
                 for (int i = 0; i < 4; i++)
                 {
                     float m = (a+b)*.5f;
-                    if (Height(o+ahead*m, out float ym) && Mathf.Abs(ym-(o.y+slope*m)) > least) b = m; else a = m;
+                    if (Height(o+ahead*m, out float ym) && Mathf.Abs(ym-(o.y+slope*m)) > edge) b = m; else a = m;
                 }
-                // On a low edge the foot rests at a slant, only a real step needs another place.
-                if (d > 0 && d <= edge && b > .45f*tip) { l.target = (n/n.y-ahead*(d/b)).normalized; return; }
                 if (d > 0) move = tip-b < .6f*tip ? b-tip-.008f*big : b-l.heel*scale+.008f*big;
                 else if (b < l.ball*scale) move = b > .04f*big ? b-l.ball*scale-.01f*big : b-l.heel*scale+.008f*big;
             }
             else if (Mathf.Abs(p.y-l.from.y) > edge && Height(o+ahead*(l.heel*scale), out float yh) && yh-(o.y+slope*l.heel*scale) > edge) move = -l.heel*scale;
-            if (move == 0) return;
-            l.fit = ahead*move;
-            p += l.fit;
-            if (Height(p, out float yn)) p.y = yn;
+            if (move != 0)
+            {
+                l.fit = ahead*move;
+                p += l.fit;
+                if (Height(p, out float yn)) p.y = yn;
+            }
+            Rest(l, ref p, ahead, tip);
         }
+        /// <summary>
+        /// Stones, kerbs, broken floor: the sole is stiff and lies on the two highest points below it, one behind and one ahead of its middle.
+        /// Looks at the ground below heel, ankle, ball and tip. The height of the footprint and its slope along the foot follow from that.
+        /// </summary>
+        void Rest(Leg l, ref Vector3 p, Vector3 ahead, float tip)
+        {
+            Vector3 n = l.target;
+            float x0 = l.heel*scale, x2 = l.ball*scale, was = -(n.x*ahead.x+n.z*ahead.z)/n.y;
+            Height(p+ahead*x0, out float h0);
+            Height(p+ahead*x2, out float h2);
+            Height(p+ahead*tip, out float h3);
+            h0 -= p.y; h2 -= p.y; h3 -= p.y;
+            // The usual case: one even piece of ground.
+            float flat = .004f*big;
+            if (Mathf.Abs(h0-was*x0) < flat && Mathf.Abs(h2-was*x2) < flat && Mathf.Abs(h3-was*tip) < flat) return;
+            // Points behind the middle: heel and ankle. Points ahead: ball and tip. The flattest line over all of them.
+            float s = Mathf.Min(Mathf.Max(Slope(x0, h0, x2, h2), Slope(x0, h0, tip, h3)), Mathf.Max(Slope(0, 0, x2, h2), Slope(0, 0, tip, h3)));
+            s = Mathf.Clamp(s, -.42f, .42f);
+            float up = Mathf.Max(Mathf.Max(0, h0-s*x0), Mathf.Max(h2-s*x2, h3-s*tip));
+            p.y += Mathf.Min(up, .07f*big);
+            l.target = (n/n.y-ahead*(s-was)).normalized;
+        }
+        static float Slope(float xa, float ya, float xb, float yb) => (yb-ya)/Mathf.Max(.001f, xb-xa);
 
         /// <summary>Standing: a foot steps when it is too far from its place in the pose. One after the other.</summary>
         void Stand(Leg l, Vector3 want, float yaw, float dt)
@@ -533,6 +563,7 @@ namespace Nexus
         void Feet_(float dt)
         {
             bool can = Feet && legs.Length > 0 && Detail > 0 && Gait.Float <= 0 && (moving || clip == null || clip.plant) && (act == null || act.plant || actLegs < .5f || actWeight < .3f);
+            tick = dt;
             planted = Mathf.MoveTowards(planted, can ? 1 : 0, dt/(can ? .09f : .07f));
             onFeet = can || planted > 0;
             lift = Kit.Damp(lift, 0, 10, dt);
@@ -599,7 +630,7 @@ namespace Nexus
             drop = need > drop ? Mathf.Max(Kit.Damp(drop, need, 26, dt), need-.05f*big) : Kit.Damp(drop, need, 9, dt);
             T[hips].position += Vector3.down*drop;
             // What the hips do not give, the foot gives upwards. Pulled along the leg it would go into the step in front of it.
-            foreach (var l in legs) { float over = Over(l, 0); l.miss = over; if (over > 0 && over < .39f*big) l.goal.y += over; }
+            foreach (var l in legs) { float over = Over(l, 0); l.miss = over; l.goal.y += Mathf.Min(over, .10f*big); }
             // 5. Legs.
             foreach (var l in legs)
             {
