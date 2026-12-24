@@ -92,12 +92,32 @@ namespace Nexus
             // Ten more journeys for the numbers.
             for (int i = 0; i < 5; i++) { h.Teleport(new Vector3(28, .2f, 60), 0); yield return Wait(.5f); yield return Cross(R, "pebble_direct"); ToGate(R, h, "pebble_home"); yield return Wait(.3f); yield return Cross(R, "pebble_home"); }
             var s = new StringBuilder("way;first time;ready s;preparing the realm on the main thread ms;worst frame before ms;change ms;writing both saves ms;worst frame of the second after ms;at s\n"); var seen = new HashSet<string>(); foreach (var c in R0.Log.Concat(R.Log)) s.AppendLine($"{c.Way};{(seen.Add(RealmBook.Way(c.Way).To) ? "yes" : "no")};{F(c.Ready)};{F(c.Prepare, 1)};{F(c.WorstBefore, 1)};{F(c.Change, 1)};{F(c.Keep, 1)};{F(c.WorstAfter, 1)};{F(c.WorstAt)}"); Table("crossings", s); log.Append(s);
-            Check($"{R.Log.Count} journeys, none failed", R.Log.All(c => c.No == CrossNo.None) && R.Log.Count >= 11); Check("no errors in the log", errors == bugs);
+            Check($"{R.Log.Count} journeys, none failed", R.Log.All(c => c.No == CrossNo.None) && R.Log.Count >= 11); yield return DoorOfTheAtelier(); Check("no errors in the log", errors == bugs);
         }
         float city;
         static V3 Ahead(MatterStage s, Hero h, float m) { var f = s.Root.InverseTransformDirection(h.transform.forward*m+Vector3.down*1.2f); return new V3(f.x, f.y, f.z); }
         static bool Refused(RealmStage R, string way, CrossNo why) { string r = R.Now.Realm.Id; var c = R.Go(way); return c == why && R.Now.Realm.Id == r; }
         static void ToGate(RealmStage R, Hero h, string way) { var t = R.Now.Stage.Root.Find("gate_"+way); if (t) h.Teleport(t.position+t.up*.4f-t.forward*1.4f, 0); }
+        /// <summary>A realm chosen in the Atelier like a player does it: the figure arrives there and the panel does not stay in the picture.</summary>
+        IEnumerator DoorOfTheAtelier()
+        {
+            var R = RealmStage.I;
+            var h = Game.Hero;
+            if (R.Now.Realm.Id != RealmBook.Meridian.Id) { log.AppendLine($"  the door of the Atelier was not tried, the hero is in {R.Now.Realm.Id}"); Check("back in Meridian before the Atelier is opened", false); yield break; }
+            h.Teleport(World.On("plaza_center")+Vector3.forward*30, 0);
+            yield return Wait(.5f);
+            Showroom.I.Enter();
+            yield return Until(() => Showroom.Inside, 6);
+            yield return Wait(1.5f);
+            bool open = Hud.Screen != null;
+            PilotDoor.Bot = true;
+            Showroom.I.Show(Showroom.I.Entries.First(x => x.Name == "Realm: The Pebble"));
+            yield return Until(() => R.Now.Realm.Id == "pebble" && !Showroom.Inside, 20);
+            yield return Wait(1);
+            PilotDoor.Bot = false;
+            Check($"a realm chosen in the Atelier is entered, its panel is closed (screen {Hud.Screen ?? "none"}, in {R.Now.Realm.Id})", open && R.Now.Realm.Id == "pebble" && Hud.Screen == null && !Showroom.Inside && !Controls.Locked);
+            yield return Shot("from_the_atelier");
+        }
         IEnumerator Jump_(Hero h, Action<float> done) { yield return Until(() => h.Grounded, 6); yield return Wait(.3f); float y = h.transform.position.y, top = 0; Controls.Press("jump"); float t = Time.time; yield return null; yield return null; while (Time.time-t < 12 && (Time.time-t < .4f || !h.Grounded)) { top = Mathf.Max(top, h.transform.position.y-y); yield return null; } done(top); }
 
         // ================================================================ pilot D

@@ -447,7 +447,8 @@ def station_hall(m):
             m.box(x-1, x+1, -15.9, -15.4, SP+.4, SP+.5, 'wood', col=True)
             m.box(x-.9, x+.9, -15.8, -15.5, SP, SP+.4, 'patina')
         # hall furniture: departure board, ticket desks, benches, kiosk, lamps
-        m.box(-6, 6, -9.75, -9.5, 5.95, 8.4, 'iron_black')
+        m.box(-6, 6, -9.75, -9.5, 5.95, 8.4, 'iron_black', skip='f')
+        m.q(-6, 6, 5.95, 8.4, -9.75, 'steel')      # its back hangs right in front of the gallery
         for i in range(5):
             m.box(-5.7, 5.7, -9.5, -9.46, 6.15+i*.44, 6.42+i*.44, 'sign_amber' if i == 4 else 'iron_black')
             for j in range(9):
