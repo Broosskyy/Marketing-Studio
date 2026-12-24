@@ -1,5 +1,7 @@
 # Spielvision
 
+> **Archiv.** Abgelöst am 24. Dezember 2026 durch [NEXUS_MULTIVERSE_VISION.md](../NEXUS_MULTIVERSE_VISION.md). Der Text bleibt unverändert als Vorgeschichte.
+
 Stand: Vorschlag zur Abstimmung, Dezember 2026. Nichts davon ist gebaut, sofern es nicht ausdrücklich dabeisteht. Alle neuen Namen sind Arbeitstitel und werden vor einer Veröffentlichung auf fremde Rechte geprüft.
 
 ## In einem Satz
@@ -69,11 +71,11 @@ Es werden keine geschützten Figuren, Namen, Karten, Modelle oder Musikstücke �
 
 - **Allein vollständig spielbar.** Kein Kapitel, keine Form und keine Region setzt andere Spieler voraus.
 - **Seltenheit ist Handwerk, nicht Lautstärke.** Eine legendäre Form darf klein, still und matt sein. Mehr Zacken, Flügel oder Leuchten sind kein Zeichen für Stärke.
-- **Lesbar vor dramatisch.** Auch dunkle Orte erfüllen die Messwerte aus [QUALITY_GATES.md](QUALITY_GATES.md).
+- **Lesbar vor dramatisch.** Auch dunkle Orte erfüllen die Messwerte aus [QUALITY_GATES.md](../QUALITY_GATES.md).
 - **Nichts wird gelöscht.** HALCYON, BASALT, die Rasterwesen und alle Kapitel bleiben. Sie bekommen in der größeren Welt ihren Platz.
 - **Kein Kauf von Stärke, kein Glücksspiel.**
 - **Erst eine Sache gut, dann die nächste.** Neue Regionen beginnen erst, wenn Bewegung, Waffen und Licht abgenommen sind.
 
 ## Was der Name bedeutet
 
-„Nexus“ ist der Knoten, an dem die Postwege zusammenlaufen, „Ascension“ der Weg der Kurierin zur Person, die entscheidet, ob dieser Knoten offen bleibt. Das passt zum geplanten Ende in [STORY_AND_CAMPAIGN.md](STORY_AND_CAMPAIGN.md).
+„Nexus“ ist der Knoten, an dem die Postwege zusammenlaufen, „Ascension“ der Weg der Kurierin zur Person, die entscheidet, ob dieser Knoten offen bleibt. Das passt zum geplanten Ende in [STORY_AND_CAMPAIGN.md](../STORY_AND_CAMPAIGN.md).

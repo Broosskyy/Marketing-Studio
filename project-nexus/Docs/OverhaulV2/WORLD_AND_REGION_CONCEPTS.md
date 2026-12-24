@@ -31,7 +31,7 @@ Vier Möglichkeiten, bewertet von 1 (schwach) bis 5 (stark):
 - **D** hat die gleiche Schwäche in klein.
 - **C** ist die Empfehlung: Innerhalb einer Welt reist man ohne Ladebild. Zwischen Welten geht man durch ein **Nahttor**, einen echten Ort, an dem man die andere Seite schon sieht und hört. Technisch ist das eine Schleuse, in der die nächste Region geladen wird.
 
-Folge für die Technik: Jede Welt ist ein eigenes Paket mit eigenem Lichtplan, eigener Musik und eigenem Speicherbudget. Später ist sie auch die Einheit, die ein Server verwaltet. Einzelheiten in [MMORPG_ARCHITECTURE.md](MMORPG_ARCHITECTURE.md).
+Folge für die Technik: Jede Welt ist ein eigenes Paket mit eigenem Lichtplan, eigener Musik und eigenem Speicherbudget. Später ist sie auch die Einheit, die ein Server verwaltet. Einzelheiten in [MULTIVERSE_MULTIPLAYER_ARCHITECTURE.md](MULTIVERSE_MULTIPLAYER_ARCHITECTURE.md).
 
 ## Die Welten
 

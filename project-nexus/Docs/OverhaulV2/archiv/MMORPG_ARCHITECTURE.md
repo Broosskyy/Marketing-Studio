@@ -1,5 +1,7 @@
 # Technische Architektur für Rollenspiel und MMORPG
 
+> **Archiv.** Abgelöst am 24. Dezember 2026 durch [MULTIVERSE_MULTIPLAYER_ARCHITECTURE.md](../MULTIVERSE_MULTIPLAYER_ARCHITECTURE.md). Der Text bleibt unverändert als Vorgeschichte.
+
 Stand: Vorschlag. Was vorhanden ist, steht jeweils dabei.
 
 ## Ausgangslage
@@ -8,7 +10,7 @@ Stand: Vorschlag. Was vorhanden ist, steht jeweils dabei.
 |---|---|---|
 | `Core` (ohne Unity) | 47 Dateien: Regeln, Kampagne, Gegenstände, Talente, Netzwerk, Konten, Handel | sehr gut, sauber getrennt und getestet |
 | `Runtime` (Unity) | rund 110 Dateien: Held, Gegner, Welt, Oberfläche | Umfang gut, aber stark verflochten. `Game.Hero` wird überall direkt angesprochen |
-| `Art` (Python) | 66 Generatoren | Stärke des Projekts, siehe [ASSET_PRODUCTION_PIPELINE.md](ASSET_PRODUCTION_PIPELINE.md) |
+| `Art` (Python) | 66 Generatoren | Stärke des Projekts, siehe [ASSET_PRODUCTION_PIPELINE.md](../ASSET_PRODUCTION_PIPELINE.md) |
 | Inhalte | alles unter `Resources`: 434 Modelle, 562 Texturdateien, 237 Klangdateien, zusammen rund 500 MB | Grenze erreicht. Unity packt alles in jeden Build, Nachladen einzelner Welten geht so nicht |
 | Netzwerk | eigener Server für Räume bis 24 Körper | gute Grundlage für Kämpfe in Räumen, **keine** offene Welt |
 
@@ -54,7 +56,7 @@ Heute sind Körper und Anzug fest in `Suit.cs` und `Hero.cs` eingebaut (`enum Fo
 |---|---|---|
 | Figuren | `Body`-Datensatz, Modell, Skelettkarte, Griffpunkte | Bewegungscode |
 | Animation | Clips je Skelettfamilie mit Geschwindigkeit, Fußkontakten, Ereignissen | Modelle |
-| Waffen | `Grip`-Datensatz, siehe [WEAPON_GRIP_AUDIT.md](WEAPON_GRIP_AUDIT.md) | Haltung im Code |
+| Waffen | `Grip`-Datensatz, siehe [WEAPON_GRIP_AUDIT.md](../WEAPON_GRIP_AUDIT.md) | Haltung im Code |
 | Licht | Lichtplan je Region und Raum | Belichtung in Missionen |
 | Welt | Regionspaket mit Ankern | gemeinsame Baustein-Bibliothek ohne Absprache |
 | Oberfläche | Ansichten, die nur lesen und Befehle senden | Spielregeln |

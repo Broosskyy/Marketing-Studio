@@ -6,7 +6,7 @@ Grundsatz: **eine Code- und Inhaltsbasis.** Unterschiede stehen in Profilen, nic
 |---:|---|---|---|
 | 1 | Windows | Build 0.2.4, auf RTX 5060 gemessen | schwächerer PC mit eingebauter Grafik |
 | 2 | Android, native APK | vorbereitet, siehe [ANDROID_BUILD_AND_MOBILE.md](ANDROID_BUILD_AND_MOBILE.md) | erster Start auf einem echten Gerät |
-| 3 | Gemeinsames Spiel PC und Handy | nicht vorhanden | Schritt N4 in [MULTIPLAYER_AND_CROSSPLAY.md](MULTIPLAYER_AND_CROSSPLAY.md) |
+| 3 | Gemeinsames Spiel PC und Handy | nicht vorhanden | Schritt S4 in [MULTIVERSE_MULTIPLAYER_ARCHITECTURE.md](MULTIVERSE_MULTIPLAYER_ARCHITECTURE.md) |
 | 4 | Steam und Steam Deck | nicht begonnen | Windows-Build unter Proton auf einem echten Deck, Bedienung nur mit Controller |
 | 5 | Linux | Baumethode vorhanden, nie gebaut | Modul installieren, Start prüfen |
 | 6 | macOS, iOS | nicht begonnen | braucht einen Mac und einen kostenpflichtigen Apple-Zugang |
