@@ -10,14 +10,21 @@ using UnityEngine;
 namespace Nexus
 {
     /// <summary>
-    /// Part "camera": real play next to walls, in corners and small rooms, in fights, at the big bosses, in flight, on lifts and in vehicles.
+    /// Parts "camera" (walls and corners), "camerarooms" (small rooms and streets), "camerafights" (fights, big bosses, flight, lifts, vehicles) and
+    /// "cameraviews" (body sizes, talks, every situation once): real play in four runs of a few minutes each.
     /// Every picture that is shown is measured after everything has moved: is the camera inside something, can the player be seen, did it jump.
     /// -nexus-scenes walls,street limits the run, -nexus-films writes pictures for short films.
     /// </summary>
     public sealed partial class Walkthrough
     {
         /// <summary>Parts for camera and controls, null for all others.</summary>
-        IEnumerator ControlPart(string p) => p == "camera" ? CameraPart() : p == "controls" ? ControlsPart() : null;
+        IEnumerator ControlPart(string p) => CameraParts.TryGetValue(p, out var scenes) ? CameraPart(scenes) : p == "controls" ? ControlsPart() : null;
+        static readonly Dictionary<string, string[]> CameraParts = new()
+        {
+            ["camera"] = new[] { "walls", "corners" }, ["camerarooms"] = new[] { "rooms", "mirror", "street" },
+            ["camerafights"] = new[] { "fight", "lock", "postmaster", "mawgrid", "air", "lifts", "drive" }, ["cameraviews"] = new[] { "sizes", "talks", "states", "modes" },
+        };
+        string[] course;
 
         /// <summary>-nexus-wear basalt plays any part in another armour, to see that nothing is impossible in it.</summary>
         IEnumerator Worn()
@@ -254,7 +261,7 @@ namespace Nexus
         bool Wanted(string name)
         {
             string only = Argument("-nexus-scenes");
-            return string.IsNullOrEmpty(only) || only.Split(',').Contains(name);
+            return string.IsNullOrEmpty(only) ? course.Contains(name) : only.Split(',').Contains(name);
         }
         readonly StringBuilder story = new StringBuilder();
         IEnumerator Scene(string name, IEnumerator play, ITarget boss = null, bool steered = false)
@@ -263,6 +270,11 @@ namespace Nexus
             watched.Add(watch);
             Cam.Trace = watch.Hear;
             yield return play;
+            Done();
+        }
+        /// <summary>Ends the watching and writes down what was noticed.</summary>
+        void Done()
+        {
             var w = watch;
             watch = null;
             Cam.Trace = null;
@@ -351,6 +363,32 @@ namespace Nexus
             }
         }
         /// <summary>Runs from place to place through the streets, jumps now and then, turns early or late.</summary>
+        /// <summary>
+        /// The turning mirrors of the cistern: a closed body 2.2 m wide. Once around with the hero in front of it, beside it and behind it. At the anchor itself, the
+        /// foot of the mirror, the hero stands inside of that body. No player gets there, but tests and films do: the lens still has to stand well behind the hero.
+        /// </summary>
+        IEnumerator Mirrors()
+        {
+            foreach (var a in new[] { "undercroft_mirror_1", "undercroft_mirror_4" })
+            {
+                watch.Hold();
+                Vector3 at = World.On(a);
+                yield return Place(at, Quaternion.Euler(0, World.Yaw(a), 0)*Vector3.forward);
+                yield return Wait(1);
+                float far = (Cam.View.transform.position-Game.Hero.Rig.Chest.position).magnitude;
+                Check($"at the foot of {a} the camera stands behind the hero ({far:0.0} m)", far > 2);
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 d = Quaternion.Euler(0, World.Yaw(a)+i*90, 0)*Vector3.forward, p = at+d*1.6f;
+                    if (!Room(p)) { log.AppendLine($"  {a}: no room at side {i}"); continue; }
+                    watch.Hold();
+                    yield return Place(p, i % 2 == 0 ? d : -d);
+                    watch.Cut();
+                    yield return LookAround(4.2f);
+                    if (i < 2) yield return Shot($"mirror_{a[^1]}_{i}");
+                }
+            }
+        }
         IEnumerator Street(float seconds)
         {
             var h = Game.Hero;
@@ -474,14 +512,21 @@ namespace Nexus
             Controls.LetGo();
             yield return Shot("drive_"+v.Title);
             v.Exit();
+            yield return null;
+            // Asked from both sides, because the walls of a house have only one.
+            Vector3 seat = v.transform.position+Vector3.up*1.2f, stands = Game.Hero.transform.position+Vector3.up*1.2f;
+            Check($"{v.Title}: whoever gets out does not stand behind a wall, vehicle {seat:0.0}, hero {stands:0.0}", !Physics.Linecast(seat, stands, L.Sight, QueryTriggerInteraction.Ignore) && !Physics.Linecast(stands, seat, L.Sight, QueryTriggerInteraction.Ignore));
             yield return Wait(1.2f);
             watch.Hold();
             v.Place(at+Quaternion.Euler(0, yaw, 0)*Vector3.back*60+Vector3.up*.2f, yaw);     // out of the way of the next one
         }
 
         // ---------------------------------------------------------------- the part
-        IEnumerator CameraPart()
+        IEnumerator CameraPart(string[] scenes)
         {
+            course = scenes;
+            watched.Clear();
+            story.Clear();
             var h = Game.Hero;
             Look.Rate = 0;
             Look.Drift = false;
@@ -509,6 +554,7 @@ namespace Nexus
                 if (Wanted("walls")) yield return Scene("walls "+name, Walls(walls));
                 if (Wanted("corners")) yield return Scene("corners "+name, Walls(corners));
                 if (Wanted("rooms")) yield return Scene("rooms "+name, Rooms(new[] { "shop_counter", "home_inside", "tea_inside", "metro_center", "arcade_cab_1", "metro_in", "workbench" }));
+                if (Wanted("mirror") && name == "suit") yield return Scene("beside a mirror", Mirrors());
                 if (Wanted("street"))
                 {
                     yield return Place(World.On("plaza_center")+new Vector3(0, 0, 34), Vector3.forward);
@@ -802,6 +848,7 @@ namespace Nexus
             yield return Straight();
             watch = new Watcher { Name = "all situations" };
             watched.Add(watch);
+            Cam.Trace = watch.Hear;
             yield return Start_();
             yield return See("explore", .6f);
             watch.Hold();
@@ -918,7 +965,8 @@ namespace Nexus
             Hud.Close();
             yield return null;
             yield return null;
-            Check($"photo mode flies ({went:0.0} m), stays out of walls ({inside} pictures inside), leaves the hero where they are and gives the picture back", free && went > 4 && inside == 0 && (h.transform.position-stood).magnitude < .05f && !Cam.Free && (Cam.Position-h.Center).magnitude < 7);
+            float left = (h.transform.position-stood).magnitude, back = (Cam.Position-h.Center).magnitude;
+            Check($"photo mode flies ({went:0.0} m, free {free}), stays out of walls ({inside} pictures inside), leaves the hero where they are ({left:0.000} m) and gives the picture back ({back:0.0} m, free {Cam.Free})", free && went > 4 && inside == 0 && left < .05f && !Cam.Free && back < 7);
             yield return Start_();
             Game.Car.Place(open+Vector3.right*4, 0);
             yield return Wait(.3f);
@@ -928,7 +976,7 @@ namespace Nexus
             yield return Wait(.5f);
             Check($"every situation has its picture{(missed.Count > 0 ? ", missing: "+string.Join(", ", missed) : "")}", missed.Count == 0);
             yield return Start_();
-            watch = null;
+            Done();
         }
 
         /// <summary>A start beside a wall that goes on for a while, with free ground along it.</summary>
