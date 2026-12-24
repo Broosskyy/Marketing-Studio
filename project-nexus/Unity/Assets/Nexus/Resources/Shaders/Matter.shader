@@ -71,7 +71,7 @@ Shader "Nexus/Matter"
                 // uv.x names the chunk (see MatterMesh.Smooth), so everything runs on across its border. uv.y is the grain, vertex colour the tint and in alpha the glow.
                 float code = round(i.uv.x), k = i.uv.y; Three q; q.p = i.positionOS+16*(float3(fmod(code, 64), fmod(floor(code/64), 64), floor(code/4096))-32); q.dx = ddx(i.positionOS); q.dy = ddy(i.positionOS);
                 float3 w = abs(no); w *= w; w *= w; q.w = w/(w.x+w.y+w.z); float3 tint = pow(abs(i.color.rgb), 2.2), tex, bump = 0; bool fine = _NxQuality.w > .5; float gloss = .15, metal = 0;
-                float broad = NxNoise(q.p*.09), spots = NxNoise(q.p*.31+9)*.6+NxNoise(q.p*1.7)*.4;
+                float near = saturate(1.25-length(_WorldSpaceCameraPos-i.positionWS)/16), broad = NxNoise(q.p*.09), spots = NxNoise(q.p*.31+9)*.6+NxNoise(q.p*1.7)*.4;
                 [branch] if (k > 1.5)
                 {
                     // Worked matter: masonry in courses, timber in boards, the rest even.
@@ -85,8 +85,11 @@ Shader "Nexus/Matter"
                     float r = k+(NxNoise(q.p*2.3)-.5)*.55; float grass = smoothstep(.38, .58, -r), rock = smoothstep(.38, .58, r), earth = 1-grass-rock; tex = 0;
                     [branch] if (grass > .01) { tex += grass*Tint3(_GrassA, q, .25); if (fine) bump += grass*Bump3(_GrassN, q, .25); }
                     [branch] if (earth > .01) { tex += earth*Tint3(_EarthA, q, .25); if (fine) bump += earth*Bump3(_EarthN, q, .25); }
-                    [branch] if (rock > .01) { tex += rock*Tint3(_RockA, q, .1667); if (fine) bump += rock*Bump3(_RockN, q, .1667); }
-                    tint *= lerp(1, lerp(float3(1.16, 1.02, .82), float3(.86, .98, .96), smoothstep(.25, .75, broad)), .35+.65*grass); gloss = lerp(.14, .25, rock);
+                    // The large pattern of the rock only as a soft tone, its cracks small: as large ones they look like a puzzle.
+                    [branch] if (rock > .01) { Three o = q; o.dx *= 9; o.dy *= 9; tex += rock*lerp(Tint3(_RockA, o, .1667), Tint3(_RockA, q, .53), .55); if (fine) bump += rock*(.5*Bump3(_RockN, o, .1667)+.65*Bump3(_RockN, q, .53)); }
+                    // Close to the eye a second, finer layer. Divided by the mean of the texture, so that the colour stays.
+                    [branch] if (near > .01 && rock < .9) tex *= lerp(1, grass > earth ? Tint3(_GrassA, q, 1.13)/float3(.67, .65, .46) : Tint3(_EarthA, q, 1.13)/.6, near*.55);
+                    tint *= lerp(1, lerp(float3(1.08, 1.01, .92), float3(.90, .98, .97), smoothstep(.25, .75, broad)), .35+.65*grass); gloss = lerp(.14, .25, rock);
                 }
                 NxSurface s; s.albedo = tex*tint*lerp(.86, 1.06, spots); s.metallic = metal; s.smoothness = gloss; s.occlusion = 1; s.alpha = 1; s.coat = 0;
                 s.normalWS = normalize(TransformObjectToWorldDir(normalize(no+bump*.9), false)); s.emission = tint*i.color.a*(1.15+.35*sin(_Time.y*1.3+q.p.x*.4+q.p.z*.3))*(.7+.6*spots);

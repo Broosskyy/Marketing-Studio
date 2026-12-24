@@ -134,7 +134,7 @@ namespace Nexus
         public static readonly string[] Emotes = { "wave", "dance", "cheer", "salute" }; int emote = -1; bool emoting; bool Suits() => Game.Allow("suit");
         /// <summary>Moves the body without changing its speed, still blocked by the world.</summary>
         public void Shove(Vector3 d) { if (!Riding && !Dead) cc.Move(d); }
-        public void Teleport(Vector3 p, float yaw) { Still(); cc.enabled = false; transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0)); cc.enabled = true; Velocity = Vector3.zero; face = yaw; Cam.Yaw = yaw; Cam.Pitch = 6; Grounded = false; platform = null; Physics.SyncTransforms(); Cam.Snap(); if (Pet) Pet.Home(); }
+        public void Teleport(Vector3 p, float yaw) { face = yaw; Still(); cc.enabled = false; transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0)); cc.enabled = true; Velocity = Vector3.zero; Cam.Yaw = yaw; Cam.Pitch = 6; Grounded = false; platform = null; Physics.SyncTransforms(); Cam.Snap(); if (Pet) Pet.Home(); }
 
         // ---- vehicles
         public bool Riding { get; private set; } Transform seat; public void Sit(Transform s, string pose, bool visible) { Still(); Lock = null; Controls.Release(); Riding = true; seat = s; cc.enabled = false; Rig.Cancel(); Rig.Hold(null); Rig.AimWeight = 0; Rig.Feet = false; Rig.Lean = Rig.LeanForward = 0; Rig.Play(pose, .1f); Guns.Holster(); Guns.Show(visible); Suit.Fade(!visible); Suit.Stow(true); Suit.Thrust = 0; }

@@ -44,6 +44,8 @@ namespace Nexus.Tests
             t.At = new V3(0, 40, 0); Assert.AreEqual(CrossNo.None, h.Leave(t, "terraces_out", 10, out k)); Assert.AreEqual(CrossNo.Late, h.Arrive(t, k, 100)); Assert.AreEqual("terraces", t.Realm, "it stays where it was"); Assert.AreEqual(CrossNo.None, h.Leave(t, "terraces_out", 101, out k), "and may try again");
             // Whoever changes what it carries between leaving and arriving does not get through.
             string s = "gold 5"; t.State = () => s; h.Cancel(t, k); Assert.AreEqual(CrossNo.None, h.Leave(t, "terraces_out", 102, out k)); s = "gold 500"; Assert.AreEqual(CrossNo.Changed, h.Arrive(t, k, 103));
+            // It is still on this side with what it has now, so the gate may look again at once. The old ticket stays worthless.
+            var stale = k; Assert.AreEqual("terraces", t.Realm); Assert.AreEqual(CrossNo.None, h.Leave(t, "terraces_out", 103, out k)); Assert.AreEqual(CrossNo.None, h.Arrive(t, k, 103)); Assert.AreEqual("meridian", t.Realm); Assert.AreNotEqual(CrossNo.None, h.Arrive(t, stale, 104));
         }
 
         [Test] public void RoomsHaveALimitAndKeepPlacesForThoseOnTheWay()
