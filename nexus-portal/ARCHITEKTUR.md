@@ -36,6 +36,7 @@ select(table, {where, order, limit, columns})   insert(table, rows)   upsert(tab
 update(table, where, values)           remove(table, where)
 signUploads(paths[])  -> [{path, url, headers}]      signUrls(paths[], seconds) -> {path: url}
 stat(paths[]) -> {path: bytes}         deleteFiles(paths[])      usage() -> {files, bytes, database}
+open(url) -> Response (Datei hinter einer signierten Adresse, für Review-Pakete)
 ```
 
 `where`: `{spalte: wert}` gleich, `{spalte: null}` leer, `{spalte: [a, b]}` einer davon (höchstens 200), `{spalte: {gt|gte|lt|lte|neq: wert}}`. `update` und `remove` geben die betroffenen Zeilen zurück und verlangen immer eine Bedingung.
@@ -48,7 +49,7 @@ Die Edge Function besitzt den Dienstschlüssel von Supabase selbst, er wird nirg
 - `np_revs`: (`item`, `rev`), `sha`, `version`, `files` (jsonb), `content` (jsonb: Titel, Text und Werte dieser Fassung, damit ein Paket genau die gewählte Fassung zeigt), `note`, `created_at`
 - `np_reviews`: `id`, `item`, `rev`, `status`, `text`, `spot` ({x,y} 0…1, freiwillig), `by` (`owner`|`claude`), `created_at`. Wird nur ergänzt, nie überschrieben.
 - `np_marks`: (`item`, `kind`) mit `kind` = `favorit`|`spaeter`
-- `np_packs`: `token`, `title`, `text`, `items` ([{item, rev}]), `created_at`, `expires_at`, `revoked_at`, `opened`, `last_opened`
+- `np_packs`: `token`, `title`, `text`, `items` ([{item, rev, for?}], `for` = Inhalt, zu dem dieser gehört), `created_at`, `expires_at`, `revoked_at`, `opened`, `last_opened`
 - `np_devices`, `np_pairs`, `np_settings` (`key`, `value`), `np_runs` (Läufe der Synchronisierung), `np_tries` (Fehlversuche der Anmeldung), `np_links` (signierte Adressen, damit dasselbe Bild einen Tag lang dieselbe Adresse behält und nicht neu geladen wird)
 
 ### Feste Werte

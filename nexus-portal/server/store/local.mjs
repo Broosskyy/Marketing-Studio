@@ -110,6 +110,9 @@ export async function createLocalStore(dir) {
       'accept-ranges': 'bytes',
       'x-content-type-options': 'nosniff',
     };
+    // The same parameter as in Supabase: the browser saves the file instead of showing it.
+    const name = url.searchParams.get('download');
+    if (name) headers['content-disposition'] = `attachment; filename*=UTF-8''${encodeURIComponent(name)}`;
     const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') ?? '');
     let from = 0;
     let to = info.size - 1;
@@ -238,6 +241,12 @@ export async function createLocalStore(dir) {
       let database = 0;
       for (const name of await readdir(tablesDir)) database += (await fsStat(join(tablesDir, name))).size;
       return { files, bytes, database };
+    },
+
+    // The file behind a signed address, for review packs.
+    async open(link) {
+      const url = new URL(link, 'http://lokal');
+      return serve(new Request(url), url);
     },
 
     // Waits until everything is on the disk.

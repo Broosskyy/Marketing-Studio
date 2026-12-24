@@ -53,7 +53,9 @@ export function createApp({ store, config }) {
       ctx.params = Object.fromEntries(Object.entries(params).map(([name, value]) => [name, value === undefined ? undefined : decode(value)]));
       if (request.method === 'POST' && !route.token) checkOrigin(request, [seen, ctx.origin]);
       const response = await route.handler(ctx);
-      return request.method === 'HEAD' ? new Response(null, response) : response;
+      if (request.method !== 'HEAD') return response;
+      await response.body?.cancel();
+      return new Response(null, response);
     } catch (error) {
       const known = error instanceof HttpError;
       if (!known) console.error(`${request.method} ${url.pathname.startsWith('/s/') || url.pathname.startsWith('/koppeln/') ? url.pathname.split('/')[1] : url.pathname}`, error);

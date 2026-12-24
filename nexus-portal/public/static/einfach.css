@@ -1,0 +1,9 @@
+/* The plain page of a review pack: large pictures, text, nothing else. */
+:root { color-scheme: light dark; }
+body { max-width: 1100px; margin: 0 auto; padding: 16px; font: 18px/1.55 system-ui, sans-serif; overflow-wrap: break-word; }
+img, video { display: block; max-width: 100%; height: auto; margin: 12px 0; }
+article { border-top: 2px solid; padding: 12px 0; margin-top: 28px; }
+.tabelle { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid; padding: 4px 10px; text-align: left; vertical-align: top; }
+pre { overflow-x: auto; }

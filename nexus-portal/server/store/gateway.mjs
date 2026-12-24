@@ -96,6 +96,13 @@ export function createGatewayStore({ url, key, fetch: send = globalThis.fetch, t
     async usage() {
       return call('usage', {});
     },
+    async open(link) {
+      try {
+        return await send(link, { signal: AbortSignal.timeout(timeout) });
+      } catch (error) {
+        throw new StoreError(`file not reachable: ${error.name}`, 503);
+      }
+    },
     async close() {},
   };
 }
