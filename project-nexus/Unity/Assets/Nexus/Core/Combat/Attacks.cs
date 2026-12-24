@@ -90,6 +90,18 @@ namespace Nexus
         }
 
         /// <summary>
+        /// Attacks of beings that come later, made from data. A warning nobody could answer is lengthened to the fair minimum, so no ability can break the
+        /// rule by mistake. Server and players must add the same list in the same order before a match.
+        /// </summary>
+        public static AttackDef Add(AttackDef a)
+        {
+            if (a == null || a.Id == null || a.Id.IndexOf('.') < 1) throw new ArgumentException("an attack is called who.what");
+            a.Warn = Math.Max(a.Warn, Least(a));
+            all[a.Id] = a;
+            return a;
+        }
+
+        /// <summary>
         /// Shortest fair warning. Seeing a sign and choosing an answer takes a person about a quarter of a second, the parry window opens after that;
         /// leaving a circle takes longer the wider it is, and what cannot be blocked needs time for the only answer left.
         /// </summary>

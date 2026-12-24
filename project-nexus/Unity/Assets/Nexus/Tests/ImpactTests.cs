@@ -266,6 +266,15 @@ namespace Nexus.Tests
             Assert.Greater(c1, c2);
         }
 
+        // ---- attacks that are added later
+        [Test] public void AddedAttacksCannotBeUnfair()
+        {
+            var a = Attacks.Add(new AttackDef { Id = "test.crush", Kind = Threat.Heavy, Warn = .1f, Damage = 30, Radius = 3 });
+            Assert.AreSame(a, Attacks.Get("test.crush"));
+            Assert.GreaterOrEqual(a.Warn, Attacks.Least(a));
+            Assert.Throws<ArgumentException>(() => Attacks.Add(new AttackDef()));
+        }
+
         // ---- the sum of all sounds
         [Test] public void TheMixNeverPassesTheCeiling()
         {

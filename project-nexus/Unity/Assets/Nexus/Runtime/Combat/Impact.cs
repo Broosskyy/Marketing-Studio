@@ -82,15 +82,20 @@ namespace Nexus
             Fx.Clank(p, h.Normal == default ? -h.Dir : h.Normal, h.Dir, h.Damage > 20 ? 1.4f : .9f);
         }
         /// <summary>For bodies whose health lives on a server: the picture, sound and feel without a pause.</summary>
-        public static void Net(Vector3 p, Vector3 dir, Blow blow, int surface, bool mine)
+        public static void Net(Vector3 p, Vector3 dir, Blow blow, int surface, bool mine) => At(p, dir, blow, Element.Kinetic, surface, mine, Source.Gun);
+        /// <summary>
+        /// A blow given only by place, direction, strength and element, for beings and abilities without a weapon and without a target of their own. Surface as in
+        /// ITarget: 0 body, 1 pixel, 2 metal. Mine: the player caused it and shall feel it. The strength comes from Impacts.Grade.
+        /// </summary>
+        public static void At(Vector3 p, Vector3 dir, Blow blow, Element kind, int surface = 0, bool mine = false, Source via = Source.Power)
         {
             var d = Impacts.Of(blow);
             Last = blow;
             On = null;
             Count[(int)blow]++;
-            Show(p, -dir, dir, surface, Element.Kinetic, Source.Gun, blow, d);
-            Sound(p, surface, Element.Kinetic, Source.Gun, blow, d);
-            if (mine) Feel(p, Source.Gun, blow, d);
+            Show(p, -dir, dir, surface, kind, via, blow, d);
+            Sound(p, surface, kind, via, blow, d);
+            if (mine) Feel(p, via, blow, d);
         }
 
         // ---- picture
