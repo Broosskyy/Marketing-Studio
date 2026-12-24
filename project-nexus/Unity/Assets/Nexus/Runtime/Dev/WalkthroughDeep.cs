@@ -1,6 +1,7 @@
 #if !NEXUS_SIM
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -57,10 +58,14 @@ namespace Nexus
             if (faces.TryGetValue(m, out var t)) return t;
             if (m.isReadable) return faces[m] = m.triangles;
             var r = new List<int>();
-            using (var b = m.GetIndexBuffer())
+            for (int way = 0; way < 3 && !Sound_(r, m.vertexCount); way++)
             {
+                r.Clear();
+                if (way == 1) m.indexBufferTarget |= GraphicsBuffer.Target.Raw;
+                using var b = m.GetIndexBuffer();
                 var raw = new byte[b.count*b.stride];
-                b.GetData(raw);
+                if (way < 2) b.GetData(raw);
+                else { var q = AsyncGPUReadback.Request(b); q.WaitForCompletion(); if (!q.hasError) raw = q.GetData<byte>().ToArray(); }
                 for (int i = 0; i < m.subMeshCount; i++)
                 {
                     var s = m.GetSubMesh(i);
@@ -68,8 +73,11 @@ namespace Nexus
                     for (int k = s.indexStart; k < s.indexStart+s.indexCount; k++) r.Add(s.baseVertex+(b.stride == 2 ? System.BitConverter.ToUInt16(raw, k*2) : System.BitConverter.ToInt32(raw, k*4)));
                 }
             }
+            if (faces.Count < 6 || !Sound_(r, m.vertexCount)) Debug.Log($"[deep] {m.name}: {m.vertexCount} corners, {m.subMeshCount} parts, first {m.GetSubMesh(0).indexStart}+{m.GetSubMesh(0).indexCount}, {r.Count} read, {(Sound_(r, m.vertexCount) ? "sound" : "not usable")}: {string.Join(" ", r.Take(12))}");
             return faces[m] = r.ToArray();
         }
+        /// <summary>A buffer that was not really copied comes back full of zeros.</summary>
+        static bool Sound_(List<int> r, int corners) { int most = 0; foreach (int i in r) { if (i < 0 || i >= corners) return false; if (i > most) most = i; } return most > corners/2; }
         /// <summary>How often the surface goes around a point: 1 inside, 0 outside, whatever the direction of a single corner says.</summary>
         static float Around(Vector3 o, Vector3[] p, int[] t)
         {
@@ -104,6 +112,24 @@ namespace Nexus
         }
         static float Line_(Vector3 o, Vector3 a, Vector3 b) { Vector3 e = b-a; float l = e.sqrMagnitude; return (o-a-e*(l > 1e-12f ? Mathf.Clamp01(Vector3.Dot(o-a, e)/l) : 0)).magnitude; }
 
+        /// <summary>Which body stands there, told by what is drawn and not by what was asked for.</summary>
+        static string Dressed(Rig rig)
+        {
+            if (Game.Hero && rig == Game.Hero.Rig && !Game.Hero.Alive) return "nobody alive";
+            foreach (var r in rig.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled) continue;
+                if (r.name == "jacket") return "juno";
+                if (r.name.EndsWith("visor_bar")) return "basalt";
+                if (r.name.EndsWith("helmet_mask")) return "halcyon";
+            }
+            return "nobody known";
+        }
+        readonly List<string> misfits = new List<string>();
+        /// <summary>Notes a measurement on the wrong body.</summary>
+        void Known(Rig rig, string body, string at) { string is_ = Dressed(rig); if (is_ != body) misfits.Add($"{body} {at}: {is_}"); }
+        void AllKnown() { Check("the body under test was always the wanted one"+(misfits.Count > 0 ? $"   {misfits.Count} times not: "+string.Join(" | ", misfits.Take(12)) : ""), misfits.Count == 0); misfits.Clear(); }
+
         static Vector3Int CellOf(Vector3 p) => new Vector3Int(Mathf.FloorToInt(p.x/Cell), Mathf.FloorToInt(p.y/Cell), Mathf.FloorToInt(p.z/Cell));
         /// <summary>The surface of the figure as it stands. Both hands are left out, they are meant to touch.</summary>
         void Skin(Rig rig)
@@ -115,7 +141,8 @@ namespace Nexus
             Vector3 a = rig.HandR.position, b = rig.HandL.position;
             foreach (var r in rig.GetComponentsInChildren<Renderer>())
             {
-                if (!r.enabled || r.GetComponentInParent<NxModel>() is NxModel own && Weapon_(rig, own) || r.name.Contains("lod") || r.name.StartsWith("layer")) continue;
+                // the flames of the nozzles are called after their width and are not part of the body
+                if (!r.enabled || r.name.Length == 0 || char.IsDigit(r.name[0]) || r.GetComponentInParent<NxModel>() is NxModel own && Weapon_(rig, own) || r.name.Contains("lod") || r.name.StartsWith("layer")) continue;
                 Vector3[] p, n;
                 Matrix4x4 m;
                 Mesh from;

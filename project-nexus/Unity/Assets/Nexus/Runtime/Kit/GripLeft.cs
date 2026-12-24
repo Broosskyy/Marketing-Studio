@@ -51,7 +51,7 @@ namespace Nexus
             var d = m.D; if (!m.Moving) return pose*Contact(m, W(m, d.From), 0, 35); Vector3 at = In(m, m.Moving.position)+W(m, d.Handle);
             if (d.Cycle == Cycle.SideBolt) return pose*R.On(at, new Vector3(-.23f, .45f, .86f).normalized, new Vector3(-.41f, .76f, -.51f).normalized, .010f, Fit);
             if (d.Cycle == Cycle.Slide) return pose*L.On(at, new Vector3(.97f, .17f, .17f).normalized, new Vector3(-.06f, .85f, -.52f).normalized, .017f, Fit);
-            return pose*L.On(at, new Vector3(.86f, .05f, .34f).normalized, new Vector3(.25f, .35f, -.9f).normalized, .013f, Fit);
+            var turn = Quaternion.AngleAxis(d.Swing, Vector3.up); return pose*L.On(at, turn*new Vector3(.86f, .05f, .34f).normalized, turn*new Vector3(.25f, .35f, -.9f).normalized, .013f, Fit);
         }
         Pos3 Bolt(Item m, Pos3 pose) => Part(m, pose);
 

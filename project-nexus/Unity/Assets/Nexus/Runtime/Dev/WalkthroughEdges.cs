@@ -30,6 +30,7 @@ namespace Nexus
                     if (blades.Contains(b)) yield return Blows(name, b, at, 8, t);
             }
             yield return Handless(at, t);
+            AllKnown();
             Table("edges", t);
             Game.God = false;
         }
@@ -58,6 +59,7 @@ namespace Nexus
         {
             var h = Game.Hero;
             yield return Hand_(blade, at);
+            Known(h.Rig, body, blade);
             yield return Posts(at+Vector3.forward*2.4f, at+Vector3.back*1.7f, at+Vector3.right*9);
             Foe front = posts[0], behind = posts[1], far = posts[2];
             int landed = 0, wrong = 0, done = 0, seen = h.Blade.Blows;

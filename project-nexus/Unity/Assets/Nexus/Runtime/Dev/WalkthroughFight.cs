@@ -318,11 +318,13 @@ namespace Nexus
                 Time.captureFramerate = 60;
                 yield return null;
                 f.Take(new Hit { Damage = 160, Stagger = 90, Push = 12, Heavy = true, Kind = Element.Blade, FromHero = true, Dir = dir, Point = f.Center-dir*f.Radius, Normal = -dir });
+                // the way of the blow alone: half a second later the enemy walks or charges again, and that is its own way
+                IEnumerator Gave() { yield return new WaitForSeconds(.4f); if (f) way[name] = Vector3.Dot(Kit.Flat(f.transform.position-a), dir); }
+                StartCoroutine(Gave());
                 yield return BlowStrip("shove_"+name, 12, 4);
                 Time.captureFramerate = 0;
                 Vector3 went = Kit.Flat(f.transform.position-a);
-                way[name] = Vector3.Dot(went, dir);
-                graded.Add($"shove {name}: {way[name]:0.00} m along the blow, {Mathf.Abs(went.z):0.00} m aside, weight {f.Weight}");
+                graded.Add($"shove {name}: {way[name]:0.00} m from the blow, {Vector3.Dot(went, dir):0.00} m along and {Mathf.Abs(went.z):0.00} m aside at the end of the pictures, weight {f.Weight}");
                 yield return Until(() => !Cam.Directing, 4);
             }
             yield return Shove<Skitter>("skitter", 1);

@@ -18,10 +18,13 @@ namespace Nexus
         static string[] Picked(string key, string all)
         {
             var a = Environment.GetCommandLineArgs();
+            if (key == "body" && only != null) return new[] { only };
             int i = Array.IndexOf(a, "-nexus-hold");
             if (i >= 0 && i+1 < a.Length) foreach (var p in a[i+1].Split(';')) if (p.StartsWith(key+"=")) return p.Substring(key.Length+1).Split(',');
             return all.Split(',');
         }
+        /// <summary>Part names like grips_juno and holds_basalt take one body, so that several can run side by side.</summary>
+        static string only;
         static readonly string[] guns = { "vesper", "lark", "lark_evo", "sirocco", "gravel", "longshore", "helix", "arclight", "triad", "triad_2", "triad_3" }, blades = { "tideblade", "twinfangs", "gavel", "bulwark" };
 
         IEnumerator Holds()
@@ -50,6 +53,7 @@ namespace Nexus
                     {
                         yield return Strike_(poses[i], at);
                         yield return Still();
+                        if (poses[i] != "change") Known(Game.Hero.Rig, name, g+" "+poses[i]);
                         Note(t, name, g, poses[i]);
                         float off = Game.Hero.Rig.Grip.Askew(out string which);
                         if (off > 12) askew.Add($"{name} {g} {poses[i]}: {which} {N(off)}");
@@ -72,6 +76,7 @@ namespace Nexus
             settle = 0;
             Check("what hangs on the back lies flat on it"+(askew.Count > 0 ? "   "+string.Join(" | ", askew) : ""), askew.Count == 0);
             Check("the second hand never reaches around the back"+(around.Count > 0 ? "   "+string.Join(" | ", around) : ""), around.Count == 0);
+            AllKnown();
             Table("holds", t);
             Game.God = false;
         }

@@ -87,7 +87,13 @@ namespace Nexus
             var rel = Lies(m, 0, 0); if (lead < 1) { var hand = Pos3.Of(R.Hand)*rel.Inverse; pose = Pos3.Lerp(hand, pose, Kit.Ease(lead)); }
             float o = Kit.Ease(m.Out); if (m.Out < 1) { var from = Place(m); pose = Pos3.Lerp(from, pose, o); pose.P += (root.right*.10f*Mathf.Sign(root.InverseTransformPoint(from.P).x+.02f)+root.forward*.05f)*Mathf.Sin(o*Mathf.PI)*scale; }
             // what does not aim hangs free, so it comes as near as the left arm needs
-            float free = Mathf.Max(look, 1-aim*lead); if (free > .01f && leftW > 0 && !reloading) { Vector3 c = pose.At(OnPoint(m, m.D.From)), to = L.Up.position-c; float over = to.magnitude-.585f*scale; if (over > 0) pose.P += to.normalized*(Mathf.Min(over, .14f*scale)*free*Kit.Ease(leftW)); }
+            float free = Mathf.Max(look, 1-aim*lead); if (free > .01f && leftW > 0 && !reloading) 
+            {
+                Vector3 c = pose.At(OnPoint(m, m.D.From)), to = L.Up.position-c; float over = to.magnitude-(.585f-.03f*look)*scale, near = Mathf.Min(over, .14f*scale), k = free*Kit.Ease(leftW);
+                if (over > 0) pose.P += to.normalized*(near*k);
+                // a thick breastplate leaves no room to come nearer: then it turns towards the left hand
+                if (over > near && over > 0) { Vector3 g = pose.At(W(m, m.D.Grip)); c += to.normalized*(near*k); var q = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(c-g, L.Up.position-g), Mathf.Min(28, (over-near)*k/Mathf.Max(.1f, (c-g).magnitude)*Mathf.Rad2Deg*1.15f)); pose = new Pos3(g+q*(pose.P-g), q*pose.Q); }
+            }
             float worked = Worked(m, reloading); Head(m, pose, dir, aim*lead*o);
             // right hand
             rightW = Mathf.Max(Kit.Ease(lead), 1-o)*Mathf.Clamp01(m.Out*3.5f); var goal = pose*rel; Vector3 up = lean*Vector3.up, side = lean*Vector3.right, fwd = lean*Vector3.forward, hintR = side*tuned.ElbowR.x+up*tuned.ElbowR.y+fwd*tuned.ElbowR.z; Vector3 shrug = up*(tuned.Shrug*aim*(m.D.Shoulder ? 1 : 0)); if (worked > 0) goal = Pos3.Lerp(goal, Bolt(m, pose), Kit.Ease(worked));
@@ -100,7 +106,8 @@ namespace Nexus
                 pose = new Pos3(mid+q*(pose.P-mid), q*pose.Q); goal = new Pos3(mid+q*(goal.P-mid), q*goal.Q); R.Reach(goal, hintR, Vector3.zero, rightW, 0);
             }
             if (R.Miss > .004f && worked <= 0 && m.Out >= 1 && lead >= 1) { Vector3 d = R.Hand.position-goal.P; pose.P += d; }
-            else if (lead <= 0 && m.Out >= 1) pose = Pos3.Of(R.Hand)*rel.Inverse;
+            // between a clip that swings the arm and the aim of the body the hand is on its way: what it holds goes with it
+            else if (lead < 1 && worked <= 0 && m.Out >= 1) pose = Pos3.Of(R.Hand)*(goal.Inverse*pose);
             Put(m, pose); lastTurn = Quaternion.Inverse(root.rotation)*pose.Q; lastPose = true;
             R.Close(m.D.Radius*m.Size, worked > .3f ? 0 : Mathf.Max(rightW, lead < 1 ? 1 : 0)*Mathf.Clamp01(m.Out*4-2), Fit, Finger(m, pose)); if (worked > .3f) R.Close(.010f, 1, Fit);
             // left hand
