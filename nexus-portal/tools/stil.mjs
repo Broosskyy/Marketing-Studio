@@ -26,6 +26,7 @@ const WORLDS = {
 
 let out = readFileSync(new URL('./portal.css', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 out += '\n/* one block per section, written by tools/stil.mjs */\n';
+out += Array.from({ length: 12 }, (_, i) => `.z${i + 1}{z-index:${i + 1}}`).join('') + '\n';
 for (const [name, [colour, [width, shape], stuff]] of Object.entries(WORLDS)) {
   out += `[data-welt="${name}"]{--farbe:${colour};--kante:${cut(width, shape)};--kante-b:${width}px;--stoff:${stuff}}\n`;
 }

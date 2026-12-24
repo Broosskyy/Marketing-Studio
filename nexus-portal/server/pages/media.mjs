@@ -54,7 +54,7 @@ ${pick('zeit', 'Zeitraum', Object.entries(TIMES).filter(([t]) => t !== 'besuch' 
 <label>Reihenfolge<select name="folge" data-sofort>${option('', 'Neueste zuerst', !oldest)}${option('alt', 'Älteste zuerst', oldest)}</select></label>
 <button class="knopf klein" type="submit">Anwenden</button>${used > 0 && h`<a class="knopf klein" href="/medien">Alles zurücksetzen</a>`}</form></details>
 ${searchBox('In dieser Auswahl filtern')}
-${shown.length ? h`<p class="leise">${count(shown.length, 'Treffer', 'Treffer')}${shown.length > PER_PAGE && `, ${start + 1} bis ${start + part.length}`}. ${dateShort(new Date(when(part.at(0))).toISOString())} bis ${dateShort(new Date(when(part.at(-1))).toISOString())}</p>
+${shown.length ? h`<p class="leise">${count(shown.length, 'Treffer', 'Treffer')}${shown.length > PER_PAGE && `, ${start + 1} bis ${start + part.length}`}. Aufgenommen ${dateShort(new Date(when(part.at(-1))).toISOString())} bis ${dateShort(new Date(when(part.at(0))).toISOString())}.</p>
 <div class="absatz">${cards(part, urls, { fit: true, first: 4 })}</div>` : empty('Dazu passt keine Aufnahme.', { more: h`<a class="knopf" href="/medien">Filter zurücksetzen</a>` })}
 <div class="knopf-reihe">${start > 0 && h`<a class="knopf" href="${withQuery(ctx, { ab: start - PER_PAGE > 0 ? start - PER_PAGE : null })}">${icon('links')}Vorherige</a>`}
 ${start + PER_PAGE < shown.length && h`<a class="knopf" href="${withQuery(ctx, { ab: start + PER_PAGE })}">Nächste ${Math.min(PER_PAGE, shown.length - start - PER_PAGE)}${icon('rechts')}</a>`}</div>`}`,

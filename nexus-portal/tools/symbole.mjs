@@ -76,6 +76,7 @@ const icons = {
   bild_vor: '<path class="v" d="M5 4l9 8-9 8z"/><path d="M18 4v16"/>',
   bild_zurueck: '<path class="v" d="M19 4l-9 8 9 8z"/><path d="M6 4v16"/>',
   ton_an: '<path d="M4 9h4l5-5v16l-5-5H4zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/>',
+  ton: '<path d="M4 9h4l5-5v16l-5-5H4zM16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>',
   ton_aus: '<path d="M4 9h4l5-5v16l-5-5H4zM16.500 9.500l5 5M21.500 9.500l-5 5"/>',
   ton_ohne: '<path d="M4 9h4l5-5v16l-5-5H4z" stroke-dasharray="2.500 2"/>',
   neben: '<path d="M3 5h8v14H3zM13 5h8v14h-8z"/>',
@@ -89,7 +90,7 @@ const icons = {
   uhr: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
   verlauf: '<path d="M3 20h18M4 15l5-5 4 3 7-8"/>',
   extern: '<path d="M13 4h7v7M20 4l-9 9M9 5H4v15h15v-5"/>',
-  mehr: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
+  mehr: '<path d="M3.500 12h3M10.500 12h3M17.500 12h3" stroke-width="3"/>',
   abmelden: '<path d="M14 4H4v16h10M9 12h12M17 8l4 4-4 4"/>',
 };
 

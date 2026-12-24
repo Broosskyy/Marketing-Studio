@@ -34,8 +34,8 @@ export const overview = view(async (ctx) => {
   const wait = queue(lib);
   const builds = lib.items.filter((i) => i.kind === 'build').sort((a, b) => Date.parse(b.data.built_at ?? b.revised_at) - Date.parse(a.data.built_at ?? a.revised_at));
   const build = builds.find((b) => b.data.recommended) ?? builds[0];
-  const tests = lib.newest(lib.items.filter((i) => i.kind === 'pruefung'));
-  const problems = [...(board.problems ?? []), ...lib.items.filter((i) => i.kind === 'problem' && i.data.state !== 'geloest')
+  const tests = lib.taken(lib.items.filter((i) => i.kind === 'pruefung'));
+  const problems = [...(board.problems ?? []), ...lib.items.filter((i) => i.kind === 'problem' && i.data.state !== 'geloest' && !board.problems?.some((p) => p.item === i.id))
     .map((i) => ({ title: i.title, text: i.summary, item: i.id, severity: i.data.severity }))];
 
   const measured = lib.items.filter((i) => i.kind === 'messung').map((i) => i.id);

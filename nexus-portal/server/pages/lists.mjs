@@ -23,6 +23,9 @@ ${cards(shown, urls, { className: 'breit', note: (i) => h`<span class="leise">${
   };
 });
 
+// The first sentences of a report often carry Markdown signs.
+const shorten = (text) => { const t = text.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|__|`/g, ''); return t.length > 150 ? `${t.slice(0, 150).trimEnd()} …` : t; };
+
 export const documents = view(async (ctx) => {
   const { lib } = ctx;
   const all = lib.items.filter((i) => i.kind === 'dokument');
@@ -36,7 +39,7 @@ export const documents = view(async (ctx) => {
     title: 'Dokumente', active: 'dokumente', world: 'dokumente',
     body: h`${plate('dokumente')}
 ${!all.length ? empty('Noch keine Dokumente synchronisiert.') : h`${searchBox('Dokumente filtern')}
-${[...groups].map(([name, list]) => h`<section data-gruppe>${heading(name)}<ul class="liste">${list.map((i) => h`<li data-filterbar><a class="zeile" href="/i/${i.id}" data-welt="dokumente">${icon('dokumente')}<div><b>${i.title}</b><small>${i.summary ? `${i.summary.slice(0, 150)}${i.summary.length > 150 ? ' …' : ''} ` : ''}${when(i.revised_at, ctx.now)}${i.rev > 1 && `, Fassung ${i.rev}`}</small></div>${statusLabel(i.state.status, { short: true })}</a></li>`)}</ul></section>`)}`}`,
+${[...groups].map(([name, list]) => h`<section data-gruppe>${heading(name)}<ul class="liste">${list.map((i) => h`<li data-filterbar><a class="zeile" href="/i/${i.id}" data-welt="dokumente">${icon('dokumente')}<div><b>${i.title}</b><small>${i.summary && `${shorten(i.summary)} `}${when(i.revised_at, ctx.now)}${i.rev > 1 && `, Fassung ${i.rev}`}</small></div>${statusLabel(i.state.status, { short: true })}</a></li>`)}</ul></section>`)}`}`,
   };
 });
 

@@ -162,6 +162,7 @@
 
   // Parts that only make sense with a script.
   for (const node of $$('[data-nur-skript]')) node.hidden = false;
+  for (const node of $$('[data-nur-ohne-skript]')) node.hidden = true;
 
   document.addEventListener('click', (event) => {
     const from = event.target.closest('[data-kopieren], [data-link-teilen], [data-text-teilen], [data-teilen]');

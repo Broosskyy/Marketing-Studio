@@ -64,7 +64,7 @@ export function statusText(ctx) {
     ...(board.summary ? ['', board.summary] : []), '',
     ...list('Läuft gerade', board.running), ...list('Fertig geworden', board.done), ...list('Noch offen', board.open), ...list('Probleme', board.problems),
     ...list('Gewünschte Änderungen', wishes.map((i) => ({ title: i.title, text: i.state.review?.text }))),
-    ...list('Letzte Prüfungen', lib.newest(lib.items.filter((i) => i.kind === 'pruefung')).slice(0, 8).map((i) => { const s = sumOf(i); return { title: i.title, text: `${RESULTS[s.result]}, ${s.passed} von ${s.total}` }; })),
+    ...list('Letzte Prüfungen', lib.taken(lib.items.filter((i) => i.kind === 'pruefung')).slice(0, 8).map((i) => { const s = sumOf(i); return { title: i.title, text: `${RESULTS[s.result]}, ${s.passed} von ${s.total}` }; })),
     `Inhalte im Portal: ${kinds.map(([name, n]) => `${name} ${n}`).join(', ') || 'keine'}`,
     `Freigaben: ${states.map(([name, n]) => `${name} ${n}`).join(', ') || 'keine'}, wartet auf Beurteilung: ${queue(lib).length}`,
   ].join('\n');

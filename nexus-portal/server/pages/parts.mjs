@@ -22,7 +22,7 @@ export function film(item, urls) {
 <div class="film-tafel"><span class="film-zeit" data-zeit>${seconds(item.files.video.seconds)} lang${fps && `, ${number(fps)} Bilder je Sekunde`}${audio === false ? ', ohne Ton' : audio && ', mit Ton'}</span></div></div>`;
 }
 
-const side = (item, urls, text) => (item ? h`<figure><figcaption>${text}</figcaption>${item.files.video ? videoTag(item, urls, { muted: true }) : image(item, urls, { role: 'view' }) ?? h`<p class="leer">Kein Bild</p>`}</figure>` : h`<figure><figcaption>${text}</figcaption><p class="leer">Nicht mehr im Portal</p></figure>`);
+const side = (item, urls, text) => (item ? h`<figure><figcaption>${text}</figcaption>${item.files.video ? videoTag(item, urls, { muted: true }) : image(item, urls, { role: 'view', eager: true }) ?? h`<p class="leer">Kein Bild</p>`}</figure>` : h`<figure><figcaption>${text}</figcaption><p class="leer">Nicht mehr im Portal</p></figure>`);
 
 export function pair({ before, after, label, beforeText = 'Vorher', afterText = 'Nachher' }, urls) {
   const videos = before?.files.video && after?.files.video;

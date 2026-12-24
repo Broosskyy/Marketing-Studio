@@ -1,7 +1,7 @@
 // The list pages of the sections: figures, worlds, pilots, entries, weapons, equipment, abilities, and the list of all of them.
 import { h } from '../html.mjs';
 import { count, meters } from '../format.mjs';
-import { cards, chips, empty, heading, icon, image, plate, table, stageLabel, statusLabel, pictureOf } from '../layout.mjs';
+import { card, cards, chips, empty, heading, icon, image, plate, table, stageLabel, statusLabel, pictureOf } from '../layout.mjs';
 import { SECTIONS, STAGES } from '../words.mjs';
 import { below, dressed, searchBox, urlsFor, view, withQuery } from './shared.mjs';
 
@@ -83,7 +83,7 @@ function pilots(ctx, list, urls) {
 <a class="karte-bild${pictureOf(item) ? '' : ' ohne'}" href="/i/${item.id}" aria-label="${item.title}">${image(item, urls) ?? h`<span class="karte-zeichen">${icon('piloten')}</span>`}</a>
 <div class="karte-fuss"><a class="karte-titel" href="/i/${item.id}" tabindex="-1">${item.data.code && h`<span class="code">${item.data.code}</span> `}${item.title}</a>
 ${item.summary && h`<p class="leise">${item.summary}</p>`}
-${facts.length > 0 && h`<p class="leise">${facts.map((f) => `${f.name}: ${f.value}`).join('. ')}</p>`}
+${facts.length > 0 && h`<p class="leise">${facts.map((f) => `${f.name}: ${f.value}`.replace(/([^.!?])$/, '$1.')).join(' ')}</p>`}
 <div class="karte-zeile">${stageLabel(item.stage)}${statusLabel(item.state.status)}</div></div></article>`;
   })}</div>`;
 }
@@ -95,16 +95,14 @@ function compare(ctx, list, urls) {
   const value = (item, name) => (item.data.compare ?? []).find((c) => c.name === name)?.value ?? 'nicht angegeben';
   const pick = (name, or) => list.find((i) => i.id === query.get(name)) ?? list[or];
   const [a, b] = [pick('a', 0), pick('b', 1)];
-  const column = (item) => {
-    const pictures = below(lib, item).filter((i) => pictureOf(i));
-    return h`<div><h3><a href="/i/${item.id}">${item.title}</a></h3><p class="leise">${item.summary}</p>
-<dl class="fakten">${names.map((name) => h`<dt>${name}</dt><dd>${value(item, name)}</dd>`)}</dl>
-<div class="absatz">${cards(pictures, urls, { fit: true })}</div></div>`;
-  };
-  const select = (name, on) => h`<label>${name === 'a' ? 'Links' : 'Rechts'}<select name="${name}" data-sofort>${list.map((i) => h`<option value="${i.id}"${i === on && h` selected`}>${i.title}</option>`)}</select></label>`;
+  const [pa, pb] = [a, b].map((item) => [item, ...below(lib, item)].filter((i) => pictureOf(i)));
+  const head = (item) => h`<div><h3>${item.data.code && h`<span class="code">${item.data.code}</span> `}<a href="/i/${item.id}">${item.title}</a></h3>${item.summary && h`<p class="leise">${item.summary}</p>`}</div>`;
+  const select = (name, on) => h`<label class="feld">${name === 'a' ? 'Links' : 'Rechts'}<select name="${name}" data-sofort>${list.map((i) => h`<option value="${i.id}"${i === on && h` selected`}>${i.title}</option>`)}</select></label>`;
   return h`<section id="gegenueber">${heading('Zwei nebeneinander')}
-<form class="filter" action="/einstiege#gegenueber"><div class="zwei absatz">${select('a', a)}${select('b', b)}</div><button class="knopf klein" type="submit">Vergleichen</button></form>
-<div class="zwei neben">${column(a)}${column(b)}</div></section>
+<form action="/einstiege#gegenueber"><div class="doppel">${select('a', a)}${select('b', b)}</div><button class="knopf klein" type="submit" data-nur-ohne-skript>Vergleichen</button></form>
+<div class="doppel">${head(a)}${head(b)}</div>
+${names.length > 0 && h`<table class="doppel-werte"><tbody>${names.map((name) => h`<tr><th scope="row" colspan="2">${name}</th></tr><tr><td>${value(a, name)}</td><td>${value(b, name)}</td></tr>`)}</tbody></table>`}
+<div class="doppel absatz">${Array.from({ length: Math.max(pa.length, pb.length) }, (_, i) => [pa[i], pb[i]].map((p) => (p ? card(p, urls, { fit: true }) : h`<div></div>`)))}</div></section>
 ${names.length > 0 && h`<section>${heading('Alle auf einen Blick')}${table(['', ...list.map((i) => ({ text: i.title }))], names.map((name) => [name, ...list.map((i) => value(i, name))]), { caption: `${count(list.length, 'Einstieg', 'Einstiege')} im Vergleich` })}</section>`}`;
 }
 

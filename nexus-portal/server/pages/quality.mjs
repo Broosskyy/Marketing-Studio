@@ -26,7 +26,7 @@ export function sumOf(item) {
 }
 
 export const testTable = (item) => table(['Teil', 'Ergebnis', { text: 'Bestanden', num: true }, { text: 'Fehlgeschlagen', num: true }, { text: 'Fehler', num: true }],
-  (item.data.rows ?? []).map((r) => [r.part ?? '', resultLabel(Object.hasOwn(RESULTS, r.result) ? r.result : 'nicht_getestet'), number(whole(r.passed)), number(whole(r.failed)), number(whole(r.errors))]),
+  (item.data.rows ?? []).map((r) => [r.part ?? '', resultLabel(Object.hasOwn(RESULTS, r.result) ? r.result : 'nicht_getestet'), ...[r.passed, r.failed, r.errors].map((n) => (Number.isFinite(n) ? number(n) : ''))]),
   { caption: `${item.title}${item.data.build ? `, Build ${item.data.build}` : ''}` });
 
 export function metricTable(item) {
@@ -44,12 +44,12 @@ export const quality = view(async (ctx) => {
   const { lib, query } = ctx;
   const all = lib.items.filter((i) => ['pruefung', 'messung', 'problem'].includes(i.kind));
   const wanted = Object.hasOwn(RESULTS, query.get('ergebnis') ?? '') ? query.get('ergebnis') : null;
-  const tests = lib.newest(all.filter((i) => i.kind === 'pruefung')).map((item) => ({ item, sum: sumOf(item) }));
+  const tests = lib.taken(all.filter((i) => i.kind === 'pruefung')).map((item) => ({ item, sum: sumOf(item) }));
   const shown = tests.filter((t) => !wanted || t.sum.result === wanted);
   const measured = all.filter((i) => i.kind === 'messung');
   const problems = all.filter((i) => i.kind === 'problem');
   const open = problems.filter((i) => i.data.state !== 'geloest');
-  const board = (ctx.settings.board?.problems ?? []);
+  const board = (ctx.settings.board?.problems ?? []).filter((p) => !open.some((i) => i.id === p.item));
   const rows = await ctx.library.histories([...measured, ...tests.map((t) => t.item)].map((i) => i.id));
   const ids = new Set(measured.map((i) => i.id));
   const lines = series(rows.filter((r) => ids.has(r.item)));
@@ -76,7 +76,7 @@ export const quality = view(async (ctx) => {
 <p class="leise">Prüfungen sagen, ob die Technik hält. Ob dir etwas gefällt, entscheidest nur du: Eine bestandene Prüfung ist keine Freigabe.</p>
 <section>${heading('Prüfungen')}
 ${tests.length ? h`${chips([{ href: '/qualitaet', text: 'Alle', on: !wanted, n: tests.length }, ...Object.entries(RESULTS).map(([r, text]) => ({ href: `/qualitaet?ergebnis=${r}`, text, on: wanted === r, n: tests.filter((t) => t.sum.result === r).length }))], 'Ergebnis')}
-${shown.map(({ item, sum }) => h`<details class="falten"${sum.result === 'fehlgeschlagen' && h` open`}><summary><span>${item.title}<br>${resultLabel(sum.result)} <span class="leise">${sum.passed} von ${sum.total}${sum.untested > 0 && `, ${count(sum.untested, 'Teil', 'Teile')} nicht getestet`}, ${date(item.captured_at ?? item.revised_at)}</span></span>${icon('runter')}</summary>
+${shown.map(({ item, sum }, i) => h`<details class="falten pruefung"${i === 0 && h` open`}><summary><span><b>${item.title}</b><span class="pruefung-zeile">${resultLabel(sum.result)}<span>${sum.passed} von ${sum.total}${sum.untested > 0 && `, ${count(sum.untested, 'Teil', 'Teile')} nicht getestet`}, ${date(item.captured_at ?? item.revised_at)}</span></span></span>${icon('runter')}</summary>
 ${testTable(item)}<p class="knopf-reihe"><a class="knopf klein" href="/i/${item.id}">Ansehen und kommentieren</a></p></details>`)}
 ${!shown.length && h`<p class="leise">Keine Prüfung mit diesem Ergebnis.</p>`}` : empty('Noch keine Prüfergebnisse synchronisiert.')}
 </section>
@@ -85,7 +85,7 @@ ${versions.length > 0 && h`<section>${heading('Prüfungen je Version')}<div clas
 ${long.length ? h`<div class="kurven">${long.map((l) => lineChart(l))}</div>` : h`<p class="leise">Für einen Verlauf braucht es dieselbe Messung in mindestens zwei Versionen. Das gibt es noch nicht.</p>`}
 </section>
 <section>${heading('Letzte Messungen')}
-${measured.length ? lib.newest(measured).map((item) => h`<div class="absatz"><h3><a href="/i/${item.id}">${item.title}</a></h3><p class="leise">${item.version ? `Version ${item.version}, ` : ''}${date(item.captured_at ?? item.revised_at)}</p>${metricTable(item) ?? h`<p class="leise">Ohne einzelne Werte.</p>`}</div>`) : h`<p class="leise">Noch keine Messungen synchronisiert.</p>`}
+${measured.length ? lib.taken(measured).map((item) => h`<div class="absatz"><h3><a href="/i/${item.id}">${item.title}</a></h3><p class="leise">${item.version ? `Version ${item.version}, ` : ''}${date(item.captured_at ?? item.revised_at)}</p>${metricTable(item) ?? h`<p class="leise">Ohne einzelne Werte.</p>`}</div>`) : h`<p class="leise">Noch keine Messungen synchronisiert.</p>`}
 </section>
 <section id="probleme">${heading('Offene Probleme')}
 ${open.length || board.length ? h`<ul class="arbeit">${[...board.map((p) => ({ ...p, id: p.item })), ...open.map((i) => ({ title: i.title, text: i.summary, severity: i.data.severity, id: i.id }))]

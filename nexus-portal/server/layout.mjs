@@ -153,7 +153,7 @@ export function image(item, urls, { role = 'thumb', eager = false, large = false
   if (!src) return null;
   const view = large && pictureOf(item, 'view');
   const set = view && view !== file && urls[view.path] && file.w && view.w ? h` srcset="${src} ${file.w}w, ${urls[view.path]} ${view.w}w" sizes="(min-width: 1000px) 60vw, 100vw"` : null;
-  return h`<img src="${src}"${set}${file.w && file.h && h` width="${file.w}" height="${file.h}"`} alt="${altText(item)}" decoding="async"${eager ? h` fetchpriority="high"` : h` loading="lazy"`}>`;
+  return h`<img src="${src}"${set}${file.w && file.h && h` width="${file.w}" height="${file.h}"`} alt="${altText(item)}"${eager ? h` fetchpriority="high"` : h` loading="lazy" decoding="async"`}>`;
 }
 
 // One item in a list. "fit" keeps the ratio of the picture for the justified rows.
@@ -161,7 +161,7 @@ export function card(item, urls, { fit = false, eager = false, large = false, no
   const picture = image(item, urls, { eager, large });
   const file = pictureOf(item);
   const video = item.files.video;
-  return h`<article class="karte${fit ? ` ${ratioClass(file)}` : ''}" data-id="${item.id}" data-rev="${item.rev}" data-art="${item.kind}" data-welt="${item.section}"${WAITING.has(item.state.status) && h` data-wartet`}>
+  return h`<article class="karte${fit ? ` ${ratioClass(file)}` : file?.w / file?.h > 0.73 && file.w / file.h < 0.88 ? ' passt' : ''}" data-id="${item.id}" data-rev="${item.rev}" data-art="${item.kind}" data-welt="${item.section}"${WAITING.has(item.state.status) && h` data-wartet`}>
 <a class="karte-bild${picture ? '' : ' ohne'}" href="/i/${item.id}"${picture && ['bild', 'video'].includes(item.kind) && h` data-schau`} aria-label="${item.title}">
 ${picture ?? h`<span class="karte-zeichen">${icon(SECTIONS[item.section] ? item.section : 'text')}</span>`}
 ${video && h`<span class="dauer">${icon('abspielen')}${seconds(video.seconds)}</span>`}

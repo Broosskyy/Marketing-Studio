@@ -3,7 +3,7 @@ import { h } from '../html.mjs';
 import { HttpError } from '../http.mjs';
 import { bytes, count, date, meters, number, time } from '../format.mjs';
 import { cards, dataBlock, heading, icon, image, labels, pictureOf, statusLabel } from '../layout.mjs';
-import { GROUPS, KINDS, SECTIONS, SEVERITIES } from '../words.mjs';
+import { GROUPS, KINDS, MATURITIES, ORIGINS, SECTIONS, SEVERITIES, STAGES } from '../words.mjs';
 import { STATUS } from '../status.mjs';
 import { lineChart, resultLabel, series } from '../charts.mjs';
 import { metricTable, sumOf, testTable } from './quality.mjs';
@@ -93,7 +93,7 @@ export const itemPage = view(async (ctx) => {
   const text = revision?.content?.body ? await renderDocument(ctx, item, revision.content.body, { skipTitle: item.kind === 'dokument' }) : null;
   const siblings = parent ? lib.children(parent.id) : lib.section(item.section).filter((i) => !i.parent && i.kind === item.kind);
   const at = siblings.findIndex((i) => i.id === item.id);
-  const full = item.files.full ?? item.files.view;
+  const full = item.files.video ?? item.files.full ?? item.files.view;
 
   const groups = new Map();
   for (const child of dressedChildren) {
@@ -116,11 +116,11 @@ ${old ? h`<p class="meldung">${icon('verlauf')}<span>Du siehst Fassung ${wanted}
 ${stage}
 ${stage && h`<div class="taten" data-id="${item.id}">
 ${full && urls[full.path] && h`<button class="knopf klein" type="button" data-teilen="${item.id}" data-nur-skript hidden>${icon('teilen')}Teilen</button>
-<a class="knopf klein" href="${downloadUrl(urls[(item.files.video ?? full).path], fileName(item, item.files.video ?? full))}" download>${icon('laden')}Original, ${bytes((item.files.video ?? full).bytes)}</a>`}
+<a class="knopf klein" href="${downloadUrl(urls[full.path], fileName(item, full))}" download>${icon('laden')}Original, ${bytes(full.bytes)}</a>`}
 <a class="knopf klein" href="/pakete/neu?items=${item.id}">${icon('pakete')}Paket</a></div>`}
 ${labels(item)}
-${item.summary && h`<p class="lang absatz">${item.summary}</p>`}
-${facts([Number.isFinite(item.data.size_m) && { name: 'Größe', value: meters(item.data.size_m) }, item.data.family && { name: 'Familie', value: item.data.family }, ...(item.data.facts ?? []), ...(item.data.compare ?? [])].filter(Boolean))}
+${item.summary && !(item.kind === 'dokument' && text) && h`<p class="lang absatz">${item.summary}</p>`}
+${facts([Number.isFinite(item.data.size_m) && { name: 'Größe', value: meters(item.data.size_m) }, item.data.family && item.kind !== 'dokument' && { name: 'Familie', value: item.data.family }, ...(item.data.facts ?? []), ...(item.data.compare ?? [])].filter(Boolean))}
 ${item.kind === 'problem' && h`<p class="absatz"><span class="schild">${icon(item.data.state === 'geloest' ? 'bestanden' : 'warnung')}${item.data.state === 'geloest' ? 'Gelöst' : 'Offen'}</span> ${item.data.severity && h`<span class="schild">${SEVERITIES[item.data.severity]}</span>`}</p>`}
 ${pairs.map((p) => pair(p, urls))}
 ${comparedValues(item.kind === 'vergleich' ? item.data.metrics : null)}
@@ -132,7 +132,7 @@ ${text && (item.kind === 'dokument' && text.toc.length > 3 ? h`<div class="doku-
 ${[...groups].sort(([a], [b]) => Object.keys(titles).indexOf(a) - Object.keys(titles).indexOf(b)).map(([key, list]) => h`<section>${heading(titles[key])}${key === 'weitere' ? h`<ul class="liste">${list.map((c) => row(c))}</ul>` : cards(list, thumbs, { fit: true, className: 'gross' })}</section>`)}
 ${reviewForm(item)}
 ${history(now, spots)}
-<div class="knopf-reihe">${at > 0 && h`<a class="knopf" href="/i/${siblings[at - 1].id}" rel="prev">${icon('links')}${siblings[at - 1].title}</a>`}${at >= 0 && at < siblings.length - 1 && h`<a class="knopf" href="/i/${siblings[at + 1].id}" rel="next">${siblings[at + 1].title}${icon('rechts')}</a>`}</div>
+<div class="nachbarn">${at > 0 && h`<a class="knopf" href="/i/${siblings[at - 1].id}" rel="prev">${icon('links')}<span>${siblings[at - 1].title}</span></a>`}${at >= 0 && at < siblings.length - 1 && h`<a class="knopf" href="/i/${siblings[at + 1].id}" rel="next"><span>${siblings[at + 1].title}</span>${icon('rechts')}</a>`}</div>
 <p class="leise absatz">${KINDS[item.kind]}, ${count(now.revs.length, 'Fassung', 'Fassungen')}${item.captured_at && `, aufgenommen am ${date(item.captured_at)}`}${full && full.w && `, ${number(full.w)} mal ${number(full.h)} Bildpunkte`}${item.tags.length > 0 && `. Stichworte: ${item.tags.join(', ')}`}</p>
 ${dataBlock('stueck', { id: item.id, rev: item.rev, title: item.title, favorit: now.favorit, spaeter: now.spaeter, status: now.state.status, statusText: STATUS[now.state.status], dazu: below(lib, now).length })}`;
 
@@ -156,24 +156,25 @@ export const revisionsPage = view(async (ctx) => {
   const [before, after] = [itemAt(now, ra), itemAt(now, rb)];
   const urls = await urlsOf(ctx, [before, after]);
   const seen = pictureOf(before, 'view') || before.files.video || pictureOf(after, 'view') || after.files.video;
-  const select = (name, on, label) => h`<label>${label}<select name="${name}" data-sofort>${now.revs.map((r) => h`<option value="${r.rev}"${r.rev === on && h` selected`}>Fassung ${r.rev}, ${date(r.created_at)}</option>`)}</select></label>`;
+  const select = (name, on, label) => h`<label class="feld">${label}<select name="${name}" data-sofort>${now.revs.map((r) => h`<option value="${r.rev}"${r.rev === on && h` selected`}>Fassung ${r.rev}, ${date(r.created_at)}</option>`)}</select></label>`;
   const metrics = (after.data.metrics ?? []).map((m) => {
     const first = (before.data.metrics ?? []).find((o) => o.name === m.name && o.unit === m.unit);
     return Number.isFinite(m.value) && Number.isFinite(first?.value) ? { ...m, before: first.value, after: m.value } : null;
   }).filter(Boolean);
   const changed = ['title', 'summary', 'version', 'stage', 'maturity', 'origin'].filter((k) => before[k] !== after[k]);
   const names = { title: 'Titel', summary: 'Beschreibung', version: 'Version', stage: 'Umsetzung', maturity: 'Reife', origin: 'Herkunft' };
+  const word = (k, v) => ({ stage: STAGES, maturity: MATURITIES, origin: ORIGINS }[k]?.[v] ?? v ?? 'leer');
   const words = a === b ? null : textChanges(ra?.content?.body, rb?.content?.body);
 
   return {
     title: `${now.title}: Fassungen`, active: now.section, world: now.section, js: ['film.js'],
     back: { href: `/i/${now.id}`, text: now.title },
     body: h`<div class="stueck-kopf"><h1>${now.title}</h1><p class="leise">Zwei Fassungen im Vergleich</p></div>
-<form class="filter"><div class="zwei absatz">${select('a', a, 'Erste')}${select('b', b, 'Zweite')}</div><button class="knopf klein" type="submit">Vergleichen</button></form>
+<form><div class="doppel">${select('a', a, 'Erste')}${select('b', b, 'Zweite')}</div><button class="knopf klein" type="submit" data-nur-ohne-skript>Vergleichen</button></form>
 ${a === b ? h`<p class="leer">Es gibt erst eine Fassung. Sobald eine neue synchronisiert wird, kannst du hier vergleichen.</p>` : h`
 ${seen && pair({ before, after, beforeText: `Fassung ${a}`, afterText: `Fassung ${b}` }, urls)}
 ${rb?.note && h`<p class="absatz">${rb.note}</p>`}
-${changed.length > 0 && facts(changed.map((k) => ({ name: names[k], value: `Vorher: ${before[k] ?? 'leer'}. Nachher: ${after[k] ?? 'leer'}` })))}
+${changed.length > 0 && facts(changed.map((k) => ({ name: names[k], value: `Vorher: ${word(k, before[k])}. Nachher: ${word(k, after[k])}` })))}
 ${metrics.length > 0 && comparedValues(metrics)}
 ${words}`}`,
   };

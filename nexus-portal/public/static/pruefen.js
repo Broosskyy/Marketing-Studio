@@ -60,7 +60,7 @@
         action: () => send('/aktion/beurteilen', { item: now.id, rev: now.rev, status: 'offen' })
           .then(() => { say('Zurückgenommen, der Inhalt ist wieder offen.'); return card ? go(`/freigaben/einzeln?i=${encodeURIComponent(now.id)}`) : refresh(); }).catch((error) => say(error.message)),
       } : {};
-      say(card ? `${now.title}: ${answer.message}` : answer.message, undo);
+      say(card && status ? `${now.title}: ${answer.statusText}.` : answer.message, undo);
       if (card && status) await go(card.dataset.weiter);
       else if (!card) await refresh();
       return true;
@@ -83,11 +83,12 @@
   }
 
   const TITLES = { ueberarbeitung: 'Was soll sich ändern?', abgelehnt: 'Ablehnen', '': 'Kommentar' };
-  function write(status) {
+  function write(status, draft = '') {
     const area = el('textarea', { 'aria-label': TITLES[status], maxlength: 8000, placeholder: status === 'abgelehnt' ? 'Grund, freiwillig' : 'Zum Beispiel: Der Helm ist zu groß.' });
+    area.value = draft;
     const picture = $('.buehne-bild img, .einzeln-bild a img');
     const form = el('form', { class: 'blatt-liste' }, area,
-      picture && el('button', { class: 'knopf', type: 'button', onclick: () => { close(); point(status); } }, icon('marke'), spot ? 'Andere Stelle zeigen' : 'Stelle im Bild zeigen'),
+      picture && el('button', { class: 'knopf', type: 'button', onclick: () => { close(); point(status, area.value); } }, icon('marke'), spot ? 'Andere Stelle zeigen' : 'Stelle im Bild zeigen'),
       el('button', { class: 'knopf haupt', type: 'submit' }, icon(status || 'kommentar'), { ueberarbeitung: 'Änderung wünschen', abgelehnt: 'Ablehnen', '': 'Kommentar speichern' }[status]));
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -101,7 +102,7 @@
   }
 
   // Shows a place in the picture: the next touch counts, as a share of the width and height of the picture itself.
-  function point(status) {
+  function point(status, draft = '') {
     const picture = $('.buehne-bild img, .einzeln-bild a img');
     picture.scrollIntoView({ block: 'center' });
     say('Tippe auf die Stelle im Bild.', { seconds: 6 });
@@ -116,7 +117,7 @@
       if (x < 0 || x > 1 || y < 0 || y > 1) return;
       removeEventListener('click', pick, true);
       spot = { x, y };
-      write(status);
+      write(status, draft);
     };
     addEventListener('click', pick, true);
   }

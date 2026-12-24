@@ -87,7 +87,7 @@
     const swap = button('wechsel', 'Zwischen Vorher und Nachher wechseln', () => { field.classList.toggle('nachher'); names(); }, 'Wechseln');
     const names = () => { swap.lastChild.textContent = field.classList.contains('nachher') ? 'Nachher zu sehen' : 'Vorher zu sehen'; };
     const modes = {
-      neben: button('neben', 'Nebeneinander', () => mode('neben'), 'Nebeneinander'),
+      neben: button('neben', 'Beide nebeneinander', () => mode('neben'), 'Beide'),
       schieber: button('schieber', 'Schieber', () => mode('schieber'), 'Schieber'),
       wechsel: button('wechsel', 'Übereinander wechseln', () => mode('wechsel'), 'Wechseln'),
     };
@@ -121,7 +121,8 @@
     field.addEventListener('dragstart', (event) => event.preventDefault());
     mode(box.dataset.start ?? (innerWidth < 700 ? 'schieber' : 'neben'));
 
-    if (films.length === 2) inStep(field, slider, films);
+    // With two videos the line is moved on the picture, the bar below belongs to the time.
+    if (films.length === 2) { slider.classList.add('vor'); inStep(field, slider, films); }
   }
 
   // Two videos as one: one set of controls, the second follows the first.

@@ -13,9 +13,11 @@ const ORDER = { ueberarbeitet: 0, offen: 1, neu: 2, in_pruefung: 3 };
 
 export const waiting = (item) => REVIEWED.has(item.kind) && WAITING.has(item.state.status);
 
+// What can be judged at a glance comes first, reading comes last.
+const LOOK = ['eintrag', 'vergleich', 'video', 'bild', 'build', 'dokument'];
 export function queue(lib) {
   return lib.items.filter(waiting).sort((a, b) => a.spaeter - b.spaeter
-    || ORDER[a.state.status] - ORDER[b.state.status] || Date.parse(b.revised_at) - Date.parse(a.revised_at) || a.id.localeCompare(b.id));
+    || ORDER[a.state.status] - ORDER[b.state.status] || LOOK.indexOf(a.kind) - LOOK.indexOf(b.kind) || Date.parse(b.revised_at) - Date.parse(a.revised_at) || a.sort - b.sort || a.id.localeCompare(b.id));
 }
 
 // A visit ends after half an hour without a page. "Since the last visit" counts from the end of the one before.

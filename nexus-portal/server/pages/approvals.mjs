@@ -7,6 +7,7 @@ import { KINDS, SECTIONS } from '../words.mjs';
 import { STATUS } from '../status.mjs';
 import { videoTag } from './parts.mjs';
 import { reviewBar, reviewForm } from './item.mjs';
+import { row } from './sections.mjs';
 import { dressed, queue, urlsFor, view, withQuery } from './shared.mjs';
 
 function selected(ctx) {
@@ -31,6 +32,8 @@ export const approvals = view(async (ctx) => {
   const list = settled ? done.filter((i) => i.state.status === pick.status && (!pick.section || i.section === pick.section)) : pick.list;
   const shown = list.slice(0, 120).map((i) => dressed(lib, i));
   const urls = await urlsFor(ctx, shown);
+  const seen = shown.filter((i) => pictureOf(i));
+  const bare = shown.filter((i) => !pictureOf(i));
   const amount = (s) => (['freigegeben', 'abgelehnt', 'ueberarbeitung'].includes(s) ? done : all).filter((i) => i.state.status === s && (!pick.section || i.section === pick.section)).length;
   const sections = Object.keys(SECTIONS).filter((s) => (settled ? done : all).some((i) => i.section === s));
   return {
@@ -40,7 +43,7 @@ ${pick.list.length > 0 && !settled && h`<a class="wartet" href="/freigaben/einze
 ${chips([{ href: withQuery(ctx, { stand: null }), text: 'Wartet', on: !pick.status, n: all.filter((i) => !pick.section || i.section === pick.section).length },
     ...['ueberarbeitet', 'offen', 'neu', 'in_pruefung', 'ueberarbeitung', 'freigegeben', 'abgelehnt'].map((s) => ({ href: withQuery(ctx, { stand: s }), text: STATUS[s], on: pick.status === s, n: amount(s) }))], 'Stand')}
 ${sections.length > 1 && chips([{ href: withQuery(ctx, { bereich: null }), text: 'Alle Bereiche', on: !pick.section }, ...sections.map((s) => ({ href: withQuery(ctx, { bereich: s }), text: SECTIONS[s].title, on: pick.section === s }))], 'Bereich')}
-${shown.length ? h`<div class="absatz">${cards(shown, urls, { fit: true, note: (i) => h`<span class="leise">${KINDS[i.kind]}</span>` })}</div>${list.length > shown.length && h`<p class="leise absatz">Und ${list.length - shown.length} weitere.</p>`}`
+${shown.length ? h`${seen.length > 0 && h`<div class="absatz">${cards(seen, urls, { fit: true, note: (i) => h`<span class="leise">${KINDS[i.kind]}</span>` })}</div>`}${bare.length > 0 && h`<ul class="liste absatz">${bare.map((i) => row(i))}</ul>`}${list.length > shown.length && h`<p class="leise absatz">Und ${list.length - shown.length} weitere.</p>`}`
     : empty(settled ? 'Hier ist noch nichts.' : all.length ? 'In dieser Auswahl wartet nichts.' : 'Gerade wartet nichts auf dich.')}`,
   };
 });
@@ -65,7 +68,7 @@ export const single = view(async (ctx) => {
   const wish = now.state.status === 'ueberarbeitet' ? now.reviews.findLast((r) => r.status === 'ueberarbeitung' && r.rev < now.rev) : null;
   const picture = item.files.video ? videoTag(item, urls) : pictureOf(item, 'view') ? h`<a href="/i/${now.id}" data-schau>${image(item, urls, { role: 'view', eager: true })}</a>` : h`<a class="ohne" href="/i/${now.id}" data-welt="${now.section}">${icon(now.section)}</a>`;
   const body = h`<div class="einzeln-karte karte" data-id="${now.id}" data-rev="${now.rev}" data-weiter="${next(now.id)}" data-fest>
-<div class="einzeln-bild"><div class="einzeln-oben">${originLabel(item.origin)}<span class="schild">noch ${rest.length || 1} von ${total || 1}</span></div>${picture}
+<div class="einzeln-bild"><div class="einzeln-oben">${originLabel(item.origin)}<span class="schild">noch ${rest.length || 1}</span></div>${picture}
 <div class="wisch gut" aria-hidden="true"><span>${icon('freigegeben')}Freigeben</span></div><div class="wisch spaeter" aria-hidden="true"><span>${icon('rechts')}Weiter</span></div></div>
 <div class="einzeln-text"><h1><a href="/i/${now.id}">${now.title}</a></h1>
 <div class="karte-zeile">${statusLabel(now.state.status)}<span class="leise">${KINDS[now.kind]}, Fassung ${now.rev}</span>${stageLabel(now.stage)}</div>

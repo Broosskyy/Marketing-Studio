@@ -66,6 +66,8 @@ function build(rows, revs, reviews, marks) {
     get: (id) => { const item = all.get(id); return item && !item.removed_at ? item : null; },
     children: (id) => children.get(id) ?? [],
     section: (...names) => items.filter((i) => names.includes(i.section)),
+    // Tests and measurements count from when they were taken, not from when they arrived here.
+    taken: (list) => list.toSorted((a, b) => Date.parse(b.captured_at ?? b.revised_at) - Date.parse(a.captured_at ?? a.revised_at) || bySort(a, b)),
     newest: (list) => list.toSorted((a, b) => Date.parse(b.revised_at) - Date.parse(a.revised_at) || bySort(a, b)),
   };
 }
