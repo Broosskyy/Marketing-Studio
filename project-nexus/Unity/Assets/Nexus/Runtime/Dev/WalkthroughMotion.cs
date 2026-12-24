@@ -20,7 +20,8 @@ namespace Nexus
         // ---------------------------------------------------------------- stage
         static readonly Vector3 stageAt = new Vector3(0, 640, 0);
         static readonly string[] grounds = { "flat", "up", "down", "stairs", "descend", "rough", "gym" };
-        static Vector3 Ground0(string kind) => stageAt+Vector3.right*(Array.IndexOf(grounds, kind)*60);
+        /// <summary>"plain" lies above the others and is as wide as a giant needs: a sprint of fifty metres of body goes on for more than a kilometre.</summary>
+        static Vector3 Ground0(string kind) => kind == "plain" ? stageAt+Vector3.up*200 : stageAt+Vector3.right*(Array.IndexOf(grounds, kind)*60);
         Transform stage;
         void Stage()
         {

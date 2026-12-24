@@ -145,18 +145,28 @@ namespace Nexus.Tests
         }
         [Test] public void WhoeverLeavesTakesTheirFieldsAlong()
         {
-            // The first pilot fight stopped here: the owner was gone, the field went on working for them.
-            var oath = Abilities.Get("lantern_oath");
-            var (w, b, me, c) = Scene("sedge", 0, new V3(0, 0, 3));
-            Assert.AreEqual(CastNo.None, c.Cast(oath, At(w.All[1].Feet, 10)));
-            for (int i = 0; i < 300 && b.Fields == 0; i++) c.Tick(b.Tick(1/60f));
-            Assert.Greater(b.Fields, 0);
-            c.Drop(); w.All.Remove(me); b.Forget(me);
-            Assert.AreEqual(0, b.Fields);
-            Assert.IsFalse(b.Cues.Any(q => ReferenceEquals(q.By, me) || ReferenceEquals(q.To, me)));
-            float left = w.All[0].Health;
-            for (int i = 0; i < 300; i++) b.Tick(1/60f);
-            Assert.AreEqual(left, w.All[0].Health); Assert.AreEqual(0, b.Cues.Count);
+            // The first pilot fight stopped here: the owner was gone, the field went on working for them. Without a word to the board it still would, that is the other half of this test.
+            float Lost(bool said)
+            {
+                var (w, b, me, c) = Scene("sedge", 0, new V3(2, 0, 10));
+                var foe = w.All[1];
+                Assert.AreEqual(CastNo.None, c.Cast(Abilities.Get("small_eclipse"), At(new V3(0, 0, 10))));
+                for (int i = 0; i < 300 && b.Fields == 0; i++) c.Tick(b.Tick(1/60f));
+                Assert.AreEqual(1, b.Fields);
+                c.Drop(); w.All.Remove(me);
+                if (said)
+                {
+                    b.Forget(me);
+                    Assert.AreEqual(0, b.Fields);
+                    Assert.IsFalse(b.Cues.Any(q => ReferenceEquals(q.By, me) || ReferenceEquals(q.To, me)));
+                }
+                float was = foe.Health; int told = b.Cues.Count;
+                for (int i = 0; i < 300; i++) b.Tick(1/60f);
+                if (said) Assert.AreEqual(told, b.Cues.Count);
+                return was-foe.Health;
+            }
+            Assert.AreEqual(0, Lost(true));
+            Assert.Greater(Lost(false), 0);
         }
         [Test] public void TheFrameRateDoesNotMatter()
         {
