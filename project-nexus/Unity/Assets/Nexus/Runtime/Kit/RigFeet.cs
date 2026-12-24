@@ -70,6 +70,8 @@ namespace Nexus
         Vector3 rootWas, plan, moved, accel, planWas;
         /// <summary>Climb of the way: metres up per metre ahead.</summary>
         float grade;
+        /// <summary>On a slope a step has its middle where the leg is shortest: uphill in front of the hips, downhill below and behind them. Metres along the way.</summary>
+        float ShiftBySlope => legs.Length == 0 ? 0 : .5f*grade/(1+grade*grade)*legs[0].Reach*scale;
         float yawWas, spin, drop, step, stepV;
 
         /// <summary>How much work a figure is worth: 2 nearby or the hero (looks at the ground under every step), 1 middle (feet are held, one look per step), 0 far (clips only).</summary>
@@ -357,7 +359,7 @@ namespace Nexus
                 if (ph < duty) l.armed = true;
                 l.k = l.armed && ph < duty ? ph/duty : l.armed ? 1 : l.k;
                 Vector3 hip = root+Quaternion.Euler(0, yaw+hipTurn, 0)*Beside(l, wide), d = Kit.Flat(l.at-hip);
-                float behind = -Vector3.Dot(d, way), left = (1-ph)*pace.Cycle, most = Mathf.Max(pace.Travel*(1-lead)+.06f*big, .42f*big), gone = d.magnitude;
+                float behind = -Vector3.Dot(d, way), left = (1-ph)*pace.Cycle, most = Mathf.Max(pace.Travel*(1-lead)+.06f*big, .42f*big)+Mathf.Max(0, -ShiftBySlope), gone = d.magnitude;
                 // Left behind by a turn or a brake: it lets go early instead of pulling the body into a split.
                 bool over = left > .05f && ((gone > most && behind > 0 || l.miss > .017f*big) && (pace.Duty < .5f || OthersDown(l)) || gone > most+.18f*big);
                 if (l.armed && ph >= duty && left > .06f || over) { Raise(l, Mathf.Min(ph, .93f)); }
@@ -373,7 +375,7 @@ namespace Nexus
             if (!l.own) l.k = Mathf.Max(l.k, Mathf.Clamp01((ph-l.lifted)/Mathf.Max(.02f, 1-l.lifted)));
             float rem = l.own ? (1-l.k)/Mathf.Max(l.rate, 4/Mathf.Sqrt(Mathf.Max(.05f, big))) : Mathf.Max(0, 1-ph)*pace.Cycle, ahead = yaw+Mathf.Clamp(spin*rem*.5f, -40, 40);
             // Where the body will be when this foot lands, and the footprint it needs there. Gaining speed the foot lands further back, braking further ahead.
-            Vector3 land = root+plan*rem+Quaternion.Euler(0, ahead+hipTurn, 0)*Beside(l, wide)+way*(pace.Travel*lead)-Vector3.ClampMagnitude(Kit.Flat(accel)*.010f, .24f)*big;
+            Vector3 land = root+plan*rem+Quaternion.Euler(0, ahead+hipTurn, 0)*Beside(l, wide)+way*(pace.Travel*lead+ShiftBySlope)-Vector3.ClampMagnitude(Kit.Flat(accel)*.010f, .24f)*big;
             bool look = Detail == 2 || Detail == 1 && (!l.probed || l.k > .6f && l.rest < .5f);
             if (look && l.k > .6f) l.rest = 1;
             Commit(l, ref land);
