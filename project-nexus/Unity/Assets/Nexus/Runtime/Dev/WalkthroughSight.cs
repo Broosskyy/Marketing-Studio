@@ -62,6 +62,7 @@ namespace Nexus
         IEnumerator Toned(bool hero = true)
         {
             var sky = new List<bool>();
+            yield return Until(() => Look.MirrorReady, 4);
             yield return Marked(~(1 << 1), sky);
             yield return Snap();
             int w = cell.width, h = cell.height;
@@ -114,6 +115,14 @@ namespace Nexus
         {
             ("flight over the plaza", "plaza_center", 60, 14), ("flight over the harbour", "harbour_center", 45, 12), ("flight over the old town", "oldtown_center", 50, 14), ("flight over the works", "works_center", 45, 12), ("flight in the gorge", "gorge_center", 45, 10),
         };
+        /// <summary>Explosions in the picture are not the light of a place. Enemies that found the hero go before it is measured.</summary>
+        IEnumerator Calm()
+        {
+            if (Foe.All.Count == 0 && Bolt.Live.Count == 0) yield break;
+            Gone();
+            yield return Wait(2.4f);
+            Gone();
+        }
         IEnumerator Views()
         {
             var h = Game.Hero;
@@ -124,11 +133,12 @@ namespace Nexus
             var t = new StringBuilder("place;hour;"+Tone.Head+"\n");
             var sheet = new Sheet(hours.Length, more.Length+free.Length+flights.Length+5, 480, 270);
             int row = 0;
-            IEnumerator Row(string name, Action stand)
+            IEnumerator Row(string name, Action stand, bool fight = false)
             {
                 for (int x = 0; x < hours.Length; x++)
                 {
                     Look.Hour = hours[x];
+                    if (!fight) yield return Calm();
                     yield return Wait(1.1f);
                     yield return null;
                     stand();
@@ -170,7 +180,7 @@ namespace Nexus
             yield return Until(() => maw && maw.transform.position.y < at.y+1, 12);
             yield return Wait(4);
             if (maw) maw.enabled = false;
-            yield return Row("arena: Mawgrid", () => { eye.fieldOfView = 60; Stand(at+new Vector3(6, 2.4f, -34), at+Vector3.up*5); });
+            yield return Row("arena: Mawgrid", () => { eye.fieldOfView = 60; Stand(at+new Vector3(6, 2.4f, -34), at+Vector3.up*5); }, true);
             if (maw) Destroy(maw.gameObject);
             Hud.Boss(false);
             at = World.On("post_roof");
@@ -180,7 +190,7 @@ namespace Nexus
             var post = Postmaster.Spawn(at, yaw+180);
             yield return Wait(5);
             if (post) post.enabled = false;
-            yield return Row("arena: Postmaster", () => { eye.fieldOfView = 60; Stand(at-d*12+Vector3.up*2.2f, (post ? post.Center : at)); });
+            yield return Row("arena: Postmaster", () => { eye.fieldOfView = 60; Stand(at-d*12+Vector3.up*2.2f, (post ? post.Center : at)); }, true);
             if (post) Destroy(post.gameObject);
             Hud.Boss(false);
             yield return Wait(.5f);
@@ -410,6 +420,7 @@ namespace Nexus
                 yield return Wait(1.8f);
                 yield return Until(() => World.I.Stream.Waiting == 0, 6);
                 yield return Wait(.6f);
+                yield return Until(() => Look.MirrorReady, 4);
                 Follow();
                 yield return Snap();
                 File.WriteAllBytes(Path.Combine(outDir, $"uhd_{a}_{v.Split('@')[1].Replace('.', '_')}.jpg"), cell.EncodeToJPG(93));

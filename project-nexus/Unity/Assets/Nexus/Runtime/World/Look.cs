@@ -64,6 +64,8 @@ namespace Nexus
         Mood mood, moodTo;
         Meter meter;
         float goal, probeHour, hourWas;
+        /// <summary>The mirror image shows this hour. Pictures of a test wait for it.</summary>
+        public static bool MirrorReady => !me || !me.probe.enabled || me.probing < 0 && Mathf.Abs(Mathf.DeltaAngle(Hour*15, me.probeHour*15)) <= 9;
         /// <summary>Seconds until the reflections are taken again.</summary>
         public static float MirrorPause => me ? me.nextProbe-Time.unscaledTime : 0;
         int seen, jumps, probing = -1;
@@ -474,7 +476,7 @@ namespace Nexus
             var g = Ambience.Table.grade;
             var open = new Ambience.Place
             {
-                Exposure = mood.Exposure+Night*g.night+Now.Light, Low = g.low, High = g.high, Meter = Mathf.Lerp(g.meterDay, g.meterNight, Night), Warm = mood.Warm, Tint = mood.Tint, Contrast = mood.Contrast, Colour = mood.Colour,
+                Exposure = mood.Exposure+Night*(g.night+mood.Dark)+Now.Light, Low = g.low, High = g.high, Meter = Mathf.Lerp(g.meterDay, g.meterNight, Night), Warm = mood.Warm, Tint = mood.Tint, Contrast = mood.Contrast, Colour = mood.Colour,
                 Figure = mood.Figure*Mathf.Lerp(.35f, 1, Night), Fog = Color.white*.5f,
             };
             if (Studio && Showroom.I) Ambience.Stage = Mathf.MoveTowards(Ambience.Stage, stage[Mathf.Clamp(Showroom.I.Light, 0, stage.Length-1)], Time.unscaledDeltaTime*2);

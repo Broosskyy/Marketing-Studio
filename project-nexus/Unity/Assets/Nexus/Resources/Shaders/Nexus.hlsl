@@ -176,7 +176,7 @@ half4 NxLight(NxVaryings i, NxSurface s, float3 viewWS)
 {
     SurfaceData d = (SurfaceData)0; d.albedo = s.albedo; d.metallic = s.metallic; d.smoothness = s.smoothness; d.normalTS = half3(0, 0, 1); d.emission = s.emission; d.occlusion = s.occlusion; d.alpha = s.alpha; d.clearCoatMask = s.coat; d.clearCoatSmoothness = .93;
     #ifdef NX_FIGURE
-    d.emission += NxFigureRim(s.normalWS, viewWS);
+    d.emission += NxFigureRim(s.normalWS, viewWS, i.positionWS);
     #endif
     return NxPBR(NxInputData(i.positionWS, i.positionCS, s.normalWS, viewWS), d);
 }

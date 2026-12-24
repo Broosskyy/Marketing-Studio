@@ -26,6 +26,8 @@ namespace Nexus
             /// <summary>What the ground throws back, light of the street lamps from below at night, how strongly shaded sides are filled.</summary>
             public string ground = "#8C8478", glow = "#FFB070";
             public float street = 1, fill = 1, figure = 1;
+            /// <summary>Extra exposure at night only, for places without lamps.</summary>
+            public float dark;
             /// <summary>Only presets: fixed sky. sun is the height in degrees, turn the direction, night 0..1.</summary>
             public Key sky;
             public float height = 45, turn = 118, night, cover = .4f, mist, shafts = 1;
@@ -324,14 +326,14 @@ namespace Nexus
     /// <summary>Colour grading and light of a part of the city. Blends while the camera travels.</summary>
     public struct Mood
     {
-        public float Warm, Tint, Contrast, Colour, FogShare, Exposure, Street, Fill, Figure;
+        public float Warm, Tint, Contrast, Colour, FogShare, Exposure, Dark, Street, Fill, Figure;
         public Color Fog, Ground, Glow;
         /// <summary>Set for presets: their own sky instead of the hour.</summary>
         public LightTable.MoodDef Preset;
 
         public static Mood Of(LightTable.MoodDef d)
         {
-            return new Mood { Warm = d.warm, Tint = d.tint, Contrast = d.contrast, Colour = d.colour, FogShare = d.share, Exposure = d.exposure, Street = d.street, Fill = d.fill, Figure = d.figure, Fog = Kit.Hex(d.fog), Ground = Kit.Hex(d.ground), Glow = Kit.Hex(d.glow), Preset = d.sky != null && d.sky.power > 0 ? d : null };
+            return new Mood { Warm = d.warm, Tint = d.tint, Contrast = d.contrast, Colour = d.colour, FogShare = d.share, Exposure = d.exposure, Dark = d.dark, Street = d.street, Fill = d.fill, Figure = d.figure, Fog = Kit.Hex(d.fog), Ground = Kit.Hex(d.ground), Glow = Kit.Hex(d.glow), Preset = d.sky != null && d.sky.power > 0 ? d : null };
         }
 
         /// <summary>First mood of the table whose zone contains the position, otherwise the one called city.</summary>
@@ -351,7 +353,7 @@ namespace Nexus
             Color C(Color x, Color y) => Color.Lerp(x, y, k);
             return new Mood
             {
-                Warm = M(a.Warm, b.Warm), Tint = M(a.Tint, b.Tint), Contrast = M(a.Contrast, b.Contrast), Colour = M(a.Colour, b.Colour), FogShare = M(a.FogShare, b.FogShare), Exposure = M(a.Exposure, b.Exposure),
+                Warm = M(a.Warm, b.Warm), Tint = M(a.Tint, b.Tint), Contrast = M(a.Contrast, b.Contrast), Colour = M(a.Colour, b.Colour), FogShare = M(a.FogShare, b.FogShare), Exposure = M(a.Exposure, b.Exposure), Dark = M(a.Dark, b.Dark),
                 Street = M(a.Street, b.Street), Fill = M(a.Fill, b.Fill), Figure = M(a.Figure, b.Figure), Fog = C(a.Fog, b.Fog), Ground = C(a.Ground, b.Ground), Glow = C(a.Glow, b.Glow), Preset = b.Preset,
             };
         }
