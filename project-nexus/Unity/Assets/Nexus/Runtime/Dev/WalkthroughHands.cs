@@ -21,9 +21,40 @@ namespace Nexus
             var t = new StringBuilder(Head_);
             yield return Others(at, t);
             yield return Hammer(at, t);
+            yield return Cost(at);
             settle = 0;
             Table("hands", t);
             Game.God = false;
+        }
+
+        /// <summary>What holding costs: the solver alone, many times in a row on the standing hero, time and memory.</summary>
+        IEnumerator Cost(Vector3 at)
+        {
+            const int Times = 2000;
+            var h = Game.Hero;
+            var says = new List<string>();
+            float worst = 0;
+            long most = 0;
+            foreach (var (g, pose) in new[] { ("lark", "ready"), ("lark", "aim"), ("gravel", "aim"), ("gavel", "block"), ("twinfangs", "drawn") })
+            {
+                yield return Hand_(g, at);
+                yield return Strike_(pose, at);
+                Freeze(true);
+                yield return null;
+                for (int i = 0; i < 50; i++) h.Rig.Grip.Solve(1/60f);
+                long before = System.GC.GetTotalMemory(true);
+                var w = System.Diagnostics.Stopwatch.StartNew();
+                for (int i = 0; i < Times; i++) h.Rig.Grip.Solve(1/60f);
+                float each = (float)w.Elapsed.TotalMilliseconds*1000/Times;
+                long made = System.GC.GetTotalMemory(false)-before;
+                worst = Mathf.Max(worst, each);
+                most = System.Math.Max(most, made);
+                says.Add($"{g} {pose} {each:0} us, {made/1024} KB");
+                Freeze(false);
+                Controls.LetGo();
+                yield return Wait(.3f);
+            }
+            Check($"holding costs at most {worst:0} us a frame and leaves no garbage ({string.Join(" | ", says)}; memory over {Times} runs)", worst < 150 && most < 64*1024);
         }
 
         IEnumerator Others(Vector3 at, StringBuilder t)
@@ -70,13 +101,15 @@ namespace Nexus
             yield return Place(at-Vector3.forward*9, Vector3.forward);
             var b = Postmaster.Spawn(at+Vector3.forward*9, 180);
             yield return Wait(6);
+            // not in the middle of the white flash of a hit, it would stand still with him
+            yield return Until(() => Time.time-b.LastHit > .5f, 6);
             b.enabled = false;
             var r = b.GetComponentInChildren<Rig>();
             var s = new Sheet(when.Length*2, clips.Length, 420, 420);
             var bad = new List<string>();
             for (int k = 0; k < clips.Length; k++)
             {
-                if (k == 0) r.Play(clips[k], .1f); else r.Do(clips[k]);
+                if (k == 0) { r.Cancel(); r.Play(clips[k], .1f); } else r.Do(clips[k]);
                 for (int i = 0; i < when.Length; i++)
                 {
                     for (float w = 0; w < 4 && (r.ActTime_01 < when[i] || r.ActTime_01 > when[i]+.2f); w += Time.deltaTime) { r.Tick(Time.deltaTime); yield return null; }

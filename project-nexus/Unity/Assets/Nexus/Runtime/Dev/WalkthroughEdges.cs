@@ -63,9 +63,11 @@ namespace Nexus
             int landed = 0, wrong = 0, done = 0, seen = h.Blade.Blows;
             float worst = 0, left = 0, out_ = far.Health;
             var names = new List<string>();
+            var trace = new StringBuilder();
             while (done < count)
             {
-                // the next blow starts from the same distance as the one before
+                // a chain ends with a leap: let it run out. The next blow starts from the same distance as the one before
+                if (done%4 == 0 && done > 0) { yield return Until(() => h.Velocity.magnitude < .3f, 2); yield return Place(at, Vector3.forward); yield return Wait(.5f); }
                 Vector3 p = h.transform.position, f = Vector3.forward;
                 front.transform.position = p+f*2.4f;
                 behind.transform.position = p-f*1.7f;
@@ -80,9 +82,12 @@ namespace Nexus
                 string clip = h.Blade.Clip;
                 Vector3 from = h.transform.position;
                 float moved = 0;
+                var way = new StringBuilder();
                 while (h.Blade.Swinging)
                 {
                     var g = h.Rig.Grip;
+                    var e = h.Blade.Gap(front);
+                    way.Append($" {h.Blade.Late_*1000:0}ms {e.x*1000:0}/{e.y*1000:0} {Kit.Flat(front.Center-h.Center).magnitude*100:0}cm s{h.Blade.Struck};");
                     if (g.TwoHanded) palm = Mathf.Max(palm, g.LeftGap*1000);
                     if (gap < 0 && h.Blade.Struck > 0)
                     {
@@ -96,6 +101,9 @@ namespace Nexus
                 done++;
                 names.Add(clip);
                 bool hit = gap >= 0 && front.Health < a, hurt = behind.Health < c, bad = hurt && !Round(clip);
+                if (!hit) trace.AppendLine($"{body} {blade} {clip} took {a-front.Health:0}:{way}");
+                // the lightning of the twin blades jumps from body to body, that is no blow
+                if (clip == "fin_twin") out_ = far.Health; else if (far.Health < out_) wrong++;
                 if (hit) landed++;
                 if (bad) wrong++;
                 worst = Mathf.Max(worst, gap);
@@ -104,7 +112,8 @@ namespace Nexus
             }
             Controls.LetGo();
             Check($"{blade} on {body}: {landed} of {done} blows ({string.Join(", ", names.Distinct())}) land with the visible edge, furthest {worst:0} mm from the body", done == count && landed == done && worst < 400);
-            Check($"{blade} on {body}: nobody is struck behind the back or out of reach", wrong == 0 && far.Health >= out_);
+            Check($"{blade} on {body}: nobody is struck behind the back or out of reach", wrong == 0);
+            if (trace.Length > 0) Debug.Log("[edges] missed\n"+trace);
             if (blade == "gavel") Check($"gavel on {body}: both hands stay on the handle through every blow, left palm at most {left:0} mm away", left <= MostLeft);
             Away();
         }

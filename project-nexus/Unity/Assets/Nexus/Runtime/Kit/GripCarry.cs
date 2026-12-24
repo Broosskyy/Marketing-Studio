@@ -56,7 +56,7 @@ namespace Nexus
         /// <summary>Melee: the clip swings the right arm, the weapon is firm in the fist, and the second hand holds on where the weapon wants two.</summary>
         void Swung(Item m, float dt)
         {
-            lead = aim = 0; leftWarm = poseWarm = false; load = look = 0; string clip = rig.Act != null ? rig.Act.name : rig.UpName; Slack(m, clip, dt); var rel = Lies(m, 0, 0); float o = Kit.Ease(m.Out); var pose = m.D.Class == HoldClass.Shield ? Strapped() : Pos3.Of(R.Hand)*rel.Inverse; bool shield = m.D.Class == HoldClass.Shield;
+            R.Free(); L.Free(); lead = aim = 0; leftWarm = poseWarm = false; load = look = 0; string clip = rig.Act != null ? rig.Act.name : rig.UpName; Slack(m, clip, dt); var rel = Lies(m, 0, 0); float o = Kit.Ease(m.Out); var pose = m.D.Class == HoldClass.Shield ? Strapped() : Pos3.Of(R.Hand)*rel.Inverse; bool shield = m.D.Class == HoldClass.Shield;
             bool two = m.D.Support == Support.Handle && m.Out > .5f && Grips.Both(clip, Grips.Heavy(m.D.Class)); leftW = Mathf.MoveTowards(leftW, two ? 1 : 0, dt*9); rightW = 0; R.Forget();
             if (o < 1) { pose = Pos3.Lerp(Place(m), pose, o); }
             else if (leftW > .001f)
@@ -67,6 +67,12 @@ namespace Nexus
                 {
                     Vector3 to = L.Up.position-hold.P; float over = Mathf.Min(.35f*scale, to.magnitude-L.Length*.997f)*Kit.Ease(leftW); if (over < .002f) break;
                     pose.P += to.normalized*over; R.Reach(pose*rel, root.right*.7f-root.up*.6f-root.forward*.2f, Vector3.zero, 1, i == 0 ? dt : 0); pose = Pos3.Of(R.Hand)*rel.Inverse; hold = pose*handle; L.Reach(hold, hint, Vector3.zero, Kit.Ease(leftW), 0);
+                }
+                // a round handle may lie across the palm: the fist turns on it before the wrist has to break
+                if (L.Bend > 27)
+                {
+                    var q = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(hold.Q*L.Fd, L.Hand.position-L.Fore.position), Mathf.Min(20, L.Bend-27)); Vector3 mid = hold.At(L.Middle(m.D.Width*m.Size, Fit));
+                    L.Reach(new Pos3(mid+q*(hold.P-mid), q*hold.Q), hint, Vector3.zero, Kit.Ease(leftW), 0);
                 }
                 LeftGap = L.Miss; L.Close(m.D.Width*m.Size, Kit.Ease(leftW), Fit);
             }
