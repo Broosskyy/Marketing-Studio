@@ -14,7 +14,7 @@ namespace Nexus
     /// </summary>
     public sealed partial class Walkthrough
     {
-        IEnumerator PilotPart(string p) => p == "pilota" ? PilotA() : p == "pilotb" ? PilotB() : p == "pilotf" ? PilotF() : p == "pilotg" ? PilotG() : null;
+        IEnumerator PilotPart(string p) => p == "pilota" ? PilotA() : p == "pilotb" ? PilotB() : p == "pilote" ? PilotE() : p == "pilotf" ? PilotF() : p == "pilotg" ? PilotG() : null;
         static PilotField PF => PilotField.I;
         void Value(string s) { log.AppendLine("=     "+s); Debug.Log("[walk] = "+s); }
         static string N(float v, string f = "0.00") => v.ToString(f, System.Globalization.CultureInfo.InvariantCulture);
@@ -41,7 +41,7 @@ namespace Nexus
             PilotPanel.Hands = false; if (PF) { PF.Setup(which); yield return Pass(.6f); yield break; }
             
             // The way a player takes: Atelier, entry, stage.
-            if (which == "a") { Showroom.I.Enter(); yield return Until(() => Showroom.Inside, 6); yield return Wait(1.5f); var e = Showroom.I.Entries.Where(x => x.Name.StartsWith("Pilot:")).ToArray(); Check("the Atelier lists the four pilots", e.Length == 4); PilotDoor.Bot = true; if (e.Length > 0) e[0].Run(); } else PilotDoor.Open(which); yield return Until(() => PF && PF.Mine, 12); yield return Wait(1.5f); Check("the pilot "+which+" opens", PF && PF.Mine && PF.Pilot == which); Check("the hero of the game waits outside and is not lost", Game.Hero && !Game.Hero.enabled);
+            if (which == "a") { Showroom.I.Enter(); yield return Until(() => Showroom.Inside, 6); yield return Wait(1.5f); var e = Showroom.I.Entries.Where(x => x.Name.StartsWith("Pilot:")).ToArray(); Check("the Atelier lists the five pilots", e.Length == 5); PilotDoor.Bot = true; if (e.Length > 0) e[0].Run(); } else PilotDoor.Open(which); yield return Until(() => PF && PF.Mine, 12); yield return Wait(1.5f); Check("the pilot "+which+" opens", PF && PF.Mine && PF.Pilot == which); Check("the hero of the game waits outside and is not lost", Game.Hero && !Game.Hero.enabled);
         }
         IEnumerator ClosePilot()
         {

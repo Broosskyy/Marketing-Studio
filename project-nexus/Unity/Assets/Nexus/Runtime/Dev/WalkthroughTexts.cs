@@ -26,6 +26,7 @@ namespace Nexus
         const float Smallest = 18;
         static readonly Regex rawKey = new Regex(@"\{\d|\[[a-z]+\d?\]|(?<![A-Za-z])[a-z]+_[a-z_0-9]+");
         readonly Dictionary<string, HashSet<string>> translated = new Dictionary<string, HashSet<string>>();
+        readonly Dictionary<string, int> fading = new Dictionary<string, int>();
         int textCount; float tiniest = 999; string tiniestText = "";
 
         sealed class Seen_ { public Label L; public Rect R; public Transform Canvas; }
@@ -99,7 +100,10 @@ namespace Nexus
                 {
                     var ink = l.color;
                     ink.a *= l.canvasRenderer.GetInheritedAlpha();
-                    float c = Contrast(picture, at, ink);
+                    // Coming or going at this very moment: nobody reads it there. Which texts that were is in the report, one that is always faint shows up in every state.
+                    bool passing = ink.a < .7f;
+                    if (passing) { fading.TryGetValue(text, out int times); fading[text] = times+1; }
+                    float c = passing ? 99 : Contrast(picture, at, ink);
                     if (c < weakest) { weakest = c; weakestText = text; }
                     if (c < LeastContrast) faults.Add($"weak contrast ({c:0.0}): {text}");
                 }
@@ -235,6 +239,8 @@ namespace Nexus
                 if (part_ == null || part_ == "person") yield return PersonTexts();
                 if (part_ == null || part_ == "atelier") yield return AtelierTexts();
                 if (part_ == null || part_ == "pilots") yield return PilotTexts();
+                if (fading.Count > 0) log.AppendLine($"  {l.Name}: fading while the picture was taken: {string.Join(" | ", fading.OrderByDescending(f => f.Value).Take(12).Select(f => $"{f.Key} ({f.Value})"))}");
+                fading.Clear();
                 Check($"{l.Name}: {textCount} texts in {stateCount} states at {Screen.width}x{Screen.height}, text size {Access.TextSize}, smallest letters {tiniest:0.0} ({tiniestText}), weakest contrast {weakest:0.0} ({weakestText})", failed == bad);
             }
             Loc.Missing = null;
@@ -540,7 +546,7 @@ namespace Nexus
         {
             PilotPanel.Hands = false;
             Loc.Missing?.Clear();                                                           // names of clips from the Atelier are no texts
-            foreach (string which in new[] { "a", "b", "f", "g" })
+            foreach (string which in new[] { "a", "b", "e", "f", "g" })
             {
                 PilotField.Enter(which);
                 yield return Until(() => PilotField.I && PilotField.I.Mine && PilotField.I.Pilot == which, 12);

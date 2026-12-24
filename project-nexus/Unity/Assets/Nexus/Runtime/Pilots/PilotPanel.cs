@@ -37,8 +37,17 @@ namespace Nexus
             if ((noteT -= Time.unscaledDeltaTime) < 0) note.text = ""; if (!Hands || Hud.Blocking || !b.Alive) return;
             Vector2 m = Controls.Move; Quaternion q = Quaternion.Euler(0, Cam.Yaw, 0); b.Want = q*new Vector3(m.x, 0, m.y); b.Run = Controls.Held("boost"); if (Controls.Down("jump")) b.Jump = true; b.Hold = Controls.Held("jump"); Look(b);
             if (Controls.Down("fire")) Try(b, "strike"); for (int i = 0; i < slots.Count; i++) { if (Controls.Down(keys[i])) Try(b, b.Being.Abilities[i]); if (Controls.Up(keys[i])) b.Caster.LetGo(); }
-            if (Controls.Down("use")) Field.Next(); else if (Controls.Down("form")) PilotField.Enter(Field.Pilot == "a" ? "b" : Field.Pilot == "b" ? "f" : Field.Pilot == "f" ? "g" : "a"); else if (Controls.Down("suit")) Field.Leave();
+            if (Controls.Down("use")) Field.Next(); else if (Controls.Down("form")) PilotField.Enter(Field.Pilot == "a" ? "b" : Field.Pilot == "b" ? "e" : Field.Pilot == "e" ? "f" : Field.Pilot == "f" ? "g" : "a"); else if (Controls.Down("suit")) Field.Leave();
+            if (Field.Guests) Guide(Field.Guests);
         }
+        /// <summary>Pilot E: the same scene in another picture language and at another hour.</summary>
+        void Guide(Gathering g)
+        {
+            if (Controls.Down("reload")) { int k = (g.Painted ? 2 : 0)+(g.Fired ? 1 : 0); k = (k+1)%4; g.Speak(k > 1, (k & 1) == 1); Say(Loc.T(k == 0 ? "Picture language A, as built" : k == 1 ? "A, beings of the grid as fired clay" : k == 2 ? "Picture language B, painted" : "B, beings of the grid as fired clay")); }
+            if (Controls.Down("swap")) { Nexus.Look.Hour = Nexus.Look.Hour < 13 ? 16.6f : Nexus.Look.Hour < 17 ? 19.2f : Nexus.Look.Hour < 20 ? 23 : 12.5f; Nexus.Look.Set(Sky.Clear, true); Say(Loc.F("Time of day: {0}", Loc.T(Nexus.Look.Hour < 13 ? "Midday" : Nexus.Look.Hour < 17 ? "Afternoon" : Nexus.Look.Hour < 20 ? "Dusk" : "Night"))); }
+            if (note.text == "" && Controls.Move == Vector2.zero) note.text = Loc.F("{0} picture language   {1} time of day", KeyCaps.Label("reload"), KeyCaps.Label("swap"));
+        }
+        void Say(string s) { note.text = s; noteT = 2.4f; }
         static void Scale(Image i, float k) { var s = i.transform.localScale; s.x = Mathf.Clamp01(k); i.transform.localScale = s; }
         /// <summary>What the view points at: an opponent close to the middle of the picture, otherwise a place.</summary>
         void Look(PilotBody b)
@@ -51,7 +60,7 @@ namespace Nexus
         void Try(PilotBody b, string id) { var no = b.Cast(id); if (no != CastNo.None && no != CastNo.Busy) { note.text = Loc.T(why[(int)no]); noteT = 1.4f; } }
     }
 
-    /// <summary>The two doors: the Atelier and the start option -nexus-pilot a|b|f|g.</summary>
+    /// <summary>The two doors: the Atelier and the start option -nexus-pilot a|b|e|f|g.</summary>
     public sealed class PilotDoor : MonoBehaviour
     {
         string pilot;
@@ -71,7 +80,7 @@ namespace Nexus
         /// <summary>Entries of the Atelier.</summary>
         public static void List(List<Showroom.Entry> to, string tab)
         {
-            foreach (var (id, name, info) in new[] { ("a", "Pilot: six beings", "One body for every kind of being"), ("b", "Pilot: three against one", "Fantasy, geometry and technology with the same rules"), ("f", "Pilot: six abilities", "Six families through one door"), ("g", "Pilot: sizes", "From thirty centimetres to thirty metres") }) { string p = id; to.Add(new Showroom.Entry { Tab = tab, Name = name, Info = info, Effect = true, Size = 9, Run = () => { if (!Game.Auto || Bot) Open(p); } }); }
+            foreach (var (id, name, info) in new[] { ("a", "Pilot: six beings", "One body for every kind of being"), ("b", "Pilot: three against one", "Fantasy, geometry and technology with the same rules"), ("e", "Pilot: one picture", "City, blocks and grown stone, and everybody in the same light"), ("f", "Pilot: six abilities", "Six families through one door"), ("g", "Pilot: sizes", "From thirty centimetres to thirty metres") }) { string p = id; to.Add(new Showroom.Entry { Tab = tab, Name = name, Info = info, Effect = true, Size = 9, Run = () => { if (!Game.Auto || Bot) Open(p); } }); }
         }
     }
 }

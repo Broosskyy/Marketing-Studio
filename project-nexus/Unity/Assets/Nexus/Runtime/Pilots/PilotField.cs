@@ -65,13 +65,14 @@ namespace Nexus
         /// <summary>The cast of a pilot. The bot and the menu use the same one.</summary>
         public void Setup(string pilot)
         {
-            Pilot = pilot; Clear(); Shows.Clear(); Sent.Clear(); Ground.Undo(true); bags.Clear(); Bag = 0; Done.Clear(); if (course) Destroy(course.gameObject); course = null;
+            Pilot = pilot; Clear(); Shows.Clear(); Sent.Clear(); Ground.Undo(true); bags.Clear(); Bag = 0; Done.Clear(); if (course) Destroy(course.gameObject); course = null; if (Guests) Destroy(Guests.gameObject); Guests = null;
             switch (pilot)
             {
                 case "b":
                     Mine = Add(Being.Of("plant", "Sedge"), new Vector3(0, 0, -7), 0, 0); Add(Learn(Being.Of("geometric", "Tessel"), "small_eclipse"), new Vector3(-5, 0, -5), 20, 0, true); Add(Learn(Being.Of("construct", "Gimbal"), "seekers"), new Vector3(5, 0, -5), -20, 0, true);
                     Rival(new Vector3(0, 0, 9));
                     break;
+                case "e": Guests = Gathering.Create(this); break;
                 case "f":
                     Mine = Add(Being.Of("plant", "Sedge"), new Vector3(0, 0, -6), 0, 0); Learn(Mine.Being, Six);
                     // One body can do all six. Each of them also has somebody it belongs to, whose whole body takes part in it.
@@ -90,6 +91,8 @@ namespace Nexus
         }
         static Being Learn(Being b, params string[] more) { foreach (var a in more) if (!b.Abilities.Contains(a)) b.Abilities.Add(a); return b; }
         Transform course;
+        /// <summary>The shared scene of pilot E, null in the others.</summary>
+        public Gathering Guests { get; private set; }
         /// <summary>Three questions to a body, one behind the other: a gate half a metre high, a wall of three metres, a trench of four. Nobody is told how to answer them.</summary>
         void Course()
         {

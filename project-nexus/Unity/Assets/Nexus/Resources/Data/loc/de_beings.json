@@ -88,5 +88,16 @@
   { "en": "Pilot: six abilities", "de": "Pilot: sechs Fähigkeiten" },
   { "en": "Six families through one door", "de": "Sechs Familien durch eine Tür" },
   { "en": "Pilot: sizes", "de": "Pilot: Größen" },
-  { "en": "From thirty centimetres to thirty metres", "de": "Von dreißig Zentimetern bis dreißig Metern" }
+  { "en": "From thirty centimetres to thirty metres", "de": "Von dreißig Zentimetern bis dreißig Metern" },
+  { "en": "Pilot: one picture", "de": "Pilot: Ein Bild" },
+  { "en": "City, blocks and grown stone, and everybody in the same light", "de": "Stadt, Klötze und gewachsener Stein, und alle im selben Licht" },
+  { "en": "Picture language A, as built", "de": "Bildsprache A, Werkstück" },
+  { "en": "A, beings of the grid as fired clay", "de": "A, Rasterwesen aus gebranntem Ton" },
+  { "en": "Picture language B, painted", "de": "Bildsprache B, gemalt" },
+  { "en": "B, beings of the grid as fired clay", "de": "B, Rasterwesen aus gebranntem Ton" },
+  { "en": "Time of day: {0}", "de": "Tageszeit: {0}" },
+  { "en": "Midday", "de": "Mittag" },
+  { "en": "Afternoon", "de": "Nachmittag" },
+  { "en": "Night", "de": "Nacht" },
+  { "en": "{0} picture language   {1} time of day", "de": "{0} Bildsprache   {1} Tageszeit" }
 ] }
