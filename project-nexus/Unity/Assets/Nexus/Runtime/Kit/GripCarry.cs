@@ -56,7 +56,7 @@ namespace Nexus
         /// <summary>Melee: the clip swings the right arm, the weapon is firm in the fist, and the second hand holds on where the weapon wants two.</summary>
         void Swung(Item m, float dt)
         {
-            lead = aim = 0; leftWarm = poseWarm = false; load = look = 0; string clip = rig.Act != null ? rig.Act.name : rig.UpName; var rel = Lies(m, 0, 0); float o = Kit.Ease(m.Out); var pose = m.D.Class == HoldClass.Shield ? Strapped() : Pos3.Of(R.Hand)*rel.Inverse; bool shield = m.D.Class == HoldClass.Shield;
+            lead = aim = 0; leftWarm = poseWarm = false; load = look = 0; string clip = rig.Act != null ? rig.Act.name : rig.UpName; Slack(m, clip, dt); var rel = Lies(m, 0, 0); float o = Kit.Ease(m.Out); var pose = m.D.Class == HoldClass.Shield ? Strapped() : Pos3.Of(R.Hand)*rel.Inverse; bool shield = m.D.Class == HoldClass.Shield;
             bool two = m.D.Support == Support.Handle && m.Out > .5f && clip != "guard_kick" && clip != "takedown" && clip != "throw" && clip != "boss_idle" && clip != "boss_kneel" && clip != "boss_call" && clip != "boss_cards" && clip != "death" && clip != "boss_fall" && (Grips.Heavy(m.D.Class) || clip == "block" || clip == "block_hit" || clip == "fin_tide" || clip == "counter"); leftW = Mathf.MoveTowards(leftW, two ? 1 : 0, dt*9); rightW = 0; R.Forget();
             if (o < 1) { pose = Pos3.Lerp(Place(m), pose, o); }
             else if (leftW > .001f)
@@ -69,6 +69,15 @@ namespace Nexus
             }
             if (leftW <= .001f) { L.Forget(); LeftGap = 0; } Put(m, pose); R.Close(shield ? .012f : m.D.Radius*m.Size, Mathf.Clamp01(m.Out*4-2), Fit);
         }
+        /// <summary>At rest the wrist gives way to the weight and the tip sinks: a level blade in front of a hanging arm looks like a tin soldier.</summary>
+        void Slack(Item m, string clip, float dt)
+        {
+            bool light = m.D.Class == HoldClass.Blade || m.D.Class == HoldClass.Twin; float fast = new Vector2(rig.LocalVelocity.x, rig.LocalVelocity.z).magnitude;
+            slack = Kit.Damp(slack, light && clip == null && rests ? 1-Mathf.InverseLerp(1.5f, 4, fast) : 0, clip == null ? 5 : 16, dt); if (slack < .01f) return;
+            Sink(R); if (m.D.Class == HoldClass.Twin && L.Ok) Sink(L);
+        }
+        float slack;
+        void Sink(GripArm a) { var q = a.Hand.rotation; a.Hand.rotation = Quaternion.AngleAxis(24*slack, Vector3.Cross(q*a.Th, q*a.Fd))*q; }
         /// <summary>The left hand takes the handle at the place and with the turn that is nearest to where the clip already has it.</summary>
         Pos3 Handle(Item m, Pos3 pose, float dt)
         {
