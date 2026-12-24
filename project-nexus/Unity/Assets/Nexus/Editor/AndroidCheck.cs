@@ -106,10 +106,12 @@ namespace Nexus.EditorTools
             var sub = data.GetSubshader(0);
             int done = 0, most = 0, instructions = 0;
             var wrong = new List<string>();
+            string look = "";
             for (int i = 0; i < sub.PassCount; i++)
             {
                 var pass = sub.GetPass(i);
                 var known = new HashSet<string>(ShaderUtil.GetPassKeywords(shader, new PassIdentifier(0, (uint)i)).Select(k => k.name));
+                var seen = new HashSet<string>();
                 foreach (var set in new[]
                 {
                     new string[0],
@@ -119,25 +121,40 @@ namespace Nexus.EditorTools
                 })
                 {
                     var on = set.Where(known.Contains).ToArray();
-                    if (set.Length > 0 && on.Length == 0) continue;
+                    if (!seen.Add(string.Join(" ", on))) continue;   // simple passes know few keywords
                     foreach (var stage in new[] { ShaderType.Vertex, ShaderType.Fragment })
                     {
                         if (!pass.HasShaderStage(stage)) continue;
                         var v = pass.CompileVariant(stage, on, api, BuildTarget.Android);
                         done++;
                         if (!v.Success) { wrong.Add($"{pass.Name} {stage} [{string.Join(" ", on)}]: "+string.Join(" | ", v.Messages.Select(m => m.message+" "+m.messageDetails).Take(3))); continue; }
-                        if (stage == ShaderType.Fragment && api == ShaderCompilerPlatform.GLES3x) most = Mathf.Max(most, Samplers(v.ShaderData));
+                        if (api == ShaderCompilerPlatform.GLES3x)
+                        {
+                            string code = Glsl(v.ShaderData);
+                            most = Mathf.Max(most, Samplers(code));
+                            if (look == "") look = code.Substring(0, Mathf.Min(300, code.Length));
+                        }
                         instructions = Mathf.Max(instructions, v.ShaderData.Length);
                     }
                 }
             }
             Check($"{shader.name} for {api}", wrong.Count == 0 && done > 0, $"{done} variants, largest {instructions/1024f:0.0} kB");
             foreach (string w in wrong.Take(6)) log.AppendLine("      "+w);
+            if (api == ShaderCompilerPlatform.GLES3x && most == 0 && !Plain.Contains(shader.name)) log.AppendLine("      the code begins: "+look);
             if (api == ShaderCompilerPlatform.GLES3x) Check($"{shader.name}: 1 to 16 textures in the pixel stage", most <= 16 && (most > 0 || Plain.Contains(shader.name)), most.ToString());
         }
         /// <summary>Shaders without any texture. For all others a count of 0 means that the counting is broken.</summary>
         static readonly string[] Plain = { "Nexus/Wire" };
-        /// <summary>The compiler hands out plain GLSL for OpenGL ES, but no list of textures. So the declarations are counted.</summary>
-        static int Samplers(byte[] code) => System.Text.RegularExpressions.Regex.Matches(System.Text.Encoding.ASCII.GetString(code), @"\buniform\s+(?:\w+\s+)*?[iu]?sampler\w+\s+(\w+)").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value).Distinct().Count();
+        /// <summary>The compiler hands out GLSL for OpenGL ES. Both stages can come in one text, then the part for pixels is returned.</summary>
+        static string Glsl(byte[] data)
+        {
+            var b = new System.Text.StringBuilder(data.Length);
+            foreach (byte c in data) b.Append(c == 9 || c == 10 || c >= 32 && c < 127 ? (char)c : ' ');
+            string s = b.ToString();
+            int at = s.IndexOf("#ifdef FRAGMENT", System.StringComparison.Ordinal);
+            return at >= 0 ? s.Substring(at) : s;
+        }
+        /// <summary>There is no list of textures for this platform, so the declarations are counted.</summary>
+        static int Samplers(string code) => System.Text.RegularExpressions.Regex.Matches(code, @"\buniform\s+(?:\w+\s+)*?[iu]?sampler\w+\s+(\w+)").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value).Distinct().Count();
     }
 }
