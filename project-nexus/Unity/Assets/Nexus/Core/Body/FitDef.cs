@@ -57,7 +57,7 @@ namespace Nexus
             all["trooper_c"].Front = new[] { .169f, .166f, .134f, 0, .183f, .164f, .148f, .098f, .183f, .170f, .165f, .126f, .172f, .171f, .157f, .118f, .158f, .153f, .137f, .104f, .072f, .107f, .099f, .052f };
             all["cindermail"].Front = new[] { .193f, .187f, .166f, .055f, .207f, .207f, .190f, .123f, .207f, .208f, .197f, .155f, .195f, .195f, .184f, .145f, .174f, .174f, .157f, .113f, .089f, .107f, .116f, .056f };
             // no butt sits in the cloth: at least at the surface
-            foreach (var n in new[] { "juno", "base_f1", "base_f2", "base_m1", "base_m2" }) { var p = all[n].Pocket; p.z = Math.Max(p.z, all[n].FrontAt(p.x, p.y)-.003f); all[n].Pocket = p; }
+            foreach (var n in new[] { "juno", "base_f1", "base_f2", "base_m1", "base_m2" }) { var p = all[n].Pocket; p.z = Math.Max(p.z, all[n].FrontAt(p.x, p.y)+.002f); all[n].Pocket = p; }
             all["basalt"].Sleeve = .084f; all["halcyon"].Sleeve = .053f; all["trooper_a"].Sleeve = .058f; all["trooper_b"].Sleeve = .067f; all["trooper_c"].Sleeve = .057f; all["cindermail"].Sleeve = .066f; foreach (var n in new[] { "base_f1", "base_f2", "base_m1", "base_m2" }) all[n].Sleeve = .044f;
         }
     }

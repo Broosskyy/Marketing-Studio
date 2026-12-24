@@ -81,11 +81,11 @@ namespace Nexus
 
             // ---- how each kind rests in front of the body
             // at rest the butt stands a finger's width off the shoulder, or its lower corner sinks into the jacket
-            var low = St(.0f, -.030f, .025f, 34, -20, 0); var run = St(-.010f, -.060f, .020f, 26, -56, -8); var tuck = St(-.02f, -.050f, .015f, 8, -52, -10); /* the butt comes in front of the chest, so that the right arm can pass it on the way to the bolt */ var load = St(-.045f, -.078f, .045f, -12, -10, 26); var a = St(-.010f, -.05f, .11f, -6, -46, -20); var b = St(-.10f, -.06f, .06f, -24, 28, 34);
+            var low = St(.0f, -.030f, .025f, 34, -20, 0); var run = St(-.010f, -.060f, .020f, 26, -56, -8); var tuck = St(-.02f, -.050f, .015f, 8, -52, -10); /* the butt comes up beside the chin, so that the right arm passes under it on the way to the bolt */ var load = St(-.025f, -.015f, .045f, -12, -10, 26); var a = St(-.030f, -.01f, .11f, -6, -44, -20); var b = St(-.12f, -.06f, .03f, -24, 20, 34);
             Add(new HoldDef { Class = HoldClass.Rifle, Low = low, Run = run, Tuck = tuck, Load = load, LookA = a, LookB = b });
             Add(new HoldDef { Class = HoldClass.Smg, Low = low, Run = run, Tuck = tuck, Load = load, LookA = a, LookB = b });
             Add(new HoldDef { Class = HoldClass.Shotgun, Low = low, Run = run, Tuck = tuck, Load = load, LookA = a, LookB = b });
-            Add(new HoldDef { Class = HoldClass.Precision, Low = St(0, -.03f, .025f, 30, -24, 0), Run = St(-.01f, -.06f, .02f, 14, -60, -8), Tuck = tuck, Load = St(-.045f, -.090f, .040f, -12, -10, 26), LookA = a, LookB = b });
+            Add(new HoldDef { Class = HoldClass.Precision, Low = St(0, -.03f, .025f, 30, -24, 0), Run = St(-.01f, -.06f, .02f, 14, -60, -8), Tuck = tuck, Load = St(-.025f, -.020f, .040f, -12, -10, 26), LookA = a, LookB = b });
             Add(new HoldDef { Class = HoldClass.Launcher, Low = St(0, -.05f, .030f, 26, -22, 0), Run = St(-.01f, -.08f, .03f, 14, -56, -8), Tuck = tuck, Load = load, LookA = a, LookB = b });
             Add(new HoldDef { Class = HoldClass.Crossbow, Low = low, Run = run, Tuck = tuck, Load = load, LookA = a, LookB = b });
             Add(new HoldDef { Class = HoldClass.Pistol, Aim = "aim_pistol", Ready = "ready", Swings = true, Low = St(.045f, -.055f, .300f, 38, -10, 0), Run = St(.06f, -.02f, .24f, -20, -14, 0), Tuck = St(.05f, .02f, .22f, -30, -18, 0), Load = St(.055f, .030f, .330f, -22, -16, 22), LookA = St(.05f, .07f, .30f, -14, -66, -12), LookB = St(.05f, .06f, .29f, -20, 52, 18) });

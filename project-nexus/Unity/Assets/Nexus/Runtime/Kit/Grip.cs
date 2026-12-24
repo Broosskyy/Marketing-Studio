@@ -95,7 +95,7 @@ namespace Nexus
                 if (over > near && over > 0) { Vector3 g = pose.At(W(m, m.D.Grip)); c += to.normalized*(near*k); var q = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(c-g, L.Up.position-g), Mathf.Min(28, (over-near)*k/Mathf.Max(.1f, (c-g).magnitude)*Mathf.Rad2Deg*1.15f)); pose = new Pos3(g+q*(pose.P-g), q*pose.Q); }
             }
             // aimed it only gives as much as a shoulder pushed forward, and along the barrel, so it still points at the target
-            if (m.D.Shoulder) { float away = Off(m, pose)*Kit.Ease(lead)*o; pose.P += rig.Chest.forward*(away*(1-aim*lead))+pose.Q*Vector3.forward*(Mathf.Min(away, .018f*scale)*aim*lead); }
+            if (m.D.Shoulder) { float away = Off(m, pose)*Kit.Ease(lead)*o; pose.P += rig.Chest.forward*(away*(1-aim*lead))+pose.Q*Vector3.forward*(Mathf.Min(away, .022f*scale)*aim*lead); }
             float worked = Worked(m, reloading); Head(m, pose, dir, aim*lead*o, dt);
             // right hand
             rightW = Mathf.Max(Kit.Ease(lead), 1-o)*Mathf.Clamp01(m.Out*3.5f); var goal = pose*rel; Vector3 up = lean*Vector3.up, side = lean*Vector3.right, fwd = lean*Vector3.forward, hintR = side*tuned.ElbowR.x+up*tuned.ElbowR.y+fwd*tuned.ElbowR.z; Vector3 shrug = up*(tuned.Shrug*aim*(m.D.Shoulder ? 1 : 0)); if (worked > 0) goal = Pos3.Lerp(goal, Bolt(m, pose), Kit.Ease(worked));
