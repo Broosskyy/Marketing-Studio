@@ -43,7 +43,10 @@ def fig(id, **k): f = make.REG[id][0](**k); f.id = id; return f
 
 @strip('A1', 'Eid: Jedes Wort schließt ein Teil der Rüstung', az=26, target=(.02, 0, .95), frame=2.20)
 def s_a1(w):
-    yield 'Die Hand aufs Herz', lambda: courier_fig(w, pose(arm_r=dict(at=(.06, .24, 1.26), pole=(1, -.5, -.4), dir=(-.9, .1, .3), palm=(0, -1, 0)), hand_r='flat', head=(-6, 0, 0)))
+    def plain():      # an oath keeps the person: the same body, face and hair as in the armour, in the courier's clothes
+        f = new(w); P = folk.Person(dict(gender=.12, age=.56, muscle=.72, weight=.55), height=1.80, look=(0, 0), pose=pose(arm_r=dict(at=(.06, .26, 1.30), pole=(1, -.5, -.4), dir=(-.9, .1, .3), palm=(0, -1, 0)), hand_r='flat', head=(-6, 0, 0))); courier(f, P, head=False); P.dress(f, m.skin('light', age=.35), iris='#6d7f86', body=False); hr = m.strands('#6b4a2c'); f.add(coiff.brows(P, thick=1.1), m.strands('#4c331f'))
+        f.add(coiff.grow(P, coiff.scalp, coiff.tangent(P, (0, -1, -.05)), .13, n=2600, layers=.004, grav=.0, r=.0017, stand=.05, stick=1.), hr); f.add(coiff.braid([P.at('head', (np.sin(t)*.086, .006-np.cos(t)*.105, .118+.02*np.cos(t))) for t in np.linspace(-2.6, 2.6, 26)], .015, 11, taper=.1), hr); return f
+    yield 'Die Hand aufs Herz', plain
     head = side((0, 7))
     def mail():      # hands and shoes are part of the armour, so this stage brings plain ones
         f = only(fig('A1'), side((0, 10), 18, 19, (37, 42), (60, 63))); f.add(Plain(f.P.hand['r']), m.skin('light', age=.35)); boots(f, f.P, m.leather('#5a3f2a'), .20, .012); return f
@@ -193,13 +196,13 @@ def s_l2(w):
 
 @strip('L6', 'Einfangen: Fünf Kugeln finden eine Mitte', az=0, target=(0, 0, 1.28), frame=4.0, flat=.76)
 def s_l6(w):
-    for t, k in (('Fünf Steine am Boden', .0), ('Der erste wird leicht', .34), ('Etwas in der Mitte hält sie', .66), ('Fünf Bahnen, ein Wesen', 1.)): yield t, (lambda k=k: fig('L6', kk=k))
+    for t, k in (('Fünf Steine am Boden', .0), ('Der erste wird leicht', .26), ('Etwas in der Mitte hält sie', .66), ('Fünf Bahnen, ein Wesen', 1.)): yield t, (lambda k=k: fig('L6', kk=k))
 
-@strip('N3', 'Aussprechen: Aus einem Gedanken wird ein lautes Wort', az=14, target=(-.30, .1, .96), frame=3.4, flat=.70)
+@strip('N3', 'Aussprechen: Aus einem Gedanken wird ein lautes Wort', az=14, target=(-.12, .1, .98), frame=3.70, flat=.70)
 def s_n3(w):
     for t, k in (('Ein Punkt', dict(k=.05, words=0)), ('Es denkt nach', dict(k=.45, words=0)), ('Kleine Worte zuerst', dict(k=.80, words=2)), ('HALT. Das Wort bleibt stehen', dict(k=1., words=4))): yield t, (lambda k=k: fig('N3', **k))
 
-@strip('M1', 'Aufstehen: Eine alte Brücke geht los', az=52, target=(0, 0, .60), frame=3.0, flat=.56)
+@strip('M1', 'Aufstehen: Eine alte Brücke geht los', az=52, target=(-.10, .24, .62), frame=3.95, flat=.44)
 def s_m1(w):
     for t, k in (('Eine Brücke wie jede andere', .0), ('Die Pfeiler lösen sich', .34), ('Der vorderste hebt den Fuß', .68), ('Sie geht, mit allem, was auf ihr fährt', 1.)): yield t, (lambda k=k: fig('M1', k_=k))
 
