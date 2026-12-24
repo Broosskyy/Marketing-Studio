@@ -50,7 +50,7 @@ namespace Nexus
             {
                 case "step_r": case "step_l": case "soft_r": case "soft_l": Step(e); break;
                 case "core": Fx.Flare(Rig.Chest.position+transform.forward*.2f, 1.4f, .3f, Fx.Amber, Fx.White); break; case "helmet": Sfx.Play("helmet_close", Center, .8f); break;
-                case "ignite": Burst(); bool asc = Form == Form.Ascended; Fx.Light(Center, asc ? Fx.Amber : Fx.Teal, 40, 22, .7f); Fx.Shell(Center, .6f, asc ? 6 : 3, .7f, asc ? Fx.White : Fx.Teal, Fx.Amber); if (Form != Form.Suit) { Fx.Warp(Center, 9, .6f, .09f); Cam.Quake(Center, .55f, 30); Combat.Blast(Center, 7, 60*Power, true, Element.Shock, 16, 80); if (Kit.Ground(transform.position, out var h, 1, 4)) { Fx.Ring(h.point, h.normal, .5f, 8, .7f, Fx.White, asc ? Fx.Amber : Fx.Coral); Fx.Scorch(h.point, h.normal, 5, Fx.Amber); } Look_(); } break;
+                case "ignite": Burst(); bool asc = Form == Form.Ascended; Fx.Light(Center, asc ? Fx.Amber : Fx.Teal, 40, 22, .7f); Fx.Wave(Center, asc ? 6 : 3, .6f, asc ? Fx.White : Fx.Teal, Fx.Amber); if (Form != Form.Suit) { Fx.Warp(Center, 9, .6f, .09f); Cam.Quake(Center, .55f, 30); Combat.Blast(Center, 7, 60*Power, true, Element.Shock, 16, 80); if (Kit.Ground(transform.position, out var h, 1, 4)) { Fx.Ring(h.point, h.normal, .5f, 8, .7f, Fx.White, asc ? Fx.Amber : Fx.Coral); Fx.Scorch(h.point, h.normal, 5, Fx.Amber); } Look_(); } break;
                 case "slam": break; default: Blade.OnAnim(e); break;
             }
         }

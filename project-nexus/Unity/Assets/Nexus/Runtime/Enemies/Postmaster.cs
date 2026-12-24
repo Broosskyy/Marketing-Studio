@@ -162,7 +162,7 @@ namespace Nexus
         void Arrived()
         {
             Vector3 p = transform.position;
-            Fx.Explode(p+Vector3.up*.3f, 4, Boom.Gold, false);
+            Fx.Explode(p+Vector3.up*.3f, 4, Boom.Impact, false);
             Fx.Emit(Puff.Dust, p, Vector3.up, .7f, 16, 7, .9f, 1.2f, new Color(.8f, .75f, .67f, .6f), 1);
             Sfx.Play("hammer_slam", p, 1, .9f, 40);
             Cam.Quake(p, .5f, 34);

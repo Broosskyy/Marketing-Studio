@@ -22,6 +22,7 @@ namespace Nexus
 #if !NEXUS_SIM
                 case "signs": return SignPart();
                 case "blows": return BlowPart();
+                case "bursts": return BurstPart();
                 case "mortal": return MortalPart();
                 case "sound": return SoundPart();
                 case "film": return FilmPart();

@@ -206,7 +206,7 @@ namespace Nexus
         {
             float r = Attacks.Get(id).Radius;
             Vector3 p = transform.position;
-            Fx.Explode(p+Vector3.up*.3f, r*.8f, Boom.Gold, false);
+            Fx.Explode(p+Vector3.up*.3f, r*.8f, Boom.Impact, false);
             Fx.Emit(Puff.Dust, p, Vector3.up, .7f, 16, 7, .9f, 1.2f, new Color(.8f, .75f, .67f, .6f), 1);
             Sfx.Play("hammer_slam", p, 1, .9f, 40);
             Cam.Quake(p, .5f, 34);

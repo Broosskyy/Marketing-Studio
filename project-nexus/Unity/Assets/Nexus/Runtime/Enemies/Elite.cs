@@ -95,7 +95,7 @@ namespace Nexus
             if (plate > 0) return;
             h.Broken = true;
             Halt(1.6f);
-            Fx.Shell(Center, Size, Size*2.4f, .3f, Fx.White, Fx.Amber);
+            Fx.Wave(Center, Size*2.6f, .32f, Fx.White, Fx.Amber);
             Fx.Emit(Puff.Chip, Center, Vector3.up, .9f, 22, 8, .14f, 1.4f, Color.white, Size*.5f);
             Hud.Note(Loc.T("Plates broken"));
         }

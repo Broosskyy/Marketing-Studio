@@ -179,7 +179,7 @@ namespace Nexus
         {
             fed = e;
             age = Mathf.Min(age, 2.4f);
-            Fx.Shell(transform.position, 1, 5, .4f, Fx.White, e == Element.Frost ? Fx.Cyan : Fx.Violet);
+            Fx.Explode(transform.position, 2, e, false);
             Hud.Note(Loc.T(e == Element.Frost ? "Frozen well" : "Charged well"));
         }
 
@@ -225,7 +225,7 @@ namespace Nexus
         {
             Vector3 p = transform.position;
             float dmg = PowerBook.Get("well").Damage*hero.Power*(fed == Element.Gravity ? 1 : 1.35f);
-            Fx.Explode(p, 7, fed == Element.Gravity ? Boom.Void : Boom.Plasma);
+            Fx.Explode(p, 7, fed);
             Combat.Blast(p, 9, dmg, true, fed == Element.Gravity ? Element.Blast : fed, 18, 120, hero.Guns.Hit);
             if (fed == Element.Frost)
                 foreach (var f in Foe.All.ToArray())

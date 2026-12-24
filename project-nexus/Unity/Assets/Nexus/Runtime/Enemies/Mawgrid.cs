@@ -67,7 +67,7 @@ namespace Nexus
 
         // ---- phase changes
         void Second() { Phase = 2; state = 101; t = 0; Sfx.Play("boss_roar", Center, 1, .9f, 45); Hud.Banner("THE MAZE RISES", "Bait a bite, then strike the open core"); Sfx.Intensity(1); BuildMaze(); }
-        void Ascend() { Phase = 3; open = 0; state = 102; t = 0; Clear(); EndBeam(); Sfx.Play("boss_roar", Center, 1, 1.1f, 50); Hud.Banner("MAWGRID UNFOLDS", "Take off and finish it above the plaza"); Fx.Explode(Center, 12, Boom.Pixel); Fx.Shell(Center, 3, 24, 1, Fx.White, Fx.Magenta); Fx.Warp(Center, 45, .8f, .12f); Cam.Quake(Center, .9f, 90); Game.Slow(.35f, 1.2f); var tr = ground.transform; ground.gameObject.SetActive(false); air.gameObject.SetActive(true); Use(air); core = BossPart.On(this, coreT, "core", 9e9f, 1.8f); }
+        void Ascend() { Phase = 3; open = 0; state = 102; t = 0; Clear(); EndBeam(); Sfx.Play("boss_roar", Center, 1, 1.1f, 50); Hud.Banner("MAWGRID UNFOLDS", "Take off and finish it above the plaza"); Fx.Explode(Center, 12, Boom.Pixel); Fx.Wave(Center, 22, 1, Fx.White, Fx.Magenta); Fx.Warp(Center, 45, .8f, .12f); Cam.Quake(Center, .9f, 90); Game.Slow(.35f, 1.2f); var tr = ground.transform; ground.gameObject.SetActive(false); air.gameObject.SetActive(true); Use(air); core = BossPart.On(this, coreT, "core", 9e9f, 1.8f); }
         void Die()
         {
             if (dead) return; dead = true; Health = 0; state = 103; t = 0; EndBeam(); foreach (var f in Foe.All.ToArray()) f.Take(new Hit { Damage = 9999, Dir = Vector3.up, Point = f.Center }); Sfx.Play("boss_death", Center, 1, 1, 70); Game.Slow(.22f, 1.6f); Hud.Banner("", ""); from = transform.position; Cam.Direct(null, new Cam.Shot { A = Center+Quaternion.Euler(0, yaw+35, 0)*new Vector3(0, 3, 27), B = Center+Quaternion.Euler(0, yaw-20, 0)*new Vector3(0, 9, 24), LookA = Center, LookB = Center+Vector3.down*2, Time = 4.6f, FovA = 48, FovB = 62 });
@@ -85,7 +85,7 @@ namespace Nexus
             else if (state == 103)
             {
                 transform.position = from+Vector3.down*Mathf.Min(12, t*t*2)+UnityEngine.Random.insideUnitSphere*.15f; jaw = 1; if (Kit.Chance(dt*22)) { Vector3 p = Center+UnityEngine.Random.insideUnitSphere*7; Fx.Explode(p, Kit.R(2, 5), Kit.Pick(Boom.Pixel, Boom.Plasma, Boom.Fire), Kit.Chance(.5f)); } flash = Mathf.PingPong(t*8, 1); m.transform.localScale = Vector3.one*(1-Mathf.Clamp01((t-2.3f)/.6f)*.92f);
-                if (t > 2.95f) { Vector3 c = transform.position+Vector3.up*4; Look.Exposure = 2; Fx.Explode(c, 16, Boom.Pixel); Fx.Explode(c, 10, Boom.Gold); Fx.Shell(c, 2, 60, 1.4f, Fx.White*2, Fx.Teal); Fx.Warp(c, 80, 1, .16f); Fx.Emit(Puff.Pixel, c, Vector3.up, 1, 260, 34, .55f, 3.4f, Color.white, 4); Fx.Light(c, Fx.White, 200, 120, 1.3f); Cam.Quake(c, 1, 160); Sfx.Play("ultimate_blast", c, 1, 1, 90); var ev = Fallen; Destroy(gameObject); ev?.Invoke(); }
+                if (t > 2.95f) { Vector3 c = transform.position+Vector3.up*4; Look.Exposure = 2; Fx.Explode(c, 16, Boom.Pixel); Fx.Explode(c, 10, Boom.Gold); Fx.Wave(c, 45, 1.4f, Fx.White, Fx.Teal); Fx.Warp(c, 80, 1, .16f); Fx.Emit(Puff.Pixel, c, Vector3.up, 1, 260, 34, .55f, 3.4f, Color.white, 4); Fx.Light(c, Fx.White, 200, 120, 1.3f); Cam.Quake(c, 1, 160); Sfx.Play("ultimate_blast", c, 1, 1, 90); var ev = Fallen; Destroy(gameObject); ev?.Invoke(); }
             }
         }
 

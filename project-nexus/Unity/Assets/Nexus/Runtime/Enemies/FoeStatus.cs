@@ -93,7 +93,7 @@ namespace Nexus
                 Telegraph.Cancel(this);
                 Staggered();
             }
-            Fx.Shell(Center, Size*.4f, Size*1.6f, .35f, Fx.White, Fx.Cyan);
+            if (Kit.Ground(Center, out var floor, 0, Height+1)) Fx.Crystals(floor.point, floor.normal, Size*1.5f, 9, frozen);     // the ice stands as long as it holds
             Fx.Emit(Puff.Chip, Center, Vector3.up, .8f, 10, 3, .08f, .9f, Color.white, Size*.6f);
             Sfx.Play("glass_break", Center, .4f, 1.7f);
         }
@@ -106,7 +106,8 @@ namespace Nexus
             h.Crit = true;
             h.Stagger += 60;
             Vector3 c = Center;
-            Fx.Shell(c, Size*.6f, Size*2.6f, .3f, Fx.White, Fx.Cyan);
+            Fx.Crystals(c, Vector3.up, Size*1.5f, 6, .3f);
+            Fx.Crystals(c, Vector3.down, Size*1.5f, 6, .3f);
             Fx.Emit(Puff.Chip, c, Vector3.up, .95f, 26, 9, .16f, 1.4f, Color.white, Size*.5f);
             Fx.Emit(Puff.Spark, c, Vector3.up, 1, 18, 10, .06f, .5f, Fx.Cyan);
             Sfx.Play("glass_break", c, 1, 1, 14);

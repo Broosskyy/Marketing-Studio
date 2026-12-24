@@ -67,6 +67,7 @@ namespace Nexus
             yield return Variants(h);
             yield return Floors(h);
             yield return HeldCharge(h, plaza);
+            yield return LateShell(h, plaza);
             yield return BossSong(h);
             yield return Outside(h, plaza);
             yield return Leftovers(h, plaza);
@@ -172,6 +173,24 @@ namespace Nexus
             Check($"a raised guard ends the charged shot (charge {level:0.00}, half a second later {left:0.00})", level > .1f && left <= 0);
         }
 
+        /// <summary>Two rings side by side: a shell that comes a picture too late must not take the ring of the next one away.</summary>
+        IEnumerator LateShell(Hero h, Vector3 plaza)
+        {
+            Gone();
+            var by = Dummy<Lancer>(plaza+Vector3.forward*30, 900);
+            yield return Wait(.5f);
+            Vector3 a = plaza+Vector3.left*3, b = plaza+Vector3.right*3;
+            Telegraph.Mark(by, "mawgrid.rain", a, -1, .4f, false);
+            yield return Wait(.2f);
+            Telegraph.Mark(by, "mawgrid.rain", b, -1, 1.2f, false);
+            yield return Until(() => Telegraph.Live.Count(s => s.By == by) < 2, 2);
+            Telegraph.Strike(by, "mawgrid.rain", a);
+            yield return null;
+            Check($"a late shell leaves the ring of the next one alone ({Telegraph.Live.Count(s => s.By == by && !s.Struck)} of 1 left)", Telegraph.Live.Count(s => s.By == by && !s.Struck) == 1);
+            Telegraph.Cancel(by);
+            Gone();
+        }
+
         IEnumerator BossSong(Hero h)
         {
             Game.God = true;
@@ -208,31 +227,57 @@ namespace Nexus
         {
             Game.God = true;
             Gone();
-            int inWall = 0, lost = 0, all = 0;
-            for (int round = 0; round < 3; round++)
+            int inWall = 0, lost = 0, all = 0, sea = 0;
+            var how = new List<string>();
+            for (int round = 0; round < 7; round++)
             {
                 h.Teleport(plaza+Vector3.back*8, 0);
                 yield return Wait(.4f);
                 var list = new List<Foe>();
+                var names = new List<string>();
+                var last = new List<Vector3>();
                 for (int i = 0; i < 10; i++)
                 {
                     Vector3 p = plaza+Quaternion.Euler(0, i*36, 0)*Vector3.forward*(8+round*7);
+                    // From the fourth round on right in front of the houses, where two walls can meet.
+                    if (round > 2)
+                    {
+                        Vector3 way = Quaternion.Euler(0, i*36+(round-3)*9, 0)*Vector3.forward;
+                        if (!Physics.Raycast(plaza+Vector3.up*1.2f, way, out var wall, 90, L.Solid, QueryTriggerInteraction.Ignore)) continue;
+                        p = wall.point-way*2.2f;
+                    }
                     if (!Kit.Ground(p, out var g, 3, 8)) continue;
                     list.Add(i%3 == 0 ? Foe.Spawn<Lancer>(g.point) : i%3 == 1 ? Foe.Spawn<Skitter>(g.point) : (Foe)Foe.Spawn<Warden>(g.point));
+                    names.Add($"{list[list.Count-1].Name} from ({g.point.x:0}, {g.point.y:0}, {g.point.z:0})");
+                    last.Add(g.point);
                 }
                 yield return Wait(1);
                 foreach (var f in list) if (f) { f.Max = f.Health = 9000; f.Take(new Hit { Damage = 1, Push = 60, Stagger = 90, Dir = (Kit.Flat(f.Center-plaza).normalized+Vector3.up*.35f).normalized, Point = f.Center, FromHero = true, Kind = Element.Impact }); }
-                yield return Wait(4);
-                foreach (var f in list)
+                for (float t = 0; t < 4; t += Time.deltaTime)
                 {
+                    yield return null;
+                    for (int i = 0; i < list.Count; i++) if (list[i]) last[i] = list[i].transform.position;
+                }
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var f = list[i];
                     all++;
-                    if (!f || f.transform.position.y < World.Water-1 || !Kit.Ground(f.transform.position+Vector3.up*.6f, out _, 1, 60)) { lost++; continue; }
+                    if (!f || f.transform.position.y < World.Water-1 || !Kit.Ground(f.transform.position+Vector3.up*.6f, out _, 1, 60))
+                    {
+                        // Over the quay into the open sea is a fair end. With a floor or a roof above the last place it fell through the world.
+                        Vector3 p = last[i];
+                        bool under = Physics.Raycast(new Vector3(p.x, 300, p.z), Vector3.down, out var above, 300-p.y, L.Sight, QueryTriggerInteraction.Ignore);
+                        if (under) lost++; else sea++;
+                        how.Add($"{names[i]} ended at ({p.x:0.0}, {p.y:0.0}, {p.z:0.0})"+(under ? $" below {above.collider.name}" : " in the sea"));
+                        continue;
+                    }
                     if (Physics.CheckSphere(f.Center, f.Size*.3f, L.Solid, QueryTriggerInteraction.Ignore)) inWall++;
                 }
                 Gone();
                 yield return Wait(.3f);
             }
-            Check($"thrown enemies stay in the world ({all} thrown, {lost} lost, {inWall} inside walls)", all > 20 && lost == 0 && inWall == 0);
+            foreach (var s in how) log.AppendLine("  "+s);
+            Check($"thrown enemies stay in the world ({all} thrown, {lost} fell through it, {inWall} inside walls, {sea} into the sea)", all > 50 && lost == 0 && inWall == 0);
             Game.God = false;
         }
 

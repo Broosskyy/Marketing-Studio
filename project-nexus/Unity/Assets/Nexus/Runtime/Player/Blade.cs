@@ -302,7 +302,7 @@ namespace Nexus
             if (clip == "fin_tide") Tide(c, f, dmg);
             else if (clip == "fin_gavel" && ground)
             {
-                Fx.Explode(g.point, 3.2f, Boom.Gold);
+                Fx.Explode(g.point, 3.2f, Boom.Impact);
                 Fx.Ring(g.point, g.normal, .4f, 6.5f, .5f, Fx.White, Fx.Amber, .16f);
                 Combat.Blast(g.point, 5.5f, dmg*.5f, true, Element.Impact, 14, 80, hero.Guns.Hit);
                 foreach (var foe in Foe.All.ToArray())

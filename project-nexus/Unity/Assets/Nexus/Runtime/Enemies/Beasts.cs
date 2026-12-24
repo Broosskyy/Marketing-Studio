@@ -423,7 +423,7 @@ namespace Nexus
         {
             grip = 0;
             anchor = 4.5f;
-            Fx.Shell(Center, 2, .5f, .3f, Fx.White, Fx.Magenta);
+            Fx.Ring(Center, Vector3.up, 1.9f, .5f, .3f, Fx.White*.7f, Fx.Magenta, .12f);
             Sfx.Play("hit_shield", Center, .7f, .6f);
         }
 

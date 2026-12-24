@@ -155,17 +155,18 @@ namespace Nexus
                 if (first == null || off < best) { first = s; best = off; }
                 if (!s.Flat || !by) { s.Struck = true; if (!by) break; }
             }
-            if (first == null)
+            // A sign that ran out just before a late picture still was a warning. Its place decides, or the late shell takes the ring of the next one away.
+            bool ended = last.By == by && last.Id == id && Time.time-last.End < .2f;
+            if (first == null || ended && at is Vector3 q && Kit.Flat(last.Place-q).sqrMagnitude < best)
             {
-                // A sign that ran out just before a late picture still was a warning.
-                if (last.By == by && last.Id == id && Time.time-last.End < .2f) { Note(new Record { Def = Attacks.Get(id), Waited = last.Age+Time.time-last.End, Planned = last.Span, Seen = last.Seen, Hitch = last.Hitch }); last.By = null; }
+                if (ended) { Note(new Record { Def = Attacks.Get(id), Waited = last.Age+Time.time-last.End, Planned = last.Span, Seen = last.Seen, Hitch = last.Hitch }); last.By = null; }
                 else if (Game.Auto && Mute.Count < 60) Mute.Add(id);
                 return;
             }
             first.Struck = true;
             Note(new Record { Def = first.Def, Waited = first.New ? 0 : first.Age+Time.deltaTime*(first.Tied && first.By is Foe f && f ? f.Tempo : 1), Planned = first.Span, Seen = first.Seen, Hitch = Mathf.Max(first.Hitch, Time.deltaTime) });
         }
-        static (Component By, string Id, float End, float Age, float Span, float Hitch, bool Seen) last;
+        static (Component By, string Id, float End, float Age, float Span, float Hitch, bool Seen, Vector3 Place) last;
         static void Note(Record r) { if (Game.Auto && Records.Count < 4000) Records.Add(r); }
 
         static void Cue(AttackDef d, Vector3 at, float vol)
@@ -229,7 +230,7 @@ namespace Nexus
                 bool gone = !s.Flat && !Able(s.By);
                 if (gone || s.Age > s.Span+(s.Flat ? .09f : .12f))
                 {
-                    if (!gone && !s.Struck) last = (s.By, s.Def.Id, Time.time, s.Age, s.Span, s.Hitch, s.Seen);
+                    if (!gone && !s.Struck) last = (s.By, s.Def.Id, Time.time, s.Age, s.Span, s.Hitch, s.Seen, s.Place);
                     Drop(i);
                     continue;
                 }

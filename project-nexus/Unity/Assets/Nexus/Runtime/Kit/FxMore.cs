@@ -41,7 +41,7 @@ namespace Nexus
         {
             if (live.Count < Profiles.Now.Surfaces) return;
             int old = 0;
-            for (int i = 0; i < live.Count; i++) if (live[i].Fade) { old = i; break; }
+            for (int i = 0; i < live.Count; i++) if (live[i].Fade || live[i].Quick > 0) { old = i; break; }
             Drop(live[old]);
             live.RemoveAt(old);
         }
@@ -164,7 +164,7 @@ namespace Nexus
         public static void Shock(Vector3 pos, float radius, float life, Color colour)
         {
             if (!me) return;
-            Pressure(pos, radius*2, life, colour*.5f, .13f);
+            Pressure(pos, radius*2, life, Color.black, .13f);      // only the air bends, a visible sphere would be a shield
             if (!Kit.Ground(pos, out var h, .5f, radius)) return;
             Ring(h.point, h.normal, radius*.1f, radius, life, colour, colour*.5f, .16f);
             Ring(h.point, h.normal, radius*.05f, radius*.7f, life*1.3f, colour*.6f, colour*.3f, .4f);

@@ -69,7 +69,9 @@ namespace Nexus
         protected void Face(Vector3 d, float rate, float dt) { d = Kit.Flat(d); if (d.sqrMagnitude < .01f) return; yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(d.x, d.z)*Mathf.Rad2Deg, 1-Mathf.Exp(-rate*dt)); transform.rotation = Quaternion.Euler(0, yaw, 0); }
         void Move(float dt)
         {
-            if (lifted > 0) Rise(dt); else if (!Flier) V.y -= (juggle > 0 ? 11 : 26)*dt; else if (stun > 0) V.y -= 10*dt; Vector3 p = transform.position, step = V*dt; float len = step.magnitude; if (len > .0005f && Physics.SphereCast(p+Vector3.up*(Size+.25f), Size*.7f, step/len, out var h, len+.05f, L.Sight, QueryTriggerInteraction.Ignore) && h.normal.y < .6f) { V = Vector3.ProjectOnPlane(V, h.normal); step = V*dt; } p += step;
+            if (lifted > 0) Rise(dt); else if (!Flier) V.y -= (juggle > 0 ? 11 : 26)*dt; else if (stun > 0) V.y -= 10*dt; Vector3 p = transform.position, step = V*dt; RaycastHit h;
+            // What is left after one wall can lead into the next: without the second look a hard throw into a corner ends inside the building, where no ray sees a floor.
+            for (int k = 0; k < 3; k++) { float len = step.magnitude; if (len < .0005f || !Physics.SphereCast(p+Vector3.up*(Size+.25f), Size*.7f, step/len, out h, len+.05f, L.Sight, QueryTriggerInteraction.Ignore) || h.normal.y >= .6f) break; V = k < 2 ? Vector3.ProjectOnPlane(V, h.normal) : new Vector3(0, Mathf.Min(0, V.y), 0); step = V*dt; } p += step;
             if (Flier) { if (Kit.Ground(p, out var g, 3, 1.4f) && p.y < g.point.y+1.4f) { p.y = Mathf.Lerp(p.y, g.point.y+1.4f, dt*6); if (V.y < 0) V.y = 0; } }
             else { bool was = grounded; /* the ray starts above the old position, or a long frame puts it below the ground and the enemy falls out of the world */ bool land = Kit.Ground(p, out h, 1.1f+Mathf.Max(0, -step.y), was ? .5f : .05f+Mathf.Max(0, -step.y)); grounded = V.y <= .1f && land; if (grounded) { if (!was && V.y < -9) { Touch(-V.y); Dropped(-V.y); } p.y = h.point.y; V.y = Mathf.Min(0, V.y); if (V.y < -1) V.y = -1; } } transform.position = p;
         }
