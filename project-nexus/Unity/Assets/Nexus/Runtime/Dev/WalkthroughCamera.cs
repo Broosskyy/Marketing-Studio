@@ -10,14 +10,21 @@ using UnityEngine;
 namespace Nexus
 {
     /// <summary>
-    /// Part "camera": real play next to walls, in corners and small rooms, in fights, at the big bosses, in flight, on lifts and in vehicles.
+    /// Parts "camera" (walls and corners), "camerarooms" (small rooms and streets), "camerafights" (fights, big bosses, flight, lifts, vehicles) and
+    /// "cameraviews" (body sizes, talks, every situation once): real play in four runs of a few minutes each.
     /// Every picture that is shown is measured after everything has moved: is the camera inside something, can the player be seen, did it jump.
     /// -nexus-scenes walls,street limits the run, -nexus-films writes pictures for short films.
     /// </summary>
     public sealed partial class Walkthrough
     {
         /// <summary>Parts for camera and controls, null for all others.</summary>
-        IEnumerator ControlPart(string p) => p == "camera" ? CameraPart() : p == "controls" ? ControlsPart() : null;
+        IEnumerator ControlPart(string p) => CameraParts.TryGetValue(p, out var scenes) ? CameraPart(scenes) : p == "controls" ? ControlsPart() : null;
+        static readonly Dictionary<string, string[]> CameraParts = new()
+        {
+            ["camera"] = new[] { "walls", "corners" }, ["camerarooms"] = new[] { "rooms", "street" },
+            ["camerafights"] = new[] { "fight", "lock", "postmaster", "mawgrid", "air", "lifts", "drive" }, ["cameraviews"] = new[] { "sizes", "talks", "states", "modes" },
+        };
+        string[] course;
 
         /// <summary>-nexus-wear basalt plays any part in another armour, to see that nothing is impossible in it.</summary>
         IEnumerator Worn()
@@ -254,7 +261,7 @@ namespace Nexus
         bool Wanted(string name)
         {
             string only = Argument("-nexus-scenes");
-            return string.IsNullOrEmpty(only) || only.Split(',').Contains(name);
+            return string.IsNullOrEmpty(only) ? course.Contains(name) : only.Split(',').Contains(name);
         }
         readonly StringBuilder story = new StringBuilder();
         IEnumerator Scene(string name, IEnumerator play, ITarget boss = null, bool steered = false)
@@ -480,8 +487,11 @@ namespace Nexus
         }
 
         // ---------------------------------------------------------------- the part
-        IEnumerator CameraPart()
+        IEnumerator CameraPart(string[] scenes)
         {
+            course = scenes;
+            watched.Clear();
+            story.Clear();
             var h = Game.Hero;
             Look.Rate = 0;
             Look.Drift = false;
