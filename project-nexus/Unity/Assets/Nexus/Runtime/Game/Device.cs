@@ -69,6 +69,7 @@ namespace Nexus
             Class = Pretended != null ? Nexus.Handheld.Class(Pretended.Memory, Pretended.Cores, Pretended.Clock) : Real();
             next = 6;
             if (Application.isMobilePlatform) Turn();
+            else Shaped();
 #if !NEXUS_SIM
             Application.lowMemory -= Low;
             Application.lowMemory += Low;
@@ -95,7 +96,15 @@ namespace Nexus
             Screen.orientation = ScreenOrientation.AutoRotation;
         }
 
+        /// <summary>The window gets the shape of the pretended display, as large as it fits on a monitor of 1920x1200.</summary>
+        static void Shaped()
+        {
+            float k = Mathf.Min(1, Mathf.Min(1800f/Pretended.W, 1100f/Pretended.H));
+            Screen.SetResolution(Mathf.RoundToInt(Pretended.W*k), Mathf.RoundToInt(Pretended.H*k), FullScreenMode.Windowed);
+        }
+
         // ---- size
+        static int wide, high;
         static float density = 1;
         /// <summary>Pixels per dp. A dp is about a 160th of an inch, the owner's setting for the display size is part of it.</summary>
         public static float Density => Pretended != null ? Pretended.Density*Screen.height/Pretended.H : density;
@@ -151,6 +160,14 @@ namespace Nexus
         {
             if (!Handheld) return;
             Awake(dt);
+            // Folded open, split screen, or the first frame after the window got its shape: everything that counts in dp is fitted again.
+            if (Screen.width != wide || Screen.height != high)
+            {
+                bool first = wide == 0;
+                wide = Screen.width;
+                high = Screen.height;
+                if (!first) Settings.Apply();
+            }
             if ((next -= dt) > 0) return;
             next = 5;
             Read();

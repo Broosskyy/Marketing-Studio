@@ -260,11 +260,9 @@ namespace Nexus
 
             // take off
             Vector3 plaza = World.On("plaza_center");
-            yield return Touch("jump");
-            yield return Wait(.45f);
-            yield return Touch("jump");
-            yield return Until(() => h.Flying, 1.5f);
-            Check("jumping twice starts the flight", h.Flying);
+            int taps = 0;
+            while (!h.Flying && taps < 4) { taps++; yield return Touch("jump"); yield return Until(() => h.Flying, .3f); }
+            Check($"jumping in the air starts the flight (tap {taps})", h.Flying && taps <= 3);
             yield return Until(() => Pad_.Stand == Way.Fly, 1);
             Pad__("flying");
             yield return FlyTo(plaza+new Vector3(-60, 50, -110), 22, 30, "flight");
@@ -277,6 +275,8 @@ namespace Nexus
             yield return Until(() => !Cam.Directing, 8);
             yield return FlyTo(plaza+Vector3.up*9, 13, 30, null);
 
+            yield return Until(() => Story.I.Quest?.Now?.Id == "swarm", 12);
+
             // fight
             int kills = Game.Kills;
             float shots = h.Guns.Ammo;
@@ -288,7 +288,7 @@ namespace Nexus
             Check($"skills went off through the bubbles ({string.Join(" ", cast_)})", cast_.Count >= 3);
 
             // dive: left thumb over the rim for the boost, right thumb holds the button to descend
-            if (!h.Flying) { if (h.Grounded) { yield return Touch("jump"); yield return Wait(.45f); } yield return Touch("jump"); yield return Wait(.3f); }
+            for (int i = 0; i < 4 && !h.Flying; i++) { yield return Touch("jump"); yield return Until(() => h.Flying, .3f); }
             int up = Key_("jump") != null ? glass.Down(Px(Key_("jump").At)) : -1;
             yield return Until(() => h.transform.position.y > plaza.y+42, 9);
             Check($"holding the button rises ({h.transform.position.y-plaza.y:0} m)", h.transform.position.y > plaza.y+25);

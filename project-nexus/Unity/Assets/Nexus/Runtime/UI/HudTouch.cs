@@ -41,13 +41,13 @@ namespace Nexus
             float right = r+172*k;   // left of the three buttons in the upper corner
             vitals.At(0, 0, zoneAt, 6*k, 430, 110, .5f, 0);
             vitals.localScale = Vector3.one*fit;
-            feed.At(0, 1, l, -52*k, 420, 400, 0, 1);
+            feed.At(0, 1, l, -72*k, 420, 400, 0, 1);
             credits.At(1, 1, -right-40, -14*k, 300, 44);
-            place.At(0, 0, zoneAt-zoneWide*.5f, 6*k+118*fit, zoneWide, 50);
+            place.At(0, 1, l, -44*k, 600, 50);
             gunBox.At(0, 0, zoneAt, 6*k+118*fit, 420, 120, .5f, 0);
             compass.sizeDelta = new Vector2(Mathf.Min(760, w-2*Mathf.Max(right+150, l+300)), 60);
             bossBox.localScale = Vector3.one*.8f;
-            flight.At(.5f, .5f, -470, -20, 200, 110, 0, .5f);
+            flight.At(.5f, .5f, Mathf.Max(-470, l+130*k*TouchLayout.Scale(new Vector2(s.width, s.height)/Device.Density)-w*.5f), 40, 200, 110, 0, .5f);
             vehT.At(1, 1, -r, -56*k, 400, 90);
             vehBoost.transform.parent.At(1, 1, -r, -56*k-96, 320, 12);
             vehArmor.transform.parent.At(1, 1, -r, -56*k-114, 320, 8);
@@ -61,6 +61,16 @@ namespace Nexus
             if (scene) { sub.At(.5f, 0, 0, 104, 1060, 72, .5f, 1); who.At(.5f, 0, 0, 108, 1060, 32, .5f, 0); subBack.At(.5f, 0, 0, 90, 1500, 210, .5f, .5f); }
             help.At(.5f, 1, 0, -70*k, Mathf.Min(1000, w*.6f), 32, .5f, 1);
             help.horizontalOverflow = HorizontalWrapMode.Wrap;
+        }
+        /// <summary>On a phone the list of found things stands at the left edge, so its lines begin there.</summary>
+        static void FromLeft(RectTransform line)
+        {
+            line.At(0, 1, 60, 0, line.sizeDelta.x, line.sizeDelta.y);
+            var bar = (RectTransform)line.GetChild(0);
+            bar.At(0, .5f, 0, 0, bar.sizeDelta.x, bar.sizeDelta.y);
+            var t = line.GetComponentInChildren<UnityEngine.UI.Text>();
+            t.alignment = TextAnchor.MiddleLeft;
+            t.Fill(16, 0, 8, 0);
         }
         void Remember()
         {

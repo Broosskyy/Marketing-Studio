@@ -126,14 +126,18 @@ namespace Nexus.EditorTools
                         var v = pass.CompileVariant(stage, on, api, BuildTarget.Android);
                         done++;
                         if (!v.Success) { wrong.Add($"{pass.Name} {stage} [{string.Join(" ", on)}]: "+string.Join(" | ", v.Messages.Select(m => m.message+" "+m.messageDetails).Take(3))); continue; }
-                        if (stage == ShaderType.Fragment) most = Mathf.Max(most, v.TextureBindings.Length);
+                        if (stage == ShaderType.Fragment && api == ShaderCompilerPlatform.GLES3x) most = Mathf.Max(most, Samplers(v.ShaderData));
                         instructions = Mathf.Max(instructions, v.ShaderData.Length);
                     }
                 }
             }
-            Check($"{shader.name} for {api}", wrong.Count == 0 && done > 0, $"{done} variants, at most {most} textures, largest {instructions/1024f:0.0} kB");
+            Check($"{shader.name} for {api}", wrong.Count == 0 && done > 0, $"{done} variants, largest {instructions/1024f:0.0} kB");
             foreach (string w in wrong.Take(6)) log.AppendLine("      "+w);
-            if (api == ShaderCompilerPlatform.GLES3x) Check($"{shader.name}: no more than 16 textures", most <= 16, most.ToString());
+            if (api == ShaderCompilerPlatform.GLES3x) Check($"{shader.name}: 1 to 16 textures in the pixel stage", most <= 16 && (most > 0 || Plain.Contains(shader.name)), most.ToString());
         }
+        /// <summary>Shaders without any texture. For all others a count of 0 means that the counting is broken.</summary>
+        static readonly string[] Plain = { "Nexus/Wire" };
+        /// <summary>The compiler hands out plain GLSL for OpenGL ES, but no list of textures. So the declarations are counted.</summary>
+        static int Samplers(byte[] code) => System.Text.RegularExpressions.Regex.Matches(System.Text.Encoding.ASCII.GetString(code), @"\buniform\s+(?:\w+\s+)*?[iu]?sampler\w+\s+(\w+)").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value).Distinct().Count();
     }
 }
