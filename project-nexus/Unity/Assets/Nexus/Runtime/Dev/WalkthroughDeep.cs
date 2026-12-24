@@ -21,6 +21,8 @@ namespace Nexus
         readonly Dictionary<Mesh, (Vector3[] p, Vector3[] n)> shapes = new Dictionary<Mesh, (Vector3[], Vector3[])>();
         const float Cell = .04f;
         int skinPoints, gunPoints;
+        /// <summary>How far the drawn right eye is from where the head bone has it: proof that skin and bones are compared in one space.</summary>
+        float eyeOff;
 
         /// <summary>Points and directions of a model, read once.</summary>
         (Vector3[] p, Vector3[] n) Shape(Mesh m)
@@ -198,7 +200,7 @@ namespace Nexus
             foreach (var r in rig.GetComponentsInChildren<Renderer>())
             {
                 // the flames of the nozzles are called after their width and are not part of the body
-                if (!r.enabled || r.name.Length == 0 || char.IsDigit(r.name[0]) || r.GetComponentInParent<NxModel>() is NxModel own && Weapon_(rig, own) || r.name.Contains("lod") || r.name.StartsWith("layer")) continue;
+                if (!r.enabled || r.name.Length == 0 || char.IsDigit(r.name[0]) || r.GetComponentInParent<NxModel>() is NxModel own && Weapon_(rig, own) || r.name.Contains("lod") || r.name.StartsWith("layer") || /* hair gives way */ r.name == "hair") continue;
                 Vector3[] p, n;
                 Matrix4x4 m;
                 Mesh from;
@@ -212,8 +214,10 @@ namespace Nexus
                         p = Pull(v, 0, VertexAttributeFormat.Float32);
                         n = Pull(v, 12, VertexAttributeFormat.Float32);
                     }
-                    m = s.localToWorldMatrix;
+                    // what comes out of the skinning lies in the space of the root bone, not in that of the renderer: with the other one the skin hung a metre below the figure and nothing could touch it
+                    m = s.rootBone ? s.rootBone.localToWorldMatrix : s.localToWorldMatrix;
                     from = s.sharedMesh;
+                    if (r.name == "eye_r") { Vector3 mid = default; foreach (var q in p) mid += q/p.Length; eyeOff = Vector3.Distance(m.MultiplyPoint3x4(mid), rig.HeadBone.TransformPoint(new Vector3(.031f, .035f, .072f)))*1000; }
                 }
                 else if (r is MeshRenderer && r.GetComponent<MeshFilter>() is MeshFilter f && f.sharedMesh) { (p, n) = Shape(f.sharedMesh); m = r.transform.localToWorldMatrix; from = f.sharedMesh; }
                 else continue;
@@ -274,8 +278,29 @@ namespace Nexus
                 if (d <= deep) continue;
                 deep = d;
                 Vector3 o = rig.Chest.InverseTransformPoint(c.p);
-                where = $"{c.part} in {skins[c.of]} at {o.x*100:0} {o.y*100:0} {o.z*100:0}";
+                where = $"{c.part} in {skins[c.of]} at {o.x*100:0} {o.y*100:0} {o.z*100:0}, {Limb(rig, c.p)}";
             }
+        }
+        /// <summary>The part of the body a point is nearest to.</summary>
+        static string Limb(Rig rig, Vector3 p)
+        {
+            string name = "chest";
+            float best = 9;
+            void Try(string n, string a, string b)
+            {
+                Transform s = rig.Joint(a), e = rig.Joint(b);
+                if (!s || !e) return;
+                Vector3 v = e.position-s.position;
+                float t = Mathf.Clamp01(Vector3.Dot(p-s.position, v)/v.sqrMagnitude), d = Vector3.Distance(p, s.position+v*t);
+                if (d < best) { best = d; name = $"{n} {t*100:0}% {d*1000:0} mm"; }
+            }
+            Try("upper arm r", "arm_r", "fore_r");
+            Try("forearm r", "fore_r", "hand_r");
+            Try("upper arm l", "arm_l", "fore_l");
+            Try("forearm l", "fore_l", "hand_l");
+            Try("neck", "neck", "head");
+            if (best > .075f) name = $"trunk, nearest {name}";
+            return name;
         }
         /// <summary>The drawn skin is one frame older than the bones. Hold the figure still until it has caught up, also where a scope hides it.</summary>
         IEnumerator Still()
@@ -292,10 +317,11 @@ namespace Nexus
             var t = m.M.transform;
             Vector3 p = t.position;
             t.position = rig.Chest.position+(p-t.TransformPoint(new Vector3(m.D.Middle.x, m.D.Middle.y, m.D.Middle.z)));
+            eyeOff = 0;
             Deep(rig, out float deep, out _);
             t.position = p;
             Debug.Log($"[deep] {body}: {string.Join(", ", skins)}");
-            Check($"depth on {body} is really measured: {skinPoints} points of the figure, {gunPoints} of the weapon, pushed into the chest it reads {N(deep)} mm", deep > 25 && skinPoints > 1000 && gunPoints > 100);
+            Check($"depth on {body} is really measured: {skinPoints} points of the figure, {gunPoints} of the weapon, pushed into the chest it reads {N(deep)} mm{(eyeOff > 0 ? $", the drawn eye is {N(eyeOff)} mm from the bone's" : "")}", deep > 25 && skinPoints > 1000 && gunPoints > 100 && eyeOff < 30);
         }
     }
 }
