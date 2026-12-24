@@ -29,7 +29,7 @@ namespace Nexus
         public float Held => ail[(int)Ailment.Hold]; public bool Bound => Held > 0 && ailPower[(int)Ailment.Hold] >= Ailments.Full; public float Slowed => ail[(int)Ailment.Slow]; public float Open => ail[(int)Ailment.Open] > 0 ? ailPower[(int)Ailment.Open] : 0; public float Armour => 0;
         public float LastHit = -99; float air, squash; Transform ride; Vector3 rideAt; Quaternion rideWas; Vector3 wall, wallN = Vector3.back; float wallT = -9; bool wantsUp;
         /// <summary>Numbers for the measurements: fastest speed, highest climb, times the ground was lost while riding.</summary>
-        public float Fastest; public int Slips;
+        public float Fastest; public int Slips, Anchored;
 
         public void Begin(PilotField f, Being b, int key, int side, float yaw)
         {
@@ -93,10 +93,16 @@ namespace Nexus
             if (ail[(int)Ailment.Burn] > 0) Health = Mathf.Max(1, Health-ailPower[(int)Ailment.Burn]*dt);
             Riding(); Walk(dt); Figure.Tick(dt); Jump = false; Fastest = Mathf.Max(Fastest, Kit.Flat(V).magnitude);
         }
+        /// <summary>Now everybody has moved, the carrier too. Without this a rider whose turn comes before the giant's is one picture behind: 15 centimetres at 60 pictures a second, a metre and a half in a long one.</summary>
+        void LateUpdate() { if (Alive && Time.deltaTime > 0) Riding(); }
         /// <summary>Whoever stands on a giant moves with it. The place is kept in the space of the limb, so it also turns and swings along.</summary>
         void Riding()
         {
-            if (!ride) return; Vector3 to = ride.TransformPoint(rideAt), d = to-transform.position; if (d.sqrMagnitude > 1e-8f && d.magnitude < Height*4+4) C.Move(d);
+            if (!ride) return; Vector3 to = ride.TransformPoint(rideAt), d = to-transform.position; if (d.sqrMagnitude > 1e-8f && d.magnitude < Height*4+4)
+            {
+                // Carried, not walked: the limb is in its new place already, so a move with collisions would run into it.
+                bool on = C.enabled; C.enabled = false; transform.position = to; C.enabled = on;
+            }
             float turn = Mathf.DeltaAngle(rideWas.eulerAngles.y, ride.rotation.eulerAngles.y); if (Mathf.Abs(turn) < 40) Yaw += turn; rideWas = ride.rotation;
         }
         /// <summary>The body a collider belongs to, by the walker or by a limb. Null for the ground.</summary>
@@ -147,9 +153,9 @@ namespace Nexus
                 var b = Of(touched);
                 if (b && b != this)
                 {
-                    // Whoever stands still keeps its place on the limb. Measured anew after every step of gravity, a sloping shoulder let it slide a little each frame, and further the longer the frames were.
+                    // Whoever stands still keeps its place on the limb. Measured anew after every step of gravity it would creep down a slope.
                     bool still = ride == touched.transform && wish == Vector3.zero && Kit.Flat(V).sqrMagnitude < .01f && footing > Mathf.Cos(C.slopeLimit*Mathf.Deg2Rad) && (ride.TransformPoint(rideAt)-transform.position).sqrMagnitude < Radius*Radius;
-                    Step(touched.transform, b); if (!still) rideAt = ride.InverseTransformPoint(transform.position);
+                    Step(touched.transform, b); if (!still) { rideAt = ride.InverseTransformPoint(transform.position); Anchored++; }
                 }
                 else Leave();
             }
