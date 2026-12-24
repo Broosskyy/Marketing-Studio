@@ -215,6 +215,7 @@ namespace Nexus
             yield return Wait(2);
             yield return Single("person editor: whole", 0);
             S.Closeup(2);
+            yield return Wait(3);   // the camera glides there
             yield return Single("person editor: face", 1);
             Hud.Close();
             S.Leave();
@@ -260,10 +261,10 @@ namespace Nexus
             yield return Bright(World.On("plaza_center"), 12);
             Eye(960, 540, 60);
             settle = 6;
-            var t = new StringBuilder("place;hour;distance m;pixels;figure brightness;surround brightness;difference;colour difference (Lab);figure nearly black %\n");
+            var t = new StringBuilder("place;hour;distance m;pixels;figure brightness;surround brightness;difference;colour difference (Lab);figure nearly black %;outline that stands out %\n");
             var sheet = new Sheet(hours.Length*far.Length, fronts.Length, 240, 270);
             var small = new Texture2D(240, 270, TextureFormat.RGB24, false);
-            int n = 0, weak = 0;
+            int n = 0, weak = 0, flat = 0;
             var worst = new List<string>();
             for (int y = 0; y < fronts.Length; y++)
             {
@@ -298,10 +299,12 @@ namespace Nexus
                         if (count < 60) continue;
                         n++;
                         float gap = Mathf.Abs(figure-round);
-                        t.AppendLine(string.Join(";", fronts[y], N(hours[x]), N(far[k]), count.ToString(), N(figure), N(round), N(figure-round), N(lab), N(dark)));
-                        if (gap >= 20 || lab >= 14) continue;
+                        float edge = Outline(px, bare, cell.width, cell.height);
+                        t.AppendLine(string.Join(";", fronts[y], N(hours[x]), N(far[k]), count.ToString(), N(figure), N(round), N(figure-round), N(lab), N(dark), N(edge)));
+                        if (gap < 20 && lab < 14) flat++;
+                        if (gap >= 20 || lab >= 14 || edge >= 60) continue;
                         weak++;
-                        worst.Add($"{fronts[y]} {N(hours[x])}h {far[k]:0} m {N(figure)}/{N(round)}");
+                        worst.Add($"{fronts[y]} {N(hours[x])}h {far[k]:0} m {N(figure)}/{N(round)} outline {N(edge)} %");
                     }
                     if (foe) Destroy(foe.gameObject);
                     yield return null;
@@ -311,7 +314,34 @@ namespace Nexus
             Table("sight", t);
             Gone();
             Game.God = false;
-            Check($"enemies stand out from what is behind them (difference 20 in brightness or 14 in colour) in {n-weak} of {n} views"+(weak > 0 ? "; weak: "+string.Join(", ", worst) : ""), n > 60 && weak <= n*.1f);
+            Check($"enemies stand out from what is behind them (difference 20 in brightness or 14 in colour, on average or along 60 % of the outline) in {n-weak} of {n} views, on average alone in {n-flat}"+(weak > 0 ? "; weak: "+string.Join(", ", worst) : ""), n > 60 && weak <= n*.1f);
+        }
+        /// <summary>
+        /// Share of the outline where the figure differs from what is right behind it. The average of a whole figure says little: a dark body with a lit edge
+        /// has the same average as the wall behind it and is still seen at once. Same limits as for the average.
+        /// </summary>
+        static float Outline(Color32[] px, List<bool> bare, int w, int h)
+        {
+            int all = 0, seen = 0;
+            for (int y = 2; y < h-2; y++)
+                for (int x = 2; x < w-2; x++)
+                {
+                    int i = x+y*w;
+                    if (bare[i] || !bare[i-1] && !bare[i+1] && !bare[i-w] && !bare[i+w]) continue;
+                    Vector3 a = default, b = default;
+                    float ga = 0, gb = 0;
+                    int na = 0, nb = 0;
+                    for (int v = -2; v <= 2; v++)
+                        for (int u = -2; u <= 2; u++)
+                        {
+                            int k = i+u+v*w;
+                            if (bare[k]) { b += Lab(px[k]); gb += Grey(px[k]); nb++; }
+                            else if (Mathf.Abs(u) <= 1 && Mathf.Abs(v) <= 1) { a += Lab(px[k]); ga += Grey(px[k]); na++; }
+                        }
+                    all++;
+                    if (Mathf.Abs(ga/na-gb/nb) >= 20 || (a/na-b/nb).magnitude >= 14) seen++;
+                }
+            return seen*100f/Mathf.Max(1, all);
         }
         static void Contrast(Color32[] px, List<bool> bare, int w, int h, out int count, out float figure, out float round, out float lab, out float dark, out Vector2Int mid)
         {

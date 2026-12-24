@@ -15,6 +15,14 @@ namespace Nexus
             public float Yaw, Scale;
         }
 
+        /// <summary>What a model looks like before the quality level takes something away.</summary>
+        sealed class Kind
+        {
+            public bool Green;
+            public UnityEngine.Rendering.ShadowCastingMode[] Shadow;
+            public float[] Size;
+        }
+
         sealed class Chunk
         {
             public int Tier;
@@ -28,6 +36,9 @@ namespace Nexus
         }
 
         const int Tall = 4;
+        /// <summary>Undergrowth that may thin out. Trees stay, they are landmarks and have a trunk to hit.</summary>
+        static readonly string[] green = { "grass", "bush", "flower", "ivy" };
+        readonly Dictionary<string, Kind> kinds = new Dictionary<string, Kind>();
         static readonly float[] cell = { 0, 128, 96, 48, 300 };
         static readonly float[,] reach =
         {
@@ -44,6 +55,7 @@ namespace Nexus
         readonly Transform root, store;
         Vector3 last = new Vector3(9e5f, 0, 0);
         float scanNext;
+        int refit = -1;
 
         public int Loaded { get; private set; }
         public int Waiting => queue.Count;
@@ -53,6 +65,64 @@ namespace Nexus
             root = Kit.Child(parent, "Streamed");
             store = Kit.Child(parent, "Stored");
             store.gameObject.SetActive(false);
+            Settings.Applied += Refit;
+        }
+        public void Close() => Settings.Applied -= Refit;
+        void Refit() => refit = 0;
+
+        /// <summary>
+        /// Undergrowth thins out by its position, so the same bushes are missing every time and nothing changes while walking. Small things stop casting shadows.
+        /// </summary>
+        void Fit(NxModel m, Item i)
+        {
+            if (!kinds.TryGetValue(PoolKey(i.Model, i.Paint), out var k)) return;
+            var p = Profiles.Now;
+            bool hide = k.Green && Rank(i.P) > p.Vegetation;
+            float s = i.Scale <= 0 ? 1 : i.Scale;
+            for (int n = 0; n < m.parts.Length; n++)
+            {
+                var r = m.parts[n].renderer;
+                if (!r) continue;
+                if (r.forceRenderingOff != hide) r.forceRenderingOff = hide;
+                var shadow = k.Size[n]*s < p.ShadowMinSize ? UnityEngine.Rendering.ShadowCastingMode.Off : k.Shadow[n];
+                if (r.shadowCastingMode != shadow) r.shadowCastingMode = shadow;
+            }
+        }
+        static float Rank(Vector3 p) => Mathf.Repeat(Mathf.Sin(p.x*12.9898f+p.z*78.233f)*43758.55f, 1);
+        static Kind Learn(NxModel m, string model)
+        {
+            var k = new Kind { Green = Array.Exists(green, model.Contains), Shadow = new UnityEngine.Rendering.ShadowCastingMode[m.parts.Length], Size = new float[m.parts.Length] };
+            for (int n = 0; n < m.parts.Length; n++)
+            {
+                var r = m.parts[n].renderer;
+                if (!r) continue;
+                var b = r.localBounds.size;
+                k.Shadow[n] = r.shadowCastingMode;
+                k.Size[n] = Mathf.Max(b.x, Mathf.Max(b.y, b.z));
+            }
+            return k;
+        }
+
+        /// <summary>For checks: share of the undergrowth that is hidden and the smallest thing that still casts a shadow.</summary>
+        public (float hidden, float smallest) Tally()
+        {
+            int plants = 0, gone = 0;
+            float least = 99;
+            foreach (var c in all)
+                for (int n = 0; n < c.Live.Count; n++)
+                {
+                    var m = c.Live[n];
+                    var i = c.Items[n];
+                    if (!m || !kinds.TryGetValue(PoolKey(i.Model, i.Paint), out var k)) continue;
+                    for (int a = 0; a < m.parts.Length; a++)
+                    {
+                        var r = m.parts[a].renderer;
+                        if (!r) continue;
+                        if (k.Green && a == 0) { plants++; if (r.forceRenderingOff) gone++; }
+                        if (r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off) least = Mathf.Min(least, k.Size[a]*(i.Scale <= 0 ? 1 : i.Scale));
+                    }
+                }
+            return (plants > 0 ? gone/(float)plants : 0, least);
         }
 
         static (int, int, int) Key(int tier, Vector3 p) => (tier, Mathf.FloorToInt(p.x/cell[tier]), Mathf.FloorToInt(p.z/cell[tier]));
@@ -104,6 +174,13 @@ namespace Nexus
                 Scan(eye, hero);
             }
             float end = Time.realtimeSinceStartup+seconds;
+            // Another quality level: what already stands is fitted block by block.
+            for (; refit >= 0 && Time.realtimeSinceStartup < end; refit = refit+1 < all.Count ? refit+1 : -1)
+            {
+                if (refit >= all.Count) continue;
+                var c = all[refit];
+                for (int n = 0; n < c.Live.Count; n++) if (c.Live[n]) Fit(c.Live[n], c.Items[n]);
+            }
             while (queue.Count > 0 && Time.realtimeSinceStartup < end)
             {
                 var c = queue[queue.Count-1];
@@ -191,10 +268,12 @@ namespace Nexus
             else
             {
                 m = Make(i.Model, i.Paint, root);
+                if (!kinds.ContainsKey(PoolKey(i.Model, i.Paint))) kinds.Add(PoolKey(i.Model, i.Paint), Learn(m, i.Model));
                 m.gameObject.name = PoolKey(m.gameObject.name, i.Paint);
                 if (tier == 1 || tier == Tall) Movers.Attach(m, i.P);
             }
             Put(m.transform, i);
+            Fit(m, i);
             Loaded++;
             return m;
         }

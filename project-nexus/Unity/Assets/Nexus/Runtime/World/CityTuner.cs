@@ -6,33 +6,31 @@ using UnityEngine.Rendering;
 namespace Nexus
 {
     /// <summary>
-    /// Fits the city to the quality level after it has been built: small things stop casting shadows, part of the undergrowth disappears.
+    /// Fits the fixed part of the city to the quality level after it has been built: small things stop casting shadows. Streamed things are fitted by the Streamer.
     /// It only touches renderers, a few hundred per frame, and remembers how they were, so a higher level brings everything back.
     /// </summary>
     public sealed class CityTuner : MonoBehaviour
     {
         const int PerFrame = 500;
-        static readonly string[] green = { "grass", "bush", "fern", "flower", "reed", "ivy", "shrub" };
 
         struct Entry
         {
             public MeshRenderer R;
             public ShadowCastingMode Shadow;
-            public float Size, Rank;
-            public bool Green;
+            public float Size;
         }
         readonly List<Entry> all = new List<Entry>();
         readonly HashSet<int> known = new HashSet<int>();
         bool dirty;
 
-        /// <summary>For the panel and the walkthrough: renderers, how many are hidden, how many cast shadows.</summary>
-        public static int Total, Hidden, Casters;
+        /// <summary>For the panel and the walkthrough: renderers and how many of them cast shadows.</summary>
+        public static int Total, Casters;
 
         public static void Create(Transform root) => Kit.Child(root, "City tuner").gameObject.AddComponent<CityTuner>();
 
         void OnEnable()
         {
-            Total = Hidden = Casters = 0;
+            Total = Casters = 0;
             Settings.Applied += Mark;
             StartCoroutine(Run());
         }
@@ -66,9 +64,7 @@ namespace Nexus
             foreach (var r in found)
             {
                 if (!r || !known.Add(r.GetInstanceID())) continue;
-                Vector3 p = r.transform.position;
-                float rank = Mathf.Repeat(Mathf.Sin(p.x*12.9898f+p.z*78.233f)*43758.55f, 1);
-                all.Add(new Entry { R = r, Shadow = r.shadowCastingMode, Size = Longest(r), Rank = rank, Green = IsGreen(r.transform) });
+                all.Add(new Entry { R = r, Shadow = r.shadowCastingMode, Size = Longest(r) });
                 r.motionVectorGenerationMode = r.GetComponentInParent<Rigidbody>() ? MotionVectorGenerationMode.Object : MotionVectorGenerationMode.Camera;
                 if (++n%PerFrame == 0) yield return null;
             }
@@ -78,31 +74,21 @@ namespace Nexus
             var s = r.bounds.size;
             return Mathf.Max(s.x, Mathf.Max(s.y, s.z));
         }
-        static bool IsGreen(Transform t)
-        {
-            for (int up = 0; up < 5 && t && t != World.I.City; up++, t = t.parent)
-                foreach (string g in green) if (t.name.Contains(g)) return true;
-            return false;
-        }
 
         IEnumerator Apply()
         {
             var p = Profiles.Now;
-            int hidden = 0, casters = 0, n = 0;
+            int casters = 0, n = 0;
             for (int i = 0; i < all.Count; i++)
             {
                 var e = all[i];
                 if (!e.R) continue;
-                bool hide = e.Green && e.Rank > p.Vegetation;
-                if (e.R.forceRenderingOff != hide) e.R.forceRenderingOff = hide;
                 var shadow = e.Size < p.ShadowMinSize ? ShadowCastingMode.Off : e.Shadow;
                 if (e.R.shadowCastingMode != shadow) e.R.shadowCastingMode = shadow;
-                if (hide) hidden++;
-                else if (shadow != ShadowCastingMode.Off) casters++;
+                if (shadow != ShadowCastingMode.Off) casters++;
                 if (++n%PerFrame == 0) yield return null;
             }
             Total = all.Count;
-            Hidden = hidden;
             Casters = casters;
         }
     }
