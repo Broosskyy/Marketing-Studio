@@ -279,13 +279,20 @@ namespace Nexus
                 x.Normal = -x.Dir;
                 Time.captureFramerate = 60;
                 yield return null;
-                f.Take(x);
+                // Whoever has vanished for a moment cannot be hit, and what was read then was the blow before.
+                bool landed = f.Take(x);
+                for (float w = 0; !landed && f && w < 4; w += Time.deltaTime)
+                {
+                    yield return null;
+                    x.Point = f.Center-x.Dir*f.Radius;
+                    landed = f.Take(x);
+                }
                 var got = Impact.Last;
                 graded.Add($"{name} {got}, pause {Impact.Held*1000:0} ms");
                 yield return BlowStrip(name, n);
                 Time.captureFramerate = 0;
                 Controls.LetGo();
-                Check($"{name}: {want} (was {got})", got == want);
+                Check($"{name}: {want} (was {got}{(landed ? "" : ", but nothing landed")})", landed && got == want);
             }
             yield return One<Lancer>("gun_light", Blow.Light, 7, f => new Hit { Damage = 14, Stagger = 6, Kind = Element.Kinetic, Via = Source.Gun });
             yield return One<Lancer>("gun_weakspot", Blow.Critical, 7, f => new Hit { Damage = 40, Stagger = 10, Kind = Element.Kinetic, Via = Source.Gun, Crit = true });
