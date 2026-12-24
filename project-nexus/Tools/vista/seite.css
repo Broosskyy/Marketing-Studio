@@ -46,3 +46,4 @@ button{font:inherit;font-weight:600;border:0;border-radius:5px;background:var(--
 @media (max-width:560px){dl div{grid-template-columns:1fr}.item{margin-left:-18px;margin-right:-18px;border-radius:0}.bar button{padding:11px 14px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media print{.bar{display:none}}
+.one>figure{grid-column:1/-1!important}.one>figure:not(.board) img{width:100%;aspect-ratio:auto;object-fit:contain}.law{font-size:20px;line-height:1.4;margin:14px 0 2px}

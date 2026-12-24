@@ -304,24 +304,26 @@ WELTEN = [
 ]
 
 # ---------------------------------------------------------------- the world as a whole
-GESAMT = """Die zwölf Regionen haben auf den ersten Blick nichts gemeinsam, und das ist gewollt. Verbunden sind sie durch etwas Altes und Untechnisches: **die Post.** Früher stellte das Nexusamt zu, was Welten einander schuldeten. Der Fold war sein Postweg. Seit das Amt fehlt, bleiben die Sendungen liegen, und wo zu viele liegen, reißt die Naht. So steht es schon in der Geschichte des Spiels. Hier wird daraus die Ordnung der ganzen Welt.
+GESAMT = """Die Welten haben auf den ersten Blick nichts gemeinsam, und das ist gewollt. **Warum** sie einander berühren, erklärt die Hintergrundgeschichte. Fünf Fassungen stehen in [MULTIVERSE_LORE_AND_COSMOLOGY.md](MULTIVERSE_LORE_AND_COSMOLOGY.md) zur Wahl, empfohlen ist dort „Großwerden“. Die Orte und Bilder hier funktionieren mit jeder davon.
 
-Damit braucht niemand eine technische Erklärung dafür, warum es Elfen und Straßenbahnen gibt. Es genügt: *Sie haben sich einmal Briefe geschrieben.*"""
+**Woran** man merkt, dass alles ein Spiel ist, hängt nicht von dieser Wahl ab. Es ist das Licht, der greifbare Stoff, das gemeinsame Maß und die gleichen Warnzeichen.
+
+Mein erster Entwurf hatte überall gelbe Postkästen als Band zwischen den Welten. Das gehört zu Fassung 1 („Zustellung“). In den Bildern der Universen und der Fantasy-Regionen stehen deshalb keine mehr. Sie bleiben in Meridian und in den Einstiegen, die von einem Brief erzählen."""
 ERKENNEN = [
-    ('Gelber Postkasten mit Lampe', 'steht in jeder Region. Wer ihn sieht, weiß: Hier kann ich speichern, Briefe holen und Freunde treffen.'),
-    ('Posthaus', 'kleines Steinhaus mit blauer Tür und Glocke, in jeder größeren Siedlung. Der sichere Ort.'),
-    ('Rotes Siegel', 'markiert einen Auftrag, auf Papier, Holz, Leder oder als Leuchtzeichen. Immer dieselbe Form.'),
-    ('Nahttor', 'alter Steinbogen in einer Poststation, dessen Rand golden leuchtet. Man sieht und hört die andere Seite.'),
-    ('Eine Melodie', 'wird überall anders gespielt: Laute, Männerchor, Akkordeon, Bass.'),
+    ('Ein Licht', 'Jedes Wesen steht im Licht des Ortes, wirft dort Schatten und leuchtet nicht aus sich heraus.'),
+    ('Greifbarer Stoff', 'Auch Klötze und Kugeln bestehen aus Holz, Lack, Kreide oder Stein mit gebrochenen Kanten.'),
+    ('Ein Maß', 'Ein Meter ist überall ein Meter. Man sieht sofort, wie groß etwas ist.'),
     ('Warnzeichen im Kampf', 'Farbe, Klang und Zeitpunkt der Ankündigung sind in allen Welten gleich.'),
-    ('Motte', 'kommt überallhin mit.')]
+    ('Nahttor', 'alter Steinbogen, dessen Rand golden leuchtet. Man sieht und hört die andere Seite.'),
+    ('Eine Melodie', 'wird überall anders gespielt: Laute, Männerchor, Akkordeon, Bass.'),
+    ('Ein sicherer Ort', 'in jeder größeren Siedlung, immer mit Licht im Fenster und einer Glocke. Dort speichert man und trifft Freunde. Wie er aussieht, bestimmt die Welt.')]
 GILT = [('Zu Fuß, klettern, springen', 'überall', 'überall', 'überall'), ('Reittier, Boot, Schlitten', 'zu Hause, am schnellsten', 'gut', 'möglich, aber Aufsehen und wenig Platz'), ('Klinge, Bogen, Stab', 'zu Hause', 'gut', 'wirkt gegen Rüstung schwächer, gegen Schilde stärker'), ('Zauber und Eide', 'stark und billig', 'halb so stark', 'teuer, dafür unerwartet: Nichts dort schützt davor'), ('Junos Anzug', 'fliegt, lädt aber nur bei Gewitter oder an Eidsteinen', 'fliegt, Dampf lädt ihn', 'voll, überall Ladestellen'), ('Schusswaffen, Fahrzeuge', 'funktionieren, sind laut und locken Gegner aus dem ganzen Tal an', 'funktionieren, Munition ist selten', 'zu Hause')]
 REISEN = """**Innerhalb einer Welt** reist man ohne Ladebild: zu Fuß, mit Reittier, Boot, Lore, Schlitten oder Seilzug. Jede Region hat eine Art der Fortbewegung, die es sonst nirgends gibt.
 
-**Zwischen den Welten** führen Nahttore. Man muss sie einmal selbst gefunden und geöffnet haben, danach kann man von jedem Posthaus aus reisen. Der erste Durchgang ist immer ein Erlebnis zu Fuß, kein Menü.
+**Zwischen den Welten** führen Nahttore. Man muss sie einmal selbst gefunden und geöffnet haben, danach kann man von jedem sicheren Ort aus reisen. Der erste Durchgang ist immer ein Erlebnis zu Fuß, kein Menü.
 
 **Grenzländer** wie das Schimmermoor liegen dort, wo die Naht dünn ist. Dort mischen sich zwei Welten sichtbar. Sie sind das Muster für die gemeinsamen Szenen. Im Inneren behält jede Welt ihr eigenes Gesicht."""
 KLIMA = [('Valdrun', 'vier Jahreszeiten, Regenschauer, lange Abende, im Norden Dauerwinter', 'Ein Brief ist ein Versprechen. Man liest ihn laut vor Zeugen.'), ('Kharst', 'im Berg gleichbleibend kühl, oben klar und windig, am Vulkan warm mit Ascheregen', 'Ein Brief ist eine Last. Man bedankt sich, wenn sie einem jemand abnimmt.'), ('Ysmere', 'schnelle Wechsel, Sturm zu festen Stunden, starke Gezeiten', 'Ein Brief ist eine Flasche im Meer. Ob er ankommt, entscheidet das Wasser.'), ('Tahr', 'trocken, heiße Tage, kalte klare Nächte, selten Sandsturm', 'Ein Brief ist eine Stimme. Man schreibt auch den Toten.'), ('Meridian', 'mild, Seewind, goldene Nachmittage', 'Ein Brief ist Arbeit. Er hat eine Nummer und eine Frist.'), ('Corrow', 'unten Dauerregen, oben Sonne', 'Ein Brief ist eine Seltenheit. Papier kann niemand heimlich mitlesen.')]
 FRAKTIONEN = [('Eidkrone', 'Harrenmark, Skarheim', 'alte Versprechen eintreiben', 'Flüsterforst, der Vergessen für gesund hält'), ('Steinleser', 'Tiefenhall, Hohenklang', 'nichts mehr annehmen', 'Aschgärten, die den Berg heilen wollen statt ihn zu fürchten'), ('Lotsen von Windkliff', 'Windkliff, Ebbstadt', 'jeden aufnehmen, der angespült wird', 'Kommissariat, das zurückschicken will'), ('Haus der Stimmen', 'Sarhim', 'Erinnerung bewahren', 'Händler, die sie verkaufen'), ('Kommissariat', 'Meridian mit Sonnenkai', 'Ordnung, notfalls Grenzen', 'Cinder-Syndikat'), ('Die Umgeschriebenen', 'Untermarkt', 'sich selbst neu zustellen', 'alle, die Namen und Herkunft festhalten')]
 WEGE = [('Wiesenweg', 'klassische Fantasy', [('harrenmark', '1 bis 15'), ('fluesterforst', '8 bis 20'), ('schimmermoor', '15 bis 30'), ('eisfjord', '25 bis 40')]), ('Bergweg', 'Stein, Klang und Glut', [('tiefenhall', '15 bis 30'), ('hohenklang', '20 bis 35'), ('aschgaerten', '20 bis 35')]), ('Küstenweg', 'Meer und Hafen', [('sonnenkai', '1 bis 20'), ('salzwind', '10 bis 25'), ('ebbstadt', '30 bis 45')]), ('Fernweg', 'Wüste und Großstadt', [('sarhim', '25 bis 40'), ('untermarkt', '30 bis 45')])]
-FRAGEN = [('q1', 'Das Spiel darf in einer Fantasy-Welt beginnen und danach in die Stadt führen.'), ('q2', 'Die ersten Minuten als Motte sind in Ordnung.'), ('q3', 'Juno bleibt die Hauptfigur der Geschichte.'), ('q4', 'Junos Familie (die Tante) darf festgelegt werden.'), ('q5', 'Die Post als Band zwischen allen Welten gefällt mir.'), ('q6', 'Jede Fähigkeit funktioniert in jeder Welt, nur anders. Verboten wird nichts.')]
+FRAGEN = [('q1', 'Das Spiel darf in einer Fantasy-Welt beginnen und danach in die Stadt führen.'), ('q2', 'Die ersten Minuten als Motte sind in Ordnung.'), ('q3', 'Juno bleibt die Hauptfigur der Geschichte.'), ('q4', 'Junos Familie (die Tante) darf festgelegt werden.'), ('q5', 'Gelbe Postkästen nur in Meridian und in Briefgeschichten, nicht in jeder Welt.'), ('q6', 'Jede Fähigkeit funktioniert in jeder Welt, nur anders. Verboten wird nichts.')]
