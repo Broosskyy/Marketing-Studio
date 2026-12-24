@@ -55,6 +55,8 @@ namespace Nexus
     /// <summary>The sockets of every body. A body without an entry still has a middle and something that floats beside it, so nothing ever runs into null.</summary>
     public static class Sockets
     {
+        // First of all, because the sockets below are made from them and fields are filled from top to bottom.
+        static readonly Carry[] hand = { Carry.Hand, Carry.Mount, Carry.Manifest }, skin = { Carry.Mount, Carry.Manifest }, air = { Carry.Orbit, Carry.Manifest }, inner = { Carry.Absorb, Carry.Manifest };
         static readonly Dictionary<string, BodySocket[]> of = new Dictionary<string, BodySocket[]>();
         static readonly BodySocket[] human = Human(), bare = { Core(.55f), Orbit(0, .45f, .75f) };
 
@@ -85,7 +87,6 @@ namespace Nexus
         }
 
         // ---- building blocks
-        static readonly Carry[] hand = { Carry.Hand, Carry.Mount, Carry.Manifest }, skin = { Carry.Mount, Carry.Manifest }, air = { Carry.Orbit, Carry.Manifest }, inner = { Carry.Absorb, Carry.Manifest };
         public static BodySocket Grip(string id, string bone, float x, float y, float z = .04f, float reach = 1.1f, float bear = .16f) =>
             new BodySocket { Id = id, Bone = bone, For = SocketFor.Wield | SocketFor.Arm | SocketFor.Emit, Ways = hand, X = x, Y = y, Z = z, Reach = reach, Bear = bear };
         public static BodySocket On(string id, string bone, SocketFor f, float x, float y, float z, float reach = .8f, float bear = .2f) =>
