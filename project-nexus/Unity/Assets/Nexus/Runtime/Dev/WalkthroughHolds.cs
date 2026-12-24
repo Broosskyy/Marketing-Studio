@@ -234,10 +234,15 @@ namespace Nexus
         {
             var r = rig.Grip.Read(target);
             Deep(rig, out float deep, out string where);
+            depth = deep;
+            depthAt = where;
             t.AppendLine(string.Join(";", body, gun, pose, r.Held ? N(r.Tilt) : "carried", N(r.PalmR), r.Two ? N(r.PalmL) : "", r.Step, r.Aiming ? N(r.Butt) : "", N(r.WristR), r.Two ? N(r.WristL) : "", target.HasValue ? N(r.Muzzle) : "", r.Aiming ? N(r.Eye) : "", deep < 0 ? "" : N(deep), where, N(r.Torn), N(r.Twist)));
             return r;
         }
 
+        /// <summary>What the last line of the table says about the depth.</summary>
+        float depth;
+        string depthAt;
         static bool Weapon_(Rig rig, NxModel m) { foreach (var i in rig.Grip.Items) if (i.M == m) return true; return false; }
     }
 }

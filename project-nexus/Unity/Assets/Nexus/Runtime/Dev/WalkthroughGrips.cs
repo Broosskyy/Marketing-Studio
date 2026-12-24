@@ -82,9 +82,8 @@ namespace Nexus
                 if (r.Two) { Most("left palm", r.PalmL, MostLeft); Most("left wrist", r.WristL, MostWrist); }
                 if (r.Aiming) Most("butt", r.Butt, MostButt);
                 if (r.Aiming && pose != "shot") Most("muzzle", r.Muzzle, MostMuzzle);
-                Deep(Game.Hero.Rig, out float deep, out string where);
-                if (deep < 0) bad.Add("depth not measured");
-                Most("in the body at "+where, deep, MostDeep);
+                if (depth < 0) bad.Add("depth not measured");
+                Most("in the body, "+depthAt, depth, MostDeep);
             }
             t.Append((bad.Count == 0 ? "ok" : string.Join(", ", bad))+";"+line);
             return string.Join(", ", bad);

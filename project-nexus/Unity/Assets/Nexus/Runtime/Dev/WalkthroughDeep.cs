@@ -13,11 +13,11 @@ namespace Nexus
     /// </summary>
     public sealed partial class Walkthrough
     {
-        readonly Dictionary<Vector3Int, List<(Vector3 p, Vector3 n, int of)>> skin = new Dictionary<Vector3Int, List<(Vector3, Vector3, int)>>();
+        readonly Dictionary<Vector3Int, List<(Vector3 p, int of)>> skin = new Dictionary<Vector3Int, List<(Vector3, int)>>();
         readonly List<string> skins = new List<string>();
         readonly List<(Vector3[] p, int[] t)> hulls = new List<(Vector3[], int[])>();
         readonly Dictionary<Mesh, int[]> faces = new Dictionary<Mesh, int[]>();
-        readonly Dictionary<Vector3Int, (float far, Vector3 p, int of, string part)> maybe = new Dictionary<Vector3Int, (float, Vector3, int, string)>();
+        readonly Dictionary<Vector3Int, (Vector3 p, Vector3 next, int of, string part)> maybe = new Dictionary<Vector3Int, (Vector3, Vector3, int, string)>();
         readonly Dictionary<Mesh, (Vector3[] p, Vector3[] n)> shapes = new Dictionary<Mesh, (Vector3[], Vector3[])>();
         const float Cell = .04f;
         int skinPoints, gunPoints;
@@ -58,14 +58,10 @@ namespace Nexus
             if (faces.TryGetValue(m, out var t)) return t;
             if (m.isReadable) return faces[m] = m.triangles;
             var r = new List<int>();
-            for (int way = 0; way < 3 && !Sound_(r, m.vertexCount); way++)
+            using (var b = m.GetIndexBuffer())
             {
-                r.Clear();
-                if (way == 1) m.indexBufferTarget |= GraphicsBuffer.Target.Raw;
-                using var b = m.GetIndexBuffer();
                 var raw = new byte[b.count*b.stride];
-                if (way < 2) b.GetData(raw);
-                else { var q = AsyncGPUReadback.Request(b); q.WaitForCompletion(); if (!q.hasError) raw = q.GetData<byte>().ToArray(); }
+                b.GetData(raw);
                 for (int i = 0; i < m.subMeshCount; i++)
                 {
                     var s = m.GetSubMesh(i);
@@ -73,44 +69,104 @@ namespace Nexus
                     for (int k = s.indexStart; k < s.indexStart+s.indexCount; k++) r.Add(s.baseVertex+(b.stride == 2 ? System.BitConverter.ToUInt16(raw, k*2) : System.BitConverter.ToInt32(raw, k*4)));
                 }
             }
-            if (faces.Count < 6 || !Sound_(r, m.vertexCount)) Debug.Log($"[deep] {m.name}: {m.vertexCount} corners, {m.subMeshCount} parts, first {m.GetSubMesh(0).indexStart}+{m.GetSubMesh(0).indexCount}, {r.Count} read, {(Sound_(r, m.vertexCount) ? "sound" : "not usable")}: {string.Join(" ", r.Take(12))}");
+            if (!Sound_(r, m.vertexCount)) Check($"the triangles of {m.name} can be read", false);
             return faces[m] = r.ToArray();
         }
         /// <summary>A buffer that was not really copied comes back full of zeros.</summary>
         static bool Sound_(List<int> r, int corners) { int most = 0; foreach (int i in r) { if (i < 0 || i >= corners) return false; if (i > most) most = i; } return most > corners/2; }
-        /// <summary>How often the surface goes around a point: 1 inside, 0 outside, whatever the direction of a single corner says.</summary>
-        static float Around(Vector3 o, Vector3[] p, int[] t)
+
+        // ---- the surface of the figure in a grid of cells, so that a ray only meets the triangles on its way
+        const int Side = 32;
+        const float Box = .05f, Far_ = .45f;
+        readonly int[] first = new int[Side*Side*Side];
+        readonly List<int> after = new List<int>(), whose = new List<int>();
+        readonly List<Vector3> soup = new List<Vector3>();
+        Vector3 corner;
+        static readonly Vector3[] ways = Ways();
+        static readonly float[] order = new float[ways.Length];
+        static readonly int[] turn = new int[ways.Length];
+        /// <summary>42 directions, evenly spread: the corners of an icosahedron and the middles of its edges.</summary>
+        static Vector3[] Ways()
         {
-            double sum = 0;
-            for (int i = 0; i+2 < t.Length; i += 3)
-            {
-                Vector3 a = p[t[i]]-o, b = p[t[i+1]]-o, c = p[t[i+2]]-o;
-                float x = a.magnitude, y = b.magnitude, z = c.magnitude;
-                sum += System.Math.Atan2(Vector3.Dot(a, Vector3.Cross(b, c)), x*y*z+Vector3.Dot(a, b)*z+Vector3.Dot(b, c)*x+Vector3.Dot(c, a)*y);
-            }
-            return Mathf.Abs((float)(sum/(2*System.Math.PI)));
+            float g = (1+Mathf.Sqrt(5))/2;
+            var r = new List<Vector3>();
+            for (int i = 0; i < 4; i++) { float a = (i & 1) == 0 ? 1 : -1, c = (i & 2) == 0 ? g : -g; r.Add(new Vector3(0, a, c).normalized); r.Add(new Vector3(a, c, 0).normalized); r.Add(new Vector3(c, 0, a).normalized); }
+            for (int i = 0; i < 12; i++) for (int k = 0; k < i; k++) if (Vector3.Dot(r[i], r[k]) > .4f) r.Add((r[i]+r[k]).normalized);
+            return r.ToArray();
         }
-        /// <summary>Way out to the nearest triangle.</summary>
-        static float Out(Vector3 o, Vector3[] p, int[] t)
+        /// <summary>Sorts all triangles of the figure into the cells they touch. Those at the hands are left out.</summary>
+        void Fill(Rig rig)
         {
-            float best = 1;
-            for (int i = 0; i+2 < t.Length; i += 3)
-            {
-                Vector3 a = p[t[i]], b = p[t[i+1]], c = p[t[i+2]];
-                if ((a-o).sqrMagnitude > .04f) continue;
-                Vector3 n = Vector3.Cross(b-a, c-a);
-                float d = Mathf.Min(Line_(o, a, b), Mathf.Min(Line_(o, b, c), Line_(o, c, a)));
-                if (n.sqrMagnitude > 1e-14f)
+            System.Array.Clear(first, 0, first.Length);
+            after.Clear();
+            whose.Clear();
+            soup.Clear();
+            corner = rig.Chest.position-Vector3.one*(Side*Box/2);
+            Vector3 ha = rig.HandR.position, hb = rig.HandL.position;
+            bool At_(Vector3 p) => (p-ha).sqrMagnitude < .0225f || (p-hb).sqrMagnitude < .0225f;
+            foreach (var (p, t) in hulls)
+                for (int i = 0; i+2 < t.Length; i += 3)
                 {
-                    n.Normalize();
-                    Vector3 q = o-n*Vector3.Dot(o-a, n);
-                    if (Vector3.Dot(Vector3.Cross(b-a, q-a), n) >= 0 && Vector3.Dot(Vector3.Cross(c-b, q-b), n) >= 0 && Vector3.Dot(Vector3.Cross(a-c, q-c), n) >= 0) d = Mathf.Min(d, (o-q).magnitude);
+                    Vector3 a = p[t[i]], b = p[t[i+1]], c = p[t[i+2]];
+                    if (At_(a) || At_(b) || At_(c)) continue;
+                    Vector3 lo = (Vector3.Min(a, Vector3.Min(b, c))-corner)/Box, hi = (Vector3.Max(a, Vector3.Max(b, c))-corner)/Box;
+                    int x0 = Mathf.Max(0, (int)lo.x), y0 = Mathf.Max(0, (int)lo.y), z0 = Mathf.Max(0, (int)lo.z), x1 = Mathf.Min(Side-1, (int)hi.x), y1 = Mathf.Min(Side-1, (int)hi.y), z1 = Mathf.Min(Side-1, (int)hi.z);
+                    if (hi.x < 0 || hi.y < 0 || hi.z < 0 || x0 > x1 || y0 > y1 || z0 > z1) continue;
+                    int me = soup.Count;
+                    soup.Add(a); soup.Add(b-a); soup.Add(c-a);
+                    for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++)
+                    {
+                        int cell_ = (x*Side+y)*Side+z;
+                        whose.Add(me);
+                        after.Add(first[cell_]);
+                        first[cell_] = whose.Count;
+                    }
                 }
-                if (d < best) best = d;
-            }
-            return best;
         }
-        static float Line_(Vector3 o, Vector3 a, Vector3 b) { Vector3 e = b-a; float l = e.sqrMagnitude; return (o-a-e*(l > 1e-12f ? Mathf.Clamp01(Vector3.Dot(o-a, e)/l) : 0)).magnitude; }
+        /// <summary>How far a point has to go in this direction until nothing of the figure is in front of it any more. 0: the way is free.</summary>
+        float Last(Vector3 o, Vector3 d)
+        {
+            Vector3 q = (o-corner)/Box;
+            int x = Mathf.FloorToInt(q.x), y = Mathf.FloorToInt(q.y), z = Mathf.FloorToInt(q.z), sx = d.x < 0 ? -1 : 1, sy = d.y < 0 ? -1 : 1, sz = d.z < 0 ? -1 : 1;
+            float dx = Box/Mathf.Max(1e-6f, Mathf.Abs(d.x)), dy = Box/Mathf.Max(1e-6f, Mathf.Abs(d.y)), dz = Box/Mathf.Max(1e-6f, Mathf.Abs(d.z));
+            float tx = (sx > 0 ? x+1-q.x : q.x-x)*dx, ty = (sy > 0 ? y+1-q.y : q.y-y)*dy, tz = (sz > 0 ? z+1-q.z : q.z-z)*dz, at = 0, most = 0;
+            while (at < Far_ && x >= 0 && y >= 0 && z >= 0 && x < Side && y < Side && z < Side)
+            {
+                for (int i = first[(x*Side+y)*Side+z]; i > 0; i = after[i-1])
+                {
+                    int k = whose[i-1];
+                    Vector3 e1 = soup[k+1], e2 = soup[k+2], h = Vector3.Cross(d, e2), s = o-soup[k];
+                    float a = Vector3.Dot(e1, h);
+                    if (a > -1e-12f && a < 1e-12f) continue;
+                    float u = Vector3.Dot(s, h)/a;
+                    if (u < 0 || u > 1) continue;
+                    Vector3 c = Vector3.Cross(s, e1);
+                    float v = Vector3.Dot(d, c)/a;
+                    if (v < 0 || u+v > 1) continue;
+                    float t = Vector3.Dot(e2, c)/a;
+                    if (t > most && t < Far_) most = t;
+                }
+                if (tx < ty && tx < tz) { at = tx; tx += dx; x += sx; } else if (ty < tz) { at = ty; ty += dy; y += sy; } else { at = tz; tz += dz; z += sz; }
+            }
+            return most;
+        }
+        /// <summary>
+        /// Depth of a point: the third shortest way out. Clothes and armour are shells with a hollow inside, so neither the direction of the nearest corner nor counting surfaces tells what is inside,
+        /// but nobody can leave a body without crossing something. One or two free ways may lead through a collar or a seam.
+        /// </summary>
+        float Out(Vector3 o, Vector3 away)
+        {
+            for (int i = 0; i < ways.Length; i++) { order[i] = -Vector3.Dot(ways[i], away); turn[i] = i; }
+            System.Array.Sort(order, turn);
+            float a = 9, b = 9, c = 9;
+            for (int i = 0; i < turn.Length; i++)
+            {
+                float w = Last(o, ways[turn[i]]);
+                if (w < a) { c = b; b = a; a = w; } else if (w < b) { c = b; b = w; } else if (w < c) c = w;
+                if (c <= 0) return 0;
+            }
+            return c;
+        }
 
         /// <summary>Which body stands there, told by what is drawn and not by what was asked for.</summary>
         static string Dressed(Rig rig)
@@ -171,8 +227,8 @@ namespace Nexus
                     Vector3 w = hull[i] = m.MultiplyPoint3x4(p[i]);
                     if ((w-a).sqrMagnitude < .0225f || (w-b).sqrMagnitude < .0225f) continue;
                     var k = CellOf(w);
-                    if (!skin.TryGetValue(k, out var l)) skin[k] = l = new List<(Vector3, Vector3, int)>();
-                    l.Add((w, m.MultiplyVector(n[i]).normalized, skins.Count-1));
+                    if (!skin.TryGetValue(k, out var l)) skin[k] = l = new List<(Vector3, int)>();
+                    l.Add((w, skins.Count-1));
                     skinPoints++;
                 }
                 skins[skins.Count-1] += $" ({skinPoints-was})";
@@ -199,26 +255,22 @@ namespace Nexus
                 {
                     Vector3 p = m.MultiplyPoint3x4(v[i]);
                     var k = CellOf(p);
-                    float best = Cell*Cell*1.5f, side = 0;
-                    // one corner carries several directions where an edge is hard: outside as soon as one of them says so
-                    int of = 0;
+                    float best = Cell*Cell*1.5f;
+                    int of = -1;
+                    Vector3 next = default;
                     gunPoints++;
                     for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++)
-                        if (skin.TryGetValue(k+new Vector3Int(x, y, z), out var l)) foreach (var q in l) { Vector3 d = p-q.p; float e = d.sqrMagnitude; if (e > best+1e-9f) continue; float o = Vector3.Dot(d, q.n); side = e < best-1e-9f ? o : Mathf.Max(side, o); if (e < best) best = e; of = q.of; }
-                    if (side >= 0) continue;
-                    var at = new Vector3Int(Mathf.FloorToInt(p.x*100), Mathf.FloorToInt(p.y*100), Mathf.FloorToInt(p.z*100));
-                    if (!maybe.TryGetValue(at, out var had) || had.far < best) maybe[at] = (best, p, of, r.name);
+                        if (skin.TryGetValue(k+new Vector3Int(x, y, z), out var l)) foreach (var q in l) { float e = (p-q.p).sqrMagnitude; if (e < best) { best = e; of = q.of; next = q.p; } }
+                    if (of < 0) continue;
+                    var at = new Vector3Int(Mathf.FloorToInt(p.x*80), Mathf.FloorToInt(p.y*80), Mathf.FloorToInt(p.z*80));
+                    if (!maybe.ContainsKey(at)) maybe[at] = (p, next, of, r.name);
                 }
             }
-            // the corners only point at suspects. Whether a point is inside is told by the whole surface, how deep by its nearest triangle
-            var l_ = new List<(float far, Vector3 p, int of, string part)>(maybe.Values);
-            l_.Sort((x, y) => y.far.CompareTo(x.far));
-            foreach (var c in l_)
+            if (maybe.Count == 0) return;
+            Fill(rig);
+            foreach (var c in maybe.Values)
             {
-                if (Mathf.Sqrt(c.far)*1000 <= deep) break;
-                var h = hulls[c.of];
-                if (Around(c.p, h.p, h.t) < .5f) continue;
-                float d = Out(c.p, h.p, h.t)*1000;
+                float d = Out(c.p, c.p-c.next)*1000;
                 if (d <= deep) continue;
                 deep = d;
                 Vector3 o = rig.Chest.InverseTransformPoint(c.p);
