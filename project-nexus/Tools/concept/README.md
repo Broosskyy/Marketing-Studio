@@ -12,9 +12,10 @@ Python: `.pipeline/v313/Scripts/python.exe` (numpy, scipy, Pillow, scikit-image)
 | `make.py proof A1 face=1 "az=[20,110]"` | small picture, 560 x 700 |
 | `make.py final A` | 1000 x 1250, one id, a family letter or `all` |
 | `make.py pilot A1` | three sides in one scale |
-| `strip.py proof\|final A1` | transformation strip of a pilot |
-| `sheets.py [bilder familien umrisse neue aehnlich groessen tafel piloten streifen tabelle seite]` | everything in `Docs/OverhaulV2/figuren` |
+| `strip.py proof\|final A1` | transformation strip of a pilot, `A1:1` only its second stage |
+| `sheets.py [bilder familien umrisse neue aehnlich groessen tafel kontakt pilotmass piloten streifen tabelle seite]` | everything in `Docs/OverhaulV2/figuren`; `kontakt` = four contact sheets of all 88, `pilotmass` = the pilots next to a person |
 | `dokument.py` | `Docs/OverhaulV2/CHARACTER_DIVERSITY_CATALOG.md` from the catalogue data |
+| `pruefe.py` | check before handing over: links, sizes (45 MB in all), private paths |
 | `cast.py H3 K2 "budget=900000"` | meshes for joint scenes, `.pipeline/cast/<ID>.npz` in the format of `multiverse.md` |
 
 Pictures go through the shared queue by themselves (`run.py figures exec`), one place takes at most about five minutes. `n=2` sets the number of building processes; keep all of them together at four or fewer, and at one or two while others work (a figure needs up to 1.5 GB while it is built). Results and caches are in `.pipeline/figs` (not in git).

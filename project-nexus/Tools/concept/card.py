@@ -8,7 +8,9 @@ import os; os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 import glob, hashlib, http.server, json, os, pickle, queue, shutil, subprocess, sys, threading, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.path.abspath(os.path.join(HERE, '..', '..', '.pipeline', 'figs')); os.makedirs(WORK, exist_ok=True)
-EDGE = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'; QUEUE = 'C:/Nexus/project-nexus/.pipeline/run.py'
+EDGE = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'; MAIN = os.path.dirname(os.path.abspath(__file__))      # the main copy with the shared queue is found by walking up
+while not os.path.exists(MAIN+'/project-nexus/.pipeline/run.py') and os.path.dirname(MAIN) != MAIN: MAIN = os.path.dirname(MAIN)
+MAIN = MAIN.replace(os.sep, '/').rstrip('/')+'/project-nexus'; QUEUE = MAIN+'/.pipeline/run.py'
 S = {}
 
 class Handler(http.server.BaseHTTPRequestHandler):

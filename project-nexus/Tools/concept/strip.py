@@ -43,9 +43,15 @@ def fig(id, **k): f = make.REG[id][0](**k); f.id = id; return f
 
 @strip('A1', 'Eid: Jedes Wort schließt ein Teil der Rüstung', az=26, target=(.02, 0, .95), frame=2.20)
 def s_a1(w):
-    yield 'Die Hand aufs Herz', lambda: courier_fig(w, pose(arm_r=dict(at=(.06, .24, 1.26), pole=(1, -.5, -.4), dir=(-.9, .1, .3), palm=(0, -1, 0)), hand_r='flat', head=(-6, 0, 0)))
+    def plain():      # an oath keeps the person: the same body, face and hair as in the armour, in the courier's clothes
+        f = new(w); P = folk.Person(dict(gender=.12, age=.56, muscle=.72, weight=.55), height=1.80, look=(0, 0), pose=pose(arm_r=dict(at=(.06, .26, 1.30), pole=(1, -.5, -.4), dir=(-.9, .1, .3), palm=(0, -1, 0)), hand_r='flat', head=(-6, 0, 0))); courier(f, P, head=False); P.dress(f, m.skin('light', age=.35), iris='#6d7f86', body=False); hr = m.strands('#6b4a2c'); f.add(coiff.brows(P, thick=1.1), m.strands('#4c331f'))
+        f.add(coiff.grow(P, coiff.scalp, coiff.tangent(P, (0, -1, -.05)), .13, n=2600, layers=.004, grav=.0, r=.0017, stand=.05, stick=1.), hr); f.add(coiff.braid([P.at('head', (np.sin(t)*.086, .006-np.cos(t)*.105, .118+.02*np.cos(t))) for t in np.linspace(-2.6, 2.6, 26)], .015, 11, taper=.1), hr); return f
+    yield 'Die Hand aufs Herz', plain
     head = side((0, 7))
-    for t, k in (('„Ich halte die Tür.“ Kettenhemd', side((0, 10), 18, 19, (37, 42), (60, 63))), ('Riemen ziehen an, Platten schließen', side((0, 42), (44, 63))), ('Email füllt sich, der Mantel fällt', side((0, 63), (72, 74))), ('Schild und Schwert zuletzt', side((0, 99)))): yield t, (lambda k=k: only(fig('A1'), k))
+    def mail():      # hands and shoes are part of the armour, so this stage brings plain ones
+        f = only(fig('A1'), side((0, 10), 18, 19, (37, 42), (60, 63))); f.add(Plain(f.P.hand['r']), m.skin('light', age=.35)); boots(f, f.P, m.leather('#5a3f2a'), .20, .012); return f
+    yield '„Ich halte die Tür.“ Kettenhemd', mail
+    for t, k in (('Riemen ziehen an, Platten schließen', side((0, 42), (44, 63))), ('Email füllt sich, der Mantel fällt', side((0, 63), (72, 74))), ('Schild und Schwert zuletzt', side((0, 99)))): yield t, (lambda k=k: only(fig('A1'), k))
 def courier_fig(w, po=None, **k): f = new(w); courier(f, po=po, **k); return f
 
 @strip('A8', 'Entzünden: Licht für Licht wird sie sichtbar', az=30, target=(.10, .10, 1.02), frame=2.40, light=True)
@@ -190,26 +196,28 @@ def s_l2(w):
 
 @strip('L6', 'Einfangen: Fünf Kugeln finden eine Mitte', az=0, target=(0, 0, 1.28), frame=4.0, flat=.76)
 def s_l6(w):
-    for t, k in (('Fünf Steine am Boden', .0), ('Der erste wird leicht', .34), ('Etwas in der Mitte hält sie', .66), ('Fünf Bahnen, ein Wesen', 1.)): yield t, (lambda k=k: fig('L6', kk=k))
+    for t, k in (('Fünf Steine am Boden', .0), ('Der erste wird leicht', .26), ('Etwas in der Mitte hält sie', .66), ('Fünf Bahnen, ein Wesen', 1.)): yield t, (lambda k=k: fig('L6', kk=k))
 
-@strip('N3', 'Aussprechen: Aus einem Gedanken wird ein lautes Wort', az=14, target=(-.30, .1, .96), frame=3.4, flat=.70)
+@strip('N3', 'Aussprechen: Aus einem Gedanken wird ein lautes Wort', az=14, target=(-.12, .1, .98), frame=3.70, flat=.70)
 def s_n3(w):
     for t, k in (('Ein Punkt', dict(k=.05, words=0)), ('Es denkt nach', dict(k=.45, words=0)), ('Kleine Worte zuerst', dict(k=.80, words=2)), ('HALT. Das Wort bleibt stehen', dict(k=1., words=4))): yield t, (lambda k=k: fig('N3', **k))
 
-@strip('M1', 'Aufstehen: Eine alte Brücke geht los', az=52, target=(0, 0, .60), frame=3.0, flat=.56)
+@strip('M1', 'Aufstehen: Eine alte Brücke geht los', az=52, target=(-.10, .24, .62), frame=3.95, flat=.44)
 def s_m1(w):
     for t, k in (('Eine Brücke wie jede andere', .0), ('Die Pfeiler lösen sich', .34), ('Der vorderste hebt den Fuß', .68), ('Sie geht, mit allem, was auf ihr fährt', 1.)): yield t, (lambda k=k: fig('M1', k_=k))
 
-def shots(id, cmd):
+def shots(id, cmd, only_=''):
     fn, title, w = S[id]; W, H, n = dict(proof=(400, 500, 48), final=(624, 780, 56))[cmd]; fl = w.get('flat', 1.); H = round(H*fl/2)*2      # flat: lower picture for low beings
     for k, (t, make_) in enumerate(fn(w)):
+        if only_ and str(k) not in only_: continue
         f = make_(); f.kw.pop('man', None); l = f.kw.pop('light', 1.); f.kw['bloom'] = min(f.kw.get('bloom', .05), .05); yield k, t, studio.shot(f, f'strip_{id}_{k}', W, H, spp=n, human=GREY, az=w['az'], el=4, frame=w['frame']*fl, target=w['target'], S=1.0, key=l, rim=l, fill=l)
 def worker(folder, cmd, ids, order):
     import traceback
     make.load(['all'])
-    for i in ids:
+    for q in ids:      # A1 = the whole strip, A1:1 = one stage of it
+        i, _, st = q.partition(':')
         try:
-            for k, t, j in shots(i, cmd): card.store(folder, order.index(i)*8+k, j); print(i, k, 'built', flush=True)
+            for k, t, j in shots(i, cmd, st): card.store(folder, order.index(q)*8+k, j); print(i, k, 'built', flush=True)
         except Exception: print(i, 'FAILED', '\n'.join(l for l in traceback.format_exc().split('\n') if '^^^' not in l)[-900:], flush=True)
 def titles(id): return [t for t, _ in S[id][0](S[id][2])]
 if __name__ == '__main__':

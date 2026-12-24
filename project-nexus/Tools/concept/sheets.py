@@ -54,7 +54,7 @@ def crop(i):
 def umrisse():
     PX = 118; g = 40; rows = []; man = Image.open(f'{W_}/man_mask.png') if os.path.exists(f'{W_}/man_mask.png') else None
     def sil(i, col=(18, 18, 20)): a, s = crop(i); w, h = max(1, round(a.shape[1]*s*PX)), max(1, round(a.shape[0]*s*PX)); return Image.fromarray((np.clip(a*1.15, 0, 1)*255).astype(np.uint8)).resize((w, h), Image.LANCZOS)
-    big = sil('E8'); W = 2700; Y = 130; S = Image.new('RGB', (W+big.width+120, 5000), (238, 237, 234)); d = ImageDraw.Draw(S); d.text((40, 26), 'Alle 56 Umrisse im gleichen Maßstab', INK, font(56, True))
+    big = sil('E8'); W = 3020; Y = 130; S = Image.new('RGB', (W+big.width+120, 5000), (238, 237, 234)); d = ImageDraw.Draw(S); d.text((40, 26), 'Alle 56 Umrisse im gleichen Maßstab', INK, font(56, True))
     for q in K.FAM:
         ims = [(i, sil(i)) for i in IDS if i[0] == q and i != 'E8']; lines = [[]]; x = 40
         for i, m in ims:
@@ -83,9 +83,9 @@ def groessen():
     pick = ['E9', 'E3', 'E10', 'E4', 'E7', 'F6', 'A5', 'C3', 'A1', 'G1', 'D6', 'C2', 'A2', 'B1', 'E5', 'D3', 'B4', 'E1', 'E8']; PX = 190; g = 34; o = []
     for i in pick:
         a, s = mask(i); p = np.asarray(pic(i)); ys, xs = np.nonzero(a > .35); y0, y1, x0, x1 = ys.min(), ys.max()+1, xs.min(), xs.max()+1; h = max(crop(i)[0].shape[0]*s, .05); k = s*PX; sz = (max(1, round((x1-x0)*k)), max(1, round((y1-y0)*k))); o.append((i, Image.fromarray(p[y0:y1, x0:x1]).resize(sz, Image.LANCZOS), Image.fromarray((np.clip(a[y0:y1, x0:x1]*1.1, 0, 1)*255).astype(np.uint8)).resize(sz, Image.LANCZOS), h))
-    W = sum(max(x[1].width, 120)+g for x in o)+160; H = int(9.9*PX)+150; S = Image.new('RGB', (W, H), (238, 237, 234)); d = ImageDraw.Draw(S); base = H-100
-    for k in range(0, 10): y = base-k*PX; d.line((90, y, W, y), fill=(214, 212, 208) if k else (150, 148, 144), width=2); d.text((26, y-20), f'{k} m', SOFT, font(28))
-    x = 120; d.text((120, 40), 'Größenvergleich, von Fingerhut (40 cm) bis Leuchtturm (gut 9 m)', INK, font(64, True)); y = base-int(1.8*PX); d.line((90, y, W, y), fill=(196, 92, 60), width=2); d.text((120, y-40), 'Mensch 1,80 m', (170, 76, 48), font(27))
+    W = sum(max(x[1].width, 120)+g for x in o)+160; H = int(11.4*PX)+150; S = Image.new('RGB', (W, H), (238, 237, 234)); d = ImageDraw.Draw(S); base = H-100
+    for k in range(0, 12): y = base-k*PX; d.line((90, y, W, y), fill=(214, 212, 208) if k else (150, 148, 144), width=2); d.text((26, y-20), f'{k} m', SOFT, font(28))
+    x = 120; d.text((120, 40), 'Größenvergleich, von Fingerhut (40 cm) bis Leuchtturm (mit Blitzableiter gut 10 m)', INK, font(64, True)); y = base-int(1.8*PX); d.line((90, y, W, y), fill=(196, 92, 60), width=2); d.text((120, y-40), 'Mensch 1,80 m', (170, 76, 48), font(27))
     for i, im, m, h in o: w = max(im.width, 120); S.paste(im, (int(x+(w-im.width)/2), base-im.height), m); t = f'{i}'; d.text((x+(w-d.textlength(t, font=font(30, True)))/2, base+10), t, INK, font(30, True)); t = f'{h:.1f} m'.replace('.', ','); d.text((x+(w-d.textlength(t, font=font(24)))/2, base+48), t, SOFT, font(24)); x += w+g
     save(S.resize((int(W*.8), int(H*.8)), Image.LANCZOS), 'groessenvergleich.jpg', 82)
 
@@ -97,7 +97,7 @@ def neue():
     save(S, 'umrisse_neu.png')
 def tafel():
     """0.25 m to 60 m on three linked scales: the frame in one scale is the whole picture of the scale before."""
-    T = [('Bis 1,2 m', 1.2, .2, ['L2', 'J6', 'E9']), ('Bis 5 m', 5., 1, ['H6', 'N3', 'J3', 'A1', 'J2', 'L6', 'K2', 'E1', 'L4']), ('Bis 62 m', 62., 10, ['M1', 'L5', 'M3', 'M2', 'L3'])]; H = 760; W = 3000; top = 130; lab = 96; S = Image.new('RGB', (W, top+len(T)*(H+lab+70)), (238, 237, 234)); d = ImageDraw.Draw(S); d.text((50, 26), 'Von 25 Zentimetern bis 60 Metern: drei Maßstäbe, jedes Mal derselbe Mensch', INK, font(56, True)); z = np.load(f'{W_}/man.npz')['a']/255.; ys, xs = np.nonzero(z > .35); man = z[ys.min():ys.max()+1, xs.min():xs.max()+1]
+    T = [('Bis 1,2 m', 1.2, .2, ['L2', 'J6', 'E9']), ('Bis 5 m', 5., 1, ['H6', 'N3', 'J3', 'A1', 'J2', 'L6', 'K2', 'E1', 'L4']), ('Bis 62 m', 62., 10, ['M1', 'L5', 'M3', 'M2', 'L3'])]; H = 760; W = 4100; top = 130; lab = 96; S = Image.new('RGB', (W, top+len(T)*(H+lab+70)), (238, 237, 234)); d = ImageDraw.Draw(S); d.text((50, 26), 'Von 25 Zentimetern bis 60 Metern: drei Maßstäbe, jedes Mal derselbe Mensch', INK, font(56, True))
     for r, (t, top_m, step, ids) in enumerate(T):
         y0 = top+r*(H+lab+70); base = y0+H; px = H/top_m
         for k in range(int(top_m/step)+1): y = base-k*step*px; d.line((130, y, W-40, y), fill=(150, 148, 144) if not k else (218, 216, 212), width=2); d.text((40, y-18), f'{k*step:g} m'.replace('.', ','), SOFT, font(26))
@@ -105,7 +105,7 @@ def tafel():
         for i in ids:
             if not os.path.exists(src(i)): print('no picture', i); continue
             a, s = mask(i); p = np.asarray(pic(i)); m = a > .35; ys, xs = np.nonzero(m); y1, y2, x1, x2 = ys.min(), ys.max()+1, xs.min(), xs.max()+1; k = s*px*a.shape[0]/p.shape[0]; q = p.shape[0]/a.shape[0]; b = [int(v*q) for v in (x1, y1, x2, y2)]; sz = (max(1, round((x2-x1)*s*px)), max(1, round((y2-y1)*s*px))); o.append((i, Image.fromarray(p).crop(b).resize(sz, Image.LANCZOS), Image.fromarray((np.clip(a[y1:y2, x1:x2]*1.1, 0, 1)*255).astype(np.uint8)).resize(sz, Image.LANCZOS)))
-        mh = max(2, round(1.8*px)); mi = Image.fromarray((np.clip(man*1.1, 0, 1)*255).astype(np.uint8)).resize((max(1, round(man.shape[1]*mh/man.shape[0])), mh), Image.LANCZOS); vis = mi if mh <= H else mi.crop((0, mh-H, mi.width, mh)); need = sum(max(x[1].width, 150) for x in o)+vis.width; free = max(14, (W-200-need)/(len(o)+1)); x = 150+free*.3; S.paste((128, 127, 124), (int(x), base-vis.height), vis); tx = 'Mensch 1,80 m'+(' (nur die Beine)' if mh > H else ''); d.text((x, base+10), tx, (120, 118, 114), font(25, True)); x += max(vis.width, 190)+free*.8
+        mh = max(2, round(1.8*px)); mi = person(px)[1]; mh = mi.height; vis = mi if mh <= H else mi.crop((0, mh-H, mi.width, mh)); need = sum(max(x[1].width, 150) for x in o)+vis.width; free = max(14, (W-200-need)/(len(o)+1)); x = 150+free*.3; S.paste((128, 127, 124), (int(x), base-vis.height), vis); tx = 'Mensch 1,80 m'+(' (nur die Beine)' if mh > H else ''); d.text((x, base+10), tx, (120, 118, 114), font(25, True)); x += max(vis.width, d.textlength(tx, font=font(25, True)))+free*.8
         for i, im, m in o: w = max(im.width, 150); S.paste(im, (int(x+(w-im.width)/2), base-im.height), m); s1 = f'{i} {N.name(i)}'; d.text((x+(w-d.textlength(s1, font=font(25, True)))/2, base+10), s1, INK, font(25, True)); x += w+free*.8
         d.text((W-60-d.textlength(t, font=font(34, True)), y0+8), t, INK, font(34, True))
     save(S, 'groessentafel.jpg', 84)
@@ -142,26 +142,33 @@ def kontakt():
                     d.text((x+2, y+hd+ch+4), s, INK, font(f, True)); x += cw+g
             y += hd+ch+lab
         save(S, f'uebersicht_{z+1}.jpg', 84)
-def cut(i, px):
-    """The figure alone, cut out of its picture, px pixels per metre, with its mask."""
-    a, s = mask(i); p = np.asarray(pic(i)); from scipy.ndimage import label
-    lab, c = label(a > .35); n = np.bincount(lab.ravel()); keep = np.isin(lab, [j for j in range(1, c+1) if n[j] > max(12, .0004*(a > .35).sum())]); ys, xs = np.nonzero(keep); y0, y1, x0, x1 = ys.min(), ys.max()+1, xs.min(), xs.max()+1; q = p.shape[0]/a.shape[0]; sz = (max(1, round((x1-x0)*s*px)), max(1, round((y1-y0)*s*px))); b = [int(v*q) for v in (x0, y0, x1, y1)]
-    return Image.fromarray(p).crop(b).resize(sz, Image.LANCZOS), Image.fromarray((np.clip((a*keep)[y0:y1, x0:x1]*1.1, 0, 1)*255).astype(np.uint8)).resize(sz, Image.LANCZOS)
+CUTS = {}
+def cutout(i):
+    """The figure alone: (picture, mask, width in metres, height in metres), made once."""
+    if i not in CUTS:
+        a, s = mask(i); p = pic(i); from scipy.ndimage import label
+        lab, c = label(a > .35); n = np.bincount(lab.ravel()); ok = n > max(12, .0004*(a > .35).sum()); ok[0] = False; keep = ok[lab]; ys, xs = np.nonzero(keep); y0, y1, x0, x1 = ys.min(), ys.max()+1, xs.min(), xs.max()+1; q = p.height/a.shape[0]
+        CUTS[i] = p.crop([int(v*q) for v in (x0, y0, x1, y1)]), Image.fromarray((np.clip((a*keep)[y0:y1, x0:x1]*1.1, 0, 1)*255).astype(np.uint8)), (x1-x0)*s, (y1-y0)*s
+    return CUTS[i]
+def cut(i, px): im, m, w, h = cutout(i); sz = (max(1, round(w*px)), max(1, round(h*px))); return im.resize(sz, Image.LANCZOS), m.resize(sz, Image.LANCZOS)
+def person(px, col=(128, 127, 124)):
+    """The grey person of 1.8 m as (picture, mask), smooth at every size."""
+    from scipy.ndimage import gaussian_filter
+    a = np.load(f'{W_}/man.npz')['a'].astype(float); a /= a.max(); ys, xs = np.nonzero(a > .35); a = np.pad(a[ys.min():ys.max()+1, xs.min():xs.max()+1], 6); h = max(2, 1.8*px); k = h/(a.shape[0]-12); im = Image.fromarray((gaussian_filter(a, 1.1)*255).astype(np.uint8)).resize((max(1, round(a.shape[1]*k)), max(1, round(a.shape[0]*k))), Image.BICUBIC); e = round(6*k)
+    m = np.asarray(im).astype(float)/255.; m = m[e:m.shape[0]-e, e:m.shape[1]-e] if e else m; g = min(max(k*.8, 1.05), 4.); m = Image.fromarray((np.clip((m-.5)*g+.5, 0, 1)*255).astype(np.uint8)); return Image.new('RGB', m.size, col), m
 def pilotmass():
     """All pilots at one and the same scale beside a person. One of them is sixty metres long, so the others are shown once more enlarged."""
-    man = np.load(f'{W_}/man.npz')['a'].astype(float); man /= man.max(); ys, xs = np.nonzero(man > .35); man = man[ys.min():ys.max()+1, xs.min():xs.max()+1]
-    def person(px): h = max(2, round(1.8*px)); return Image.fromarray((np.clip(man*1.1, 0, 1)*255).astype(np.uint8)).resize((max(1, round(man.shape[1]*h/man.shape[0])), h), Image.LANCZOS)
-    W = 3000; big = 'M1'; rest = [i for i in N.P if i != big]; rest = sorted(rest, key=lambda i: cut(i, 100)[0].height); g = 46
-    wid = lambda px: person(px).width+sum(max(cut(i, px)[0].width, 170) for i in rest)+g*(len(rest)+2); px = 100.
+    W = 3000; big = 'M1'; rest = [i for i in N.P if i != big]; rest = sorted(rest, key=lambda i: cutout(i)[3]); g = 46
+    wid = lambda px: .75*px+sum(max(cutout(i)[2]*px, 170) for i in rest)+g*(len(rest)+2); px = 100.
     while wid(px*1.03) < W-150: px *= 1.03
-    H2 = max(cut(i, px)[0].height for i in rest)+70; pb = 40.; cb = cut(big, pb); k = min((W*.70)/cb[0].width, 900/cb[0].height); pb *= k; cb = cut(big, pb); H1 = cb[0].height+40; S = Image.new('RGB', (W, 130+H2+130+90+H1+130), (238, 237, 234)); d = ImageDraw.Draw(S)
+    H2 = int(max(cutout(i)[3] for i in rest)*px)+70; pb = 40.; cb = cut(big, pb); k = min((W*.70)/cb[0].width, 900/cb[0].height); pb *= k; cb = cut(big, pb); H1 = cb[0].height+40; S = Image.new('RGB', (W, 130+H2+130+90+H1+130), (238, 237, 234)); d = ImageDraw.Draw(S)
     d.text((50, 24), 'Die acht empfohlenen Piloten im gleichen Maßstab', INK, font(56, True))
     def ruler(base, h, p, step):
         for m in range(0, int(h/p/step)+1): y = base-m*step*p; d.line((110, y, W-30, y), fill=(150, 148, 144) if not m else (218, 216, 212), width=2); d.text((22, y-18), f'{m*step} m', SOFT, font(27))
     def put(x, base, im, m, t): w = max(im.width, 170 if t else 1); S.paste(im, (int(x+(w-im.width)/2), base-im.height), m); [d.text((x+(w-d.textlength(s, font=font(f, b)))/2, base+10+q), s, c, font(f, b)) for q, (s, f, b, c) in zip((0, 38), t)]; return x+w
-    base = 130+H2; ruler(base, H2, px, 1); p = person(px); x = put(130, base, Image.new('RGB', p.size, (128, 127, 124)), p, [('Mensch', 29, True, INK), ('1,80 m', 25, False, SOFT)])+g
+    base = 130+H2; ruler(base, H2, px, 1); x = put(130, base, *person(px), [('Mensch', 29, True, INK), ('1,80 m', 25, False, SOFT)])+g
     for i in rest: im, m = cut(i, px); x = put(x, base, im, m, [(f'{i} {N.name(i)}', 29, True, INK), (f'{im.height/px:.1f} m hoch'.replace('.', ',') if im.height/px >= 1 else f'{round(im.height/px*20)*5} cm hoch', 25, False, SOFT)])+g
-    y = base+130; d.text((50, y), f'Alle acht zusammen: Neben {big} {N.name(big)} verschwinden die sieben anderen fast (hier {px/pb:.0f}-mal kleiner als oben)', INK, font(36, True)); base = y+90+H1; ruler(base, H1, pb, 10); p = person(pb); x = put(140, base, Image.new('RGB', p.size, (128, 127, 124)), p, []); x0 = 130
+    y = base+130; d.text((50, y), f'Alle acht zusammen: Neben {big} {N.name(big)} verschwinden die sieben anderen fast (hier {px/pb:.0f}-mal kleiner als oben)', INK, font(36, True)); base = y+90+H1; ruler(base, H1, pb, 10); x = put(140, base, *person(pb), []); x0 = 130
     for i in rest: im, m = cut(i, pb); x = put(x+16, base, im, m, [])
     d.text((x0, base+10), 'Mensch und die sieben von oben', INK, font(27, True)); put(max(x+90, W-60-cb[0].width), base, *cb, [(f'{big} {N.name(big)}', 29, True, INK), (f'{cb[0].height/pb:.0f} m hoch, 60 m lang', 25, False, SOFT)]); save(S, 'piloten_massstab.jpg', 86)
 

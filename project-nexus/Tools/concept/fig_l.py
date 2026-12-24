@@ -116,7 +116,7 @@ def l6(kk=1.):
     f = Fig('L6', 2.6, az=0, man=(0, 0, 0), target=(0, 0, 1.45), frame=3.7); f.dark = .45; g = np.random.default_rng(12); c0 = V(0, 0, 1.42); kk > .25 and f.add(ball(c0, .27*min(1, kk*1.05)), Mat('M.col=vec3f(1.); M.rough=.0; M.abso=vec3f(.12,.05,.02);', None, ior=1.22, eps=.0014)); Ro = rot(24, 0, 0)@rot(0, 13, 0)
     orb = [(.62, 205, 6, .105), (.86, 38, -7, .150), (1.10, 128, 4, .235), (1.34, 318, -5, .185), (1.56, 250, 9, .085)]; P_ = []; th = []
     for r, a, i, s in orb:
-        Q = Ro@rot(i, i*.7, 0); p = lambda t: c0+Q@V(np.cos(t)*r, np.sin(t)*r, 0); e_ = np.clip(kk*1.9-.18*len(P_), 0, 1); e_ = e_*e_*(3-2*e_); q0 = V(np.cos(np.radians(a))*r*.8, np.sin(np.radians(a))*r*.62+.1, s); P_.append((q0+(p(np.radians(a))-q0)*e_, s, Q)); q = np.radians(a)+np.linspace(.0, 2*np.pi, 2000)
+        Q = Ro@rot(i, i*.7, 0); p = lambda t: c0+Q@V(np.cos(t)*r, np.sin(t)*r, 0); e_ = np.clip(kk*1.9-.18*len(P_), 0, 1); e_ = e_*e_*(3-2*e_); q0 = V(*((-.02, .55), (.44, .40), (-1.0, .05), (.98, -.05), (-.46, .50))[len(P_)], s); P_.append((q0+(p(np.radians(a))-q0)*e_, s, Q)); q = np.radians(a)+np.linspace(.0, 2*np.pi, 2000)
         for k in range(260): w = g.uniform(0, 1)**1.8; t = np.radians(a)-(s/r+.06)-w*4.6*kk; o = p(t)+g.normal(0, .010+.012*w, 3); th.append((o, None, g.uniform(.35, 1.)*(1.15-.8*w)))
     kk >= .75 and f.add(splat([put(ball((0, 0, 0), .0085), t, None, k_) for t, _, k_ in th], .0072, band=.026), Mat('let f=n3(q*20.); M.col=mix(vec3f(.45,.38,.30),vec3f(.75,.72,.66),f); M.rough=.7; M.emi=vec3f(.9,.75,.55)*.10;'))
     a, s, Q = P_[0]; f.add(ball(a, s).disp('sst(.05,.0,vor(p*13.).y-vor(p*13.).x)*-1.', s*.05), m.lava('#1b1614', (1., .25, .04), k=6., scale=1.6))

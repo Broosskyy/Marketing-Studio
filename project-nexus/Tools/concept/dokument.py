@@ -10,7 +10,9 @@ def main():
 
 Stand: 24.12.2026. **Konzepte mit Bildern, keines davon ist im Spiel.** Welche Wesen gebaut werden, entscheidest du. Namen sind Arbeitstitel.
 
-- **Bilder ansehen und auswählen:** [figuren/uebersicht.html](figuren/uebersicht.html) (Doppelklick genügt, auch ohne Internet)
+- **Alles auf einen Blick, vier Bögen:** neue Wesen [1](figuren/uebersicht_1.jpg) und [2](figuren/uebersicht_2.jpg), erste 56 [3](figuren/uebersicht_3.jpg) und [4](figuren/uebersicht_4.jpg)
+- **Die acht empfohlenen Piloten** im gleichen Maßstab neben einem Menschen: [figuren/piloten_massstab.jpg](figuren/piloten_massstab.jpg)
+- **Einzeln ansehen und auswählen:** [figuren/uebersicht.html](figuren/uebersicht.html) (Doppelklick genügt, auch ohne Internet)
 - Sechs Prüffragen, Aufwand und Ähnlichkeit der ersten 56: [figuren/PRUEFTABELLE.md](figuren/PRUEFTABELLE.md)
 - Größen von 0,25 m bis 60 m: [figuren/groessentafel.jpg](figuren/groessentafel.jpg)
 - Früherer Katalog mit den ausführlichen Texten der 56: [archiv/CHARACTER_AND_TRANSFORMATION_CONCEPTS.md](archiv/CHARACTER_AND_TRANSFORMATION_CONCEPTS.md). Das Kapitel „Verwandlungssystem“ daraus geht in TRANSFORMATION_ARCHITECTURE.md über.
