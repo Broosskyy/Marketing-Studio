@@ -272,7 +272,8 @@ namespace Nexus
                         how.Add($"{names[i]} ended at ({p.x:0.0}, {p.y:0.0}, {p.z:0.0})"+(under ? $" below {above.collider.name}" : " in the sea"));
                         continue;
                     }
-                    if (Physics.CheckSphere(f.Center, f.Size*.3f, L.Solid, QueryTriggerInteraction.Ignore)) inWall++;
+                    var into = Physics.OverlapSphere(f.Center, f.Size*.3f, L.Solid, QueryTriggerInteraction.Ignore);
+                    if (into.Length > 0) { inWall++; how.Add($"{names[i]} stands at {f.transform.position:0.0} inside {into[0].name} ({into[0].GetType().Name}), alive {f.Alive}"); }
                 }
                 Gone();
                 yield return Wait(.3f);

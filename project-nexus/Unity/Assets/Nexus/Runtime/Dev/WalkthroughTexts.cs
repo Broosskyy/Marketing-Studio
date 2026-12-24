@@ -539,6 +539,7 @@ namespace Nexus
         IEnumerator PilotTexts()
         {
             PilotPanel.Hands = false;
+            Loc.Missing?.Clear();                                                           // names of clips from the Atelier are no texts
             foreach (string which in new[] { "a", "b", "f", "g" })
             {
                 PilotField.Enter(which);
@@ -552,6 +553,8 @@ namespace Nexus
             PilotPanel.Hands = true;
             yield return Wait(1);
             RealmStage.Wipe();
+            Game.Hero.Teleport(new Vector3(20, .2f, 60), 0);                                // the gate refuses whoever is far away
+            yield return Wait(.5f);
             var R = RealmStage.Open(null);
             R.Go("yard_in");
             yield return Until(() => R.Now.Realm.Id == "yard", 25);

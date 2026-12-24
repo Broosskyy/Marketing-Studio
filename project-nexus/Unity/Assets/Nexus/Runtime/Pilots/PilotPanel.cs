@@ -19,7 +19,7 @@ namespace Nexus
         {
             canvas = Ui.Canvas(transform, "Pilot", 12); var t = canvas.transform; for (int i = 0; i < 3; i++) glass[i] = Hud.Glass(t); name_ = Ui.Text(t, "", 44, Ui.Cream, TextAnchor.LowerLeft, true, true, true).At(0, 0, 60, 128, 700, 56, 0, 0); about = Ui.Text(t, "", 24, Ui.Muted, TextAnchor.LowerLeft, false, false, true).At(0, 0, 60, 98, 900, 30, 0, 0);
             Image Bar(float y, Color c) { Ui.Flat(t, new Color(.03f, .045f, .065f, .62f)).At(0, 0, 60, y, 420, 12, 0, 0); var f = Ui.Flat(t, c).At(0, 0, 60, y, 420, 12, 0, 0); return f; } health = Bar(80, Ui.Cream); energy = Bar(62, Ui.Teal);
-            hint = Ui.Text(t, "", 22, Ui.Muted, TextAnchor.UpperRight, false, false, true).At(1, 1, -60, -44, 1200, 30, 1, 1); note = Ui.Text(t, "", 28, Ui.Amber, TextAnchor.LowerCenter, false, true, true).At(.5f, 0, 0, 170, 900, 40, .5f, 0);
+            hint = Ui.Text(t, "", 22, Ui.Cream, TextAnchor.UpperRight, false, false, true).At(1, 1, -60, -44, 1200, 30, 1, 1); note = Ui.Text(t, "", 28, Ui.Amber, TextAnchor.LowerCenter, false, true, true).At(.5f, 0, 0, 170, 900, 40, .5f, 0);
         }
         void OnDestroy() { if (canvas) Destroy(canvas.gameObject); }
         void Rebuild(PilotBody b)
