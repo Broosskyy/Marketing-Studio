@@ -105,8 +105,8 @@ namespace Nexus
         protected abstract void Move(float dt);
         public void Tick(float dt)
         {
-            Time_ += dt; Flash = Mathf.MoveTowards(Flash, 0, dt*5); Kit.Spring(ref Knock, ref knockV, Vector3.zero, 2.6f, .42f, dt); if (!B.Alive) Fallen += dt; Walked += Kit.Flat(B.V).magnitude*dt;
-            if (Flash > 0 || lit) { lit = Flash > 0; foreach (var m in own) if (m) m.SetVector(Kit.StateId, new Vector4(1, Flash*.8f, 0, 0)); }
+            Time_ += dt; Flash = Mathf.MoveTowards(Flash, 0, dt*7); Kit.Spring(ref Knock, ref knockV, Vector3.zero, 2.6f, .42f, dt); if (!B.Alive) Fallen += dt; Walked += Kit.Flat(B.V).magnitude*dt;
+            if (Flash > 0 || lit) { lit = Flash > 0; foreach (var m in own) if (m) m.SetVector(Kit.StateId, new Vector4(1, Flash*.38f, 0, 0)); }
             Move(dt);
         }
         bool lit;
@@ -148,7 +148,7 @@ namespace Nexus
         public override void Build() { m = Kit.Spawn("heroes/juno", T); m.Own(); rig = Rig.On(m); rig.Hang(m); rig.Play("idle", 0); foreach (var c in m.GetComponentsInChildren<Collider>()) c.enabled = false; }
         protected override void Move(float dt)
         {
-            m.State(new Vector4(1, Flash*.7f, 0, 0)); if (!B.Alive) { rig.Tick(dt); return; } float s = Speed;
+            m.State(new Vector4(1, Flash*.38f, 0, 0)); if (!B.Alive) { rig.Tick(dt); return; } float s = Speed;
             if (B.Climbing) rig.Play("jump", .2f); else if (!B.Grounded) rig.Play(B.V.y > 1 ? "jump" : "fall", .15f); else if (s < .4f) rig.Play("idle", .2f); else rig.Move(s, Vector3.Dot(B.V, T.forward) < -.3f);
             if (Cast.Now != null && !cast) rig.Do(Cast.Now.Id == "strike" ? "melee_1" : Cast.Now.Aim == Targeting.Around ? "cast_up" : "cast_bolt", 1, true); cast = Cast.Now != null; rig.LocalVelocity = T.InverseTransformDirection(B.V); rig.Tick(dt);
         }

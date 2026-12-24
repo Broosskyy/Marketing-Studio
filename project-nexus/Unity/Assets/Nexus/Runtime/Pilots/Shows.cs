@@ -71,6 +71,12 @@ namespace Nexus
         protected static float Over(float a, float b, float v) => Mathf.Clamp01(Mathf.InverseLerp(a, b, v));
         protected static readonly Color Dust = new Color(.68f, .64f, .57f, .42f);
         protected static float R(float a, float b) => UnityEngine.Random.Range(a, b);
+        /// <summary>A push along the ground: a ring and dust. Fx.Shock also draws a dome, and that shape belongs to shields.</summary>
+        internal static void Wave(Vector3 p, float radius, float life, Color c)
+        {
+            p.y += .05f; Fx.Ring(p, Vector3.up, radius*.1f, radius, life, c, c*.5f, .16f); Fx.Ring(p, Vector3.up, radius*.05f, radius*.7f, life*1.3f, c*.6f, c*.3f, .4f); int n = Profiles.Now.Tier > 1 ? 14 : 7;
+            for (int k = 0; k < n; k++) { Vector3 d = Quaternion.Euler(0, k*360f/n+R(-8, 8), 0)*Vector3.forward; Fx.Emit(Puff.Dust, p+d*radius*.25f, d+Vector3.up*.12f, .08f, 1, radius*1.3f, radius*.28f, 1.1f, new Color(.78f, .73f, .65f, .45f)); }
+        }
         /// <summary>Pieces of stone with weight, that bounce, lie for a while and go.</summary>
         protected void Shards(Vector3 p, int n, float size, float speed, Material m, float life = 6)
         {
@@ -89,7 +95,7 @@ namespace Nexus
     {
         public override void Begin() => Fx.Ring(By.transform.position, Vector3.up, .4f*W, 1.4f*W, .4f, Fx.Amber*.6f, Fx.Amber*.3f);
         Vector3 last;
-        protected override void Act(in Cue c) { last = By.Figure.Out; Sfx.Play(Def.Aim == Targeting.Self ? "shield_up" : "shockwave", By.Center, .7f, 1.1f, 12); if (Def.Aim == Targeting.Around) Fx.Shock(Floor(By.transform.position), Def.Radius*W, .45f, Fx.Amber*.7f); if (By.Shield > 0) Fx.Shell(By.Center, By.Height*.7f, By.Height*.62f, .8f, Fx.Teal*.4f, Fx.Teal*.2f); }
+        protected override void Act(in Cue c) { last = By.Figure.Out; Sfx.Play(Def.Aim == Targeting.Self ? "shield_up" : "shockwave", By.Center, .7f, 1.1f, 12); if (Def.Aim == Targeting.Around) Wave(Floor(By.transform.position), Def.Radius*W, .45f, Fx.Amber*.7f); if (By.Shield > 0) Fx.Shell(By.Center, By.Height*.7f, By.Height*.62f, .8f, Fx.Teal*.4f, Fx.Teal*.2f); }
         protected override void Hit(in Cue c) { Vector3 p = PilotField.U(c.At); if (c.Part.Spread == Spread.Chain) { if (c.Index == 0) last = By.Figure.Out; Fx.Lightning(last, p, .08f*W, Fx.White, Fx.Teal); last = p; Sfx.Play("emp", p, .5f, 1.2f, 12); } else Fx.Hit(p, -PilotField.U(c.Way), Ground.Stone, Mathf.Clamp(c.Amount/25, .4f, 2)); }
     }
 
@@ -97,7 +103,7 @@ namespace Nexus
     public sealed class StrikeShow : Show
     {
         public override void Begin() { Leave = .4f; Sfx.Play("swing_heavy", By.Figure.Out, .7f, 1.25f/Mathf.Max(.7f, Sizes.Time(By.Height)), 8); }
-        protected override void Act(in Cue c) { if (By.Height < 5) return; Vector3 p = Floor(By.transform.position+Kit.Flat(Way).normalized*(By.Radius+2.2f*W)); Fx.Shock(p, 2.6f*W, .5f, Dust*1.4f); By.Quake(.5f); Shards(p+Vector3.up*.2f, 7, .16f*W, 5*Mathf.Sqrt(W), PilotMats.Basalt); Sfx.Play("hammer_slam", p, .9f, .8f, 16); }
+        protected override void Act(in Cue c) { if (By.Height < 5) return; Vector3 p = Floor(By.transform.position+Kit.Flat(Way).normalized*(By.Radius+2.2f*W)); Wave(p, 2.6f*W, .5f, Dust*1.4f); By.Quake(.5f); Shards(p+Vector3.up*.2f, 7, .16f*W, 5*Mathf.Sqrt(W), PilotMats.Basalt); Sfx.Play("hammer_slam", p, .9f, .8f, 16); }
         protected override void Hit(in Cue c) { Vector3 p = PilotField.U(c.At); Fx.Emit(Puff.Dust, p, -PilotField.U(c.Way), .6f, 3, 2, .3f*W, .5f, Dust); Sfx.Play("block", p, .6f, .8f, 8); Sfx.Play("swing", p, .5f, .8f, 8); By.Field.Eye.Shake(p, .15f, 14); }
     }
 
@@ -111,6 +117,8 @@ namespace Nexus
             for (int i = 0; i < 5; i++) { if (own != null) { lamp[i] = own.Lamps[i]; own.Away[i] = true; } else { lamp[i] = Kit.Child(Root, "lamp"); lamp[i].position = By.Figure.Out; RillFigure.LanternMesh(f, lamp[i], 1.05f*W); } from[i] = lamp[i].position; star[i] = Line(PilotMats.Ember, 12, 5); round[i] = Line(PilotMats.Ember, 14, 5); }
             warm = Kit.Child(Root, "warm").gameObject.AddComponent<Light>(); warm.type = LightType.Point; warm.color = Kit.Hex("#FFB867"); warm.range = R0*1.9f; warm.intensity = 0; warm.shadows = LightShadows.None; Sfx.Play("cloth", mid, .7f, .7f, 8);
         }
+        /// <summary>The inner edge of a leaf between two lanterns: it leaves both towards the middle and turns before it gets there.</summary>
+        void Vein(Vector3 a, Vector3 n, out Vector3 va, out Vector3 vn) { Vector3 m = mid; m.y = 0; Vector3 fa = m-a, fn = m-n; fa.y = fn.y = 0; va = a+fa*.92f; vn = n+fn*.92f; }
         Vector3 Post(int i, float r) { float a = (turn+i*72)*Mathf.Deg2Rad; return Floor(mid+new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a))*r); }
         protected override void Tick(float dt)
         {
@@ -123,7 +131,7 @@ namespace Nexus
             float draw = Stage == CastStage.Act ? Kit.Ease(StageT/.55f) : 0, pulse = 1+.35f*Mathf.Sin(T*11); warm.transform.position = mid+Vector3.up*1.6f*W; warm.intensity = (Stage == CastStage.Ready ? Done*1.2f : 2.2f+.5f*pulse)*W;
             for (int i = 0; i < 5; i++)
             {
-                Vector3 a = Post(i, R0)+Vector3.up*.10f, b = Post(i+2, R0)+Vector3.up*.10f, n = Post(i+1, R0)+Vector3.up*.10f; star[i].Draw(a, Vector3.Lerp(a, b, .33f), Vector3.Lerp(a, b, .67f), b, .016f*W*pulse, .016f*W*pulse, draw); Vector3 m = Post(0, 0); Vector3 o = ((a+n)*.5f-m); o.y = 0; Vector3 bow = o*.27f; round[i].Draw(a, Vector3.Lerp(a, n, .3f)+bow, Vector3.Lerp(a, n, .7f)+bow, n, .022f*W, .022f*W, draw);
+                Vector3 a = Post(i, R0)+Vector3.up*.10f, n = Post(i+1, R0)+Vector3.up*.10f; Vein(a, n, out var va, out var vn); star[i].Draw(a, va, vn, n, .016f*W*pulse, .016f*W*pulse, draw); Vector3 m = Post(0, 0); Vector3 o = ((a+n)*.5f-m); o.y = 0; Vector3 bow = o*.27f; round[i].Draw(a, Vector3.Lerp(a, n, .3f)+bow, Vector3.Lerp(a, n, .7f)+bow, n, .022f*W, .022f*W, draw);
             }
             if (Stage == CastStage.Act && Kit.Chance(dt*36)) { float a = R(0, 6.28f), r = Mathf.Sqrt(R(0, 1))*R0; Fx.Emit(Puff.Glow, Floor(mid+new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a))*r)+Vector3.up*.1f, Vector3.up, .1f, 1, 1.1f*W, .045f*W, 1.3f, Fx.Amber*.7f); }
         }
@@ -137,10 +145,14 @@ namespace Nexus
         protected override void Hit(in Cue c) => Fx.Emit(Puff.Glow, PilotField.U(c.At), PilotField.U(c.Way), .4f, 9, 6, .06f*W, .5f, Fx.Amber);
         protected override void End(in Cue c)
         {
-            home = true; float r = 7*W; Fx.Ring(Floor(mid)+Vector3.up*.1f, Vector3.up, R0*.8f, r*1.05f, .42f, Fx.Amber*1.5f, Fx.Amber*.5f, .10f); Fx.Shock(Floor(mid), r, .5f, Dust*1.6f); Fx.Light(mid+Vector3.up*W, Kit.Hex("#FFC27A"), 26*W, r*2.4f, .35f); F.Eye.Shake(mid, .5f, r*4); Sfx.Play("shockwave", mid, .95f, .95f, 22); Sfx.Play("swing_heavy", mid, .7f, .7f, 14);
+            home = true; float r = 7*W; Fx.Ring(Floor(mid)+Vector3.up*.1f, Vector3.up, R0*.8f, r*1.05f, .42f, Fx.Amber*1.5f, Fx.Amber*.5f, .10f); Wave(Floor(mid), r, .5f, Dust*1.6f); Fx.Light(mid+Vector3.up*W, Kit.Hex("#FFC27A"), 26*W, r*2.4f, .35f); F.Eye.Shake(mid, .5f, r*4); Sfx.Play("shockwave", mid, .95f, .95f, 22); Sfx.Play("swing_heavy", mid, .7f, .7f, 14);
             // The oath is cut into the stone and cools down.
             var f = new Forge(); int n = 0; for (int k = 0; k < 40; k++) { float a = k*9*Mathf.Deg2Rad; Vector3 p = Floor(mid+new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a))*R0); f.At(p-F.transform.position+Vector3.up*.012f, Quaternion.Euler(0, -k*9, 0)).Solid(Forge.Block(new Vector3(.028f, .012f, R0*.082f)), .004f); n++; }
-            for (int i = 0; i < 5; i++) { Vector3 a = Post(i, R0), b = Post(i+2, R0); int parts = Mathf.CeilToInt((b-a).magnitude/.7f); for (int k = 0; k < parts; k++) { Vector3 p = Floor(Vector3.Lerp(a, b, (k+.5f)/parts)); f.At(p-F.transform.position+Vector3.up*.012f, Quaternion.LookRotation(Kit.Flat(b-a))).Solid(Forge.Block(new Vector3(.020f, .010f, .31f)), .004f); } }
+            for (int i = 0; i < 5; i++)
+            {
+                Vector3 a = Post(i, R0), b = Post(i+1, R0); Vein(a, b, out var va, out var vb); Vector3 On(float s) { float o = 1-s; return o*o*o*a+3*o*o*s*va+3*o*s*s*vb+s*s*s*b; } const int parts = 18;
+                for (int k = 0; k < parts; k++) { Vector3 p = On(k/(float)parts), q = On((k+1f)/parts); f.At(Floor((p+q)*.5f)-F.transform.position+Vector3.up*.012f, Quaternion.LookRotation(Kit.Flat(q-p))).Solid(Forge.Block(new Vector3(.020f, .010f, (q-p).magnitude*.46f)), .004f); }
+            }
             cutM = new Material(PilotMats.Ember); cut = Make(f, "cut", cutM); cut.position = F.transform.position; warm.intensity = 0; if (own != null) for (int i = 0; i < 5; i++) own.Bright[i] = .05f;
         }
         void After(float dt)
@@ -164,7 +176,7 @@ namespace Nexus
         protected override void Act(in Cue c)
         {
             At = Floor(At); var t = Nearest(); held = t ? t.transform.position : At; heldR = t ? t.Radius : .5f; heldH = t ? Mathf.Min(t.Height, 3.4f*W) : 1.4f*W; for (int i = 0; i < 9; i++) { float w = i*40+R(-9, 9), r = (i%3 == 0 ? .9f : .5f)*reach; a[i] = Floor(At+Quaternion.Euler(0, w, 0)*Vector3.forward*Mathf.Max(r, heldR*1.4f)); late[i] = i%3*.07f+R(0, .05f); }
-            Fx.Shock(At, reach*.8f, .4f, Dust*1.3f); Shards(At+Vector3.up*.2f, 9, .15f*W, 4.5f*Mathf.Sqrt(W), PilotMats.Basalt); F.Eye.Shake(At, .4f, 30); Sfx.Play("crate_break", At, .9f, .6f, 16); Sfx.Play("boom_small", At, .5f, .6f, 16);
+            Wave(At, reach*.8f, .4f, Dust*1.3f); Shards(At+Vector3.up*.2f, 9, .15f*W, 4.5f*Mathf.Sqrt(W), PilotMats.Basalt); F.Eye.Shake(At, .4f, 30); Sfx.Play("crate_break", At, .9f, .6f, 16); Sfx.Play("boom_small", At, .5f, .6f, 16);
         }
         PilotBody Nearest() { PilotBody b = null; float m = reach+2; foreach (var x in F.Bodies_) if (x.Side != By.Side && x.Alive) { float d = Kit.Flat(x.transform.position-At).magnitude-x.Radius; if (d < m) { m = d; b = x; } } return b; }
         protected override void Beat(in Cue c) { tight = 1; Fx.Emit(Puff.Chip, held+Vector3.up*heldH*.5f, Vector3.up, .9f, 5, 2.6f, .05f*W, .7f, new Color(.45f, .36f, .24f), heldR); Sfx.Play("cloth", held, .9f, .5f, 12); }
@@ -245,7 +257,7 @@ namespace Nexus
         }
         protected override void End(in Cue c)
         {
-            At = Mid; Fx.Warp(At, 5*W, .35f, .10f); Fx.Light(At, Kit.Hex("#CFF5E8"), 22*W, 12*W, .22f); for (int i = 0; i < 10; i++) { Vector3 d = Quaternion.Euler(i*36, i*73, 0)*Vector3.forward; Fx.Beam(At+d*.2f*W, At+d*R(2.4f, 3.6f)*W, .026f*W, .20f, Kit.Hex("#FFF9EC", 2.6f), Kit.Hex("#8FE6D2", 1.2f)); } Fx.Emit(Puff.Chip, At, Vector3.up, 1, 22, 9*Mathf.Sqrt(W), .07f*W, 1, new Color(.82f, .78f, .70f), .3f); Fx.Shock(Floor(At), 2.8f*W, .4f, Dust*1.5f); F.Eye.Shake(At, .45f, 30); Sfx.Play("glass_break", At, .9f, .75f, 16); Sfx.Play("hammer_slam", At, .9f, 1.1f, 18);
+            At = Mid; Fx.Warp(At, 5*W, .35f, .10f); Fx.Light(At, Kit.Hex("#CFF5E8"), 22*W, 12*W, .22f); for (int i = 0; i < 10; i++) { Vector3 d = Quaternion.Euler(i*36, i*73, 0)*Vector3.forward; Fx.Beam(At+d*.2f*W, At+d*R(2.4f, 3.6f)*W, .026f*W, .20f, Kit.Hex("#FFF9EC", 2.6f), Kit.Hex("#8FE6D2", 1.2f)); } Fx.Emit(Puff.Chip, At, Vector3.up, 1, 22, 9*Mathf.Sqrt(W), .07f*W, 1, new Color(.82f, .78f, .70f), .3f); Wave(Floor(At), 2.8f*W, .4f, Dust*1.5f); F.Eye.Shake(At, .45f, 30); Sfx.Play("glass_break", At, .9f, .75f, 16); Sfx.Play("hammer_slam", At, .9f, 1.1f, 18);
             // The shadow of the solid stays in the stone: a triangle and its three heights.
             var f = new Forge(); float r = 2.0f*W; for (int i = 0; i < 6; i++) { bool side = i < 3; Vector3 p = Quaternion.Euler(0, i*120, 0)*Vector3.forward*r, q = side ? Quaternion.Euler(0, i*120+120, 0)*Vector3.forward*r : -p*.5f; int parts = 7; for (int k = 0; k < parts; k++) { Vector3 s = Floor(At+Vector3.Lerp(p, q, (k+.5f)/parts))-Floor(At); f.At(s+Vector3.up*.012f, Quaternion.LookRotation(q-p)).Solid(Forge.Block(new Vector3(side ? .026f : .012f, .012f, (q-p).magnitude/parts*.49f)), .004f); } } scarM = new Material(PilotMats.Dark); scar = Make(f, "scar", scarM); scar.position = Floor(At);
         }
@@ -271,7 +283,7 @@ namespace Nexus
         protected override void Other(in Cue c)
         {
             if (c.Kind == CueKind.FieldOn) field = true;
-            if (c.Kind != CueKind.FieldOff) return; field = false; burst = true; waits = false; StageT = 0; float r = 7*W; Fx.Light(centre, Kit.Hex("#FFF2DC"), 60*W, r*4, .5f); Fx.Flare(centre, 7*W, .22f, Kit.Hex("#FFF6E6", 3), Kit.Hex("#FFC98A", 1.2f)); Fx.Ring(centre, Vector3.up, 1, r*1.5f, .5f, Kit.Hex("#FFF1D8", 2.6f), Kit.Hex("#FFB867", .8f), .05f); Fx.Beam(centre+Vector3.up*26*W, At, .5f*W, .3f, Kit.Hex("#FFF6E6", 2.6f), Kit.Hex("#FFC98A", 1)); Fx.Shock(At, r, .6f, Dust*1.8f); F.Shows.Astray = 62; F.Eye.Shake(At, .8f, 60); Sfx.Play("boom_big", centre, .9f, .85f, 26); Sfx.Play("sonic_boom", centre, .8f, .8f, 26);
+            if (c.Kind != CueKind.FieldOff) return; field = false; burst = true; waits = false; StageT = 0; float r = 7*W; Fx.Light(centre, Kit.Hex("#FFF2DC"), 60*W, r*4, .5f); Fx.Flare(centre, 7*W, .22f, Kit.Hex("#FFF6E6", 3), Kit.Hex("#FFC98A", 1.2f)); Fx.Ring(centre, Vector3.up, 1, r*1.5f, .5f, Kit.Hex("#FFF1D8", 2.6f), Kit.Hex("#FFB867", .8f), .05f); Fx.Beam(centre+Vector3.up*26*W, At, .5f*W, .3f, Kit.Hex("#FFF6E6", 2.6f), Kit.Hex("#FFC98A", 1)); Wave(At, r, .6f, Dust*1.8f); F.Shows.Astray = 62; F.Eye.Shake(At, .8f, 60); Sfx.Play("boom_big", centre, .9f, .85f, 26); Sfx.Play("sonic_boom", centre, .8f, .8f, 26);
             for (int i = 0; i < N; i++) v[i] = (p[i]-centre).normalized*R(7, 15)*Mathf.Sqrt(W)+Vector3.up*R(1, 5);
         }
         protected override void Tick(float dt)
@@ -300,7 +312,7 @@ namespace Nexus
         public override void Begin() { Leave = 1.6f; from = By.transform.position; Sfx.Play("crate_break", from, .6f, .5f, 16); }
         protected override void Other(in Cue c)
         {
-            if (c.Kind != CueKind.Matter) return; if (c.Part.Do == Do.Take) { kg = c.Amount; if (kg <= 0) return; from = Floor(PilotField.U(c.At)); size = Mathf.Clamp(Mathf.Pow(kg/2600f*.75f/Mathf.PI, 1/3f)*1.12f, .15f, 4); var f = new Forge(); var r = new System.Random(4); float pitch = Mathf.Clamp(size*.42f, .12f, .9f); int n = Mathf.CeilToInt(size/pitch)+1; for (int b = -n; b <= n; b++) for (int a = -n; a <= n; a++) { float x = (a+((b & 1) != 0 ? .5f : 0))*pitch, z = b*pitch*.866f, d = x*x+z*z; if (d > size*size) continue; float h = Mathf.Sqrt(size*size-d); f.Random = (float)r.NextDouble(); f.Slot = f.Random < .25f ? 1 : 0; f.At(new Vector3(x, 0, z)).Solid(Forge.Column(6, pitch*.56f, pitch*.56f, -h*(.8f+.3f*(float)r.NextDouble()), h*(.8f+.3f*(float)r.NextDouble()), .5f), pitch*.05f); } ball = Make(f, "piece", PilotMats.Basalt, PilotMats.Of("tor_pale", "#8E8573", "limestone", 4, 0, .3f, "#B8AE98", .5f)); ball.position = last = from; Fx.Shock(from, size*2.6f, .5f, Dust*1.6f); Shards(from+Vector3.up*.3f, 8, .14f*W, 4, PilotMats.Basalt, 4); F.Eye.Shake(from, .5f, 40); Sfx.Play("boom_small", from, .9f, .55f, 20); Sfx.Play("block_break", from, 1, .5f, 18); }
+            if (c.Kind != CueKind.Matter) return; if (c.Part.Do == Do.Take) { kg = c.Amount; if (kg <= 0) return; from = Floor(PilotField.U(c.At)); size = Mathf.Clamp(Mathf.Pow(kg/2600f*.75f/Mathf.PI, 1/3f)*1.12f, .15f, 4); var f = new Forge(); var r = new System.Random(4); float pitch = Mathf.Clamp(size*.42f, .12f, .9f); int n = Mathf.CeilToInt(size/pitch)+1; for (int b = -n; b <= n; b++) for (int a = -n; a <= n; a++) { float x = (a+((b & 1) != 0 ? .5f : 0))*pitch, z = b*pitch*.866f, d = x*x+z*z; if (d > size*size) continue; float h = Mathf.Sqrt(size*size-d); f.Random = (float)r.NextDouble(); f.Slot = f.Random < .25f ? 1 : 0; f.At(new Vector3(x, 0, z)).Solid(Forge.Column(6, pitch*.56f, pitch*.56f, -h*(.8f+.3f*(float)r.NextDouble()), h*(.8f+.3f*(float)r.NextDouble()), .5f), pitch*.05f); } ball = Make(f, "piece", PilotMats.Basalt, PilotMats.Of("tor_pale", "#8E8573", "limestone", 4, 0, .3f, "#B8AE98", .5f)); ball.position = last = from; Wave(from, size*2.6f, .5f, Dust*1.6f); Shards(from+Vector3.up*.3f, 8, .14f*W, 4, PilotMats.Basalt, 4); F.Eye.Shake(from, .5f, 40); Sfx.Play("boom_small", from, .9f, .55f, 20); Sfx.Play("block_break", from, 1, .5f, 18); }
         }
         protected override void Tick(float dt)
         {
@@ -312,7 +324,7 @@ namespace Nexus
         }
         protected override void End(in Cue c)
         {
-            if (!ball) return; ball.gameObject.SetActive(false); Vector3 p = Floor(At); Fx.Shock(p, 3.4f*W, .55f, Dust*1.9f); Shards(p+Vector3.up*size*.5f, 16, Mathf.Clamp(size*.22f, .08f, .5f), 6*Mathf.Sqrt(W), PilotMats.Basalt, 7); Fx.Smoke(p+Vector3.up*.4f, 1.3f*W, new Color(.62f, .59f, .53f, .34f), 7, 2.2f); F.Eye.Shake(p, .8f, 60); Sfx.Play("boom_big", p, .8f, .7f, 26); Sfx.Play("block_break", p, 1, .45f, 22); Sfx.Play("hammer_slam", p, .8f, .7f, 22);
+            if (!ball) return; ball.gameObject.SetActive(false); Vector3 p = Floor(At); Wave(p, 3.4f*W, .55f, Dust*1.9f); Shards(p+Vector3.up*size*.5f, 16, Mathf.Clamp(size*.22f, .08f, .5f), 6*Mathf.Sqrt(W), PilotMats.Basalt, 7); Fx.Smoke(p+Vector3.up*.4f, 1.3f*W, new Color(.62f, .59f, .53f, .34f), 7, 2.2f); F.Eye.Shake(p, .8f, 60); Sfx.Play("boom_big", p, .8f, .7f, 26); Sfx.Play("block_break", p, 1, .45f, 22); Sfx.Play("hammer_slam", p, .8f, .7f, 22);
         }
     }
 
@@ -332,7 +344,7 @@ namespace Nexus
         }
         protected override void Act(in Cue c) { At = Floor(At); Sfx.Play("shockwave", from, .7f, .7f, 14); Sfx.Play("dash", from, .9f, .6f, 12); }
         protected override void Hit(in Cue c) { Vector3 p = PilotField.U(c.At); Fx.Emit(Puff.Glow, p, PilotField.U(c.Way)+Vector3.up, .5f, 7, 5, .07f*W, .5f, new Color(.72f, .86f, .85f, .6f)); Sfx.Play("land_soft", p, .7f, .8f, 8); }
-        protected override void End(in Cue c) { Fx.Shock(At, 2.2f*W, .45f, new Color(.7f, .82f, .82f)); Fx.Emit(Puff.Glow, At+Vector3.up*.4f, Vector3.up, .55f, 16, 5.5f, .08f*W, .8f, new Color(.72f, .86f, .85f, .6f), .6f); Sfx.Play("land_heavy", At, .7f, .8f, 12); }
+        protected override void End(in Cue c) { Wave(At, 2.2f*W, .45f, new Color(.7f, .82f, .82f)); Fx.Emit(Puff.Glow, At+Vector3.up*.4f, Vector3.up, .55f, 16, 5.5f, .08f*W, .8f, new Color(.72f, .86f, .85f, .6f), .6f); Sfx.Play("land_heavy", At, .7f, .8f, 12); }
     }
 
     /// <summary>Many: the letters fly by themselves, see MurmurFigure. This adds what they bring back and what gets lost on the way.</summary>

@@ -71,7 +71,9 @@ namespace Nexus
                     if (way == Carry.Absorb && w > 0) f.Grade = FitGrade.Absorbed;
                     else if (!made || w > 0) f.Grade = FitGrade.Adapted;
                     // A place that is meant for it wins over any other, however the thing has to be held there.
-                    float score = (int)f.Grade*100+w*10+(made ? 0 : 50)-(wished ? 500 : 0)+(f.Scale == 1 ? 0 : 1);
+                    // What a body does by nature with things at this place, it prefers: a face of water takes the helmet in instead of wearing a copy of it.
+                    bool nature = made && way == s.Ways[0];
+                    float score = (nature ? Math.Min((int)f.Grade, (int)FitGrade.Adapted) : (int)f.Grade)*100+(nature ? 0 : w*10)+(made ? 0 : 50)-(wished ? 500 : 0)+(f.Scale == 1 ? 0 : 1);
                     if (score < bestScore) { bestScore = score; best = f; best.Socket = s.Id; best.Way = way; }
                 }
             }
