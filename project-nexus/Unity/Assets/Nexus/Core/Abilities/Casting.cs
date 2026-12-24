@@ -288,12 +288,18 @@ namespace Nexus
             var no = Check(d, aim);
             if (no != CastNo.None) return no;
             Now = d; held = true; beat = 0; grams = 0; law = Damage.Law(board.World.Law(d.Family)); begin = By.Feet;
-            if (aim.Way.Sqr < 1e-6f) aim.Way = d.Aim == Targeting.Point ? (aim.Point-By.Centre).Unit : d.Aim == Targeting.One ? (Actor(aim.Target).Centre-By.Centre).Unit : By.View;
+            if (aim.Way.Sqr < 1e-6f) aim.Way = d.Aim == Targeting.Point ? Level(aim.Point) : d.Aim == Targeting.One ? (Actor(aim.Target).Centre-By.Centre).Unit : By.View;
             Aim = aim;
             From = (Find(d.Need.From) ?? Find(SocketFor.Core))?.Id ?? "core";
             By.Pay(d.Pool, d.Cost); paid = d.Cost;
             Enter(CastStage.Ready, d.Ready, CueKind.Ready);
             return no;
+        }
+        /// <summary>Direction to a place from the point of the body at the same height. Taken from the middle, a wave of a giant would run into the ground at its feet.</summary>
+        V3 Level(V3 p)
+        {
+            V3 f = By.Feet, w = p-new V3(f.X, Math.Max(f.Y, Math.Min(f.Y+By.Height, p.Y)), f.Z);
+            return w.Sqr > 1e-6f ? w.Unit : By.View;
         }
         /// <summary>The key was let go: what is held ends, everything else goes on.</summary>
         public void LetGo() => held = false;

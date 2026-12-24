@@ -15,7 +15,7 @@ Fehlt etwas, gibt es immer einen Ersatz. Kein Kopf: Die Kamera nimmt die Mitte. 
 
 ## Woraus ein Wesen besteht
 
-Dreizehn Dinge aus Abschnitt 6 des Auftrags, jedes für sich änderbar:
+Zwölf Dinge nach Abschnitt 6 des Auftrags, jedes für sich änderbar:
 
 | Teil | Wo im Code | Stand |
 |---|---|---|
@@ -42,13 +42,13 @@ Plätze sind benannte Stellen am Körper mit einem Zweck: `Wield, Store, Crown, 
 
 | `Carry` | Bedeutung | Beispiel |
 |---|---|---|
-| `Hand` | umgriffen | Mensch, Gimbal |
-| `Mount` | an der Oberfläche fest | Rucksack, Schiene |
+| `Hand` | umgriffen | Mensch, Sedge, Rill (Arm aus Wasser) |
+| `Mount` | an der Oberfläche fest | Rucksack, Schienen von Gimbal |
 | `Orbit` | schwebt daneben | Tessel, Murmur |
-| `Manifest` | nur beim Benutzen da | beschworene Waffen |
-| `Absorb` | geht in den Körper ein | Kerne, Rill |
+| `Manifest` | nur beim Benutzen da, in passender Größe | beschworene Waffen, jede Waffe bei Thimble und Tor |
+| `Absorb` | geht in den Körper ein | Kerne, Helm bei Rill |
 
-`Fitting.Try(wesen, ding)` antwortet in dieser Reihenfolge: **wie gemacht → in der Größe geändert** (Faktor 0,4 bis 2,5) **→ anders getragen → aufgenommen**. Ein klares Nein gibt es nur, wenn etwas an ein anderes Wesen gebunden ist. Jede Antwort trägt einen Grund, den das Menü anzeigen kann.
+`Fitting.Try(wesen, ding)` antwortet in dieser Reihenfolge: **wie gemacht → in der Größe geändert** (Faktor 0,4 bis 2,5) **→ anders getragen → aufgenommen**. Ein klares Nein gibt es nur, wenn etwas an ein anderes Wesen gebunden ist. Was ein Körper an einem passenden Platz von Natur aus tut, geht dabei vor: Ein Gesicht aus Wasser nimmt den Helm in sich auf, statt eine Kopie davon zu tragen. Jede Antwort trägt einen Grund, den das Menü anzeigen kann.
 
 **Die Trageart ändert Bild und Handhabung, nie die Werte.** Sonst gäbe es richtige und falsche Körper.
 
@@ -122,6 +122,20 @@ Jede Stufe lässt das Spiel laufen und ist einzeln zurücknehmbar.
 ## Was die Prüfungen festhalten
 
 <!-- unit:anfang -->
+Lauf in Unity am 24.12.2026: 146 von 146 Prüfungen bestanden, davon 33 neu für Wesen (16) und Fähigkeiten (17).
+
+| Geprüft | Ergebnis |
+|---|---|
+| 36 Arten Ausrüstung auf 10 Körpern | 360 Antworten, keine Ablehnung: 209 wie gemacht, 11 in der Größe geändert, 132 anders getragen, 8 aufgenommen |
+| anderer Körper und zurück | kein Stück geht verloren, jedes hat auf jedem Körper einen Platz |
+| alter Speicherstand ohne Wesen | ergibt die heutige Figur |
+| beschädigter oder unbekannter Text im Speicherstand | kein Absturz, unbekannte Zeilen bleiben erhalten |
+| Netznachricht mit Körper, Form und drei Ausrüstungen | 118 Bit |
+| jeder Körper mit jeder der 10 neuen Fähigkeiten | wirkt, auch ohne Hände, ohne Kopf und mit 30 m Höhe |
+| Spieler, Gegner, Netzkörper | dieselbe Fähigkeit, dieselben Zahlen |
+| Bildrate 20, 60, 144 | derselbe Ablauf und derselbe Schaden |
+
+Beim ersten Lauf in Unity fielen sechs Prüfungen durch. Eine davon war falsch gestellt, fünf zeigten echte Fehler in den Regeln (Reichweite aus der Körpermitte statt von der Haut, Wellen eines Riesen liefen in den Boden, unpassende Plätze gewannen gegen passende, Hände trugen keinen schweren Hammer), sie sind behoben.
 <!-- unit:ende -->
 
 ## Grenzen dieser Arbeit

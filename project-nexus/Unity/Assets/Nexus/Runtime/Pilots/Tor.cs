@@ -68,7 +68,7 @@ namespace Nexus
         /// <summary>The foot is down: first the ground answers, then the sound.</summary>
         void Down(int i, float falling)
         {
-            Stamps++; Vector3 p = at[i]+Vector3.up*.05f; B.Quake(.36f); B.Stamp(p, 3.1f*K, Mathf.Min(falling, 14), shadow[i]); Fx.Shock(p, 7*K, .7f, new Color(.7f, .66f, .58f)); for (int k = 0; k < 10; k++) { float a = k*.628f; Vector3 d = new Vector3(Mathf.Cos(a), .25f, Mathf.Sin(a)); Fx.Emit(Puff.Dust, p+Kit.Flat(d)*3.2f*K, d, .3f, 2, 3.4f*Mathf.Sqrt(K*3), 1.5f*K+.2f, 1.2f, new Color(.60f, .57f, .52f, .4f)); }
+            Stamps++; Vector3 p = at[i]+Vector3.up*.05f; B.Quake(.36f); B.Stamp(p, 3.1f*K, Mathf.Min(falling, 14), shadow[i]); Show.Wave(p, 7*K, .7f, new Color(.7f, .66f, .58f)); for (int k = 0; k < 10; k++) { float a = k*.628f; Vector3 d = new Vector3(Mathf.Cos(a), .25f, Mathf.Sin(a)); Fx.Emit(Puff.Dust, p+Kit.Flat(d)*3.2f*K, d, .3f, 2, 3.4f*Mathf.Sqrt(K*3), 1.5f*K+.2f, 1.2f, new Color(.60f, .57f, .52f, .4f)); }
             Sfx.Play("boss_step", p, Mathf.Lerp(.5f, 1.2f, K), Mathf.Lerp(1.2f, .72f, K), 18+30*K); lean += new Vector3(1.6f, 0, i == 0 ? -1.2f : 1.2f);
         }
         void Pose(float dt)

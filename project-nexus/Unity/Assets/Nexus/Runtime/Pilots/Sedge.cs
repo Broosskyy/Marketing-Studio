@@ -36,7 +36,7 @@ namespace Nexus
             for (int i = 0; i < 9; i++)
             {
                 float a0 = i*40+20; if (i == 0) continue; float a = (a0-20+90)*Mathf.Deg2Rad; int k = i; f.Random = R(0, 1); f.Slot = i%4 == 1 ? 1 : 0; float lift = (i&1)*.014f, tall = .40f+(i == 4 || i == 5 ? .13f : 0);
-                f.Skin((x, y) => { float w = (x-.5f)*.98f*Mathf.Pow(Mathf.Sin(Mathf.PI*Mathf.Clamp01(.16f+y*.84f)), .7f), rr = .148f*Mathf.Pow(Mathf.Sin(Mathf.PI*Mathf.Clamp01(.13f+y*.78f)), .75f)+lift+.012f*Mathf.Cos((x-.5f)*3); return new Vector3(Mathf.Cos(a+w)*rr, -.02f+tall*y, Mathf.Sin(a+w)*rr*1.06f-.09f*y*y); }, 6, 10, (x, y) => .55f+.45f*Mathf.Sin(x*Mathf.PI), true, false);
+                f.Skin((x, y) => { float w = (x-.5f)*.98f*Mathf.Pow(Mathf.Max(0, Mathf.Sin(Mathf.PI*Mathf.Clamp01(.16f+y*.84f))), .7f), rr = .148f*Mathf.Pow(Mathf.Sin(Mathf.PI*Mathf.Clamp01(.13f+y*.78f)), .75f)+lift+.012f*Mathf.Cos((x-.5f)*3); return new Vector3(Mathf.Cos(a+w)*rr, -.02f+tall*y, Mathf.Sin(a+w)*rr*1.06f-.09f*y*y); }, 6, 10, (x, y) => .55f+.45f*Mathf.Sin(x*Mathf.PI), true, false);
             }
             Part(f, "pod", head, reed, straw); f.At(new Vector3(0, .165f, .065f)).Turn(b => new Vector2(.013f*Mathf.Sin(b*Mathf.PI), -.045f*Mathf.Cos(b*Mathf.PI)), 10, 10); Part(f, "gaze", head, Mine(PilotMats.Ember));
             // Branch with places for five lanterns.

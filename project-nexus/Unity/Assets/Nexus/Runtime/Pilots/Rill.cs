@@ -18,7 +18,7 @@ namespace Nexus
             K = B.Height/1.7f; box = Kit.Child(Space, "body"); box.gameObject.AddComponent<MeshFilter>().sharedMesh = Cube(); var mr = box.gameObject.AddComponent<MeshRenderer>(); m = Mine(new Material(Kit.Sh("Blob"))); mr.sharedMaterial = m; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
             // The surface is only calculated in the picture. Round stand-ins throw its shadow.
             for (int i = 0; i < N; i++) { shade[i] = Kit.Child(Space, "shade"); shade[i].gameObject.AddComponent<MeshFilter>().sharedMesh = Fx.Sphere; var s = shade[i].gameObject.AddComponent<MeshRenderer>(); s.sharedMaterial = PilotMats.Dark; s.shadowCastingMode = ShadowCastingMode.ShadowsOnly; }
-            var f = new Forge(); lantern = Kit.Child(Space, "lantern"); LanternMesh(f, lantern, .95f); glow = Kit.Child(lantern, "light").gameObject.AddComponent<Light>(); glow.type = LightType.Point; glow.color = Kit.Hex("#FFC27A"); glow.range = 3*K; glow.intensity = 1.6f; glow.shadows = LightShadows.None;
+            var f = new Forge(); lantern = Kit.Child(Space, "lantern"); LanternMesh(f, lantern, .95f); glow = Kit.Child(lantern, "light").gameObject.AddComponent<Light>(); glow.type = LightType.Point; glow.color = Kit.Hex("#FFE3BC"); glow.range = 2.4f*K; glow.intensity = .7f; glow.shadows = LightShadows.None;
             for (int i = 0; i < 3; i++) { f.Turn(b => new Vector2(b < .5f ? .034f*Mathf.Min(1, b*4) : .034f*Mathf.Min(1, (1-b)*4), b < .5f ? -.005f : .005f), 18, 8); coins[i] = Part(f, "coin", Space, PilotMats.Brass); }
             Snap();
         }
