@@ -58,14 +58,36 @@ namespace Nexus
             var s = Kit.Child(parent, name).gameObject.AddComponent<MatterStage>(); s.World = w; s.cubes = w.Cubes; s.Root = s.transform; s.Root.position = at;
             // One moving body for all colliders: a realm that turns under the hero is then one actor for the physics and not hundreds.
             var b = s.gameObject.AddComponent<Rigidbody>(); b.isKinematic = true; b.useGravity = false; b.interpolation = RigidbodyInterpolation.None;
-            s.mat = new Material(Kit.Sh(w.Cubes ? "Voxel" : "Matter")) { name = "matter", enableInstancing = true };
+            s.mat = Dress(w.Cubes);
             #if UNITY_WEBGL && !UNITY_EDITOR
             s.AtOnce = true;
             #endif
             foreach (var c in w.Grid.Chunks) w.Grid.Dirty.Add(MatterGrid.Key(c.X, c.Y, c.Z));                 // a grid that was in use before may have been asked for its news already
             w.Blocked = s.Stands; w.Done += s.Show; All.Add(s); return s;
         }
-        void OnDestroy() { All.Remove(this); foreach (var j in jobs) try { j.Work?.Wait(); } catch (AggregateException e) { Debug.LogException(e); } foreach (var t in tiles.Values) if (t.M) Destroy(t.M); foreach (var p in piles.Values) if (p) Destroy(p.gameObject); if (mat) Destroy(mat); if (World != null) World.Done -= Show; }
+        /// <summary>The material of blocks or of smooth ground, that one with the ground textures of the city.</summary>
+        public static Material Dress(bool blocks)
+        {
+            var m = new Material(Kit.Sh(blocks ? "Voxel" : "Matter")) { name = "matter", enableInstancing = true }; if (blocks) return m;
+            foreach (var (to, from) in new[] { ("_Grass", "grass"), ("_Earth", "dirt"), ("_Rock", "rock"), ("_Brick", "brick"), ("_Wood", "wood") }) { m.SetTexture(to+"A", Kit.Tex(from+"_A")); m.SetTexture(to+"N", Kit.Tex(from+"_N")); } return m;
+        }
+        /// <summary>Colour of single lumps: blocks as painted, broken natural ground as on smooth ground.</summary>
+        static Color32 Paint(MatterDef d, bool blocks, float shade) { bool wild = !blocks && d.WildR >= 0; byte B(float c) => (byte)Mathf.Clamp(c*255*shade, 0, 255); return new Color32(B(wild ? d.WildR : d.R), B(wild ? d.WildG : d.G), B(wild ? d.WildB : d.B), d.Glow > 60 ? d.Glow : (byte)0); }
+
+        // Debris in the colour of the matter. The chips of Fx have one fixed material.
+        ParticleSystem crumbs; static Mesh crumb;
+        void Crumbs(Vector3 at, Vector3 dir, byte m, int n, float speed, float size, float wide)
+        {
+            if (!crumbs)
+            {
+                if (!crumb) { var box = GameObject.CreatePrimitive(PrimitiveType.Cube); crumb = Instantiate(box.GetComponent<MeshFilter>().sharedMesh); DestroyImmediate(box); crumb.name = "crumb"; var uv = new Vector2[crumb.vertexCount]; for (int i = 0; i < uv.Length; i++) uv[i] = new Vector2(0, 1); crumb.SetUVs(0, uv); }
+                var g = Kit.Child(transform.parent, "crumbs").gameObject; g.SetActive(false); crumbs = g.AddComponent<ParticleSystem>(); var a = crumbs.main; a.playOnAwake = false; a.loop = true; a.maxParticles = 500; a.simulationSpace = ParticleSystemSimulationSpace.World; a.startRotation3D = true; a.gravityModifier = 1.2f*World.Laws.Gravity; a.startSpeed = 0;
+                var e = crumbs.emission; e.enabled = false; var o = crumbs.shape; o.enabled = false; var z = crumbs.sizeOverLifetime; z.enabled = true; z.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, 1), new Keyframe(.75f, .9f), new Keyframe(1, 0))); var t = crumbs.rotationOverLifetime; t.enabled = true; t.separateAxes = true; t.x = new ParticleSystem.MinMaxCurve(-5, 5); t.y = new ParticleSystem.MinMaxCurve(-5, 5); t.z = new ParticleSystem.MinMaxCurve(-5, 5);
+                var r = g.GetComponent<ParticleSystemRenderer>(); r.renderMode = ParticleSystemRenderMode.Mesh; r.mesh = crumb; r.alignment = ParticleSystemRenderSpace.World; r.enableGPUInstancing = false; r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.On; g.SetActive(true); crumbs.Play();
+            }
+            var d = Matters.Get(m); for (int i = 0; i < n; i++) crumbs.Emit(new ParticleSystem.EmitParams { position = at+UnityEngine.Random.insideUnitSphere*wide, velocity = (dir.normalized+UnityEngine.Random.insideUnitSphere*.8f)*speed*Kit.R(.4f, 1), startSize = size*Kit.R(.35f, 1), startLifetime = Kit.R(.8f, 1.7f), rotation3D = UnityEngine.Random.rotation.eulerAngles, startColor = Paint(d, cubes, Kit.R(.7f, 1.05f)) }, 1);
+        }
+        void OnDestroy() { All.Remove(this); if (crumbs) Destroy(crumbs.gameObject); foreach (var j in jobs) try { j.Work?.Wait(); } catch (AggregateException e) { Debug.LogException(e); } foreach (var t in tiles.Values) if (t.M) Destroy(t.M); foreach (var p in piles.Values) if (p) Destroy(p.gameObject); if (mat) Destroy(mat); if (World != null) World.Done -= Show; }
 
         // ---- places
         public V3 In(Vector3 p) { var q = Root.InverseTransformPoint(p); return new V3(q.x, q.y, q.z); }
@@ -196,7 +218,7 @@ namespace Nexus
             if (n > 0 && a.Do != MatterDo.Turn)
             {
                 int step = Mathf.Max(1, n/12);
-                for (int i = 0; i < n; i += step) { var c = a.Broken[i]; Vector3 p = Out(c.X+.5f, c.Y+.5f, c.Z+.5f), d = (p-at).normalized+Up(p); var w = Matters.Get(c.Matter).Breaks; Fx.Emit(w == BreakWay.Flow ? Puff.Glow : Puff.Chip, p, d, .7f, w == BreakWay.Shatter ? 9 : 5, 6, w == BreakWay.Splinter ? .13f : .22f, 1.4f, Tint(c.Matter, 2), .4f); if (i%(step*2) == 0) Fx.Emit(Puff.Dust, p, d, .8f, 3, 2.4f, 1.1f, 1.3f, new Color(.74f, .68f, .6f, .45f), .5f); }
+                for (int i = 0; i < n; i += step) { var c = a.Broken[i]; Vector3 p = Out(c.X+.5f, c.Y+.5f, c.Z+.5f), d = (p-at).normalized+Up(p); var w = Matters.Get(c.Matter).Breaks; if (w == BreakWay.Flow) Fx.Emit(Puff.Glow, p, d, .7f, 5, 6, .22f, 1.4f, Tint(c.Matter, 2), .4f); else Crumbs(p, d, c.Matter, w == BreakWay.Shatter ? 9 : 5, 6, w == BreakWay.Splinter ? .14f : .26f, .4f); if (i%(step*2) == 0) Fx.Emit(Puff.Dust, p, d, .8f, 3, 2.4f, 1.1f, 1.3f, new Color(.74f, .68f, .6f, .45f), .5f); }
                 Cam.Quake(at, Mathf.Min(.5f, .06f+n*.004f), 30);
             }
             else if (n > 0) for (int i = 0; i < n; i += Mathf.Max(1, n/10)) { var c = a.Broken[i]; Fx.Emit(Puff.Glow, Out(c.X+.5f, c.Y+.5f, c.Z+.5f), Up(at), .6f, 4, 1.6f, .3f, .9f, Tint(World.Grid.Id(c.X, c.Y, c.Z), 3), .5f); }
@@ -225,7 +247,7 @@ namespace Nexus
             for (int i = parts.Count-1; i >= 0; i--)
             {
                 var p = parts[i]; p.Age += Time.deltaTime; float way = .5f*p.G*p.Age*p.Age; p.T.localPosition = p.From+p.Down*Mathf.Min(way, p.Fall); p.T.localRotation = Quaternion.Slerp(Quaternion.identity, p.Tilt, way/Mathf.Max(1, p.Fall)); if (way < p.Fall) continue;
-                Vector3 at = p.T.position, up = Up(at); Fx.Emit(Puff.Chip, at, up, .9f, 26, 6+p.Size, .3f, 1.8f, Tint(p.M), p.Size*.5f); Fx.Emit(Puff.Dust, at, up, 1, 22, 4+p.Size, 1.8f, 2, new Color(.74f, .68f, .6f, .5f), p.Size*.6f); Sfx.Play("land_heavy", at, .9f, .8f); Cam.Quake(at, Mathf.Min(.7f, .15f+p.Size*.08f), 45);
+                Vector3 at = p.T.position, up = Up(at); Crumbs(at, up, p.M, 40, 6+p.Size, .42f, p.Size*.5f); Fx.Emit(Puff.Dust, at, up, 1, 22, 4+p.Size, 1.8f, 2, new Color(.74f, .68f, .6f, .5f), p.Size*.6f); Sfx.Play("land_heavy", at, .9f, .8f); Cam.Quake(at, Mathf.Min(.7f, .15f+p.Size*.08f), 45);
                 foreach (var f in p.T.GetComponentsInChildren<MeshFilter>()) Destroy(f.sharedMesh); Destroy(p.T.gameObject); parts.RemoveAt(i);
             }
         }
@@ -239,21 +261,21 @@ namespace Nexus
             {
                 if (h.From > World.Now) continue; seen.Add(h.Id); var mid = new V3(h.X+.5f, h.Y+.5f, h.Z+.5f); var d = World.Laws.DownAt(mid); var up = d.Sqr < .1f ? Vector3.up : -new Vector3(d.X, d.Y, d.Z); var lies = new Vector3(mid.X, mid.Y, mid.Z)-up*.45f;
                 if (piles.TryGetValue(h.Id, out var t) && t) { if (t.localPosition != lies) t.localPosition = lies; continue; } int size = Mathf.Clamp((int)Math.Log(1+h.Of.Total/400000.0, 2), 0, 6);
-                t = Kit.Child(Root, "heap", lies); t.localRotation = Quaternion.FromToRotation(Vector3.up, up)*Quaternion.Euler(0, h.Id*77, 0); t.gameObject.AddComponent<MeshFilter>().sharedMesh = PileOf(h.Of.Most, size); var r = t.gameObject.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; piles[h.Id] = t;
+                t = Kit.Child(Root, "heap", lies); t.localRotation = Quaternion.FromToRotation(Vector3.up, up)*Quaternion.Euler(0, h.Id*77, 0); t.gameObject.AddComponent<MeshFilter>().sharedMesh = PileOf(h.Of.Most, size, cubes); var r = t.gameObject.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; piles[h.Id] = t;
             }
             old.Clear(); foreach (var p in piles) if (!seen.Contains(p.Key)) old.Add(p.Key); foreach (int k in old) { if (piles[k]) Destroy(piles[k].gameObject); piles.Remove(k); }
         }
         /// <summary>Some rough lumps in the colour of the matter, more of them the larger the heap is.</summary>
-        static Mesh PileOf(byte m, int size)
+        static Mesh PileOf(byte m, int size, bool blocks)
         {
-            if (pileMesh.TryGetValue((m, size, false), out var done) && done) return done; var r = new System.Random(m*31+size); var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color32>(); var uv = new List<Vector2>(); var ix = new List<int>(); var def = Matters.Get(m); float F(float a, float b) => a+(float)r.NextDouble()*(b-a);
+            if (pileMesh.TryGetValue((m, size, blocks), out var done) && done) return done; var r = new System.Random(m*31+size); var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color32>(); var uv = new List<Vector2>(); var ix = new List<int>(); var def = Matters.Get(m); float F(float a, float b) => a+(float)r.NextDouble()*(b-a);
             int count = 4+size*3; float wide = .25f+size*.17f;
             for (int k = 0; k < count; k++)
             {
-                float e = F(.16f, .34f)*(1-.4f*k/count), a = F(0, 6.28f), q = Mathf.Sqrt(F(0, 1))*wide*(1-.7f*k/count); var at = new Vector3(Mathf.Cos(a)*q, .08f+.5f*wide*k/count, Mathf.Sin(a)*q); var rot = Quaternion.Euler(F(0, 360), F(0, 360), F(0, 360)); var s = new Vector3(e*F(.7f, 1.4f), e*F(.6f, 1.1f), e); float shade = F(.75f, 1.05f); var col = new Color32((byte)(def.R*255*shade), (byte)(def.G*255*shade), (byte)(def.B*255*shade), def.Glow);
-                for (int f = 0; f < 6; f++) { var nn = Vector3.zero; nn[f >> 1] = (f&1) == 0 ? 1 : -1; var u = Vector3.zero; u[((f >> 1)+1)%3] = 1; var w = Vector3.Cross(nn, u); int o = v.Count; for (int i = 0; i < 4; i++) { var p = nn+u*(i == 1 || i == 2 ? 1 : -1)+w*(i >= 2 ? 1 : -1); v.Add(at+rot*Vector3.Scale(p, s)); n.Add(rot*nn); c.Add(col); uv.Add(Vector2.one*.5f); } ix.AddRange(new[] { o, o+1, o+2, o, o+2, o+3 }); }
+                float e = F(.16f, .34f)*(1-.4f*k/count), a = F(0, 6.28f), q = Mathf.Sqrt(F(0, 1))*wide*(1-.7f*k/count); var at = new Vector3(Mathf.Cos(a)*q, .08f+.5f*wide*k/count, Mathf.Sin(a)*q); var rot = Quaternion.Euler(F(0, 360), F(0, 360), F(0, 360)); var s = new Vector3(e*F(.7f, 1.4f), e*F(.6f, 1.1f), e); var col = Paint(def, blocks, F(.75f, 1.05f));
+                for (int f = 0; f < 6; f++) { var nn = Vector3.zero; nn[f >> 1] = (f&1) == 0 ? 1 : -1; var u = Vector3.zero; u[((f >> 1)+1)%3] = 1; var w = Vector3.Cross(nn, u); int o = v.Count; for (int i = 0; i < 4; i++) { var p = nn+u*(i == 1 || i == 2 ? 1 : -1)+w*(i >= 2 ? 1 : -1); v.Add(at+rot*Vector3.Scale(p, s)); n.Add(rot*nn); c.Add(col); uv.Add(blocks ? Vector2.one*.5f : new Vector2(0, 1)); } ix.AddRange(new[] { o, o+1, o+2, o, o+2, o+3 }); }
             }
-            var mesh = new Mesh { name = "heap" }; mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetColors(c); mesh.SetUVs(0, uv); mesh.SetTriangles(ix, 0); mesh.RecalculateBounds(); return pileMesh[(m, size, false)] = mesh;
+            var mesh = new Mesh { name = "heap" }; mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetColors(c); mesh.SetUVs(0, uv); mesh.SetTriangles(ix, 0); mesh.RecalculateBounds(); return pileMesh[(m, size, blocks)] = mesh;
         }
 
         // ---- things in the hand

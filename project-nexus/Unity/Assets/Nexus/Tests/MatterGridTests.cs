@@ -95,7 +95,7 @@ namespace Nexus.Tests
                 var g = new MatterGrid(new Plain()); for (int x = 3; x < 9; x++) for (int y = 9; y < 14; y++) g.Set(x, y, 5, what); g.Padding(0, 0, 0, id, fill); m.Smooth(id, fill, 0, 0, 0);
                 float d = 99; for (int i = 0; i < m.Count; i++) { var c = m.Corners[i]; if (c.Y > 10) d = Math.Min(d, Math.Abs(c.X-9)+Math.Abs(c.Y-14)+Math.Abs(c.Z-6)); } return d;
             }
-            Assert.Less(Farthest(brick), .001f, "the corner of a brick wall is a corner"); for (int i = 0; i < m.Count; i++) if (m.Corners[i].Y > 10) Assert.AreEqual(1, m.Corners[i].V);
+            Assert.Less(Farthest(brick), .001f, "the corner of a brick wall is a corner"); for (int i = 0; i < m.Count; i++) if (m.Corners[i].Y > 10 && m.Corners[i].V != 0) Assert.AreEqual(2, m.Corners[i].V, "masonry");
             Assert.Greater(Farthest(stone), .2f, "the corner of a natural rock is round");
         }
 

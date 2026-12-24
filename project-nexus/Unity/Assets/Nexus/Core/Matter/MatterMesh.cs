@@ -100,41 +100,57 @@ namespace Nexus
                 // Next to worked matter the corner goes to the corner of the cell. All neighbours decide alike, so there is no gap to the smooth part.
                 bool sharp = false; for (int k = 0; k < 8 && !sharp; k++) sharp = (mask >> k&1) != 0 && Matters.Get(id[at+corner[k]]).Sharp;
                 if (sharp) px = py = pz = .5f;
-                // Direction from full to empty: the gradient of the fill, blended to the place of the corner.
+                // Direction from full to empty: the gradient of the fill, blended to the place of the corner. Worked matter does not count, the ground at the
+                // foot of a wall stays even.
                 float F(int k) => fill[at+corner[k]];
+                float D(int a, int b) => sharp && (Matters.Get(id[at+corner[a]]).Sharp || Matters.Get(id[at+corner[b]]).Sharp) ? 0 : F(a)-F(b);
                 float L(float a, float b, float t) => a+(b-a)*t;
-                float nx = L(L(F(0)-F(1), F(2)-F(3), pz), L(F(4)-F(5), F(6)-F(7), pz), py);
-                float nz = L(L(F(0)-F(2), F(1)-F(3), px), L(F(4)-F(6), F(5)-F(7), px), py);
-                float ny = L(L(F(0)-F(4), F(1)-F(5), px), L(F(2)-F(6), F(3)-F(7), px), pz);
+                float nx = L(L(D(0, 1), D(2, 3), pz), L(D(4, 5), D(6, 7), pz), py);
+                float nz = L(L(D(0, 2), D(1, 3), px), L(D(4, 6), D(5, 7), px), py);
+                float ny = L(L(D(0, 4), D(1, 5), px), L(D(2, 6), D(3, 7), px), pz);
                 float len = MathF.Sqrt(nx*nx+ny*ny+nz*nz); if (len < 1e-4f) { ny = 1; len = 1; }
                 nx /= len; ny /= len; nz /= len;
                 // Colour: the kinds around, each by how much of it is there.
-                float r = 0, g = 0, b2 = 0, glow = 0, sum = 0;
+                float r = 0, g = 0, b2 = 0, glow = 0, sum = 0, grain = 0;
                 for (int k = 0; k < 8; k++)
                 {
                     byte m = id[at+corner[k]]; float w = fill[at+corner[k]];
                     if (m == 0 || w <= 0) continue;
-                    var d = Matters.Get(m); float top = d.TopR >= 0 ? Math.Max(0, Math.Min(1, (ny-.45f)*4)) : 0;
-                    r += w*L(d.R, d.TopR, top); g += w*L(d.G, d.TopG, top); b2 += w*L(d.B, d.TopB, top); glow += w*d.Glow; sum += w;
+                    var d = Matters.Get(m); if (d.Sharp) continue;
+                    float top = d.Grain < 0 ? Math.Max(0, Math.Min(1, (ny-.45f)*4)) : 0; bool wild = d.WildR >= 0, two = d.TopR >= 0, turf = wild && two;   // turf has the green of the parks
+                    r += w*L(wild ? d.WildR : d.R, turf ? .435f : two ? d.TopR : d.R, top); g += w*L(wild ? d.WildG : d.G, turf ? .541f : two ? d.TopG : d.G, top); b2 += w*L(wild ? d.WildB : d.B, turf ? .235f : two ? d.TopB : d.B, top);
+                    grain += w*(d.Grain < 0 ? -top : d.Grain); glow += w*(d.Glow > 60 ? d.Glow : 0); sum += w;
                 }
                 float shade = (.93f+.07f*Hash((x+ox)*31+(y+oy)*57+(z+oz)*113))/Math.Max(1, sum);
                 net[cell] = Count;
                 int at_ = Corner(); ref var c = ref Corners[at_];   // in two steps: the array may just have grown
-                c.X = ax0+x-.5f+px; c.Y = ay0+y-.5f+py; c.Z = az0+z-.5f+pz; c.NX = nx; c.NY = ny; c.NZ = nz; c.U = place; c.V = sharp ? 1 : 0;
+                c.X = ax0+x-.5f+px; c.Y = ay0+y-.5f+py; c.Z = az0+z-.5f+pz; c.NX = nx; c.NY = ny; c.NZ = nz; c.U = place; c.V = grain/Math.Max(1, sum);
                 c.R = Byte(r*shade); c.G = Byte(g*shade); c.B = Byte(b2*shade); c.Glow = (byte)(glow/Math.Max(1, sum));
             }
             // The edge from a cell to the next one in a direction belongs to the four groups around it. Only edges that begin inside the chunk count here.
             for (int y = 1; y < N; y++) for (int z = 1; z < N; z++) for (int x = 1; x < N; x++)
             {
                 int at = x+P*(z+P*y); bool here = fill[at] >= 128; int cell = x+N*(z+N*y);
-                if (here != fill[at+1] >= 128) Quad(net[cell-N*N-N], net[cell-N*N], net[cell], net[cell-N], here);
-                if (here != fill[at+P] >= 128) Quad(net[cell-1-N*N], net[cell-N*N], net[cell], net[cell-1], !here);
-                if (here != fill[at+P*P] >= 128) Quad(net[cell-1-N], net[cell-N], net[cell], net[cell-1], here);
+                if (here != fill[at+1] >= 128) Face(net[cell-N*N-N], net[cell-N*N], net[cell], net[cell-N], here, id[here ? at : at+1], here ? 1 : -1, 0, 0);
+                if (here != fill[at+P] >= 128) Face(net[cell-1-N*N], net[cell-N*N], net[cell], net[cell-1], !here, id[here ? at : at+P], 0, 0, here ? 1 : -1);
+                if (here != fill[at+P*P] >= 128) Face(net[cell-1-N], net[cell-N], net[cell], net[cell-1], here, id[here ? at : at+P*P], 0, here ? 1 : -1, 0);
             }
         }
         static readonly int[] corner = { 0, 1, P, P+1, P*P, P*P+1, P*P+P, P*P+P+1 };   // bit 0 x, bit 1 z, bit 2 y
         static readonly int[] edgeA = { 0, 2, 4, 6, 0, 1, 4, 5, 0, 1, 2, 3 }, edgeB = { 1, 3, 5, 7, 2, 3, 6, 7, 4, 5, 6, 7 };
 
+        /// <summary>One face between a full and an empty cell. Worked matter gets corners of its own, so that wall, window and ground meet in a clean line.</summary>
+        void Face(int a, int b, int c, int d, bool turn, byte of, int nx, int ny, int nz)
+        {
+            var m = Matters.Get(of);
+            if (m.Sharp && a >= 0 && b >= 0 && c >= 0 && d >= 0) { a = Own(a, m, nx, ny, nz); b = Own(b, m, nx, ny, nz); c = Own(c, m, nx, ny, nz); d = Own(d, m, nx, ny, nz); }
+            Quad(a, b, c, d, turn);
+        }
+        int Own(int i, MatterDef m, int nx, int ny, int nz)
+        {
+            int n = Corner(); ref var c = ref Corners[n]; c = Corners[i]; bool wild = m.WildR >= 0;
+            c.NX = nx; c.NY = ny; c.NZ = nz; c.R = Byte(wild ? m.WildR : m.R); c.G = Byte(wild ? m.WildG : m.G); c.B = Byte(wild ? m.WildB : m.B); c.Glow = m.Glow; c.V = m.Grain; return n;
+        }
         void Quad(int a, int b, int c, int d, bool turn)
         {
             if (a < 0 || b < 0 || c < 0 || d < 0) return;

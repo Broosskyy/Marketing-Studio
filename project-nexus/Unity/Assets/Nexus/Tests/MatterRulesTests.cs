@@ -113,6 +113,8 @@ namespace Nexus.Tests
             var (back, left) = w.Restore("gm", d => d.Who == "bad"); Assert.Greater(back, 100); Assert.AreEqual(0, left); Assert.AreEqual(before, State(), "every cell as before");
             Assert.AreEqual(sum, Sum(w, new[] { good, bad }), "and no gram more or less");
             Assert.AreEqual((0, 0), w.Restore("gm", d => d.Who == "bad"), "a second time does nothing");
+            // The restore itself is in the history as well. Choosing it must not bring the damage back.
+            Assert.IsTrue(w.Do(Being("late"), Ask(MatterDo.Break, -6, 7.5f, -6, 2)).Ok); w.Restore("gm", d => d.Who != "good"); Assert.AreEqual(before, State(), "an earlier restore is not undone by a later one");
         }
 
         [Test] public void WorkOfOthersSurvivesARestore()
