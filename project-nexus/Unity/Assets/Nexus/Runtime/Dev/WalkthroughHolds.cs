@@ -53,6 +53,7 @@ namespace Nexus
                     {
                         yield return Strike_(poses[i], at);
                         yield return Still();
+                        Game.Hero.Guns.Show(true);     // the view through a scope has switched the gun off
                         if (poses[i] != "change") Known(Game.Hero.Rig, name, g+" "+poses[i]);
                         Note(t, name, g, poses[i]);
                         float off = Game.Hero.Rig.Grip.Askew(out string which);

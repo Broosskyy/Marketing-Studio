@@ -86,7 +86,10 @@ namespace Nexus
                 int steps = l[old].Ok && l[now].T-l[old].T < .1f ? 4 : 1;
                 for (int s = 0; s < steps; s++)
                 {
-                    float k = steps == 1 ? 1 : (s+1)/(float)steps, m = Away(c, Vector3.Lerp(l[old].A, l[now].A, k), Vector3.Lerp(l[old].B, l[now].B, k));
+                    float k = steps == 1 ? 1 : (s+1)/(float)steps;
+                    // on a slow machine the picture before may still show the wind-up behind the back
+                    if (clock-Mathf.Lerp(l[old].T, l[now].T, k) > back) continue;
+                    float m = Away(c, Vector3.Lerp(l[old].A, l[now].A, k), Vector3.Lerp(l[old].B, l[now].B, k));
                     if (m > wide) continue;
                     Closest = Mathf.Max(0, m-t.Radius-held.D.Edge);
                     return true;

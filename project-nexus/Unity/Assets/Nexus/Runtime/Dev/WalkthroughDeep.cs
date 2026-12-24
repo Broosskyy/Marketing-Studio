@@ -245,7 +245,10 @@ namespace Nexus
             where = "";
             gunPoints = 0;
             var main = rig.Grip.Main;
-            if (main == null || !main.M || !main.M.gameObject.activeInHierarchy) return;
+            if (main == null || !main.M) return;
+            // the view through a scope switches the gun off: what is not there would be measured as nowhere in the body
+            if (!main.M.gameObject.activeInHierarchy && Game.Hero && rig == Game.Hero.Rig) Game.Hero.Guns.Show(true);
+            if (!main.M.gameObject.activeInHierarchy) { deep = -1; return; }
             Skin(rig);
             if (skinPoints < 1000) { deep = -1; return; }
             maybe.Clear();
