@@ -19,8 +19,8 @@
   { "text": "^\\s*(km/h|ms|m|s|x|XP)?\\s*$|^\\{\\d\\} <size=\\d+>km/h</size>$|^km/h\\n\\{0\\} m$|^\\{0\\} m$", "why": "units are the same in every language" },
   { "text": "^(state|journal|nexus_\\w+)-?.*\\.(txt|json)$|^-\\*\\.txt$", "why": "file names" },
   { "text": "^(UI|Data|Models|Shaders|Textures|Audio|Voice|Anims)(/|$)", "why": "folders in Resources" },
-  { "call": "new GameObject|Kit.Child|Ui.Canvas|Ui.Box|Box|Resources.*|Shader.Find|Kit.Sh|Path.Combine|Directory.GetFiles|Vehicle.Make|Make|Fall|F|Map|Actor.Make", "why": "names of objects, assets and files" },
-  { "call": "*.StartsWith|*.Contains|*.CompareTag|*.SendMessage|*.TryGetValue|*.Remove|*.IndexOf|*.Replace|*.Split|*.EndsWith|*.ContainsKey|*.TrimEnd|*.Trim", "why": "comparisons" },
+  { "call": "new GameObject|Kit.Child|Ui.Canvas|Ui.Box|Box|Resources.*|Shader.Find|Kit.Sh|*Path.Combine|Directory.GetFiles|Vehicle.Make|Make|Fall|F|Map|Actor.Make", "why": "names of objects, assets and files" },
+  { "call": "*.StartsWith|*.Contains|*.CompareTag|*.SendMessage|*.TryGetValue|*.Remove|*.IndexOf|*.Replace|*.Split|*.EndsWith|*.ContainsKey|*.TrimEnd|*.Trim|*.Find", "why": "comparisons" },
   { "call": "new *Exception", "why": "errors for developers" },
   { "file": "Core/Net/Bank.cs|Core/Net/Journal.cs", "call": "*Anomaly|Log.Invoke|Commit|string.Join|entries.Select|Seal|if", "why": "accounting log of the server" },
   { "file": "Core/Net/Bank.cs", "text": "^\\$|^[A-Z]\\t?$|^[A-Z]\\{0\\}$|^(bid placed|one-sided trade|escrow without|\\{0\\} (has|is off by))", "why": "records in the log of the server" },
@@ -30,13 +30,11 @@
   { "file": "Core/Net/Crypt.cs|Core/Net/Rules.cs|Core/Net/Bits.cs|Core/Net/Hub.cs|Core/Net/ServerPlay.cs", "text": "^(down mac|up mac|ABCDEFGH.*|\\{0\\}\\|.*|\\(\\{0\\}.*|::.*|\\{0\\}-\\{1\\}-\\{2\\})$", "why": "keys, checksums, addresses" },
   { "file": "Core/Net/Arena*.cs", "why": "layouts of the arenas; the names are in de_net.json" },
   { "file": "Runtime/Player/HeroMotor.cs", "text": "^at \\{0\\} v", "why": "state for test runs" },
-  { "file": "Runtime/Game/Controls.cs", "text": "^(LB\\+.*|2DVector|Up|Down|Left|Right)$", "why": "buttons of a pad and parts of a binding" },
-  { "file": "Runtime/Game/Profiles.cs|Runtime/Game/Settings.cs|Runtime/Game/Access.cs", "text": "^(VeryLow|radeon.*|vega 8|4K|Screens)$", "why": "keys of the graphics profiles, names of devices" },
+  { "file": "Runtime/Game/Controls.cs|Runtime/Game/Bindings.cs", "text": "^(LB\\+.*|2DVector|Up|Down|Left|Right|Button)$", "why": "buttons of a pad and parts of a binding" },
+  { "file": "Runtime/Game/Profiles.cs|Runtime/Game/ProfilesPhone.cs|Runtime/Game/Settings.cs|Runtime/Game/Access.cs", "text": "^(VeryLow|radeon.*|vega 8|4K|Screens)$", "why": "keys of the graphics profiles, names of devices" },
   { "file": "Runtime/Kit/CharacterMats.cs|Runtime/Kit/Kit.cs", "text": "^(Eye|Cloth|skin_N|weave_N|Armor|Foliage|Window|Pixel|Water|Surface)$", "why": "names of materials and shaders" },
-  { "file": "Runtime/Kit/Looks.cs", "call": "Variant", "why": "names of materials" },
   { "file": "Runtime/Play/Arcade.cs", "call": "Sprite", "why": "pixel pictures" },
   { "file": "Runtime/Net/OnlineBook.cs", "text": "yyyy|until", "why": "old entry in the list of servers, never shown" },
-  { "file": "Runtime/Play/Race.cs", "text": "^Rival", "why": "names of objects" },
   { "file": "Runtime/Player/Cam.cs", "text": "^MainCamera$", "why": "tag of Unity" },
   { "file": "Runtime/UI/KeyCaps.cs", "text": "^(LB\\+?|LB\\+(Up|Down|Left|Right|View))$", "why": "buttons of a pad, taken apart and translated" },
   { "file": "Runtime/Dev/PerfPanel.cs", "call": "line.Append|Open|*.StartNew|Many|StartNew|ProfilerRecorder.StartNew", "why": "numbers of the panel, its words go through Loc.T; names of counters" },
@@ -44,7 +42,21 @@
   { "file": "Core/Net/Client.cs", "text": "^cannot reach the server", "why": "cut in two by OnlineScreens.Reason, the first part has its entry" },
   { "file": "Runtime/UI/KeyCaps.cs", "text": "^<color", "why": "colour around a key" },
   { "file": "Runtime/UI/Hud.cs", "text": "^\\[use\\] $|^\\[use\\] \\{0\\}$|^\\[use\\]\\s*$", "why": "key in front of a prompt that is translated already" },
-  { "file": "Core/Net/Room.cs", "text": "^ draw$", "why": "log of the server" }
+  { "file": "Core/Net/Room.cs", "text": "^ draw$", "why": "log of the server" },
+  { "call": "*.SetTexture", "why": "shader properties" },
+  { "call": "FormattableString.Invariant", "why": "measurements for test runs, always written the same way" },
+  { "file": "Runtime/Kit/RigFeet.cs", "text": "^stands$|^swings$|^stands: ", "why": "state for test runs" },
+  { "file": "Runtime/Player/CamBoom.cs", "text": "^boom \\{0\\} of", "why": "state for test runs" },
+  { "file": "Runtime/UI/TouchMenu.cs", "call": "bad.Add", "why": "findings of the test bot" },
+  { "file": "Core/Beings/Fitting.cs", "text": "^\\{0\\} at \\{1\\} by", "why": "state for test runs" },
+  { "file": "Core/Beings/Being.cs", "text": "^being 1$|^R$", "why": "text of a save" },
+  { "file": "Core/Matter/MatterWire.cs", "text": "^(not a matter save|made by a newer version|damaged|belongs to other ground: |ground has version |, the save has |does not add up|not base 64)$", "why": "why a save cannot be read, written to the log by RealmStage" },
+  { "file": "Runtime/Game/Game.cs", "text": "^nexus_auto_\\{0\\}$", "why": "file names" },
+  { "file": "Runtime/Game/Device.cs", "text": "^(android|java|com)\\.|^SDK_INT$", "why": "names in Android" },
+  { "file": "Runtime/World/Meter.cs", "text": "^Nexus light meter$", "why": "name of a render pass" },
+  { "file": "Runtime/UI/ScreensControls.cs", "text": "^yyyy-MM-dd", "why": "file names" },
+  { "file": "Runtime/UI/ScreensBench.cs", "text": "^three bodies$", "why": "file name of the pictures" },
+  { "file": "Runtime/Play/Bench.cs", "text": "^ffmpeg ", "why": "command file next to the pictures of a film" }
  ],
  "enums": {"Rarity": "rarity of items", "SkillPath": "paths of the skill tree", "Block": "blocks of the Terraces"},
  "filled_lines": {
@@ -85,12 +97,12 @@
   "Lantern Locks": "Core/Net/Arenas.cs",
   "Switchyard Nine": "Core/Net/Arenas.cs",
   "Cannot reach the server": "Core/Net/Client.cs, the first part of the message",
-  "Your save comes from a newer version of the game. A copy was kept.": "loading of saves, written on the main branch",
-  "Your save was missing or damaged. The last backup was loaded.": "loading of saves, written on the main branch",
-  "Your save was damaged and cannot be loaded. A copy was kept.": "loading of saves, written on the main branch"
+  "PROVING GROUND": "Runtime/Pilots/RealmStage.cs, name of the realm in capitals",
+  "TERRACES": "Runtime/Pilots/RealmStage.cs, name of the realm in capitals",
+  "THE PEBBLE": "Runtime/Pilots/RealmStage.cs, name of the realm in capitals"
  },
  "same": {
-  "de": ["Meteor", "Riposte", "Fold", "Tab", "Esc", "Alt", "Shiny: Plasma", "Online", "Training", "Atelier", "TRAINING", "Normal", "Code {0}", "offline", "online", "Outfit", "Neutral", "Bob", "Afro", "Undercut", "Ultimate", "Bot {0}", "BRONZE", "GOLD", "Ondra: {0}", "Ultra", "Desktop", "Plasma", "Shiny", "Form", "Aura", "Animation", "Overdrive  {0}", "Pixel", "Glitch", "Enter", "Arsenal", "Studio", "Neon", "Person", "Juno Varr, live", "Captain Ilse Rook", "Statue", "Ginkgo", "Kiosk", "Explosion: {0}", "Gold", "Halcyon?", "Halcyon.", "optional", "Tourist", "ALARM", "POST", "Metro: {0}", "{0} m"]
+  "de": ["Meteor", "Riposte", "Fold", "Tab", "Esc", "Alt", "Shiny: Plasma", "Online", "Training", "Atelier", "TRAINING", "Normal", "Code {0}", "offline", "online", "Outfit", "Neutral", "Bob", "Afro", "Undercut", "Ultimate", "Bot {0}", "BRONZE", "GOLD", "Ondra: {0}", "Ultra", "Desktop", "Plasma", "Shiny", "Form", "Aura", "Animation", "Overdrive  {0}", "Pixel", "Glitch", "Enter", "Arsenal", "Studio", "Neon", "Person", "Juno Varr, live", "Captain Ilse Rook", "Statue", "Ginkgo", "Kiosk", "Explosion: {0}", "Block", "Lava", "Sand", "Touch", "Vibration", "OK", "[Hand]", "Frost", "Hammer", "Golem", "{0} t", "{0}: {1}, {2} kg", "{0}, {1} m, {2} kg", "Gold", "Halcyon?", "Halcyon.", "optional", "Tourist", "ALARM", "POST", "Metro: {0}", "{0} m"]
  },
  "style_de": {
   "(?<![A-Za-z])(Falte|Faltung|Falten[A-Z]\\w*|Falten[a-z]+)(?![A-Za-z])": "the Fold keeps its name: der Fold, Fold-Splitter",

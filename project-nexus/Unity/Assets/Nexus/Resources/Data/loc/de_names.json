@@ -93,5 +93,21 @@
   { "en": "A", "de": "A" },
   { "en": "B", "de": "B" },
   { "en": "X", "de": "X" },
-  { "en": "Y", "de": "Y" }
+  { "en": "Y", "de": "Y" },
+  { "en": "Lantern Oath", "de": "Lantern Oath" },
+  { "en": "Rootrise", "de": "Rootrise" },
+  { "en": "Stitchline", "de": "Stitchline" },
+  { "en": "Closing Figure", "de": "Closing Figure" },
+  { "en": "Small Eclipse", "de": "Small Eclipse" },
+  { "en": "Borrowed Ground", "de": "Borrowed Ground" },
+  { "en": "Undertow", "de": "Undertow" },
+  { "en": "A Thousand Errands", "de": "A Thousand Errands" },
+  { "en": "Loud Little", "de": "Loud Little" },
+  { "en": "Tessel", "de": "Tessel" },
+  { "en": "Murmur", "de": "Murmur" },
+  { "en": "Rill", "de": "Rill" },
+  { "en": "Thimble", "de": "Thimble" },
+  { "en": "Sedge", "de": "Sedge" },
+  { "en": "Gimbal", "de": "Gimbal" },
+  { "en": "Tor", "de": "Tor" }
 ] }

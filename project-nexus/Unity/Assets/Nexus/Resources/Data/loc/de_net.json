@@ -188,6 +188,5 @@
   {"en": "{0} invites you to a party. Code: {1}", "de": "{0} lädt dich in eine Gruppe ein. Code: {1}"},
   {"en": "{0} matches, {1} won", "de": "{0} Spiele, {1} gewonnen"},
   {"en": "{0} offers you a trade", "de": "{0} bietet dir einen Tausch an"},
-  {"en": "{0} places are filled with bots", "de": "{0} Plätze werden mit Bots gefüllt"},
-  {"en": "On phones this mode needs a controller for now", "de": "Auf dem Handy braucht dieser Modus vorerst einen Controller"}
+  {"en": "{0} places are filled with bots", "de": "{0} Plätze werden mit Bots gefüllt"}
 ] }

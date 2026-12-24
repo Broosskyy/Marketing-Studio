@@ -187,7 +187,7 @@ namespace Nexus
         void Border(Realm from, Realm to)
         {
             double now = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); var a = Save.Visit(from.Id); foreach (var t in Doer.Things.ToList()) if (!a.exports.Pass(from, t, now)) { Doer.Things.Remove(t); a.things.Add(t.Save()); if (MatterTool.I && MatterTool.I.Held == t) MatterTool.I.Show(null); }
-            Stayed = a.exports.Leave(from, Doer.Bag, now); var b = Save.Visit(to.Id); b.exports.Enter(to, Doer.Bag); foreach (string t in b.things) { var m = Made.Load(t); if (m != null) Doer.Things.Add(m); } b.things.Clear(); if (Stayed > 0) Hud.Note($"{Stayed/1e6f:0.0} t {Loc.T("stay in this world")}");
+            Stayed = a.exports.Leave(from, Doer.Bag, now); var b = Save.Visit(to.Id); b.exports.Enter(to, Doer.Bag); foreach (string t in b.things) { var m = Made.Load(t); if (m != null) Doer.Things.Add(m); } b.things.Clear(); if (Stayed > 0) Hud.Note(Loc.F("{0} t stay in this world", Loc.N(Stayed/1e6f, "0.0")));
         }
         /// <summary>Grams that stayed behind at the last crossing.</summary>
         public long Stayed { get; private set; }

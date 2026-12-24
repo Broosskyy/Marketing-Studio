@@ -60,10 +60,12 @@
   {"en": "To the Terraces", "de": "Zu den Terrassen"},
   {"en": "To the Terraces, new rules", "de": "Zu den Terrassen, neue Regeln"},
   {"en": "Too hard for this strength", "de": "Zu hart für diese Kraft"},
-  {"en": "Total", "de": "Gesamt"},
   {"en": "Turf", "de": "Grasnarbe"},
   {"en": "Wall", "de": "Mauer"},
   {"en": "Water", "de": "Wasser"},
   {"en": "You are too large for this realm", "de": "Du bist zu groß für diese Welt"},
-  {"en": "stay in this world", "de": "bleiben in dieser Welt"}
+  { "en": "{0}  {1} t   {2}   Total {3} t", "de": "{0}  {1} t   {2}   Gesamt {3} t" },
+  { "en": "{0} t", "de": "{0} t" },
+  { "en": "{0}: {1}, {2} kg", "de": "{0}: {1}, {2} kg" },
+  { "en": "{0} t stay in this world", "de": "{0} t bleiben in dieser Welt" }
 ] }

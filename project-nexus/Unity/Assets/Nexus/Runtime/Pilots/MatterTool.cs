@@ -56,7 +56,7 @@ namespace Nexus
         }
         void Next(Stock bag) { var l = bag.All.Where(g => !Matters.Get(g.Key).Loose || g.Key == Grounds_Sand).Select(g => g.Key).ToList(); if (l.Count == 0) return; Matter = l[(l.IndexOf(Matter)+1)%l.Count]; Sfx.Ui("ui_move"); }
         static readonly byte Grounds_Sand = Matters.Get("sand").Net;
-        string Line(RealmStage R) { var m = Matters.Get(Matter); return $"{Loc.T(m.Solid ? m.Name : "Empty bag")}  {R.Doer.Bag[Matter]/1e6f:0.0} t   {Loc.T(Shapes.Get(Shape).Name)}   {Loc.T("Total")} {R.Doer.Bag.Total/1e6f:0.0} t"; }
+        string Line(RealmStage R) { var m = Matters.Get(Matter); return Loc.F("{0}  {1} t   {2}   Total {3} t", Loc.T(m.Solid ? m.Name : "Empty bag"), Loc.N(R.Doer.Bag[Matter]/1e6f, "0.0"), Loc.T(Shapes.Get(Shape).Name), Loc.N(R.Doer.Bag.Total/1e6f, "0.0")); }
 
         // ---- the requests, also called by the test bot and later by abilities
         public MatterAnswer Ask(RealmStage R, MatterStage s, MatterAsk a) => Last = s.World.Do(R.Ready(), MatterWire.Rounded(a));
@@ -70,7 +70,7 @@ namespace Nexus
         public MatterAnswer Gather(RealmStage R, MatterStage s, Vector3 at, float radius = 5)
         {
             var h = Game.Hero; var r = Ask(R, s, new MatterAsk { Do = MatterDo.Gather, At = s.In(at), Radius = radius }); if (!r.Ok) { r = Ask(R, s, new MatterAsk { Do = MatterDo.Gather, At = s.In(h.transform.position), Radius = radius }); at = h.transform.position; }
-            if (r.Ok) { var c = Matters.Get(R.Doer.Bag.Most); Vector3 hand = h.Rig.HandR.position; Fx.Beam(at, hand, .3f, .3f, Fx.Amber, Fx.White, true); Fx.Emit(Puff.Glow, at, (hand-at).normalized, .3f, 22, (hand-at).magnitude*1.6f, .16f, .6f, new Color(c.R, c.G, c.B)*1.6f, 1.2f); Sfx.Play("pickup", h.Center, .7f, .8f); Hud.Loot((r.Grams/1e6f).ToString("0.0")+" t", Looks.Rarity(Rarity.Common)); } return r;
+            if (r.Ok) { var c = Matters.Get(R.Doer.Bag.Most); Vector3 hand = h.Rig.HandR.position; Fx.Beam(at, hand, .3f, .3f, Fx.Amber, Fx.White, true); Fx.Emit(Puff.Glow, at, (hand-at).normalized, .3f, 22, (hand-at).magnitude*1.6f, .16f, .6f, new Color(c.R, c.G, c.B)*1.6f, 1.2f); Sfx.Play("pickup", h.Center, .7f, .8f); Hud.Loot(Loc.F("{0} t", Loc.N(r.Grams/1e6f, "0.0")), Looks.Rarity(Rarity.Common)); } return r;
         }
         public MatterAsk Plan(MatterStage s, Vector3 hit, Vector3 normal)
         {
@@ -91,7 +91,7 @@ namespace Nexus
         public bool Forge(RealmStage R, string what)
         {
             if (held != null) { Show(null); return true; } var r = Last = R.Now.Stage.World.Do(R.Ready(), new MatterAsk { Do = MatterDo.Make, At = R.Doer.At, Shape = what, Matter = Matter }); var t = r.Ok ? r.Made : R.Doer.Things.LastOrDefault(q => q.Shape == what);
-            if (t == null) { Refused(r, Game.Hero.Center); return false; } Show(t); Fx.Shell(Game.Hero.Rig.HandR.position, .1f, 1.2f, .5f, Fx.Amber, Fx.White); Sfx.Play("craft", Game.Hero.Center); Hud.Note($"{Loc.T(t.Def.Name)}: {Loc.T(Shapes.Get(t.Shape).Name)}, {t.Kilos:0} kg"); return true;
+            if (t == null) { Refused(r, Game.Hero.Center); return false; } Show(t); Fx.Shell(Game.Hero.Rig.HandR.position, .1f, 1.2f, .5f, Fx.Amber, Fx.White); Sfx.Play("craft", Game.Hero.Center); Hud.Note(Loc.F("{0}: {1}, {2} kg", Loc.T(t.Def.Name), Loc.T(Shapes.Get(t.Shape).Name), Loc.N(t.Kilos, "0"))); return true;
         }
         static float told; static void Refused(MatterAnswer r, Vector3 at)
         {

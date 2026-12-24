@@ -495,8 +495,8 @@ namespace Nexus
             string Pc(float v) => Mathf.RoundToInt(v*100)+"%";
             void Set(Action a) { a(); TouchLayout.Save(); if (TouchPad.I) TouchPad.I.Rebuild(); }
             Ui.Button(list, "Move the buttons", () => TouchEditor.Open(this), "hand", 26).Bg.Row(60);
-            slide("Look speed", .2f, 3, () => TouchLayout.Look, v => Set(() => TouchLayout.Look = v), v => v.ToString("0.0"));
-            slide("Look speed while aiming", .2f, 1.5f, () => TouchLayout.AimLook, v => Set(() => TouchLayout.AimLook = v), v => v.ToString("0.0"));
+            slide("Look speed", .2f, 3, () => TouchLayout.Look, v => Set(() => TouchLayout.Look = v), v => Loc.N(v, "0.0"));
+            slide("Look speed while aiming", .2f, 1.5f, () => TouchLayout.AimLook, v => Set(() => TouchLayout.AimLook = v), v => Loc.N(v, "0.0"));
             slide("Size of the buttons", .8f, 1.2f, () => TouchLayout.Size, v => Set(() => TouchLayout.Size = v), Pc);
             slide("Visibility of the buttons", .3f, 1, () => TouchLayout.Opacity, v => Set(() => TouchLayout.Opacity = v), Pc);
             tick("Left-handed", () => TouchLayout.LeftHanded, v => Set(() => TouchLayout.LeftHanded = v));

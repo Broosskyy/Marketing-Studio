@@ -23,12 +23,12 @@ namespace Nexus
         void OnDestroy() { if (canvas) Destroy(canvas.gameObject); }
         void Rebuild(PilotBody b)
         {
-            shown = b; count = b.Being.Abilities.Count; foreach (var s in slots) Destroy(s.root); slots.Clear(); name_.text = b.Being.Name; about.text = Loc.F("{0}, {1} m, {2} kg", Loc.T(b.Being.Is.Name), b.Height.ToString("0.0#"), b.Mass.ToString("0.#"));
+            shown = b; count = b.Being.Abilities.Count; foreach (var s in slots) Destroy(s.root); slots.Clear(); name_.text = b.Being.Name; about.text = Loc.F("{0}, {1} m, {2} kg", Loc.T(b.Being.Is.Name), Loc.N(b.Height, "0.0#"), Loc.N(b.Mass, "0.#"));
             for (int i = 0; i < count && i < keys.Length; i++)
             {
-                var d = Abilities.Get(b.Being.Abilities[i]); var o = Ui.Box(canvas.transform, "slot").At(1, 0, -60, 62+(Mathf.Min(count, keys.Length)-1-i)*46, 420, 40, 1, 0); Ui.Flat(o, new Color(.03f, .045f, .065f, .62f)).Fill(); var r = Ui.Flat(o, new Color(.95f, .92f, .86f, .14f)).Fill(); r.R().pivot = new Vector2(0, .5f); Ui.Text(o, Controls.Key(keys[i]), 22, Ui.Amber, TextAnchor.MiddleRight, false, true).At(1, .5f, -12, 0, 60, 36, 1, .5f); var n = Ui.Text(o, d == null ? "" : d.Name, 24, Ui.Cream).At(0, .5f, 14, 0, 330, 36, 0, .5f); slots.Add((n, r, o.gameObject));
+                var d = Abilities.Get(b.Being.Abilities[i]); var o = Ui.Box(canvas.transform, "slot").At(1, 0, -60, 62+(Mathf.Min(count, keys.Length)-1-i)*46, 420, 40, 1, 0); Ui.Flat(o, new Color(.03f, .045f, .065f, .62f)).Fill(); var r = Ui.Flat(o, new Color(.95f, .92f, .86f, .14f)).Fill(); r.R().pivot = new Vector2(0, .5f); Ui.Text(o, KeyCaps.Short(keys[i]), 22, Ui.Amber, TextAnchor.MiddleRight, false, true).At(1, .5f, -12, 0, 110, 36, 1, .5f); var n = Ui.Text(o, d == null ? "" : d.Name, 24, Ui.Cream).At(0, .5f, 14, 0, 290, 36, 0, .5f); slots.Add((n, r, o.gameObject));
             }
-            hint.text = Loc.F("{0} next being   {1} next pilot   {2} back to the city", Controls.Key("use"), Controls.Key("form"), Controls.Key("suit"));
+            hint.text = Loc.F("{0} next being   {1} next pilot   {2} back to the city", KeyCaps.Label("use"), KeyCaps.Label("form"), KeyCaps.Label("suit"));
         }
         void Update()
         {

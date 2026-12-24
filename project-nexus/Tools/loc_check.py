@@ -185,7 +185,7 @@ def main():
     for name, why in RULES['enums'].items():   # names of enum values that are shown
         found = False
         for p in source():
-            for m in re.finditer(r'\benum '+name+r'\b[^{]*\{([^}]*)\}', open(p, encoding='utf-8-sig').read()):
+            for m in re.finditer(r'\benum '+name+r'\b[^{]*\{([^}]*)\}', re.sub(r'//[^\n]*', '', open(p, encoding='utf-8-sig').read())):
                 found = True
                 for v in re.findall(r'\b([A-Z]\w*)', m.group(1)): t = Text(); t.file = p[len(SRC):]; t.line = 0; t.raw = t.whole = v; t.inter = t.joined = False; t.call = 'Loc.T'; t.arg = 0; t.args = 1; t.calls = [('Loc.T', 0)]; texts.append(t)
         if not found: print('FAIL enum', name, 'of loc_rules.json is not in the source')
@@ -242,7 +242,7 @@ def main():
         for n, l in enumerate(open(f, encoding='utf-8-sig').read().split('\n'), 1):
             for m in re.finditer(r'Loc\.F\("[^"]*\{\d\} credits[^"]*",(.{0,60})', l):
                 if 'Loc.N(' not in m.group(1): loose.append(f'credits without Loc.N  {f.split("/")[-1]}:{n}')
-            for m in re.finditer(r'ToString\("(?:[NFP]\d|#,?[0#.]*|0\.0+)"\)', l):
+            for m in re.finditer(r'ToString\("(?:[NFP]\d|#,?[0#.]*|0\.[0#]+)"\)', l):
                 if not re.search(r'\bname = [\w.]*$', l[:m.start()].rstrip('.')): loose.append(f'{m.group(0)}  {f.split("/")[-1]}:{n}')
     show('numbers in the language of Windows or without thousands separators, use Loc.N(...)', loose)
     # the Atelier plays every sound: a file without a name there would show its id

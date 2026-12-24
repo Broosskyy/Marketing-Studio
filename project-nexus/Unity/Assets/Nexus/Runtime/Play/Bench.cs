@@ -30,7 +30,7 @@ namespace Nexus
         }
 
         // ---- floor
-        public static readonly string[] Ways = { "Stand", "Forward", "Forward right", "Right", "Back right", "Back", "Back left", "Left", "Forward left" };
+        public static readonly string[] Ways = { "Stand", "Forward", "Forward right", "Right", "Back right", "Backward", "Back left", "Left", "Forward left" };
         public static readonly string[] Paces = { "Walk", "Run", "Sprint" };
         public int Way, Pace = 1;
         public bool Skeleton, Tracks = true;

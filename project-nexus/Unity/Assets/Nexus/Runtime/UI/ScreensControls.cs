@@ -37,7 +37,7 @@ namespace Nexus
         void PhotoMode()
         {
             if (!Cam.Free) Cam.Release();
-            var help = Ui.Text(root, Loc.F("{0} up · {1} down · {2} faster · {3} closer · {4} take the picture · {5} back", Controls.Key("jump"), Controls.Key("down"), Controls.Key("boost"), Controls.Key("aim"), Controls.Key("fire"), Controls.Pad ? "Start" : "Esc"), 26, Ui.Cream, TextAnchor.LowerCenter, false, true).At(.5f, 0, 0, 36, 1500, 40);
+            var help = Ui.Text(root, Loc.F("{0} up · {1} down · {2} faster · {3} closer · {4} take the picture · {5} back", KeyCaps.Label("jump"), KeyCaps.Label("down"), KeyCaps.Label("boost"), KeyCaps.Label("aim"), KeyCaps.Label("fire"), Controls.Pad ? "Start" : "Esc"), 26, Ui.Cream, TextAnchor.LowerCenter, false, true).At(.5f, 0, 0, 36, 1500, 40);
             int hide = 0;
             live.Add(() =>
             {
