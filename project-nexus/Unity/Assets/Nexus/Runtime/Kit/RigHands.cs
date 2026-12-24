@@ -11,6 +11,8 @@ namespace Nexus
         public Transform Joint(string bone) { int i = AnimBank.Bone(bone); return i >= 0 ? T[i] : null; }
         public Transform Neck => T[neck]; public Transform ThighR => T[thighR];
         /// <summary>The one-shot clip that plays now, for the hands.</summary>
+        /// <summary>How far the clip of the moment has run, 0 to 1, for tests.</summary>
+        public float ActTime_01 => act != null ? actTime/act.Length : clip != null && clip.Length > 0 ? Mathf.Repeat(time, clip.Length)/clip.Length : 0;
         internal RigClip Act => act; internal float ActTime => actTime; internal float ActLeft => act != null ? act.Length-actTime : 0; internal string UpName => up != null && upWeight > .5f ? up.name : null;
 
         void Hands_(float dt)
