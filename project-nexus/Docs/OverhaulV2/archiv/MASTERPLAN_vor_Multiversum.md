@@ -14,7 +14,7 @@ Masterplan, Stand 23. Dezember 2026. **Dies ist ein Vorschlag zur Freigabe.** Um
 | Frage | Dokument |
 |---|---|
 | Was ist der Stand, was wurde korrigiert? | [CURRENT_STATE_AUDIT.md](../CURRENT_STATE_AUDIT.md) |
-| Was für ein Spiel wird das? | [GAME_VISION.md](../GAME_VISION.md) |
+| Was für ein Spiel wird das? | [GAME_VISION.md](GAME_VISION.md) |
 | Was stört am meisten, was wird zuerst besser? | [CORE_GAMEPLAY_QUALITY.md](../CORE_GAMEPLAY_QUALITY.md) |
 | Bewegung | [MOVEMENT_AND_ANIMATION_OVERHAUL.md](../MOVEMENT_AND_ANIMATION_OVERHAUL.md) |
 | Waffen | [WEAPON_GRIP_AUDIT.md](../WEAPON_GRIP_AUDIT.md) |
@@ -23,8 +23,8 @@ Masterplan, Stand 23. Dezember 2026. **Dies ist ein Vorschlag zur Freigabe.** Um
 | 56 Figuren, 10 Piloten | [CHARACTER_AND_TRANSFORMATION_CONCEPTS.md](../CHARACTER_AND_TRANSFORMATION_CONCEPTS.md) |
 | Welten | [WORLD_AND_REGION_CONCEPTS.md](../WORLD_AND_REGION_CONCEPTS.md) |
 | Geschichte | [STORY_AND_CAMPAIGN.md](../STORY_AND_CAMPAIGN.md) |
-| Technik für den Ausbau | [MMORPG_ARCHITECTURE.md](../MMORPG_ARCHITECTURE.md) |
-| Mehrspieler | [MULTIPLAYER_AND_CROSSPLAY.md](../MULTIPLAYER_AND_CROSSPLAY.md) |
+| Technik für den Ausbau | [MMORPG_ARCHITECTURE.md](MMORPG_ARCHITECTURE.md) |
+| Mehrspieler | [MULTIPLAYER_AND_CROSSPLAY.md](MULTIPLAYER_AND_CROSSPLAY.md) |
 | Produktion und Atelier | [ASSET_PRODUCTION_PIPELINE.md](../ASSET_PRODUCTION_PIPELINE.md) |
 | Android | [ANDROID_BUILD_AND_MOBILE.md](../ANDROID_BUILD_AND_MOBILE.md) |
 | Plattformen | [PLATFORM_STRATEGY.md](../PLATFORM_STRATEGY.md) |

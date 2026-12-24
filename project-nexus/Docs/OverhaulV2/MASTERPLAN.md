@@ -105,13 +105,14 @@ Einzelheiten und Abhängigkeiten: [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROA
 
 ## Was von dir zu entscheiden ist
 
-| Nr. | Entscheidung | Wann |
-|---:|---|---|
-| 1 | Android-Modul installieren (Administrator-Abfrage und Lizenzbedingungen von Google) | jederzeit |
-| 2 | Hintergrundgeschichte | Halt 1 |
-| 3 | Bildsprache, anhand der gemeinsamen Szenen | Halt 1 |
-| 4 | die ersten drei spielbaren Wesen | Halt 1 |
-| 5 | die zweite Welt | Halt 1 |
-| 6 | Einstieg | Halt 1 |
+| Nr. | Entscheidung | Meine Empfehlung | Wann |
+|---:|---|---|---|
+| 1 | Android-Modul installieren (Administrator-Abfrage und Lizenzbedingungen von Google) | ja | jederzeit |
+| 2 | Hintergrundgeschichte, fünf Fassungen in [MULTIVERSE_LORE_AND_COSMOLOGY.md](MULTIVERSE_LORE_AND_COSMOLOGY.md) | Fassung 4 „Großwerden“: Eine Welt ist ein Wesen, das groß geworden ist | Halt 1 |
+| 3 | Bildsprache, anhand der gemeinsamen Szenen, siehe [NEXUS_ART_DIRECTION.md](NEXUS_ART_DIRECTION.md) | A „Werkstück“: Die Form ist frei, der Stoff ist echt | Halt 1 |
+| 4 | Grundregel „Der Ort ändert, wie etwas wirkt, nie ob“ | ja | Halt 1 |
+| 5 | die ersten drei spielbaren Wesen | folgt mit dem Katalog | Halt 1 |
+| 6 | die nächsten Welten | als Paar, eine vertraute und eine fremde | Halt 1 |
+| 7 | Einstieg | folgt mit den Bildern | Halt 1 |
 
-Empfehlungen dazu bekommst du zusammen mit den Bildern.
+Offene Empfehlungen bekommst du zusammen mit den Bildern.

@@ -125,7 +125,7 @@ Anpassung gegenüber deinem Vorschlag: Der gemeinsame Bewegungskern (Vorarbeit f
 | Bestehende Grundlagen | Raum-Server, Konten, Handel, fünf Modi |
 | Fehlende Systeme | geprüfte Verschlüsselung, Sichtbarkeit, Regionsserver, Übergabe, Betrieb, Moderation |
 | Technische Abhängigkeiten | Bewegungskern (Phase 1), Regelkern (Phase 5), zweites Gerät, später Server mit Kosten |
-| Prioritäten | N1 → N2 → N3 → N4 → N5 → N6 → N7 aus [MULTIPLAYER_AND_CROSSPLAY.md](../MULTIPLAYER_AND_CROSSPLAY.md) |
+| Prioritäten | N1 → N2 → N3 → N4 → N5 → N6 → N7 aus [MULTIPLAYER_AND_CROSSPLAY.md](MULTIPLAYER_AND_CROSSPLAY.md) |
 | Aufwand | XL |
 | Risiken | größtes technisches Risiko des Projekts, dazu Recht und laufende Kosten |
 | Testanforderungen | echte Leitungen, Verlust und Verzögerung, Betrugsversuche, Absturz des Servers |
@@ -194,4 +194,4 @@ Nach Paket 2 bekommst du das erste Vergleichsvideo. So siehst du früh, ob die R
 
 ## Zuständigkeiten bei paralleler Arbeit
 
-Die Grenzen stehen in [MMORPG_ARCHITECTURE.md](../MMORPG_ARCHITECTURE.md). Zwei Arbeitsstränge fassen nie dieselbe Datei an. Subagenten bekommen nur abgeschlossene Aufgaben mit messbarem Ergebnis, zum Beispiel „Licht für die Metro“ oder „Prüfteil Kamera“.
+Die Grenzen stehen in [MMORPG_ARCHITECTURE.md](MMORPG_ARCHITECTURE.md). Zwei Arbeitsstränge fassen nie dieselbe Datei an. Subagenten bekommen nur abgeschlossene Aufgaben mit messbarem Ergebnis, zum Beispiel „Licht für die Metro“ oder „Prüfteil Kamera“.
