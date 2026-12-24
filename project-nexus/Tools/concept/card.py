@@ -69,11 +69,23 @@ def done(folder):
     for j, R in fetch(folder, True): yield j, R
     for p in glob.glob(folder+'/*.job.npy')+glob.glob(folder+'/*.job.err'): [os.remove(q) for q in glob.glob(p[:-8]+'_*.npy')+[p[:-4], p]]
 
+class Own:
+    """Only one graphics job of this copy stands in the shared lane at a time, however many builders work."""
+    def __enter__(s):
+        import msvcrt; s.f = open(WORK+'/lane.lock', 'a+b')
+        while True:
+            try: s.f.seek(0); msvcrt.locking(s.f.fileno(), msvcrt.LK_NBLCK, 1); return s
+            except OSError: time.sleep(2)
+    def __exit__(s, *_): s.f.close()      # closing lets go of the lock, so does the end of the process
+
 def run(folder, each=None):
     """Send the folder through the shared queue until every job has a result or an error. One run stays under five minutes."""
     left = lambda: [p for p in glob.glob(folder+'/*.job') if not (os.path.exists(p+'.npy') or os.path.exists(p+'.err'))]
     n = len(left())+1
-    while left() and len(left()) < n: n = len(left()); subprocess.run(['py', '-3.14', QUEUE, 'figures', 'exec', '--', sys.executable, '-B', os.path.abspath(__file__), 'batch', folder], check=False); each and each()
+    while left() and len(left()) < n:
+        n = len(left())
+        with Own(): subprocess.run(['py', '-3.14', QUEUE, 'figures', 'exec', '--', sys.executable, '-B', os.path.abspath(__file__), 'batch', folder], check=False)
+        each and each()
 
 def fetch(folder, keep=False):
     """Yields (job, result) with means: rgb, a (figure mask), alb, hum (scale person mask), n, z."""
