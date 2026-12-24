@@ -73,6 +73,7 @@ namespace Nexus
             foreach (var l in FindObjectsByType<Label>(FindObjectsSortMode.None))
             {
                 if (!l.isActiveAndEnabled || string.IsNullOrWhiteSpace(l.text) || l.color.a*l.canvasRenderer.GetInheritedAlpha() < .15f || l.Drawn.width <= 0) continue;
+                if (l.transform.parent.name == "numbers") continue;                         // damage numbers fly and fade in less than a second
                 if (front && !l.transform.IsChildOf(front)) continue;                       // behind a question
                 var canvas = l.canvas;
                 if (!canvas || canvas.renderMode != RenderMode.ScreenSpaceOverlay || l.transform.lossyScale.x < .01f) continue;
@@ -161,6 +162,8 @@ namespace Nexus
         /// <summary>Measure one state. The layout needs two frames.</summary>
         IEnumerator Legible(string where, bool picture = true)
         {
+            // an attack of the city in the middle of it would add its own lines
+            foreach (var foe in Foe.All.ToArray()) if (foe && Game.State == Mode.Play && FreePlay.Now == FreePlay.Kind.None) Destroy(foe.gameObject);
             yield return null;
             Canvas.ForceUpdateCanvases();
             for (float t = 0; Hud.Dark && t < 4; t += Time.unscaledDeltaTime) yield return null;
@@ -169,7 +172,7 @@ namespace Nexus
             for (float t = 0; t < 1.5f; t += Time.unscaledDeltaTime)
             {
                 Vector3 now = Vector3.zero;
-                foreach (var l in FindObjectsByType<Label>(FindObjectsSortMode.None)) if (l.isActiveAndEnabled && l.transform.parent.name == "objective") now += l.transform.parent.localPosition;
+                foreach (var l in FindObjectsByType<Label>(FindObjectsSortMode.None)) if (l.isActiveAndEnabled && (l.transform.parent.name == "objective" || l.transform.parent.parent && l.transform.parent.parent.name == "feed")) now += l.transform.parent.localPosition;
                 if ((now-was).sqrMagnitude < .01f) break;
                 was = now;
                 yield return null;
