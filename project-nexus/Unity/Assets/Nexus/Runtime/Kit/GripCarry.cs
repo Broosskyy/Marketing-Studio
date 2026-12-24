@@ -84,17 +84,18 @@ namespace Nexus
         /// <summary>The left hand takes the handle at the place and with the turn that is nearest to where the clip already has it.</summary>
         Pos3 Handle(Item m, Pos3 pose, float dt)
         {
-            var d = m.D; float wide = d.Width*m.Size; Vector3 a = W(m, d.From), b = W(m, d.To), axis = Vector3.forward, now = Quaternion.Inverse(pose.Q)*(L.Hand.position+L.Hand.rotation*L.Middle(wide, Fit)-pose.P), s = L.Up.position, hint = -root.right*.7f-root.up*.6f-root.forward*.1f; float right = W(m, d.Grip).z, best = 1e9f; Pos3 pick = default; float full = L.Length; Vector3 fdNow = Quaternion.Inverse(pose.Q)*(L.Hand.rotation*L.Fd);
+            var d = m.D; float wide = d.Width*m.Size; Vector3 a = W(m, d.From), b = W(m, d.To), axis = Vector3.forward, now = Quaternion.Inverse(pose.Q)*(L.Hand.position+L.Hand.rotation*L.Middle(wide, Fit)-pose.P), s = L.Up.position, hint = -root.right*.7f-root.up*.6f-root.forward*.1f; float right = W(m, d.Grip).z, best = 1e9f; Pos3 pick = default; float full = L.Length, at = heldAt; Vector3 fdNow = Quaternion.Inverse(pose.Q)*(L.Hand.rotation*L.Fd);
             for (int i = 0; i < 7; i++)
             {
                 float z = Mathf.Lerp(a.z, b.z, i/6f); if (Mathf.Abs(z-right) < .092f*scale) continue; for (int j = 0; j < 8; j++)
                 {
-                    Vector3 fd = Quaternion.AngleAxis(j*45, axis)*Vector3.up; var c = L.On(new Vector3(0, 0, z), fd, axis, wide, Fit); var w = pose*c; Vector3 to = w.P-s; float far = to.magnitude; float bend = L.Strain(w, hint); float cost = Sq(Mathf.Max(0, far/full-.96f)*12)+Sq(Mathf.Max(0, bend-25)/40)+.35f*Sq((z-now.z)/.2f)+.25f*Sq(Vector3.Angle(fd, fdNow)/90); if (leftWarm) cost += .1f*Sq((z-slideAt)/.1f); if (cost < best) { best = cost; pick = c; slideAt = z; }
+                    Vector3 fd = Quaternion.AngleAxis(j*45, axis)*Vector3.up; var c = L.On(new Vector3(0, 0, z), fd, axis, wide, Fit); var w = pose*c; Vector3 to = w.P-s; float far = to.magnitude; float bend = L.Strain(w, hint); float cost = Sq(Mathf.Max(0, far/full-.96f)*12)+Sq(Mathf.Max(0, bend-25)/40)+.35f*Sq((z-now.z)/.2f)+.25f*Sq(Vector3.Angle(fd, fdNow)/90); if (handleWarm) cost += .1f*Sq((z-heldAt)/.1f)+.04f*Sq(Quaternion.Angle(c.Q, handle.Q)/45); if (cost < best) { best = cost; pick = c; at = z; }
                 }
             }
-            if (!handleWarm || leftW < .1f) handle = pick; else { handle.Q = Kit.Damp(handle.Q, pick.Q, 18, dt); handle.P = Kit.Damp(handle.P, pick.P, 18, dt); } handleWarm = true; return pose*handle;
+            // from one place to the next the palm slides along the handle and turns around it, never straight through the air
+            if (!handleWarm || leftW < .1f) { handle = pick; heldAt = at; } else { heldAt = Kit.Damp(heldAt, at, 18, dt); handle.Q = Kit.Damp(handle.Q, pick.Q, 18, dt); handle.P = new Vector3(0, 0, heldAt)-handle.Q*L.Middle(wide, Fit); } handleWarm = true; return pose*handle;
         }
-        Pos3 handle; bool handleWarm;
+        Pos3 handle; float heldAt; bool handleWarm;
 
         /// <summary>The visible edge of a melee weapon now, in the world. False while it is not in the hand.</summary>
         public bool Edge(Item i, out Vector3 a, out Vector3 b)
