@@ -76,7 +76,11 @@ namespace Nexus
                 off /= n;
             }
             string F2(float v) => v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
-            void Row(string who, string what) => t.AppendLine(string.Join(";", who, what, F2(speed), F2(m.Slide), N(m.Slide/Mathf.Max(.1f, speed)*100), m.Steps.ToString("0"), N((m.High-.085f)*100), N(m.Under*100), N(off), N(m.Air*100), m.Heading.ToString("0"), m.Peak.ToString("0"), m.PeakBone, N(Old()/Mathf.Max(.1f, speed)*100)));
+            void Row(string who, string what)
+            {
+                if (m.Under > .010f) log.AppendLine($"  {who} {what}: {m.UnderWhat}, body at {h.transform.position.y:0.00} m, falling with {-h.Velocity.y:0.0} m/s at the end");
+                t.AppendLine(string.Join(";", who, what, F2(speed), F2(m.Slide), N(m.Slide/Mathf.Max(.1f, speed)*100), m.Steps.ToString("0"), N((m.High-.085f)*100), N(m.Under*100), N(off), N(m.Air*100), m.Heading.ToString("0"), m.Peak.ToString("0"), m.PeakBone, N(Old()/Mathf.Max(.1f, speed)*100)));
+            }
             foreach (var (name, form, armour) in wearers)
             {
                 yield return Dress(form, armour);

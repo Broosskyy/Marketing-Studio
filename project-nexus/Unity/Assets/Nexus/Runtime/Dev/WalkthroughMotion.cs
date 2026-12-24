@@ -98,16 +98,16 @@ namespace Nexus
                 yield return Roll(name+" "+n, s, angle, far);
             }
             yield return At(new Vector3(0, 0, 8.6f));
-            yield return Act("climb run up", .32f, Vector2.up);
+            yield return Act("climb run up", .32f, Vector2.up, null, 112);   // From behind, otherwise the block stands in the picture.
             int climbs = h.Climbs;
-            yield return Act("climb", 1.4f, Vector2.up, "jump");
+            yield return Act("climb", 1.4f, Vector2.up, "jump", 112);
             Check($"{name} climbs the wall of the gym", h.Climbs > climbs);
             yield return At(new Vector3(-6, 0, 5));
             Controls.Keep("boost", true);
             yield return Act("vault", 1.6f, Vector2.up);
             yield return At(new Vector3(6.6f, 0, 8), 6);
             Controls.Keep("boost", true);
-            yield return Act("wall run up", .7f, Vector2.up);
+            yield return Act("wall run up", .7f, Vector2.up, null, -65, 5.5f);
             yield return Act("wall run", 1.7f, Vector2.up, "jump", -65, 5.5f);
             yield return At(new Vector3(0, 0, 38));
             Cam.Face(p+new Vector3(0, 9.4f, 60)-Cam.Position);

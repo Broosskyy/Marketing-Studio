@@ -100,7 +100,7 @@ namespace Nexus
             if (s+d > 0) Look.Hurt = Mathf.Min(1, Look.Hurt+.15f+1.6f*(s+d)/Mathf.Max(1, MaxHealth+MaxShield));
             if (blow != Blow.Blocked && blow != Blow.Broken) Cam.Quake(Center, .12f+h.Damage*.008f, 20);
             Hud.Damaged(h.Dir);
-            if (h.Push > 6) { Velocity += (Kit.Flat(h.Dir).normalized+Vector3.up*.4f)*h.Push*.6f; Grounded = false; } if (h.Damage > 18 && !Busy && Grounded && !Blade.Swinging) Rig.Do(Reel(h.Dir), 1.2f, true);
+            if (h.Push > 6) { Velocity += (Kit.Flat(h.Dir).normalized+Vector3.up*.4f)*h.Push*.6f; Grounded = false; } if (h.Damage > 18 && !Busy && Grounded && !Blade.Swinging) Rig.Do(Reel(h.Dir), 1.1f, Speed > .4f || Crouched || Aiming);
             if (Health <= 0) Die(); return true;
         }
         void Die()

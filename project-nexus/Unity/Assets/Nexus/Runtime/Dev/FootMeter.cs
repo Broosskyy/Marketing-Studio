@@ -13,7 +13,7 @@ namespace Nexus
     {
         /// <summary>A sole point closer to the ground than this touches it.</summary>
         readonly float Touch = .012f, Free = .017f, big;
-        sealed class Foot { public Vector3 heel, ball, tip, ankle; public bool on; public float since; public readonly List<float> lands = new List<float>(); public float ankleLow = 9; }
+        sealed class Foot { public Vector3 heel, ball, tip, ankle; public bool on; public float since, left = -9; public readonly List<float> lands = new List<float>(); public float ankleLow = 9; }
         readonly Rig rig;
         readonly Func<Vector3, float> level;
         readonly Foot[] feet;
@@ -116,7 +116,9 @@ namespace Nexus
                     if (f.since > Longest) { Longest = f.since; LongestTime = time; }
                 }
                 // A foot that already stood when the measuring began has not landed.
-                if (on && !f.on && !first) { f.since = 0; if (f.lands.Count == 0 || time-f.lands[f.lands.Count-1] > .12f) f.lands.Add(time); }
+                // Nor has a toe that brushes the ground once more right after it has left it.
+                if (!on && f.on) f.left = time;
+                if (on && !f.on && !first) { f.since = 0; if (time-f.left > .10f && (f.lands.Count == 0 || time-f.lands[f.lands.Count-1] > .12f)) f.lands.Add(time); }
                 if (rig.FeetPlaced && rig.FootDown(i)) { hoverSum += Mathf.Max(0, low); hoverN++; Hover = hoverSum/hoverN; }
                 f.on = on;
                 f.heel = heel;
