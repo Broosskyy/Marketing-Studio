@@ -17,7 +17,6 @@ namespace Nexus
 
         int wallSide;
         float climbLen = .42f, climbOut = 3, skidT, turnT;
-        bool turning;
 
         /// <summary>Jump without a button, for combos.</summary>
         public void Leap(float up)
@@ -155,18 +154,14 @@ namespace Nexus
             return true;
         }
 
-        /// <summary>The next facing on the way to an angle: quick at first, then settling, and never faster than this body can turn.</summary>
-        float Facing(float to, bool aim, float dt)
-        {
-            var b = Body.Move;
-            return Locomotion.Turn(face, to, aim ? b.TurnAim : Flying ? b.TurnFly : b.Turn, b.TurnMost, dt);
-        }
         /// <summary>Forget everything that was going on: slides, dashes, dives, waiting presses. For teleports and new starts.</summary>
         void Still()
         {
-            Flying = boosting = slamming = Crouched = turning = aims = false;
+            Flying = boosting = slamming = Crouched = stepRound = aims = false;
             climb = slide = dash = landLock = Bank = coyote = wallTime = fallSpeed = 0;
             wallN = Velocity = Carried = Vector3.zero;
+            faceV = swivel = swivelV = 0;
+            faceWas = face;
             platform = held = null;
             jump.Drop();
             evade.Drop();
@@ -174,24 +169,6 @@ namespace Nexus
             Unhook();
         }
 
-        /// <summary>While standing and aiming the feet stay put until the body is twisted too far, then they step round.</summary>
-        float TurnInPlace(bool aim)
-        {
-            float d = Mathf.DeltaAngle(face, Cam.Yaw);
-            bool still = aim && Grounded && Speed < .4f && !Blade.Swinging && !Blade.Blocking;
-            if (!still)
-            {
-                turning = false;
-                return Cam.Yaw;
-            }
-            if (!turning && Mathf.Abs(d) > 48)
-            {
-                turning = true;
-                if (!Rig.Acting) Rig.Do(d > 0 ? "turn_r" : "turn_l", 1.3f);
-            }
-            if (turning && Mathf.Abs(d) < 5) turning = false;
-            return turning ? Cam.Yaw : face;
-        }
 
         /// <summary>Clip for a blow from this direction.</summary>
         string Reel(Vector3 dir)

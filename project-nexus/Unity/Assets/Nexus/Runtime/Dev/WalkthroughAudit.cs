@@ -22,6 +22,9 @@ namespace Nexus
                 case "grips": return Grips();
                 case "gait": return Gait();
                 case "reel": return Reel();
+                case "stride": return Stride_();
+                case "strips": return Strips();
+                case "bodies": return Bodies();
                 case "light": return Light_();
                 case "bench": return TestBench();
                 default: return null;
