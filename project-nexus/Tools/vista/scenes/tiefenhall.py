@@ -57,7 +57,7 @@ def weit():
 @shot('tiefenhall_nah', 2560, 1440)
 def nah():
     """Quiet lake below the halls: crystals, boat, two miners resting."""
-    s = Scene(); mats(); rng = R(7); s.add('cave', vault(24, 24, -18, 95, 5, amp=.5, floor=-3, n=(260, 260))); L = Land(lambda x, z: -2.6+3.5*smooth(1.2, 5.4, np.abs(x+2.2*np.sin(z/9)+1.5)-3.2*smooth(6, 16, z)-3*smooth(30, 60, z))+1.1*(nfbm(x/5, z/5, 0, 5, 3)-.5)+2.2*smooth(9, 20, np.abs(x))*nfbm(x/7, z/7, 0, 4, 8)); s.add('cave', L.mesh((0, 12), 95, 520, 1.8, .06)); s.add('water', sheet(0, (0, 38), 60, 60)); s.light(watOn=1, watY=0, waveA=.004, waveS=.8, watA=(.18, .035, .02), watS=(.004, .03, .04))
+    s = Scene(); mats(); rng = R(7); s.add('cave', vault(24, 24, -18, 95, 5, amp=.5, floor=-3, n=(260, 260))); L = Land(lambda x, z: -2.6+3.5*smooth(1.2, 5.4, np.abs(x+2.2*np.sin(z/9)+1.5)-3.2*smooth(6, 16, z)-3*smooth(30, 60, z))+1.1*(nfbm(x/5, z/5, 0, 5, 3)-.5)+2.2*smooth(9, 20, np.abs(x))*nfbm(x/7, z/7, 0, 4, 8)); x = L.mesh((0, 12), 95, 520, 1.8, .06); x.c[:] = 1; s.add('cave', x); s.add('water', sheet(0, (0, 38), 60, 60)); s.light(watOn=1, watY=0, waveA=.004, waveS=.8, watA=(.18, .035, .02), watS=(.004, .03, .04))
     def cluster(p, n, l, mt, M=None):
         m = Model()
         for k in range(n): q = l*rng.uniform(.35, 1.)*(1.25 if k == 0 else 1); r_ = q*.13; m.add('crystal' if k % 3 else mt, lathe([(.001, q), (r_*.75, q*.84), (r_, q*.12), (r_*.8, 0)], 6, smooth=False), T((rng.normal(0, l*.16), -.1, rng.normal(0, l*.16)), rng.random()*360, 1, rng.uniform(-38, 38)*(k > 0), rng.uniform(-38, 38)*(k > 0)))

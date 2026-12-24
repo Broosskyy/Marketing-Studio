@@ -138,7 +138,7 @@ def grid_mesh(X, Y, Z, uv=None, c=None):
     return Mesh(v, f, None, np.asarray(uv).reshape(-1, 2), None if c is None else np.asarray(c).reshape(-1, 4))
 def cloth(p00, p10, p11, p01, sag=.3, n=16, folds=0, fold=.05, seed=0, both=True):
     """Hanging cloth between four corners."""
-    u, v = np.meshgrid(np.linspace(0, 1, n*2), np.linspace(0, 1, n)); P = sum(np.asarray(p, float)*w[..., None] for p, w in ((p00, (1-u)*(1-v)), (p10, u*(1-v)), (p11, u*v), (p01, (1-u)*v))); s = 4*u*(1-u); P[..., 1] -= sag*(s*.6+4*v*(1-v)*.4*s); N = np.cross(np.asarray(p10, float)-p00, np.asarray(p01, float)-p00); N = N/np.linalg.norm(N)
+    u, v = np.meshgrid(np.linspace(0, 1, n*2), np.linspace(0, 1, n)); P = sum(np.asarray(p, float)*w[..., None] for p, w in ((p00, (1-u)*(1-v)), (p10, u*(1-v)), (p11, u*v), (p01, (1-u)*v))); s = 4*u*(1-u); P[..., 1] -= sag*(s*.6+4*v*(1-v)*.4*s); N = np.cross(np.asarray(p10, float)-p00, np.asarray(p01, float)-p00); N = N if N.any() else np.cross(np.asarray(p10, float)-p00, np.asarray(p11, float)-p00); N = N/np.linalg.norm(N)
     if folds: P += (np.sin(u*folds*2*pi+3*nfbm(u*2, v, 0, 2, seed))*fold*(.4+.6*v))[..., None]*N
     P += ((nfbm(u*4, v*4, 0, 3, seed)-.5)*fold)[..., None]*N; return grid_mesh(P[..., 0], P[..., 1], P[..., 2])
 def rope(a, b, sag=.3, r=.012, n=14): t = np.linspace(0, 1, n)[:, None]; p = np.asarray(a, float)*(1-t)+np.asarray(b, float)*t; p[:, 1] -= (4*t*(1-t))[:, 0]*sag; return tube(p, r, 5)
