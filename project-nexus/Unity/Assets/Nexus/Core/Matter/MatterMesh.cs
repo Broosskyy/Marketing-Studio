@@ -79,7 +79,7 @@ namespace Nexus
         {
             Clear(); int ax0 = local ? 0 : ox, ay0 = local ? 0 : oy, az0 = local ? 0 : oz;
             // The shader draws its grain in the space of the realm and needs to know which chunk this is: three times six bits, exact in a float.
-            float place = ((ox >> 4)+32&63)+64*((oy >> 4)+32&63)+4096*((oz >> 4)+32&63);
+            float place = local ? ((ox >> 4)+32&63)+64*((oy >> 4)+32&63)+4096*((oz >> 4)+32&63) : 32+64*32+4096*32;   // without "local" the corners are in the space of the realm already
             const int N = 17;                                        // groups -1..15 in each direction
             for (int y = 0; y < N; y++) for (int z = 0; z < N; z++) for (int x = 0; x < N; x++)
             {
