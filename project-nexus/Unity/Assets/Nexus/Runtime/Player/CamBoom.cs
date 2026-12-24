@@ -246,6 +246,7 @@ namespace Nexus
             if (pastT > .5f) goal = Mathf.Min(goal, gap0);
             // A goal inside of the thing the lens looks past is none: it stays beyond it, otherwise it would have to come through to the front.
             else if (goal > gap0 && goal < gap1 && boom.X >= gap1) goal = gap1;
+            aimed = goal;
             hard = Mathf.Min(hard, Dry(from, back, dist));
             if (dt <= 0) boom.Set(Mathf.Min(hard, shut));
             else if (open && goal >= dist-.001f) boom.Set(dist);     // nothing in the way: the wanted distance has its own soft changes
@@ -410,10 +411,12 @@ namespace Nexus
         float Hold(Vector3 from, Quaternion q, float hard, Transform own, ref Vector3 back)
         {
             if (mode == CameraModes.Scope) return hard;
+            // A long boom moves further with every degree: the same steps in metres.
+            float fine = Mathf.Clamp(3.7f*Girth/Mathf.Max(.1f, boom.X), .5f, 1);
             float s0 = swing.X, r0 = rise.X, best = boom.X-hard, free = hard, g0 = gapFrom, g1 = gapTo;
             for (int i = 0; i < around.Length; i++)
             {
-                float s = Mathf.Clamp(s0+around[i].x, -Aside, Aside), r = Mathf.Clamp(r0+around[i].y, 0, Above), move = boom.X*Mathf.Deg2Rad*Mathf.Sqrt((s-s0)*(s-s0)+(r-r0)*(r-r0));
+                float s = Mathf.Clamp(s0+around[i].x*fine, -Aside, Aside), r = Mathf.Clamp(r0+around[i].y*fine, 0, Above), move = boom.X*Mathf.Deg2Rad*Mathf.Sqrt((s-s0)*(s-s0)+(r-r0)*(r-r0));
                 if (move < .02f*unit || move > best-.05f*unit) continue;
                 Vector3 d = Back(q, s, r);
                 float way = Sight(from, d, boom.X, boom.X, own), miss = boom.X-way, cost = Mathf.Sqrt(move*move+miss*miss);
@@ -525,13 +528,18 @@ namespace Nexus
             Vector3 d = at-mid;
             float l = d.magnitude;
             if (l < .01f) return at;
-            float close = Mathf.InverseLerp(Mathf.Max(2.3f, far.X*.5f), 2, boom.X), share = close > 0 || Touches(at, Ball, Walls, own) ? Way(mid, d/l, l, Ball, Walls, own)/l : 1;
+            // Close behind it has to be exact, so on the way in it goes down early, also for what the vehicle walks under in a moment. At the end it would drop at once.
+            bool close = Mathf.Min(boom.X, aimed) < Mathf.Max(2, far.X*.55f);
+            float share = close || Touches(at, Ball, Walls, own) ? Way(mid, d/l, l, Ball, Walls, own)/l : 1, soon = share;
+            if (close && pace.sqrMagnitude > 1) soon = Mathf.Min(share, Way(Reach(mid, mid+Vector3.ClampMagnitude(pace, 12)*.3f, Ball, own), d/l, l, Ball, Walls, own)/l);
             if (dt <= 0) rope.Set(share);
-            else rope.To(share, share < rope.X ? .25f : .6f, dt);
-            if (close > 0) rope.Most(Mathf.Lerp(1, share, close));     // step by step on the way in, at the end it would drop by the height of the vehicle
+            else rope.To(soon, soon < rope.X ? .25f : .6f, dt);
+            if (boom.X < 2) rope.Most(share);
             return mid+d*rope.X;
         }
         Follow rope;
+        /// <summary>Where the boom was going to in the last picture.</summary>
+        float aimed;
         /// <summary>
         /// The vehicle that is being driven. It never is in the way. After getting out it is not either until the lens has swung past it, which would be a jump of
         /// some metres otherwise: the lens comes from far behind a hull the hero now stands beside.
