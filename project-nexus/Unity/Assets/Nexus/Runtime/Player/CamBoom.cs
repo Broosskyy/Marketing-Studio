@@ -30,7 +30,7 @@ namespace Nexus
         Follow hand;
         /// <summary>Way the lens has given small enemies.</summary>
         Follow ex, ey, ez;
-        float oldYaw, oldPitch, tight, sideT, clearT, half = 50;
+        float oldYaw, oldPitch, tight, sideT, clearT, pastT, half = 50;
         int over = 1, choice = -1;
         bool open;
         /// <summary>Speed the body wants to have, speed it has, and where it was.</summary>
@@ -95,35 +95,64 @@ namespace Nexus
         }
         static Collider struck;
         /// <summary>
-        /// Free way of the boom for a lens that stands so far out now. Something thin between it and the hero (a lamp post, a sign, a door frame) is no wall as long
-        /// as the lens stands beyond it with room around: it hides next to nothing, and coming in front of it would be a jump. The lens swings aside meanwhile.
+        /// Free way of the boom for a lens that stands so far out now. A post or a trunk between it and the hero is no wall as long as the lens stands beyond it
+        /// with room around: coming in front of it would be a jump, and most of the time it leaves the picture again at once. The lens swings aside meanwhile.
         /// </summary>
         float Sight(Vector3 from, Vector3 back, float dist, float stand, Transform own)
         {
             gapFrom = gapTo = 0;
-            float way = Way(from, back, dist, Ball, Walls | Bodies, own);
-            stand = Mathf.Min(stand, dist);
-            if (way >= dist-.01f*unit || stand < way+.3f*unit) return way;
-            Vector3 lens = from+back*stand;
-            if (Touches(lens, Ball*.95f, Walls | Bodies, own)) return way;
-            float rest = Way(lens, -back, stand, Ball, Walls | Bodies, own);
-            if (stand-way-rest > .8f*unit) return way;
+            float way = Way(from, back, dist, Ball, Walls | Bodies, own), room = Mathf.Min(stand, dist), girth = Girth;
+            if (way >= dist-.01f*unit) return way;
+            Collider first = struck;
+            // Something right behind the lens as well: a little nearer will do.
+            bool fits = false;
+            for (int i = 0; i < 3 && !fits && room > way+.3f*unit; i++)
+            {
+                fits = !Touches(from+back*room, Ball*.95f, Walls | Bodies, own);
+                if (!fits) room -= .25f*unit;
+            }
+            if (!fits) return way;
+            Vector3 lens = from+back*room;
+            float rest = Way(lens, -back, room, Ball, Walls | Bodies, own), thick = room-way-rest;
+            // A wall without a back is the wall of a house, and the lens would stand inside of the house.
+            bool post = thick > .05f*unit && thick < 1.5f*girth && Beyond(from, back, room, girth, own) && Beyond(from, back, room, -girth, own);
+            struck = first;
+            if (!post) return way;
             gapFrom = way;
-            gapTo = stand-rest;
-            return stand < dist-.01f*unit ? stand+Way(lens, back, dist-stand, Ball, Walls | Bodies, own) : dist;
+            gapTo = room-rest;
+            return room < dist-.01f*unit ? room+Way(lens, back, dist-room, Ball, Walls | Bodies, own) : dist;
         }
-        /// <summary>From where to where the thin thing is in the way.</summary>
+        /// <summary>From where to where the post is in the way, both 0 if there is none.</summary>
         float gapFrom, gapTo;
+        /// <summary>How wide something may be that the lens looks past, compared with a person: a large vehicle is seen on both sides of a larger thing.</summary>
+        float Girth => Ride ? Mathf.Max(1, RideHeight*.4f) : unit;
+        /// <summary>Is the view free on this side of the straight line?</summary>
+        static bool Beyond(Vector3 from, Vector3 back, float room, float girth, Transform own)
+        {
+            Vector3 side = new Vector3(back.z, 0, -back.x);
+            float l = side.magnitude, most = Mathf.Abs(girth), thin = .03f*most;
+            if (l < .1f) return false;
+            side *= Mathf.Sign(girth)/l;
+            for (float w = .7f*most; w < 1.3f*most; w += .5f*most)
+            {
+                if (Way(from, side, w, thin, Walls | Bodies, own) < w-.01f) return false;
+                if (Way(from+side*w, back, room, thin, Walls | Bodies, own) >= room-.01f) return true;
+            }
+            return false;
+        }
         /// <summary>Some walls exist from one side only. Whoever stands behind such a one is not hidden from the hero, but the hero from them: asked the other way round.</summary>
-        static float Shut(Vector3 from, Vector3 back, float dist, Transform own)
+        float Shut(Vector3 from, Vector3 back, float dist, Transform own)
         {
             float room = dist-.3f*unit, far = -1;
-            if (room <= 0) return dist;
+            if (room <= 0 || Ride) return dist;      // a large vehicle reaches into awnings and is still seen
             int n = Physics.SphereCastNonAlloc(from+back*dist, .03f*unit, -back, hits, room, Walls, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
-                if (hits[i].distance <= 0 || own && hits[i].collider.transform.IsChildOf(own)) continue;
-                far = Mathf.Max(far, hits[i].distance);
+                float d = hits[i].distance, x = dist-d;
+                // Only a sheet can have one side. Whoever stands inside of a closed body (at the foot of a turning mirror) sees out of it.
+                if (!(hits[i].collider is MeshCollider m) || m.convex) continue;
+                if (d <= 0 || own && hits[i].collider.transform.IsChildOf(own) || gapTo > 0 && x > gapFrom-.1f*unit && x < gapTo+.1f*unit) continue;     // the post has been judged
+                far = Mathf.Max(far, d);
             }
             return far < 0 ? dist : Mathf.Max(.3f*unit, dist-far-Ball);
         }
@@ -204,9 +233,13 @@ namespace Nexus
             if (dt > 0 && hard < boom.X-.25f*unit)
             {
                 hard = Hold(from, q, hard, own, ref back);
-                gap0 = gap1 = 0;
+                gap0 = gapFrom;
+                gap1 = gapTo;
             }
             float shut = Shut(from, back, hard, own), goal = Mathf.Min(Mathf.Min(hard, later), Mathf.Min(shut, Behind(from, back, dist)));
+            // Whoever stands still behind a post would stay hidden: then the lens does come in front of it.
+            pastT = gap1 > 0 && Mathf.Abs(yawV.X) < 30 && pace.sqrMagnitude < 1 ? pastT+dt : 0;
+            if (pastT > .8f) goal = Mathf.Min(goal, gap0);
             hard = Mathf.Min(hard, Dry(from, back, dist));
             if (dt <= 0) boom.Set(Mathf.Min(hard, shut));
             else if (open && goal >= dist-.001f) boom.Set(dist);     // nothing in the way: the wanted distance has its own soft changes
@@ -216,7 +249,8 @@ namespace Nexus
                 // Right behind the head nobody wants to stay, from there it goes out at once and faster.
                 float easy = Mathf.InverseLerp(.9f, 1.9f, boom.X/unit);
                 clearT = goal > boom.X+.05f*unit ? clearT+dt : 0;
-                if (goal < boom.X) boom.To(goal, goal < later ? .2f : when, dt);
+                // 20 m/s at most for a person: an alarm that is over in the next picture must not have moved the lens by a metre already.
+                if (goal < boom.X) boom.To(goal, Mathf.Max(goal < later ? .2f : when, (boom.X-goal)*.072f/Girth), dt);
                 else if (clearT > .12f*easy || boom.V > .4f*unit) boom.To(goal, Mathf.Max(Mathf.Lerp(.16f, .75f, easy), (goal-boom.X)*.085f/unit), dt);
                 else boom.V = 0;
                 // On the way in the lens does not stop inside the thin thing it has been looking past.
@@ -276,11 +310,11 @@ namespace Nexus
                 Vector3 a = Place(anchor, t, own), d = turn*(back*arm)/reach;
                 Follow s = swing, r = rise;                         // the lens goes on swinging as well
                 Vector3 straight = Back(turn, s.To(toSide, .25f, t), r.To(toTop, .25f, t));
-                float share = Way(a, d, reach, Ball*1.1f, Walls, own)/reach, way = Sight(a+d*reach*share, straight, dist, boom.X, own);
+                float share = Way(a, d, reach, Ball*1.1f, Walls, own)/reach, way = Seen(a+d*reach*share, straight, dist, own);
                 if (way < dist*.95f && way < boom.X && share > .05f)
                 {
                     // Tight at the shoulder only: behind the head there is a way through, a door for example.
-                    float middle = Sight(a, straight, dist, boom.X, own);
+                    float middle = Seen(a, straight, dist, own);
                     if (middle > way+.3f*unit)
                     {
                         way = middle;
@@ -297,6 +331,11 @@ namespace Nexus
                 when = Mathf.Clamp(t*1.1f, .08f, .24f);
             }
             return haste > calm ? urgent : Mathf.Max(free, boom.X);
+        }
+        float Seen(Vector3 from, Vector3 back, float dist, Transform own)
+        {
+            float way = Sight(from, back, dist, boom.X, own);
+            return Mathf.Min(way, Shut(from, back, way, own));
         }
 
         // ---- standing beside the straight line
@@ -354,7 +393,7 @@ namespace Nexus
         float Hold(Vector3 from, Quaternion q, float hard, Transform own, ref Vector3 back)
         {
             if (mode == CameraModes.Scope) return hard;
-            float s0 = swing.X, r0 = rise.X, best = boom.X-hard, free = hard;
+            float s0 = swing.X, r0 = rise.X, best = boom.X-hard, free = hard, g0 = gapFrom, g1 = gapTo;
             for (int i = 0; i < around.Length; i++)
             {
                 float s = Mathf.Clamp(s0+around[i].x, -Aside, Aside), r = Mathf.Clamp(r0+around[i].y, 0, Above), move = boom.X*Mathf.Deg2Rad*Mathf.Sqrt((s-s0)*(s-s0)+(r-r0)*(r-r0));
@@ -364,11 +403,15 @@ namespace Nexus
                 if (cost > best-.05f*unit) continue;
                 best = cost;
                 free = way;
+                g0 = gapFrom;
+                g1 = gapTo;
                 back = d;
                 swing.X = s;
                 rise.X = r;
             }
             if (free > hard) { swing.V = rise.V = 0; Held++; }
+            gapFrom = g0;
+            gapTo = g1;
             return free;
         }
 
