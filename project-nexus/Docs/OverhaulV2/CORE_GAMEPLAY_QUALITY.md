@@ -25,8 +25,9 @@ Die Reihenfolge der Arbeit folgt nicht genau dem Rang: M1 kommt zuerst, weil son
 
 - Eine Kugel läuft den Weg der Kamera ab, einmal für jetzt und viermal für die nächste Viertelsekunde. So kommt die Linse vor einer Hausecke rechtzeitig heran, statt davor zu springen.
 - An einer Wand schwenkt sie bis 32 Grad zur freien Seite. Die Blickrichtung bleibt gleich, nur die Figur steht weiter seitlich im Bild.
-- **Pfostenregel:** Laterne oder Baumstamm zwischen Linse und Figur gelten nicht als Wand. Voraussetzung: Das Ding hat eine Rückseite, ist schmaler als anderthalb Körperbreiten, und der Blick ist links und rechts daran vorbei frei. Wer länger als eine halbe Sekunde dahinter stehen bleibt, bekommt die Linse davor.
-- Solange nur eine Vorwarnung vorliegt, bewegt sich die Linse höchstens mit 24 m/s. Steht wirklich eine Wand dazwischen, gilt das nicht.
+- **Pfostenregel:** Laterne oder Baumstamm zwischen Linse und Figur gelten nicht als Wand. Voraussetzung: Das Ding hat eine Rückseite, ist schmaler als anderthalb Körperbreiten, und der Blick ist links und rechts daran vorbei frei. Wer länger als eine halbe Sekunde dahinter stehen bleibt, bekommt die Linse davor. Etwas Breites direkt vor dem Körper zählt als Wand.
+- Solange nur eine Vorwarnung vorliegt, bewegt sich die Linse höchstens mit 28 m/s, bei Personen meist mit 24. Bei großem Abstand, etwa hinter einem Mech, schaut sie bis zu 0,6 Sekunden voraus, weil sie länger heranbraucht. Steht wirklich eine Wand dazwischen, gilt das nicht.
+- Nach dem Aussteigen schwenkt sie weich am Fahrzeug vorbei. Erst danach zählt es als Hindernis.
 - Kleine Gegner werden überblickt, große gelten als Wand. Einem Riesen, der von hinten kommt, weicht die Kamera vorher aus.
 - Der eigene Körper löst sich nur direkt vor der Linse auf. Aufzüge und bewegte Platten nehmen die Kamera mit.
 
@@ -36,30 +37,32 @@ Dieselbe Strecke mit demselben Prüfspieler, links Version 0.2.4, rechts jetzt. 
 
 | Ort | Linse in Wand oder Figur | Größter Sprung in einem Bild | Sprünge über 0,5 m | Spieler zu sehen |
 |---|---|---|---|---|
-| An Wänden entlang, drei Körper | 4,8 % → 0,0 % | 3,2 → 0,4 m | 48 → 0 | 81,8 → 90,6 % |
-| Um Hausecken, drei Körper | 18,2 % → 0,0 % | 3,3 → 0,3 m | 73 → 0 | 67,4 → 76,3 % |
-| Enge Räume, drei Körper | 0,8 % → 0,1 % | 3,3 → 1,0 m | 29 → 3 | 97,1 → 99,7 % |
-| Straße mit Sprint und Klettern | 5,1 % → 0,0 % | 1,9 → 0,2 m | 6 → 0 | 99,0 → 99,8 % |
-| Kampf im Freien | 0,1 % → 0,0 % | 0,4 → 0,4 m | 0 → 0 | 98,7 → 99,2 % |
-| Kampf an der Wand | 0,1 % → 0,0 % | 3,1 → 2,5 m | 7 → 1 | 93,3 → 95,1 % |
+| An Wänden entlang, drei Körper | 4,8 % → 0,0 % | 3,2 → 0,4 m | 48 → 0 | 81,8 → 90,0 % |
+| Um Hausecken, drei Körper | 18,2 % → 0,0 % | 3,3 → 0,3 m | 73 → 0 | 67,4 → 76,7 % |
+| Enge Räume, drei Körper | 0,8 % → 0,0 % | 3,3 → 0,4 m | 29 → 0 | 97,1 → 99,7 % |
+| Straße mit Sprint und Klettern | 5,1 % → 0,0 % | 1,9 → 0,1 m | 6 → 0 | 99,0 → 100,0 % |
+| Kampf im Freien | 0,1 % → 0,0 % | 0,4 → 0,6 m | 0 → 1 | 98,7 → 98,6 % |
+| Kampf an der Wand | 0,1 % → 0,0 % | 3,1 → 0,4 m | 7 → 0 | 93,3 → 98,6 % |
 | Duell mit Boss | 0,0 % → 0,0 % | 1,2 → 0,3 m | 1 → 0 | 100,0 → 99,5 % |
-| Riesenboss | 0,0 % → 0,0 % | 1,2 → 0,4 m | 14 → 0 | 99,1 → 98,4 % |
-| Flug zwischen Häusern | 0,0 % → 0,0 % | 3,2 → 0,1 m | 3 → 0 | 100,0 → 100,0 % |
-| Fahrzeuge | 0,0 % → 0,2 % | 7,9 → 4,3 m | 7 → 4 | nicht vergleichbar |
+| Riesenboss | 0,0 % → 0,0 % | 1,2 → 1,0 m | 14 → 1 | 99,1 → 95,7 % |
+| Flug zwischen Häusern | 0,0 % → 0,0 % | 3,2 → 0,3 m | 3 → 0 | 100,0 → 100,0 % |
+| Fahrzeuge | 0,0 % → 0,4 % | 7,9 → 0,4 m | 7 → 0 | nicht vergleichbar |
 
-**Zusammen:** Die Linse steckte in 1.828 von 44.381 Bildern in einer Wand oder Figur, jetzt in 13 von 38.178. Sprünge über 0,5 m: 188, jetzt 8.
+**Zusammen:** Die Linse steckte in 1.828 von 44.381 Bildern in einer Wand oder Figur, jetzt in 14 von 46.718. Sprünge über 0,5 m: 188, jetzt 2.
 
-Die letzte Spalte zählt auch Bilder, in denen die Figur mit dem Rücken direkt an einer Wand steht. Dort passt sie kaum ins Bild. Ohne diese Bilder ist der Spieler jetzt in 99,5 % beim Erkunden und in 99,1 % im Kampf zu sehen.
+Die letzte Spalte zählt auch Bilder, in denen die Figur mit dem Rücken direkt an einer Wand steht. Dort passt sie kaum ins Bild. Ohne diese Bilder ist der Spieler jetzt in 99,6 % beim Erkunden und in 99,2 % im Kampf zu sehen.
 
-**Boss und Spieler zusammen im Bild:** Duell 97,4 → 97,7 %, Riesenboss 89,7 → 98,0 %.
+**Boss und Spieler zusammen im Bild:** Duell 97,4 → 99,0 %, Riesenboss 89,7 → 97,2 %.
 
 ![Oben 0.2.4, unten jetzt: Markt, Wohnung, Kampf an der Wand, Riesenboss](bilder/kamera_vorher_nachher.jpg)
 
 Oben 0.2.4, unten jetzt. In den Kämpfen sind es verschiedene Augenblicke. Die Farben ändern sich durch die Arbeit am Licht, nicht durch die Kamera.
 
-**Kämpfe laufen nicht jedes Mal gleich ab.** Der größte Sprung im Kampf an der Wand lag in drei Messungen bei 0,8, 0,3 und 2,5 m. Neben den Drehspiegeln der Zisterne steckte die Linse in 0 von 1.485 Bildern im Spiegel.
+**Kämpfe laufen nicht jedes Mal gleich ab.** Mit fast derselben Kamera hatte ein Lauf keinen einzigen Sprung über 0,5 m, der nächste zwei: 1,0 m beim Riesenboss und 0,6 m neben dem Portal.
 
-Gemessen auf einem PC (RTX 5060, 1920 × 1080, Ultra), der gleichzeitig andere Prüfläufe rechnete. Sprünge sind auf 1/60 Sekunde umgerechnet. Auf dem Handy ist die Kamera **nicht** gemessen. Kosten auf dem PC: 0,12 bis 0,45 ms je Bild im Mittel, kein Speicherverbrauch je Bild.
+**Lange Bilder:** Mit etwa 30 Bildern je Sekunde, jedes zwanzigste länger als 80 ms, gab es an Wänden und Ecken keinen Sprung über 0,5 m, in den Räumen einen (0,65 m). Kämpfe und Fahrzeuge blieben darunter, gemessen kurz vor der letzten Änderung an der Kamera. Den Schalter `-nexus-slow` gibt es dafür neu: Jedes Bild dauert so lange wie auf einem ausgelasteten PC, in jedem Lauf gleich verteilt. Das Maß war schon ein Weg je Sekunde. Die Sprünge kamen also vom Spiel, lange Bilder haben sie nur häufiger gemacht.
+
+Gemessen auf einem PC (RTX 5060, 1920 × 1080, Ultra), der gleichzeitig andere Prüfläufe rechnete. Sprünge sind auf 1/60 Sekunde umgerechnet. Auf dem Handy ist die Kamera **nicht** gemessen. Kosten auf dem PC: 0,06 bis 0,33 ms je Bild im Mittel, kein Speicherverbrauch je Bild.
 
 **Prüfteile:** `camera` (Wände, Ecken), `camerarooms` (Räume, Spiegel, Straße), `camerafights` (Kampf, Bosse, Flug, Fahrzeuge), `cameraviews` (Körpergrößen, Gespräche, alle Situationen). Jeder läuft vier bis acht Minuten. Grenzwerte: keine Linse in Wand oder Figur, Spieler im Kampf in 97 % der Bilder zu sehen, sonst in 99,5 %, kein Sprung über 0,5 m, Boss und Spieler zusammen in 90 %.
 
@@ -67,7 +70,7 @@ Gemessen auf einem PC (RTX 5060, 1920 × 1080, Ultra), der gleichzeitig andere P
 
 ### Körpergrößen
 
-Nichts hängt an 1,8 m oder an einem Kopf. Alle Abstände folgen aus den Maßen des Körpers.
+Nichts hängt an 1,8 m oder an einem Kopf. Alle Abstände folgen aus den Maßen des Körpers. Auch die Sprunggrenze gilt hier im Verhältnis zum Körper: 0,5 m bei einer Person, 3,3 m bei 12 m Höhe, 8 cm bei 0,3 m. Der größte Sprung bei 12 m waren 1,2 m. Aus 16,5 m Abstand sind das 4 Grad im Bild, die Grenze für Personen entspricht 8 Grad. Diese Szenen haben kein Urteil, für alle anderen bleibt es bei 0,5 m.
 
 | Höhe des Wesens | Abstand der Linse | Was dann zu beachten ist |
 |---|---|---|
@@ -82,14 +85,13 @@ Gemessen sind 0,3 bis 25 m, und nur im Stehen mit vergrößerter Figur. **Laufen
 
 ### Offen
 
-**78 von 91 Prüfungen der vier Teile bestehen.** Was fehlt:
+**82 von 91 Prüfungen der vier Teile bestehen.** Was fehlt:
 
-- **Ausweichen um eine Hausecke:** Einmal sprang die Linse um 2,5 m. Bei 46 m/s ist die Grenze von 24 m/s für Vorwarnungen zu langsam. Ohne die Grenze gab es dafür Rucke bei blindem Alarm. Vorschlag: Die Grenze steigt mit dem Tempo der Figur, abgestimmt mit einer Messung.
-- **Spielhalle:** An einer Stelle ruckt die Linse einmal um 0,5 bis 1 m.
-- **Hoverboard direkt neben einem geparkten Panzer:** Die Linse sprang 4,3 m heran und steckte vier Bilder lang im Panzer. Der Prüflauf hatte die Fahrzeuge auf der Strecke abgestellt, im Spiel ist es selten, aber möglich.
-- **Großer Mech dicht an einer Hauswand:** Hinter ihm ist kein Platz, die Linse kommt mit Rucken bis 0,6 m heran. Er füllt dann fast das ganze Bild, etwas mehr als in 0.2.4.
-- **Baumstämme und enge Hausecken** verdecken die Figur beim Drehen für Bruchteile einer Sekunde. Deshalb fehlen in sechs Durchgängen bis zu 0,7 Prozentpunkte zum Grenzwert von 99,5 %.
-- **Tresen im Markt:** Seine Kollisionsform ist von außen durchlässig, die Flächen zeigen nach innen. Die neun Bilder in einer Wand stammen von dort. Beheben lässt sich das nur am Modell (`shop_counter`).
+- **Schnelles Ausweichen im Kampf:** Fliegt die Figur dicht am Riesenboss vorbei oder mit einem breiten Pfeiler im Rücken, kommt die Linse nicht schnell genug heran. Einzelne Sprünge bis 1 m, nicht in jedem Lauf.
+- **Colossus dicht an einer Hauswand:** Zehn Bilder in der Wand. Der Mech selbst läuft mit der Mitte seines Körpers bis an die Hauswand: Laut Quelltext übersieht die Prüfung nach vorn (`Mech.Update`, SphereCast mit 1,3 m) Wände, die sie schon berührt. Nötig ist dort ein Herausschieben, nicht eine andere Kamera.
+- **Baumstämme und enge Hausecken** verdecken die Figur beim Drehen für Bruchteile einer Sekunde. Deshalb fehlen in fünf Durchgängen bis zu 0,5 Prozentpunkte zum Grenzwert von 99,5 %. Ein Versuch, die Linse auch vor Stämme und Laternen zu holen, brachte Sprünge bis 3,9 m und ist verworfen.
+- **Spielhalle bei langen Bildern:** Zwischen den Automaten muss die Linse einmal durch eine Kante nach vorn, das sind 0,65 m. Bei gleichmäßigen Bildern bleibt der Raum unter 0,5 m.
+- **Tresen im Markt:** Seine Kollisionsform ist von außen durchlässig, die Flächen zeigen nach innen. Die vier Bilder in einer Wand stammen von dort. Beheben lässt sich das nur am Modell (`shop_counter`).
 - **Online:** Die Arena hat weiter eine eigene, einfachere Kamera mit festen Abständen für Personen. Sie hält Abstand zu Wänden, aber ohne Vorausschau und ohne Rücksicht auf die Größe des Körpers.
 - **Handy:** keine Messung auf einem Gerät.
 
@@ -103,6 +105,8 @@ Gemessen sind 0,3 bis 25 m, und nur im Stehen mit vergrößerter Figur. **Laufen
 | Halber Stick ergibt diesen Anteil des Lauftempos | 22 % | 44 % |
 | Sprint nach 1,4 s: Juno / HALCYON / BASALT | 11,3 / 15,9 / 15,9 m | 11,2 / 15,9 / 12,6 m |
 | Bremsweg aus dem Sprint: Juno / HALCYON / BASALT | 0,9 / 2,3 / 2,3 m | 1,0 / 2,3 / 2,4 m |
+
+**Offen:** In einem von vier Läufen war Junos Ausweichen bei 30 Bildern je Sekunde 4,27 statt 4,39 m lang, also 2,7 % Unterschied bei erlaubten 2 %. Der Bewegungskern war in den letzten drei Läufen derselbe. Die Ursache ist nicht gefunden.
 
 **Zahlen je Körper** stehen in `Core/Body/MoveDef.cs`: Antritt, Bremsen, Umkehren, Lenken, Luftsteuerung, Schwerkraft beim Steigen und Fallen, Ausweichen, Rutschen, Wandlauf, Landung, Flug mit Trägheit und Neigung. `MoveProfiles.cs` enthält 16 fertige Familien (Person, leichter Krieger, Akrobat, Ritter, Golem, Magier, schwebend und weitere), aus denen neue Formen wählen können. Nur Juno, HALCYON und BASALT sind bisher im Spiel und gemessen.
 
