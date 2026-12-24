@@ -71,9 +71,11 @@ Danach: Schritte nach Untergrund und Gewicht, Rüstungsgeräusche, Raumhall je G
 | U4 | Übersicht der Formen, Ausrüstung am Körper, Vergleich | M, mit Phase 3 |
 | U5 | Prüfteile `texts` und `pad`. **Umgesetzt**, Ergebnisse unten | M |
 
-**Lesbarkeit.** Schrift vor der Spielwelt hat einen dunklen Rand. Hinter Ziel, Meldung, Untertitel und den Namen im Atelier liegt dunkles Glas in der Größe des Textes. Die Schriftgröße gibt es in drei Stufen, sie wirkt in allen Menüs, Anzeigen und Untertiteln. Passt eine Übersetzung nicht, wird die Schrift etwas kleiner, höchstens um ein Viertel.
+**Lesbarkeit.** Schrift vor der Spielwelt hat einen dunklen Rand. Hinter Ziel, Meldung, Untertitel, Leben, Munition, Tempo, Ort, Entfernung und den Namen im Atelier liegt dunkles Glas in der Größe des Textes. Die Schriftgröße gibt es in drei Stufen, sie wirkt in allen Menüs, Anzeigen und Untertiteln. Passt eine Übersetzung nicht, wird die Schrift etwas kleiner, höchstens um ein Viertel.
 
-**Menüs mit dem Controller.** Nach jeder Wahl wird die Ansicht neu gezeichnet. Die Markierung bleibt jetzt auf demselben Element, und Listen rollen mit. B und Esc schließen immer nur eine Sache: erst die Rückfrage, dann das Menü. Das Atelier ließ sich vorher mit Esc gar nicht verlassen.
+**Menüs mit dem Controller.** Nach jeder Wahl wird die Ansicht neu gezeichnet. Die Markierung bleibt jetzt auf demselben Element, und Listen rollen mit. B und Esc schließen immer nur eine Sache: erst die Rückfrage, dann das Menü. Das Atelier ließ sich vorher mit Esc gar nicht verlassen. Die Seite *Tasten* nennt die Knöpfe jetzt genauso wie die Hinweise.
+
+**Meldungen in Menüs.** Sätze wie „Nicht genug Credits“ oder „Zuerst Riposte lernen“ gehörten zur Spielanzeige, und die ist in Menüs aus. Man klickte, und es passierte scheinbar nichts, der Satz kam erst nach dem Schließen. Meldungen haben jetzt eine eigene Ebene und stehen in Menüs oben in der Mitte.
 
 ## Fahrzeuge und Fortbewegung
 
