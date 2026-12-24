@@ -5,7 +5,7 @@ Three steps per picture. 1. build: the scene as meshes, on the processor at low 
 shared queue (.pipeline/run.py exec), short, in small tiles. 3. develop: light to picture, on the processor again."""
 import glob, sys, os, json, time, subprocess, importlib, pickle, re
 HERE = os.path.dirname(os.path.abspath(__file__)).replace('\\', '/'); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = HERE+'/out'; TODO = os.environ.get('VISTA_TODO', OUT+'/todo.json'); QUEUE = 'C:/Nexus/project-nexus/.pipeline/run.py'; BUDGET = 200   # seconds after which a job starts no further picture
-READY = OUT+'/ready/'; ROOM = 1000e6; RAW = 250e6; STORE = 450e6   # bytes on the disk for scenes waiting for the card, raw buffers (kept for another development) and cached trees and grounds
+READY = OUT+'/ready/'; PEAK = OUT+'/peaks.json'; ROOM = 1000e6; RAW = 250e6; STORE = 450e6   # bytes on the disk for scenes waiting for the card, raw buffers (kept for another development) and cached trees and grounds
 def size(fs): return sum(os.path.getsize(f) for f in fs if os.path.exists(f))
 def trim(pattern, limit):
     """Removes the oldest own intermediate files until the rest fits the limit."""
@@ -31,11 +31,12 @@ def load(names):
 def options(args): return dict(x.split('=') for x in args if '=' in x)
 
 def build(n, args):
-    calm(); import vista; vista.room(1300 if n[0] == 'e' and n[1].isdigit() else 1700, '(build)', 3600); t = time.time(); S = load([n]); f, w, h, spp, folder, post = S[n]; s = f(); o = options(args); final = 'final' in args; W = int(o.get('w', w if final else 1280)); H = int(W*h/w); p = dict(s.post); p.update(post); s.rng = None; no = {x for m in s.models for x, _ in m.parts}-set(vista.MATS)
+    calm(); import vista; known = json.load(open(PEAK)) if os.path.exists(PEAK) else {}; vista.room(int(known[n]*1.1)+100 if n in known else 1700, '(build)', 3600); t = time.time(); S = load([n]); f, w, h, spp, folder, post = S[n]; s = f(); o = options(args); final = 'final' in args; W = int(o.get('w', w if final else 1280)); H = int(W*h/w); p = dict(s.post); p.update(post); s.rng = None; no = {x for m in s.models for x, _ in m.parts}-set(vista.MATS)
     if no: print(f'{n}: materials missing: {sorted(no)}'); sys.exit(3)
     import numpy as np; odd = sorted({x for m in s.models for x, g in m.parts if not np.isfinite(np.ptp(g.v)) or np.abs(g.v).max(initial=0) > 1e6}) + ['a placement']*(not all(np.isfinite(np.asarray(M, float)).all() for _, M, _ in s.inst))
     if odd: print(f'{n}: invalid numbers in {odd}, not drawn'); sys.exit(3)   # they must never reach the card
     os.makedirs(READY, exist_ok=True); fh = open(READY+n+'.tmp', 'wb'); pickle.dump(dict(scene=s, mats=vista.MATS, order=vista.ORDER, tex=vista.TEXN, w=W, h=H, spp=int(o.get('spp', spp if final else 160)), post=p, folder=folder, final=final), fh, 4); fh.close(); os.replace(READY+n+'.tmp', READY+n+'.pkl')
+    known = json.load(open(PEAK)) if os.path.exists(PEAK) else {}; known[n] = round(vista.peak()); json.dump(known, open(PEAK, 'w'))
     print(f'{n}: {time.time()-t:.0f} s, {len(s.models)} models, {sum(m.tris for m in s.models)/1e6:.2f} M triangles, {sum(len(M) for _, M, _ in s.inst)} instances, {sum(len(M)*s.models[i].tris for i, M, _ in s.inst)/1e6:.0f} M shown; peak {vista.peak():.0f} MB; largest', *(f'{m.tris/1e3:.0f}k:{m.parts[0][0]}' for m in sorted(s.models, key=lambda m: -m.tris)[:4]), flush=True)
 def shoot():
     """Whatever fits into memory now is drawn first, the rest stays on the list for the next turn."""
@@ -48,8 +49,9 @@ def shoot():
             vista.room(500+int(os.path.getsize(READY+n+'.pkl')/2**20*3.0), f'({n})', 6); d = pickle.load(open(READY+n+'.pkl', 'rb')); vista.MATS.clear(); vista.MATS.update(d['mats']); vista.ORDER[:] = d['order']; vista.TEXN[:] = d['tex']; pickle.dump({k: v for k, v in d.items() if k not in ('scene', 'tex')}, open(READY+n+'.meta', 'wb'), 4); r = vista.Ready(d['scene'])
         except vista.NoRoom: refused.append(n); d = None; continue
         x, aux = r.shoot(d['w'], d['h'], d['spp']); r.free(); np.savez(f'{OUT}/{n}.npz', x=x.astype(np.float32), a=aux.astype(np.float16)); del d, r; os.remove(READY+n+'.pkl'); print(f'{n}: {time.time()-t:.0f} s in the slot, peak memory {vista.peak():.0f} MB', flush=True)
-def develop(n):
-    calm(); import numpy as np, vista; z = np.load(f'{OUT}/{n}.npz'); d = pickle.load(open(READY+n+'.meta', 'rb')); vista.room(400+int(d['w']*d['h']*7e-4), '(develop)', 3600); p = dict(denoise=1.2); p.update(d['post']); img, ev = vista.develop(z['x'].astype(np.float32), aux=z['a'].astype(np.float32), **p); f = f"{ROOT}/Docs/OverhaulV2/{d['folder']}/{n}.jpg" if d['final'] else f'{OUT}/{n}.jpg'; vista.save(img, f, 88 if d['final'] else 91)
+def develop(n, **other):
+    """Light to picture. other: changed values of a picture whose raw buffer is still there, for example ev=.2"""
+    calm(); import numpy as np, vista; z = np.load(f'{OUT}/{n}.npz'); d = pickle.load(open(READY+n+'.meta', 'rb')); vista.room(400+int(d['w']*d['h']*7e-4), '(develop)', 3600); p = dict(denoise=1.2); p.update(d['post']); p.update(other); img, ev = vista.develop(z['x'].astype(np.float32), aux=z['a'].astype(np.float32), **p); f = f"{ROOT}/Docs/OverhaulV2/{d['folder']}/{n}.jpg" if d['final'] else f'{OUT}/{n}.jpg'; vista.save(img, f, 88 if d['final'] else 91)
     l = img.astype(float) @ [.21, .72, .07]; print(f'{n}: exposure {ev:+.2f}, brightness median {np.median(l):.0f}, 5 % {np.percentile(l, 5):.0f}, 95 % {np.percentile(l, 95):.0f}, {os.path.getsize(f)/1024:.0f} KB -> {f}', flush=True)
 
 def step(*a): return subprocess.run([sys.executable, '-B', HERE+'/make.py', *a]).returncode
@@ -79,5 +81,5 @@ if __name__ == '__main__':
     if a[:1] == ['--build']: build(a[1], a[2:])
     elif a[:1] == ['--shader']: calm(); import vista; vista.shader()
     elif a[:1] == ['--shoot']: shoot()
-    elif a[:1] == ['--develop']: develop(a[1])
+    elif a[:1] == ['--develop']: develop(a[1], **{k: float(v) for k, v in options(a[2:]).items()})
     else: sys.exit(main(a))
