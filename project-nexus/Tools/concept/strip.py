@@ -201,7 +201,7 @@ def s_m1(w):
     for t, k in (('Eine Brücke wie jede andere', .0), ('Die Pfeiler lösen sich', .34), ('Der vorderste hebt den Fuß', .68), ('Sie geht, mit allem, was auf ihr fährt', 1.)): yield t, (lambda k=k: fig('M1', k_=k))
 
 def shots(id, cmd):
-    fn, title, w = S[id]; W, H, n = dict(proof=(400, 500, 48), final=(720, 900, 64))[cmd]; fl = w.get('flat', 1.); H = round(H*fl/2)*2      # flat: lower picture for low beings
+    fn, title, w = S[id]; W, H, n = dict(proof=(400, 500, 48), final=(624, 780, 56))[cmd]; fl = w.get('flat', 1.); H = round(H*fl/2)*2      # flat: lower picture for low beings
     for k, (t, make_) in enumerate(fn(w)):
         f = make_(); f.kw.pop('man', None); l = f.kw.pop('light', 1.); f.kw['bloom'] = min(f.kw.get('bloom', .05), .05); yield k, t, studio.shot(f, f'strip_{id}_{k}', W, H, spp=n, human=GREY, az=w['az'], el=4, frame=w['frame']*fl, target=w['target'], S=1.0, key=l, rim=l, fill=l)
 def worker(folder, cmd, ids, order):

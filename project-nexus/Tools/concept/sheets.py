@@ -102,11 +102,11 @@ def tafel():
     save(S, 'groessentafel.jpg', 84)
 
 def piloten():
-    """Every pilot from three sides on one sheet."""
+    """Every pilot on one sheet: the main picture, then from the side and from behind."""
     for i in N.P:
-        A = [p for p in (f'{W_}/pilot_{i}_{k}.png' for k in range(3)) if os.path.exists(p)]
-        if not A: print(i, 'no views'); continue
-        ims = [Image.open(p).convert('RGB') for p in A]; w, h = ims[0].size; S = Image.new('RGB', (w*len(ims)+10*(len(ims)-1), h+86), (244, 243, 240)); d = ImageDraw.Draw(S); [S.paste(m, (k*(w+10), 0)) for k, m in enumerate(ims)]; d.rectangle((0, h, S.width, h+5), fill=fam(i)[1]); d.text((28, h+18), f'{i}  {N.name(i)}', INK, font(40, True)); t = 'von vorn, von der Seite, von hinten'; d.text((S.width-28-d.textlength(t, font=font(26)), h+32), t, SOFT, font(26)); save(S, f'pilot_{i}_ansichten.jpg', 83)
+        A = [p for p in (f'{W_}/pilot_{i}_{k}.png' for k in range(2)) if os.path.exists(p)]
+        if len(A) < 2: print(i, 'no views'); continue
+        ims = [Image.open(p).convert('RGB') for p in A]; w, h = ims[0].size; ims.insert(0, pic(i).resize((w, h), Image.LANCZOS)); S = Image.new('RGB', (w*len(ims)+10*(len(ims)-1), h+86), (244, 243, 240)); d = ImageDraw.Draw(S); [S.paste(m, (k*(w+10), 0)) for k, m in enumerate(ims)]; d.rectangle((0, h, S.width, h+5), fill=fam(i)[1]); d.text((28, h+18), f'{i}  {N.name(i)}', INK, font(40, True)); t = 'Hauptbild, dann von der Seite und von hinten'; d.text((S.width-28-d.textlength(t, font=font(26)), h+32), t, SOFT, font(26)); save(S, f'pilot_{i}_ansichten.jpg', 83)
 def streifen():
     import make, strip
     for i in N.P:
@@ -116,6 +116,45 @@ def streifen():
         for k, (m, (_, t)) in enumerate(zip(ims, A)):
             x = k*(w+g); S.paste(m, (x, 80)); d.ellipse((x+14, 80+h+14, x+54, 80+h+54), fill=fam(i)[1]); d.text((x+34-d.textlength(str(k+1), font=font(26, True))/2, 80+h+17), str(k+1), (255, 255, 255), font(26, True)); [d.text((x+66, 80+h+12+32*j), l, INK, font(25)) for j, l in enumerate(wrap(d, t, font(25), w-76)[:3])]
         save(S, f'pilot_{i}_verwandlung.jpg', 83)
+
+KONTAKT = [('Neue Wesen, Teil 1', ['H', 'J', 'K'], 6), ('Neue Wesen, Teil 2', ['L', 'MP', 'N'], 6), ('Die ersten 56, Teil 1', ['A', 'B', 'C'], 10), ('Die ersten 56, Teil 2', ['D', 'E', 'F', 'G'], 10)]
+def kontakt():
+    """All 88 on four sheets, one row per family: to judge at a glance."""
+    W = 3000
+    for z, (t, rows, n) in enumerate(KONTAKT):
+        g = 14; cw = (W-g)//n-g; ch = cw*5//4; fs = 34 if n == 6 else 27; hd = 74; lab = fs+26; S = Image.new('RGB', (W, 112+len(rows)*(hd+ch+lab)+16), (244, 243, 240)); d = ImageDraw.Draw(S); d.text((g+4, 22), f'Übersicht {z+1} von 4: {t}', INK, font(54, True)); u = 'graue Person: 1,80 m   ·   * empfohlener Pilot'; d.text((W-g-d.textlength(u, font=font(30)), 42), u, SOFT, font(30)); y = 112
+        for r in rows:
+            x = g
+            for q in r:
+                ids = [i for i in ALL if i[0] == q]; w = len(ids)*(cw+g)-g; d.rectangle((x, y+8, x+w, y+13), fill=N.FAMS[q][1]); d.text((x+2, y+20), f'{q}  {N.FAMS[q][0]}', N.FAMS[q][1], font(36, True))
+                for i in ids:
+                    S.paste(pic(i).resize((cw, ch), Image.LANCZOS), (x, y+hd)); s = f'{i} {N.name(i)}'+(' *' if i in N.P else ''); f = fs
+                    while d.textlength(s, font=font(f, True)) > cw-4: f -= 1
+                    d.text((x+2, y+hd+ch+4), s, INK, font(f, True)); x += cw+g
+            y += hd+ch+lab
+        save(S, f'uebersicht_{z+1}.jpg', 84)
+def cut(i, px):
+    """The figure alone, cut out of its picture, px pixels per metre, with its mask."""
+    a, s = mask(i); p = np.asarray(pic(i)); from scipy.ndimage import label
+    lab, c = label(a > .35); n = np.bincount(lab.ravel()); keep = np.isin(lab, [j for j in range(1, c+1) if n[j] > max(12, .0004*(a > .35).sum())]); ys, xs = np.nonzero(keep); y0, y1, x0, x1 = ys.min(), ys.max()+1, xs.min(), xs.max()+1; q = p.shape[0]/a.shape[0]; sz = (max(1, round((x1-x0)*s*px)), max(1, round((y1-y0)*s*px))); b = [int(v*q) for v in (x0, y0, x1, y1)]
+    return Image.fromarray(p).crop(b).resize(sz, Image.LANCZOS), Image.fromarray((np.clip((a*keep)[y0:y1, x0:x1]*1.1, 0, 1)*255).astype(np.uint8)).resize(sz, Image.LANCZOS)
+def pilotmass():
+    """All pilots at one and the same scale beside a person. One of them is sixty metres long, so the others are shown once more enlarged."""
+    man = np.load(f'{W_}/man.npz')['a'].astype(float); man /= man.max(); ys, xs = np.nonzero(man > .35); man = man[ys.min():ys.max()+1, xs.min():xs.max()+1]
+    def person(px): h = max(2, round(1.8*px)); return Image.fromarray((np.clip(man*1.1, 0, 1)*255).astype(np.uint8)).resize((max(1, round(man.shape[1]*h/man.shape[0])), h), Image.LANCZOS)
+    W = 3000; big = 'M1'; rest = [i for i in N.P if i != big]; rest = sorted(rest, key=lambda i: cut(i, 100)[0].height); g = 46
+    wid = lambda px: person(px).width+sum(max(cut(i, px)[0].width, 170) for i in rest)+g*(len(rest)+2); px = 100.
+    while wid(px*1.03) < W-150: px *= 1.03
+    H2 = max(cut(i, px)[0].height for i in rest)+70; pb = 40.; cb = cut(big, pb); k = min((W*.70)/cb[0].width, 900/cb[0].height); pb *= k; cb = cut(big, pb); H1 = cb[0].height+40; S = Image.new('RGB', (W, 130+H2+130+90+H1+130), (238, 237, 234)); d = ImageDraw.Draw(S)
+    d.text((50, 24), 'Die acht empfohlenen Piloten im gleichen Maßstab', INK, font(56, True))
+    def ruler(base, h, p, step):
+        for m in range(0, int(h/p/step)+1): y = base-m*step*p; d.line((110, y, W-30, y), fill=(150, 148, 144) if not m else (218, 216, 212), width=2); d.text((22, y-18), f'{m*step} m', SOFT, font(27))
+    def put(x, base, im, m, t): w = max(im.width, 170 if t else 1); S.paste(im, (int(x+(w-im.width)/2), base-im.height), m); [d.text((x+(w-d.textlength(s, font=font(f, b)))/2, base+10+q), s, c, font(f, b)) for q, (s, f, b, c) in zip((0, 38), t)]; return x+w
+    base = 130+H2; ruler(base, H2, px, 1); p = person(px); x = put(130, base, Image.new('RGB', p.size, (128, 127, 124)), p, [('Mensch', 29, True, INK), ('1,80 m', 25, False, SOFT)])+g
+    for i in rest: im, m = cut(i, px); x = put(x, base, im, m, [(f'{i} {N.name(i)}', 29, True, INK), (f'{im.height/px:.1f} m hoch'.replace('.', ',') if im.height/px >= 1 else f'{round(im.height/px*20)*5} cm hoch', 25, False, SOFT)])+g
+    y = base+130; d.text((50, y), f'Alle acht zusammen: Neben {big} {N.name(big)} verschwinden die sieben anderen fast (hier {px/pb:.0f}-mal kleiner als oben)', INK, font(36, True)); base = y+90+H1; ruler(base, H1, pb, 10); p = person(pb); x = put(140, base, Image.new('RGB', p.size, (128, 127, 124)), p, []); x0 = 130
+    for i in rest: im, m = cut(i, pb); x = put(x+16, base, im, m, [])
+    d.text((x0, base+10), 'Mensch und die sieben von oben', INK, font(27, True)); put(max(x+90, W-60-cb[0].width), base, *cb, [(f'{big} {N.name(big)}', 29, True, INK), (f'{cb[0].height/pb:.0f} m hoch, 60 m lang', 25, False, SOFT)]); save(S, 'piloten_massstab.jpg', 86)
 
 NAH = {}      # judged by eye: pairs that stay close although the outline differs (or the other way round), filled in katalog.py
 def antworten(i): return K.UMRISS.get(i, 'J')+K.K[i][8]
@@ -134,4 +173,4 @@ def seite():
     import seite as s; s.write(OUT, sys.modules[__name__])
 if __name__ == '__main__':
     sys.modules['sheets'] = sys.modules['__main__']
-    for x in sys.argv[1:] or ['bilder', 'familien', 'umrisse', 'neue', 'aehnlich', 'groessen', 'tafel', 'piloten', 'streifen', 'tabelle', 'seite']: globals()[x]()
+    for x in sys.argv[1:] or ['bilder', 'familien', 'umrisse', 'neue', 'aehnlich', 'groessen', 'tafel', 'kontakt', 'pilotmass', 'piloten', 'streifen', 'tabelle', 'seite']: globals()[x]()
