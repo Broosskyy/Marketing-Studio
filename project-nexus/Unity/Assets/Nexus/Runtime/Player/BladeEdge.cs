@@ -109,7 +109,14 @@ namespace Nexus
         /// <summary>The step towards the target lasts until the blow lands, so that the edge arrives where the target stands.</summary>
         void Chase()
         {
-            if (prey == null || swing <= 0 || !prey.Alive || clock > hitAt) return;
+            if (prey == null || swing <= 0) return;
+            if (clock > hitAt || !prey.Alive)
+            {
+                // arrived: the blow stops the leap, or the hero runs on through the body
+                prey = null;
+                if (hero.Grounded && !hero.Flying) hero.Velocity = Kit.Flat(hero.Velocity)*.15f+Vector3.up*hero.Velocity.y;
+                return;
+            }
             float left_ = hitAt-clock;
             Vector3 d = prey.Center-hero.Center;
             Dir = Mathf.Atan2(d.x, d.z)*Mathf.Rad2Deg;
@@ -120,7 +127,7 @@ namespace Nexus
                 Vector3 v = d.normalized*Mathf.Clamp(far/Mathf.Max(.05f, left_), 0, most);
                 hero.Velocity = hero.Flying ? v : new Vector3(v.x, hero.Velocity.y, v.z);
             }
-            else if (gap > .02f) hero.Velocity = Kit.Flat(d).normalized*Mathf.Min(gap/Mathf.Max(.05f, left_), most);
+            else hero.Velocity = gap > .02f ? Kit.Flat(d).normalized*Mathf.Min(gap/Mathf.Max(.05f, left_), most) : Kit.Flat(hero.Velocity)*.5f;
         }
     }
 }

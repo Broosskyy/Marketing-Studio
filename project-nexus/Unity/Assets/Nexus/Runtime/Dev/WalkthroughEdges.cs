@@ -59,7 +59,7 @@ namespace Nexus
         {
             var h = Game.Hero;
             yield return Hand_(blade, at);
-            Known(h.Rig, body, blade);
+            Known(h.Rig, body == "no hands" ? "juno" : body, blade);
             yield return Posts(at+Vector3.forward*2.4f, at+Vector3.back*1.7f, at+Vector3.right*9);
             Foe front = posts[0], behind = posts[1], far = posts[2];
             int landed = 0, wrong = 0, done = 0, seen = h.Blade.Blows;
@@ -89,7 +89,7 @@ namespace Nexus
                 {
                     var g = h.Rig.Grip;
                     var e = h.Blade.Gap(front);
-                    way.Append($" {h.Blade.Late_*1000:0}ms {e.x*1000:0}/{e.y*1000:0} {Kit.Flat(front.Center-h.Center).magnitude*100:0}cm s{h.Blade.Struck};");
+                    way.Append($" {h.Blade.Late_*1000:0}ms {e.x*1000:0}/{e.y*1000:0} {Kit.Flat(front.Center-h.Center).magnitude*100:0}cm {h.Rig.Act?.name} s{h.Blade.Struck};");
                     if (g.TwoHanded) palm = Mathf.Max(palm, g.LeftGap*1000);
                     if (gap < 0 && h.Blade.Struck > 0)
                     {

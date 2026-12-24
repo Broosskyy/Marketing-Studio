@@ -49,7 +49,7 @@ namespace Nexus
         {
             skidT -= dt;
             float speed = v.magnitude;
-            if (speed <= Body.Move.Skid || skidT > 0) return;
+            if (speed <= Body.Move.Skid || skidT > 0 || Blade.Swinging) return;     // the leap of a blow is no run: a skid would take its place and it would never land
             if (mag < .05f ? !Aiming : Vector3.Dot(v, want) < 0) Skid();
         }
         void Skid()
