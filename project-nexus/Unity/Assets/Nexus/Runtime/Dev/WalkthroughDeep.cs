@@ -21,6 +21,7 @@ namespace Nexus
         readonly Dictionary<Mesh, (Vector3[] p, Vector3[] n)> shapes = new Dictionary<Mesh, (Vector3[], Vector3[])>();
         const float Cell = .04f;
         int skinPoints, gunPoints;
+        bool probe;
 
         /// <summary>Points and directions of a model, read once.</summary>
         (Vector3[] p, Vector3[] n) Shape(Mesh m)
@@ -214,6 +215,13 @@ namespace Nexus
                     }
                     m = s.localToWorldMatrix;
                     from = s.sharedMesh;
+                    if (probe)
+                    {
+                        Vector3 mid = default;
+                        foreach (var q in p) mid += q/p.Length;
+                        string To(Matrix4x4 x) { Vector3 w = rig.Chest.InverseTransformPoint(x.MultiplyPoint3x4(mid)); return $"{w.x*100:0} {w.y*100:0} {w.z*100:0}"; }
+                        Debug.Log($"[deep] {r.name}: middle from the chest by renderer {To(s.localToWorldMatrix)} | transform {To(s.transform.localToWorldMatrix)} | root bone {To(s.rootBone ? s.rootBone.localToWorldMatrix : Matrix4x4.identity)} | world {To(Matrix4x4.identity)} | bounds {rig.Chest.InverseTransformPoint(s.bounds.center)*100}, first {p[0]} {p[1]}");
+                    }
                 }
                 else if (r is MeshRenderer && r.GetComponent<MeshFilter>() is MeshFilter f && f.sharedMesh) { (p, n) = Shape(f.sharedMesh); m = r.transform.localToWorldMatrix; from = f.sharedMesh; }
                 else continue;
@@ -292,7 +300,9 @@ namespace Nexus
             var t = m.M.transform;
             Vector3 p = t.position;
             t.position = rig.Chest.position+(p-t.TransformPoint(new Vector3(m.D.Middle.x, m.D.Middle.y, m.D.Middle.z)));
+            probe = true;
             Deep(rig, out float deep, out _);
+            probe = false;
             t.position = p;
             Debug.Log($"[deep] {body}: {string.Join(", ", skins)}");
             Check($"depth on {body} is really measured: {skinPoints} points of the figure, {gunPoints} of the weapon, pushed into the chest it reads {N(deep)} mm", deep > 25 && skinPoints > 1000 && gunPoints > 100);

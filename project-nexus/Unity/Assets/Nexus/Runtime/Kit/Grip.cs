@@ -94,6 +94,7 @@ namespace Nexus
                 // a thick breastplate leaves no room to come nearer: then it turns towards the left hand
                 if (over > near && over > 0) { Vector3 g = pose.At(W(m, m.D.Grip)); c += to.normalized*(near*k); var q = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(c-g, L.Up.position-g), Mathf.Min(28, (over-near)*k/Mathf.Max(.1f, (c-g).magnitude)*Mathf.Rad2Deg*1.15f)); pose = new Pos3(g+q*(pose.P-g), q*pose.Q); }
             }
+            if (m.D.Shoulder && aim*lead < .99f) pose.P += rig.Chest.forward*(Off(m, pose)*(1-aim*lead)*Kit.Ease(lead)*o);
             float worked = Worked(m, reloading); Head(m, pose, dir, aim*lead*o);
             // right hand
             rightW = Mathf.Max(Kit.Ease(lead), 1-o)*Mathf.Clamp01(m.Out*3.5f); var goal = pose*rel; Vector3 up = lean*Vector3.up, side = lean*Vector3.right, fwd = lean*Vector3.forward, hintR = side*tuned.ElbowR.x+up*tuned.ElbowR.y+fwd*tuned.ElbowR.z; Vector3 shrug = up*(tuned.Shrug*aim*(m.D.Shoulder ? 1 : 0)); if (worked > 0) goal = Pos3.Lerp(goal, Bolt(m, pose), Kit.Ease(worked));
@@ -117,8 +118,19 @@ namespace Nexus
         /// <summary>A thick breastplate or a long gun puts the support out of reach. Then the chest turns further away from the target, as far as the left arm is short, and the head stays.</summary>
         void Turn(Item m, float dt)
         {
-            float want = 0; if (m.D.Shoulder && !OneHand && m.D.Support != Support.None && lastPose) { Vector3 c = Pocket+root.rotation*lastTurn*(OnPoint(m, m.D.From)-Butt(m)); want = Mathf.Clamp((Vector3.Distance(c, L.Up.position)-.600f*scale)/(.0040f*scale), 0, 32)*Kit.Ease(lead); }
+            float want = 0; if (m.D.Shoulder && !OneHand && m.D.Support != Support.None && lastPose) { Vector3 c = Pocket+root.rotation*lastTurn*(OnPoint(m, m.D.From)-Butt(m)); want = Mathf.Clamp((Vector3.Distance(c, L.Up.position)-(.572f+.028f*aim*lead)*scale)/(.0040f*scale), 0, 32)*Kit.Ease(lead); }
             side_ = Kit.Damp(side_, want, 8, dt); if (side_ < .05f) return; Vector3 up = lean*Vector3.up; Transform chest = rig.Chest, spine = chest.parent, neck = rig.Neck, head = rig.HeadBone; spine.rotation = Quaternion.AngleAxis(side_*.4f, up)*spine.rotation; chest.rotation = Quaternion.AngleAxis(side_*.6f, up)*chest.rotation; neck.rotation = Quaternion.AngleAxis(-side_*.5f, up)*neck.rotation; head.rotation = Quaternion.AngleAxis(-side_*.5f, up)*head.rotation;
+        }
+        /// <summary>How far a gun has to go forward so that its stock lies in front of the chest and not in it. The chest is a barrel: furthest in the middle, falling off to the sides and towards the collar.</summary>
+        float Off(Item m, Pos3 pose)
+        {
+            var c = rig.Chest; var inv = Quaternion.Inverse(c.rotation); float most = 0, from = m.D.Butt.z+.01f, to = m.D.Grip.z+.10f;
+            for (int i = 0; i < 5; i++) for (int k = 0; k < 4; k++)
+            {
+                Vector3 p = inv*(pose.At(new Vector3((k & 1) == 0 ? .022f : -.022f, (k & 2) == 0 ? i == 0 ? .010f : .050f : i == 0 ? .145f : .125f, Mathf.Lerp(from, to, i/4f))*m.Size)-c.position)/scale; float x = Mathf.Abs(p.x); if (x > .15f || p.y < -.02f || p.y > .27f) continue;
+                float d = Fit.Front-6*Sq(Mathf.Max(0, x-.05f))-.3f*Mathf.Max(0, p.y-.16f)-p.z; if (d <= 0) continue; most = Mathf.Max(most, d*Mathf.InverseLerp(.15f, .12f, x)*Mathf.InverseLerp(.27f, .22f, p.y)*Mathf.InverseLerp(-.02f, .03f, p.y));
+            }
+            return Mathf.Min(most, .09f)*scale;
         }
         /// <summary>What the clips of the moment allow, looked up only when they change.</summary>
         Quaternion lean = Quaternion.identity; string based = "", acted = ""; bool rests = true, far_, keeps = true, points; float one;
