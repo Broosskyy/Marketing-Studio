@@ -23,7 +23,7 @@ def skyline(s, z0=120, seed=1, x=(-160, 200)):
 def f():
     """The warm letter on the kitchen table."""
     s = base(); room(s, 5.2, 3.4, 2.7, ((-.7, .95, 1.5, 1.25),), tint=(.95, .88, .78), beams=False); skyline(s, 90); s.place(table(1.9, .85), T((0, 0, 1.2))); clutter(s); mat('steel_', 'metal', 'c8ccd0', '909498', k=(.1, 0), rough=.3); s.place(letter(True), lying((-.02, .806, 1.02), -8, 1.25)); s.place(parcel(.44, .26, .32), T((.52, .8, 1.36), -14)); s.place(parcel(.3, .16, .24, (.9, .8, .75)), T((.56, 1.06, 1.38), 12)); s.place(letter(), lying((-.24, .803, 1.3), 24)); s.place(letter(), lying((-.2, .808, 1.32), -12)); s.place(thing('creatures/motte'), T((.16, .9, 1.36), 196, 1.)); s.place(person('juno', 'talk', .5), T((-.86, 0, 1.12), 78)); [s.place(Model(('redtile_' if 'redtile_' in MATS else 'postgold', lathe([(.07, 0), (.1, .16), (.09, .17), (.07, .03)], 18))), T((x, .95, 3.3))) for x in (-1.2, -.2)]; s.add('ivy', leaves(R(1), np.stack([R(2).uniform(-1.3, -.1, 40), np.full(40, 1.1), np.full(40, 3.3)], 1)[:, None]+np.array([0, .06, .0])*np.arange(3)[None, :, None], 7, .05, 0, .6, .6, .05))
-    s.light(sunD=sun(-34, 30), sunC=(4.2, 3., 2.), **SOFT, skyK=2.6, bounces=8, fogD=.008, fogY=0, fogH=5, fogC=(.99, .98, .97)); s.look((.5, 1.5, -.62), (-.1, .98, 1.3), 46, .012, 1.75); s.post = dict(ev=-.45, bloom=.07); return s
+    s.light(sunD=sun(-34, 30), sunC=(4.2, 3., 2.), **SOFT, skyK=2.6, bounces=8, fogD=.008, fogY=0, fogH=5, fogC=(.99, .98, .97)); s.look((.62, 1.55, -.72), (-.24, 1.13, 1.3), 56, .01, 1.9); s.post = dict(ev=-.7, bloom=.05); return s
 
 def courier(pose, t, bend=None, bag=True, lit=False):
     """Juno in everyday clothes with the parcels on the back. lit: the warm letter in the right hand."""

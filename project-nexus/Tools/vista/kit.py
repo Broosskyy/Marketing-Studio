@@ -5,6 +5,10 @@ pi = math.pi
 
 class Mesh:
     __slots__ = ('v', 'f', 'n', 'uv', 'c')
+    def __getstate__(s): return dict(v=s.v.astype(np.float32), f=s.f.astype(np.uint32), n=s.n.astype(np.float16), uv=s.uv.astype(np.float32), c=s.c.astype(np.float16))   # half the size on the disk
+    def __setstate__(s, d):
+        d = d[1] if isinstance(d, tuple) else d
+        for k, t in (('v', np.float32), ('f', np.int64), ('n', np.float32), ('uv', np.float32), ('c', np.float32)): setattr(s, k, d[k].astype(t, copy=False))
     def __init__(s, v, f, n=None, uv=None, c=None):
         s.v = np.asarray(v, np.float32).reshape(-1, 3); s.f = np.asarray(f, np.int64).reshape(-1, 3); s.n = None if n is None else np.asarray(n, np.float32); m = len(s.v)
         s.uv = np.zeros((m, 2), np.float32) if uv is None else np.asarray(uv, np.float32); s.c = np.ones((m, 4), np.float32) if c is None else np.asarray(c, np.float32)
