@@ -73,6 +73,8 @@ namespace Nexus
                     break;
                 case "f":
                     Mine = Add(Being.Of("plant", "Sedge"), new Vector3(0, 0, -6), 0, 0); Learn(Mine.Being, Six);
+                    // One body can do all six. Each of them also has somebody it belongs to, whose whole body takes part in it.
+                    Add(Being.Of("construct", "Gimbal"), new Vector3(-9, 0, -14), 0, 0).Calm = true; Add(Being.Of("geometric", "Tessel"), new Vector3(-5, 0, -14), 0, 0).Calm = true; Add(Learn(Being.Of("human", "Juno"), "small_eclipse"), new Vector3(0, 0, -14), 0, 0).Calm = true; Add(Being.Of("giant", "Tor", null, .2f), new Vector3(8, 0, -16), 0, 0).Calm = true;
                     for (int i = 0; i < 3; i++) Add(Being.Of("construct", "Target"), new Vector3(-3+i*3, 0, 6+(i & 1)*1.5f), 180, 1).Calm = true;
                     break;
                 case "g":
