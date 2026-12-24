@@ -50,7 +50,9 @@ namespace Nexus
                 d.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             }
             if (eye.targetTexture) eye.targetTexture.Release();
-            eye.targetTexture = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            // The pipeline takes the format of the target for everything it calculates inside. With 8 bits lamps end at white before exposure and dark
+            // colours fall into steps. The game on the screen has neither, so the picture is made with floating point and turned into 8 bits afterwards.
+            eye.targetTexture = new RenderTexture(w, h, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
             eye.fieldOfView = fov;
             eye.enabled = false;
             cell = new Texture2D(w, h, TextureFormat.RGB24, false);
@@ -63,10 +65,13 @@ namespace Nexus
             for (int i = 0; i < settle; i++) yield return null;
             yield return new WaitForEndOfFrame();
             var old = RenderTexture.active;
-            RenderTexture.active = eye.targetTexture;
+            var flat = RenderTexture.GetTemporary(cell.width, cell.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(eye.targetTexture, flat);
+            RenderTexture.active = flat;
             cell.ReadPixels(new Rect(0, 0, cell.width, cell.height), 0, 0);
             cell.Apply();
             RenderTexture.active = old;
+            RenderTexture.ReleaseTemporary(flat);
             eye.enabled = false;
         }
         sealed class Sheet

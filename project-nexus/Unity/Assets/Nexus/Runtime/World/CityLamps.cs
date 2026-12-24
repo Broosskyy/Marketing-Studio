@@ -110,7 +110,8 @@ namespace Nexus
         {
             var p = Profiles.Now;
             if ((next -= dt) <= 0 || jump) { next = Pause; Choose(view.transform.position, view.transform.forward, Mathf.Min(p.Lamps, slots.Length), Mathf.Min(p.LampShadows, shades.Length)); }
-            float step = jump ? 1 : dt/.4f;
+            // A frame that hangs must not let a lamp jump.
+            float step = jump ? 1 : Mathf.Min(dt, .05f)/.4f;
             Lit = Shaded = 0;
             Step = 0;
             foreach (var s in shades)

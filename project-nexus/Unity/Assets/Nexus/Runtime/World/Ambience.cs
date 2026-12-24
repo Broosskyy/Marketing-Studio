@@ -285,7 +285,7 @@ namespace Nexus
                 to = Place.Toward(to, new Place { Exposure = d.exposure, Low = d.low, High = d.high, Meter = d.meter, Haze = d.haze, Warm = d.warm, Tint = d.tint, Contrast = d.contrast, Colour = d.colour, Figure = d.figure, Inside = d.inside ? 1 : 0, Fog = r.Fog }, w*w*(3-2*w));
             }
             bool jump = fresh || (eye-eyeWas).sqrMagnitude > 22*22, other = inside != In || jump;
-            Here = jump ? to : Place.Toward(Here, to, 1-Mathf.Exp(-dt*2.6f));
+            Here = jump ? to : Place.Toward(Here, to, 1-Mathf.Exp(-Mathf.Min(dt, .05f)*2.6f));
             Jumped = jump;
             eyeWas = eye;
             In = inside;

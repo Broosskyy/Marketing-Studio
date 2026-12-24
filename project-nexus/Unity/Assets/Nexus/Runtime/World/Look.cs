@@ -110,12 +110,14 @@ namespace Nexus
             rainLoop = Sfx.Loop("rain_loop", transform, 5, true);
             cityLoop = Sfx.Loop("city_loop", transform, 5, true);
             wildLoop = Sfx.Loop("wild_loop", transform, 5, true);
-            foreach (var (name, day) in new[] { ("lamp_warm", .02f), ("sign_amber", .45f), ("sign_coral", .45f), ("sign_teal", .45f), ("sign_white", .4f) })
+            foreach (var (name, day) in new[] { ("lamp_warm", .02f), ("sign_amber", .45f), ("sign_coral", .45f), ("sign_teal", .45f), ("sign_white", .4f), ("molten", 1) })
             {
                 if (Kit.Def(name) == null) continue;
                 var m = Kit.Mat(name);
                 var full = m.GetColor(Kit.EmissionId);
-                full *= Mathf.Min(1, Ambience.Table.grade.bulb/Mathf.Max(.01f, full.maxColorComponent));
+                // Strong colours lose their hue long before white does: glowing metal would turn yellow.
+                float most = Mathf.Max(.01f, full.maxColorComponent), pale = Mathf.Sqrt(Mathf.Min(full.r, Mathf.Min(full.g, full.b))/most);
+                full *= Mathf.Min(1, Mathf.Lerp(.7f, Ambience.Table.grade.bulb, pale)/most);
                 glows.Add(new Glow { M = m, Full = full, Day = day, Last = -1 });
             }
         }
@@ -528,7 +530,7 @@ namespace Nexus
                 else if (Mathf.Abs(want-goal) > g.still) goal = want;
             }
             goal = Mathf.Clamp(goal, here.Low, here.High);
-            Auto = Mathf.MoveTowards(Auto, goal, dt*g.speed);
+            Auto = Mathf.MoveTowards(Auto, goal, Mathf.Min(dt, .05f)*g.speed);
         }
 
         void Falling(Vector3 cam)
@@ -591,10 +593,13 @@ namespace Nexus
             chroma.intensity.value = Mathf.Clamp01(Hurt*.6f+Speed*.35f+Focus*.4f);
             lens.intensity.value = -Speed*.22f;
             grade.saturation.value = here.Colour+g.colour+Now.Colour*(1-here.Inside)-Focus*38-Hurt*20;
-            grade.contrast.value = here.Contrast+g.contrast;
+            // Contrast as a power around middle grey. The contrast of the pipeline is a straight line in a logarithmic space and turns everything below
+            // half a percent into pure black.
+            float bend = Mathf.Max(.5f, 1+(here.Contrast+g.contrast)*.01f), hold = 2.474f*(bend-1)/bend;
+            grade.contrast.value = 0;
             // Gamma instead of exposure: dark parts open up while the sky and lamps keep their drawing.
-            tone.gamma.value = new Vector4(1, 1, 1, Settings.Brightness-1);
-            grade.postExposure.value = Mathf.Clamp(g.exposure+here.Exposure+Auto+Exposure, -.8f, 1.8f);
+            tone.gamma.value = new Vector4(1, 1, 1, Settings.Brightness/bend-1);
+            grade.postExposure.value = Mathf.Clamp(g.exposure+here.Exposure+Auto+Exposure, -.8f, 1.8f)+hold;
             bloom.intensity.value = g.bloom*Mathf.Lerp(1, .8f, Mathf.Clamp01(Exposure))+Now.Fold*.10f;
             white.temperature.value = here.Warm-Now.Grey*6*(1-here.Inside);
             white.tint.value = here.Tint+Now.Fold*10;
