@@ -13,7 +13,16 @@ for q in 'jlm':
 def font(s, b=False): return ImageFont.truetype('C:/Windows/Fonts/'+('segoeuib.ttf' if b else 'segoeui.ttf'), s)
 def slug(i): t = f'{i}_{N.name(i)}'.lower(); return i+t[len(i):].translate(str.maketrans({'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss', ' ': '-'}))
 def src(i, tag=''): p = f'{W_}/final_{i}{tag}.png'; return p if os.path.exists(p) else f'{W_}/proof_{i}{tag}.png'
-def pic(i, tag=''): return Image.open(src(i, tag)).convert('RGB')
+def clean(im, lim=9):
+    """Single light dots are leftover noise of the light calculation: a point brighter than almost everything around it takes the middle colour of its neighbours. Glints, stars and lamps are larger and stay."""
+    from scipy.ndimage import median_filter, rank_filter
+    a = np.asarray(im.convert('RGB')).astype(np.float32); l = a@np.float32([.3, .59, .11]); ring = np.ones((5, 5), bool); ring[1:4, 1:4] = False; m = (l > rank_filter(l, -3, size=3)+lim) & (l > rank_filter(l, -3, footprint=ring)+lim); med = np.stack([median_filter(a[..., k], size=5) for k in range(3)], -1)
+    return Image.fromarray(np.where(m[..., None], med, a).round().astype(np.uint8))
+PICS = {}
+def pic(i, tag=''):
+    p = src(i, tag); k = (p, os.path.getmtime(p))
+    if k not in PICS: PICS[k] = clean(Image.open(p))
+    return PICS[k].copy()
 def mask(i):
     """Outline of the figure alone and metres per pixel."""
     p = next(q for q in (f'{W_}/final_{i}.npz', f'{W_}/quick_{i}.npz', f'{W_}/proof_{i}.npz') if os.path.exists(q)); z = np.load(p); a = z['a']/255.; return a, float(z['frame'])/a.shape[0]*UNIT.get(i, 1.)
@@ -106,13 +115,13 @@ def piloten():
     for i in N.P:
         A = [p for p in (f'{W_}/pilot_{i}_{k}.png' for k in range(2)) if os.path.exists(p)]
         if len(A) < 2: print(i, 'no views'); continue
-        ims = [Image.open(p).convert('RGB') for p in A]; w, h = ims[0].size; ims.insert(0, pic(i).resize((w, h), Image.LANCZOS)); S = Image.new('RGB', (w*len(ims)+10*(len(ims)-1), h+86), (244, 243, 240)); d = ImageDraw.Draw(S); [S.paste(m, (k*(w+10), 0)) for k, m in enumerate(ims)]; d.rectangle((0, h, S.width, h+5), fill=fam(i)[1]); d.text((28, h+18), f'{i}  {N.name(i)}', INK, font(40, True)); t = 'Hauptbild, dann von der Seite und von hinten'; d.text((S.width-28-d.textlength(t, font=font(26)), h+32), t, SOFT, font(26)); save(S, f'pilot_{i}_ansichten.jpg', 83)
+        ims = [clean(Image.open(p)) for p in A]; w, h = ims[0].size; ims.insert(0, pic(i).resize((w, h), Image.LANCZOS)); S = Image.new('RGB', (w*len(ims)+10*(len(ims)-1), h+86), (244, 243, 240)); d = ImageDraw.Draw(S); [S.paste(m, (k*(w+10), 0)) for k, m in enumerate(ims)]; d.rectangle((0, h, S.width, h+5), fill=fam(i)[1]); d.text((28, h+18), f'{i}  {N.name(i)}', INK, font(40, True)); t = 'Hauptbild, dann von der Seite und von hinten'; d.text((S.width-28-d.textlength(t, font=font(26)), h+32), t, SOFT, font(26)); save(S, f'pilot_{i}_ansichten.jpg', 83)
 def streifen():
     import make, strip
     for i in N.P:
         T = strip.titles(i); A = [(f'{W_}/final_strip_{i}_{k}.png', t) for k, t in enumerate(T)]; A = [(p if os.path.exists(p) else p.replace('final_', 'proof_'), t) for p, t in A]
         if not all(os.path.exists(p) for p, _ in A): print(i, 'strip not complete'); continue
-        ims = [Image.open(p).convert('RGB') for p, _ in A]; w = 620; h = round(ims[0].height*w/ims[0].width); ims = [m.resize((w, h), Image.LANCZOS) for m in ims]; g = 8; S = Image.new('RGB', ((w+g)*len(ims)-g, h+182), (244, 243, 240)); d = ImageDraw.Draw(S); d.text((20, 16), f'{i}  {strip.S[i][1]}', INK, font(38, True)); d.rectangle((0, 0, 8, 76), fill=fam(i)[1])
+        ims = [clean(Image.open(p)) for p, _ in A]; w = 620; h = round(ims[0].height*w/ims[0].width); ims = [m.resize((w, h), Image.LANCZOS) for m in ims]; g = 8; S = Image.new('RGB', ((w+g)*len(ims)-g, h+182), (244, 243, 240)); d = ImageDraw.Draw(S); d.text((20, 16), f'{i}  {strip.S[i][1]}', INK, font(38, True)); d.rectangle((0, 0, 8, 76), fill=fam(i)[1])
         for k, (m, (_, t)) in enumerate(zip(ims, A)):
             x = k*(w+g); S.paste(m, (x, 80)); d.ellipse((x+14, 80+h+14, x+54, 80+h+54), fill=fam(i)[1]); d.text((x+34-d.textlength(str(k+1), font=font(26, True))/2, 80+h+17), str(k+1), (255, 255, 255), font(26, True)); [d.text((x+66, 80+h+12+32*j), l, INK, font(25)) for j, l in enumerate(wrap(d, t, font(25), w-76)[:3])]
         save(S, f'pilot_{i}_verwandlung.jpg', 83)

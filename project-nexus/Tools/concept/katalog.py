@@ -79,5 +79,5 @@ SPAETER = 'Aus der früheren Zehnergruppe stehen **A3 Runenschreiber** und **B1 
 UMRISS = {i: 'N' for i in ('A3', 'A4', 'A5', 'C4', 'C5', 'D4', 'E1', 'E5')}
 FAZIT = ['**Was die Prüfung zeigt:** Die meisten Nein stehen nicht beim Umriss, sondern bei Spielweise und Vorgang. Wer nur ein Mensch mit einem Gerät ist (Familien C, D und F), sieht eigen aus, spielt sich aber wie sein Nachbar.', '',
  '**Umriss:** Schwach als reine schwarze Fläche sind '+', '.join(f'{i} {K[i][0]}' for i in UMRISS)+'. Bei E1 liegt es an der Ansicht von vorn: Arme und Rumpf verschmelzen, von der Seite trägt die Form.', '',
- '**Kein Umriss ist doppelt.** Der höchste gemessene Wert über alle 88 Wesen steht in der Spalte „nächster Umriss“; Paare über 0,65 sind massige Körper, die sich in Material und Gang klar unterscheiden. Die Zahl vergleicht nur Flächen, nicht Charakter.', '',
+ '**Kein Umriss ist doppelt.** Der höchste gemessene Wert unter allen 88 Wesen ist 0,71 (A3 Runenschreiber und A9 Totengräber, zwei stehende Gestalten in langem Stoff). Darunter liegen vor allem massige Körper wie B1, A7 und E1. Die Zahl vergleicht nur Flächen, nicht Charakter.', '',
  '**Nicht geprüft:** Gang, Lesbarkeit im Kampf und Bildrate. Das geht erst mit einem Piloten im Spiel.', '']
