@@ -50,7 +50,7 @@ Stand 24. Dezember 2026. Ersetzt die Fassung vom 23. Dezember ([Archiv](archiv/M
 | Phase | Version | Ergebnis | Braucht | Freigabe durch dich |
 |---|---|---|---|---|
 | 1 Kernspiel | 0.3 | Füße stehen, Waffen sitzen, nachts erkennt man etwas | – | **erteilt**, läuft |
-| P Piloten A bis G | neben 0.3 | gemessene Antworten: Was trägt, was nicht? | – | **erteilt**, läuft |
+| P Piloten A bis G | neben 0.3 | gemessene Antworten: Was trägt, was nicht? [Ergebnisse](MULTIVERSE_PILOT_PROJECTS.md) | – | **ausgewertet**, Pilot E braucht dein Auge |
 | | | **◆ Halt 1: Identität.** Geschichte, Bildsprache, erste Wesen, zweite Welt | gemeinsame Szenen | **deine Wahl** |
 | 2 Unterbau und Einstieg | 0.4 | das heutige Spiel läuft auf dem gemeinsamen Unterbau, eine neue erste Stunde | Piloten A, B, F | Abnahme |
 | 3 Wesen | 0.5 | drei spielbare Wesen, die nichts gemeinsam haben außer den Regeln | Phase 2 | **◆ Halt 2** je Wesen: Umriss, Gang, Modell, Spiel |

@@ -38,17 +38,17 @@ Forschung F: beginnt mit Messungen aus Pilot D, hält nie eine Phase auf
 | Atelier | Prüfstand für Gang, Griffe, Licht und Vergleich |
 | Abschluss | alle Spielteile auf **einem** Build, auch verwundbar und ohne geschenkte Fähigkeiten, Tester-ZIP |
 
-## Piloten, freigegeben und in Arbeit
+## Piloten, alle sieben ausgewertet
 
-| Pilot | Frage | Bestanden, wenn | Folge bei Nein |
-|---|---|---|---|
-| A Körper | Trägt eine Grundlage fünf völlig verschiedene Wesen? | keines braucht eine Sonderregel im Kern | Grundlage ändern, bevor etwas umzieht |
-| B Kampf | Können drei Arten denselben Gegner verschieden bekämpfen? | gleiche Schnittstelle, sichtbar anderes Spiel | Bausteine der Fähigkeiten erweitern |
-| C Welten | Wechsel ohne Verlust? | Fortschritt, Zustand und Ausrüstung gleich, auch nach Speichern | Zustand anders aufteilen |
-| D Materie | Abbauen, sammeln, Neues bauen? | nichts entsteht aus nichts, Rückweg funktioniert, Kosten gemessen | kleinere Bereiche, andere Technik |
-| E Harmonie | Passen die Stile in ein Bild? | du sagst ja | Bildsprache ändern, nicht das Licht je Figur |
-| F Fähigkeiten | Sechs Arten, eine Schnittstelle, je eigene Wirkung? | jede ohne Text erkennbar | Darstellung stärker trennen |
-| G Größen | 0,3 bis 30 m zusammen? | keine Aussetzer in Physik, Kamera, Bewegung | Grenze festlegen, Größeres wird Ort statt Wesen |
+| Pilot | Frage | Bestanden, wenn | Ergebnis | Folge für den Plan |
+|---|---|---|---|---|
+| A Körper | Trägt eine Grundlage fünf völlig verschiedene Wesen? | keines braucht eine Sonderregel im Kern | **ja**, sechs Wesen auf einer Klasse. Eines kommt an Hindernissen nicht vorbei | Umzug kann beginnen (Phase 2), Wege um Hindernisse je Wesen prüfen |
+| B Kampf | Können drei Arten denselben Gegner verschieden bekämpfen? | gleiche Schnittstelle, sichtbar anderes Spiel | **ja**, technisch | Ausgleich der Stärke kommt erst mit Menschen, die spielen (Phase 3) |
+| C Welten | Wechsel ohne Verlust? | Fortschritt, Zustand und Ausrüstung gleich, auch nach Speichern | **ja**, für eine Person | Aufteilung des Zustands bleibt so, übers Netz erst in Phase 7 |
+| D Materie | Abbauen, sammeln, Neues bauen? | nichts entsteht aus nichts, Rückweg funktioniert, Kosten gemessen | **ja**, in einem begrenzten Gebiet | Phase 5 plant mit Bauorten fester Größe, nicht mit ganzen Welten |
+| E Harmonie | Passen die Stile in ein Bild? | du sagst ja | **offen.** Messwerte gut, Schwarm und Wasser heben sich zu wenig ab | bei Nein: Bildsprache ändern, nicht das Licht je Figur |
+| F Fähigkeiten | Sechs Arten, eine Schnittstelle, je eigene Wirkung? | jede ohne Text erkennbar | **technisch ja.** Ob man sie ohne Text erkennt, muss ein Mensch sagen | die 15 vorhandenen Kräfte können umziehen (Phase 2) |
+| G Größen | 0,3 bis 30 m zusammen? | keine Aussetzer in Physik, Kamera, Bewegung | **bis 12 m ja**, 30 m nur zum Teil | spielbare Wesen bis 12 m, Größeres vorerst als Gegner oder Ort |
 
 Ergebnisse: [MULTIVERSE_PILOT_PROJECTS.md](MULTIVERSE_PILOT_PROJECTS.md).
 
