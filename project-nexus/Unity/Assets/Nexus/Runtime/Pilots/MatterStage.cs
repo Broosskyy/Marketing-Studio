@@ -62,6 +62,7 @@ namespace Nexus
             #if UNITY_WEBGL && !UNITY_EDITOR
             s.AtOnce = true;
             #endif
+            foreach (var c in w.Grid.Chunks) w.Grid.Dirty.Add(MatterGrid.Key(c.X, c.Y, c.Z));                 // a grid that was in use before may have been asked for its news already
             w.Blocked = s.Stands; w.Done += s.Show; All.Add(s); return s;
         }
         void OnDestroy() { All.Remove(this); foreach (var j in jobs) try { j.Work?.Wait(); } catch (AggregateException e) { Debug.LogException(e); } foreach (var t in tiles.Values) if (t.M) Destroy(t.M); foreach (var p in piles.Values) if (p) Destroy(p.gameObject); if (mat) Destroy(mat); if (World != null) World.Done -= Show; }
@@ -180,7 +181,7 @@ namespace Nexus
         }
 
         // ---------------------------------------------------------------- what is seen of a change
-        static Color Tint(byte m, float glow = 0) { var d = Matters.Get(m); var c = new Color(d.R, d.G, d.B).linear*(1+d.Glow/255f*glow); c.a = 1; return c; }
+        static Color Tint(byte m, float glow = 0) { var d = Matters.Get(m); var c = new Color(d.R, d.G, d.B)*(1.15f+d.Glow/255f*glow); c.a = 1; return c; }
         sealed class Part { public Transform T; public Vector3 From, Down; public float G, Fall, Age, Size; public Quaternion Tilt; public byte M; }
         readonly List<Part> parts = new List<Part>(); readonly Dictionary<int, Transform> piles = new Dictionary<int, Transform>(); readonly HashSet<int> seen = new HashSet<int>(); readonly List<int> old = new List<int>();
 

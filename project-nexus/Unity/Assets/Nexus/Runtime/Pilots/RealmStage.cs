@@ -65,6 +65,8 @@ namespace Nexus
         {
             Store(); try { string t = File+".tmp"; System.IO.File.WriteAllText(t, JsonUtility.ToJson(Save)); if (System.IO.File.Exists(File)) System.IO.File.Copy(File, File+".bak", true); System.IO.File.Copy(t, File, true); System.IO.File.Delete(t); } catch (Exception e) { Debug.LogWarning("Nexus: could not save the realms ("+e.Message+")"); }
         }
+        /// <summary>For the test bot: begin without anything from an earlier run.</summary>
+        public static void Wipe() { Close(); foreach (string p in new[] { File, File+".bak" }) if (System.IO.File.Exists(p)) System.IO.File.Delete(p); held = null; }
         void OnApplicationQuit() => Write(); void OnApplicationPause(bool p) { if (p) Write(); }
 
         /// <summary>Everything that has to be the same on the other side, in one line.</summary>
@@ -152,7 +154,7 @@ namespace Nexus
             {
                 if (log != null) { after += Time.unscaledDeltaTime; log.WorstAfter = Mathf.Max(log.WorstAfter, Time.unscaledDeltaTime*1000); if (after > 1) log = null; }
                 // Whoever comes near a gate gets the other side prepared.
-                foreach (var (t, way, s) in gates) if (s == Now && (t.position-h.transform.position).sqrMagnitude < 14*14) Warm(Of(RealmBook.Get(RealmBook.Way(way).To)));
+                for (int i = 0; i < gates.Count; i++) if (gates[i].s == Now && (gates[i].t.position-h.transform.position).sqrMagnitude < 14*14) Warm(Of(RealmBook.Get(RealmBook.Way(gates[i].way).To)));   // by number: a new realm brings its own gates
             }
             if (Now.Stage) { Turn(h); Now.Stage.World.Tick(dt*Now.Realm.Laws.Time); var q = Now.In(h.transform.position); if (q.Sqr > Now.Realm.Size*Now.Realm.Size || Now.Realm.Laws.Pull == Pull.Even && q.Y < -40) { h.Teleport(Now.Out(Exit(Now.Realm, null)), h.transform.eulerAngles.y); Hud.Note("The realm brought you back"); } }
         }

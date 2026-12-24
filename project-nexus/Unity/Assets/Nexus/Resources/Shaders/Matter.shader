@@ -38,13 +38,19 @@ Shader "Nexus/Matter"
             #include "Nexus.hlsl"
             half4 Ground(NxVaryings i) : SV_Target
             {
-                UNITY_SETUP_INSTANCE_ID(i); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); float edge; NxClipReveal(i.positionOS, edge); float3 p = i.positionOS, nw = NxUnit(i.normalWS);
+                UNITY_SETUP_INSTANCE_ID(i); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); float edge; NxClipReveal(i.positionOS, edge); float3 nw = NxUnit(i.normalWS);
+                // uv.x names the chunk (see MatterMesh.Smooth), so the grain runs on across its border. uv.y is one where the matter was worked and keeps its edges.
+                float code = round(i.uv.x); float3 p = i.positionOS+16*(float3(fmod(code, 64), fmod(floor(code/64), 64), floor(code/4096))-32);
+                float worked = smoothstep(.5, .95, i.uv.y); float3 fn = normalize(cross(ddy(i.positionWS), ddx(i.positionWS))+1e-9); fn *= dot(fn, nw) < 0 ? -1 : 1; nw = normalize(lerp(nw, fn, worked));
                 // Vertex colour carries the kinds of matter blended by amount, alpha is glow. Everything finer comes from noise in the space of the realm.
-                float far = saturate(distance(i.positionWS, _WorldSpaceCameraPos)/70); float big = NxFbm(p*.35), mid = NxFbm(p*1.7+big*2), fine = NxNoise(p*9);
-                float layers = NxNoise(float3(p.x*.12, p.y*1.6+big*2, p.z*.12)); float crack = smoothstep(.05, .0, abs(mid-.47))*(1-far);
-                float3 tint = pow(abs(i.color.rgb), 2.2); float3 hue = lerp(float3(.86, .94, 1.12), float3(1.14, 1.02, .86), big);
-                NxSurface s; s.albedo = tint*hue*lerp(.62, 1.34, mid)*lerp(.86, 1.12, layers)*lerp(1, lerp(.8, 1.2, fine), 1-far)*(1-.45*crack); s.metallic = 0; s.smoothness = lerp(.16, .42, 1-mid); s.occlusion = lerp(.7, 1, mid); s.alpha = 1; s.coat = 0;
-                float3 e = float3(.09, 0, 0); float h0 = NxFbm(p*1.7+big*2); float3 g = float3(NxFbm(p*1.7+big*2+e.xyy)-h0, NxFbm(p*1.7+big*2+e.yxy)-h0, NxFbm(p*1.7+big*2+e.yyx)-h0)/.09; s.normalWS = normalize(nw-TransformObjectToWorldDir(g+1e-5, false)*.42*(1-.7*far));
+                float far = saturate(distance(i.positionWS, _WorldSpaceCameraPos)/70); float big = NxFbm(p*.11), mid = NxFbm(p*1.3+big*2), fine = NxNoise(p*float3(13, 5, 13));
+                float layers = NxNoise(float3(p.x*.12, p.y*1.6+big*2, p.z*.12));
+                float3 tint = pow(abs(i.color.rgb), 2.2); tint = lerp(dot(tint, float3(.30, .59, .11)).xxx, tint, .70); float3 hue = lerp(float3(.84, .96, 1.10), float3(1.18, 1.02, .82), smoothstep(.25, .75, big));
+                // Courses of stones on worked faces: every second row is shifted by half a stone.
+                float3 on = abs(TransformWorldToObjectDir(fn)); float2 q = (on.y > .6 ? p.xz : on.x > on.z ? p.zy : p.xy)*float2(1, 2); q.x += frac(floor(q.y)*.5); float2 f = abs(frac(q)-.5); float joint = smoothstep(.455, .485, max(f.x, f.y*.985))*worked*(1-far*far); float stone = NxNoise(float3(floor(q)*3.7, 1));
+                float grain = lerp(lerp(.80, 1.20, mid)*lerp(.90, 1.10, layers)*lerp(1, lerp(.78, 1.22, fine), 1-far), lerp(.84, 1.14, stone)*lerp(.92, 1.08, fine)*(1-.42*joint), worked);
+                NxSurface s; s.albedo = tint*hue*grain; s.metallic = 0; s.smoothness = lerp(.12, .34, 1-mid); s.occlusion = lerp(.8, 1, mid)*(1-.3*joint); s.alpha = 1; s.coat = 0;
+                float3 e = float3(.09, 0, 0); float3 b0 = p*1.3+big*2; float h0 = NxFbm(b0); float3 g = float3(NxFbm(b0+e.xyy)-h0, NxFbm(b0+e.yxy)-h0, NxFbm(b0+e.yyx)-h0)/.09; s.normalWS = normalize(nw-TransformObjectToWorldDir(g+1e-5, false)*.30*(1-.7*far)*(1-.8*worked));
                 s.emission = tint*i.color.a*(1.15+.35*sin(_Time.y*1.3+p.x*.4+p.z*.3))*(.7+.6*mid);
                 half4 c = NxLight(i, s, v); c.rgb = NxFog(c.rgb, i.positionWS); return c;
             }

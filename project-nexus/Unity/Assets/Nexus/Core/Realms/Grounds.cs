@@ -86,9 +86,9 @@ namespace Nexus
             }
             float ax = MathF.Abs(x+12), az = MathF.Abs(z-6);                                                      // the tower
             if (ax < 4 && az < 4 && y < 13) { bool wall = ax > 3 || az > 3, door = az < 1.01f && x > -10 && y < 3; if (wall && !door) return y > 6 && y < 9 && (ax < 1.01f || az < 1.01f) ? glass : y > 12 && ((int)MathF.Floor(x)+(int)MathF.Floor(z)&1) == 0 ? (byte)0 : brick; return y > 5 && y < 6 || y > 11 && y < 12 ? timber : (byte)0; }
-            if (z > 14 && z < 15 && x > -6 && x < 14 && y < 5) return MathF.Abs(x-4) < 2 && y < 3 ? (byte)0 : y > 4 && ((int)MathF.Floor(x)&1) == 0 ? (byte)0 : stone;    // the wall with its gate
+            if (z > 14 && z < 15 && x > -6 && x < 14 && y < 5) return MathF.Abs(x-4) < 2 && y < 3 ? (byte)0 : y > 4 && ((int)MathF.Floor(x)&1) == 0 ? (byte)0 : brick;    // the wall with its gate
             float rx = MathF.Sqrt((x-14)*(x-14)+y*y); if (MathF.Abs(z-4) < 1 && rx > 6 && rx < 8) return stone;                                                          // the arch
-            for (int i = 0; i < 3; i++) { float cx = x-2-i*4, cz = z-8; if (MathF.Abs(cx) < 1 && MathF.Abs(cz) < 1 && y < 7-i*2) return i == 1 ? metal : stone; }            // columns
+            for (int i = 0; i < 3; i++) { float cx = x-2-i*4, cz = z-8; if (MathF.Abs(cx) < 1 && MathF.Abs(cz) < 1 && y < 7-i*2) return i == 1 ? metal : brick; }            // columns
             return 0;
         }
 
@@ -99,7 +99,8 @@ namespace Nexus
                 float px = cx*16+x, py = cy*16+y, pz = cz*16+z; int i = MatterGrid.At(x, y, z); byte m = Plan(px+.5f, py+.5f, pz+.5f);
                 if (cubes) { if (m != 0) { id[i] = m; fill[i] = 255; } continue; }
                 // Round the edges: how much of a slightly larger box around the cell is filled.
-                int n = 0; byte any = m; for (int a = 0; a < 27; a++) { byte q = Plan(px+.5f+(a%3-1)*.62f, py+.5f+(a/3%3-1)*.62f, pz+.5f+(a/9-1)*.62f); if (q == 0) continue; n++; if (any == 0) any = q; }
+                if (Matters.Get(m).Sharp) { id[i] = m; fill[i] = 255; continue; }                                  // worked matter has edges
+                int n = 0; byte any = m; for (int a = 0; a < 27; a++) { byte q = Plan(px+.5f+(a%3-1)*.62f, py+.5f+(a/3%3-1)*.62f, pz+.5f+(a/9-1)*.62f); if (q == 0 || Matters.Get(q).Sharp) continue; n++; if (any == 0) any = q; }
                 if (n == 0) continue; int f = Math.Min(255, n*255/22+(m != 0 ? 40 : -20)); if (f <= 0) continue; id[i] = any; fill[i] = (byte)f;
             }
         }
