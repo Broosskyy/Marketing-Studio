@@ -21,7 +21,8 @@ namespace Nexus
         readonly Dictionary<Mesh, (Vector3[] p, Vector3[] n)> shapes = new Dictionary<Mesh, (Vector3[], Vector3[])>();
         const float Cell = .04f;
         int skinPoints, gunPoints;
-        bool probe;
+        /// <summary>How far the drawn right eye is from where the head bone has it: proof that skin and bones are compared in one space.</summary>
+        float eyeOff;
 
         /// <summary>Points and directions of a model, read once.</summary>
         (Vector3[] p, Vector3[] n) Shape(Mesh m)
@@ -213,15 +214,10 @@ namespace Nexus
                         p = Pull(v, 0, VertexAttributeFormat.Float32);
                         n = Pull(v, 12, VertexAttributeFormat.Float32);
                     }
-                    m = s.localToWorldMatrix;
+                    // what comes out of the skinning lies in the space of the root bone, not in that of the renderer: with the other one the skin hung a metre below the figure and nothing could touch it
+                    m = s.rootBone ? s.rootBone.localToWorldMatrix : s.localToWorldMatrix;
                     from = s.sharedMesh;
-                    if (probe)
-                    {
-                        Vector3 mid = default;
-                        foreach (var q in p) mid += q/p.Length;
-                        string To(Matrix4x4 x) { Vector3 w = rig.Chest.InverseTransformPoint(x.MultiplyPoint3x4(mid)); return $"{w.x*100:0} {w.y*100:0} {w.z*100:0}"; }
-                        Debug.Log($"[deep] {r.name}: middle from the chest by renderer {To(s.localToWorldMatrix)} | transform {To(s.transform.localToWorldMatrix)} | root bone {To(s.rootBone ? s.rootBone.localToWorldMatrix : Matrix4x4.identity)} | world {To(Matrix4x4.identity)} | bounds {rig.Chest.InverseTransformPoint(s.bounds.center)*100}, first {p[0]} {p[1]}");
-                    }
+                    if (r.name == "eye_r") { Vector3 mid = default; foreach (var q in p) mid += q/p.Length; eyeOff = Vector3.Distance(m.MultiplyPoint3x4(mid), rig.HeadBone.TransformPoint(new Vector3(.031f, .035f, .072f)))*1000; }
                 }
                 else if (r is MeshRenderer && r.GetComponent<MeshFilter>() is MeshFilter f && f.sharedMesh) { (p, n) = Shape(f.sharedMesh); m = r.transform.localToWorldMatrix; from = f.sharedMesh; }
                 else continue;
@@ -300,12 +296,11 @@ namespace Nexus
             var t = m.M.transform;
             Vector3 p = t.position;
             t.position = rig.Chest.position+(p-t.TransformPoint(new Vector3(m.D.Middle.x, m.D.Middle.y, m.D.Middle.z)));
-            probe = true;
+            eyeOff = 0;
             Deep(rig, out float deep, out _);
-            probe = false;
             t.position = p;
             Debug.Log($"[deep] {body}: {string.Join(", ", skins)}");
-            Check($"depth on {body} is really measured: {skinPoints} points of the figure, {gunPoints} of the weapon, pushed into the chest it reads {N(deep)} mm", deep > 25 && skinPoints > 1000 && gunPoints > 100);
+            Check($"depth on {body} is really measured: {skinPoints} points of the figure, {gunPoints} of the weapon, pushed into the chest it reads {N(deep)} mm{(eyeOff > 0 ? $", the drawn eye is {N(eyeOff)} mm from the bone's" : "")}", deep > 25 && skinPoints > 1000 && gunPoints > 100 && eyeOff < 30);
         }
     }
 }

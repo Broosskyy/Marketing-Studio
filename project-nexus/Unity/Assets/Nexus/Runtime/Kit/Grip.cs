@@ -127,8 +127,8 @@ namespace Nexus
             var c = rig.Chest; var inv = Quaternion.Inverse(c.rotation); float most = 0, from = m.D.Butt.z+.01f, to = m.D.Grip.z+.10f;
             for (int i = 0; i < 5; i++) for (int k = 0; k < 4; k++)
             {
-                Vector3 p = inv*(pose.At(new Vector3((k & 1) == 0 ? .022f : -.022f, (k & 2) == 0 ? i == 0 ? .010f : .050f : i == 0 ? .145f : .125f, Mathf.Lerp(from, to, i/4f))*m.Size)-c.position)/scale; float x = Mathf.Abs(p.x); if (x > .15f || p.y < -.02f || p.y > .27f) continue;
-                float d = Fit.Front-6*Sq(Mathf.Max(0, x-.05f))-.3f*Mathf.Max(0, p.y-.16f)-p.z; if (d <= 0) continue; most = Mathf.Max(most, d*Mathf.InverseLerp(.15f, .12f, x)*Mathf.InverseLerp(.27f, .22f, p.y)*Mathf.InverseLerp(-.02f, .03f, p.y));
+                Vector3 p = inv*(pose.At(new Vector3((k & 1) == 0 ? .022f : -.022f, (k & 2) == 0 ? i == 0 ? .010f : .050f : i == 0 ? .145f : .125f, Mathf.Lerp(from, to, i/4f))*m.Size)-c.position)/scale; float x = Mathf.Abs(p.x); if (x > .19f || p.y < -.02f || p.y > .27f) continue;
+                float d = Fit.Front-3*Sq(Mathf.Max(0, x-.05f))-.3f*Mathf.Max(0, p.y-.16f)-p.z; if (d <= 0) continue; most = Mathf.Max(most, d*Mathf.InverseLerp(.19f, .15f, x)*Mathf.InverseLerp(.27f, .22f, p.y)*Mathf.InverseLerp(-.02f, .03f, p.y));
             }
             return Mathf.Min(most, .09f)*scale;
         }
