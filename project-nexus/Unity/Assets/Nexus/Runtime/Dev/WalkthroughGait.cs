@@ -102,7 +102,7 @@ namespace Nexus
                     if (ahead)
                     {
                         float want = Nexus.Stride.StepsPerMinute(Nexus.Stride.Of(h.Body.Gait, speed, Nexus.Stride.Leg));
-                        if (Mathf.Abs(m.Steps/want-1) > .08f) beat += $" {name} {c.n} {m.Steps:0} instead of {want:0}";
+                        if (Mathf.Abs(m.Steps/want-1) > .08f) { beat += $" {name} {c.n} {m.Steps:0} instead of {want:0}"; log.AppendLine($"  {name} {c.n}: speed {F2(speed)}, now {F2(h.Speed)}, the rig plans {h.Rig.Cadence:0}, landings {m.Beats}"); }
                     }
                 }
                 // Changes: start, stop, round about, blows from the keyboard in every direction.
@@ -118,7 +118,9 @@ namespace Nexus
                     c.go();
                     yield return Watch(c.s);
                     Row(name, c.n);
-                    if (m.Heading > 720) spun += $" {name} {c.n} {m.Heading:0}";
+                    // The strike itself throws the chest around, there only the body counts.
+                    float turned = c.n == "blow" ? m.Body : m.Heading;
+                    if (turned > 720) spun += $" {name} {c.n} {turned:0}";
                 }
                 Controls.LetGo();
                 if (form == Form.Civilian) continue;

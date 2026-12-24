@@ -44,7 +44,7 @@ namespace Nexus
         bool actUpper;
         public Vector3 Kick, kickV;
         readonly Vector3[] scarfV = new Vector3[3], scarfX = new Vector3[3];
-        int hips, spine, chest, neck, headB, armR, foreR, handR, armL, foreL, handL, footRi, footLi, scarf;
+        int hips, spine, chest, neck, headB, armR, foreR, handR, armL, foreL, handL, footRi, footLi, thighR, scarf;
 
         public string Current => act != null ? act.name : cur;
         public string Base => cur;
@@ -116,6 +116,7 @@ namespace Nexus
             handL = Role("hand_l");
             footRi = Role("foot_r");
             footLi = Role("foot_l");
+            thighR = Role("thigh_r");
             scarf = B("scarf1");
             fingR = B("fing_r");
             thumbR = B("thumb_r");

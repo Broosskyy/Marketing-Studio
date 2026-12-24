@@ -104,7 +104,7 @@ namespace Nexus
             }
             // The hips follow with limited speed: never a snap when the direction flips.
             // Body and hips together stay below what a person can do, the swing of the clip comes on top.
-            float speed = Mathf.Clamp(Mathf.Clamp((want-hipTurn)*9, -420, 420), Mathf.Min(0, -480-spin), Mathf.Max(0, 480-spin));
+            float speed = Mathf.Clamp(Mathf.Clamp((want-hipTurn)*9, -420, 420), Mathf.Min(0, -430-spin), Mathf.Max(0, 430-spin));
             hipTurnV = Mathf.MoveTowards(hipTurnV, speed, 5200*dt);
             hipTurn += hipTurnV*dt;
             if (!moving && Mathf.Abs(hipTurn) < .05f) hipTurn = hipTurnV = 0;
@@ -114,7 +114,7 @@ namespace Nexus
         {
             float rel = (angle-hipTurn)*Mathf.Deg2Rad, ahead = Mathf.Cos(rel), side = Mathf.Sin(rel), wf = ahead*ahead, ws = side*side;
             float want = Mathf.Max(v, Stride.Slowest);
-            pace = Stride.Of(Gait, want, legs.Length > 0 ? legs[0].Reach*scale : Stride.Leg, Mathf.Abs(side), Mathf.Clamp01(-ahead*1.5f), sneak);
+            pace = Stride.Of(Gait, want, legs.Length > 0 ? legs[0].Reach*scale : Stride.Leg, Mathf.Abs(side), Mathf.Clamp01(-ahead*1.5f), sneak, onFeet ? grade : 0);
             float old = phase;
             phase += dt/pace.Cycle;
             if (phase >= 1) phase -= Mathf.Floor(phase);

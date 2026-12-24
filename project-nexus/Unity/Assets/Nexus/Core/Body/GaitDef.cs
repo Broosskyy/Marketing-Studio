@@ -32,7 +32,7 @@ namespace Nexus
 
         // ---- weight
         /// <summary>Fastest turn of the body, degrees per second.</summary>
-        public float Turn = 560;
+        public float Turn = 500;
         /// <summary>How quickly the body starts to turn. Low numbers feel like mass.</summary>
         public float Eager = 13;
         /// <summary>Greatest lean when gaining or losing speed, and into a curve, in degrees.</summary>

@@ -121,9 +121,9 @@ namespace Nexus
         void Gaze(Vector3 up, float dt)
         {
             float want = act != null && !actUpper ? 0 : Mathf.Clamp(Look, -75, 75);
-            look = Kit.Damp(look, want, 11, dt);
+            look = Kit.Damp(look, want, 9, dt);
             if (Mathf.Abs(look) < .2f) return;
-            T[chest].rotation = Quaternion.AngleAxis(look*.28f*(1-AimWeight), up)*T[chest].rotation;
+            T[chest].rotation = Quaternion.AngleAxis(look*.24f*(1-AimWeight), up)*T[chest].rotation;
             T[neck].rotation = Quaternion.AngleAxis(look*.27f, up)*T[neck].rotation;
             T[headB].rotation = Quaternion.AngleAxis(look*.30f, up)*T[headB].rotation;
         }

@@ -39,6 +39,9 @@ namespace Nexus
         public float Hover { get; private set; }
         /// <summary>Highest turning speed of the hips and of the chest around the vertical, degrees per second.</summary>
         public float Heading { get; private set; }
+        /// <summary>The same for the body as a whole, without what the clip does with the trunk (a punch throws the chest around, that is no turn).</summary>
+        public float Body { get; private set; }
+        float rootWas;
         /// <summary>Highest turning speed of any joint and its name, without fingers and cloth.</summary>
         public float Peak { get; private set; }
         public string PeakBone { get; private set; } = "";
@@ -61,6 +64,17 @@ namespace Nexus
             peak = new float[r.T.Length];
         }
 
+        /// <summary>How deep a point is inside the ground: the shortest way out, up or sideways. Upwards alone would call a toe that touches the front of a step by a millimetre thirteen centimetres deep.</summary>
+        float Depth(Vector3 p)
+        {
+            float up = level(p)-p.y;
+            if (up <= .005f) return Mathf.Max(0, up);
+            for (float r = .005f; r < up; r += .005f)
+                for (int i = 0; i < 8; i++)
+                    if (level(p+Quaternion.Euler(0, i*45, 0)*Vector3.forward*r) <= p.y+.0005f) return r;
+            return up;
+        }
+
         static float Yaw(Quaternion q) { Vector3 f = q*Vector3.forward; return Mathf.Atan2(f.x, f.z)*Mathf.Rad2Deg; }
         public void Sample(float dt)
         {
@@ -74,7 +88,11 @@ namespace Nexus
                 float ground = level(ball), h = heel.y-level(heel), b = ball.y-ground, t = tip.y-level(tip), low = Mathf.Min(h, Mathf.Min(b, t));
                 bool on = low < (f.on ? Free : Touch);
                 any |= on;
-                if (-low > Under) { Under = -low; UnderTime = time; }
+                if (low < 0)
+                {
+                    float deep = Mathf.Max(Depth(heel), Mathf.Max(Depth(ball), Depth(tip)));
+                    if (deep > Under) { Under = deep; UnderTime = time; }
+                }
                 Vector3 ankle = (i == 0 ? rig.FootR : rig.FootL).position;
                 High = Mathf.Max(High, ankle.y-ground);
                 if (!first && on && f.on)
@@ -101,6 +119,9 @@ namespace Nexus
             hipSum += hip;
             float head = Yaw(rig.Chest.rotation), body = Yaw(rig.Hips.rotation);
             if (!first && Mathf.Abs(rig.Hips.up.y) > .6f) Heading = Mathf.Max(Heading, Mathf.Max(Mathf.Abs(Mathf.DeltaAngle(headWas, head)), Mathf.Abs(Mathf.DeltaAngle(bodyWas, body)))/dt);
+            float root = rig.transform.eulerAngles.y;
+            if (!first) Body = Mathf.Max(Body, Mathf.Abs(Mathf.DeltaAngle(rootWas, root))/dt);
+            rootWas = root;
             headWas = head;
             bodyWas = body;
             for (int k = 0; k < was.Length; k++)

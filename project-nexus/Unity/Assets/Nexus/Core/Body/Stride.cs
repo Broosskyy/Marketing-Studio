@@ -32,10 +32,11 @@ namespace Nexus
         /// <param name="leg">Length of the leg in metres.</param>
         /// <param name="side">0 along the direction the hips face, 1 straight sideways.</param>
         /// <param name="back">1 walking backwards.</param>
-        public static Pace Of(GaitDef g, float v, float leg, float side = 0, float back = 0, bool low = false)
+        /// <param name="climb">Metres up or down per metre ahead. The steeper, the shorter and quicker the steps: on stairs nobody lifts a foot over a metre.</param>
+        public static Pace Of(GaitDef g, float v, float leg, float side = 0, float back = 0, bool low = false, float climb = 0)
         {
-            float k = (float)Math.Sqrt(leg/Leg), like = v/k;
-            float cad = Read(steps, like)*g.Cadence*(1+.12f*side+.06f*back)*(low ? 1.12f : 1)/k, duty = Math.Min(.72f, Read(ground, like)*g.Contact);
+            float k = (float)Math.Sqrt(leg/Leg), like = v/k, steep = Math.Min(.7f, Math.Abs(climb));
+            float cad = Read(steps, like)*g.Cadence*(1+.12f*side+.06f*back)*(low ? 1.12f : 1)*(1+.4f*steep+.75f*steep*steep)/k, duty = Math.Min(.72f, Read(ground, like)*g.Contact);
             var p = new Pace { Cycle = 120/cad };
             // Sideways and backwards the leg reaches less far. What the foot cannot cover on the ground is covered in the air.
             float most = leg*g.Reach*(1-.30f*side-.16f*back)*(low ? .84f : 1);

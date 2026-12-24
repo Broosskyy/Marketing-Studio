@@ -63,7 +63,9 @@ namespace Nexus
             // Eyes and head go first: into a turn, and while standing after the view.
             bool idle = Grounded && Speed < .3f && !aim && !Blade.Swinging && !emoting && Pose == null && !Busy;
             r.Look = aim || Cam.Orbit ? 0 : idle ? Mathf.Abs(yaw) < 110 ? Mathf.Clamp(yaw, -62, 62)*.6f : 0 : Mathf.DeltaAngle(face+swivel, to)*.8f;
-            r.LeftHand = Guns.Support;
+            // The hand lets go softly: it keeps its last hold until it has left it.
+            if (Guns.Support) r.LeftHand = Guns.Support;
+            else if (r.LeftHandWeight < .03f) r.LeftHand = null;
             r.LeftHandWeight = Kit.Damp(r.LeftHandWeight, Guns.Support && hold != null && hold != "block" && !Guns.Reloading && !Guns.Inspecting && !Blade.Swinging ? 1 : 0, 12, dt);
             r.Tick(dt);
         }
