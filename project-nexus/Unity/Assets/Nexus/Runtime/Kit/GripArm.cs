@@ -66,6 +66,8 @@ namespace Nexus
         bool shuns; Pos3 box; Vector3 boxA, boxB; float thick;
         /// <summary>How deep a forearm that ends at the wrist w and comes along f would stand in that box, in metres.</summary>
         public float Bump(Vector3 w, Vector3 f) => shuns ? Mathf.Max(In(w-f*(.09f*Scale)), In(w-f*(.16f*Scale))) : 0;
+        /// <summary>The same for the upper arm that starts at the shoulder s and goes along u. Its upper half may touch, that is where the stock sits.</summary>
+        float Upper(Vector3 s, Vector3 u) => shuns ? Mathf.Max(In(s+u*(l1*.62f*Scale)), In(s+u*(l1*.92f*Scale))) : 0;
         float In(Vector3 p) { p = box.At(p); return Mathf.Max(0, thick-Vector3.Max(Vector3.zero, Vector3.Max(boxA-p, p-boxB)).magnitude); }
 
         /// <summary>Upper arm and forearm stretched out, in metres.</summary>
@@ -86,7 +88,7 @@ namespace Nexus
             float Cost(float t)
             {
                 float r = t*Mathf.Deg2Rad; Vector3 e = mid+(a*Mathf.Cos(r)+b*Mathf.Sin(r))*h; Vector3 u = (e-s)/a1, f = (w-e)/a2, n = Vector3.Cross(u, f).normalized, c = Vector3.Cross(f, n); float bend = Mathf.Acos(Mathf.Clamp(Vector3.Dot(f, fd), -1, 1))*Mathf.Rad2Deg; Vector3 t0 = f*ta+n*tb+c*tc; float roll = Vector3.SignedAngle(Vector3.ProjectOnPlane(t0, f), Vector3.ProjectOnPlane(th, f), f);
-                return Sq(Mathf.Max(0, bend-6)/28)+Sq(Mathf.Max(0, bend-28)/14)+.45f*Sq(roll/75)+Sq(Mathf.Max(0, Mathf.Abs(roll)-105)/22)+.30f*Sq(t/60)+.6f*Sq(Bump(w, f)/.02f);
+                return Sq(Mathf.Max(0, bend-6)/28)+Sq(Mathf.Max(0, bend-28)/14)+.45f*Sq(roll/75)+Sq(Mathf.Max(0, Mathf.Abs(roll)-105)/22)+.30f*Sq(t/60)+Sq(Mathf.Max(Bump(w, f), Upper(s, u))/.02f);
             }
             float best = 1e9f, pick = 0; for (int i = -7; i <= 7; i++) { float t = i*14, cost = Cost(t); if (warm) cost += .12f*Sq((t-swivel)/30); if (cost < best) { best = cost; pick = t; } }
             // the worse the elbow lies, the sooner it moves

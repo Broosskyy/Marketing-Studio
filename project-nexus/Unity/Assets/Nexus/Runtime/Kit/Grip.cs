@@ -94,8 +94,9 @@ namespace Nexus
                 // a thick breastplate leaves no room to come nearer: then it turns towards the left hand
                 if (over > near && over > 0) { Vector3 g = pose.At(W(m, m.D.Grip)); c += to.normalized*(near*k); var q = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(c-g, L.Up.position-g), Mathf.Min(28, (over-near)*k/Mathf.Max(.1f, (c-g).magnitude)*Mathf.Rad2Deg*1.15f)); pose = new Pos3(g+q*(pose.P-g), q*pose.Q); }
             }
-            if (m.D.Shoulder && aim*lead < .99f) pose.P += rig.Chest.forward*(Off(m, pose)*(1-aim*lead)*Kit.Ease(lead)*o);
-            float worked = Worked(m, reloading); Head(m, pose, dir, aim*lead*o);
+            // aimed it only gives as much as a shoulder pushed forward, and along the barrel, so it still points at the target
+            if (m.D.Shoulder) { float away = Off(m, pose)*Kit.Ease(lead)*o; pose.P += rig.Chest.forward*(away*(1-aim*lead))+pose.Q*Vector3.forward*(Mathf.Min(away, .018f*scale)*aim*lead); }
+            float worked = Worked(m, reloading); Head(m, pose, dir, aim*lead*o, dt);
             // right hand
             rightW = Mathf.Max(Kit.Ease(lead), 1-o)*Mathf.Clamp01(m.Out*3.5f); var goal = pose*rel; Vector3 up = lean*Vector3.up, side = lean*Vector3.right, fwd = lean*Vector3.forward, hintR = side*tuned.ElbowR.x+up*tuned.ElbowR.y+fwd*tuned.ElbowR.z; Vector3 shrug = up*(tuned.Shrug*aim*(m.D.Shoulder ? 1 : 0)); if (worked > 0) goal = Pos3.Lerp(goal, Bolt(m, pose), Kit.Ease(worked));
             Fence(R, m, pose); R.Reach(goal, hintR, shrug, rightW, dt); Tilt = 0;
@@ -105,6 +106,12 @@ namespace Nexus
             {
                 var q = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(goal.Q*R.Fd, R.Hand.position-R.Fore.position), Mathf.Min(30, R.Bend-29)*spare); Vector3 mid = goal.At(R.Middle(m.D.Radius*m.Size, Fit));
                 pose = new Pos3(mid+q*(pose.P-mid), q*pose.Q); goal = new Pos3(mid+q*(goal.P-mid), q*goal.Q); R.Reach(goal, hintR, Vector3.zero, rightW, 0);
+            }
+            // turned that way its stock may have come back into the chest
+            if (m.D.Shoulder && aim*lead < .99f && worked <= 0 && lead >= 1 && m.Out >= 1)
+            {
+                Vector3 d = rig.Chest.forward*(Off(m, pose)*(1-aim*lead));
+                if (d.sqrMagnitude > 1e-6f) { pose.P += d; goal.P += d; R.Reach(goal, hintR, Vector3.zero, rightW, 0); }
             }
             if (R.Miss > .004f && worked <= 0 && m.Out >= 1 && lead >= 1) { Vector3 d = R.Hand.position-goal.P; pose.P += d; }
             // between a clip that swings the arm and the aim of the body the hand is on its way: what it holds goes with it
@@ -121,17 +128,35 @@ namespace Nexus
             float want = 0; if (m.D.Shoulder && !OneHand && m.D.Support != Support.None && lastPose) { Vector3 c = Pocket+root.rotation*lastTurn*(OnPoint(m, m.D.From)-Butt(m)); want = Mathf.Clamp((Vector3.Distance(c, L.Up.position)-(.572f+.028f*aim*lead)*scale)/(.0040f*scale), 0, 32)*Kit.Ease(lead); }
             side_ = Kit.Damp(side_, want, 8, dt); if (side_ < .05f) return; Vector3 up = lean*Vector3.up; Transform chest = rig.Chest, spine = chest.parent, neck = rig.Neck, head = rig.HeadBone; spine.rotation = Quaternion.AngleAxis(side_*.4f, up)*spine.rotation; chest.rotation = Quaternion.AngleAxis(side_*.6f, up)*chest.rotation; neck.rotation = Quaternion.AngleAxis(-side_*.5f, up)*neck.rotation; head.rotation = Quaternion.AngleAxis(-side_*.5f, up)*head.rotation;
         }
-        /// <summary>How far a gun has to go forward so that its stock lies in front of the chest and not in it. The chest is a barrel: furthest in the middle, falling off to the sides and towards the collar.</summary>
+        /// <summary>How far a gun has to go forward so that its rear part lies in front of the chest and not in it.</summary>
         float Off(Item m, Pos3 pose)
         {
-            var c = rig.Chest; var inv = Quaternion.Inverse(c.rotation); float most = 0, from = m.D.Butt.z+.01f, to = m.D.Grip.z+.10f;
-            for (int i = 0; i < 5; i++) for (int k = 0; k < 4; k++)
+            var rear = m.D.Rear; if (rear == null) return 0; var c = rig.Chest; var inv = Quaternion.Inverse(c.rotation); Vector3 out_ = m.Stock ? (m.Stock.localPosition-m.StockHome)*m.Size : Vector3.zero; float most = 0;
+            for (int i = 0; i < rear.Length; i++) for (int k = -1; k <= 1; k += 2)
             {
-                Vector3 p = inv*(pose.At(new Vector3((k & 1) == 0 ? .022f : -.022f, (k & 2) == 0 ? i == 0 ? .010f : .050f : i == 0 ? .145f : .125f, Mathf.Lerp(from, to, i/4f))*m.Size)-c.position)/scale; float x = Mathf.Abs(p.x); if (x > .19f || p.y < -.02f || p.y > .27f) continue;
-                float d = Fit.Front-3*Sq(Mathf.Max(0, x-.05f))-.3f*Mathf.Max(0, p.y-.16f)-p.z; if (d <= 0) continue; most = Mathf.Max(most, d*Mathf.InverseLerp(.19f, .15f, x)*Mathf.InverseLerp(.27f, .22f, p.y)*Mathf.InverseLerp(-.02f, .03f, p.y));
+                Vector3 p = inv*(pose.At(new Vector3(rear[i].x*k, rear[i].y, rear[i].z)*m.Size+(i < 6 ? out_ : Vector3.zero))-c.position)/scale; float x = Mathf.Abs(p.x); if (x > .17f || p.y < -.04f || p.y > .28f) continue;
+                float d = Fit.FrontAt(x, p.y)+.002f-p.z; if (d > most) most = Mathf.Max(most, d*Mathf.InverseLerp(.17f, .15f, x)*Mathf.InverseLerp(.28f, .25f, p.y)*Mathf.InverseLerp(-.04f, 0, p.y));
             }
-            return Mathf.Min(most, .09f)*scale;
+            return Mathf.Min(most, .11f)*scale;
         }
+        /// <summary>How deep the lower face stands in the rear part of the gun, metres.</summary>
+        float Jaw(Item m, Pos3 pose)
+        {
+            var rear = m.D.Rear; if (rear == null) return 0; var head = Pos3.Of(rig.HeadBone); var inv = pose.Inverse; Vector3 out_ = m.Stock ? (m.Stock.localPosition-m.StockHome)*m.Size : Vector3.zero; float most = 0;
+            for (int i = 0; i < jaw.Length; i++) for (int s = -1; s <= 1; s += 2)
+            {
+                Vector3 p = inv.At(head.At(new Vector3(jaw[i].x*s, jaw[i].y, jaw[i].z)*scale)); if (p.z < rear[0].z*m.Size+out_.z || p.z > rear[8].z*m.Size) continue;
+                for (int k = 0; k < 8; k += 2)
+                {
+                    float a = rear[k].z*m.Size+(k < 6 ? out_.z : 0), b = rear[k+2].z*m.Size+(k < 4 ? out_.z : 0); if (p.z < a || p.z > b) continue; float t = (p.z-a)/Mathf.Max(.001f, b-a), top = Mathf.Lerp(rear[k+1].y, rear[k+3].y, t)*m.Size, low = Mathf.Lerp(rear[k].y, rear[k+2].y, t)*m.Size, wide = Mathf.Lerp(Mathf.Max(rear[k].x, rear[k+1].x), Mathf.Max(rear[k+2].x, rear[k+3].x), t)*m.Size;
+                    most = Mathf.Max(most, Mathf.Min(Mathf.Min(top-p.y, p.y-low), wide-Mathf.Abs(p.x))); break;
+                }
+            }
+            return most;
+        }
+        /// <summary>Lower edge of the face from the head joint: chin, jaw, cheek.</summary>
+        static readonly Vector3[] jaw = { new Vector3(.018f, -.060f, .078f), new Vector3(.034f, -.060f, .050f), new Vector3(.048f, -.042f, .030f), new Vector3(.046f, -.040f, .062f), new Vector3(.060f, -.020f, .025f), new Vector3(.055f, -.020f, .060f) };
+        float cheek = 1;
         /// <summary>What the clips of the moment allow, looked up only when they change.</summary>
         Quaternion lean = Quaternion.identity; string based = "", acted = ""; bool rests = true, far_, keeps = true, points; float one;
         float side_; Quaternion lastTurn = Quaternion.identity; bool lastPose;
@@ -142,7 +167,7 @@ namespace Nexus
         }
 
         /// <summary>Tells an arm where the gun is. Only long guns are in the way of a forearm.</summary>
-        void Fence(GripArm a, Item m, Pos3 pose) { if (m.D.Shoulder) a.Shun(pose, new Vector3(-.025f, .035f, m.D.Butt.z)*m.Size, new Vector3(.025f, .130f, m.D.From.z+.10f)*m.Size, Fit.Sleeve); else a.Free(); }
+        void Fence(GripArm a, Item m, Pos3 pose) { if (m.D.Shoulder) a.Shun(pose, new Vector3(-.025f, .035f, 0)*m.Size+Vector3.forward*Butt(m).z, new Vector3(.025f, .130f, m.D.From.z+.10f)*m.Size, Fit.Sleeve); else a.Free(); }
 
         /// <summary>The wrist of the right hand in the space of the weapon.</summary>
         Pos3 Lies(Item m, float turnBy, float cantBy)
@@ -176,10 +201,14 @@ namespace Nexus
         static float Bore(Item m) => m.Muzzle ? In(m, m.Muzzle.position).y : .1f;
 
         /// <summary>Bring the eye to the sight line: the neck leans over and forward, the face keeps looking at the target.</summary>
-        void Head(Item m, Pos3 pose, Vector3 dir, float weight)
+        void Head(Item m, Pos3 pose, Vector3 dir, float weight, float dt)
         {
             float w = weight*Mathf.Lerp(.45f, 1, bare); if (w < .01f || !m.D.Shoulder) return; Transform neck = rig.Neck, head = rig.HeadBone; Vector3 line = pose.At(W(m, m.D.Sight)), f = pose.Q*Vector3.forward, eye = head.position+head.rotation*new Vector3(.020f, .035f, .072f)*scale, d = line-eye; d -= f*Vector3.Dot(d, f); Vector3 arm = eye-neck.position; Vector3 ax = Vector3.Cross(arm, d); if (ax.sqrMagnitude < 1e-8f) return;
-            float deg = Mathf.Min(Fit.Cheek, d.magnitude/arm.magnitude*Mathf.Rad2Deg)*w; ax.Normalize(); neck.rotation = Quaternion.AngleAxis(deg*.62f, ax)*neck.rotation; head.rotation = Quaternion.AngleAxis(deg*.38f, ax)*head.rotation; var back = Quaternion.FromToRotation(head.rotation*Vector3.forward, dir); head.rotation = Quaternion.Slerp(Quaternion.identity, back, .75f*w)*head.rotation;
+            float deg = Mathf.Min(Fit.Cheek, d.magnitude/arm.magnitude*Mathf.Rad2Deg)*w; ax.Normalize(); Quaternion n0 = neck.localRotation, h0 = head.localRotation;
+            void Lean(float k) { neck.localRotation = n0; head.localRotation = h0; neck.rotation = Quaternion.AngleAxis(deg*k*.62f, ax)*neck.rotation; head.rotation = Quaternion.AngleAxis(deg*k*.38f, ax)*head.rotation; var back = Quaternion.FromToRotation(head.rotation*Vector3.forward, dir); head.rotation = Quaternion.Slerp(Quaternion.identity, back, .75f*w)*head.rotation; }
+            // the cheek comes down on the stock, not into it: as far over as the lower face stays free
+            float lo = -.6f, hi = 1; Lean(1); if (Jaw(m, pose) > .003f*scale) for (int i = 0; i < 5; i++) { float k = (lo+hi)/2; Lean(k); if (Jaw(m, pose) > .003f*scale) hi = k; else lo = k; } else lo = 1;
+            cheek = Kit.Damp(cheek, lo, 14, dt); Lean(cheek);
         }
 
         void Put(Item m, Pos3 s) { m.M.transform.SetPositionAndRotation(s.P, s.Q); }

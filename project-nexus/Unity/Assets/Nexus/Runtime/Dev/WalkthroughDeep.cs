@@ -200,7 +200,7 @@ namespace Nexus
             foreach (var r in rig.GetComponentsInChildren<Renderer>())
             {
                 // the flames of the nozzles are called after their width and are not part of the body
-                if (!r.enabled || r.name.Length == 0 || char.IsDigit(r.name[0]) || r.GetComponentInParent<NxModel>() is NxModel own && Weapon_(rig, own) || r.name.Contains("lod") || r.name.StartsWith("layer")) continue;
+                if (!r.enabled || r.name.Length == 0 || char.IsDigit(r.name[0]) || r.GetComponentInParent<NxModel>() is NxModel own && Weapon_(rig, own) || r.name.Contains("lod") || r.name.StartsWith("layer") || /* hair gives way */ r.name == "hair") continue;
                 Vector3[] p, n;
                 Matrix4x4 m;
                 Mesh from;
@@ -278,8 +278,29 @@ namespace Nexus
                 if (d <= deep) continue;
                 deep = d;
                 Vector3 o = rig.Chest.InverseTransformPoint(c.p);
-                where = $"{c.part} in {skins[c.of]} at {o.x*100:0} {o.y*100:0} {o.z*100:0}";
+                where = $"{c.part} in {skins[c.of]} at {o.x*100:0} {o.y*100:0} {o.z*100:0}, {Limb(rig, c.p)}";
             }
+        }
+        /// <summary>The part of the body a point is nearest to.</summary>
+        static string Limb(Rig rig, Vector3 p)
+        {
+            string name = "chest";
+            float best = 9;
+            void Try(string n, string a, string b)
+            {
+                Transform s = rig.Joint(a), e = rig.Joint(b);
+                if (!s || !e) return;
+                Vector3 v = e.position-s.position;
+                float t = Mathf.Clamp01(Vector3.Dot(p-s.position, v)/v.sqrMagnitude), d = Vector3.Distance(p, s.position+v*t);
+                if (d < best) { best = d; name = $"{n} {t*100:0}% {d*1000:0} mm"; }
+            }
+            Try("upper arm r", "arm_r", "fore_r");
+            Try("forearm r", "fore_r", "hand_r");
+            Try("upper arm l", "arm_l", "fore_l");
+            Try("forearm l", "fore_l", "hand_l");
+            Try("neck", "neck", "head");
+            if (best > .075f) name = $"trunk, nearest {name}";
+            return name;
         }
         /// <summary>The drawn skin is one frame older than the bones. Hold the figure still until it has caught up, also where a scope hides it.</summary>
         IEnumerator Still()
