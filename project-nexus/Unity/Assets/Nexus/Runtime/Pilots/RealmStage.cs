@@ -44,10 +44,22 @@ namespace Nexus
         public static RealmStage Open(Transform parent) { if (I) return I; I = Kit.Child(parent, "Realms").gameObject.AddComponent<RealmStage>(); MatterTool.Create(I.transform); return I; }
         void Awake()
         {
-            var key = new byte[32]; new System.Random(Environment.TickCount).NextBytes(key); island = Island(); House = new Gatehouse(key); Me = new Traveller { Id = "me", Has = f => Game.Profile.Flag(f), State = Owned }; Now = Of(RealmBook.Meridian); House.Enter(Me);
+            var key = new byte[32]; new System.Random(Environment.TickCount).NextBytes(key); island = Island(); House = new Gatehouse(key); Me = new Traveller { Id = "me", Has = f => Game.Profile.Flag(f), State = Owned }; Now = Of(RealmBook.Meridian); House.Enter(Me); StartCoroutine(FirstUse());
             var save = Save; if (save != null) { Doer.Bag.Load(save.bag); foreach (string t in save.things) { var m = Made.Load(t); if (m != null) Doer.Things.Add(m); } } Doer.Bag.Room = 400_000_000;
         }
         void OnDestroy() { Restore(); if (sky) Destroy(sky); if (I == this) I = null; }
+        /// <summary>Longest frame while the shaders of the realms were drawn for the first time, in milliseconds. The driver compiles them then.</summary>
+        public float FirstDraw { get; private set; }
+        System.Collections.IEnumerator FirstUse()
+        {
+            var box = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(box.GetComponent<Collider>()); var m = Instantiate(box.GetComponent<MeshFilter>().sharedMesh); m.SetColors(new Color32[m.vertexCount]); box.SetActive(false);
+            for (int k = 0; k < 2; k++)
+            {
+                var mat = MatterStage.Dress(k == 0); var g = new GameObject("first use"); g.transform.SetParent(Cam.I ? Cam.I.transform : transform, false); g.transform.localPosition = Vector3.forward*3; g.transform.localScale = Vector3.one*.004f; g.AddComponent<MeshFilter>().sharedMesh = m; g.AddComponent<MeshRenderer>().sharedMaterial = mat;
+                for (int i = 0; i < 4; i++) { yield return null; FirstDraw = Mathf.Max(FirstDraw, Time.unscaledDeltaTime*1000); } Destroy(g); Destroy(mat);
+            }
+            Destroy(m); Destroy(box);
+        }
         // The pilots keep their own file next to the save of the game, so that nothing they do can harm that one.
         static string File => Game.SaveFile.Replace(".json", "_realms.json");
         static RealmSave held; static string heldOf;
@@ -185,9 +197,10 @@ namespace Nexus
         {
             var h = Game.Hero; var from = Now; Now = to; Restore(); if (from.Stage && from != to) from.Stage.gameObject.SetActive(false);
             if (to.Stage) { to.Stage.gameObject.SetActive(true); to.Stage.Root.position = to.At; if (to.Realm.Laws.Pull == Pull.Centre) { var up = new Vector3(at.X, at.Y, at.Z); to.Turn = Quaternion.FromToRotation(up, Vector3.up); to.Stage.Root.rotation = to.Turn; } Physics.SyncTransforms(); Sky_(to.Realm); }
+            if (Anomaly.I) Anomaly.I.enabled = !to.Stage;                                                              // belongs to the city and would pull the gravity back to one
             Vector3 p = to.Out(at); h.Gravity = to.Realm.Laws.Gravity; h.Teleport(p, yaw); h.Safe = p; Me.Realm = to.Realm.Id;
         }
-        void Restore() { if (Game.Hero) Game.Hero.Gravity = gravity; if (oldSky) { RenderSettings.skybox = oldSky; oldSky = null; Look.Refresh(); } }
+        void Restore() { if (Anomaly.I) Anomaly.I.enabled = true; if (Game.Hero) Game.Hero.Gravity = gravity; if (oldSky) { RenderSettings.skybox = oldSky; oldSky = null; Look.Refresh(); } }
 
         /// <summary>A round realm turns so that the hero always stands on top of it. Rules, saves and other beings never notice, they live in the realm's own space.</summary>
         void Turn(Hero h)

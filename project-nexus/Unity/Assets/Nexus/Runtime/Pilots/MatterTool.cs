@@ -70,7 +70,7 @@ namespace Nexus
         public MatterAnswer Gather(RealmStage R, MatterStage s, Vector3 at, float radius = 5)
         {
             var h = Game.Hero; var r = Ask(R, s, new MatterAsk { Do = MatterDo.Gather, At = s.In(at), Radius = radius }); if (!r.Ok) { r = Ask(R, s, new MatterAsk { Do = MatterDo.Gather, At = s.In(h.transform.position), Radius = radius }); at = h.transform.position; }
-            if (r.Ok) { var c = Matters.Get(R.Doer.Bag.Most); Vector3 hand = h.Rig.HandR.position; Fx.Beam(at, hand, .3f, .3f, Fx.Amber, Fx.White, true); Fx.Emit(Puff.Chip, at, (hand-at).normalized, .3f, 22, (hand-at).magnitude*1.6f, .2f, .6f, new Color(c.R, c.G, c.B).linear, 1.2f); Sfx.Play("pickup", h.Center, .7f, .8f); Hud.Loot((r.Grams/1e6f).ToString("0.0")+" t", Looks.Rarity(Rarity.Common)); } return r;
+            if (r.Ok) { var c = Matters.Get(R.Doer.Bag.Most); Vector3 hand = h.Rig.HandR.position; Fx.Beam(at, hand, .3f, .3f, Fx.Amber, Fx.White, true); Fx.Emit(Puff.Glow, at, (hand-at).normalized, .3f, 22, (hand-at).magnitude*1.6f, .16f, .6f, new Color(c.R, c.G, c.B)*1.6f, 1.2f); Sfx.Play("pickup", h.Center, .7f, .8f); Hud.Loot((r.Grams/1e6f).ToString("0.0")+" t", Looks.Rarity(Rarity.Common)); } return r;
         }
         public MatterAsk Plan(MatterStage s, Vector3 hit, Vector3 normal)
         {

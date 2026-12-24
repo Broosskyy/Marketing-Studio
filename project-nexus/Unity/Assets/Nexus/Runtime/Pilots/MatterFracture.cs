@@ -20,7 +20,7 @@ namespace Nexus
 
         public static MatterFracture Create(Transform parent, Vector3 at, Vector3 size, int count, int seed, string kind)
         {
-            var f = Kit.Child(parent, "fracture").gameObject.AddComponent<MatterFracture>(); f.transform.position = at; f.matter = Matters.Get(kind); f.mat = new Material(Kit.Sh("Matter")) { name = "fracture" }; var w = System.Diagnostics.Stopwatch.StartNew(); f.Cut(size, count, seed); f.CutMs = w.Elapsed.TotalMilliseconds; f.Whole(); return f;
+            var f = Kit.Child(parent, "fracture").gameObject.AddComponent<MatterFracture>(); f.transform.position = at; f.matter = Matters.Get(kind); f.mat = MatterStage.Dress(false); var w = System.Diagnostics.Stopwatch.StartNew(); f.Cut(size, count, seed); f.CutMs = w.Elapsed.TotalMilliseconds; f.Whole(); return f;
         }
         void OnDestroy() { foreach (var p in pieces) if (p.M) Destroy(p.M); if (whole) Destroy(whole.GetComponent<MeshFilter>().sharedMesh); if (mat) Destroy(mat); }
 
@@ -55,7 +55,7 @@ namespace Nexus
         Mesh Build(List<List<Vector3>> faces, Vector3 at, System.Random r, out float volume)
         {
             var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color32>(); var uv = new List<Vector2>(); var ix = new List<int>(); float k = .86f+.18f*(float)r.NextDouble(); var col = new Color32((byte)Mathf.Min(255, matter.R*255*k), (byte)Mathf.Min(255, matter.G*255*k), (byte)Mathf.Min(255, matter.B*255*k), matter.Glow); volume = 0;
-            foreach (var f in faces) { var mid = Vector3.zero; foreach (var p in f) mid += p; mid /= f.Count; var nn = Vector3.Cross(f[1]-f[0], f[2]-f[0]).normalized; bool turn = Vector3.Dot(nn, mid-at) < 0; if (turn) nn = -nn; int o = v.Count; foreach (var p in f) { v.Add(p-at); n.Add(nn); c.Add(col); uv.Add(Vector2.one*.5f); } for (int i = 1; i+1 < f.Count; i++) { ix.Add(o); ix.Add(turn ? o+i+1 : o+i); ix.Add(turn ? o+i : o+i+1); volume += Mathf.Abs(Vector3.Dot(f[0]-at, Vector3.Cross(f[i]-at, f[i+1]-at)))/6; } }
+            foreach (var f in faces) { var mid = Vector3.zero; foreach (var p in f) mid += p; mid /= f.Count; var nn = Vector3.Cross(f[1]-f[0], f[2]-f[0]).normalized; bool turn = Vector3.Dot(nn, mid-at) < 0; if (turn) nn = -nn; int o = v.Count; foreach (var p in f) { v.Add(p-at); n.Add(nn); c.Add(col); uv.Add(new Vector2(0, 1)); } for (int i = 1; i+1 < f.Count; i++) { ix.Add(o); ix.Add(turn ? o+i+1 : o+i); ix.Add(turn ? o+i : o+i+1); volume += Mathf.Abs(Vector3.Dot(f[0]-at, Vector3.Cross(f[i]-at, f[i+1]-at)))/6; } }
             var m = new Mesh { name = "piece" }; m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetUVs(0, uv); m.SetTriangles(ix, 0); m.RecalculateBounds(); return m;
         }
 

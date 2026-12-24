@@ -6,6 +6,16 @@ Shader "Nexus/Matter"
         _MainTex ("Albedo", 2D) = "white" {}
         [Normal] _BumpMap ("Normal", 2D) = "bump" {}
         _MaskMap ("Metal, occlusion, height, smoothness", 2D) = "linearGrey" {}
+        _GrassA ("Grass", 2D) = "white" {}
+        [Normal] _GrassN ("Grass normal", 2D) = "bump" {}
+        _EarthA ("Earth", 2D) = "white" {}
+        [Normal] _EarthN ("Earth normal", 2D) = "bump" {}
+        _RockA ("Rock", 2D) = "white" {}
+        [Normal] _RockN ("Rock normal", 2D) = "bump" {}
+        _BrickA ("Masonry", 2D) = "white" {}
+        [Normal] _BrickN ("Masonry normal", 2D) = "bump" {}
+        _WoodA ("Timber", 2D) = "white" {}
+        [Normal] _WoodN ("Timber normal", 2D) = "bump" {}
         _WearColor ("Edge wear", Color) = (1,1,1,1)
         [HDR] _Emission ("Emission", Color) = (0,0,0,0)
         [HDR] _ShinyA ("Shiny A", Color) = (1,1,1,1)
@@ -36,22 +46,50 @@ Shader "Nexus/Matter"
             #pragma vertex NxVertex
             #pragma fragment Ground
             #include "Nexus.hlsl"
+            TEXTURE2D(_GrassA); TEXTURE2D(_GrassN); TEXTURE2D(_EarthA); TEXTURE2D(_EarthN); TEXTURE2D(_RockA); TEXTURE2D(_RockN); TEXTURE2D(_BrickA); TEXTURE2D(_BrickN); TEXTURE2D(_WoodA); TEXTURE2D(_WoodN); SAMPLER(sampler_GrassA); SAMPLER(sampler_GrassN);
+            struct Three { float3 p, dx, dy, w; };
+            // One picture from three sides. Sides that hardly count are left out.
+            float3 Tint3(TEXTURE2D(t), Three q, float f)
+            {
+                float3 c = 0; q.p *= f; q.dx *= f; q.dy *= f;
+                [branch] if (q.w.x > .02) c += q.w.x*SAMPLE_TEXTURE2D_GRAD(t, sampler_GrassA, q.p.zy, q.dx.zy, q.dy.zy).rgb;
+                [branch] if (q.w.y > .02) c += q.w.y*SAMPLE_TEXTURE2D_GRAD(t, sampler_GrassA, q.p.xz, q.dx.xz, q.dy.xz).rgb;
+                [branch] if (q.w.z > .02) c += q.w.z*SAMPLE_TEXTURE2D_GRAD(t, sampler_GrassA, q.p.xy, q.dx.xy, q.dy.xy).rgb;
+                return c;
+            }
+            float3 Bump3(TEXTURE2D(t), Three q, float f)
+            {
+                float3 c = 0; q.p *= f; q.dx *= f; q.dy *= f;
+                [branch] if (q.w.x > .02) { float2 n = UnpackNormal(SAMPLE_TEXTURE2D_GRAD(t, sampler_GrassN, q.p.zy, q.dx.zy, q.dy.zy)).xy; c += q.w.x*float3(0, n.y, n.x); }
+                [branch] if (q.w.y > .02) { float2 n = UnpackNormal(SAMPLE_TEXTURE2D_GRAD(t, sampler_GrassN, q.p.xz, q.dx.xz, q.dy.xz)).xy; c += q.w.y*float3(n.x, 0, n.y); }
+                [branch] if (q.w.z > .02) { float2 n = UnpackNormal(SAMPLE_TEXTURE2D_GRAD(t, sampler_GrassN, q.p.xy, q.dx.xy, q.dy.xy)).xy; c += q.w.z*float3(n.x, n.y, 0); }
+                return c;
+            }
             half4 Ground(NxVaryings i) : SV_Target
             {
-                UNITY_SETUP_INSTANCE_ID(i); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); float edge; NxClipReveal(i.positionOS, edge); float3 nw = NxUnit(i.normalWS);
-                // uv.x names the chunk (see MatterMesh.Smooth), so the grain runs on across its border. uv.y is one where the matter was worked and keeps its edges.
-                float code = round(i.uv.x); float3 p = i.positionOS+16*(float3(fmod(code, 64), fmod(floor(code/64), 64), floor(code/4096))-32);
-                float worked = smoothstep(.5, .95, i.uv.y); float3 fn = normalize(cross(ddy(i.positionWS), ddx(i.positionWS))+1e-9); fn *= dot(fn, nw) < 0 ? -1 : 1; nw = normalize(lerp(nw, fn, worked));
-                // Vertex colour carries the kinds of matter blended by amount, alpha is glow. Everything finer comes from noise in the space of the realm.
-                float far = saturate(distance(i.positionWS, _WorldSpaceCameraPos)/70); float big = NxFbm(p*.11), mid = NxFbm(p*1.3+big*2), fine = NxNoise(p*float3(13, 5, 13));
-                float layers = NxNoise(float3(p.x*.12, p.y*1.6+big*2, p.z*.12));
-                float3 tint = pow(abs(i.color.rgb), 2.2); tint = lerp(dot(tint, float3(.30, .59, .11)).xxx, tint, .70); float3 hue = lerp(float3(.84, .96, 1.10), float3(1.18, 1.02, .82), smoothstep(.25, .75, big));
-                // Courses of stones on worked faces: every second row is shifted by half a stone.
-                float3 on = abs(TransformWorldToObjectDir(fn)); float2 q = (on.y > .6 ? p.xz : on.x > on.z ? p.zy : p.xy)*float2(1, 2); q.x += frac(floor(q.y)*.5); float2 f = abs(frac(q)-.5); float joint = smoothstep(.455, .485, max(f.x, f.y*.985))*worked*(1-far*far); float stone = NxNoise(float3(floor(q)*3.7, 1));
-                float grain = lerp(lerp(.80, 1.20, mid)*lerp(.90, 1.10, layers)*lerp(1, lerp(.78, 1.22, fine), 1-far), lerp(.84, 1.14, stone)*lerp(.92, 1.08, fine)*(1-.42*joint), worked);
-                NxSurface s; s.albedo = tint*hue*grain; s.metallic = 0; s.smoothness = lerp(.12, .34, 1-mid); s.occlusion = lerp(.8, 1, mid)*(1-.3*joint); s.alpha = 1; s.coat = 0;
-                float3 e = float3(.09, 0, 0); float3 b0 = p*1.3+big*2; float h0 = NxFbm(b0); float3 g = float3(NxFbm(b0+e.xyy)-h0, NxFbm(b0+e.yxy)-h0, NxFbm(b0+e.yyx)-h0)/.09; s.normalWS = normalize(nw-TransformObjectToWorldDir(g+1e-5, false)*.30*(1-.7*far)*(1-.8*worked));
-                s.emission = tint*i.color.a*(1.15+.35*sin(_Time.y*1.3+p.x*.4+p.z*.3))*(.7+.6*mid);
+                UNITY_SETUP_INSTANCE_ID(i); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); float edge; NxClipReveal(i.positionOS, edge); float3 no = NxUnit(TransformWorldToObjectDir(NxUnit(i.normalWS)));
+                // uv.x names the chunk (see MatterMesh.Smooth), so everything runs on across its border. uv.y is the grain, vertex colour the tint and in alpha the glow.
+                float code = round(i.uv.x), k = i.uv.y; Three q; q.p = i.positionOS+16*(float3(fmod(code, 64), fmod(floor(code/64), 64), floor(code/4096))-32); q.dx = ddx(i.positionOS); q.dy = ddy(i.positionOS);
+                float3 w = abs(no); w *= w; w *= w; q.w = w/(w.x+w.y+w.z); float3 tint = pow(abs(i.color.rgb), 2.2), tex, bump = 0; bool fine = _NxQuality.w > .5; float gloss = .15, metal = 0;
+                float broad = NxNoise(q.p*.09), spots = NxNoise(q.p*.31+9)*.6+NxNoise(q.p*1.7)*.4;
+                [branch] if (k > 1.5)
+                {
+                    // Worked matter: masonry in courses, timber in boards, the rest even.
+                    [branch] if (k < 2.5) { tex = Tint3(_BrickA, q, .5); if (fine) bump = Bump3(_BrickN, q, .5); gloss = .22; }
+                    else if (k > 4.5) { tex = Tint3(_WoodA, q, .5); if (fine) bump = Bump3(_WoodN, q, .5); gloss = .3; }
+                    else { tex = .62*lerp(.92, 1.06, spots); gloss = k > 3.5 ? .55 : .8; metal = k > 3.5 ? .85 : 0; }
+                }
+                else
+                {
+                    // Natural ground: grass, earth and rock change over in a ragged line and not in a soft gradient.
+                    float r = k+(NxNoise(q.p*2.3)-.5)*.55; float grass = smoothstep(.38, .58, -r), rock = smoothstep(.38, .58, r), earth = 1-grass-rock; tex = 0;
+                    [branch] if (grass > .01) { tex += grass*Tint3(_GrassA, q, .25); if (fine) bump += grass*Bump3(_GrassN, q, .25); }
+                    [branch] if (earth > .01) { tex += earth*Tint3(_EarthA, q, .25); if (fine) bump += earth*Bump3(_EarthN, q, .25); }
+                    [branch] if (rock > .01) { tex += rock*Tint3(_RockA, q, .1667); if (fine) bump += rock*Bump3(_RockN, q, .1667); }
+                    tint *= lerp(1, lerp(float3(1.16, 1.02, .82), float3(.86, .98, .96), smoothstep(.25, .75, broad)), .35+.65*grass); gloss = lerp(.14, .25, rock);
+                }
+                NxSurface s; s.albedo = tex*tint*lerp(.86, 1.06, spots); s.metallic = metal; s.smoothness = gloss; s.occlusion = 1; s.alpha = 1; s.coat = 0;
+                s.normalWS = normalize(TransformObjectToWorldDir(normalize(no+bump*.9), false)); s.emission = tint*i.color.a*(1.15+.35*sin(_Time.y*1.3+q.p.x*.4+q.p.z*.3))*(.7+.6*spots);
                 half4 c = NxLight(i, s, v); c.rgb = NxFog(c.rgb, i.positionWS); return c;
             }
             ENDHLSL

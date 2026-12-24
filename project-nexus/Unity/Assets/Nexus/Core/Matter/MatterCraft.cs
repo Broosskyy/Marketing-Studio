@@ -240,7 +240,7 @@ namespace Nexus
         /// </summary>
         public (int back, int left) Restore(string by, Func<MatterDeed, bool> choose, Plot within = null)
         {
-            int back = 0, left = 0; var all = History.Backwards.Where(d => !d.Undone && choose(d)).ToList();
+            int back = 0, left = 0; var all = History.Backwards.Where(d => !d.Undone && d.What != MatterDo.Undo && choose(d)).ToList();   // taking back an earlier restore would bring the damage back
             deed = new MatterDeed { Id = History.Next, Time = Now, Who = by, What = MatterDo.Undo };
             foreach (var d in all)
             {
