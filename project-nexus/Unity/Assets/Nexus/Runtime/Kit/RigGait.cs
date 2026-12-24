@@ -69,7 +69,8 @@ namespace Nexus
         void Part(int gait, int dir, float w)
         {
             if (w < .02f) return;
-            var c = Bank.Get(names[gait, dir], Gait.Set);
+            // A family may have drawn only some of them: then ahead stands for every direction and walking for every speed.
+            var c = Bank.Get(names[gait, dir], Gait.Set) ?? Bank.Get(names[gait, 0], Gait.Set) ?? Bank.Get(names[0, 0], Gait.Set);
             if (c == null) return;
             for (int i = 0; i < parts; i++) if (part[i] == c) { share[i] += w; return; }
             if (parts == part.Length) return;
@@ -84,7 +85,7 @@ namespace Nexus
             if (moving)
             {
                 float angle = Mathf.Atan2(go.x, go.z)*Mathf.Rad2Deg, v = plan.magnitude;
-                want = Stride.Hips(angle)*(steady ? 1 : .8f)*Mathf.InverseLerp(.15f, .9f, v);
+                want = !bent ? 0 : Stride.Hips(angle)*(steady ? 1 : .8f)*Mathf.InverseLerp(.15f, .9f, v);
                 Steps(dt, angle, v);
             }
             else if (other != null)
@@ -99,9 +100,10 @@ namespace Nexus
                 float o = time;
                 time += dt;
                 Fire(clip, o, time);
-                if (clip.loop && time > clip.Length) time -= clip.Length;
-                Bank.Sample(clip, time, basePose);
+                if (clip != null && clip.loop && time > clip.Length) time -= clip.Length;
+                if (clip != null) Bank.Sample(clip, time, basePose); else basePose.Rest();
             }
+            Draw?.Invoke(basePose);
             // The hips follow with limited speed: never a snap when the direction flips.
             // Body and hips together stay below what a person can do, the swing of the clip comes on top.
             float speed = Mathf.Clamp(Mathf.Clamp((want-hipTurn)*9, -420, 420), Mathf.Min(0, -430-spin), Mathf.Max(0, 430-spin));
@@ -119,6 +121,7 @@ namespace Nexus
             phase += dt/pace.Cycle;
             if (phase >= 1) phase -= Mathf.Floor(phase);
             wasPhase = old;
+            Pairs(dt);
 
             // Which clips. Speeds count relative to the leg, so a giant walks where a person would have to run.
             parts = 0;
@@ -163,7 +166,7 @@ namespace Nexus
             for (int i = 0; i < parts; i++) Bank.Add(part[i], phase*part[i].Length, basePose, ref sum, share[i]);
             // Hardly moving: mostly the standing pose.
             float stand = 1-Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.1f, .75f, shows));
-            if (stand > .01f) Bank.Add(Bank.Get(sneak ? "crouch" : Gait.Idle, Gait.Set) ?? Bank.Get("idle"), still, basePose, ref sum, sum*stand/(1.0001f-stand));
+            if (stand > .01f || sum <= 0) Bank.Add(Bank.Get(sneak ? "crouch" : Gait.Idle, Gait.Set) ?? Bank.Get("idle"), still, basePose, ref sum, sum <= 0 ? 1 : sum*stand/(1.0001f-stand));
             ClipBank.Norm(basePose, sum);
             Shape(swing*(steady ? .6f : 1));
             if (!onFeet) Beat(old);
@@ -185,7 +188,7 @@ namespace Nexus
             for (int i = 1; i < parts; i++) if (share[i] > share[main]) main = i;
             var m = Bank.Mean(part[main]).Q;
             var q = basePose.Q;
-            void Turn(int b, float k) => q[b] = Quaternion.SlerpUnclamped(m[b], q[b], k);
+            void Turn(int b, float k) { if (b >= 0) q[b] = Quaternion.SlerpUnclamped(m[b], q[b], k); }
             Turn(hips, swing);
             Turn(spine, swing);
             Turn(chest, swing);
@@ -198,7 +201,7 @@ namespace Nexus
         /// <summary>Step sounds for figures whose feet are not placed (far away).</summary>
         void Beat(float old)
         {
-            if (Event == null || parts == 0) return;
+            if (Event == null || legs.Length == 0) return;
             bool wrap = phase < old;
             if (wrap) Event(sneak ? "soft_r" : "step_r");
             if (old < .5f && (phase >= .5f || wrap)) Event(sneak ? "soft_l" : "step_l");

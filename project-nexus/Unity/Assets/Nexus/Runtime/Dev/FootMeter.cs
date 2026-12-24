@@ -12,7 +12,7 @@ namespace Nexus
     public sealed class FootMeter
     {
         /// <summary>A sole point closer to the ground than this touches it.</summary>
-        const float Touch = .012f, Free = .017f;
+        readonly float Touch = .012f, Free = .017f, big;
         sealed class Foot { public Vector3 heel, ball, tip, ankle; public bool on; public float since; public readonly List<float> lands = new List<float>(); public float ankleLow = 9; }
         readonly Rig rig;
         readonly Func<Vector3, float> level;
@@ -54,8 +54,12 @@ namespace Nexus
         int air, hoverN;
         float hipHigh = -9, hipLow = 9, hipSum, hoverSum;
 
-        public FootMeter(Rig r, Func<Vector3, float> ground)
+        /// <param name="size">How many times larger than a person the body is: a giant may touch the ground a little less exactly.</param>
+        public FootMeter(Rig r, Func<Vector3, float> ground, float size = 1)
         {
+            big = size;
+            Touch *= big;
+            Free *= big;
             rig = r;
             level = ground;
             feet = new Foot[r.Legs];
@@ -68,8 +72,8 @@ namespace Nexus
         float Depth(Vector3 p)
         {
             float up = level(p)-p.y;
-            if (up <= .005f) return Mathf.Max(0, up);
-            for (float r = .005f; r < up; r += .005f)
+            if (up <= .005f*big) return Mathf.Max(0, up);
+            for (float r = .005f*big; r < up; r += .005f*big)
                 for (int i = 0; i < 8; i++)
                     if (level(p+Quaternion.Euler(0, i*45, 0)*Vector3.forward*r) <= p.y+.0005f) return r;
             return up;

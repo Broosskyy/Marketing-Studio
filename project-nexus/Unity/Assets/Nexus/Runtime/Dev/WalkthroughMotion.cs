@@ -142,6 +142,8 @@ namespace Nexus
         {
             public Transform Root;
             public Rig Rig;
+            /// <summary>All speeds of the scenes times this, for bodies that are smaller or larger than people.</summary>
+            public float Like = 1;
             public void Gone() => Destroy(Root.gameObject);
         }
         static readonly Dictionary<string, string> usual = new Dictionary<string, string> { ["juno"] = "light", ["halcyon"] = "grace", ["basalt"] = "heavy", ["trooper_a"] = "fighter", ["trooper_b"] = "knight", ["cindermail"] = "heavy" };
@@ -149,6 +151,7 @@ namespace Nexus
         static Figure Puppet(string who)
         {
             var w = who.Split(':');
+            if (w[0] == "made") return Stranger(w[1]);
             var f = new Figure { Root = new GameObject("figure "+who).transform };
             bool suit = w[0] == "halcyon" || w[0] == "basalt";
             var m = Kit.Spawn("heroes/"+(suit ? "juno" : w[0]), f.Root);
@@ -219,7 +222,7 @@ namespace Nexus
                 s = scene;
                 origin = P = Ground0(s.World);
                 var w = s.Script(0);
-                if (s.Start > 0) V = w.V;
+                if (s.Start > 0) V = w.V*F.Like;
                 Put();
             }
             void Put()
@@ -231,9 +234,10 @@ namespace Nexus
             public void Step()
             {
                 var w = s.Script(T);
+                w.V *= F.Like;
                 var g = F.Rig.Gait;
                 T += dt;
-                V = Vector3.MoveTowards(V, w.V, s.Rate*dt);
+                V = Vector3.MoveTowards(V, w.V, s.Rate*F.Like*dt);
                 Vector3 d = w.V.sqrMagnitude > .1f ? w.V : V;
                 float want = w.Face ? w.Yaw : d.sqrMagnitude > .1f ? Mathf.Atan2(d.x, d.z)*Mathf.Rad2Deg : Yaw;
                 F.Rig.Look = Mathf.DeltaAngle(Yaw, want)*.8f;
@@ -246,7 +250,7 @@ namespace Nexus
                 if (w.Hit > 0) F.Rig.Jolt(Vector3.back, w.Hit);
                 if (w.Drop > 0) F.Rig.Impact(w.Drop);
                 F.Rig.Hold(w.Hold ? "aim_rifle" : null, 1, .1f);
-                if (l.magnitude > .15f) F.Rig.Go(l, w.Face, w.Low);
+                if (l.magnitude > .15f*F.Like) F.Rig.Go(l, w.Face, w.Low);
                 else F.Rig.Play(w.Low ? "crouch" : g.Idle, .3f);
                 F.Rig.Tick(dt);
             }
@@ -408,6 +412,17 @@ idle; juno; clip:idle_light; yaw=25
 idle; halcyon; clip:idle_grace; yaw=25
 idle; basalt; clip:idle_heavy; yaw=25
 ";
+        const string strangeStrips = @"
+bodies; made:cube; stop; from=1.3; to=2.4
+bodies; made:cloud; run
+bodies; made:worm; walk
+bodies; made:torso; run
+bodies; made:dog; walk
+bodies; made:dog; run
+bodies; made:spider; run; tall=.6; up=.12
+bodies; made:beetle; walk; tall=5; up=1.2
+bodies; made:giant; walk; tall=60; up=26
+";
         /// <summary>Lines "sheet; figure; scene or clip:name; option=value ..." with the options from, to, yaw, pitch, tall, up, fix, feet. Without a time a scene shows one step cycle.</summary>
         IEnumerator Strips()
         {
@@ -418,7 +433,7 @@ idle; basalt; clip:idle_heavy; yaw=25
             const int columns = 9;
             Eye(280, 380, 16);
             string file = Argument("-nexus-strips");
-            var lines = (file != null && File.Exists(file) ? File.ReadAllText(file) : usualStrips).Split('\n').Select(l => l.Trim()).Where(l => l != "" && l[0] != '#').Select(l => l.Split(';').Select(x => x.Trim()).ToArray()).ToList();
+            var lines = (file != null && File.Exists(file) ? File.ReadAllText(file) : usualStrips+strangeStrips).Split('\n').Select(l => l.Trim()).Where(l => l != "" && l[0] != '#').Select(l => l.Split(';').Select(x => x.Trim()).ToArray()).ToList();
             foreach (var group in lines.GroupBy(l => l[0]))
             {
                 var rows = group.ToList();

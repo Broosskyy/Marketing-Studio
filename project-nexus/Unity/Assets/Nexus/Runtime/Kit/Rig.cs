@@ -44,26 +44,41 @@ namespace Nexus
         bool actUpper;
         public Vector3 Kick, kickV;
         readonly Vector3[] scarfV = new Vector3[3], scarfX = new Vector3[3];
-        int hips, spine, chest, neck, headB, armR, foreR, handR, armL, foreL, handL, footRi, footLi, thighR, scarf;
+        /// <summary>Joints by their role, -1 where this body has none. Only the trunk (hips) is always there. Nothing may be turned without asking.</summary>
+        int hips, spine = -1, chest = -1, neck = -1, headB = -1, armR = -1, foreR = -1, handR = -1, armL = -1, foreL = -1, handL = -1, footRi = -1, footLi = -1, thighR = -1, scarf = -1;
+        /// <summary>The trunk can bend: spine and chest. And: these are the common 28 joints of people, for which the measures in the code are written.</summary>
+        bool bent, person;
+        /// <summary>Rest pose of a body without clips.</summary>
+        Quaternion[] rest;
+        Transform chestT, headT, handRT, handLT, foreRT, foreLT, footRT, footLT;
 
         public string Current => act != null ? act.name : cur;
         public string Base => cur;
         public bool Acting => act != null;
         public float ActionTime => act != null ? actTime : -1;
+        /// <summary>Places on the body, never null: where a part is missing, the nearest one that is there (no head: neck, chest, trunk. No foot: the place on the ground). Good for looking and aiming at.
+        /// Whether a part exists tell HasHead, HasHands and Legs.</summary>
         public Transform Hips => T[hips];
-        public Transform Chest => T[chest];
-        public Transform HeadBone => T[headB];
-        public Transform HandR => T[handR];
-        public Transform HandL => T[handL];
-        public Transform FootR => T[footRi];
-        public Transform FootL => T[footLi];
-        public Transform ForeR => T[foreR];
-        public Transform ForeL => T[foreL];
+        public Transform Chest => chestT;
+        public Transform HeadBone => headT;
+        public Transform HandR => handRT;
+        public Transform HandL => handLT;
+        public Transform FootR => footRT;
+        public Transform FootL => footLT;
+        public Transform ForeR => foreRT;
+        public Transform ForeL => foreLT;
+        public bool HasHead => headB >= 0;
+        public bool HasHands => handR >= 0 && handL >= 0;
+        /// <summary>A pose from code instead of a clip, asked for once per frame: turns relative to the rest pose, joints by Bank.Bone(name). Weight, lean, blows and steps come on top.</summary>
+        public Action<Pose> Draw;
 
         public static Rig On(NxModel m, GaitDef gait = null, string family = "human")
         {
             var r = m.gameObject.AddComponent<Rig>();
-            r.Bank = ClipBank.Of(family);
+            // A model without the trunk of that family is another kind of body: it moves with its own joints.
+            var b = ClipBank.Of(family);
+            r.Bank = b != null && m.Bone(b.Bones[0]) ? b : ClipBank.Bare(m);
+            r.person = b != null && r.Bank == b && family == "human";
             if (gait != null) r.Gait = gait;
             // The turntable of the showroom turns the figure, not its feet. A test bench that wants real steps switches them on.
             r.Feet = !m.GetComponentInParent<Showroom>();
@@ -86,12 +101,43 @@ namespace Nexus
             var names = Bank.Bones;
             int n = names.Length;
             T = new Transform[n];
-            for (int i = 0; i < n; i++)
-            {
-                T[i] = m.Bone(names[i]);
-                if (!T[i]) T[i] = Kit.Child(i == 0 ? transform : T[0], names[i]);
-            }
-            rootBind = T[0].localPosition;
+            for (int i = 0; i < n; i++) T[i] = m.Bone(names[i]);
+            hips = Mathf.Max(0, Bank.Bone("hips"));
+            if (!T[hips]) T[hips] = Trunk(m, names[hips]);
+            // Joints of the family that this model lacks get an empty stand-in, so that clips can run through. They have no role.
+            int J(string s) { int i = Bank.Bone(s); return i >= 0 && T[i] ? i : -1; }
+            spine = J("spine");
+            chest = J("chest");
+            neck = J("neck");
+            headB = J("head");
+            armR = J("arm_r");
+            foreR = J("fore_r");
+            handR = J("hand_r");
+            armL = J("arm_l");
+            foreL = J("fore_l");
+            handL = J("hand_l");
+            footRi = J("foot_r");
+            footLi = J("foot_l");
+            thighR = J("thigh_r");
+            scarf = J("scarf1") >= 0 && J("scarf2") >= 0 && J("scarf3") >= 0 ? J("scarf1") : -1;
+            fingR = J("fing_r");
+            thumbR = J("thumb_r");
+            fingL = J("fing_l");
+            thumbL = J("thumb_l");
+            bent = spine >= 0 && chest >= 0;
+            Transform Near(Transform or, params int[] of) { foreach (int i in of) if (i >= 0) return T[i]; return or; }
+            chestT = Near(T[hips], chest, spine);
+            headT = Near(chestT, headB, neck);
+            foreRT = Near(chestT, foreR, armR);
+            foreLT = Near(chestT, foreL, armL);
+            handRT = Near(foreRT, handR);
+            handLT = Near(foreLT, handL);
+            footRT = Near(transform, footRi);
+            footLT = Near(transform, footLi);
+            BindLegs();
+            for (int i = 0; i < n; i++) if (!T[i]) T[i] = Kit.Child(T[hips], names[i]);
+            rootBind = T[hips].localPosition;
+            if (Bank.Empty) { rest = new Quaternion[n]; for (int i = 0; i < n; i++) rest[i] = T[i].localRotation; }
             basePose = new Pose(n);
             upper = new Pose(n);
             action = new Pose(n);
@@ -100,32 +146,18 @@ namespace Nexus
             before = new Pose(n);
             off = new Vector3[n];
             offV = new Vector3[n];
-            // Roles by name. A skeleton without a role (a beast without arms) gets the hips there, so nothing breaks.
-            int B(string s) => Bank.Bone(s);
-            int Role(string s) => Mathf.Max(0, B(s));
-            hips = Role("hips");
-            spine = Role("spine");
-            chest = Role("chest");
-            neck = Role("neck");
-            headB = Role("head");
-            armR = Role("arm_r");
-            foreR = Role("fore_r");
-            handR = Role("hand_r");
-            armL = Role("arm_l");
-            foreL = Role("fore_l");
-            handL = Role("hand_l");
-            footRi = Role("foot_r");
-            footLi = Role("foot_l");
-            thighR = Role("thigh_r");
-            scarf = B("scarf1");
-            fingR = B("fing_r");
-            thumbR = B("thumb_r");
-            fingL = B("fing_l");
-            thumbL = B("thumb_l");
             mask = new bool[n];
             for (int i = 0; i < n; i++) mask[i] = !(i == hips || names[i].StartsWith("thigh") || names[i].StartsWith("shin") || names[i].StartsWith("foot") || names[i].StartsWith("toe") || names[i].StartsWith("scarf"));
-            BindLegs();
             Play("idle", 0);
+        }
+        /// <summary>A body without any joint (a cube, a cloud, a swarm) gets one: its middle. Everything it shows hangs on it, so it can lean, sink, stagger and float like everybody else.</summary>
+        Transform Trunk(NxModel m, string name)
+        {
+            var t = Kit.Child(transform, name);
+            if (m.parts.Length > 0) t.position = m.Bounds.center;
+            t.rotation = transform.rotation;
+            for (int i = transform.childCount-1; i >= 0; i--) { var c = transform.GetChild(i); if (c != t) c.SetParent(t, true); }
+            return t;
         }
 
         /// <summary>Move another model with the same skeleton onto this one. Rigid nodes named bone__piece are hung on that bone.</summary>
@@ -133,7 +165,7 @@ namespace Nexus
         {
             var root = m.transform; root.SetParent(transform, false); root.localPosition = Vector3.zero; root.localRotation = Quaternion.identity; var names = Bank.Bones;
             var model = new Vector3[names.Length]; for (int i = 0; i < names.Length; i++) { var b = m.Bone(names[i]); model[i] = b ? root.InverseTransformPoint(b.position) : Vector3.zero; }
-            foreach (var p in m.parts) if (p.renderer is SkinnedMeshRenderer s) { var b = s.bones; for (int i = 0; i < b.Length; i++) { int k = b[i] ? Bank.Bone(b[i].name) : 0; b[i] = k >= 0 ? T[k] : Own(b[i].name) ?? T[handOf(b[i].name)]; } s.bones = b; s.rootBone = T[hips]; }
+            foreach (var p in m.parts) if (p.renderer is SkinnedMeshRenderer s) { var b = s.bones; for (int i = 0; i < b.Length; i++) { int k = b[i] ? Bank.Bone(b[i].name) : 0; b[i] = k >= 0 ? T[k] : Own(b[i].name) ?? HandOf(b[i].name); } s.bones = b; s.rootBone = T[hips]; }
             foreach (var t in m.nodes)
             {
                 int k = t.name.IndexOf("__", StringComparison.Ordinal); if (k < 0 || t.parent != root) continue; int bone = Bank.Bone(t.name.Substring(0, k)); if (bone < 0) continue; Vector3 p = t.localPosition-model[bone]; var q = t.localRotation; t.SetParent(T[bone], false); t.localPosition = p; t.localRotation = q;
@@ -143,7 +175,7 @@ namespace Nexus
 
         /// <summary>Joint that only V2 people have: fingers, eyes.</summary>
         Transform Own(string n) { var m = GetComponent<NxModel>(); return m ? m.Bone(n) : null; }
-        int handOf(string n) => n.EndsWith("_l") ? handL : n.EndsWith("_r") ? handR : 0;
+        Transform HandOf(string n) => n.EndsWith("_l") ? handLT : n.EndsWith("_r") ? handRT : T[hips];
 
         // ---------------------------------------------------------------- layers
         /// <summary>Base clip of the whole body. A family with its own version of the clip shows that one.</summary>
@@ -151,7 +183,12 @@ namespace Nexus
         {
             if (cur == name && !moving && other == null) return;
             var c = Bank.Get(name, Gait.Set);
-            if (c == null) return;
+            if (c == null)
+            {
+                // A family without this clip: standing it goes on as it was, walking it stops in the way it stands.
+                if (!moving && other == null) return;
+                c = Bank.Get(Gait.Idle, Gait.Set) ?? Bank.Get("idle");
+            }
             cur = name;
             clip = c;
             other = null;
@@ -164,7 +201,7 @@ namespace Nexus
         {
             if (name == null) { upTarget = 0; upFade = blend; return; }
             var c = Bank.Get(name, Gait.Set);
-            if (c == null) return;
+            if (c == null) { upTarget = 0; upFade = blend; return; }
             if (up != c)
             {
                 if (up != null && upWeight > .05f) Soften(blend);
@@ -202,8 +239,9 @@ namespace Nexus
             SampleBase(dt);
             Layers(dt);
             Smooth(dt);
-            for (int i = 0; i < T.Length; i++) T[i].localRotation = mix.Q[i];
-            if (Hands != null && fingR >= 0) Hands.Tick(mix.Q[fingR], mix.Q[thumbR], mix.Q[fingL], mix.Q[thumbL]);
+            if (rest == null) for (int i = 0; i < T.Length; i++) T[i].localRotation = mix.Q[i];
+            else for (int i = 0; i < T.Length; i++) T[i].localRotation = rest[i]*mix.Q[i];
+            if (Hands != null && fingR >= 0 && thumbR >= 0 && fingL >= 0 && thumbL >= 0) Hands.Tick(mix.Q[fingR], mix.Q[thumbR], mix.Q[fingL], mix.Q[thumbL]);
             T[hips].localPosition = rootBind+mix.Root*size;
             Procedural(dt);
         }
@@ -216,17 +254,20 @@ namespace Nexus
         {
             mix.Set(basePose);
             var m = mix.Q;
-            Quaternion h = m[hips], s = h*m[spine], c = s*m[chest];
+            Quaternion h = m[hips], s = bent ? h*m[spine] : h, c = bent ? s*m[chest] : h;
             upWeight = Mathf.MoveTowards(upWeight, upTarget, dt/Mathf.Max(.01f, upFade));
             if (up != null && upWeight > 0)
             {
                 upTime += dt;
                 Bank.Sample(up, upTime, upper);
                 float w = Kit.Ease(upWeight), body = w*(steady || !moving ? .94f : .55f);
-                Quaternion us = upper.Q[hips]*upper.Q[spine], uc = us*upper.Q[chest];
                 for (int i = 0; i < m.Length; i++) if (mask[i]) m[i] = w >= 1 ? upper.Q[i] : Quaternion.Slerp(m[i], upper.Q[i], w);
-                s = Quaternion.Slerp(s, us, body);
-                c = Quaternion.Slerp(c, uc, body);
+                if (bent)
+                {
+                    Quaternion us = upper.Q[hips]*upper.Q[spine], uc = us*upper.Q[chest];
+                    s = Quaternion.Slerp(s, us, body);
+                    c = Quaternion.Slerp(c, uc, body);
+                }
             }
             if (act != null)
             {
@@ -237,13 +278,16 @@ namespace Nexus
                 // While the figure travels, the legs go on walking under an action that would stand.
                 actLegs = Mathf.MoveTowards(actLegs, actUpper || moving && act.plant && go.sqrMagnitude > 1 ? 0 : 1, dt*6);
                 float w = Kit.Ease(actWeight), low = w*Kit.Ease(actLegs);
-                Quaternion ah = action.Q[hips], us = ah*action.Q[spine], uc = us*action.Q[chest];
                 for (int i = 0; i < m.Length; i++) { float k = mask[i] ? w : low; if (k > 0) m[i] = k >= 1 ? action.Q[i] : Quaternion.Slerp(m[i], action.Q[i], k); }
                 mix.Root = Vector3.Lerp(mix.Root, action.Root, low);
                 h = m[hips];
-                float body = actUpper ? w*.8f : w;
-                s = Quaternion.Slerp(s, us, body);
-                c = Quaternion.Slerp(c, uc, body);
+                if (bent)
+                {
+                    float body = actUpper ? w*.8f : w;
+                    Quaternion us = action.Q[hips]*action.Q[spine], uc = us*action.Q[chest];
+                    s = Quaternion.Slerp(s, us, body);
+                    c = Quaternion.Slerp(c, uc, body);
+                }
                 var was = act;
                 if (actTime >= len) { act = null; actWeight = 0; }
                 Fire(was, o, actTime);
@@ -256,13 +300,14 @@ namespace Nexus
                 s = Quaternion.AngleAxis(hipTurn*Mathf.Lerp(.5f, .8f, free), Vector3.up)*s;
                 c = Quaternion.AngleAxis(hipTurn*free, Vector3.up)*c;
             }
+            m[hips] = h;
+            if (!bent) return;
             if (Gait.Stoop != 0)
             {
                 s *= Quaternion.AngleAxis(Gait.Stoop*.5f, Vector3.right);
                 c *= Quaternion.AngleAxis(Gait.Stoop, Vector3.right);
-                m[neck] = Quaternion.AngleAxis(-Gait.Stoop*.8f, Vector3.right)*m[neck];
+                if (neck >= 0) m[neck] = Quaternion.AngleAxis(-Gait.Stoop*.8f, Vector3.right)*m[neck];
             }
-            m[hips] = h;
             m[spine] = Quaternion.Inverse(h)*s;
             m[chest] = Quaternion.Inverse(s)*c;
         }

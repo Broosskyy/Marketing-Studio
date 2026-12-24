@@ -41,7 +41,7 @@ namespace Nexus
             Weigh(dt);
             Lean_(dt);
             float p = Mathf.Clamp(Aim.y, -70, 70)*AimWeight, y = Mathf.Clamp(Aim.x, -80, 80)*AimWeight;
-            if (AimWeight > .01f)
+            if (AimWeight > .01f && bent)
             {
                 Vector3 right = transform.right;
                 var q = Quaternion.AngleAxis(y*.5f, upv)*Quaternion.AngleAxis(-p*.5f, right);
@@ -52,12 +52,12 @@ namespace Nexus
             Kit.Spring(ref Kick, ref kickV, Vector3.zero, 4.2f, .62f, dt);
             if (Kick.sqrMagnitude > 1e-6f)
             {
-                T[chest].rotation = Quaternion.AngleAxis(Kick.z*9, transform.right)*Quaternion.AngleAxis(Kick.x*8, upv)*T[chest].rotation;
-                T[handR].position += transform.TransformVector(new Vector3(0, Kick.y*.02f, Kick.z*.03f));
+                if (chest >= 0) T[chest].rotation = Quaternion.AngleAxis(Kick.z*9, transform.right)*Quaternion.AngleAxis(Kick.x*8, upv)*T[chest].rotation;
+                if (handR >= 0) T[handR].position += transform.TransformVector(new Vector3(0, Kick.y*.02f, Kick.z*.03f));
             }
             Feet_(dt);
-            Hands_(dt);
-            if (scarf >= 0 && scarf+2 < T.Length) Cloth(dt);
+            if (armR >= 0 && armL >= 0 && HasHands) Hands_(dt);
+            if (scarf >= 0) Cloth(dt);
         }
 
         /// <summary>The hips hang on a spring behind the movement of the body: they stay back at the start, run on when it stops, and sink when it lands.</summary>
@@ -68,7 +68,7 @@ namespace Nexus
             float w = Gait.Spring*Mathf.PI*2;
             int n = Mathf.Max(1, Mathf.CeilToInt(w*dt/.3f));
             float h = dt/n;
-            Vector3 push = onFeet ? new Vector3(-a.x, 0, -a.z)*(.42f*Gait.Lag) : Vector3.zero;
+            Vector3 push = Carried ? new Vector3(-a.x, 0, -a.z)*(.42f*Gait.Lag) : Vector3.zero;
             for (int i = 0; i < n; i++)
             {
                 sagV += (push-w*w*sag-2*Gait.Damp*w*sagV)*h;
@@ -76,24 +76,28 @@ namespace Nexus
             }
             sag = new Vector3(Mathf.Clamp(sag.x, -.14f, .14f), Mathf.Clamp(sag.y, -.46f, .05f), Mathf.Clamp(sag.z, -.16f, .16f));
             // Stairs: the body goes up in steps, the hips in a line.
-            step = Mathf.Clamp(step, -.38f, .38f);
+            step = Mathf.Clamp(step, -.38f*big, .38f*big);
             if (!onFeet) step = Kit.Damp(step, 0, 14, dt);
             float s = step;
             step = Kit.Damp(step, 0, Mathf.Lerp(7, 12, Mathf.InverseLerp(2, 9, plan.magnitude)), dt);
-            Vector3 up = sag;
+            Vector3 up = sag*build;
             up.y += s/Mathf.Max(.01f, scale);
-            if (Gait.Float > 0) up.y += Gait.Float+.035f*Mathf.Sin(Time.time*1.7f);
+            if (Gait.Float > 0) up.y += (Gait.Float+.035f*Mathf.Sin(Time.time*1.7f))*build;
             T[hips].localPosition += up;
         }
 
+        /// <summary>The ground bears the body: it stands on feet, floats just above, or lies on it without any legs.</summary>
+        bool Carried => onFeet || Gait.Float > 0 || legs.Length == 0 && Feet;
+
         void Lean_(float dt)
         {
+            bool carried = Carried;
             Vector3 a = Quaternion.Inverse(transform.rotation)*accel;
             float speed = Mathf.InverseLerp(.5f, 5, plan.magnitude+moved.magnitude*.5f), calm = steady || AimWeight > .5f ? .55f : 1;
-            float f = onFeet || Gait.Float > 0 ? Gait.Lean*Tanh(a.z/16)*calm : 0, s = onFeet || Gait.Float > 0 ? Gait.Bank*Tanh(a.x/15)*Mathf.Lerp(.5f, 1, speed)*calm : 0;
+            float f = carried ? Gait.Lean*Tanh(a.z/16)*calm : 0, s = carried ? Gait.Bank*Tanh(a.x/15)*Mathf.Lerp(.5f, 1, speed)*calm : 0;
             if (Gait.Float > 0) f += Mathf.Clamp(go.z*3, -14, 22)*(moving ? 1 : 0);
             // Uphill into the slope, downhill a little back over the heels.
-            if (onFeet && plan.sqrMagnitude > .3f) f += Mathf.Clamp(grade*(grade > 0 ? 24 : 13), -8, 13)*Vector3.Dot(plan.normalized, transform.forward);
+            if (carried && Gait.Float <= 0 && plan.sqrMagnitude > .3f) f += Mathf.Clamp(grade*(grade > 0 ? 24 : 13), -8, 13)*Vector3.Dot(plan.normalized, transform.forward);
             leanF = Kit.Damp(leanF, f, Mathf.Min(16, Gait.Eager), dt);
             leanS = Kit.Damp(leanS, s, Mathf.Min(14, Gait.Eager*.9f), dt);
             float fwd = leanF+LeanForward, roll = leanS+Lean;
@@ -103,18 +107,20 @@ namespace Nexus
                 var q = Quaternion.AngleAxis(-roll, transform.forward)*Quaternion.AngleAxis(fwd, transform.right);
                 var h = T[hips];
                 Vector3 arm = h.position-transform.position;
-                if (onFeet || Gait.Float > 0) h.position = transform.position+Vector3.Lerp(arm, Quaternion.AngleAxis(-leanS, transform.forward)*Quaternion.AngleAxis(leanF, transform.right)*arm, .55f);
+                if (carried) h.position = transform.position+Vector3.Lerp(arm, Quaternion.AngleAxis(-leanS, transform.forward)*Quaternion.AngleAxis(leanF, transform.right)*arm, .55f);
                 h.rotation = q*h.rotation;
                 // The eyes stay on the horizon.
-                T[neck].rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.Inverse(q), onFeet ? .5f : .2f)*T[neck].rotation;
+                if (neck >= 0) T[neck].rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.Inverse(q), onFeet ? .5f : .2f)*T[neck].rotation;
             }
             Kit.Spring(ref jolt, ref joltV, Vector3.zero, 2.6f, .5f, dt);
             if (jolt.sqrMagnitude < .02f) return;
             Vector3 j = Vector3.ClampMagnitude(jolt, 32);
             var k = Quaternion.AngleAxis(j.x*.4f, transform.right)*Quaternion.AngleAxis(j.z*.4f, transform.forward);
+            // Without a trunk that bends the whole body staggers.
+            if (!bent) { T[hips].rotation = k*T[hips].rotation; return; }
             T[spine].rotation = k*T[spine].rotation;
             T[chest].rotation = k*T[chest].rotation;
-            T[headB].rotation = Quaternion.Inverse(k)*T[headB].rotation;
+            if (headB >= 0) T[headB].rotation = Quaternion.Inverse(k)*T[headB].rotation;
         }
         static float Tanh(float x) { float e = Mathf.Exp(2*Mathf.Clamp(x, -4, 4)); return (e-1)/(e+1); }
 
@@ -123,9 +129,9 @@ namespace Nexus
             float want = act != null && !actUpper ? 0 : Mathf.Clamp(Look, -75, 75);
             look = Kit.Damp(look, want, 9, dt);
             if (Mathf.Abs(look) < .2f) return;
-            T[chest].rotation = Quaternion.AngleAxis(look*.24f*(1-AimWeight), up)*T[chest].rotation;
-            T[neck].rotation = Quaternion.AngleAxis(look*.27f, up)*T[neck].rotation;
-            T[headB].rotation = Quaternion.AngleAxis(look*.30f, up)*T[headB].rotation;
+            if (bent) T[chest].rotation = Quaternion.AngleAxis(look*.24f*(1-AimWeight), up)*T[chest].rotation;
+            if (neck >= 0) T[neck].rotation = Quaternion.AngleAxis(look*.27f, up)*T[neck].rotation;
+            if (headB >= 0) T[headB].rotation = Quaternion.AngleAxis(look*.30f, up)*T[headB].rotation;
         }
 
         void Cloth(float dt)

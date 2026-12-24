@@ -26,17 +26,18 @@ namespace Nexus
     {
         public Vector3 Root;
         public readonly Quaternion[] Q;
+        public void Rest() { Root = Vector3.zero; for (int i = 0; i < Q.Length; i++) Q[i] = Quaternion.identity; }
         public Pose(int n) { Q = new Quaternion[n]; for (int i = 0; i < n; i++) Q[i] = Quaternion.identity; }
         public void Set(Pose p) { Root = p.Root; Array.Copy(p.Q, Q, Q.Length); }
     }
 
     /// <summary>
     /// Baked clips of one skeleton family. "human" are the 28 joints of heroes.bytes, written by Art/anim.py. Another family brings its own file Resources/Anims/(family).bytes
-    /// with its own bones, everything that plays clips only asks for names.
+    /// with its own bones, everything that plays clips only asks for names. A body without a file has a bank without clips (Bare).
     /// </summary>
     public sealed class ClipBank
     {
-        [Serializable] class Head { public int version, stride; public string[] bones; public RigClip[] clips; }
+        [Serializable] class Head { public int version, stride; public float leg; public string[] bones; public RigClip[] clips; }
         static readonly Dictionary<string, ClipBank> all = new Dictionary<string, ClipBank>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => all.Clear();
 
@@ -49,12 +50,33 @@ namespace Nexus
         public string[] Bones => head.bones;
         public IEnumerable<string> Names => clips.Keys;
 
+        /// <summary>Length of the leg the clips were drawn for, 0 if the family does not say.</summary>
+        public float Leg => head.leg;
+        public bool Empty => clips.Count == 0;
+
+        /// <summary>Null when a family has brought no clips. Nobody gets the clips of people by accident.</summary>
         public static ClipBank Of(string family)
         {
             if (all.TryGetValue(family, out var b)) return b;
             byte[] f = family == "human" ? Walkthrough.Swap("-nexus-anims") ?? Resources.Load<TextAsset>("Anims/heroes").bytes : Resources.Load<TextAsset>("Anims/"+family)?.bytes;
-            if (f == null) { Kit.Lack("clips of "+family); return Of("human"); }
-            return all[family] = new ClipBank(f);
+            return all[family] = f == null ? null : new ClipBank(f);
+        }
+        /// <summary>Only the joints a model has, at least its trunk, and no clips. The figure then lives from its rest pose, from what its owner draws (Rig.Draw), its weight, its lean and its steps.</summary>
+        public static ClipBank Bare(NxModel m)
+        {
+            var n = new List<string>();
+            foreach (var b in m.bones)
+                if (b && !n.Contains(b.name))
+                    // The joint everything hangs on comes first: it is the trunk.
+                    if (System.Array.IndexOf(m.bones, b.parent) < 0 && !(n.Count > 0 && n[0] == "hips")) n.Insert(0, b.name); else n.Add(b.name);
+            if (n.Count == 0) n.Add("hips");
+            return new ClipBank(new Head { bones = n.ToArray(), clips = new RigClip[0], stride = 3+4*n.Count }, new float[0]);
+        }
+        ClipBank(Head h, float[] d)
+        {
+            head = h;
+            data = d;
+            for (int i = 0; i < h.bones.Length; i++) index[h.bones[i]] = i;
         }
         ClipBank(byte[] f)
         {
@@ -115,6 +137,7 @@ namespace Nexus
         }
         public static void Norm(Pose p, float sum)
         {
+            if (sum <= 0) { p.Rest(); return; }
             p.Root /= sum;
             var q = p.Q;
             for (int n = 0; n < q.Length; n++)
