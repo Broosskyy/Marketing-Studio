@@ -101,7 +101,7 @@ Die erste Stunde steht in [NEW_PLAYER_EXPERIENCE.md](NEW_PLAYER_EXPERIENCE.md). 
 | 8 | jemand fragt, ob er bei dir wohnen darf | Bewohner, kleines Dorf | eigene Gesetze |
 | 9 | dein Ort braucht mehr Platz, als da ist | eigene Welt | – |
 
-Stufen 1 bis 4 liegen in der ersten Stunde, 5 bis 6 in den ersten fünf, 7 bis 9 kommen, wann du willst. Tiefe Erklärungen sind Türen, keine Pflicht: Wer den Schmied fragt, bekommt eine Lektion.
+Die Schritte 1 bis 4 liegen in der ersten Stunde, 5 bis 6 in den ersten fünf, 7 bis 9 kommen, wann du willst. Tiefe Erklärungen sind Türen, keine Pflicht: Wer den Schmied fragt, bekommt eine Lektion.
 
 ## Gegner
 
