@@ -1,0 +1,10 @@
+# AMD Ryzen 5 5500 , 12 threads, NVIDIA GeForce RTX 5060, measured under load beside other work
+what;cells;edge of a cell on a planet of 6000 km radius km;one step ms;strike ms;save bytes
+planet;1536;543;0.040;1.16;8906
+planet;6144;271;0.207;0.26;33289
+planet;24576;136;0.709;1.54;114862
+planet;98304;68;2.864;6.09;382302
+planet;393216;34;13.227;19.36;1256213
+heat in a cube of 64 m with cells of 4 m;4096;;0.035;;
+heat in a cube of 64 m with cells of 2 m;32768;;0.440;;
+heat in a cube of 64 m with cells of 1 m;262144;;1.922;;
