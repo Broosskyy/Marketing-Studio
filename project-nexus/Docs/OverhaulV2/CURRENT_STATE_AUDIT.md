@@ -21,7 +21,7 @@ Stand 23. Dezember 2026, Zweig `claude/inspiring-keller-zn33v5`. Geprüft wurden
 | Zu viele Mechaniken zu schnell | **bestätigt.** Eine Hinweiszeile erklärt fünf Bedienungen gleichzeitig | [Einstieg](NEW_PLAYER_EXPERIENCE.md) |
 | Bewegungen seltsam | **bestätigt.** Seitwärts rutschen die Füße mit 116 % des Tempos | [Bewegung](MOVEMENT_AND_ANIMATION_OVERHAUL.md) |
 | Sitzen alle Waffen richtig? | **nein.** 40 bis 64° schräg in der Hand, linke Hand bei vier Waffen daneben | [Waffen](WEAPON_GRIP_AUDIT.md) |
-| Verwandlungen zu ähnlich | **bestätigt.** Ein Skelett, eine Bewegungssammlung, ein Ablauf | [Figuren](CHARACTER_AND_TRANSFORMATION_CONCEPTS.md) |
+| Verwandlungen zu ähnlich | **bestätigt.** Ein Skelett, eine Bewegungssammlung, ein Ablauf | [Figuren](CHARACTER_DIVERSITY_CATALOG.md) |
 | Keine wirklich verschiedenen Figuren | **bestätigt.** Der schwere Anzug läuft messbar wie der leichte | [Bewegung](MOVEMENT_AND_ANIMATION_OVERHAUL.md) |
 | Zu sehr Technik und Superhelden | **bestätigt.** Klassische Fantasy fehlt fast ganz | [Vision](NEXUS_MULTIVERSE_VISION.md) |
 
