@@ -58,6 +58,8 @@ namespace Nexus
         public MatterWorld(string realm, MatterGrid grid, Laws laws, bool cubes, MatterRules rules = null)
         {
             Realm = realm; Grid = grid; Laws = laws ?? new Laws { Shapes = true }; Cubes = cubes; Rules = rules ?? new MatterRules();
+            // A ground that was changed before these rules came to it, such as an older island, is counted once as it stands.
+            if (grid.Edits > 0) foreach (var (cx, cy, cz, cells) in grid.Changes()) foreach (var c in cells) Balance += MatterGrid.Mass(c.Value)-MatterGrid.Mass(grid.Fresh(cx*16+(c.Key&15), cy*16+(c.Key >> 8), cz*16+(c.Key >> 4&15)));
         }
 
         public MatterDef At(V3 p) => Matters.Get(Grid.Id(Floor(p.X), Floor(p.Y), Floor(p.Z)));

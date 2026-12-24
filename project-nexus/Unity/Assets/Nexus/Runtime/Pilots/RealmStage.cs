@@ -80,8 +80,9 @@ namespace Nexus
         {
             if (sites.TryGetValue(r.Id, out var s)) return s; s = sites[r.Id] = new Site { Realm = r }; if (r.Ground == null) return s;
             bool cubes = r.Ground == "terraces"; MatterGrid grid; if (cubes) { var v = new VoxelWorld(); v.Load(Game.Profile.Data.voxels); grid = v.Grid; } else grid = new MatterGrid(Grounds.Get(r.Ground));
-            // The Terraces start as a copy of the island in the save. What is changed here goes into the save of the realm, never back into that text.
-            var w = new MatterWorld(r.Id, grid, r.Laws, cubes, new MatterRules { Regrow = 0 }); w.Find = id => id == Doer.Id ? Doer : null; if (r.Id == "terraces" && grid.Edits > 0) w.Reset();
+            // The Terraces start as a copy of the island in the save, with everything built there. From the first save of the realm on it has its own copy,
+            // and nothing ever goes back into the text of the old island.
+            var w = new MatterWorld(r.Id, grid, r.Laws, cubes, new MatterRules { Regrow = 0 }); w.Find = id => id == Doer.Id ? Doer : null;
             var visit = Save.Visit(r.Id); string bad = MatterWire.LoadText(w, visit.matter); if (bad != null) Debug.LogWarning("Nexus: the ground of "+r.Id+" starts anew, its save "+bad);
             s.At = r.Id == "pebble" ? PebbleAt : r.Id == "terraces" ? TerracesAt : YardAt; s.Stage = MatterStage.Create("realm_"+r.Id, transform, s.At, w);
             if (r.Id == "pebble") { w.Plots.Add(new Plot { Id = "arrival", Guarded = true, X0 = -4, Y0 = 20, Z0 = -4, X1 = 4, Y1 = 48, Z1 = 4 }); Gate(s, new Vector3(0, PebbleGround.R+1, 7), 0, "pebble_home", "Back to Meridian"); Gate(s, new Vector3(6, PebbleGround.R+.4f, -4), 125, "pebble_out", "To the Terraces"); }
@@ -93,14 +94,14 @@ namespace Nexus
         void Gate(Site s, Vector3 at, float yaw, string way, string label)
         {
             var t = Kit.Child(s.Stage.Root, "gate_"+way, at); t.localRotation = Quaternion.FromToRotation(Vector3.up, s.Realm.Laws.Pull == Pull.Centre ? at.normalized : Vector3.up)*Quaternion.Euler(0, yaw, 0); var m = Kit.Spawn("city/portal_gate", t); m.transform.localPosition = Vector3.zero; m.transform.localRotation = Quaternion.identity; m.transform.localScale = Vector3.one*.62f;
-            var n = m.Node("disc"); if (n) n.GetComponent<MeshRenderer>().sharedMaterial = Fx.Mat(7, way.EndsWith("home") || way.EndsWith("out") ? Fx.Amber : Fx.Violet, Fx.Teal, Vector4.one, .4f); gates.Add((t, way, s)); Use.Add(Vector3.up*1.3f, 3.2f, label, () => Go(way), () => Now == s && going == null, t);
+            var n = m.Node("disc"); if (n) n.GetComponent<MeshRenderer>().sharedMaterial = Fx.Mat(7, way.EndsWith("home") || way.EndsWith("out") ? Fx.Amber : Fx.Violet, Fx.Teal, Vector4.one, .4f); gates.Add((t, way, s)); uses.Add(Use.Add(Vector3.up*1.3f, 3.2f, label, () => Go(way), () => Now == s && going == null, t));
         }
-        readonly List<(Transform t, string way, Site s)> gates = new List<(Transform, string, Site)>();
+        readonly List<Use> uses = new List<Use>(); readonly List<(Transform t, string way, Site s)> gates = new List<(Transform, string, Site)>();
 
         /// <summary>With the start option there are two gates in the city as well.</summary>
         void Gates()
         {
-            foreach (var (way, label) in new[] { ("terraces_in", "To the Terraces, new rules"), ("pebble_direct", "To the Pebble"), ("yard_in", "To the Proving Ground") }) { var p = RealmBook.Way(way); Use.Add(new Vector3(p.At.X, p.At.Y+1, p.At.Z), 2.6f, label, () => Go(way), () => Now.Realm == RealmBook.Meridian && going == null); }
+            foreach (var (way, label) in new[] { ("terraces_in", "To the Terraces, new rules"), ("pebble_direct", "To the Pebble"), ("yard_in", "To the Proving Ground") }) { var p = RealmBook.Way(way); uses.Add(Use.Add(new Vector3(p.At.X, p.At.Y+1, p.At.Z), 2.6f, label, () => Go(way), () => Now.Realm == RealmBook.Meridian && going == null)); }
             var s = Save; if (s.Any && s.realm != "meridian") resume = true;
         }
         bool resume;
@@ -219,7 +220,7 @@ namespace Nexus
             foreach (string t in s.rests) { int k = t.IndexOf(':'); if (k < 1 || !float.TryParse(t.Substring(k+1), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float left)) continue; foreach (var q in h.Powers.Skills) if (q != null && q.Id == t.Substring(0, k)) q.Left = Mathf.Clamp(left, 0, 600); }
         }
         /// <summary>Forgets everything of the pilots that is in memory, as if the program had ended. What was written stays on the disk.</summary>
-        public static void Close() { if (!I) return; var p = I.transform.parent; I.Place(I.Of(RealmBook.Meridian), RealmBook.Meridian.Entry, 0); foreach (var g in I.gates) Use.All.RemoveAll(u => u.T == g.t); DestroyImmediate(I.gameObject); I = null; held = null; }
+        public static void Close() { if (!I) return; var p = I.transform.parent; I.Place(I.Of(RealmBook.Meridian), RealmBook.Meridian.Entry, 0); foreach (var u in I.uses) u.Remove(); DestroyImmediate(I.gameObject); I = null; held = null; }
     }
 }
 #endif

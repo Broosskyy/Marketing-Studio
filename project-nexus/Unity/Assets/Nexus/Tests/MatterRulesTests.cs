@@ -200,7 +200,7 @@ namespace Nexus.Tests
         [Test] public void TheTerracesCanBeWorkedByTheSameRules()
         {
             var t = new VoxelWorld(); t.Set(30, 30, 30, Block.Plank); string old = t.Save(); var again = new VoxelWorld(); Assert.IsTrue(again.Load(old));
-            var w = new MatterWorld("terraces", again.Grid, new Laws { Shapes = true }, true); int top = 47; while (again[32, top, 32] == Block.Air) top--;
+            var w = new MatterWorld("terraces", again.Grid, new Laws { Shapes = true }, true); Assert.AreEqual(1, w.Grid.Edits, "what was built there before stays"); Assert.AreNotEqual(0, w.Balance); Assert.AreEqual(Counted(w), w.Balance); int top = 47; while (again[32, top, 32] == Block.Air) top--;
             var a = new Doer { Id = "a", At = new V3(32, top, 32), Reach = 10, Strength = 60 }; var r = w.Do(a, Ask(MatterDo.Take, 32, top, 32, 2)); Assert.IsTrue(r.Ok); Assert.IsTrue(new VoxelWorld().Load(again.Save())); w.Restore("gm", d => true); Assert.AreEqual(old, again.Save());
         }
 
