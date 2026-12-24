@@ -27,6 +27,13 @@ Taste, Gegner oder Netz ──> Caster.Cast(Fähigkeit, Ziel) ──> Nein + Gru
 
 Größe ändert Dauer (höchstens 0,75- bis 1,7-fach), Reichweite (0,6 bis 2,4) und Breite (0,5 bis 3,2), **nie den Schaden**.
 
+Vier Regeln, die erst die Läufe gezeigt haben:
+
+- **Reichweite zählt von Haut zu Haut**, nicht von Körpermitte zu Körpermitte. Sonst verliert ein breiter Körper seine Reichweite an den eigenen Bauch.
+- **Gezielt wird von der Höhe des Ziels aus.** Aus der Brust eines 30-m-Riesen gezielt läuft jede Bodenwelle in den Boden vor seinen Füßen.
+- **Wer die Welt verlässt, nimmt seine Felder mit** (`CastBoard.Forget`). Wer nur tot ist, bleibt Beteiligter, sein Feld läuft weiter.
+- **Glieder eines Riesen verdecken den Riesen nicht**, sind aber Boden für den, der darauf steht.
+
 ## Schaden
 
 **Eine Formel** (`Damage.Of`), eine Stelle zum Ändern:
@@ -73,7 +80,7 @@ Wie ein Zustand aussieht, ist Sache des Körpers. Was er tut, ist überall gleic
 
 | Kennung | Familie | Ansatz | Wirkung | Was bleibt liegen |
 |---|---|---|---|---|
-| `lantern_oath` | Magie | fünf Laternen fliegen zu einem Ring | Heilen und Schutz im Ring, am Ende Stoß nach außen | der Ring ist in den Stein geschnitten und kühlt ab |
+| `lantern_oath` | Magie | fünf Laternen fliegen zu einem Ring | Heilen und Schutz im Ring, am Ende Stoß nach außen | Ring und Blätterkranz sind in den Stein geschnitten und kühlen ab |
 | `rootrise` | Wachstum | eine Wurzel läuft sichtbar unter dem Boden zum Ziel | neun Wurzeln halten und werfen hoch | junge Triebe |
 | `stitchline` | Technik | Spule lädt | eine Nadel näht bis zu fünf Ziele aneinander, dann zieht der Faden an | Nadeln stecken im Boden |
 | `closing_figure` | Form | Kanten eines Körpers werden gezeichnet | der eigene Körper wird zum Käfig und schließt sich | eingeritztes Dreieck |
