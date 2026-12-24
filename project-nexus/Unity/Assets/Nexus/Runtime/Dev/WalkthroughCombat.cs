@@ -226,6 +226,7 @@ namespace Nexus
                 if (h.Climbs == n) continue;
                 tries++;
                 yield return Wait(.7f);
+                yield return new WaitForEndOfFrame();       // when everybody has moved: read in between, a long picture showed the plate 36 cm ahead of the one it carries
                 float off = h.transform.position.y-lift.position.y;
                 bool on = h.Grounded && (off > -.3f && off < .8f || h.transform.position.y-at.y < .4f);
                 if (on) good++;
