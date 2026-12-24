@@ -56,7 +56,7 @@ namespace Nexus
 
             // ---- upper body
             string hold = Blade.Blocking ? "block" : Blade.Swinging || Busy || climb > 0 || Guns.Inspecting ? null : aim ? Guns.AimClip : gun && Grounded && Speed < 7 ? "ready" : null;
-            r.Hold(hold, 1, aim ? .08f : .2f);
+            r.Hold(hold, 1, aim ? .08f : hold == null ? .34f : .2f);
             float yaw = Mathf.DeltaAngle(face+swivel, Cam.Yaw);
             r.Aim = new Vector2(aim ? yaw : 0, -Cam.Pitch);
             r.AimWeight = Kit.Damp(r.AimWeight, aim ? 1 : 0, 14, dt);

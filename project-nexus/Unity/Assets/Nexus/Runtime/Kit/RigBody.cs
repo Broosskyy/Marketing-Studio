@@ -129,7 +129,7 @@ namespace Nexus
             float want = act != null && !actUpper ? 0 : Mathf.Clamp(Look, -75, 75);
             look = Kit.Damp(look, want, 9, dt);
             if (Mathf.Abs(look) < .2f) return;
-            if (bent) T[chest].rotation = Quaternion.AngleAxis(look*.24f*(1-AimWeight), up)*T[chest].rotation;
+            if (bent) T[chest].rotation = Quaternion.AngleAxis(look*.18f*(1-AimWeight), up)*T[chest].rotation;
             if (neck >= 0) T[neck].rotation = Quaternion.AngleAxis(look*.27f, up)*T[neck].rotation;
             if (headB >= 0) T[headB].rotation = Quaternion.AngleAxis(look*.30f, up)*T[headB].rotation;
         }
