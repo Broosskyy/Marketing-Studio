@@ -115,8 +115,9 @@ namespace Nexus
             Vector3 lens = from+back*room;
             float rest = Way(lens, -back, room, Ball, Walls | Bodies, own), thick = room-way-rest;
             // A wall without a back is the wall of a house, and the lens would stand inside of the house.
-            // One right in front of the body hides it for a long part of a turn, wider than 60 degrees. The lens comes in front of that, and early.
-            bool post = thick > .05f*unit && thick < 1.5f*girth && way > .37f*thick && Beyond(from, back, room, girth, own) && Beyond(from, back, room, -girth, own);
+            // A broad one right in front of the body hides it for a long part of a turn, wider than 60 degrees. The lens comes in front of that, and early.
+            // Not so with trunks and lamps: they are gone again after a moment, and coming in for them would be a jump of some metres.
+            bool post = thick > .05f*unit && thick < 1.5f*girth && (Ride || thick < 1.2f*unit || way > .37f*thick) && Beyond(from, back, room, girth, own) && Beyond(from, back, room, -girth, own);
             struck = first;
             if (!post) return way;
             gapFrom = way;
