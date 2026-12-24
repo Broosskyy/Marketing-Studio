@@ -189,14 +189,14 @@ def film(x, con=1.0):
     x = .18*(x/.18)**con*.72; y = (x*(2.51*x+.03))/(x*(2.43*x+.59)+.14); return np.where(y <= .0031308, y*12.92, 1.055*np.maximum(y, 1e-9)**(1/2.4)-.055)
 def brush(y, aux, amount=1):
     """Painted look for the comparison of visual languages: every point takes the calmest of eight neighbouring patches, so areas become strokes with firm borders; soft dark contours where depth or direction jumps; shadows ten per cent more coloured."""
-    from scipy.ndimage import uniform_filter, median_filter, maximum_filter, minimum_filter; h, w = y.shape[:2]; y = y.astype(np.float32); y0 = y; u = lambda a, r: uniform_filter(a, r*2-1, mode='nearest')
-    for r in (int(round(5*amount*h/1280)), int(round(3*amount*h/1280))):
+    from scipy.ndimage import uniform_filter, median_filter, maximum_filter, minimum_filter; aux = np.pad(aux, ((12, 12), (12, 12), (0, 0)), 'edge'); y = np.pad(y.astype(np.float32), ((12, 12), (12, 12), (0, 0)), 'edge'); h, w = y.shape[:2]; y0 = y; u = lambda a, r: uniform_filter(a, r*2-1, mode='nearest')
+    for r in (int(round(3.8*amount*h/1280)), int(round(2.4*amount*h/1280))):
         r = max(r, 2); m = np.stack([u(y[..., c], r) for c in range(3)], 2); g = y.mean(2); v = np.maximum(u(g*g, r)-u(g, r)**2, 0); s = np.zeros_like(y); W = np.zeros((h, w, 1), np.float32)
         for a in range(8): d = (int(round(math.sin(a*pi/4)*r)), int(round(math.cos(a*pi/4)*r))); q = 1/(1e-5+np.roll(v, d, (0, 1)))[..., None]**2.5; s += np.roll(m, d, (0, 1))*q; W += q
         y = s/W
     g0 = y0.mean(2); y = np.where(((g0-y.mean(2) > .1) & (g0-median_filter(g0, 2*max(2, round(h/200))+1) > .16))[..., None], y0*.85+y*.15, y)   # small lights stay
     q = 2*max(1, round(h/480))+1; n = np.stack([median_filter(np.nan_to_num(aux[..., c]), q) for c in (3, 4, 5)], 2); z = np.log(np.clip(median_filter(np.nan_to_num(aux[..., 6], nan=6e4, posinf=6e4), q), .1, 6e4)); e = sum(np.abs(np.roll(z, k, a)-z)*7+.32*((np.roll(n, k, a)-n)**2).sum(2) for a in (0, 1) for k in (-1, 1)); e[:3] = e[-3:] = 0; e[:, :3] = e[:, -3:] = 0; e = maximum_filter(np.clip(e-.35, 0, 1), 3); e = _blur((e[..., None]*np.ones(3)).astype(np.float32), .8*h/1080)[..., :1]
-    l = (y @ np.array([.2126, .7152, .0722], np.float32))[..., None]; y = l+(y-l)*(1.05+.25*(1-l)**3); y = y+np.array([-.012, -.004, .03], np.float32)*(1-l)**4; e = np.clip(e, 0, 1)*.8; dark = np.stack([minimum_filter(y[..., c], 5) for c in range(3)], 2); return np.clip(y*(1-e)+dark*.82*e, 0, 1)   # the contour takes the colour of the darker side
+    l = (y @ np.array([.2126, .7152, .0722], np.float32))[..., None]; y = l+(y-l)*(1.05+.25*(1-l)**3); y = y+np.array([-.012, -.004, .03], np.float32)*(1-l)**4; e = np.clip(e, 0, 1)*.6; dark = np.stack([minimum_filter(y[..., c], 5) for c in range(3)], 2); g = y.mean(2); e = e*np.clip((maximum_filter(g, 5)-minimum_filter(g, 5)-.04)/.1, 0, 1)[..., None]; return np.clip(y*(1-e)+dark*.8*e, 0, 1)[12:-12, 12:-12]   # the contour takes the colour of the darker side
 def develop(x, ev=0, auto=True, key=.18, bloom=.06, sat=1.12, con=1.0, lift=(0, 0, 0), gain=(1, 1, 1), vig=.22, sharp=.35, warm=0, glare=1.0, denoise=0, aux=None, gamma=1.0, paint=0, grain=0):
     x = np.maximum(np.nan_to_num(x.astype(np.float32)), 0); h, w = x.shape[:2]
     if denoise and aux is not None: x = clean(x, aux, denoise)

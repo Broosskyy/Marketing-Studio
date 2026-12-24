@@ -1,7 +1,7 @@
 """Figures of the helper `figures` as models of a scene: figure('A1') reads .pipeline/cast/A1.npz (format: .pipeline/multiverse.md).
 Every part becomes a material with one roughness, metal, glow and so on, the colour stays per vertex. `python cast.py` writes a test figure and checks the way in and out."""
 from vista import *
-CAST = 'C:/Nexus/project-nexus/.pipeline/cast/'
+_r = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace('\\', '/'); CAST = (_r.split('/wt/')[0]+'/project-nexus' if '/wt/' in _r else _r)+'/.pipeline/cast/'   # the main folder, also when called from a working copy
 _seen = {}
 def have(id): return os.path.exists(CAST+id+'.npz')
 def arrived(): return sorted(f[:-4] for f in os.listdir(CAST) if f.endswith('.npz') and '.tmp' not in f) if os.path.isdir(CAST) else []

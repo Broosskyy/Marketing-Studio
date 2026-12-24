@@ -161,7 +161,7 @@ def f():
     [s.place(glocke(k_, h_), T((x_, y_, z_))) for k_, (x_, y_, z_, h_) in enumerate(((1.8, .5, 17.6, 2.5), (-2.6, 3.4, 21, 2.2), (2.6, 7.4, 25, 2.6), (-.6, 10.4, 29, 2.4)))]; [s.add('steelw', ball(q_, 2, (x_, y_, z_))) for q_, x_, y_, z_ in zip(rng.uniform(.03, .1, 60), rng.uniform(-4, 4, 60), rng.uniform(.4, 9, 60), rng.uniform(11.5, 15.5, 60))]
     put(s, 'D6', T((.9, .01, 9.6), 20), None); s.place(setzling(2, 1.7, True), T((-1.6, .01, 10.4), 10)); s.place(kuller(1, .8), T((-.4, .01, 8.4), 20))
     s.place(person('citizen_e', 'point', .5), T((1.25, .01, 12.2), 4)); s.place(person('citizen_a', 'wave', .4), T((-1.9, .01, 12.6), 330))
-    s.sky = keep; s.light(fogD=.007, fogFar=15); s.look((.35, 1.7, -.6), (-.1, 4.9, 15), 60, .008, 10); s.post = dict(ev=-.2, bloom=.11, sat=1.08); return s
+    s.sky = keep; s.light(fogD=.007, fogFar=15); s.look((.35, 1.7, -.6), (-.1, 4.9, 15), 60, .008, 10); s.post = dict(ev=-.5, bloom=.08, sat=1.1); return s
 
 # ---------------------------------------------------------------- building together
 @shot('s_bruecke', 2560, 1280)

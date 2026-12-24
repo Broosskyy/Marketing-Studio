@@ -194,8 +194,8 @@ Die Vision verlangt, dass eine neue große Welt auf mindestens drei von fünf Ac
 
 Ein Tal aus großen Körpern: Prismen als Türme, ein halb versunkener Zwölfflächner als Berg. Farbige Glasflächen werfen farbige Schatten.
 
-![Abend im Tal der Körper. Rechts drei Kanter, links ein Wanderer von 1,8 m.](welten/u_tangra.jpg)
-*Abend im Tal der Körper. Rechts drei Kanter, links ein Wanderer von 1,8 m.*
+![Abend im Tal der Körper. Vorne ein Wanderer von 1,8 m, rechts neben ihm drei Kanter.](welten/u_tangra.jpg)
+*Abend im Tal der Körper. Vorne ein Wanderer von 1,8 m, rechts neben ihm drei Kanter.*
 
 |  |  |
 |---|---|
@@ -257,8 +257,8 @@ Hügel mit breiten Farbstreifen, lackierte Rinnen, die sich durch die Landschaft
 
 Eine Halle wie das Innere eines Tieres, das seit tausend Jahren schläft. Perlmutt, dünne Häute und Bernstein, warm und weich, ohne Blut und ohne Ekel.
 
-![Kurz nach dem Herzschlag. Im Hintergrund das Herz, vorne zwei Zehrer und eine Magierin.](welten/u_ahm.jpg)
-*Kurz nach dem Herzschlag. Im Hintergrund das Herz, vorne zwei Zehrer und eine Magierin.*
+![Kurz nach dem Herzschlag. Im Hintergrund das Herz, vorne eine Magierin und drei Zehrer.](welten/u_ahm.jpg)
+*Kurz nach dem Herzschlag. Im Hintergrund das Herz, vorne eine Magierin und drei Zehrer.*
 
 |  |  |
 |---|---|
@@ -278,8 +278,8 @@ Eine Halle wie das Innere eines Tieres, das seit tausend Jahren schläft. Perlmu
 
 Eine Stadt aus Muschelhäusern zwischen Tangwäldern, sechzig Meter tief. Ein Wal, so lang wie eine Straßenbahn, zieht jede Nacht vorbei. Nach ihm stellen alle ihre Uhren.
 
-![Der Tangwald am Rand der Stadt. Links ein Taucher in Messing, rechts zwei Glocken.](welten/u_thalm.jpg)
-*Der Tangwald am Rand der Stadt. Links ein Taucher in Messing, rechts zwei Glocken.*
+![Der Tangwald am Rand der Stadt. Vorne ein Taucher, vor den Häusern zwei Glocken und hinter dem Tang ein Wal.](welten/u_thalm.jpg)
+*Der Tangwald am Rand der Stadt. Vorne ein Taucher, vor den Häusern zwei Glocken und hinter dem Tang ein Wal.*
 
 |  |  |
 |---|---|
@@ -362,8 +362,8 @@ Eine Schlucht, deren Wände Wiesen sind. Häuser stehen links und rechts quer in
 
 Ein rundes Land wie ein aufgeschnittener Kuchen, mit goldenen Grenzen, Gesetzessteinen und einer achtzig Meter breiten Waage.
 
-![Blick vom Hügel auf vier der sechs Bezirke. Links steigt Schnee, dahinter schweben die Steine.](welten/u_satzung.jpg)
-*Blick vom Hügel auf vier der sechs Bezirke. Links steigt Schnee, dahinter schweben die Steine.*
+![Blick vom Hügel auf vier der sechs Bezirke. Rechts steigt der Schnee, links schweben die Steine.](welten/u_satzung.jpg)
+*Blick vom Hügel auf vier der sechs Bezirke. Rechts steigt der Schnee, links schweben die Steine.*
 
 |  |  |
 |---|---|
@@ -383,8 +383,8 @@ Ein rundes Land wie ein aufgeschnittener Kuchen, mit goldenen Grenzen, Gesetzess
 
 Ein Tal, in dem alles in jedem Alter gleichzeitig steht. Man kann seinem eigenen Großvater begegnen, wenn er noch ein Junge ist, und muss dafür nur achtzig Schritte gehen.
 
-![Von links nach rechts neun Alter desselben Hauses und desselben Baumes. Auf dem Weg dieselbe Frau in jedem Alter.](welten/u_jahrland.jpg)
-*Von links nach rechts neun Alter desselben Hauses und desselben Baumes. Auf dem Weg dieselbe Frau in jedem Alter.*
+![Von links nach rechts dasselbe Haus und derselbe Baum in jedem Alter. Auf dem Weg dieselbe Frau in jedem Alter.](welten/u_jahrland.jpg)
+*Von links nach rechts dasselbe Haus und derselbe Baum in jedem Alter. Auf dem Weg dieselbe Frau in jedem Alter.*
 
 |  |  |
 |---|---|
@@ -425,8 +425,8 @@ Eine goldene Steppe, in der alles die falsche Eigenschaft hat, weil jemand sie v
 
 Weiße Terrassen in Ringen wie auf einem Teich, in den Steine gefallen sind. Dazwischen schwarzes, völlig ruhiges Wasser.
 
-![Kurz nach dem Schlag der Glocke. Rechts zwei Hallwesen, die einem Mönch zuhören.](welten/u_hallgrund.jpg)
-*Kurz nach dem Schlag der Glocke. Rechts zwei Hallwesen, die einem Mönch zuhören.*
+![Kurz nach dem Schlag der Glocke. Vorne eine Besucherin und drei Hallwesen, die ihr zuhören.](welten/u_hallgrund.jpg)
+*Kurz nach dem Schlag der Glocke. Vorne eine Besucherin und drei Hallwesen, die ihr zuhören.*
 
 |  |  |
 |---|---|
@@ -472,9 +472,9 @@ Neun Tore, ein Platz. In der Mitte dreht sich ein Himmelsgerät aus Messing und 
 |---|---|
 | **Ort** | ein Platz, an dem viele Welten einander nahe sind |
 | **Licht** | Nachmittagssonne durch ein offenes Eisendach |
-| **Wer** | Über zwanzig Wesen aus zehn Welten, von 70 cm bis 3,7 m. |
+| **Wer** | Über zwanzig Wesen aus zehn Welten, von 70 cm bis 3,7 m, darunter vier neue aus der Figurenwerkstatt: Stabwerk, Nesseldieb, Perlenschnur und Sprechblase. |
 | **Was man dort spielt** | Treffpunkt für Spieler, Handel, Gruppen finden, Reisen. Jeder Stand verkauft etwas, das in einer anderen Welt etwas anderes bewirkt. |
-| **Was gelungen ist und was nicht** | URTEIL_MARKT |
+| **Was gelungen ist und was nicht** | Das beste Bild, um die Mischung zu prüfen: Sprechblase, Ritterin, Körperwesen, Stabwerk und Perlenkette stehen auf einem Platz und gehören zusammen, weil dieselbe Sonne sie trifft und jeder Stoff vertraut ist. Schwächer: Es ist sehr viel auf einmal. Im Spiel muss man auf den ersten Blick sehen, wer handelt, wer Gegner war und wer nur herumsteht. Hinter den Toren ist der Platz noch leer. |
 
 ### Das Meer in der Straße: zwei Wirklichkeiten laufen ineinander
 
@@ -488,7 +488,7 @@ Das Meer von Thalm steht in der untersten Straße der Zukunftsstadt. Es fließt 
 | **Licht** | Leuchtschilder von vorn, Tiefenlicht von hinten |
 | **Wer** | Passanten, Juno mit Motte, ein Setzling, ein Kuller, Glocken aus Thalm. |
 | **Was man dort spielt** | Ein Weltereignis: hineingehen, Leute herausholen, Waren bergen oder die Berührung lösen. Wer nichts tut, hat morgen ein Riff vor der Tür. Danach geht es zurück, wenn sich jemand darum kümmert. |
-| **Was gelungen ist und was nicht** | URTEIL_FLUT |
+| **Was gelungen ist und was nicht** | Die Straße läuft unter Wasser einfach weiter, mit Fischen, Tang und Quallen zwischen denselben Häusern. So sieht man zwei Wirklichkeiten an einem Ort und nicht nur ein Tor in eine andere Welt. Schwächer: Das Meer ist in der Mitte zu hell, der Wal ist nur ein Schatten, und die Leute bemerken das Wasser zu wenig. In diesem Bild fehlt noch der Schreck. |
 
 ### Die Brücke: gemeinsam bauen
 
@@ -502,25 +502,39 @@ Von links wächst ein Steinbogen, von rechts wachsen Blöcke. In der Mitte fehlt
 | **Licht** | heller Morgen |
 | **Wer** | Schmied, Dorfleute, Setzlinge, Kanter, Aufzieher, Kuller, Glocke, Torgolem, Papierfalter, Pferd. |
 | **Was man dort spielt** | Ein Bauprojekt für viele Spieler über Tage. Danach bleibt die Brücke stehen, und beide Welten sind verbunden. |
-| **Was gelungen ist und was nicht** | URTEIL_BRUECKE |
+| **Was gelungen ist und was nicht** | Man versteht ohne ein Wort, was hier geschieht: links Mauerwerk, rechts Blöcke, dazwischen fehlt ein Stück. Der Unterschied der Welten ist die Aufgabe und stört deshalb nicht. Schwächer: Die rechte Felswand ist zu glatt, und die Bauleute auf der Brücke sind so klein, dass man ihre Arbeit kaum sieht. |
 
 ### Der Hügel gegenüber: ein ruhiger Moment
 
 ![Der Hügel gegenüber](welten/s_vorlesen.jpg)
 
-Jemand liest einen Brief vor. Jeder versteht etwas anderes, und niemanden stört das. Der Höhenzug gegenüber sieht aus wie jemand, der auf der Seite schläft. In seiner Armbeuge liegt ein Dorf. Manche sagen, es sei nur ein Hügel.
+Jemand liest einen Brief vor. Jeder versteht etwas anderes, und niemanden stört das. Der Höhenzug gegenüber sieht aus wie jemand, der auf der Seite schläft. Auf seinem Arm liegt ein Dorf, und die Lichterkette ist der Weg hinauf. Manche sagen, es sei nur ein Hügel.
 
 |  |  |
 |---|---|
 | **Ort** | Feuer auf einer Kuppe, gegenüber ein bewohnter Höhenzug |
-| **Licht** | ein kleines Feuer, dahinter blaue Nacht |
+| **Licht** | ein kleines Feuer, dahinter violette Dämmerung |
 | **Wer** | Vorleserin, Ritterin, Setzling, Kanter, zwei Kuller, Zehrer, Hallwesen, Aufzieher, Glocke, Torgolem, Papierfalter. |
 | **Was man dort spielt** | Rasten heilt und verbindet. Wer zusammen am Feuer sitzt, darf einander etwas beibringen. |
-| **Was gelungen ist und was nicht** | URTEIL_VORLESEN |
+| **Was gelungen ist und was nicht** | Das Feuer hält alle zusammen, und jede Gestalt ist schon am Umriss zu erkennen. Das ist der wichtigste Beleg für die gemeinsame Bildsprache: Es braucht kaum Licht und keine Erklärung. Schwächer: Den schlafenden Riesen sieht nicht jeder sofort. Das ist zum Teil gewollt, aber im Spiel sollte man es spätestens beim zweiten Blick merken. |
 
 ### Drei Wege, die Stile zusammenzuhalten
 
-Dieselbe Szene, dieselben Figuren, dreimal anders behandelt.
+Drei Szenen, jede in mindestens zwei Bildsprachen aus dem [Leitfaden](NEXUS_ART_DIRECTION.md). **Kamera, Figuren und Licht sind jeweils gleich, nur die Behandlung ändert sich.** Hier brauche ich deine Entscheidung am dringendsten, denn sie bestimmt jede Figur und jede Welt danach.
+
+**Der Halbwüchsige, Abendsonne, draußen.** In A sieht man, woraus der Riese besteht: Fachwerk, Porzellan, Ziegel, Holz. Das braucht man hier, denn jedes Teil gehorcht seinem eigenen Gesetz. In B wirkt das Bild ruhiger und geschlossener, die Trümmer stören weniger, und die Heldin in der Luft findet man schneller. Dafür verschwimmen Seil, Rahmen und Fachwerk.
+
+| A Werkstück | B Gemalt |
+|---|---|
+| ![Der Halbwüchsige, Bildsprache A](welten/s_riese.jpg) | ![Der Halbwüchsige, Bildsprache B](welten/s_riese_b.jpg) |
+
+**Der Hügel gegenüber, Nacht, ein Feuer.** Bei wenig Licht liegen beide am nächsten beieinander, weil ohnehin nur Umriss und Farbe bleiben. B macht aus dem Riesen am Horizont eine klare Form. A zeigt mehr Unterschied zwischen Stahl, Porzellan und Stein.
+
+| A Werkstück | B Gemalt |
+|---|---|
+| ![Der Hügel gegenüber, Bildsprache A](welten/s_vorlesen.jpg) | ![Der Hügel gegenüber, Bildsprache B](welten/s_vorlesen_b.jpg) |
+
+**Der Umschlagplatz, Nachmittag, in allen drei Bildsprachen:**
 
 ![Richtung A](welten/s_markt.jpg)
 
@@ -532,7 +546,7 @@ Dieselbe Szene, dieselben Figuren, dreimal anders behandelt.
 
 ![Richtung C](welten/s_markt_c.jpg)
 
-**C. Fotografisch.** Dieselbe Szene mit natürlichen Farben, mehr Abnutzung und Relief, Kamera auf Augenhöhe, Unschärfe und Filmkorn. Neue Figuren mit Haut und Stofffasern, die diese Richtung bräuchte, gibt es noch nicht. Trennt am stärksten. Je echter der Stein, desto mehr wirkt der Kuller wie ein Spielzeug davor.
+**C. Fotografisch.** Dieselbe Szene mit natürlichen Farben, mehr Abnutzung und Relief, dazu Unschärfe und Filmkorn. Neue Figuren mit Haut und Stofffasern, die diese Richtung bräuchte, gibt es noch nicht. Trennt am stärksten. Je echter der Stein, desto mehr wirkt der Kuller wie ein Spielzeug davor.
 
 **Meine Empfehlung: A, mit zwei Anleihen bei B.** Die drei Bilder zeigen denselben Platz mit denselben Figuren. Der [Leitfaden](NEXUS_ART_DIRECTION.md) beschreibt alle drei Richtungen und empfiehlt ebenfalls A.
 
@@ -542,7 +556,7 @@ Dieselbe Szene, dieselben Figuren, dreimal anders behandelt.
 
 **C trennt am stärksten.** Je echter der Stein, desto mehr sehen Kuller und Kanter aus wie Spielzeug vor einer Filmkulisse. Unschärfe und Filmkorn überdecken das, beheben es aber nicht.
 
-**Der Vergleich ist nicht ganz gerecht.** Alle Figuren wurden für A gebaut. B und C entstehen aus veränderten Stoffwerten, Kamera und Filter. Eine richtige Umsetzung von B oder C sähe besser aus und würde deutlich mehr kosten.
+**Der Vergleich ist nicht ganz gerecht.** Alle Figuren wurden für A gebaut. B und C entstehen aus veränderten Stoffwerten und einem Filter. Eine richtige Umsetzung von B oder C sähe besser aus und würde deutlich mehr kosten.
 
 ### Was die Szenen lehren
 
