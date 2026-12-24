@@ -18,6 +18,7 @@ namespace Nexus
 
         public static void Create(Transform root) { I = new GameObject("World").AddComponent<World>(); I.transform.SetParent(root, false); Ready = false; Progress = 0; Named.Clear(); }
         static Vector3 V(float[] a) => new Vector3(a[0], a[1], a[2]);
+        void OnDestroy() => Stream?.Close();
         public IEnumerator Load()
         {
             var t = Resources.Load<TextAsset>("Data/layout"); if (!t) { Debug.LogError("Nexus: Data/layout is missing"); Ready = true; yield break; } data = JsonUtility.FromJson<Layout>(t.text); anchors.Clear(); foreach (var a in data.anchors) anchors[a.name] = (V(a.p), a.yaw); paths.Clear(); foreach (var p in data.paths) { p.P = new Vector3[p.pts.Length/3]; for (int i = 0; i < p.P.Length; i++) p.P[i] = new Vector3(p.pts[i*3], p.pts[i*3+1], p.pts[i*3+2]); Measure(p); paths[p.name] = p; }

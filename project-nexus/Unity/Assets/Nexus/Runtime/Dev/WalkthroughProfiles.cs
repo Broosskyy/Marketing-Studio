@@ -56,7 +56,7 @@ namespace Nexus
                 ["ContactShadow"] = () => G("_NxContact").x,
                 ["ContactSteps"] = () => G("_NxContact").z,
                 ["LampShadows"] = () => World.I.Lights.Shaded,
-                ["ShadowMinSize"] = () => CityTuner.Casters,
+                ["ShadowMinSize"] = () => World.I.Stream.Tally().smallest,
                 ["Occlusion"] = () => Hidden(A(), "m_RendererDataList") is ScriptableRendererData[] l && l.Length > 0 && l[0] ? l[0].rendererFeatures.Count(f => f && f.isActive) : -1,
                 ["ShaftSteps"] = () => G("_NxShafts").y,
                 ["ProbeSize"] = () => probe.enabled ? probe.resolution : 0,
@@ -66,7 +66,7 @@ namespace Nexus
                 ["Particles"] = () => { int was = Fx.Particles; Fx.Emit(Puff.Dust, at+Vector3.up*3, Vector3.up, .5f, 100, 1, .1f, 1, Color.white); return Fx.Particles-was; },
                 ["ParticleLimit"] = () => { for (int i = 0; i < 120; i++) Fx.Emit(Puff.Dust, at+Vector3.up*3, Vector3.up, .5f, 400, 1, .1f, 1, Color.white); return Fx.Particles; },
                 ["Surfaces"] = () => { for (int i = 0; i < 400; i++) Fx.Scorch(at+new Vector3(i%20*.2f, 0, i/20*.2f), Vector3.up, .1f, Color.white, 2); return Fx.Surfaces; },
-                ["Vegetation"] = () => CityTuner.Hidden,
+                ["Vegetation"] = () => World.I.Stream.Tally().hidden,
                 ["Dither"] = () => G("_NxDither").x,
                 ["Refraction"] = () => G("_NxQuality").x+(A().supportsCameraOpaqueTexture ? 1 : 0),
                 ["Blur"] = () => Lens<MotionBlur>().active ? 1 : 0,
@@ -96,8 +96,13 @@ namespace Nexus
                 Game.Hero.Teleport(World.On("oldtown_center")+Vector3.up*.1f, World.Yaw("oldtown_center"));
                 Look.Hour = 22;
                 yield return Wait(3.5f);   // the city fits itself to the level over some frames
+                for (int f = 0; f < 60; f++) yield return null;   // and lamps fade by frames when those are slow
                 foreach (var f in fields) if (probes.TryGetValue(f.Name, out var g)) seen[f.Name][i] = g();
-                yield return Wait(2.5f);   // the marks and dust of the measurement fade
+                // More lamps than any level gives shadows to hang close together only here.
+                Game.Hero.Teleport(World.On("arcade_door")+Vector3.up*.1f, World.Yaw("arcade_door"));
+                yield return Wait(2.5f);
+                for (int f = 0; f < 60; f++) yield return null;
+                seen["LampShadows"][i] = probes["LampShadows"]();
                 for (int k = 0; k < places.Length; k++)
                 {
                     string a = places[k].Split('@')[0];
