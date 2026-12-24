@@ -139,7 +139,7 @@ namespace Nexus
         void Rest(Hero h, float dt)
         {
             if (letters != Access.TextScale || spoken != Loc.Language) Arrange(); bool act = !Access.Quiet || h.Health < h.MaxHealth-1 || h.Energy < h.MaxEnergy*.55f || h.Form == Form.Overdrive || h.Form == Form.Ascended || h.Aiming || h.Guns.Reloading || bossBox.gameObject.activeSelf || VoxelZone.Inside || FreePlay.Now == FreePlay.Kind.Training; if (!act) foreach (var n in busy) if (Controls.Held(n) || Controls.Down(n)) { act = true; break; } if (!act) foreach (var f in Foe.All) if (f && f.Awake && f.Alive) { act = true; break; }
-            awake = act ? 7 : awake-dt; calmA = Mathf.MoveTowards(calmA, awake > 0 ? 1 : 0, dt*(awake > 0 ? 7 : .9f)); calm[0].alpha = Mathf.Lerp(.75f, 1, calmA); Alpha(formT, calmA); for (int i = 1; i < calm.Length; i++) calm[i].alpha = calmA; creditsT -= dt; creditsG.alpha = Access.Quiet ? Mathf.MoveTowards(creditsG.alpha, creditsT > 0 ? 1 : 0, dt*2) : 1;
+            awake = act ? 7 : awake-dt; calmA = Mathf.MoveTowards(calmA, awake > 0 ? 1 : 0, dt*(awake > 0 ? 7 : .9f)); calm[0].alpha = Mathf.Lerp(.85f, 1, calmA); Alpha(formT, calmA); for (int i = 1; i < calm.Length; i++) calm[i].alpha = calmA; creditsT -= dt; creditsG.alpha = Access.Quiet ? Mathf.MoveTowards(creditsG.alpha, creditsT > 0 ? 1 : 0, dt*2) : 1;
         }
         static readonly string[] busy = { "fire", "melee", "block", "skill1", "skill2", "skill3", "skill4", "ultimate", "grenade", "reload", "swap", "form", "heal", "suit", "overdrive", "ascend" };
         static void Alpha(Graphic g, float a) { var c = g.color; c.a = Mathf.Clamp01(a); g.color = c; }
