@@ -39,7 +39,8 @@ namespace Nexus
 
         IEnumerator Run()
         {
-            while (!World.Ready) yield return null;
+            // After a training the scene is loaded again: for the first frames "ready" still speaks of the old city.
+            while (!World.Ready || !World.I || !World.I.City) yield return null;
             float tier = -1;
             while (true)
             {

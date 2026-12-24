@@ -17,7 +17,7 @@ namespace Nexus
     public static class TouchMenu
     {
         enum Kind { Top, Bottom, Middle, Stretch }
-        sealed class Item { public RectTransform R; public float T, Old, New, L, Right; public Kind K; public bool Tap, Box; public int Group; }
+        sealed class Item { public RectTransform R; public float T, Old, New, L, Right, From; public Kind K; public bool Tap, Box, Text; public int Group; }
 
         static float min, gap;
         static string screen;
@@ -113,7 +113,7 @@ namespace Nexus
             if (!tap && !text && !list && !box && k != Kind.Top && k != Kind.Bottom) return false;
             i = new Item
             {
-                R = r, K = k, Tap = tap, Box = box,
+                R = r, K = k, Tap = tap, Box = box, Text = text && !tap,
                 T = h-(r.anchorMax.y*h+r.offsetMax.y), Old = r.rect.height, New = r.rect.height,
                 L = r.anchorMin.x*w+r.offsetMin.x, Right = r.anchorMax.x*w+r.offsetMax.x,
             };
@@ -246,6 +246,10 @@ namespace Nexus
             }
         }
 
+        /// <summary>
+        /// Moves apart what has grown. Columns that only share a headline are moved each for itself: beside a long text
+        /// the buttons of the next column would otherwise count as one row and lie on top of each other.
+        /// </summary>
         static void Flow(List<Item> all, Kind k)
         {
             var done = new HashSet<int>();
@@ -253,25 +257,71 @@ namespace Nexus
             {
                 if (!done.Add(first.Group)) continue;
                 var l = all.FindAll(i => i.Group == first.Group && (i.K == k || i.K == Kind.Stretch));
-                float From(Item i) => i.K == Kind.Stretch && k == Kind.Bottom ? i.R.offsetMin.y : i.T;
-                l.Sort((a, b) => From(a).CompareTo(From(b)));
-                float shift = 0, end = float.MinValue, grown = float.MinValue;
-                foreach (var i in l)
+                foreach (var i in l) i.From = i.K == Kind.Stretch && k == Kind.Bottom ? i.R.offsetMin.y : i.T;
+                l.Sort((a, b) => a.From.CompareTo(b.From));
+                foreach (var c in Columns(l, out var loose))
+                    Down(c, k);
+                Follow(l, loose, k);
+            }
+        }
+        static bool Over(Item a, Item b) => a.L < b.Right-1 && b.L < a.Right-1;
+        static List<List<Item>> Columns(List<Item> l, out List<Item> loose)
+        {
+            var c = new List<List<Item>>();
+            foreach (var i in l.FindAll(x => !x.Text))
+            {
+                var hit = c.FindAll(x => x.Exists(y => Over(i, y)));
+                var one = new List<Item> { i };
+                foreach (var x in hit) { one.AddRange(x); c.Remove(x); }
+                c.Add(one);
+            }
+            loose = new List<Item>();
+            foreach (var i in l.FindAll(x => x.Text))
+            {
+                var hit = c.FindAll(x => x.Exists(y => !y.Text && Over(i, y)));
+                if (hit.Count == 1) hit[0].Add(i); else loose.Add(i);
+            }
+            foreach (var x in c) x.Sort((a, b) => a.From.CompareTo(b.From));
+            return c;
+        }
+        static void Down(List<Item> l, Kind k)
+        {
+            float shift = 0, end = float.MinValue, grown = float.MinValue;
+            foreach (var i in l)
+            {
+                float at = i.From;
+                if (at > end-2) { if (end > float.MinValue) shift = Mathf.Max(shift, grown-end); }   // a new row begins below everything so far
+                if (i.K == Kind.Stretch)
                 {
-                    float at = From(i);
-                    if (at > end-2) { if (end > float.MinValue) shift = Mathf.Max(shift, grown-end); }   // a new row begins below everything so far
-                    if (i.K == Kind.Stretch)
-                    {
-                        if (k == Kind.Bottom) i.R.offsetMin += new Vector2(0, shift); else i.R.offsetMax -= new Vector2(0, shift);
-                        end = Mathf.Max(end, at+min);
-                        grown = Mathf.Max(grown, at+shift+min);
-                        continue;
-                    }
-                    if (k == Kind.Top) { i.T = at+shift; SetTop(i.R, i.T, i.New); }
-                    else { i.T = at+shift; SetBottom(i.R, i.T, i.New); }
-                    end = Mathf.Max(end, at+i.Old);
-                    grown = Mathf.Max(grown, at+shift+i.New);
+                    if (k == Kind.Bottom) i.R.offsetMin += new Vector2(0, shift); else i.R.offsetMax -= new Vector2(0, shift);
+                    end = Mathf.Max(end, at+min);
+                    grown = Mathf.Max(grown, at+shift+min);
+                    continue;
                 }
+                Put(i, k, at+shift);
+                end = Mathf.Max(end, at+i.Old);
+                grown = Mathf.Max(grown, at+shift+i.New);
+            }
+        }
+        static void Put(Item i, Kind k, float at)
+        {
+            i.T = at;
+            if (k == Kind.Top) SetTop(i.R, at, i.New); else SetBottom(i.R, at, i.New);
+        }
+        /// <summary>Texts over several columns stay below what they were below, texts beside a column stay in their row.</summary>
+        static void Follow(List<Item> l, List<Item> loose, Kind k)
+        {
+            foreach (var i in loose)
+            {
+                if (i.K == Kind.Stretch) continue;
+                float shift = 0;
+                foreach (var j in l)
+                {
+                    if (j.Text || j.K == Kind.Stretch) continue;
+                    if (Over(i, j)) { if (j.From+j.Old <= i.From+2) shift = Mathf.Max(shift, j.T+j.New-j.From-j.Old); }
+                    else if (j.From < i.From+i.Old-2 && i.From < j.From+j.Old-2) shift = Mathf.Max(shift, j.T-j.From);
+                }
+                Put(i, k, i.From+shift);
             }
         }
 

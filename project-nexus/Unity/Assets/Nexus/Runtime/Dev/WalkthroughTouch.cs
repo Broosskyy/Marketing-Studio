@@ -417,13 +417,21 @@ namespace Nexus
             yield return Wait(.3f);
             yield return Shot("skills");
             Check($"a skill is learned with a finger ({skill.Name})", hit && Game.Profile.Has(skill.Id));
-            yield return Poke("×");
+            if (Hud.Screen != "summary") yield return Poke("×");
             yield return Until(() => Hud.Screen == "summary", 4);
             yield return Wait(.5f);
             yield return Shot("summary");
             Check("the opening is finished with fingers only", Game.Profile.Flag("opening_done"));
+            Check("the board at the end of the chapter is there and can be read", Labelled(Loc.T("Explore Meridian")));
             yield return Poke("Explore Meridian");
             yield return Until(() => Hud.Screen == null, 2);
+            // The parcel rattles: a short scene follows, which a finger can skip.
+            for (float t = 0; t < 40 && (t < 2.5f || Cam.Directing); t += .25f)
+            {
+                if (Cam.Directing && Key_("skip") != null) yield return Touch("skip");
+                yield return Wait(.25f);
+            }
+            Check("the scene after the chapter is over", !Cam.Directing && !Controls.Locked);
         }
 
         IEnumerator Drives()
@@ -650,6 +658,26 @@ namespace Nexus
             (TouchLayout.Size, TouchLayout.Spread, TouchLayout.LeftHanded) = was;
         }
 
+        /// <summary>The marks on the map are smaller than a finger: a tap picks the nearest place in the list and does not travel.</summary>
+        IEnumerator MapTaps()
+        {
+            var sheet = FindObjectsByType<RawImage>(FindObjectsSortMode.None).FirstOrDefault(r => r.texture && r.texture.name == "map");
+            Vector3 home = Game.Hero.transform.position;
+            var got = new List<GameObject>();
+            var c = new Vector3[4];
+            if (sheet) sheet.rectTransform.GetWorldCorners(c);
+            foreach (var at in new[] { new Vector2(.3f, .3f), new Vector2(.7f, .75f) })
+            {
+                int f = glass.Down(new Vector2(Mathf.Lerp(c[0].x, c[2].x, at.x), Mathf.Lerp(c[0].y, c[2].y, at.y)));
+                yield return Frames(3);
+                glass.Up(f);
+                yield return Wait(.4f);
+                got.Add(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject);
+            }
+            yield return Shot("menu_map_tap");
+            Check($"a tap on the map picks a place in the list ({string.Join(", ", got.Select(g => g ? g.GetComponentInChildren<Text>().text : "nothing"))}) and does not travel",
+                got.All(g => g && g.GetComponentInParent<ScrollRect>()) && got[0] != got[1] && Hud.Screen == "map" && (Game.Hero.transform.position-home).magnitude < 1);
+        }
         IEnumerator TouchMenus()
         {
             Shapes();
@@ -757,6 +785,7 @@ namespace Nexus
             yield return Touch("map");
             yield return Until(() => Hud.Screen == "map", 2);
             yield return Page("map");
+            yield return MapTaps();
             Hud.Close();
             yield return Wait(.3f);
             yield return Touch("inventory");
@@ -769,13 +798,6 @@ namespace Nexus
             yield return Poke(() => Named("power_cancel"), "Cancel");
             Hud.Close();
             foreach (var (n, arg) in new[] { ("shop", (string)null), ("craft", "bench"), ("journal", null), ("help", null) }) { yield return Wait(.3f); Hud.Open(n, arg); yield return Page(n); Hud.Close(); }
-            FreePlay.Begin(FreePlay.Kind.Training);
-            yield return Wait(3);
-            Hud.Open("training", null);
-            yield return Page("training");
-            Hud.Close();
-            FreePlay.End();
-            yield return Wait(4);
             Showroom.I.Enter();
             yield return Wait(4);
             yield return Page("atelier");
@@ -784,6 +806,15 @@ namespace Nexus
             Showroom.I.Tailor();
             yield return Wait(4);
             yield return Page("person");
+            Hud.Close();
+            Showroom.I.Leave();
+            yield return Wait(3);
+            // Last of all: the way back from the training loads the city again, and this part with it.
+            FreePlay.Begin(FreePlay.Kind.Training);
+            yield return Wait(3);
+            Hud.Open("training", null);
+            yield return Page("training");
+            Hud.Close();
         }
 
         // ---- online
