@@ -322,7 +322,8 @@ namespace Nexus
             float dist = (aim ? body.AimDistance : m.Base == CameraBase.Fly ? body.FlyDistance+boost*body.FlyMore : body.Distance)*m.Distance+m.More;
             if (!aim) dist *= distances[Mathf.Clamp(Settings.CamDistance, 0, 2)];
             if (m == CameraModes.Boss && large != null) dist += Mathf.Clamp((large.Radius-.8f)*1.1f, 0, 3);
-            Lead(ref far, dist, blend, dt);
+            // From the view of a giant to the one over the shoulder is a long way: it takes longer instead of getting faster.
+            Lead(ref far, dist, Mathf.Max(blend, Mathf.Abs(dist-far.X)*.075f/unit), dt);
             Lead(ref side, (aim ? body.AimSide : body.Side)*m.Side*Side(dt), aim ? .22f : .35f, dt);
             Lead(ref up, body.Height+m.Height*unit, Mathf.Min(blend, .4f), dt);
 
@@ -340,7 +341,11 @@ namespace Nexus
             Look.Speed = Kit.Damp(Look.Speed, h.Flying ? boost*motion : 0, 4, dt);
 
             Vector3 at = Pivot(h, m, dt);
+            // What the hero wants and what becomes of it: along a wall these are two things.
             pace = h.Velocity;
+            Vector3 foot = h.transform.position;
+            went = dt <= 0 || rode != Ride ? pace : (foot-was-h.Carried)/dt;
+            was = foot;
             Boom(h, at, dt);
             Open();
             Vector3 head = h.transform.position+Vector3.up*(h.Low ? up.X : body.Height+.06f*unit);
@@ -403,7 +408,12 @@ namespace Nexus
             Scale(1);
             Vector3 at = Ride.position;
             var body = Ride.GetComponentInParent<Rigidbody>();
-            float v = body ? body.linearVelocity.magnitude : 0, motion = Access.Still ? .3f : 1;
+            // Mech and board move without a speed of their physics body, theirs is measured.
+            if (dt > 0) went = Vector3.Lerp(rode == Ride ? went : Vector3.zero, rode == Ride ? (at-was)/dt : Vector3.zero, 1-Mathf.Exp(-14*dt));
+            was = at;
+            if (body && body.linearVelocity.sqrMagnitude > .2f) went = body.linearVelocity;
+            pace = went;
+            float v = went.magnitude, motion = Access.Still ? .3f : 1;
             if (mode != CameraModes.Ride) { mode = next = CameraModes.Ride; py.Set(at.y); }
             Lead(ref far, RideDist+v*.03f, .8f, dt);
             Lead(ref side, 0, .4f, dt);
@@ -415,7 +425,6 @@ namespace Nexus
             py.To(at.y, .2f, dt);
             float high = at.y-py.X;
             high /= 1+Mathf.Abs(high)/.7f;
-            pace = body ? body.linearVelocity : Vector3.zero;
             Boom(null, at+Vector3.up*(RideHeight-high), dt);
             Open();
         }
