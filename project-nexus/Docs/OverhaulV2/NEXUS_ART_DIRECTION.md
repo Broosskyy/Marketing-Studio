@@ -86,10 +86,12 @@ Ein Detail ist richtig, wenn es aus der üblichen Kamera zwischen einem und zwei
 | **Menschlich, natürlich** | Stoffdicke, Nähte, unebene Haut | Puppenglanz |
 | **Maschine** | erkennbar, was trägt und was dreht. Spalte, Lager, Öl | Zierteile ohne Zweck |
 | **Flüssig** | dunklere Mitte, helle dünne Ränder, etwas schwimmt darin | durchsichtig ohne Dicke |
-| **Schwarm** | jedes Teil ist ein echtes Ding, der Umriss atmet | Partikelnebel |
+| **Schwarm** | jedes Teil ist ein echtes Ding, der Umriss atmet, in der Mitte ein dichter Kern | Partikelnebel |
 | **Energie, kosmisch** | ein fester, dunkler Kern oder eine Schale, die das Licht hält | leuchtender Mensch |
 | **Klang** | Körper wird erst sichtbar, wenn er schwingt. Ringe in Staub und Wasser | Notenzeichen |
 | **Riese** | Kleines an ihm: Moos, Treppen, Vögel | dieselbe Figur, vergrößert |
+
+**Belegt durch [Pilot E](daten/pilot_E.md)** ④: Feste Körper sind in 142 von 156 Ansichten gut zu erkennen, der heutige Papierschwarm in keiner von zwölf und das Wasserwesen in fünf von zwölf. Kern und Rand sind deshalb Pflicht und keine Zierde.
 
 ## Farbe
 

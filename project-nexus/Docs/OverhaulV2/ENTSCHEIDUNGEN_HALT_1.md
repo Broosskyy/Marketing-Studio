@@ -36,7 +36,9 @@ Ausführlich: [MULTIVERSE_LORE_AND_COSMOLOGY.md](MULTIVERSE_LORE_AND_COSMOLOGY.m
 
 **Ansehen:** Entwürfe in [welten/bogen_bildsprachen.jpg](welten/bogen_bildsprachen.jpg), dieselbe Frage im Spiel selbst in Pilot E, siehe [MULTIVERSE_PILOT_PROJECTS.md](MULTIVERSE_PILOT_PROJECTS.md). Du kannst Pilot E auch spielen: Atelier, Effekte, „Pilot: Ein Bild“, dort mit einer Taste zwischen A und B wechseln.
 
-**Folge bei A:** Die Rasterwesen verlieren ihr Leuchten von innen und werden zu gebranntem Ton. Das ist die größte sichtbare Änderung an vorhandenen Figuren. Die heutige Fassung bleibt erhalten.
+**Was Pilot E zeigt:** Verschiedene Wesen vertragen sich in beiden Fassungen gleich gut. Für A spricht, dass fast alles bleiben kann. B ist im Spiel nur angedeutet, der Entwurf zeigt sie deutlicher.
+
+**Folge bei A:** Die Rasterwesen verlieren ihr Leuchten von innen und werden zu gebranntem Ton. Im Pilot kannst du beides vergleichen. Das ist die größte sichtbare Änderung an vorhandenen Figuren. Die heutige Fassung bleibt erhalten.
 
 Ausführlich: [NEXUS_ART_DIRECTION.md](NEXUS_ART_DIRECTION.md)
 
