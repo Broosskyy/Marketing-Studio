@@ -1,5 +1,7 @@
 # Mehrspieler und plattformübergreifendes Spiel
 
+> **Archiv.** Abgelöst am 24. Dezember 2026 durch [MULTIVERSE_MULTIPLAYER_ARCHITECTURE.md](../MULTIVERSE_MULTIPLAYER_ARCHITECTURE.md). Der Text bleibt unverändert als Vorgeschichte.
+
 ## Fünf Stufen, die nicht verwechselt werden dürfen
 
 | Stufe | Bedeutung | Stand 0.2.4 |
