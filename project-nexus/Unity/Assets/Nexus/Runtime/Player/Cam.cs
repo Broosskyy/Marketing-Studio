@@ -62,6 +62,7 @@ namespace Nexus
             Shoulder = 1;
             trauma = 0;
             Roll = 0;
+            unit = 1;
         }
 
         // ---- shake and kick
@@ -93,7 +94,7 @@ namespace Nexus
             float t = Time.unscaledTime*24;
             float N(float o) => Mathf.PerlinNoise(t+o, o*3.1f)*2-1;
             transform.rotation *= Quaternion.Euler(N(1)*4.5f*s, N(7)*4.5f*s, N(13)*6*s);
-            Vector3 push = transform.TransformVector(new Vector3(N(21), N(31), 0)*.18f*s);
+            Vector3 push = transform.TransformVector(new Vector3(N(21), N(31), 0)*.18f*s*unit);
             // The push must not carry the view into the wall it stands next to.
             float most = push.magnitude;
             if (most > .001f) transform.position += push/most*Way(transform.position, push/most, most, Slim, Walls, null);
@@ -203,7 +204,7 @@ namespace Nexus
         void Keep(Hero h, float dt)
         {
             Vector3 d = h.Lock.Center-new Vector3(px.X, py.X, pz.X);
-            if (d.sqrMagnitude < .5f) return;
+            if (d.sqrMagnitude < .5f*unit*unit) return;
             float yaw = Mathf.Atan2(d.x, d.z)*Mathf.Rad2Deg, pitch = Mathf.Clamp(-Mathf.Asin(d.normalized.y)*Mathf.Rad2Deg+5, -55, 40);
             lockYaw.X = Mathf.DeltaAngle(yaw, Yaw);
             lockPitch.X = Mathf.DeltaAngle(pitch, Pitch);
@@ -211,7 +212,7 @@ namespace Nexus
             lockYaw.To(0, .38f, dt);
             lockPitch.To(0, .5f, dt);
             // A target right overhead or underfoot changes sides in an instant, the view does not.
-            float close = Mathf.InverseLerp(1, 4, Kit.Flat(d).magnitude), most = 280*dt*close;
+            float close = Mathf.InverseLerp(1, 4, Kit.Flat(d).magnitude/unit), most = 280*dt*close;
             float turn = lockYaw.X-before;
             if (Mathf.Abs(turn) > most) { turn = Mathf.Sign(turn)*most; lockYaw.V = Mathf.Clamp(lockYaw.V, -280, 280); }
             Yaw += turn;
@@ -220,11 +221,11 @@ namespace Nexus
         /// <summary>Option for pad and touch: the view comes round behind a walking hero while nobody steers it.</summary>
         void Trail(Hero h, float dt)
         {
-            if (Settings.AutoFollow <= 0 || !(Controls.Pad || Controls.Touch) || still < 1.1f || h.Aiming || h.Flying || h.Climbing || h.Speed < 1.5f) return;
+            if (Settings.AutoFollow <= 0 || !(Controls.Pad || Controls.Touch) || still < 1.1f || h.Aiming || h.Flying || h.Climbing || h.Speed < h.Body.Move.Run*.23f) return;
             float off = Mathf.DeltaAngle(Yaw, Mathf.Atan2(h.Velocity.x, h.Velocity.z)*Mathf.Rad2Deg);
             if (Mathf.Abs(off) > 150) return;                 // walking towards the camera is no wish to turn round
             float ease = Mathf.Clamp01((still-1.1f)*1.5f), rate = Settings.AutoFollow > 1 ? 85 : 45;
-            Yaw += Mathf.Sin(off*Mathf.Deg2Rad)*rate*ease*Mathf.Clamp01(h.Speed/6)*dt;
+            Yaw += Mathf.Sin(off*Mathf.Deg2Rad)*rate*ease*Mathf.Clamp01(h.Speed/h.Body.Move.Run)*dt;
             Pitch = Mathf.Lerp(Pitch, 8, 1-Mathf.Exp(-.5f*ease*dt));
         }
 
@@ -264,7 +265,7 @@ namespace Nexus
             }
             if (h.Hooked) return CameraModes.Line;
             if (h.Climbing) return CameraModes.Climb;
-            if (h.Flying) return h.Boosting && h.Velocity.sqrMagnitude > 700 ? CameraModes.Fast : CameraModes.Fly;
+            if (h.Flying) return h.Boosting && h.Velocity.sqrMagnitude > h.Body.Move.Fly*h.Body.Move.Fly*1.44f ? CameraModes.Fast : CameraModes.Fly;
             if (h.WallSide != 0) return CameraModes.Wall;
             if (h.Sliding) return CameraModes.Slide;
             if (h.Crouched) return CameraModes.Crouch;
@@ -314,7 +315,8 @@ namespace Nexus
             var body = h.Body.Camera;
             Situation(h, dt);
             var m = mode;
-            float speed = h.Velocity.magnitude, boost = Mathf.InverseLerp(20, 70, speed), size = body.Height/1.52f, motion = Access.Still ? .2f : 1, zoom = h.Guns.Zoom;
+            Scale(body.Height/1.52f);
+            float speed = h.Velocity.magnitude, boost = Mathf.InverseLerp(h.Body.Move.Fly*.92f, h.Body.Move.BoostMost*.9f, speed), motion = Access.Still ? .2f : 1, zoom = h.Guns.Zoom;
             bool aim = m.Base == CameraBase.Aim, scope = m == CameraModes.Scope;
 
             float dist = (aim ? body.AimDistance : m.Base == CameraBase.Fly ? body.FlyDistance+boost*body.FlyMore : body.Distance)*m.Distance+m.More;
@@ -322,7 +324,7 @@ namespace Nexus
             if (m == CameraModes.Boss && large != null) dist += Mathf.Clamp((large.Radius-.8f)*1.1f, 0, 3);
             Lead(ref far, dist, blend, dt);
             Lead(ref side, (aim ? body.AimSide : body.Side)*m.Side*Side(dt), aim ? .22f : .35f, dt);
-            Lead(ref up, body.Height+m.Height*size, Mathf.Min(blend, .4f), dt);
+            Lead(ref up, body.Height+m.Height*unit, Mathf.Min(blend, .4f), dt);
 
             float wide = Settings.Fov;
             if (aim) wide = Mathf.Clamp(Settings.Fov/zoom, 9, 90);
@@ -341,9 +343,17 @@ namespace Nexus
             pace = h.Velocity;
             Boom(h, at, dt);
             Open();
-            Vector3 head = h.transform.position+Vector3.up*(h.Low ? up.X : body.Height+.06f);
+            Vector3 head = h.transform.position+Vector3.up*(h.Low ? up.X : body.Height+.06f*unit);
             bool eye = scope && far.X < body.AimDistance*.6f;
-            Through(h, eye || Vector3.Distance(transform.position, head) < .34f, eye);
+            Through(h, eye || Vector3.Distance(transform.position, head) < body.Near*.36f, eye);
+        }
+        /// <summary>Another size of body: the lens comes as close as the body is small, near plane and dissolving of what is right before it go along.</summary>
+        static void Scale(float to)
+        {
+            if (Mathf.Abs(to-unit) < 1e-4f) return;
+            unit = to;
+            View.nearClipPlane = (Application.isMobilePlatform ? .12f : .1f)*Mathf.Min(1, unit);
+            Shader.SetGlobalFloat("_NxNearBy", Mathf.Min(1, unit));
         }
         bool eyed;
         /// <summary>The body is not drawn while the lens is inside the head, the weapon not while the view goes through its scope.</summary>
@@ -382,7 +392,7 @@ namespace Nexus
             py.To(foot.y, m.Rise, dt);
             pz.To(foot.z, m.Lag, dt);
             Vector3 flat = new Vector3(foot.x-px.X, 0, foot.z-pz.X);
-            float l = flat.magnitude, high = foot.y-py.X, most = h.Flying ? 2.4f : 1.1f, rise = h.Flying ? 1.6f : 1;
+            float l = flat.magnitude, high = foot.y-py.X, most = (h.Flying ? 2.4f : 1.1f)*unit, rise = (h.Flying ? 1.6f : 1)*unit;
             if (l > .001f) flat /= 1+l/most;
             high /= 1+Mathf.Abs(high)/rise;
             return foot-flat+Vector3.up*(up.X-high);
@@ -390,6 +400,7 @@ namespace Nexus
 
         void Drive(float dt)
         {
+            Scale(1);
             Vector3 at = Ride.position;
             var body = Ride.GetComponentInParent<Rigidbody>();
             float v = body ? body.linearVelocity.magnitude : 0, motion = Access.Still ? .3f : 1;

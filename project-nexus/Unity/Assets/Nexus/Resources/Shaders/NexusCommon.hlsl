@@ -71,7 +71,9 @@ void NxApplyAnomaly(float3 p, float3 n, inout float3 albedo, inout float metalli
 
 float NxIgn(float2 pixel) { return frac(52.9829189*frac(dot(pixel+_NxDither.y, float2(.06711056, .00583715)))); }
 // Whatever comes closer to the lens than half a metre dissolves in a fine pattern, so that the view never looks into a body. w is the depth of the pixel.
-void NxNear(float4 pixel) { if (pixel.w < .6) clip(smoothstep(.18, .6, pixel.w)-NxIgn(pixel.xy)-.001); }
+// Small bodies have a closer lens: _NxNearBy is their size compared with a person, 0 if nobody has set it.
+float _NxNearBy;
+void NxNear(float4 pixel) { float k = _NxNearBy > 0 ? _NxNearBy : 1, w = pixel.w/k; if (w < .6) clip(smoothstep(.18, .6, w)-NxIgn(pixel.xy)-.001); }
 
 // Cloud thickness at a point of the layer. Sky and cloud shadow share it, so a shadow lies where a cloud stands.
 #define NX_CLOUD_HEIGHT 900

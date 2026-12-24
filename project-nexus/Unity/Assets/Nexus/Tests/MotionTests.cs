@@ -160,6 +160,25 @@ namespace Nexus.Tests
                 Assert.Greater(a.Turn, c.Turn, order[i]);
             }
         }
+        /// <summary>Beings from 0.2 m to 60 m use the same camera: a person stays what it was, and the picture shows every size about equally large.</summary>
+        [Test] public void TheCameraFitsEverySize()
+        {
+            CameraDef p = new CameraDef(), one = CameraDef.Sized(1.8f), last = null;
+            Assert.AreEqual(p.Distance, one.Distance, 1e-4f);
+            Assert.AreEqual(p.Height, one.Height, 1e-4f);
+            Assert.AreEqual(p.AimDistance, one.AimDistance, 1e-4f);
+            foreach (float tall in new[] { .2f, .5f, 1, 1.8f, 3, 6, 12, 30, 60 })
+            {
+                var c = CameraDef.Sized(tall);
+                double share = Math.Atan(tall*.5/c.Distance)*2*180/Math.PI/68;         // of a picture 68 degrees high
+                Assert.Greater(share, .4, $"{tall} m");
+                Assert.Less(share, .72, $"{tall} m");
+                Assert.Greater(c.Distance, c.AimDistance, $"{tall} m");
+                Assert.Less(c.Height, tall, $"{tall} m");
+                if (last != null) Assert.Greater(c.Distance, last.Distance, $"{tall} m");
+                last = c;
+            }
+        }
         [Test] public void AProfileIsACopy()
         {
             MoveProfiles.Move("golem").Run = 99;
