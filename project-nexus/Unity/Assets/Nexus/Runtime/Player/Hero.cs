@@ -95,7 +95,8 @@ namespace Nexus
             var blow = Impacts.Grade(new BlowFacts { Damage = s+d, Max = MaxHealth+MaxShield, Push = h.Push, Heavy = h.Heavy, Kept = 1, Kill = Health <= 0, Blocked = held, Broken = broken });
             Impact.Suffer(this, h, blow, s, d);
             Suit.Flash(held ? .15f : .45f);
-            Look.Hurt = Mathf.Min(1, Look.Hurt+(s+d)/60);
+            // By the share of life, not by the figure: the same blow is a quarter of one body and a scratch on another.
+            if (s+d > 0) Look.Hurt = Mathf.Min(1, Look.Hurt+.15f+1.6f*(s+d)/Mathf.Max(1, MaxHealth+MaxShield));
             if (blow != Blow.Blocked && blow != Blow.Broken) Cam.Quake(Center, .12f+h.Damage*.008f, 20);
             Hud.Damaged(h.Dir);
             if (h.Push > 6) { Velocity += (Kit.Flat(h.Dir).normalized+Vector3.up*.4f)*h.Push*.6f; Grounded = false; } if (h.Damage > 18 && !Busy && Grounded && !Blade.Swinging) Rig.Do(Reel(h.Dir), 1.2f, true);

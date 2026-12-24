@@ -122,7 +122,15 @@ namespace Nexus
             Emit(Puff.Chip, p, n+Vector3.up*.4f, .6f, Mathf.CeilToInt(16*size), 6, .07f, 1.3f, Color.white, .35f*size);
             Emit(Puff.Glow, p, n, .7f, 7, 3.5f, .07f, .6f, ShieldCore, .3f*size);
             Cells(p, n, 1.8f*size);
-            Warp(p, 2.4f*size, .22f, .05f);
+        }
+        /// <summary>The brackets of a guard that held until now fly apart, red. It is their opposite: what stood left and right is torn away.</summary>
+        public static void Split(Vector3 p, float size)
+        {
+            if (!me || !Cam.View) return;
+            var i = Put(quad, 28, p, 1.7f*size, 3.4f*size, .30f, Coral, Coral*.5f, new Vector4(1, 0, 0, 0));
+            i.Face = true;
+            Vector3 side = Cam.View.transform.right;
+            for (int s = -1; s <= 1; s += 2) Emit(Puff.Spark, p+side*s*.6f*size, side*s+Vector3.up*.2f, .30f, 7, 8, .05f, .45f, Coral);
         }
         /// <summary>
         /// The energy shield of a body is used up: its cells light up on both sides and run down. No glass and no burst, those belong to a guard that

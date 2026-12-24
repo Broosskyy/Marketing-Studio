@@ -188,7 +188,8 @@ namespace Nexus
                     return;
                 case Blow.Broken:
                     Sfx.Play("guard_break", c);
-                    Fx.Shards(c+front*.6f, front, 1);
+                    Fx.Shards(c+front*.6f, front, .8f);
+                    Fx.Split(c+front*.55f, 1);
                     Cam.Quake(c, d.Shake, 20);
                     Controls.Rumble(d.Low, d.High, d.Buzz);
                     return;
