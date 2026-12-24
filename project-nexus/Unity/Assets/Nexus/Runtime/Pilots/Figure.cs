@@ -96,7 +96,7 @@ namespace Nexus
         /// <summary>Takes everything away that does not hang on the body itself.</summary>
         public virtual void Drop() { if (Space) UnityEngine.Object.Destroy(Space.gameObject); foreach (var m in own) UnityEngine.Object.Destroy(m); own.Clear(); }
 
-        protected PilotBody B; protected Transform T, Space; protected float Time_, Flash, Walked, Fallen; protected Vector3 Knock, knockV;
+        protected PilotBody B; protected Transform T; public Transform Space { get; private set; } protected float Time_, Flash, Walked, Fallen; protected Vector3 Knock, knockV;
         /// <summary>How fast it reaches the speed it wants, in units of its running speed per second, and how fast it turns in degrees.</summary>
         public virtual float Grip => 9; public virtual float Turn => 620;
         readonly List<Material> own = new List<Material>();

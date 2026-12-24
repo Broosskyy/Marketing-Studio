@@ -54,6 +54,8 @@ namespace Nexus
     public sealed class PilotDoor : MonoBehaviour
     {
         string pilot;
+        /// <summary>The bot that plays every entry of the Atelier once must not be carried off by one of them.</summary>
+        public static bool Bot;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Ask()
         {
@@ -68,7 +70,7 @@ namespace Nexus
         /// <summary>Entries of the Atelier.</summary>
         public static void List(List<Showroom.Entry> to, string tab)
         {
-            foreach (var (id, name, info) in new[] { ("a", "Pilot: six beings", "One body for every kind of being"), ("b", "Pilot: three against one", "Fantasy, geometry and technology with the same rules"), ("f", "Pilot: six abilities", "Six families through one door"), ("g", "Pilot: sizes", "From thirty centimetres to thirty metres") }) { string p = id; to.Add(new Showroom.Entry { Tab = tab, Name = name, Info = info, Effect = true, Size = 9, Run = () => Open(p) }); }
+            foreach (var (id, name, info) in new[] { ("a", "Pilot: six beings", "One body for every kind of being"), ("b", "Pilot: three against one", "Fantasy, geometry and technology with the same rules"), ("f", "Pilot: six abilities", "Six families through one door"), ("g", "Pilot: sizes", "From thirty centimetres to thirty metres") }) { string p = id; to.Add(new Showroom.Entry { Tab = tab, Name = name, Info = info, Effect = true, Size = 9, Run = () => { if (!Game.Auto || Bot) Open(p); } }); }
         }
     }
 }

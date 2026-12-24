@@ -11,7 +11,7 @@ namespace Nexus
     {
         PilotBody b; Vector3 pivot; float dist, near, shake, fov = 56; float oldNear; bool oldOrbit; readonly RaycastHit[] hits = new RaycastHit[12];
         /// <summary>A fixed view for pictures: place and target in the space of the field, null for the player's view.</summary>
-        public Vector3? At, To; public float Fov = 34; public float Zoom = 1;
+        public Vector3? At, To; public float Fov = 34; public static bool Film; public float Zoom = 1;
         /// <summary>Share of the wanted distance that was free.</summary>
         public float Blocked { get; private set; } public float Near => near;
         public void Begin() { oldNear = Cam.View.nearClipPlane; oldOrbit = Cam.Orbit; Cam.Orbit = true; near = oldNear; }
@@ -25,7 +25,7 @@ namespace Nexus
 
         void LateUpdate()
         {
-            float dt = Time.unscaledDeltaTime; var v = Cam.View; if (!v) return; var t = v.transform; Sun(); shake = Mathf.MoveTowards(shake, 0, dt*1.6f);
+            float dt = Film ? Time.deltaTime : Time.unscaledDeltaTime; var v = Cam.View; if (!v) return; var t = v.transform; Sun(); shake = Mathf.MoveTowards(shake, 0, dt*1.6f);
             if (At.HasValue)
             {
                 Vector3 p = transform.position+At.Value, q = transform.position+(To ?? Vector3.up); t.position = p; t.rotation = Quaternion.LookRotation(q-p); v.fieldOfView = Fov; near = Mathf.Clamp((q-p).magnitude*.03f, .01f, .5f); v.nearClipPlane = near;
