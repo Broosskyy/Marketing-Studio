@@ -123,6 +123,8 @@ namespace Nexus
                     Vector3 P(int i) => transform.InverseTransformPoint(T[i].position);
                     Vector3 pa = P(a), pb = P(b), pc = P(c), pd = d >= 0 ? P(d) : pc+new Vector3(0, -pc.y*.7f, person ? .127f : ((pb-pa).magnitude+(pc-pb).magnitude)*.147f);
                     var l = new Leg { thigh = a, shin = b, foot = c, toe = d, side = s, pair = pair-1, shift = (s > 0 ? 0 : .5f)+(pair-1)*follow, fore = pa.z, apart = Mathf.Abs(pc.x), l1 = (pb-pa).magnitude, l2 = (pc-pb).magnitude, ankle = pc.y, ball = pd.z-pc.z, ballUp = pd.y, heel = -.05f, stand = Kit.Flat(pc-pa) };
+                    // A foot without a toe joint is stiff and rolls over the edge of its sole. Rolled over the height where people have the joint, the sole slid: a giant lost ten percent of his way.
+                    if (!person || d < 0) l.ballUp = 0;
                     // Whoever stands with straight legs goes down a little to walk, as people do.
                     float tall = Mathf.Min(pa.y-pc.y, l.Reach*.85f);
                     l.room = Mathf.Sqrt(Mathf.Max(0, l.Reach*l.Reach*.94f-tall*tall));
