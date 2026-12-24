@@ -22,7 +22,8 @@ namespace Nexus
         // shadows
         public float ShadowDistance = 100, ContactShadow;
         public int Cascades = 2, ShadowSize = 2048, SoftShadow = 1, ContactSteps;
-        public bool LampShadows;
+        /// <summary>How many lamps of the city cast shadows at the same time.</summary>
+        public int LampShadows;
         /// <summary>Objects smaller than this (metres) cast no shadow.</summary>
         public float ShadowMinSize = .8f;
 
@@ -56,37 +57,37 @@ namespace Nexus
             new QualityProfile
             {
                 Key = "Low", Name = "Low", Tier = 0, Megapixels = 1.3f, Upscaler = UpscalingFilterSelection.FSR, Smoothing = AntialiasingMode.FastApproximateAntialiasing, MipLimit = 1, Lod = .7f,
-                ShadowDistance = 60, Cascades = 1, ShadowSize = 1024, SoftShadow = 0, ShadowMinSize = 2, Lamps = 4, Flashes = 3,
+                ShadowDistance = 60, Cascades = 1, ShadowSize = 1024, SoftShadow = 0, ShadowMinSize = 2, Lamps = 6, Flashes = 3,
                 Particles = .45f, ParticleLimit = 1200, Surfaces = 55, Vegetation = .55f, Refraction = false, Lens = false,
             },
             new QualityProfile
             {
                 Key = "Medium", Name = "Medium", Tier = 1, Megapixels = 2.1f, Msaa = 2,
-                ShadowDistance = 110, Cascades = 2, ShadowSize = 2048, SoftShadow = 1, ShadowMinSize = 1.2f, ProbeSize = 64, ProbeEvery = 40, Lamps = 8, Flashes = 5,
+                ShadowDistance = 110, Cascades = 2, ShadowSize = 2048, SoftShadow = 1, ShadowMinSize = 1.2f, ProbeSize = 64, ProbeEvery = 40, Lamps = 12, Flashes = 5,
                 Particles = .7f, ParticleLimit = 2200, Surfaces = 75, Vegetation = .8f,
             },
             new QualityProfile
             {
                 Key = "High", Name = "High", Tier = 2, Megapixels = 3, Upscaler = UpscalingFilterSelection.STP, Smoothing = AntialiasingMode.TemporalAntiAliasing, Lod = 1.4f,
-                ShadowDistance = 170, Cascades = 4, ShadowSize = 2048, SoftShadow = 2, ShadowMinSize = .7f, ContactShadow = .6f, ContactSteps = 6, Occlusion = true, ShaftSteps = 8, ProbeSize = 128, ProbeEvery = 25, Lamps = 14, Flashes = 8,
+                ShadowDistance = 170, Cascades = 4, ShadowSize = 2048, SoftShadow = 2, ShadowMinSize = .7f, ContactShadow = .6f, ContactSteps = 6, Occlusion = true, ShaftSteps = 8, ProbeSize = 128, ProbeEvery = 25, Lamps = 24, LampShadows = 1, Flashes = 8,
                 ParticleLimit = 3600, Surfaces = 100, Dither = 1, Blur = true, Bokeh = true,
             },
             new QualityProfile
             {
                 Key = "Ultra", Name = "Ultra", Tier = 3, Megapixels = 3.7f, Upscaler = UpscalingFilterSelection.STP, Smoothing = AntialiasingMode.TemporalAntiAliasing, Lod = 1.8f,
-                ShadowDistance = 230, Cascades = 4, ShadowSize = 4096, SoftShadow = 3, LampShadows = true, ShadowMinSize = .5f, ContactShadow = .75f, ContactSteps = 8, Occlusion = true, ShaftSteps = 12, ProbeSize = 128, ProbeEvery = 12, Lamps = 20, Flashes = 10,
+                ShadowDistance = 230, Cascades = 4, ShadowSize = 4096, SoftShadow = 3, ShadowMinSize = .5f, ContactShadow = .75f, ContactSteps = 8, Occlusion = true, ShaftSteps = 12, ProbeSize = 128, ProbeEvery = 12, Lamps = 36, LampShadows = 2, Flashes = 10,
                 Particles = 1.2f, ParticleLimit = 5000, Surfaces = 120, Dither = 1, Blur = true, Bokeh = true,
             },
             new QualityProfile
             {
                 Key = "Extreme", Name = "Extreme", Tier = 4, Megapixels = 5.6f, MinScale = .6f, Upscaler = UpscalingFilterSelection.STP, Smoothing = AntialiasingMode.TemporalAntiAliasing, Lod = 2.4f,
-                ShadowDistance = 300, Cascades = 4, ShadowSize = 4096, SoftShadow = 3, LampShadows = true, ShadowMinSize = .3f, ContactShadow = .85f, ContactSteps = 11, Occlusion = true, ShaftSteps = 18, ProbeSize = 256, ProbeEvery = 6, Lamps = 24, Flashes = 12,
+                ShadowDistance = 300, Cascades = 4, ShadowSize = 4096, SoftShadow = 3, ShadowMinSize = .3f, ContactShadow = .85f, ContactSteps = 11, Occlusion = true, ShaftSteps = 18, ProbeSize = 256, ProbeEvery = 6, Lamps = 56, LampShadows = 4, Flashes = 12,
                 Particles = 1.4f, ParticleLimit = 7000, Surfaces = 140, Dither = 1, Blur = true, Bokeh = true,
             },
             new QualityProfile
             {
                 Key = "Cinematic", Name = "Cinematic", Tier = 4, Megapixels = 99, MinScale = 1, Upscaler = UpscalingFilterSelection.STP, Smoothing = AntialiasingMode.TemporalAntiAliasing, Lod = 3.2f,
-                ShadowDistance = 380, Cascades = 4, ShadowSize = 8192, SoftShadow = 3, LampShadows = true, ShadowMinSize = 0, ContactShadow = .9f, ContactSteps = 16, Occlusion = true, ShaftSteps = 28, ProbeSize = 512, ProbeEvery = 3, Lamps = 24, Flashes = 14,
+                ShadowDistance = 380, Cascades = 4, ShadowSize = 8192, SoftShadow = 3, ShadowMinSize = 0, ContactShadow = .9f, ContactSteps = 16, Occlusion = true, ShaftSteps = 28, ProbeSize = 512, ProbeEvery = 3, Lamps = 80, LampShadows = 6, Flashes = 14,
                 Particles = 1.6f, ParticleLimit = 9000, Surfaces = 160, Dither = 1, Blur = true, Bokeh = true,
             },
         };

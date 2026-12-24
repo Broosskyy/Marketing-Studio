@@ -20,9 +20,24 @@ namespace Nexus
             switch (p)
             {
                 case "grips": return Grips();
+                case "holds": return Holds();
+                case "edges": return Edges();
+                case "hands": return HandsPart();
                 case "gait": return Gait();
                 case "reel": return Reel();
+                case "stride": return Stride_();
+                case "strips": return Strips();
+                case "bodies": return Bodies();
                 case "light": return Light_();
+                case "bench": return TestBench();
+                case "views": return Views();
+                case "sight": return Sight();
+                case "uhd": return Uhd();
+                case "fields": return Fields();
+                case "zones": return Zones();
+                case "moods": return Moods();
+                case "texts": return Texts();
+                case "pad": return PadMenus();
                 default: return null;
             }
         }
@@ -44,7 +59,9 @@ namespace Nexus
                 d.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             }
             if (eye.targetTexture) eye.targetTexture.Release();
-            eye.targetTexture = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            // The pipeline takes the format of the target for everything it calculates inside. With 8 bits lamps end at white before exposure and dark
+            // colours fall into steps. The game on the screen has neither, so the picture is made with floating point and turned into 8 bits afterwards.
+            eye.targetTexture = new RenderTexture(w, h, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
             eye.fieldOfView = fov;
             eye.enabled = false;
             cell = new Texture2D(w, h, TextureFormat.RGB24, false);
@@ -57,10 +74,13 @@ namespace Nexus
             for (int i = 0; i < settle; i++) yield return null;
             yield return new WaitForEndOfFrame();
             var old = RenderTexture.active;
-            RenderTexture.active = eye.targetTexture;
+            var flat = RenderTexture.GetTemporary(cell.width, cell.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(eye.targetTexture, flat);
+            RenderTexture.active = flat;
             cell.ReadPixels(new Rect(0, 0, cell.width, cell.height), 0, 0);
             cell.Apply();
             RenderTexture.active = old;
+            RenderTexture.ReleaseTemporary(flat);
             eye.enabled = false;
         }
         sealed class Sheet
@@ -108,32 +128,6 @@ namespace Nexus
             h.Change(form, true);
             yield return Wait(.5f);
         }
-
-        // ---------------------------------------------------------------- words on the screen
-        /// <summary>With -nexus-words (and for example -nexus-lang de): notes every second which new texts appear, to see how much a new player has to read.</summary>
-        IEnumerator Words()
-        {
-            string language = Argument("-nexus-lang");
-            if (!string.IsNullOrEmpty(language)) Loc.Use(language);
-            var known = new HashSet<string>();
-            var s = new StringBuilder("second;words visible;new words;new texts\n");
-            float began = Time.realtimeSinceStartup;
-            while (true)
-            {
-                yield return new WaitForSecondsRealtime(1);
-                int all = 0, more = 0;
-                var fresh = new List<string>();
-                foreach (var x in FindObjectsByType<UnityEngine.UI.Text>(FindObjectsSortMode.None))
-                {
-                    if (!x.isActiveAndEnabled || x.color.a < .1f || string.IsNullOrWhiteSpace(x.text) || x.canvasRenderer.GetInheritedAlpha() < .1f) continue;
-                    int n = x.text.Split(' ', '\n').Count(w => w.Any(char.IsLetter));
-                    all += n;
-                    if (n > 0 && known.Add(x.text)) { more += n; fresh.Add(x.text.Replace('\n', ' ').Replace(';', ',')); }
-                }
-                s.AppendLine($"{Time.realtimeSinceStartup-began:0};{all};{more};{string.Join(" | ", fresh)}");
-                Table("words", s);
-            }
-        }
     }
 }
 #else
@@ -145,7 +139,6 @@ namespace Nexus
     public sealed partial class Walkthrough
     {
         IEnumerator AuditPart(string p) => null;
-        IEnumerator Words() { yield break; }
     }
 }
 #endif

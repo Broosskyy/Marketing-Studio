@@ -53,7 +53,7 @@ namespace Nexus
             left = 0;
             Draw();
             hero.Rig.Do("fire_mode", 1.1f, true);
-            Hud.Note(Loc.T(selector == Selector.Auto ? "Automatic" : selector == Selector.Burst ? "Burst of three" : "Single shots"));
+            Hud.Note(Loc.T(selector == Selector.Auto ? "Full auto" : selector == Selector.Burst ? "Burst of three" : "Single shots"));
         }
         /// <summary>Should the gun go off this frame? Burst keeps firing until its three rounds are out.</summary>
         bool Trigger(bool held, bool pressed)
@@ -75,7 +75,6 @@ namespace Nexus
             reload = -1;
             loaded = false;
             ReloadsCancelled++;
-            if (G.Mag) G.Mag.gameObject.SetActive(true);
             if (hero.Rig.Current == "reload") hero.Rig.Stop();
             return true;
         }
@@ -85,7 +84,7 @@ namespace Nexus
         {
             if (G == null || reload >= 0 || inspect > 0 || hero.Busy || hero.Flying || hero.Aiming) return;
             Draw();
-            string clip = G.D.Aim == "aim_pistol" ? "inspect_pistol" : "inspect_long";
+            string clip = AimClip == "aim_pistol" ? "inspect_pistol" : "inspect_long";
             inspect = AnimBank.Get(clip).Length;
             hero.Rig.Do(clip, 1, true);
         }

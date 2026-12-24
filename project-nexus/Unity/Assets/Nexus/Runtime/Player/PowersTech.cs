@@ -122,7 +122,7 @@ namespace Nexus
             dome.enabled = false;
             Vector3 c = hero.Center;
             Sfx.Play("emp", c, 1, 1, 16);
-            Fx.Shell(c, 1, 11, .5f, Fx.Cyan, Fx.Teal);
+            Fx.Wave(c, 11, .45f, Fx.White, Fx.Cyan);
             Fx.Warp(c, 18, .5f, .1f);
             Fx.Light(c, Fx.Cyan, 50, 26, .4f);
             for (int i = 0; i < 12; i++)

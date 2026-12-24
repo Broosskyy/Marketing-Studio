@@ -24,6 +24,7 @@ Shader "Nexus/Skin"
     {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
         HLSLINCLUDE
+        #define NX_FIGURE
         #include "NexusCommon.hlsl"
         CBUFFER_START(UnityPerMaterial)
         float4 _Surface, _ScatterColor, _BlushColor, _DirtColor;
@@ -109,11 +110,11 @@ Shader "Nexus/Skin"
             InputData inputData = NxInputData(i.positionWS, i.positionCS, s.soft, v);
             AmbientOcclusionFactor ao = CreateAmbientOcclusionFactor(inputData.normalizedScreenSpaceUV, s.occlusion);
             // occluded skin turns red instead of grey, the light that is left has bounced inside
-            float3 warmAo = pow(max(ao.indirectAmbientOcclusion, 1e-3), 1-_ScatterColor.rgb*.45*saturate(_Params.x));
+            float3 warmAo = pow(max(lerp(_NxRooms.w, 1, ao.indirectAmbientOcclusion), 1e-3), 1-_ScatterColor.rgb*.45*saturate(_Params.x));
             float ndv = saturate(dot(s.normal, v)), rough = 1-s.gloss1;
             float2 env = NxEnvBrdf(rough, ndv);
             float3 col = s.albedo*inputData.bakedGI*warmAo;
-            col += GlossyEnvironmentReflection(reflect(-v, s.normal), i.positionWS, rough, ao.indirectAmbientOcclusion, inputData.normalizedScreenSpaceUV)*(s.f0*env.x+env.y);
+            col += NxMirror(inputData, reflect(-v, s.normal), rough, ao.indirectAmbientOcclusion)*(s.f0*env.x+env.y);
             #define SHADE_SKIN(L) col += SkinLight(s, L);
             NX_ALL_LIGHTS(SHADE_SKIN)
             NxCharState(i, s.normal, v, edge, col);

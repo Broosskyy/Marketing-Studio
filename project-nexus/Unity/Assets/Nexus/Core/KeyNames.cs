@@ -14,6 +14,12 @@ namespace Nexus
             { "<Keyboard>/leftShift", "Shift" }, { "<Keyboard>/rightShift", "Right Shift" }, { "<Keyboard>/leftCtrl", "Ctrl" }, { "<Keyboard>/rightCtrl", "Right Ctrl" },
             { "<Keyboard>/leftAlt", "Alt" }, { "<Keyboard>/rightAlt", "Right Alt" }, { "<Keyboard>/backspace", "Backspace" },
             { "<Mouse>/leftButton", "LMB" }, { "<Mouse>/rightButton", "RMB" }, { "<Mouse>/middleButton", "MMB" }, { "<Mouse>/forwardButton", "Mouse 5" }, { "<Mouse>/backButton", "Mouse 4" },
+            { "<Keyboard>/enter", "Enter" }, { "<Keyboard>/upArrow", "Up arrow" }, { "<Keyboard>/downArrow", "Down arrow" }, { "<Keyboard>/leftArrow", "Left arrow" }, { "<Keyboard>/rightArrow", "Right arrow" },
+            { "<Keyboard>/delete", "Delete" }, { "<Keyboard>/insert", "Insert" }, { "<Keyboard>/home", "Home" }, { "<Keyboard>/end", "End" }, { "<Keyboard>/pageUp", "Page up" }, { "<Keyboard>/pageDown", "Page down" },
+            { "<Gamepad>/buttonSouth", "A" }, { "<Gamepad>/buttonEast", "B" }, { "<Gamepad>/buttonWest", "X" }, { "<Gamepad>/buttonNorth", "Y" },
+            { "<Gamepad>/leftShoulder", "LB" }, { "<Gamepad>/rightShoulder", "RB" }, { "<Gamepad>/leftTrigger", "LT" }, { "<Gamepad>/rightTrigger", "RT" }, { "<Gamepad>/leftStickPress", "L3" }, { "<Gamepad>/rightStickPress", "R3" },
+            { "<Gamepad>/dpad/up", "D-pad up" }, { "<Gamepad>/dpad/down", "D-pad down" }, { "<Gamepad>/dpad/left", "D-pad left" }, { "<Gamepad>/dpad/right", "D-pad right" }, { "<Gamepad>/select", "View" }, { "<Gamepad>/start", "Menu" },
+            { "<Gamepad>/leftStick", "Left stick" }, { "<Gamepad>/rightStick", "Right stick" },
         };
         public static IEnumerable<string> All => names.Values;
 

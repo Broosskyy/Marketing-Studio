@@ -10,7 +10,7 @@ namespace Nexus
     {
         [Serializable] class Inst { public string m; public float[] p; public float yaw, s = 1; public string v; public int t; } [Serializable] class Kind { public string m; public int k; } [Serializable] class FarDef { public string n; public int t, x, z; } [Serializable] class Anch { public string name; public float[] p; public float yaw; } [Serializable] public class PathDef { public string name, kind; public bool closed; public float width; public float[] pts; [NonSerialized] public Vector3[] P; [NonSerialized] public float[] D; [NonSerialized] public float Length; } [Serializable] class Lit { public float[] p, color; public float range, intensity; } [Serializable] class ZoneDef { public string name; public float[] c, size; } [Serializable] public class SpotDef { public int k; public float[] p; public float yaw; }
         [Serializable] class Layout { public Inst[] instances; public Anch[] anchors; public PathDef[] paths; public Lit[] lights; public SpotDef[] spots; public ZoneDef[] zones; public Kind[] kinds; public FarDef[] far; }
-        public const float Water = -4.5f; public static World I; public static float Progress; public static bool Ready; static Layout data; static readonly Dictionary<string, (Vector3 p, float yaw)> anchors = new Dictionary<string, (Vector3, float)>(); static readonly Dictionary<string, PathDef> paths = new Dictionary<string, PathDef>(); public Transform City, Showroom; float lightNext;
+        public const float Water = -4.5f; public static World I; public static float Progress; public static bool Ready; static Layout data; static readonly Dictionary<string, (Vector3 p, float yaw)> anchors = new Dictionary<string, (Vector3, float)>(); static readonly Dictionary<string, PathDef> paths = new Dictionary<string, PathDef>(); public Transform City, Showroom;
         public Transform Below;
         public Streamer Stream;
         Lamps lamps;
@@ -62,7 +62,8 @@ namespace Nexus
                 var d = data.lights[i];
                 source[i] = new Lamps.Lamp { P = V(d.p), C = Kit.C(d.color), Range = d.range, Power = d.intensity };
             }
-            lamps = new Lamps(transform, source, 24);
+            Ambience.Build();
+            lamps = new Lamps(transform, source);
             Travel.Create(transform);
             Stream.LoadAll(At("start_roof"));
             Physics.SyncTransforms();
@@ -124,11 +125,17 @@ namespace Nexus
             Switch(h, c);
             Stream.Tick(c, h, Settings.Quality < 2 ? .0015f : .0025f);
             Look.Buried = c.x < -2500;
-            lightNext -= Time.unscaledDeltaTime;
-            if (lightNext > 0) return;
-            lightNext = .4f;
-            bool far = c.x > 1000 || c.x < -1000;
-            lamps.Tick(c, far);
+            lamps.Tick(Cam.View, Time.unscaledDeltaTime, Ambience.Jumped);
+        }
+
+        /// <summary>The lamp pool, for checks.</summary>
+        public Lamps Lights => lamps;
+
+        /// <summary>Position and yaw of every building made from a model.</summary>
+        public static IEnumerable<(Vector3 p, float yaw)> Of(string model)
+        {
+            if (data == null) yield break;
+            foreach (var i in data.instances) if (i.m == model) yield return (V(i.p), i.yaw);
         }
 
         /// <summary>Places where people sit, sell, talk and work.</summary>
@@ -178,6 +185,6 @@ namespace Nexus
     {
         float hp = 40; NxModel m; public int Side => 2; public bool Alive => this && hp > 0; public Vector3 Center => transform.position+Vector3.up*.5f; public float Radius => .6f; public int Surface => 0; public static Crate Make(Vector3 p, float yaw, Transform parent) { var go = new GameObject("crate"); go.transform.SetParent(parent, false); go.transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0)); var c = go.AddComponent<Crate>(); c.m = Kit.Spawn("city/crate", go.transform); Combat.Targets.Add(c); return c; }
         void OnDestroy() => Combat.Targets.Remove(this);
-        public bool Take(Hit h) { if (hp <= 0) return false; hp -= h.Damage; if (hp > 0) { Sfx.Play("block_break", Center, .4f); return true; } Sfx.Play("crate_break", Center); Fx.Emit(Puff.Chip, Center, h.Dir+Vector3.up, .7f, 26, 7, .16f, 1.6f, new Color(.75f, .55f, .34f), .4f); Fx.Emit(Puff.Dust, Center, Vector3.up, .8f, 6, 2.5f, .7f, .9f, new Color(.8f, .72f, .6f, .6f)); foreach (var d in Loot.Roll(Game.Rng, 1, false)) Pickup.Drop(d.Id, d.N, Center, .7f); Destroy(gameObject); return true; }
+        public bool Take(Hit h) { if (hp <= 0) return false; hp -= h.Damage; Impact.Prop(this, h); if (hp > 0) { Sfx.Play("block_break", Center, .3f); return true; } Sfx.Play("crate_break", Center); Fx.Emit(Puff.Chip, Center, h.Dir+Vector3.up, .7f, 26, 7, .16f, 1.6f, new Color(.75f, .55f, .34f), .4f); Fx.Emit(Puff.Dust, Center, Vector3.up, .8f, 6, 2.5f, .7f, .9f, new Color(.8f, .72f, .6f, .6f)); foreach (var d in Loot.Roll(Game.Rng, 1, false)) Pickup.Drop(d.Id, d.N, Center, .7f); Destroy(gameObject); return true; }
     }
 }

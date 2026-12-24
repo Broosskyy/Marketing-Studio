@@ -4,6 +4,7 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MotionVectorsCommon.hlsl"
+#include "NexusLight.hlsl"
 
 // Shared by all Nexus shaders: scene values, noise, fog, the anomaly, sun with cloud and contact shadow, state effects.
 // No material properties here, so every shader can own its UnityPerMaterial buffer.
@@ -70,6 +71,10 @@ void NxApplyAnomaly(float3 p, float3 n, inout float3 albedo, inout float metalli
 
 
 float NxIgn(float2 pixel) { return frac(52.9829189*frac(dot(pixel+_NxDither.y, float2(.06711056, .00583715)))); }
+// Whatever comes closer to the lens than half a metre dissolves in a fine pattern, so that the view never looks into a body. w is the depth of the pixel.
+// Small bodies have a closer lens: _NxNearBy is their size compared with a person, 0 if nobody has set it.
+float _NxNearBy;
+void NxNear(float4 pixel) { float k = _NxNearBy > 0 ? _NxNearBy : 1, w = pixel.w/k; if (w < .6) clip(smoothstep(.18, .6, w)-NxIgn(pixel.xy)-.001); }
 
 // Cloud thickness at a point of the layer. Sky and cloud shadow share it, so a shadow lies where a cloud stands.
 #define NX_CLOUD_HEIGHT 900
@@ -120,26 +125,49 @@ float2 NxRipples(float2 p, float amount)
 Light NxSun(InputData d, half4 shadowMask, AmbientOcclusionFactor ao)
 {
     Light sun = GetMainLight(d, shadowMask, ao); float s = NxCloudShade(d.positionWS); if (sun.shadowAttenuation > .01) s *= NxContactShade(d.positionWS, sun.direction, d.positionCS.xy);
-    sun.shadowAttenuation *= s; return sun;
+    sun.shadowAttenuation *= s*d.vertexLighting.y; return sun;
 }
 
 InputData NxInputData(float3 positionWS, float4 positionCS, float3 normalWS, float3 viewWS)
 {
     InputData d = (InputData)0; d.positionWS = positionWS; d.positionCS = positionCS; d.normalWS = normalWS; d.viewDirectionWS = viewWS; d.shadowCoord = TransformWorldToShadowCoord(positionWS);
-    d.bakedGI = SampleSH(normalWS); d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(positionCS); d.shadowMask = half4(1, 1, 1, 1); return d;
+    // Vertex light is not used in this game. Its place carries how bright reflections are here (x) and how much sun gets in (y).
+    NxAmbient a = NxAmbientAt(positionWS, normalWS); d.bakedGI = a.light; d.vertexLighting = half3(a.mirror, a.sun, 0);
+    #ifdef NX_FIGURE
+    d.bakedGI += NxFigureFill(normalWS, viewWS);
+    #endif
+    d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(positionCS); d.shadowMask = half4(1, 1, 1, 1); return d;
 }
+
+half3 NxMirror(InputData d, float3 dir, float rough, half occlusion) { return GlossyEnvironmentReflection(dir, d.positionWS, rough, occlusion, d.normalizedScreenSpaceUV)*d.vertexLighting.x; }
+
+// GlobalIllumination of URP with reflections that fit the room and corners that do not go black.
+half3 NxIndirect(BRDFData brdf, BRDFData coat, float mask, InputData d, float ao)
+{
+    float ndv = saturate(dot(d.normalWS, d.viewDirectionWS)), fresnel = Pow4(1-ndv), hidden = saturate(pow(ndv+ao, exp2(-16*brdf.roughness-1))-1+ao); float3 r = reflect(-d.viewDirectionWS, d.normalWS);
+    half3 col = d.bakedGI*brdf.diffuse*NxCorner(ao, brdf.albedo)+NxMirror(d, r, brdf.perceptualRoughness, lerp(_NxRooms.w, 1, hidden))*EnvironmentBRDFSpecular(brdf, fresnel);
+    #if defined(_CLEARCOAT) || defined(_CLEARCOATMAP)
+    half cf = kDielectricSpec.x+kDielectricSpec.a*fresnel; col = col*(1-cf*mask)+NxMirror(d, r, coat.perceptualRoughness, ao)*mask*cf;
+    #endif
+    return col;
+}
+
+// Lamps: no point of a lamp burns out, and what the surroundings throw back reaches the sides that face away.
+#define NX_LAMP_MOST 3
+float3 NxBounce(Light l, float3 n) { return l.color*(min(l.distanceAttenuation, 1)*_NxRooms.y*(1-.75*saturate(dot(n, l.direction)))); }
 
 // UniversalFragmentPBR of URP 17 with NxSun instead of the plain main light. Light layers, decals and lightmaps are not used in this game.
 half4 NxPBR(InputData inputData, SurfaceData surface)
 {
     BRDFData brdf; InitializeBRDFData(surface, brdf); BRDFData coat = CreateClearCoatBRDFData(surface, brdf); half4 shadowMask = half4(1, 1, 1, 1); AmbientOcclusionFactor ao = CreateAmbientOcclusionFactor(inputData, surface);
-    Light sun = NxSun(inputData, shadowMask, ao); half3 col = GlobalIllumination(brdf, coat, surface.clearCoatMask, inputData.bakedGI, ao.indirectAmbientOcclusion, inputData.positionWS, inputData.normalWS, inputData.viewDirectionWS, inputData.normalizedScreenSpaceUV);
+    Light sun = NxSun(inputData, shadowMask, ao); half3 col = NxIndirect(brdf, coat, surface.clearCoatMask, inputData, ao.indirectAmbientOcclusion), back = 0;
     col += LightingPhysicallyBased(brdf, coat, sun, inputData.normalWS, inputData.viewDirectionWS, surface.clearCoatMask, false);
     #if defined(_ADDITIONAL_LIGHTS)
     uint count = GetAdditionalLightsCount();
     LIGHT_LOOP_BEGIN(count)
-        Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao); col += LightingPhysicallyBased(brdf, coat, light, inputData.normalWS, inputData.viewDirectionWS, surface.clearCoatMask, false);
+        Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao); back += NxBounce(light, inputData.normalWS); light.distanceAttenuation = min(light.distanceAttenuation, NX_LAMP_MOST); col += LightingPhysicallyBased(brdf, coat, light, inputData.normalWS, inputData.viewDirectionWS, surface.clearCoatMask, false);
     LIGHT_LOOP_END
+    col += back*brdf.diffuse*lerp(_NxRooms.w, 1, ao.indirectAmbientOcclusion);
     #endif
     return half4(col+surface.emission, surface.alpha);
 }

@@ -39,8 +39,8 @@ namespace Nexus
             if (f == Form.Ascended && !Game.Allow("ascend")) { Hud.Note(Loc.T("Something is missing for this form")); Sfx.Ui("ui_error"); return false; }
             var old = Form; if (f == Form.Ascended && !instant && Ult < .35f && !Game.Dev) { Hud.Note("Ascended form needs 35% ultimate charge"); Sfx.Ui("ui_error"); return false; }
             Form = f; Stats(); if (f == Form.Civilian) { Flying = false; Suit.Wear(false, instant); if (!instant) { Busy_(.9f); Sfx.Play("suit_off", Center); } Suit.Set(0, 0); }
-            else if (old == Form.Civilian) { Suit.Wear(true, instant); Shield = MaxShield; Energy = MaxEnergy; if (!instant) { Busy_(2.5f); Rig.Do("suit_on"); Sfx.Play("suit_on", Center); Game.Report("suit"); Invulnerable = 2.6f; } }
-            if (f == Form.Overdrive) { formTime = 22; Suit.Set(1, 0); if (!instant) { Busy_(1.5f); Rig.Do("overdrive"); Sfx.Play("overdrive_on", Center); Invulnerable = 1.6f; } } if (f == Form.Ascended) { formTime = Game.Profile.Has("ascendant") ? 29 : 18; Suit.Set(0, 1); if (!instant) { if (!Game.Dev) Ult -= .35f; Busy_(2.1f); Rig.Do("ascend"); Sfx.Play("ascend_on", Center); Invulnerable = 2.6f; } } if (f == Form.Suit && old != Form.Civilian) { Suit.Set(0, 0); if (!instant) Sfx.Play("suit_off", Center, .6f, 1.2f); }
+            else if (old == Form.Civilian) { Suit.Wear(true, instant); Shield = MaxShield; Energy = MaxEnergy; if (!instant) { Busy_(2.5f); Rig.Do("suit_on"); Rise("suit_start"); Game.Report("suit"); Invulnerable = 2.6f; } }
+            if (f == Form.Overdrive) { formTime = 22; Suit.Set(1, 0); if (!instant) { Busy_(1.5f); Rig.Do("overdrive"); Rise("form_rise_over"); Invulnerable = 1.6f; } } if (f == Form.Ascended) { formTime = Game.Profile.Has("ascendant") ? 29 : 18; Suit.Set(0, 1); if (!instant) { if (!Game.Dev) Ult -= .35f; Busy_(2.1f); Rig.Do("ascend"); Rise("form_rise_sun"); Invulnerable = 2.6f; } } if (f == Form.Suit && old != Form.Civilian) { Suit.Set(0, 0); if (!instant) Sfx.Play("suit_off", Center, .6f, 1.2f); }
             Changed?.Invoke(f); return true;
         }
         void Busy_(float t) => busy = Mathf.Max(busy, t);
@@ -48,37 +48,74 @@ namespace Nexus
         {
             switch (e)
             {
-                case "step_r": case "step_l": if (Grounded) { Step(e == "step_r" ? Rig.FootR.position : Rig.FootL.position); } break;
+                case "step_r": case "step_l": case "soft_r": case "soft_l": Step(e); break;
                 case "core": Fx.Flare(Rig.Chest.position+transform.forward*.2f, 1.4f, .3f, Fx.Amber, Fx.White); break; case "helmet": Sfx.Play("helmet_close", Center, .8f); break;
-                case "ignite": bool asc = Form == Form.Ascended; Fx.Light(Center, asc ? Fx.Amber : Fx.Teal, 40, 22, .7f); Fx.Shell(Center, .6f, asc ? 6 : 3, .7f, asc ? Fx.White : Fx.Teal, Fx.Amber); if (Form != Form.Suit) { Fx.Warp(Center, 9, .6f, .09f); Cam.Quake(Center, .55f, 30); Combat.Blast(Center, 7, 60*Power, true, Element.Shock, 16, 80); if (Kit.Ground(transform.position, out var h, 1, 4)) { Fx.Ring(h.point, h.normal, .5f, 8, .7f, Fx.White, asc ? Fx.Amber : Fx.Coral); Fx.Scorch(h.point, h.normal, 5, Fx.Amber); } Look_(); } break;
+                case "ignite": Burst(); bool asc = Form == Form.Ascended; Fx.Light(Center, asc ? Fx.Amber : Fx.Teal, 40, 22, .7f); Fx.Wave(Center, asc ? 6 : 3, .6f, asc ? Fx.White : Fx.Teal, Fx.Amber); if (Form != Form.Suit) { Fx.Warp(Center, 9, .6f, .09f); Cam.Quake(Center, .55f, 30); Combat.Blast(Center, 7, 60*Power, true, Element.Shock, 16, 80); if (Kit.Ground(transform.position, out var h, 1, 4)) { Fx.Ring(h.point, h.normal, .5f, 8, .7f, Fx.White, asc ? Fx.Amber : Fx.Coral); Fx.Scorch(h.point, h.normal, 5, Fx.Amber); } Look_(); } break;
                 case "slam": break; default: Blade.OnAnim(e); break;
             }
         }
         static void Look_() => Look.Exposure = .9f;
-        void Step(Vector3 p) { bool grass = groundTag == "grass", metal = groundTag == "metal"; Sfx.Play(Armored ? "step_suit" : grass ? "step_grass" : metal ? "step_metal" : "step_stone", p, Armored ? .4f : .3f, 1, 3, .1f); if (Look.Wet > .4f) Fx.Emit(Puff.Spark, p, Vector3.up, .5f, 3, 1.4f, .02f, .25f, new Color(.7f, .8f, .9f)); if (Speed > 8) Fx.Emit(Puff.Dust, p, -transform.forward+Vector3.up, .4f, 1, 1, .3f, .7f, new Color(.8f, .75f, .67f, .4f)); }
 
         // ---- damage
         public bool Take(Hit h)
         {
-            if (Dead || Invulnerable > 0 || Game.God || Cam.Directing || dash > 0) return false; h.Damage *= Rules.Now.Taken; Vector3 to = Kit.Flat(-h.Dir).normalized; bool front = Vector3.Dot(to, transform.forward) > .1f;
-            if (Blade.Parry && front) { Sfx.Play("parry", Center); Fx.Ring(Center+transform.forward*.7f, transform.forward, .1f, 1.6f, .3f, Fx.White, Fx.Teal); Fx.Explode(Center+transform.forward*.9f, .8f, Boom.Gold, false); Game.HitStop(.10f); Ult = Mathf.Min(1, Ult+.03f); if (Game.Profile.Has("riposte")) { Energy = Mathf.Min(MaxEnergy, Energy+30); Combat.Blast(Center+transform.forward, 4, 40*Power, true, Element.Shock, 18, 120); } Blade.Parried(h); return false; }
-            float d = h.Damage*(Form == Form.Ascended ? .5f : 1); if (Blade.Blocking && front) { d *= .2f; Energy -= h.Damage*.25f; Sfx.Play("block", Center, .8f); Rig.Do("block_hit", 1, true); Fx.Emit(Puff.Spark, Center+transform.forward*.6f, transform.forward, .5f, 10, 8, .05f, .3f, Fx.Amber); if (Energy <= 0) { Energy = 0; Blade.Break(); } }
-            if (Powers.Absorb(h)) return false; regenWait = 4; float s = Mathf.Min(Shield, d); Shield -= s; d -= s; if (s > 0) Sfx.Play("hit_shield", Center, .6f, 1, 5, .08f); Health -= d; Suit.Flash(.7f); Look.Hurt = Mathf.Min(1, Look.Hurt+h.Damage/60); Cam.Quake(Center, .12f+h.Damage*.008f, 20); Hud.Damaged(h.Dir); if (h.Push > 6) { Velocity += (Kit.Flat(h.Dir).normalized+Vector3.up*.4f)*h.Push*.6f; Grounded = false; } if (h.Damage > 18 && !Busy && Grounded && !Blade.Swinging) Rig.Do(Reel(h.Dir), 1.2f, true);
+            if (Dead || Invulnerable > 0 || Game.God || Cam.Directing || dash > 0) return false;
+            h.Damage *= Rules.Now.Taken;
+            bool front = Vector3.Dot(Kit.Flat(-h.Dir).normalized, transform.forward) > .1f;
+            // What answers an attack is written in its sign: a star or an eye can be parried, a ring only softened, a cross or a claw goes through any guard.
+            var a = h.Attack;
+            if (Blade.Parry && front && (a == null || a.Parry))
+            {
+                Impact.Suffer(this, h, Blow.Parried, 0, 0);
+                Ult = Mathf.Min(1, Ult+.03f);
+                if (Game.Profile.Has("riposte")) { Energy = Mathf.Min(MaxEnergy, Energy+30); Combat.Blast(Center+transform.forward, 4, 40*Power, true, Element.Shock, 18, 120); }
+                Blade.Parried(h);
+                return false;
+            }
+            float d = h.Damage*(Form == Form.Ascended ? .5f : 1);
+            bool held = Blade.Blocking && front, broken = held && a != null && !a.Block;
+            if (held && !broken)
+            {
+                d *= a?.Through ?? .2f;
+                Energy -= h.Damage*.25f;
+                Rig.Do("block_hit", 1, true);
+                broken = Energy <= 0;
+            }
+            if (broken)
+            {
+                Energy = Mathf.Max(0, Energy);
+                Blade.Break();
+            }
+            if (Powers.Absorb(h)) return false;
+            regenWait = 4;
+            float s = Mathf.Min(Shield, d);
+            Shield -= s;
+            d -= s;
+            Health -= d;
+            var blow = Impacts.Grade(new BlowFacts { Damage = s+d, Max = MaxHealth+MaxShield, Push = h.Push, Heavy = h.Heavy, Kept = 1, Kill = Health <= 0, Blocked = held, Broken = broken });
+            Impact.Suffer(this, h, blow, s, d);
+            Suit.Flash(held ? .15f : .45f);
+            Rig.Jolt(h.Dir, Mathf.InverseLerp(4, 60, h.Damage));
+            // By the share of life, not by the figure: the same blow is a quarter of one body and a scratch on another.
+            if (s+d > 0) Look.Hurt = Mathf.Min(1, Look.Hurt+.15f+1.6f*(s+d)/Mathf.Max(1, MaxHealth+MaxShield));
+            if (blow != Blow.Blocked && blow != Blow.Broken) Cam.Quake(Center, .12f+h.Damage*.008f, 20);
+            Hud.Damaged(h.Dir);
+            if (h.Push > 6) { Velocity += (Kit.Flat(h.Dir).normalized+Vector3.up*.4f)*h.Push*.6f; Grounded = false; } if (h.Damage > 18 && !Busy && Grounded && !Blade.Swinging) Rig.Do(Reel(h.Dir), 1.2f, true);
             if (Health <= 0) Die(); return true;
         }
         void Die()
         {
-            Health = 0; Dead = true; deadTime = 0; Flying = false; Velocity = Vector3.zero; Unhook(); Rig.Cancel(); Rig.Hold(null); Rig.Play("death", .15f); Sfx.Play("boom_small", Center); Sfx.Ui("arc_lose", .4f); Game.Slow(.25f, 1.1f); Hud.Banner("KNOCKED OUT", "Motte is dragging you to safety");
+            Health = 0; Dead = true; deadTime = 0; Flying = false; Velocity = Vector3.zero; Unhook(); Rig.Cancel(); Rig.Hold(null); Rig.Play("death", .15f); Impact.Down(this); Sfx.Ui("arc_lose", .25f); Game.Slow(.25f, 1.1f); Hud.Banner("KNOCKED OUT", "Motte is dragging you to safety");
         }
-        void Revive() { Dead = false; var p = Game.Profile; int fee = Mathf.Min(p.Credits, 40); p.Spend(fee); Health = MaxHealth; Shield = MaxShield; Energy = MaxEnergy; Teleport(Safe, face); Rig.Cancel(); Rig.Play("idle", 0); Invulnerable = 3; Fx.Shell(Center, 3, .5f, .6f, Fx.Teal, Fx.Amber); if (fee > 0) Hud.Note($"Recovery fee: {fee} credits"); }
+        void Revive() { Dead = false; var p = Game.Profile; int fee = Mathf.Min(p.Credits, 40); p.Spend(fee); Health = MaxHealth; Shield = MaxShield; Energy = MaxEnergy; Teleport(Safe, face); Rig.Cancel(); Rig.Play("idle", 0); Invulnerable = 3; Impact.Back(this); if (fee > 0) Hud.Note($"Recovery fee: {fee} credits"); }
         public void Heal(float v) { Health = Mathf.Min(MaxHealth, Health+v); }
         public void Charge(float dealt) => Ult = Mathf.Min(1, Ult+dealt*.00022f);
-        public void Fade(bool f) => Suit.Fade(f);
+        public void Fade(bool f) { Suit.Fade(f); Guns.Fade(f); Blade.Fade(f); }
 
         void Update()
         {
-            float dt = Time.deltaTime*(Powers.Slowing ? 1.9f : 1); if (dt <= 0 || !World.Ready) return; if (pending) { pending = false; Refit(); } busy = Mathf.Max(0, busy-dt); Invulnerable = Mathf.Max(0, Invulnerable-dt);
-            if (Dead) { deadTime += dt; Rig.Tick(dt); Suit.Tick(dt, this); if (deadTime > 3.2f) Revive(); return; }
+            float dt = Time.deltaTime*(Powers.Slowing ? 1.9f : 1); if (dt <= 0 || !World.Ready) return; Sound(Time.deltaTime); if (pending) { pending = false; Refit(); } busy = Mathf.Max(0, busy-dt); Invulnerable = Mathf.Max(0, Invulnerable-dt);
+            if (Dead) { Lock = null; aims = false; Controls.Release(); deadTime += dt; Rig.Tick(dt); Suit.Tick(dt, this); if (deadTime > 3.2f) Revive(); return; }
             if (Form == Form.Overdrive || Form == Form.Ascended) { if (!Game.Dev) formTime -= dt; if (formTime <= 0 && !Busy) Change(Form.Suit); }
             regenWait -= dt; if (regenWait <= 0 && Rules.Now.Regen) { Shield = Mathf.Min(MaxShield, Shield+26*dt); if (!Armored) Health = Mathf.Min(MaxHealth, Health+6*dt); } if (!boosting && !Blade.Blocking) Energy = Mathf.Min(MaxEnergy, Energy+(Form == Form.Ascended ? 34 : 17)*core.B*(Game.Profile.Has("i_flow") ? 1.25f : 1)*dt); if (Game.Dev) { Ult = 1; Energy = MaxEnergy; }
             if (Riding) { transform.rotation = seat.rotation; transform.position = seat.position-seat.up*(Rig.Base == "drive" ? .38f : 0); Suit.Fold = 1; Rig.Tick(dt); Suit.Tick(dt, this); return; }
@@ -97,10 +134,10 @@ namespace Nexus
         public static readonly string[] Emotes = { "wave", "dance", "cheer", "salute" }; int emote = -1; bool emoting; bool Suits() => Game.Allow("suit");
         /// <summary>Moves the body without changing its speed, still blocked by the world.</summary>
         public void Shove(Vector3 d) { if (!Riding && !Dead) cc.Move(d); }
-        public void Teleport(Vector3 p, float yaw) { Flying = boosting = slamming = false; Unhook(); climb = 0; Bank = 0; cc.enabled = false; transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0)); cc.enabled = true; Velocity = Vector3.zero; face = yaw; Cam.Yaw = yaw; Cam.Pitch = 6; Grounded = false; platform = null; Physics.SyncTransforms(); Cam.Snap(); if (Pet) Pet.Home(); }
+        public void Teleport(Vector3 p, float yaw) { Still(); cc.enabled = false; transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0)); cc.enabled = true; Velocity = Vector3.zero; face = yaw; Cam.Yaw = yaw; Cam.Pitch = 6; Grounded = false; platform = null; Physics.SyncTransforms(); Cam.Snap(); if (Pet) Pet.Home(); }
 
         // ---- vehicles
-        public bool Riding { get; private set; } Transform seat; public void Sit(Transform s, string pose, bool visible) { Riding = true; seat = s; cc.enabled = false; Flying = false; Velocity = Vector3.zero; Rig.Cancel(); Rig.Hold(null); Rig.AimWeight = 0; Rig.Feet = false; Rig.Lean = Rig.LeanForward = 0; Rig.Play(pose, .1f); Guns.Holster(); Guns.Show(visible); Suit.Fade(!visible); Suit.Stow(true); Suit.Thrust = 0; }
+        public bool Riding { get; private set; } Transform seat; public void Sit(Transform s, string pose, bool visible) { Still(); Lock = null; Controls.Release(); Riding = true; seat = s; cc.enabled = false; Rig.Cancel(); Rig.Hold(null); Rig.AimWeight = 0; Rig.Feet = false; Rig.Lean = Rig.LeanForward = 0; Rig.Play(pose, .1f); Guns.Holster(); Guns.Show(visible); Suit.Fade(!visible); Suit.Stow(true); Suit.Thrust = 0; }
         public void Stand(Vector3 p, float yaw) { Riding = false; Suit.Fade(false); Suit.Stow(false); Guns.Show(true); Teleport(p, yaw); Rig.Play("idle", .1f); }
     }
 }

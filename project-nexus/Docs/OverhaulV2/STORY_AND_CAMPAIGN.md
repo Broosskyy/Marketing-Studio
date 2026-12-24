@@ -1,5 +1,7 @@
 # Geschichte und Kampagne
 
+> **Hinweis vom 24. Dezember 2026:** Der Bogen ab Akt 2 beruht noch auf der früheren Idee mit Nexusamt, Siegel und Porto. Er wird neu geschrieben, sobald du eine der fünf Fassungen in [MULTIVERSE_LORE_AND_COSMOLOGY.md](MULTIVERSE_LORE_AND_COSMOLOGY.md) gewählt hast.
+
 Stand: Vorschlag. Akt 1 ist gebaut und bleibt erhalten. Alles ab Akt 2 ist Planung und ersetzt nichts, solange du nicht zustimmst.
 
 ## Was es gibt

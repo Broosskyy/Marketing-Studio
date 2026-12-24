@@ -26,8 +26,9 @@ namespace Nexus
             yield return Bright(World.On("plaza_center"), 12);
             Eye(480, 270, 60);
             settle = 6;
-            var t = new StringBuilder("place;hour;median brightness 0-255;nearly black %;bright end p95;hero brightness;surround brightness\n");
+            var t = new StringBuilder("place;hour;"+Tone.Head+"\n");
             var sheet = new Sheet(hours.Length, lit.Length, 480, 270);
+            var all = new List<(string name, float hour, Tone tone)>();
             int dark = 0;
             for (int y = 0; y < lit.Length; y++)
             {
@@ -39,27 +40,12 @@ namespace Nexus
                     Look.Hour = hours[x];
                     yield return Wait(.9f);   // the lamps are looked at every .4 s
                     yield return null;
-                    eye.transform.SetPositionAndRotation(Cam.View.transform.position, Cam.View.transform.rotation);
-                    eye.fieldOfView = Cam.View.fieldOfView;
-                    yield return Snap();
+                    Follow();
+                    yield return Toned();
                     sheet.Put(x, y, cell);
-                    var px = cell.GetPixels32();
-                    var l = new List<float>(px.Length);
-                    float hero = 0, round = 0;
-                    int nh = 0, nr = 0;
-                    Vector3 v = eye.WorldToViewportPoint(h.Center);
-                    for (int i = 0; i < px.Length; i++)
-                    {
-                        float b = px[i].r*.299f+px[i].g*.587f+px[i].b*.114f;
-                        l.Add(b);
-                        float dx = (i%480)/480f-v.x, dy = i/480/270f-v.y;
-                        if (Mathf.Abs(dx) < .03f && Mathf.Abs(dy) < .13f) { hero += b; nh++; }
-                        else if (Mathf.Abs(dx) < .12f && Mathf.Abs(dx) > .07f && Mathf.Abs(dy) < .13f) { round += b; nr++; }
-                    }
-                    l.Sort();
-                    float black = l.Count(b => b < 26)*100f/l.Count;
-                    if (l[l.Count/2] < 40) dark++;
-                    t.AppendLine(string.Join(";", lit[y], N(hours[x]), N(l[l.Count/2]), N(black), N(l[(int)(l.Count*.95f)]), N(hero/Mathf.Max(1, nh)), N(round/Mathf.Max(1, nr))));
+                    if (tone.Mid < 40) dark++;
+                    t.AppendLine(lit[y]+";"+N(hours[x])+";"+tone.Row);
+                    all.Add((lit[y], hours[x], tone));
                 }
             }
             sheet.Save("light");
@@ -82,9 +68,47 @@ namespace Nexus
                 top[i] = l[(int)(l.Length*.98f)];
             }
             Settings.Brightness = 1;
+            yield return SameAsScreen();
             Check($"the brightness slider changes the picture (median {N(mid[0])}, {N(mid[1])}, {N(mid[2])}, bright end {N(top[0])}, {N(top[1])}, {N(top[2])})", mid[0] < mid[1]-4 && mid[2] > mid[1]+8 && top[2]/top[1] < mid[2]/mid[1]);
             Game.God = false;
-            Check($"brightness was measured: {dark} of {lit.Length*hours.Length} views have a median below 40", true);
+            Check($"brightness was measured: {dark} of {lit.Length*hours.Length} views have a median below 40", all.Count == lit.Length*hours.Length);
+            Judge("light", all);
+        }
+
+        /// <summary>
+        /// All numbers come from a second camera that draws into a texture. They are only worth something if it shows what the player sees, so both are compared:
+        /// middle of the picture without the edges, where the display of the game stands.
+        /// </summary>
+        IEnumerator SameAsScreen()
+        {
+            var notes = new List<string>();
+            bool same = true;
+            foreach (var (place, hour) in new[] { ("plaza_center", 13f), ("plaza_center", 22f), ("home_inside", 22f), ("foundry_inside", 22f) })
+            {
+                Game.Hero.Teleport(World.On(place)+Vector3.up*.1f, World.Yaw(place));
+                Look.Hour = hour;
+                yield return Wait(3);
+                yield return new WaitForEndOfFrame();
+                var screen = ScreenCapture.CaptureScreenshotAsTexture();
+                var a = Middle(screen);
+                Destroy(screen);
+                Follow();
+                yield return Snap();
+                var b = Middle(cell);
+                same &= Mathf.Abs(a.mid-b.mid) < 6 && Mathf.Abs(a.top-b.top) < 12 && Mathf.Abs(a.black-b.black) < 6;
+                notes.Add($"{place} {N(hour)} h median {N(a.mid)}/{N(b.mid)}, bright end {N(a.top)}/{N(b.top)}, nearly black {N(a.black)}/{N(b.black)} %");
+            }
+            Check("the measuring camera shows what the screen shows (screen/camera): "+string.Join("; ", notes), same);
+        }
+        static (float mid, float top, float black) Middle(Texture2D t)
+        {
+            var px = t.GetPixels32();
+            var l = new List<float>();
+            int step = Mathf.Max(1, t.width/480);
+            for (int y = t.height/5; y < t.height*4/5; y += step)
+                for (int x = t.width/5; x < t.width*4/5; x += step) l.Add(Grey(px[y*t.width+x]));
+            l.Sort();
+            return (l[l.Count/2], l[(int)(l.Count*.95f)], 100f*l.Count(v => v < 26)/l.Count);
         }
     }
 }

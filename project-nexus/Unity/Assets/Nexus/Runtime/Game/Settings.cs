@@ -52,7 +52,15 @@ namespace Nexus
 
         public static int FrameCap, Difficulty = 1;
         public static float Sensitivity = 1, Fov = 68, Volume = 1, Music = .55f, Effects = .9f, Shake = 1, UiScale = 1, Scale = 1, Brightness = 1;
+        /// <summary>Look speed of the pad and of a finger, factors on both and on the mouse while aiming and through a scope.</summary>
+        public static float PadSpeed = 1, TouchSpeed = 1, AimSpeed = 1, ZoomSpeed = 1;
+        /// <summary>Radius of a stick without effect, strength of the vibration.</summary>
+        public static float DeadZone = .125f, Vibes = 1;
+        /// <summary>Distance of the camera: 0 near, 1 normal, 2 far. AutoFollow: 0 off, 1 gentle, 2 strong, for pad and touch.</summary>
+        public static int CamDistance = 1, AutoFollow;
         public static bool InvertY, Vibration = true, Subtitles = true, Blur = true, Numbers = true, Contrast;
+        /// <summary>Scale of the damage figures. Off is the flag Numbers.</summary>
+        public static float NumberScale = 1;
         public static float EnemyDamage => Challenge.Of(Difficulty).EnemyDamage;
         public static bool Mobile => Device.Handheld;
         public static event Action Applied;
@@ -83,6 +91,14 @@ namespace Nexus
             Fit();
             FrameCap = Mathf.Clamp(Prefs.GetInt("nexus.cap", Mobile ? Handheld.Rate(Device.Class) : 0), 0, 1000);
             Sensitivity = F("sens", 1);
+            PadSpeed = F("padspeed", Sensitivity);              // up to 0.2.4 one value served all devices
+            TouchSpeed = F("touchspeed", Sensitivity);
+            AimSpeed = F("aimspeed", 1);
+            ZoomSpeed = F("zoomspeed", 1);
+            DeadZone = Mathf.Clamp(F("deadzone", .125f), .02f, .5f);
+            Vibes = Mathf.Clamp01(F("vibes", 1));
+            CamDistance = Mathf.Clamp(Prefs.GetInt("nexus.camdistance", 1), 0, 2);
+            AutoFollow = Mathf.Clamp(Prefs.GetInt("nexus.autofollow", 0), 0, 2);
             Fov = F("fov", 68);
             Volume = F("volume", 1);
             Music = F("music", .55f);
@@ -96,6 +112,7 @@ namespace Nexus
             Subtitles = B("subtitles", true);
             Blur = B("blur", true);
             Numbers = B("numbers", true);
+            NumberScale = Mathf.Clamp(F("numberscale", 1), .5f, 2);
             Contrast = B("contrast", false);
             Access.Load();
             Dynamic = 1;
@@ -124,7 +141,9 @@ namespace Nexus
             Prefs.SetInt("nexus.resolution", Resolution);
             Prefs.SetInt("nexus.cap", FrameCap);
             Prefs.SetInt("nexus.difficulty", Difficulty);
-            var numbers = new Dictionary<string, float> { { "sens", Sensitivity }, { "fov", Fov }, { "volume", Volume }, { "music", Music }, { "effects", Effects }, { "shake", Shake }, { "ui", UiScale }, { "scale", Scale }, { "brightness", Brightness } };
+            Prefs.SetInt("nexus.camdistance", CamDistance);
+            Prefs.SetInt("nexus.autofollow", AutoFollow);
+            var numbers = new Dictionary<string, float> { { "sens", Sensitivity }, { "padspeed", PadSpeed }, { "touchspeed", TouchSpeed }, { "aimspeed", AimSpeed }, { "zoomspeed", ZoomSpeed }, { "deadzone", DeadZone }, { "vibes", Vibes }, { "fov", Fov }, { "volume", Volume }, { "music", Music }, { "effects", Effects }, { "shake", Shake }, { "ui", UiScale }, { "scale", Scale }, { "brightness", Brightness }, { "numberscale", NumberScale } };
             foreach (var n in numbers) Prefs.SetFloat("nexus."+n.Key, n.Value);
             var flags = new Dictionary<string, bool> { { "invert", InvertY }, { "vibration", Vibration }, { "subtitles", Subtitles }, { "blur", Blur }, { "numbers", Numbers }, { "contrast", Contrast }, { "auto", Auto }, { "panel", PerfPanel }, { "gpudriven", GpuDriven } };
             foreach (var f in flags) Prefs.SetInt("nexus."+f.Key, f.Value ? 1 : 0);
@@ -189,6 +208,7 @@ namespace Nexus
             Sfx.Music = Music;
             Sfx.Effects = Effects;
             Access.Apply();
+            Controls.Tune();
             Fx.Density = p.Particles*Device.Sparks;
             Pipeline(p);
             Resize();

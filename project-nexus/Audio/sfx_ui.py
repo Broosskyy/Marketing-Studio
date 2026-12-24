@@ -11,7 +11,7 @@ def tock(r, f, d=.08, t60=.045, hard=8000):
     return hit(d, f * np.array([1, 2.42, 4.3, 6.1]), t60, r, hard, .25, .5, -5)
 
 
-@clip('ui_move', gain=.28, peak=-9, kind='ui')
+@clip('ui_move', gain=.44, peak=-9, kind='ui')
 def _(r, v):
     return ui(tock(r, 1480, .06, .03) + .4 * tock(r, 740, .06, .03), r, .08, 'shell', .05)
 

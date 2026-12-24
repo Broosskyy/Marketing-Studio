@@ -20,12 +20,13 @@ namespace Nexus
         {
             float dt = Time.deltaTime; bool near = Game.Hero && (Game.Hero.transform.position-transform.position-World.At("arcade_cab_1")).sqrMagnitude < 900; if (!Playing && !near) return; if (Playing)
             {
-                Controls.Locked = false; Vector2 m = Controls.Move; bool leave = Time.frameCount > begun+1 && (Controls.Raw("pause") || Controls.Down("use"));   // the press that started the game must not end it Controls.Locked = true; if (leave) { Quit(); return; } if (!game.Over && !game.Won) { game.Steer(m.x, -m.y); game.Tick(dt); } else { over += dt; if (over > .1f && last == 0) { last = 1; End(); } if (over > 2.6f) Quit(); }
+                // Read through the lock: opening and closing it in every frame would drop what fingers hold. The press that started the game must not end it.
+                Controls.Pilot(out _, out Vector2 m, out _, out _, out _); bool leave = Time.frameCount > begun+1 && (Controls.Raw("pause") || Controls.Raw("use")); if (leave) { Quit(); return; } if (!game.Over && !game.Won) { game.Steer(m.x, -m.y); game.Tick(dt); } else { over += dt; if (over > .1f && last == 0) { last = 1; End(); } if (over > 2.6f) Quit(); }
             }
             else { demo += dt; if (game.Over || game.Won) game = new Lamplighter(Random.Range(0, 99)); if (demo > .4f) { demo = 0; float a = Random.value*6.28f; game.Steer(Mathf.Cos(a), Mathf.Sin(a)); } game.Tick(dt); game.Sound = null; }
             if (game.Sound != null) { Sfx.Ui(game.Sound); game.Sound = null; } t += dt; if (Time.frameCount%2 == 0) Draw();
         }
-        void End() { bool win = game.Won; Game.Profile.Beat("arcade", game.Score, false); int pay = game.Score/40+(win ? 150 : 0); Game.Profile.Earn(pay); Game.Profile.Learn(20+(win ? 80 : 0)); bool first = win && Game.Profile.Add("trophy_arcade"); Sfx.Ui(win ? "arc_win" : "arc_lose"); Hud.Banner(win ? "THE LAMPS BURN" : "LIGHTS OUT", $"Score {game.Score}  ·  +{pay} credits{(first ? "  ·  Lamplighter Token" : "")}"); if (win) Game.Report("arcade"); }
+        void End() { bool win = game.Won; Game.Profile.Beat("arcade", game.Score, false); int pay = game.Score/40+(win ? 150 : 0); Game.Profile.Earn(pay); Game.Profile.Learn(20+(win ? 80 : 0)); bool first = win && Game.Profile.Add("trophy_arcade"); Sfx.Ui(win ? "arc_win" : "arc_lose"); Hud.Banner(win ? "THE LAMPS BURN" : "LIGHTS OUT", Loc.F(first ? "Score {0}  ·  +{1} credits  ·  Lamplighter Token" : "Score {0}  ·  +{1} credits", game.Score, pay)); if (win) Game.Report("arcade"); }
 
         // ---- drawing, origin bottom left
         void P(int x, int y, Color32 c) { if (x >= 0 && y >= 0 && x < W && y < H) px[y*W+x] = c; } void Box(int x, int y, int w, int h, Color32 c) { for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) P(x+i, y+j, c); }

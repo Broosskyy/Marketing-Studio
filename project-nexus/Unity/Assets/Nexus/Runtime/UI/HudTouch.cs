@@ -12,7 +12,7 @@ namespace Nexus
         struct Home { public RectTransform R; public Vector2 Min, Max, Pivot, At, Size; public Vector3 Scale; }
         readonly List<Home> homes = new List<Home>();
         (bool, bool, Rect, int, float, bool, float) arranged;
-        float objX = 58, objY = -52;
+        float objX = 58, objY = -52, noteTop;
         /// <summary>Free part of the lower edge between stick and buttons, in units of this canvas: middle and width.</summary>
         float zoneAt, zoneWide;
 
@@ -28,8 +28,8 @@ namespace Nexus
             foreach (var h in homes) { h.R.anchorMin = h.Min; h.R.anchorMax = h.Max; h.R.pivot = h.Pivot; h.R.anchoredPosition = h.At; h.R.sizeDelta = h.Size; h.R.localScale = h.Scale; }
             objX = 58;
             objY = -52;
+            noteTop = 0;
             sub.fontSize = 31;
-            help.horizontalOverflow = HorizontalWrapMode.Overflow;
             if (!on) return;
 
             float k = Device.Density/canvas.scaleFactor;   // units per dp
@@ -41,26 +41,33 @@ namespace Nexus
             float right = r+172*k;   // left of the three buttons in the upper corner
             vitals.At(0, 0, zoneAt, 6*k, 430, 110, .5f, 0);
             vitals.localScale = Vector3.one*fit;
-            feed.At(0, 1, l+150*k, -52*k, 420, 400, 0, 1);   // between the buttons of the left hand and the hero
+            feed.At(0, 1, l+150*k, -60*k, 420, 400, 0, 1);   // between the buttons of the left hand and the hero
             credits.At(1, 1, -right-40, -14*k, 300, 44);
             place.At(0, 1, l, -49*k, 600, 50);
             gunBox.At(0, 0, zoneAt, 6*k+118*fit, 420, 120, .5f, 0);
             compass.sizeDelta = new Vector2(Mathf.Min(760, w-2*Mathf.Max(right+150, l+300)), 60);
+            float task = Mathf.Max(300, (w-compass.sizeDelta.x)*.5f-l-30);   // the task ends before the compass
+            foreach (var c in new Component[] { objT, objH }) c.R().sizeDelta = new Vector2(task, c.R().sizeDelta.y);
             bossBox.localScale = Vector3.one*.8f;
             flight.At(.5f, .5f, Mathf.Max(-470, l+130*k*TouchLayout.Scale(new Vector2(s.width, s.height)/Device.Density)-w*.5f), 40, 200, 110, 0, .5f);
             vehT.At(1, 1, -r, -60*k, 400, 76);
             vehBoost.transform.parent.At(1, 1, -r, -60*k-84, 320, 12);
             vehArmor.transform.parent.At(1, 1, -r, -60*k-100, 320, 8);
-            note.At(.5f, 1, 0, -88*k, 1000, 34);
+            noteTop = -88*k;
             float low = 6*k+118*fit;
             sub.At(0, 0, zoneAt, low+74, Mathf.Max(zoneWide, 560), 72, .5f, 1);
             sub.fontSize = 28;
             who.At(0, 0, zoneAt, low+78, zoneWide, 32, .5f, 0);
-            subBack.At(0, 0, zoneAt, low+48, zoneWide*1.5f, 210, .5f, .5f);
+            hints.Box.At(0, 0, zoneAt, low+12, hints.Box.sizeDelta.x, hints.Box.sizeDelta.y, .5f, 0);   // where the subtitles are; it waits while somebody talks
             // In a conversation the buttons are gone and the lines may be as wide as on a monitor.
-            if (scene) { sub.At(.5f, 0, 0, 104, 1060, 72, .5f, 1); who.At(.5f, 0, 0, 108, 1060, 32, .5f, 0); subBack.At(.5f, 0, 0, 90, 1500, 210, .5f, .5f); }
-            help.At(.5f, 1, 0, -70*k, Mathf.Min(1000, w*.6f), 32, .5f, 1);
-            help.horizontalOverflow = HorizontalWrapMode.Wrap;
+            if (scene) { sub.At(.5f, 0, 0, 104, 1060, 72, .5f, 1); who.At(.5f, 0, 0, 108, 1060, 32, .5f, 0); }
+        }
+        /// <summary>The name of a place stands under the task, which can have one or two lines.</summary>
+        void Below()
+        {
+            if (!TouchPad.On || placeT <= 0) return;
+            float y = objective.gameObject.activeSelf && objH.text != "" ? Mathf.Max(30, objH.preferredHeight)-objH.R().anchoredPosition.y+4 : 0;
+            place.R().anchoredPosition = new Vector2(place.R().anchoredPosition.x, objY-y);
         }
         /// <summary>On a phone the list of found things stands at the left edge, so its lines begin there.</summary>
         static void FromLeft(RectTransform line)
@@ -74,8 +81,14 @@ namespace Nexus
         }
         void Remember()
         {
-            void Add(Component c) { var r = c.R(); homes.Add(new Home { R = r, Min = r.anchorMin, Max = r.anchorMax, Pivot = r.pivot, At = r.anchoredPosition, Size = r.sizeDelta, Scale = r.localScale }); }
-            foreach (var c in new Component[] { vitals, feed, credits, place, gunBox, compass, bossBox, flight, vehT, vehBoost.transform.parent, vehArmor.transform.parent, note, sub, who, subBack, help }) Add(c);
+            foreach (var c in new Component[] { vitals, feed, credits, place, gunBox, compass, bossBox, flight, vehT, vehBoost.transform.parent, vehArmor.transform.parent, sub, who, objT, objH, hints.Box }) homes.Add(Now(c));
+        }
+        static Home Now(Component c) { var r = c.R(); return new Home { R = r, Min = r.anchorMin, Max = r.anchorMax, Pivot = r.pivot, At = r.anchoredPosition, Size = r.sizeDelta, Scale = r.localScale }; }
+        /// <summary>These were just put into their normal places again, for another text size or language.</summary>
+        void Moved(params Component[] list)
+        {
+            foreach (var c in list) { int i = homes.FindIndex(h => h.R == c.R()); if (i >= 0) homes[i] = Now(c); }
+            arranged = default;
         }
         /// <summary>How far left and right the mark of the goal may go: to the edges of the screen, on a phone only to the buttons.</summary>
         (float, float) Between()
@@ -121,8 +134,5 @@ namespace Nexus
             gun.localScale = Vector3.one*fit*.7f;
             foreach (var t in left) t.R().anchoredPosition += new Vector2(s.xMin/c.scaleFactor, 0);
         }
-
-        /// <summary>Hints that only list keys say nothing to a finger. There the buttons themselves glow.</summary>
-        static string Short(string s) => string.IsNullOrEmpty(s) || s.Contains("  ·  ") ? "" : s;
     }
 }

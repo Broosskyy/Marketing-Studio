@@ -10,7 +10,7 @@
 },
 {
 "en": "Continue",
-"de": "Fortsetzen"
+"de": "Weiter"
 },
 {
 "en": "Online",
@@ -206,7 +206,7 @@
 },
 {
 "en": "Inventory and skills",
-"de": "Inventar und Fähigkeiten"
+"de": "Inventar und Fertigkeiten"
 },
 {
 "en": "Map",
@@ -262,7 +262,7 @@
 },
 {
 "en": "Start",
-"de": "Beginnen"
+"de": "Starten"
 },
 {
 "en": "Your choices",
@@ -302,7 +302,7 @@
 },
 {
 "en": "Calmer flashes",
-"de": "Ruhigere Blitze"
+"de": "Weniger grelle Blitze"
 },
 {
 "en": "Aim help with controller and touch",
@@ -318,7 +318,7 @@
 },
 {
 "en": "Sprint: press once instead of holding",
-"de": "Sprint: einmal drücken statt halten"
+"de": "Rennen: einmal drücken statt halten"
 },
 {
 "en": "Made by {0}.",
@@ -326,7 +326,7 @@
 },
 {
 "en": "Warden",
-"de": "Wärter"
+"de": "Wächter"
 },
 {
 "en": "Hornet",
@@ -338,7 +338,7 @@
 },
 {
 "en": "Fold wraith",
-"de": "Faltengeist"
+"de": "Fold-Geist"
 }
 ]
 }

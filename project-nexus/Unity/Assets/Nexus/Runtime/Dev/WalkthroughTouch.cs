@@ -43,9 +43,9 @@ namespace Nexus
         string rightKey;
 
         // ---- where things are
-        static TouchPad Pad_ => TouchPad.I;
+        static TouchPad Touch_ => TouchPad.I;
         static Vector2 Px(Vector2 dp) => dp*Device.Density+Device.Safe.position;
-        static TouchPad.Key Key_(string id) => Pad_.Visible ? Pad_.Shown.FirstOrDefault(k => k.Id == id) : null;
+        static TouchPad.Key Key_(string id) => Touch_.Visible ? Touch_.Shown.FirstOrDefault(k => k.Id == id) : null;
         static Vector2 Mid(Component c) { var v = new Vector3[4]; ((RectTransform)c.transform).GetWorldCorners(v); return (v[0]+v[2])/2; }
 
         // ---- the left thumb
@@ -53,8 +53,8 @@ namespace Nexus
         /// <summary>Holds the stick in a direction. 1 is the rim, more than 1.3 is a sprint.</summary>
         void Stick(Vector2 v)
         {
-            float r = TouchLayout.Big(TouchLayout.Stick, Pad_.Area)*.5f*Device.Density;
-            if (left < 0 || !glass.On(left)) { stickFrom = Px(TouchLayout.Where(Pad_.Stand, TouchLayout.Stick, Pad_.Area)); left = glass.Down(stickFrom); return; }
+            float r = TouchLayout.Big(TouchLayout.Stick, Touch_.Area)*.5f*Device.Density;
+            if (left < 0 || !glass.On(left)) { stickFrom = Px(TouchLayout.Where(Touch_.Stand, TouchLayout.Stick, Touch_.Area)); left = glass.Down(stickFrom); return; }
             glass.To(left, stickFrom+Vector2.ClampMagnitude(v, 1.5f)*r);
         }
         void StickUp() { if (left >= 0) glass.Up(left); left = -1; }
@@ -70,12 +70,12 @@ namespace Nexus
         /// <summary>Free glass for turning the view.</summary>
         static Vector2 Free()
         {
-            var a = Pad_.Area;
+            var a = Touch_.Area;
             for (float y = .74f; y > .2f; y -= .06f)
                 for (float x = .58f; x < .95f; x += .05f)
                 {
                     var p = new Vector2(a.x*x, a.y*y);
-                    if (Pad_.Shown.All(k => (k.At-p).magnitude > Mathf.Max(k.Wide, k.Size)*.5f+34)) return p;
+                    if (Touch_.Shown.All(k => (k.At-p).magnitude > Mathf.Max(k.Wide, k.Size)*.5f+34)) return p;
                 }
             return new Vector2(a.x*.58f, a.y*.74f);
         }
@@ -111,7 +111,7 @@ namespace Nexus
             yield return Until(() => Key_(id) != null, 1.5f);
             var k = Key_(id);
             hit = k != null;
-            if (!hit) { log.AppendLine($"  no button {id} in {Pad_.Stand}, shown: {string.Join(" ", Pad_.Shown.Select(x => x.Id))}"); yield break; }
+            if (!hit) { log.AppendLine($"  no button {id} in {Touch_.Stand}, shown: {string.Join(" ", Touch_.Shown.Select(x => x.Id))}"); yield break; }
             int f = glass.Down(Px(k.At));
             if (hold > 0) yield return Wait(hold); else yield return Frames(3);
             glass.Up(f);
@@ -123,7 +123,7 @@ namespace Nexus
             hit = false;
             yield return Until(() => Key_(main) != null, 1.5f);
             var k = Key_(main);
-            if (k == null) { log.AppendLine($"  no button {main} in {Pad_.Stand}"); yield break; }
+            if (k == null) { log.AppendLine($"  no button {main} in {Touch_.Stand}"); yield break; }
             Vector2 a = Px(k.At);
             int f = glass.Down(a);
             yield return Frames(4);
@@ -135,7 +135,7 @@ namespace Nexus
                 if (hold > 0) yield return Wait(hold); else yield return Frames(2);
                 hit = true;
             }
-            else log.AppendLine($"  no bubble {id} at {main}, shown: {string.Join(" ", Pad_.Shown.Select(x => x.Id))}");
+            else log.AppendLine($"  no bubble {id} at {main}, shown: {string.Join(" ", Touch_.Shown.Select(x => x.Id))}");
             glass.Up(f);
             yield return Frames(3);
         }
@@ -203,19 +203,19 @@ namespace Nexus
 
         void Pad__(string name)
         {
-            var clash = TouchLayout.Clashes(Pad_.Stand, Pad_.Area);
-            var small = Pad_.Shown.Where(k => Mathf.Min(k.Size, k.Wide > k.Size ? 48 : k.Size) < 47.5f*Mathf.Min(1, TouchLayout.Scale(Pad_.Area))).Select(k => k.Id).ToList();
-            Check($"{name}: {Pad_.Shown.Count} buttons, none on another one{(clash.Count > 0 ? " "+string.Join(", ", clash.Select(c => c.Item1.Id+"/"+c.Item2.Id)) : "")}, none too small {string.Join(" ", small)}", Pad_.Visible && clash.Count == 0 && small.Count == 0);
+            var clash = TouchLayout.Clashes(Touch_.Stand, Touch_.Area);
+            var small = Touch_.Shown.Where(k => Mathf.Min(k.Size, k.Wide > k.Size ? 48 : k.Size) < 47.5f*Mathf.Min(1, TouchLayout.Scale(Touch_.Area))).Select(k => k.Id).ToList();
+            Check($"{name}: {Touch_.Shown.Count} buttons, none on another one{(clash.Count > 0 ? " "+string.Join(", ", clash.Select(c => c.Item1.Id+"/"+c.Item2.Id)) : "")}, none too small {string.Join(" ", small)}", Touch_.Visible && clash.Count == 0 && small.Count == 0);
         }
 
         IEnumerator TouchPlay()
         {
             measuring = true;
-            Check("the pad is hidden in the menu", !Pad_.Visible);
+            Check("the pad is hidden in the menu", !Touch_.Visible);
             yield return Fresh();
             yield return Wait(1.5f);
             yield return Shot("cutscene");
-            Check("a cutscene shows only the button to skip it", Pad_.Visible && Pad_.Shown.Count == 1 && Pad_.Shown[0].Id == "skip");
+            Check("a cutscene shows only the button to skip it", Touch_.Visible && Touch_.Shown.Count == 1 && Touch_.Shown[0].Id == "skip");
             yield return Touch("skip");
             yield return Until(() => !Cam.Directing, 2);
             Check("a tap skips the cutscene", !Cam.Directing && !Controls.Locked);
@@ -251,7 +251,7 @@ namespace Nexus
             yield return Shot("bubbles_forms");
             glass.Up(f);
             yield return Frames(3);
-            Check("a tapped button leaves its bubbles open", Pad_.FanOpen && Key_("suit") != null);
+            Check("a tapped button leaves its bubbles open", Touch_.FanOpen && Key_("suit") != null);
             yield return Touch("suit");
             yield return Until(() => h.Armored && !h.Suit.Busy, 8);
             Check("the second tap puts the suit on", h.Armored);
@@ -263,7 +263,7 @@ namespace Nexus
             int taps = 0;
             while (!h.Flying && taps < 4) { taps++; yield return Touch("jump"); yield return Until(() => h.Flying, .3f); }
             Check($"jumping in the air starts the flight (tap {taps})", h.Flying && taps <= 3);
-            yield return Until(() => Pad_.Stand == Way.Fly, 1);
+            yield return Until(() => Touch_.Stand == Way.Fly, 1);
             Pad__("flying");
             yield return FlyTo(plaza+new Vector3(-60, 50, -110), 22, 30, "flight");
             Check($"stick and thumb fly to the plaza ({Kit.Flat(h.transform.position-plaza).magnitude:0} m away)", Kit.Flat(h.transform.position-plaza).magnitude < 190);
@@ -541,7 +541,7 @@ namespace Nexus
             yield return Touch("use");
             yield return Until(() => Arcade.I.Playing, 2);
             Check("a tap starts the arcade machine", Arcade.I.Playing);
-            yield return Until(() => Pad_.Stand == Way.Arcade, 1);
+            yield return Until(() => Touch_.Stand == Way.Arcade, 1);
             var keeper = Arcade.I.Now.Keeper;
             int x = keeper.X, y = keeper.Y;
             t = 0;
@@ -654,10 +654,10 @@ namespace Nexus
         {
             Shapes();
             yield return Page("title");
-            Check("nothing of the pad is left in the menu", !Pad_.GetComponentsInChildren<Graphic>().Any(g => g.isActiveAndEnabled));
+            Check("nothing of the pad is left in the menu", !Touch_.GetComponentsInChildren<Graphic>().Any(g => g.isActiveAndEnabled));
             yield return Poke("Settings");
             yield return Until(() => Hud.Screen == "settings", 2);
-            foreach (var p in new[] { "Game", "Picture", "Sound", "Access", "Keys", "About", "Touch" }) { yield return Poke(() => Named("settings_"+p), p); yield return Page("settings_"+p.ToLowerInvariant()); }
+            foreach (var p in new[] { "Game", "Controls", "Keys", "Picture", "Sound", "Access", "About", "Touch" }) { yield return Poke(() => Named("settings_"+p), p); yield return Page("settings_"+p.ToLowerInvariant()); }
 
             // dragging a list moves the list and presses nothing
             yield return Poke(() => Named("settings_Access"), "Access");
@@ -740,13 +740,13 @@ namespace Nexus
             foreach (var (name, left_, spread) in new[] { ("pad_right", false, false), ("pad_left", true, false), ("pad_four_powers", false, true) })
             {
                 (TouchLayout.LeftHanded, TouchLayout.Spread) = (left_, spread);
-                Pad_.Rebuild();
+                Touch_.Rebuild();
                 yield return Wait(.4f);
                 Pad__(name);
                 yield return Shot(name);
             }
             TouchLayout.Load();
-            Pad_.Rebuild();
+            Touch_.Rebuild();
             yield return Wait(.3f);
             yield return Touch("pause");
             yield return Until(() => Hud.Screen == "pause", 2);
@@ -768,7 +768,7 @@ namespace Nexus
             yield return Page("powers");
             yield return Poke(() => Named("power_cancel"), "Cancel");
             Hud.Close();
-            foreach (var (n, arg) in new[] { ("shop", (string)null), ("craft", "bench"), ("journal", null) }) { yield return Wait(.3f); Hud.Open(n, arg); yield return Page(n); Hud.Close(); }
+            foreach (var (n, arg) in new[] { ("shop", (string)null), ("craft", "bench"), ("journal", null), ("help", null) }) { yield return Wait(.3f); Hud.Open(n, arg); yield return Page(n); Hud.Close(); }
             FreePlay.Begin(FreePlay.Kind.Training);
             yield return Wait(3);
             Hud.Open("training", null);
@@ -801,8 +801,8 @@ namespace Nexus
             yield return Page("online_room", "Online");
             yield return Poke("Start the match");
             var play = NetPlay.I;
-            yield return For(() => play.InMatch && Pad_.Visible && Pad_.Stand == Way.Online, 20);
-            Check("the pad works in an online match", Pad_.Visible && Pad_.Stand == Way.Online);
+            yield return For(() => play.InMatch && Touch_.Visible && Touch_.Stand == Way.Online, 20);
+            Check("the pad works in an online match", Touch_.Visible && Touch_.Stand == Way.Online);
             Pad__("online");
             yield return For(() => play.Net.Alive && play.Net.Board.Phase == Nexus.Net.Phase.Live, 15);
             var from = play.Net.Me.Pos;

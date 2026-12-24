@@ -756,12 +756,8 @@ namespace Nexus
         {
             if (health <= 0) return false;
             health -= h.Damage;
-            if (Settings.Numbers && h.FromHero) Hud.Number(h.Point == default ? Center : h.Point, h.Damage, h.Crit);
-            if (health > 0)
-            {
-                Sfx.Play("hit_pixel", Center, .6f);
-                return true;
-            }
+            Impact.Land(this, h, h.Damage, 70, 1, health <= 0);
+            if (health > 0) return true;
             Fx.Explode(Center, 2, Boom.Pixel);
             if (Kit.Chance(.3f)) Pickup.Drop("heart", 15, Center);
             Destroy(gameObject);

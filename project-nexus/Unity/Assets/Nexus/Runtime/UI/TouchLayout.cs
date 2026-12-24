@@ -27,7 +27,9 @@ namespace Nexus
     public static class TouchLayout
     {
         /// <summary>The player's choices.</summary>
-        public static float Size = 1, Opacity = .85f, Look = 1, AimLook = .6f;
+        public static float Size = 1, Opacity = .85f, AimLook = .6f;
+        /// <summary>The same number as in the settings of all devices.</summary>
+        public static float Look { get => Settings.TouchSpeed; set => Settings.TouchSpeed = value; }
         /// <summary>LeftHanded: stick on the right. Spread: four power buttons instead of one that opens. Pedals: car with gas and brake buttons, off means the stick does both. HoldAim: aim only while the finger stays on the button.</summary>
         public static bool LeftHanded, Spread, Pedals = true, HoldAim, DoubleTapLock = true, Fixed;
 
@@ -170,7 +172,6 @@ namespace Nexus
             float F(string k, float d, float a, float b) => Mathf.Clamp(Prefs.GetFloat("nexus.touch."+k, d), a, b);
             Size = F("size", 1, .8f, 1.2f);
             Opacity = F("opacity", .85f, .3f, 1);
-            Look = F("look", 1, .2f, 3);
             AimLook = F("aimlook", .6f, .2f, 1.5f);
             int f = Prefs.GetInt("nexus.touch.flags", Defaults);
             LeftHanded = (f & 1) != 0;
@@ -187,7 +188,6 @@ namespace Nexus
         {
             Prefs.SetFloat("nexus.touch.size", Size);
             Prefs.SetFloat("nexus.touch.opacity", Opacity);
-            Prefs.SetFloat("nexus.touch.look", Look);
             Prefs.SetFloat("nexus.touch.aimlook", AimLook);
             Prefs.SetInt("nexus.touch.flags", (LeftHanded ? 1 : 0)|(Spread ? 2 : 0)|(Pedals ? 4 : 0)|(HoldAim ? 8 : 0)|(DoubleTapLock ? 16 : 0)|(Fixed ? 32 : 0));
             Prefs.SetString("nexus.touch.places", Pack());

@@ -44,6 +44,11 @@ void NxClipReveal(float3 positionOS, out float edge)
     edge = 0; float rev = _State.x; if (rev >= .999) return;
     float n = NxFbm(positionOS*16)*.75+NxHash3(floor(positionOS*42))*.25; float d = rev*1.08-n; clip(d-.001); edge = saturate(1-d/.09);
 }
+#ifdef _CLEARCOAT
+#define NX_LENS(i) NxNear(i.positionCS);   // armour is worn, the lens can come close to it
+#else
+#define NX_LENS(i)
+#endif
 // Only for materials with a reveal above 1 (giants): whatever lies in a tube between the camera and the hero is dithered away.
 void NxPeek(float3 positionWS, float2 pixel)
 {
@@ -149,7 +154,7 @@ NxSurface NxEvaluate(NxVaryings i, float3 viewWS)
     s.albedo = tex.rgb*_Color.rgb*lerp(.93, 1.07, rnd); s.metallic = _Surface.x*m.r; s.smoothness = saturate(_Surface.y*m.a*2); s.occlusion = ao*lerp(1, m.g, .8); s.coat = _Detail.y;
     // edge wear breaks up along the height map, dirt settles where light does not reach
     float worn = smoothstep(.35, .8, wear*_Detail.x*(.55+m.b)); s.albedo = lerp(s.albedo, _WearColor.rgb, worn*.8); s.metallic = lerp(s.metallic, .9, worn*.7); s.coat *= 1-worn;
-    float macro = NxNoise(i.positionWS*.23)*.6+NxNoise(i.positionWS*1.7)*.4; s.albedo *= lerp(.86, 1.06, macro); s.albedo *= lerp(float3(.62, .56, .50), 1, saturate(ao*1.25)); s.smoothness *= lerp(.75, 1, ao);
+    float macro = NxNoise(i.positionWS*.23)*.6+NxNoise(i.positionWS*1.7)*.4; s.albedo *= lerp(.86, 1.06, macro); s.albedo *= lerp(float3(.72, .68, .63), 1, saturate(ao*1.25)); s.smoothness *= lerp(.75, 1, ao);
     s.emission = _Emission.rgb;
     #ifdef NX_WORLD
     float up = saturate(s.normalWS.y), wetness = _NxWeather.x*saturate(.35+up);
@@ -166,7 +171,7 @@ NxSurface NxEvaluate(NxVaryings i, float3 viewWS)
     // supernatural energy climbs over the surface, weapon heat and hit flash
     float en = _State.z; if (en > .001) { float w = NxFbm(i.positionOS*6+float3(0, -_Time.y*1.6, 0)); float fr = pow(1-saturate(dot(s.normalWS, viewWS)), 2.2); float vein = smoothstep(.09, 0, abs(w-.5)); s.emission += _RevealColor.rgb*en*(vein*2.2+fr*2.6+.10); s.albedo *= 1-.35*en; }
     s.emission += float3(1, .28, .05)*_State.w*_State.w*4*saturate(wear+.35);
-    s.emission += _RevealColor.rgb*edge*edge*7; s.emission = lerp(s.emission, float3(1.6, 1.4, 1.2), saturate(_State.y)*.65);
+    s.emission += _RevealColor.rgb*edge*edge*7; s.emission += (s.albedo*1.1+.03+pow(1-saturate(dot(s.normalWS, viewWS)), 2.2)*float3(1.9, 1.6, 1.3))*saturate(_State.y);
     #ifdef NX_WORLD
     NxApplyAnomaly(i.positionWS, NxUnit(i.normalWS), s.albedo, s.metallic, s.smoothness, s.emission);
     #endif
@@ -175,11 +180,14 @@ NxSurface NxEvaluate(NxVaryings i, float3 viewWS)
 half4 NxLight(NxVaryings i, NxSurface s, float3 viewWS)
 {
     SurfaceData d = (SurfaceData)0; d.albedo = s.albedo; d.metallic = s.metallic; d.smoothness = s.smoothness; d.normalTS = half3(0, 0, 1); d.emission = s.emission; d.occlusion = s.occlusion; d.alpha = s.alpha; d.clearCoatMask = s.coat; d.clearCoatSmoothness = .93;
+    #ifdef NX_FIGURE
+    d.emission += NxFigureRim(s.normalWS, viewWS);
+    #endif
     return NxPBR(NxInputData(i.positionWS, i.positionCS, s.normalWS, viewWS), d);
 }
 half4 NxForward(NxVaryings i) : SV_Target
 {
-    UNITY_SETUP_INSTANCE_ID(i); NxPeek(i.positionWS, i.positionCS.xy); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); NxSurface s = NxEvaluate(i, v);
+    UNITY_SETUP_INSTANCE_ID(i); NX_LENS(i) NxPeek(i.positionWS, i.positionCS.xy); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); NxSurface s = NxEvaluate(i, v);
     half4 c = NxLight(i, s, v); c.rgb = NxFog(c.rgb, i.positionWS); return c;
 }
 
@@ -191,7 +199,7 @@ void NxAlphaClip(NxVaryings i)
     clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv*_Surface.w).a-_Detail.w);
     #endif
 }
-half4 NxDepthFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NxPeek(i.positionWS, i.positionCS.xy); NxAlphaClip(i); return i.positionCS.z; }
+half4 NxDepthFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NX_LENS(i) NxPeek(i.positionWS, i.positionCS.xy); NxAlphaClip(i); return i.positionCS.z; }
 float4 NxMotionFragment(NxMotionVaryings i) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(i); float e; NxClipReveal(i.positionOS, e);
@@ -200,5 +208,5 @@ float4 NxMotionFragment(NxMotionVaryings i) : SV_Target
     #endif
     return NxMotionOutput(i);
 }
-half4 NxDepthNormalsFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NxPeek(i.positionWS, i.positionCS.xy); NxAlphaClip(i); return half4(NxUnit(i.normalWS), 0); }
+half4 NxDepthNormalsFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NX_LENS(i) NxPeek(i.positionWS, i.positionCS.xy); NxAlphaClip(i); return half4(NxUnit(i.normalWS), 0); }
 #endif

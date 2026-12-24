@@ -9,7 +9,7 @@ using UnityEngine.Profiling;
 
 namespace Nexus
 {
-    /// <summary>Plays the slice with scripted input, takes real screenshots and measures frame times. Start the build with: -nexus-walk [-nexus-out folder] [-nexus-part opening|city|play|arms|menus|show|look|all] [-nexus-level 0..6] [-nexus-panel] [-nexus-cap fps] [-nexus-lang de]. The bots find buttons by their English labels, so English is the default. Uses its own save file and settings.</summary>
+    /// <summary>Plays the slice with scripted input, takes real screenshots and measures frame times. Start the build with: -nexus-walk [-nexus-out folder] [-nexus-part opening|city|play|arms|menus|texts|show|look|all] [-nexus-level 0..6] [-nexus-panel] [-nexus-cap fps] [-nexus-lang de]. The bots find buttons by their English labels, so English is the default. Uses its own save file and settings.</summary>
     public sealed partial class Walkthrough : MonoBehaviour
     {
         static string outDir, part = "all"; public static string Tag => part+"_"+Path.GetFileName((outDir ?? "").TrimEnd((char)47, (char)92)); readonly List<float> cpu = new List<float>(), gpu = new List<float>(); readonly StringBuilder log = new StringBuilder(); readonly List<float> frames = new List<float>(); int errors, passed, failed, shot; bool measuring;
@@ -23,7 +23,7 @@ namespace Nexus
         void Seen(string m, string s, LogType t) { if (t == LogType.Error || t == LogType.Exception || t == LogType.Assert) { errors++; if (errors < 40) log.AppendLine($"  ERROR {m}\n{s}"); } }
         void Update() { if (!measuring) return; frames.Add(Time.unscaledDeltaTime*1000); if (AutoQuality.CpuMs > 0) cpu.Add(AutoQuality.CpuMs); if (AutoQuality.GpuMs > 0) gpu.Add(AutoQuality.GpuMs); }
         void Check(string what, bool ok) { if (ok) passed++; else failed++; var h = Game.Hero; log.AppendLine($"{(ok ? "PASS" : "FAIL")}  {what}   t={Time.realtimeSinceStartup:0.0}"+(ok ? "" : $"   [step {Story.I.Quest?.Now?.Id ?? Director.Run?.Mission.Id+"/"+Director.Run?.Step?.Id} {Story.I.Quest?.Count}, hero {h.transform.position} v {h.Velocity.magnitude:0} flying {h.Flying} form {h.Form} health {h.Health:0} energy {h.Energy:0} dead {h.Dead}, foes {Foe.All.Count}, locked {Controls.Locked}, scale {Time.timeScale}]")); Debug.Log($"[walk] {(ok ? "PASS" : "FAIL")} {what}"); }
-        IEnumerator Shot(string n) { yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot(Path.Combine(outDir, $"{++shot:00}_{n}.png")); yield return null; }
+        IEnumerator Shot(string n) { yield return new WaitForEndOfFrame(); if (!textsDone) Notice($"{shot+1:00}_{n}"); ScreenCapture.CaptureScreenshot(Path.Combine(outDir, $"{++shot:00}_{n}.png")); yield return null; }
         IEnumerator Until(Func<bool> f, float max) { float t = 0; while (!f() && t < max) { t += Time.unscaledDeltaTime; yield return null; } }
         IEnumerator Guard(IEnumerator e) { var st = new Stack<IEnumerator>(); st.Push(e); while (st.Count > 0) { bool more; try { more = st.Peek().MoveNext(); } catch (Exception x) { Debug.LogException(x); Check("walkthrough ran without an exception", false); break; } if (!more) { st.Pop(); continue; } if (st.Peek().Current is IEnumerator n) st.Push(n); else yield return st.Peek().Current; } Finish(); }
         void Finish()

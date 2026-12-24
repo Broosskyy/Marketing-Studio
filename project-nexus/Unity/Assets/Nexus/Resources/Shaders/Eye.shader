@@ -23,6 +23,7 @@ Shader "Nexus/Eye"
     {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
         HLSLINCLUDE
+        #define NX_FIGURE
         #include "NexusCommon.hlsl"
         CBUFFER_START(UnityPerMaterial)
         float4 _Surface, _IrisColor, _IrisEdgeColor, _ScleraColor, _GlowColor;
@@ -106,10 +107,10 @@ Shader "Nexus/Eye"
 
             InputData inputData = NxInputData(i.positionWS, i.positionCS, f.n, v);
             AmbientOcclusionFactor ao = CreateAmbientOcclusionFactor(inputData.normalizedScreenSpaceUV, s.occlusion);
-            float3 col = s.albedo*inputData.bakedGI*ao.indirectAmbientOcclusion;
+            float3 col = s.albedo*inputData.bakedGI*NxCorner(ao.indirectAmbientOcclusion, s.albedo);
             float ndv = saturate(dot(s.cornea, v));
             float2 env = NxEnvBrdf(1-s.gloss, ndv);
-            col += GlossyEnvironmentReflection(reflect(-v, s.cornea), i.positionWS, 1-s.gloss, ao.indirectAmbientOcclusion, inputData.normalizedScreenSpaceUV)*(.03*env.x+env.y);
+            col += NxMirror(inputData, reflect(-v, s.cornea), 1-s.gloss, ao.indirectAmbientOcclusion)*(.03*env.x+env.y);
             #define SHADE_EYE(L) col += EyeLight(s, L);
             NX_ALL_LIGHTS(SHADE_EYE)
             col += _GlowColor.rgb*inside*pupil*(.4+fibre);

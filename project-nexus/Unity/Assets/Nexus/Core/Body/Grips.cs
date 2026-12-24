@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+
+namespace Nexus
+{
+    /// <summary>A point or direction in metres without the engine: x right, y up, z forward.</summary>
+    [Serializable] public struct P3 { public float x, y, z; public P3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; } }
+
+    /// <summary>How a kind of weapon is held. The last ones have no weapon yet, their poses are ready for it.</summary>
+    public enum HoldClass { Pistol, Smg, Rifle, Shotgun, Precision, Launcher, Blade, Twin, Hammer, Shield, Bow, Crossbow, Staff, Wand, Orb, Book, GreatBlade, GreatAxe, Spear, Dagger }
+    /// <summary>What the second hand does: nothing, under a handguard, on an upright grip, around the firing hand, further along the same handle.</summary>
+    public enum Support { None, Rail, Fore, Wrap, Handle }
+    /// <summary>What has to be worked after a new magazine, and by which hand.</summary>
+    public enum Cycle { None, Slide, SideBolt, TopCover, Pump }
+    /// <summary>Where a weapon rides while it is not in the hand.</summary>
+    public enum CarryAt { None, Thigh, Hip, BackR, BackL, Waist, Loin }
+
+    /// <summary>Attachment points of one weapon model in its own space (z along the barrel or blade, y up, origin at the grip).
+    /// They are written here and not read from the model, because the nodes of several models lie beside the visible part.</summary>
+    [Serializable] public sealed class GripDef
+    {
+        public string Id; public HoldClass Class;
+        /// <summary>Middle of the main grip, the direction of its thumb side, its radius, and how far the hand is turned around it and tipped along it (degrees).</summary>
+        public P3 Grip = new P3(0, .006f, -.011f), Up = new P3(0, .965f, .262f); public float Radius = .018f, Turn = 14, Cant = 10; public P3 Trigger = new P3(0, .033f, .046f);
+        /// <summary>Second hand: line it may slide on, radius, and the node that carries the line (the pump moves).</summary>
+        public Support Support; public P3 From, To; public float Width = .023f, Rest = .5f; public string On;
+        /// <summary>The part of the butt that sits in the shoulder pocket, a little below its middle. Shoulder is false for weapons held free in front of the body.</summary>
+        public bool Shoulder = true; public P3 Butt, Sight;
+        /// <summary>Magazine: where the palm holds it (from its node), its radius, and the way out of the well.</summary>
+        public P3 Hold = new P3(0, -.06f, .01f), Out = new P3(0, -1, .1f); public float Thick = .017f;
+        public Cycle Cycle; public string Moving; public P3 Handle, Travel;
+        public CarryAt Carry = CarryAt.BackR; public P3 Middle;
+        /// <summary>Visible striking part of a melee weapon: from, to, and its thickness.</summary>
+        public P3 EdgeA, EdgeB; public float Edge;
+        /// <summary>What the weapon asks of whoever carries it: hands it is held with, a shoulder for the butt. A mount needs neither, only Middle and the end that acts.</summary>
+        public int HandsWanted => Class == HoldClass.Twin || Support == Support.Handle && Grips.Heavy(Class) || Support == Support.Rail || Support == Support.Fore ? 2 : 1; public bool Strikes => EdgeB.z > 0;
+    }
+
+    /// <summary>A resting pose of a weapon in front of the chest. Offset of the butt from the shoulder pocket, or of the grip from the chest for weapons without a stock; angles: down, right, tilt (positive: top to the right, magazine well to the left hand).</summary>
+    [Serializable] public sealed class StanceDef { public P3 At, Turn; public StanceDef() { } public StanceDef(P3 at, P3 turn) { At = at; Turn = turn; } }
+
+    [Serializable] public sealed class HoldDef
+    {
+        public HoldClass Class; public string Aim = "aim", Ready = "ready"; public StanceDef Low, Run, Tuck, Load, LookA, LookB;
+        /// <summary>In one hand, muzzle up beside the shoulder: behind a shield, or while the left hand is busy.</summary>
+        public StanceDef Up = new StanceDef(new P3(.070f, -.360f, .100f), new P3(-72, -4, 0));
+        /// <summary>Weapons without a stock: distance of the grip from the eye while aiming.</summary>
+        public float Reach = .42f; /// <summary>The weapon swings with the arm while running.</summary>
+        public bool Swings;
+    }
+
+    public static class Grips
+    {
+        static readonly Dictionary<string, GripDef> all = new Dictionary<string, GripDef>(); static readonly Dictionary<HoldClass, HoldDef> holds = new Dictionary<HoldClass, HoldDef>();
+        public static IEnumerable<GripDef> All => all.Values; public static GripDef Get(string id) => id != null && all.TryGetValue(id, out var g) ? g : null;
+        /// <summary>By model path, for enemies that name a model and not an item.</summary>
+        public static GripDef Of(string model) => Get(model == null ? null : model.Substring(model.LastIndexOf('/')+1));
+        public static HoldDef Hold(HoldClass c) => holds.TryGetValue(c, out var h) ? h : holds[HoldClass.Rifle];
+        static P3 V(float x, float y, float z) => new P3(x, y, z); static StanceDef St(float x, float y, float z, float down, float right, float tilt) => new StanceDef(V(x, y, z), V(down, right, tilt));
+        static void Add(GripDef g) => all[g.Id] = g; static void Add(HoldDef h) => holds[h.Class] = h;
+
+        static Grips()
+        {
+            // ---- guns. The hand of every gun lies on the same moulded grip, so only the rest differs.
+            Add(new GripDef { Id = "vesper", Class = HoldClass.Pistol, Shoulder = false, Support = Support.Wrap, From = V(-.010f, -.010f, .010f), To = V(-.010f, -.010f, .010f), Width = .034f, Sight = V(0, .111f, -.044f), Hold = V(0, -.008f, 0), Out = V(0, -.96f, -.27f), Cycle = Cycle.Slide, Moving = "slide", Handle = V(0, .018f, -.030f), Travel = V(0, 0, -.045f), Carry = CarryAt.Thigh, Middle = V(0, .03f, .05f) });
+            Add(new GripDef { Id = "lark", Class = HoldClass.Rifle, Support = Support.Rail, From = V(0, .088f, .205f), To = V(0, .086f, .335f), Width = .024f, Butt = V(0, .042f, -.322f), Sight = V(0, .166f, -.028f), Hold = V(0, -.072f, .016f), Out = V(0, -.98f, .17f), Cycle = Cycle.SideBolt, Moving = "bolt", Handle = V(.034f, 0, 0), Travel = V(0, 0, -.055f), Middle = V(0, .09f, .08f) });
+            Add(new GripDef { Id = "sirocco", Class = HoldClass.Smg, Support = Support.Fore, From = V(0, .046f, .168f), To = V(0, .010f, .182f), Width = .014f, Butt = V(0, .052f, -.276f), Sight = V(0, .142f, -.046f), Hold = V(0, -.092f, -.004f), Out = V(0, -1, -.03f), Cycle = Cycle.SideBolt, Moving = "bolt", Handle = V(.032f, 0, 0), Travel = V(0, 0, -.045f), Carry = CarryAt.Hip, Middle = V(0, .06f, .03f) });
+            Add(new GripDef { Id = "gravel", Class = HoldClass.Shotgun, Support = Support.Rail, On = "pump", From = V(0, .003f, -.050f), To = V(0, .003f, .050f), Width = .025f, Butt = V(0, .037f, -.352f), Sight = V(0, .164f, -.006f), Hold = V(0, 0, .010f), Thick = .033f, Out = V(0, -1, 0), Cycle = Cycle.Pump, Moving = "pump", Travel = V(0, 0, -.070f), Middle = V(0, .09f, .10f) });
+            Add(new GripDef { Id = "longshore", Class = HoldClass.Precision, Support = Support.Rail, From = V(0, .078f, .185f), To = V(0, .082f, .300f), Width = .023f, Butt = V(0, .046f, -.343f), Sight = V(0, .160f, -.030f), Hold = V(0, -.045f, .008f), Out = V(0, -.99f, .12f), Cycle = Cycle.SideBolt, Moving = "bolt", Handle = V(.046f, -.036f, -.022f), Travel = V(0, 0, -.060f), Middle = V(0, .09f, .16f) });
+            Add(new GripDef { Id = "helix", Class = HoldClass.Launcher, Support = Support.Fore, From = V(0, .080f, .218f), To = V(0, .060f, .212f), Width = .014f, Butt = V(0, .072f, -.236f), Sight = V(0, .200f, .090f), Hold = V(0, -.022f, .008f), Thick = .024f, Out = V(0, -1, .05f), Cycle = Cycle.TopCover, Moving = "bolt", Handle = V(0, .010f, 0), Travel = V(0, 0, -.050f), Carry = CarryAt.BackL, Middle = V(0, .11f, .12f) });
+            Add(new GripDef { Id = "arclight", Class = HoldClass.Launcher, Support = Support.Rail, From = V(0, .075f, .245f), To = V(0, .072f, .360f), Width = .022f, Butt = V(0, .052f, -.326f), Sight = V(0, .216f, .040f), Hold = V(0, -.045f, .010f), Out = V(0, -1, .05f), Cycle = Cycle.TopCover, Moving = "bolt", Handle = V(0, .004f, 0), Travel = V(0, 0, -.050f), Carry = CarryAt.BackL, Middle = V(0, .10f, .16f) });
+            Add(new GripDef { Id = "triad", Class = HoldClass.Rifle, Support = Support.Fore, From = V(0, .058f, .176f), To = V(0, .034f, .188f), Width = .015f, Butt = V(0, .048f, -.338f), Sight = V(0, .171f, -.060f), Hold = V(0, -.066f, .012f), Out = V(0, -.98f, .15f), Cycle = Cycle.TopCover, Moving = "bolt", Handle = V(0, .010f, 0), Travel = V(0, 0, -.045f), Middle = V(0, .08f, .08f) });
+            // ---- melee. z of the weapon follows the thumb side of the fist.
+            Add(new GripDef { Id = "tideblade", Class = HoldClass.Blade, Shoulder = false, Grip = V(0, 0, -.026f), Up = V(0, 0, 1), Radius = .015f, Turn = 0, Cant = 22, Support = Support.Handle, From = V(0, 0, -.120f), To = V(0, 0, -.105f), Width = .015f, Carry = CarryAt.Waist, Middle = V(0, 0, .30f), EdgeA = V(0, .02f, .10f), EdgeB = V(0, .062f, 1.035f), Edge = .04f });
+            Add(new GripDef { Id = "twinfangs", Class = HoldClass.Twin, Shoulder = false, Grip = V(0, 0, -.018f), Up = V(0, 0, 1), Radius = .016f, Turn = 0, Cant = 14, Carry = CarryAt.Loin, Middle = V(0, 0, .10f), EdgeA = V(0, .01f, .07f), EdgeB = V(0, .080f, .345f), Edge = .05f });
+            Add(new GripDef { Id = "gavel", Class = HoldClass.Hammer, Shoulder = false, Grip = V(0, 0, .130f), Up = V(0, 0, 1), Radius = .018f, Turn = 180, Cant = 14, Support = Support.Handle, From = V(0, 0, -.145f), To = V(0, 0, .020f), Width = .018f, Carry = CarryAt.BackR, Middle = V(0, 0, .30f), EdgeA = V(0, -.10f, .80f), EdgeB = V(0, .20f, .80f), Edge = .14f });
+            Add(new GripDef { Id = "bulwark", Class = HoldClass.Shield, Shoulder = false, Grip = V(0, 0, 0), Up = V(-1, 0, 0), Radius = .010f, Turn = 0, Cant = 0, Carry = CarryAt.BackR, Middle = V(0, 0, .02f), EdgeA = V(-.40f, 0, .07f), EdgeB = V(.40f, 0, .07f), Edge = .40f });
+            var evo = all["lark"]; Add(new GripDef { Id = "lark_evo", Class = evo.Class, Support = evo.Support, From = evo.From, To = evo.To, Width = evo.Width, Butt = evo.Butt, Sight = evo.Sight, Hold = evo.Hold, Out = evo.Out, Cycle = evo.Cycle, Moving = evo.Moving, Handle = evo.Handle, Travel = evo.Travel, Middle = evo.Middle });
+
+            // ---- how each kind rests in front of the body
+            var low = St(.0f, -.030f, .010f, 34, -20, 0); var run = St(-.010f, -.060f, .020f, 26, -56, -8); var tuck = St(-.02f, -.050f, .015f, 8, -52, -10); var load = St(.0f, -.078f, .030f, -12, -16, 26); var a = St(-.02f, -.09f, .06f, -6, -62, -20); var b = St(.0f, -.06f, .04f, -24, 28, 34);
+            Add(new HoldDef { Class = HoldClass.Rifle, Low = low, Run = run, Tuck = tuck, Load = load, LookA = a, LookB = b });
+            Add(new HoldDef { Class = HoldClass.Smg, Low = low, Run = run, Tuck = tuck, Load = load, LookA = a, LookB = b });
+            Add(new HoldDef { Class = HoldClass.Shotgun, Low = low, Run = run, Tuck = tuck, Load = load, LookA = a, LookB = b });
+            Add(new HoldDef { Class = HoldClass.Precision, Low = St(0, -.03f, .01f, 30, -24, 0), Run = St(-.01f, -.06f, .02f, 14, -60, -8), Tuck = tuck, Load = St(.0f, -.090f, .0f, -12, -16, 26), LookA = a, LookB = b });
+            Add(new HoldDef { Class = HoldClass.Launcher, Low = St(0, -.05f, .02f, 26, -22, 0), Run = St(-.01f, -.08f, .03f, 14, -56, -8), Tuck = tuck, Load = load, LookA = a, LookB = b });
+            Add(new HoldDef { Class = HoldClass.Crossbow, Low = low, Run = run, Tuck = tuck, Load = load, LookA = a, LookB = b });
+            Add(new HoldDef { Class = HoldClass.Pistol, Aim = "aim_pistol", Ready = "ready", Swings = true, Low = St(.045f, -.055f, .300f, 38, -10, 0), Run = St(.06f, -.02f, .24f, -20, -14, 0), Tuck = St(.05f, .02f, .22f, -30, -18, 0), Load = St(.055f, .030f, .330f, -22, -16, 22), LookA = St(.05f, .07f, .30f, -14, -66, -12), LookB = St(.05f, .06f, .29f, -20, 52, 18) });
+            foreach (var c in new[] { HoldClass.Blade, HoldClass.Twin, HoldClass.Hammer, HoldClass.Shield, HoldClass.Bow, HoldClass.Staff, HoldClass.Wand, HoldClass.Orb, HoldClass.Book, HoldClass.GreatBlade, HoldClass.GreatAxe, HoldClass.Spear, HoldClass.Dagger })
+                Add(new HoldDef { Class = c, Aim = Heavy(c) ? "heavy_ready" : "melee_ready", Ready = Heavy(c) ? "heavy_ready" : "melee_ready", Swings = true, Low = St(.18f, -.25f, .20f, -30, -20, 0), Run = St(.2f, -.25f, .1f, -10, -10, 0), Tuck = St(.15f, -.2f, .2f, -40, -30, 0), Load = St(.1f, -.1f, .3f, 0, 0, 0), LookA = St(.1f, 0, .3f, -40, -40, 0), LookB = St(.1f, 0, .3f, -40, 40, 0) });
+        }
+
+        /// <summary>Swung with both hands: these have their own set of strikes, heavy_&lt;name&gt;.</summary>
+        public static bool Heavy(HoldClass c) => c == HoldClass.Hammer || c == HoldClass.GreatBlade || c == HoldClass.GreatAxe;
+
+        static bool Any(string s, string[] starts) { foreach (var p in starts) if (s.StartsWith(p, StringComparison.Ordinal)) return true; return false; }
+        static readonly string[] busy = { "climb", "ledge", "mantle", "wallrun", "board", "dance", "wave", "salute", "cheer", "talk", "sit", "drive", "surrender", "taken", "takedown", "lifted", "knockdown", "getup", "death", "throw", "boss_", "cast", "ultimate", "grapple", "burst", "volley", "deploy", "melee", "heavy_", "block", "swim" };
+        static readonly string[] moves = { "hit", "reel", "roll", "land", "dash", "turn", "skid", "jump", "takeoff", "inspect", "air_roll" };
+        /// <summary>Base clips: standing, walking, falling and hovering leave the arms to the weapon, whatever they are called. Only the named ones need the hands themselves.</summary>
+        public static bool Rests(string clip) => clip == null || !Any(clip, busy) && !Stows(clip);
+        /// <summary>One-shot clips that only need the left hand. The right one keeps the weapon.</summary>
+        public static bool Points(string clip) => clip == "point" || clip == "shield_bash";
+        /// <summary>One-shot clips that move the whole body while both hands stay on the weapon. An unknown clip leads the arms itself.</summary>
+        public static bool Keeps(string clip)
+        {
+            if (clip != null && Any(clip, moves)) return true;
+            switch (clip)
+            {
+                case null: case "aim": case "aim_pistol": case "ready": case "reload": case "fire_kick": case "fire_mode": case "fly_brake": case "suit_on": case "overdrive": return true;
+                default: return Points(clip);
+            }
+        }
+        /// <summary>Clips so stretched out that a weapon belongs on the back.</summary>
+        public static bool Stows(string clip) => clip != null && (clip.StartsWith("fly", StringComparison.Ordinal) && clip != "fly_brake" || clip == "dive" || clip == "climb" || clip == "ledge_up" || clip == "mantle");
+    }
+}

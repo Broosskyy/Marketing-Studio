@@ -17,6 +17,8 @@ namespace Nexus
         public Boom Style;
         public Element Kind;
         public WeaponDef Gun;
+        /// <summary>The announced attack it belongs to.</summary>
+        public AttackDef Attack;
         public Action<Bolt, ITarget> Done;
         public Action<ITarget, bool> OnHit;
 
@@ -72,6 +74,7 @@ namespace Nexus
             Kind = Element.Energy;
             Style = Boom.Fire;
             Gun = null;
+            Attack = null;
             Aim = null;
             HasPoint = false;
             Done = null;
@@ -112,6 +115,7 @@ namespace Nexus
         public void Reflect(Vector3 dir, float power)
         {
             Hero = true;
+            Attack = null;
             Aim = null;
             HasPoint = false;
             Turn = Gravity = 0;
@@ -210,7 +214,7 @@ namespace Nexus
             if (Blast > 0)
             {
                 Fx.Explode(p, Blast, Style);
-                Combat.Blast(p, Blast, Damage, Hero, Kind == Element.Energy ? Element.Blast : Kind, 12, 45, OnHit);
+                Combat.Blast(p, Blast, Damage, Hero, Kind == Element.Energy ? Element.Blast : Kind, 12, 45, OnHit, Attack);
             }
             else if (t != null) Strike(t, p, n, part);
             else if (age < Life) Fx.Hit(p, n, Fx.On(part), .8f);
@@ -220,7 +224,7 @@ namespace Nexus
         }
         void Strike(ITarget t, Vector3 p, Vector3 n, Collider part)
         {
-            var h = new Hit { Damage = Damage, Point = p, Normal = n, Dir = V.normalized, Kind = Kind, FromHero = Hero, Stagger = Stagger, Push = Push, Gun = Gun, Part = part };
+            var h = new Hit { Damage = Damage, Point = p, Normal = n, Dir = V.normalized, Kind = Kind, FromHero = Hero, Stagger = Stagger, Push = Push, Gun = Gun, Part = part, Attack = Attack, Via = Hero ? Source.Unknown : Source.Gun };
             if (Hero && part)
             {
                 h.Zone = Zones.Of(part, t, p);
@@ -228,7 +232,7 @@ namespace Nexus
                 if (h.Crit) h.Damage *= 1.6f;
             }
             bool ok = t.Take(h);
-            Fx.Impact(p, n, Hero ? t.Surface : 0, 0, h.Crit);
+            if (Hero) Fx.Impact(p, n, t.Surface, 0, h.Crit);
             if (ok) OnHit?.Invoke(t, h.Crit);
         }
 
@@ -238,6 +242,7 @@ namespace Nexus
             Aim = null;
             OnHit = null;
             Gun = null;
+            Attack = null;
             Pool.Give(key, gameObject);
         }
         void OnDestroy() => Live.Remove(this);

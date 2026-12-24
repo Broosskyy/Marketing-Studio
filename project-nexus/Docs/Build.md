@@ -25,7 +25,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Test -SkipBuild -Jobs 3     
 
 Mit `-Jobs` über 1 ist die Bildrate auf 60 begrenzt. Die Prüfungen gelten dann, die Bildzeiten nicht.
 
-Vier Messteile laufen nur, wenn man sie nennt. Sie schreiben Tabellen und Bildtafeln nach `Unity/Shots/<Teil>`:
+Sechs Prüf- und Messteile laufen nur, wenn man sie nennt. Sie schreiben Tabellen und Bilder nach `Unity/Shots/<Teil>`:
 
 | Teil | Misst |
 |---|---|
@@ -33,6 +33,10 @@ Vier Messteile laufen nur, wenn man sie nennt. Sie schreiben Tabellen und Bildta
 | `grips` | Lage jeder Waffe in den Händen, dazu Nahaufnahmen |
 | `light` | Helligkeit an 29 Orten zu fünf Tageszeiten, Wirkung des Helligkeitsreglers |
 | `reel` | Filmbilder aller Bewegungen von zwei Seiten, mehrere tausend Dateien |
+| `texts` | jede Ansicht in jeder Sprache: abgeschnittene, überlappende, zu kleine und unübersetzte Texte |
+| `pad` | alle Menüs mit einem nachgebildeten Controller: erreichbar, sichtbar, Zurück, Schieberegler |
+
+`texts` versteht zusätzlich `-nexus-lang de` (nur eine Sprache), `-nexus-size 2560x1080` (Fenstergröße), `-nexus-textsize 0..2` und `-nexus-texts menus` (nur ein Abschnitt: `menus`, `items`, `hud`, `talk`, `person`, `atelier`).
 
 `-nexus-words` zählt nebenbei jede Sekunde die sichtbaren und neuen Wörter (`words.csv`).
 
@@ -63,6 +67,7 @@ Modelle, Texturen und Klänge entstehen ohne Unity. Einrichtung, Reihenfolge und
 | `python3 Tools/lint/check.py` | Kompilierung gegen die echten Unity-Bibliotheken, 97 Tests. Auf Windows mit Smart App Control wird das selbst gebaute Testprogramm gesperrt, dann die Tests in Unity laufen lassen | entpackten Unity-Editor (`UNITY_DATA`), Paketreferenzen (`UNITY_REFS`) |
 | `python3 Tools/lint/shaders.py` | alle Shader | wie oben, dazu DXC |
 | `python3 Tools/lint/names.py` | Namen von Modellen, Klängen, Knoten | Python |
+| `python3 Tools/loc_check.py` | Übersetzungen: jeder Text im Quelltext, zwei Sekunden, siehe [GLOSSAR.md](OverhaulV2/GLOSSAR.md) | Python |
 
 Was die Simulation kann und was nicht, steht in [Tools/sim/README.md](../Tools/sim/README.md).
 

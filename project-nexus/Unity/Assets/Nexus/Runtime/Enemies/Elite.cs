@@ -12,7 +12,7 @@ namespace Nexus
         public float Plate => plateMax > 0 ? Mathf.Clamp01(plate/plateMax) : 0;
         protected float Bulk => Kind == Elite.None ? 1 : 1.14f;
 
-        float plate, plateMax, eliteT;
+        float plate, plateMax, eliteT, novaT = -1;
         Transform mark;
 
         /// <summary>Turn this enemy into an elite. Call it right after Spawn.</summary>
@@ -44,30 +44,33 @@ namespace Nexus
             if (mark) mark.Rotate(0, 0, 70*dt, Space.Self);
             eliteT += dt;
             if (!Awake || aim == null) return;
-            if (Kind == Elite.Charged && eliteT > 4.5f && Far < 9) Nova();
+            if (Kind == Elite.Charged) Nova(dt);
             if (Kind == Elite.Mending && eliteT > 2.5f) Mend();
         }
 
-        /// <summary>A ring of lightning with a one second warning.</summary>
-        void Nova()
+        /// <summary>A ring of lightning with a one second warning. The ring goes along with its owner; whoever stops the owner stops it.</summary>
+        void Nova(float dt)
         {
-            eliteT = 0;
-            Vector3 at = transform.position;
-            Fx.Ring(at+Vector3.up*.1f, Vector3.up, 5.5f, 5.2f, .9f, Fx.Cyan, Fx.White, .06f);
-            StartCoroutine(Later(.9f, () =>
+            if (novaT < 0)
             {
-                if (Stunned) return;
-                Fx.Ring(transform.position+Vector3.up*.2f, Vector3.up, .5f, 5.5f, .4f, Fx.White, Fx.Cyan, .2f);
-                for (int i = 0; i < 6; i++) Fx.Beam(Center, Center+Quaternion.Euler(0, i*60, 0)*Vector3.forward*5, .3f, .2f, Fx.White, Fx.Cyan, true);
-                Sfx.Play("chain", Center, .9f);
-                var h = Game.Hero;
-                if (h && h.Grounded) Strike(transform.position+Vector3.up, 5.2f, 16, 4);
-            }));
-        }
-        System.Collections.IEnumerator Later(float s, System.Action act)
-        {
-            yield return new WaitForSeconds(s);
-            if (Alive) act();
+                if (eliteT < 4.5f || Far > 9 || Stunned) return;
+                eliteT = 0;
+                novaT = Telegraph.Mark(this, "elite.nova", transform.position, tied: true);
+                return;
+            }
+            if (Stunned)
+            {
+                novaT = -1;
+                return;
+            }
+            Telegraph.Shift(this, "elite.nova", transform.position);
+            if ((novaT -= dt) > 0) return;
+            novaT = -1;
+            Telegraph.Strike(this, "elite.nova");
+            Fx.Ring(transform.position+Vector3.up*.2f, Vector3.up, .5f, 5.5f, .4f, Fx.White, Fx.Cyan, .2f);
+            for (int i = 0; i < 6; i++) Fx.Beam(Center, Center+Quaternion.Euler(0, i*60, 0)*Vector3.forward*5, .3f, .2f, Fx.White, Fx.Cyan, true);
+            Sfx.Play("chain", Center, .9f);
+            if (Game.Hero.Grounded) Strike(transform.position+Vector3.up, "elite.nova");
         }
 
         void Mend()
@@ -87,24 +90,49 @@ namespace Nexus
             if (plate <= 0) return;
             bool cracks = h.Heavy || h.Kind == Element.Shock || h.Kind == Element.Blast || h.Kind == Element.Impact;
             plate -= h.Damage*(cracks ? 1.6f : .8f);
-            h.Damage *= .15f;
+            h.Guard(.15f);
             h.Stagger *= .2f;
-            Sfx.Play("hit_shield", h.Point == default ? Center : h.Point, .5f, 1.1f, 6, .06f);
             if (plate > 0) return;
-            stun = Mathf.Max(stun, 1.6f);
-            Fx.Shell(Center, Size, Size*2.4f, .3f, Fx.White, Fx.Amber);
+            h.Broken = true;
+            Halt(1.6f);
+            Fx.Wave(Center, Size*2.6f, .32f, Fx.White, Fx.Amber);
             Fx.Emit(Puff.Chip, Center, Vector3.up, .9f, 22, 8, .14f, 1.4f, Color.white, Size*.5f);
-            Sfx.Play("glass_break", Center, .8f, .7f);
             Hud.Note(Loc.T("Plates broken"));
         }
 
         void EliteEnd()
         {
-            if (Kind != Elite.Volatile) return;
-            Vector3 p = Center;
-            Fx.Explode(p, 4.5f, Boom.Fire);
-            Combat.Blast(p, 4.5f, 24*Settings.EnemyDamage, false, Element.Blast, 12);
-            Combat.Blast(p, 4.5f, 60, true);
+            if (Kind == Elite.Volatile) Fuse.Light(transform.position+Vector3.up*.6f);
+        }
+    }
+
+    /// <summary>What a volatile enemy leaves behind: a glowing rest that goes off after a moment. Before, it went off with the last blow, and nobody could answer that.</summary>
+    public sealed class Fuse : MonoBehaviour
+    {
+        float left, tick;
+        public static void Light(Vector3 p)
+        {
+            var f = new GameObject("fuse").AddComponent<Fuse>();
+            f.transform.position = p;
+            f.left = Telegraph.Mark(null, "elite.burst", p);
+        }
+        void Update()
+        {
+            float dt = Time.deltaTime*TimeField.Rate(transform.position);
+            Vector3 p = transform.position;
+            if ((tick -= dt) <= 0)
+            {
+                tick = .05f+left*.12f;
+                Fx.Emit(Puff.Spark, p, Vector3.up, .8f, 4, 5, .05f, .4f, Fx.Coral);
+                Fx.Light(p, Fx.Coral, 9, 7, .08f);
+            }
+            if ((left -= dt) > 0) return;
+            var d = Attacks.Get("elite.burst");
+            Telegraph.Strike(null, "elite.burst");
+            Fx.Explode(p, d.Radius, Boom.Fire);
+            Combat.Blast(p, d.Radius, d.Damage*Settings.EnemyDamage, false, Element.Blast, d.Push, attack: d);
+            Combat.Blast(p, d.Radius, 60, true);
+            Destroy(gameObject);
         }
     }
 }

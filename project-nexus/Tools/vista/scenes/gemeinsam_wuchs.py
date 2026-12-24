@@ -1,0 +1,9 @@
+"""Head and green shoulders of the half-grown one, used by gemeinsam.py. No picture of its own."""
+from kin import *
+def crown(m, add, neck, chest, hip, rng):
+    c = np.array(neck)+[.1, 2.2, .9]; m.add('rockgrey', rock(5, 23, (3.3, 2.9, 3.1), .22), T(c, 14, 1, 8)); m.add('rockgrey', rock(4, 29, (2.3, 1.0, 1.5), .25), T(c+[.1, -2.1, 1.3], 4, 1, 12)); m.add('rockgrey', rock(4, 31, (2.7, .55, .9), .25), T(c+[.1, .95, 2.35], 4, 1, 16))
+    for q, r in ((-1, .52), (1, .6)): p = c+[q*1.05+.1, .1, 2.72]; m.add('dark_', ball(1, 3, (0, 0, 0), (r*1.35, r*1.1, .35)), T(p, q*14)); m.add('jam', ball(1, 3, (0, 0, 0), (r*.62, r*.62, .3)), T(p+[0, -.03, .16], q*14))
+    top = c+[-.2, 2.45, -.2]; tr = broadleaf(5, 5.4, .24, .3, .7, 1.1, .14, n1=12, n2=7, n3=5, lean=.22); add(tr, T(top+[-.8, 0, -.4], 70)); hut = house(12, 2.6, 2.8, 1, lit=1, wall=(1, .92, .78)); add(hut, T(top+[1.35, -.35, .5], 18, .62, 3, -7)); m.add('leaf', leaves(rng, np.stack([c+np.array([math.cos(a)*2.9*q, 2.5*math.sqrt(max(0, 1-q*q)), math.sin(a)*2.7*q])[None]+np.arange(3)[:, None]*np.array([math.cos(a)*.12, .1-.16*q, math.sin(a)*.12]) for a, q in zip(rng.uniform(0, 6.3, 520), rng.uniform(.1, 1, 520)**.5)]), 7, .24))
+    for (x, y, z), h in (((-6.4, 5.2, .4), 4.6), ((-4.4, 5.6, -.6), 3.4), ((5.4, 6.7, -.4), 3.8), ((2.6, 5.4, -1.8), 4.2)): add(broadleaf(int(h*10), h, .2, .3, .66, 1.1, .13, n1=11, n2=7, n3=5), T(np.array(chest)+[x, y-2.4, z], h*70))
+    for _ in range(9): # hanging roots and moss
+        a = rng.uniform(0, 6.3); p = np.array(chest)+[math.cos(a)*4.6, rng.uniform(-1, 1.5), math.sin(a)*3.6]; L = rng.uniform(2.5, 6); P = np.stack([p+[math.sin(t*3+a)*.3, -L*t, math.cos(t*2+a)*.3] for t in np.linspace(0, 1, 12)]); m.add('bark', tube(P, np.linspace(.16, .03, 12), 6)); m.add('leaf', leaves(rng, P[None], 60, .26, .05, .3, .6, .16, hang=.8))

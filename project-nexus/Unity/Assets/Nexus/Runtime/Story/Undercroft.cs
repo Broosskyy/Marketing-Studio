@@ -430,7 +430,7 @@ namespace Nexus
                 foreach (var f in Foe.All.ToArray()) if (f.transform.IsChildOf(Stage)) f.Take(new Hit { Damage = 2000, FromHero = true, Kind = Element.Energy, Dir = (f.Center-Hero.Center).normalized, Push = 20, Point = f.Center });
                 Sfx.Ui("stinger_suit");
                 Look.Exposure = .9f;
-                Hud.Banner(Loc.T("ASCENDED"), Loc.F("{0} calls the energy form once the ultimate charge is high enough", Controls.Key("ascend")));
+                Hud.Banner(Loc.T("ASCENDED"), Loc.T("[ascend] calls the Ascended form once the ultimate charge is high enough"));
                 Report("ch4.wake");
             });
         }
@@ -568,7 +568,7 @@ namespace Nexus
             Put(Places.Free(p+Quaternion.Euler(0, Places.Yaw("undercroft_door"), 0)*Vector3.back*2), 0);
             base.Done();
         }
-        public override string Closing() => Loc.F("The energy form is yours now: {0}. Something large and square is falling on the old town.", Controls.Key("ascend"));
+        public override string Closing() => Loc.T("The Ascended form is yours now: [ascend]. Something large and square is falling on the old town.");
     }
 
     /// <summary>A raft in a shaft. Rises with the pressure and carries whoever stands on it.</summary>
@@ -633,8 +633,7 @@ namespace Nexus
         {
             if (health <= 0) return false;
             health -= h.Damage;
-            if (Settings.Numbers && h.FromHero) Hud.Number(h.Point == default ? Center : h.Point, h.Damage, h.Crit);
-            Sfx.Play("hit_metal", Center, .6f);
+            Impact.Land(this, h, h.Damage, max, 6, health <= 0);
             if (health > 0) return true;
             Fx.Explode(Center, 3.5f);
             Cam.Quake(Center, .4f, 40);

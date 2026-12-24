@@ -168,6 +168,9 @@ namespace Nexus
             }
             Controls.TouchLook = Vector2.zero;
             if (!want) { Forget(); return; }
+            // A film or a talk lets go of everything (Controls.Locked). What was switched on by a tap must not look switched on afterwards.
+            if (Controls.Locked && latched.Count > 0) latched.Clear();
+            if (Controls.Locked && sprint) Sprint(false);
             Place();
             scene = !NetPlay.Active && Cam.Directing;
             Refresh();
@@ -647,7 +650,7 @@ namespace Nexus
         /// <summary>What a button is called in a text, where a keyboard has a key.</summary>
         public static string Name(string id)
         {
-            foreach (var (n, label) in names) if (n == id) return Loc.T(label);
+            foreach (var (n, label) in names) if (n == id) return Loc.T(label).Trim('[', ']');   // texts put brackets around actions, not around names
             foreach (var (n, label) in Controls.Rebindable) if (n == id) return Loc.T(label);
             return "";
         }

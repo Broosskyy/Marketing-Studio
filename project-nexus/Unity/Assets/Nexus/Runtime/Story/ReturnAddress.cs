@@ -101,7 +101,7 @@ namespace Nexus
             if (Fresh) Put(Places.Free(World.On("garage_door")+Vector3.left*2), World.Yaw("garage_door")+180);
             if ((Game.Car.transform.position-World.On("car_spawn")).magnitude > 90) Game.Car.Recover();
             Park();
-            Hud.Help(Loc.F("{0} board the car", Controls.Key("use")));
+            Hud.Help(Loc.T("[use] board the car"));
         }
 
         // ---- the chase
@@ -131,7 +131,7 @@ namespace Nexus
             Call("ch2_run");
             Sfx.Song("race_loop");
             Hud.Banner(Loc.T("PULL OVER"), Loc.T("Ram, shoot or stun the van"));
-            Hud.Help(Loc.F("{0} boost  ·  {1} EMP  ·  ram the van", Controls.Key("boost"), Controls.Key("skill3")));
+            Hud.Help(Loc.T("[boost] boost  ·  [skill3] EMP  ·  ram the van"));
             Game.Status = () => Loc.F("Distance {0} m     Van {1}%     EMP {2}", Mathf.RoundToInt(Gap), Mathf.CeilToInt(van ? van.Ratio*100 : 0), pulse > 0 ? Mathf.CeilToInt(pulse).ToString() : Loc.T("ready"));
         }
         void Once(string talk)

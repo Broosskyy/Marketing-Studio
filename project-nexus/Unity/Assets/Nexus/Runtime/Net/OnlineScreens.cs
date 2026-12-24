@@ -343,7 +343,7 @@ namespace Nexus
                 return;
             }
             T(Loc.F("Level {0}", Net.Level), 28, Ui.Amber, 34, 88, 300, 34, p.transform);
-            T(Loc.F("{0} credits", Net.Credits), 28, Ui.Cream, 34, 132, 500, 34, p.transform);
+            T(Loc.F("{0} credits", Loc.N(Net.Credits)), 28, Ui.Cream, 34, 132, 500, 34, p.transform);
             T(Loc.F("{0} matches, {1} won", Net.Matches, Net.Wins), 28, Ui.Cream, 34, 170, 500, 34, p.transform);
             B(Loc.T("Friends and party"), "emote", 30, 246, 300, () => Go("friends"), p.transform);
             B(Loc.T("Trade"), "bag", 344, 246, 266, () => Go("market"), p.transform);
@@ -433,7 +433,7 @@ namespace Nexus
             var e = play.Result.Value;
             string head = e.Flag ? "Draw" : e.Flag2 ? "Victory" : "Defeat";
             Title(Loc.T(head), Net.Mode != null ? Loc.T(Net.Mode.Name)+", "+Loc.T(Net.Rules.Name) : "");
-            var pay = Ui.Text(area, e.R > 0 ? Loc.F("+{0} credits   +{1} experience", e.N, e.B) : Loc.T(Practice ? "Practice gives no reward" : "No reward for this match"), 34, Ui.Amber, TextAnchor.UpperLeft, true, true, true);
+            var pay = Ui.Text(area, e.R > 0 ? Loc.F("+{0} credits   +{1} experience", Loc.N(e.N), Loc.N(e.B)) : Loc.T(Practice ? "Practice gives no reward" : "No reward for this match"), 34, Ui.Amber, TextAnchor.UpperLeft, true, true, true);
             pay.At(0, 1, 4, -138, 1100, 44);
             var t = Ui.Box(area, "table").At(0, 1, 0, -200, 1100, 600);
             NetHud.Table(t, Net, 1100);
