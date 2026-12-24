@@ -42,7 +42,7 @@ textarea{width:100%;font:15px/1.5 Consolas,Menlo,monospace;color:var(--ink);back
 button{font:inherit;font-weight:600;border:0;border-radius:5px;background:var(--post);color:#231a02;padding:11px 18px;min-height:46px;cursor:pointer}button.quiet{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}.act{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .bar{position:fixed;inset:auto 0 0;background:var(--ink);color:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px max(18px,calc(50vw - 522px));font-size:15.5px}
 .board figcaption{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;font-size:13px;line-height:1.25;text-align:center;hyphens:auto;overflow-wrap:anywhere}
-@media (min-width:860px){.region{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}.region>*{grid-column:1/-1}.region>figure:not(.board){grid-column:auto;align-self:end}.region>figure:not(.board) img{aspect-ratio:16/9;object-fit:cover}}
+@media (min-width:860px){.region{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}.region>*{grid-column:1/-1}.region>figure:not(.board){grid-column:auto;align-self:end}.region>figure:not(.board) img{aspect-ratio:16/9;object-fit:cover}.pair>figure:not(.board) img{aspect-ratio:auto}}
 @media (max-width:560px){dl div{grid-template-columns:1fr}.item{margin-left:-18px;margin-right:-18px;border-radius:0}.bar button{padding:11px 14px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media print{.bar{display:none}}

@@ -100,7 +100,8 @@ def f():
     s = Scene(); kin_mats(); mat('porceland', 'flat', 'f4efe6', 'd9d4cc', k=(.7,), scale=.12, rough=.32, spec=.9, bump=.12, trans=.1); src = [(8, 78, 9.5, 5.2, 0), (-74, 130, 7, 6.4, 1.2), (92, 170, 12, 8., .4), (-20, 270, 16, 9.5, 2.)]
     def H(x, z):
         y = 0*x-3.2
-        for a, b, h, w, ph in src: r = np.hypot(x-a, z-b); y = y+h*np.exp(-r/46)*(1.1+np.cos(r/w*2*pi*.5+ph))
+        far = smooth(84, 150, np.hypot(x-8, z-78))   # near the bell only its own rings, so that the steps follow the net without teeth
+        for k_, (a, b, h, w, ph) in enumerate(src): r = np.hypot(x-a, z-b); y = y+(1 if k_ == 0 else far)*h*np.exp(-r/46)*(1.1+np.cos(r/w*2*pi*.5+ph))
         return y
     r_, a_ = np.meshgrid(np.concatenate([np.linspace(.05, 96, 660), 96+np.linspace(0, 1, 260)[1:]**1.8*420]), np.linspace(-pi, pi, 1300)); x, z = 8+np.sin(a_)*r_, 78+np.cos(a_)*r_;   # rings around the bell: the steps run along the rows of the net
     y = H(x, z); st = 1.; f_ = y/st; yy = (np.floor(f_)+smooth(.0, .42, f_-np.floor(f_)))*st; g = grid_mesh(x, yy, z); g = g if g.n[:, 1].mean() > 0 else Mesh(g.v, g.f[:, ::-1], None, g.uv, g.c); e = f_-np.floor(f_); lay = np.floor(f_); c = np.ones((x.size, 3), np.float32); gold = ((lay % 5) == 2).reshape(-1); c[gold] = np.array([.86, .62, .26]); ind = ((lay % 5) == 0).reshape(-1); c[ind] = np.array([.2, .27, .5]); g.c[:, :3] = c; s.add('porceland', g)
@@ -112,4 +113,4 @@ def f():
         for j in range(n): m.add('porcelain' if j % 9 != 4 else 'goldline', lathe([(w[j]*.7, .16), (w[j], .13), (w[j]*1.02, .05), (w[j]*.99, 0), (w[j]*.7, 0)], 48).at(0, j*.42, 0))
         m.add('glowwarm', cyl(.5, h*.86, 16, at=(0, .2, 0))); s.place(m, T((a, yb-.5, b)))
     Y = lambda x, z: float((np.floor(H(np.float64(x), np.float64(z))/st)+1)*st); s.place(hallwesen(0, 2.4), T((2.6, Y(2.6, 15.6), 15.6), 250)); s.place(hallwesen(1, 1.6), T((4.1, Y(4.1, 15.2), 15.2), 260)); s.place(hallwesen(2, 2.7), T((-5.6, Y(-5.6, 17), 17), 130)); s.place(dressed('monk', 'talk', .4, seed=3, col=(.62, .2, .14)), T((1., Y(1., 15.8), 15.8), 75))
-    s.light(sunD=sun(66, 12), sunC=(12, 7.6, 4.6), zen=(.08, .13, .36), hor=(.72, .6, .66), glow=(1.3, .66, .36), glowP=4, anti=(.34, .34, .6), c1=(3600, 4100, .32, 3000), c1b=(.0009, .3, 0, 2), cloudC=(1, .86, .86), fogD=.0016, fogY=-1, fogH=14, fogC=(.95, .96, .99)); s.look((-1.2, 7.4, 3.2), (4.6, 8.6, 60), 54, .004, 13); s.post = dict(ev=.05, bloom=.07); return s
+    s.light(sunD=sun(66, 12), sunC=(12, 7.6, 4.6), zen=(.08, .13, .36), hor=(.72, .6, .66), glow=(1.3, .66, .36), glowP=4, anti=(.34, .34, .6), c1=(3600, 4100, .32, 3000), c1b=(.0009, .3, 0, 2), cloudC=(1, .86, .86), fogD=.0016, fogY=-1, fogH=14, fogC=(.95, .96, .99)); s.look((-1.2, float(H(2.6, 15.6))+3.9, 3.2), (4.6, 7.6, 60), 54, .004, 13); s.post = dict(ev=.05, bloom=.07); return s

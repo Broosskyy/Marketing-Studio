@@ -15,12 +15,13 @@ Python with numpy and Pillow (`.pipeline/v313`), a graphics card with ray tracin
     python -B cast.py                              test of the importer for shared figures
     python -B spielbilder.py                       crops the real game pictures for the storyboards
     python -B seite.py                             texts from inhalt.py into the two documents and the overview page
+    python -B pruefen.py                           checks links, sizes and private paths before handing over
 
 One picture has three steps. `build` makes the scene on the processor. `shoot` is the only step on the graphics card. `develop` turns light into a picture.
 
 **The graphics card is shared with running games.** `shoot` always goes through the queue (`.pipeline/run.py <tree> exec`), stops starting pictures after 200 s, draws tiles of 128 pixels with one sample per pass and waits after each bundle of tiles. A bundle takes about 8 ms of card time, measured 2 to 5 ms in the middle and 20 ms at most. The number of tiles in a bundle follows the card time, not the clock, because a running game can keep a finished bundle waiting. Whatever fits into free memory is drawn first, larger scenes stay on the list and are tried again. After each job `make.py` looks for driver events in the Windows log and stops if there are any. Do not make the bundles larger.
 
-**Disk.** Scenes wait in `out/ready` only until they are drawn, never more than about 0.8 GB. Raw buffers and cached trees keep 0.5 GB each, the oldest go first. All of `out/` can be deleted at any time.
+**Disk.** Scenes wait in `out/ready` only until they are drawn, never more than about 1 GB. Raw buffers keep 250 MB and cached trees 450 MB, the oldest go first. All of `out/` can be deleted at any time.
 
 ## Files
 
@@ -35,6 +36,7 @@ One picture has three steps. `build` makes the scene on the processor. `shoot` i
 | `kin.py` | matters and beings of the further universes |
 | `scenes/` | one file per region, `einstieg.py` storyboards, `u_*.py` twelve universes, `gemeinsam.py` joint scenes and the three visual languages |
 | `inhalt.py`, `universen.py` | **all texts**: openings and regions, universes and joint scenes |
+| `pruefen.py` | check of links, sizes and paths |
 | `seite.py`, `seite.css`, `seite.js` | writes documents and overview page from these texts |
 
 To change a text, edit `inhalt.py` or `universen.py` and run `seite.py`. In the two documents it only replaces the part between its own marks.
