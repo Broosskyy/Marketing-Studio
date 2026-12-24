@@ -12,8 +12,8 @@ namespace Nexus
     public sealed class Game : MonoBehaviour
     {
         public static Game I; public static Hero Hero; static Profile real, preview; public static Profile Profile => preview ?? real; public static Mode State = Mode.Boot; public static bool Paused, Dev, God; public static readonly System.Random Rng = new System.Random(); public static float TimeWarp = 1; public static Func<string> Status; public static Car Car; public static int Kills; public static float Played; static float stop, slow = 1, slowT; float saveNext = 40, marketNext = 30; public static bool Auto;   // automatic walkthrough
-        public static string SaveFile => SavePath;
-        static string SavePath => Path.Combine(Application.persistentDataPath, Auto ? $"nexus_auto_{Walkthrough.Tag}.json" : "nexus_save.json");
+        public static string SaveFile => Box.Path;
+        static SaveBox box; static SaveBox Box => box ?? (box = new SaveBox(Application.persistentDataPath, Auto ? $"nexus_auto_{Walkthrough.Tag}" : "nexus_save", JsonUtility.FromJson<SaveData>, d => JsonUtility.ToJson(d)));
 
         void Awake()
         {
@@ -30,7 +30,7 @@ namespace Nexus
         }
         IEnumerator Boot()
         {
-            Hud.Loading(true); yield return null; World.Create(transform); yield return World.I.Load(); Anomaly.Create(transform); Life.Create(transform); yield return null; Setup(); yield return null; State = Mode.Menu; Hud.Loading(false); Story.Create(transform); Sfx.Song("menu_loop"); if (Direct) { Direct = false; Continue(); } else Hud.Open("title", null); Look.Refresh(); if (Auto) Walkthrough.Begin(gameObject);
+            Hud.Loading(true); yield return null; World.Create(transform); yield return World.I.Load(); Anomaly.Create(transform); Life.Create(transform); yield return null; Setup(); yield return null; State = Mode.Menu; Hud.Loading(false); Story.Create(transform); Sfx.Song("menu_loop"); if (Direct) { Direct = false; Continue(); } else { Hud.Open("title", null); SaveNote(); } Look.Refresh(); if (Auto) Walkthrough.Begin(gameObject);
         }
         void Setup()
         {
@@ -45,15 +45,26 @@ namespace Nexus
         // ---- flow
         /// <summary>Skip the title once after the scene was loaded again.</summary>
         public static bool Direct;
-        public static void NewGame() { var old = real.Data; File_(SavePath, true); real = new Profile(); real.Data.custom = old.custom; real.Data.person = old.person; Combine(); Settings.Fit(); Hero.Refit(); Hero.Change(Form.Civilian, true); Hero.Teleport(Deck(), 180); State = Mode.Play; Story.I.Opening(); }
+        public static void NewGame() { var old = real.Data; try { Box.Retire(); } catch (Exception e) { Debug.LogWarning("Nexus: "+e.Message); } real = new Profile(); real.Data.custom = old.custom; real.Data.person = old.person; Combine(); Settings.Fit(); Hero.Refit(); Hero.Change(Form.Civilian, true); Hero.Teleport(Deck(), 180); State = Mode.Play; Story.I.Opening(); }
         public static void Continue() { State = Mode.Play; if (Profile.Flag("opening_done")) { Vector3 p = World.On("plaza_center")+new Vector3(0, 0, 30); Hero.Teleport(p, 180); Hero.Change(Form.Suit, true); Music(); Story.I.Free(); } else { Hero.Teleport(Deck(), 180); Story.I.Opening(); } }
         static void Combine() { real.LevelUp += l => { Hud.Banner("LEVEL "+l, "+1 skill point  ·  +100 credits"); Sfx.Ui("ui_levelup"); }; Hero.Watch(); }
-        public static bool HasSave => File.Exists(SavePath); static void File_(string p, bool drop) { try { if (drop && File.Exists(p)) { File.Copy(p, p+".old", true); File.Delete(p); } } catch (Exception e) { Debug.LogWarning("Nexus: "+e.Message); } }
+        public static bool HasSave => Box.Exists;
         static void LoadSave()
         {
-            real = null; foreach (var p in new[] { SavePath, SavePath+".bak" }) try { if (File.Exists(p)) { var d = JsonUtility.FromJson<SaveData>(File.ReadAllText(p)); if (d != null && d.version <= SaveData.Current && d.version > 0) { real = new Profile(d); break; } } } catch (Exception e) { Debug.LogWarning("Nexus: save file "+p+" is not readable ("+e.Message+")"); } if (real == null) real = new Profile();
+            var d = Box.Load(); real = new Profile(d);
+            if (Box.State != Found.Nothing && Box.State != Found.Good) Debug.LogWarning($"Nexus: save file is {Box.State}, kept as {Box.Kept}");
         }
-        public static void Save() { if (real == null || State == Mode.Boot) return; if (FreePlay.Now != FreePlay.Kind.None) { if (VoxelZone.Inside) VoxelZone.I.Save(); return; } if (VoxelZone.Inside) VoxelZone.I.Save(); real.Data.saved = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); real.Data.playtime += Played; Played = 0; try { string t = SavePath+".tmp"; File.WriteAllText(t, JsonUtility.ToJson(real.Data)); if (File.Exists(SavePath)) File.Copy(SavePath, SavePath+".bak", true); File.Copy(t, SavePath, true); File.Delete(t); } catch (Exception e) { Debug.LogWarning("Nexus: could not save ("+e.Message+")"); Hud.Note("Saving failed"); } }
+        /// <summary>A save that could not be used is never dropped without a word.</summary>
+        static void SaveNote()
+        {
+            switch (Box.State)
+            {
+                case Found.Newer: Hud.Note("Your save comes from a newer version of the game. A copy was kept."); break;
+                case Found.Backup: Hud.Note("Your save was missing or damaged. The last backup was loaded."); break;
+                case Found.Damaged: Hud.Note("Your save was damaged and cannot be loaded. A copy was kept."); break;
+            }
+        }
+        public static void Save() { if (real == null || State == Mode.Boot) return; if (FreePlay.Now != FreePlay.Kind.None) { if (VoxelZone.Inside) VoxelZone.I.Save(); return; } if (VoxelZone.Inside) VoxelZone.I.Save(); real.Data.saved = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); real.Data.playtime += Played; Played = 0; try { Box.Save(real.Data); } catch (Exception e) { Debug.LogWarning("Nexus: could not save ("+e.Message+")"); Hud.Note("Saving failed"); } }
         void OnApplicationPause(bool p) { if (p) Save(); Device.Pause(p); } void OnApplicationFocus(bool on) { if (!on) Controls.Release(); } void OnApplicationQuit() => Save();
         /// <summary>Copy of the profile with everything available. Used in the showroom, never saved.</summary>
         public static Profile Preview() { if (preview == null) { var d = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(real.Data)); foreach (var s in Skills.All) if (!d.skills.Contains(s.Id)) d.skills.Add(s.Id); preview = new Profile(d); Dev = true; } return preview; } public static void EndPreview() { preview = null; Dev = DevMode; } public static bool DevMode;

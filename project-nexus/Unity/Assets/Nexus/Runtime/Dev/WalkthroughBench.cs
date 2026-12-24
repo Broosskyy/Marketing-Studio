@@ -21,6 +21,10 @@ namespace Nexus
             yield return Wait(.5f);
             Rig Of() => S.Shown ? S.Shown.GetComponent<Rig>() : null;
 
+            // Ankles of a standing person are about a hand above the floor.
+            float ankle = Mathf.Min(Of().FootL.position.y, Of().FootR.position.y)-S.Floor;
+            Check($"figure stands on the floor, ankle {ankle*100:0} cm above it, box rule would add {S.BoxLift*100:0} cm", ankle > .02f && ankle < .16f);
+
             // Time stands still, then goes on by single pictures.
             B.Way = 1; B.Pace = 1;
             yield return Wait(.6f);
@@ -48,8 +52,15 @@ namespace Nexus
                 yield return Wait(1.6f);
                 yield return Shot("bench_three_"+Bench.Paces[pace].ToLowerInvariant());
             }
+            float low = float.MaxValue, high = float.MinValue;
+            B.Way = 0;
+            yield return Wait(.8f);
+            foreach (var r in S.GetComponentsInChildren<Rig>()) { float y = Mathf.Min(r.FootL.position.y, r.FootR.position.y)-S.Floor; low = Mathf.Min(low, y); high = Mathf.Max(high, y); }
+            Check($"all three stand on the same floor, ankles {low*100:0} to {high*100:0} cm", low > .02f && high < .2f);
             Check("three bodies walk side by side", S.Team && S.GetComponentsInChildren<Rig>().Length >= 3);
 
+            B.Way = 1; B.Pace = 1;
+            yield return Wait(1.2f);
             // A plate that hangs on nothing keeps its distance to the stage while the shin below it swings.
             float swing = 0, plate = 0; var legs = S.GetComponentsInChildren<NxModel>().Where(m => m.nodes.Any(n => n.name.StartsWith("shin_r__"))).ToArray();
             var shins = legs.Select(m => m.GetComponent<Rig>().T.First(t => t.name == "shin_r")).ToArray(); var plates = legs.Select(m => m.nodes.First(n => n.name.StartsWith("shin_r__"))).ToArray();
