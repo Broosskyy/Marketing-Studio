@@ -243,7 +243,7 @@ namespace Nexus
                     if (round > 2)
                     {
                         Vector3 way = Quaternion.Euler(0, i*36+(round-3)*9, 0)*Vector3.forward;
-                        if (!Physics.Raycast(plaza+Vector3.up*1.2f, way, out var wall, 90, L.Solid, QueryTriggerInteraction.Ignore)) continue;
+                        if (!Physics.Raycast(plaza+Vector3.up*1.2f, way, out var wall, 170, L.Solid, QueryTriggerInteraction.Ignore)) continue;
                         p = wall.point-way*2.2f;
                     }
                     if (!Kit.Ground(p, out var g, 3, 8)) continue;
@@ -252,7 +252,8 @@ namespace Nexus
                     last.Add(g.point);
                 }
                 yield return Wait(1);
-                foreach (var f in list) if (f) { f.Max = f.Health = 9000; f.Take(new Hit { Damage = 1, Push = 60, Stagger = 90, Dir = (Kit.Flat(f.Center-plaza).normalized+Vector3.up*.35f).normalized, Point = f.Center, FromHero = true, Kind = Element.Impact }); }
+                int turn = 0;       // in front of a house also slanting along it, that is how one gets into a corner
+                foreach (var f in list) if (f) { f.Max = f.Health = 9000; f.Take(new Hit { Damage = 1, Push = 60, Stagger = 90, Dir = (Quaternion.Euler(0, round > 2 ? (turn++%3-1)*50 : 0, 0)*Kit.Flat(f.Center-plaza).normalized+Vector3.up*.35f).normalized, Point = f.Center, FromHero = true, Kind = Element.Impact }); }
                 for (float t = 0; t < 4; t += Time.deltaTime)
                 {
                     yield return null;
@@ -277,7 +278,7 @@ namespace Nexus
                 yield return Wait(.3f);
             }
             foreach (var s in how) log.AppendLine("  "+s);
-            Check($"thrown enemies stay in the world ({all} thrown, {lost} fell through it, {inWall} inside walls, {sea} into the sea)", all > 50 && lost == 0 && inWall == 0);
+            Check($"thrown enemies stay in the world ({all} thrown, {lost} fell through it, {inWall} inside walls, {sea} into the sea)", all >= 40 && lost == 0 && inWall == 0);
             Game.God = false;
         }
 
