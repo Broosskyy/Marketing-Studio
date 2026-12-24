@@ -13,7 +13,7 @@ namespace Nexus
     /// Parts "camera" (walls and corners), "camerarooms" (small rooms and streets), "camerafights" (fights, big bosses, flight, lifts, vehicles) and
     /// "cameraviews" (body sizes, talks, every situation once): real play in four runs of a few minutes each.
     /// Every picture that is shown is measured after everything has moved: is the camera inside something, can the player be seen, did it jump.
-    /// -nexus-scenes walls,street limits the run, -nexus-films writes pictures for short films.
+    /// -nexus-scenes walls,street limits the run, -nexus-slow makes long pictures like a busy PC, -nexus-films writes pictures for short films.
     /// </summary>
     public sealed partial class Walkthrough
     {
@@ -66,6 +66,8 @@ namespace Nexus
             public ITarget Aimed;
             /// <summary>Turning by the test bot, which is no fault of the camera. Told: numbers for the report, without a verdict.</summary>
             public bool Steered, Told;
+            /// <summary>Size of the body compared with a person: half a metre is much for a person, for one of 12 m it is a finger's breadth.</summary>
+            public float Large = 1;
             public readonly StringBuilder Notes = new StringBuilder();
             const int Hides = 1<<L.World | 1<<L.Foe | 1<<L.Vehicle;
             static readonly Collider[] near = new Collider[24];
@@ -201,7 +203,7 @@ namespace Nexus
                 float arc = Mathf.Max(Vector3.Distance(p, hero), 1.5f)*turn*Mathf.Deg2Rad;
                 float jump = Mathf.Max(0, (p-cam).magnitude-(hero-at).magnitude-arc*1.05f)*k;
                 if (jump > Jump) Jump = jump;
-                if (jump > .5f) { Jumps++; Tell($"jump of {jump:0.00} m"); if (Jumps < 10) Notes.AppendLine($"  {Name}: camera jumps {jump:0.00} m from {cam:0.00} to {p:0.00}, hero {hero:0.00}, turn {turn:0.0}, {Cam.Report()}, v {h.Velocity.magnitude:0.0}"); }
+                if (jump > .5f*Large) { Jumps++; Tell($"jump of {jump:0.00} m"); if (Jumps < 10) Notes.AppendLine($"  {Name}: camera jumps {jump:0.00} m from {cam:0.00} to {p:0.00}, hero {hero:0.00}, turn {turn:0.0}, {Cam.Report()}, v {h.Velocity.magnitude:0.0}"); }
                 if (!Steered) Turn = Mathf.Max(Turn, (turn-input)*k);
                 Vector3 now = p-hero;
                 if (run > 2) { float s = (now-2*rel+relOld).magnitude*1000; Shiver += s; ShiverMax = Mathf.Max(ShiverMax, s); }
@@ -228,13 +230,17 @@ namespace Nexus
         int filmed;
         RenderTexture big, small;
         Texture2D shotT;
+        static readonly int[] slows = { 8, 0, 25, 3, 40, 12, 0, 60, 5, 18, 30, 0, 85, 10, 22, 0, 45, 6, 15, 35, 0, 70, 9 };
         IEnumerator Watch_()
         {
+            bool slow = Device.Args.Contains("-nexus-slow");
             var end = new WaitForEndOfFrame();
             while (true)
             {
                 yield return end;
                 watch?.Take();
+                // -nexus-slow: every picture takes as long as on a busy PC, long and short ones in the same order in every run.
+                if (slow) System.Threading.Thread.Sleep(slows[Time.frameCount%slows.Length]);
                 if (filming != null) Expose();
             }
         }
@@ -509,6 +515,7 @@ namespace Nexus
         {
             if (!v) yield break;
             watch.Hold();
+            var (home, turned) = (v.transform.position+Vector3.up*.2f, v.transform.eulerAngles.y);
             v.Place(at, yaw);
             Game.Hero.Teleport(at+Quaternion.Euler(0, yaw, 0)*Vector3.right*2.6f, yaw);
             yield return Wait(.6f);
@@ -529,7 +536,7 @@ namespace Nexus
             Check($"{v.Title}: whoever gets out does not stand behind a wall, vehicle {seat:0.0}, hero {stands:0.0}", !Physics.Linecast(seat, stands, L.Sight, QueryTriggerInteraction.Ignore) && !Physics.Linecast(stands, seat, L.Sight, QueryTriggerInteraction.Ignore));
             yield return Wait(1.2f);
             watch.Hold();
-            v.Place(at+Quaternion.Euler(0, yaw, 0)*Vector3.back*60+Vector3.up*.2f, yaw);     // out of the way of the next one
+            v.Place(home, turned);                              // back where it stood: all in one place would stand inside of each other
         }
 
         // ---------------------------------------------------------------- the part
@@ -735,6 +742,7 @@ namespace Nexus
                     IEnumerator Stand()
                     {
                         watch.Told = true;
+                        watch.Large = t/1.8f;
                         watch.Hold();
                         yield return Place(p, d);
                         yield return Wait(.6f);
@@ -1028,7 +1036,7 @@ namespace Nexus
             {
                 if (w.Told)
                 {
-                    log.AppendLine($"  {w.Name}: {w.Wall} of {w.Frames} pictures in a wall, seen in {w.SeenShare:0.0} %, largest jump {w.Jump:0.00} m");
+                    log.AppendLine($"  {w.Name}: {w.Wall} of {w.Frames} pictures in a wall, seen in {w.SeenShare:0.0} %, largest jump {w.Jump:0.00} m, for a person that would be {w.Jump/w.Large:0.00} m");
                     continue;
                 }
                 bool fight = w.Steered;

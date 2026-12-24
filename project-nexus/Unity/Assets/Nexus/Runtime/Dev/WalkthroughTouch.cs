@@ -563,7 +563,7 @@ namespace Nexus
             {
                 yield return Wait(.5f);
                 yield return Shot("answers");
-                var rows = FindObjectsByType<Button>(FindObjectsSortMode.None).Where(b => b.isActiveAndEnabled && b.GetComponentInParent<ChoicePanel>()).ToArray();
+                var rows = InOrder<Button>().Where(b => b.isActiveAndEnabled && b.GetComponentInParent<ChoicePanel>()).ToArray();
                 Check($"answers are high enough for a finger ({rows.Length}, {rows.Min(b => ((RectTransform)b.transform).rect.height*b.GetComponentInParent<Canvas>().scaleFactor/Device.Density):0} dp)", rows.Length > 1 && rows.All(b => ((RectTransform)b.transform).rect.height*b.GetComponentInParent<Canvas>().scaleFactor/Device.Density > 38));
                 yield return TapAt(Mid(rows[rows.Length-1]));
                 yield return Wait(.4f);

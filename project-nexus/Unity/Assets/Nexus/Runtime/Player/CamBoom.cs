@@ -126,6 +126,8 @@ namespace Nexus
         float gapFrom, gapTo;
         /// <summary>How wide something may be that the lens looks past, compared with a person: a large vehicle is seen on both sides of a larger thing.</summary>
         float Girth => Ride ? Mathf.Max(1, RideHeight*.4f) : unit;
+        /// <summary>Speed of the lens on its way in, m/s: 24 for a person.</summary>
+        float InSpeed => 24*Mathf.Min(1.2f, Girth);
         /// <summary>Is the view free on this side of the straight line?</summary>
         static bool Beyond(Vector3 from, Vector3 back, float room, float girth, Transform own)
         {
@@ -219,7 +221,7 @@ namespace Nexus
                 float x = Mathf.Clamp(Pitch+leftPitch.X+pitchV.X*T, -86, 86);
                 Quaternion next = Quaternion.Euler(x, Yaw+leftYaw.X+yawV.X*T, 0);
                 Vector3 a = Place(anchor, T, own), d = next*(Quaternion.Inverse(q)*arm)/reach;
-                Beside(a+d*Mathf.Min(reach*hand.X, Way(a, d, reach, Ball*1.1f, Walls, own)), next, dist, off, sign, x, own, dt);
+                Beside(a+d*Mathf.Min(reach*hand.X, Way(a, d, reach, Ball*1.1f, Walls, own)), next, dist, off, sign, x, Ride ? own : null, dt);   // past the vehicle just left as well
                 later = Ahead(anchor, arm, dist, own, out soon, out when);
                 soon = Mathf.Min(soon, freeSide);
                 hand.To(soon, soon < hand.X ? .17f : .55f, dt);
@@ -242,6 +244,9 @@ namespace Nexus
             // Whoever stands still behind a post would stay hidden: then the lens does come in front of it.
             pastT = gap1 > 0 && Mathf.Abs(yawV.X) < 30 && pace.sqrMagnitude < 1 ? pastT+dt : 0;
             if (pastT > .5f) goal = Mathf.Min(goal, gap0);
+            // A goal inside of the thing the lens looks past is none: it stays beyond it, otherwise it would have to come through to the front.
+            else if (goal > gap0 && goal < gap1 && boom.X >= gap1) goal = gap1;
+            aimed = goal;
             hard = Mathf.Min(hard, Dry(from, back, dist));
             if (dt <= 0) boom.Set(Mathf.Min(hard, shut));
             else if (open && goal >= dist-.001f) boom.Set(dist);     // nothing in the way: the wanted distance has its own soft changes
@@ -252,15 +257,24 @@ namespace Nexus
                 float easy = Mathf.InverseLerp(.9f, 1.9f, boom.X/unit);
                 clearT = goal > boom.X+.05f*unit ? clearT+dt : 0;
                 // 24 m/s at most for a person: an alarm that is over in the next picture must not have moved the lens by a metre already.
-                if (goal < boom.X) boom.To(goal, Mathf.Max(goal < later ? .2f : when, (boom.X-goal)*.06f/Mathf.Min(1.2f, Girth)), dt);
+                float was = boom.X;
+                if (goal < boom.X) boom.To(goal, Mathf.Max(goal < later ? .2f : when, (boom.X-goal)*1.44f/InSpeed), dt);
                 else if (clearT > .12f*easy || boom.V > .4f*unit) boom.To(goal, Mathf.Max(Mathf.Lerp(.16f, .75f, easy), (goal-boom.X)*.085f/unit), dt);
                 else boom.V = 0;
+                // The goal changes on the way, and what the lens has gathered for an old one must not make it quicker than that.
+                float most = Mathf.Min(28, InSpeed*1.15f);
+                if (boom.X < was-most*dt)
+                {
+                    boom.X = was-most*dt;
+                    boom.V = -most;
+                }
                 // On the way in the lens does not stop inside the thin thing it has been looking past.
                 if (boom.X > gap0 && boom.X < gap1) boom.X = gap0;
             }
             boom.Most(hard);
             boom.X = Mathf.Max(boom.X, Mathf.Min(hard, .3f*unit));
             open = boom.X >= dist-.02f*unit;
+            hull = !Ride && own && Way(from, back, boom.X, Ball, Bodies, null) < boom.X-.01f*unit;
             float squeeze = Ride || dist < 2*unit ? 0 : Mathf.InverseLerp(2, .8f, boom.X/unit);
             tight = dt <= 0 ? squeeze : Kit.Damp(tight, squeeze, 4, dt);
             Vector3 p = Evade(from+back*boom.X, own, dt);
@@ -294,20 +308,22 @@ namespace Nexus
         }
         /// <summary>
         /// Free way of the boom, and free share of the shoulder, where they will be in up to a quarter of a second if the view goes on turning and the body goes on
-        /// moving like now. Of all these places the one counts for which the boom has to hurry most. What it can follow at an easy pace needs no start ahead of time:
-        /// it would only bring the lens closer than necessary.
+        /// moving like now, a long boom looks further ahead. Of all these places the one counts for which the boom has to hurry most. What it can follow at an easy
+        /// pace needs no start ahead of time: it would only bring the lens closer than necessary.
         /// </summary>
         float Ahead(Vector3 anchor, Vector3 arm, float dist, Transform own, out float side, out float when)
         {
             side = 1;
             when = .2f;
             if (Mathf.Abs(yawV.X)+Mathf.Abs(pitchV.X) < 4 && pace.sqrMagnitude < 1) return dist;
+            // A long boom takes longer on its way in, so it has to know earlier. At speed not: half a second later the street is another one.
+            float early = Mathf.Lerp(Mathf.Clamp(dist/InSpeed/.155f, 1, 2.4f), 1, Mathf.InverseLerp(8, 16, pace.magnitude));
             float calm = 1.5f*unit, free = dist, haste = calm, urgent = dist, reach = arm.magnitude;
             float y = Yaw+leftYaw.X, x = Pitch+leftPitch.X;
             Quaternion back = Quaternion.Inverse(Quaternion.Euler(x, y, 0));
             for (int i = 1; i <= 4; i++)
             {
-                float t = i*.065f, keep = Mathf.Max(0, i-2)*.07f;     // what is further ahead may still change, it counts a little less
+                float t = i*.065f*early, keep = Mathf.Max(0, i-2)*.07f;     // what is further ahead may still change, it counts a little less
                 Quaternion turn = Quaternion.Euler(Mathf.Clamp(x+pitchV.X*t, -86, 86), y+yawV.X*t, 0);
                 Vector3 a = Place(anchor, t, own), d = turn*(back*arm)/reach;
                 Follow s = swing, r = rise;                         // the lens goes on swinging as well
@@ -330,7 +346,7 @@ namespace Nexus
                 if (hurry <= haste) continue;
                 haste = hurry;
                 urgent = way;
-                when = Mathf.Clamp(t*1.1f, .08f, .24f);
+                when = Mathf.Clamp(t*1.1f, .08f, .24f*early);
             }
             return haste > calm ? urgent : Mathf.Max(free, boom.X);
         }
@@ -395,10 +411,12 @@ namespace Nexus
         float Hold(Vector3 from, Quaternion q, float hard, Transform own, ref Vector3 back)
         {
             if (mode == CameraModes.Scope) return hard;
+            // A long boom moves further with every degree: the same steps in metres.
+            float fine = Mathf.Clamp(3.7f*Girth/Mathf.Max(.1f, boom.X), .5f, 1);
             float s0 = swing.X, r0 = rise.X, best = boom.X-hard, free = hard, g0 = gapFrom, g1 = gapTo;
             for (int i = 0; i < around.Length; i++)
             {
-                float s = Mathf.Clamp(s0+around[i].x, -Aside, Aside), r = Mathf.Clamp(r0+around[i].y, 0, Above), move = boom.X*Mathf.Deg2Rad*Mathf.Sqrt((s-s0)*(s-s0)+(r-r0)*(r-r0));
+                float s = Mathf.Clamp(s0+around[i].x*fine, -Aside, Aside), r = Mathf.Clamp(r0+around[i].y*fine, 0, Above), move = boom.X*Mathf.Deg2Rad*Mathf.Sqrt((s-s0)*(s-s0)+(r-r0)*(r-r0));
                 if (move < .02f*unit || move > best-.05f*unit) continue;
                 Vector3 d = Back(q, s, r);
                 float way = Sight(from, d, boom.X, boom.X, own), miss = boom.X-way, cost = Mathf.Sqrt(move*move+miss*miss);
@@ -510,18 +528,26 @@ namespace Nexus
             Vector3 d = at-mid;
             float l = d.magnitude;
             if (l < .01f) return at;
-            float share = Touches(at, Ball, Walls, own) || boom.X < 2 ? Way(mid, d/l, l, Ball, Walls, own)/l : 1;
+            // Close behind it has to be exact, so on the way in it goes down early, also for what the vehicle walks under in a moment. At the end it would drop at once.
+            bool close = Mathf.Min(boom.X, aimed) < Mathf.Max(2, far.X*.55f);
+            float share = close || Touches(at, Ball, Walls, own) ? Way(mid, d/l, l, Ball, Walls, own)/l : 1, soon = share;
+            if (close && pace.sqrMagnitude > 1) soon = Mathf.Min(share, Way(Reach(mid, mid+Vector3.ClampMagnitude(pace, 12)*.3f, Ball, own), d/l, l, Ball, Walls, own)/l);
             if (dt <= 0) rope.Set(share);
-            else rope.To(share, share < rope.X ? .25f : .6f, dt);
+            else rope.To(soon, soon < rope.X ? .25f : .6f, dt);
             if (boom.X < 2) rope.Most(share);
             return mid+d*rope.X;
         }
         Follow rope;
-        /// <summary>The vehicle that is being driven. It never is in the way, nor in the moment after getting out.</summary>
+        /// <summary>Where the boom was going to in the last picture.</summary>
+        float aimed;
+        /// <summary>
+        /// The vehicle that is being driven. It never is in the way. After getting out it is not either until the lens has swung past it, which would be a jump of
+        /// some metres otherwise: the lens comes from far behind a hull the hero now stands beside.
+        /// </summary>
         Transform Vessel(float dt)
         {
             leaveT -= dt;
-            if (vesselOf == Ride) return Ride || leaveT > 0 ? vessel : null;
+            if (vesselOf == Ride) return Ride || leaveT > 0 || hull && leaveT > -1.7f ? vessel : null;
             vesselOf = Ride;
             if (!Ride)
             {
@@ -533,6 +559,8 @@ namespace Nexus
         }
         Transform vessel, vesselOf;
         float leaveT;
+        /// <summary>The vehicle just left still is between lens and hero.</summary>
+        bool hull;
         /// <summary>Getting in and out: place and direction of the view glide over to the new ones.</summary>
         void Change(ref Vector3 at, float dt)
         {

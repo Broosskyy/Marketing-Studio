@@ -284,7 +284,7 @@ namespace Nexus
                 string title = tab ? tab.GetComponentInChildren<Text>().text : "nothing";
                 Check($"{Loc.Language}: the page {page} of the settings has its own title ({title})", title == Loc.T(page == "Access" ? "Accessibility" : page));
                 yield return Legible("settings "+page);
-                var list = FindObjectsByType<ScrollRect>(FindObjectsSortMode.None).FirstOrDefault(s => s.isActiveAndEnabled);
+                var list = InOrder<ScrollRect>().FirstOrDefault(s => s.isActiveAndEnabled);
                 if (list && list.content.rect.height > list.viewport.rect.height+4) { list.verticalNormalizedPosition = 0; yield return Legible("settings "+page+" end"); }
             }
             PushButton("settings_Keys");

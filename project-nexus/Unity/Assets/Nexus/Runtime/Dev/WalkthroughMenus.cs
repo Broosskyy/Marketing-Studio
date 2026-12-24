@@ -18,8 +18,8 @@ namespace Nexus
         /// <summary>True when the last click hit the button it was meant for.</summary>
         bool hit;
 
-        static Button Named(string name) => FindObjectsByType<Button>(FindObjectsSortMode.None).FirstOrDefault(b => b.isActiveAndEnabled && b.name == name);
-        static Button Labelled(string text) => FindObjectsByType<Button>(FindObjectsSortMode.None).FirstOrDefault(b => b.isActiveAndEnabled && b.GetComponentsInChildren<Text>().Any(t => t.text == text));
+        static Button Named(string name) => InOrder<Button>().FirstOrDefault(b => b.isActiveAndEnabled && b.name == name);
+        static Button Labelled(string text) => InOrder<Button>().FirstOrDefault(b => b.isActiveAndEnabled && b.GetComponentsInChildren<Text>().Any(t => t.text == text));
 
         IEnumerator Click(string name) => Click(() => Named(name), name);
         IEnumerator Click(Func<Button> find, string name)
