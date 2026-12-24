@@ -77,7 +77,8 @@ namespace Nexus
             var r = m.gameObject.AddComponent<Rig>();
             // A model without the trunk of that family is another kind of body: it moves with its own joints.
             var b = ClipBank.Of(family);
-            r.Bank = b != null && m.Bone(b.Bones[0]) ? b : ClipBank.Bare(m);
+            // People have a back too: hips and two legs alone make a walking machine, not a person.
+            r.Bank = b != null && m.Bone(b.Bones[0]) && (family != "human" || m.Bone("spine") || m.Bone("chest")) ? b : ClipBank.Bare(m);
             r.person = b != null && r.Bank == b && family == "human";
             if (gait != null) r.Gait = gait;
             // The turntable of the showroom turns the figure, not its feet. A test bench that wants real steps switches them on.

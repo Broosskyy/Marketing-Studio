@@ -21,6 +21,9 @@ namespace Nexus
             /// <summary>Only for bodies that are no people: number of the pair, how far the leg sits ahead of the middle and beside it, and the side to which its knee is bent at rest (zero: ahead).</summary>
             public int pair;
             public float fore, apart;
+            /// <summary>From the hip joint to the foot at rest, flat, and how far from it the foot can stand at that height.</summary>
+            public Vector3 stand;
+            public float room;
             public Vector3 fold;
             public float Reach => l1+l2;
 
@@ -98,7 +101,7 @@ namespace Nexus
             if (l.toe < 0) { tip = ball; return; }
             var t = T[l.toe];
             if (!person) { tip = f.position+f.rotation*Quaternion.Inverse(l.foot0)*new Vector3(0, -l.ankle, l.ball+.06f*build)*scale; return; }
-            tip = t.position+t.rotation*new Vector3(0, -l.ballUp, .062f)*scale;
+            tip = t.position+t.rotation*new Vector3(0, -l.ballUp, .062f*build)*scale;
             ball = t.position+t.rotation*new Vector3(0, -l.ballUp, 0)*scale;
         }
 
@@ -115,7 +118,8 @@ namespace Nexus
                     if (a < 0 || b < 0 || c < 0) continue;
                     Vector3 P(int i) => transform.InverseTransformPoint(T[i].position);
                     Vector3 pa = P(a), pb = P(b), pc = P(c), pd = d >= 0 ? P(d) : pc+new Vector3(0, -pc.y*.7f, person ? .127f : ((pb-pa).magnitude+(pc-pb).magnitude)*.147f);
-                    var l = new Leg { thigh = a, shin = b, foot = c, toe = d, side = s, pair = pair-1, shift = (s > 0 ? 0 : .5f)+(pair-1)*follow, fore = pa.z, apart = Mathf.Abs(pc.x), l1 = (pb-pa).magnitude, l2 = (pc-pb).magnitude, ankle = pc.y, ball = pd.z-pc.z, ballUp = pd.y, heel = -.05f };
+                    var l = new Leg { thigh = a, shin = b, foot = c, toe = d, side = s, pair = pair-1, shift = (s > 0 ? 0 : .5f)+(pair-1)*follow, fore = pa.z, apart = Mathf.Abs(pc.x), l1 = (pb-pa).magnitude, l2 = (pc-pb).magnitude, ankle = pc.y, ball = pd.z-pc.z, ballUp = pd.y, heel = -.05f, stand = Kit.Flat(pc-pa) };
+                    l.room = Mathf.Sqrt(Mathf.Max(0, l.Reach*l.Reach*.94f-(pa.y-pc.y)*(pa.y-pc.y)));
                     if (l.l1 < .01f || l.l2 < .01f) continue;
                     if (!person)
                     {
@@ -138,7 +142,14 @@ namespace Nexus
                 }
             legs = found.ToArray();
             size = legs.Length == 0 ? 1 : person ? legs[0].Reach/Stride.Leg : Bank.Leg > 0 ? legs[0].Reach/Bank.Leg : 1;
-            if (person) return;
+            if (person)
+            {
+                // The measures below were found on people of 1.5 to 2.2 metres. A giant or a gnome with the same skeleton has its own.
+                build = size > .75f && size < 1.35f ? 1 : size;
+                foreach (var l in legs) l.heel = -.05f*build;
+                big = build*transform.lossyScale.y;
+                return;
+            }
             // Without legs the height of what is seen says how large the body is.
             var seen = GetComponent<NxModel>();
             build = Mathf.Max(.02f, legs.Length > 0 ? legs[0].Reach/Stride.Leg : seen && seen.parts.Length > 0 ? seen.Bounds.size.y/1.8f/Mathf.Max(.001f, transform.lossyScale.y) : 1);
@@ -150,6 +161,21 @@ namespace Nexus
             if (legs.Length < 3) return;
             follow = Kit.Damp(follow, Mathf.Lerp(.5f, .25f, Mathf.InverseLerp(.46f, .58f, pace.Duty)), 3, dt);
             foreach (var l in legs) l.shift = (l.side > 0 ? 0 : .5f)+l.pair*follow;
+        }
+        /// <summary>Legs that stand far out cannot step far to the side: then the steps become shorter and more. In the direction of the steps, seen from the hips.</summary>
+        void Short(Vector3 d)
+        {
+            if (person || legs.Length == 0) return;
+            float most = pace.Travel;
+            foreach (var l in legs)
+            {
+                float b = Mathf.Abs(Vector3.Dot(l.stand, d)), q = l.room*l.room-l.stand.sqrMagnitude+b*b;
+                most = Mathf.Min(most, 2*scale*(Mathf.Sqrt(Mathf.Max(0, q))-b));
+            }
+            float k = Mathf.Max(.3f, most/Mathf.Max(.001f, pace.Travel));
+            if (k >= 1) return;
+            pace.Cycle *= k;
+            pace.Travel *= k;
         }
         /// <summary>How many times larger than a person this body is built, measured by its legs, without legs by its height.</summary>
         public float Build => big;

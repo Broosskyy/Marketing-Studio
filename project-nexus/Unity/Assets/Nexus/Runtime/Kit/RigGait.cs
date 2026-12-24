@@ -117,6 +117,7 @@ namespace Nexus
             float rel = (angle-hipTurn)*Mathf.Deg2Rad, ahead = Mathf.Cos(rel), side = Mathf.Sin(rel), wf = ahead*ahead, ws = side*side;
             float want = Mathf.Max(v, Stride.Slowest);
             pace = Stride.Of(Gait, want, legs.Length > 0 ? legs[0].Reach*scale : Stride.Leg, Mathf.Abs(side), Mathf.Clamp01(-ahead*1.5f), sneak, onFeet ? grade : 0);
+            Short(new Vector3(side, 0, ahead));
             float old = phase;
             phase += dt/pace.Cycle*Hurry();
             if (phase >= 1) phase -= Mathf.Floor(phase);
