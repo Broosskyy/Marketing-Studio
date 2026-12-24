@@ -23,7 +23,7 @@ Stand 23. Dezember 2026, Zweig `claude/inspiring-keller-zn33v5`. Geprüft wurden
 | Sitzen alle Waffen richtig? | **nein.** 40 bis 64° schräg in der Hand, linke Hand bei vier Waffen daneben | [Waffen](WEAPON_GRIP_AUDIT.md) |
 | Verwandlungen zu ähnlich | **bestätigt.** Ein Skelett, eine Bewegungssammlung, ein Ablauf | [Figuren](CHARACTER_AND_TRANSFORMATION_CONCEPTS.md) |
 | Keine wirklich verschiedenen Figuren | **bestätigt.** Der schwere Anzug läuft messbar wie der leichte | [Bewegung](MOVEMENT_AND_ANIMATION_OVERHAUL.md) |
-| Zu sehr Technik und Superhelden | **bestätigt.** Klassische Fantasy fehlt fast ganz | [Vision](GAME_VISION.md) |
+| Zu sehr Technik und Superhelden | **bestätigt.** Klassische Fantasy fehlt fast ganz | [Vision](NEXUS_MULTIVERSE_VISION.md) |
 
 ## Zusätzlich gefunden
 
