@@ -117,7 +117,22 @@ def why_gone(word):
     text = shell("dumpsys activity exit-info " + APP)      # Android 11 and newer
     for line in [l.strip() for l in text.splitlines() if re.search(r"timestamp=|reason=|description=", l)][:24]: print("%s exit %s" % (word, line[:220]))
     for line in [l for l in adb("logcat", "-b", "events", "-d", limit=60).splitlines() if APP in l and re.search(r"am_|wm_", l)][-40:]: print("%s event %s" % (word, line[6:226]))
-    for line in [l for l in adb("logcat", "-d", limit=60).splitlines() if APP in l or re.search(r" (Godot|GodotActivity|godot|DEBUG|libc|lowmemorykiller) *:", l)][-80:]: print("%s log %s" % (word, line[6:246]))
+    for line in [l for l in adb("logcat", "-d", limit=60).splitlines() if (APP in l and re.search(r"Activity|Process|Package|Overlay", l)) or re.search(r" (Godot|GodotActivity|DEBUG|libc|lowmemorykiller|OverlayManager|ActivityThread) *:", l)][-60:]: print("%s log %s" % (word, line[6:246]))
+    print("%s settings before: %s\n%s settings now:    %s" % (word, known[1], word, configuration()))
+
+
+def configuration(): return " ".join(re.findall(r"mGlobalConfiguration[=:] *(.*)", shell("dumpsys activity activities"))[:1])
+
+
+known, ended = ["", ""], []
+
+
+def same(where, expected=False):
+    """Notices when Android has ended the game and started it anew without anybody asking for it."""
+    own = running()
+    if known[0] and own != known[0] and not expected:
+        ended.append(where); print("note: Android ended the game by itself: %s, process %s, now %s" % (where, known[0], own or "none")); why_gone("ENDED")
+    known[0], known[1] = own, configuration()
 
 
 def header(seconds=75):
@@ -207,20 +222,20 @@ check("Success" in adb("install", "-g", apk, limit=300), "installs")
 print("Device settled: %s" % settled())
 adb("logcat", "-c")
 print(start().strip())
-check(wait(running, 20), "starts")
+check(wait(running, 20), "starts"); same("start")
 time.sleep(4); picture("01_loading")
 first, menu = header(); picture("02_first_screen")
 if not check(bool(running()) and in_front() and menu is not None, "first screen is reached"):
-    why_gone("FIRST")
+    same("first start")
     # The rest is about other things and should still say something.
-    print("note: started a second time after the failed first start"); start(); first, menu = header(); picture("02_second_try")
+    print("note: started a second time after the failed first start"); start(); first, menu = header(); picture("02_second_try"); same("second start", True)
 cutout = re.search(r"DisplayCutout\{insets=Rect\(\d+, (\d+) -", shell("dumpsys window displays"))
 cutout = int(cutout.group(1)) if cutout else 0
 print("Cutout: %d px, menu button: %s" % (cutout, menu))
 check(menu is not None and menu[2] * first.size[1] >= cutout, "the header stays below the camera cutout")
 # First start opens World Eater; the green button at the bottom starts the run.
 tap(0.5, 0.958, 3.0); picture("03_run")
-drag(0.5, 0.6, 0.8, 0.45, 2500); drag(0.5, 0.6, 0.2, 0.5, 2500); picture("04_run_later")
+drag(0.5, 0.6, 0.8, 0.45, 2500); drag(0.5, 0.6, 0.2, 0.5, 2500); picture("04_run_later"); same("run")
 shell("input keyevent 4"); time.sleep(1.5); picture("05_back_in_run")
 check(bool(running()) and in_front(), "back key during a run does not close the game")
 shell("input keyevent 3"); time.sleep(3)
@@ -236,6 +251,7 @@ for turn in range(5):
     times.append(time.time() - since if shown else -1.0)
     if not shown or turn == 4: picture("06_returned_%d" % turn)
     if not shown: explain("RETURN", turn, clock)
+    same("return %d" % turn)
 check(bool(running()) and in_front() and min(times) >= 0, "returning works 5 times, picture is back after %s s" % ", ".join("%.0f" % t for t in times))
 # Very quick returns: the moment in which Android may already have taken the drawing surface away.
 # Home and start come almost together. Android may carry them out the other way round and leave its own home
@@ -251,6 +267,7 @@ for turn in range(12):
             overtaken.append(turn); print("note: Android's home screen stayed on top after quick return %d, started again" % turn); start(); since = time.time()
     times.append(time.time() - since if shown else -1.0)
     if not shown: picture("06_quick_%d" % turn); explain("QUICK", turn, clock)
+    same("quick return %d" % turn)
 helped = guard_log()
 check(bool(running()) and min(times) >= 0 and len(overtaken) <= 3, "12 quick returns, picture is back after %s s, the picture guard helped %d times, home screen on top %d times" % (", ".join("%.0f" % t for t in times), helped, len(overtaken)))
 # The same fault on purpose: from outside, with Java's debugger, the drawing thread is told that its surface is bad.
@@ -338,5 +355,6 @@ crash = [l for l in log.splitlines() if re.search(r" F DEBUG |linker|page size|1
 if trouble:
     for line in crash[:70]: print("CRASH " + line[31:230])
 for line in [l for l in log.splitlines() if re.search(r" (Godot|godot|GodotActivity) *:|Device event|BackNavigation|OnBackInvoked|EGL|Surface.*destroyeverything", l) and "ShaderGLES3" not in l][-110:]: print("LOG " + line[:200])
+print("Android ended the game by itself: %d times%s" % (len(ended), " (" + ", ".join(ended) + ")" if ended else ""))
 print("Android device check: %d failures (%d passed)" % (bad, good))
 sys.exit(1 if bad else 0)
