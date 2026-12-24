@@ -68,6 +68,12 @@ namespace Nexus
                     Vector3 to = L.Up.position-hold.P; float over = Mathf.Min(.35f*scale, to.magnitude-L.Length*.997f)*Kit.Ease(leftW); if (over < .002f) break;
                     pose.P += to.normalized*over; R.Reach(pose*rel, root.right*.7f-root.up*.6f-root.forward*.2f, Vector3.zero, 1, i == 0 ? dt : 0); pose = Pos3.Of(R.Hand)*rel.Inverse; hold = pose*handle; L.Reach(hold, hint, Vector3.zero, Kit.Ease(leftW), 0);
                 }
+                // a round handle may lie across the palm: the fist turns on it before the wrist has to break
+                if (L.Bend > 27)
+                {
+                    var q = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(hold.Q*L.Fd, L.Hand.position-L.Fore.position), Mathf.Min(20, L.Bend-27)); Vector3 mid = hold.At(L.Middle(m.D.Width*m.Size, Fit));
+                    L.Reach(new Pos3(mid+q*(hold.P-mid), q*hold.Q), hint, Vector3.zero, Kit.Ease(leftW), 0);
+                }
                 LeftGap = L.Miss; L.Close(m.D.Width*m.Size, Kit.Ease(leftW), Fit);
             }
             if (leftW <= .001f) { L.Forget(); LeftGap = 0; } Put(m, pose); R.Close(shield ? .012f : m.D.Radius*m.Size, Mathf.Clamp01(m.Out*4-2), Fit);
