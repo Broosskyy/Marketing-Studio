@@ -115,7 +115,8 @@ namespace Nexus
             Vector3 lens = from+back*room;
             float rest = Way(lens, -back, room, Ball, Walls | Bodies, own), thick = room-way-rest;
             // A wall without a back is the wall of a house, and the lens would stand inside of the house.
-            bool post = thick > .05f*unit && thick < 1.5f*girth && Beyond(from, back, room, girth, own) && Beyond(from, back, room, -girth, own);
+            // One right in front of the body hides it for a long part of a turn, wider than 60 degrees. The lens comes in front of that, and early.
+            bool post = thick > .05f*unit && thick < 1.5f*girth && way > .37f*thick && Beyond(from, back, room, girth, own) && Beyond(from, back, room, -girth, own);
             struck = first;
             if (!post) return way;
             gapFrom = way;
@@ -245,7 +246,7 @@ namespace Nexus
             pastT = gap1 > 0 && Mathf.Abs(yawV.X) < 30 && pace.sqrMagnitude < 1 ? pastT+dt : 0;
             if (pastT > .5f) goal = Mathf.Min(goal, gap0);
             // A goal inside of the thing the lens looks past is none: it stays beyond it, otherwise it would have to come through to the front.
-            else if (goal > gap0 && goal < gap1 && boom.X >= gap1) goal = gap1;
+            else if (goal > gap0 && goal < gap1 && boom.X >= gap1-.02f*unit) goal = gap1;
             aimed = goal;
             hard = Mathf.Min(hard, Dry(from, back, dist));
             if (dt <= 0) boom.Set(Mathf.Min(hard, shut));
@@ -269,7 +270,13 @@ namespace Nexus
                     boom.V = -most;
                 }
                 // On the way in the lens does not stop inside the thin thing it has been looking past.
-                if (boom.X > gap0 && boom.X < gap1) boom.X = gap0;
+                if (boom.X > gap0 && boom.X < gap1)
+                {
+                    // Only pushed against its back by what speed was left: it stops there.
+                    bool behind = goal >= gap1-.001f && was >= gap1-.02f*unit;
+                    boom.X = behind ? gap1 : gap0;
+                    if (behind) boom.V = 0;
+                }
             }
             boom.Most(hard);
             boom.X = Mathf.Max(boom.X, Mathf.Min(hard, .3f*unit));
