@@ -32,6 +32,8 @@ namespace Nexus
         public CarryAt Carry = CarryAt.BackR; public P3 Middle;
         /// <summary>Visible striking part of a melee weapon: from, to, and its thickness.</summary>
         public P3 EdgeA, EdgeB; public float Edge;
+        /// <summary>What the weapon asks of whoever carries it: hands it is held with, a shoulder for the butt. A mount needs neither, only Middle and the end that acts.</summary>
+        public int HandsWanted => Class == HoldClass.Twin || Support == Support.Handle && Grips.Heavy(Class) || Support == Support.Rail || Support == Support.Fore ? 2 : 1; public bool Strikes => EdgeB.z > 0;
     }
 
     /// <summary>A resting pose of a weapon in front of the chest. Offset of the butt from the shoulder pocket, or of the grip from the chest for weapons without a stock; angles: down, right, tilt (positive: top to the right, magazine well to the left hand).</summary>

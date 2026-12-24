@@ -48,5 +48,25 @@ namespace Nexus.Tests
             }
             Assert.AreSame(Fits.Of("trooper_a"), Fits.Of("trooper_a_lo"), "the coarse model has the same body");
         }
+
+        /// <summary>The steps are called "move", "back" or "sneak" and not like a clip. Whoever walked dropped the weapon out of the hold.</summary>
+        [Test] public void WalkingKeepsTheWeaponUp()
+        {
+            foreach (var b in new[] { null, "idle", "move", "back", "sneak", "crouch_walk", "hover", "hover_grace", "fall", "air_up", "air_leap", "slide", "aim_kneel", "a name nobody knows yet" }) Assert.IsTrue(Grips.Rests(b), b);
+            foreach (var b in new[] { "climb", "fly", "fly_boost_heavy", "dive", "dance", "sit", "surrender", "boss_idle", "death" }) Assert.IsFalse(Grips.Rests(b), b);
+            foreach (var a in new[] { "hit", "roll", "dash_l", "land_light", "reel_left", "reload", "point" }) Assert.IsTrue(Grips.Keeps(a), a);
+            foreach (var a in new[] { "melee_1", "heavy_2", "throw", "cast_fan", "takedown", "launch_up", "wave" }) Assert.IsFalse(Grips.Keeps(a), a);
+            Assert.IsTrue(Grips.Stows("fly_grace"));
+            Assert.IsFalse(Grips.Stows("fly_brake"));
+        }
+
+        /// <summary>A body without hands needs the middle of a weapon and the end that acts. Nothing else may be missing without notice.</summary>
+        [Test] public void EveryWeaponFitsAMount()
+        {
+            foreach (var g in Grips.All) Assert.IsTrue(g.Class == HoldClass.Shield || !Zero(g.Middle), g.Id+" has no middle");
+            foreach (var d in Catalog.Items.Values.Where(i => i.Slot == Slot.Melee)) Assert.IsTrue(Grips.Get(d.Id).Strikes, d.Id+" has no end that strikes");
+            Assert.AreEqual(2, Grips.Get("gavel").HandsWanted);
+            Assert.AreEqual(1, Grips.Get("vesper").HandsWanted);
+        }
     }
 }
