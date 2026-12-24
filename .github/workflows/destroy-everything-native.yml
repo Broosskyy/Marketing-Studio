@@ -89,6 +89,10 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/layout.log; then exit 1; fi
           grep -q 'LAYOUT selftest ok (viewport (640.0, 1136.0))' /tmp/layout.log
           grep -q 'LAYOUT problems: 0' /tmp/layout.log
+          # The same with the save of a new player: hints for little scrap, empty slots, locked rows.
+          timeout 300 xvfb-run -a -s "-screen 0 1280x1024x24" "$engine" --path "$project" --rendering-driver opengl3 --resolution 360x640 --script res://tools/layout_check.gd -- new 2>&1 | tee /tmp/layout_new.log
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/layout_new.log; then exit 1; fi
+          grep -q 'LAYOUT problems: 0' /tmp/layout_new.log
           # German screens must not show English words.
           timeout 300 xvfb-run -a -s "-screen 0 1280x1024x24" "$engine" --path "$project" --rendering-driver opengl3 --resolution 360x780 --script res://tools/layout_check.gd -- lang 2>&1 | tee /tmp/lang.log
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/lang.log; then exit 1; fi

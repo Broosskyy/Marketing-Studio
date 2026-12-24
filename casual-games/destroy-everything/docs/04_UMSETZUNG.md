@@ -1001,3 +1001,16 @@ Anlass: Die Spielstände nach 84 und 450 Läufen zeigten drei tote Stellen. Die 
 - **Getrennte Wörter:** `tools/layout_check.gd` meldet jetzt Wörter, die ein zu schmales Feld mitten im Wort trennt. Gefunden und behoben: „Spezialschaden" im Heldenprofil, „Legendary" bei den Truhen, zwei Bossnamen im Querformat.
 - Zahlen: `docs/07_BALANCE.md`.
 - **Geprüft:** Spieltest 1560, Layout in drei Größen und beiden Sprachen, dazu mit dem Spielstand nach 450 Läufen, Sprachscan, Dauertest, Online-Gesamttest 50, Server 15/18/16/22, Web-Ausgabe mit Spielstand-Umzug 9/9.
+
+## Paket 102 · Die erste halbe Stunde eines neuen Spielers (24.12.2026)
+
+Anlass: Kurz vor dem Start mit leerem Spielstand auf einem deutschen Gerät durchgespielt (Bot, `tools/first_session.gd`), dazu alle Menüseiten so, wie sie nach zwei Siegen aussehen.
+
+- **Ergebniskarte kürzer:** Neue Stufen stehen nur noch auf dem grünen Knopf, Tagesaufgaben in einer Zeile, Medaillen, Event und Bestenplatz zusammen in der letzten Zeile.
+- **Fehler behoben – Zeilen fehlten auf der Ergebniskarte:** Die Karte rechnete beim ersten Messen mit einer viel zu großen Höhe der Stufenzeile und ließ deshalb Zeilen weg, die gepasst hätten. Zwei Tests sichern das ab, beide schlagen mit dem alten Code an.
+- **Fehler behoben – Schmiede bei großer Schrift:** Der Hinweis „Wenig Schrott? …" brach nicht um und schob die ganze Seite nach rechts aus dem Fenster. Er erscheint nur mit wenig Schrott, deshalb war er mit den bisherigen Prüf-Spielständen nie zu sehen.
+- **Layout-Prüfung mit neuem Spieler:** `tools/layout_check.gd -- new` öffnet jede Seite mit dem Stand nach zwei Siegen. Läuft jetzt auch auf GitHub (`destroy-everything-native.yml`).
+- **Charaktersterne:** Sind genug Splitter da, zeigt das Menü es als nächstes Ziel, und die Belohnungsseite meldet „STERN BEREIT". Vorher stand der Knopf unbemerkt auf der Meisterschaftsseite. „Alle abholen" setzt keine Sterne, das bleibt eine eigene Entscheidung. Die Seite öffnet bei dem Charakter, bei dem es etwas zu tun gibt.
+- **Namen:** Die Stufe eines Charakters heißt jetzt „Charakterstufe" statt ebenfalls „Heldenstufe". Der Menüknopf „Sammlung" heißt „Trophäen". Die Hilfe nennt bei den Minispielen Tower Defense statt Boss Rush. „1 Punkt verfügbar" statt „1 Punkte".
+- **Spielstände:** kein neues Feld, nichts wird umgerechnet.
+- **Geprüft:** Spieltest 1569, Layout in drei Größen und beiden Sprachen, dazu mit neuem Spieler und mit dem Stand nach 450 Läufen, Sprachscan, Dauertest, Online-Gesamttest 50, Server 15/18/16/22, Web-Ausgabe mit Spielstand-Umzug 9/9. Der Durchlauf stammt von einem Bot, nicht von Menschen.

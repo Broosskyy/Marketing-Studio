@@ -591,7 +591,7 @@ func _build_menu() -> void:
 	for entry_data in [
 		["HERO",_open_hero,"player_mk1",Color("#a2a3ef")],
 		["SHOP",_open_shop,"nav_shop",Color("#65bdf4")],
-		["COLLECTION",_open_collection,"nav_collection",Color("#e58bb8")],
+		["TROPHIES",_open_collection,"nav_collection",Color("#e58bb8")],
 		["DESTROYER PASS",_open_pass,"pass_badge",Color("#dba84a")],
 		["RECORDS",_open_records,"nav_records",Color("#4fc3b0")],
 		["MINIGAMES",_open_minigames,"nav_missions",Color("#5fc49a")]]:
@@ -1100,6 +1100,9 @@ func _next_goal(rewards_ready: int) -> Array:
 		var points := Hero.talent_cost(data.hero,branch)
 		if points>0 and Hero.talent_points(data.hero)>=points:
 			return ["talents",tr("NEXT: spend your talent points (%d)") % Hero.talent_points(data.hero)]
+	var stars := Career.stars_ready(data.eater_career)
+	if not stars.is_empty():
+		return ["mastery",tr("NEXT: star up %s (shards ready)") % (Career.KIT_NAMES_DE if data.language=="de" else Career.KIT_NAMES)[stars[0]]]
 	if Unlocks.feature_unlocked(data,"workshop"):
 		for part in data.eater_workshop:
 			if int(part)<EaterRules.WORKSHOP_MAX and int(data.coins)>=EaterRules.workshop_cost(int(part)):
@@ -1324,6 +1327,7 @@ func _follow_next_goal() -> void:
 		"daily": _open_daily()
 		"hero": _open_hero()
 		"talents": _open_talents()
+		"mastery": _open_mastery()
 		"workshop": _open_workshop()
 		"skills":
 			_open_hero()

@@ -285,21 +285,35 @@ func _settle_eater() -> void:
 	var stage_info: Dictionary = reward.get("stage",{})
 	if ArenaLevels.master(int(stage_info.get("opened",0)))==1:
 		_play_impact("unlock")
-	if int(stage_info.get("opened",0))>0:
-		var master := ArenaLevels.master(int(stage_info.opened))
-		message += "\n" + (tr("Master stages are open: two rules at once, more coins and boss cores.") if master==1 else tr("Master stage %d unlocked!") % master if master>1 else tr("Stage %d unlocked!") % int(stage_info.opened))
+	# The next stage stands on the green button anyway; only the way into the master stages needs words.
+	if ArenaLevels.master(int(stage_info.get("opened",0)))==1:
+		message += "\n" + tr("Master stages are open: two rules at once, more coins and boss cores.")
 	if reward.has("weekly_tiers"):
 		for tier in reward.weekly_tiers:
 			message += "\n" + tr("Weekly boss reward %d/3 unlocked!") % (int(tier)+1)
+	for id in reward.unlocks:
+		message += "\n"+("Freigeschaltet: "+Career.KIT_NAMES_DE[id] if data.language=="de" else "Unlocked: "+Career.KIT_NAMES[id])
 	if Unlocks.feature_unlocked(data,"rewards"):
+		var finished: Array[String] = []
 		for i in range(3):
 			if Store.daily_done(data,i) and not done_before[i]:
-				message += "\n" + tr("Daily mission done: %s") % _daily_label(i)
-	# Nice to know, so at the end: a small screen drops the last lines first.
-	if top_place>=0 and top_place<3:
-		message += "\n" + tr("Your top runs: place %d!") % (top_place+1)
+				finished.append(_daily_label(i))
+		if finished.size()==1:
+			message += "\n" + tr("Daily mission done: %s") % finished[0]
+		elif finished.size()>1:
+			message += "\n" + tr("%d daily missions done!") % finished.size()
+	# Nice to know, so together in one line at the end: a small screen drops the last line first.
+	# Medal coins are part of the coins above.
+	var notes: Array[String] = []
+	var medal_count: int = reward.medals.size()
+	if medal_count>0:
+		notes.append(tr("1 medal") if medal_count==1 else tr("%d medals") % medal_count)
 	if event_gain>0:
-		message += "\n" + tr("Event %s: +%d") % [tr(_event_name(WeeklyEvent.current(_day()))),event_gain]
+		notes.append(tr("Event +%d") % event_gain)
+	if top_place>0 and top_place<3 or top_place==0 and not eater_view.result_new_best:
+		notes.append(tr("Place %d of your top runs") % (top_place+1))
+	if not notes.is_empty():
+		message += "\n" + " • ".join(notes)
 	eater_view.expedition_best = int(data.eater_expedition_best)
 	eater_view.set_arena_levels(data.get("arena_levels",{}))
 	eater_view.expedition_wins = int(data.eater_expedition_wins)
@@ -327,14 +341,6 @@ func _settle_eater() -> void:
 	eater_view.daily_score = int(data.eater_daily_score)
 	eater_view.daily_day = int(data.eater_daily_day)
 	eater_view.set_career(data.eater_career)
-	if not reward.medals.is_empty():
-		var medal_count: int = reward.medals.size()
-		if data.language=="de":
-			message += "\n"+ ("1 Medaille • +%d Bonusmünzen" % reward.mastery_coins if medal_count==1 else "%d Medaillen • +%d Bonusmünzen" % [medal_count,reward.mastery_coins])
-		else:
-			message += "\n"+ ("1 medal • +%d bonus coins" % reward.mastery_coins if medal_count==1 else "%d medals • +%d bonus coins" % [medal_count,reward.mastery_coins])
-	for id in reward.unlocks:
-		message += "\n"+("Freigeschaltet: "+Career.KIT_NAMES_DE[id] if data.language=="de" else "Unlocked: "+Career.KIT_NAMES[id])
 	eater_view.report(message,int(data.eater_best),int(data.eater_wins),reward)
 	last_eater_coins = int(reward.coins)
 	eater_view.offer_double(last_eater_coins)

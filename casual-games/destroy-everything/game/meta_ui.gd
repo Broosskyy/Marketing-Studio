@@ -563,7 +563,7 @@ func _refresh_hero() -> void:
 	xp_bar.add_theme_stylebox_override("background", Art.panel(Color("#192638"), Color("#58728a"), 5))
 	xp_bar.add_theme_stylebox_override("fill", AtlasSkin.bar_fill("energy_fill",Art.panel(Color("#7fbcf6"), Color("#c7e7ff"), 5)))
 	profile.add_child(xp_bar)
-	var talents := _button(tr("TALENTS • %d points available") % Hero.talent_points(data.hero), _open_talents)
+	var talents := _button(tr("TALENTS • 1 point available") if Hero.talent_points(data.hero)==1 else tr("TALENTS • %d points available") % Hero.talent_points(data.hero), _open_talents)
 	_decorate_button(talents, badge_art[1], 32)
 	Art.action(talents, MENU_CLAIM if Hero.talent_points(data.hero)>0 else MENU_NEUTRAL)
 	talents.disabled = chest_revealing
@@ -706,7 +706,7 @@ func _refresh_talents() -> void:
 	for child in talent_rows.get_children():
 		talent_rows.remove_child(child)
 		child.queue_free()
-	talent_rows.add_child(_label(tr("%d talent points available") % Hero.talent_points(data.hero), 24))
+	talent_rows.add_child(_label(tr("1 talent point available") if Hero.talent_points(data.hero)==1 else tr("%d talent points available") % Hero.talent_points(data.hero), 24))
 	talent_rows.add_child(_label("Earn one point every two hero levels. Talents survive prestige.", 16))
 	var descriptions := ["+%d manual damage • +%d special damage", "+%d drone damage", "+%d%% object coins"]
 	var in_eater := ["World Eater: +%d%% damage","World Eater: +%d%% damage for rockets, blades and drone","World Eater: +%d%% coins"]
@@ -1243,6 +1243,7 @@ func _build_shop_cards() -> void:
 		if int(data.hero.scrap)<120 and int(data.coins)>=int(Hero.MATERIAL_OFFERS[0].coins):
 			var scrap_shortcut := _button(tr("LOW ON SCRAP? TRADE COINS FOR SCRAP"),_select_shop_page.bind(0))
 			scrap_shortcut.custom_minimum_size.y = 48
+			scrap_shortcut.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			Art.action(scrap_shortcut,MENU_NEUTRAL)
 			shop_rows.add_child(scrap_shortcut)
 		var slots := HBoxContainer.new()
@@ -1417,7 +1418,12 @@ func _refresh_reward_center() -> void:
 	var total := 0
 	for i in range(counts.size()):
 		total+=counts[i]
+		# Stars are free as well but a choice of their own, so CLAIM ALL leaves them alone.
 		_reward_row(reward_category_buttons[i],tr(names[i]),counts[i],accents[i])
+		if i==4 and counts[i]==0 and not Career.stars_ready(data.eater_career).is_empty():
+			reward_category_buttons[i].text = tr(names[i])+" • "+tr("STAR READY")
+			Art.action(reward_category_buttons[i],MENU_SPEND)
+			reward_category_buttons[i].modulate = Color.WHITE
 	var login_open := int(Login.available(data.get("login",{}),_day()))
 	_reward_row(reward_login_button,tr("DAILY LOGIN"),login_open,Color("#e88f5c"))
 	center_summary.text=tr("1 reward ready") if total+login_open==1 else tr("%d rewards ready") % (total+login_open)
@@ -1456,7 +1462,13 @@ func _open_mastery() -> void:
 	var names: Array=Career.KIT_NAMES_DE if data.language=="de" else Career.KIT_NAMES
 	for id in range(Career.KIT_COUNT):
 		mastery_picker.add_item(names[id],id)
-	mastery_picker.select(0)
+	# Opens at the character with something to do: a star or a reward, else the one played last.
+	var shown := clampi(int(eater_view.loadout_picker.selected),0,Career.KIT_COUNT-1)
+	for id in range(Career.KIT_COUNT-1,-1,-1):
+		if Career.mastery_available(data.eater_career,id)>0:
+			shown = id
+	var stars := Career.stars_ready(data.eater_career)
+	mastery_picker.select(stars[0] if not stars.is_empty() else shown)
 	_refresh_mastery()
 	_popup(mastery_dialog,Vector2i(720,740))
 
@@ -1483,15 +1495,16 @@ func _refresh_mastery() -> void:
 	hero_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hero_row.add_child(hero_col)
 	var xp_now := int(data.eater_career.kit_xp[kit])
-	var level_text := tr("HERO LEVEL %d") % level
+	hero_col.add_child(_label(tr("CHARACTER LEVEL %d") % level,20))
+	var progress := tr("Stars %d/%d") % [stars,Career.MAX_STARS]
 	if level<Career.LEVEL_CAP:
-		level_text += " • %d/%d XP" % [xp_now,Career.level_threshold(level+1)]
-	hero_col.add_child(_label(level_text+" • "+tr("Stars %d/%d") % [stars,Career.MAX_STARS],20))
-	hero_col.add_child(_label(tr("+%d damage • +%d speed") % [roundi(power.damage),roundi(power.speed)],16))
+		progress = tr("%d/%d XP") % [xp_now,Career.level_threshold(level+1)]+" • "+progress
+	hero_col.add_child(_label(progress,17))
+	hero_col.add_child(_label(tr("+%d damage • +%d speed") % [roundi(power.damage),roundi(power.speed)],17))
 	var german_ui: bool = data.language=="de"
 	var ability_name: String = (Career.ABILITY_NAMES_DE if german_ui else Career.ABILITY_NAMES)[kit]
 	var ability_text: String = (Career.ABILITY_TEXT_DE if german_ui else Career.ABILITY_TEXT)[kit]
-	var ability_label := _label(("%s: %s" % [ability_name,ability_text]) if level>=10 else (tr("Ability at hero level 10: %s") % ability_name)+" • "+ability_text,15)
+	var ability_label := _label(("%s: %s" % [ability_name,ability_text]) if level>=10 else (tr("Ability at character level 10: %s") % ability_name)+" • "+ability_text,15)
 	ability_label.add_theme_color_override("font_color",Color("#ffd36b") if level>=10 else Color("#8fa3c4"))
 	hero_col.add_child(ability_label)
 	var cost := Career.star_cost(data.eater_career,kit)
@@ -1502,7 +1515,7 @@ func _refresh_mastery() -> void:
 	star_button.disabled=cost==0 or int(data.eater_career.kit_shards[kit])<cost or not Career.unlocked(data.eater_career,kit)
 	Art.action(star_button,MENU_SPEND)
 	hero_col.add_child(star_button)
-	hero_col.add_child(_label(tr("Shards: +1 per run, +3 per win with this hero"),14))
+	hero_col.add_child(_label(tr("Shards: +1 per run, +3 per win with this character"),14))
 	for tier in range(Career.MASTERY_GOALS.size()):
 		var claimed := (int(data.eater_career.kit_mastery[kit])&(1<<tier))!=0
 		var ready := wins>=int(Career.MASTERY_GOALS[tier])
@@ -1517,6 +1530,7 @@ func _star_up(kit: int) -> void:
 		data=previous
 		return
 	dirty=false
+	_play_impact("upgrade")
 	_refresh_mastery()
 	_refresh()
 

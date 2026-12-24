@@ -143,6 +143,15 @@ static func star_cost(profile: Dictionary, kit: int) -> int:
 	var stars := kit_stars(profile,kit)
 	return int(STAR_COST[stars]) if stars<MAX_STARS else 0
 
+# Unlocked characters whose shards are enough for the next star.
+static func stars_ready(profile: Dictionary) -> Array[int]:
+	var ready: Array[int] = []
+	for kit in range(KIT_COUNT):
+		var cost := star_cost(profile,kit)
+		if cost>0 and unlocked(profile,kit) and int(profile.kit_shards[kit])>=cost:
+			ready.append(kit)
+	return ready
+
 static func star_up(profile: Dictionary, kit: int) -> bool:
 	var cost := star_cost(profile,kit)
 	if cost<=0 or not unlocked(profile,kit) or int(profile.kit_shards[kit])<cost:

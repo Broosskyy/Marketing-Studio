@@ -2515,6 +2515,12 @@ func _fit_result_card() -> void:
 	result_level.visible = result_level.get_child_count()>0
 	result_image.custom_minimum_size.y = 96
 	result_reason.visible = result_reason.text!=""
+	result_headline.visible = true
+	_size_unlock_pictures(56.0)
+	result_headline.add_theme_font_size_override("font_size",32)
+	result_score.add_theme_font_size_override("font_size",52)
+	if chain_chip!=null and is_instance_valid(chain_chip):
+		chain_chip.visible = true
 	# In a duel the hand-over line matters more than the record badge.
 	var duel := region_picker.selected==DUEL_MODE
 	if duel:
@@ -2523,12 +2529,6 @@ func _fit_result_card() -> void:
 		result_image.custom_minimum_size.y = 48
 	if _card_height(inner)>room:
 		result_image.visible = false
-	result_headline.visible = true
-	_size_unlock_pictures(56.0)
-	result_headline.add_theme_font_size_override("font_size",32)
-	result_score.add_theme_font_size_override("font_size",52)
-	if chain_chip!=null and is_instance_valid(chain_chip):
-		chain_chip.visible = true
 	if _card_height(inner)>room:
 		result_headline.add_theme_font_size_override("font_size",24)
 		result_score.add_theme_font_size_override("font_size",38)
@@ -2802,6 +2802,8 @@ func _fill_result_level(before: int, after: int) -> void:
 	var up := level>old_level
 	result_level.set_meta("level_up",up)
 	var title := _label(say("LEVEL UP! Hero level %d","LEVEL UP! Heldenstufe %d") % level if up else say("Hero level %d","Heldenstufe %d") % level,22 if up else 17)
+	# One short line: a wrapping label reports a huge height until its first layout.
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title.add_theme_color_override("font_color",Color("#ffd257") if up else Color("#cfe0f4"))
 	if up:

@@ -2230,6 +2230,26 @@ func _run() -> void:
 	fit_view.field.size = Vector2(700,20000)
 	fit_view._fit_result_card()
 	check(fit_view.result_image.visible and fit_view.result_reason.visible, "Result card keeps banner and tip when there is room")
+	# Measuring twice must give the same card, whatever was measured before, and the picture goes before any line.
+	fit_view._fill_result_unlocks([1,15])
+	fit_view._fill_result_level(0,900)
+	fit_view.result_reward.text = "NEW: A, B, C\nTrophy: level 1\nUnlocked: D\nMission done\n1 medal"
+	check(fit_view.result_level.get_combined_minimum_size().y<200.0,"Result card: the level row knows its height at once")
+	var fit_same := true
+	var fit_order := true
+	for tall in range(300,1000,20):
+		var looks: Array = []
+		for first in [60,20000]:
+			fit_view.field.size = Vector2(700,first)
+			fit_view._fit_result_card()
+			fit_view.field.size = Vector2(700,tall)
+			fit_view._fit_result_card()
+			looks.append([fit_view.result_image.visible,fit_view.result_image.custom_minimum_size.y,fit_view.result_headline.visible,fit_view.result_reward.text])
+		fit_same = fit_same and looks[0]==looks[1]
+		fit_order = fit_order and not (fit_view.result_image.visible and fit_view.result_reward.text.count("\n")<4)
+	check(fit_same and fit_order,"Result card: a second measurement gives the same card, and lines go only after the picture")
+	for old_part in fit_view.result_unlocks.get_children(): old_part.free()
+	fit_view._fill_result_level(-1,-1)
 	fit_view._hide_result_card()
 	# Defense turret types: pads 0/3 cannons (one strong hit), pads 1/2 teslas (arc hits 3).
 	var tt = load("res://core/world_eater.gd").new()
@@ -3704,6 +3724,30 @@ func _run() -> void:
 	cr_cap.gear = [4,4,4]
 	var cr_top_gear: Dictionary = game.EaterRules.gear_percent(cr_cap)
 	check(cr_grow and cr_top_gear.guard>cr_before.guard and cr_top_gear.coins>cr_before.coins and cr_top_gear.guard<=32.0 and cr_top_gear.coins<=90.0, "every socket level and Mythic gear have an effect, within limits")
+	# Character stars: free once the shards are there, so the menu points at them.
+	var st_before: Dictionary = game.data
+	var st_save: Dictionary = game.Store.defaults()
+	check(game.Career.stars_ready(st_save.eater_career).is_empty(), "no shards, no star")
+	st_save.eater_wins = 40
+	st_save.eater_career.stations = 5
+	st_save.eater_career.kit_shards[3] = 5
+	st_save.eater_career.kit_shards[6] = 99999
+	check(game.Career.stars_ready(st_save.eater_career)==[3], "a star needs the shards and an unlocked character")
+	st_save.login = {"last_day":game._day(),"step":1,"total":1}
+	st_save.unlocks_seen = game.Unlocks.FEATURES.keys()
+	game.data = st_save
+	check(String(game._next_goal(0)[0])=="mastery" and String(game._next_goal(3)[0])=="rewards", "next goal: a ready star, but rewards come first")
+	game._open_reward_center()
+	var st_row: Button = game.reward_category_buttons[4]
+	check(st_row.text.contains(game.tr("STAR READY")) and not st_row.disabled and game.reward_claim_button.disabled, "rewards page: the star is shown but CLAIM ALL leaves it alone")
+	game.reward_dialog.hide()
+	game._open_mastery()
+	check(game.mastery_picker.selected==3, "mastery opens at the character that can get a star")
+	game._star_up(3)
+	check(int(game.data.eater_career.kit_stars[3])==1 and game.Career.stars_ready(game.data.eater_career).is_empty(), "the star is spent once")
+	check(String(game._next_goal(0)[0])!="mastery", "next goal moves on once the star is set")
+	game.mastery_dialog.hide()
+	game.data = st_before
 	# Pass rounds after tier 30: chests on the way, a bigger reward and a look at the end.
 	var pr_save: Dictionary = game.Store.defaults()
 	game.Pass.earn(pr_save.destroyer_pass,game.Pass.MAX_XP)

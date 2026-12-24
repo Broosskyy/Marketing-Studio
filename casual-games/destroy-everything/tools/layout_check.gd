@@ -5,6 +5,8 @@
 # Writes to the local user:// save of the machine it runs on (language / interface size).
 # With "-- cutout=0,48,0,16" these pixels (left, top, right, bottom) stand for a camera cutout and
 # a gesture bar.
+# With "-- new" every screen opens with the save of a player after two wins: hardly any coins or gear,
+# so hints like "low on scrap" show up that a richer save never sees.
 # With "-- lang" it instead reports English words still visible on German screens.
 extends SceneTree
 
@@ -18,6 +20,7 @@ var problems := 0
 const SCREENS := ["menu","eater","eater_stage","eater_stage_lost","eater_mode_stage","eater_master","eater_master_won","mode_sheet","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","eater_first_win","workshop","workshop_master","shop","shop_forge","wardrobe","wardrobe_aura","wardrobe_master","hero","hero_skills","hero_chests","hero_found","hero_found_double","hero_better","forge_late","hero_inventory","talents","pass","pass_rounds","pass_round_done","wardrobe_crystal","wardrobe_emerald","collection","trophies","trophies_bosses","trophies_objects","records","settings","transfer","transfer_found","about","missions","missions_late","weekly_late","menu_daily","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
 
 var lang_mode := false
+var new_player := false
 var english_words: Dictionary = {}
 var lang_hits: Dictionary = {}
 
@@ -31,6 +34,7 @@ static func read_cutout(args: PackedStringArray) -> void:
 
 func _initialize():
 	read_cutout(OS.get_cmdline_user_args())
+	new_player = "new" in OS.get_cmdline_user_args()
 	lang_mode = "lang" in OS.get_cmdline_user_args() or "lang_en" in OS.get_cmdline_user_args()
 	if "lang_en" in OS.get_cmdline_user_args():
 		cases.append(["en",1])
@@ -128,6 +132,24 @@ func _close_all():
 		game.td_view._leave()
 	if not game.menu_layer.visible:
 		game._show_menu()
+
+# After two won runs: the first coins and chests, no gear, nothing upgraded.
+func _beginner(lang: String, ui_size: int) -> void:
+	var fresh: Dictionary = game.Store.defaults()
+	fresh.language = lang
+	fresh.ui_size = ui_size
+	fresh.coins = 24450
+	fresh.eater_wins = 2
+	fresh.eater_best = 34023
+	fresh.eater_career.runs = 2
+	fresh.hero.xp = 700
+	fresh.hero.scrap = 16
+	fresh.hero.crystals = 4
+	fresh.hero.chests = 2
+	fresh.hero.cores = 2
+	fresh.destroyer_pass.xp = 50
+	game.data = fresh
+	game._refresh()
 
 func _open(screen: String):
 	match screen:
@@ -577,6 +599,8 @@ func _process(_d):
 	var screen: String = SCREENS[idx/2]
 	if idx%2==0:
 		_close_all()
+		if new_player:
+			_beginner(lang,ui_size)
 		_open(screen)
 		wait = 45 if screen in ["eater_result","eater_levelup","eater_master_won"] else 8
 	else:

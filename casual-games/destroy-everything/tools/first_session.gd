@@ -1,7 +1,7 @@
 extends SceneTree
 # Plays the first runs of a brand-new player and takes a picture of every step: start, tutorial, upgrade,
 # boss, result, menu. For looking at, not a pass/fail test. Needs an empty user:// folder.
-# xvfb-run -a -s "-screen 0 390x844x24" godot --path . --rendering-driver opengl3 --resolution 390x844 --language de --script res://tools/first_session.gd -- OUTDIR RUNS SKILL
+# LANG=de_DE.UTF-8 (language of the device) xvfb-run -a -s "-screen 0 390x844x24" godot --path . --rendering-driver opengl3 --resolution 390x844 --script res://tools/first_session.gd -- OUTDIR RUNS SKILL
 # SKILL 0..1: how often the bot moves sensibly (0.7 is a beginner).
 const Bot = preload("res://tools/balance_bot.gd")
 var game
