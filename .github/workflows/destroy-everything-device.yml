@@ -33,7 +33,9 @@ jobs:
           # The PC emulator imitates 16 KB pages with 4 KB ones and cannot load a library that ends in the
           # middle of such a page (crash inside Android's own loader). Real devices do not have that limit;
           # for this test the libraries are filled up, everything else is the same.
-          - { api: 36, image: "system-images;android-36;google_apis_ps16k;x86_64", note: " with 16 KB pages", pad: true }
+          # It also needs far more memory for the same apps. With 3 GB Android ran out of it and ended the game
+          # (run 51685829160, reason LOW_MEMORY; most likely also 51682987776 and 51684383722).
+          - { api: 36, image: "system-images;android-36;google_apis_ps16k;x86_64", note: " with 16 KB pages", pad: true, ram: 6144 }
     name: Android API ${{ matrix.device.api }}${{ matrix.device.note }} round ${{ matrix.round }}
     steps:
       - uses: actions/checkout@v4
@@ -72,7 +74,7 @@ jobs:
           echo no | "$avd" create avd -n phone -k "${{ matrix.device.image }}" --force > /dev/null
           config="$ANDROID_AVD_HOME/phone.avd/config.ini"
           sed -i -E '/^(hw.lcd|hw.ramSize|hw.keyboard|hw.mainKeys|disk.dataPartition.size|skin)/d' "$config"
-          printf 'hw.lcd.width=1080\nhw.lcd.height=2340\nhw.lcd.density=440\nhw.ramSize=3072\nhw.keyboard=yes\nhw.mainKeys=no\ndisk.dataPartition.size=4G\n' >> "$config"
+          printf 'hw.lcd.width=1080\nhw.lcd.height=2340\nhw.lcd.density=440\nhw.ramSize=${{ matrix.device.ram || 3072 }}\nhw.keyboard=yes\nhw.mainKeys=no\ndisk.dataPartition.size=4G\n' >> "$config"
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on > /tmp/emulator.log 2>&1 &
           engine=/tmp/godot/Godot_v4.8-stable_linux.x86_64
           project="$GITHUB_WORKSPACE/casual-games/destroy-everything"

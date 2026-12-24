@@ -121,7 +121,7 @@ def why_gone(word):
     print("%s settings before: %s\n%s settings now:    %s" % (word, known[1], word, configuration()))
 
 
-def configuration(): return " ".join(re.findall(r"mGlobalConfiguration[=:] *(.*)", shell("dumpsys activity activities"))[:1])
+def configuration(): return (shell("am get-config").splitlines() or [""])[0].strip()
 
 
 known, ended = ["", ""], []
@@ -205,7 +205,7 @@ def settled(quiet=10, seconds=90):
     Waits until they stay the same for a while."""
     end, last, since = time.time() + seconds, None, time.time()
     while time.time() < end:
-        now = re.findall(r"mGlobalConfiguration[=:] *(.*)", shell("dumpsys activity activities"))[:1] + re.findall(r"DisplayCutout\{insets=Rect\([^)]*\)", shell("dumpsys window displays"))[:1]
+        now = [configuration()] + re.findall(r"DisplayCutout\{insets=Rect\([^)]*\)", shell("dumpsys window displays"))[:1]
         if now != last: last, since = now, time.time()
         elif time.time() - since >= quiet: return True
         time.sleep(1)
@@ -219,7 +219,7 @@ print("Device: Android %s (API %s), %dx%d, page size %s" % (release, shell("getp
 shell("settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put secure immersive_mode_confirmations confirmed")
 adb("uninstall", APP)
 check("Success" in adb("install", "-g", apk, limit=300), "installs")
-print("Device settled: %s" % settled())
+print("Device settled: %s, %s" % (settled(), configuration()))
 adb("logcat", "-c")
 print(start().strip())
 check(wait(running, 20), "starts"); same("start")
