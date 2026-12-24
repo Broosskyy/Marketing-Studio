@@ -39,7 +39,7 @@ namespace Nexus
         public static IEnumerable<KeyValuePair<string, FitDef>> All => all;
         /// <summary>Never null. Takes an id or a model path.</summary>
         public static FitDef Of(string body) { if (body == null) return usual; int k = body.LastIndexOf('/'); if (k >= 0) body = body.Substring(k+1); if (body.EndsWith("_lo")) body = body.Substring(0, body.Length-3); return all.TryGetValue(body, out var f) ? f : usual; }
-        static void Cloth(string id, float pocket, float back, float loin, float belt, float thigh, float palm = .023f, float knuckle = .088f) => all[id] = new FitDef { Pocket = new P3(.088f, .200f, pocket-.002f), Back = back, Loin = loin, Belt = belt, Thigh = thigh, Palm = palm, Knuckle = knuckle };
+        static void Cloth(string id, float pocket, float back, float loin, float belt, float thigh, float palm = .023f, float knuckle = .088f) => all[id] = new FitDef { Pocket = new P3(.092f, .200f, pocket-.002f), Back = back, Loin = loin, Belt = belt, Thigh = thigh, Palm = palm, Knuckle = knuckle };
         static void Plate(string id, float x, float y, float z, float back, float loin, float belt, float thigh, float palm, float knuckle) => all[id] = new FitDef { Pocket = new P3(x, y, z), Back = back, Loin = loin, Belt = belt, Thigh = thigh, Palm = palm, Knuckle = knuckle, Bare = false, Pouch = new P3(-belt-.01f, .015f, .07f) };
         static Fits()
         {

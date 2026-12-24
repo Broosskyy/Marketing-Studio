@@ -85,7 +85,7 @@ namespace Nexus
         public void Late(float dt)
         {
             if (G == null) return; var g = G; Kit.Spring(ref g.Kick, ref g.KickV, 0, 9, .55f, dt); g.Held.Slide = Mathf.Clamp(g.Kick*.055f, -.06f, .02f); for (int i = 0; i < g.Coils.Count; i++) g.Coils[i].Rotate(0, 0, (120+g.Heat*1400)*(i%2 == 0 ? 1 : -1)*dt, Space.Self);
-            if (g.Rest != null && triad != null && triad.forms.Length > g.Form) foreach (var n in triad.forms[g.Form].nodes) { var t = g.M.Node(n.n); if (!t || !g.Rest.TryGetValue(t, out var r)) continue; t.localPosition = Kit.Damp(t.localPosition, r.p+new Vector3(n.p[0], n.p[1], n.p[2]), 9, dt); t.localRotation = Kit.Damp(t.localRotation, r.q*Quaternion.Euler(n.e[0], n.e[1], n.e[2]), 9, dt); }
+            if (g.Rest != null && triad != null && triad.forms.Length > g.Form) foreach (var n in triad.forms[g.Form].nodes) { var t = g.M.Node(n.n); if (!t || !g.Rest.TryGetValue(t, out var r)) continue; /* the long stock slides in while the gun is loaded or looked at, there is no room for it between arm and chest */ t.localPosition = Kit.Damp(t.localPosition, t == g.Held.Stock && grip.Handled ? r.p : r.p+new Vector3(n.p[0], n.p[1], n.p[2]), 9, dt); t.localRotation = Kit.Damp(t.localRotation, r.q*Quaternion.Euler(n.e[0], n.e[1], n.e[2]), 9, dt); }
         }
     }
 }
