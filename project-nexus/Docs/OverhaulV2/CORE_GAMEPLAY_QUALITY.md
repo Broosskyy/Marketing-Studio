@@ -53,6 +53,10 @@ Die letzte Spalte zählt auch Bilder, in denen die Figur mit dem Rücken direkt 
 
 **Boss und Spieler zusammen im Bild:** Duell 97,4 → 97,7 %, Riesenboss 89,7 → 98,0 %.
 
+![Oben 0.2.4, unten jetzt: Markt, Wohnung, Kampf an der Wand, Riesenboss](bilder/kamera_vorher_nachher.jpg)
+
+Oben 0.2.4, unten jetzt. In den Kämpfen sind es verschiedene Augenblicke. Die Farben ändern sich durch die Arbeit am Licht, nicht durch die Kamera.
+
 **Kämpfe laufen nicht jedes Mal gleich ab.** Der größte Sprung im Kampf an der Wand lag in drei Messungen bei 0,8, 0,3 und 2,5 m. Neben den Drehspiegeln der Zisterne steckte die Linse in 0 von 1.485 Bildern im Spiegel.
 
 Gemessen auf einem PC (RTX 5060, 1920 × 1080, Ultra), der gleichzeitig andere Prüfläufe rechnete. Sprünge sind auf 1/60 Sekunde umgerechnet. Auf dem Handy ist die Kamera **nicht** gemessen. Kosten auf dem PC: 0,12 bis 0,45 ms je Bild im Mittel, kein Speicherverbrauch je Bild.
@@ -83,7 +87,7 @@ Gemessen sind 0,3 bis 25 m, und nur im Stehen mit vergrößerter Figur. **Laufen
 - **Ausweichen um eine Hausecke:** Einmal sprang die Linse um 2,5 m. Bei 46 m/s ist die Grenze von 24 m/s für Vorwarnungen zu langsam. Ohne die Grenze gab es dafür Rucke bei blindem Alarm. Vorschlag: Die Grenze steigt mit dem Tempo der Figur, abgestimmt mit einer Messung.
 - **Spielhalle:** An einer Stelle ruckt die Linse einmal um 0,5 bis 1 m.
 - **Hoverboard direkt neben einem geparkten Panzer:** Die Linse sprang 4,3 m heran und steckte vier Bilder lang im Panzer. Der Prüflauf hatte die Fahrzeuge auf der Strecke abgestellt, im Spiel ist es selten, aber möglich.
-- **Großer Mech dicht an einer Hauswand:** Hinter ihm ist kein Platz, die Linse kommt mit Rucken bis 0,6 m heran.
+- **Großer Mech dicht an einer Hauswand:** Hinter ihm ist kein Platz, die Linse kommt mit Rucken bis 0,6 m heran. Er füllt dann fast das ganze Bild, etwas mehr als in 0.2.4.
 - **Baumstämme und enge Hausecken** verdecken die Figur beim Drehen für Bruchteile einer Sekunde. Deshalb fehlen in sechs Durchgängen bis zu 0,7 Prozentpunkte zum Grenzwert von 99,5 %.
 - **Tresen im Markt:** Seine Kollisionsform ist von außen durchlässig, die Flächen zeigen nach innen. Die neun Bilder in einer Wand stammen von dort. Beheben lässt sich das nur am Modell (`shop_counter`).
 - **Online:** Die Arena hat weiter eine eigene, einfachere Kamera mit festen Abständen für Personen. Sie hält Abstand zu Wänden, aber ohne Vorausschau und ohne Rücksicht auf die Größe des Körpers.
