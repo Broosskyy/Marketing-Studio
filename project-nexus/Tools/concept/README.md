@@ -1,6 +1,6 @@
 # Concept studio
 
-Makes every picture of the 56 character concepts from code: figures, family sheets, outlines, size comparison, pilots, transformation strips, table and the page to choose from. Nothing here goes into the game.
+Makes every picture of the 88 concepts (56 first figures, 32 new forms of existence) from code: beings, family sheets, outlines, size charts, pilots, transformation strips, tables, the catalogue and the page to choose from. Nothing here goes into the game.
 
 ## Run
 
@@ -13,23 +13,28 @@ Python: `.pipeline/v313/Scripts/python.exe` (numpy, scipy, Pillow, scikit-image)
 | `make.py final A` | 1000 x 1250, one id, a family letter or `all` |
 | `make.py pilot A1` | three sides in one scale |
 | `strip.py proof\|final A1` | transformation strip of a pilot |
-| `sheets.py [bilder familien umrisse aehnlich groessen piloten streifen tabelle seite]` | everything in `Docs/OverhaulV2/figuren` |
+| `sheets.py [bilder familien umrisse neue aehnlich groessen tafel piloten streifen tabelle seite]` | everything in `Docs/OverhaulV2/figuren` |
+| `dokument.py` | `Docs/OverhaulV2/CHARACTER_DIVERSITY_CATALOG.md` from the catalogue data |
+| `cast.py H3 K2 "budget=900000"` | meshes for joint scenes, `.pipeline/cast/<ID>.npz` in the format of `multiverse.md` |
 
-Pictures go through the shared queue by themselves (`run.py figures exec`), one place takes at most about five minutes. `n=3` sets the number of building processes; keep all of them together at six or fewer. Results and caches are in `.pipeline/figs` (not in git).
+Pictures go through the shared queue by themselves (`run.py figures exec`), one place takes at most about five minutes. `n=2` sets the number of building processes; keep all of them together at four or fewer, and at one or two while others work (a figure needs up to 1.5 GB while it is built). Results and caches are in `.pipeline/figs` (not in git).
 
 ## How it works
 
 | File | Job |
 |---|---|
-| `fig_a.py` to `fig_g.py` | the figures, one function each, `@figure('A1', 'Eidritterin')` |
+| `fig_a.py` to `fig_g.py` | the first 56, one function each, `@figure('A1', 'Eidritterin')` |
+| `fig_h.py` to `fig_p.py` | the 32 new ones; `unit=20` means one metre of the model stands for 20 m (giants), `.2` for tiny ones |
+| `forms.py` | tools for bodies without a skeleton: free volumes, many small parts, letters, paths |
 | `folk.py` | people: body, head, hands, face, proportions, pose |
 | `kit.py`, `coiff.py`, `drape.py` | clothes, armour, weapons; hair; simulated cloth |
 | `mats.py` | materials |
 | `sd.py` | shapes as distance functions, for the processor and as shader code |
 | `studio.py`, `trace.wgsl`, `render.html`, `card.py` | light, path tracer, page in Edge, job control |
 | `layout.py` | picture section and place of the grey 1.80 m person, from the measured outline |
-| `katalog.py` | all German texts, answers to the test questions, pilots |
-| `strip.py`, `sheets.py`, `seite.py` | strips, sheets and table, page |
+| `katalog.py`, `neu.py` | all German texts: the 56 with the test questions; the 32 new ones, the judgement of the 56, the pilots |
+| `strip.py`, `sheets.py`, `seite.py`, `dokument.py` | strips, sheets and table, page, catalogue |
+| `cast.py` | mesh of every part, exact surface, normals and base colour baked on the card; fog, light beams and fine surface patterns are left out |
 
 Metres, z up, a figure looks along +y, its right side is +x. `az` 0 is the front, positive turns the camera to the figure's right.
 

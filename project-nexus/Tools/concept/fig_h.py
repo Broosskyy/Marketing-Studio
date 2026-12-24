@@ -12,7 +12,7 @@ def pebble(rng, s): return ell((0, 0, 0), s*V(1, rng.uniform(.65, .9), rng.unifo
 @figure('H1', 'Lot')
 def h1():
     # a plumb bob on a cord that hangs from nothing. Its own down is tilted: everything loose around it falls that way
-    f = Fig('H1', 2.55, az=8, man=(0, 0, 0), target=(0, 0, 1.25), frame=3.2); R = rot(0, 24, 0); o = V(.42, 0, .13); up = R@V(0, 0, 1); rng = np.random.default_rng(5)
+    f = Fig('H1', 2.55, az=8, man=(.80, .75, 0), fixed=True, target=(.55, 0, 1.24), frame=3.05); R = rot(0, 24, 0); o = V(.42, 0, .13); up = R@V(0, 0, 1); rng = np.random.default_rng(5)
     prof = [(0, 0), (.012, .015), (.030, .075), (.060, .17), (.105, .30), (.150, .42), (.182, .53), (.190, .60), (.176, .665), (.150, .70), (.150, .712), (.166, .72), (.166, .775), (.150, .785), (.120, .80), (.070, .835), (.052, .87), (.060, .885), (.060, .905), (.036, .925), (0, .93)]
     f.add(rev(prof, .003).at(o, R), Mat(m.brass(.16, '#c8993f').code+' let z=q.z; let gr=sst(.004,.0,abs(fract(z*9.)-.5)/9.); let kn=sst(.715,.722,z)*sst(.78,.773,z); M.rough=mix(M.rough,.34,kn); M.col=mix(M.col,vec3f(.62,.62,.64),sst(.085,.075,z)); M.col*=1.-.5*gr*sst(.3,.32,z)*sst(.62,.60,z);', '(.0016*sst(.715,.722,q.z)*sst(.78,.773,q.z)*(sin(atan2(q.x,q.y)*46.+q.z*420.)*sin(atan2(q.x,q.y)*46.-q.z*420.)))'), (o, R))
     t = np.linspace(0, 1, 40)[:, None]; a = o+up*.93; b = o+up*2.42; cord = a+(b-a)*t; twist = lambda ph, r: cord+R@np.eye(3)[0]*(np.cos(t*150+ph)*r)+R@np.eye(3)[1]*(np.sin(t*150+ph)*r); f.add(drape.strands(np.array([np.stack([np.interp(np.linspace(0, 1, 260), t[:, 0], cord[:, c]) for c in range(3)], 1)+(np.outer(np.cos(np.linspace(0, 1, 260)*190+ph), R[:, 0])+np.outer(np.sin(np.linspace(0, 1, 260)*190+ph), R[:, 1]))*.0085 for ph in (0, 2.09, 4.19)]), .0085, .0085, h=.0032), m.cloth('#b02a1c', '#7a1810', weave=500, rough=.75))
@@ -99,7 +99,7 @@ def h5():
 def h6():
     # every limb is the whole being once more, half as big. The smallest hands open watches, the largest open gates
     f = Fig('H6', 2.35, az=16, man=(0, 0, 0), target=(0, 0, 1.15), frame=3.0); q = .53; base = C(.012, U(.10, ell((0, 0, .30), (.215, .195, .30)), ell((0, 0, .02), (.12, .11, .13))), torus((0, .165, .345), .070, .030, FR3)); kids = [((.165, .02, .43), rot(8, 58, 0)), ((-.165, .02, .43), rot(8, -58, 0)), ((0, .03, .575), rot(-16, 0, 40))]
-    root = [((.13, .03, .05), rot(-6, 144, 6)), ((-.13, .0, .05), rot(10, -144, -6)), ((0, -.13, .08), rot(134, 0, 0))]; lv = [[(V(0, 0, 0), np.eye(3), 1.0)]]
+    root = [((.13, .03, .05), rot(-6, 144, 6)), ((-.13, .0, .05), rot(10, -144, -6)), ((0, -.13, .08), rot(134, 0, 0))]; lv = [[(V(0, 0, 0), rot(0, 64, 0), 1.0)]]      # it leans far over: no top, no bottom, it stands on whatever is smallest
     for l in range(5):
         nx = []
         for t, R, k in lv[-1]:

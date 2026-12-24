@@ -29,7 +29,7 @@ def build(id, man=True):
     if man and f.kw.get('man') is not None:
         q = f.kw['man']
         if len(q) == 3: a = np.radians(f.kw.get('az', 22)); q = (np.array([-np.cos(a), np.sin(a)])*q[0]-np.array([np.sin(a), np.cos(a)])*q[1]+np.array(f.kw.get('target', (0, 0, 0)))[:2], -f.kw.get('az', 22)+q[2])   # (right in the picture, behind the figure, turn)
-        u = f.kw.get('unit', 1); f.add(folk.scale_man(*q) if u == 1 else folk.scale_man((0, 0), q[1]).at((*q[0], 0), k=1/u), GREY)      # unit: metres that one metre of the model stands for (giants, tiny ones)
+        u = f.kw.get('unit', 1); f.add(folk.scale_man(*q) if u == 1 else (folk.grey_legs(q[1]) if u < 1 else folk.scale_man((0, 0), q[1])).at((*q[0], 0), k=1/u), GREY)      # unit: metres that one metre of the model stands for (giants, tiny ones)
     f._human = GREY; return f
 def font(s, bold=False): return ImageFont.truetype('C:/Windows/Fonts/'+('segoeuib.ttf' if bold else 'segoeui.ttf'), s)
 def sheet(path, ims, cols, labels=None, bg=(214, 214, 212)):

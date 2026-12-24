@@ -246,6 +246,14 @@ class Person:
 def nrm_rows(a): return a/np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1e-12)
 
 _M = {}
+def grey_legs(turn=0):
+    """Legs of the same person as a smooth maquette, for beings of hand size (only the lower leg is in the picture)."""
+    o = []
+    for s in (1, -1):
+        c = lambda *p: [(x+s*.11, y, z) for x, y, z in p]
+        leg = sd.tube(c((0, -.045, .06), (0, -.040, .13), (0, -.052, .24), (0, -.062, .34), (0, -.045, .46), (0, -.02, .54), (0, 0, .75), (0, .01, .98)), [.034, .036, .048, .058, .052, .056, .078, .092], .02, smooth=6); foot = sd.U(.03, sd.ell((s*.11, -.055, .036), (.036, .046, .040)), sd.tube(c((0, -.05, .055), (0, .03, .060), (0, .10, .040), (0, .155, .024)), [.030, .034, .034, .022], .02, smooth=5), sd.ell((s*.115, .10, .022), (.048, .075, .024)))
+        toes = sd.U(.006, *[sd.ell((s*(.11+x), y, .017), (r, r*1.9, r*1.1)) for x, y, r in ((-.032, .185, .0145), (-.008, .190, .0105), (.012, .183, .0098), (.030, .172, .0092), (.045, .158, .0085))]); o.append(sd.U(.012, sd.U(.05, leg, foot), toes, sd.ell((s*.11-.036, -.045, .085), (.012, .016, .018)), sd.ell((s*.11+.036, -.052, .078), (.012, .016, .018))))
+    return sd.U(0, *o).at((0, 0, 0), rot(z=turn))
 def scale_man(at=(-.8, -.35), turn=0, height=1.8):
     """The grey person for scale, 1.8 m."""
     k = (at, turn)
