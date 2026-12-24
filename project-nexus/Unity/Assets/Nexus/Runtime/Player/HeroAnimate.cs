@@ -11,6 +11,7 @@ namespace Nexus
         float airVy, soar, surge;
         Vector3 localWas;
         bool stood = true, flew, braking, stepRound, dodging;
+        RaycastHit below;
 
         void Animate(float dt)
         {
@@ -32,6 +33,8 @@ namespace Nexus
             Suit.Fold = Flying && Velocity.magnitude > 8 ? 0 : Flying ? .25f : 1;
             r.Close = true;
             r.Feet = Grounded && !Flying && climb <= 0 && !Showroom.Inside;
+            bool near = !Grounded && Velocity.y < -1.5f && Physics.Raycast(transform.position+Vector3.up*.3f, Vector3.down, out below, .3f-Velocity.y*.20f, L.Solid, QueryTriggerInteraction.Ignore);
+            r.Floor = near ? below.point.y : float.NegativeInfinity;
 
             if (Flying) Soar(r, local, aim, dt);
             else
@@ -46,7 +49,7 @@ namespace Nexus
                 if (climb > 0 || Hooked) { }
                 else if (slide > 0) r.Play("slide", .14f);
                 else if (Grounded) Ground(r, local, aim);
-                else if (wallN == Vector3.zero) Airborne(r);
+                else if (wallN == Vector3.zero) Airborne(r, near);
             }
             Dodge(r);
             stood = Grounded || climb > 0;
@@ -121,11 +124,10 @@ namespace Nexus
         }
 
         /// <summary>Rising, turning point, falling, reaching for the ground: by the vertical speed, not by a clock.</summary>
-        void Airborne(Rig r)
+        void Airborne(Rig r, bool near)
         {
             if (Hooked || airTime < .14f && r.Base == "jump") return;
             float vy = Velocity.y;
-            bool near = vy < -2 && Physics.Raycast(transform.position+Vector3.up*.3f, Vector3.down, .3f-vy*.20f, L.Solid, QueryTriggerInteraction.Ignore);
             if (near) r.Play("air_reach", .16f);
             else if (vy > 2.6f) r.Play(Speed > 4.5f ? "air_leap" : "air_up", .2f);
             else if (vy > -4) { if (r.Base != "air_leap" || vy < -1) r.Play("air_top", .28f); }

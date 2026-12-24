@@ -475,15 +475,14 @@ namespace Nexus
             bool can = Feet && legs.Length > 0 && Detail > 0 && Gait.Float <= 0 && (moving || clip == null || clip.plant) && (act == null || act.plant || actLegs < .5f || actWeight < .3f);
             planted = Mathf.MoveTowards(planted, can ? 1 : 0, dt/(can ? .09f : .07f));
             onFeet = can || planted > 0;
+            lift = Kit.Damp(lift, 0, 10, dt);
+            if (lift > .0005f*big) T[hips].position += Vector3.up*lift;
             steadyFor = AimWeight > .3f ? .5f : steadyFor-dt;
             if (!onFeet)
             {
                 placed = false;
-                // A clip that moves the legs itself (a skid, a roll) was drawn for one pair of legs. Longer ones would go through the floor: the hips give way upwards.
-                float deep = 0;
-                if (Feet && Detail > 0) for (int i = 0; i < legs.Length; i++) { Sole(i, out var a, out var b, out var c); deep = Mathf.Max(deep, transform.position.y-Mathf.Min(a.y, Mathf.Min(b.y, c.y))); }
-                drop = Mathf.Max(Kit.Damp(drop, 0, 12, dt), -.25f*big);
-                if (deep > 0 || drop < 0) { drop = Mathf.Min(Mathf.Min(drop, 0), -Mathf.Min(deep, .25f*big)); T[hips].position += Vector3.down*drop; }
+                drop = Kit.Damp(drop, 0, 12, dt);
+                Above();
                 return;
             }
             Vector3 root = transform.position;
@@ -548,6 +547,22 @@ namespace Nexus
                 l.sure = Mathf.MoveTowards(l.sure, moving ? .15f : Mathf.InverseLerp(.02f, .10f, l.bow.magnitude/Mathf.Max(.001f, big))*.8f, 4*dt);
                 Bend(l, level);
             }
+            if (planted < 1) Above();
+        }
+
+        /// <summary>Height of the ground for a figure that is not on its feet, if somebody knows it (the hero just before landing).</summary>
+        public float Floor = float.NegativeInfinity;
+        float lift;
+        /// <summary>A clip that moves the legs itself (a skid, a landing) was drawn for one pair of legs. Longer ones would go through the floor: then the whole body gives way upwards.</summary>
+        void Above()
+        {
+            float floor = Feet ? transform.position.y : Floor, deep = 0;
+            if (Detail == 0 || floor < -1e6f) return;
+            for (int i = 0; i < legs.Length; i++) { Sole(i, out var a, out var b, out var c); deep = Mathf.Max(deep, floor-Mathf.Min(a.y, Mathf.Min(b.y, c.y))); }
+            if (deep <= 0) return;
+            deep = Mathf.Min(deep, .25f*big);
+            T[hips].position += Vector3.up*deep;
+            lift = Mathf.Min(lift+deep, .3f*big);
         }
 
         void Ankle(Leg l)
