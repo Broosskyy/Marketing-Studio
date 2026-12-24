@@ -51,6 +51,7 @@ def batch(folder):
             j = dict(msg=dict(code=put(q['code'].encode()), unif=put(q['unif']), data=put(q['data'].tobytes()), tex=T, W=q['W'], H=q['H'], spp=q['spp'], per=1, tile=128, budget=max(45, min(200, 255-(time.time()-start)))), ev=threading.Event(), log=[]); S['jobs'].put(j)
             if not j['ev'].wait(280): print(os.path.basename(path), 'timeout', flush=True); open(path+'.err', 'w').write('timeout'); break
             if 'err' in j: open(path+'.err', 'w', encoding='utf8').write(j['err']); print(os.path.basename(path), 'failed', flush=True); continue
+            if last and j['n'] < .7*q['spp']: print(f'   {q["name"]} only {j["n"]} samples in the rest of the time, again in the next run', flush=True); break
             last = time.time()-t0; np.save(path+'.npy', np.frombuffer(j['raw'], np.float32)*np.float32(q['spp']/j['n']));      # readers divide by the wanted number of samples
             print(f'   {q["name"]} {q["W"]}x{q["H"]} {q["spp"]} spp {time.time()-t0:.1f} s', ', '.join(j['log']), flush=True); S['blobs'].clear()
     finally: subprocess.run(['taskkill', '/PID', str(p.pid), '/T', '/F'], capture_output=True); srv.shutdown(); time.sleep(1); shutil.rmtree(prof, ignore_errors=True)

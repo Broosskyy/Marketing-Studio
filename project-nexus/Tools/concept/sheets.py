@@ -63,9 +63,9 @@ def norm(i, n_=112):
     N = n_; a, s = crop(i); k = N/max(a.shape); im = Image.fromarray((a*255).astype(np.uint8)).resize((max(1, round(a.shape[1]*k)), max(1, round(a.shape[0]*k))), Image.BOX); b = np.zeros((N+40, N*2)); q = np.asarray(im)/255.; cx = int((q.sum(0)*np.arange(q.shape[1])).sum()/q.sum()); x0 = np.clip(N-cx, 0, N*2-q.shape[1]); b[N+20-q.shape[0]:N+20, x0:x0+q.shape[1]] = q; return b > .5
 def aehnlich():
     """Overlap of two outlines brought to the same size (1 = the same). Best of both mirror positions and small shifts."""
-    M = {i: norm(i) for i in IDS}; o = {}
+    have = [i for i in ALL if any(os.path.exists(f'{W_}/{t}_{i}.npz') for t in ('final', 'quick', 'proof'))]; M = {i: norm(i) for i in have}; o = {}
     def iou(a, b): return max((a & c).sum()/max(1, (a | c).sum()) for m in (b, b[:, ::-1]) for dx in range(-12, 13, 4) for c in [np.roll(m, dx, 1)])
-    for i in IDS: o[i] = sorted(((round(float(iou(M[i], M[j])), 2), j) for j in IDS if j != i), reverse=True)[:3]
+    for i in have: o[i] = sorted(((round(float(iou(M[i], M[j])), 2), j) for j in have if j != i), reverse=True)[:3]
     json.dump(o, open(f'{W_}/aehnlich.json', 'w')); print(sorted(((v[0][0], i, v[0][1]) for i, v in o.items()), reverse=True)[:16]); return o
 def aehn(): p = f'{W_}/aehnlich.json'; return json.load(open(p)) if os.path.exists(p) else aehnlich()
 

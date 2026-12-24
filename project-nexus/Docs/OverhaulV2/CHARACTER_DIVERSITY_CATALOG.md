@@ -271,11 +271,11 @@ Menschlich: 3 Mensch, 2 Menschenbau stark verändert, 1 nur Andeutung, 0 keine.
 - Risiko: Begehbarer Riese: Boden, der sich bewegt, für viele Spieler. Nähe zu Bekanntem: Wandernde Bauwerke gibt es, eine gehende Brücke haben wir nicht gefunden.
 
 **M2 Großer Atem** · Riese · 12 m · Aufwand 4 · [Bild](figuren/M2_grosser-atem.jpg)
-- Umriss: Ein gefalteter Balg mit erhobenem Trichter. Bewegung: Zieht sich beim Einatmen zusammen und schiebt sich beim Ausatmen vor.
+- Umriss: Ein haushoher Faltenbalg mit gestreiftem Schalltrichter. Bewegung: Zieht sich beim Einatmen zusammen und schiebt sich beim Ausatmen auf vielen kleinen Füßen vor.
 - Tragen (Absorb): Atmet Stoffe ein und gemischt wieder aus.
 - Gefühl: Atemtakt; hält die Luft an, wenn es erschrickt. Treffer: Risse pfeifen und kosten Atem.
 - Fähigkeiten: Bläst um, saugt an, schenkt Luft unter Wasser und im All. Ohne Kampf: Macht giftige Orte bewohnbar, treibt Segel und Mühlen.
-- Risiko: Große weiche Verformung. Nähe zu Bekanntem: nichts gefunden.
+- Risiko: Große weiche Verformung. Nähe zu Bekanntem: kein ähnliches Wesen bekannt; Ziehharmonika und Grammophon sind als Dinge vertraut.
 
 **M3 Karawanserei** · Riese · 18 m · Aufwand 4 · [Bild](figuren/M3_karawanserei.jpg)
 - Umriss: Eine Stadt aus Zelten auf sechzehn Stangen. Bewegung: Baut hinten ab und vorn auf, im Laufschritt.
@@ -321,14 +321,14 @@ Menschlich: 3 Mensch, 2 Menschenbau stark verändert, 1 nur Andeutung, 0 keine.
 [Alle auf einem Blatt](figuren/familie_P.jpg)
 
 **P1 Naht** · Durchgang · 2,6 m · Aufwand 3 · **kein Vorbild bekannt** · [Bild](figuren/P1_naht.jpg)
-- Umriss: Ein Schlitz in der Luft mit Stichen und Nadel. Bewegung: Trennt vorn auf und näht hinten zu.
-- Tragen (Manifest, Hand): Der Faden hält, was man annäht; große Dinge passen durch den Schlitz.
-- Gefühl: Spannung des Fadens, wie weit der Schlitz offen steht. Treffer: Der Faden reißt, dann geht sie auf und beide Orte leiden.
+- Umriss: Zwei Stoffbahnen mitten in der Luft, dahinter liegt ein anderer Ort. Bewegung: Trennt vorn auf und näht hinten zu.
+- Tragen (Manifest, Hand): Der Faden hält, was man annäht; große Dinge passen durch die Öffnung.
+- Gefühl: Spannung des Fadens, wie weit die Bahnen offen stehen. Treffer: Der Faden reißt, dann geht sie auf und beide Orte leiden.
 - Fähigkeiten: Öffnet Wege, näht Gegner am Boden fest, flickt Wunden. Ohne Kampf: Verbindet zwei Realms; sie ist der Weg selbst.
 - Risiko: Blick in einen anderen Ort kostet viel; als Bild lösen. Nähe zu Bekanntem: Portale gibt es viele; ein Wesen, das die Naht ist, haben wir nicht gefunden.
 
 **P2 Drehling** · Schöpfer · 2 m · Aufwand 2 · [Bild](figuren/P2_drehling.jpg)
-- Umriss: Eine gedrehte Tonsäule, die nie fertig ist. Bewegung: Wandert kreiselnd, hinterlässt eine Tonspur.
+- Umriss: Eine gedrehte Tonsäule mit drei Armen, die nie fertig ist. Bewegung: Wandert kreiselnd, hinterlässt eine Tonspur.
 - Tragen (Manifest): Formt Gerät aus sich selbst; danach ist es kleiner.
 - Gefühl: Drehzahl und Form: schmal ist Sorge, weit ist Einladung. Treffer: Eingedrückte Stellen dreht es wieder aus; trocken wird es brüchig.
 - Fähigkeiten: Zieht Mauern hoch, fängt Dinge in Krügen, brennt sich hart. Ohne Kampf: Baut Häuser, Leitungen, Geschirr; bringt anderen das Bauen bei.
