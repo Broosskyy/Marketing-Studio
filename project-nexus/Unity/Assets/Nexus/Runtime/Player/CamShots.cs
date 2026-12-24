@@ -101,6 +101,16 @@ namespace Nexus
             I.flyZ.Set(0);
             Game.Hero.Fade(false);
         }
+        /// <summary>One step of the free camera. Refused when it would end too close to a wall. Whoever starts close to one gets away from it.</summary>
+        static bool Move(ref Vector3 p, Vector3 d)
+        {
+            float l = d.magnitude;
+            if (l < 1e-6f) return true;
+            Vector3 to = p+d/l*Way(p, d/l, l, Ball, Walls, null);
+            if (Touches(to, Ball*(Touches(p, Ball*.9f, Walls, null) ? .4f : .9f), Walls, null)) return false;
+            p = to;
+            return true;
+        }
         void Photo(float dt)
         {
             Controls.Pilot(out var l, out var m, out float up, out bool fast, out bool lens);
@@ -117,7 +127,14 @@ namespace Nexus
             Vector3 d = new Vector3(flyX.To(want.x, .3f, dt), flyY.To(want.y, .3f, dt), flyZ.To(want.z, .3f, dt))*dt;
             float far = d.magnitude;
             if (far < 1e-5f) return;
-            Vector3 p = transform.position+d/far*Way(transform.position, d/far, far, Ball, Walls, null);
+            // Past a wall it slides along: the part of the way that leads into it is left out.
+            Vector3 p = transform.position;
+            if (!Move(ref p, d))
+            {
+                Move(ref p, new Vector3(d.x, 0, 0));
+                Move(ref p, new Vector3(0, d.y, 0));
+                Move(ref p, new Vector3(0, 0, d.z));
+            }
             if (Game.Hero) p = Game.Hero.Center+Vector3.ClampMagnitude(p-Game.Hero.Center, Leash);
             transform.position = p;
         }

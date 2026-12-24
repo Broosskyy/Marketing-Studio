@@ -55,6 +55,8 @@ namespace Nexus
             public double Cost, CostMost;
             public int Held = Cam.Held;
             public ITarget Boss;
+            /// <summary>What the test player looks at. Whoever turns to the small ones does not expect the big one in the picture.</summary>
+            public ITarget Aimed;
             /// <summary>Turning by the test bot, which is no fault of the camera. Told: numbers for the report, without a verdict.</summary>
             public bool Steered, Told;
             public readonly StringBuilder Notes = new StringBuilder();
@@ -66,13 +68,33 @@ namespace Nexus
 
             bool hold, rode;
             /// <summary>The next picture starts afresh, after a teleport by the test.</summary>
-            public void Cut() { run = 0; hold = false; }
+            public void Cut() { run = 0; hold = false; last.Clear(); }
+            /// <summary>The pictures that led to a jump or to a hidden hero, line by line.</summary>
+            public readonly StringBuilder Story = new StringBuilder();
+            readonly Queue<string> last = new Queue<string>();
+            int told, tell, lost, tooNear, covered, outside, unframed;
+            public void Hear(string line)
+            {
+                last.Enqueue(line);
+                if (last.Count > 45) last.Dequeue();
+                if (tell > 0) { tell--; Story.AppendLine(line); }
+            }
+            void Tell(string what)
+            {
+                if (tell > 0 || told > 14) return;
+                told++;
+                Story.AppendLine().AppendLine($"# {Name}: {what}");
+                foreach (var l in last) Story.AppendLine(l);
+                Story.AppendLine("#");
+                tell = 12;
+            }
+            public string Why => $"  {Name}: hero hidden in {tooNear} pictures by a lens closer than .8 m, in {covered} by something in between, in {outside} by standing outside the picture";
             /// <summary>Nothing counts from here to the next cut: the test puts the hero somewhere else.</summary>
             public void Hold() => hold = true;
 
-            static bool Inside(Vector3 p, Vector3 eye)
+            static bool Inside(Vector3 p, Vector3 eye, float small)
             {
-                if (Physics.CheckSphere(p, .07f, L.Sight, QueryTriggerInteraction.Ignore)) return true;
+                if (Physics.CheckSphere(p, .07f*small, L.Sight, QueryTriggerInteraction.Ignore)) return true;
                 // A way out that meets a wall which cannot be seen on the way back ends inside of it.
                 return Physics.Linecast(eye, p, L.Sight, QueryTriggerInteraction.Ignore) && !Physics.Linecast(p, eye, L.Sight, QueryTriggerInteraction.Ignore);
             }
@@ -97,7 +119,7 @@ namespace Nexus
                 CostMost = Math.Max(CostMost, Cam.Cost);
                 if (Modes.Count < 40) Modes.Add(Cam.Mode);
                 Vector3 eye = Cam.Ride ? hero+Vector3.up*1.6f : h.Rig.Chest.position;
-                bool wall = Inside(p, eye);
+                bool wall = Inside(p, eye, Mathf.Min(1, Size(h)));
                 if (wall) { Wall++; if (Wall < 6) Notes.AppendLine($"  {Name}: camera in a wall at {p:0.00}, hero {hero:0.00}, yaw {Cam.Yaw:0} pitch {Cam.Pitch:0}, {Cam.Report()}"); }
                 bool scoped = h.Aiming && h.Guns.Zoom > 3;
                 int n = Physics.OverlapSphereNonAlloc(p, .12f, near, 1<<L.Foe | 1<<L.Vehicle, QueryTriggerInteraction.Ignore);
@@ -110,10 +132,12 @@ namespace Nexus
                 else if (scoped) Scoped++;
                 else if (pressed) { Near++; if (See(h, p, hero, false)) NearSeen++; }
                 else See(h, p, hero, true);
-                if (Boss != null && Boss.Alive && !h.Dead && !scoped)
+                if (Boss != null && Boss.Alive && !h.Dead && !scoped && (Aimed == null || Aimed == Boss))
                 {
                     Bosses++;
-                    if (Cam.OnScreen(Boss.Center, out _) && Cam.OnScreen(h.Center, out _)) Framed++;
+                    bool there = Cam.OnScreen(Boss.Center, out var bv), here = Cam.OnScreen(h.Center, out var hv);
+                    if (there && here) Framed++;
+                    else if (unframed++ < 6) Notes.AppendLine($"  {Name}: not both in the picture, opponent {bv:0.00} at {(Boss.Center-h.Center).magnitude:0.0} m, hero {hv:0.00}, yaw {Cam.Yaw:0} pitch {Cam.Pitch:0}, {Cam.Report()}");
                 }
                 bool other = rode != (bool)Cam.Ride;                  // got in or out: the picture moves on, the measured body is another one
                 rode = Cam.Ride;
@@ -140,8 +164,12 @@ namespace Nexus
                 bool shown = Shown(h), seen = shown && trunk && k >= 2;
                 if (!count) return seen;
                 if (shown) Points += k/5f;
-                if (seen) Seen++;
-                else if (Judged-Seen < 9) Notes.AppendLine($"  {Name}: hero not seen ({k} of 5 points, drawn {shown}) from {p:0.00}, hero {hero:0.00}, yaw {Cam.Yaw:0} pitch {Cam.Pitch:0}, {Cam.Report()}, v {h.Velocity.magnitude:0.0}");
+                if (seen) { Seen++; lost = 0; return true; }
+                if ((p-r.HeadBone.position).magnitude < .8f*z) tooNear++;
+                else if (Cam.OnScreen(r.HeadBone.position, out _) && Cam.OnScreen(r.Chest.position, out _)) covered++;
+                else outside++;
+                if (++lost == 4) Tell("hero not seen");
+                if (Judged-Seen < 9) Notes.AppendLine($"  {Name}: hero not seen ({k} of 5 points, drawn {shown}) from {p:0.00}, hero {hero:0.00}, yaw {Cam.Yaw:0} pitch {Cam.Pitch:0}, {Cam.Report()}, v {h.Velocity.magnitude:0.0}");
                 return seen;
             }
             static float Size(Hero h) => h.transform.lossyScale.y;
@@ -159,7 +187,7 @@ namespace Nexus
                 float arc = Mathf.Max(Vector3.Distance(p, hero), 1.5f)*turn*Mathf.Deg2Rad;
                 float jump = Mathf.Max(0, (p-cam).magnitude-(hero-at).magnitude-arc*1.05f)*k;
                 if (jump > Jump) Jump = jump;
-                if (jump > .5f) { Jumps++; if (Jumps < 10) Notes.AppendLine($"  {Name}: camera jumps {jump:0.00} m from {cam:0.00} to {p:0.00}, hero {hero:0.00}, turn {turn:0.0}, {Cam.Report()}, v {h.Velocity.magnitude:0.0}"); }
+                if (jump > .5f) { Jumps++; Tell($"jump of {jump:0.00} m"); if (Jumps < 10) Notes.AppendLine($"  {Name}: camera jumps {jump:0.00} m from {cam:0.00} to {p:0.00}, hero {hero:0.00}, turn {turn:0.0}, {Cam.Report()}, v {h.Velocity.magnitude:0.0}"); }
                 if (!Steered) Turn = Mathf.Max(Turn, (turn-input)*k);
                 Vector3 now = p-hero;
                 if (run > 2) { float s = (now-2*rel+relOld).magnitude*1000; Shiver += s; ShiverMax = Mathf.Max(ShiverMax, s); }
@@ -228,15 +256,20 @@ namespace Nexus
             string only = Argument("-nexus-scenes");
             return string.IsNullOrEmpty(only) || only.Split(',').Contains(name);
         }
+        readonly StringBuilder story = new StringBuilder();
         IEnumerator Scene(string name, IEnumerator play, ITarget boss = null, bool steered = false)
         {
             watch = new Watcher { Name = name, Boss = boss, Steered = steered };
             watched.Add(watch);
+            Cam.Trace = watch.Hear;
             yield return play;
             var w = watch;
             watch = null;
+            Cam.Trace = null;
             Controls.LetGo();
             if (w.Notes.Length > 0) log.Append(w.Notes);
+            log.AppendLine(w.Why);
+            story.Append(w.Story);
             Debug.Log("CAMERA "+w.Row);
         }
 
@@ -355,6 +388,7 @@ namespace Nexus
                 ITarget foe = null;
                 float best = 9e9f;
                 foreach (var x in Combat.Targets) if (x.Side == 1 && x.Alive) { float d = (x.Center-h.Center).sqrMagnitude; if (d < best) { best = d; foe = x; } }
+                if (watch != null) watch.Aimed = foe;
                 if (foe != null) Turn(foe.Center, 260);
                 bool gun = t%9 < 5;
                 Controls.Keep("fire", gun);
@@ -441,6 +475,8 @@ namespace Nexus
             yield return Shot("drive_"+v.Title);
             v.Exit();
             yield return Wait(1.2f);
+            watch.Hold();
+            v.Place(at+Quaternion.Euler(0, yaw, 0)*Vector3.back*60+Vector3.up*.2f, yaw);     // out of the way of the next one
         }
 
         // ---------------------------------------------------------------- the part
@@ -550,6 +586,7 @@ namespace Nexus
             var s = new StringBuilder("scene;pictures;in a wall;in a body;player seen %;points of the body seen %;largest jump m;jumps over 0.5 m;turned by itself deg;trembling mm;largest trembling mm;boss and player in the picture %;back to a wall %;player seen with these %;stood aside;camera ms;camera ms at most;situations\n");
             foreach (var w in watched) s.AppendLine(w.Row);
             Table("camera", s);
+            Table("camera_story", new StringBuilder(Cam.Traced+"\n").Append(story));
             Judge();
         }
         /// <summary>A target that circles and jumps is kept in view while the hero walks around it.</summary>
@@ -628,7 +665,9 @@ namespace Nexus
             yield return Dress(Form.Suit, "halcyon");
             yield return Straight();
             var b = h.Body;
-            var (tall, view) = (b.Height, b.Camera);
+            var foot = h.GetComponent<CharacterController>();
+            var (tall, view, step) = (b.Height, b.Camera, foot.stepOffset);
+            foot.stepOffset = .05f;
             foreach (float t in new[] { .3f, .8f, 3, 6, 12, 25 })
             {
                 b.Height = t;
@@ -655,6 +694,7 @@ namespace Nexus
             b.Height = tall;
             b.Camera = view;
             h.transform.localScale = Vector3.one;
+            foot.stepOffset = step;
             yield return Place(open, Vector3.forward);
         }
 
@@ -811,7 +851,9 @@ namespace Nexus
             yield return See("fight", .8f);
             Controls.Press("melee");
             yield return See("melee", .2f);
-            yield return Wait(1);
+            yield return Start_();                              // the strike has carried the hero to the opponent
+            f = Dummy<Skitter>(open+Vector3.forward*9, 90000);
+            f.Awake = true;
             Aim(f.Center);
             yield return null;
             Controls.Press("lock");
@@ -827,10 +869,16 @@ namespace Nexus
             yield return See("change", .5f);
             yield return Wait(2);
             yield return Start_();
-            if (Along(walls, out Vector3 start, out Vector3 along))
+            var side = Spots(1, 1, (p, d) =>
+            {
+                if (!Wall(p, d, 5, out var w)) return (false, p, d);
+                bool ok = Along(new[] { (new Vector3(w.point.x, p.y, w.point.z)+w.normal*.5f, w.normal) }, out var s, out var a);
+                return (ok, s, a);
+            }, 4);
+            if (side.Count > 0)
             {
                 watch.Hold();
-                yield return Place(start, along);
+                yield return Place(side[0].p, side[0].d);
                 watch.Cut();
                 Controls.AutoMove = Vector2.up;
                 Controls.Keep("boost", true);
