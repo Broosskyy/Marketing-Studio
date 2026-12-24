@@ -60,6 +60,8 @@ namespace Nexus
         }
         bool Has(CarryAt c) { foreach (var i in Items) if (i.D.Carry == c) return true; return false; }
 
+        /// <summary>It is being loaded or looked at.</summary>
+        public bool Handled => load > .1f || look > .1f;
         /// <summary>A shot: the weapon runs back into the shoulder and rises.</summary>
         public void Shot(float kick) { pushV -= Mathf.Min(1.5f, .55f+kick*.35f); riseV += Mathf.Min(260, 50+kick*62); if (Main != null) Main.Since = 0; }
 
