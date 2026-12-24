@@ -41,16 +41,16 @@ namespace Nexus
             float right = r+172*k;   // left of the three buttons in the upper corner
             vitals.At(0, 0, zoneAt, 6*k, 430, 110, .5f, 0);
             vitals.localScale = Vector3.one*fit;
-            feed.At(0, 1, l, -72*k, 420, 400, 0, 1);
+            feed.At(0, 1, l+150*k, -52*k, 420, 400, 0, 1);   // between the buttons of the left hand and the hero
             credits.At(1, 1, -right-40, -14*k, 300, 44);
-            place.At(0, 1, l, -44*k, 600, 50);
+            place.At(0, 1, l, -49*k, 600, 50);
             gunBox.At(0, 0, zoneAt, 6*k+118*fit, 420, 120, .5f, 0);
             compass.sizeDelta = new Vector2(Mathf.Min(760, w-2*Mathf.Max(right+150, l+300)), 60);
             bossBox.localScale = Vector3.one*.8f;
             flight.At(.5f, .5f, Mathf.Max(-470, l+130*k*TouchLayout.Scale(new Vector2(s.width, s.height)/Device.Density)-w*.5f), 40, 200, 110, 0, .5f);
-            vehT.At(1, 1, -r, -56*k, 400, 90);
-            vehBoost.transform.parent.At(1, 1, -r, -56*k-96, 320, 12);
-            vehArmor.transform.parent.At(1, 1, -r, -56*k-114, 320, 8);
+            vehT.At(1, 1, -r, -60*k, 400, 76);
+            vehBoost.transform.parent.At(1, 1, -r, -60*k-84, 320, 12);
+            vehArmor.transform.parent.At(1, 1, -r, -60*k-100, 320, 8);
             note.At(.5f, 1, 0, -88*k, 1000, 34);
             float low = 6*k+118*fit;
             sub.At(0, 0, zoneAt, low+74, Mathf.Max(zoneWide, 560), 72, .5f, 1);

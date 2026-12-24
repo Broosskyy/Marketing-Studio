@@ -63,7 +63,7 @@ namespace Nexus
             {
                 case "Game": Ch("Difficulty", Challenge.All.Take(Director.FoldOpen ? 4 : 3).Select(c => c.Name).ToArray(), () => Settings.Difficulty, v => Settings.Difficulty = v); if (!Director.FoldOpen) Ui.Text(list, "The hardest difficulty, Fold, opens after chapter 6.", 23, Ui.Muted, TextAnchor.UpperRight).Row(30); Sl("Look sensitivity", .2f, 3, () => Settings.Sensitivity, v => Settings.Sensitivity = v, v => v.ToString("0.0")); Tg("Invert vertical look", () => Settings.InvertY, v => Settings.InvertY = v); Sl("Camera shake", 0, 1.5f, () => Settings.Shake, v => Settings.Shake = v, Pc); Tg("Controller vibration", () => Settings.Vibration, v => Settings.Vibration = v); Tg("Damage numbers", () => Settings.Numbers, v => Settings.Numbers = v); Tg("Subtitles", () => Settings.Subtitles, v => Settings.Subtitles = v); Tg("Darker menu backgrounds", () => Settings.Contrast, v => Settings.Contrast = v); break;
                 case "Picture": 
-                    Ch("Quality", Settings.LevelNames, () => Settings.Level, v => Settings.Pick(v));
+                    Ch("Quality", Settings.LevelNames.Take(Profiles.Limit+1).ToArray(), () => Settings.Level, v => Settings.Pick(v));
                     Tg("Adjust the quality to the speed", () => Settings.Auto, v => Settings.Auto = v);
                     if (Settings.CanResize) Ch("Resolution", Settings.Resolutions, () => Settings.Resolution, v => Settings.Resolution = v);
                     if (Settings.Mobile) Ch("Battery saver", new[] { "Off", "Automatic", "On" }, () => (int)Settings.Battery, v => Settings.Battery = (Saver)v);

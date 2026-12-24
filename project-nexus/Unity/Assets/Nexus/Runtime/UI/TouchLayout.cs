@@ -44,19 +44,19 @@ namespace Nexus
             {
                 new TouchSpot("fire", "gun", 98, 80, 88), new TouchSpot("jump", "jump", 38, 152, 60), new TouchSpot("dash", "dash", 184, 46, 60), new TouchSpot("melee", "sword", 174, 118, 60), new TouchSpot("aim", "eye", 34, 220, 56),
                 new TouchSpot("power", "rift", 120, 184, 64), new TouchSpot("ultimate", "ult", 102, 256, 60), new TouchSpot("down", "down", 250, 42, 52), new TouchSpot("block", "shield", 240, 130, 52), new TouchSpot("grapple", "arrow", 190, 188, 52),
-                new TouchSpot("reload", "reload", 168, 252, 50), new TouchSpot("swap", "gun", 250, 252, 52), new TouchSpot("fly", "wing", 250, 192, 50), One, Two, Three, Four, Act,
+                new TouchSpot("reload", "reload", 168, 252, 50), new TouchSpot("swap", "swap", 250, 252, 52), new TouchSpot("fly", "wing", 250, 192, 50), One, Two, Three, Four, Act,
                 new TouchSpot("forms", "suit", 36, 206, 54, true), new TouchSpot("kit", "heal", 100, 222, 52, true), Pause, Map, Inventory,
             },
             [Stand.Fly] = new[]
             {
                 new TouchSpot("fire", "gun", 112, 84, 84), new TouchSpot("jump", "jump", 36, 186, 56), new TouchSpot("down", "down", 34, 118, 56), new TouchSpot("boost", "boost", 198, 48, 60), new TouchSpot("melee", "sword", 190, 120, 56),
                 new TouchSpot("power", "rift", 136, 174, 64), new TouchSpot("aim", "eye", 34, 254, 52), new TouchSpot("ultimate", "ult", 106, 248, 60), new TouchSpot("dash", "dash", 264, 46, 52), new TouchSpot("fly", "wing", 208, 188, 52), new TouchSpot("grapple", "arrow", 254, 130, 52),
-                new TouchSpot("reload", "reload", 172, 250, 50), new TouchSpot("swap", "gun", 256, 252, 52), OneUp, TwoUp, Three, Four, Act,
+                new TouchSpot("reload", "reload", 172, 250, 50), new TouchSpot("swap", "swap", 256, 252, 52), OneUp, TwoUp, Three, Four, Act,
                 new TouchSpot("forms", "suit", 36, 206, 54, true), new TouchSpot("kit", "heal", 100, 222, 52, true), Pause, Map, Inventory,
             },
             [Stand.Car] = new[]
             {
-                new TouchSpot("gas", "jump", 72, 92, 92), new TouchSpot("back", "down", 168, 64, 66), new TouchSpot("brake", "swap", 160, 144, 60), new TouchSpot("boost", "boost", 62, 186, 66), new TouchSpot("horn", "impact", 238, 128, 50), new TouchSpot("fly", "wing", 136, 222, 54), new TouchSpot("reload", "reload", 214, 196, 50), Act, Pause, Map,
+                new TouchSpot("gas", "jump", 72, 92, 92), new TouchSpot("back", "down", 168, 64, 66), new TouchSpot("brake", "lock", 160, 144, 60), new TouchSpot("boost", "boost", 62, 186, 66), new TouchSpot("horn", "impact", 238, 128, 50), new TouchSpot("fly", "wing", 136, 222, 54), new TouchSpot("reload", "reload", 214, 196, 50), Act, Pause, Map,
             },
             [Stand.Tank] = new[] { new TouchSpot("fire", "impact", 104, 88, 92), new TouchSpot("aim", "gun", 44, 176, 66), new TouchSpot("boost", "boost", 196, 52, 64), Act, Pause, Map },
             [Stand.Mech] = new[] { new TouchSpot("fire", "gun", 104, 88, 92), new TouchSpot("aim", "missile", 44, 176, 66), new TouchSpot("melee", "sword", 188, 128, 62), new TouchSpot("boost", "boost", 198, 48, 62), new TouchSpot("jump", "jump", 124, 194, 62), Act, Pause, Map },
@@ -70,7 +70,7 @@ namespace Nexus
             [Stand.Online] = new[]
             {
                 new TouchSpot("fire", "gun", 98, 80, 88), new TouchSpot("jump", "jump", 38, 152, 60), new TouchSpot("dash", "dash", 184, 46, 60), new TouchSpot("melee", "sword", 174, 118, 60), new TouchSpot("aim", "eye", 34, 220, 56), new TouchSpot("down", "down", 250, 42, 52),
-                new TouchSpot("reload", "reload", 116, 186, 56), new TouchSpot("swap", "gun", 206, 198, 54), Pause, Map,
+                new TouchSpot("reload", "reload", 116, 186, 56), new TouchSpot("swap", "swap", 206, 198, 54), Pause, Map,
             },
         };
         public static IReadOnlyList<TouchSpot> Of(Stand s) => sets[s];
@@ -134,7 +134,7 @@ namespace Nexus
         {
             var at = Where(stand, Act, area);
             float way = LeftHanded ? 1 : -1, from = at.x-way*Pill*.5f, to = Where(stand, Stick, area).x-way*(Big(Stick, area)*.5f+8);
-            float wide = Mathf.Clamp(want, 96, Mathf.Clamp(Mathf.Abs(to-from), Pill, 240));
+            float wide = Mathf.Clamp(want, 96, Mathf.Clamp(Mathf.Abs(to-from), Pill, 172));
             return (new Vector2(from+way*wide*.5f, at.y), wide);
         }
 

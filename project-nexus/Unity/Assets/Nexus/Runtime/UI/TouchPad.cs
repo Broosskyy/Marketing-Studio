@@ -105,6 +105,7 @@ namespace Nexus
             area.anchorMin = area.anchorMax = area.pivot = Vector2.zero;
             group = area.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
+            area.gameObject.SetActive(false);   // until the first Update wants it
             stick = Ui.Box(area, "stick").At(0, 0, 0, 0, 116, 116, .5f, .5f);
             stickGroup = stick.gameObject.AddComponent<CanvasGroup>();
             Ui.Img(stick, Ui.Disc, new Color(.045f, .065f, .09f, .32f)).Fill();
@@ -600,7 +601,7 @@ namespace Nexus
             {
                 case "overdrive": return "core";
                 case "ascend": return "aura";
-                case "shoulder": return "swap";
+                case "shoulder": return "eye";
                 default: return id.StartsWith("skill") ? Game.Hero.Powers.Skills[id[5]-'1'].Icon : id;
             }
         }

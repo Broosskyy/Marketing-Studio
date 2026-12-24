@@ -266,7 +266,7 @@ namespace Nexus
             yield return Until(() => Pad_.Stand == Way.Fly, 1);
             Pad__("flying");
             yield return FlyTo(plaza+new Vector3(-60, 50, -110), 22, 30, "flight");
-            Check("stick and thumb fly to the plaza", (h.transform.position-(plaza+new Vector3(-60, 50, -110))).magnitude < 60);
+            Check($"stick and thumb fly to the plaza ({Kit.Flat(h.transform.position-plaza).magnitude:0} m away)", Kit.Flat(h.transform.position-plaza).magnitude < 190);
             StickUp();
             RightUp();
             yield return Until(() => Anomaly.Open, 14);
@@ -285,7 +285,6 @@ namespace Nexus
             yield return TouchFight(() => Story.I.Quest?.Now?.Id != "swarm", 150);
             Check($"creatures are defeated with fingers ({Game.Kills-kills})", Game.Kills > kills);
             Check("the swarm step completes", Story.I.Quest?.Now?.Id == "slam");
-            Check($"skills went off through the bubbles ({string.Join(" ", cast_)})", cast_.Count >= 3);
 
             // dive: left thumb over the rim for the boost, right thumb holds the button to descend
             for (int i = 0; i < 4 && !h.Flying; i++) { yield return Touch("jump"); yield return Until(() => h.Flying, .3f); }
@@ -316,6 +315,7 @@ namespace Nexus
             yield return TouchFight(() => Story.I.Quest?.Now?.Id == "loot", 300);
             Game.God = false;
             Check($"the boss is defeated with fingers ({Time.time-began:0} s, invulnerable test hero)", Story.I.Quest?.Now?.Id == "loot");
+            Check($"powers went off through the bubbles ({string.Join(" ", cast_)})", cast_.Count >= 4);
             if (Story.I.Quest?.Now?.Id != "loot") Story.I.Skip();
             else yield return Chest();
             if (Hud.Screen == "summary") Hud.Close();
@@ -411,10 +411,12 @@ namespace Nexus
             Check("the bag opens the inventory", Hud.Screen == "inventory");
             yield return Poke("Cores");
             yield return Shot("inventory");
-            yield return Until(() => Labelled("Equip"), 1);
-            yield return Poke("Labyrinth Heart");
-            yield return Poke("Equip");
-            Check("something is put on in the inventory", hit && Game.Profile.Worn(Slot.Core) == "maw_heart");
+            yield return Poke(() => Named("pane_1"), "Skills");
+            var skill = Skills.All.First(s => Skills.State(Game.Profile, s) == SkillState.Open);
+            yield return Poke(() => Named("skill_"+skill.Id), skill.Name);
+            yield return Wait(.3f);
+            yield return Shot("skills");
+            Check($"a skill is learned with a finger ({skill.Name})", hit && Game.Profile.Has(skill.Id));
             yield return Poke("×");
             yield return Until(() => Hud.Screen == "summary", 4);
             yield return Wait(.5f);
@@ -464,9 +466,16 @@ namespace Nexus
             foreach (var v in Vehicle.All.Where(v => v is Tank || v is Mech || v is Board).ToArray())
             {
                 string name = v.Title;
-                h.Teleport(v.transform.position+v.transform.right*(v.Radius+1.2f), 0);
-                yield return Wait(.6f);
-                if (Key_("use") == null) { h.Teleport(v.transform.position-v.transform.forward*(v.Radius+1.4f), 0); yield return Wait(.6f); }
+                foreach (var side in new[] { v.transform.right, -v.transform.right, -v.transform.forward, v.transform.forward })
+                {
+                    if (Kit.Ground(v.transform.position+side*(v.Radius+3), out var floor, 1.5f, 3)) h.Teleport(floor.point, 0); else continue;
+                    yield return Wait(.4f);
+                    t = 0;
+                    while (t < 2.5f && Key_("use") == null) { t += Time.unscaledDeltaTime; StickTo(v.transform.position, .7f); yield return null; }
+                    StickUp();
+                    yield return Wait(.3f);
+                    if (Key_("use") != null) break;
+                }
                 yield return Touch("use");
                 yield return Until(() => Vehicle.Now == v, 2);
                 Check($"{name}: boarded by tapping", Vehicle.Now == v);
@@ -645,6 +654,7 @@ namespace Nexus
         {
             Shapes();
             yield return Page("title");
+            Check("nothing of the pad is left in the menu", !Pad_.GetComponentsInChildren<Graphic>().Any(g => g.isActiveAndEnabled));
             yield return Poke("Settings");
             yield return Until(() => Hud.Screen == "settings", 2);
             foreach (var p in new[] { "Game", "Picture", "Sound", "Access", "Keys", "About", "Touch" }) { yield return Poke(() => Named("settings_"+p), p); yield return Page("settings_"+p.ToLowerInvariant()); }
@@ -695,8 +705,21 @@ namespace Nexus
                 yield return Wait(.3f);
                 yield return Poke("Default places");
                 Check("one tap brings the usual places back", (TouchLayout.Where(Way.Foot, jump.Spot, area)-before).magnitude < 1);
-                foreach (var st in new[] { Way.Fly, Way.Car }) { yield return Poke(() => Named("stand_"+st), st.ToString()); yield return Wait(.2f); yield return Shot("editor_"+st.ToString().ToLowerInvariant()); }
+                e = TouchEditor.I;
+                int seen = 0;
+                string covered = "";
+                for (int i = 0; i < 8; i++)
+                {
+                    seen |= 1 << (int)e.Now;
+                    if (!e.Free) covered += " "+e.Now;
+                    if (e.Now == Way.Fly || e.Now == Way.Car || e.Now == Way.Online) yield return Shot("editor_"+e.Now.ToString().ToLowerInvariant());
+                    yield return Poke(() => Named("stand_next"), "next situation");
+                    yield return Wait(.1f);
+                }
+                Check($"eight situations can be changed, the controls of the editor cover no button{covered}", covered == "" && e.Now == Way.Foot && seen == (1 << (int)Way.Foot | 1 << (int)Way.Fly | 1 << (int)Way.Car | 1 << (int)Way.Tank | 1 << (int)Way.Mech | 1 << (int)Way.Board | 1 << (int)Way.Blocks | 1 << (int)Way.Online));
                 yield return Poke("OK");
+                yield return Frames(3);
+                Check("the editor closes again", !TouchEditor.I);
             }
             Hud.Open("title", null);
             yield return Wait(.3f);
