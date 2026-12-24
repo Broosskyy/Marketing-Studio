@@ -267,7 +267,7 @@ namespace Nexus
             for (int i = 0; i < N; i++) { var t = stone[i] = Kit.Child(Root, "stone"); t.gameObject.AddComponent<MeshFilter>().sharedMesh = ShardMesh(i%4); t.gameObject.AddComponent<MeshRenderer>().sharedMaterial = i%5 == 0 ? PilotMats.Chalk : PilotMats.Basalt; s[i] = R(.08f, .26f)*W; p[i] = Floor(At+Quaternion.Euler(0, R(0, 360), 0)*Vector3.forward*Mathf.Sqrt(R(.02f, 1))*Def.Radius*W)+Vector3.up*s[i]*.2f; t.position = p[i]; t.rotation = UnityEngine.Random.rotation; t.localScale = Vector3.zero; }
             hum = Sfx.Loop("gravity_well", Root, 18); hum.transform.position = centre; Sfx.Play("gravity_well", At, .8f, .7f, 20);
         }
-        protected override void Act(in Cue c) { Vector3 was = At; At = Floor(PilotField.U(c.At)); centre += At-was; for (int i = 0; i < N; i++) p[i] += At-was; }
+        protected override void Act(in Cue c) { At = Floor(At); Vector3 d = At+Vector3.up*(3.6f*W+.6f)-centre; centre += d; for (int i = 0; i < N; i++) p[i] += d; }
         protected override void Other(in Cue c)
         {
             if (c.Kind == CueKind.FieldOn) field = true;
