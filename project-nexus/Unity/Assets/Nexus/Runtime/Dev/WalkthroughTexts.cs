@@ -499,6 +499,8 @@ namespace Nexus
                     yield return Legible("atelier "+e.Label, false);
                 }
             }
+            var ids = Showroom.I.Entries.Where(x => char.IsLower(x.Name[0])).Select(x => x.Name).ToArray();
+            Check($"every sound and model has a name{(ids.Length > 0 ? ", not "+string.Join(", ", ids.Take(8)) : "")}", ids.Length == 0);
             Hud.Close();
             Showroom.I.Leave();
             yield return Wait(2);
