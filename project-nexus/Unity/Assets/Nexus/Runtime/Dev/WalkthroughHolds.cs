@@ -33,6 +33,7 @@ namespace Nexus
             RenderPipelineManager.beginCameraRendering += Whole;
             var t = new StringBuilder(Head_);
             var askew = new List<string>();
+            var around = new List<string>();
             string[] sees = Picked("see", "right,left,front,hand,support"), all = Picked("pose", "aim,ready,run,sprint,reload_22,reload_60,reload_80"), edged = Picked("pose", "carried,drawn,swing_10,swing_22,swing_36,block,run");
             if (Picked("body", "enemies").Contains("enemies")) yield return Armed(at, sees, t);
             foreach (var (name, form, armour) in wearers)
@@ -52,6 +53,9 @@ namespace Nexus
                         Note(t, name, g, poses[i]);
                         float off = Game.Hero.Rig.Grip.Askew(out string which);
                         if (off > 12) askew.Add($"{name} {g} {poses[i]}: {which} {N(off)}");
+                        // a hand that holds on behind the back is on the handle by the numbers and still wrong
+                        var rig = Game.Hero.Rig;
+                        if (rig.Grip.TwoHanded && !Game.Hero.Blade.Swinging) { float behind = -rig.Chest.InverseTransformPoint(rig.HandL.position).z*rig.Chest.lossyScale.z*1000; if (behind > 0) around.Add($"{name} {g} {poses[i]}: {N(behind)}"); }
                         for (int k = 0; k < sees.Length; k++)
                         {
                             See(sees[k]);
@@ -67,6 +71,7 @@ namespace Nexus
             RenderPipelineManager.beginCameraRendering -= Whole;
             settle = 0;
             Check("what hangs on the back lies flat on it"+(askew.Count > 0 ? "   "+string.Join(" | ", askew) : ""), askew.Count == 0);
+            Check("the second hand never reaches around the back"+(around.Count > 0 ? "   "+string.Join(" | ", around) : ""), around.Count == 0);
             Table("holds", t);
             Game.God = false;
         }

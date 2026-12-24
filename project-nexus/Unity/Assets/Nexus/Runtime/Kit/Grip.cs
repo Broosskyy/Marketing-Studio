@@ -86,8 +86,8 @@ namespace Nexus
             Turn(m, dt); Vector3 dir = Direction(m); var body_ = Body(m, dir, dt); var pose = body_;
             var rel = Lies(m, 0, 0); if (lead < 1) { var hand = Pos3.Of(R.Hand)*rel.Inverse; pose = Pos3.Lerp(hand, pose, Kit.Ease(lead)); }
             float o = Kit.Ease(m.Out); if (m.Out < 1) { var from = Place(m); pose = Pos3.Lerp(from, pose, o); pose.P += (root.right*.10f*Mathf.Sign(root.InverseTransformPoint(from.P).x+.02f)+root.forward*.05f)*Mathf.Sin(o*Mathf.PI)*scale; }
-            // while the weapon is looked at it hangs free, so it comes as near as the left arm needs
-            if (look > .01f && leftW > 0) { Vector3 c = pose.At(OnPoint(m, m.D.From)), to = L.Up.position-c; float over = to.magnitude-.585f*scale; if (over > 0) pose.P += to.normalized*(Mathf.Min(over, .14f*scale)*look*Kit.Ease(leftW)); }
+            // what does not aim hangs free, so it comes as near as the left arm needs
+            float free = Mathf.Max(look, 1-aim*lead); if (free > .01f && leftW > 0 && !reloading) { Vector3 c = pose.At(OnPoint(m, m.D.From)), to = L.Up.position-c; float over = to.magnitude-.585f*scale; if (over > 0) pose.P += to.normalized*(Mathf.Min(over, .14f*scale)*free*Kit.Ease(leftW)); }
             float worked = Worked(m, reloading); Head(m, pose, dir, aim*lead*o);
             // right hand
             rightW = Mathf.Max(Kit.Ease(lead), 1-o)*Mathf.Clamp01(m.Out*3.5f); var goal = pose*rel; Vector3 up = lean*Vector3.up, side = lean*Vector3.right, fwd = lean*Vector3.forward, hintR = side*tuned.ElbowR.x+up*tuned.ElbowR.y+fwd*tuned.ElbowR.z; Vector3 shrug = up*(tuned.Shrug*aim*(m.D.Shoulder ? 1 : 0)); if (worked > 0) goal = Pos3.Lerp(goal, Bolt(m, pose), Kit.Ease(worked));
