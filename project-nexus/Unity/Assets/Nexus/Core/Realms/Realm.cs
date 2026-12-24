@@ -45,9 +45,11 @@ namespace Nexus
 
         // ---- abilities
         readonly Dictionary<string, float> power = new Dictionary<string, float>();
+        /// <summary>A realm may colour abilities but not decide a fight: nothing is weaker or stronger than this.</summary>
+        public const float Weakest = .85f, Strongest = 1.15f;
         /// <summary>Strength of an ability family here, 1 when the realm says nothing. Families are named by Core/Abilities.</summary>
         public float Power(string family) => family != null && power.TryGetValue(family, out float v) ? v : 1;
-        public Laws With(string family, float strength) { power[family] = strength; return this; }
+        public Laws With(string family, float strength) { power[family] = System.Math.Max(Weakest, System.Math.Min(Strongest, strength)); return this; }
         public IEnumerable<KeyValuePair<string, float>> Powers => power;
 
         /// <summary>Direction things fall at a place, zero length without gravity.</summary>
@@ -81,6 +83,13 @@ namespace Nexus
         public float Tallest;
         /// <summary>Id of the ground generator, null where the matter is fixed.</summary>
         public string Ground;
+        /// <summary>
+        /// Ground nature made and everybody shares: what one digs there belongs to one everywhere. False for own, made and changed worlds, whose
+        /// owner decides what lies in them. There only so much leaves as was brought in, and a little more, see Exports.
+        /// </summary>
+        public bool Export;
+        /// <summary>Kilograms of the realm's own matter a being may take out per week, all kinds together.</summary>
+        public int Weekly = 5000;
     }
 
     /// <summary>A way between two realms. Going back is a passage of its own, so one-way and changing ways are the same thing.</summary>
