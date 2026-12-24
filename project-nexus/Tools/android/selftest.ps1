@@ -15,7 +15,7 @@ try {
     function New-Apk([string]$name, [string]$extra, [string[]]$abis, [bool]$sign) {
         $work = "$dir\$name"; New-Item -ItemType Directory -Force $work | Out-Null
         @"
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="works.meridian.nexusascension" android:versionCode="204" android:versionName="0.2.4">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="works.meridian.nexusascension" android:versionCode="300" android:versionName="0.3.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/><uses-feature android:glEsVersion="0x00030002"/>
   <uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.VIBRATE"/>$extra
   <application android:label="Test" android:hasCode="false"/>
