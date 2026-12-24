@@ -461,13 +461,17 @@ namespace Nexus
             yield return null;
             int late = 0;
             foreach (float after in new[] { .02f, .06f, .09f })
+            for (int go = 0; go < 10; go++)
             {
                 yield return Place(plate.transform.position+Vector3.up*.5f-laneTo*.6f, laneTo);
                 Controls.AutoMove = Vector2.up;
                 yield return Until(() => !h.Grounded, 3);
+                float left = Time.time-Time.deltaTime;
                 yield return new WaitForSeconds(after);
                 Controls.Press("jump");
                 yield return null;
+                // On a busy PC the picture in which the press arrives can be over the time that is allowed: that try says nothing.
+                bool said = Time.time-left < h.Body.Move.Coyote;
                 yield return null;
                 bool rose = h.Velocity.y > 4;
                 // It was one from the ground if the one in the air is still there afterwards.
@@ -475,9 +479,10 @@ namespace Nexus
                 Controls.Press("jump");
                 yield return null;
                 yield return null;
-                if (rose && h.Velocity.y > 4) late++;
+                if (said && rose && h.Velocity.y > 4) late++;
                 Controls.LetGo();
                 yield return Until(() => h.Grounded, 3);
+                if (said) break;
             }
             Destroy(plate);
             Check($"a jump just after the edge counts as one from the ground ({late} of 3)", late == 3);
