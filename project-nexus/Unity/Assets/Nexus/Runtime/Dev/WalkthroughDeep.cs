@@ -47,7 +47,7 @@ namespace Nexus
             return r;
         }
 
-        static Vector3Int Key(Vector3 p) => new Vector3Int(Mathf.FloorToInt(p.x/Cell), Mathf.FloorToInt(p.y/Cell), Mathf.FloorToInt(p.z/Cell));
+        static Vector3Int CellOf(Vector3 p) => new Vector3Int(Mathf.FloorToInt(p.x/Cell), Mathf.FloorToInt(p.y/Cell), Mathf.FloorToInt(p.z/Cell));
         /// <summary>The surface of the figure as it stands. Both hands are left out, they are meant to touch.</summary>
         void Skin(Rig rig)
         {
@@ -79,7 +79,7 @@ namespace Nexus
                 {
                     Vector3 w = m.MultiplyPoint3x4(p[i]);
                     if ((w-a).sqrMagnitude < .0225f || (w-b).sqrMagnitude < .0225f) continue;
-                    var k = Key(w);
+                    var k = CellOf(w);
                     if (!skin.TryGetValue(k, out var l)) skin[k] = l = new List<(Vector3, Vector3)>();
                     l.Add((w, m.MultiplyVector(n[i]).normalized));
                     skinPoints++;
@@ -105,7 +105,7 @@ namespace Nexus
                 for (int i = 0; i < v.Length; i += 2)
                 {
                     Vector3 p = m.MultiplyPoint3x4(v[i]);
-                    var k = Key(p);
+                    var k = CellOf(p);
                     float best = Cell*Cell*1.5f, side = 0;
                     gunPoints++;
                     for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++)
