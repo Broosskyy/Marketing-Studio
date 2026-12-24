@@ -11,25 +11,116 @@ Dieses Dokument ordnet die Baustellen der Phase 1 und behandelt Kamera, Steuerun
 | 3 | Eröffnung mit zehn Schritten in rund zwei Minuten | Ablauf, Leselast | N1 bis N3 |
 | 4 | Waffe schräg in der Hand, linke Hand daneben, beim Laufen unsichtbar | 396 Messungen und Nahaufnahmen | M4 |
 | 5 | Kein Gewicht: Drehen wie auf dem Teller, kein Bremsen | Filmstreifen | M3 |
-| 6 | Alle Körper bewegen sich gleich | HALCYON und BASALT messgleich | M7, danach Phase 3 |
+| 6 | Alle Körper bewegen sich gleich. **In den Zahlen behoben:** eigene Werte je Körper, 16 Familien liegen bereit | Sprint nach 1,4 s: 11,2 / 15,9 / 12,6 m | Steuerung, Bewegungsbilder in M7 |
 | 7 | Hilfen nennen feste Tasten, auch wenn sie umbelegt sind. **Behoben** | `Vehicle.cs`, `Parkour.cs`, `VoxelZone.cs` | U2 |
-| 8 | Zwei getrennte Bewegungsprogramme für Kampagne und Online | Code | M1 |
+| 8 | Zwei getrennte Bewegungsprogramme für Kampagne und Online. Gemeinsamer Kern liegt bereit, Online ist noch nicht umgestellt | Code | M1 |
 
 Die Reihenfolge der Arbeit folgt nicht genau dem Rang: M1 kommt zuerst, weil sonst alles andere doppelt gebaut wird.
 
 ## Kamera
 
-**Vorhanden und gut:** eine Kamera mit Betriebsarten für Fuß, Flug, Fahrzeug, Atelier und Foto; Ausweichen vor Wänden; Schulterwechsel; Abstand abhängig von Tempo, Flug und Boss; Figur wird ausgeblendet, wenn die Kamera zu nah ist; Regler für Empfindlichkeit, Sichtfeld, Wackeln und Bewegungsunschärfe; Zielhilfe für Controller.
+**Stand Phase 1: im Spiel und gemessen, noch von keinem Menschen abgenommen.** Es gibt eine Kamera mit benannten Situationen als Daten (`Core/Motion/CameraModes.cs`): Erkunden, Sprint, Rutschen, Ducken, Fallen, Klettern, Wandlauf, Seil, Kampf, Nahkampf, Ziel festhalten, Boss, Riesenboss, Zielen mit leichter, normaler und schwerer Waffe, Zielfernrohr, Flug, schneller Flug, Verwandlung, Niederlage, Fahrzeug. Dazu kommen gestellte Aufnahmen, Gespräche und der neue Fotomodus im Pausemenü. Jede Situation ist eine Abweichung von den Maßen des Körpers (`CameraDef`). Deshalb passt dieselbe Tabelle für kleine und große Formen.
 
-| Paket | Inhalt | Umfang |
+**So bleibt der Blick frei:**
+
+- Eine Kugel läuft den Weg der Kamera ab, einmal für jetzt und viermal für die nächste Viertelsekunde. So kommt die Linse vor einer Hausecke rechtzeitig heran, statt davor zu springen.
+- An einer Wand schwenkt sie bis 32 Grad zur freien Seite. Die Blickrichtung bleibt gleich, nur die Figur steht weiter seitlich im Bild.
+- **Pfostenregel:** Laterne oder Baumstamm zwischen Linse und Figur gelten nicht als Wand. Voraussetzung: Das Ding hat eine Rückseite, ist schmaler als anderthalb Körperbreiten, und der Blick ist links und rechts daran vorbei frei. Wer länger als eine halbe Sekunde dahinter stehen bleibt, bekommt die Linse davor.
+- Solange nur eine Vorwarnung vorliegt, bewegt sich die Linse höchstens mit 24 m/s. Steht wirklich eine Wand dazwischen, gilt das nicht.
+- Kleine Gegner werden überblickt, große gelten als Wand. Einem Riesen, der von hinten kommt, weicht die Kamera vorher aus.
+- Der eigene Körper löst sich nur direkt vor der Linse auf. Aufzüge und bewegte Platten nehmen die Kamera mit.
+
+### Vorher und nachher
+
+Dieselbe Strecke mit demselben Prüfspieler, links Version 0.2.4, rechts jetzt. „Drei Körper“ sind Juno, HALCYON und BASALT.
+
+| Ort | Linse in Wand oder Figur | Größter Sprung in einem Bild | Sprünge über 0,5 m | Spieler zu sehen |
+|---|---|---|---|---|
+| An Wänden entlang, drei Körper | 4,8 % → 0,0 % | 3,2 → 0,4 m | 48 → 0 | 81,8 → 90,6 % |
+| Um Hausecken, drei Körper | 18,2 % → 0,0 % | 3,3 → 0,3 m | 73 → 0 | 67,4 → 76,3 % |
+| Enge Räume, drei Körper | 0,8 % → 0,1 % | 3,3 → 1,0 m | 29 → 3 | 97,1 → 99,7 % |
+| Straße mit Sprint und Klettern | 5,1 % → 0,0 % | 1,9 → 0,2 m | 6 → 0 | 99,0 → 99,8 % |
+| Kampf im Freien | 0,1 % → 0,0 % | 0,4 → 0,4 m | 0 → 0 | 98,7 → 99,2 % |
+| Kampf an der Wand | 0,1 % → 0,0 % | 3,1 → 2,5 m | 7 → 1 | 93,3 → 95,1 % |
+| Duell mit Boss | 0,0 % → 0,0 % | 1,2 → 0,3 m | 1 → 0 | 100,0 → 99,5 % |
+| Riesenboss | 0,0 % → 0,0 % | 1,2 → 0,4 m | 14 → 0 | 99,1 → 98,4 % |
+| Flug zwischen Häusern | 0,0 % → 0,0 % | 3,2 → 0,1 m | 3 → 0 | 100,0 → 100,0 % |
+| Fahrzeuge | 0,0 % → 0,2 % | 7,9 → 4,3 m | 7 → 4 | nicht vergleichbar |
+
+**Zusammen:** Die Linse steckte in 1.828 von 44.381 Bildern in einer Wand oder Figur, jetzt in 13 von 38.178. Sprünge über 0,5 m: 188, jetzt 8.
+
+Die letzte Spalte zählt auch Bilder, in denen die Figur mit dem Rücken direkt an einer Wand steht. Dort passt sie kaum ins Bild. Ohne diese Bilder ist der Spieler jetzt in 99,5 % beim Erkunden und in 99,1 % im Kampf zu sehen.
+
+**Boss und Spieler zusammen im Bild:** Duell 97,4 → 97,7 %, Riesenboss 89,7 → 98,0 %.
+
+**Kämpfe laufen nicht jedes Mal gleich ab.** Der größte Sprung im Kampf an der Wand lag in drei Messungen bei 0,8, 0,3 und 2,5 m. Neben den Drehspiegeln der Zisterne steckte die Linse in 0 von 1.485 Bildern im Spiegel.
+
+Gemessen auf einem PC (RTX 5060, 1920 × 1080, Ultra), der gleichzeitig andere Prüfläufe rechnete. Sprünge sind auf 1/60 Sekunde umgerechnet. Auf dem Handy ist die Kamera **nicht** gemessen. Kosten auf dem PC: 0,12 bis 0,45 ms je Bild im Mittel, kein Speicherverbrauch je Bild.
+
+**Prüfteile:** `camera` (Wände, Ecken), `camerarooms` (Räume, Spiegel, Straße), `camerafights` (Kampf, Bosse, Flug, Fahrzeuge), `cameraviews` (Körpergrößen, Gespräche, alle Situationen). Jeder läuft vier bis acht Minuten. Grenzwerte: keine Linse in Wand oder Figur, Spieler im Kampf in 97 % der Bilder zu sehen, sonst in 99,5 %, kein Sprung über 0,5 m, Boss und Spieler zusammen in 90 %.
+
+**Eine Zählweise ist geändert, kein Grenzwert.** Alle fünf Messpunkte für „Spieler zu sehen“ lagen auf der Mittelachse des Körpers. Ein Laternenmast von 13 cm hat eine Kollisionsform von 28 cm und verdeckte sie alle, obwohl links und rechts die Schultern zu sehen waren. Jetzt zählen auch die Ellbogen. Die alte Zählung steht weiter in jeder Tabelle, und die Spalte oben benutzt sie, damit der Vergleich mit 0.2.4 stimmt.
+
+### Körpergrößen
+
+Nichts hängt an 1,8 m oder an einem Kopf. Alle Abstände folgen aus den Maßen des Körpers.
+
+| Höhe des Wesens | Abstand der Linse | Was dann zu beachten ist |
 |---|---|---|
-| C1 | Einstellungen: Abstand (nah, mittel, weit), Empfindlichkeit getrennt für Zielen und Controller, Stärke der Zielhilfe, Totzone, Mitte halten | S |
-| C2 | Kamera-Profil je Körper: Höhe, Abstand, Schulterversatz. Voraussetzung für Golem und Fuchs | M |
-| C3 | Bosse: Rahmen für Held **und** Gegner, Kamera nie im Bosskörper. Heute gibt es eine Sonderregel nur für Mawgrid | M |
-| C4 | Enge Räume: Sichtfeld statt Abstand ändern, Hindernisse vor der Figur ausblenden | M |
-| C5 | Prüfteil *camera*: fährt alle Räume ab und meldet Kamera in Wand, in Figur, in Boss, Sprünge über 0,5 m je Bild, verdeckte Figur | M |
+| 0,2 m | 0,34 m | Unter 0,5 m sieht die Linse schon ab 1 bis 3 cm. Auf dem Handy können ferne Flächen dadurch flimmern, das ist ungeprüft |
+| 3 m | 4,9 m | nichts |
+| 6 m | 8,9 m | Straßen von 10 bis 14 m werden eng. Nötig sind ein Blick von weiter oben und Häuser, die durchsichtig werden |
+| 12 m | 16,5 m | Laternen, Bäume und Autos dürfen nicht mehr als Wand zählen |
+| 30 m | 36,9 m | Sichtweite, Nebel und Schattenweite der Stadt reichen nicht mehr |
+| 60 m | 68 m | wie bei 30 m |
 
-C5 kommt vor C2 bis C4, damit es Vorher-Werte gibt. Ob die Kamera heute in Bosse eindringt, ist **noch nicht gemessen**.
+Gemessen sind 0,3 bis 25 m, und nur im Stehen mit vergrößerter Figur. **Laufen können diese Größen noch nicht:** Die Bewegung rechnet weiter mit einer Kapsel von 1,8 m. Als Nächstes müssen Kapsel, Bodensuche, Kletterhöhen und Wandlauf ihre Maße aus dem Körper nehmen.
+
+### Offen
+
+**78 von 91 Prüfungen der vier Teile bestehen.** Was fehlt:
+
+- **Ausweichen um eine Hausecke:** Einmal sprang die Linse um 2,5 m. Bei 46 m/s ist die Grenze von 24 m/s für Vorwarnungen zu langsam. Ohne die Grenze gab es dafür Rucke bei blindem Alarm. Vorschlag: Die Grenze steigt mit dem Tempo der Figur, abgestimmt mit einer Messung.
+- **Spielhalle:** An einer Stelle ruckt die Linse einmal um 0,5 bis 1 m.
+- **Hoverboard direkt neben einem geparkten Panzer:** Die Linse sprang 4,3 m heran und steckte vier Bilder lang im Panzer. Der Prüflauf hatte die Fahrzeuge auf der Strecke abgestellt, im Spiel ist es selten, aber möglich.
+- **Großer Mech dicht an einer Hauswand:** Hinter ihm ist kein Platz, die Linse kommt mit Rucken bis 0,6 m heran.
+- **Baumstämme und enge Hausecken** verdecken die Figur beim Drehen für Bruchteile einer Sekunde. Deshalb fehlen in sechs Durchgängen bis zu 0,7 Prozentpunkte zum Grenzwert von 99,5 %.
+- **Tresen im Markt:** Seine Kollisionsform ist von außen durchlässig, die Flächen zeigen nach innen. Die neun Bilder in einer Wand stammen von dort. Beheben lässt sich das nur am Modell (`shop_counter`).
+- **Online:** Die Arena hat weiter eine eigene, einfachere Kamera mit festen Abständen für Personen. Sie hält Abstand zu Wänden, aber ohne Vorausschau und ohne Rücksicht auf die Größe des Körpers.
+- **Handy:** keine Messung auf einem Gerät.
+
+## Steuerung
+
+**Stand Phase 1: im Spiel und gemessen, noch von keinem Menschen abgenommen.** Eingabe wird im selben Bild gelesen und angewendet. Taste und Sprung brauchen im Prüfteil genau ein Bild, vorher war es beim Sprung eines mehr. Die Rechnung der Bewegung liefert bei jeder Bildrate denselben Weg.
+
+| Messung | 0.2.4 | jetzt |
+|---|---|---|
+| Größter Unterschied zwischen 30, 60, 144 und 240 Bildern je Sekunde, 40 Wege | 12,7 % | 0,7 % |
+| Halber Stick ergibt diesen Anteil des Lauftempos | 22 % | 44 % |
+| Sprint nach 1,4 s: Juno / HALCYON / BASALT | 11,3 / 15,9 / 15,9 m | 11,2 / 15,9 / 12,6 m |
+| Bremsweg aus dem Sprint: Juno / HALCYON / BASALT | 0,9 / 2,3 / 2,3 m | 1,0 / 2,3 / 2,4 m |
+
+**Zahlen je Körper** stehen in `Core/Body/MoveDef.cs`: Antritt, Bremsen, Umkehren, Lenken, Luftsteuerung, Schwerkraft beim Steigen und Fallen, Ausweichen, Rutschen, Wandlauf, Landung, Flug mit Trägheit und Neigung. `MoveProfiles.cs` enthält 16 fertige Familien (Person, leichter Krieger, Akrobat, Ritter, Golem, Magier, schwebend und weitere), aus denen neue Formen wählen können. Nur Juno, HALCYON und BASALT sind bisher im Spiel und gemessen.
+
+**Gefühl:** Ein Sprung kurz nach der Kante zählt noch, ein Sprung kurz vor der Landung auch. Ein Ausweichen, das einen Moment zu früh kommt, wird nachgeholt. Drehen, Zielen und Fliegen haben je Körper eine Höchstgeschwindigkeit.
+
+**Eigene Seite „Steuerung“ in den Einstellungen:** Empfindlichkeit getrennt für Maus, Controller, Zielen und Zielfernrohr, Totzone, Stärke der Vibration, Kameraabstand, Schulter, Nachführen für Controller und Berührung, Wackeln, ruhigere Kamera.
+
+**Behobene Fehler**, jeweils zuerst mit einer Prüfung auf dem alten Stand gezeigt:
+
+- Zwei Tastenzeilen nacheinander angeklickt: Die erste blieb auf „Press a key“ stehen.
+- Eine geänderte Taste war nach dem Neustart wieder die alte.
+- Menü geschlossen, während eine Zeile auf eine Taste wartet: Die Steuerung war tot, und die nächste Taste wurde belegt.
+- Eine Controllertaste überschrieb beim Belegen die Tastaturtaste.
+- Rechter Stick, Schultertasten und Steuerkreuz schalteten die Tastennamen nicht um.
+- Umgeschaltetes Zielen oder Sprinten blieb nach Menü, Fahrzeug, Niederlage oder Fensterwechsel an.
+- Ausweichen lief nach einem Ortswechsel weiter (11 m).
+
+**Ein Bewegungskern statt zwei (M1): vorbereitet, nicht umgestellt.** Die Kampagne rechnet jetzt mit `Core/Motion`: ohne Unity, ohne Zufall, mit festem Ergebnis je Zeitschritt. Online läuft weiter der alte Kern. Das Online-Programm (`Core/Net/Mover.cs`) ist unverändert. Eine Prüfung vergleicht zwei Abläufe mit festen Prüfzahlen, sodass jede versehentliche Änderung auffällt. Offen sind drei Schritte:
+
+1. Die festen Zahlen des Online-Programms kommen aus `MoveDef`, mit genau den heutigen Werten.
+2. Die neuen Formeln gelten hinter einer neuen Protokollversion, damit alte und neue Fassungen sich nicht mischen.
+3. Der Server bekommt die Kollisionsdaten der Orte. Erst danach kann er jede Bewegung der Kampagne nachrechnen.
 
 ## Kampf
 
