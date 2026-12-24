@@ -23,6 +23,7 @@ namespace Nexus
             yield return Hammer(at, t);
             yield return Cost(at);
             settle = 0;
+            AllKnown();
             Table("hands", t);
             Game.God = false;
         }
@@ -79,6 +80,7 @@ namespace Nexus
                         for (float f = 0; f < (i == 0 ? 1.2f : .75f); f += Time.deltaTime) { body.Show(state, Time.deltaTime); yield return null; }
                         var rig = body.GetComponentInChildren<Rig>();
                         string name = gun == Tables.Guns.Length ? "tideblade" : Tables.Guns[gun].Id;
+                        Known(rig, armour, "online "+name+" "+poses[i].name);
                         var r = Note(t, rig, null, "online "+armour, name, poses[i].name);
                         count++;
                         if (rig.Grip.Loose() is string loose && loose != "") bad.Add($"{armour} {name} {poses[i].name}: magazine of {loose} left behind");

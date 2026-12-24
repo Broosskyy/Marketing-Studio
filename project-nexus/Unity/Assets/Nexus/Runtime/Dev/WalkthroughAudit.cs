@@ -17,6 +17,7 @@ namespace Nexus
     {
         IEnumerator AuditPart(string p)
         {
+            if (p.StartsWith("grips_") || p.StartsWith("holds_")) { only = p.Substring(6); p = p.Substring(0, 5); }
             switch (p)
             {
                 case "grips": return Grips();

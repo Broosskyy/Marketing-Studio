@@ -34,8 +34,10 @@ namespace Nexus
                 foreach (var g in Picked("gun", string.Join(",", guns)))
                 {
                     if (blades.Contains(g)) continue;
+                    // the last motion of the weapon before was a change of form
+                    if (h.Form != form) { h.Change(form, true); yield return Wait(.4f); }
                     yield return Hand_(g, at);
-                    if (g == guns[0] || g == "lark") { yield return Strike_("ready", at); yield return Still(); Sees(h.Rig, name+" "+g); Freeze(false); }
+                    if (g == guns[0] || g == "lark") { yield return Strike_("ready", at); yield return Still(); Known(h.Rig, name, g+" depth"); Sees(h.Rig, name+" "+g); Freeze(false); }
                     var bad = new List<string>();
                     foreach (var p in all)
                     {
@@ -43,6 +45,7 @@ namespace Nexus
                         if (h.Form != form) { h.Change(form, true); yield return Wait(.4f); }
                         yield return Strike_(p, at);
                         yield return Still();
+                        if (p != "change") Known(h.Rig, name, g+" "+p);
                         string why = Judge(t, name, g, p);
                         Freeze(false);
                         if (why != "") bad.Add($"{p}: {why}");
@@ -52,6 +55,7 @@ namespace Nexus
                 }
             }
             RenderPipelineManager.beginCameraRendering -= Shown;
+            AllKnown();
             Table("grips", t);
             Game.God = false;
         }
@@ -78,9 +82,8 @@ namespace Nexus
                 if (r.Two) { Most("left palm", r.PalmL, MostLeft); Most("left wrist", r.WristL, MostWrist); }
                 if (r.Aiming) Most("butt", r.Butt, MostButt);
                 if (r.Aiming && pose != "shot") Most("muzzle", r.Muzzle, MostMuzzle);
-                Deep(Game.Hero.Rig, out float deep, out string where);
-                if (deep < 0) bad.Add("depth not measured");
-                Most("in the body at "+where, deep, MostDeep);
+                if (depth < 0) bad.Add("depth not measured");
+                Most("in the body, "+depthAt, depth, MostDeep);
             }
             t.Append((bad.Count == 0 ? "ok" : string.Join(", ", bad))+";"+line);
             return string.Join(", ", bad);
