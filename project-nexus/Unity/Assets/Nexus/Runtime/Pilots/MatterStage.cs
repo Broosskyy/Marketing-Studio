@@ -93,13 +93,16 @@ namespace Nexus
         }
         /// <summary>All neighbours are known, so the border can be drawn once and for good.</summary>
         bool Whole(int x, int y, int z) { var g = World.Grid; for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++) if (!g.Has(x+a, y+b, z+c) && g.InChunk(x+a, y+b, z+c)) return false; return true; }
+        void Round(int x, int y, int z) { var g = World.Grid; for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++) if (!g.Has(x+a, y+b, z+c) && g.InChunk(x+a, y+b, z+c) && asked.Add(MatterGrid.Key(x+a, y+b, z+c))) make.Enqueue((x+a, y+b, z+c)); }
         /// <summary>Is everything around a place there, with colliders?</summary>
         public bool Ready(V3 c, float r)
         {
-            if (make.Count > 0 || making.Count > 0) return false; int n = 0;
-            foreach (long k in World.Grid.Dirty) { MatterGrid.Unkey(k, out int x, out int y, out int z); if (Near(x, y, z, c, r)) n++; }
-            foreach (var j in jobs) { MatterGrid.Unkey(j.Key, out int x, out int y, out int z); if (Near(x, y, z, c, r)) n++; }
-            return n == 0;
+            // Only what is near counts. The rest of a small realm goes on being made after the arrival.
+            foreach (long k in World.Grid.Dirty) { MatterGrid.Unkey(k, out int x, out int y, out int z); if (Near(x, y, z, c, r)) return false; }
+            foreach (var j in jobs) { MatterGrid.Unkey(j.Key, out int x, out int y, out int z); if (Near(x, y, z, c, r)) return false; }
+            int R = Mathf.CeilToInt(r/16)+1, bx = Mathf.FloorToInt(c.X/16), by = Mathf.FloorToInt(c.Y/16), bz = Mathf.FloorToInt(c.Z/16);
+            for (int y = by-R; y <= by+R; y++) for (int z = bz-R; z <= bz+R; z++) for (int x = bx-R; x <= bx+R; x++) if (Near(x, y, z, c, r) && World.Grid.InChunk(x, y, z) && !World.Grid.Has(x, y, z)) return false;
+            return true;
         }
         static bool Near(int x, int y, int z, V3 c, float r) { float dx = x*16+8-c.X, dy = y*16+8-c.Y, dz = z*16+8-c.Z; return dx*dx+dy*dy+dz*dz < (r+14)*(r+14); }
 
@@ -117,12 +120,13 @@ namespace Nexus
                 if (AtOnce) { double t = Ms; World.Grid.Get(x, y, z); Spent.Make += Ms-t; continue; }
                 var w = System.Diagnostics.Stopwatch.StartNew(); making.Add((Task.Run(() => { var c = new MatterGrid.Chunk(x, y, z); w.Restart(); g.Fill(x, y, z, c.Id, c.Fill); w.Stop(); return c; }), w));
             }
-            // A chunk is drawn once all its neighbours are known, otherwise its border would be drawn twice. Without a limit the rest is made on the way.
-            var d = World.Grid.Dirty; if (d.Count == 0) return; bool more = Wanted != null || make.Count+making.Count > 0;
+            // A chunk is drawn once all its neighbours are known, otherwise its border would be drawn twice. Without a limit the missing ones are asked for
+            // behind all others, so a small realm comes in as a whole and the main thread never makes ground itself.
+            var d = World.Grid.Dirty; if (d.Count == 0) return;
             dirty.Clear(); dirty.AddRange(d);
             foreach (long k in dirty)
             {
-                MatterGrid.Unkey(k, out int x, out int y, out int z); if (Wanted != null && !Wanted(x, y, z) || more && !Whole(x, y, z)) continue;
+                MatterGrid.Unkey(k, out int x, out int y, out int z); if (Wanted != null && !Wanted(x, y, z)) continue; if (!Whole(x, y, z)) { if (Wanted == null) Round(x, y, z); if (!AtOnce || Wanted != null) continue; }
                 if (tiles.TryGetValue(k, out var tile) && tile.Busy) continue;                         // comes again when the running one is done
                 if (!AtOnce && jobs.Count >= Hands || Ms > end) break;
                 d.Remove(k); var j = spare.Count > 0 ? spare.Pop() : new Job(); j.Key = k; double t = Ms; World.Grid.Padding(x, y, z, j.Id, j.Fill); Spent.Copy += Ms-t;
