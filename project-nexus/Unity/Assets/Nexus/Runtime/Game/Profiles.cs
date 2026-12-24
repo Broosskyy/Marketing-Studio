@@ -81,13 +81,13 @@ namespace Nexus
             new QualityProfile
             {
                 Key = "Extreme", Name = "Extreme", Tier = 4, Megapixels = 5.6f, MinScale = .6f, Upscaler = UpscalingFilterSelection.STP, Smoothing = AntialiasingMode.TemporalAntiAliasing, Lod = 2.4f,
-                ShadowDistance = 300, Cascades = 4, ShadowSize = 4096, SoftShadow = 3, ShadowMinSize = .3f, ContactShadow = .85f, ContactSteps = 11, Occlusion = true, ShaftSteps = 18, ProbeSize = 256, ProbeEvery = 6, Lamps = 56, LampShadows = 4, Flashes = 12,
+                ShadowDistance = 300, Cascades = 4, ShadowSize = 4096, SoftShadow = 3, ShadowMinSize = .5f, ContactShadow = .85f, ContactSteps = 11, Occlusion = true, ShaftSteps = 18, ProbeSize = 256, ProbeEvery = 6, Lamps = 56, LampShadows = 4, Flashes = 12,
                 Particles = 1.4f, ParticleLimit = 7000, Surfaces = 140, Dither = 1, Blur = true, Bokeh = true,
             },
             new QualityProfile
             {
                 Key = "Cinematic", Name = "Cinematic", Tier = 4, Megapixels = 99, MinScale = 1, Upscaler = UpscalingFilterSelection.STP, Smoothing = AntialiasingMode.TemporalAntiAliasing, Lod = 3.2f,
-                ShadowDistance = 380, Cascades = 4, ShadowSize = 8192, SoftShadow = 3, ShadowMinSize = 0, ContactShadow = .9f, ContactSteps = 16, Occlusion = true, ShaftSteps = 28, ProbeSize = 512, ProbeEvery = 3, Lamps = 80, LampShadows = 6, Flashes = 14,
+                ShadowDistance = 380, Cascades = 4, ShadowSize = 8192, SoftShadow = 3, ShadowMinSize = .5f, ContactShadow = .9f, ContactSteps = 16, Occlusion = true, ShaftSteps = 28, ProbeSize = 512, ProbeEvery = 3, Lamps = 80, LampShadows = 6, Flashes = 14,
                 Particles = 1.6f, ParticleLimit = 9000, Surfaces = 160, Dither = 1, Blur = true, Bokeh = true,
             },
         };

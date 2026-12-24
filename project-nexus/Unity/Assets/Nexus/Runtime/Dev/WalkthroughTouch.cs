@@ -426,7 +426,7 @@ namespace Nexus
             yield return Poke("Explore Meridian");
             yield return Until(() => Hud.Screen == null, 2);
             // The parcel rattles: a short scene follows, which a finger can skip.
-            for (float t = 0; t < 40 && (t < 2.5f || Cam.Directing); t += .25f)
+            for (float w = 0; w < 40 && (w < 2.5f || Cam.Directing); w += .25f)
             {
                 if (Cam.Directing && Key_("skip") != null) yield return Touch("skip");
                 yield return Wait(.25f);

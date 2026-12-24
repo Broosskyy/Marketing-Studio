@@ -56,7 +56,7 @@ namespace Nexus
                 ["ContactShadow"] = () => G("_NxContact").x,
                 ["ContactSteps"] = () => G("_NxContact").z,
                 ["LampShadows"] = () => World.I.Lights.Shaded,
-                ["ShadowMinSize"] = () => World.I.Stream.Tally().smallest,
+                ["ShadowMinSize"] = () => World.I.Stream.Tally().smallest+CityTuner.Casters,   // streamed things and the fixed city: the setting works on both
                 ["Occlusion"] = () => Hidden(A(), "m_RendererDataList") is ScriptableRendererData[] l && l.Length > 0 && l[0] ? l[0].rendererFeatures.Count(f => f && f.isActive) : -1,
                 ["ShaftSteps"] = () => G("_NxShafts").y,
                 ["ProbeSize"] = () => probe.enabled ? probe.resolution : 0,

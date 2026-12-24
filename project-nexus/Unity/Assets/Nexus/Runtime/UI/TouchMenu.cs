@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Nexus
 {
 #if NEXUS_SIM
-    public static class TouchMenu { public static void Fit(RectTransform root, string name) { } public static float Side(float usual) => usual; }
+    public static class TouchMenu { public static void Fit(RectTransform root, string name) { } public static float Side(float usual) => usual; public static void Map(RawImage sheet, RectTransform frame, List<(Vector2 at, RectTransform row)> pins, ScrollRect list) { } }
 #else
     /// <summary>
     /// Makes the menus fit for fingers after they were built for a monitor, so that there is one set of menus and not a second one for phones:
@@ -22,6 +22,29 @@ namespace Nexus
         static float min, gap;
         static string screen;
         static int count;
+        /// <summary>The marks of the map are too small for a finger. A tap shows the nearest place in the list, from there one travels.</summary>
+        public static void Map(RawImage sheet, RectTransform frame, List<(Vector2 at, RectTransform row)> pins, ScrollRect list)
+        {
+            sheet.gameObject.AddComponent<MapTap>().Act = e => Nearest(frame, pins, list, e);
+        }
+        sealed class MapTap : MonoBehaviour, IPointerClickHandler
+        {
+            public System.Action<PointerEventData> Act;
+            public void OnPointerClick(PointerEventData e) => Act(e);
+        }
+        static void Nearest(RectTransform frame, List<(Vector2 at, RectTransform row)> pins, ScrollRect list, PointerEventData e)
+        {
+            if (pins.Count == 0 || !RectTransformUtility.ScreenPointToLocalPointInRectangle(frame, e.position, e.pressEventCamera, out var p)) return;
+            p -= frame.rect.center;
+            var (at, row) = pins[0];
+            foreach (var x in pins) if ((x.at-p).sqrMagnitude < (at-p).sqrMagnitude) (at, row) = x;
+            float high = list.content.rect.height, seen = list.viewport.rect.height;
+            float y = -list.content.InverseTransformPoint(row.TransformPoint(row.rect.center)).y;
+            list.StopMovement();
+            list.content.anchoredPosition = new Vector2(list.content.anchoredPosition.x, Mathf.Clamp(y-seen*.5f, 0, Mathf.Max(0, high-seen)));
+            Ui.Select(row.gameObject);
+            Sfx.Ui("ui_open", .4f);
+        }
         /// <summary>How far each column was dragged. A menu is rebuilt after every tap and must not jump back.</summary>
         static readonly Dictionary<string, float> dragged = new Dictionary<string, float>();
         /// <summary>Units of the canvas for 48 dp. The test bot measures with it.</summary>
@@ -259,8 +282,8 @@ namespace Nexus
                 var l = all.FindAll(i => i.Group == first.Group && (i.K == k || i.K == Kind.Stretch));
                 foreach (var i in l) i.From = i.K == Kind.Stretch && k == Kind.Bottom ? i.R.offsetMin.y : i.T;
                 l.Sort((a, b) => a.From.CompareTo(b.From));
-                foreach (var c in Columns(l, out var loose))
-                    Down(c, k);
+                var columns = Columns(l, out var loose);
+                foreach (var c in columns) Down(c, k);
                 Follow(l, loose, k);
             }
         }

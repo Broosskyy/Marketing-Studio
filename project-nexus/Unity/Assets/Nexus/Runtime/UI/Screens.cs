@@ -162,25 +162,6 @@ namespace Nexus
 
         // ---- map
         static readonly Vector2 MapC = new Vector2(20, 75); const float MapR = 620;   // same numbers as in Art/ui/map.py
-        /// <summary>The marks of the map are too small for a finger. A tap shows the nearest place in the list, from there one travels.</summary>
-        sealed class MapTap : MonoBehaviour, IPointerClickHandler
-        {
-            public System.Action<PointerEventData> Act;
-            public void OnPointerClick(PointerEventData e) => Act(e);
-        }
-        static void Nearest(RectTransform frame, List<(Vector2 at, RectTransform row)> pins, ScrollRect list, PointerEventData e)
-        {
-            if (pins.Count == 0 || !RectTransformUtility.ScreenPointToLocalPointInRectangle(frame, e.position, e.pressEventCamera, out var p)) return;
-            p -= frame.rect.center;
-            var (at, row) = pins[0];
-            foreach (var x in pins) if ((x.at-p).sqrMagnitude < (at-p).sqrMagnitude) (at, row) = x;
-            float high = list.content.rect.height, seen = list.viewport.rect.height;
-            float y = -list.content.InverseTransformPoint(row.TransformPoint(row.rect.center)).y;
-            list.StopMovement();
-            list.content.anchoredPosition = new Vector2(list.content.anchoredPosition.x, Mathf.Clamp(y-seen*.5f, 0, Mathf.Max(0, high-seen)));
-            Ui.Select(row.gameObject);
-            Sfx.Ui("ui_open", .4f);
-        }
         void Map()
         {
             var b = Head("Meridian"); var tex = Resources.Load<Texture2D>("UI/map"); var frame = Ui.Box(b).At(0, .5f, 0, -8, 870, 870); var raw = Ui.Box(frame).Fill().gameObject.AddComponent<RawImage>(); raw.texture = tex; Ui.Frame(frame, Ui.Line).Fill(); Vector2 P(Vector3 w) => new Vector2((w.x-MapC.x)/MapR*435, (w.z-MapC.y)/MapR*435); bool busy = Story.I.Running, fight = Foe.All.Any(f => f && f.Awake) || Mawgrid.Now; var area = Ui.Box(b).Fill(940, 0, 0, 0); var list = Ui.List(area, out var sr, 8); ((RectTransform)sr.transform).Fill(0, 60, 0, 0); Ui.Text(area, busy ? "Travel opens after the first mission" : fight ? "No travel while something is hunting you" : "Choose a place to travel there", 26, Ui.Muted, TextAnchor.UpperLeft).At(0, 1, 0, 0, 700, 34); GameObject first = null; var pins = new List<(Vector2 at, RectTransform row)>(); foreach (var m in Mark.All)
@@ -188,7 +169,7 @@ namespace Nexus
                 if (m.Show != null && !m.Show()) continue; var mark = m; void Go() { if (busy || fight || Race.I.Active || VoxelZone.Inside) { Hud.Note("Not possible right now"); Sfx.Ui("ui_error"); return; } Hide(); Hud.Fade(() => { if (Vehicle.Now) Vehicle.Now.Exit(); Vector3 to = Spot(mark.At); Game.Hero.Teleport(to, Quaternion.LookRotation(Kit.Flat(mark.At-to)+Vector3.forward*.01f).eulerAngles.y); Game.Hero.Safe = to; Sfx.Play("teleport", to); }); }
                 if (Mathf.Abs(mark.At.x) < MapR) { var pin = Ui.Img(frame, Ui.Disc, new Color(.03f, .045f, .065f, .86f), false, true); pin.R().At(.5f, .5f, P(m.At).x, P(m.At).y, 36, 36); Ui.Glyph(pin.transform, m.Icon, m.C).At(.5f, .5f, 0, 0, 23, 23); if (Device.Handheld) pin.raycastTarget = false; else { var pb = pin.gameObject.AddComponent<Button>(); pb.onClick.AddListener(Go); pb.navigation = new Navigation { mode = Navigation.Mode.None }; } } var x = Ui.Button(list, Loc.Line(m.Name), Go, m.Icon, 27); x.Bg.Row(58); x.Icon.color = m.C; if (Mathf.Abs(mark.At.x) < MapR) pins.Add((P(mark.At), x.R)); entry = first = first ? first : x.R.gameObject; float d = (m.At-Game.Hero.transform.position).magnitude; if (d < 1200) Ui.Text(x.R, Loc.F("{0} m", Mathf.RoundToInt(d)), 24, Ui.Muted, TextAnchor.MiddleRight, false, true).At(1, .5f, -22, 0, 140, 40);
             }
-            if (Device.Handheld) raw.gameObject.AddComponent<MapTap>().Act = at => Nearest(frame, pins, sr, at);
+            if (Device.Handheld) TouchMenu.Map(raw, frame, pins, sr);
             var me = Ui.Glyph(frame, "arrow", Ui.Amber); me.R().At(.5f, .5f, 0, 0, 38, 38); live.Add(() => { var h = Game.Hero.transform; me.R().anchoredPosition = P(h.position); me.transform.localRotation = Quaternion.Euler(0, 0, -Cam.View.transform.eulerAngles.y); }); if (Story.I.Goal is Vector3 g) { var q = Ui.Glyph(frame, "goal", Ui.Amber); q.R().At(.5f, .5f, P(g).x, P(g).y, 34, 34); } Ui.Select(first);
         }
         /// <summary>Free standing room near a place, never inside geometry.</summary>
@@ -211,7 +192,7 @@ namespace Nexus
         System.Action board;
         void Board(string title, (string, string)[] rows, string text)
         {
-            Ui.Flat(root, Dim, true).Fill(); var p = Ui.Box(root).At(.5f, .5f, 0, 0, 1080, 720); Ui.Text(p, title, 92, Ui.Cream, TextAnchor.UpperLeft, true, true).At(0, 1, 0, 0, 1080, 110); Ui.Flat(p, Ui.Amber).At(0, 1, 4, -120, 120, 5); float y = -170; foreach (var (k, v) in rows) { var a = Ui.Text(p, k, 34, Ui.Muted, TextAnchor.UpperLeft); a.name = "row_label"; a.At(0, 1, 4, y, 640, 44); var c = Ui.Text(p, v, v.Length > 40 ? 28 : v.Length > 28 ? 32 : 38, Ui.Cream, TextAnchor.UpperRight, true, true); c.name = "row_value"; c.At(0, 1, 4, y, 1160, 48); y -= 58; } Ui.Text(p, KeyCaps.In(text), 30, Ui.Cream, TextAnchor.UpperLeft).Wrap().At(0, 1, 4, y-24, 900, 120); var b = Ui.Button(p, "Explore Meridian", Hide, "arrow", 32); b.R.At(0, 0, 0, 0, 420, 70); b.Mark(true); Ui.Select(b.R.gameObject);
+            Ui.Flat(root, Dim, true).Fill(); var p = Ui.Box(root).At(.5f, .5f, 0, 0, 1080, 720); Ui.Text(p, title, 92, Ui.Cream, TextAnchor.UpperLeft, true, true).At(0, 1, 0, 0, 1080, 110); Ui.Flat(p, Ui.Amber).At(0, 1, 4, -120, 120, 5); float y = -170; foreach (var (k, v) in rows) { var a = Ui.Text(p, k, 34, Ui.Muted, TextAnchor.UpperLeft); a.name = "row_label"; a.At(0, 1, 4, y, 640, 44); var c = Ui.Text(p, v, v.Length > 40 ? 28 : v.Length > 28 ? 32 : 38, Ui.Cream, TextAnchor.UpperRight, true, true); c.name = "row_value"; c.At(0, 1, 4, y, 1160, 48); y -= 58; } Ui.Text(p, KeyCaps.In(text), 30, Ui.Cream, TextAnchor.UpperLeft).Wrap().At(0, 1, 4, y-24, 900, 120); var b = Ui.Button(p, "Explore Meridian", Hide, "arrow", 32); b.R.At(0, 0, 0, 0, 420, 70); Ui.Select(b.R.gameObject);
         }
 
         // ---- showroom
