@@ -121,8 +121,15 @@ namespace Nexus
         IEnumerator Bodies()
         {
             Stage();
+            var plain = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            plain.name = "Plain for giants";
+            plain.transform.SetParent(stage, false);
+            plain.transform.SetPositionAndRotation(Ground0("plain")+Vector3.down*2, Quaternion.identity);
+            plain.transform.localScale = new Vector3(4000, 4, 4000);
+            plain.layer = L.World;
+            Physics.SyncTransforms();
             yield return null;
-            var t = new StringBuilder("body;scene;legs;size;speed m/s;slide %;under ground, share of a leg %;steps per minute;body turns deg/s;tilt of the trunk deg\n");
+            var t = new StringBuilder("body;scene;legs;size;speed m/s;slide %;under ground, share of a leg %;steps per minute;body turns deg/s;tilt of the trunk deg;seconds measured;slide % from 1.5 to 6.5 s, the first steps of a large body\n");
             string broke = "", stolen = "", slip = "", deep = "", stiff = "";
             var list = new[] { "slow", "walk", "run", "sprint", "aim r", "aim b", "crouch", "stop", "pivot", "strafe", "turn about", "stand", "blow", "blow running", "fall 12", "stairs", "rough" };
             foreach (var who in strangers)
@@ -140,12 +147,25 @@ namespace Nexus
                     }
                     float tilt = 0, speed = 0, tall = Mathf.Max(.1f, g.Build*.862f);
                     int n = 0;
-                    FootMeter m = null;
+                    FootMeter m = null, first = null;
+                    bool steady = Array.IndexOf(list, name) < 7;
+                    float seconds = 0;
                     try
                     {
                         var s = scenes[name]();
+                        float from = s.Start, to = s.Start+s.Length;
+                        // Time goes with the root of the size, as the speeds do. One cycle of the giant lasts seven seconds: in the five seconds of a person he has not even ended his first step,
+                        // and the floor for people ends after two hundred metres.
+                        if (steady && f.Like > 1.2f) { s.Start *= f.Like; s.Length *= f.Like; s.World = "plain"; }
+                        seconds = s.Length;
                         var r = new Play_(f, s);
-                        while (r.T < s.Start) r.Step();
+                        while (r.T < s.Start)
+                        {
+                            r.Step();
+                            if (s.Start <= from || r.T < from || r.T > to) continue;
+                            first ??= new FootMeter(g, Level, g.Build);
+                            first.Sample(1/60f);
+                        }
                         m = new FootMeter(g, Level, g.Build);
                         while (r.T < s.Start+s.Length)
                         {
@@ -162,8 +182,7 @@ namespace Nexus
                     catch (Exception e) { broke += $" {who} {name}: {e.GetType().Name} {e.Message}"; log.AppendLine("  "+who+" "+name+"\n"+e); }
                     speed /= Mathf.Max(1, n);
                     float share = m == null ? 0 : m.Slide*100/Mathf.Max(speed, .5f*f.Like), under = m == null ? 0 : m.Under/tall*100;
-                    t.AppendLine(string.Join(";", who, name, g.Legs, N(g.Build), N(speed), N(share), N(under), m == null ? "" : m.Steps.ToString("0"), m == null ? "" : m.Body.ToString("0"), N(tilt)));
-                    bool steady = Array.IndexOf(list, name) < 7;
+                    t.AppendLine(string.Join(";", who, name, g.Legs, N(g.Build), N(speed), N(share), N(under), m == null ? "" : m.Steps.ToString("0"), m == null ? "" : m.Body.ToString("0"), N(tilt), N(seconds), first == null ? "" : N(first.Slide*100/Mathf.Max(speed, .5f*f.Like))));
                     if (g.Legs > 0 && steady && share > (name == "aim r" || name == "aim b" || name == "crouch" ? 8 : 5)) slip += $" {who} {name} {share:0.0}";
                     if (g.Legs > 0 && steady && under > 1.2f) deep += $" {who} {name} {under:0.0}";
                     if (g.Legs == 0 && (name == "stop" || name == "blow") && tilt < 2) stiff += $" {who} {name} {tilt:0.0}";
