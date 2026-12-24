@@ -35,8 +35,8 @@ namespace Nexus
         static RealmBook()
         {
             Add(new Passage { Id = "terraces_in", From = "meridian", To = "terraces", At = new V3(-28, .12f, 68.5f), Exit = new V3(0, 40, 0) });
-            Add(new Passage { Id = "terraces_out", From = "terraces", To = "meridian", At = new V3(0, 40, 0), Reach = 60, Exit = new V3(-28, .2f, 65), ExitYaw = 180 });
-            Add(new Passage { Id = "pebble_in", From = "terraces", To = "pebble", At = new V3(0, 40, 0), Reach = 60, Exit = new V3(0, 40, 0) });
+            Add(new Passage { Id = "terraces_out", From = "terraces", To = "meridian", At = new V3(0, 40, 0), Reach = 4, Exit = new V3(-28, .2f, 65), ExitYaw = 180 });
+            Add(new Passage { Id = "pebble_in", From = "terraces", To = "pebble", At = new V3(0, 40, 0), Reach = 4, Exit = new V3(0, 40, 0) });
             Add(new Passage { Id = "pebble_out", From = "pebble", To = "terraces", At = new V3(0, 40, 0), Reach = 6, Exit = new V3(0, 40, 0) });
             Add(new Passage { Id = "pebble_home", From = "pebble", To = "meridian", At = new V3(0, 40, 0), Reach = 6, Exit = new V3(28, .2f, 60), ExitYaw = 180 });
             Add(new Passage { Id = "yard_in", From = "meridian", To = "yard", At = new V3(20, .12f, 60), Exit = new V3(0, .1f, -12) });

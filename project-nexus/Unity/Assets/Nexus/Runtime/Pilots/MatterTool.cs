@@ -46,7 +46,7 @@ namespace Nexus
             bool aim = Aim(s, out var hit, out var normal);
             if (Controls.Down("scroll_up")) { shape = (shape+1)%Forms.Length; Sfx.Ui("ui_move"); } if (Controls.Down("scroll_down")) { shape = (shape+Forms.Length-1)%Forms.Length; Sfx.Ui("ui_move"); } if (Controls.Down("swap")) Next(R.Doer.Bag);
             if (R.Doer.Bag[Matter] == 0) Matter = R.Doer.Bag.Most;
-            if (Controls.Held("fire") && wait <= 0 && !h.Busy) { if (held != null) { wait = 1/held.Speed; swing = 0; struck = false; h.Rig.Do(held.Kilos > 60 ? "melee_3" : "melee_1", Mathf.Lerp(1.1f, 2.2f, held.Speed/1.7f), true); Sfx.Play("swing", h.Center, .8f, held.Kilos > 60 ? .7f : 1.1f); } else { wait = .34f; Break(R, s, hit); } }
+            if ((Controls.Held("fire") || Controls.Down("fire")) && wait <= 0 && !h.Busy) { if (held != null) { wait = 1/held.Speed; swing = 0; struck = false; h.Rig.Do(held.Kilos > 60 ? "melee_3" : "melee_1", Mathf.Lerp(1.1f, 2.2f, held.Speed/1.7f), true); Sfx.Play("swing", h.Center, .8f, held.Kilos > 60 ? .7f : 1.1f); } else { wait = .34f; Break(R, s, hit); } }
             if (Controls.Held("aim")) { pull -= dt; if (pull <= 0) { pull = .15f; Gather(R, s, hit); } }
             if (Controls.Down("reload")) Build(R, s, hit, normal);
             if (Controls.Down("inspect")) Turn(R, s, hit);

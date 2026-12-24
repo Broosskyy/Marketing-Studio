@@ -47,6 +47,8 @@ namespace Nexus
         static readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
         static double Ms => clock.Elapsed.TotalMilliseconds;
         const int Hands = 3;
+        /// <summary>The same for baking and for the collider, otherwise the main thread bakes everything a second time.</summary>
+        const MeshColliderCookingOptions Cook = MeshColliderCookingOptions.UseFastMidphase | MeshColliderCookingOptions.CookForFasterSimulation;
         static readonly VertexAttributeDescriptor[] layout = { new VertexAttributeDescriptor(VertexAttribute.Position), new VertexAttributeDescriptor(VertexAttribute.Normal), new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4), new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2) };
         const MeshUpdateFlags Quiet = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontResetBoneBounds;
 
@@ -61,7 +63,7 @@ namespace Nexus
             #endif
             w.Blocked = s.Stands; w.Done += s.Show; All.Add(s); return s;
         }
-        void OnDestroy() { All.Remove(this); foreach (var t in tiles.Values) if (t.M) Destroy(t.M); foreach (var p in piles.Values) if (p) Destroy(p.gameObject); if (mat) Destroy(mat); if (World != null) World.Done -= Show; }
+        void OnDestroy() { All.Remove(this); foreach (var j in jobs) try { j.Work?.Wait(); } catch (AggregateException e) { Debug.LogException(e); } foreach (var t in tiles.Values) if (t.M) Destroy(t.M); foreach (var p in piles.Values) if (p) Destroy(p.gameObject); if (mat) Destroy(mat); if (World != null) World.Done -= Show; }
 
         // ---- places
         public V3 In(Vector3 p) { var q = Root.InverseTransformPoint(p); return new V3(q.x, q.y, q.z); }
@@ -122,9 +124,9 @@ namespace Nexus
                 if (tiles.TryGetValue(k, out var tile) && tile.Busy) continue;                         // comes again when the running one is done
                 if (!AtOnce && jobs.Count >= Hands || Ms > end) break;
                 d.Remove(k); var j = spare.Count > 0 ? spare.Pop() : new Job(); j.Key = k; double t = Ms; World.Grid.Padding(x, y, z, j.Id, j.Fill); Spent.Copy += Ms-t;
-                if (Same(j.Id)) { spare.Push(j); if (tile != null) Hide(tile); continue; }           // all air or all rock
+                if (Same(j.Id) && (cubes || j.Id[0] == 0 || Array.TrueForAll(j.Fill, f => f >= 128))) { spare.Push(j); if (tile != null) Hide(tile); continue; }           // all air or all rock
                 if (tile == null) tiles[k] = tile = new Tile(); tile.Busy = true; j.To = tile; j.Step = 0;
-                if (AtOnce) { Draw(j); Upload(j); double q = Ms; if (j.Out.Indices > 0) Physics.BakeMesh(tile.M.GetInstanceID(), false); Spent.Bake += Ms-q; Assign(j); }
+                if (AtOnce) { Draw(j); Upload(j); double q = Ms; if (j.Out.Indices > 0) Physics.BakeMesh(tile.M.GetInstanceID(), false, Cook); Spent.Bake += Ms-q; Assign(j); }
                 else { j.Work = Task.Run(() => Draw(j)); jobs.Add(j); }
             }
             dirty.Clear();
@@ -139,7 +141,7 @@ namespace Nexus
             for (int i = 0; i < jobs.Count; i++)
             {
                 var j = jobs[i]; if (!j.Work.IsCompleted) continue; if (j.Work.IsFaulted) Debug.LogException(j.Work.Exception); if (Ms > end) return;
-                if (j.Step == 0) { Spent.Mesh += j.Took; Upload(j); if (j.Out.Indices == 0) { Assign(j); jobs.RemoveAt(i--); continue; } j.Step = 1; int id = j.To.M.GetInstanceID(); j.Work = Task.Run(() => { double t = Ms; Physics.BakeMesh(id, false); j.Took = Ms-t; }); }
+                if (j.Step == 0) { Spent.Mesh += j.Took; Upload(j); if (j.Out.Indices == 0) { Assign(j); jobs.RemoveAt(i--); continue; } j.Step = 1; int id = j.To.M.GetInstanceID(); j.Work = Task.Run(() => { double t = Ms; Physics.BakeMesh(id, false, Cook); j.Took = Ms-t; }); }
                 else { Spent.Bake += j.Took; Assign(j); jobs.RemoveAt(i--); }
             }
         }
@@ -154,7 +156,7 @@ namespace Nexus
                 if (!tile.Go)
                 {
                     MatterGrid.Unkey(j.Key, out int x, out int y, out int z); tile.Go = new GameObject("chunk") { layer = L.World }; var tr = tile.Go.transform; tr.SetParent(Root, false); tr.localPosition = new Vector3(x*16, y*16, z*16);
-                    tile.F = tile.Go.AddComponent<MeshFilter>(); tile.R = tile.Go.AddComponent<MeshRenderer>(); tile.R.sharedMaterial = mat; tile.C = tile.Go.AddComponent<MeshCollider>(); tile.C.cookingOptions = MeshColliderCookingOptions.UseFastMidphase | MeshColliderCookingOptions.CookForFasterSimulation;
+                    tile.F = tile.Go.AddComponent<MeshFilter>(); tile.R = tile.Go.AddComponent<MeshRenderer>(); tile.R.sharedMaterial = mat; tile.C = tile.Go.AddComponent<MeshCollider>(); tile.C.cookingOptions = Cook;
                 }
                 tile.F.sharedMesh = m; tile.R.enabled = true;
             }
@@ -202,7 +204,7 @@ namespace Nexus
             int x0 = int.MaxValue, y0 = x0, z0 = x0, x1 = int.MinValue, y1 = x1, z1 = x1; foreach (var c in cells) { x0 = Math.Min(x0, c.X); y0 = Math.Min(y0, c.Y); z0 = Math.Min(z0, c.Z); x1 = Math.Max(x1, c.X); y1 = Math.Max(y1, c.Y); z1 = Math.Max(z1, c.Z); }
             mid = new Vector3((x0+x1+1)*.5f, (y0+y1+1)*.5f, (z0+z1+1)*.5f); var t = Kit.Child(Root, "part"); t.localPosition = mid; var g = new MatterGrid(new Nothing(x0, y0, z0, x1, y1, z1)); foreach (var c in cells) g.Set(c.X, c.Y, c.Z, c.Matter, cubes ? 255 : c.Fill);
             var j = spare.Count > 0 ? spare.Pop() : new Job();
-            foreach (long k in g.Dirty) { MatterGrid.Unkey(k, out int x, out int y, out int z); g.Padding(x, y, z, j.Id, j.Fill); if (cubes) j.Out.Blocks(j.Id, x*16, y*16, z*16, true); else j.Out.Smooth(j.Id, j.Fill, x*16, y*16, z*16, true); if (j.Out.Indices == 0) continue; var o = j.Out; var m = new Mesh { name = "part", indexFormat = IndexFormat.UInt32 }; m.SetVertexBufferParams(o.Count, layout); m.SetVertexBufferData(o.Corners, 0, 0, o.Count); m.SetIndexBufferParams(o.Indices, IndexFormat.UInt32); m.SetIndexBufferData(o.Index, 0, 0, o.Indices); m.SetSubMesh(0, new SubMeshDescriptor(0, o.Indices)); m.RecalculateBounds(); var q = Kit.Child(t, "piece", new Vector3(x*16, y*16, z*16)-mid); q.gameObject.AddComponent<MeshFilter>().sharedMesh = m; q.gameObject.AddComponent<MeshRenderer>().sharedMaterial = mat; }
+            foreach (long k in new List<long>(g.Dirty)) { MatterGrid.Unkey(k, out int x, out int y, out int z); g.Padding(x, y, z, j.Id, j.Fill); if (cubes) j.Out.Blocks(j.Id, x*16, y*16, z*16, true); else j.Out.Smooth(j.Id, j.Fill, x*16, y*16, z*16, true); if (j.Out.Indices == 0) continue; var o = j.Out; var m = new Mesh { name = "part", indexFormat = IndexFormat.UInt32 }; m.SetVertexBufferParams(o.Count, layout); m.SetVertexBufferData(o.Corners, 0, 0, o.Count); m.SetIndexBufferParams(o.Indices, IndexFormat.UInt32); m.SetIndexBufferData(o.Index, 0, 0, o.Indices); m.SetSubMesh(0, new SubMeshDescriptor(0, o.Indices)); m.RecalculateBounds(); var q = Kit.Child(t, "piece", new Vector3(x*16, y*16, z*16)-mid); q.gameObject.AddComponent<MeshFilter>().sharedMesh = m; q.gameObject.AddComponent<MeshRenderer>().sharedMaterial = mat; }
             spare.Push(j); return t;
         }
         sealed class Nothing : IGround { readonly (int, int, int) a, b; public Nothing(int x0, int y0, int z0, int x1, int y1, int z1) { a = ((x0-1) >> 4, (y0-1) >> 4, (z0-1) >> 4); b = (((x1+1) >> 4)+1, ((y1+1) >> 4)+1, ((z1+1) >> 4)+1); } public string Id => "nothing"; public int Version => 1; public (int x, int y, int z) Low => a; public (int x, int y, int z) High => b; public void Fill(int cx, int cy, int cz, byte[] id, byte[] fill) { } }
@@ -229,8 +231,9 @@ namespace Nexus
             seen.Clear();
             foreach (var h in World.Heaps)
             {
-                if (h.From > World.Now) continue; seen.Add(h.Id); if (piles.TryGetValue(h.Id, out var t) && t) continue; int size = Mathf.Clamp((int)Math.Log(1+h.Of.Total/400000.0, 2), 0, 6); var mid = new V3(h.X+.5f, h.Y+.5f, h.Z+.5f); var d = World.Laws.DownAt(mid); var up = d.Sqr < .1f ? Vector3.up : -new Vector3(d.X, d.Y, d.Z);
-                t = Kit.Child(Root, "heap", new Vector3(mid.X, mid.Y, mid.Z)-up*.45f); t.localRotation = Quaternion.FromToRotation(Vector3.up, up)*Quaternion.Euler(0, h.Id*77, 0); t.gameObject.AddComponent<MeshFilter>().sharedMesh = PileOf(h.Of.Most, size); var r = t.gameObject.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; piles[h.Id] = t;
+                if (h.From > World.Now) continue; seen.Add(h.Id); var mid = new V3(h.X+.5f, h.Y+.5f, h.Z+.5f); var d = World.Laws.DownAt(mid); var up = d.Sqr < .1f ? Vector3.up : -new Vector3(d.X, d.Y, d.Z); var lies = new Vector3(mid.X, mid.Y, mid.Z)-up*.45f;
+                if (piles.TryGetValue(h.Id, out var t) && t) { if (t.localPosition != lies) t.localPosition = lies; continue; } int size = Mathf.Clamp((int)Math.Log(1+h.Of.Total/400000.0, 2), 0, 6);
+                t = Kit.Child(Root, "heap", lies); t.localRotation = Quaternion.FromToRotation(Vector3.up, up)*Quaternion.Euler(0, h.Id*77, 0); t.gameObject.AddComponent<MeshFilter>().sharedMesh = PileOf(h.Of.Most, size); var r = t.gameObject.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; piles[h.Id] = t;
             }
             old.Clear(); foreach (var p in piles) if (!seen.Contains(p.Key)) old.Add(p.Key); foreach (int k in old) { if (piles[k]) Destroy(piles[k].gameObject); piles.Remove(k); }
         }
@@ -252,7 +255,7 @@ namespace Nexus
         public static Mesh ThingMesh(Made t)
         {
             var g = new MatterGrid(new Nothing(-16, -16, -16, 16, 40, 16)); foreach (var c in Shapes.Get(t.Shape).Cells) g.Set(c.x, c.y, c.z, t.Matter); var id = new byte[MatterGrid.Padded]; var o = new MatterMesh(); var all = new List<CombineInstance>();
-            foreach (long k in g.Dirty) { MatterGrid.Unkey(k, out int x, out int y, out int z); g.Padding(x, y, z, id, null); o.Blocks(id, x*16, y*16, z*16); if (o.Indices == 0) continue; var m = new Mesh(); m.SetVertexBufferParams(o.Count, layout); m.SetVertexBufferData(o.Corners, 0, 0, o.Count); m.SetIndexBufferParams(o.Indices, IndexFormat.UInt32); m.SetIndexBufferData(o.Index, 0, 0, o.Indices); m.SetSubMesh(0, new SubMeshDescriptor(0, o.Indices)); all.Add(new CombineInstance { mesh = m, transform = Matrix4x4.Scale(Vector3.one/16)*Matrix4x4.Translate(new Vector3(-.5f, -.5f, -.5f)) }); }
+            foreach (long k in new List<long>(g.Dirty)) { MatterGrid.Unkey(k, out int x, out int y, out int z); g.Padding(x, y, z, id, null); o.Blocks(id, x*16, y*16, z*16); if (o.Indices == 0) continue; var m = new Mesh(); m.SetVertexBufferParams(o.Count, layout); m.SetVertexBufferData(o.Corners, 0, 0, o.Count); m.SetIndexBufferParams(o.Indices, IndexFormat.UInt32); m.SetIndexBufferData(o.Index, 0, 0, o.Indices); m.SetSubMesh(0, new SubMeshDescriptor(0, o.Indices)); all.Add(new CombineInstance { mesh = m, transform = Matrix4x4.Scale(Vector3.one/16)*Matrix4x4.Translate(new Vector3(-.5f, -.5f, -.5f)) }); }
             var r = new Mesh { name = t.Shape }; r.CombineMeshes(all.ToArray()); r.RecalculateBounds(); foreach (var a in all) Destroy(a.mesh); return r;
         }
     }
