@@ -23,10 +23,13 @@ namespace Nexus
             // ---- heading: the body turns with the speed its weight allows, never in one frame
             float jump = Mathf.DeltaAngle(faceWas, face);
             if (Mathf.Abs(jump) > 12) swivel = Mathf.Clamp(Mathf.DeltaAngle(0, swivel-jump), -170, 170);
-            float to = Heading(v, aim);
+            float to = Heading(v, aim), stoodAt = face+swivel;
             face = Rig.Turn(face, to, ref faceV, r.Gait, dt, Flying ? .55f : aim || Blade.Swinging ? 1.35f : 1);
             faceWas = face;
             swivel = Mathf.Abs(swivel) < .1f ? 0 : Rig.Turn(swivel, 0, ref swivelV, r.Gait, dt, 1.2f);
+            // Both turns together: each keeps to the weight of the body, their sum went over 720 degrees per second.
+            float turned = Mathf.DeltaAngle(stoodAt, face+swivel), most = 680*dt;
+            if (Mathf.Abs(turned) > most) swivel -= turned-Mathf.Sign(turned)*most;
             transform.rotation = Quaternion.Euler(0, face+swivel, 0);
             Vector3 local = Quaternion.Inverse(transform.rotation)*Velocity;
             r.LocalVelocity = local;
