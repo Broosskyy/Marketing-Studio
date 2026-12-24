@@ -40,7 +40,7 @@ Prüfregel: Ein Modus braucht eine eigene Frage, die er beantwortet. Varianten t
 | **Arcade** | Classic | Klick-Idle-Zerstörung, Prestige | ✅, wird zur „Factory“-Säule (V1.80) |
 | | Rush / Daily Rush | 45–55 s Highscore | ✅ |
 | **Online** | Duell (rundenbasiert) | Taktik 1v1 | ✅ lokal |
-| | FFA, Koop-Arena, 2v2 TDM | Echtzeit-Arena | 🟡 → WebSocket V1.50/60 |
+| | FFA, Koop-Arena, 2v2 TDM | Echtzeit-Arena | ✅ lokal (WebSocket, Paket 105) |
 | | Domination | Zonen halten 3v3 | ❌ V1.60, nutzt Stationslogik |
 | | Dungeons / Raids | Koop-PvE mit Bossmechaniken | ❌ V1.70 |
 | | Guild Wars | wöchentlicher Gildenpunktewettbewerb | ❌ V1.70 |
@@ -114,7 +114,7 @@ Schutzmechanismen: Pity-Zähler bei Truhen (spätestens nach 10 Truhen „Episch
 
 ## Online
 
-- WebSocket-Server (Python, `websockets` oder FastAPI), bestehende HTTP-API bleibt für Konten, Freunde und Gilden.
+- ✅ WebSocket-Server (Python, ohne Zusatzpaket: `online/live.py`), bestehende HTTP-API bleibt für Konten, Freunde und Gilden.
 - Cloud-Spielstand mit Konflikterkennung (Zeitstempel + Versionszähler).
 - Ranked: Daily Endless und Wochen-Seeds, der Client sendet Eingabeprotokolle, der Server simuliert nach (die Simulation ist deterministisch per Seed).
 - Gilden: Level, Missionen, Gildenboss (asynchron, Schaden summiert sich), wöchentliche Gildenwertung.

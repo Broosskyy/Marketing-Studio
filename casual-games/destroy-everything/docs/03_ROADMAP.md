@@ -8,8 +8,8 @@ Reihenfolge nach technischen Abhängigkeiten. Jedes Paket endet mit grünen Test
 | **V1.20** | Visual & Interface | Welle 1 + 2 integrieren (Mech, Bosse, Gegner, UI-Icons); Ergebnisbildschirm, Pause-Menü, Ladebildschirm, Modusauswahl als Karten; Musik und Soundpaket | V1.10 (Manifest) | W1, W2 |
 | **V1.30** 🟡 | World Eater Expansion | ✅ Materialien, ✅ Kettenreaktionen, ✅ Zufallsherausforderungen (Blitz); ✅ Adventure mit Weltkarte (ersetzt Expedition); ✅ Hardcore; ✅ Boss Hunt; ✅ Nightmare | V1.20 | W3 |
 | **V1.40** 🟡 | Hero, RPG & Farming | ✅ 7 Helden mit Level/Sternen/Fähigkeiten (12 + Evolution offen); 6 Ausrüstungsslots mit Migration; ✅ Sockel (Kernsockel), ✅ Zerlegen, Baupläne; Heldensplitter, ✅ Bossmaterial; Farming-Modus; ✅ Pity-System | V1.30 | W4, W5 |
-| **V1.50** | Online Foundation | WebSocket-Server; Cloud-Spielstand; Account-Wiederherstellung; Rate-Limits; Hosting (Freigabe nötig); Lasttest | V1.10 | W6 (Ranglisten-UI) |
-| **V1.60** | Competitive Multiplayer | Ranked World Eater (Seed + Eingabeprotokoll, Server-Nachsimulation); FFA/TDM über WebSocket; Domination; Saisons, Titel | V1.50 | W6 |
+| **V1.50** | Online Foundation | ✅ WebSocket-Server; ✅ Cloud-Spielstand; ✅ Account-Wiederherstellung; ✅ Rate-Limits; Hosting (Freigabe nötig); ✅ Lasttest (lokal) | V1.10 | W6 (Ranglisten-UI) |
+| **V1.60** | Competitive Multiplayer | Ranked World Eater (Seed + Eingabeprotokoll, Server-Nachsimulation); ✅ FFA/TDM über WebSocket; Domination; Saisons, Titel | V1.50 | W6 |
 | **V1.70** | Guilds, Co-op & Raids | Koop-World-Eater; Gildenlevel, Gildenmissionen, Gildenboss, Guild Wars; Dungeons; Raid-Prototyp | V1.60 | W7 |
 | **V1.80** | Factory, Research & Idle | Basis mit 8 Gebäuden; Forschung; Classic als Factory; Heldenexpeditionen; Energiekerne | V1.40 | W8 |
 | **V1.90** | Content & Endgame | Welten 6–8 (Cyber City, Mondkolonie, Alienwelt); 30 Helden; Erfolgssystem (300); Sandbox; Events | V1.80 | W9, W10 |

@@ -52,7 +52,8 @@ Eine Webfassung wird immer ganz oder gar nicht gespeichert. Dateien zweier Fassu
 
 ## Was für die Online-Ausgabe noch fehlt
 
-- Ein öffentlicher Server. Bisher läuft er nur lokal und in Tests. Live-Arenen brauchen einen dauerhaft laufenden Server, Vercel reicht dafür nicht.
+- Ein öffentlicher Server. Bisher läuft er nur lokal und in Tests. Live-Arenen brauchen einen dauerhaft laufenden Server, Vercel reicht dafür nicht (`online/README.md`, „Live-Arena betreiben“).
+- Ein Test der Live-Arena mit echten Menschen, echten Handys und Mobilfunk. Bisher: Bots, Desktop, Browser und eine künstlich verzögerte Leitung.
 - Der Google-Billing-Baustein in der App. Bis dahin gibt es nur Testzahlungen, und die sind auf einem öffentlichen Server aus.
 - Google-Anmeldung und Kaufprüfung sind gegen nachgebaute Google-Antworten getestet, nicht gegen Google selbst.
 - E-Mail-Versand. Ein vergessenes Passwort lässt sich mit dem Wiederherstellungscode oder über den Support zurücksetzen.

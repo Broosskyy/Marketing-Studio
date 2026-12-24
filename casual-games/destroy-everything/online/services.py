@@ -117,7 +117,9 @@ def touch(db,pid,now):
     if row["banned"]: fail(403,"Account suspended")
     if row["last_seen"]<now-60:
         db.execute("UPDATE players SET last_seen=? WHERE id=?",(now,pid))
-    db.execute("INSERT OR IGNORE INTO activity(day,player) VALUES(?,?)",(day_of(now),pid))
+    # Only write when there is something new: every write makes other requests wait.
+    if not db.execute("SELECT 1 FROM activity WHERE day=? AND player=?",(day_of(now),pid)).fetchone():
+        db.execute("INSERT OR IGNORE INTO activity(day,player) VALUES(?,?)",(day_of(now),pid))
 
 def anonymize(db,pid,now,finish_match=None):
     """Account deletion: personal data and sessions go, match history stays anonymous."""

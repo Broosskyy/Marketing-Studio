@@ -51,7 +51,11 @@ BOSS_REWARDS = ({"crystals":2},{"crystals":4},{"crystals":6,"coins":2000})
 GUILD_GOALS = (60_000,200_000,500_000)
 GUILD_REWARDS = ({"coins":1000},{"crystals":3},{"crystals":6})
 # board: (period, highest believable value). Reported by the game, so there are no prizes for ranks.
-BOARDS = {"endless_day":("day",999),"score_week":("week",5_000_000),"boss_rush_week":("week",100_000)}
+BOARDS = {"endless_day":("day",999),"score_week":("week",5_000_000),"boss_rush_week":("week",100_000),"arena_week":("week",0)}
+# Points of the live arena come from the server itself (add_points); the game cannot report them.
+SERVER_BOARDS = ("arena_week",)
+# The first three arenas of a day give something small, with friends or strangers, won or lost.
+ARENA_REWARDS = ({"coins":800},{"coins":1200},{"coins":1500,"crystals":2})
 
 def migrate(db):
     import db as dbx
@@ -255,7 +259,7 @@ def board_top(db,board,now,limit=50,friends_of=None):
 def _scores(db,method,path,body,pid,now,query):
     if method=="POST" and path=="/scores":
         board,value=body.get("board"),body.get("value")
-        if board not in BOARDS: fail(400,"Unknown board")
+        if board not in BOARDS or board in SERVER_BOARDS: fail(400,"Unknown board")
         if type(value) is not int or not 1<=value<=BOARDS[board][1]: fail(400,"Invalid score")
         period=period_of(board,now)
         db.execute("INSERT INTO scores(board,period,player,value,at) VALUES(?,?,?,?,?) ON CONFLICT(board,period,player) DO UPDATE SET value=excluded.value,at=excluded.at WHERE excluded.value>scores.value",(board,period,pid,value,now))
@@ -268,6 +272,19 @@ def _scores(db,method,path,body,pid,now,query):
         friends=(query.get("friends") or [""])[0]=="1"
         return {"board":board,"friends":friends,"you":pid,"scores":board_top(db,board,now,50,pid if friends else None)}
     fail(404,"Unknown score endpoint")
+
+def add_points(db,board,pid,points,now):
+    db.execute("INSERT INTO scores(board,period,player,value,at) VALUES(?,?,?,?,?) ON CONFLICT(board,period,player) DO UPDATE SET value=scores.value+excluded.value,at=excluded.at",(board,period_of(board,now),pid,points,now))
+
+def arena_done(db,result,now):
+    """Points for the week and the daily reward. Strangers only count for points: friends could help each other."""
+    day=day_of(now)
+    for row in result["players"]:
+        if not row["took_part"] or result["seconds"]<15: continue
+        if db.execute("SELECT 1 FROM players WHERE id=? AND deleted=0",(row["id"],)).fetchone() is None: continue
+        if row["points"]>0: add_points(db,"arena_week",row["id"],row["points"],now)
+        done=db.execute("SELECT COUNT(*) FROM week_claims WHERE kind='arena' AND week=? AND player=?",(day,row["id"])).fetchone()[0]
+        if done<len(ARENA_REWARDS): _week_claim(db,"arena",day,row["id"],done,ARENA_REWARDS[done],"Live-Arena %d/%d" % (done+1,len(ARENA_REWARDS)),"Live arena %d/%d" % (done+1,len(ARENA_REWARDS)),now)
 
 # ---------- live events ----------
 def live_events(db,now):

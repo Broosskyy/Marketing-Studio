@@ -49,7 +49,7 @@ Legende: ✅ fertig und getestet · 🟡 teilweise · 🧩 vorbereitet, nicht in
 | Boss Rush | ✅ | 60 s, 3 Bosse |
 | Daily Rush | ✅ | Tagesseed, einmalige Belohnung, Zeitmanipulationsschutz |
 | Online 1v1 rundenbasiert | ✅ (lokal) | Angriff/Block/Aufladen, Elo-Saison |
-| Live FFA / Koop / 2v2 TDM | 🟡 | 20-Hz-Serversimulation über HTTP-Polling, kein WebSocket, privat, kein Hosting |
+| Live FFA / Koop / 2v2 TDM | ✅ (lokal) | Seit Paket 105: Dauerverbindung (WebSocket), Spielersuche, Lobby-Code, Boss. Kein Hosting |
 | Duelle privat | ✅ (lokal) | über Lobby |
 | Adventure, Hardcore, Farming, Boss Hunt, Sandbox, Dungeons, Raids, Battle Royale, Guild Wars, Domination | ❌ | geplant, siehe Konzept |
 
@@ -96,7 +96,7 @@ Legende: ✅ fertig und getestet · 🟡 teilweise · 🧩 vorbereitet, nicht in
 ### Technisch
 1. ⚠️ **`main.gd` ist zu groß (~3.250 Zeilen)** und mischt Classic, Menü und alle Dialoge. Das ist das größte Risiko bei neuen Systemen. → Aufteilen in V1.10.
 2. ⚠️ **Shop-Katalog widerspricht „kein Pay-to-win“:** `hero_progress.gd` CATALOG bietet Münzpakete (bis 100.000 Münzen). Münzen kaufen seit V1.06 Werkstatt-Stärke. → Vor jeder Live-Schaltung durch kosmetische Angebote ersetzen (Konzept, Kap. Monetarisierung).
-3. 🟡 Live-Multiplayer über HTTP-Polling (150 ms) reicht nicht für flüssiges Echtzeitspiel über das Internet. → WebSocket in V1.50.
+3. ✅ Live-Multiplayer lief über HTTP-Polling (150 ms). Seit Paket 105 WebSocket mit Vorausberechnung der eigenen Figur.
 4. 🟡 Speicherstand nur lokal und JSON; kein Schema-Versionsfeld pro System außer `version: 1`. Migrationen funktionieren additiv, ein explizites Migrationsgerüst fehlt.
 5. 🟡 Classic-Grafiken sind inline-SVG-Strings im Code (`ui/arcade_art.gd`, `ui/classic_expansion.gd`, ~70 KB). Für Grafiker nicht austauschbar. → In Dateien auslagern (Asset-Pipeline).
 6. ✅ Leistung gemessen (V1.06): World-Eater-Simulation und Zeichnen < 2 ms/Frame bei 100 Gegnern (Desktop-CPU). Echtgeräte-Messung fehlt.

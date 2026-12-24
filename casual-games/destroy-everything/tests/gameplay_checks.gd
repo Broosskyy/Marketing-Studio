@@ -4446,25 +4446,73 @@ func _run() -> void:
 	ov._refresh()
 	check(texts.call().contains("BEITRETEN") and texts.call().contains("ANFRAGEN") and texts.call().contains("GRÜNDEN"),"guild search: join, ask or found one")
 	ov.match_data = {"id":1,"status":"active","turn":2,"you":9,"next":9,"hp_a":80,"hp_b":55,"name_a":"Tester","name_b":"Rival","winner":null,"private":false}
+	ov.fight_tab = "duel"
 	ov._select_page(ov.FIGHT)
 	check(ov.hp_bars.size()==2 and ov.hp_bars[1].value==55 and ov.move_buttons.size()==3 and not ov.move_buttons[0].disabled and texts.call().contains("Du bist dran!"),"duel: health bars and moves on the own turn")
 	ov._got_match({"match":{"id":1,"status":"active","turn":3,"you":9,"next":12,"hp_a":80,"hp_b":35,"name_a":"Tester","name_b":"Rival","winner":null,"private":false}})
 	check(ov.move_buttons.all(func(button): return button.disabled) and texts.call().contains("Der Gegner überlegt"),"duel: moves are locked on the other turn")
 	ov.fight_tab = "lobby"
-	ov._got_lobby({"lobby":{"id":4,"owner":9,"you":9,"members":[{"id":9,"name":"Tester","ready":1}]},"invites":[]})
+	ov._got_lobby({"lobby":{"id":4,"code":"K7M2Q","owner":9,"you":9,"members":[{"id":9,"name":"Tester","ready":1}]},"invites":[]})
 	check(texts.call().contains("Lobby • 1/4") and texts.call().contains("KOOP") and texts.call().contains("EINLADEN"),"lobby: host starts modes and invites friends from a list")
-	ov._got_arena({"arena":{"id":44,"status":"active","mode":"pvp","you":1,"remaining":60,"players":[{"id":1,"x":100,"y":200,"hp":90,"seq":30}]}})
-	check(ov.arena_box.is_visible_in_tree() and ov.arena_field.display_positions[1]==Vector2(100,200) and ov.arena_hud.text.contains("LP 90"),"live arena opens by itself and starts at the server position")
-	# The mech fires by itself once somebody is in range; lost health becomes a beam and a number.
+	check(texts.call().contains("Code: K7M2Q"),"lobby: the code to join without being friends")
+	# Live arena: the server's rules and the picture in the game must use the same field.
+	var arena_source := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://online/arena.py"))
+	var squeezed := func(value: Variant) -> String: return JSON.stringify(value).replace(" ","").replace(".0","")
+	var server_cover := RegEx.create_from_string("(?m)^COVER = \\((.*)\\)$").search(arena_source).get_string(1).replace("(","[").replace(")","]")
+	check(squeezed.call(ov.ArenaField.COVER)=="["+server_cover+"]","arena: obstacles are where the server has them")
+	var pads := RegEx.create_from_string("(?m)^PACKS = \\((.*)\\)$").search(arena_source).get_string(1)
+	check(ov.ArenaField.PACKS.all(func(pad): return pads.contains('("%s",%d,%d,' % pad)) and pads.count('("')==ov.ArenaField.PACKS.size(),"arena: pads are where the server has them")
+	check(arena_source.contains("SPEED, DASH_SPEED, RADIUS = %d, %d, %d" % [ov.ArenaField.SPEED,ov.ArenaField.DASH_SPEED,ov.ArenaField.RADIUS]) and ov.ArenaField.FOES.keys().all(func(kind): return arena_source.contains('"%s":(' % kind)),"arena: same speeds and enemies as the server")
+	# Search page
+	ov.lobby_data = {}
+	ov.fight_tab = "arena"
+	ov._got_search({"searching":{"pvp":0,"tdm":0,"coop":2},"search":null})
+	var search_page: String = texts.call()
+	check(search_page.contains("SPIELER SUCHEN") and search_page.contains("ALLEIN SPIELEN") and search_page.contains("Suchen gerade: 2") and search_page.contains("JEDER GEGEN JEDEN"),"live arena: three modes, honest numbers, co-op also alone")
+	ov._got_search({"searching":{"pvp":0,"tdm":0,"coop":0},"search":{"mode":"pvp","seconds":0,"need":2}})
+	check(texts.call().contains("Außer dir sucht gerade niemand.") and texts.call().contains("SUCHE BEENDEN") and ov._searching(),"live arena: says so when nobody else is searching")
+	# Match
+	var arena_state := func(step: int, me: Dictionary, others: Array, more: Dictionary = {}) -> Dictionary:
+		var own := {"id":1,"name":"Tester","x":100,"y":200,"hp":90,"seq":step}
+		own.merge(me,true)
+		var value := {"id":44,"tick":step,"status":"active","mode":"pvp","source":"search","wait":0,"goal":8,"you":1,"remaining":60,"players":[own]+others}
+		value.merge(more,true)
+		return {"arena":value}
+	var far_enemy := {"id":2,"name":"Rival","x":700,"y":500,"hp":80,"seq":4}
+	ov._got_arena(arena_state.call(300,{},[far_enemy]))
+	check(ov.arena_box.is_visible_in_tree() and ov.arena_field.display_positions[1]==Vector2(100,200) and ov.arena_hud.text.contains("LP 90") and not ov._searching() and not ov.scroll.visible,"live arena opens by itself and starts at the server position")
+	# The mech fires by itself once somebody is near; a hit becomes a beam and a number.
 	var alone: bool = ov.arena_field.target_in_range()
-	var near_enemy := {"id":2,"x":180,"y":200,"hp":80,"seq":4}
-	ov._got_arena({"arena":{"id":44,"status":"active","mode":"pvp","you":1,"remaining":59,"players":[{"id":1,"x":100,"y":200,"hp":90,"seq":31},near_enemy]}})
+	var near_enemy := {"id":2,"name":"Rival","x":180,"y":200,"hp":80,"seq":4}
+	ov._got_arena(arena_state.call(303,{},[near_enemy]))
 	var in_range: bool = ov.arena_field.target_in_range()
 	near_enemy = near_enemy.duplicate()
 	near_enemy.hp = 62
-	ov._got_arena({"arena":{"id":44,"status":"active","mode":"pvp","you":1,"remaining":58,"players":[{"id":1,"x":100,"y":200,"hp":90,"seq":32},near_enemy]}})
+	var struck := {"events":[{"n":5,"t":304,"k":"shot","a":1,"v":2,"x":180,"y":200,"d":18,"z":false}]}
+	ov._got_arena(arena_state.call(304,{},[near_enemy],struck))
+	ov._got_arena(arena_state.call(305,{},[near_enemy],struck))
 	var kinds: Array = ov.arena_field.effects.map(func(e): return e.kind)
-	check(not alone and in_range and kinds.has("beam") and ov.arena_field.effects.any(func(e): return e.get("text","")=="18"),"arena: fires in range and shows the damage the server reports")
+	check(not alone and in_range and kinds.count("beam")==1 and ov.arena_field.effects.any(func(e): return e.get("text","")=="18"),"arena: fires in range and shows each hit of the server once")
+	ov._got_arena(arena_state.call(302,{"x":500},[near_enemy]))
+	check(float(ov.arena_data.players[0].x)==100.0,"arena: an overtaken answer is ignored")
+	# Own mech: moves at once, the server's position plus the steps it does not know yet.
+	var field: Control = ov.arena_field
+	field.steered(306,Vector2.RIGHT,false)
+	field._move_own(0.05)
+	var ahead: float = field.own_at.x
+	ov._got_arena(arena_state.call(306,{"seq":305},[near_enemy]))
+	check(is_equal_approx(ahead,111.0) and field.own_fix.length()<0.01,"arena: the own mech answers at once and the server agrees")
+	ov._got_arena(arena_state.call(307,{"x":160,"seq":306},[near_enemy]))
+	for i in range(60):
+		field._move_own(1.0/60.0) if i==0 else field._move_own(0.0)
+	var pulled: float = field.own_at.x
+	field.steer = Vector2.ZERO
+	for i in range(60):
+		field._move_own(1.0/60.0)
+	check(pulled<130.0 and absf(field.own_at.x-160.0)<6.0,"arena: a wrong guess is corrected softly")
+	check(field.push_out(Vector2(400,300)).distance_to(Vector2(400,300))>=55.9 and field.push_out(Vector2(-50,900))==Vector2(18,582),"arena: obstacles and the edge stop the own mech")
+	field.play_step = 303.5
+	check((field._place("p2",Vector2.ZERO) as Vector2)==Vector2(180,200) and field.tracks.has("p2"),"arena: others move between known positions")
 	var touch := InputEventScreenTouch.new()
 	touch.pressed = true
 	touch.position = Vector2(200,200)
@@ -4480,8 +4528,30 @@ func _run() -> void:
 	ov._select_page(ov.RANKS)
 	check(ov.arena_hold.is_empty() and not ov.arena_box.visible,"arena controls reset on page switch")
 	check(ov.arena_pulse.max_value==7 and ov.arena_dash.max_value==3,"arena ability HUD")
+	# Result
+	ov._select_page(ov.FIGHT)
+	var table := [{"id":1,"name":"Tester","team":0,"kills":8,"deaths":2,"damage":812,"rescues":0,"left":false,"points":10,"took_part":true},{"id":2,"name":"Rival","team":0,"kills":3,"deaths":8,"damage":300,"rescues":0,"left":true,"points":0,"took_part":false}]
+	ov._got_arena(arena_state.call(400,{},[near_enemy],{"status":"done","winner":1,"winner_team":null,"result":table}))
+	check(ov.arena_box.visible and field.effects.any(func(e): return e.get("text","")=="SIEG!"),"arena: the last moment stays visible")
+	ov.arena_result = true
+	ov.arena_gift = true
+	ov._refresh()
+	var result_page: String = texts.call()
+	check(not ov.arena_box.visible and result_page.contains("SIEG!") and result_page.contains("1. Tester") and result_page.contains("8 K.o. • 2 Tode • 812 Schaden") and result_page.contains("+10") and result_page.contains("Rival (weg)") and result_page.contains("NÄCHSTE RUNDE") and result_page.contains("ZUM POSTFACH"),"arena: result table, points, reward and next round")
 	ov._got_arena({"arena":null})
-	check(ov.arena_field.display_positions.is_empty(),"arena clears when it is over")
+	check(not ov.arena_data.is_empty(),"arena: the result stays until it is closed")
+	ov._close_arena()
+	ov._got_arena(arena_state.call(399,{},[near_enemy]))
+	check(ov.arena_data.is_empty() and ov.arena_field.display_positions.is_empty(),"arena: what was closed stays closed")
+	# Every refusal the server can answer in lobby and arena has German words.
+	var refusals := RegEx.create_from_string('fail\\((?:403|404|409|503),"([^"]+)"').search_all(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://online/server.py"))).map(func(hit): return hit.get_string(1)).filter(func(line): return ["obby","rena","search","ready","riend required","Invitation","Host"].any(func(part): return line.contains(part)) and not line.contains("endpoint"))
+	check(refusals.size()>=12 and refusals.all(func(line): return ov.ERRORS_DE.has(line)),"arena and lobby refusals are translated: "+str(refusals.filter(func(line): return not ov.ERRORS_DE.has(line))))
+	# The live connection only runs while a fight can start or is running.
+	check(not ov._link_wanted() and not ov.link.wanted and ov.link.socket==null,"no live connection without a reason")
+	var linked := ov.link._complete({"id":1,"players":[{"id":7,"name":"Ida","look":{"mech":"mech_neon"},"x":1,"y":1}]}) as Dictionary
+	linked = ov.link._complete({"id":1,"players":[{"id":7,"x":2,"y":1}]})
+	check(linked.players[0].name=="Ida" and linked.players[0].look.mech=="mech_neon","live connection puts names and looks back in")
+	ov._select_page(ov.RANKS)
 	ov.state.boss = {"damage":1500000,"max_hp":5000000,"my_damage":42000,"hits_left_today":2,"tier_percent":[25,50,100],"tier_rewards":[{"crystals":2},{"crystals":4},{"crystals":6,"coins":2000}],"eligible_tiers":[true,false,false],"claimed_tiers":[false,false,false],"defeated":false}
 	ov.state["board_score_week"] = {"you":9,"scores":[{"id":9,"name":"Tester","value":98765}]}
 	ov._refresh()

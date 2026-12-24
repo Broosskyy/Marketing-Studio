@@ -10,6 +10,7 @@
 # With "-- turn" the phone is turned after a screen has opened (browsers do that, the app stays upright),
 # and only then the screen is measured.
 # With "-- lang" it instead reports English words still visible on German screens.
+# With "-- online" the online pages are checked instead, filled with example answers (tools/online_demo.gd).
 extends SceneTree
 
 var game
@@ -21,6 +22,7 @@ var wait := 0
 var problems := 0
 const SCREENS := ["menu","eater","eater_stage","eater_stage_lost","eater_mode_stage","eater_master","eater_master_won","mode_sheet","eater_run","eater_skills","eater_pause","eater_upgrade","eater_revive","eater_supply","dungeon","dungeon_relic","dungeon_run","weekly_boss","defense","defense_run","duel_handover","adventure_route","eater_result","eater_levelup","eater_first_win","workshop","workshop_master","shop","shop_forge","wardrobe","wardrobe_aura","wardrobe_master","hero","hero_skills","hero_chests","hero_found","hero_found_double","hero_better","forge_late","hero_inventory","talents","pass","pass_rounds","pass_round_done","wardrobe_crystal","wardrobe_emerald","collection","trophies","trophies_bosses","trophies_objects","records","settings","transfer","transfer_found","about","missions","missions_late","weekly_late","menu_daily","weekly","daily_challenges","rewards","mastery","career","login","event","rush","rush_run","daily_rush","classic","tower_defense","tower_defense_run","tower_defense_pause","tower_defense_result"]
 
+var screens: Array = SCREENS
 var lang_mode := false
 var new_player := false
 var turn := false
@@ -29,6 +31,7 @@ var english_words: Dictionary = {}
 var lang_hits: Dictionary = {}
 
 const SafeArea = preload("res://core/safe_area.gd")
+const OnlineDemo = preload("res://tools/online_demo.gd")
 
 static func read_cutout(args: PackedStringArray) -> void:
 	for arg in args:
@@ -40,6 +43,8 @@ func _initialize():
 	read_cutout(OS.get_cmdline_user_args())
 	new_player = "new" in OS.get_cmdline_user_args()
 	turn = "turn" in OS.get_cmdline_user_args()
+	if "online" in OS.get_cmdline_user_args():
+		screens = OnlineDemo.SCREENS.map(func(name): return "online_"+name)
 	lang_mode = "lang" in OS.get_cmdline_user_args() or "lang_en" in OS.get_cmdline_user_args()
 	if "lang_en" in OS.get_cmdline_user_args():
 		cases.append(["en",1])
@@ -74,7 +79,7 @@ func _collect_english_words():
 		if not de_words.has(w):
 			english_words[w] = true
 	# Names that stay English on purpose.
-	for keep in ["world","eater","destroy","everything","destroyer","rush","online","boss","bosse","standard","phantom","frost","magma","combo","shop","level","prestige","pass","classic","english","deutsch","beta","expert","hardcore","kits","start","dungeon","elite","event","tower","defense","laser","tesla"]:
+	for keep in ["world","eater","destroy","everything","destroyer","rush","online","boss","bosse","standard","phantom","frost","magma","combo","shop","level","prestige","pass","classic","english","deutsch","beta","expert","hardcore","kits","start","dungeon","elite","event","block","tower","defense","laser","tesla"]:
 		english_words.erase(keep)
 
 # Reverse check for English screens: words only found in German translations.
@@ -131,6 +136,8 @@ func _close_all():
 		game.eater_view.run.cancel()
 		game.eater_view._hide_result_card()
 		game.eater_view.hide()
+	if game.online_view.visible:
+		game.online_view.hide()
 	if game.rush_view.visible:
 		game.rush_view._leave()
 	if game.td_view.visible:
@@ -157,6 +164,10 @@ func _beginner(lang: String, ui_size: int) -> void:
 	game._refresh()
 
 func _open(screen: String):
+	if screen.begins_with("online_"):
+		game.menu_layer.hide()
+		OnlineDemo.show(game,screen.trim_prefix("online_"))
+		return
 	match screen:
 		"eater": game._open_eater()
 		"eater_stage","eater_stage_lost","eater_mode_stage":
@@ -599,12 +610,12 @@ func _process(_d):
 		wait = 6
 		return false
 	var idx := screen_i-1
-	if idx>=SCREENS.size()*2:
+	if idx>=screens.size()*2:
 		_close_all()
 		case_i += 1
 		screen_i = 0
 		return false
-	var screen: String = SCREENS[idx/2]
+	var screen: String = screens[idx/2]
 	if idx%2==0:
 		_close_all()
 		if turn and root.size!=upright:

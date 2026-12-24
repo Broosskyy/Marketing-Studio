@@ -1043,3 +1043,29 @@ Anlass: Das Laden war geprüft (Paket 103), jetzt das Spielen selbst im echten B
 - **Spielstände:** kein neues Feld.
 - **Geprüft:** Spieltest 1576, Layout in drei Größen und beiden Sprachen, dazu neuer Spieler, Stand nach 450 Läufen und beide Drehrichtungen, Sprachscan, Dauertest, Online-Gesamttest 50, Server 15/18/16/22, Web: erster Aufruf 10/10, Update 10/10, Spielstand-Umzug 9/9, App-Wechsel 8/8.
 - **Gerätetest:** Lauf 51662736443 war auf einem von vier Geräten (Android 16) rot, „Bild kommt nicht zurück". Bild und Protokoll zeigen den Android-Startbildschirm: Android hat den Startbefehl vor der Home-Taste ausgeführt und das Spiel danach weggelegt. Der Test öffnet das Spiel jetzt in diesem Fall ein zweites Mal und zählt mit (höchstens 3 von 12). Ein schwarzes Bild im Vordergrund bleibt ein Fehler.
+
+## Paket 105 · Live-Arena: Online-Mehrspieler in Echtzeit (24.12.2026)
+
+Anlass: „Weitermachen auch online multiplayer". Die Live-Arena gab es nur als Versuch: 150 ms zwischen zwei Bildern, nur über eine Freundes-Lobby, kein Ergebnis, keine Belohnung. Betrifft nur die Online-Ausgabe. Version bleibt 1.0.0-beta.4.
+
+- **Dauerverbindung** (`online/live.py`, `core/live_link.gd`): 20 Bilder pro Sekunde statt etwa 6. Bricht die Leitung ab, verbindet sich das Spiel selbst neu. Lässt ein Netz keine Dauerverbindung zu, läuft es mit normalen Anfragen weiter. Kein Zusatzpaket auf dem Server.
+- **Eigene Figur ohne Verzögerung:** Das Spiel bewegt sie sofort, der Server bestätigt. Bei 150 ms Verzögerung mit Schwankungen liegt die Korrektur im Mittel unter 0,1 Pixel, der größte Ausreißer bei 11. Treffer entscheidet allein der Server.
+- **Spielersuche:** Koop (startet ab zwei Spielern), jeder gegen jeden, 2 gegen 2. Die Seite zeigt, wie viele wirklich suchen, auch wenn es null sind. Es gibt keine erfundenen Mitspieler. Blockierte Spieler treffen nicht aufeinander. Koop geht auch allein.
+- **Lobby mit Code:** fünf Zeichen, auch ohne Freundschaft. Zehn falsche Eingaben sperren für 15 Minuten. Nach dem Kampf ist die Lobby wieder da.
+- **Kampf:** Deckung, Reparatur- und Kraftfelder, Schockwelle, Dash, Countdown. Koop mit fünf Wellen, vier Gegnerarten und Boss. Wer ausfällt, wird von Mitspielern zurückgeholt. Treffer, Explosionen und Bossangriffe haben Effekte und Töne.
+- **Ergebnis:** Tabelle mit K.o., Schaden und Rettungen, dann „Nächste Runde" oder zurück zur Lobby.
+- **Rangliste und Belohnung:** Punkte für die Woche nur aus der Spielersuche, damit sich Freunde keine zuschieben. Die ersten drei Arenen am Tag geben Münzen, die dritte dazu 2 Kristalle, egal ob gewonnen. Nichts davon ist käuflich.
+- **Admin-Übersicht** zeigt laufende Arenen, Spieler darin und Suchende.
+- **Balance Koop** (Bots, je 40 Läufe): schwach 0 % Siege (Welle 4–5), Gelegenheitsspieler 40–52 %, solide 92–97 %. Ein Kampf dauert 50 bis 134 Sekunden.
+- **Last:** 64 Arenen mit 256 Spielern: im Mittel 21 ms je Schritt, schlechtester 37 ms, erlaubt sind 50.
+- **Beim Prüfen gefunden und behoben:**
+  - Lange Namen brachen in der Rangliste bei großer Schrift mitten im Wort um.
+  - Wer über die Suche kam, sah bis zu einer Sekunde lang Mechs ohne Namen und Skin.
+  - Auf einer verstopften Leitung wäre das Ergebnis nie angekommen.
+  - Eine beschäftigte Datenbank hätte alle Arenen angehalten. Ergebnisse werden jetzt daneben gespeichert.
+  - „database is locked" bei gleichzeitigen Anfragen auf dem lokalen Server (alter Fehler).
+- **Neue Prüfungen:** `online/test_live.py` (echte Verbindungen), `tools/layout_check.gd -- online` (27 Online-Seiten mit Beispieldaten, läuft auch auf GitHub), Gesamttest mit zweitem Spieler, Leitungsabbruch und Belohnung. `tools/web_leave.js` und `tools/web_save_transfer.js` warten jetzt auf das Bild statt feste Zeiten ab, auf langsamen Rechnern schlugen sie sonst grundlos fehl.
+- **Browser:** Web-Ausgabe über verschlüsselte Dauerverbindung gespielt: 20,7 Bilder pro Sekunde, Neuverbindung nach Abbruch. Einmalige Prüfung mit einem lokalen Zertifikat, nicht Teil der automatischen Tests.
+- **Nicht geprüft:** echte Menschen, echte Handys, Mobilfunk, ein gehosteter Server.
+- **Spielstände:** kein neues Feld.
+- **Geprüft:** Spieltest 1593, Online-Gesamttest 70, Server 19/27/13/16/22/5, Layout in drei Größen und beiden Sprachen, dazu Kamera-Aussparung, Stand nach 450 Läufen und die Online-Seiten in fünf Formen, Sprachscan, Dauertest, Web-Ausgabe: erster Aufruf 10/10, Update 10/10, Spielstand-Umzug 9/9, App-Wechsel 9/9.

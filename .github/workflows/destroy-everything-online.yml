@@ -35,11 +35,11 @@ jobs:
           python-version: '3.12'
       - run: python3 -m pip install -r requirements.txt
       - name: Tests on SQLite (local server)
-        run: python3 -m unittest -v test_server test_arena test_services
+        run: python3 -m unittest -v test_server test_arena test_live test_services test_store test_google
       - name: Tests on Postgres (hosted server, e.g. Vercel + Neon)
         env:
           DESTROY_TEST_DATABASE_URL: postgresql://postgres:ci-only-password@127.0.0.1:5432/postgres
-        run: python3 -m unittest -v test_server test_arena test_services
+        run: python3 -m unittest -v test_server test_arena test_live test_services test_store test_google
       - name: Vercel entry point imports and answers
         env:
           DATABASE_URL: postgresql://postgres:ci-only-password@127.0.0.1:5432/postgres

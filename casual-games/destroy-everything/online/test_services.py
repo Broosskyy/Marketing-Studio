@@ -65,6 +65,10 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.code(self.admin,"/admin/api/order/refund",{"id":order["order"]}),409)
         overview=self.admin("/admin/api/overview")
         self.assertEqual((overview["orders_paid"],overview["orders_refunded"],overview["revenue_real_cents"]),(0,1,0))
+        self.assertEqual((overview["live"]["arenas"],overview["live"]["searching"]),(0,0))
+        self.post("/arena/solo",{},self.a)
+        live=self.admin("/admin/api/overview")["live"]
+        self.assertEqual((live["arenas"],live["players"]),(1,1))
 
     def test_no_test_payments_without_flag(self):
         game=Game(testdb.target(self.tmp.name,"live.db"))

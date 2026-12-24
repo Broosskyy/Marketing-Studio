@@ -7,6 +7,7 @@ import json
 import os
 import re
 import secrets
+import sqlite3
 import time
 import threading
 from arena import ArenaHub,ArenaError
@@ -16,6 +17,7 @@ import store
 import community
 import google_api
 import admin_api
+import live
 import db as dbx
 def db_is_pg(db): return getattr(db,"postgres",False)
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -104,6 +106,7 @@ class Game:
             if db_is_pg(db): db.execute("SELECT pg_advisory_xact_lock(4243)")
             db.executescript(dbx.schema(SCHEMA,db_is_pg(db)))
             dbx.add_column(db,"matches","season","TEXT")
+            dbx.add_column(db,"lobbies","code","TEXT NOT NULL DEFAULT ''")
             dbx.add_column(db,"matches","private","INTEGER NOT NULL DEFAULT 0")
             dbx.add_column(db,"members","officer","INTEGER NOT NULL DEFAULT 0")
             services.migrate(db)
@@ -214,6 +217,17 @@ class Game:
         if not row: fail(401,"Sign in required")
         services.touch(db,row["player"],now)
         return row["player"]
+    def who(self,token):
+        """Player of a session, or None. Used by the live connection, which has no request to answer."""
+        with self.connect() as db:
+            row=db.execute("SELECT s.player FROM sessions s JOIN players p ON p.id=s.player WHERE s.token=? AND s.expires>? AND p.banned=0 AND p.deleted=0",(token_hash(token),int(time.time()))).fetchone()
+            if not row or services.config(db)["maintenance"]: return None
+            return row["player"]
+    def settle_arena(self,result,now=None):
+        """Called once per finished arena, outside of any request."""
+        with self.connect() as db:
+            dbx.lock_writes(db,"POST")
+            community.arena_done(db,result,int(time.time()) if now is None else now)
     def _match(self,db,pid):
         return db.execute("SELECT * FROM matches WHERE (a=? OR b=?) AND status IN ('waiting','active') ORDER BY id DESC LIMIT 1",(pid,pid)).fetchone()
     def _latest(self,db,pid):
@@ -297,12 +311,16 @@ class Game:
         return target
     def _lobby(self,db,pid,now):
         return db.execute("SELECT l.* FROM lobbies l JOIN lobby_members m ON l.id=m.lobby WHERE m.player=? AND l.expires>?",(pid,now)).fetchone()
+    def _lobby_code(self,db):
+        while True:
+            code="".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(5))
+            if not db.execute("SELECT 1 FROM lobbies WHERE code=?",(code,)).fetchone(): return code
     def _lobby_view(self,db,pid,now):
         lobby=self._lobby(db,pid,now)
         invites=db.execute("SELECT l.id,p.name,l.expires FROM lobby_invites i JOIN lobbies l ON l.id=i.lobby JOIN players p ON p.id=l.owner WHERE i.player=? AND i.expires>? AND l.expires>? ORDER BY l.id LIMIT 30",(pid,now,now)).fetchall()
         if not lobby: return {"lobby":None,"invites":[dict(x) for x in invites],"arena_active":self.arena.active(pid)}
         members=db.execute("SELECT p.id,p.name,p.look,m.ready FROM lobby_members m JOIN players p ON p.id=m.player WHERE m.lobby=? ORDER BY CASE WHEN p.id=? THEN 0 ELSE 1 END,p.name",(lobby["id"],lobby["owner"])).fetchall()
-        return {"lobby":dict(lobby,you=pid,members=[dict(x,look=store.look(x["look"])) for x in members]),"invites":[dict(x) for x in invites]}
+        return {"lobby":dict(lobby,you=pid,members=[dict(x,look=store.look(x["look"])) for x in members]),"invites":[dict(x) for x in invites],"arena_active":self.arena.active(pid)}
     def _clear_lobbies(self,db,now):
         db.execute("DELETE FROM lobby_invites WHERE expires<=?",(now,))
         db.execute("DELETE FROM lobbies WHERE expires<=?",(now,))
@@ -339,8 +357,26 @@ class Game:
             lobby=self._lobby(db,pid,now)
             if path=="/lobby/create":
                 if lobby: fail(409,"Already in a lobby")
-                lid=db.execute("INSERT INTO lobbies(owner,expires) VALUES(?,?)",(pid,now+1800)).lastrowid
+                if self.arena.searching(pid): fail(409,"Stop searching first")
+                lid=db.execute("INSERT INTO lobbies(owner,expires,code) VALUES(?,?,?)",(pid,now+1800,self._lobby_code(db))).lastrowid
                 db.execute("INSERT INTO lobby_members(player,lobby) VALUES(?,?)",(pid,lid))
+            elif path=="/lobby/code":
+                # Whoever got the code from the host may come in, also without being friends.
+                if lobby: fail(409,"Already in a lobby")
+                if self.arena.searching(pid): fail(409,"Stop searching first")
+                key="lobby:%d" % pid
+                admin_api.check_lock(db,key,now)
+                code=re.sub(r"[^A-Z0-9]","",str(body.get("code",""))[:20].upper())
+                found=db.execute("SELECT id FROM lobbies WHERE code=? AND code!='' AND expires>?",(code,now)).fetchone()
+                if not found or any(community.blocked(db,pid,m[0]) for m in db.execute("SELECT player FROM lobby_members WHERE lobby=?",(found["id"],)).fetchall()):
+                    admin_api.record_failure(db,key,now,10,900)
+                    raise admin_api._commit_then(404,"Lobby not found")
+                admin_api.clear_failures(db,key)
+                lid=found["id"]
+                if db.execute("SELECT COUNT(*) FROM lobby_members WHERE lobby=?",(lid,)).fetchone()[0]>=4: fail(409,"Lobby full")
+                db.execute("INSERT INTO lobby_members(player,lobby) VALUES(?,?)",(pid,lid))
+                db.execute("DELETE FROM lobby_invites WHERE lobby=? AND player=?",(lid,pid))
+                db.execute("UPDATE lobby_members SET ready=0 WHERE lobby=?",(lid,))
             elif path=="/lobby/join":
                 lid=body.get("id")
                 if type(lid) is not int or not 1<=lid<=2**53-1: fail(400,"Invalid lobby ID")
@@ -387,7 +423,9 @@ class Game:
                     if any(self._match(db,m["id"]) for m in members): fail(409,"Player already in matchmaking or a match")
                     try: self.arena.create([(m["id"],m["name"]) for m in members],mode,{m["id"]:store.look(m["look"]) for m in members})
                     except ArenaError as e: fail(409,str(e))
-                    db.execute("DELETE FROM lobbies WHERE id=?",(lid,))
+                    # The lobby stays: after the fight everybody is together again for the next one.
+                    db.execute("UPDATE lobbies SET expires=? WHERE id=?",(now+1800,lid))
+                    db.execute("UPDATE lobby_members SET ready=0 WHERE lobby=?",(lid,))
                     return self.arena.snapshot(pid)
                 elif path=="/lobby/start":
                     if lobby["owner"]!=pid: fail(403,"Host required")
@@ -407,15 +445,19 @@ class Game:
         if not isinstance(body,dict): fail(400,"Invalid request")
         now=int(time.time()) if now is None else now
         checked=self._ask_google(method,path,body,token,now)
-        result=self._dispatch(method,path,body,token,now,query or {},client,checked)
+        try: result=self._dispatch(method,path,body,token,now,query or {},client,checked)
+        except sqlite3.OperationalError as error:
+            # A read that also had to note something met another writer. Nothing was changed: again, waiting in line this time.
+            if method!="GET" or "locked" not in str(error): raise
+            result=self._dispatch(method,path,body,token,now,query or {},client,checked,True)
         if path=="/shop/google/verify": google_api.acknowledge(checked,now)
         return result
-    def _dispatch(self,method,path,body,token,now,query,client,checked):
+    def _dispatch(self,method,path,body,token,now,query,client,checked,in_line=False):
         with self.connect() as db:
-            dbx.lock_writes(db,method)
+            dbx.lock_writes(db,"POST" if in_line else method)
             if method=="GET" and path=="/health": return {"status":"ok","protocol":4}
             if path.startswith("/admin/api/"): return admin_api.dispatch(self,db,method,path,body,token,now,query)
-            if method=="GET" and path=="/config": return services.public_config(db,now)
+            if method=="GET" and path=="/config": return dict(services.public_config(db,now),live_arena=self.realtime)
             if method=="GET" and path=="/site":
                 tops={board:community.board_top(db,board,now,5) for board in ("endless_day","score_week")}
                 return dict(services.site_info(db,now,self.realtime),tops=tops)
@@ -459,6 +501,18 @@ class Game:
                     if method=="GET" and path=="/arena/current": return self.arena.snapshot(pid)
                     if method=="POST" and path=="/arena/input": return self.arena.input(pid,body)
                     if method=="POST" and path=="/arena/leave": return self.arena.leave(pid)
+                    if method=="GET" and path=="/arena/search": return dict(self.arena.search_view(pid),arena_active=self.arena.active(pid))
+                    if method=="POST" and path=="/arena/search/stop": return self.arena.stop_search(pid)
+                    if method=="POST" and path in ("/arena/search","/arena/solo"):
+                        if self._lobby(db,pid,now): fail(409,"Leave the lobby first")
+                        db.execute("UPDATE matches SET status='cancelled' WHERE status='waiting' AND deadline<=?",(now,))
+                        if self._match(db,pid): fail(409,"Player already in matchmaking or a match")
+                        row=db.execute("SELECT name,look FROM players WHERE id=?",(pid,)).fetchone()
+                        if path=="/arena/solo":
+                            self.arena.create([(pid,row["name"])],"coop",{pid:store.look(row["look"])},"solo")
+                            return self.arena.snapshot(pid)
+                        blocks=[x[0] for x in db.execute("SELECT blocked FROM blocks WHERE player=? UNION SELECT player FROM blocks WHERE blocked=?",(pid,pid)).fetchall()]
+                        return dict(self.arena.search(pid,row["name"],body.get("mode"),store.look(row["look"]),blocks),arena_active=False)
                 except ArenaError as e: fail(409,str(e))
                 fail(404,"Unknown arena endpoint")
             if path.startswith(("/friends","/lobby/")):
@@ -529,6 +583,7 @@ class Game:
                 return self._match_view(db,self._latest(db,pid),pid)
             if method=="POST" and path=="/match/find":
                 if self.arena.active(pid): fail(409,"Already in an arena")
+                if self.arena.searching(pid): fail(409,"Stop searching first")
                 db.execute("UPDATE matches SET status='cancelled' WHERE status='waiting' AND deadline<=?",(now,))
                 existing=self._match(db,pid)
                 if existing: return self._match_view(db,existing,pid)
@@ -655,6 +710,7 @@ def serve(path,host,port,origins,test_payments=False,admin_remote=False):
         def log_message(self,format,*args):
             pass
         def _handle(self):
+            if self.command=="GET" and live.wants_live(self): return live.serve(self,game,origins)
             status,headers,data=respond(game,self.command,self.path,self.headers.get,self.rfile.read,self.client_address[0],origins,admin_remote)
             self.send_response(status)
             for name,value in headers: self.send_header(name,value)
@@ -663,10 +719,15 @@ def serve(path,host,port,origins,test_payments=False,admin_remote=False):
             self.wfile.write(data)
         do_GET=do_POST=do_OPTIONS=_handle
     stop=threading.Event()
-    worker=threading.Thread(target=game.arena.run,args=(stop,),daemon=True)
+    def settle(result):
+        try: game.settle_arena(result)
+        except dbx.errors() as error: print("Arena %d could not be stored: %s" % (result["id"],type(error).__name__),flush=True)
+    worker=threading.Thread(target=game.arena.run,args=(stop,settle),daemon=True)
     worker.start()
     try:
-        ThreadingHTTPServer((host,port),Handler).serve_forever()
+        web=ThreadingHTTPServer((host,port),Handler)
+        web.daemon_threads=True
+        web.serve_forever()
     finally:
         stop.set()
         worker.join(timeout=2)

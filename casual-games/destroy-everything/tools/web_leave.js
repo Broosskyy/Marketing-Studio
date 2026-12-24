@@ -55,23 +55,32 @@ const server=http.createServer((q,r)=>{
 	const sound=()=>page.evaluate(()=>window.testSound.map(c=>c.state).join(','));
 	await page.goto(`http://127.0.0.1:${server.address().port}/`);
 	await page.waitForFunction(()=>!document.getElementById('status'),null,{timeout:60000});
-	await rest(4000);
-	await page.touchscreen.tap(195,633);await rest(1200);
-	const running=await look('running');
-	check(running.green<0.004,`a run is on (green ${(running.green*100).toFixed(1)} %)`);
-	check(await sound()==='running','sound plays');
-	await page.evaluate(()=>testLeave(true));await rest(800);
-	check(await sound()==='suspended','another app on top: sound stops');
-	await page.evaluate(()=>testLeave(false));await rest(1200);
-	check(await sound()==='running','back again: sound goes on');
-	const back=await look('back');
-	check(back.green>0.01&&back.red>0.01,`the run waits for CONTINUE (green ${(back.green*100).toFixed(1)} %)`);
-	await page.touchscreen.tap(195,371);await rest(900);
-	const on=await look('goes_on');
-	check(on.green<0.004,'CONTINUE: the run goes on');
-	await page.setViewportSize({width:664,height:390});await rest(1500);
-	const turned=await look('turned');
-	check(turned.green>0.01&&turned.width>turned.height,`phone turned: the run waits (green ${(turned.green*100).toFixed(1)} %)`);
+	// Waits for what the picture or the sound shows, never for a fixed time: machines differ too much.
+	const until=async(ask,good,seconds=15)=>{const end=Date.now()+seconds*1000;for(;;){const now=await ask();if(good(now)||Date.now()>end) return now;await rest(200);}};
+	const percent=v=>`green ${(v.green*100).toFixed(1)} %`;
+	const waits=v=>v.green>0.01&&v.red>0.01,runs=v=>v.green<0.004;
+	const menu=await until(()=>look('menu'),v=>v.green>0.02,30);
+	check(menu.green>0.02,`the menu is there (${percent(menu)})`);
+	// A tap that comes before the game listens is lost, so once more then.
+	let running;
+	for(let i=0;i<3&&!(running&&runs(running));i++){await page.touchscreen.tap(195,633);running=await until(()=>look('running'),runs,5);}
+	check(runs(running),`a run is on (${percent(running)})`);
+	check(await until(sound,v=>v==='running')==='running','sound plays');
+	await page.evaluate(()=>testLeave(true));
+	check(await until(sound,v=>v==='suspended')==='suspended','another app on top: sound stops');
+	await rest(500);
+	await page.evaluate(()=>testLeave(false));
+	check(await until(sound,v=>v==='running')==='running','back again: sound goes on');
+	const back=await until(()=>look('back'),waits);
+	check(waits(back),`the run waits for CONTINUE (${percent(back)})`);
+	await page.touchscreen.tap(195,371);
+	check(runs(await until(()=>look('goes_on'),runs)),'CONTINUE: the run goes on');
+	// The new shape needs a moment, and the pause card has to be there in that shape.
+	const turn=async(width,height)=>{await page.setViewportSize({width,height});const v=await until(()=>look('turned'),x=>x.width===width&&x.green>0.01,6);return v.width===width&&v.green>0.01;};
+	let turned=await turn(664,390);
+	// The first upgrade can come up at the same moment. It holds the run as well: take one, turn again.
+	if(!turned){await page.touchscreen.tap(332,195);await rest(1000);turned=await turn(390,664);}
+	check(turned,'phone turned: the run waits');
 	console.log(errors.length?errors.slice(0,3).join('\n'):'');
 	check(errors.length===0,'no script errors');
 	console.log(`Web leave: ${failures} failures (${passed} passed)`);

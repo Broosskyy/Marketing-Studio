@@ -13,7 +13,7 @@ python3 server.py --test-payments                          # Server starten: htt
   - Ohne diese Startoption und in allen Release-Builds bleibt das Spiel offline.
 - **Demo-Daten:** `DESTROY_ADMIN_PASSWORD=... python3 dev/seed_demo.py` (Server mit `--test-payments` auf Port 8787 bzw. `DESTROY_URL`).
 - **Webseite:** http://127.0.0.1:8080/ (Registrieren, Anmelden, Konto, Downloads, Support).
-- **Tests:** `python3 -m unittest test_server test_arena test_services test_store test_google`. Klick-Prüfungen im Browser: `dev/admin_ui_check.js`, `dev/site_ui_check.js`. Der Ende-zu-Ende-Test im Spiel ist `tools/online_e2e.gd` (siehe Kopf der Datei).
+- **Tests:** `python3 -m unittest test_server test_arena test_live test_services test_store test_google`. Klick-Prüfungen im Browser: `dev/admin_ui_check.js`, `dev/site_ui_check.js`. Der Ende-zu-Ende-Test im Spiel ist `tools/online_e2e.gd` (siehe Kopf der Datei).
 
 ### Was der Server kann
 
@@ -24,6 +24,7 @@ python3 server.py --test-payments                          # Server starten: htt
 | Shop | Artikel und Pakete (nur Kosmetik und Materialien gegen erspielte Münzen) im Dashboard bearbeitbar: Preis, Inhalt, Zeitraum, Grenzen. **Nur Testzahlungen** mit `--test-payments`, ohne echtes Geld. Die Google-Play-Prüfung ist vorbereitet und gegen nachgebaute Google-Antworten getestet. Erstattung entzieht die Items. |
 | Gutscheine, Postfach | Codes mit Laufzeit und Mengengrenze, Geschenke und Nachrichten an einzelne oder alle Spieler. Jedes Geschenk wird genau einmal gutgeschrieben. |
 | Freunde, Gilden | Anfragen, Einladungen, Blockieren, Melden; Gildenwand, Rollen, Wochenziel mit Belohnung. |
+| Live-Arena | Koop gegen fünf Wellen und einen Boss (1–4 Spieler), jeder gegen jeden, 2 gegen 2. Spielersuche, Lobby-Code, Wochenrangliste, Tagesbelohnung. Dauerverbindung (WebSocket) unter `/arena/live`, 20 Schritte pro Sekunde, jeder Treffer wird auf dem Server entschieden. |
 | Support | Anfragen aus Spiel und Webseite, Antworten im Dashboard. |
 | Google-Anmeldung | vorbereitet, gegen nachgebaute Antworten getestet; braucht eine Client-ID von dir. |
 | Belohnungsvideos | Protokoll mit Tageslimit und Schutz gegen doppelte Einlösung. Ohne Werbeanbieter: echte Prüfung (AdMob-Serverbestätigung) fehlt noch. Standardmäßig aus. |
@@ -31,9 +32,17 @@ python3 server.py --test-payments                          # Server starten: htt
 | Admin-Dashboard | Übersicht (Spieler, neu, aktiv pro Tag/7/30 Tage, Cloud, Käufe, Werbung, Weltboss, Diagramme), Spieler suchen und Details (sperren mit Grund, abmelden, umbenennen, Passwort zurücksetzen mit Einmal-Passwort, Items vergeben/entziehen, Cloud-Stand ansehen/wiederherstellen, Weltboss-Treffer löschen, Daten exportieren, Konto löschen), Käufe und Erstattungen, Werbung, Gilden (umbenennen/auflösen) und Ranglisten, Einstellungen, Admins mit Rollen (support/admin/owner), Protokoll jeder Admin-Aktion. |
 | Sicherheit | Admin-Konten getrennt von Spielerkonten. Zwei-Faktor-Anmeldung mit Authenticator-App (Pflicht mit `DESTROY_REQUIRE_TOTP=1`). 5 Fehlversuche führen zu 5 Minuten Sperre (Spieler: 10 Fehlversuche, 10 Minuten), in der Datenbank gezählt. Sitzung 8 Stunden. Strenge Content-Security-Policy, kein Inline-Skript. Gesperrte Spieler verschwinden aus den Ranglisten. |
 
+### Live-Arena betreiben
+- Braucht **einen** dauerhaft laufenden Prozess (`server.py`). Auf Vercel gibt es keine Live-Arenen, das Spiel sagt das den Spielern dort selbst.
+- Der Vorschalt-Server (TLS) muss WebSocket-Verbindungen durchreichen: bei nginx für `/arena/live` `proxy_http_version 1.1`, die Kopfzeilen `Upgrade` und `Connection` und ein `proxy_read_timeout` über 30 Sekunden. Klappt die Dauerverbindung nicht, fragt das Spiel mit normalen Anfragen weiter, dann ruckelt es mehr.
+- Die Webseite, auf der das Spiel liegt, muss in `DESTROY_ORIGINS` stehen. Andere Seiten weist die Dauerverbindung ab.
+- Laufende Kämpfe stehen nur im Speicher und enden mit einem Neustart. Punkte und Belohnungen fertiger Kämpfe stehen in der Datenbank.
+- Grenzen: 300 verbundene Spieler. Gemessen auf 4 Kernen: 64 Arenen mit 256 Spielern brauchen im Mittel 21 von 50 ms je Schritt, 18 KB/s je Spieler.
+- Werkzeuge: `dev/arena_load.py` (Last), `dev/arena_bots.py` (Balance mit Bots), `dev/slow_line.py` mit `tools/arena_lag.gd` (schlechte Leitung).
+
 ### Auf Vercel betreiben
 Anleitung: `docs/09_VERCEL.md`. Der Server nutzt dort Postgres (`DATABASE_URL`); lokal bleibt SQLite.
-Tests gegen Postgres: `DESTROY_TEST_DATABASE_URL=postgresql://… python3 -m unittest test_server test_arena test_services test_store test_google`. **Achtung:** Das löscht diese Datenbank.
+Tests gegen Postgres: `DESTROY_TEST_DATABASE_URL=postgresql://… python3 -m unittest test_server test_arena test_live test_services test_store test_google`. **Achtung:** Das löscht diese Datenbank.
 
 ### Bevor das öffentlich gehen kann (nicht erledigt, braucht deine Freigabe)
 - Hosting: Vercel ist vorbereitet (siehe oben), Backups und Überwachung fehlen noch. Kosten werden vorher geklärt.

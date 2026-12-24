@@ -106,6 +106,19 @@ jobs:
             if grep -E 'SCRIPT ERROR|Parse Error' "/tmp/layout_turn_$shape.log"; then exit 1; fi
             grep -q 'LAYOUT problems: 0' "/tmp/layout_turn_$shape.log"
           done
+          # The online pages with example answers (no server): all of them, then turned the other way.
+          online_pages() {
+            mkdir -p "/tmp/online_$1"
+            XDG_DATA_HOME="/tmp/online_$1" timeout 300 xvfb-run -a -s "-screen 0 1280x1024x24" "$engine" --path "$project" --rendering-driver opengl3 --resolution "$1" --script res://tools/layout_check.gd -- online > "/tmp/layout_online_$1.log" 2>&1
+          }
+          online_pages 360x640 & first=$!
+          online_pages 844x390 & second=$!
+          wait "$first"; wait "$second"
+          for shape in 360x640 844x390; do
+            grep -E 'LAYOUT|OVERFLOW|CUT OFF|BROKEN WORD' "/tmp/layout_online_$shape.log" || true
+            if grep -E 'SCRIPT ERROR|Parse Error' "/tmp/layout_online_$shape.log"; then exit 1; fi
+            grep -q 'LAYOUT problems: 0' "/tmp/layout_online_$shape.log"
+          done
           # German screens must not show English words.
           timeout 300 xvfb-run -a -s "-screen 0 1280x1024x24" "$engine" --path "$project" --rendering-driver opengl3 --resolution 360x780 --script res://tools/layout_check.gd -- lang 2>&1 | tee /tmp/lang.log
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/lang.log; then exit 1; fi

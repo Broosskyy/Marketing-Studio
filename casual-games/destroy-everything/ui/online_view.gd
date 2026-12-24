@@ -17,6 +17,8 @@ const Art = preload("res://ui/arcade_art.gd")
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
 const Look = preload("res://ui/cosmetic_art.gd")
 const ArenaField = preload("res://ui/online_arena_field.gd")
+const LiveLink = preload("res://core/live_link.gd")
+const Clip = preload("res://core/clipboard.gd")
 const NEUTRAL := Color("#34506e")
 const CLAIM := Color("#e6bc69")
 const SPEND := Color("#3d9bff")
@@ -31,8 +33,13 @@ const GUILD := 3
 const FIGHT := 4
 const RANKS := 5
 const TABS := [["START","START"],["SHOP","SHOP"],["FRIENDS","FREUNDE"],["GUILD","GILDE"],["FIGHT","KAMPF"],["RANKINGS","RANGLISTEN"]]
-const FIGHT_TABS := [["duel","DUEL","DUELL"],["lobby","LOBBY","LOBBY"],["arena","LIVE ARENA","LIVE-ARENA"]]
-const BOARDS := [["score_week","SCORE","PUNKTE"],["endless_day","DAILY RUN","TAGESLAUF"],["boss_rush_week","BOSS RUSH","BOSS RUSH"],["season","DUELS","DUELLE"],["guilds","GUILDS","GILDEN"]]
+const FIGHT_TABS := [["arena","LIVE ARENA","LIVE-ARENA"],["lobby","LOBBY","LOBBY"],["duel","DUEL","DUELL"]]
+# mode, name (en, de), what it is (en, de), picture
+const ARENA_MODES := [
+	["coop","CO-OP","KOOP","Together against five waves and a boss, up to four players","Zusammen gegen fünf Wellen und einen Boss, bis zu vier Spieler","boss_overlord"],
+	["pvp","ALL VS ALL","JEDER GEGEN JEDEN","90 seconds, first to eight knockouts wins","90 Sekunden, wer zuerst acht K.o. hat, gewinnt","player_mk4"],
+	["tdm","2 VS 2","2 GEGEN 2","Blue against orange, ten knockouts win","Blau gegen Orange, zehn K.o. gewinnen","sentinel"]]
+const BOARDS := [["arena_week","ARENA","ARENA"],["score_week","SCORE","PUNKTE"],["endless_day","DAILY RUN","TAGESLAUF"],["boss_rush_week","BOSS RUSH","BOSS RUSH"],["season","DUELS","DUELLE"],["guilds","GUILDS","GILDEN"]]
 const REASONS := [["name","Name","Name"],["insult","Insult","Beleidigung"],["cheating","Cheating","Betrug"],["spam","Spam","Spam"],["other","Other","Sonstiges"]]
 const BOSS_ART := ["colossus","sentinel","leviathan","frost_warden","magma_titan"]   # weekly region 0-4
 const TOPICS := [["account","Account","Konto"],["purchase","Purchase","Kauf"],["bug","Bug","Fehler"],["idea","Idea","Idee"],["other","Other","Anderes"]]
@@ -47,7 +54,14 @@ const ERRORS_DE := {
 	"Links are not allowed here":"Links sind hier nicht erlaubt","Too many messages, please wait an hour":"Zu viele Nachrichten, bitte warte eine Stunde","Already collected":"Schon abgeholt",
 	"Goal not reached yet":"Das Ziel ist noch nicht erreicht","Fight the world boss for your guild first":"Kämpfe zuerst für deine Gilde gegen den Weltboss","Maintenance, please try again later":"Wartung • bitte später nochmal",
 	"Too many open requests":"Du hast schon 5 offene Anfragen","Guild name unavailable":"Diesen Gildennamen gibt es schon","Invalid guild name":"Gildenname: 3–24 Buchstaben, Zahlen, Leerzeichen, _ oder -",
-	"Transfer leadership before leaving":"Gib zuerst die Leitung ab","No world boss attempts left today":"Heute sind keine Weltboss-Treffer mehr übrig"}
+	"Transfer leadership before leaving":"Gib zuerst die Leitung ab","No world boss attempts left today":"Heute sind keine Weltboss-Treffer mehr übrig",
+	"Match already ended":"Dieses Duell ist schon vorbei","World boss already defeated this week":"Der Weltboss ist diese Woche schon besiegt","Friend request already exists":"Die Anfrage gibt es schon",
+	"Lobby not found":"Diese Lobby gibt es nicht","Lobby full":"Die Lobby ist voll","Already in a lobby":"Du bist schon in einer Lobby","Player already in a lobby":"Der Spieler ist schon in einer Lobby",
+	"Stop searching first":"Beende zuerst die Suche","Leave the lobby first":"Verlasse zuerst die Lobby","Host required":"Das darf nur der Host","No lobby":"Du bist in keiner Lobby",
+	"Friendship required":"Dafür müsst ihr befreundet sein","Accepted friend required":"Dafür müsst ihr befreundet sein","Invitation required":"Dafür brauchst du eine Einladung oder den Code","Invitation limit":"Mehr Einladungen gehen gerade nicht",
+	"Player already in matchmaking or a match":"Es läuft noch ein Duell oder eine Duellsuche","Already in an arena":"Du bist noch in einer Arena","Arena unavailable or already active":"Gerade ist keine Arena frei",
+	"Arena requires two to four ready players; TDM requires four":"Alle müssen bereit sein; 2 gegen 2 braucht vier Spieler","Private duel requires exactly two ready players":"Für ein Duell müssen genau zwei Spieler da und bereit sein",
+	"Live arenas need the dedicated server":"Live-Arenen gibt es auf diesem Server noch nicht"}
 
 var client: Node
 var german := false
@@ -55,7 +69,7 @@ var save_provider: Callable
 var save_applier: Callable
 var wallet_provider: Callable
 var current_page := 0
-var fight_tab := "duel"
+var fight_tab := "arena"
 var board := "score_week"
 var friends_only := false
 var tabs: Array[Button] = []
@@ -89,6 +103,13 @@ var arena_buttons: Dictionary = {}
 var arena_hold: Dictionary = {}
 var arena_seq := 0
 var arena_closed := -1
+var arena_result := false      # the last hit has been seen, the table may come
+var arena_gift := false        # the server has put a reward into the inbox
+var arena_elsewhere := false   # opened on a second device
+var arena_search: Dictionary = {}
+var search_label: Label
+var search_since := 0
+var link: Node
 var match_data: Dictionary = {}
 var lobby_data: Dictionary = {}
 var arena_data: Dictionary = {}
@@ -355,6 +376,10 @@ func _ready() -> void:
 	add_child(arena_timer)
 	arena_timer.timeout.connect(_arena_poll)
 	arena_timer.start()
+	link = LiveLink.new()
+	add_child(link)
+	link.arrived.connect(_got_live)
+	link.changed.connect(_link_changed)
 	_select_page(0)
 
 func open(language: String) -> void:
@@ -364,12 +389,14 @@ func open(language: String) -> void:
 	arena_buttons.pulse.text = say("SHOCKWAVE","SCHOCKWELLE")
 	arena_buttons.dash.text = "DASH"
 	arena_buttons.leave.text = say("LEAVE","VERLASSEN")
+	arena_field.words = {"go":say("GO!","LOS!"),"help":say("HELP!","HILFE!"),"wave":say("WAVE %d","WELLE %d"),"boss":"BOSS!"}
 	show()
 	client.send("/config",null,func(_code: int, _answer: Dictionary) -> void: _refresh(),true)
 	_select_page(current_page)
 
 func _back() -> void:
 	_release_controls()
+	_stop_search()
 	app_code = {}
 	drafts.erase("password")
 	drafts.erase("proof")
@@ -424,6 +451,9 @@ func _session_changed() -> void:
 		match_data = {}
 		lobby_data = {}
 		arena_data = {}
+		arena_search = {}
+		arena_elsewhere = false
+		arena_closed = -1
 		_release_controls()
 		if arena_field!=null:
 			arena_field.update_state({})
@@ -432,6 +462,8 @@ func _session_changed() -> void:
 
 func _select_page(id: int) -> void:
 	_release_controls()
+	if id!=FIGHT:
+		_stop_search()
 	current_page = clampi(id,0,TABS.size()-1)
 	opened_person = 0
 	reporting = {}
@@ -462,7 +494,9 @@ func _load_page() -> void:
 		FIGHT:
 			_ask("/match/current",null,_got_match,true)
 			_ask("/lobby/current",null,_got_lobby,true)
-			_ask("/arena/current",null,_got_arena,true)
+			if _live_offered():
+				_ask("/arena/current",null,_got_arena,true)
+				_ask("/arena/search",null,_got_search,true)
 		RANKS:
 			_fetch("/worldboss","boss")
 			_load_board()
@@ -482,6 +516,7 @@ func _refresh() -> void:
 	var at := scroll.scroll_vertical
 	actions.clear()
 	fields.clear()
+	search_label = null
 	hp_bars.clear()
 	move_buttons.clear()
 	for child in body.get_children():
@@ -492,9 +527,9 @@ func _refresh() -> void:
 		Art.action(tabs[i],SPEND if i==current_page else NEUTRAL)
 	title.text = "ONLINE • "+client.player_name if client.signed_in() and client.player_name!="" else "ONLINE"
 	var in_arena: bool = current_page==FIGHT and fight_tab=="arena" and client.signed_in()
-	arena_box.visible = in_arena and not arena_data.is_empty()
 	# A running arena gets the whole page; X and LEAVE stay in reach.
-	var fighting: bool = arena_box.visible and arena_data.get("status","")=="active"
+	var fighting: bool = in_arena and not arena_data.is_empty() and not arena_result
+	arena_box.visible = fighting
 	tab_grid.visible = not fighting
 	scroll.visible = not fighting
 	close_button.visible = not fighting
@@ -617,11 +652,20 @@ func _build_recovery() -> void:
 	code.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var row := _row(card)
 	_act(row,"COPY","KOPIEREN",func() -> void:
-		DisplayServer.clipboard_set(recovery_code)
-		_tell("Copied","Kopiert"))
+		_copy(recovery_code,"destroy-everything-recovery.txt"))
 	_act(row,"I SAVED IT","ICH HABE IHN GESICHERT",func() -> void:
 		recovery_code = ""
 		_refresh(),CLAIM)
+
+# Says what really happened: some browsers refuse to copy.
+func _copy(text: String, file_name: String) -> void:
+	Clip.copy(text,file_name,_copied)
+
+func _copied(result: int) -> void:
+	match result:
+		Clip.COPIED: _tell("Copied","Kopiert")
+		Clip.SAVED_AS_FILE: _tell("Copying is blocked here • saved as a text file","Kopieren geht hier nicht • als Textdatei gespeichert",false)
+		_: _tell("Copying is not possible here • please write it down","Kopieren geht hier nicht • bitte schreib es ab",false)
 
 func _start_app_code() -> void:
 	_ask("/auth/device/start",{},func(answer: Dictionary) -> void:
@@ -1097,20 +1141,21 @@ func _claim_week(path: String, tier: int) -> void:
 func _build_fight() -> void:
 	var row := _row(body)
 	for entry in FIGHT_TABS:
-		_act(row,entry[1],entry[2],func() -> void:
+		var tab := _act(row,entry[1],entry[2],func() -> void:
 			fight_tab = entry[0]
 			_release_controls()
 			_refresh()
 			_load_page(),SPEND if fight_tab==entry[0] else NEUTRAL,17)
+		# Something waits on another tab: an invitation or the own turn.
+		if entry[0]=="lobby" and not state.get("invites",[]).is_empty():
+			tab.text += " (%d)" % state.invites.size()
+		elif entry[0]=="duel" and _my_turn():
+			tab.text += " (1)"
 	match fight_tab:
 		"duel": _build_duel()
 		"lobby": _build_lobby()
 		"arena":
-			if arena_data.is_empty():
-				_text(_card(),say("No live arena is running. Open a lobby, invite friends and start one there.","Gerade läuft keine Live-Arena. Öffne eine Lobby, lade Freunde ein und starte sie dort."),19)
-				_act(body,"TO THE LOBBY","ZUR LOBBY",func() -> void:
-					fight_tab = "lobby"
-					_refresh(),SPEND)
+			_build_live()
 
 func _got_match(answer: Dictionary) -> void:
 	var next: Dictionary = answer.match if answer.get("match") is Dictionary else {}
@@ -1211,6 +1256,20 @@ func _build_lobby() -> void:
 		_head(empty,"Play with friends","Mit Freunden spielen")
 		_text(empty,say("Open a lobby for up to four players: private duel, everyone against everyone, 2 vs 2 or together against waves.","Öffne eine Lobby für bis zu vier Spieler: privates Duell, jeder gegen jeden, 2 gegen 2 oder zusammen gegen Wellen."),18)
 		_act(empty,"OPEN LOBBY","LOBBY ÖFFNEN",func() -> void: _ask("/lobby/create",{},_got_lobby),SPEND,22)
+		var code_card := _card()
+		_head(code_card,"Join with a code","Mit Code beitreten")
+		_text(code_card,say("The host sees a five-character code in the lobby. You do not have to be friends.","Der Host sieht in der Lobby einen Code mit fünf Zeichen. Ihr müsst dafür nicht befreundet sein."),17,SOFT)
+		var code_row := _row(code_card)
+		_entry(code_row,"lobby_code",say("Lobby code","Lobby-Code"),false,7)
+		_small(_act(code_row,"JOIN","BEITRETEN",func() -> void:
+			var code := _typed("lobby_code")
+			if code=="":
+				_tell("Enter the code first","Gib zuerst den Code ein",false)
+				return
+			_ask("/lobby/code",{"code":code},func(answer: Dictionary) -> void:
+				_clear(["lobby_code"])
+				_got_lobby(answer)
+				_refresh()),SPEND),140)
 		return
 	var members: Array = lobby_data.members
 	var host: bool = lobby_data.owner==lobby_data.you
@@ -1223,6 +1282,11 @@ func _build_lobby() -> void:
 		var line := _row(card)
 		_picture(line,Look.mech(str(member.get("look",{}).get("mech","")),"player_mk3"),56)
 		_text(line,str(member.name)+(" • Host" if member.id==lobby_data.owner else "")+" • "+(say("ready","bereit") if int(member.ready)==1 else say("not ready","nicht bereit")),20,Color("#9fe8b8") if int(member.ready)==1 else INK)
+	if members.size()<4 and str(lobby_data.get("code",""))!="":
+		var code_line := _row(card)
+		_text(code_line,"Code: "+str(lobby_data.code),26,GOLD)
+		_small(_act(code_line,"COPY","KOPIEREN",func() -> void:
+			_copy(str(lobby_data.get("code","")),"destroy-everything-lobby.txt")),140)
 	_act(card,"NOT READY" if ready else "READY","NICHT BEREIT" if ready else "BEREIT",func() -> void: _ask("/lobby/ready",{"ready":not ready},_got_lobby),NEUTRAL if ready else CLAIM)
 	if host:
 		var start := _card()
@@ -1238,7 +1302,6 @@ func _build_lobby() -> void:
 			_got_match(answer)),SPEND)
 		for mode in [["pvp","ALL VS ALL","JEDER GEGEN JEDEN"],["tdm","2 VS 2","2 GEGEN 2"],["coop","CO-OP","KOOP"]]:
 			_act(grid,mode[1],mode[2],func() -> void: _ask("/lobby/arena",{"mode":mode[0]},func(answer: Dictionary) -> void:
-				lobby_data = {}
 				fight_tab = "arena"
 				_got_arena(answer)),SPEND,17)
 		var invite_card := _card()
@@ -1290,8 +1353,11 @@ func _build_arena(column: Container) -> void:
 		Art.action(button,NEUTRAL if key=="leave" else SPEND)
 		if key=="leave":
 			button.pressed.connect(func() -> void:
-				arena_closed = int(arena_data.get("id",-1))
-				_ask("/arena/leave",{},func(_a: Dictionary) -> void: _got_arena({})))
+				# Closed here at once; the live connection may confirm it before the answer comes.
+				var id := int(arena_data.get("id",-1))
+				_ask("/arena/leave",{},func(_a: Dictionary) -> void:
+					arena_closed = maxi(arena_closed,id)
+					_close_arena("arena" if lobby_data.is_empty() else "lobby")))
 		else:
 			button.button_down.connect(_arena_hold.bind(key,true))
 			button.button_up.connect(_arena_hold.bind(key,false))
@@ -1308,57 +1374,318 @@ func _arena_hold(key: String, held: bool) -> void:
 func _held(key: String, codes: Array) -> bool:
 	return arena_hold.get(key,false) or codes.any(func(code): return Input.is_physical_key_pressed(code))
 
+# The live connection runs while a fight can start or is running, and only then.
+func _link_wanted() -> bool:
+	return is_visible_in_tree() and current_page==FIGHT and client.signed_in() and _live_offered() and not arena_elsewhere \
+		and (_searching() or not lobby_data.is_empty() or arena_data.get("status","")=="active")
+
+func _live_offered() -> bool:
+	return client.config.get("live_arena",true)==true
+
+func _searching() -> bool:
+	return arena_search.get("search") is Dictionary
+
+func _process(_delta: float) -> void:
+	if _link_wanted():
+		link.start(client.base,client.token)
+	elif link.wanted:
+		link.stop()
+	_search_clock()
+
+func _search_clock() -> void:
+	if is_instance_valid(search_label) and _searching():
+		var seconds := floori((Time.get_ticks_msec()-search_since)/1000.0)
+		search_label.text = "%d:%02d" % [floori(seconds/60.0),seconds%60]
+
+func _link_changed() -> void:
+	arena_timer.wait_time = 0.05 if link.usable() else 0.15
+	if link.replaced:
+		arena_elsewhere = true
+		arena_data = {}
+		arena_field.update_state({})
+		_release_controls()
+		_refresh()
+
+# One step of steering: over the live connection, or as a normal request while there is none.
 func _arena_poll() -> void:
-	if not visible or current_page!=FIGHT or fight_tab!="arena" or not client.signed_in() or client.busy() or arena_data.get("status","")!="active":
+	if not visible or current_page!=FIGHT or fight_tab!="arena" or not client.signed_in() or arena_data.get("status","")!="active":
+		return
+	if not link.usable() and client.busy():
 		return
 	var dx := float(int(_held("right",[KEY_D,KEY_RIGHT]))-int(_held("left",[KEY_A,KEY_LEFT])))
 	var dy := float(int(_held("down",[KEY_S,KEY_DOWN]))-int(_held("up",[KEY_W,KEY_UP])))
 	var way := Vector2(dx,dy).limit_length(1.0)+arena_field.stick as Vector2
 	way = way.limit_length(1.0)
 	arena_seq += 1
-	client.send("/arena/input",{"id":int(arena_data.id),"seq":arena_seq,"x":way.x,"y":way.y,"attack":_held("attack",[KEY_SPACE]) or arena_field.target_in_range(),"pulse":_held("pulse",[KEY_Q]),"dash":_held("dash",[KEY_E])},func(code: int, answer: Dictionary) -> void:
-		if code==200:
-			_got_arena(answer),true)
+	var dash := _held("dash",[KEY_E])
+	var step := {"id":int(arena_data.id),"seq":arena_seq,"x":snappedf(way.x,0.001),"y":snappedf(way.y,0.001),"attack":_held("attack",[KEY_SPACE]) or arena_field.target_in_range(),"pulse":_held("pulse",[KEY_Q]),"dash":dash}
+	arena_field.steered(arena_seq,way,dash)
+	if link.usable():
+		link.send(step)
+	else:
+		client.send("/arena/input",step,func(code: int, answer: Dictionary) -> void:
+			if code==200:
+				_got_arena(answer),true)
+
+func _got_live(arena: Dictionary) -> void:
+	_got_arena({"arena":arena if not arena.is_empty() else null})
 
 func _got_arena(answer: Dictionary) -> void:
-	var before := arena_data.is_empty()
+	var next: Dictionary = answer.arena if answer.get("arena") is Dictionary else {}
+	if arena_elsewhere:
+		return
+	# What was left or closed here stays closed, also when an older answer still talks about it.
+	if not next.is_empty() and int(next.id)<=arena_closed:
+		next = {}
+	# The server forgets a finished arena after two minutes; the result stays until it is closed.
+	if next.is_empty() and arena_data.get("status","")=="done":
+		return
+	if not next.is_empty() and next.id==arena_data.get("id",-1) and int(next.get("tick",0))<int(arena_data.get("tick",0)):
+		return
+	var fresh: bool = next.get("id",-1)!=arena_data.get("id",-1)
 	var was := str(arena_data.get("status",""))
-	arena_data = answer.arena if answer.get("arena") is Dictionary else {}
-	# The server keeps a finished arena for two minutes; once closed here it stays closed.
-	if arena_data.get("status","")=="done" and int(arena_data.id)==arena_closed:
-		arena_data = {}
+	arena_data = next
 	arena_field.update_state(arena_data)
-	if before!=arena_data.is_empty():
+	if fresh:
 		arena_seq = 0
-		if not arena_data.is_empty() and current_page==FIGHT:
-			fight_tab = "arena"
+		arena_result = false
+		arena_gift = false
+		if not arena_data.is_empty():
+			arena_search = {}
+			if arena_data.status=="done":
+				arena_result = true
+			if current_page==FIGHT:
+				fight_tab = "arena"
 		_refresh()
-	elif was!=str(arena_data.get("status","")):
-		if arena_data.get("status","")=="done":
-			sound.emit("stage_clear")
-		_release_controls()
-		_refresh()
+	elif was=="active" and arena_data.get("status","")=="done":
+		_arena_over()
 	if arena_data.is_empty():
 		return
-	var team := -1
-	for player in arena_data.players:
-		if player.id==arena_data.you:
-			arena_seq = maxi(arena_seq,int(player.seq))
-			team = int(player.get("team",-1))
-			arena_pulse.value = 7.0-float(player.get("pulse_cd",0))
-			arena_dash.value = 3.0-float(player.get("dash_cd",0))
-			arena_hud.text = say("HP %d • K/D %d/%d","LP %d • K/D %d/%d") % [int(player.hp),int(player.get("kills",0)),int(player.get("deaths",0))]
-			if float(player.get("respawn",0))>0:
-				arena_hud.text += " • "+say("Back in %ds","Zurück in %ds") % ceili(float(player.respawn))
-	match str(arena_data.mode):
-		"tdm": arena_info.text = say("BLUE %d : %d ORANGE • %ds","BLAU %d : %d ORANGE • %ds") % [int(arena_data.team_scores[0]),int(arena_data.team_scores[1]),int(arena_data.remaining)]
-		"coop": arena_info.text = say("Wave %d/3 • %d kills • %ds","Welle %d/3 • %d erledigt • %ds") % [int(arena_data.wave),int(arena_data.kills),int(arena_data.remaining)]
-		_: arena_info.text = say("Everyone against everyone • %ds","Jeder gegen jeden • %ds") % int(arena_data.remaining)
-	if arena_seq<12 and arena_data.status=="active":
+	_arena_words()
+
+func _arena_words() -> void:
+	var mode := str(arena_data.get("mode","pvp"))
+	var left := int(arena_data.get("remaining",0))
+	match mode:
+		"tdm": arena_info.text = say("BLUE %d : %d ORANGE • first to %d • %ds","BLAU %d : %d ORANGE • bis %d • %ds") % [int(arena_data.team_scores[0]),int(arena_data.team_scores[1]),int(arena_data.get("goal",10)),left]
+		"coop": arena_info.text = say("Wave %d/%d • %d destroyed • %ds","Welle %d/%d • %d zerstört • %ds") % [int(arena_data.get("wave",0)),int(arena_data.get("waves",5)),int(arena_data.get("kills",0)),left]
+		_: arena_info.text = say("Everyone against everyone • first to %d • %ds","Jeder gegen jeden • bis %d • %ds") % [int(arena_data.get("goal",8)),left]
+	if link.lag_ms>=0:
+		arena_info.text += " • %d ms" % link.lag_ms
+	var own: Dictionary = arena_field.own_player()
+	if own.is_empty():
+		return
+	arena_seq = maxi(arena_seq,int(own.seq))
+	arena_pulse.value = 7.0-float(own.get("pulse_cd",0))
+	arena_dash.value = 3.0-float(own.get("dash_cd",0))
+	arena_hud.text = say("HP %d • K/D %d/%d","LP %d • K/D %d/%d") % [int(own.hp),int(own.get("kills",0)),int(own.get("deaths",0))]
+	if float(own.get("power",0))>0:
+		arena_hud.text += " • "+say("+50% damage","+50 % Schaden")
+	if float(own.get("respawn",0))>0:
+		arena_hud.text += " • "+say("Back in %ds","Zurück in %ds") % ceili(float(own.respawn))
+	elif int(own.hp)<=0 and mode=="coop":
+		var alone: bool = arena_data.players.size()<2
+		arena_hud.text = say("Knocked out","Außer Gefecht") if alone else say("Knocked out • a team mate next to you gets you back up","Außer Gefecht • ein Mitspieler neben dir holt dich zurück")
+	elif arena_data.status=="active" and arena_data.has("wait") and int(arena_data.get("tick",999))<200:
 		arena_hud.text = say("Touch the field to steer. You fire by yourself when someone is close.","Tippe ins Feld zum Steuern. Geschossen wird von selbst, sobald jemand nah ist.")
-	if arena_data.status=="done":
-		var victory: bool = arena_data.success or arena_data.winner==arena_data.you or (arena_data.mode=="tdm" and arena_data.get("winner_team")!=null and int(arena_data.winner_team)==team)
-		arena_info.text = say("VICTORY!","SIEG!") if victory else say("The arena is over","Die Arena ist vorbei")
+
+func _arena_won() -> bool:
+	if arena_data.get("mode")=="coop":
+		return arena_data.get("success",false)
+	if arena_data.get("mode")=="tdm":
+		return arena_data.get("winner_team")!=null and int(arena_data.winner_team)==int(arena_field.own_player().get("team",-1))
+	return arena_data.get("winner")!=null and arena_data.winner==arena_data.get("you")
+
+func _arena_draw() -> bool:
+	return arena_data.get("mode")!="coop" and arena_data.get("winner")==null and arena_data.get("winner_team")==null
+
+func _verdict() -> String:
+	if _arena_won():
+		return say("VICTORY!","SIEG!")
+	return say("DRAW","UNENTSCHIEDEN") if _arena_draw() else say("DEFEAT","NIEDERLAGE")
+
+# The last hit stays on screen for a moment, then the result takes over.
+func _arena_over() -> void:
+	_release_controls()
+	sound.emit("victory" if _arena_won() else "defeat")
+	arena_field.finish(_verdict())
+	var id := int(arena_data.id)
+	var letters: int = client.unread()
+	get_tree().create_timer(1.6).timeout.connect(func() -> void:
+		if arena_data.get("status","")!="done" or int(arena_data.id)!=id:
+			return
+		arena_result = true
+		_refresh()
+		client.send("/me",null,func(_code: int, _answer: Dictionary) -> void:
+			arena_gift = client.unread()>letters
+			_refresh(),true))
+
+func _close_arena(tab: String = "arena") -> void:
+	arena_closed = maxi(arena_closed,int(arena_data.get("id",-1)))
+	arena_data = {}
+	arena_field.update_state({})
+	fight_tab = tab
+	_release_controls()
+	_refresh()
+	_load_page()
+
+# ---------- live arena: search, result ----------
+func _search(mode: String) -> void:
+	_ask("/arena/search",{"mode":mode},func(answer: Dictionary) -> void:
+		search_since = Time.get_ticks_msec()
+		_got_search(answer)
+		_refresh())
+
+func _solo() -> void:
+	_stop_search()
+	_ask("/arena/solo",{},_got_arena)
+
+func _stop_search() -> void:
+	if _searching():
+		arena_search = {}
+		_ask("/arena/search/stop",{},_got_search,true)
+
+func _got_search(answer: Dictionary) -> void:
+	var was := _searching()
+	var changed: bool = answer.get("searching",{})!=arena_search.get("searching",{}) or was!=(answer.get("search") is Dictionary)
+	if _searching() or answer.get("search") is Dictionary or arena_data.is_empty():
+		arena_search = answer
+	if answer.get("arena_active",false) and arena_data.is_empty():
+		_ask("/arena/current",null,_got_arena,true)
+	elif was and not _searching() and arena_data.is_empty():
+		_tell("The search has ended","Die Suche ist beendet",false)
+	if changed and current_page==FIGHT and fight_tab=="arena" and arena_data.is_empty():
+		_refresh()
+
+func _others(mode: String) -> int:
+	return int(arena_search.get("searching",{}).get(mode,0))
+
+func _build_live() -> void:
+	if arena_elsewhere:
+		var other := _card(CLAIM)
+		_head(other,"Opened on another device","Auf einem anderen Gerät geöffnet")
+		_text(other,say("Your live arena runs on the device you used last.","Deine Live-Arena läuft auf dem Gerät, das du zuletzt benutzt hast."),18)
+		_act(other,"PLAY HERE","HIER SPIELEN",func() -> void:
+			arena_elsewhere = false
+			link.stop()
+			_refresh()
+			_load_page(),SPEND)
+		return
+	if not arena_data.is_empty():
+		if arena_result:
+			_build_result()
+		return
+	if not _live_offered():
+		_text(_card(),say("Live arenas are not available on this server yet. Duels, guilds and rankings work.","Live-Arenen gibt es auf diesem Server noch nicht. Duelle, Gilden und Ranglisten funktionieren."),19)
+		return
+	if _searching():
+		var mode := str(arena_search.search.mode)
+		var card := _card(SPEND)
+		var name: Array = ARENA_MODES.filter(func(m): return m[0]==mode)[0]
+		_head(card,"Searching: "+name[1],"Suche: "+name[2])
+		search_label = _text(card,"",34,GOLD)
+		search_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_search_clock()
+		var others := _others(mode)
+		_text(card,say("Nobody else is searching right now.","Außer dir sucht gerade niemand.") if others==0 else say("Others searching: %d","Außer dir suchen: %d") % others,19)
+		_text(card,say("2 vs 2 starts as soon as four players are there.","2 gegen 2 startet, sobald vier Spieler da sind.") if mode=="tdm" else say("Starts with a second player; it waits a few seconds for a third and fourth.","Startet mit einem zweiten Spieler und wartet ein paar Sekunden auf den dritten und vierten."),17,SOFT)
+		_text(card,say("Keep this page open while searching.","Lass diese Seite während der Suche offen."),17,SOFT)
+		if mode=="coop":
+			_act(card,"START ALONE","ALLEIN STARTEN",_solo,SPEND)
+		_act(card,"STOP SEARCHING","SUCHE BEENDEN",func() -> void:
+			_stop_search()
+			_refresh())
+		return
+	if not lobby_data.is_empty():
+		var waiting := _card(SPEND)
+		_head(waiting,"You are in a lobby","Du bist in einer Lobby")
+		_text(waiting,say("The host starts the arena there. Leave the lobby to search for players or to play alone.","Dort startet der Host die Arena. Verlasse die Lobby, um Spieler zu suchen oder allein zu spielen."),18)
+		_act(waiting,"TO THE LOBBY","ZUR LOBBY",func() -> void:
+			fight_tab = "lobby"
+			_refresh(),SPEND)
+		return
+	for mode in ARENA_MODES:
+		var card := _card()
+		var line := _row(card)
+		_picture(line,AtlasSkin.art(mode[5]),76)
+		var words := VBoxContainer.new()
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.add_theme_constant_override("separation",2)
+		line.add_child(words)
+		_head(words,mode[1],mode[2])
+		_text(words,say(mode[3],mode[4]),17,SOFT)
+		if _others(mode[0])>0:
+			_text(words,say("Searching now: %d","Suchen gerade: %d") % _others(mode[0]),17,GOLD)
+		var buttons := _row(card)
+		_act(buttons,"FIND PLAYERS","SPIELER SUCHEN",_search.bind(mode[0]),SPEND)
+		if mode[0]=="coop":
+			_act(buttons,"PLAY ALONE","ALLEIN SPIELEN",_solo,SPEND)
+	var more := _card()
+	_text(more,say("Your first three arenas of a day bring a reward to your inbox. Points for the weekly ranking only count when you play with players found by the search.","Deine ersten drei Arenen am Tag bringen eine Belohnung ins Postfach. Punkte für die Wochen-Rangliste gibt es nur mit Spielern aus der Suche."),17,SOFT)
+	var links := _row(more)
+	_act(links,"WITH FRIENDS","MIT FREUNDEN",func() -> void:
+		fight_tab = "lobby"
+		_refresh()
+		_load_page(),NEUTRAL,17)
+	_act(links,"RANKING","RANGLISTE",func() -> void:
+		board = "arena_week"
+		_select_page(RANKS),NEUTRAL,17)
+
+func _build_result() -> void:
+	var won := _arena_won()
+	var mode := str(arena_data.mode)
+	var source := str(arena_data.get("source","lobby"))
+	var card := _card(CLAIM if won else SPEND,Color("#2d2616") if won else Color("#17253b"))
+	var verdict := _text(card,_verdict(),34,GOLD)
+	verdict.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	AtlasSkin.display(verdict)
+	var about := ""
+	match mode:
+		"coop": about = say("All waves and the boss destroyed","Alle Wellen und der Boss zerstört") if won else say("You reached wave %d of %d","Ihr habt Welle %d von %d erreicht") % [int(arena_data.get("wave",0)),int(arena_data.get("waves",5))]
+		"tdm": about = say("Blue %d : %d Orange","Blau %d : %d Orange") % [int(arena_data.team_scores[0]),int(arena_data.team_scores[1])]
+		_: about = say("Everyone against everyone","Jeder gegen jeden")
+	_text(card,about,19).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var place := 0
+	for row in arena_data.get("result",[]):
+		place += 1
+		var line := _row(card)
+		var look: Dictionary = {}
+		for player in arena_data.players:
+			if player.id==row.id:
+				look = player.get("look",{})
+		_picture(line,Look.mech(str(look.get("mech","")),"player_mk3"),52)
+		var words := VBoxContainer.new()
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.add_theme_constant_override("separation",0)
+		line.add_child(words)
+		var ink: Color = GOLD if row.id==arena_data.get("you") else INK
+		if mode=="tdm" and row.id!=arena_data.get("you"):
+			ink = ArenaField.BLUE if int(row.team)==0 else ArenaField.ORANGE
+		_text(words,"%d. %s" % [place,row.name]+(say(" (left)"," (weg)") if row.left else ""),20,ink)
+		var facts := say("%s damage • %d destroyed","%s Schaden • %d zerstört") % [number(row.damage),int(row.kills)] if mode=="coop" else say("%d knockouts • %d deaths • %s damage","%d K.o. • %d Tode • %s Schaden") % [int(row.kills),int(row.deaths),number(row.damage)]
+		if int(row.get("rescues",0))>0:
+			facts += " • "+say("%d rescued","%d gerettet") % int(row.rescues)
+		_text(words,facts,17,SOFT)
+		if int(row.points)>0:
+			var points := _text(line,"+%d" % int(row.points),24,GOLD)
+			points.autowrap_mode = TextServer.AUTOWRAP_OFF
+			points.size_flags_horizontal = Control.SIZE_SHRINK_END
+	if source=="search":
+		_text(card,say("The points count for this week's arena ranking.","Die Punkte zählen für die Arena-Rangliste dieser Woche."),17,SOFT)
+	if arena_gift:
+		_act(card,"REWARD: TO THE INBOX","BELOHNUNG: ZUM POSTFACH",func() -> void:
+			_close_arena()
+			_select_page(HOME),CLAIM)
+	var end := _row(card)
+	match source:
+		"search": _act(end,"NEXT ROUND","NÄCHSTE RUNDE",func() -> void:
+			_close_arena()
+			_search(mode),SPEND)
+		"solo": _act(end,"NEXT ROUND","NÄCHSTE RUNDE",func() -> void:
+			_close_arena()
+			_solo(),SPEND)
+		_: _act(end,"TO THE LOBBY","ZUR LOBBY",_close_arena.bind("lobby"),SPEND)
+	_act(end,"OVERVIEW","ÜBERSICHT",_close_arena)
 
 # ---------- rankings and world boss ----------
 func _load_board() -> void:
@@ -1391,7 +1718,7 @@ func _build_ranks() -> void:
 			_act(card,"FRIENDS ONLY" if not friends_only else "SHOW EVERYONE","NUR FREUNDE" if not friends_only else "ALLE ZEIGEN",func() -> void:
 				friends_only = not friends_only
 				_load_board(),NEUTRAL,17)
-			_text(card,{"score_week":say("Best World Eater score this week (without endless)","Beste World-Eater-Punktzahl dieser Woche (ohne Endlos)"),"endless_day":say("Furthest sector in today's daily endless run","Weitester Sektor im heutigen Tageslauf"),"boss_rush_week":say("Best Boss Rush score this week","Beste Boss-Rush-Punktzahl dieser Woche")}[board],17,SOFT)
+			_text(card,{"arena_week":say("Points from live arenas with players from the search, this week","Punkte aus Live-Arenen mit Spielern aus der Suche, diese Woche"),"score_week":say("Best World Eater score this week (without endless)","Beste World-Eater-Punktzahl dieser Woche (ohne Endlos)"),"endless_day":say("Furthest sector in today's daily endless run","Weitester Sektor im heutigen Tageslauf"),"boss_rush_week":say("Best Boss Rush score this week","Beste Boss-Rush-Punktzahl dieser Woche")}[board],17,SOFT)
 			rows = answer.get("scores",[]).map(func(r): return [r.name,number(r.value),r.id==answer.you,r.get("look",{})])
 	if rows.is_empty():
 		_text(card,say("No entries yet. First place is open.","Noch keine Einträge. Der erste Platz ist frei."),18,SOFT)
@@ -1403,6 +1730,9 @@ func _build_ranks() -> void:
 		_text(line,"%d. %s" % [i+1,rows[i][0]],20,ink)
 		var value := _text(line,str(rows[i][1]),20,ink)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		# The number takes what it needs, a long name gets the rest.
+		value.autowrap_mode = TextServer.AUTOWRAP_OFF
+		value.size_flags_horizontal = Control.SIZE_SHRINK_END
 
 func _build_boss(boss: Dictionary) -> void:
 	var card := _card(CLAIM,Color("#2b1c22"))
@@ -1446,11 +1776,15 @@ func _poll() -> void:
 				_failed(answer)
 				_refresh(),true)
 	elif client.signed_in() and current_page==FIGHT:
+		if _searching():
+			_ask("/arena/search",null,_got_search,true)
 		match fight_tab:
 			"duel":
 				if match_data.get("status","") in ["active","waiting"]:
 					_ask("/match/current",null,_got_match,true)
 			"lobby": _ask("/lobby/current",null,_got_lobby,true)
 			"arena":
-				if arena_data.get("status","")!="active":
+				if arena_data.is_empty() and not arena_elsewhere and not _searching():
+					_ask("/arena/search",null,_got_search,true)
+				elif arena_data.get("status","")=="active" and arena_field.quiet>1.0:
 					_ask("/arena/current",null,_got_arena,true)

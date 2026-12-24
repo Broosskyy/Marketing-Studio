@@ -418,7 +418,7 @@ def dispatch(game,db,method,path,body,token,now,query):
         db.execute("DELETE FROM admin_sessions WHERE admin=? AND token<>?",(admin["id"],token_hash(token)))
         audit(db,admin,"password_change","admin:%d" % admin["id"])
         return {"ok":True}
-    if method=="GET" and path=="/admin/api/overview": return dict(overview(db,now),checklist=checklist(game,db,now))
+    if method=="GET" and path=="/admin/api/overview": return dict(overview(db,now),checklist=checklist(game,db,now),live=game.arena.numbers() if game.realtime else None)
     result=_business(game,db,method,path,body,admin,now,q)
     if result is not None: return result
     # ----- players -----

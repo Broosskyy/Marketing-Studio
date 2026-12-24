@@ -46,6 +46,20 @@ func _press(text: String) -> void:
 	button.pressed.emit()
 	await _idle()
 
+func _until(test: Callable, seconds: float) -> bool:
+	var started := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - started < seconds * 1000.0:
+		if test.call():
+			return true
+		await process_frame
+	return false
+
+func _server_place(id: int) -> Vector2:
+	for player in view.arena_data.get("players", []):
+		if int(player.id) == id:
+			return Vector2(float(player.x), float(player.y))
+	return Vector2.ZERO
+
 func _type(key: String, value: String) -> void:
 	if not is_instance_valid(view.fields.get(key)):
 		check(false, "field “%s” is there" % key)
@@ -183,35 +197,103 @@ func _run() -> void:
 			await _idle()
 	check(view.match_data.get("status", "") == "done" and (_shows("VICTORY!") or _shows("DEFEAT")), "duel is fought to the end")
 
-	# Live arena (co-op)
+	# Live arena with a stranger from the search: over the real live connection
+	await _press("LIVE ARENA")
+	check(_shows("CO-OP") and _shows("PLAY ALONE") and _shows("2 VS 2"), "live arena: modes to choose from")
+	for node in view.find_children("*", "Button", true, false):
+		if node.is_visible_in_tree() and node.text == "FIND PLAYERS":
+			node.pressed.emit()
+			break
+	await _idle()
+	check(_shows("Nobody else is searching") and view._searching(), "search: says honestly that nobody else is there")
+	var ally: Node = load("res://core/live_link.gd").new()
+	root.add_child(ally)
+	ally.start(base, rival)
+	var heard := {"arena": {}, "states": 0}
+	ally.arrived.connect(func(arena: Dictionary) -> void:
+		heard.arena = arena
+		heard.states += 1)
+	await _call("/arena/search", {"mode": "coop"}, rival)
+	var opened: bool = await _until(func(): return view.arena_data.get("status", "") == "active", 14.0)
+	check(opened and view.link.usable() and view.arena_box.is_visible_in_tree() and view.arena_data.players.size() == 2, "search: both players meet in one arena, over the live connection")
+	check(float(view.arena_data.get("wait", 0)) > 1.0 and await _until(func(): return heard.arena.get("id", -1) == view.arena_data.id, 2.0), "both see the countdown")
+	await _until(func(): return float(view.arena_data.get("wait", 1)) <= 0.0, 5.0)
+	var before: Vector2 = view.arena_field.own_at
+	var states: int = heard.states
+	view.arena_field.stick = Vector2(1, 0)
+	await create_timer(0.5).timeout
+	check(view.arena_field.own_at.x > before.x + 60.0, "the own mech moves")
+	check(await _until(func(): return heard.arena.get("players", []).any(func(p): return int(p.id) == my_id and float(p.x) > before.x + 60.0), 1.0), "the other player sees it")
+	check(heard.states - states >= 8, "states arrive many times a second")
+	view.arena_field.release()
+	await create_timer(0.6).timeout
+	check(view.arena_field.own_at.distance_to(_server_place(my_id)) < 8.0, "own picture and server agree after standing still")
+	view._arena_hold("pulse", true)
+	check(await _until(func(): return float(view.arena_field.own_player().get("pulse_cd", 0)) > 5.0, 2.0), "the shockwave button works")
+	view._arena_hold("pulse", false)
+	# The line breaks in the middle of the fight: the game opens it again by itself.
+	view.link.socket.close(4999)
+	check(await _until(func(): return not view.link.usable(), 3.0) and await _until(func(): return view.link.usable(), 5.0) and view.link.reconnects == 1, "a broken line comes back by itself")
+	check(view.arena_data.get("status", "") == "active" and not str(view.arena_data.players[0].get("name", "")).is_empty(), "the fight goes on after that")
+	# Play for a while (going round in circles, firing happens by itself), then stand still until it is over.
+	await _until(func():
+		var angle := Time.get_ticks_msec() / 500.0
+		view.arena_field.stick = Vector2(cos(angle), sin(angle))
+		return int(view.arena_data.get("remaining", 0)) < 222 or view.arena_data.get("status", "") == "done", 25.0)
+	view.arena_field.release()
+	check(await _until(func(): return view.arena_data.get("status", "") == "done", 40.0), "the fight ends")
+	check(await _until(func(): return _shows("NEXT ROUND"), 5.0) and _shows("You reached wave") and _shows("damage"), "result table")
+	await _idle()
+	check(_shows("REWARD: TO THE INBOX"), "the first arena of the day brings a reward")
+	var purse := int(game.data.coins)
+	await _press("REWARD: TO THE INBOX")
+	await _press("COLLECT")
+	check(int(game.data.coins) == purse + 800, "arena reward arrives in the save")
+	await _tab(view.FIGHT)
+	check(view.arena_data.is_empty() and _shows("FIND PLAYERS"), "back to the overview")
+	check(await _until(func(): return not view.link.wanted, 2.0), "the live connection closes when nothing runs")
+
+	# Lobby by code, without invitation; the lobby stays for the next round
 	await _press("LOBBY")
 	await _press("OPEN LOBBY")
-	await _press("INVITE")
-	invite = await _call("/lobby/current", null, rival)
-	await _call("/lobby/join", {"id": int(invite.invites[0].id)}, rival)
+	var code: String = view.lobby_data.get("code", "")
+	check(code.length() == 5 and _shows("Code: " + code), "lobby shows its code")
+	await _call("/lobby/code", {"code": code.to_lower()}, rival)
 	await _call("/lobby/ready", {"ready": true}, rival)
 	view._poll()
 	await _idle()
 	await _press("READY")
 	await _press("CO-OP")
 	check(view.arena_box.is_visible_in_tree() and view.arena_data.get("status", "") == "active" and view.arena_field.display_positions.size() >= 2, "live arena opens for both players")
-	var before: Vector2 = view.arena_field.display_positions[my_id]
-	view.arena_field.stick = Vector2(1, 0)
-	for i in range(12):
-		await create_timer(0.1).timeout
-	view.arena_field.release()
-	await _idle()
-	var mine: Array = view.arena_data.get("players", []).filter(func(p): return int(p.id) == my_id)
-	check(mine.size() == 1 and float(mine[0].x) > before.x + 5.0, "touch control moves the mech on the server")
 	await _press("LEAVE")
-	check(view.arena_data.is_empty() and not view.arena_box.visible, "leaving the arena")
+	check(view.arena_data.is_empty() and not view.arena_box.visible and view.fight_tab == "lobby" and _shows("Code: "), "leaving the arena leads back to the lobby")
 	# The friend is still in there: neither the next question for the arena nor the lobby pulls the player back.
 	view._poll()
 	await _idle()
-	view.fight_tab = "lobby"
-	view._poll()
-	await _idle()
+	await create_timer(0.4).timeout
 	check(view.arena_data.is_empty() and not view.arena_box.visible and view.fight_tab == "lobby", "an arena that was left stays left while the friend goes on")
+	await _press("LEAVE LOBBY")
+	await _call("/arena/leave", {}, rival)
+	await _call("/lobby/leave", {}, rival)
+
+	# Without the live connection (blocked network) normal requests carry the fight
+	await _press("LIVE ARENA")
+	view.set_process(false)
+	view.link.stop()
+	await _press("PLAY ALONE")
+	check(view.arena_data.get("status", "") == "active" and view.arena_data.get("source", "") == "solo" and not view.link.wanted, "co-op alone starts, without live connection")
+	await create_timer(3.2).timeout
+	before = view.arena_field.own_at
+	view.arena_field.stick = Vector2(-1, 0)
+	await create_timer(1.0).timeout
+	view.arena_field.release()
+	await create_timer(0.6).timeout
+	check(view.arena_field.own_at.x < before.x - 60.0 and view.arena_field.own_at.distance_to(_server_place(my_id)) < 15.0, "steering also works over normal requests")
+	await _press("LEAVE")
+	view.set_process(true)
+	check(view.arena_data.is_empty() and not view.arena_box.visible, "leaving the arena")
+	ally.stop()
+	ally.queue_free()
 
 	# Guild with week goal, board and world boss
 	await _tab(view.GUILD)

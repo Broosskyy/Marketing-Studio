@@ -246,6 +246,24 @@ class OnlineTests(unittest.TestCase):
         self.post("/lobby/invite",{"player":bid},self.a)
         self.post("/friends/remove",{"player":bid},self.a)
         with self.assertRaises(APIError): self.post("/lobby/join",{"id":lobby["id"]},self.b)
+    def test_read_waits_for_a_writer(self):
+        """A read that also has to note the visit used to fail when somebody else was writing."""
+        import threading,time as clock
+        self.now+=3600
+        writer=self.game.connect()
+        db=writer.__enter__()
+        if getattr(db,"postgres",False):
+            writer.__exit__(None,None,None)
+            self.skipTest("SQLite only")
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("UPDATE players SET wins=wins")
+        got=[]
+        reader=threading.Thread(target=lambda: got.append(self.get("/me",self.a)["player"]["name"]))
+        reader.start()
+        clock.sleep(0.3)
+        writer.__exit__(None,None,None)
+        reader.join(8)
+        self.assertEqual(got,["Alice"])
     def test_live_arena_launch(self):
         aid,bid=self.add_friend()
         lobby=self.post("/lobby/create",{},self.a)["lobby"]
@@ -258,7 +276,7 @@ class OnlineTests(unittest.TestCase):
         self.assertEqual(self.get("/arena/current",self.b)["arena"]["id"],room["id"])
         with self.assertRaises(APIError): self.post("/match/find",{},self.a)
         self.post("/arena/input",{"id":room["id"],"seq":1,"x":1,"y":0,"attack":True},self.a)
-        self.game.arena.tick()
+        for _ in range(62): self.game.arena.tick()     # three seconds of countdown first
         self.assertEqual(self.get("/arena/current",self.a)["arena"]["wave"],1)
         self.assertEqual(self.get("/ranked")["ranked"],[])
 if __name__=="__main__": unittest.main()

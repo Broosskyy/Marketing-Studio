@@ -25,20 +25,31 @@ const save = (page, change) => page.evaluate((change) => new Promise((done) => {
 (async () => {
 	const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 	const errors = [];
+	// PLAY is the only big green button: once it is in the picture, the menu is there.
+	const eye = await (await browser.newContext()).newPage();
+	const menuThere = async (page) => (await eye.evaluate(async (data) => {
+		const picture = new Image(); picture.src = 'data:image/png;base64,' + data; await picture.decode();
+		const c = document.createElement('canvas'); c.width = picture.width; c.height = picture.height;
+		const g = c.getContext('2d'); g.drawImage(picture, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+		let green = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 63) < 14 && Math.abs(d[i + 1] - 209) < 14 && Math.abs(d[i + 2] - 116) < 14) green++;
+		return green / (d.length / 4);
+	}, (await page.screenshot()).toString('base64'))) > 0.015;
 	// A device with a played save: started once, one setting changed, then given its progress.
 	const device = async (name, progress, permissions) => {
 		const context = await browser.newContext({ viewport: { width: 390, height: 780 }, locale: 'de-DE', permissions, serviceWorkers: 'block', acceptDownloads: true });
 		const page = await context.newPage();
 		page.on('pageerror', (e) => errors.push(name + ': ' + e.message));
 		page.on('console', (m) => { if (/SCRIPT ERROR|USER ERROR/.test(m.text())) errors.push(name + ': ' + m.text()); });
-		const running = async () => { await page.waitForFunction(() => { const s = document.getElementById('status'); return !s || getComputedStyle(s).visibility === 'hidden'; }, null, { timeout: 40000 }); await page.waitForTimeout(4500); };
+		const running = async () => { await page.waitForFunction(() => { const s = document.getElementById('status'); return !s || getComputedStyle(s).visibility === 'hidden'; }, null, { timeout: 40000 }); for (let i = 0; i < 60 && !await menuThere(page); i++) await page.waitForTimeout(250); await page.waitForTimeout(1000); };
 		const click = async (x, y, rest = 900) => { await page.mouse.click(x, y); await page.waitForTimeout(rest); };
 		const picture = async (step) => { if (pictures) await page.screenshot({ path: path.join(pictures, `${name}_${step}.png`) }); };
 		// Only preparation: on a busy machine the clicks can come before the game listens, then once more.
 		let start = null;
 		for (let i = 0; i < 3 && !start; i++) {
 			await page.goto(ADDRESS); await running();
-			await click(314, 22); await click(317, 253); await picture("0_settings"); await click(347, 291, 1800);
+			await click(314, 22); await click(317, 253); await picture("0_settings"); await click(347, 291);
+			// The browser writes its storage a moment later, on a slow machine some seconds.
+			for (let k = 0; k < 16 && !await save(page); k++) await page.waitForTimeout(500);
 			await page.goto(ADDRESS + 'blank'); start = await save(page, progress);
 			if (!start) console.log(`${name}: no save yet, starting again`);
 		}
@@ -57,6 +68,7 @@ const save = (page, change) => page.evaluate((change) => new Promise((done) => {
 	await transfer(a); await a.click(...at.copy); await a.picture('3_copied');
 	const code = await a.page.evaluate(() => navigator.clipboard.readText());
 	check(/^DE1:[A-Za-z0-9+/=]+:[0-9a-f]{8}$/.test(code), `copying puts the code into the clipboard (${code.length} characters)`);
+	await a.page.context().close();		// frees the machine for the other two
 	// The clipboard of the test browser is shared, like a message that arrived on the second device.
 	await transfer(b); await b.click(...at.paste); await b.picture('3_pasted');
 	check((await save(b.page)).coins === 11, 'pasting alone changes nothing');
