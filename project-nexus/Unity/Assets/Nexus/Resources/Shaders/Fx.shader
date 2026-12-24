@@ -70,7 +70,7 @@ Shader "Nexus/Fx"
                 else if (m == 14) { float w = saturate(1-abs(r-.72)*3.4); float2 o = c/max(r, .01)*w*w*_P.x*vc.a*saturate(1-age); a = saturate(w*3)*vc.a; if (_NxQuality.x < .5) a = 0; return half4(Behind(suv-o)*a+A*w*w*.025*vc.a, a)*near; }
                 else if (m == 15) { float k = F(c*3+seed)*.7+saturate(1-r)*.9; a = smoothstep(.55, .95, k)*(1-age); float crack = smoothstep(.06, 0, abs(F(c*5+seed+9)-.5))*saturate(1-r); col = float3(.02, .018, .016)*a+A*crack*pow(saturate(1-age*2.2), 2)*4; }
                 else if (m == 16) { float y = uv.y; float f = F(float2(uv.x*5+seed, y*2.5-t*8)); float k = saturate((1-y)*(1.1-abs(c.x)*.4)-f*y*1.1); col = lerp(B, A, k*k)*k*k*4; }
-                else if (m == 17) { /* The half towards the camera is only hinted at and nights are dark: a shield is for whoever stands in it, who still has to see the enemy. Blows on it stay bright. */ float2 hx = i.positionOS.xy*6; float2 g = abs(frac(float2(hx.x+hx.y*.577, hx.y*1.1547))-.5); float cell = smoothstep(.40, .5, max(g.x, g.y)); float hit = _P.y; float wave = exp(-abs(length(i.positionOS-float3(0, 0, .5))-_P.z)*6)*hit; float hush = (front ? .30 : .62)*lerp(.5, 1, saturate(dot(SceneLight(1), .45))); col = hush*(B*(pow(fr, 2)*1.4+.06)+A*(cell*(.10+fr*.6)+pow(fr, 5)*2))+A*cell*wave*3; float contact = saturate(1-(scene-self)/.35); col += A*contact*hush*1.6; soft = 1; a = .05; }
+                else if (m == 17) { /* The half towards the camera is only hinted at and nights are dark: a shield is for whoever stands in it, who still has to see the enemy. Blows on it stay bright. */ float2 hx = i.positionOS.xy*6; float2 g = abs(frac(float2(hx.x+hx.y*.577, hx.y*1.1547))-.5); float cell = smoothstep(.40, .5, max(g.x, g.y)); float hit = _P.y; float wave = exp(-abs(length(i.positionOS-float3(0, 0, .5))-_P.z)*6)*hit; float hush = (front ? .30 : .62)*lerp(.5, 1, saturate(dot(SceneLight(i.positionWS, 1), .45))); col = hush*(B*(pow(fr, 2)*1.4+.06)+A*(cell*(.10+fr*.6)+pow(fr, 5)*2))+A*cell*wave*3; float contact = saturate(1-(scene-self)/.35); col += A*contact*hush*1.6; soft = 1; a = .05; }
                 else if (m == 18) // two strands of energy wind around a beam
                 {
                     float y = c.y, x = uv.x*_P.x, w1 = sin(x*7-t*16)*.55, w2 = sin(x*7-t*16+3.14159)*.55; float front1 = .55+.45*cos(x*7-t*16), s1 = pow(saturate(1-abs(y-w1)*6), 2)*front1, s2 = pow(saturate(1-abs(y-w2)*6), 2)*(1.1-front1);
@@ -139,7 +139,7 @@ Shader "Nexus/Fx"
                 {
                     if (!front) return 0;
                     float z = i.positionOS.z, sun = saturate(dot(n, _NxSunDir.xyz)*.5+.5), melt = smoothstep(.72, 1, age); float crack = smoothstep(.44, .5, abs(frac(z*2.6+n.x*1.7+n.y*2.3)-.5));
-                    a = lerp(.86, .60, z)*(1-melt); col = (lerp(B, A, saturate(.15+.75*sun*sun+fr*.4))*SceneLight(1)*1.4+A*crack*.12)*a; col += A*(pow(saturate(dot(reflect(-v, n), _NxSunDir.xyz)), 40)*1.6+pow(fr, 4)*.30)*(1-melt);
+                    a = lerp(.86, .60, z)*(1-melt); col = (lerp(B, A, saturate(.15+.75*sun*sun+fr*.4))*SceneLight(i.positionWS, 1)*1.4+A*crack*.12)*a; col += A*(pow(saturate(dot(reflect(-v, n), _NxSunDir.xyz)), 40)*1.6+pow(fr, 4)*.30)*(1-melt);
                 }
                 float k = vc.a*soft*near*_ColorA.a; float fog = exp(-_NxFogParams.x*self*.6); return half4(col*k*fog, a*k);
             }
