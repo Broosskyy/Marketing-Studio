@@ -230,8 +230,8 @@ def customs_house(m):
         wall(m, a, b, H2, H2+2.5, (), .2, 'plaster_ochre', 'plaster_white')
     m.box(9.6, 13.4, -10.6, -3.1, H2+2.5, H2+2.68, 'patina', col=True)
     # ground floor: hall, sorting room with the vault, stairs
-    wall(m, (17.55, -1.0), (6, -1.0), .1, H1-.3, [(17.55-11.4, 17.55-9.0, .1, 3.0)], .35, 'limestone', 'steel_dark')
-    wall(m, (6, -1.0), (6, -10.55), .1, H1-.3, (), .35, 'limestone', 'steel_dark')
+    wall(m, (17.55, -1.0), (6, -1.0), .1, H1-.3, [(17.55-11.4, 17.55-9.0, .1, 3.0)], .35, 'limestone', 'steel')
+    wall(m, (6, -1.0), (6, -10.55), .1, H1-.3, (), .35, 'limestone', 'steel')
     wall(m, (-9, -3.0), (-17.55, -3.0), .1, H1-.3, [(3.2, 4.8, .1, 2.6)], .25, 'plaster_ochre', 'plaster_white')
     wall(m, (-9, -10.55), (-9, -3.0), .1, H1-.3, (), .25, 'plaster_ochre', 'plaster_white')
     # upper floor: office on the left, long file room
