@@ -102,7 +102,7 @@ namespace Nexus
             // right hand
             rightW = Mathf.Max(Kit.Ease(lead), 1-o)*Mathf.Clamp01(m.Out*3.5f); var goal = pose*rel; Vector3 up = lean*Vector3.up, side = lean*Vector3.right, fwd = lean*Vector3.forward, hintR = side*tuned.ElbowR.x+up*tuned.ElbowR.y+fwd*tuned.ElbowR.z; Vector3 shrug = up*(tuned.Shrug*aim*(m.D.Shoulder ? 1 : 0)); if (worked > 0) goal = Pos3.Lerp(goal, Bolt(m, pose), Kit.Ease(worked));
             Fence(R, m, pose); R.Reach(goal, hintR, shrug, rightW, dt); Tilt = 0;
-            if (R.Bend > 26 && worked <= 0 && rightW > .5f) { goal = Ease_(goal, m, R, 7.5f, out float t); Tilt = t; R.Reach(goal, hintR, Vector3.zero, rightW, 0); }
+            if (R.Bend > 26 && rightW > .5f) { goal = Ease_(goal, m, R, worked > 0 ? 12 : 7.5f, out float t); if (worked <= 0) Tilt = t; R.Reach(goal, hintR, Vector3.zero, rightW, 0); }
             // what does not aim gives way itself, before the wrist has to
             float spare = 1-aim*lead; if (spare > .01f && R.Bend > 29 && worked <= 0 && rightW > .5f)
             {
