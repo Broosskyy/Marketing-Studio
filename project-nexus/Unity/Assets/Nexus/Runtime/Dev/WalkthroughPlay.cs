@@ -9,7 +9,10 @@ namespace Nexus
     /// <summary>The longer checks: small bots finish the race, the Kite Line, the arcade machine and the arena; every ability, weapon, vehicle, button and showroom entry is used once.</summary>
     public sealed partial class Walkthrough
     {
-        IEnumerator Part(string p) => p == "phones" ? Phones() : Worn() ?? RealmPart(p) ?? StoryPart(p) ?? CombatPart(p) ?? AuditPart(p) ?? ControlPart(p) ?? PilotPart(p) ?? (p == "look" ? LookPart() : p == "city" ? City() : p == "play" ? Play() : p == "arms" ? Arms() : p == "menus" ? Menus() : p == "person" ? Person() : p == "modes" ? Modes() : p == "districts" ? Districts() : ShowAll());
+        /// <summary>Parts that play the city as a player meets it. In all others its rifts and camps sleep.</summary>
+        static readonly HashSet<string> Lively = new HashSet<string> { "all", "city", "play", "modes", "campaign", "sidequests", "districts", "online", "mortal", "troops", "postmaster", "film" };
+        IEnumerator Part(string p) { Activities.Asleep = !Lively.Contains(p) && !p.StartsWith("chapter"); return PartOf(p); }
+        IEnumerator PartOf(string p) => p == "phones" ? Phones() : Worn() ?? RealmPart(p) ?? StoryPart(p) ?? CombatPart(p) ?? AuditPart(p) ?? ControlPart(p) ?? PilotPart(p) ?? (p == "look" ? LookPart() : p == "city" ? City() : p == "play" ? Play() : p == "arms" ? Arms() : p == "menus" ? Menus() : p == "person" ? Person() : p == "modes" ? Modes() : p == "districts" ? Districts() : ShowAll());
         static IEnumerator Wait(float s) { yield return new WaitForSecondsRealtime(s); }
         static float Angle(Vector3 d) => Mathf.Atan2(d.x, d.z)*Mathf.Rad2Deg;
 
