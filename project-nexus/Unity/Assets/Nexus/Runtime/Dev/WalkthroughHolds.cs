@@ -90,6 +90,9 @@ namespace Nexus
                 {
                     if (i == 0) yield return Wait(1);
                     else { m.Awake = true; yield return Until(() => m.TakesAim, 8); yield return Wait(i == 1 ? .25f : .6f); }
+                    // whoever has just been hit is white all over
+                    yield return Until(() => !m || Time.time-m.LastHit > .4f, 4);
+                    if (!m) break;
                     var r = m.GetComponentInChildren<Rig>();
                     m.enabled = false;
                     Note(t, r, i > 0 && m.TakesAim ? Game.Hero.Center : (Vector3?)null, role.ToString(), r.Grip.Main?.D.Id ?? "none", i == 0 ? "calm" : i == 1 ? "aim" : "fight");
