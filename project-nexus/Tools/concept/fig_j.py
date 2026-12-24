@@ -103,13 +103,13 @@ def j5():
     # metal that orders itself: every surface is a staircase. What it touches falls into step
     f = Fig('J5', 2.35, az=30, man=(0, 0, 0), target=(0, 0, 1.15), frame=2.9); g = np.random.default_rng(6); its = []
     def hopper(t, R, a, s, seed):      # nested frames on six faces, each turn a little lower; one corner runs ahead like a spiral
-        q = np.random.default_rng(seed); t = V(t); a = V(a); n = max(3, int(min(a)*.86/s)); its.append(put(box((0, 0, 0), a*.60, .002), t, R, 1, (0, .1, q.random(), 0)))
+        q = np.random.default_rng(seed); t = V(t); a = V(a); n = max(3, int(min(a)*.86/s)); its.append(put(box((0, 0, 0), a*.44, .002), t, R, 1, (0, .1, q.random(), 0)))
         for ax in range(3):
             u, v = [i for i in range(3) if i != ax]
             for sg in (1, -1):
                 for k in range(n):
-                    dep = a[ax]*(1-.052*k*1.0)-(k*s*.42); hu, hv = a[u]-k*s, a[v]-k*s
-                    if min(hu, hv) < s*.8 or dep < a[ax]*.52: break
+                    dep = a[ax]*(1-.070*k)-(k*s*.50); hu, hv = a[u]-k*s, a[v]-k*s
+                    if min(hu, hv) < s*.8 or dep < a[ax]*.42: break
                     w = s*.46; 
                     for side in range(4):
                         c = np.zeros(3); h = np.zeros(3); c[ax] = sg*(dep*.5+a[ax]*.25); h[ax] = dep*.5-a[ax]*.25+w*(.25 if (side+k) % 4 else .55)
@@ -117,10 +117,10 @@ def j5():
                         else: c[v] = (1 if side == 3 else -1)*(hv-w); h[v] = w; h[u] = hu
                         its.append(put(box(c, h, .0022), t, R, 1, (dep/a[ax], k/n, q.random(), side*.25)))
     for c, r, a, s in (((-.18, -.05, .66), (18, 38, 14), (.42, .40, .44), .066), ((-.62, .02, 1.20), (-10, 24, 34), (.29, .27, .31), .050), ((-.93, .10, 1.64), (16, -12, 20), (.19, .19, .21), .038), ((-1.13, .16, 1.96), (4, 30, 44), (.125, .12, .13), .028), ((-1.25, .20, 2.18), (20, 8, 12), (.075, .075, .08), .020), ((.46, .06, .44), (-14, 16, 40), (.27, .26, .29), .048), ((.84, .14, .24), (6, -26, 12), (.18, .17, .19), .036), ((1.10, .24, .11), (0, 0, 32), (.105, .10, .11), .024), ((-.42, .34, .20), (0, 0, 20), (.21, .19, .20), .040), ((.12, .46, .13), (0, 0, -22), (.15, .16, .13), .030), ((-.66, -.18, .24), (0, 0, 40), (.22, .20, .24), .042), ((.16, .20, 1.16), (30, 12, 52), (.15, .14, .16), .030)): hopper(c, rot(*r), a, s, int(1000*abs(c[0])))
-    b = splat(its, .0056, k=0, ah=3, band=.028); f.add(b, Mat('let h=a.x*2.4+a.y*1.3+fbm(p*3.2)*2.1+a.w*.16; let ph=6.2831853*h*.62; let ir=vec3f(.58,.52,.52)+vec3f(.40,.36,.42)*cos(vec3f(ph,ph+2.2,ph+4.35)); let f=fbm(q*30.); M.col=mix(ir,vec3f(.66,.62,.60),sst(.55,.80,f)*.45); M.col=clamp(M.col,vec3f(.03),vec3f(.96)); M.metal=1.; M.rough=.17+.18*f;', '(.0009*step(.5,fract(q.z*46.))*0.+.0004*fbm(q*120.))'))
+    b = splat(its, .0056, k=0, ah=3, band=.028); f.add(b, Mat('let h=a.y*1.25+fbm(p*2.4)*1.5+a.w*.10; let ph=6.2831853*h; let ir=vec3f(.60,.52,.44)+vec3f(.27,.22,.27)*cos(vec3f(ph,ph+1.9,ph+3.9)); let f=fbm(q*30.); M.col=mix(ir,vec3f(.64,.60,.56),.18+sst(.50,.80,f)*.45)*mix(.45,1.12,sst(-.35,.30,gC)); M.col=clamp(M.col,vec3f(.03),vec3f(.92)); M.metal=.72; M.rough=.27+.18*f;', '(.0009*step(.5,fract(q.z*46.))*0.+.0004*fbm(q*120.))'))
     fl = [];
     for _ in range(46): r = g.uniform(.35, 1.05); w = g.uniform(0, 2*np.pi); s = g.uniform(.010, .034); fl.append((V(np.cos(w)*r, np.sin(w)*r, s*.5), V(s, s, s*.5)*V(1, g.uniform(.5, 1), 1), rot(0, 0, 18), .001))      # the ground around it begins to fall into squares
-    f.add(Boxes(fl), Mat('let ph=6.2831853*(a.w*3.1+.2); M.col=vec3f(.56)+vec3f(.36,.32,.38)*cos(vec3f(ph,ph+2.2,ph+4.35)); M.metal=1.; M.rough=.25;')); return f
+    f.add(Boxes(fl), Mat('let ph=6.2831853*(a.w*3.1+.2); M.col=vec3f(.58,.52,.45)+vec3f(.24,.20,.25)*cos(vec3f(ph,ph+1.9,ph+3.9)); M.metal=.72; M.rough=.3;')); return f
 
 @figure('J6', 'Landschnecke')
 def j6():

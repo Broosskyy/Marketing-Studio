@@ -45,7 +45,7 @@ def batch(folder):
         start = time.time(); last = 0
         for path in sorted(glob.glob(folder+'/*.job')):
             if os.path.exists(path+'.npy') or os.path.exists(path+'.err'): continue
-            if last and time.time()-start+last*1.25 > 270: print('   rest in the next run', flush=True); break      # one place in the queue stays under five minutes
+            if last and time.time()-start+last*1.1 > 280: print('   rest in the next run', flush=True); break      # one place in the queue stays under five minutes
             t0 = time.time(); q = pickle.load(open(path, 'rb')); S['blobs'].clear(); T = []
             for x in q['tex']: t = np.load(x); T.append(dict(id=put(np.ascontiguousarray(t.transpose(2, 1, 0) if t.ndim == 3 else t.transpose(2, 1, 0, 3)).tobytes()), n=list(t.shape[:3]), c=1 if t.ndim == 3 else 4)); del t
             j = dict(msg=dict(code=put(q['code'].encode()), unif=put(q['unif']), data=put(q['data'].tobytes()), tex=T, W=q['W'], H=q['H'], spp=q['spp'], per=1, tile=128, budget=max(45, min(200, 255-(time.time()-start)))), ev=threading.Event(), log=[]); S['jobs'].put(j)

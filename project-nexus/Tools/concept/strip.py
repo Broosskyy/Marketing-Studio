@@ -172,39 +172,38 @@ def first_bird(w):
     f = new(w); P = courier(f, po=pose(arm_r=dict(at=(.52, .30, 1.34), pole=(1, -.6, -.5), dir=(.5, .7, .1), palm=(-.2, 0, 1)), hand_r='flat', head=(4, 0, -22)), look=(20, 0)); fold, fly, upw, mt = fig_g.pigeon(); f.add(Inst(fold, [(P.palm('r')[0]+V(0, 0, .075), rot(z=-150), 1.05), (V(-.45, .55, .09), rot(z=30), 1.), (V(.75, .45, .09), rot(z=110), 1.)]), mt); return f
 
 # ---------------------------------------------------------------- running
-SIZE = dict(proof=(300, 440, 40), final=(520, 760, 72))
-@strip('H3', 'Verspannen: Ein Haufen Balken zieht sich an seinen Seilen hoch', az=24, target=(0, 0, 1.12), frame=3.05)
+@strip('H3', 'Verspannen: Ein Haufen Balken zieht sich an seinen Seilen hoch', az=24, target=(0, 0, 1.12), frame=3.45, flat=.80)
 def s_h3(w):
     for t, k in (('Sechs Balken und lose Seile', dict(k=.0)), ('Die Seile straffen sich', dict(k=.34)), ('Der Stein hebt ab', dict(k=.70)), ('Es steht, kein Balken berührt den anderen', dict()), ('Ein Seil wird kürzer: Es kippt und geht', dict(roll=34.))): yield t, (lambda k=k: fig('H3', **k))
 
-@strip('J2', 'Aufnehmen: Was es frisst, wächst ihm auf dem Rücken', az=62, target=(0, .22, .62), frame=2.95)
+@strip('J2', 'Aufnehmen: Was es frisst, wächst ihm auf dem Rücken', az=62, target=(0, .30, .52), frame=3.75, flat=.42)
 def s_j2(w):
     for t, k in (('Ein fremder Blitzspeer', .0), ('Der erste Bissen', .30), ('Die Farbe wandert nach hinten', .62), ('Hundertsechzig geladene Finger', 1.)): yield t, (lambda k=k: fig('J2', ke=k))
 
-@strip('K2', 'Auffädeln: Mit jeder Perle kann sie mehr', az=14, target=(-.02, 0, .98), frame=2.75)
+@strip('K2', 'Auffädeln: Mit jeder Perle kann sie mehr', az=14, target=(-.02, 0, .92), frame=3.3, flat=.68)
 def s_k2(w):
     for t, k in (('Vier Perlen auf der Schnur', 4), ('Sieben: Sie hebt den Kopf', 7), ('Zehn: Sie steht', 10), ('Dreizehn Perlen, dreizehn Welten', 13)): yield t, (lambda k=k: fig('K2', nb=k))
 
-@strip('L2', 'Umziehen: Ein neuer Träger ist ein neuer Körper', az=16, target=(.02, 0, .72), frame=2.05)
+@strip('L2', 'Umziehen: Ein neuer Träger ist ein neuer Körper', az=16, target=(.06, 0, .78), frame=2.95, flat=.68)
 def s_l2(w):
     for t, k in (('Streichholz: drei Sekunden Leben', 1), ('Kerze: ruhig und lange', 2), ('Der Sprung durch den Rauch', 3), ('Öllampe: hell und beweglich', 4)): yield t, (lambda k=k: fig('L2', st=k))
 
-@strip('L6', 'Einfangen: Fünf Kugeln finden eine Mitte', az=0, target=(0, 0, 1.36), frame=3.55)
+@strip('L6', 'Einfangen: Fünf Kugeln finden eine Mitte', az=0, target=(0, 0, 1.28), frame=4.0, flat=.76)
 def s_l6(w):
     for t, k in (('Fünf Steine am Boden', .0), ('Der erste wird leicht', .34), ('Etwas in der Mitte hält sie', .66), ('Fünf Bahnen, ein Wesen', 1.)): yield t, (lambda k=k: fig('L6', kk=k))
 
-@strip('N3', 'Aussprechen: Aus einem Gedanken wird ein lautes Wort', az=14, target=(0, .1, .96), frame=2.75)
+@strip('N3', 'Aussprechen: Aus einem Gedanken wird ein lautes Wort', az=14, target=(-.30, .1, .96), frame=3.4, flat=.70)
 def s_n3(w):
     for t, k in (('Ein Punkt', dict(k=.05, words=0)), ('Es denkt nach', dict(k=.45, words=0)), ('Kleine Worte zuerst', dict(k=.80, words=2)), ('HALT. Das Wort bleibt stehen', dict(k=1., words=4))): yield t, (lambda k=k: fig('N3', **k))
 
-@strip('M1', 'Aufstehen: Eine alte Brücke geht los', az=52, target=(0, 0, .62), frame=2.60)
+@strip('M1', 'Aufstehen: Eine alte Brücke geht los', az=52, target=(0, 0, .60), frame=3.0, flat=.56)
 def s_m1(w):
     for t, k in (('Eine Brücke wie jede andere', .0), ('Die Pfeiler lösen sich', .34), ('Der vorderste hebt den Fuß', .68), ('Sie geht, mit allem, was auf ihr fährt', 1.)): yield t, (lambda k=k: fig('M1', k_=k))
 
 def shots(id, cmd):
-    fn, title, w = S[id]; W, H, n = SIZE[cmd]
+    fn, title, w = S[id]; W, H, n = dict(proof=(400, 500, 48), final=(720, 900, 64))[cmd]; fl = w.get('flat', 1.); H = round(H*fl/2)*2      # flat: lower picture for low beings
     for k, (t, make_) in enumerate(fn(w)):
-        f = make_(); f.kw.pop('man', None); l = f.kw.pop('light', 1.); f.kw['bloom'] = min(f.kw.get('bloom', .05), .05); yield k, t, studio.shot(f, f'strip_{id}_{k}', W, H, spp=n, human=GREY, az=w['az'], el=4, frame=w['frame'], target=w['target'], S=1.0, key=l, rim=l, fill=l)
+        f = make_(); f.kw.pop('man', None); l = f.kw.pop('light', 1.); f.kw['bloom'] = min(f.kw.get('bloom', .05), .05); yield k, t, studio.shot(f, f'strip_{id}_{k}', W, H, spp=n, human=GREY, az=w['az'], el=4, frame=w['frame']*fl, target=w['target'], S=1.0, key=l, rim=l, fill=l)
 def worker(folder, cmd, ids, order):
     import traceback
     make.load(['all'])
@@ -217,6 +216,6 @@ if __name__ == '__main__':
     sys.modules['strip'] = sys.modules['__main__']; a = sys.argv[1:]
     if a[0] == 'worker': worker(a[1], a[2], a[4:], a[3].split(','))
     else:
-        cmd, ids = a[0], (a[1:] or list(S)); f = card.folder('strip'); n = min(3, len(ids)); t = time.time(); env = {**os.environ, 'OMP_NUM_THREADS': '2', 'OPENBLAS_NUM_THREADS': '2'}; P = [subprocess.Popen([sys.executable, '-B', __file__, 'worker', f, cmd, ','.join(ids), *ids[k::n]], creationflags=0x4000, env=env) for k in range(n)]; [p.wait() for p in P]; card.run(f)
+        cmd, ids = a[0], (a[1:] or list(S)); f = card.folder('strip'); n = min(int(os.environ.get('NBUILD', 1)), len(ids)); t = time.time(); env = {**os.environ, 'OMP_NUM_THREADS': '2', 'OPENBLAS_NUM_THREADS': '1'}; P = [subprocess.Popen([sys.executable, '-B', __file__, 'worker', f, cmd, ','.join(ids), *ids[k::n]], creationflags=0x4000, env=env) for k in range(n)]; [p.wait() for p in P]; card.run(f)
         for j, R in card.fetch(f): studio.save(studio.develop(j, R), f'{card.WORK}/{cmd}_{j["name"]}.png')
         import shutil; shutil.rmtree(f, ignore_errors=True); print('ready', f'{time.time()-t:.0f} s', flush=True)

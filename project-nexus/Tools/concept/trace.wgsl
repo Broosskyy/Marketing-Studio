@@ -85,7 +85,7 @@ fn boxhit(ro:vec3f,rd:vec3f)->vec2f{ let i=1./rd; let a=(U.lo.xyz-ro)*i; let b=(
   let s=vec2f((f32(px.x)+jx)/f32(U.res.x)*2.-1.,1.-(f32(px.y)+jy)/f32(U.res.y)*2.);
   var ro=U.eye.xyz; var rd=normalize(U.fwd.xyz+U.right.xyz*s.x*U.right.w+U.up.xyz*s.y*U.up.w);
   var L=vec3f(0); var T=vec3f(1); var t=0.; var tmax=INF; var tg=INF; var st=0; var shadow=false; var pend=vec3f(0); var nro=vec3f(0); var nrd=vec3f(0);
-  var soft=false; var depth=0; var kk=0; var n=vec3f(0); var hp=vec3f(0); var hid=0u; var hq=vec3f(0); var ha=vec4f(0); var he=.0006; var onG=false; var inside=false; var tin=0.; var first=true; var fresh=true; var ssd=false; var tv=INF; var dl=INF; var ig=0u; var sn=vec3f(0); var eps=.0003; var path0=0.; var d0=0.; var dif=false; var rg=0.;
+  var soft=false; var depth=0; var kk=0; var n=vec3f(0); var hp=vec3f(0); var hid=0u; var hq=vec3f(0); var ha=vec4f(0); var he=.0006; var onG=false; var inside=false; var tin=0.; var first=true; var fresh=true; var ssd=false; var tv=INF; var dl=INF; var ig=0u; var gn=1.; var sn=vec3f(0); var eps=.0003; var path0=0.; var d0=0.; var dif=false; var rg=0.;
   for(var it=0;it<ITMAX;it++){
    if(fresh){ fresh=false; let b=boxhit(ro,rd); tg=INF; if(rd.z<-1e-5&&ro.z>0.){ tg=-ro.z/rd.z; } if(b.x<b.y){ t=b.x; tmax=min(b.y,min(tg,dl)); }else{ t=INF; tmax=-1.; } tv=INF; if(SIGM>0.&&t<INF){ tv=t-log(1.-rnd()*.99999)/SIGM; } st=0; }
    var P=ro+rd*t; if(st==1){ let e=vec3f(f32(((kk+3)>>1)&1)*2.-1.,f32((kk>>1)&1)*2.-1.,f32(kk&1)*2.-1.); P=hp+e*select(U.misc.w,he,kk<4)*.5774; } else if(st==2){ P=hp; } else if(tmax<0.){ P=vec3f(0,0,-50.); }
@@ -107,22 +107,22 @@ fn boxhit(ro:vec3f,rd:vec3f)->vec2f{ let i=1./rd; let a=(U.lo.xyz-ro)*i; let b=(
      else{ t+=max(ds*STEP,eps*.7); if(t>tv){t=tv;} }
     }
    } else if(st==2){ hp-=n*d; n=vec3f(0); kk=0; st=1; ssd=true; }
-   else { let e=vec3f(f32(((kk+3)>>1)&1)*2.-1.,f32((kk>>1)&1)*2.-1.,f32(kk&1)*2.-1.); if(kk==4){gC=0.;} if(kk<4){n+=e*select(d,gG,onG);}else{gC+=select(d,gG,onG);} kk++; if((kk==4&&(ssd||onG||depth>1))||kk==8){ if(kk==4){gC=0.;} if(kk==8){gC-=4.*d0;} gC=clamp(gC/U.misc.w*1.6,-1.,1.); n=normalize(n+vec3f(1e-9,0,0)); if(ssd){ ssd=false; diff=true; M.n=n; }else{ shade=true; } } }
+   else { let e=vec3f(f32(((kk+3)>>1)&1)*2.-1.,f32((kk>>1)&1)*2.-1.,f32(kk&1)*2.-1.); if(kk==4){gC=0.;} if(kk<4){n+=e*select(d,gG,onG);}else{gC+=select(d,gG,onG);} kk++; if((kk==4&&(ssd||onG||depth>1))||kk==8){ if(kk==4){gC=0.;} if(kk==8){gC-=4.*d0;} gC=clamp(gC/U.misc.w*1.6,-1.,1.); gn=clamp(2.309*he/max(length(n),1e-9),1.,5.); n=normalize(n+vec3f(1e-9,0,0)); if(ssd){ ssd=false; diff=true; M.n=n; }else{ shade=true; } } }
 
    if(shade){
     M=Mt(vec3f(.5),.6,0.,.04,vec3f(0),0.,vec3f(1),0.,0.,0.,0.,0.,vec3f(0),0.,n); let v=-rd;
-    if(ground){ M.col=U.floor.rgb*(.97+.06*fbm(hp*7.)); M.rough=.42; M.f0=.03; hid=0u; }
+    if(ground){ gn=1.; M.col=U.floor.rgb*(.97+.06*fbm(hp*7.)); M.rough=.42; M.f0=.03; hid=0u; }
     else{ if(inside&&onG){ n=-n; } M.n=n; mater(hid,hp,hq,ha,n,v); if(M.bump>0.){ var g=vec3f(0); let h=max(.0004,eps); for(var i=0;i<4;i++){ let e=vec3f(f32(((i+3)>>1)&1)*2.-1.,f32((i>>1)&1)*2.-1.,f32(i&1)*2.-1.); g+=e*bump(hid,hp+e*h,hq+e*h,ha); } g/=4.*h; g-=n*dot(g,n); M.n=normalize(n-g*M.bump); if(dot(M.n,v)<.02){ M.n=normalize(M.n+v*(.03-dot(M.n,v))); } } }
     if(first){ first=false; A0+=vec4f(select(M.col,vec3f(1),onG||M.emi.x+M.emi.y>.5),select(0.,1.,hid==HUMAN)); A1+=vec4f(M.n,length(hp-U.eye.xyz)); if(!ground&&hid!=HUMAN){alpha+=1.;} path0=1.; }
     if(dif){ M.rough=max(M.rough,.35); M.coat*=.0; } L+=min(T*M.emi,vec3f(select(CLAMP*3.,1.6,dif)));
     if(onG){ // clear body: reflect or refract
      if(inside){ T*=exp(-M.abso*t); } let a=max(M.rough*M.rough,.0008); let m=ggx(M.n,v,a); let c=max(dot(v,m),0.); let eta=select(1./M.ior,M.ior,inside); let f0=pow((M.ior-1.)/(M.ior+1.),2.); let c2=1.-eta*eta*(1.-c*c); var F=1.; if(c2>0.){ F=schl(f0,select(c,sqrt(c2),inside)); }
-     if(rnd()<F){ rd=normalize(reflect(rd,m)); ro=hp+n*eps*3.; }else{ rd=normalize(eta*rd+(eta*c-sqrt(max(c2,0.)))*m); ro=hp-n*eps*3.; inside=!inside; if(!inside){T*=mix(vec3f(1),M.col,.5);} else {T*=mix(vec3f(1),M.col,.5);} } if(depth==0){soft=true;} fresh=true; depth++; ig++; if(ig>18u){break;} depth=max(0,depth-1); continue; }
+     if(rnd()<F){ rd=normalize(reflect(rd,m)); ro=hp+n*eps*3.*gn; }else{ rd=normalize(eta*rd+(eta*c-sqrt(max(c2,0.)))*m); ro=hp-n*eps*3.; inside=!inside; if(!inside){T*=mix(vec3f(1),M.col,.5);} else {T*=mix(vec3f(1),M.col,.5);} } if(depth==0){soft=true;} fresh=true; depth++; ig++; if(ig>18u){break;} depth=max(0,depth-1); continue; }
     if(depth>DEPTH){ break; }
     let nvs=max(dot(M.n,v),0.); var spec=false; var a=M.rough*M.rough; var tint=vec3f(1);
     if(M.coat>0.&&rnd()<M.coat*schl(.04,nvs)){ spec=true; a=.004; }
-    else { let m=ggx(M.n,v,max(a,.001)); let c=max(dot(v,m),0.); if(ground){}else if(rnd()<M.metal){ let x=1.-c; let x5=x*x*x*x*x; tint=M.col+(vec3f(1)-M.col)*x5; spec=true; } else if(!ground&&rnd()<schl(M.f0,c)*(1.-.5*M.rough)){ spec=true; } if(spec){ rg=a; rd=normalize(reflect(rd,m)); T*=tint; if(dot(rd,n)<=0.){break;} ro=hp+n*eps*3.; soft=true; fresh=true; depth++; continue; } }
-    if(spec){ rd=normalize(reflect(rd,ggx(M.n,v,a))); if(dot(rd,n)<=0.){break;} ro=hp+n*eps*3.; soft=true; fresh=true; depth++; continue; }
+    else { let m=ggx(M.n,v,max(a,.001)); let c=max(dot(v,m),0.); if(ground){}else if(rnd()<M.metal){ let x=1.-c; let x5=x*x*x*x*x; tint=M.col+(vec3f(1)-M.col)*x5; spec=true; } else if(!ground&&rnd()<schl(M.f0,c)*(1.-.5*M.rough)){ spec=true; } if(spec){ rg=a; rd=normalize(reflect(rd,m)); T*=tint; if(dot(rd,n)<=0.){break;} ro=hp+n*eps*3.*gn; soft=true; fresh=true; depth++; continue; } }
+    if(spec){ rd=normalize(reflect(rd,ggx(M.n,v,a))); if(dot(rd,n)<=0.){break;} ro=hp+n*eps*3.*gn; soft=true; fresh=true; depth++; continue; }
     T*=M.col*(1.+M.sheen*pow(1.-nvs,3.)*2.5);
     if(M.sss>0.&&depth<2){ let l=M.sss*M.ssc; let u=rnd(); let ll=select(select(l.z,l.y,u<.66),l.x,u<.33); let r=-log(1.-rnd()*.98)*ll; let pd=exp(-vec3f(r)/l)/l; T*=pd*3./(pd.x+pd.y+pd.z); let ph=6.2831853*rnd(); let b=basis(n); hp+=(b[0]*cos(ph)+b[1]*sin(ph))*r; sn=n; st=2; continue; }
     diff=true;
@@ -130,7 +130,7 @@ fn boxhit(ro:vec3f,rd:vec3f)->vec2f{ let i=1./rd; let a=(U.lo.xyz-ro)*i; let b=(
    if(diff){ dif=true; // light sample, then a random bounce
     var nn=M.n; var back=false; if(vol){ nn=vec3f(0); }else if(M.tl>0.&&rnd()<M.tl){ back=true; nn=-M.n; n=-n; hp+=n*M.th; }
     var pick=rnd(); var li=0; var pr=U.light[0].w; for(var i=0;i<3;i++){ let w=U.light[i*4].w; if(pick<w||i==2){ li=i; pr=w; break; } pick-=w; }
-    let a=U.light[li*4+1].xyz; let b=U.light[li*4+2].xyz; let E=U.light[li*4+3]; let q=U.light[li*4].xyz+a*(rnd()*2.-1.)+b*(rnd()*2.-1.); let o=hp+n*eps*4.*select(1.,0.,vol); let w=q-o; let r2=dot(w,w); let ld=w/sqrt(r2); let cr=cross(a,b); let nl=normalize(cr);
+    let a=U.light[li*4+1].xyz; let b=U.light[li*4+2].xyz; let E=U.light[li*4+3]; let q=U.light[li*4].xyz+a*(rnd()*2.-1.)+b*(rnd()*2.-1.); let o=hp+n*eps*4.*select(gn,0.,vol); let w=q-o; let r2=dot(w,w); let ld=w/sqrt(r2); let cr=cross(a,b); let nl=normalize(cr);
     let cl=max(-dot(ld,nl),0.); let cs=select(max(dot(ld,nn),0.)*select(1.,step(0.,dot(ld,n)),!ground)/PI,.0795775,vol); let G=cl*cs*4.*length(cr)/r2/max(pr,1e-4);
     if(vol){ let z=rnd()*2.-1.; let ph=6.2831853*rnd(); let r=sqrt(1.-z*z); nrd=vec3f(r*cos(ph),r*sin(ph),z); nro=hp; }else{ nrd=cosd(nn); if(dot(nrd,n)<0.){ nrd=reflect(nrd,n); } nro=o; }
     depth++; let mxT=max(T.x,max(T.y,T.z)); if(depth>2){ let ps=clamp(mxT,.05,.95); if(rnd()>ps){ if(G<=0.){break;} depth=99; } else { T/=ps; } }

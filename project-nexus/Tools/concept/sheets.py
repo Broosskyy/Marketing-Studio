@@ -112,7 +112,7 @@ def streifen():
     for i in N.P:
         T = strip.titles(i); A = [(f'{W_}/final_strip_{i}_{k}.png', t) for k, t in enumerate(T)]; A = [(p if os.path.exists(p) else p.replace('final_', 'proof_'), t) for p, t in A]
         if not all(os.path.exists(p) for p, _ in A): print(i, 'strip not complete'); continue
-        ims = [Image.open(p).convert('RGB') for p, _ in A]; h = 760; ims = [m.resize((int(m.width*h/m.height), h), Image.LANCZOS) for m in ims]; w = ims[0].width; g = 8; S = Image.new('RGB', ((w+g)*len(ims)-g, h+182), (244, 243, 240)); d = ImageDraw.Draw(S); d.text((20, 16), f'{i}  {strip.S[i][1]}', INK, font(38, True)); d.rectangle((0, 0, 8, 76), fill=fam(i)[1])
+        ims = [Image.open(p).convert('RGB') for p, _ in A]; w = 620; h = round(ims[0].height*w/ims[0].width); ims = [m.resize((w, h), Image.LANCZOS) for m in ims]; g = 8; S = Image.new('RGB', ((w+g)*len(ims)-g, h+182), (244, 243, 240)); d = ImageDraw.Draw(S); d.text((20, 16), f'{i}  {strip.S[i][1]}', INK, font(38, True)); d.rectangle((0, 0, 8, 76), fill=fam(i)[1])
         for k, (m, (_, t)) in enumerate(zip(ims, A)):
             x = k*(w+g); S.paste(m, (x, 80)); d.ellipse((x+14, 80+h+14, x+54, 80+h+54), fill=fam(i)[1]); d.text((x+34-d.textlength(str(k+1), font=font(26, True))/2, 80+h+17), str(k+1), (255, 255, 255), font(26, True)); [d.text((x+66, 80+h+12+32*j), l, INK, font(25)) for j, l in enumerate(wrap(d, t, font(25), w-76)[:3])]
         save(S, f'pilot_{i}_verwandlung.jpg', 83)
