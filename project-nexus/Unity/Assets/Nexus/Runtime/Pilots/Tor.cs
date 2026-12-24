@@ -107,6 +107,8 @@ namespace Nexus
         public override void Hit(Vector3 at_, Vector3 way, float power) { Flash = .35f; knockV += way*power*2.2f*Mathf.Sqrt(K*5); Fx.Emit(Puff.Chip, at_, -way+Vector3.up*.4f, .7f, 5+(int)(8*power), 4, .10f, 1, new Color(.45f, .46f, .47f)); Fx.Emit(Puff.Dust, at_, -way, .6f, 3, 1.4f, .5f, .8f, new Color(.6f, .58f, .54f, .4f)); Sfx.Play("block_break", at_, .5f, .8f, 12); }
         public override void Fall(Vector3 way) { base.Fall(way); Sfx.Play("boss_death", T.position, .8f, 1.1f, 30); }
         public override Vector3 Place(string s) => s == "head" ? head.position+head.forward*2*K : s == "grip_r" ? hand[0] : s == "grip_l" ? hand[1] : s == "chest" || s == "core" ? chest.TransformPoint(new Vector3(0, 4, 2)) : base.Place(s);
+        /// <summary>True while the right foot is on its way up, and where it will come down. For the bot.</summary>
+        public bool Swings(out Vector3 lands) { lands = to[0]; return step[0] > 0 && step[0] < .4f; }
         /// <summary>Places to stand on, for the bot.</summary>
         public Vector3 Shoulder => chest.TransformPoint(new Vector3(-6.2f, 8.6f, 0)); public Transform Chest => chest; public Transform FootR => foot[0]; public Vector3 Heel(int i) => at[i];
     }
