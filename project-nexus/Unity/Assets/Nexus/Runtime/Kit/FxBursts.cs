@@ -141,12 +141,13 @@ namespace Nexus
             Color ice = Kit.Hex("#EAF8FF", 1.25f), blue = Kit.Hex("#4C93C4", .9f);
             Vector3 side = Vector3.ProjectOnPlane(Vector3.forward, normal);
             side = side.sqrMagnitude > .01f ? side.normalized : Vector3.right;
+            float tall = size < 2 ? size : 2+(size-2)*.35f;     // a wide field gets more ground, not a wall that hides the fight
             for (int k = 0; k < count; k++)
             {
                 float far = Mathf.Sqrt((k+.5f)/count);
                 Vector3 d = Quaternion.AngleAxis(k*137.5f+Kit.R(-16, 16), normal)*side;
                 Vector3 dir = (normal+d*(.25f+1.15f*far*far)).normalized;
-                float length = size*Mathf.Lerp(.95f, .5f, far)*Kit.R(.65f, 1.25f), width = length*Kit.R(.15f, .23f);
+                float length = tall*Mathf.Lerp(.95f, .5f, far)*Kit.R(.65f, 1.25f), width = length*Kit.R(.15f, .23f);
                 var i = Put(spike, 29, pos+d*size*far*.5f-dir*length*.06f, 0, 0, life*Kit.R(.8f, 1.1f), ice, blue, Vector4.zero);
                 i.S0 = new Vector3(width*.5f, width*.5f, length*.05f);
                 i.S1 = new Vector3(width, width, length);
