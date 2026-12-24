@@ -20,6 +20,8 @@ One picture has three steps. `build` makes the scene on the processor. `shoot` i
 
 **The graphics card is shared with running games.** `shoot` always goes through the queue (`.pipeline/run.py <tree> exec`), stops starting pictures after 200 s, draws tiles of 128 pixels with one sample per pass and waits after each bundle of tiles. A bundle takes about 8 ms of card time, measured 2 to 5 ms in the middle and 20 ms at most. The number of tiles in a bundle follows the card time, not the clock, because a running game can keep a finished bundle waiting. Whatever fits into free memory is drawn first, larger scenes stay on the list and are tried again. After each job `make.py` looks for driver events in the Windows log and stops if there are any. Do not make the bundles larger.
 
+**Disk.** Scenes wait in `out/ready` only until they are drawn, never more than about 0.8 GB. Raw buffers and cached trees keep 0.5 GB each, the oldest go first. All of `out/` can be deleted at any time.
+
 ## Files
 
 | File | Content |

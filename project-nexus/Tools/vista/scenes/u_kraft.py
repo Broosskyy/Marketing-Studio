@@ -56,13 +56,15 @@ def _up(p, n, sc=1., tw=0.): from kit import frame as f; return f(p, n, (0, 0, 1
 @shot('u_quer', 2560, 1280)
 def f():
     """Weight flows through this gorge like a river: along the wall, around the bend, and everybody lives with the current."""
-    s = Scene(); kin_mats(); rng = R(12); mat('cliff', 'rock', 'b89a78', '86684e', '6f7a3a', k=(.22, .55, .6, .6), scale=.2, bump=1.6, rough=.95); mat('landq', 'ground', '6f8a3a', '86704f', '9a8468', k=(.55, 1, .05), scale=.22, bump=1.1, rough=.95, spec=.25); W = 17.
+    s = Scene(); kin_mats(); rng = R(12); mat('cliff', 'rock', 'b89a78', '86684e', '6f7a3a', k=(.22, .55, .6, .6), scale=.2, bump=1.6, rough=.95); mat('landq', 'ground', '6f8a3a', '86704f', '9a8468', k=(.55, 1, .05), scale=.22, bump=1.1, rough=.95, spec=.25); mat('landw', 'ground', '7a9a3e', '8a7450', '9a8468', k=(-2.5, 1, .05), scale=.22, bump=1.2, rough=.95, spec=.25); W = 17.
     zz = np.linspace(-6, 210, 520)[:, None]; mid = lambda z: 11*np.sin(z/62); half = lambda z: W+3*np.sin(z/23)+.05*np.maximum(z-20, 0)
     for q in (-1, 1): # two walls that are ground for those who live there
-        yy = np.linspace(-26, 74, 300)[None]; d = 4.*(nfbm(zz/14, yy/14, q, 5, 3)-.5)+1.4*(nfbm(zz/4, yy/4, q, 4, 6)-.5); X = mid(zz)+q*(half(zz)+d+np.maximum(yy-52, 0)*.7); s.add('landq', _swap(grid_mesh(X, yy+0*zz, zz+0*yy), q))
+        yy = np.linspace(-26, 74, 300)[None]; d = 4.*(nfbm(zz/14, yy/14, q, 5, 3)-.5)+1.4*(nfbm(zz/4, yy/4, q, 4, 6)-.5); X = mid(zz)+q*(half(zz)+d+np.maximum(yy-52, 0)*.7); s.add('landw', _swap(grid_mesh(X, yy+0*zz, zz+0*yy), q))
     w = lambda z, y, q, off=0.: (mid(z)+q*(half(z)+off), y, z)
     def on(q, z, y, yaw=0, sc=1., sink=0.): # stands on a wall: up is away from it
         d = 4.*(float(nfbm(np.float64(z/14), np.float64(y/14), q, 5, 3))-.5)+1.4*(float(nfbm(np.float64(z/4), np.float64(y/4), q, 4, 6))-.5); return frame_((mid(z)+q*(half(z)+d+sink), y, z), (-q, 0, 0)) @ T((0, 0, 0), yaw, sc)
+    gr = [s.model(grass(k, 2.4, 520, .42)) for k in range(3)]; fl = rng
+    for q in (-1, 1): [s.place(gr[int(rng.integers(3))], on(q, z, y, rng.uniform(0, 360), rng.uniform(.8, 1.3), .1)) for z, y in zip(rng.uniform(14, 78, 620), rng.uniform(-3, 40, 620))]
     # the river: down the right wall, across the air at the bend, on along the left wall
     t = np.linspace(0, 1, 260); z_ = 150-150*t; y_ = 12+15*np.sin(t*5.5+.4); k = smooth(.42, .62, t); X = mid(z_)+(half(z_)-1.2)*(1-2*k); y_ = y_+9*np.sin(k*pi); P = np.stack([X, y_, z_], 1); d = np.gradient(P, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); a = np.linspace(0, 2*pi, 26)[None]; r1, r2 = 3.4+.5*np.sin(t*40), .55+1.1*np.sin(k*pi); side = np.stack([0*t, np.ones(len(t)), 0*t], 1); side -= d*(side*d).sum(1, keepdims=True); side /= np.linalg.norm(side, axis=1, keepdims=True); o = np.cross(d, side); rough_ = 1+.12*(nfbm(t[:, None]*60, a*2, 0, 3, 4)-.5); Q = P[:, None]+side[:, None]*(np.cos(a)*r1[:, None]*rough_)[..., None]+o[:, None]*(np.sin(a)*r2[:, None]*rough_)[..., None]; mat('stream', 'ice', 'bfe4e8', '4a1a0c', 'f2fcff', k=(0, .22, .22, .0), rough=.03, scale=1, bump=0); s.add('stream', grid_mesh(Q[..., 0], Q[..., 1], Q[..., 2])); i = rng.integers(100, 175, 700); s.add('glaze', many(ico(1).at(scale=.09), [T(P[j]+side[j]*rng.normal(0, 2.6)+o[j]*rng.normal(0, 1.6), 0, rng.uniform(.3, 1.6)) for j in i]).tint((.95, .98, 1)))
     hs = [s.model(house(k, 6.5, 7, 2, lit=.45, top=('tile', 'slate', 'shingle')[k % 3], wall=((1, .92, .78), (.94, .8, .66), (.8, .86, .84))[k % 3], flowers_=.8)) for k in range(4)]
@@ -75,7 +77,7 @@ def f():
     for k, (q, z, y, a, kd) in enumerate(((-1, 25, 5, 60, 'villager'), (-1, 27.5, 8.6, 200, 'villager'), (1, 24, 9, 120, 'ranger'), (1, 27, 15, 300, 'villager'), (-1, 38, 16, 30, 'monk'))): s.place(dressed(kd, ('walk', 'talk', 'walk', 'wave', 'walk')[k], .2+.1*k, seed=k), on(q, z, y, a, 1, .12))
     s.place(wanderer(3, 'idle', .4), T((1.9, F_(1.9, 9.6), 9.6), 330)); s.place(dressed('villager', 'point', .5, seed=1), T((3.3, F_(3.3, 10.4), 10.4), 300)); birds(s, (4, 30, 70), 10, 12, 1.1)
     for q, z, y in ((-1, 21, 2.6), (1, 21.5, 3.4), (-1, 33, 19), (1, 34, 12)): s.place(lamppost(3, True), on(q, z, y, 0, 1, .1))
-    s.light(sunD=sun(26, 50), sunC=(14, 11.4, 8), zen=(.16, .36, .74), hor=(.86, .82, .8), glow=(1., .6, .32), **cumulus(.4), fogD=.0028, fogY=-4, fogH=60, fogC=(.98, .98, .98)); s.look((.2, F_(.2, 1.)+2.3, .8), (2.6, 13., 50), 64, .004, 10); s.post = dict(ev=.2); return s
+    s.light(sunD=sun(26, 50), sunC=(14, 11.4, 8), zen=(.16, .36, .74), hor=(.86, .82, .8), glow=(1., .6, .32), **cumulus(.4), fogD=.0014, fogY=-4, fogH=60, fogC=(.98, .98, .98)); s.look((.2, F_(.2, 1.)+2.3, .8), (2.6, 13., 50), 64, .004, 10); s.post = dict(ev=.1, con=1.06); return s
 def _swap(m, q): m.uv = m.v[:, [2, 1]].copy(); m.c[:, 0] = .85; m.c[:, 1:] = 0; return m
 
 # ---------------------------------------------------------------- 9 Satzung

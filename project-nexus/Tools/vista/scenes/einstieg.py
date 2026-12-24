@@ -8,6 +8,10 @@ def again(mod, f): """A region again, for another camera."""; s = getattr(import
 DW = np.array([1.12, .78, 1.12]); KID = np.array([.7, .66, .7])
 SOFT = dict(zen=(.14, .32, .74), hor=(.72, .78, .86), glow=(.9, .55, .3))
 def morning(s, yaw=-40, el=16, **k): s.light(**{**dict(sunD=sun(yaw, el), sunC=(12, 8, 4.8), zen=(.13, .3, .7), hor=(.86, .74, .66), glow=(1.3, .7, .3), **cumulus(.4), fogD=.0006, fogY=0, fogH=40, fogC=(.97, .98, 1)), **k})
+def lamp_(s, at, to, size=1.6, power=1.6, col='ffe6c8'):
+    """Soft lamp behind the camera, as on a film set, so that a room keeps its shadows readable and the window its view."""
+    mat('softlamp', 'flat', '000000', e=col, power=power, light=True, bump=0, spec=0); s.add('softlamp', Mesh([(-size, -size, 0), (size, -size, 0), (size, size, 0), (-size, size, 0)], [[0, 1, 2], [0, 2, 3]], [(0, 0, 1)]*4), look_(at, to))
+def look_(a, b): from kit import frame as f; return f(a, np.array(b, float)-np.array(a, float)) @ T((0, 0, 0), 0, 1, 90)
 def clutter(s, y=.8, z=1.2):
     s.add('cloth', lathe([(.036, .0), (.042, .09), (.038, .09), (.034, .01)], 22).at(-.42, y, z+.12).tint((.3, .5, .6))); s.add('cloth', tube([(-.378, y+.075, z+.12), (-.345, y+.06, z+.12), (-.348, y+.03, z+.12), (-.38, y+.02, z+.12)], .006, 6).tint((.3, .5, .6))); s.add('brass', tube([(.4+math.cos(a)*.02, y+.006, z-.1+math.sin(a)*.02) for a in np.linspace(0, 6.3, 14)], .003, 5)); [s.add('steel_' if 'steel_' in MATS else 'iron', box(.012, .004, .06, (.4+.02*q, y, z-.05+.01*q))) for q in (-1, 1)]
 def skyline(s, z0=120, seed=1, x=(-160, 200)):
@@ -130,7 +134,7 @@ def f():
 def f():
     """Nineteen years later: the mirror. Here the player chooses the look."""
     s = base(); room(s, 5., 4., 2.6, ((-1.3, .95, 1.2, 1.2),), tint=(.86, .92, .9), beams=False); skyline(s, 110); mat('mirror', 'metal', 'f4f6f6', 'f4f6f6', k=(0, 0), rough=.015, bump=0); s.place(Model(('timber', box(1.12, 2.02, .06, (0, 0, 0), .02)), ('mirror', box(.96, 1.86, .02, (0, .08, .035)))), T((.75, .1, 3.88), 180)); s.place(person('juno', 'idle', .5, None, 0, None, None, None), T((.42, 0, 2.35), 8)); s.place(thing('creatures/motte'), T((1.05, 1.86, 2.9), 180)); cb = Model(('timber', box(1.1, .9, .45, (0, 0, 0), .02))); s.place(cb, T((2.1, 0, 3.4), 270)); s.place(lantern(1., True), T((2.1, 1.45, 3.4))); bo = Model(('kraft', plate([(-.16, 0), (.16, 0), (.1, -.07), (-.1, -.07)], .08).tint((1.2, 1.2, 1.15))), ('paper', plate([(0, 0), (.13, 0), (0, .2)], .004)), ('paper', plate([(-.01, 0), (-.11, 0), (-.01, .16)], .004))); s.place(bo, T((2.02, .97, 3.0), 100)); [s.add('cloth', cloth((x, 1.75, 3.93), (x+.42, 1.75, 3.93), (x+.4, .75, 3.9), (x+.02, .78, 3.9), 0, 12, 2, .04, k).tint(c)) for k, (x, c) in enumerate(((-.62, (.8, .3, .2)), (-.16, (.25, .45, .55))))]
-    s.light(sunD=sun(-30, 26), sunC=(15, 11, 7.4), **SOFT, skyK=1.5, bounces=8, fogD=.012, fogFar=30); s.look((-.35, 1.6, .2), (.6, 1.25, 3.9), 50, .006, 3.2); s.post = dict(ev=-.25, denoise=2); return s
+    s.light(sunD=sun(-30, 26), sunC=(15, 11, 7.4), **SOFT, skyK=.42, bounces=8, fogD=.006, fogFar=30); lamp_(s, (-1.6, 2.3, -1.2), (.4, 1.1, 2.6), 1., 3.); s.look((-.35, 1.6, .2), (.6, 1.25, 3.9), 50, .006, 3.2); s.post = dict(ev=-.25, denoise=2); return s
 
 # ---------------------------------------------------------------- 4 start regions by class, chosen by taking a parcel
 @sb('e4_1_schalter')
@@ -175,7 +179,7 @@ def f():
 def f():
     """First hands: the miller writes and seals the letter."""
     s = base(); room(s, 5.4, 3.8, 2.6, ((-.9, .9, 1.3, 1.15), (1.35, .9, .9, 1.15)), tint=(1, .92, .78)); mat('land', 'ground', '62783a', '86704f', '8f8878', k=(.78, 1, .05), scale=.22); L = Land(lambda x, z: -1+9*smooth(20, 150, np.abs(x-6))*nfbm(x/60, z/60, 0, 3, 4)); s.add('land', L.mesh((0, 40), 420, 200, 1.6, .5)); o = woods(s, seed=30); [s.place(o[k % 5], L.on(x, z, k*40, 1)) for k, (x, z) in enumerate(((-9, 26), (-4, 44), (5, 40), (12, 30), (-18, 40), (2, 70), (-12, 80)))]; s.place(windmill(), L.on(-7.5, 60, 190)); s.place(table(1.8, .8), T((.1, 0, 1.75))); s.place(letter(True), lying((.02, .806, 1.56), 6, 1.2)); s.place(dressed('villager', 'talk', .5, seed=1), T((.05, 0, 2.5), 184)); cd = Model(('brass', lathe([(.06, 0), (.065, .012), (.015, .02), (.018, .06)], 16)), ('paper', cyl(.013, .13, 10, at=(0, .05, 0))), ('postlamp', ball(.011, 2, (0, .205, 0), (1, 1.9, 1)))); s.place(cd, T((-.36, .8, 1.62))); s.place(Model(('wax', cyl(.011, .12, 8))), T((-.2, .815, 1.5), 40, 1, 90)); s.place(basket((1.1, .8, .5), 1, .26), T((.62, .8, 1.9))); [s.place(sack(k, .6), T((x, 0, z), k*50)) for k, (x, z) in enumerate(((-2.1, 3.1), (-1.6, 3.3), (2.2, 3.2)))]; s.place(postbox(False), T((2.1, 0, 2.2), 215))
-    s.light(sunD=sun(-34, 26), sunC=(16, 11.4, 7), **SOFT, skyK=1.4, bounces=8, fogD=.02, fogFar=30, fogC=(.99, .98, .96)); s.look((-.1, 1.7, -.2), (.05, 1.08, 2.1), 48, .01, 1.8); s.post = dict(ev=.1, bloom=.06, denoise=2.2); return s
+    s.light(sunD=sun(-34, 26), sunC=(16, 11.4, 7), **SOFT, skyK=.42, bounces=8, fogD=.008, fogFar=30, fogC=(.99, .98, .96)); lamp_(s, (-1.4, 2.2, -1.2), (.1, 1., 2), 1., 3.4); s.look((-.1, 1.7, -.2), (.05, 1.08, 2.1), 48, .01, 1.8); s.post = dict(ev=.1, bloom=.06, denoise=2.2); return s
 @sb('e5_2_faehrmann')
 def f():
     """Second hands: across the lake under the mountain."""
@@ -194,7 +198,7 @@ def f():
 @sb('e6_1_briefkasten')
 def f():
     """Motte wakes up between the letters."""
-    s = base(); s.place(rack(7, 4, .42, .5, 9, .8, 0.), T((0, 0, 1.55), 180)); r = rack(7, 4, .42, .5, 9, .8, 0.); s.models[-1].parts = [(n, x) for n, x in r.parts]; s.place(thing('creatures/motte'), T((.02, .56, 1.05), 176, 1.)); room(s, 5, 2., 2.6, (), tint=(.9, .84, .7), beams=False); s.light(sunD=sun(150, 22), sunC=(0, 0, 0), bounces=7); s.look((.1, .75, .1), (0, .62, 1.3), 46, .008, 1.); return s
+    s = base(); s.place(rack(7, 4, .42, .5, 9, .8, 0.), T((0, 0, 1.55), 180)); r = rack(7, 4, .42, .5, 9, .8, 0.); s.models[-1].parts = [(n, x) for n, x in r.parts]; s.place(thing('creatures/motte'), T((.02, .56, 1.05), 176, 1.)); room(s, 5, 2., 2.6, (), tint=(.9, .84, .7), beams=False); s.place(lantern(.6, True), T((.62, .5, .62))); lamp_(s, (-.9, 1.5, -.4), (0, .6, 1.2), .5, 5, 'ffd8a0'); s.light(sunD=sun(150, 22), sunC=(0, 0, 0), bounces=7); s.look((.1, .75, .1), (0, .62, 1.3), 46, .008, 1.); return s
 @sb('e6_2_gasse')
 def f():
     """Through the old town at knee height and above. Real city models of the game."""
@@ -202,4 +206,4 @@ def f():
 @sb('e6_3_fenster')
 def f():
     """Motte lands at Juno's window with the key. From here the player is Juno."""
-    s = base(); room(s, 5.2, 3.4, 2.7, ((-.2, .9, 1.7, 1.35),), tint=(.95, .88, .78), beams=False); skyline(s, 90, 7); s.place(thing('creatures/motte'), T((-.05, 1.3, 2.75), 176, 1.25)); s.add('brass', tube([(-.05+math.cos(a)*.03, 1.12+math.sin(a)*.03, 2.72) for a in np.linspace(0, 6.3, 16)], .005, 6)); s.add('brass', box(.012, .1, .008, (-.05, .99, 2.72))); s.place(person('juno', 'wave', .5), T((-.95, 0, 1.7), 60)); s.place(table(1.4, .7), T((1.3, 0, 1.6), 80)); s.place(parcel(.4, .24, .3), T((1.3, .8, 1.5), 20)); s.place(letter(), lying((1.2, .805, 1.95), 60)); s.light(sunD=sun(-24, 24), sunC=(16, 11, 7), **SOFT, skyK=1.4, bounces=8, fogD=.02, fogFar=30, fogC=(.99, .98, .97)); s.look((.35, 1.5, -.5), (-.25, 1.3, 2.7), 48, .01, 3.1); s.post = dict(ev=-.05, bloom=.09); return s
+    s = base(); room(s, 5.2, 3.4, 2.7, ((-.2, .9, 1.7, 1.35),), tint=(.95, .88, .78), beams=False); skyline(s, 90, 7); s.place(thing('creatures/motte'), T((-.05, 1.3, 2.75), 176, 1.25)); s.add('brass', tube([(-.05+math.cos(a)*.03, 1.12+math.sin(a)*.03, 2.72) for a in np.linspace(0, 6.3, 16)], .005, 6)); s.add('brass', box(.012, .1, .008, (-.05, .99, 2.72))); s.place(person('juno', 'wave', .5), T((-.95, 0, 1.7), 60)); s.place(table(1.4, .7), T((1.3, 0, 1.6), 80)); s.place(parcel(.4, .24, .3), T((1.3, .8, 1.5), 20)); s.place(letter(), lying((1.2, .805, 1.95), 60)); s.light(sunD=sun(-24, 24), sunC=(16, 11, 7), **SOFT, skyK=.42, bounces=8, fogD=.008, fogFar=30, fogC=(.99, .98, .97)); lamp_(s, (1.6, 2.2, -1.4), (-.5, 1.1, 2), 1.1, 3.4); s.look((.35, 1.5, -.5), (-.25, 1.3, 2.7), 48, .01, 3.1); s.post = dict(ev=.15, bloom=.06, denoise=2); return s
