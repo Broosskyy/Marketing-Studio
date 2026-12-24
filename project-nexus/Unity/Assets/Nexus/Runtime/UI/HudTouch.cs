@@ -77,6 +77,13 @@ namespace Nexus
             void Add(Component c) { var r = c.R(); homes.Add(new Home { R = r, Min = r.anchorMin, Max = r.anchorMax, Pivot = r.pivot, At = r.anchoredPosition, Size = r.sizeDelta, Scale = r.localScale }); }
             foreach (var c in new Component[] { vitals, feed, credits, place, gunBox, compass, bossBox, flight, vehT, vehBoost.transform.parent, vehArmor.transform.parent, note, sub, who, subBack, help }) Add(c);
         }
+        /// <summary>How far left and right the mark of the goal may go: to the edges of the screen, on a phone only to the buttons.</summary>
+        (float, float) Between()
+        {
+            if (!TouchPad.On || zoneWide <= 0) return (.04f, .96f);
+            float w = UnityEngine.Screen.width/canvas.scaleFactor;
+            return ((zoneAt-zoneWide*.5f)/w+.02f, (zoneAt+zoneWide*.5f)/w-.02f);
+        }
         void Zone(Vector2 area, float k, float left)
         {
             float lo = 8, hi = area.x-8, mid = area.x*.5f, line = 66*Mathf.Max(1, TouchLayout.Scale(area));
