@@ -973,10 +973,11 @@ namespace Nexus
             Controls.LetGo();
             yield return Shot("mode_photo");
             bool free = Cam.Free;
+            float left = (h.transform.position-stood).magnitude;      // before the game goes on: then the hero finishes the step it had begun
             Hud.Close();
             yield return null;
             yield return null;
-            float left = (h.transform.position-stood).magnitude, back = (Cam.Position-h.Center).magnitude;
+            float back = (Cam.Position-h.Center).magnitude;
             Check($"photo mode flies ({went:0.0} m, free {free}), stays out of walls ({inside} pictures inside), leaves the hero where they are ({left:0.000} m) and gives the picture back ({back:0.0} m, free {Cam.Free})", free && went > 4 && inside == 0 && left < .05f && !Cam.Free && back < 7);
             yield return Start_();
             Game.Car.Place(open+Vector3.right*4, 0);
