@@ -110,12 +110,29 @@ def tafel():
         d.text((W-60-d.textlength(t, font=font(34, True)), y0+8), t, INK, font(34, True))
     save(S, 'groessentafel.jpg', 84)
 
+def widen(a, P):
+    """The picture with more background around it (left, top, right, bottom): the smoothed edge goes on."""
+    from scipy.ndimage import gaussian_filter1d as g
+    e = lambda q: g(q.astype(float).mean(0), 14, axis=0, mode='nearest'); a = a.astype(float); L, T, R, B = P
+    a = np.concatenate([np.repeat(e(a[:, :5].transpose(1, 0, 2))[:, None], L, 1), a, np.repeat(e(a[:, -5:].transpose(1, 0, 2))[:, None], R, 1)], 1); a = np.concatenate([np.repeat(e(a[:5])[None], T, 0), a, np.repeat(e(a[-5:])[None], B, 0)], 0); return a.clip(0, 255).astype(np.uint8)
+def samescale(im, z, F, ground):
+    """The picture cut or widened to F metres of height, the figure standing on the given ground line (part of the height)."""
+    w, h = im.size; r = F/float(z['frame']); B = z['a'] > 90; k = w/B.shape[1]; b = np.nonzero(B.sum(0) > .06*B.shape[0])[0]*k; cx = (B.sum(0)*np.arange(B.shape[1])).sum()/B.sum()*k
+    if abs(r-1) < .02: return im
+    x0 = cx-r*w/2 if r < 1 else (w-r*w)/2; y0 = np.nonzero(B.any(1))[0].max()/B.shape[0]*h-ground*r*h
+    if r < 1: x0 = min(max(x0, b.max()+.03*r*w-r*w), b.min()-.03*r*w); x0 = min(max(x0, 0), w-r*w); y0 = min(max(y0, 0), h-r*h)      # a thin trail may be cut, the body not
+    P = [max(0, int(np.ceil(q)))+1 for q in (-x0, -y0, x0+r*w-w, y0+r*h-h)]; return Image.fromarray(widen(np.asarray(im), P)).resize((w, h), Image.LANCZOS, box=(x0+P[0], y0+P[1], x0+P[0]+r*w, y0+P[1]+r*h))
+def threeviews(i, A):
+    """Main picture, side and back in one scale: that of the main picture, or the wider one of the views when a body would not fit."""
+    Z = [np.load(f'{W_}/final_{i}.npz')]+[np.load(p[:-3]+'npz') for p in A]; fr = [float(z['frame']) for z in Z]; F = fr[0]
+    for z, f in zip(Z[1:], fr[1:]): b = np.nonzero((z['a'] > 90).sum(0) > .01*z['a'].shape[0])[0] if i != 'J2' else np.nonzero((z['a'] > 90).sum(0) > .06*z['a'].shape[0])[0]; F = max(F, min(f, f*(np.ptp(b)/z['a'].shape[1]+.05)))      # J2 draws a trail of slime
+    ims = [clean(Image.open(p)) for p in A]; w, h = ims[0].size; ims.insert(0, pic(i).resize((w, h), Image.LANCZOS)); ground = np.nonzero((Z[0]['a'] > 90).any(1))[0].max()/Z[0]['a'].shape[0]; print(i, 'metres high', [round(f, 2) for f in fr], '->', round(F, 2)); return [samescale(m, z, F, ground) for m, z in zip(ims, Z)]
 def piloten():
     """Every pilot on one sheet: the main picture, then from the side and from behind."""
     for i in N.P:
         A = [p for p in (f'{W_}/pilot_{i}_{k}.png' for k in range(2)) if os.path.exists(p)]
         if len(A) < 2: print(i, 'no views'); continue
-        ims = [clean(Image.open(p)) for p in A]; w, h = ims[0].size; ims.insert(0, pic(i).resize((w, h), Image.LANCZOS)); S = Image.new('RGB', (w*len(ims)+10*(len(ims)-1), h+86), (244, 243, 240)); d = ImageDraw.Draw(S); [S.paste(m, (k*(w+10), 0)) for k, m in enumerate(ims)]; d.rectangle((0, h, S.width, h+5), fill=fam(i)[1]); d.text((28, h+18), f'{i}  {N.name(i)}', INK, font(40, True)); t = 'Hauptbild, dann von der Seite und von hinten'; d.text((S.width-28-d.textlength(t, font=font(26)), h+32), t, SOFT, font(26)); save(S, f'pilot_{i}_ansichten.jpg', 83)
+        ims = threeviews(i, A); w, h = ims[0].size; S = Image.new('RGB', (w*len(ims)+10*(len(ims)-1), h+86), (244, 243, 240)); d = ImageDraw.Draw(S); [S.paste(m, (k*(w+10), 0)) for k, m in enumerate(ims)]; d.rectangle((0, h, S.width, h+5), fill=fam(i)[1]); d.text((28, h+18), f'{i}  {N.name(i)}', INK, font(40, True)); t = 'Hauptbild, dann von der Seite und von hinten, gleicher Maßstab'; d.text((S.width-28-d.textlength(t, font=font(26)), h+32), t, SOFT, font(26)); save(S, f'pilot_{i}_ansichten.jpg', 83)
 def streifen():
     import make, strip
     for i in N.P:
