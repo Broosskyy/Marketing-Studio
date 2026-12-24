@@ -30,6 +30,12 @@ namespace Nexus
         public float Longest { get; private set; }
         public float LongestTime { get; private set; }
         public float UnderTime { get; private set; }
+        public string UnderWhat { get; private set; }
+        /// <summary>What both legs did in the picture of the fastest joint and in the two before.</summary>
+        public string PeakWhat { get; private set; } = "";
+        string told, toldBefore;
+        /// <summary>Set to collect PeakWhat. It writes text every frame, so only for a second look.</summary>
+        public bool Curious;
         /// <summary>Times of all landings, for the log.</summary>
         public string Beats => string.Join(" | ", feet.Select(f => string.Join(" ", f.lands.Select(x => x.ToString("0.00")))));
         /// <summary>Deepest point under the ground and highest point of an ankle, metres.</summary>
@@ -95,7 +101,7 @@ namespace Nexus
                 if (low < 0)
                 {
                     float deep = Mathf.Max(Depth(heel), Mathf.Max(Depth(ball), Depth(tip)));
-                    if (deep > Under) { Under = deep; UnderTime = time; }
+                    if (deep > Under) { Under = deep; UnderTime = time; UnderWhat = FormattableString.Invariant($"foot {i} {(Depth(heel) == deep ? "heel" : Depth(ball) == deep ? "ball" : "tip")} {deep*100:0.0} cm at {time:0.00} s, ")+rig.Tell(i); }
                 }
                 Vector3 ankle = (i == 0 ? rig.FootR : rig.FootL).position;
                 High = Mathf.Max(High, ankle.y-ground);
@@ -109,7 +115,8 @@ namespace Nexus
                     f.since += d.magnitude;
                     if (f.since > Longest) { Longest = f.since; LongestTime = time; }
                 }
-                if (on && !f.on) { f.since = 0; if (f.lands.Count == 0 || time-f.lands[f.lands.Count-1] > .12f) f.lands.Add(time); }
+                // A foot that already stood when the measuring began has not landed.
+                if (on && !f.on && !first) { f.since = 0; if (f.lands.Count == 0 || time-f.lands[f.lands.Count-1] > .12f) f.lands.Add(time); }
                 if (rig.FeetPlaced && rig.FootDown(i)) { hoverSum += Mathf.Max(0, low); hoverN++; Hover = hoverSum/hoverN; }
                 f.on = on;
                 f.heel = heel;
@@ -136,12 +143,14 @@ namespace Nexus
                 {
                     float v = Quaternion.Angle(q, was[k])/dt;
                     peak[k] = Mathf.Max(peak[k], v);
-                    if (v > Peak) { Peak = v; PeakBone = n; PeakTime = time; }
+                    if (v > Peak) { Peak = v; PeakBone = n; PeakTime = time; if (Curious) PeakWhat = $"\n    {toldBefore}\n    {told}\n    {Told()}"; }
                 }
                 was[k] = q;
             }
             first = false;
+            if (Curious) { toldBefore = told; told = Told(); }
         }
+        string Told() => string.Join("\n    ", Enumerable.Range(0, feet.Length).Select(i => i+": "+rig.Tell(i)));
         public float PeakOf(string bone) => peak[Mathf.Max(0, rig.Bank.Bone(bone))];
 
         /// <summary>Steps per minute from the time between the landings of each foot.</summary>

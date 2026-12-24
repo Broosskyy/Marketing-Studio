@@ -17,7 +17,7 @@ namespace Nexus
         {
             Add(new GaitDef());
             // Juno: quick feet, turns on the ball of the foot, hardly any lag.
-            Add(new GaitDef { Id = "light", Set = "_light", Idle = "idle_light", Cadence = 1.04f, Contact = .95f, Width = .9f, Settle = .21f, Turn = 500, Eager = 15, Lean = 12, Bank = 15, Spring = 3.3f, Damp = .6f, Lag = .8f, Landing = .85f });
+            Add(new GaitDef { Id = "light", Set = "_light", Idle = "idle_light", Cadence = 1.04f, Contact = .95f, Width = .9f, Settle = .21f, Turn = 470, Eager = 15, Lean = 12, Bank = 15, Spring = 3.3f, Damp = .6f, Lag = .8f, Landing = .85f });
             // HALCYON: long steps, soft springs, stands and flies like a dancer.
             Add(new GaitDef { Id = "grace", Set = "_grace", Idle = "idle_grace", Cadence = .95f, Contact = .73f, Reach = 1.16f, Width = .8f, Settle = .27f, Turn = 490, Eager = 12, Lean = 13, Bank = 18, Spring = 2.3f, Damp = .5f, Lag = 1, Landing = 1, Tip = 1.1f, Glide = 4.5f });
             // BASALT: 310 kilograms. Every change of direction has to be paid for.

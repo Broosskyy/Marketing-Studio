@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Nexus
@@ -46,7 +47,7 @@ namespace Nexus
             public Vector3 goal;
             public Quaternion turn;
             // What the pose of the clip has.
-            public Vector3 fk, want, bow;
+            public Vector3 fk, want, bow, kneeAt;
             public Quaternion fkTurn;
             public float wantYaw, wantPitch;
         }
@@ -77,6 +78,13 @@ namespace Nexus
         public bool FeetPlaced => onFeet && planted > .99f;
         public float StepForce { get; private set; }
         public int Legs => legs.Length;
+        /// <summary>State of a leg in words, for the log of a test that found something odd.</summary>
+        public string Tell(int i)
+        {
+            var l = legs[i];
+            Vector3 o = transform.position, f = T[l.foot].position-o, g = l.goal-T[l.thigh].position;
+            return FormattableString.Invariant($"{(l.down ? "stands" : "swings")} k {l.k:0.00} phase {phase:0.00} duty {pace.Duty:0.00} foot {f.x:0.00} {f.y:0.00} {f.z:0.00} yaw {Mathf.DeltaAngle(transform.eulerAngles.y, l.yaw):0} pitch {l.pitch:0} heel up {l.heelUp:0} leg {g.magnitude/(l.Reach*scale):0.00} from hip {g.x:0.00} {g.y:0.00} {g.z:0.00} knee {l.kneeAt.x:0.00} {l.kneeAt.y:0.00} {l.kneeAt.z:0.00} trust {l.sure:0.00} free {l.free:0.00} placed {planted:0.00} drop {drop:0.00} hump {l.hump:0.00} rise {l.land.y-l.from.y:0.00} hips turned {hipTurn:0} {(moving ? cur : "stands: "+cur)}");
+        }
         /// <summary>Three points under the shown foot: heel, ball, tip of the toes.</summary>
         public void Sole(int i, out Vector3 heel, out Vector3 ball, out Vector3 tip)
         {
@@ -576,8 +584,9 @@ namespace Nexus
             Vector3 u = v.normalized, knee = Knee(l, level, w);
             knee = Vector3.ProjectOnPlane(knee, u);
             knee = knee.sqrMagnitude < 1e-5f ? Vector3.ProjectOnPlane(level*Vector3.up, u).normalized : knee.normalized;
+            l.kneeAt = knee;
             float x = Mathf.Clamp((l1*l1+d*d-l2*l2)/(2*l1*d), -1, 1);
-            Vector3 e = pa+u*(l1*x)+knee*(l1*Mathf.Sqrt(1-x*x)), end = pa+u*d, n = Vector3.Cross(e-pa, -knee);
+            Vector3 e = pa+u*(l1*x)+knee*(l1*Mathf.Sqrt(1-x*x)), end = pa+u*d, n = Vector3.Cross(u, -knee);
             a.rotation = Quaternion.LookRotation(e-pa, n)*l.upper;
             b.rotation = Quaternion.LookRotation(end-e, n)*l.lower;
             c.rotation = person ? l.turn : l.turn*l.foot0;
@@ -600,7 +609,7 @@ namespace Nexus
             float sure = Mathf.Max(l.sure, 1-w);
             Vector3 pose = l.bow.sqrMagnitude > 1e-6f ? l.bow.normalized : want;
             // A knee of the clip that points the other way would leave the direction to chance: then the pose only counts when it decides alone.
-            if (sure < .95f) sure *= Mathf.InverseLerp(-.5f, .3f, Vector3.Dot(want, pose));
+            sure *= Mathf.Lerp(Mathf.InverseLerp(-.5f, .3f, Vector3.Dot(want, pose)), 1, Mathf.InverseLerp(.7f, 1, sure));
             return Vector3.Slerp(want, pose, sure);
         }
     }

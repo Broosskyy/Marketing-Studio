@@ -302,7 +302,7 @@ namespace Nexus
                     string at = $" {who} {name}";
                     if (straight.Contains(name)) { if (share > 5) bad += $"{at} {share:0.0}"; }
                     else if (!changes.Contains(name) && s.Script(s.Start).V.sqrMagnitude > 1 && share > 8) wide += $"{at} {share:0.0}";
-                    if (m.Under > .01f) deep += $"{at} {m.Under*100:0.0}";
+                    if (m.Under > .01f) { deep += $"{at} {m.Under*100:0.0}"; log.AppendLine($"  deep{at}: {m.UnderWhat}"); }
                     if (m.Heading > 720) spun += $"{at} {m.Heading:0}";
                     if (straight.Contains(name))
                     {
@@ -314,7 +314,20 @@ namespace Nexus
                 }
                 // A change may not throw a joint faster than the movements it connects.
                 float calm = Mathf.Max(all[(who, "run")].Peak, all[(who, "sprint")].Peak)*1.25f;
+                foreach (var name in changes) if (all[(who, name)].Peak > calm) Again(who, name);
                 foreach (var name in changes) if (all[(who, name)].Peak > calm) jerk += $" {who} {name} {all[(who, name)].Peak:0} ({all[(who, name)].PeakBone}), run and sprint {calm/1.25f:0}";
+            }
+            // The scenes are the same every time, so the second look sees the same fault.
+            void Again(string who, string name)
+            {
+                var f = Puppet(who);
+                var s = scenes[name]();
+                var r = new Play_(f, s);
+                while (r.T < s.Start) r.Step();
+                var m = new FootMeter(f.Rig, Level) { Curious = true };
+                while (r.T < s.Start+s.Length) { r.Step(); m.Sample(1/60f); }
+                log.AppendLine($"  {who} {name}: {m.PeakBone} {m.Peak:0} degrees per second at {m.PeakTime:0.00} s{m.PeakWhat}");
+                f.Gone();
             }
             Table("stride", t);
             Check("straight ahead the feet slide at most 5 % of the speed"+bad, bad == "");
