@@ -229,8 +229,7 @@ namespace Nexus
             slamming = false;
             Flying = boosting = false;
             Rig.Do("grapple_fire", 1.5f, true);
-            Sfx.Play("servo", Center, .8f, 1.5f);
-            Sfx.Play("shot_vesper", Center, .35f, 1.6f);
+            Sfx.Play("grapple_fire", Center, .9f);
             face = Mathf.Atan2(at.x-Center.x, at.z-Center.z)*Mathf.Rad2Deg;
             return false;
         }

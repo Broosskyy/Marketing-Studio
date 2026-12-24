@@ -2,7 +2,7 @@
 import sys, time, json, glob, importlib
 from multiprocessing import Pool
 import dsp
-for m in ('sfx_weapons', 'sfx_combat', 'sfx_suit', 'sfx_vehicles', 'sfx_creatures', 'sfx_world', 'sfx_ui', 'music'):
+for m in ('sfx_weapons', 'sfx_combat', 'families', 'sfx_fight', 'sfx_suit', 'sfx_motion', 'sfx_forms', 'sfx_vehicles', 'sfx_creatures', 'sfx_world', 'sfx_ui', 'music'):
     if os_ok := glob.glob(f'{dsp.HERE}/{m}.py'):
         importlib.import_module(m)
 

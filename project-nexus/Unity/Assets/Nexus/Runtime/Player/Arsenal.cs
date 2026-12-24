@@ -39,7 +39,7 @@ namespace Nexus
 
         public void Tick(float dt)
         {
-            Dress(); if (G == null || VoxelZone.Inside) return; cool -= dt; idle += dt; swapT -= dt; bloom = Kit.Damp(bloom, 0, 7, dt); G.Heat = Mathf.MoveTowards(G.Heat, 0, dt*.35f); Target_(); grip.At = aimPoint; Handling(dt); if (hero.Busy || hero.Blade.Swinging || hero.Blade.Blocking || hero.Powers.Channeling) { return; }
+            Dress(); if (G == null || VoxelZone.Inside) return; cool -= dt; idle += dt; swapT -= dt; bloom = Kit.Damp(bloom, 0, 7, dt); G.Heat = Mathf.MoveTowards(G.Heat, 0, dt*.35f); Target_(); grip.At = aimPoint; Handling(dt); if (hero.Busy || hero.Blade.Swinging || hero.Blade.Blocking || hero.Powers.Channeling) { if (charge > 0) { charge = 0; chargeSound.Stop(); Orb(); } return; }
             if (Controls.Down("swap") || Controls.Down("scroll_down")) for (int i = 1; i < 3; i++) if (guns[(cur+i)%3] != null) { Swap((cur+i)%3); break; } if (Controls.Down("scroll_up")) for (int i = 2; i > 0; i--) if (guns[(cur+i)%3] != null) { Swap((cur+i)%3); break; }
             if (Controls.Down("form")) { if (G.Item == "triad") Morph((G.Form+1)%3); else NextSelector(); } if (hero.Aiming) Draw(); if (Controls.Down("reload")) { if (G.Ammo >= G.D.Mag) Inspect(); else Reload(); } if (reload >= 0 && !CancelReload()) { reload += dt; if (reload >= G.D.Reload) { reload = -1; G.Ammo = G.D.Mag; loaded = false; } idle = Mathf.Min(idle, 1); return; }
             bool held = Controls.Held("fire"), down = Controls.Down("fire") || held && !semi; semi = held; if (held && !drawn) Draw(); if (!drawn || swapT > 0) return;

@@ -633,8 +633,7 @@ namespace Nexus
         {
             if (health <= 0) return false;
             health -= h.Damage;
-            if (Settings.Numbers && h.FromHero) Hud.Number(h.Point == default ? Center : h.Point, h.Damage, h.Crit);
-            Sfx.Play("hit_metal", Center, .6f);
+            Impact.Land(this, h, h.Damage, max, 6, health <= 0);
             if (health > 0) return true;
             Fx.Explode(Center, 3.5f);
             Cam.Quake(Center, .4f, 40);

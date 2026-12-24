@@ -8,7 +8,7 @@ namespace Nexus
     {
         int stage, volleys;
         bool again;
-        float side = 1, hoverY;
+        float side = 1, hoverY, due;
         Vector3 line;
         EnemyBeam beam;
 
@@ -23,26 +23,30 @@ namespace Nexus
             {
                 case Act.Stamp:
                     rig.Do("boss_stamp", Haste);
-                    Warn(Fx.Coral);
+                    Telegraph.Begin(this, "postmaster.stamp", trailAt, .92f/Haste);
                     break;
-                case Act.Sweep:
-                    rig.Do("boss_sweep", Haste);
-                    Warn(Fx.White);
-                    break;
+                case Act.Sweep: Swing(Haste); break;
                 case Act.Cards:
                     volleys = Phase+1;
-                    rig.Do("boss_cards", Haste, Flier);
+                    Deal(Haste, Flier);
                     break;
                 case Act.Beam: Shine(1.9f); break;
                 case Act.Call: rig.Do("boss_call"); break;
                 case Act.Rise: Lift(); break;
             }
         }
-        /// <summary>White flash: can be parried. Red flash: get out of the way.</summary>
-        void Warn(Color c)
+        // Every sign ends with the event of its clip, so the hammer itself shows when to parry.
+        void Swing(float rate)
         {
-            Fx.Flare(trailAt.position, 1.6f, .4f, Fx.White, c, trailAt);
-            Sfx.Play("bot_alert", Center, .7f, c == Fx.White ? 1.3f : .6f);
+            rate = Telegraph.Fair("postmaster.sweep", "boss_sweep", "hit", rate);
+            rig.Do("boss_sweep", rate);
+            Telegraph.Begin(this, "postmaster.sweep", trailAt, Telegraph.Moment("boss_sweep", "hit")/rate);
+        }
+        void Deal(float rate, bool upper)
+        {
+            rate = Telegraph.Fair("postmaster.cards", "boss_cards", "release", rate);
+            rig.Do("boss_cards", rate, upper);
+            Telegraph.Begin(this, "postmaster.cards", rig.HandL, Telegraph.Moment("boss_cards", "release")/rate);
         }
         void Attack(float dt)
         {
@@ -75,12 +79,17 @@ namespace Nexus
             if (e == "hit" && act == Act.Stamp)
             {
                 stage = 2;
-                Slammed(3.1f, 46, 9.5f);
+                Telegraph.Strike(this, "postmaster.stamp");
+                Slammed("postmaster.stamp", 9.5f);
                 Frank(transform.position+transform.forward*1.4f);
             }
-            if (e == "hit" && act == Act.Sweep) Strike(Center+transform.forward*1.7f, 2.1f, 38, 12);
+            if (e == "hit" && act == Act.Sweep)
+            {
+                Telegraph.Strike(this, "postmaster.sweep");
+                Strike(Center+transform.forward*1.7f, "postmaster.sweep");
+            }
             if (e == "dash" && act == Act.Lunge) Dash();
-            if (e == "release" && act == Act.Cards) Volley();
+            if (e == "release" && (act == Act.Cards || act == Act.Hover)) Volley();
             if (e == "release" && act == Act.Call) stage = 1;
         }
 
@@ -101,7 +110,7 @@ namespace Nexus
                 V = d/time+Vector3.up*(13*time);
                 grounded = false;
                 line = transform.position+d+transform.forward*1.4f;
-                Fx.Ring(line, Vector3.up, 3.2f, 3, time, Fx.Coral, Fx.Amber, .08f);
+                Telegraph.Mark(this, "postmaster.stamp", line, -1, time, false, true);
                 return;
             }
             if (grounded) Brake(dt*2);
@@ -133,8 +142,7 @@ namespace Nexus
                 stage++;
                 t = 0;
                 trail.emitting = false;
-                rig.Do("boss_sweep", Haste*1.05f);
-                Warn(Fx.White);
+                Swing(Haste*1.05f);
                 V = Kit.Flat(To).normalized*5;
                 return;
             }
@@ -149,9 +157,11 @@ namespace Nexus
                 if (t < .28f) return;
                 stage = 1;
                 line = Lead(Center, 34).normalized;
-                Fx.Beam(Center, Center+line*17, .1f, .5f, Fx.White, Fx.Coral);
-                Warn(Fx.White);
                 rig.Do("boss_lunge");
+                float span = Telegraph.Moment("boss_lunge", "dash")+Mathf.Clamp((Far-2)/30, .05f, .5f);
+                Telegraph.Begin(this, "postmaster.lunge", trailAt, span);
+                if (line.y < .3f) Telegraph.Lane(this, "postmaster.lunge", line, 17, 1.8f, span);
+                else Fx.Beam(Center, Center+line*17, .1f, .5f, Fx.White, Fx.Coral);
                 return;
             }
             if (stage == 1)
@@ -168,7 +178,8 @@ namespace Nexus
                 if (Far < 2.1f)
                 {
                     stage = 3;
-                    Strike(Center+line, 2.2f, 42, 14);
+                    Telegraph.Strike(this, "postmaster.lunge");
+                    Strike(Center+line, "postmaster.lunge");
                     if (act != Act.Lunge) return;   // parried
                     V *= .3f;
                     t = .9f;
@@ -192,14 +203,15 @@ namespace Nexus
             else line = Kit.Flat(line).normalized;
             Sfx.Play("dash", Center, 1, .8f);
         }
-        void Slammed(float r, float dmg, float ring)
+        void Slammed(string id, float ring)
         {
+            float r = Attacks.Get(id).Radius;
             Vector3 p = transform.position;
-            Fx.Explode(p+Vector3.up*.3f, r*.8f, Boom.Gold, false);
+            Fx.Explode(p+Vector3.up*.3f, r*.8f, Boom.Impact, false);
             Fx.Emit(Puff.Dust, p, Vector3.up, .7f, 16, 7, .9f, 1.2f, new Color(.8f, .75f, .67f, .6f), 1);
             Sfx.Play("hammer_slam", p, 1, .9f, 40);
             Cam.Quake(p, .5f, 34);
-            Strike(p+transform.forward*1.2f+Vector3.up, r, dmg, 13);
+            Strike(p+transform.forward*1.2f+Vector3.up, id);
             if (ring > 0) ShockRing.Open(p, ring+Phase, 17*Postmaster.Force, this);
         }
         void Frank(Vector3 p)
@@ -216,7 +228,7 @@ namespace Nexus
             if (--volleys > 0)
             {
                 t = .2f;
-                rig.Do("boss_cards", Haste*1.15f, Flier);
+                Deal(Haste*1.15f, Flier);
             }
             else if (Flier) t = 99;
             else Rest(.9f);
@@ -226,13 +238,16 @@ namespace Nexus
         {
             Vector3 p = rig.HandL.position, d = Lead(p, 24).normalized;
             int n = 5+Phase;
+            var c = Attacks.Get("postmaster.cards");
+            Telegraph.Strike(this, "postmaster.cards");
             for (int i = 0; i < n; i++)
             {
                 float a = (i-(n-1)*.5f)*11;
-                var b = Bolt.Shoot(p, Quaternion.Euler(0, a, 0)*d*24, 11*Postmaster.Force, false, Fx.White, Fx.Coral, .2f);
+                var b = Bolt.Shoot(p, Quaternion.Euler(0, a, 0)*d*c.Speed, c.Damage*Postmaster.Force, false, Fx.White, Fx.Coral, .2f);
                 b.Life = 2.6f;
                 b.Aim = Game.Hero;
                 b.Turn = 26;
+                b.Attack = c;
             }
             Sfx.Play("missiles", p, .7f, 1.2f);
         }
@@ -241,6 +256,7 @@ namespace Nexus
             Kill(ref beam);
             beam = EnemyBeam.Fire(this, core, To, seconds);
             beam.Dps = 58;
+            beam.Attack = "postmaster.beam";
             beam.Follow = 30+Phase*5;
             beam.Width = .55f;
             beam.Strength = 1+Phase*.1f;
@@ -291,8 +307,7 @@ namespace Nexus
             {
                 stage++;
                 t = 0;
-                rig.Do("boss_cards", Haste, true);
-                Volley();
+                Deal(Haste, true);      // the letters come with the hand, not before it
                 Post(Phase);
             }
             else if (stage == 1 && t > 1.3f)
@@ -304,7 +319,7 @@ namespace Nexus
             else if (stage == 3 && t > 1.2f)
             {
                 Enter(Act.Dive);
-                Warn(Fx.Coral);
+                Telegraph.Begin(this, "postmaster.dive", trailAt);
             }
         }
         void Dive(float dt)
@@ -320,7 +335,9 @@ namespace Nexus
                 else to = g.point;
                 Vector3 d = Vector3.ClampMagnitude(Kit.Flat(to-Home), Arena-1);
                 line = new Vector3(Home.x+d.x, to.y, Home.z+d.z);
-                Fx.Ring(line, Vector3.up, 3.6f, 3.4f, .55f, Fx.Coral, Fx.Amber, .08f);
+                float span = .22f+Mathf.Max(0, (line-transform.position).magnitude-1.2f)/32;
+                due = t+span;
+                Telegraph.Mark(this, "postmaster.dive", line, -1, span, false, true);
                 rig.Do("boss_stamp", 1.9f);
                 return;
             }
@@ -329,13 +346,14 @@ namespace Nexus
                 Vector3 d = line-transform.position;
                 if (t < .72f) V = Kit.Damp(V, Vector3.up, 6, dt);
                 else V = d.normalized*32;
-                if (d.magnitude > 1.2f && t < 1.9f) return;
+                if (d.magnitude > 1.2f && t < due+.06f) return;       // held up on the way he strikes where he is, but never later than the ring says
                 stage = 2;
                 t = 0;
                 Flier = false;
                 V = Vector3.zero;
                 transform.position = new Vector3(transform.position.x, Mathf.Max(line.y, transform.position.y-1.2f), transform.position.z);
-                Slammed(3.4f, 48, 10);
+                Telegraph.Strike(this, "postmaster.dive");
+                Slammed("postmaster.dive", 10);
                 Frank(transform.position);
                 return;
             }
@@ -368,7 +386,7 @@ namespace Nexus
             {
                 var o = Random.insideUnitCircle*6;
                 Vector3 p = i == 0 ? h : h+new Vector3(o.x, 0, o.y);
-                if (Kit.Ground(p, out var g, 1.5f, 30)) Posting.Drop(g.point, .95f+i*.16f, this);
+                if (Kit.Ground(p, out var g, 1.5f, 30)) Posting.Drop(g.point, Attacks.Get("postmaster.post").Warn+i*.16f, this, i == 0);
             }
         }
         void Clean()
@@ -425,7 +443,7 @@ namespace Nexus
             Vector3 d = h.transform.position-p;
             if (Mathf.Abs(Kit.Flat(d).magnitude-r) > .7f || d.y > .55f || d.y < -1.5f) return;
             done = true;
-            h.Take(new Hit { Damage = damage, Dir = Kit.Flat(d).normalized, Point = h.Center, Kind = Element.Impact, Push = 8, From = owner });
+            h.Take(new Hit { Damage = damage, Dir = Kit.Flat(d).normalized, Point = h.Center, Kind = Element.Impact, Push = 8, From = owner, Attack = Attacks.Get("postmaster.stamp") });
         }
     }
 
@@ -500,18 +518,14 @@ namespace Nexus
         }
         Foe owner;
         float wait, age;
-        Transform ring;
 
-        public static void Drop(Vector3 p, float wait, Foe owner)
+        public static void Drop(Vector3 p, float wait, Foe owner, bool sound)
         {
             var m = new GameObject("posting").AddComponent<Posting>();
             m.transform.position = p;
             m.wait = wait;
             m.owner = owner;
-            var s = Fx.Surface(m.transform, Fx.Quad, 4, Fx.Coral, Fx.White, new Vector4(.07f, 0, 0, 0), .15f);
-            s.transform.localPosition = Vector3.up*.08f;
-            s.transform.localRotation = Quaternion.Euler(90, 0, 0);
-            m.ring = s.transform;
+            Telegraph.Mark(owner, "postmaster.post", p, R, wait, sound);
             all.Add(m);
         }
         public static void Clear()
@@ -522,16 +536,16 @@ namespace Nexus
         void Update()
         {
             age += Time.deltaTime*TimeField.Rate(transform.position);
-            ring.localScale = Vector3.one*R*2*Mathf.Lerp(1.9f, 1, age/wait);
             Vector3 p = transform.position;
             if (age < wait) return;
+            Telegraph.Strike(owner, "postmaster.post");
             Fx.Beam(p+Vector3.up*14, p, .3f, .18f, Fx.White, Fx.Coral);
             Fx.Explode(p+Vector3.up*.4f, R, Boom.Fire, false);
             Sfx.Play("shot_cannon", p, .5f, 1.4f, 20, .05f);
             var h = Game.Hero;
             Vector3 d = h.transform.position-p;
             if (h.Alive && d.y < 2.5f && Kit.Flat(d).magnitude < R)
-                h.Take(new Hit { Damage = 22*Postmaster.Force, Dir = Vector3.up, Point = h.Center, Kind = Element.Blast, Push = 7, From = owner });
+                h.Take(new Hit { Damage = Attacks.Get("postmaster.post").Damage*Postmaster.Force, Dir = Vector3.up, Point = h.Center, Kind = Element.Blast, Push = 7, Attack = Attacks.Get("postmaster.post") });
             Destroy(gameObject);
         }
     }

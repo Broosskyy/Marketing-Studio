@@ -18,7 +18,7 @@ namespace Nexus
         void Awake()
         {
             Loc_();
-            I = this; Hero = null; State = Mode.Boot; Paused = Dev = God = false; TimeWarp = 1; Status = null; stop = 0; slow = 1; slowT = 0; Kills = 0; Played = 0; preview = null; Application.runInBackground = true; Time.maximumDeltaTime = .1f; Screen.sleepTimeout = SleepTimeout.NeverSleep; if (Application.isMobilePlatform) Screen.orientation = ScreenOrientation.LandscapeLeft; Walkthrough.Args(); LoadSave(); L.Setup(); Controls.Create(); Cam.Create(transform); Sfx.Create(transform); Look.Create(transform); Fx.Create(transform); Settings.Load();
+            I = this; Hero = null; State = Mode.Boot; Paused = Dev = God = false; TimeWarp = 1; Status = null; stop = 0; slow = 1; slowT = 0; Kills = 0; Played = 0; preview = null; Application.runInBackground = true; Time.maximumDeltaTime = .1f; Screen.sleepTimeout = SleepTimeout.NeverSleep; if (Application.isMobilePlatform) Screen.orientation = ScreenOrientation.LandscapeLeft; Walkthrough.Args(); LoadSave(); L.Setup(); Controls.Create(); Cam.Create(transform); Sfx.Create(transform); Look.Create(transform); Fx.Create(transform); Telegraph.Create(transform); Ambience.Create(transform); Settings.Load();
             AutoQuality.Create(transform);
             CityTuner.Create(transform);
             PerfPanel.Create(transform);
@@ -64,10 +64,11 @@ namespace Nexus
         {
             if (NetPlay.Frame()) return;
             float dt = Time.unscaledDeltaTime; Controls.Frame(); Access.Frame(); Controls.RumbleTick(); stop -= dt; if (slowT > 0) { slowT -= dt; if (slowT <= 0) slow = 1; } Time.timeScale = Paused ? 0 : (stop > 0 ? .04f : 1)*(slowT > 0 ? slow : 1)*TimeWarp; Time.fixedDeltaTime = Mathf.Clamp(.02f*Time.timeScale, .002f, .02f); bool free = (State != Mode.Play || Paused || Hud.Blocking || Showroom.Inside) && !Cam.Free; Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; if (State != Mode.Play) return; Played += Time.deltaTime; if (Hero) Use.Tick(Hero);
-            Look.Focus = Hero && Hero.Aiming ? 1 : 0; saveNext -= dt; if (saveNext <= 0) { saveNext = 45; Save(); } marketNext -= dt; if (marketNext <= 0) { marketNext = 30; real.Market.Tick(.5f); } if (Time.frameCount%30 == 0) { int awake = 0; foreach (var f in Foe.All) if (f.Awake) awake++; if (!Mawgrid.Now) Sfx.Intensity(awake > 0 ? Mathf.Clamp01(.45f+awake*.12f) : 0); if (Settings.Quality >= 0 && awake > 0 && !fight && !Mawgrid.Now && !Race.I.Active && !VoxelZone.Inside) { fight = true; Sfx.Song("combat_base", "combat_top"); } else if (awake == 0 && fight && !Mawgrid.Now) { calm += 30; if (calm > 240) { fight = false; calm = 0; if (!Race.I.Active && !VoxelZone.Inside) Music(); } } else calm = 0; }
+            Look.Focus = Hero && Hero.Aiming ? 1 : 0; saveNext -= dt; if (saveNext <= 0) { saveNext = 45; Save(); } marketNext -= dt; if (marketNext <= 0) { marketNext = 30; real.Market.Tick(.5f); } if (Time.frameCount%30 == 0) { int awake = 0; foreach (var f in Foe.All) if (f.Awake) awake++; if (!Boss) Sfx.Intensity(awake > 0 ? Mathf.Clamp01(.45f+awake*.12f) : 0); if (Settings.Quality >= 0 && awake > 0 && !fight && !Boss && !Race.I.Active && !VoxelZone.Inside) { fight = true; Sfx.Song("combat_base", "combat_top"); } else if (awake == 0 && fight && !Boss) { calm += 30; if (calm > 240) { fight = false; calm = 0; if (!Race.I.Active && !VoxelZone.Inside) Music(); } } else calm = 0; }
         }
-        static bool fight; static int calm; void LateUpdate() => Controls.EndFrame();
-        public static void Music() { fight = false; if (Mawgrid.Now) { Sfx.Song("boss_base", "boss_top"); Sfx.Intensity(.6f); } else { Sfx.Song("explore_base", "explore_top"); Sfx.Intensity(0); } }
+        static bool fight; static int calm; /// <summary>A boss brings its own music, no other fight may replace it.</summary>
+        static bool Boss => Mawgrid.Now || Postmaster.Now; void LateUpdate() => Controls.EndFrame();
+        public static void Music() { fight = false; if (Boss) { Sfx.Song("boss_base", "boss_top"); Sfx.Intensity(.6f); } else { Sfx.Song("explore_base", "explore_top"); Sfx.Intensity(0); } }
 
         // ---- events
         public static void Report(string ev, int n = 1) { if (Story.I) Story.I.Report(ev, n); } public static bool Allow(string what) => !Story.I || Story.I.Allow(what);

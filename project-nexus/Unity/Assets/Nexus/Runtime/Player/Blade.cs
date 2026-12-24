@@ -320,10 +320,7 @@ namespace Nexus
         void Contact(Vector3 c, bool last, float dmg)
         {
             if (move == Move.Launch) Launches++;
-            Sfx.Play(move == Move.Kick ? "hit_metal" : "blade_hit", c, .9f);
-            Game.HitStop(move == Move.Counter ? .12f : last ? .09f : .045f);
-            Cam.Quake(c, last ? .4f : .2f, 14);
-            Controls.Rumble(last ? .7f : .4f, .6f, .1f);
+            Sfx.Play(move == Move.Kick ? "hit_metal" : "blade_hit", c, .7f);      // pause, camera and vibration follow from the blow itself, see Impact.Land
             if (Game.Profile.Has("lifeline")) hero.Heal(6*near.Count);
             if (def.Id == "twinfangs" && last) hero.Powers.Chain(near[0], dmg*.6f, 3);
         }
@@ -341,7 +338,7 @@ namespace Nexus
             if (clip == "fin_tide") Tide(c, f, dmg);
             else if (clip == "fin_gavel" && ground)
             {
-                Fx.Explode(g.point, 3.2f, Boom.Gold);
+                Fx.Explode(g.point, 3.2f, Boom.Impact);
                 Fx.Ring(g.point, g.normal, .4f, 6.5f, .5f, Fx.White, Fx.Amber, .16f);
                 Combat.Blast(g.point, 5.5f, dmg*.5f, true, Element.Impact, 14, 80, hero.Guns.Hit);
                 foreach (var foe in Foe.All.ToArray())

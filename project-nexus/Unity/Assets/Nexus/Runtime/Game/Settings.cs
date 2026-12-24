@@ -59,6 +59,8 @@ namespace Nexus
         /// <summary>Distance of the camera: 0 near, 1 normal, 2 far. AutoFollow: 0 off, 1 gentle, 2 strong, for pad and touch.</summary>
         public static int CamDistance = 1, AutoFollow;
         public static bool InvertY, Vibration = true, Subtitles = true, Blur = true, Numbers = true, Contrast;
+        /// <summary>Scale of the damage figures. Off is the flag Numbers.</summary>
+        public static float NumberScale = 1;
         public static float EnemyDamage => Challenge.Of(Difficulty).EnemyDamage;
         public static bool Mobile => Application.isMobilePlatform;
         public static event Action Applied;
@@ -110,6 +112,7 @@ namespace Nexus
             Subtitles = B("subtitles", true);
             Blur = B("blur", true);
             Numbers = B("numbers", true);
+            NumberScale = Mathf.Clamp(F("numberscale", 1), .5f, 2);
             Contrast = B("contrast", false);
             Access.Load();
             Dynamic = 1;
@@ -140,7 +143,7 @@ namespace Nexus
             Prefs.SetInt("nexus.difficulty", Difficulty);
             Prefs.SetInt("nexus.camdistance", CamDistance);
             Prefs.SetInt("nexus.autofollow", AutoFollow);
-            var numbers = new Dictionary<string, float> { { "sens", Sensitivity }, { "padspeed", PadSpeed }, { "touchspeed", TouchSpeed }, { "aimspeed", AimSpeed }, { "zoomspeed", ZoomSpeed }, { "deadzone", DeadZone }, { "vibes", Vibes }, { "fov", Fov }, { "volume", Volume }, { "music", Music }, { "effects", Effects }, { "shake", Shake }, { "ui", UiScale }, { "scale", Scale }, { "brightness", Brightness } };
+            var numbers = new Dictionary<string, float> { { "sens", Sensitivity }, { "padspeed", PadSpeed }, { "touchspeed", TouchSpeed }, { "aimspeed", AimSpeed }, { "zoomspeed", ZoomSpeed }, { "deadzone", DeadZone }, { "vibes", Vibes }, { "fov", Fov }, { "volume", Volume }, { "music", Music }, { "effects", Effects }, { "shake", Shake }, { "ui", UiScale }, { "scale", Scale }, { "brightness", Brightness }, { "numberscale", NumberScale } };
             foreach (var n in numbers) Prefs.SetFloat("nexus."+n.Key, n.Value);
             var flags = new Dictionary<string, bool> { { "invert", InvertY }, { "vibration", Vibration }, { "subtitles", Subtitles }, { "blur", Blur }, { "numbers", Numbers }, { "contrast", Contrast }, { "auto", Auto }, { "panel", PerfPanel }, { "gpudriven", GpuDriven } };
             foreach (var f in flags) Prefs.SetInt("nexus."+f.Key, f.Value ? 1 : 0);
