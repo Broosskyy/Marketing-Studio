@@ -87,7 +87,7 @@ Die alte Vision verteilte Genres nach Prozenten. Das entfällt. Stattdessen gilt
 | Zeit | läuft gleichmäßig | im Takt, rückwärts an manchen Orten |
 | Bewohner | menschlich | Körper ohne Vorderseite, Einzelwesen aus Tausenden |
 
-**Eine neue große Welt weicht von jeder fertigen auf mindestens drei Achsen ab.** Die zwölf ausgearbeiteten Regionen des Bereichs Welten sind schön, liegen aber alle nah an Meridian: Boden unten, Maß eines Menschen, menschliche Bewohner. Fremdere Universen entstehen dort gerade ②. Die zwölf bleiben als *vertraute* Welten wertvoll. Mein Vorschlag für Halt 1: Die nächsten Welten kommen als Paar, eine vertraute und eine fremde. Sonst sieht das Multiversum nach zwei Jahren Arbeit wieder aus wie ein Fantasy-Spiel mit Stadt.
+**Eine neue große Welt weicht von jeder fertigen auf mindestens drei Achsen ab.** Die zwölf ausgearbeiteten Regionen des Bereichs Welten sind schön, liegen aber alle nah an Meridian: Boden unten, Maß eines Menschen, menschliche Bewohner. Zwölf fremdere Universen sind dort in Arbeit ②, etwa *Tangra* (was zusammenpasst, hält zusammen), *Schwungland* (Schwung geht nie verloren) und *Hallgrund* (nur was klingt, ist fest). Die ersten zwölf bleiben als *vertraute* Welten wertvoll. Mein Vorschlag für Halt 1: Die nächsten Welten kommen als Paar, eine vertraute und eine fremde. Sonst sieht das Multiversum nach zwei Jahren Arbeit wieder aus wie ein Fantasy-Spiel mit Stadt.
 
 ## Die Brücke vom Prototyp
 

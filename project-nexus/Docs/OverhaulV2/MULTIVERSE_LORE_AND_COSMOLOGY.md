@@ -96,12 +96,14 @@ Akt 1 legt mehr fest, als man beim Spielen merkt. Diese Sätze stehen heute im S
 
 **Kampagne:** *Beginn* wie gebaut, scheinbar ein Verbrechen mit Paketen. *Erste Wendung:* Die Klötze bauen Menschen nach. Es ist kein Angriff, es ist ein Gespräch. *Mitte:* Juno fragt andere Welten, wie man eine Welt großzieht. Eine hat jeden wachsen lassen und ist daran zerbrochen. Eine hat nie losgelassen. In der Schale einer dritten wohnen noch Leute. *Zuspitzung:* In Meridian fehlen Straßen, und niemand außer Juno erinnert sich an sie. *Ende:* die Nacht des Fold als Ort, an dem Ila noch immer Kleingeld sucht. Für sie sind zehn Minuten vergangen. Die drei geplanten Enden bekommen Gewicht: *annehmen* heißt es aufziehen, *zurückschicken* heißt es fortgeben, *nicht unterschreiben* heißt, dass ein Wesen niemandem gehört.
 
+**Probe an den neuen Universen** ②: Setzland, in dem nie etwas verschwindet, ist eine Welt, die nicht loslassen kann. Quer, in dem die Schwere fließt, hat sich nie entschieden. Die Säer von Sternsaat ziehen junge Welten auf und sind die Ersten, die Juno fragen kann. Jedes Gesetz liest sich als Charakter.
+
 **Stark:** Erklärt jeden Satz aus der Liste oben, auch die 37 Grad. Verbindet das Größte (Welten erschaffen) mit dem Persönlichsten (jemanden großziehen).
 
 **Schwach:** Kann kitschig werden. Gegenmittel: Niemand hält Reden über das Leben. Ondra sagt weiter „Dann zahlst du auch das Porto“.
 
 **Risiken:**
-- *Fleischwände.* Welten sind keine Tiere. Regel: Eine Welt zeigt Leben durch Verhalten, nicht durch Haut und Adern. Höchstens eine darf aussehen wie ein Körper.
+- *Fleischwände.* Welten sind keine Tiere. Regel: Eine Welt zeigt Leben durch Verhalten, nicht durch Haut und Adern. Höchstens eine darf aussehen wie ein Körper. In den Entwürfen des Bereichs Welten ist das *Ahm*, ein Schläfer, in dem andere wohnen.
 - *Zerstörung wird zu Töten.* Das ist gewollt, braucht aber klare Stufen: Kratzer, Wunde, Ende. Das Ende einer bewohnten Welt gibt es nur als erzähltes Ereignis, nie als Beute.
 - *Verwandte Ideen.* Lebende Planeten gibt es in anderen Werken. Eigen ist hier die Verbindung aus Gesetz als Charakter, Aufziehen und einem Kind, das die Sprache eines Automaten spricht. Vor einer Veröffentlichung prüfen lassen.
 
@@ -137,7 +139,7 @@ Akt 1 legt mehr fest, als man beim Spielen merkt. Diese Sätze stehen heute im S
 | **Vane, der Postmeister** | letzter Beamter | folgt einem Arbeitsplan | las Post aus der Zukunft | Brieffreund einer Welt, ohne es zu wissen | hält eine Regel, der sonst niemand zustimmte |
 | **Meridian** | Hauptpostamt | das am weitesten fertige Stück | die tiefste Welt | alte Welt, deren Eigenart das Maß ist | die strengste Abmachung |
 
-An keiner Fassung muss ein gebautes Kapitel geändert werden.
+Für keine Fassung muss ein gebautes Kapitel geändert werden.
 
 ## Vergleich
 

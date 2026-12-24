@@ -113,22 +113,22 @@ Stufen 1 bis 4 liegen in der ersten Stunde, 5 bis 6 in den ersten fünf, 7 bis 9
 
 ## Vierzehn Bosse
 
-Die Regel „eine Frage, höchstens drei Phasen, jede nimmt eine Sicherheit weg“ steht in [CORE_GAMEPLAY_QUALITY.md](CORE_GAMEPLAY_QUALITY.md). Alle hier sind Ideen, keiner ist gebaut. Jeder geht allein: Fehlt eine zweite Person, übernimmt ein Gefährte oder das Zeitfenster wird größer.
+Die Regel „eine Frage, höchstens drei Phasen, jede nimmt eine Sicherheit weg“ steht in [CORE_GAMEPLAY_QUALITY.md](CORE_GAMEPLAY_QUALITY.md). Alle hier sind Ideen, keiner ist gebaut. Jeder geht allein: Fehlt eine zweite Person, übernimmt ein Gefährte oder das Zeitfenster wird größer. In Klammern steht eine passende Heimat aus den Entwürfen des Bereichs Welten ②.
 
 | Boss | Größe, Art | Frage | So geht es | Danach |
 |---|---|---|---|---|
 | **Der Umzug** | 45 m, ein laufendes Mietshaus | Wohin wiegt er? | Unbesiegbar. Man klettert hinein, verschiebt Möbel und überredet Mieter, bis er kippt und die Richtung ändert. Der Riese lehnt sich dagegen | er steht anderswo, mit Nachbarn |
-| **Nachhall** | unsichtbar, Klang | Wo stand ich eben? | Jeder Lärm kommt nach vier Sekunden als Schlag von dort zurück, wo du warst. Man lockt ihn in sein eigenes Echo | der Raum bleibt still, Schleichen fällt leicht |
-| **Volle Reihe** | 9 m, Klötze | Was lasse ich liegen? | Er besteht aus dem, was ihr zerschlagt. Aufräumen schwächt ihn, Klotzwesen klauen ihm Teile aus dem Bauch | genau so viel Baustoff, wie er schwer war |
+| **Nachhall** | unsichtbar, Klang (Hallgrund) | Wo stand ich eben? | Jeder Lärm kommt nach vier Sekunden als Schlag von dort zurück, wo du warst. Man lockt ihn in sein eigenes Echo | der Raum bleibt still, Schleichen fällt leicht |
+| **Volle Reihe** | 9 m, Klötze (Raster) | Was lasse ich liegen? | Er besteht aus dem, was ihr zerschlagt. Aufräumen schwächt ihn, Klotzwesen klauen ihm Teile aus dem Bauch | genau so viel Baustoff, wie er schwer war |
 | **Kleinholz** | 0,2 m, Fechterin | Wie werde ich sie los? | Sie kämpft **auf dir**. Andere müssen sie von deiner Schulter schlagen. Riesen haben es am schwersten | sie fordert dich jedes Jahr wieder |
-| **Der Grollende** | 2 km, ein Gewitter mit gutem Gedächtnis | Wo soll es einschlagen? | Man baut Ableiter und lenkt Blitze auf seine vier Anker. Fliegende ziehen ihn, Metallwesen besser nicht | fruchtbarer Boden, ein Jahr Regen |
-| **Dreitausend** | ein Fischschwarm als Tier | Wo ist sein Rand? | Treffer zerstreuen ihn nur. Mit Licht, Lärm und Körpern treibt man ihn in eine Bucht | er folgt Schiffen, die ihn verschont haben |
-| **Die Häuterin** | 4 bis 12 m, organisch | Worin wollen wir sie haben? | Sie häutet sich in die Gestalt, die gegen euren häufigsten Schaden hilft. Also wählt ihr ihre nächste Form | die letzte Haut wird Rüstungsstoff |
-| **Der Auktionator** | 2 m, hat keine eigene Farbe | Was gebe ich her? | Was du zweimal benutzt, kauft er und benutzt es selbst. Rückkauf kostet eine Eigenschaft, etwa deinen Schatten | manches bekommst du erst am Markt wieder |
+| **Der Grollende** | 2 km, ein Gewitter mit gutem Gedächtnis (Windkliff) | Wo soll es einschlagen? | Man baut Ableiter und lenkt Blitze auf seine vier Anker. Fliegende ziehen ihn, Metallwesen besser nicht | fruchtbarer Boden, ein Jahr Regen |
+| **Dreitausend** | ein Fischschwarm als Tier (Thalm) | Wo ist sein Rand? | Treffer zerstreuen ihn nur. Mit Licht, Lärm und Körpern treibt man ihn in eine Bucht | er folgt Schiffen, die ihn verschont haben |
+| **Die Häuterin** | 4 bis 12 m, organisch (Ahm) | Worin wollen wir sie haben? | Sie häutet sich in die Gestalt, die gegen euren häufigsten Schaden hilft. Also wählt ihr ihre nächste Form | die letzte Haut wird Rüstungsstoff |
+| **Der Auktionator** | 2 m, hat keine eigene Farbe (Leihland) | Was gebe ich her? | Was du zweimal benutzt, kauft er und benutzt es selbst. Rückkauf kostet eine Eigenschaft, etwa deinen Schatten | manches bekommst du erst am Markt wieder |
 | **Der leere Anzug** | 5 m, Rüstung ohne Träger | Wer lässt sich fangen? | Er schnappt jemanden und kämpft mit dessen Kräften. Drinnen löst die gefangene Person Riegel | er sucht jemanden, der ihn trägt |
-| **Der Taktgeber** | 15 m, Uhrwerk | Wer bewegt sich zuletzt? | Seine Uhr läuft nur, solange sich jemand bewegt. Alle still, und er steht | die Stadtuhr geht wieder |
-| **Zwei Nachbarn** | je 8 m, in zwei Welten zugleich | Was macht die andere Seite? | Die Gruppe teilt sich am Übergang. Treffer zählen nur, wenn beide Seiten binnen drei Sekunden treffen | ein dauerhafter Durchgang |
-| **Vorletzte Runde** | 300 m, eine lebende Rennstrecke | Wo kürze ich ab? | Sie verliert, wenn man sie auf sich selbst überholt. Ihre Kurven sind ihre Rippen | die Strecke steht allen offen |
+| **Der Taktgeber** | 15 m, Uhrwerk (Gangwerk) | Wer bewegt sich zuletzt? | Seine Uhr läuft nur, solange sich jemand bewegt. Alle still, und er steht | die Stadtuhr geht wieder |
+| **Zwei Nachbarn** | je 8 m, in zwei Welten zugleich (Schimmermoor) | Was macht die andere Seite? | Die Gruppe teilt sich am Übergang. Treffer zählen nur, wenn beide Seiten binnen drei Sekunden treffen | ein dauerhafter Durchgang |
+| **Vorletzte Runde** | 300 m, eine lebende Rennstrecke (Schwungland) | Wo kürze ich ab? | Sie verliert, wenn man sie auf sich selbst überholt. Ihre Kurven sind ihre Rippen | die Strecke steht allen offen |
 | **Die zweite Mannschaft** | so viele wie ihr, ein kluges Volk | Wie würden wir uns schlagen? | Sie stellen eure Gruppe nach und merken sich euren letzten Versuch. Bei halber Stärke bieten sie Frieden an | Handel oder Fehde |
 | **Was fehlt** | kosmisch, ein Loch im Bild | Was gebe ich ihm? | Es nimmt Boden, Farbe, Geräusche. Treffen kann man es erst, wenn man es mit Stoff füllt und es dadurch einen Körper bekommt | je nach Füllung ein anderes Wesen |
 

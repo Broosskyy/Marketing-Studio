@@ -8,7 +8,7 @@ Stand 24. Dezember 2026. **Vorschlag zur Abnahme an Halt 1**, danach verbindlich
 
 Ein Wesen darf aus zwölf Klötzen bestehen oder aus zweitausend Federn. Aber die Klötze sind aus gebranntem Ton mit abgegriffenen Kanten, und das Licht fällt auf sie wie auf die Rüstung daneben. Ein Blockwesen wird nicht realistischer gemacht. Es wird **anfassbar** gemacht.
 
-**Warum ich glaube, dass das trägt:** Die 56 Entwurfsbilder zeigen Porzellan, Kartenpapier, Moos, Ziegel und Tauben im selben Studiolicht, und sie sehen aus wie aus einer Werkstatt. Mawgrid, ein Wesen aus Klötzen, steht schon heute mit Schatten in der Steinstadt ①.
+**Warum ich glaube, dass das trägt:** Die 56 Entwurfsbilder zeigen Porzellan, Kartenpapier, Moos, Ziegel und Tauben im selben Studiolicht, und sie sehen aus wie aus einer Werkstatt. Mawgrid, ein Wesen aus Klötzen, steht schon heute mit Schatten in der Steinstadt ①. Und im ersten Entwurf von Schwungland ② steht eine Gestalt im Mantel zwischen gestreiften Kugelwesen, ohne dass eins von beiden fremd wirkt: gleiche Sonne, gleiche Schatten, Lack und Stoff.
 
 **Was heute noch stört:** Rasterwesen leuchten von innen, pulsieren und tragen wandernde Lichtstreifen, unabhängig vom Licht am Ort ①. Deshalb wirken sie eingeklebt, nicht wegen ihrer Klötze.
 
