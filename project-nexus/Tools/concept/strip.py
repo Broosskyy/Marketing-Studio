@@ -173,6 +173,34 @@ def first_bird(w):
 
 # ---------------------------------------------------------------- running
 SIZE = dict(proof=(300, 440, 40), final=(520, 760, 72))
+@strip('H3', 'Verspannen: Ein Haufen Balken zieht sich an seinen Seilen hoch', az=24, target=(0, 0, 1.12), frame=3.05)
+def s_h3(w):
+    for t, k in (('Sechs Balken und lose Seile', dict(k=.0)), ('Die Seile straffen sich', dict(k=.34)), ('Der Stein hebt ab', dict(k=.70)), ('Es steht, kein Balken berührt den anderen', dict()), ('Ein Seil wird kürzer: Es kippt und geht', dict(roll=34.))): yield t, (lambda k=k: fig('H3', **k))
+
+@strip('J2', 'Aufnehmen: Was es frisst, wächst ihm auf dem Rücken', az=62, target=(0, .22, .62), frame=2.95)
+def s_j2(w):
+    for t, k in (('Ein fremder Blitzspeer', .0), ('Der erste Bissen', .30), ('Die Farbe wandert nach hinten', .62), ('Hundertsechzig geladene Finger', 1.)): yield t, (lambda k=k: fig('J2', ke=k))
+
+@strip('K2', 'Auffädeln: Mit jeder Perle kann sie mehr', az=14, target=(-.02, 0, .98), frame=2.75)
+def s_k2(w):
+    for t, k in (('Vier Perlen auf der Schnur', 4), ('Sieben: Sie hebt den Kopf', 7), ('Zehn: Sie steht', 10), ('Dreizehn Perlen, dreizehn Welten', 13)): yield t, (lambda k=k: fig('K2', nb=k))
+
+@strip('L2', 'Umziehen: Ein neuer Träger ist ein neuer Körper', az=16, target=(.02, 0, .72), frame=2.05)
+def s_l2(w):
+    for t, k in (('Streichholz: drei Sekunden Leben', 1), ('Kerze: ruhig und lange', 2), ('Der Sprung durch den Rauch', 3), ('Öllampe: hell und beweglich', 4)): yield t, (lambda k=k: fig('L2', st=k))
+
+@strip('L6', 'Einfangen: Fünf Kugeln finden eine Mitte', az=0, target=(0, 0, 1.36), frame=3.55)
+def s_l6(w):
+    for t, k in (('Fünf Steine am Boden', .0), ('Der erste wird leicht', .34), ('Etwas in der Mitte hält sie', .66), ('Fünf Bahnen, ein Wesen', 1.)): yield t, (lambda k=k: fig('L6', kk=k))
+
+@strip('N3', 'Aussprechen: Aus einem Gedanken wird ein lautes Wort', az=14, target=(0, .1, .96), frame=2.75)
+def s_n3(w):
+    for t, k in (('Ein Punkt', dict(k=.05, words=0)), ('Es denkt nach', dict(k=.45, words=0)), ('Kleine Worte zuerst', dict(k=.80, words=2)), ('HALT. Das Wort bleibt stehen', dict(k=1., words=4))): yield t, (lambda k=k: fig('N3', **k))
+
+@strip('M1', 'Aufstehen: Eine alte Brücke geht los', az=52, target=(0, 0, .62), frame=2.60)
+def s_m1(w):
+    for t, k in (('Eine Brücke wie jede andere', .0), ('Die Pfeiler lösen sich', .34), ('Der vorderste hebt den Fuß', .68), ('Sie geht, mit allem, was auf ihr fährt', 1.)): yield t, (lambda k=k: fig('M1', k_=k))
+
 def shots(id, cmd):
     fn, title, w = S[id]; W, H, n = SIZE[cmd]
     for k, (t, make_) in enumerate(fn(w)):

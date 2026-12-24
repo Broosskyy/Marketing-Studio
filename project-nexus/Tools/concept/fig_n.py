@@ -41,14 +41,15 @@ def n2():
     f.add(rev([(0, -.0), (.60, -.0), (.70, .004), (.86, .035), (.885, .052), (.86, .050), (.69, .018), (.58, .014), (0, .014)], .003).at((0, 0, .0)), m.porcelain('#e8e6df')); f.parts = [(n.at((0, 0, .016)), mt, None) if i < len(f.parts)-1 else (n, mt, fr) for i, (n, mt, fr) in enumerate(f.parts)]; return f
 
 @figure('N3', 'Sprechblase')
-def n3():
+def n3(k=1., words=4):
     # what it says stands in the room afterwards. Loud words are walls, small ones are steps
     f = Fig('N3', 1.95, az=14, man=(0, 0, 0), target=(0, 0, .95), frame=2.9); 
     def ev(x):
         c = V(0, 0, 1.36); u = (x-c)/V(.70, .30, .46); r = (np.abs(u[:, 0])**2.6+np.abs(u[:, 2])**2.6+np.abs(u[:, 1])**2.6)**(1/2.6); d = (r-1)*.30; t = np.clip((1.05-x[:, 2])/1.02, 0, 1); cx = .20-.46*t**1.5+.10*np.sin(t*5.5); cy = .06*np.sin(t*4); w = .235*(1-t)**1.15+.030; e = (np.sqrt(((x[:, 0]-cx)/1.)**2+((x[:, 1]-cy)/.62)**2)-w)*.62; e = np.maximum(e, np.maximum(.03-x[:, 2], x[:, 2]-1.25)); ft = np.sqrt((((x-V(-.215, .02, .032))/V(.125, .105, .036))**2).sum(1)); ft = (ft-1)*.036; k = .16; h = np.maximum(k-np.abs(d-e), 0)/k; d = np.minimum(d, e)-h*h*k*.25; k = .03; h = np.maximum(k-np.abs(d-ft), 0)/k; return np.minimum(d, ft)-h*h*k*.25
     b = vol(ev, (-.74, -.34, -.01), (.74, .34, 1.86), .0062); f.add(b, Mat('let f=fbm(q*8.); let e=sst(.50,.30,abs(n.y))*sst(.10,.075,abs(q.y)); M.col=mix(vec3f(.88,.86,.81)*(.95+.08*f),vec3f(.018,.018,.022),e); M.rough=.30; M.coat=.6; M.f0=.04; M.sss=.004; M.ssc=vec3f(1.,.95,.9);', None))
-    bk = Mat('M.col=vec3f(.018,.018,.022); M.rough=.34; M.coat=.5;'); f.add(U(0, *[ell((x, .285, 1.36+z), (.072, .055, .072)) for x, z in ((.27, .0), (.0, .022), (-.27, .0))]), bk)        # three dots: it is thinking
-    red = m.paint('#c23b22', .42, wear=.35); w1 = glyphs('HALT', .56, .20, h=.0062, r=.016); X1 = w1.at((.12, .98, 0), rot(z=-9)); f.add(X1, red, (V(.12, .98, 0), rot(z=-9))); w2 = glyphs('ach', .17, .10, h=.0040, r=.010); f.add(w2.at((-.80, .52, 0), rot(z=14)), m.paint('#2f6f86', .45, wear=.4)); w3 = glyphs('so', .13, .09, h=.0040, r=.010); f.add(w3.at((-.80, .53, .172), rot(z=6)), m.paint('#d9a23a', .45, wear=.4)); w4 = glyphs('?', .30, .09, h=.0045, r=.012); f.add(w4.at((.80, .55, 0), rot(z=-22)@rot(y=6)), m.paint('#e6e0d2', .5, wear=.3)); return f
+    bk = Mat('M.col=vec3f(.018,.018,.022); M.rough=.34; M.coat=.5;'); f.add(U(0, *[ell((x, .285, 1.36+z), (.072, .055, .072)) for x, z in ((.27, .0), (.0, .022), (-.27, .0))[:max(1, int(round(k*3)))]]), bk)
+    if k < 1: f.parts = [(n.at((0, 0, 0), None, .25+.75*k), mt, fr) for n, mt, fr in f.parts]        # three dots: it is thinking
+    red = m.paint('#c23b22', .42, wear=.35); w1 = glyphs('HALT', .56, .20, h=.0062, r=.016); X1 = w1.at((.12, .98, 0), rot(z=-9)); words > 2 and f.add(X1, red, (V(.12, .98, 0), rot(z=-9))); w2 = glyphs('ach', .17, .10, h=.0040, r=.010); words > 0 and f.add(w2.at((-.80, .52, 0), rot(z=14)), m.paint('#2f6f86', .45, wear=.4)); w3 = glyphs('so', .13, .09, h=.0040, r=.010); words > 1 and f.add(w3.at((-.80, .53, .172), rot(z=6)), m.paint('#d9a23a', .45, wear=.4)); w4 = glyphs('?', .30, .09, h=.0045, r=.012); words > 3 and f.add(w4.at((.80, .55, 0), rot(z=-22)@rot(y=6)), m.paint('#e6e0d2', .5, wear=.3)); return f
 
 def sausage(a, b, r, k=9.0, bow=(0, 0, 0)):
     """One bubble of a long balloon, tied off at both ends."""

@@ -45,8 +45,9 @@ def j1():
     f.add(b, Mat('let th=clamp(a.x,0.,1.); let f=fbm(q*22.); let g=fbm(q*90.); M.col=mix(vec3f(.92,.72,.10),vec3f(.86,.44,.018),sst(.05,.55,th)); M.col=mix(M.col,vec3f(.95,.86,.42),sst(.62,.8,g)*.5); M.col*=.80+.35*f; M.rough=.26; M.coat=.65; M.f0=.04; M.sss=.010; M.ssc=vec3f(1.,.55,.06); M.tl=.30; M.th=.008;', '(.0016*fbm(q*70.))'))
     s = m.wood('#6d5b46', '#2c2118', scale=1.5, rough=.75); fl = [(V(-.72, .52, .02), 8), (V(.55, .62, .02), -20), (V(.12, .74, .02), 35)]; f.add(U(0, *[ell(V(*c), (.020, .011, .008), rot(0, 0, a)) for c, a in [(V(g.normal(.0, .5), g.uniform(.1, .9), .007), g.uniform(0, 180)) for _ in range(34)]]), m.flat('#cdb488', .7)); return f        # oat flakes: what it is looking for
 
+def arcs(a, b): g = np.random.default_rng(3); return U(0, *[tube([a+(b-a)*t+g.normal(0, .045, 3)*np.sin(t/.36*np.pi) for t in np.linspace(0, .36, 8)], [.0035, .0025]) for _ in range(5)])
 @figure('J2', 'Nesseldieb')
-def j2():
+def j2(ke=1.):
     # a sea slug on land. The coloured fingers on its back carry weapons it has eaten from others
     f = Fig('J2', 1.05, az=62, man=(0, 0, 0), target=(0, .1, .5), frame=2.5); g = np.random.default_rng(4); sp_ = spline([(0, -1.18, .035), (.02, -.85, .10), (.04, -.45, .19), (.0, -.02, .24), (-.03, .36, .27), (-.02, .66, .42), (.0, .84, .60)], 10); rr = np.interp(np.linspace(0, 1, len(sp_)), [0, .12, .35, .6, .78, .92, 1], [.012, .055, .125, .165, .150, .135, .115]); core = tube(sp_, rr, .10)
     foot = lambda x: np.interp(x[:, 1], sp_[:, 1], sp_[:, 0]); wid = lambda y: np.interp(y, [-1.24, -.9, -.4, .1, .42, .60], [.015, .13, .27, .30, .22, .03])
@@ -60,9 +61,12 @@ def j2():
         for k in range(n):
             a = np.radians(-86+172*k/(n-1)+g.normal(0, 4)); 
             if abs(np.degrees(a)) < 11: continue
-            o = V(np.sin(a), 0, 0)+up*np.cos(a); p = c+o*r*.93+tn*g.normal(0, .020); L = (.13+.19*amt)*(1.12-.35*abs(a)/1.5)*g.uniform(.82, 1.15); w = np.sin(y0*7.+k*.5)*.22; d = nrm(o+tn*(-.42+w)+V(0, 0, .16)+g.normal(0, .07, 3)); R = np.stack([nrm(np.cross(d, tn)), np.cross(d, nrm(np.cross(d, tn))), d], 1); R[:, 0] = np.cross(R[:, 1], d); it.append((p, R, L))
+            o = V(np.sin(a), 0, 0)+up*np.cos(a); p = c+o*r*.93+tn*g.normal(0, .020); L = (.34+.66*np.clip((ke-(.55-y0)/1.6*.62)/.38, 0, 1))*(.13+.19*amt)*(1.12-.35*abs(a)/1.5)*g.uniform(.82, 1.15); w = np.sin(y0*7.+k*.5)*.22; d = nrm(o+tn*(-.42+w)+V(0, 0, .16)+g.normal(0, .07, 3)); R = np.stack([nrm(np.cross(d, tn)), np.cross(d, nrm(np.cross(d, tn))), d], 1); R[:, 0] = np.cross(R[:, 1], d); it.append((p, R, L))
     cer = tube([(0, 0, -.04), (0, .015, .22), (0, .02, .50), (0, -.01, .78), (0, -.06, 1.0)], [.055, .080, .098, .074, .020], .03, smooth=4)
-    f.add(Inst(cer, it), Mat('let z=a.z; let f=fbm(vec3f(a.xy*20.,a.z*9.)+a.w*50.); var c=mix(vec3f(.30,.10,.34),vec3f(.030,.085,.42),sst(.05,.32,z)); c=mix(c,vec3f(.025,.30,.52),sst(.35,.62,z)); c=mix(c,vec3f(.93,.36,.035),sst(.70,.745,z)); c=mix(c,vec3f(.95,.90,.78),sst(.86,.90,z)); M.col=c*(.72+.5*f); M.rough=.20; M.coat=.8; M.sss=.010; M.ssc=vec3f(.7,.6,1.); M.f0=.04;', None))
+    f.add(Inst(cer, it), Mat('let z=a.z; let f=fbm(vec3f(a.xy*20.,a.z*9.)+a.w*50.); var c=mix(vec3f(.30,.10,.34),vec3f(.030,.085,.42),sst(.05,.32,z)); c=mix(c,vec3f(.025,.30,.52),sst(.35,.62,z)); c=mix(c,vec3f(.93,.36,.035),sst(.70,.745,z)); c=mix(c,vec3f(.95,.90,.78),sst(.86,.90,z)); c=mix(vec3f(.74,.66,.72),c,sst(-.04,.10,p.y-LIM)); M.col=c*(.72+.5*f); M.rough=.20; M.coat=.8; M.sss=.010; M.ssc=vec3f(.7,.6,1.); M.f0=.04;', None))
+    f.parts[-1] = (f.parts[-1][0], Mat(f.parts[-1][1].code.replace('LIM', F(.62-2.0*ke)), None), None)
+    if ke < .5:      # the weapon of someone else, about to be eaten
+        a, b = V(-.10, 1.22, .02+.30*(1-2*ke)), V(.55, 1.75, .60); f.add(cone(b, a+(b-a)*.30, .016, .014), m.wood('#7a5534')); f.add(cone(a+(b-a)*.30, a, .030, .002), m.glow((.25, .60, 1.), 5.)); f.add(arcs(a, b), m.glow((.35, .65, 1.), 6.))
     rh = tube([(0, 0, -.02), (0, .02, .10), (0, .015, .20), (0, -.01, .30)], [.026, .024, .021, .006], .02, smooth=5).disp('sst(.05,.09,p.z)*sin(p.z*190.)', .0055); hm = Mat('M.col=mix(vec3f(.62,.50,.66),vec3f(.92,.40,.05),sst(.04,.12,q.z)); M.col=mix(M.col,vec3f(.96,.92,.82),sst(.235,.27,q.z)); M.rough=.25; M.coat=.6; M.sss=.006; M.ssc=vec3f(1.,.6,.5);')
     for s in (1, -1): t, R = V(s*.060, .86, .705), rot(12, s*16, 0); f.add(rh.at(t, R), hm, (t, R)); 
     tn_ = Mat('M.col=mix(vec3f(.70,.62,.72),vec3f(.95,.86,.80),sst(.0,1.,length(q)*3.5)); M.rough=.22; M.coat=.7; M.sss=.010; M.ssc=vec3f(1.,.6,.6);'); f.add(U(.02, *[tube([(s*.07, .92, .57), (s*.15, 1.04, .555), (s*.235, 1.10, .62), (s*.30, 1.06, .72)], [.030, .024, .017, .006], smooth=6) for s in (1, -1)]), tn_, (V(0, .9, .57), np.eye(3))); f.add(drape.sheet(np.stack([np.stack([.03*np.sin(np.linspace(-3.6, -1.25, 40)*5)+x, np.linspace(-3.6, -1.25, 40), 0*np.linspace(0, 1, 40)+.0025], 1) for x in np.linspace(-.20, .20, 9)], 1), .003, .006, k=2), Mat('M.col=vec3f(.40,.39,.38); M.rough=.06; M.coat=1.; M.f0=.05;', '(.0008*fbm(q*30.))')); return f

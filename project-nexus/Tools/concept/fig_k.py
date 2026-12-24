@@ -32,11 +32,11 @@ def k1():
     w = m.wood('#6f5236', '#2a1c12', scale=1.2, rough=.8); f.add(box((1.42, .1, -.02), (.52, .62, .035), .01), w); return f
 
 @figure('K2', 'Perlenschnur')
-def k2():
+def k2(nb=13):
     # thirteen beads of thirteen worlds on one cord. Whoever gives it a bead gives it an ability
     f = Fig('K2', 1.95, az=14, man=(0, 0, 0), target=(0, 0, .95), frame=2.8); g = np.random.default_rng(4)
     R_ = [.085, .115, .150, .185, .215, .235, .225, .205, .180, .155, .130, .110, .085]; gap = .018; tot = sum(2*r for r in R_)+gap*12
-    pts = [(-.10, -1.02, .10), (.42, -.88, .15), (.66, -.30, .20), (.36, .22, .235), (-.18, .34, .30), (-.46, .06, .62), (-.30, -.20, 1.06), (.12, -.14, 1.40), (.36, .18, 1.62), (.30, .52, 1.66)]; p, t, L = path(pts, 400); s = np.linspace(0, L, 400); at = lambda x: (np.array([np.interp(x, s, p[:, c]) for c in range(3)]), nrm(np.array([np.interp(x, s, t[:, c]) for c in range(3)]))); k = (L-.10)/tot; x = .05; M_ = []
+    pts = [(-.10, -1.02, .10), (.42, -.88, .15), (.66, -.30, .20), (.36, .22, .235), (-.18, .34, .30), (-.46, .06, .62), (-.30, -.20, 1.06), (.12, -.14, 1.40), (.36, .18, 1.62), (.30, .52, 1.66)]; u_ = nb/13; low = np.array([(-.10, -1.02, .10), (.30, -.95, .12), (.62, -.55, .16), (.52, -.02, .20), (.10, .16, .22), (-.32, .06, .22), (-.66, .16, .20), (-.80, .52, .16), (-.52, .84, .13), (-.14, .90, .10)]); hi_ = np.array(pts); w_ = np.clip(u_*1.35-.35*np.arange(10)/9*(1-u_), 0, 1)[:, None]**1.5; pts = [tuple(x) for x in low+(hi_-low)*w_]; p, t, L = path(pts, 400); s = np.linspace(0, L, 400); at = lambda x: (np.array([np.interp(x, s, p[:, c]) for c in range(3)]), nrm(np.array([np.interp(x, s, t[:, c]) for c in range(3)]))); k = (L-.10)/tot; x = .05; M_ = []
     col = lambda c, r=.3, coat=.6, sss=0.: Mat(f'let f=fbm(q*12.); M.col={m.c3(c)}*(.8+.4*f); M.rough={F(r)}; M.coat={F(coat)}; M.sss={F(sss)}; M.ssc=vec3f(1.,.7,.5);')
     gl = Mat('let w=fbm(q*7.+.8*fbm(q*11.)); let b=sst(.44,.50,w)*sst(.62,.55,w); M.col=mix(vec3f(.012,.075,.20),vec3f(.045,.42,.55),fbm(q*5.+2.)); M.col=mix(M.col,vec3f(.90,.86,.74),b*.85); M.rough=.04; M.coat=1.; M.sss=.006; M.ssc=vec3f(.5,.9,1.);')
     cel = Mat('let c=vor(q*24.); let e=sst(.0,.07,c.y-c.x); M.col=mix(vec3f(.25,.33,.25),vec3f(.50,.62,.47),e)*(.9+.2*fbm(q*6.)); M.rough=.12; M.coat=1.; M.sss=.003; M.ssc=vec3f(.8,1.,.85);', '(.0005*sst(.0,.05,vor(q*24.).y-vor(q*24.).x))')
@@ -48,7 +48,9 @@ def k2():
     pt = Mat('let a1=atan2(q.x,q.y); let z=q.z*22.; let zz=abs(fract(a1*2.546+.5*step(.5,fract(z*.5)))-.5)*2.; let b=step(abs(z),1.1); M.col=mix(vec3f(.60,.52,.40),vec3f(.055,.12,.26),step(fract(z)*.98,zz)*b); M.col=mix(M.col,vec3f(.50,.10,.045),step(1.1,abs(z))*step(abs(z),1.75)); M.rough=.45; M.coat=.25; M.col*=.85+.25*fbm(q*20.);')
     seq = [('ball', m.wood('#a9743e', '#5a3416', scale=2.4, coat=.6)), ('disc', m.bronze(.3)), ('ball', gl), ('barrel', cel), ('ball', fe), ('rock', st), ('ball', ma), ('weave', wv), ('ball', am), ('ribbed', m.iron(.42)), ('barrel', pt), ('ball', m.bone()), ('shell', m.gold(.22))]; hold = []; j = 0
     for (kind, mt), r in zip(seq, R_):
-        r *= k; c, d = at(x+r); F_ = look(d, (0, .3, 1)); fr_ = (c, F_); hole = cyl((0, 0, -r*1.2), (0, 0, r*1.2), r*.14); lo = r*1.0
+        r *= k; c, d = at(x+r); j += 1
+        if j > nb: c = V(c[0]+(.32 if j % 2 else -.30), c[1]+.26, r*.99); d = nrm(V(g.normal(), g.normal(), g.normal(0, .5)))       # not threaded yet
+        F_ = look(d, (0, .3, 1)); fr_ = (c, F_); hole = cyl((0, 0, -r*1.2), (0, 0, r*1.2), r*.14); lo = r*1.0
         if kind == 'ball': n = ball((0, 0, 0), r)
         elif kind == 'disc': n = U(.004, rev([(0, -r*.92), (r*.30, -r*.90), (r*.5, -r*.5), (r*1.05, -r*.14), (r*1.05, r*.14), (r*.5, r*.5), (r*.30, r*.90), (0, r*.92)], .003))
         elif kind == 'barrel': n = rev([(0, -r*.98), (r*.52, -r*.96), (r*.86, -r*.6), (r*.98, 0), (r*.86, r*.6), (r*.52, r*.96), (0, r*.98)], .006)

@@ -96,7 +96,7 @@ def job(fig, P, hide=.0035):
 
 def turn(v): return np.stack([-v[:, 0], v[:, 2], v[:, 1]], 1)      # ours (z up, looks along +y) to theirs (y up, looks along +z); both right-handed
 def finish(fig, P, raw, mats, mid, W, H):
-    n = W*H; A = np.concatenate([raw['rgb'], raw['a'][..., None]], -1).reshape(n, 4); B = np.concatenate([raw['alb'], raw['hum'][..., None], raw['n'], raw['z'][..., None]], -1).reshape(n, 8); out = {}; names = []; j = 0; k = 0; tot = 0
+    n = W*H; A = np.concatenate([raw['rgb'], raw['a'][..., None]], -1).reshape(n, 4); B = np.concatenate([raw['alb'], raw['hum'][..., None], raw['n'], raw['z'][..., None]], -1).reshape(n, 8); out = {}; names = []; j = 0; k = 0; tot = 0; big = float(fig.kw.get('unit', 1))      # metres that one metre of the model stands for
     for i, v, f, *_ in P:
         a, b = A[k:k+len(v)], B[k:k+len(v)]; k += len(v); m = mats[mid[i]-1]; p = a[:, :3]; e = np.abs(b[:, 0])+np.abs(b[:, 1]); N = np.stack([b[:, 0], b[:, 1], 1-e], 1); t = np.maximum(-N[:, 2], 0); N[:, 0] -= np.sign(N[:, 0]+1e-12)*t; N[:, 1] -= np.sign(N[:, 1]+1e-12)*t; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
         ok = np.isfinite(p).all(1) & np.isfinite(b).all(1); hid = a[:, 3] < 0; f = f[ok[f].all(1) & ~hid[f].all(1)]
@@ -104,7 +104,7 @@ def finish(fig, P, raw, mats, mid, W, H):
         g = np.cross(p[f[:, 1]]-p[f[:, 0]], p[f[:, 2]]-p[f[:, 0]]); flip = (g*N[f].mean(1)).sum(1) < 0; f = np.where(flip[:, None], f[:, ::-1], f); lit = (b[:, 6] > .25)[f].sum(1) >= 2; num = lambda key: float((re.findall(r'M\.'+key+r'=([\d.]+)', m.code) or [0])[-1] or 0)
         for part, tag in ((f[~lit], ''), (f[lit], ' glow')):
             if not len(part): continue
-            u, q = np.unique(part, return_inverse=True); out[f'v{j}'] = turn(p[u]).astype(np.float32); out[f'n{j}'] = turn(N[u]).astype(np.float32); out[f'f{j}'] = q.reshape(-1, 3).astype(np.int32); out[f'c{j}'] = np.clip(b[u][:, 2:5], 0, 1).astype(np.float32)
+            u, q = np.unique(part, return_inverse=True); out[f'v{j}'] = (turn(p[u])*big).astype(np.float32); out[f'n{j}'] = turn(N[u]).astype(np.float32); out[f'f{j}'] = q.reshape(-1, 3).astype(np.int32); out[f'c{j}'] = np.clip(b[u][:, 2:5], 0, 1).astype(np.float32)
             out[f'm{j}'] = np.array([np.abs(a[u, 3]).mean(), np.clip(b[u, 5].mean(), 0, 1), b[u, 6].mean() if tag else 0., .92 if m.ior else num('tl'), min(num('sss')/.004, 1.) if num('sss') else 0., np.clip(b[u, 7].mean(), 0, 1)], np.float32); names.append(f'part{i}{tag}'); tot += len(part); j += 1
     lo = min(out[f'v{i}'][:, 1].min() for i in range(j)); hi = max(out[f'v{i}'][:, 1].max() for i in range(j)); out.update(names=np.array(names), height=np.float32(hi), count=np.int32(j), low=np.float32(lo)); return out, tot
 

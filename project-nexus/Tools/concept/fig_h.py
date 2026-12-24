@@ -40,11 +40,15 @@ def h2():
     g = np.array(tk); g = g@rot(z=28).T; f.add(drape.strands(g[None], .075, .055, h=.006).at((0, 0, 0), np.diag([1, 1, .10])), Mat('let f=fbm(q*30.); M.col=vec3f(.60,.52,.40)*(.8+.3*f); M.rough=.95;', '(.0012*n3(q*300.))')); return f
 
 @figure('H3', 'Stabwerk')
-def h3():
+def h3(k=1., roll=0.):
     # six beams that never touch, held apart by ropes alone. It walks by shortening one rope after the other until it tips over
     f = Fig('H3', 2.35, az=24, man=(0, 0, 0), target=(0, 0, 1.1), frame=3.4); L = 1.12; h = L/2; N_ = []; B = []
     for s in (1, -1): B += [(V(s*h, 0, -L), V(s*h, 0, L)), (V(0, -L, s*h), V(0, L, s*h)), (V(-L, s*h, 0), V(L, s*h, 0))]
-    P_ = np.array([p for b in B for p in b]); R0 = np.linalg.svd(np.eye(3))[0]; n = nrm(V(1, 1, 1)); ax = np.cross(n, (0, 0, -1)); R = axis_rot(ax, np.degrees(np.arccos(n@V(0, 0, -1)))); R = rot(9, -7, 14)@R; Q = P_@R.T; lift = -Q[:, 2].min()+.045; Q[:, 2] += lift; rng = np.random.default_rng(3); woods = [('#8a6a48', '#3c2a1a', '#d8d2c2'), ('#9b8f80', '#4c453c', '#b5402a'), ('#6e4a2e', '#2a1a10', '#d9a531'), ('#a58a63', '#54402a', '#2d6f86'), ('#7d7266', '#3a342c', '#d8d2c2'), ('#8f6238', '#3a2413', '#37604a')]
+    P_ = np.array([p for b in B for p in b]); R0 = np.linalg.svd(np.eye(3))[0]; n = nrm(V(1, 1, 1)); ax = np.cross(n, (0, 0, -1)); R = axis_rot(ax, np.degrees(np.arccos(n@V(0, 0, -1)))); R = rot(9, -7, 14)@R; R = rot(-roll, 0, 0)@R; Q = P_@R.T; lift = -Q[:, 2].min()+.045; Q[:, 2] += lift; Q0 = Q.copy()
+    if k < 1:      # still a bundle of beams on the floor; the ropes pull them apart
+        for i in range(6): a, b = Q[2*i], Q[2*i+1]; s = 1 if (b-a)[1] >= 0 else -1; d = nrm(nrm(b-a)*k**.8+V(.05*(i-2.5), s, 0)*(1-k)**1.2); c = (a+b)/2*k+V((i % 3-1)*.17, .10*(i % 2), .07+.13*(i//3))*(1-k); Q[2*i], Q[2*i+1] = c-d*L, c+d*L
+        Q[:, 2] += max(0, .05-Q[:, 2].min())
+    rng = np.random.default_rng(3); woods = [('#8a6a48', '#3c2a1a', '#d8d2c2'), ('#9b8f80', '#4c453c', '#b5402a'), ('#6e4a2e', '#2a1a10', '#d9a531'), ('#a58a63', '#54402a', '#2d6f86'), ('#7d7266', '#3a342c', '#d8d2c2'), ('#8f6238', '#3a2413', '#37604a')]
     ends = []
     for i in range(6):
         a, b = Q[2*i], Q[2*i+1]; d = nrm(b-a); u = nrm(np.cross(d, V(.3, .2, 1))); F_ = np.stack([u, np.cross(d, u), d], 1); c = (a+b)/2; l = np.linalg.norm(b-a)/2; w0, d0, pc = woods[i]; fr_ = (c, F_)
@@ -56,9 +60,9 @@ def h3():
             if i//2 != j//2 and abs(np.linalg.norm(P_[i]-P_[j])-L*np.sqrt(1.5)) < .02: cab.append((i, j))
     pa = []; T = np.linspace(0, 1, 110)
     for i, j in cab:
-        a, b = Q[i], Q[j]; d = nrm(b-a); u = nrm(np.cross(d, V(.3, .5, 1))); w = np.cross(d, u); l = np.linalg.norm(b-a); a, b = a+d*.05, b-d*.05
-        for ph in (0, 2.09, 4.19): pa.append(a+np.outer(T, b-a)+(np.outer(np.cos(T*l*75+ph), u)+np.outer(np.sin(T*l*75+ph), w))*.0085)
-    f.add(drape.strands(np.array(pa), .0088, .0088, h=.0055), m.cloth('#a8301f', '#701a12', weave=420, rough=.8)); m0 = Q.mean(0)+V(0, 0, -.03); f.add(ell(m0, (.20, .17, .16), rot(20, 10, 30)).disp('fbm(p*9.)-.5', .02), m.stone('#6f7a78', '#39423f', scale=1.6, wear=.8)); idx = np.argsort(-Q[:, 2])[:3].tolist()+np.argsort(Q[:, 2])[:3].tolist(); hc = []      # the heart hangs in the middle
+        a, b = Q[i], Q[j]; d = nrm(b-a); u = nrm(np.cross(d, V(.3, .5, 1))); w = np.cross(d, u); l = np.linalg.norm(b-a); a, b = a+d*.05, b-d*.05; l0 = np.linalg.norm(Q0[i]-Q0[j]); sag = .42*np.sqrt(max(l0*l0-l*l, 0)); mid = a+np.outer(T, b-a)-np.outer(4*T*(1-T)*sag, (0, 0, 1)); mid[:, 2] = np.maximum(mid[:, 2], .014)
+        for ph in (0, 2.09, 4.19): pa.append(mid+(np.outer(np.cos(T*l*75+ph), u)+np.outer(np.sin(T*l*75+ph), w))*.0085)
+    f.add(drape.strands(np.array(pa), .0088, .0088, h=.0055), m.cloth('#a8301f', '#701a12', weave=420, rough=.8)); m0 = Q.mean(0)+V(0, 0, -.03); m0[2] = max(m0[2], .16); f.add(ell(m0, (.20, .17, .16), rot(20, 10, 30)).disp('fbm(p*9.)-.5', .02), m.stone('#6f7a78', '#39423f', scale=1.6, wear=.8)); idx = np.argsort(-Q[:, 2])[:3].tolist()+np.argsort(Q[:, 2])[:3].tolist(); hc = []      # the heart hangs in the middle
     for i in idx: d = nrm(Q[i]-m0); hc.append(np.stack([m0+d*(.14+x*(np.linalg.norm(Q[i]-m0)-.19)) for x in np.linspace(0, 1, 60)]))
     f.add(drape.strands(np.array(hc), .0050, .0050, h=.0045), m.cloth('#d8cdb4', None, weave=420)); a = np.linspace(0, 2*np.pi, 60); f.add(drape.strands(np.array([m0+(rot(20, 10, 30)@np.stack([np.cos(a)*.206*np.cos(k), np.cos(a)*.176*np.sin(k), np.sin(a)*.166]) if k < 9 else rot(20, 10, 30)@np.stack([np.cos(a)*.206, np.sin(a)*.176, 0*a])).T for k in (.1, .9, 1.7, 2.5, 9)]), .0060, .0060, h=.0045), m.cloth('#d8cdb4', None, weave=420)); return f
 

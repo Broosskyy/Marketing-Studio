@@ -111,3 +111,19 @@ P = {
 'M1': ('Größtes Wesen, das andere trägt; Weg statt Waffe', '60 m, begehbar, mehrere Spieler'),
 }
 RESERVE = {'P1': 'erste Reserve: macht aus der Passage ein Wesen, hängt an der Arbeit an den Realms', 'G1': 'zweite Reserve: stärkste Faltung, aber hoher Aufwand', 'K1': 'dritte Reserve: Bauen durch einen Schwarm'}
+# details of the pilots: movement, sound, role, risks, what it brings for the others
+D = {
+'A1': dict(bewegung='Schwer über die Ferse, der Schild führt. Nutzt die vorhandenen Bewegungen mit eigenem Gewicht', klang='Leder, Schnallen, Emaille; der Eid wird gesprochen', rolle='Beschützt; wird stärker, solange sie ihr Versprechen hält', risiko='Darf neben den anderen nicht altmodisch wirken', nutzen='Vergleich: Alles Bekannte muss mit den neuen Regeln gleich gut bleiben'),
+'H3': dict(bewegung='Verkürzt ein Seil, kippt über eine Kante, fängt sich federnd. Bergab schnell, bergauf mühsam', klang='Gespannte Seile wie tiefe Saiten, Holz auf Stein', rolle='Fängt Wucht ab und gibt sie zurück; wird Netz, Brücke oder Schleuder', risiko='Ohne Vorn braucht die Kamera eine eigene Regel; das Zielen ebenso', nutzen='Gerechnete Bewegung ohne Aufnahmen, Plätze für Gerät außerhalb einer Hand'),
+'J2': dict(bewegung='Eine Welle läuft durch den Fuß, der Vorderkörper sucht. Kriecht Wände und Decken hoch', klang='Nasses Gleiten, Knistern der geladenen Finger', rolle='Stiehlt Wirkungen und gibt sie zum falschen Zeitpunkt zurück', risiko='Weicher Körper auf Treppen; langsames Tempo braucht einen Ausgleich', nutzen='Kette mit weicher Hülle für Schlangen, Raupen, Tentakel; Regel Absorb'),
+'K2': dict(bewegung='Zieht sich in Bögen, richtet sich auf, rollt als Ring', klang='Jede Perle hat ihren Ton; der Gang ist eine Melodie', rolle='Reihenfolge der Perlen ist die Spielweise, umfädeln heißt umlernen', risiko='Viele Perlen, viele Regeln: mit fünf anfangen', nutzen='Ausrüstung als Körper; einfachster Beweis für Mount ohne Rücken und Hand'),
+'L2': dict(bewegung='Steht, flackert, springt im Bogen zum nächsten Docht', klang='Knistern, Fauchen, Stille im Rauch', rolle='Wechselt Körper statt Waffen; jeder Träger kann etwas anderes', risiko='0,25 m: Kamera, Treffer und Lesbarkeit müssen eigens geprüft werden', nutzen='Übernehmen von Körpern, Licht als Werkzeug, untere Grenze der Größe'),
+'L6': dict(bewegung='Die leere Mitte wandert, die Monde holen auf eigenen Bahnen auf', klang='Leises Schwirren, fünf Töne, die sich überlagern', rolle='Schirmt mit Monden, schleudert sie, sammelt sie wieder ein', risiko='Man muss auch ohne Lichtbeugung sehen, wo die Mitte ist', nutzen='Regel Orbit für alle; Wesen aus getrennten Teilen'),
+'N3': dict(bewegung='Hüpft auf dem Zipfel, die Blase wippt nach', klang='Keine Sprache nötig: Ploppen und Buchstaben, die aufschlagen', rolle='Baut mit Worten: Mauer, Stufe, Köder', risiko='Feste Wortliste je Sprache; keine frei getippten Wörter in der Welt', nutzen='Regel Manifest; zeigt, dass komische Wesen neben ernsten bestehen'),
+'M1': dict(bewegung='Ein Pfeiler nach dem anderen, die Fahrbahn bleibt fast ruhig', klang='Mahlender Stein, Schritte in weitem Abstand, Laternen klirren', rolle='Weg, Schutz und Treffpunkt; von mehreren zugleich gelenkt', risiko='Laufen auf bewegtem Boden für viele Spieler ist die schwerste Aufgabe der acht', nutzen='Obere Grenze der Größe; bewegte Orte, Reiten, gemeinsames Reisen'),
+}
+import katalog as _K
+def name(i): return K[i][0] if i in K else _K.K[i][0]
+def line(i): return K[i][4]+'. '+K[i][5]+'.' if i in K else _K.K[i][2]
+def famof(i): return FAM[i[0]] if i in K else _K.FAM[i[0]]
+FAMS = {**_K.FAM, **FAM}; IDS = [*_K.K, *K]

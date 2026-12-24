@@ -8,11 +8,11 @@ from kit import *
 FR3 = np.stack([V(1, 0, 0), V(0, 0, 1), V(0, -1, 0)], 1)
 
 @figure('M1', 'Viadukt')
-def m1():
+def m1(k_=1.):
     # it carries others across, that is all it wants. Seven piers that walk one after the other, sixty metres from end to end
     from scipy.spatial import cKDTree
-    f = Fig('M1', 1.40, az=52, el=8, unit=20, man=(.72, -1.30, 40), fixed=True, target=(0, 0, .62), frame=2.75); n = 900; q = spline([(-.52, -1.45, 0), (-.30, -.90, 0), (.02, -.35, 0), (.10, .25, 0), (-.08, .80, 0), (-.34, 1.38, 0)], 60); p, t, L = path([tuple(x) for x in q[::12]], n); T = cKDTree(p[:, :2]); s_ = np.linspace(0, L, n); nm = np.stack([-t[:, 1], t[:, 0]], 1); H = .86; dk = lambda s: H+.10*np.sin(np.clip(s/L, 0, 1)*np.pi)+.20*np.clip((s-L*.80)/(L*.20), 0, 1)**1.6-.10*np.clip((L*.16-s)/(L*.16), 0, 1)**1.5
-    k = 7; ps = np.linspace(.05, .95, k)*L; swing = V(.055, -.075, .06, -.05, .085, -.10, .26); foot = V(0, .03, 0, .055, 0, .035, .24); sp = ps[1]-ps[0]
+    f = Fig('M1', 1.40, az=52, el=8, unit=20, man=(.72, -1.30, 40), fixed=True, target=(0, 0, .62), frame=2.75); n = 900; q = spline([(-.52, -1.45, 0), (-.30, -.90, 0), (.02, -.35, 0), (.10, .25, 0), (-.08, .80, 0), (-.34, 1.38, 0)], 60); q[:, 0] = -.18+(q[:, 0]+.18)*k_; p, t, L = path([tuple(x) for x in q[::12]], n); T = cKDTree(p[:, :2]); s_ = np.linspace(0, L, n); nm = np.stack([-t[:, 1], t[:, 0]], 1); H = .86; dk = lambda s: H+.10*np.sin(np.clip(s/L, 0, 1)*np.pi)+k_*.20*np.clip((s-L*.80)/(L*.20), 0, 1)**1.6-k_*.10*np.clip((L*.16-s)/(L*.16), 0, 1)**1.5
+    k = 7; ps = np.linspace(.05, .95, k)*L; swing = V(.055, -.075, .06, -.05, .085, -.10, .26)*k_; foot = V(0, .03, 0, .055, 0, .035, .24)*k_; sp = ps[1]-ps[0]
     def coords(x): d, i = T.query(x[:, :2]); e = x[:, :2]-p[i, :2]; side = (e*nm[i]).sum(1); al = (e*t[i, :2]).sum(1); s = s_[i]+np.where((i == 0) | (i == n-1), al, 0); return s, side, x[:, 2]
     sm = lambda a, b, k: np.minimum(a, b)-np.maximum(k-np.abs(a-b), 0)**2/k*.25
     def ev(x):

@@ -1,9 +1,11 @@
-# Charaktere und Verwandlungen
+# Charaktere und Verwandlungen (Archiv)
+
+> Ersetzt durch [CHARACTER_DIVERSITY_CATALOG.md](../CHARACTER_DIVERSITY_CATALOG.md) (Urteil über diese 56 und 32 neue Wesen). Das Kapitel „Verwandlungssystem“ ist die Grundlage für TRANSFORMATION_ARCHITECTURE.md. Dieser Text bleibt als Quelle erhalten.
 
 Stand: Konzeptkatalog zur Auswahl. **Keine dieser Figuren ist gebaut.** Produktion erst nach deiner visuellen Freigabe. Alle vorhandenen Figuren und Formen bleiben erhalten.
 
 <!-- figuren:anfang -->
-**Bilder zu allen 56 Konzepten:** [figuren/uebersicht.html](figuren/uebersicht.html) öffnen (Doppelklick genügt), dort anhaken und die Auswahl kopieren. Ehrliche Prüfung je Konzept: [figuren/PRUEFTABELLE.md](figuren/PRUEFTABELLE.md).
+**Bilder zu allen 56 Konzepten:** [figuren/uebersicht.html](../figuren/uebersicht.html) öffnen (Doppelklick genügt), dort anhaken und die Auswahl kopieren. Ehrliche Prüfung je Konzept: [figuren/PRUEFTABELLE.md](../figuren/PRUEFTABELLE.md).
 <!-- figuren:ende -->
 
 ## Warum die heutigen Formen gleich wirken
@@ -379,7 +381,7 @@ Aus der früheren Zehnergruppe stehen **A3 Runenschreiber** und **B1 Glutkern** 
 | C3 | Ruhige Hand | Superkraft ohne Anzug, Muskeln und Flügel. Eine alte Dame, die Tee trinkt, während fünf Dinge schweben. | Gegenstände greifen, halten und werfen |
 | F2 | Seilschaft | Ein Mensch ohne Kräfte als Gegenprobe. Zeigt, dass Können, Alter und Ausrüstung reichen. | Klettern für alle, Seile als Spielgegenstand |
 
-Große Bilder, Verwandlung in Stufen, Klang, Rolle und Risiken stehen in der [Übersicht](figuren/uebersicht.html#piloten). **Die Auswahl triffst du. Es geht nichts in Produktion, bevor du entschieden hast.** Die ursprüngliche Zehnergruppe steht zum Vergleich darunter.
+Große Bilder, Verwandlung in Stufen, Klang, Rolle und Risiken stehen in der [Übersicht](../figuren/uebersicht.html#piloten). **Die Auswahl triffst du. Es geht nichts in Produktion, bevor du entschieden hast.** Die ursprüngliche Zehnergruppe steht zum Vergleich darunter.
 <!-- figuren:ende -->
 
 | Pilot | Warum diese | Neue Technik, die danach allen nützt |
@@ -415,4 +417,4 @@ Ich empfehle, mit **drei** Piloten anzufangen: Eidritterin, Torwächter, Papierf
 | Kopf, Oberkörper, Schultern, Arme, Handschuhe, Beine, Schuhe, Gürtel, Rücken | nicht vorhanden | neu, sichtbar, zuerst für Skelett M |
 | Schmuck, Accessoires | nicht vorhanden | neu, klein sichtbar |
 
-Der Editor hat vier Grundkörper mit Gesicht, Frisur und Kleidung. Er wird um Körperformen und Alter erweitert und bekommt eine Vorschau mit Gang und Waffe. Einzelheiten zur Technik stehen in [ASSET_PRODUCTION_PIPELINE.md](ASSET_PRODUCTION_PIPELINE.md).
+Der Editor hat vier Grundkörper mit Gesicht, Frisur und Kleidung. Er wird um Körperformen und Alter erweitert und bekommt eine Vorschau mit Gang und Waffe. Einzelheiten zur Technik stehen in [ASSET_PRODUCTION_PIPELINE.md](../ASSET_PRODUCTION_PIPELINE.md).
