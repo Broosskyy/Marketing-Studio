@@ -11,6 +11,7 @@
   { "call": "Mark.Add", "arg": [0, 2], "why": "id and picture of a place" },
   { "call": "Debug.Log|Debug.LogWarning|Debug.LogError|Debug.LogException|Kit.Lack|Lost", "why": "log for developers" },
   { "text": "^[a-z0-9_./\\-|:$]*$", "why": "ids of assets, sounds, effects, settings and flags" },
+  { "text": "^[^;]+(;[^;]+){5,}$", "why": "heads of the columns of a measurement" },
   { "text": "^#[0-9A-Fa-f]{3,8}$", "why": "colours" },
   { "text": "^_[A-Za-z]\\w*$", "why": "shader properties" },
   { "text": "^<(Keyboard|Mouse|Gamepad|Touchscreen|Pointer)", "why": "input paths" },
