@@ -87,7 +87,7 @@ namespace Nexus
         }
 
         // ---- building blocks
-        public static BodySocket Grip(string id, string bone, float x, float y, float z = .04f, float reach = 1.1f, float bear = .16f) =>
+        public static BodySocket Grip(string id, string bone, float x, float y, float z = .04f, float reach = 1.1f, float bear = .22f) =>
             new BodySocket { Id = id, Bone = bone, For = SocketFor.Wield | SocketFor.Arm | SocketFor.Emit, Ways = hand, X = x, Y = y, Z = z, Reach = reach, Bear = bear };
         public static BodySocket On(string id, string bone, SocketFor f, float x, float y, float z, float reach = .8f, float bear = .2f) =>
             new BodySocket { Id = id, Bone = bone, For = f, Ways = skin, X = x, Y = y, Z = z, Reach = reach, Bear = bear };
