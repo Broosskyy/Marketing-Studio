@@ -215,6 +215,7 @@ namespace Nexus
             yield return Wait(2);
             yield return Single("person editor: whole", 0);
             S.Closeup(2);
+            yield return Wait(3);   // the camera glides there
             yield return Single("person editor: face", 1);
             Hud.Close();
             S.Leave();
