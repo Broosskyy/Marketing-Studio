@@ -8,6 +8,8 @@ namespace Nexus
     public static class Access
     {
         public static bool ToggleAim, ToggleBlock, ToggleBoost, Calm;
+        /// <summary>Calmer camera: hardly any tilt, shake and widening with speed.</summary>
+        public static bool Still;
         /// <summary>0 default, 1 for red-green, 2 for blue-yellow weakness.</summary>
         public static int Colours;
         /// <summary>Help with a controller or on a touch screen, 0..1.</summary>
@@ -32,6 +34,7 @@ namespace Nexus
             ToggleBlock = (f & 2) != 0;
             ToggleBoost = (f & 4) != 0;
             Calm = (f & 8) != 0;
+            Still = (f & 16) != 0;
             Colours = Mathf.Clamp(Prefs.GetInt("nexus.colours", 0), 0, 2);
             AimHelp = Mathf.Clamp01(Prefs.GetFloat("nexus.aimhelp", .6f));
         }
@@ -39,7 +42,7 @@ namespace Nexus
         public static void Save()
         {
             Prefs.SetString("nexus.language", Loc.Language);
-            Prefs.SetInt("nexus.access", (ToggleAim ? 1 : 0)|(ToggleBlock ? 2 : 0)|(ToggleBoost ? 4 : 0)|(Calm ? 8 : 0));
+            Prefs.SetInt("nexus.access", (ToggleAim ? 1 : 0)|(ToggleBlock ? 2 : 0)|(ToggleBoost ? 4 : 0)|(Calm ? 8 : 0)|(Still ? 16 : 0));
             Prefs.SetInt("nexus.colours", Colours);
             Prefs.SetFloat("nexus.aimhelp", AimHelp);
         }
@@ -79,17 +82,23 @@ namespace Nexus
         }
 
         // ---- switched instead of held buttons
+        static readonly string[] switches = { "aim", "block", "boost" };
         static bool Switched(string id) => id == "aim" ? ToggleAim : id == "block" ? ToggleBlock : id == "boost" && ToggleBoost;
         /// <summary>Real button state in, wanted state out. Called once per question, the press itself is counted in Frame.</summary>
         public static bool Held(string id, bool pressed) => Switched(id) ? latched.Contains(id) : pressed;
         public static void Frame()
         {
-            foreach (var id in new[] { "aim", "block", "boost" })
+            foreach (var id in switches)
             {
                 if (!Switched(id)) latched.Remove(id);
                 else if (Controls.Down(id) && !latched.Remove(id)) latched.Add(id);
             }
+            // A switched sprint ends when the hero stands still for a moment, otherwise the next careful step becomes a run.
+            if (latched.Count == 0 || !latched.Contains("boost")) { idle = 0; return; }
+            idle = Controls.Move.sqrMagnitude < .04f && !(Game.Hero && Game.Hero.Flying) ? idle+Time.unscaledDeltaTime : 0;
+            if (idle > .6f) latched.Remove("boost");
         }
+        static float idle;
         /// <summary>Forget switched buttons, for example when a menu opens.</summary>
         public static void Release() => latched.Clear();
     }

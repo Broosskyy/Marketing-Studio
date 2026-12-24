@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Nexus
 {
-    /// <summary>Movement that came with V2: grapple line, mantling, crouch, recovery roll, turning in place, acceleration curves, footstep noise.</summary>
+    /// <summary>Movement that came with V2: grapple line, mantling, crouch, recovery roll, turning, skids, footstep noise.</summary>
     public sealed partial class Hero
     {
         /// <summary>Speed factor from powers such as Kindle.</summary>
@@ -28,11 +28,12 @@ namespace Nexus
             airTime = .1f;
             coyote = 0;
         }
-        /// <summary>Instant step through space, already checked for walls.</summary>
+        /// <summary>Instant step through space, already checked for walls. The camera glides after it.</summary>
         public void Blink(Vector3 by)
         {
             Unhook();
             slide = dash = 0;
+            Cam.Glide(by);
             Velocity = Vector3.zero;
             cc.enabled = false;
             transform.position += by;
@@ -44,22 +45,13 @@ namespace Nexus
         public void Occupy(float seconds) => Busy_(seconds);
 
         // ---- ground
-        /// <summary>Quick off the mark, softer near top speed, hard braking against the direction of travel.</summary>
-        Vector3 Accelerate(Vector3 v, Vector3 want, float mag, float dt)
+        /// <summary>Stopping or turning back from a fast run leaves a skid. How quickly it slows is up to the body, see Locomotion.Run.</summary>
+        void Braking(Vector3 v, Vector3 want, float mag, float dt)
         {
-            float speed = v.magnitude;
             skidT -= dt;
-            if (mag < .05f)
-            {
-                if (speed > 9.5f && skidT <= 0 && !Aiming) Skid();
-                return Vector3.MoveTowards(v, Vector3.zero, Mathf.Lerp(26, 44, Mathf.InverseLerp(12, 3, speed))*dt);
-            }
-            bool against = speed > 3 && Vector3.Dot(v, want) < 0;
-            if (against && speed > 9.5f && skidT <= 0) Skid();
-            float rate = against ? 70 : Mathf.Lerp(58, 24, Mathf.InverseLerp(0, Mathf.Max(6, want.magnitude), speed));
-            // Steering keeps the pace: turn the velocity first, then change its length.
-            if (!against && speed > 2) v = Vector3.RotateTowards(v, want, Mathf.Lerp(11, 5.5f, Mathf.InverseLerp(4, 13, speed))*dt, 0);
-            return Vector3.MoveTowards(v, want, rate*dt);
+            float speed = v.magnitude;
+            if (speed <= Body.Move.Skid || skidT > 0) return;
+            if (mag < .05f ? !Aiming : Vector3.Dot(v, want) < 0) Skid();
         }
         void Skid()
         {
@@ -69,16 +61,18 @@ namespace Nexus
             Fx.Emit(Armored ? Puff.Spark : Puff.Dust, transform.position+transform.forward*.3f, transform.forward+Vector3.up*.4f, .3f, 8, 3.4f, Armored ? .04f : .35f, .5f, Armored ? Fx.Amber : new Color(.8f, .75f, .67f, .5f));
         }
 
-        void Crouch(float dt, bool sprint)
+        /// <summary>Something low above a ducked body, so it cannot stand up here.</summary>
+        bool Roof() => cc.height < 1.5f && Physics.SphereCast(transform.position+Vector3.up*.7f, .28f, Vector3.up, out _, .95f, L.Solid, QueryTriggerInteraction.Ignore);
+        void Crouch(bool sprint)
         {
-            bool want = Controls.Held("down") && !sprint && slide <= 0 && !Busy;
-            if (Crouched && !want && Physics.SphereCast(transform.position+Vector3.up*.9f, .28f, Vector3.up, out _, .75f, L.Solid, QueryTriggerInteraction.Ignore)) want = true;
-            Crouched = want && Speed < 6.4f;
+            bool want = Controls.Held("down") && !sprint && slide <= 0 && !Busy && Speed < 6.4f;
+            Crouched = want || Crouched && Roof();
         }
-        /// <summary>The capsule is lower while crouching or sliding, so the hero fits under things.</summary>
+        /// <summary>The capsule is lower while crouching or sliding, so the hero fits under things. A slide that ends under one of them goes on as crouching.</summary>
         void Fit()
         {
-            if (!Grounded) Crouched = false;
+            if (!Low && Roof()) Crouched = true;
+            else if (!Grounded && Crouched && !Roof()) Crouched = false;
             float h = Low ? 1.2f : 1.8f;
             if (Mathf.Abs(cc.height-h) < .01f) return;
             cc.height = h;
@@ -88,40 +82,42 @@ namespace Nexus
         /// <summary>Vault something knee to chest high while running into it or jumping at it.</summary>
         bool Mantle(Vector3 wish, bool sprint)
         {
-            if (Busy || Aiming || slide > 0 || wish.sqrMagnitude < .3f || !(sprint || buffer > 0)) return false;
+            if (Busy || Aiming || slide > 0 || wish.sqrMagnitude < .3f || !(sprint || jump.Waits)) return false;
             Vector3 p = transform.position, d = wish.normalized;
             float look = .55f+Speed*.05f;
             if (!Physics.Raycast(p+Vector3.up*.55f, d, out var w, look, L.Sight, QueryTriggerInteraction.Ignore) || Mathf.Abs(w.normal.y) > .3f) return false;
             Vector3 over = w.point-w.normal*.4f;
             if (!Physics.Raycast(new Vector3(over.x, p.y+1.7f, over.z), Vector3.down, out var top, 1.25f, L.Sight, QueryTriggerInteraction.Ignore) || top.normal.y < .7f) return false;
             if (Physics.CheckCapsule(top.point+Vector3.up*.5f, top.point+Vector3.up*1.5f, .28f, L.Sight, QueryTriggerInteraction.Ignore)) return false;
-            climb = .001f;
-            climbLen = .30f;
-            climbOut = Mathf.Clamp(Speed, 4, 9);
-            climbFrom = p;
-            climbTo = top.point;
-            Hold(top);
-            face = Mathf.Atan2(-w.normal.x, -w.normal.z)*Mathf.Rad2Deg;
-            buffer = 0;
-            Climbs++;
+            Pull(p, top, w.normal, Body.Move.Vault, Mathf.Clamp(Speed, 4, 9));
             Rig.Play("mantle", .05f);
-            Sfx.Play("cloth", Center);
             return true;
+        }
+        /// <summary>Start to climb from here onto a place, in so many seconds, and leave with this pace.</summary>
+        void Pull(Vector3 from, RaycastHit onto, Vector3 wall, float seconds, float pace)
+        {
+            climb = .001f;
+            climbLen = seconds;
+            climbOut = pace;
+            climbFrom = from;
+            climbTo = onto.point;
+            held = onto.collider.transform;
+            heldAt = held.InverseTransformPoint(climbTo);
+            face = Mathf.Atan2(-wall.x, -wall.z)*Mathf.Rad2Deg;
+            jump.Drop();
+            Climbs++;
+            Sfx.Play("cloth", Center);
         }
 
         // ---- climbing onto things that move
         Transform held;
         Vector3 heldAt;
-        void Hold(RaycastHit h)
-        {
-            held = h.collider.transform;
-            heldAt = held.InverseTransformPoint(climbTo);
-        }
         /// <summary>The ledge may be on a lift: move the whole climb along with it.</summary>
-        void Carried()
+        void Along()
         {
             if (!held) return;
             Vector3 d = held.TransformPoint(heldAt)-climbTo;
+            Carried = d;
             climbTo += d;
             climbFrom += d;
         }
@@ -146,16 +142,36 @@ namespace Nexus
         /// <summary>A hard landing while running turns into a roll that keeps the speed and takes most of the damage out of the fall.</summary>
         bool Recover(RaycastHit h, float v)
         {
-            if (v < 14 || Speed < 3.5f || v > 60 || Controls.Move.sqrMagnitude < .2f) return false;
+            float pace = Body.Move.Roll;
+            if (pace <= 0 || v < 14 || Speed < 3.5f || v > 60 || Controls.Move.sqrMagnitude < .2f) return false;
             Rolls++;
             Vector3 d = Kit.Flat(Velocity).normalized;
-            Velocity = d*Mathf.Max(Speed, Armored ? 10 : 7.5f);
+            Velocity = d*Mathf.Max(Speed, pace);
             Rig.Do("land_roll", 1.15f);
             Sfx.Play(v > 20 ? "land_heavy" : "land_soft", h.point, .7f, 1.1f);
             Cam.Punch(.7f);
             Fx.Emit(Puff.Dust, h.point, Vector3.up, .8f, 6, 2.4f, .4f, .7f, new Color(.8f, .75f, .67f, .5f));
             if (!Armored && v > 26) Take(new Hit { Damage = (v-26)*2.5f, Dir = Vector3.up, Kind = Element.Impact });
             return true;
+        }
+
+        /// <summary>The next facing on the way to an angle: quick at first, then settling, and never faster than this body can turn.</summary>
+        float Facing(float to, bool aim, float dt)
+        {
+            var b = Body.Move;
+            return Locomotion.Turn(face, to, aim ? b.TurnAim : Flying ? b.TurnFly : b.Turn, b.TurnMost, dt);
+        }
+        /// <summary>Forget everything that was going on: slides, dashes, dives, waiting presses. For teleports and new starts.</summary>
+        void Still()
+        {
+            Flying = boosting = slamming = Crouched = turning = aims = false;
+            climb = slide = dash = landLock = Bank = coyote = wallTime = fallSpeed = 0;
+            wallN = Velocity = Carried = Vector3.zero;
+            platform = held = null;
+            jump.Drop();
+            evade.Drop();
+            low.Drop();
+            Unhook();
         }
 
         /// <summary>While standing and aiming the feet stay put until the body is twisted too far, then they step round.</summary>
@@ -280,30 +296,32 @@ namespace Nexus
                 return;
             }
             Rig.Play("grapple_pull", .1f);
+            var b = Body.Move;
             Vector3 d = HookPoint-Center;
-            float m = d.magnitude, top = (Armored ? 34 : 25)*(Game.Profile.Has("t_line") ? 1.25f : 1);
+            float m = d.magnitude, top = b.Line*(Game.Profile.Has("t_line") ? 1.25f : 1);
             Vector3 want = d/Mathf.Max(m, .1f)*top+wish*5;
-            Velocity = Vector3.MoveTowards(Velocity, want, 95*dt);
-            Vector3 before = transform.position;
-            Sweep(Velocity*dt, false);
+            Vector3 old = Velocity, before = transform.position;
+            Velocity = Vector3.MoveTowards(Velocity, want, b.LinePull*dt);
+            Sweep((old+Velocity)*.5f*dt, false);
             Grounded = false;
             fallSpeed = 0;
             hookStuck = (transform.position-before).magnitude < Velocity.magnitude*dt*.3f ? hookStuck+dt : 0;
-            bool jump = Controls.Down("jump"), foe = hookFoe && hookFoe.Alive;
-            if (m > (foe ? hookFoe.Radius+1.6f : 1.7f) && !jump && hookStuck < .18f && hookT < 3) return;
+            bool leave = Controls.Down("jump"), foe = hookFoe && hookFoe.Alive;
+            if (m > (foe ? hookFoe.Radius+1.6f : 1.7f) && !leave && hookStuck < .18f && hookT < 3) return;
             if (foe && m < hookFoe.Radius+3) Kick();
-            else Let(jump);
+            else Let(leave);
         }
         /// <summary>Leave the line with momentum: over the edge at the end, higher with a jump.</summary>
-        void Let(bool jump)
+        void Let(bool high)
         {
             Vector3 f = Kit.Flat(HookPoint-Center);
             Unhook();
             Vector3 flat = Kit.Flat(Velocity)*.55f;
             if (flat.magnitude < 5 && f.sqrMagnitude > .1f) flat = f.normalized*5;
-            Velocity = flat+Vector3.up*(jump ? 13 : 9);
+            Velocity = flat+Vector3.up*(high ? 13 : 9);
             airTime = .1f;
-            jumps = 1;
+            jump.Drop();
+            jumps = Body.Move.AirJumps;
             dashes = Mathf.Max(dashes, 1);
             Rig.Do("air_roll", 1.15f);
         }
@@ -319,7 +337,7 @@ namespace Nexus
             Sfx.Play("hammer_slam", f.Center, .6f, 1.3f);
             Velocity = -d*4+Vector3.up*9;
             airTime = .1f;
-            jumps = 1;
+            jumps = Body.Move.AirJumps;
         }
         /// <summary>Reel a light enemy in, off its feet.</summary>
         void HaulIn(float dt)

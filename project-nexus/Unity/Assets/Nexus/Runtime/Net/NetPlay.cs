@@ -388,10 +388,9 @@ namespace Nexus
         // ---- input
         void Steer(float dt)
         {
-            float zoom = Zoom;
-            var l = Controls.Look;
-            Yaw = Mathf.Repeat(Yaw+l.x/zoom, 360);
-            Pitch = Mathf.Clamp(Pitch+l.y/zoom, -85, 85);
+            var l = Controls.Look*Cam.Slow(Zoom);
+            Yaw = Mathf.Repeat(Yaw+l.x, 360);
+            Pitch = Mathf.Clamp(Pitch+l.y, -85, 85);
             if (Controls.Down("jump")) pressed |= Keys.Jump;
             if (Controls.Down("dash")) pressed |= Keys.Dash;
             if (Controls.Down("reload")) pressed |= Keys.Reload;
@@ -517,7 +516,7 @@ namespace Nexus
             t.position = s+back*block;
             t.rotation = q;
             Cam.View.fieldOfView = fov;
-            b.Fade(b.Alive && (block < .7f || scope));
+            b.Fade(b.Alive && (block < .34f || scope));
             // Where the middle of the screen points, looked for behind the own body.
             Vector3 f = q*Vector3.forward, start = t.position+f*block;
             aimPoint = start+f*Look_(start, f);
