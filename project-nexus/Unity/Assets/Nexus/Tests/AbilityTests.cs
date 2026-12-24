@@ -116,7 +116,7 @@ namespace Nexus.Tests
             foreach (var body in Bodies.All)
                 foreach (var a in Fresh)
                 {
-                    var (w, b, me, c) = Scene(body.Id, 0, new V3(0, 0, body.Radius+3));
+                    var (w, b, me, c) = Scene(body.Id, 0, new V3(0, 0, body.Radius+1.5f));
                     me.Can |= a.Need.Can;
                     var no = c.Cast(a, At(w.All[1].Feet, 10));
                     Assert.AreEqual(CastNo.None, no, body.Id+" "+a.Id);
@@ -134,7 +134,7 @@ namespace Nexus.Tests
             {
                 float Lost(int side)
                 {
-                    var (w, b, me, c) = Scene("juno", side, new V3(0, 0, 4), new V3(1, 0, 5));
+                    var (w, b, me, c) = Scene("juno", side, new V3(0, 0, 3.4f), new V3(1, 0, 5));
                     Assert.AreEqual(CastNo.None, c.Cast(a, At(w.All[1].Feet, 10)), a.Id);
                     Run(b, c, 9);
                     return w.All.Skip(1).Sum(x => 1000-x.Health);

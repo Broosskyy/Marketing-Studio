@@ -70,7 +70,8 @@ namespace Nexus
                     if (f.Grade == FitGrade.No) { if (made && (against == FitWhy.NoSuchPlace || w == 0)) against = f.Why; continue; }
                     if (way == Carry.Absorb && w > 0) f.Grade = FitGrade.Absorbed;
                     else if (!made || w > 0) f.Grade = FitGrade.Adapted;
-                    float score = (int)f.Grade*100+w*10+(made ? 0 : 5)-(wished ? 500 : 0)+(f.Scale == 1 ? 0 : 1);
+                    // A place that is meant for it wins over any other, however the thing has to be held there.
+                    float score = (int)f.Grade*100+w*10+(made ? 0 : 50)-(wished ? 500 : 0)+(f.Scale == 1 ? 0 : 1);
                     if (score < bestScore) { bestScore = score; best = f; best.Socket = s.Id; best.Way = way; }
                 }
             }

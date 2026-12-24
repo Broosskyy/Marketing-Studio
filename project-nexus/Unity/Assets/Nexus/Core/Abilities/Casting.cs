@@ -140,6 +140,7 @@ namespace Nexus
                 return;
             }
             V3 dir = way.Sqr > 1e-6f ? way.Unit : by.View.Unit;
+            bool own = (at-by.Centre).Sqr < 1e-6f;
             for (int i = 0; i < all.Count; i++)
             {
                 var a = all[i];
@@ -152,8 +153,10 @@ namespace Nexus
                     if ((q-Nearest(a, q)).Length-a.Radius <= r) Put(a, along/Math.Max(.01f, range));
                     continue;
                 }
-                V3 to = Nearest(a, at)-at;
-                float dist = Math.Max(0, to.Length-a.Radius);
+                // Around the caster it counts from skin to skin and from axis to axis: a broad body must not lose its reach to its own belly, and what a giant does starts
+                // at the foot as well as at the chest.
+                V3 near = Nearest(a, at), to = near-(own ? Nearest(by, near) : at);
+                float dist = Math.Max(0, to.Length-a.Radius-(own ? by.Radius : 0));
                 if (dist > r) continue;
                 // Whoever stands right in front of the caster is always inside a cone, whatever the angle to the middle is.
                 if (p.Spread == Spread.Cone && dist > a.Radius && V3.Dot(to.Unit, dir) < MathF.Cos(p.Angle*.5f*MathF.PI/180)) continue;
