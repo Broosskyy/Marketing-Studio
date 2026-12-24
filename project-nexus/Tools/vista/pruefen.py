@@ -17,4 +17,5 @@ for f in ('NEW_PLAYER_EXPERIENCE.md', 'WORLD_AND_REGION_CONCEPTS.md', 'welten/ue
     for w in re.findall(r'(?i)[a-z]:[\\/](?:users|nexus)[^\s"<)]*|\\\\users\\\\|URTEIL_[A-Z]+|TODO', t): say(f, 'private path or open place', w)
     print(f, len(L), 'links,', len(re.findall(r'\r\n', open(DOCS+f, encoding='utf8', newline='').read())), 'CRLF')
 have = {p.replace('\\', '/') for d in ('welten', 'einstiege') for p in glob.glob(DOCS+d+'/*')}; pics = {p for p in have if p.endswith('.jpg')}
+import marke; [say('mark Entwurf missing', os.path.basename(p)) for p in marke.concepts() if not marke.marked(p)]; [say(os.path.basename(p), 'over 800 KB') for p in pics if os.path.basename(p).startswith('bogen_') and os.path.getsize(p) > 800*1024]
 print(len(pics), 'pictures,', round(sum(map(os.path.getsize, pics))/1e6, 1), 'MB, not linked:', sorted(os.path.basename(p) for p in pics-used)); print('all good' if not bad else f'{bad} findings'); sys.exit(bad > 0)

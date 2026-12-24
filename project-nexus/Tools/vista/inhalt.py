@@ -125,7 +125,7 @@ EINSTIEGE = [
         risiken='Viermal die Figur wechseln in neun Minuten: Kaum mag man jemanden, ist er weg. Jede Bühne muss sofort sitzen. Drei Regionen auf einmal werden sichtbar, bevor eine fertig ist.',
         einfach='Alle tun dasselbe: einen Brief weitergeben.',
         freund='Sehr gut denkbar: Die eine trägt den Brief, der andere macht den Weg frei, dann wird getauscht.',
-        bilder=[('e5_1_muellerin', 'konzept', 'Erste Hand: Edda schreibt und siegelt.'), ('e5_2_faehrmann', 'konzept', 'Zweite Hand: Bram auf dem See unter dem Berg.'), ('e5_3_seglerin', 'konzept', 'Dritte Hand: Suris Schiff läuft vor dem Sturm aus.'), ('e5_4_motte', 'konzept', 'Vierte Hand: Motte trägt den Brief durch das Tor.'), ('e6_3_fenster', 'konzept', 'Fünfte Hand: Juno.')]),
+        bilder=[('e5_1_muellerin', 'konzept', 'Erste Hand: Edda schreibt und siegelt.'), ('e5_2_faehrmann', 'konzept', 'Zweite Hand: Bram auf dem See unter dem Berg.'), ('e5_3_seglerin', 'konzept', 'Dritte Hand: Suris Schiff liegt am Steg, der Sturm kommt.'), ('e5_4_motte', 'konzept', 'Vierte Hand: Motte trägt den Brief durch das Tor.'), ('e6_3_fenster', 'konzept', 'Fünfte Hand: Juno.')]),
     dict(id='e6', name='Motte zuerst', art='eigene Idee',
         idee='Die ersten Minuten spielt man Motte, Junos kleine Messingmotte. Sie wurde einmal gebaut, um Post auszutragen. Kein Text, keine Anzeige, nichts kann schiefgehen. Sie findet den verlorenen Schlüssel und bringt ihn quer durch die Altstadt nach Hause. Dann wechselt der Blick, und man ist Juno.',
         minuten=[
@@ -149,7 +149,7 @@ EINSTIEGE = [
         risiken='Wer eine Heldin erwartet, beginnt mit einer kleinen Motte aus Messing. Aus der Nähe sieht man Schwächen von Pflaster und Türen. Fantasy kommt auch hier erst durch den Brief.',
         einfach='Es gibt nichts zu lesen. Man folgt dem, was glitzert.',
         freund='Am besten von allen: Eine Person spielt Juno, die andere bleibt Motte. Sie leuchtet, holt Dinge und lenkt Gegner ab, ohne kämpfen zu müssen.',
-        bilder=[('e6_1_briefkasten', 'konzept', 'Motte wacht zwischen den Briefen auf.'), ('e6_2_gasse', 'konzept', 'Über die Altstadt. Häuser und Gelände sind Modelle aus dem Spiel.'), ('e6_3_fenster', 'konzept', 'Junos Fenster. Ab hier spielt man Juno.'), ('e1_2_brief', 'konzept', 'Der Brief wartet auf dem Tisch.'), ('e1_4_diebe', 'konzept', 'Zu zweit gegen die Diebe.')]),
+        bilder=[('e6_1_briefkasten', 'konzept', 'Motte wacht zwischen den Briefen auf.'), ('e6_2_gasse', 'konzept', 'Durch die Altstadt. Häuser und Gelände sind Modelle aus dem Spiel.'), ('e6_3_fenster', 'konzept', 'Junos Fenster. Ab hier spielt man Juno.'), ('e1_2_brief', 'konzept', 'Der Brief wartet auf dem Tisch.'), ('e1_4_diebe', 'konzept', 'Zu zweit gegen die Diebe.')]),
 ]
 
 # order: clear, fun, motivation, story, feasible, classic fantasy players, technology players
@@ -193,7 +193,7 @@ WELTEN = [
         generatoren='`city_nature.py` (Stämme und Äste), `city_gorge.py` (Bach, Boden), Flug und Seil aus dem Spiel für die Ranken'),
     dict(id='tiefenhall', nr=3, name='Tiefenhall', welt='Kharst', motiv='Zwergenstadt im Berg', technik=1, stufe='15 bis 30', aufwand='XL, mit erstem Gruppenverlies',
         kurz='Eine Stadt im Inneren eines Berges, groß genug für eigenes Wetter. Unten fließt Glut, oben fällt Tageslicht durch Kristalle, dazwischen führt eine Brücke zum Tor der Könige.',
-        weit='Weit: die Königsbrücke mit den Terrassenhäusern.', nah='Nah: der stille See unter den Hallen, zwei Bergleute machen Pause.',
+        weit='Weit: die Königsbrücke mit den Terrassenhäusern.', nah='Nah: der stille See unter den Hallen, am Steg wartet das Boot.',
         farben=[('6e6a66', 'behauener Fels'), ('d9a441', 'Gold'), ('e8712a', 'Glut'), ('8cc4ff', 'Lichtkristall'), ('2f3238', 'Tiefe')], tafel=[('cave', 'Höhlenfels'), ('hewn', 'behauener Stein'), ('polish', 'polierter Basalt'), ('gold', 'Gold'), ('forge', 'Glut'), ('crystal', 'Kristall')], material='Behauener Basalt, polierter Stein, Gold in schmalen Bändern, Eisen, Kristall',
         architektur='Achteckige Säulen, nach unten breitere Wände, abgetreppte Türstürze, Standbilder von 50 m Höhe.',
         pflanzen='Bleiche Pilze, Moos an warmen Rissen, Steinfarn am Wasser.',
@@ -226,7 +226,7 @@ WELTEN = [
         generatoren='`city_shore.py` (Ufer), `city_quarter.py` (Häuser), `city_props.py` (Boote, Stege, Kisten), Wasser aus dem Spiel'),
     dict(id='eisfjord', nr=6, name='Skarheim am Glasfjord', welt='Valdrun, hoher Norden', motiv='Eis und Nordlicht', technik=0, stufe='25 bis 40', aufwand='L',
         kurz='Langhäuser mit geschwungenen Firsten an einem gefrorenen Fjord. Draußen ist es blau und still, drinnen brennt das Feuer. Der Unterschied zwischen beidem ist das Spiel.',
-        weit='Weit: Nacht mit Nordlicht über dem Fjord.', nah='Nah: Morgensonne am Eisbogen, der Schlitten ist bereit.',
+        weit='Weit: Sternennacht am Fjord. Das Nordlicht fehlt in diesem Bild noch.', nah='Nah: früher Morgen am Eisbogen, der Schlitten ist bereit.',
         farben=[('dfe9f5', 'Schnee'), ('7fbddb', 'altes Eis'), ('4f3a2a', 'geteertes Holz'), ('ffa84a', 'Herdfeuer'), ('4fd0a0', 'Nordlicht')], tafel=[('darkwood', 'geteertes Holz'), ('snow', 'Schnee'), ('ice', 'klares Eis'), ('turf', 'Torfdach'), ('hide', 'Fell'), ('iron', 'Eisen')], material='Geteertes Holz, Schnee, klares Eis, Fell, Eisen',
         architektur='Langhäuser mit Drachenköpfen am Giebel, Bootshäuser, Steinsetzungen, Brücken aus Eis.',
         pflanzen='Verschneite Fichten, Flechten, Wollgras im kurzen Sommer.',

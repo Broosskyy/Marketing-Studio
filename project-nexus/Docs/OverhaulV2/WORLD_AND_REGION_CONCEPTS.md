@@ -105,7 +105,7 @@ Vorhanden sind Tagesplan, Verkehr, Tiere, drei Arten Stadtereignisse und Reaktio
 
 # Das Multiversum: Urteil, zwölf Universen, gemeinsame Szenen
 
-Stand: Vorschlag zur Entscheidung. Namen sind Arbeitstitel. **Nichts davon ist gebaut.** Bilder zum Durchblättern und Ankreuzen: [welten/uebersicht.html](welten/uebersicht.html). Alle Bilder sind Konzeptbilder aus eigenem Code (`Tools/vista`).
+Stand: Vorschlag zur Entscheidung. Namen sind Arbeitstitel. **Nichts davon ist gebaut.** Bilder zum Durchblättern und Ankreuzen: [welten/uebersicht.html](welten/uebersicht.html). Alle Bilder sind Entwürfe: Konzeptbilder aus eigenem Code (`Tools/vista`), mit dem Wort „Entwurf“ im Bild unten rechts. Schnell vergleichen: [alle Welten auf einem Bogen](welten/bogen_universen.jpg), [die Bildsprachen nebeneinander](welten/bogen_bildsprachen.jpg).
 
 ## Urteil über die zwölf Regionen
 
@@ -583,7 +583,7 @@ Als Paar, so wie die Vision es vorschlägt: eine vertraute und eine fremde Welt.
 
 # Ausarbeitung: die Welt als Ganzes und zwölf Regionen
 
-Stand: Vorschlag zur Entscheidung. **Es wird nichts davon gebaut, bevor du zugestimmt hast.** Bilder zum Durchblättern und Ankreuzen: [welten/uebersicht.html](welten/uebersicht.html). Alle Bilder in diesem Teil sind Konzeptbilder aus eigenem Code (`Tools/vista`), keine Spielbilder.
+Stand: Vorschlag zur Entscheidung. **Es wird nichts davon gebaut, bevor du zugestimmt hast.** Bilder zum Durchblättern und Ankreuzen: [welten/uebersicht.html](welten/uebersicht.html). Alle Bilder in diesem Teil sind Entwürfe (Konzeptbilder aus eigenem Code), keine Spielbilder.
 
 ## Der Zusammenhang
 
@@ -743,8 +743,8 @@ Eine Stadt im Inneren eines Berges, groß genug für eigenes Wetter. Unten flie�
 ![Weit: die Königsbrücke mit den Terrassenhäusern.](welten/tiefenhall_weit.jpg)
 *Weit: die Königsbrücke mit den Terrassenhäusern.*
 
-![Nah: der stille See unter den Hallen, zwei Bergleute machen Pause.](welten/tiefenhall_nah.jpg)
-*Nah: der stille See unter den Hallen, zwei Bergleute machen Pause.*
+![Nah: der stille See unter den Hallen, am Steg wartet das Boot.](welten/tiefenhall_nah.jpg)
+*Nah: der stille See unter den Hallen, am Steg wartet das Boot.*
 
 ![Materialtafel Tiefenhall](welten/tafel_tiefenhall.jpg)
 *Materialtafel, von links: Höhlenfels, behauener Stein, polierter Basalt, Gold, Glut, Kristall*
@@ -824,11 +824,11 @@ Weiße Häuser mit blauen Dächern an der Steilküste, rosa Salzbecken, bunte Se
 
 Langhäuser mit geschwungenen Firsten an einem gefrorenen Fjord. Draußen ist es blau und still, drinnen brennt das Feuer. Der Unterschied zwischen beidem ist das Spiel.
 
-![Weit: Nacht mit Nordlicht über dem Fjord.](welten/eisfjord_weit.jpg)
-*Weit: Nacht mit Nordlicht über dem Fjord.*
+![Weit: Sternennacht am Fjord. Das Nordlicht fehlt in diesem Bild noch.](welten/eisfjord_weit.jpg)
+*Weit: Sternennacht am Fjord. Das Nordlicht fehlt in diesem Bild noch.*
 
-![Nah: Morgensonne am Eisbogen, der Schlitten ist bereit.](welten/eisfjord_nah.jpg)
-*Nah: Morgensonne am Eisbogen, der Schlitten ist bereit.*
+![Nah: früher Morgen am Eisbogen, der Schlitten ist bereit.](welten/eisfjord_nah.jpg)
+*Nah: früher Morgen am Eisbogen, der Schlitten ist bereit.*
 
 ![Materialtafel Skarheim am Glasfjord](welten/tafel_eisfjord.jpg)
 *Materialtafel, von links: geteertes Holz, Schnee, klares Eis, Torfdach, Fell, Eisen*
