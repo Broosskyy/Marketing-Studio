@@ -6,14 +6,14 @@ namespace Nexus
     /// Near sounds of the place, on top of the wide beds of city and wilderness in World/Look.cs: water laps where there is water within earshot, and
     /// it blows on roofs and towers. One ray every tenth of a second looks around, so this costs next to nothing.
     /// </summary>
-    public sealed class Ambience : MonoBehaviour
+    public sealed class AmbientSound : MonoBehaviour
     {
         readonly bool[] wet = new bool[8];
         AudioSource water, height;
         float next;
         int at;
 
-        public static void Create(Transform root) => Kit.Child(root, "Ambience").gameObject.AddComponent<Ambience>();
+        public static void Create(Transform root) => Kit.Child(root, "Ambience").gameObject.AddComponent<AmbientSound>();
         void Start()
         {
             water = Sfx.Loop("water_loop", transform, 5, true);

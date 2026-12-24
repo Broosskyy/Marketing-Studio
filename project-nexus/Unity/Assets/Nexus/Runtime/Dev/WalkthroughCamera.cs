@@ -541,7 +541,7 @@ namespace Nexus
                 yield return Scene("Kestrel", Drive(Game.Car, road+Vector3.up*.4f, yaw, 14));
                 foreach (var v in Vehicle.All.ToArray()) if (v && v != Game.Car && (v is Tank || v is Mech || v is Board)) yield return Scene(v.Title, Drive(v, road+Vector3.up*.4f, yaw, 9));
             }
-            if (Wanted("sizes")) yield return Sizes(open);
+            if (Wanted("sizes")) yield return BodySizes(open);
             if (Wanted("talks")) yield return Talks(open, walls);
             if (Wanted("states")) yield return States(open);
             if (Wanted("modes")) yield return Modes(open, walls);
@@ -622,7 +622,7 @@ namespace Nexus
         /// The same hero as small as a cat and as tall as a house, on the open square and in a street: does the camera fit every size? The body is only scaled for
         /// the pictures, it does not walk, because the movement still counts with a capsule of 1.8 m.
         /// </summary>
-        IEnumerator Sizes(Vector3 open)
+        IEnumerator BodySizes(Vector3 open)
         {
             var h = Game.Hero;
             yield return Dress(Form.Suit, "halcyon");

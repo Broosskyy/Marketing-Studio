@@ -20,16 +20,16 @@ namespace Nexus
         static string N(float v, string f = "0.00") => v.ToString(f, System.Globalization.CultureInfo.InvariantCulture);
 
         // ---- film: every picture at a fixed step of game time, however long the PC needs for it
-        bool rolling; int reel; string reelName; const int Rate = 30;
+        bool pilotFilm; int reel; string reelName; const int Rate = 30;
         void Roll(string name)
         {
-            if (!Environment.GetCommandLineArgs().Contains("-nexus-film")) return; if (rolling) { Cut(); } reelName = Path.Combine(outDir, "film_"+name); if (Directory.Exists(reelName)) Directory.Delete(reelName, true); Directory.CreateDirectory(reelName); rolling = true; reel = 0; PilotCam.Film = true; Time.captureDeltaTime = 1f/Rate; StartCoroutine(Rolling());
+            if (!Environment.GetCommandLineArgs().Contains("-nexus-film")) return; if (pilotFilm) { Cut(); } reelName = Path.Combine(outDir, "film_"+name); if (Directory.Exists(reelName)) Directory.Delete(reelName, true); Directory.CreateDirectory(reelName); pilotFilm = true; reel = 0; PilotCam.Film = true; Time.captureDeltaTime = 1f/Rate; StartCoroutine(Rolling());
         }
-        void Cut() { rolling = PilotCam.Film = false; Time.captureDeltaTime = 0; }
+        void Cut() { pilotFilm = PilotCam.Film = false; Time.captureDeltaTime = 0; }
         IEnumerator Rolling()
         {
             string dir = reelName; var end = new WaitForEndOfFrame(); var t = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
-            while (rolling && dir == reelName) { yield return end; if (!rolling || dir != reelName) break; t.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); t.Apply(false); File.WriteAllBytes(Path.Combine(dir, $"{reel++:00000}.jpg"), t.EncodeToJPG(88)); } Destroy(t);
+            while (pilotFilm && dir == reelName) { yield return end; if (!pilotFilm || dir != reelName) break; t.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); t.Apply(false); File.WriteAllBytes(Path.Combine(dir, $"{reel++:00000}.jpg"), t.EncodeToJPG(88)); } Destroy(t);
         }
         /// <summary>Game time, so that a film and a normal run do the same.</summary>
         static IEnumerator Pass(float s) { yield return new WaitForSeconds(s); }
@@ -111,7 +111,7 @@ namespace Nexus
             PF.Setup("b"); yield return null; { var m = PF.Mine.gameObject.AddComponent<PilotMind>(); m.B = PF.Mine; var rival = Who("Tor"); PF.Done.Clear(); Roll("b"); float t0 = Time.time, next = 1.6f; int k = 0; yield return Till(() =>
                 {
                     float t = Time.time-t0; Vector3 mid = Vector3.zero; int n = 0; foreach (var b in PF.Bodies_) if (b.Alive) { mid += b.transform.localPosition; n++; } mid /= Mathf.Max(1, n); float a = 200+t*7; Vector3 off = Quaternion.Euler(0, a, 0)*Vector3.forward*15; PF.Eye.Fov = 46; Vector3 at = mid+off+Vector3.up*4.6f; PF.Eye.At = PF.Eye.At.HasValue ? Vector3.Lerp(PF.Eye.At.Value, at, Time.deltaTime*3) : at; PF.Eye.To = PF.Eye.To.HasValue ? Vector3.Lerp(PF.Eye.To.Value, mid+Vector3.up*2.2f, Time.deltaTime*4) : mid; if (t > next) { next += 2.7f; if (k++ < 9) StartCoroutine(Shot("together")); }
-                    if (t > 34 && rolling) Cut(); return !rival.Alive || PF.Bodies_.All(b => b.Side == 1 || !b.Alive);
+                    if (t > 34 && pilotFilm) Cut(); return !rival.Alive || PF.Bodies_.All(b => b.Side == 1 || !b.Alive);
                 }, 70); Cut(); Value($"together: {(rival.Alive ? "not won" : "won")} after {N(Time.time-t0, "0.0")} s, "+string.Join(", ", PF.Bodies_.Where(b => b.Side == 0).Select(b => $"{b.Being.Name} {N(b.Health, "0")}/{N(b.Max, "0")}, dealt {N(PF.Done.Where(x => x.Key.StartsWith(b.Key+" ")).Sum(x => x.Value), "0")}"))); Check("the three together win against the giant", !rival.Alive); yield return Pass(1.2f); yield return Shot("end"); }
             PF.Heard -= hear; Check("nothing went wrong on the way", errors == 0); PilotPanel.Text = true; yield return ClosePilot();
         }

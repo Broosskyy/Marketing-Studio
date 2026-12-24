@@ -343,7 +343,7 @@ namespace Nexus
 
             // ---- the place: water where there is water, wind where it is high
             Vector3 shore = default;
-            if (Find((p, v) => { shore = p; return Ambience.Wet(p+v*9+Vector3.up*3) && Ambience.Wet(p+v*17+Vector3.up*3) && Ambience.Wet(p+Quaternion.Euler(0, 45, 0)*v*17+Vector3.up*3); }, 12, 400))
+            if (Find((p, v) => { shore = p; return AmbientSound.Wet(p+v*9+Vector3.up*3) && AmbientSound.Wet(p+v*17+Vector3.up*3) && AmbientSound.Wet(p+Quaternion.Euler(0, 45, 0)*v*17+Vector3.up*3); }, 12, 400))
             {
                 yield return Place(shore, Vector3.forward);
                 yield return Wait(3);
@@ -439,7 +439,7 @@ namespace Nexus
 
         // ---------------------------------------------------------------- film with sound
         bool rolling;
-        int filmed, topped;
+        int pictured, topped;
         /// <summary>One picture and its samples per frame. The engine runs in steps of a thirtieth of a second and renders the sound for exactly that time.</summary>
         IEnumerator FilmCrew()
         {
@@ -491,7 +491,7 @@ namespace Nexus
                 x.ReadPixels(new Rect(0, 0, W, H), 0, 0, false);
                 x.Apply(false);
                 RenderTexture.active = old;
-                File.WriteAllBytes(Path.Combine(outDir, $"film_{filmed++:0000}.jpg"), x.EncodeToJPG(88));
+                File.WriteAllBytes(Path.Combine(outDir, $"film_{pictured++:0000}.jpg"), x.EncodeToJPG(88));
                 yield return null;
             }
             AudioRenderer.Stop();
@@ -513,7 +513,7 @@ namespace Nexus
                 return Free(p, p+v*42) && Free(p, p+Quaternion.Euler(0, 90, 0)*v*12) && Free(p, p+Quaternion.Euler(0, -90, 0)*v*12);
             });
             var cuts = new StringBuilder("scene;first picture\n");
-            void Scene(string n) => cuts.AppendLine($"{n};{filmed}");
+            void Scene(string n) => cuts.AppendLine($"{n};{pictured}");
             IEnumerator For(float s) { yield return new WaitForSeconds(s); }
             IEnumerator Go(string n, float s, Vector2 move, string keep = null, string press = null)
             {
@@ -607,7 +607,7 @@ namespace Nexus
             Duel.Begin(roof, yaw, () => over = true);
             yield return Until(() => Postmaster.Now && Postmaster.Now.Awake, 10);
             yield return null;
-            Check($"first half of the film: {filmed} pictures", filmed > 600);
+            Check($"first half of the film: {pictured} pictures", pictured > 600);
             string first = Path.Combine(outDir, "film.wav");
             if (File.Exists(first)) { File.Delete(Path.Combine(outDir, "film_a.wav")); File.Move(first, Path.Combine(outDir, "film_a.wav")); }
             Scene("boss");
@@ -624,7 +624,7 @@ namespace Nexus
             yield return crew;
             Duel.Cancel();
             File.WriteAllText(Path.Combine(outDir, "cuts.csv"), cuts.ToString());
-            Check($"film with sound: {filmed} pictures, {filmed/30f:0} s", filmed > 1500);
+            Check($"film with sound: {pictured} pictures, {pictured/30f:0} s", pictured > 1500);
             Check($"the sum of all sounds is never cut off ({topped} samples at the top, deepest cut of the ceiling {20*Mathf.Log10(Ceiling.Deepest):0.0} dB)", topped == 0);
         }
         /// <summary>A sign that can be parried is about to end.</summary>

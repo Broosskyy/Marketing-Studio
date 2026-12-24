@@ -29,14 +29,14 @@ namespace Nexus
         static float Median(List<float> l) { if (l.Count == 0) return 0; var s = l.OrderBy(v => v).ToList(); return s[s.Count/2]; }
 
         // ---- film: every frame as a picture, time stands still while it is written
-        bool filming; int pictures;
+        bool realmFilm; int pictures;
         IEnumerator Film(string name)
         {
-            string dir = Path.Combine(outDir, "film_"+name); Directory.CreateDirectory(dir); filming = true; pictures = 0; Time.captureFramerate = 30;
-            while (filming) { yield return new WaitForEndOfFrame(); var t = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(dir, $"{++pictures:0000}.jpg"), t.EncodeToJPG(88)); Destroy(t); yield return null; }
+            string dir = Path.Combine(outDir, "film_"+name); Directory.CreateDirectory(dir); realmFilm = true; pictures = 0; Time.captureFramerate = 30;
+            while (realmFilm) { yield return new WaitForEndOfFrame(); var t = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(dir, $"{++pictures:0000}.jpg"), t.EncodeToJPG(88)); Destroy(t); yield return null; }
             Time.captureFramerate = 0;
         }
-        /// <summary>Seconds of game time, also while filming.</summary>
+        /// <summary>Seconds of game time, also while realmFilm.</summary>
         static IEnumerator Beat(float s) { yield return new WaitForSeconds(s); }
 
         IEnumerator Settle(RealmStage R) { yield return Until(() => R.Now.Stage == null || R.Now.Stage.Waiting == 0, 30); yield return Wait(.3f); }
@@ -72,7 +72,7 @@ namespace Nexus
                 Controls.AutoMove = Vector2.up; Controls.Keep("boost", true); Cam.Yaw = 90; if ((Time.frameCount&31) == 0 && h.Grounded && (P.In(h.transform.position)-last).Sqr < .02f) { Controls.Press("jump"); leapt++; } yield return null; var q = P.In(h.transform.position); float step = MathF.Sqrt((q-last).Sqr); way += step; last = q; Vector3 side = h.transform.position-R.Now.At; off = Mathf.Max(off, Mathf.Sqrt(side.x*side.x+side.z*side.z)); worst = Mathf.Max(worst, Time.unscaledDeltaTime); if (!h.Grounded) air += Time.deltaTime;
                 float a = Vector3.Angle(new Vector3(q.X, q.Y, q.Z), new Vector3(start.X, start.Y, start.Z)); if (!shotSide && a > 80) { shotSide = true; yield return Shot("pebble_quarter"); } if (!shotFar && a > 165) { far = shotFar = true; yield return Shot("pebble_other_side"); } if (far && a < 20) back = true;
             }
-            Controls.LetGo(); filming = false; Check($"once around the Pebble on foot: {way:0} m in {Time.time-t0:0} s, {leapt} jumps over obstacles, hero stays within {off*100:0.0} cm of the top, worst frame {worst*1000:0} ms", back && off < 1.5f); yield return Shot("pebble_round");
+            Controls.LetGo(); realmFilm = false; Check($"once around the Pebble on foot: {way:0} m in {Time.time-t0:0} s, {leapt} jumps over obstacles, hero stays within {off*100:0.0} cm of the top, worst frame {worst*1000:0} ms", back && off < 1.5f); yield return Shot("pebble_round");
             // Dig here, so that there is something to find again.
             var q0 = P.In(h.transform.position); var hole = R.Now.Stage.World.Do(R.Ready(), new MatterAsk { Do = MatterDo.Take, At = q0+new V3(0, 0, 0)+Ahead(P, h, 5), Radius = 3, Force = 200 }); Check($"the Pebble can be dug ({hole.Cells} cells, {hole.No})", hole.Ok); yield return Settle(R); yield return Shot("pebble_dug");
             // Save, forget everything, load from the disk.
@@ -130,7 +130,7 @@ namespace Nexus
             W.Plots.Add(new Plot { Id = "neighbour", Owner = "somebody", X0 = 10, Y0 = -10, Z0 = -14, X1 = 20, Y1 = 20, Z1 = -6 }); h.Teleport(S.Out(12, .2f, -4), 180); yield return null; var no = W.Do(R.Ready(), new MatterAsk { Do = MatterDo.Break, At = new V3(15, -.5f, -10), Radius = 2, Force = 200 }); var gate = W.Do(R.Ready(), new MatterAsk { Do = MatterDo.Break, At = new V3(0, -.5f, -13), Radius = 1, Force = 200 }); Check($"foreign ground and the gate stay whole ({no.No}, {gate.No})", no.No == MatterNo.Forbidden && gate.No == MatterNo.Guarded); W.Plots.Remove(W.Plots.Find("neighbour"));
             // Everything back.
             yield return LookAt(new V3(-1, .1f, -7), new V3(-12, 5, 6)); double ms = Time.realtimeSinceStartupAsDouble; var (back, left) = W.Restore("owner", d => true); ms = (Time.realtimeSinceStartupAsDouble-ms)*1000; Check($"the place is as before: {back} cells back, {left} left, {W.Grid.Edits} still different, {ms:0} ms", W.Grid.Edits == 0 && left == 0); Check("and the matter is accounted for", W.Held()+D.Bag.Total+D.Things.Sum(q => q.Grams) == sum); yield return Settle(R); yield return Beat(.8f); yield return Shot("restored"); log.AppendLine("  still owed: "+string.Join(", ", W.Debts.Select(d => d.Key+" "+d.Value.Save())));
-            filming = false; yield return null; yield return null; Look.Rate = 1/90f; Check("no errors in the log", errors == bugs);
+            realmFilm = false; yield return null; yield return null; Look.Rate = 1/90f; Check("no errors in the log", errors == bugs);
         }
 
         // ================================================================ techniques compared
