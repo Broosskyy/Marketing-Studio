@@ -347,6 +347,13 @@ namespace Nexus
         {
             if (l.k > .7f && Kit.Flat(land-l.land).sqrMagnitude < .16f*big*big) land = l.land;
         }
+        /// <summary>A foot that let go late, after a turn or a brake, still gets the time of a quick step. Until it has landed the whole cycle waits for it.</summary>
+        float Hurry()
+        {
+            float most = 1, least = .16f*Mathf.Sqrt(Mathf.Max(.05f, big));
+            if (placed) foreach (var l in legs) if (!l.down) most = Mathf.Min(most, (1-l.lifted)*pace.Cycle/least);
+            return Mathf.Max(.2f, most);
+        }
         bool OthersDown(Leg l) { foreach (var o in legs) if (o != l && !o.down) return false; return true; }
         /// <summary>The clips of a family already carry its width. This is the family's own factor, so that a personal variation counts on top.</summary>
         float Family => Gaits.Get(Gait.Id).Width;
@@ -613,9 +620,11 @@ namespace Nexus
         }
         Vector3 Knee(Leg l, Quaternion level, float w)
         {
-            // Between the direction of the pelvis and that of the foot, a little outwards.
-            Vector3 hip = Vector3.ProjectOnPlane(T[hips].rotation*Vector3.forward, Vector3.up).normalized, foot = Quaternion.Euler(0, l.yaw, 0)*Vector3.forward;
-            Vector3 want = (hip+foot*.9f+level*new Vector3(l.side*.10f*Gait.Width, 0, 0)).normalized;
+            // Between the direction of the pelvis and that of the foot, a little outwards. When the body turns over a standing foot until both point against each other,
+            // the pelvis wins again: a plain mean of two opposite directions would throw the knee to the other side within two frames.
+            Vector3 hip = Vector3.ProjectOnPlane(T[hips].rotation*Vector3.forward, Vector3.up).normalized;
+            float toFoot = Mathf.DeltaAngle(Mathf.Atan2(hip.x, hip.z)*Mathf.Rad2Deg, l.yaw)*Mathf.Deg2Rad;
+            Vector3 want = (Quaternion.AngleAxis(38*Mathf.Sin(toFoot), Vector3.up)*hip+level*new Vector3(l.side*.05f*Gait.Width, 0, 0)).normalized;
             // The knee opens around the side axis of the hips. So it points ahead below a hanging leg and up on a raised one, without turning over in between.
             Vector3 down = (l.goal-T[l.thigh].position).normalized, open = Vector3.Cross(down, Vector3.Cross(Vector3.up, want));
             if (open.sqrMagnitude > .01f) want = open.normalized;
