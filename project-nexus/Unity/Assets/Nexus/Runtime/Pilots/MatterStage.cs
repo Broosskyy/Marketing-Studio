@@ -46,7 +46,8 @@ namespace Nexus
         readonly HashSet<long> asked = new HashSet<long>(); Material mat; bool cubes;
         static readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
         static double Ms => clock.Elapsed.TotalMilliseconds;
-        const int Hands = 3;
+        /// <summary>Chunks in work at the same time. Each needs two frames, so this decides how fast a realm appears.</summary>
+        public static readonly int Hands = Math.Max(2, Math.Min(8, Environment.ProcessorCount-2));
         /// <summary>The same for baking and for the collider, otherwise the main thread bakes everything a second time.</summary>
         const MeshColliderCookingOptions Cook = MeshColliderCookingOptions.UseFastMidphase | MeshColliderCookingOptions.CookForFasterSimulation;
         static readonly VertexAttributeDescriptor[] layout = { new VertexAttributeDescriptor(VertexAttribute.Position), new VertexAttributeDescriptor(VertexAttribute.Normal), new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4), new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2) };
