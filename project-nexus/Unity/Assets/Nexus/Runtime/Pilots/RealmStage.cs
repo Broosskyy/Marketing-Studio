@@ -44,7 +44,7 @@ namespace Nexus
         public static RealmStage Open(Transform parent) { if (I) return I; I = Kit.Child(parent, "Realms").gameObject.AddComponent<RealmStage>(); MatterTool.Create(I.transform); return I; }
         void Awake()
         {
-            var key = new byte[32]; new System.Random(Environment.TickCount).NextBytes(key); House = new Gatehouse(key); Me = new Traveller { Id = "me", Has = f => Game.Profile.Flag(f), State = Carried }; Now = Of(RealmBook.Meridian); House.Enter(Me);
+            var key = new byte[32]; new System.Random(Environment.TickCount).NextBytes(key); House = new Gatehouse(key); Me = new Traveller { Id = "me", Has = f => Game.Profile.Flag(f), State = Owned }; Now = Of(RealmBook.Meridian); House.Enter(Me);
             var save = Save; if (save != null) { Doer.Bag.Load(save.bag); foreach (string t in save.things) { var m = Made.Load(t); if (m != null) Doer.Things.Add(m); } } Doer.Bag.Room = 400_000_000;
         }
         void OnDestroy() { Restore(); if (sky) Destroy(sky); if (I == this) I = null; }
@@ -68,11 +68,14 @@ namespace Nexus
         void OnApplicationQuit() => Write(); void OnApplicationPause(bool p) { if (p) Write(); }
 
         /// <summary>Everything that has to be the same on the other side, in one line.</summary>
-        public static string Carried()
+        static readonly List<Num> none = new List<Num>();
+        public static string Carried() => Owned()+(Game.Hero ? Game.Hero.Form.ToString() : "");
+        /// <summary>What the gate compares before and after. The form is not in it, a strong one may run out on the way.</summary>
+        static string Owned()
         {
-            // The whole profile except clock and playing time, and the form the body is in.
-            var d = Game.Profile.Data; float time = d.playtime; double saved = d.saved; d.playtime = 0; d.saved = 0;
-            try { return JsonUtility.ToJson(d)+(Game.Hero ? Game.Hero.Form.ToString() : ""); } finally { d.playtime = time; d.saved = saved; }
+            // The whole profile. Clock, playing time and the prices of the market belong to the world and go on meanwhile.
+            var d = Game.Profile.Data; float time = d.playtime; double saved = d.saved; var supply = d.supply; d.playtime = 0; d.saved = 0; d.supply = none;
+            try { return JsonUtility.ToJson(d); } finally { d.playtime = time; d.saved = saved; d.supply = supply; }
         }
 
         // ---------------------------------------------------------------- places
