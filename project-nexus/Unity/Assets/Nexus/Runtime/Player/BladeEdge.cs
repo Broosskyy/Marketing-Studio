@@ -20,7 +20,7 @@ namespace Nexus
         bool fresh, lastBlow;
         ITarget prey;
 
-        /// <summary>Of the last blow, for tests: how near the edge itself came to the target that was struck.</summary>
+        /// <summary>Of the last blow, for tests: how near the visible weapon came to the target that was struck.</summary>
         public float Closest { get; private set; }
         public int Struck => struck.Count; public float Late_ => clock-hitAt; public int Blows { get; private set; }
 
@@ -82,7 +82,7 @@ namespace Nexus
                 {
                     float k = steps == 1 ? 1 : (s+1)/(float)steps, m = Away(c, Vector3.Lerp(l[old].A, l[now].A, k), Vector3.Lerp(l[old].B, l[now].B, k));
                     if (m > wide) continue;
-                    Closest = Mathf.Max(0, m-t.Radius);
+                    Closest = Mathf.Max(0, m-t.Radius-held.D.Edge);
                     return true;
                 }
             }

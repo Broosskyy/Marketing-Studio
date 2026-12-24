@@ -34,22 +34,25 @@ namespace Nexus
             Game.God = false;
         }
 
-        /// <summary>A target that does not think, walk or fall. It only takes damage.</summary>
-        static Foe Post(Vector3 p)
+        /// <summary>Targets that do not think, walk or fall. They only take damage, and that only after the moment in which every enemy forms and is safe.</summary>
+        IEnumerator Posts(params Vector3[] at)
         {
-            var f = Dummy<Lancer>(p, 900000);
-            f.enabled = false;
-            return f;
+            posts = at.Select(p => (Foe)Dummy<Lancer>(p, 900000)).ToArray();
+            yield return Wait(.6f);
+            for (int i = 0; i < posts.Length; i++)
+            {
+                posts[i].enabled = false;
+                posts[i].transform.position = new Vector3(at[i].x, posts[i].transform.position.y, at[i].z);
+            }
         }
+        Foe[] posts;
         IEnumerator Blows(string body, string blade, Vector3 at, int count, StringBuilder t)
         {
             var h = Game.Hero;
             yield return Hand_(blade, at);
             Clear();
-            var front = Post(at+Vector3.forward*2.4f);
-            var behind = Post(at+Vector3.back*1.7f);
-            var far = Post(at+Vector3.right*9);
-            yield return Wait(.5f);
+            yield return Posts(at+Vector3.forward*2.4f, at+Vector3.back*1.7f, at+Vector3.right*9);
+            Foe front = posts[0], behind = posts[1], far = posts[2];
             int landed = 0, wrong = 0, done = 0, seen = h.Blade.Blows;
             float worst = 0, left = 0, out_ = far.Health;
             var names = new List<string>();
@@ -108,8 +111,8 @@ namespace Nexus
             var g = h.Rig.Grip;
             var own = g.Fit;
             g.Fit = new FitDef { Hands = false };
-            var post = Post(at+Vector3.forward*14);
-            yield return Wait(.4f);
+            yield return Posts(at+Vector3.forward*14);
+            var post = posts[0];
             Controls.Keep("aim", true);
             for (float s = 0; s < .9f; s += Time.deltaTime) { Aim(post.Center); yield return null; }
             float off = g.Read(h.Guns.AimPoint).Muzzle, a = post.Health;

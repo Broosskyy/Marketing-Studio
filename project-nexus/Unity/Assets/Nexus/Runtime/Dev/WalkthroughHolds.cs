@@ -139,7 +139,9 @@ namespace Nexus
             var h = Game.Hero;
             Controls.LetGo();
             if (h.Flying && !p.StartsWith("hover") && p != "fly") { h.Teleport(at, 0); yield return Wait(.3f); }
-            if ((h.transform.position-at).sqrMagnitude > 16 && p != "fly" && !p.StartsWith("hover")) yield return Place(at, Vector3.forward);
+            // room to run: straight ahead the edge of the fountain comes after a dozen metres, and climbing it is another motion
+            if (p == "run" || p == "sprint") yield return Place(at-Vector3.forward*7, Vector3.forward);
+            else if ((h.transform.position-at).sqrMagnitude > 16 && p != "fly" && !p.StartsWith("hover")) yield return Place(at, Vector3.forward);
             Cam.Yaw = 0;
             Cam.Pitch = p == "aim_up" ? -40 : p == "aim_down" ? 35 : 2;
             int cut = p.LastIndexOf('_');
