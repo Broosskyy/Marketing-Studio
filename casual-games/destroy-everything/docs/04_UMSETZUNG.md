@@ -1042,3 +1042,4 @@ Anlass: Das Laden war geprüft (Paket 103), jetzt das Spielen selbst im echten B
 - **Nicht geprüft:** ein echtes Handy, Safari auf dem iPhone. Dort kann der Ton nach der Rückkehr erst mit der ersten Berührung wieder einsetzen.
 - **Spielstände:** kein neues Feld.
 - **Geprüft:** Spieltest 1576, Layout in drei Größen und beiden Sprachen, dazu neuer Spieler, Stand nach 450 Läufen und beide Drehrichtungen, Sprachscan, Dauertest, Online-Gesamttest 50, Server 15/18/16/22, Web: erster Aufruf 10/10, Update 10/10, Spielstand-Umzug 9/9, App-Wechsel 8/8.
+- **Gerätetest:** Lauf 51662736443 war auf einem von vier Geräten (Android 16) rot, „Bild kommt nicht zurück". Bild und Protokoll zeigen den Android-Startbildschirm: Android hat den Startbefehl vor der Home-Taste ausgeführt und das Spiel danach weggelegt. Der Test öffnet das Spiel jetzt in diesem Fall ein zweites Mal und zählt mit (höchstens 3 von 12). Ein schwarzes Bild im Vordergrund bleibt ein Fehler.

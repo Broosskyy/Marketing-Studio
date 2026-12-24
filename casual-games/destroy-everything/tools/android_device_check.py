@@ -125,7 +125,8 @@ def header(seconds=75):
 def explain(word, turn, clock):
     """Everything about the moment in which the picture stayed away."""
     own = running()
-    print("%s %d stayed black, running %s, in front %s" % (word, turn, own, in_front()))
+    front = in_front()
+    print("%s %d: %s, running %s, in front %s" % (word, turn, "stayed black" if front else "the game is not on top", own, front))
     for line in shell("dumpsys SurfaceFlinger --list | grep -i destroyeverything").splitlines()[:8]: print("%s layer %s" % (word, line))
     for line in [l.strip() for l in shell("dumpsys activity activities").splitlines() if re.search(r"ResumedActivity|mVisible|state=", l) and (APP in l or "state=" in l)][:8]: print("%s activity %s" % (word, line[:200]))
     lines = adb("logcat", "-d", "-T", clock, limit=60).splitlines()
@@ -223,17 +224,21 @@ for turn in range(5):
     if not shown: explain("RETURN", turn, clock)
 check(bool(running()) and in_front() and min(times) >= 0, "returning works 5 times, picture is back after %s s" % ", ".join("%.0f" % t for t in times))
 # Very quick returns: the moment in which Android may already have taken the drawing surface away.
-times = []
+# Home and start come almost together. Android may carry them out the other way round and leave its own home
+# screen on top (run 51662736443). That is no black picture: a player taps the icon once more, and so does this.
+times, overtaken = [], []
 for turn in range(12):
     clock = shell("date '+%m-%d %H:%M:%S.000'").strip()
     shell("input keyevent 3"); time.sleep(0.15 * (turn % 6))
     start(); since = time.time(); shown = False
     while not shown and time.time() - since < 25:
-        time.sleep(0.5); shown = in_front() and len(picture(None).resize((40, 80)).getcolors(3200)) > 200
+        time.sleep(0.5); ahead = in_front(); shown = ahead and len(picture(None).resize((40, 80)).getcolors(3200)) > 200
+        if not ahead and turn not in overtaken and time.time() - since > 6:
+            overtaken.append(turn); print("note: Android's home screen stayed on top after quick return %d, started again" % turn); start(); since = time.time()
     times.append(time.time() - since if shown else -1.0)
     if not shown: picture("06_quick_%d" % turn); explain("QUICK", turn, clock)
 helped = guard_log()
-check(bool(running()) and min(times) >= 0, "12 quick returns, picture is back after %s s, the picture guard helped %d times" % (", ".join("%.0f" % t for t in times), helped))
+check(bool(running()) and min(times) >= 0 and len(overtaken) <= 3, "12 quick returns, picture is back after %s s, the picture guard helped %d times, home screen on top %d times" % (", ".join("%.0f" % t for t in times), helped, len(overtaken)))
 # The same fault on purpose: from outside, with Java's debugger, the drawing thread is told that its surface is bad.
 if break_surface():
     came = wait(lambda: guard_log() > helped, 20, 1.0); time.sleep(3)
