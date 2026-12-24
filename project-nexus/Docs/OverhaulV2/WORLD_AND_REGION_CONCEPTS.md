@@ -103,52 +103,518 @@ Vorhanden sind Tagesplan, Verkehr, Tiere, drei Arten Stadtereignisse und Reaktio
 
 <!-- Regionen: Anfang, erzeugt aus Tools/vista/inhalt.py -->
 
+# Das Multiversum: Urteil, zwölf Universen, gemeinsame Szenen
+
+Stand: Vorschlag zur Entscheidung. Namen sind Arbeitstitel. **Nichts davon ist gebaut.** Bilder zum Durchblättern und Ankreuzen: [welten/uebersicht.html](welten/uebersicht.html). Alle Bilder sind Konzeptbilder aus eigenem Code (`Tools/vista`).
+
+## Urteil über die zwölf Regionen
+
+Die zwölf Regionen sind als Landschaften stark, aber als Multiversum zu eng. Zehn davon sind Fantasy oder grenzen daran, zwei sind Städte. Sie unterscheiden sich in Wetter, Baustoff und Kultur. Sie unterscheiden sich kaum darin, **was dort überhaupt gilt**: Überall fällt man nach unten, überall ist ein Stein ein Stein, fast überall leben Menschen in Häusern.
+
+| Region | Einordnung | Was dort grundsätzlich anders ist | Folgerung |
+|---|---|---|---|
+| Harrenmark | Fantasy | Eide wirken. Sonst vertraute Welt | bleibt: bester ruhiger Anfang |
+| Flüsterforst | Fantasy | Größe der Bäume | bleibt: Gegenstück zur Wiese |
+| Tiefenhall | Fantasy mit Dampf | Stein erinnert sich an seine Last | bleibt: erstes Gruppenverlies |
+| Hohenklang | Fantasy | Klang trägt, leicht veränderte Schwere | bleibt: Brücke zu Hallgrund |
+| Windkliff | Seefahrt, fantasynah | Gezeiten nach Uhr | bleibt: Schiffe für Reisen |
+| Skarheim | Fantasy | Kälte, sonst vertraut | später: am leichtesten entbehrlich |
+| Aschgärten | Fantasy | fließendes Gestein | bleibt: stärkstes Bild für Zerstörung und Wachstum |
+| Schimmermoor | Grenzland | zwei Welten zugleich, die Naht ist sichtbar | wird wichtiger: Muster für jede Begegnung von Welten |
+| Ebbstadt | Seefahrt, versunken | Meer kommt und geht | bleibt: Tor nach Thalm |
+| Sarhim | Wüste, Orient | Glas speichert Stimmen | bleibt, mit Vorsicht vor Klischees |
+| Sonnenkai | Stadt von heute | nichts, bewusst normal | bleibt: Heimat und Vergleichsmaß |
+| Untermarkt | Stadt der Zukunft | Körper sind umschreibbar | bleibt: Gegenstück zum Sonnenkai |
+
+**Was fehlt:**
+
+- **Welten aus einer anderen Form:** nichts ist geometrisch, gesetzt oder abstrakt.
+- **Welten, die selbst leben oder arbeiten:** nichts organisches Inneres, nichts Mechanisches als Ganzes.
+- **Andere Naturgesetze:** Schwere, Zeit, Stoff und Größe sind überall gleich. Genau das macht ein Multiversum aber spürbar.
+- **Bewohner, die keine Menschen sind:** Fast alle Regionen gehören Menschen, Elfen oder Zwergen.
+- **Weltraum und kleine Himmelskörper:** Halde Neun steht nur in der Tabelle.
+- **Orte, an denen die Welten aufeinandertreffen.** Bisher gab es das nur im Schimmermoor. Dafür sind die gemeinsamen Szenen weiter unten.
+
+**Eine Regel aus meinem ersten Entwurf passt nicht mehr und ist geändert.** Dort stand, dass Technik in Fantasy-Welten nicht funktioniert und der Anzug dort nur Kleidung ist. Das würde Figuren auf ihr Herkunftsgenre festlegen. Neu gilt: **Jede Fähigkeit und jede Ausrüstung funktioniert überall. Das Gesetz einer Welt verändert, wie sie wirkt und was sie kostet, aber es verbietet sie nicht.**
+
+## Gesetze
+
+**Wie Gesetze reisen.** Jedes Wesen bringt seine Eigenart mit, jeder Ort sein Gesetz. Treffen beide aufeinander, gewinnt niemand, sondern es entsteht etwas Drittes. Ein Kuller auf Harrenmarks Wiese rollt weiter als alle anderen, wird aber vom Gras gebremst. Ein Ritter in Schwungland kann seinen Schild nicht mehr halten, dafür wirft der Schild jeden Schlag zurück.
+
+| Begegnung | Was entsteht |
+|---|---|
+| Tangra trifft Hallgrund | Töne bekommen Kanten. Ein Akkord wird zu einem Körper, den man aufheben kann. |
+| Setzland trifft Ahm | Blöcke wachsen zu. Wer baut, muss schneller sein als die Heilung. |
+| Quer trifft Thalm | Ein Meer, das an der Decke liegt. Boote fahren kopfüber über die Stadt. |
+| Leihland trifft Gangwerk | Man leiht einem Rad die Leichtigkeit einer Feder, und ein ganzer Berg beginnt sich zu drehen. |
+| Jahrland trifft Aschgärten | Links glüht der Berg, rechts steht auf demselben Hang ein Wald. |
+| Sternsaat trifft Meridian | Über dem Hafen geht ein Stern auf, der nur der Stadt gehört. Nachts ist es hell, und die Schatten zeigen in die falsche Richtung. |
+
+## Zwölf weitere Universen
+
+Sie unterscheiden sich in der Art, nicht im Wetter. Jedes hat ein Gesetz, das man in einem Satz sagen kann.
+
+Drei dieser Universen sind Vorschläge, die mir so aus keinem Spiel bekannt sind: **Jahrland**, **Leihland** und **Hallgrund**. Das ist eine Selbsteinschätzung, keine Recherche. Einzelne Zutaten gibt es natürlich, zum Beispiel Rätsel mit zwei Zeiten oder Spiele mit Klang. Neu ist, dass die Zutat der Boden ist, auf dem man steht.
+
+Die Vision verlangt, dass eine neue große Welt auf mindestens drei von fünf Achsen von jeder fertigen abweicht. Ich habe die zwölf daran gemessen. **Vier schaffen es nicht:** Tangra, Setzland und Jahrland weichen auf zwei Achsen ab, Quer nur auf einer. Bei Quer ist das Absicht, denn dort soll man die eine fremde Sache sofort begreifen. Diese vier taugen deshalb eher als kleine Orte, als Prüfungen oder als Nachbar einer vertrauten Welt. Setzland empfehle ich trotzdem früh, weil Bauen dort schon mit vorhandener Technik beginnt.
+
+| Universum | Boden | Maß | Stoff | Zeit | Bewohner | Achsen |
+|---|---|---|---|---|---|---|
+| Tangra | wie vertraut | wie vertraut | Körper, die sich gegenseitig halten | wie vertraut | ohne Vorderseite | 2 |
+| Setzland | wie vertraut | wie vertraut | gelegt, nichts verschwindet | wie vertraut | zusammengesetzt | 2 |
+| Schwungland | gibt keinen Halt | wie vertraut | Lack und Filz | wie vertraut | rollende Kugeln | 3 |
+| Ahm | gewölbt, bewegt sich | wie vertraut | Perlmutt und Haut | im Puls | weich, ohne Gesicht | 4 |
+| Thalm | keiner nötig, man schwimmt | wie vertraut | Wasser, Luft als Insel | wie vertraut | durchsichtig | 3 |
+| Gangwerk | wie vertraut | Räder wie Berge | wie vertraut | läuft nur, wenn aufgezogen | Uhrwerke | 3 |
+| Sternsaat | rund, mehrere | Sterne von 20 m, Wesen von 40 m | wie vertraut | wie vertraut | Säer | 3 |
+| Quer | Wand und Decke | wie vertraut | wie vertraut | wie vertraut | wie vertraut | 1 |
+| Satzung | wechselt je Bezirk | wechselt je Bezirk | wechselt je Bezirk | wie vertraut | wie vertraut | 3 |
+| Jahrland | wie vertraut | wie vertraut | wie vertraut | ist ein Ort | ein Mensch in jedem Alter zugleich | 2 |
+| Leihland | wie vertraut | Federn wie Türme | Eigenschaften getauscht | wie vertraut | ohne Farbe | 3 |
+| Hallgrund | vergeht mit dem Ton | wie vertraut | Klang | solange es klingt | Ringe | 4 |
+
+| Nr. | Universum | Art | Gesetz | Sorte des Gesetzes | Aufwand |
+|---|---|---|---|---|---|
+| 1 | Tangra | geometrisch | Was zusammenpasst, gehört zusammen. | matter | M |
+| 2 | Setzland | aus Blöcken gebaut | Nichts verschwindet, alles wird umgesetzt. | matter | L |
+| 3 | Schwungland | abstrakt und verspielt | Schwung geht nie verloren. | fehlt: Bewegung (Reibung, Schwung) | M |
+| 4 | Ahm | organisch, im Inneren eines Lebewesens | Alles folgt dem Puls. | time, matter | L |
+| 5 | Thalm | unter Wasser | Nur Lebendes gibt Licht. | gravity, fehlt: Umgebung (Wasser, Luft, Licht) | XL |
+| 6 | Gangwerk | mechanisch | Jede Bewegung bewegt etwas anderes. | time | L |
+| 7 | Sternsaat | kosmisch | Jeder Körper zieht an. | gravity, scale | L |
+| 8 | Quer | andere Schwerkraft | Schwere fließt. | gravity | XL |
+| 9 | Satzung | veränderliche Naturgesetze | Gesetze sind geschrieben, also kann man sie ändern. | alle, umschaltbar | L |
+| 10 | Jahrland | Zeit ist ein Ort | Ein Schritt nach Osten ist ein Jahr. | time, abhängig vom Ort | L |
+| 11 | Leihland | Eigenschaften sind Waren | Was ein Ding kann, lässt sich ausleihen. | matter, je Ding statt je Welt | XL |
+| 12 | Hallgrund | Stoff ist Klang | Was klingt, ist fest. Was verstummt, vergeht. | matter, time | L |
+
+**Für die Technik:** Der Bereich Welten-Architektur kennt fünf Sorten von Gesetzen (gravity, time, matter, magic, scale). Für diese zwölf fehlen zwei: **Bewegung** (Reibung und Schwung) und **Umgebung** (Wasser, Luft, wer Licht geben darf). Zwei Universen brauchen außerdem Gesetze, die nicht für die ganze Welt gelten, sondern je Ort (Jahrland) oder je Ding (Leihland).
+
+### 1. Tangra: geometrisch
+
+Ein Tal aus großen Körpern: Prismen als Türme, ein halb versunkener Zwölfflächner als Berg. Farbige Glasflächen werfen farbige Schatten.
+
+![Abend im Tal der Körper. Rechts drei Kanter, links ein Wanderer von 1,8 m.](welten/u_tangra.jpg)
+*Abend im Tal der Körper. Rechts drei Kanter, links ein Wanderer von 1,8 m.*
+
+|  |  |
+|---|---|
+| **Gesetz** | Was zusammenpasst, gehört zusammen. Berühren sich zwei gleiche Flächen, halten sie fest. Ungleiche stoßen sich ab. Deshalb schweben hier Körper, ohne dass etwas sie trägt. |
+| **Farben** | Aprikose `#ed7350`, Petrol `#245c6b`, Kreide `#f5e6c7`, Ocker `#edb352`, Messing `#e0b050` |
+| **Stoffe** | Kreide, matter Putz, eingelegtes Messing, farbiges Glas. Jede Kante ist gebrochen und abgenutzt. |
+| **Warum es zu Nexus gehört** | Die Körper sind aus greifbarem Stoff, nicht aus Licht. Man könnte sie anfassen, und sie stauben ein wie alles andere. |
+| **Bewohner** | **Kanter:** mehrere Körper, die sich gegenseitig in der Luft halten. Ohne Gesicht, nur ein Teil leuchtet. Sie altern, indem Kanten rund werden. |
+| **Bauen** | Körper mit gleicher Fläche ansetzen, sie halten sofort. Brücken und Türme ohne Mörtel. |
+| **Zerstören** | Man trennt, indem man eine Fläche verdreht. Nichts geht kaputt, es fällt auseinander. |
+| **Spielen** | Kippen, Einpassen, mit farbigem Schatten Türen öffnen. |
+| **Berührung mit anderen Welten** | In anderen Welten schnappen plötzlich Dinge aneinander, die gleiche Flächen haben: Bücher, Ziegel, Kisten. |
+| **Technisches Risiko** | Gering. Klare Formen, wenig Dreiecke. Schwer ist nur, gleiche Flächen zuverlässig zu erkennen. |
+| **Aufwand für ein erstes Stück** | M |
+
+### 2. Setzland: aus Blöcken gebaut
+
+Ein ganzes Land, das jemand hingesetzt hat: Hölzer mit Maserung, glasierte Platten als Wiese, Glasblöcke als Fluss. Am Horizont wächst ein Turm, von dem niemand weiß, wie hoch er werden soll.
+
+![Vormittag am Glasfluss. Die Setzlinge bauen eine Brücke, der Wanderer sagt, wo.](welten/u_setzland.jpg)
+*Vormittag am Glasfluss. Die Setzlinge bauen eine Brücke, der Wanderer sagt, wo.*
+
+|  |  |
+|---|---|
+| **Gesetz** | Nichts verschwindet, alles wird umgesetzt. Wer einen Block nimmt, hat ihn. Wer eine Wand einreißt, bekommt jeden Stein zurück. Die Summe der Welt bleibt gleich. |
+| **Farben** | Eiche `#c08a50`, Nussbaum `#6b4730`, Ahorn `#e6cda0`, grüne Glasur `#75903d`, blaue Glasur `#2e6b75` |
+| **Stoffe** | Eiche, Nussbaum, Ahorn, glasierte Keramik, Glas, Messingdübel. Fugen überall, weil alles wieder abnehmbar ist. |
+| **Warum es zu Nexus gehört** | Es sieht aus wie Tischlerarbeit, nicht wie Bildpunkte. Holz altert, Glasur bekommt Sprünge. |
+| **Bewohner** | **Setzlinge:** zusammengesetzt, nicht gewachsen. Sie tauschen Teile untereinander und nennen das Freundschaft. |
+| **Bauen** | Alles, in Größen von 25 cm bis 2 m. Der Kern des gemeinsamen Bauens. |
+| **Zerstören** | Jeder Block lässt sich lösen. Zerstörung heißt: Unordnung, die man aufräumen kann. |
+| **Spielen** | Brücken unter Zeitdruck, Wände gegen Angriffe, Bauwerke anderer lesen und ändern. |
+| **Berührung mit anderen Welten** | Berührt Setzland eine andere Welt, wird deren Rand in Blöcke zerlegt und lässt sich abtragen und mitnehmen. |
+| **Technisches Risiko** | Mittel. Viele Teile gleichzeitig. Die Grundlage für Blöcke (`Core/Voxels.cs`) ist da, Aussehen und Speichern im großen Stil nicht. |
+| **Aufwand für ein erstes Stück** | L |
+
+### 3. Schwungland: abstrakt und verspielt
+
+Hügel mit breiten Farbstreifen, lackierte Rinnen, die sich durch die Landschaft winden, Kugeln so groß wie Häuser und Bäume aus Filz.
+
+![Mittag an der großen Rinne. Kuller rollen, der Wanderer rennt mit.](welten/u_schwungland.jpg)
+*Mittag an der großen Rinne. Kuller rollen, der Wanderer rennt mit.*
+
+|  |  |
+|---|---|
+| **Gesetz** | Schwung geht nie verloren. Was rollt, rollt weiter. Was fällt, kommt genauso hoch zurück. Bremsen heißt, den Schwung jemand anderem zu geben. |
+| **Farben** | Koralle `#f06652`, Rahm `#faeed6`, Tinte `#1f4075`, Minze `#73c7ad`, Senf `#f7bf4d` |
+| **Stoffe** | Lack, Filz, poliertes Messing. |
+| **Warum es zu Nexus gehört** | Bunt, aber aus Stoffen, die man kennt. Lack spiegelt den echten Himmel, Filz schluckt Licht. |
+| **Bewohner** | **Kuller:** drei Kugeln, die einander nie loslassen. Gegner sind die **Dämpfer**, weiche Klumpen, die Schwung verschlucken und damit wachsen. |
+| **Bauen** | Bahnen, Rampen, Schaukeln. Eine gebaute Strecke kann jeder sofort fahren. |
+| **Zerstören** | Bahnen lassen sich umlenken. Einen Dämpfer besiegt man, indem man ihm zu viel Schwung gibt. |
+| **Spielen** | Rennen, Kettenstöße, Klangbahnen: Jede Kugel klingt beim Aufprall. |
+| **Berührung mit anderen Welten** | Eine Straße, an die Schwungland stößt, wird zur Rutschbahn. Autos rollen ohne Motor, Steine springen. |
+| **Technisches Risiko** | Mittel. Ohne Reibung fühlt sich Steuerung schnell schlecht an. Zuerst mit einem Körper erproben. |
+| **Aufwand für ein erstes Stück** | M |
+
+### 4. Ahm: organisch, im Inneren eines Lebewesens
+
+Eine Halle wie das Innere eines Tieres, das seit tausend Jahren schläft. Perlmutt, dünne Häute und Bernstein, warm und weich, ohne Blut und ohne Ekel.
+
+![Kurz nach dem Herzschlag. Im Hintergrund das Herz, vorne zwei Zehrer und eine Magierin.](welten/u_ahm.jpg)
+*Kurz nach dem Herzschlag. Im Hintergrund das Herz, vorne zwei Zehrer und eine Magierin.*
+
+|  |  |
+|---|---|
+| **Gesetz** | Alles folgt dem Puls. Alle vierzig Sekunden schlägt das Herz. Dann läuft Licht durch die Rippen, Wände bewegen sich, Durchgänge gehen auf und zu. Wunden heilen von selbst. |
+| **Farben** | Perlmutt `#ecd9cf`, warme Haut `#f0a878`, Bernstein `#e09030`, Atemlicht `#90ffc8`, Schatten `#a86a72` |
+| **Stoffe** | Perlmutt, durchscheinende Haut, Bernstein, Atemnebel. |
+| **Warum es zu Nexus gehört** | Dasselbe Licht, das bei uns durch Blätter fällt, fällt hier durch Häute. |
+| **Bewohner** | **Zehrer:** weich, langsam, leben von dem, was der Schläfer abstößt. Sie halten ihn gesund und fürchten nur, dass er aufwacht. |
+| **Bauen** | Man pflanzt statt zu bauen: Ein Keim wächst in drei Pulsen zu Wand, Brücke oder Haus. |
+| **Zerstören** | Alles wächst wieder zu. Ein Loch bleibt nur so lange offen, wie man es offen hält. |
+| **Spielen** | Wege im Takt nehmen, im Blutstrom reisen, dem Schläfer einen Traum geben. |
+| **Berührung mit anderen Welten** | Wo Ahm hineinreicht, fangen tote Dinge an zu atmen. Häuser bekommen einen Puls. |
+| **Technisches Risiko** | Mittel bis hoch. Durchscheinendes Licht und bewegte Wände sind auf dem Handy teuer. Manche Menschen fühlen sich im Inneren eines Körpers unwohl, deshalb nie Pflicht. |
+| **Aufwand für ein erstes Stück** | L |
+
+### 5. Thalm: unter Wasser
+
+Eine Stadt aus Muschelhäusern zwischen Tangwäldern, sechzig Meter tief. Ein Wal, so lang wie eine Straßenbahn, zieht jede Nacht vorbei. Nach ihm stellen alle ihre Uhren.
+
+![Der Tangwald am Rand der Stadt. Links ein Taucher in Messing, rechts zwei Glocken.](welten/u_thalm.jpg)
+*Der Tangwald am Rand der Stadt. Links ein Taucher in Messing, rechts zwei Glocken.*
+
+|  |  |
+|---|---|
+| **Gesetz** | Nur Lebendes gibt Licht. Feuer und Lampen gehen aus, es sei denn, jemand trägt sie. Luft ist hier wie bei uns Wasser: Sie sammelt sich in Seen, aber an der Unterseite der Felsen. |
+| **Farben** | Tiefe `#1f6f7d`, Tang `#8a8a2c`, Muschel `#ecd9cf`, Lebendlicht `#ffae58`, Koralle `#e87a5a` |
+| **Stoffe** | Muschelkalk, Tang, Messing, Koralle. |
+| **Warum es zu Nexus gehört** | Echtes Sonnenlicht von oben, dasselbe Messing an Häusern, Lampen und Taucheranzug. |
+| **Bewohner** | **Glocken:** klare Wesen, die ihre Lampe im Leib tragen. Wer ihnen ein Licht schenkt, gehört zur Familie. |
+| **Bauen** | Riffe züchten, Luftseen umleiten, Seile spannen. |
+| **Zerstören** | Druck zerdrückt, was hohl ist. Eine Luftblase ist Werkzeug und Waffe. |
+| **Spielen** | Schwimmen in alle Richtungen, sich von Strömungen tragen lassen, Luft als knappes Gut für alle, die sie brauchen. |
+| **Berührung mit anderen Welten** | Das Meer stellt sich als Wand in eine Straße und fließt nicht. Man kann hineingehen. |
+| **Technisches Risiko** | Hoch. Schwimmen in alle Richtungen betrifft Kamera, Steuerung und jeden Kampf. Das Bild ist dagegen günstig, weil die Sicht kurz ist. |
+| **Aufwand für ein erstes Stück** | XL |
+
+### 6. Gangwerk: mechanisch
+
+Ein grünes Tal, durch das Räder ragen, groß wie Berge und älter als das Gras darauf. Bäume öffnen ihr Kupferlaub, wenn die Sonnenlampe vorbeifährt.
+
+![Später Nachmittag. Über dem Tal hängt die Sonnenlampe an ihrer Schiene.](welten/u_gangwerk.jpg)
+*Später Nachmittag. Über dem Tal hängt die Sonnenlampe an ihrer Schiene.*
+
+|  |  |
+|---|---|
+| **Gesetz** | Jede Bewegung bewegt etwas anderes. Wer hier ein Rad dreht, dreht irgendwo ein zweites. Nichts bewegt sich von allein, auch die Sonne nicht: Sie ist eine Lampe auf einer Schiene, und jemand muss sie aufziehen. |
+| **Farben** | alte Bronze `#9a7448`, Grünspan `#4f8070`, Kupfer `#c27a4a`, Wiese `#6f7a3c`, Lampenlicht `#ffd08a` |
+| **Stoffe** | Bronze mit Grünspan, Kupfer, Porzellan, Moos. |
+| **Warum es zu Nexus gehört** | Es rostet, es ist überwachsen, es steht im Regen. Keine glänzende Maschine, sondern eine Landschaft. |
+| **Bewohner** | **Aufzieher:** hohe Gestalten mit einem Schlüssel im Rücken, den sie selbst nicht erreichen. Sie leben davon, dass jemand sie aufzieht. |
+| **Bauen** | Räder, Wellen, Seile verbinden. Was man baut, treibt etwas an. |
+| **Zerstören** | Ein blockiertes Rad hält ein halbes Tal an. Das ist oft der bessere Kampf. |
+| **Spielen** | Zeit anhalten, indem man das Werk anhält. Den Tag verlängern. |
+| **Berührung mit anderen Welten** | In anderen Welten koppeln sich Dinge: Eine Tür in Meridian öffnet sich nur, wenn in Harrenmark die Mühle läuft. |
+| **Technisches Risiko** | Mittel. Gekoppelte Bewegung ist gut berechenbar, muss im Netz aber für alle gleich laufen. |
+| **Aufwand für ein erstes Stück** | L |
+
+### 7. Sternsaat: kosmisch
+
+Kleine Sterne mit Wäldern und einzelnen Häusern, beleuchtet von einer jungen Sonne. Eine Gestalt, vierzig Meter groß, sät neue.
+
+![Nacht im Garten der Sterne. Rechts die Säerin, in der Mitte ein Stern, der erst seit gestern brennt.](welten/u_sternsaat.jpg)
+*Nacht im Garten der Sterne. Rechts die Säerin, in der Mitte ein Stern, der erst seit gestern brennt.*
+
+|  |  |
+|---|---|
+| **Gesetz** | Jeder Körper zieht an. Alles, was größer ist als ein Haus, hat eine eigene Schwere. Man steht rundherum auf kleinen Sternen, und wer weit genug springt, landet auf dem nächsten. |
+| **Farben** | Nacht `#0a1030`, junger Stern `#ffc27a`, Moos `#6f8a3c`, rote Erde `#b06a50`, Kometeneis `#9fe0ff` |
+| **Stoffe** | Moos, Erde, dunkles Glas, Sternenstaub. |
+| **Warum es zu Nexus gehört** | Das Kosmische ist hier Gartenarbeit. Erde, Bäume, eine Bank. |
+| **Bewohner** | **Säer:** wenige, sehr groß, sehr geduldig. Auf den kleinen Sternen leben Leute, die ihre Ruhe wollen. |
+| **Bauen** | Einen Stern anlegen: Kern, Boden, Wasser, Leben. Das ist die eigene Welt eines Spielers. |
+| **Zerstören** | Ein Stern kann verglühen, zusammenstoßen oder verschenkt werden. Nur mit Erlaubnis des Besitzers und immer mit einem Weg zurück. |
+| **Spielen** | Von Stern zu Stern springen, Kometen reiten, Bahnen verändern. |
+| **Berührung mit anderen Welten** | Fällt ein Samen in eine andere Welt, bekommt ein Hügel dort eigene Schwere. Man kann um ihn herumlaufen. |
+| **Technisches Risiko** | Mittel bis hoch. Laufen auf Kugeln betrifft Kamera, Wegsuche und Kampf. Klein und gut zu laden. |
+| **Aufwand für ein erstes Stück** | L |
+
+### 8. Quer: andere Schwerkraft
+
+Eine Schlucht, deren Wände Wiesen sind. Häuser stehen links und rechts quer in der Luft, ein Fluss springt in der Mitte von einer Seite zur anderen, und niemand findet das seltsam.
+
+![Vormittag in der Schlucht. Unten zwei Besucher auf gewöhnlichem Boden, an beiden Wänden die Nachbarn.](welten/u_quer.jpg)
+*Vormittag in der Schlucht. Unten zwei Besucher auf gewöhnlichem Boden, an beiden Wänden die Nachbarn.*
+
+|  |  |
+|---|---|
+| **Gesetz** | Schwere fließt. Sie hat ein Bett, Ufer und Strömung wie ein Fluss. Wo sie an der Wand entlangfließt, ist die Wand der Boden. Wer den Strom verlässt, fällt gewöhnlich. |
+| **Farben** | Sandstein `#b89a78`, Wandwiese `#6f8a3a`, Querfluss `#bfe4e8`, Ziegel `#9c5338`, Himmelsstreif `#7fa6c8` |
+| **Stoffe** | Sandstein, Holz, Ziegel, Wasser: absichtlich ganz gewöhnlich, damit nur die Richtung fremd ist. |
+| **Warum es zu Nexus gehört** | Vertraute Häuser, vertrautes Licht. Eine einzige Sache ist anders, deshalb versteht man sie sofort. |
+| **Bewohner** | **Querläufer:** Menschen und andere, die Schwere lesen wie Seeleute den Wind. |
+| **Bauen** | Wehre und Rinnen für Schwere. Man leitet sie in eine Höhle und kann dort an der Decke wohnen. |
+| **Zerstören** | Ein gebrochenes Wehr lässt einen ganzen Hang kippen. |
+| **Spielen** | Seitwärts fallen, auf der Strömung segeln, Gegner aus dem Strom drängen. |
+| **Berührung mit anderen Welten** | Läuft Schwere über, wird in einer fremden Straße die Hauswand zum Gehweg. |
+| **Technisches Risiko** | Hoch. Wechselnde Richtung nach unten betrifft Bewegung, Kamera und Übelkeit. Zuerst in einem kleinen Raum erproben. |
+| **Aufwand für ein erstes Stück** | XL |
+
+### 9. Satzung: veränderliche Naturgesetze
+
+Ein rundes Land wie ein aufgeschnittener Kuchen, mit goldenen Grenzen, Gesetzessteinen und einer achtzig Meter breiten Waage.
+
+![Blick vom Hügel auf vier der sechs Bezirke. Links steigt Schnee, dahinter schweben die Steine.](welten/u_satzung.jpg)
+*Blick vom Hügel auf vier der sechs Bezirke. Links steigt Schnee, dahinter schweben die Steine.*
+
+|  |  |
+|---|---|
+| **Gesetz** | Gesetze sind geschrieben, also kann man sie ändern. Sechs Bezirke, in jedem gilt etwas anderes: Schnee fällt nach oben, Steine schweben, Farbe fehlt, Pilze werden haushoch. In der Mitte steht eine Waage. Wer ein Gewicht verschiebt, ändert, was gilt. |
+| **Farben** | Bezirk Wachsen `#7a9440`, Bezirk Steigen `#f1f5fb`, Bezirk Schweben `#c87a4a`, Bezirk Farblos `#a0a0a0`, Grenzgold `#e0b050` |
+| **Stoffe** | Stein, Gold, und je Bezirk ein eigener Boden. |
+| **Warum es zu Nexus gehört** | Hier sieht man die Regel des ganzen Multiversums an einem Ort: ein Licht, viele Gesetze. |
+| **Bewohner** | **Wägleute** streiten über jedes Gewicht. In den Dörfern auf der Grenze wohnt man mit der Küche im Winter und mit dem Bett im Sommer. |
+| **Bauen** | Ein eigenes Gesetz vorschlagen. Wird es angenommen, gilt es für eine Woche. |
+| **Zerstören** | Gesetze lassen sich aufheben, aber nur höchstens zwei zugleich, sonst kippt die Waage. |
+| **Spielen** | Abstimmung aller Spieler, Rätsel mit zwei Gesetzen, Kämpfe auf der Grenze. |
+| **Berührung mit anderen Welten** | Hier werden Zusammenstöße von Welten verhandelt. Der beste Ort für große gemeinsame Ereignisse. |
+| **Technisches Risiko** | Mittel. Regeln je Bezirk sind genau das, was für Realm und Law gebaut wird. Schwer ist das Zusammenspiel: Jede Regel muss mit jeder auskommen. |
+| **Aufwand für ein erstes Stück** | L |
+
+### 10. Jahrland: Zeit ist ein Ort
+
+Ein Tal, in dem alles in jedem Alter gleichzeitig steht. Man kann seinem eigenen Großvater begegnen, wenn er noch ein Junge ist, und muss dafür nur achtzig Schritte gehen.
+
+![Von links nach rechts neun Alter desselben Hauses und desselben Baumes. Auf dem Weg dieselbe Frau in jedem Alter.](welten/u_jahrland.jpg)
+*Von links nach rechts neun Alter desselben Hauses und desselben Baumes. Auf dem Weg dieselbe Frau in jedem Alter.*
+
+|  |  |
+|---|---|
+| **Gesetz** | Ein Schritt nach Osten ist ein Jahr. Wer nach rechts geht, geht in die Zukunft, wer nach links geht, zurück. Dasselbe Haus steht hier neunmal nebeneinander: als Pfahl im Gras, als Gerüst, als Heim, als Ruine, als Hügel. Man selbst altert nicht, nur der Ort. |
+| **Farben** | junges Grün `#b8c84a`, frisches Holz `#d9a45a`, Dach `#9c5338`, Moos `#6f7a50`, Abend `#e8a070` |
+| **Stoffe** | Holz, Lehm, Ziegel, Moos, jeweils neu, gebraucht und verfallen. |
+| **Warum es zu Nexus gehört** | Alterung gehört in jede Nexus-Welt. Hier ist sie der Raum selbst. |
+| **Bewohner** | **Die Anwohner** sind alle Alter einer Familie zugleich und grüßen sich über den Zaun. |
+| **Bauen** | Links einen Baum pflanzen, rechts darunter im Schatten sitzen. |
+| **Zerstören** | Reißt man links eine Wand ein, fehlt sie rechts überall. Rechts zerstören bleibt folgenlos. |
+| **Spielen** | Rätsel über Ursache und Folge. Ein Gegner ist rechts alt und schwach und links noch ein Kind. Was tut man? |
+| **Berührung mit anderen Welten** | Ein Streifen Jahrland quer durch eine Stadt: Auf der einen Seite steht die Baustelle, auf der anderen die Ruine desselben Turms. |
+| **Technisches Risiko** | Hoch, aber anders: Jedes Ding braucht mehrere Alter. Klein halten, ein Tal und nicht eine Welt. |
+| **Aufwand für ein erstes Stück** | L |
+
+### 11. Leihland: Eigenschaften sind Waren
+
+Eine goldene Steppe, in der alles die falsche Eigenschaft hat, weil jemand sie verkauft hat. Am Weg steht ein Makler mit einem Schrank voller Gläser. Seine eigene Farbe hat er vor langer Zeit weggegeben.
+
+![Die Feder, die einen Turm zerdrückt hat. Vorne der Stand des Maklers.](welten/u_leihland.jpg)
+*Die Feder, die einen Turm zerdrückt hat. Vorne der Stand des Maklers.*
+
+|  |  |
+|---|---|
+| **Gesetz** | Was ein Ding kann, lässt sich ausleihen. Gewicht, Härte, Farbe, Wärme und Alter sind hier Waren in Gläsern. Eine Feder hat das Gewicht eines Berges gekauft. Die Berge schweben seitdem an Seilen. Wasser hat sich Festigkeit geliehen und steht. |
+| **Farben** | Steppe `#b8a060`, Feder `#f4f0e8`, Glas Wärme `#f0506a`, Glas Schwere `#3f7fe0`, Glas Leben `#50c8a0` |
+| **Stoffe** | Gras, Fels, Feder, Glas, Messing. |
+| **Warum es zu Nexus gehört** | Gras, Fels und Feder sehen aus wie überall. Nur ihr Verhalten stimmt nicht, und das versteht man auf den ersten Blick. |
+| **Bewohner** | **Makler** ohne Farbe, **Schuldner**, die ihren Schatten suchen, **Eintreiber**, die ihn haben. |
+| **Bauen** | Einem Seidentuch die Härte von Stahl geben und es als Dach nehmen. |
+| **Zerstören** | Einer Mauer das Gewicht nehmen und sie wegtragen. |
+| **Spielen** | Eigenschaften nehmen, tragen, weitergeben. Einem Riesen die Schwere stehlen und sie der eigenen Klinge leihen. |
+| **Berührung mit anderen Welten** | Man kann Eigenschaften mitnehmen und in jeder Welt einsetzen. Alles Geliehene muss irgendwann zurück. |
+| **Technisches Risiko** | Hoch im Entwurf, mittel in der Technik. Sechs Eigenschaften auf hundert Dinge sind sechshundert Fälle. Mit zwei Eigenschaften beginnen. |
+| **Aufwand für ein erstes Stück** | XL |
+
+### 12. Hallgrund: Stoff ist Klang
+
+Weiße Terrassen in Ringen wie auf einem Teich, in den Steine gefallen sind. Dazwischen schwarzes, völlig ruhiges Wasser.
+
+![Kurz nach dem Schlag der Glocke. Rechts zwei Hallwesen, die einem Mönch zuhören.](welten/u_hallgrund.jpg)
+*Kurz nach dem Schlag der Glocke. Rechts zwei Hallwesen, die einem Mönch zuhören.*
+
+|  |  |
+|---|---|
+| **Gesetz** | Was klingt, ist fest. Was verstummt, vergeht. Der Boden besteht aus stehengebliebenen Tönen. Eine Glocke hat das Land angeschlagen, und solange sie nachklingt, gibt es Hügel. Stille ist hier ein Abgrund. |
+| **Farben** | Porzellan `#f4efe6`, Tiefton `#33457f`, Nachklang `#dba043`, Stille `#0a0e1c`, Abendlicht `#f0a878` |
+| **Stoffe** | Porzellan in dünnen Lagen, Gold, stilles Wasser. |
+| **Warum es zu Nexus gehört** | Die eine Melodie, die jede Nexus-Welt anders spielt, hat hier Berge gebaut. |
+| **Bewohner** | **Hallwesen:** Ringe aus dünnem Porzellan, weit, wo sie laut sind. Sie neigen sich dem zu, der spricht. |
+| **Bauen** | Mit Tönen: hoch wird schmal, tief wird breit, lang wird weit. Jede Klasse klingt anders. |
+| **Zerstören** | Ein Gegenton löscht eine Wand. Schweigen lässt eine Brücke vergehen, während man darauf steht. |
+| **Spielen** | Zusammen eine Brücke singen. Mit Farben und Vibration auch ohne Ton spielbar. |
+| **Berührung mit anderen Welten** | In anderen Welten hinterlässt jedes laute Geräusch für Sekunden eine feste Welle, hinter der man in Deckung gehen kann. |
+| **Technisches Risiko** | Mittel. Gelände aus Wellen lässt sich gut berechnen. Muss für Gehörlose gleichwertig sein. |
+| **Aufwand für ein erstes Stück** | L |
+
+## Gemeinsame Szenen
+
+In diesen fünf Bildern stehen Wesen, Gegner und Weltstücke zusammen, die nichts miteinander zu tun haben: an einem Ort, unter einem Licht. Daran lässt sich beurteilen, ob Nexus als ein Spiel zusammenhält. Golem, Ritterin und Papierfalter kommen aus der Figurenwerkstatt, die Heldin im Anzug stammt aus dem Spiel, alle anderen sind Entwürfe von hier.
+
+**Zwei Bilder deuten die empfohlene Hintergrundgeschichte an**, nach der Welten große gewordene Wesen sind: „Der Halbwüchsige“ und „Der Hügel gegenüber“. Beide funktionieren auch, wenn du eine andere Fassung wählst. Dann ist der eine ein Ungeheuer und der andere ein Hügel.
+
+### Der Halbwüchsige: gemeinsamer Kampf gegen einen Riesen
+
+![Der Halbwüchsige](welten/s_riese.jpg)
+
+Dreißig Meter hoch und aus allem gewachsen, was er je berührt hat: Fels, ein Blockhaus, Porzellanringe, ein Kran, ein Riff. In seinen Fugen sitzt warmes Licht. Auf dem Kopf steht ein krummer Baum, daneben eine Hütte, und in der Hütte ist jemand zu Hause.
+
+|  |  |
+|---|---|
+| **Ort** | ein Tal in Harrenmark |
+| **Licht** | tiefe Abendsonne unter Gewitterwolken |
+| **Wer** | Ritterin, Magier, Setzling, Kanter, Kuller, Glocke, Aufzieher, Torgolem, Papierfalter und die Heldin im Anzug, die es im Spiel schon gibt. |
+| **Was man dort spielt** | Jeder Körperteil gehorcht dem Gesetz seiner Herkunft: Den Blockarm kann man abbauen, das Porzellan mit einem Gegenton zerspringen lassen, die Wurzeln durchtrennen. Man kann ihn stürzen, umlenken oder beruhigen. |
+| **Was gelungen ist und was nicht** | Das stärkste der fünf Bilder. Der Riese besteht aus Stücken vieler Welten und ist trotzdem ein einziges Wesen. Klotzwesen, Qualle, Ritterin und die Heldin im Anzug kämpfen davor, ohne dass eines davon eingeklebt wirkt. Schwächer: Zwischen den fliegenden Trümmern sucht das Auge kurz nach der Heldin. Im Spiel braucht sie dort ein klares Erkennungszeichen. |
+
+### Der Umschlagplatz: Markt, auf dem alle handeln
+
+![Der Umschlagplatz](welten/s_markt.jpg)
+
+Neun Tore, ein Platz. In der Mitte dreht sich ein Himmelsgerät aus Messing und zeigt, welche Welt gerade nahe ist. Eine Ritterin kauft bei einem Körperwesen ein, und eine Glocke steht in ihrem Wasserglas und wartet.
+
+|  |  |
+|---|---|
+| **Ort** | ein Platz, an dem viele Welten einander nahe sind |
+| **Licht** | Nachmittagssonne durch ein offenes Eisendach |
+| **Wer** | Über zwanzig Wesen aus zehn Welten, von 70 cm bis 3,7 m. |
+| **Was man dort spielt** | Treffpunkt für Spieler, Handel, Gruppen finden, Reisen. Jeder Stand verkauft etwas, das in einer anderen Welt etwas anderes bewirkt. |
+| **Was gelungen ist und was nicht** | URTEIL_MARKT |
+
+### Das Meer in der Straße: zwei Wirklichkeiten laufen ineinander
+
+![Das Meer in der Straße](welten/s_flut.jpg)
+
+Das Meer von Thalm steht in der untersten Straße der Zukunftsstadt. Es fließt nicht, es lehnt sich an die Luft. Zwischen den Häusern zieht ein Wal vorbei, und die ersten Fische schwimmen durch den Regen.
+
+|  |  |
+|---|---|
+| **Ort** | Untermarkt in Corrow, dahinter Thalm |
+| **Licht** | Leuchtschilder von vorn, Tiefenlicht von hinten |
+| **Wer** | Passanten, Juno mit Motte, ein Setzling, ein Kuller, Glocken aus Thalm. |
+| **Was man dort spielt** | Ein Weltereignis: hineingehen, Leute herausholen, Waren bergen oder die Berührung lösen. Wer nichts tut, hat morgen ein Riff vor der Tür. Danach geht es zurück, wenn sich jemand darum kümmert. |
+| **Was gelungen ist und was nicht** | URTEIL_FLUT |
+
+### Die Brücke: gemeinsam bauen
+
+![Die Brücke](welten/s_bruecke.jpg)
+
+Von links wächst ein Steinbogen, von rechts wachsen Blöcke. In der Mitte fehlt der Schlussstein. Jeder bringt, was er kann: Ein Golem trägt, ein Räderkran hebt, Körperwesen halten den Stein ohne Hände.
+
+|  |  |
+|---|---|
+| **Ort** | Schlucht zwischen Harrenmark und Setzland |
+| **Licht** | heller Morgen |
+| **Wer** | Schmied, Dorfleute, Setzlinge, Kanter, Aufzieher, Kuller, Glocke, Torgolem, Papierfalter, Pferd. |
+| **Was man dort spielt** | Ein Bauprojekt für viele Spieler über Tage. Danach bleibt die Brücke stehen, und beide Welten sind verbunden. |
+| **Was gelungen ist und was nicht** | URTEIL_BRUECKE |
+
+### Der Hügel gegenüber: ein ruhiger Moment
+
+![Der Hügel gegenüber](welten/s_vorlesen.jpg)
+
+Jemand liest einen Brief vor. Jeder versteht etwas anderes, und niemanden stört das. Der Höhenzug gegenüber sieht aus wie jemand, der auf der Seite schläft. In seiner Armbeuge liegt ein Dorf. Manche sagen, es sei nur ein Hügel.
+
+|  |  |
+|---|---|
+| **Ort** | Feuer auf einer Kuppe, gegenüber ein bewohnter Höhenzug |
+| **Licht** | ein kleines Feuer, dahinter blaue Nacht |
+| **Wer** | Vorleserin, Ritterin, Setzling, Kanter, zwei Kuller, Zehrer, Hallwesen, Aufzieher, Glocke, Torgolem, Papierfalter. |
+| **Was man dort spielt** | Rasten heilt und verbindet. Wer zusammen am Feuer sitzt, darf einander etwas beibringen. |
+| **Was gelungen ist und was nicht** | URTEIL_VORLESEN |
+
+### Drei Wege, die Stile zusammenzuhalten
+
+Dieselbe Szene, dieselben Figuren, dreimal anders behandelt.
+
+![Richtung A](welten/s_markt.jpg)
+
+**A. Werkstück.** Gebaute Dinge aus echtem Material, leicht vereinfacht. Jedes Wesen behält Form und Farbe seiner Welt, aber alles hat gebrochene Kanten und Gebrauchsspuren und steht im selben Licht. Alles behält seinen Stoff und steht doch auf demselben Platz.
+
+![Richtung B](welten/s_markt_b.jpg)
+
+**B. Gemalt.** Dieselbe Szene mit den Werten aus dem Leitfaden: halbe Detaildichte, alle Rauheiten zwischen 0,6 und 0,9, farbigere Schatten. Danach fasst ein eigener Filter Flächen zu Pinselstrichen zusammen. Verbindet am leichtesten, verliert dabei aber die Stoffe.
+
+![Richtung C](welten/s_markt_c.jpg)
+
+**C. Fotografisch.** Dieselbe Szene mit natürlichen Farben, mehr Abnutzung und Relief, Kamera auf Augenhöhe, Unschärfe und Filmkorn. Neue Figuren mit Haut und Stofffasern, die diese Richtung bräuchte, gibt es noch nicht. Trennt am stärksten. Je echter der Stein, desto mehr wirkt der Kuller wie ein Spielzeug davor.
+
+**Meine Empfehlung: A, mit zwei Anleihen bei B.** Die drei Bilder zeigen denselben Platz mit denselben Figuren. Der [Leitfaden](NEXUS_ART_DIRECTION.md) beschreibt alle drei Richtungen und empfiehlt ebenfalls A.
+
+**A behält, was jede Welt ausmacht.** Man sieht, dass der Kuller lackiert ist, der Kanter aus Kreide besteht und die Ritterin Stahl trägt. Trotzdem stehen sie auf demselben Platz, weil sie dieselbe Sonne trifft.
+
+**B verbindet am leichtesten.** Umrisslinie und ruhige Flächen machen Körperwesen und Ritterin sofort zu Nachbarn. Dafür verschwinden die Stoffe: Porzellan, Kreide und Lack sehen gleich aus, und die Waren an den Ständen verschwimmen. Übernehmen würde ich die farbigen Schatten und die ruhigeren Flächen in der Ferne.
+
+**C trennt am stärksten.** Je echter der Stein, desto mehr sehen Kuller und Kanter aus wie Spielzeug vor einer Filmkulisse. Unschärfe und Filmkorn überdecken das, beheben es aber nicht.
+
+**Der Vergleich ist nicht ganz gerecht.** Alle Figuren wurden für A gebaut. B und C entstehen aus veränderten Stoffwerten, Kamera und Filter. Eine richtige Umsetzung von B oder C sähe besser aus und würde deutlich mehr kosten.
+
+### Was die Szenen lehren
+
+1. **Gemeinsames Licht zählt mehr als gemeinsame Form.** In den ersten Entwürfen störte nie der Klotz neben der Ritterin. Es störte, was selbst leuchtete oder keinen Schatten warf, zum Beispiel leere weiße Tore.
+2. **Jedes Wesen braucht einen Stoff, den man kennt.** Lack, Kreide, Porzellan, Messing: Dann darf die Form beliebig fremd sein.
+3. **Wiederholung verrät den Baukasten.** Zehn gleiche Fachwerkhäuser um den Markt sahen billiger aus als neun Stücke aus neun Welten.
+4. **Bunte Wesen brauchen einen ruhigen Boden.** Der Weg aus Steinen aller Welten war zuerst so farbig, dass er die Figuren überstrahlte. Jetzt ist er abgetreten und halb grau.
+5. **Ein Riese braucht Kopf, Haltung und eine Lichtfarbe.** Ohne diese drei Dinge bleibt er ein Haufen.
+6. **Fremde Elemente brauchen Licht von innen.** Die Wasserwand sah von vorn beleuchtet aus wie ein schiefer Spiegel. Erst mit Licht aus der Tiefe wird sie Meer.
+7. **In jedes Bild gehört ein Mensch als Maßstab.** Sonst liest man weder 70 Zentimeter noch dreißig Meter.
+8. **Offen bleibt das Spiel selbst.** Diese Bilder berechnen das Licht vollständig und brauchen dafür Sekunden bis Minuten. Das Spiel hat dafür wenige Millisekunden. Wie viel vom Zusammenhalt dann bleibt, muss ein Pilot zeigen.
+
+## Vorschlag, womit man beginnt
+
+Als Paar, so wie die Vision es vorschlägt: eine vertraute und eine fremde Welt.
+
+**Erstes Paar: Harrenmark und Setzland, verbunden durch die Brücke.** Harrenmark ist für den Spielbeginn ohnehin vorgesehen. Setzland kann auf den formbaren Blöcken aufbauen, die es im Spiel schon gibt. Und die Brücke ist zugleich die erste Aufgabe, bei der man zusammen baut.
+
+**Danach der Umschlagplatz.** Er ist klein und zeigt neun Welten durch seine Tore, ohne dass eine davon fertig sein muss.
+
+**Zweites Paar: Tiefenhall und Hallgrund.** Beide leben vom Klang. Hallgrund ist mit vier abweichenden Achsen die fremdeste der günstigen Welten.
+
+**Nicht am Anfang:** Thalm, Quer und Leihland. Sie sind reizvoll, verlangen aber Umbauten an Bewegung, Kamera oder Regeln, die jeden anderen Teil des Spiels berühren.
+
 # Ausarbeitung: die Welt als Ganzes und zwölf Regionen
 
 Stand: Vorschlag zur Entscheidung. **Es wird nichts davon gebaut, bevor du zugestimmt hast.** Bilder zum Durchblättern und Ankreuzen: [welten/uebersicht.html](welten/uebersicht.html). Alle Bilder in diesem Teil sind Konzeptbilder aus eigenem Code (`Tools/vista`), keine Spielbilder.
 
 ## Der Zusammenhang
 
-Die zwölf Regionen haben auf den ersten Blick nichts gemeinsam, und das ist gewollt. Verbunden sind sie durch etwas Altes und Untechnisches: **die Post.** Früher stellte das Nexusamt zu, was Welten einander schuldeten. Der Fold war sein Postweg. Seit das Amt fehlt, bleiben die Sendungen liegen, und wo zu viele liegen, reißt die Naht. So steht es schon in der Geschichte des Spiels. Hier wird daraus die Ordnung der ganzen Welt.
+Die Welten haben auf den ersten Blick nichts gemeinsam, und das ist gewollt. **Warum** sie einander berühren, erklärt die Hintergrundgeschichte. Fünf Fassungen stehen in [MULTIVERSE_LORE_AND_COSMOLOGY.md](MULTIVERSE_LORE_AND_COSMOLOGY.md) zur Wahl, empfohlen ist dort „Großwerden“. Die Orte und Bilder hier funktionieren mit jeder davon.
 
-Damit braucht niemand eine technische Erklärung dafür, warum es Elfen und Straßenbahnen gibt. Es genügt: *Sie haben sich einmal Briefe geschrieben.*
+**Woran** man merkt, dass alles ein Spiel ist, hängt nicht von dieser Wahl ab. Es ist das Licht, der greifbare Stoff, das gemeinsame Maß und die gleichen Warnzeichen.
+
+Mein erster Entwurf hatte überall gelbe Postkästen als Band zwischen den Welten. Das gehört zu Fassung 1 („Zustellung“). In den Bildern der Universen und der Fantasy-Regionen stehen deshalb keine mehr. Sie bleiben in Meridian und in den Einstiegen, die von einem Brief erzählen.
 
 ### Woran man die Welt überall wiedererkennt
 
 | Zeichen | Bedeutung |
 |---|---|
-| Gelber Postkasten mit Lampe | steht in jeder Region. Wer ihn sieht, weiß: Hier kann ich speichern, Briefe holen und Freunde treffen. |
-| Posthaus | kleines Steinhaus mit blauer Tür und Glocke, in jeder größeren Siedlung. Der sichere Ort. |
-| Rotes Siegel | markiert einen Auftrag, auf Papier, Holz, Leder oder als Leuchtzeichen. Immer dieselbe Form. |
-| Nahttor | alter Steinbogen in einer Poststation, dessen Rand golden leuchtet. Man sieht und hört die andere Seite. |
-| Eine Melodie | wird überall anders gespielt: Laute, Männerchor, Akkordeon, Bass. |
+| Ein Licht | Jedes Wesen steht im Licht des Ortes, wirft dort Schatten und leuchtet nicht aus sich heraus. |
+| Greifbarer Stoff | Auch Klötze und Kugeln bestehen aus Holz, Lack, Kreide oder Stein mit gebrochenen Kanten. |
+| Ein Maß | Ein Meter ist überall ein Meter. Man sieht sofort, wie groß etwas ist. |
 | Warnzeichen im Kampf | Farbe, Klang und Zeitpunkt der Ankündigung sind in allen Welten gleich. |
-| Motte | kommt überallhin mit. |
+| Nahttor | alter Steinbogen, dessen Rand golden leuchtet. Man sieht und hört die andere Seite. |
+| Eine Melodie | wird überall anders gespielt: Laute, Männerchor, Akkordeon, Bass. |
+| Ein sicherer Ort | in jeder größeren Siedlung, immer mit Licht im Fenster und einer Glocke. Dort speichert man und trifft Freunde. Wie er aussieht, bestimmt die Welt. |
 
 ### Was wo gilt
 
-Damit nicht alles technisch wird, reist Technik nicht einfach mit. Von zwölf Regionen haben acht gar keine Technik als Teil ihrer Welt.
+Nichts wird verboten. Jede Welt verändert, wie etwas wirkt und was es kostet. Von zwölf Regionen haben acht keine Technik als Teil ihrer Welt.
 
 |  | Fantasy-Regionen | dazwischen (Tiefenhall, Windkliff) | Städte (Meridian, Corrow) |
 |---|---|---|---|
-| Zu Fuß, klettern, springen | ja | ja | ja |
-| Reittier, Boot, Schlitten | ja | ja | nur in Parks und am Wasser |
-| Klinge, Bogen, Stab | ja | ja | ja, aber auffällig |
-| Zauber und Eide | voll | schwach | kaum |
-| Junos Anzug | nur Kleidung, kurzes Gleiten | Gleiten, ein Schub | voll, mit Flug |
-| Schusswaffen, Fahrzeuge | nein | einzelne, laut und selten | ja |
+| Zu Fuß, klettern, springen | überall | überall | überall |
+| Reittier, Boot, Schlitten | zu Hause, am schnellsten | gut | möglich, aber Aufsehen und wenig Platz |
+| Klinge, Bogen, Stab | zu Hause | gut | wirkt gegen Rüstung schwächer, gegen Schilde stärker |
+| Zauber und Eide | stark und billig | halb so stark | teuer, dafür unerwartet: Nichts dort schützt davor |
+| Junos Anzug | fliegt, lädt aber nur bei Gewitter oder an Eidsteinen | fliegt, Dampf lädt ihn | voll, überall Ladestellen |
+| Schusswaffen, Fahrzeuge | funktionieren, sind laut und locken Gegner aus dem ganzen Tal an | funktionieren, Munition ist selten | zu Hause |
 
 ### Reisen
 
 **Innerhalb einer Welt** reist man ohne Ladebild: zu Fuß, mit Reittier, Boot, Lore, Schlitten oder Seilzug. Jede Region hat eine Art der Fortbewegung, die es sonst nirgends gibt.
 
-**Zwischen den Welten** führen Nahttore. Man muss sie einmal selbst gefunden und geöffnet haben, danach kann man von jedem Posthaus aus reisen. Der erste Durchgang ist immer ein Erlebnis zu Fuß, kein Menü.
+**Zwischen den Welten** führen Nahttore. Man muss sie einmal selbst gefunden und geöffnet haben, danach kann man von jedem sicheren Ort aus reisen. Der erste Durchgang ist immer ein Erlebnis zu Fuß, kein Menü.
 
-**Grenzländer** wie das Schimmermoor liegen dort, wo die Naht dünn ist. Dort mischen sich zwei Welten sichtbar. Nur dort, sonst verliert jede Region ihr Gesicht.
+**Grenzländer** wie das Schimmermoor liegen dort, wo die Naht dünn ist. Dort mischen sich zwei Welten sichtbar. Sie sind das Muster für die gemeinsamen Szenen. Im Inneren behält jede Welt ihr eigenes Gesicht.
 
 ### Klima und Sitten
 
-In jeder Welt bedeutet ein Brief etwas anderes. Das ist der einfachste Weg, eine Kultur zu zeigen, ohne sie zu erklären.
+In jeder Welt bedeutet ein Brief etwas anderes. Das zeigt eine Kultur, ohne sie zu erklären, und es passt zu jeder der fünf Hintergrundgeschichten.
 
 | Welt | Klima | Was ein Brief dort bedeutet |
 |---|---|---|
@@ -510,7 +976,7 @@ Der helle Süden von Meridian: Straßenbahn, Cafés, Balkone voller Pflanzen, Se
 
 ### 12. Untermarkt: Cyberpunk in Etagen
 
-Eine Stadt in drei Etagen. Unten Regen, Garküchen und Leuchttafeln, oben Gärten in der Sonne. Nicht düster als Selbstzweck: Unten ist es laut, bunt und es riecht nach Essen.
+Eine Stadt in drei Etagen. Unten Regen, Garküchen und Leuchttafeln, oben Gärten in der Sonne. Nicht düster als Selbstzweck: Unten ist es laut, bunt und es riecht nach Essen. Die Schilder leuchten grün, blau und orange, denn Rosa mit Türkis gehört im Spiel dem Raster.
 
 ![Weit: Sonnenaufgang in den Dachgärten, hinten der Halm.](welten/untermarkt_weit.jpg)
 *Weit: Sonnenaufgang in den Dachgärten, hinten der Halm.*
@@ -523,7 +989,7 @@ Eine Stadt in drei Etagen. Unten Regen, Garküchen und Leuchttafeln, oben Gärte
 
 |  |  |
 |---|---|
-| **Farben** | Leuchtrosa `#ff3c8c`, Leuchtblau `#38e0ff`, Garküche `#ffb030`, nasser Beton `#34363e`, Dachgarten `#5f9a3a` |
+| **Farben** | Leuchtgrün `#b4ff4a`, Leuchtblau `#3f78ff`, Garküche `#ffb030`, nasser Beton `#34363e`, Dachgarten `#5f9a3a` |
 | **Material** | Nasser Beton, Blech, Planen, Leuchtröhren, Gewächshausglas |
 | **Bauweise** | Türme aus gestapelten Kästen mit Rohren, Galerien und Stegen. Schilder mit erfundenen Zeichen. |
 | **Pflanzen** | Gemüsebeete und Obstbäume auf den Dächern, Efeu, unten Pilze unter Lampen. |
@@ -553,8 +1019,8 @@ Das weicht an einer Stelle vom Plan weiter oben ab: Dort steht Untermarkt an zwe
 
 ## Was du entscheiden musst
 
-1. Die Post als Band zwischen allen Welten gefällt mir.
-2. In Fantasy-Welten ist der Anzug nur Kleidung.
+1. Gelbe Postkästen nur in Meridian und in Briefgeschichten, nicht in jeder Welt.
+2. Jede Fähigkeit funktioniert in jeder Welt, nur anders. Verboten wird nichts.
 3. Welche drei bis vier Regionen sollen als Nächstes vertieft werden?
 4. Reihenfolge wie oben oder Untermarkt an zweiter Stelle?
 
