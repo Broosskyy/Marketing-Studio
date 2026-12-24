@@ -27,7 +27,7 @@ namespace Nexus
         public bool AtOnce;
         /// <summary>Milliseconds of the main thread per frame.</summary>
         public float Budget = 2;
-        public int Waiting => make.Count+dirty.Count+flying;
+        public int Waiting { get { int n = make.Count+making.Count+jobs.Count; if (World != null) foreach (long k in World.Grid.Dirty) { MatterGrid.Unkey(k, out int x, out int y, out int z); if ((Wanted == null || Wanted(x, y, z)) && (Wanted == null || Whole(x, y, z))) n++; } return n; } }
         public int Chunks => tiles.Count;
         /// <summary>Sums since the last Clear, for the measurements.</summary>
         public struct Times { public int Chunks, Corners, Triangles; public double Make, Copy, Mesh, Upload, Bake, Assign; public long Bytes; }
@@ -43,7 +43,7 @@ namespace Nexus
         readonly Queue<(int x, int y, int z)> make = new Queue<(int, int, int)>();
         readonly List<(Task<MatterGrid.Chunk> t, System.Diagnostics.Stopwatch w)> making = new List<(Task<MatterGrid.Chunk>, System.Diagnostics.Stopwatch)>();
         readonly List<Job> jobs = new List<Job>(); readonly Stack<Job> spare = new Stack<Job>();
-        int flying; Material mat; bool cubes;
+        readonly HashSet<long> asked = new HashSet<long>(); Material mat; bool cubes;
         static readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
         static double Ms => clock.Elapsed.TotalMilliseconds;
         const int Hands = 3;
@@ -82,11 +82,13 @@ namespace Nexus
             var g = World.Grid; var l = new List<(float d, int x, int y, int z)>(); int R = Mathf.CeilToInt(r/16)+1, bx = Mathf.FloorToInt(c.X/16), by = Mathf.FloorToInt(c.Y/16), bz = Mathf.FloorToInt(c.Z/16);
             for (int y = by-R; y <= by+R; y++) for (int z = bz-R; z <= bz+R; z++) for (int x = bx-R; x <= bx+R; x++)
             {
-                if (!g.InChunk(x, y, z) || g.Has(x, y, z) || Wanted != null && !Wanted(x, y, z)) continue;
+                if (!g.InChunk(x, y, z) || g.Has(x, y, z) || asked.Contains(MatterGrid.Key(x, y, z)) || Wanted != null && !Wanted(x, y, z)) continue;
                 float dx = x*16+8-c.X, dy = y*16+8-c.Y, dz = z*16+8-c.Z, d = dx*dx+dy*dy+dz*dz; if (d < (r+14)*(r+14)) l.Add((d, x, y, z));
             }
-            l.Sort((a, b) => a.d.CompareTo(b.d)); foreach (var q in l) make.Enqueue((q.x, q.y, q.z));
+            l.Sort((a, b) => a.d.CompareTo(b.d)); foreach (var q in l) { make.Enqueue((q.x, q.y, q.z)); asked.Add(MatterGrid.Key(q.x, q.y, q.z)); }
         }
+        /// <summary>All neighbours are known, so the border can be drawn once and for good.</summary>
+        bool Whole(int x, int y, int z) { var g = World.Grid; for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++) if (!g.Has(x+a, y+b, z+c) && g.InChunk(x+a, y+b, z+c)) return false; return true; }
         /// <summary>Is everything around a place there, with colliders?</summary>
         public bool Ready(V3 c, float r)
         {
@@ -107,16 +109,16 @@ namespace Nexus
             double end = Ms+Budget; Made_(end); Collect(end);
             while (make.Count > 0 && (AtOnce ? Ms < end : making.Count < Hands))
             {
-                var (x, y, z) = make.Dequeue(); if (World.Grid.Has(x, y, z)) continue; var g = World.Grid.Ground;
+                var (x, y, z) = make.Dequeue(); asked.Remove(MatterGrid.Key(x, y, z)); if (World.Grid.Has(x, y, z) || Wanted != null && !Wanted(x, y, z)) continue; var g = World.Grid.Ground;
                 if (AtOnce) { double t = Ms; World.Grid.Get(x, y, z); Spent.Make += Ms-t; continue; }
                 var w = System.Diagnostics.Stopwatch.StartNew(); making.Add((Task.Run(() => { var c = new MatterGrid.Chunk(x, y, z); w.Restart(); g.Fill(x, y, z, c.Id, c.Fill); w.Stop(); return c; }), w));
             }
-            // A chunk is drawn once all its neighbours are known, otherwise its border would be drawn twice.
-            var d = World.Grid.Dirty; if (d.Count == 0 || make.Count+making.Count > 0 && !AtOnce) return;
+            // A chunk is drawn once all its neighbours are known, otherwise its border would be drawn twice. Without a limit the rest is made on the way.
+            var d = World.Grid.Dirty; if (d.Count == 0) return; bool more = Wanted != null || make.Count+making.Count > 0;
             dirty.Clear(); dirty.AddRange(d);
             foreach (long k in dirty)
             {
-                MatterGrid.Unkey(k, out int x, out int y, out int z); if (Wanted != null && !Wanted(x, y, z)) { d.Remove(k); continue; }
+                MatterGrid.Unkey(k, out int x, out int y, out int z); if (Wanted != null && !Wanted(x, y, z) || more && !Whole(x, y, z)) continue;
                 if (tiles.TryGetValue(k, out var tile) && tile.Busy) continue;                         // comes again when the running one is done
                 if (!AtOnce && jobs.Count >= Hands || Ms > end) break;
                 d.Remove(k); var j = spare.Count > 0 ? spare.Pop() : new Job(); j.Key = k; double t = Ms; World.Grid.Padding(x, y, z, j.Id, j.Fill); Spent.Copy += Ms-t;
