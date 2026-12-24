@@ -1,6 +1,6 @@
 # Play Console: Schritt für Schritt bis zum geschlossenen Test
 
-Stand 23.12.2026, für die Offline-Ausgabe 1.0.0-beta.3. Alle Antworten passen zu diesem Build. Google ändert Namen und Reihenfolge der Menüs ab und zu; maßgeblich ist, was die Console anzeigt.
+Stand 23.12.2026, für die Offline-Ausgabe 1.0.0-beta.4. Alle Antworten passen zu diesem Build. Google ändert Namen und Reihenfolge der Menüs ab und zu; maßgeblich ist, was die Console anzeigt.
 
 **Was hier ✅ trägt, ist fertig. Was 👤 trägt, kannst nur du tun.**
 

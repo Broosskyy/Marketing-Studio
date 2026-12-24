@@ -1,7 +1,7 @@
 # Datenschutzerklärung – Destroy Everything (ENTWURF)
 
 > Entwurf, keine Rechtsberatung. Vor Veröffentlichung prüfen lassen und die Platzhalter in [eckigen Klammern] ausfüllen. Die Erklärung muss unter einer öffentlichen URL erreichbar sein (Pflicht für Google Play). Wo sie gehostet wird, entscheidest du. Vorbereitet ist: Der Web-Build legt sie als `datenschutz.html` neben die Browser-Version, sobald die Angaben als Repo-Variablen hinterlegt sind (`PLAY_CONSOLE.md`). Ohne diese Angaben entsteht keine Seite.
-> Grundlage: Build 1.0.0-beta.3. **Gilt nur für die Offline-Ausgabe.** Die Online-Ausgabe braucht eine eigene Fassung (`docs/10_ZWEI_AUSGABEN.md`). Kein Werbe-SDK, keine Käufe, keine Analyse-Dienste, keine Android-Berechtigungen außer Vibration. Ändert sich davon etwas, muss diese Erklärung vorher angepasst werden.
+> Grundlage: Build 1.0.0-beta.4. **Gilt nur für die Offline-Ausgabe.** Die Online-Ausgabe braucht eine eigene Fassung (`docs/10_ZWEI_AUSGABEN.md`). Kein Werbe-SDK, keine Käufe, keine Analyse-Dienste, keine Android-Berechtigungen außer Vibration. Ändert sich davon etwas, muss diese Erklärung vorher angepasst werden.
 
 ## Deutsch
 **Verantwortlich:** [Name], [ladungsfähige Anschrift], [E-Mail]

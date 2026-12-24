@@ -1,6 +1,6 @@
 # Store-Texte – Destroy Everything (Entwurf, Stand 23.12.2026)
 
-Alle Aussagen entsprechen dem aktuellen Build 1.0.0-beta.3: keine Käufe, keine Werbung, kein Online-Zwang. Vor Änderungen am Spiel (Werbung, Käufe, Server) müssen diese Texte angepasst werden.
+Alle Aussagen entsprechen dem aktuellen Build 1.0.0-beta.4: keine Käufe, keine Werbung, kein Online-Zwang. Vor Änderungen am Spiel (Werbung, Käufe, Server) müssen diese Texte angepasst werden.
 Google-Play-Grenzen: Titel ≤ 30 Zeichen, Kurzbeschreibung ≤ 80 Zeichen, Beschreibung ≤ 4000 Zeichen.
 
 ## Deutsch

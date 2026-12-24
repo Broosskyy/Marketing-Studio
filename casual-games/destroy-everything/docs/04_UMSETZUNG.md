@@ -1016,3 +1016,17 @@ Anlass: Kurz vor dem Start mit leerem Spielstand auf einem deutschen Gerät durc
 - **Nach einer Niederlage** (Bot, der die meisten Läufe verliert): Die Karte nennt Kampfkraft und Empfehlung und zeigt auf die Werkstatt. Namen neuer Modi stehen jetzt in voller Größe da, wenn Platz ist, mehrere neue Charaktere in einer Zeile.
 - **Gerätetest:** Im Lauf 51556309399 kam auf einem von vier Geräten der Spielstand nicht aus der Android-Sicherung zurück. Der Emulator hatte seinen Test-Speicher nicht bereitgestellt („Transport error"), das Spiel war nicht beteiligt. Die Prüfung fordert den Speicher jetzt gezielt an, wiederholt eine gescheiterte Sicherung und nennt den Grund. Bestehen muss sie weiterhin.
 - **Geprüft:** Spieltest 1570, Layout in drei Größen und beiden Sprachen, dazu mit neuem Spieler und mit dem Stand nach 450 Läufen, Sprachscan, Dauertest, Online-Gesamttest 50, Server 15/18/16/22, Web-Ausgabe mit Spielstand-Umzug 9/9. Der Durchlauf stammt von einem Bot, nicht von Menschen.
+
+## Paket 103 · Schneller im Spiel: der erste Aufruf im Browser (24.12.2026)
+
+Anlass: Das Spiel ist seit heute in der Fassung 1.0.0-beta.3 live. Nachgemessen, was ein neuer Besucher auf dem Handy erlebt.
+
+- **Halber Download:** erster Aufruf 30,5 statt 57,8 MB. Bei 10 Mbit/s startet das Spiel nach 27 statt 50 Sekunden (Chromium, 390×780, gebremste Leitung, Server packt wie GitHub Pages). Die 323 Bilder wurden bisher verlustfrei eingebaut und waren dadurch dreimal so groß wie ihre Quelldateien (41,3 statt 14,6 MB). Jetzt WebP mit Qualität 0,9: Abstand zum bisherigen Bild im Mittel 40 dB, schlechtestes Bild 35,6 dB, Ränder unverändert. Die App wird um denselben Betrag kleiner.
+- **Neue Bilder** bekommen diese Einstellung von selbst (`importer_defaults` in `project.godot`), ein Spieltest achtet darauf.
+- **Fehler behoben – endloses Laden:** Brach die Verbindung mitten im Download ab, wartete die Seite für immer. Ursache ist Godots Ladedatei: Sie verschluckt den Abbruch, ihre eigenen vier Versuche greifen nie. `tools/finish_web_export.py` bessert das beim Bauen nach und bricht ab, falls eine neue Godot-Fassung dort anders aussieht. Klappt es auch nach vier Versuchen nicht, erscheint eine deutsche oder englische Meldung mit dem Knopf „Noch einmal laden".
+- **Ladebalken** in den Farben des Spiels mit Prozentzahl. Vorher lag ein weißer Balken quer über dem Godot-Logo. Steht die Leitung 12 Sekunden still, sagt er „Warte auf Verbindung".
+- **Vorschau beim Teilen:** Titel, Satz und Bild für Messenger (`deploy/web_head.html`, Bild aus der Webseite). Ob WhatsApp und andere es wirklich zeigen, lässt sich erst mit der veröffentlichten Seite prüfen.
+- **App-Symbole** für Web und Android liegen nicht mehr zusätzlich in den Spieldaten.
+- **Neue Prüfung:** `tools/web_first_load.js` (echter Browser, 30 Sekunden): Balken in vier Größen, stehende und abbrechende Leitung, Obergrenze 36 MB, Vorschau.
+- **Spielstände:** kein neues Feld. Ein Browser mit der veröffentlichten Fassung wechselt auf diese, der Spielstand bleibt (`tools/web_update_check.js` 10/10).
+- **Geprüft:** Spieltest 1571, Layout in drei Größen und beiden Sprachen, dazu mit neuem Spieler und mit dem Stand nach 450 Läufen, Sprachscan, Dauertest, Online-Gesamttest 50, Server 15/18/16/22, Web-Ausgabe: erster Aufruf 10/10, Update 10/10, Spielstand-Umzug 9/9.

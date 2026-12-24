@@ -1,8 +1,8 @@
 extends RefCounted
 # Single source for the visible version. Keep in sync with export_presets.cfg
 # (version/name and version/code); a gameplay check enforces this.
-const VERSION := "1.0.0-beta.3"
-const CODE := 12
+const VERSION := "1.0.0-beta.4"
+const CODE := 13
 const CHANNEL := "Beta"
 # Two editions of the same app (same package id, same save):
 #   offline - the normal export presets: no ONLINE entry, no network use, no internet permission

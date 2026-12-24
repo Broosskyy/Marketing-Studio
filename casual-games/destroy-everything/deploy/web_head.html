@@ -1,0 +1,42 @@
+		<meta name="description" content="Ein Mech gegen eine ganze Stadt. Zerstöre alles – und werde zur Legende! Kostenlos im Browser.">
+		<meta name="theme-color" content="#0e131f">
+		<meta property="og:type" content="website">
+		<meta property="og:title" content="Destroy Everything">
+		<meta property="og:description" content="Ein Mech gegen eine ganze Stadt. Zerstöre alles – und werde zur Legende! Kostenlos im Browser.">
+		<style>
+/* The bar sits in the free strip of the start picture (900 x 1600), between its sentences and
+   the Godot logo; the percent stand inside the bar. */
+#status-progress {
+	-webkit-appearance: none;
+	appearance: none;
+	box-sizing: border-box;
+	top: calc(50% + min(50vh, 88.9vw) * 0.705);
+	top: calc(50% + min(50svh, 88.9vw) * 0.705);
+	bottom: auto;
+	width: min(68%, 340px);
+	height: 16px;
+	border: 2px solid #34506e;
+	border-radius: 8px;
+	background: #14202f;
+	overflow: hidden;
+}
+#status-progress::-webkit-progress-bar { background: #14202f; }
+#status-progress::-webkit-progress-value { background: #3d9bff; border-radius: 6px; }
+#status-progress::-moz-progress-bar { background: #3d9bff; border-radius: 6px; }
+#status-text {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: calc(50% + min(50vh, 88.9vw) * 0.705);
+	top: calc(50% + min(50svh, 88.9vw) * 0.705);
+	text-align: center;
+	font: 700 12px/16px 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	color: #fff;
+	text-shadow: 0 1px 2px #0e131f, 0 0 3px #0e131f;
+}
+#status-progress[style*="none"] + #status-text { display: none; }
+#status-notice { z-index: 2; background: #182437; border-color: #34506e; font-size: 14px; max-width: 420px; }
+#status-notice b { display: block; font-size: 17px; margin-bottom: 8px; }
+#status-notice small { color: #8fa3c4; }
+#status-notice button { display: block; width: 100%; min-height: 48px; margin-top: 14px; border: 0; border-radius: 10px; background: #3d9bff; color: #fff; font: 700 16px Arial, sans-serif; }
+		</style>

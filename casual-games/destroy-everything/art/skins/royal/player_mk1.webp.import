@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/player_mk1.webp-c72e0ac48f86ed1c5606f2e1d257b
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

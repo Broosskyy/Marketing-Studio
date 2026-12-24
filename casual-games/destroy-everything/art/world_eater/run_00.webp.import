@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/run_00.webp-1c9182b656fbfb2346c02e4798753026.
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

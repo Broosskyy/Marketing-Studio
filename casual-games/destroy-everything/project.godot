@@ -23,6 +23,14 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
 
+[importer_defaults]
+
+; Pictures ship as small WebP instead of a lossless copy (three times the download, no visible gain).
+texture={
+"compress/lossy_quality": 0.9,
+"compress/mode": 1
+}
+
 [rendering]
 textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="gl_compatibility"

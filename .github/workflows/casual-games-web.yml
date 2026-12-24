@@ -61,7 +61,7 @@ jobs:
           test -s "$RUNNER_TEMP/casual-site/index.html"
           test -s "$RUNNER_TEMP/casual-site/index.wasm"
           test -s "$RUNNER_TEMP/casual-site/index.pck"
-          python3 "$project/tools/finish_web_export.py" "$RUNNER_TEMP/casual-site" "$GITHUB_SHA"
+          python3 "$project/tools/finish_web_export.py" "$RUNNER_TEMP/casual-site" "$GITHUB_SHA" "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
           if [ "${EDITION:-offline}" != online ]; then python3 "$project/tools/privacy_page.py" "$RUNNER_TEMP/casual-site"; fi
       - uses: actions/upload-artifact@v4
         with:

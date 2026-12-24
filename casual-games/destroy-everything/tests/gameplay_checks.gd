@@ -3750,6 +3750,19 @@ func _run() -> void:
 	check(String(game._next_goal(0)[0])!="mastery", "next goal moves on once the star is set")
 	game.mastery_dialog.hide()
 	game.data = st_before
+	# Pictures ship as small WebP. Lossless copies made the first visit in the browser twice as large.
+	var heavy: Array[String] = []
+	var folders: Array[String] = ["res://art"]
+	var pictures_seen := 0
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for sub in DirAccess.get_directories_at(folder): folders.append(folder.path_join(sub))
+		for file in DirAccess.get_files_at(folder):
+			if not file.ends_with(".webp.import"): continue
+			pictures_seen += 1
+			var settings := ConfigFile.new()
+			if settings.load(folder.path_join(file))!=OK or int(settings.get_value("params","compress/mode",0))!=1: heavy.append(file)
+	check(pictures_seen>300 and heavy.is_empty(), "every picture is imported as small WebP: "+", ".join(heavy.slice(0,3)))
 	# Pass rounds after tier 30: chests on the way, a bigger reward and a look at the end.
 	var pr_save: Dictionary = game.Store.defaults()
 	game.Pass.earn(pr_save.destroyer_pass,game.Pass.MAX_XP)
