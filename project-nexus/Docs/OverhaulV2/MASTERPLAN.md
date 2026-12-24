@@ -111,8 +111,8 @@ Einzelheiten und Abhängigkeiten: [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROA
 | 2 | Hintergrundgeschichte, fünf Fassungen in [MULTIVERSE_LORE_AND_COSMOLOGY.md](MULTIVERSE_LORE_AND_COSMOLOGY.md) | Fassung 4 „Großwerden“: Eine Welt ist ein Wesen, das groß geworden ist | Halt 1 |
 | 3 | Bildsprache, anhand der gemeinsamen Szenen, siehe [NEXUS_ART_DIRECTION.md](NEXUS_ART_DIRECTION.md) | A „Werkstück“: Die Form ist frei, der Stoff ist echt | Halt 1 |
 | 4 | Grundregel „Der Ort ändert, wie etwas wirkt, nie ob“ | ja | Halt 1 |
-| 5 | die ersten drei spielbaren Wesen | folgt mit dem Katalog | Halt 1 |
-| 6 | die nächsten Welten | als Paar, eine vertraute und eine fremde | Halt 1 |
-| 7 | Einstieg | folgt mit den Bildern | Halt 1 |
+| 5 | die ersten drei spielbaren Wesen, siehe [CHARACTER_DIVERSITY_CATALOG.md](CHARACTER_DIVERSITY_CATALOG.md) | Eidritterin, Perlenschnur, Umlauf | Halt 1 |
+| 6 | die nächsten Welten, siehe [WORLD_AND_REGION_CONCEPTS.md](WORLD_AND_REGION_CONCEPTS.md) | als Paar: zuerst Harrenmark, danach das fremde Setzland | Halt 1 |
+| 7 | Einstieg, siehe [NEW_PLAYER_EXPERIENCE.md](NEW_PLAYER_EXPERIENCE.md) | „Der Brief aus Harrenmark“ in zwei Stufen | Halt 1 |
 
-Offene Empfehlungen bekommst du zusammen mit den Bildern.
+Die Entscheidungen 2 bis 7 stehen mit Bildern, Gründen und Gegengründen auf einer Seite: [ENTSCHEIDUNGEN_HALT_1.md](ENTSCHEIDUNGEN_HALT_1.md).
