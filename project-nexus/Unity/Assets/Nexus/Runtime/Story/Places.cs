@@ -18,7 +18,7 @@ namespace Nexus
             ["customs_post_5"] = new Vector4(-172, .12f, -342, 0), ["customs_post_6"] = new Vector4(-128, .12f, -344, 0), ["customs_post_7"] = new Vector4(-150, .12f, -352, 0), ["customs_post_8"] = new Vector4(-190, .12f, -362, 60),
             ["customs_post_9"] = new Vector4(-110, .12f, -362, 300), ["customs_post_10"] = new Vector4(-164, .12f, -358, 0),
             ["rook_post"] = new Vector4(13, .12f, -292, 300), ["harbour_center"] = new Vector4(123, .12f, -349, 0), ["oldtown_center"] = new Vector4(-379, 18.12f, 112, 90),
-            ["undercroft_door"] = new Vector4(-418, 5.13f, 31.6f, 180), ["undercroft_origin"] = new Vector4(-3000, 0, 0, 0), ["undercroft_start"] = new Vector4(-3000, 1, -44, 0),
+            ["undercroft_door"] = new Vector4(-418, 5.13f, 31.6f, 180), ["undercroft_origin"] = new Vector4(-3000, 0, 0, 0), ["undercroft_start"] = new Vector4(-3003, 1, -46, 0),
             ["undercroft_valve_1"] = new Vector4(-3029, 1, -12, 270), ["undercroft_valve_2"] = new Vector4(-2971, 1, 2, 90), ["undercroft_valve_3"] = new Vector4(-3029, 4, 24, 270),
             ["undercroft_mirror_1"] = new Vector4(-3014, 1, -22, 45), ["undercroft_mirror_2"] = new Vector4(-2986, 1, -8, 315), ["undercroft_mirror_3"] = new Vector4(-3014, 1, 8, 135), ["undercroft_mirror_4"] = new Vector4(-2986, 4, 24, 225),
             ["undercroft_engine"] = new Vector4(-3000, 1, 27, 0), ["undercroft_exit"] = new Vector4(-3000, 4, 47, 180),

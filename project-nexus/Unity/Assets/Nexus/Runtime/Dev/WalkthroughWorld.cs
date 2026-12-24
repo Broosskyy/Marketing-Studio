@@ -56,12 +56,14 @@ namespace Nexus
                 foreach (var c in Life.I.Crowd.People)
                     if (c.Active) active++;
                 Check($"{anchor}: stands on the ground, {active} people around, streaming finished", h.Grounded && active > 3 && World.I.Stream.Waiting == 0);
+                Check($"{anchor}: the place of arrival is free", !Buried(World.At(anchor)));
                 yield return Shot("district_"+shot);
             }
             foreach (var a in rooms)
             {
                 yield return Visit(a);
                 Check($"{a}: hero stays inside", Kit.Flat(h.transform.position-World.At(a)).magnitude < 2 && Mathf.Abs(h.transform.position.y-World.At(a).y) < 1.2f);
+                Check($"{a}: the place of arrival is free", !Buried(World.At(a)));
                 if (a == "customs_office" || a == "station_inside" || a == "tea_inside" || a == "home_inside" || a == "lab_inside" || a == "undercroft_engine") yield return Shot("room_"+a);
             }
             yield return Halls();
@@ -70,6 +72,26 @@ namespace Nexus
             yield return Escape();
             yield return Gorge();
             Game.God = false;
+        }
+
+        /// <summary>
+        /// Inside of something? Walls only stop what comes from outside, so a hero set down in a hollow column stands there without being touched.
+        /// From in there a ray meets backs before it meets fronts.
+        /// </summary>
+        static bool Buried(Vector3 p)
+        {
+            bool was = Physics.queriesHitBackfaces;
+            int backs = 0;
+            for (int i = 0; i < 12; i++)
+            {
+                Vector3 eye = p+Vector3.up, d = Quaternion.Euler(0, i*30, 0)*Vector3.forward;
+                Physics.queriesHitBackfaces = false;
+                float front = Physics.Raycast(eye, d, out var f, 6, L.Solid, QueryTriggerInteraction.Ignore) ? f.distance : 99;
+                Physics.queriesHitBackfaces = true;
+                if (Physics.Raycast(eye, d, out var b, 6, L.Solid, QueryTriggerInteraction.Ignore) && b.distance < front-.02f) backs++;
+            }
+            Physics.queriesHitBackfaces = was;
+            return backs > 8;
         }
 
         IEnumerator Visit(string anchor)

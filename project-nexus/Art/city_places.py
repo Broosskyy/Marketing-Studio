@@ -974,7 +974,7 @@ def metro_passage(m):
 
 
 # ---------------------------------------------------------------- the Undercroft: flooded cistern, own space. y runs from the entrance (-) to the Fold engine (+)
-ANCH['undercroft'] = dict(undercroft_origin=(0, 0, 0, 0), undercroft_start=(0, -44, 1.0, 0), undercroft_valve_1=(-29, -12, 1.0, 270), undercroft_valve_2=(29, 2, 1.0, 90), undercroft_valve_3=(-29, 24, 4.0, 270), undercroft_mirror_1=(-14, -22, 1.0, 45), undercroft_mirror_2=(14, -8, 1.0, 315), undercroft_mirror_3=(-14, 8, 1.0, 135), undercroft_mirror_4=(14, 24, 4.0, 225), undercroft_engine=(0, 27, 1.0, 0), undercroft_exit=(0, 47, 4.0, 180))
+ANCH['undercroft'] = dict(undercroft_origin=(0, 0, 0, 0), undercroft_start=(-3, -46, 1.0, 0), undercroft_valve_1=(-29, -12, 1.0, 270), undercroft_valve_2=(29, 2, 1.0, 90), undercroft_valve_3=(-29, 24, 4.0, 270), undercroft_mirror_1=(-14, -22, 1.0, 45), undercroft_mirror_2=(14, -8, 1.0, 315), undercroft_mirror_3=(-14, 8, 1.0, 135), undercroft_mirror_4=(14, 24, 4.0, 225), undercroft_engine=(0, 27, 1.0, 0), undercroft_exit=(0, 47, 4.0, 180))
 UW, UD, UTOP = 80, 116, 19.0
 WALKS = [   # (x0, y0, x1, y1), level
     ((-5, -54, 5, -36), 1), ((-34, -27, 34, -17), 1), ((-34, -17, -24, 14), 1), ((24, -17, 34, 14), 1), ((-20, -17, -9, 14), 1), ((9, -17, 20, 2), 1), ((-12, 15, 12, 36), 1), ((-35, 17, -20, 31), 4), ((9.5, 15.5, 20, 31), 4), ((-9, 41, 9, 56), 4)]
