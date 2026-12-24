@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Nexus
 {
 #if NEXUS_SIM
-    public static class TouchMenu { public static void Fit(RectTransform root, string name) { } }
+    public static class TouchMenu { public static void Fit(RectTransform root, string name) { } public static float Side(float usual) => usual; }
 #else
     /// <summary>
     /// Makes the menus fit for fingers after they were built for a monitor, so that there is one set of menus and not a second one for phones:
@@ -46,6 +46,37 @@ namespace Nexus
             Sides(root, edge);
             Grow(root, true);
             Clamp(root, edge, true);
+            Aside(root);
+        }
+
+        static float left = .3f;
+        static readonly Vector3[] a = new Vector3[4], b = new Vector3[4];
+        /// <summary>The grown button in the upper corner pushes the number beside it away. Also notes where the free part for the figure ends.</summary>
+        static void Aside(RectTransform root)
+        {
+            var taps = root.GetComponentsInChildren<Selectable>();
+            left = 1;
+            foreach (var s in taps) { ((RectTransform)s.transform).GetWorldCorners(a); left = Mathf.Min(left, a[0].x/Screen.width); }
+            foreach (Transform t in root)
+            {
+                if (!t.GetComponent<Text>() || !(t is RectTransform r) || r.anchorMin.x < .9f) continue;
+                r.GetWorldCorners(a);
+                float right = a[2].x, low = a[0].y, high = a[2].y;
+                foreach (RectTransform x in r) { x.GetWorldCorners(b); right = Mathf.Max(right, b[2].x); }
+                foreach (var s in taps)
+                {
+                    ((RectTransform)s.transform).GetWorldCorners(b);
+                    if (b[0].y > high || b[2].y < low || b[0].x < a[0].x || b[0].x-gap*r.lossyScale.x >= right) continue;
+                    r.anchoredPosition -= new Vector2((right-b[0].x)/r.lossyScale.x+gap, 0);
+                    break;
+                }
+            }
+        }
+        /// <summary>How far the camera looks past the figure that stands beside a menu. On a wide low display the menu begins further left than on a monitor.</summary>
+        public static float Side(float usual)
+        {
+            if (!Device.Small || !Cam.View) return usual;
+            return Mathf.Max(usual, Cam.OrbitDist*Mathf.Tan(Cam.View.fieldOfView*.5f*Mathf.Deg2Rad)*Cam.View.aspect*(1-Mathf.Clamp(left, .2f, .5f)));
         }
 
         // ---- lists: the layout group does the moving, only heights are needed
