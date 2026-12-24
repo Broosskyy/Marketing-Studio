@@ -189,6 +189,8 @@ namespace Nexus
         // ---- one step
         void Boom(Hero h, Vector3 at, float dt)
         {
+            // The physics hear of moved bodies only in their own step. In a slow picture a giant would be asked for where it was, and the lens end up inside of it.
+            if (large != null) Physics.SyncTransforms();
             Transform own = Vessel(dt);
             Change(ref at, dt);
             var q = Quaternion.Euler(Pitch-kickP+leftPitch.X, Yaw+leftYaw.X, 0);
@@ -239,7 +241,7 @@ namespace Nexus
             float shut = Shut(from, back, hard, own), goal = Mathf.Min(Mathf.Min(hard, later), Mathf.Min(shut, Behind(from, back, dist)));
             // Whoever stands still behind a post would stay hidden: then the lens does come in front of it.
             pastT = gap1 > 0 && Mathf.Abs(yawV.X) < 30 && pace.sqrMagnitude < 1 ? pastT+dt : 0;
-            if (pastT > .8f) goal = Mathf.Min(goal, gap0);
+            if (pastT > .5f) goal = Mathf.Min(goal, gap0);
             hard = Mathf.Min(hard, Dry(from, back, dist));
             if (dt <= 0) boom.Set(Mathf.Min(hard, shut));
             else if (open && goal >= dist-.001f) boom.Set(dist);     // nothing in the way: the wanted distance has its own soft changes
@@ -249,8 +251,8 @@ namespace Nexus
                 // Right behind the head nobody wants to stay, from there it goes out at once and faster.
                 float easy = Mathf.InverseLerp(.9f, 1.9f, boom.X/unit);
                 clearT = goal > boom.X+.05f*unit ? clearT+dt : 0;
-                // 20 m/s at most for a person: an alarm that is over in the next picture must not have moved the lens by a metre already.
-                if (goal < boom.X) boom.To(goal, Mathf.Max(goal < later ? .2f : when, (boom.X-goal)*.072f/Girth), dt);
+                // 24 m/s at most for a person: an alarm that is over in the next picture must not have moved the lens by a metre already.
+                if (goal < boom.X) boom.To(goal, Mathf.Max(goal < later ? .2f : when, (boom.X-goal)*.06f/Mathf.Min(1.2f, Girth)), dt);
                 else if (clearT > .12f*easy || boom.V > .4f*unit) boom.To(goal, Mathf.Max(Mathf.Lerp(.16f, .75f, easy), (goal-boom.X)*.085f/unit), dt);
                 else boom.V = 0;
                 // On the way in the lens does not stop inside the thin thing it has been looking past.
@@ -556,6 +558,7 @@ namespace Nexus
                     oldPitch = Pitch;
                     glideT = .8f;
                 }
+                rope.Set(1);                                    // what was in the way of the last ride says nothing about this one
             }
             rode = Ride;
             at += new Vector3(ox.To(0, glideT, dt), oy.To(0, glideT, dt), oz.To(0, glideT, dt));
