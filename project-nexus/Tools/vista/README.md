@@ -15,6 +15,8 @@ Python with numpy and Pillow (`.pipeline/v313`), a graphics card with ray tracin
     python -B cast.py                              test of the importer for shared figures
     python -B spielbilder.py                       crops the real game pictures for the storyboards
     python -B seite.py                             texts from inhalt.py into the two documents and the overview page
+    python -B marke.py                             writes 'Entwurf' into new concept pictures (after every final)
+    python -B bogen.py                             contact sheets of worlds, openings and visual languages, at most 800 KB each
     python -B pruefen.py                           checks links, sizes and private paths before handing over
 
 One picture has three steps. `build` makes the scene on the processor. `shoot` is the only step on the graphics card. `develop` turns light into a picture.
@@ -37,6 +39,7 @@ One picture has three steps. `build` makes the scene on the processor. `shoot` i
 | `scenes/` | one file per region, `einstieg.py` storyboards, `u_*.py` twelve universes, `gemeinsam.py` joint scenes and the three visual languages |
 | `inhalt.py`, `universen.py` | **all texts**: openings and regions, universes and joint scenes |
 | `pruefen.py` | check of links, sizes and paths |
+| `marke.py`, `bogen.py` | the mark 'Entwurf' in the pictures, contact sheets |
 | `seite.py`, `seite.css`, `seite.js` | writes documents and overview page from these texts |
 
 To change a text, edit `inhalt.py` or `universen.py` and run `seite.py`. In the two documents it only replaces the part between its own marks.

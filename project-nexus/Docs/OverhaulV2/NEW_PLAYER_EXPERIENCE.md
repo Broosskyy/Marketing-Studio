@@ -131,7 +131,7 @@ Nach jeder Änderung an Texten gehört `py -3.14 Tools/loc_check.py` dazu. Das P
 
 Stand: Vorschlag zur Entscheidung. **Nichts davon ist gebaut, und nichts davon verändert das heutige Spiel.** Bilder zum Durchblättern und Ankreuzen: [welten/uebersicht.html](welten/uebersicht.html).
 
-**Zu den Bildern:** Jedes Bild ist beschriftet. *Echtes Spielbild* ist eine Aufnahme aus dem heutigen Spiel. *Konzeptbild* ist mit eigenem Code gezeichnet (`Tools/vista`) und zeigt eine Absicht, nicht den Stand. Figuren, Kleidung und manche Häuser darin sind Modelle aus dem Spiel.
+**Zu den Bildern:** Jedes Bild ist beschriftet. *Echtes Spielbild* ist eine Aufnahme aus dem heutigen Spiel. *Entwurf* ist ein Konzeptbild, mit eigenem Code gezeichnet (`Tools/vista`). Es zeigt eine Absicht, nicht den Stand, und trägt das Wort auch im Bild unten rechts. Alle Einstiege auf einem Bogen: [einstiege/bogen_einstiege.jpg](einstiege/bogen_einstiege.jpg). Figuren, Kleidung und manche Häuser darin sind Modelle aus dem Spiel.
 
 **Zu den Zahlen:** Minuten und Wörter sind geplante Höchstwerte für Neulinge. Sie sind nicht gemessen. Noch hat niemand einen dieser Einstiege gespielt.
 
@@ -179,9 +179,9 @@ Neue Wörter zusammen: 144, höchstens 35 in einer Minute.
 **Bilderfolge**
 
 1. ![Junos Wohnung heute im Spiel. Im neuen Beginn ohne Anzug und ohne Anzeigen.](einstiege/e1_1_kueche.jpg) *Junos Wohnung heute im Spiel. Im neuen Beginn ohne Anzug und ohne Anzeigen.* (echtes Spielbild)
-2. ![Der Brief mit dem warmen Siegel.](einstiege/e1_2_brief.jpg) *Der Brief mit dem warmen Siegel.* (Konzeptbild)
-3. ![Auf dem Weg durch die Altstadt. Häuser und Figuren sind Modelle aus dem Spiel.](einstiege/e1_3_altstadt.jpg) *Auf dem Weg durch die Altstadt. Häuser und Figuren sind Modelle aus dem Spiel.* (Konzeptbild)
-4. ![Der erste Kampf: Einer nach dem anderen.](einstiege/e1_4_diebe.jpg) *Der erste Kampf: Einer nach dem anderen.* (Konzeptbild)
+2. ![Der Brief mit dem warmen Siegel.](einstiege/e1_2_brief.jpg) *Der Brief mit dem warmen Siegel.* (Entwurf)
+3. ![Auf dem Weg durch die Altstadt. Häuser und Figuren sind Modelle aus dem Spiel.](einstiege/e1_3_altstadt.jpg) *Auf dem Weg durch die Altstadt. Häuser und Figuren sind Modelle aus dem Spiel.* (Entwurf)
+4. ![Der erste Kampf: Einer nach dem anderen.](einstiege/e1_4_diebe.jpg) *Der erste Kampf: Einer nach dem anderen.* (Entwurf)
 5. ![Die Verwandlung, wie sie heute im Spiel aussieht. Sie kommt später.](einstiege/e1_5_anzug.jpg) *Die Verwandlung, wie sie heute im Spiel aussieht. Sie kommt später.* (echtes Spielbild)
 6. ![Mawgrid bleibt der große Moment am Ende.](einstiege/e1_6_mawgrid.jpg) *Mawgrid bleibt der große Moment am Ende.* (echtes Spielbild)
 
@@ -220,12 +220,12 @@ Neue Wörter zusammen: 158, höchstens 30 in einer Minute.
 
 **Bilderfolge**
 
-1. ![Der erste Blick: Mühle, Müllerin, Morgen.](einstiege/e2_1_muehle.jpg) *Der erste Blick: Mühle, Müllerin, Morgen.* (Konzeptbild)
-2. ![Der Weg nach Eichfurt, die Burg ist das Ziel für später.](welten/harrenmark_weit.jpg) *Der Weg nach Eichfurt, die Burg ist das Ziel für später.* (Konzeptbild)
-3. ![Die erste Wahl liegt auf dem Tisch.](einstiege/e2_2_wahl.jpg) *Die erste Wahl liegt auf dem Tisch.* (Konzeptbild)
-4. ![Die Rüstung ohne Träger auf der Brücke.](einstiege/e2_3_kampf.jpg) *Die Rüstung ohne Träger auf der Brücke.* (Konzeptbild)
-5. ![Der Eidstein antwortet auf ein Versprechen.](einstiege/e2_4_eidstein.jpg) *Der Eidstein antwortet auf ein Versprechen.* (Konzeptbild)
-6. ![Das Tor in der Poststation, dahinter Meridian.](einstiege/e2_5_nahttor.jpg) *Das Tor in der Poststation, dahinter Meridian.* (Konzeptbild)
+1. ![Der erste Blick: Mühle, Müllerin, Morgen.](einstiege/e2_1_muehle.jpg) *Der erste Blick: Mühle, Müllerin, Morgen.* (Entwurf)
+2. ![Der Weg nach Eichfurt, die Burg ist das Ziel für später.](welten/harrenmark_weit.jpg) *Der Weg nach Eichfurt, die Burg ist das Ziel für später.* (Entwurf)
+3. ![Die erste Wahl liegt auf dem Tisch.](einstiege/e2_2_wahl.jpg) *Die erste Wahl liegt auf dem Tisch.* (Entwurf)
+4. ![Die Rüstung ohne Träger auf der Brücke.](einstiege/e2_3_kampf.jpg) *Die Rüstung ohne Träger auf der Brücke.* (Entwurf)
+5. ![Der Eidstein antwortet auf ein Versprechen.](einstiege/e2_4_eidstein.jpg) *Der Eidstein antwortet auf ein Versprechen.* (Entwurf)
+6. ![Das Tor in der Poststation, dahinter Meridian.](einstiege/e2_5_nahttor.jpg) *Das Tor in der Poststation, dahinter Meridian.* (Entwurf)
 
 ## 3. „Der Abend davor“: ruhiger, persönlicher Beginn
 
@@ -262,10 +262,10 @@ Neue Wörter zusammen: 135, höchstens 30 in einer Minute.
 
 **Bilderfolge**
 
-1. ![Der letzte gewöhnliche Abend.](einstiege/e3_1_stube.jpg) *Der letzte gewöhnliche Abend.* (Konzeptbild)
-2. ![Mit der Laterne zum Postkasten.](einstiege/e3_2_damm.jpg) *Mit der Laterne zum Postkasten.* (Konzeptbild)
-3. ![Es schneit Briefe. Niemand muss kämpfen.](einstiege/e3_3_riss.jpg) *Es schneit Briefe. Niemand muss kämpfen.* (Konzeptbild)
-4. ![Neunzehn Jahre später: Hier wählt man das Aussehen.](einstiege/e3_4_spiegel.jpg) *Neunzehn Jahre später: Hier wählt man das Aussehen.* (Konzeptbild)
+1. ![Der letzte gewöhnliche Abend.](einstiege/e3_1_stube.jpg) *Der letzte gewöhnliche Abend.* (Entwurf)
+2. ![Mit der Laterne zum Postkasten.](einstiege/e3_2_damm.jpg) *Mit der Laterne zum Postkasten.* (Entwurf)
+3. ![Es schneit Briefe. Niemand muss kämpfen.](einstiege/e3_3_riss.jpg) *Es schneit Briefe. Niemand muss kämpfen.* (Entwurf)
+4. ![Neunzehn Jahre später: Hier wählt man das Aussehen.](einstiege/e3_4_spiegel.jpg) *Neunzehn Jahre später: Hier wählt man das Aussehen.* (Entwurf)
 5. ![Junos Wohnung heute im Spiel.](einstiege/e1_1_kueche.jpg) *Junos Wohnung heute im Spiel.* (echtes Spielbild)
 
 ## 4. „Such dir ein Paket aus“: Startregion je Klasse
@@ -303,12 +303,12 @@ Neue Wörter zusammen: 147, höchstens 40 in einer Minute.
 
 **Bilderfolge**
 
-1. ![Fünf Pakete statt fünf Klassennamen.](einstiege/e4_1_schalter.jpg) *Fünf Pakete statt fünf Klassennamen.* (Konzeptbild)
-2. ![Wächter: das Tor von Harrenstein.](einstiege/e4_2_waechter.jpg) *Wächter: das Tor von Harrenstein.* (Konzeptbild)
-3. ![Klinge: über die Dächer von Sarhim.](einstiege/e4_3_klinge.jpg) *Klinge: über die Dächer von Sarhim.* (Konzeptbild)
-4. ![Weber: Unterricht in Hohenklang.](einstiege/e4_4_weberin.jpg) *Weber: Unterricht in Hohenklang.* (Konzeptbild)
-5. ![Techniker: die Schmiede von Tiefenhall.](einstiege/e4_5_technik.jpg) *Techniker: die Schmiede von Tiefenhall.* (Konzeptbild)
-6. ![Alle Wege enden am selben Posthaus.](einstiege/e4_6_treffen.jpg) *Alle Wege enden am selben Posthaus.* (Konzeptbild)
+1. ![Fünf Pakete statt fünf Klassennamen.](einstiege/e4_1_schalter.jpg) *Fünf Pakete statt fünf Klassennamen.* (Entwurf)
+2. ![Wächter: das Tor von Harrenstein.](einstiege/e4_2_waechter.jpg) *Wächter: das Tor von Harrenstein.* (Entwurf)
+3. ![Klinge: über die Dächer von Sarhim.](einstiege/e4_3_klinge.jpg) *Klinge: über die Dächer von Sarhim.* (Entwurf)
+4. ![Weber: Unterricht in Hohenklang.](einstiege/e4_4_weberin.jpg) *Weber: Unterricht in Hohenklang.* (Entwurf)
+5. ![Techniker: die Schmiede von Tiefenhall.](einstiege/e4_5_technik.jpg) *Techniker: die Schmiede von Tiefenhall.* (Entwurf)
+6. ![Alle Wege enden am selben Posthaus.](einstiege/e4_6_treffen.jpg) *Alle Wege enden am selben Posthaus.* (Entwurf)
 
 ## 5. „Ein Brief, vier Hände“: eigene Idee
 
@@ -345,11 +345,11 @@ Neue Wörter zusammen: 102, höchstens 24 in einer Minute.
 
 **Bilderfolge**
 
-1. ![Erste Hand: Edda schreibt und siegelt.](einstiege/e5_1_muellerin.jpg) *Erste Hand: Edda schreibt und siegelt.* (Konzeptbild)
-2. ![Zweite Hand: Bram auf dem See unter dem Berg.](einstiege/e5_2_faehrmann.jpg) *Zweite Hand: Bram auf dem See unter dem Berg.* (Konzeptbild)
-3. ![Dritte Hand: Suris Schiff läuft vor dem Sturm aus.](einstiege/e5_3_seglerin.jpg) *Dritte Hand: Suris Schiff läuft vor dem Sturm aus.* (Konzeptbild)
-4. ![Vierte Hand: Motte trägt den Brief durch das Tor.](einstiege/e5_4_motte.jpg) *Vierte Hand: Motte trägt den Brief durch das Tor.* (Konzeptbild)
-5. ![Fünfte Hand: Juno.](einstiege/e6_3_fenster.jpg) *Fünfte Hand: Juno.* (Konzeptbild)
+1. ![Erste Hand: Edda schreibt und siegelt.](einstiege/e5_1_muellerin.jpg) *Erste Hand: Edda schreibt und siegelt.* (Entwurf)
+2. ![Zweite Hand: Bram auf dem See unter dem Berg.](einstiege/e5_2_faehrmann.jpg) *Zweite Hand: Bram auf dem See unter dem Berg.* (Entwurf)
+3. ![Dritte Hand: Suris Schiff liegt am Steg, der Sturm kommt.](einstiege/e5_3_seglerin.jpg) *Dritte Hand: Suris Schiff liegt am Steg, der Sturm kommt.* (Entwurf)
+4. ![Vierte Hand: Motte trägt den Brief durch das Tor.](einstiege/e5_4_motte.jpg) *Vierte Hand: Motte trägt den Brief durch das Tor.* (Entwurf)
+5. ![Fünfte Hand: Juno.](einstiege/e6_3_fenster.jpg) *Fünfte Hand: Juno.* (Entwurf)
 
 ## 6. „Motte zuerst“: eigene Idee
 
@@ -386,11 +386,11 @@ Neue Wörter zusammen: 95, höchstens 35 in einer Minute.
 
 **Bilderfolge**
 
-1. ![Motte wacht zwischen den Briefen auf.](einstiege/e6_1_briefkasten.jpg) *Motte wacht zwischen den Briefen auf.* (Konzeptbild)
-2. ![Über die Altstadt. Häuser und Gelände sind Modelle aus dem Spiel.](einstiege/e6_2_gasse.jpg) *Über die Altstadt. Häuser und Gelände sind Modelle aus dem Spiel.* (Konzeptbild)
-3. ![Junos Fenster. Ab hier spielt man Juno.](einstiege/e6_3_fenster.jpg) *Junos Fenster. Ab hier spielt man Juno.* (Konzeptbild)
-4. ![Der Brief wartet auf dem Tisch.](einstiege/e1_2_brief.jpg) *Der Brief wartet auf dem Tisch.* (Konzeptbild)
-5. ![Zu zweit gegen die Diebe.](einstiege/e1_4_diebe.jpg) *Zu zweit gegen die Diebe.* (Konzeptbild)
+1. ![Motte wacht zwischen den Briefen auf.](einstiege/e6_1_briefkasten.jpg) *Motte wacht zwischen den Briefen auf.* (Entwurf)
+2. ![Durch die Altstadt. Häuser und Gelände sind Modelle aus dem Spiel.](einstiege/e6_2_gasse.jpg) *Durch die Altstadt. Häuser und Gelände sind Modelle aus dem Spiel.* (Entwurf)
+3. ![Junos Fenster. Ab hier spielt man Juno.](einstiege/e6_3_fenster.jpg) *Junos Fenster. Ab hier spielt man Juno.* (Entwurf)
+4. ![Der Brief wartet auf dem Tisch.](einstiege/e1_2_brief.jpg) *Der Brief wartet auf dem Tisch.* (Entwurf)
+5. ![Zu zweit gegen die Diebe.](einstiege/e1_4_diebe.jpg) *Zu zweit gegen die Diebe.* (Entwurf)
 
 ## Vergleich
 
