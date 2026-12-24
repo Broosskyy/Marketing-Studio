@@ -81,7 +81,7 @@ namespace Nexus
 
             // ---- how each kind rests in front of the body
             // at rest the butt stands a finger's width off the shoulder, or its lower corner sinks into the jacket
-            var low = St(.0f, -.030f, .025f, 34, -20, 0); var run = St(-.010f, -.060f, .040f, 26, -56, -8); var tuck = St(-.02f, -.050f, .015f, 8, -52, -10); /* the butt lies in front of the breastbone and the barrel points a little outwards, so that the right arm passes beside the stock on its way to the bolt */ var load = St(-.070f, -.050f, .060f, -12, 12, 26); var a = St(-.010f, 0, .10f, -6, -30, -20); var b = St(-.08f, -.06f, .045f, -24, -6, 34);
+            var low = St(.0f, -.030f, .025f, 34, -20, 0); var run = St(-.010f, -.060f, .040f, 26, -56, -8); var tuck = St(-.02f, -.050f, .015f, 8, -52, -10); /* the butt lies in front of the breastbone and the barrel points a little outwards, so that the right arm passes beside the stock on its way to the bolt */ var load = St(-.070f, -.050f, .060f, -12, 12, 26); var a = St(0, -.10f, .11f, -6, -44, -20); var b = St(-.07f, -.06f, .055f, -24, -6, 34);
             Add(new HoldDef { Class = HoldClass.Rifle, Low = low, Run = run, Tuck = tuck, Load = load, LookA = a, LookB = b });
             Add(new HoldDef { Class = HoldClass.Smg, Low = low, /* its magazine hangs where the left knee comes up */ Run = St(-.010f, -.045f, .040f, 12, -56, -8), Tuck = tuck, Load = load, LookA = a, LookB = b });
             Add(new HoldDef { Class = HoldClass.Shotgun, Low = low, Run = run, Tuck = St(-.02f, -.050f, .015f, 8, -58, -10), /* the left hand has to reach the pump */ Load = St(-.025f, -.015f, .045f, -12, -10, 26), LookA = a, LookB = b });
