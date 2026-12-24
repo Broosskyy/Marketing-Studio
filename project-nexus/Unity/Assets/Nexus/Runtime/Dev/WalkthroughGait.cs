@@ -28,7 +28,8 @@ namespace Nexus
             var t = new StringBuilder("body;movement;speed m/s;foot slides m/s;share of speed %;steps per minute;highest foot cm;sole under ground cm;body faces away from travel deg;in the air %;heading deg/s;joint peak deg/s;joint;share by the formula of 0.2.3 %\n");
             var cases = new (string n, Vector2 move, bool aim, bool boost, bool low)[]
             {
-                ("walk slowly", Vector2.up*.25f, false, false, false), ("walk", Vector2.up*.5f, false, false, false), ("run", Vector2.up, false, false, false), ("sprint", Vector2.up, false, true, false),
+                // As slow as "walk slowly" of 0.2.3: a quarter of the stick is four times as quick today, so tables are compared by speed and not by name.
+                ("hardly walk", Vector2.up*.065f, false, false, false), ("walk slowly", Vector2.up*.25f, false, false, false), ("walk", Vector2.up*.5f, false, false, false), ("run", Vector2.up, false, false, false), ("sprint", Vector2.up, false, true, false),
                 ("aim forward", Vector2.up, true, false, false), ("aim right", Vector2.right, true, false, false), ("aim left", Vector2.left, true, false, false), ("aim back", Vector2.down, true, false, false),
                 ("aim forward right", new Vector2(.7f, .7f), true, false, false), ("aim back left", new Vector2(-.7f, -.7f), true, false, false), ("crouch", Vector2.up, false, false, true),
             };
