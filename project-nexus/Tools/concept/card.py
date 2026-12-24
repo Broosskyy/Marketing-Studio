@@ -31,7 +31,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if j: j['log'].append(b.decode()[:2000])
             else: print('   edge:', b.decode()[:500], flush=True)
         elif s.path == '/fail' and j: j['err'] = b.decode(); j['ev'].set()
-        elif s.path == '/done': j['raw'] = b; j['ev'].set()
+        elif s.path.startswith('/done/'): j['raw'] = b; j['n'] = int(s.path[6:]); j['ev'].set()
         s.send(b'')
 
 def put(b): h = hashlib.sha1(b).hexdigest()[:16]; S['blobs'][h] = b; return h
@@ -47,10 +47,11 @@ def batch(folder):
             if last and time.time()-start+last*1.25 > 270: print('   rest in the next run', flush=True); break      # one place in the queue stays under five minutes
             t0 = time.time(); q = pickle.load(open(path, 'rb')); S['blobs'].clear(); T = []
             for x in q['tex']: t = np.load(x); T.append(dict(id=put(np.ascontiguousarray(t.transpose(2, 1, 0) if t.ndim == 3 else t.transpose(2, 1, 0, 3)).tobytes()), n=list(t.shape[:3]), c=1 if t.ndim == 3 else 4)); del t
-            j = dict(msg=dict(code=put(q['code'].encode()), unif=put(q['unif']), data=put(q['data'].tobytes()), tex=T, W=q['W'], H=q['H'], spp=q['spp'], per=1, tile=128), ev=threading.Event(), log=[]); S['jobs'].put(j)
+            j = dict(msg=dict(code=put(q['code'].encode()), unif=put(q['unif']), data=put(q['data'].tobytes()), tex=T, W=q['W'], H=q['H'], spp=q['spp'], per=1, tile=128, budget=max(45, min(200, 255-(time.time()-start)))), ev=threading.Event(), log=[]); S['jobs'].put(j)
             if not j['ev'].wait(280): print(os.path.basename(path), 'timeout', flush=True); open(path+'.err', 'w').write('timeout'); break
             if 'err' in j: open(path+'.err', 'w', encoding='utf8').write(j['err']); print(os.path.basename(path), 'failed', flush=True); continue
-            last = time.time()-t0; np.save(path+'.npy', np.frombuffer(j['raw'], np.float32).astype(np.float32)); print(f'   {q["name"]} {q["W"]}x{q["H"]} {q["spp"]} spp {time.time()-t0:.1f} s', ', '.join(j['log']), flush=True); S['blobs'].clear()
+            last = time.time()-t0; np.save(path+'.npy', np.frombuffer(j['raw'], np.float32)*np.float32(q['spp']/j['n']));      # readers divide by the wanted number of samples
+            print(f'   {q["name"]} {q["W"]}x{q["H"]} {q["spp"]} spp {time.time()-t0:.1f} s', ', '.join(j['log']), flush=True); S['blobs'].clear()
     finally: subprocess.run(['taskkill', '/PID', str(p.pid), '/T', '/F'], capture_output=True); srv.shutdown(); time.sleep(1); shutil.rmtree(prof, ignore_errors=True)
 
 def store(folder, i, q):
@@ -61,11 +62,16 @@ def store(folder, i, q):
     if len(q['data']): d[:] = q['data']
     pickle.dump({**{k: q[k] for k in ('name', 'code', 'unif', 'W', 'H', 'spp')}, 'kw': q.get('kw', {}), 'data': d, 'tex': tex}, open(f'{folder}/{i:03d}.tmp', 'wb')); os.replace(f'{folder}/{i:03d}.tmp', f'{folder}/{i:03d}.job')
 
-def run(folder):
+def done(folder):
+    """Results that are ready, each one once: its files are gone afterwards."""
+    for j, R in fetch(folder, True): yield j, R
+    for p in glob.glob(folder+'/*.job.npy')+glob.glob(folder+'/*.job.err'): [os.remove(q) for q in glob.glob(p[:-8]+'_*.npy')+[p[:-4], p]]
+
+def run(folder, each=None):
     """Send the folder through the shared queue until every job has a result or an error. One run stays under five minutes."""
     left = lambda: [p for p in glob.glob(folder+'/*.job') if not (os.path.exists(p+'.npy') or os.path.exists(p+'.err'))]
     n = len(left())+1
-    while left() and len(left()) < n: n = len(left()); subprocess.run(['py', '-3.14', QUEUE, 'figures', 'exec', '--', sys.executable, '-B', os.path.abspath(__file__), 'batch', folder], check=False)
+    while left() and len(left()) < n: n = len(left()); subprocess.run(['py', '-3.14', QUEUE, 'figures', 'exec', '--', sys.executable, '-B', os.path.abspath(__file__), 'batch', folder], check=False); each and each()
 
 def fetch(folder, keep=False):
     """Yields (job, result) with means: rgb, a (figure mask), alb, hum (scale person mask), n, z."""

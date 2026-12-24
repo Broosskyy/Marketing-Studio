@@ -12,7 +12,7 @@ def src(i, tag=''): p = f'{W_}/final_{i}{tag}.png'; return p if os.path.exists(p
 def pic(i, tag=''): return Image.open(src(i, tag)).convert('RGB')
 def mask(i):
     """Outline of the figure alone and metres per pixel."""
-    z = np.load(src(i)[:-4]+'.npz'); a = z['a']/255.; return a, float(z['frame'])/a.shape[0]
+    p = next(q for q in (f'{W_}/final_{i}.npz', f'{W_}/quick_{i}.npz', f'{W_}/proof_{i}.npz') if os.path.exists(q)); z = np.load(p); a = z['a']/255.; return a, float(z['frame'])/a.shape[0]
 def save(im, name, q=84): im.save(f'{OUT}/{name}', quality=q, optimize=True, **({'progressive': True} if name.endswith('jpg') else {})); print(name, im.size, os.path.getsize(f'{OUT}/{name}')//1024, 'kB', flush=True)
 def wrap(d, t, f, w):
     o = ['']

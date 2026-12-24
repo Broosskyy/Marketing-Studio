@@ -71,11 +71,11 @@ def main(cmd, ids, opt):
             for k, az in enumerate(opt.get('az', [v.get('az', 22)])): o.append(im(qk.quick(f, 280, 350, **{**v, 'az': az}))); lab.append(f'{f.name} az {az}')
             print(i, f'{time.time()-t:.0f} s', len(f.parts), 'parts', flush=True); sheet(f'{WORK}/quick.jpg', o, opt.get('cols', 6), lab)
     if cmd in SIZE:
-        import json, subprocess
-        f = card.folder(cmd); n = min(opt.get('n', 4), len(ids)); opt['order'] = ids; env = {**os.environ, 'OMP_NUM_THREADS': '2', 'OPENBLAS_NUM_THREADS': '2'}; P = [subprocess.Popen([sys.executable, '-B', __file__, 'worker', f, cmd, json.dumps(opt), *ids[k::n]], creationflags=0x4000, env=env) for k in range(n)]; [p.wait() for p in P]
-        card.run(f); o = []; lab = []
-        for j, R in card.fetch(f): a = studio.develop(j, R); p = f'{WORK}/{cmd}_{j["name"]}.png'; studio.save(a, p); np.savez_compressed(f'{WORK}/{cmd}_{j["name"]}.npz', a=(np.clip(R['a'], 0, 1)*255).astype(np.uint8), hum=(np.clip(R['hum'], 0, 1)*255).astype(np.uint8), frame=j['kw'].get('frame', 0), target=j['kw'].get('target', (0, 0, 0)), az=j['kw'].get('az', 22)); o.append(im(a)); lab.append(j['name'])
-        print('ready', f'{time.time()-t:.0f} s', lab, flush=True); import shutil; shutil.rmtree(f, ignore_errors=True)
+        import json, subprocess, shutil
+        f = opt.get('folder') or card.folder(cmd); n = min(opt.get('n', 4), len(ids)); opt['order'] = ids; env = {**os.environ, 'OMP_NUM_THREADS': '2', 'OPENBLAS_NUM_THREADS': '2'}; P = [subprocess.Popen([sys.executable, '-B', __file__, 'worker', f, cmd, json.dumps(opt), *ids[k::n]], creationflags=0x4000, env=env) for k in range(n if 'folder' not in opt else 0)]; [p.wait() for p in P]; o = []; lab = []
+        def keep():      # saved after every place in the queue, an interruption costs at most one picture
+          for j, R in card.done(f): a = studio.develop(j, R); p = f'{WORK}/{cmd}_{j["name"]}.png'; studio.save(a, p); np.savez_compressed(f'{WORK}/{cmd}_{j["name"]}.npz', a=(np.clip(R['a'], 0, 1)*255).astype(np.uint8), hum=(np.clip(R['hum'], 0, 1)*255).astype(np.uint8), frame=j['kw'].get('frame', 0), target=j['kw'].get('target', (0, 0, 0)), az=j['kw'].get('az', 22)); o.append(im(a)); lab.append(j['name'])
+        keep(); card.run(f, keep); print('ready', f'{time.time()-t:.0f} s', lab, flush=True); shutil.rmtree(f, ignore_errors=True)
         if cmd == 'proof' and o: sheet(f'{WORK}/proof{opt.get("tag", "")}.jpg', o, opt.get('cols', min(4, len(o))), lab)
 if __name__ == '__main__':
     sys.modules['make'] = sys.modules['__main__']; a = sys.argv[1:]
