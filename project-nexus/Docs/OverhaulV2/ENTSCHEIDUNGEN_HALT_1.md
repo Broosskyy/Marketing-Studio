@@ -55,7 +55,7 @@ Ausführlich: [NEXUS_ART_DIRECTION.md](NEXUS_ART_DIRECTION.md)
 - *Fremder:* Perlenschnur, Umlauf und Docht, ein Wesen von 25 Zentimetern, das sich seinen Körper leiht. Kein einziger Mensch dabei.
 - *Schneller fertig:* Eidritterin, Stabwerk und Perlenschnur. Alle drei bestehen aus festen Teilen, ihre Bewegung lässt sich am leichtesten rechnen.
 
-**Noch nicht am Anfang:** Viadukt, der begehbare Riese mit 60 Metern. Er braucht die meiste neue Technik.
+**Noch nicht am Anfang:** Viadukt, der begehbare Riese, 60 Meter lang und 24 hoch. Er braucht die meiste neue Technik.
 
 **Ansehen:** [die acht Vorschläge im gleichen Maßstab](figuren/piloten_massstab.jpg) und alle 88 Figuren: [1](figuren/uebersicht_1.jpg), [2](figuren/uebersicht_2.jpg), [3](figuren/uebersicht_3.jpg), [4](figuren/uebersicht_4.jpg). Ausführlich: [CHARACTER_DIVERSITY_CATALOG.md](CHARACTER_DIVERSITY_CATALOG.md)
 
