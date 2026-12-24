@@ -1,116 +1,170 @@
-# Prüfung aller Waffen
+# Waffen in der Hand: Prüfung und Lösung
 
-Geprüft im echten Windows-Build (Zwischenstand 0.2.4, Haltung wie in 0.2.3): **11 Schusswaffen-Zustände × 3 Körper × 12 Haltungen = 396 Messungen**, dazu Nahaufnahmen von zwei Seiten, vier Nahkampfwaffen auf drei Körpern und vier bewaffnete Gegner. Tabelle: [grips_vorher.csv](daten/grips_vorher.csv).
+**Stand:** 24. Dezember 2026, Fassung 0.3 in Arbeit, Zweig `p1/grips`. Gemessen im Windows-Build dieses Zweigs, nicht auf Android: Schusswaffen und Nahaufnahmen auf `be7c18a`, Klingen auf `f8a01cd`. Dazwischen änderte sich nur die Trefferregel der Klingen.
 
-## Antwort auf deine Frage
+**Kurz:** Die Hände liegen jetzt an den Griffen und der Schaft an der Schulter, bei Juno, HALCYON, BASALT, Gegnern, Postmaster und Mitspielern. 730 von 759 geprüften Haltungen halten alle Grenzwerte ein, 29 nicht. **Freigegeben ist nichts davon:** Das kann nur ein Mensch, der die Bilder und das Spiel ansieht.
 
-**Nein, die Waffen sitzen nicht alle richtig.** Aus der normalen Spielkamera wirken sie brauchbar, und der Lauf zeigt beim Zielen auf ein halbes Grad genau. Aus der Nähe stimmen aber die Verbindungen zwischen Hand, Schulter und Waffe bei fast allen langen Waffen nicht.
+## Was falsch war und was heute gilt
 
-| Rang | Fehler | Betrifft | Beleg |
-|---:|---|---|---|
-| 1 | Waffe steht **schräg in der Faust**, weil nur die Waffe zum Ziel gedreht wird, nicht die Hand | alle Schusswaffen beim Zielen | 40° bei Pistole und Maschinenpistole, 63 bis 64° bei allen anderen |
-| 2 | **Linke Hand erreicht den Vordergriff nicht** | SIROCCO bei allen, GRAVEL bei Juno und HALCYON, LARK und ARCLIGHT bei Juno | 7 bis 16 cm Abstand |
-| 3 | Schaft liegt **über der Schulter neben dem Helm** statt in der Schulter | alle langen Waffen | Nahaufnahmen |
-| 4 | Beim **Nachladen** steckt der Schaft im Oberarm, die linke Hand greift ins Leere | GRAVEL, LONGSHORE, HELIX, TRIAD | Nahaufnahmen, Hand 30 bis 65 cm von der Waffe entfernt |
-| 5 | Waffe ist beim Laufen und Stehen **unsichtbar**, bis man zielt. Es gibt weder Holster noch Rückenhalterung | alle Schusswaffen | `Arsenal.Holster()` blendet aus |
-| 6 | Hand umfasst den **Schaft statt der Handfläche**: Das Handgelenk liegt auf dem Griffpunkt | linke Hand, alle | Handfläche immer rund 44 mm daneben |
-| 7 | Beim Zielen mit Fernrohr ist die Figur unsichtbar, die Waffe schwebt | LONGSHORE, TRIAD 2 | So gewollt für die eigene Kamera, fällt aber in Fotomodus und Aufnahmen auf |
+| Fehler | Ursache | Heute |
+|---|---|---|
+| Waffe stand 40 bis 64° schräg in der Faust | Nur die Waffe wurde zum Ziel gedreht, nicht die Hand | Der Körper zielt, die Waffe liegt fest im Griff |
+| Linke Hand bis 16 cm neben dem Vordergriff | Eine Haltung für alle Körper | Hand sucht den Griff. Reicht der Arm nicht, dreht sich der Brustkorb ein |
+| Schaft neben dem Helm | Schulterpunkt fehlte | Schaft liegt in der Schultertasche, je Körper gemessen |
+| Beim Nachladen griff die Hand ins Leere | Keine Kontaktpunkte | Hand führt das Magazin, Verschluss und Pumpe bewegen sich mit |
+| Waffen verschwanden | `Holster()` blendete sie aus | Sie hängen sichtbar am Körper |
+| Hammer in einer Hand, Klinge zeigte beim Schlag irgendwohin | Clip legte nur die Hand fest | Beidhändige Schläge, Klinge führt die Bewegung |
+| Treffer unabhängig von der Klinge | Kegel vor dem Körper | Getroffen wird, was die Klinge überstreicht |
+| Kolben steckte beim Zielen bis 56 mm im Kinn, bei Rüstungen bis 42 mm in der Brustplatte, beim Betrachten bis 54 mm im Oberarm | Brust, Kinn und Oberarm kamen im System nicht vor | Brustform jedes Körpers und Schaftform jeder Waffe sind gemessene Daten. Die Wange liegt auf dem Schaft, der Arm weicht aus |
+| **Erster Schlag der Doppelklingen traf nie** | Der Sprung zum Ziel galt als schneller Lauf. Das Bremsrutschen ersetzte den Schlag | Ein Schlag rutscht nicht, und der Held bleibt am Ziel stehen, statt hindurchzulaufen |
+| Säbel traf bei BASALT manchmal auch, wer **hinter** dem Helden stand | 70 ms vor dem Treffer ist die Klinge noch über der Schulter. Ob das zählte, hing von der Bildrate ab | Bis zum Auftreffen zählt hinter dem Helden nichts, außer bei Rundumschlägen |
+| **Rechte Hand löste sich vom Arm**, etwa 6 mm je Schuss, dauerhaft | `RigBody.cs` addiert den Rückstoß jeden Frame auf die Hand und nimmt ihn nie zurück | Hand kehrt in jedem Bild an den Arm zurück |
 
-## Kompatibilitätsmatrix: linke Hand am Vordergriff beim Zielen
+Der Fehler mit der Hand steckt **auch in der veröffentlichten Fassung 0.2.4**. Nach 40 Schüssen fehlen dort mehr als 20 cm zwischen Hand und Unterarm.
 
-Abstand in Millimetern. Gut heißt bis 20, knapp bis 50.
+## Zahlen
 
-| Waffe | Juno | HALCYON | BASALT | Waffe schräg in der Faust |
+| Wert | 0.2.4, schlechtester | 0.3, 95 % liegen unter | 0.3, schlechtester | Ziel |
+|---|---:|---:|---:|---:|
+| Waffe schräg in der Hand | 64° | 4,4° | 7,9° | 8° |
+| Rechte Handfläche zum Griff | 44 mm | 0 mm | 0 mm | 15 mm |
+| Linke Handfläche zum Kontakt, auch beim Nachladen | 650 mm | 0 mm | 29 mm | 20 mm |
+| Schaft zur Schultertasche beim Zielen | nicht gemessen | 22 mm | 22 mm | 25 mm |
+| Handgelenk gebeugt | 49° | 28° | 30° | 35° |
+| Mündung zum Ziel | 5° | 0,0° | 0,0° | 1° |
+| Waffe im Körper | nicht gemessen | 9 mm | 41 mm | 10 mm |
+
+Gezählt sind drei Körper, elf Waffen-Zustände und je 21 bis 24 Haltungen. Die alten Werte stammen aus 396 Messungen mit zwölf Haltungen. Beim Schuss selbst weicht die Mündung bis 1,1° ab, das ist der Rückstoß. Während sich die Rüstung aufbaut, steckt die Waffe kurz bis 18 mm im Körper. Diese Haltung bewertet die Prüfung nicht. Die 0 mm der rechten Hand folgen aus der Bauweise: Die Waffe wird in die Hand gelegt. Ob die Finger gut schließen, zeigen nur die Bilder. In Bewegung schwanken die Werte von Lauf zu Lauf, beim Sprint bis 15 mm.
+
+**Nicht im Grenzwert:**
+
+| Waffe | Körper | Was | Haltung | Schlechtester Wert |
 |---|---|---|---|---:|
-| VESPER (Pistole) | gut (18) | gut (0) | gut (0) | 40° |
-| LARK (Gewehr) | **fehlt** (75) | knapp (45) | gut (6) | 64° |
-| LARK, Evolution | **fehlt** (75) | knapp (45) | gut (6) | 64° |
-| SIROCCO (Maschinenpistole) | **fehlt** (159) | **fehlt** (129) | **fehlt** (90) | 40° |
-| GRAVEL (Schrotflinte) | **fehlt** (110) | **fehlt** (79) | knapp (39) | 64° |
-| LONGSHORE (Scharfschütze) | gut (13) | gut (0) | gut (0) | 63° |
-| HELIX (Energie) | gut (10) | gut (0) | gut (0) | 64° |
-| ARCLIGHT (Ladegeschütz) | **fehlt** (72) | knapp (32) | gut (0) | 64° |
-| TRIAD Form 1 | gut (0) | gut (0) | gut (0) | 64° |
-| TRIAD Form 2 | gut (0) | gut (0) | gut (0) | 63° |
-| TRIAD Form 3 | gut (0) | gut (0) | gut (0) | 64° |
+| GRAVEL | Juno | steckt im Körper | Zielen tief | 16,4 mm |
+| TRIAD Form 3 | Juno | steckt im Körper | Ausweichen | 12,1 mm |
+| GRAVEL | HALCYON | linke Handfläche | Ausweichen, Sprung | 29,3 mm |
+| LARK | BASALT | steckt im Körper | Betrachten 2 | 10,5 mm |
+| LARK | BASALT | Unterarm verdreht | Betrachten 2 | 64,4° |
+| LARK, Evolution | BASALT | steckt im Körper | Betrachten 2 | 11,0 mm |
+| LARK, Evolution | BASALT | Unterarm verdreht | Betrachten 2 | 64,5° |
+| GRAVEL | BASALT | steckt im Körper | Schuss, Zielen seitwärts, Schweben und Zielen, Zielen, Zielen tief, Ausweichen, Sprint | 22,7 mm |
+| LONGSHORE | BASALT | steckt im Körper | Sprint, Zielen, Laufen, Zielen tief | 26,5 mm |
+| ARCLIGHT | BASALT | steckt im Körper | Betrachten 2, Laufen, Zielen tief | 16,6 mm |
+| TRIAD | BASALT | steckt im Körper | Sprint | 10,6 mm |
+| TRIAD Form 2 | BASALT | linke Handfläche | Gehen | 20,7 mm |
+| TRIAD Form 2 | BASALT | steckt im Körper | Zielen, Zielen seitwärts, Zielen hoch, Schweben und Zielen, Schuss, Zielen tief, Sprint | 40,8 mm |
 
-Juno schneidet am schlechtesten ab. Wahrscheinliche Ursache ist die Reichweite der Arme: Alle Körper nutzen dieselbe Haltung, aber nicht dieselben Maße.
+**Die Tiefenmessung war viermal blind und meldete 0 mm.** Zuletzt bei LONGSHORE und TRIAD Form 2, weil das Zielfernrohr die Waffe ausblendet. Seitdem gilt „nicht messbar“ als Fehler, und bei jedem Körper werden zur Gegenprobe zwei Waffen absichtlich in die Brust geschoben. Die Messung zeigt dort 87 bis 109 mm.
 
-**Jede Spalte bleibt trotzdem auf „visuell nicht abgenommen“**, weil die Fehler 1, 3 und 4 auch dort gelten, wo die linke Hand passt.
+![Matrix](bilder/waffen_matrix.png)
+
+Jede Zelle als Zahl: [grips_nachher.csv](daten/grips_nachher.csv). Stand davor: [grips_vorher.csv](daten/grips_vorher.csv).
 
 ## Nahkampf
 
-| Waffe | Stand | Lauf | Schlag | Urteil |
-|---|---|---|---|---|
-| TIDEBLADE | Klinge schräg vor dem Körper | Klinge senkrecht nach oben | gut lesbar | brauchbar, Laufhaltung unnatürlich |
-| GAVEL | großer Hammer waagerecht in **einer** Hand | ebenso | beidhändiger Schwung fehlt | wirkt gewichtslos, braucht zweite Hand |
-| TWINFANGS | beide Klingen kreuzen dicht vor dem Bauch | besser | gut | Ruhehaltung ändern |
-| BULWARK | Schild seitlich am Arm, deckt den halben Körper | ebenso | Schild wird beim Ziehen flach wie ein Tablett gehalten | Blockhaltung gut, Übergang falsch |
+Alle 96 Schläge (vier Waffen, drei Körper, je acht) treffen das Ziel mit der sichtbaren Klinge, höchstens 178 mm daneben. Erlaubt sind 300 mm Zugabe zur Klinge. Niemand hinter dem Helden wird getroffen, außer bei Rundumschlägen. Mit einem Ruckler vor jedem Schlag (16 Schläge) und an einem Körper ohne Hände (8 Schläge) treffen auch alle, höchstens 267 mm daneben.
 
-## Gegner
+| Waffe | 0.2.4 | 0.3 | Sieht noch nicht gut aus |
+|---|---|---|---|
+| TIDEBLADE | Klinge schräg vor dem Körper | tief an der Seite, im Block schräg vor dem Körper | im Stand hängt sie schlaff am Bein |
+| GAVEL | großer Hammer in einer Hand | beide Hände am Stiel, auch in jedem Schlag | |
+| TWINFANGS | Klingen kreuzen vor dem Bauch | tief an beiden Seiten | bei Juno stehen die Klingen dicht vor den Oberschenkeln |
+| BULWARK | flach wie ein Tablett | steht am Arm und deckt im Block den Körper | kippt im dritten Schlag fast in die Waagerechte |
 
-Gegner nutzen eine Kopie derselben Griffzahlen (`Human.cs`). Sichtbar: Der Schildträger hält seinen Schild in der Bereitschaft fast waagerecht, erst beim Vorrücken steht er richtig. Gewehr, Pistole und Scharfschützengewehr sitzen im Stand glaubwürdiger als bei Juno. Auch bei ihnen dreht das Spiel aber die Waffe und nicht die Hand. Ihre Handabstände sind nicht gemessen, nur betrachtet.
+## Gegner, Postmaster, Mitspieler
+
+Alle benutzen denselben Griff wie der Held. Bei Mitspielern sind die Haltungen gemessen, beim Postmaster beide Hände am Hammer, beides im Grenzwert. Bei den vier bewaffneten Gegnern ist gemessen, dass die zweite Hand nicht hinter den Rücken greift. Der Rest ist nur in Nahaufnahmen betrachtet: Gewehr und Scharfschützengewehr sitzen glaubwürdig.
 
 ## Bilder
 
-![Waffen in Junos Händen](bilder/waffen_juno_1.jpg)
-![Waffen in den Händen von HALCYON](bilder/waffen_halcyon.jpg)
-![Waffen in den Händen von BASALT](bilder/waffen_basalt.jpg)
-![Nahkampf](bilder/nahkampf.jpg)
-![Gegner](bilder/waffen_gegner.jpg)
+| | Vorher und nachher | Alle Waffen aus der Nähe |
+|---|---|---|
+| Juno | [Teil 1](bilder/waffen_vergleich_juno_1.jpg), [Teil 2](bilder/waffen_vergleich_juno_2.jpg) | [Bild](bilder/waffen_nah_juno.jpg) |
+| HALCYON | [Bild](bilder/waffen_vergleich_halcyon.jpg) | [Bild](bilder/waffen_nah_halcyon.jpg) |
+| BASALT | [Bild](bilder/waffen_vergleich_basalt.jpg) | [Bild](bilder/waffen_nah_basalt.jpg) |
+| Nahkampf | [vorher](bilder/nahkampf.jpg) | [nachher](bilder/nahkampf_nachher.jpg) |
+| Gegner | [vorher](bilder/waffen_gegner.jpg) | [nachher](bilder/waffen_gegner_nachher.jpg) |
 
-Weitere: [Juno, zweiter Satz](bilder/waffen_juno_2.jpg)
+## Die Lösung: ein Griff-System aus Daten
 
-## Woran es liegt
+Alle Zahlen stehen jetzt an zwei Stellen, nicht mehr verstreut in fünf Dateien:
 
-- **Eine einzige feste Griffangabe für alle Waffen**, an drei Stellen kopiert: `Player/Arsenal.cs`, `Enemies/Human.cs`, `Net/NetBody.cs`. Nahkampf hat eigene Zahlen in `Blade.cs` und `Postmaster.cs`.
-- Das Waffenmodell kennt nur vier Punkte: linke Hand, Mündung, Visier, Auswurf. Schulter, Griffachse, Magazin und Halterung fehlen.
-- Die Anpassung der linken Hand ist beim Nachladen, Untersuchen und Blocken abgeschaltet.
+| Datei | Inhalt |
+|---|---|
+| `Core/Body/Grips.cs` | je Waffe: Griff, Vordergriff, Schaftpunkt, Visierlinie, Abzug, Magazin, bewegliches Teil, Klinge, Tragplatz. Je Waffenart: Haltung im Stand, im Lauf, beim Rollen, Nachladen und Betrachten |
+| `Core/Body/FitDef.cs` | je Körper: Schultertasche, Dicke von Rücken, Gürtel und Oberschenkel, Handgröße, Magazintasche |
 
-## Lösung: ein Griff-System aus Daten
+**Reihenfolge in jedem Bild:** Haltung und Füße → Waffe von der Schulter aus an ihren Platz → rechte Hand an den Griff → linke Hand an Vordergriff, Magazin oder Verschluss → Finger schließen → Rückstoß bewegt Waffe und Körper gemeinsam. Reicht der linke Arm nicht, dreht sich der Brustkorb weiter ein. Die Mündung zeigt dabei immer genau dorthin, wohin der Schuss geht.
 
-```
-Grip (je Waffe)
-  main        Lage und Achse des Griffs, Fingerhaltung, Zeigefinger am Abzug
-  support     Lage, Achse, Fingerhaltung, Pflicht oder wahlweise
-  stock       Punkt, der in die Schulter gehört
-  sight, muzzle, eject, magazine
-  carry       Halterung: Hüfte, Rücken links/rechts, Brust, Arm (Exo-Waffen), keine
-  hold        Haltungsfamilie: pistol, long, heavy, blade, greatblade, polearm, bow, staff, shield
-  reload      Ablauf und Weg der linken Hand
+Held, Gegner, Postmaster und Mitspieler benutzen denselben Code (`Runtime/Kit/Grip*.cs`).
 
-BodyFit (je Körper)
-  Schulterpunkt, Armlänge, Handgröße, Platz für Halterungen, Sperrzonen (Schulterplatten, Pack)
-```
+### Nachladen
 
-**Reihenfolge je Bild:** Haltung aus der Animation → Waffe mit Schaft an die Schulter → rechte Hand an den Griff → linke Hand an den Vordergriff → Finger → Rückstoß obendrauf. Heute ist es umgekehrt: Die Waffe hängt an der Hand und wird danach weggedreht.
+Ein Ablauf für jede Waffe: Hand ans Magazin → herausziehen → fallen lassen → neues aus der Gürteltasche → einsetzen → Verschluss, Schlitten, Deckel oder Pumpe betätigen → zurück an den Vordergriff. Das Magazin hängt in dieser Zeit wirklich an der Hand, die Teile bewegen sich mit.
 
-Dasselbe System nutzen Held, Gegner, Mitspieler und Atelier. Kommt eine Waffe hinzu, die nicht passt, meldet das die Prüfung und nicht der Spieler.
+### Nahkampf
+
+- Die Schläge sind neu gebaut. Vorher legte der Clip nur die Hand fest, die Klinge zeigte irgendwohin: Beim Überkopfschlag landete der Hammerkopf **neben der Hüfte** statt vor dem Gegner. Jetzt sagt jeder Schlag, wohin Klinge und Schneide zeigen, und Handgelenk und Ellbogen folgen daraus (`Art/anim_edge.py`).
+- Der Hammer hat einen eigenen Satz **beidhändiger** Schläge und schlägt mit der Schlagfläche statt mit den Düsen.
+- Getroffen wird, was die **sichtbare Klinge** im Schlagfenster überstreicht, mit 30 cm Zugabe.
+- Der Postmaster benutzt dieselbe Technik. Dauer und Trefferzeit seiner Angriffe sind unverändert.
+
+### Tragen
+
+Waffen verschwinden nicht mehr. Pistole am Oberschenkel, Maschinenpistole an der Hüfte, lange Waffen gekreuzt auf dem Rücken, Säbel am Gürtel, Doppelklingen im Kreuz, Schild und Hammer auf dem Rücken. Ziehen und Wegstecken sind sichtbare Wege der Hand.
 
 ### Vorbereitet für künftige Arten
 
-| Art | Haltung | Besonderheit |
+Haltungsklassen mit Grundwerten gibt es schon für: Armbrust, Werfer, Bogen, Stab, Zauberstab, Kugel, Buch, Großschwert, Großaxt, Speer, Dolch. Eine neue Waffe braucht nur eine Zeile in `Grips.cs`. Großschwert und Großaxt übernehmen die beidhändigen Schläge des Hammers. Für Bogen, Stab, Kugel und Buch fehlen noch eigene Bewegungen, weil es diese Waffen noch nicht gibt.
+
+### Körper ohne Hände
+
+Eine Hand ist nur eine von mehreren Arten zu tragen. Steht im Körper `Hands = false` oder fehlen die Armgelenke, hält eine **Halterung** die Waffe: Sie schwebt neben dem Körper, zielt genauso genau und schlägt selbst zu (`Runtime/Kit/GripMount.cs`). Dafür muss eine Waffe drei Dinge mitbringen:
+
+| Was | Wozu | Feld in `Grips.cs` |
 |---|---|---|
-| Zweihandschwert, Hammer, Axt | greatblade | linke Hand gleitet am Stiel |
-| Speer, Stab | polearm, staff | zwei freie Griffpunkte, Tragen auf dem Rücken |
-| Bogen | bow | rechte Hand an der Sehne, Pfeil aus Köcher |
-| Armbrust | long | wie Gewehr, eigener Nachladeweg |
-| Schild | shield | am Unterarm, zugleich mit Einhandwaffe |
-| Exo-Waffe | arm | sitzt am Unterarm, keine Fingerhaltung |
+| Mitte | der Punkt, an dem die Halterung greift | `Middle` |
+| Wirkstelle | Mündung für Schüsse, sichtbare Klinge für Schläge | Knoten `muzzle` oder `EdgeA`, `EdgeB` |
+| Art | ob sie zielt, schlägt oder schützt | `Class` |
 
-## Abnahme
+Griff, Vordergriff, Schaft und Magazin sind nur für Hände nötig. Wer eine neue Waffe baut und nur diese drei Angaben macht, bekommt eine Waffe, die an jeder Halterung funktioniert, aber noch in keiner Hand. Kreisen, Erscheinen lassen und Aufnehmen (Orbit, Manifest, Absorb) sind nicht gebaut.
 
-| Wert | Heute | Ziel |
-|---|---:|---:|
-| Schräglage der Waffe in der Hand | 40 bis 64° | höchstens 8° |
-| Linke Handfläche am Vordergriff | 31 bis 128 mm | höchstens 15 mm |
-| Schaft zur Schultertasche | nicht gemessen | höchstens 25 mm |
-| Handgelenk links gebeugt | 33 bis 49° | höchstens 35° |
-| Waffe im Körper beim Nachladen | sichtbar | keine Durchdringung über 10 mm |
-| Mündung zum Ziel | unter 1°, beim Zielen nach unten bis 5° | unter 1° |
+## Prüfen
 
-Die Messwerte allein reichen nicht. Freigabe erst nach deiner Durchsicht der Nahaufnahmen.
+| Befehl | Was er prüft |
+|---|---|
+| `run.py <Baum> play grips_juno,grips_halcyon,grips_basalt -- -nexus-hold "gun=vesper,lark,lark_evo,sirocco,gravel,longshore"`, danach dasselbe mit `gun=helix,arclight,triad,triad_2,triad_3` | jede Schusswaffe × Körper × Bewegung mit Urteil je Zeile. In zwei Hälften, weil HALCYON am Stück 605 s braucht |
+| `play holds_juno,holds_halcyon,holds_basalt,holds_enemies` | Nahaufnahmen von fünf Seiten, dazu Traglage auf dem Rücken |
+| `play edges` | jeder Schlag gegen ein stehendes Ziel, dazu ein Ruckler vor jedem Schlag und ein Körper ohne Hände |
+| `play hands` | Mitspieler, Postmaster, Rechenzeit |
+| `play holds -- -nexus-hold "body=juno;gun=lark;pose=aim;see=hand"` | eine einzelne Nahaufnahme |
+| `-nexus-grips <Datei>` | andere Griffzahlen ohne neuen Build |
 
-## Noch nicht geprüft
+Die Matrix zeichnet `Tools/grip_matrix.py` aus der Tabelle.
 
-Rückstoß in Nahaufnahme, Waffenwechsel, Zustand während einer Verwandlung und Ausweichen mit Waffe. Das Messteil `grips` bekommt dafür im ersten Arbeitspaket zusätzliche Haltungen.
+## Offen
+
+**Sieht noch schlecht aus oder ist messbar falsch**
+
+| Was | Wie schlimm |
+|---|---|
+| **TRIAD Form 2 bei BASALT:** Der Schaft steckt beim Zielen im rechten Oberarm | bis 41 mm. In der eigenen Kamera verdeckt, weil das Fernrohr die Waffe ausblendet. Für Mitspieler und im Fotomodus dürfte es sichtbar sein, dort nicht nachgesehen |
+| GRAVEL und LONGSHORE bei BASALT: dasselbe | 23 und 27 mm |
+| GRAVEL bei HALCYON: Linke Hand verliert beim Springen und Ausweichen die Pumpe | 24 und 29 mm |
+| LARK bei BASALT, Betrachten von der anderen Seite: Unterarm verdreht | 65° statt 60° |
+| Die Stulpen von BASALT sind dicker als die Lücke zwischen Arm und Waffe | in fast allen Nahaufnahmen eng |
+| Linke Hand liegt von unten am Vordergriff, Daumen und Finger stehen teils ab, statt zu greifen | bei LARK, GRAVEL, LONGSHORE und ARCLIGHT sichtbar |
+| Arme beim Zielen fast gestreckt, vor allem bei Juno | wirkt steif, dafür gibt es keinen Grenzwert |
+| Auge und Visierlinie liegen auseinander | im Mittel 104 mm, höchstens 163 mm. Dafür gibt es keinen Grenzwert |
+| Breacher hält die Schrotflinte hinter dem Schild fast senkrecht | er zielt sichtbar nicht. Auch der Engineer hält die Pistole im Bild „Zielen“ gesenkt |
+| Rechenzeit des Griffs je Figur und Bild | 212 bis 559 µs auf dem PC bei Last durch andere Spiele. **Ziel von 150 µs verfehlt**, in Ruhe nicht nachgemessen |
+
+**Nicht geprüft**
+
+- Android, Browser und Steuerung am Handy
+- Freigabe durch einen Menschen
+- Waffenwechsel und Rückstoß als Film, nur als Einzelbilder
+- Trooper in Ruhe: Das Bild ist verdeckt
+- Eigene Körperformen aus dem Atelier mit jeder Waffe
+
+**Wunsch an die Bewegung:** In `RigBody.cs` die Zeile `T[handR].position +=` entfernen. Der Griff gleicht sie heute nur aus.
