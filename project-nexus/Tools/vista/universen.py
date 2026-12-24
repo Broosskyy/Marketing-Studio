@@ -85,3 +85,26 @@ EIGEN = """Drei dieser Universen sind Vorschläge, die mir so aus keinem Spiel b
 
 GESETZ_REGEL = """**Wie Gesetze reisen.** Jedes Wesen bringt seine Eigenart mit, jeder Ort sein Gesetz. Treffen beide aufeinander, gewinnt niemand, sondern es entsteht etwas Drittes. Ein Kuller auf Harrenmarks Wiese rollt weiter als alle anderen, wird aber vom Gras gebremst. Ein Ritter in Schwungland kann seinen Schild nicht mehr halten, dafür wirft der Schild jeden Schlag zurück."""
 TREFFEN = [('Tangra trifft Hallgrund', 'Töne bekommen Kanten. Ein Akkord wird zu einem Körper, den man aufheben kann.'), ('Setzland trifft Ahm', 'Blöcke wachsen zu. Wer baut, muss schneller sein als die Heilung.'), ('Quer trifft Thalm', 'Ein Meer, das an der Decke liegt. Boote fahren kopfüber über die Stadt.'), ('Leihland trifft Gangwerk', 'Man leiht einem Rad die Leichtigkeit einer Feder, und ein ganzer Berg beginnt sich zu drehen.'), ('Jahrland trifft Aschgärten', 'Links glüht der Berg, rechts steht auf demselben Hang ein Wald.'), ('Sternsaat trifft Meridian', 'Über dem Hafen geht ein Stern auf, der nur der Stadt gehört. Nachts ist es hell, und die Schatten zeigen in die falsche Richtung.')]
+
+# ---------------------------------------------------------------- joint scenes
+SZENEN = [
+    dict(id='s_stau', name='Gegen den Stau', art='gemeinsamer Kampf gegen einen Riesen', ort='Tal der Harr, Harrenmark', licht='tiefe Abendsonne unter Gewitterwolken',
+        text='Dreißig Meter hoch, aus allem, was nie zugestellt wurde: ein Turm, ein Blockhaus, Porzellanringe, ein Kran, ein Riff, zusammengehalten von Paketschnur und glühendem Siegelwachs. Der Kopf ist ein verbeulter Postkasten. **Der Stau** ist der erste Gegner, der nur in einem Multiversum entstehen kann.',
+        wer='Ritterin, Magier, Setzling, Kanter, Kuller, Glocke, Aufzieher, Steinriese und die Heldin im Anzug, die es im Spiel schon gibt.',
+        spiel='Jeder Körperteil gehorcht dem Gesetz seiner Herkunft. Den Blockarm kann man abbauen, das Porzellan mit einem Gegenton zerspringen lassen, die Schnüre durchschneiden. Kein Wesen kann alle Teile allein.'),
+    dict(id='s_markt', name='Der Umschlagplatz', art='Markt, auf dem alle handeln', ort='alter Sortierhof der Post', licht='Nachmittagssonne durch ein offenes Eisendach',
+        text='Neun Nahttore, ein Platz. Hier wurde früher sortiert, was Welten einander schickten. Heute kauft eine Ritterin bei einem Körperwesen ein, und eine Glocke wartet in ihrem Wasserglas auf den Zug.',
+        wer='Über zwanzig Wesen aus zehn Welten, von 70 cm bis fast 4 m.', spiel='Treffpunkt für Spieler, Handel, Gruppen finden, Reisen. Jeder Stand verkauft etwas, das in einer anderen Welt etwas anderes bewirkt.'),
+    dict(id='s_flut', name='Das Meer in der Straße', art='zwei Wirklichkeiten laufen ineinander', ort='Untermarkt in Corrow, davor Thalm', licht='Neon von vorn, Tiefenlicht von hinten',
+        text='Das Meer von Thalm steht in der untersten Straße der Zukunftsstadt. Es fließt nicht, es lehnt sich an die Luft. Zwischen den Hochhäusern zieht ein Wal vorbei, und die ersten Fische schwimmen durch den Regen.',
+        wer='Passanten, Juno mit Motte, ein Setzling, ein Kuller, Glocken aus Thalm.', spiel='Ein Weltereignis: Man kann hineingehen, Leute retten, Waren bergen oder die Naht schließen. Wer nichts tut, hat morgen ein Riff vor der Tür.'),
+    dict(id='s_bruecke', name='Die Brücke', art='gemeinsam bauen', ort='Schlucht zwischen Harrenmark und Setzland', licht='heller Morgen',
+        text='Von links wächst ein Steinbogen, von rechts wachsen Blöcke. In der Mitte fehlt der Schlussstein. Jede Welt bringt, was sie kann: Ein Riese trägt, ein Räderkran hebt, Körperwesen halten den Stein ohne Hände.',
+        wer='Schmied, Dorfleute, Setzlinge, Kanter, Aufzieher, Kuller, Glocke, Steinriese, Pferd.', spiel='Ein Bauprojekt für viele Spieler über Tage. Danach bleibt die Brücke stehen und beide Welten sind verbunden.'),
+    dict(id='s_vorlesen', name='Vorlesen', art='ein ruhiger Moment', ort='Hügel über einem Tal, in dem drei Welten wohnen', licht='ein kleines Feuer, dahinter blaue Nacht',
+        text='Jemand liest einen Brief vor. Jeder versteht etwas anderes, und niemanden stört das. Unten im Tal leuchten Dörfer aus drei Welten in drei Farben.',
+        wer='Vorleserin, Ritterin, Setzling, Kanter, zwei Kuller, Zehrer, Hallwesen, Aufzieher, Glocke, Steinriese.', spiel='Rasten heilt und verbindet: Wer zusammen am Feuer sitzt, darf eine Eigenschaft tauschen.')]
+RICHTUNGEN = [
+    dict(id='s_markt', kurz='A', name='Ein Licht, echter Stoff, eigene Form', text='Jedes Wesen behält Form und Farbe seiner Welt. Aber alles besteht aus Stoff, den man anfassen könnte, hat gebrochene Kanten und Gebrauchsspuren und steht im selben Licht mit echten Schatten.'),
+    dict(id='s_markt_b', kurz='B', name='Jeder bleibt, wie er zu Hause aussieht', text='Die Wesen der abstrakten Welten leuchten in flachen, reinen Farben mit Umrisslinie, ohne Schatten und Glanz. Menschen und Häuser bleiben wirklichkeitsnah.'),
+    dict(id='s_markt_c', kurz='C', name='Alles wird gemalt', text='Dieselbe Szene wie A, danach wird das ganze Bild vereinheitlicht: weiche Pinselflächen, dunkle Konturen und eine gemeinsame Farbpalette.')]

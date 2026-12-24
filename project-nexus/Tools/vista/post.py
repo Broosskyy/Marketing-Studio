@@ -15,9 +15,10 @@ def parcel(w=.4, h=.24, d=.3, col=(1, 1, 1), seal=True, cord=(.9, .85, .7)):
 def postbox(lit=True):
     """Yellow letterbox with a lamp, 1.8 m high: the thing the player finds in every world."""
     return Model(('timber', box(.12, 1.02, .12, bev=.01)), ('postgold', box(.38, .46, .28, (0, 1., 0), .04)), ('postgold', lathe([(.001, .13), (.2, .1), (.29, .02), (.27, 0)], 4, smooth=False).at(0, 1.46, 0, 45, 1)), ('iron', box(.25, .03, .02, (0, 1.32, .142))), ('paper', box(.15, .09, .01, (.01, 1.3, .15))), ('iron', tube([(math.cos(a)*.052, 1.16+math.sin(a)*.052, .146) for a in np.linspace(.4, 6., 16)], .009, 6)), ('iron', tube([(.045, 1.175, .146), (.1, 1.2, .146)], [.009, .02], 6)), ('iron', tube([(0, 1.56, 0), (0, 1.64, 0)], .012, 6)), ('postlamp' if lit else 'pane', ball(.055, 2, (0, 1.7, 0))), ('iron', lathe([(.001, 1.83), (.03, 1.8), (.1, 1.75), (.1, 1.74)], 12)))
-def mark(s, M):
+POST = False   # The yellow letterbox in every region belongs to one of five background stories. Until the owner has chosen, it stands only in Meridian and in the openings that tell of a letter.
+def mark(s, M, home=False):
     """The letterbox in a region."""
-    post_mats(); s.place(postbox(), M)
+    if POST or home: post_mats(); s.place(postbox(), M)
 def rack(nx=9, ny=6, c=.3, d=.32, seed=0, fill=.72, y0=.75):
     """Sorting rack with letters and small parcels."""
     rng = R(seed); m = Model(); W = nx*c

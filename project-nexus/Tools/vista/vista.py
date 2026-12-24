@@ -187,7 +187,16 @@ def film(x, con=1.0):
     """Filmic curve: strong middle, soft shoulder, bright colours drift to white instead of clipping."""
     x = np.maximum(x, 0); l = x @ np.array([.2126, .7152, .0722], np.float32); k = np.clip((l-.6)/9, 0, .55)[..., None]; x = x*(1-k)+l[..., None]*k; x = .94*x+.03*(x.sum(2, keepdims=True)-x)
     x = .18*(x/.18)**con*.72; y = (x*(2.51*x+.03))/(x*(2.43*x+.59)+.14); return np.where(y <= .0031308, y*12.92, 1.055*np.maximum(y, 1e-9)**(1/2.4)-.055)
-def develop(x, ev=0, auto=True, key=.18, bloom=.06, sat=1.12, con=1.0, lift=(0, 0, 0), gain=(1, 1, 1), vig=.22, sharp=.35, warm=0, glare=1.0, denoise=0, aux=None, gamma=1.0):
+def brush(y, aux, amount=1):
+    """Painted look for the comparison of visual languages: every point takes the calmest of eight neighbouring patches, so areas become strokes with firm borders; soft dark contours where depth or direction jumps; shadows ten per cent more coloured."""
+    from scipy.ndimage import uniform_filter; h, w = y.shape[:2]; y = y.astype(np.float32); u = lambda a, r: uniform_filter(a, r*2-1, mode='nearest')
+    for r in (int(round(5*amount*h/1280)), int(round(3*amount*h/1280))):
+        r = max(r, 2); m = np.stack([u(y[..., c], r) for c in range(3)], 2); g = y.mean(2); v = np.maximum(u(g*g, r)-u(g, r)**2, 0); s = np.zeros_like(y); W = np.zeros((h, w, 1), np.float32)
+        for a in range(8): d = (int(round(math.sin(a*pi/4)*r)), int(round(math.cos(a*pi/4)*r))); q = 1/(1e-5+np.roll(v, d, (0, 1)))[..., None]**2.5; s += np.roll(m, d, (0, 1))*q; W += q
+        y = s/W
+    n = np.nan_to_num(aux[..., 3:6]); z = np.log(np.clip(np.nan_to_num(aux[..., 6], nan=6e4, posinf=6e4), .1, 6e4)); e = sum(np.abs(np.roll(z, k, a)-z)*7+.32*((np.roll(n, k, a)-n)**2).sum(2) for a in (0, 1) for k in (-1, 1)); e = _blur((np.clip(e-.35, 0, 1)[..., None]*np.ones(3)).astype(np.float32), .7*h/1080)[..., :1]
+    l = (y @ np.array([.2126, .7152, .0722], np.float32))[..., None]; y = l+(y-l)*(1.05+.25*(1-l)**3); y = y+np.array([-.012, -.004, .03], np.float32)*(1-l)**4; return np.clip(y*(1-.55*np.clip(e, 0, 1)), 0, 1)
+def develop(x, ev=0, auto=True, key=.18, bloom=.06, sat=1.12, con=1.0, lift=(0, 0, 0), gain=(1, 1, 1), vig=.22, sharp=.35, warm=0, glare=1.0, denoise=0, aux=None, gamma=1.0, paint=0, grain=0):
     x = np.maximum(np.nan_to_num(x.astype(np.float32)), 0); h, w = x.shape[:2]
     if denoise and aux is not None: x = clean(x, aux, denoise)
     if auto: l = np.log(np.maximum(x @ (.2126, .7152, .0722), 1e-5)); l = np.clip(l, np.percentile(l, 4), np.percentile(l, 96)); ev = ev+math.log2(key/math.exp(l.mean()))
@@ -195,7 +204,9 @@ def develop(x, ev=0, auto=True, key=.18, bloom=.06, sat=1.12, con=1.0, lift=(0, 
     if bloom: y = np.minimum(x, 60); s = h/1080; b = (_blur(y, 3*s)+_blur(y, 12*s)*.9+_blur(y, 42*s)*.7+_blur(y, 130*s)*.5)/3.1; x = x*(1-bloom)+b*bloom*glare
     X, Y = np.meshgrid(np.linspace(-1, 1, w), np.linspace(-1, 1, h)); x = x*(1-vig*np.clip((X**2*.8+Y**2*.9)/1.7, 0, 1)**1.3)[..., None].astype(np.float32)
     y = film(x*np.asarray(gain, np.float32)*np.array([1+warm*.12, 1, 1-warm*.14], np.float32), con); l = (y @ np.array([.2126, .7152, .0722], np.float32))[..., None]; y = l+(y-l)*sat; y = y+np.asarray(lift, np.float32)*(1-y)**3; y = np.clip(y, 0, 1)**(1/gamma)
-    if sharp: y = np.clip(y+(y-_blur(y, .9*h/1080))*sharp, 0, 1)
+    if paint: y = brush(y, aux, paint)
+    elif sharp: y = np.clip(y+(y-_blur(y, .9*h/1080))*sharp, 0, 1)
+    if grain: g = _blur(np.random.default_rng(1).normal(0, 1, (h, w, 1)).astype(np.float32)*np.ones(3, np.float32), .6*h/1080); y = np.clip(y+g*grain*(.35+y.mean(2, keepdims=True)*(1-y.mean(2, keepdims=True))*2.6), 0, 1)
     return (y*255+np.random.default_rng(0).random(y.shape)*.9).clip(0, 255).astype(np.uint8), ev
 def clean(x, aux, amount=1):
     """Own small noise filter: averages light, not surface colour, and stops at edges of depth and direction. amount 2 and more is for fog, where light does not depend on the surface."""
