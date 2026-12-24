@@ -89,7 +89,8 @@ namespace Nexus.Tests
         {
             var a = new Place(9.46e15, -4.2e12, 17); var b = a; float walked = 0;                                       // a light year from the middle
             for (int i = 0; i < 100000; i++) { b += new V3(.01f, 0, -.003f); walked += .01f; }
-            var d = b-a; Assert.AreEqual(1000, d.X, 1.5f, "a hundred thousand steps of a centimetre, each rounded to a sixteenth of a millimetre"); Assert.AreEqual(-300, d.Z, .5f); var c = b+d*-1; Assert.AreEqual(0, (c-a).Sqr, 1e-6f);
+            // Between 512 and 1024 a float has steps of 1/16384 m. Equal steps are all rounded the same way, so the errors add up to half of that per step at most.
+            const float most = 100000*.5f/16384; var d = b-a; Assert.AreEqual(1000, d.X, most); Assert.AreEqual(-300, d.Z, most); var c = b+d*-1; Assert.AreEqual(0, (c-a).Sqr, 1e-6f);
             float plain = 1e6f, sum = 0; for (int i = 0; i < 1000; i++) { float n = plain+.01f; sum += n-plain; plain = n; } Assert.Greater(MathF.Abs(sum-10), 1, "a plain float loses the step at a thousand kilometres");
             Assert.AreEqual(new Place(-.5, 0, 0).SX, -1); Assert.AreEqual(1023.5f, new Place(-.5, 0, 0).X);
         }

@@ -26,7 +26,7 @@ namespace Nexus
         public byte Matter;
         public MatterAnswer Last { get; private set; }
         public Made Held => held;
-        int shape = 1; float wait, swing = -1, pull; bool struck; Made held; Transform hand; Mesh handMesh; Material handMat; Transform ghost; string ghostOf; MeshRenderer ghostLook; bool ghostFits; float ghostT;
+        int shape = 1; float wait, swing = -1, pull; bool struck; Made held; Transform hand; Mesh handMesh; Material handMat; Transform ghost; string ghostOf; MeshRenderer ghostLook; bool ghostFits; float ghostT, quiet;
         static readonly List<ITarget> near = new List<ITarget>();
 
         public static void Create(Transform parent) => I = Kit.Child(parent, "MatterTool").gameObject.AddComponent<MatterTool>();
@@ -81,7 +81,7 @@ namespace Nexus
         public MatterAnswer Build(RealmStage R, MatterStage s, Vector3 hit, Vector3 normal)
         {
             var h = Game.Hero; h.Rig.Do("cast", 1.3f, true); var a = Plan(s, hit, normal); var r = Ask(R, s, a); if (!r.Ok) { Refused(r, hit); return r; }
-            var d = Matters.Get(a.Matter); foreach (var c0 in Shapes.Get(a.Shape).Cells) { var c = Shapes.Turn(c0, a.Turns); Vector3 p = s.Out(Mathf.Floor(a.At.X)+c.x+.5f, Mathf.Floor(a.At.Y)+c.y+.5f, Mathf.Floor(a.At.Z)+c.z+.5f); if ((c.x+c.y+c.z&1) == 0) Fx.Emit(Puff.Glow, p, Vector3.up, .5f, 2, 1.5f, .3f, .7f, new Color(d.R, d.G, d.B).linear*2.4f, .5f); } Sfx.Play("block_place", hit, .9f); Fx.Shell(hit, .4f, 3, .4f, Fx.Amber, Fx.Teal); return r;
+            var d = Matters.Get(a.Matter); foreach (var c0 in Shapes.Get(a.Shape).Cells) { var c = Shapes.Turn(c0, a.Turns); Vector3 p = s.Out(Mathf.Floor(a.At.X)+c.x+.5f, Mathf.Floor(a.At.Y)+c.y+.5f, Mathf.Floor(a.At.Z)+c.z+.5f); if ((c.x+c.y+c.z&1) == 0) Fx.Emit(Puff.Glow, p, Vector3.up, .5f, 2, 1.5f, .3f, .7f, new Color(d.R, d.G, d.B).linear*2.4f, .5f); } quiet = Time.time+1.2f; Sfx.Play("block_place", hit, .9f); Fx.Shell(hit, .4f, 3, .4f, Fx.Amber, Fx.Teal); return r;
         }
         public MatterAnswer Turn(RealmStage R, MatterStage s, Vector3 hit, Treat? how = null)
         {
@@ -119,17 +119,26 @@ namespace Nexus
         // ---- the outline of what would be built
         void Ghost(RealmStage R, MatterStage s, Vector3 hit, Vector3 normal, bool aim)
         {
-            bool show = aim && R.Doer.Bag[Matter] > 0 && held == null; if (!show) { if (ghost) ghost.gameObject.SetActive(false); return; }
+            bool show = aim && R.Doer.Bag[Matter] > 0 && held == null && Time.time > quiet; if (!show) { if (ghost) ghost.gameObject.SetActive(false); return; }
             var a = MatterWire.Rounded(Plan(s, hit, normal)); string k = a.Shape+a.Turns; if (!ghost) { ghost = new GameObject("ghost").transform; ghost.gameObject.AddComponent<MeshFilter>(); ghostLook = ghost.gameObject.AddComponent<MeshRenderer>(); ghostLook.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; } if (ghost.parent != s.Root) ghost.SetParent(s.Root, false);
             if (ghostOf != k) { ghostOf = k; var f = ghost.GetComponent<MeshFilter>(); if (f.sharedMesh) Destroy(f.sharedMesh); f.sharedMesh = Outline(Shapes.Get(a.Shape), a.Turns); }
-            ghost.localPosition = new Vector3(Mathf.Floor(a.At.X), Mathf.Floor(a.At.Y), Mathf.Floor(a.At.Z)); ghost.localRotation = Quaternion.identity; ghost.gameObject.SetActive(true); if ((ghostT -= Time.deltaTime) > 0) return; ghostT = .1f; bool fits = s.World.Try(R.Ready(), a).Ok; if (fits != ghostFits || !ghostLook.sharedMaterial) { ghostFits = fits; ghostLook.sharedMaterial = fits ? good ? good : good = Fx.Mat(12, new Color(.4f, 1, .85f, .16f), Fx.Teal*.35f, Vector4.zero, .02f) : bad ? bad : bad = Fx.Mat(12, new Color(1, .4f, .3f, .14f), Fx.Coral*.3f, Vector4.zero, .02f); }
+            ghost.localPosition = new Vector3(Mathf.Floor(a.At.X), Mathf.Floor(a.At.Y), Mathf.Floor(a.At.Z)); ghost.localRotation = Quaternion.identity; ghost.gameObject.SetActive(true); if ((ghostT -= Time.deltaTime) > 0) return; ghostT = .1f; bool fits = s.World.Try(R.Ready(), a).Ok; if (fits != ghostFits || !ghostLook.sharedMaterial) { ghostFits = fits; ghostLook.sharedMaterial = fits ? good ? good : good = Fx.Mat(12, new Color(.5f, 1, .9f), new Color(.5f, 1, .9f), Vector4.zero, .02f) : bad ? bad : bad = Fx.Mat(12, new Color(1, .45f, .3f), new Color(1, .45f, .3f), Vector4.zero, .02f); }
         }
         static Material good, bad;
         static Mesh Outline(Shape s, int turns)
         {
             var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var ix = new List<int>(); var set = new HashSet<(int, int, int)>(s.Cells.Select(c => Shapes.Turn(c, turns)));
-            foreach (var (x, y, z) in set) for (int f = 0; f < 6; f++) { var d = Vector3Int.zero; d[f >> 1] = (f&1) == 0 ? 1 : -1; if (set.Contains((x+d.x, y+d.y, z+d.z))) continue; Vector3 nn = d, u = Vector3.zero; u[((f >> 1)+1)%3] = .5f; var w = Vector3.Cross(nn, u); int o = v.Count; for (int i = 0; i < 4; i++) { v.Add(new Vector3(x+.5f, y+.5f, z+.5f)+nn*.49f+u*(i == 1 || i == 2 ? .98f : -.98f)+w*(i >= 2 ? .98f : -.98f)); n.Add(nn); uv.Add(new Vector2(i == 1 || i == 2 ? 1 : 0, i >= 2 ? 1 : 0)); } ix.AddRange(new[] { o, o+1, o+2, o, o+2, o+3 }); }
-            var m = new Mesh { name = "outline" }; m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(ix, 0); m.RecalculateBounds(); return m;
+            // Only the edges where the surface turns, so that the place itself can still be seen.
+            foreach (var (x, y, z) in set) for (int f = 0; f < 6; f++)
+            {
+                var d = Vector3Int.zero; d[f >> 1] = (f&1) == 0 ? 1 : -1; if (set.Contains((x+d.x, y+d.y, z+d.z))) continue;
+                for (int e = 0; e < 4; e++)
+                {
+                    var a = Vector3Int.zero; a[((f >> 1)+1+(e >> 1))%3] = (e&1) == 0 ? 1 : -1; bool flat = set.Contains((x+a.x, y+a.y, z+a.z)) && !set.Contains((x+a.x+d.x, y+a.y+d.y, z+a.z+d.z)); if (flat) continue;
+                    Vector3 mid = new Vector3(x+.5f, y+.5f, z+.5f)+((Vector3)d+(Vector3)a)*.5f, along = Vector3.Cross(d, a); int o = v.Count; v.Add(mid-along*.5f); v.Add(mid+along*.5f); n.Add(d); n.Add(d); uv.Add(Vector2.one*.5f); uv.Add(Vector2.one*.5f); ix.Add(o); ix.Add(o+1);
+                }
+            }
+            var m = new Mesh { name = "outline" }; m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetIndices(ix, MeshTopology.Lines, 0); m.RecalculateBounds(); return m;
         }
     }
 }

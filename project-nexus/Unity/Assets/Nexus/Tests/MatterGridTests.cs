@@ -87,6 +87,18 @@ namespace Nexus.Tests
             Assert.Greater(tris, 3000); Assert.AreEqual(0, open, "edges without a neighbour inside the world");
         }
 
+        [Test] public void WorkedMatterKeepsItsEdgesOnSmoothGround()
+        {
+            byte brick = Matters.Get("brick").Net, stone = Matters.Get("stone").Net; var id = new byte[MatterGrid.Padded]; var fill = new byte[MatterGrid.Padded]; var m = new MatterMesh();
+            float Farthest(byte what)
+            {
+                var g = new MatterGrid(new Plain()); for (int x = 3; x < 9; x++) for (int y = 9; y < 14; y++) g.Set(x, y, 5, what); g.Padding(0, 0, 0, id, fill); m.Smooth(id, fill, 0, 0, 0);
+                float d = 99; for (int i = 0; i < m.Count; i++) { var c = m.Corners[i]; if (c.Y > 10) d = Math.Min(d, Math.Abs(c.X-9)+Math.Abs(c.Y-14)+Math.Abs(c.Z-6)); } return d;
+            }
+            Assert.Less(Farthest(brick), .001f, "the corner of a brick wall is a corner"); for (int i = 0; i < m.Count; i++) if (m.Corners[i].Y > 10) Assert.AreEqual(1, m.Corners[i].V);
+            Assert.Greater(Farthest(stone), .2f, "the corner of a natural rock is round");
+        }
+
         [Test] public void ChangesSurviveUnloading()
         {
             var g = new MatterGrid(new Plain()); g.Set(3, 7, 3, 0); g.Set(3, 8, 3, 19); g.Set(-5, 8, -5, 15, 100); Assert.AreEqual(3, g.Edits);

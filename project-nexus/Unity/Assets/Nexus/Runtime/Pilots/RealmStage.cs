@@ -20,14 +20,14 @@ namespace Nexus
         public static bool Away => I && I.Now != null && I.Now.Realm != RealmBook.Meridian;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Forget() => I = null;
 
-        public sealed class Site { public Realm Realm; public MatterStage Stage; public Vector3 At; public Quaternion Turn = Quaternion.identity; public double Asked, Done; public Vector3 Out(V3 p) => Stage ? Stage.Out(p) : new Vector3(p.X, p.Y, p.Z); public V3 In(Vector3 p) => Stage ? Stage.In(p) : new V3(p.x, p.y, p.z); }
+        public sealed class Site { public Realm Realm; public MatterStage Stage; public Vector3 At; public Quaternion Turn = Quaternion.identity; public double Asked, Cost; public Vector3 Out(V3 p) => Stage ? Stage.Out(p) : new Vector3(p.X, p.Y, p.Z); public V3 In(Vector3 p) => Stage ? Stage.In(p) : new V3(p.x, p.y, p.z); }
         public Site Now { get; private set; }
         public Traveller Me { get; private set; }
         /// <summary>The same checks a server makes. Here it stands in the game.</summary>
         public Gatehouse House { get; private set; }
         public Doer Doer { get; } = new Doer { Id = "me" };
-        /// <summary>Measured: seconds of getting ready, longest frame meanwhile, longest frame of the change itself, frames it took.</summary>
-        public sealed class Crossed { public string Way; public float Ready, WorstBefore, Change, WorstAfter; public CrossNo No; }
+        /// <summary>Measured: seconds of getting ready, main thread for preparing, longest frame meanwhile, the change itself, writing the save, longest frame of the second after and when it was.</summary>
+        public sealed class Crossed { public string Way; public float Prepare, Ready, WorstBefore, Change, Keep, WorstAfter, WorstAt; public CrossNo No; }
         public readonly List<Crossed> Log = new List<Crossed>();
         public CrossNo Last { get; private set; }
         readonly Dictionary<string, Site> sites = new Dictionary<string, Site>();
@@ -44,7 +44,7 @@ namespace Nexus
         public static RealmStage Open(Transform parent) { if (I) return I; I = Kit.Child(parent, "Realms").gameObject.AddComponent<RealmStage>(); MatterTool.Create(I.transform); return I; }
         void Awake()
         {
-            var key = new byte[32]; new System.Random(Environment.TickCount).NextBytes(key); House = new Gatehouse(key); Me = new Traveller { Id = "me", Has = f => Game.Profile.Flag(f), State = Owned }; Now = Of(RealmBook.Meridian); House.Enter(Me);
+            var key = new byte[32]; new System.Random(Environment.TickCount).NextBytes(key); island = Island(); House = new Gatehouse(key); Me = new Traveller { Id = "me", Has = f => Game.Profile.Flag(f), State = Owned }; Now = Of(RealmBook.Meridian); House.Enter(Me);
             var save = Save; if (save != null) { Doer.Bag.Load(save.bag); foreach (string t in save.things) { var m = Made.Load(t); if (m != null) Doer.Things.Add(m); } } Doer.Bag.Room = 400_000_000;
         }
         void OnDestroy() { Restore(); if (sky) Destroy(sky); if (I == this) I = null; }
@@ -65,6 +65,8 @@ namespace Nexus
         {
             Store(); try { string t = File+".tmp"; System.IO.File.WriteAllText(t, JsonUtility.ToJson(Save)); if (System.IO.File.Exists(File)) System.IO.File.Copy(File, File+".bak", true); System.IO.File.Copy(t, File, true); System.IO.File.Delete(t); } catch (Exception e) { Debug.LogWarning("Nexus: could not save the realms ("+e.Message+")"); }
         }
+        /// <summary>For the test bot: begin without anything from an earlier run.</summary>
+        public static void Wipe() { Close(); foreach (string p in new[] { File, File+".bak" }) if (System.IO.File.Exists(p)) System.IO.File.Delete(p); held = null; }
         void OnApplicationQuit() => Write(); void OnApplicationPause(bool p) { if (p) Write(); }
 
         /// <summary>Everything that has to be the same on the other side, in one line.</summary>
@@ -81,8 +83,8 @@ namespace Nexus
         // ---------------------------------------------------------------- places
         public Site Of(Realm r)
         {
-            if (sites.TryGetValue(r.Id, out var s)) return s; s = sites[r.Id] = new Site { Realm = r }; if (r.Ground == null) return s;
-            bool cubes = r.Ground == "terraces"; MatterGrid grid; if (cubes) { var v = new VoxelWorld(); v.Load(Game.Profile.Data.voxels); grid = v.Grid; } else grid = new MatterGrid(Grounds.Get(r.Ground));
+            if (sites.TryGetValue(r.Id, out var s)) return s; s = sites[r.Id] = new Site { Realm = r }; if (r.Ground == null) return s; double began = Time.realtimeSinceStartupAsDouble;
+            bool cubes = r.Ground == "terraces"; MatterGrid grid; if (cubes) grid = (island ?? Island()).Result.Grid; else grid = new MatterGrid(Grounds.Get(r.Ground));
             // The Terraces start as a copy of the island in the save, with everything built there. From the first save of the realm on it has its own copy,
             // and nothing ever goes back into the text of the old island.
             var w = new MatterWorld(r.Id, grid, r.Laws, cubes, new MatterRules { Regrow = 0 }); w.Find = id => id == Doer.Id ? Doer : null;
@@ -91,8 +93,11 @@ namespace Nexus
             if (r.Id == "pebble") { w.Plots.Add(new Plot { Id = "arrival", Guarded = true, X0 = -4, Y0 = 20, Z0 = -4, X1 = 4, Y1 = 48, Z1 = 4 }); Gate(s, new Vector3(0, PebbleGround.R+1, 7), 0, "pebble_home", "Back to Meridian"); Gate(s, new Vector3(6, PebbleGround.R+.4f, -4), 125, "pebble_out", "To the Terraces"); }
             if (r.Id == "yard") { w.Plots.Add(new Plot { Id = "arrival", Guarded = true, X0 = -3, Y0 = -4, Z0 = -16, X1 = 3, Y1 = 8, Z1 = -10 }); Gate(s, new Vector3(0, 0, -15), 0, "yard_home", "Back to Meridian"); }
             if (r.Id == "terraces") { var t = Top(w); w.Plots.Add(new Plot { Id = "arrival", Guarded = true, X0 = 30, Y0 = (int)t.Y-3, Z0 = 30, X1 = 34, Y1 = (int)t.Y+6, Z1 = 36 }); Gate(s, new Vector3(32, t.Y, 35), 0, "pebble_in", "To the Pebble"); Gate(s, new Vector3(28, Top(w, 28, 31).Y, 31), 90, "terraces_out", "Back to Meridian"); }
-            s.Stage.gameObject.SetActive(true); return s;
+            s.Stage.gameObject.SetActive(true); s.Cost = (Time.realtimeSinceStartupAsDouble-began)*1000; return s;
         }
+        /// <summary>The whole island is made beside the game as soon as the pilots begin.</summary>
+        static System.Threading.Tasks.Task<VoxelWorld> Island() { string old = Game.Profile.Data.voxels; return System.Threading.Tasks.Task.Run(() => { var v = new VoxelWorld(); v.Load(old); return v; }); }
+        System.Threading.Tasks.Task<VoxelWorld> island;
         static V3 Top(MatterWorld w, int x = 32, int z = 32) { int y = 47; while (y > 1 && (!w.Grid.Solid(x, y, z) || Matters.Get(w.Grid.Id(x, y, z)).Breaks == BreakWay.Splinter || w.Grid.Id(x, y, z) == (byte)Block.Leaves)) y--; return new V3(x+.5f, y+1.05f, z+.5f); }
         void Gate(Site s, Vector3 at, float yaw, string way, string label)
         {
@@ -124,7 +129,7 @@ namespace Nexus
         /// <summary>Brings everything near the exit into memory. Called early when a being walks towards a gate.</summary>
         public void Warm(Site s)
         {
-            if (!s.Stage || s.Asked > 0) return; s.Asked = Time.realtimeSinceStartupAsDouble; s.Stage.gameObject.SetActive(true); var e = Exit(s.Realm, null); float all = s.Realm.Id == "pebble" ? 60 : 70; s.Stage.Load(s.Realm.Id == "pebble" ? new V3(0, 0, 0) : e, all);
+            if (!s.Stage || s.Asked > 0) return; s.Asked = Time.realtimeSinceStartupAsDouble; s.Stage.gameObject.SetActive(true); bool ball = s.Realm.Id == "pebble"; s.Stage.Load(ball ? new V3(0, 0, 0) : Exit(s.Realm, null), ball ? 60 : 70);   // the exit on the Pebble is only known once its ground is
         }
         V3 Exit(Realm r, Passage p) { if (r.Id == "terraces") return Top(Of(r).Stage.World); if (r.Id == "pebble") { var g = Of(r).Stage.World.Grid; int y = 46; while (y > 0 && !g.Solid(0, y, 0)) y--; return new V3(0, y+1.6f, 0); } return p != null ? p.Exit : r.Entry; }
 
@@ -150,9 +155,9 @@ namespace Nexus
             if (going != null) Cross();
             else
             {
-                if (log != null) { after += Time.unscaledDeltaTime; log.WorstAfter = Mathf.Max(log.WorstAfter, Time.unscaledDeltaTime*1000); if (after > 1) log = null; }
+                if (log != null) { after += Time.unscaledDeltaTime; if (Time.unscaledDeltaTime*1000 > log.WorstAfter) { log.WorstAfter = Time.unscaledDeltaTime*1000; log.WorstAt = after; } if (after > 1) log = null; }
                 // Whoever comes near a gate gets the other side prepared.
-                foreach (var (t, way, s) in gates) if (s == Now && (t.position-h.transform.position).sqrMagnitude < 14*14) Warm(Of(RealmBook.Get(RealmBook.Way(way).To)));
+                for (int i = 0; i < gates.Count; i++) if (gates[i].s == Now && (gates[i].t.position-h.transform.position).sqrMagnitude < 14*14) Warm(Of(RealmBook.Get(RealmBook.Way(gates[i].way).To)));   // by number: a new realm brings its own gates
             }
             if (Now.Stage) { Turn(h); Now.Stage.World.Tick(dt*Now.Realm.Laws.Time); var q = Now.In(h.transform.position); if (q.Sqr > Now.Realm.Size*Now.Realm.Size || Now.Realm.Laws.Pull == Pull.Even && q.Y < -40) { h.Teleport(Now.Out(Exit(Now.Realm, null)), h.transform.eulerAngles.y); Hud.Note("The realm brought you back"); } }
         }
@@ -163,8 +168,8 @@ namespace Nexus
             if (!there) { if (Time.realtimeSinceStartup-since > 20) { House.Cancel(Me, ticket); Last = log.No = CrossNo.Late; Log.Add(log); going = null; log = null; Hud.Note("The way closed again"); } return; }
             log.Ready = Time.realtimeSinceStartup-since; double t = Time.realtimeSinceStartupAsDouble; Last = log.No = House.Arrive(Me, ticket, Clock); Log.Add(log); var p = going; going = null; ticket = null;
             if (Last != CrossNo.None) { Hud.Note(Why(Last)); log = null; return; }
-            Border(Now.Realm, to.Realm); Place(to, to.Realm == RealmBook.Meridian ? new V3(p.Exit.X, p.Exit.Y, p.Exit.Z) : Exit(to.Realm, p), p.ExitYaw); log.Change = (float)(Time.realtimeSinceStartupAsDouble-t)*1000; after = 0;
-            var h = Game.Hero; Fx.Shell(h.Center, .4f, 5, .5f, Fx.White, Fx.Violet); Fx.Warp(h.Center, 9, .5f, .1f); Sfx.Play("teleport", h.Center); Hud.Banner(to.Realm.Name.ToUpperInvariant(), Words(to.Realm)); Game.Save(); Write();
+            Border(Now.Realm, to.Realm); Place(to, to.Realm == RealmBook.Meridian ? new V3(p.Exit.X, p.Exit.Y, p.Exit.Z) : Exit(to.Realm, p), p.ExitYaw); log.Change = (float)(Time.realtimeSinceStartupAsDouble-t)*1000; log.Prepare = (float)to.Cost; after = 0;
+            var h = Game.Hero; Fx.Shell(h.Center, .4f, 5, .5f, Fx.White, Fx.Violet); Fx.Warp(h.Center, 9, .5f, .1f); Sfx.Play("teleport", h.Center); Hud.Banner(to.Realm.Name.ToUpperInvariant(), Words(to.Realm)); t = Time.realtimeSinceStartupAsDouble; Game.Save(); Write(); log.Keep = (float)(Time.realtimeSinceStartupAsDouble-t)*1000;
         }
         /// <summary>What was dug or made in a world of one's own stays there, apart from what was brought in and a small amount per week.</summary>
         void Border(Realm from, Realm to)

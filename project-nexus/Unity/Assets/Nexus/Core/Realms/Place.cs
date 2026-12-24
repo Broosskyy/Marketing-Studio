@@ -4,8 +4,8 @@ using Nexus.Net;
 namespace Nexus
 {
     /// <summary>
-    /// A place anywhere: a sector of 1024 metres as whole numbers and metres within it. Exact to a tenth of a millimetre at any distance, while a
-    /// plain float is off by centimetres after some hundred kilometres. Pictures and physics never see it, they get the difference to a near origin.
+    /// A place anywhere: a sector of 1024 metres as whole numbers and metres within it. Every sum is exact to 0.03 millimetres at any distance,
+    /// while a plain float is off by centimetres after some hundred kilometres. Thousands of tiny steps still add up their rounding (3 cm per 1000). Pictures and physics never see it, they get the difference to a near origin.
     /// </summary>
     public struct Place : IEquatable<Place>
     {

@@ -78,6 +78,8 @@ namespace Nexus
         public void Smooth(byte[] id, byte[] fill, int ox, int oy, int oz, bool local = false)
         {
             Clear(); int ax0 = local ? 0 : ox, ay0 = local ? 0 : oy, az0 = local ? 0 : oz;
+            // The shader draws its grain in the space of the realm and needs to know which chunk this is: three times six bits, exact in a float.
+            float place = local ? ((ox >> 4)+32&63)+64*((oy >> 4)+32&63)+4096*((oz >> 4)+32&63) : 32+64*32+4096*32;   // without "local" the corners are in the space of the realm already
             const int N = 17;                                        // groups -1..15 in each direction
             for (int y = 0; y < N; y++) for (int z = 0; z < N; z++) for (int x = 0; x < N; x++)
             {
@@ -95,6 +97,9 @@ namespace Nexus
                     cuts++;
                 }
                 px /= cuts; py /= cuts; pz /= cuts;
+                // Next to worked matter the corner goes to the corner of the cell. All neighbours decide alike, so there is no gap to the smooth part.
+                bool sharp = false; for (int k = 0; k < 8 && !sharp; k++) sharp = (mask >> k&1) != 0 && Matters.Get(id[at+corner[k]]).Sharp;
+                if (sharp) px = py = pz = .5f;
                 // Direction from full to empty: the gradient of the fill, blended to the place of the corner.
                 float F(int k) => fill[at+corner[k]];
                 float L(float a, float b, float t) => a+(b-a)*t;
@@ -115,7 +120,7 @@ namespace Nexus
                 float shade = (.93f+.07f*Hash((x+ox)*31+(y+oy)*57+(z+oz)*113))/Math.Max(1, sum);
                 net[cell] = Count;
                 int at_ = Corner(); ref var c = ref Corners[at_];   // in two steps: the array may just have grown
-                c.X = ax0+x-.5f+px; c.Y = ay0+y-.5f+py; c.Z = az0+z-.5f+pz; c.NX = nx; c.NY = ny; c.NZ = nz; c.U = c.V = .5f;
+                c.X = ax0+x-.5f+px; c.Y = ay0+y-.5f+py; c.Z = az0+z-.5f+pz; c.NX = nx; c.NY = ny; c.NZ = nz; c.U = place; c.V = sharp ? 1 : 0;
                 c.R = Byte(r*shade); c.G = Byte(g*shade); c.B = Byte(b2*shade); c.Glow = (byte)(glow/Math.Max(1, sum));
             }
             // The edge from a cell to the next one in a direction belongs to the four groups around it. Only edges that begin inside the chunk count here.

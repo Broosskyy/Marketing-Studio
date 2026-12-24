@@ -33,6 +33,8 @@ namespace Nexus
         public bool Loose;
         /// <summary>Holds everything else up and stays where it is.</summary>
         public bool Anchor;
+        /// <summary>Worked matter keeps its edges on smooth ground as well: a wall stays a wall and does not look like melted wax.</summary>
+        public bool Sharp;
         /// <summary>Item of the catalogue that stands for one full block, "" when there is none.</summary>
         public string Item = "";
         /// <summary>Base colour as painted (sRGB), and of the upper side where that differs.</summary>
@@ -74,9 +76,9 @@ namespace Nexus
             Add(new MatterDef { Net = 5, Id = "leaves", Name = "Leaves", Hardness = 2, Weight = 100, Heated = "ash", HeatAt = 10, Smoke = 40, R = .92f, G = .55f, B = .40f });
             Add(new MatterDef { Net = 6, Id = "ore", Name = "Copper ore", Hardness = 50, Weight = 3200, Breaks = BreakWay.Slab, Heated = "metal", HeatAt = 60, Smoke = 40, Item = "ore", R = .30f, G = .66f, B = .56f, Glow = 40 });
             Add(new MatterDef { Net = 7, Id = "crystal", Name = "Crystal", Hardness = 60, Weight = 2600, Breaks = BreakWay.Shatter, Item = "crystal", R = .55f, G = .55f, B = 1, Glow = 200 });
-            Add(new MatterDef { Net = 8, Id = "plank", Name = "Planks", Hardness = 20, Weight = 700, Breaks = BreakWay.Splinter, Heated = "charcoal", Smoke = 50, Item = "timber", R = .86f, G = .64f, B = .40f });
-            Add(new MatterDef { Net = 9, Id = "lamp", Name = "Lamp stone", Hardness = 20, Weight = 2600, Breaks = BreakWay.Shatter, Item = "crystal", R = 1, G = .82f, B = .45f, Glow = 255 });
-            Add(new MatterDef { Net = 10, Id = "glass", Name = "Glass", Hardness = 4, Weight = 2600, Breaks = BreakWay.Shatter, R = .75f, G = .95f, B = .95f });
+            Add(new MatterDef { Net = 8, Id = "plank", Sharp = true, Name = "Planks", Hardness = 20, Weight = 700, Breaks = BreakWay.Splinter, Heated = "charcoal", Smoke = 50, Item = "timber", R = .86f, G = .64f, B = .40f });
+            Add(new MatterDef { Net = 9, Id = "lamp", Sharp = true, Name = "Lamp stone", Hardness = 20, Weight = 2600, Breaks = BreakWay.Shatter, Item = "crystal", R = 1, G = .82f, B = .45f, Glow = 255 });
+            Add(new MatterDef { Net = 10, Id = "glass", Sharp = true, Name = "Glass", Hardness = 4, Weight = 2600, Breaks = BreakWay.Shatter, R = .75f, G = .95f, B = .95f });
             Add(new MatterDef { Net = 11, Id = "bedrock", Name = "Bedrock", Hardness = 0, Weight = 3000, Anchor = true, R = .2f, G = .2f, B = .2f });
 
             // Since the multiverse. Water and ice weigh the same here, otherwise freezing would leave gaps.
@@ -87,10 +89,10 @@ namespace Nexus
             Add(new MatterDef { Net = 16, Id = "ice", Name = "Ice", Hardness = 12, Weight = 1000, Breaks = BreakWay.Shatter, Heated = "water", HeatAt = 10, R = .74f, G = .90f, B = .98f });
             Add(new MatterDef { Net = 17, Id = "ash", Name = "Ash", Hardness = 1, Weight = 600, Loose = true, Pressed = "brick", R = .50f, G = .49f, B = .50f });
             Add(new MatterDef { Net = 18, Id = "charcoal", Name = "Charcoal", Hardness = 6, Weight = 350, Breaks = BreakWay.Splinter, Heated = "ash", HeatAt = 50, Smoke = 80, Pressed = "gem", PressAt = 200, R = .15f, G = .14f, B = .15f });
-            Add(new MatterDef { Net = 19, Id = "metal", Name = "Copper", Hardness = 80, Weight = 7800, Breaks = BreakWay.Slab, R = .84f, G = .50f, B = .34f });
-            Add(new MatterDef { Net = 20, Id = "brick", Name = "Brick", Hardness = 35, Weight = 1400, Breaks = BreakWay.Slab, R = .76f, G = .38f, B = .28f });
+            Add(new MatterDef { Net = 19, Id = "metal", Sharp = true, Name = "Copper", Hardness = 80, Weight = 7800, Breaks = BreakWay.Slab, R = .84f, G = .50f, B = .34f });
+            Add(new MatterDef { Net = 20, Id = "brick", Sharp = true, Name = "Brick", Hardness = 35, Weight = 1400, Breaks = BreakWay.Slab, R = .76f, G = .38f, B = .28f });
             Add(new MatterDef { Net = 21, Id = "slate", Name = "Slate", Hardness = 45, Weight = 2700, Breaks = BreakWay.Splinter, Heated = "lava", HeatAt = 90, R = .36f, G = .42f, B = .48f });
-            Add(new MatterDef { Net = 22, Id = "gem", Name = "Pressed gem", Hardness = 110, Weight = 3500, Breaks = BreakWay.Shatter, R = .82f, G = .96f, B = .92f, Glow = 90 });
+            Add(new MatterDef { Net = 22, Id = "gem", Sharp = true, Name = "Pressed gem", Hardness = 110, Weight = 3500, Breaks = BreakWay.Shatter, R = .82f, G = .96f, B = .92f, Glow = 90 });
             Add(new MatterDef { Net = 23, Id = "mycel", Name = "Living wood", Hardness = 15, Weight = 500, Breaks = BreakWay.Splinter, Heated = "ash", HeatAt = 25, Smoke = 60, R = .80f, G = .62f, B = .78f, TopR = .95f, TopG = .70f, TopB = .55f });
             Add(new MatterDef { Net = 24, Id = "lumen", Name = "Standing light", Hardness = 25, Weight = 5, Breaks = BreakWay.Shatter, R = .60f, G = 1, B = .88f, Glow = 255 });
         }
