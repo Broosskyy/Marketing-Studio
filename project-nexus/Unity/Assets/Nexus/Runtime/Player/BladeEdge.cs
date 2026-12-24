@@ -79,6 +79,8 @@ namespace Nexus
         {
             float wide = t.Radius+held.D.Edge+Tolerance;
             Vector3 c = t.Center;
+            // 70 ms before contact the edge is still over the shoulder: until the blow lands it hurts nobody behind the hero, unless it goes all the way round
+            bool behind = clip != "melee_spin" && clip != "fin_twin" && Vector3.Dot(c-hero.Center, hero.transform.forward) < 0;
             for (int i = 0; i < Kept-1; i++)
             {
                 int now = (at-i+Kept*2)%Kept, old = (now-1+Kept)%Kept;
@@ -87,8 +89,8 @@ namespace Nexus
                 for (int s = 0; s < steps; s++)
                 {
                     float k = steps == 1 ? 1 : (s+1)/(float)steps;
-                    // on a slow machine the picture before may still show the wind-up behind the back
-                    if (clock-Mathf.Lerp(l[old].T, l[now].T, k) > back) continue;
+                    float when = Mathf.Lerp(l[old].T, l[now].T, k);
+                    if (clock-when > back || behind && when < hitAt) continue;
                     float m = Away(c, Vector3.Lerp(l[old].A, l[now].A, k), Vector3.Lerp(l[old].B, l[now].B, k));
                     if (m > wide) continue;
                     Closest = Mathf.Max(0, m-t.Radius-held.D.Edge);
