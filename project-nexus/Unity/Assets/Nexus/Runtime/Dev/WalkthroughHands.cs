@@ -50,7 +50,7 @@ namespace Nexus
                         string name = gun == Tables.Guns.Length ? "tideblade" : Tables.Guns[gun].Id;
                         var r = Note(t, rig, null, "online "+armour, name, poses[i].name);
                         count++;
-                        if (gun < Tables.Guns.Length && (r.Tilt > MostTilt || r.PalmR > MostPalm || r.WristR > MostWrist+5 || r.Two && r.PalmL > MostLeft)) bad.Add($"{armour} {name} {poses[i].name}: tilt {N(r.Tilt)} palm {N(r.PalmR)}/{N(r.PalmL)} wrist {N(r.WristR)}");
+                        if (gun < Tables.Guns.Length && (r.Tilt > MostTilt || r.PalmR > MostPalm || r.WristR > MostWrist+5 || r.Two && r.PalmL > MostLeft || r.Torn > MostTorn || r.Twist > MostTwist)) bad.Add($"{armour} {name} {poses[i].name}: tilt {N(r.Tilt)} palm {N(r.PalmR)}/{N(r.PalmL)} wrist {N(r.WristR)}");
                         See(rig, "right");
                         yield return Snap();
                         s.Put(i, gun, cell);

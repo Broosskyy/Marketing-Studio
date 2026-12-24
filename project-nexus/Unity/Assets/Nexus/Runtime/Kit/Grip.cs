@@ -48,10 +48,10 @@ namespace Nexus
         }
         public Item Find(NxModel m) { foreach (var i in Items) if (i.M == m) return i; return null; }
         public void Remove(Item i) { if (i == null) return; Items.Remove(i); if (Main == i) Main = null; Places(); }
-        /// <summary>Two weapons never share a place, and what lies further out on the back gets a layer of its own.</summary>
+        /// <summary>Two weapons never share a place, and what lies further out on the back gets a layer of its own. A shield covers whatever hangs there and takes nobody's place.</summary>
         void Places()
         {
-            int used = 0, back = 0; foreach (var i in Items) { var p = i.D.Carry; if (i.Left) { i.Place = p; continue; } if (p == CarryAt.Hip && Has(CarryAt.Thigh)) p = CarryAt.Loin; for (int k = 0; k < 4 && (used & 1 << (int)p) != 0; k++) p = p == CarryAt.BackR ? CarryAt.BackL : p == CarryAt.BackL ? CarryAt.Loin : p == CarryAt.Loin ? CarryAt.BackR : CarryAt.BackR; used |= 1 << (int)p; i.Place = p; bool b = p == CarryAt.BackR || p == CarryAt.BackL; if (b) i.Layer = back++; else i.Layer = 0; }
+            int used = 0, back = 0; foreach (var i in Items) { var p = i.D.Carry; if (i.Left) { i.Place = p; continue; } if (i.D.Class == HoldClass.Shield) { i.Place = CarryAt.BackR; continue; } if (p == CarryAt.Hip && Has(CarryAt.Thigh)) p = CarryAt.Loin; for (int k = 0; k < 4 && (used & 1 << (int)p) != 0; k++) p = p == CarryAt.BackR ? CarryAt.BackL : p == CarryAt.BackL ? CarryAt.Loin : p == CarryAt.Loin ? CarryAt.BackR : CarryAt.BackR; used |= 1 << (int)p; i.Place = p; bool b = p == CarryAt.BackR || p == CarryAt.BackL; if (b) i.Layer = back++; else i.Layer = 0; }
         }
         /// <summary>What hangs on the back lies as close as it can: only the things that hang there now take room.</summary>
         void Layers(float dt)
@@ -66,7 +66,7 @@ namespace Nexus
         // ---- the frame
         public void Solve(float dt)
         {
-            scale = R.Scale = L.Scale = root.lossyScale.x; var m = Main; if (!ReferenceEquals(based, rig.Base)) { based = rig.Base; rests = Grips.Rests(based); far_ = Grips.Stows(based); } bool stows = Stow || far_ && rig.AimWeight < .25f;
+            R.Home(); L.Home(); scale = R.Scale = L.Scale = root.lossyScale.x; var m = Main; if (!ReferenceEquals(based, rig.Base)) { based = rig.Base; rests = Grips.Rests(based); far_ = Grips.Stows(based); } bool stows = Stow || far_ && rig.AimWeight < .25f;
             foreach (var i in Items) { bool on = i.Want && !stows; float to = on ? 1 : 0; i.Speed = on ? i.H.Swings && i.D.Class != HoldClass.Pistol ? 13 : rig.AimWeight > .1f || !i.D.Shoulder ? 6.5f : 4 : 3.2f; i.Out = Mathf.MoveTowards(i.Out, to, dt*i.Speed); i.Since += dt; if (i.M) i.Size = i.M.transform.lossyScale.x; }
             pocket = Kit.Damp(pocket, V(Fit.Pocket), 5, dt); bare = Kit.Damp(bare, Fit.Bare ? 1 : 0, 5, dt); Kit.Spring(ref push, ref pushV, 0, 5.5f, .62f, dt); Kit.Spring(ref rise, ref riseV, 0, 4.4f, .55f, dt); push = Mathf.Clamp(push, -.035f, .012f); Layers(dt); Parts();
             if (!Hands) { Mounted(dt); return; }

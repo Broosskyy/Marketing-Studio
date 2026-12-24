@@ -32,6 +32,7 @@ namespace Nexus
             settle = 1;                                       // the first picture after a jump of the camera is blurred
             RenderPipelineManager.beginCameraRendering += Whole;
             var t = new StringBuilder(Head_);
+            var askew = new List<string>();
             string[] sees = Picked("see", "right,left,front,hand,support"), all = Picked("pose", "aim,ready,run,sprint,reload_22,reload_60,reload_80"), edged = Picked("pose", "carried,drawn,swing_10,swing_22,swing_36,block,run");
             if (Picked("body", "enemies").Contains("enemies")) yield return Armed(at, sees, t);
             foreach (var (name, form, armour) in wearers)
@@ -49,6 +50,8 @@ namespace Nexus
                         yield return Strike_(poses[i], at);
                         Freeze(true);
                         Note(t, name, g, poses[i]);
+                        float off = Game.Hero.Rig.Grip.Askew(out string which);
+                        if (off > 12) askew.Add($"{name} {g} {poses[i]}: {which} {N(off)}");
                         for (int k = 0; k < sees.Length; k++)
                         {
                             See(sees[k]);
@@ -63,6 +66,7 @@ namespace Nexus
             }
             RenderPipelineManager.beginCameraRendering -= Whole;
             settle = 0;
+            Check("what hangs on the back lies flat on it"+(askew.Count > 0 ? "   "+string.Join(" | ", askew) : ""), askew.Count == 0);
             Table("holds", t);
             Game.God = false;
         }
@@ -208,14 +212,14 @@ namespace Nexus
             }
         }
 
-        const string Head_ = "body;weapon;pose;weapon turned in the hand deg;right palm mm;left palm mm;left hand at;butt to pocket mm;right wrist deg;left wrist deg;muzzle off target deg;eye to sight line mm;deepest in the body mm;where\n";
+        const string Head_ = "body;weapon;pose;weapon turned in the hand deg;right palm mm;left palm mm;left hand at;butt to pocket mm;right wrist deg;left wrist deg;muzzle off target deg;eye to sight line mm;deepest in the body mm;where;hand off its arm mm;wrist wrung deg\n";
         /// <summary>One line of the table from the bones as they stand.</summary>
         Grip.Reading Note(StringBuilder t, string body, string gun, string pose) { var h = Game.Hero; bool on = h.Aiming || h.Guns.Firing; return Note(t, h.Rig, on ? h.Guns.AimPoint : (Vector3?)null, body, gun, pose); }
         Grip.Reading Note(StringBuilder t, Rig rig, Vector3? target, string body, string gun, string pose)
         {
             var r = rig.Grip.Read(target);
             Deep(rig, out float deep, out string where);
-            t.AppendLine(string.Join(";", body, gun, pose, r.Held ? N(r.Tilt) : "carried", N(r.PalmR), r.Two ? N(r.PalmL) : "", r.Step, r.Aiming ? N(r.Butt) : "", N(r.WristR), r.Two ? N(r.WristL) : "", target.HasValue ? N(r.Muzzle) : "", r.Aiming ? N(r.Eye) : "", N(deep), where));
+            t.AppendLine(string.Join(";", body, gun, pose, r.Held ? N(r.Tilt) : "carried", N(r.PalmR), r.Two ? N(r.PalmL) : "", r.Step, r.Aiming ? N(r.Butt) : "", N(r.WristR), r.Two ? N(r.WristL) : "", target.HasValue ? N(r.Muzzle) : "", r.Aiming ? N(r.Eye) : "", N(deep), where, N(r.Torn), N(r.Twist)));
             return r;
         }
 

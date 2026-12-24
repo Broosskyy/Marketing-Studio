@@ -33,7 +33,7 @@ namespace Nexus
             clav = rig.Joint("clav"+s); Up = rig.Joint("arm"+s); Fore = rig.Joint("fore"+s); Hand = rig.Joint("hand"+s); mitt = rig.Joint("fing"+s);
             Ok = clav && Up && Fore && Hand; if (!Ok) return;
             u0 = Fore.localPosition.normalized; f0 = Hand.localPosition.normalized; n0 = Vector3.Cross(u0, f0).normalized; l1 = Fore.localPosition.magnitude; l2 = Hand.localPosition.magnitude; lc = Up.localPosition.magnitude; upInv = Quaternion.Inverse(Quaternion.LookRotation(u0, n0)); foreInv = Quaternion.Inverse(Quaternion.LookRotation(f0, n0));
-            ta = Vector3.Dot(Th, f0); tb = Vector3.Dot(Th, n0); tc = Vector3.Dot(Th, Vector3.Cross(f0, n0)); curl = Vector3.Cross(Fd, Pa);
+            home = Hand.localPosition; ta = Vector3.Dot(Th, f0); tb = Vector3.Dot(Th, n0); tc = Vector3.Dot(Th, Vector3.Cross(f0, n0)); curl = Vector3.Cross(Fd, Pa);
             for (int i = 0; i < 5; i++) { string n = i < 4 ? "f"+(i+1) : "th"; fa[i] = m.Bone(n+"a"+s); fb[i] = m.Bone(n+"b"+s); if (fa[i]) ra[i] = fa[i].localRotation; if (fb[i]) rb[i] = fb[i].localRotation; }
             fingers = fa[0] && fb[0]; if (!fingers) return;
             for (int i = 0; i < 4; i++) { if (!fa[i] || !fb[i]) { fingers = false; return; } knuckle[i] = Flat(fa[i].localPosition); bone[i] = Flat(fb[i].localPosition); tip[i] = bone[i].magnitude*(i == 3 ? 1.55f : 1.45f); }
@@ -41,6 +41,12 @@ namespace Nexus
         }
         /// <summary>Bodies may lack this arm.</summary>
         public readonly bool Ok;
+        readonly Vector3 home;
+        /// <summary>The hand back to the end of the forearm. Clips only turn joints: whatever pushes the hand away (a recoil did, six millimetres with every shot) would add up for ever.</summary>
+        public void Home() { if (Ok) Hand.localPosition = home; }
+        /// <summary>Millimetres between the hand and the end of the forearm, and degrees the wrist is wrung around the forearm. Both show as torn or pinched skin.</summary>
+        public float Torn => Ok ? Vector3.Distance(Hand.localPosition, home)*Scale*1000 : 0;
+        public float Twist { get { if (!Ok) return 0; var q = Hand.localRotation; return Mathf.Abs(Mathf.DeltaAngle(0, 2*Mathf.Atan2(q.x*f0.x+q.y*f0.y+q.z*f0.z, q.w)*Mathf.Rad2Deg)); } }
         Vector2 Flat(Vector3 v) => new Vector2(Vector3.Dot(v, Fd), Vector3.Dot(v, Pa));
 
         /// <summary>Wrist pose that lays the palm on a bar: middle of the bar, where the fingers point, where the thumb side points, radius.</summary>

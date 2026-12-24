@@ -14,7 +14,7 @@ namespace Nexus
     {
         // ---------------------------------------------------------------- weapons
         /// <summary>Targets of the audit: degrees and millimetres.</summary>
-        const float MostTilt = 8, MostPalm = 15, MostButt = 25, MostWrist = 35, MostDeep = 10, MostMuzzle = 1, MostLeft = 20;
+        const float MostTilt = 8, MostPalm = 15, MostButt = 25, MostWrist = 35, MostDeep = 10, MostMuzzle = 1, MostLeft = 20, MostTorn = 1, MostTwist = 60;
         static readonly string[] motions = { "ready", "walk", "run", "sprint", "crouch", "jump", "dodge", "aim", "aim_up", "aim_down", "aim_side", "shot", "reload_10", "reload_20", "reload_35", "reload_50", "reload_60", "reload_78", "look_a", "look_b", "hover", "hover_aim", "fly", "change" };
         /// <summary>Every gun on every body in every motion, with a verdict per line of the table. Pictures come from the part "holds".</summary>
         IEnumerator Grips()
@@ -60,8 +60,10 @@ namespace Nexus
             bool stowed = pose == "fly" || pose == "change";
             if (r.Held == stowed && pose != "change") bad.Add(stowed ? "still in the hand" : "not in the hand");
             if (pose.StartsWith("reload") && !Game.Hero.Guns.Reloading) bad.Add("no reload");
+            Most("hand off its arm", r.Torn, MostTorn);
             if (r.Held)
             {
+                Most("wrist wrung", r.Twist, MostTwist);
                 Most("turned in the hand", r.Tilt, MostTilt);
                 Most("right palm", r.PalmR, MostPalm);
                 Most("right wrist", r.WristR, MostWrist);

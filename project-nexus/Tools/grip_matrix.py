@@ -5,7 +5,8 @@ import csv, sys
 from PIL import Image, ImageDraw, ImageFont
 
 COLS = [('weapon turned in the hand deg', 8, 'Schräg', '°'), ('right palm mm', 15, 'Hand r.', ''), ('left palm mm', 20, 'Hand l.', ''), ('butt to pocket mm', 25, 'Schaft', ''), ('right wrist deg', 35, 'Gelenk r.', '°'),
-        ('left wrist deg', 35, 'Gelenk l.', '°'), ('muzzle off target deg', 1, 'Lauf', '°'), ('deepest in the body mm', 10, 'Tiefe', '')]
+        ('left wrist deg', 35, 'Gelenk l.', '°'), ('muzzle off target deg', 1, 'Lauf', '°'), ('deepest in the body mm', 10, 'Tiefe', ''),
+        ('hand off its arm mm', 1, 'Arm', ''), ('wrist wrung deg', 60, 'Drehung', '°')]
 NAMES = dict(ready='bereit', walk='gehen', run='laufen', sprint='sprinten', crouch='ducken', jump='springen', dodge='ausweichen', aim='zielen', aim_up='hoch', aim_down='tief', aim_side='seitwärts', shot='Schuss',
              reload_10='Laden 10', reload_20='Laden 20', reload_35='Laden 35', reload_50='Laden 50', reload_60='Laden 60', reload_78='Laden 78', hover='schweben', hover_aim='schw. zielen', fly='fliegen', change='verwandeln')
 
@@ -46,7 +47,7 @@ def main(src, out, title='Waffen, Körper, Bewegungen'):
             elif k <= 1.25: fill, ink = '#f5dfa6', '#694a00'
             else: fill, ink = '#d1495b', '#ffffff'
             d.rectangle(box, fill=fill); d.text((L+x*W+W/2, yy+H/2), text, font=font(12), fill=ink, anchor='mm')
-    d.text((14, im.height-32), f'{good} von {good+bad} Feldern im Ziel. Jedes Feld nennt den Wert, der seiner Grenze am nächsten kommt: Schräg 8°, Hand r. 15 mm, Hand l. 20 mm, Schaft 25 mm, Gelenk 35°, Lauf 1°, Tiefe im Körper 10 mm.', font=font(14), fill='#394150')
+    d.text((14, im.height-32), f'{good} von {good+bad} Feldern im Ziel. Jedes Feld nennt den Wert, der seiner Grenze am nächsten kommt: Schräg 8°, Hand r. 15 mm, Hand l. 20 mm, Schaft 25 mm, Gelenk 35°, Lauf 1°, Tiefe im Körper 10 mm, Hand vom Arm 1 mm, Drehung im Gelenk 60°.', font=font(14), fill='#394150')
     im.save(out); print(good, 'of', good+bad, 'in the target,', out)
 
 
