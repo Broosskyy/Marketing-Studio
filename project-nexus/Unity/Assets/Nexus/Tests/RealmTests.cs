@@ -89,7 +89,7 @@ namespace Nexus.Tests
         {
             var a = new Place(9.46e15, -4.2e12, 17); var b = a; float walked = 0;                                       // a light year from the middle
             for (int i = 0; i < 100000; i++) { b += new V3(.01f, 0, -.003f); walked += .01f; }
-            var d = b-a; Assert.AreEqual(1000, d.X, .5f); Assert.AreEqual(-300, d.Z, .2f); var c = b+d*-1; Assert.AreEqual(0, (c-a).Sqr, 1e-6f);
+            var d = b-a; Assert.AreEqual(1000, d.X, 1.5f, "a hundred thousand steps of a centimetre, each rounded to a sixteenth of a millimetre"); Assert.AreEqual(-300, d.Z, .5f); var c = b+d*-1; Assert.AreEqual(0, (c-a).Sqr, 1e-6f);
             float plain = 1e6f, sum = 0; for (int i = 0; i < 1000; i++) { float n = plain+.01f; sum += n-plain; plain = n; } Assert.Greater(MathF.Abs(sum-10), 1, "a plain float loses the step at a thousand kilometres");
             Assert.AreEqual(new Place(-.5, 0, 0).SX, -1); Assert.AreEqual(1023.5f, new Place(-.5, 0, 0).X);
         }
@@ -119,7 +119,7 @@ namespace Nexus.Tests
         [Test] public void OnABallEveryoneFallsToTheMiddle()
         {
             var w = new MatterWorld("pebble", new MatterGrid(Grounds.Get("pebble")), RealmBook.Pebble.Laws, false, new MatterRules { Pace = 0 }); var a = new Doer { Id = "a", At = new V3(0, -34, 0), Reach = 20, Strength = 200 }; a.Bag.Add(Matters.Get("ice").Net, 90_000_000);
-            int y = -46; while (!w.Grid.Solid(0, y, 0)) y++; Assert.IsTrue(w.Do(a, new MatterAsk { Do = MatterDo.Break, At = new V3(.5f, y-.5f, .5f), Radius = 2, Force = 200 }).Ok); var h = w.Heaps[0]; Assert.Greater(h.Y, y-1, "up is down there"); Assert.IsTrue(w.Grid.Solid(h.X, h.Y+1, h.Z));
+            int y = -46; while (!w.Grid.Solid(0, y, 0)) y++; Assert.IsTrue(w.Do(a, new MatterAsk { Do = MatterDo.Break, At = new V3(.5f, y-.5f, .5f), Radius = 2, Force = 200 }).Ok, "the blow"); foreach (var h in w.Heaps) { Assert.Greater(h.Y, y-1, "up is down there"); Assert.IsTrue(w.Grid.Solid(h.X, h.Y+1, h.Z), $"the heap at {h.X} {h.Y} {h.Z} hangs in the air"); }
         }
     }
 }

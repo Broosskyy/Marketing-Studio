@@ -61,7 +61,7 @@ namespace Nexus
                         ao[k] = s1 && s2 ? 0 : 3-(s1 ? 1 : 0)-(s2 ? 1 : 0)-(co ? 1 : 0);
                         float q = .46f+.18f*ao[k];
                         p[0] = x+ax0; p[1] = y+ay0; p[2] = z+az0; if (sign > 0) p[ax]++; p[u] += du; p[v] += dv;
-                        ref var c = ref Corners[Corner()];
+                        int at_ = Corner(); ref var c = ref Corners[at_];   // in two steps: the array may just have grown
                         c.X = p[0]; c.Y = p[1]; c.Z = p[2]; c.NX = ax == 0 ? sign : 0; c.NY = ax == 1 ? sign : 0; c.NZ = ax == 2 ? sign : 0; c.U = du; c.V = dv;
                         c.R = Byte(r*q); c.G = Byte(g*q); c.B = Byte(b*q); c.Glow = def.Glow;
                     }
@@ -114,7 +114,7 @@ namespace Nexus
                 }
                 float shade = (.93f+.07f*Hash((x+ox)*31+(y+oy)*57+(z+oz)*113))/Math.Max(1, sum);
                 net[cell] = Count;
-                ref var c = ref Corners[Corner()];
+                int at_ = Corner(); ref var c = ref Corners[at_];   // in two steps: the array may just have grown
                 c.X = ax0+x-.5f+px; c.Y = ay0+y-.5f+py; c.Z = az0+z-.5f+pz; c.NX = nx; c.NY = ny; c.NZ = nz; c.U = c.V = .5f;
                 c.R = Byte(r*shade); c.G = Byte(g*shade); c.B = Byte(b2*shade); c.Glow = (byte)(glow/Math.Max(1, sum));
             }

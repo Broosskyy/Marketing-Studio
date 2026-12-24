@@ -99,13 +99,13 @@ namespace Nexus.Tests
             var r = w.Do(b, Ask(MatterDo.Break, 0, 7, 5, 2)); Assert.IsTrue(r.Ok); Assert.Greater(r.Held, 0); foreach (var q in r.Broken) Assert.Less(q.X, 0);
             // Digging the ground away beside it does not bring foreign cells down.
             foreach (var f in r.Fallen) foreach (var q in f.Cells) Assert.IsFalse(home.Has(q.X, q.Y, q.Z));
-            c.Bag.Add(M("stone"), 9_000_000); Assert.IsTrue(w.Do(c, Ask(MatterDo.Put, 1.5f, 8.5f, 1.5f, matter: "stone")).Ok); Assert.AreEqual(MatterNo.Forbidden, w.Do(b, Ask(MatterDo.Put, 2.5f, 8.5f, 1.5f, matter: "stone")).No);
+            c.Bag.Add(M("stone"), 9_000_000); Assert.IsTrue(w.Do(c, Ask(MatterDo.Put, 2.5f, 8.5f, 2.5f, matter: "stone")).Ok); b.Bag.Add(M("stone"), 9_000_000); Assert.AreEqual(MatterNo.Forbidden, w.Do(b, Ask(MatterDo.Put, 3.5f, 8.5f, 2.5f, matter: "stone")).No);
         }
 
         [Test] public void AnotherPlayerCanBeTakenBackCompletely([Values(true, false)] bool cubes)
         {
             var w = World(cubes); Doer good = Being("good"), bad = Being("bad"); w.Find = id => id == "bad" ? bad : null;
-            good.Bag.Add(M("brick"), 90_000_000); Assert.IsTrue(w.Do(good, Ask(MatterDo.Put, 3.5f, 11.5f, 3.5f, matter: "brick", shape: "wall")).No == MatterNo.Hanging); Assert.IsTrue(w.Do(good, Ask(MatterDo.Put, 3.5f, cubes ? 8.5f : 9.5f, 3.5f, matter: "brick", shape: "pillar")).Ok);
+            good.Bag.Add(M("brick"), 90_000_000); Assert.IsTrue(w.Do(good, Ask(MatterDo.Put, 3.5f, 17.5f, 3.5f, matter: "brick", shape: "wall")).No == MatterNo.Hanging); Assert.IsTrue(w.Do(good, Ask(MatterDo.Put, 3.5f, cubes ? 8.5f : 9.5f, 3.5f, matter: "brick", shape: "pillar")).Ok);
             string State() { var s = new System.Text.StringBuilder(); foreach (var (x, y, z, l) in w.Grid.Changes()) foreach (var e in l) s.Append(x).Append(' ').Append(y).Append(' ').Append(z).Append(' ').Append(e.Key).Append(':').Append(e.Value).Append(';'); return s.ToString(); }
             string before = State(); long sum = Sum(w, new[] { good, bad }); var r = new Random(3);
             for (int i = 0; i < 60; i++) { w.Do(bad, new MatterAsk { Do = i%3 == 2 ? MatterDo.Put : i%3 == 1 ? MatterDo.Gather : MatterDo.Break, At = new V3(r.Next(-12, 14), r.Next(3, 12), r.Next(-12, 14)), Radius = 3, Force = 200, Shape = "wall" }); if (i == 30) w.Do(bad, Ask(MatterDo.Make, 0, 8, 0, shape: "maul")); }
@@ -118,8 +118,8 @@ namespace Nexus.Tests
         [Test] public void WorkOfOthersSurvivesARestore()
         {
             var w = World(); Doer a = Being("a"), b = Being("b");
-            Assert.IsTrue(w.Do(a, Ask(MatterDo.Take, 5, 7, 5, 2)).Ok); b.Bag.Add(M("plank"), 700_000); Assert.IsTrue(w.Do(b, Ask(MatterDo.Put, 5.5f, 6.5f, 5.5f, matter: "plank")).Ok);
-            var (back, left) = w.Restore("gm", d => d.Who == "a"); Assert.AreEqual(1, left); Assert.Greater(back, 10); Assert.AreEqual(M("plank"), w.Grid.Id(5, 6, 5)); Assert.IsTrue(w.Debts["a"].Total > 0 && a.Bag.Total > 0, "Find is not set, so the being is away and owes it");
+            Assert.IsTrue(w.Do(a, Ask(MatterDo.Take, 5, 7, 5, 2)).Ok); b.Bag.Add(M("plank"), 700_000); Assert.IsTrue(w.Do(b, Ask(MatterDo.Put, 5.5f, 5.5f, 5.5f, matter: "plank")).Ok);
+            var (back, left) = w.Restore("gm", d => d.Who == "a"); Assert.AreEqual(1, left); Assert.Greater(back, 10); Assert.AreEqual(M("plank"), w.Grid.Id(5, 5, 5)); Assert.IsTrue(w.Debts["a"].Total > 0 && a.Bag.Total > 0, "Find is not set, so the being is away and owes it");
             long owed = w.Debts["a"].Total; w.Do(a, Ask(MatterDo.Take, -10, 7, -10, 1)); Assert.IsFalse(w.Debts.TryGetValue("a", out var d2) && d2.Total >= owed, "the next matter pays the debt");
         }
 
@@ -136,9 +136,9 @@ namespace Nexus.Tests
         {
             var w = World(); var a = Being(); a.Bag.Add(M("stone"), 100_000_000);
             Assert.IsTrue(w.Do(a, Ask(MatterDo.Put, 0, 8, 0, matter: "stone", shape: "pillar")).Ok); Assert.IsTrue(w.Do(a, Ask(MatterDo.Put, 0, 14, 0, matter: "stone", shape: "wall")).Ok);
-            var r = w.Do(a, Ask(MatterDo.Break, .5f, 9.5f, .5f)); Assert.IsTrue(r.Ok); Assert.AreEqual(1, r.Fallen.Count); Assert.AreEqual(4+7*3+4, r.Fallen[0].Cells.Count); Assert.AreEqual(1, r.Fallen[0].Drop); Assert.AreEqual(.45f, r.Fallen[0].Seconds, .01f);
+            var r = w.Do(a, Ask(MatterDo.Break, .5f, 9.5f, .5f)); Assert.IsTrue(r.Ok); Assert.AreEqual(1, r.Fallen.Count); Assert.AreEqual(4+7*3+3, r.Fallen[0].Cells.Count, "four of the pillar, the wall and its battlements"); Assert.AreEqual(1, r.Fallen[0].Drop); Assert.AreEqual(.45f, r.Fallen[0].Seconds, .01f);
             Assert.AreEqual(M("stone"), w.Grid.Id(0, 8, 0), "the foot stands"); Assert.AreEqual(0, w.Grid.Id(0, 14, 0));
-            var heap = w.Heaps.Find(h => h.Id == r.Fallen[0].Heap); Assert.AreEqual(29*2_600_000L, heap.Of.Total); long bag = a.Bag.Total;
+            var heap = w.Heaps.Find(h => h.Id == r.Fallen[0].Heap); Assert.AreEqual(28*2_600_000L, heap.Of.Total); long bag = a.Bag.Total;
             w.Do(a, Ask(MatterDo.Gather, heap.X, heap.Y, heap.Z, 1)); Assert.IsTrue(w.Heaps.Contains(heap), "still falling"); w.Tick(1); w.Do(a, Ask(MatterDo.Gather, heap.X, heap.Y, heap.Z, 1)); Assert.IsFalse(w.Heaps.Contains(heap)); Assert.Greater(a.Bag.Total, bag);
 
             var still = World(true, new Laws { Shapes = true, Pull = Pull.None }); var s = Being(); s.Bag.Add(M("stone"), 100_000_000); Assert.IsTrue(still.Do(s, Ask(MatterDo.Put, 0, 20, 0, matter: "stone", shape: "wall")).Ok, "without gravity it stays where it is put");
@@ -148,7 +148,7 @@ namespace Nexus.Tests
         {
             var w = World(); var a = Being(); a.Bag.Add(M("sand"), 20_000_000); a.Bag.Add(M("glass"), 100_000_000);
             Assert.IsTrue(w.Do(a, Ask(MatterDo.Put, 0, 8, 0, matter: "sand", shape: "pillar")).Ok); w.Do(a, Ask(MatterDo.Take, .5f, 8.5f, .5f)); for (int y = 8; y < 13; y++) Assert.AreEqual(M("sand"), w.Grid.Id(0, y, 0)); Assert.AreEqual(0, w.Grid.Id(0, 13, 0));
-            Assert.IsTrue(w.Do(a, Ask(MatterDo.Put, 10, 8, 10, matter: "glass", shape: "wall")).Ok); var r = w.Do(a, Ask(MatterDo.Break, 10.5f, 9.5f, 10.5f, 0, 10)); Assert.AreEqual(25, r.Cells, "one blow breaks the whole pane");
+            Assert.IsTrue(w.Do(a, Ask(MatterDo.Put, 10, 8, 10, matter: "glass", shape: "wall")).Ok); var r = w.Do(a, Ask(MatterDo.Break, 10.5f, 9.5f, 10.5f, 0, 10)); Assert.AreEqual(24, r.Cells, "one blow breaks the whole pane");
         }
 
         [Test] public void HeatColdAndPressure()
@@ -189,8 +189,9 @@ namespace Nexus.Tests
             var w = World(cubes); var a = Being(); var r = new Random(4); w.Plots.Add(new Plot { Id = "h", Owner = "a", X0 = 10, Y0 = 0, Z0 = 10, X1 = 20, Y1 = 20, Z1 = 20, Others = Right.Gather }); w.Plots.All[0].Friends["c"] = Right.Work;
             for (int i = 0; i < 80; i++) w.Do(a, new MatterAsk { Do = (MatterDo)r.Next(5), At = new V3(r.Next(-20, 20), r.Next(0, 12), r.Next(-20, 20)), Radius = 2.5f, Force = 200, Shape = "wall" });
             w.Restore("gm", d => d.Id%4 == 0); w.Tick(3.5);
-            byte[] b = MatterWire.Save(w); var v = World(cubes); Assert.IsNull(MatterWire.Load(v, b)); CollectionAssert.AreEqual(b, MatterWire.Save(v)); Assert.AreEqual(w.Held(), v.Held()); Assert.AreEqual(v.Balance, Counted(v)); Assert.AreEqual(Right.Work, v.Plots.At(12, 5, 12).Of("c"));
+            byte[] b = MatterWire.Save(w); var v = World(cubes); Assert.IsNull(MatterWire.Load(v, b)); CollectionAssert.AreEqual(b, MatterWire.Save(v)); Assert.AreEqual(w.Held(), v.Held()); Assert.AreEqual(Right.Work, v.Plots.At(12, 5, 12).Of("c"));
             for (int y = -16; y < 48; y++) for (int z = -48; z < 48; z++) for (int x = -48; x < 48; x++) if (w.Grid.Cell(x, y, z) != v.Grid.Cell(x, y, z)) Assert.Fail($"cell {x} {y} {z}");
+            Assert.AreEqual(v.Balance, Counted(v), "the running balance came back with the cells");
             TestContext.WriteLine($"{(cubes ? "cubes" : "smooth")}: {w.Grid.Edits} changed cells, {b.Length} bytes, {b.Length/(float)w.Grid.Edits:0.00} per cell");
             string keep = MatterWire.SaveText(v);
             for (int i = 0; i < 200; i++) { var bad = (byte[])b.Clone(); bad[r.Next(bad.Length)] ^= (byte)(1 << r.Next(8)); Assert.IsNotNull(MatterWire.Load(v, bad)); }

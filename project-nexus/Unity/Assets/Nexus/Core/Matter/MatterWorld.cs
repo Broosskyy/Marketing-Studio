@@ -220,10 +220,16 @@ namespace Nexus
             return ay >= ax && ay >= az ? (0, Math.Sign(d.Y), 0) : ax >= az ? (Math.Sign(d.X), 0, 0) : (0, 0, Math.Sign(d.Z));
         }
 
-        Heap Pile(string by, Stock of, int x, int y, int z, float wait = 0)
+        /// <summary>Straight on in the direction of falling until something carries.</summary>
+        void Sink(ref int x, ref int y, ref int z)
         {
             var f = Fall(x, y, z);
             if (f != default) for (int i = 0; i < 64 && Grid.Inside(x+f.x, y+f.y, z+f.z) && !Grid.Solid(x+f.x, y+f.y, z+f.z); i++) { x += f.x; y += f.y; z += f.z; }
+        }
+
+        Heap Pile(string by, Stock of, int x, int y, int z, float wait = 0)
+        {
+            Sink(ref x, ref y, ref z);
             var h = new Heap { Id = heapNext++, X = x, Y = y, Z = z, By = by, From = Now+wait, Until = Rules.HeapStays > 0 ? Now+wait+Rules.HeapStays : double.MaxValue };
             foreach (var g in of.All) h.Of.Add(g.Key, g.Value);
             Heaps.Add(h); return h;
@@ -236,6 +242,12 @@ namespace Nexus
             var from = empty.ToList();
             Slide(from);
             if (Laws.Floats || Laws.Pull == Pull.None) return;
+            Hold(by, from, ans);
+            // Heaps that lost the ground below them follow it down.
+            foreach (var h in Heaps) if (Grid.Has(h.X >> 4, h.Y >> 4, h.Z >> 4)) Sink(ref h.X, ref h.Y, ref h.Z);
+        }
+        void Hold(string by, List<(int x, int y, int z)> from, MatterAnswer ans)
+        {
             var held = new HashSet<(int, int, int)>(); var stack = new Stack<(int x, int y, int z)>(); var seen = new HashSet<(int x, int y, int z)>();
             foreach (var e in from) foreach (var (dx, dy, dz) in Six)
             {
