@@ -460,7 +460,8 @@ namespace Nexus
             plate.transform.position = laneAt+Vector3.up*4;
             yield return null;
             int late = 0;
-            foreach (float after in new[] { .02f, .06f, .09f })
+            // The press counts one picture later, so at 60 pictures a second the last of these arrives after .117 of .13 seconds.
+            foreach (float after in new[] { .02f, .05f, .075f })
             for (int go = 0; go < 10; go++)
             {
                 yield return Place(plate.transform.position+Vector3.up*.5f-laneTo*.6f, laneTo);

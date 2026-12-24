@@ -511,11 +511,11 @@ namespace Nexus
                 Destroy(plate.gameObject);
             }
         }
+        int parked;
         IEnumerator Drive(Vehicle v, Vector3 at, float yaw, float seconds)
         {
             if (!v) yield break;
             watch.Hold();
-            var (home, turned) = (v.transform.position+Vector3.up*.2f, v.transform.eulerAngles.y);
             v.Place(at, yaw);
             Game.Hero.Teleport(at+Quaternion.Euler(0, yaw, 0)*Vector3.right*2.6f, yaw);
             yield return Wait(.6f);
@@ -536,7 +536,8 @@ namespace Nexus
             Check($"{v.Title}: whoever gets out does not stand behind a wall, vehicle {seat:0.0}, hero {stands:0.0}", !Physics.Linecast(seat, stands, L.Sight, QueryTriggerInteraction.Ignore) && !Physics.Linecast(stands, seat, L.Sight, QueryTriggerInteraction.Ignore));
             yield return Wait(1.2f);
             watch.Hold();
-            v.Place(home, turned);                              // back where it stood: all in one place would stand inside of each other
+            // Out of the way of the next one, and none inside of another.
+            v.Place(at+Quaternion.Euler(0, yaw, 0)*Vector3.back*(60+14*parked++)+Vector3.up*.2f, yaw);
         }
 
         // ---------------------------------------------------------------- the part
