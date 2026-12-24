@@ -65,12 +65,11 @@ namespace Nexus
                     using (var v = s.GetVertexBuffer())
                     {
                         if (v == null) continue;
-                        // what the skinning wrote: place, direction, tangent, relative to the root bone and already in the size of the world
+                        // what the skinning wrote: place, direction, tangent, in the space the renderer draws them in
                         p = Pull(v, 0, VertexAttributeFormat.Float32);
                         n = Pull(v, 12, VertexAttributeFormat.Float32);
                     }
-                    var root = s.rootBone ? s.rootBone : s.transform;
-                    m = Matrix4x4.TRS(root.position, root.rotation, Vector3.one);
+                    m = s.localToWorldMatrix;
                 }
                 else if (r is MeshRenderer && r.GetComponent<MeshFilter>() is MeshFilter f && f.sharedMesh) { (p, n) = Shape(f.sharedMesh); m = r.transform.localToWorldMatrix; }
                 else continue;

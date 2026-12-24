@@ -101,13 +101,15 @@ namespace Nexus
             yield return Place(at-Vector3.forward*9, Vector3.forward);
             var b = Postmaster.Spawn(at+Vector3.forward*9, 180);
             yield return Wait(6);
+            // not in the middle of the white flash of a hit, it would stand still with him
+            yield return Until(() => Time.time-b.LastHit > .5f, 6);
             b.enabled = false;
             var r = b.GetComponentInChildren<Rig>();
             var s = new Sheet(when.Length*2, clips.Length, 420, 420);
             var bad = new List<string>();
             for (int k = 0; k < clips.Length; k++)
             {
-                if (k == 0) r.Play(clips[k], .1f); else r.Do(clips[k]);
+                if (k == 0) { r.Cancel(); r.Play(clips[k], .1f); } else r.Do(clips[k]);
                 for (int i = 0; i < when.Length; i++)
                 {
                     for (float w = 0; w < 4 && (r.ActTime_01 < when[i] || r.ActTime_01 > when[i]+.2f); w += Time.deltaTime) { r.Tick(Time.deltaTime); yield return null; }
