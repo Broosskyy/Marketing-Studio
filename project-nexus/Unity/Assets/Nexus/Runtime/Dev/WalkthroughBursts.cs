@@ -51,6 +51,20 @@ namespace Nexus
                 RenderTexture.active = old;
                 return tex.GetPixels32();
             }
+            // Out of the same capture: a second one in the same frame comes out black.
+            var large = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            var turned = new RenderTexture(Screen.width, Screen.height, 0, RenderTextureFormat.ARGB32);
+            void Save(string name)
+            {
+                bool down = SystemInfo.graphicsUVStartsAtTop;
+                Graphics.Blit(full, turned, new Vector2(1, down ? -1 : 1), new Vector2(0, down ? 1 : 0));
+                var old = RenderTexture.active;
+                RenderTexture.active = turned;
+                large.ReadPixels(new Rect(0, 0, large.width, large.height), 0, 0, false);
+                large.Apply(false);
+                RenderTexture.active = old;
+                File.WriteAllBytes(Path.Combine(outDir, name+".jpg"), large.EncodeToJPG(88));
+            }
             static bool[] Changed(Color32[] a, Color32[] b)
             {
                 var m = new bool[a.Length];
@@ -94,9 +108,7 @@ namespace Nexus
                         b.Mask.Add(Changed(before, now));
                         b.Share.Add(b.Mask[k].Count(x => x)/(float)(BW*BH));
                         b.White.Add(now.Count(x => x.r > 246 && x.g > 246 && x.b > 246)/(float)(BW*BH));
-                        var x_ = ScreenCapture.CaptureScreenshotAsTexture();
-                        File.WriteAllBytes(Path.Combine(outDir, $"burst_{name}_{k}.jpg"), x_.EncodeToJPG(88));
-                        Destroy(x_);
+                        Save($"burst_{name}_{k}");
                     }
                     yield return null;
                 }
@@ -169,9 +181,7 @@ namespace Nexus
                 yield return null;
                 yield return new WaitForEndOfFrame();
                 to(Look_());
-                var x_ = ScreenCapture.CaptureScreenshotAsTexture();
-                File.WriteAllBytes(Path.Combine(outDir, $"aegis_{name}.jpg"), x_.EncodeToJPG(88));
-                Destroy(x_);
+                Save("aegis_"+name);
                 foreach (var c in canvases) if (c) c.enabled = true;
             }
             yield return Night("before", x => dark = x);
@@ -203,7 +213,9 @@ namespace Nexus
             Settings.Shake = shake;
             full.Release();
             small.Release();
+            turned.Release();
             Destroy(tex);
+            Destroy(large);
             Game.God = false;
         }
     }
