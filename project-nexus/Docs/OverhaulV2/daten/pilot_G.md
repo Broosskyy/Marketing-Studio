@@ -2,7 +2,7 @@
 
 **Frage:** Halten Bewegung, Kamera, Treffer und Physik, wenn ein Wesen 30 cm und ein anderes 30 m groß ist?
 
-**Was gebaut ist:** Atelier → Reiter „Piloten“ → G, oder Startoption `-nexus-pilot g`. Thimble (0,3 m), Juno (1,8 m) und Tor in 6 m und 30 m stehen auf demselben Boden. Tempo, Reichweite, Schrittdauer und Kamera folgen aus der Größe (`Core/Beings/Sizes.cs`). Prüfung: `run.py <baum> play pilotg`, dazu eine Messreihe mit neun Größen.
+**Was gebaut ist:** Atelier → Reiter „Effekte“ → „Pilot: Größen“, oder Startoption `-nexus-pilot g`. Thimble (0,3 m), Juno (1,8 m) und Tor in 6 m und 30 m stehen auf demselben Boden. Tempo, Reichweite, Schrittdauer und Kamera folgen aus der Größe (`Core/Beings/Sizes.cs`). Prüfung: `run.py <baum> play pilotg`, dazu eine Messreihe mit neun Größen.
 
 ## Messwerte (24.12.2026, zwei Läufe auf demselben Build: 30 von 30 und 30 von 30 Prüfungen, keine Fehler)
 

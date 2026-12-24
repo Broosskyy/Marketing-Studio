@@ -428,6 +428,7 @@ namespace Nexus
                 hands.Remove(piece);
                 Debris.Throw(gun.transform, h.Dir*3+Vector3.up*3, 8);
             }
+            rig.Event -= OnAnim;      // the figure stays and may finish a step, whoever listened to it is gone
             Fallen.Leave(M, rig, h, seized || downT > 0 && grounded, grounded ? 0 : V.y);
             Sfx.Play("troop_down", Center, .8f);
             return true;

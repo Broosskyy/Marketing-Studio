@@ -24,9 +24,9 @@ def base(place):
 UNDER = (-3000.0, 0.0)          # the Undercroft is a space of its own, far from the city
 METRO = (-3000.0, 400.0)        # so is the metro passage
 ENTRIES = dict(metro_station=(-331, -232, 180), metro_core=(-34, -46, 90), metro_tech=(389, 74, 90))    # pavilions: x, y, yaw
-INDOOR = [('station_hall', x, y, z, (1, .84, .6), 16, 4) for x, y, z in ((-13, 3, 7), (0, 3, 9), (13, 3, 7), (0, -11, 8))]+[('customs_house', x, y, z, (1, .8, .55), 13, 4) for x, y, z in ((-10, 1, 3.6), (0, 3, 3.6), (0, -6, 3.6), (12, -6, 3.6), (-11, 0, 8.4), (3, 0, 8.4))]+[
+INDOOR = [('station_hall', x, y, z, (1, .84, .6), 16, 4) for x, y, z in ((-13, 3, 7), (0, 3, 9), (13, 3, 7), (0, -11, 8))]+[('customs_house', x, y, z, (1, .8, .55), 13, 4) for x, y, z in ((-10, 1, 3.6), (0, 3, 3.6), (0, -6, 3.6), (12, -6, 3.6), (-11, 0, 8.4), (3, 0, 8.4))]+[('customs_house', 11, 2, 3.4, (1, .8, .55), 11, 4)]+[
     ('tea_house', x, y, 2.8, (1, .72, .42), 10, 4) for x, y in ((-4, 1), (4, 1))]+[('tenement', -3.6, 0, 8.9, (1, .78, .5), 11, 4), ('tenement', 5, 1, 8.4, (1, .85, .6), 9, 3), ('tenement', 5, 1, 2.6, (1, .85, .6), 9, 3)]+[
-    ('research_lab', x, y, z, (.8, .95, 1), 14, 4) for x, y, z in ((0, 0, 4.4), (-10, 3, 4), (10, 0, 4), (0, -8, 9))]+[('foundry', x, -4, 4, (1, .5, .2), 15, 6) for x in (-18, 0, 18)]+[('foundry', x, -12.6, 9.6, (1, .78, .5), 9, 3) for x in (-20, -10, 0, 10, 20)]+[('tech_dome', 0, 0, 11, (1, .8, .5), 26, 5)]
+    ('research_lab', x, y, z, (.8, .95, 1), 14, 4) for x, y, z in ((0, 0, 4.4), (-10, 3, 4), (10, 0, 4), (0, -8, 9))]+[('foundry', x, -4, 4, (1, .5, .2), 15, 6) for x in (-18, 0, 18)]+[('foundry', x, -12.6, 9.6, (1, .78, .5), 11, 4) for x in (-20, -10, 0, 10, 20)]+[('tech_dome', 0, 0, 11, (1, .8, .5), 26, 5)]
 
 
 def extend(I, A, W, L, Zn, inst, anc, light, dens, smooth):

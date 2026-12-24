@@ -2,7 +2,7 @@
 
 **Frage:** Trägt eine gemeinsame Architektur Wesen ohne Kopf, ohne Hände, ohne Skelett und in Daumengröße, ohne Sonderfälle im Code?
 
-**Aufbau:** Atelier → Reiter „Piloten“ → A, oder Startoption `-nexus-pilot a`. Sechs Wesen (Arbeitstitel) stehen auf demselben Feld und sind alle dieselbe Klasse `PilotBody` mit einem anderen `BodyPlan`. Prüfung: `run.py <baum> play pilota`.
+**Aufbau:** Atelier → Reiter „Effekte“ → „Pilot: sechs Wesen“, oder Startoption `-nexus-pilot a`. Sechs Wesen (Arbeitstitel) stehen auf demselben Feld und sind alle dieselbe Klasse `PilotBody` mit einem anderen `BodyPlan`. Prüfung: `run.py <baum> play pilota`.
 
 | Wesen | Art | Größe, Masse | Tempo | Plätze | Dreiecke | Bewegung | Antwort auf einen Treffer |
 |---|---|---|---|---|---|---|---|

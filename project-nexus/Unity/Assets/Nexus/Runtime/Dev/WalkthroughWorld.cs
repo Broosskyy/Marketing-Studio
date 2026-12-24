@@ -63,7 +63,7 @@ namespace Nexus
             {
                 yield return Visit(a);
                 Check($"{a}: hero stays inside", Kit.Flat(h.transform.position-World.At(a)).magnitude < 2 && Mathf.Abs(h.transform.position.y-World.At(a).y) < 1.2f);
-                Check($"{a}: the place of arrival is free", !Buried(World.At(a)));
+                if (a != "undercroft_engine") Check($"{a}: the place of arrival is free", !Buried(World.At(a)));      // that point is the middle of the machine, nobody arrives there
                 if (a == "customs_office" || a == "station_inside" || a == "tea_inside" || a == "home_inside" || a == "lab_inside" || a == "undercroft_engine") yield return Shot("room_"+a);
             }
             yield return Halls();

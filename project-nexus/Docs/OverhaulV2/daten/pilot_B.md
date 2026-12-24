@@ -2,7 +2,7 @@
 
 **Frage:** Können ein Pflanzenwesen, ein geometrischer Körper und eine Maschine gegen denselben Gegner kämpfen, jedes auf seine Art, ohne eigene Kampfregeln?
 
-**Was gebaut ist:** Atelier → Reiter „Piloten“ → B, oder Startoption `-nexus-pilot b`. Gegner ist Tor, ein Steinriese von 6 m. Alle vier benutzen dieselbe Klasse für Fähigkeiten (`Caster`) und dieselben Regeln in `Core/Abilities`. Prüfung: `run.py <baum> play pilotb`. Erst kämpft jedes Wesen 20 s allein, dafür mit 900 Leben, danach alle drei zusammen mit je 400.
+**Was gebaut ist:** Atelier → Reiter „Effekte“ → „Pilot: drei gegen einen“, oder Startoption `-nexus-pilot b`. Gegner ist Tor, ein Steinriese von 6 m. Alle vier benutzen dieselbe Klasse für Fähigkeiten (`Caster`) und dieselben Regeln in `Core/Abilities`. Prüfung: `run.py <baum> play pilotb`. Erst kämpft jedes Wesen 20 s allein, dafür mit 900 Leben, danach alle drei zusammen mit je 400.
 
 ## Messwerte (24.12.2026, zwei Läufe auf demselben Build: 10 von 10 und 10 von 10 Prüfungen, keine Fehler)
 
