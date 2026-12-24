@@ -60,6 +60,15 @@ namespace Nexus
         public float Scale = 1;
         public void Forget() { warm = false; Weight = Miss = 0; if (!Ok) return; Bend = Vector3.Angle(Hand.position-Fore.position, Hand.rotation*Fd); Miss = 0; }
 
+        /// <summary>Upper arm and forearm stretched out, in metres.</summary>
+        public float Length => (l1+l2)*Scale;
+        /// <summary>How far the wrist would have to bend for a pose, in degrees, with the elbow where it helps most. Moves nothing.</summary>
+        public float Strain(Pos3 goal, Vector3 hint)
+        {
+            float a1 = l1*Scale, a2 = l2*Scale; Vector3 s = Up.position, to = goal.P-s; float far = to.magnitude, d = Mathf.Clamp(far, Mathf.Abs(a1-a2)+.02f, (a1+a2)*.998f); Vector3 dir = far > .001f ? to/far : Vector3.down, a = Vector3.ProjectOnPlane(hint, dir).normalized, b = Vector3.Cross(dir, a), fd = goal.Q*Fd;
+            float x = (a1*a1+d*d-a2*a2)/(2*d), h = Mathf.Sqrt(Mathf.Max(0, a1*a1-x*x)), best = 180; Vector3 rest = dir*(d-x); for (int i = -4; i <= 4; i++) { float r = i*.42f; best = Mathf.Min(best, Vector3.Angle(rest-(a*Mathf.Cos(r)+b*Mathf.Sin(r))*h, fd)+Mathf.Abs(i)*2); }
+            return best;
+        }
         /// <summary>Bring the wrist to a pose. Hint is where the elbow would like to be, out the direction away from the body, weight blends with the clip.</summary>
         public void Reach(Pos3 goal, Vector3 hint, Vector3 shrug, float weight, float dt)
         {

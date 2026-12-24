@@ -17,7 +17,7 @@ namespace Nexus
         /// <summary>The comfortable place on the support: tries a few turns of the hand around the guard and slides back as far as the arm needs.</summary>
         Pos3 Support_(Item m, Pos3 pose, float dt)
         {
-            var d = m.D; Vector3 s = L.Up.position; float full = .5318f*scale, best = 1e9f; Vector3 a = OnPoint(m, d.From), b = OnPoint(m, d.To); int rolls = d.Support == Support.Rail ? 4 : d.Support == Support.Fore ? 1 : 1, yaws = 4;
+            var d = m.D; Vector3 s = L.Up.position; float full = L.Length, best = 1e9f; Vector3 a = OnPoint(m, d.From), b = OnPoint(m, d.To); int rolls = d.Support == Support.Rail ? 4 : d.Support == Support.Fore ? 1 : 1, yaws = 4;
             // the choice changes slowly, so looking for it in every fourth frame is enough
             bool look_ = !leftWarm || tick++%4 == 0; if (look_) { bestSlide = d.Rest; bestRoll = 0; bestYaw = 35; } for (int i = 0; look_ && i < rolls; i++) for (int j = 0; j < yaws; j++) for (int k = 0; k < 3; k++)
             {

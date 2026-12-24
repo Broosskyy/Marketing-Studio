@@ -63,8 +63,11 @@ namespace Nexus
             {
                 Vector3 hint = -root.right*.7f-root.up*.6f-root.forward*.1f; var hold = Handle(m, pose, dt); L.Reach(hold, hint, Vector3.zero, Kit.Ease(leftW), dt);
                 // too far for the left arm: the weapon comes nearer, and the right hand with it. Grows with the hand, so that nothing jumps
-                Vector3 to = L.Up.position-hold.P; float over = Mathf.Min(.35f*scale, to.magnitude-.5318f*scale*.997f)*Kit.Ease(leftW);
-                if (over > .002f) { Vector3 d = to.normalized*over; pose.P += d; R.Reach(pose*rel, root.right*.7f-root.up*.6f-root.forward*.2f, Vector3.zero, 1, dt); pose = Pos3.Of(R.Hand)*rel.Inverse; hold.P += d; L.Reach(hold, hint, Vector3.zero, Kit.Ease(leftW), 0); }
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector3 to = L.Up.position-hold.P; float over = Mathf.Min(.35f*scale, to.magnitude-L.Length*.997f)*Kit.Ease(leftW); if (over < .002f) break;
+                    pose.P += to.normalized*over; R.Reach(pose*rel, root.right*.7f-root.up*.6f-root.forward*.2f, Vector3.zero, 1, i == 0 ? dt : 0); pose = Pos3.Of(R.Hand)*rel.Inverse; hold = pose*handle; L.Reach(hold, hint, Vector3.zero, Kit.Ease(leftW), 0);
+                }
                 LeftGap = L.Miss; L.Close(m.D.Width*m.Size, Kit.Ease(leftW), Fit);
             }
             if (leftW <= .001f) { L.Forget(); LeftGap = 0; } Put(m, pose); R.Close(shield ? .012f : m.D.Radius*m.Size, Mathf.Clamp01(m.Out*4-2), Fit);
@@ -81,12 +84,12 @@ namespace Nexus
         /// <summary>The left hand takes the handle at the place and with the turn that is nearest to where the clip already has it.</summary>
         Pos3 Handle(Item m, Pos3 pose, float dt)
         {
-            var d = m.D; float wide = d.Width*m.Size; Vector3 a = W(m, d.From), b = W(m, d.To), axis = Vector3.forward, now = Quaternion.Inverse(pose.Q)*(L.Hand.position+L.Hand.rotation*L.Middle(wide, Fit)-pose.P), s = L.Up.position; float right = W(m, d.Grip).z, best = 1e9f; Pos3 pick = default; float full = .5318f*scale; Vector3 fdNow = Quaternion.Inverse(pose.Q)*(L.Hand.rotation*L.Fd);
+            var d = m.D; float wide = d.Width*m.Size; Vector3 a = W(m, d.From), b = W(m, d.To), axis = Vector3.forward, now = Quaternion.Inverse(pose.Q)*(L.Hand.position+L.Hand.rotation*L.Middle(wide, Fit)-pose.P), s = L.Up.position, hint = -root.right*.7f-root.up*.6f-root.forward*.1f; float right = W(m, d.Grip).z, best = 1e9f; Pos3 pick = default; float full = L.Length; Vector3 fdNow = Quaternion.Inverse(pose.Q)*(L.Hand.rotation*L.Fd);
             for (int i = 0; i < 7; i++)
             {
                 float z = Mathf.Lerp(a.z, b.z, i/6f); if (Mathf.Abs(z-right) < .092f*scale) continue; for (int j = 0; j < 8; j++)
                 {
-                    Vector3 fd = Quaternion.AngleAxis(j*45, axis)*Vector3.up; var c = L.On(new Vector3(0, 0, z), fd, axis, wide, Fit); var w = pose*c; Vector3 to = w.P-s; float far = to.magnitude; float bend = Vector3.Angle(to, w.Q*L.Fd); float cost = Sq(Mathf.Max(0, far/full-.96f)*12)+Sq(Mathf.Max(0, bend-25)/40)+.35f*Sq((z-now.z)/.2f)+.25f*Sq(Vector3.Angle(fd, fdNow)/90); if (leftWarm) cost += .1f*Sq((z-slideAt)/.1f); if (cost < best) { best = cost; pick = c; slideAt = z; }
+                    Vector3 fd = Quaternion.AngleAxis(j*45, axis)*Vector3.up; var c = L.On(new Vector3(0, 0, z), fd, axis, wide, Fit); var w = pose*c; Vector3 to = w.P-s; float far = to.magnitude; float bend = L.Strain(w, hint); float cost = Sq(Mathf.Max(0, far/full-.96f)*12)+Sq(Mathf.Max(0, bend-25)/40)+.35f*Sq((z-now.z)/.2f)+.25f*Sq(Vector3.Angle(fd, fdNow)/90); if (leftWarm) cost += .1f*Sq((z-slideAt)/.1f); if (cost < best) { best = cost; pick = c; slideAt = z; }
                 }
             }
             if (!handleWarm || leftW < .1f) handle = pick; else { handle.Q = Kit.Damp(handle.Q, pick.Q, 18, dt); handle.P = Kit.Damp(handle.P, pick.P, 18, dt); } handleWarm = true; return pose*handle;
