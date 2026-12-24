@@ -67,7 +67,7 @@ namespace Nexus
 
         // ---------------------------------------------------------------- key bindings
         /// <summary>The button at the end of a row of the settings.</summary>
-        static Button InRow(string label) => FindObjectsByType<Text>(FindObjectsSortMode.None).Where(t => t.isActiveAndEnabled && t.text == label).Select(t => t.transform.parent.GetComponentInChildren<Button>()).FirstOrDefault(b => b);
+        static Button InRow(string label) => InOrder<Text>().Where(t => t.isActiveAndEnabled && t.text == label).Select(t => t.transform.parent.GetComponentInChildren<Button>()).FirstOrDefault(b => b);
         static string RowText(string label) => InRow(label)?.GetComponentInChildren<Text>()?.text ?? "";
 
         IEnumerator Keys_()

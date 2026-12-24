@@ -120,7 +120,7 @@ namespace Nexus
             yield return null;
 
             // ---- sliders
-            var slide = FindObjectsByType<UnityEngine.UI.Slider>(FindObjectsSortMode.None).First(s => s.isActiveAndEnabled);
+            var slide = InOrder<UnityEngine.UI.Slider>().First(s => s.isActiveAndEnabled);
             Nav.Set(slide.gameObject);
             float value = slide.value;
             yield return Pad_(GamepadButton.DpadLeft);

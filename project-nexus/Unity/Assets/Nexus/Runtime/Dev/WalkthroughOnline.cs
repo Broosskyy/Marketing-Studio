@@ -98,9 +98,16 @@ namespace Nexus
             while (!done() && real.Elapsed.TotalSeconds < end) yield return Beat();
         }
 
+        /// <summary>
+        /// Everything of a kind from top to bottom of the hierarchy, so the first one of a list on the screen is the first here as well. The engine hands them out in
+        /// an order that is another one in every run, and whoever takes the first of those presses now this button and now that one.
+        /// </summary>
+        static System.Collections.Generic.IEnumerable<T> InOrder<T>() where T : Component => FindObjectsByType<T>(FindObjectsSortMode.None).OrderBy(x => Branch(x.transform), StringComparer.Ordinal);
+        static string Branch(Transform t) => (t.parent ? Branch(t.parent) : t.gameObject.scene.name+"/")+(char)(' '+t.GetSiblingIndex());
+
         static Button Find(string label)
         {
-            foreach (var b in FindObjectsByType<Button>(FindObjectsSortMode.None))
+            foreach (var b in InOrder<Button>())
                 foreach (var t in b.GetComponentsInChildren<Text>()) if (t.text == Loc.T(label)) return b;
             return null;
         }
@@ -307,7 +314,7 @@ namespace Nexus
         IEnumerator Separate(string address)
         {
             NetPlay.I.Book.name = "Kite";
-            var field = FindObjectsByType<InputField>(FindObjectsSortMode.None).FirstOrDefault(f => f.characterLimit == 80);
+            var field = InOrder<InputField>().FirstOrDefault(f => f.characterLimit == 80);
             Check("the address can be typed", field);
             if (!field) yield break;
             field.text = address;
