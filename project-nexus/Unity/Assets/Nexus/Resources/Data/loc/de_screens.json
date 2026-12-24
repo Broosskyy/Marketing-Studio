@@ -153,5 +153,8 @@
   { "en": "Arms", "de": "Waffen" },
   { "en": "Resolve", "de": "Wille" },
   { "en": "{0} m", "de": "{0} m" },
-  { "en": "{0}%", "de": "{0} %" }
+  { "en": "{0}%", "de": "{0} %" },
+  { "en": "Your save comes from a newer version of the game. A copy was kept.", "de": "Dein Spielstand stammt aus einer neueren Version des Spiels. Eine Kopie wurde aufgehoben." },
+  { "en": "Your save was missing or damaged. The last backup was loaded.", "de": "Dein Spielstand fehlte oder war beschädigt. Die letzte Sicherung wurde geladen." },
+  { "en": "Your save was damaged and cannot be loaded. A copy was kept.", "de": "Dein Spielstand ist beschädigt und lässt sich nicht laden. Eine Kopie wurde aufgehoben." }
 ] }

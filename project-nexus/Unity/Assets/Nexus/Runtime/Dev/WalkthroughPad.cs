@@ -129,6 +129,12 @@ namespace Nexus
             yield return Pad_(GamepadButton.DpadRight);
             yield return Pad_(GamepadButton.DpadRight);
 
+            // ---- the answer to a click is seen while the menu is open
+            Hud.Note("Not enough credits");
+            yield return Wait(.1f);
+            var answer = FindObjectsByType<Text>(FindObjectsSortMode.None).FirstOrDefault(t => t.text == Loc.T("Not enough credits"));
+            Check($"a note can be seen while a menu is open ({(answer ? answer.canvas.name+", "+answer.color.a.ToString("0.0") : "not on the screen")})", answer && answer.isActiveAndEnabled && answer.color.a > .5f);
+
             // ---- the list of keys calls a button what the hints call it, in the language of the game
             PushButton("settings_Keys");
             yield return null;

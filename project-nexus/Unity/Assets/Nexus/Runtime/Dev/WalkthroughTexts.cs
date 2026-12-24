@@ -93,7 +93,7 @@ namespace Nexus
                 if (size < Smallest-.4f) faults.Add($"too small ({size:0.0}): {text}");
                 var b = l.GetComponentInParent<Button>();
                 if (b && !Within(at, AreaOf((RectTransform)b.transform, ((RectTransform)b.transform).rect), 4*unit)) faults.Add($"outside of its button: {text}");
-                if (rawKey.IsMatch(l.text) && !(Showroom.Inside && Hud.Screen == "showroom")) faults.Add($"raw key: {text}");
+                if (rawKey.IsMatch(l.text)) faults.Add($"raw key: {text}");
                 if (picture && !(Showroom.Inside && l.fontSize < 22))
                 {
                     var ink = l.color;
@@ -242,6 +242,12 @@ namespace Nexus
         {
             Hud.Open("title", null);
             yield return Legible("title");
+            // what the title says about a save that could not be used
+            foreach (var s in new[] { "Your save comes from a newer version of the game. A copy was kept.", "Your save was missing or damaged. The last backup was loaded.", "Your save was damaged and cannot be loaded. A copy was kept." })
+            {
+                Hud.Note(s);
+                yield return Legible("note "+s.Substring(0, 14), s.Contains("newer"));
+            }
             foreach (var label in new[] { "New story", "Start the story" })
             {
                 var b = Labelled(Loc.T(label));

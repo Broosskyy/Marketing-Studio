@@ -14,6 +14,7 @@ namespace Nexus
         void Title()
         {
             Ui.Img(root, Ui.Soft, new Color(.02f, .035f, .055f, .92f)).At(0, .5f, -900, 0, 2300, 2300, 0, .5f);
+            Ui.Img(root, Ui.Soft, new Color(.02f, .035f, .055f, .75f)).At(0, .5f, 0, 274, 560, 190, 0, .5f);                 // amber letters need more shade than the white ones
             Ui.Text(root, "PROJECT NEXUS", 112, Ui.Cream, TextAnchor.LowerLeft, true, true).At(0, .5f, 118, 300, 1300, 130, 0, 0);
             Ui.Text(root, "Ascension", 50, Ui.Amber, TextAnchor.UpperLeft, true, false, true).At(0, .5f, 126, 306, 900, 62, 0, 1);
             var col = Ui.Box(root).At(0, .5f, 122, 218, 460, 700, 0, 1);

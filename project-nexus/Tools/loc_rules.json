@@ -84,7 +84,10 @@
   "Breakwater Court": "Core/Net/Arenas.cs",
   "Lantern Locks": "Core/Net/Arenas.cs",
   "Switchyard Nine": "Core/Net/Arenas.cs",
-  "Cannot reach the server": "Core/Net/Client.cs, the first part of the message"
+  "Cannot reach the server": "Core/Net/Client.cs, the first part of the message",
+  "Your save comes from a newer version of the game. A copy was kept.": "loading of saves, written on the main branch",
+  "Your save was missing or damaged. The last backup was loaded.": "loading of saves, written on the main branch",
+  "Your save was damaged and cannot be loaded. A copy was kept.": "loading of saves, written on the main branch"
  },
  "same": {
   "de": ["Meteor", "Riposte", "Fold", "Tab", "Esc", "Alt", "Shiny: Plasma", "Online", "Training", "Atelier", "TRAINING", "Normal", "Code {0}", "offline", "online", "Outfit", "Neutral", "Bob", "Afro", "Undercut", "Ultimate", "Bot {0}", "BRONZE", "GOLD", "Ondra: {0}", "Ultra", "Desktop", "Plasma", "Shiny", "Form", "Aura", "Animation", "Overdrive  {0}", "Pixel", "Glitch", "Enter", "Arsenal", "Studio", "Neon", "Person", "Juno Varr, live", "Captain Ilse Rook", "Statue", "Ginkgo", "Kiosk", "Explosion: {0}", "Gold", "Halcyon?", "Halcyon.", "optional", "Tourist", "ALARM", "POST", "Metro: {0}", "{0} m"]

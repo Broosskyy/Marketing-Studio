@@ -245,6 +245,10 @@ def main():
             for m in re.finditer(r'ToString\("(?:[NFP]\d|#,?[0#.]*|0\.0+)"\)', l):
                 if not re.search(r'\bname = [\w.]*$', l[:m.start()].rstrip('.')): loose.append(f'{m.group(0)}  {f.split("/")[-1]}:{n}')
     show('numbers in the language of Windows or without thousands separators, use Loc.N(...)', loose)
+    # the Atelier plays every sound: a file without a name there would show its id
+    named = set(re.findall(r'\{ "([a-z0-9_]+)",', open(SRC+'Core/SoundNames.cs', encoding='utf-8-sig').read()))
+    heard = {re.sub(r'_[0-9]+$', '', os.path.splitext(os.path.basename(f))[0]) for f in glob.glob(SRC+'Resources/Audio/*.*') if f.lower().endswith(('.ogg', '.wav', '.mp3'))}
+    show('sounds without a name, add them to Core/SoundNames.cs', sorted(heard-named))
     for lang in langs:
         rows, bad, names = load(lang); have = lambda k: k in rows or capital(k) in rows
         print(f'---- {lang}: {len(rows)} rows')
