@@ -67,8 +67,8 @@ namespace Nexus
             if (walks && step[0] >= 1 && step[1] >= 1) { int i = (Home(0, time*.5f)-at[0]).sqrMagnitude > (Home(1, time*.5f)-at[1]).sqrMagnitude ? 0 : 1; if ((Home(i, time*.5f)-at[i]).magnitude > want || Mathf.Abs(Mathf.DeltaAngle(yaw[i], B.Yaw)) > 24) { step[i] = 0; from[i] = at[i]; yawFrom[i] = yaw[i]; shadow[i] = 0; } }
             for (int i = 0; i < 2; i++)
             {
-                if (step[i] >= 1) continue; step[i] = Mathf.Min(1, step[i]+dt/time); shadow[i] += dt; to[i] = Home(i, time*(1-step[i])+time*.35f); float k = step[i], go = Kit.Ease(Mathf.InverseLerp(.08f, .86f, k)), high = (k < .55f ? Mathf.Sin(k/.55f*Mathf.PI*.5f) : 1-Mathf.Pow((k-.55f)/.45f, 2.2f))*2.6f*K; Vector3 old = at[i]; at[i] = Vector3.Lerp(from[i], to[i], go)+Vector3.up*high; yaw[i] = Mathf.LerpAngle(yawFrom[i], B.Yaw, go);
-                if (step[i] >= 1) { at[i] = to[i]; Down(i, Mathf.Max(0, (old.y-at[i].y)/dt)); }
+                if (step[i] >= 1) continue; step[i] = Mathf.Min(1, step[i]+dt/time); shadow[i] += dt; to[i] = Home(i, time*(1-step[i])+time*.35f); float k = step[i], go = Kit.Ease(Mathf.InverseLerp(.08f, .86f, k)), high = (k < .55f ? Mathf.Sin(k/.55f*Mathf.PI*.5f) : 1-Mathf.Pow((k-.55f)/.45f, 2.2f))*2.6f*K; at[i] = Vector3.Lerp(from[i], to[i], go)+Vector3.up*high; yaw[i] = Mathf.LerpAngle(yawFrom[i], B.Yaw, go);
+                if (step[i] >= 1) { at[i] = to[i]; Down(i, 2.6f*K*2.2f/.45f/time); }   // Speed of the curve above where it ends. Read from the last frame it was anything from nothing to the full speed, and the same step cost 0 or 136 of 400 health.
             }
             Pose(dt); Physics.SyncTransforms();
         }
