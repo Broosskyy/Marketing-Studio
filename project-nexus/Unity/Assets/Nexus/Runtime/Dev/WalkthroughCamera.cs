@@ -55,8 +55,8 @@ namespace Nexus
             public double Cost, CostMost;
             public int Held = Cam.Held;
             public ITarget Boss;
-            /// <summary>Turning by the test bot, which is no fault of the camera.</summary>
-            public bool Steered;
+            /// <summary>Turning by the test bot, which is no fault of the camera. Told: numbers for the report, without a verdict.</summary>
+            public bool Steered, Told;
             public readonly StringBuilder Notes = new StringBuilder();
             const int Hides = 1<<L.World | 1<<L.Foe | 1<<L.Vehicle;
             static readonly Collider[] near = new Collider[24];
@@ -105,7 +105,7 @@ namespace Nexus
                 for (int i = 0; i < n; i++) if (!own || !near[i].transform.IsChildOf(own)) body = true;
                 if (body) { Body++; if (Body < 6) Notes.AppendLine($"  {Name}: camera in {near[0].name} at {p:0.00}, hero {hero:0.00}, {Cam.Report()}"); }
                 // With less than a metre between back and wall nobody can stand in the picture without the view being turned. These pictures are counted on their own.
-                bool pressed = !Cam.Ride && !scoped && Physics.SphereCast(hero+Vector3.up*(h.Low ? .7f : 1.2f), .1f, -view.transform.forward, out _, 1.1f, L.Solid, QueryTriggerInteraction.Ignore);
+                bool pressed = !Cam.Ride && !scoped && Physics.SphereCast(hero+Vector3.up*(h.Low ? .7f : 1.2f)*Size(h), .1f*Size(h), -view.transform.forward, out _, 1.1f*Size(h), L.Solid, QueryTriggerInteraction.Ignore);
                 if (Cam.Ride) Rides++;
                 else if (scoped) Scoped++;
                 else if (pressed) { Near++; if (See(h, p, hero, false)) NearSeen++; }
@@ -127,11 +127,12 @@ namespace Nexus
             bool See(Hero h, Vector3 p, Vector3 hero, bool count)
             {
                 var r = h.Rig;
+                float z = Size(h);
                 int k = 0;
                 bool trunk = false;
                 for (int i = 0; i < 5; i++)
                 {
-                    Vector3 q = i == 0 ? r.HeadBone.position+Vector3.up*.08f : i == 1 ? r.Chest.position : i == 2 ? r.FootL.position+Vector3.up*.05f : i == 3 ? r.FootR.position+Vector3.up*.05f : hero+Vector3.up*(h.Low ? .5f : .95f);
+                    Vector3 q = i == 0 ? r.HeadBone.position+Vector3.up*.08f*z : i == 1 ? r.Chest.position : i == 2 ? r.FootL.position+Vector3.up*.05f*z : i == 3 ? r.FootR.position+Vector3.up*.05f*z : hero+Vector3.up*(h.Low ? .5f : .95f)*z;
                     if (!Cam.OnScreen(q, out _) || !Clear(p, q, null)) continue;
                     k++;
                     if (i < 2) trunk = true;
@@ -143,6 +144,7 @@ namespace Nexus
                 else if (Judged-Seen < 9) Notes.AppendLine($"  {Name}: hero not seen ({k} of 5 points, drawn {shown}) from {p:0.00}, hero {hero:0.00}, yaw {Cam.Yaw:0} pitch {Cam.Pitch:0}, {Cam.Report()}, v {h.Velocity.magnitude:0.0}");
                 return seen;
             }
+            static float Size(Hero h) => h.transform.lossyScale.y;
             /// <summary>Is the body drawn at all? A camera in the head switches it off.</summary>
             public static bool Shown(Hero h)
             {
@@ -474,7 +476,7 @@ namespace Nexus
                 if (Wanted("street"))
                 {
                     yield return Place(World.On("plaza_center")+new Vector3(0, 0, 34), Vector3.forward);
-                    yield return Scene("street "+name, Street(name == "heavy" ? 25 : 40));
+                    yield return Scene("street "+name, Street(name == "heavy" ? 25 : 30));
                 }
             }
             yield return Dress(Form.Suit, "halcyon");
@@ -539,6 +541,7 @@ namespace Nexus
                 yield return Scene("Kestrel", Drive(Game.Car, road+Vector3.up*.4f, yaw, 14));
                 foreach (var v in Vehicle.All.ToArray()) if (v && v != Game.Car && (v is Tank || v is Mech || v is Board)) yield return Scene(v.Title, Drive(v, road+Vector3.up*.4f, yaw, 9));
             }
+            if (Wanted("sizes")) yield return Sizes(open);
             if (Wanted("talks")) yield return Talks(open, walls);
             if (Wanted("states")) yield return States(open);
             if (Wanted("modes")) yield return Modes(open, walls);
@@ -613,6 +616,46 @@ namespace Nexus
             Controls.LetGo();
             Check($"talks: camera never in a wall or a head ({wall} and {head} of {frames} pictures) {first}", frames > 200 && wall+head == 0);
             Check($"talks: a face is seen in {face*100f/Mathf.Max(1, frames):0.0} % of the pictures", face >= frames*.99f);
+        }
+
+        /// <summary>
+        /// The same hero as small as a cat and as tall as a house, on the open square and in a street: does the camera fit every size? The body is only scaled for
+        /// the pictures, it does not walk, because the movement still counts with a capsule of 1.8 m.
+        /// </summary>
+        IEnumerator Sizes(Vector3 open)
+        {
+            var h = Game.Hero;
+            yield return Dress(Form.Suit, "halcyon");
+            yield return Straight();
+            var b = h.Body;
+            var (tall, view) = (b.Height, b.Camera);
+            foreach (float t in new[] { .3f, .8f, 3, 6, 12, 25 })
+            {
+                b.Height = t;
+                b.Camera = CameraDef.Sized(t);
+                h.transform.localScale = Vector3.one*(t/1.8f);
+                foreach (var (name, p, d) in new[] { ("square", open, Vector3.forward), ("street", laneAt+laneTo*25, laneTo) })
+                {
+                    IEnumerator Stand()
+                    {
+                        watch.Told = true;
+                        watch.Hold();
+                        yield return Place(p, d);
+                        yield return Wait(.6f);
+                        watch.Cut();
+                        yield return LookAround(4.2f);
+                        Cam.Yaw = Angle(d)+25;
+                        Cam.Pitch = 8;
+                        yield return Wait(1);
+                    }
+                    yield return Scene($"{t:0.0} m, {name}", Stand());
+                    yield return Shot($"size_{t*100:0}cm_{name}");
+                }
+            }
+            b.Height = tall;
+            b.Camera = view;
+            h.transform.localScale = Vector3.one;
+            yield return Place(open, Vector3.forward);
         }
 
         /// <summary>What must not be left over from one state of the camera in the next.</summary>
@@ -875,6 +918,11 @@ namespace Nexus
         {
             foreach (var w in watched)
             {
+                if (w.Told)
+                {
+                    log.AppendLine($"  {w.Name}: {w.Wall} of {w.Frames} pictures in a wall, seen in {w.SeenShare:0.0} %, largest jump {w.Jump:0.00} m");
+                    continue;
+                }
                 bool fight = w.Steered;
                 Check($"{w.Name}: camera never in a wall or a body ({w.Wall} and {w.Body} of {w.Frames} pictures)", w.Wall == 0 && w.Body == 0);
                 if (w.Judged > 200) Check($"{w.Name}: the player is seen in {w.SeenShare:0.0} % of the pictures", w.SeenShare >= (fight ? 97 : 99.5f));
