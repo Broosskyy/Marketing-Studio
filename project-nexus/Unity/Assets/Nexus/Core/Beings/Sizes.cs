@@ -31,8 +31,11 @@ namespace Nexus
         /// <summary>Factor on how far an ability gets, and on how wide it is. Weaker than the size itself: a thumb-sized being has to reach its opponent, a giant must not clear a district.</summary>
         public static float Reach(float height) => Math.Min(2.4f, Math.Max(.6f, Pow(K(height), .35f)));
         public static float Width(float height) => Math.Min(3.2f, Math.Max(.5f, Pow(K(height), .45f)));
-        /// <summary>Camera distance. The same law as CameraDef.Sized: large bodies stand a little closer than their size asks for, because streets do not grow with them.</summary>
-        public static float View(float height) { float k = K(height); return k > 1 ? Pow(k, .88f) : k; }
+        /// <summary>
+        /// Camera distance. Large bodies stand a little closer than their size asks for, because streets do not grow with them. CameraDef.Sized has .88 for forms up to a few metres;
+        /// measured with whole bodies that fills 64 percent of the picture at thirty metres, with .95 every size stays between 47 and 55.
+        /// </summary>
+        public static float View(float height) { float k = K(height); return k > 1 ? Pow(k, .95f) : k; }
         /// <summary>Near plane of the lens in metres: a small body is close to it, a large one would waste depth precision.</summary>
         public static float Near(float height) => Math.Min(.6f, Math.Max(.02f, .12f*K(height)));
         /// <summary>Kilograms of a grown or shrunk body.</summary>

@@ -153,11 +153,11 @@ namespace Nexus
         IReadOnlyList<IActor> ICastWorld.Actors => actors;
         public bool Sight(V3 from, V3 to) => !Physics.Linecast(U(from), U(to), 1 << L.Glass, QueryTriggerInteraction.Ignore) && Clear(U(from), U(to));
         /// <summary>Limbs of a giant do not hide the giant.</summary>
-        static bool Clear(Vector3 a, Vector3 b) => !Physics.Linecast(a, b, out var h, L.Sight, QueryTriggerInteraction.Ignore) || h.collider.GetComponentInParent<PilotBody>() || (h.point-b).sqrMagnitude < .1f;
+        static bool Clear(Vector3 a, Vector3 b) => !Physics.Linecast(a, b, out var h, L.Sight, QueryTriggerInteraction.Ignore) || PilotBody.Of(h.collider) || (h.point-b).sqrMagnitude < .1f;
         public V3 Floor(V3 p)
         {
             Vector3 q = U(p); int n = Physics.RaycastNonAlloc(q+Vector3.up*3, Vector3.down, down, 60, L.Solid, QueryTriggerInteraction.Ignore); float best = -9e9f;
-            for (int i = 0; i < n; i++) if (down[i].point.y > best && !down[i].collider.GetComponentInParent<PilotBody>()) best = down[i].point.y;
+            for (int i = 0; i < n; i++) if (down[i].point.y > best && !PilotBody.Of(down[i].collider)) best = down[i].point.y;
             return best > -9e8f ? new V3(q.x, best, q.z) : p;
         }
         static readonly RaycastHit[] down = new RaycastHit[16]; static readonly Collider[] over = new Collider[16];
