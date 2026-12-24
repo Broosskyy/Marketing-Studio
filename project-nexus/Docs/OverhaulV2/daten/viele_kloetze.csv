@@ -1,0 +1,13 @@
+# AMD Ryzen 5 5500 , 12 threads, NVIDIA GeForce RTX 5060, measured under load beside other work
+blocks;how;main thread per frame ms;graphics card per frame ms;draw calls;set pass calls
+1000;objects;7.42;1.91;4411;63
+1000;instanced;6.99;1.91;7;50
+1000;chunks;6.37;1.86;16;56
+1000;chunks far, two metre cells;6.92;1.82;18;49
+10000;objects;18.36;0.00;42162;104
+10000;instanced;7.53;2.42;2;49
+10000;chunks;8.22;1.96;162;48
+10000;chunks far, two metre cells;6.40;1.85;31;49
+50000;instanced;9.66;0.00;346;50
+50000;chunks;7.15;2.37;297;48
+50000;chunks far, two metre cells;5.66;2.18;37;48

@@ -74,8 +74,8 @@ namespace Nexus
         }
         public MatterAsk Plan(MatterStage s, Vector3 hit, Vector3 normal)
         {
-            // Shapes stand on the ground and look where the hero looks, both in the space of the realm.
-            Vector3 q = s.Root.InverseTransformPoint(hit+normal*.35f), f = s.Root.InverseTransformDirection(Game.Hero.transform.forward); int turns = Mathf.Abs(f.x) > Mathf.Abs(f.z) ? f.x > 0 ? 1 : 3 : f.z > 0 ? 0 : 2; if (Shape == "bridge" || Shape == "stairs") q = s.Root.InverseTransformPoint(hit-normal*.35f);
+            // Shapes stand on the ground and point away from the eye, both in the space of the realm. The body may still be turning and does not count.
+            Vector3 q = s.Root.InverseTransformPoint(hit+normal*.35f), f = s.Root.InverseTransformDirection(Quaternion.Euler(0, Cam.Yaw, 0)*Vector3.forward); int turns = Mathf.Abs(f.x) > Mathf.Abs(f.z) ? f.x > 0 ? 1 : 3 : f.z > 0 ? 0 : 2; if (Shape == "bridge" || Shape == "stairs") q = s.Root.InverseTransformPoint(hit-normal*.35f);
             return new MatterAsk { Do = MatterDo.Put, At = new V3(q.x, q.y, q.z), Shape = Shape, Matter = Matter, Turns = (byte)turns };
         }
         public MatterAnswer Build(RealmStage R, MatterStage s, Vector3 hit, Vector3 normal)

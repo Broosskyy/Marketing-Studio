@@ -117,8 +117,8 @@ namespace Nexus
                     byte m = id[at+corner[k]]; float w = fill[at+corner[k]];
                     if (m == 0 || w <= 0) continue;
                     var d = Matters.Get(m); if (d.Sharp) continue;
-                    float top = d.Grain < 0 ? Math.Max(0, Math.Min(1, (ny-.45f)*4)) : 0; bool wild = d.WildR >= 0, two = d.TopR >= 0, turf = wild && two;   // turf has the green of the parks
-                    r += w*L(wild ? d.WildR : d.R, turf ? .435f : two ? d.TopR : d.R, top); g += w*L(wild ? d.WildG : d.G, turf ? .541f : two ? d.TopG : d.G, top); b2 += w*L(wild ? d.WildB : d.B, turf ? .235f : two ? d.TopB : d.B, top);
+                    float top = d.Grain < 0 ? Math.Max(0, Math.Min(1, (ny-.45f)*4)) : 0; bool wild = d.WildR >= 0, two = d.TopR >= 0, turf = wild && two;   // turf has the green of the parks, a little greyer
+                    r += w*L(wild ? d.WildR : d.R, turf ? .42f : two ? d.TopR : d.R, top); g += w*L(wild ? d.WildG : d.G, turf ? .48f : two ? d.TopG : d.G, top); b2 += w*L(wild ? d.WildB : d.B, turf ? .32f : two ? d.TopB : d.B, top);
                     grain += w*(d.Grain < 0 ? -top : d.Grain); glow += w*(d.Glow > 60 ? d.Glow : 0); sum += w;
                 }
                 float shade = (.93f+.07f*Hash((x+ox)*31+(y+oy)*57+(z+oz)*113))/Math.Max(1, sum);

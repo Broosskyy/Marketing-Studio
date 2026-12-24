@@ -27,7 +27,7 @@ namespace Nexus
         public Gatehouse House { get; private set; }
         public Doer Doer { get; } = new Doer { Id = "me" };
         /// <summary>Measured: seconds of getting ready, main thread for preparing, longest frame meanwhile, the change itself, writing the save, longest frame of the second after and when it was.</summary>
-        public sealed class Crossed { public string Way; public float Prepare, Ready, WorstBefore, Change, Keep, WorstAfter, WorstAt; public CrossNo No; }
+        public sealed class Crossed { public string Way; public float Prepare, Ready, WorstBefore, Change, Keep, WorstAfter, WorstAt; public CrossNo No; /** The gate had to look twice, because something was earned on the way. */ public bool Again; }
         public readonly List<Crossed> Log = new List<Crossed>();
         public CrossNo Last { get; private set; }
         readonly Dictionary<string, Site> sites = new Dictionary<string, Site>();
@@ -133,11 +133,12 @@ namespace Nexus
         /// <summary>Starts a crossing. Nothing changes before the other side is ready, and if it does not get ready the being stays.</summary>
         public CrossNo Go(string way)
         {
-            var h = Game.Hero; if (going != null) return Last = CrossNo.Busy; if (h.Dead || h.Riding || Story.I && Story.I.Running || Race.I.Active || Mawgrid.Now || VoxelZone.Inside || Showroom.Inside || FreePlay.Now != FreePlay.Kind.None) return Last = CrossNo.Fighting;
-            Fill(); Last = House.Leave(Me, way, Clock, out ticket); if (Last != CrossNo.None) { Hud.Note(Why(Last)); Sfx.Ui("ui_error"); return Last; }
+            var h = Game.Hero; if (going != null) return Last = CrossNo.Busy; if (h.Dead || h.Riding || Story.I && Story.I.Running || Race.I.Active || Mawgrid.Now || VoxelZone.Inside || Showroom.Inside || FreePlay.Now != FreePlay.Kind.None) { if (!h.Dead) { Hud.Note("Finish what you are doing first"); Sfx.Ui("ui_error"); } return Last = CrossNo.Busy; }
+            Fill(); Last = House.Leave(Me, way, Clock, out ticket); if (Last != CrossNo.None) { Hud.Note(Why(Last, RealmBook.Way(way))); Sfx.Ui("ui_error"); return Last; }
             going = RealmBook.Way(way); var to = Of(RealmBook.Get(going.To)); log = new Crossed { Way = way }; since = Time.realtimeSinceStartup; Warm(to); Sfx.Play("portal_open", h.Center); return CrossNo.None;
         }
-        static string Why(CrossNo n) => n == CrossNo.Far ? "Step closer to the gate" : n == CrossNo.Fighting ? "Not in the middle of a fight" : n == CrossNo.Full ? "This realm is full" : n == CrossNo.TooTall ? "You are too large for this realm" : n == CrossNo.Shut ? "This way is still closed" : "The way does not open";
+        /// <summary>Says what to do, not only that it does not go on: whoever is attacked at a gate must know how long to keep out of the blows.</summary>
+        string Why(CrossNo n, Passage p) => n == CrossNo.Far ? "Step closer to the gate" : n == CrossNo.Fighting ? Loc.F("Not in the middle of a fight. The gate opens after {0} s without a hit", Mathf.Max(1, Mathf.CeilToInt((float)(p.Calm-(Me.Age-Me.LastHit))))) : n == CrossNo.Full ? "This realm is full" : n == CrossNo.TooTall ? "You are too large for this realm" : n == CrossNo.Shut ? "This way is still closed" : "The way does not open";
         /// <summary>Brings everything near the exit into memory. Called early when a being walks towards a gate.</summary>
         public void Warm(Site s)
         {
@@ -178,8 +179,11 @@ namespace Nexus
         {
             log.WorstBefore = Mathf.Max(log.WorstBefore, Time.unscaledDeltaTime*1000); var to = Of(RealmBook.Get(going.To)); bool there = !to.Stage || to.Stage.Ready(to.Realm.Id == "pebble" ? new V3(0, 0, 0) : Exit(to.Realm, null), 40);
             if (!there) { if (Time.realtimeSinceStartup-since > 20) { House.Cancel(Me, ticket); Last = log.No = CrossNo.Late; Log.Add(log); going = null; log = null; Hud.Note("The way closed again"); } return; }
-            log.Ready = Time.realtimeSinceStartup-since; double t = Time.realtimeSinceStartupAsDouble; Last = log.No = House.Arrive(Me, ticket, Clock); Log.Add(log); var p = going; going = null; ticket = null;
-            if (Last != CrossNo.None) { Hud.Note(Why(Last)); log = null; return; }
+            log.Ready = Time.realtimeSinceStartup-since; double t = Time.realtimeSinceStartupAsDouble; Last = House.Arrive(Me, ticket, Clock);
+            // Something was earned or spent since the ticket was written, a foe may have burnt down meanwhile. The being is still here with all it has: the gate looks again.
+            if (Last == CrossNo.Changed) { log.Again = true; Fill(); Last = House.Leave(Me, going.Id, Clock, out ticket); if (Last == CrossNo.None) Last = House.Arrive(Me, ticket, Clock); }
+            log.No = Last; Log.Add(log); var p = going; going = null; ticket = null;
+            if (Last != CrossNo.None) { Hud.Note(Why(Last, p)); Sfx.Ui("ui_error"); log = null; return; }
             Border(Now.Realm, to.Realm); Place(to, to.Realm == RealmBook.Meridian ? new V3(p.Exit.X, p.Exit.Y, p.Exit.Z) : Exit(to.Realm, p), p.ExitYaw); log.Change = (float)(Time.realtimeSinceStartupAsDouble-t)*1000; log.Prepare = (float)to.Cost; after = 0;
             var h = Game.Hero; Fx.Shell(h.Center, .4f, 5, .5f, Fx.White, Fx.Violet); Fx.Warp(h.Center, 9, .5f, .1f); Sfx.Play("teleport", h.Center); Hud.Banner(to.Realm.Name.ToUpperInvariant(), Words(to.Realm)); t = Time.realtimeSinceStartupAsDouble; Game.Save(); Write(); log.Keep = (float)(Time.realtimeSinceStartupAsDouble-t)*1000;
         }
