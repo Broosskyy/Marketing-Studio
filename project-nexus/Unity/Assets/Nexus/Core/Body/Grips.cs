@@ -40,6 +40,8 @@ namespace Nexus
     [Serializable] public sealed class HoldDef
     {
         public HoldClass Class; public string Aim = "aim", Ready = "ready"; public StanceDef Low, Run, Tuck, Load, LookA, LookB;
+        /// <summary>In one hand, muzzle up beside the shoulder: behind a shield, or while the left hand is busy.</summary>
+        public StanceDef Up = new StanceDef(new P3(.070f, -.360f, .100f), new P3(-72, -4, 0));
         /// <summary>Weapons without a stock: distance of the grip from the eye while aiming.</summary>
         public float Reach = .42f; /// <summary>The weapon swings with the arm while running.</summary>
         public bool Swings;
@@ -89,18 +91,24 @@ namespace Nexus
         /// <summary>Swung with both hands: these have their own set of strikes, heavy_&lt;name&gt;.</summary>
         public static bool Heavy(HoldClass c) => c == HoldClass.Hammer || c == HoldClass.GreatBlade || c == HoldClass.GreatAxe;
 
-        /// <summary>Clips that move the whole body while both hands stay on the weapon.</summary>
+        static bool Any(string s, string[] starts) { foreach (var p in starts) if (s.StartsWith(p, StringComparison.Ordinal)) return true; return false; }
+        static readonly string[] busy = { "climb", "ledge", "mantle", "wallrun", "board", "dance", "wave", "salute", "cheer", "talk", "sit", "drive", "surrender", "taken", "takedown", "lifted", "knockdown", "getup", "death", "throw", "boss_", "cast", "ultimate", "grapple", "burst", "volley", "deploy", "melee", "heavy_", "block", "swim" };
+        static readonly string[] moves = { "hit", "reel", "roll", "land", "dash", "turn", "skid", "jump", "takeoff", "inspect", "air_roll" };
+        /// <summary>Base clips: standing, walking, falling and hovering leave the arms to the weapon, whatever they are called. Only the named ones need the hands themselves.</summary>
+        public static bool Rests(string clip) => clip == null || !Any(clip, busy) && !Stows(clip);
+        /// <summary>One-shot clips that only need the left hand. The right one keeps the weapon.</summary>
+        public static bool Points(string clip) => clip == "point" || clip == "shield_bash";
+        /// <summary>One-shot clips that move the whole body while both hands stay on the weapon. An unknown clip leads the arms itself.</summary>
         public static bool Keeps(string clip)
         {
+            if (clip != null && Any(clip, moves)) return true;
             switch (clip)
             {
-                case null: case "aim": case "aim_pistol": case "ready": case "reload": case "fire_kick": case "fire_mode": case "inspect": case "inspect_long": case "inspect_pistol":
-                case "hit": case "roll": case "dash": case "land": case "land_hero": case "land_roll": case "jump": case "turn_l": case "turn_r": case "skid": case "reel_front": case "reel_back": case "reel_left": case "reel_right": case "air_roll": case "fly_brake": case "fall": case "slide":
-                case "idle": case "idle_hero": case "walk": case "run": case "run_back": case "sprint": case "crouch": case "crouch_walk": case "hover": case "ascend_idle": case "patrol": case "guard": case "wary": case "cover": case "aim_kneel": case "suit_on": case "overdrive": return true;
-                default: return false;
+                case null: case "aim": case "aim_pistol": case "ready": case "reload": case "fire_kick": case "fire_mode": case "fly_brake": case "suit_on": case "overdrive": return true;
+                default: return Points(clip);
             }
         }
         /// <summary>Clips so stretched out that a weapon belongs on the back.</summary>
-        public static bool Stows(string clip) => clip == "fly" || clip == "fly_boost" || clip == "dive" || clip == "climb" || clip == "ledge_up" || clip == "mantle";
+        public static bool Stows(string clip) => clip != null && (clip.StartsWith("fly", StringComparison.Ordinal) && clip != "fly_brake" || clip == "dive" || clip == "climb" || clip == "ledge_up" || clip == "mantle");
     }
 }

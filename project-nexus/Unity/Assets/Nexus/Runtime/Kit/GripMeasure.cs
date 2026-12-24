@@ -15,7 +15,7 @@ namespace Nexus
         }
         public Reading Read(Vector3? target)
         {
-            var r = new Reading { Step = "" }; var m = Main; if (m == null || !m.M || m.Out < 1) return r; r.Held = true; r.Aiming = aim > .95f; var w = Pos3.Of(m.M.transform); var rel = Lies(m, 0, 0); var hand = Pos3.Of(R.Hand); float u = rig.Act != null && rig.Act.name == "reload" ? rig.ActTime/rig.Act.Length : -1; bool worked = Worked(m, u >= 0) > .02f;
+            var r = new Reading { Step = "" }; var m = Main; if (m == null || !m.M || m.Out < 1) return r; r.Held = true; r.Aiming = aim > .95f; var w = Pos3.Of(m.M.transform); if (!Hands) { r.Step = "mount"; if (target.HasValue && m.Muzzle) r.Muzzle = Vector3.Angle(w.Q*Vector3.forward, target.Value-m.Muzzle.position); return r; } var rel = Lies(m, 0, 0); var hand = Pos3.Of(R.Hand); float u = rig.Act != null && rig.Act.name == "reload" ? rig.ActTime/rig.Act.Length : -1; bool worked = Worked(m, u >= 0) > .02f;
             r.WristR = Vector3.Angle(R.Hand.position-R.Fore.position, R.Hand.rotation*R.Fd); r.WristL = Vector3.Angle(L.Hand.position-L.Fore.position, L.Hand.rotation*L.Fd);
             if (m.D.Class == HoldClass.Shield) { r.PalmR = Vector3.Distance(hand.P, w.P)*1000-30*scale; return r; }
             if (!worked) { r.Tilt = Quaternion.Angle(hand.Q, w.Q*rel.Q); r.PalmR = Vector3.Distance(hand.At(R.Middle(m.D.Radius*m.Size, Fit)), w.At(W(m, m.D.Grip)))*1000; } else r.Step = "bolt";

@@ -31,6 +31,7 @@ namespace Nexus
         {
             Side = side; string s = side > 0 ? "_r" : "_l"; Fd = new Vector3(FdR.x*side, FdR.y, FdR.z); Th = new Vector3(ThR.x*side, ThR.y, ThR.z); Pa = side > 0 ? Vector3.Cross(Fd, Th) : Vector3.Cross(Th, Fd); handInv = Quaternion.Inverse(Quaternion.LookRotation(Fd, Th));
             clav = rig.Joint("clav"+s); Up = rig.Joint("arm"+s); Fore = rig.Joint("fore"+s); Hand = rig.Joint("hand"+s); mitt = rig.Joint("fing"+s);
+            Ok = clav && Up && Fore && Hand; if (!Ok) return;
             u0 = Fore.localPosition.normalized; f0 = Hand.localPosition.normalized; n0 = Vector3.Cross(u0, f0).normalized; l1 = Fore.localPosition.magnitude; l2 = Hand.localPosition.magnitude; lc = Up.localPosition.magnitude; upInv = Quaternion.Inverse(Quaternion.LookRotation(u0, n0)); foreInv = Quaternion.Inverse(Quaternion.LookRotation(f0, n0));
             ta = Vector3.Dot(Th, f0); tb = Vector3.Dot(Th, n0); tc = Vector3.Dot(Th, Vector3.Cross(f0, n0)); curl = Vector3.Cross(Fd, Pa);
             for (int i = 0; i < 5; i++) { string n = i < 4 ? "f"+(i+1) : "th"; fa[i] = m.Bone(n+"a"+s); fb[i] = m.Bone(n+"b"+s); if (fa[i]) ra[i] = fa[i].localRotation; if (fb[i]) rb[i] = fb[i].localRotation; }
@@ -38,6 +39,8 @@ namespace Nexus
             for (int i = 0; i < 4; i++) { if (!fa[i] || !fb[i]) { fingers = false; return; } knuckle[i] = Flat(fa[i].localPosition); bone[i] = Flat(fb[i].localPosition); tip[i] = bone[i].magnitude*(i == 3 ? 1.55f : 1.45f); }
             thumbA = fb[4] ? fb[4].localPosition : Th*.03f; thumbB = (Fd*.72f+Pa*.54f+Th*.43f).normalized;
         }
+        /// <summary>Bodies may lack this arm.</summary>
+        public readonly bool Ok;
         Vector2 Flat(Vector3 v) => new Vector2(Vector3.Dot(v, Fd), Vector3.Dot(v, Pa));
 
         /// <summary>Wrist pose that lays the palm on a bar: middle of the bar, where the fingers point, where the thumb side points, radius.</summary>
@@ -49,12 +52,12 @@ namespace Nexus
         public Vector3 Middle(float radius, FitDef fit) => Fd*((fit.Knuckle-.022f)*Scale)+Pa*(fit.Palm*Scale+radius);
         /// <summary>Size of the body, set once a frame.</summary>
         public float Scale = 1;
-        public void Forget() { warm = false; Weight = 0; Bend = Vector3.Angle(Hand.position-Fore.position, Hand.rotation*Fd); Miss = 0; }
+        public void Forget() { warm = false; Weight = Miss = 0; if (!Ok) return; Bend = Vector3.Angle(Hand.position-Fore.position, Hand.rotation*Fd); Miss = 0; }
 
         /// <summary>Bring the wrist to a pose. Hint is where the elbow would like to be, out the direction away from the body, weight blends with the clip.</summary>
         public void Reach(Pos3 goal, Vector3 hint, Vector3 shrug, float weight, float dt)
         {
-            Weight = weight; if (weight <= .002f) { Forget(); return; } float scale = Scale; Quaternion kc = clav.localRotation, ku = Up.localRotation, kf = Fore.localRotation, kh = Hand.localRotation; float a1 = l1*scale, a2 = l2*scale, full = a1+a2;
+            Weight = weight; if (!Ok || weight <= .002f) { Forget(); return; } float scale = Scale; Quaternion kc = clav.localRotation, ku = Up.localRotation, kf = Fore.localRotation, kh = Hand.localRotation; float a1 = l1*scale, a2 = l2*scale, full = a1+a2;
             Vector3 s = Up.position, to = goal.P-s; float far = to.magnitude, need = Mathf.Clamp(far-full*.90f, 0, lc*scale*.45f); if (need > 0 || shrug != Vector3.zero) { Vector3 c = clav.position; clav.rotation = Quaternion.FromToRotation(s-c, s+to/Mathf.Max(far, .01f)*need+shrug*scale-c)*clav.rotation; s = Up.position; to = goal.P-s; far = to.magnitude; }
             float d = Mathf.Clamp(far, Mathf.Abs(a1-a2)+.02f, full*.998f); Vector3 dir = far > .001f ? to/far : Vector3.down; float x = (a1*a1+d*d-a2*a2)/(2*d), h = Mathf.Sqrt(Mathf.Max(0, a1*a1-x*x)); Vector3 a = Vector3.ProjectOnPlane(hint, dir); if (a.sqrMagnitude < 1e-5f) a = Vector3.ProjectOnPlane(Vector3.down+hint*.1f+new Vector3(.01f, 0, .02f), dir); a.Normalize(); Vector3 b = Vector3.Cross(dir, a), w = s+dir*d, mid = s+dir*x, fd = goal.Q*Fd, th = goal.Q*Th;
             float best = 1e9f, pick = 0; for (int i = -7; i <= 7; i++)

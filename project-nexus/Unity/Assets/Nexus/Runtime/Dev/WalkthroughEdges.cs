@@ -8,68 +8,120 @@ using UnityEngine;
 namespace Nexus
 {
     /// <summary>
-    /// Part "edges": what is seen is what hits. Every melee weapon on every body strikes a target that stands still, one that stands in the back and one out of reach,
-    /// and for every blow the way of the visible edge is noted. Damage must come from the edge and nowhere else.
+    /// Part "edges": what is seen is what hits. Every melee weapon on every body strikes a target that stands still two and a half metres ahead, with a second one behind the back
+    /// and a third out of reach. Each blow is judged by itself: did it land, how near was the visible edge, was it in time, did it hurt anybody it did not pass.
     /// </summary>
     public sealed partial class Walkthrough
     {
+        const string EdgeHead = "verdict;body;weapon;blow;struck;edge to body mm;moment against the clip s;from the start of the blow m;hero to target when it lands m;behind the back hurt;left palm at most mm\n";
+        /// <summary>Blows that go round or shake the ground: whoever stands behind may be hurt.</summary>
+        static bool Round(string clip) => clip == "melee_spin" || clip == "fin_gavel" || clip == "fin_twin";
+
         IEnumerator Edges()
         {
             Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
             yield return Bright(at, 12);
-            var h = Game.Hero;
-            var t = new StringBuilder("verdict;body;weapon;blow;moment s;struck;edge to body mm;turn of the hero to the target deg;both hands;left palm mm\n");
+            var t = new StringBuilder(EdgeHead);
             foreach (var (name, form, armour) in wearers)
             {
                 if (!Picked("body", "juno,halcyon,basalt").Contains(name)) continue;
                 yield return Dress(form, armour);
                 foreach (var b in Picked("gun", string.Join(",", blades)))
-                {
-                    if (!blades.Contains(b)) continue;
-                    yield return Hand_(b, at);
-                    Clear();
-                    // In front, behind the back, and beside the path at a distance no blade reaches.
-                    var front = Dummy<Lancer>(at+Vector3.forward*2.4f, 90000);
-                    var behind = Dummy<Lancer>(at+Vector3.back*4.2f, 90000);
-                    var far = Dummy<Lancer>(at+Vector3.right*9, 90000);
-                    yield return Wait(.6f);
-                    float a = behind.Health, c = far.Health;
-                    int blows = 0, struck = 0;
-                    float worst = 0, left = 0;
-                    var seen = new List<string>();
-                    string clip = null;
-                    int hits = 0;
-                    for (float time = 0; time < 9 && blows < 8; time += Time.deltaTime)
-                    {
-                        if (front) Aim(front.Center);
-                        if (!h.Blade.Swinging) Controls.Press("melee");
-                        yield return null;
-                        var g = h.Rig.Grip;
-                        if (h.Blade.Swinging && h.Blade.Clip != clip)
-                        {
-                            clip = h.Blade.Clip;
-                            blows++;
-                            hits = 0;
-                            seen.Add(clip);
-                        }
-                        if (h.Blade.Struck <= hits || !front) continue;
-                        hits = h.Blade.Struck;
-                        struck++;
-                        float gap = h.Blade.Closest*1000;
-                        worst = Mathf.Max(worst, gap);
-                        if (g.TwoHanded) left = Mathf.Max(left, g.LeftGap*1000);
-                        Vector3 d = front.Center-h.Center;
-                        t.AppendLine(string.Join(";", gap < 400 ? "ok" : "too far", name, b, clip, N(h.Blade.Late_), hits, N(gap), N(Vector3.Angle(Kit.Flat(d), h.transform.forward)), g.TwoHanded ? "yes" : "", N(g.LeftGap*1000)));
-                    }
-                    Controls.LetGo();
-                    Check($"{b} on {name}: {struck} of {blows} blows ({string.Join(", ", seen.Distinct())}) land with the visible edge, furthest {worst:0} mm from the body", blows >= 6 && struck >= blows-1 && worst < 400);
-                    Check($"{b} on {name}: nobody is struck behind the back or out of reach", behind.Health >= a && far.Health >= c);
-                    if (b == "gavel") Check($"gavel on {name}: both hands stay on the handle, left palm at most {left:0} mm away", left <= MostLeft);
-                }
-                Clear();
+                    if (blades.Contains(b)) yield return Blows(name, b, at, 8, t);
             }
+            yield return Handless(at, t);
             Table("edges", t);
             Game.God = false;
+        }
+
+        /// <summary>A target that does not think, walk or fall. It only takes damage.</summary>
+        static Foe Post(Vector3 p)
+        {
+            var f = Dummy<Lancer>(p, 900000);
+            f.enabled = false;
+            return f;
+        }
+        IEnumerator Blows(string body, string blade, Vector3 at, int count, StringBuilder t)
+        {
+            var h = Game.Hero;
+            yield return Hand_(blade, at);
+            Clear();
+            var front = Post(at+Vector3.forward*2.4f);
+            var behind = Post(at+Vector3.back*1.7f);
+            var far = Post(at+Vector3.right*9);
+            yield return Wait(.5f);
+            int landed = 0, wrong = 0, done = 0, seen = h.Blade.Blows;
+            float worst = 0, left = 0, out_ = far.Health;
+            var names = new List<string>();
+            while (done < count)
+            {
+                // the next blow starts from the same distance as the one before
+                Vector3 p = h.transform.position, f = Vector3.forward;
+                front.transform.position = p+f*2.4f;
+                behind.transform.position = p-f*1.7f;
+                float a = front.Health, c = behind.Health, gap = -1, when = 0, near = 0, palm = 0;
+                Aim(front.Center);
+                yield return null;
+                Aim(front.Center);
+                Controls.Press("melee");
+                yield return Until(() => h.Blade.Blows > seen, 1.5f);
+                if (h.Blade.Blows == seen) { names.Add("none"); break; }
+                seen = h.Blade.Blows;
+                string clip = h.Blade.Clip;
+                Vector3 from = h.transform.position;
+                float moved = 0;
+                while (h.Blade.Swinging)
+                {
+                    var g = h.Rig.Grip;
+                    if (g.TwoHanded) palm = Mathf.Max(palm, g.LeftGap*1000);
+                    if (gap < 0 && h.Blade.Struck > 0)
+                    {
+                        gap = h.Blade.Closest*1000;
+                        when = h.Blade.Late_;
+                        near = Kit.Flat(front.Center-h.Center).magnitude;
+                        moved = Kit.Flat(h.transform.position-from).magnitude;
+                    }
+                    yield return null;
+                }
+                done++;
+                names.Add(clip);
+                bool hit = gap >= 0 && front.Health < a, hurt = behind.Health < c, bad = hurt && !Round(clip);
+                if (hit) landed++;
+                if (bad) wrong++;
+                worst = Mathf.Max(worst, gap);
+                left = Mathf.Max(left, palm);
+                t.AppendLine(string.Join(";", !hit ? "missed" : gap > 400 ? "too far" : bad ? "hurts behind" : "ok", body, blade, clip, hit ? "yes" : "no", hit ? N(gap) : "", hit ? when.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "", hit ? N(moved) : "", hit ? near.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "", hurt ? "yes" : "", N(palm)));
+            }
+            Controls.LetGo();
+            Check($"{blade} on {body}: {landed} of {done} blows ({string.Join(", ", names.Distinct())}) land with the visible edge, furthest {worst:0} mm from the body", done == count && landed == done && worst < 400);
+            Check($"{blade} on {body}: nobody is struck behind the back or out of reach", wrong == 0 && far.Health >= out_);
+            if (blade == "gavel") Check($"gavel on {body}: both hands stay on the handle through every blow, left palm at most {left:0} mm away", left <= MostLeft);
+            Clear();
+        }
+
+        /// <summary>The same weapons at a body that says it has no hands: a mount carries them, shots go where the aim is, blows land.</summary>
+        IEnumerator Handless(Vector3 at, StringBuilder t)
+        {
+            var h = Game.Hero;
+            yield return Dress(Form.Civilian, "halcyon");
+            yield return Hand_("lark", at);
+            var g = h.Rig.Grip;
+            var own = g.Fit;
+            g.Fit = new FitDef { Hands = false };
+            var post = Post(at+Vector3.forward*14);
+            yield return Wait(.4f);
+            Controls.Keep("aim", true);
+            for (float s = 0; s < .9f; s += Time.deltaTime) { Aim(post.Center); yield return null; }
+            float off = g.Read(h.Guns.AimPoint).Muzzle, a = post.Health;
+            Controls.Keep("fire", true);
+            yield return Wait(.4f);
+            Controls.LetGo();
+            yield return Wait(.3f);
+            Check($"without hands: a mount holds the rifle, muzzle {off:0.0} degrees off the target, the shots hit", !g.Hands && off < MostMuzzle && post.Health < a);
+            Clear();
+            yield return Blows("no hands", "tideblade", at, 4, t);
+            yield return Blows("no hands", "gavel", at, 4, t);
+            g.Fit = own;
         }
     }
 }

@@ -240,6 +240,9 @@ namespace Nexus
             Dir = Cam.Yaw;
             prey = t;
             open = 0;
+            struck.Clear();
+            Closest = 0;
+            Blows++;
             hitAt = clock+Moment(name)/sp;
             if (t != null) Lunge(t);
         }

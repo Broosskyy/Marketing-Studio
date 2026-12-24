@@ -10,7 +10,7 @@ namespace Nexus
         {
             Vector3 up = root.up, side = -root.right, fwd = root.forward, hint = side*tuned.ElbowL.x+up*tuned.ElbowL.y+fwd*tuned.ElbowL.z; float radius = m.D.Width*m.Size; Pos3 goal; float r2 = radius;
             var rest = Support_(m, pose, dt); if (reload >= 0) goal = Reloading(m, pose, rest, reload, out r2); else { goal = rest; if (m.Since < Stroke && m.D.Cycle == Cycle.Pump) r2 = radius; Home(m); }
-            L.Reach(goal, hint, Vector3.zero, Kit.Ease(leftW), dt); if (reload < 0 && L.Bend > 28) { Vector3 f = (L.Hand.position-L.Fore.position).normalized; float t = Mathf.Min(12, L.Bend-28); var q = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(goal.Q*L.Fd, f), t); Vector3 mid = goal.At(L.Middle(radius, Fit)); goal = new Pos3(mid+q*(goal.P-mid), q*goal.Q); L.Reach(goal, hint, Vector3.zero, Kit.Ease(leftW), 0); }
+            L.Reach(goal, hint, Vector3.zero, Kit.Ease(leftW), dt); /* on its way to the pouch the hand is free, on a contact it only gives a little */ float ease = reload < 0 ? 16 : reload > Drop && reload < Under ? Mathf.Max(8, 26*Mathf.Clamp01(Mathf.Min(reload-Drop, Under-reload)/.04f)) : 8; if (L.Bend > 27) { Vector3 f = (L.Hand.position-L.Fore.position).normalized; float t = Mathf.Min(ease, L.Bend-27); var q = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(goal.Q*L.Fd, f), t); Vector3 mid = goal.At(L.Middle(radius, Fit)); goal = new Pos3(mid+q*(goal.P-mid), q*goal.Q); L.Reach(goal, hint, Vector3.zero, Kit.Ease(leftW), 0); }
             LeftGap = L.Miss; L.Close(r2, Kit.Ease(leftW), Fit); if (reload >= 0) Follow(m, reload);
         }
 

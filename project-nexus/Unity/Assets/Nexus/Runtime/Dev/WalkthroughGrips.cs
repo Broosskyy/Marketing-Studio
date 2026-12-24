@@ -15,7 +15,7 @@ namespace Nexus
         // ---------------------------------------------------------------- weapons
         /// <summary>Targets of the audit: degrees and millimetres.</summary>
         const float MostTilt = 8, MostPalm = 15, MostButt = 25, MostWrist = 35, MostDeep = 10, MostMuzzle = 1, MostLeft = 20;
-        static readonly string[] motions = { "ready", "walk", "run", "sprint", "crouch", "jump", "dodge", "aim", "aim_up", "aim_down", "aim_side", "shot", "reload_10", "reload_20", "reload_35", "reload_50", "reload_60", "reload_78", "hover", "hover_aim", "fly", "change" };
+        static readonly string[] motions = { "ready", "walk", "run", "sprint", "crouch", "jump", "dodge", "aim", "aim_up", "aim_down", "aim_side", "shot", "reload_10", "reload_20", "reload_35", "reload_50", "reload_60", "reload_78", "look_a", "look_b", "hover", "hover_aim", "fly", "change" };
         /// <summary>Every gun on every body in every motion, with a verdict per line of the table. Pictures come from the part "holds".</summary>
         IEnumerator Grips()
         {
@@ -43,7 +43,7 @@ namespace Nexus
                         if (why != "") bad.Add($"{p}: {why}");
                     }
                     Controls.LetGo();
-                    Check($"{g} sits right on {name} in {all.Length} motions"+(bad.Count > 0 ? "   "+string.Join(" | ", bad) : ""), bad.Count == 0);
+                    Check($"{g} sits right on {name} in {(form == Form.Civilian ? all.Count(p => !p.StartsWith("hover") && p != "fly") : all.Length)} motions"+(bad.Count > 0 ? "   "+string.Join(" | ", bad) : ""), bad.Count == 0);
                 }
             }
             Table("grips", t);
@@ -59,6 +59,7 @@ namespace Nexus
             void Most(string what, float v, float most) { if (v > most) bad.Add($"{what} {N(v)}"); }
             bool stowed = pose == "fly" || pose == "change";
             if (r.Held == stowed && pose != "change") bad.Add(stowed ? "still in the hand" : "not in the hand");
+            if (pose.StartsWith("reload") && !Game.Hero.Guns.Reloading) bad.Add("no reload");
             if (r.Held)
             {
                 Most("turned in the hand", r.Tilt, MostTilt);
@@ -93,10 +94,12 @@ namespace Nexus
                     if (i == 10) { Controls.LetGo(); Controls.Press("melee"); yield return Wait(.9f); }
                     if (i == 11) { Controls.AutoMove = Vector2.up; yield return Wait(.6f); }
                     yield return i == 0 ? null : new WaitForSeconds(.085f);
+                    Freeze(true);
                     Vector3 c = h.Rig.Chest.position;
                     Stand(c+h.transform.forward*2.6f+h.transform.right*(side == 0 ? 3 : -3)+Vector3.up*.4f, c);
                     yield return Snap();
                     s.Put(i, side, cell);
+                    Freeze(false);
                 }
                 Controls.LetGo();
                 yield return Wait(.6f);

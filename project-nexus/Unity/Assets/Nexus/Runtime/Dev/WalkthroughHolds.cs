@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Nexus
 {
@@ -27,9 +28,11 @@ namespace Nexus
         {
             Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
             yield return Bright(at, 12);
-            Eye(520, 520, 26);
+            Eye(420, 420, 26);
+            settle = 1;                                       // the first picture after a jump of the camera is blurred
+            RenderPipelineManager.beginCameraRendering += Whole;
             var t = new StringBuilder(Head_);
-            string[] sees = Picked("see", "right,left,front,hand,support"), all = Picked("pose", "aim,ready,run,reload_18,reload_60");
+            string[] sees = Picked("see", "right,left,front,hand,support"), all = Picked("pose", "aim,ready,run,sprint,reload_22,reload_60,reload_80"), edged = Picked("pose", "carried,drawn,swing_10,swing_22,swing_36,block,run");
             if (Picked("body", "enemies").Contains("enemies")) yield return Armed(at, sees, t);
             foreach (var (name, form, armour) in wearers)
             {
@@ -39,12 +42,13 @@ namespace Nexus
                 {
                     if (all[0] == "melee") { yield return Swing_(name, g, at); continue; }
                     yield return Hand_(g, at);
-                    var s = new Sheet(all.Length, sees.Length, 520, 520);
-                    for (int i = 0; i < all.Length; i++)
+                    var poses = blades.Contains(g) ? edged : all;
+                    var s = new Sheet(poses.Length, sees.Length, 420, 420);
+                    for (int i = 0; i < poses.Length; i++)
                     {
-                        yield return Strike_(all[i], at);
+                        yield return Strike_(poses[i], at);
                         Freeze(true);
-                        Note(t, name, g, all[i]);
+                        Note(t, name, g, poses[i]);
                         for (int k = 0; k < sees.Length; k++)
                         {
                             See(sees[k]);
@@ -57,6 +61,8 @@ namespace Nexus
                     s.Save($"hold_{name}_{g}");
                 }
             }
+            RenderPipelineManager.beginCameraRendering -= Whole;
+            settle = 0;
             Table("holds", t);
             Game.God = false;
         }
@@ -70,7 +76,7 @@ namespace Nexus
                 yield return Place(at, Vector3.forward);
                 var m = Squad.Spawn(at+Vector3.forward*13, 180, null, role).Members[0];
                 m.Health = m.Max = 90000;
-                var s = new Sheet(3, sees.Length, 520, 520);
+                var s = new Sheet(3, sees.Length, 420, 420);
                 for (int i = 0; i < 3 && m; i++)
                 {
                     if (i == 0) yield return Wait(1);
@@ -92,6 +98,8 @@ namespace Nexus
         }
 
         static void Freeze(bool on) => Game.Hero.enabled = !on;
+        /// <summary>Looking through a scope hides the hero from the player's camera. The one beside them shall see everything.</summary>
+        void Whole(ScriptableRenderContext c, Camera cam) { if (cam == eye && Game.Hero) Game.Hero.Fade(false); }
         /// <summary>Put a weapon into the first place and into the hand.</summary>
         IEnumerator Hand_(string g, Vector3 at)
         {
@@ -146,9 +154,16 @@ namespace Nexus
                 case "dodge": Draw_(); yield return Wait(.3f); Controls.AutoMove = Vector2.right; Controls.Press("dash"); yield return Wait(.14f); break;
                 case "shot": Controls.Keep("aim", true); yield return Wait(.7f); Controls.Press("fire"); yield return null; yield return null; yield return Wait(.05f); break;
                 case "reload":
-                    Controls.Press("fire");
-                    yield return Wait(.55f);
-                    Controls.Press("reload");
+                    // a real shot first: with a full magazine the same key only looks at the weapon
+                    Draw_();
+                    yield return Wait(.3f);
+                    if (h.Guns.Reloading) { h.Guns.Holster(); yield return Wait(.5f); Draw_(); yield return Wait(.5f); }
+                    Controls.Keep("fire", true);
+                    yield return Wait(h.Guns.Def.Mode == FireMode.Charge ? h.Guns.Def.Charge+.25f : .1f);
+                    Controls.LetGo();
+                    yield return Until(() => h.Guns.Ammo < h.Guns.Def.Mag, 1);
+                    yield return Wait(.45f);
+                    if (!h.Guns.Reloading) Controls.Press("reload");
                     yield return Until(() => h.Guns.Reloading && h.Guns.ReloadProgress >= part, 3);
                     break;
                 case "hover": if (h.Armored && !h.Flying) h.TakeOff(); Draw_(); yield return Wait(1); break;
@@ -159,12 +174,15 @@ namespace Nexus
                 case "change": Draw_(); yield return Wait(.3f); h.Change(h.Armored ? Form.Civilian : Form.Suit, false); yield return Wait(.7f); break;
                 case "look_a": h.Guns.Holster(); yield return Wait(.3f); Controls.Press("inspect"); yield return Wait(1.0f); break;
                 case "look_b": h.Guns.Holster(); yield return Wait(.3f); Controls.Press("inspect"); yield return Wait(2.2f); break;
-                case "swing": Controls.Press("melee"); yield return null; yield return null; yield return Wait(part); break;
+                case "carried": h.Guns.Draw(); yield return Wait(.9f); break;
+                case "drawn": Controls.Press("melee"); yield return Until(() => h.Blade.Swinging, 1); yield return Until(() => !h.Blade.Swinging, 2); yield return Wait(.25f); break;
+                case "swing": yield return Until(() => !h.Blade.Swinging, 2); yield return Wait(.9f); Controls.Press("melee"); yield return null; yield return null; yield return Wait(part); break;
                 case "guard": case "block": Controls.Keep("block", true); yield return Wait(.6f); break;
                 default: yield return Wait(.5f); break;
             }
         }
-        static void Draw_() { var h = Game.Hero; for (int i = 0; i < 3; i++) if (h.Guns.Slot_ == i) { h.Guns.Swap(i); return; } }
+        /// <summary>Into the hand, and the time after which it is put away starts anew.</summary>
+        static void Draw_() => Game.Hero.Guns.Draw();
 
         void See(string side) => See(Game.Hero.Rig, side);
         void See(Rig r, string side)

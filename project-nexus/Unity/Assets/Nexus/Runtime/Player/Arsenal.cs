@@ -34,7 +34,7 @@ namespace Nexus
         /// <summary>The body under the straps changes with the armour, and while the plates fly nothing is held.</summary>
         void Dress() { bool on = hero.Suit.Worn; string id = on ? Game.Profile.Worn(Slot.Armor) ?? "halcyon" : "juno"; grip.Stow = hero.Suit.Busy && !hero.Aiming && !Firing; if (id == worn) return; worn = id; var d = Game.Profile.Data; grip.Fit = Fits.Of(on || !d.custom ? id : PersonLook.Body(d.person.body).Id); }
         void Shed(Transform mag) { var c = Instantiate(mag.gameObject, mag.position, mag.rotation).transform; c.gameObject.SetActive(true); Debris.Throw(c, hero.Velocity*.5f+Vector3.down*1.2f-hero.transform.right*.4f, 5, .4f); }
-        public void Show(bool on) { visible = on; hero.Blade.Carried(on); Refresh(); } public void Holster() { if (!drawn) return; drawn = false; inspect = 0; reload = -1; charge = 0; chargeSound.Stop(); Refresh(); } void Draw() { idle = 0; if (drawn || G == null) return; drawn = true; swapT = .16f; hero.Blade.Sheathe(); Refresh(); Sfx.Play("weapon_swap", hero.Center, .5f); }
+        public void Show(bool on) { visible = on; hero.Blade.Carried(on); Refresh(); } public void Holster() { if (!drawn) return; drawn = false; inspect = 0; reload = -1; charge = 0; chargeSound.Stop(); Refresh(); } public void Draw() { idle = 0; if (drawn || G == null) return; drawn = true; swapT = .16f; hero.Blade.Sheathe(); Refresh(); Sfx.Play("weapon_swap", hero.Center, .5f); }
         public void Swap(int to) { if (to == cur && drawn || guns[to] == null) return; cur = to; reload = -1; inspect = 0; selector = Selector.Auto; charge = 0; chargeSound.Stop(); drawn = false; Draw(); cool = .22f; }
 
         public void Tick(float dt)

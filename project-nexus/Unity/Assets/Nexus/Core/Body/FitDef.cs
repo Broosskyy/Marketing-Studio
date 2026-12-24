@@ -15,6 +15,8 @@ namespace Nexus
         public float Back = .175f, Loin = .100f, Belt = .165f, Thigh = .180f;
         /// <summary>Magazine pouch, from the hips.</summary>
         public P3 Pouch = new P3(-.170f, .015f, .060f);
+        /// <summary>A body without hands carries its weapon at a mount: beside the body, from the ground, right side. The left one mirrors it.</summary>
+        public bool Hands = true; public P3 Mount = new P3(.480f, 1.150f, .200f);
     }
 
     /// <summary>The bodies that differ from the default. Measured on the models in the rest pose, see Docs/OverhaulV2/WEAPON_GRIP_AUDIT.md.</summary>

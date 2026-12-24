@@ -19,7 +19,7 @@ namespace Nexus
             /// <summary>Bolt or slide thrown back by a shot, metres. Set by the owner every frame.</summary>
             public float Slide; public float Since = 9; /// <summary>Where the shot comes out, and scale of the model in the world.</summary>
             public Transform Muzzle, Stock; internal Vector3 StockHome; internal float Size = 1;
-            internal Transform On, Mag, Moving; internal Vector3 MagHome, MovingHome; internal Quaternion MagTurn; internal float Pull; internal int Layer; internal CarryAt Place; internal float Speed = 5;
+            internal Transform On, Mag, Moving; internal Vector3 MagHome, MovingHome; internal Quaternion MagTurn; internal float Pull; internal float Layer; internal CarryAt Place; internal float Speed = 5;
         }
         public readonly List<Item> Items = new List<Item>(); public Item Main;
         /// <summary>World point the muzzle has to cover while aiming. Without it the angles of the rig are used.</summary>
@@ -51,7 +51,12 @@ namespace Nexus
         /// <summary>Two weapons never share a place, and what lies further out on the back gets a layer of its own.</summary>
         void Places()
         {
-            int used = 0, back = 0; foreach (var i in Items) { var p = i.D.Carry; if (i.Left) { i.Place = p; continue; } if (p == CarryAt.Hip && Has(CarryAt.Thigh)) p = CarryAt.Loin; for (int k = 0; k < 4 && (used & 1 << (int)p) != 0; k++) p = p == CarryAt.BackR ? CarryAt.BackL : p == CarryAt.BackL ? CarryAt.Loin : p == CarryAt.Loin ? CarryAt.BackR : CarryAt.BackR; used |= 1 << (int)p; i.Place = p; bool b = p == CarryAt.BackR || p == CarryAt.BackL; i.Layer = i.D.Class == HoldClass.Shield ? 3 : b ? back++ : 0; }
+            int used = 0, back = 0; foreach (var i in Items) { var p = i.D.Carry; if (i.Left) { i.Place = p; continue; } if (p == CarryAt.Hip && Has(CarryAt.Thigh)) p = CarryAt.Loin; for (int k = 0; k < 4 && (used & 1 << (int)p) != 0; k++) p = p == CarryAt.BackR ? CarryAt.BackL : p == CarryAt.BackL ? CarryAt.Loin : p == CarryAt.Loin ? CarryAt.BackR : CarryAt.BackR; used |= 1 << (int)p; i.Place = p; bool b = p == CarryAt.BackR || p == CarryAt.BackL; if (b) i.Layer = back++; else i.Layer = 0; }
+        }
+        /// <summary>What hangs on the back lies as close as it can: only the things that hang there now take room.</summary>
+        void Layers(float dt)
+        {
+            int deep = 0; foreach (var i in Items) { if (i.Left || i.Place != CarryAt.BackR && i.Place != CarryAt.BackL || i.D.Class == HoldClass.Shield) continue; i.Layer = Kit.Damp(i.Layer, deep, 6, dt); if (i.Out < .5f && i.M && i.M.gameObject.activeSelf) deep++; } foreach (var i in Items) if (i.D.Class == HoldClass.Shield) i.Layer = Kit.Damp(i.Layer, deep, 6, dt);
         }
         bool Has(CarryAt c) { foreach (var i in Items) if (i.D.Carry == c) return true; return false; }
 
@@ -61,9 +66,10 @@ namespace Nexus
         // ---- the frame
         public void Solve(float dt)
         {
-            scale = R.Scale = L.Scale = root.lossyScale.x; var m = Main; bool stows = Stow || Grips.Stows(rig.Base) && rig.AimWeight < .25f;
+            scale = R.Scale = L.Scale = root.lossyScale.x; var m = Main; if (!ReferenceEquals(based, rig.Base)) { based = rig.Base; rests = Grips.Rests(based); far_ = Grips.Stows(based); } bool stows = Stow || far_ && rig.AimWeight < .25f;
             foreach (var i in Items) { bool on = i.Want && !stows; float to = on ? 1 : 0; i.Speed = on ? i.H.Swings && i.D.Class != HoldClass.Pistol ? 13 : rig.AimWeight > .1f || !i.D.Shoulder ? 6.5f : 4 : 3.2f; i.Out = Mathf.MoveTowards(i.Out, to, dt*i.Speed); i.Since += dt; if (i.M) i.Size = i.M.transform.lossyScale.x; }
-            pocket = Kit.Damp(pocket, V(Fit.Pocket), 5, dt); bare = Kit.Damp(bare, Fit.Bare ? 1 : 0, 5, dt); Kit.Spring(ref push, ref pushV, 0, 5.5f, .62f, dt); Kit.Spring(ref rise, ref riseV, 0, 4.4f, .55f, dt); push = Mathf.Clamp(push, -.035f, .012f); Parts();
+            pocket = Kit.Damp(pocket, V(Fit.Pocket), 5, dt); bare = Kit.Damp(bare, Fit.Bare ? 1 : 0, 5, dt); Kit.Spring(ref push, ref pushV, 0, 5.5f, .62f, dt); Kit.Spring(ref rise, ref riseV, 0, 4.4f, .55f, dt); push = Mathf.Clamp(push, -.035f, .012f); Layers(dt); Parts();
+            if (!Hands) { Mounted(dt); return; }
             if (m == null || !m.M || m.Out <= 0 && !m.Want) { Rest(dt); Carry(null); return; }
             if (m.H.Swings && m.D.Class != HoldClass.Pistol) { Swung(m, dt); Carry(m); return; }
             Held(m, dt); Carry(m);
@@ -73,13 +79,15 @@ namespace Nexus
         /// <summary>Guns: from the shoulder (or the eye) outwards.</summary>
         void Held(Item m, float dt)
         {
-            var act = rig.Act; string clip = act != null ? act.name : null; bool reloading = clip == "reload", looking = clip != null && clip.StartsWith("inspect"), touch = clip == "fire_mode"; float fast = new Vector2(rig.LocalVelocity.x, rig.LocalVelocity.z).magnitude; bool body = Grips.Keeps(clip) && Grips.Keeps(rig.Base) && !(m.H.Swings && fast > 4.5f && rig.AimWeight < .1f && !reloading && !looking && rig.Base != "hover" && rig.Base != "ascend_idle");
+            var act = rig.Act; string clip = act != null ? act.name : null; bool reloading = clip == "reload", looking = clip != null && clip.StartsWith("inspect"), touch = clip == "fire_mode"; float fast = new Vector2(rig.LocalVelocity.x, rig.LocalVelocity.z).magnitude; if (!ReferenceEquals(acted, clip)) { acted = clip; keeps = Grips.Keeps(clip); points = Grips.Points(clip); } bool body = keeps && rests && !(m.H.Swings && fast > 4.5f && rig.AimWeight < .1f && !reloading && !looking && rig.Base != "hover" && rig.Base != "ascend_idle");
             bool rolls = clip == "roll" || clip == "dash" || clip == "land_roll" || clip == "air_roll" || clip == "jump" || rig.Base == "fall" || rig.Base == "slide" || clip != null && clip.StartsWith("reel"); float want = rig.AimWeight*(reloading || looking ? 0 : 1);
-            lead = Mathf.MoveTowards(lead, body ? 1 : 0, dt*7); aim = Kit.Damp(aim, want, 20, dt); if (aim > .985f && want > .985f) aim = 1; run = Kit.Damp(run, Mathf.InverseLerp(4.8f, 7, fast)*(rig.Base == "hover" ? 0 : 1), 7, dt); tuck = Kit.Damp(tuck, rolls ? 1 : 0, 12, dt); load = Kit.Damp(load, reloading && rig.ActLeft > .22f ? 1 : touch ? .35f : 0, reloading ? 11 : 9, dt); look = Kit.Damp(look, looking && rig.ActLeft > .35f ? 1 : 0, 7, dt); if (looking) { float u = rig.ActTime/act.Length; lookSide = Kit.Ease((u-.44f)/.16f); }
+            lead = Mathf.MoveTowards(lead, body ? 1 : 0, dt*7); aim = Kit.Damp(aim, want, 20, dt); if (aim > .985f && want > .985f) aim = 1; run = Kit.Damp(run, Mathf.InverseLerp(4.8f, 7, fast)*(rig.Base == "hover" ? 0 : 1), 7, dt); tuck = Kit.Damp(tuck, rolls ? 1 : 0, 12, dt); load = Kit.Damp(load, reloading && rig.ActLeft > .22f ? 1 : touch ? .35f : 0, reloading ? 11 : 9, dt); look = Kit.Damp(look, looking && rig.ActLeft > .35f ? 1 : 0, 7, dt); one = Kit.Damp(one, OneHand ? 1 : 0, 9, dt); if (looking) { float u = rig.ActTime/act.Length; lookSide = Kit.Ease((u-.44f)/.16f); }
             // where it belongs
             Turn(m, dt); Vector3 dir = Direction(m); var body_ = Body(m, dir, dt); var pose = body_;
             var rel = Lies(m, 0, 0); if (lead < 1) { var hand = Pos3.Of(R.Hand)*rel.Inverse; pose = Pos3.Lerp(hand, pose, Kit.Ease(lead)); }
             float o = Kit.Ease(m.Out); if (m.Out < 1) { var from = Place(m); pose = Pos3.Lerp(from, pose, o); pose.P += (root.right*.10f*Mathf.Sign(root.InverseTransformPoint(from.P).x+.02f)+root.forward*.05f)*Mathf.Sin(o*Mathf.PI)*scale; }
+            // while the weapon is looked at it hangs free, so it comes as near as the left arm needs
+            if (look > .01f && leftW > 0) { Vector3 c = pose.At(OnPoint(m, m.D.From)), to = L.Up.position-c; float over = to.magnitude-.585f*scale; if (over > 0) pose.P += to.normalized*(Mathf.Min(over, .14f*scale)*look*Kit.Ease(leftW)); }
             float worked = Worked(m, reloading); Head(m, pose, dir, aim*lead*o);
             // right hand
             rightW = Mathf.Max(Kit.Ease(lead), 1-o)*Mathf.Clamp01(m.Out*3.5f); var goal = pose*rel; Vector3 up = root.up, side = root.right, fwd = root.forward, hintR = side*tuned.ElbowR.x+up*tuned.ElbowR.y+fwd*tuned.ElbowR.z; Vector3 shrug = up*(tuned.Shrug*aim*(m.D.Shoulder ? 1 : 0)); if (worked > 0) goal = Pos3.Lerp(goal, Bolt(m, pose), Kit.Ease(worked));
@@ -90,15 +98,17 @@ namespace Nexus
             Put(m, pose); lastTurn = Quaternion.Inverse(root.rotation)*pose.Q; lastPose = true;
             R.Close(m.D.Radius*m.Size, worked > .3f ? 0 : Mathf.Max(rightW, lead < 1 ? 1 : 0)*Mathf.Clamp01(m.Out*4-2), Fit, Finger(m, pose)); if (worked > .3f) R.Close(.010f, 1, Fit);
             // left hand
-            bool second = body && !OneHand && m.D.Support != Support.None && m.Out > .55f; leftW = Mathf.MoveTowards(leftW, second ? 1 : 0, dt*(reloading ? 9 : 7)); if (leftW <= 0) { leftWarm = false; L.Forget(); LeftGap = 0; return; }
+            bool second = body && !OneHand && !points && L.Ok && m.D.Support != Support.None && m.Out > .55f; leftW = Mathf.MoveTowards(leftW, second ? 1 : 0, dt*(reloading ? 9 : 7)); if (leftW <= 0) { leftWarm = false; L.Forget(); LeftGap = 0; return; }
             Left(m, pose, reloading ? rig.ActTime/act.Length : -1, dt);
         }
         /// <summary>A thick breastplate or a long gun puts the support out of reach. Then the chest turns further away from the target, as far as the left arm is short, and the head stays.</summary>
         void Turn(Item m, float dt)
         {
-            float want = 0; if (m.D.Shoulder && !OneHand && m.D.Support != Support.None && lastPose) { Vector3 c = Pocket+root.rotation*lastTurn*(OnPoint(m, m.D.From)-Butt(m)); want = Mathf.Clamp((Vector3.Distance(c, L.Up.position)-.615f*scale)/(.0040f*scale), 0, 32)*Kit.Ease(lead); }
+            float want = 0; if (m.D.Shoulder && !OneHand && m.D.Support != Support.None && lastPose) { Vector3 c = Pocket+root.rotation*lastTurn*(OnPoint(m, m.D.From)-Butt(m)); want = Mathf.Clamp((Vector3.Distance(c, L.Up.position)-.600f*scale)/(.0040f*scale), 0, 32)*Kit.Ease(lead); }
             side_ = Kit.Damp(side_, want, 8, dt); if (side_ < .05f) return; Vector3 up = root.up; Transform chest = rig.Chest, spine = chest.parent, neck = rig.Neck, head = rig.HeadBone; spine.rotation = Quaternion.AngleAxis(side_*.4f, up)*spine.rotation; chest.rotation = Quaternion.AngleAxis(side_*.6f, up)*chest.rotation; neck.rotation = Quaternion.AngleAxis(-side_*.5f, up)*neck.rotation; head.rotation = Quaternion.AngleAxis(-side_*.5f, up)*head.rotation;
         }
+        /// <summary>What the clips of the moment allow, looked up only when they change.</summary>
+        string based = "", acted = ""; bool rests = true, far_, keeps = true, points; float one;
         float side_; Quaternion lastTurn = Quaternion.identity; bool lastPose;
         /// <summary>Turn the hand a little towards the forearm where the wrist would bend too far. The palm stays where it is.</summary>
         Pos3 Ease_(Pos3 goal, Item m, GripArm a, float most, out float tilt)
@@ -122,7 +132,7 @@ namespace Nexus
         Pos3 Body(Item m, Vector3 dir, float dt)
         {
             var d = m.D; var h = m.H; var chest = rig.Chest; Vector3 p = V(h.Low.At), e = V(h.Low.Turn); if (rig.Base == "crouch" || rig.Base == "crouch_walk" || rig.Base == "slide") e.x -= 16; void Mix(StanceDef s, float k) { p = Vector3.Lerp(p, V(s.At), k); e = Vector3.Lerp(e, V(s.Turn), k); }
-            Mix(h.Run, run); Mix(h.Tuck, tuck); Mix(h.Load, load); if (look > .001f) { Mix(h.LookA, look*(1-lookSide)); if (lookSide > 0) Mix(h.LookB, look*lookSide); }
+            Mix(h.Run, run); if (d.Shoulder) Mix(h.Up, one); Mix(h.Tuck, tuck*(1-one)); Mix(h.Load, load); if (look > .001f) { Mix(h.LookA, look*(1-lookSide)); if (lookSide > 0) Mix(h.LookB, look*lookSide); }
             var q = Quaternion.Euler(e.x, e.y, -e.z); if (!poseWarm) { off = p; turn = q; poseWarm = true; lastDir = dir; } off = Kit.Damp(off, p, 12, dt); turn = Kit.Damp(turn, q, 12, dt);
             // the frame the resting poses are drawn in: mostly the chest, but calmer
             var frame = Quaternion.Slerp(root.rotation, chest.rotation, .55f); var rest = frame*turn; Vector3 hold = d.Shoulder ? Butt(m) : W(m, d.Grip), anchor = d.Shoulder ? chest.TransformPoint(pocket)+chest.rotation*(off*(1-aim))*scale : chest.position+chest.rotation*off*scale;
