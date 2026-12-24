@@ -29,7 +29,7 @@ class Refused(Exception):
 
 
 def people():
-    """Words that name the owner of this PC. Asked from the system, so that no name stands in the code."""
+    """Words that name the owner of this PC. Asked from the system, so that no name stands in the code. A family name alone is left out: many are ordinary words."""
     words = set()
     for ask in (getpass.getuser, lambda: os.path.basename(os.path.expanduser('~'))):
         try:
@@ -42,8 +42,7 @@ def people():
         except (OSError, subprocess.SubprocessError):
             got = ''
         if got:
-            words.add(got)
-            words.update(re.split(r'[\s@.]+', got) if what == 'user.name' else [got.split('@')[0]])
+            words.update((got, got.split()[0]) if what == 'user.name' else (got, got.split('@')[0]))
     return {w for w in words if len(w) >= 4 and w.lower() not in ('user', 'admin', 'info', 'mail')}
 
 
