@@ -5,7 +5,7 @@ import os; os.environ.setdefault('OPENBLAS_NUM_THREADS', '1'); os.environ.setdef
 import pickle, re, sys, time
 import numpy as np
 import card, make, sd, studio
-WORK = card.WORK; OUT = 'C:/Nexus/project-nexus/.pipeline/cast'
+WORK = card.WORK; OUT = card.MAIN+'/.pipeline/cast'
 
 BAKE = """
 fn partd(i:u32,p:vec3f)->f32{ gA=vec4f(0); switch(i){

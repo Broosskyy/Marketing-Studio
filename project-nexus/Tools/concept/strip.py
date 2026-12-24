@@ -45,7 +45,10 @@ def fig(id, **k): f = make.REG[id][0](**k); f.id = id; return f
 def s_a1(w):
     yield 'Die Hand aufs Herz', lambda: courier_fig(w, pose(arm_r=dict(at=(.06, .24, 1.26), pole=(1, -.5, -.4), dir=(-.9, .1, .3), palm=(0, -1, 0)), hand_r='flat', head=(-6, 0, 0)))
     head = side((0, 7))
-    for t, k in (('„Ich halte die Tür.“ Kettenhemd', side((0, 10), 18, 19, (37, 42), (60, 63))), ('Riemen ziehen an, Platten schließen', side((0, 42), (44, 63))), ('Email füllt sich, der Mantel fällt', side((0, 63), (72, 74))), ('Schild und Schwert zuletzt', side((0, 99)))): yield t, (lambda k=k: only(fig('A1'), k))
+    def mail():      # hands and shoes are part of the armour, so this stage brings plain ones
+        f = only(fig('A1'), side((0, 10), 18, 19, (37, 42), (60, 63))); f.add(Plain(f.P.hand['r']), m.skin('light', age=.35)); boots(f, f.P, m.leather('#5a3f2a'), .20, .012); return f
+    yield '„Ich halte die Tür.“ Kettenhemd', mail
+    for t, k in (('Riemen ziehen an, Platten schließen', side((0, 42), (44, 63))), ('Email füllt sich, der Mantel fällt', side((0, 63), (72, 74))), ('Schild und Schwert zuletzt', side((0, 99)))): yield t, (lambda k=k: only(fig('A1'), k))
 def courier_fig(w, po=None, **k): f = new(w); courier(f, po=po, **k); return f
 
 @strip('A8', 'Entzünden: Licht für Licht wird sie sichtbar', az=30, target=(.10, .10, 1.02), frame=2.40, light=True)
@@ -200,16 +203,18 @@ def s_n3(w):
 def s_m1(w):
     for t, k in (('Eine Brücke wie jede andere', .0), ('Die Pfeiler lösen sich', .34), ('Der vorderste hebt den Fuß', .68), ('Sie geht, mit allem, was auf ihr fährt', 1.)): yield t, (lambda k=k: fig('M1', k_=k))
 
-def shots(id, cmd):
+def shots(id, cmd, only_=''):
     fn, title, w = S[id]; W, H, n = dict(proof=(400, 500, 48), final=(624, 780, 56))[cmd]; fl = w.get('flat', 1.); H = round(H*fl/2)*2      # flat: lower picture for low beings
     for k, (t, make_) in enumerate(fn(w)):
+        if only_ and str(k) not in only_: continue
         f = make_(); f.kw.pop('man', None); l = f.kw.pop('light', 1.); f.kw['bloom'] = min(f.kw.get('bloom', .05), .05); yield k, t, studio.shot(f, f'strip_{id}_{k}', W, H, spp=n, human=GREY, az=w['az'], el=4, frame=w['frame']*fl, target=w['target'], S=1.0, key=l, rim=l, fill=l)
 def worker(folder, cmd, ids, order):
     import traceback
     make.load(['all'])
-    for i in ids:
+    for q in ids:      # A1 = the whole strip, A1:1 = one stage of it
+        i, _, st = q.partition(':')
         try:
-            for k, t, j in shots(i, cmd): card.store(folder, order.index(i)*8+k, j); print(i, k, 'built', flush=True)
+            for k, t, j in shots(i, cmd, st): card.store(folder, order.index(q)*8+k, j); print(i, k, 'built', flush=True)
         except Exception: print(i, 'FAILED', '\n'.join(l for l in traceback.format_exc().split('\n') if '^^^' not in l)[-900:], flush=True)
 def titles(id): return [t for t, _ in S[id][0](S[id][2])]
 if __name__ == '__main__':
