@@ -41,7 +41,7 @@ class N:
     def grow(s, r): return Grow(s, r)
     def shell(s, t): return Shell(s, t)
     def sym(s): return Sym(s)
-    def disp(s, code, amp): return Disp(s, code, amp)
+    def disp(s, code, amp, safe=1.): return Disp(s, code, amp, safe)
     def pts(s): return s.lo, s.hi
 
 class P(N):
@@ -204,10 +204,10 @@ class Shell(N):
     def w(s, c, p): return f'(abs({s.n.w(c, p)})-{F(s.t)})'
     def ev(s, x): return np.abs(s.n.ev(x))-s.t
 class Disp(N):
-    """Displacement: WGSL expression of p (local position), about -1..1, times amp."""
-    def __init__(s, n, code, amp): s.n = n; s.code = code; s.amp = amp; s.lo = n.lo-abs(amp); s.hi = n.hi+abs(amp)
+    """Displacement: WGSL expression of p (local position), about -1..1, times amp. safe below 1 shortens the steps of the ray where deep cracks would let it slip through."""
+    def __init__(s, n, code, amp, safe=1.): s.n = n; s.code = code; s.amp = amp; s.safe = safe; s.lo = n.lo-abs(amp); s.hi = n.hi+abs(amp)
     def w(s, c, p):
-        v = c.var('d'); c.out.append(f'var {v}={s.n.w(c, p)};'); m = abs(s.amp)*1.6+.002; c.out.append(f'if(abs({v})<{F(m*2.5)}){{let p={p};{v}-={F(s.amp)}*({s.code});}}else{{{v}-={F(abs(s.amp))}*sign({v});}}'); return v
+        v = c.var('d'); c.out.append(f'var {v}={s.n.w(c, p)};'); m = abs(s.amp)*1.6+.002; c.out.append(f'if(abs({v})<{F(m*2.5)}){{let p={p};{v}-={F(s.amp)}*({s.code});}}else{{{v}-={F(abs(s.amp))}*sign({v});}}'+(f'{v}*={F(s.safe)};' if s.safe < 1 else '')); return v
     def ev(s, x): return s.n.ev(x)
 class Warp(N):
     """Domain warp: WGSL expression for the new position from p. The caller vouches for the box."""

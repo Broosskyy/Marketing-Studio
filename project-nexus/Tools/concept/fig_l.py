@@ -26,7 +26,7 @@ def l1():
 @figure('L2', 'Docht')
 def l2(st=4):
     # a flame as long as a finger. It lives in whatever has a wick, and every house changes what it can do
-    f = Fig('L2', 1.25, az=16, unit=.2, man=(-.95, 1.9, 24), fixed=True, target=(.02, 0, .72), frame=2.25, exposure=.92, bloom=.10); f.dark = .72; g = np.random.default_rng(2)
+    f = Fig('L2', 1.25, az=16, unit=.2, man=(-.95, 1.9, 24), fixed=True, target=(.05, 0, .80), frame=2.80, exposure=.92, bloom=.10); f.dark = .72; g = np.random.default_rng(2)
     wax_ = m.wax('#d9c394'); X_ = V(.10, .05, 0)      # an old oil lamp made of a sardine tin and a cork
     tin = U(0, C(.004, box((0, 0, .15), (.40, .27, .15), .11), box((0, 0, .20), (.385, .255, .155), .10)), Shell(box((0, 0, .30), (.402, .272, .004), .11), .0))
     from sd import ext as ex
@@ -39,7 +39,8 @@ def l2(st=4):
     # where it has been: a match, a stump of candle; and where it wants to go: a lantern without a wick
     ma = V(-.62, .30, 0); f.add(box((0, 0, 0), (.014, .30, .014), .003).at(ma+V(0, 0, .016), rot(0, 0, 64)), Mat('M.col=mix(vec3f(.62,.45,.26),vec3f(.015,.012,.010),sst(-.12,.04,q.y+.10*(fbm(q*30.)-.5))); M.rough=.8;', '(.002*n3(q*vec3f(90.,9.,90.)))'), (ma, rot(0, 0, 64))); f.add(ell(ma+rot(0, 0, 64)@V(0, .30, .018), (.026, .036, .026), rot(0, 0, 64)), m.flat('#0e0b0a', .9))
     ca = V(.86, .34, 0); f.add(U(.05, cyl(ca, ca+V(0, 0, .20), .13, .12, r=.02), ell(ca+V(.02, 0, .01), (.21, .19, .024)), tube([ca+V(-.115, .06, .19), ca+V(-.135, .07, .09), ca+V(-.15, .09, .03)], [.020, .026, .030], smooth=4)).disp('fbm(p*14.)-.5', .012), wax_); f.add(tube([ca+V(0, 0, .19), ca+V(.012, 0, .26), ca+V(.045, 0, .30)], [.011, .010, .008], smooth=4), m.flat('#0c0a09', .95)); sm = ca+V(.045, 0, .31)
-    if st > 2: f.fog(f'let z=(p.z-{F(sm[2])}); let x=p.x-{F(sm[0])}-.05*sin(z*8.+1.)*sst(.0,.5,z)-.07*z; let y=p.y-{F(sm[1])}-.03*sin(z*6.); let r=length(vec2f(x,y)); let w=.012+.055*z; return vec4f(sst(w,w*.2,r)*sst(.0,.05,z)*sst(1.0,.25,z)*9.,.85,.87,.92);', 9., (sm[0]-.12, sm[1]-.12, sm[2]), (sm[0]+.26, sm[1]+.12, sm[2]+1.0)); return f
+    if st > 2: f.fog(f'let z=(p.z-{F(sm[2])}); let x=p.x-{F(sm[0])}-.05*sin(z*8.+1.)*sst(.0,.5,z)-.07*z; let y=p.y-{F(sm[1])}-.03*sin(z*6.); let r=length(vec2f(x,y)); let w=.012+.055*z; return vec4f(sst(w,w*.2,r)*sst(.0,.05,z)*sst(1.0,.25,z)*9.,.85,.87,.92);', 9., (sm[0]-.12, sm[1]-.12, sm[2]), (sm[0]+.26, sm[1]+.12, sm[2]+1.0))
+    return f
 
 @figure('L3', 'Abgerissenes Haus')
 def l3():
@@ -92,7 +93,7 @@ def l5():
     def heap(c, r, n, spread, up=.6):
         for _ in range(n): d = nrm(g.normal(size=3)*V(1, 1, .8)+V(0, 0, up)); q = g.uniform(.25, .52)*r; bl.append((V(*c)+d*V(*spread)*r*g.uniform(.75, 1.05), q))
     bl += [(V(0, 0, 1.55), .42), (V(-.42, .05, 1.45), .32), (V(.42, 0, 1.48), .34), (V(.05, 0, 2.05), .38), (V(.02, 0, 2.45), .26), (V(-.75, .02, 1.36), .20), (V(.76, .05, 1.38), .20)]; heap((0, 0, 1.55), .46, 60, (1.35, .9, .8)); heap((-.55, 0, 1.45), .30, 34, (1.2, .9, .7)); heap((.55, 0, 1.48), .32, 34, (1.2, .9, .7)); heap((.04, 0, 2.05), .40, 56, (.95, .85, .95)); heap((.02, 0, 2.42), .26, 24, (1.1, .9, .7))
-    an = [(V(.05+x*1.0, y, 2.66+.05*np.sin(x*4)), r) for x, y, r in zip(g.uniform(-.80, 1.05, 70), g.uniform(-.30, .30, 70), g.uniform(.06, .13, 70))]; from scipy.spatial import cKDTree; B_ = np.array([(*c, r) for c, r in bl]); A_ = np.array([(*c, r) for c, r in an])
+    an = [(V(.05+x*1.0, y, 2.66+.05*np.sin(x*4)), r) for x, y, r in ((.12+.95*q*np.cos(t), .52*q*np.sin(t), (.27-.17*q)*g.uniform(.8, 1.15)) for q, t in zip(np.sqrt(g.uniform(0, 1, 170)), g.uniform(0, 6.283, 170)))]; from scipy.spatial import cKDTree; B_ = np.array([(*c, r) for c, r in bl]); A_ = np.array([(*c, r) for c, r in an])
     def ev(x):
         o = np.full(len(x), 9.); 
         for S_, sq, k in ((B_, 1., .055), (A_, .42, .09)):
@@ -100,7 +101,7 @@ def l5():
             for j in range(1, 5): h = np.maximum(k-np.abs(v-e[:, j]), 0)/k; v = np.minimum(v, e[:, j])-h*h*k*.25
             v = v*(sq if sq < 1 else 1); h = np.maximum(.10-np.abs(o-v), 0)/.10; o = np.minimum(o, v)-h*h*.025
         return np.maximum(o, (1.24+.03*np.sin(x[:, 0]*9)+.02*np.sin(x[:, 1]*13)-x[:, 2])*.9)
-    b = vol(ev, (-1.32, -.78, 1.16), (1.36, .78, 2.90), .0095, slack=1.8); f.add(b.disp('1.6*(fbm(p*5.5)-.5)+.8*(fbm(p*15.)-.5)-.35*vor(p*11.).x+.15', .060), Mat('let f=fbm(q*6.); let lo=sst(1.62,1.20,q.z); M.col=mix(vec3f(.90,.90,.90),vec3f(.20,.225,.26),lo*.92); M.col*=mix(.80,1.05,sst(-.4,.2,gC)); M.rough=1.; M.f0=.0; M.sss=.030; M.ssc=vec3f(1.,.98,.95); let gl=sst(.62,.80,fbm(q*3.1+5.))*sst(1.5,1.28,q.z)*sst(-.1,.4,q.x); M.emi=vec3f(1.,.74,.42)*gl*1.5;', '(.010*fbm(q*46.))')); ra = []
+    b = vol(ev, (-1.32, -.78, 1.16), (1.36, .78, 2.90), .0095, slack=1.8); f.add(b.disp('1.7*(fbm(p*4.6)-.5)+.40*(fbm(p*10.)-.5)-.20*vor(p*8.).x+.10', .064), Mat('let f=fbm(q*6.); let lo=sst(1.62,1.20,q.z); M.col=mix(vec3f(.90,.90,.90),vec3f(.20,.225,.26),lo*.92); M.rough=1.; M.f0=.0; M.sss=.045; M.ssc=vec3f(1.,.98,.95); let gl=sst(.62,.80,fbm(q*3.1+5.))*sst(1.5,1.28,q.z)*sst(-.1,.4,q.x); M.emi=vec3f(1.,.74,.42)*gl*1.5;', '(.0035*fbm(q*24.))')); ra = []
     for _ in range(1500): x = g.normal(0, .42); y = g.normal(0, .26); 
     for _ in range(1300):
         x, y = g.uniform(-.92, .92), g.uniform(-.42, .42); dn = np.clip(.55+.45*np.sin(x*4.2+1.4)+.25*np.sin(x*9.), 0, 1)

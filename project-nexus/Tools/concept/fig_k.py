@@ -29,7 +29,7 @@ def k1():
     for k in range(20): a = g.uniform(0, 2*np.pi); beetle(V(1.40+g.normal(0, .28), .15+g.normal(0, .38), .002), rot(0, 0, np.degrees(a)), g.uniform(.12, .16))
     core = tube(np.stack([P_(x) for x in np.linspace(.0, Lx-.1, 30)]), np.array([rad(x)*.86 for x in np.linspace(0, Lx-.1, 30)])); its.append((core.lo, core.hi, core.ev, (.5, 0, .95, 0)))
     b = splat(its, .0060, ah=2, band=.03); f.add(b, Mat('let k=a.x; let sh=sst(.35,.2,a.z); let i=floor(k*6.); var c=vec3f(.012,.13,.155); c=mix(c,vec3f(.50,.27,.030),step(1.,i)); c=mix(c,vec3f(.36,.030,.022),step(2.,i)); c=mix(c,vec3f(.60,.52,.36),step(3.,i)); c=mix(c,vec3f(.030,.10,.045),step(4.,i)); c=mix(c,vec3f(.020,.030,.10),step(5.,i)); c*=.75+.55*fract(k*37.); let dk=vec3f(.022,.017,.014); M.col=mix(dk,c,sh); M.rough=mix(.42,.16,sh); M.coat=.85*sh+.2; M.f0=.05; M.metal=.35*sh;', None))
-    w = m.wood('#6f5236', '#2a1c12', scale=1.2, rough=.8); f.add(box((1.42, .1, -.02), (.52, .62, .035), .01), w); return f
+    w = m.wood('#6f5236', '#2a1c12', scale=1.2, rough=.8); return f
 
 @figure('K2', 'Perlenschnur')
 def k2(nb=13):
@@ -76,7 +76,7 @@ def k3():
     for i in range(17): z = 2.88-i*.052; q = i*137.5; s = (.62+.42*np.sin(np.clip((i+2)/16, 0, 1)*np.pi*.8)); R = rot(z=q)@rot(x=-(74-i*.8)); p = np.array([np.interp(2.92-z, 2.92-up_[:, 2], up_[:, j]) for j in range(3)]); it.append((p+R@V(0, 0, .012), R, s*.98))
     f.add(Inst(bell, it), jel('#b9d3e4', '#4aa6d8', .9)); f.add(U(.03, ell((up_[0]+V(0, 0, .055)), (.052, .052, .095)), ball(up_[0]+V(0, 0, -.03), .024)), jel('#f0a98a', '#ff7a45', 1.)); br = []; po = []; te = []; la = []
     for i in range(6, 239, 4):
-        d = nrm(c[min(i+1, 239)]-c[i-1]); o = nrm(V(np.cos(a[i]), np.sin(a[i]), 0)+V(0, 0, -.35)); o = nrm(o-d*(o@d)); R = np.stack([np.cross(o, d), d, o], 1); k = 1.15-.75*h[i]
+        d = nrm(c[min(i+1, 239)]-c[i-1]); o = nrm(V(np.cos(a[i]), np.sin(a[i]), 0)+V(0, 0, -.35)); o = nrm(o-d*(o@d)); R = np.stack([np.cross(d, o), d, o], 1); k = 1.15-.75*h[i]
         if i % 8 == 6: br.append((c[i]+o*.012, R@rot(22, 0, g.uniform(-14, 14)), k))
         else: po.append((c[i]+o*.008, R@rot(g.uniform(-20, 20), g.uniform(-18, 18), 0), k*g.uniform(.85, 1.15)))
         if i % 12 == 6:
