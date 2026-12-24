@@ -53,6 +53,7 @@ namespace Nexus
                     {
                         yield return Strike_(poses[i], at);
                         yield return Still();
+                        Game.Hero.Guns.Show(true);     // the view through a scope has switched the gun off
                         if (poses[i] != "change") Known(Game.Hero.Rig, name, g+" "+poses[i]);
                         Note(t, name, g, poses[i]);
                         float off = Game.Hero.Rig.Grip.Askew(out string which);
@@ -116,7 +117,7 @@ namespace Nexus
 
         static void Freeze(bool on) => Game.Hero.enabled = !on;
         /// <summary>Looking through a scope hides the hero from the player's camera. The one beside them shall see everything.</summary>
-        void Whole(ScriptableRenderContext c, Camera cam) { if (cam == eye && Game.Hero) Game.Hero.Fade(false); }
+        void Whole(ScriptableRenderContext c, Camera cam) { if (Game.Hero) Game.Hero.Fade(false);     /* at the first camera of the frame, a gun that is switched on at the second one is not drawn any more */ }
         /// <summary>Put a weapon into the first place and into the hand.</summary>
         IEnumerator Hand_(string g, Vector3 at)
         {

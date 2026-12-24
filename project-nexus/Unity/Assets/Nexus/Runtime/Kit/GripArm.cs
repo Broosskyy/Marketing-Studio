@@ -67,7 +67,7 @@ namespace Nexus
         /// <summary>How deep a forearm that ends at the wrist w and comes along f would stand in that box, in metres.</summary>
         public float Bump(Vector3 w, Vector3 f) => shuns ? Mathf.Max(In(w-f*(.09f*Scale)), In(w-f*(.16f*Scale))) : 0;
         /// <summary>The same for the upper arm that starts at the shoulder s and goes along u. Its upper half may touch, that is where the stock sits.</summary>
-        float Upper(Vector3 s, Vector3 u) => shuns ? Mathf.Max(In(s+u*(l1*.55f*Scale), 1.15f), Mathf.Max(In(s+u*(l1*.75f*Scale), 1.15f), In(s+u*(l1*.95f*Scale), 1.15f))) : 0;
+        float Upper(Vector3 s, Vector3 u) { if (!shuns) return 0; /* a cuff may be twice as thick as the arm above the elbow */ float by = Mathf.Min(1.15f, .066f*Scale/thick); u *= l1*Scale; return Mathf.Max(In(s+u*.55f, by), Mathf.Max(In(s+u*.75f, by), In(s+u*.95f, by))); }
         float In(Vector3 p, float by = 1)
         {
             p = box.At(p)/size; float z = Mathf.Clamp(p.z, rear[0].z+back, end), low = .035f, high = .130f, wide = .025f;
@@ -96,9 +96,9 @@ namespace Nexus
             float Cost(float t)
             {
                 float r = t*Mathf.Deg2Rad; Vector3 e = mid+(a*Mathf.Cos(r)+b*Mathf.Sin(r))*h; Vector3 u = (e-s)/a1, f = (w-e)/a2, n = Vector3.Cross(u, f).normalized, c = Vector3.Cross(f, n); float bend = Mathf.Acos(Mathf.Clamp(Vector3.Dot(f, fd), -1, 1))*Mathf.Rad2Deg; Vector3 t0 = f*ta+n*tb+c*tc; float roll = Vector3.SignedAngle(Vector3.ProjectOnPlane(t0, f), Vector3.ProjectOnPlane(th, f), f);
-                return Sq(Mathf.Max(0, bend-6)/28)+Sq(Mathf.Max(0, bend-28)/14)+/* a broken wrist is worse than a pressed sleeve */ Sq(Mathf.Max(0, bend-36)/4)+.45f*Sq(roll/75)+Sq(Mathf.Max(0, Mathf.Abs(roll)-105)/22)+.30f*Sq(t/60)+Sq(Mathf.Max(Bump(w, f), Upper(s, u))/.02f);
+                return Sq(Mathf.Max(0, bend-6)/28)+Sq(Mathf.Max(0, bend-28)/14)+/* a broken wrist is worse than a pressed sleeve */ Sq(Mathf.Max(0, bend-38.5f)/4)+.45f*Sq(roll/75)+Sq(Mathf.Max(0, Mathf.Abs(roll)-105)/22)+.30f*Sq(t/60)+Sq(Bump(w, f)/.02f)+Sq(Upper(s, u)/.02f);
             }
-            float best = 1e9f, pick = 0; for (int i = -7; i <= 7; i++) { float t = i*14, cost = Cost(t); if (warm) cost += .12f*Sq((t-swivel)/30); if (cost < best) { best = cost; pick = t; } }
+            /* a second reach in the same frame keeps the elbow where the first one put it */ float best = 1e9f, pick = swivel; if (!warm || dt > 0) for (int i = -7; i <= 7; i++) { float t = i*14, cost = Cost(t); if (warm) cost += .12f*Sq((t-swivel)/30); if (cost < best) { best = cost; pick = t; } }
             // the worse the elbow lies, the sooner it moves
             swivel = warm ? Kit.Damp(swivel, pick, dt > 0 ? 14+26*Mathf.Clamp01(Cost(swivel)-best) : 14, dt) : pick; warm = true;
             {

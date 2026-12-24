@@ -30,6 +30,7 @@ namespace Nexus
                 foreach (var b in Picked("gun", string.Join(",", blades)))
                     if (blades.Contains(b)) yield return Blows(name, b, at, 8, t);
             }
+            yield return Slow(at, t);
             yield return Handless(at, t);
             AllKnown();
             Table("edges", t);
@@ -60,7 +61,7 @@ namespace Nexus
         {
             var h = Game.Hero;
             yield return Hand_(blade, at);
-            Known(h.Rig, body == "no hands" ? "juno" : body, blade);
+            Known(h.Rig, body == "no hands" ? "juno" : body.Split(',')[0], blade);
             yield return Posts(at+Vector3.forward*2.4f, at+Vector3.back*1.7f, at+Vector3.right*9);
             Foe front = posts[0], behind = posts[1], far = posts[2];
             int landed = 0, wrong = 0, done = 0, seen = h.Blade.Blows;
@@ -90,7 +91,7 @@ namespace Nexus
                 {
                     var g = h.Rig.Grip;
                     var e = h.Blade.Gap(front);
-                    way.Append($" {h.Blade.Late_*1000:0}ms {e.x*1000:0}/{e.y*1000:0} {Kit.Flat(front.Center-h.Center).magnitude*100:0}cm {h.Rig.Act?.name} s{h.Blade.Struck};");
+                    way.Append($" {h.Blade.Late_*1000:0}ms {e.x*1000:0}/{e.y*1000:0} {Kit.Flat(front.Center-h.Center).magnitude*100:0}cm behind {h.Blade.Gap(behind).x*1000:0} {(behind.Health < c ? "hurt" : "")} {h.Rig.Act?.name} s{h.Blade.Struck};");
                     if (g.TwoHanded) palm = Mathf.Max(palm, g.LeftGap*1000);
                     if (gap < 0 && h.Blade.Struck > 0)
                     {
@@ -99,12 +100,14 @@ namespace Nexus
                         near = Kit.Flat(front.Center-h.Center).magnitude;
                         moved = Kit.Flat(h.transform.position-from).magnitude;
                     }
+                    if (hitch) Time.captureDeltaTime = Mathf.Max(.0005f, Pace(h.Blade.Late_+Time.deltaTime));
                     yield return null;
                 }
+                if (hitch) Time.captureDeltaTime = 1/60f;
                 done++;
                 names.Add(clip);
                 bool hit = gap >= 0 && front.Health < a, hurt = behind.Health < c, bad = hurt && !Round(clip);
-                if (!hit) trace.AppendLine($"{body} {blade} {clip} took {a-front.Health:0}:{way}");
+                if (!hit || bad) trace.AppendLine($"{body} {blade} {clip} took {a-front.Health:0}:{way}");
                 // the lightning of the twin blades jumps from body to body, that is no blow
                 if (clip == "fin_twin") out_ = far.Health; else if (far.Health < out_) wrong++;
                 if (hit) landed++;
@@ -116,9 +119,23 @@ namespace Nexus
             Controls.LetGo();
             Check($"{blade} on {body}: {landed} of {done} blows ({string.Join(", ", names.Distinct())}) land with the visible edge, furthest {worst:0} mm from the body", done == count && landed == done && worst < 400);
             Check($"{blade} on {body}: nobody is struck behind the back or out of reach", wrong == 0);
-            if (trace.Length > 0) Debug.Log("[edges] missed\n"+trace);
+            if (trace.Length > 0) Debug.Log("[edges] missed or behind\n"+trace);
             if (blade == "gavel") Check($"gavel on {body}: both hands stay on the handle through every blow, left palm at most {left:0} mm away", left <= MostLeft);
             Away();
+        }
+
+        /// <summary>A picture that takes a tenth of a second just before the blow lands: the wind-up over the shoulder is still no blow. The worst moment for it, every time.</summary>
+        bool hitch;
+        static float Pace(float late) => late < -.1741f ? Mathf.Min(1/60f, -.174f-late) : late < -.0741f ? -.074f-late : late < 0 ? .0005f-late : 1/60f;
+        IEnumerator Slow(Vector3 at, StringBuilder t)
+        {
+            if (!Picked("body", "juno,halcyon,basalt").Contains("basalt")) yield break;
+            yield return Dress(Form.Suit, "basalt");
+            hitch = true;
+            Time.captureDeltaTime = 1/60f;
+            foreach (var b in new[] { "tideblade", "bulwark" }) yield return Blows("basalt, a hitch before every blow", b, at, 8, t);
+            Time.captureDeltaTime = 0;
+            hitch = false;
         }
 
         /// <summary>The same weapons at a body that says it has no hands: a mount carries them, shots go where the aim is, blows land.</summary>
