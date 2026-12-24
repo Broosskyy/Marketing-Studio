@@ -50,6 +50,7 @@ namespace Nexus
                         string name = gun == Tables.Guns.Length ? "tideblade" : Tables.Guns[gun].Id;
                         var r = Note(t, rig, null, "online "+armour, name, poses[i].name);
                         count++;
+                        if (rig.Grip.Loose() is string loose && loose != "") bad.Add($"{armour} {name} {poses[i].name}: magazine of {loose} left behind");
                         if (gun < Tables.Guns.Length && (r.Tilt > MostTilt || r.PalmR > MostPalm || r.WristR > MostWrist+5 || r.Two && r.PalmL > MostLeft || r.Torn > MostTorn || r.Twist > MostTwist)) bad.Add($"{armour} {name} {poses[i].name}: tilt {N(r.Tilt)} palm {N(r.PalmR)}/{N(r.PalmL)} wrist {N(r.WristR)}");
                         See(rig, "right");
                         yield return Snap();
@@ -61,49 +62,41 @@ namespace Nexus
             Check($"online players hold their weapons like the hero ({count} poses)"+(bad.Count > 0 ? "   "+string.Join(" | ", bad) : ""), bad.Count == 0);
         }
 
+        /// <summary>His strikes one by one, each stopped at fixed moments. He does not think meanwhile, so that every moment comes.</summary>
         IEnumerator Hammer(Vector3 at, StringBuilder t)
         {
             string[] clips = { "boss_idle", "boss_stamp", "boss_sweep", "boss_lunge" };
             float[] when = { .15f, .35f, .5f, .7f };
-            yield return Place(at, Vector3.forward);
+            yield return Place(at-Vector3.forward*9, Vector3.forward);
             var b = Postmaster.Spawn(at+Vector3.forward*9, 180);
+            yield return Wait(6);
+            b.enabled = false;
+            var r = b.GetComponentInChildren<Rig>();
             var s = new Sheet(when.Length*2, clips.Length, 420, 420);
-            var got = new HashSet<int>();
-            var h = Game.Hero;
-            for (float time = 0; time < 75 && b && got.Count < clips.Length*when.Length; time += Time.deltaTime)
+            var bad = new List<string>();
+            for (int k = 0; k < clips.Length; k++)
             {
-                b.Health = b.Max;
-                yield return null;
-                if (time < 6) continue;
-                var r = b.GetComponentInChildren<Rig>();
-                string now = r.Current;
-                int k = System.Array.IndexOf(clips, now);
-                if (k < 0) continue;
-                float u = r.ActTime_01;
+                if (k == 0) r.Play(clips[k], .1f); else r.Do(clips[k]);
                 for (int i = 0; i < when.Length; i++)
                 {
-                    if (got.Contains(k*10+i) || u < when[i] || u > when[i]+.12f) continue;
-                    got.Add(k*10+i);
-                    b.enabled = false;
-                    h.enabled = false;
-                    Note(t, r, null, "Postmaster", "gavel", now+" "+when[i].ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+                    for (float w = 0; w < 4 && (r.ActTime_01 < when[i] || r.ActTime_01 > when[i]+.2f); w += Time.deltaTime) { r.Tick(Time.deltaTime); yield return null; }
+                    string moment = clips[k]+" "+when[i].ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+                    var m = Note(t, r, null, "Postmaster", "gavel", moment);
+                    if (m.PalmR > MostPalm || r.Grip.TwoHanded && m.PalmL > MostLeft || m.Torn > MostTorn) bad.Add($"{moment}: palms {N(m.PalmR)}/{N(m.PalmL)}");
                     Vector3 c = r.Chest.position;
-                    foreach (int side in new[] { 0, 1 })
+                    for (int side = 0; side < 2; side++)
                     {
-                        Stand(c+b.transform.forward*(side == 0 ? 3.4f : 4.6f)+b.transform.right*(side == 0 ? 3.6f : .6f)+Vector3.up*.6f, c+Vector3.up*.1f);
+                        Stand(c+b.transform.forward*(side == 0 ? 3.4f : 4.4f)+b.transform.right*(side == 0 ? 3.6f : -1.8f)+Vector3.up*.6f, c+Vector3.up*.1f);
                         yield return Snap();
                         s.Put(i*2+side, k, cell);
                     }
-                    b.enabled = true;
-                    h.enabled = true;
-                    break;
                 }
-                // Every distance asks for another strike.
-                if (time%14 < .02f) h.Teleport(b.transform.position+b.transform.forward*(time%28 < 14 ? 3 : 11), 0);
+                for (float w = 0; w < 2 && r.ActionTime >= 0; w += Time.deltaTime) { r.Tick(Time.deltaTime); yield return null; }
             }
             s.Save("hold_postmaster");
-            Check($"the Postmaster was seen in {got.Count} of {clips.Length*when.Length} moments of his strikes", got.Count >= 10);
-            if (b) b.Take(new Hit { Damage = 999999, Dir = Vector3.up });
+            Check($"the Postmaster keeps both hands on his hammer in {clips.Length*when.Length} moments of his strikes"+(bad.Count > 0 ? "   "+string.Join(" | ", bad) : ""), bad.Count == 0);
+            b.enabled = true;
+            b.Take(new Hit { Damage = 999999, Dir = Vector3.up });
             yield return Wait(1);
             Clear();
         }

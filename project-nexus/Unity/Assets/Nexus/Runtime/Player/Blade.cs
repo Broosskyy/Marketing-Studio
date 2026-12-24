@@ -32,6 +32,8 @@ namespace Nexus
 
         public bool Swinging => swing > 0;
         public bool Blocking { get; private set; }
+        /// <summary>What the arms hold between two blows. A heavy weapon stays in both hands, a light one may hang.</summary>
+        public string Stance => held == null || !Grips.Heavy(held.D.Class) ? Blocking ? "block" : null : Blocking ? "heavy_block" : show > 0 && swing <= 0 && !hero.Busy && !hero.Flying ? "heavy_ready" : null;
         public bool Parry => Blocking && blockT < ParryWindow;
         public bool CanCounter => counter > 0;
         public bool Out => show > 0;

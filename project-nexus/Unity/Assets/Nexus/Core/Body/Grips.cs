@@ -110,6 +110,9 @@ namespace Nexus
                 default: return Points(clip);
             }
         }
+        static readonly string[] strikes = { "heavy_", "melee_", "fin_", "air_", "launch_up", "boss_stamp", "boss_sweep", "boss_lunge" };
+        /// <summary>Clips in which the second hand is on the handle. In all others the arms belong to the body, and a hand looking for the handle would reach around the back.</summary>
+        public static bool Both(string clip, bool heavy) => clip != null && (clip == "block" || clip == "block_hit" || clip == "fin_tide" || clip == "counter" || heavy && clip != "air_roll" && Any(clip, strikes));
         /// <summary>Clips so stretched out that a weapon belongs on the back.</summary>
         public static bool Stows(string clip) => clip != null && (clip.StartsWith("fly", StringComparison.Ordinal) && clip != "fly_brake" || clip == "dive" || clip == "climb" || clip == "ledge_up" || clip == "mantle");
     }

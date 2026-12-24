@@ -30,6 +30,12 @@ namespace Nexus
             Vector3 palm = L.Hand.position+L.Hand.rotation*L.Middle(wide, Fit); if (r.Step == "magazine" || r.Step == "part") { r.PalmL = Vector3.Distance(palm, to)*1000; return r; }
             Vector3 a = w.At(OnPoint(m, m.D.From)), b = w.At(OnPoint(m, m.D.To)), d = b-a; float k = d.sqrMagnitude > 1e-8f ? Mathf.Clamp01(Vector3.Dot(palm-a, d)/d.sqrMagnitude) : 0; r.PalmL = Vector3.Distance(palm, a+d*k)*1000; return r;
         }
+        /// <summary>A magazine that is neither in its weapon nor in a hand: name of the weapon, or nothing.</summary>
+        public string Loose()
+        {
+            foreach (var i in Items) if (i.M && i.Mag && i != away && (!i.Mag.gameObject.activeSelf || (i.Mag.localPosition-i.MagHome).sqrMagnitude > 1e-6f)) return i.D.Id;
+            return "";
+        }
         /// <summary>Whether everything on the back lies flat on it: degrees between the plane of the back and the weapon, the worst one and its name.</summary>
         public float Askew(out string which)
         {

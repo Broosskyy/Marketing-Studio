@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace Nexus
@@ -23,6 +24,7 @@ namespace Nexus
             Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
             yield return Bright(at, 12);
             Eye(400, 400, 30);
+            RenderPipelineManager.beginCameraRendering += Shown;
             var t = new StringBuilder("verdict;"+Head_);
             string[] all = Picked("pose", string.Join(",", motions));
             foreach (var (name, form, armour) in wearers)
@@ -33,19 +35,23 @@ namespace Nexus
                 {
                     if (blades.Contains(g)) continue;
                     yield return Hand_(g, at);
+                    if (g == guns[0] || g == "lark") { yield return Strike_("ready", at); yield return Still(); Sees(h.Rig, name+" "+g); Freeze(false); }
                     var bad = new List<string>();
                     foreach (var p in all)
                     {
                         if (form == Form.Civilian && (p.StartsWith("hover") || p == "fly")) continue;
                         if (h.Form != form) { h.Change(form, true); yield return Wait(.4f); }
                         yield return Strike_(p, at);
+                        yield return Still();
                         string why = Judge(t, name, g, p);
+                        Freeze(false);
                         if (why != "") bad.Add($"{p}: {why}");
                     }
                     Controls.LetGo();
                     Check($"{g} sits right on {name} in {(form == Form.Civilian ? all.Count(p => !p.StartsWith("hover") && p != "fly") : all.Length)} motions"+(bad.Count > 0 ? "   "+string.Join(" | ", bad) : ""), bad.Count == 0);
                 }
             }
+            RenderPipelineManager.beginCameraRendering -= Shown;
             Table("grips", t);
             Game.God = false;
         }
@@ -61,6 +67,8 @@ namespace Nexus
             if (r.Held == stowed && pose != "change") bad.Add(stowed ? "still in the hand" : "not in the hand");
             if (pose.StartsWith("reload") && !Game.Hero.Guns.Reloading) bad.Add("no reload");
             Most("hand off its arm", r.Torn, MostTorn);
+            if (Game.Hero.Rig.Grip.Loose() is string loose && loose != "") bad.Add("magazine left behind "+loose);
+            if ((pose.StartsWith("aim") || pose == "shot" || pose == "hover_aim") && !r.Aiming) bad.Add("does not aim");
             if (r.Held)
             {
                 Most("wrist wrung", r.Twist, MostTwist);
@@ -71,6 +79,7 @@ namespace Nexus
                 if (r.Aiming) Most("butt", r.Butt, MostButt);
                 if (r.Aiming && pose != "shot") Most("muzzle", r.Muzzle, MostMuzzle);
                 Deep(Game.Hero.Rig, out float deep, out string where);
+                if (deep < 0) bad.Add("depth not measured");
                 Most("in the body at "+where, deep, MostDeep);
             }
             t.Append((bad.Count == 0 ? "ok" : string.Join(", ", bad))+";"+line);

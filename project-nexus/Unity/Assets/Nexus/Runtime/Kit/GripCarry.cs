@@ -57,14 +57,17 @@ namespace Nexus
         void Swung(Item m, float dt)
         {
             lead = aim = 0; leftWarm = poseWarm = false; load = look = 0; string clip = rig.Act != null ? rig.Act.name : rig.UpName; Slack(m, clip, dt); var rel = Lies(m, 0, 0); float o = Kit.Ease(m.Out); var pose = m.D.Class == HoldClass.Shield ? Strapped() : Pos3.Of(R.Hand)*rel.Inverse; bool shield = m.D.Class == HoldClass.Shield;
-            bool two = m.D.Support == Support.Handle && m.Out > .5f && clip != "guard_kick" && clip != "takedown" && clip != "throw" && clip != "boss_idle" && clip != "boss_kneel" && clip != "boss_call" && clip != "boss_cards" && clip != "death" && clip != "boss_fall" && (Grips.Heavy(m.D.Class) || clip == "block" || clip == "block_hit" || clip == "fin_tide" || clip == "counter"); leftW = Mathf.MoveTowards(leftW, two ? 1 : 0, dt*9); rightW = 0; R.Forget();
+            bool two = m.D.Support == Support.Handle && m.Out > .5f && Grips.Both(clip, Grips.Heavy(m.D.Class)); leftW = Mathf.MoveTowards(leftW, two ? 1 : 0, dt*9); rightW = 0; R.Forget();
             if (o < 1) { pose = Pos3.Lerp(Place(m), pose, o); }
             else if (leftW > .001f)
             {
                 Vector3 hint = -root.right*.7f-root.up*.6f-root.forward*.1f; var hold = Handle(m, pose, dt); L.Reach(hold, hint, Vector3.zero, Kit.Ease(leftW), dt);
                 // too far for the left arm: the weapon comes nearer, and the right hand with it. Grows with the hand, so that nothing jumps
-                Vector3 to = L.Up.position-hold.P; float over = Mathf.Min(.35f*scale, to.magnitude-.5318f*scale*.997f)*Kit.Ease(leftW);
-                if (over > .002f) { Vector3 d = to.normalized*over; pose.P += d; R.Reach(pose*rel, root.right*.7f-root.up*.6f-root.forward*.2f, Vector3.zero, 1, dt); pose = Pos3.Of(R.Hand)*rel.Inverse; hold.P += d; L.Reach(hold, hint, Vector3.zero, Kit.Ease(leftW), 0); }
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector3 to = L.Up.position-hold.P; float over = Mathf.Min(.35f*scale, to.magnitude-L.Length*.997f)*Kit.Ease(leftW); if (over < .002f) break;
+                    pose.P += to.normalized*over; R.Reach(pose*rel, root.right*.7f-root.up*.6f-root.forward*.2f, Vector3.zero, 1, i == 0 ? dt : 0); pose = Pos3.Of(R.Hand)*rel.Inverse; hold = pose*handle; L.Reach(hold, hint, Vector3.zero, Kit.Ease(leftW), 0);
+                }
                 LeftGap = L.Miss; L.Close(m.D.Width*m.Size, Kit.Ease(leftW), Fit);
             }
             if (leftW <= .001f) { L.Forget(); LeftGap = 0; } Put(m, pose); R.Close(shield ? .012f : m.D.Radius*m.Size, Mathf.Clamp01(m.Out*4-2), Fit);
@@ -81,17 +84,18 @@ namespace Nexus
         /// <summary>The left hand takes the handle at the place and with the turn that is nearest to where the clip already has it.</summary>
         Pos3 Handle(Item m, Pos3 pose, float dt)
         {
-            var d = m.D; float wide = d.Width*m.Size; Vector3 a = W(m, d.From), b = W(m, d.To), axis = Vector3.forward, now = Quaternion.Inverse(pose.Q)*(L.Hand.position+L.Hand.rotation*L.Middle(wide, Fit)-pose.P), s = L.Up.position; float right = W(m, d.Grip).z, best = 1e9f; Pos3 pick = default; float full = .5318f*scale; Vector3 fdNow = Quaternion.Inverse(pose.Q)*(L.Hand.rotation*L.Fd);
+            var d = m.D; float wide = d.Width*m.Size; Vector3 a = W(m, d.From), b = W(m, d.To), axis = Vector3.forward, now = Quaternion.Inverse(pose.Q)*(L.Hand.position+L.Hand.rotation*L.Middle(wide, Fit)-pose.P), s = L.Up.position, hint = -root.right*.7f-root.up*.6f-root.forward*.1f; float right = W(m, d.Grip).z, best = 1e9f; Pos3 pick = default; float full = L.Length, at = heldAt; Vector3 fdNow = Quaternion.Inverse(pose.Q)*(L.Hand.rotation*L.Fd);
             for (int i = 0; i < 7; i++)
             {
                 float z = Mathf.Lerp(a.z, b.z, i/6f); if (Mathf.Abs(z-right) < .092f*scale) continue; for (int j = 0; j < 8; j++)
                 {
-                    Vector3 fd = Quaternion.AngleAxis(j*45, axis)*Vector3.up; var c = L.On(new Vector3(0, 0, z), fd, axis, wide, Fit); var w = pose*c; Vector3 to = w.P-s; float far = to.magnitude; float bend = Vector3.Angle(to, w.Q*L.Fd); float cost = Sq(Mathf.Max(0, far/full-.96f)*12)+Sq(Mathf.Max(0, bend-25)/40)+.35f*Sq((z-now.z)/.2f)+.25f*Sq(Vector3.Angle(fd, fdNow)/90); if (leftWarm) cost += .1f*Sq((z-slideAt)/.1f); if (cost < best) { best = cost; pick = c; slideAt = z; }
+                    Vector3 fd = Quaternion.AngleAxis(j*45, axis)*Vector3.up; var c = L.On(new Vector3(0, 0, z), fd, axis, wide, Fit); var w = pose*c; Vector3 to = w.P-s; float far = to.magnitude; float bend = L.Strain(w, hint); float cost = Sq(Mathf.Max(0, far/full-.96f)*12)+Sq(Mathf.Max(0, bend-25)/40)+.35f*Sq((z-now.z)/.2f)+.25f*Sq(Vector3.Angle(fd, fdNow)/90); if (handleWarm) cost += .1f*Sq((z-heldAt)/.1f)+.04f*Sq(Quaternion.Angle(c.Q, handle.Q)/45); if (cost < best) { best = cost; pick = c; at = z; }
                 }
             }
-            if (!handleWarm || leftW < .1f) handle = pick; else { handle.Q = Kit.Damp(handle.Q, pick.Q, 18, dt); handle.P = Kit.Damp(handle.P, pick.P, 18, dt); } handleWarm = true; return pose*handle;
+            // from one place to the next the palm slides along the handle and turns around it, never straight through the air
+            if (!handleWarm || leftW < .1f) { handle = pick; heldAt = at; } else { heldAt = Kit.Damp(heldAt, at, 18, dt); handle.Q = Kit.Damp(handle.Q, pick.Q, 18, dt); handle.P = new Vector3(0, 0, heldAt)-handle.Q*L.Middle(wide, Fit); } handleWarm = true; return pose*handle;
         }
-        Pos3 handle; bool handleWarm;
+        Pos3 handle; float heldAt; bool handleWarm;
 
         /// <summary>The visible edge of a melee weapon now, in the world. False while it is not in the hand.</summary>
         public bool Edge(Item i, out Vector3 a, out Vector3 b)

@@ -8,7 +8,7 @@ namespace Nexus
         // ---- support
         void Left(Item m, Pos3 pose, float reload, float dt)
         {
-            Vector3 up = root.up, side = -root.right, fwd = root.forward, hint = side*tuned.ElbowL.x+up*tuned.ElbowL.y+fwd*tuned.ElbowL.z; float radius = m.D.Width*m.Size; Pos3 goal; float r2 = radius;
+            Vector3 up = lean*Vector3.up, side = lean*Vector3.left, fwd = lean*Vector3.forward, hint = side*tuned.ElbowL.x+up*tuned.ElbowL.y+fwd*tuned.ElbowL.z; float radius = m.D.Width*m.Size; Pos3 goal; float r2 = radius;
             var rest = Support_(m, pose, dt); if (reload >= 0) goal = Reloading(m, pose, rest, reload, out r2); else { goal = rest; if (m.Since < Stroke && m.D.Cycle == Cycle.Pump) r2 = radius; Home(m); }
             L.Reach(goal, hint, Vector3.zero, Kit.Ease(leftW), dt); /* on its way to the pouch the hand is free, on a contact it only gives a little */ float ease = reload < 0 ? 16 : reload > Drop && reload < Under ? Mathf.Max(8, 26*Mathf.Clamp01(Mathf.Min(reload-Drop, Under-reload)/.04f)) : 8; if (L.Bend > 27) { Vector3 f = (L.Hand.position-L.Fore.position).normalized; float t = Mathf.Min(ease, L.Bend-27); var q = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(goal.Q*L.Fd, f), t); Vector3 mid = goal.At(L.Middle(radius, Fit)); goal = new Pos3(mid+q*(goal.P-mid), q*goal.Q); L.Reach(goal, hint, Vector3.zero, Kit.Ease(leftW), 0); }
             LeftGap = L.Miss; L.Close(r2, Kit.Ease(leftW), Fit); if (reload >= 0) Follow(m, reload);
@@ -17,13 +17,13 @@ namespace Nexus
         /// <summary>The comfortable place on the support: tries a few turns of the hand around the guard and slides back as far as the arm needs.</summary>
         Pos3 Support_(Item m, Pos3 pose, float dt)
         {
-            var d = m.D; Vector3 s = L.Up.position; float full = .5318f*scale, best = 1e9f; Vector3 a = OnPoint(m, d.From), b = OnPoint(m, d.To); int rolls = d.Support == Support.Rail ? 4 : d.Support == Support.Fore ? 1 : 1, yaws = 4;
+            var d = m.D; Vector3 s = L.Up.position; float full = L.Length, best = 1e9f; Vector3 a = OnPoint(m, d.From), b = OnPoint(m, d.To); int rolls = d.Support == Support.Rail ? 4 : d.Support == Support.Fore ? 1 : 1, yaws = 4;
             // the choice changes slowly, so looking for it in every fourth frame is enough
             bool look_ = !leftWarm || tick++%4 == 0; if (look_) { bestSlide = d.Rest; bestRoll = 0; bestYaw = 35; } for (int i = 0; look_ && i < rolls; i++) for (int j = 0; j < yaws; j++) for (int k = 0; k < 3; k++)
             {
                 float roll = i*20, yaw = d.Support == Support.Rail ? 12+j*18 : 8+j*18, slide = k*.5f; if (d.Support == Support.Wrap && k > 0) break; var c = pose*Contact(m, Vector3.Lerp(a, b, slide), roll, yaw); Vector3 to = c.P-s; float far = to.magnitude; Vector3 f = to/Mathf.Max(.01f, far); float x = Mathf.Min(far/full, 1), over = Mathf.Max(0, far/full-.97f);
                 // the forearm points between the line from the shoulder and the elbow hanging down
-                Vector3 drop = Vector3.ProjectOnPlane(-root.right*.5f-root.up, f).normalized; Vector3 fore = (f*x-drop*Mathf.Sqrt(Mathf.Max(0, 1-x*x))).normalized; float bend = Vector3.Angle(fore, c.Q*L.Fd); float cost = Sq(Mathf.Max(0, bend-12)/25)+Sq(over*14)+.25f*Sq(slide-d.Rest)+.06f*Sq(roll/40); if (leftWarm) cost += .05f*Sq((roll-rollAt)/30)+.05f*Sq((yaw-yawAt)/30)+.05f*Sq(slide-slideAt); if (cost < best) { best = cost; bestSlide = slide; bestRoll = roll; bestYaw = yaw; }
+                Vector3 drop = Vector3.ProjectOnPlane(lean*new Vector3(-.5f, -1, 0), f).normalized; Vector3 fore = (f*x-drop*Mathf.Sqrt(Mathf.Max(0, 1-x*x))).normalized; float bend = Vector3.Angle(fore, c.Q*L.Fd); float cost = Sq(Mathf.Max(0, bend-12)/25)+Sq(over*14)+.25f*Sq(slide-d.Rest)+.06f*Sq(roll/40); if (leftWarm) cost += .05f*Sq((roll-rollAt)/30)+.05f*Sq((yaw-yawAt)/30)+.05f*Sq(slide-slideAt); if (cost < best) { best = cost; bestSlide = slide; bestRoll = roll; bestYaw = yaw; }
             }
             if (!leftWarm) { slideAt = bestSlide; rollAt = bestRoll; yawAt = bestYaw; leftWarm = true; } else { slideAt = Kit.Damp(slideAt, bestSlide, 7, dt); rollAt = Kit.Damp(rollAt, bestRoll, 7, dt); yawAt = Kit.Damp(yawAt, bestYaw, 7, dt); }
             return pose*Contact(m, Vector3.Lerp(a, b, slideAt), rollAt, yawAt);
@@ -71,10 +71,13 @@ namespace Nexus
         /// <summary>The magazine goes where the hand goes.</summary>
         void Follow(Item m, float u)
         {
-            if (!m.Mag) return; if (u < lastU) dropped = false; lastU = u; var home = m.Mag.parent; bool hand = u > Grab+.03f && u < Drop || u > Fetch && u < Seat; bool on = u < Drop || u > Fetch;
+            if (!m.Mag) return; away = m; if (u < lastU) dropped = false; lastU = u; var home = m.Mag.parent; bool hand = u > Grab+.03f && u < Drop || u > Fetch && u < Seat; bool on = u < Drop || u > Fetch;
             if (hand) { var w = Pos3.Of(m.M.transform); var rel = MagHold(m, Vector3.zero).Inverse*new Pos3(In(m, home.TransformPoint(m.MagHome)), Quaternion.Inverse(w.Q)*home.rotation*m.MagTurn); var s = Pos3.Of(L.Hand)*rel; m.Mag.SetPositionAndRotation(s.P, s.Q); } else { m.Mag.localPosition = m.MagHome; m.Mag.localRotation = m.MagTurn; }
             if (!on && !dropped) { dropped = true; Dropped?.Invoke(m.Mag); } if (m.Mag.gameObject.activeSelf != on) m.Mag.gameObject.SetActive(on);
         }
+        /// <summary>The weapon whose magazine is on its way. A reload can be cut off by a change of weapons, a climb or a fall, and then nobody else would put it back.</summary>
+        Item away;
+        void Tidy() { if (away == null || away == Main && away.Out > .55f && rig.Act != null && rig.Act.name == "reload") return; if (away.M) Home(away); away = null; }
         void Home(Item m) { lastU = -1; dropped = false; if (!m.Mag) return; m.Mag.localPosition = m.MagHome; m.Mag.localRotation = m.MagTurn; if (!m.Mag.gameObject.activeSelf) m.Mag.gameObject.SetActive(true); }
 
         // ---- moving parts

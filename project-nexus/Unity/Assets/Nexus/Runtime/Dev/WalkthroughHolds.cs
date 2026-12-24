@@ -33,6 +33,7 @@ namespace Nexus
             RenderPipelineManager.beginCameraRendering += Whole;
             var t = new StringBuilder(Head_);
             var askew = new List<string>();
+            var around = new List<string>();
             string[] sees = Picked("see", "right,left,front,hand,support"), all = Picked("pose", "aim,ready,run,sprint,reload_22,reload_60,reload_80"), edged = Picked("pose", "carried,drawn,swing_10,swing_22,swing_36,block,run");
             if (Picked("body", "enemies").Contains("enemies")) yield return Armed(at, sees, t);
             foreach (var (name, form, armour) in wearers)
@@ -48,10 +49,13 @@ namespace Nexus
                     for (int i = 0; i < poses.Length; i++)
                     {
                         yield return Strike_(poses[i], at);
-                        Freeze(true);
+                        yield return Still();
                         Note(t, name, g, poses[i]);
                         float off = Game.Hero.Rig.Grip.Askew(out string which);
                         if (off > 12) askew.Add($"{name} {g} {poses[i]}: {which} {N(off)}");
+                        // a hand that holds on behind the back is on the handle by the numbers and still wrong
+                        var rig = Game.Hero.Rig;
+                        if (rig.Grip.TwoHanded && !Game.Hero.Blade.Swinging) { float behind = -rig.Chest.InverseTransformPoint(rig.HandL.position).z*rig.Chest.lossyScale.z*1000; if (behind > 0) around.Add($"{name} {g} {poses[i]}: {N(behind)}"); }
                         for (int k = 0; k < sees.Length; k++)
                         {
                             See(sees[k]);
@@ -67,6 +71,7 @@ namespace Nexus
             RenderPipelineManager.beginCameraRendering -= Whole;
             settle = 0;
             Check("what hangs on the back lies flat on it"+(askew.Count > 0 ? "   "+string.Join(" | ", askew) : ""), askew.Count == 0);
+            Check("the second hand never reaches around the back"+(around.Count > 0 ? "   "+string.Join(" | ", around) : ""), around.Count == 0);
             Table("holds", t);
             Game.God = false;
         }
@@ -149,8 +154,8 @@ namespace Nexus
             string kind = part > 0 ? p.Substring(0, cut) : p;
             switch (kind)
             {
-                case "aim": case "aim_up": case "aim_down": Controls.Keep("aim", true); yield return Wait(.9f); break;
-                case "aim_side": Controls.Keep("aim", true); Controls.AutoMove = Vector2.right; yield return Wait(.8f); break;
+                case "aim": case "aim_up": case "aim_down": Controls.Keep("aim", true); yield return Wait(.9f); yield return Until(() => h.Rig.Grip.Aim > .99f, 1.5f); break;
+                case "aim_side": Controls.Keep("aim", true); Controls.AutoMove = Vector2.right; yield return Wait(.8f); yield return Until(() => h.Rig.Grip.Aim > .99f, 1.5f); break;
                 case "ready": Controls.Keep("aim", true); yield return Wait(.3f); Controls.LetGo(); yield return Wait(1.1f); break;
                 case "walk": Draw_(); yield return Wait(.3f); Controls.AutoMove = Vector2.up*.35f; yield return Wait(.8f); break;
                 case "run": Draw_(); yield return Wait(.3f); Controls.AutoMove = Vector2.up; yield return Wait(.8f); break;
@@ -158,7 +163,7 @@ namespace Nexus
                 case "crouch": Draw_(); Controls.Press("crouch"); yield return Wait(.7f); break;
                 case "jump": Draw_(); yield return Wait(.3f); Controls.Press("jump"); yield return Wait(.3f); break;
                 case "dodge": Draw_(); yield return Wait(.3f); Controls.AutoMove = Vector2.right; Controls.Press("dash"); yield return Wait(.14f); break;
-                case "shot": Controls.Keep("aim", true); yield return Wait(.7f); Controls.Press("fire"); yield return null; yield return null; yield return Wait(.05f); break;
+                case "shot": Controls.Keep("aim", true); yield return Wait(.7f); yield return Until(() => h.Rig.Grip.Aim > .99f, 1.5f); Controls.Press("fire"); yield return null; yield return null; yield return Wait(.05f); break;
                 case "reload":
                     // a real shot first: with a full magazine the same key only looks at the weapon
                     Draw_();
@@ -221,64 +226,10 @@ namespace Nexus
         {
             var r = rig.Grip.Read(target);
             Deep(rig, out float deep, out string where);
-            t.AppendLine(string.Join(";", body, gun, pose, r.Held ? N(r.Tilt) : "carried", N(r.PalmR), r.Two ? N(r.PalmL) : "", r.Step, r.Aiming ? N(r.Butt) : "", N(r.WristR), r.Two ? N(r.WristL) : "", target.HasValue ? N(r.Muzzle) : "", r.Aiming ? N(r.Eye) : "", N(deep), where, N(r.Torn), N(r.Twist)));
+            t.AppendLine(string.Join(";", body, gun, pose, r.Held ? N(r.Tilt) : "carried", N(r.PalmR), r.Two ? N(r.PalmL) : "", r.Step, r.Aiming ? N(r.Butt) : "", N(r.WristR), r.Two ? N(r.WristL) : "", target.HasValue ? N(r.Muzzle) : "", r.Aiming ? N(r.Eye) : "", deep < 0 ? "" : N(deep), where, N(r.Torn), N(r.Twist)));
             return r;
         }
 
-        // ---- how deep the weapon stands in the body
-        readonly Dictionary<Vector3Int, List<(Vector3 p, Vector3 n)>> skin = new Dictionary<Vector3Int, List<(Vector3, Vector3)>>();
-        /// <summary>Points of the weapon in hand against the surface of the figure as it is drawn now. The hands themselves are left out, they are meant to touch.</summary>
-        void Deep(Rig rig, out float deep, out string where)
-        {
-            const float Cell = .03f;
-            deep = 0;
-            where = "";
-            var main = rig.Grip.Main;
-            if (main == null || !main.M || !main.M.gameObject.activeInHierarchy) return;
-            skin.Clear();
-            Vector3Int Key(Vector3 p) => new Vector3Int(Mathf.FloorToInt(p.x/Cell), Mathf.FloorToInt(p.y/Cell), Mathf.FloorToInt(p.z/Cell));
-            void Add(Vector3 p, Vector3 n) { var k = Key(p); if (!skin.TryGetValue(k, out var l)) skin[k] = l = new List<(Vector3, Vector3)>(); l.Add((p, n)); }
-            var bake = new Mesh();
-            Vector3 a = rig.HandR.position, b = rig.HandL.position;
-            foreach (var r in rig.GetComponentsInChildren<Renderer>())
-            {
-                if (!r.enabled || r.GetComponentInParent<NxModel>() is NxModel own && Weapon_(rig, own) || r.name.Contains("lod") || r is TrailRenderer || r is LineRenderer || r is ParticleSystemRenderer) continue;
-                Mesh mesh;
-                if (r is SkinnedMeshRenderer s) { if (!s.sharedMesh || s.name.StartsWith("layer")) continue; s.BakeMesh(bake, true); mesh = bake; }
-                else { var f = r.GetComponent<MeshFilter>(); if (!f || !f.sharedMesh || !f.sharedMesh.isReadable) continue; mesh = f.sharedMesh; }
-                var v = mesh.vertices;
-                var n = mesh.normals;
-                if (n.Length != v.Length) continue;
-                var m = r.transform.localToWorldMatrix;
-                for (int i = 0; i < v.Length; i++)
-                {
-                    Vector3 p = m.MultiplyPoint3x4(v[i]);
-                    if ((p-a).sqrMagnitude < .0225f || (p-b).sqrMagnitude < .0225f) continue;
-                    Add(p, m.MultiplyVector(n[i]).normalized);
-                }
-            }
-            Destroy(bake);
-            foreach (var r in main.M.GetComponentsInChildren<MeshRenderer>())
-            {
-                var f = r.GetComponent<MeshFilter>();
-                if (!r.enabled || !f || !f.sharedMesh || !f.sharedMesh.isReadable || r.name.Contains("lod")) continue;
-                var v = f.sharedMesh.vertices;
-                var m = r.transform.localToWorldMatrix;
-                for (int i = 0; i < v.Length; i += 3)
-                {
-                    Vector3 p = m.MultiplyPoint3x4(v[i]);
-                    var k = Key(p);
-                    float best = Cell*Cell*1.5f, side = 0;
-                    int behind = 0;
-                    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++)
-                        if (skin.TryGetValue(k+new Vector3Int(x, y, z), out var l)) foreach (var q in l) { Vector3 d = p-q.p; float e = d.sqrMagnitude; if (e < best) { best = e; side = Vector3.Dot(d, q.n); behind = side < 0 ? 1 : 0; } }
-                    if (behind == 0 || -side*1000 <= deep) continue;
-                    deep = -side*1000;
-                    Vector3 o = rig.Chest.InverseTransformPoint(p);
-                    where = $"{r.name} at {o.x*100:0} {o.y*100:0} {o.z*100:0} cm from the chest";
-                }
-            }
-        }
         static bool Weapon_(Rig rig, NxModel m) { foreach (var i in rig.Grip.Items) if (i.M == m) return true; return false; }
     }
 }

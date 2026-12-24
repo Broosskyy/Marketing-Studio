@@ -66,7 +66,7 @@ namespace Nexus
         // ---- the frame
         public void Solve(float dt)
         {
-            R.Home(); L.Home(); scale = R.Scale = L.Scale = root.lossyScale.x; var m = Main; if (!ReferenceEquals(based, rig.Base)) { based = rig.Base; rests = Grips.Rests(based); far_ = Grips.Stows(based); } bool stows = Stow || far_ && rig.AimWeight < .25f;
+            R.Home(); L.Home(); Tidy(); scale = R.Scale = L.Scale = root.lossyScale.x; var m = Main; if (!ReferenceEquals(based, rig.Base)) { based = rig.Base; rests = Grips.Rests(based); far_ = Grips.Stows(based); } bool stows = Stow || far_ && rig.AimWeight < .25f;
             foreach (var i in Items) { bool on = i.Want && !stows; float to = on ? 1 : 0; i.Speed = on ? i.H.Swings && i.D.Class != HoldClass.Pistol ? 13 : rig.AimWeight > .1f || !i.D.Shoulder ? 6.5f : 4 : 3.2f; i.Out = Mathf.MoveTowards(i.Out, to, dt*i.Speed); i.Since += dt; if (i.M) i.Size = i.M.transform.lossyScale.x; }
             pocket = Kit.Damp(pocket, V(Fit.Pocket), 5, dt); bare = Kit.Damp(bare, Fit.Bare ? 1 : 0, 5, dt); Kit.Spring(ref push, ref pushV, 0, 5.5f, .62f, dt); Kit.Spring(ref rise, ref riseV, 0, 4.4f, .55f, dt); push = Mathf.Clamp(push, -.035f, .012f); Layers(dt); Parts();
             if (!Hands) { Mounted(dt); return; }
@@ -79,20 +79,26 @@ namespace Nexus
         /// <summary>Guns: from the shoulder (or the eye) outwards.</summary>
         void Held(Item m, float dt)
         {
-            var act = rig.Act; string clip = act != null ? act.name : null; bool reloading = clip == "reload", looking = clip != null && clip.StartsWith("inspect"), touch = clip == "fire_mode"; float fast = new Vector2(rig.LocalVelocity.x, rig.LocalVelocity.z).magnitude; if (!ReferenceEquals(acted, clip)) { acted = clip; keeps = Grips.Keeps(clip); points = Grips.Points(clip); } bool body = keeps && rests && !(m.H.Swings && fast > 4.5f && rig.AimWeight < .1f && !reloading && !looking && rig.Base != "hover" && rig.Base != "ascend_idle");
-            bool rolls = clip == "roll" || clip == "dash" || clip == "land_roll" || clip == "air_roll" || clip == "jump" || rig.Base == "fall" || rig.Base == "slide" || clip != null && clip.StartsWith("reel"); float want = rig.AimWeight*(reloading || looking ? 0 : 1);
-            lead = Mathf.MoveTowards(lead, body ? 1 : 0, dt*7); aim = Kit.Damp(aim, want, 20, dt); if (aim > .985f && want > .985f) aim = 1; run = Kit.Damp(run, Mathf.InverseLerp(4.8f, 7, fast)*(rig.Base == "hover" ? 0 : 1), 7, dt); tuck = Kit.Damp(tuck, rolls ? 1 : 0, 12, dt); load = Kit.Damp(load, reloading && rig.ActLeft > .22f ? 1 : touch ? .35f : 0, reloading ? 11 : 9, dt); look = Kit.Damp(look, looking && rig.ActLeft > .35f ? 1 : 0, 7, dt); one = Kit.Damp(one, OneHand ? 1 : 0, 9, dt); if (looking) { float u = rig.ActTime/act.Length; lookSide = Kit.Ease((u-.44f)/.16f); }
+            var act = rig.Act; string clip = act != null ? act.name : null; bool reloading = clip == "reload", looking = clip != null && clip.StartsWith("inspect"), touch = clip == "fire_mode"; float fast = new Vector2(rig.LocalVelocity.x, rig.LocalVelocity.z).magnitude; if (!ReferenceEquals(acted, clip)) { acted = clip; keeps = Grips.Keeps(clip); points = Grips.Points(clip); } bool tumbles = clip == "roll" || clip == "land_roll" || clip == "air_roll", body = keeps && rests && !(m.H.Swings && fast > 4.5f && !tumbles && rig.AimWeight < .1f && !reloading && !looking && rig.Base != "hover" && rig.Base != "ascend_idle");
+            bool rolls = tumbles || clip == "dash" || clip == "jump" || rig.Base == "fall" || rig.Base == "slide" || clip != null && clip.StartsWith("reel"); float want = rig.AimWeight*(reloading || looking || tumbles ? 0 : 1);
+            lead = Mathf.MoveTowards(lead, body ? 1 : 0, dt*7); aim = Kit.Damp(aim, want, 20, dt); if (aim > .985f && want > .985f) aim = 1; run = Kit.Damp(run, Mathf.InverseLerp(4.8f, 7, fast)*(rig.Base == "hover" ? 0 : 1), 7, dt); tuck = Kit.Damp(tuck, rolls ? 1 : 0, tumbles ? 26 : 12, dt); lean = Quaternion.Slerp(root.rotation, rig.Chest.rotation, tuck); load = Kit.Damp(load, reloading && rig.ActLeft > .22f ? 1 : touch ? .35f : 0, reloading ? 11 : 9, dt); look = Kit.Damp(look, looking && rig.ActLeft > .35f ? 1 : 0, 7, dt); one = Kit.Damp(one, OneHand ? 1 : 0, 9, dt); if (looking) { float u = rig.ActTime/act.Length; lookSide = Kit.Ease((u-.44f)/.16f); }
             // where it belongs
             Turn(m, dt); Vector3 dir = Direction(m); var body_ = Body(m, dir, dt); var pose = body_;
             var rel = Lies(m, 0, 0); if (lead < 1) { var hand = Pos3.Of(R.Hand)*rel.Inverse; pose = Pos3.Lerp(hand, pose, Kit.Ease(lead)); }
             float o = Kit.Ease(m.Out); if (m.Out < 1) { var from = Place(m); pose = Pos3.Lerp(from, pose, o); pose.P += (root.right*.10f*Mathf.Sign(root.InverseTransformPoint(from.P).x+.02f)+root.forward*.05f)*Mathf.Sin(o*Mathf.PI)*scale; }
-            // while the weapon is looked at it hangs free, so it comes as near as the left arm needs
-            if (look > .01f && leftW > 0) { Vector3 c = pose.At(OnPoint(m, m.D.From)), to = L.Up.position-c; float over = to.magnitude-.585f*scale; if (over > 0) pose.P += to.normalized*(Mathf.Min(over, .14f*scale)*look*Kit.Ease(leftW)); }
+            // what does not aim hangs free, so it comes as near as the left arm needs
+            float free = Mathf.Max(look, 1-aim*lead); if (free > .01f && leftW > 0 && !reloading) { Vector3 c = pose.At(OnPoint(m, m.D.From)), to = L.Up.position-c; float over = to.magnitude-.585f*scale; if (over > 0) pose.P += to.normalized*(Mathf.Min(over, .14f*scale)*free*Kit.Ease(leftW)); }
             float worked = Worked(m, reloading); Head(m, pose, dir, aim*lead*o);
             // right hand
-            rightW = Mathf.Max(Kit.Ease(lead), 1-o)*Mathf.Clamp01(m.Out*3.5f); var goal = pose*rel; Vector3 up = root.up, side = root.right, fwd = root.forward, hintR = side*tuned.ElbowR.x+up*tuned.ElbowR.y+fwd*tuned.ElbowR.z; Vector3 shrug = up*(tuned.Shrug*aim*(m.D.Shoulder ? 1 : 0)); if (worked > 0) goal = Pos3.Lerp(goal, Bolt(m, pose), Kit.Ease(worked));
+            rightW = Mathf.Max(Kit.Ease(lead), 1-o)*Mathf.Clamp01(m.Out*3.5f); var goal = pose*rel; Vector3 up = lean*Vector3.up, side = lean*Vector3.right, fwd = lean*Vector3.forward, hintR = side*tuned.ElbowR.x+up*tuned.ElbowR.y+fwd*tuned.ElbowR.z; Vector3 shrug = up*(tuned.Shrug*aim*(m.D.Shoulder ? 1 : 0)); if (worked > 0) goal = Pos3.Lerp(goal, Bolt(m, pose), Kit.Ease(worked));
             R.Reach(goal, hintR, shrug, rightW, dt); Tilt = 0;
-            if (R.Bend > 26 && worked <= 0 && rightW > .5f) { goal = Ease_(goal, m, R, 8, out float t); Tilt = t; R.Reach(goal, hintR, Vector3.zero, rightW, 0); }
+            if (R.Bend > 26 && worked <= 0 && rightW > .5f) { goal = Ease_(goal, m, R, 7.5f, out float t); Tilt = t; R.Reach(goal, hintR, Vector3.zero, rightW, 0); }
+            // what does not aim gives way itself, before the wrist has to
+            float spare = 1-aim*lead; if (spare > .01f && R.Bend > 29 && worked <= 0 && rightW > .5f)
+            {
+                var q = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(goal.Q*R.Fd, R.Hand.position-R.Fore.position), Mathf.Min(30, R.Bend-29)*spare); Vector3 mid = goal.At(R.Middle(m.D.Radius*m.Size, Fit));
+                pose = new Pos3(mid+q*(pose.P-mid), q*pose.Q); goal = new Pos3(mid+q*(goal.P-mid), q*goal.Q); R.Reach(goal, hintR, Vector3.zero, rightW, 0);
+            }
             if (R.Miss > .004f && worked <= 0 && m.Out >= 1 && lead >= 1) { Vector3 d = R.Hand.position-goal.P; pose.P += d; }
             else if (lead <= 0 && m.Out >= 1) pose = Pos3.Of(R.Hand)*rel.Inverse;
             Put(m, pose); lastTurn = Quaternion.Inverse(root.rotation)*pose.Q; lastPose = true;
@@ -105,10 +111,10 @@ namespace Nexus
         void Turn(Item m, float dt)
         {
             float want = 0; if (m.D.Shoulder && !OneHand && m.D.Support != Support.None && lastPose) { Vector3 c = Pocket+root.rotation*lastTurn*(OnPoint(m, m.D.From)-Butt(m)); want = Mathf.Clamp((Vector3.Distance(c, L.Up.position)-.600f*scale)/(.0040f*scale), 0, 32)*Kit.Ease(lead); }
-            side_ = Kit.Damp(side_, want, 8, dt); if (side_ < .05f) return; Vector3 up = root.up; Transform chest = rig.Chest, spine = chest.parent, neck = rig.Neck, head = rig.HeadBone; spine.rotation = Quaternion.AngleAxis(side_*.4f, up)*spine.rotation; chest.rotation = Quaternion.AngleAxis(side_*.6f, up)*chest.rotation; neck.rotation = Quaternion.AngleAxis(-side_*.5f, up)*neck.rotation; head.rotation = Quaternion.AngleAxis(-side_*.5f, up)*head.rotation;
+            side_ = Kit.Damp(side_, want, 8, dt); if (side_ < .05f) return; Vector3 up = lean*Vector3.up; Transform chest = rig.Chest, spine = chest.parent, neck = rig.Neck, head = rig.HeadBone; spine.rotation = Quaternion.AngleAxis(side_*.4f, up)*spine.rotation; chest.rotation = Quaternion.AngleAxis(side_*.6f, up)*chest.rotation; neck.rotation = Quaternion.AngleAxis(-side_*.5f, up)*neck.rotation; head.rotation = Quaternion.AngleAxis(-side_*.5f, up)*head.rotation;
         }
         /// <summary>What the clips of the moment allow, looked up only when they change.</summary>
-        string based = "", acted = ""; bool rests = true, far_, keeps = true, points; float one;
+        Quaternion lean = Quaternion.identity; string based = "", acted = ""; bool rests = true, far_, keeps = true, points; float one;
         float side_; Quaternion lastTurn = Quaternion.identity; bool lastPose;
         /// <summary>Turn the hand a little towards the forearm where the wrist would bend too far. The palm stays where it is.</summary>
         Pos3 Ease_(Pos3 goal, Item m, GripArm a, float most, out float tilt)
@@ -135,7 +141,7 @@ namespace Nexus
             Mix(h.Run, run); if (d.Shoulder) Mix(h.Up, one); Mix(h.Tuck, tuck*(1-one)); Mix(h.Load, load); if (look > .001f) { Mix(h.LookA, look*(1-lookSide)); if (lookSide > 0) Mix(h.LookB, look*lookSide); }
             var q = Quaternion.Euler(e.x, e.y, -e.z); if (!poseWarm) { off = p; turn = q; poseWarm = true; lastDir = dir; } off = Kit.Damp(off, p, 12, dt); turn = Kit.Damp(turn, q, 12, dt);
             // the frame the resting poses are drawn in: mostly the chest, but calmer
-            var frame = Quaternion.Slerp(root.rotation, chest.rotation, .55f); var rest = frame*turn; Vector3 hold = d.Shoulder ? Butt(m) : W(m, d.Grip), anchor = d.Shoulder ? chest.TransformPoint(pocket)+chest.rotation*(off*(1-aim))*scale : chest.position+chest.rotation*off*scale;
+            var frame = Quaternion.Slerp(root.rotation, chest.rotation, Mathf.Lerp(.55f, 1, tuck)); var rest = frame*turn; Vector3 hold = d.Shoulder ? Butt(m) : W(m, d.Grip), anchor = d.Shoulder ? chest.TransformPoint(pocket)+chest.rotation*(off*(1-aim))*scale : chest.position+chest.rotation*off*scale;
             // a heavy thing lags a little behind a quick turn, but not while aiming
             Vector3 v = dt > 0 ? (dir-lastDir)/dt : Vector3.zero; lastDir = dir; Kit.Spring(ref sway, ref swayV, Vector3.ClampMagnitude(v*-.012f, .06f), 3, .7f, dt);
             var goal = new Pos3(anchor-rest*hold, rest); if (aim <= .001f) { goal.P += sway*.35f; goal.P += goal.Q*Vector3.forward*push; return goal; }

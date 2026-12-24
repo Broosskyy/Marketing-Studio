@@ -60,18 +60,29 @@ namespace Nexus
         public float Scale = 1;
         public void Forget() { warm = false; Weight = Miss = 0; if (!Ok) return; Bend = Vector3.Angle(Hand.position-Fore.position, Hand.rotation*Fd); Miss = 0; }
 
+        /// <summary>Upper arm and forearm stretched out, in metres.</summary>
+        public float Length => (l1+l2)*Scale;
+        /// <summary>How far the wrist would have to bend for a pose, in degrees, with the elbow where it helps most. Moves nothing.</summary>
+        public float Strain(Pos3 goal, Vector3 hint)
+        {
+            float a1 = l1*Scale, a2 = l2*Scale; Vector3 s = Up.position, to = goal.P-s; float far = to.magnitude, d = Mathf.Clamp(far, Mathf.Abs(a1-a2)+.02f, (a1+a2)*.998f); Vector3 dir = far > .001f ? to/far : Vector3.down, a = Vector3.ProjectOnPlane(hint, dir).normalized, b = Vector3.Cross(dir, a), fd = goal.Q*Fd;
+            float x = (a1*a1+d*d-a2*a2)/(2*d), h = Mathf.Sqrt(Mathf.Max(0, a1*a1-x*x)), best = 180; Vector3 rest = dir*(d-x); for (int i = -4; i <= 4; i++) { float r = i*.42f; best = Mathf.Min(best, Vector3.Angle(rest-(a*Mathf.Cos(r)+b*Mathf.Sin(r))*h, fd)+Mathf.Abs(i)*2); }
+            return best;
+        }
         /// <summary>Bring the wrist to a pose. Hint is where the elbow would like to be, out the direction away from the body, weight blends with the clip.</summary>
         public void Reach(Pos3 goal, Vector3 hint, Vector3 shrug, float weight, float dt)
         {
             Weight = weight; if (!Ok || weight <= .002f) { Forget(); return; } float scale = Scale; Quaternion kc = clav.localRotation, ku = Up.localRotation, kf = Fore.localRotation, kh = Hand.localRotation; float a1 = l1*scale, a2 = l2*scale, full = a1+a2;
             Vector3 s = Up.position, to = goal.P-s; float far = to.magnitude, need = Mathf.Clamp(far-full*.90f, 0, lc*scale*.45f); if (need > 0 || shrug != Vector3.zero) { Vector3 c = clav.position; clav.rotation = Quaternion.FromToRotation(s-c, s+to/Mathf.Max(far, .01f)*need+shrug*scale-c)*clav.rotation; s = Up.position; to = goal.P-s; far = to.magnitude; }
             float d = Mathf.Clamp(far, Mathf.Abs(a1-a2)+.02f, full*.998f); Vector3 dir = far > .001f ? to/far : Vector3.down; float x = (a1*a1+d*d-a2*a2)/(2*d), h = Mathf.Sqrt(Mathf.Max(0, a1*a1-x*x)); Vector3 a = Vector3.ProjectOnPlane(hint, dir); if (a.sqrMagnitude < 1e-5f) a = Vector3.ProjectOnPlane(Vector3.down+hint*.1f+new Vector3(.01f, 0, .02f), dir); a.Normalize(); Vector3 b = Vector3.Cross(dir, a), w = s+dir*d, mid = s+dir*x, fd = goal.Q*Fd, th = goal.Q*Th;
-            float best = 1e9f, pick = 0; for (int i = -7; i <= 7; i++)
+            float Cost(float t)
             {
-                float t = i*14, r = t*Mathf.Deg2Rad; Vector3 e = mid+(a*Mathf.Cos(r)+b*Mathf.Sin(r))*h; Vector3 u = (e-s)/a1, f = (w-e)/a2, n = Vector3.Cross(u, f).normalized, c = Vector3.Cross(f, n); float bend = Mathf.Acos(Mathf.Clamp(Vector3.Dot(f, fd), -1, 1))*Mathf.Rad2Deg; Vector3 t0 = f*ta+n*tb+c*tc; float roll = Vector3.SignedAngle(Vector3.ProjectOnPlane(t0, f), Vector3.ProjectOnPlane(th, f), f);
-                float cost = Sq(Mathf.Max(0, bend-6)/28)+.45f*Sq(roll/75)+.30f*Sq(t/60); if (warm) cost += .12f*Sq((t-swivel)/30); if (cost < best) { best = cost; pick = t; }
+                float r = t*Mathf.Deg2Rad; Vector3 e = mid+(a*Mathf.Cos(r)+b*Mathf.Sin(r))*h; Vector3 u = (e-s)/a1, f = (w-e)/a2, n = Vector3.Cross(u, f).normalized, c = Vector3.Cross(f, n); float bend = Mathf.Acos(Mathf.Clamp(Vector3.Dot(f, fd), -1, 1))*Mathf.Rad2Deg; Vector3 t0 = f*ta+n*tb+c*tc; float roll = Vector3.SignedAngle(Vector3.ProjectOnPlane(t0, f), Vector3.ProjectOnPlane(th, f), f);
+                return Sq(Mathf.Max(0, bend-6)/28)+Sq(Mathf.Max(0, bend-28)/14)+.45f*Sq(roll/75)+Sq(Mathf.Max(0, Mathf.Abs(roll)-105)/22)+.30f*Sq(t/60);
             }
-            swivel = warm ? Kit.Damp(swivel, pick, 14, dt) : pick; warm = true;
+            float best = 1e9f, pick = 0; for (int i = -7; i <= 7; i++) { float t = i*14, cost = Cost(t); if (warm) cost += .12f*Sq((t-swivel)/30); if (cost < best) { best = cost; pick = t; } }
+            // the worse the elbow lies, the sooner it moves
+            swivel = warm ? Kit.Damp(swivel, pick, dt > 0 ? 14+26*Mathf.Clamp01(Cost(swivel)-best) : 14, dt) : pick; warm = true;
             {
                 float r = swivel*Mathf.Deg2Rad; Vector3 e = mid+(a*Mathf.Cos(r)+b*Mathf.Sin(r))*h, u = (e-s)/a1, f = (w-e)/a2, n = Vector3.Cross(u, f).normalized; Up.rotation = Quaternion.LookRotation(u, n)*upInv; var q = Quaternion.LookRotation(f, n)*foreInv; var rel = Quaternion.Inverse(q)*goal.Q; float roll = 2*Mathf.Atan2(rel.x*f0.x+rel.y*f0.y+rel.z*f0.z, rel.w)*Mathf.Rad2Deg; roll = Mathf.DeltaAngle(0, roll);
                 Fore.rotation = q*Quaternion.AngleAxis(roll*.55f, f0); Hand.rotation = goal.Q;

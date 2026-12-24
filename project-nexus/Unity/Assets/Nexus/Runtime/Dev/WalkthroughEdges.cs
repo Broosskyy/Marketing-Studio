@@ -37,6 +37,7 @@ namespace Nexus
         /// <summary>Targets that do not think, walk or fall. They only take damage, and that only after the moment in which every enemy forms and is safe.</summary>
         IEnumerator Posts(params Vector3[] at)
         {
+            Away();
             posts = at.Select(p => (Foe)Dummy<Lancer>(p, 900000)).ToArray();
             yield return Wait(.6f);
             for (int i = 0; i < posts.Length; i++)
@@ -46,11 +47,17 @@ namespace Nexus
             }
         }
         Foe[] posts;
+        /// <summary>What does not think does not die either: the old targets have to be taken away, or the next weapon finds them first.</summary>
+        void Away()
+        {
+            Clear();
+            if (posts != null) foreach (var f in posts) if (f) Destroy(f.gameObject);
+            posts = null;
+        }
         IEnumerator Blows(string body, string blade, Vector3 at, int count, StringBuilder t)
         {
             var h = Game.Hero;
             yield return Hand_(blade, at);
-            Clear();
             yield return Posts(at+Vector3.forward*2.4f, at+Vector3.back*1.7f, at+Vector3.right*9);
             Foe front = posts[0], behind = posts[1], far = posts[2];
             int landed = 0, wrong = 0, done = 0, seen = h.Blade.Blows;
@@ -99,7 +106,7 @@ namespace Nexus
             Check($"{blade} on {body}: {landed} of {done} blows ({string.Join(", ", names.Distinct())}) land with the visible edge, furthest {worst:0} mm from the body", done == count && landed == done && worst < 400);
             Check($"{blade} on {body}: nobody is struck behind the back or out of reach", wrong == 0 && far.Health >= out_);
             if (blade == "gavel") Check($"gavel on {body}: both hands stay on the handle through every blow, left palm at most {left:0} mm away", left <= MostLeft);
-            Clear();
+            Away();
         }
 
         /// <summary>The same weapons at a body that says it has no hands: a mount carries them, shots go where the aim is, blows land.</summary>
@@ -121,7 +128,7 @@ namespace Nexus
             Controls.LetGo();
             yield return Wait(.3f);
             Check($"without hands: a mount holds the rifle, muzzle {off:0.0} degrees off the target, the shots hit", !g.Hands && off < MostMuzzle && post.Health < a);
-            Clear();
+            Away();
             yield return Blows("no hands", "tideblade", at, 4, t);
             yield return Blows("no hands", "gavel", at, 4, t);
             g.Fit = own;
