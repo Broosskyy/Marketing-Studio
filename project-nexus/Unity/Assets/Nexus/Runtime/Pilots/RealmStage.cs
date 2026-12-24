@@ -191,7 +191,7 @@ namespace Nexus
         }
         /// <summary>Grams that stayed behind at the last crossing.</summary>
         public long Stayed { get; private set; }
-        static string Words(Realm r) => r.Id == "pebble" ? "A small world. Everything falls to its middle, slowly" : r.Id == "yard" ? "Break it, gather it, build something new" : r.Id == "terraces" ? "The same island, the rules of every ground" : "Home";
+        static string Words(Realm r) => r.Id == "pebble" ? "A small world. Everything falls to its middle, slowly" : r.Id == "yard" ? "Break it, gather it, build something new" : r.Id == "terraces" ? "The same island, the rules of every ground" : "Your home";
 
         void Place(Site to, V3 at, float yaw)
         {
