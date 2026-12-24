@@ -167,7 +167,7 @@ namespace Nexus
         }
 
         /// <summary>Tells an arm where the gun is. Only long guns are in the way of a forearm.</summary>
-        void Fence(GripArm a, Item m, Pos3 pose) { if (m.D.Shoulder) a.Shun(pose, new Vector3(-.025f, .035f, 0)*m.Size+Vector3.forward*Butt(m).z, new Vector3(.025f, .130f, m.D.From.z+.10f)*m.Size, Fit.Sleeve); else a.Free(); }
+        void Fence(GripArm a, Item m, Pos3 pose) { if (m.D.Shoulder) a.Shun(pose, m.D.Rear, m.Size, m.Stock ? m.Stock.localPosition.z-m.StockHome.z : 0, a == R ? .05f : m.D.From.z+.10f, Fit.Sleeve); else a.Free(); }
 
         /// <summary>The wrist of the right hand in the space of the weapon.</summary>
         Pos3 Lies(Item m, float turnBy, float cantBy)

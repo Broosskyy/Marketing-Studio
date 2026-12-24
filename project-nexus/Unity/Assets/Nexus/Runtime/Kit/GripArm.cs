@@ -60,15 +60,23 @@ namespace Nexus
         public float Scale = 1;
         public void Forget() { warm = false; Weight = Miss = 0; if (!Ok) return; Bend = Vector3.Angle(Hand.position-Fore.position, Hand.rotation*Fd); Miss = 0; }
 
-        /// <summary>The body of a gun as a box in its own space. The forearm keeps its thickness away from it where the elbow has a choice.</summary>
-        public void Shun(Pos3 of, Vector3 a, Vector3 b, float sleeve) { shuns = true; box = of.Inverse; boxA = a; boxB = b; thick = sleeve*Scale; }
+        /// <summary>The body of a gun in its own space: its measured rear part, and in front of the grip a box that ends at a given place. The arm keeps its thickness away from it where the elbow has a choice.</summary>
+        public void Shun(Pos3 of, P3[] rear, float size, float back, float end, float sleeve) { shuns = rear != null; box = of.Inverse; this.rear = rear; this.size = size; this.back = back; this.end = end; thick = sleeve*Scale; }
         public void Free() => shuns = false;
-        bool shuns; Pos3 box; Vector3 boxA, boxB; float thick;
+        bool shuns; Pos3 box; P3[] rear; float size, back, end, thick;
         /// <summary>How deep a forearm that ends at the wrist w and comes along f would stand in that box, in metres.</summary>
         public float Bump(Vector3 w, Vector3 f) => shuns ? Mathf.Max(In(w-f*(.09f*Scale)), In(w-f*(.16f*Scale))) : 0;
         /// <summary>The same for the upper arm that starts at the shoulder s and goes along u. Its upper half may touch, that is where the stock sits.</summary>
-        float Upper(Vector3 s, Vector3 u) => shuns ? Mathf.Max(In(s+u*(l1*.62f*Scale)), In(s+u*(l1*.92f*Scale))) : 0;
-        float In(Vector3 p) { p = box.At(p); return Mathf.Max(0, thick-Vector3.Max(Vector3.zero, Vector3.Max(boxA-p, p-boxB)).magnitude); }
+        float Upper(Vector3 s, Vector3 u) => shuns ? Mathf.Max(In(s+u*(l1*.55f*Scale)), Mathf.Max(In(s+u*(l1*.75f*Scale)), In(s+u*(l1*.95f*Scale)))) : 0;
+        float In(Vector3 p)
+        {
+            p = box.At(p)/size; float z = Mathf.Clamp(p.z, rear[0].z+back, end), low = .035f, high = .130f, wide = .025f;
+            for (int k = 0; k < 8; k += 2)
+            {
+                float a = rear[k].z+(k < 6 ? back : 0), b = rear[k+2].z+(k < 4 ? back : 0); if (z > b) continue; float t = Mathf.Clamp01((z-a)/Mathf.Max(.001f, b-a)); high = Mathf.Lerp(rear[k+1].y, rear[k+3].y, t); low = k == 6 ? rear[6].y : Mathf.Lerp(rear[k].y, rear[k+2].y, t); wide = Mathf.Lerp(Mathf.Max(rear[k].x, rear[k+1].x), Mathf.Max(rear[k+2].x, rear[k+3].x), t); break;
+            }
+            float x = Mathf.Max(0, Mathf.Abs(p.x)-wide), y = Mathf.Max(0, Mathf.Max(low-p.y, p.y-high)); z = p.z-z; return Mathf.Max(0, thick-Mathf.Sqrt(x*x+y*y+z*z)*size);
+        }
 
         /// <summary>Upper arm and forearm stretched out, in metres.</summary>
         public float Length => (l1+l2)*Scale;
