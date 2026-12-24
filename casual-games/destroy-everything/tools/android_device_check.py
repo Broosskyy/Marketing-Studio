@@ -112,10 +112,21 @@ def start():
     return text
 
 
+def why_gone(word):
+    """Android's own reason for the end of the game's process, and what the log says about that moment."""
+    text = shell("dumpsys activity exit-info " + APP)      # Android 11 and newer
+    for line in [l.strip() for l in text.splitlines() if re.search(r"timestamp=|reason=|description=", l)][:24]: print("%s exit %s" % (word, line[:220]))
+    for line in [l for l in adb("logcat", "-b", "events", "-d", limit=60).splitlines() if APP in l and re.search(r"am_|wm_", l)][-40:]: print("%s event %s" % (word, line[6:226]))
+    for line in [l for l in adb("logcat", "-d", limit=60).splitlines() if APP in l or re.search(r" (Godot|GodotActivity|godot|DEBUG|libc|lowmemorykiller) *:", l)][-80:]: print("%s log %s" % (word, line[6:246]))
+
+
 def header(seconds=75):
     """Waits for the World Eater header. A device that just booted may put its own start screen on top once."""
     end, again = time.time() + seconds, 0
     while True:
+        if not running():
+            time.sleep(2)
+            if not running(): return picture(None), None
         image = picture(None); found = blue_button(image, 0.0, 0.2)
         if found or time.time() > end: return image, found
         if running() and not in_front() and again < 2: again += 1; print("note: started again, another screen was on top"); start()
@@ -199,7 +210,10 @@ print(start().strip())
 check(wait(running, 20), "starts")
 time.sleep(4); picture("01_loading")
 first, menu = header(); picture("02_first_screen")
-check(bool(running()) and in_front() and menu is not None, "first screen is reached")
+if not check(bool(running()) and in_front() and menu is not None, "first screen is reached"):
+    why_gone("FIRST")
+    # The rest is about other things and should still say something.
+    print("note: started a second time after the failed first start"); start(); first, menu = header(); picture("02_second_try")
 cutout = re.search(r"DisplayCutout\{insets=Rect\(\d+, (\d+) -", shell("dumpsys window displays"))
 cutout = int(cutout.group(1)) if cutout else 0
 print("Cutout: %d px, menu button: %s" % (cutout, menu))
