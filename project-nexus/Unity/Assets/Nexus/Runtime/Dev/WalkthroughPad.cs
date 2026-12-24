@@ -99,7 +99,7 @@ namespace Nexus
             yield return Walkable("training");
             yield return EndTraining();
             Hud.Open("settings", null);
-            foreach (var page in new[] { "Game", "Picture", "Sound", "Access", "Keys", "About" }) { PushButton("settings_"+page); yield return Walkable("settings "+page); }
+            foreach (var page in SettingsPages) { PushButton("settings_"+page); yield return Walkable("settings "+page); }
 
             // ---- the mark survives a new drawing of the screen
             PushButton("settings_Game");

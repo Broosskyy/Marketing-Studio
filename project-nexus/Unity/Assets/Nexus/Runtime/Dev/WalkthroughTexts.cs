@@ -218,7 +218,7 @@ namespace Nexus
                 yield return Wait(1);
                 Check($"the window has the size {wide} x {high} ({Screen.width} x {Screen.height})", Screen.width == wide && Screen.height == high);
             }
-            string part_ = Argument("-nexus-texts");                                        // menus, items, hud, talk, person, atelier
+            string part_ = Argument("-nexus-texts");                                        // menus, items, hud, talk, person, atelier, pilots
             foreach (var l in Loc.Languages)
             {
                 if (only != null && l.Code != only) continue;
@@ -234,12 +234,16 @@ namespace Nexus
                 if (part_ == null || part_ == "talk") yield return TalkTexts();
                 if (part_ == null || part_ == "person") yield return PersonTexts();
                 if (part_ == null || part_ == "atelier") yield return AtelierTexts();
+                if (part_ == null || part_ == "pilots") yield return PilotTexts();
                 Check($"{l.Name}: {textCount} texts in {stateCount} states at {Screen.width}x{Screen.height}, text size {Access.TextSize}, smallest letters {tiniest:0.0} ({tiniestText}), weakest contrast {weakest:0.0} ({weakestText})", failed == bad);
             }
             Loc.Missing = null;
             Loc.Use("en");
             yield return Wait(.3f);
         }
+
+        /// <summary>Pages of the settings on a computer, by the ids of their buttons.</summary>
+        static readonly string[] SettingsPages = { "Game", "Controls", "Keys", "Picture", "Sound", "Access", "About" };
 
         IEnumerator MenuTexts()
         {
@@ -266,9 +270,13 @@ namespace Nexus
             foreach (var page in HelpBook.Pages) { PushButton("help_"+page.Id); yield return Legible("help "+page.Id, page.Id == "power" || page.Id == "fight" || page.Id == "move"); }
             Hud.Close();
             Hud.Open("settings", null);
-            foreach (var page in new[] { "Game", "Picture", "Sound", "Access", "Keys", "About" })
+            foreach (var page in SettingsPages)
             {
                 PushButton("settings_"+page);
+                yield return null;
+                var tab = Named("settings_"+page);
+                string title = tab ? tab.GetComponentInChildren<Text>().text : "nothing";
+                Check($"{Loc.Language}: the page {page} of the settings has its own title ({title})", title == Loc.T(page == "Access" ? "Accessibility" : page));
                 yield return Legible("settings "+page);
                 var list = FindObjectsByType<ScrollRect>(FindObjectsSortMode.None).FirstOrDefault(s => s.isActiveAndEnabled);
                 if (list && list.content.rect.height > list.viewport.rect.height+4) { list.verticalNormalizedPosition = 0; yield return Legible("settings "+page+" end"); }
@@ -279,6 +287,7 @@ namespace Nexus
             yield return Legible("question keys", false);
             if (Hud.Question) PushButton("cancel");
             Hud.Close();
+            if (!Controls.Touch) { Hud.Open("photo", null); yield return Legible("photo"); Hud.Close(); yield return null; }
             Hud.Open("map", null);
             yield return Legible("map");
             Hud.Close();
@@ -497,16 +506,60 @@ namespace Nexus
                 if (Showroom.Tabs[i] == "Sound") continue;
                 foreach (var e in Showroom.I.Entries.Where(x => x.Tab == Showroom.Tabs[i]).ToArray())
                 {
+                    // an entry that opens a realm would end the visit: only its text is looked at
+                    var run = e.Run;
+                    if (e.Name.StartsWith("Realm:")) e.Run = () => { };
                     Showroom.I.Show(e);
+                    e.Run = run;
                     yield return null;
                     yield return Legible("atelier "+e.Label, false);
                 }
             }
+            // the test bench: nothing chosen, one figure, three bodies
+            Showroom.I.Show(Showroom.I.Entries.First(x => x.Model == "heroes/juno"));
+            yield return Wait(.3f);
+            Labelled(Loc.T("Test bench"))?.onClick.Invoke();
+            yield return Legible("bench");
+            Check($"{Loc.Language}: the page of the test bench opens", Labelled(Loc.T("Three bodies")));
+            Labelled(Loc.T("Three bodies"))?.onClick.Invoke();
+            yield return Wait(.5f);
+            var end = FindObjectsByType<ScrollRect>(FindObjectsSortMode.None).Where(s => s.isActiveAndEnabled).OrderByDescending(s => s.transform.position.x).FirstOrDefault();
+            if (end) end.verticalNormalizedPosition = 0;
+            yield return Legible("bench three");
+            Labelled(Loc.T("Look"))?.onClick.Invoke();
+            yield return null;
             var ids = Showroom.I.Entries.Where(x => char.IsLower(x.Name[0])).Select(x => x.Name).ToArray();
             Check($"every sound and model has a name{(ids.Length > 0 ? ", not "+string.Join(", ", ids.Take(8)) : "")}", ids.Length == 0);
             Hud.Close();
             Showroom.I.Leave();
             yield return Wait(2);
+        }
+
+        /// <summary>The displays of the pilots: beings, abilities, matter. Only their texts, the rules have parts of their own.</summary>
+        IEnumerator PilotTexts()
+        {
+            PilotPanel.Hands = false;
+            foreach (string which in new[] { "a", "b", "f", "g" })
+            {
+                PilotField.Enter(which);
+                yield return Until(() => PilotField.I && PilotField.I.Mine && PilotField.I.Pilot == which, 12);
+                yield return Wait(1);
+                Check($"{Loc.Language}: pilot {which} opens", PilotField.I && PilotField.I.Mine);
+                yield return Legible("pilot "+which);
+            }
+            if (PilotField.I) PilotField.I.Leave();
+            yield return Until(() => !PilotField.Inside, 6);
+            PilotPanel.Hands = true;
+            yield return Wait(1);
+            RealmStage.Wipe();
+            var R = RealmStage.Open(null);
+            R.Go("yard_in");
+            yield return Until(() => R.Now.Realm.Id == "yard", 25);
+            yield return Wait(1);
+            Check($"{Loc.Language}: the proving ground opens", R.Now.Realm.Id == "yard");
+            yield return Legible("realm yard");
+            RealmStage.Wipe();
+            yield return Wait(1);
         }
         sealed class UseProbe { readonly HashSet<string> seen = new HashSet<string>(); public int Count => seen.Count; public bool New(string s) => seen.Add(Regex.Replace(s, "[0-9]+", "0")); }
 #endif
