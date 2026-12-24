@@ -57,7 +57,9 @@ func _process(_d):
 				hold = hold.lerp(d,0.6); v.stick = hold
 				if v.run.pulse_cd<=0 and rng.randf()<0.15: v._pulse()
 				if v.run.energy>=100 and rng.randf()<0.15: v._overdrive()
-				for i in range(3): v._process(0.033)
+				# Not past the end: the game stops its own steps there as well.
+				for i in range(3):
+					if v.run.running: v._process(0.033)
 				var t: float = v.run.elapsed
 				if run_no<3:
 					for at in [1.0,5.0,12.0,25.0,45.0]:

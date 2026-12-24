@@ -291,8 +291,9 @@ func _settle_eater() -> void:
 	if reward.has("weekly_tiers"):
 		for tier in reward.weekly_tiers:
 			message += "\n" + tr("Weekly boss reward %d/3 unlocked!") % (int(tier)+1)
-	for id in reward.unlocks:
-		message += "\n"+("Freigeschaltet: "+Career.KIT_NAMES_DE[id] if data.language=="de" else "Unlocked: "+Career.KIT_NAMES[id])
+	if not reward.unlocks.is_empty():
+		var kit_names: Array = Career.KIT_NAMES_DE if data.language=="de" else Career.KIT_NAMES
+		message += "\n"+("Freigeschaltet: " if data.language=="de" else "Unlocked: ")+", ".join(reward.unlocks.map(func(id) -> String: return String(kit_names[int(id)])))
 	if Unlocks.feature_unlocked(data,"rewards"):
 		var finished: Array[String] = []
 		for i in range(3):

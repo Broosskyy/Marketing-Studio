@@ -2232,6 +2232,8 @@ func _run() -> void:
 	check(fit_view.result_image.visible and fit_view.result_reason.visible, "Result card keeps banner and tip when there is room")
 	# Measuring twice must give the same card, whatever was measured before, and the picture goes before any line.
 	fit_view._fill_result_unlocks([1,15])
+	var unlock_sizes: Array = fit_view.result_unlocks.get_children().filter(func(part: Node) -> bool: return part is VBoxContainer and not part.is_queued_for_deletion()).map(func(part: Node) -> int: return (part.get_child(1) as Label).get_theme_font_size("font_size"))
+	check(unlock_sizes==[fit_view.TEXT_MIN,fit_view.TEXT_MIN], "Result card: two new modes have room for full-size names")
 	fit_view._fill_result_level(0,900)
 	fit_view.result_reward.text = "NEW: A, B, C\nTrophy: level 1\nUnlocked: D\nMission done\n1 medal"
 	check(fit_view.result_level.get_combined_minimum_size().y<200.0,"Result card: the level row knows its height at once")

@@ -2758,6 +2758,9 @@ func _fill_result_unlocks(modes: Array) -> void:
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	result_unlocks.add_child(title)
 	var shown := 0
+	# A name may be as wide as its share of the row: one or two new modes need no small print.
+	var card_width := minf(560.0,(result_card.get_parent() as Control).size.x-20.0)-40.0
+	var name_room := maxf(92.0,(card_width-46.0)/float(clampi(modes.size(),1,4))-8.0)
 	for index in modes:
 		if shown>=4:
 			break
@@ -2776,8 +2779,8 @@ func _fill_result_unlocks(modes: Array) -> void:
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var name := _label(String(info[1]),TEXT_MIN)
 		name.autowrap_mode = TextServer.AUTOWRAP_OFF
-		var name_width := ThemeDB.get_default_theme().default_font.get_string_size(name.text,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x
-		name.add_theme_font_size_override("font_size",clampi(int(15.0*92.0/maxf(name_width,1.0)),12,15))
+		var name_width := name.get_theme_font("font").get_string_size(name.text,HORIZONTAL_ALIGNMENT_LEFT,-1,TEXT_MIN).x
+		name.add_theme_font_size_override("font_size",clampi(int(TEXT_MIN*name_room/maxf(name_width,1.0)),12,TEXT_MIN))
 		name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cell.add_child(name)
 		result_unlocks.add_child(cell)

@@ -285,21 +285,30 @@ if menu:
         check(not in_front(), "back key in the menu leaves the game")
 # New phone: Android's own backup brings the save back (tested with the system's local test storage).
 if int(shell("getprop ro.build.version.sdk")) >= 28:
-    # Right after booting the system may not list its test storage yet.
-    for attempt in range(10):
+    # Right after booting the system may not list its test storage yet. Run 51556309399: one device never
+    # did within 30 s, so after a while it is asked for by its component, which makes the system connect it.
+    for attempt in range(20):
         local = re.search(r"\S*LocalTransport\S*", shell("bmgr list transports"))
         if local: break
+        if attempt % 5 == 4: print("Test storage missing, asking for it: " + shell("bmgr transport -c com.android.localtransport/.LocalTransport").strip()[:200])
         time.sleep(3)
+    if not local: print("The system offers no test storage for backups:\n" + shell("bmgr list transports -c; pm list packages localtransport"))
     # Not "force-stop": Android never backs up an app that was stopped by force.
     if in_front(): shell("input keyevent 3"); time.sleep(3)
     shell("am kill " + APP); time.sleep(1)
     print("Backup allowed: %s" % ("ALLOW_BACKUP" in shell("dumpsys package " + APP)))
     shell("run-as %s sed -i -E 's/\"coins\": *[0-9.]+/\"coins\":4321/' files/progress.json" % APP)
     marked = save().get("coins")
-    print(shell("settings put secure backup_local_transport_parameters 'is_encrypted=true'; bmgr enable true; bmgr transport %s; bmgr backupnow %s" % (local.group(0) if local else "", APP)).strip())
+    print(shell("settings put secure backup_local_transport_parameters 'is_encrypted=true'; bmgr enable true").strip())
+    if local: print(shell("bmgr transport " + local.group(0)).strip())
+    # A storage that has just been connected may refuse the first backup.
+    for attempt in range(3):
+        result = shell("bmgr backupnow " + APP).strip(); print(result)
+        if "finished with result: Success" in result: break
+        time.sleep(5)
     adb("uninstall", APP); adb("install", "-g", apk, limit=300); time.sleep(3)
     start(); time.sleep(3); header(); picture("12_new_phone"); shell("input keyevent 3"); time.sleep(3)
-    check(marked == 4321 and save().get("coins") == 4321, "the save comes back on a new phone (Android backup): %s" % save().get("coins"))
+    check(marked == 4321 and save().get("coins") == 4321, "the save comes back on a new phone (Android backup): %s%s" % (save().get("coins"), "" if local else ", the system had no test storage"))
 print("Memory: " + " ".join(re.findall(r"TOTAL(?: PSS)?:?\s+\d+", shell("dumpsys meminfo " + APP))[:1]))
 log = adb("logcat", "-d", limit=120)
 with open(os.path.join(folder, "logcat.txt"), "w") as f: f.write(log)
