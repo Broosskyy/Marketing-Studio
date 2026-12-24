@@ -650,6 +650,15 @@ namespace Nexus
             foreach (var (n, label) in Controls.Rebindable) if (n == id) return Loc.T(label);
             return "";
         }
+        /// <summary>Name of the picture on the button for an action, null when there is no button for it. For texts that show the picture instead of a name.</summary>
+        public static string Picture(string id)
+        {
+            foreach (string s in powers) if (s == id) return Icon(id);
+            foreach (var p in TouchLayout.Of(Stand.Foot)) if (p.Id == id) return p.Icon;
+            foreach (var p in TouchLayout.Of(Stand.Fly)) if (p.Id == id) return p.Icon;
+            foreach (var p in TouchLayout.Of(Stand.Car)) if (p.Id == id) return p.Icon;
+            return System.Array.IndexOf(forms, id) >= 0 || System.Array.IndexOf(kit, id) >= 0 ? Icon(id) : null;
+        }
         static readonly (string, string)[] names = { ("suit", "[Suit]"), ("jump", "[Jump]"), ("fly", "[Flight]"), ("use", "[Hand]"), ("boost", "[Boost]"), ("ascend", "[Ascend]"), ("inventory", "[Bag]"), ("map", "[Map]"), ("aim", "[Aim]"), ("fire", "[Fire]"), ("melee", "[Blade]"), ("dash", "[Dash]") };
 
         void Paint(float dt)
