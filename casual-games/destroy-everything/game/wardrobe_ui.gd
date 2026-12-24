@@ -26,6 +26,12 @@ func _apply_looks() -> void:
 		menu_showcase.set_looks(mech,beam,Cosmetics.worn(data,"aura"),Cosmetics.shiny(data,mech))
 
 
+var wardrobe_grid: GridContainer
+
+func _wardrobe_columns() -> int:
+	return 6 if size.x>=1000 else 3
+
+
 func _open_wardrobe() -> void:
 	wardrobe_try = {}
 	shop_page = WARDROBE_PAGE
@@ -98,7 +104,8 @@ func _build_wardrobe() -> void:
 	_build_wardrobe_head(id)
 	var ids := _shown_looks(wardrobe_kind)
 	var grid := GridContainer.new()
-	grid.columns = 6 if size.x>=1000 else 3
+	wardrobe_grid = grid
+	grid.columns = _wardrobe_columns()
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation",8)
 	grid.add_theme_constant_override("v_separation",8)

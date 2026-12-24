@@ -3750,6 +3750,38 @@ func _run() -> void:
 	check(String(game._next_goal(0)[0])!="mastery", "next goal moves on once the star is set")
 	game.mastery_dialog.hide()
 	game.data = st_before
+	# A browser tab in the background pauses a run like the app does.
+	game._open_eater()
+	game.eater_view._start()
+	game.web_away.tell(true)
+	check(game.eater_view.paused_run and game.eater_view.pause_card.visible, "browser: another app on top pauses the run")
+	game.web_away.tell(false)
+	check(game.eater_view.paused_run and game.eater_view.run.running, "browser: the run waits for CONTINUE after the return")
+	game.eater_view.paused_run = false
+	game.eater_view.pause_card.hide()
+	game.eater_view.run.settled = true
+	game.eater_view.run.cancel()
+	game.eater_view.hide()
+	game._show_menu()
+	# Turning the phone: an open window takes the new shape, its close button stays on the screen.
+	var shape_before: Vector2i = root.size
+	var game_before: Vector2 = game.size
+	root.size = Vector2i(640,1137)
+	game.size = Vector2(640,1137)
+	await process_frame
+	game._open_wardrobe()
+	for i in range(6): await process_frame
+	check(bool(game.shop_dialog.get_meta("page")) and game.wardrobe_grid.columns==3, "upright: the wardrobe is a full page")
+	for shape in [Vector2i(1947,900),Vector2i(640,1137)]:
+		root.size = shape
+		game.size = Vector2(shape)
+		for i in range(6): await process_frame
+		var frame := Rect2i(game.shop_dialog.position,game.shop_dialog.size)
+		check(Rect2i(Vector2i.ZERO,Vector2i(game.get_viewport_rect().size)).encloses(frame) and frame.position.y>=48, "a window follows the turned phone: %s in %s" % [frame,shape])
+	game.shop_dialog.hide()
+	root.size = shape_before
+	game.size = game_before
+	await process_frame
 	# Pictures ship as small WebP. Lossless copies made the first visit in the browser twice as large.
 	var heavy: Array[String] = []
 	var folders: Array[String] = ["res://art"]

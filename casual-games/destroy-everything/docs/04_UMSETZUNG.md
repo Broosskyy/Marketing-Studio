@@ -1030,3 +1030,15 @@ Anlass: Das Spiel ist seit heute in der Fassung 1.0.0-beta.3 live. Nachgemessen,
 - **Neue Prüfung:** `tools/web_first_load.js` (echter Browser, 30 Sekunden): Balken in vier Größen, stehende und abbrechende Leitung, Obergrenze 36 MB, Vorschau.
 - **Spielstände:** kein neues Feld. Ein Browser mit der veröffentlichten Fassung wechselt auf diese, der Spielstand bleibt (`tools/web_update_check.js` 10/10).
 - **Geprüft:** Spieltest 1571, Layout in drei Größen und beiden Sprachen, dazu mit neuem Spieler und mit dem Stand nach 450 Läufen, Sprachscan, Dauertest, Online-Gesamttest 50, Server 15/18/16/22, Web-Ausgabe: erster Aufruf 10/10, Update 10/10, Spielstand-Umzug 9/9.
+
+## Paket 104 · Spielen im Handy-Browser: Drehen, App-Wechsel, zwei Finger (24.12.2026)
+
+Anlass: Das Laden war geprüft (Paket 103), jetzt das Spielen selbst im echten Browser mit Fingereingabe. Betrifft nur die Web-Fassung, die App bleibt aufrecht. Version bleibt 1.0.0-beta.4.
+
+- **Fehler behoben – Drehen bei offenem Fenster:** Ein offenes Fenster behielt seine alte Größe. Vom Hoch- ins Querformat lag der Schließen-Knopf außerhalb des Bildes, umgekehrt ragte das Fenster rechts hinaus. Betraf fast alle Menüfenster (30 bis 60 gemeldete Stellen je Durchlauf). Jetzt übernehmen Fenster, Garderobe und Upgrade-Karten sofort die neue Form.
+- **Fehler behoben – andere App im Vordergrund:** Godot meldet dem Spiel im Browser nicht, dass der Tab verdeckt ist. Die Musik lief weiter, und nach der Rückkehr ging der Lauf ohne Vorwarnung los. Jetzt stoppt der Ton (`deploy/web_head.html`), und der Lauf wartet mit der Pausenkarte (`core/web_away.gd`), wie in der App. Auch beim Drehen des Handys wartet er.
+- **Geprüft und in Ordnung:** Lenken mit einem Finger, Impuls und Sprint mit dem zweiten, in jeder Reihenfolge. Während der Abwesenheit geht keine Laufzeit verloren.
+- **Neue Prüfungen:** `tools/layout_check.gd -- turn` öffnet jede Seite, dreht und misst dann (läuft auch auf GitHub). `tools/web_leave.js` prüft App-Wechsel und Drehen im echten Browser. Zwei Spieltests dazu.
+- **Nicht geprüft:** ein echtes Handy, Safari auf dem iPhone. Dort kann der Ton nach der Rückkehr erst mit der ersten Berührung wieder einsetzen.
+- **Spielstände:** kein neues Feld.
+- **Geprüft:** Spieltest 1576, Layout in drei Größen und beiden Sprachen, dazu neuer Spieler, Stand nach 450 Läufen und beide Drehrichtungen, Sprachscan, Dauertest, Online-Gesamttest 50, Server 15/18/16/22, Web: erster Aufruf 10/10, Update 10/10, Spielstand-Umzug 9/9, App-Wechsel 8/8.

@@ -40,3 +40,20 @@
 #status-notice small { color: #8fa3c4; }
 #status-notice button { display: block; width: 100%; min-height: 48px; margin-top: 14px; border: 0; border-radius: 10px; background: #3d9bff; color: #fff; font: 700 16px Arial, sans-serif; }
 		</style>
+		<script>
+// Another app or tab on top: the sound stops, too. The game itself cannot do this, it stands still then.
+(function () {
+	var Original = window.AudioContext, all = [], stopped = [];
+	if (!Original) { return; }
+	window.AudioContext = function (options) { var made = new Original(options); all.push(made); return made; };
+	window.AudioContext.prototype = Original.prototype;
+	document.addEventListener('visibilitychange', function () {
+		if (document.hidden) {
+			stopped = all.filter(function (one) { return one.state === 'running'; });
+			stopped.forEach(function (one) { one.suspend(); });
+		} else {
+			stopped.splice(0).forEach(function (one) { one.resume(); });
+		}
+	});
+}());
+		</script>

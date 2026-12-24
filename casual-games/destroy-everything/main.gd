@@ -425,6 +425,9 @@ func _ready() -> void:
 	saver.timeout.connect(_apply_safe_area)
 	add_child(saver)
 	get_window().size_changed.connect(_apply_safe_area)
+	get_window().size_changed.connect(_screen_changed)
+	web_away = WebAway.new()
+	add_child(web_away)
 	_apply_safe_area()
 	update_checker = UpdateCheck.new()
 	add_child(update_checker)
@@ -839,6 +842,8 @@ func _resize_menu() -> void:
 		inventory_grid.columns = 3 if size.x>=900 else 2
 	if is_instance_valid(collection_grid):
 		collection_grid.columns = _collection_columns()
+	if is_instance_valid(wardrobe_grid):
+		wardrobe_grid.columns = _wardrobe_columns()
 
 
 func _animate_menu() -> void:

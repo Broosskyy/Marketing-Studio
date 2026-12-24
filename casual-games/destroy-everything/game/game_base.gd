@@ -11,6 +11,7 @@ const Career = preload("res://core/eater_career.gd")
 const RewardFX = preload("res://core/reward_fx.gd")
 const ArcadeAudio = preload("res://core/arcade_audio.gd")
 const Sfx = preload("res://core/sfx_player.gd")
+const WebAway = preload("res://core/web_away.gd")
 const SafeArea = preload("res://core/safe_area.gd")
 const Hero = preload("res://core/hero_progress.gd")
 const LootArt = preload("res://ui/loot_art.gd")
@@ -710,6 +711,28 @@ func _apply_safe_area() -> void:
 
 
 func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
+	dialog.set_meta("asked",requested)
+	_place_dialog(dialog,requested,true)
+
+
+# A phone turned in the browser gets a screen of a different shape: open windows follow it.
+# Otherwise they stay as tall as before and their close button lies outside the screen.
+var refit_queued := false
+var web_away: Node
+
+func _screen_changed() -> void:
+	if not refit_queued:
+		refit_queued = true
+		_refit_dialogs.call_deferred()
+
+func _refit_dialogs() -> void:
+	refit_queued = false
+	for dialog in styled_dialogs:
+		if is_instance_valid(dialog) and dialog.visible and dialog.has_meta("asked"):
+			_place_dialog(dialog,dialog.get_meta("asked"),false)
+
+
+func _place_dialog(dialog: AcceptDialog, requested: Vector2i, opening: bool) -> void:
 	var viewport_size := _usable_rect().size
 	# Phones held upright: big screens open as full pages instead of windows over the menu,
 	# so the player is always on exactly one screen (feedback: too many layers, hard to follow).
@@ -722,7 +745,8 @@ func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
 		dialog.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dialog.get_label().custom_minimum_size.x = maxi(200,page_size.x-46)
 		dialog.size = page_size
-		dialog.popup(_page_rect())
+		if opening:
+			dialog.popup(_page_rect())
 		_hold_page_rect(dialog)
 		return
 	var width := mini(requested.x, maxi(300, viewport_size.x - 24))
@@ -733,7 +757,8 @@ func _popup(dialog: AcceptDialog, requested: Vector2i) -> void:
 	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text_label.custom_minimum_size.x = maxi(200, width - 46)
 	dialog.size = Vector2i(width, height)
-	dialog.popup_centered(Vector2i(width, height))
+	if opening:
+		dialog.popup_centered(Vector2i(width, height))
 	dialog.position = _centered(dialog.size)
 	_fit_dialog_height.call_deferred(dialog, height)
 	_fit_dialog_settled(dialog, height)

@@ -2043,11 +2043,14 @@ func _float_choices(on: bool) -> void:
 	if not on:
 		_clear_card_tags()
 	if on:
-		var wide := size.x>=900 and size.x>size.y*1.1
-		choice_panel.custom_minimum_size.x = minf(size.x-28.0,860.0 if wide else 520.0)
+		_fit_choice_panel()
 		choice_hint.text = feedback.text
 		choice_hint.visible = feedback.text!=""
 	choice_overlay.visible = on and choice_box.visible
+
+func _fit_choice_panel() -> void:
+	var wide := size.x>=900 and size.x>size.y*1.1
+	choice_panel.custom_minimum_size.x = minf(size.x-28.0,860.0 if wide else 520.0)
 
 func _offer_tag(id: int) -> String:
 	if id in range(8,14):
@@ -3951,6 +3954,7 @@ func _responsive_layout() -> void:
 	var compact := size.y<760
 	var wide := size.x>=900 and size.x>size.y*1.1
 	layout_choices.vertical = not wide
+	_fit_choice_panel()
 	action_box.vertical = not wide
 	action_box.add_theme_constant_override("separation",7 if wide or not compact else 4)
 	workshop_button.custom_minimum_size.y = 76 if wide else 60

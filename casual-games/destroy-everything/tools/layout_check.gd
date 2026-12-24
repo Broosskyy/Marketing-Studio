@@ -7,6 +7,8 @@
 # a gesture bar.
 # With "-- new" every screen opens with the save of a player after two wins: hardly any coins or gear,
 # so hints like "low on scrap" show up that a richer save never sees.
+# With "-- turn" the phone is turned after a screen has opened (browsers do that, the app stays upright),
+# and only then the screen is measured.
 # With "-- lang" it instead reports English words still visible on German screens.
 extends SceneTree
 
@@ -21,6 +23,8 @@ const SCREENS := ["menu","eater","eater_stage","eater_stage_lost","eater_mode_st
 
 var lang_mode := false
 var new_player := false
+var turn := false
+var upright := Vector2i.ZERO
 var english_words: Dictionary = {}
 var lang_hits: Dictionary = {}
 
@@ -35,6 +39,7 @@ static func read_cutout(args: PackedStringArray) -> void:
 func _initialize():
 	read_cutout(OS.get_cmdline_user_args())
 	new_player = "new" in OS.get_cmdline_user_args()
+	turn = "turn" in OS.get_cmdline_user_args()
 	lang_mode = "lang" in OS.get_cmdline_user_args() or "lang_en" in OS.get_cmdline_user_args()
 	if "lang_en" in OS.get_cmdline_user_args():
 		cases.append(["en",1])
@@ -557,6 +562,7 @@ func _process(_d):
 	if n<8:
 		return false
 	if n==8:
+		upright = root.size
 		# Self-test: a deliberately too-wide label must be reported, otherwise the window
 		# metrics are not real (e.g. headless) and a clean result would mean nothing.
 		var probe := Label.new()
@@ -573,6 +579,8 @@ func _process(_d):
 		return false
 	if wait>0:
 		wait -= 1
+		if turn and wait==6 and screen_i>1 and screen_i%2==0:
+			root.size = Vector2i(upright.y,upright.x)
 		return false
 	if case_i>=cases.size():
 		if lang_mode:
@@ -599,10 +607,12 @@ func _process(_d):
 	var screen: String = SCREENS[idx/2]
 	if idx%2==0:
 		_close_all()
+		if turn and root.size!=upright:
+			root.size = upright
 		if new_player:
 			_beginner(lang,ui_size)
 		_open(screen)
-		wait = 45 if screen in ["eater_result","eater_levelup","eater_master_won"] else 8
+		wait = 45 if screen in ["eater_result","eater_levelup","eater_master_won"] else 14 if turn else 8
 	else:
 		if lang_mode:
 			_scan_language(screen)
