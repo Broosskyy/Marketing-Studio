@@ -23,6 +23,7 @@ Shader "Nexus/Hair"
         Tags { "RenderType"="TransparentCutout" "RenderPipeline"="UniversalPipeline" "Queue"="AlphaTest" }
         HLSLINCLUDE
         #define NX_CUTOUT
+        #define NX_FIGURE
         #include "NexusCommon.hlsl"
         CBUFFER_START(UnityPerMaterial)
         float4 _Surface, _RootColor, _TipColor, _GlintColor;
@@ -99,10 +100,10 @@ Shader "Nexus/Hair"
 
             InputData inputData = NxInputData(i.positionWS, i.positionCS, s.normal, v);
             AmbientOcclusionFactor ao = CreateAmbientOcclusionFactor(inputData.normalizedScreenSpaceUV, s.occlusion);
-            float3 col = s.albedo*inputData.bakedGI*ao.indirectAmbientOcclusion;
+            float3 col = s.albedo*inputData.bakedGI*NxCorner(ao.indirectAmbientOcclusion, s.albedo);
             // environment highlight along the strands: mirror around the normal closest to the viewer
             float3 bent = normalize(lerp(s.normal, NxUnit(cross(cross(s.t1, v), s.t1)), .6));
-            col += GlossyEnvironmentReflection(reflect(-v, bent), i.positionWS, saturate(1.05-gloss*.7), ao.indirectAmbientOcclusion, inputData.normalizedScreenSpaceUV)*lerp(.03, s.albedo, .35)*.55*_Params.y;
+            col += NxMirror(inputData, reflect(-v, bent), saturate(1.05-gloss*.7), ao.indirectAmbientOcclusion)*lerp(.03, s.albedo, .35)*.55*_Params.y;
             #define SHADE_HAIR(L) col += HairLight(s, L);
             NX_ALL_LIGHTS(SHADE_HAIR)
             NxCharState(i, s.normal, v, edge, col);

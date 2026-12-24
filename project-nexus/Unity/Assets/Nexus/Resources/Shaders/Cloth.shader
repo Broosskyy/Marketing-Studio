@@ -25,6 +25,7 @@ Shader "Nexus/Cloth"
     {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
         HLSLINCLUDE
+        #define NX_FIGURE
         #include "NexusCommon.hlsl"
         CBUFFER_START(UnityPerMaterial)
         float4 _Surface, _ColorA, _ColorB, _ColorC, _SheenColor, _Emission;
@@ -89,9 +90,9 @@ Shader "Nexus/Cloth"
             AmbientOcclusionFactor ao = CreateAmbientOcclusionFactor(inputData.normalizedScreenSpaceUV, s.occlusion);
             float ndv = saturate(dot(s.normal, v)), rough = 1-s.gloss;
             float2 env = NxEnvBrdf(rough, ndv);
-            float3 col = s.albedo*inputData.bakedGI*ao.indirectAmbientOcclusion;
+            float3 col = s.albedo*inputData.bakedGI*NxCorner(ao.indirectAmbientOcclusion, s.albedo);
             col += inputData.bakedGI*s.sheen*pow(1-ndv, 3)*2*ao.indirectAmbientOcclusion;
-            col += GlossyEnvironmentReflection(reflect(-v, s.normal), i.positionWS, rough, ao.indirectAmbientOcclusion, inputData.normalizedScreenSpaceUV)*(s.f0*env.x+env.y*(1-rough*.6));
+            col += NxMirror(inputData, reflect(-v, s.normal), rough, ao.indirectAmbientOcclusion)*(s.f0*env.x+env.y*(1-rough*.6));
             #define SHADE_CLOTH(L) col += ClothLight(s, L);
             NX_ALL_LIGHTS(SHADE_CLOTH)
             col += _Emission.rgb;

@@ -35,6 +35,7 @@ Shader "Nexus/Pixel"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma vertex NxVertex
             #pragma fragment Cubes
+            #define NX_FIGURE
             #include "Nexus.hlsl"
             half4 Cubes(NxVaryings i) : SV_Target
             {
