@@ -5,7 +5,7 @@
   function text() {
     const yes = boxes.filter(b => b.checked).map(b => '- ' + b.dataset.t), n = notes.filter(x => x.value.trim()).map(x => '- ' + x.dataset.n + ': ' + x.value.trim());
     if (!yes.length && !n.length) return 'Noch nichts angekreuzt.';
-    return ['Meine Auswahl (Nexus Ascension, Einstiege und Welten)', ''].concat(yes.length ? ['Angekreuzt:'].concat(yes) : [], n.length ? ['', 'Anmerkungen:'].concat(n) : []).join('\n');
+    return ['Meine Auswahl (Nexus Ascension, Welten und Einstiege)', ''].concat(yes.length ? ['Angekreuzt:'].concat(yes) : [], n.length ? ['', 'Anmerkungen:'].concat(n) : []).join('\n');
   }
   function update() {
     const k = boxes.filter(b => b.checked).length; out.value = text(); count.textContent = k ? k + (k === 1 ? ' Kreuz gesetzt' : ' Kreuze gesetzt') : 'Noch nichts angekreuzt';
