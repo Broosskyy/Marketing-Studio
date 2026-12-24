@@ -4,7 +4,7 @@ Without final: small draft into out/. With final: full size into Docs/OverhaulV2
 Three steps per picture. 1. build: the scene as meshes, on the processor at low priority. 2. shoot: only this uses the graphics card, as a job of the
 shared queue (.pipeline/run.py exec), short, in small tiles. 3. develop: light to picture, on the processor again."""
 import glob, sys, os, json, time, subprocess, importlib, pickle, re
-HERE = os.path.dirname(os.path.abspath(__file__)).replace('\\', '/'); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = HERE+'/out'; TODO = os.environ.get('VISTA_TODO', OUT+'/todo.json'); QUEUE = 'C:/Nexus/project-nexus/.pipeline/run.py'; BUDGET = 200   # seconds after which a job starts no further picture
+HERE = os.path.dirname(os.path.abspath(__file__)).replace('\\', '/'); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = HERE+'/out'; MAIN = ROOT.split('/wt/')[0]+'/project-nexus' if '/wt/' in ROOT else ROOT; TODO = os.environ.get('VISTA_TODO', OUT+'/todo.json'); QUEUE = MAIN+'/.pipeline/run.py'; BUDGET = 200   # seconds after which a job starts no further picture
 READY = OUT+'/ready/'; PEAK = OUT+'/peaks.json'; ROOM = 1000e6; RAW = 250e6; STORE = 450e6   # bytes on the disk for scenes waiting for the card, raw buffers (kept for another development) and cached trees and grounds
 def size(fs): return sum(os.path.getsize(f) for f in fs if os.path.exists(f))
 def trim(pattern, limit):
