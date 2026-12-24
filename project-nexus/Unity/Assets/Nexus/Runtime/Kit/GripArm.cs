@@ -96,9 +96,9 @@ namespace Nexus
             float Cost(float t)
             {
                 float r = t*Mathf.Deg2Rad; Vector3 e = mid+(a*Mathf.Cos(r)+b*Mathf.Sin(r))*h; Vector3 u = (e-s)/a1, f = (w-e)/a2, n = Vector3.Cross(u, f).normalized, c = Vector3.Cross(f, n); float bend = Mathf.Acos(Mathf.Clamp(Vector3.Dot(f, fd), -1, 1))*Mathf.Rad2Deg; Vector3 t0 = f*ta+n*tb+c*tc; float roll = Vector3.SignedAngle(Vector3.ProjectOnPlane(t0, f), Vector3.ProjectOnPlane(th, f), f);
-                return Sq(Mathf.Max(0, bend-6)/28)+Sq(Mathf.Max(0, bend-28)/14)+/* a broken wrist is worse than a pressed sleeve */ Sq(Mathf.Max(0, bend-36)/4)+.45f*Sq(roll/75)+Sq(Mathf.Max(0, Mathf.Abs(roll)-105)/22)+.30f*Sq(t/60)+Sq(Mathf.Max(Bump(w, f), Upper(s, u))/.02f);
+                return Sq(Mathf.Max(0, bend-6)/28)+Sq(Mathf.Max(0, bend-28)/14)+/* a broken wrist is worse than a pressed sleeve */ Sq(Mathf.Max(0, bend-38.5f)/4)+.45f*Sq(roll/75)+Sq(Mathf.Max(0, Mathf.Abs(roll)-105)/22)+.30f*Sq(t/60)+Sq(Mathf.Max(Bump(w, f), Upper(s, u))/.02f);
             }
-            float best = 1e9f, pick = 0; for (int i = -7; i <= 7; i++) { float t = i*14, cost = Cost(t); if (warm) cost += .12f*Sq((t-swivel)/30); if (cost < best) { best = cost; pick = t; } }
+            /* a second reach in the same frame keeps the elbow where the first one put it */ float best = 1e9f, pick = swivel; if (!warm || dt > 0) for (int i = -7; i <= 7; i++) { float t = i*14, cost = Cost(t); if (warm) cost += .12f*Sq((t-swivel)/30); if (cost < best) { best = cost; pick = t; } }
             // the worse the elbow lies, the sooner it moves
             swivel = warm ? Kit.Damp(swivel, pick, dt > 0 ? 14+26*Mathf.Clamp01(Cost(swivel)-best) : 14, dt) : pick; warm = true;
             {
