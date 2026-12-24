@@ -143,6 +143,21 @@ namespace Nexus.Tests
                 Assert.Greater(Lost(0), 0, a.Id);
             }
         }
+        [Test] public void WhoeverLeavesTakesTheirFieldsAlong()
+        {
+            // The first pilot fight stopped here: the owner was gone, the field went on working for them.
+            var oath = Abilities.Get("lantern_oath");
+            var (w, b, me, c) = Scene("sedge", 0, new V3(0, 0, 3));
+            Assert.AreEqual(CastNo.None, c.Cast(oath, At(w.All[1].Feet, 10)));
+            for (int i = 0; i < 300 && b.Fields == 0; i++) c.Tick(b.Tick(1/60f));
+            Assert.Greater(b.Fields, 0);
+            c.Drop(); w.All.Remove(me); b.Forget(me);
+            Assert.AreEqual(0, b.Fields);
+            Assert.IsFalse(b.Cues.Any(q => ReferenceEquals(q.By, me) || ReferenceEquals(q.To, me)));
+            float left = w.All[0].Health;
+            for (int i = 0; i < 300; i++) b.Tick(1/60f);
+            Assert.AreEqual(left, w.All[0].Health); Assert.AreEqual(0, b.Cues.Count);
+        }
         [Test] public void TheFrameRateDoesNotMatter()
         {
             foreach (var a in Fresh)

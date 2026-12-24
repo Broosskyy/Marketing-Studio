@@ -27,7 +27,7 @@ namespace Nexus
         public PilotBody On { get; private set; }
         public float Weight { get; private set; } = 1; float weightT, shieldT; readonly float[] ail = new float[4], ailPower = new float[4];
         public float Held => ail[(int)Ailment.Hold]; public bool Bound => Held > 0 && ailPower[(int)Ailment.Hold] >= Ailments.Full; public float Slowed => ail[(int)Ailment.Slow]; public float Open => ail[(int)Ailment.Open] > 0 ? ailPower[(int)Ailment.Open] : 0; public float Armour => 0;
-        public float LastHit = -99; float air, squash; Transform ride; Vector3 rideAt; Quaternion rideWas; Vector3 wall; float wallT = -9; bool wantsUp;
+        public float LastHit = -99; float air, squash; Transform ride; Vector3 rideAt; Quaternion rideWas; Vector3 wall, wallN = Vector3.back; float wallT = -9; bool wantsUp;
         /// <summary>Numbers for the measurements: fastest speed, highest climb, times the ground was lost while riding.</summary>
         public float Fastest; public int Slips;
 
@@ -99,6 +99,8 @@ namespace Nexus
             if (!ride) return; Vector3 to = ride.TransformPoint(rideAt), d = to-transform.position; if (d.sqrMagnitude > 1e-8f && d.magnitude < Height*4+4) C.Move(d);
             float turn = Mathf.DeltaAngle(rideWas.eulerAngles.y, ride.rotation.eulerAngles.y); if (Mathf.Abs(turn) < 40) Yaw += turn; rideWas = ride.rotation;
         }
+        /// <summary>The body a collider belongs to, by the walker or by a limb. Null for the ground.</summary>
+        public static PilotBody Of(Collider c) { var b = c.GetComponentInParent<PilotBody>(); if (b) return b; var l = c.GetComponentInParent<LimbOf>(); return l ? l.Of : null; }
         void Leave() { ride = null; On = null; }
         void Step(Transform t, PilotBody b) { if (ride != t) { ride = t; rideWas = t.rotation; } On = b; }
 
@@ -121,7 +123,11 @@ namespace Nexus
 
             // Walls: whoever can climb goes up as long as it presses against one.
             Climbing = false;
-            if ((Can & Can.Climb) != 0 && wish.sqrMagnitude > .2f && Time.time-wallT < .12f && Vector3.Dot(wish.normalized, -wall) > .35f) { Climbing = true; V.y = Mathf.Max(V.y, m.Run*.62f*slow); wantsUp = true; }
+            if ((Can & Can.Climb) != 0 && wish.sqrMagnitude > .2f && Time.time-wallT < .12f && Vector3.Dot(wish.normalized, -wall) > .35f) 
+            {
+                // Along the wall as it leans and only lightly against it: pressed on with full speed, a body gets stuck under every overhang.
+                Climbing = true; wantsUp = true; float up = m.Run*.62f*slow; Vector3 side = Vector3.Cross(Vector3.up, wall); V = Vector3.ProjectOnPlane(Vector3.up, wallN).normalized*Mathf.Max(up, V.y > up*2 ? V.y : 0)+side*(Vector3.Dot(wish, side)*m.Run*.5f)-wallN*m.Run*.22f;
+            }
             else if (wantsUp && !Grounded && wish.sqrMagnitude > .2f && Time.time-wallT < .4f) { V += wish*m.Run*dt*6; }
             if (Grounded) wantsUp = false;
 
@@ -136,7 +142,7 @@ namespace Nexus
             if (Grounded && V.y < 0) V.y = -Mathf.Max(.5f, Kit.Flat(V).magnitude*.6f); V.y -= gravity*dt; if (Weight < .3f) V.y = Mathf.Clamp(V.y, -3, 1.6f);
             float fall = V.y; bool was = Grounded; Vector3 before = transform.position; touched = null; var hit = C.Move(V*dt); Grounded = (hit & CollisionFlags.Below) != 0;
             if (Grounded) { air = Time.time; if (!was && fall < -3) { Figure.Land(-fall); if (Height > 5) Quake(Mathf.Clamp01(-fall/14)); } if (V.y < 0) V.y = 0; } if ((hit & CollisionFlags.Above) != 0 && V.y > 0) V.y = 0;
-            if (Grounded && touched) { var b = touched.GetComponentInParent<PilotBody>(); if (b && b != this) { Step(touched.transform, b); rideAt = ride.InverseTransformPoint(transform.position); } else Leave(); }
+            if (Grounded && touched) { var b = Of(touched); if (b && b != this) { Step(touched.transform, b); rideAt = ride.InverseTransformPoint(transform.position); } else Leave(); }
             else if (ride) { if (Climbing || !Grounded && Time.time-air < .15f && fall <= 0) rideAt = ride.InverseTransformPoint(transform.position); else { if (was && !jump) Slips++; Leave(); } }
             // What a wall takes away is gone, otherwise a body keeps pushing with a speed it does not have.
             if (!Climbing) { Vector3 real = (transform.position-before)/dt; if (Kit.Flat(real).sqrMagnitude < Kit.Flat(V).sqrMagnitude*.25f && (hit & CollisionFlags.Sides) != 0) { V.x = Mathf.Lerp(V.x, real.x, .5f); V.z = Mathf.Lerp(V.z, real.z, .5f); } }
@@ -146,7 +152,7 @@ namespace Nexus
         Collider touched;
         void OnControllerColliderHit(ControllerColliderHit h)
         {
-            if (h.normal.y > .35f) touched = h.collider; else if (Mathf.Abs(h.normal.y) < .45f) { wall = Kit.Flat(h.normal).normalized; wallT = Time.time; if (!Grounded && (Can & Can.Climb) != 0) { var b = h.collider.GetComponentInParent<PilotBody>(); if (b && b != this) { Step(h.collider.transform, b); rideAt = ride.InverseTransformPoint(transform.position); } } }
+            if (h.normal.y > .35f) touched = h.collider; else if (Mathf.Abs(h.normal.y) < .45f) { wall = Kit.Flat(h.normal).normalized; wallN = h.normal; wallT = Time.time; if (!Grounded && (Can & Can.Climb) != 0) { var b = Of(h.collider); if (b && b != this) { Step(h.collider.transform, b); rideAt = ride.InverseTransformPoint(transform.position); } } }
             var body = h.collider.attachedRigidbody; if (body && !body.isKinematic && h.moveDirection.y > -.3f) { float k = Mathf.Min(1, Mass/Mathf.Max(.1f, body.mass)); body.AddForceAtPosition(Kit.Flat(h.moveDirection)*Mathf.Min(6, V.magnitude)*k*body.mass*.4f, h.point, ForceMode.Impulse); }
         }
         public void Nudge(Vector3 d) { if (C.enabled) C.Move(d); }

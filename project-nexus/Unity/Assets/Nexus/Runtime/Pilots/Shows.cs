@@ -34,6 +34,8 @@ namespace Nexus
             Dim = Mathf.MoveTowards(Dim, 1, dt*1.4f); Astray = Mathf.MoveTowards(Astray, 0, dt*17);
             for (int i = live.Count-1; i >= 0; i--) if (!live[i].Tick_(dt)) { live[i].Clear(); live.RemoveAt(i); }
         }
+        /// <summary>Somebody left the field: what they cast is gone, and nothing looks for them any more.</summary>
+        public void Forget(PilotBody b) { for (int i = live.Count-1; i >= 0; i--) { if (ReferenceEquals(live[i].Prey, b)) live[i].Prey = null; if (ReferenceEquals(live[i].By, b)) { live[i].Clear(); live.RemoveAt(i); } } }
         public void Clear() { foreach (var s in live) s.Clear(); live.Clear(); Dim = 1; Astray = 0; }
     }
 
@@ -372,7 +374,7 @@ namespace Nexus
         public override void Begin() { Leave = 1.8f; Sfx.Play("servo", By.Center, .5f, 2, 5); }
         protected override void Act(in Cue c) { from = By.Figure.Out; dir = Kit.Flat(Way).normalized; if (dir.sqrMagnitude < .1f) dir = By.transform.forward; Ring_(0); }
         protected override void Beat(in Cue c) => Ring_(c.Index);
-        void Ring_(int k) { rings.Add(T); Sfx.Play("parry", from, .85f, .62f+.05f*k, 12, .01f); Sfx.Play("checkpoint", from, .5f, .5f, 14, .01f); Fx.Warp(from+dir*.5f, 2.2f*W+1.2f, .3f, .07f); F.Eye.Shake(from, .18f, 16); }
+        void Ring_(int k) { rings.Add(T); Sfx.Play("parry", from, .85f, .62f+.05f*k, 12, .01f); Sfx.Play("checkpoint", from, .5f, .5f, 14, .01f); Fx.Warp(from+dir*.3f, 1.3f*W+.4f, .24f, .035f); F.Eye.Shake(from, .18f, 16); }
         protected override void Tick(float dt)
         {
             float range = Def.Radius*W*1.05f; dust -= dt; bool puff = dust < 0; if (puff) dust = .016f;

@@ -40,6 +40,9 @@ namespace Nexus
     /// A tube that is drawn anew every frame along a curve of four points: root, limb, thread, cable. No joints and no weights are needed, and no memory is asked for
     /// after the start. About 0.02 ms for one of 200 points.
     /// </summary>
+    /// <summary>Limbs hang under the field and not under the walker, because they do not turn with it. This leads from a limb back to whose it is.</summary>
+    public sealed class LimbOf : MonoBehaviour { public PilotBody Of; }
+
     public sealed class Vine
     {
         readonly int around, along; readonly Vector3[] v, n; readonly Mesh mesh; public readonly Transform T; readonly MeshRenderer r; readonly float strands, twist; Bounds bounds;
@@ -131,7 +134,7 @@ namespace Nexus
         protected Transform Part(Forge f, string name, Transform parent, params Material[] mats) { var t = f.Make(name, parent, mats); f.Clear(); return t; }
         protected static void Collide(Transform t, Vector3 centre, Vector3 size, PilotBody owner)
         {
-            t.gameObject.layer = L.World; var c = t.gameObject.AddComponent<BoxCollider>(); c.center = centre; c.size = size; var r = t.gameObject.AddComponent<Rigidbody>(); r.isKinematic = true; Physics.IgnoreCollision(owner.C, c);
+            t.gameObject.layer = L.World; t.gameObject.AddComponent<LimbOf>().Of = owner; var c = t.gameObject.AddComponent<BoxCollider>(); c.center = centre; c.size = size; var r = t.gameObject.AddComponent<Rigidbody>(); r.isKinematic = true; Physics.IgnoreCollision(owner.C, c);
         }
         /// <summary>Knee or elbow between two ends, bent towards a hint.</summary>
         protected static Vector3 Joint(Vector3 a, ref Vector3 end, float l1, float l2, Vector3 hint)
