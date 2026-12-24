@@ -133,6 +133,19 @@ def same(where, expected=False):
     if known[0] and own != known[0] and not expected:
         ended.append(where); print("note: Android ended the game by itself: %s, process %s, now %s" % (where, known[0], own or "none")); why_gone("ENDED")
     known[0], known[1] = own, configuration()
+    clear_messages()
+
+
+foreign = []
+
+
+def clear_messages():
+    """Another app of the test device can crash, and Android then puts "Messenger has stopped" on top of the game
+    (run 51687726263). A message about the game itself stays: that would be a real fault."""
+    hit = re.search(r"mCurrentFocus=.*Application (?:Error|Not Responding): ([\w.]+)", shell("dumpsys window windows"))
+    if hit and hit.group(1) != APP:
+        foreign.append(hit.group(1)); print("note: message about another app closed: " + hit.group(1))
+        shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS; am force-stop " + hit.group(1)); time.sleep(1.5)
 
 
 def header(seconds=75):
@@ -142,6 +155,7 @@ def header(seconds=75):
         if not running():
             time.sleep(2)
             if not running(): return picture(None), None
+        clear_messages()
         image = picture(None); found = blue_button(image, 0.0, 0.2)
         if found or time.time() > end: return image, found
         if running() and not in_front() and again < 2: again += 1; print("note: started again, another screen was on top"); start()
@@ -220,8 +234,14 @@ shell("settings put global window_animation_scale 0; settings put global transit
 adb("uninstall", APP)
 check("Success" in adb("install", "-g", apk, limit=300), "installs")
 print("Device settled: %s, %s" % (settled(), configuration()))
+api = int(shell("getprop ro.build.version.sdk"))
 adb("logcat", "-c")
-print(start().strip())
+# Android 7: another app is made to crash on purpose, so that closing its message is tested every time.
+other = re.search(r"package:(\S*messaging\S*)", shell("pm list packages messaging")) if api < 26 else None
+if other:
+    shell("monkey -p %s -c android.intent.category.LAUNCHER 1" % other.group(1)); time.sleep(4)
+    print("Crash of another app on purpose: %s %s" % (other.group(1), shell("su 0 kill -11 $(pidof %s)" % other.group(1)).strip()))
+print(start().strip()[-400:])
 check(wait(running, 20), "starts"); same("start")
 time.sleep(4); picture("01_loading")
 first, menu = header(); picture("02_first_screen")
@@ -232,6 +252,7 @@ if not check(bool(running()) and in_front() and menu is not None, "first screen 
 cutout = re.search(r"DisplayCutout\{insets=Rect\(\d+, (\d+) -", shell("dumpsys window displays"))
 cutout = int(cutout.group(1)) if cutout else 0
 print("Cutout: %d px, menu button: %s" % (cutout, menu))
+if other: print("Messages about other apps closed: %d" % len(foreign))
 check(menu is not None and menu[2] * first.size[1] >= cutout, "the header stays below the camera cutout")
 # First start opens World Eater; the green button at the bottom starts the run.
 tap(0.5, 0.958, 3.0); picture("03_run")
