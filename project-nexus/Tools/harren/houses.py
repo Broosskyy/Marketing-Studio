@@ -127,14 +127,17 @@ def dormer(m, M, wall, top=RO, w=1.25, h=1.15, dep=2.2):
     for s in (1, -1): x = np.array([[-dep/2-.3, dep/2], [-dep/2-.3, dep/2]]); z = s*np.array([[0, 0], [w/2+.2]*2]); y = np.array([[r, r], [r-(w/2+.2)*r/(w/2+.05)]*2])+.03; m.add(top, up_grid(x, y+.05, z, np.stack([x+3, -np.abs(z)*1.4], 2)), G); m.lv < 2 and (m.add(PK, up_grid(x, y-.02, z, np.stack([np.abs(z), x], 2), -1), G), m.add(TI, strip(np.stack([x[:, 0]-.02, y[:, 0]-.08, z[:, 0]], 1), np.stack([x[:, 0]-.02, y[:, 0]+.09, z[:, 0]], 1), (-1, 0, 0)), G))
 SHUT = ('harren_plank', 'harren_cloth_green', 'harren_cloth_red', 'harren_cloth_blue')
 
-def house(lv, seed=0, w=7, d=8, floors=2, fh=2.6, jet=.35, rh=None, turn=False, base=ST, wall=PL, top=RO, shop=False, dorm=1, chim=1, shut=None, flowers=.45, style=None, bay=False, sign=None, lift=True, sidew=.5, stone_up=False):
+def house(lv, seed=0, w=7, d=8, floors=2, fh=2.6, jet=.35, rh=None, turn=False, base=ST, wall=PL, top=RO, shop=False, dorm=1, chim=1, shut=None, flowers=.45, style=None, bay=False, sign=None, lift=True, sidew=.5, stone_up=False, inn=None, arcade=False):
     """floors counts the storeys below the roof. turn: eaves to the street. Returns model, and the colliders on level 0."""
     m = Lod(lv); rng = R(seed+100); m.rng = R(seed+900+lv); style = seed if style is None else style; y = 0.; W, D = w, d; cols = []; cell = (.95, 2.4, 0)[lv]; shut = SHUT[seed % 4] if shut is None else shut
     for f in range(floors):
         h = fh*(1.08 if f == 0 else 1.); g = (f == 0 and base == ST) or stone_up; mt = base if g else wall
-        if f == 0: block(m, ST, W+.18, 2.05, D+.18, (0, -1.6, 0), None, 'nswet'); cols.append(box_col('house', (W+.1, h+1.6, D+.1), (0, h/2-.8, 0)))
+        if f == 0: block(m, ST, W+.18, 2.05, D+.18, (0, -1.6, 0), None, 'nswet'); cols.append(box_col('house', (W+.1, h+1.6, D+.1), (0, h/2-.8, 0)) if not inn else box_col('house', (W+.18, 1.70, D+.18), (0, -.75, 0)))
         else: cols.append(box_col('floor', (W, h, D), (0, y+h/2, 0)))
+        if inn and f == 0:
+            open_ground(m, W, D, h, mt, seed, sidew, arcade, cols); lv == 0 and inn(m, W, D, h, cols)
         for side, (a, b, yaw) in enumerate(((W, D, 0), (D, W, 90), (W, D, 180), (D, W, 270))):
+            if inn and f == 0: continue
             F = T((0, y, 0), yaw) @ T((0, 0, b/2)); y0 = .46 if f == 0 and lv < 2 else 0; face(m, mt, F, -a/2, y0, a/2, h, 0, (seed*1.37+side*2.1, y), cell if lv != 1 else (1.3 if f == 0 else 2.4)); n = max(2, int(round(a/1.65))); bw = a/n; op = {}; dk = n//2 if n % 2 else n//2-(seed % 2)
             for k in range(n):
                 x = -a/2+bw*(k+.5); r = rng.random(3)
@@ -170,6 +173,20 @@ def house(lv, seed=0, w=7, d=8, floors=2, fh=2.6, jet=.35, rh=None, turn=False, 
         h0 = fh*1.08; F = T((0, h0+.25, d/2+jet)); bw = 2.0; up = floors == 2; bh = fh-(.5 if up else .1); br = .16 if up else .75; block(m, wall, bw, bh, .8, (0, 0, .4), F, 'sewb'); window(m, F @ T((0, 0, .8)), 0, .62, 1.3, 1.2, bars=3, flowers=1+seed % 3); [bar(m, TI, F @ T((0, 0, .8)), (q*(bw/2-.08), 0), (q*(bw/2-.08), bh), .16, .05) for q in (-1, 1)]; x = np.array([[-bw/2-.2, bw/2+.2]]*2); zz = np.array([[0, 0], [1.1, 1.1]]); m.add(top, up_grid(x, np.array([[br, br], [0, 0.]])+bh+.02, zz, np.stack([x, -zz*1.2], 2)), F); [m.add(wall, Mesh([(q*bw/2, bh, 0), (q*bw/2, bh, .8), (q*bw/2, bh+br, 0)], [[0, 1, 2]], [(q, 0, 0)]*3, [(0, 0), (.8, 0), (0, .7)]), F) for q in (-1, 1)]; lv == 0 and [block(m, TI, .14, .5, .5, (0, 0, 0), F @ T((q*.7, -.5, .25)), 'sewb') for q in (-1, 1)]
     if sign and lv < 2: hang(m, T((w*.5-.5, fh*1.08-.30, d/2)), sign)
     return m, cols
+def open_ground(m, W, D, h, mt, seed, sidew, arcade, cols):
+    """Ground floor with real openings, floor and ceiling. The door stands open."""
+    from walls import wallm, floor, leaf; rng = R(seed+500); lv = m.lv; t = .42
+    for side, (a, b, yaw) in enumerate(((W, D, 0), (D, W, 90), (W, D, 180), (D, W, 270))):
+        F = T(yaw=yaw) @ T((0, 0, b/2)); n = max(2, int(round(a/1.9))); bw = a/n; hs = []
+        if side == 0 and arcade: hs = [(x, .12, 2.5, h-.55, 'arch') for x in (-a*.32, 0, a*.32)]
+        else:
+            for k in range(n):
+                x = -a/2+bw*(k+.5)
+                if side == 0 and k == n//2: hs.append((x, .12, 1.25, 2.15, 'door')); lv == 0 and leaf(m, F @ T((x, .12, 0)), 1.2, 2.12); lv == 1 and face(m, 'harren_plank_dark', F, x-.62, .12, x+.62, 2.27, -.2)
+                elif side == 0 or rng.random() < sidew: hs.append((x, 1.0, 1.05, 1.15, 'win'))
+        wallm(m, mt, F, a, h, t, hs, cols if lv == 0 else None, inner='harren_plaster')
+    if lv < 2: floor(m, 'harren_plank' if not arcade else 'harren_flag', W-.1, D-.1, .12); floor(m, 'harren_plank_dark', W-.1, D-.1, h-.02, up=-1)
+    if lv == 0: [block(m, 'harren_timber_dark', W-.7, .22, .2, (0, 0, 0), T((0, h-.24, z))) for z in np.linspace(-D/2+1.2, D/2-1.2, 4)]; not arcade and block(m, TR, 2.0, .3, 1.1, (0, 0, 0), T((0 if (int(round(W/1.9)) % 2) else W/max(2, int(round(W/1.9)))/2, -.2, D/2+.5)), 'sewt')
 def face_down(m, W, D, y):
     if m.lv < 2: v = [(-W/2, y, -D/2), (W/2, y, -D/2), (W/2, y, D/2), (-W/2, y, D/2)]; m.add(PK, Mesh(v, [[0, 1, 2], [0, 2, 3]], [(0, -1, 0)]*4, [(q[2], q[0]) for q in v]))
     else: v = [(-W/2, y, -D/2), (W/2, y, -D/2), (W/2, y, D/2), (-W/2, y, D/2)]; m.add(TI, Mesh(v, [[0, 1, 2], [0, 2, 3]], [(0, -1, 0)]*4, [(q[2], q[0]) for q in v]))

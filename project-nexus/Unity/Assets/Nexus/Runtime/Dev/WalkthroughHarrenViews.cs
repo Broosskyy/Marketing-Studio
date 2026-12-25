@@ -1,0 +1,113 @@
+#if !NEXUS_SIM
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEngine;
+
+namespace Nexus
+{
+    /// <summary>
+    /// Part "harrenviews": sixteen fixed viewpoints at eye level in Harrenmark at noon, in the evening and at night, 1920 x 1080, to compare one state of the country with the next.
+    /// -nexus-views 1,5,7 takes only some of them, -nexus-moods noon,night only some hours.
+    /// </summary>
+    public sealed partial class Walkthrough
+    {
+        /// <summary>Name, camera from and to in the metres of the country. The second number is the height above the ground (or above the floor that lies there).</summary>
+        static readonly (string name, Vector3 from, Vector3 to)[] outlooks =
+        {
+            ("valley", new Vector3(-9, 2.2f, -13), new Vector3(66, 14, 330)),
+            ("hillroad", new Vector3(47, 1.8f, 59), new Vector3(-4, 4, 236)),
+            ("bridge", new Vector3(-41, 1.7f, 205), new Vector3(8, 5, 246)),
+            ("deck", new Vector3(-10.5f, 1.75f, 215), new Vector3(30, 12, 300)),
+            ("market", new Vector3(41.2f, 1.75f, 318.7f), new Vector3(70, 7.6f, 341)),
+            ("square", new Vector3(71.5f, 1.8f, 337.5f), new Vector3(42, 7.6f, 322)),
+            ("street", new Vector3(24, 1.75f, 323), new Vector3(-26, 8.4f, 336)),
+            ("church", new Vector3(30, 1.8f, 344), new Vector3(2, 15, 353)),
+            ("mill", new Vector3(75, 1.8f, 222), new Vector3(95, 5, 233)),
+            ("castle", new Vector3(203, 1.8f, 399), new Vector3(163, 53, 377)),
+            ("yard", new Vector3(173, 1.8f, 391), new Vector3(160, 50, 362)),
+            ("tower", new Vector3(157, 1.8f, 366), new Vector3(20, 5, 260)),
+            ("wood", new Vector3(-81, 1.8f, 497), new Vector3(-98, 6, 575)),
+            ("moor", new Vector3(208, 1.9f, 93), new Vector3(275, 2, 74)),
+            ("ruin", new Vector3(271, 1.8f, 616), new Vector3(278, 17, 650)),
+            ("fields", new Vector3(75, 1.8f, 149), new Vector3(62, 14, 330)),
+        };
+
+        IEnumerator HarrenViews()
+        {
+            var h = Game.Hero;
+            string which = Option("-nexus-views"), hours = Option("-nexus-moods");
+            var pick = which.Length > 0 ? which.Split(',').Select(int.Parse).Select(i => i-1).ToArray() : Enumerable.Range(0, outlooks.Length).ToArray();
+            var when = tempers.Where(m => m.name != "rain" && hours.Length == 0 || hours.Split(',').Contains(m.name)).ToArray();
+            Game.Profile.Raise("hm_gate");
+            Game.Profile.Raise("hm_seen");
+            Harren.I.Direct("post_station");
+            yield return Until(() => Harren.Inside && !Harren.Crossing, 60);
+            Check("the country is there", Harren.Inside);
+            Look.Drift = false;
+            Look.Rate = 0;
+            Game.God = true;
+            Eye(1920, 1080, 60);
+            settle = 10;
+            var t = new StringBuilder("view;mood;triangles;"+Tone.Head+"\n");
+            var sheet = new Sheet(when.Length, pick.Length, 480, 270);
+            for (int y = 0; y < pick.Length; y++)
+            {
+                var v = outlooks[pick[y]];
+                Vector3 p = Harren.Out(v.from.x, 0, v.from.z), to = Harren.Out(v.to.x, v.to.y, v.to.z);
+                Vector3 back = (p-to); back.y = 0; back = back.normalized;
+                Harren.Prepare(p);
+                yield return null;
+                Physics.SyncTransforms();
+                Vector3 high = p+Vector3.up*(v.name == "tower" ? 72 : v.name == "castle" || v.name == "yard" ? 60 : v.name == "valley" ? 60 : 9);
+                float floor = Physics.Raycast(high, Vector3.down, out var ground, 90, L.Solid, QueryTriggerInteraction.Ignore) ? ground.point.y : 0;
+                Check($"{v.name}: there is a floor at {floor:0.0} m", ground.collider);
+                h.Teleport(new Vector3(p.x, floor+.1f, p.z)+back*1.2f, 0);
+                yield return Wait(1.8f);
+                yield return Until(() => Harren.I.Stream.Waiting == 0, 8);
+                Cam.Free = true;
+                Vector3 eyeAt = new Vector3(p.x, floor+v.from.y, p.z);
+                Cam.View.transform.SetPositionAndRotation(eyeAt, Quaternion.LookRotation(to-eyeAt));
+                for (int x = 0; x < when.Length; x++)
+                {
+                    Look.Hour = when[x].hour;
+                    Look.Set(when[x].sky, true);
+                    yield return Calm();
+                    yield return Wait(1.4f);
+                    Follow();
+                    eye.fieldOfView = 60;
+                    yield return Toned(false);
+                    File.WriteAllBytes(Path.Combine(outDir, $"{v.name}_{when[x].name}.jpg"), cell.EncodeToJPG(92));
+                    t.AppendLine(v.name+";"+when[x].name+";"+Drawn(eye)+";"+tone.Row);
+                    var small = Small(cell, 480, 270);
+                    sheet.Put(x, y, small);
+                    Destroy(small);
+                }
+                Cam.Free = false;
+            }
+            sheet.Save("harrenviews");
+            Table("harrenviews", t);
+            Game.God = false;
+            Check($"{pick.Length*when.Length} pictures from fixed viewpoints were taken", true);
+        }
+
+        /// <summary>Triangles of everything that is on and inside the picture, an estimate without shadows.</summary>
+        static int Drawn(Camera c)
+        {
+            var planes = GeometryUtility.CalculateFrustumPlanes(c);
+            long n = 0;
+            foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if (!r.isVisible || !r.enabled || !GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue;
+                var f = r.GetComponent<MeshFilter>();
+                if (f && f.sharedMesh) for (int s = 0; s < f.sharedMesh.subMeshCount; s++) n += f.sharedMesh.GetIndexCount(s)/3;
+            }
+            return (int)Mathf.Min(n, int.MaxValue);
+        }
+    }
+}
+#else
+namespace Nexus { public sealed partial class Walkthrough { System.Collections.IEnumerator HarrenViews() { yield break; } } }
+#endif
