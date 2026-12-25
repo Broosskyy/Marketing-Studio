@@ -61,7 +61,7 @@ WALKS = ('road_town', 'street_north', 'street_west', 'street_ring', 'street_chur
 # ---------------------------------------------------------------- places: flattened ground (x, z, inner radius, outer radius, height or None)
 FERRY = (lambda s: RIVER.at(s)+(lambda t: np.array([t[1], -t[0]])*np.sign(-t[0]*1.))(RIVER.dir(s))*18.5)(RIVER.near(np.array([-150.]), np.array([325.]))[1][0])
 MILL = (lambda s: (RIVER.at(s), RIVER.dir(s)))(RIVER.near(np.array([92.]), np.array([210.]))[1][0]); _n = np.array([-MILL[1][1], MILL[1][0]]); _n = _n*np.sign(_n[1]); MILL = MILL[0]+_n*22.; MILLYAW = math.degrees(math.atan2(_n[0], _n[1]))   # wheel side towards the river
-MOOR = np.array([262., 78.]); RUIN = np.array([276., 646.]); GLADE = np.array([-98., 622.]); FIELD = np.array([112., 104.])
+MOOR = np.array([262., 78.]); RUIN = np.array([276., 646.]); GLADE = np.array([-98., 622.]); FIELD = np.array([112., 104.]); LINE = np.array([-82., 388.])   # LINE: open field for the battle, free of trees within 38 m, castle above the roofs of the town
 SITES = [(0, -26, 24, 38, 40.2), (CH[0], CH[1], 33, 41, CASTLE_Y), (GLADE[0], GLADE[1], 15, 28, None), (RUIN[0], RUIN[1], 24, 40, None), (MILL[0], MILL[1], 9, 17, 2.6), (-214, 196, 11, 20, None), (-30, 772, 12, 22, None), (330, 330, 12, 22, None), (-128, 178, 17, 28, None), (212, 230, 14, 25, None), (-140, 520, 6, 12, None), (300, 470, 8, 16, None), (-250, 330, 9, 16, None)]
 CAMPS = [(-214, 196, 40), (-30, 772, 200), (330, 330, 250)]
 
@@ -72,8 +72,8 @@ def _falls(x, z, y):
     q = np.stack([x-CH[0], z-CH[1]], -1) @ rot(FALLYAW); u, r = q[..., 0], q[..., 1]; near = (np.abs(u) < 40) & (r > 25) & (r < 100); F = FALLS
     if near.any():
         n1 = nfbm(x/7, z/7, 0, 4, 91)-.5; n2 = nfbm(x/2.6, z/2.6, 0, 3, 92)-.5; a = np.abs(u)+7*n1; rr = r+2.6*n1*smooth(1.5, 6, np.abs(u))+1.0*n2*smooth(2, 4, np.abs(u)); t = np.interp(rr, [30, F['lip'], F['lip']+1.9, F['ledge']+3.5, F['lip2'], F['lip2']+1.9, 84, 90], [CASTLE_Y, 41.9, F['y1']+.3, F['y1']+.2, F['y1']+.5, F['y2']+.7, F['y2']+.9, F['y2']+.9])+1.6*n2*smooth(3, 6, np.abs(u))
-        w = smooth(17, 10.5, a)*smooth(32, 37, r)*smooth(88, 79, r)*near; y = y*(1-w)+t*w; y = np.where(near & (r > 28) & (r < F['lip']+.8), np.minimum(y, F['y0']-.35+np.maximum(np.abs(u)-2.0+n2, 0)*.8), y)
-        for c, y0, a, b in ((F['ledge'], F['y1'], 7.6, 5.2), (F['basin'], F['y2'], 10.2, 8.8)): e = np.hypot(u/a, (r-c)/b)+.25*n1; y = np.where(near, np.minimum(y, y0-1.1+np.clip(e-.55, 0, 1.2)*2.6+np.maximum(e-1.1, 0)*60), y); y = np.where(near & (np.abs(e-1.08) < .14) & ~((np.abs(u) < 4) & (r > c)), np.maximum(y, y0+.12), y)
+        w = smooth(21, 14, a)*smooth(32, 37, r)*smooth(88, 79, r)*near; y = y*(1-w)+t*w; y = np.where(near & (r > 28) & (r < F['lip']+.8), np.minimum(y, F['y0']-.35+np.maximum(np.abs(u)-2.0-3.4*smooth(34, 45, r)+n2, 0)*.8), y)
+        for c, y0, a, b in ((F['ledge'], F['y1'], 9.9, 5.2), (F['basin'], F['y2'], 12.0, 8.8)): e = np.hypot(u/a, (r-c)/b)+.25*n1; y = np.where(near, np.minimum(y, y0-1.1+np.clip(e-.55, 0, 1.2)*2.6+np.maximum(e-1.1, 0)*60), y); y = np.where(near & (np.abs(e-1.08) < .14) & ~((np.abs(u) < 4) & (r > c)), np.maximum(y, y0+.12), y)
     if BROOK['y'] is not None:
         l = BROOK['line']; d, s = l.near(x, z); S = np.interp(s, l.s, BROOK['y']); n2 = nfbm(x/3, z/3, 0, 2, 93)-.5; k = smooth(9, 3.4, d); y = np.where(d < 9, y*(1-k)+k*np.where(S > .25, np.maximum(np.minimum(y, S+.5+(d-2)*.2), S+.12), np.minimum(y, S+.5+(d-2)*.2)), y); y = np.where(d < 9, np.minimum(y, S-.55+np.maximum(d-1.2+n2, 0)*.62), y)
     return y
