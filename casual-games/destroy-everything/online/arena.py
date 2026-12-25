@@ -137,6 +137,16 @@ class ArenaHub:
         with self.lock:
             self.closing=True
             self.queue.clear()
+    def send_over(self):
+        """Another copy of the server has taken over: whoever is not fighting here connects again and lands there.
+        A result that has not got through yet still does."""
+        with self.lock:
+            idle=[]
+            for link in self.links.values():
+                r=self._room(link.pid)
+                if not r or (r["status"]!="active" and r["age"]>=2 and link.told==r["id"]): idle.append(link)
+        for link in idle: link.close(1012,"Server moved")
+        return len(idle)
 
     # ---------- start ----------
     def scene(self,pids,wish=None):

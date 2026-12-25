@@ -49,7 +49,7 @@ Anleitung: `docs/09_VERCEL.md`. Der Server nutzt dort Postgres (`DATABASE_URL`);
 Tests gegen Postgres: `DESTROY_TEST_DATABASE_URL=postgresql://… python3 -m unittest test_server test_arena test_live test_gate test_services test_store test_google`. **Achtung:** Das löscht diese Datenbank.
 
 ### Bevor das öffentlich gehen kann (nicht erledigt, braucht deine Freigabe)
-- Hosting: Vercel (ohne Live-Arenen) und ein eigener Server (`docs/11_SERVER.md`) sind vorbereitet. Kosten werden vorher geklärt.
+- Hosting: geplant ist Render (`render.yaml`, Anleitung `docs/12_RENDER.md`). Vercel (ohne Live-Arenen) und ein eigener Server (`docs/11_SERVER.md`) sind auch vorbereitet. Kosten werden vorher geklärt.
 - E-Mail für Passwort-Vergessen fehlt. Bis dahin setzt der Support das Passwort im Dashboard zurück.
 - Zugangsdaten für Google-Anmeldung und Kaufprüfung, Google-Billing-Baustein in der App, AdMob-Serverbestätigung.
 - Datenschutzerklärung und Impressum anpassen.

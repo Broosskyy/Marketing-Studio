@@ -1,0 +1,55 @@
+# Destroy Everything on Render: game server and database in Frankfurt. Guide: docs/12_RENDER.md
+# Nothing happens by itself: this file only counts after you connect it on render.com, and
+# new versions only go live when you press "Manual Deploy" there.
+# Paths start at the top of the repository. Checked by online/dev/render_check.py.
+services:
+  - type: web
+    name: destroy-everything
+    runtime: docker
+    region: frankfurt
+    plan: 0.5c-512mb
+    branch: main
+    dockerfilePath: ./casual-games/destroy-everything/online/host/Dockerfile
+    dockerContext: ./casual-games/destroy-everything/online
+    autoDeployTrigger: "off"
+    numInstances: 1
+    healthCheckPath: /health
+    # Running fights may end before the old copy stops; the longest one takes four minutes.
+    maxShutdownDelaySeconds: 300
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: DESTROY_DB
+        fromDatabase:
+          name: destroy-everything-db
+          property: connectionString
+      # Tells the server how Render hands on the visitors' addresses and that two copies overlap during an update.
+      - key: DESTROY_BEHIND_PROXY
+        value: render
+      - key: DESTROY_ORIGINS
+        value: https://broosskyy.github.io
+      - key: DESTROY_ADMIN_REMOTE
+        value: "1"
+      - key: DESTROY_REQUIRE_TOTP
+        value: "1"
+      # Two copies at once during an update, and the database has little memory.
+      - key: DESTROY_DB_CONNECTIONS
+        value: "20"
+      # Later, for purchases and "Sign in with Google". Only ever filled in on render.com.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_PLAY_PACKAGE
+        value: com.broosskyy.destroyeverything
+      - key: GOOGLE_PLAY_SERVICE_ACCOUNT
+        sync: false
+
+databases:
+  - name: destroy-everything-db
+    region: frankfurt
+    plan: 0.1c-256mb
+    databaseName: destroy
+    user: destroy
+    postgresMajorVersion: "17"
+    diskSizeGB: 1
+    # Nobody from the internet reaches the database, only the server above.
+    ipAllowList: []

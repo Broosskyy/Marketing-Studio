@@ -1,8 +1,10 @@
 """The permanently running server behind a TLS front: who is asking, how often, and what happens when it stops."""
 import http.client,json,os,socket,tempfile,threading,time,unittest
+from unittest import mock
 from email.message import Message
 import testdb
 import admin_api,arena,gate,live,server
+import db as dbx
 from server import Game,forget_again
 from test_live import Client
 
@@ -20,6 +22,16 @@ class VisitorTests(unittest.TestCase):
         self.assertEqual(ask(("X-Forwarded-For","nonsense")),"unknown")
         self.assertEqual(ask(("X-Forwarded-For","2001:db8::1")),"2001:db8::1")
         self.assertEqual(ask(),"127.0.0.1")        # the health check from the same machine
+    def test_render(self):
+        ask=lambda *pairs: gate.visitor("10.1.2.3",headers(*pairs),gate.RENDER)
+        self.assertEqual(ask(("X-Forwarded-For","127.0.0.1, 203.0.113.7, 10.9.9.9"),("CF-Connecting-IP","203.0.113.7")),"203.0.113.7")
+        self.assertEqual(ask(("CF-Connecting-IP","2001:db8::1")),"2001:db8::1")
+        self.assertEqual(ask(("CF-Connecting-IP","::ffff:203.0.113.7")),"203.0.113.7")
+        # Never this machine, and never somebody the visitor chose.
+        for bad in ("127.0.0.1","::1","::ffff:127.0.0.1","0.0.0.0","nonsense",""): self.assertEqual(ask(("CF-Connecting-IP",bad)),"unknown")
+        self.assertEqual(ask(("CF-Connecting-IP","203.0.113.7"),("CF-Connecting-IP","203.0.113.8")),"unknown")
+        self.assertEqual(ask(("X-Forwarded-For","203.0.113.7")),"unknown")
+        self.assertEqual(gate.visitor("127.0.0.1",headers(),gate.RENDER),"unknown")
     def test_unannounced_front_is_never_local(self):
         for name in gate.FRONT_HEADERS: self.assertEqual(gate.visitor("127.0.0.1",headers((name,"127.0.0.1")),False),"unknown")
         self.assertEqual(gate.visitor("127.0.0.1",headers(),False),"127.0.0.1")
@@ -140,6 +152,83 @@ class PlainServerTests(ServerTests):
     test_registrations_are_counted_per_visitor=test_too_many_passwords=test_connections_per_visitor=None
     test_broken_request_does_not_end_anything=test_stopping_lets_fights_end=test_second_signal_stops_at_once=None
 
+class HandoverTests(unittest.TestCase):
+    """Render starts the new copy while the old one still runs, both on the same database."""
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.path=testdb.target(self.tmp.name,"test.db")
+        self.copies=[]
+        patch=mock.patch.dict(os.environ,{"DESTROY_BEHIND_PROXY":"render"})
+        patch.start(); self.addCleanup(patch.stop)
+    def tearDown(self):
+        for copy in self.copies: copy["close"](); copy["close"]()
+        for copy in self.copies: copy["thread"].join(10)
+        self.tmp.cleanup()
+    def start(self):
+        up,copy=threading.Event(),{}
+        def ready(web,close_down):
+            copy.update(port=web.server_address[1],close=close_down)
+            up.set()
+        copy["thread"]=threading.Thread(target=server.serve,args=(self.path,"127.0.0.1",0,set()),kwargs={"behind_proxy":gate.RENDER,"ready":ready,"handover":True},daemon=True)
+        copy["thread"].start()
+        self.assertTrue(up.wait(10))
+        self.copies.append(copy)
+        return copy["port"]
+    def ask(self,port,method,path,body=None,token="",visitor="203.0.113.7"):
+        line=http.client.HTTPConnection("127.0.0.1",port,timeout=10)
+        head={"Authorization":"Bearer "+token} if token else {}
+        if visitor: head["CF-Connecting-IP"]=visitor
+        line.request(method,path,json.dumps(body) if body is not None else None,head)
+        answer=line.getresponse()
+        data=answer.read()
+        line.close()
+        return answer.status,json.loads(data) if data[:1]==b"{" else data
+    def link(self,port,token): return Client(port,token,forwarded="203.0.113.7",by="CF-Connecting-IP")
+    def test_the_new_copy_takes_over(self):
+        old=self.start()
+        one,two=(self.ask(old,"POST","/register",{"name":n,"password":"correct-password"})[1]["token"] for n in ("Alice","Bobby"))
+        fighting,looking=self.link(old,one),self.link(old,two)
+        looking.read("you")
+        room=self.ask(old,"POST","/arena/solo",{},one)[1]["arena"]["id"]
+        self.assertEqual(self.ask(old,"POST","/arena/search",{"mode":"pvp"},two)[0],200)
+        new=self.start()
+        # The host's own tests do not count as visitors.
+        for _ in range(3): self.assertEqual(self.ask(new,"GET","/health",visitor="")[0],200)
+        self.assertEqual(self.ask(new,"HEAD","/",visitor="")[0],200)
+        time.sleep(2.6)
+        self.assertIsNotNone(self.ask(old,"GET","/arena/search",token=two)[1]["search"])
+        # The first real one does.
+        self.assertEqual(self.ask(new,"GET","/me",token=two)[0],200)
+        self.assertEqual(looking.read("closed"),{"closed":1012})
+        self.assertEqual(self.ask(old,"POST","/arena/search",{"mode":"pvp"},two)[1]["error"],arena.RESTARTING)
+        self.assertEqual(self.ask(new,"POST","/arena/search",{"mode":"pvp"},two)[0],200)
+        again=self.link(new,two)
+        again.read("you")
+        for _ in range(60): state=fighting.read("arena")["arena"]
+        self.assertEqual((state["id"],state["status"]),(room,"active"))
+        # The old copy stays relieved, whoever still reaches it; the new one keeps everybody.
+        self.ask(old,"GET","/me",token=one)
+        time.sleep(2.6)
+        self.assertIsNotNone(self.ask(new,"GET","/arena/search",token=two)[1]["search"])
+        # Its last fight ends, the result arrives, then the player is sent over too.
+        self.ask(old,"POST","/arena/leave",{},one)
+        while True:
+            message=fighting.read()
+            if "closed" in message: break
+        self.assertEqual(message["closed"],1012)
+        for client in (fighting,looking,again): client.close()
+    def test_start_list_tells_when_visitors_look_alike(self):
+        port=self.start()
+        game=Game(self.path)
+        steps=lambda: self.steps(game)
+        self.assertNotIn("backup",steps())
+        self.assertTrue(steps()["visitors"])
+        game.nameless=1
+        self.assertFalse(steps()["visitors"])
+        self.assertEqual(self.ask(port,"GET","/admin",visitor="")[0],404)
+    def steps(self,game):
+        with game.connect() as db: return {s["key"]:s["ok"] for s in admin_api.checklist(game,db,int(time.time()))}
+
 class ClockTests(unittest.TestCase):
     def test_load_and_errors(self):
         from arena import ArenaHub,ArenaError,DT
@@ -162,6 +251,24 @@ class ClockTests(unittest.TestCase):
         hub.create([(1,"Alice")],"coop",source="solo")
         hub.close()
         with self.assertRaises(ArenaError): hub.create([(2,"Bobby")],"coop",source="solo")
+
+class KeptConnectionTests(unittest.TestCase):
+    @unittest.skipUnless(os.getenv("DESTROY_TEST_DATABASE_URL"),"Postgres only")
+    def test_a_connection_the_database_ended_is_replaced(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(dbx,"KEEP",2):
+            game=Game(testdb.target(folder,"kept.db"))
+            number=lambda: self.within(game,"SELECT pg_backend_pid()")
+            first=number()
+            self.assertEqual(number(),first)                                    # used again
+            with self.assertRaises(ZeroDivisionError), game.connect() as db:    # an error in between leaves nothing open
+                db.execute("INSERT INTO serving(id,copy,since) VALUES(1,'x',1)"); 1/0
+            self.assertEqual(self.within(game,"SELECT COUNT(*) FROM serving"),0)
+            import psycopg
+            with psycopg.connect(os.environ["DESTROY_TEST_DATABASE_URL"],autocommit=True) as other: other.execute("SELECT pg_terminate_backend(%s)",(first,))
+            time.sleep(0.2)
+            self.assertNotEqual(number(),first)
+    def within(self,game,sql):
+        with game.connect() as db: return db.execute(sql).fetchone()[0]
 
 class RestoreTests(unittest.TestCase):
     def test_deleted_accounts_stay_deleted(self):

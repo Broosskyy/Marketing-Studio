@@ -6,7 +6,7 @@
 
 ## Deutsch
 **Verantwortlich:** [Name], [ladungsfähige Anschrift], [E-Mail]
-**Hosting:** [Anbieter, Anschrift, Serverstandort; Vertrag zur Auftragsverarbeitung abgeschlossen am …]
+**Hosting:** [Bei Render: Render Services, Inc., USA, Anschrift laut render.com; Server und Datenbank in Frankfurt; Grundlage für den Zugriff aus den USA laut Vertrag mit Render eintragen; Vertrag zur Auftragsverarbeitung abgeschlossen am …]
 
 **Kurzfassung:** Ohne Konto bleibt alles auf deinem Gerät. Mit Konto speichern wir nur, was das Online-Spiel braucht. Es gibt keine Werbung, keine Analyse-Dienste und keine Weitergabe an Dritte zu Werbezwecken.
 
@@ -27,7 +27,7 @@ Stand: [Datum]
 
 ## English
 **Controller:** [Name], [address], [e-mail]
-**Hosting:** [provider, address, server location]
+**Hosting:** [With Render: Render Services, Inc., USA, address as on render.com; server and database in Frankfurt; add the legal basis for access from the USA]
 
 **Summary:** Without an account everything stays on your device. With an account we store only what the online game needs. No ads, no analytics, no sharing with third parties for advertising.
 

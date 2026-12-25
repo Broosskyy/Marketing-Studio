@@ -31,6 +31,7 @@ PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS players(
  id INTEGER PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE UNIQUE,
  password TEXT NOT NULL, wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS serving(id INTEGER PRIMARY KEY, copy TEXT NOT NULL, since INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions(
  token TEXT PRIMARY KEY, player INTEGER NOT NULL REFERENCES players(id),
  expires INTEGER NOT NULL);
@@ -104,6 +105,7 @@ class Game:
         # Live arenas run in this process at 20 Hz; a serverless host (Vercel) cannot keep them.
         self.realtime=bool(realtime)
         self.arena=ArenaHub()
+        self.nameless=0         # requests from outside whose sender the host did not tell (see gate.py)
         with self.connect() as db:
             # Several serverless instances may start at once: only one migrates at a time.
             if db_is_pg(db): db.execute("SELECT pg_advisory_xact_lock(4243)")
@@ -119,6 +121,14 @@ class Game:
             admin_api.migrate(db)
     def connect(self):
         return dbx.connect(self.path)
+    # Some hosts (Render) start the new copy of the server while the old one still runs, and send visitors to the new one
+    # once it answers. Fights live in memory, so the old copy has to notice and let its players go.
+    def take_over(self,copy):
+        with self.connect() as db:
+            dbx.lock_writes(db,"POST")
+            db.execute("INSERT INTO serving(id,copy,since) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET copy=excluded.copy,since=excluded.since",(copy,int(time.time())))
+    def in_charge(self,copy):
+        with self.connect() as db: return db.execute("SELECT copy FROM serving WHERE id=1").fetchone()[0]==copy
     def _session(self,db,pid,now,remember=False):
         token=secrets.token_urlsafe(32)
         expires=now+(SESSION_LONG if remember is True else SESSION_SHORT)
@@ -712,12 +722,24 @@ AT_ONCE=48              # requests worked on at the same time; more only wait fo
 CLOCK_GONE=5            # seconds without a step: something is badly wrong
 STOP_SECONDS=250        # the longest fight (co-op) takes 240 seconds
 
-def serve(path,host,port,origins,test_payments=False,admin_remote=False,behind_proxy=False,stop_seconds=STOP_SECONDS,ready=None):
-    """The permanently running server. ready(web, close_down) is called once it answers (tests)."""
+def serve(path,host,port,origins,test_payments=False,admin_remote=False,behind_proxy=False,stop_seconds=STOP_SECONDS,ready=None,handover=False):
+    """The permanently running server. ready(web, close_down) is called once it answers (tests).
+    handover: a newer copy may take over while this one still runs (see Game.take_over)."""
     game=Game(path,test_payments)
     entrance=gate.Gate()
     places=threading.BoundedSemaphore(AT_ONCE)
     warned=[]
+    copy=secrets.token_hex(8)
+    charge=threading.Lock()
+    mine={"taken":not handover,"over":False}
+    def take_charge():
+        """The first visitor from outside proves that this copy gets the visitors now. The host's own tests do not count."""
+        with charge:
+            if mine["taken"]: return
+            try:
+                game.take_over(copy)
+                mine["taken"]=True
+            except dbx.errors(): pass       # the next visitor tries again
     class Handler(BaseHTTPRequestHandler):
         server_version="DestroyEverything"
         sys_version=""
@@ -729,6 +751,8 @@ def serve(path,host,port,origins,test_payments=False,admin_remote=False,behind_p
             if who=="unknown" and not behind_proxy and not warned:
                 warned.append(1)
                 print("Requests come through a proxy. Start the server with --behind-proxy, otherwise all visitors count as one.",flush=True)
+            if who=="unknown" and behind_proxy and urlsplit(self.path).path!="/health" and self.command!="HEAD": game.nameless+=1
+            if not mine["taken"] and who!="unknown" and urlsplit(self.path).path!="/health": take_charge()
             wait=entrance.wait(who,urlsplit(self.path).path)
             if wait: status,headers,data=429,[("Content-Type","application/json"),("Retry-After",str(wait))]+JSON_HEADERS,json.dumps({"error":"Too many attempts, try again in %d s" % wait}).encode()
             elif self.command=="GET" and live.wants_live(self): return live.serve(self,game,origins,"" if local_client(who) else gate.group(who))
@@ -752,13 +776,20 @@ def serve(path,host,port,origins,test_payments=False,admin_remote=False,behind_p
             try: self._handle()
             except OSError: self.close_connection=True
         do_GET=do_POST=do_OPTIONS=_quiet
+        def do_HEAD(self):
+            """Hosts ask like this whether somebody is there."""
+            self.send_response(200)
+            self.send_header("Content-Length","0")
+            self.end_headers()
     stop=threading.Event()
     leaving=threading.Event()
     def settle(result):
         try: game.settle_arena(result)
         except dbx.errors() as error: print("Arena %d could not be stored: %s" % (result["id"],type(error).__name__),flush=True)
     worker=threading.Thread(target=game.arena.run,args=(stop,settle),daemon=True)
-    web=ThreadingHTTPServer((host,port),Handler)
+    class Web(ThreadingHTTPServer):
+        request_queue_size=256      # many phones at once; the default of 5 turns the sixth away
+    web=Web((host,port),Handler)
     web.daemon_threads=True
     def close_down(*_):
         """First signal: no new arenas, running fights may end. Second signal: stop now."""
@@ -773,7 +804,15 @@ def serve(path,host,port,origins,test_payments=False,admin_remote=False,behind_p
             web.shutdown()
         threading.Thread(target=wait,daemon=True).start()
     def watch():
-        while not stop.wait(5):
+        while not stop.wait(2 if handover else 5):
+            if handover and mine["taken"]:
+                try:
+                    if not mine["over"] and not game.in_charge(copy):
+                        mine["over"]=True
+                        game.arena.close()
+                        print("A newer copy has taken over: %d fights still running here" % game.arena.running(),flush=True)
+                except dbx.errors(): pass
+                if mine["over"]: game.arena.send_over()
             if game.arena.silent()>30:
                 print("The arena clock has stopped, ending the server so that it is started again",flush=True)
                 os._exit(3)
@@ -848,4 +887,5 @@ if __name__=="__main__":
         print("Accounts deleted again: %d" % forget_again(Game(args.db),args.forget_from))
         sys.exit(0)
     print("Destroy Everything server on http://%s:%d  (dashboard: /admin, test payments: %s)" % (args.host,args.port,"on" if args.test_payments else "off"),flush=True)
-    serve(args.db,args.host,args.port,{x for x in os.getenv("DESTROY_ORIGINS","").split(",") if x},args.test_payments,args.admin_remote,args.behind_proxy)
+    on_render=os.getenv("DESTROY_BEHIND_PROXY","")==gate.RENDER
+    serve(args.db,args.host,args.port,{x for x in os.getenv("DESTROY_ORIGINS","").split(",") if x},args.test_payments,args.admin_remote,gate.RENDER if on_render else args.behind_proxy,handover=on_render)

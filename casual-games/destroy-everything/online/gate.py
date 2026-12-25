@@ -13,8 +13,19 @@ ANY=(80.0,400)            # requests per second, and how many at once
 PASSWORD=(0.5,30)         # these cost the server real work: 30 per minute
 PASSWORD_PATHS=("/login","/register","/recover","/auth/google","/admin/api/login")
 
+RENDER="render"
+
 def visitor(peer,headers,behind_proxy):
-    """The address of whoever is asking. Only the entry added by our own front counts; the rest can be made up."""
+    """The address of whoever is asking. Only the entry added by our own front counts; the rest can be made up.
+    behind_proxy: False, True (Caddy, nginx: last entry of X-Forwarded-For) or RENDER."""
+    if behind_proxy==RENDER:
+        # Render puts its own machines at the end of X-Forwarded-For and leaves in what the visitor made up. Every
+        # public request passes Cloudflare, which overwrites this header. Nobody out there is "this machine".
+        given=headers.get_all("CF-Connecting-IP") or []
+        try: ip=ipaddress.ip_address(given[0].strip()) if len(given)==1 else None
+        except ValueError: ip=None
+        ip=getattr(ip,"ipv4_mapped",None) or ip
+        return "unknown" if ip is None or ip.is_loopback or ip.is_unspecified else str(ip)
     if behind_proxy:
         passed=",".join(headers.get_all("X-Forwarded-For") or []).split(",")[-1].strip()
         if not passed: return peer

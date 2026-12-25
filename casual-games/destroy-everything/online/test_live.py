@@ -6,12 +6,12 @@ from server import Game,APIError
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 
 class Client:
-    def __init__(self,port,token=None,origin=None,key=None,version="13",forwarded=None):
+    def __init__(self,port,token=None,origin=None,key=None,version="13",forwarded=None,by="X-Forwarded-For"):
         self.sock=socket.create_connection(("127.0.0.1",port),timeout=5)
         self.key=key or base64.b64encode(os.urandom(16)).decode()
         lines=["GET /arena/live HTTP/1.1","Host: 127.0.0.1:%d" % port,"Upgrade: websocket","Connection: Upgrade","Sec-WebSocket-Key: "+self.key,"Sec-WebSocket-Version: "+version]
         if origin: lines.append("Origin: "+origin)
-        if forwarded: lines.append("X-Forwarded-For: "+forwarded)
+        if forwarded: lines.append(by+": "+forwarded)
         self.sock.sendall(("\r\n".join(lines)+"\r\n\r\n").encode())
         self.stream=self.sock.makefile("rb")
         self.status=int(self.stream.readline().split()[1])

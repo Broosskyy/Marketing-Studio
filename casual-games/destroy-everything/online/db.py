@@ -10,6 +10,7 @@ import os
 import re
 import sqlite3
 import threading
+import time
 
 # Tables whose INSERT should report the new id (sqlite: cursor.lastrowid).
 ID_TABLES = {"players","guilds","matches","lobbies","world_boss_hits","admins","audit","saves","gifts","tickets","ticket_messages","reports","guild_posts","events"}
@@ -86,6 +87,9 @@ class PgConnection:
     def commit(self): self._conn.commit()
     def rollback(self): self._conn.rollback()
     def close(self): self._conn.close()
+    def idle(self):
+        """Nothing open, nothing broken."""
+        return not self._conn.closed and self._conn.info.transaction_status.name=="IDLE"
 
 def lock_writes(db,method):
     """SQLite serialises writers with BEGIN IMMEDIATE; Postgres gets one advisory lock per write request."""
@@ -114,10 +118,39 @@ def connect(target):
     """Commit on success, roll back on error, always close."""
     with _place(target),_connect(target) as db: yield db
 
+# Opening a connection costs a small database more than most requests. A permanently running server keeps some.
+KEEP=int(os.getenv("DESTROY_DB_KEEP","0"))
+KEEP_SECONDS=300
+_kept=[]            # (target, connection, since)
+_kept_lock=threading.Lock()
+
+def _take_kept(target):
+    while True:
+        with _kept_lock:
+            found=next((k for k in reversed(_kept) if k[0]==target),None)
+            if not found: return None
+            _kept.remove(found)
+        _target,db,since=found
+        try:
+            # The database may have been restarted since then.
+            if time.monotonic()-since<KEEP_SECONDS:
+                db.execute("SELECT 1")
+                return db
+        except errors(): pass
+        with contextlib.suppress(*errors()): db.close()
+
+def _give_back(target,db):
+    """True if the connection is clean and was kept."""
+    if not KEEP or not getattr(db,"postgres",False) or not db.idle(): return False
+    with _kept_lock:
+        if len(_kept)>=KEEP: return False
+        _kept.append((target,db,time.monotonic()))
+        return True
+
 @contextlib.contextmanager
 def _connect(target):
     if is_postgres(target):
-        db=PgConnection(target)
+        db=(_take_kept(target) if KEEP else None) or PgConnection(target)
     else:
         db=sqlite3.connect(target,timeout=10)
         db.row_factory=sqlite3.Row
@@ -131,7 +164,7 @@ def _connect(target):
         else: db.rollback()
         raise
     finally:
-        db.close()
+        if not _give_back(target,db): db.close()
 
 def schema(script,postgres):
     """One schema text for both: SQLite types become Postgres types."""

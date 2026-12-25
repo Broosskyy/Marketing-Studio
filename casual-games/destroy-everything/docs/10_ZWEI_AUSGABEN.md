@@ -45,7 +45,7 @@ Eine Webfassung wird immer ganz oder gar nicht gespeichert. Dateien zweier Fassu
 
 1. **Offline-Ausgabe, geschlossener Test (24./25.12.):** braucht Play-Konto, Upload-Schlüssel, Kontakt-E-Mail, Adresse für die Datenschutzerklärung und 12 Tester für 14 Tage.
 2. **Offline-Ausgabe öffentlich** nach dem Test.
-3. **Server aufsetzen** (nach deiner Freigabe der Kosten): Server und Adresse mieten, dann nach `docs/11_SERVER.md`. Verschlüsselung, Sicherungen, Updates und Zwei-Faktor-Anmeldung sind im Paket enthalten. Die Startliste im Dashboard zeigt, was noch fehlt.
+3. **Server aufsetzen** (nach deiner Freigabe der Kosten): Server und Adresse mieten, dann nach `docs/12_RENDER.md`. Verschlüsselung, Sicherungen, Updates und Zwei-Faktor-Anmeldung sind im Paket enthalten. Die Startliste im Dashboard zeigt, was noch fehlt.
 4. **Rechtliches für online:** Datenschutzerklärung (Entwurf: `docs/store/DATENSCHUTZ_ONLINE.md`), Impressum, Nutzungsbedingungen, Formular „Datensicherheit“ bei Google.
 5. **Online-Ausgabe** erst in der Testspur, dann als Update für alle.
 6. **Echte Käufe** zuletzt: Google-Billing-Baustein in die App, Produkte in der Play Console, Dienstkonto für die Serverprüfung.

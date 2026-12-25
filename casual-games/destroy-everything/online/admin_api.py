@@ -204,6 +204,7 @@ def checklist(game,db,now):
     c=services.config(db)
     one=lambda sql: db.execute(sql).fetchone()[0]
     paid=[p for p in store.products(db) if p["active"] and p["pay"]=="eur"]
+    on_render=os.getenv("DESTROY_BEHIND_PROXY","")=="render"
     def step(key,ok,must=True): return {"key":key,"ok":bool(ok),"must":must}
     return [
         step("imprint",len(c["legal_imprint"])>=40), step("privacy",len(c["legal_privacy"])>=400), step("support_email",c["support_email"]),
@@ -212,7 +213,8 @@ def checklist(game,db,now):
         step("second_admin",one("SELECT COUNT(*) FROM admins WHERE disabled=0")>=2,False),
         step("no_test_payments",not game.test_payments),
         step("database",getattr(db,"postgres",False),False),
-        step("backup",backup_age(now)<36*3600,bool(os.getenv("DESTROY_BACKUP_DIR"))),
+        # Render keeps the backups itself, there is nothing to look at from in here.
+        *([step("visitors",game.nameless==0)] if on_render else [step("backup",backup_age(now)<36*3600,bool(os.getenv("DESTROY_BACKUP_DIR")))]),
         step("live",game.realtime,False),
         step("google_sign_in",google_api.client_id(),False),
         step("play_billing",google_api.play_ready() or not c["shop_enabled"] or not paid,True),

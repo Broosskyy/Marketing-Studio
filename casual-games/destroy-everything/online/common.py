@@ -1,6 +1,7 @@
 """Shared helpers for the Destroy Everything server (no dependencies)."""
 import hashlib
 import secrets
+import threading
 
 class APIError(Exception):
     def __init__(self,status,message):
@@ -10,9 +11,11 @@ class APIError(Exception):
 def fail(status,message):
     raise APIError(status,message)
 
+# One check takes 16 MB for a moment. Many at once would need more memory than a small server has.
+_hashing=threading.BoundedSemaphore(4)
 def password_hash(password,salt=None):
     salt=secrets.token_hex(16) if salt is None else salt
-    return salt+":"+hashlib.scrypt(password.encode(),salt=bytes.fromhex(salt),n=16384,r=8,p=1).hex()
+    with _hashing: return salt+":"+hashlib.scrypt(password.encode(),salt=bytes.fromhex(salt),n=16384,r=8,p=1).hex()
 
 def password_ok(stored,password):
     import hmac

@@ -1,5 +1,7 @@
 # Eigener Server für die Online-Ausgabe (Anleitung)
 
+> **Geplant ist Render, siehe `docs/12_RENDER.md`.** Diese Anleitung bleibt als zweiter Weg.
+
 Stand 25.12.2026. **Es ist nichts gemietet und nichts veröffentlicht.** Das Paket in `online/host/` ist fertig und wird bei jeder Prüfung auf GitHub einmal komplett gestartet, benutzt und wieder weggeworfen.
 
 Du brauchst das erst für die Online-Ausgabe (`docs/10_ZWEI_AUSGABEN.md`). Die Offline-Ausgabe läuft ohne Server.
