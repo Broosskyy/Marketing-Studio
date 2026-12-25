@@ -94,8 +94,8 @@ namespace Nexus
         IEnumerator HarrenLine()
         {
             var h = Game.Hero; Game.Profile.Raise("hm_gate"); Game.Profile.Raise("hm_seen"); Harren.I.Direct("post_station"); yield return Until(() => Harren.Inside && !Harren.Crossing, 40); Records.Set("hm_step", 5); Look.Drift = false; Look.Hour = 17.6f; Look.Refresh();
-            h.Teleport(Harren.On("field")+Quaternion.Euler(0, Harren.Yaw("field"), 0)*new Vector3(1, .2f, -1.6f), Harren.Yaw("field")); yield return Wait(2.5f); var u = Use.Now; Controls.Press("use"); yield return Wait(1.2f); var b = Nexus.Battle.I; Check("the horn calls the line", b && b.Active); if (!b || !b.Active) yield break; yield return Wait(1.6f); yield return Shot("line_stands");
-            for (int w = 1; w <= 3; w++) { yield return Until(() => b.Wave >= w || !b.Active, 90); Cam.Face(Quaternion.Euler(0, Harren.Yaw("field"), 0)*Vector3.forward); yield return Wait(2.2f); yield return Shot("line_wave_"+w); StartCoroutine(Later("line_fight_"+w, 5)); int now = w; yield return Fight(() => !b.Active || b.Wave > now || b.Suits.Count == 0 && b.Wave == now, 150); Controls.LetGo(); }
+            h.Teleport(Nexus.Battle.Place+Nexus.Battle.Facing*new Vector3(1, .2f, -1.6f), HarrenPlan.LineYaw); yield return Wait(2.5f); Controls.Press("use"); yield return Wait(1.2f); var b = Nexus.Battle.I; Check("the horn calls the line", b && b.Active); if (!b || !b.Active) yield break; yield return Wait(1.6f); yield return Shot("line_stands");
+            for (int w = 1; w <= 3; w++) { yield return Until(() => b.Wave >= w || !b.Active, 90); Cam.Face(Nexus.Battle.Facing*Vector3.forward); yield return Wait(2.2f); yield return Shot("line_wave_"+w); StartCoroutine(Later("line_fight_"+w, 5)); int now = w; yield return Fight(() => !b.Active || b.Wave > now || b.Suits.Count == 0 && b.Wave == now, 150); Controls.LetGo(); }
             yield return Until(() => !b.Active, 60); yield return Wait(1.2f); yield return Shot("line_held"); Check($"the line holds ({b.Fallen} suits, {b.Standing} standing)", Game.Profile.Flag("hm_line")); Look.Drift = true;
         }
         /// <summary>Everything that is there for the curious: bells, bead, sky, lights, wreaths, tower.</summary>
@@ -160,7 +160,7 @@ namespace Nexus
                 yield return null;
             }
             Controls.LetGo(); var toll = BridgeToll.Now; log.AppendLine($"The Bridge Toll: {phase[1]:0} s knocking, {phase[2]:0} s in the river, {phase[3]:0} s ringing, {falls} falls, longest picture {worst*1000:0} ms"); Check("it goes down on its knees", toll && toll.Doing == BridgeToll.Act.Kneel); if (!toll || toll.Doing != BridgeToll.Act.Kneel) yield break;
-            yield return Wait(3.4f); if (pictures) yield return Shot("toll_kneels"); yield return WalkTo(toll.Palm, 3.2f, 25); yield return Wait(.4f); if (pictures) yield return Shot("toll_palm"); int step = Harren.Step; Controls.Press("use"); yield return Wait(2.5f); if (pictures) yield return Shot("toll_paid"); yield return Until(() => Conversation.Active, 8); Check("paying the toll leads to the talk", Conversation.Active);
+            yield return Wait(3.4f); if (h.Flying) { Controls.Press("fly"); yield return Until(() => h.Grounded, 6); } if (pictures) yield return Shot("toll_kneels"); yield return WalkTo(toll.Palm, 3.2f, 25); yield return Wait(.4f); if (pictures) yield return Shot("toll_palm"); int step = Harren.Step; Controls.Press("use"); yield return Wait(2.5f); if (pictures) yield return Shot("toll_paid"); yield return Until(() => Conversation.Active, 8); Check("paying the toll leads to the talk", Conversation.Active);
             yield return Chat(0); yield return Wait(4); if (pictures) yield return Shot("toll_lights"); yield return Until(() => !BridgeToll.Now, 20); yield return Wait(1); Check("the thread goes on", Harren.Step == step+1); if (pictures) yield return Shot("toll_after");
         }
     }

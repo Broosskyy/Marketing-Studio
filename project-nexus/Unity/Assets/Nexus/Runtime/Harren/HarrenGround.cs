@@ -22,6 +22,9 @@ namespace Nexus
             int ix = (int)fx, iz = (int)fz, i = iz*Grid+ix, n = Mathf.RoundToInt(fz)*Grid+Mathf.RoundToInt(fx);
             fx -= ix; fz -= iz;
             float h = Mathf.Lerp(Mathf.Lerp(height[i], height[i+1], fx), Mathf.Lerp(height[i+Grid], height[i+Grid+1], fx), fz);
+            // The field of the line is mown: whoever fights there is seen down to the boots.
+            float lx = x-HarrenPlan.LineX, lz = z-HarrenPlan.LineZ, far = lx*lx+lz*lz; const float R = HarrenPlan.LineR;
+            if (far < R*R && grows[n] != 255) return (h, 0, far < (R-6)*(R-6) ? .16f : .4f);
             return (h, grows[n], amount[n]/255f);
         }
 

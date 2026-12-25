@@ -25,6 +25,8 @@ namespace Nexus
         public static Vector3 At(string anchor) => World.At(HarrenPlan.Prefix+anchor);
         public static Vector3 On(string anchor) => World.On(HarrenPlan.Prefix+anchor);
         public static float Yaw(string anchor) => World.Yaw(HarrenPlan.Prefix+anchor);
+        /// <summary>Something big is going on: titles of places and levels stay out of the picture.</summary>
+        public static bool Tense => Nexus.Battle.I && Nexus.Battle.I.Active || BridgeToll.Now;
         public static bool Has(string anchor) => World.Has(HarrenPlan.Prefix+anchor);
 
         [Serializable] class Inst { public string m; public float[] p; public float yaw, s = 1; public string v; public int t; }

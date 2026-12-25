@@ -17,18 +17,20 @@ namespace Nexus
         public int Wave { get; private set; } public int Fallen { get; private set; }
         public readonly List<Defender> Line = new List<Defender>(); public readonly List<EmptySuit> Suits = new List<EmptySuit>();
         public int Standing { get { int n = 0; foreach (var d in Line) if (d && d.Alive) n++; return n; } }
-        Vector3 mid; Quaternion q; bool ready; float t, shout, low; int due; Transform horn; readonly List<GameObject> flags = new List<GameObject>();
+        Vector3 mid; Quaternion q; bool ready; float t, shout, low, mote; int turn; int due; Transform horn; readonly List<GameObject> flags = new List<GameObject>();
         static readonly int[] sizes = { 9, 12, 14 };
         static readonly string[] cries = { "Hold the line! No, the other end of it!", "That one is wearing my grandfather's helmet!", "Leave some for the rest of us!", "They fall apart! They really fall apart!", "Mind the wheat!", "For Eichfurt! And for lunch!" };
 
         void Awake() => I = this;
         void Fill()
         {
-            ready = true; mid = Harren.On("field"); q = Quaternion.Euler(0, Harren.Yaw("field"), 0); var f = new Forge(); Garb.Pipe(f, new[] { new Vector3(0, 0, 0), new Vector3(0, 1.5f, 0), new Vector3(0, 3.6f, 0) }, k => .07f-.02f*k, 8, 6);
+            ready = true; mid = Place; q = Facing; var f = new Forge(); Garb.Pipe(f, new[] { new Vector3(0, 0, 0), new Vector3(0, 1.5f, 0), new Vector3(0, 3.6f, 0) }, k => .07f-.02f*k, 8, 6);
             f.Slot = 1; Garb.Pipe(f, new[] { new Vector3(-.34f, 1.35f, .1f), new Vector3(-.12f, 1.12f, .14f), new Vector3(.16f, 1.14f, .14f), new Vector3(.4f, 1.46f, .1f) }, k => .02f+.055f*k*k, 12, 18); f.Slot = 2; f.Skin((a, b) => new Vector3(.05f+.95f*a, 3.45f-1.5f*b*(1-.25f*Mathf.Abs(a-.5f)*2), .05f*Mathf.Sin(a*7+b*2)), 14, 10); f.Skin((a, b) => new Vector3(.05f+.95f*a, 3.45f-1.5f*b*(1-.25f*Mathf.Abs(a-.5f)*2), .05f*Mathf.Sin(a*7+b*2)-.004f), 14, 10, null, true);
             horn = Garb.Fit(f.Make("horn", transform, PilotMats.Of("hm_wood", "#6A4A30", "wood", .6f, 0, .22f, "#94704B", .5f), Garb.Brass, Garb.Cloth(0))); horn.SetPositionAndRotation(mid, q); var c = horn.gameObject.AddComponent<CapsuleCollider>(); c.center = Vector3.up*1.8f; c.height = 3.6f; c.radius = .12f;
             Use.Add(mid+Vector3.up*1.3f, 2.6f, "Blow the horn of the line", Begin, () => Open && !Active && !Conversation.Active); Mark.Add("hm_line", "The Line at the Field", "skull", mid, new Color(1, .8f, .45f), () => Open);
         }
+        public static Quaternion Facing => Quaternion.Euler(0, HarrenPlan.LineYaw, 0);
+        public static Vector3 Place { get { Vector3 p = Harren.Out(HarrenPlan.LineX, 9, HarrenPlan.LineZ); return Kit.Ground(p, out var g, 6, 20) ? g.point : p; } }
         static bool Open => Harren.Inside && Harren.Step > HarrenThread.Index("mill") && !BridgeToll.Now;
         Vector3 Spot(float x, float z) { Vector3 p = mid+q*new Vector3(x, 0, z); return Kit.Ground(p, out var g, 8, 18) ? g.point : p; }
 
@@ -36,7 +38,7 @@ namespace Nexus
         {
             if (Active) return; Active = true; Wave = 0; Fallen = 0; t = 0; due = 0; low = 0; Harren.I.Scatter(); Sfx.Play("horn", mid, 1, .8f, 90); Sfx.Song("combat_base", "combat_top"); Sfx.Intensity(.6f); Hud.Banner("THE LINE AT THE FIELD", "They come for everybody. So everybody came"); Hud.Say("Ruprecht", Loc.T("Shields left, pitchforks right! Juno, you stand wherever it is worst."), 5);
             int n = Settings.Quality < 1 ? 6 : Settings.Quality < 3 ? 8 : 10; for (int i = 0; i < n; i++) { float x = (i-(n-1)*.5f)*2.6f; Line.Add(Defender.Make(i, Spot(x, -3-(i%2)*1.6f), q, transform, Spot(x, 4+(i%2)*1.2f))); }
-            for (int i = 0; i < 3; i++) Fx.Light(Spot((i-1)*8, 2)+Vector3.up*2.4f, Fx.Amber, 14, 14, 2);
+            for (int i = 0; i < 3; i++) Fx.Light(Spot((i-1)*8, 2)+Vector3.up*2.4f, Fx.Amber, 14, 14, 2); mote = 0;
             Game.Status = () => Loc.F("Wave {0}/3   suits {1}   line {2}", Mathf.Max(1, Wave), Suits.Count+due, Standing);
         }
         IEnumerator Come(int wave)
@@ -63,6 +65,8 @@ namespace Nexus
             var h = Game.Hero; if (!Harren.Inside || !h) { if (Active) End(); return; } if (!ready) { if (!Harren.Crossing) Fill(); return; } if (!Active) return; float dt = Time.deltaTime; t += dt;
             if (h.Dead) { Lose("The line falls back to the mill and waits for you"); return; } if ((h.transform.position-mid).sqrMagnitude > 12100) { Lose("The line falls back to the mill. Nobody blames you"); return; }
             low = Standing == 0 ? low+dt : 0; if (low > 12) { Lose("The line falls back to the mill and waits for you"); return; } foreach (var d in Line) d.Pressed = 0; foreach (var s in Suits) if (s && s.Against is Defender v) v.Pressed++;
+            // Two crowds, two lights: warm sparks rise from the village, cold ones from the armour.
+            if ((mote -= dt) < 0) { mote = .07f; if (Line.Count > 0) { var a = Line[turn%Line.Count]; if (a && a.Alive) Fx.Emit(Puff.Glow, a.Center+Vector3.up*.5f, Vector3.up, .5f, 1, .9f, .13f, 1.3f, Fx.Amber); } if (Suits.Count > 0) { var s = Suits[turn%Suits.Count]; if (s && s.Alive) Fx.Emit(Puff.Glow, s.Center+Vector3.up*.6f, Vector3.up, .5f, 1, .9f, .16f, 1.3f, EmptySuit.Soul); } turn++; }
             if ((shout -= dt) < 0) { shout = Kit.R(7, 12); var d = Line[UnityEngine.Random.Range(0, Line.Count)]; if (d && d.Alive && Suits.Count > 0) Hud.Say(Loc.T(d.Guard ? "Guard" : "Farmer"), Loc.T(cries[UnityEngine.Random.Range(0, cries.Length)]), 3); }
             if (Suits.Count > 0 || due > 0 || t < 4.5f) return; if (Wave < 3) { StartCoroutine(Come(Wave)); Wave++; t = 0; if (Wave > 1) foreach (var d in Line) d.Rise(1); return; } Win();
         }

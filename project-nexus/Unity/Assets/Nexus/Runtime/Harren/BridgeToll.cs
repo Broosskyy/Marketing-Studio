@@ -169,7 +169,7 @@ namespace Nexus
             foreach (var a in arms) { a.Haste = 2; bool up = t < warn; a.Goal = up ? Beside(a, t < warn*.5f ? -3.5f : 9) : Beside(a, 5)+transform.forward*7; a.GoalQ = face*Quaternion.Euler(up ? -50 : 20, 0, 0); } leanTo = new Vector3(t < warn*.5f ? 16 : t < warn ? -12 : 9, 0, 0);
             if (t < warn+count*.24f || count >= 5) { if (t > warn+2.2f) Rest(1); return; }
             var d = Attacks.Get("toll.stones"); if (count == 0) Telegraph.Strike(this, "toll.stones"); Vector3 at = H.transform.position+Kit.Flat(H.Velocity)*Kit.R(.3f, .9f)+(count == 0 ? Vector3.zero : new Vector3(Kit.R(-5, 5), 0, Kit.R(-5, 5))); if (H.Flying) at = H.Center+H.Velocity*.6f; Vector3 p = arms[count%2].Hand.position+Vector3.up; Vector3 to = at-p; float time = Mathf.Max(.8f, to.magnitude/d.Speed); count++;
-            var b = Bolt.Shoot(p, Vector3.up, d.Damage*Settings.EnemyDamage, false, Fx.Amber*.3f, Fx.Amber*.1f, .6f); b.Gravity = 15; b.V = to/time+Vector3.up*7.5f*time; b.Blast = d.Radius; b.Radius = .6f; b.Attack = d; b.Life = time+1.2f; var f = new Forge(); f.Solid(Forge.Stone(new System.Random(count*7+turn), Vector3.one*1.05f, 10, .2f), .05f); f.Make("stone", b.transform, Big); if (!H.Flying) Telegraph.Mark(sign, "toll.stones", at, -1, time, false); Sfx.Play("swing_heavy", p, .7f, .7f, 30);
+            var b = Bolt.Shoot(p, Vector3.up, d.Damage*Settings.EnemyDamage, false, Fx.Amber*.3f, Fx.Amber*.1f, .6f); b.Gravity = 15; b.V = to/time+Vector3.up*7.5f*time; b.Blast = d.Radius; b.Radius = .6f; b.Attack = d; b.Life = time+1.2f; var f = new Forge(); f.Solid(Forge.Stone(new System.Random(count*7+turn), Vector3.one*1.05f, 10, .2f), .05f); f.Make("stone", b.transform, Big).gameObject.AddComponent<Boulder>(); if (!H.Flying) Telegraph.Mark(sign, "toll.stones", at, -1, time, false); Sfx.Play("swing_heavy", p, .7f, .7f, 30);
         }
 
         // ---------------------------------------------------------------- two: out into the river
@@ -311,6 +311,11 @@ namespace Nexus
     }
 
     /// <summary>A stone of the river bed that holds itself in the air. One can stand and ride on it.</summary>
+    /// <summary>A thrown stone. It turns, and it makes itself small in front of the lens so that it never hides the fight.</summary>
+    public sealed class Boulder : MonoBehaviour
+    {
+        void LateUpdate() { float d = (transform.position-Cam.Position).magnitude, k = Mathf.SmoothStep(0, 1, (d-3)/9); transform.localScale = Vector3.one*Mathf.Max(.02f, k); transform.localRotation *= Quaternion.Euler(150*Time.deltaTime, 90*Time.deltaTime, 0); }
+    }
     public sealed class Slab : MonoBehaviour
     {
         Vector3 mid; float turn, r, up, k, drop; bool sink; Rigidbody body;

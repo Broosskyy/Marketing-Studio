@@ -19,7 +19,7 @@ namespace Nexus
         static Material Moss => PilotMats.Of("hm_tollmoss", "#66803A", null, 1, 0, .1f, null, 0, 0, "foliage", null, 1, .4f);
         public static Material Glow => PilotMats.Of("hm_tollglow", "#FFC46A", null, 1, 0, .2f, null, 0, 0, "surface", "#FFA83E", 6);
         /// <summary>What shines between its stones. Colour and strength follow the fight.</summary>
-        static Material Seam => PilotMats.Of("hm_tollseam", "#40200C", null, 1, 0, .1f, null, 0, 0, "surface", "#FF8A2A", 5);
+        static Material Seam => molten ? molten : molten = new Material(Kit.Sh("Molten")) { name = "hm_tollseam" }; static Material molten;
         static Material BellMat => PilotMats.Of("hm_bell", "#A9803C", "brushed", .8f, 1, .62f, "#E9CB88", 1);
 
         static void Rock(Forge f, System.Random r, Vector3 c, Vector3 half, Quaternion q = default) => f.At(c, q.x == 0 && q.y == 0 && q.z == 0 && q.w == 0 ? Quaternion.Euler(r.Next(-7, 8), r.Next(-9, 10), r.Next(-7, 8)) : q).Solid(Forge.Stone(r, half, 9, .13f), .05f);
@@ -87,13 +87,13 @@ namespace Nexus
         void Ring(float power, float pitch = 1) { bellV += 34*power*(bellV >= 0 ? 1 : -1); Sfx.Play("hm_bell", bell.position, Mathf.Clamp01(.5f+.5f*power), .55f*pitch, 60, 0); Fx.Light(bell.position+transform.forward*3, Fx.Amber, 40*power, 26, .7f); }
         void Light(float hit, float open) { foreach (var m in mine) if (m != bright && m != seam && m.HasProperty(Kit.StateId)) m.SetVector(Kit.StateId, new Vector4(1, hit, 0, 0)); bright.SetColor(Kit.EmissionId, emission*(.45f+.35f*Mathf.Sin(age*1.7f)*.4f+open*(1.5f+.6f*Mathf.Sin(age*9)))); }
         /// <summary>Amber while it knocks, the blue of the river while it searches, white gold when the bell speaks. Red stays with the warnings.</summary>
-        static readonly Color[] heat = { new Color(1, .46f, .10f), new Color(1, .46f, .10f), new Color(.26f, .52f, 1), new Color(1, .74f, .34f) };
-        Color hot = new Color(1, .46f, .10f); float beatT, surge;
+        static readonly Color[] heat = { new Color(1, .50f, .13f), new Color(1, .50f, .13f), new Color(.30f, .62f, 1), new Color(1, .80f, .52f) }, deep = { new Color(.62f, .20f, .05f), new Color(.62f, .20f, .05f), new Color(.08f, .20f, .60f), new Color(.80f, .34f, .08f) };
+        Color hot = heat[0], low = deep[0]; float beatT, surge;
         void Heat(float dt)
         {
-            hot = Color.Lerp(hot, heat[Mathf.Clamp(Phase, 0, 3)], 1-Mathf.Exp(-1.6f*dt)); beatT += dt*(Phase == 3 ? 1.9f : Phase == 2 ? 1.1f : .8f); surge = Kit.Damp(surge, Open > 0 ? 1 : Doing == Act.Kneel || Doing == Act.Paid ? -.55f : 0, 3, dt);
+            hot = Color.Lerp(hot, heat[Mathf.Clamp(Phase, 0, 3)], 1-Mathf.Exp(-1.6f*dt)); low = Color.Lerp(low, deep[Mathf.Clamp(Phase, 0, 3)], 1-Mathf.Exp(-1.6f*dt)); beatT += dt*(Phase == 3 ? 1.9f : Phase == 2 ? 1.1f : .8f); surge = Kit.Damp(surge, Open > 0 ? 1 : Doing == Act.Kneel || Doing == Act.Paid ? -.55f : 0, 3, dt);
             // Two short strokes and a pause, like a heart that is a bell.
-            float b = beatT%1, pulse = Mathf.Exp(-b*7)+.6f*Mathf.Exp(-Mathf.Abs(b-.24f)*14); seam.SetColor(Kit.EmissionId, hot.linear*(4.2f*(1+surge)+2.6f*pulse+3*flash)); if (halo) { halo.position = bell.position+transform.forward*2.2f+Vector3.down*2; halo.rotation = Cam.View.transform.rotation; halo.localScale = Vector3.one*(7.5f+2.2f*pulse+3*Mathf.Max(0, surge)); }
+            float b = beatT%1, pulse = Mathf.Exp(-b*7)+.6f*Mathf.Exp(-Mathf.Abs(b-.24f)*14); seam.SetColor(Kit.EmissionId, hot.linear*(2.6f*(1+.5f*surge)+1.5f*pulse+2*flash)); seam.SetColor(Kit.ColorId, low*(1+.25f*pulse+.3f*surge)); if (halo) { halo.position = bell.position+transform.forward*2.2f+Vector3.down*2; halo.rotation = Cam.View.transform.rotation; halo.localScale = Vector3.one*(7.5f+2.2f*pulse+3*Mathf.Max(0, surge)); }
         }
         Transform halo; Color emission;
         void OnDestroy() { if (mine != null) foreach (var m in mine) Destroy(m); Combat.Targets.Remove(this); if (Now == this) Now = null; if (Waiting == this) Waiting = null; if (halo) Destroy(halo.gameObject); if (hum) Destroy(hum.gameObject); foreach (var s in slabs) if (s) Destroy(s.gameObject); }

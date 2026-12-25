@@ -25,6 +25,8 @@ namespace Nexus
         public static readonly float[] Way = { -3, -14, 0, 6, 6, 34, -6, 80, -34, 130, -30, 176, -12, 214, 6, 262, 24, 300, 44, 330 };
         /// <summary>From the market up to the castle and on to the mountains.</summary>
         public static readonly float[] Up = { 44, 330, 90, 372, 150, 420, 230, 470, 330, 560, 420, 740 };
+        /// <summary>Where the village makes its stand: a mown field in the wheat west of the hill, no tree within 39 metres, the castle ahead.</summary>
+        public const float LineX = -100, LineZ = 118, LineYaw = 46, LineR = 34;
 
         /// <summary>A place with a name. The first one that is near enough counts.</summary>
         public sealed class Place
