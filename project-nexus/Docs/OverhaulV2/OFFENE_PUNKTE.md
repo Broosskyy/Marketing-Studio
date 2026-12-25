@@ -14,8 +14,7 @@ Stand 25. Dezember 2026. **Kein kritischer Fehler bekannt:** In 70 Prüfteilen g
 | Waffen | BASALT hält GRAVEL, LONGSHORE, ARCLIGHT, TRIAD Form 2 und LARK nicht sauber | Waffe steckt im Arm oder ist verdreht |
 | Waffen | Juno mit GRAVEL und LONGSHORE knapp daneben, HALCYON verliert beim Ausweichen die Pumpe der GRAVEL | Hand löst sich kurz |
 | Waffen | Arme und Finger wirken beim Zielen gestreckt | sieht steif aus |
-| Bewegung | Füße sinken auf Treppen und unebenem Boden bis 3,5 cm ein | sichtbar, wenn man hinschaut |
-| Bewegung | Unterschenkel ruckt bei schnellem Tempowechsel. HALCYON federt kaum mehr als BASALT | kleiner Ruck, Anzüge fühlen sich ähnlich an |
+| Bewegung | Unterschenkel ruckt bei schnellem Tempowechsel. HALCYON federt kaum mehr als BASALT. Ein Versuch mit kürzerem Bodenkontakt machte sie federnder, ruckte aber beim Anhalten und wurde verworfen | kleiner Ruck, Anzüge fühlen sich ähnlich an |
 | Licht | Gegner heben sich in 10 von 108 Ansichten zu wenig ab, sechs davon nachts (0.3.0: 15 und elf) | Gegner spät zu sehen |
 | Leistung | Modellwechsel im Atelier dauert zu lange (82 ms, erlaubt 50) | es ruckelt beim Durchblättern |
 | Leistung | Berechnung der Griffe 152 statt 150 µs je Figur | nichts |
@@ -23,6 +22,7 @@ Stand 25. Dezember 2026. **Kein kritischer Fehler bekannt:** In 70 Prüfteilen g
 **Seit 0.3.1 behoben, kommt mit 0.3.2**
 
 - Der Mech Colossus läuft nicht mehr in Hauswände. In zehn Ecken und Wänden stand er vorher in 102 von 3.000 Bildern in einem Haus, jetzt in keinem. Die Kamera bleibt dort frei.
+- Füße sinken auf Treppen und Steinen nicht mehr ein. Vorher waren es in acht Szenen 1,5 bis 3,5 cm, jetzt überall unter einem Zentimeter.
 
 **An den Prüfungen selbst**
 

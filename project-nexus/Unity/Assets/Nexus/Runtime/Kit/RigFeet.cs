@@ -40,6 +40,8 @@ namespace Nexus
             /// <summary>The goal of the last frame. When it moves, the way already covered is kept as slack that runs out until the foot lands, so a new goal never moves a foot in one frame.</summary>
             public bool fresh, walked;
             public float kWas, yawWas, twist, twistSlack, hump;
+            /// <summary>How far the foot is lifted because its sole would be inside of the ground.</summary>
+            public float raised;
             public Vector3 landWas, slack;
             /// <summary>How far the footprint was moved to fit on a step of a staircase.</summary>
             public Vector3 fit;
@@ -657,6 +659,7 @@ namespace Nexus
                 // Never in one frame: a change of direction passes through standing for a moment.
                 l.sure = Mathf.MoveTowards(l.sure, moving ? .15f : Mathf.InverseLerp(.02f, .10f, l.bow.magnitude/Mathf.Max(.001f, big))*.8f, 4*dt);
                 Bend(l, level);
+                Unsink(l, level, dt);
             }
             bool loose = planted < 1;
             foreach (var l in legs) loose |= l.free > 0;
@@ -677,6 +680,21 @@ namespace Nexus
             T[hips].position += Vector3.up*deep;
             lift = Mathf.Min(lift+deep, .3f*big);
         }
+
+        /// <summary>The last look: on stones and steps heel, ball or toes can still end up in the ground, then the foot comes up by just that much and the knee gives way.</summary>
+        void Unsink(Leg l, Quaternion level, float dt)
+        {
+            if (Detail < 2) { l.raised = 0; return; }
+            Sole(System.Array.IndexOf(legs, l), out var heel, out var ball, out var tip);
+            float deep = Mathf.Max(Sunk(heel), Mathf.Max(Sunk(ball), Sunk(tip)));
+            // Up at once, down again slowly: the foot must not tremble on the edge of a stone.
+            l.raised = Mathf.Max(deep, Mathf.MoveTowards(l.raised, 0, .6f*big*dt));
+            if (l.raised < .001f*big) return;
+            l.goal.y += l.raised;
+            Bend(l, level);
+        }
+        /// <summary>Depth of a point below the ground. Much deeper than a stone is high it is the step beside the foot, not the ground below it.</summary>
+        float Sunk(Vector3 p) => Height(p, out float y) && y > p.y && y-p.y < .08f*big ? y-p.y : 0;
 
         void Ankle(Leg l)
         {

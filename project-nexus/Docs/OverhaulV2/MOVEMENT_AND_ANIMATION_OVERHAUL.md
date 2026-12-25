@@ -29,7 +29,7 @@ Derselbe Prüfteil, dieselbe Strecke, dieselbe Rechenweise wie bei der Messung v
 
 **Noch nicht gut, vom Prüfteil `stride` gemessen:**
 
-- **Füße tauchen in unebenen Boden ein:** Juno bis 2,7 cm, HALCYON bis 3,5 cm, zwei Passanten- und Gegnerkörper bis 2,5 cm. Auf Treppen sind es bis 2,0 cm (BASALT). Erlaubt ist 1 cm.
+- **Füße tauchten in unebenen Boden ein, nach 0.3.1 behoben:** Bis dahin Juno 2,7 cm, HALCYON 3,5 cm, zwei Passanten- und Gegnerkörper 2,5 cm und BASALT auf Treppen 2,0 cm. Jetzt prüft jedes Bein am Ende Ferse, Ballen und Zehen gegen den Boden und hebt den Fuß genau so weit an. Alle Szenen bleiben unter dem erlaubten Zentimeter, die Füße rutschen dabei nicht mehr als vorher.
 - **Beinruck beim schnellen Wechsel des Tempos:** Der Unterschenkel dreht bei BASALT kurz mit 3242 Grad je Sekunde, bei einem Passanten mit 2984. Beim normalen Laufen und Sprinten sind es höchstens 2584 und 2230.
 - **HALCYON federt noch nicht deutlich genug:** Beim Laufen ist er 42 % der Zeit in der Luft, BASALT 38 %. Geplant waren mindestens 5 Prozentpunkte Abstand.
 
