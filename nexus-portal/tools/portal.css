@@ -477,6 +477,14 @@ mark { background: var(--achtung); color: var(--nacht-1); padding: 0 .1em; }
   .schicht-liste { margin-inline: 0; }
   .blatt { margin-bottom: auto; border-bottom: 1px solid var(--linie); border-radius: 10px; }
 }
+/* A phone held sideways: low, so picture and words stand side by side and the bars are flat. */
+@media (min-width: 560px) and (max-width: 999px) and (max-height: 520px) {
+  .tafel { padding-block: 5px calc(5px + env(safe-area-inset-bottom)); padding-inline: calc(10px + env(safe-area-inset-left)) calc(10px + env(safe-area-inset-right)); }
+  .tafel .knopf { flex-direction: row; gap: 8px; min-height: 44px; }
+  .einzeln-karte { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(220px, 34vw); height: calc(100dvh - 52px - 55px - env(safe-area-inset-bottom)); }
+  .einzeln-text { max-height: none; align-content: start; }
+  .aufmacher .karte-bild { max-width: calc(var(--r) * 66vh); margin-inline: var(--rand); }
+}
 @media (min-width: 1000px) {
   :root { --rand: 36px; }
   body:not(.tuer, .offen) { display: grid; grid-template: "leiste kopf" auto "leiste inhalt" 1fr / 248px minmax(0, 1fr); }
