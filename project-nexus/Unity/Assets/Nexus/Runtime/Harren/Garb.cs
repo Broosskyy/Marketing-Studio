@@ -33,10 +33,24 @@ namespace Nexus
         {
             var b = m.Bone(bone);
             if (!b) { f.Clear(); return null; }
-            var t = f.Make(name, b, mats); f.Clear();
+            var t = f.Make(name, b, mats); f.Clear(); Fit(t);
             t.localPosition = -m.transform.InverseTransformPoint(b.position);
             t.gameObject.layer = b.gameObject.layer;
             return t;
+        }
+        /// <summary>One material per part of the mesh: with more of them Unity draws the last part again on top.</summary>
+        public static Transform Fit(Transform t)
+        {
+            var r = t.GetComponent<MeshRenderer>(); int n = t.GetComponent<MeshFilter>().sharedMesh.subMeshCount; var m = r.sharedMaterials;
+            if (m.Length > n) { System.Array.Resize(ref m, n); r.sharedMaterials = m; }
+            return t;
+        }
+        /// <summary>A pipe along a line of points that is seen from outside.</summary>
+        public static void Pipe(Forge f, Vector3[] path, System.Func<float, float> radius, int around, int along, System.Func<float, float, float> dent = null)
+        {
+            Vector3 P(float s) { s = Mathf.Clamp01(s)*(path.Length-1); int i = Mathf.Min(path.Length-2, (int)s); float k = s-i; Vector3 a = path[Mathf.Max(0, i-1)], b = path[i], d = path[i+1], g = path[Mathf.Min(path.Length-1, i+2)]; return .5f*(2*b+(d-a)*k+(2*a-5*b+4*d-g)*k*k+(3*b-a-3*d+g)*k*k*k); }
+            Vector3 up = Mathf.Abs((path[path.Length-1]-path[0]).normalized.y) > .75f ? Vector3.forward : Vector3.up;
+            f.Skin((a, b) => { Vector3 d = (P(Mathf.Min(1, b+.01f))-P(Mathf.Max(0, b-.01f))).normalized, x = Vector3.Cross(up, d).normalized, y = Vector3.Cross(d, x); float w = -a*Mathf.PI*2, q = radius(b)+(dent?.Invoke(a, b) ?? 0); return P(b)+(x*Mathf.Cos(w)+y*Mathf.Sin(w))*q; }, around, along, null, true);
         }
         static Vector3 Rim(float a, float rx, float rz, float y, float z = 0) { float w = a*Mathf.PI*2; return new Vector3(Mathf.Sin(w)*rx, y, Mathf.Cos(w)*rz+z); }
 
@@ -52,7 +66,7 @@ namespace Nexus
                 float y = Mathf.Lerp(1.475f-.035f*Mathf.Abs(Mathf.Sin(w)), low+.02f*Mathf.Sin(a*31), b);
                 return new Vector3(Mathf.Sin(w)*rx, y, -Mathf.Cos(w)*rz-.02f);
             }, 34, 14, (a, b) => .55f+.45f*b, true);
-            f.Slot = 1; foreach (int s in new[] { -1, 1 }) f.At(new Vector3(.085f*s, 1.445f, .105f), Quaternion.Euler(90, 0, 0)).Turn(b => new Vector2(.024f*Mathf.Sin(b*Mathf.PI*.5f+.01f), .012f*(1-b)), 10, 4);
+            f.Slot = 1; foreach (int s in new[] { -1, 1 }) f.At(new Vector3(.085f*s, 1.445f, .105f), Quaternion.Euler(90, 0, 0)).Turn(b => new Vector2(.024f*Mathf.Cos(b*Mathf.PI*.5f), .012f*b), 10, 4);
             f.At(new Vector3(0, 1.44f, .115f)).Solid(Forge.Block(new Vector3(.075f, .006f, .006f)), .002f);
             var t = Hang(m, "chest", "cape", f, cloth, Brass); if (t) Sway.On(t, new Vector3(0, 1.45f, -.06f), 26, 1);
         }
@@ -60,16 +74,16 @@ namespace Nexus
         public static void Robe(NxModel m, Material cloth, float length = .85f, bool sleeves = true)
         {
             var f = new Forge(); float low = Mathf.Lerp(.95f, .06f, length);
-            f.Skin((a, b) => { float k = Mathf.Pow(b, .7f), fold = (Mathf.Sin(a*56.5f)*.016f+Mathf.Sin(a*25.1f)*.014f)*k; return Rim(a, Mathf.Lerp(.168f, .33f, k)+fold, Mathf.Lerp(.128f, .34f, k)+fold, Mathf.Lerp(1.04f, low, b)); }, 44, 12, (a, b) => .8f, true);
+            f.Skin((a, b) => { float k = Mathf.Pow(b, .7f), fold = (Mathf.Sin(a*56.5f)*.016f+Mathf.Sin(a*25.1f)*.014f)*k; return Rim(a, Mathf.Lerp(.196f, .36f, k)+fold, Mathf.Lerp(.168f, .40f, Mathf.Pow(b, .55f))+fold, Mathf.Lerp(1.045f, low, b), .006f); }, 44, 12, (a, b) => .8f, true);
             var t = Hang(m, "hips", "robe", f, cloth); if (t) Sway.On(t, new Vector3(0, 1.02f, 0), 9, .5f);
-            f.Skin((a, b) => { float w = a*Mathf.PI*2, chest = Mathf.Sin(Mathf.Clamp01(b*1.05f)*Mathf.PI); return Rim(a, Mathf.Lerp(.170f, .115f, Mathf.Pow(b, 5))+.028f*chest, Mathf.Lerp(.130f, .085f, Mathf.Pow(b, 4))+.028f*chest+(Mathf.Cos(w) > 0 ? .012f*chest : 0), Mathf.Lerp(1.03f, 1.475f, b), -.012f); }, 26, 9, null, true);
+            f.Skin((a, b) => { float w = a*Mathf.PI*2, chest = Mathf.Sin(Mathf.Clamp01(b*1.05f)*Mathf.PI); return Rim(a, Mathf.Lerp(.196f, .125f, Mathf.Pow(b, 6))+.040f*chest, Mathf.Lerp(.166f, .095f, Mathf.Pow(b, 4))+.022f*chest+(Mathf.Cos(w) > 0 ? .012f*chest : 0), Mathf.Lerp(1.02f, 1.505f, b), .008f); }, 26, 9, null, true);
             Hang(m, "chest", "bodice", f, cloth);
             if (!sleeves) return;
             foreach (int s in new[] { -1, 1 })
             {
                 string side = s > 0 ? "_r" : "_l"; Vector3 A = new Vector3(.168f*s, 1.438f, -.012f), B = new Vector3(.336f*s, 1.214f, -.022f), C = new Vector3(.47f*s, 1.035f, 0);
-                f.Tube(new[] { A+(A-B)*.12f, Vector3.Lerp(A, B, .5f), B+(B-A)*.05f }, k => Mathf.Lerp(.082f, .064f, k), 14, 6); Hang(m, "arm"+side, "sleeve", f, cloth);
-                f.Tube(new[] { B+(B-C)*.12f, Vector3.Lerp(B, C, .5f), C }, k => Mathf.Lerp(.062f, .092f, k*k), 14, 8, (a, k) => .006f*Mathf.Sin(a*25)); Hang(m, "fore"+side, "cuff", f, cloth);
+                Pipe(f, new[] { A+(A-B)*.12f, Vector3.Lerp(A, B, .5f), B+(B-A)*.05f }, k => Mathf.Lerp(.098f, .076f, k), 14, 6); Hang(m, "arm"+side, "sleeve", f, cloth);
+                Pipe(f, new[] { B+(B-C)*.12f, Vector3.Lerp(B, C, .5f), C }, k => Mathf.Lerp(.074f, .098f, k*k), 14, 8, (a, k) => .006f*Mathf.Sin(a*25)); Hang(m, "fore"+side, "cuff", f, cloth);
             }
         }
         /// <summary>Two panels of cloth, front and back, with a band of colour. The guard wears it over everything.</summary>
@@ -78,24 +92,24 @@ namespace Nexus
             var f = new Forge();
             foreach (int s in new[] { 1, -1 })
             {
-                int q = s; f.Slot = 0; f.Skin((a, b) => { float x = (a-.5f)*Mathf.Lerp(.27f, .33f, b), y = Mathf.Lerp(1.45f, 1.0f, b), belly = Mathf.Sin(Mathf.Clamp01(b*.9f+.12f)*Mathf.PI); return new Vector3(x, y, q*(.098f+.062f*belly-.10f*Mathf.Abs(x))-.012f); }, 10, 8, null, true);
-                f.Slot = 1; f.Skin((a, b) => { float x = (a-.5f)*.085f, y = Mathf.Lerp(1.41f, 1.05f, b), belly = Mathf.Sin(Mathf.Clamp01((1.45f-y)/.45f*.9f+.12f)*Mathf.PI); return new Vector3(x, y, q*(.104f+.062f*belly)-.012f); }, 3, 7, null, true);
+                int q = s; f.Slot = 0; f.Skin((a, b) => { float x = (a-.5f)*Mathf.Lerp(.27f, .33f, b), y = Mathf.Lerp(1.45f, 1.0f, b), belly = Mathf.Sin(Mathf.Clamp01(b*.9f+.12f)*Mathf.PI); return new Vector3(x, y, q*(.122f+.074f*belly-.12f*Mathf.Abs(x))+.004f); }, 10, 8, null, true);
+                f.Slot = 1; f.Skin((a, b) => { float x = (a-.5f)*.085f, y = Mathf.Lerp(1.41f, 1.05f, b), belly = Mathf.Sin(Mathf.Clamp01((1.45f-y)/.45f*.9f+.12f)*Mathf.PI); return new Vector3(x, y, q*(.130f+.074f*belly)+.004f); }, 3, 7, null, true);
             }
             Hang(m, "chest", "tabard", f, cloth, band);
-            foreach (int s in new[] { 1, -1 }) { int q = s; f.Skin((a, b) => { float x = (a-.5f)*Mathf.Lerp(.31f, .40f, b); return new Vector3(x, Mathf.Lerp(1.02f, .58f, b), q*Mathf.Lerp(.145f, .215f, b)+.012f*Mathf.Sin(a*19)*b-.01f); }, 12, 6, null, true); }
+            foreach (int s in new[] { 1, -1 }) { int q = s; f.Skin((a, b) => { float x = (a-.5f)*Mathf.Lerp(.31f, .40f, b); return new Vector3(x, Mathf.Lerp(1.02f, .58f, b), q*Mathf.Lerp(.190f, .285f, b)+.012f*Mathf.Sin(a*19)*b+.004f); }, 12, 6, null, true); }
             var t = Hang(m, "hips", "tabard_low", f, cloth); if (t) Sway.On(t, new Vector3(0, 1.0f, 0), 12, .7f);
             Belt(m);
         }
         public static void Apron(NxModel m, Material cloth)
         {
-            var f = new Forge(); f.Skin((a, b) => { float x = (a-.5f)*Mathf.Lerp(.32f, .42f, b), w = x/.24f; return new Vector3(x, Mathf.Lerp(1.05f, .45f, b), Mathf.Lerp(.155f, .235f, b)-.055f*w*w+.008f*Mathf.Sin(a*17)*b); }, 12, 7, null, true);
+            var f = new Forge(); f.Skin((a, b) => { float x = (a-.5f)*Mathf.Lerp(.32f, .42f, b), w = x/.24f; return new Vector3(x, Mathf.Lerp(1.05f, .45f, b), Mathf.Lerp(.198f, .315f, b)-.050f*w*w+.008f*Mathf.Sin(a*17)*b); }, 12, 7, null, true);
             var t = Hang(m, "hips", "apron", f, cloth); if (t) Sway.On(t, new Vector3(0, 1.03f, .1f), 10, .6f);
-            f.Skin((a, b) => { float x = (a-.5f)*.24f; return new Vector3(x, Mathf.Lerp(1.36f, 1.03f, b), .150f+.022f*Mathf.Sin(b*2.6f)-.9f*x*x); }, 8, 5, null, true); Hang(m, "chest", "bib", f, cloth); Belt(m);
+            f.Skin((a, b) => { float x = (a-.5f)*.24f; return new Vector3(x, Mathf.Lerp(1.36f, 1.03f, b), .176f+.026f*Mathf.Sin(b*2.6f)-.9f*x*x); }, 8, 5, null, true); Hang(m, "chest", "bib", f, cloth); Belt(m);
         }
         public static void Belt(NxModel m, bool pouch = true)
         {
-            var f = new Forge(); f.Skin((a, b) => Rim(a, .186f, .150f, Mathf.Lerp(1.045f, .995f, b), -.004f), 26, 1, null, true); f.Slot = 1; f.At(new Vector3(0, 1.02f, .150f)).Solid(Forge.Block(new Vector3(.026f, .028f, .008f)), .005f);
-            f.Slot = 0; if (pouch) { f.At(new Vector3(.165f, .955f, .055f), Quaternion.Euler(0, 62, 0)).Solid(Forge.Block(new Vector3(.055f, .055f, .028f)), .018f); f.At(new Vector3(.17f, .985f, .062f), Quaternion.Euler(12, 62, 0)).Solid(Forge.Block(new Vector3(.058f, .022f, .032f)), .010f); }
+            var f = new Forge(); f.Skin((a, b) => Rim(a, .212f, .188f, Mathf.Lerp(1.045f, .995f, b), .008f), 26, 1, null, true); f.Slot = 1; f.At(new Vector3(0, 1.02f, .200f)).Solid(Forge.Block(new Vector3(.026f, .028f, .008f)), .005f);
+            f.Slot = 0; if (pouch) { f.At(new Vector3(.196f, .955f, .075f), Quaternion.Euler(0, 62, 0)).Solid(Forge.Block(new Vector3(.055f, .055f, .028f)), .018f); f.At(new Vector3(.201f, .985f, .082f), Quaternion.Euler(12, 62, 0)).Solid(Forge.Block(new Vector3(.058f, .022f, .032f)), .010f); }
             Hang(m, "hips", "belt", f, Leather, Brass);
         }
         /// <summary>The bag of a courier: a strap over the shoulder and leather at the hip.</summary>
@@ -114,23 +128,23 @@ namespace Nexus
                 {
                     // Around the face from ear to ear, over the head and down the neck.
                     float w = Mathf.Lerp(-2.25f, 2.25f, a), up_ = Mathf.Lerp(-.36f, 1, b), r = Mathf.Sqrt(Mathf.Max(0, 1-up_*up_)); float tip = Mathf.Max(0, up_)*.05f;
-                    return new Vector3(Mathf.Sin(w)*r*.128f*(up_ < 0 ? 1+up_*.25f : 1), 1.665f+up_*.158f, -Mathf.Cos(w)*r*.158f-.004f-tip);
+                    return new Vector3(Mathf.Sin(w)*r*.128f*(up_ < 0 ? 1+up_*.25f : 1), 1.638f+up_*.150f, -Mathf.Cos(w)*r*.158f-.004f-tip);
                 }, 26, 12, (a, b) => .75f, true);
                 Hang(m, "head", "hood", f, cloth, Lining);
             }
             else { f.Skin((a, b) => { float w = a*Mathf.PI*2, back = Mathf.Max(0, -Mathf.Cos(w)); return Rim(a, Mathf.Lerp(.085f, .125f, Mathf.Sin(b*Mathf.PI))+.02f*back, Mathf.Lerp(.085f, .115f, Mathf.Sin(b*Mathf.PI))+.045f*back, 1.47f+.075f*b-.05f*back*b, -.02f); }, 22, 6, null, true); Hang(m, "neck", "hood_down", f, cloth); }
-            f.Skin((a, b) => { float w = a*Mathf.PI*2, side = Mathf.Abs(Mathf.Sin(w)), jag = b > .9f ? .018f*Mathf.Sin(a*88) : 0; return Rim(a, Mathf.Lerp(.082f, .245f, Mathf.Pow(b, .8f)), Mathf.Lerp(.082f, .152f, b), Mathf.Lerp(1.515f, 1.335f, b)+side*.045f*b+jag, -.014f); }, 40, 7, null, true);
+            f.Skin((a, b) => { float w = a*Mathf.PI*2, side = Mathf.Abs(Mathf.Sin(w)), jag = b > .9f ? .018f*Mathf.Sin(a*88) : 0; return Rim(a, Mathf.Lerp(.086f, .285f, Mathf.Pow(b, .8f)), Mathf.Lerp(.090f, .192f, Mathf.Pow(b, .75f)), Mathf.Lerp(1.535f, 1.345f, b)+side*.055f*b+jag, .002f); }, 40, 7, null, true);
             Hang(m, "chest", "collar", f, cloth);
         }
         static void Shave(NxModel m, bool all) { if (all) foreach (var n in m.nodes) if (n && n.name.StartsWith("hair")) n.gameObject.SetActive(false); }
         /// <summary>0 broad felt hat, 1 straw hat, 2 flat cap, 3 pointed hat of a scholar.</summary>
         public static void Hat(NxModel m, int kind, Material band = null)
         {
-            var f = new Forge(); Vector3 c = new Vector3(0, 1.735f, -.012f); float brim = kind == 0 ? .235f : kind == 1 ? .27f : kind == 3 ? .22f : .135f;
+            var f = new Forge(); Vector3 c = new Vector3(0, kind == 2 ? 1.675f : 1.672f, -.006f); float brim = kind == 0 ? .235f : kind == 1 ? .27f : kind == 3 ? .22f : .135f;
             f.At(c, Quaternion.Euler(-5, 0, 0)).Skin((a, b) =>
             {
                 float w = a*Mathf.PI*2;
-                if (kind == 2) { float r2 = b < .3f ? Mathf.Lerp(.105f, .165f, b/.3f) : .165f*Mathf.Cos((b-.3f)/.7f*Mathf.PI*.5f); return new Vector3(Mathf.Sin(w)*r2, .012f+(b < .3f ? b*.12f : .036f+.035f*Mathf.Sin((b-.3f)/.7f*Mathf.PI*.5f)), Mathf.Cos(w)*r2*1.1f-.015f*b); }
+                if (kind == 2) { float r2 = b < .3f ? Mathf.Lerp(.108f, .160f, b/.3f) : .160f*Mathf.Cos((b-.3f)/.7f*Mathf.PI*.5f); return new Vector3(Mathf.Sin(w)*r2, (b < .3f ? b*.20f : .060f+.050f*Mathf.Sin((b-.3f)/.7f*Mathf.PI*.5f)), Mathf.Cos(w)*r2*1.1f-.015f*b); }
                 float crown = kind == 3 ? .30f : .105f;
                 if (b < .42f) { float k = b/.42f, r = Mathf.Lerp(brim, .104f, k); return new Vector3(Mathf.Sin(w)*r, (1-k)*(kind == 1 ? -.012f : -.03f+.028f*Mathf.Sin(w*2+1)), Mathf.Cos(w)*r*1.1f); }
                 float q = (b-.42f)/.58f, rr = kind == 3 ? .104f*(1-q)+.004f : q < .55f ? Mathf.Lerp(.104f, .092f, q/.55f) : .092f*Mathf.Cos((q-.55f)/.45f*Mathf.PI*.5f);
@@ -142,7 +156,7 @@ namespace Nexus
         /// <summary>Iron hat of the town guard.</summary>
         public static void Kettle(NxModel m)
         {
-            Shave(m, true); var f = new Forge(); f.At(new Vector3(0, 1.70f, -.012f)).Skin((a, b) => { float w = a*Mathf.PI*2; if (b < .35f) { float k = b/.35f, r = Mathf.Lerp(.205f, .118f, k); return new Vector3(Mathf.Sin(w)*r, Mathf.Lerp(-.030f, .012f, k), Mathf.Cos(w)*r*1.12f); } float q = (b-.35f)/.65f*Mathf.PI*.5f; return new Vector3(Mathf.Sin(w)*.118f*Mathf.Cos(q), .012f+.125f*Mathf.Sin(q), Mathf.Cos(w)*.132f*Mathf.Cos(q)); }, 28, 14, null, true);
+            Shave(m, true); var f = new Forge(); f.At(new Vector3(0, 1.655f, -.004f)).Skin((a, b) => { float w = a*Mathf.PI*2; if (b < .35f) { float k = b/.35f, r = Mathf.Lerp(.205f, .118f, k); return new Vector3(Mathf.Sin(w)*r, Mathf.Lerp(-.030f, .012f, k), Mathf.Cos(w)*r*1.12f); } float q = (b-.35f)/.65f*Mathf.PI*.5f; return new Vector3(Mathf.Sin(w)*.118f*Mathf.Cos(q), .012f+.125f*Mathf.Sin(q), Mathf.Cos(w)*.132f*Mathf.Cos(q)); }, 28, 14, null, true);
             Hang(m, "head", "kettle", f, Iron);
         }
 
@@ -168,18 +182,18 @@ namespace Nexus
             f.Slot = 0; Add("head", "helmet");
             // Breast and back with a ridge, open at the neck and the arms.
             f.Slot = 0; f.M = Matrix4x4.identity; f.Skin((a, b) => { float w = a*Mathf.PI*2, front = Mathf.Max(0, Mathf.Cos(w)), belly = Mathf.Sin(Mathf.Clamp01(b)*Mathf.PI); return Rim(a, Mathf.Lerp(.172f, .135f, Mathf.Pow(b, 3))+.045f*belly, Mathf.Lerp(.138f, .10f, Mathf.Pow(b, 3))+.052f*belly+front*front*front*front*.034f*belly, Mathf.Lerp(1.075f, 1.47f, b), -.01f); }, 34, 11, null, true);
-            f.Slot = 1; f.Skin((a, b) => Rim(a, .140f, .106f, Mathf.Lerp(1.455f, 1.485f, b), -.01f), 26, 1, null, true); f.Slot = 3; f.At(new Vector3(0, 1.30f, -.01f)).Skin((a, b) => { float w = a*Mathf.PI*2, v = (b-.5f)*Mathf.PI; return new Vector3(Mathf.Sin(w)*Mathf.Cos(v)*.07f, Mathf.Sin(v)*.09f, Mathf.Cos(w)*Mathf.Cos(v)*.05f); }, 12, 8); Add("chest", "breast");
+            f.Slot = 1; f.Skin((a, b) => Rim(a, .140f, .106f, Mathf.Lerp(1.455f, 1.485f, b), -.01f), 26, 1, null, true); f.Slot = 3; f.Skin((a, b) => Rim(a, .118f, .088f, Mathf.Lerp(1.462f, 1.476f, b), -.01f), 22, 1, null, true); Add("chest", "breast");
             f.Slot = 0; for (int k = 0; k < 3; k++) { int q = k; f.Skin((a, b) => Rim(a, .186f+.022f*q+.016f*b, .152f+.022f*q+.018f*b, 1.08f-.072f*q-.092f*b), 30, 2, null, true); } Add("hips", "skirt");
             foreach (int s in new[] { 1, -1 })
             {
                 string e = s > 0 ? "_r" : "_l"; Vector3 A = new Vector3(.168f*s, 1.438f, -.012f), B = new Vector3(.336f*s, 1.214f, -.022f), C = new Vector3(.486f*s, 1.014f, .004f), H = new Vector3(.545f*s, .93f, .018f);
                 f.Slot = 0; f.M = Matrix4x4.identity; for (int k = 0; k < 3; k++) { Vector3 o = A+new Vector3(.012f*s, .030f, 0)+(B-A)*.17f*k; float r = .098f-.010f*k; f.At(o, Quaternion.LookRotation(Vector3.forward, (A-B).normalized)).Skin((a, b) => { float w = a*Mathf.PI*2, v = b*1.35f; return new Vector3(Mathf.Sin(w)*Mathf.Sin(v+.12f)*r, Mathf.Cos(v)*r*.72f, Mathf.Cos(w)*Mathf.Sin(v+.12f)*r*1.1f); }, 20, 5, null, true); }
-                f.M = Matrix4x4.identity; f.Tube(new[] { Vector3.Lerp(A, B, .25f), Vector3.Lerp(A, B, .6f), Vector3.Lerp(A, B, .92f) }, k => .058f-.004f*k, 14, 5); Add("arm"+e, "shoulder");
-                f.Slot = 1; f.At(B).Skin((a, b) => { float w = a*Mathf.PI*2, v = (b-.5f)*2.4f; return new Vector3(Mathf.Sin(w)*Mathf.Cos(v)*.062f, Mathf.Sin(v)*.062f, Mathf.Cos(w)*Mathf.Cos(v)*.066f-.008f); }, 14, 7); f.Slot = 0; f.M = Matrix4x4.identity; f.Tube(new[] { Vector3.Lerp(B, C, .14f), Vector3.Lerp(B, C, .5f), Vector3.Lerp(B, C, .98f) }, k => Mathf.Lerp(.057f, .066f, k*k), 14, 6); Add("fore"+e, "bracer");
+                f.M = Matrix4x4.identity; Pipe(f, new[] { Vector3.Lerp(A, B, .25f), Vector3.Lerp(A, B, .6f), Vector3.Lerp(A, B, .92f) }, k => .058f-.004f*k, 14, 5); Add("arm"+e, "shoulder");
+                f.Slot = 1; f.At(B).Skin((a, b) => { float w = a*Mathf.PI*2, v = (b-.5f)*2.4f; return new Vector3(Mathf.Sin(w)*Mathf.Cos(v)*.062f, Mathf.Sin(v)*.062f, Mathf.Cos(w)*Mathf.Cos(v)*.066f-.008f); }, 14, 7, inside: Vector3.zero); f.Slot = 0; f.M = Matrix4x4.identity; Pipe(f, new[] { Vector3.Lerp(B, C, .14f), Vector3.Lerp(B, C, .5f), Vector3.Lerp(B, C, .98f) }, k => Mathf.Lerp(.057f, .066f, k*k), 14, 6); Add("fore"+e, "bracer");
                 f.Slot = 0; f.At(Vector3.Lerp(C, H, .5f), Quaternion.LookRotation(Vector3.forward, (C-H).normalized)).Solid(Forge.Block(new Vector3(.036f, .066f, .050f)), .018f); f.At(H+(H-C)*.35f, Quaternion.LookRotation(Vector3.forward, (C-H).normalized)).Solid(Forge.Block(new Vector3(.030f, .038f, .044f)), .014f); Add("hand"+e, "gauntlet");
                 Vector3 T = new Vector3(.092f*s, .945f, 0), K = new Vector3(.104f*s, .515f, .012f), F = new Vector3(.11f*s, .085f, -.022f);
-                f.M = Matrix4x4.identity; f.Tube(new[] { Vector3.Lerp(T, K, .12f), Vector3.Lerp(T, K, .5f), Vector3.Lerp(T, K, .94f) }, k => Mathf.Lerp(.096f, .070f, k), 16, 6); Add("thigh"+e, "cuisse");
-                f.Slot = 1; f.At(K+Vector3.forward*.018f).Skin((a, b) => { float w = a*Mathf.PI*2, v = (b-.5f)*2.5f; return new Vector3(Mathf.Sin(w)*Mathf.Cos(v)*.074f, Mathf.Sin(v)*.074f, Mathf.Cos(w)*Mathf.Cos(v)*.078f); }, 14, 7); f.Slot = 0; f.M = Matrix4x4.identity; f.Tube(new[] { Vector3.Lerp(K, F, .1f), Vector3.Lerp(K, F, .4f)+Vector3.back*.008f, Vector3.Lerp(K, F, 1.0f) }, k => k < .4f ? Mathf.Lerp(.066f, .074f, k/.4f) : Mathf.Lerp(.074f, .056f, (k-.4f)/.6f), 16, 8); Add("shin"+e, "greave");
+                f.M = Matrix4x4.identity; Pipe(f, new[] { Vector3.Lerp(T, K, .12f), Vector3.Lerp(T, K, .5f), Vector3.Lerp(T, K, .94f) }, k => Mathf.Lerp(.096f, .070f, k), 16, 6); Add("thigh"+e, "cuisse");
+                f.Slot = 1; f.At(K+Vector3.forward*.018f).Skin((a, b) => { float w = a*Mathf.PI*2, v = (b-.5f)*2.5f; return new Vector3(Mathf.Sin(w)*Mathf.Cos(v)*.074f, Mathf.Sin(v)*.074f, Mathf.Cos(w)*Mathf.Cos(v)*.078f); }, 14, 7, inside: Vector3.zero); f.Slot = 0; f.M = Matrix4x4.identity; Pipe(f, new[] { Vector3.Lerp(K, F, .1f), Vector3.Lerp(K, F, .4f)+Vector3.back*.008f, Vector3.Lerp(K, F, 1.0f) }, k => k < .4f ? Mathf.Lerp(.066f, .074f, k/.4f) : Mathf.Lerp(.074f, .056f, (k-.4f)/.6f), 16, 8); Add("shin"+e, "greave");
                 for (int k = 0; k < 3; k++) f.At(new Vector3(.114f*s, .052f-.008f*k, -.03f+.075f*k), Quaternion.Euler(8*k, 3*s, 0)).Solid(Forge.Block(new Vector3(.050f-.003f*k, .046f-.008f*k, .052f)), .016f); Add("foot"+e, "shoe");
             }
             return l;
@@ -190,9 +204,9 @@ namespace Nexus
             var f = new Forge(); Material steel = old ? Old : Iron, wood = PilotMats.Of("hm_wood", "#6A4A30", "wood", .6f, 0, .22f, "#94704B", .5f), paint = PilotMats.Of(old ? "hm_shield_old" : "hm_shield", old ? "#4A2A26" : "#7C3128", "wood", .5f, 0, .3f, "#A98A5C", .8f);
             switch (kind)
             {
-                case "sword": f.Slot = 1; f.Solid(Forge.Column(8, .014f, .016f, -.09f, .09f), .003f); f.Slot = 2; f.At(new Vector3(0, .105f, 0)).Solid(Forge.Block(new Vector3(.115f, .014f, .016f)), .006f); f.At(new Vector3(0, -.115f, 0)).Solid(Forge.Block(Vector3.one*.026f), .012f); f.Slot = 0; f.M = Matrix4x4.identity; f.Skin((a, b) => { float w = a*Mathf.PI*2, r = b < .86f ? Mathf.Lerp(.030f, .022f, b/.86f) : .022f*(1-(b-.86f)/.14f); return new Vector3(Mathf.Sin(w)*r, .115f+.86f*b, Mathf.Cos(w)*.0055f*(b < .9f ? 1 : .5f)); }, 8, 14); break;
+                case "sword": f.Slot = 1; f.Solid(Forge.Column(8, .014f, .016f, -.09f, .09f), .003f); f.Slot = 2; f.At(new Vector3(0, .105f, 0)).Solid(Forge.Block(new Vector3(.115f, .014f, .016f)), .006f); f.At(new Vector3(0, -.115f, 0)).Solid(Forge.Block(Vector3.one*.026f), .012f); f.Slot = 0; f.M = Matrix4x4.identity; f.Skin((a, b) => { float w = a*Mathf.PI*2, r = b < .86f ? Mathf.Lerp(.030f, .022f, b/.86f) : .022f*(1-(b-.86f)/.14f); return new Vector3(Mathf.Sin(w)*r, .115f+.86f*b, Mathf.Cos(w)*.0055f*(b < .9f ? 1 : .5f)); }, 8, 14, null, true); break;
                 case "axe": f.Slot = 1; f.Solid(Forge.Column(8, .019f, .017f, -.55f, .95f), .004f); f.Slot = 0; f.Skin((a, b) => { float x = Mathf.Lerp(.015f, .24f, a), y = .80f+(b-.5f)*Mathf.Lerp(.09f, .34f, a*a); return new Vector3(x-.03f*Mathf.Pow((b-.5f)*2, 2)*a, y, .013f*(1-a)); }, 8, 8, null, true); f.Skin((a, b) => { float x = Mathf.Lerp(.015f, .24f, a), y = .80f+(b-.5f)*Mathf.Lerp(.09f, .34f, a*a); return new Vector3(x-.03f*Mathf.Pow((b-.5f)*2, 2)*a, y, -.013f*(1-a)); }, 8, 8, null, true); f.At(new Vector3(0, 1.05f, 0)).Solid(Forge.Column(4, .017f, .001f, -.1f, .16f), .001f); f.At(new Vector3(-.07f, .8f, 0), Quaternion.Euler(0, 0, 90)).Solid(Forge.Column(4, .026f, .004f, -.03f, .1f), .002f); break;
-                case "club": f.Slot = 1; f.Tube(new[] { new Vector3(0, -.12f, 0), new Vector3(.012f, .25f, 0), new Vector3(-.008f, .62f, 0) }, b => Mathf.Lerp(.017f, .05f, b*b)*(b > .97f ? .6f : 1), 10, 10, (a, b) => .004f*Mathf.Sin(a*19+b*21)); f.Slot = 0; for (int i = 0; i < 7; i++) f.At(new Vector3(-.004f, .42f+.028f*i, 0), Quaternion.Euler(0, i*137, 0)*Quaternion.Euler(90, 0, 0)).Solid(Forge.Column(4, .008f, .001f, .03f, .075f), .001f); break;
+                case "club": f.Slot = 1; Pipe(f, new[] { new Vector3(0, -.12f, 0), new Vector3(.012f, .25f, 0), new Vector3(-.008f, .62f, 0) }, b => Mathf.Lerp(.017f, .05f, b*b)*(b > .97f ? .6f : 1), 10, 10, (a, b) => .004f*Mathf.Sin(a*19+b*21)); f.Slot = 0; for (int i = 0; i < 7; i++) f.At(new Vector3(-.004f, .42f+.028f*i, 0), Quaternion.Euler(0, i*137, 0)*Quaternion.Euler(90, 0, 0)).Solid(Forge.Column(4, .008f, .001f, .03f, .075f), .001f); break;
                 default:
                     bool kite = kind == "kite"; float H(float w) => kite ? (Mathf.Cos(w) < 0 ? Mathf.Lerp(.27f, .60f, Mathf.Pow(-Mathf.Cos(w), 2)) : .30f) : .29f;
                     f.Slot = 3; f.Skin((a, b) => { float w = a*Mathf.PI*2, r = H(w)*b; return new Vector3(Mathf.Sin(w)*Mathf.Min(r, kite ? .27f : 9)*(kite && Mathf.Cos(w) < 0 ? 1-.15f*b : 1), Mathf.Cos(w)*r, .055f*(1-b*b)); }, 30, 7, null, true); f.Slot = 0; f.Skin((a, b) => { float w = a*Mathf.PI*2, r = H(w)*Mathf.Lerp(.93f, 1.02f, b); return new Vector3(Mathf.Sin(w)*Mathf.Min(r, kite ? .275f : 9)*(kite && Mathf.Cos(w) < 0 ? .85f : 1), Mathf.Cos(w)*r, .014f); }, 30, 1, null, true);

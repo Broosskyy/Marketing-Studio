@@ -164,6 +164,7 @@ namespace Nexus
         public static void Shock(Vector3 pos, float radius, float life, Color colour)
         {
             if (!me) return;
+            Meadow.Gust(pos, radius*1.4f, .8f);
             Pressure(pos, radius*2, life, Color.black, .13f);      // only the air bends, a visible sphere would be a shield
             if (!Kit.Ground(pos, out var h, .5f, radius)) return;
             Ring(h.point, h.normal, radius*.1f, radius, life, colour, colour*.5f, .16f);

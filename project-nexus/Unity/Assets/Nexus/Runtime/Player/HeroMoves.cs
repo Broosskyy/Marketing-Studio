@@ -6,7 +6,7 @@ namespace Nexus
     public sealed partial class Hero
     {
         /// <summary>Speed factor from powers such as Kindle.</summary>
-        public float Haste => Powers.Haste;
+        public float Haste => Powers.Haste*Law.Speed;
         public bool Crouched { get; private set; }
         /// <summary>-1 while the wall is on the left, 1 on the right, 0 without a wall run.</summary>
         public int WallSide => wallN == Vector3.zero || Grounded ? 0 : wallSide;

@@ -67,6 +67,8 @@ namespace Nexus
                 ["ParticleLimit"] = () => { for (int i = 0; i < 120; i++) Fx.Emit(Puff.Dust, at+Vector3.up*3, Vector3.up, .5f, 400, 1, .1f, 1, Color.white); return Fx.Particles; },
                 ["Surfaces"] = () => { for (int i = 0; i < 400; i++) Fx.Scorch(at+new Vector3(i%20*.2f, 0, i/20*.2f), Vector3.up, .1f, Color.white, 2); return Fx.Surfaces; },
                 ["Vegetation"] = () => World.I.Stream.Tally().hidden,
+                ["Grass"] = () => Meadow.Built,
+                ["GrassFar"] = () => Meadow.Reach,
                 ["Dither"] = () => G("_NxDither").x,
                 ["Refraction"] = () => G("_NxQuality").x+(A().supportsCameraOpaqueTexture ? 1 : 0),
                 ["Blur"] = () => Lens<MotionBlur>().active ? 1 : 0,

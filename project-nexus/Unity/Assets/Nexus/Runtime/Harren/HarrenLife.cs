@@ -9,13 +9,16 @@ namespace Nexus
         public void Tune() { Sfx.Song("explore_base", "explore_top"); Sfx.Intensity(0); }
         void Begin() { shownStep = null; }
 
-        partial void Furnish() { Doors(); Desk(); Settle(); }
-        partial void Enter() { shownStep = null; }
-        partial void Exit() { Hud.Objective(null, null); }
+        partial void Furnish() { Doors(); Desk(); Settle(); Stones(); Muster(); OathSight.Create(transform); }
+        partial void Enter() { shownStep = null; Law.Resume(); }
+        partial void Exit() { Law.Rest(); Scatter(); Lost(); Hud.Objective(null, null); }
         partial void Live(Hero h, float dt)
         {
             Discover(h.transform.position, dt);
             Souls(h, dt);
+            Law.Tick(h, dt);
+            Foes(h, dt);
+            Fluttering(h, dt);
             Scenes(h, dt);
             Objective();
             if (letter && letter.gameObject.activeSelf != (Step == 0)) letter.gameObject.SetActive(Step == 0);

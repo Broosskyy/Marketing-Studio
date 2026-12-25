@@ -34,7 +34,7 @@ namespace Nexus
             return m;
         }
         /// <summary>Puts pieces on: one word per piece, the colour behind the colon.</summary>
-        static void Wear(NxModel m, string garb)
+        public static void Wear(NxModel m, string garb)
         {
             foreach (var word in garb.Split(' '))
             {
@@ -78,7 +78,7 @@ namespace Nexus
             Garb.Arm("sword", m.Bone("hand_r"), true); Garb.Arm("kite", m.Bone("fore_l"), true); return m;
         }
         /// <summary>Nothing of the body is left to see, only its bones move.</summary>
-        static void Bare(NxModel m) { foreach (var p in m.parts) if (p.renderer) p.renderer.enabled = false; }
+        public static void Bare(NxModel m) { foreach (var p in m.parts) if (p.renderer) p.renderer.enabled = false; }
         /// <summary>What glows inside the armour.</summary>
         public static Material Ember => PilotMats.Of("hm_ember", "#FFB35A", null, 1, 0, .2f, null, 0, 0, "surface", "#FF9A3C", 5);
 

@@ -36,6 +36,8 @@ namespace Nexus
         // budgets
         public float Particles = 1, Vegetation = 1, Dither;
         public int ParticleLimit = 3000, Surfaces = 90;
+        /// <summary>Blades of the meadows, 1 = 130 on a square metre close to the camera, and how many metres they reach.</summary>
+        public float Grass = 1, GrassFar = 110;
 
         // lens
         public bool Refraction = true, Blur, Bokeh, Lens = true;
@@ -52,25 +54,25 @@ namespace Nexus
             {
                 Key = "VeryLow", Name = "Very low", Tier = 0, Megapixels = .75f, MinScale = .4f, Upscaler = UpscalingFilterSelection.Linear, Smoothing = AntialiasingMode.None, MipLimit = 2, Lod = .55f,
                 ShadowDistance = 35, Cascades = 1, ShadowSize = 512, SoftShadow = 0, ShadowMinSize = 3, Lamps = 3, Flashes = 2,
-                Particles = .3f, ParticleLimit = 700, Surfaces = 40, Vegetation = .35f, Refraction = false, Lens = false,
+                Particles = .3f, ParticleLimit = 700, Surfaces = 40, Vegetation = .35f, Grass = .12f, GrassFar = 24, Refraction = false, Lens = false,
             },
             new QualityProfile
             {
                 Key = "Low", Name = "Low", Tier = 0, Megapixels = 1.3f, Upscaler = UpscalingFilterSelection.FSR, Smoothing = AntialiasingMode.FastApproximateAntialiasing, MipLimit = 1, Lod = .7f,
                 ShadowDistance = 60, Cascades = 1, ShadowSize = 1024, SoftShadow = 0, ShadowMinSize = 2, Lamps = 6, Flashes = 3,
-                Particles = .45f, ParticleLimit = 1200, Surfaces = 55, Vegetation = .55f, Refraction = false, Lens = false,
+                Particles = .45f, ParticleLimit = 1200, Surfaces = 55, Vegetation = .55f, Grass = .25f, GrassFar = 34, Refraction = false, Lens = false,
             },
             new QualityProfile
             {
                 Key = "Medium", Name = "Medium", Tier = 1, Megapixels = 2.1f, Msaa = 2,
                 ShadowDistance = 110, Cascades = 2, ShadowSize = 2048, SoftShadow = 1, ShadowMinSize = 1.2f, ProbeSize = 64, ProbeEvery = 40, Lamps = 12, Flashes = 5,
-                Particles = .7f, ParticleLimit = 2200, Surfaces = 75, Vegetation = .8f,
+                Particles = .7f, ParticleLimit = 2200, Surfaces = 75, Vegetation = .8f, Grass = .5f, GrassFar = 55,
             },
             new QualityProfile
             {
                 Key = "High", Name = "High", Tier = 2, Megapixels = 3, Upscaler = UpscalingFilterSelection.STP, Smoothing = AntialiasingMode.TemporalAntiAliasing, Lod = 1.4f,
                 ShadowDistance = 170, Cascades = 4, ShadowSize = 2048, SoftShadow = 2, ShadowMinSize = .7f, ContactShadow = .6f, ContactSteps = 6, Occlusion = true, ShaftSteps = 8, ProbeSize = 128, ProbeEvery = 25, Lamps = 24, LampShadows = 1, Flashes = 8,
-                ParticleLimit = 3600, Surfaces = 100, Dither = 1, Blur = true, Bokeh = true,
+                ParticleLimit = 3600, Surfaces = 100, Grass = .75f, GrassFar = 80, Dither = 1, Blur = true, Bokeh = true,
             },
             new QualityProfile
             {
@@ -82,13 +84,13 @@ namespace Nexus
             {
                 Key = "Extreme", Name = "Extreme", Tier = 4, Megapixels = 5.6f, MinScale = .6f, Upscaler = UpscalingFilterSelection.STP, Smoothing = AntialiasingMode.TemporalAntiAliasing, Lod = 2.4f,
                 ShadowDistance = 300, Cascades = 4, ShadowSize = 4096, SoftShadow = 3, ShadowMinSize = .5f, ContactShadow = .85f, ContactSteps = 11, Occlusion = true, ShaftSteps = 18, ProbeSize = 256, ProbeEvery = 6, Lamps = 56, LampShadows = 4, Flashes = 12,
-                Particles = 1.4f, ParticleLimit = 7000, Surfaces = 140, Dither = 1, Blur = true, Bokeh = true,
+                Particles = 1.4f, ParticleLimit = 7000, Surfaces = 140, Grass = 1.3f, GrassFar = 150, Dither = 1, Blur = true, Bokeh = true,
             },
             new QualityProfile
             {
                 Key = "Cinematic", Name = "Cinematic", Tier = 4, Megapixels = 99, MinScale = 1, Upscaler = UpscalingFilterSelection.STP, Smoothing = AntialiasingMode.TemporalAntiAliasing, Lod = 3.2f,
                 ShadowDistance = 380, Cascades = 4, ShadowSize = 8192, SoftShadow = 3, ShadowMinSize = .5f, ContactShadow = .9f, ContactSteps = 16, Occlusion = true, ShaftSteps = 28, ProbeSize = 512, ProbeEvery = 3, Lamps = 80, LampShadows = 6, Flashes = 14,
-                Particles = 1.6f, ParticleLimit = 9000, Surfaces = 160, Dither = 1, Blur = true, Bokeh = true,
+                Particles = 1.6f, ParticleLimit = 9000, Surfaces = 160, Grass = 1.6f, GrassFar = 200, Dither = 1, Blur = true, Bokeh = true,
             },
         };
 
