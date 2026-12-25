@@ -10,9 +10,9 @@ namespace Nexus
     public sealed partial class Walkthrough
     {
         /// <summary>Parts that play the city as a player meets it. In all others its rifts and camps sleep.</summary>
-        static readonly HashSet<string> Lively = new HashSet<string> { "all", "city", "play", "modes", "begin", "campaign", "sidequests", "districts", "online", "mortal", "troops", "postmaster", "film" };
+        static readonly HashSet<string> Lively = new HashSet<string> { "all", "city", "play", "modes", "begin", "campaign", "sidequests", "districts", "online", "mortal", "troops", "postmaster", "film", "harren", "harrenway" };
         IEnumerator Part(string p) { Activities.Asleep = !Lively.Contains(p) && !p.StartsWith("chapter"); return PartOf(p); }
-        IEnumerator PartOf(string p) => p == "phones" ? Phones() : Worn() ?? RealmPart(p) ?? StoryPart(p) ?? CombatPart(p) ?? AuditPart(p) ?? ControlPart(p) ?? PilotPart(p) ?? BeingPart(p) ?? (p == "begin" ? Beginnings() : p == "look" ? LookPart() : p == "city" ? City() : p == "play" ? Play() : p == "arms" ? Arms() : p == "menus" ? Menus() : p == "person" ? Person() : p == "modes" ? Modes() : p == "districts" ? Districts() : ShowAll());
+        IEnumerator PartOf(string p) => p == "phones" ? Phones() : Worn() ?? RealmPart(p) ?? StoryPart(p) ?? CombatPart(p) ?? AuditPart(p) ?? ControlPart(p) ?? PilotPart(p) ?? BeingPart(p) ?? HarrenPart(p) ?? (p == "begin" ? Beginnings() : p == "look" ? LookPart() : p == "city" ? City() : p == "play" ? Play() : p == "arms" ? Arms() : p == "menus" ? Menus() : p == "person" ? Person() : p == "modes" ? Modes() : p == "districts" ? Districts() : ShowAll());
         static IEnumerator Wait(float s) { yield return new WaitForSecondsRealtime(s); }
         static float Angle(Vector3 d) => Mathf.Atan2(d.x, d.z)*Mathf.Rad2Deg;
 

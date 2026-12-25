@@ -65,6 +65,7 @@ namespace Nexus
             I("tideblade", "Tideblade", Slot.Melee, Rarity.Rare, 900, "Energy sword with a solid spine. Fast three-hit chain.", "weapons/tideblade", 62, 3.2f, 1.1f);
             I("twinfangs", "Twin Fangs", Slot.Melee, Rarity.Epic, 1900, "A pair of short blades. Every third hit chains lightning.", "weapons/twinfangs", 44, 2.6f, 1.45f);
             I("gavel", "Gavel", Slot.Melee, Rarity.Epic, 2100, "Rocket hammer. Slow, and nothing stays standing.", "weapons/gavel", 135, 3.6f, .72f);
+            I("tollgavel", "Toll Bell", Slot.Melee, Rarity.Legendary, 0, "The small bell of the King's Bridge on a long handle. The last blow of a chain rings, and everybody nearby hears it.", "weapons/gavel", 142, 3.7f, .70f);
             I("bulwark", "Bulwark", Slot.Melee, Rarity.Legendary, 3900, "Throwing shield. Blocks from the front, returns to the hand.", "weapons/bulwark", 74, 3f, 1f);
 
             // Exosuits: A health, B energy, C flight speed factor

@@ -43,6 +43,8 @@ namespace Nexus
         public static readonly CameraMode Lock = Add(new CameraMode { Id = "lock", Distance = 1.14f, Side = 1.15f, Fov = 2, Enter = .6f });
         public static readonly CameraMode Boss = Add(new CameraMode { Id = "boss", Distance = 1.2f, Height = .1f, Side = 1.1f, Fov = 3, Enter = 1 });
         public static readonly CameraMode Giant = Add(new CameraMode { Id = "giant", More = 4.4f, Height = .25f, Side = 1.9f, Fov = 3, Enter = 1.1f });
+        /// <summary>A giant beside a narrow way with a wall: close enough to stay inside of the parapet, high enough to look over it.</summary>
+        public static readonly CameraMode Deck = Add(new CameraMode { Id = "deck", Distance = 1.05f, More = .8f, Height = 1.1f, Side = 1.5f, Fov = 9, Enter = 1.1f });
         // aiming, by the size of the weapon
         public static readonly CameraMode AimLight = Add(new CameraMode { Id = "aim_light", Base = CameraBase.Aim, Distance = .95f, Side = .92f, Enter = .22f, Lag = .08f });
         public static readonly CameraMode Aim = Add(new CameraMode { Id = "aim", Base = CameraBase.Aim, Enter = .24f, Lag = .08f });

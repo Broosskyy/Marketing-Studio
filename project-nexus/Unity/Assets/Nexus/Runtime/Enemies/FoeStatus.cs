@@ -219,7 +219,7 @@ namespace Nexus
         {
             if (h.FromHero && h.Damage < 9000)
             {
-                h.Damage *= Rules.Now.Dealt;
+                h.Damage *= Rules.Now.Dealt*Law.Dealt(this, h);
                 bool heavy = h.Heavy || h.Stagger >= 60 || h.Kind == Element.Blast || h.Kind == Element.Impact;
                 if (frozen > 0 && heavy) Shatter(ref h);
                 else if (h.Kind == Element.Shock && Chilled)

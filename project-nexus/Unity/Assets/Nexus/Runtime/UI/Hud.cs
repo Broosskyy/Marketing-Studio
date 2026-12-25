@@ -61,7 +61,7 @@ namespace Nexus
         public static void Level(int level)
         {
             if (!I || Story.Calm) return;
-            bool busy = Story.I && Story.I.Running;
+            bool busy = Story.I && Story.I.Running || Harren.Tense;
             foreach (var f in Foe.All) busy |= f && f.Awake && f.Alive;
             int points = Game.Profile.Data.points;
             if (busy) Loot(points > 1 ? Loc.F("Level {0}: {1} skill points to spend", level, points) : Loc.F("Level {0}: +1 skill point", level), Ui.Amber, true);
@@ -115,7 +115,7 @@ namespace Nexus
         {
             if (!compass.gameObject.activeSelf) return; float yaw = Cam.View.transform.eulerAngles.y; const float W = 4.4f; foreach (var (g, a) in ticks) { float d = Mathf.DeltaAngle(yaw, a); bool on = Mathf.Abs(d) < 84; if (g.enabled != on) g.enabled = on; if (on) { var r = g.R(); r.anchoredPosition = new Vector2(d*W, r.anchoredPosition.y); var c = g.color; c.a = Mathf.Clamp01((84-Mathf.Abs(d))/26)*.9f; g.color = c; } }
             bool busy = Story.I && Story.I.Running; foreach (var m in Mark.All) { bool on = !busy && !VoxelZone.Inside && (m.Show == null || m.Show()) && (m.At-h.transform.position).magnitude < 420; if (!marks.TryGetValue(m, out var u)) { if (!on) continue; var i = Ui.Glyph(compass, m.Icon, m.C).At(.5f, 1, 0, -28, 24, 24); u = (i, null); marks[m] = u; } if (!on) { u.i.enabled = false; continue; } Vector3 to = m.At-h.transform.position; float d = Mathf.DeltaAngle(yaw, Mathf.Atan2(to.x, to.z)*Mathf.Rad2Deg); u.i.enabled = Mathf.Abs(d) < 80; u.i.R().anchoredPosition = new Vector2(d*W, -28); float s = Mathf.Lerp(1.1f, .65f, to.magnitude/420); u.i.transform.localScale = Vector3.one*s; }
-            string p = World.Place(h.transform.position); if (p != lastPlace) { lastPlace = p; placeT = Story.Calm ? 0 : 4; place.text = Loc.T(p); } 
+            string p = World.Place(h.transform.position); if (p != lastPlace && !Harren.Tense) { lastPlace = p; placeT = Story.Calm ? 0 : 4; place.text = Loc.T(p); } 
         }
         void Goal(Hero h, bool cine) { var g = Story.I ? Story.I.Goal : null; bool on = g.HasValue && !cine; goal.gameObject.SetActive(on); if (!on) return; Vector3 v = Cam.View.WorldToViewportPoint(g.Value); if (v.z < 0) { v.x = 1-v.x; v.y = 0; if (v.x > .1f && v.x < .9f) v.x = v.x > .5f ? .96f : .04f; } var (lo, hi) = Between(); v.x = Mathf.Clamp(v.x, lo, hi); v.y = Mathf.Clamp(v.y, v.x < .2f ? .31f : .24f, .84f); Put(goal.R(), v); goalT.text = $"{(g.Value-h.transform.position).magnitude:0} m"; }
         void Enemy(Hero h, bool cine)
@@ -123,6 +123,7 @@ namespace Nexus
             if (h.Guns.Target is Foe f && f.Alive) { enemy = f; enemyT = 2.2f; } enemyT -= Time.unscaledDeltaTime; bool on = enemy && enemy.Alive && enemyT > 0 && !cine && Cam.OnScreen(enemy.Center+Vector3.up*(enemy.Height*.6f+.3f), out _); target.gameObject.SetActive(on); if (on) { Cam.OnScreen(enemy.Center+Vector3.up*(enemy.Height*.6f+.3f), out var v); Put(target, v); enemyName.text = Loc.T(enemy.Name); Set(enemyBar, enemy.Ratio); }
             var b = Mawgrid.Now; if (bossBox.gameObject.activeSelf) { if (b && !cine) { bossT.text = b.Title; bossS.text = b.Sub; float k = b.Health/b.Max; bossShown = Mathf.MoveTowards(bossShown, k, Time.unscaledDeltaTime*.12f); Set(bossBar, k); Set(bossLag, bossShown); for (int i = 0; i < 4; i++) { bool a = b.Phase <= 1 && i < b.Nodes.Count; pylons[i].enabled = a; if (a) pylons[i].color = b.Nodes[i].Health > 0 ? Color.Lerp(Ui.Coral, Ui.Teal, b.Nodes[i].Ratio) : new Color(1, 1, 1, .15f); } } bossBox.localScale = b && !cine ? Vector3.one : Vector3.zero; }
             var pm = Postmaster.Now; if (pm && !b && bossBox.gameObject.activeSelf) { bossT.text = pm.Title; bossS.text = pm.Sub; float k = pm.Ratio; bossShown = Mathf.MoveTowards(bossShown, k, Time.unscaledDeltaTime*.12f); Set(bossBar, k); Set(bossLag, bossShown); foreach (var y in pylons) y.enabled = false; bossBox.localScale = cine ? Vector3.zero : Vector3.one; }
+            var toll = BridgeToll.Now; if (toll && !b && !pm && bossBox.gameObject.activeSelf) { bossT.text = toll.Title; bossS.text = toll.Sub; float k = toll.Ratio; bossShown = Mathf.MoveTowards(bossShown, k, Time.unscaledDeltaTime*.12f); Set(bossBar, k); Set(bossLag, bossShown); foreach (var y in pylons) y.enabled = false; bossBox.localScale = cine ? Vector3.zero : Vector3.one; }
             for (int i = hurts.Count-1; i >= 0; i--) { var u = hurts[i]; u.t -= Time.unscaledDeltaTime*1.3f; if (u.t <= 0) { Destroy(u.i.gameObject); hurts.RemoveAt(i); continue; } float a = Vector3.SignedAngle(Kit.Flat(Cam.Forward), Kit.Flat(u.dir), Vector3.up)*Mathf.Deg2Rad; u.i.R().anchoredPosition = new Vector2(Mathf.Sin(a), Mathf.Cos(a))*230; u.i.transform.localRotation = Quaternion.Euler(0, 0, -a*Mathf.Rad2Deg); u.i.color = new Color(1, .42f, .28f, u.t); hurts[i] = u; }
         }
         Image objBack, noteBack, statusBack, gunBack, placeBack, goalBack, flightBack;
