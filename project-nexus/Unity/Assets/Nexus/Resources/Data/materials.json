@@ -3903,6 +3903,96 @@
 "wind": 0
 },
 {
+"name": "crystal_glow",
+"color": [
+0.42,
+0.28,
+0.82
+],
+"tex": "rock",
+"tile": 1.5,
+"metallic": 0,
+"smoothness": 0.92,
+"bump": 0.35,
+"coat": 0,
+"glow": 1.5,
+"emission": [
+0.5,
+0.2,
+1.0
+],
+"wearColor": [
+0.42,
+0.28,
+0.82
+],
+"wear": 0,
+"shader": "crystal",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "crystal_glow_blue",
+"color": [
+0.25,
+0.55,
+0.85
+],
+"tex": "rock",
+"tile": 1.5,
+"metallic": 0,
+"smoothness": 0.92,
+"bump": 0.35,
+"coat": 0,
+"glow": 1.5,
+"emission": [
+0.1,
+0.55,
+1.0
+],
+"wearColor": [
+0.25,
+0.55,
+0.85
+],
+"wear": 0,
+"shader": "crystal",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "crystal_glow_gold",
+"color": [
+0.85,
+0.55,
+0.22
+],
+"tex": "rock",
+"tile": 1.5,
+"metallic": 0,
+"smoothness": 0.92,
+"bump": 0.35,
+"coat": 0,
+"glow": 1.5,
+"emission": [
+1.0,
+0.52,
+0.12
+],
+"wearColor": [
+0.85,
+0.55,
+0.22
+],
+"wear": 0,
+"shader": "crystal",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
 "name": "foldstone",
 "color": [
 0.3,

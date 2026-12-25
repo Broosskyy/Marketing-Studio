@@ -1,5 +1,5 @@
 // Everything that falls or drifts, without a particle system: every quad of one mesh finds its own place in a box that moves with the camera and wraps around.
-// _Mode.x: 0 rain, 1 splashes on the ground, 2 leaves, 3 pollen and dust, 4 snow, 5 fireflies. Nothing falls below a roof, see the roof map of Weather.cs.
+// _Mode.x: 0 rain, 1 splashes on the ground, 2 leaves, 3 pollen and dust, 4 snow, 5 fireflies, 6 sparks. Nothing falls below a roof, see the roof map of Weather.cs.
 Shader "Nexus/Weather"
 {
     SubShader
@@ -41,7 +41,7 @@ Shader "Nexus/Weather"
                 float3 light = air.light; float3 sun = _MainLightColor.rgb*lit;
                 if (mode == 0)
                 {
-                    up = normalize(_Slant.xyz); side = normalize(cross(up, v)); float len = lerp(.35, .75, h.y); p += up*at.y*len*.5+side*at.x*max(size, d*.0011); fade *= saturate(d*.6-.2)*lerp(.55, .22, saturate(d/22));
+                    up = normalize(_Slant.xyz); side = normalize(cross(up, v)); float len = lerp(.35, .75, h.y); p += up*at.y*len*.5+side*at.x*max(size, d*.0011); fade *= saturate(d*.45-.9)*lerp(.55, .22, saturate(d/22));
                     o.colour = half4((light*1.1+_NxFogColor.rgb+sun*(.10+forward*.8))*.55, fade);
                 }
                 else if (mode == 1)
@@ -61,7 +61,7 @@ Shader "Nexus/Weather"
                 else
                 {
                     float t = _Time.y; p += float3(sin(t*.5+h.x*50), sin(t*.37+h.y*50), cos(t*.43+h.z*50))*.4; side = normalize(cross(float3(0, 1, 0), v)); up = cross(v, side); float r = max(size*lerp(.6, 1.4, h.y), d*.0009); p += (side*at.x+up*at.y)*r;
-                    if (mode == 5) { float glow = pow(saturate(sin(t*(.9+h.x)+h.y*60)), 5); o.colour = half4(_TintB.rgb*glow, fade*glow*.9); } else if (mode == 4) o.colour = half4((light*1.2+sun*.5), fade*.9); else o.colour = half4(_TintA.rgb*(light*.35+sun*(.25+forward*3)), fade*saturate(d*.5-.2)*lerp(.25, .8, forward));
+                    if (mode == 6) { float glow = .55+.45*sin(t*(3+h.x*5)+h.y*60); o.colour = half4(lerp(_TintB.rgb, float3(2.2, 1.5, 2.6), step(.8, h.z))*glow, fade*glow*saturate(d*.6-.4)); } else if (mode == 5) { float glow = pow(saturate(sin(t*(.9+h.x)+h.y*60)), 5); o.colour = half4(_TintB.rgb*glow, fade*glow*.9); } else if (mode == 4) o.colour = half4((light*1.2+sun*.5), fade*.9); else o.colour = half4(_TintA.rgb*(light*.35+sun*(.25+forward*3)), fade*saturate(d*.5-.2)*lerp(.25, .8, forward));
                 }
                 o.uv = at.xy; o.eye = mode == 1 ? at.z : 2; o.positionCS = TransformWorldToHClip(p); float3 none = NxFog(0, p); o.colour.rgb = o.colour.rgb*(NxFog(1, p)-none)+none; return o;
             }

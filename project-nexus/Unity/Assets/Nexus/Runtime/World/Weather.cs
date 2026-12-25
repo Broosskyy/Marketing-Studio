@@ -21,7 +21,7 @@ namespace Nexus
         /// <summary>Steps the wet ground looks for its mirror image on this level, for the tests.</summary>
         public static int MirrorSteps { get; private set; }
 #if !NEXUS_SIM
-        const int Rain = 0, Splash = 1, Leaf = 2, Dust = 3, Flake = 4, Fly = 5, Kinds = 6;
+        const int Rain = 0, Splash = 1, Leaf = 2, Dust = 3, Flake = 4, Fly = 5, Spark = 6, Kinds = 7;
         const int Many = 8192, Few = 1024, Side = 96;
         const float Cell = 1;
         static readonly int modeId = Shader.PropertyToID("_Mode"), boxId = Shader.PropertyToID("_Box"), wayId = Shader.PropertyToID("_Way"), slantId = Shader.PropertyToID("_Slant"), aId = Shader.PropertyToID("_TintA"), bId = Shader.PropertyToID("_TintB"), roofId = Shader.PropertyToID("_NxRoofAt"), stepsId = Shader.PropertyToID("_WetSteps");
@@ -117,17 +117,17 @@ namespace Nexus
                 Draw(many, Flake, snow*amount*.5f, .022f, new Vector3(36, 20, 36), 3, Vector3.up, Color.white, Color.white, cam);
             }
             float dry = 1-Mathf.Clamp01(air.Rain*2);
-            float leaves = place.Leaves*dry*Mathf.Lerp(.35f, 1, air.Wind*2)*amount*.16f;
+            float leaves = place.Leaves*dry*Mathf.Lerp(.35f, 1, air.Wind*2)*amount*.42f;
             if (leaves > .004f)
             {
                 Move(Leaf, dt, blow*2.6f+Vector3.down*.55f);
                 Draw(few, Leaf, leaves, .055f, new Vector3(38, 14, 38), 2, Vector3.up, place.Leaf, place.Leaf2, cam);
             }
-            float dust = place.Pollen*dry*(1-night)*amount*.5f;
+            float dust = place.Pollen*dry*(1-night*.6f)*amount*.9f;
             if (dust > .01f && p.Tier > 0)
             {
                 Move(Dust, dt, blow*.8f+Vector3.up*.05f);
-                Draw(few, Dust, dust, .010f, new Vector3(20, 8, 20), 0, Vector3.up, new Color(1, .93f, .72f), Color.black, cam);
+                Draw(few, Dust, dust, .012f, new Vector3(20, 8, 20), 0, Vector3.up, new Color(1, .93f, .72f), Color.black, cam);
             }
             // Fireflies stand over the open land on dry warm nights.
             bool land = Climate.Mood.Length > 0 || cam.z > 238;
@@ -136,6 +136,13 @@ namespace Nexus
             {
                 Move(Fly, dt, blow*.25f);
                 Draw(few, Fly, flies, .022f, new Vector3(44, 4.5f, 44), -.4f, Vector3.up, Color.black, firefly, cam);
+            }
+            // Around the gates sparks of the other side climb into the air, by day and by night.
+            float near = place.Spark.w > 0 ? Mathf.Clamp01(1.6f-Vector3.Distance(cam, place.Spark)/place.Spark.w)*amount*.55f : 0;
+            if (near > .01f)
+            {
+                Move(Spark, dt, blow*.4f+Vector3.up*.7f);
+                Draw(few, Spark, near, .024f, new Vector3(46, 16, 46), 5, Vector3.up, Color.black, place.WhirlColour*3.2f, cam);
             }
             if (air.Wet < .04f || p.Mirror == 0) return;
             wet.SetVector(stepsId, new Vector4(p.Mirror, 60, 0, 0));

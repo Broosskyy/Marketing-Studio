@@ -501,7 +501,9 @@ namespace Nexus
             RenderSettings.ambientIntensity = 1;
 
             Vector3 toLight = -sun.transform.forward;
-            Ambience.Sky(top, mid, low, fog, sunColour*power, toLight, Night, mood);
+            if (classic || region != null) Ambience.Sky(top, mid, low, fog, sunColour*power, toLight, Night, mood);
+            else Ambience.Sky(top*air.Shade, mid*air.Shade, low*air.Shade, fog*air.Shade, sunColour*power, toLight, Night, mood);
+            Heavens(classic || region != null, air, sunColour*power, mid*air.Shade, grey);
             float size = classic || region != null ? CloudSize : air.Size;
             drift += new Vector2(.7f, .35f)*(dt*(1+Now.Wind*5)/size*6);
             // Every fourth repeat is the same again, see NxCloudField.
@@ -533,6 +535,25 @@ namespace Nexus
             Vector("_NxDither", new Vector4(dither, p.Dither > 0 ? Time.frameCount%8*5.588f : 0, 0, 0));
         }
         static void Vector(string name, Vector4 v) => Shader.SetGlobalVector(name, v);
+
+        /// <summary>What stands in the sky besides sun and moon, and the bright edge of figures: warm on the side of the light, violet on the other.</summary>
+        static void Heavens(bool off, in Climate.State air, Color light, Color sky, float grey)
+        {
+            if (off) { foreach (string n in new[] { "_NxPlanet", "_NxWhirl", "_NxRimWarm", "_NxRimCool" }) Vector(n, Vector4.zero); return; }
+            Vector3 cam = Cam.View ? Cam.View.transform.position : Vector3.zero, at = (Vector3)air.Whirl-cam, p = air.PlanetAt;
+            float far = Mathf.Max(1, at.magnitude), veil = 1-grey*.85f, room = 1-Ambience.Here.Inside*.7f;
+            at /= far;
+            Vector("_NxPlanet", new Vector4(p.x, p.y, p.z, Mathf.Sin(air.Planet*Mathf.Deg2Rad)));
+            Vector("_NxPlanetBall", new Vector4(air.Ball.r, air.Ball.g, air.Ball.b, Mathf.Lerp(.55f, 1.1f, Night)*veil));
+            Vector("_NxPlanetRing", air.Ring);
+            // From very far the whirl keeps a readable size.
+            Vector("_NxWhirl", new Vector4(at.x, at.y, at.z, air.WhirlPower > .01f ? Mathf.Clamp(air.Whirl.w/far, .10f, .55f) : 0));
+            Vector("_NxWhirlTint", new Vector4(air.WhirlColour.r, air.WhirlColour.g, air.WhirlColour.b, air.WhirlPower*Mathf.Lerp(.75f, 1.1f, Night)*(1-grey*.4f)));
+            // The edge has to beat a wall that stands in the sun, so it grows with the light of the hour. In rooms the lamps do most of it.
+            Color warm = light*(.62f*air.Rim*room), cool = (sky*1.5f+new Color(.10f, .06f, .26f))*(air.Rim*room);
+            Vector("_NxRimWarm", warm);
+            Vector("_NxRimCool", cool);
+        }
 
         /// <summary>One value per light of the atelier: studio, dusk, noon, neon, silhouette.</summary>
         static readonly float[] stage = { 1, .7f, 1.3f, .45f, .08f };
