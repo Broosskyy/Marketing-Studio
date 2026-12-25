@@ -73,7 +73,8 @@ namespace Nexus
         Vector3 probeAt;
         string preset = "";
         Vector2 clouds;
-        float nextProbe, nextEnvironment, thunder, nextMood, nextDrift, flash;
+        float nextProbe, nextEnvironment, thunder, nextMood, nextDrift, flash, windWay;
+        bool lawns;
         Sky drifted;
         readonly List<Glow> glows = new List<Glow>();
 
@@ -368,7 +369,7 @@ namespace Nexus
             Climate.Changed -= Moved;
         }
         /// <summary>Another place or another picture: the mood of the place counts from now on.</summary>
-        void Moved() { nextMood = 0; nextProbe = nextEnvironment = 0; }
+        void Moved() { nextMood = 0; nextProbe = nextEnvironment = 0; Climate.Colours(); }
 
         void Tick(float dt)
         {
@@ -378,6 +379,11 @@ namespace Nexus
             if (dt > 0) Now = Air.Toward(Now, Air.Of[Weather], dt);
             Wet = Now.Wet;
             Vector3 cam = Cam.View ? Cam.View.transform.position : Vector3.zero;
+            if (!lawns && World.Ready && World.I) { lawns = true; Meadow.Meridian(World.I.City); Climate.Colours(); }
+            // The gusts travel on. Their way is summed up, so a change of the wind never makes the fields jump.
+            float blow = (.22f+Now.Wind*.9f)*Climate.Now.Wind;
+            windWay = Mathf.Repeat(windWay+dt*(2.5f+blow*7), 7400);
+            Vector("_NxWind", new Vector4(.89f, .45f, blow, windWay));
             District(cam, dt);
             Daylight(dt);
             bool other = Surroundings(cam);
