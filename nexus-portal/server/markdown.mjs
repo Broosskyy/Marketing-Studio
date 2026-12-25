@@ -151,7 +151,7 @@ function blocks(lines, env, depth = 0) {
       const level = Math.min(6, head[1].length);
       env.toc.push({ level, text, id });
       // The first heading of the first level is the title of the page already.
-      if (level === 1 && env.skipTitle && env.toc.length === 1) { i += 1; continue; }
+      if (level === 1 && env.skipTitle && env.toc.length === 1) { env.toc.pop(); env.skipTitle = false; i += 1; continue; }
       out += `<h${Math.max(2, level)} id="${escape(id)}">${inline(head[2], env)}</h${Math.max(2, level)}>\n`;
       i += 1; continue;
     }

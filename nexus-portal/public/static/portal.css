@@ -149,13 +149,14 @@ h1.vor + .meldung, .stueck-kopf + .meldung { margin-top: 14px; }
 .reihen .karte { flex: var(--r) 1 calc(var(--r) * var(--h)); min-width: min(104px, 100%); max-width: calc(var(--r) * var(--h) * 2.3); }
 .reihen .karte-bild { aspect-ratio: var(--r); }
 .reihen.gross { --h: 200px; }
-.streifen { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; margin: 0 calc(-1 * var(--rand)); padding: 0 var(--rand) 8px; scrollbar-width: thin; scrollbar-color: var(--linie) transparent; }
+.streifen::after { display: none; }
+.streifen { display: flex; flex-wrap: nowrap; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; margin: 0 calc(-1 * var(--rand)); padding: 0 var(--rand) 8px; scrollbar-width: thin; scrollbar-color: var(--linie) transparent; }
 .streifen .karte { flex: 0 0 auto; width: calc(var(--r, 1.5) * 170px); max-width: 82vw; scroll-snap-align: center; }
 .streifen .karte-bild { aspect-ratio: var(--r, 1.5); }
 .karte { position: relative; min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 240px; }
 .karte-bild { position: relative; display: block; background: var(--nacht-2); overflow: hidden; border-radius: 2px; -webkit-touch-callout: none; }
 .karte-bild img { width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
-.gitter .karte-bild { aspect-ratio: 4 / 5; }
+.gitter .karte-bild { aspect-ratio: 3 / 4; }
 .gitter .karte-bild img { object-fit: contain; }
 .gitter:not(.breit) .passt .karte-bild img { object-fit: cover; }
 .gitter.breit { align-items: start; }
@@ -218,8 +219,7 @@ h1.vor + .meldung, .stueck-kopf + .meldung { margin-top: 14px; }
 .wartet span { font: 500 17px/1.25 var(--schmal); }
 .wartet .i:last-child { margin-left: auto; width: 24px; height: 24px; }
 .aufmacher { margin: 0 calc(-1 * var(--rand)); position: relative; }
-.aufmacher .karte-bild { border-radius: 0; max-height: 78vh; }
-.aufmacher .karte-bild img { max-height: 78vh; object-fit: contain; }
+.aufmacher .karte-bild { border-radius: 0; aspect-ratio: var(--r); max-width: calc(var(--r) * 78vh); margin-inline: auto; }
 .aufmacher .karte-fuss { padding: 10px var(--rand) 0; }
 .aufmacher .karte-titel { font-size: 20px; }
 .arbeit { list-style: none; margin: 0; padding: 0; }
@@ -227,6 +227,7 @@ h1.vor + .meldung, .stueck-kopf + .meldung { margin-top: 14px; }
 .arbeit li > .i { position: absolute; left: 0; top: 14px; width: 20px; height: 20px; }
 .arbeit li p { color: var(--creme-2); font-size: 16px; line-height: 1.4; margin-top: 2px; }
 .arbeit b { font-weight: 600; }
+.arbeit b > a, .arbeit li > a, .eintrag-zeile b > a, .balken-kopf b > a { display: inline-block; padding: 10px 0; margin: -10px 0; min-width: 44px; }
 .falten { border-bottom: 1px solid var(--linie); }
 .falten > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer; font-weight: 600; font-size: 19px; list-style: none; }
 .falten > summary::-webkit-details-marker { display: none; }
@@ -241,7 +242,7 @@ h1.vor + .meldung, .stueck-kopf + .meldung { margin-top: 14px; }
 
 /* detail page */
 .stueck-kopf { padding: 18px 0 14px; display: grid; gap: 10px; }
-.stueck-kopf .bereich { display: inline-flex; align-items: center; gap: 8px; font: 500 17px/1 var(--schmal); color: var(--creme-2); text-decoration: none; min-height: 32px; }
+.stueck-kopf .bereich { display: inline-flex; align-items: center; gap: 8px; font: 500 17px/1 var(--schmal); color: var(--creme-2); text-decoration: none; min-height: 44px; margin: -8px 0 -4px; }
 .farbe { width: 14px; height: 14px; background: var(--farbe); flex: none; }
 .stueck-stand { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
 .stueck-stand .stand { font-size: 18px; }
@@ -434,7 +435,7 @@ tbody th { font-weight: 600; min-width: 110px; }
 .doku input[type="checkbox"] { width: 18px; height: 18px; vertical-align: -.2em; }
 .liste { list-style: none; margin: 0; padding: 0; }
 .liste li { border-bottom: 1px solid var(--linie); }
-.liste a.zeile { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 14px; align-items: center; padding: 14px 0; text-decoration: none; min-height: 60px; }
+.liste a.zeile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; overflow-wrap: anywhere; gap: 2px 14px; align-items: center; padding: 14px 0; text-decoration: none; min-height: 60px; }
 .zeile > .i { width: 26px; height: 26px; color: var(--farbe, var(--creme-2)); }
 .zeile img { width: 64px; height: 48px; object-fit: cover; }
 .zeile b { font-weight: 600; line-height: 1.25; display: block; }
@@ -496,7 +497,8 @@ mark { background: var(--achtung); color: var(--nacht-1); padding: 0 .1em; }
   .leiste > .leiste-unten { display: flex; margin-top: auto; }
   .platte { padding: 40px var(--rand) 22px; margin-top: 0; }
   .lage { padding-top: 8px; }
-  .aufmacher { margin-inline: 0; max-width: 1000px; }
+  .aufmacher { margin-inline: 0; }
+  .aufmacher .karte-bild { margin-inline: 0; max-width: calc(var(--r) * 66vh); border-radius: 2px; }
   .aufmacher .karte-fuss { padding-inline: 0; }
   body.mit-tafel main { padding-bottom: 120px; }
   .tafel { left: 248px; grid-template-columns: repeat(3, 190px) auto; justify-content: center; }

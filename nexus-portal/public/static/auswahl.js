@@ -116,7 +116,7 @@
       if (total <= 7000) break;
     }
     const canvas = el('canvas');
-    canvas.width = WIDTH;
+    canvas.width = Math.round(Math.min(WIDTH, Math.max(900, ...rows.map((r) => r.list.reduce((n, e) => n + (e.image.width / e.image.height) * r.height + GAP, GAP)))));
     canvas.height = Math.round(total);
     const c = canvas.getContext('2d');
     c.fillStyle = '#141d33';
@@ -161,7 +161,9 @@
   if (cards().length) {
     $('.kopf-luft')?.after(el('button', { class: 'kopf-knopf wahl-an', type: 'button', 'aria-label': 'Mehrere auswählen', title: 'Mehrere auswählen', onclick: () => (bar ? stop() : start()) }, icon('bogen')));
   }
-  if (chosen.size) start();
+  // The pack is made: the choice has done its work.
+  if (location.pathname.startsWith('/pakete/') && new URLSearchParams(location.search).has('neu')) { chosen.clear(); save(); }
+  if (chosen.size && cards().length) start();
 
   // Long press. A finger that moves is scrolling, not choosing.
   let timer = 0;

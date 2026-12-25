@@ -9,7 +9,7 @@ import { KINDS, MATURITIES, ORIGINS, ROLES, SECTIONS, STAGES } from './words.mjs
 
 const MAX_BODY = 4 * 1024 * 1024;
 const MAX_ITEMS = 100;
-const BUDGET = 800 * 1024 * 1024;
+const BUDGET = 800_000_000;
 export const ID = /^[a-z0-9][a-z0-9._-]{0,119}$/;
 
 const TEXT_LIMITS = { title: 300, summary: 4000, body: 1_000_000, version: 60, parent: 120, note: 4000 };

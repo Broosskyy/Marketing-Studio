@@ -35,7 +35,7 @@ export const overview = view(async (ctx) => {
   const builds = lib.items.filter((i) => i.kind === 'build').sort((a, b) => Date.parse(b.data.built_at ?? b.revised_at) - Date.parse(a.data.built_at ?? a.revised_at));
   const build = builds.find((b) => b.data.recommended) ?? builds[0];
   const tests = lib.taken(lib.items.filter((i) => i.kind === 'pruefung'));
-  const problems = [...(board.problems ?? []), ...lib.items.filter((i) => i.kind === 'problem' && i.data.state !== 'geloest' && !board.problems?.some((p) => p.item === i.id))
+  const problems = [...(board.problems ?? []).map((p) => ({ ...p, text: p.text ?? lib.get(p.item)?.summary })), ...lib.items.filter((i) => i.kind === 'problem' && i.data.state !== 'geloest' && !board.problems?.some((p) => p.item === i.id))
     .map((i) => ({ title: i.title, text: i.summary, item: i.id, severity: i.data.severity }))];
 
   const measured = lib.items.filter((i) => i.kind === 'messung').map((i) => i.id);
@@ -66,7 +66,7 @@ ${wait.length > 0 ? h`<a class="wartet" href="/freigaben/einzeln">${icon('freige
   ].map(([s, text]) => [wait.filter((i) => i.state.status === s).length, text]).filter(([n]) => n).map(([n, text]) => `${n} ${text}`).join(', ')}</span></div>${icon('rechts')}</a>` : lib.items.length > 0 && h`<p class="meldung gut">${icon('freigegeben')}<span>Alles beurteilt. Gerade wartet nichts auf dich.</span></p>`}
 ${!lib.items.length && empty('Noch wurde nichts synchronisiert. Sobald das Werkzeug am PC einmal gelaufen ist, erscheinen hier Bilder, Videos und Berichte.')}
 
-${lead && h`<section aria-label="Neuestes Bild"><div class="aufmacher">${card(lead, urls, { eager: true, large: true, note: h`<span class="leise">${when(lead.revised_at, ctx.now)}</span>` })}</div></section>`}
+${lead && h`<section aria-label="Neuestes Bild"><div class="aufmacher">${card(lead, urls, { fit: true, eager: true, large: true, note: h`<span class="leise">${when(lead.revised_at, ctx.now)}</span>` })}</div></section>`}
 
 ${since && (news.length || answers.length) ? h`<section>
 ${heading('Seit deinem letzten Besuch', { href: '/medien?zeit=besuch', more: 'Aufnahmen' })}
