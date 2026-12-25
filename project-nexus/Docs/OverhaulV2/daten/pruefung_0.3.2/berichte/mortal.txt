@@ -1,0 +1,11 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 4929, median 16,7 ms, p95 23,9 ms, p99 36,0 ms, average fps 55,7, v-sync off
+main thread median 13,8 ms, graphics card median 5,2 ms, desktop 1920x1200
+memory 681 MiB
+passed 3, failed 0, errors 0
+
+  TEXT 04_mortal_everybody: leaves the screen: Skitter defeated  ×2
+PASS  a hero that can be hurt wins 4 of 4 fights: pixel creatures: 7 enemies, 0 left after 9 s, 0 defeats, lowest 92 %, at most 3 attackers; squad: 5 enemies, 0 left after 21 s, 0 defeats, lowest 65 %, at most 3 attackers; everybody at once, hard: 12 enemies, 0 left after 30 s, 0 defeats, lowest 20 %, at most 5 attackers; machines and beasts: 4 enemies, 0 left after 21 s, 0 defeats, lowest 73 %, at most 4 attackers   t=98,3
+PASS  the hero was hurt (621), parried 2, blocked 0, guard broken 0   t=98,3
+PASS  nearly all damage belongs to an announced attack (0 of 621 does not)   t=98,3

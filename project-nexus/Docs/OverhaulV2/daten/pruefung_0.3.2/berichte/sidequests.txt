@@ -1,0 +1,66 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 16650, median 16,7 ms, p95 45,7 ms, p99 114,8 ms, average fps 46,0, v-sync off
+main thread median 12,1 ms, graphics card median 4,6 ms, desktop 1920x1200
+memory 726 MiB
+passed 59, failed 0, errors 0
+
+PASS  "Dead Letters" can be used   t=41,3
+PASS  sq1 starts from its place in the city   t=41,6
+PASS  step sq1/clues   t=42,9
+PASS  "Look at the mailbox" can be used   t=45,0
+PASS  "Ask the boy" can be used   t=59,7
+PASS  "Look at the envelopes" can be used   t=65,6
+PASS  "Look at the oil stain" can be used   t=82,8
+PASS  step sq1/guess   t=83,1
+PASS  a wrong guess is answered and asked again   t=88,3
+PASS  step sq1/nest   t=93,0
+PASS  "Look into the nest" can be used   t=107,2
+PASS  step sq1/back   t=111,1
+PASS  "Give Nela her letter" can be used   t=124,4
+PASS  sq1 ends with a result   t=126,6
+PASS  sq1: no label of the result runs into its value   t=127,7
+PASS  control returns after sq1   t=128,3
+PASS  "Three Pots of Soup" can be used   t=145,0
+PASS  sq2 starts from its place in the city   t=145,6
+PASS  step sq2/run   t=147,1
+PASS  "Hand over the soup" can be used   t=154,2
+PASS  "Hand over the soup" can be used   t=167,3
+PASS  "Hand over the soup" can be used   t=184,5
+PASS  step sq2/tell   t=185,6
+PASS  "Talk to Basri" can be used   t=202,7
+PASS  sq2 ends with a result   t=206,6
+PASS  sq2: no label of the result runs into its value   t=207,6
+PASS  control returns after sq2   t=208,1
+PASS  "First Place: ILA" can be used   t=226,8
+PASS  sq3 starts from its place in the city   t=227,1
+PASS  step sq3/cells   t=228,9
+PASS  "Take out the cell" can be used   t=242,1
+PASS  the cell is in Juno's hands   t=242,4
+PASS  "Put the cell in" can be used   t=246,5
+PASS  "Take out the cell" can be used   t=260,8
+PASS  the cell is in Juno's hands   t=261,1
+PASS  "Put the cell in" can be used   t=267,3
+PASS  "Take out the cell" can be used   t=280,0
+PASS  the cell is in Juno's hands   t=280,4
+PASS  "Put the cell in" can be used   t=293,1
+PASS  step sq3/end   t=293,4
+PASS  "Talk to Wim" can be used   t=293,4
+PASS  sq3 ends with a result   t=295,7
+PASS  sq3: no label of the result runs into its value   t=296,7
+PASS  control returns after sq3   t=297,3
+PASS  "Unit Nine Declines" can be used   t=320,8
+PASS  sq4 starts from its place in the city   t=321,1
+PASS  step sq4/guard   t=321,9
+PASS  sq4 ends with a result   t=340,3
+PASS  sq4: no label of the result runs into its value   t=341,3
+PASS  control returns after sq4   t=341,9
+PASS  people of the finished stories stand in the city   t=341,9
+PASS  city event Rescue starts   t=342,9
+PASS  city event Rescue is solved   t=350,1
+PASS  city event Pursuit starts   t=352,1
+PASS  city event Pursuit is solved   t=359,1
+PASS  city event Rift starts   t=361,2
+PASS  city event Rift is solved   t=370,5
+PASS  a mission ends a running city event   t=373,1
+PASS  a mission can be left   t=373,6

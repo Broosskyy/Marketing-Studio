@@ -1,0 +1,10 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 1535, median 16,7 ms, p95 32,9 ms, p99 90,4 ms, average fps 50,6, v-sync off
+main thread median 12,3 ms, graphics card median 4,5 ms, desktop 1920x1200
+memory 677 MiB
+passed 3, failed 0, errors 0
+
+PASS  what hangs on the back lies flat on it   t=39,7
+PASS  the second hand never reaches around the back   t=39,7
+PASS  the body under test was always the wanted one   t=39,7

@@ -1,0 +1,12 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 12119, median 16,7 ms, p95 19,0 ms, p99 44,8 ms, average fps 57,0, v-sync off
+main thread median 9,8 ms, graphics card median 6,7 ms, desktop 1920x1200
+memory 657 MiB
+passed 4, failed 1, errors 0
+
+PASS  the hero's feet slide at most 5 % ahead and 8 % sideways, aiming and crouched   t=224,5
+PASS  no sole goes deeper than 1 cm into the ground   t=224,5
+FAIL  no body turns faster than 720 degrees per second halcyon start sideways 727   t=224,5   [step / , hero (40.60, 0.14, 80.76) v 0 flying False form Suit health 380 energy 110 dead False, foes 3, locked False, scale 1]
+PASS  steps per minute fit speed and leg   t=224,5
+PASS  the three bodies walk differently: running 185, 179 and 155 steps per minute   t=224,5

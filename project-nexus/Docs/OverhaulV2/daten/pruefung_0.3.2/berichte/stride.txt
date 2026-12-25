@@ -1,0 +1,31 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 392, median 35,2 ms, p95 51,8 ms, p99 121,7 ms, average fps 29,2, v-sync off
+main thread median 35,0 ms, graphics card median 3,8 ms, desktop 1920x1200
+memory 655 MiB
+passed 8, failed 2, errors 0
+
+  basalt speeds: shin_l 3242 degrees per second at 5,48 s
+    0: swings k 0.57 phase 0.65 duty 0.19 foot 0.12 0.38 0.41 yaw 7 pitch -42 heel up 0 leg 0.64 from hip 0.04 -0.31 0.45 knee 0.11 0.82 0.57 trust 0.15 free 0.00 placed 1.00 drop 0.09 hump 0.00 rise 0.00 hips turned 0 move
+    1: stands k 0.82 phase 0.65 duty 0.19 foot -0.08 0.15 -0.39 yaw -7 pitch -40 heel up 0 leg 0.78 from hip 0.03 -0.56 -0.37 knee -0.09 -0.56 0.83 trust 0.15 free 0.00 placed 1.00 drop 0.09 hump 0.00 rise 0.00 hips turned 0 move
+    0: swings k 0.60 phase 0.68 duty 0.19 foot 0.11 0.36 0.52 yaw 7 pitch -35 heel up 0 leg 0.77 from hip 0.04 -0.36 0.55 knee 0.10 0.84 0.54 trust 0.15 free 0.00 placed 1.00 drop 0.08 hump 0.00 rise 0.00 hips turned 0 move
+    1: stands k 0.96 phase 0.68 duty 0.19 foot -0.08 0.17 -0.50 yaw -7 pitch -62 heel up 0 leg 0.87 from hip 0.02 -0.57 -0.49 knee -0.10 -0.65 0.75 trust 0.15 free 0.00 placed 1.00 drop 0.08 hump 0.00 rise 0.00 hips turned 0 move
+    0: swings k 0.64 phase 0.71 duty 0.19 foot 0.11 0.33 0.62 yaw 7 pitch -29 heel up 0 leg 0.89 from hip 0.03 -0.41 0.65 knee 0.09 0.84 0.53 trust 0.15 free 0.00 placed 1.00 drop 0.07 hump 0.00 rise 0.00 hips turned 0 move
+    1: swings k 0.00 phase 0.71 duty 0.19 foot -0.09 0.17 -0.65 yaw -7 pitch -70 heel up 0 leg 1.00 from hip 0.02 -0.58 -0.63 knee -0.10 -0.73 0.67 trust 0.15 free 0.00 placed 1.00 drop 0.07 hump -1.00 rise 0.00 hips turned 0 move
+  citizen_a speeds: shin_r 2984 degrees per second at 3,17 s
+    0: swings k 0.16 phase 0.31 duty 0.15 foot 0.06 0.44 -0.76 yaw 3 pitch -106 heel up 0 leg 1.07 from hip -0.04 -0.46 -0.80 knee 0.05 -0.87 0.50 trust 0.15 free 0.00 placed 1.00 drop 0.02 hump 0.00 rise 0.00 hips turned 0 move
+    1: swings k 0.78 phase 0.31 duty 0.15 foot -0.05 0.38 0.72 yaw -3 pitch -11 heel up 0 leg 1.06 from hip 0.04 -0.51 0.76 knee -0.05 0.83 0.56 trust 0.15 free 0.00 placed 1.00 drop 0.02 hump 0.00 rise 0.00 hips turned 0 move
+    0: swings k 0.20 phase 0.35 duty 0.15 foot 0.06 0.41 -0.76 yaw 3 pitch -109 heel up 0 leg 1.00 from hip -0.04 -0.43 -0.74 knee 0.05 -0.87 0.50 trust 0.15 free 0.00 placed 1.00 drop 0.05 hump 0.00 rise 0.00 hips turned 0 move
+    1: swings k 0.81 phase 0.35 duty 0.15 foot -0.05 0.35 0.71 yaw -3 pitch -6 heel up 0 leg 1.08 from hip 0.04 -0.52 0.77 knee -0.04 0.83 0.56 trust 0.15 free 0.00 placed 1.00 drop 0.05 hump 0.00 rise 0.00 hips turned 0 move
+    0: swings k 0.24 phase 0.38 duty 0.15 foot 0.06 0.42 -0.68 yaw 3 pitch -111 heel up 0 leg 0.88 from hip -0.04 -0.35 -0.66 knee 0.05 -0.88 0.47 trust 0.15 free 0.00 placed 1.00 drop 0.11 hump 0.00 rise 0.00 hips turned 0 move
+    1: swings k 0.85 phase 0.38 duty 0.15 foot -0.04 0.30 0.72 yaw -3 pitch -3 heel up 0 leg 1.05 from hip 0.04 -0.50 0.75 knee -0.04 0.83 0.56 trust 0.15 free 0.00 placed 1.00 drop 0.11 hump 0.00 rise 0.00 hips turned 0 move
+PASS  straight ahead the feet slide at most 5 % of the speed   t=24,3
+PASS  sideways, aiming, crouched and on slopes the feet slide at most 8 %   t=24,3
+PASS  no foot goes more than 1 cm into the ground   t=24,3
+PASS  no body turns faster than 720 degrees per second   t=24,3
+PASS  steps per minute fit the speed and the length of the leg   t=24,3
+FAIL  starting, stopping and turning never throw a joint basalt speeds 3242 (shin_l), run and sprint 2584 citizen_a speeds 2984 (shin_r), run and sprint 2230   t=24,3   [step / , hero (0.00, 160.00, 137.00) v 0 flying False form Suit health 220 energy 130 dead False, foes 0, locked False, scale 1]
+PASS  Basalt takes fewer and heavier steps than Juno at the same speed (154 and 185 per minute, hips 84 and 89 cm)   t=24,3
+FAIL  Halcyon stays in the air longer than Basalt (42 % and 38 %)   t=24,3   [step / , hero (0.00, 160.00, 137.00) v 0 flying False form Suit health 220 energy 130 dead False, foes 0, locked False, scale 1]
+PASS  standing figures do not take steps (0 landings)   t=24,3
+PASS  a moving figure needs no memory per frame (0,0 bytes)   t=24,7

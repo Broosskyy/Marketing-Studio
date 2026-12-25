@@ -15,6 +15,8 @@ Stand 25. Dezember 2026. **Kein kritischer Fehler bekannt:** Die 70 Prüfteile v
 | Waffen | Juno mit GRAVEL und LONGSHORE knapp daneben, HALCYON verliert beim Ausweichen die Pumpe der GRAVEL | Hand löst sich kurz |
 | Waffen | Arme und Finger wirken beim Zielen gestreckt | sieht steif aus |
 | Bewegung | Unterschenkel ruckt bei schnellem Tempowechsel. HALCYON federt kaum mehr als BASALT. Ein Versuch mit kürzerem Bodenkontakt machte sie federnder, ruckte aber beim Anhalten und wurde verworfen | kleiner Ruck, Anzüge fühlen sich ähnlich an |
+| Bewegung | HALCYON dreht beim Loslaufen zur Seite kurz mit 727 statt höchstens 720 Grad je Sekunde, in zwei von zwei Läufen. In 0.3.1 bestand diese Prüfung | nichts |
+| Kamera | Im Kampf auf offener Straße steckt sie in einzelnen Bildern in einem Körper (2 von 1.780 und 1 von 1.029) | höchstens ein Flackern |
 | Licht | Gegner heben sich in 10 von 108 Ansichten zu wenig ab, sechs davon nachts (0.3.0: 15 und elf) | Gegner spät zu sehen |
 | Leistung | Modellwechsel im Atelier dauert zu lange (82 ms, erlaubt 50) | es ruckelt beim Durchblättern |
 | Leistung | Berechnung der Griffe 152 statt 150 µs je Figur | nichts |

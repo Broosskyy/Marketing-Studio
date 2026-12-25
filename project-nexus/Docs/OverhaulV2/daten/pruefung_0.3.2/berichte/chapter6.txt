@@ -1,0 +1,28 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 8583, median 16,7 ms, p95 18,5 ms, p99 30,9 ms, average fps 57,5, v-sync off
+main thread median 11,5 ms, graphics card median 4,2 ms, desktop 1920x1200
+memory 709 MiB
+passed 19, failed 0, errors 0
+
+PASS  "Chapter 6:" can be used   t=26,0
+PASS  ch6 starts from its place in the city   t=26,3
+PASS  step ch6/climb   t=26,3
+PASS  step ch6/seals   t=30,3
+PASS  step ch6/offer   t=43,4
+  TEXT 03_ch6_offer: on top of each other: skip | On time, and with the correct postage. Three hundred peop...
+  TEXT 03_ch6_offer: on top of each other: Space | On time, and with the correct postage. Three hundred peop...
+PASS  step ch6/duel   t=50,4
+PASS  the Postmaster stands on the roof   t=50,4
+PASS  losing the duel: the mission fails   t=53,2
+PASS  losing the duel: the checkpoint is loaded   t=57,4
+PASS  the Postmaster can be beaten (64 s)   t=127,2
+PASS  step ch6/home   t=134,2
+PASS  ch6 ends with a result   t=155,9
+PASS  ch6: no label of the result runs into its value   t=156,9
+PASS  control returns after ch6   t=157,4
+PASS  the Fold difficulty is open after chapter 6   t=157,4
+PASS  Fold can be chosen in the menu   t=158,1
+PASS  enemies hit twice as hard (2,00)   t=158,1
+PASS  Fold is still chosen after loading the settings   t=158,1
+PASS  Normal can be chosen again   t=158,2

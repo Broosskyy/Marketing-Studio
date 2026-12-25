@@ -1,0 +1,38 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 8662, median 17,5 ms, p95 53,6 ms, p99 97,4 ms, average fps 40,1, v-sync off
+main thread median 14,4 ms, graphics card median 3,4 ms, desktop 1920x1200
+memory 689 MiB
+passed 30, failed 0, errors 0
+
+PASS  "Chapter 4:" can be used   t=30,5
+PASS  ch4 starts from its place in the city   t=30,9
+PASS  "Climb down" can be used   t=30,9
+PASS  step ch4/light   t=33,5
+PASS  the suit is folded away   t=33,5
+PASS  a fall ends on the last safe spot   t=36,9
+PASS  the first platform carries Juno (5 s)   t=42,6
+PASS  the light reaches the lens (5 turns)   t=72,6
+PASS  step ch4/valves   t=73,6
+PASS  valve 1 turns   t=82,7
+PASS  one open valve lifts both rafts half way   t=82,7
+PASS  valve 2 turns   t=99,4
+PASS  valve 1 turns   t=116,1
+PASS  valve 1 turns   t=124,5
+PASS  the left raft carries Juno (4 s)   t=131,8
+PASS  valve 3 turns   t=134,0
+PASS  valve 2 turns   t=158,1
+PASS  the right raft carries Juno (4 s)   t=165,5
+PASS  step ch4/climb   t=166,1
+PASS  the last mirror starts the platforms   t=167,7
+PASS  the jump course can be crossed (10 s)   t=177,6
+PASS  step ch4/engine   t=177,6
+PASS  the energy form wakes up   t=194,9
+PASS  step ch4/clamps   t=194,9
+  TEXT 07_ch4_ascended: on top of each other: 17 m | Lancer defeated
+PASS  going down at the engine: the mission fails   t=197,4
+PASS  going down at the engine: the checkpoint is loaded   t=201,6
+PASS  step ch4/choice   t=222,5
+PASS  ch4 ends with a result   t=228,6
+PASS  ch4: no label of the result runs into its value   t=229,6
+PASS  control returns after ch4   t=230,1

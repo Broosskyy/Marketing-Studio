@@ -1,0 +1,17 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 3284, median 16,7 ms, p95 38,8 ms, p99 64,5 ms, average fps 47,8, v-sync off
+main thread median 13,9 ms, graphics card median 6,1 ms, desktop 1920x1200
+memory 702 MiB
+passed 10, failed 0, errors 0
+
+PASS  with hints: the story begins at the rift (step rift), suit on, no cutscene, controls free   t=16,4
+PASS  with hints: the skipped steps are paid (250 credits, due 250)   t=16,4
+PASS  with hints: the display starts small (life False, credits False, powers 0)   t=16,4
+PASS  with hints: the rift opens and the first creatures come (step swarm)   t=35,8
+PASS  with hints: small groups, never more than five creatures at once (4), and the step ends (now slam)   t=44,9
+PASS  without hints: the story begins at the rift (step rift), suit on, no cutscene, controls free   t=48,9
+PASS  without hints: the skipped steps are paid (250 credits, due 250)   t=48,9
+PASS  without hints: the display starts complete (life True, credits True, powers 5)   t=48,9
+PASS  without hints: the rift opens and the first creatures come (step swarm)   t=68,1
+PASS  without hints: small groups, never more than five creatures at once (4), and the step ends (now slam)   t=79,0

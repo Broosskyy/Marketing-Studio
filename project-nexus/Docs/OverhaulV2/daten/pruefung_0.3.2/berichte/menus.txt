@@ -1,0 +1,23 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 799, median 75,6 ms, p95 332,2 ms, p99 633,4 ms, average fps 8,7, v-sync off
+main thread median 73,5 ms, graphics card median 6,5 ms, desktop 1920x1200
+memory 688 MiB
+passed 16, failed 0, errors 0
+
+PASS  the settings open from the pause menu   t=16,0
+PASS  the Fold difficulty is not offered before chapter 6   t=16,1
+PASS  Hard can be chosen   t=16,2
+PASS  a story without chapter 6 falls back to Hard   t=16,9
+PASS  the About page names every foreign part   t=17,1
+PASS  buying works (Lark Aurelia: Ok)   t=17,7
+PASS  selling works   t=17,7
+PASS  crafting works   t=17,7
+PASS  screen pause : 8 different buttons pressed without an error   t=22,0
+PASS  screen inventory : 56 different buttons pressed without an error   t=30,1
+PASS  screen shop : 9 different buttons pressed without an error   t=33,0
+PASS  screen craft bench: 15 different buttons pressed without an error   t=38,1
+PASS  screen craft terrace: 4 different buttons pressed without an error   t=39,5
+PASS  screen map : 90 different buttons pressed without an error   t=102,6
+PASS  screen settings : 8 different buttons pressed without an error   t=103,6
+PASS  play continues after all menus   t=104,0
