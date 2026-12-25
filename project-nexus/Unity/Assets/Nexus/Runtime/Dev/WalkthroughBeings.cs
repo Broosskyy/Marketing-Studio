@@ -63,7 +63,7 @@ namespace Nexus
             Hud.Close(); Showroom.I.Try(d.Id); yield return Until(() => h.Shaped && !h.Shifting, 9); Check($"{d.Id}: tried from the Atelier", h.Shaped && h.Guise.Id == d.Id && Beings.Trial); yield return Choose("juno"); Beings.Trial = false; if (Hud.Screen != null) Hud.Close();
         }
         IEnumerator Tap_(string name) { var o = GameObject.Find(name); var b = o ? o.GetComponent<UnityEngine.UI.Button>() : null; if (!b || !b.interactable) { Check($"the button {name} can be pressed", false); yield break; } b.onClick.Invoke(); yield return null; }
-        static Vector3 Yard => World.On("plaza_center")+new Vector3(-6, 0, 12);
+        static Vector3 Yard => World.On("plaza_center")+new Vector3(-6, 0, 0);
 
         IEnumerator BeingRules()
         {
@@ -104,11 +104,11 @@ namespace Nexus
         {
             var h = Game.Hero; BeingHour(15); yield return Place(Yard, Vector3.forward); if (h.Guise != null) yield return Choose("juno"); Game.God = true;
             // Seen from the side: from behind, the enemy hides the blow.
-            bool aside = false; void Side_() { Cam.Orbit = aside; if (!aside) return; Cam.OrbitAt = h.Center+h.transform.forward*1.6f; Cam.OrbitYaw = h.transform.eulerAngles.y+62; Cam.OrbitPitch = 13; Cam.OrbitDist = 8.4f; }
+            bool aside = false; void Side_() { Cam.Orbit = aside; if (!aside) return; Cam.OrbitAt = h.Center+h.transform.forward*1.6f; Cam.OrbitYaw = h.transform.eulerAngles.y+62; Cam.OrbitPitch = 13; Cam.OrbitDist = 8.4f*(d.Id == "ember" ? 2.15f : d.Id == "orbit" ? 1.25f : 1); }
             IEnumerator Quiet_(float s) { float t = 0; while (t < s) { t += Clock; Side_(); yield return null; } }
             yield return Quiet_(.6f); yield return Film_(d.Id+"_in", One()); IEnumerator One() { h.Become(d.Id); yield return Quiet_(1.9f); }
             Foe Dummy(float far, float side = 0) { Vector3 p = h.transform.position+h.transform.forward*far+h.transform.right*side; if (Kit.Ground(p, out var g, 2, 4)) p = g.point; var f = Foe.Spawn<Lancer>(p, 180); f.Health = f.Max = 4000; f.Pace = 0; return f; }
-            IEnumerator Scene(string name, float far, float s, Action<float> play, int foes = 1) { aside = name != "far"; Gone(); yield return Place(Yard, Vector3.forward); for (int i = 0; i < foes; i++) Dummy(far+i%2*1.6f, (i-(foes-1)*.5f)*2.4f); h.Energy = h.MaxEnergy; h.Ult = 1; foreach (var k in h.Guise.Skills) k.Left = 0; yield return Quiet_(.7f); yield return Film_($"{d.Id}_{name}", Play_()); Controls.LetGo(); IEnumerator Play_() { float t = 0; while (t < s) { play(t); t += Clock; Side_(); yield return null; } } }
+            IEnumerator Scene(string name, float far, float s, Action<float> play, int foes = 1) { aside = name != "far"; Gone(); yield return Place(Yard, Vector3.forward); for (int i = 0; i < foes; i++) Dummy(far+.6f+i/3*2.4f+i%2*.5f, i%3*1.8f-.3f); h.Energy = h.MaxEnergy; h.Ult = 1; foreach (var k in h.Guise.Skills) k.Left = 0; yield return Quiet_(.7f); yield return Film_($"{d.Id}_{name}", Play_()); Controls.LetGo(); IEnumerator Play_() { float t = 0; while (t < s) { play(t); t += Clock; Side_(); yield return null; } } }
             yield return Scene("chain", 4.2f, 2.1f, t => Controls.Keep("fire", t < 1.5f), 3);
             if (d.Far != null) yield return Scene("far", 13, 1.6f, t => { Controls.Keep("aim", true); if (Foe.All.Count > 0) Aim(Foe.All[0].Center); Controls.Keep("fire", t > .3f && t < 1); }, 1);
             for (int i = 0; i < 3; i++) { int k = i; yield return Scene(d.Skills[i].Id, d.Skills[i].Id == "sort" ? 5 : 6, d.Skills[i].Length+1, t => { if (t == 0) Controls.Press("skill"+(k+1)); }, 3); }
@@ -132,12 +132,12 @@ namespace Nexus
             IEnumerator Cut(int to, float hour, int foes = 0, float far = 5, float life = 5000)
             {
                 Controls.LetGo(); Gone(); BeingHour(hour); h.Teleport(Yard+Vector3.up*.1f, 0); Cam.Yaw = 0; Cam.Pitch = 8; view = to; turn = 0; h.Energy = h.MaxEnergy; h.Ult = 1; if (h.Guise != null) foreach (var k in h.Guise.Skills) k.Left = 0; yield return null;
-                for (int i = 0; i < foes; i++) { Vector3 p = h.transform.position+h.transform.forward*(far+i%2*1.8f)+h.transform.right*(i-(foes-1)*.5f)*2.3f; if (Kit.Ground(p, out var g, 2, 4)) p = g.point; Foe f = i%2 == 0 ? Foe.Spawn<Lancer>(p, 180) : Foe.Spawn<Skitter>(p, 180); f.Health = f.Max = life; f.Pace = .25f; f.Awake = true; } yield return For(.6f);
+                for (int i = 0; i < foes; i++) { Vector3 p = h.transform.position+h.transform.forward*(far+.6f+i/3*2.4f+i%2*.5f)+h.transform.right*(i%3*1.8f-.3f); if (Kit.Ground(p, out var g, 2, 4)) p = g.point; Foe f = i%2 == 0 ? Foe.Spawn<Lancer>(p, 180) : Foe.Spawn<Skitter>(p, 180); f.Health = f.Max = life; f.Pace = .25f; f.Awake = true; } yield return For(.6f);
             }
             rolling = true; var crew = StartCoroutine(FilmCrew()); yield return null;
             foreach (var (id, hour) in new[] { ("beads", 15.5f), ("orbit", 21.8f), ("oathknight", 18.7f), ("ember", 20.4f) })
             {
-                var d = Roster.Get(id); if (d == null || only != null && !only.Split(',').Contains(id)) continue; near = id == "ember" ? 1.7f : id == "orbit" ? 1.35f : 1;
+                var d = Roster.Get(id); if (d == null || only != null && !only.Split(',').Contains(id)) continue; near = id == "ember" ? 2.2f : id == "orbit" ? 1.4f : 1.05f;
                 yield return Cut(1, hour); yield return Take(id+" change", 2.7f, t => { if (t == 0) h.Become(id); }); yield return Until(() => !h.Shifting, 3); bool there = h.Shaped && h.Guise.Id == id;
                 yield return Cut(0, hour); bool jumped = false; yield return Take(id+" run", 2.8f, t => { Controls.AutoMove = Vector2.up; Controls.Keep("boost", t > .9f); if (t > 1.7f && !jumped) { jumped = true; Controls.Press("jump"); } });
                 yield return Cut(2, hour, 3, 4.4f); yield return Take(id+" blows", 2.6f, t => Controls.Keep("fire", t < 2));
