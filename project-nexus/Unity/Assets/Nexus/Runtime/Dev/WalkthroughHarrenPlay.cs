@@ -74,12 +74,40 @@ namespace Nexus
         }
 
         IEnumerator HarrenPlay() { yield return null; }
+        /// <summary>The whole village against the suits. The bot fights with everybody else.</summary>
+        IEnumerator HarrenLine()
+        {
+            var h = Game.Hero; Game.Profile.Raise("hm_gate"); Game.Profile.Raise("hm_seen"); Harren.I.Direct("post_station"); yield return Until(() => Harren.Inside && !Harren.Crossing, 40); Records.Set("hm_step", 5); Look.Drift = false; Look.Hour = 17.6f; Look.Refresh();
+            h.Teleport(Harren.On("field")+Quaternion.Euler(0, Harren.Yaw("field"), 0)*new Vector3(1, .2f, -1.6f), Harren.Yaw("field")); yield return Wait(2.5f); var u = Use.Now; Controls.Press("use"); yield return Wait(1.2f); var b = Nexus.Battle.I; Check("the horn calls the line", b && b.Active); if (!b || !b.Active) yield break; yield return Wait(1.6f); yield return Shot("line_stands");
+            for (int w = 1; w <= 3; w++) { yield return Until(() => b.Wave >= w || !b.Active, 90); Cam.Face(Quaternion.Euler(0, Harren.Yaw("field"), 0)*Vector3.forward); yield return Wait(2.2f); yield return Shot("line_wave_"+w); StartCoroutine(Later("line_fight_"+w, 5)); int now = w; yield return Fight(() => !b.Active || b.Wave > now || b.Suits.Count == 0 && b.Wave == now, 150); Controls.LetGo(); }
+            yield return Until(() => !b.Active, 60); yield return Wait(1.2f); yield return Shot("line_held"); Check($"the line holds ({b.Fallen} suits, {b.Standing} standing)", Game.Profile.Flag("hm_line")); Look.Drift = true;
+        }
+        /// <summary>Everything that is there for the curious: bells, bead, sky, lights, wreaths, tower.</summary>
+        IEnumerator HarrenWonder()
+        {
+            var h = Game.Hero; Game.Profile.Raise("hm_gate"); Game.Profile.Raise("hm_seen"); Harren.I.Direct("post_station"); yield return Until(() => Harren.Inside && !Harren.Crossing, 40); Look.Drift = false; Look.Hour = 18.2f; Look.Refresh(); var me = Harren.I;
+            IEnumerator Go(string label, Vector3 at) { h.Teleport(at+Vector3.up*.2f, 0); yield return null; yield return Wait(.35f); foreach (var x in Use.All.ToArray()) if (x.Label() == Loc.T(label)) { x.Do(); break; } yield return Wait(.5f); }
+            // bells: small, big, small, middle
+            Vector3 Foot(int i) => me.BellAt(i)+Vector3.down*2.5f; h.Teleport(Foot(1)+Quaternion.Euler(0, Harren.Yaw("church"), 0)*new Vector3(4, 0, 3), 0); Cam.Face(Foot(1)-h.transform.position); yield return Wait(1.5f); yield return Shot("bells"); yield return Go("Ring the small bell", Foot(0)); yield return Go("Ring the big bell", Foot(2)); yield return Go("Ring the small bell", Foot(0)); yield return Go("Ring the middle bell", Foot(1)); yield return Wait(2.6f); yield return Shot("bells_answer"); Check("the bells open the church", Game.Profile.Flag("hm_bells")); yield return Wait(2);
+            // the bead that runs away
+            h.Teleport(Harren.On("well")+new Vector3(3, .2f, 0), 270); yield return Wait(1.6f); var bead = me.GetComponent<Bead>(); yield return Shot("bead"); float t = 0; while (!bead.Home && t < 60) { t += Time.unscaledDeltaTime; Aim(bead.At); Controls.AutoMove = Vector2.up; Controls.Keep("boost", true); if ((h.transform.position-bead.At).magnitude > 30) h.Teleport(bead.At+Vector3.back*3, 0); yield return null; } Controls.LetGo(); Check("the bead can be followed home", bead.Home); yield return WalkTo(bead.At, 1.4f, 10); yield return Shot("bead_home"); Controls.Press("use"); yield return Wait(3.4f); yield return Shot("bead_gift"); Check("the beads are won", Beings.Has("beads")); h.Unshape(true);
+            // the sky in the cellar
+            h.Teleport(Harren.On("secret_6")+new Vector3(2.6f, .2f, 2.6f), 225); yield return Wait(2); yield return Shot("orrery"); for (int i = 0; i < 3; i++) for (int k = 0; k < 6 && me.Sky(i) != 0; k++) { me.Turned(i); yield return Wait(.55f); } yield return Wait(1); yield return Shot("orrery_turns"); yield return Wait(3); Check("the sky can be put right", Game.Profile.Flag("hm_orrery") && Beings.Has("orbit")); h.Unshape(true);
+            // lights on the moor, by night
+            Look.Hour = 21.4f; Look.Refresh(); h.Teleport(Harren.On("moor")+new Vector3(-9, .2f, -4), 70); yield return Wait(2.5f); yield return Shot("moor"); var w = me.GetComponent<Wisps>(); for (t = 0; t < 70 && !w.There; t += 1) { yield return WalkTo(w.Honest, 3.5f, 14); yield return Wait(.2f); } yield return Wait(1); yield return Shot("moor_island"); Check("the honest light leads to the island", w.There); h.Teleport(Harren.On("secret_3")+Vector3.forward*1.6f, 180); yield return Wait(.6f); Controls.Press("use"); yield return Wait(1.4f); Check("and there is something there", Game.Profile.Flag("hm_secret_3")); yield return Shot("moor_treasure");
+            // the round through the wreaths, flown
+            Look.Hour = 10.5f; Look.Refresh(); h.Heal(999); h.Teleport(Harren.On("gate")+new Vector3(-6, .2f, 6), 0); yield return Wait(2.5f); yield return Shot("wreath_start"); Controls.Press("use"); yield return Wait(.6f); var g = me.GetComponent<Wreaths>(); Check("the round begins", g.Active); h.TakeOff(); int seen = 0; for (t = 0; t < 150 && g.Active; t += Time.unscaledDeltaTime) { Vector3 to = g.Next-h.Center; Aim(g.Next); Controls.AutoMove = Vector2.up; Controls.Keep("boost", to.magnitude > 34 && Vector3.Dot(h.Velocity.normalized, to.normalized) > .9f); if (!h.Flying && !h.Dead) h.TakeOff(); if (g.Passed > seen) { seen = g.Passed; if (seen == 5 || seen == 9) StartCoroutine(Later("wreath_"+seen, .7f)); } yield return null; } Controls.LetGo(); Check($"the round can be flown ({t:0.0} s, {seen} of {g.Count})", Records.Get("hm_round") > 0); yield return Shot("wreath_end"); yield return Wait(1);
+            // everything else that hides
+            foreach (int n in new[] { 1, 4, 5 }) { h.Teleport(Harren.On("secret_"+n)+Quaternion.Euler(0, Harren.Yaw("secret_"+n), 0)*Vector3.forward*2.4f+Vector3.up*.2f, Harren.Yaw("secret_"+n)+180); yield return Wait(1.8f); yield return Shot("secret_"+n); if (n == 5) { yield return Fight(() => !Combat.Targets.Any(x => x is LooseStones && x.Alive), 8); Controls.LetGo(); yield return Wait(1); } for (int k = 0; k < 3; k++) { Controls.Press("use"); yield return Wait(.6f); } Check("secret "+n, Game.Profile.Flag("hm_secret_"+n)); }
+            Check($"six of six secrets ({Harren.Secrets})", Harren.Secrets == 6); Look.Drift = true;
+        }
         /// <summary>The Bridge Toll, all three phases, with the real controls. The bot may fall and come back like everybody else; it is not made invulnerable.</summary>
         IEnumerator HarrenBoss()
         {
             var h = Game.Hero; Game.Profile.Raise("hm_gate"); Game.Profile.Raise("hm_seen"); Harren.I.Direct("post_station"); yield return Until(() => Harren.Inside && !Harren.Crossing, 40);
             // The part begins at the bridge: the way to it belongs to the other part.
-            Records.Set("hm_step", 6); h.Teleport(Harren.On("bridge_a"), Harren.Yaw("bridge_a")); yield return Wait(1.5f); yield return TollFight(true); Look.Drift = true;
+            Records.Set("hm_step", 6); h.Teleport(Harren.On("market"), 200); yield return Until(() => BridgeToll.Waiting, 8); Check("the titan stands up in the river", BridgeToll.Waiting); yield return Wait(4.2f); yield return Shot("toll_far"); yield return Until(() => !Cam.Directing, 9);
+            h.Teleport(Harren.On("smithy")+new Vector3(-3, .2f, -4), 200); Cam.Face(Harren.At("bridge_mid")+new Vector3(14, 9, 0)-h.transform.position); yield return Wait(1.4f); yield return Shot("toll_from_town"); h.Teleport(Harren.On("bridge_a"), Harren.Yaw("bridge_a")); yield return Wait(1); yield return Shot("toll_from_bank"); yield return TollFight(true); Look.Drift = true;
         }
         /// <summary>Listens to a talk to the end like somebody who reads fast; takes the given answer.</summary>
         IEnumerator Chat(int answer)
@@ -103,7 +131,7 @@ namespace Nexus
                 Vector3 want = b.On(0, b.Phase == 1 ? 0 : b.Phase == 2 ? -2 : 3), me = h.transform.position; foreach (var s in Telegraph.Live) if (s.Flat && !s.Lane && Kit.Flat(me-s.Place).magnitude < s.Def.Radius+1.6f) { Vector3 along = b.On(0, 10)-b.On(0, 0); float side = Vector3.Dot(me-s.Place, along) >= 0 ? 1 : -1; want = me+along.normalized*side*6; }
                 var weak = b.Weak; Vector3 at = weak != null ? weak.Center : b.Center; Aim(at); Controls.Keep("fire", weak != null || b.Doing == BridgeToll.Act.Wait);
                 Vector3 go = Kit.Flat(want-me); Vector3 fw = Kit.Flat(Cam.Forward).normalized, rt = Vector3.Cross(Vector3.up, fw); Controls.AutoMove = go.magnitude < 1.2f ? Vector2.zero : new Vector2(Vector3.Dot(go.normalized, rt), Vector3.Dot(go.normalized, fw));
-                if (jump <= 0 && (b.RingIn(me) < .26f || b.HandIn(me) < .34f)) { jump = .45f; Controls.Press("jump"); } if (weak != null && (skill += dt) > 1.6f) { skill = 0; Controls.Press("skill"+(1+k++%4)); }
+                if (jump <= 0 && (b.RingIn(me) < .26f || b.HandIn(me) < .62f)) { jump = .28f; Controls.Press("jump"); } if (weak != null && (skill += dt) > 1.6f) { skill = 0; Controls.Press("skill"+(1+k++%4)); }
                 yield return null;
             }
             Controls.LetGo(); var toll = BridgeToll.Now; log.AppendLine($"The Bridge Toll: {phase[1]:0} s knocking, {phase[2]:0} s in the river, {phase[3]:0} s ringing, {falls} falls, longest picture {worst*1000:0} ms"); Check("it goes down on its knees", toll && toll.Doing == BridgeToll.Act.Kneel); if (!toll || toll.Doing != BridgeToll.Act.Kneel) yield break;

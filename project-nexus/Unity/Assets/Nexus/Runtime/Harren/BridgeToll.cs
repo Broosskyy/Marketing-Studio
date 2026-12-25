@@ -12,14 +12,16 @@ namespace Nexus
     public sealed partial class BridgeToll : MonoBehaviour, ITarget
     {
         public static BridgeToll Now { get; private set; }
+        /// <summary>It stands in the river and waits: to be seen from the whole town, not yet to be fought.</summary>
+        public static BridgeToll Waiting { get; private set; }
         /// <summary>The furthest phase of earlier tries: who comes back goes on there.</summary>
         static int reached = 1; public static int Tries { get; private set; }
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { Now = null; reached = 1; Tries = 0; }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { Now = Waiting = null; reached = 1; Tries = 0; }
 
-        public enum Act { Rise, Wait, Fist, Stuck, Sweep, Stones, Wade, Spout, Fallen, Gape, Bells, Pound, Reel, Kneel, Paid }
+        public enum Act { Loom, Rise, Wait, Fist, Stuck, Sweep, Stones, Wade, Spout, Fallen, Gape, Bells, Pound, Reel, Kneel, Paid }
         public Act Doing { get; private set; }
         public int Phase { get; private set; } = 1;
-        public float Health, Max = 5200; public float Ratio => Mathf.Clamp01(Health/Max);
+        public float Health, Max = 11500; public float Ratio => Mathf.Clamp01(Health/Max);
         public string Title => Loc.T("THE BRIDGE TOLL");
         public string Sub => Loc.T(Doing == Act.Kneel ? "It holds out its hand" : Phase == 1 ? Doing == Act.Stuck ? "The fist is stuck: strike it" : "Let it knock, then strike the fist" : Phase == 2 ? Doing == Act.Fallen ? "The bell is open" : "Put out the three lamps" : Open > 0 ? "The bell is open" : "Jump over the ringing");
         /// <summary>Seconds the bell in the chest can still be reached.</summary>
@@ -29,8 +31,8 @@ namespace Nexus
         public ITarget Weak { get { foreach (var a in arms) if (a.Part.Alive) return a.Part; foreach (var l in lamps) if (l && l.Alive) return l; return heart && heart.Alive ? heart : null; } }
         public Vector3 Palm => arms[1].Hand.position;
 
-        public int Side => 1; public bool Alive => this && !beaten && Doing != Act.Rise; public Vector3 Center => torso ? torso.TransformPoint(new Vector3(0, 5, 0)) : transform.position; public float Radius => 4; public int Surface => 2;
-        bool beaten; float t, age, flash, warn, wait, tide, note; int count, turn; bool struck; Vector3 o, leanTo, aimAt, spot, stand; Quaternion q, face; float droop, high = -13; TollHand[] hands; TollBell heart; TollSign sign; AudioSource hum;
+        public int Side => 1; public bool Alive => this && !beaten && Doing != Act.Rise && Doing != Act.Loom; public Vector3 Center => torso ? torso.TransformPoint(new Vector3(0, 5, 0)) : transform.position; public float Radius => 7; public int Surface => 2;
+        bool beaten; float t, age, flash, warn, wait, tide, note; int count, turn; bool struck; Vector3 o, leanTo, aimAt, spot, stand; Quaternion q, face; float droop, high = -26, low = -26; TollHand[] hands; TollBell heart; TollSign sign; AudioSource hum;
         readonly List<Slab> slabs = new List<Slab>(); readonly List<TollLamp> lamps = new List<TollLamp>(); readonly float[] rings = new float[3]; Action done; static readonly float[] beat = { 0, 1.05f, 1.55f };
 
         /// <summary>Metres of the bridge: x across, y above the river, z along towards the town.</summary>
@@ -41,50 +43,72 @@ namespace Nexus
         Hero H => Game.Hero;
 
         // ---------------------------------------------------------------- beginning
+        static BridgeToll Make()
+        {
+            var b = new GameObject("BridgeToll") { layer = L.Foe }.AddComponent<BridgeToll>(); Vector3 mid = Harren.At("bridge_mid"); b.o = new Vector3(mid.x, HarrenPlan.Water, mid.z); b.q = Quaternion.Euler(0, Harren.Yaw("bridge_mid"), 0); b.emission = Glow.GetColor(Kit.EmissionId); b.Build(); b.halo = Fx.Surface(b.transform.parent, Fx.Quad, 0, Fx.Amber*.9f, Fx.Coral*.25f, Vector4.zero, .2f).transform;
+            b.hands = new TollHand[2]; for (int i = 0; i < 2; i++) { var a = b.arms[i]; var p = b.hands[i] = a.Hand.gameObject.AddComponent<TollHand>(); p.Boss = b; a.Part = p; a.Hand.gameObject.AddComponent<SphereCollider>().radius = 1.75f; Combat.Targets.Add(p); }
+            b.heart = b.bell.gameObject.AddComponent<TollBell>(); b.heart.Boss = b; var c = b.bell.gameObject.AddComponent<SphereCollider>(); c.center = new Vector3(0, -1.2f, 0); c.radius = 1.35f; Combat.Targets.Add(b.heart);
+            b.sign = new GameObject("sign").AddComponent<TollSign>(); b.sign.transform.SetParent(b.transform, false); 
+            b.stand = b.B(Off, 0, 0); b.face = b.q*Quaternion.Euler(0, -90, 0); b.transform.SetPositionAndRotation(b.stand+Vector3.up*b.high, b.face); b.aimAt = b.H.Center; foreach (var a in b.arms) { a.Now = a.Goal = b.Beside(a, 0); a.Q = a.GoalQ = b.face; } b.Pose(.001f); return b;
+        }
+        /// <summary>How far beside the axis of the bridge it stands.</summary>
+        const float Off = 17.5f;
+        /// <summary>It comes up out of the river, far away or near, and from then on it can be seen over the roofs. The first time everybody has to look.</summary>
+        public static void Loom()
+        {
+            if (Waiting || Now) return; var b = Waiting = Make(); b.Doing = Act.Loom; b.t = 0; b.hum = Sfx.Loop("water_loop", b.transform, 30); if (!Game.Profile.Raise("hm_titan")) return;
+            Sfx.Ui("stinger_anomaly", .8f); Vector3 e = Harren.Out(27, 21.5f, 303), l = b.B(Off, 9, 0); Cam.Direct(null, new Cam.Shot { A = e, B = e+Vector3.up*2.2f+(l-e).normalized*5, LookA = l+Vector3.down*4, LookB = l+Vector3.up*3, Time = 7.5f, FovA = 50, FovB = 44 }); Hud.Say("Halcyon", Loc.T("Juno. The river is standing up."), 5);
+        }
+        void Looming(float dt)
+        {
+            float k = Kit.Ease(Mathf.Clamp01((t-.6f)/5.4f)); high = Mathf.Lerp(-26, -5.5f, k); transform.position = stand+Vector3.up*high; leanTo = new Vector3(14*(1-k), 0, 3*Mathf.Sin(age*.5f)); droop = 0; if (hum) hum.volume = .55f*Sfx.Effects;
+            if (k < 1) { if ((tide -= dt) <= 0) { tide = .42f; Cam.Quake(o, .10f, 260); Sfx.Play("boss_step", transform.position, .8f, .55f, 120); Foam(16); } } else if ((wait -= dt) <= 0) { wait = 11; Ring(.8f); }
+            if (Harren.Crossing || !Harren.Inside || (H.Center-o).sqrMagnitude > 490000) { Waiting = null; Destroy(gameObject); }
+        }
+        void Foam(int n) => Fx.Emit(Puff.Smoke, new Vector3(transform.position.x, HarrenPlan.Water, transform.position.z), Vector3.up, .9f, n, 9, 2.6f, 1.8f, new Color(.85f, .93f, .95f, .75f), 7);
         public static void Begin(Action done)
         {
-            if (Now) return; Tries++;
-            var b = new GameObject("BridgeToll") { layer = L.Foe }.AddComponent<BridgeToll>(); Now = b; b.done = done; Vector3 mid = Harren.At("bridge_mid"); b.o = new Vector3(mid.x, HarrenPlan.Water, mid.z); b.q = Quaternion.Euler(0, Harren.Yaw("bridge_mid"), 0); b.emission = Glow.GetColor(Kit.EmissionId); b.Build();
-            b.hands = new TollHand[2]; for (int i = 0; i < 2; i++) { var a = b.arms[i]; var p = b.hands[i] = a.Hand.gameObject.AddComponent<TollHand>(); p.Boss = b; a.Part = p; a.Hand.gameObject.AddComponent<SphereCollider>().radius = 1.75f; Combat.Targets.Add(p); }
-            b.heart = b.bell.gameObject.AddComponent<TollBell>(); b.heart.Boss = b; var c = b.bell.gameObject.AddComponent<SphereCollider>(); c.center = new Vector3(0, -1.2f, 0); c.radius = 1.35f; Combat.Targets.Add(b.heart); Combat.Targets.Add(b);
-            b.sign = new GameObject("sign").AddComponent<TollSign>(); b.sign.transform.SetParent(b.transform, false); b.Health = b.Max *= 1+.06f*(Game.Profile.Level-1); b.Phase = Mathf.Clamp(reached, 1, 3); if (b.Phase > 1) b.Health = b.Max*(b.Phase == 2 ? .66f : .33f);
-            b.stand = b.B(10.6f, 0, 0); b.face = b.q*Quaternion.Euler(0, -90, 0); b.transform.SetPositionAndRotation(b.stand+Vector3.up*b.high, b.face); b.aimAt = b.H.Center; foreach (var a in b.arms) { a.Now = a.Goal = b.Beside(a, 0); a.Q = a.GoalQ = b.face; } b.Pose(.001f); b.Intro();
+            if (Now) return; Tries++; var b = Now = Waiting ? Waiting : Make(); Waiting = null; b.done = done; b.low = b.high; if (b.hum) Destroy(b.hum.gameObject);
+            Combat.Targets.Add(b); b.Health = b.Max *= 1+.06f*(Game.Profile.Level-1); b.Phase = Mathf.Clamp(reached, 1, 3); if (b.Phase > 1) b.Health = b.Max*(b.Phase == 2 ? .66f : .33f);
+            b.Intro();
         }
         void Intro()
         {
             Doing = Act.Rise; t = 0; H.Safe = B(0, Road(-20)+.1f, -20); Sfx.Song("boss_base", "boss_top"); Sfx.Intensity(.35f); hum = Sfx.Loop("water_loop", transform, 30); if (hum) hum.volume = .8f; Look.Drift = false; if (Mathf.Abs(Mathf.DeltaAngle(Look.Hour*15, 19.1f*15)) > 30) Look.Hour = 19.1f;
             if (Tries > 1) return;
-            Radio.Play(HarrenTalks.Get("toll_up")); Vector3 a = B(-3.4f, Road(-9)+1.4f, -11), b = B(-2.6f, Road(-9)+1.1f, -9.5f);
-            Cam.Direct(null, new Cam.Shot { A = B(-1.5f, Road(0)+1.2f, -7), B = B(-1.8f, Road(0)+1.3f, -6), LookA = B(1.5f, Road(0), 4), LookB = B(5, Road(0)-1.4f, 4), Time = 2.2f, FovA = 52, FovB = 48 }, new Cam.Shot { A = a, B = b, LookA = B(9, 4, 0), LookB = B(9.5f, 11.5f, 0), Time = 4.6f, FovA = 58, FovB = 62 }, new Cam.Shot { A = B(3.4f, 14, -7.5f), B = B(4.6f, 14.6f, -5), LookA = B(10, 14.4f, 0), LookB = B(10, 14.6f, 0), Time = 2.4f, FovA = 40, FovB = 34 });
+            Radio.Play(HarrenTalks.Get("toll_up")); Vector3 a = B(-2.3f, Road(-13)+1.3f, -17), b = B(-2.5f, Road(-13)+1.1f, -15);
+            Cam.Direct(null, new Cam.Shot { A = B(-1.5f, Road(0)+1.2f, -7), B = B(-1.8f, Road(0)+1.3f, -6), LookA = B(1.5f, Road(0), 4), LookB = B(6, Road(0)+1, 3), Time = 1.8f, FovA = 52, FovB = 48 }, new Cam.Shot { A = a, B = b, LookA = B(13, 8, 0), LookB = B(13, 14.5f, 0), Time = 4.6f, FovA = 66, FovB = 74 }, new Cam.Shot { A = B(2, 17.5f, -11), B = B(4, 18.5f, -8), LookA = B(15, 19, 0), LookB = B(15.5f, 19.4f, 0), Time = 2.6f, FovA = 48, FovB = 40 });
         }
         /// <summary>Hands at rest: low beside the body, just over the water.</summary>
-        Vector3 Beside(Arm a, float up) => transform.position+transform.right*(a == arms[0] ? -6.4f : 6.4f)+transform.forward*4.2f+Vector3.up*(3.4f+up);
+        Vector3 Beside(Arm a, float up) => transform.position+(transform.right*(a == arms[0] ? -6.4f : 6.4f)+transform.forward*4.2f+Vector3.up*(3.4f+up))*S;
 
         // ---------------------------------------------------------------- every frame
         void Update()
         {
             float dt = Time.deltaTime; if (dt <= 0 || !H) return; age += dt; t += dt; flash = Kit.Damp(flash, 0, 10, dt); note -= dt; if (Open > 0) Open -= dt; if (hum) hum.volume = .55f*Sfx.Effects;
+            if (Doing == Act.Loom) { Looming(dt); if (!this || Waiting != this && Now != this) return; aimAt = Vector3.Lerp(aimAt, H.Center, 1-Mathf.Exp(-dt)); foreach (var a in arms) { a.Goal = Beside(a, .8f+.5f*Mathf.Sin(age*.7f+(a == arms[0] ? 0 : 1.6f))); a.GoalQ = face*Quaternion.Euler(12, 0, 0); } Pose(dt); Light(0, 0); Heat(dt); return; }
             if (!beaten && Doing != Act.Rise) { if (H.Dead) { Leave(false); return; } if ((H.Center-o).sqrMagnitude > 125*125) { Leave(true); return; } }
             // A stone that floats is no place to come back to.
             float safe = Phase == 1 ? -6 : Phase == 2 ? 0 : -12; H.Safe = B(0, Road(safe)+.1f, safe);
             leanTo = Vector3.zero; aimAt = Vector3.Lerp(aimAt, H.Center, 1-Mathf.Exp(-3*dt)); foreach (var a in arms) { a.Haste = 1; if (a.Part.Open <= 0) { a.Goal = Beside(a, .5f*Mathf.Sin(age*.9f+(a == arms[0] ? 0 : 1.6f))); a.GoalQ = face*Quaternion.Euler(12, 0, 0); } }
             switch (Doing) { case Act.Rise: Rise(dt); break; case Act.Wait: Wait(dt); break; case Act.Fist: Fist(dt); break; case Act.Stuck: Stuck(dt); break; case Act.Sweep: Sweep(dt); break; case Act.Stones: Stones(dt); break; case Act.Wade: Wade(dt); break; case Act.Spout: Spout(dt); break; case Act.Fallen: Fallen(dt); break; case Act.Gape: Gape(); break; case Act.Bells: Bells(dt); break; case Act.Pound: Pound(dt); break; case Act.Reel: Reel(dt); break; case Act.Kneel: Kneel(dt); break; default: Paid(dt); break; }
-            transform.position = Vector3.MoveTowards(transform.position, stand+Vector3.up*high, dt*(Doing == Act.Wade ? 9 : 5)); transform.rotation = Quaternion.RotateTowards(transform.rotation, face, dt*42); Pose(dt); Light(Mathf.Min(1, flash), Open > 0 ? 1 : 0); Water(dt); foreach (var s in slabs) s.Tick(dt, age, transform.position); Push();
+            transform.position = Vector3.MoveTowards(transform.position, stand+Vector3.up*high, dt*(Doing == Act.Wade ? 11 : 7)); transform.rotation = Quaternion.RotateTowards(transform.rotation, face, dt*42); Pose(dt); Light(Mathf.Min(1, flash), Open > 0 ? 1 : 0); Heat(dt); Water(dt); foreach (var s in slabs) s.Tick(dt, age, transform.position); Push();
         }
         void Go(Act a) { Doing = a; t = 0; count = 0; struck = false; }
         void Rest(float s) { wait = s; Go(Act.Wait); }
         void Rise(float dt)
         {
-            float k = Mathf.Clamp01((t-1.4f)/3.6f); high = Mathf.Lerp(-13, -1.2f, Kit.Ease(k)); transform.position = stand+Vector3.up*high; leanTo = new Vector3(18*(1-k), 0, 5*Mathf.Sin(t*2)); droop = 0;
+            float k = Mathf.Clamp01((t-1.4f)/3.6f); high = Mathf.Lerp(low, -3, Kit.Ease(k)); transform.position = stand+Vector3.up*high; leanTo = new Vector3(18*(1-k), 0, 5*Mathf.Sin(t*2)); droop = 0;
             // Stones come loose from the parapet and find their place.
             if (k < 1 && Kit.Chance(dt*(t < 1.4f ? 8 : 16))) { Vector3 p = B(3.1f, Road(0)+.6f, Kit.R(-9, 9)); Fx.Emit(Puff.Dust, p, Vector3.up, .7f, 3, 2, .7f, 1, new Color(.72f, .67f, .58f, .6f)); Fx.Emit(Puff.Chip, p, q*Vector3.right+Vector3.up, .6f, 4, 5, .16f, 1.4f, new Color(.5f, .47f, .4f, 1)); }
-            if (k > 0 && k < 1) { Cam.Quake(o, .16f, 60); if ((tide -= dt) <= 0) { tide = .38f; Sfx.Play("boss_step", transform.position, .7f, .7f, 50); Fx.Emit(Puff.Smoke, new Vector3(transform.position.x, HarrenPlan.Water, transform.position.z), Vector3.up, .9f, 14, 6, 1.8f, 1.5f, new Color(.85f, .93f, .95f, .75f), 4); } }
+            if (k > 0 && k < 1) { Cam.Quake(o, .16f, 60); if ((tide -= dt) <= 0) { tide = .38f; Sfx.Play("boss_step", transform.position, .7f, .7f, 50); Foam(18); } }
             if (k >= 1 && !struck) { struck = true; Ring(1); Sfx.Play("boss_roar", Center, .8f, .62f, 60); Hud.Boss(true); }
             if (t > (Tries > 1 ? 5.6f : 9.4f) && !Cam.Directing) { Sfx.Intensity(.8f); if (Phase == 2) Second(); else if (Phase == 3) Third(); else { Hud.Banner("THE BRIDGE TOLL", "It knocks. Somebody should answer"); Rest(1.2f); } }
         }
         void Wait(float dt)
         {
-            if (Phase == 1) { float z = Mathf.Clamp(Local(H.transform.position).z, -14, 14); stand = B(10.6f, 0, z); }
+            if (Phase == 3) { high = Mathf.MoveTowards(high, -1.5f, dt*6); Grip(); } else high = Mathf.MoveTowards(high, Phase == 1 ? -3 : -4, dt*5);
+            if (Phase == 1) { float z = Mathf.Clamp(Local(H.transform.position).z, -14, 14); stand = B(Off, 0, z); }
             if (t < wait) return;
             Vector3 l = Local(H.transform.position); bool air = l.y > Road(l.z)+5.5f || Mathf.Abs(l.x) > 5; turn++;
             if (Phase == 1) { if (air || Mathf.Abs(l.z) > 24) Hurl(5); else if (turn%3 == 0) Swipe(); else Knock(); }
@@ -102,9 +126,9 @@ namespace Nexus
         void Fist(float dt)
         {
             var a = arms[count]; if (t < warn-.42f) { spot = Deck_(H.transform.position+Kit.Flat(H.Velocity)*.18f); Telegraph.Shift(this, "toll.fist", spot); }
-            a.Haste = t < warn-.17f ? 2.2f : 7; a.Goal = t < warn-.17f ? spot+Vector3.up*(8.5f+1.2f*Mathf.Sin(t*2)) : spot+Vector3.up*.65f; a.GoalQ = face*Quaternion.Euler(t < warn-.17f ? -20 : 38, 0, 0); leanTo = new Vector3(t < warn-.17f ? -7 : 15, 0, 0);
+            a.Haste = t < warn-.17f ? 2.2f : 7; a.Goal = t < warn-.17f ? spot+Vector3.up*(15+1.6f*Mathf.Sin(t*2)) : spot+Vector3.up*1.4f; a.GoalQ = face*Quaternion.Euler(t < warn-.17f ? -20 : 38, 0, 0); leanTo = new Vector3(t < warn-.17f ? -7 : 15, 0, 0);
             if (t < warn) return;
-            a.Now = spot+Vector3.up*.65f; a.V = Vector3.zero; Telegraph.Strike(this, "toll.fist"); Slam(spot, "toll.fist", 1); a.Part.Open = 3.1f; int hand = count; Go(Act.Stuck); count = hand;
+            a.Now = spot+Vector3.up*1.4f; a.V = Vector3.zero; Telegraph.Strike(this, "toll.fist"); Slam(spot, "toll.fist", 1); a.Part.Open = 3.1f; int hand = count; Go(Act.Stuck); count = hand;
             if (note <= 0 && Phase == 1) { note = 20; Hud.Note("The fist is stuck: strike it"); }
         }
         void Slam(Vector3 p, string id, float power)
@@ -119,7 +143,7 @@ namespace Nexus
         }
         void Stuck(float dt)
         {
-            var a = arms[count]; bool pull = a.Part.Open < .55f; a.Part.Open -= dt; a.Goal = spot+Vector3.up*(pull ? 1.1f : .65f)+(pull ? UnityEngine.Random.insideUnitSphere*.25f : Vector3.zero); a.GoalQ = face*Quaternion.Euler(38, 0, 0); leanTo = new Vector3(17-(pull ? 6 : 0), 0, pull ? 4*Mathf.Sin(age*22) : 0); a.Haste = 3; droop = 8*Mathf.Sin(age*1.5f);
+            var a = arms[count]; bool pull = a.Part.Open < .55f; a.Part.Open -= dt; a.Goal = spot+Vector3.up*(pull ? 2.1f : 1.4f)+(pull ? UnityEngine.Random.insideUnitSphere*.25f : Vector3.zero); a.GoalQ = face*Quaternion.Euler(38, 0, 0); leanTo = new Vector3(17-(pull ? 6 : 0), 0, pull ? 4*Mathf.Sin(age*22) : 0); a.Haste = 3; droop = 8*Mathf.Sin(age*1.5f);
             if (pull && Kit.Chance(dt*24)) Fx.Emit(Puff.Chip, spot, Vector3.up, .8f, 2, 4, .1f, .9f, new Color(.5f, .47f, .4f, 1));
             if (a.Part.Open > 0) return; a.Part.Open = 0; droop = 0; Sfx.Play("crash", spot, .5f, .7f, 24); Rest(Health < Max*.8f ? .7f : 1.1f);
         }
@@ -130,9 +154,9 @@ namespace Nexus
         /// <summary>The hand comes along the roadway like a broom.</summary>
         void Sweep(float dt)
         {
-            var a = arms[count]; float k = Mathf.Clamp01((t-warn)/.95f), z0 = Local(spot).z, z = z0-from*22*k*k*(3-2*k), lift = t < warn ? .9f : 0; a.Haste = 3.4f; a.Goal = B(0, Road(z)+1.15f+lift, z); a.GoalQ = Quaternion.LookRotation(q*Vector3.left, q*Vector3.forward*from); leanTo = new Vector3(13, 0, (count == 0 ? -1 : 1)*(t < warn ? 9 : -9*k)); stand = B(10.6f, 0, Mathf.Clamp(z, -14, 14));
+            var a = arms[count]; float k = Mathf.Clamp01((t-warn)/.95f), z0 = Local(spot).z, z = z0-from*22*k*k*(3-2*k), lift = t < warn ? .9f : 0; a.Haste = 3.4f; a.Goal = B(0, Road(z)+.7f+lift, z); a.GoalQ = Quaternion.LookRotation(q*Vector3.left, Vector3.up); leanTo = new Vector3(13, 0, (count == 0 ? -1 : 1)*(t < warn ? 9 : -9*k)); stand = B(Off, 0, Mathf.Clamp(z, -14, 14));
             if (t < warn) return; if (!struck) { struck = true; hit = false; Telegraph.Strike(sign, "toll.sweep"); Sfx.Play("swing_heavy", a.Now, 1, .5f, 40); }
-            if (k < 1) { Vector3 h = a.Hand.position; if (Kit.Chance(dt*40)) Fx.Emit(Puff.Dust, B(Kit.R(-2.5f, 2.5f), Road(z)+.2f, z), q*Vector3.forward*-from, .5f, 2, 6, .9f, .9f, new Color(.72f, .67f, .58f, .6f)); Vector3 d = Local(H.transform.position)-Local(h); if (!hit && Mathf.Abs(d.z) < 2.1f && Mathf.Abs(d.x) < 3.4f && d.y < .75f) { hit = true; var w = Attacks.Get("toll.sweep"); H.Take(new Hit { Damage = w.Damage*Settings.EnemyDamage, Dir = (q*Vector3.forward*-from+Vector3.up*.4f).normalized, Point = H.Center, Kind = w.Element, Push = w.Push, Attack = w }); } Cam.Quake(h, .12f, 30); return; }
+            if (k < 1) { Vector3 h = a.Hand.position; if (Kit.Chance(dt*40)) Fx.Emit(Puff.Dust, B(Kit.R(-2.5f, 2.5f), Road(z)+.2f, z), q*Vector3.forward*-from, .5f, 2, 6, .9f, .9f, new Color(.72f, .67f, .58f, .6f)); Vector3 d = Local(H.transform.position)-Local(h); if (!hit && Mathf.Abs(d.z) < 3 && Mathf.Abs(d.x) < 5 && H.transform.position.y < Road(z)+1.9f) { hit = true; var w = Attacks.Get("toll.sweep"); H.Take(new Hit { Damage = w.Damage*Settings.EnemyDamage, Dir = (q*Vector3.forward*-from+Vector3.up*.4f).normalized, Point = H.Center, Kind = w.Element, Push = w.Push, Attack = w }); } Cam.Quake(h, .12f, 30); return; }
             if (t > warn+1.5f) Rest(1);
         }
         bool hit;
@@ -142,23 +166,23 @@ namespace Nexus
         void Hurl(int n) { Go(Act.Stones); count = 0; warn = Telegraph.Begin(this, "toll.stones", head); Sfx.Play("boss_roar", Center, .6f, .75f, 45); }
         void Stones(float dt)
         {
-            foreach (var a in arms) { a.Haste = 2; bool up = t < warn; a.Goal = up ? Beside(a, t < warn*.5f ? -3.5f : 9) : Beside(a, 5)+transform.forward*4; a.GoalQ = face*Quaternion.Euler(up ? -50 : 20, 0, 0); } leanTo = new Vector3(t < warn*.5f ? 16 : t < warn ? -12 : 9, 0, 0);
+            foreach (var a in arms) { a.Haste = 2; bool up = t < warn; a.Goal = up ? Beside(a, t < warn*.5f ? -3.5f : 9) : Beside(a, 5)+transform.forward*7; a.GoalQ = face*Quaternion.Euler(up ? -50 : 20, 0, 0); } leanTo = new Vector3(t < warn*.5f ? 16 : t < warn ? -12 : 9, 0, 0);
             if (t < warn+count*.24f || count >= 5) { if (t > warn+2.2f) Rest(1); return; }
             var d = Attacks.Get("toll.stones"); if (count == 0) Telegraph.Strike(this, "toll.stones"); Vector3 at = H.transform.position+Kit.Flat(H.Velocity)*Kit.R(.3f, .9f)+(count == 0 ? Vector3.zero : new Vector3(Kit.R(-5, 5), 0, Kit.R(-5, 5))); if (H.Flying) at = H.Center+H.Velocity*.6f; Vector3 p = arms[count%2].Hand.position+Vector3.up; Vector3 to = at-p; float time = Mathf.Max(.8f, to.magnitude/d.Speed); count++;
-            var b = Bolt.Shoot(p, Vector3.up, d.Damage*Settings.EnemyDamage, false, Fx.Amber*.3f, Fx.Amber*.1f, .6f); b.Gravity = 15; b.V = to/time+Vector3.up*7.5f*time; b.Blast = d.Radius; b.Radius = .6f; b.Attack = d; b.Life = time+1.2f; var f = new Forge(); f.Solid(Forge.Stone(new System.Random(count*7+turn), Vector3.one*.75f, 10, .2f), .05f); f.Make("stone", b.transform, Big); if (!H.Flying) Telegraph.Mark(sign, "toll.stones", at, -1, time, false); Sfx.Play("swing_heavy", p, .7f, .7f, 30);
+            var b = Bolt.Shoot(p, Vector3.up, d.Damage*Settings.EnemyDamage, false, Fx.Amber*.3f, Fx.Amber*.1f, .6f); b.Gravity = 15; b.V = to/time+Vector3.up*7.5f*time; b.Blast = d.Radius; b.Radius = .6f; b.Attack = d; b.Life = time+1.2f; var f = new Forge(); f.Solid(Forge.Stone(new System.Random(count*7+turn), Vector3.one*1.05f, 10, .2f), .05f); f.Make("stone", b.transform, Big); if (!H.Flying) Telegraph.Mark(sign, "toll.stones", at, -1, time, false); Sfx.Play("swing_heavy", p, .7f, .7f, 30);
         }
 
         // ---------------------------------------------------------------- two: out into the river
         void Second()
         {
-            Phase = 2; reached = Mathf.Max(reached, 2); Go(Act.Wade); foreach (var h in hands) h.Open = 0; Open = 0; droop = 0; Telegraph.Cancel(this); Telegraph.Cancel(sign); Hud.Banner("IT GOES TO LOOK FOR THEM", "Put out the three lamps, then the bell is open"); Sfx.Play("boss_roar", Center, 1, .6f, 60); Sfx.Intensity(1); stand = B(27, 0, 3); H.Safe = B(0, Road(0)+.1f, 0);
-            if (Tries <= 1 || slabs.Count == 0) Cam.Direct(null, new Cam.Shot { A = B(-1.2f, Road(0)+2.2f, -6), B = B(-1.6f, Road(0)+3.4f, -5), LookA = B(14, 7, 0), LookB = B(26, 6, 3), Time = 4.2f, FovA = 60, FovB = 56 });
+            Phase = 2; reached = Mathf.Max(reached, 2); Go(Act.Wade); foreach (var h in hands) h.Open = 0; Open = 0; droop = 0; Telegraph.Cancel(this); Telegraph.Cancel(sign); Hud.Banner("IT GOES TO LOOK FOR THEM", "Put out the three lamps, then the bell is open"); Sfx.Play("boss_roar", Center, 1, .6f, 60); Sfx.Intensity(1); stand = B(35, 0, 3);
+            if (Tries <= 1 || slabs.Count == 0) Cam.Direct(null, new Cam.Shot { A = B(-1.2f, Road(0)+2.2f, -6), B = B(-1.6f, Road(0)+3.4f, -5), LookA = B(20, 13, 0), LookB = B(34, 11, 3), Time = 4.2f, FovA = 66, FovB = 60 });
         }
         void Wade(float dt)
         {
-            high = Mathf.MoveTowards(high, -1.8f, dt); foreach (var a in arms) { a.Haste = 1.4f; if (t > 1.8f) { a.Goal = Beside(a, 6+3*Mathf.Sin(t*2)); a.GoalQ = face*Quaternion.Euler(-65, 0, 0); } } if (t < 2.2f && Kit.Chance(dt*3)) { Sfx.Play("boss_step", transform.position, .7f, .7f, 45); Cam.Quake(transform.position, .2f, 50); }
+            high = Mathf.MoveTowards(high, -4, dt*2); foreach (var a in arms) { a.Haste = 1.4f; if (t > 1.8f) { a.Goal = Beside(a, 6+3*Mathf.Sin(t*2)); a.GoalQ = face*Quaternion.Euler(-65, 0, 0); } } if (t < 2.2f && Kit.Chance(dt*3)) { Sfx.Play("boss_step", transform.position, .7f, .7f, 45); Cam.Quake(transform.position, .2f, 50); }
             // The stones of the bed rise one after the other.
-            if (slabs.Count < 9 && t > 2+slabs.Count*.16f) { int i = slabs.Count; float turn = i*40, r = i%3 == 0 ? 8.5f : i%3 == 1 ? 13 : 17.5f, up = i%3 == 0 ? 5.4f : i%3 == 1 ? 4.6f : 4.1f; slabs.Add(Slab.Make(transform, B(27, 0, 3), turn, r, up+(i%2)*.7f, i)); }
+            if (slabs.Count < 9 && t > 2+slabs.Count*.16f) { int i = slabs.Count; float turn = i*40, r = i%3 == 0 ? 14 : i%3 == 1 ? 18.5f : 23, up = i%3 == 0 ? 5.4f : i%3 == 1 ? 4.6f : 4.1f; slabs.Add(Slab.Make(transform, B(35, 0, 3), turn, r, up+(i%2)*.7f, i)); }
             if (t < 4.2f || Cam.Directing) return; Kindle(); Rest(1.4f);
         }
         void Kindle() { foreach (var l in lamps) if (l) Destroy(l.gameObject); lamps.Clear(); for (int i = 0; i < 3; i++) lamps.Add(TollLamp.Make(this, slabs[i*3+(rounds+i)%3], 1+.06f*(Game.Profile.Level-1))); rounds++; Ring(.5f, 1.2f); }
@@ -184,22 +208,22 @@ namespace Nexus
         void Fallen(float dt)
         {
             // It sinks forward and holds itself on two of its own stones.
-            leanTo = new Vector3(26, 0, 3*Mathf.Sin(age*1.3f)); high = Mathf.MoveTowards(high, -3.4f, dt*4); foreach (var a in arms) { a.Goal = Beside(a, -3.2f)+transform.forward*2; a.GoalQ = face*Quaternion.Euler(28, 0, 0); a.Haste = 1.6f; }
-            if (Open > 0) return; droop = 0; high = -1.8f; Kindle(); Rest(1);
+            leanTo = new Vector3(26, 0, 3*Mathf.Sin(age*1.3f)); high = Mathf.MoveTowards(high, -7.5f, dt*6); foreach (var a in arms) { a.Goal = Beside(a, .4f)+transform.forward*4; a.GoalQ = face*Quaternion.Euler(28, 0, 0); a.Haste = 1.6f; }
+            if (Open > 0) return; droop = 0; Kindle(); Rest(1);
         }
 
         // ---------------------------------------------------------------- three: across the road
         void Third()
         {
-            Phase = 3; reached = 3; Go(Act.Reel); Open = 0; droop = 0; foreach (var h in hands) h.Open = 0; foreach (var l in lamps) if (l) Destroy(l.gameObject); lamps.Clear(); foreach (var s in slabs) if (s) s.Sink(); Telegraph.Cancel(this); Telegraph.Cancel(sign); high = -13; Fx.Emit(Puff.Smoke, new Vector3(transform.position.x, HarrenPlan.Water, transform.position.z), Vector3.up, .9f, 40, 9, 2.4f, 1.8f, new Color(.85f, .93f, .95f, .8f), 5); Sfx.Play("boss_step", transform.position, 1, .5f, 60); H.Safe = B(0, Road(-14)+.1f, -14);
+            Phase = 3; reached = 3; Go(Act.Reel); Open = 0; droop = 0; foreach (var h in hands) h.Open = 0; foreach (var l in lamps) if (l) Destroy(l.gameObject); lamps.Clear(); foreach (var s in slabs) if (s) s.Sink(); Telegraph.Cancel(this); Telegraph.Cancel(sign); high = -26; Foam(44); Sfx.Play("boss_step", transform.position, 1, .5f, 60);
         }
         /// <summary>Goes under, comes up at the end of the bridge and lays both hands on the parapets.</summary>
         void Reel(float dt)
         {
-            if (count == 0) { if (t < 1.8f) return; count = 1; stand = B(0, 0, 25.5f); transform.position = stand+Vector3.up*-13; face = q*Quaternion.Euler(0, 180, 0); transform.rotation = face; foreach (var a in arms) { a.Now = Beside(a, 0); a.V = Vector3.zero; } Hud.Banner("NOBODY LEAVES ANY MORE", "Jump over the ringing, then strike the bell"); Cam.Direct(null, new Cam.Shot { A = B(1.2f, Road(6)+1.5f, 4), B = B(.6f, Road(4)+1.6f, 1), LookA = B(0, 6, 22), LookB = B(0, 12, 24), Time = 3.6f, FovA = 62, FovB = 58 }); }
-            high = Mathf.MoveTowards(high, 1.1f, dt*5); if (Kit.Chance(dt*12)) Cam.Quake(transform.position, .2f, 40); Grip(); leanTo = new Vector3(8, 0, 0); if (t > 5 && !Cam.Directing) { Ring(1); Rest(.8f); }
+            if (count == 0) { if (t < 1.8f) return; count = 1; stand = B(0, 0, 30); transform.position = stand+Vector3.up*-26; face = q*Quaternion.Euler(0, 180, 0); transform.rotation = face; foreach (var a in arms) { a.Now = Beside(a, 0); a.V = Vector3.zero; } Hud.Banner("NOBODY LEAVES ANY MORE", "Jump over the ringing, then strike the bell"); Cam.Direct(null, new Cam.Shot { A = B(1.2f, Road(6)+1.5f, 4), B = B(.6f, Road(4)+1.6f, 1), LookA = B(0, 8, 24), LookB = B(0, 16, 28), Time = 3.8f, FovA = 66, FovB = 72 }); }
+            high = Mathf.MoveTowards(high, -1.5f, dt*9); if (Kit.Chance(dt*12)) Cam.Quake(transform.position, .2f, 40); Grip(); leanTo = new Vector3(8, 0, 0); if (t > 5 && !Cam.Directing) { Ring(1); Rest(.8f); }
         }
-        void Grip() { for (int i = 0; i < 2; i++) { var a = arms[i]; float x = i == 0 ? 3.5f : -3.5f; a.Goal = B(x, Road(15.5f)+1.7f, 15.5f); a.GoalQ = face*Quaternion.Euler(16, 0, 0); a.Haste = 1.4f; } }
+        void Grip() { for (int i = 0; i < 2; i++) { var a = arms[i]; float x = i == 0 ? 4.6f : -4.6f; a.Goal = B(x, Road(16)+2.2f, 16); a.GoalQ = face*Quaternion.Euler(16, 0, 0); a.Haste = 1.4f; } }
         void Toll() { Go(Act.Bells); warn = Telegraph.Begin(this, "toll.bell", bell); spot = Deck_(B(0, 0, 17)); Telegraph.Mark(sign, "toll.bell", spot, -1, warn, true, true); for (int i = 0; i < 3; i++) rings[i] = -1; bellV += 40; }
         /// <summary>Three strokes, never in the same rhythm as steps. Each one runs down the roadway as a ring that one has to be above.</summary>
         void Bells(float dt)
@@ -213,14 +237,14 @@ namespace Nexus
             if (t < end) return; if (Open <= 0) { Open = 5.4f; droop = 10; Hud.Note("The bell is open"); } Go(Act.Gape);
         }
         /// <summary>Rung out: it hangs over the roadway with an open chest and needs a moment.</summary>
-        void Gape() { Grip(); leanTo = new Vector3(25, 0, 3*Mathf.Sin(age*1.3f)); high = Mathf.MoveTowards(high, -.6f, Time.deltaTime*3); if (Open > 0) return; droop = 0; high = 1.1f; Rest(.8f); }
+        void Gape() { Grip(); leanTo = new Vector3(25, 0, 3*Mathf.Sin(age*1.3f)); high = Mathf.MoveTowards(high, -7, Time.deltaTime*6); if (Open > 0) return; droop = 0; Rest(.8f); }
         void Aim_() { warn = Telegraph.Begin(this, "toll.pound", head); marks[0] = Deck_(new Vector3(0, 0, 0)+Clamp3(H.transform.position)); Telegraph.Mark(sign, "toll.pound", marks[0], -1, warn, true); }
         /// <summary>As far down the bridge as the arms reach.</summary>
         Vector3 Clamp3(Vector3 p) { Vector3 l = Local(p); l.z = Mathf.Clamp(l.z, 8, 17); return B(l.x, 0, l.z); }
         /// <summary>Both fists in turn, three blows, faster each time.</summary>
         void Pound(float dt)
         {
-            Grip(); var a = arms[count%2]; bool down = t > warn-.16f; a.Haste = down ? 7 : 2.6f; a.Goal = marks[0]+Vector3.up*(down ? .65f : 7.5f); a.GoalQ = face*Quaternion.Euler(down ? 38 : -20, 0, 0); leanTo = new Vector3(down ? 18 : 2, 0, count%2 == 0 ? 5 : -5);
+            Grip(); var a = arms[count%2]; bool down = t > warn-.16f; a.Haste = down ? 7 : 2.6f; a.Goal = marks[0]+Vector3.up*(down ? 1.4f : 13); a.GoalQ = face*Quaternion.Euler(down ? 38 : -20, 0, 0); leanTo = new Vector3(down ? 18 : 2, 0, count%2 == 0 ? 5 : -5);
             if (t < warn) { if (t < warn-.4f) { marks[0] = Deck_(Clamp3(H.transform.position)); Telegraph.Shift(sign, "toll.pound", marks[0]); } return; }
             Telegraph.Strike(sign, "toll.pound"); Slam(marks[0], "toll.pound", .8f); if (++count >= 3) { int last = (count-1)%2; arms[last].Part.Open = 3; spot = marks[0]; Go(Act.Stuck); count = last; return; } t = 0; Aim_();
         }
@@ -249,13 +273,13 @@ namespace Nexus
         void Bow()
         {
             beaten = true; reached = 1; Open = 0; foreach (var h in hands) h.Open = 0; Go(Act.Kneel); Telegraph.Cancel(this, true); Telegraph.Cancel(sign, true); Ring(1.2f, .8f); Sfx.Play("boss_death", Center, .7f, .7f, 60); Sfx.Intensity(0); Game.Slow(.3f, 1.2f); Hud.Boss(false); Hud.Objective("The Bridge Toll", "Pay the toll");
-            pay = Use.Add(Vector3.zero, 4.2f, "Pay the toll", Pay, () => Doing == Act.Kneel && t > 2.6f, arms[1].Hand); var m = Mark.Add("hm_pay", "Pay the toll", "star", spot, new Color(1, .86f, .55f), () => Doing == Act.Kneel); m.T = arms[1].Hand;
+            pay = Use.Add(Vector3.zero, 5.5f, "Pay the toll", Pay, () => Doing == Act.Kneel && t > 2.6f, arms[1].Hand); var m = Mark.Add("hm_pay", "Pay the toll", "star", spot, new Color(1, .86f, .55f), () => Doing == Act.Kneel); m.T = arms[1].Hand;
         }
         Use pay;
         void Kneel(float dt)
         {
             // Low over the roadway, one hand for support, the other one open.
-            high = Mathf.MoveTowards(high, -3.2f, dt*2.6f); stand = B(0, 0, 25.5f); leanTo = new Vector3(24, 0, 0); droop = 6; var a = arms[0]; a.Goal = B(3.4f, Road(17)+1.4f, 17); a.GoalQ = face*Quaternion.Euler(16, 0, 0); a = arms[1]; a.Goal = B(-.4f, Road(14)+1.05f, 14); a.GoalQ = face*Quaternion.Euler(0, 0, 180); a.Haste = .8f; if (hum) hum.volume *= .5f;
+            high = Mathf.MoveTowards(high, -8.5f, dt*4); stand = B(0, 0, 30); leanTo = new Vector3(24, 0, 0); droop = 6; var a = arms[0]; a.Goal = B(4.6f, Road(17)+2, 17); a.GoalQ = face*Quaternion.Euler(16, 0, 0); a = arms[1]; a.Goal = B(-.3f, Road(13)+1.3f, 13); a.GoalQ = face*Quaternion.Euler(0, 0, 180); a.Haste = .8f; if (hum) hum.volume *= .5f;
         }
         void Pay()
         {
@@ -269,20 +293,20 @@ namespace Nexus
             // A hundred and twelve small lights go up from the river: that was the counting.
             if (!lit) { lit = true; Vector3 e = B(-9, Road(0)+3, -10); Cam.Direct(null, new Cam.Shot { A = e, B = e+Vector3.up*2.4f, LookA = B(4, 6, 10), LookB = B(6, 17, 12), Time = 7, FovA = 58, FovB = 64 }); Ring(.6f, 1); Sfx.Ui("stinger_victory", .8f); }
             if (count < 112 && t > count*.05f) { count++; Vector3 p = B(Kit.R(-22, 22), .3f, Kit.R(-26, 30)); Fx.Emit(Puff.Glow, p, Vector3.up, .12f, 1, Kit.R(1.6f, 3.2f), .42f, 7, Fx.Amber); if (count%14 == 0) Ring(.14f, 1+.1f*(count/14%4)); }
-            if (t > 4) { high = Mathf.MoveTowards(high, -13, dt*2.2f); leanTo = new Vector3(10, 0, 0); } if (t < 8.4f || Cam.Directing) return;
+            if (t > 4) { high = Mathf.MoveTowards(high, -26, dt*5); leanTo = new Vector3(10, 0, 0); } if (t < 8.4f || Cam.Directing) return;
             var end = done; done = null; Close(); end?.Invoke();
         }
-        void Close() { Look.Drift = true; Hud.Boss(false); Harren.I.Tune(); Destroy(gameObject); Now = null; }
+        void Close() { Look.Drift = true; if (halo) Destroy(halo.gameObject); Hud.Boss(false); Harren.I.Tune(); Destroy(gameObject); Now = null; }
         /// <summary>The hero fell or walked away: it lies down again and forgets nothing.</summary>
         void Leave(bool walked) { if (walked) { Hud.Banner("THE BRIDGE LIES DOWN AGAIN", "It will wait. It is good at that"); } Telegraph.Cancel(this, true); Telegraph.Cancel(sign, true); H.Safe = B(0, Road(-22)+.1f, -22); Close(); }
 
         // ---------------------------------------------------------------- water and weight
         void Water(float dt)
         {
-            if ((tide -= dt) > 0 || Doing == Act.Rise) return; tide = .22f; Vector3 p = new Vector3(transform.position.x, HarrenPlan.Water+.1f, transform.position.z); float a = Kit.R(0, 6.28f); Fx.Emit(Puff.Smoke, p+new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a))*Kit.R(1.8f, 3), Vector3.up, .7f, 1, 1.1f, 1.5f, 1.3f, new Color(.9f, .96f, .97f, .35f)); if (Kit.Chance(.25f)) Fx.Ring(p, Vector3.up, 2.4f, 8, 2.2f, new Color(.8f, .9f, .92f, .4f), new Color(.6f, .75f, .8f, .1f), .05f);
+            if ((tide -= dt) > 0 || Doing == Act.Rise) return; tide = .22f; Vector3 p = new Vector3(transform.position.x, HarrenPlan.Water+.1f, transform.position.z); float a = Kit.R(0, 6.28f); Fx.Emit(Puff.Smoke, p+new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a))*Kit.R(3.6f, 6), Vector3.up, .7f, 1, 1.1f, 1.5f, 1.3f, new Color(.9f, .96f, .97f, .35f)); if (Kit.Chance(.25f)) Fx.Ring(p, Vector3.up, 4.6f, 14, 2.4f, new Color(.8f, .9f, .92f, .4f), new Color(.6f, .75f, .8f, .1f), .05f);
         }
         /// <summary>Nobody stands inside of it.</summary>
-        void Push() { if (Cam.Directing) return; Vector3 d = Kit.Flat(H.Center-transform.position); float r = 3.4f; if (d.magnitude < r && H.Center.y < transform.position.y+12) H.Shove(d.normalized*(r-d.magnitude)); }
+        void Push() { if (Cam.Directing) return; Vector3 d = Kit.Flat(H.Center-transform.position); float r = 5.6f; if (d.magnitude < r && H.Center.y < transform.position.y+22) H.Shove(d.normalized*(r-d.magnitude)); }
     }
 
     /// <summary>A stone of the river bed that holds itself in the air. One can stand and ride on it.</summary>
