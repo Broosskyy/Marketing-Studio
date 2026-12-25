@@ -33,7 +33,7 @@ namespace Nexus
         protected override void Setup()
         {
             Make_ = next; bool axe = Make_ == Kind_.Axe, debt = Make_ == Kind_.Collector;
-            Name = debt ? "The Collector" : axe ? "Empty Axeman" : "Empty Guard"; Pixel = false; Max = debt ? 420 : axe ? 260 : 190; Size = .48f; Height = 1.9f; Pace = debt ? 5 : axe ? 3.6f : 4.3f; Weight = axe || debt ? 2 : 1.5f; Tier = debt ? 3 : 2; Sense = 34;
+            Name = debt ? "The Collector" : axe ? "Empty Axeman" : "Empty Guard"; Pixel = false; Max = debt ? 680 : axe ? 380 : 270; Size = .48f; Height = 1.9f; Pace = debt ? 5 : axe ? 3.6f : 4.3f; Weight = axe || debt ? 2 : 1.5f; Tier = debt ? 3 : 2; Sense = 34;
             M = Kit.Spawn("heroes/base_m1", transform); Harren.Bare(M); rig = Rig.On(M, Gaits.Get("knight").Vary(GetInstanceID() & 15)); rig.Event += OnAnim;
             suit = Garb.Armour(M, debt ? Garb.Iron : Garb.Old, Garb.Brass, Harren.Ember, debt || axe); if (debt) Garb.Cape(M, Garb.Cloth(0), .95f);
             weapon = Garb.Fit(Garb.Arm(axe ? "axe" : "sword", M.Bone("hand_r"), !debt));
@@ -121,7 +121,8 @@ namespace Nexus
         // ---------------------------------------------------------------- what it takes
         public override bool Take(Hit h)
         {
-            if (act == Act.Join) return false;
+            // The moment of falling apart belongs to the eye: nothing counts until the pieces lie.
+            if (act == Act.Join || act == Act.Apart && t < .7f) return false;
             bool front = Vector3.Dot(Kit.Flat(-h.Dir).normalized, transform.forward) > .35f;
             if (shield && front && stun <= 0 && !Apart && (act == Act.Stalk || act == Act.Rest) && h.Kind != Element.Gravity)
             {

@@ -74,6 +74,41 @@ namespace Nexus
         }
 
         IEnumerator HarrenPlay() { yield return null; }
-        IEnumerator HarrenBoss() { yield return null; }
+        /// <summary>The Bridge Toll, all three phases, with the real controls. The bot may fall and come back like everybody else; it is not made invulnerable.</summary>
+        IEnumerator HarrenBoss()
+        {
+            var h = Game.Hero; Game.Profile.Raise("hm_gate"); Game.Profile.Raise("hm_seen"); Harren.I.Direct("post_station"); yield return Until(() => Harren.Inside && !Harren.Crossing, 40);
+            // The part begins at the bridge: the way to it belongs to the other part.
+            Records.Set("hm_step", 6); h.Teleport(Harren.On("bridge_a"), Harren.Yaw("bridge_a")); yield return Wait(1.5f); yield return TollFight(true); Look.Drift = true;
+        }
+        /// <summary>Listens to a talk to the end like somebody who reads fast; takes the given answer.</summary>
+        IEnumerator Chat(int answer)
+        {
+            float t = 0, press = 0; while (Conversation.Active && t < 90) { t += Time.unscaledDeltaTime; if ((press -= Time.unscaledDeltaTime) <= 0) { press = .9f; if (Conversation.Asking != null) Controls.Press("skill"+(1+answer)); else Controls.Press("use"); } yield return null; }
+        }
+        /// <summary>From the end of the bridge until the toll is paid.</summary>
+        IEnumerator TollFight(bool pictures)
+        {
+            var h = Game.Hero; float began = Time.realtimeSinceStartup; int falls = 0; bool down = false; var seen = new HashSet<string>(); float[] phase = new float[5]; float worst = 0, jump = 0, heal = 0, skill = 0; int k = 0;
+            yield return WalkTo(Harren.At("bridge_mid"), 4, 20); yield return Until(() => BridgeToll.Now, 6); Check("the bridge wakes up", BridgeToll.Now); if (!BridgeToll.Now) yield break;
+            if (pictures) { yield return Wait(1.6f); yield return Shot("toll_wakes"); yield return Wait(2.2f); yield return Shot("toll_rises"); yield return Wait(1.9f); yield return Shot("toll_stands"); yield return Wait(2.2f); yield return Shot("toll_face"); }
+            while (Time.realtimeSinceStartup-began < 600)
+            {
+                var b = BridgeToll.Now; float dt = Time.unscaledDeltaTime; jump -= dt; heal -= dt; if (h.Health < h.MaxHealth*.45f && heal <= 0) { heal = 3; Controls.Press("heal"); } if (h.Dead) { if (!down) falls++; down = true; Controls.LetGo(); yield return null; continue; } down = false;
+                if (!b) { Controls.LetGo(); yield return WalkTo(Harren.At("bridge_mid"), 4, 12); yield return null; continue; }
+                if (b.Doing == BridgeToll.Act.Kneel) break; if (Cam.Directing) { Controls.LetGo(); yield return null; continue; }
+                phase[b.Phase] += dt; worst = Mathf.Max(worst, Time.unscaledDeltaTime);
+                if (pictures && seen.Add(b.Phase+" "+b.Doing)) StartCoroutine(Later($"toll_{b.Phase}_{b.Doing}".ToLowerInvariant(), b.Doing == BridgeToll.Act.Fist ? .9f : b.Doing == BridgeToll.Act.Sweep ? 1.6f : b.Doing == BridgeToll.Act.Stones ? 1.5f : b.Doing == BridgeToll.Act.Bells ? 1.7f : b.Doing == BridgeToll.Act.Wade ? 5 : 1.1f));
+                // Where to stand: on the roadway, off every sign on the ground.
+                Vector3 want = b.On(0, b.Phase == 1 ? 0 : b.Phase == 2 ? -2 : 3), me = h.transform.position; foreach (var s in Telegraph.Live) if (s.Flat && !s.Lane && Kit.Flat(me-s.Place).magnitude < s.Def.Radius+1.6f) { Vector3 along = b.On(0, 10)-b.On(0, 0); float side = Vector3.Dot(me-s.Place, along) >= 0 ? 1 : -1; want = me+along.normalized*side*6; }
+                var weak = b.Weak; Vector3 at = weak != null ? weak.Center : b.Center; Aim(at); Controls.Keep("fire", weak != null || b.Doing == BridgeToll.Act.Wait);
+                Vector3 go = Kit.Flat(want-me); Vector3 fw = Kit.Flat(Cam.Forward).normalized, rt = Vector3.Cross(Vector3.up, fw); Controls.AutoMove = go.magnitude < 1.2f ? Vector2.zero : new Vector2(Vector3.Dot(go.normalized, rt), Vector3.Dot(go.normalized, fw));
+                if (jump <= 0 && (b.RingIn(me) < .26f || b.HandIn(me) < .34f)) { jump = .45f; Controls.Press("jump"); } if (weak != null && (skill += dt) > 1.6f) { skill = 0; Controls.Press("skill"+(1+k++%4)); }
+                yield return null;
+            }
+            Controls.LetGo(); var toll = BridgeToll.Now; log.AppendLine($"The Bridge Toll: {phase[1]:0} s knocking, {phase[2]:0} s in the river, {phase[3]:0} s ringing, {falls} falls, longest picture {worst*1000:0} ms"); Check("it goes down on its knees", toll && toll.Doing == BridgeToll.Act.Kneel); if (!toll || toll.Doing != BridgeToll.Act.Kneel) yield break;
+            yield return Wait(3.4f); if (pictures) yield return Shot("toll_kneels"); yield return WalkTo(toll.Palm, 3.2f, 25); yield return Wait(.4f); if (pictures) yield return Shot("toll_palm"); int step = Harren.Step; Controls.Press("use"); yield return Wait(2.5f); if (pictures) yield return Shot("toll_paid"); yield return Until(() => Conversation.Active, 8); Check("paying the toll leads to the talk", Conversation.Active);
+            yield return Chat(0); yield return Wait(4); if (pictures) yield return Shot("toll_lights"); yield return Until(() => !BridgeToll.Now, 20); yield return Wait(1); Check("the thread goes on", Harren.Step == step+1); if (pictures) yield return Shot("toll_after");
+        }
     }
 }

@@ -251,7 +251,7 @@ namespace Nexus
                 if (d < 484) foes++;
                 if (f.Tier >= 3 && (large == null || f.Radius > large.Radius)) large = f;
             }
-            if (Mawgrid.Now && Mawgrid.Now.Alive && (Mawgrid.Now.transform.position-h.transform.position).sqrMagnitude < 4900) large = Mawgrid.Now;
+            if (Mawgrid.Now && Mawgrid.Now.Alive && (Mawgrid.Now.transform.position-h.transform.position).sqrMagnitude < 4900) large = Mawgrid.Now; if (BridgeToll.Now && BridgeToll.Now.Alive) large = BridgeToll.Now;
         }
         CameraMode Choose(Hero h)
         {
@@ -270,7 +270,7 @@ namespace Nexus
             if (h.WallSide != 0) return CameraModes.Wall;
             if (h.Sliding) return CameraModes.Slide;
             if (h.Crouched) return CameraModes.Crouch;
-            if (large is Mawgrid) return CameraModes.Giant;
+            if (large is Mawgrid || large is BridgeToll) return CameraModes.Giant;
             if (h.Lock != null && h.Lock.Alive) return CameraModes.Lock;
             if (large != null) return CameraModes.Boss;
             if (h.Blade.Swinging) return CameraModes.Melee;

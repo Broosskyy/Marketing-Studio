@@ -411,5 +411,8 @@
   {"name": "menu_loop", "loop": true, "gain": 0.7, "kind": "music"},
   {"name": "stinger_victory", "loop": false, "gain": 0.8, "kind": "music"},
   {"name": "stinger_anomaly", "loop": false, "gain": 0.8, "kind": "music"},
-  {"name": "stinger_suit", "loop": false, "gain": 0.8, "kind": "music"}
+  {"name": "stinger_suit", "loop": false, "gain": 0.8, "kind": "music"},
+  {"name": "hm_bell", "loop": false, "gain": 0.8, "kind": "sfx"},
+  {"name": "harren_base", "loop": true, "gain": 0.7, "kind": "music"},
+  {"name": "harren_top", "loop": true, "gain": 0.7, "kind": "music"}
 ]}

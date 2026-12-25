@@ -6,7 +6,7 @@ namespace Nexus
     public sealed partial class Harren
     {
         /// <summary>The music of the country.</summary>
-        public void Tune() { Sfx.Song("explore_base", "explore_top"); Sfx.Intensity(0); }
+        public void Tune() { Sfx.Song("harren_base", "harren_top"); Sfx.Intensity(Step >= 4 ? .6f : .25f); }
         void Begin() { shownStep = null; }
 
         partial void Furnish() { Doors(); Desk(); Settle(); Stones(); Muster(); OathSight.Create(transform); }

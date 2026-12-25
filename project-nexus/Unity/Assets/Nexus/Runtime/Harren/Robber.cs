@@ -36,7 +36,7 @@ namespace Nexus
         protected override void Setup()
         {
             Craft = next; Who = Craft == Trade.Leader ? nextBoss ?? Bosses[0] : null; body = Who != null ? Who.Body : (char)('a'+seed*3%8);
-            Person(Who != null ? Who.Name : Craft == Trade.Jar ? "Beekeeper" : "Robber", Who != null ? 460 : Craft == Trade.Sword ? 150 : 120, Who != null ? 4.6f : 5.2f);
+            Person(Who != null ? Who.Name : Craft == Trade.Jar ? "Beekeeper" : "Robber", Who != null ? 820 : Craft == Trade.Sword ? 210 : 165, Who != null ? 4.6f : 5.2f);
             Persona.Recolour(M, seed*7+3); Harren.Wear(M, Who != null ? Who.Garb : clothes[seed%clothes.Length]);
             if (Who != null) { M.transform.localScale = Vector3.one*1.1f; Weight = 2.2f; Tier = 3; Size = .52f; } else Tier = Craft == Trade.Sword ? 2 : 1;
             string what = Who != null ? Who.Arm : Craft == Trade.Sword ? "sword" : Craft == Trade.Club ? "club" : null; var hand = M.Bone("hand_r");

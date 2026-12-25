@@ -43,6 +43,7 @@ namespace Nexus
             if (h.Dead) { fallen = true; return; }
             if (fallen) { fallen = false; Scatter(); }
             foreach (var b in bands) if (!b.Out && b.Wait > 0) b.Wait -= dt;
+            Toll(h);
             if ((bandNext -= dt) <= 0 && !Conversation.Active && !BridgeToll.Now)
             {
                 bandNext = .25f; var b = bands[bandTurn++%bands.Count]; float d = (b.At-h.transform.position).sqrMagnitude;
@@ -50,6 +51,14 @@ namespace Nexus
                 else if (b.Out && d > b.Far*b.Far) { bool any = false; foreach (var f in b.Here) if (f && f.Awake && (f.transform.position-h.transform.position).sqrMagnitude < 3600) any = true; if (!any) { Drop(b); b.Wait = 6; } }
             }
             Roads(h, dt);
+        }
+
+        /// <summary>Whoever stands on the middle of the bridge when it is time for it wakes the bridge.</summary>
+        void Toll(Hero h)
+        {
+            if (BridgeToll.Now || HarrenThread.At(Step)?.Id != "bridge" || Conversation.Active || Cam.Directing || h.Riding) return;
+            Vector3 l = Quaternion.Inverse(Quaternion.Euler(0, Yaw("bridge_mid"), 0))*(h.transform.position-At("bridge_mid")); if (Mathf.Abs(l.x) > 3.4f || Mathf.Abs(l.z) > 10 || Mathf.Abs(l.y) > 4) return;
+            Scatter(); BridgeToll.Begin(() => Report("bridge", 1));
         }
 
         // ---------------------------------------------------------------- camps
