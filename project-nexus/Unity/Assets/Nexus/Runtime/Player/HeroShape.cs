@@ -40,6 +40,8 @@ namespace Nexus
             if (instant || !Guise.On) { bool on = Guise.On; if (on) Switch(false); if (!instant || on && !Showroom.Inside) Puff_(); Settled(); return; }
             if (Guise.Leaving) return; Flying = false; Begin(Shifts.Get(Guise.Def.Form.Way), true);
         }
+        /// <summary>Off the ground at once, as part of a blow.</summary>
+        public void Leap(Vector3 v) { Velocity = v; Grounded = false; airTime = .05f; }
         void ShapeStats() { float r = MaxHealth > 0 ? Health/MaxHealth : 1; MaxHealth = Guise.Def.Health+4*(Game.Profile.Level-1); Health = MaxHealth*r; MaxShield = Guise.Def.Shield*Rules.Now.Armor; Shield = Mathf.Min(Shield, MaxShield); MaxEnergy = armorDef.B; Energy = Mathf.Min(Energy, MaxEnergy); }
         void Puff_() { var c = Kit.Hex(Guise.Def.Tint, 2); Fx.Shell(Center, .4f, 1.9f, .35f, c, Fx.White); Fx.Emit(Puff.Glow, Center, Vector3.up, 1, 14, 3, .25f, .5f, c, .4f); Sfx.Play("bead_snap", Center, .6f); }
         void Begin(ShiftWay w, bool leaving)
