@@ -32,6 +32,7 @@ namespace Nexus
             public System.Action<PointerEventData> Act;
             public void OnPointerClick(PointerEventData e) => Act(e);
         }
+        static GameObject found;
         static void Nearest(RectTransform frame, List<(Vector2 at, RectTransform row)> pins, ScrollRect list, PointerEventData e)
         {
             if (pins.Count == 0 || !RectTransformUtility.ScreenPointToLocalPointInRectangle(frame, e.position, e.pressEventCamera, out var p)) return;
@@ -42,7 +43,11 @@ namespace Nexus
             float y = -list.content.InverseTransformPoint(row.TransformPoint(row.rect.center)).y;
             list.StopMovement();
             list.content.anchoredPosition = new Vector2(list.content.anchoredPosition.x, Mathf.Clamp(y-seen*.5f, 0, Mathf.Max(0, high-seen)));
-            Ui.Select(row.gameObject);
+            // A finger has no selection like a pad has: the place gets a frame of its own.
+            if (found) UnityEngine.Object.Destroy(found);
+            var mark = Ui.Frame(row, Ui.Amber).Fill();
+            mark.name = "found";
+            found = mark.gameObject;
             Sfx.Ui("ui_open", .4f);
         }
         /// <summary>How far each column was dragged. A menu is rebuilt after every tap and must not jump back.</summary>

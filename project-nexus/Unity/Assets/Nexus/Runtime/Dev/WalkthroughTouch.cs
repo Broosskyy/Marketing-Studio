@@ -552,11 +552,12 @@ namespace Nexus
             yield return Until(() => Touch_.Stand == Way.Arcade, 1);
             var keeper = Arcade.I.Now.Keeper;
             int x = keeper.X, y = keeper.Y;
+            bool went = false;      // the stick goes round in a circle and may end where it began
             t = 0;
-            while (t < 3 && Arcade.I.Playing) { t += Time.unscaledDeltaTime; Stick(new[] { Vector2.right, Vector2.up, Vector2.left, Vector2.down }[(int)(t*1.4f)%4]); yield return null; }
+            while (t < 3 && Arcade.I.Playing) { t += Time.unscaledDeltaTime; Stick(new[] { Vector2.right, Vector2.up, Vector2.left, Vector2.down }[(int)(t*1.4f)%4]); yield return null; went |= Arcade.I.Now.Keeper.X != x || Arcade.I.Now.Keeper.Y != y; }
             yield return Shot("arcade");
             StickUp();
-            Check("the stick moves in the arcade game", keeper.X != x || keeper.Y != y);
+            Check("the stick moves in the arcade game", went);
             yield return Touch("leave");
             yield return Until(() => !Arcade.I.Playing, 2);
             Check("the arcade can be left", !Arcade.I.Playing);
@@ -672,7 +673,8 @@ namespace Nexus
                 yield return Frames(3);
                 glass.Up(f);
                 yield return Wait(.4f);
-                got.Add(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject);
+                var mark = GameObject.Find("found");
+                got.Add(mark ? mark.transform.parent.gameObject : null);
             }
             yield return Shot("menu_map_tap");
             Check($"a tap on the map picks a place in the list ({string.Join(", ", got.Select(g => g ? g.GetComponentInChildren<Text>().text : "nothing"))}) and does not travel",
