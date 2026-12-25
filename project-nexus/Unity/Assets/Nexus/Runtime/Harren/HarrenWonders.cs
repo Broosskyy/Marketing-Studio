@@ -13,9 +13,11 @@ namespace Nexus
         /// <summary>One of the hidden things was found.</summary>
         internal void Found(int n, string what)
         {
-            if (!Game.Profile.Raise("hm_secret_"+n)) return; int all = Secrets; Sfx.Ui("stinger_anomaly", .7f); Hud.Banner(Loc.F("{0} OF {1} SECRETS", all, Hidden), what); Game.Profile.Learn(60); if (all == Hidden && Game.Profile.Raise("hm_curious")) { Game.Profile.Earn(600); Hud.Loot(Loc.T("Title: Curious Beyond Reason"), Looks.Rarity(Rarity.Epic), true); }
+            if (!Game.Profile.Raise("hm_secret_"+n)) return; int all = Secrets; Sfx.Ui("stinger_anomaly", .7f); Hud.Banner(Loc.F("{0} OF {1} SECRETS", all, Hidden), what); Game.Profile.Learn(60); if (all == Hidden && Game.Profile.Raise("hm_curious")) { Game.Profile.Earn(600); Hud.Loot(Loc.T("Title: Curious Beyond Reason"), Looks.Rarity(Rarity.Epic), true); StartCoroutine(Warm()); }
             Game.Save();
         }
+        // Whoever found everything also finds what is still warm under the valley.
+        System.Collections.IEnumerator Warm() { yield return new WaitForSeconds(4); Reward("ember"); Game.Save(); }
         static int Hidden => Isles.There ? 7 : 6;
         public static int Secrets { get { int n = 0; for (int i = 1; i <= Hidden; i++) if (Game.Profile.Flag("hm_secret_"+i)) n++; return n; } }
 
@@ -193,7 +195,7 @@ namespace Nexus
     public sealed class Bead : MonoBehaviour
     {
         // Lane by lane from the well to the wall behind the church, local x and z.
-        static readonly Vector2[] lane = { new Vector2(46, 324), new Vector2(38, 326), new Vector2(31, 331), new Vector2(26, 338), new Vector2(21, 344), new Vector2(17, 349), new Vector2(12, 362), new Vector2(0, 366), new Vector2(-10, 363), new Vector2(-14.5f, 358) };
+        static readonly Vector2[] lane = { new Vector2(46, 324), new Vector2(39, 321), new Vector2(31, 319.5f), new Vector2(21, 321), new Vector2(12.5f, 322.5f), new Vector2(16, 332), new Vector2(18.5f, 342), new Vector2(20.5f, 352), new Vector2(21, 362), new Vector2(21.5f, 372), new Vector2(21, 384), new Vector2(12, 382), new Vector2(3, 377), new Vector2(-6, 371), new Vector2(-13, 365), new Vector2(-14.5f, 358) };
         readonly List<Vector3> way = new List<Vector3>(); Transform bead; int hop; Vector3 p; float roll, tick; bool ready; Use take; public Vector3 At => p; public bool Home => ready && hop >= way.Count-1 && (p-way[way.Count-1]).sqrMagnitude < 1;
         void Fill()
         {

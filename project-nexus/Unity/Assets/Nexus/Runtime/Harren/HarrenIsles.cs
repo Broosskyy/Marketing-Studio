@@ -62,7 +62,7 @@ namespace Nexus
         public bool Standing => home; public static readonly Vector3 At = new Vector3(13, .12f, 70);
         void Update()
         {
-            if ((next -= Time.deltaTime) > 0) return; next = 1; bool on = !Harren.Inside && Harren.Done("home") && World.I && Story.I; if (on && !home) Build(); if (home && home.gameObject.activeSelf != on) home.gameObject.SetActive(on);
+            if ((next -= Time.deltaTime) > 0) return; next = 1; bool on = Prototypes.On && !Harren.Inside && Harren.Done("home") && World.I && Story.I; if (on && !home) Build(); if (home && home.gameObject.activeSelf != on) home.gameObject.SetActive(on);
         }
         void Build()
         {

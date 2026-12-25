@@ -7,7 +7,7 @@ namespace Nexus
     /// <summary>Harrenmark, first part: the gate, the crossing, walking, saving, dying, travelling and coming back.</summary>
     public sealed partial class Walkthrough
     {
-        IEnumerator HarrenPart(string p) => p == "harrenviews" ? HarrenViews() : p == "harrenway" ? HarrenWay() : p == "harren" ? HarrenPlay() : p == "harrenboss" ? HarrenBoss() : p == "harrenlook" ? HarrenLook() : p == "harrenline" ? HarrenLine() : p == "harrenwonder" ? HarrenWonder() : p == "harrenisles" ? HarrenIsles() : p == "harrenfolk" ? HarrenFolkPart() : p == "harrenfoes" ? HarrenFoes() : null;
+        IEnumerator HarrenPart(string p) => p == "harrenviews" ? HarrenViews() : p == "harrenway" ? HarrenWay() : p == "harren" ? HarrenPlay() : p == "harrenboss" ? HarrenBoss() : p == "harrenlook" ? HarrenLook() : p == "harrenline" ? HarrenLine() : p == "harrenwonder" ? HarrenWonder() : p == "harrenfilm" ? HarrenFilm() : p == "harrenisles" ? HarrenIsles() : p == "harrenfolk" ? HarrenFolkPart() : p == "harrenfoes" ? HarrenFoes() : null;
 
         /// <summary>To the plaza, up to the gate, and over with the use key.</summary>
         IEnumerator CrossOver()
@@ -67,7 +67,7 @@ namespace Nexus
             var h = Game.Hero; float t = 0, stuck = 0; Vector3 last = h.transform.position;
             while (Kit.Flat(h.transform.position-to).magnitude > near && t < max)
             {
-                float dt = Time.unscaledDeltaTime; t += dt; Vector3 d = Kit.Flat(to-h.transform.position); Cam.Yaw = Angle(d); Cam.Pitch = 10;
+                float dt = Clock; t += dt; Vector3 d = Kit.Flat(to-h.transform.position); Cam.Yaw = Angle(d); Cam.Pitch = 10;
                 stuck = Kit.Flat(h.transform.position-last).magnitude < 1.2f*dt ? stuck+dt : Mathf.Max(0, stuck-dt); last = h.transform.position;
                 Controls.AutoMove = stuck > .8f ? new Vector2(Mathf.Sin(t*2) > 0 ? .8f : -.8f, .7f) : Vector2.up; Controls.Keep("boost", run && d.magnitude > 8); if (stuck > .5f && Mathf.Repeat(t, .7f) < dt) Controls.Press("jump"); yield return null;
             }
