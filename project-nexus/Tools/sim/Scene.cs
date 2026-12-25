@@ -75,8 +75,10 @@ namespace UnityEngine
     public class TextAsset : Object { public byte[] bytes; public string text => Encoding.UTF8.GetString(bytes); }
     public static class JsonUtility { static readonly JsonSerializerOptions O = new() { IncludeFields = true, NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString }; public static T FromJson<T>(string s) => JsonSerializer.Deserialize<T>(s, O); public static string ToJson(object o, bool p = false) => JsonSerializer.Serialize(o, o.GetType(), O); }
     public static class PlayerPrefs { static readonly Dictionary<string, object> D = new(); static T G<T>(string k, T d) => D.TryGetValue(k, out var v) ? (T)v : d; public static float GetFloat(string k, float d = 0) => G(k, d); public static int GetInt(string k, int d = 0) => G(k, d); public static string GetString(string k, string d = "") => G(k, d); public static void SetFloat(string k, float v) => D[k] = v; public static void SetInt(string k, int v) => D[k] = v; public static void SetString(string k, string v) => D[k] = v; public static void DeleteKey(string k) => D.Remove(k); public static bool HasKey(string k) => D.ContainsKey(k); public static void Save() { } }
+    public sealed class ResourceRequest { public Object asset; public bool isDone => true; }
     public static class Resources
     {
+        public static ResourceRequest LoadAsync<T>(string p) where T : Object => new ResourceRequest { asset = Load<T>(p) };
         static readonly Dictionary<string, Object> cache = new(); static Dictionary<string, string> files; public static readonly HashSet<string> Missed = new();
         public static T Load<T>(string p) where T : Object { string k = typeof(T).Name+":"+p; if (cache.TryGetValue(k, out var o)) return (T)o; o = Read(typeof(T), p); if (o is null) Missed.Add(k); cache[k] = o; return (T)o; } public static T GetBuiltinResource<T>(string n) where T : Object => (T)(Object)new Font { name = n }; public static void UnloadUnusedAssets() { }
         public static T[] LoadAll<T>(string dir) where T : Object

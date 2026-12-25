@@ -95,6 +95,7 @@ namespace Nexus
             Tile("Training", "Opponents, powers and combos", "sword", () => { Hide(); FreePlay.Begin(FreePlay.Kind.Training); });
             Tile("Creative", "Build an island of your own", "cube", () => { Hide(); FreePlay.Begin(FreePlay.Kind.Creative); });
             Tile("Arcade", "Lamplighter on the old cabinet", "coin", () => { Hide(); FreePlay.Begin(FreePlay.Kind.Arcade); });
+            if (Prototypes.On) Tile("Harrenmark", "The land beyond the gate, from the beginning", "shield", () => { Hide(); FreePlay.Begin(FreePlay.Kind.Harren); });
             Tile("Character editor", "Face, hair, clothes", "suit", () => { Hide(); Game.State = Mode.Play; Look.Weather = Sky.Clear; Showroom.I.Tailor(); });
             Tile("Collection", "What you own and what is missing", "trophy", () => Show("collection", null));
             Tile("Atelier", "Every model, effect and sound", "eye", () =>

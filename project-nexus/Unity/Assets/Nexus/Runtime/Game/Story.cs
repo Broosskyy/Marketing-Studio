@@ -24,7 +24,7 @@ namespace Nexus
             Director.Report(ev, n);
             if (Activities.I) Activities.I.Report(ev, n);
         }
-        public Vector3? Goal { get { var s = quest?.Now; if (s == null) return Director.Goal; if (s.Anchor == null) return null; return s.Id == "rift" ? Plaza+Vector3.up*45 : s.Id == "deck" ? World.On("start_roof") : World.At(s.Anchor); } }
+        public Vector3? Goal { get { if (Harren.Inside) return Harren.I.Goal; var s = quest?.Now; if (s == null) return Director.Goal; if (s.Anchor == null) return null; return s.Id == "rift" ? Plaza+Vector3.up*45 : s.Id == "deck" ? World.On("start_roof") : World.At(s.Anchor); } }
 
         public void Opening()
         {
