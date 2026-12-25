@@ -4,7 +4,7 @@
   "outputDirectory": "public",
   "git": { "deploymentEnabled": false },
   "functions": {
-    "api/index.mjs": { "regions": ["fra1"], "maxDuration": 30 }
+    "api/index.mjs": { "regions": ["fra1"], "maxDuration": 30, "includeFiles": "server/**" }
   },
   "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }],
   "headers": [

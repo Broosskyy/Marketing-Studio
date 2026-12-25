@@ -85,7 +85,9 @@ function jsonLd(ctx, { pack, items }) {
 function headOf(ctx, data) {
   const { pack, items } = data;
   const first = items.find((i) => pictureOf(i, 'view'));
-  const file = first && pictureOf(first, 'view');
+  // Some previews do not know WebP, so a JPEG is taken when there is one that is not too heavy.
+  const jpeg = first?.files.full;
+  const file = jpeg?.type === 'image/jpeg' && jpeg.bytes < 600_000 ? jpeg : first && pictureOf(first, 'view');
   const text = pack.text ?? `${count(items.length, 'Inhalt', 'Inhalte')} aus der Entwicklung von Nexus Ascension.`;
   return h`<meta name="description" content="${text.slice(0, 300)}">
 <meta property="og:title" content="${pack.title}"><meta property="og:description" content="${text.slice(0, 300)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Nexus Ascension"><meta property="og:url" content="${base(ctx, pack)}"><meta property="og:locale" content="de_DE">

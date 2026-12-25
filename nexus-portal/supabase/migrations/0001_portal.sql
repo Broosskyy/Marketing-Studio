@@ -179,3 +179,6 @@ revoke all on function public.np_stat(text[]) from public, anon, authenticated;
 revoke all on function public.np_usage() from public, anon, authenticated;
 grant execute on function public.np_stat(text[]) to service_role;
 grant execute on function public.np_usage() to service_role;
+
+-- The data API learns about the new tables at once.
+notify pgrst, 'reload schema';
