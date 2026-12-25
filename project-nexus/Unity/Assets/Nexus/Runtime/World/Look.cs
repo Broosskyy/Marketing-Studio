@@ -508,7 +508,7 @@ namespace Nexus
             {
                 // The sky may be as violet as it wants, what it throws on walls and ground keeps only a part of that. Otherwise stone, grass and wood all take the same colour, most of all under a low sun.
                 float keep = Mathf.Lerp(.24f, .72f, day ? Mathf.Clamp01(toLight.y*1.5f) : .25f);
-                Color Pale(Color c) { float l = Ambience.Lum(c); return Color.Lerp(new Color(l, l, l*1.04f), c, keep)*air.Shade*(1+.28f*Night); }   // nights stay as readable as in the old picture
+                Color Pale(Color c) { float l = Ambience.Lum(c); return Color.Lerp(new Color(l, l, l*1.04f), c, keep)*air.Shade*(1+.60f*Night); }   // nights stay as readable as in the old picture
                 Ambience.Sky(Pale(top), Pale(mid), Pale(low), Pale(fog), sunColour*power, toLight, Night, mood);
                 RenderSettings.ambientSkyColor = (Color.Lerp(Pale(top), Pale(mid), .55f)*1.15f).gamma;
                 RenderSettings.ambientEquatorColor = (Color.Lerp(Pale(mid), Pale(low), .5f)*.82f).gamma;

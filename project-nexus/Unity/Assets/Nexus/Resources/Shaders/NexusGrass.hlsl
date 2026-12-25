@@ -102,7 +102,7 @@ GrassOut GrassVertex(GrassIn i)
         Light lamp = GetAdditionalPerObjectLight(lightIndex, b.p); light += lamp.color*min(lamp.distanceAttenuation, NX_LAMP_MOST)*(.35+.65*saturate(dot(b.n, lamp.direction)));
     LIGHT_LOOP_END
     #endif
-    o.shade = colour*light*open*(1+.55*_NxSunDir.w);   // at night the blades shade each other less, or a meadow turns into a black hole
+    o.shade = colour*light*open*(1+1.0*_NxSunDir.w);   // at night the blades shade each other less, or a meadow turns into a black hole
      float through = pow(saturate(dot(-v, l)), 4)*b.t, glint = pow(saturate(dot(b.n, normalize(l+v))), 24)*(b.gloss+wet*.35);
     o.sun = (colour*(saturate(dot(b.n, l))*.96+through*float3(1.15, 1.25, .45))+glint*.35)*_MainLightColor.rgb*NxCloudShade(b.p)*a.sun*lerp(.62, 1, b.t);
     float3 none = NxFog(0, b.p); o.fogAdd = none; o.fogMul = NxFog(1, b.p)-none; return o;
