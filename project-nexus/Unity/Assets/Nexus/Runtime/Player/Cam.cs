@@ -256,7 +256,7 @@ namespace Nexus
         CameraMode Choose(Hero h)
         {
             if (h.Dead) return CameraModes.Down;
-            if (h.Suit.Busy || changing) return CameraModes.Change;
+            if (h.Suit.Busy || h.Shifting || changing) return CameraModes.Change;
             if (h.Aiming)
             {
                 var w = h.Guns.Def;
@@ -320,7 +320,7 @@ namespace Nexus
             float speed = h.Velocity.magnitude, boost = Mathf.InverseLerp(h.Body.Move.Fly*.92f, h.Body.Move.BoostMost*.9f, speed), motion = Access.Still ? .2f : 1, zoom = h.Guns.Zoom;
             bool aim = m.Base == CameraBase.Aim, scope = m == CameraModes.Scope;
 
-            float dist = (aim ? body.AimDistance : m.Base == CameraBase.Fly ? body.FlyDistance+boost*body.FlyMore : body.Distance)*m.Distance+m.More;
+            float dist = (aim ? body.AimDistance : m.Base == CameraBase.Fly ? body.FlyDistance+boost*body.FlyMore : body.Distance)*m.Distance+m.More+(h.Guise?.Farther ?? 0);
             if (!aim) dist *= distances[Mathf.Clamp(Settings.CamDistance, 0, 2)];
             if (m == CameraModes.Boss && large != null) dist += Mathf.Clamp((large.Radius-.8f)*1.1f, 0, 3);
             // From the view of a giant to the one over the shoulder is a long way: it takes longer instead of getting faster.
