@@ -12,7 +12,7 @@ namespace Nexus
     /// </summary>
     public sealed class FreePlay : MonoBehaviour
     {
-        public enum Kind { None, Training, Creative, Arcade }
+        public enum Kind { None, Training, Creative, Arcade, Harren }
 
         public static FreePlay I;
         public static Kind Now => I ? I.kind : Kind.None;
@@ -67,6 +67,7 @@ namespace Nexus
             h.Change(Form.Suit, true);
             if (kind == Kind.Training) Ring(h);
             else if (kind == Kind.Creative) Island();
+            else if (kind == Kind.Harren) Harren.Fresh();
             else Hall(h);
         }
 

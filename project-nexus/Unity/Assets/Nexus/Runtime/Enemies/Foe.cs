@@ -49,10 +49,14 @@ namespace Nexus
         void Update()
         {
             float dt = Time.deltaTime; if (dt <= 0 || dead) return; dt = Statuses(dt); age += dt; flash = Kit.Damp(flash, 0, 11, dt); if (build < 1) { build = Mathf.Min(1, build+dt*2.2f); float s = Mathf.Floor(build*8)/8; M.transform.localScale = new Vector3(1+(1-s)*.6f, Mathf.Max(.12f, s), 1+(1-s)*.6f)*Bulk; } M.State(new Vector4(1, Mathf.Max(flash, frozen > 0 ? .9f : 0), 0, stun > 0 ? .6f : 0), Glow);
-            if (token > 0 && (tokenT -= dt) < 0) Release(); var h = Game.Hero; aim = h && h.Alive ? h : null; bool near = !Watchful && h && (h.transform.position-transform.position).sqrMagnitude < Sense*Sense; if (!Awake && near && (Sees || (h.transform.position-transform.position).sqrMagnitude < 200)) { Awake = true; Alert(); foreach (var f in All) if (f != this && !f.Awake && !f.Watchful && (f.transform.position-transform.position).sqrMagnitude < 700) f.Awake = true; }
+            if (token > 0 && (tokenT -= dt) < 0) Release(); var h = Game.Hero; aim = Rival?.Invoke() ?? (h && h.Alive ? h : null); bool near = !Watchful && h && (h.transform.position-transform.position).sqrMagnitude < Sense*Sense; if (!Awake && near && (Sees || (h.transform.position-transform.position).sqrMagnitude < 200)) { Awake = true; Alert(); foreach (var f in All) if (f != this && !f.Awake && !f.Watchful && (f.transform.position-transform.position).sqrMagnitude < 700) f.Awake = true; }
             if (frozen > 0) { } else if (stun > 0) { stun -= dt; if (!Pixel && Kit.Chance(dt*10)) Fx.Beam(Center, Center+UnityEngine.Random.insideUnitSphere*Size*1.5f, .08f, .08f, Fx.White, Fx.Cyan, true); } else if (build >= 1) { if (Awake && aim != null) Think(dt); else Idle(dt); } stagger = Mathf.MoveTowards(stagger, 0, dt*14); Move(dt); if (frozen <= 0) Motion(dt); Flinch(dt); EliteTick(dt); if (transform.position.y < World.Water-2) { Health = 0; Fall(new Hit { Dir = Vector3.up }); }
         }
         protected virtual void Alert() => Sfx.Play(Pixel ? "px_chirp" : "bot_alert", Center, .6f, 1, 7, .2f); float wanderT; Vector3 wander;
+        /// <summary>Somebody else to fight than the hero, null for the hero. Only for battles with more than two sides of one.</summary>
+        public Func<ITarget> Rival;
+        /// <summary>Whom this one is after.</summary>
+        public ITarget Against => aim;
         /// <summary>Replaces the idle wandering, for guards on a route.</summary>
         public Action<float> Duty;
         public void Go(Vector3 target, float k, float dt) => Walk(target-transform.position, k, dt);

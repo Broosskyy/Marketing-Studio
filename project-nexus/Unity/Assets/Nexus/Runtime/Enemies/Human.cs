@@ -38,6 +38,8 @@ namespace Nexus
         protected abstract string Spare { get; }
         protected abstract string Weapon { get; }
         protected virtual string AimClip => "aim";
+        /// <summary>How the arms carry what this one holds while moving in a fight.</summary>
+        protected virtual string Carries => "ready";
         protected virtual float Range => 42;
         public virtual string Call => Name;
         public bool TakesAim => aiming && rig.AimWeight > .95f && piece != null && piece.Out >= 1;
@@ -214,7 +216,7 @@ namespace Nexus
             Debris.Throw(gun.transform, transform.forward*2+Vector3.up*3, 8);
             Game.Report("surrender");
         }
-        protected void Say(string line) => Squad?.Say(Call, line);
+        protected virtual void Say(string line) => Squad?.Say(Call, line);
 
         // ---- calm behaviour
         protected override void Idle(float dt)
@@ -539,7 +541,7 @@ namespace Nexus
             // Whoever points at the hero for the others aims afterwards, one hand cannot do both.
             bool aiming = this.aiming && rig.Act?.name != "point";
             bool walks = act && speed > .35f;
-            rig.Hold(up && aiming ? AimClip : up && speed > .5f ? "ready" : walks && armed && Mood == GuardMood.Patrol && speed < 2.2f ? "patrol" : null, 1, .15f);
+            rig.Hold(up && aiming ? AimClip : up && speed > .5f ? Carries : walks && armed && Mood == GuardMood.Patrol && speed < 2.2f ? "patrol" : null, 1, .15f);
             Vector3 to = To;
             rig.Aim = new Vector2(Mathf.DeltaAngle(shown, Mathf.Atan2(to.x, to.z)*Mathf.Rad2Deg), Mathf.Atan2(to.y, Kit.Flat(to).magnitude)*Mathf.Rad2Deg);
             rig.AimWeight = Kit.Damp(rig.AimWeight, up && aiming ? 1 : 0, 10, dt);
