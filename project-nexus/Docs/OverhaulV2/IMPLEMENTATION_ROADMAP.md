@@ -29,7 +29,7 @@ Forschung F: beginnt mit Messungen aus Pilot D, hält nie eine Phase auf
 
 Was davon erreicht ist und was nicht, steht mit allen Messwerten in [PHASE_1_ERGEBNIS.md](PHASE_1_ERGEBNIS.md). Die bekannten Mängel sind für 0.3.1 und 0.4.0 vorgemerkt: [OFFENE_PUNKTE.md](OFFENE_PUNKTE.md).
 
-**Pause, vom Besitzer festgelegt am 25. Dezember 2026:** Größere neue Spielinhalte ruhen, bis er 0.3.0 gesehen und gespielt hat. Die nächste Phase baut auf dieser Abnahme auf, nicht allein auf automatischen Messwerten.
+**Weiter seit dem 25. Dezember 2026:** Der Besitzer hat die Pause aufgehoben. Bis er zu [Halt 1](ENTSCHEIDUNGEN_HALT_1.md) entschieden hat, entstehen nur Verbesserungen am vorhandenen Spiel, die keine dieser Antworten brauchen (Version 0.3.1). Abgenommen wird weiter nach Bildern und Spielgefühl, nicht allein nach Messwerten.
 
 | Paket | Fertig, wenn |
 |---|---|
@@ -41,6 +41,17 @@ Was davon erreicht ist und was nicht, steht mit allen Messwerten in [PHASE_1_ERG
 | Texte | vollständig deutsch und englisch, nichts abgeschnitten |
 | Atelier | Prüfstand für Gang, Griffe, Licht und Vergleich |
 | Abschluss | alle Spielteile auf **einem** Build, auch verwundbar und ohne geschenkte Fähigkeiten, Tester-ZIP |
+
+## Version 0.3.1: Ruhiger Einstieg
+
+Verbesserungen am vorhandenen Spiel, für die keine Antwort aus Halt 1 nötig ist. Neue Welten, Figuren und Geschichten sind nicht dabei.
+
+| Paket | Inhalt | Fertig, wenn |
+|---|---|---|
+| Einstieg | Anzeige baut sich mit dem auf, was man gerade braucht; Gegner kommen in vier kleinen Gruppen; Halcyon hilft, wenn man nicht weiterkommt; drei Arten zu beginnen | die Eröffnung mit und ohne Hinweise bis zum Ende läuft und weniger zu lesen ist als in 0.3.0 |
+| Titelbild | höchstens fünf Knöpfe, alles andere unter „Weitere Modi“ | jeder Modus mit Maus, Controller und Fingern erreichbar bleibt |
+| Riss | ruhiger dunkler Boden statt bunter Felder | Gegner, Warnkreise und Boss sich abheben |
+| Gegner | Breacher und Engineer zielen sichtbar, nachts hellere Kanten | die Bilder es zeigen und mehr Ansichten die Schwelle erreichen als in 0.3.0 |
 
 ## Piloten, alle sieben ausgewertet
 

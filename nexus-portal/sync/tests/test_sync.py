@@ -434,6 +434,37 @@ SETTINGS = project()
 
 
 @unittest.skipUnless(SETTINGS, 'Projektordner fehlt')
+class Versions(unittest.TestCase):
+    """A new version is a few new pictures. Everything else keeps the picture and the number of the last finished one."""
+
+    def test_unplayed_parts_keep_their_version(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)/'project-nexus'
+            (root/'Docs').mkdir(parents=True)
+            (root/'Unity/ProjectSettings').mkdir(parents=True)
+            (root/'Unity/ProjectSettings/ProjectSettings.asset').write_text('  bundleVersion: 0.3.1\n', encoding='utf-8')
+            long_ago = time.time()-600
+            def play(base, part, picture, done=True):
+                f = root/base/part
+                f.mkdir(parents=True)
+                Image.new('RGB', (8, 8)).save(f/picture)
+                os.utime(f/picture, (long_ago, long_ago))
+                if done:
+                    (f/'report.txt').write_text('Project Nexus walkthrough\nUnity\n\n\n\npassed 1, failed 0, errors 0\n\nPASS  x   t=1,0\n', encoding='utf-8')
+            for part, picture in (('opening', '07_flight.png'), ('modes', '02_menu_title.png'), ('look', '02_a.png')):
+                play('Unity/Builds/Archiv-0.3.0/Shots', part, picture)
+            play('Unity/Shots', 'opening', '08_flight.png')
+            play('Unity/Shots', 'modes', '02_menu_title.png', done=False)
+            settings = config.Settings(Path(t)/'portal')
+            settings.roots = [root]
+            c = catalog.Catalog(settings, config.Sources(settings, RULES), RULES, Guard(), lambda *_: None)
+            have = {rel: c.edition(m) for rel, m in c.files['runde'].items() if isinstance(m, catalog.Media)}
+            self.assertEqual(have.get('opening/08_flight.png'), '0.3.1')
+            self.assertNotIn('opening/07_flight.png', have)
+            self.assertEqual(have.get('modes/02_menu_title.png'), '0.3.0')
+            self.assertEqual((c.report('modes').passed, sorted(c.reports['runde'])), (1, ['opening']))
+
+
 class Films(unittest.TestCase):
     def test_leftovers_of_a_longer_recording_stay_out(self):
         d = Path(tempfile.mkdtemp(prefix='nxt-'))

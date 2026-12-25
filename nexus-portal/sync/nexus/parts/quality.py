@@ -240,6 +240,8 @@ def problems(c):
 def build(c):
     current(c)
     note = 'Stand vom Tag der Version, gelaufen auf einem einzigen Build.'
+    if c.sources.previous not in (None, '0.2.4', '0.2.3'):
+        archived(c, c.sources.previous, c.older.get('runde', {}), note, 3)
     archived(c, '0.2.4', c.reports.get('alt024', {}), note+rerun(c), 4)
     archived(c, '0.2.3', old_reports(c), note, 5)
     timing_now(c)

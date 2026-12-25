@@ -30,7 +30,7 @@ def pictures(c):
 
 
 def short(version):
-    return re.sub(r'\.0$', '', version)
+    return '.'.join(version.split('.')[:2])        # 0.3 for every step of 0.3
 
 
 def movement(c):

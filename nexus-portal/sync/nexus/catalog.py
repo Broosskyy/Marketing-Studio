@@ -24,16 +24,16 @@ COLLECTIONS = re.compile(r'(figuren-(konzepte|spiel|pilotwesen)|familie-\w+|welt
 class Media:
     """One original. `video`: spec for the converter, else a picture or a table."""
 
-    def __init__(self, path, match, source, relative, shown, video=None):
+    def __init__(self, path, match, source, relative, shown, video=None, version=None):
         self.path, self.match, self.source, self.relative, self.shown, self.video = Path(path), match, source, relative, shown, video
         self.kind = 'video' if video else {'.csv': 'table', '.json': 'table', '.md': 'text', '.txt': 'text'}.get(self.path.suffix.lower(), 'picture')
-        self.always = bool(match['immer'])
+        self.always, self.version = bool(match['immer']), version      # version: only when it is not the one the source stands for
         self.time = self.path.stat().st_mtime
         self.files = [self.path]
 
     def together(self, others, shown):
         """One table out of several with the same head."""
-        m = Media(self.path, self.match, self.source, self.relative, shown)
+        m = Media(self.path, self.match, self.source, self.relative, shown, version=self.version)
         m.files, m.time = [o.path for o in others], max(o.time for o in others)
         return m
 
@@ -67,7 +67,7 @@ class Catalog:
         self.used, self.seen, self.captions = set(), set(), {}
         self.game = Game(sources.project)
         self.docs = sources.folder('dokumente')
-        self.files, self.reports, self.stale = {}, {}, {}
+        self.files, self.reports, self.older, self.stale = {}, {}, {}, {}
         for name in sources.named:
             self.files[name] = self._scan(name)
 
@@ -78,22 +78,32 @@ class Catalog:
         return stamp(s.get('vor')), stamp(s.get('nach'))
 
     def _scan(self, name):
-        """{relative path: Media or reason}. Only files that a pattern names are touched at all."""
-        folder, found = self.sources.folder(name), {}
+        """{relative path: Media or reason}. Parts that were not played in this version yet come from the last finished one."""
+        s, window = self.sources.named[name], self.window(name)
+        if s.get('bericht'):
+            self.reports[name] = reports.collect(self.sources.folder(name), *window)
+        found = self._look(name, self.sources.folder(name), self.reports.get(name), self.sources.kept(name))
+        if 'before' in s:
+            self.older[name] = reports.collect(s['before'], *window)
+            new = {p for p, r in self.reports[name].items() if r.done}
+            found.update((rel, m) for rel, m in self._look(name, s['before'], self.older[name], True, self.sources.previous).items() if rel.split('/')[0] not in new)
+        return found
+
+    def _look(self, name, folder, played, kept, version=None):
+        """Only files that a pattern names are touched at all."""
+        found = {}
         if not folder.is_dir():
             return found
         before, after = self.window(name)
-        if self.sources.named[name].get('bericht'):
-            self.reports[name] = reports.collect(folder, before, after)
         patterns = {re.sub(r'\{[^}]*\}', '*', r['muster']) for r in self.rules['regeln'] if name in r['_quellen']}
         for p in sorted(patterns):
             for f in sorted(folder.glob(p)):
                 rel = f.relative_to(folder).as_posix()
                 if rel not in found and f.is_file():
-                    found[rel] = self._judge(name, f, rel, before, after)
+                    found[rel] = self._judge(name, f, rel, before, after, played, kept, version)
         return found
 
-    def _judge(self, name, f, rel, before, after):
+    def _judge(self, name, f, rel, before, after, played, kept, version):
         m = allow.match(self.rules, name, rel)
         if m is None:
             return None
@@ -108,16 +118,16 @@ class Catalog:
             self.waiting.append(rel)
             return 'wird gerade geschrieben'
         if self.sources.named[name].get('bericht'):
-            r = self.reports[name].get(rel.split('/')[0])
+            r = played.get(rel.split('/')[0])
             # Pictures younger than the report: the part is playing right now. In an archive nothing plays any more, there a part may have been repeated.
-            if not r or not r.done or r.time < s.st_mtime-120 and not self.sources.kept(name):
+            if not r or not r.done or r.time < s.st_mtime-120 and not kept:
                 return RUNNING
         try:
             self.guard.name(self.sources.shown(f))
         except Refused as e:
             self.problems.append(f'{rel}: {e}')
             return 'gesperrt'
-        return Media(f, m, name, rel, self.sources.shown(f))
+        return Media(f, m, name, rel, self.sources.shown(f), version=version)
 
     def count_rest(self):
         """Counts what no rule mentions, for the summary. Folders with thousands of single pictures are not opened."""
@@ -171,7 +181,7 @@ class Catalog:
         if not isinstance(m, Media):
             return None
         self.used.add((source, relative))
-        return Media(m.path, m.match, source, relative, m.shown, video) if video else m
+        return Media(m.path, m.match, source, relative, m.shown, video, m.version) if video else m
 
     def find(self, source, pattern):
         """First allowed original whose relative path fits the regular expression."""
@@ -187,10 +197,10 @@ class Catalog:
                 self.captions.setdefault(posixpath.normpath(posixpath.join(base, target)), md.clean(words))
 
     def report(self, part, source='runde'):
-        return self.reports.get(source, {}).get(part)
+        return self.reports.get(source, {}).get(part) or self.older.get(source, {}).get(part)
 
     def edition(self, media=None, given=None):
-        v = given or (media and (media.match['fassung'] or self.sources.named[media.source].get('fassung'))) or '@projekt'
+        v = given or (media and (media.match['fassung'] or media.version or self.sources.named[media.source].get('fassung'))) or '@projekt'
         return self.version if v == '@projekt' else v
 
     def ripe(self, version, stage):

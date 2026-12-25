@@ -60,19 +60,24 @@ def add(c, id, version, title, sort, summary, body, data, **more):
 def versions(c):
     home = c.sources.main/'Unity'/'Builds'
     audit = c.document('CURRENT_STATE_AUDIT.md')
-    # ---- the present one
-    built = reports.built(c.sources.build)
-    folder = c.sources.build
-    lies = c.media('filme', f'liesmich_{c.version}.txt')
-    text = umlauts(c, lies.path.read_text(encoding='utf-8-sig')) if lies else ''
-    ready = c.version in c.settings['fertig']
-    zipped = home/f'NexusAscension-Test-{c.version}.zip'
-    fresh = {p: r for p, r in c.reports.get('runde', {}).items() if r.done and built and r.time >= built}
-    if built:
-        z = zipped if zipped.exists() else None
-        add(c, c.version, c.version, f'Version {c.version}'+('' if ready else ' (Zwischenstand)'), 1, ('Fertige Testversion.' if ready else 'Noch in Arbeit, kein fertiges Paket zum Weitergeben.')+f' Jüngster Build vom {reports.clock(built)}.',
-            '\n\n'.join(x for x in (f'**Geprüft auf diesem Build:** {tested(fresh)}. Teile, die seitdem nicht gelaufen sind, stehen in der Prüfung als „nicht getestet“.', 'Zum Herunterladen gibt es hier nichts: Das Spiel ist rund ein Gigabyte groß und passt nicht in den Speicher des Portals.', None if z else 'Ein ZIP für Tester gibt es von dieser Version noch nicht.', None if text else 'Eine Liste der Änderungen liegt nicht vor.') if x),
-            {'platform': 'Windows', 'built_at': reports.iso(z.stat().st_mtime if z else built), 'bytes': z.stat().st_size if z else size(folder), 'sha256': checksum(c, z) if z else None, 'recommended': ready and bool(z), 'changes': bullets(text, 'NEU IN'), 'problems': bullets(text, 'SCHON BEKANNT')}, stage='implementiert', captured=reports.iso(built))
+    # ---- the present one, and the last finished one while the present one is still in progress
+    kept = c.sources.previous if c.sources.previous not in ('0.2.4', '0.2.3') else None
+    best = False                                    # one version is the recommended one, the newest finished with a ZIP
+    for sort, version, folder, found in ((1, c.version, c.sources.build, c.reports.get('runde', {})), (1.5, kept, home/f'Archiv-{kept}'/'Windows', c.older.get('runde', {}))):
+        if version is None:
+            continue
+        built = reports.built(folder)
+        lies = c.media('filme', f'liesmich_{version}.txt')
+        text = umlauts(c, lies.path.read_text(encoding='utf-8-sig')) if lies else ''
+        ready = version in c.settings['fertig']
+        zipped = home/f'NexusAscension-Test-{version}.zip'
+        fresh = {p: r for p, r in found.items() if r.done and built and r.time >= built}
+        if built:
+            z = zipped if zipped.exists() else None
+            add(c, version, version, f'Version {version}'+('' if ready else ' (Zwischenstand)'), sort, ('Fertige Testversion.' if ready else 'Noch in Arbeit, kein fertiges Paket zum Weitergeben.')+f' Jüngster Build vom {reports.clock(built)}.',
+                '\n\n'.join(x for x in (f'**Geprüft auf diesem Build:** {tested(fresh)}. Teile, die seitdem nicht gelaufen sind, stehen in der Prüfung als „nicht getestet“.', 'Zum Herunterladen gibt es hier nichts: Das Spiel ist rund ein Gigabyte groß und passt nicht in den Speicher des Portals.', None if z else 'Ein ZIP für Tester gibt es von dieser Version noch nicht.', None if text else 'Eine Liste der Änderungen liegt nicht vor.') if x),
+                {'platform': 'Windows', 'built_at': reports.iso(z.stat().st_mtime if z else built), 'bytes': z.stat().st_size if z else size(folder), 'sha256': checksum(c, z) if z else None, 'recommended': ready and bool(z) and not best, 'changes': bullets(text, 'NEU IN'), 'problems': bullets(text, 'SCHON BEKANNT')}, stage='implementiert', captured=reports.iso(built))
+        best = best or ready and zipped.exists()
     # ---- 0.2.4
     z = home/'NexusAscension-Test-0.2.4.zip'
     if z.exists() and c.version != '0.2.4':
@@ -81,7 +86,7 @@ def versions(c):
         open_ones = [f'{md.clean(r["Fund"])} ({md.clean(r["Folge"])})' for r in md.table(audit, 'Fund', 'Folge', 'Stand') if md.clean(r['Stand']).startswith('offen')]
         seen = [f'{md.clean(r["Deine Beobachtung"])}: {md.clean(r["Ergebnis"])}' for r in md.table(audit, 'Deine Beobachtung', 'Ergebnis')]
         add(c, '0.2.4', '0.2.4', 'Version 0.2.4 (Testversion)', 2, 'Die letzte vollständig geprüfte Testversion. Das ZIP liegt nur auf dem PC.', '\n\n'.join(x for x in (re.sub(r'^\s*##.*\n', '', md.section(audit, 'Ergebnis der Prüfungen auf 0.2.4')), 'Die Probleme dieser Version sind der Grund für die Überarbeitung in 0.3. Was davon heute besser ist, steht unter „Vergleiche“.') if x),
-            {'platform': 'Windows', 'built_at': reports.iso(s.st_mtime), 'bytes': s.st_size, 'sha256': checksum(c, z), 'recommended': not (ready and zipped.exists()), 'changes': [md.clean(r['Änderung']) for r in rows], 'problems': seen+open_ones}, stage='implementiert', base='Docs/OverhaulV2', captured=reports.iso(s.st_mtime))
+            {'platform': 'Windows', 'built_at': reports.iso(s.st_mtime), 'bytes': s.st_size, 'sha256': checksum(c, z), 'recommended': not best, 'changes': [md.clean(r['Änderung']) for r in rows], 'problems': seen+open_ones}, stage='implementiert', base='Docs/OverhaulV2', captured=reports.iso(s.st_mtime))
     # ---- 0.2.3
     old = home/'Archiv-0.2.3'/'Windows'
     if old.is_dir():
@@ -117,16 +122,18 @@ def board(c):
     road, master = c.document('IMPLEMENTATION_ROADMAP.md'), c.document('MASTERPLAN.md')
     built = reports.built(c.sources.build)
     found = {p: r for p, r in c.reports.get('runde', {}).items() if r.done and built and r.time >= built}
-    head = next((md.clean(t) for t, _ in md.sections(road, 2) if md.clean(t).startswith('Phase 1')), 'Phase 1')
+    start = next((s for s in (f'Version {c.version}', 'Phase 1') if md.section(road, s)), 'Phase 1')
+    head = next((md.clean(t) for t, _ in md.sections(road, 2) if md.clean(t).startswith(start)), start)
     good = [p for p in quality.ORDER if p in found and found[p].result == 'bestanden']
     bad = [p for p in quality.ORDER if p in found and found[p].result == 'fehlgeschlagen']
     ready = c.version in c.settings['fertig']
     c.board.update(version=c.version, phase={'name': head, 'text': f'Prüfteile auf dem jüngsten Build: {len(good)} bestanden, {len(bad)} mit Fehlern, {len(quality.ORDER)-len(good)-len(bad)} noch nicht gelaufen.'})
     c.board['summary'] = (f'Version {c.version} ist die aktuelle Testversion.' if ready else f'Version {c.version} ist ein Zwischenstand und noch nicht freigegeben.')+' '+c.board['phase']['text']
-    c.board['running'] = [] if ready else [{'title': md.clean(r['Paket']), 'text': 'Fertig, wenn: '+md.clean(r['Fertig, wenn'])+'.', 'item': ITEMS.get(re.split(r'[, ]', md.clean(r['Paket']))[0])} for r in md.table(md.section(road, 'Phase 1'), 'Paket', 'Fertig, wenn')]
+    c.board['running'] = [] if ready else [{'title': md.clean(r['Paket']), 'text': 'Fertig, wenn: '+md.clean(r['Fertig, wenn'])+'.', 'item': ITEMS.get(re.split(r'[, ]', md.clean(r['Paket']))[0])} for r in md.table(md.section(road, start), 'Paket', 'Fertig, wenn')]
     done = [{'title': 'Pilot '+md.clean(r['Pilot']), 'text': 'Ergebnis: '+md.clean(r['Ergebnis']).rstrip('.')+'.', 'item': 'pilot-'+md.clean(r['Pilot'])[0].lower()} for r in md.table(road, 'Pilot', 'Folge für den Plan')]
-    if ready:
-        done.insert(0, {'title': f'Version {c.version}', 'text': 'Testversion gebaut und geprüft.', 'item': f'build-{c.version}'})
+    for v in (c.sources.previous, c.version if ready else None):
+        if v and v != '0.2.4':
+            done.insert(0, {'title': f'Version {v}', 'text': 'Testversion gebaut und geprüft.', 'item': f'build-{v}'})
     c.board['done'] = done+[{'title': 'Version 0.2.4', 'text': 'Testversion gebaut und geprüft.', 'item': 'build-0.2.4'}]
     c.board['open'] = [{'title': 'Deine Entscheidung: '+re.sub(r'\s*\[.*', '', md.clean(r['Entscheidung'])), 'text': f'Empfehlung: {md.clean(r["Meine Empfehlung"])}. Wann: {md.clean(r["Wann"])}.', 'item': CHOICES.get(int(md.number(r['Nr.']) or 0))} for r in md.table(master, 'Nr.', 'Entscheidung', 'Meine Empfehlung')]
     c.board['problems'] = [{'title': f'{quality.NAMES[p]}: {found[p].failed+found[p].errors} von {found[p].passed+found[p].failed+found[p].errors} Prüfungen fehlgeschlagen', 'text': 'Auf dem jüngsten Build.', 'item': f'pruefung-{c.version}'} for p in bad]

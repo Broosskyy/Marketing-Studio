@@ -81,11 +81,15 @@ class Sources:
         self.project = roots[0]
         self.main = roots[-1]
         self.version = project_version(self.project)
+        # The last finished version. What was not played again since then keeps its picture and its version number.
+        self.previous = next((v for v in reversed(settings['fertig']) if v != self.version and (self.main/'Unity'/'Builds'/f'Archiv-{v}'/'Shots').is_dir()), None)
         self.named = {}
         for name, s in rules['quellen'].items():
             base = self.project if s.get('wurzel', 'projekt') == 'projekt' else self.main
             places = [base/p.replace('{version}', self.version) for p in (s['pfad'] if isinstance(s['pfad'], list) else [s['pfad']])]
             self.named[name] = dict(s, folder=next((p for p in places if p.is_dir()), places[-1]))
+            if self.previous and 'sonst' in s:
+                self.named[name]['before'] = self.main/s['sonst'].replace('{vorige}', self.previous)
 
     @property
     def build(self):
