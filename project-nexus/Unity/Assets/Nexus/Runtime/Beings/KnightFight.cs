@@ -11,7 +11,7 @@ namespace Nexus
         bool ramming; readonly List<ITarget> run = new List<ITarget>(); static readonly List<ITarget> near = new List<ITarget>(); float circle; int beat; Vector3 heart; Vector3 aim;
         public override float Pace => Now == null ? Guarding ? .5f : Chase : Now.Id == "ram" || Now.Id == "verdict" ? 0 : Now == Def.Ultimate ? 0 : Now.Heavy ? .22f : .38f;
 
-        protected override float Hunter => .45f;
+        public override float Leap => 2.4f; protected override float Hunter => .45f;
         /// <summary>A clip runs as fast as its blow has to land.</summary>
         void Swing(string clip, float hit, string mark = "hit") => rig.Do(clip, Mathf.Clamp(Telegraph.Moment(clip, mark)/Mathf.Max(.05f, hit), .45f, 2.2f));
         void Close_In(float reach, float push) { float gap = Turn(reach+4); if (gap > reach-1.5f) H.Velocity += Ahead*Mathf.Min((gap-reach+1.9f)*4, push); else if (gap < 0) H.Velocity += Ahead*2.5f; }
@@ -89,7 +89,7 @@ namespace Nexus
         {
             near.Clear(); Combat.Around(Mid, a.Reach, 1, near); near.RemoveAll(t => !t.Alive || Physics.Linecast(Mid, t.Center, L.Sight, QueryTriggerInteraction.Ignore)); near.Sort((x, y) => (x.Center-Mid).sqrMagnitude.CompareTo((y.Center-Mid).sqrMagnitude)); Fx.Ring(Pos+Vector3.up*.2f, Vector3.up, .6f, a.Reach, .5f, Gold, Pale, .05f);
             if (!vowSkin) { vowSkin = Mine(new Material(Kit.Sh("Aura"))); vowSkin.SetFloat("_Mode", 4); vowSkin.SetFloat("_Cull", 0); vowSkin.SetColor("_A", Gold*1.6f); vowSkin.SetColor("_B", Gold*.4f); vowSkin.SetColor("_Dark", new Color(0, 0, 0, .4f)); }
-            for (int i = 0; i < 4; i++) { var v = vows[i]; if (!v.Sign) { v.Sign = Kit.Child(Space, "vow_"+i); v.Sign.gameObject.AddComponent<MeshFilter>().sharedMesh = OrbitGuise.Flat(48); v.R = v.Sign.gameObject.AddComponent<MeshRenderer>(); v.R.sharedMaterial = vowSkin; v.R.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; } bool on = i < near.Count; v.T = on ? near[i] : null; v.Left = on ? 9 : 0; v.R.enabled = on; if (!on) continue; Fx.Ray(tip.position, v.T.Center, .10f, Pale, Gold, .25f); Fx.Flare(v.T.Center, 1.4f, .2f, Gold, Fx.White); }
+            for (int i = 0; i < 4; i++) { var v = vows[i]; if (!v.Sign) { v.Sign = Kit.Child(Space, "vow_"+i); v.Sign.gameObject.AddComponent<MeshFilter>().sharedMesh = OrbitGuise.Flat(48); v.R = v.Sign.gameObject.AddComponent<MeshRenderer>(); v.R.sharedMaterial = vowSkin; v.R.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; } bool on = i < near.Count; v.T = on ? near[i] : null; v.Left = on ? 9 : 0; v.R.enabled = on; if (!on) continue; /* A named one cannot keep its distance. */ float gap = Kit.Flat(Mid-v.T.Center).magnitude; if (v.T is Foe g && gap > 3.5f) g.Steer(Kit.Flat(Mid-v.T.Center).normalized*Mathf.Min(17, gap*1.9f)+Vector3.up*3, 1, .45f); Fx.Ray(tip.position, v.T.Center, .10f, Pale, Gold, .25f); Fx.Flare(v.T.Center, 1.4f, .2f, Gold, Fx.White); }
             Charge = Mathf.Min(1, Charge+.25f*Mathf.Min(4, near.Count)); if (near.Count == 0) Hud.Note(Loc.T("Nothing in reach"));
         }
         void Promise(float dt)

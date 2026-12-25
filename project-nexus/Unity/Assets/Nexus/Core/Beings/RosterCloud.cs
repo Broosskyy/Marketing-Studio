@@ -16,8 +16,8 @@ namespace Nexus
             },
             Skills = new[]
             {
-                new BeingAct { Id = "gust", Name = "Gust", Icon = "wave", Kind = Element.Impact, Text = "Takes a deep breath and blows everybody in front of it away.", Damage = 60, Stagger = 70, Push = 20, Reach = 9, Angle = 80, Length = .80f, Hit = .36f, Cost = 16, Wait = 6, Heavy = true },
-                new BeingAct { Id = "rain", Name = "Rain", Icon = "missile", Kind = Element.Shock, Text = "Hangs a rain cloud over the enemy. Whoever gets wet conducts lightning better.", Damage = 14, Beats = 10, Every = .45f, Stagger = 8, Push = 0, Reach = 9, Angle = 360, Length = .75f, Hit = .38f, Cost = 20, Wait = 10, Stays = true },
+                new BeingAct { Id = "gust", Name = "Gust", Icon = "wave", Kind = Element.Impact, Text = "Takes a deep breath and blows everybody in front of it away.", Damage = 75, Stagger = 70, Push = 20, Reach = 9, Angle = 80, Length = .80f, Hit = .36f, Cost = 16, Wait = 6, Heavy = true },
+                new BeingAct { Id = "rain", Name = "Rain", Icon = "missile", Kind = Element.Shock, Text = "Hangs a rain cloud over the enemy. Whoever gets wet conducts lightning better.", Damage = 17, Beats = 10, Every = .45f, Stagger = 8, Push = 0, Reach = 9, Angle = 360, Length = .75f, Hit = .38f, Cost = 20, Wait = 10, Stays = true },
                 new BeingAct { Id = "shelter", Name = "Shelter", Icon = "shield", Kind = Element.Shock, Text = "Wraps itself in turning vapour: shield back at once, half the damage for a while.", Damage = 40, Stagger = 60, Push = 11, Reach = 3.2f, Angle = 360, Length = .65f, Hit = .28f, Cost = 18, Wait = 11 },
             },
             Ultimate = new BeingAct { Id = "storm", Name = "Thunderstorm", Icon = "ult", Kind = Element.Shock, Text = "Grows into a real storm. Lightning looks for everybody around, the last bolt finds them all.", Damage = 40, Beats = 11, Every = .30f, Last = 150, Stagger = 50, Push = 5, Reach = 14, Angle = 360, Length = 1.35f, Hit = .80f, Heavy = true, Stays = true },

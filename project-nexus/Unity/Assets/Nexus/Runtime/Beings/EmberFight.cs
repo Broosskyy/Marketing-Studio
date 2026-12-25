@@ -21,7 +21,7 @@ namespace Nexus
         }
 
         void Swing(string clip, float hit) => rig.Do(clip, Mathf.Clamp(Telegraph.Moment(clip, "hit")/Mathf.Max(.05f, hit), .4f, 2));
-        protected override float Hunter => .55f;
+        public override float Leap => 2; protected override float Hunter => .55f;
         void Step_(float reach, float push) { float gap = Turn(reach+3.6f); if (gap > reach-1.6f) H.Velocity += Ahead*Mathf.Min((gap-reach+2)*3.5f, push); }
         protected override void Start(BeingAct a)
         {

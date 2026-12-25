@@ -44,6 +44,8 @@ namespace Nexus
         /// <summary>Speed on the ground while something is done.</summary>
         public virtual float Pace => Now == null ? Guarding ? .5f : 1 : .4f;
         /// <summary>How much faster a heavy body gets while it runs straight at an enemy. Without it whoever only fights close by never catches a foe that backs away.</summary>
+        /// <summary>Metres the first step of a blow carries it, on top of the reach.</summary>
+        public virtual float Leap => 0;
         protected virtual float Hunter => 0; protected float Chase { get; private set; } = 1; float seek; bool hunting;
         void Hunt(float dt)
         {
