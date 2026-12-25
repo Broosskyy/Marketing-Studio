@@ -12,7 +12,7 @@ namespace Nexus
 
         readonly int w, h, n; readonly Vector3[] p, q, top; readonly float[] restU; readonly float restV; readonly Bone[] bones; readonly Mesh mesh; readonly Transform form;
         readonly Vector3[] v, no; readonly Vector4[] tan; readonly Vector2[][] marks; readonly int markAt; readonly float markW, side, stiff; float wind, over; bool begun;
-        public readonly MeshRenderer Skin; /** Strength of the wind, and a push from below for a moment (landing, a burst of light). */ public float Gale = 1, Lift;
+        public readonly MeshRenderer Skin; /** Strength of the wind, and a push from below for a moment (landing, a burst of light). */ public float Gale = 1, Lift; /** A steady pull to one side, stronger towards the hem. */ public Vector3 Aside; /** 1 = flat cloth, less keeps the folds it was gathered into. */ public float Fold = 1;
 
         /// <param name="side">1 when the outside looks along the cross product of across and down, else -1.</param>
         /// <param name="signs">Lines of the sign in sheet coordinates, 0..1 across and down.</param>
@@ -53,7 +53,7 @@ namespace Nexus
             {
                 int i = y*w+x; Vector3 vel = (p[i]-q[i])/dt; Vector3 across = p[y*w+Mathf.Min(x+1, w-1)]-p[y*w+Mathf.Max(x-1, 0)], down = p[Mathf.Min(y+1, h-1)*w+x]-p[(y-1)*w+x]; Vector3 f = Vector3.Cross(across, down).normalized;
                 // Air pushes on the face of the cloth, not on its edge: that is what makes it billow and flap.
-                Vector3 air = gust*(.6f+.8f*Mathf.PerlinNoise(x*.35f+t*1.6f, y*.3f-t*2.1f))-vel; Vector3 push = f*Vector3.Dot(air, f)*5.2f+air*.55f; push = Vector3.ClampMagnitude(push, 95); push.y -= 13-Lift*34*y/h;
+                Vector3 air = gust*(.6f+.8f*Mathf.PerlinNoise(x*.35f+t*1.6f, y*.3f-t*2.1f))-vel; Vector3 push = f*Vector3.Dot(air, f)*5.2f+air*.55f; push = Vector3.ClampMagnitude(push, 95); push.y -= 13-Lift*15*y/h; push += Aside*((float)y/h);
                 q[i] = p[i]; p[i] += Vector3.ClampMagnitude(vel*dt+push*dt*dt, .32f);
             }
             for (int k = 0; k < 5; k++)
@@ -61,7 +61,7 @@ namespace Nexus
                 for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
                 {
                     int i = y*w+x; if (y < h-1) Pull(i, i+w, restV, 1, y == 0); if (y > 0 && x < w-1) Pull(i, i+1, restU[y], .9f, false); if (y > 0 && y < h-1) { float d = Mathf.Sqrt(restU[y]*restU[y]+restV*restV); if (x < w-1) Pull(i, i+w+1, d, stiff*.5f, false); if (x > 0) Pull(i, i+w-1, d, stiff*.5f, false); }
-                    if (y < h-2) Pull(i, i+2*w, restV*2, stiff*.35f, y == 0); if (y > 0 && x < w-2) Pull(i, i+2, restU[y]*2, stiff*.25f, false);
+                    if (y < h-2) Pull(i, i+2*w, restV*2, stiff*.35f, y == 0); if (y > 0 && x < w-2) Pull(i, i+2, restU[y]*2*Fold, stiff*(Fold < 1 ? .5f : .25f), false);
                 }
                 if (k%2 == 0) Keep(floor);
             }

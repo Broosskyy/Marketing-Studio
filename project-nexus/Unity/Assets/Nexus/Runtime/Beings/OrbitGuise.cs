@@ -37,9 +37,9 @@ namespace Nexus
             var grit = Mine(PilotMats.Of("being_grit", "#E8DCC0", null, 1, 0, .3f)); for (int i = 0; i < N; i++) dustOf[i] = Form(Kit.Child(Space, "dust_"+i), Wake(i == Moon ? 95 : 70, Size[i]/Far_[i], 3+i*7), grit, false);
             // What makes it one figure and not some loose balls: it carries its own piece of night, a wheel of dust and stars, with a path of light for every world and an edge of light on each.
             Material Aura(int mode, Color a, Color b, Color dark, float sharp, int cull = 2) { var m = Mine(new Material(Kit.Sh("Aura"))); m.SetFloat("_Mode", mode); m.SetColor("_A", a); m.SetColor("_B", b); m.SetColor("_Dark", dark); m.SetFloat("_Sharp", sharp); m.SetFloat("_Cull", cull); return m; }
-            nightDisc = Aura(2, new Color(2.3f, 1.35f, .75f), new Color(.75f, .55f, 2.5f), new Color(.018f, .014f, .06f, .72f), 1, 0); nightDisc.renderQueue = 2985; disc = Form(Kit.Child(Space, "night"), Flat(56), nightDisc, false);
-            var band_ = Band(96); for (int i = 0; i < N; i++) { path[i] = Aura(3, Tints[i]*1.7f, Color.Lerp(Tints[i], Color.white, .6f)*1.2f, new Color(0, 0, 0, .35f), 3.2f, 0); path[i].renderQueue = 2990; Form(Kit.Child(dustOf[i], "path"), band_, path[i], false); rim[i] = Aura(0, Tints[i]*2.1f, Color.white, new Color(0, 0, 0, .4f), 2.2f); halo[i] = Form(Kit.Child(world[i], "halo"), ball, rim[i], false); halo[i].localScale = Vector3.one*1.07f; }
-            blaze = Aura(1, Warm*1.1f, new Color(1.6f, .62f, .22f), new Color(0, 0, 0, .2f), 2.4f); Form(Kit.Child(core, "blaze"), ball, blaze, false).localScale = Vector3.one*CoreR*1.75f;
+            nightDisc = Aura(2, new Color(2.3f, 1.35f, .75f), new Color(.75f, .55f, 2.5f), new Color(.012f, .010f, .05f, .92f), 1, 0); nightDisc.renderQueue = 2985; disc = Form(Kit.Child(Space, "night"), Flat(56), nightDisc, false);
+            var band_ = Band(96); for (int i = 0; i < N; i++) { path[i] = Aura(3, Tints[i]*1.45f, Color.Lerp(Tints[i], Color.white, .4f)*.85f, new Color(0, 0, 0, .35f), 3.2f, 0); path[i].renderQueue = 2990; Form(Kit.Child(dustOf[i], "path"), band_, path[i], false); rim[i] = Aura(0, Tints[i]*2.1f, Color.white, new Color(0, 0, 0, .4f), 2.2f); halo[i] = Form(Kit.Child(world[i], "halo"), ball, rim[i], false); halo[i].localScale = Vector3.one*1.07f; }
+            blaze = Aura(1, Warm*.75f, new Color(1.25f, .42f, .12f), new Color(0, 0, 0, .2f), 2.4f); Form(Kit.Child(core, "blaze"), ball, blaze, false).localScale = Vector3.one*CoreR*1.75f;
             hum = Loop("orb_hum"); C = Pos+Vector3.up*High; plane = Tilt(0); for (int i = 0; i < N; i++) { P[i] = G[i] = Seat(i, 1); world[i].position = P[i]; tails[i].Clear(); } Visible(!Hidden);
         }
         /// <summary>A round disc of radius one that lies flat.</summary>
@@ -100,7 +100,7 @@ namespace Nexus
             core.position = C; core.localScale = Vector3.one*Mathf.Max(.0001f, coreK*(1+.12f*glowUp+Flash*.1f)); spark.localPosition = lookAt*CoreR*.36f*(1-gone); float beat = Weak > 0 ? .55f+.45f*Mathf.Sin(bob*(6+5*Weak)) : .92f+.08f*Mathf.Sin(bob*1.5f); float ready = Live && H.Ult >= 1 ? .35f+.2f*Mathf.Sin(bob*4) : 0; spark.localScale = Vector3.one*.17f*(1+.6f*glowUp+ready*.5f);
             Color light = Color.Lerp(Warm, Sore, Weak); glass.SetColor("_Inner", light*(.09f+.14f*ready+.55f*glowUp+Flash*.8f)*beat*coreK*(1-gone)); lamp.enabled = !Hidden && coreK > .1f; lamp.intensity = (3.2f+7*glowUp+ready*3)*beat*coreK*(1-gone); lamp.color = Color.Lerp(new Color(1, .82f, .58f), new Color(1, .35f, .2f), Weak);
             float open = Mathf.Lerp(1, .6f, Mathf.Max(tight, comet*.4f))*dust*wideK; spun += dt*(.55f+1.4f*tight+.8f*comet+1.6f*glowUp);
-            disc.SetPositionAndRotation(C+Back_(.7f)-plane*Vector3.up*.05f, plane); disc.localScale = Vector3.one*Mathf.Max(.0001f, Disc*open); nightDisc.SetFloat("_Turn", spun); nightDisc.SetFloat("_Power", dust*(1-.35f*comet)*(1-gone)*(Weak > 0 ? .7f+.3f*beat : 1)); blaze.SetFloat("_Power", beat*coreK*(1-gone)*(.75f+.7f*glowUp+ready)); blaze.SetColor("_A", light*1.1f);
+            disc.SetPositionAndRotation(C+Back_(.7f)-plane*Vector3.up*.05f, plane); disc.localScale = Vector3.one*Mathf.Max(.0001f, Disc*open); nightDisc.SetFloat("_Turn", spun); nightDisc.SetFloat("_Power", dust*(1-.35f*comet)*(1-gone)*(Weak > 0 ? .7f+.3f*beat : 1)); blaze.SetFloat("_Power", beat*coreK*(1-gone)*(.75f+.7f*glowUp+ready)); blaze.SetColor("_A", light*.72f);
             for (int i = 0; i < N; i++) { path[i].SetFloat("_Power", dust*(1-gone)*(off[i].On ? .3f : 1)*(1+.8f*glowUp)); rim[i].SetFloat("_Power", 1+1.2f*glowUp); }
             for (int i = 0; i < N; i++) { float r = Mathf.Max(.0001f, Far_[i]*open*(grown[i] > .5f ? 1 : grown[i]*2)); dustOf[i].SetPositionAndRotation(C+Back_(.4f+i*.2f), plane*Quaternion.Euler(Slant[i], 0, Slant[(i+2)%N])*Quaternion.Euler(0, -ang[i]*Mathf.Rad2Deg, 0)); dustOf[i].localScale = Vector3.one*r; }
         }
@@ -124,7 +124,7 @@ namespace Nexus
                 for (int i = 0; i < N; i++)
                 {
                     float a = i*Mathf.PI*2/N+bob*.4f, u = Mathf.InverseLerp(a1+i*.085f, a1+i*.085f+.17f, p); Vector3 lie = c+new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a))*1.15f+Vector3.up*(Size[i]+.9f*Mathf.Max(0, 1-p/a0*1.3f)); Vector3 arc = Vector3.Lerp(lie, G[i], Kit.Ease(u))+Vector3.up*Mathf.Sin(u*Mathf.PI)*.35f;
-                    G[i] = arc; own[i] = 13; grown[i] = Kit.OutBack(Mathf.Clamp01(p*8-i*.12f));
+                    G[i] = arc; own[i] = 13; if (p < .05f) { P[i] = arc; V[i] = Vector3.zero; tails[i].Clear(); } grown[i] = Kit.OutBack(Mathf.Clamp01(p*8-i*.12f));
                 }
                 if (p > .985f) { coreK = dust = 1; for (int i = 0; i < N; i++) grown[i] = 1; }
             }

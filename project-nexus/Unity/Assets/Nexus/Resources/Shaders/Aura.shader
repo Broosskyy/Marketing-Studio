@@ -19,7 +19,7 @@ Shader "Nexus/Aura"
             CBUFFER_END
             struct V2F { float4 positionCS : SV_POSITION; float3 p : TEXCOORD0; float3 n : TEXCOORD1; float3 w : TEXCOORD2; float2 uv : TEXCOORD3; };
             V2F Vertex(float4 p : POSITION, float3 n : NORMAL, float2 uv : TEXCOORD0) { V2F o; o.w = TransformObjectToWorld(p.xyz); o.positionCS = TransformWorldToHClip(o.w); o.p = p.xyz; o.n = TransformObjectToWorldNormal(n); o.uv = uv; return o; }
-            half4 Fragment(V2F i) : SV_Target
+            half4 Glow(V2F i)
             {
                 float3 v = normalize(_WorldSpaceCameraPos-i.w); float f = abs(dot(normalize(i.n), v));
                 if (_Mode < .5) { float r = pow(1-f, _Sharp); return half4(_A.rgb*r*_Power, _Dark.a*r*_Power); }
@@ -40,6 +40,8 @@ Shader "Nexus/Aura"
                 float chord = 9; for (int k = 0; k < 6; k++) { float b = k*1.047198-_Turn*.6; float2 o = float2(cos(b), sin(b)); chord = min(chord, abs(dot(q, o)-.40)+step(.80, r)); } g += smoothstep(.005+d, .003, chord)*.7;
                 float wash = smoothstep(.2, 1, r)*step(r, .955)*.16; float pulse = .8+.2*sin(_Time.y*5-r*9); return half4((_A.rgb*g*pulse+_B.rgb*(wash+g*.15))*reach*step(r, .99), _Dark.a*saturate(g+wash)*reach*step(r, .99));
             }
+            // Right in front of the camera light would only be a white wall: it fades and may not get brighter than white, so the bodies behind it stay readable.
+            half4 Fragment(V2F i) : SV_Target { half4 c = Glow(i); if (_Mode > 3.5) return c; float n = smoothstep(.6, 4.6, distance(_WorldSpaceCameraPos, i.w)); float m = max(c.r, max(c.g, c.b)); c.rgb *= lerp(1/max(1, m*1.4), 1, n); return c*lerp(.22, 1, n); }
             ENDHLSL
         }
     }

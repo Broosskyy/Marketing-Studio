@@ -197,7 +197,7 @@ def cloth(name, w, h, wide, main, edge, line, border, seed):
 
 
 @tex
-def cape(): cloth('cape', 1024, 1024, 1.10, '#f0e8d8', '#8e161a', '#f0b23c', .105, 2)
+def cape(): cloth('cape', 512, 1024, .56, '#22329a', '#141d5c', '#f0b23c', .066, 2)
 @tex
 def tabard(): cloth('tabard', 256, 768, .23, '#8e161a', '#5e0d12', '#f0b23c', .036, 5)
 
