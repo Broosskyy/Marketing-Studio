@@ -88,9 +88,9 @@ namespace Nexus
                 Hint = "Something rattles behind the walls of Eichfurt.", Moves = "Winds itself up walls and posts, rolls as a wheel when it is fast.",
                 Chain = new[]
                 {
-                    new BeingAct { Id = "crack_r", Name = "Crack", Damage = 57, Stagger = 34, Push = 3, Reach = 4.6f, Angle = 150, Length = .50f, Hit = .25f },
-                    new BeingAct { Id = "crack_l", Name = "Crack", Damage = 57, Stagger = 34, Push = 3, Reach = 4.6f, Angle = 150, Length = .50f, Hit = .25f },
-                    new BeingAct { Id = "crack_down", Name = "Crack", Damage = 122, Stagger = 75, Push = 5, Reach = 5, Angle = 46, Length = .78f, Hit = .40f, Heavy = true },
+                    new BeingAct { Id = "crack_r", Name = "Crack", Damage = 64, Stagger = 34, Push = 3, Reach = 4.6f, Angle = 150, Length = .50f, Hit = .25f },
+                    new BeingAct { Id = "crack_l", Name = "Crack", Damage = 64, Stagger = 34, Push = 3, Reach = 4.6f, Angle = 150, Length = .50f, Hit = .25f },
+                    new BeingAct { Id = "crack_down", Name = "Crack", Damage = 136, Stagger = 75, Push = 5, Reach = 5, Angle = 46, Length = .78f, Hit = .40f, Heavy = true },
                 },
                 Far = new BeingAct { Id = "cast_bead", Name = "Cast a bead", Damage = 46, Stagger = 34, Push = 6, Reach = 34, Angle = 10, Length = .42f, Hit = .12f },
                 Skills = new[]
