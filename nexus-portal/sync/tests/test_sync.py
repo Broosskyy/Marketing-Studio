@@ -28,7 +28,9 @@ RULES = rules.load()
 class NoWait:
     """Stands in for the brake: tests never wait for a game."""
     def wait(self): pass
-    def run(self, cmd): return quiet.subprocess.run(cmd, capture_output=True)
+    def run(self, cmd):
+        r = quiet.subprocess.run(cmd, capture_output=True)
+        return r.returncode, r.stdout, r.stderr.decode('utf-8', 'replace')
 
 
 class Allowed(unittest.TestCase):
@@ -302,6 +304,25 @@ class Pictures(unittest.TestCase):
         self.assertEqual((by['full']['w'], by['full']['h']), (3840, 2160))
         self.assertLessEqual(by['full']['bytes'], 4*1000*1000*1.05)
         self.assertEqual((by['thumb']['w'], by['view']['w']), (480, 1600))
+
+    def test_tables_are_joined(self):
+        for n in (1, 2):
+            (self.dir/f'{n}.csv').write_text(f'a;b\n{n};{n}\n', encoding='utf-8')
+        files, _ = self.converter.table([self.dir/'1.csv', self.dir/'2.csv'])
+        self.assertEqual((files[0]['role'], files[0]['type']), ('data', 'text/csv'))
+        self.assertEqual((self.dir/'arbeit'/files[0]['path']).read_text(encoding='utf-8').split(), ['a;b', '1;1', '2;2'])
+
+    def test_film(self):
+        if not self.converter.ffmpeg:
+            self.skipTest('ffmpeg fehlt')
+        for n in range(30):
+            Image.effect_noise((320, 180), 60).convert('RGB').save(self.dir/f'b_{n:04}.jpg')
+        spec = {'frames': self.dir/'b_%04d.jpg', 'number': 0, 'count': 30, 'fps': 30}
+        files, _ = self.converter.video({**spec, 'below': spec, 'words': ['alt', 'neu']})
+        film = next(f for f in files if f['role'] == 'video')
+        self.assertEqual((sorted(f['role'] for f in files), film['w'], film['h'], film['seconds'], film['audio']), (['poster', 'thumb', 'video'], 320, 360, 1.0, False))
+        data = (self.dir/'arbeit'/film['path']).read_bytes()
+        self.assertLess(data.index(b'moov'), data.index(b'mdat'))       # the index comes first, a phone can start at once
 
     def test_small_jpeg_is_passed_on_unchanged(self):
         Image.effect_noise((900, 500), 20).convert('RGB').save(self.dir/'a.jpg', quality=88)

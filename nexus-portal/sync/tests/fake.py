@@ -30,6 +30,7 @@ def check(i):
     if len(roles) != len(set(roles)) or len(roles) > 12: bad('files', 'jede Rolle nur einmal')
     for f in i.get('files') or []:
         if not PATH.match(f['path']) or not 0 < f['bytes'] <= 50*1024*1024: bad('files', f['path'])
+        if not re.match(r'^[a-z]+/[a-z0-9.+-]+$', f['type']): bad('files', f'Art {f["type"]}')
     return out
 
 

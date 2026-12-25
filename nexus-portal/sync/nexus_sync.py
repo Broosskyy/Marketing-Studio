@@ -20,7 +20,7 @@ STATES = {'neu': 'neu', 'fassung': 'geändert', 'beschriftung': 'nur Text oder Z
 
 
 def arguments(argv):
-    p = argparse.ArgumentParser(prog='nexus-sync', add_help=False, description='Bringt Bilder, Filme, Berichte und Dokumente von Nexus Ascension ins Portal.', formatter_class=argparse.RawDescriptionHelpFormatter, epilog='''Befehle:
+    p = argparse.ArgumentParser(prog='nexus-sync', usage='nexus-sync [befehl] [schalter]', add_help=False, description='Bringt Bilder, Filme, Berichte und Dokumente von Nexus Ascension ins Portal.', formatter_class=argparse.RawDescriptionHelpFormatter, epilog='''Befehle:
   (keiner)                      finden, umwandeln, hochladen, was neu ist
   einrichten                    legt den Einstellungsordner an
   kopplung                      einmaliger Link für ein neues Handy, auch als QR-Code
@@ -30,7 +30,7 @@ def arguments(argv):
   aufraeumen                    blendet Inhalte aus, die es am PC nicht mehr gibt
   neu-aufbauen                  vergisst, was hochgeladen wurde, und gleicht alles neu ab
   nach-pruefung <Shots-Ordner>  Lauf nach einem Build oder einer Prüfrunde''')
-    p.add_argument('befehl', nargs='?', default='abgleich', choices=['abgleich', 'einrichten', 'kopplung', 'rueckmeldungen', 'antwort', 'speicher', 'aufraeumen', 'neu-aufbauen', 'nach-pruefung'], metavar='befehl')
+    p.add_argument('befehl', nargs='?', default='abgleich', choices=['abgleich', 'einrichten', 'kopplung', 'rueckmeldungen', 'antwort', 'speicher', 'aufraeumen', 'neu-aufbauen', 'nach-pruefung'], metavar='befehl', help=argparse.SUPPRESS)
     p.add_argument('rest', nargs='*', help=argparse.SUPPRESS)
     p.add_argument('--probe', action='store_true', help='nur zeigen, nichts ändern')
     p.add_argument('--nur', choices=PARTS, metavar='BEREICH', help='nur ein Bereich: '+', '.join(PARTS))
@@ -41,6 +41,7 @@ def arguments(argv):
     p.add_argument('--in-pruefung', action='store_true', help='bei antwort: Stand auf „In Prüfung“ setzen')
     p.add_argument('--stunden', type=int, default=24, help='bei kopplung: wie lange der Link gilt')
     p.add_argument('--hilfe', '-h', action='help', help='diese Hilfe')
+    p._positionals.title, p._optionals.title = '', 'Schalter'
     return p.parse_args(argv)
 
 

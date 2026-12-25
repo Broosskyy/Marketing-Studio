@@ -329,7 +329,7 @@ def guess(m):
             seconds = (spec.get('end') or whole)-(spec.get('start') or 0)
         return int(max(1, seconds)*min(spec.get('rate') or 4_200_000, 4_200_000)/8)
     n = m.path.stat().st_size
-    return int(min(n, conv.FULL_MAX)*1.25) if m.path.suffix.lower() in ('.jpg', '.jpeg') else int(min(n*.32, conv.FULL_MAX)+60_000)
+    return int(min(n, conv.FULL_MAX)*1.25) if m.path.suffix.lower() in ('.jpg', '.jpeg') else int(min(n*.14, conv.FULL_MAX)+40_000)
 
 
 def batches(jobs):

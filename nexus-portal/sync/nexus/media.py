@@ -17,7 +17,7 @@ FULL_MAX = 4_000_000
 VIDEO_MAX = 45_000_000
 RATE, RATE_SMALL = 6_000_000, 4_000_000     # bits per second at most, for 1080 and for 720 lines. More would only make a phone wait
 COLOUR = 'out_range=tv:out_color_matrix=bt709,format=yuv420p'      # what every phone expects. Game pictures come with full range, which some players show too dark
-TYPES = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.mp4': 'video/mp4', '.csv': 'text/csv; charset=utf-8', '.json': 'application/json'}
+TYPES = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.mp4': 'video/mp4', '.csv': 'text/csv', '.json': 'application/json'}
 Image.MAX_IMAGE_PIXELS = 250_000_000
 
 
@@ -110,12 +110,6 @@ def webp(im, quality):
     return b.getvalue()
 
 
-def jpeg(im, quality):
-    b = io.BytesIO()
-    im.save(b, 'JPEG', quality=quality, optimize=True, progressive=True, subsampling=0 if quality >= 90 else 2)
-    return b.getvalue()
-
-
 def thumb(im):
     """At most 480 px wide. Very tall sheets show their upper part, a strip 20 px wide helps nobody."""
     if im.height > im.width*1.6:
@@ -185,13 +179,13 @@ class Converter:
         if raw and not turned:
             s.add('full', '.jpg', raw, w=im.width, h=im.height)
         else:
-            for q in (90, 86, 82, 76, 70, 60):
-                data = jpeg(im, q)
-                if len(data) <= (FULL_MAX if im.width > 2000 or im.height > 2400 else 900_000) or q == 60:
+            for q in (88, 82, 74, 60, 40):          # WebP: half the size of a JPEG that looks the same, and every phone reads it
+                data = webp(im, q)
+                if len(data) <= FULL_MAX:
                     break
-            if len(data) > FULL_MAX:
+            else:
                 raise Bad('Bild bleibt auch verkleinert über 4 MB')
-            s.add('full', '.jpg', data, w=im.width, h=im.height)
+            s.add('full', '.webp', data, w=im.width, h=im.height)
         return s.write(self.work), face(im)
 
     def probe(self, path):
@@ -249,7 +243,7 @@ class Converter:
         try:
             most = min(h, spec.get('height') or 1080)
             for height in sorted({most, min(most, 720)}, reverse=True):
-                rate = min(VIDEO_MAX*8*.9/seconds-(160_000 if audio else 0), spec.get('rate') or (RATE if height > 720 else RATE_SMALL))
+                rate = min(VIDEO_MAX*8*.9/seconds-(160_000 if audio else 0), spec.get('rate') or (RATE if w*h*(height/h)**2 > 1_500_000 else RATE_SMALL))
                 if height > 720 and rate < 3_000_000:
                     continue
                 k = height/h

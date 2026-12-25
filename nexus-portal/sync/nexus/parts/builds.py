@@ -10,7 +10,7 @@ from . import quality
 
 def umlauts(c, text):
     """The text file for testers is written without umlauts. A word gets them back when the documents know it, all others stay as they are."""
-    known = {}
+    known = dict(c.rules['woerter']['umlaute'])
     for f in sorted(c.docs.glob('*.md')):
         for w in re.findall(r'[A-Za-zÄÖÜäöüß]*[ÄÖÜäöüß][A-Za-zÄÖÜäöüß]*', md.read(f)):
             plain = w
