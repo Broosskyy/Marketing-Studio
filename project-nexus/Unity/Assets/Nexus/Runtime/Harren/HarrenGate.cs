@@ -160,9 +160,9 @@ namespace Nexus
             bool first = Game.Profile.Raise("hm_seen");
             if (!first || !step) { Hud.Banner("HARRENMARK", Loc.T("The land that keeps its word")+"  ·  "+Prototypes.Tag); return; }
             Vector3 p = Game.Hero.transform.position, town = At("market"), castle = At("castle_yard"), way = Kit.Flat(town-p).normalized, side = Vector3.Cross(Vector3.up, way);
-            Vector3 hill = At("post_station");
             Cam.Direct(() => { Hud.Banner("HARRENMARK", Loc.T("The land that keeps its word")+"  ·  "+Prototypes.Tag); Radio.Play(HarrenTalks.Get("arrival"), () => Begin()); },
-                new Cam.Shot { A = hill-way*16+side*5+Vector3.up*3.2f, B = hill-way*6-side*2+Vector3.up*6.5f, LookA = hill+way*20+Vector3.up*3, LookB = town+Vector3.up*8, Time = 5.5f, FovA = 52, FovB = 44 },
+                // From behind her shoulder down the road between the two posts, until the hill gives the valley free.
+                new Cam.Shot { A = Out(-3.4f, 42.7f, -39), B = Out(-.8f, 44.2f, -8), LookA = Out(2.5f, 39.5f, -8), LookB = town+Vector3.up*10, Time = 5.5f, FovA = 54, FovB = 44 },
                 new Cam.Shot { A = Vector3.Lerp(p, town, .45f)+Vector3.up*34-side*24, B = Vector3.Lerp(p, town, .62f)+Vector3.up*27-side*6, LookA = town+Vector3.up*4, LookB = castle+Vector3.up*8, Time = 5, FovA = 46, FovB = 34 });
         }
 
