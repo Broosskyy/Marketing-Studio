@@ -1110,6 +1110,7 @@ Anlass: „Weitermachen". Bisher gab es im Mehrspieler nur einen Platz, und Mits
 - **Verzögerte Leitung** (rund 150 ms Ping, je Platz ein Kampf): Das eigene Bild liegt im Mittel weniger als 0,1 Bildpunkte neben dem Server, in 95 % der Fälle unter 4.
 - **Last:** 64 Arenen mit 256 Spielern auf allen vier Plätzen: im Mittel 13 ms je Schritt, schlechtester 22, erlaubt sind 50.
 - **Spielstände:** kein neues Feld.
+- **Beim Prüfen gefunden und behoben:** Im Browser meldete der Ladebalken manchmal noch einen Fortschritt, wenn das Ladebild schon weg war (Skriptfehler seit Paket 103, ohne Folgen im Spiel). `tools/web_first_load.js` löst den Fall jetzt bei jedem Lauf aus.
 - **Browser:** Online-Ausgabe über eine verschlüsselte Dauerverbindung gespielt (Magmaschmiede): 20,4 Schritte pro Sekunde, Neuverbindung nach Abbruch. Einmalige Prüfung.
 - **Nicht geprüft:** echte Menschen, echte Handys, Mobilfunk. Die Balance stammt von Bots, die neuen Töne sind gemessen, aber nicht von einem Menschen angehört.
-- **Geprüft:** Spieltest 1602, Online-Gesamttest 73, Server 19/36/13/17/16/22/5, Online-Seiten in drei Größen und mit zwei Kamera-Aussparungen, Sprachscan Deutsch und Englisch.
+- **Geprüft:** Spieltest 1602, Online-Gesamttest 73, Server 19/36/13/17/16/22/5, Online-Seiten in drei Größen und mit zwei Kamera-Aussparungen, Sprachscan Deutsch und Englisch, Webseite, Dashboard 19, Web-Ausgabe: erster Aufruf 10/10, Update 10/10, Spielstand-Umzug 9/9, App-Wechsel 9/9.

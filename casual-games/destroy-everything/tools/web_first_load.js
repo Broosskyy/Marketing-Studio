@@ -56,6 +56,9 @@ const server = http.createServer((q, r) => {
 	const running = (p) => p.waitForFunction(() => !document.getElementById('status'), null, { timeout: 40000 }).then(() => true, () => false);
 	check(await running(page) && broken === 1, 'the button loads the game, one more broken line does not stop it'); await page.close(); mode = 'good';
 	const errors = [], first = await open(390, 780, 'de-DE', errors); sent = 0;
+	// The engine may report its progress once more when the picture of the start is already gone. Here it always does.
+	await first.addInitScript(() => { const frame = window.requestAnimationFrame.bind(window);
+		window.requestAnimationFrame = (f) => { if (f.name !== 'animateProgress') return frame(f); const late = () => document.getElementById('status') ? setTimeout(late, 100) : frame(f); return setTimeout(late, 100); }; });
 	if (speed) { const line = await first.context().newCDPSession(first); await line.send('Network.enable'); await line.send('Network.emulateNetworkConditions', { offline: false, latency: 60, downloadThroughput: speed * 125000, uploadThroughput: 250000 }); }
 	const begin = Date.now(); await first.goto(ADDRESS, { waitUntil: 'commit' }); const started = await running(first), seconds = (Date.now() - begin) / 1000;
 	check(started && sent / 1e6 < LIMIT, `the first visit loads ${(sent / 1e6).toFixed(1)} MB (limit ${LIMIT})` + (speed ? `, started after ${seconds.toFixed(0)} s at ${speed} Mbit/s` : ''));

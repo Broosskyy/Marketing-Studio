@@ -14,6 +14,7 @@ FILES=["index.html","index.js","index.wasm","index.pck","index.audio.worklet.js"
 
 # Text beside the progress bar: percent while loading, then the game unpacks for a moment.
 TEXT_SCRIPT="""					const text = document.getElementById('status-text'), percent = Math.min(100, Math.floor(100 * current / total));
+					if (!text) return;	// one last report after the picture of the start is gone
 					text.textContent = percent < 100 ? `${text.dataset.load} ${percent} %` : text.dataset.start;
 					clearTimeout(text.stalled);
 					if (percent < 100) {
