@@ -54,9 +54,9 @@ namespace Nexus
             Controls.LetGo(); yield return Within(() => Cam.Directing, 2); yield return Within(() => !Cam.Directing, 12); Check("the film has its titan", BridgeToll.Now); var fight = StartCoroutine(TollFight(false)); yield return Span(14); StopCoroutine(fight); Close("The Bridge Toll");
 
             // 5: up to an island, with the valley underneath
-            h.Heal(9999); h.Teleport(Harren.On("gate")+new Vector3(10, .2f, 30), 0); Look.Hour = 17.4f; Look.Refresh(); yield return Wait(2.5f); Vector3 isle = Harren.On("isle_1"), start = h.Center; Cam.Face(isle-start); yield return Wait(1);
+            h.Heal(9999); h.Teleport(Harren.On("gate")+new Vector3(10, .2f, 30), 0); Look.Hour = 17.4f; Look.Refresh(); yield return Wait(2.5f); Vector3 isle = Harren.On("isle_2"), start = h.Center; Cam.Face(isle-start); yield return Wait(1);
             Open(); h.TakeOff(); yield return Span(.7f);
-            for (float t = 0; t < 13; t += Time.deltaTime) { Vector3 d = isle+Vector3.up*4.5f-h.Center; float far = Kit.Flat(d).magnitude; if (far < 5) break; Glide(d, 2.4f); Controls.AutoMove = Vector2.up*Mathf.Clamp(far/18, .3f, 1); Controls.Keep("boost", far > 42); if (!h.Flying && !h.Dead) h.TakeOff(); yield return null; }
+            for (float t = 0; t < 16; t += Time.deltaTime) { Vector3 d = isle+Vector3.up*4.5f-h.Center; float far = Kit.Flat(d).magnitude; if (far < 5) break; Glide(d, 2.4f); Controls.AutoMove = Vector2.up*Mathf.Clamp(far/18, .3f, 1); Controls.Keep("boost", far > 42); if (!h.Flying && !h.Dead) h.TakeOff(); yield return null; }
             Controls.LetGo(); if (h.Flying) Controls.Press("fly"); Vector3 out_ = Kit.Flat(Harren.At("castle_yard")-h.Center).normalized+Vector3.down*.12f; for (float t = 0; t < 4.5f; t += Time.deltaTime) { Glide(out_, 1.3f); yield return null; }
             Close("Up to an island"); Check("the film ends on the island", (h.transform.position-isle).magnitude < 25);
 

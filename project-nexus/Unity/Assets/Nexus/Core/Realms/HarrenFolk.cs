@@ -31,11 +31,11 @@ namespace Nexus
         public static readonly Person[] All =
         {
             new Person { Id = "Edda", Job = "Post woman without post", Body = "base_f2", Hair = "bun", Wear = "c_worker", Skin = 2, HairColour = 8, Eyes = 4, Garb = "robe:1 belt collar:0 bag",
-                Day = new[] { new Stay(6, "market", -5.5f, 3.5f, 160, "idle"), new Stay(12.5f, "well", 2.2f, 1.6f, 230, "talk"), new Stay(14, "market", -5.5f, 3.5f, 160, "idle"), new Stay(20.5f, "tavern", 1.5f, 3.2f, 200, "talk") } },
+                Day = new[] { new Stay(6, "market", -1.6f, 3.4f, 160, "idle"), new Stay(12.5f, "well", 2.2f, 1.6f, 230, "talk"), new Stay(14, "market", -1.6f, 3.4f, 160, "idle"), new Stay(20.5f, "tavern", 1.5f, 3.2f, 200, "talk") } },
             new Person { Id = "Wendel", Job = "Miller", Body = "base_m2", Hair = "none", Wear = "c_worker", Skin = 1, HairColour = 8, Eyes = 0, Height = 1.03f, Garb = "apron:7 cap:7",
-                Day = new[] { new Stay(5, "mill", 0, 5, 0, "inspect"), new Stay(20, "tavern", -1.8f, 3.6f, 160, "talk"), new Stay(23, "mill", 1.5f, 5.5f, 20, "idle") } },
+                Day = new[] { new Stay(5, "mill", .3f, 1.2f, 0, "inspect"), new Stay(20, "tavern", -1.8f, 3.6f, 160, "talk"), new Stay(23, "mill", 1.2f, 1.4f, 20, "idle") } },
             new Person { Id = "Ruprecht", Job = "Captain of a very small guard", Body = "base_m2", Hair = "swept", Wear = "c_worker", Skin = 3, HairColour = 7, Eyes = 5, Height = 1.05f, Garb = "tabard:0 cape:0 kettle", Gait = "fighter",
-                Day = new[] { new Stay(6, "castle_gate", 2.6f, 3, 10, "guard"), new Stay(12, "castle_yard", 0, 4, 0, "inspect"), new Stay(14, "castle_gate", 2.6f, 3, 10, "guard"), new Stay(22, "castle_gate", -2.6f, 2.4f, -10, "guard") } },
+                Day = new[] { new Stay(6, "castle_gate", 1.8f, 7.5f, 10, "guard"), new Stay(12, "castle_yard", 0, 4, 0, "inspect"), new Stay(14, "castle_gate", 1.8f, 7.5f, 10, "guard"), new Stay(22, "castle_gate", -2.6f, 2.4f, -10, "guard") } },
             new Person { Id = "Jorin", Job = "Ferryman", Body = "base_m1", Hair = "crop", Wear = "mechanic", Skin = 5, HairColour = 0, Eyes = 1, Garb = "cloak:3 straw", 
                 Day = new[] { new Stay(5, "ferry", 0, 2.2f, 180, "idle"), new Stay(21, "tavern", 3.4f, 2.4f, 250, "talk"), new Stay(23.5f, "ferry", 1, 3, 90, "sit") } },
             new Person { Id = "Berta", Job = "Smith", Body = "base_f2", Hair = "crop", Wear = "c_worker", Skin = 4, HairColour = 9, Eyes = 2, Height = 1.05f, Garb = "leather", Gait = "fighter",

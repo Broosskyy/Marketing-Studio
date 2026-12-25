@@ -167,9 +167,9 @@ void NxAged(NxVaryings i, float3 n, float3 t, float3 b, float2 uv, inout NxSurfa
     {
         float3 w3 = n*n; float2 far_ = p.zy*w3.x+p.xz*w3.y+p.xy*w3.z; float4 a = SAMPLE_TEXTURE2D(_NxNoiseTex, sampler_NxNoiseTex, far_*.013+.2), c = SAMPLE_TEXTURE2D(_NxNoiseTex, sampler_NxNoiseTex, far_.yx*.061);
         float3 big = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv.yx*.23+.4).rgb, mid = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, float2(uv.x*.62+uv.y*.31, uv.y*.62-uv.x*.31)).rgb;
-        s.albedo = lerp(s.albedo, _Color.rgb*(big*.75+mid*.55+.02)*.8, .70*lerp(.7, 1, smoothstep(.35, .65, a.r))); s.normalWS = normalize(lerp(s.normalWS, n, .78));
+        s.albedo = lerp(s.albedo, _Color.rgb*(big*.75+mid*.55+.02)*.8, .70*lerp(.7, 1, smoothstep(.35, .65, a.r))); s.normalWS = normalize(lerp(s.normalWS, n, .88));
         float layer = NxNoise(float3(p.y*.55+a.r*5, 2, a.g*2))*.6+NxNoise(float3(p.y*1.9+c.r*2, 7, 1))*.4; s.albedo *= lerp(.76, 1.16, smoothstep(.25, .75, layer))*lerp(float3(.93, .97, 1.03), float3(1.07, 1, .91), smoothstep(.3, .7, a.g*.5+c.r*.5));
-        float damp_ = SAMPLE_TEXTURE2D(_NxNoiseTex, sampler_NxNoiseTex, float2((p.x+p.z)*.07, p.y*.009)).r, moss = saturate(smoothstep(.42, .85, n.y+(c.g-.5)*.7)*.80*smoothstep(.38, .62, a.g+c.r*.2)+smoothstep(.66, .84, damp_)*.40*smoothstep(.45, .65, c.r)); s.albedo = lerp(s.albedo, lerp(float3(.075, .115, .030), float3(.16, .20, .055), c.g), moss*.85); s.smoothness *= 1-.6*moss;
+        float damp_ = SAMPLE_TEXTURE2D(_NxNoiseTex, sampler_NxNoiseTex, float2((p.x+p.z)*.07, p.y*.009)).r, moss = saturate(smoothstep(.55, .95, n.y+(c.g-.5)*.7)*.80*smoothstep(.38, .62, a.g+c.r*.2)+smoothstep(.70, .86, damp_)*.34*smoothstep(.45, .65, c.r)); s.albedo = lerp(s.albedo, lerp(float3(.070, .100, .034), float3(.135, .165, .060), c.g), moss*.85); s.smoothness *= 1-.6*moss;
         flat_ = 0; wall = 0;
     }
     // Ground: broad worn and stained areas, cooler where it is dark.

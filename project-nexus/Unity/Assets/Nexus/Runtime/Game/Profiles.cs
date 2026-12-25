@@ -96,12 +96,12 @@ namespace Nexus
                 ShadowDistance = 380, Cascades = 4, ShadowSize = 8192, SoftShadow = 3, ShadowMinSize = .5f, ContactShadow = .9f, ContactSteps = 16, Occlusion = true, ShaftSteps = 28, ProbeSize = 512, ProbeEvery = 3, Lamps = 80, LampShadows = 6, Flashes = 14,
                 Particles = 1.6f, ParticleLimit = 9000, Surfaces = 160, Grass = 1.6f, GrassFar = 200, Clouds = 4096, Mirror = 36, Dither = 1, Blur = true, Bokeh = true,
             },
-            // For screens with 3840 x 2160 pixels and more and the graphics cards that go with them. Everything that a large screen shows and a small one hides is raised: shadow, mirrors, distance, density.
+            // For screens with 3840 x 2160 pixels and more and the graphics cards that go with them. Everything that a large screen shows and a small one hides is raised: shadow distance, mirrors, probes, meadows, clouds. Lamps, flashes and particles stay as in Cinematic, more of them could not be measured or seen.
             new QualityProfile
             {
                 Key = "UltraPlus", Name = "Ultra+ UHD", Tier = 4, Megapixels = 99, MinScale = 1, Upscaler = UpscalingFilterSelection.STP, Smoothing = AntialiasingMode.TemporalAntiAliasing, Lod = 4.5f,
-                ShadowDistance = 480, Cascades = 4, ShadowSize = 8192, SoftShadow = 3, ShadowMinSize = .3f, ContactShadow = .95f, ContactSteps = 16, Occlusion = true, ShaftSteps = 32, ProbeSize = 1024, ProbeEvery = 3, Lamps = 96, LampShadows = 6, Flashes = 16,
-                Particles = 1.8f, ParticleLimit = 11000, Surfaces = 200, Grass = 2.1f, GrassFar = 260, Clouds = 6144, Mirror = 40, Dither = 1, Blur = true, Bokeh = true,
+                ShadowDistance = 480, Cascades = 4, ShadowSize = 8192, SoftShadow = 3, ShadowMinSize = .5f, ContactShadow = .95f, ContactSteps = 16, Occlusion = true, ShaftSteps = 32, ProbeSize = 1024, ProbeEvery = 3, Lamps = 80, LampShadows = 6, Flashes = 14,
+                Particles = 1.6f, ParticleLimit = 9000, Surfaces = 200, Grass = 2.1f, GrassFar = 260, Clouds = 6144, Mirror = 40, Dither = 1, Blur = true, Bokeh = true,
             },
         };
 

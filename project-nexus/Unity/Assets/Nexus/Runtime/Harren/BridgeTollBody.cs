@@ -87,7 +87,7 @@ namespace Nexus
         void Ring(float power, float pitch = 1) { bellV += 34*power*(bellV >= 0 ? 1 : -1); Sfx.Play("hm_bell", bell.position, Mathf.Clamp01(.5f+.5f*power), .55f*pitch, 60, 0); Fx.Light(bell.position+transform.forward*3, Fx.Amber, 40*power, 26, .7f); }
         void Light(float hit, float open) { foreach (var m in mine) if (m != bright && m != seam && m.HasProperty(Kit.StateId)) m.SetVector(Kit.StateId, new Vector4(1, hit, 0, 0)); bright.SetColor(Kit.EmissionId, emission*(.45f+.35f*Mathf.Sin(age*1.7f)*.4f+open*(1.5f+.6f*Mathf.Sin(age*9)))); }
         /// <summary>Amber while it knocks, the blue of the river while it searches, white gold when the bell speaks. Red stays with the warnings.</summary>
-        static readonly Color[] heat = { new Color(1, .50f, .13f), new Color(1, .50f, .13f), new Color(.30f, .62f, 1), new Color(1, .80f, .52f) }, deep = { new Color(.62f, .20f, .05f), new Color(.62f, .20f, .05f), new Color(.08f, .24f, .70f), new Color(1.1f, .52f, .14f) };
+        static readonly Color[] heat = { new Color(1, .50f, .13f), new Color(1, .50f, .13f), new Color(.30f, .62f, 1), new Color(1, .68f, .36f) }, deep = { new Color(.62f, .20f, .05f), new Color(.62f, .20f, .05f), new Color(.08f, .24f, .70f), new Color(1.1f, .52f, .14f) };
         Color hot = heat[0], dim = deep[0]; float beatT, surge;
         void Heat(float dt)
         {

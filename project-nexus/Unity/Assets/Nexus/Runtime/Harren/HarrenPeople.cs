@@ -136,7 +136,7 @@ namespace Nexus
             // Something to do for the hands.
             if (s.Out && s.S.Pose != s.A.Pose && now < 60 && !s.A.Rig.Acting && Kit.Chance(.16f)) s.A.Act(s.S.Pose, 3);
         }
-        static readonly HarrenFolk.Stay yard = new HarrenFolk.Stay(0, "castle_yard", 1.8f, 2.6f, 200, "idle"), table = new HarrenFolk.Stay(0, "market", -1.6f, 3.4f, 160, "idle"), gatePost = new HarrenFolk.Stay(0, "castle_gate", 2.6f, 3, 10, "guard"), door = new HarrenFolk.Stay(0, "mill", 1.5f, 5.5f, 20, "idle");
+        static readonly HarrenFolk.Stay yard = new HarrenFolk.Stay(0, "castle_yard", 1.8f, 2.6f, 200, "idle"), table = new HarrenFolk.Stay(0, "market", -1.6f, 3.4f, 160, "idle"), gatePost = new HarrenFolk.Stay(0, "castle_gate", 1.8f, 7.5f, 10, "guard"), door = new HarrenFolk.Stay(0, "mill", 1.2f, 1.4f, 20, "idle");
         /// <summary>Whoever the thread needs waits where the marker says, at any hour.</summary>
         HarrenFolk.Stay Forced(string who)
         {

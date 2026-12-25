@@ -85,6 +85,8 @@ namespace Nexus
         }
 
         /// <summary>Brightness of a lamp now. Rooms keep theirs around the clock, the street goes by the light outside.</summary>
+        /// <summary>A lamp an arm away from a speaking face would burn the skin out in the picture.</summary>
+        static float Beside(Vector3 p) => Conversation.Active ? Mathf.Clamp((p-Conversation.Face).sqrMagnitude/20, .12f, 1) : 1;
         float Level(in Lamp l)
         {
             if (l.Room != null) return l.Room.Def.lamp;
@@ -125,7 +127,7 @@ namespace Nexus
                 s.L.transform.position = l.P;
                 s.L.color = l.C;
                 s.L.range = l.Range*1.15f;
-                s.L.intensity = l.Power*Level(l)*o.On*s.On*.8f;
+                s.L.intensity = l.Power*Level(l)*o.On*s.On*.8f*Beside(l.P);
                 Shaded++;
             }
             foreach (var s in slots)
@@ -140,7 +142,7 @@ namespace Nexus
                 s.L.color = l.C;
                 s.L.range = l.Range;
                 float shade = s.Shade >= 0 ? shades[s.Shade].On : 0;
-                s.L.intensity = l.Power*Level(l)*s.On*(1-shade*.8f);
+                s.L.intensity = l.Power*Level(l)*s.On*(1-shade*.8f)*Beside(l.P);
                 if (!s.L.enabled) s.L.enabled = true;
                 Lit++;
             }

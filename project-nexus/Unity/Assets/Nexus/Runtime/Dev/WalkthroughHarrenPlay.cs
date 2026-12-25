@@ -21,6 +21,7 @@ namespace Nexus
                 yield return Wait(.5f); yield return Shot("folk_"+p.Id); Cam.Skip(); yield return null;
             }
             // a row of villagers and armour on the open field
+            if (Harren.Has("line_field")) { h.Teleport(Harren.On("line_field")+Vector3.up*.2f, 0); yield return Wait(1.5f); }
             var row = new GameObject("row").transform; Vector3 o = h.transform.position+new Vector3(0, 0, 9); var names = new List<Rig>();
             for (int i = 0; i < 11; i++) { var m = Harren.Sample(i, row); Vector3 q = o+new Vector3((i-5)*1.05f, 2, 0); if (Kit.Ground(q, out var g, 3, 20)) q = g.point; m.transform.SetPositionAndRotation(q, Quaternion.Euler(0, 180, 0)); var r = Rig.On(m); r.Play("idle", 0); names.Add(r); }
             for (int turn = 0; turn < 2; turn++)
@@ -126,7 +127,7 @@ namespace Nexus
         {
             var h = Game.Hero; Game.Profile.Raise("hm_gate"); Game.Profile.Raise("hm_seen"); Harren.I.Direct("post_station"); yield return Until(() => Harren.Inside && !Harren.Crossing, 40); Look.Drift = false; Look.Hour = 18.4f; Look.Refresh(); yield return Wait(1); Check("the islands are there", Isles.There); if (!Isles.There) yield break; var s = Harren.I.GetComponent<Isles>();
             for (int i = 0; i < 3; i++) { string a = "isle_"+(i+1); Vector3 p = Harren.On(a); h.Teleport(p+Quaternion.Euler(0, Harren.Yaw(a), 0)*new Vector3(-1, .2f, -5), Harren.Yaw(a)); Cam.Face(s.Chime(i)-h.transform.position); yield return Wait(2.2f); yield return Shot(a); }
-            h.Teleport(Harren.On("isle_1")+Quaternion.Euler(0, Harren.Yaw("isle_1"), 0)*new Vector3(-1.4f, .2f, -1.9f), Harren.Yaw("isle_1")); yield return Wait(.8f); yield return Shot("table"); Controls.Press("use"); yield return Wait(.8f); Check("the table is a secret", Game.Profile.Flag("hm_secret_7"));
+            h.Teleport(Harren.On("isle_1")+Quaternion.Euler(0, Harren.Yaw("isle_1"), 0)*new Vector3(-1.4f, .2f, -1.9f), Harren.Yaw("isle_1")); yield return Wait(.8f); yield return Shot("table"); var seat = Use.All.Find(x => Kit.Flat(x.At-h.transform.position).magnitude < 6); if (seat != null) yield return WalkTo(seat.At, 1.4f, 6); yield return Wait(.3f); Controls.Press("use"); yield return Wait(.8f); Check("the table is a secret", Game.Profile.Flag("hm_secret_7"));
             h.Teleport(Harren.On("gate")+new Vector3(8, .2f, 8), 0); yield return Wait(2); yield return Shot("isles_from_gate"); h.Heal(999); int k = 0; foreach (int i in new[] { 0, 2, 1 }) { float t = 0; if (!h.Flying) h.TakeOff(); while (!s.Sung(i) && t < 40) { t += Time.unscaledDeltaTime; Vector3 to = s.Chime(i)-h.Center; Aim(s.Chime(i)); Controls.AutoMove = Vector2.up; Controls.Keep("boost", to.magnitude > 20); if (!h.Flying && !h.Dead) h.TakeOff(); yield return null; } if (++k < 3) StartCoroutine(Later("chime_"+k, .3f)); }
             Controls.LetGo(); yield return Wait(.8f); yield return Shot("three_winds"); Check($"the three winds can be flown ({Game.Profile.Record("hm_winds"):0.0} s)", Game.Profile.Flag("hm_winds")); Look.Drift = true;
         }
