@@ -77,6 +77,8 @@ namespace Nexus
         Clouds dome;
         Weather falling;
 #endif
+        /// <summary>How high the sun stands, 0 at the horizon and at night, 1 from about forty degrees on.</summary>
+        float high = 1;
         float boomAt = -1;
         Vector3 boom;
         /// <summary>The clouds in the sky fit to the hour and the weather. Pictures of a test wait for it.</summary>
@@ -502,7 +504,16 @@ namespace Nexus
 
             Vector3 toLight = -sun.transform.forward;
             if (classic || region != null) Ambience.Sky(top, mid, low, fog, sunColour*power, toLight, Night, mood);
-            else Ambience.Sky(top*air.Shade, mid*air.Shade, low*air.Shade, fog*air.Shade, sunColour*power, toLight, Night, mood);
+            else
+            {
+                // The sky may be as violet as it wants, what it throws on walls and ground keeps only a part of that. Otherwise stone, grass and wood all take the same colour, most of all under a low sun.
+                float keep = Mathf.Lerp(.42f, .72f, day ? Mathf.Clamp01(toLight.y*1.5f) : .25f);
+                Color Pale(Color c) { float l = Ambience.Lum(c); return Color.Lerp(new Color(l, l, l*1.04f), c, keep)*air.Shade; }
+                Ambience.Sky(Pale(top), Pale(mid), Pale(low), Pale(fog), sunColour*power, toLight, Night, mood);
+                RenderSettings.ambientSkyColor = (Color.Lerp(Pale(top), Pale(mid), .55f)*1.15f).gamma;
+                RenderSettings.ambientEquatorColor = (Color.Lerp(Pale(mid), Pale(low), .5f)*.82f).gamma;
+                high = day ? Mathf.Clamp01(toLight.y*1.5f) : 0;
+            }
             Heavens(classic || region != null, air, sunColour*power, mid*air.Shade, grey);
             float size = classic || region != null ? CloudSize : air.Size;
             drift += new Vector2(.7f, .35f)*(dt*(1+Now.Wind*5)/size*6);
@@ -550,7 +561,7 @@ namespace Nexus
             Vector("_NxWhirl", new Vector4(at.x, at.y, at.z, air.WhirlPower > .01f ? Mathf.Clamp(air.Whirl.w/far, .10f, .55f) : 0));
             Vector("_NxWhirlTint", new Vector4(air.WhirlColour.r, air.WhirlColour.g, air.WhirlColour.b, air.WhirlPower*Mathf.Lerp(.75f, 1.1f, Night)*(1-grey*.4f)));
             // The edge has to beat a wall that stands in the sun, so it grows with the light of the hour. In rooms the lamps do most of it.
-            Color warm = light*(.62f*air.Rim*room), cool = (sky*1.5f+new Color(.10f, .06f, .26f))*(air.Rim*room);
+            Color warm = light*(1.0f*air.Rim*room), cool = (sky*2.4f+new Color(.12f, .08f, .30f))*(air.Rim*room);
             Vector("_NxRimWarm", warm);
             Vector("_NxRimCool", cool);
         }
@@ -576,7 +587,7 @@ namespace Nexus
                 open.Tint = Mathf.Lerp(open.Tint, open.Tint*c.Warmth, day);
                 open.Contrast += c.Contrast*day;
                 open.Colour += c.Colour*day;
-                open.Split = c.Split*Mathf.Lerp(1, .35f, Night)*(1-Now.Grey*.5f);
+                open.Split = c.Split*Mathf.Lerp(.35f, 1, high)*(1-Now.Grey*.5f);
             }
             if (Studio && Showroom.I) Ambience.Stage = Mathf.MoveTowards(Ambience.Stage, stage[Mathf.Clamp(Showroom.I.Light, 0, stage.Length-1)], Time.unscaledDeltaTime*2);
             int tier = Profiles.Now.Tier;
@@ -690,7 +701,7 @@ namespace Nexus
             for (int i = 0; i < glows.Count; i++)
             {
                 var g = glows[i];
-                float k = Mathf.Lerp(g.Day, 1, Mathf.Max(Mathf.InverseLerp(.25f, .6f, Night), Now.Grey*.6f));
+                float k = Mathf.Lerp(g.Day, 1, Mathf.Max(Mathf.InverseLerp(.25f, .6f, Night), Now.Grey*.6f, Climate.Old || Buried ? 0 : Mathf.InverseLerp(.34f, .16f, high)*.8f));
                 if (!g.M || Mathf.Abs(k-g.Last) < .01f) continue;
                 g.Last = k;
                 g.M.SetColor(Kit.EmissionId, g.Full*k);
@@ -718,7 +729,10 @@ namespace Nexus
             grade.contrast.value = 0;
             // Gamma instead of exposure: dark parts open up while the sky and lamps keep their drawing.
             tone.gamma.value = new Vector4(1, 1, 1, Settings.Brightness/bend-1);
-            grade.postExposure.value = Mathf.Clamp(g.exposure+here.Exposure+Auto+Exposure, -.8f, 1.8f)+hold;
+            // The new picture has a stronger sun and richer colours, the same flash would fill it with one flat colour. It is shorter there and bleaches instead of dyeing.
+            float burst = Climate.Old ? Exposure : Mathf.Min(Exposure, .15f+Exposure*.5f);
+            if (!Climate.Old) grade.saturation.value -= Mathf.Clamp01(Exposure)*22;
+            grade.postExposure.value = Mathf.Clamp(g.exposure+here.Exposure+Auto+burst, -.8f, 1.8f)+hold;
             bloom.intensity.value = g.bloom*Mathf.Lerp(1, .8f, Mathf.Clamp01(Exposure))+Now.Fold*.10f;
             // Shadows lean toward the sky, lights toward the sun. Only in the open and never in the old picture.
 #if !NEXUS_SIM
