@@ -46,6 +46,6 @@ float3 NxFigureFill(float3 n, float3 v) { return _NxFigure.rgb*(.35+.65*saturate
 // Far away a thin edge falls between the pixels, so it gets wider there.
 float3 NxFigureRim(float3 n, float3 v, float3 p) { float r = pow(1-saturate(dot(n, v)), lerp(3, 1.5, saturate((distance(p, _WorldSpaceCameraPos)-4)/20))); float field = _NxAnomaly.w > .01 ? saturate((_NxAnomaly.w-distance(p, _NxAnomaly.xyz))/4) : 0; float3 old = _NxFigure.rgb*(_NxFigure.w*r*saturate(.55+.45*n.y))+float3(.34, .62, .78)*(field*r*.55); if (dot(_NxRimWarm.rgb, 1) < 1e-4) return old;
     // The drawn edge: a clear line close by, a wider one far off. Warm where the light stands, violet on the other side.
-    float away = saturate((distance(p, _WorldSpaceCameraPos)-3)/22), f = 1-saturate(dot(n, v)), line_ = smoothstep(lerp(.62, .34, away), lerp(.94, .80, away), f), side = dot(n, _MainLightPosition.xyz);
+    float away = saturate((distance(p, _WorldSpaceCameraPos)-3)/22), f = 1-saturate(dot(n, v)), line_ = smoothstep(lerp(.54, .30, away), lerp(.84, .72, away), f), side = dot(n, _MainLightPosition.xyz);
     return old*.7+(_NxRimWarm.rgb*saturate(side*1.1+.15)+_NxRimCool.rgb*saturate(.55-side*.9))*line_*saturate(.62+.38*n.y); }
 #endif

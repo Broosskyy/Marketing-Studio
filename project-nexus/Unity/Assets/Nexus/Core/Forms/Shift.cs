@@ -116,6 +116,9 @@ namespace Nexus
                 new[] { S("release", .30f, Reveal.Swarm, marks: (0f, "release")), S("fade", .45f, Reveal.Glow, sw: true, marks: (.35f, "done")) });
             // Oath: light gathers around her while a circle of signs draws itself on the ground, it bursts and she kneels in mail, plate after plate closes as she rises,
             // shield and sword come last and the wave runs out over the ground.
+            Add("mist",
+                new[] { S("gather", .40f, Reveal.None, move: .3f, breaks: true, marks: (0f, "gather")), S("billow", .70f, Reveal.Swarm, move: .2f, sw: true, suffers: .5f, marks: new[] { (0f, "burst"), (.80f, "eyes") }), S("float", .45f, Reveal.Swarm, move: .6f, suffers: .7f, marks: (.35f, "done")) },
+                new[] { S("open", .30f, Reveal.Swarm, marks: (0f, "open")), S("fade", .40f, Reveal.Glow, sw: true, marks: (.2f, "done")) });
             Add("crust",
                 new[] { S("gather", .45f, Reveal.None, move: .2f, breaks: true, marks: (0f, "gather")), S("stones", .95f, Reveal.Plates, move: 0, sw: true, suffers: .5f, marks: new[] { (0f, "burst"), (.18f, "stone"), (.34f, "stone"), (.50f, "stone"), (.66f, "pipes") }), S("rise", .55f, Reveal.Plates, move: .4f, suffers: .7f, marks: new[] { (.02f, "eyes"), (.40f, "done") }) },
                 new[] { S("open", .40f, Reveal.Plates, marks: (0f, "open")), S("rest", .35f, Reveal.Glow, sw: true, marks: (.2f, "done")) });

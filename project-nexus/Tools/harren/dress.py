@@ -120,7 +120,7 @@ def all_(L):
     L.TOPS['isle_2'] = (222, isle('isle_b', 222, 96, 286, 60, 1, (('tree_oak_a', -7, 3, 0, .9, 1), (BL, 7, 6, 50, 1.1, 1), ('ruin_arch', 0, 8, -20, 1.25, 1), ('crystal_a', 7.5, -5, 0, 1, 1), ('crystal_b', -8, -5, 40, 1.2, 1), ('rock_a', -3, -9, 0, .8, 1), ('rocks', 3, -7, 0, 1, 2), ('bush_rose', 4, 2, 0, 1, 2), ('fern_bush', -4, 8, 0, 1, 2))), 286, 20)
     L.TOPS['isle_3'] = (58, isle('isle_c', 58, 82, 196, 200, 1, ((BL, -6, -3, 0, 1.15, 1), (BM, 4, 7, 90, 1.1, 1), ('ruin_arch', 5, -4, 60, 1.1, 1), ('crystal_b', -4, 7, 0, 1.3, 1), ('shrine', 0, 5, 180, 1, 1), ('rock_c', 7, 3, 0, 1, 2), ('fern_bush', -7, 3, 0, 1, 2), ('bush_rose', 2, -8, 0, 1, 2))), 196, 340)
     arches = [('ruin_arch', x, -19+d, t, 3.4, 1) for x, d, t in ((-26, 3, 7), (-10, 0, 3), (6, 0, 183), (22, 2.5, -8))]
-    isle('isle_d', -62, 132, 292, 0, 1, (*arches, ('castle_keep', 13, 6, 25, .8, 1), ('tree_oak_a', -24, 6, 0, 1.5, 1), ('tree_oak_c', -32, 0, 40, 1.3, 1), (BL, -14, 9, 0, 1.6, 1), (BM, 30, 2, 0, 1.6, 1), ('tree_fir_a', 26, 14, 0, 1.2, 1), ('tree_fir_b', 32, 10, 0, 1.1, 1), ('tree_oak_b', -4, 18, 0, 1.4, 1), ('crystal_a', -18, -25, 0, 2, 1), ('crystal_b', -21, -23, 0, 2, 1), ('rock_a', 2, -26, 0, 2, 1), ('rock_b', 28, -13, 0, 2, 1)))
+    isle('isle_d', -62, 104, 292, 0, 1, (*arches, ('castle_keep', 13, 6, 25, .8, 1), ('tree_oak_a', -24, 6, 0, 1.5, 1), ('tree_oak_c', -32, 0, 40, 1.3, 1), (BL, -14, 9, 0, 1.6, 1), (BM, 30, 2, 0, 1.6, 1), ('tree_fir_a', 26, 14, 0, 1.2, 1), ('tree_fir_b', 32, 10, 0, 1.1, 1), ('tree_oak_b', -4, 18, 0, 1.4, 1), ('crystal_a', -18, -25, 0, 2, 1), ('crystal_b', -21, -23, 0, 2, 1), ('rock_a', 2, -26, 0, 2, 1), ('rock_b', 28, -13, 0, 2, 1)))
     isle('isle_g', 372, 150, 470, 200, 1.25, (('tree_fir_a', -8, 6, 0, 1.1, 1), ('tree_fir_a', 9, 9, 40, 1.2, 1), ('tree_fir_b', 2, -10, 0, 1.3, 1), (BL, -12, -6, 0, 1.4, 1), ('ruin_arch', 4, 0, 40, 2.6, 1), ('crystal_a', 12, -9, 0, 2, 1)))
     isle('isle_e', 34, 176, 580, 0, 1.6, (('tree_oak_a', -14, 3, 0, 1.2, 1), (BL, 13, -4, 0, 1.4, 1), ('tree_fir_a', -19, -2, 0, 1, 1), ('tree_fir_b', 4, 4, 0, 1.1, 1), ('shrine', 0, -5, 180, 2.2, 1)))
     isle('isle_g', -300, 156, 560, 70, .9, (('tree_fir_a', -7, 5, 0, 1.2, 1), ('tree_fir_b', 8, -6, 0, 1.2, 1), ('tree_oak_c', 2, 6, 40, 1, 1)))
@@ -136,7 +136,7 @@ def all_(L):
         l = ROADS[name]['line']; w = ROADS[name]['w']; s = lo*l.L
         while s < hi*l.L:
             s += step*rng.uniform(.6, 1.4); p, t = l.at(min(s, l.L-1)), l.dir(min(s, l.L-1)); q = p+np.array([t[1], -t[0]])*rng.choice([-1, 1])*(w+rng.uniform(*off))
-            if not ('blossom' in what[0] and q[1] > -4 and math.hypot(q[0]+2, q[1]-8) < 48) and rng.random() < pr and roads_d(q[:1], q[1:])[0] > .9 and L.Y(*q) > .4 and not town.buffer(1.2).contains(Point(*q)): I(rng.choice(what), q[0], q[1], rng.uniform(0, 360), rng.uniform(*sc), None, None, k, dy)
+            if not ('blossom' in what[0] and q[1] > -4 and math.hypot(q[0]+2, q[1]-8) < 48) and not ('blossom' in what[0] and (town_d(*q) < 67 or any(abs(i['p'][0]-q[0]) < 3 and abs(i['p'][2]-q[1]) < 3 and i['m'].split('/')[-1] not in ('water', 'rim') for i in L.I))) and rng.random() < pr and roads_d(q[:1], q[1:])[0] > .9 and L.Y(*q) > .4 and not town.buffer(1.2).contains(Point(*q)): I(rng.choice(what), q[0], q[1], rng.uniform(0, 360), rng.uniform(*sc), None, None, k, dy)
     for r in ('road_hill', 'road_forest', 'road_deep', 'road_far', 'road_fields', 'road_ferry', 'road_castle', 'road_ruin'): beside(r, 11, .03, .99, ['rock_a', 'rock_b', 'rock_c', 'rocks', 'rock_c', 'fern_bush'], (1.8, 6), (.6, 1.2))
     for r, st in (('road_town', 16), ('road_hill', 34), ('road_castle', 22), ('road_mill', 20)): beside(r, st, .02, .8, [BL, BM], (2.6, 5.5), (.85, 1.2), 1, -.15)
     for x, z, t, m, s in ((-15.5, 3.5, 0, BL, 1.05), (17.5, -7.5, 200, BM, 1.1), (-19, -31, 100, BL, 1), (19, -42, 60, BM, 1.1), (-17.4, -40, 30, 'crystal_a', .9), (17.2, -37.6, 200, 'crystal_a', .8), (7.6, 4.6, 40, 'rock_c', 1), (-9.5, 5.4, 120, 'rock_b', .7)): I(m, x, z, t, s, None, None, 1, -.12)
@@ -157,7 +157,8 @@ def all_(L):
     # ---- forest floor, foot of the rock, banks
     n = 26000; x, z = rng.uniform(-430, 440, n), rng.uniform(40, 860, n); w = wood(x, z); r = roads_d(x, z); p = w*np.exp(-np.maximum(r, 0)/38)*.40; ok = (r > .8) & (rng.random(n) < p); ys = height(x, z)
     for i in np.flatnonzero(ok): I(rng.choice(['fern_bush', 'mushrooms', 'rock_c', 'rocks', 'stump', 'log', 'bush_b'], p=[.55, .08, .09, .07, .05, .05, .11]), x[i], z[i], i*37, rng.uniform(.75, 1.25), ys[i]-.04, None, 3)
-    a = rng.random(260)*6.28; r = rng.uniform(56, 88, 260); X, Z = CH[0]+np.cos(a)*r, CH[1]+np.sin(a)*r; f = np.minimum(roads_d(X, Z)-2.4, town_d(X, Z)-66); [I(rng.choice(['rock_a', 'rock_b', 'rock_c', 'rocks'], p=[.3, .3, .2, .2]), X[i], Z[i], i*71, rng.uniform(.7, 1.6), None, None, 2, -.35) for i in np.flatnonzero(f > 0)]
+    a = rng.random(260)*6.28; r = rng.uniform(56, 88, 260); X, Z = CH[0]+np.cos(a)*r, CH[1]+np.sin(a)*r; f = np.minimum(roads_d(X, Z)-2.4, town_d(X, Z)-66); f = np.where(np.hypot(height(X+1, Z)-height(X-1, Z), height(X, Z+1)-height(X, Z-1))/2 > .75, -1, f);   # none on the bare cliff
+    [I(rng.choice(['rock_a', 'rock_b', 'rock_c', 'rocks'], p=[.3, .3, .2, .2]), X[i], Z[i], i*71, rng.uniform(.7, 1.6), None, None, 2, -.35) for i in np.flatnonzero(f > 0)]
     s = rng.uniform(300, RIVER.L-300, 420); sd = rng.choice([-1, 1], 420)
     for i in range(420):
         p, t = RIVER.at(s[i]), RIVER.dir(s[i]); q = p+np.array([t[1], -t[0]])*sd[i]*rng.uniform(15.5, 20)

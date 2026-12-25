@@ -102,7 +102,7 @@ namespace Nexus
                 Ultimate = new BeingAct { Id = "unstrung", Name = "Unstrung", Icon = "rift", Text = "The cord tears. Thirteen beads fly on their own until the cord has found them all again.", Damage = 30, Beats = 12, Every = .24f, Last = 130, Stagger = 45, Push = 6, Reach = 12, Angle = 360, Length = 3.9f, Hit = .5f, Heavy = true },
             });
             Orbit();
-            Knight(); Ember();
+            Knight(); Ember(); Cloud();
         }
     }
 }

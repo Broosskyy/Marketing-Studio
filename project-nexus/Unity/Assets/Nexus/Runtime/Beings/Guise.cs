@@ -12,7 +12,7 @@ namespace Nexus
         /// <summary>With a stand it is only a figure in a menu: it breathes on that spot, makes no sound and nothing touches it.</summary>
         public static Guise For(Hero h, string id, Transform stand = null)
         {
-            Guise g = id == "beads" ? new BeadsGuise() : id == "orbit" ? new OrbitGuise() : id == "oathknight" ? new KnightGuise() : id == "ember" ? new EmberGuise() : (Guise)null;
+            Guise g = id == "beads" ? new BeadsGuise() : id == "orbit" ? new OrbitGuise() : id == "oathknight" ? new KnightGuise() : id == "ember" ? new EmberGuise() : id == "cloud" ? new CloudGuise() : (Guise)null;
             if (g == null) return null;
             g.H = h; g.Stage = stand; g.Def = Roster.Get(id); g.Plan = Bodies.Get(id); g.Space = new GameObject("being_"+id).transform;
             for (int i = 0; i < 3; i++) { var a = g.Def.Skills[i]; g.Skills[i] = new Powers.Skill { Key = "skill"+(i+1), Id = a.Id, Name = a.Name, Icon = a.Icon, Cost = a.Cost, Wait = Mathf.Max(.01f, a.Wait) }; }

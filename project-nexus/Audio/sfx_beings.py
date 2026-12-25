@@ -536,3 +536,93 @@ def _(r, v): y = np.zeros(N(1.5)); add(y, rock(r, .5, 1., 40, .4), 0, .8); add(y
 @clip('ember_fall', gain=1., peak=-1)
 def _(r, v):
     y = np.zeros(N(2.6)); [add(y, rock(r, .6, .8 - .05 * i, 60, .6), .28 * i + r.uniform(0, .08), 1. - .1 * i) for i in range(5)]; add(y, debris(r, 2., 200, .8, (250, 4000), 'stone'), .2, .5); return sat(nz(y), 1.4)
+
+# ---------------------------------------------------------------- the cloud: air, water and small lightning
+def crackle(r, d, n, bright=1.):   # sparks that do not know yet where to go
+    y = np.zeros(N(d + .1))
+    for _ in range(n): k = N(r.uniform(.002, .012)); b = r.normal(0, 1, k) * np.linspace(1, 0, k) ** 2; add(y, b, r.uniform(0, d) * r.uniform(.2, 1), r.uniform(.3, 1))
+    return y - lp(y, 1400 * bright)
+
+
+def breath(r, d, lo, hi, peak, k=1.4): return nz(whoosh(r, d, lo, hi, peak, k))
+
+
+@clip('cloud_wind', gain=.45, peak=-7, loop=True)
+def _(r, v):
+    n = N(3.); t = T(3.); y = lp(r.normal(0, 1, n), 900) - lp(r.normal(0, 1, n), 160); y *= 1 + .35 * np.sin(2 * np.pi * t / 3 * 2) + .2 * np.sin(2 * np.pi * t / 3 * 5 + 1); k = N(.4); f = np.linspace(0, 1, k); y[:k] = y[:k] * f + y[-k:] * (1 - f); return nz(y[:-k])
+
+
+@clip('cloud_puff', 4, gain=.7, peak=-5)
+def _(r, v): y = np.zeros(N(.6)); add(y, breath(r, .4, 260, 1500, .15), 0, .9); add(y, thud(r, .2, (150, 80), .07, (500, .03)), 0, .5); return y
+
+
+@clip('cloud_charge', 3, gain=.5, peak=-7)
+def _(r, v): y = np.zeros(N(.35)); add(y, crackle(r, .26, 34, 1.5) * np.linspace(.2, 1, N(.36)), 0, .8); return y
+
+
+@clip('cloud_zap', 5, gain=.85, peak=-3)
+def _(r, v):   # a small bolt: a crack, then the air closes
+    y = np.zeros(N(.6)); k = N(.012); add(y, r.normal(0, 1, k) * np.linspace(1, .1, k), 0, 1.2); add(y, crackle(r, .16, 46, 1.2), .004, .9); add(y, thud(r, .25, (240, 90), .08, (3000, .03)), .004, .7); return sat(nz(y), 1.5)
+
+
+@clip('cloud_thunder', 3, gain=1., peak=-.8)
+def _(r, v):
+    y = np.zeros(N(2.6)); add(y, crackle(r, .22, 90, 1.), 0, 1.); add(y, blast(r, 1.2, 1.6, .012, (8500, 420), (260, 50, .5), (80, 28, .8, 1.2), .5, 2.), .02, 1.)
+    n = N(2.2); t = T(2.2); roll = lp(r.normal(0, 1, n), 170) * (np.exp(-t * 1.9) * (1 + .7 * np.sin(2 * np.pi * r.uniform(3, 5) * t))); add(y, nz(roll), .12, .6); return rev(nz(y), 'street', .3, 21 + v, 1, .6)
+
+
+@clip('cloud_inhale', gain=.8, peak=-4)
+def _(r, v): return breath(r, .5, 200, 2200, .9) * np.minimum(1, (np.arange(N(.5))[::-1] / N(.03)))
+
+
+@clip('cloud_gust', 2, gain=1., peak=-1.5)
+def _(r, v): y = np.zeros(N(1.4)); add(y, breath(r, 1.2, 120, 1900, .12, 1.1), 0, 1.); add(y, thud(r, .4, (100, 40), .15, (600, .06)), 0, .7); return y
+
+
+@clip('cloud_rain', gain=.8, peak=-4)
+def _(r, v):   # five seconds of a shower that passes
+    n = N(4.8); t = T(4.8); y = r.normal(0, 1, n); y = (y - lp(y, 1800)) * .35; a = np.minimum(1, t / .25) * np.minimum(1, (4.8 - t) / .8)
+    for _ in range(420): k = N(.02); f = r.uniform(900, 3400); q = np.sin(2 * np.pi * f * np.arange(k) / SR * (1 + .3 * np.linspace(0, 1, k))) * np.linspace(1, 0, k) ** 2; add(y, q, r.uniform(0, 4.7), r.uniform(.1, .5))
+    return nz(y[:n]) * a
+
+
+@clip('cloud_shelter', gain=.9, peak=-2)
+def _(r, v): y = np.zeros(N(1.6)); add(y, breath(r, 1., 180, 1300, .3), 0, .9); [add(y, bell(r, 1.3, f, .8), .06 * i, .28) for i, f in enumerate((392, 494, 587))]; return rev(y, 'room', .3, 24, 1, .5)
+
+
+@clip('cloud_storm', gain=1., peak=-1)
+def _(r, v): n = N(1.3); t = T(1.3); y = breath(r, 1.3, 60, 900, .85, 1.5); y = y + .7 * nz(lp(r.normal(0, 1, n), 120)) * (t / 1.3); add(y, crackle(r, 1.1, 120), .1, .5); return nz(y) * np.minimum(1, (1.3 - t) / .05)
+
+
+@clip('cloud_hit', 4, gain=.8, peak=-3)
+def _(r, v): y = np.zeros(N(.5)); add(y, thud(r, .22, (190, 80), .08, (900, .04)), 0, .9); add(y, breath(r, .3, 300, 2400, .1), 0, .7); return y
+
+
+@clip('cloud_block', 3, gain=.7, peak=-4)
+def _(r, v): y = np.zeros(N(.4)); add(y, thud(r, .2, (120, 70), .08, (420, .05)), 0, 1.); add(y, breath(r, .3, 200, 800, .2), 0, .4); return y
+
+
+@clip('cloud_dash', 2, gain=.8, peak=-3)
+def _(r, v): return breath(r, .6, 240, 2600, .25, 1.2)
+
+
+@clip('cloud_gather', gain=.85, peak=-3)
+def _(r, v): y = np.zeros(N(.8)); add(y, breath(r, .7, 140, 2000, .92, 1.3), 0, 1.); add(y, crackle(r, .5, 26), .2, .3); return y
+
+
+@clip('cloud_burst', gain=1., peak=-.8)
+def _(r, v): y = np.zeros(N(1.8)); add(y, crackle(r, .2, 90), 0, 1.); add(y, blast(r, .9, .9, .012, (9000, 600), (380, 80, .3), (100, 36, .5, 1.), .4, 1.8), .01, .9); add(y, breath(r, 1.1, 160, 1500, .1), .03, .6); return rev(nz(y), 'street', .28, 25, 1, .6)
+
+
+@clip('cloud_rise', gain=.7, peak=-5)
+def _(r, v):   # its voice: a soft slide upwards, breath more than tone
+    n = N(.8); t = T(.8); f = 330 + 260 * (t / .8) ** 1.4; y = np.sin(2 * np.pi * np.cumsum(f) / SR + .5 * np.sin(2 * np.pi * 6 * t)) * np.sin(np.pi * t / .8) ** 1.3; return rev(nz(.6 * y + .6 * breath(r, .8, 400, 1800, .5)[:n]), 'room', .3, 26, 1, .5)
+
+
+@clip('cloud_open', gain=.75, peak=-4)
+def _(r, v): return breath(r, .9, 1800, 220, .2, 1.2)
+
+
+@clip('cloud_fall', gain=.9, peak=-3)
+def _(r, v):
+    n = N(1.6); t = T(1.6); f = 520 * np.exp(-t * 1.1); y = .5 * np.sin(2 * np.pi * np.cumsum(f) / SR + .6 * np.sin(2 * np.pi * 5 * t)) * np.exp(-t * 1.6); a = r.normal(0, 1, n); add(y, nz(a - lp(a, 2000)) * np.exp(-t * 2.2), 0, .4); add(y, breath(r, 1.4, 900, 160, .2), 0, .7); return nz(y)
