@@ -28,6 +28,7 @@
 {"name": "canal", "zone": "canal", "warm": 1, "tint": -1, "contrast": 7, "colour": 9},
 {"name": "plaza", "zone": "plaza", "warm": 4, "contrast": 7, "colour": 7, "dark": -0.12},
 {"name": "avenue", "zone": "avenue", "warm": 4, "contrast": 7, "colour": 7, "dark": 0.48},
+{"name": "harrenmark", "warm": 3, "tint": -2, "contrast": 5, "colour": 9, "ground": "#8A9464", "glow": "#FFA858", "street": 0.35, "fill": 1.15, "dark": 0.35},
 {"name": "elven_forest", "warm": 4, "tint": -10, "contrast": 5, "colour": 14, "ground": "#7FA05C", "street": 0, "fill": 1.6, "height": 52, "turn": 140, "mist": 0.6, "shafts": 1.8, "cover": 0.3, "sky": {"sun": "#FFF2C0", "power": 2.2, "top": "#3E86B8", "mid": "#8CC8C0", "low": "#D8EEC0", "fog": "#A8CFA0", "haze": "#FFF0A8", "glow": 0.9, "density": 0.0022}},
 {"name": "coast", "warm": 3, "tint": -2, "contrast": 6, "colour": 14, "ground": "#C8B48C", "street": 0, "height": 58, "turn": 110, "cover": 0.35, "sky": {"sun": "#FFF4DE", "power": 2.7, "top": "#1E74CC", "mid": "#6CC0E8", "low": "#D4F0F0", "fog": "#B8E0EA", "haze": "#FFF4D8", "glow": 0.4, "density": 0.0007}},
 {"name": "holy_city", "warm": 9, "tint": 0, "contrast": 4, "colour": 6, "ground": "#D8CCB0", "street": 0.4, "exposure": -0.1, "fill": 1.4, "height": 38, "turn": 130, "shafts": 1.6, "cover": 0.42, "sky": {"sun": "#FFE2A8", "power": 2.5, "top": "#4C80C0", "mid": "#A8C8E0", "low": "#FFE8C4", "fog": "#EAD8B8", "haze": "#FFDC98", "glow": 1.0, "density": 0.0012}},

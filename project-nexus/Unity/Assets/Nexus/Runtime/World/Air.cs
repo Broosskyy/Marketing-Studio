@@ -69,9 +69,14 @@ namespace Nexus
             int i = 0;
             while (i < keys.Length-2 && keys[i+1].H <= hour) i++;
             SkyKey a = keys[i], b = keys[i+1];
-            float k = Mathf.InverseLerp(a.H, b.H, hour);
-            Color C(Color x, Color y) => Color.Lerp(x, y, k);
-            return new SkyKey { H = hour, Power = Mathf.Lerp(a.Power, b.Power, k), Density = Mathf.Lerp(a.Density, b.Density, k), Sun = C(a.Sun, b.Sun), Top = C(a.Top, b.Top), Mid = C(a.Mid, b.Mid), Low = C(a.Low, b.Low), Fog = C(a.Fog, b.Fog), FogSun = C(a.FogSun, b.FogSun) };
+            var m = Mix(a, b, Mathf.InverseLerp(a.H, b.H, hour));
+            m.H = hour;
+            return m;
         }
+        public static SkyKey Mix(in SkyKey a, in SkyKey b, float k) => new SkyKey
+        {
+            H = b.H, Power = Mathf.Lerp(a.Power, b.Power, k), Density = Mathf.Lerp(a.Density, b.Density, k), Sun = Color.Lerp(a.Sun, b.Sun, k), Top = Color.Lerp(a.Top, b.Top, k), Mid = Color.Lerp(a.Mid, b.Mid, k), Low = Color.Lerp(a.Low, b.Low, k),
+            Fog = Color.Lerp(a.Fog, b.Fog, k), FogSun = Color.Lerp(a.FogSun, b.FogSun, k),
+        };
     }
 }

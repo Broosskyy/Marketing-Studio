@@ -44,6 +44,7 @@ namespace Nexus
         public static void Explode(Vector3 pos, float radius, Boom style = Boom.Fire, bool sound = true)
         {
             if (!me) return;
+            Meadow.Gust(pos, radius*1.8f, 1.1f);
             bool floor = Kit.Ground(pos, out var h, .5f, radius);
             var s = new Site { P = pos, R = radius, Floor = floor, G = floor ? h.point : pos, N = floor ? h.normal : Vector3.up, Rich = Profiles.Now.Tier > 0, K = Lens(pos, radius*.8f) };
             float shake = 1;

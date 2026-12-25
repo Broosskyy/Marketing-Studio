@@ -36,15 +36,21 @@ namespace Nexus
         // budgets
         public float Particles = 1, Vegetation = 1, Dither;
         public int ParticleLimit = 3000, Surfaces = 90;
+        /// <summary>Blades of the meadows, 1 = 130 on a square metre close to the camera, and how many metres they reach.</summary>
+        public float Grass = 1, GrassFar = 110;
+        /// <summary>Width in pixels of the picture of the clouds around the sky.</summary>
+        public int Clouds = 2048;
+        /// <summary>Steps of the ray that looks for the mirror image in puddles and on wet ground, 0 = only the reflection probe.</summary>
+        public int Mirror;
 
         // lens
         public bool Refraction = true, Blur, Bokeh, Lens = true;
     }
 
-    /// <summary>The seven quality levels, detection of a sensible start and the limits for phones.</summary>
+    /// <summary>The eight quality levels, detection of a sensible start and the limits for phones.</summary>
     public static class Profiles
     {
-        public const int VeryLow = 0, Low = 1, Medium = 2, High = 3, Ultra = 4, Extreme = 5, Cinematic = 6;
+        public const int VeryLow = 0, Low = 1, Medium = 2, High = 3, Ultra = 4, Extreme = 5, Cinematic = 6, UltraPlus = 7;
 
         public static readonly QualityProfile[] All =
         {
@@ -52,43 +58,50 @@ namespace Nexus
             {
                 Key = "VeryLow", Name = "Very low", Tier = 0, Megapixels = .75f, MinScale = .4f, Upscaler = UpscalingFilterSelection.Linear, Smoothing = AntialiasingMode.None, MipLimit = 2, Lod = .55f,
                 ShadowDistance = 35, Cascades = 1, ShadowSize = 512, SoftShadow = 0, ShadowMinSize = 3, Lamps = 3, Flashes = 2,
-                Particles = .3f, ParticleLimit = 700, Surfaces = 40, Vegetation = .35f, Refraction = false, Lens = false,
+                Particles = .3f, ParticleLimit = 700, Surfaces = 40, Vegetation = .35f, Grass = .12f, GrassFar = 24, Clouds = 768, Refraction = false, Lens = false,
             },
             new QualityProfile
             {
                 Key = "Low", Name = "Low", Tier = 0, Megapixels = 1.3f, Upscaler = UpscalingFilterSelection.FSR, Smoothing = AntialiasingMode.FastApproximateAntialiasing, MipLimit = 1, Lod = .7f,
                 ShadowDistance = 60, Cascades = 1, ShadowSize = 1024, SoftShadow = 0, ShadowMinSize = 2, Lamps = 6, Flashes = 3,
-                Particles = .45f, ParticleLimit = 1200, Surfaces = 55, Vegetation = .55f, Refraction = false, Lens = false,
+                Particles = .45f, ParticleLimit = 1200, Surfaces = 55, Vegetation = .55f, Grass = .25f, GrassFar = 34, Clouds = 1024, Refraction = false, Lens = false,
             },
             new QualityProfile
             {
                 Key = "Medium", Name = "Medium", Tier = 1, Megapixels = 2.1f, Msaa = 2,
                 ShadowDistance = 110, Cascades = 2, ShadowSize = 2048, SoftShadow = 1, ShadowMinSize = 1.2f, ProbeSize = 64, ProbeEvery = 40, Lamps = 12, Flashes = 5,
-                Particles = .7f, ParticleLimit = 2200, Surfaces = 75, Vegetation = .8f,
+                Particles = .7f, ParticleLimit = 2200, Surfaces = 75, Vegetation = .8f, Grass = .5f, GrassFar = 55, Clouds = 1536,
             },
             new QualityProfile
             {
                 Key = "High", Name = "High", Tier = 2, Megapixels = 3, Upscaler = UpscalingFilterSelection.STP, Smoothing = AntialiasingMode.TemporalAntiAliasing, Lod = 1.4f,
                 ShadowDistance = 170, Cascades = 4, ShadowSize = 2048, SoftShadow = 2, ShadowMinSize = .7f, ContactShadow = .6f, ContactSteps = 6, Occlusion = true, ShaftSteps = 8, ProbeSize = 128, ProbeEvery = 25, Lamps = 24, LampShadows = 1, Flashes = 8,
-                ParticleLimit = 3600, Surfaces = 100, Dither = 1, Blur = true, Bokeh = true,
+                ParticleLimit = 3600, Surfaces = 100, Mirror = 12, Grass = .75f, GrassFar = 80, Dither = 1, Blur = true, Bokeh = true,
             },
             new QualityProfile
             {
                 Key = "Ultra", Name = "Ultra", Tier = 3, Megapixels = 3.7f, Upscaler = UpscalingFilterSelection.STP, Smoothing = AntialiasingMode.TemporalAntiAliasing, Lod = 1.8f,
                 ShadowDistance = 230, Cascades = 4, ShadowSize = 4096, SoftShadow = 3, ShadowMinSize = .5f, ContactShadow = .75f, ContactSteps = 8, Occlusion = true, ShaftSteps = 12, ProbeSize = 128, ProbeEvery = 12, Lamps = 36, LampShadows = 2, Flashes = 10,
-                Particles = 1.2f, ParticleLimit = 5000, Surfaces = 120, Dither = 1, Blur = true, Bokeh = true,
+                Particles = 1.2f, ParticleLimit = 5000, Surfaces = 120, Clouds = 3072, Mirror = 18, Dither = 1, Blur = true, Bokeh = true,
             },
             new QualityProfile
             {
                 Key = "Extreme", Name = "Extreme", Tier = 4, Megapixels = 5.6f, MinScale = .6f, Upscaler = UpscalingFilterSelection.STP, Smoothing = AntialiasingMode.TemporalAntiAliasing, Lod = 2.4f,
                 ShadowDistance = 300, Cascades = 4, ShadowSize = 4096, SoftShadow = 3, ShadowMinSize = .5f, ContactShadow = .85f, ContactSteps = 11, Occlusion = true, ShaftSteps = 18, ProbeSize = 256, ProbeEvery = 6, Lamps = 56, LampShadows = 4, Flashes = 12,
-                Particles = 1.4f, ParticleLimit = 7000, Surfaces = 140, Dither = 1, Blur = true, Bokeh = true,
+                Particles = 1.4f, ParticleLimit = 7000, Surfaces = 140, Grass = 1.3f, GrassFar = 150, Clouds = 4096, Mirror = 26, Dither = 1, Blur = true, Bokeh = true,
             },
             new QualityProfile
             {
                 Key = "Cinematic", Name = "Cinematic", Tier = 4, Megapixels = 99, MinScale = 1, Upscaler = UpscalingFilterSelection.STP, Smoothing = AntialiasingMode.TemporalAntiAliasing, Lod = 3.2f,
                 ShadowDistance = 380, Cascades = 4, ShadowSize = 8192, SoftShadow = 3, ShadowMinSize = .5f, ContactShadow = .9f, ContactSteps = 16, Occlusion = true, ShaftSteps = 28, ProbeSize = 512, ProbeEvery = 3, Lamps = 80, LampShadows = 6, Flashes = 14,
-                Particles = 1.6f, ParticleLimit = 9000, Surfaces = 160, Dither = 1, Blur = true, Bokeh = true,
+                Particles = 1.6f, ParticleLimit = 9000, Surfaces = 160, Grass = 1.6f, GrassFar = 200, Clouds = 4096, Mirror = 36, Dither = 1, Blur = true, Bokeh = true,
+            },
+            // For screens with 3840 x 2160 pixels and more and the graphics cards that go with them. Everything that a large screen shows and a small one hides is raised: shadow, mirrors, distance, density.
+            new QualityProfile
+            {
+                Key = "UltraPlus", Name = "Ultra+ UHD", Tier = 4, Megapixels = 99, MinScale = 1, Upscaler = UpscalingFilterSelection.STP, Smoothing = AntialiasingMode.TemporalAntiAliasing, Lod = 4.5f,
+                ShadowDistance = 480, Cascades = 4, ShadowSize = 8192, SoftShadow = 3, ShadowMinSize = .3f, ContactShadow = .95f, ContactSteps = 16, Occlusion = true, ShaftSteps = 32, ProbeSize = 1024, ProbeEvery = 3, Lamps = 96, LampShadows = 6, Flashes = 16,
+                Particles = 1.8f, ParticleLimit = 11000, Surfaces = 200, Grass = 2.1f, GrassFar = 260, Clouds = 6144, Mirror = 40, Dither = 1, Blur = true, Bokeh = true,
             },
         };
 
@@ -112,7 +125,7 @@ namespace Nexus
             get
             {
                 if (Application.platform == RuntimePlatform.WebGLPlayer) return Medium;
-                return Device.Handheld ? High : Cinematic;
+                return Device.Handheld ? High : UltraPlus;
             }
         }
 

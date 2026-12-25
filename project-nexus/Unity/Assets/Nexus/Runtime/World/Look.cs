@@ -14,6 +14,7 @@ namespace Nexus
     ///   Look.Exposure = 2;               a flash that fades, limited so that a fight stays readable
     ///   Look.Now                         current state of the air, Look.Night 0..1
     ///   Look.Preset = "elven_forest";    sky and mood of a region from Data/light.json instead of the hour, "" ends it
+    ///   Climate.Set("harrenmark", 3);    the air of another place, see Climate
     /// </summary>
     public sealed class Look : MonoBehaviour
     {
@@ -71,8 +72,26 @@ namespace Nexus
         int seen, jumps, probing = -1;
         Vector3 probeAt;
         string preset = "";
-        Vector2 clouds;
-        float nextProbe, nextEnvironment, thunder, nextMood, nextDrift, flash;
+        Vector2 clouds, drift;
+#if !NEXUS_SIM
+        Clouds dome;
+        Weather falling;
+#endif
+        /// <summary>How high the sun stands, 0 at the horizon and at night, 1 from about forty degrees on.</summary>
+        float high = 1;
+        float boomAt = -1;
+        Vector3 boom;
+        /// <summary>The clouds in the sky fit to the hour and the weather. Pictures of a test wait for it.</summary>
+        public static bool CloudsReady
+        {
+#if NEXUS_SIM
+            get => true;
+#else
+            get => !me || me.dome == null || Climate.Old || me.dome.Ready;
+#endif
+        }
+        float nextProbe, nextEnvironment, thunder, nextMood, nextDrift, flash, windWay;
+        bool lawns;
         Sky drifted;
         readonly List<Glow> glows = new List<Glow>();
 
@@ -88,6 +107,7 @@ namespace Nexus
             Preset = "";
             Watch = null;
             Ambience.Load();
+            Climate.Load();
             Studio = false;
             Weather = Sky.Clear;
             Drift = true;
@@ -101,11 +121,16 @@ namespace Nexus
         void Build()
         {
             keys = SkyKey.Day();
+            Climate.Changed += Moved;
             mood = moodTo = Mood.Named("city");
             meter = Meter.Create();
             nextDrift = 300;
             Shader.SetGlobalTexture("_NxNoiseTex", NoiseTexture());
             BuildSky();
+#if !NEXUS_SIM
+            dome = Clouds.Create();
+            falling = Nexus.Weather.Create();
+#endif
             BuildGrading();
             BuildParticles();
             BuildShafts();
@@ -313,6 +338,9 @@ namespace Nexus
             if (!atOnce) return;
             Now = Air.Of[weather];
             me.Tick(0);
+#if !NEXUS_SIM
+            me.dome?.Hurry();
+#endif
         }
 
         /// <summary>Called by Settings.Apply.</summary>
@@ -352,16 +380,38 @@ namespace Nexus
         }
 
         // ---------------------------------------------------------------- every frame
-        void Update() => Tick(Time.deltaTime);
-        void OnDestroy() => meter?.Dispose();
+        void Update()
+        {
+#if !NEXUS_SIM
+            if (Settings.PerfPanel && UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.f4Key.wasPressedThisFrame) Climate.Old = !Climate.Old;
+#endif
+            Tick(Time.deltaTime);
+        }
+        void OnDestroy()
+        {
+            meter?.Dispose();
+#if !NEXUS_SIM
+            dome?.Dispose();
+            falling?.Dispose();
+#endif
+            Climate.Changed -= Moved;
+        }
+        /// <summary>Another place or another picture: the mood of the place counts from now on.</summary>
+        void Moved() { nextMood = 0; nextProbe = nextEnvironment = 0; Climate.Colours(); }
 
         void Tick(float dt)
         {
             Hour = Mathf.Repeat(Hour+dt*Rate, 24);
+            Climate.Tick(dt);
             Drifting(dt);
             if (dt > 0) Now = Air.Toward(Now, Air.Of[Weather], dt);
             Wet = Now.Wet;
             Vector3 cam = Cam.View ? Cam.View.transform.position : Vector3.zero;
+            if (!lawns && World.Ready && World.I) { lawns = true; Meadow.Meridian(World.I.City); Climate.Colours(); }
+            // The gusts travel on. Their way is summed up, so a change of the wind never makes the fields jump.
+            float blow = (.22f+Now.Wind*.9f)*Climate.Now.Wind;
+            windWay = Mathf.Repeat(windWay+dt*(2.5f+blow*7), 7400);
+            Vector("_NxWind", new Vector4(.89f, .45f, blow, windWay));
             District(cam, dt);
             Daylight(dt);
             bool other = Surroundings(cam);
@@ -377,31 +427,23 @@ namespace Nexus
         {
             if (!Drift || Studio) return;
             if (Weather != drifted) { drifted = Weather; nextDrift = 360; }
-            bool busy = Rift > 0 || Life.Panic || Mawgrid.Now || Game.State != Mode.Play;
+            bool busy = Nexus.Weather.Hold || Rift > 0 || Life.Panic || Mawgrid.Now || Game.State != Mode.Play;
             if (busy || (nextDrift -= dt) > 0) return;
-            nextDrift = Kit.R(200, 420);
-            Weather = drifted = Next(Weather);
-        }
-        static Sky Next(Sky now)
-        {
-            switch (now)
-            {
-                case Sky.Clear: return Kit.Pick(Sky.Haze, Sky.Overcast, Sky.Overcast);
-                case Sky.Haze: return Kit.Pick(Sky.Clear, Sky.Clear, Sky.Overcast);
-                case Sky.Overcast: return Kit.Pick(Sky.Clear, Sky.Clear, Sky.Rain);
-                case Sky.Rain: return Kit.Pick(Sky.Overcast, Sky.Overcast, Sky.Storm);
-                case Sky.Storm: return Sky.Rain;
-                default: return Sky.Clear;
-            }
+            nextDrift = Climate.Pause;
+            Weather = drifted = Climate.Next(Weather);
         }
 
         void District(Vector3 cam, float dt)
         {
-            bool switched = Preset != preset;
-            if ((nextMood -= dt) <= 0 || switched) { nextMood = .5f; moodTo = Preset.Length > 0 ? Mood.Named(Preset) : World.Ready && !Studio ? Mood.At(cam) : Mood.Named("city"); }
+            bool switched = Preset != preset || Climate.Jumped;
+            Climate.Jumped = false;
+            if ((nextMood -= dt) <= 0 || switched) { nextMood = .5f; moodTo = Preset.Length > 0 ? Mood.Named(Preset) : Studio || !World.Ready ? Mood.Named("city") : Climate.Mood.Length > 0 ? Mood.Named(Climate.Mood) : Mood.At(cam); }
             mood = switched ? moodTo : Mood.Toward(mood, moodTo, 1-Mathf.Exp(-dt*.8f));
             if (!switched) return;
             preset = Preset;
+#if !NEXUS_SIM
+            dome?.Hurry();
+#endif
             Ambience.Snap();
             nextProbe = nextEnvironment = 0;
         }
@@ -410,11 +452,28 @@ namespace Nexus
         {
             float hour = Buried ? BuriedHour : Hour;
             var region = mood.Preset;
-            var k = region != null ? SkyKey.Of(region.sky) : SkyKey.At(keys, hour);
-            bool day = region != null ? region.night < .7f : hour > SunUp && hour < SunDown;
-            Night = day ? Mathf.Max(Mathf.InverseLerp(7.2f, SunUp, hour), Mathf.InverseLerp(18.6f, SunDown, hour)) : 1;
-            float arc = day ? (hour-SunUp)/(SunDown-SunUp) : Mathf.Repeat(hour-SunDown, 24)/(24-SunDown+SunUp);
-            var direction = Quaternion.Euler(Mathf.Lerp(8, 172, arc), 118, 0);
+            // The halls below and the atelier were lit with the sky of 0.3.1 and keep it.
+            bool classic = Climate.Old || Buried || Studio;
+            var air = Climate.Now;
+            var k = region != null ? SkyKey.Of(region.sky) : classic ? SkyKey.At(keys, hour) : Climate.At(hour);
+            bool day;
+            float arc;
+            Quaternion direction;
+            if (classic || region != null)
+            {
+                day = region != null ? region.night < .7f : hour > SunUp && hour < SunDown;
+                Night = day ? Mathf.Max(Mathf.InverseLerp(7.2f, SunUp, hour), Mathf.InverseLerp(18.6f, SunDown, hour)) : 1;
+                arc = day ? (hour-SunUp)/(SunDown-SunUp) : Mathf.Repeat(hour-SunDown, 24)/(24-SunDown+SunUp);
+                direction = Quaternion.Euler(Mathf.Lerp(8, 172, arc), 118, 0);
+            }
+            else
+            {
+                var path = Climate.Sun(hour);
+                day = path.Day;
+                arc = path.Arc;
+                Night = path.Night;
+                direction = path.Turn;
+            }
             // The light changes hands between sun and moon. It fades out first, so nobody sees the shadows jump.
             float handover = Mathf.Clamp01(Mathf.Min(arc, 1-arc)*26);
             if (region != null) { Night = region.night; direction = Quaternion.Euler(region.height, region.turn, 0); handover = 1; }
@@ -444,28 +503,68 @@ namespace Nexus
             RenderSettings.ambientIntensity = 1;
 
             Vector3 toLight = -sun.transform.forward;
-            Ambience.Sky(top, mid, low, fog, sunColour*power, toLight, Night, mood);
-            clouds += new Vector2(.7f, .35f)*(dt*(1+Now.Wind*5)/CloudSize*6);
-            clouds = new Vector2(Mathf.Repeat(clouds.x, 1), Mathf.Repeat(clouds.y, 1));
+            if (classic || region != null) Ambience.Sky(top, mid, low, fog, sunColour*power, toLight, Night, mood);
+            else
+            {
+                // The sky may be as violet as it wants, what it throws on walls and ground keeps only a part of that. Otherwise stone, grass and wood all take the same colour, most of all under a low sun.
+                float keep = Mathf.Lerp(.42f, .72f, day ? Mathf.Clamp01(toLight.y*1.5f) : .25f);
+                Color Pale(Color c) { float l = Ambience.Lum(c); return Color.Lerp(new Color(l, l, l*1.04f), c, keep)*air.Shade; }
+                Ambience.Sky(Pale(top), Pale(mid), Pale(low), Pale(fog), sunColour*power, toLight, Night, mood);
+                RenderSettings.ambientSkyColor = (Color.Lerp(Pale(top), Pale(mid), .55f)*1.15f).gamma;
+                RenderSettings.ambientEquatorColor = (Color.Lerp(Pale(mid), Pale(low), .5f)*.82f).gamma;
+                high = day ? Mathf.Clamp01(toLight.y*1.5f) : 0;
+            }
+            Heavens(classic || region != null, air, sunColour*power, mid*air.Shade, grey);
+            float size = classic || region != null ? CloudSize : air.Size;
+            drift += new Vector2(.7f, .35f)*(dt*(1+Now.Wind*5)/size*6);
+            // Every fourth repeat is the same again, see NxCloudField.
+            clouds = new Vector2(Mathf.Repeat(drift.x, 4), Mathf.Repeat(drift.y, 4));
             Vector("_NxSkyTop", top);
             Vector("_NxSkyMid", mid);
             Vector("_NxSkyLow", low);
             Vector("_NxSunColor", sunColour*Mathf.Max(.25f, power*.6f));
-            Vector("_NxCloud", new Vector4(region != null ? region.cover : Now.Cover, 1-grey*.35f, flash, Now.Fold));
-            Vector("_NxCloudShadow", new Vector4(clouds.x, clouds.y, 1/CloudSize, Studio ? 0 : Now.CloudShadow*(1-Night)));
+            Vector("_NxCloud", new Vector4(region != null ? region.cover : classic ? Now.Cover : Mathf.Clamp01(Now.Cover+air.Cover), 1-grey*.35f, flash, Now.Fold));
+            Vector("_NxCloudShadow", new Vector4(clouds.x, clouds.y, 1/size, Studio ? 0 : Now.CloudShadow*(1-Night)));
             Vector("_NxRift", new Vector4(RiftDir.x, RiftDir.y, RiftDir.z, Rift));
             Vector("_NxFogColor", Studio ? Kit.Hex("#20242C") : Color.Lerp(fog, Ambience.Here.Fog, Ambience.Here.Haze*Ambience.Here.Inside));
             Vector("_NxFogSun", glow);
-            Vector("_NxFogParams", new Vector4(Studio ? .0004f : k.Density*Now.Fog, .0045f, 0, 8));
-            float dawn = Mathf.Clamp01(1-Mathf.Abs(Hour-6.6f)/1.8f);
-            Vector("_NxMist", new Vector4(Studio ? 0 : (Now.Mist+(region != null ? region.mist : dawn*.45f))*.010f, .09f, -3, 0));
+            Vector("_NxFogParams", new Vector4(Studio ? .0004f : k.Density*Now.Fog, classic ? .0045f : air.Layer, classic ? 0 : air.Ground, 8));
+            // w tells the shaders whether they draw the new picture or the one of 0.3.1.
+            Vector("_NxAirTint", classic || region != null ? new Vector4(1, 1, 1, classic ? 0 : 1) : new Vector4(air.Extinct.r, air.Extinct.g, air.Extinct.b, 1));
+            float dawn = classic ? Mathf.Clamp01(1-Mathf.Abs(Hour-6.6f)/1.8f)*.45f : Climate.Dawn(Hour);
+            Vector("_NxMist", new Vector4(Studio ? 0 : (Now.Mist+(region != null ? region.mist : dawn))*.010f, .09f, classic ? -3 : air.Ground-3, 0));
             Vector("_NxWeather", new Vector4(Studio ? 0 : Wet, Now.Wind, Studio ? 0 : Night, Studio ? 0 : Now.Rain));
             Vector("_NxSunDir", new Vector4(toLight.x, toLight.y, toLight.z, day || Studio ? 0 : 1));   // w tells the sky shader to draw the moon
             var p = Profiles.Now;
+            // Wet air and a low sun behind the viewer: a rainbow while the shower moves off.
+            float bow = classic || region != null || !day ? 0 : Mathf.Clamp01(Wet*1.6f)*Mathf.Clamp01(1-Now.Rain*2.2f)*(1-grey)*(1-Night)*Mathf.InverseLerp(.72f, .5f, toLight.y)*Mathf.Clamp01(Now.Mist*3+.35f);
+            Vector("_NxSkyMore", new Vector4(air.Cirrus*(1-grey*.6f), air.Stars, air.MoonSize, bow));
+#if !NEXUS_SIM
+            if (!classic && dome != null) dome.Tick(dt, Cam.View ? Cam.View.transform.position : Vector3.zero, drift, size, region != null ? 1 : air.Tower);
+#endif
             Vector("_NxShafts", new Vector4(Studio ? .15f : Now.Shafts*(region != null ? region.shafts : 1)*Mathf.Lerp(1, .5f, Night), p.ShaftSteps, 140, .6f));
             Vector("_NxDither", new Vector4(dither, p.Dither > 0 ? Time.frameCount%8*5.588f : 0, 0, 0));
         }
         static void Vector(string name, Vector4 v) => Shader.SetGlobalVector(name, v);
+
+        /// <summary>What stands in the sky besides sun and moon, and the bright edge of figures: warm on the side of the light, violet on the other.</summary>
+        static void Heavens(bool off, in Climate.State air, Color light, Color sky, float grey)
+        {
+            if (off) { foreach (string n in new[] { "_NxPlanet", "_NxWhirl", "_NxRimWarm", "_NxRimCool" }) Vector(n, Vector4.zero); return; }
+            Vector3 cam = Cam.View ? Cam.View.transform.position : Vector3.zero, at = (Vector3)air.Whirl-cam, p = air.PlanetAt;
+            float far = Mathf.Max(1, at.magnitude), veil = 1-grey*.85f, room = 1-Ambience.Here.Inside*.7f;
+            at /= far;
+            Vector("_NxPlanet", new Vector4(p.x, p.y, p.z, Mathf.Sin(air.Planet*Mathf.Deg2Rad)));
+            Vector("_NxPlanetBall", new Vector4(air.Ball.r, air.Ball.g, air.Ball.b, Mathf.Lerp(.55f, 1.1f, Night)*veil));
+            Vector("_NxPlanetRing", air.Ring);
+            // From very far the whirl keeps a readable size.
+            Vector("_NxWhirl", new Vector4(at.x, at.y, at.z, air.WhirlPower > .01f ? Mathf.Clamp(air.Whirl.w/far, .10f, .55f) : 0));
+            Vector("_NxWhirlTint", new Vector4(air.WhirlColour.r, air.WhirlColour.g, air.WhirlColour.b, air.WhirlPower*Mathf.Lerp(.75f, 1.1f, Night)*(1-grey*.4f)));
+            // The edge has to beat a wall that stands in the sun, so it grows with the light of the hour. In rooms the lamps do most of it.
+            Color warm = light*(1.0f*air.Rim*room), cool = (sky*2.4f+new Color(.12f, .08f, .30f))*(air.Rim*room);
+            Vector("_NxRimWarm", warm);
+            Vector("_NxRimCool", cool);
+        }
 
         /// <summary>One value per light of the atelier: studio, dusk, noon, neon, silhouette.</summary>
         static readonly float[] stage = { 1, .7f, 1.3f, .45f, .08f };
@@ -479,6 +578,17 @@ namespace Nexus
                 Exposure = mood.Exposure+Night*(g.night+mood.Dark)+Now.Light, Low = g.low, High = g.high, Meter = Mathf.Lerp(g.meterDay, g.meterNight, Night), Warm = mood.Warm, Tint = mood.Tint, Contrast = mood.Contrast, Colour = mood.Colour,
                 Figure = mood.Figure*Mathf.Lerp(.35f, 1, Night), Fog = Color.white*.5f,
             };
+            if (!Climate.Old && !Buried && !Studio && mood.Preset == null)
+            {
+                // By day the place has its own colours, the night keeps what was measured for it.
+                var c = Climate.Now;
+                float day = 1-Night;
+                open.Warm = Mathf.Lerp(open.Warm, open.Warm*c.Warmth+c.Warm, day);
+                open.Tint = Mathf.Lerp(open.Tint, open.Tint*c.Warmth, day);
+                open.Contrast += c.Contrast*day;
+                open.Colour += c.Colour*day;
+                open.Split = c.Split*Mathf.Lerp(.35f, 1, high)*(1-Now.Grey*.5f);
+            }
             if (Studio && Showroom.I) Ambience.Stage = Mathf.MoveTowards(Ambience.Stage, stage[Mathf.Clamp(Showroom.I.Light, 0, stage.Length-1)], Time.unscaledDeltaTime*2);
             int tier = Profiles.Now.Tier;
             return Ambience.Tick(cam, Time.unscaledDeltaTime, open, tier == 0 ? 3 : tier == 1 ? 5 : 8);
@@ -490,7 +600,13 @@ namespace Nexus
             float now = Time.unscaledTime;
             bool late = Mathf.Abs(Mathf.DeltaAngle(Hour*15, probeHour*15)) > 9;
             if (late) probeHour = Hour;
-            if (late && Mathf.Abs(Mathf.DeltaAngle(Hour*15, hourWas*15)) > 9) Ambience.Snap();   // the hours were skipped, the eye has had its time
+            if (late && Mathf.Abs(Mathf.DeltaAngle(Hour*15, hourWas*15)) > 9)
+            {
+                Ambience.Snap();   // the hours were skipped, the eye has had its time
+#if !NEXUS_SIM
+                dome?.Hurry();
+#endif
+            }
             hourWas = Hour;
             if (now > nextEnvironment || late) { nextEnvironment = now+12; DynamicGI.UpdateEnvironment(); }
             if (!probe.enabled) { Ambience.Mirror = Ambience.Open[0].w; return; }
@@ -538,7 +654,15 @@ namespace Nexus
         void Falling(Vector3 cam)
         {
             var e = rain.emission;
-            e.rateOverTime = Studio ? 0 : 2600*Now.Rain*Mathf.Min(1, Fx.Density);
+            bool own = false;
+#if !NEXUS_SIM
+            if (falling != null)
+            {
+                own = !Climate.Old;
+                falling.Tick(Time.deltaTime, cam, Now, Night, Climate.Old || Studio || Buried);
+            }
+#endif
+            e.rateOverTime = Studio || own ? 0 : 2600*Now.Rain*Mathf.Min(1, Fx.Density);
             rain.transform.position = cam+Vector3.up*14;
             var f = flakes.emission;
             f.rateOverTime = Studio ? 0 : 46*Now.Fold*Mathf.Min(1, Fx.Density);
@@ -550,7 +674,8 @@ namespace Nexus
             bool city = Vector3.Distance(Kit.Flat(cam), Vector3.zero) < 420, wild = city && cam.z > 235;
             float step = Time.unscaledDeltaTime*.6f;
             void Level(AudioSource s, float v) { if (s) s.volume = Mathf.MoveTowards(s.volume, v*Sfx.Effects, step); }
-            Level(rainLoop, city ? Now.Rain*.6f : 0);
+            // Under a roof the rain is heard, but duller.
+            Level(rainLoop, city || Climate.Mood.Length > 0 ? Now.Rain*(Nexus.Weather.Roofed ? .34f : .6f) : 0);
             Level(cityLoop, city && !wild ? .42f*Mathf.Lerp(1, .4f, Mathf.Clamp01(cam.y/160)) : 0);
             Level(wildLoop, wild ? .5f : 0);
         }
@@ -558,6 +683,7 @@ namespace Nexus
         void Lightning(Vector3 cam)
         {
             flash = Mathf.MoveTowards(flash, 0, Time.deltaTime*4);
+            if (boomAt > 0 && Time.time > boomAt) { boomAt = -1; Sfx.Play("thunder", boom, 1, 1, 90); }
             bool storm = Weather == Sky.Storm && Now.Rain > .5f, fold = Weather == Sky.Fold && Now.Fold > .6f;
             if (!storm && !fold || Studio || Time.time < thunder) return;
             thunder = Time.time+Kit.R(6, 16)*(fold ? 1.6f : 1);
@@ -565,7 +691,9 @@ namespace Nexus
             at.y = 0;
             flash = 1;
             Fx.Lightning(at+Vector3.up*320, at, 16, fold ? Fx.Magenta : Color.white*3, fold ? Fx.Cyan : Kit.Hex("#9FC0FF", 2), .28f);
-            Sfx.Play("thunder", at, 1, 1, 90);
+            // Sound needs its time: a second for every 340 metres.
+            boom = at;
+            boomAt = Time.time+Kit.Flat(at-cam).magnitude/340;
         }
 
         void Lamps()
@@ -573,7 +701,7 @@ namespace Nexus
             for (int i = 0; i < glows.Count; i++)
             {
                 var g = glows[i];
-                float k = Mathf.Lerp(g.Day, 1, Mathf.Max(Mathf.InverseLerp(.25f, .6f, Night), Now.Grey*.6f));
+                float k = Mathf.Lerp(g.Day, 1, Mathf.Max(Mathf.InverseLerp(.25f, .6f, Night), Now.Grey*.6f, Climate.Old || Buried ? 0 : Mathf.InverseLerp(.34f, .16f, high)*.8f));
                 if (!g.M || Mathf.Abs(k-g.Last) < .01f) continue;
                 g.Last = k;
                 g.M.SetColor(Kit.EmissionId, g.Full*k);
@@ -601,8 +729,22 @@ namespace Nexus
             grade.contrast.value = 0;
             // Gamma instead of exposure: dark parts open up while the sky and lamps keep their drawing.
             tone.gamma.value = new Vector4(1, 1, 1, Settings.Brightness/bend-1);
-            grade.postExposure.value = Mathf.Clamp(g.exposure+here.Exposure+Auto+Exposure, -.8f, 1.8f)+hold;
+            // The new picture has a stronger sun and richer colours, the same flash would fill it with one flat colour. It is shorter there and bleaches instead of dyeing.
+            float burst = Climate.Old ? Exposure : Mathf.Min(Exposure, .15f+Exposure*.5f);
+            if (!Climate.Old) grade.saturation.value -= Mathf.Clamp01(Exposure)*22;
+            grade.postExposure.value = Mathf.Clamp(g.exposure+here.Exposure+Auto+burst, -.8f, 1.8f)+hold;
             bloom.intensity.value = g.bloom*Mathf.Lerp(1, .8f, Mathf.Clamp01(Exposure))+Now.Fold*.10f;
+            // Shadows lean toward the sky, lights toward the sun. Only in the open and never in the old picture.
+#if !NEXUS_SIM
+            parts.active = g.shadow != 0 || here.Split > .01f;
+            if (parts.active)
+            {
+                // Only the colour moves, a tint must not make shadows darker. The volume wants gamma values.
+                Vector4 Lean(Color c, float w) { c = Color.Lerp(Color.white, c/Mathf.Max(.05f, Ambience.Lum(c)), here.Split).gamma; return new Vector4(c.r, c.g, c.b, w); }
+                parts.shadows.value = Lean(Climate.Now.Shadow, g.shadow);
+                parts.highlights.Override(Lean(Climate.Now.Light, 0));
+            }
+#endif
             white.temperature.value = here.Warm-Now.Grey*6*(1-here.Inside);
             white.tint.value = here.Tint+Now.Fold*10;
         }
