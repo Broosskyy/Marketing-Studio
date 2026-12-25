@@ -74,7 +74,6 @@ def light(c):
         x, y = a.get((p, 22.0)), d.get((p, 22.0))
         if x and y:
             metrics.append({'name': f'{names.get(p, p)}, 22 Uhr: Helligkeit', 'before': round(x[0], 1), 'after': round(y[0], 1), 'unit': '', 'better': None, 'source': f'{first.shown} und {new.shown}'})
-    hours = [9.0, 13.0, 17.4, 19.3, 22.0]
     hours = sorted({h for _, h in d})
     table = f'| Ort, 22 Uhr | 0.2.3 | 0.2.4 | {c.version} |\n|---|---:|---:|---:|\n'+'\n'.join(f'| {names.get(p, p)} | '+' | '.join(f'{t[(p, 22.0)][0]:.0f}' if (p, 22.0) in t else '–' for t in (a, b, d))+' |' for p in places)
     c.add('vergleich-licht', 'vergleiche', 'vergleich', f'Licht: 0.2.3, 0.2.4 und {short(c.version)}', media=c.media('dokumente', 'bilder/licht_undercroft_vergleich.jpg'), origin='messung', sort=2,

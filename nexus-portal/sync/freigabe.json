@@ -23,7 +23,9 @@
   {"quelle": "vorschau", "muster": "city_textures.png", "grund": "Texturbogen, kein Bild"},
   {"quelle": ["runde", "alt024", "alt023"], "muster": "{teil}/{nr:zahl}_{kapitel}_summary.png", "grund": "Abrechnung nach dem Kapitel, dunkel und überall gleich"},
   {"quelle": "runde", "muster": "phones/{bild}.png", "grund": "fast gleiche Bilder nebeneinander"},
-  {"quelle": "filme", "muster": "fight_film.mp4", "grund": "dieselbe Aufnahme wie kampf_nachher_0.3.mp4"}
+  {"quelle": "filme", "muster": "fight_film.mp4", "grund": "dieselbe Aufnahme wie kampf_nachher_0.3.mp4"},
+  {"quelle": ["runde", "alt024"], "muster": "troops/{nr:zahl}_role_{wer}.png", "grund": "Die eigene Figur verdeckt den Gegner"},
+  {"quelle": ["runde", "alt024"], "muster": "signs/{nr:zahl}_sign_warden_burst.png", "grund": "Die eigene Figur verdeckt den Gegner"}
  ],
  "regeln": [
   {"quelle": "dokumente", "muster": "figuren/familie_{x}.jpg", "abschnitt": "figuren", "art": "bild", "herkunft": "konzept", "stand": "geplant", "eigen": false},
@@ -85,7 +87,6 @@
   {"quelle": "runde", "muster": "arms/{nr:zahl}_ascended.png", "abschnitt": "ausruestung", "art": "bild", "herkunft": "spielbild", "stand": "implementiert", "kennung": "form-aufgestiegen-spiel", "titel": "Aufgestiegene Form im Spiel", "text": "Aufnahme aus dem laufenden Spiel.", "zu": "ausruestung-formen", "gruppe": "verwandlung"},
   {"quelle": "runde", "muster": "arms/{nr:zahl}_ultimate.png", "abschnitt": "faehigkeiten", "art": "bild", "herkunft": "spielbild", "stand": "implementiert", "kennung": "wirkung-ultimate", "titel": "Große Fähigkeit des Anzugs", "text": "Aufnahme aus dem laufenden Spiel.", "zu": "wirkungen", "gruppe": "ansichten"},
   {"quelle": "runde", "muster": "arms/{nr:zahl}_ride_{f}.png", "abschnitt": "ausruestung", "art": "bild", "herkunft": "spielbild", "stand": "implementiert", "kennung": "fahrzeug-{f|fahrt_id}-spiel", "titel": "{f|fahrt!} im Spiel", "text": "Aufnahme aus dem laufenden Spiel.", "zu": "fahrzeug-{f|fahrt_id}", "gruppe": "ansichten"},
-  {"quelle": "runde", "muster": "troops/{nr:zahl}_role_{wer}.png", "abschnitt": "figuren", "art": "bild", "herkunft": "spielbild", "stand": "implementiert", "kennung": "gegner-{wer}-spiel", "titel": "{wer|gegner!} im Spiel", "text": "Aufnahme aus dem laufenden Spiel.", "zu": "gegner-{wer}", "gruppe": "ansichten"},
   {"quelle": "runde", "muster": "troops/{nr:zahl}_{was}.png", "abschnitt": "figuren", "art": "bild", "herkunft": "spielbild", "stand": "implementiert", "kennung": "syndikat-{was}", "titel": "{was|truppe!}", "text": "Aufnahme aus dem laufenden Spiel.", "zu": "{was|truppe_zu}", "gruppe": "szenen"},
   {"quelle": "runde", "muster": "mortal/{nr:zahl}_mortal_{was}.png", "abschnitt": "figuren", "art": "bild", "herkunft": "spielbild", "stand": "implementiert", "kennung": "niederlage-{was}", "titel": "Besiegte Gegner: {was|sterblich!}", "text": "Was im Spiel von besiegten Gegnern bleibt.", "zu": "figuren-spiel", "gruppe": "szenen"},
   {"quelle": "runde", "muster": "person/{nr:zahl}_person_base_{wer}.png", "abschnitt": "figuren", "art": "bild", "herkunft": "spielbild", "stand": "implementiert", "kennung": "eigene-figur-{wer}", "titel": "Eigene Figur: {wer|person!}", "text": "Der Editor für eine eigene Figur, Stand im Spiel.", "zu": "spiel-eigene-figur", "gruppe": "ansichten"},

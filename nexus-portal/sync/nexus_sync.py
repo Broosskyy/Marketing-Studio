@@ -2,6 +2,7 @@
 import argparse
 import shutil
 import sys
+import traceback
 from collections import Counter
 from pathlib import Path
 
@@ -81,7 +82,9 @@ def report(c, jobs, run, log, short=False):
     for x in c.problems:
         log('Achtung: '+x)
     gone = run.gone()
-    if gone:
+    if gone and c.left[catalog.RUNNING]:
+        log(f'{len(gone)} Inhalte fehlen am PC gerade, weil eine Prüfrunde läuft. Im Portal bleiben sie stehen.')
+    elif gone:
         log(f'{len(gone)} Inhalte im Portal gibt es am PC nicht mehr. Ausblenden mit: nexus-sync aufraeumen')
         for i in gone:
             log.only('  nicht mehr da: '+i)
@@ -180,7 +183,10 @@ def main(argv=None):
             log(f'PC: Einstellungsordner {size(folder_size(settings.home))}, frei auf dem Laufwerk {shutil.disk_usage(settings.home).free/1024**3:.0f} GB.')
         elif args.befehl == 'aufraeumen':
             with Lock(settings.home):
-                run = Run(settings, collect(settings, log), portal, log=log, only=args.nur)
+                c = collect(settings, log)
+                if c.left[catalog.RUNNING] or c.waiting:
+                    raise Stop('Es läuft gerade eine Prüfrunde. Ausgeblendet wird erst, wenn sie fertig ist, sonst träfe es die falschen Inhalte.')
+                run = Run(settings, c, portal, log=log, only=args.nur)
                 gone = run.gone()
                 if args.probe or not gone:
                     log(f'{len(gone)} Inhalte gibt es am PC nicht mehr'+(': '+', '.join(gone) if gone else '.'))
@@ -203,6 +209,10 @@ def main(argv=None):
         return 0 if after else 1
     except KeyboardInterrupt:
         log('Unterbrochen. Der nächste Lauf macht an dieser Stelle weiter.')
+        return 0 if after else 1
+    except Exception as e:                                     # a build or a test round must never fail because of the portal
+        log.only(traceback.format_exc())
+        log(f'Unerwarteter Fehler: {type(e).__name__}: {e}. Einzelheiten stehen in {log.path}. Was schon hochgeladen ist, bleibt gültig.')
         return 0 if after else 1
 
 

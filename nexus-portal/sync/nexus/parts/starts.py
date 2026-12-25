@@ -45,8 +45,10 @@ def build(c):
     weak = re.findall(r'^- „([^“]+)“ (.*)$', md.section(text, 'Vergleich'), re.M)
     today = next((v for k, v in note.items() if k.startswith('Heutige')), {})
     good, bad = judged(today)
+    steps = re.search(r'\*\*(\w+ Schritte in [\d:]+ Minuten)\.?\*\*', text)
+    long = f' {steps[1][:1].upper()+steps[1][1:]}, von einem Testspieler ohne Pausen gespielt.' if steps else ''
     c.add('einstieg-heute', 'einstiege', 'eintrag', 'Heute: Eröffnung mit Flug und Mawgrid', media=c.find('runde', r'opening/\d+_flight\.png') or c.media('dokumente', 'bilder/eroeffnung.jpg'), stage='implementiert', sort=1, base=BASE,
-          summary='So beginnt das Spiel heute. Zehn Schritte in gut zwei Minuten, das ist zu viel auf einmal.', body='**Stark:** '+good+'\n\n**Schwach:** '+bad+'\n\n## Warum er überfordert\n\n'+without_pictures(md.section(text, 'Warum er überfordert')),
+          summary=f'So beginnt das Spiel heute.{long} Laut Untersuchung zu viel auf einmal.', body='**Stark:** '+good+'\n\n**Schwach:** '+bad+'\n\n## Warum er überfordert\n\n'+without_pictures(md.section(text, 'Warum er überfordert')),
           tags=['Im Spiel'], data={'compare': compare(today, {}, None), 'facts': facts(('Stand', 'im Spiel'), ('Summe der Noten', today.get('Summe')))})
     common = md.section(text, 'Was für alle sechs gilt')
     for n, name, motif, body in proposals(text):

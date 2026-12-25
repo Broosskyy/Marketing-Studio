@@ -131,8 +131,8 @@ NAMES = {'spiel-juno': 'Juno Varr', 'spiel-halcyon': 'Halcyon, die Stimme im Anz
          'gegner-cinder-hornisse': 'Cinder-Hornisse', 'gegner-mawgrid': 'Mawgrid', 'spiel-motte': 'Motte', 'spiel-motte-8-bit': 'Motte, 8 Bit'}
 FIRST = {  # picture of the entry when there is no single model picture
     'spiel-juno': ('runde', r'show/\d+_showroom_form_civilian\.png'), 'spiel-halcyon': ('runde', r'city/\d+_showroom_halcyon\.png'), 'gegner-postmeister': ('runde', r'postmaster/\d+_post_enter\.png'),
-    'gegner-trooper': ('runde', r'troops/\d+_role_Trooper\.png'), 'gegner-breacher': ('runde', r'troops/\d+_role_Breacher\.png'), 'gegner-marksman': ('runde', r'troops/\d+_role_Marksman\.png'),
-    'gegner-engineer': ('runde', r'troops/\d+_role_Engineer\.png'), 'spiel-teo': ('runde', r'campaign/\d+_ch2_teo\.png'),
+    **{'gegner-'+x: ('vorschau', r'v2/figuren_v2_syndikat\.jpg') for x in ('trooper', 'breacher', 'marksman')},
+    'gegner-engineer': ('runde', r'holds/hold_enemy_Engineer\.jpg'), 'spiel-teo': ('runde', r'campaign/\d+_ch2_teo\.png'),
 }
 
 
@@ -154,10 +154,14 @@ def attacks(c):
     return out, m
 
 
+def measured(text):
+    return text.replace('.', ',')+' s' if re.fullmatch(r'[\d.]+', text or '') else 'nicht gemessen'
+
+
 def attack_table(rows, shown):
     lines = ['## Angriffe', '', '| Angriff | Art | angekündigt vorher | Schaden | abwehrbar | blockbar |', '|---|---|---|---|---|---|']
     for name, r in rows:
-        lines.append(f'| {name} | {SORT.get(r["kind"], r["kind"])} | {r["mean s"].replace(".", ",")} s | {r["damage"]} | {"ja" if r["can be parried"] == "yes" else "nein"} | {"ja" if r["can be blocked"] == "yes" else "nein"} |')
+        lines.append(f'| {name} | {SORT.get(r["kind"], r["kind"])} | {measured(r["mean s"])} | {r["damage"]} | {"ja" if r["can be parried"] == "yes" else "nein"} | {"ja" if r["can be blocked"] == "yes" else "nein"} |')
     return '\n'.join(lines)+f'\n\nGemessen vom Prüfprogramm, Datei `{shown}`. „Angekündigt vorher“ ist der Mittelwert der gemessenen Zeit zwischen Ansage und Treffer.'
 
 
@@ -177,6 +181,10 @@ def in_game(c):
               body=body or MISSING, version=c.version if not picture else None, tags=['Im Spiel', family], data={'family': family, 'facts': facts(('Figur in der Geschichte', 'ja' if r else None), ('Einzelbild', None if media else 'fehlt noch'))})
     c.add('spiel-eigene-figur', 'figuren', 'eintrag', 'Eigene Figur aus dem Editor', media=c.find('runde', r'person/\d+_person_base_f1\.png'), stage='implementiert', sort=45, parent='figuren-spiel',
           summary='Statt Juno kann man eine eigene Person spielen. Vier Grundfiguren, dazu Gesicht, Haare und Kleidung.' if c.files['runde'] else MISSING, tags=['Im Spiel'], data={'family': 'Menschen im Spiel'})
+
+
+def up(text):
+    return text[:1].upper()+text[1:]
 
 
 def beings(c):
@@ -199,7 +207,7 @@ def beings(c):
             lines.append(f'**Im Kampf (Pilot B):** benutzt {f["benutzt"]}, Schaden allein in 20 s: {f["Schaden allein in 20 s"]}')
         height, mass = f'{b["Height"]:g}'.replace('.', ','), f'{b["Mass"]:,.0f}'.replace(',', '.') if b['Mass'] >= 1 else f'{b["Mass"]:g}'.replace('.', ',')
         c.add(f'wesen-{b["Id"]}', 'figuren', 'eintrag', name, media=media, origin=None if media else 'text', stage='teilweise', sort=n, parent='figuren-pilotwesen',
-              summary=(f'{md.clean(r["Art"])[:1].upper()+md.clean(r["Art"])[1:]}. {md.clean(r["Bewegung"])}.' if r else f'{md.clean(f["Art"])}, aus Pilot B.' if f else 'Steinriese, aus den Piloten B, F und G.' if b['Id'] == 'tor' else MISSING),
+              summary=(f'{up(md.clean(r["Art"]))}. {up(md.clean(r["Bewegung"]))}.' if r else f'{md.clean(f["Art"])}, aus Pilot B.' if f else 'Steinriese, aus den Piloten B, F und G.' if b['Id'] == 'tor' else MISSING),
               body='\n\n'.join(lines) or f'**Größe:** {height} m, {mass} kg', tags=['Pilot', 'Wesen aus den Piloten'], data={'family': 'Wesen aus den Piloten', 'size_m': b['Height'],
               'facts': facts(('Größe', f'{height} m'), ('Masse', f'{mass} kg'), ('Fähigkeiten', ', '.join(abilities)), ('Stand', 'nur im Atelier, nicht im normalen Spiel'))})
 

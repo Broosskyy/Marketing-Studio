@@ -15,7 +15,8 @@ EDITION = '1'                 # change it when the conversion changes: everythin
 THUMB, VIEW = 480, 1600
 FULL_MAX = 4_000_000
 VIDEO_MAX = 45_000_000
-RATE = 6_000_000              # bits per second of a film at most, enough for 1080 lines and quick to start on a phone
+RATE, RATE_SMALL = 6_000_000, 4_000_000     # bits per second at most, for 1080 and for 720 lines. More would only make a phone wait
+COLOUR = 'out_range=tv:out_color_matrix=bt709,format=yuv420p'      # what every phone expects. Game pictures come with full range, which some players show too dark
 TYPES = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.mp4': 'video/mp4', '.csv': 'text/csv; charset=utf-8', '.json': 'application/json'}
 Image.MAX_IMAGE_PIXELS = 250_000_000
 
@@ -237,7 +238,7 @@ class Converter:
             n = source.count('-i')
             more, _, _ = self._open(spec['below'], n)
             source += [*more, '-i', str(words)]
-            before = f'[{n}:v]scale={w}:{h}[u];[0:v][u]vstack[s];[s][{source.count("-i")-1}:v]overlay=0:0,'
+            before = f'[0:v]scale={w}:{h}:{COLOUR}[o];[{n}:v]scale={w}:{h}:{COLOUR}[u];[o][u]vstack[s];[s][{source.count("-i")-1}:v]overlay=0:0,'
             h *= 2
         if seconds < .5:
             raise Bad('Film kürzer als eine halbe Sekunde')
@@ -248,14 +249,14 @@ class Converter:
         try:
             most = min(h, spec.get('height') or 1080)
             for height in sorted({most, min(most, 720)}, reverse=True):
-                rate = min(VIDEO_MAX*8*.9/seconds-(160_000 if audio else 0), spec.get('rate') or RATE)
+                rate = min(VIDEO_MAX*8*.9/seconds-(160_000 if audio else 0), spec.get('rate') or (RATE if height > 720 else RATE_SMALL))
                 if height > 720 and rate < 3_000_000:
                     continue
                 k = height/h
                 size = (round(w*k/2)*2, round(h*k/2)*2)
-                command = [self.ffmpeg, '-v', 'error', '-y', *source, '-t', f'{seconds:.3f}', '-map_metadata', '-1', '-filter_complex', f'{before}scale={size[0]}:{size[1]}:flags=lanczos,format=yuv420p[v]'+(';'+sound if sound else ''), '-map', '[v]', *(['-map', '[a]', '-c:a', 'aac', '-b:a', '160k'] if audio else []),
+                command = [self.ffmpeg, '-v', 'error', '-y', *source, '-t', f'{seconds:.3f}', '-map_metadata', '-1', '-filter_complex', f'{before}scale={size[0]}:{size[1]}:flags=lanczos:{COLOUR}[v]'+(';'+sound if sound else ''), '-map', '[v]', *(['-map', '[a]', '-c:a', 'aac', '-b:a', '160k'] if audio else []),
                            '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'medium', '-crf', '23',
-                           '-maxrate', f'{rate:.0f}', '-bufsize', f'{rate*2:.0f}', '-threads', '2', '-movflags', '+faststart', str(out)]
+                           '-maxrate', f'{rate:.0f}', '-bufsize', f'{rate*2:.0f}', '-threads', '2', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', str(out)]
                 code, _, err = self.quiet.run(command)
                 if code:
                     raise Bad('ffmpeg: '+(err.strip().splitlines() or ['unbekannter Fehler'])[-1][:160])

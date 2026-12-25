@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 from . import media as conv
 from .api import Failed
+from .catalog import RUNNING
 from .config import PARTS, Stop
 from .state import State
 
@@ -79,15 +80,19 @@ class Run:
     def jobs(self):
         """Compares the catalogue with what the portal has. Nothing is converted here."""
         out, counted = [], set()
-        running = self.catalog.left['Prüfteil ohne fertigen Bericht']
+        running = self.catalog.left[RUNNING]
         for item in self.catalog.items.values():
             if self.only and item.section != self.only:
                 continue
-            source = [self.original(m) for m in (item.media, item.table) if m]
+            old = self.state.items.get(item.id)
+            try:
+                source = [self.original(m) for m in (item.media, item.table) if m]
+            except FileNotFoundError:           # a test round is just replacing it, the next run brings it
+                self.waits.append(item.id)
+                continue
             judged = item.judge if item.judge is not None else [item.body, None if item.kind in ('bild', 'video') else item.summary, {k: v for k, v in item.data.items() if k not in ('path', 'group')} if item.kind not in ('bild', 'video') else None]
             meta = sha({k: getattr(item, k) for k in FIELDS})
             job = Job(item, source, sha(source, judged), meta)
-            old = self.state.items.get(item.id)
             done = [self.state.done.get(s) for s in source]
             if old and old['sha'] == job.sha:
                 job.files, job.face = old['files'], old.get('face')
@@ -148,7 +153,8 @@ class Run:
         for m, mark in zip([m for m in (item.media, item.table) if m], job.source):
             try:
                 made, face = self._make(m, mark)
-            except conv.Bad as e:
+            except (conv.Bad, FileNotFoundError) as e:
+                e = 'ist gerade verschwunden, der nächste Lauf holt es nach' if isinstance(e, FileNotFoundError) else e
                 with self.lock:
                     self.bad.append(f'{m.shown}: {e}')
                 if item.kind in ('bild', 'video'):
@@ -321,7 +327,7 @@ def guess(m):
         else:
             whole = m.path.stat().st_size*8/7_500_000
             seconds = (spec.get('end') or whole)-(spec.get('start') or 0)
-        return int(max(1, seconds)*min(spec.get('rate') or 5_200_000, 5_200_000)/8)
+        return int(max(1, seconds)*min(spec.get('rate') or 4_200_000, 4_200_000)/8)
     n = m.path.stat().st_size
     return int(min(n, conv.FULL_MAX)*1.25) if m.path.suffix.lower() in ('.jpg', '.jpeg') else int(min(n*.32, conv.FULL_MAX)+60_000)
 

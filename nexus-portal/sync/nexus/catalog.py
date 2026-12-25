@@ -10,11 +10,12 @@ from functools import lru_cache
 from pathlib import Path
 
 from . import md, reports, rules as allow
-from .config import KINDS, ORIGINS, PARTS, STAGES
+from .config import KINDS, ORIGINS, PARTS, STAGES, Stop
 from .gamedata import Game
 from .guard import Refused
 
 PICTURES = ('.png', '.jpg', '.jpeg', '.webp')
+RUNNING = 'Prüfteil ohne fertigen Bericht'
 MISSING = 'In den Unterlagen steht dazu nichts.'
 
 
@@ -107,7 +108,7 @@ class Catalog:
         if self.sources.named[name].get('bericht'):
             r = self.reports[name].get(rel.split('/')[0])
             if not r or not r.done or r.time < s.st_mtime-120:
-                return 'Prüfteil ohne fertigen Bericht'
+                return RUNNING
         try:
             self.guard.name(self.sources.shown(f))
         except Refused as e:
@@ -157,6 +158,10 @@ class Catalog:
                 return known
         return path.stat().st_mtime
 
+    def made(self, m):
+        """The same for an original. The time comes from the first look at it: a test round may be replacing the file right now."""
+        return self.changed(m.path) if m.source in ('dokumente', 'handbuch', 'vorschau', 'messwerte') else m.time
+
     def media(self, source, relative, video=None):
         """Allowed original or None. Whoever uses a file asks here, so nothing gets around the allow list."""
         m = self.files.get(source, {}).get(relative)
@@ -201,7 +206,7 @@ class Catalog:
             self.problems.append(f'{id} kommt zweimal vor, der zweite Inhalt bleibt weg')
             return None
         version = self.edition(media, version)
-        when = captured or (self.changed(media.path) if media else None)
+        when = captured or (self.made(media) if media else None)
         item = Item(id=id, section=section, kind=kind, title=title, origin=origin, stage=stage, version=version, media=media, body=body,
                     maturity=maturity or self.ripe(version, stage), captured_at=when if isinstance(when, str) or when is None else reports.iso(when), **more)
         if media and 'path' not in item.data and media.shown not in self.seen:
@@ -301,13 +306,20 @@ def bullet(lines):
 
 
 def build(settings, sources, rules, guard, say=print, now=None):
+    """A test round deletes the files of a part before it plays it again. When that happens in the middle of reading, everything is read once more."""
     from .parts import ORDER
-    c = Catalog(settings, sources, rules, guard, say, now)
-    for part in ORDER:
-        part(c)
-    c.pictures()
-    c.count_rest()
-    return c.finish()
+    for attempt in range(4):
+        try:
+            c = Catalog(settings, sources, rules, guard, say, now)
+            for part in ORDER:
+                part(c)
+            c.pictures()
+            c.count_rest()
+            return c.finish()
+        except FileNotFoundError as e:
+            say(f'{Path(e.filename or "?").name} ist gerade verschwunden, vermutlich läuft eine Prüfrunde. Ich lese noch einmal.')
+            time.sleep(attempt*5)
+    raise Stop('Die Prüfrunde schreibt gerade zu viel um. Bitte später noch einmal starten.')
 
 
 __all__ = ['Catalog', 'Item', 'Media', 'build', 'facts', 'bullet', 'relink', 'without_pictures', 'MISSING', 'json']
