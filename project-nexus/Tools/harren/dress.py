@@ -62,7 +62,7 @@ def all_(L):
     for s in (-1, 1): glow(put(CH, CASTLE_YAW, 5+s*2.3, -31), CASTLE_Y+3.6, 12, 2.8)
     H = put(CH, CASTLE_YAW, 17.2, 11.1); [glow(put(H, CASTLE_YAW+238.5, a, .4), CASTLE_Y+2.9, 9, 2.6) for a in (-4.6, 0, 4.6)]; glow(put(H, CASTLE_YAW+238.5, -7.6, -1), CASTLE_Y+1.2, 6, 2.6, (1, .5, .2)); tw = put(CH, CASTLE_YAW, -9, 2); [glow(tw, CASTLE_Y+y, 7, 2.0) for y in (3, 8, 13, 18, 23)]; glow(tw, CASTLE_Y+30.4, 11, 2.6)
     # ---- stones of the oaths
-    I('oathstone', 17, -9, 250, 1, None, None, 1); b = L.BIG['church']; q = put((b[0], b[1]), b[2], 10.5, 12); I('oathstone', q[0], q[1], 0, 1, None, None, 1); q = put(CH, CASTLE_YAW, 17, -9); I('oathstone', q[0], q[1], 300, 1, CASTLE_Y, None, 1)
+    I('oathstone', 17, -9, 250, 1, None, None, 1); b = L.BIG['church']; q = put((b[0], b[1]), b[2], -12.5, -1.); I('oathstone', q[0], q[1], 0, 1, None, None, 1); q = put(CH, CASTLE_YAW, 17, -9); I('oathstone', q[0], q[1], 300, 1, CASTLE_Y, None, 1)
     # ---- post station on the hill
     I('station', 14.2, -24, 270, 1, None, None, 1); sy = L.Y(10, -24)+.1; glow((13.4, -24.4), sy+2.3, 7, 2.4); glow((9.3, -22.4), sy+2.4, 9, 2.2); glow((14.4, -20.6), sy+.9, 5, 2.4, (1, .5, .2))
     for n, x, z, a, k in (('signpost', 3.4, -13, 20, 2), ('cart_1', 7.4, -33.5, 60, 2), ('woodpile', 14.5, -30.6, 180, 2), ('goods', 9.2, -28.2, 260, 2), ('gatepost', -4.2, -13.5, 0, 2), ('gatepost', 3.9, -10.5, 0, 2), ('rock_b', -15, -20, 40, 1), ('rock_a', -13, -33, 100, 1), ('bench', -9, -11.5, 200, 2), ('lamppost', 4.6, -20, 180, 2), ('rocks', -11, -26, 0, 3)): I(n, x, z, a, 1, None, None, k, -.05)
@@ -106,7 +106,7 @@ def all_(L):
         P = lambda u, v: put((x, z), a, u, v); q = P(0, 4); I('campfire', q[0], q[1], a, 1, None, None, 2); glow(q, L.Y(*q)+1.0, 11, 3.2, (1, .5, .2))
         for n, u, v, t in (('tent', -5, 1.5, 60), ('tent', 4.6, .4, -40), ('goods', 0, -2.4, 10), ('woodpile', 6.6, 5.5, 80), ('cart_1', -6.4, 7.0, 130)): q = P(u, v); I(n, q[0], q[1], a+t, 1, None, None, 2)
     I('ruin', RUIN[0], RUIN[1], 180, 1, None, None, 0, .05); [I(n, RUIN[0]+x, RUIN[1]+z, t, s, None, None, 1, -.2) for n, x, z, t, s in (('gatepost', -6.5, -19, 0, 1), ('gatepost', -.5, -19.5, 0, 1), ('rock_b', 16, 9, 30, 1), ('rock_a', -15, -9, 60, 1), ('rock_a', 9, -15, 160, .8), ('tree_oak_c', -16, 8, 40, 1), ('tree_birch_a', 17, -6, 0, 1))]; light(RUIN[0], L.Y(*RUIN)+1.6, RUIN[1], 12, 1.8, (.5, 1, .85))
-    I('tree_hollow', -140, 520, 90, 1.05, None, None, 1, -.1); [I('rock_c', GLADE[0]+math.sin(a)*8.5, GLADE[1]+math.cos(a)*8.5, a*57, 1.25, None, None, 2, -.1) for a in np.arange(9)*.698]; I('stump', GLADE[0], GLADE[1], 0, 1.6, None, None, 2)
+    I('tree_hollow', -140, 520, 90, 1.05, None, None, 1, -.1); [I('rock_c', GLADE[0]+math.sin(a)*8.5, GLADE[1]+math.cos(a)*8.5, a*57, 1.25, None, None, 2, -.1) for a in np.arange(9)*.698]; I('stump', GLADE[0]+2.6, GLADE[1]+1.5, 0, 1.6, None, None, 2)
     # ---- roads: signposts and shrines
     for n, x, z, a in (('signpost', -37.5, 160.5, 10), ('signpost', *(BB+BDIR*13+np.array([6.5, -1])), 40), ('signpost', 101.5, 446, 60), ('signpost', 246, 556, 0), ('signpost', -43, 349, 80), ('signpost', 216, 101, 0), ('shrine', -46.5, 118, 90), ('shrine', 132.5, 476, 250), ('shrine', -88, 478, 100), ('shrine', 26, 176, 200), ('gatepost', *(put((70, 398), 0, -4.4, 2)), 0), ('gatepost', *(put((70, 398), 0, 4.4, -2)), 0)): I(n, x, z, a, 1, None, None, 2)
     # ---- forest floor, foot of the rock, banks

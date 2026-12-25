@@ -76,7 +76,7 @@ namespace Nexus
                     Look.Set(when[x].sky, true);
                     yield return Calm();
                     yield return Wait(1.4f);
-                    Follow();
+                    eye.transform.SetPositionAndRotation(eyeAt, Quaternion.LookRotation(to-eyeAt));
                     eye.fieldOfView = 60;
                     yield return Toned(false);
                     File.WriteAllBytes(Path.Combine(outDir, $"{v.name}_{when[x].name}.jpg"), cell.EncodeToJPG(92));

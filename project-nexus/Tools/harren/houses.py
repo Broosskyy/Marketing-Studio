@@ -145,7 +145,7 @@ def house(lv, seed=0, w=7, d=8, floors=2, fh=2.6, jet=.35, rh=None, turn=False, 
                 if f == 0 and side == 0 and shop: window(m, F, x, .92, bw*.76, 1.3, bars=4); op[k] = (.92, 1.3); continue
                 if r[0] < (.82 if side == 0 else sidew): ww, hh, yy = (.86, 1.16, .92) if f else (.8, 1.0, 1.05); window(m, F, x, yy, ww, hh, shut if r[1] < .6 and bw > 1.62 and not (shop and f == 0) else None, 1+int(r[2]*9) if r[2] < flowers and side in (0, 2) and f else 0); op[k] = (yy, hh)
             if not g: frames(m, F, a, h, rng, op, n, style)
-            if lv == 0 and f == 0 and g and side < 4: [block(m, TR, .42 if q % 2 else .30, .30, .06, (0, 0, 0), F @ T((s*(a/2-(.21 if q % 2 else .15)), .18+q*.33, .02)), 'sewtb') for s in (-1, 1) for q in range(int((h-.3)/.33))]
+            if lv == 0 and f == 0 and g and side < 4: [block(m, TR, (.42 if q % 2 else .30)*(.42 if shop and side == 0 else 1), .30, .06, (0, 0, 0), F @ T((s*(a/2-(.21 if q % 2 else .15)*(.42 if shop and side == 0 else 1)), .18+q*.33, .02)), 'sewtb') for s in (-1, 1) for q in range(int((h-.3)/.33))]
         y += h
         if f < floors-1 and jet:
             nb = max(4, int(W/1.0)); 

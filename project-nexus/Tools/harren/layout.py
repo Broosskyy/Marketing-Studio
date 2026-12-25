@@ -27,10 +27,10 @@ def town():
     cor = unary_union(cor)
     # the large buildings first: name, place in the axes of the market, yaw, footprint
     for n, x, z, yaw, w, d in (('tavern', -13.6, 14.2, 90, 11.4, 9.4), ('guildhall', .2, 41.2, 180, 11.5, 9.0)): q = M(x, z); BIG[n] = (q[0], q[1], yaw+MYAW, w, d)
-    BIG['church'] = (1., 353., 96., 11., 27.); q = ROADS['road_town']['line']; p, t = q.at(22), q.dir(22); n_ = np.array([t[1], -t[0]]); q = p+n_*8.6; BIG['smithy'] = (q[0], q[1], math.degrees(math.atan2(-n_[0], -n_[1])), 11., 9.)
+    BIG['church'] = (1., 353., 96., 11., 27.); q = ROADS['road_town']['line']; p, t = q.at(28.5), q.dir(28.5); n_ = np.array([t[1], -t[0]]); q = p+n_*8.6; BIG['smithy'] = (q[0], q[1], math.degrees(math.atan2(-n_[0], -n_[1])), 11., 9.)
     for n, (x, z, yaw, w, d) in BIG.items(): put_house(0, x, z, yaw, rng, (w, d, w+.6, d+.6), n)
-    for k, x, z, yaw in ((7, -12.9, 2.6, 90), (3, -13.0, 23.6, 88), (10, 13.0, 1.6, 270), (4, 13.4, 10.8, 269), (1, 13.2, 19.8, 271), (12, 13.6, 28.2, 268), (5, 10.4, 38.8, 196)): q = M(x, z); put_house(k, q[0], q[1], yaw+MYAW, rng)
-    last = []; tries = [k for k in range(len(houses.TYPES)) if k != 20]
+    for k, x, z, yaw in ((7, -12.9, 2.6, 90), (3, -13.0, 23.6, 88), (4, 13.4, 10.8, 269), (1, 13.2, 19.8, 271), (12, 13.6, 28.2, 268), (5, 10.4, 38.8, 196)): q = M(x, z); put_house(k, q[0], q[1], yaw+MYAW, rng)
+    PLACED.append(Point(*put(BIG['church'][:2], BIG['church'][2], -12.5, -1.)).buffer(2.6)); last = []; tries = [k for k in range(len(houses.TYPES)) if k != 20]
     def fits(p, grow=.12):
         if p.intersects(cor) or any(p.intersects(o) for o in PLACED): return False
         c = np.array(p.exterior.coords); return town_d(c[:, 0], c[:, 1]).max() < 73 and RIVER.near(c[:, 0], c[:, 1])[0].min() > 27 and np.ptp(height(c[:, 0], c[:, 1])) < 1.7
@@ -50,18 +50,18 @@ def anchors():
     q = ROADS['road_hill']['line']; anchor('gate', 0, -40, 0); anchor('post_station', 9.5, -24, 270); anchor('mill', *(MILL-rot(MILLYAW) @ np.array([0, -7.])), MILLYAW); anchor('bridge_a', *BA, BYAW); anchor('bridge_b', *BB, BYAW+180); anchor('bridge_mid', *BRIDGE, BYAW, BTOP); q = M(0, 9); anchor('market', *q, MYAW); q = M(1.2, 17.4); anchor('well', *q, MYAW)
     for n in ('smithy', 'tavern', 'church'):
         x, z, yaw, w, d = BIG[n]; q = put((x, z), yaw, 0, d/2+2.2); anchor(n, *q, yaw+180)
-    g = put(CH, CASTLE_YAW, 5, -27.5); anchor('castle_gate', *g, CASTLE_YAW); q = put(CH, CASTLE_YAW, 4, -11); anchor('castle_yard', *q, CASTLE_YAW, CASTLE_Y); q = put(CH, CASTLE_YAW, -9, 2); anchor('tower_top', *q, 237, CASTLE_Y+TOWER_TOP)
-    anchor('oath_stone_1', 17, -9, 250); q = put((BIG['church'][0], BIG['church'][1]), BIG['church'][2], 10.5, 12); anchor('oath_stone_2', *q, 0); anchor('oath_stone_3', *put(CH, CASTLE_YAW, 17, -9), 0, CASTLE_Y); anchor('forest_glade', *GLADE, 160); anchor('moor', 214, 94, 100); anchor('academy_ruin', RUIN[0]-2, RUIN[1]-15, 0)
+    g = put(CH, CASTLE_YAW, 5, -27.5); anchor('castle_gate', *g, CASTLE_YAW); q = put(CH, CASTLE_YAW, 4, -11); anchor('castle_yard', *q, CASTLE_YAW, CASTLE_Y); q = put(put(CH, CASTLE_YAW, -9, 2), CASTLE_YAW+130, 2, 0); anchor('tower_top', *q, 237, CASTLE_Y+27.32)
+    anchor('oath_stone_1', 17, -9, 250); q = put((BIG['church'][0], BIG['church'][1]), BIG['church'][2], -12.5, -1.); anchor('oath_stone_2', *q, 0); anchor('oath_stone_3', *put(CH, CASTLE_YAW, 17, -9), 0, CASTLE_Y); anchor('forest_glade', *GLADE, 160); anchor('moor', 214, 94, 100); anchor('academy_ruin', RUIN[0]-2, RUIN[1]-15, 0)
     for k, (x, z, a) in enumerate(CAMPS): anchor(f'camp_{k+1}', x, z, a)
     # secrets: under the bridge, behind the church, island in the moor, hollow tree, back of the castle rock, cellar of the academy
-    b = BRIDGE-BDIR*20.5+np.array([BDIR[1], -BDIR[0]])*1.; anchor('secret_1', *b, BYAW); x, z, yaw, w, d = BIG['church']; anchor('secret_2', *put((x, z), yaw, -3, -d/2-2.4), yaw); anchor('secret_3', MOOR[0]+34, MOOR[1]-22, 300); anchor('secret_4', -140, 520, 90); anchor('secret_5', *(CH+np.array([-20, -84])), 200); anchor('secret_6', RUIN[0]+9, RUIN[1]+11, 200); anchor('field', *FIELD, 330); anchor('ferry', *FERRY, 50)
+    b = BRIDGE-BDIR*20.5+np.array([BDIR[1], -BDIR[0]])*1.; anchor('secret_1', *b, BYAW); x, z, yaw, w, d = BIG['church']; anchor('secret_2', *put((x, z), yaw, -3, -d/2-2.4), yaw); anchor('secret_3', MOOR[0]+34, MOOR[1]-22, 300, Y(MOOR[0]+34, MOOR[1]-22)+.68); anchor('secret_4', -140, 520, 90); anchor('secret_5', *(CH+np.array([-20, -84])), 200); anchor('secret_6', RUIN[0]+9, RUIN[1]+11, 200); anchor('field', *FIELD, 330); anchor('ferry', *FERRY, 50)
     for n, r in ROADS.items():
         L = r['line']; s = np.linspace(0, L.L, max(2, int(L.L/5)+1)); P = np.array([L.at(a) for a in s]); y = height(P[:, 0], P[:, 1]); p = np.stack([P[:, 0], y, P[:, 1]], 1); PATHS.append(dict(name=n if n.startswith('road_') else 'road_'+n, kind='road', closed=False, width=2*r['w'], pts=[round(float(v), 2) for v in p.ravel()]))
     z = np.linspace(-BHALF, BHALF, 13); p = np.stack([BRIDGE[0]+BDIR[0]*z, BEND+(BTOP-BEND)*(1-(z/BHALF)**2), BRIDGE[1]+BDIR[1]*z], 1); PATHS.append(dict(name='road_bridge', kind='road', closed=False, width=5, pts=[round(float(v), 2) for v in p.ravel()])); walks()
 def walks():
     """Closed rounds for the people of the town, beside the middle of the streets."""
     def line(name, a, b, off=1.1): L = ROADS[name]['line']; a, b = (a*L.L, b*L.L); s = np.linspace(a, b, max(2, int(abs(b-a)/4)+1)); g = np.sign(b-a); return [L.at(q)+np.array([L.dir(q)[1], -L.dir(q)[0]])*off*g for q in s]
-    m = lambda P: [M(*p) for p in P]; W = {'walk_market': m([(-4.6, 1), (-5, 9), (-4.8, 18), (-4.4, 27), (0, 30), (4.6, 27), (5, 18), (5, 9), (4.4, 1), (0, -1.5)]), 'walk_square': m([(-2.2, 4), (-2.6, 11), (-2.2, 14.5), (3.6, 14.4), (4, 21), (-2, 27), (2.5, 28), (6, 20), (3, 8)]),
+    m = lambda P: [M(*p) for p in P]; W = {'walk_market': m([(-4.6, 1), (-5, 9), (-4.8, 18), (-4.4, 27), (0, 30), (3.4, 28), (4.2, 22), (4.2, 18), (4.6, 9), (4.4, 1), (0, -1.5)]), 'walk_square': m([(-2.2, 4), (-2.6, 11), (-2.2, 14.5), (3.6, 14.4), (4, 21), (-2, 27), (2.5, 28), (4.2, 20), (3, 8)]),
         'walk_west': line('street_west', .0, 1)+line('street_ring', .42, .02)+line('road_town', .52, .9), 'walk_church': line('street_church', 0, 1)+line('street_ring', .78, .44)+line('street_west', .72, .32), 'walk_north': line('street_north', .15, .8)+line('street_ring', 1, .8)+line('street_church', .95, .05)+line('street_west', .25, 0)+m([(-2, 6), (-4, 14)])}
     for n, P in W.items(): P = np.array(P); y = height(P[:, 0], P[:, 1]); p = np.stack([P[:, 0], y, P[:, 1]], 1); PATHS.append(dict(name=n, kind='walk', closed=True, width=1.4, pts=[round(float(v), 2) for v in p.ravel()]))
 TOWER_TOP = 28.0
@@ -87,6 +87,7 @@ def nature():
     print('plants', sum(cnt.values()), cnt)
 def write_json():
     global I; miss = sorted({i['m'] for i in I if not os.path.exists(f"{RES}/Models/{i['m']}.nxm")}); print('missing models, left out', miss) if miss else None; I = [i for i in I if i['m'] not in miss]
+    small = [i for i in I if any(q in i['m'] for q in ('tree_', 'fence', 'rock', 'stump', 'log', 'gatepost', 'wattle', 'goods', 'sacks', 'woodpile'))]; P = np.array([[i['p'][0], i['p'][2]] for i in small]); d = np.minimum(roads_d(P[:, 0], P[:, 1]), 99); r_ = np.array([.2 if 'tree' in i['m'] or 'post' in i['m'] else 1.0 if 'fence' in i['m'] else .5 for i in small]); a = np.array([[q['p'][0], q['p'][2]] for q in ANCH]); da = np.sqrt(((P[:, None]-a[None])**2).sum(2)).min(1); rm = {id(i) for i, b in zip(small, (d < r_) | ((da < 2.2) & np.array(['castle' not in i['m'] and i['p'][1] < 41 for i in small]))) if b}; print('out of the way', len(rm)); I = [i for i in I if id(i) not in rm]
     out = dict(instances=I, anchors=ANCH, paths=PATHS, lights=LIGHTS, spots=SPOTS, zones=ZONES, kinds=[dict(m=m, k=k) for m, k in sorted(KIND.items())], far=FAR); f = RES+'/Data/harren.json'; open(f, 'w', newline='\n').write(json.dumps(out, separators=(',', ':'))); print('harren.json', len(I), 'things', len(ANCH), 'anchors', os.path.getsize(f)//1024, 'KiB')
 def zones():
     z = lambda n, x, y, zz, a, b, c: ZONES.append(dict(name=n, c=[x, y, zz], size=[a, b, c])); z('harren_market', *[MC[0], 14, MC[1]], 34, 30, 40); z('harren_town', TOWN[0], 20, TOWN[1], 150, 50, 146); z('harren_castle', CH[0], 65, CH[1], 74, 60, 74); z('harren_bridge', BRIDGE[0], 5, BRIDGE[1], 34, 18, 60); z('harren_mill', MILL[0], 8, MILL[1], 34, 24, 34); z('harren_moor', MOOR[0], 6, MOOR[1], 170, 26, 170); z('harren_station', 0, 48, -24, 60, 30, 60); z('harren_ruin', RUIN[0], 20, RUIN[1], 64, 40, 64); z('harren_wood', -110, 30, 590, 250, 80, 400); z('harren', 0, 60, 390, 780, 260, 1000)
