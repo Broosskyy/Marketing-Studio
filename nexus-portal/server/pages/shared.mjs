@@ -17,9 +17,11 @@ export const waiting = (item) => judgeable(item) && Boolean(item.data.decide || 
 
 // What can be judged at a glance comes first, reading comes last.
 const LOOK = ['eintrag', 'vergleich', 'video', 'bild', 'build', 'dokument'];
+// Done wishes and changes of what was judged before, then the questions in their order, then the rest.
+const place = (item) => (item.state.status === 'ueberarbeitet' || item.reviews.some((r) => r.by === 'owner' && r.status) ? -1 : item.data.decide_sort ?? 1e6);
 export function queue(lib, which = waiting) {
   return lib.items.filter(which).sort((a, b) => a.spaeter - b.spaeter
-    || ORDER[a.state.status] - ORDER[b.state.status] || (a.data.decide_sort ?? 1e6) - (b.data.decide_sort ?? 1e6) || LOOK.indexOf(a.kind) - LOOK.indexOf(b.kind) || Date.parse(b.revised_at) - Date.parse(a.revised_at) || a.sort - b.sort || a.id.localeCompare(b.id));
+    || place(a) - place(b) || ORDER[a.state.status] - ORDER[b.state.status] || LOOK.indexOf(a.kind) - LOOK.indexOf(b.kind) || Date.parse(b.revised_at) - Date.parse(a.revised_at) || a.sort - b.sort || a.id.localeCompare(b.id));
 }
 
 // A visit ends after half an hour without a page. "Since the last visit" counts from the end of the one before.

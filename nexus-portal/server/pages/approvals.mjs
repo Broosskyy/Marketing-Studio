@@ -35,7 +35,8 @@ export const approvals = view(async (ctx) => {
   const shown = list.slice(0, 120).map((i) => dressed(lib, i));
   const urls = await urlsFor(ctx, shown);
   const seen = shown.filter((i) => pictureOf(i));
-  const bare = shown.filter((i) => !pictureOf(i));
+  const asked = shown.filter((i) => !pictureOf(i) && i.data.decide).map((i) => ({ ...i, summary: i.data.decide }));
+  const bare = shown.filter((i) => !pictureOf(i) && !i.data.decide);
   const amount = (s) => (['freigegeben', 'abgelehnt', 'ueberarbeitung'].includes(s) ? done : every).filter((i) => i.state.status === s && (!pick.section || i.section === pick.section)).length;
   const sections = Object.keys(SECTIONS).filter((s) => (settled ? done : pick.status ? every : all).some((i) => i.section === s));
   return {
@@ -45,7 +46,7 @@ ${pick.list.length > 0 && !settled && h`<a class="wartet" href="/freigaben/einze
 ${chips([{ href: withQuery(ctx, { stand: null }), text: 'Wartet', on: !pick.status, n: all.filter((i) => !pick.section || i.section === pick.section).length },
     ...['ueberarbeitet', 'offen', 'neu', 'in_pruefung', 'ueberarbeitung', 'freigegeben', 'abgelehnt'].map((s) => ({ href: withQuery(ctx, { stand: s }), text: STATUS[s], on: pick.status === s, n: amount(s) }))], 'Stand')}
 ${sections.length > 1 && chips([{ href: withQuery(ctx, { bereich: null }), text: 'Alle Bereiche', on: !pick.section }, ...sections.map((s) => ({ href: withQuery(ctx, { bereich: s }), text: SECTIONS[s].title, on: pick.section === s }))], 'Bereich')}
-${shown.length ? h`${seen.length > 0 && h`<div class="absatz">${cards(seen, urls, { fit: true, note: (i) => h`<span class="leise">${KINDS[i.kind]}</span>` })}</div>`}${bare.length > 0 && h`<ul class="liste absatz">${bare.map((i) => row(i))}</ul>`}${list.length > shown.length && h`<p class="leise absatz">Und ${list.length - shown.length} weitere.</p>`}`
+${shown.length ? h`${asked.length > 0 && h`<ul class="liste absatz">${asked.map((i) => row(i))}</ul>`}${seen.length > 0 && h`<div class="absatz">${cards(seen, urls, { fit: true, note: (i) => h`<span class="leise">${i.data.decide ?? KINDS[i.kind]}</span>` })}</div>`}${bare.length > 0 && h`<ul class="liste absatz">${bare.map((i) => row(i))}</ul>`}${list.length > shown.length && h`<p class="leise absatz">Und ${list.length - shown.length} weitere.</p>`}`
     : empty(settled ? 'Hier ist noch nichts.' : all.length ? 'In dieser Auswahl wartet nichts.' : 'Gerade wartet nichts auf dich.')}`,
   };
 });

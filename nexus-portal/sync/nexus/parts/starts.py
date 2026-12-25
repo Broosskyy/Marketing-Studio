@@ -61,7 +61,7 @@ def build(c):
         plain = re.sub(r'\n\*\*Bilderfolge\*\*.*', '', body, flags=re.S)
         whole = f'**Stark:** {good}\n\n**Schwach:** {bad}'+(f'\n\n**Kurz gesagt:** {side[:1].upper()+side[1:]}' if side else '')+'\n\n## Handlung und Ablauf\n\n'+plain+'\n\n## Was für alle sechs gilt\n\n'+common
         first = next((s for s in steps if s[3] == 'Entwurf'), steps[0] if steps else None)
-        c.add(f'einstieg-{n}', 'einstiege', 'eintrag', f'{n}. {name}', media=c.media('dokumente', first[2]) if first else None, origin='konzept', stage='geplant', sort=1+n, summary=f'{motif[:1].upper()+motif[1:]}. '+md.short(md.intro(body), 180), body=whole, base=BASE,
+        c.add(f'einstieg-{n}', 'einstiege', 'eintrag', name, media=c.media('dokumente', first[2]) if first else None, origin='konzept', stage='geplant', sort=1+n, summary=f'{motif[:1].upper()+motif[1:]}. '+md.short(md.intro(body), 180), body=whole, base=BASE,
               tags=['Vorschlag'], data={'path': f'{BASE}/einstiege/einstieg-{n}', 'code': str(n), 'compare': compare(m, answers, words.group(1) if words else None),
               'facts': facts(('Stand', 'Vorschlag, nicht gebaut'), ('Aufwand', md.clean(answers.get('Aufwand', ''))), ('Risiken', md.clean(answers.get('Risiken', ''))), ('Muss neu entstehen', md.clean(answers.get('Muss neu entstehen', ''))))})
         for number, words, picture, kind in steps:

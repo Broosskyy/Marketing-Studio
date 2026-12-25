@@ -118,6 +118,7 @@ input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; accent-
 .wahl-reihe { display: flex; flex-wrap: wrap; gap: 0 18px; }
 .meldung { display: flex; gap: 10px; align-items: start; padding: 12px 14px; border: 1px solid; border-radius: var(--rund); }
 h1.vor + .meldung, .stueck-kopf + .meldung { margin-top: 14px; }
+.meldung + section { margin-top: 18px; }
 .meldung.schlecht { color: var(--schlecht); }
 .meldung.gut { color: var(--gut); }
 .meldung .i { margin-top: .1em; }
