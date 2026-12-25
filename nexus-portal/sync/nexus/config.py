@@ -12,7 +12,7 @@ ORIGINS = ('spielbild', 'konzept', 'rendering', 'demonstrator', 'messung', 'text
 STAGES = ('implementiert', 'teilweise', 'vorbereitet', 'geplant')
 MATURITY = ('zwischenstand', 'final')
 DEFAULTS = {
-    'adresse': '', 'wurzeln': [], 'fertig': ['0.2', '0.2.3', '0.2.4'], 'ffmpeg': '',
+    'adresse': '', 'wurzeln': [], 'fertig': ['0.2', '0.2.3', '0.2.4', '0.3.0'], 'ffmpeg': '',
     'grenze_mb': 800, 'warnung_mb': 600, 'prozesse': 3, 'ruhezeit_s': 30,
 }
 
@@ -96,6 +96,10 @@ class Sources:
 
     def folder(self, name):
         return self.named[name]['folder']
+
+    def kept(self, name):
+        """Does this source lie in the archive of a finished version?"""
+        return any(p.name.startswith('Archiv-') for p in self.folder(name).parents)
 
     def path(self, name, relative):
         return self.named[name]['folder']/relative

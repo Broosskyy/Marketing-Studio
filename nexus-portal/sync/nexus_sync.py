@@ -123,6 +123,8 @@ def synchronise(settings, args, log, shots=None):
             return 3
         n = run.count
         log(f'Fertig: {n["created"]} neu, {n["revised"]} neue Fassungen, {n["updated"]} nur Text geändert, {n["unchanged"]} unverändert. {run.uploads} Dateien, {size(run.sent)} hochgeladen.')
+        if run.slimmed:
+            log(some(run.slimmed, 'abgelöste Fassung hat ihre großen Dateien', 'abgelöste Fassungen haben ihre großen Dateien')+f' abgegeben, {size(run.freed)} frei geworden. Die Originale liegen am PC.')
         if run.kept:
             log(some(len(run.kept), 'Bild ist fast unverändert und behielt seine', 'Bilder sind fast unverändert und behielten ihre')+' bisherige Fassung.')
             log.only('  '+', '.join(run.kept))
@@ -159,6 +161,7 @@ def main(argv=None):
                 log('Portal: noch nicht eingerichtet, es wird nichts abgeglichen.')
                 return 0
             quiet.rest(settings['ruhezeit_s']+2, log)
+            args.ja = True                                     # nobody is there to answer, the upper limit still holds
             synchronise(settings, args, log, args.rest[0])
             return 0
         portal = Portal(settings.address, settings.key, say=log)
@@ -184,7 +187,7 @@ def main(argv=None):
             log(f'Antwort zu „{item}“, Fassung {rev}, '+('gespeichert.' if d['created'] else 'war schon da.'))
         elif args.befehl == 'speicher':
             d = portal.get('usage')
-            log(f'Portal: {d["files"]} Dateien, {size(d["bytes"])} von {size(settings["grenze_mb"]*1024*1024)} erlaubten. Datenbank: {size(d["database"]) if d.get("database") else "unbekannt"}.')
+            log(f'Portal: {d["files"]} Dateien, {size(d["bytes"])} von {size(settings["grenze_mb"]*1_000_000)} erlaubten. Datenbank: {size(d["database"]) if d.get("database") else "unbekannt"}.')
             log(f'PC: Einstellungsordner {size(folder_size(settings.home))}, frei auf dem Laufwerk {shutil.disk_usage(settings.home).free/1024**3:.0f} GB.')
         elif args.befehl == 'aufraeumen':
             with Lock(settings.home):

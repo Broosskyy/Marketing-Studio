@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { HttpError, json, readJson } from './http.mjs';
 import { makePair, sameText, sha } from './auth.mjs';
 import { selectIn } from './content.mjs';
+import { slim } from './slim.mjs';
 import { BY_TOOL } from './status.mjs';
 import { PATH, MAX_FILE } from './store/schema.mjs';
 import { KINDS, MATURITIES, ORIGINS, ROLES, SECTIONS, STAGES } from './words.mjs';
@@ -252,6 +253,13 @@ async function usage(ctx) {
   return json({ ...(await ctx.store.usage()), budget: BUDGET });
 }
 
+async function makeRoom(ctx) {
+  const { need, coming = [] } = await readJson(ctx.request, MAX_BODY);
+  if (!Number.isSafeInteger(need) || need < 0) throw new HttpError(400, 'need: Anzahl der Bytes');
+  if (!Array.isArray(coming) || coming.some((id) => typeof id !== 'string' || !ID.test(id))) throw new HttpError(400, 'coming: Liste aus ids');
+  return json(await slim(ctx, { need, coming }));
+}
+
 async function remove(ctx) {
   const { ids } = await readJson(ctx.request, MAX_BODY);
   if (!Array.isArray(ids) || ids.length > MAX_ITEMS || ids.some((id) => typeof id !== 'string' || !ID.test(id))) throw new HttpError(400, `ids: Liste mit höchstens ${MAX_ITEMS} ids`);
@@ -263,7 +271,7 @@ async function remove(ctx) {
 
 const ROUTES = {
   'POST plan': plan, 'POST commit': commit, 'POST board': board, 'GET feedback': feedback, 'POST answer': answerReview,
-  'POST pair': pair, 'POST run': run, 'GET usage': usage, 'POST remove': remove,
+  'POST pair': pair, 'POST run': run, 'GET usage': usage, 'POST remove': remove, 'POST slim': makeRoom,
 };
 
 export async function sync(ctx) {

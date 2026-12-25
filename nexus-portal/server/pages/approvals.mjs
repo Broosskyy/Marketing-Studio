@@ -8,18 +8,20 @@ import { STATUS } from '../status.mjs';
 import { videoTag } from './parts.mjs';
 import { reviewBar, reviewForm } from './item.mjs';
 import { row } from './sections.mjs';
-import { dressed, judgeable, queue, urlsFor, view, withQuery } from './shared.mjs';
+import { dressed, judgeable, narrow, queue, urlsFor, view, withQuery } from './shared.mjs';
 
 function selected(ctx) {
   const { lib, query } = ctx;
   const section = SECTIONS[query.get('bereich')] ? query.get('bereich') : null;
   const status = STATUS[query.get('stand')] ? query.get('stand') : null;
   // Without a filter only what needs the owner, with one everything that can be judged and has this status.
-  return { section, status, list: queue(lib, status ? judgeable : undefined).filter((i) => (!section || i.section === section) && (!status || i.state.status === status)) };
+  const waits = queue(lib, status ? judgeable : undefined);
+  const filter = narrow(ctx, status ? lib.items.filter((i) => i.state.status === status) : waits, { status: false });
+  return { section, status, version: filter.version, filter, list: waits.filter((i) => filter.fits(i) && (!section || i.section === section) && (!status || i.state.status === status)) };
 }
 
-const suffix = ({ section, status }, more = {}) => {
-  const query = new URLSearchParams({ ...(section && { bereich: section }), ...(status && { stand: status }), ...more }).toString();
+const suffix = ({ section, status, version }, more = {}) => {
+  const query = new URLSearchParams({ ...(section && { bereich: section }), ...(status && { stand: status }), ...(version && { version }), ...more }).toString();
   return query ? `?${query}` : '';
 };
 
@@ -31,21 +33,22 @@ export const approvals = view(async (ctx) => {
   const done = lib.items.filter((i) => !i.state.derived && ['freigegeben', 'abgelehnt', 'ueberarbeitung'].includes(i.state.status))
     .sort((a, b) => Date.parse(b.state.review.created_at) - Date.parse(a.state.review.created_at));
   const settled = ['freigegeben', 'abgelehnt', 'ueberarbeitung'].includes(pick.status);
-  const list = settled ? done.filter((i) => i.state.status === pick.status && (!pick.section || i.section === pick.section)) : pick.list;
+  const list = settled ? done.filter((i) => i.state.status === pick.status && pick.filter.fits(i) && (!pick.section || i.section === pick.section)) : pick.list;
   const shown = list.slice(0, 120).map((i) => dressed(lib, i));
   const urls = await urlsFor(ctx, shown);
   const seen = shown.filter((i) => pictureOf(i));
   const asked = shown.filter((i) => !pictureOf(i) && i.data.decide).map((i) => ({ ...i, summary: i.data.decide }));
   const bare = shown.filter((i) => !pictureOf(i) && !i.data.decide);
-  const amount = (s) => (['freigegeben', 'abgelehnt', 'ueberarbeitung'].includes(s) ? done : every).filter((i) => i.state.status === s && (!pick.section || i.section === pick.section)).length;
+  const amount = (s) => (['freigegeben', 'abgelehnt', 'ueberarbeitung'].includes(s) ? done : every).filter((i) => i.state.status === s && pick.filter.fits(i) && (!pick.section || i.section === pick.section)).length;
   const sections = Object.keys(SECTIONS).filter((s) => (settled ? done : pick.status ? every : all).some((i) => i.section === s));
   return {
     title: 'Freigaben', active: '/freigaben',
     body: h`<div class="stueck-kopf"><h1>Freigaben</h1><p class="leise">Jede Beurteilung gilt für genau eine Fassung.</p></div>
 ${pick.list.length > 0 && !settled && h`<a class="wartet" href="/freigaben/einzeln${suffix(pick)}">${icon('freigegeben')}<div><b>Der Reihe nach durchgehen</b><span>${count(pick.list.length, 'Inhalt', 'Inhalte')}, einer je Bildschirm</span></div>${icon('rechts')}</a>`}
-${chips([{ href: withQuery(ctx, { stand: null }), text: 'Wartet', on: !pick.status, n: all.filter((i) => !pick.section || i.section === pick.section).length },
+${chips([{ href: withQuery(ctx, { stand: null }), text: 'Wartet', on: !pick.status, n: all.filter((i) => pick.filter.fits(i) && (!pick.section || i.section === pick.section)).length },
     ...['ueberarbeitet', 'offen', 'neu', 'in_pruefung', 'ueberarbeitung', 'freigegeben', 'abgelehnt'].map((s) => ({ href: withQuery(ctx, { stand: s }), text: STATUS[s], on: pick.status === s, n: amount(s) }))], 'Stand')}
 ${sections.length > 1 && chips([{ href: withQuery(ctx, { bereich: null }), text: 'Alle Bereiche', on: !pick.section }, ...sections.map((s) => ({ href: withQuery(ctx, { bereich: s }), text: SECTIONS[s].title, on: pick.section === s }))], 'Bereich')}
+${pick.filter.box}
 ${shown.length ? h`${asked.length > 0 && h`<ul class="liste absatz">${asked.map((i) => row(i))}</ul>`}${seen.length > 0 && h`<div class="absatz">${cards(seen, urls, { fit: true, note: (i) => h`<span class="leise">${i.data.decide ?? KINDS[i.kind]}</span>` })}</div>`}${bare.length > 0 && h`<ul class="liste absatz">${bare.map((i) => row(i))}</ul>`}${list.length > shown.length && h`<p class="leise absatz">Und ${list.length - shown.length} weitere.</p>`}`
     : empty(settled ? 'Hier ist noch nichts.' : all.length ? 'In dieser Auswahl wartet nichts.' : 'Gerade wartet nichts auf dich.')}`,
   };

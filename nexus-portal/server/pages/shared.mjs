@@ -2,9 +2,10 @@
 import { posix } from 'node:path';
 import { h } from '../html.mjs';
 import { html } from '../http.mjs';
+import { compareVersions } from '../format.mjs';
 import { page, pathsOf, pictureOf, icon, image } from '../layout.mjs';
 import { markdown } from '../markdown.mjs';
-import { WAITING } from '../status.mjs';
+import { STATUS, WAITING } from '../status.mjs';
 
 const VISIT_GAP = 30 * 60_000;
 // Tests, measurements and problems can be commented on, but nobody has to work through them one by one.
@@ -127,6 +128,24 @@ export async function renderDocument(ctx, item, body, options = {}) {
 export const searchBox = (placeholder) => h`<div class="werkzeug" data-nur-skript hidden>${icon('suche')}<input type="search" data-filtern placeholder="${placeholder}" aria-label="${placeholder}" autocomplete="off" enterkeyhint="search"></div>`;
 
 // Keeps the other parts of an address when one filter changes.
+// Version and approval as two lists, for galleries and approvals. Shows itself only when there is something to choose from.
+export function narrow(ctx, items, { status: withStatus = true } = {}) {
+  const [version, status] = [ctx.query.get('version'), withStatus && Object.hasOwn(STATUS, ctx.query.get('freigabe') ?? '') ? ctx.query.get('freigabe') : null];
+  const versions = [...new Set(items.map((i) => i.version).filter(Boolean))].sort(compareVersions).reverse();
+  const states = withStatus ? Object.keys(STATUS).filter((s) => items.some((i) => i.state.status === s)) : [];
+  const used = [version, status].filter(Boolean).length;
+  const keep = [...ctx.query].filter(([name]) => !['version', 'freigabe'].includes(name));
+  const pick = (name, label, entries, on) => h`<label>${label}<select name="${name}" data-sofort><option value=""${!on && h` selected`}>Alle</option>${entries.map(([v, text]) => h`<option value="${v}"${v === on && h` selected`}>${text}</option>`)}</select></label>`;
+  return {
+    version, status,
+    fits: (i) => (!version || i.version === version) && (!status || i.state.status === status),
+    box: (used > 0 || versions.length > 1 || states.length > 1) && h`<details class="filter"${used > 0 && h` open`}><summary>${icon('filter')}Filter${used > 0 && h` <span class="zahl-leise">${used} aktiv</span>`}<span class="runter">${icon('runter')}</span></summary>
+<form action="${ctx.url.pathname}">${keep.map(([name, value]) => h`<input type="hidden" name="${name}" value="${value}">`)}
+${pick('version', 'Version', versions.map((v) => [v, v]), version)}${withStatus && pick('freigabe', 'Freigabe', states.map((s) => [s, STATUS[s]]), status)}
+<button class="knopf klein" type="submit">Anwenden</button>${used > 0 && h`<a class="knopf klein" href="${withQuery(ctx, { version: null, freigabe: null })}">Zurücksetzen</a>`}</form></details>`,
+  };
+}
+
 export function withQuery(ctx, changes) {
   const query = new URLSearchParams(ctx.query);
   for (const [name, value] of Object.entries(changes)) {

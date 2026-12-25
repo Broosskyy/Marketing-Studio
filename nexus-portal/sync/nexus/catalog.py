@@ -109,7 +109,8 @@ class Catalog:
             return 'wird gerade geschrieben'
         if self.sources.named[name].get('bericht'):
             r = self.reports[name].get(rel.split('/')[0])
-            if not r or not r.done or r.time < s.st_mtime-120:
+            # Pictures younger than the report: the part is playing right now. In an archive nothing plays any more, there a part may have been repeated.
+            if not r or not r.done or r.time < s.st_mtime-120 and not self.sources.kept(name):
                 return RUNNING
         try:
             self.guard.name(self.sources.shown(f))

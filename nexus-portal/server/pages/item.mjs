@@ -174,12 +174,16 @@ export const revisionsPage = view(async (ctx) => {
 <form><div class="doppel">${select('a', a, 'Erste')}${select('b', b, 'Zweite')}</div><button class="knopf klein" type="submit" data-nur-ohne-skript>Vergleichen</button></form>
 ${a === b ? h`<p class="leer">Es gibt erst eine Fassung. Sobald eine neue synchronisiert wird, kannst du hier vergleichen.</p>` : h`
 ${seen && pair({ before, after, beforeText: `Fassung ${a}`, afterText: `Fassung ${b}` }, urls)}
+${[[a, before], [b, after]].filter(([rev, side]) => slimmed(now, rev, side)).map(([rev]) => h`<p class="leise">Von Fassung ${rev} gibt es hier nur noch ein ${now.kind === 'video' ? 'Standbild' : 'kleineres Bild'}. Das hält den kostenlosen Speicher frei, das Original liegt auf dem PC.</p>`)}
 ${rb?.note && h`<p class="absatz">${rb.note}</p>`}
 ${changed.length > 0 && facts(changed.map((k) => ({ name: names[k], value: `Vorher: ${word(k, before[k])}. Nachher: ${word(k, after[k])}` })))}
 ${metrics.length > 0 && comparedValues(metrics)}
 ${words}`}`,
   };
 });
+
+// Replaced revisions may have given up their big files, see slim.mjs.
+const slimmed = (now, rev, side) => rev < now.rev && (now.kind === 'video' ? !side.files.video && side.files.thumb : side.files.thumb && !side.files.full && now.files.full);
 
 // Paragraphs that came or went. Enough to see what changed in a report, no word by word comparison.
 function textChanges(a, b) {

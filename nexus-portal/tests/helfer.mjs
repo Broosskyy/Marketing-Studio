@@ -42,9 +42,9 @@ export function picture(id, { rev = 1, ...more } = {}) {
   return { item: { id, section: 'medien', kind: 'bild', title: `Bild ${id}`, origin: 'spielbild', stage: 'implementiert', version: '0.2.4', ...more, sha: sha(`${id} ${rev}`), files: files.map((f) => f.entry) }, bodies: files };
 }
 
-export async function openPortal(kind = 'local', { syncKey = SYNC_KEY } = {}) {
+export async function openPortal(kind = 'local', { syncKey = SYNC_KEY, monthly } = {}) {
   const opened = await openStore(kind);
-  const handle = createApp({ store: opened.store, config: { origin: null, syncKey } });
+  const handle = createApp({ store: opened.store, config: { origin: null, syncKey, monthly } });
 
   const call = (method, path, { cookie, origin = HOME, headers = {}, form, body } = {}) => {
     const h = new Headers(headers);

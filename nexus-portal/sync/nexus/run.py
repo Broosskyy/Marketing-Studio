@@ -15,7 +15,8 @@ from .config import PARTS, Stop
 from .state import State
 
 BATCH, BATCH_TEXT = 24, 2_500_000
-MB = 1024*1024                 # the portal counts its budget the same way
+MB = 1_000_000                 # the portal shows its budget the same way
+SPARE = 10*MB                  # made free on top, so that not every batch has to ask
 FIELDS = ('section', 'kind', 'title', 'summary', 'body', 'tags', 'origin', 'stage', 'maturity', 'version', 'parent', 'sort', 'data', 'captured_at')
 NAMES = {'figuren': 'Figuren', 'welten': 'Welten', 'piloten': 'Piloten', 'einstiege': 'Einstiege', 'waffen': 'Waffen', 'ausruestung': 'Ausrüstung', 'medien': 'Medien', 'vergleiche': 'Vergleiche', 'faehigkeiten': 'Fähigkeiten', 'qualitaet': 'Qualität', 'dokumente': 'Dokumente', 'builds': 'Builds'}
 
@@ -47,7 +48,8 @@ class Run:
         self.state = state or State(settings.home, settings.address)
         self.lock = threading.Lock()
         self.errors, self.bad, self.kept, self.count = list(), [], [], Counter()
-        self.uploads = self.sent = 0
+        self.uploads = self.sent = self.freed = self.slimmed = 0
+        self.room = float('inf')
         self.making, self.wanted, self.waits = {}, set(), []
 
     # ---- what is new
@@ -175,8 +177,8 @@ class Run:
     def body(self, job):
         return {'id': job.item.id, 'sha': job.sha, 'files': job.files, 'note': job.item.note, **{k: getattr(job.item, k) for k in FIELDS}}
 
-    def send(self, jobs, room):
-        """One batch: convert, ask what is missing, upload, register, remember. Returns the bytes that were uploaded."""
+    def send(self, jobs):
+        """One batch: convert, ask what is missing, upload, register, remember."""
         todo = [j for j in jobs if j.convert]
         fine = set(jobs)
         if todo:
@@ -185,11 +187,11 @@ class Run:
                     if not good:
                         fine.discard(job)
         jobs = [j for j in jobs if j in fine]
-        used = lost = 0
+        lost = 0
         try:
             while jobs:
                 try:
-                    used += self._put(jobs, room-used)
+                    self._put(jobs)
                     result = self.portal.post('commit', {'items': [self.body(j) for j in jobs], 'run': self.id})
                     break
                 except Failed as e:
@@ -198,7 +200,7 @@ class Run:
                     else:
                         jobs = self._repair(jobs, e)
             else:
-                return used
+                return
             for name in ('created', 'revised', 'updated', 'unchanged'):
                 self.count[name] += len(result[name])
             for j in jobs:
@@ -207,9 +209,18 @@ class Run:
             self.state.save()
         finally:
             shutil.rmtree(self.converter.work, ignore_errors=True)
-        return used
 
-    def _put(self, jobs, room):
+    def _make_room(self, need):
+        """Replaced revisions give up their big files, oldest first. What is approved or in a valid pack stays whole, the portal sees to that."""
+        while need > self.room:
+            d = self.portal.post('slim', {'need': need-self.room+SPARE})
+            self.room += d['freed']
+            self.freed += d['freed']
+            self.slimmed += d['revisions']
+            if not d['freed']:
+                raise Stop(f'Der Speicher des Portals ist voll: {size(need)} werden gebraucht, frei sind {size(max(0, self.room))}. Der Lauf hört hier auf, alles bis hierher ist gesichert.')
+
+    def _put(self, jobs):
         """Uploads what the portal lacks. A file that is only remembered but gone on both sides is made again."""
         plan = self.portal.post('plan', {'items': [self.body(j) for j in jobs]})
         work, again = self.converter.work, {}
@@ -228,8 +239,7 @@ class Run:
             plan = self.portal.post('plan', {'items': [self.body(j) for j in jobs]})
         sizes = {f['path']: f['bytes'] for j in jobs for f in j.files}
         need = sum(sizes[u['path']] for u in plan['uploads'])
-        if need > room:
-            raise Stop(f'Der Speicher des Portals ist voll: {size(need)} fehlen noch, frei sind {size(max(0, room))}. Der Lauf hört hier auf, alles bis hierher ist gesichert.')
+        self._make_room(need)
 
         def one(u):
             self.portal.upload(u, (work/u['path']).read_bytes())
@@ -238,7 +248,7 @@ class Run:
             done = sum(pool.map(one, plan['uploads']))
         self.uploads += len(plan['uploads'])
         self.sent += done
-        return done
+        self.room -= done
 
     def _repair(self, jobs, e):
         """Takes out the contents that the portal refuses and names them, everything else is tried again."""
@@ -265,7 +275,13 @@ class Run:
         new = [j for j in jobs if j.state != 'gleich']
         guessed = sum(j.bytes for j in new)
         after = usage['bytes']+guessed
+        can = 0
+        if after > most:
+            can = min(after-most, self.portal.post('slim', {'need': 0, 'coming': [j.item.id for j in new if j.state == 'fassung']})['possible'])
         self.log(f'Speicher des Portals: {size(usage["bytes"])} belegt, dieser Lauf braucht etwa {size(guessed)}, danach etwa {size(after)} von {size(most)}.')
+        if can:
+            self.log(f'Abgelöste Fassungen geben dafür ihre großen Dateien ab, etwa {size(can)}. Vorschaubilder, freigegebene Fassungen und gültige Pakete bleiben, die Originale liegen am PC.')
+            after -= can
         if after > most and not agreed or after > most*1.15:
             self.log('Das passt nicht in den Speicher. Es wurde nichts hochgeladen. Kleiner geht es mit: nexus-sync --nur <bereich>')
             return False
@@ -275,11 +291,11 @@ class Run:
                 if n:
                     self.log(f'  {NAMES[part]}: {size(n)}')
             return False
-        room, done, number = most-usage['bytes'], 0, 0
+        self.room, done, number = most-usage['bytes'], 0, 0
         stopped = None
         try:
             for batch in batches(new):
-                room -= self.send(batch, room)
+                self.send(batch)
                 done += len(batch)
                 number += 1
                 self.log(f'  {done} von {len(new)}, {size(self.sent)} hochgeladen')

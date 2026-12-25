@@ -37,7 +37,7 @@ def check(i):
 class Portal:
     def __init__(self):
         self.files, self.items, self.revs, self.answers, self.reviews, self.runs, self.board = {}, {}, {}, [], [], [], None
-        self.removed, self.requests, self.faults, self.extra = set(), [], [], 0
+        self.removed, self.requests, self.faults, self.extra, self.slims = set(), [], [], 0, []
         portal = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -107,7 +107,19 @@ class Portal:
         return 200, {'ok': True}
 
     def do_usage(self, _):
-        return 200, {'files': len(self.files), 'bytes': sum(map(len, self.files.values()))+self.extra, 'database': 0, 'budget': 800*1024*1024}
+        return 200, {'files': len(self.files), 'bytes': sum(map(len, self.files.values()))+self.extra, 'database': 0, 'budget': 800_000_000}
+
+    def do_slim(self, body):
+        """Gives up the full pictures of what is no longer the current revision."""
+        now = {f['path'] for i in self.items.values() for f in i['files']}
+        coming = {f['path'] for i in self.items.values() if i['id'] in body.get('coming', []) for f in i['files']}
+        big = lambda paths: [p for p in self.files if '/full.' in p and p in paths]
+        gone, freed = [], 0
+        for p in big(set(self.files)-now):
+            if freed >= body['need']: break
+            gone.append(p); freed += len(self.files.pop(p))
+        self.slims.append(body)
+        return 200, {'freed': freed, 'revisions': len(gone), 'possible': sum(len(self.files[p]) for p in big((set(self.files)-now)|coming))}
 
     def do_remove(self, body):
         self.removed.update(body['ids'])

@@ -5,6 +5,7 @@ import { heading, icon, table } from '../layout.mjs';
 import { KINDS, RESULTS, SEVERITIES } from '../words.mjs';
 import { BUDGET } from '../sync.mjs';
 import { STATUS } from '../status.mjs';
+import { nextMonth } from '../traffic.mjs';
 import { sumOf } from './quality.mjs';
 import { queue, view } from './shared.mjs';
 
@@ -13,10 +14,11 @@ const MISTAKES = {
 };
 
 export const settings = view(async (ctx) => {
-  const [devices, runs, usage] = await Promise.all([
+  const [devices, runs, usage, sent] = await Promise.all([
     ctx.store.select('np_devices', { where: { revoked_at: null }, order: ['-last_seen'] }),
     ctx.store.select('np_runs', { order: ['-finished_at'], limit: 8 }),
     ctx.store.usage().catch(() => null),
+    ctx.traffic.used(ctx.now),
   ]);
   const mistake = MISTAKES[ctx.query.get('fehler')];
   const has = Boolean(ctx.settings.password);
@@ -46,9 +48,15 @@ ${d.id === ctx.device.id ? h`<span class="schild h-spielbild">Dieses Gerät</spa
 ${runs.length > 0 && table(['Lauf', { text: 'Neu', num: true }, { text: 'Neue Fassung', num: true }, { text: 'Hochgeladen', num: true }, 'Fehler'], runs.map((r) => [time(r.finished_at ?? r.started_at), number(r.created ?? 0), number(r.revised ?? 0), bytes(r.bytes ?? 0), r.errors?.length ? r.errors.join(' ') : 'keine']), { caption: 'Letzte Läufe' })}</section>
 <section>${heading('Speicher')}
 ${usage ? h`<p>${bytes(usage.bytes)} von ${bytes(BUDGET)} belegt, ${count(usage.files, 'Datei', 'Dateien')}. Datenbank: ${bytes(usage.database)}.</p>
-<svg class="balken" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path class="spur" d="M0 0h100v10H0z"/><path class="gut" d="M0 0h${Math.min(100, (usage.bytes / BUDGET) * 100).toFixed(2)}v10H0z"/></svg>` : h`<p class="leise">Der Speicherverbrauch lässt sich gerade nicht abfragen.</p>`}</section>`,
+${bar(usage.bytes, BUDGET)}` : h`<p class="leise">Der Speicherverbrauch lässt sich gerade nicht abfragen.</p>`}</section>
+<section id="datenvolumen">${heading('Datenvolumen der Freigabelinks')}
+<p>${bytes(sent)} von ${bytes(ctx.traffic.limit)} in diesem Monat.${sent >= ctx.traffic.limit && ` Bilder und Filme in den Paketen pausieren bis zum ${date(nextMonth(ctx.now))}, Texte bleiben lesbar.`}</p>
+${bar(sent, ctx.traffic.limit)}
+<p class="leise">Die Grenze schützt das kostenlose Kontingent von 5 GB im Monat. Was du selbst im Portal ansiehst, zählt dort auch, wird hier aber nicht mitgezählt.</p></section>`,
   };
 });
+
+const bar = (value, most) => h`<svg class="balken" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path class="spur" d="M0 0h100v10H0z"/><path class="gut" d="M0 0h${Math.min(100, (value / most) * 100).toFixed(2)}v10H0z"/></svg>`;
 
 // The state of development as plain text, for copying. No addresses of the portal, nobody else could open them.
 export function statusText(ctx) {

@@ -41,6 +41,7 @@ export const TABLES: Record<string, Table> = {
   },
   np_tries: { key: ["id"], columns: ["id", "who", "at", "ok"] },
   np_links: { key: ["path"], columns: ["path", "url", "expires_at"] },
+  np_traffic: { key: ["id"], columns: ["id", "month", "bytes", "updated_at"] },
 };
 
 const OPERATORS = ["gt", "gte", "lt", "lte", "neq"];

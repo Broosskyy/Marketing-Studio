@@ -6,6 +6,7 @@ import { createLibrary } from './content.mjs';
 import { HttpError, checkOrigin, json, plain, redirect } from './http.mjs';
 import { ROUTES } from './routes.mjs';
 import { errorPage } from './pages/access.mjs';
+import { createTraffic } from './traffic.mjs';
 
 function find(method, path) {
   let otherMethod = false;
@@ -22,6 +23,7 @@ const wantsJson = (request) => (request.headers.get('accept') ?? '').startsWith(
 
 export function createApp({ store, config }) {
   const library = createLibrary(store);
+  const traffic = createTraffic(store, config.monthly);
 
   return async function handle(request) {
     const url = new URL(request.url);
@@ -29,7 +31,7 @@ export function createApp({ store, config }) {
     const host = request.headers.get('x-forwarded-host');
     const seen = host && /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? `${request.headers.get('x-forwarded-proto') === 'http' ? 'http' : 'https'}://${host}` : url.origin;
     const ctx = {
-      request, url, store, config, library,
+      request, url, store, config, library, traffic,
       query: url.searchParams,
       origin: config.origin ?? seen,
       now: Date.now(),

@@ -273,6 +273,20 @@ class Runs(unittest.TestCase):
         self.assertFalse(self.portal.files)
         self.assertFalse(self.portal.items)
 
+    def test_replaced_revisions_make_room(self):
+        self.go(self.item('a', self.picture('a.png')))
+        first = {f['role']: f['path'] for f in self.portal.items['a']['files']}
+        self.go(self.item('a', self.picture('a.png', colour=(10, 200, 30)), maturity='final'))
+        self.assertEqual(len(self.portal.revs['a']), 2)
+        self.portal.extra = 800*MB-sum(map(len, self.portal.files.values()))-1000
+        done, _ = self.go(self.item('a', self.dir/'a.png', maturity='final'), self.item('b', self.picture('b.png', size=(500, 300))), agreed=True)
+        self.assertTrue(done)
+        self.assertNotIn(first['full'], self.portal.files)
+        self.assertIn(first['view'], self.portal.files)
+        self.assertTrue(all(f['path'] in self.portal.files for i in self.portal.items.values() for f in i['files']))
+        self.assertEqual((self.last.slimmed, 'b' in self.portal.items), (1, True))
+        self.assertTrue(any('Abgelöste Fassungen' in x for x in self.lines))
+
     def test_empty_portal_with_memory_is_noticed(self):
         self.go(self.item('a', self.picture('a.png')))
         self.portal.files.clear()
@@ -472,7 +486,7 @@ class Content(unittest.TestCase):
 
     def test_labels_are_honest(self):
         for i in self.items.values():
-            if i.version == self.c.version:
+            if i.version == self.c.version and (self.c.version not in self.c.settings['fertig'] or i.stage != 'implementiert'):
                 self.assertEqual(i.maturity, 'zwischenstand', i.id)
             if i.origin == 'konzept':
                 self.assertNotEqual((i.stage, i.maturity), ('implementiert', 'final'), i.id)

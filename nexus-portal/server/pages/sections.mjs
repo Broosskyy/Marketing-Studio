@@ -3,7 +3,7 @@ import { h } from '../html.mjs';
 import { count, meters } from '../format.mjs';
 import { card, cards, chips, empty, heading, icon, image, plate, table, stageLabel, statusLabel, pictureOf } from '../layout.mjs';
 import { SECTIONS, STAGES } from '../words.mjs';
-import { below, dressed, searchBox, urlsFor, view, withQuery } from './shared.mjs';
+import { below, dressed, narrow, searchBox, urlsFor, view, withQuery } from './shared.mjs';
 
 const WIDE = new Set(['welten', 'piloten', 'einstiege', 'faehigkeiten']);
 const NOTHING = {
@@ -51,7 +51,8 @@ export const section = (name) => view(async (ctx) => {
   const groups = families(entries);
   const family = query.get('familie');
   const stage = STAGES[query.get('stand')] ? query.get('stand') : null;
-  const shown = entries.filter((i) => (!family || (i.data.family || 'Ohne Zuordnung') === family) && (!stage || i.stage === stage));
+  const filter = narrow(ctx, entries);
+  const shown = entries.filter((i) => filter.fits(i) && (!family || (i.data.family || 'Ohne Zuordnung') === family) && (!stage || i.stage === stage));
   const stages = Object.keys(STAGES).filter((s) => entries.some((i) => i.stage === s));
   const compared = name === 'einstiege' ? entries : [];
   const urls = await urlsFor(ctx, [...shown, ...sheets, ...compared.flatMap((i) => below(lib, i))]);
@@ -68,12 +69,13 @@ ${groups.size > 1 && chips([{ href: withQuery(ctx, { familie: null }), text: 'Al
     ...[...groups].map(([text, list]) => ({ href: withQuery(ctx, { familie: text }), text, on: family === text, n: list.length }))], 'Gruppen')}
 ${stages.length > 1 && chips([{ href: withQuery(ctx, { stand: null }), text: 'Jeder Stand', on: !stage },
     ...stages.map((s) => ({ href: withQuery(ctx, { stand: s }), text: STAGES[s], on: stage === s, n: entries.filter((i) => i.stage === s).length }))], 'Umsetzungsstand')}
+${filter.box}
 ${entries.length > 0 && !shown.length && h`<p class="leise">Dazu passt gerade nichts.</p>`}
 ${name === 'piloten' ? pilots(ctx, shown, urls)
     : groups.size > 1 || [...groups.keys()].some(holder) ? [...families(shown)].map(([title, list], g) => h`<section data-gruppe>${heading(title, holder(title) ? { href: `/i/${holder(title).id}`, more: 'Zur Familie' } : undefined)}${cardsWith(list, urls, wide, note, g ? 0 : 4)}</section>`)
       : shown.length > 0 && cardsWith(shown, urls, wide, note, 4)}
 ${compared.length > 1 && compare(ctx, compared, urls)}
-${collections.some((c) => !c.parent) && !family && !stage && h`<section>${heading('Sammlungen')}<ul class="liste">${collections.filter((c) => !c.parent).map((i) => row(i))}</ul></section>`}
+${collections.some((c) => !c.parent) && !family && !stage && !filter.version && !filter.status && h`<section>${heading('Sammlungen')}<ul class="liste">${collections.filter((c) => !c.parent).map((i) => row(i))}</ul></section>`}
 ${sheets.length > 0 && h`<section>${heading('Bögen und Übersichten')}${cards(sheets, urls, { fit: true, className: 'gross' })}</section>`}
 ${others.length > 0 && h`<section>${heading('Dazu gehört')}<ul class="liste">${others.map((i) => row(i))}</ul></section>`}`,
   };

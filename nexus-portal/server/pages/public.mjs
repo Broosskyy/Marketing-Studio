@@ -13,6 +13,7 @@ import { itemAt } from './item.mjs';
 import { metricTable, sumOf, testTable } from './quality.mjs';
 import { resultLabel } from '../charts.mjs';
 import { buildFacts, comparedValues, facts, film, pair } from './parts.mjs';
+import { asked, nextMonth } from '../traffic.mjs';
 import { TOKEN, packState } from './packs.mjs';
 
 const GONE = 'Dieses Paket ist nicht mehr verfügbar.';
@@ -44,7 +45,8 @@ async function load(ctx) {
   if (!own && ctx.request.method === 'GET') {
     await ctx.store.update('np_packs', { token: pack.token }, { opened: (pack.opened ?? 0) + 1, last_opened: new Date(ctx.now).toISOString() });
   }
-  return { pack, items, get: (id) => items.find((i) => i.id === id) ?? null };
+  const pause = await ctx.traffic.full(ctx.now) ? `Bilder und Filme pausieren bis zum ${date(nextMonth(ctx.now))}: Das kostenlose Datenvolumen der Freigabelinks ist für diesen Monat aufgebraucht. Alle Texte und Werte sind da.` : null;
+  return { pack, items, pause, get: (id) => items.find((i) => i.id === id) ?? null };
 }
 
 const base = (ctx, pack) => `${ctx.origin}/s/${pack.token}`;
@@ -119,7 +121,7 @@ ${item.body && h`<div class="doku absatz">${markdown(item.body, linker(ctx, data
 
 export async function packView(ctx) {
   const data = await load(ctx);
-  const { pack, items } = data;
+  const { pack, items, pause } = data;
   const urls = urlMap(ctx, pack, items);
   const link = base(ctx, pack);
   // Both sides of a comparison are shown inside it and not a second time below.
@@ -130,7 +132,7 @@ export async function packView(ctx) {
     title: `${pack.title} | Nexus Ascension`, extra: headOf(ctx, data), js: films ? ['film.js'] : [],
     body: h`<header class="paket-kopf"><h1>${pack.title}</h1>${pack.text && h`<p>${pack.text}</p>`}
 <p class="leise">${count(shown.length, 'Inhalt', 'Inhalte')} aus der Entwicklung von Nexus Ascension, zusammengestellt am ${date(pack.created_at)}.${pack.expires_at && ` Der Link gilt bis ${time(pack.expires_at)}.`}</p>
-<p class="knopf-reihe"><a class="knopf klein" href="${link}/einfach">Schlichte Seite</a><a class="knopf klein" href="${link}.md">Als Text</a><a class="knopf klein" href="${link}.json">Als Daten</a></p></header>
+<p class="knopf-reihe"><a class="knopf klein" href="${link}/einfach">Schlichte Seite</a><a class="knopf klein" href="${link}.md">Als Text</a><a class="knopf klein" href="${link}.json">Als Daten</a></p>${pause && h`<p class="meldung" role="status">${icon('warnung')}<span>${pause}</span></p>`}</header>
 ${shown.length > 3 && h`<nav aria-label="Inhalt"><details class="falten"><summary>Inhalt <span class="zahl-leise">${shown.length}</span>${icon('runter')}</summary><ol>${shown.map((i) => h`<li><a href="#i-${i.id}">${i.title}</a></li>`)}</ol></details></nav>`}
 ${shown.map((i) => piece(ctx, data, i, urls))}`,
   }), { referrer: 'no-referrer' });
@@ -148,11 +150,11 @@ function factLines(item) {
 
 export async function plainView(ctx) {
   const data = await load(ctx);
-  const { pack, items } = data;
+  const { pack, items, pause } = data;
   const urls = urlMap(ctx, pack, items);
   return html(ctx, openPage(ctx, {
     title: `${pack.title} | Nexus Ascension`, extra: headOf(ctx, data), plain: true,
-    body: h`<h1>${pack.title}</h1>${pack.text && h`<p>${pack.text}</p>`}
+    body: h`<h1>${pack.title}</h1>${pack.text && h`<p>${pack.text}</p>`}${pause && h`<p>${pause}</p>`}
 <p>${count(items.length, 'Inhalt', 'Inhalte')} aus der Entwicklung des Spiels Nexus Ascension, Stand ${date(pack.created_at)}. Als Text: <a href="${base(ctx, pack)}.md">Markdown</a>, <a href="${base(ctx, pack)}.json">JSON</a>.</p>
 ${items.map((i, n) => {
     const view = pictureOf(i, 'view');
@@ -170,10 +172,10 @@ ${i.body && markdown(i.body, linker(ctx, data, i, urls, true)).html}</article>`;
 
 export async function jsonView(ctx) {
   const data = await load(ctx);
-  const { pack, items } = data;
+  const { pack, items, pause } = data;
   const link = base(ctx, pack);
   return json({
-    project: 'Nexus Ascension', type: 'review-pack', language: 'de', title: pack.title, text: pack.text, created_at: pack.created_at, expires_at: pack.expires_at,
+    project: 'Nexus Ascension', type: 'review-pack', language: 'de', title: pack.title, text: pack.text, created_at: pack.created_at, expires_at: pack.expires_at, notice: pause ?? undefined,
     urls: { page: link, plain: `${link}/einfach`, markdown: `${link}.md`, json: `${link}.json` },
     words: { origin: ORIGIN_TEXT, stage: STAGES, maturity: MATURITIES },
     items: items.map((i) => ({
@@ -192,9 +194,9 @@ const oneLine = (t) => String(t ?? '').replace(/\s+/g, ' ').replace(/([[\]])/g, 
 
 export async function markdownView(ctx) {
   const data = await load(ctx);
-  const { pack, items } = data;
+  const { pack, items, pause } = data;
   const link = base(ctx, pack);
-  const out = [`# ${oneLine(pack.title)}`, pack.text, `Projekt: Nexus Ascension. ${count(items.length, 'Inhalt', 'Inhalte')}, zusammengestellt am ${date(pack.created_at)}.${pack.expires_at ? ` Gültig bis ${time(pack.expires_at)}.` : ''}`, `Gestaltete Seite: ${link}`];
+  const out = [`# ${oneLine(pack.title)}`, pack.text, pause, `Projekt: Nexus Ascension. ${count(items.length, 'Inhalt', 'Inhalte')}, zusammengestellt am ${date(pack.created_at)}.${pack.expires_at ? ` Gültig bis ${time(pack.expires_at)}.` : ''}`, `Gestaltete Seite: ${link}`];
   items.forEach((i, n) => {
     out.push(`## ${n + 1}. ${oneLine(i.title)}`);
     const view = pictureOf(i, 'view');
@@ -230,6 +232,7 @@ export async function packFile(ctx) {
   if (!file || !row || row.removed_at) throw missing;
 
   if (file.type === 'video/mp4') {
+    if (ctx.request.method !== 'HEAD') await ctx.traffic.take(ctx.now, asked(ctx.request.headers.get('range'), file.bytes));
     const urls = await ctx.store.signUrls([file.path], 600);
     if (!urls[file.path]) throw missing;
     return plain(null, 'text/plain', { status: 302, headers: { location: new URL(urls[file.path], ctx.origin).href } });
@@ -242,9 +245,12 @@ export async function packFile(ctx) {
     'content-type': PICTURES.has(file.type) ? file.type : file.type === 'text/csv' ? 'text/csv; charset=utf-8' : file.type === 'application/json' ? 'application/json' : 'application/octet-stream',
   };
   if (ctx.request.headers.get('if-none-match') === headers.etag) return new Response(null, { status: 304, headers });
+  headers['content-length'] = String(file.bytes);
+  if (ctx.request.method === 'HEAD') return new Response(null, { status: 200, headers });
+  await ctx.traffic.take(ctx.now, file.bytes);
   const url = (await ctx.library.urls([file.path]))[file.path];
   const answer = url && await ctx.store.open(url);
   if (!answer?.ok) throw new HttpError(502, 'Die Datei ist gerade nicht erreichbar.');
-  return new Response(answer.body, { status: 200, headers: { ...headers, 'content-length': String(file.bytes) } });
+  return new Response(answer.body, { status: 200, headers });
 }
 

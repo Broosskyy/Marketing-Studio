@@ -12,11 +12,18 @@ Weitere Einstellungen: `wurzeln` sind die Projektordner, der erste mit einem Ord
 
 Eine abgeschlossene Version kommt mit Build und Bildern nach `Unity/Builds/Archiv-<Version>/Windows` und `…/Shots`. Gibt es diesen Ordner für die Version des Projekts, liest das Werkzeug Prüfrunde und Build nur von dort. Ein späterer Versuchsbuild in `Unity/Builds/Windows` gilt deshalb nie als die fertige Version. Trägt das Projekt eine neue Versionsnummer, zählt wieder `Unity/Shots`.
 
-## Von selbst nach einem Build oder einer Prüfrunde
+## Von selbst
 
-Ans Ende des Skripts, das den Build oder die Runde startet:
+- **Nach jedem Commit:** `post-commit` aus diesem Ordner nach `.git/hooks/post-commit` kopieren. Neue Dokumente und Bilder gehen dann im Hintergrund ins Portal, der Commit wartet nicht darauf.
+- **Nach einer Prüfrunde:** ans Ende des Skripts, das die Runde startet:
 
-    nexus-sync.cmd nach-pruefung <Projektordner>/Unity/Shots
+      nexus-sync.cmd nach-pruefung <Projektordner>/Unity/Shots
+
+Beides braucht den laufenden PC. Ist er aus, holt der nächste Lauf alles nach. Von selbst gilt nur die Obergrenze von 800 MB, die Rückfrage ab 600 MB entfällt.
+
+## Wenn der Speicher knapp wird
+
+Eine neue Version ersetzt viele Bilder. Passt sie nicht mehr hinein, geben abgelöste Fassungen ihre großen Dateien ab, die ältesten zuerst: zuerst Bilder in voller Auflösung und Filme, danach bei Fassungen, die zwei oder mehr zurückliegen, auch die mittlere Größe. Ganz bleiben die aktuelle Fassung, die zuletzt freigegebene und alles in gültigen Review-Paketen. Texte, Werte, Vorschaubilder und Beurteilungen bleiben immer. Die Originale am PC rührt das Werkzeug nie an.
 
 ## Befehle
 

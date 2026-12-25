@@ -103,7 +103,8 @@ Nur der Besitzer kann `freigegeben` und `abgelehnt` setzen. Das Werkzeug darf h�
 - `/s/<token>` gestaltete Seite, `/s/<token>/einfach` schlichtes HTML mit großen Bildern
 - `/s/<token>.json`, `/s/<token>.md` maschinenlesbar, mit absoluten Adressen
 - `/s/<token>/datei/<item>/<rolle>`: prüft bei jedem Abruf, ob das Paket noch gilt und der Inhalt dazugehört. Bilder kommen direkt, Videos als Weiterleitung auf eine zehn Minuten gültige Adresse.
-- Widerruf wirkt sofort, Ablauf auch. Danach 410 ohne Inhalt.
+- Widerruf wirkt sofort, Ablauf auch. Danach 410 ohne Inhalt. Vorgabe beim Anlegen: 7 Tage.
+- Alle Pakete zusammen liefern höchstens 2 GB Dateien im Monat (`server/traffic.mjs`, Tabelle `np_traffic`). Danach antworten Bilder und Filme mit 429, die Seiten sagen das in einem Satz, Texte bleiben lesbar. So kann ein weitergereichter Link das kostenlose Kontingent nicht aufbrauchen. Nicht mitgezählt wird, was der Besitzer im Portal selbst ansieht.
 
 ## Synchronisierung
 
@@ -121,6 +122,7 @@ Fehler kommen als `{"error":"<kennung>","message":"<Satz>", …}`: 400 (falscher
 | `POST /api/sync/pair` | `{hours}` (1 bis 168, sonst 24) | `{url, expires_at}` |
 | `POST /api/sync/run` | `{id, started_at, finished_at, created, revised, updated, unchanged, uploads, bytes, errors:[text]}` | `{ok:true}` |
 | `GET /api/sync/usage` | | `{files, bytes, database, budget}` |
+| `POST /api/sync/slim` | `{need: Bytes, coming:[ids]}` | `{freed, revisions, possible}`, macht Platz: abgelöste Fassungen geben große Dateien ab (`server/slim.mjs`), höchstens 40 je Aufruf. `need: 0` schätzt nur |
 | `POST /api/sync/remove` | `{ids:[…]}` | `{removed:[id]}`, blendet aus (`removed_at`), Beurteilungen bleiben. Ein neues `commit` holt den Inhalt zurück. |
 
 - **Neue Fassung** nur bei neuem `sha`. Ändern sich bei gleichem `sha` nur Beschriftungen, wird die laufende Fassung ergänzt (`updated`). `sha` bildet das Werkzeug aus allem, was beurteilt wird: Dateien, Text, Messwerte.
@@ -140,4 +142,4 @@ Fehler kommen als `{"error":"<kennung>","message":"<Satz>", …}`: 400 (falscher
 | Dienst | Grenze | Folge |
 |---|---|---|
 | Vercel Hobby | 100 GB Übertragung, 1 Mio. Aufrufe, 100 Deployments am Tag, 4,5 MB je Antwort | Videos und große Bilder nie durch die Funktion, außer gestreamt |
-| Supabase Free | 1 GB Speicher, 50 MB je Datei, 5 GB Abruf + 5 GB aus dem Zwischenspeicher im Monat, 500 MB Datenbank, Pause nach 7 Tagen ohne Nutzung, 2 aktive Projekte | Budget 800 MB, Videos höchstens 45 MB, Spiel-ZIPs (500 MB) passen nicht |
+| Supabase Free | 1 GB Speicher, 50 MB je Datei, 5 GB Abruf + 5 GB aus dem Zwischenspeicher im Monat, 500 MB Datenbank, Pause nach 7 Tagen ohne Nutzung, 2 aktive Projekte | Budget 800 MB, Freigabelinks höchstens 2 GB im Monat, Videos höchstens 45 MB, Spiel-ZIPs (500 MB) passen nicht. Speicher und Abruf gelten für die ganze Organisation, deshalb gehört das Portal in eine eigene |

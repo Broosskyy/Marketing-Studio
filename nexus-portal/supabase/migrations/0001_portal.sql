@@ -127,6 +127,14 @@ create table if not exists public.np_links (
   expires_at   timestamptz not null
 );
 
+-- What the review links delivered, one row for each month and running copy of the portal.
+create table if not exists public.np_traffic (
+  id           text primary key,
+  month        text not null,
+  bytes        bigint not null default 0,
+  updated_at   timestamptz not null default now()
+);
+
 -- Holds the SHA-256 (hex) of the gateway key. Not on the list of tables the gateway serves.
 create table if not exists public.np_gateway (
   id           boolean primary key default true check (id),
@@ -139,7 +147,7 @@ declare
   t text;
 begin
   foreach t in array array['np_items', 'np_revs', 'np_reviews', 'np_marks', 'np_packs', 'np_devices', 'np_pairs',
-                           'np_settings', 'np_runs', 'np_tries', 'np_links', 'np_gateway']
+                           'np_settings', 'np_runs', 'np_tries', 'np_links', 'np_traffic', 'np_gateway']
   loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on table public.%I from anon, authenticated', t);

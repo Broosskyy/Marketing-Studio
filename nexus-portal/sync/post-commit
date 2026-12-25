@@ -1,0 +1,10 @@
+#!/bin/sh
+# Brings new documents and pictures into the private portal after a commit. Runs apart and never holds a commit back.
+# Copy to .git/hooks/post-commit. Without an address in the settings nothing happens. Remove it there to switch it off.
+[ "$(git rev-parse --absolute-git-dir)" = "$(cd "$(git rev-parse --git-common-dir)" && git rev-parse --absolute-git-dir)" ] || exit 0
+root=$(git rev-parse --show-toplevel)
+tool="$root/nexus-portal/sync/nexus-sync.cmd"
+[ -f "$tool" ] || exit 0
+unset $(git rev-parse --local-env-vars)
+( "$tool" nach-pruefung "$root/project-nexus/Unity/Shots" ) </dev/null >/dev/null 2>&1 &
+exit 0

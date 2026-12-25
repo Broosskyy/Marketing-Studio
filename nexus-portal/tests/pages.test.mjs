@@ -45,3 +45,24 @@ test('contents that only say the least', async () => {
   }
   await p.end();
 });
+
+test('galleries and approvals can be narrowed to a version and an approval', async () => {
+  const p = await openPortal();
+  const entry = (id, version) => ({ id, section: 'waffen', kind: 'eintrag', title: id, version, data: { family: 'Alle' }, sha: sha(id) });
+  await p.bring(entry('w.alt', '0.2.4'), entry('w.neu', '0.3.0'), entry('w.gut', '0.3.0'), { ...entry('b.frage', '0.3.0'), section: 'builds', kind: 'build', data: { decide: 'Gut so?' } });
+  const phone = await p.couple();
+  await p.judge(phone, { item: 'w.gut', rev: 1, status: 'freigegeben' });
+  const shows = async (path) => [...(await p.text('GET', path, { cookie: phone })).matchAll(/href="\/i\/([\w.]+)"/g)].map((m) => m[1]).filter((id, i, all) => /^[wb]\./.test(id) && all.indexOf(id) === i).sort();
+  assert.deepEqual(await shows('/waffen'), ['w.alt', 'w.gut', 'w.neu']);
+  assert.deepEqual(await shows('/waffen?version=0.3.0'), ['w.gut', 'w.neu']);
+  assert.deepEqual(await shows('/waffen?version=0.3.0&freigabe=freigegeben'), ['w.gut']);
+  assert.deepEqual(await shows('/waffen?version=0.2.4&freigabe=freigegeben'), []);
+  assert.deepEqual(await shows('/waffen?freigabe=unsinn'), ['w.alt', 'w.gut', 'w.neu']);
+  assert.deepEqual(await shows('/freigaben?stand=freigegeben&version=0.2.4'), []);
+  assert.deepEqual(await shows('/freigaben?stand=freigegeben&version=0.3.0'), ['w.gut']);
+  const page = await p.text('GET', '/waffen?familie=Alle&version=0.3.0', { cookie: phone });
+  assert.match(page, /<details class="filter" open>/);
+  assert.match(page, /<input type="hidden" name="familie" value="Alle">/);
+  assert.match(page, /<option value="0\.3\.0" selected>/);
+  await p.end();
+});
