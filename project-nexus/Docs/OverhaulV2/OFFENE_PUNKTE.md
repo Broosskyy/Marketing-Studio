@@ -2,7 +2,7 @@
 
 Stand 25. Dezember 2026. **Kein kritischer Fehler bekannt:** In 68 Prüfteilen gab es keinen Absturz und keinen verlorenen Spielstand, und die Kampagne lässt sich bis zum Ende von Akt 1 spielen. Alles hier ist bekannt und bewusst nicht mehr in 0.3.0 behoben.
 
-**Als Nächstes entscheidest du.** Größere neue Inhalte ruhen, bis du 0.3.0 gespielt und angesehen hast. Deine Rückmeldung kann die Reihenfolge hier komplett ändern.
+**Als Nächstes entscheidest du.** Größere neue Inhalte ruhen, bis du 0.3.0 gespielt und angesehen hast. Womit du anfangen kannst, steht in [deiner Abnahmeliste](ABNAHME.md). Deine Rückmeldung kann die Reihenfolge hier komplett ändern.
 
 ## Für 0.3.1: Fehler im bestehenden Spiel
 

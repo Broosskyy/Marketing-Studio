@@ -158,6 +158,8 @@ Mit Folgen für dich als Spieler und sortiert nach 0.3.1 und 0.4.0: [OFFENE_PUNK
 
 ## Braucht deine Freigabe
 
+Schritt für Schritt steht das in [deiner Abnahmeliste](ABNAHME.md).
+
 1. **Die fünf Entscheidungen von Halt 1:** Geschichte, Bildsprache, erste drei Wesen, zweite Welt, Spielbeginn → [ENTSCHEIDUNGEN_HALT_1.md](ENTSCHEIDUNGEN_HALT_1.md)
 2. **Gefühl von Bewegung, Kampf und Kamera:** selbst spielen, am besten mit Juno, HALCYON und BASALT nacheinander
 3. **Klang:** anhören
