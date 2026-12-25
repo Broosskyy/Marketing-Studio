@@ -3,6 +3,7 @@
  "warmth": 0.35, "warm": 1, "contrast": 3, "colour": 5, "shadow": "#DCE8FF", "light": "#FFF8EE", "split": 0.75,
  "size": 2300, "tower": 1.0, "cirrus": 0.55, "cover": 0.02,
  "extinct": "#9CC8FF", "layer": 0.0052, "ground": 0, "mist": 0.45, "mistHour": 6.8, "stars": 1, "moonSize": 1, "wind": 1, "shafts": 1,
+ "paint": [{"mat": "meadow", "color": "#83A55E"}, {"mat": "grass", "color": "#78A158"}, {"mat": "grassblade", "color": "#86A04C"}],
  "leaves": 0.55, "pollen": 0.25, "leaf": "#C8742C", "leaf2": "#D8A0A0",
  "clear": 5, "haze": 1.5, "overcast": 2, "rain": 1.6, "storm": 0.5, "shortest": 200, "longest": 420,
  "keys": [

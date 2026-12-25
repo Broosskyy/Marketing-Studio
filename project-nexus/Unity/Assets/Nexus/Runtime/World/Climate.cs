@@ -8,10 +8,14 @@ namespace Nexus
     [Serializable]
     public sealed class ClimateTable
     {
+        /// <summary>Another colour for a shared material while the place is active.</summary>
+        [Serializable]
+        public sealed class Paint { public string mat = "", color = "#FFFFFF"; }
         [Serializable]
         public sealed class Place
         {
             public string id = "";
+            public Paint[] paint = new Paint[0];
             /// <summary>A mood of light.json for the whole place. Empty: the districts of the city decide.</summary>
             public string mood = "";
             /// <summary>Sunrise and sunset, height of the sun at its highest and the direction it stands in then, height of the moon.</summary>
@@ -132,6 +136,21 @@ namespace Nexus
             Now = to.State;
             Jumped = true;
             Changed?.Invoke();
+        }
+
+        static readonly Dictionary<string, Color> plain = new Dictionary<string, Color>();
+        /// <summary>Gives the shared materials the colours of the place, or their own ones back.</summary>
+        public static void Colours()
+        {
+            foreach (var x in plain) Kit.Mat(x.Key).SetColor(Kit.ColorId, x.Value);
+            plain.Clear();
+            if (old || to == null) return;
+            foreach (var x in to.Def.paint)
+            {
+                if (Kit.Def(x.mat) == null || !ColorUtility.TryParseHtmlString(x.color, out var c)) { Kit.Lack("climate paint "+x.mat); continue; }
+                plain[x.mat] = Kit.C(Kit.Def(x.mat).color);
+                Kit.Mat(x.mat).SetColor(Kit.ColorId, c);
+            }
         }
 
         /// <summary>Called by Look once per frame.</summary>
