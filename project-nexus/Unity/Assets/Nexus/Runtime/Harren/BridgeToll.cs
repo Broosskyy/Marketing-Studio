@@ -294,6 +294,7 @@ namespace Nexus
             if (!lit) { lit = true; Vector3 e = B(-9, Road(0)+3, -10); Cam.Direct(null, new Cam.Shot { A = e, B = e+Vector3.up*2.4f, LookA = B(4, 6, 10), LookB = B(6, 17, 12), Time = 7, FovA = 58, FovB = 64 }); Ring(.6f, 1); Sfx.Ui("stinger_victory", .8f); }
             if (count < 112 && t > count*.05f) { count++; Vector3 p = B(Kit.R(-22, 22), .3f, Kit.R(-26, 30)); Fx.Emit(Puff.Glow, p, Vector3.up, .12f, 1, Kit.R(1.6f, 3.2f), .42f, 7, Fx.Amber); if (count%14 == 0) Ring(.14f, 1+.1f*(count/14%4)); }
             if (t > 4) { high = Mathf.MoveTowards(high, -26, dt*5); leanTo = new Vector3(10, 0, 0); } if (t < 8.4f || Cam.Directing) return;
+            if (!Game.Profile.Owns(TollGavel.Id)) { Game.Profile.Add(TollGavel.Id, 1, true); Hud.Loot(Loc.T("The bridge leaves you its small bell"), Looks.Rarity(Rarity.Legendary), true); }
             var end = done; done = null; Close(); end?.Invoke();
         }
         void Close() { Look.Drift = true; if (halo) Destroy(halo.gameObject); Hud.Boss(false); Harren.I.Tune(); Destroy(gameObject); Now = null; }

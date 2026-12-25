@@ -25,7 +25,7 @@ namespace Nexus
         public int Struck => struck.Count; public float Late_ => clock-hitAt; public int Blows { get; private set; }
 
         /// <summary>How far the middle of the hero stands from the surface of the target when the blow lands. Follows from arm and weapon.</summary>
-        float Near => move == Move.Kick ? .55f : def.Id == "gavel" ? .95f : def.Id == "tideblade" ? .90f : def.Id == "bulwark" ? .50f : .30f;
+        float Near => move == Move.Kick ? .55f : Hammer ? .95f : def.Id == "tideblade" ? .90f : def.Id == "bulwark" ? .50f : .30f;
 
         /// <summary>For tests: how far the visible weapon is from a target in this moment, right and left hand. Below zero it is inside.</summary>
         public Vector2 Gap(ITarget t)
