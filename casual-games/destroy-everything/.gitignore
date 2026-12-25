@@ -1,1 +1,3 @@
 android/
+# Only in online builds (tools/fetch_billing.sh)
+addons/GodotGooglePlayBilling/

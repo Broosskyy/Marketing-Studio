@@ -34,8 +34,11 @@ def migrate(db):
     import db as dbx
     db.executescript(dbx.schema(SCHEMA,getattr(db,"postgres",False)))
 
-def client_id(): return os.getenv("GOOGLE_CLIENT_ID","").strip()
-def play_ready(): return bool(os.getenv("GOOGLE_PLAY_PACKAGE","").strip() and os.getenv("GOOGLE_PLAY_SERVICE_ACCOUNT","").strip())
+# Hosts that insist on a value get a dash; only something that looks right switches a part on.
+def client_id():
+    value=os.getenv("GOOGLE_CLIENT_ID","").strip()
+    return value if value.endswith(".apps.googleusercontent.com") else ""
+def play_ready(): return bool(os.getenv("GOOGLE_PLAY_PACKAGE","").strip() and os.getenv("GOOGLE_PLAY_SERVICE_ACCOUNT","").strip().startswith("{"))
 
 def http(url,data=None,headers=None):
     """One request to Google: (status, headers, parsed JSON)."""
@@ -105,6 +108,8 @@ def _access_token(now):
     _access.update(until=now+int(body.get("expires_in",3600))-120,token=body["access_token"])
     return _access["token"]
 
+def reference(purchase_token): return "play-"+hashlib.sha256(purchase_token.encode()).hexdigest()
+
 def purchase(play_id,purchase_token,player,now=None):
     """Asks Google whether this purchase is real and paid; returns its reference for the order."""
     if not play_ready(): fail(501,"Google Play purchase verification is not configured")
@@ -120,7 +125,7 @@ def purchase(play_id,purchase_token,player,now=None):
     if state==2: fail(409,"Payment is still pending")
     if state!=0: fail(402,"This purchase was cancelled")
     if body.get("obfuscatedExternalAccountId")!=account_tag(player): fail(403,"This purchase belongs to another account")
-    return {"reference":"play-"+hashlib.sha256(purchase_token.encode()).hexdigest(),"url":url,"acknowledged":body.get("acknowledgementState")==1,"test":body.get("purchaseType")==0}
+    return {"reference":reference(purchase_token),"url":url,"acknowledged":body.get("acknowledgementState")==1,"test":body.get("purchaseType")==0}
 
 def acknowledge(info,now=None):
     """Google refunds purchases that are not confirmed within three days."""
@@ -128,3 +133,16 @@ def acknowledge(info,now=None):
     now=int(time.time()) if now is None else now
     status,_headers,_body=http(info["url"]+":acknowledge",b"{}",{"Authorization":"Bearer "+_access_token(now),"Content-Type":"application/json"})
     return status in (200,204)
+
+def voided(now=None):
+    """References of all purchases Google took back in the last 30 days (refund, chargeback, never confirmed)."""
+    now=int(time.time()) if now is None else now
+    base="%s/%s/purchases/voidedpurchases?maxResults=1000" % (PLAY_URL,urllib.parse.quote(os.environ["GOOGLE_PLAY_PACKAGE"].strip(),safe=""))
+    found,following=[],""
+    for _page in range(50):
+        status,_headers,body=http(base+("&token="+urllib.parse.quote(following,safe="") if following else ""),headers={"Authorization":"Bearer "+_access_token(now)})
+        if status!=200: fail(503,"Google does not list refunds (status %d)" % status)
+        found+=[reference(v["purchaseToken"]) for v in body.get("voidedPurchases",[]) if v.get("purchaseToken")]
+        following=(body.get("tokenPagination") or {}).get("nextPageToken","")
+        if not following: break
+    return found

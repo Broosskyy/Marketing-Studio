@@ -14,6 +14,9 @@ const ONLINE_TAG := "online_edition"
 # Local test server (online/README.md): start the desktop game with
 #   godot --path . -- --online=http://127.0.0.1:8080
 static func test_url(args: PackedStringArray = OS.get_cmdline_user_args()) -> String:
+	# On Android any other app could start the game with options, so the finished app ignores this one.
+	if OS.has_feature("android") and not OS.is_debug_build():
+		return ""
 	for arg in args:
 		if arg.begins_with("--online="):
 			return arg.substr(9).strip_edges().trim_suffix("/")

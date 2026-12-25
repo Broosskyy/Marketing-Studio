@@ -105,6 +105,7 @@ class Game:
         # Live arenas run in this process at 20 Hz; a serverless host (Vercel) cannot keep them.
         self.realtime=bool(realtime)
         self.arena=ArenaHub()
+        self.refunds_checked=0  # last time Google was asked for refunds
         self.nameless=0         # requests from outside whose sender the host did not tell (see gate.py)
         with self.connect() as db:
             # Several serverless instances may start at once: only one migrates at a time.
@@ -222,9 +223,21 @@ class Game:
         if path!="/shop/google/verify": return None
         if not google_api.play_ready(): fail(501,"Google Play purchase verification is not configured")
         with self.connect() as db:
-            row=db.execute("SELECT o.player,o.product,p.play_id FROM sessions s JOIN orders o ON o.player=s.player LEFT JOIN products p ON p.id=o.product WHERE s.token=? AND s.expires>? AND o.id=? AND o.provider='google'",(token_hash(token),now,str(body.get("order"))[:40])).fetchone()
-        if not row: fail(404,"Order not found")
-        return google_api.purchase(row["play_id"] or row["product"],body.get("purchase_token"),row["player"],now)
+            row=db.execute("SELECT player FROM sessions WHERE token=? AND expires>?",(token_hash(token),now)).fetchone()
+            offer=store.by_play_id(db,str(body.get("play_id",""))[:80])
+        if not row: fail(401,"Sign in required")
+        if not offer: fail(404,"Unknown product")
+        return dict(google_api.purchase(offer["play_id"],body.get("purchase_token"),row["player"],now),product=offer)
+    def check_refunds(self,now=None):
+        """Whoever got their money back at Google loses the look as well. Runs every hour."""
+        now=int(time.time()) if now is None else now
+        gone=google_api.voided(now)
+        with self.connect() as db:
+            dbx.lock_writes(db,"POST")
+            count=services.take_back(db,gone,now)
+            if count: db.execute("INSERT INTO audit(at,admin,admin_name,action,target,detail) VALUES(?,NULL,'Google Play','refund','orders',?)",(now,"%d purchases taken back" % count))
+        self.refunds_checked=now
+        return count
     def _identity(self,db,token,now):
         row=db.execute("SELECT player FROM sessions WHERE token=? AND expires>?",(token_hash(token),now)).fetchone()
         if not row: fail(401,"Sign in required")
@@ -463,7 +476,10 @@ class Game:
             # A read that also had to note something met another writer. Nothing was changed: again, waiting in line this time.
             if method!="GET" or "locked" not in str(error): raise
             result=self._dispatch(method,path,body,token,now,query or {},client,checked,True)
-        if path=="/shop/google/verify": google_api.acknowledge(checked,now)
+        if path=="/shop/google/verify":
+            # Google gives the money back after three days without this. The app asks again until it worked.
+            try: result["confirmed"]=google_api.acknowledge(checked,now)
+            except APIError: result["confirmed"]=False
         return result
     def _dispatch(self,method,path,body,token,now,query,client,checked,in_line=False):
         with self.connect() as db:
@@ -816,10 +832,21 @@ def serve(path,host,port,origins,test_payments=False,admin_remote=False,behind_p
             if game.arena.silent()>30:
                 print("The arena clock has stopped, ending the server so that it is started again",flush=True)
                 os._exit(3)
+    def refunds():
+        wait=60
+        while not stop.wait(wait):
+            wait=3600
+            if not google_api.play_ready() or mine["over"]: continue
+            try:
+                count=game.check_refunds()
+                if count: print("Google took back %d purchases" % count,flush=True)
+            except APIError as error: print("Refunds could not be checked: %s" % error.message,flush=True)
+            except dbx.errors() as error: print("Refunds could not be checked: %s" % type(error).__name__,flush=True)
     if threading.current_thread() is threading.main_thread():
         for name in ("SIGTERM","SIGINT"): signal.signal(getattr(signal,name),close_down)
     worker.start()
     threading.Thread(target=watch,daemon=True).start()
+    threading.Thread(target=refunds,daemon=True).start()
     if ready: ready(web,close_down)
     try: web.serve_forever()
     finally:

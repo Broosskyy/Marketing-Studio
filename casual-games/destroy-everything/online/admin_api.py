@@ -218,6 +218,8 @@ def checklist(game,db,now):
         step("live",game.realtime,False),
         step("google_sign_in",google_api.client_id(),False),
         step("play_billing",google_api.play_ready() or not c["shop_enabled"] or not paid,True),
+        # Only an answer from Google shows that the key is right and has been given the needed rights.
+        *([step("play_key",game.refunds_checked>now-3*3600)] if google_api.play_ready() and game.realtime else []),
         step("version",c["latest_code"]>0,False),
     ]
 

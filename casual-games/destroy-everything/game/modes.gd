@@ -38,6 +38,10 @@ func _build_online() -> void:
 	online_client.state_changed.connect(_send_look)
 	online_view = OnlineView.new()
 	online_view.client = online_client
+	billing = Billing.new()
+	add_child(billing)
+	billing.setup(online_client)
+	online_view.billing = billing
 	add_child(online_view)
 	online_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	online_view.closed.connect(_show_menu)

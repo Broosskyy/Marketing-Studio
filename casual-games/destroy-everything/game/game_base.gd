@@ -31,9 +31,11 @@ const TowerDefenseView = preload("res://ui/tower_defense_view.gd")
 const EaterView = preload("res://ui/world_eater_view.gd")
 const OnlineView = preload("res://ui/online_view.gd")
 const OnlineClient = preload("res://core/online_client.gd")
+const Billing = preload("res://core/billing.gd")
 const BuildInfo = preload("res://core/build_info.gd")
 var online_view: Control
 var online_client: Node
+var billing: Node
 var online_button: Button
 var eater_view: Control
 var rush_view: Control

@@ -13,7 +13,7 @@ const STEP = {
   web: "Link zur Web-Version", android: "Link zu Google Play oder APK", ios: "Link zum App Store (iPhone)", totp: "Zwei-Faktor bei allen Admins",
   second_admin: "Zweites Admin-Konto (Ersatz)", no_test_payments: "Testzahlungen ausgeschaltet", database: "Postgres-Datenbank (für den Betrieb im Internet)", backup: "Sicherung der Datenbank jünger als 36 Stunden", live: "Live-Arenen möglich (dauerhaft laufender Server)",
   visitors: "Besucher werden einzeln erkannt (sonst gelten die Grenzen für alle gemeinsam)",
-  google_sign_in: "Google-Anmeldung eingerichtet", play_billing: "Google-Play-Kaufprüfung eingerichtet (oder Shop zu)", version: "Aktuelle Version eingetragen",
+  google_sign_in: "Google-Anmeldung eingerichtet", play_key: "Google Play beantwortet unsere Fragen (Schlüssel und Rechte stimmen, erste Prüfung nach einer Minute)", play_billing: "Google-Play-Kaufprüfung eingerichtet (oder Shop zu)", version: "Aktuelle Version eingetragen",
 };
 Object.assign(ERRORS, {
   "Product ID already exists": "Diese Paket-ID gibt es schon.", "Products for real money may contain looks only": "Pakete für echtes Geld dürfen nur Looks enthalten: keine Münzen, Kristalle oder Schrott (kein Pay-to-win).",

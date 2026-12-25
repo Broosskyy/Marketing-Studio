@@ -4593,6 +4593,14 @@ func _run() -> void:
 	# Every refusal the server can answer in lobby and arena has German words.
 	var refusals := RegEx.create_from_string('fail\\((?:403|404|409|503),"([^"]+)"').search_all(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://online/server.py"))).map(func(hit): return hit.get_string(1)).filter(func(line): return ["obby","rena","search","ready","riend required","Invitation","Host"].any(func(part): return line.contains(part)) and not line.contains("endpoint"))
 	check(refusals.size()>=12 and refusals.all(func(line): return ov.ERRORS_DE.has(line)),"arena and lobby refusals are translated: "+str(refusals.filter(func(line): return not ov.ERRORS_DE.has(line))))
+	# Purchases: every refusal has German words, every state a button text, and this edition cannot buy anything.
+	var shop_refusals := []
+	for shop_file in ["res://online/services.py","res://online/google_api.py"]:
+		for hit in RegEx.create_from_string('fail\\((?:402|403|404|409|501|503),"([^"%]+)"').search_all(FileAccess.get_file_as_string(ProjectSettings.globalize_path(shop_file))):
+			shop_refusals.append(hit.get_string(1))
+	shop_refusals = shop_refusals.filter(func(line): return not line.begins_with("Only") and ["urchase","Payment","Already owned","this offer","rice has","Shop","product"].any(func(part): return line.contains(part)))
+	check(shop_refusals.size()>=12 and shop_refusals.all(func(line): return ov.ERRORS_DE.has(line)),"purchase refusals are translated: "+str(shop_refusals.filter(func(line): return not ov.ERRORS_DE.has(line))))
+	check(not game.billing.available() and game.billing.offer_state("skin_neon")=="app" and not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("res://addons/GodotGooglePlayBilling")),"offline edition: no purchase plugin")
 	# The live connection only runs while a fight can start or is running.
 	check(not ov._link_wanted() and not ov.link.wanted and ov.link.socket==null,"no live connection without a reason")
 	var linked := ov.link._complete({"id":1,"players":[{"id":7,"name":"Ida","look":{"mech":"mech_neon"},"x":1,"y":1}]}) as Dictionary

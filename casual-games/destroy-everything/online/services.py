@@ -245,6 +245,14 @@ def refund(db,order_id,now):
         if source and source[0].startswith("order:") and not any(item in items for items in others): revoke(db,order["player"],item,now)
     return dict(db.execute("SELECT * FROM orders WHERE id=?",(order_id,)).fetchone())
 
+def take_back(db,references,now):
+    """Purchases Google refunded: the looks go as well. Returns how many were new."""
+    count=0
+    for reference in references:
+        order=db.execute("SELECT id FROM orders WHERE provider_ref=? AND status='paid'",(reference,)).fetchone()
+        if order: refund(db,order[0],now); count+=1
+    return count
+
 def _shop(db,method,path,body,pid,now,test_payments,checked):
     settings=config(db)
     have=owned(db,pid)
@@ -262,7 +270,8 @@ def _shop(db,method,path,body,pid,now,test_payments,checked):
         if type(body.get("price",entry["price"])) not in (int,float) or body.get("price",entry["price"])!=entry["price"]: fail(409,"The price has changed, please look again")
         if path=="/shop/order":
             if not payments: fail(501,"Purchases are not available yet")
-            order_id=store.new_order(db,pid,entry,payments,"pending",now)
+            waiting=store.open_order(db,pid,entry,payments)         # looked at the price and went back: no new order each time
+            order_id=waiting["id"] if waiting else store.new_order(db,pid,entry,payments,"pending",now)
             return {"order":order_id,"product":entry["id"],"provider":payments,"price_cents":entry["price"],"currency":"EUR","play_id":entry["play_id"]}
         # Paid with coins or crystals from the game (the game takes them off), or free.
         order_id=store.new_order(db,pid,entry,"game","paid",now)
@@ -275,13 +284,21 @@ def _shop(db,method,path,body,pid,now,test_payments,checked):
         elif order["status"]!="paid": fail(409,"Order is %s" % order["status"])
         return {"order":order["id"],"status":"paid","owned":owned(db,pid)}
     if method=="POST" and path=="/shop/google/verify":
-        # server.Game already asked Google (outside of the database transaction).
-        order=_own_order(db,pid,body.get("order"),"google")
-        used=db.execute("SELECT id FROM orders WHERE provider_ref=?",(checked["reference"],)).fetchone()
-        if used and used[0]!=order["id"]: fail(409,"This purchase was already used")
-        if order["status"]=="pending": fulfil(db,order,checked["reference"],now)
-        elif order["status"]!="paid": fail(409,"Order is %s" % order["status"])
-        return {"order":order["id"],"status":"paid","owned":owned(db,pid)}
+        # server.Game already asked Google (outside of the database transaction): paid, by this player, not taken back.
+        # The app only names the product and the receipt. Whoever paid gets it, even if the order got lost on the way,
+        # the offer has ended since or the shop is closed.
+        order=db.execute("SELECT * FROM orders WHERE provider_ref=?",(checked["reference"],)).fetchone()
+        if order and order["player"]!=pid: fail(409,"This purchase was already used")
+        if order and order["status"]!="paid": fail(409,"This purchase was refunded")
+        if not order:
+            order=store.open_order(db,pid,checked["product"],"google",paid=True)
+            if not order:
+                number=store.new_order(db,pid,checked["product"],"google","pending",now)
+                order=db.execute("SELECT * FROM orders WHERE id=?",(number,)).fetchone()
+            fulfil(db,order,checked["reference"],now)
+            # Purchases by license testers cost nothing and are not income.
+            if checked["test"]: db.execute("UPDATE orders SET provider='google_test' WHERE id=?",(order["id"],))
+        return {"order":order["id"],"product":order["product"],"status":"paid","owned":owned(db,pid)}
     fail(404,"Unknown shop endpoint")
 
 def _own_order(db,pid,order_id,provider):

@@ -177,6 +177,8 @@ def save_product(db,body,now):
     entry=clean_product(body)
     before=product(db,entry["id"])
     if body.get("create") is True and before: fail(409,"Product ID already exists")
+    # Google only tells us its own product ID: one ID, one offer. Otherwise a cheap one could pay for an expensive one.
+    if entry["pay"]=="eur" and db.execute("SELECT 1 FROM products WHERE pay='eur' AND play_id=? AND id<>?",(entry["play_id"],entry["id"])).fetchone(): fail(409,"Another offer already uses this Google Play product ID")
     columns=("title_de","title_en","text_de","text_en","pay","price","coins","crystals","scrap","badge","sort","active","starts","ends","per_player","play_id")
     values=[entry[c] for c in columns]+[json.dumps(entry["items"]),now]
     if before: db.execute("UPDATE products SET %s,items=?,updated=? WHERE id=?" % ",".join(c+"=?" for c in columns),values+[entry["id"]])
@@ -208,6 +210,17 @@ def new_order(db,pid,entry,provider,status,now):
     db.execute("INSERT INTO orders(id,player,product,price_cents,currency,provider,status,created,completed,items,title) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
         (order_id,pid,entry["id"],entry["price"],currency,provider,status,now,now if status=="paid" else None,json.dumps(entry["items"]),entry["title_de"]))
     return order_id
+
+def open_order(db,pid,entry,provider,paid=False):
+    """The newest order for this offer that was placed but not paid. paid: also if the offer has changed since,
+    because the player gets what was shown when they ordered."""
+    row=db.execute("SELECT * FROM orders WHERE player=? AND product=? AND provider=? AND status='pending' ORDER BY created DESC,id DESC LIMIT 1",(pid,entry["id"],provider)).fetchone()
+    return row if row and (paid or (row["price_cents"]==entry["price"] and order_items(row)==entry["items"])) else None
+
+def by_play_id(db,play_id):
+    """Also offers that are switched off: somebody may still pay for them."""
+    row=db.execute("SELECT * FROM products WHERE pay='eur' AND play_id=? ORDER BY active DESC,created LIMIT 1",(play_id,)).fetchone()
+    return product(db,row["id"]) if row else None
 
 def order_items(row):
     """What this order contained when it was placed."""

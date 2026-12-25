@@ -59,6 +59,9 @@ const ERRORS_DE := {
 	"Sign in required":"Bitte melde dich an","Account suspended":"Dieses Konto ist gesperrt","Code not found":"Diesen Code gibt es nicht","Invalid code":"Das ist kein gültiger Code",
 	"This code has expired":"Dieser Code ist abgelaufen","You already used this code":"Diesen Code hast du schon benutzt","This code has been used up":"Dieser Code wurde schon zu oft benutzt",
 	"Already collected on another device":"Schon auf einem anderen Gerät abgeholt","This gift has expired":"Dieses Geschenk ist abgelaufen","Shop is closed":"Der Shop ist geschlossen",
+	"Payment is still pending":"Die Zahlung ist noch nicht eingegangen","This purchase was cancelled":"Dieser Kauf wurde abgebrochen","Google Play does not know this purchase":"Google Play kennt diesen Kauf nicht",
+	"This purchase belongs to another account":"Dieser Kauf gehört zu einem anderen Spielkonto","This purchase was already used":"Dieser Kauf gehört zu einem anderen Spielkonto","This purchase was refunded":"Dieser Kauf wurde erstattet",
+	"Google cannot be reached right now":"Google ist gerade nicht erreichbar","Google Play purchase verification is not configured":"Käufe mit echtem Geld sind noch nicht freigeschaltet","Unknown product":"Dieses Angebot gibt es nicht mehr",
 	"Purchases are not available yet":"Käufe mit echtem Geld sind noch nicht freigeschaltet","Already owned":"Das hast du schon","Limit reached for this offer":"Dieses Angebot hast du schon genutzt",
 	"The price has changed, please look again":"Der Preis hat sich geändert, bitte schau nochmal","Player not found":"Spieler nicht gefunden","Guild full":"Die Gilde ist voll","Already in a guild":"Du bist schon in einer Gilde",
 	"Links are not allowed here":"Links sind hier nicht erlaubt","Too many messages, please wait an hour":"Zu viele Nachrichten, bitte warte eine Stunde","Already collected":"Schon abgeholt",
@@ -79,6 +82,16 @@ var german := false
 var save_provider: Callable
 var save_applier: Callable
 var wallet_provider: Callable
+var billing: Node:
+	set(value):
+		billing = value
+		billing.changed.connect(_billing_changed)
+		billing.told.connect(_tell)
+		billing.refused.connect(_failed)
+		billing.unlocked.connect(func() -> void:
+			sound.emit("purchase")
+			if visible and current_page==SHOP:
+				_load_page())
 var current_page := 0
 var fight_tab := "arena"
 var board := "score_week"
@@ -502,7 +515,12 @@ func _load_page() -> void:
 		HOME:
 			client.send("/me",null,func(_c: int, _a: Dictionary) -> void: _refresh(),true)
 			_fetch("/inbox","inbox")
-		SHOP: _fetch("/shop","shop")
+		SHOP:
+			_ask("/shop",null,func(answer: Dictionary) -> void:
+				state.shop = answer
+				if billing!=null and str(answer.get("payments",""))=="google":
+					billing.ask_prices(answer.get("products",[]).filter(func(offer): return offer.pay=="eur").map(func(offer): return offer.play_id))
+				_refresh())
 		FRIENDS:
 			_fetch("/friends","friends")
 			_fetch("/blocks","blocks")
@@ -876,6 +894,10 @@ func _build_shop() -> void:
 		if int(offer.get("ends",0))>0:
 			_text(card,say("until %s","bis %s") % date_text(offer.ends),17,SOFT)
 		_build_price(card,offer,done,shop)
+	if billing!=null and billing.available() and str(shop.get("payments",""))=="google":
+		var again := _card()
+		_text(again,say("New phone or a purchase is missing?","Neues Handy oder ein Kauf fehlt?"),17,SOFT)
+		_act(again,"RESTORE PURCHASES","KÄUFE WIEDERHERSTELLEN",billing.restore)
 	_text(_card(),say("Purchases change your look only, never your strength. Prices include VAT.","Käufe ändern nur dein Aussehen, nie deine Stärke. Preise inklusive Mehrwertsteuer."),17,SOFT)
 
 func price_text(offer: Dictionary) -> String:
@@ -896,8 +918,10 @@ func _build_price(card: Container, offer: Dictionary, done: bool, shop: Dictiona
 	if offer.pay=="eur":
 		if shop.get("test_payments",false):
 			_act(card,"TEST PURCHASE • "+price,"TESTKAUF • "+price,_buy_test.bind(offer),SPEND)
+		elif str(shop.get("payments",""))=="google" and billing!=null:
+			_build_google_price(card,offer,price,str(shop.get("account_tag","")))
 		else:
-			# No billing plugin in this build: show the price, promise nothing.
+			# The server does not sell for real money yet: show the price, promise nothing.
 			_off(_act(card,price+" • NOT YET AVAILABLE",price+" • NOCH NICHT VERFÜGBAR",func() -> void: pass))
 		return
 	var wallet: Dictionary = wallet_provider.call() if wallet_provider.is_valid() else {}
@@ -905,6 +929,32 @@ func _build_price(card: Container, offer: Dictionary, done: bool, shop: Dictiona
 	if offer.pay!="free" and int(wallet.get(offer.pay,0))<int(offer.price):
 		button.text += " • "+say("NOT ENOUGH","ZU WENIG")
 		_off(button)
+
+# Google's own price is the one that is charged, so it is the one on the button.
+const GOOGLE_STATES := {
+	"app":["ONLY IN THE ANDROID APP","NUR IN DER ANDROID-APP"],"pending":["PAYMENT PENDING","ZAHLUNG AUSSTEHEND"],
+	"checking":["CHECKING PAYMENT…","ZAHLUNG WIRD GEPRÜFT …"],"unreachable":["GOOGLE PLAY NOT AVAILABLE","GOOGLE PLAY NICHT VERFÜGBAR"],
+	"unknown":["NOT AVAILABLE RIGHT NOW","GERADE NICHT VERFÜGBAR"],"loading":["LOADING PRICE…","PREIS WIRD GELADEN …"]}
+
+func _build_google_price(card: Container, offer: Dictionary, price: String, account_tag: String) -> void:
+	var play_id := str(offer.get("play_id",""))
+	var now: String = billing.offer_state(play_id)
+	if now=="buy":
+		var real := str(billing.prices[play_id].text)
+		_act(card,"BUY • "+real,"KAUFEN • "+real,_buy_google.bind(offer,account_tag),SPEND)
+		return
+	var words: Array = GOOGLE_STATES.get(now,GOOGLE_STATES.unknown)
+	var front := price+" • " if now=="app" else ""
+	_off(_act(card,front+words[0],front+words[1],func() -> void: pass))
+
+# The order goes to our server first: it knows whether the offer still exists and is not owned yet.
+func _buy_google(offer: Dictionary, account_tag: String) -> void:
+	_ask("/shop/order",{"product":offer.id,"price":int(offer.price)},func(order: Dictionary) -> void:
+		billing.buy(str(order.play_id),account_tag))
+
+func _billing_changed() -> void:
+	if visible and current_page==SHOP and state.has("shop") and not _writing():
+		_refresh()
 
 func _buy_test(offer: Dictionary) -> void:
 	_ask("/shop/order",{"product":offer.id,"price":int(offer.price)},func(order: Dictionary) -> void:

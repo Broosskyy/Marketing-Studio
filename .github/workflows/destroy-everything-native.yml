@@ -77,6 +77,12 @@ jobs:
           timeout 120 "$engine" --headless --path "$project" --script res://tools/online_e2e.gd -- --online=http://127.0.0.1:8791 2>&1 | tee /tmp/e2e.log
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/e2e.log; then exit 1; fi
           grep -q 'Online e2e complete: 0 failures' /tmp/e2e.log
+          # Purchases: stand-ins for Google Play in the app and behind the server, everything between them is real.
+          python3 "$project/online/dev/google_server.py" --db "$RUNNER_TEMP/billing.sqlite3" --port 8792 > /tmp/billing_server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8792/health && break; sleep 0.5; done
+          timeout 90 "$engine" --headless --path "$project" --script res://tools/billing_e2e.gd -- --online=http://127.0.0.1:8792 2>&1 | tee /tmp/billing.log
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/billing.log; then exit 1; fi
+          grep -q 'Billing e2e complete: 0 failures' /tmp/billing.log
       - name: Layout check (all screens, smallest phone, EN/DE, normal/large)
         # Needs a virtual display for real window metrics (headless reports a fixed 720x720 window).
         if: matrix.platform == 'android'

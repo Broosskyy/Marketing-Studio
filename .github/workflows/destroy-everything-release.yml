@@ -13,9 +13,9 @@ on:
   workflow_dispatch:
     inputs:
       edition:
-        description: 'offline = single player, no server. online = needs the repository variable DE_ONLINE_URL (https address of the server)'
+        description: 'offline = single player, no server. online = needs the repository variable DE_ONLINE_URL (https address of the server). online-test = like online, with a made-up address, only to see whether it builds'
         type: choice
-        options: [offline, online]
+        options: [offline, online, online-test]
         default: offline
   # Build check on the development branch when this file changes (still no publishing).
   push:
@@ -95,7 +95,13 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/import.log; then exit 1; fi
           timeout 300 "$engine" --headless --path "$project" --script res://tests/gameplay_checks.gd 2>&1 | tee /tmp/gameplay.log
           if grep -E 'SCRIPT ERROR|Parse Error|FAIL:' /tmp/gameplay.log; then exit 1; fi
-          if [ "${EDITION:-offline}" = online ]; then python3 "$project/tools/make_online_edition.py" "$ONLINE_URL"; fi
+          if [ "${EDITION:-offline}" = online-test ]; then ONLINE_URL=https://server.example; fi
+          if [ "${EDITION:-offline}" != offline ]; then
+            "$project/tools/fetch_billing.sh"
+            python3 "$project/tools/make_online_edition.py" "$ONLINE_URL" --billing
+            "$engine" --headless --path "$project" --editor --import --quit 2>&1 | tee /tmp/import.log
+            if grep -E 'SCRIPT ERROR|Parse Error' /tmp/import.log; then exit 1; fi
+          fi
           python3 "$project/tools/set_app_info.py"
           # Install the Gradle build template by hand (same layout the editor creates).
           src="$(find "$HOME/.local/share/godot/export_templates" -name android_source.zip -print -quit)"
@@ -115,18 +121,24 @@ jobs:
           test -s "$RUNNER_TEMP/release/DestroyEverything.apk"
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/export_apk.log; then exit 1; fi
           "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify "$RUNNER_TEMP/release/DestroyEverything.apk"
-          # Only the online edition may use the internet.
+          # Only the online edition may use the internet and sell something.
           permissions="$("$ANDROID_HOME/build-tools/35.0.1/aapt2" dump permissions "$RUNNER_TEMP/release/DestroyEverything.apk")"
           echo "$permissions"
-          if [ "${EDITION:-offline}" = online ]; then
+          if [ "${EDITION:-offline}" != offline ]; then
             grep -q android.permission.INTERNET <<< "$permissions"
-          elif grep -q android.permission.INTERNET <<< "$permissions"; then
-            echo "The offline edition must not have the internet permission"; exit 1
+            grep -q com.android.vending.BILLING <<< "$permissions"
+          elif grep -E 'android.permission.INTERNET|com.android.vending.BILLING' <<< "$permissions"; then
+            echo "The offline edition must have neither the internet nor the purchase permission"; exit 1
           fi
           # What Google Play checks on upload: target Android 16 (API 36) and support for 16 KB memory pages.
           curl -fsSL --retry 3 https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o /tmp/bundletool.jar
           java -jar /tmp/bundletool.jar dump manifest --bundle="$RUNNER_TEMP/release/DestroyEverything.aab" | tee /tmp/manifest.xml | grep -E "versionCode|uses-sdk|uses-permission|appCategory|screenOrientation"
           grep -q 'targetSdkVersion="36"' /tmp/manifest.xml
+          if [ "${EDITION:-offline}" != offline ]; then
+            grep -q com.android.vending.BILLING /tmp/manifest.xml
+          elif grep com.android.vending.BILLING /tmp/manifest.xml; then
+            exit 1
+          fi
           java -jar /tmp/bundletool.jar dump config --bundle="$RUNNER_TEMP/release/DestroyEverything.aab" | tee /tmp/bundle_config.json
           java -jar /tmp/bundletool.jar build-apks --mode=universal --bundle="$RUNNER_TEMP/release/DestroyEverything.aab" --output=/tmp/universal.apks --ks="$HOME/.android/debug.keystore" --ks-pass=pass:android --ks-key-alias=androiddebugkey --key-pass=pass:android
           unzip -qo /tmp/universal.apks -d /tmp/universal

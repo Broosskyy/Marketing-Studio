@@ -23,7 +23,7 @@ const fmtTime = (ts) => (ts ? new Date(ts * 1000).toLocaleString("de-DE", { date
 const fmtNum = (n) => (n === null || n === undefined ? "–" : Number(n).toLocaleString("de-DE"));
 const fmtMoney = (cents, currency = "EUR") => (cents / 100).toLocaleString("de-DE", { style: "currency", currency });
 const fmtBytes = (b) => (b > 1e6 ? (b / 1e6).toFixed(1) + " MB" : b > 1e3 ? (b / 1e3).toFixed(1) + " KB" : b + " B");
-const PROVIDER = { test: "Test", google: "Google", game: "Spielwährung" };
+const PROVIDER = { test: "Test", google: "Google", google_test: "Google-Test", game: "Spielwährung" };
 const price = (o) => (o.currency === "EUR" ? fmtMoney(o.price_cents) : o.currency === "FREE" ? "gratis" : fmtNum(o.price_cents) + (o.currency === "COINS" ? " Münzen" : " Kristalle"));
 const STATUS = { paid: "bezahlt", pending: "offen", refunded: "erstattet" };
 const badge = (text, kind) => h("span", { class: "badge " + (kind || "") }, text);
@@ -49,6 +49,7 @@ const ERRORS = {
   "Admin sign-in required": "Bitte erneut anmelden.",
   "Name unavailable": "Name ist vergeben.",
   "Type the player name to confirm": "Zur Bestätigung den Spielernamen genau eintippen.",
+  "Another offer already uses this Google Play product ID": "Diese Produkt-ID der Play Console gehört schon zu einem anderen Paket.",
   "Only paid orders can be refunded": "Nur bezahlte Käufe können erstattet werden.",
   "You cannot disable yourself": "Du kannst dich nicht selbst deaktivieren.",
   "Wrong code": "Code falsch oder abgelaufen.",
