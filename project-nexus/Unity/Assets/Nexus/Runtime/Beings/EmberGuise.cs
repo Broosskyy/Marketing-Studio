@@ -13,7 +13,7 @@ namespace Nexus
         const float Tall = 4.1f;
         Transform root; NxModel body; Rig rig; Light lamp; readonly List<(Material M, int Kind)> skins = new List<(Material, int)>(); readonly List<Material> magma = new List<Material>(); Material eye;
         float size = 1, room = 1, roomT, came = 1, air, stagger, glow = 1, footR = 1, footL = 1; bool wasFirm = true, upR, upL; public Rig Rig => rig;
-        static readonly Color Hot = new Color(3.1f, .56f, .045f), White = new Color(4.2f, 1.7f, .34f), Dull = new Color(.85f, .10f, .012f), Ash = new Color(.34f, .31f, .33f, .5f);
+        static readonly Color Hot = new Color(3.1f, .56f, .045f), White = new Color(4.2f, 1.7f, .34f), Dull = new Color(.85f, .10f, .012f), Ash = new Color(.34f, .31f, .33f, .5f), Dust = new Color(.66f, .58f, .50f, .62f);
 
         public static Material Of(string slot)
         {
@@ -59,7 +59,7 @@ namespace Nexus
         void Stomp(Vector3 p, float k)
         {
             Stomps++; Vector3 n = Vector3.up; if (Kit.Ground(p+Vector3.up*.5f, out var g, .2f, 2)) { p = g.point; n = g.normal; } Fx.Scorch(p, n, (1.1f+1.3f*k)*size, Hot*(.35f+.5f*k), 2.2f+1.6f*k);
-            for (int i = 0; i < 5; i++) { float a = i*1.2566f+Clock*3; Fx.Smoke(p+new Vector3(Mathf.Cos(a), .12f, Mathf.Sin(a))*(.45f+.35f*k), .42f+.45f*k, Ash, 1, .8f+.5f*k); }
+            for (int i = 0; i < 5; i++) { float a = i*1.2566f+Clock*3; Fx.Smoke(p+new Vector3(Mathf.Cos(a), .12f, Mathf.Sin(a))*(.45f+.35f*k), .60f+.55f*k, Dust, 1, .9f+.6f*k); }
             Fx.Emit(Puff.Chip, p, n, .8f, 2+(int)(6*k), 3+2.5f*k, .055f, .9f, Color.white, .45f); if (k > .6f) Fx.Shock(p, 1.6f+1.4f*k, .3f, Ash*.8f); Cam.Quake(p, .10f+.16f*k, 26); glow = Mathf.Max(glow, 1+.35f*k);
         }
         /// <summary>A dash is a slide of rock: it tears the ground open as long as it lasts.</summary>

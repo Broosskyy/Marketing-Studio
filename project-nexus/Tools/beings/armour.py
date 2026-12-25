@@ -70,10 +70,10 @@ def body(P):
     thick = cuirass(P, 1.071, 1.467, .0415, ridge=.022); f.on(trunk, .0095).add(I(.002, thick, slab(1.068, 1.096)), 'brass')
     # two broad gold bands run from the waist up over the breast to the shoulders and frame the sign
     for s in (1, -1): f.on(trunk, .0095).add(tube(onto(shell, [(s*(.030+.105*t**1.5), 0, 1.10+.32*t) for t in np.linspace(0, 1, 12)], (0, -1, 0)), [.0085, .012, .013, .010], smooth=4), 'brass'); f.add(tube(onto(shell, [(s*(.05+.10*t**1.2), 0, 1.12+.28*t) for t in np.linspace(0, 1, 10)], (0, 1, 0)), .010, smooth=4), 'brass')
-    f.on('chest', .0062).add(U(.002, *[tube(onto(shell, [(x, 0, 1.318+z) for x, z in q], (0, -1, 0)), .0078) for q in knot(.62)]), 'brass'); f.on('chest', .0045).add(U(.001, *[tube(onto(shell, [(x, 0, 1.318+z) for x, z in q], (0, -1, 0))+V(0, -.0062, 0), .0032) for q in knot(.62)]), 'glow')
+    f.on('chest', .0062).add(U(.002, *[tube(onto(shell, [(x, 0, 1.300+z) for x, z in q], (0, -1, 0)), .0074) for q in knot(.55)]), 'brass'); f.on('chest', .0045).add(U(.001, *[tube(onto(shell, [(x, 0, 1.300+z) for x, z in q], (0, -1, 0))+V(0, -.0060, 0), .0031) for q in knot(.55)]), 'glow')
     # the same sign on her back, on a round boss between the two halves of the cape, and the clasps they hang from
-    back = lambda q, d, w, z=1.375: tube(onto(shell, [(x, 0, z+y) for x, y in q], (0, 1, 0))+V(0, d, 0), w); circ = lambda r_, x=0, n=30: [(x+r_*np.sin(t), r_*np.cos(t)) for t in np.linspace(0, 2*np.pi, n)]
-    f.on('chest', .0085).add(U(.003, back(circ(.088), .004, .0095), back(circ(.070), .002, .0045)), 'brass'); f.on('chest', .0058).add(U(.002, *[back(q, .003, .0062) for q in knot(.36)]), 'brass'); f.on('chest', .0042).add(U(.001, *[back(q, .0086, .0026) for q in knot(.36)]), 'glow')
+    back = lambda q, d, w, z=1.340: tube(onto(shell, [(x, 0, z+y) for x, y in q], (0, 1, 0))+V(0, d, 0), w); circ = lambda r_, x=0, n=30: [(x+r_*np.sin(t), r_*np.cos(t)) for t in np.linspace(0, 2*np.pi, n)]
+    f.on('chest', .0085).add(U(.003, back(circ(.080), .004, .0090), back(circ(.065), .002, .0042)), 'brass'); f.on('chest', .0058).add(U(.002, *[back(q, .003, .0058) for q in knot(.33)]), 'brass'); f.on('chest', .0042).add(U(.001, *[back(q, .0082, .0025) for q in knot(.33)]), 'glow')
     f.on('chest', .0095).add(Shell(ell((0, P.J['neck_01'][1]+.002, 1.500), (.122, .122, .075)), .0045) & slab(1.462, 1.530), 'steel'); f.add(Shell(ell((0, P.J['neck_01'][1]+.002, 1.500), (.122, .122, .075)), .0085) & slab(1.518, 1.533), 'brass')
     zf = lambda i: 1.060-.040*i
     for i in range(3):
@@ -116,7 +116,7 @@ def helm(f, P):
     for s in (1, -1): f.add(ext([(.052, top-.118), (.010, top-.050), (-.066, top+.046), (-.190, top+.128), (-.128, top+.006), (-.166, top-.004), (-.070, top-.088), (-.050, top-.130)], .0050, R=HX@rot(y=0)).at((s*.111, m_[1]-.004, 0), rot(z=s*16)), 'brass')
     f.on('head', .0065).add(ell((0, m_[1]+.124, top-.050), (.013, .008, .021)), 'glow')
     # the plume
-    p0 = V(0, m_[1]-.050, top+.070); f.on('head', .0135).add(Disp(tube([p0, p0+V(0, -.085, .100), p0+V(0, -.200, .095), p0+V(0, -.300, -.005), p0+V(0, -.350, -.150), p0+V(0, -.345, -.330)], [.024, .044, .056, .054, .040, .008], .01, smooth=6), 'sin(p.x*260.+p.y*24.)*sin(p.z*30.+p.y*50.+p.x*90.)', .0045, .7), 'plume')
+    p0 = V(0, m_[1]-.050, top+.070); f.on('head', .0135).add(Disp(tube([p0, p0+V(0, -.085, .100), p0+V(0, -.200, .095), p0+V(0, -.300, -.005), p0+V(0, -.350, -.150), p0+V(0, -.345, -.330)], [.024, .044, .056, .054, .040, .008], .01, smooth=6), 'sin(p.x*260.+p.y*24.)*sin(p.z*30.+p.y*50.+p.x*90.)', .0085, .7), 'plume')
 def turned(parts, R): return [(n.at((0, 0, 0), R), m_, b, c, i) for n, m_, b, c, i in parts]
 def blade():
     """Grip along z like every blade of the game, edges to +-y, the hand holds it 2.6 cm below the guard. Wide enough to be seen from ten metres, with a river of light down the middle."""
@@ -124,7 +124,7 @@ def blade():
     b = I(.0008, ext(out, .0085, bev=-.0060, r=.0004, R=R), slab(0, 2)); groove = Sym(I(.001, ext([(-.013, .09), (-.017, .88), (0, 1.02), (.017, .88), (.013, .09)], .02, R=R).at((0, 0, 0)), box((0, 1.0045, 0), (1, 1, 2)))); f.add(C(.001, b, ext([(-.013, .09), (-.017, .88), (0, 1.02), (.017, .88), (.013, .09)], .0035, R=R).at((0, .0085, 0)), ext([(-.013, .09), (-.017, .88), (0, 1.02), (.017, .88), (.013, .09)], .0035, R=R).at((0, -.0085, 0))), 'blade')
     f.on(None, .0080).add(ext([(-.0115, .10), (-.0150, .875), (0, 1.00), (.0150, .875), (.0115, .10)], .0062, R=R), 'glow')
     f.on(None, .0075).add(U(.006, *[ext([(s*x, z) for x, z in ((.0, -.020), (.060, -.018), (.120, .008), (.178, .070), (.128, .046), (.075, .034), (.040, .075), (.0, .050))], .0120, bev=0, r=.002, R=R) for s in (1, -1)]), 'guard'.replace('guard', 'brass')); f.add(U(.003, cyl((0, 0, -.215), (0, 0, -.018), .0150, .0165).disp('sin(p.z*420.+atan2(p.x,p.y)*1.)', .0011)), 'leather'); f.add(U(.004, ell((0, 0, -.236), (.030, .021, .028)), cone((0, 0, -.25), (0, 0, -.285), .012, .003)), 'brass')
-    f.on(None, .0060).add(ell((0, 0, .018), (.021, .0185, .021)), 'glow'); return turned(f.parts, rot(z=90))
+    f.on(None, .0060).add(ell((0, 0, .018), (.021, .0185, .021)), 'glow'); return turned(f.parts, rot(x=-90)@rot(z=90))      # the file is z up, the game wants the blade along its z
 def plate():
     """Face to +y (the game's +z after the turn), upright, the hand in the middle. A tall shield with a point, a gold frame, and the sign in light."""
     f = Rack().on(None, .021); rad = .52; R = np.stack([V(1, 0, 0), V(0, 0, 1), V(0, -1, 0)], 1); shape = lambda e: ext([(s*x*e+(0 if x == 0 else -s*(1-e)*.0), z*e) for s, l in ((1, ((0, .600), (.150, .545), (.335, .600), (.318, .250), (.280, -.160), (.165, -.480), (0, -.700))), (-1, ((.165, -.480), (.280, -.160), (.318, .250), (.335, .600), (.150, .545)))) for x, z in l], 1.0, r=.004, R=R)

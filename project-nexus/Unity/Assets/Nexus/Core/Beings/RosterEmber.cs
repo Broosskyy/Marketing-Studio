@@ -7,7 +7,7 @@ namespace Nexus
         {
             Id = "ember", Name = "Emberheart", Title = "Hard at rest, soft in the blow", Tint = "#FF7A26", Health = 260, Shield = 60,
             Text = "Broken basalt around a core that never went out. The pipes on its shoulders sound when it breathes in.",
-            Hint = "Deep below Harrenmark something is still warm. Until it is found, the Atelier lets you try it.", Moves = "Slow and four metres tall. Standing still closes the crust and halves a blow, striking opens it. Blows heat it up, steam lets the heat out.",
+            Hint = "Seven secrets lie in Harrenmark. Under the last one something is still warm.", Moves = "Slow and four metres tall. Standing still closes the crust and halves a blow, striking opens it. Blows heat it up, steam lets the heat out.",
             Chain = new[]
             {
                 new BeingAct { Id = "fist_right", Name = "Fist", Kind = Element.Impact, Damage = 88, Stagger = 60, Push = 10, Reach = 3.9f, Angle = 150, Length = .80f, Hit = .38f },
