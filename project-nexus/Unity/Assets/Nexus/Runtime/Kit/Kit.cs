@@ -57,6 +57,7 @@ namespace Nexus
 
         public static Material Make(MatDef d)
         {
+            if (d.shader == "crystal") { var c = Make(new MatDef { name = d.name, color = d.color, tex = d.tex, tile = d.tile, smoothness = d.smoothness, bump = d.bump, glow = d.glow, emission = d.emission, wearColor = d.color, alpha = d.alpha, shader = "surface" }); c.shader = Sh("Crystal"); return c; }
             if (CharacterMats.Is(d.shader)) return CharacterMats.Make(d);
             if (d.shader == "hologram" || d.shader == "glass") return Fx.Mat(d.shader == "glass" ? 9 : 8, C(d.shader == "glass" ? d.color : d.emission).linear*(d.shader == "glass" ? 1 : 1.6f), C(d.color).linear, new Vector4(d.shader == "glass" ? d.alpha : 1, 0, 0, 0));
             string sh = d.shader == "armor" || (d.shader == "surface" && d.coat >= .5f) ? "Armor" : d.shader == "foliage" ? "Foliage" : d.shader == "window" ? "Window" : d.shader == "pixel" ? "Pixel" : d.shader == "water" ? "Water" : d.shader == "ground" ? "Ground" : d.shader == "fall" ? "Fall" : "Surface";

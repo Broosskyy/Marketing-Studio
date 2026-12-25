@@ -40,8 +40,12 @@ float3 NxCorner(float a, float3 albedo)
     a = lerp(_NxRooms.w, 1, a); float3 x = 2.0404*albedo-.3324, y = -4.7951*albedo+.6417, z = 2.7552*albedo+.6903; return max(a, ((a*x+y)*a+z)*a);
 }
 
+float4 _NxRimWarm, _NxRimCool;                  // edge light on the side of the sun and on the other one, black = the picture of 0.3.1
 // Fill and edge light that keep a figure apart from what is behind it. It scales with the light of the place, so nobody glows.
 float3 NxFigureFill(float3 n, float3 v) { return _NxFigure.rgb*(.35+.65*saturate(dot(n, v))); }
 // Far away a thin edge falls between the pixels, so it gets wider there.
-float3 NxFigureRim(float3 n, float3 v, float3 p) { float r = pow(1-saturate(dot(n, v)), lerp(3, 1.5, saturate((distance(p, _WorldSpaceCameraPos)-4)/20))); float field = _NxAnomaly.w > .01 ? saturate((_NxAnomaly.w-distance(p, _NxAnomaly.xyz))/4) : 0; return _NxFigure.rgb*(_NxFigure.w*r*saturate(.55+.45*n.y))+float3(.34, .62, .78)*(field*r*.55); }
+float3 NxFigureRim(float3 n, float3 v, float3 p) { float r = pow(1-saturate(dot(n, v)), lerp(3, 1.5, saturate((distance(p, _WorldSpaceCameraPos)-4)/20))); float field = _NxAnomaly.w > .01 ? saturate((_NxAnomaly.w-distance(p, _NxAnomaly.xyz))/4) : 0; float3 old = _NxFigure.rgb*(_NxFigure.w*r*saturate(.55+.45*n.y))+float3(.34, .62, .78)*(field*r*.55); if (dot(_NxRimWarm.rgb, 1) < 1e-4) return old;
+    // The drawn edge: a clear line close by, a wider one far off. Warm where the light stands, violet on the other side.
+    float away = saturate((distance(p, _WorldSpaceCameraPos)-3)/22), f = 1-saturate(dot(n, v)), line_ = smoothstep(lerp(.62, .34, away), lerp(.94, .80, away), f), side = dot(n, _MainLightPosition.xyz);
+    return old*.7+(_NxRimWarm.rgb*saturate(side*1.1+.15)+_NxRimCool.rgb*saturate(.55-side*.9))*line_*saturate(.62+.38*n.y); }
 #endif
