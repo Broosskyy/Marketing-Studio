@@ -48,7 +48,7 @@ namespace Nexus
         }
         void Nozzle(Transform n, string bone, string piece)
         {
-            int side = piece.EndsWith("_l") ? -1 : 1; var r = n.GetComponent<Renderer>(); var c = r ? n.InverseTransformPoint(r.bounds.center) : new Vector3(.12f*side, 0, -.2f); if (r is MeshRenderer) c = r.localBounds.center+Vector3.down*r.localBounds.extents.y*.7f; var t = Kit.Child(Rig.Chest, "nozzle", n.localPosition+c); t.localRotation = Quaternion.Euler(200, 0, 0); Flame(t, .20f, .85f); var tr = Fx.Trail(t, .55f, .34f, Color.white, Color.white); tr.emitting = false; trails.Add(tr);
+            int side = piece.EndsWith("_l") ? -1 : 1; var r = n.GetComponent<Renderer>(); var c = r ? n.InverseTransformPoint(r.bounds.center) : new Vector3(.12f*side, 0, -.2f); if (r is MeshRenderer) c = r.localBounds.center+Vector3.down*r.localBounds.extents.y*.7f; var t = Kit.Child(Rig.Chest, "nozzle", n.localPosition+c); t.localRotation = Quaternion.Euler(200, 0, 0); Flame(t, .20f, .85f); var tr = Fx.Trail(t, .55f, .34f, Color.white, Color.white); tr.sharedMaterial.SetVector("_P", new Vector4(2, 1, 1, 1)); tr.emitting = false; trails.Add(tr);
         }
         void Flame(Transform t, float w, float l) { nozzles.Add(t); var f = Fx.Surface(t, Fx.Cone, 16, Kit.Hex("#FFF0D0", 3.2f), Kit.Hex("#FF8A2E", 2.4f), Vector4.zero, .05f).transform; f.localScale = new Vector3(w, 0, w); f.name = l.ToString("0.00"); flames.Add(f); }
 
