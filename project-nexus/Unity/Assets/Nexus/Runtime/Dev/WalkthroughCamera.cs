@@ -22,7 +22,7 @@ namespace Nexus
         static readonly Dictionary<string, string[]> CameraParts = new()
         {
             ["camera"] = new[] { "walls", "corners" }, ["camerarooms"] = new[] { "rooms", "mirror", "street" },
-            ["camerafights"] = new[] { "fight", "lock", "postmaster", "mawgrid", "air", "arch", "lifts", "drive" }, ["cameraviews"] = new[] { "sizes", "talks", "states", "modes" },
+            ["camerafights"] = new[] { "fight", "lock", "postmaster", "mawgrid", "air", "arch", "lifts", "drive", "colossus" }, ["cameraviews"] = new[] { "sizes", "talks", "states", "modes" },
         };
         string[] course;
 
@@ -583,6 +583,45 @@ namespace Nexus
             v.Place(at+Quaternion.Euler(0, yaw, 0)*Vector3.back*(60+14*parked++)+Vector3.up*.2f, yaw);
         }
 
+        /// <summary>Runs the mech into corners and along walls: its body must never stand in a house.</summary>
+        IEnumerator Colossus(List<(Vector3 p, Vector3 d)> spots)
+        {
+            var v = Vehicle.All.OfType<Mech>().FirstOrDefault();
+            if (!v) yield break;
+            static bool In(Vector3 p, float r) => Physics.CheckCapsule(p+Vector3.up*3, p+Vector3.up*4.9f, r, L.Sight, QueryTriggerInteraction.Ignore);
+            Vector3 home = v.transform.position; float turned = v.transform.eulerAngles.y;
+            int places = 0, pictures = 0, bad = 0; float way = 0; string where = "";
+            foreach (var (p, d) in spots)
+            {
+                Vector3 start = p+d*6;
+                if (In(start, 1.6f) || Physics.Linecast(p+d*.5f+Vector3.up*3, start+Vector3.up*3, L.Sight, QueryTriggerInteraction.Ignore)) continue;
+                places++;
+                float yaw = Quaternion.LookRotation(-d).eulerAngles.y;
+                v.Place(start, yaw);
+                Game.Hero.Teleport(start+Vector3.up*.2f, yaw);
+                yield return Wait(.4f);
+                v.Enter();
+                int here = 0; Vector3 last = v.transform.position;
+                for (float t = 0; t < 5; t += Clock)
+                {
+                    Cam.Yaw = yaw;
+                    Controls.AutoMove = new Vector2(Mathf.Sin(t*2.5f)*.9f, 1);
+                    yield return null;
+                    pictures++;
+                    way += Kit.Flat(v.transform.position-last).magnitude; last = v.transform.position;
+                    if (In(last, .9f)) here++;
+                }
+                bad += here;
+                if (here > 0) where += $", {here} at {last:0.0}";
+                Controls.LetGo();
+                v.Exit();
+                yield return Wait(.5f);
+            }
+            v.Place(home, turned);
+            Check($"Colossus: never stands in a wall, {places} corners and walls, {bad} of {pictures} pictures{where}", places >= 5 && bad == 0);
+            Check($"Colossus: keeps walking along walls ({way/Mathf.Max(1, places):0.0} m at each place)", way > places*4);
+        }
+
         // ---------------------------------------------------------------- the part
         IEnumerator CameraPart(string[] scenes)
         {
@@ -686,6 +725,7 @@ namespace Nexus
                 yield return Scene("Kestrel", Drive(Game.Car, road+Vector3.up*.4f, yaw, 14));
                 foreach (var v in Vehicle.All.ToArray()) if (v && v != Game.Car && (v is Tank || v is Mech || v is Board)) yield return Scene(v.Title, Drive(v, road+Vector3.up*.4f, yaw, 9));
             }
+            if (Wanted("colossus")) yield return Colossus(corners.Concat(walls).ToList());
             if (Wanted("sizes")) yield return BodySizes(open);
             if (Wanted("talks")) yield return Talks(open, walls);
             if (Wanted("states")) yield return States(open);

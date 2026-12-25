@@ -10,7 +10,6 @@ Stand 25. Dezember 2026. **Kein kritischer Fehler bekannt:** In 70 Prüfteilen g
 |---|---|---|
 | Kamera | Einzelne Sprünge bis rund einen Meter, zwischen Automaten, an Kiosk und Laterne, in zwei von drei Durchgängen je zwei | kurzer Ruck |
 | Kamera | Direkt unter dem Riesenboss rückt sie zu nah heran | deine Figur rutscht kurz aus dem Bild |
-| Kamera | Der Mech Colossus läuft mit der Körpermitte bis an Hauswände | Kamera kann dort stecken bleiben oder springen |
 | Kamera | Tresen im Markt ist von außen durchlässig, das Modell muss geändert werden | mit BASALT kurz ein Blick in die Wand |
 | Waffen | BASALT hält GRAVEL, LONGSHORE, ARCLIGHT, TRIAD Form 2 und LARK nicht sauber | Waffe steckt im Arm oder ist verdreht |
 | Waffen | Juno mit GRAVEL und LONGSHORE knapp daneben, HALCYON verliert beim Ausweichen die Pumpe der GRAVEL | Hand löst sich kurz |
@@ -20,6 +19,10 @@ Stand 25. Dezember 2026. **Kein kritischer Fehler bekannt:** In 70 Prüfteilen g
 | Licht | Gegner heben sich in 10 von 108 Ansichten zu wenig ab, sechs davon nachts (0.3.0: 15 und elf) | Gegner spät zu sehen |
 | Leistung | Modellwechsel im Atelier dauert zu lange (82 ms, erlaubt 50) | es ruckelt beim Durchblättern |
 | Leistung | Berechnung der Griffe 152 statt 150 µs je Figur | nichts |
+
+**Seit 0.3.1 behoben, kommt mit 0.3.2**
+
+- Der Mech Colossus läuft nicht mehr in Hauswände. In zehn Ecken und Wänden stand er vorher in 102 von 3.000 Bildern in einem Haus, jetzt in keinem. Die Kamera bleibt dort frei.
 
 **An den Prüfungen selbst**
 
