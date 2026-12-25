@@ -1,5 +1,6 @@
 import json,unittest
-from arena import ArenaHub, ArenaError, COVER, LIMIT, WAVES, START_WAIT, covered, push_out
+import arena
+from arena import ArenaHub, ArenaError, COVER, LIMIT, MAPS, WAVES, START_WAIT, covered, push_out
 STILL={"x":0,"y":0,"attack":False}
 class ArenaTests(unittest.TestCase):
     def setUp(self):
@@ -368,4 +369,120 @@ class ArenaTests(unittest.TestCase):
         for pid,kills in ((3,2),(4,8),(5,0)): r["players"][pid].update(kills=kills,damage=kills*100)
         self.h.tick()
         self.assertEqual([(row["id"],row["points"]) for row in r["result"]],[(4,10),(3,6),(5,0)])
+    # ---------- places ----------
+    def test_places_are_fair(self):
+        """Turned by half a circle every place looks the same, and nobody starts inside something."""
+        turned=lambda rows: sorted((960-r[0],600-r[1],*r[2:]) for r in rows)
+        for name,place in MAPS.items():
+            with self.subTest(name):
+                self.assertEqual(turned(place["cover"]),sorted(place["cover"]))
+                self.assertEqual(len(place["art"]),len(place["cover"]))
+                self.assertEqual(sorted((k,960-x,600-y,e) for k,x,y,e in place["packs"]),sorted(place["packs"]))
+                for key in ("snow","vents"): self.assertEqual(turned(place.get(key,())),sorted(place.get(key,())))
+                self.assertEqual(sorted((960-x-w,600-y-h,w,h,-dx,-dy) for x,y,w,h,dx,dy in place.get("belts",())),sorted(place.get("belts",())))
+                vents=place.get("vents",())
+                self.assertEqual(len(vents)%2,0)
+                for a,b in zip(vents[::2],vents[1::2]): self.assertEqual((960-a[0],600-a[1],a[2]),b)
+                starts=[*arena.CORNERS,*arena.TOGETHER,(110,200),(110,400),(850,200),(850,400)]
+                for x,y in starts+[p[1:3] for p in place["packs"]]: self.assertEqual(push_out(x,y,18,place["cover"])[:2],(x,y))
+                for x,y in starts:
+                    self.assertTrue(all((x-v[0])**2+(y-v[1])**2>v[2]**2 for v in vents))
+    def test_every_place_can_be_crossed(self):
+        """From the first corner everybody reaches every corner and every pad, also the widest foe (the boss)."""
+        for name,place in MAPS.items():
+            for radius,goals in ((18,[*arena.CORNERS,*(p[1:3] for p in place["packs"])]),(arena.FOES["boss"][3],arena.CORNERS)):
+                free={(x,y) for x in range(20,960,10) for y in range(20,600,10) if push_out(x,y,radius,place["cover"])[:2]==(x,y)}
+                seen,todo={(110,110)},[(110,110)]
+                while todo:
+                    x,y=todo.pop()
+                    for spot in ((x+10,y),(x-10,y),(x,y+10),(x,y-10)):
+                        if spot in free and spot not in seen: seen.add(spot); todo.append(spot)
+                self.assertTrue(all((x,y) in seen for x,y in goals),(name,radius))
+    def test_scene_changes(self):
+        last=None
+        for _ in range(12):
+            name=self.h.scene([1,2])
+            self.assertNotEqual(name,last)
+            self.h.rooms.clear()
+            self.h.create([(1,"Alice"),(2,"Bob")],"pvp",wait=0,scene=name)
+            last=name
+        self.assertEqual(self.h.scene([1],"magma"),"magma")
+        for bad in ("nowhere",5,["magma"],{"a":1}):
+            with self.assertRaises(ArenaError): self.h.scene([1],bad)
+    def there(self,name,mode="pvp",crew=2):
+        rid=self.h.create([(20+i,"P%d"%i) for i in range(crew)],mode,wait=0,scene=name)
+        return rid,self.h.rooms[rid]
+    def test_snow_slows_and_dash_does_not_care(self):
+        rid,r=self.there("frost")
+        p=r["players"][20]
+        p.update(x=480,y=110)
+        self.h.input(20,{"id":rid,"seq":1,"x":1,"y":0,"attack":False})
+        self.h.tick()
+        self.assertAlmostEqual(p["x"],480+11*arena.SNOW_PACE)
+        self.h.input(20,{"id":rid,"seq":2,"x":1,"y":0,"attack":False,"dash":True})
+        self.h.tick()
+        self.assertAlmostEqual(p["x"],480+11*arena.SNOW_PACE+24)
+    def test_belt_carries(self):
+        rid,r=self.there("reactor")
+        p,q=r["players"][20],r["players"][21]
+        p.update(x=480,y=90); q.update(x=480,y=510)
+        self.h.tick()
+        self.assertAlmostEqual(p["x"],485.5)
+        self.assertAlmostEqual(q["x"],474.5)
+        self.assertEqual((p["y"],q["y"]),(90,510))
+    def test_vents_warn_then_hurt_everybody(self):
+        rid,r=self.there("magma")
+        p,q=r["players"][20],r["players"][21]
+        x,y,size=MAPS["magma"]["vents"][0]
+        p.update(x=x,y=y)
+        q.update(x=x+size+5,y=y)
+        while not r["marks"]: self.h.tick()
+        self.assertEqual((p["hp"],len(r["marks"])),(100,2))
+        warned=0
+        while r["marks"]:
+            self.assertEqual(p["hp"],100)
+            p["idle"]=q["idle"]=0
+            self.h.tick()
+            warned+=1
+        self.assertGreaterEqual(warned*0.05,arena.VENT_WARNING-0.051)
+        self.assertEqual((p["hp"],q["hp"]),(100-arena.VENT_DAMAGE,100))
+        # Whoever falls to a vent comes back like after any other knock-out, and nobody gets a point for it.
+        p["hp"]=5
+        for _ in range(500):
+            p["idle"]=q["idle"]=0
+            if p["hp"]>0: p.update(x=x,y=y)
+            self.h.tick()
+            if p["deaths"]: break
+        self.assertEqual((p["hp"],p["deaths"],q["kills"]),(0,1,0))
+        for _ in range(62):
+            p["idle"]=q["idle"]=0
+            self.h.tick()
+        self.assertEqual(p["hp"],100)
+    def test_vents_hit_foes(self):
+        rid,r=self.there("magma","coop")
+        self.h.tick()
+        foe=r["enemies"][0]
+        x,y,size=MAPS["magma"]["vents"][0]
+        r["enemies"]=[foe]
+        foe.update(x=x,y=y,hp=arena.VENT_HEAT,cd=99)
+        r["marks"]=[{"x":x,"y":y,"r":size,"t":0.04,"vent":True}]
+        self.h.tick()
+        self.assertEqual((r["kills"],foe in r["enemies"]),(1,False))
+    def test_signs(self):
+        self.send(1,self.rid,sign=2)
+        shown=lambda: [e for e in self.h.snapshot(2)["arena"]["events"] if e["k"]=="sign"]
+        self.assertEqual([(e["a"],e["w"]) for e in shown()],[(1,2)])
+        self.send(1,self.rid,sign=0)            # too soon: the steering still counts, the sign does not
+        self.assertEqual(len(shown()),1)
+        self.ticks(arena.SIGN_PAUSE)
+        self.send(1,self.rid,sign=0)
+        self.assertEqual([e["w"] for e in shown()],[0])
+        for bad in (-1,arena.SIGNS,True,"1",1.0):
+            with self.assertRaises(ArenaError): self.send(1,self.rid,sign=bad)
+    def test_places_file_is_current(self):
+        """The game is tested against this file: python3 dev/arena_places.py writes it anew."""
+        import os,sys
+        sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),"dev"))
+        import arena_places
+        with open(arena_places.FILE) as f: self.assertEqual(f.read(),arena_places.content())
 if __name__=="__main__": unittest.main()

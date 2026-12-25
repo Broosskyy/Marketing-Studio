@@ -424,7 +424,7 @@ class Game:
                     if not 2<=len(members)<=4 or (mode=="tdm" and len(members)!=4) or not all(m["ready"] for m in members): fail(409,"Arena requires two to four ready players; TDM requires four")
                     db.execute("UPDATE matches SET status='cancelled' WHERE status='waiting' AND deadline<=?",(now,))
                     if any(self._match(db,m["id"]) for m in members): fail(409,"Player already in matchmaking or a match")
-                    try: self.arena.create([(m["id"],m["name"]) for m in members],mode,{m["id"]:store.look(m["look"]) for m in members})
+                    try: self.arena.create([(m["id"],m["name"]) for m in members],mode,{m["id"]:store.look(m["look"]) for m in members},scene=self.arena.scene([m["id"] for m in members],body.get("map")))
                     except ArenaError as e: fail(409,str(e))
                     # The lobby stays: after the fight everybody is together again for the next one.
                     db.execute("UPDATE lobbies SET expires=? WHERE id=?",(now+1800,lid))
@@ -515,7 +515,7 @@ class Game:
                         if self._match(db,pid): fail(409,"Player already in matchmaking or a match")
                         row=db.execute("SELECT name,look FROM players WHERE id=?",(pid,)).fetchone()
                         if path=="/arena/solo":
-                            self.arena.create([(pid,row["name"])],"coop",{pid:store.look(row["look"])},"solo")
+                            self.arena.create([(pid,row["name"])],"coop",{pid:store.look(row["look"])},"solo",scene=self.arena.scene([pid],body.get("map")))
                             return self.arena.snapshot(pid)
                         blocks=[x[0] for x in db.execute("SELECT blocked FROM blocks WHERE player=? UNION SELECT player FROM blocks WHERE blocked=?",(pid,pid)).fetchall()]
                         return dict(self.arena.search(pid,row["name"],body.get("mode"),store.look(row["look"]),blocks),arena_active=False)

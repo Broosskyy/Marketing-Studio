@@ -127,6 +127,29 @@ static func close_icon() -> ImageTexture:
 	_icon_cache.close = ImageTexture.create_from_image(image)
 	return _icon_cache.close
 
+# Speech bubble with three dots, for the quick signs of the live arena.
+static func bubble_icon() -> ImageTexture:
+	if _icon_cache.has("bubble"):
+		return _icon_cache.bubble
+	var wide := 44
+	var tall := 38
+	var image := Image.create(wide,tall,false,Image.FORMAT_RGBA8)
+	for y in range(tall):
+		for x in range(wide):
+			var p := Vector2(x+0.5,y+0.5)
+			var q := (p-Vector2(22,15)).abs()-Vector2(12,5)
+			var edge := 9.0-q.max(Vector2.ZERO).length()
+			# The tail: a triangle under the plate, to the left.
+			if p.y>22.0 and p.y<35.0:
+				edge = maxf(edge,minf(p.x-11.0,(35.0-p.y)*0.8-(p.x-11.0)))
+			var alpha := clampf(edge,0.0,1.0)
+			for dot in [13.0,22.0,31.0]:
+				alpha = minf(alpha,clampf(p.distance_to(Vector2(dot,15))-2.6,0.0,1.0))
+			if alpha>0.0:
+				image.set_pixel(x,y,Color(1,1,1,alpha))
+	_icon_cache.bubble = ImageTexture.create_from_image(image)
+	return _icon_cache.bubble
+
 static func fullscreen_icon() -> ImageTexture:
 	if _icon_cache.has("full"):
 		return _icon_cache.full

@@ -1,13 +1,13 @@
 # Balance of the co-op arena: bots of four skills play it, result per crew size.
-# python3 dev/arena_bots.py [RUNS]   (no server needed)
+# python3 dev/arena_bots.py [RUNS] [MAP]   (no server needed; without MAP: scrapyard)
 import os,sys,math,random,statistics
 from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import arena
 from arena import ArenaHub,distance,push_out
 def play(job):
-    crew,skill,seed=job; rnd=random.Random(seed); h=ArenaHub(clock=lambda:0)
-    rid=h.create([(i+1,"B%d"%i) for i in range(crew)],"coop",source="solo" if crew==1 else "search",wait=0); r=h.rooms[rid]
+    crew,skill,seed,scene=job; rnd=random.Random(seed); h=ArenaHub(clock=lambda:0)
+    rid=h.create([(i+1,"B%d"%i) for i in range(crew)],"coop",source="solo" if crew==1 else "search",wait=0,scene=scene); r=h.rooms[rid]
     plan={i+1:(0,0) for i in range(crew)}; seq=0; every={"weak":10,"casual":11,"fair":6,"good":3}[skill]
     while r["status"]=="active":
         seq+=1
@@ -49,7 +49,8 @@ def play(job):
     return crew,skill,r["success"],r["wave"],r["elapsed"]
 if __name__=="__main__":
     n=int(sys.argv[1]) if len(sys.argv)>1 else 40
-    jobs=[(c,s,k) for c in (1,2,3,4) for s in ("weak","casual","fair","good") for k in range(n)]
+    scene=sys.argv[2] if len(sys.argv)>2 else "scrapyard"
+    jobs=[(c,s,k,scene) for c in (1,2,3,4) for s in ("weak","casual","fair","good") for k in range(n)]
     with ProcessPoolExecutor(4) as pool: out=list(pool.map(play,jobs,chunksize=5))
     for c in (1,2,3,4):
         for s in ("weak","casual","fair","good"):

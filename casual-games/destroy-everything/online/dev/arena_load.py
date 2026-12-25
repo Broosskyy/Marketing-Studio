@@ -2,14 +2,14 @@
 # python3 dev/arena_load.py ARENAS   (no server needed)
 import sys,os,time,threading,random,socket,base64,struct,json,resource
 sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from arena import ArenaHub
+from arena import ArenaHub,MAPS
 rooms=int(sys.argv[1]); hub=ArenaHub(); modes=["pvp","tdm","coop"]
 import live
 stop=threading.Event(); rnd=random.Random(1)
 pid=1; members=[]; got={}
 for i in range(rooms):
     group=[(pid+k,"Spieler%d"%(pid+k)) for k in range(4)]; pid+=4
-    rid=hub.create(group,modes[i%3],{},"lobby",wait=0); members+=[(p,rid) for p,_ in group]
+    rid=hub.create(group,modes[i%3],{},"lobby",wait=0,scene=list(MAPS)[i//3%len(MAPS)]); members+=[(p,rid) for p,_ in group]
 ends=[]
 for p,rid in members:
     a,b=socket.socketpair(); link=live.Link(a); link.pid=p; hub.links[p]=link; ends.append((b,p)); got[p]=0

@@ -2,7 +2,7 @@ extends RefCounted
 # Fills the online pages with example answers, without any server. For tools/layout_check.gd -- online.
 # Long names and big numbers on purpose: the page has to cope with the widest case.
 const LONG := "Wummsmeister_1234567"
-const SCREENS := ["signin","recovery","home","shop","friends","person","guild","guild_list","duel","duel_run","live","search","search_team","not_offered","elsewhere","nolobby","lobby","countdown","arena","arena_team","arena_down","boss","result","result_team","result_lost","ranks","board_arena"]
+const SCREENS := ["signin","recovery","home","shop","friends","person","guild","guild_list","duel","duel_run","live","search","search_team","not_offered","elsewhere","nolobby","lobby","countdown","arena","arena_team","arena_down","arena_signs","boss","result","result_team","result_lost","ranks","board_arena"]
 
 static func fighter(id: int, name: String, at: Vector2, hp: int, more: Dictionary = {}) -> Dictionary:
 	var player := {"id":id,"name":name,"x":at.x,"y":at.y,"hp":hp,"seq":900,"team":(id+1)%2,"kills":12,"deaths":11,"left":false,"look":{"mech":"mech_neon"} if id==1 else {}}
@@ -12,7 +12,12 @@ static func fighter(id: int, name: String, at: Vector2, hp: int, more: Dictionar
 static func arena(step: int, mode: String, players: Array, more: Dictionary = {}) -> Dictionary:
 	var state := {"id":1000+step,"tick":step,"status":"active","mode":mode,"source":"search","wait":0,"goal":10,"waves":5,"wave":4,"kills":128,"team_scores":[9,8],"you":1,"remaining":228,"players":players,"packs":[true,false,true],"enemies":[],"shots":[],"marks":[],"events":[],"winner":null,"winner_team":null,"success":false}
 	state.merge(more,true)
+	# Every page shows another place, with the plan the server really sends.
+	state["place"] = places()[state.get("map","scrapyard")].place
 	return {"arena":state}
+
+static func places() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://tests/arena_places.json"))
 
 # Only the public search gives ranking points.
 static func table(mode: String, counts: bool = true) -> Array:
@@ -74,12 +79,16 @@ static func show(game: Node, name: String) -> void:
 			view.search_since = Time.get_ticks_msec()-754000
 			view._got_search({"searching":{"pvp":0,"tdm":2,"coop":0},"search":{"mode":"coop" if name=="search" else "tdm","seconds":0,"need":2}})
 		"lobby": view._got_lobby({"lobby":{"id":4,"owner":9,"you":9,"code":"W7M2Q","members":[{"id":9,"name":LONG,"ready":1},{"id":10,"name":"Kiro77","ready":0}]},"invites":[]})
-		"countdown": view._got_arena(arena(20,"pvp",crew,{"wait":2.4}))
-		"arena": view._got_arena(arena(700,"pvp",[fighter(1,"Kiro77",Vector2(480,220),0,{"respawn":2.4,"power":3.0})]+crew.slice(1)))
-		"arena_team": view._got_arena(arena(701,"tdm",crew))
+		"countdown": view._got_arena(arena(20,"pvp",crew,{"wait":2.4,"map":"magma"}))
+		"arena": view._got_arena(arena(700,"pvp",[fighter(1,"Kiro77",Vector2(480,220),0,{"respawn":2.4,"power":3.0})]+crew.slice(1),{"map":"frost"}))
+		"arena_team": view._got_arena(arena(701,"tdm",crew,{"map":"reactor"}))
 		"arena_down": view._got_arena(arena(702,"coop",[fighter(1,"Kiro77",Vector2(480,220),0,{"rescue":0.5})]+crew.slice(1),{"enemies":foes.slice(1)}))
-		"boss": view._got_arena(arena(703,"coop",crew,{"wave":5,"enemies":foes,"shots":[{"id":9,"x":600,"y":400}],"marks":[{"x":480,"y":220,"r":78,"t":0.4}]}))
-		"result": view._got_arena(arena(900,"coop",crew,{"status":"done","success":true,"wave":5,"result":table("coop")}))
+		"arena_signs":
+			view._got_arena(arena(710,"tdm",crew,{"map":"frost"}))
+			view._got_arena({"arena":arena(710,"tdm",crew,{"map":"frost","events":range(4).map(func(i): return {"n":i+1,"t":711,"k":"sign","a":i+1,"w":3-i})}).arena.merged({"tick":711},true)})
+			view.arena_sign_list.show()
+		"boss": view._got_arena(arena(703,"coop",crew,{"wave":5,"map":"magma","enemies":foes,"shots":[{"id":9,"x":600,"y":400}],"marks":[{"x":480,"y":220,"r":78,"t":0.4},{"x":365,"y":400,"r":62,"t":0.7,"vent":true},{"x":595,"y":200,"r":62,"t":0.7,"vent":true}]}))
+		"result": view._got_arena(arena(900,"coop",crew,{"status":"done","success":true,"map":"frost","wave":5,"result":table("coop")}))
 		"result_team": view._got_arena(arena(901,"tdm",crew,{"status":"done","winner_team":0,"source":"lobby","result":table("tdm",false)}))
 		"result_lost": view._got_arena(arena(902,"coop",crew,{"status":"done","source":"solo","result":table("coop",false).slice(0,1)}))
 	view.arena_gift = name=="result"

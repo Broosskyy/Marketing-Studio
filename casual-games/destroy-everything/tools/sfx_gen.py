@@ -233,6 +233,16 @@ def whistle(k, rng):
     t = time(0.3); x = t / t[-1]
     return sine(2300 - 1500 * x ** 1.3, t) * (0.25 + 0.75 * x) * 0.6 + noise(t, rng, 2600 - 1500 * x, 0.8) * x * 0.6
 
+def eruption(k, rng):
+    # Fire out of a vent: a low push, then a rushing column that falls back.
+    t = time(0.95); x = t / t[-1]
+    return thump(t, 170, 46, 14, 7, hard=4) * 0.9 + noise(t, rng, 700 + 1900 * np.exp(-x * 4), 1.9) * np.clip(t / 0.03, 0, 1) * (1 - x) ** 1.6 * 1.7 + noise(t, rng, 3300, 1.6) * grit(t, rng, 7, 0.3) * fall(t, 5) * 1.1
+
+def signal(k, rng):
+    # A short sign over the radio: click, two notes upwards.
+    t = time(0.42)
+    return noise(t, rng, 3000, 1.2) * fall(t, 90) * 0.5 + pluck(t, hz("E5"), 0.015, 13, 1.2) * 0.8 + pluck(t, hz("A5"), 0.105, 10, 1.2) * 0.9 + saw(hz("A5"), t, 3600) * np.clip((t - 0.105) / 0.01, 0, 1) * fall(t, 16, 0.105) * 0.14
+
 # Fight moments
 def combo(k, rng):
     t = time(0.75); roots = [("A3", "E4", "A4", "C5"), ("C4", "G4", "C5", "E5"), ("E4", "B4", "E5", "G5"), ("A4", "E5", "A5", "C6")][k]
@@ -400,7 +410,7 @@ SOUNDS = {
     "blade": (blade, 3, -23, 0.12, 0.1, False), "pulse": (pulse, 1, -15, 0.35, 0.2, False), "dash": (dash, 2, -19, 0.15, 0.12, False),
     "frost": (frost, 2, -18, 0.5, 0.25, False), "repair": (repair, 1, -19, 0.3, 0.2, False), "shield": (shield, 1, -18, 0.4, 0.22, False),
     "hurt": (hurt, 3, -14.5, 0.12, 0.12, False), "heartbeat": (heartbeat, 1, -19, 0.12, 0.1, False), "grid": (grid, 1, -20, 0.2, 0.12, False),
-    "steam": (steam, 1, -21, 0.3, 0.2, False), "whistle": (whistle, 1, -19, 0.2, 0.12, False),
+    "steam": (steam, 1, -21, 0.3, 0.2, False), "whistle": (whistle, 1, -19, 0.2, 0.12, False), "eruption": (eruption, 1, -17.5, 0.5, 0.2, False), "signal": (signal, 1, -19, 0.25, 0.15, False),
     "combo": (combo, 4, -14.5, 0.45, 0.22, True), "evolve": (evolve, 1, -13, 0.7, 0.28, True), "wave": (wave_horn, 1, -14, 0.8, 0.3, True),
     "wave_clear": (wave_clear, 1, -16, 0.6, 0.25, True), "boss_alarm": (boss_alarm, 1, -12.5, 0.7, 0.25, True), "elite_alarm": (elite_alarm, 1, -15, 0.5, 0.25, True),
     "elite_down": (elite_down, 1, -12.5, 0.6, 0.25, True), "boss_down": (boss_down, 1, -10, 1.0, 0.3, True), "victory": (victory, 1, -12.5, 0.9, 0.28, True),

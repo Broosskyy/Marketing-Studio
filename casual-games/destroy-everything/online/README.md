@@ -24,7 +24,7 @@ python3 server.py --test-payments                          # Server starten: htt
 | Shop | Artikel und Pakete (nur Kosmetik und Materialien gegen erspielte Münzen) im Dashboard bearbeitbar: Preis, Inhalt, Zeitraum, Grenzen. **Nur Testzahlungen** mit `--test-payments`, ohne echtes Geld. Die Google-Play-Prüfung ist vorbereitet und gegen nachgebaute Google-Antworten getestet. Erstattung entzieht die Items. |
 | Gutscheine, Postfach | Codes mit Laufzeit und Mengengrenze, Geschenke und Nachrichten an einzelne oder alle Spieler. Jedes Geschenk wird genau einmal gutgeschrieben. |
 | Freunde, Gilden | Anfragen, Einladungen, Blockieren, Melden; Gildenwand, Rollen, Wochenziel mit Belohnung. |
-| Live-Arena | Koop gegen fünf Wellen und einen Boss (1–4 Spieler), jeder gegen jeden, 2 gegen 2. Spielersuche, Lobby-Code, Wochenrangliste, Tagesbelohnung. Dauerverbindung (WebSocket) unter `/arena/live`, 20 Schritte pro Sekunde, jeder Treffer wird auf dem Server entschieden. |
+| Live-Arena | Koop gegen fünf Wellen und einen Boss (1–4 Spieler), jeder gegen jeden, 2 gegen 2. Vier Schauplätze mit eigener Gefahr, vier schnelle Zeichen statt Chat. Spielersuche, Lobby-Code, Wochenrangliste, Tagesbelohnung. Dauerverbindung (WebSocket) unter `/arena/live`, 20 Schritte pro Sekunde, jeder Treffer wird auf dem Server entschieden. |
 | Support | Anfragen aus Spiel und Webseite, Antworten im Dashboard. |
 | Google-Anmeldung | vorbereitet, gegen nachgebaute Antworten getestet; braucht eine Client-ID von dir. |
 | Belohnungsvideos | Protokoll mit Tageslimit und Schutz gegen doppelte Einlösung. Ohne Werbeanbieter: echte Prüfung (AdMob-Serverbestätigung) fehlt noch. Standardmäßig aus. |
@@ -40,7 +40,8 @@ python3 server.py --test-payments                          # Server starten: htt
 - Der Vorschalt-Server (TLS) muss WebSocket-Verbindungen durchreichen: bei nginx für `/arena/live` `proxy_http_version 1.1`, die Kopfzeilen `Upgrade` und `Connection` und ein `proxy_read_timeout` über 30 Sekunden. Klappt die Dauerverbindung nicht, fragt das Spiel mit normalen Anfragen weiter, dann ruckelt es mehr.
 - Die Webseite, auf der das Spiel liegt, muss in `DESTROY_ORIGINS` stehen. Andere Seiten weist die Dauerverbindung ab.
 - Laufende Kämpfe stehen nur im Speicher und gehen bei einem Absturz verloren. Punkte und Belohnungen fertiger Kämpfe stehen in der Datenbank.
-- Grenzen: 300 verbundene Spieler. Gemessen auf 4 Kernen: 64 Arenen mit 256 Spielern brauchen im Mittel 21 von 50 ms je Schritt, 18 KB/s je Spieler.
+- Grenzen: 300 verbundene Spieler. Gemessen auf 4 Kernen: 64 Arenen mit 256 Spielern brauchen im Mittel 13 bis 21 von 50 ms je Schritt, 18 KB/s je Spieler.
+- Schauplätze stehen in `MAPS` (`arena.py`): Hindernisse, Felder, Schnee, Laufbänder, Ausbrüche. Das Spiel bekommt den Plan zu Beginn jeder Arena. Nach jeder Änderung `python3 dev/arena_places.py` ausführen, daran wird die Bewegung im Spiel geprüft. Für einen neuen Schauplatz braucht das Spiel zusätzlich Boden (`FLOORS` in `ui/online_arena_field.gd`) sowie Name und Hinweis (`PLACES` in `ui/online_view.gd`).
 - Werkzeuge: `dev/arena_load.py` (Last), `dev/arena_bots.py` (Balance mit Bots), `dev/slow_line.py` mit `tools/arena_lag.gd` (schlechte Leitung).
 
 ### Auf Vercel betreiben

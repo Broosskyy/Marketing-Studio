@@ -43,7 +43,17 @@ const BOARDS := [["arena_week","ARENA","ARENA"],["score_week","SCORE","PUNKTE"],
 const REASONS := [["name","Name","Name"],["insult","Insult","Beleidigung"],["cheating","Cheating","Betrug"],["spam","Spam","Spam"],["other","Other","Sonstiges"]]
 const BOSS_ART := ["colossus","sentinel","leviathan","frost_warden","magma_titan"]   # weekly region 0-4
 const TOPICS := [["account","Account","Konto"],["purchase","Purchase","Kauf"],["bug","Bug","Fehler"],["idea","Idea","Idee"],["other","Other","Anderes"]]
+# Places of the live arena (MAPS in online/arena.py): name and what to look out for.
+const PLACES := {
+	"scrapyard":["Scrapyard","Schrottplatz","Obstacles stop every shot.","Hindernisse stoppen jeden Schuss."],
+	"magma":["Magma Forge","Magmaschmiede","Red circles erupt, also under foes!","Rote Kreise brechen aus, auch unter Gegnern!"],
+	"frost":["Frost Foundry","Frostgießerei","Snow slows you down. Use your dash!","Schnee bremst dich. Nutze deinen Dash!"],
+	"reactor":["Reactor Complex","Reaktorkomplex","The belts carry you along.","Die Laufbänder tragen dich mit."]}
+# Quick signs instead of a chat: fixed words, the server only knows their number (SIGNS in online/arena.py).
+const SIGN_WORDS := [["HELLO!","HALLO!"],["HELP!","HILFE!"],["COME HERE!","ZU MIR!"],["WELL DONE!","STARK!"]]
+const SIGN_PAUSE_MS := 2200
 const ERRORS_DE := {
+	"Unknown arena":"Diesen Schauplatz gibt es nicht",
 	"No connection":"Keine Verbindung zum Server","Invalid credentials":"Name oder Passwort stimmt nicht","Name unavailable":"Diesen Namen gibt es schon",
 	"Name: 3-20 letters/numbers/underscore; password: 10-128 characters":"Name: 3–20 Buchstaben, Zahlen oder _ • Passwort: mindestens 10 Zeichen",
 	"Sign in required":"Bitte melde dich an","Account suspended":"Dieses Konto ist gesperrt","Code not found":"Diesen Code gibt es nicht","Invalid code":"Das ist kein gültiger Code",
@@ -102,6 +112,11 @@ var arena_dash: ProgressBar
 var arena_box: VBoxContainer
 var arena_buttons: Dictionary = {}
 var arena_hold: Dictionary = {}
+var arena_signs: Button        # opens the four quick signs
+var arena_sign_list: VBoxContainer
+var arena_sign := -1           # goes out with the next step
+var arena_signed := -SIGN_PAUSE_MS
+var lobby_place := ""          # wish of the host, "" = surprise
 var arena_seq := 0
 var arena_closed := -1
 var arena_result := false      # the last hit has been seen, the table may come
@@ -390,7 +405,12 @@ func open(language: String) -> void:
 	arena_buttons.pulse.text = say("SHOCKWAVE","SCHOCKWELLE")
 	arena_buttons.dash.text = "DASH"
 	arena_buttons.leave.text = say("LEAVE","VERLASSEN")
-	arena_field.words = {"go":say("GO!","LOS!"),"help":say("HELP!","HILFE!"),"wave":say("WAVE %d","WELLE %d"),"boss":"BOSS!"}
+	arena_field.words = {"go":say("GO!","LOS!"),"help":say("HELP!","HILFE!"),"wave":say("WAVE %d","WELLE %d"),"boss":"BOSS!",
+		"signs":SIGN_WORDS.map(func(pair): return say(pair[0],pair[1])),"places":{}}
+	for id in PLACES:
+		arena_field.words.places[id] = [say(PLACES[id][0],PLACES[id][1]).to_upper(),say(PLACES[id][2],PLACES[id][3])]
+	for i in range(SIGN_WORDS.size()):
+		(arena_sign_list.get_child(i) as Button).text = say(SIGN_WORDS[i][0],SIGN_WORDS[i][1])
 	show()
 	client.send("/config",null,func(_code: int, _answer: Dictionary) -> void: _refresh(),true)
 	_select_page(current_page)
@@ -1292,6 +1312,11 @@ func _build_lobby() -> void:
 	if host:
 		var start := _card()
 		_head(start,"Start (everyone ready)","Starten (alle bereit)")
+		var wish := _place_name(lobby_place) if lobby_place!="" else say("Surprise","Überraschung")
+		_act(start,"PLACE: %s" % wish.to_upper(),"SCHAUPLATZ: %s" % wish.to_upper(),func() -> void:
+			var choices := [""]+PLACES.keys()
+			lobby_place = choices[(choices.find(lobby_place)+1)%choices.size()]
+			_refresh(),NEUTRAL,17)
 		var grid := GridContainer.new()
 		grid.columns = 2
 		grid.add_theme_constant_override("h_separation",8)
@@ -1302,7 +1327,7 @@ func _build_lobby() -> void:
 			lobby_data = {}
 			_got_match(answer)),SPEND)
 		for mode in [["pvp","ALL VS ALL","JEDER GEGEN JEDEN"],["tdm","2 VS 2","2 GEGEN 2"],["coop","CO-OP","KOOP"]]:
-			_act(grid,mode[1],mode[2],func() -> void: _ask("/lobby/arena",{"mode":mode[0]},func(answer: Dictionary) -> void:
+			_act(grid,mode[1],mode[2],func() -> void: _ask("/lobby/arena",{"mode":mode[0]} if lobby_place=="" else {"mode":mode[0],"map":lobby_place},func(answer: Dictionary) -> void:
 				fight_tab = "arena"
 				_got_arena(answer)),SPEND,17)
 		var invite_card := _card()
@@ -1335,6 +1360,7 @@ func _build_arena(column: Container) -> void:
 	arena_field.sound.connect(func(kind: String) -> void: sound.emit(kind))
 	arena_field.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	arena_box.add_child(arena_field)
+	_build_signs()
 	arena_hud = _text(arena_box,"",18)
 	arena_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var cooldowns := _row(arena_box)
@@ -1364,8 +1390,52 @@ func _build_arena(column: Container) -> void:
 			button.button_up.connect(_arena_hold.bind(key,false))
 		controls.add_child(button)
 
+# A small button in the corner of the field; the four signs open above it.
+func _build_signs() -> void:
+	arena_sign_list = VBoxContainer.new()
+	arena_sign_list.add_theme_constant_override("separation",6)
+	arena_field.add_child(arena_sign_list)
+	arena_sign_list.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	arena_sign_list.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	arena_sign_list.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	arena_sign_list.offset_right = -8
+	arena_sign_list.offset_bottom = -72
+	arena_sign_list.hide()
+	for i in range(SIGN_WORDS.size()):
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(150,44)
+		button.add_theme_font_size_override("font_size",18)
+		Art.action(button,SPEND)
+		button.pressed.connect(_give_sign.bind(i))
+		arena_sign_list.add_child(button)
+	arena_signs = Button.new()
+	arena_signs.icon = Art.bubble_icon()
+	arena_signs.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Art.action(arena_signs,NEUTRAL)
+	arena_field.add_child(arena_signs)
+	arena_signs.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	arena_signs.offset_left = -68
+	arena_signs.offset_top = -64
+	arena_signs.offset_right = -8
+	arena_signs.offset_bottom = -8
+	arena_signs.pressed.connect(func() -> void:
+		arena_sign_list.visible = not arena_sign_list.visible
+		sound.emit("click"))
+
+func _give_sign(which: int) -> void:
+	arena_sign_list.hide()
+	if Time.get_ticks_msec()-arena_signed>=SIGN_PAUSE_MS and arena_data.get("status","")=="active" and arena_data.get("players",[]).size()>1:
+		arena_sign = which
+		arena_signed = Time.get_ticks_msec()
+
+func _place_name(id: String) -> String:
+	return say(PLACES[id][0],PLACES[id][1]) if PLACES.has(id) else ""
+
 func _release_controls() -> void:
 	arena_hold.clear()
+	arena_sign = -1
+	if arena_sign_list!=null:
+		arena_sign_list.hide()
 	if arena_field!=null:
 		arena_field.release()
 
@@ -1420,6 +1490,9 @@ func _arena_poll() -> void:
 	arena_seq += 1
 	var dash := _held("dash",[KEY_E])
 	var step := {"id":int(arena_data.id),"seq":arena_seq,"x":snappedf(way.x,0.001),"y":snappedf(way.y,0.001),"attack":_held("attack",[KEY_SPACE]) or arena_field.target_in_range(),"pulse":_held("pulse",[KEY_Q]),"dash":dash}
+	if arena_sign>=0:
+		step["sign"] = arena_sign
+		arena_sign = -1
 	arena_field.steered(arena_seq,way,dash)
 	if link.usable():
 		link.send(step)
@@ -1469,6 +1542,11 @@ func _got_arena(answer: Dictionary) -> void:
 
 func _arena_words() -> void:
 	var mode := str(arena_data.get("mode","pvp"))
+	# Nobody to talk to when playing alone; after a sign there is a short pause.
+	arena_signs.visible = arena_data.get("players",[]).size()>1 and arena_data.get("status","")=="active"
+	arena_signs.disabled = Time.get_ticks_msec()-arena_signed<SIGN_PAUSE_MS
+	if not arena_signs.visible or arena_signs.disabled:
+		arena_sign_list.hide()
 	var left := int(arena_data.get("remaining",0))
 	match mode:
 		"tdm": arena_info.text = say("BLUE %d : %d ORANGE • first to %d • %ds","BLAU %d : %d ORANGE • bis %d • %ds") % [int(arena_data.team_scores[0]),int(arena_data.team_scores[1]),int(arena_data.get("goal",10)),left]
@@ -1625,6 +1703,7 @@ func _build_live() -> void:
 		if mode[0]=="coop":
 			_act(buttons,"PLAY ALONE","ALLEIN SPIELEN",_solo,SPEND)
 	var more := _card()
+	_text(more,say("Four places take turns, each with its own danger. In a lobby the host can choose one.","Vier Schauplätze wechseln sich ab, jeder mit eigener Gefahr. In der Lobby kann der Host einen aussuchen."),17,SOFT)
 	_text(more,say("Your first three arenas of a day bring a reward to your inbox. Points for the weekly ranking only count when you play with players found by the search.","Deine ersten drei Arenen am Tag bringen eine Belohnung ins Postfach. Punkte für die Wochen-Rangliste gibt es nur mit Spielern aus der Suche."),17,SOFT)
 	var links := _row(more)
 	_act(links,"WITH FRIENDS","MIT FREUNDEN",func() -> void:
@@ -1648,6 +1727,8 @@ func _build_result() -> void:
 		"coop": about = say("All waves and the boss destroyed","Alle Wellen und der Boss zerstört") if won else say("You reached wave %d of %d","Ihr habt Welle %d von %d erreicht") % [int(arena_data.get("wave",0)),int(arena_data.get("waves",5))]
 		"tdm": about = say("Blue %d : %d Orange","Blau %d : %d Orange") % [int(arena_data.team_scores[0]),int(arena_data.team_scores[1])]
 		_: about = say("Everyone against everyone","Jeder gegen jeden")
+	if PLACES.has(str(arena_data.get("map",""))):
+		about = _place_name(str(arena_data.map))+" • "+about
 	_text(card,about,19).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var place := 0
 	for row in arena_data.get("result",[]):

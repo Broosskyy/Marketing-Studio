@@ -6,6 +6,7 @@ Modes: pvp (everyone against everyone), tdm (2 against 2), coop (together agains
 import json
 import math
 import queue
+import random
 import threading
 import time
 import traceback
@@ -19,9 +20,31 @@ LIMIT = {"pvp":90,"tdm":90,"coop":240}
 KNOCKOUTS = {"pvp":8,"tdm":10}
 WAVES = 5
 MAX_ROOMS = 64
-# Round obstacles (x, y, radius). They stop movement, beams and enemy shots. The game draws the same list.
+# Round obstacles (x, y, radius). They stop movement, beams and enemy shots.
 COVER = ((400,300,38),(560,300,38),(270,170,30),(690,430,30),(270,430,30),(690,170,30))
 PACKS = (("repair",480,80,14.0),("repair",480,520,14.0),("power",480,300,20.0))
+# The places to fight at. The game gets the plan from here when an arena begins, so a new one needs no update of the
+# app: it only has to know the floor and the art names (ui/online_arena_field.gd). Everything is the same seen from
+# the left and from the right, because teams start there. Starting points must stay free (checked by a test).
+#   snow   circles where players walk slower (a dash does not care), foes half as much
+#   belts  x, y, width, height, push to the right, push down (per second)
+#   vents  circles that erupt in turn, in pairs: a warning, then damage for everybody, foes included
+MAPS = {
+    "scrapyard":{"cover":COVER,"art":("fuel_tank","fuel_tank","shipping_crate","shipping_crate","hazard_barrel","hazard_barrel"),"packs":PACKS},
+    "magma":{"cover":((480,300,50),(250,300,32),(710,300,32),(480,108,28),(480,492,28)),"art":("engine","coolant","coolant","explosive","explosive"),
+        "packs":(("repair",300,120,14.0),("repair",660,480,14.0),("power",300,480,40.0),("power",660,120,40.0)),
+        "vents":((365,200,62),(595,400,62),(365,400,62),(595,200,62),(150,300,62),(810,300,62))},
+    "frost":{"cover":((320,200,36),(640,400,36),(640,200,36),(320,400,36),(480,300,30),(160,300,26),(800,300,26)),"art":("frost_crystal",)*4+("coolant","frost_crystal","frost_crystal"),
+        "packs":(("repair",480,90,16.0),("repair",480,510,16.0),("power",220,110,40.0),("power",740,490,40.0)),
+        "snow":((480,110,100),(480,490,100),(235,300,72),(725,300,72))},
+    "reactor":{"cover":((380,185,32),(580,415,32),(580,185,32),(380,415,32),(200,300,28),(760,300,28)),"art":("console","console","battery","battery","plasma_battery","plasma_battery"),
+        "packs":(("repair",480,90,14.0),("repair",480,510,14.0),("power",480,300,20.0)),
+        "belts":((200,55,560,70,110,0),(200,475,560,70,-110,0))},
+}
+SNOW_PACE = 0.6
+VENT_EVERY, VENT_WARNING, VENT_DAMAGE, VENT_HEAT = 3.2, 1.1, 20, 40
+SIGNS = 4               # quick signs instead of a chat: fixed words, so nobody has to moderate them
+SIGN_PAUSE = 40         # steps between two signs of one player
 CORNERS = ((110,110),(850,490),(850,110),(110,490))
 TOGETHER = ((480,400),(480,200),(340,300),(620,300))
 # kind: life, speed, damage, radius
@@ -36,10 +59,10 @@ RESTARTING = "The server restarts in a moment, please try again in a few minutes
 
 class ArenaError(Exception): pass
 
-def push_out(x,y,radius):
+def push_out(x,y,radius,cover_list=COVER):
     """Keeps a body inside the field and outside the obstacles. Returns x, y and the obstacle that was touched."""
     hit=None
-    for cover in COVER:
+    for cover in cover_list:
         dx,dy=x-cover[0],y-cover[1]
         reach=cover[2]+radius
         if abs(dx)<reach and abs(dy)<reach:
@@ -49,17 +72,28 @@ def push_out(x,y,radius):
                 x,y,hit=cover[0]+dx/d*reach,cover[1]+dy/d*reach,cover
     return min(WIDTH-radius,max(radius,x)),min(HEIGHT-radius,max(radius,y)),hit
 
-def covered(ax,ay,bx,by):
+def covered(ax,ay,bx,by,cover_list=COVER):
     """True if an obstacle lies between two points."""
     dx,dy=bx-ax,by-ay
     length=dx*dx+dy*dy
     if length<1: return False
-    for cx,cy,r in COVER:
+    for cx,cy,r in cover_list:
         t=max(0.0,min(1.0,((cx-ax)*dx+(cy-ay)*dy)/length))
         if math.hypot(ax+t*dx-cx,ay+t*dy-cy)<r-6: return True
     return False
 
 def distance(a,b): return math.hypot(a["x"]-b["x"],a["y"]-b["y"])
+
+def pace(place,x,y):
+    return SNOW_PACE if any((x-sx)**2+(y-sy)**2<r*r for sx,sy,r in place.get("snow",())) else 1.0
+def push(place,x,y):
+    """How far a belt carries whoever stands there, per second."""
+    return next(((dx,dy) for bx,by,w,h,dx,dy in place.get("belts",()) if bx<=x<bx+w and by<=y<by+h),(0,0))
+def plan(name):
+    """The place as the game needs it to draw and to move the own mech."""
+    place=MAPS[name]
+    return {"floor":name,"cover":[[*c,art] for c,art in zip(place["cover"],place["art"])],"packs":[p[:3] for p in place["packs"]],
+        "snow":place.get("snow",()),"belts":place.get("belts",()),"vents":place.get("vents",()),"pace":SNOW_PACE}
 
 class ArenaHub:
     def __init__(self,clock=time.monotonic):
@@ -73,6 +107,7 @@ class ArenaHub:
         self.closing=False      # the server is about to stop: running fights go on, new ones do not start
         self.busy=0.0           # seconds one step takes on average
         self.beat=None          # when the clock last went round
+        self.played={}          # who fought where last, for a change of scene
 
     # ---------- who is where ----------
     # Whoever pressed "leave" is out for good: the arena may go on for the others, but it must not pull
@@ -104,7 +139,15 @@ class ArenaHub:
             self.queue.clear()
 
     # ---------- start ----------
-    def create(self,members,mode,looks=None,source="lobby",wait=START_WAIT):
+    def scene(self,pids,wish=None):
+        """The place that was asked for, or one that nobody of them had last time."""
+        if wish:
+            if not isinstance(wish,str) or wish not in MAPS: raise ArenaError("Unknown arena")
+            return wish
+        with self.lock:
+            seen={self.played.get(pid) for pid in pids}
+            return random.choice([name for name in MAPS if name not in seen] or list(MAPS))
+    def create(self,members,mode,looks=None,source="lobby",wait=START_WAIT,scene="scrapyard"):
         """source: "lobby" (friends), "search" (strangers, counts for the week ranking) or "solo" (co-op alone)."""
         with self.lock:
             least=1 if source=="solo" else 2
@@ -119,11 +162,14 @@ class ArenaHub:
                 x,y=(110 if team==0 else 850,200+200*(i//2)) if mode=="tdm" else TOGETHER[i] if mode=="coop" else CORNERS[i]
                 players[pid]={"id":pid,"name":name,"x":x,"y":y,"spawn_x":x,"spawn_y":y,"hp":100,"seq":-1,"dx":0,"dy":0,"attack":False,"pulse":False,"dash":False,
                     "tapped":set(),"line":[],"got":-1,"slack":9,"cd":0,"pulse_cd":0,"dash_cd":0,"dash_time":0,"shield":0,"power":0,"idle":0,"input_age":0,"team":team,"kills":0,"deaths":0,
-                    "damage":0,"rescues":0,"rescue":0,"respawn":0,"left":False,"quit":False,"look":(looks or {}).get(pid,{})}
+                    "damage":0,"rescues":0,"rescue":0,"respawn":0,"left":False,"quit":False,"signed":-SIGN_PAUSE,"look":(looks or {}).get(pid,{})}
                 self.queue.pop(pid,None)
                 self._forget(pid)
-            self.rooms[rid]={"id":rid,"mode":mode,"source":source,"status":"active","tick":0,"wait":wait,"elapsed":0,"age":0,"wave":0,"pause":0,"reserve":[],"arrive":0,"players":players,
-                "enemies":[],"shots":[],"marks":[],"packs":[{"kind":k,"x":x,"y":y,"every":every,"cd":0} for k,x,y,every in PACKS],"events":[],"next_event":1,"next_foe":1,
+            if len(self.played)>5000: self.played.clear()
+            self.played.update({pid:scene for pid,_ in members})
+            place=MAPS[scene]
+            self.rooms[rid]={"id":rid,"mode":mode,"map":scene,"place":place,"vent":VENT_EVERY,"vent_turn":0,"source":source,"status":"active","tick":0,"wait":wait,"elapsed":0,"age":0,"wave":0,"pause":0,"reserve":[],"arrive":0,"players":players,
+                "enemies":[],"shots":[],"marks":[],"packs":[{"kind":k,"x":x,"y":y,"every":every,"cd":0} for k,x,y,every in place["packs"]],"events":[],"next_event":1,"next_foe":1,
                 "winner":None,"success":False,"kills":0,"team_scores":[0,0],"winner_team":None,"result":[]}
             return rid
 
@@ -162,12 +208,12 @@ class ArenaHub:
                             group.append(other)
                     # The clock for "start without a fourth player" runs from the moment the second one came.
                     if len(group)==4 or (mode!="tdm" and len(group)>=2 and now-group[1]["since"]>=SEARCH_WAIT):
-                        try: self.create([(g["id"],g["name"]) for g in group],mode,{g["id"]:g["look"] for g in group},"search")
+                        try: self.create([(g["id"],g["name"]) for g in group],mode,{g["id"]:g["look"] for g in group},"search",scene=self.scene([g["id"] for g in group]))
                         except ArenaError: return
                         waiting=[e for e in waiting if e not in group]
 
     # ---------- what a player sees and sends ----------
-    def _state(self,r,full,recent):
+    def _state(self,r,full,recent,place=True):
         players=[]
         for p in r["players"].values():
             shown={k:p[k] for k in ("id","hp","seq","team","kills","deaths","left")}
@@ -177,12 +223,13 @@ class ArenaHub:
                 if full or p[k]>0: shown[k]=round(p[k],2)
             if full: shown.update(name=p["name"],look=p["look"])
             players.append(shown)
-        state={"id":r["id"],"mode":r["mode"],"source":r["source"],"status":r["status"],"tick":r["tick"],"wait":round(r["wait"],2),"remaining":max(0,math.ceil(LIMIT[r["mode"]]-r["elapsed"])),
+        state={"id":r["id"],"mode":r["mode"],"map":r["map"],"source":r["source"],"status":r["status"],"tick":r["tick"],"wait":round(r["wait"],2),"remaining":max(0,math.ceil(LIMIT[r["mode"]]-r["elapsed"])),
             "wave":r["wave"],"waves":WAVES,"kills":r["kills"],"goal":KNOCKOUTS.get(r["mode"],0),"winner":r["winner"],"winner_team":r["winner_team"],"team_scores":list(r["team_scores"]),"success":r["success"],"players":players,
             "enemies":[{"id":e["id"],"kind":e["kind"],"x":round(e["x"],1),"y":round(e["y"],1),"hp":e["hp"],"max":e["max"]} for e in r["enemies"]],
             "shots":[{"id":s["id"],"x":round(s["x"],1),"y":round(s["y"],1)} for s in r["shots"]],
-            "marks":[{"x":round(m["x"]),"y":round(m["y"]),"r":m["r"],"t":round(m["t"],2)} for m in r["marks"]],
+            "marks":[dict({"x":round(m["x"]),"y":round(m["y"]),"r":m["r"],"t":round(m["t"],2)},**({"vent":True} if m.get("vent") else {})) for m in r["marks"]],
             "packs":[pack["cd"]<=0 for pack in r["packs"]],"events":[e for e in r["events"] if e["t"]>r["tick"]-recent]}
+        if place: state["place"]=plan(r["map"])
         if r["status"]=="done": state["result"]=r["result"]
         return state
     def snapshot(self,pid):
@@ -205,7 +252,12 @@ class ArenaHub:
         if type(seq) is not int or not 0<=seq<=2**53-1 or type(attack) is not bool or any(type(v) not in (int,float) or not -1<=v<=1 for v in (x,y)): raise ArenaError("Invalid input")
         pulse,dash=body.get("pulse",False),body.get("dash",False)
         if type(pulse) is not bool or type(dash) is not bool: raise ArenaError("Invalid ability input")
+        sign=body.get("sign")
+        if sign is not None and (type(sign) is not int or not 0<=sign<SIGNS): raise ArenaError("Invalid sign")
         if p["left"] or seq<=p["got"]: return
+        if sign is not None and r["tick"]-p["signed"]>=SIGN_PAUSE:
+            p["signed"]=r["tick"]
+            self._event(r,"sign",a=pid,w=sign)
         length=max(1,math.hypot(x,y))
         # On a mobile line two messages often arrive together and then none. They wait in line, one per step, so that
         # everybody moves exactly the way their own game already showed it.
@@ -257,6 +309,7 @@ class ArenaHub:
         r["elapsed"]+=DT
         self._move(r)
         self._use_packs(r)
+        self._marks(r)
         if r["mode"]=="coop": self._waves(r)
         self._fight(r)
         if r["mode"]=="coop":
@@ -294,8 +347,9 @@ class ArenaHub:
                 p.update(dash_cd=3.0,dash_time=0.2)
                 self._event(r,"dash",a=p["id"])
             p["tapped"].discard("dash")
-            speed=DASH_SPEED if p["dash_time"]>0 else SPEED
-            p["x"],p["y"],_=push_out(p["x"]+p["dx"]*speed*DT,p["y"]+p["dy"]*speed*DT,RADIUS)
+            speed=DASH_SPEED if p["dash_time"]>0 else SPEED*pace(r["place"],p["x"],p["y"])
+            bx,by=push(r["place"],p["x"],p["y"])
+            p["x"],p["y"],_=push_out(p["x"]+(p["dx"]*speed+bx)*DT,p["y"]+(p["dy"]*speed+by)*DT,RADIUS,r["place"]["cover"])
     def _return(self,r,p):
         x,y=p["spawn_x"],p["spawn_y"]
         if r["mode"]=="pvp":
@@ -324,7 +378,7 @@ class ArenaHub:
             if p["hp"]<=0: continue
             strength=(1.5 if p["power"]>0 else 1.0)*(1+0.12*max(0,r["wave"]-1))
             if p["attack"] and p["cd"]<=0:
-                near=[q for q in self._targets(r,p) if distance(p,q)<=RANGE+(q["radius"] if "radius" in q else 0) and not covered(p["x"],p["y"],q["x"],q["y"])]
+                near=[q for q in self._targets(r,p) if distance(p,q)<=RANGE+(q["radius"] if "radius" in q else 0) and not covered(p["x"],p["y"],q["x"],q["y"],r["place"]["cover"])]
                 if near:
                     p["cd"]=0.45
                     hits.append((p,min(near,key=lambda q:distance(p,q)),round(18*strength),"shot"))
@@ -400,9 +454,30 @@ class ArenaHub:
         damage=min(damage,p["hp"])
         p["hp"]-=damage
         self._event(r,"hurt",v=p["id"],x=round(p["x"]),y=round(p["y"]),d=damage,z=p["hp"]==0)
-        if p["hp"]==0: p.update(deaths=p["deaths"]+1,rescue=0)
+        if p["hp"]==0: p.update(deaths=p["deaths"]+1,rescue=0,respawn=0 if r["mode"]=="coop" else 3.0)
+    def _marks(self,r):
+        """Circles on the ground that go off after a moment: attacks of the boss and the vents of the magma forge."""
+        vents=r["place"].get("vents")
+        if vents:
+            r["vent"]-=DT
+            if r["vent"]<=0:
+                r["vent"]=VENT_EVERY
+                for x,y,radius in vents[r["vent_turn"]:r["vent_turn"]+2]: r["marks"].append({"x":x,"y":y,"r":radius,"t":VENT_WARNING,"vent":True})
+                r["vent_turn"]=(r["vent_turn"]+2)%len(vents)
+        for m in r["marks"]:
+            m["t"]-=DT
+            if m["t"]>0: continue
+            self._event(r,"boom",x=round(m["x"]),y=round(m["y"]),size=m["r"],**({"fire":True} if m.get("vent") else {}))
+            for q in r["players"].values():
+                if q["hp"]>0 and math.hypot(q["x"]-m["x"],q["y"]-m["y"])<=m["r"]: self._hurt(r,q,VENT_DAMAGE if m.get("vent") else 24)
+            if m.get("vent"):
+                # Luring foes over a vent pays off. Whoever falls is counted and cleared away in _fight.
+                for e in r["enemies"]:
+                    if math.hypot(e["x"]-m["x"],e["y"]-m["y"])<=m["r"]+e["radius"]: e["hp"]=max(0,e["hp"]-VENT_HEAT)
+        r["marks"]=[m for m in r["marks"] if m["t"]>0]
     def _foes(self,r):
         alive=[p for p in r["players"].values() if p["hp"]>0]
+        place,cover=r["place"],r["place"]["cover"]
         for i,e in enumerate(r["enemies"]):
             if not alive: break
             _life,speed,damage,radius=FOES[e["kind"]]
@@ -412,7 +487,7 @@ class ArenaHub:
             e["cd"]=max(0,e["cd"]-DT)
             way=1.0
             if e["kind"]=="shooter":
-                sees=not covered(e["x"],e["y"],p["x"],p["y"])
+                sees=not covered(e["x"],e["y"],p["x"],p["y"],cover)
                 way=1.0 if d>260 or not sees else -0.7 if d<170 else 0.0
                 if sees and d<330 and e["cd"]<=0:
                     e["cd"]=2.0
@@ -428,14 +503,16 @@ class ArenaHub:
                 elif e["cd"]<=0:
                     e["cd"]=0.9
                     self._hurt(r,p,damage)
-            if way:
-                x,y,wall=push_out(e["x"]+dx/d*speed*way*DT,e["y"]+dy/d*speed*way*DT,radius)
+            bx,by=push(place,e["x"],e["y"])
+            if way or bx or by:
+                speed*=(1+pace(place,e["x"],e["y"]))/2     # snow slows foes only half as much
+                x,y,wall=push_out(e["x"]+(dx/d*speed*way+bx)*DT,e["y"]+(dy/d*speed*way+by)*DT,radius,cover)
                 if wall:
                     # Slide around the obstacle instead of pushing against it.
                     nx,ny=(x-wall[0])/(wall[2]+radius),(y-wall[1])/(wall[2]+radius)
                     side=dx*-ny+dy*nx
                     turn=1 if side>0.05*d or (abs(side)<=0.05*d and e["id"]%2) else -1
-                    x,y,_=push_out(x-ny*turn*speed*DT,y+nx*turn*speed*DT,radius)
+                    x,y,_=push_out(x-ny*turn*speed*DT,y+nx*turn*speed*DT,radius,cover)
                 e["x"],e["y"]=x,y
             # Not all on one spot.
             for other in r["enemies"][i+1:i+5]:
@@ -444,26 +521,19 @@ class ArenaHub:
                 if abs(ox)<gap and abs(oy)<gap:
                     apart=max(0.5,math.hypot(ox,oy))
                     if apart<gap:
-                        other["x"],other["y"],_=push_out(other["x"]+ox/apart*2+0.3,other["y"]+oy/apart*2,FOES[other["kind"]][3])
+                        other["x"],other["y"],_=push_out(other["x"]+ox/apart*2+0.3,other["y"]+oy/apart*2,FOES[other["kind"]][3],cover)
             if e["kind"]=="boss":
                 e["call"]-=DT
-                if e["cd"]<=0.001 and not r["marks"] and int(r["elapsed"]/3.5)!=int((r["elapsed"]-DT)/3.5):
+                if e["cd"]<=0.001 and all(m.get("vent") for m in r["marks"]) and int(r["elapsed"]/3.5)!=int((r["elapsed"]-DT)/3.5):
                     for q in alive: r["marks"].append({"x":q["x"],"y":q["y"],"r":78,"t":1.1})
                 if e["call"]<=0:
                     e["call"]=9.0
                     if len(r["enemies"])<8: self._spawn(r,"swarm",2)
         r["enemies"]=[e for e in r["enemies"] if e["hp"]>0]
-        for m in r["marks"]:
-            m["t"]-=DT
-            if m["t"]<=0:
-                self._event(r,"boom",x=round(m["x"]),y=round(m["y"]),size=m["r"])
-                for q in alive:
-                    if math.hypot(q["x"]-m["x"],q["y"]-m["y"])<=m["r"]: self._hurt(r,q,24)
-        r["marks"]=[m for m in r["marks"] if m["t"]>0]
         for s in r["shots"]:
             s["life"]-=DT
             x,y=s["x"]+s["dx"]*260*DT,s["y"]+s["dy"]*260*DT
-            if covered(s["x"],s["y"],x,y) or not (0<x<WIDTH and 0<y<HEIGHT): s["life"]=0
+            if covered(s["x"],s["y"],x,y,cover) or not (0<x<WIDTH and 0<y<HEIGHT): s["life"]=0
             s["x"],s["y"]=x,y
             struck=next((q for q in alive if q["hp"]>0 and distance(q,s)<=RADIUS+7),None)
             if struck and s["life"]>0:
@@ -526,11 +596,12 @@ class ArenaHub:
             made={}
             for link in links:
                 r=self._room(link.pid)
-                key=(r["id"],link.named!=r["id"] or r["tick"]%20==0 or r["status"]=="done") if r else None
+                new=bool(r) and link.named!=r["id"]     # this player does not know the place yet
+                key=(r["id"],new or r["tick"]%20==0 or r["status"]=="done",new) if r else None
                 # A finished arena does not change any more: once is enough, but it has to get through.
                 news=0 if r and r["status"]!="done" else r["id"] if r else None
                 if news!=0 and link.told==news: continue
-                if key not in made: made[key]=json.dumps({"arena":self._state(r,key[1],8) if r else None},separators=(",",":")).encode()
+                if key not in made: made[key]=json.dumps({"arena":self._state(r,key[1],8,new) if r else None},separators=(",",":")).encode()
                 if not link.offer(made[key]): continue
                 link.told=news
                 if key and key[1]: link.named=r["id"]

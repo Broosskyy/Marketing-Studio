@@ -262,14 +262,19 @@ class LiveTests(unittest.TestCase):
         with self.assertRaises(APIError): self.post("/lobby/code",{"code":"AAAAA"},self.b)
         self.assertEqual(len(self.post("/lobby/code",{"code":" "+code.lower()[:2]+"-"+code.lower()[2:]},self.b)["lobby"]["members"]),2)
         for token in (self.a,self.b): self.post("/lobby/ready",{"ready":True},token)
-        self.assertEqual(self.post("/lobby/arena",{"mode":"pvp"},self.a)["arena"]["source"],"lobby")
+        with self.assertRaises(APIError) as error: self.post("/lobby/arena",{"mode":"pvp","map":"nowhere"},self.a)
+        self.assertEqual(error.exception.status,409)
+        opened=self.post("/lobby/arena",{"mode":"pvp","map":"frost"},self.a)["arena"]
+        self.assertEqual((opened["source"],opened["map"],opened["place"]["floor"]),("lobby","frost","frost"))
         # The lobby is still there for the next round.
         view=self.get("/lobby/current",self.b)
         self.assertEqual((view["arena_active"],len(view["lobby"]["members"]),view["lobby"]["members"][0]["ready"]),(True,2,0))
         for token in (self.a,self.b):
             self.post("/arena/leave",{},token)
             self.post("/lobby/leave",{},token)
-        self.assertEqual(self.post("/arena/solo",{},self.a)["arena"]["mode"],"coop")
+        alone=self.post("/arena/solo",{},self.a)["arena"]
+        self.assertEqual(alone["mode"],"coop")
+        self.assertNotEqual(alone["map"],"frost")        # never the same place twice in a row
     def test_codes_cannot_be_guessed_and_blocks_count(self):
         code=self.post("/lobby/create",{},self.a)["lobby"]["code"]
         self.post("/block",{"player":self.bid},self.a)

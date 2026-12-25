@@ -38,7 +38,7 @@ func _run() -> void:
 	var bank_steps := 0
 	while game.ArcadeAudio.warm() and bank_steps<200:
 		bank_steps += 1
-	check(game.ArcadeAudio.bank.size()==89 and not game.ArcadeAudio.warm(), "The loading screen fills the sound bank step by step")
+	check(game.ArcadeAudio.bank.size()==91 and not game.ArcadeAudio.warm(), "The loading screen fills the sound bank step by step")
 	var art_ok := true
 	for texture in game.icons:
 		if texture == null:
@@ -2441,7 +2441,7 @@ func _run() -> void:
 				print("bad sound: ", snd_key, " ", snd_take)
 				continue
 			snd_seen[hash(snd.data)] = true
-	check(snd_ok and snd_seen.size()==89, "All %d sounds load, are short and distinct" % snd_seen.size())
+	check(snd_ok and snd_seen.size()==91, "All %d sounds load, are short and distinct" % snd_seen.size())
 	# Calm menu: neutral secondary buttons, minigames visible but locked until 2 wins; tutorial card text.
 	var cm_data: Dictionary = game.data.duplicate(true)
 	game.data.eater_career.runs = 1
@@ -4455,13 +4455,38 @@ func _run() -> void:
 	ov._got_lobby({"lobby":{"id":4,"code":"K7M2Q","owner":9,"you":9,"members":[{"id":9,"name":"Tester","ready":1}]},"invites":[]})
 	check(texts.call().contains("Lobby • 1/4") and texts.call().contains("KOOP") and texts.call().contains("EINLADEN"),"lobby: host starts modes and invites friends from a list")
 	check(texts.call().contains("Code: K7M2Q"),"lobby: the code to join without being friends")
+	# The host may wish for a place; the button goes round and starts again with the surprise.
+	var wishes := []
+	for i in range(ov.PLACES.size()+1):
+		var wish_button: Button = ov.actions.filter(func(button): return is_instance_valid(button) and button.text.begins_with("SCHAUPLATZ"))[-1]
+		wishes.append(wish_button.text)
+		wish_button.pressed.emit()
+	check(wishes[0]=="SCHAUPLATZ: ÜBERRASCHUNG" and wishes.has("SCHAUPLATZ: MAGMASCHMIEDE") and ov.lobby_place=="","lobby: the host picks the place: "+str(wishes))
 	# Live arena: the server's rules and the picture in the game must use the same field.
 	var arena_source := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://online/arena.py"))
-	var squeezed := func(value: Variant) -> String: return JSON.stringify(value).replace(" ","").replace(".0","")
-	var server_cover := RegEx.create_from_string("(?m)^COVER = \\((.*)\\)$").search(arena_source).get_string(1).replace("(","[").replace(")","]")
-	check(squeezed.call(ov.ArenaField.COVER)=="["+server_cover+"]","arena: obstacles are where the server has them")
-	var pads := RegEx.create_from_string("(?m)^PACKS = \\((.*)\\)$").search(arena_source).get_string(1)
-	check(ov.ArenaField.PACKS.all(func(pad): return pads.contains('("%s",%d,%d,' % pad)) and pads.count('("')==ov.ArenaField.PACKS.size(),"arena: pads are where the server has them")
+	# Places: the server sends the plan, the game has a floor, a name and a hint for each of them, and walks across it
+	# exactly like the server does (tests/arena_places.json comes from online/dev/arena_places.py).
+	var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/arena_places.json"))
+	var walker: Control = ov.arena_field
+	check(places.size()>=4 and places.keys().all(func(id): return walker.FLOORS.has(id) and ov.PLACES.has(id) and walker.words.places.has(id)) and ov.PLACES.size()==places.size(),"arena: every place of the server has a floor, a name and a hint")
+	var unknown_art := []
+	var astray := []
+	for id in places:
+		for cover in places[id].place.cover:
+			if walker.art.get(cover[3])==null:
+				unknown_art.append(cover[3])
+		walker.plan = places[id].place
+		for walk in places[id].walks:
+			var at := Vector2(walk.from[0],walk.from[1])
+			for step in range(60):
+				at = walker.walk(at,Vector2(walk.steer[0],walk.steer[1]).limit_length(1.0),false,0.05)
+				if step%10==9 and at.distance_to(Vector2(walk.at[floori(step/10.0)][0],walk.at[floori(step/10.0)][1]))>0.1:
+					astray.append("%s %s step %d" % [id,walk.from,step])
+					break
+	check(unknown_art.is_empty(),"arena: art for every obstacle "+str(unknown_art))
+	check(astray.is_empty(),"arena: the own mech walks like on the server, on belts and in snow too "+str(astray))
+	check(arena_source.contains("SIGNS = %d " % ov.SIGN_WORDS.size()) and ov.arena_sign_list.get_child_count()==ov.SIGN_WORDS.size() and walker.words.signs.size()==ov.SIGN_WORDS.size(),"arena: as many signs as the server knows")
+	walker.plan = {}
 	check(arena_source.contains("SPEED, DASH_SPEED, RADIUS = %d, %d, %d" % [ov.ArenaField.SPEED,ov.ArenaField.DASH_SPEED,ov.ArenaField.RADIUS]) and ov.ArenaField.FOES.keys().all(func(kind): return arena_source.contains('"%s":(' % kind)),"arena: same speeds and enemies as the server")
 	# Search page
 	ov.lobby_data = {}
@@ -4475,7 +4500,7 @@ func _run() -> void:
 	var arena_state := func(step: int, me: Dictionary, others: Array, more: Dictionary = {}) -> Dictionary:
 		var own := {"id":1,"name":"Tester","x":100,"y":200,"hp":90,"seq":step}
 		own.merge(me,true)
-		var value := {"id":44,"tick":step,"status":"active","mode":"pvp","source":"search","wait":0,"goal":8,"you":1,"remaining":60,"players":[own]+others}
+		var value := {"id":44,"tick":step,"status":"active","mode":"pvp","source":"search","wait":0,"goal":8,"you":1,"remaining":60,"players":[own]+others,"place":places.scrapyard.place}
 		value.merge(more,true)
 		return {"arena":value}
 	var far_enemy := {"id":2,"name":"Rival","x":700,"y":500,"hp":80,"seq":4}
@@ -4523,10 +4548,24 @@ func _run() -> void:
 	var steered: Vector2 = ov.arena_field.stick
 	ov.arena_field.release()
 	check(steered==Vector2(1,0) and ov.arena_field.stick==Vector2.ZERO,"arena: floating touch stick")
+	# Quick signs: one tap opens them, one sends; the server's answer becomes a bubble over the right mech.
+	ov.arena_signs.pressed.emit()
+	var signs_open: bool = ov.arena_sign_list.visible
+	(ov.arena_sign_list.get_child(1) as Button).pressed.emit()
+	var sign_waits: int = ov.arena_sign
+	ov._give_sign(3)
+	check(signs_open and not ov.arena_sign_list.visible and sign_waits==1 and ov.arena_sign==1,"arena: a sign is chosen with two taps, the next one has to wait")
+	ov._got_arena(arena_state.call(308,{},[near_enemy],{"events":[{"n":6,"t":308,"k":"sign","a":2,"w":1},{"n":7,"t":308,"k":"sign","a":2,"w":0},{"n":8,"t":308,"k":"sign","a":1,"w":77}]}))
+	var bubbles: Array = field.effects.filter(func(e): return e.kind=="sign")
+	check(bubbles.size()==1 and bubbles[0].text==walker.words.signs[0] and bubbles[0].from==2 and ov.arena_signs.visible and ov.arena_signs.disabled,"arena: signs show up as one bubble per mech, unknown ones do not")
+	ov._got_arena(arena_state.call(309,{},[]))
+	check(not ov.arena_signs.visible,"arena: no signs when nobody else is there")
+	ov._got_arena(arena_state.call(310,{},[near_enemy],{"events":[{"n":9,"t":310,"k":"boom","x":200,"y":200,"size":62,"fire":true}]}))
+	check(field.effects.any(func(e): return e.kind=="fire") and bank.TAKES.has("eruption") and bank.TAKES.has("signal"),"arena: an eruption is fire, not a blast")
 	ov._arena_hold("attack",true)
 	check(ov.arena_hold.get("attack",false),"arena touch input")
 	ov._select_page(ov.RANKS)
-	check(ov.arena_hold.is_empty() and not ov.arena_box.visible,"arena controls reset on page switch")
+	check(ov.arena_hold.is_empty() and ov.arena_sign==-1 and not ov.arena_box.visible,"arena controls reset on page switch")
 	check(ov.arena_pulse.max_value==7 and ov.arena_dash.max_value==3,"arena ability HUD")
 	# Result
 	ov._select_page(ov.FIGHT)

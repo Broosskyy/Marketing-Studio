@@ -1091,3 +1091,25 @@ Anlass: „Weitermachen". Der Mehrspieler aus Paket 105 war fertig, hatte aber k
 - **Nicht geprüft:** ein echter Mietserver, ein echtes Zertifikat, IPv6. Ein Alarm bei Ausfall fehlt noch.
 - **Geprüft:** Spieltest 1595, Online-Gesamttest 70, Server 19/27/13/17/16/22/5 (SQLite und Postgres), Server-Paket 40, Webseite 20 in neun von neun Läufen, Dashboard 19, Online-Seiten in 360x640.
 - **Spielstände:** kein neues Feld.
+
+## Paket 107 · Vier Schauplätze und schnelle Zeichen in der Live-Arena (25.12.2026)
+
+Anlass: „Weitermachen". Bisher gab es im Mehrspieler nur einen Platz, und Mitspieler konnten sich nichts mitteilen. Version bleibt 1.0.0-beta.4. **Veröffentlicht ist nichts.**
+
+- **Vier Schauplätze, jeder mit eigenem Aufbau und eigener Gefahr:**
+  - Schrottplatz: Deckung, wie bisher.
+  - Magmaschmiede: Sechs Krater brechen paarweise aus, 1,1 Sekunden vorher erscheint ein roter Kreis. Das trifft alle, auch Gegner im Koop. Wer sie hineinlockt, spart Schüsse.
+  - Frostgießerei: Schnee bremst auf 60 %, ein Dash nicht. Die Reparaturfelder oben und unten liegen mitten im Schnee.
+  - Reaktorkomplex: Zwei Laufbänder tragen jeden mit, auch wer stillsteht.
+- **Abwechslung:** Spielersuche und Alleinspielen nehmen möglichst einen Platz, den zuletzt niemand aus der Runde hatte. In der Lobby kann der Host einen aussuchen. Name und Hinweis stehen während des Countdowns im Bild.
+- **Gerecht:** Jeder Platz sieht um 180 Grad gedreht gleich aus, kein Team startet im Vorteil. Ein Test prüft das, dazu freie Startpunkte und dass jede Ecke erreichbar ist, auch für den Boss.
+- **Zeichen statt Chat:** „HALLO!", „HILFE!", „ZU MIR!", „STARK!" mit zwei Fingertipps. Sie erscheinen als Sprechblase über dem Mech, bei Mitspielern außerhalb des Bilds am Rand. Feste Wörter, also nichts zu moderieren. Alle zwei Sekunden eins, die Grenze setzt der Server.
+- **Zwei neue Töne:** Ausbruch und Zeichen.
+- **Ein Plan für beide Seiten:** Der Server schickt den Aufbau zu Beginn jeder Arena. Vorher stand er doppelt im Code. Die Bewegung im Spiel wird gegen aufgezeichnete Wege des Servers geprüft (`tests/arena_places.json`).
+- **Balance Koop** (Bots, 460 Läufe je Platz): Gelegenheitsspieler gewinnen 40 bis 54 %, solide Spieler 90 bis 91 %, schwache nie. Die Frostgießerei war zuerst mit 65 % zu leicht. Dort bremst der Schnee Gegner jetzt nur halb so stark, und die Reparaturfelder brauchen 16 statt 14 Sekunden.
+- **Verzögerte Leitung** (rund 150 ms Ping, je Platz ein Kampf): Das eigene Bild liegt im Mittel weniger als 0,1 Bildpunkte neben dem Server, in 95 % der Fälle unter 4.
+- **Last:** 64 Arenen mit 256 Spielern auf allen vier Plätzen: im Mittel 13 ms je Schritt, schlechtester 22, erlaubt sind 50.
+- **Spielstände:** kein neues Feld.
+- **Browser:** Online-Ausgabe über eine verschlüsselte Dauerverbindung gespielt (Magmaschmiede): 20,4 Schritte pro Sekunde, Neuverbindung nach Abbruch. Einmalige Prüfung.
+- **Nicht geprüft:** echte Menschen, echte Handys, Mobilfunk. Die Balance stammt von Bots, die neuen Töne sind gemessen, aber nicht von einem Menschen angehört.
+- **Geprüft:** Spieltest 1602, Online-Gesamttest 73, Server 19/36/13/17/16/22/5, Online-Seiten in drei Größen und mit zwei Kamera-Aussparungen, Sprachscan Deutsch und Englisch.

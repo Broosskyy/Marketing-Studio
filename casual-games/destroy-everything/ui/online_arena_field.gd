@@ -6,7 +6,6 @@ signal sound(kind: String)
 # of a second late, so that there are always two known positions to move between.
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
 const Look = preload("res://ui/cosmetic_art.gd")
-const FLOOR = preload("res://art/arena_v060/scrapyard_floor.svg")
 const WORLD := Vector2(960,600)
 const RANGE := 125.0
 const PULSE_RANGE := 170.0
@@ -14,10 +13,17 @@ const SPEED := 220.0
 const DASH_SPEED := 480.0
 const RADIUS := 18.0
 const TICKS := 20.0
-# The same obstacles and pads as in online/arena.py (a test compares them).
-const COVER := [[400,300,38],[560,300,38],[270,170,30],[690,430,30],[270,430,30],[690,170,30]]
-const PACKS := [["repair",480,80],["repair",480,520],["power",480,300]]
-const COVER_ART := ["fuel_tank","fuel_tank","shipping_crate","shipping_crate","hazard_barrel","hazard_barrel"]
+# The plan of the place (obstacles, pads, snow, belts, vents) comes from the server with every new arena, so both
+# always agree. Here is only how it looks: floor, light on it, colour of the edge.
+const FLOORS := {
+	"scrapyard":[preload("res://art/arena_v060/scrapyard_floor.svg"),Color(1.02,1.06,1.1),Color("#ffcf6b")],
+	"magma":[preload("res://art/arena_v062/magma_floor.svg"),Color(0.86,0.8,0.8),Color("#ff8a4c")],
+	"frost":[preload("res://art/arena_v060/frost_floor.svg"),Color(0.66,0.72,0.8),Color("#9fe4ff")],
+	"reactor":[preload("res://art/arena_v060/reactor_floor.svg"),Color(0.95,1.0,1.08),Color("#6fd0ff")],
+}
+const TILE := 240.0
+const COVER_ART := ["fuel_tank","shipping_crate","hazard_barrel","engine","coolant","explosive","console","battery","plasma_battery","crate"]
+const SIGN_TONES := [Color("#9fe4ff"),Color("#ff9aa0"),Color("#ffe39a"),Color("#9dffbf")]
 const FOES := {"runner":["enemy_runner",58.0],"swarm":["enemy_swarm",46.0],"bomber":["enemy_bomber",62.0],"shooter":["shooter",64.0],"boss":["boss_overlord",148.0]}
 const OWN := Color("#83e7c2")
 const BLUE := Color("#81baff")
@@ -35,7 +41,8 @@ var camera := WORLD*0.5
 var clock := 0.0
 var effects: Array[Dictionary] = []
 var calm := false   # reduced effects: no beams' flicker, no shake
-var words := {"go":"GO!","help":"HELP!","wave":"WAVE %d","boss":"BOSS!"}
+var words := {"go":"GO!","help":"HELP!","wave":"WAVE %d","boss":"BOSS!","signs":["HELLO!","HELP!","COME HERE!","WELL DONE!"],"places":{}}
+var plan: Dictionary = {}       # plan of the place, see plan() in online/arena.py
 var art: Dictionary = {}        # kept here: a texture nobody holds is gone before it is drawn
 var mech_art: Dictionary = {}
 # Where everybody was, by server step: "p3" -> [[step, place], …]
@@ -57,8 +64,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
 	custom_minimum_size = Vector2(0,220)
-	for id in ["joystick_base","joystick_knob","explosion_large","repair","plasma_battery"]+COVER_ART:
+	for id in ["joystick_base","joystick_knob","explosion_large","repair"]+COVER_ART:
 		art[id] = AtlasSkin.art(id)
+	art["frost_crystal"] = load("res://art/arena_v060/frost_crystal.svg")
 	for kind in FOES:
 		art[FOES[kind][0]] = AtlasSkin.art(FOES[kind][0])
 
@@ -76,6 +84,8 @@ func update_state(value: Dictionary) -> void:
 		return   # an answer that was overtaken by a newer one
 	var before := snapshot
 	snapshot = value
+	if value.get("place") is Dictionary:
+		plan = value.place
 	quiet = 0.0
 	if value.is_empty():
 		queue_redraw()
@@ -156,13 +166,29 @@ func own_player() -> Dictionary:
 	return {}
 
 # ---------- own mech ----------
-static func push_out(at: Vector2, radius: float = RADIUS) -> Vector2:
-	for cover in COVER:
+func push_out(at: Vector2, radius: float = RADIUS) -> Vector2:
+	for cover in plan.get("cover",[]):
 		var middle := Vector2(cover[0],cover[1])
 		var reach: float = cover[2]+radius
 		if at.distance_squared_to(middle)<reach*reach:
 			at = middle+(at-middle).normalized()*reach if at!=middle else middle+Vector2(reach,0)
 	return at.clamp(Vector2(radius,radius),WORLD-Vector2(radius,radius))
+
+func _pace(at: Vector2) -> float:
+	for spot in plan.get("snow",[]):
+		if at.distance_squared_to(Vector2(spot[0],spot[1]))<float(spot[2])*float(spot[2]):
+			return float(plan.get("pace",1.0))
+	return 1.0
+
+func _belt(at: Vector2) -> Vector2:
+	for belt in plan.get("belts",[]):
+		if Rect2(belt[0],belt[1],belt[2],belt[3]).has_point(at):
+			return Vector2(belt[4],belt[5])
+	return Vector2.ZERO
+
+# One stretch of the way, with the rules of _move in online/arena.py.
+func walk(at: Vector2, way: Vector2, dashing: bool, delta: float) -> Vector2:
+	return push_out(at+(way*(DASH_SPEED if dashing else SPEED*_pace(at))+_belt(at))*delta)
 
 # The page tells what it sent: from here on the own mech moves this way.
 func steered(number: int, way: Vector2, dash: bool) -> void:
@@ -210,7 +236,7 @@ func _move_own(delta: float) -> void:
 	# Without any word from the server for half a second it would only be guessing.
 	if _can_move() and not history.is_empty() and quiet<0.5:
 		var before := own_at
-		own_at = push_out(own_at+steer*(DASH_SPEED if dash_left>0.0 else SPEED)*delta)
+		own_at = walk(own_at,steer,dash_left>0.0,delta)
 		history[-1].move += own_at-before
 	var part := own_fix*(1.0-exp(-delta*10.0))
 	own_at += part
@@ -267,8 +293,14 @@ func _show_event(event: Dictionary) -> void:
 				_effect({"kind":"red","p":at,"life":0.35})
 				sound.emit("hurt")
 		"boom":
-			_effect({"kind":"boom","p":at,"size":float(event.get("size",80))*2.0,"life":0.45})
-			sound.emit("explosive")
+			if event.get("fire",false):
+				_effect({"kind":"fire","p":at,"size":float(event.get("size",60)),"life":0.8})
+				# Vents go off all the time: only the ones nearby are heard.
+				if at.distance_to(_player_at(you))<330.0:
+					sound.emit("eruption")
+			else:
+				_effect({"kind":"boom","p":at,"size":float(event.get("size",80))*2.0,"life":0.45})
+				sound.emit("explosive")
 		"pulse":
 			_effect({"kind":"pulse","p":_player_at(by),"key":"p"+str(by),"life":0.45})
 			sound.emit("pulse")
@@ -283,10 +315,20 @@ func _show_event(event: Dictionary) -> void:
 			_effect({"kind":"gain","p":at,"key":"p"+str(by),"tone":Color("#7dffb0") if event.k=="repair" else Color("#d79bff"),"life":0.7})
 			if by==you:
 				sound.emit(event.k if event.k=="repair" else "levelup")
+		"sign":
+			_show_sign(by,int(event.get("w",0)))
 		"wave":
 			var last: bool = int(event.w)>=int(snapshot.get("waves",5))
 			_effect({"kind":"banner","p":at,"text":words.boss if last else words.wave % int(event.w),"life":1.6})
 			sound.emit("boss_alarm" if last else "wave")
+
+# One bubble per mech: a new sign takes the place of the one before.
+func _show_sign(by: int, which: int) -> void:
+	if which<0 or which>=words.signs.size():
+		return
+	effects = effects.filter(func(effect): return effect.kind!="sign" or effect.from!=by)
+	_effect({"kind":"sign","p":_player_at(by),"key":"p"+str(by),"from":by,"text":words.signs[which],"tone":SIGN_TONES[which%SIGN_TONES.size()],"life":2.6})
+	sound.emit("signal")
 
 func _effect(effect: Dictionary) -> void:
 	if effects.size()<70:
@@ -403,10 +445,7 @@ func _draw() -> void:
 	camera = Vector2(
 		WORLD.x*0.5 if half.x*2.0>=WORLD.x else clampf(own_place.x,half.x,WORLD.x-half.x),
 		WORLD.y*0.5 if half.y*2.0>=WORLD.y else clampf(own_place.y,half.y,WORLD.y-half.y))
-	var ground := Rect2(_screen(Vector2.ZERO),WORLD*zoom)
-	draw_texture_rect(FLOOR,ground.grow(maxf(size.x,size.y)),false,Color(0.2,0.24,0.3))
-	draw_texture_rect(FLOOR,ground,false,Color(0.72,0.78,0.86))
-	draw_rect(ground,Color("#ffcf6b"),false,4.0)
+	_draw_ground(zoom)
 	_draw_packs(zoom)
 	for mark in snapshot.get("marks",[]):
 		var part := clampf(1.0-float(mark.t)/1.1,0.0,1.0)
@@ -414,10 +453,10 @@ func _draw() -> void:
 		draw_circle(middle,float(mark.r)*zoom,Color(HURT,0.16))
 		draw_circle(middle,float(mark.r)*zoom*part,Color(HURT,0.28))
 		draw_arc(middle,float(mark.r)*zoom,0,TAU,48,Color(HURT,0.9),3.0,true)
-	for i in range(COVER.size()):
-		var spot := _screen(Vector2(COVER[i][0],COVER[i][1]))
-		_shadow(spot+Vector2(0,COVER[i][2]*zoom*0.3),COVER[i][2]*zoom*1.05)
-		_sprite(art[COVER_ART[i]],spot,COVER[i][2]*2.5*zoom)
+	for cover in plan.get("cover",[]):
+		var spot := _screen(Vector2(cover[0],cover[1]))
+		_shadow(spot+Vector2(0,cover[2]*zoom*0.3),cover[2]*zoom*1.05)
+		_sprite(art.get(str(cover[3]) if cover.size()>3 else "",art.crate),spot,cover[2]*2.5*zoom)
 	for player in snapshot.get("players",[]):
 		if int(player.hp)<=0:
 			_draw_down(player,zoom)
@@ -437,6 +476,7 @@ func _draw() -> void:
 	var wait := float(snapshot.get("wait",0))
 	if wait>0.0 and snapshot.get("status","")=="active":
 		_write(str(ceili(wait)),size*0.5+Vector2(0,30),96,Color("#ffe39a"),16)
+		_draw_place_name()
 	elif newest>0.0 and snapshot.get("status","")=="active" and snapshot.has("wait") and newest<78.0:
 		_write(words.go,size*0.5+Vector2(0,24),72,Color("#ffe39a"),14)
 	if pointer!=-2:
@@ -448,15 +488,102 @@ func _shadow(at: Vector2, radius: float) -> void:
 	draw_circle(Vector2.ZERO,radius,Color(0,0,0,0.35))
 	draw_set_transform(Vector2.ZERO)
 
+func _draw_ground(zoom: float) -> void:
+	var look: Array = FLOORS.get(str(plan.get("floor","")),FLOORS.scrapyard)
+	var ground := Rect2(_screen(Vector2.ZERO),WORLD*zoom)
+	# Tiles keep their shape and move with the camera; outside of the edge they are almost dark.
+	draw_set_transform(ground.position,0.0,Vector2.ONE*(zoom*TILE/look[0].get_width()))
+	var unit: float = look[0].get_width()/TILE
+	var around := ceilf(maxf(size.x,size.y)/zoom/TILE)*TILE
+	draw_texture_rect(look[0],Rect2(-Vector2.ONE*around*unit,(WORLD.snapped(Vector2.ONE*TILE)+Vector2.ONE*around*2.0)*unit),true,Color(look[1].r*0.3,look[1].g*0.3,look[1].b*0.34))
+	draw_texture_rect(look[0],Rect2(Vector2.ZERO,WORLD*unit),true,look[1])
+	draw_set_transform(Vector2.ZERO)
+	for spot in plan.get("snow",[]):
+		_draw_snow(_screen(Vector2(spot[0],spot[1])),float(spot[2])*zoom,zoom,float(spot[0])*0.1)
+	for belt in plan.get("belts",[]):
+		_draw_belt(Rect2(_screen(Vector2(belt[0],belt[1])),Vector2(belt[2],belt[3])*zoom),Vector2(belt[4],belt[5])*zoom,zoom)
+	for vent in plan.get("vents",[]):
+		_draw_vent(_screen(Vector2(vent[0],vent[1])),float(vent[2])*zoom,float(vent[0])*0.07+float(vent[1])*0.03)
+	draw_rect(ground,look[2],false,4.0)
+
+# An uneven outline around a circle; the same place always gives the same shape.
+func _patch(at: Vector2, radius: float, seed_value: float, rough: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in range(44):
+		var angle := TAU*i/44.0
+		points.append(at+Vector2.from_angle(angle)*radius*(1.0-rough+rough*0.6*sin(angle*5.0+seed_value)+rough*0.4*sin(angle*8.0+seed_value*2.3)))
+	return points
+
+func _draw_snow(at: Vector2, radius: float, zoom: float, seed_value: float) -> void:
+	draw_colored_polygon(_patch(at+Vector2(0,radius*0.05),radius*1.03,seed_value,0.05),Color("#6f9cc4"))
+	draw_colored_polygon(_patch(at,radius*1.02,seed_value,0.05),Color("#c4dcee"))
+	draw_colored_polygon(_patch(at-Vector2(radius,radius)*0.04,radius*0.84,seed_value+1.7,0.08),Color("#dcebf7"))
+	draw_colored_polygon(_patch(at-Vector2(radius,radius)*0.09,radius*0.55,seed_value+3.1,0.1),Color("#eef6fc"))
+	for i in range(8):
+		var spot := at+Vector2.from_angle(i*2.4+seed_value)*radius*(0.22+0.08*i)
+		var glint := 0.6 if calm else 0.25+0.5*absf(sin(clock*1.7+i*1.9))
+		for turn in range(3):
+			var arm := Vector2.from_angle(PI*turn/3.0+i)*6.0*zoom
+			draw_line(spot-arm,spot+arm,Color("#5c9fd6",glint),2.0*zoom,true)
+
+func _draw_belt(area: Rect2, way: Vector2, zoom: float) -> void:
+	draw_rect(area,Color("#131c2c"))
+	var ahead := way.normalized()
+	var side := ahead.orthogonal()
+	var middle := area.get_center()
+	var long := absf(area.size.dot(ahead))
+	var wide := absf(area.size.dot(side))
+	var gap_between := 56.0*zoom
+	var shift := 0.0 if calm else fposmod(clock*way.length(),gap_between)
+	var along := shift-long*0.5
+	while along<long*0.5-22.0*zoom:
+		var tip := middle+ahead*(along+20.0*zoom)
+		if along>-long*0.5+4.0*zoom:
+			for half in [-1.0,1.0]:
+				draw_line(tip,tip-ahead*18.0*zoom+side*half*wide*0.3,Color("#ffd36b",0.62),7.0*zoom,true)
+		along += gap_between
+	for half in [-1.0,1.0]:
+		var rim: Vector2 = middle+side*half*(wide*0.5-3.0*zoom)
+		draw_line(rim-ahead*long*0.5,rim+ahead*long*0.5,Color("#7fa2c9"),6.0*zoom)
+
+# Quiet between two eruptions: a scorched hollow with glowing cracks. The warning is drawn over it in red.
+func _draw_vent(at: Vector2, radius: float, seed_value: float) -> void:
+	var heat := 0.6 if calm else 0.55+0.2*sin(clock*2.0+seed_value)
+	draw_colored_polygon(_patch(at,radius,seed_value,0.06),Color("#6b3a26"))
+	draw_colored_polygon(_patch(at,radius*0.9,seed_value,0.07),Color("#21100d"))
+	for i in range(6):
+		var angle := TAU*i/6.0+seed_value
+		var crack := PackedVector2Array([at])
+		for step in range(1,4):
+			crack.append(at+Vector2.from_angle(angle+0.32*sin(seed_value*3.0+i*2.1+step*1.9))*radius*0.27*step)
+		draw_polyline(crack,Color("#ff5a1f",heat*0.55),radius*0.12,true)
+		draw_polyline(crack,Color("#ffb04a",heat),radius*0.045,true)
+	draw_colored_polygon(_patch(at,radius*0.24,seed_value+1.0,0.14),Color("#ff7a2a",heat))
+	draw_colored_polygon(_patch(at,radius*0.13,seed_value+2.0,0.14),Color("#ffe0a0",heat))
+
+# Before the start: where this is and what to look out for.
+func _draw_place_name() -> void:
+	var about: Array = words.places.get(str(plan.get("floor","")),[])
+	if about.size()<2:
+		return
+	_write(about[0],Vector2(size.x*0.5,size.y*0.5-86),_fit(about[0],40),Color("#ffe39a"),12)
+	_write(about[1],Vector2(size.x*0.5,size.y*0.5+82),_fit(about[1],22),Color.WHITE,8)
+
+# As big as wanted, but never wider than the field.
+func _fit(value: String, points: int) -> int:
+	var wide := get_theme_default_font().get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x
+	return points if wide<=size.x-24.0 else maxi(17,floori(points*(size.x-24.0)/wide))
+
 func _draw_packs(zoom: float) -> void:
 	var ready: Array = snapshot.get("packs",[])
-	for i in range(mini(PACKS.size(),ready.size())):
-		var spot := _screen(Vector2(PACKS[i][1],PACKS[i][2]))
-		var tone := Color("#7dffb0") if PACKS[i][0]=="repair" else Color("#d79bff")
+	var pads: Array = plan.get("packs",[])
+	for i in range(mini(pads.size(),ready.size())):
+		var spot := _screen(Vector2(pads[i][1],pads[i][2]))
+		var tone := Color("#7dffb0") if pads[i][0]=="repair" else Color("#d79bff")
 		var on: bool = ready[i]
 		if on:
 			draw_circle(spot,(34.0+(0.0 if calm else sin(clock*4.0)*3.0))*zoom,Color(tone,0.2))
-		if PACKS[i][0]=="repair":
+		if pads[i][0]=="repair":
 			_sprite(art.repair,spot,72*zoom,false,Color.WHITE if on else Color(0.45,0.5,0.58,0.8))
 		elif on:
 			_sprite(art.plasma_battery,spot,52*zoom)
@@ -549,13 +676,49 @@ func _draw_effect(effect: Dictionary, zoom: float) -> void:
 			draw_circle(at,(10+16*part)*zoom,Color(1.0,0.85,0.4,0.7*(1.0-part)))
 		"boom":
 			_sprite(art.explosion_large,at,float(effect.get("size",96))*(0.75+0.6*part)*zoom,false,Color(1,1,1,1.0-part*part))
+		"fire":
+			_draw_fire(at,float(effect.size)*zoom,part)
 		"red":
 			for i in range(3):
 				draw_rect(Rect2(Vector2.ZERO,size).grow(-7.0*i),Color(HURT,(0.6-0.18*i)*(1.0-part)),false,8.0)
 		"banner":
 			_write(effect.text,Vector2(size.x*0.5,size.y*0.3),58,Color(1.0,0.89,0.6,minf(1.0,(1.0-part)*2.5)),14)
+		"sign":
+			_draw_sign(effect,at,zoom)
 		"number":
 			_write(effect.text,at+Vector2(8,-34*zoom-46*part),26,Color(1.0,0.89,0.45,1.0-part*part),7)
+
+# A column out of the ground: glow, flames that rise and shrink, sparks.
+func _draw_fire(at: Vector2, radius: float, part: float) -> void:
+	var fade := 1.0-part
+	draw_circle(at,radius*(0.8+0.25*part),Color("#ff7a2f",0.5*fade))
+	for i in range(5 if calm else 11):
+		var way := Vector2.from_angle(i*2.4)*radius*(0.15+0.07*(i%8))
+		var rise := radius*(0.5+0.17*(i%5))*part*1.7
+		var tone := Color("#ffe08a") if i%3==0 else Color("#ff9a3d") if i%3==1 else Color("#ff5a2a")
+		draw_circle(at+way-Vector2(0,rise),radius*(0.36-0.02*(i%5))*fade,Color(tone,0.85*fade))
+	draw_arc(at,radius*(0.6+0.5*ease(part,0.4)),0,TAU,44,Color("#ffd27a",fade),radius*0.12*fade+1.0,true)
+	_sprite(art.explosion_large,at-Vector2(0,radius*0.55*part),radius*(1.7+0.7*part),false,Color(1,1,1,fade))
+
+# A bubble over the mech; whoever is outside of the picture is heard at the edge.
+func _draw_sign(effect: Dictionary, at: Vector2, zoom: float) -> void:
+	var font := get_theme_default_font()
+	var box := font.get_string_size(effect.text,HORIZONTAL_ALIGNMENT_LEFT,-1,22)+Vector2(22,8)
+	var fade := minf(1.0,(effect.life-effect.age)*3.0)
+	var middle := at-Vector2(0,74.0*zoom+30.0)
+	var room := Rect2(box*0.5+Vector2(4,4),size-box-Vector2(8,8))
+	var shown := middle.clamp(room.position,room.end)
+	var plate := Rect2(shown-box*0.5,box)
+	if shown.distance_to(middle)<30.0:
+		draw_colored_polygon(PackedVector2Array([shown+Vector2(-9,box.y*0.5-1),shown+Vector2(9,box.y*0.5-1),shown+Vector2(0,box.y*0.5+12)]),Color(effect.tone,fade))
+	draw_style_box(_bubble(effect.tone,fade),plate)
+	draw_string(font,plate.position+Vector2(11,box.y*0.5+22*0.36),effect.text,HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color("#0d1a2a",fade))
+
+func _bubble(tone: Color, fade: float) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(tone,0.96*fade)
+	style.set_corner_radius_all(12)
+	return style
 
 # Arrow at the edge for everybody who matters but is outside the picture: foes, and team mates who need help.
 func _draw_pointers() -> void:

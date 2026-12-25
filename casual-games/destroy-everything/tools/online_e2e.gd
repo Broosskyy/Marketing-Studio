@@ -228,6 +228,10 @@ func _run() -> void:
 	view.arena_field.release()
 	await create_timer(0.6).timeout
 	check(view.arena_field.own_at.distance_to(_server_place(my_id)) < 8.0, "own picture and server agree after standing still")
+	check(view.PLACES.has(str(view.arena_data.get("map", ""))) and view.arena_field.plan.get("floor", "") == view.arena_data.map and heard.arena.get("map", "") == view.arena_data.map, "both fight at the same place: " + str(view.arena_data.get("map", "")))
+	view._give_sign(2)
+	check(await _until(func(): return heard.arena.get("events", []).any(func(e): return e.k == "sign" and int(e.a) == my_id and int(e.w) == 2), 2.0), "a quick sign reaches the other player")
+	check(await _until(func(): return view.arena_field.effects.any(func(e): return e.kind == "sign" and int(e.from) == my_id), 2.0), "and shows up over the own mech")
 	view._arena_hold("pulse", true)
 	check(await _until(func(): return float(view.arena_field.own_player().get("pulse_cd", 0)) > 5.0, 2.0), "the shockwave button works")
 	view._arena_hold("pulse", false)
