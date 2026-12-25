@@ -13,6 +13,8 @@
   { "text": "^[a-z0-9_./\\-|:$]*$", "why": "ids of assets, sounds, effects, settings and flags" },
   { "text": "^[^;]+(;[^;]+){5,}$", "why": "heads of the columns of a measurement" },
   { "text": "^#[0-9A-Fa-f]{3,8}$", "why": "colours" },
+  { "file": "Runtime/World/Clouds.cs|Runtime/World/Weather.cs|Runtime/World/Meadow.cs", "text": "^(cloud noise|wet ground|(dome|drops) .*|dome |drops |(meadow|grass) .*)$", "why": "names of textures, meshes and materials" },
+  { "file": "Runtime/Game/Profiles.cs", "text": "^UltraPlus$", "why": "id of a quality level" },
   { "text": "^_[A-Za-z]\\w*$", "why": "shader properties" },
   { "text": "^<(Keyboard|Mouse|Gamepad|Touchscreen|Pointer)", "why": "input paths" },
   { "text": "^[a-z]+[A-Z]\\w*$", "why": "names of controls and fields" },
@@ -103,7 +105,7 @@
   "THE PEBBLE": "Runtime/Pilots/RealmStage.cs, name of the realm in capitals"
  },
  "same": {
-  "de": ["Meteor", "Riposte", "Fold", "Tab", "Esc", "Alt", "Shiny: Plasma", "Online", "Training", "Atelier", "TRAINING", "Normal", "Code {0}", "offline", "online", "Outfit", "Neutral", "Bob", "Afro", "Undercut", "Ultimate", "Bot {0}", "BRONZE", "GOLD", "Ondra: {0}", "Ultra", "Desktop", "Plasma", "Shiny", "Form", "Aura", "Animation", "Overdrive  {0}", "Pixel", "Glitch", "Enter", "Arsenal", "Studio", "Neon", "Person", "Juno Varr, live", "Captain Ilse Rook", "Statue", "Ginkgo", "Kiosk", "Explosion: {0}", "Block", "Lava", "Sand", "Touch", "Vibration", "OK", "[Hand]", "Frost", "Hammer", "Golem", "{0} t", "{0}: {1}, {2} kg", "{0}, {1} m, {2} kg", "Gold", "Halcyon?", "Halcyon.", "optional", "Tourist", "ALARM", "POST", "Metro: {0}", "{0} m"]
+  "de": ["Meteor", "Riposte", "Fold", "Tab", "Esc", "Alt", "Shiny: Plasma", "Online", "Training", "Atelier", "TRAINING", "Normal", "Code {0}", "offline", "online", "Outfit", "Neutral", "Bob", "Afro", "Undercut", "Ultimate", "Bot {0}", "BRONZE", "GOLD", "Ondra: {0}", "Ultra", "Ultra+ UHD", "Desktop", "Plasma", "Shiny", "Form", "Aura", "Animation", "Overdrive  {0}", "Pixel", "Glitch", "Enter", "Arsenal", "Studio", "Neon", "Person", "Juno Varr, live", "Captain Ilse Rook", "Statue", "Ginkgo", "Kiosk", "Explosion: {0}", "Block", "Lava", "Sand", "Touch", "Vibration", "OK", "[Hand]", "Frost", "Hammer", "Golem", "{0} t", "{0}: {1}, {2} kg", "{0}, {1} m, {2} kg", "Gold", "Halcyon?", "Halcyon.", "optional", "Tourist", "ALARM", "POST", "Metro: {0}", "{0} m"]
  },
  "style_de": {
   "(?<![A-Za-z])(Falte|Faltung|Falten[A-Z]\\w*|Falten[a-z]+)(?![A-Za-z])": "the Fold keeps its name: der Fold, Fold-Splitter",

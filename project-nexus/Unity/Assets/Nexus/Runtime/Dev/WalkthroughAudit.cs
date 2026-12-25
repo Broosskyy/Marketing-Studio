@@ -33,6 +33,7 @@ namespace Nexus
                 case "bench": return TestBench();
                 case "views": return Views();
                 case "sight": return Sight();
+                case "glanz": return Glanz();
                 case "uhd": return Uhd();
                 case "fields": return Fields();
                 case "zones": return Zones();

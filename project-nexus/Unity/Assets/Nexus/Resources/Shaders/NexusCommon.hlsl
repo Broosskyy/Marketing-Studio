@@ -23,7 +23,12 @@ float4 _NxPeek;                                 // xyz the hero, w 1 = giants be
 float4 _NxCloudShadow;                          // xy offset, z 1/size, w strength (0 = off)
 float4 _NxContact;                              // x strength (0 = off), y length in metres, z steps
 float4 _NxDither;                               // x width of dithered edges, y frame offset
+float4 _NxAirTint;                              // rgb what haze takes away first, w 1 = the new picture, 0 = the one of 0.3.1
 TEXTURE2D(_NxNoiseTex); SAMPLER(sampler_NxNoiseTex);   // tiling: R billow, G fine billow, B streaks, A white noise
+TEXTURE2D(_NxDrift); SAMPLER(sampler_NxDrift); float4 _NxDriftAt;   // where petals (r) and leaves (g) gather: corner, 1/size, 1 = there is a map
+float2 NxDrift(float2 p, float lod) { if (_NxDriftAt.w < .5) return 0; float2 uv = (p-_NxDriftAt.xy)*_NxDriftAt.z; return any(abs(uv-.5) > .5) ? 0 : SAMPLE_TEXTURE2D_LOD(_NxDrift, sampler_NxDrift, uv, lod).rg; }
+float4 _NxLeafA, _NxLeafB;                             // the two colours of the leaves on the ground, w how many
+TEXTURE2D(_NxRoof); float4 _NxRoofAt, _NxRoofEye;      // height of whatever lies on top, see Weather.cs: metres per texel, size, 1 = there is a map; the point it lies around
 
 // Some modelled vertices have no usable normal. A plain normalize would give NaN there and bloom would spread it.
 float3 NxUnit(float3 v) { float d = dot(v, v); return d > 1e-8 ? v*rsqrt(d) : float3(0, 1, 0); }
@@ -45,9 +50,22 @@ float3 NxFog(float3 color, float3 positionWS)
     float h = exp(-max(_WorldSpaceCameraPos.y-_NxFogParams.z, -40)*k)*(abs(dy) > 1e-3 ? (1-exp(-dy))/dy : 1);
     float optical = _NxFogParams.x*d*h;
     if (_NxMist.x > 0) { float q = _NxMist.y, dq = v.y*q; optical += _NxMist.x*min(d, 400)*exp(-max(_WorldSpaceCameraPos.y-_NxMist.z, -8)*q)*(abs(dq) > 1e-3 ? (1-exp(-clamp(dq, -20, 20)))/dq : 1); }
-    float amount = 1-exp(-optical); float sun = pow(saturate(dot(dir, _NxSunDir.xyz)), _NxFogParams.w);
+    // Haze takes blue away first and gives it back first: near things keep their colour, the middle turns cooler, the distance blue.
+    float3 amount = 1-exp(-optical*(_NxAirTint.w > .5 ? _NxAirTint.rgb : 1)); float sun = pow(saturate(dot(dir, _NxSunDir.xyz)), _NxFogParams.w);
     return lerp(color, _NxFogColor.rgb+_NxFogSun.rgb*sun, saturate(amount));
 }
+
+// Height of whatever lies on top at a place close to the camera.
+float NxRoofAt(float2 p) { if (_NxRoofAt.z < .5) return -9999; int s = (int)_NxRoofAt.y; int2 c = (int2)floor(p/_NxRoofAt.x); return LOAD_TEXTURE2D_LOD(_NxRoof, ((c%s)+s)%s, 0).r; }
+// 1 where rain gets to, 0 under roofs, arches and trees of stone. The border frays like the edge of a dry spot.
+float NxOpenSky(float3 p)
+{
+    if (_NxRoofAt.z < .5) return 1; float2 o = abs(p.xz-_NxRoofEye.xz)/_NxRoofAt.x; if (max(o.x, o.y) > _NxRoofAt.y*.5-2) return 1;
+    float n = SAMPLE_TEXTURE2D_LOD(_NxNoiseTex, sampler_NxNoiseTex, p.xz*.09, 0).g-.5; float2 q = p.xz/_NxRoofAt.x-.5+n*.9, c = floor(q), f = q-c; f = f*f*(3-2*f); float4 h; c = (c+.5)*_NxRoofAt.x; float s = _NxRoofAt.x;
+    h = float4(NxRoofAt(c), NxRoofAt(c+float2(s, 0)), NxRoofAt(c+float2(0, s)), NxRoofAt(c+s)); h = step(h, p.y+.7); return lerp(lerp(h.x, h.y, f.x), lerp(h.z, h.w, f.x), f.y);
+}
+// Where water gathers on flat ground, 0..1. It fills with the rain.
+float NxPuddle(float2 p) { float level = NxNoise(float3(p*.35, 3))*.75+NxNoise(float3(p*1.3, 8))*.25; return smoothstep(.70-.16*_NxWeather.x, .78-.16*_NxWeather.x, level); }
 
 // The invading game reality: within the field, surfaces snap to cells and burn in palette colours.
 static const float3 NxPalette[6] = { float3(1,.03,.25), float3(.02,.69,.87), float3(.39,.87,.04), float3(1,.69,.01), float3(1,.19,.01), float3(.07,.02,.26) };
@@ -88,11 +106,14 @@ void NxOwnBody(float2 pixel) { if (_NxOwn > .001 && (asuint(unity_RenderingLayer
 
 // Cloud thickness at a point of the layer. Sky and cloud shadow share it, so a shadow lies where a cloud stands.
 #define NX_CLOUD_HEIGHT 900
-float NxCloudAt(float2 uv, float lod)
+// How far a point lies inside a cloud, below 0 it is open sky. Some regions of the sky stay open, others fill up.
+float NxCloudField(float2 uv, float lod)
 {
     float4 n = SAMPLE_TEXTURE2D_LOD(_NxNoiseTex, sampler_NxNoiseTex, uv, lod); float edge = .70-_NxCloud.x*.50;
-    return smoothstep(edge, edge+.28, n.r*.72+n.g*.28);
+    if (_NxAirTint.w > .5) edge += (.5-SAMPLE_TEXTURE2D_LOD(_NxNoiseTex, sampler_NxNoiseTex, uv*.25+.37, lod).r)*.34*saturate(1.5-_NxCloud.x*1.6);
+    return n.r*.72+n.g*.28-edge;
 }
+float NxCloudAt(float2 uv, float lod) { return smoothstep(0, .28, NxCloudField(uv, lod)); }
 float NxCloudShade(float3 p)
 {
     if (_NxCloudShadow.w <= .001) return 1;

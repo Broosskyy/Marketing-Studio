@@ -18,7 +18,7 @@ namespace Nexus.EditorTools
     [InitializeOnLoad]
     public static class NexusSetup
     {
-        public const string ScenePath = "Assets/Nexus/Nexus.unity"; const string Gen = "Assets/Nexus/Generated"; const int Revision = 6;
+        public const string ScenePath = "Assets/Nexus/Nexus.unity"; const string Gen = "Assets/Nexus/Generated"; const int Revision = 7;
         static readonly string[] Levels = Profiles.All.Select(p => p.Key).ToArray();
 
         static NexusSetup() { EditorApplication.delayCall += () => { if (!Application.isBatchMode && !EditorApplication.isPlayingOrWillChangePlaymode && !Ready()) Prepare(); }; }

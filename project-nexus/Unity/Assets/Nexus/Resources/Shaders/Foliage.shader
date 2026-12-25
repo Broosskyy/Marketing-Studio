@@ -42,7 +42,20 @@ Shader "Nexus/Foliage"
             half4 Leaves(NxVaryings i, bool front : SV_IsFrontFace) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); if (!front) i.normalWS = -i.normalWS;
-                NxSurface s = NxEvaluate(i, v); clip(s.alpha-_Detail.w); s.normalWS = normalize(lerp(s.normalWS, float3(0, 1, 0), .35));
+                NxSurface s = NxEvaluate(i, v);
+                [branch] if (_NxAirTint.w > .5)
+                {
+                    clip(NxLeafAlpha(i.uv)-_Detail.w);
+                    // The crown is lit as one round body, single cards only roughen it. Every tree and every part of it has its own green.
+                    float3 origin = float3(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m13, UNITY_MATRIX_M._m23); float2 out2 = i.positionOS.xz; float r = length(out2); float3 round_ = normalize(TransformObjectToWorldDir(float3(out2.x, .35+r*.55, out2.y)));
+                    s.normalWS = normalize(lerp(s.normalWS, round_, .62)); float own = NxHash(floor(origin.xz*3.7)), part = NxNoise(i.positionWS*.9)*.6+NxNoise(i.positionWS*2.9)*.4; float2 small = float2(i.uv.x*.8-i.uv.y*.6, i.uv.x*.6+i.uv.y*.8)*2.6*_Surface.w; float3 leaf = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, small).rgb;
+                    s.albedo *= lerp(float3(.86, .95, .96), float3(1.16, 1.03, .80), saturate(own*.6+part*.8-.2)); s.albedo *= lerp(1, dot(leaf, .333)*1.65, .55)*lerp(.80, 1.12, part);
+                    // Light through the leaves, strongest at the thin border toward the sun, and dark depth inside.
+                    Light day = GetMainLight(TransformWorldToShadowCoord(i.positionWS)); float ndl = dot(s.normalWS, day.direction), through = pow(saturate(dot(-v, normalize(day.direction+s.normalWS*.3))), 4)*1.5+saturate(.35-ndl*.8)*.35; float inner = saturate(r*.9+.25);
+                    s.occlusion *= lerp(.55, 1, inner); s.emission += s.albedo*float3(1.10, 1.18, .42)*day.color*through*day.shadowAttenuation*NxCloudShade(i.positionWS)*lerp(.3, 1, inner)*i.color.r;
+                    half4 l = NxLight(i, s, v); l.rgb = NxFog(l.rgb, i.positionWS); return l;
+                }
+                clip(s.alpha-_Detail.w); s.normalWS = normalize(lerp(s.normalWS, float3(0, 1, 0), .35));
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS)); float back = pow(saturate(dot(-v, normalize(sun.direction+s.normalWS*.35))), 3)*1.4+saturate(-dot(s.normalWS, sun.direction))*.35;
                 s.emission += s.albedo*sun.color*back*sun.shadowAttenuation*float3(1.05, 1.1, .5)*s.occlusion;
                 half4 c = NxLight(i, s, v); c.rgb = NxFog(c.rgb, i.positionWS); return c;

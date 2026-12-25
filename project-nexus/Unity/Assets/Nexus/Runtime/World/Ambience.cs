@@ -100,7 +100,7 @@ namespace Nexus
         /// <summary>What the place around the camera asks of the picture.</summary>
         public struct Place
         {
-            public float Exposure, Low, High, Meter, Haze, Warm, Tint, Contrast, Colour, Figure, Inside;
+            public float Exposure, Low, High, Meter, Haze, Warm, Tint, Contrast, Colour, Figure, Inside, Split;
             public Color Fog;
 
             public static Place Toward(Place a, Place b, float k)
@@ -109,7 +109,7 @@ namespace Nexus
                 return new Place
                 {
                     Exposure = M(a.Exposure, b.Exposure), Low = M(a.Low, b.Low), High = M(a.High, b.High), Meter = M(a.Meter, b.Meter), Haze = M(a.Haze, b.Haze), Warm = M(a.Warm, b.Warm), Tint = M(a.Tint, b.Tint),
-                    Contrast = M(a.Contrast, b.Contrast), Colour = M(a.Colour, b.Colour), Figure = M(a.Figure, b.Figure), Inside = M(a.Inside, b.Inside), Fog = Color.Lerp(a.Fog, b.Fog, k),
+                    Contrast = M(a.Contrast, b.Contrast), Colour = M(a.Colour, b.Colour), Figure = M(a.Figure, b.Figure), Inside = M(a.Inside, b.Inside), Split = M(a.Split, b.Split), Fog = Color.Lerp(a.Fog, b.Fog, k),
                 };
             }
         }
