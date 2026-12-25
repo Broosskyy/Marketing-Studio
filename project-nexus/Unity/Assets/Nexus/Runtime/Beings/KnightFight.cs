@@ -29,7 +29,7 @@ namespace Nexus
                         float gap = Turn(10); Vector3 to = Prey != null ? Prey.Center-Ahead*1.3f : H.Center+Ahead*5; Vector3 d = Kit.Flat(to-H.Center); aim = d.sqrMagnitude > .01f ? d : Ahead; H.Leap(Vector3.ClampMagnitude(aim/(a.Hit*.92f), 15)+Vector3.up*8.4f); Swing("melee_3", a.Hit); Sfx.Play("oath_heavy", Mid, 1, .8f, 12); Fx.Smoke(Pos, .8f, new Color(.7f, .66f, .6f, .45f), 5, .9f); cape.Lift = .8f; H.Invulnerable = Mathf.Max(H.Invulnerable, .25f); break;
                     }
                 case "promise": rig.Do("salute", 1.5f, true); Sfx.Play("oath_vow", Mid, 1, 1, 14); lightK = 3; break;
-                case "circle": Facing = Cam.Yaw; rig.Do("ultimate_charge", 1.1f); Sfx.Play("oath_circle", Mid, 1, 1, 24); H.Invulnerable = Mathf.Max(H.Invulnerable, 1.1f); Cam.Quake(Mid, .2f, 24); lightK = 4; break;
+                case "circle": Facing = Cam.Yaw; Swing("melee_3", a.Hit); Sfx.Play("oath_circle", Mid, 1, 1, 24); H.Invulnerable = Mathf.Max(H.Invulnerable, 1.1f); Cam.Quake(Mid, .2f, 24); lightK = 4; break;
             }
         }
         protected override void During(BeingAct a, float dt)
@@ -104,7 +104,7 @@ namespace Nexus
         // ---- the circle
         void Open(BeingAct a)
         {
-            heart = Pos; if (Kit.Ground(Pos+Vector3.up*.5f, out var g, .5f, 3)) heart = g.point; circle = a.Beats*a.Every; beat = 0; Charge = 1; Sfx.Play("oath_burst", Mid, 1, .8f, 26); rig.Do("ultimate_release", 1); Fx.Beam(heart, heart+Vector3.up*16, 1.6f, .8f, Gold, Fx.White); Fx.Shock(heart, a.Reach, .7f, Gold); Fx.Wave(heart+Vector3.up*.1f, a.Reach, .7f, Gold*.7f, Fx.White); Fx.Flare(heart+Vector3.up, 9, .35f, Gold, Fx.White); Fx.Light(heart+Vector3.up*2, new Color(1, .78f, .42f), 11, 20, .7f); Cam.Quake(heart, .6f, 34); Cam.Punch(2); Game.HitStop(.08f); cape.Lift = 1; near.Clear(); Combat.Around(heart, a.Reach, 1, near); foreach (var t in near) { Hurt(t, a.Damage, a, Kit.Flat(t.Center-heart).normalized, Element.Energy, false, 2); }
+            heart = Pos; if (Kit.Ground(Pos+Vector3.up*.5f, out var g, .5f, 3)) heart = g.point; circle = a.Beats*a.Every; beat = 0; Charge = 1; Sfx.Play("oath_burst", Mid, 1, .8f, 26); Fx.Beam(heart, heart+Vector3.up*16, 1.6f, .8f, Gold, Fx.White); Fx.Shock(heart, a.Reach, .7f, Gold); Fx.Wave(heart+Vector3.up*.1f, a.Reach, .7f, Gold*.7f, Fx.White); Fx.Flare(heart+Vector3.up, 9, .35f, Gold, Fx.White); Fx.Light(heart+Vector3.up*2, new Color(1, .78f, .42f), 11, 20, .7f); Cam.Quake(heart, .6f, 34); Cam.Punch(2); Game.HitStop(.08f); cape.Lift = 1; near.Clear(); Combat.Around(heart, a.Reach, 1, near); foreach (var t in near) { Hurt(t, a.Damage, a, Kit.Flat(t.Center-heart).normalized, Element.Energy, false, 2); }
         }
         void Close() { if (field) field.gameObject.SetActive(false); }
         Transform field; Material fieldSkin; MeshRenderer wall; Material wallSkin;

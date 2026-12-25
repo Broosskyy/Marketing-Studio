@@ -70,12 +70,13 @@ namespace Nexus
         }
 
         /// <summary>Close and at playing distance, at noon, in the evening and at night.</summary>
+        static float Wide(string id) => id == "ember" ? 2.2f : id == "orbit" ? 2.3f : id == "oathknight" ? 1.3f : id == "cloud" ? 1.25f : 1;
         IEnumerator BeingLook(BeingDef d)
         {
             var h = Game.Hero; yield return Place(Yard, Vector3.forward); yield return Choose(d.Id); Check($"{d.Id}: chosen on the wheel", h.Shaped && h.Guise.Id == d.Id);
             foreach (var (name, hour) in new[] { ("noon", 12.5f), ("evening", 19.1f), ("night", 23f) })
             {
-                BeingHour(hour); yield return Wait(1.2f); foreach (var (view, yaw, dist, pitch) in new[] { ("near", 150f, 2.6f, 6f), ("side", 80f, 4.2f, 8f) }) { Cam.Orbit = true; bool giant = d.Body.Weight == WeightClass.Giant; Cam.OrbitAt = h.Center+Vector3.up*(giant ? 1.1f : -.15f); Cam.OrbitYaw = h.transform.eulerAngles.y+yaw; Cam.OrbitPitch = pitch; Cam.OrbitDist = giant ? dist*2.2f : dist; yield return Wait(.5f); yield return Shot($"{d.Id}_{name}_{view}"); }
+                BeingHour(hour); yield return Wait(1.2f); foreach (var (view, yaw, dist, pitch) in new[] { ("near", 150f, 2.6f, 6f), ("side", 80f, 4.2f, 8f) }) { Cam.Orbit = true; float wide = Wide(d.Id); Cam.OrbitAt = h.Center+Vector3.up*(d.Id == "ember" ? 1.1f : d.Id == "orbit" ? .8f : d.Id is "oathknight" or "cloud" ? .15f : -.15f); Cam.OrbitYaw = h.transform.eulerAngles.y+yaw; Cam.OrbitPitch = pitch; Cam.OrbitDist = dist*wide; yield return Wait(.5f); yield return Shot($"{d.Id}_{name}_{view}"); }
                 Cam.Orbit = false; Cam.Snap(); yield return Wait(.5f); yield return Shot($"{d.Id}_{name}_play");
             }
             BeingHour(15);
@@ -83,8 +84,8 @@ namespace Nexus
         IEnumerator BeingMoves(BeingDef d)
         {
             var h = Game.Hero; yield return Place(Yard, Vector3.back); if (!h.Shaped || h.Guise.Id != d.Id) yield return Choose(d.Id); BeingHour(15); Vector3 from = h.transform.position;
-            Controls.AutoMove = Vector2.up; yield return Wait(1.1f); yield return Shot(d.Id+"_run"); Check($"{d.Id}: runs ({(h.transform.position-from).magnitude:0.0} m)", (h.transform.position-from).magnitude > 4); Controls.Keep("boost", true); yield return Wait(1.3f); yield return Shot(d.Id+"_sprint"); Check($"{d.Id}: sprints at {h.Speed:0.0} m/s", h.Speed > d.Body.Move.Run);
-            Controls.Press("jump"); yield return Wait(.28f); yield return Shot(d.Id+"_jump"); Controls.Press("jump"); yield return Wait(1.2f); Controls.LetGo(); yield return Wait(.8f); yield return Shot(d.Id+"_stop"); Controls.Press("dash"); yield return Wait(.12f); yield return Shot(d.Id+"_dash"); yield return Wait(.6f);
+            int stomps = (h.Guise as EmberGuise)?.Stomps ?? 0; Controls.AutoMove = Vector2.up; yield return Wait(1.1f); yield return Shot(d.Id+"_run"); Check($"{d.Id}: runs ({(h.transform.position-from).magnitude:0.0} m)", (h.transform.position-from).magnitude > 4); Controls.Keep("boost", true); yield return Wait(1.3f); yield return Shot(d.Id+"_sprint"); Check($"{d.Id}: sprints at {h.Speed:0.0} m/s", h.Speed > d.Body.Move.Run);
+            Controls.Press("jump"); yield return Wait(.28f); yield return Shot(d.Id+"_jump"); Controls.Press("jump"); yield return Wait(1.2f); Controls.LetGo(); yield return Wait(.8f); yield return Shot(d.Id+"_stop"); if (h.Guise is EmberGuise giant) { Check($"{d.Id}: its feet come down with weight ({giant.Stomps-stomps} times)", giant.Stomps-stomps > 4); stomps = giant.Stomps; } Controls.Press("dash"); yield return Wait(.12f); yield return Shot(d.Id+"_dash"); yield return Wait(.6f); if (h.Guise is EmberGuise slid) Check($"{d.Id}: a dash tears the ground open ({slid.Stomps-stomps} times)", slid.Stomps-stomps > 1);
             if ((d.Form.Can & Can.Climb) != 0)
             {
                 // The nearest straight wall of the square, found by looking around.
