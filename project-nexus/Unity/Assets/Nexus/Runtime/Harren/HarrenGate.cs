@@ -49,7 +49,7 @@ namespace Nexus
                 f.Skin((a, b) => { float w = (a-.5f)*1.06f, y = 5.16f-3.5f*b-(b > .86f ? (b-.86f)*3.2f*(1-Mathf.Abs(a-.5f)*2)*-1f : 0); return new Vector3(x0+w, y, .4f+.07f*Mathf.Sin(a*7+b*3)*b+.05f*Mathf.Sin(b*9)); }, 10, 14, null, true);
             }
             f.Make("banners", gate, red, blue, gold);
-            f.Clear(); f.At(new Vector3(0, 0, 0), Quaternion.Euler(90, 0, 0)).Turn(b => b < .5f ? new Vector2(b*2*.52f, .10f+.03f*Mathf.Sin(b*30)) : new Vector2(.52f*(1-(b-.5f)*.14f), .10f-(b-.5f)*.24f), 26, 14, (a, b) => b > .3f ? .035f*Mathf.Sin(a*31.4f)+.02f*Mathf.Sin(a*69) : 0);
+            f.Clear(); f.At(new Vector3(0, 0, 0), Quaternion.Euler(90, 0, 0)).Turn(q => { float b = 1-q; return b < .5f ? new Vector2(b*2*.52f, .10f+.03f*Mathf.Sin(b*30)) : new Vector2(.52f*(1-(b-.5f)*.14f), .10f-(b-.5f)*.24f); }, 26, 14, (a, b) => b < .7f ? .035f*Mathf.Sin(a*31.4f)+.02f*Mathf.Sin(a*69) : 0);
             f.Slot = 1; f.At(new Vector3(0, 0, .15f)).Solid(Forge.Block(new Vector3(.045f, .24f, .02f)), .01f); f.At(new Vector3(0, .07f, .15f)).Solid(Forge.Block(new Vector3(.17f, .045f, .02f)), .01f);
             var seal = f.Make("seal", gate, wax, gold); seal.localPosition = new Vector3(0, 6.05f, .5f);
             foreach (var r in gate.GetComponentsInChildren<MeshRenderer>()) if (r.name == "banners" || r.name == "seal") r.gameObject.layer = gate.gameObject.layer;

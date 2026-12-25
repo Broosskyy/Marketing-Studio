@@ -29,7 +29,7 @@ namespace Nexus
             Suit.Dress(p); if (Form != Form.Civilian && !Suit.Busy) Suit.Wear(true, true); Guns.Load(); Blade.Load(); if (Pet) Destroy(Pet.gameObject); Pet = Pet.Create(this, p.Worn(Slot.Pet)); if (!first) { Sfx.Ui("equip"); Fx.Shell(Center, .5f, 1.8f, .4f, Fx.Teal, Fx.Amber); }
         }
         void Stats() { bool a = Armored; float r = MaxHealth > 0 ? Health/MaxHealth : 1; MaxHealth = a ? 100+(armorDef.A-100)*Rules.Now.Armor : 100; MaxHealth += 4*(Game.Profile.Level-1); Health = MaxHealth*r; MaxShield = a ? (80+(Form == Form.Overdrive ? 60 : 0))*Rules.Now.Armor : 0; Shield = Mathf.Min(Shield, MaxShield); MaxEnergy = a ? armorDef.B : 60; Energy = Mathf.Min(Energy, MaxEnergy); }
-        public float Cooldown => core.C; public float FlightFactor => armorDef.C*(Form == Form.Ascended ? 1.35f : Form == Form.Overdrive ? 1.12f : 1);
+        public float Cooldown => core.C; public float FlightFactor => Law.Flight*armorDef.C*(Form == Form.Ascended ? 1.35f : Form == Form.Overdrive ? 1.12f : 1);
 
         // ---- forms
         public bool Change(Form f, bool instant = false)
@@ -60,7 +60,7 @@ namespace Nexus
         public bool Take(Hit h)
         {
             if (Dead || Invulnerable > 0 || Game.God || Cam.Directing || dash > 0) return false;
-            h.Damage *= Rules.Now.Taken;
+            h.Damage *= Rules.Now.Taken*Law.Taken;
             bool front = Vector3.Dot(Kit.Flat(-h.Dir).normalized, transform.forward) > .1f;
             // What answers an attack is written in its sign: a star or an eye can be parried, a ring only softened, a cross or a claw goes through any guard.
             var a = h.Attack;
@@ -101,7 +101,7 @@ namespace Nexus
             if (blow != Blow.Blocked && blow != Blow.Broken) Cam.Quake(Center, .12f+h.Damage*.008f, 20);
             Hud.Damaged(h.Dir);
             if (h.Push > 6) { Velocity += (Kit.Flat(h.Dir).normalized+Vector3.up*.4f)*h.Push*.6f; Grounded = false; } if (h.Damage > 18 && !Busy && Grounded && !Blade.Swinging) Rig.Do(Reel(h.Dir), 1.1f, Speed > .4f || Crouched || Aiming);
-            if (Health <= 0) Die(); return true;
+            if (Health <= 0 && !Law.Catch(this)) Die(); return true;
         }
         void Die()
         {
