@@ -208,8 +208,8 @@ namespace Nexus
             switch (name)
             {
                 case "loosen": Sfx.Play("bead_spill", Mid, .9f, 1, 8); Fx.Ring(Pos, Vector3.up, .3f, 2.4f, .5f, Fx.Amber, Fx.Coral, .12f); break;
-                case "bead": Sfx.Play("bead_thread", Mid, .8f, .9f+.12f*cordOn/4, 6); if (cordOn > 0) Fx.Flare(P[cordOn-1], .8f, .14f, Fx.Amber, Fx.White); break;
-                case "done": if (Leaving) { Sfx.Play("bead_click", Mid, .7f); break; } Sfx.Play("bead_rise", Mid, 1, 1, 8); Fx.Ring(Pos, Vector3.up, .4f, 3.4f, .55f, Fx.Amber, Fx.White, .14f); Fx.Emit(Puff.Dust, Pos, Vector3.up, .9f, 12, 3, .6f, .9f, new Color(.85f, .75f, .6f, .5f)); break;
+                case "bead": if (cordOn < 4) { Fx.Shell(Mid, .2f, 3.2f, .4f, Fx.Amber*.8f, Fx.White); Fx.Beam(Pos, Pos+Vector3.up*9, .7f, .45f, Fx.Amber*.8f, Fx.White); Fx.Shock(Pos, 3.4f, .45f, Fx.Amber); if (Live) Cam.Quake(Mid, .2f, 18); } Sfx.Play("bead_thread", Mid, .8f, .9f+.12f*cordOn/4, 6); if (cordOn > 0) Fx.Flare(P[cordOn-1], .8f, .14f, Fx.Amber, Fx.White); break;
+                case "done": if (Leaving) { Sfx.Play("bead_click", Mid, .7f); break; } Sfx.Play("bead_rise", Mid, 1, 1, 8); Fx.Wave(Pos+Vector3.up*.15f, 6, .6f, Fx.Amber*.6f, Fx.White); Fx.Shock(Pos, 6, .7f, Fx.Amber); if (Live) Cam.Quake(Mid, .26f, 22); Fx.Emit(Puff.Dust, Pos, Vector3.up, .9f, 12, 3, .6f, .9f, new Color(.85f, .75f, .6f, .5f)); break;
                 case "tear": Sfx.Play("bead_snap", Mid, .9f, 1, 8); break;
             }
         }

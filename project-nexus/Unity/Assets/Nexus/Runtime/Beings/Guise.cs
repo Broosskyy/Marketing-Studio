@@ -12,7 +12,7 @@ namespace Nexus
         /// <summary>With a stand it is only a figure in a menu: it breathes on that spot, makes no sound and nothing touches it.</summary>
         public static Guise For(Hero h, string id, Transform stand = null)
         {
-            Guise g = id == "beads" ? new BeadsGuise() : id == "orbit" ? new OrbitGuise() : null;
+            Guise g = id == "beads" ? new BeadsGuise() : id == "orbit" ? new OrbitGuise() : id == "oathknight" ? new KnightGuise() : id == "ember" ? new EmberGuise() : (Guise)null;
             if (g == null) return null;
             g.H = h; g.Stage = stand; g.Def = Roster.Get(id); g.Plan = Bodies.Get(id); g.Space = new GameObject("being_"+id).transform;
             for (int i = 0; i < 3; i++) { var a = g.Def.Skills[i]; g.Skills[i] = new Powers.Skill { Key = "skill"+(i+1), Id = a.Id, Name = a.Name, Icon = a.Icon, Cost = a.Cost, Wait = Mathf.Max(.01f, a.Wait) }; }
@@ -105,10 +105,12 @@ namespace Nexus
             int n = 0; Hits.Clear(); foreach (var t in found.ToArray()) { Vector3 d = Kit.Flat(t.Center-from); bool far = tip > 0 && d.magnitude-t.Radius > a.Reach*.62f; if (Hurt(t, a.Damage*share*(far ? 1+tip : 1), a, d.normalized, kind, far)) { n++; Hits.Add(t); } }
             return n;
         }
+        /// <summary>What a blow against this one counts for.</summary>
+        protected virtual float Worth(ITarget t) => 1;
         protected bool Hurt(ITarget t, float damage, BeingAct a, Vector3 way, Element kind, bool crit = false, float push = 1)
         {
             if (t == null || !t.Alive) return false; way = (way+Vector3.up*(a.Heavy ? .4f : .15f)).normalized; Vector3 p = t.Center-Kit.Flat(way).normalized*t.Radius*.8f;
-            if (!t.Take(new Hit { Damage = damage*H.Power, Stagger = a.Stagger, Point = p, Dir = way, Normal = -way, Kind = kind, Crit = crit, FromHero = true, Push = a.Push*push, Heavy = a.Heavy, GuardBreak = a.Heavy || kind == Element.Impact, From = H, Via = Source.Melee })) return false;
+            damage *= Worth(t); if (!t.Take(new Hit { Damage = damage*H.Power, Stagger = a.Stagger, Point = p, Dir = way, Normal = -way, Kind = kind, Crit = crit, FromHero = true, Push = a.Push*push, Heavy = a.Heavy, GuardBreak = a.Heavy || kind == Element.Impact, From = H, Via = Source.Melee })) return false;
             Dealt += damage*H.Power; Landed++; H.Guns.Hit(t, crit); H.Charge(damage*.6f); return true;
         }
 

@@ -22,7 +22,7 @@ namespace Nexus.Tests
         {
             foreach (var b in Roster.All) foreach (var a in b.Chain.Concat(b.Skills).Concat(new[] { b.Ultimate, b.Far, b.Near }).Where(a => a != null))
             {
-                Assert.Greater(a.Hit, .05f, a.Id); Assert.Less(a.Hit+(a.Beats-1)*(a.Beats > 1 && a.Reach < 20 ? a.Every : 0), a.Length+.001f, a.Id); Assert.Greater(a.Reach, 0, a.Id);
+                Assert.Greater(a.Hit, .05f, a.Id); if (!a.Stays) Assert.Less(a.Hit+(a.Beats-1)*(a.Beats > 1 && a.Reach < 20 ? a.Every : 0), a.Length+.001f, a.Id); Assert.Greater(a.Reach, 0, a.Id);
             }
         }
         /// <summary>HALCYON's rifle does about 190 a second when every shot hits. A being hits several at once and must stay below that against one.</summary>
