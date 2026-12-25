@@ -13,9 +13,11 @@ namespace Nexus
         /// <summary>One of the hidden things was found.</summary>
         internal void Found(int n, string what)
         {
-            if (!Game.Profile.Raise("hm_secret_"+n)) return; int all = Secrets; Sfx.Ui("stinger_anomaly", .7f); Hud.Banner(Loc.F("{0} OF {1} SECRETS", all, Hidden), what); Game.Profile.Learn(60); if (all == Hidden && Game.Profile.Raise("hm_curious")) { Game.Profile.Earn(600); Hud.Loot(Loc.T("Title: Curious Beyond Reason"), Looks.Rarity(Rarity.Epic), true); }
+            if (!Game.Profile.Raise("hm_secret_"+n)) return; int all = Secrets; Sfx.Ui("stinger_anomaly", .7f); Hud.Banner(Loc.F("{0} OF {1} SECRETS", all, Hidden), what); Game.Profile.Learn(60); if (all == Hidden && Game.Profile.Raise("hm_curious")) { Game.Profile.Earn(600); Hud.Loot(Loc.T("Title: Curious Beyond Reason"), Looks.Rarity(Rarity.Epic), true); StartCoroutine(Warm()); }
             Game.Save();
         }
+        // Whoever found everything also finds what is still warm under the valley.
+        System.Collections.IEnumerator Warm() { yield return new WaitForSeconds(4); Reward("ember"); Game.Save(); }
         static int Hidden => Isles.There ? 7 : 6;
         public static int Secrets { get { int n = 0; for (int i = 1; i <= Hidden; i++) if (Game.Profile.Flag("hm_secret_"+i)) n++; return n; } }
 
