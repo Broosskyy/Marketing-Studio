@@ -50,14 +50,14 @@ def river(m):
     for k,(p,n) in enumerate(zip(P,N_)):
         row=[]
         for sgn in(-1,1):
-            r=np.arange(0,6.2,.25); h=rocks[0](p[0]+n[0]*r*sgn,p[1]+n[1]*r*sgn); inside=(p[1]+n[1]*r*sgn)<615; bad=(h<33.3)&inside; row.append(sgn*(r[np.argmax(bad)]-.2 if bad.any() else 6.))
+            r=np.arange(0,6.2,.25); h=rocks[0](p[0]+n[0]*r*sgn,p[1]+n[1]*r*sgn); inside=(p[1]+n[1]*r*sgn)<615; bad=(h<33.9)&inside; row.append(sgn*(r[np.argmax(bad)]-.5 if bad.any() else 6.))
         o=np.linspace(row[0],row[1],5); X.append(p[0]+n[0]*o); Z.append(p[1]+n[1]*o)
     X,Z=np.array(X),np.array(Z); M_=grid_mesh(X-BASE[0],0*X+34.88,Z-BASE[2],np.stack([X,Z],2)); M_.n=np.tile([0,1.,0],(len(M_.v),1)).astype(np.float32)
     f=M_.v[M_.f]; up=np.cross(f[:,1]-f[:,0],f[:,2]-f[:,0])[:,1]>0; M_.f[~up]=M_.f[~up][:,[0,2,1]]; m.add('water',M_)
 L=[]
 for lv in range(3):
     m=Lod(lv)
-    p,q,w=sheet(m,rocks[0],478,571.5,(-.1,-1),-2.6,6.6,-1.6,34.9,2.9,1,.45); foam(m,p,q,w,9,1); yaw=np.degrees(np.arctan2(q[0],q[1])); mist(m,T((p[0]+q[0]*1.5,SEA,p[1]+q[1]*1.5),yaw),9.5,12,.85); mist(m,T((p[0]+q[0]*4,SEA,p[1]+q[1]*4),yaw),12,5,.45,3)
+    p,q,w=sheet(m,rocks[0],478,571.5,(-.1,-1),-1.5,6.6,-.9,34.9,2.9,1,.45); foam(m,p,q,w,9,1); yaw=np.degrees(np.arctan2(q[0],q[1])); mist(m,T((p[0]+q[0]*1.5,SEA,p[1]+q[1]*1.5),yaw),9.5,12,.85); mist(m,T((p[0]+q[0]*4,SEA,p[1]+q[1]*4),yaw),12,5,.45,3)
     p2,q,w=sheet(m,rocks[1],489,367,(-1,-.1),-2.2,.6,-13,None,1.8,2,.35,fade=1); foam(m,p2,q,w,3.5,2); mist(m,T((p2[0]-q[0]*6.5,-3.2,p2[1]-q[1]*6.5),np.degrees(np.arctan2(q[0],q[1]))),2.6,3.4,.5,3)
     p3,q,w=sheet(m,rocks[2],401,447,(.98,.2),-1.7,1.7,-13.5,None,2.0,3,.40,fade=1); foam(m,p3,q,w,4,3); y3=np.degrees(np.arctan2(q[0],q[1])); mist(m,T((401-BASE[0]-q[0]*1.0,16,447-BASE[2]-q[1]*1.0),y3),3.2,4.5,.5,3); mist(m,T((401-BASE[0]+q[0]*10.5,-2.9,447-BASE[2]+q[1]*10.5),y3),3.6,5,.55,3)
     river(m); L.append(m)
