@@ -44,7 +44,10 @@ const out = process.argv[2];
   await page.fill('[name=name]', name); await page.fill('[name=code]', code); await page.fill('[name=new]', 'zweites-passwort'); await page.click('#sign-in button[type=submit]');
   await page.waitForSelector('.code'); expect((await page.textContent('.code')) !== code, 'recovery works and gives a new code'); await page.click('button:text("Ich habe ihn gesichert")');
   await page.waitForSelector('.tab:has-text("Einstellungen")'); await page.click('.tab:has-text("Einstellungen")'); const box = '.panel:has-text("Konto löschen")';
-  await page.waitForSelector(box); await page.fill(box + ' [name=password]', 'zweites-passwort'); await page.check(box + ' [type=checkbox]'); await page.click(box + ' button'); await page.waitForSelector('text=Dein Konto wurde gelöscht');
+  // On a slow line nobody may type into a page that is about to be replaced: the words would be gone.
+  await page.waitForSelector('#view:not([inert])'); await page.route('**/account', (route) => setTimeout(() => route.continue(), 500)); await page.click('.tab:has-text("Einstellungen")');
+  expect(await page.$eval('#view', (v) => v.inert), 'a page that is loading takes no input'); await page.waitForSelector('#view:not([inert])'); await page.unroute('**/account');
+  await page.waitForSelector('#view:not([inert]) ' + box); await page.fill(box + ' [name=password]', 'zweites-passwort'); await page.check(box + ' [type=checkbox]'); await page.click(box + ' button'); await page.waitForSelector('text=Dein Konto wurde gelöscht');
   expect(true, 'account deleted on the website');
   // phone width
   await page.setViewportSize({ width: 360, height: 740 });

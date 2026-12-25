@@ -4,3 +4,5 @@ dev/
 test_*.py
 testdb.py
 __pycache__/
+host/
+.dockerignore

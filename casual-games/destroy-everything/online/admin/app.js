@@ -201,7 +201,7 @@ const RENDER = {
         tile("Testkäufe", fmtMoney(o.revenue_test_cents), `${fmtNum(o.orders_paid)} bezahlt · ${fmtNum(o.orders_refunded)} erstattet`),
         tile("Werbebelohnungen", fmtNum(o.ads_today), `${fmtNum(o.ads_7d)} in 7 Tagen`),
         tile("Gilden", fmtNum(o.guilds)), tile("PvP-Matches", fmtNum(o.matches), `${fmtNum(o.matches_active)} laufen`),
-        tile("Live-Arenen", o.live ? fmtNum(o.live.arenas) : "–", o.live ? `${fmtNum(o.live.players)} spielen · ${fmtNum(o.live.searching)} suchen` : "nur auf einem dauerhaft laufenden Server"),
+        tile("Live-Arenen", o.live ? fmtNum(o.live.arenas) : "–", o.live ? `${fmtNum(o.live.players)} spielen · ${fmtNum(o.live.searching)} suchen · Auslastung ${Math.round(100 * o.live.step_ms / o.live.full_ms)} %` : "nur auf einem dauerhaft laufenden Server"),
         tile("Weltboss", o.world_boss_percent + " %", "diese Woche")),
       renderChecklist(o.checklist),
       h("div", { class: "grid two mt" },

@@ -31,6 +31,8 @@ WAVE_FOES = ({"runner":9},{"runner":7,"swarm":9},{"runner":8,"bomber":6},{"shoot
 CREW = (0.55,1.0,1.6,2.35)      # one, two, three, four players: helping each other counts for more than a pair of hands
 SEARCH_GONE = 12.0      # nobody asked for this long: the player closed the game
 SEARCH_WAIT = 8.0       # two found each other: wait this long for a third and fourth
+FULL_LOAD = 0.75        # one step takes this much of its time: no new arenas until it is less
+RESTARTING = "The server restarts in a moment, please try again in a few minutes"
 
 class ArenaError(Exception): pass
 
@@ -68,6 +70,9 @@ class ArenaHub:
         self.queue={}
         self.finished=[]
         self.links={}
+        self.closing=False      # the server is about to stop: running fights go on, new ones do not start
+        self.busy=0.0           # seconds one step takes on average
+        self.beat=None          # when the clock last went round
 
     # ---------- who is where ----------
     # Whoever pressed "leave" is out for good: the arena may go on for the others, but it must not pull
@@ -86,7 +91,17 @@ class ArenaHub:
         """For the dashboard: how much is going on right now."""
         with self.lock:
             rooms=[r for r in self.rooms.values() if r["status"]=="active"]
-            return {"arenas":len(rooms),"players":sum(not p["left"] for r in rooms for p in r["players"].values()),"searching":len(self.queue),"connections":len(self.links)}
+            return {"arenas":len(rooms),"players":sum(not p["left"] for r in rooms for p in r["players"].values()),"searching":len(self.queue),"connections":len(self.links),"step_ms":round(self.busy*1000,1),"full_ms":round(DT*1000*FULL_LOAD,1)}
+    def running(self):
+        with self.lock: return sum(r["status"]=="active" for r in self.rooms.values())
+    def silent(self):
+        """Seconds since the clock last went round (0 if it was never started)."""
+        return 0 if self.beat is None else self.clock()-self.beat
+    def close(self):
+        """No new arenas from now on. Whoever is searching sees that the search has ended."""
+        with self.lock:
+            self.closing=True
+            self.queue.clear()
 
     # ---------- start ----------
     def create(self,members,mode,looks=None,source="lobby",wait=START_WAIT):
@@ -94,7 +109,8 @@ class ArenaHub:
         with self.lock:
             least=1 if source=="solo" else 2
             if mode not in LIMIT or (mode=="tdm" and len(members)!=4) or (source=="solo" and mode!="coop") or not least<=len(members)<=4 or len({p[0] for p in members})!=len(members): raise ArenaError("Invalid arena roster")
-            if sum(r["status"]=="active" for r in self.rooms.values())>=MAX_ROOMS or any(self._active(pid) for pid,_ in members): raise ArenaError("Arena unavailable or already active")
+            if self.closing: raise ArenaError(RESTARTING)
+            if self.busy>DT*FULL_LOAD or sum(r["status"]=="active" for r in self.rooms.values())>=MAX_ROOMS or any(self._active(pid) for pid,_ in members): raise ArenaError("Arena unavailable or already active")
             rid=self.next_id
             self.next_id+=1
             players={}
@@ -115,6 +131,7 @@ class ArenaHub:
     def search(self,pid,name,mode,look,blocks):
         with self.lock:
             if mode not in LIMIT: raise ArenaError("Invalid arena mode")
+            if self.closing: raise ArenaError(RESTARTING)
             if self._active(pid): raise ArenaError("Already in an arena")
             now=self.clock()
             old=self.queue.get(pid)
@@ -533,9 +550,13 @@ class ArenaHub:
         while not stop.is_set():
             deadline+=DT
             turn+=1
+            began=self.beat=self.clock()
             self.tick(True)
-            self.push()
-            if turn%10==0: self.match_up()
+            # An error in here must not stop the clock of all arenas for good.
+            for work in (self.push,)+((self.match_up,) if turn%10==0 else ()):
+                try: work()
+                except Exception: traceback.print_exc()
+            self.busy+=(self.clock()-began-self.busy)*0.05
             if settle:
                 for result in self.take_finished(): results.put(result)
             # Do not simulate unbounded catch-up after a stall.

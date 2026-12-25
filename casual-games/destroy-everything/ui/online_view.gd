@@ -61,7 +61,8 @@ const ERRORS_DE := {
 	"Friendship required":"Dafür müsst ihr befreundet sein","Accepted friend required":"Dafür müsst ihr befreundet sein","Invitation required":"Dafür brauchst du eine Einladung oder den Code","Invitation limit":"Mehr Einladungen gehen gerade nicht",
 	"Player already in matchmaking or a match":"Es läuft noch ein Duell oder eine Duellsuche","Already in an arena":"Du bist noch in einer Arena","Arena unavailable or already active":"Gerade ist keine Arena frei",
 	"Arena requires two to four ready players; TDM requires four":"Alle müssen bereit sein; 2 gegen 2 braucht vier Spieler","Private duel requires exactly two ready players":"Für ein Duell müssen genau zwei Spieler da und bereit sein",
-	"Live arenas need the dedicated server":"Live-Arenen gibt es auf diesem Server noch nicht"}
+	"Live arenas need the dedicated server":"Live-Arenen gibt es auf diesem Server noch nicht",
+	"The server restarts in a moment, please try again in a few minutes":"Der Server startet gleich neu • bitte in ein paar Minuten noch einmal","Server busy, please try again":"Der Server ist gerade voll • bitte noch einmal","The arena clock has stopped":"Die Arenen stehen gerade still • bitte in einer Minute noch einmal"}
 
 var client: Node
 var german := false
@@ -1459,6 +1460,9 @@ func _got_arena(answer: Dictionary) -> void:
 		_refresh()
 	elif was=="active" and arena_data.get("status","")=="done":
 		_arena_over()
+	if fresh and was=="active" and arena_data.is_empty():
+		_release_controls()
+		_tell("This arena is gone: the server was restarted. It does not count.","Diese Arena gibt es nicht mehr: Der Server wurde neu gestartet. Sie zählt nicht.",false)
 	if arena_data.is_empty():
 		return
 	_arena_words()

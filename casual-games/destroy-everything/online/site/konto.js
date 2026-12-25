@@ -30,6 +30,7 @@ function form(button, fields, submit, kind = "sky") {
   } }, fields, send, msg);
 }
 function showRecovery(code, next) {
+  view().inert = false;
   view().replaceChildren(h("div", { class: "narrow panel" }, h("h1", {}, say("Wichtig: dein Wiederherstellungscode", "Important: your recovery code")),
     h("p", {}, say("Wir fragen dich nicht nach einer E-Mail-Adresse. Wenn du dein Passwort vergisst, kommst du nur mit diesem Code wieder in dein Konto. Schreib ihn auf oder mach einen Screenshot.", "We do not ask for an e-mail address. If you forget your password, this code is the only way back into your account. Write it down or take a screenshot.")),
     h("p", { class: "code" }, code), h("button", { class: "btn go", type: "button", onclick: next }, say("Ich habe ihn gesichert", "I have saved it"))));
@@ -143,19 +144,26 @@ const TABS = {
 let drawing = 0;
 async function draw() {
   const mine = ++drawing;
+  // What is on the page now is about to be replaced: nobody should type into it any more.
+  view().inert = true;
   const info = await siteInfo;
-  const note = notice ? h("p", { class: "notice", role: "status" }, notice) : null;
-  notice = "";
-  if (!session.token || info.offline) { if (mine === drawing) view().replaceChildren(...[note, signedOut(info)].filter(Boolean)); return; }
+  // The newest drawing shows the page, and only that one uses up the notice.
+  const show = (...parts) => {
+    const note = notice ? h("p", { class: "notice", role: "status" }, notice) : null;
+    notice = "";
+    view().replaceChildren(...[note, ...parts].flat(Infinity).filter(Boolean));
+    view().inert = false;
+  };
+  if (!session.token || info.offline) { if (mine === drawing) show(signedOut(info)); return; }
   try {
     const me = await api("/account");
     const body = await TABS[tab](me, info);
     if (mine !== drawing) return;
     const tabs = [["home", "Übersicht", "Overview", me.inbox], ["looks", "Looks und Käufe", "Looks and purchases"], ["help", "Hilfe", "Help", me.answers], ["settings", "Einstellungen", "Settings"]];
-    view().replaceChildren(...[note, h("div", { class: "row hello" }, h("h1", {}, say("Hallo, ", "Hello, ") + me.name), h("button", { class: "btn", type: "button", onclick: async () => { try { await api("/logout", {}); } catch (e) { /* signed out anyway */ } session.set(""); draw(); } }, say("Abmelden", "Sign out"))),
-      h("div", { class: "tabs", role: "tablist" }, tabs.map(([id, de, en, count]) => h("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(id === tab), onclick: () => { tab = id; draw(); } }, say(de, en), count ? h("span", { class: "count" }, count) : null))), ...body].flat(Infinity).filter(Boolean));
+    show(h("div", { class: "row hello" }, h("h1", {}, say("Hallo, ", "Hello, ") + me.name), h("button", { class: "btn", type: "button", onclick: async () => { try { await api("/logout", {}); } catch (e) { /* signed out anyway */ } session.set(""); draw(); } }, say("Abmelden", "Sign out"))),
+      h("div", { class: "tabs", role: "tablist" }, tabs.map(([id, de, en, count]) => h("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(id === tab), onclick: () => { tab = id; draw(); } }, say(de, en), count ? h("span", { class: "count" }, count) : null))), body);
   } catch (e) {
-    if (mine === drawing && session.token) view().replaceChildren(h("p", { class: "msg" }, e.message));
+    if (mine === drawing && session.token) show(h("p", { class: "msg" }, e.message));
   }
 }
 document.addEventListener("language", draw);

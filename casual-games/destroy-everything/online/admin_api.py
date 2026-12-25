@@ -193,6 +193,12 @@ def overview(db,now):
         "settings":services.config(db),
     }
 
+def backup_age(now):
+    """Seconds since the newest backup that the server package made (see host/); endless if there is none."""
+    try: made=[f.stat().st_mtime for f in os.scandir(os.getenv("DESTROY_BACKUP_DIR") or "/nowhere") if f.name.endswith(".dump") and f.stat().st_size>0]
+    except OSError: made=[]
+    return now-max(made) if made else float("inf")
+
 def checklist(game,db,now):
     """What is still missing before this server may go public. Checked, not ticked by hand."""
     c=services.config(db)
@@ -206,6 +212,8 @@ def checklist(game,db,now):
         step("second_admin",one("SELECT COUNT(*) FROM admins WHERE disabled=0")>=2,False),
         step("no_test_payments",not game.test_payments),
         step("database",getattr(db,"postgres",False),False),
+        step("backup",backup_age(now)<36*3600,bool(os.getenv("DESTROY_BACKUP_DIR"))),
+        step("live",game.realtime,False),
         step("google_sign_in",google_api.client_id(),False),
         step("play_billing",google_api.play_ready() or not c["shop_enabled"] or not paid,True),
         step("version",c["latest_code"]>0,False),

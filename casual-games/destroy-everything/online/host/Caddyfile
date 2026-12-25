@@ -1,0 +1,35 @@
+{
+	admin off
+	http_port {$DE_HTTP_PORT}
+	https_port {$DE_HTTPS_PORT}
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 20s
+			idle 2m
+		}
+	}
+}
+
+{$DE_HOST} {
+	{$DE_TLS}
+	encode gzip
+	request_body {
+		max_size 1MB
+	}
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+	# Caddy fetches and renews the certificate itself, passes WebSocket connections through and notes the
+	# visitor's address in X-Forwarded-For (what a visitor claims there is thrown away).
+	reverse_proxy 127.0.0.1:{$DE_PORT} {
+		header_up -X-Real-Ip
+		header_up -Forwarded
+		# A restart of the server takes a few seconds: requests wait instead of failing.
+		lb_try_duration 20s
+		lb_try_interval 250ms
+	}
+	handle_errors 502 503 504 {
+		header Content-Type application/json
+		respond `{"error":"Maintenance, please try again later"}` 503
+	}
+}

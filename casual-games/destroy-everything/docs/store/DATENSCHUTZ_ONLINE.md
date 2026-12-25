@@ -19,7 +19,7 @@
 7. **Support und Meldungen.** Deine Nachrichten an uns und Meldungen über andere Spieler werden gespeichert, bis du dein Konto löschst.
 8. **Sicherheit.** Fehlgeschlagene Anmeldungen werden kurz gezählt. Beim Anlegen eines Kontos wird aus der IP-Adresse ein Prüfwert gebildet, der täglich wechselt und am nächsten Tag entfällt, sobald sich jemand registriert. Zweck: Schutz vor Missbrauch (Art. 6 Abs. 1 lit. f DSGVO). [Zugriffsprotokolle des Hosting-Anbieters und deren Speicherdauer ergänzen.]
 9. **Webseite.** Keine Cookies, keine Inhalte fremder Server. Damit du angemeldet bleibst, merkt sich dein Browser einen Anmeldeschlüssel. Eine Anmeldung endet nach einem Tag, mit „Angemeldet bleiben“ nach 30 Tagen.
-10. **Löschen und Auskunft.** Dein Konto kannst du im Spiel und auf der Webseite löschen, deine Daten auf der Webseite herunterladen. Gelöscht werden Name, Passwort, Google-Verknüpfung, Spielstände, Freunde, Gildenbeiträge, Punkte, Support-Nachrichten und Geschenke. Match-Ergebnisse und Kaufbelege bleiben ohne deinen Namen erhalten; Kaufbelege wegen gesetzlicher Aufbewahrungspflichten.
+10. **Löschen und Auskunft.** Dein Konto kannst du im Spiel und auf der Webseite löschen, deine Daten auf der Webseite herunterladen. Gelöscht werden Name, Passwort, Google-Verknüpfung, Spielstände, Freunde, Gildenbeiträge, Punkte, Support-Nachrichten und Geschenke. Match-Ergebnisse und Kaufbelege bleiben ohne deinen Namen erhalten; Kaufbelege wegen gesetzlicher Aufbewahrungspflichten. In den täglichen Sicherungen der Datenbank bleiben gelöschte Daten noch höchstens 14 Tage.
 11. **Kinder.** Ein Konto ist ab 16 Jahren möglich, darunter nur mit Einverständnis der Eltern.
 12. **Deine Rechte.** Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit, Widerspruch und Beschwerde bei einer Datenschutz-Aufsichtsbehörde. Kontakt: [E-Mail].
 
@@ -40,7 +40,7 @@ Stand: [Datum]
 7. **Support and reports.** Messages to us and reports about other players are stored until you delete your account.
 8. **Security.** Failed sign-ins are counted for a short time. When an account is created, a value derived from the IP address is kept that changes daily. Purpose: protection against abuse (Art. 6(1)(f) GDPR). [Add the hosting provider's access logs and their retention.]
 9. **Website.** No cookies, no content from other servers. To keep you signed in, your browser stores a sign-in key. A session ends after one day, or after 30 days with “stay signed in”.
-10. **Deletion and access.** You can delete your account in the game and on the website, and download your data on the website. Match results and purchase records remain without your name; purchase records because of legal retention duties.
+10. **Deletion and access.** You can delete your account in the game and on the website, and download your data on the website. Match results and purchase records remain without your name; purchase records because of legal retention duties. Deleted data remains in the daily database backups for at most 14 days.
 11. **Children.** Accounts are for players aged 16 and over, younger players only with their parents' consent.
 12. **Your rights.** Access, rectification, erasure, restriction, portability, objection and complaint to a supervisory authority. Contact: [e-mail].
 

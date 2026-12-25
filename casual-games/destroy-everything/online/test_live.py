@@ -6,11 +6,12 @@ from server import Game,APIError
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 
 class Client:
-    def __init__(self,port,token=None,origin=None,key=None,version="13"):
+    def __init__(self,port,token=None,origin=None,key=None,version="13",forwarded=None):
         self.sock=socket.create_connection(("127.0.0.1",port),timeout=5)
         self.key=key or base64.b64encode(os.urandom(16)).decode()
         lines=["GET /arena/live HTTP/1.1","Host: 127.0.0.1:%d" % port,"Upgrade: websocket","Connection: Upgrade","Sec-WebSocket-Key: "+self.key,"Sec-WebSocket-Version: "+version]
         if origin: lines.append("Origin: "+origin)
+        if forwarded: lines.append("X-Forwarded-For: "+forwarded)
         self.sock.sendall(("\r\n".join(lines)+"\r\n\r\n").encode())
         self.stream=self.sock.makefile("rb")
         self.status=int(self.stream.readline().split()[1])
@@ -219,7 +220,7 @@ class LiveTests(unittest.TestCase):
             self.assertEqual((first.status,second.status,self.connect(self.a).status),(101,101,503))
             first.close()
             self.clients.remove(first)
-            self.assertTrue(self.until(lambda: live._open<2))
+            self.assertTrue(self.until(lambda: sum(live._open.values())<2))
             self.assertEqual(self.connect(self.a).status,101)
         finally: live.MAX_OPEN=kept
     def test_result_reaches_everybody_and_the_database(self):

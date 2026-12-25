@@ -45,14 +45,14 @@ Eine Webfassung wird immer ganz oder gar nicht gespeichert. Dateien zweier Fassu
 
 1. **Offline-Ausgabe, geschlossener Test (24./25.12.):** braucht Play-Konto, Upload-Schlüssel, Kontakt-E-Mail, Adresse für die Datenschutzerklärung und 12 Tester für 14 Tage.
 2. **Offline-Ausgabe öffentlich** nach dem Test.
-3. **Server aufsetzen** (nach deiner Freigabe der Kosten): Hosting, Domain, Sicherungen, erster Admin mit Zwei-Faktor-Anmeldung. Die Startliste im Dashboard zeigt, was noch fehlt.
+3. **Server aufsetzen** (nach deiner Freigabe der Kosten): Server und Adresse mieten, dann nach `docs/11_SERVER.md`. Verschlüsselung, Sicherungen, Updates und Zwei-Faktor-Anmeldung sind im Paket enthalten. Die Startliste im Dashboard zeigt, was noch fehlt.
 4. **Rechtliches für online:** Datenschutzerklärung (Entwurf: `docs/store/DATENSCHUTZ_ONLINE.md`), Impressum, Nutzungsbedingungen, Formular „Datensicherheit“ bei Google.
 5. **Online-Ausgabe** erst in der Testspur, dann als Update für alle.
 6. **Echte Käufe** zuletzt: Google-Billing-Baustein in die App, Produkte in der Play Console, Dienstkonto für die Serverprüfung.
 
 ## Was für die Online-Ausgabe noch fehlt
 
-- Ein öffentlicher Server. Bisher läuft er nur lokal und in Tests. Live-Arenen brauchen einen dauerhaft laufenden Server, Vercel reicht dafür nicht (`online/README.md`, „Live-Arena betreiben“).
+- Ein öffentlicher Server. Bisher läuft er nur lokal und in Tests. Live-Arenen brauchen einen dauerhaft laufenden Server, Vercel reicht dafür nicht. Das fertige Paket dafür liegt bereit (`docs/11_SERVER.md`).
 - Ein Test der Live-Arena mit echten Menschen, echten Handys und Mobilfunk. Bisher: Bots, Desktop, Browser und eine künstlich verzögerte Leitung.
 - Der Google-Billing-Baustein in der App. Bis dahin gibt es nur Testzahlungen, und die sind auf einem öffentlichen Server aus.
 - Google-Anmeldung und Kaufprüfung sind gegen nachgebaute Google-Antworten getestet, nicht gegen Google selbst.

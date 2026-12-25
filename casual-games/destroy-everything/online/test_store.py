@@ -109,8 +109,9 @@ class ShopTests(Base):
         self.assertEqual(self.get("/shop",self.a)["owned"],["beam_rainbow"])
 
     def test_old_item_names_are_moved(self):
+        pid=self.pid(self.a)
         with self.game.connect() as db:
-            db.execute("INSERT INTO entitlements(player,item,source,granted) VALUES(?,?,?,?)",(self.pid(self.a),"skin_neon","order:o_old",1))
+            db.execute("INSERT INTO entitlements(player,item,source,granted) VALUES(?,?,?,?)",(pid,"skin_neon","order:o_old",1))
             store.migrate(db,self.now)
         self.assertEqual(self.get("/shop",self.a)["owned"],["mech_neon"])
 

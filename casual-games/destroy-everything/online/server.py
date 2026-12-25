@@ -7,9 +7,11 @@ import json
 import os
 import re
 import secrets
+import signal
 import sqlite3
 import time
 import threading
+import traceback
 from arena import ArenaHub,ArenaError
 from common import APIError,fail,password_hash,password_ok,token_hash,day_of
 import services
@@ -18,6 +20,7 @@ import community
 import google_api
 import admin_api
 import live
+import gate
 import db as dbx
 def db_is_pg(db): return getattr(db,"postgres",False)
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -127,7 +130,7 @@ class Game:
         if RESERVED.match(name) or db.execute("SELECT id FROM players WHERE name=?",(name,)).fetchone(): fail(409,"Name unavailable")
         if client:
             # At most 20 new accounts per address and day. Only a hash that changes every day is kept.
-            key="reg:%d:%s" % (day_of(now),hashlib.sha256(("%d|%s" % (day_of(now),client)).encode()).hexdigest()[:32])
+            key="reg:%d:%s" % (day_of(now),hashlib.sha256(("%d|%s" % (day_of(now),gate.group(client))).encode()).hexdigest()[:32])
             db.execute("DELETE FROM login_failures WHERE key LIKE 'reg:%' AND key NOT LIKE ?",("reg:%d:%%" % day_of(now),))
             admin_api.check_lock(db,key,now)
             admin_api.record_failure(db,key,now,20,86400)
@@ -455,7 +458,10 @@ class Game:
     def _dispatch(self,method,path,body,token,now,query,client,checked,in_line=False):
         with self.connect() as db:
             dbx.lock_writes(db,"POST" if in_line else method)
-            if method=="GET" and path=="/health": return {"status":"ok","protocol":4}
+            if method=="GET" and path=="/health":
+                db.execute("SELECT 1").fetchone()
+                if self.arena.silent()>CLOCK_GONE: fail(503,"The arena clock has stopped")
+                return {"status":"ok","protocol":4}
             if path.startswith("/admin/api/"): return admin_api.dispatch(self,db,method,path,body,token,now,query)
             if method=="GET" and path=="/config": return dict(services.public_config(db,now),live_arena=self.realtime)
             if method=="GET" and path=="/site":
@@ -651,7 +657,7 @@ def site_csp():
 def body_limit(path):
     return 262144 if path=="/save" else 65536 if path=="/admin/api/config" else 16384
 def local_client(address):
-    return address in ("127.0.0.1","::1","::ffff:127.0.0.1")
+    return address in gate.LOCAL
 JSON_HEADERS=[("Cache-Control","no-store"),("X-Content-Type-Options","nosniff"),("Referrer-Policy","no-referrer")]
 
 def respond(game,method,raw_path,header,read_body,client_ip,origins,admin_remote):
@@ -702,35 +708,100 @@ def respond(game,method,raw_path,header,read_body,client_ip,origins,admin_remote
     except (ValueError,UnicodeError,OverflowError): return answer(400,{"error":"Invalid request"})
     except dbx.errors(): return answer(503,{"error":"Database unavailable"})
 
-def serve(path,host,port,origins,test_payments=False,admin_remote=False):
+AT_ONCE=48              # requests worked on at the same time; more only wait for each other and for the database
+CLOCK_GONE=5            # seconds without a step: something is badly wrong
+STOP_SECONDS=250        # the longest fight (co-op) takes 240 seconds
+
+def serve(path,host,port,origins,test_payments=False,admin_remote=False,behind_proxy=False,stop_seconds=STOP_SECONDS,ready=None):
+    """The permanently running server. ready(web, close_down) is called once it answers (tests)."""
     game=Game(path,test_payments)
+    entrance=gate.Gate()
+    places=threading.BoundedSemaphore(AT_ONCE)
+    warned=[]
     class Handler(BaseHTTPRequestHandler):
         server_version="DestroyEverything"
         sys_version=""
+        timeout=30          # somebody who never finishes a request does not keep a thread for ever
         def log_message(self,format,*args):
             pass
         def _handle(self):
-            if self.command=="GET" and live.wants_live(self): return live.serve(self,game,origins)
-            status,headers,data=respond(game,self.command,self.path,self.headers.get,self.rfile.read,self.client_address[0],origins,admin_remote)
+            who=gate.visitor(self.client_address[0],self.headers,behind_proxy)
+            if who=="unknown" and not behind_proxy and not warned:
+                warned.append(1)
+                print("Requests come through a proxy. Start the server with --behind-proxy, otherwise all visitors count as one.",flush=True)
+            wait=entrance.wait(who,urlsplit(self.path).path)
+            if wait: status,headers,data=429,[("Content-Type","application/json"),("Retry-After",str(wait))]+JSON_HEADERS,json.dumps({"error":"Too many attempts, try again in %d s" % wait}).encode()
+            elif self.command=="GET" and live.wants_live(self): return live.serve(self,game,origins,"" if local_client(who) else gate.group(who))
+            else: status,headers,data=self._answer(who)
             self.send_response(status)
             for name,value in headers: self.send_header(name,value)
             self.send_header("Content-Length",str(len(data)))
             self.end_headers()
             self.wfile.write(data)
-        do_GET=do_POST=do_OPTIONS=_handle
+        def _answer(self,who):
+            sorry=lambda status,text: (status,[("Content-Type","application/json")]+JSON_HEADERS,json.dumps({"error":text}).encode())
+            if not places.acquire(timeout=10): return sorry(503,"Server busy, please try again")
+            try: return respond(game,self.command,self.path,self.headers.get,self.rfile.read,who,origins,admin_remote)
+            except OSError: raise
+            except Exception:
+                traceback.print_exc()
+                return sorry(500,"Server error")
+            finally: places.release()
+        def _quiet(self):
+            # A phone that went away in the middle is no news for the log.
+            try: self._handle()
+            except OSError: self.close_connection=True
+        do_GET=do_POST=do_OPTIONS=_quiet
     stop=threading.Event()
+    leaving=threading.Event()
     def settle(result):
         try: game.settle_arena(result)
         except dbx.errors() as error: print("Arena %d could not be stored: %s" % (result["id"],type(error).__name__),flush=True)
     worker=threading.Thread(target=game.arena.run,args=(stop,settle),daemon=True)
+    web=ThreadingHTTPServer((host,port),Handler)
+    web.daemon_threads=True
+    def close_down(*_):
+        """First signal: no new arenas, running fights may end. Second signal: stop now."""
+        if leaving.is_set(): return stop.set()
+        leaving.set()
+        game.arena.close()
+        def wait():
+            print("Stopping: %d fights still running" % game.arena.running(),flush=True)
+            end=time.monotonic()+stop_seconds
+            while game.arena.running() and time.monotonic()<end and not stop.is_set(): time.sleep(0.1)
+            time.sleep(0.3)     # the last picture with the result is on its way
+            web.shutdown()
+        threading.Thread(target=wait,daemon=True).start()
+    def watch():
+        while not stop.wait(5):
+            if game.arena.silent()>30:
+                print("The arena clock has stopped, ending the server so that it is started again",flush=True)
+                os._exit(3)
+    if threading.current_thread() is threading.main_thread():
+        for name in ("SIGTERM","SIGINT"): signal.signal(getattr(signal,name),close_down)
     worker.start()
-    try:
-        web=ThreadingHTTPServer((host,port),Handler)
-        web.daemon_threads=True
-        web.serve_forever()
+    threading.Thread(target=watch,daemon=True).start()
+    if ready: ready(web,close_down)
+    try: web.serve_forever()
     finally:
         stop.set()
-        worker.join(timeout=2)
+        worker.join(timeout=12)     # results that are not stored yet
+        web.server_close()
+        print("Stopped",flush=True)
+
+def forget_again(game,older):
+    """After a backup was put back: whoever deleted their account since then stays deleted.
+    older: the database that was in use until now."""
+    with dbx.connect(older) as db:
+        gone=[(r["id"],r["created"]) for r in db.execute("SELECT id,created FROM players WHERE deleted=1").fetchall()]
+    count=0
+    with game.connect() as db:
+        dbx.lock_writes(db,"POST")
+        for pid,created in gone:
+            if db.execute("SELECT 1 FROM players WHERE id=? AND created=? AND deleted=0",(pid,created)).fetchone():
+                services.anonymize(db,pid,int(time.time()))
+                count+=1
+    return count
 
 def wsgi_app(game,origins,admin_remote):
     """WSGI entry (used on Vercel): same answers as the built-in server, but without live arenas."""
@@ -754,7 +825,9 @@ if __name__=="__main__":
     parser.add_argument("--host",default="127.0.0.1")
     parser.add_argument("--port",type=int,default=8080)
     parser.add_argument("--test-payments",action="store_true",help="allow test orders without real money (never on a public server)")
-    parser.add_argument("--admin-remote",action="store_true",help="answer /admin from other machines too (only behind TLS)")
+    parser.add_argument("--admin-remote",action="store_true",default=os.getenv("DESTROY_ADMIN_REMOTE","")=="1",help="answer /admin from other machines too (only behind TLS)")
+    parser.add_argument("--behind-proxy",action="store_true",default=os.getenv("DESTROY_BEHIND_PROXY","")=="1",help="visitors come through a TLS front (Caddy, nginx) that notes their address in X-Forwarded-For")
+    parser.add_argument("--forget-from",metavar="DB",help="after restoring a backup: delete the accounts again that are deleted in DB, then exit")
     parser.add_argument("--create-admin",metavar="NAME",help="create an admin account and exit; password from DESTROY_ADMIN_PASSWORD or prompt")
     parser.add_argument("--role",default="owner",choices=admin_api.ROLES)
     args=parser.parse_args()
@@ -771,5 +844,8 @@ if __name__=="__main__":
         where="your server's /admin" if dbx.is_postgres(args.db) else "http://127.0.0.1:%d/admin" % args.port
         print("Admin %s (%s) created. Dashboard: %s" % (args.create_admin,args.role,where))
         sys.exit(0)
+    if args.forget_from:
+        print("Accounts deleted again: %d" % forget_again(Game(args.db),args.forget_from))
+        sys.exit(0)
     print("Destroy Everything server on http://%s:%d  (dashboard: /admin, test payments: %s)" % (args.host,args.port,"on" if args.test_payments else "off"),flush=True)
-    serve(args.db,args.host,args.port,{x for x in os.getenv("DESTROY_ORIGINS","").split(",") if x},args.test_payments,args.admin_remote)
+    serve(args.db,args.host,args.port,{x for x in os.getenv("DESTROY_ORIGINS","").split(",") if x},args.test_payments,args.admin_remote,args.behind_proxy)

@@ -49,7 +49,7 @@ Legende: ✅ fertig und getestet · 🟡 teilweise · 🧩 vorbereitet, nicht in
 | Boss Rush | ✅ | 60 s, 3 Bosse |
 | Daily Rush | ✅ | Tagesseed, einmalige Belohnung, Zeitmanipulationsschutz |
 | Online 1v1 rundenbasiert | ✅ (lokal) | Angriff/Block/Aufladen, Elo-Saison |
-| Live FFA / Koop / 2v2 TDM | ✅ (lokal) | Seit Paket 105: Dauerverbindung (WebSocket), Spielersuche, Lobby-Code, Boss. Kein Hosting |
+| Live FFA / Koop / 2v2 TDM | ✅ (lokal) | Seit Paket 105: Dauerverbindung (WebSocket), Spielersuche, Lobby-Code, Boss. Server-Paket fertig (Paket 106), nicht gehostet |
 | Duelle privat | ✅ (lokal) | über Lobby |
 | Adventure, Hardcore, Farming, Boss Hunt, Sandbox, Dungeons, Raids, Battle Royale, Guild Wars, Domination | ❌ | geplant, siehe Konzept |
 

@@ -9,6 +9,7 @@ import decimal
 import os
 import re
 import sqlite3
+import threading
 
 # Tables whose INSERT should report the new id (sqlite: cursor.lastrowid).
 ID_TABLES = {"players","guilds","matches","lobbies","world_boss_hits","admins","audit","saves","gifts","tickets","ticket_messages","reports","guild_posts","events"}
@@ -93,9 +94,28 @@ def lock_writes(db,method):
     else:
         db.execute("BEGIN IMMEDIATE" if method=="POST" else "BEGIN")
 
+# After a restart hundreds of players come back in the same second. Postgres refuses connections beyond its
+# limit (100 by default), so they wait here for each other. Never open a second connection inside a first one.
+PLACES=threading.BoundedSemaphore(int(os.getenv("DESTROY_DB_CONNECTIONS","40")))
+
+@contextlib.contextmanager
+def _place(target):
+    if not is_postgres(target):
+        yield
+        return
+    if not PLACES.acquire(timeout=15):
+        import psycopg
+        raise psycopg.OperationalError("no free database connection")
+    try: yield
+    finally: PLACES.release()
+
 @contextlib.contextmanager
 def connect(target):
     """Commit on success, roll back on error, always close."""
+    with _place(target),_connect(target) as db: yield db
+
+@contextlib.contextmanager
+def _connect(target):
     if is_postgres(target):
         db=PgConnection(target)
     else:

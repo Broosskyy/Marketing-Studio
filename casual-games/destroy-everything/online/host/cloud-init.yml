@@ -1,0 +1,30 @@
+#cloud-config
+# Text für das Feld "Cloud config" / "User data" beim Anlegen eines neuen Servers mit Ubuntu 24.04.
+# Er installiert Docker, schaltet Sicherheitsupdates und Firewall ein, holt nur den Server-Ordner aus dem
+# Repository und startet alles. Die zwei Zeilen unter ANPASSEN vorher ändern. Hier gehören keine Passwörter hinein.
+package_update: true
+package_upgrade: true
+packages: [docker.io, docker-compose-v2, docker-buildx, git, openssl, ufw, unattended-upgrades]
+write_files:
+  - path: /opt/destroy-everything/erster-start.sh
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      # ---------- ANPASSEN ----------
+      ADRESSE="spiel.example.de"
+      SPIELSEITE="https://broosskyy.github.io"
+      # ------------------------------
+      cd /opt/destroy-everything
+      git clone -q --filter=blob:none --sparse --branch main https://github.com/Broosskyy/Marketing-Studio.git code
+      git -C code sparse-checkout set casual-games/destroy-everything/online
+      ln -sfn /opt/destroy-everything/code/casual-games/destroy-everything/online/host/server.sh /usr/local/bin/destroy
+      destroy einrichten "$ADRESSE" "$SPIELSEITE"
+      destroy start
+runcmd:
+  - [ufw, allow, OpenSSH]
+  - [ufw, allow, 80/tcp]
+  - [ufw, allow, "443"]
+  - [ufw, --force, enable]
+  - [systemctl, enable, --now, docker]
+  - [bash, -c, "/opt/destroy-everything/erster-start.sh > /opt/destroy-everything/erster-start.log 2>&1"]

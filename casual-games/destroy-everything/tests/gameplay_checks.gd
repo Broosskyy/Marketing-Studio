@@ -4543,6 +4543,14 @@ func _run() -> void:
 	ov._close_arena()
 	ov._got_arena(arena_state.call(399,{},[near_enemy]))
 	check(ov.arena_data.is_empty() and ov.arena_field.display_positions.is_empty(),"arena: what was closed stays closed")
+	# The server went away in the middle of a fight and came back without it.
+	ov.arena_closed = -1
+	ov._got_arena(arena_state.call(410,{},[near_enemy]))
+	ov._arena_hold("attack",true)
+	ov._got_arena({"arena":null})
+	check(ov.arena_data.is_empty() and not ov.arena_box.visible and ov.arena_hold.is_empty() and ov.status.text.contains("neu gestartet"),"arena: a fight the server lost is explained: "+ov.status.text)
+	var restarting := RegEx.create_from_string('RESTARTING = "([^"]+)"').search(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://online/arena.py")))
+	check(restarting!=null and ov.ERRORS_DE.has(restarting.get_string(1)),"arena: the restart notice is translated")
 	# Every refusal the server can answer in lobby and arena has German words.
 	var refusals := RegEx.create_from_string('fail\\((?:403|404|409|503),"([^"]+)"').search_all(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://online/server.py"))).map(func(hit): return hit.get_string(1)).filter(func(line): return ["obby","rena","search","ready","riend required","Invitation","Host"].any(func(part): return line.contains(part)) and not line.contains("endpoint"))
 	check(refusals.size()>=12 and refusals.all(func(line): return ov.ERRORS_DE.has(line)),"arena and lobby refusals are translated: "+str(refusals.filter(func(line): return not ov.ERRORS_DE.has(line))))

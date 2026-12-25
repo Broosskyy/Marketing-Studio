@@ -1071,3 +1071,23 @@ Anlass: „Weitermachen auch online multiplayer". Die Live-Arena gab es nur als 
 - **Nicht geprüft:** echte Menschen, echte Handys, Mobilfunk, ein gehosteter Server.
 - **Spielstände:** kein neues Feld.
 - **Geprüft:** Spieltest 1593, Online-Gesamttest 70, Server 19/27/13/16/22/5, Layout in drei Größen und beiden Sprachen, dazu Kamera-Aussparung, Stand nach 450 Läufen und die Online-Seiten in fünf Formen, Sprachscan, Dauertest, Web-Ausgabe: erster Aufruf 10/10, Update 10/10, Spielstand-Umzug 9/9, App-Wechsel 9/9.
+
+## Paket 106 · Server-Paket: Zuhause für den Mehrspieler (25.12.2026)
+
+Anlass: „Weitermachen". Der Mehrspieler aus Paket 105 war fertig, hatte aber keinen Ort, an dem er laufen kann. Version bleibt 1.0.0-beta.4. **Gemietet oder veröffentlicht ist nichts.**
+
+- **Fertiges Paket** (`online/host/`): Verschlüsselung (Caddy), Spielserver, Postgres und tägliche Sicherung in einem Ordner. Ein Befehl für alles: einrichten, starten, nachsehen, sichern, zurückspielen, aktualisieren, messen. Für einen neuen Mietserver gibt es einen Text, der alles selbst einrichtet (`cloud-init.yml`). Anleitung mit Kosten: `docs/11_SERVER.md`.
+- **Sicherheitslücke geschlossen, bevor sie jemand treffen konnte:** Stand der Server hinter einem Vorschalt-Server auf derselben Maschine, hielt er jeden Besucher für „von hier". Das Dashboard wäre von außen erreichbar und die Grenze für neue Konten aus gewesen. Jetzt zählt die echte Adresse, und ein nicht angemeldeter Vorschalt-Server führt zu mehr Sperre statt zu weniger. Vercel war nicht betroffen.
+- **Grenzen je Anschluss:** 30 Anmeldeversuche pro Minute, 40 Live-Verbindungen, 80 Anfragen pro Sekunde. IPv6 zählt je Haushalt (/64). Nur im Arbeitsspeicher, nichts wird aufgeschrieben.
+- **Neustart ohne abgebrochene Kämpfe:** Der Server nimmt keine neuen Arenen mehr an, sagt das den Spielern und wartet, bis die laufenden zu Ende sind.
+- **Update mit Rückfall:** sichert, baut, wechselt. Läuft die neue Fassung nicht, kommt die alte nach wenigen Sekunden zurück.
+- **Zurückspielen:** zuerst in eine zweite Datenbank, eine kaputte Datei ändert also nichts. Seitdem gelöschte Konten bleiben gelöscht.
+- **Überlast und Hänger:** Braucht ein Schritt zu lange, starten keine neuen Arenen. Ein Fehler beim Verschicken hält nicht mehr alle Arenen an, und ein stehender Server startet sich selbst neu. Nach einem Neustart stellen sich die Spieler für die Datenbank an, statt sie zu überrennen.
+- **Dashboard:** Die Startliste prüft Sicherung und Live-Arenen selbst, die Übersicht zeigt die Auslastung.
+- **Spiel:** Geht eine Arena durch einen Absturz des Servers verloren, sagt das Spiel es. Vorher sprang es kommentarlos zurück.
+- **Fehler auf der Webseite behoben:** Wer gleich nach dem Tippen auf einen Reiter im Konto schrieb, dessen Eingaben löschte der nachkommende Seitenaufbau. Fiel auf, weil die Klickprüfung in einem von drei Läufen rot war.
+- **Neue Prüfungen:** `online/test_gate.py` (17) und `online/host/check.py` (startet das ganze Paket, 40 Punkte). Beide laufen auf GitHub, das Paket mit dem neuesten Docker und mit dem aus Ubuntu 24.04.
+- **Browser:** Web-Ausgabe durch das komplette Paket gespielt: 20,2 Schritte pro Sekunde, Neuverbindung nach Abbruch (einmalige Prüfung).
+- **Nicht geprüft:** ein echter Mietserver, ein echtes Zertifikat, IPv6. Ein Alarm bei Ausfall fehlt noch.
+- **Geprüft:** Spieltest 1595, Online-Gesamttest 70, Server 19/27/13/17/16/22/5 (SQLite und Postgres), Server-Paket 40, Webseite 20 in neun von neun Läufen, Dashboard 19, Online-Seiten in 360x640.
+- **Spielstände:** kein neues Feld.

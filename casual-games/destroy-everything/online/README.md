@@ -13,7 +13,7 @@ python3 server.py --test-payments                          # Server starten: htt
   - Ohne diese Startoption und in allen Release-Builds bleibt das Spiel offline.
 - **Demo-Daten:** `DESTROY_ADMIN_PASSWORD=... python3 dev/seed_demo.py` (Server mit `--test-payments` auf Port 8787 bzw. `DESTROY_URL`).
 - **Webseite:** http://127.0.0.1:8080/ (Registrieren, Anmelden, Konto, Downloads, Support).
-- **Tests:** `python3 -m unittest test_server test_arena test_live test_services test_store test_google`. Klick-Prüfungen im Browser: `dev/admin_ui_check.js`, `dev/site_ui_check.js`. Der Ende-zu-Ende-Test im Spiel ist `tools/online_e2e.gd` (siehe Kopf der Datei).
+- **Tests:** `python3 -m unittest test_server test_arena test_live test_gate test_services test_store test_google`. Klick-Prüfungen im Browser: `dev/admin_ui_check.js`, `dev/site_ui_check.js`. Der Ende-zu-Ende-Test im Spiel ist `tools/online_e2e.gd` (siehe Kopf der Datei).
 
 ### Was der Server kann
 
@@ -33,19 +33,22 @@ python3 server.py --test-payments                          # Server starten: htt
 | Sicherheit | Admin-Konten getrennt von Spielerkonten. Zwei-Faktor-Anmeldung mit Authenticator-App (Pflicht mit `DESTROY_REQUIRE_TOTP=1`). 5 Fehlversuche führen zu 5 Minuten Sperre (Spieler: 10 Fehlversuche, 10 Minuten), in der Datenbank gezählt. Sitzung 8 Stunden. Strenge Content-Security-Policy, kein Inline-Skript. Gesperrte Spieler verschwinden aus den Ranglisten. |
 
 ### Live-Arena betreiben
+- **Fertiges Paket:** `host/` mit Verschlüsselung, Postgres, täglicher Sicherung und Update mit Rückfall. Anleitung: `docs/11_SERVER.md`. Die Punkte hier gelten, wenn du selbst etwas davorschaltest.
 - Braucht **einen** dauerhaft laufenden Prozess (`server.py`). Auf Vercel gibt es keine Live-Arenen, das Spiel sagt das den Spielern dort selbst.
+- Hinter einem Vorschalt-Server immer mit `--behind-proxy` starten (oder `DESTROY_BEHIND_PROXY=1`), und er muss die Adresse des Besuchers in `X-Forwarded-For` anhängen. Sonst zählen alle Besucher als einer.
+- Beim Beenden (`SIGTERM`, Strg+C) nimmt der Server keine neuen Arenen an und lässt laufende Kämpfe höchstens 250 Sekunden zu Ende gehen. Ein zweites Signal beendet ihn sofort.
 - Der Vorschalt-Server (TLS) muss WebSocket-Verbindungen durchreichen: bei nginx für `/arena/live` `proxy_http_version 1.1`, die Kopfzeilen `Upgrade` und `Connection` und ein `proxy_read_timeout` über 30 Sekunden. Klappt die Dauerverbindung nicht, fragt das Spiel mit normalen Anfragen weiter, dann ruckelt es mehr.
 - Die Webseite, auf der das Spiel liegt, muss in `DESTROY_ORIGINS` stehen. Andere Seiten weist die Dauerverbindung ab.
-- Laufende Kämpfe stehen nur im Speicher und enden mit einem Neustart. Punkte und Belohnungen fertiger Kämpfe stehen in der Datenbank.
+- Laufende Kämpfe stehen nur im Speicher und gehen bei einem Absturz verloren. Punkte und Belohnungen fertiger Kämpfe stehen in der Datenbank.
 - Grenzen: 300 verbundene Spieler. Gemessen auf 4 Kernen: 64 Arenen mit 256 Spielern brauchen im Mittel 21 von 50 ms je Schritt, 18 KB/s je Spieler.
 - Werkzeuge: `dev/arena_load.py` (Last), `dev/arena_bots.py` (Balance mit Bots), `dev/slow_line.py` mit `tools/arena_lag.gd` (schlechte Leitung).
 
 ### Auf Vercel betreiben
 Anleitung: `docs/09_VERCEL.md`. Der Server nutzt dort Postgres (`DATABASE_URL`); lokal bleibt SQLite.
-Tests gegen Postgres: `DESTROY_TEST_DATABASE_URL=postgresql://… python3 -m unittest test_server test_arena test_live test_services test_store test_google`. **Achtung:** Das löscht diese Datenbank.
+Tests gegen Postgres: `DESTROY_TEST_DATABASE_URL=postgresql://… python3 -m unittest test_server test_arena test_live test_gate test_services test_store test_google`. **Achtung:** Das löscht diese Datenbank.
 
 ### Bevor das öffentlich gehen kann (nicht erledigt, braucht deine Freigabe)
-- Hosting: Vercel ist vorbereitet (siehe oben), Backups und Überwachung fehlen noch. Kosten werden vorher geklärt.
+- Hosting: Vercel (ohne Live-Arenen) und ein eigener Server (`docs/11_SERVER.md`) sind vorbereitet. Kosten werden vorher geklärt.
 - E-Mail für Passwort-Vergessen fehlt. Bis dahin setzt der Support das Passwort im Dashboard zurück.
 - Zugangsdaten für Google-Anmeldung und Kaufprüfung, Google-Billing-Baustein in der App, AdMob-Serverbestätigung.
 - Datenschutzerklärung und Impressum anpassen.

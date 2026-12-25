@@ -11,7 +11,7 @@ const BOARD = { score_week: "World Eater: beste Punktzahl (Woche)", endless_day:
 const STEP = {
   imprint: "Impressum eingetragen", privacy: "Datenschutzerklärung eingetragen", support_email: "Support-E-Mail eingetragen",
   web: "Link zur Web-Version", android: "Link zu Google Play oder APK", ios: "Link zum App Store (iPhone)", totp: "Zwei-Faktor bei allen Admins",
-  second_admin: "Zweites Admin-Konto (Ersatz)", no_test_payments: "Testzahlungen ausgeschaltet", database: "Postgres-Datenbank (für den Betrieb im Internet)",
+  second_admin: "Zweites Admin-Konto (Ersatz)", no_test_payments: "Testzahlungen ausgeschaltet", database: "Postgres-Datenbank (für den Betrieb im Internet)", backup: "Sicherung der Datenbank jünger als 36 Stunden", live: "Live-Arenen möglich (dauerhaft laufender Server)",
   google_sign_in: "Google-Anmeldung eingerichtet", play_billing: "Google-Play-Kaufprüfung eingerichtet (oder Shop zu)", version: "Aktuelle Version eingetragen",
 };
 Object.assign(ERRORS, {

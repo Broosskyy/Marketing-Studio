@@ -11,10 +11,12 @@ import socket
 import struct
 import threading
 import time
+import db as dbx
 
 GUID=b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 MAX_LINKS=300
 MAX_OPEN=MAX_LINKS+60     # with those that have not signed in yet
+MAX_PER_ADDRESS=40        # one line must not take all places; many phones can share one address
 MAX_MESSAGE=512
 MESSAGES_PER_SECOND=60
 SIGN_IN_SECONDS=8
@@ -24,15 +26,16 @@ CHECK_SESSION_SECONDS=30
 
 class Closed(Exception): pass
 
-_open=0
+_open={}
 _open_lock=threading.Lock()
 
-def _count(change):
-    """False if there are too many connections already."""
-    global _open
+def _count(address,change):
+    """False if there are too many connections already, in all or from this address."""
     with _open_lock:
-        if change>0 and _open>=MAX_OPEN: return False
-        _open+=change
+        mine=_open.get(address,0)
+        if change>0 and (sum(_open.values())>=MAX_OPEN or (address and mine>=MAX_PER_ADDRESS)): return False
+        _open[address]=mine+change
+        if not _open[address]: del _open[address]
         return True
 
 def frame(data,opcode=1):
@@ -135,8 +138,8 @@ def drain(sock,seconds=2.0):
 def wants_live(handler):
     return handler.path.split("?")[0]=="/arena/live" and "websocket" in str(handler.headers.get("Upgrade","")).lower()
 
-def serve(handler,game,origins):
-    """Runs in the thread of this connection until it ends."""
+def serve(handler,game,origins,address=""):
+    """Runs in the thread of this connection until it ends. address: who is calling; empty for this machine."""
     def refuse(status):
         handler.send_response(status)
         handler.send_header("Content-Length","0")
@@ -150,9 +153,9 @@ def serve(handler,game,origins):
     origin,host=handler.headers.get("Origin"),str(handler.headers.get("Host") or "")
     if origin and origin not in origins and origin not in ("http://"+host,"https://"+host): return refuse(403)
     hub=game.arena
-    if len(hub.links)>=MAX_LINKS or not _count(1): return refuse(503)
+    if len(hub.links)>=MAX_LINKS or not _count(address,1): return refuse(503)
     try: _talk(handler,game,hub,key)
-    finally: _count(-1)
+    finally: _count(address,-1)
 
 def _talk(handler,game,hub,key):
     from arena import ArenaError
@@ -184,13 +187,16 @@ def _talk(handler,game,hub,key):
             if count>MESSAGES_PER_SECOND: return link.close(4008,"Too many messages")
             if now-checked>CHECK_SESSION_SECONDS:
                 checked=now
-                if game.who(token)!=pid: return link.close(4401,"Sign in required")
+                try: gone=game.who(token)!=pid
+                except dbx.errors(): gone=False     # the database is busy: no reason to throw anybody out of a fight
+                if gone: return link.close(4401,"Sign in required")
             if not isinstance(message,dict): raise ValueError
             if type(message.get("ping")) is int: link.answer(json.dumps({"pong":message["ping"]&0xffffffff}).encode())
             else:
                 try: hub.steer(pid,message)
                 except ArenaError: pass     # the arena ended a moment ago
     except (Closed,OSError): pass
+    except dbx.errors(): link.close(1013,"Try again")
     except (ValueError,RecursionError): link.close(1008,"Invalid message")
     finally:
         with hub.lock:
