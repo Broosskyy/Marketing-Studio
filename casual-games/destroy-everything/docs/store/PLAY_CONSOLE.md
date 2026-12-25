@@ -16,6 +16,7 @@ Stand 25.12.2026, für die Offline-Ausgabe 1.0.0-beta.4. Alle Antworten passen z
 - Name, Anschrift und E-Mail stehen danach öffentlich in der Datenschutzerklärung. Wer seine Privatadresse nicht zeigen will, klärt das vorher (z. B. Geschäftsadresse).
 - **Paketname:** `com.broosskyy.destroyeverything`. Nach dem ersten Hochladen lässt er sich nie mehr ändern.
 - **Händlerstatus:** Google fragt, ob du mit deinen Apps Geld verdienst oder verdienen willst (Käufe, Werbung, Preis). Als Händler zeigt Google Play deine Anschrift und Telefonnummer öffentlich, laut Google ab 01.03.2027. Falsche Angaben verstoßen gegen den Vertrag mit Google. Die Offline-Ausgabe verkauft nichts, geplant sind Käufe aber: im Zweifel vorher beraten lassen und den Status ändern, bevor Käufe oder Werbung dazukommen.
+- **Käufe:** Erst mit der Online-Ausgabe. Zahlungsprofil, Produkte, Testkäufer und Schlüssel stehen Schritt für Schritt in `docs/13_GOOGLE_KAEUFE.md`.
 
 **Upload-Schlüssel erzeugen (Windows, PowerShell; vorher Java 17 installieren, z. B. Temurin):**
 ```powershell

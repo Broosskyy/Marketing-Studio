@@ -59,6 +59,8 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--muted); font-weight: 500; font-size: 12px; }
 td.num, th.num { text-align: right; }
+td .row { min-width: 190px; gap: 5px; }
+td .row button { padding: 5px 8px; font-size: 13px; }
 tr.click { cursor: pointer; }
 tr.click:hover td { background: var(--surface-2); }
 .table-wrap { overflow-x: auto; }
