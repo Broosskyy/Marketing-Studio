@@ -1,0 +1,21 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 627, median 16,7 ms, p95 31,1 ms, p99 128,3 ms, average fps 47,3, v-sync off
+main thread median 13,5 ms, graphics card median 5,7 ms, desktop 1920x1200
+memory 788 MiB
+passed 14, failed 0, errors 0
+
+PASS  character editor opens   t=14,7
+PASS  base_f1 is there   t=15,0
+PASS  base_f1: all hairstyles, outfits and sliders work   t=15,0
+PASS  base_f2 is there   t=15,5
+PASS  base_f2: all hairstyles, outfits and sliders work   t=15,5
+PASS  base_m1 is there   t=15,9
+PASS  base_m1: all hairstyles, outfits and sliders work   t=15,9
+PASS  base_m2 is there   t=16,4
+PASS  base_m2: all hairstyles, outfits and sliders work   t=16,4
+PASS  random characters without an error   t=16,8
+PASS  own character has the hero skeleton   t=16,8
+PASS  two models stand side by side   t=21,2
+PASS  model numbers are counted: Triangles: 193,008, Materials: 8   Bones: 48   t=21,3
+PASS  back in the city   t=23,4

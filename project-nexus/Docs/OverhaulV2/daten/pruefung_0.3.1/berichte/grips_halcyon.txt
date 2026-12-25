@@ -1,0 +1,21 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 24451, median 16,7 ms, p95 22,2 ms, p99 144,1 ms, average fps 50,6, v-sync off
+main thread median 11,8 ms, graphics card median 8,1 ms, desktop 1920x1200
+memory 665 MiB
+passed 13, failed 1, errors 0
+
+PASS  depth on halcyon vesper is really measured: 228323 points of the figure, 5433 of the weapon, pushed into the chest it reads 104.0 mm   t=14,8
+PASS  vesper sits right on halcyon in 24 motions   t=52,5
+PASS  depth on halcyon lark is really measured: 230293 points of the figure, 10756 of the weapon, pushed into the chest it reads 86.6 mm   t=57,8
+PASS  lark sits right on halcyon in 24 motions   t=98,5
+PASS  lark_evo sits right on halcyon in 24 motions   t=140,6
+PASS  sirocco sits right on halcyon in 24 motions   t=181,4
+FAIL  gravel sits right on halcyon in 24 motions   jump: left palm 22.9 | dodge: left palm 30.0   t=225,3   [step / , hero (0.00, 0.12, 79.00) v 0 flying False form Civilian health 100 energy 60 dead False, foes 3, locked False, scale 1]
+PASS  longshore sits right on halcyon in 24 motions   t=269,5
+PASS  helix sits right on halcyon in 24 motions   t=313,4
+PASS  arclight sits right on halcyon in 24 motions   t=363,8
+PASS  triad sits right on halcyon in 24 motions   t=406,0
+PASS  triad_2 sits right on halcyon in 24 motions   t=449,2
+PASS  triad_3 sits right on halcyon in 24 motions   t=491,8
+PASS  the body under test was always the wanted one   t=491,8

@@ -1,0 +1,23 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 11900, median 16,7 ms, p95 17,9 ms, p99 26,5 ms, average fps 58,8, v-sync off
+main thread median 6,4 ms, graphics card median 4,4 ms, desktop 1920x1200
+memory 666 MiB
+passed 16, failed 0, errors 0
+
+PASS  15 rooms with their own light stand in the world   t=12,8
+PASS  27 places inside lie in a room with its own light   t=12,8
+PASS  tea_door to tea_inside at 13.0 h: room tea_house, exposure 0,09 to 1,02, fastest change 0,5 stops per second, lamps change by at most 0 % per frame, lens turned 0 times while standing, longest frame 53 ms   t=25,3
+PASS  station_door to station_inside at 13.0 h: room station_hall, exposure 0,17 to 0,52, fastest change 0,5 stops per second, lamps change by at most 0 % per frame, lens turned 0 times while standing, longest frame 73 ms   t=39,3
+PASS  lab_door to lab_inside at 13.0 h: room research_lab, exposure 0,09 to 0,19, fastest change 0,5 stops per second, lamps change by at most 0 % per frame, lens turned 0 times while standing, longest frame 17 ms   t=51,9
+PASS  foundry_door to foundry_inside at 13.0 h: room foundry, exposure 0,82 to 1,39, fastest change 0,8 stops per second, lamps change by at most 0 % per frame, lens turned 0 times while standing, longest frame 17 ms   t=66,4
+PASS  garage_door to garage_inside at 13.0 h: room garage, exposure 0,82 to 0,78, fastest change 0,4 stops per second, lamps change by at most 0 % per frame, lens turned 0 times while standing, longest frame 23 ms   t=80,9
+PASS  arcade_door to arcade_cab_1 at 13.0 h: room arcade, exposure 0,75 to 0,86, fastest change 0,1 stops per second, lamps change by at most 0 % per frame, lens turned 0 times while standing, longest frame 17 ms   t=96,4
+PASS  customs_door to customs_office at 13.0 h: room customs_house, exposure 0,64 to 1,16, fastest change 0,5 stops per second, lamps change by at most 0 % per frame, lens turned 0 times while standing, longest frame 26 ms   t=112,7
+PASS  tea_door to tea_inside at 22.0 h: room tea_house, exposure 0,74 to 0,97, fastest change 0,5 stops per second, lamps change by at most 4 % per frame, lens turned 0 times while standing, longest frame 25 ms   t=125,2
+PASS  station_door to station_inside at 22.0 h: room station_hall, exposure 1,01 to 0,98, fastest change 1,1 stops per second, lamps change by at most 5 % per frame, lens turned 0 times while standing, longest frame 20 ms   t=139,2
+PASS  lab_door to lab_inside at 22.0 h: room research_lab, exposure 0,28 to 0,24, fastest change 0,7 stops per second, lamps change by at most 4 % per frame, lens turned 0 times while standing, longest frame 21 ms   t=151,8
+PASS  foundry_door to foundry_inside at 22.0 h: room foundry, exposure 0,90 to 1,41, fastest change 0,8 stops per second, lamps change by at most 4 % per frame, lens turned 0 times while standing, longest frame 17 ms   t=166,3
+PASS  garage_door to garage_inside at 22.0 h: room garage, exposure 1,13 to 0,92, fastest change 0,7 stops per second, lamps change by at most 6 % per frame, lens turned 0 times while standing, longest frame 23 ms   t=180,8
+PASS  arcade_door to arcade_cab_1 at 22.0 h: room arcade, exposure 1,17 to 0,94, fastest change 0,5 stops per second, lamps change by at most 5 % per frame, lens turned 0 times while standing, longest frame 25 ms   t=196,3
+PASS  customs_door to customs_office at 22.0 h: room customs_house, exposure 0,76 to 1,20, fastest change 0,5 stops per second, lamps change by at most 4 % per frame, lens turned 0 times while standing, longest frame 18 ms   t=212,6

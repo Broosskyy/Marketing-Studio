@@ -1,0 +1,30 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 10326, median 17,0 ms, p95 36,8 ms, p99 50,7 ms, average fps 48,4, v-sync off
+main thread median 14,3 ms, graphics card median 7,1 ms, desktop 1920x1200
+memory 681 MiB
+passed 21, failed 0, errors 0
+
+PASS  the squad walks its route (2,8 m, Patrol)   t=18,4
+PASS  takedown from behind while crouched, the others noticed nothing (2 left)   t=29,5
+PASS  standing in view at 13 m: recognised after 0,9 s, suspicion first True, alarm raised True   t=47,2
+PASS  the whole squad joins   t=48,8
+PASS  after losing sight they search (Search, Search)   t=59,7
+PASS  and return to the route   t=75,7
+PASS  slow steps stay unheard, running is heard (Suspicious)   t=79,5
+PASS  Trooper: 18 shots, clips back cover guard mantle move point sneak   t=92,5
+PASS  Breacher: 24 shots, clips back guard mantle move point shield_hold   t=107,0
+PASS  Marksman: 2 shots, clips aim_kneel back guard mantle move point   t=118,5
+PASS  Engineer: 17 shots, clips back deploy guard mantle move point throw   t=131,4
+PASS  a breacher without a shield still rams (shield broken True, now Fight)   t=143,4
+  TEXT 08_surrender: leaves the screen: +26 credits
+PASS  two leaders down breaks the nerve: 1 of 2 give up, morale 0,10   t=145,9
+PASS  the squad reports that it is done   t=146,1
+PASS  those who gave up are recalled   t=154,2
+PASS  a squad of five is beaten in 8 s, 0 defeats, lowest health and shield 97 %   t=162,5
+PASS  the hound attacks (134 damage), overheats (True, heat 0,82) and lies open (160 from 100)   t=175,6
+PASS  frost quenches the furnace   t=180,6
+PASS  the wraith: bullet 15 of 100, lightning 100, hits with squares and blades for 147   t=207,8
+PASS  elite kinds: Plated Lancer Plated: health 170 to 289, 40 became 6; Charged Lancer Charged: health 170 to 289, 40 became 40; Mending Lancer Mending: health 170 to 289, 40 became 40; Swift Lancer Swift: health 170 to 289, 40 became 40; Volatile Skitter Volatile: health 75 to 127, 40 became 40   t=214,8
+  TEXT 14_camp: leaves the screen: 3 × Loose Voxel
+PASS  camp with 4 enemies cleared in 8 s   t=226,2

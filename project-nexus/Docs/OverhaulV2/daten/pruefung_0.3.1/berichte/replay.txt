@@ -1,0 +1,99 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 41496, median 16,7 ms, p95 25,3 ms, p99 37,5 ms, average fps 55,8, v-sync off
+main thread median 8,9 ms, graphics card median 5,2 ms, desktop 1920x1200
+memory 715 MiB
+passed 89, failed 0, errors 0
+
+PASS  the Fold difficulty is open after chapter 6   t=15,9
+PASS  Fold can be chosen in the menu   t=16,7
+PASS  enemies hit twice as hard (2,00)   t=16,7
+PASS  Fold is still chosen after loading the settings   t=16,7
+PASS  Normal can be chosen again   t=16,8
+PASS  chapter 2 can be played again   t=17,2
+PASS  step ch2/garage   t=20,8
+PASS  "Look into locker 44" can be used   t=39,5
+PASS  the locker is optional and found   t=40,7
+PASS  "Read the scanner" can be used   t=57,5
+PASS  step ch2/drive   t=59,4
+PASS  the car can be boarded   t=76,1
+PASS  step ch2/chase   t=86,5
+PASS  a car in the water comes back onto the road beside it (0,8 m, height 0,4)   t=86,6
+PASS  the van is stopped (bot moved 5, 39 s)   t=125,9
+PASS  ch2 ends with a result   t=149,7
+PASS  ch2: no label of the result runs into its value   t=150,7
+PASS  control returns after ch2   t=151,3
+PASS  chapter 3 can be played again   t=151,4
+PASS  step ch3/gate   t=151,4
+PASS  flying into the yard raises the alarm   t=155,8
+  TEXT 08_ch3_alarm: leaves the screen: Cinder Engineer defeated
+PASS  the loud way clears the yard   t=168,1
+PASS  step ch3/yard   t=168,1
+PASS  "Cut the ropes" can be used   t=180,8
+PASS  "Cut the ropes" can be used   t=193,5
+PASS  "Cut the ropes" can be used   t=206,6
+PASS  "Read the freight list" can be used   t=220,2
+PASS  step ch3/vault   t=221,2
+PASS  "Open the vault" can be used   t=229,2
+PASS  step ch3/out   t=233,0
+PASS  quiet stays quiet   t=233,0
+PASS  ch3 ends with a result   t=276,4
+PASS  ch3: no label of the result runs into its value   t=277,4
+PASS  control returns after ch3   t=277,9
+PASS  chapter 4 can be played again   t=277,9
+PASS  "Climb down" can be used   t=278,5
+PASS  step ch4/light   t=280,8
+PASS  the suit is folded away   t=280,8
+PASS  a fall ends on the last safe spot   t=284,0
+PASS  the first platform carries Juno (4 s)   t=289,0
+PASS  the light reaches the lens (5 turns)   t=317,1
+PASS  step ch4/valves   t=318,0
+PASS  valve 1 turns   t=327,1
+PASS  one open valve lifts both rafts half way   t=327,1
+PASS  valve 2 turns   t=343,8
+PASS  valve 1 turns   t=360,4
+PASS  valve 1 turns   t=368,8
+PASS  the left raft carries Juno (4 s)   t=376,1
+PASS  valve 3 turns   t=378,3
+PASS  valve 2 turns   t=402,2
+PASS  the right raft carries Juno (4 s)   t=409,5
+PASS  step ch4/climb   t=410,1
+PASS  the last mirror starts the platforms   t=411,7
+PASS  the jump course can be crossed (10 s)   t=422,0
+PASS  step ch4/engine   t=422,0
+PASS  the energy form wakes up   t=438,1
+PASS  step ch4/clamps   t=438,1
+PASS  step ch4/choice   t=445,2
+PASS  ch4 ends with a result   t=450,6
+PASS  ch4: no label of the result runs into its value   t=451,6
+PASS  control returns after ch4   t=452,2
+PASS  chapter 5 can be played again   t=452,2
+PASS  step ch5/first   t=464,3
+PASS  the first row can be filled (3 s)   t=471,0
+PASS  step ch5/escort   t=472,7
+PASS  five people get through (66 s)   t=538,9
+PASS  the rows spell the address (76 s)   t=614,5
+PASS  ch5 ends with a result   t=618,7
+PASS  ch5: no label of the result runs into its value   t=619,7
+PASS  control returns after ch5   t=620,2
+PASS  chapter 6 can be played again   t=620,2
+PASS  step ch6/climb   t=620,2
+PASS  step ch6/seals   t=624,1
+PASS  step ch6/offer   t=626,9
+  TEXT 23_ch6_offer: on top of each other: skip | On time, and with the correct postage. Three hundred peop...
+  TEXT 23_ch6_offer: on top of each other: Space | On time, and with the correct postage. Three hundred peop...
+PASS  step ch6/duel   t=633,2
+PASS  the Postmaster stands on the roof   t=633,2
+PASS  the Postmaster can be beaten (88 s)   t=727,1
+PASS  step ch6/home   t=734,1
+PASS  ch6 ends with a result   t=754,2
+PASS  ch6: no label of the result runs into its value   t=755,2
+PASS  control returns after ch6   t=755,7
+PASS  choice ch2.teo is now trust   t=755,7
+PASS  choice ch3.ledger is now burn   t=755,7
+PASS  choice ch4.engine is now stop   t=755,7
+PASS  choice ch5.help is now ondra   t=755,7
+PASS  choice ch6.offer is now refuse   t=755,7
+PASS  choice ch6.vane is now work   t=755,7
+PASS  letting the time run out keeps silent   t=755,7
+PASS  Vane stands in the city and carries mail   t=757,2

@@ -1,0 +1,74 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 15134, median 18,7 ms, p95 39,0 ms, p99 51,7 ms, average fps 45,6, v-sync off
+main thread median 15,0 ms, graphics card median 8,1 ms, desktop 1920x1200
+memory 690 MiB
+passed 14, failed 4, errors 0
+
+  8 walls, 6 corners
+  walls person: hero not seen (1 of 7 points, drawn True) from (54.20, 2.05, 24.47), hero (57.06, 0.14, 26.07), yaw 89 pitch 5, boom 3,10 of 3,10, hand 1,00, swing -20 0, place -1, lift 0,00, given way 0,00, in the way nothing, explore, v 0,0
+  walls person: hero not seen (0 of 7 points, drawn True) from (65.52, 1.95, 81.84), hero (62.24, 0.14, 81.77), yaw -62 pitch 4, boom 3,10 of 3,10, hand 0,92, swing -21 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls person: hero not seen (0 of 7 points, drawn True) from (65.51, 1.92, 81.71), hero (62.24, 0.14, 81.77), yaw -61 pitch 3, boom 3,10 of 3,10, hand 0,87, swing -21 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls person: hero not seen (0 of 7 points, drawn True) from (65.50, 1.89, 81.58), hero (62.24, 0.14, 81.77), yaw -59 pitch 3, boom 3,10 of 3,10, hand 0,83, swing -21 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls person: hero not seen (0 of 7 points, drawn True) from (65.47, 1.84, 81.37), hero (62.24, 0.14, 81.77), yaw -55 pitch 2, boom 3,10 of 3,10, hand 0,76, swing -21 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls person: hero not seen (1 of 7 points, drawn True) from (65.45, 1.81, 81.26), hero (62.24, 0.14, 81.77), yaw -54 pitch 1, boom 3,10 of 3,10, hand 0,73, swing -21 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls person: hero not seen (1 of 7 points, drawn True) from (65.42, 1.78, 81.13), hero (62.24, 0.14, 81.77), yaw -52 pitch 1, boom 3,10 of 3,10, hand 0,70, swing -21 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls person: hero not seen (0 of 7 points, drawn True) from (60.59, 2.25, 89.83), hero (59.10, 0.14, 92.88), yaw 340 pitch 9, boom 3,13 of 3,25, hand 0,97, swing 0 0, place -1, lift 0,00, given way 0,00, in the way col_parasol, sprint, v 8,6
+  walls person: hero hidden in 0 pictures by a lens closer than .8 m, in 33 by something in between, in 0 by standing outside the picture
+  corners person: hero not seen (2 of 7 points, drawn False) from (-84.51, 1.74, 31.72), hero (-84.30, 0.14, 31.50), yaw 469 pitch 9, boom 0,33 of 3,25, hand 0,07, swing 2 0, place -1, lift 0,00, given way 0,00, in the way col_arcade_hall, sprint, v 2,3
+  corners person: hero not seen (1 of 7 points, drawn False) from (48.47, 1.72, -41.54), hero (48.60, 0.14, -41.80), yaw 154 pitch 7, boom 0,30 of 3,10, hand 0,11, swing 10 2, place -1, lift 0,00, given way 0,00, in the way col_house_a, explore, v 0,0
+  corners person: hero not seen (1 of 7 points, drawn False) from (48.48, 1.72, -41.54), hero (48.60, 0.14, -41.80), yaw 156 pitch 7, boom 0,30 of 3,10, hand 0,12, swing 10 2, place -1, lift 0,00, given way 0,00, in the way col_house_a, explore, v 0,0
+  corners person: hero not seen (1 of 7 points, drawn False) from (48.48, 1.72, -41.53), hero (48.60, 0.14, -41.80), yaw 158 pitch 6, boom 0,30 of 3,10, hand 0,13, swing 10 2, place -1, lift 0,00, given way 0,00, in the way col_house_a, explore, v 0,0
+  corners person: hero not seen (1 of 7 points, drawn False) from (48.48, 1.72, -41.54), hero (48.60, 0.14, -41.80), yaw 160 pitch 6, boom 0,30 of 3,10, hand 0,16, swing 10 2, place -1, lift 0,00, given way 0,00, in the way col_house_a, explore, v 0,0
+  corners person: hero not seen (1 of 7 points, drawn False) from (48.48, 1.72, -41.53), hero (48.60, 0.14, -41.80), yaw 161 pitch 6, boom 0,30 of 3,10, hand 0,18, swing 10 2, place -1, lift 0,00, given way 0,00, in the way col_house_a, explore, v 0,0
+  corners person: hero not seen (1 of 7 points, drawn False) from (48.46, 1.73, -41.50), hero (48.60, 0.14, -41.80), yaw 164 pitch 5, boom 0,34 of 3,10, hand 0,22, swing 10 2, place -1, lift 0,00, given way 0,00, in the way col_house_a, explore, v 0,0
+  corners person: hero not seen (1 of 7 points, drawn True) from (48.46, 1.73, -41.47), hero (48.60, 0.14, -41.80), yaw 165 pitch 5, boom 0,37 of 3,10, hand 0,25, swing 10 2, place -1, lift 0,00, given way 0,00, in the way col_house_a, explore, v 0,0
+  corners person: hero hidden in 13 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+  walls suit: hero not seen (0 of 7 points, drawn True) from (66.11, 1.95, 81.77), hero (62.24, 0.14, 81.77), yaw -62 pitch 3, boom 3,70 of 3,70, hand 0,87, swing -22 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls suit: hero not seen (0 of 7 points, drawn True) from (66.10, 1.92, 81.62), hero (62.24, 0.14, 81.77), yaw -60 pitch 3, boom 3,70 of 3,70, hand 0,83, swing -22 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls suit: hero not seen (1 of 7 points, drawn True) from (66.09, 1.88, 81.47), hero (62.24, 0.14, 81.77), yaw -58 pitch 2, boom 3,70 of 3,70, hand 0,79, swing -22 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls suit: hero not seen (1 of 7 points, drawn True) from (66.06, 1.84, 81.30), hero (62.24, 0.14, 81.77), yaw -56 pitch 2, boom 3,70 of 3,70, hand 0,75, swing -22 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls suit: hero not seen (1 of 7 points, drawn True) from (66.01, 1.77, 81.03), hero (62.24, 0.14, 81.77), yaw -52 pitch 0, boom 3,70 of 3,70, hand 0,70, swing -22 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls suit: hero not seen (0 of 7 points, drawn True) from (65.92, 2.06, 81.31), hero (62.10, 0.14, 81.82), yaw 298 pitch 5, boom 3,65 of 3,70, hand 1,00, swing -13 0, place 3, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 4,1
+  walls suit: hero not seen (0 of 7 points, drawn True) from (60.79, 2.13, 5.34), hero (63.50, 0.14, 8.00), yaw 70 pitch 6, boom 3,70 of 3,70, hand 0,69, swing -20 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls suit: hero not seen (1 of 7 points, drawn True) from (60.72, 2.12, 5.41), hero (63.50, 0.14, 8.00), yaw 72 pitch 6, boom 3,70 of 3,70, hand 0,70, swing -20 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls suit: hero hidden in 0 pictures by a lens closer than .8 m, in 28 by something in between, in 0 by standing outside the picture
+  corners suit: hero not seen (1 of 7 points, drawn True) from (-102.42, 6.37, 54.22), hero (-101.26, 4.39, 51.26), yaw 138 pitch 9, boom 2,87 of 3,88, hand 0,41, swing 15 0, place -1, lift 0,00, given way 0,00, in the way col_arcade_hall, sprint, v 12,5
+  corners suit: hero not seen (0 of 7 points, drawn True) from (-102.56, 6.37, 53.98), hero (-101.26, 4.39, 51.08), yaw 137 pitch 9, boom 2,90 of 3,88, hand 0,33, swing 13 0, place -1, lift 0,00, given way 0,00, in the way col_arcade_hall, sprint, v 12,5
+  corners suit: hero not seen (0 of 7 points, drawn True) from (-102.78, 6.37, 53.58), hero (-101.26, 4.39, 50.77), yaw 137 pitch 9, boom 2,95 of 3,88, hand 0,26, swing 10 0, place -1, lift 0,00, given way 0,00, in the way col_arcade_hall, sprint, v 12,5
+  corners suit: hero not seen (1 of 7 points, drawn False) from (48.48, 1.71, -41.54), hero (48.60, 0.14, -41.80), yaw 153 pitch 7, boom 0,30 of 3,70, hand 0,12, swing 12 0, place -1, lift 0,00, given way 0,00, in the way col_house_a, explore, v 0,0
+  corners suit: hero not seen (1 of 7 points, drawn False) from (48.48, 1.71, -41.54), hero (48.60, 0.14, -41.80), yaw 155 pitch 7, boom 0,30 of 3,70, hand 0,12, swing 12 0, place -1, lift 0,00, given way 0,00, in the way col_house_a, explore, v 0,0
+  corners suit: hero not seen (1 of 7 points, drawn False) from (48.49, 1.71, -41.53), hero (48.60, 0.14, -41.80), yaw 156 pitch 7, boom 0,30 of 3,70, hand 0,13, swing 12 0, place -1, lift 0,00, given way 0,00, in the way col_house_a, explore, v 0,0
+  corners suit: hero not seen (1 of 7 points, drawn False) from (48.49, 1.71, -41.53), hero (48.60, 0.14, -41.80), yaw 158 pitch 6, boom 0,30 of 3,70, hand 0,14, swing 12 0, place -1, lift 0,00, given way 0,00, in the way col_house_a, explore, v 0,0
+  corners suit: hero not seen (1 of 7 points, drawn False) from (48.48, 1.71, -41.52), hero (48.60, 0.14, -41.80), yaw 159 pitch 6, boom 0,31 of 3,70, hand 0,16, swing 12 0, place -1, lift 0,00, given way 0,00, in the way col_house_a, explore, v 0,0
+  corners suit: hero hidden in 7 pictures by a lens closer than .8 m, in 3 by something in between, in 0 by standing outside the picture
+  walls heavy: hero not seen (1 of 7 points, drawn True) from (66.53, 2.08, 81.72), hero (62.24, 0.14, 81.77), yaw -63 pitch 3, boom 4,10 of 4,10, hand 0,85, swing -20 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls heavy: hero not seen (1 of 7 points, drawn True) from (66.51, 2.03, 81.53), hero (62.24, 0.14, 81.77), yaw -61 pitch 3, boom 4,10 of 4,10, hand 0,79, swing -20 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls heavy: hero not seen (1 of 7 points, drawn True) from (66.47, 1.97, 81.26), hero (62.24, 0.14, 81.77), yaw -58 pitch 2, boom 4,10 of 4,10, hand 0,71, swing -20 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls heavy: hero not seen (1 of 7 points, drawn True) from (60.32, 2.35, 5.26), hero (63.50, 0.14, 8.00), yaw 70 pitch 7, boom 4,10 of 4,10, hand 0,83, swing -14 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls heavy: hero not seen (1 of 7 points, drawn True) from (60.23, 2.34, 5.38), hero (63.50, 0.14, 8.00), yaw 71 pitch 7, boom 4,10 of 4,10, hand 0,79, swing -14 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls heavy: hero not seen (1 of 7 points, drawn True) from (60.35, 1.98, 5.25), hero (63.50, 0.14, 8.00), yaw 431 pitch 2, boom 4,05 of 4,10, hand 0,70, swing -17 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls heavy: hero not seen (1 of 7 points, drawn True) from (-64.58, 2.26, 84.94), hero (-62.60, 0.14, 81.18), yaw 177 pitch 6, boom 4,10 of 4,10, hand 0,81, swing -19 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls heavy: hero not seen (1 of 7 points, drawn True) from (-64.45, 2.24, 85.00), hero (-62.60, 0.14, 81.18), yaw 179 pitch 6, boom 4,10 of 4,10, hand 0,77, swing -19 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, explore, v 0,0
+  walls heavy: hero hidden in 0 pictures by a lens closer than .8 m, in 9 by something in between, in 0 by standing outside the picture
+  corners heavy: hero not seen (1 of 7 points, drawn True) from (48.25, 1.76, -41.51), hero (48.60, 0.14, -41.80), yaw 514 pitch 1, boom 0,45 of 4,10, hand 0,05, swing -20 0, place -1, lift 0,00, given way 0,00, in the way col_mid_corner, explore, v 0,0
+  corners heavy: hero not seen (1 of 7 points, drawn True) from (48.26, 1.76, -41.48), hero (48.60, 0.14, -41.80), yaw 517 pitch 2, boom 0,46 of 4,10, hand 0,05, swing -20 0, place -1, lift 0,00, given way 0,00, in the way col_mid_corner, explore, v 0,0
+  corners heavy: hero hidden in 2 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+PASS  walls person: camera never in a wall or a body (0 and 0 of 2835 pictures)   t=340,2
+FAIL  walls person: the player is seen in 98,7 % of the pictures (middle of the body only: 96,8 %)   t=340,2   [step / , hero (-98.75, 0.19, 53.78) v 0 flying False form Suit health 220 energy 119 dead False, foes 0, locked False, scale 1]
+PASS  walls person: largest jump of the camera 0,30 m   t=340,2
+PASS  corners person: camera never in a wall or a body (0 and 0 of 1866 pictures)   t=340,2
+FAIL  corners person: the player is seen in 98,9 % of the pictures (middle of the body only: 98,9 %)   t=340,2   [step / , hero (-98.75, 0.19, 53.78) v 0 flying False form Suit health 220 energy 119 dead False, foes 0, locked False, scale 1]
+PASS  corners person: largest jump of the camera 0,24 m   t=340,2
+PASS  walls suit: camera never in a wall or a body (0 and 0 of 2658 pictures)   t=340,2
+FAIL  walls suit: the player is seen in 98,8 % of the pictures (middle of the body only: 96,8 %)   t=340,2   [step / , hero (-98.75, 0.19, 53.78) v 0 flying False form Suit health 220 energy 119 dead False, foes 0, locked False, scale 1]
+PASS  walls suit: largest jump of the camera 0,36 m   t=340,2
+PASS  corners suit: camera never in a wall or a body (0 and 0 of 2214 pictures)   t=340,2
+FAIL  corners suit: the player is seen in 99,3 % of the pictures (middle of the body only: 99,2 %)   t=340,2   [step / , hero (-98.75, 0.19, 53.78) v 0 flying False form Suit health 220 energy 119 dead False, foes 0, locked False, scale 1]
+PASS  corners suit: largest jump of the camera 0,23 m   t=340,2
+PASS  walls heavy: camera never in a wall or a body (0 and 0 of 2721 pictures)   t=340,2
+PASS  walls heavy: the player is seen in 99,6 % of the pictures (middle of the body only: 97,2 %)   t=340,2
+PASS  walls heavy: largest jump of the camera 0,38 m   t=340,2
+PASS  corners heavy: camera never in a wall or a body (0 and 0 of 2223 pictures)   t=340,2
+PASS  corners heavy: the player is seen in 99,9 % of the pictures (middle of the body only: 99,5 %)   t=340,2
+PASS  corners heavy: largest jump of the camera 0,25 m   t=340,2

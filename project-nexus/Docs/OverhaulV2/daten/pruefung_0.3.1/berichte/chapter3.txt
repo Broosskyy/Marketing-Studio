@@ -1,0 +1,23 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 6430, median 17,0 ms, p95 32,5 ms, p99 45,0 ms, average fps 49,6, v-sync off
+main thread median 12,0 ms, graphics card median 7,0 ms, desktop 1920x1200
+memory 688 MiB
+passed 16, failed 0, errors 0
+
+PASS  "Chapter 3:" can be used   t=47,3
+PASS  ch3 starts from its place in the city   t=47,7
+PASS  step ch3/gate   t=47,7
+PASS  6 guards are tied up from behind without an alarm   t=49,0
+PASS  step ch3/yard   t=57,1
+PASS  "Cut the ropes" can be used   t=73,1
+PASS  "Cut the ropes" can be used   t=85,7
+PASS  "Cut the ropes" can be used   t=98,8
+PASS  "Read the freight list" can be used   t=112,4
+PASS  step ch3/vault   t=113,4
+PASS  "Open the vault" can be used   t=121,3
+PASS  step ch3/out   t=125,2
+PASS  quiet stays quiet   t=125,2
+PASS  ch3 ends with a result   t=139,7
+PASS  ch3: no label of the result runs into its value   t=140,7
+PASS  control returns after ch3   t=141,2

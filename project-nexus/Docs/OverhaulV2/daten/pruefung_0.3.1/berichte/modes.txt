@@ -1,0 +1,40 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 1508, median 16,7 ms, p95 23,1 ms, p99 54,8 ms, average fps 54,2, v-sync off
+main thread median 8,1 ms, graphics card median 7,6 ms, desktop 1920x1200
+memory 665 MiB
+passed 33, failed 0, errors 0
+
+PASS  title opens   t=10,3
+PASS  begin opens   t=10,5
+PASS  modes opens   t=10,6
+PASS  collection opens   t=10,9
+PASS  training opens its settings   t=12,9
+PASS  tactical rules forbid flight   t=13,5
+PASS  training opens every power (27 skills)   t=14,6
+PASS  three opponents in the ring: Skitter (3, damage so far 23)   t=15,8
+PASS  three opponents in the ring: Lancer (3, damage so far 32)   t=17,1
+PASS  three opponents in the ring: Kite (3, damage so far 47)   t=18,3
+PASS  three opponents in the ring: Brute (3, damage so far 65)   t=19,5
+PASS  three opponents in the ring: Trooper (3, damage so far 65)   t=20,7
+PASS  three opponents in the ring: Breacher (3, damage so far 65)   t=22,0
+PASS  three opponents in the ring: Marksman (3, damage so far 65)   t=23,3
+PASS  three opponents in the ring: Engineer (3, damage so far 65)   t=24,5
+PASS  three opponents in the ring: Warden (3, damage so far 18)   t=25,7
+PASS  three opponents in the ring: Hornet (3, damage so far 27)   t=26,9
+PASS  three opponents in the ring: Brass hound (3, damage so far 41)   t=28,2
+PASS  three opponents in the ring: Fold wraith (3, damage so far 52)   t=29,4
+PASS  damage is measured (52 for 52 lost)   t=29,7
+PASS  opponents stand still when asked to   t=29,7
+PASS  training leaves the story profile alone   t=29,7
+PASS  creative island is entered   t=33,0
+PASS  creative island is saved   t=33,1
+PASS  creative mode has plenty of material   t=33,1
+PASS  creative mode leaves the story profile alone   t=33,1
+PASS  journal opens   t=35,2
+PASS  settings appear in German   t=35,6
+PASS  aiming stays on after one press   t=36,0
+PASS  a second press ends it   t=36,0
+PASS  colours and text size change   t=36,0
+PASS  and change back   t=36,0
+PASS  menus and modes ran without an error   t=36,0

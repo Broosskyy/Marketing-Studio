@@ -1,0 +1,17 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 8783, median 16,7 ms, p95 26,9 ms, p99 39,2 ms, average fps 53,8, v-sync off
+main thread median 11,6 ms, graphics card median 8,0 ms, desktop 1920x1200
+memory 684 MiB
+passed 10, failed 0, errors 0
+
+PASS  "Chapter 5:" can be used   t=24,7
+PASS  ch5 starts from its place in the city   t=25,0
+PASS  step ch5/first   t=25,0
+PASS  the first row can be filled (3 s)   t=31,1
+PASS  step ch5/escort   t=32,8
+PASS  five people get through (63 s)   t=96,1
+PASS  the rows spell the address (69 s)   t=165,2
+PASS  ch5 ends with a result   t=169,9
+PASS  ch5: no label of the result runs into its value   t=170,9
+PASS  control returns after ch5   t=171,4

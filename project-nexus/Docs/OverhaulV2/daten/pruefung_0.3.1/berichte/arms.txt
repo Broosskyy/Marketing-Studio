@@ -1,0 +1,45 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 4315, median 18,2 ms, p95 40,2 ms, p99 56,5 ms, average fps 45,5, v-sync off
+main thread median 15,9 ms, graphics card median 7,7 ms, desktop 1920x1200
+memory 704 MiB
+passed 38, failed 0, errors 0
+
+PASS  ability Seekers starts   t=10,9
+PASS  ability Sunbeam starts   t=14,0
+PASS  ability Aegis / EMP starts   t=15,6
+PASS  ability Gravity Well starts   t=17,8
+PASS  slow motion runs   t=21,6
+PASS  slow motion ends   t=22,0
+PASS  weapon Vesper does damage   t=25,3
+PASS  weapon Lark does damage   t=29,0
+PASS  weapon Lark Aurelia does damage   t=32,6
+PASS  weapon Sirocco does damage   t=36,3
+PASS  weapon Gravel does damage   t=39,9
+PASS  weapon Longshore does damage   t=43,5
+PASS  weapon Helix does damage   t=47,1
+PASS  weapon Arclight does damage   t=50,8
+PASS  weapon Triad does damage   t=54,4
+PASS  blade Tideblade hits   t=57,3
+PASS  blade Twin Fangs hits   t=60,0
+PASS  blade Gavel hits   t=62,6
+PASS  blade Bulwark hits   t=65,2
+PASS  suit-up into Halcyon   t=68,0
+PASS  suit-up into Basalt   t=70,9
+PASS  the energy form is reached   t=71,0
+PASS  the ultimate starts and lifts the hero   t=73,5
+PASS  the ultimate defeats enemies   t=77,0
+PASS  Sprinter Kart can be boarded   t=78,7
+PASS  Sprinter Kart moves (67 m, 87 km/h)   t=82,7
+PASS  Sprinter Kart can be left   t=83,2
+PASS  Bastion can be boarded   t=83,8
+PASS  Bastion moves (34 m, 36 km/h)   t=87,8
+PASS  Bastion can be left   t=88,3
+PASS  Colossus can be boarded   t=89,0
+PASS  Colossus moves (25 m, 29 km/h)   t=93,1
+PASS  Colossus can be left   t=93,6
+PASS  Sandpiper Board can be boarded   t=94,2
+PASS  Sandpiper Board moves (75 m, 79 km/h)   t=98,3
+PASS  Sandpiper Board can be left   t=98,8
+PASS  the hero can be defeated   t=99,4
+PASS  the hero returns after defeat   t=103,1

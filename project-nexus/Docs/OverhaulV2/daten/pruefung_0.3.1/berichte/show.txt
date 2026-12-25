@@ -1,0 +1,14 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 4679, median 16,7 ms, p95 120,4 ms, p99 453,6 ms, average fps 29,2, v-sync off
+main thread median 13,6 ms, graphics card median 5,5 ms, desktop 1920x1200
+memory 708 MiB
+passed 7, failed 0, errors 0
+
+PASS  341 showroom entries open without an error    t=149,1
+PASS  showroom shows form Civilian   t=152,0
+PASS  showroom shows form Suit   t=154,5
+PASS  showroom shows form Overdrive   t=157,0
+PASS  showroom shows form Ascended   t=159,5
+PASS  showroom reaches the energy form directly from the courier outfit   t=166,5
+PASS  leaving the showroom restores the player   t=170,6

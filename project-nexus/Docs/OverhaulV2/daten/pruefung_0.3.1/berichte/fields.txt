@@ -1,0 +1,15 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 5049, median 16,7 ms, p95 32,9 ms, p99 58,2 ms, average fps 50,0, v-sync off
+main thread median 12,8 ms, graphics card median 5,9 ms, desktop 1920x1200
+memory 736 MiB
+passed 8, failed 0, errors 0
+
+PASS  every field of the profiles has a measurement (31 fields)   t=112,5
+PASS  wherever two neighbouring profiles differ, the game measurably differs   t=112,5
+PASS  Very low and Low differ in 15 measured fields   t=112,5
+PASS  Low and Medium differ in 21 measured fields   t=112,5
+PASS  Medium and High differ in 26 measured fields   t=112,5
+PASS  High and Ultra differ in 17 measured fields   t=112,5
+PASS  Ultra and Extreme differ in 16 measured fields   t=112,5
+PASS  Extreme and Cinematic differ in 16 measured fields   t=112,5

@@ -1,0 +1,74 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 1494, median 18,7 ms, p95 48,6 ms, p99 144,9 ms, average fps 39,1, v-sync off
+main thread median 16,5 ms, graphics card median 6,4 ms, desktop 1920x1200
+memory 677 MiB
+passed 65, failed 0, errors 0
+
+PASS  hour 6,4: night is off or fading (0,67)   t=11,9
+PASS  hour 6,4: the light comes from above   t=11,9
+PASS  hour 6,4: the sky draws the sun   t=11,9
+PASS  hour 9,0: night is off or fading (0,00)   t=12,6
+PASS  hour 9,0: the light comes from above   t=12,6
+PASS  hour 9,0: the sky draws the sun   t=12,6
+PASS  hour 12,5: night is off or fading (0,00)   t=13,3
+PASS  hour 12,5: the light comes from above   t=13,3
+PASS  hour 12,5: the sky draws the sun   t=13,3
+PASS  hour 17,4: night is off or fading (0,00)   t=14,0
+PASS  hour 17,4: the light comes from above   t=14,0
+PASS  hour 17,4: the sky draws the sun   t=14,0
+PASS  hour 19,3: night is off or fading (0,58)   t=14,7
+PASS  hour 19,3: the light comes from above   t=14,7
+PASS  hour 19,3: the sky draws the sun   t=14,7
+PASS  hour 21,0: night is on (1,00)   t=15,3
+PASS  hour 21,0: the light comes from above   t=15,3
+PASS  hour 21,0: the sky draws the moon   t=15,3
+PASS  hour 1,5: night is on (1,00)   t=16,6
+PASS  hour 1,5: the light comes from above   t=16,6
+PASS  hour 1,5: the sky draws the moon   t=16,6
+PASS  weather Clear is reached   t=17,8
+PASS  weather Overcast is reached   t=18,5
+PASS  weather Rain is reached   t=19,2
+PASS  weather Storm is reached   t=19,9
+PASS  weather Haze is reached   t=20,6
+PASS  weather Fold is reached   t=21,4
+PASS  weather changes gradually   t=21,9
+PASS  level Very low: 1155x650, 783 of 987 fixed parts cast shadows, 65 % of the undergrowth hidden   t=23,0
+PASS  level Low: 1520x855, 907 of 987 fixed parts cast shadows, 45 % of the undergrowth hidden   t=24,3
+PASS  level Medium: 1920x1080, 939 of 987 fixed parts cast shadows, 20 % of the undergrowth hidden   t=25,9
+PASS  level High: 1920x1080, 955 of 987 fixed parts cast shadows, 0 % of the undergrowth hidden   t=26,9
+PASS  level Ultra: 1920x1080, 987 of 987 fixed parts cast shadows, 0 % of the undergrowth hidden   t=28,0
+PASS  level Extreme: 1920x1080, 987 of 987 fixed parts cast shadows, 0 % of the undergrowth hidden   t=29,1
+PASS  level Cinematic: 1920x1080, 987 of 987 fixed parts cast shadows, 0 % of the undergrowth hidden   t=30,1
+PASS  the old five steps still translate   t=30,2
+PASS  effect ray is visible   t=30,8
+PASS  effect lightning is visible   t=31,6
+PASS  effect shock is visible   t=32,3
+PASS  effect plasma is visible   t=33,1
+PASS  effect frost is visible   t=33,8
+PASS  effect lens is visible   t=34,5
+PASS  effect tear is visible   t=35,2
+PASS  effect smoke is visible   t=36,0
+PASS  effect explosion_fire is visible   t=36,7
+PASS  effect explosion_plasma is visible   t=37,4
+PASS  effect explosion_pixel is visible   t=38,1
+PASS  effect explosion_gold is visible   t=38,8
+PASS  effect explosion_void is visible   t=39,5
+PASS  effect explosion_shock is visible   t=40,2
+PASS  effect explosion_frost is visible   t=40,9
+PASS  effect explosion_impact is visible   t=41,6
+PASS  forty explosions stay inside the budget (3450 particles, 120 surfaces)   t=42,4
+PASS  shiny family Mercury   t=45,4
+PASS  shiny family Energy veins   t=45,4
+PASS  shiny family Deep sky   t=45,4
+PASS  shiny family Hologram   t=45,4
+PASS  shiny family Plasma   t=45,4
+PASS  shiny family Pixel storm   t=45,4
+PASS  shiny family Stained glass   t=45,4
+PASS  shiny family Living ink   t=45,4
+PASS  all shaders exist and are supported   t=45,4
+PASS  no renderer without a working material   t=45,5
+  TEXT 40_performance_panel: on top of each other: Chapter 2: Return Address | 47 fps   21,3 ms   95 %: 36,6 ms CPU 14,8 ms   GPU 6,6 ms...
+  TEXT 40_performance_panel: on top of each other: 47 fps   21,3 ms   95 %: 36,6 ms CPU 14,8 ms   GPU 6,6 ms... | Parcel Garage and harbour road
+PASS  the performance panel shows values   t=46,2
+PASS  the performance panel closes   t=46,5

@@ -1,0 +1,54 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 25892, median 16,7 ms, p95 25,8 ms, p99 35,8 ms, average fps 53,7, v-sync off
+main thread median 10,5 ms, graphics card median 7,1 ms, desktop 1920x1200
+memory 666 MiB
+passed 46, failed 0, errors 0
+
+PASS  a click on a key row waits for a key (Press a key)   t=11,8
+PASS  a second row ends the first one (Space, Press a key)   t=12,0
+PASS  the key goes to the row that was clicked last (Alt -> K, jump Space)   t=12,4
+PASS  a chosen key is still there after a restart (K)   t=12,4
+PASS  the default keys can be restored (Alt)   t=12,4
+PASS  closing the menu while it waits for a key gives the controls back (1,0)   t=13,4
+PASS  and does not bind the next key (Space)   t=13,7
+PASS  a pad button leaves the key alone (R)   t=14,5
+PASS  and becomes the pad button of the action (Left Stick Press)   t=14,6
+PASS  no two actions share a key by default    t=14,7
+PASS  the left stick shows the names of the pad   t=15,1
+PASS  a key shows the names of the keyboard   t=15,2
+PASS  the right stick shows the names of the pad   t=15,2
+PASS  moving the mouse shows the names of the keyboard   t=15,3
+PASS  a trigger shows the names of the pad   t=15,4
+PASS  a mouse button shows the names of the keyboard   t=15,4
+PASS  the cross of the pad shows the names of the pad   t=15,5
+PASS  a stick that only trembles shows the names of the keyboard   t=15,6
+PASS  stick at 8 % gives 0 % of the run   t=17,1
+PASS  stick at 50 % gives 44 % of the run   t=18,6
+PASS  stick at 100 % gives 100 % of the run   t=20,1
+PASS  a worn right stick does not turn the view (0,00 degrees)   t=20,6
+PASS  aim can be switched instead of held   t=21,5
+PASS  a menu ends a switched aim   t=22,1
+PASS  a vehicle ends a switched aim   t=23,3
+PASS  a defeat ends a switched sprint   t=27,4
+PASS  leaving the window ends a switched aim   t=27,4
+PASS  leaving the window lets go of a finger   t=27,4
+PASS  a slide ends with a teleport (0,0 m further)   t=29,2
+PASS  a dash ends with a teleport (0,0 m further)   t=29,6
+PASS  the speed of the pad is its own setting (76 -> 152 degrees per second, with a faster mouse 76)   t=32,1
+PASS  looking up can be inverted (8,0 -> 32,6 degrees)   t=32,4
+PASS  a larger dead zone keeps a worn stick quiet (0,00, with the normal one 3,85 degrees)   t=32,8
+PASS  settings for looking, pad and camera are stored   t=32,8
+PASS  the key that skips a film does not make the hero jump (0,00 m)   t=35,6
+PASS  two buttons that lock on do not start a slide   t=37,6
+PASS  juno: a jump pressed just before landing still counts (3 of 3)   t=43,6
+PASS  juno: a dash pressed a moment too early is made up for (3,8 m, two 8,7 m)   t=47,3
+PASS  halcyon: a jump pressed just before landing still counts (3 of 3)   t=51,2
+PASS  halcyon: a dash pressed a moment too early is made up for (9,2 m, two 19,4 m)   t=54,4
+PASS  basalt: a jump pressed just before landing still counts (3 of 3)   t=58,2
+PASS  basalt: a dash pressed a moment too early is made up for (8,8 m, two 19,0 m)   t=61,7
+PASS  a jump just after the edge counts as one from the ground (3 of 3)   t=69,7
+PASS  a key moves the hero in the first picture after it (1 later)   t=70,4
+PASS  the jump key lifts the hero in the first picture after it (1 later)   t=70,9
+  at a fixed rate of 30: step 33,3 ms, unscaled 24,7 ms
+PASS  run, jump, dash and flight are the same at 30, 60, 144 and 240 pictures per second (largest difference 0,7 %: basalt, way after 0.3 s)   t=490,7

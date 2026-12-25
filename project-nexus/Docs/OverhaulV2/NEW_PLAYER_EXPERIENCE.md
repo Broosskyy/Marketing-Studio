@@ -25,10 +25,10 @@ Der heutige Ablauf im echten Build, von einem Testspieler ohne Pausen gespielt: 
 | | 0.3.0 | 0.3.1 |
 |---|---|---|
 | Wörter auf dem Titelbild | 43 | 11 |
-| erste Minute | 246 | 219 |
-| vollste 30 Sekunden | 196 | 143 |
-| höchstens gleichzeitig | 51 | 39 |
-| ganze Eröffnung | 443 | 414 |
+| erste Minute | 246 | 213 |
+| vollste 30 Sekunden | 196 | 148 |
+| höchstens gleichzeitig | 51 | 37 |
+| ganze Eröffnung | 443 | 396 |
 
 Das ist ruhiger, aber **noch weit vom Ziel von 40 Wörtern je Minute entfernt.** Der Rest steckt in den Sätzen der Figuren und in der Geschichte selbst. Ihn nimmt erst ein neuer Einstieg heraus.
 

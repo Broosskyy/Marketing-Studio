@@ -1,0 +1,12 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 229, median 19,1 ms, p95 94,4 ms, p99 134,2 ms, average fps 30,7, v-sync off
+main thread median 21,6 ms, graphics card median 4,1 ms, desktop 1920x1200
+memory 647 MiB
+passed 5, failed 0, errors 0
+
+PASS  bodies without joints, head, hands or feet play everything without an error   t=16,9
+PASS  no body gets joints it does not have, and every place on it can be looked at   t=16,9
+PASS  feet of two, four, six and eight legs hold: at most 5 % ahead, 8 % otherwise   t=16,9
+PASS  no foot goes deeper than 1.2 % of a leg into level ground   t=16,9
+PASS  bodies without legs lean when they brake and stagger from a blow   t=16,9

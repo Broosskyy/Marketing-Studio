@@ -1,0 +1,11 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 3537, median 20,1 ms, p95 44,2 ms, p99 60,0 ms, average fps 41,9, v-sync off
+main thread median 18,3 ms, graphics card median 7,7 ms, desktop 1920x1200
+memory 679 MiB
+passed 3, failed 0, errors 0
+
+  TEXT 03_mortal_everybody: leaves the screen: +26 credits
+PASS  a hero that can be hurt wins 4 of 4 fights: pixel creatures: 7 enemies, 0 left after 9 s, 0 defeats, lowest 91 %, at most 2 attackers; squad: 5 enemies, 0 left after 21 s, 0 defeats, lowest 71 %, at most 4 attackers; everybody at once, hard: 12 enemies, 0 left after 28 s, 0 defeats, lowest 22 %, at most 4 attackers; machines and beasts: 4 enemies, 0 left after 19 s, 0 defeats, lowest 82 %, at most 3 attackers   t=95,4
+PASS  the hero was hurt (533), parried 6, blocked 6, guard broken 0   t=95,4
+PASS  nearly all damage belongs to an announced attack (0 of 533 does not)   t=95,4

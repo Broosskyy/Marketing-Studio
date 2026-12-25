@@ -1,6 +1,6 @@
 # Offene Punkte nach 0.3.1
 
-Stand 25. Dezember 2026. **Kein kritischer Fehler bekannt:** In 68 Prüfteilen gab es keinen Absturz und keinen verlorenen Spielstand, und die Kampagne lässt sich bis zum Ende von Akt 1 spielen. Alles hier ist bekannt und bewusst nicht mehr in 0.3.0 behoben.
+Stand 25. Dezember 2026. **Kein kritischer Fehler bekannt:** In 70 Prüfteilen gab es keinen Absturz und keinen verlorenen Spielstand, und die Kampagne lässt sich bis zum Ende von Akt 1 spielen. Alles hier ist bekannt und in 0.3.1 noch nicht behoben.
 
 **Neue Welten, Figuren und die endgültige Geschichte warten auf deine Entscheidung.** Am vorhandenen Spiel geht es ohne Pause weiter. Womit du anfangen kannst, steht in [deiner Abnahmeliste](ABNAHME.md). Deine Rückmeldung kann die Reihenfolge hier komplett ändern.
 
@@ -17,9 +17,9 @@ Stand 25. Dezember 2026. **Kein kritischer Fehler bekannt:** In 68 Prüfteilen g
 | Waffen | Arme und Finger wirken beim Zielen gestreckt | sieht steif aus |
 | Bewegung | Füße sinken auf Treppen und unebenem Boden bis 3,5 cm ein | sichtbar, wenn man hinschaut |
 | Bewegung | Unterschenkel ruckt bei schnellem Tempowechsel. HALCYON federt kaum mehr als BASALT | kleiner Ruck, Anzüge fühlen sich ähnlich an |
-| Licht | Gegner heben sich in 15 von 108 Ansichten zu wenig ab, elf davon nachts | Gegner spät zu sehen |
+| Licht | Gegner heben sich in 10 von 108 Ansichten zu wenig ab, sechs davon nachts (0.3.0: 15 und elf) | Gegner spät zu sehen |
 | Leistung | Modellwechsel im Atelier dauert zu lange (82 ms, erlaubt 50) | es ruckelt beim Durchblättern |
-| Leistung | Berechnung der Griffe 153 statt 150 µs je Figur | nichts |
+| Leistung | Berechnung der Griffe 152 statt 150 µs je Figur | nichts |
 
 **An den Prüfungen selbst**
 

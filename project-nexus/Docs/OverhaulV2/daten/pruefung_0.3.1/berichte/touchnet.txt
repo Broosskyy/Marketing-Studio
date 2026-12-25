@@ -1,0 +1,23 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1800x810, quality Medium
+no frames
+main thread median not measured, graphics card median not measured, desktop 1920x1200
+memory 589 MiB
+passed 9, failed 0, errors 0
+
+  screen 1800x810, 2,11 pixels per dp, 853x384 dp, class Strong, level Medium, a simulation on Windows and not a phone
+PASS  the game takes this start for a handheld   t=7,9
+PASS  online: every button is a finger wide and inside   t=8,9
+  TEXT 02_menu_online_modes: cut off at the side: Works without a network. Nothing is earned and nothing is...
+  TEXT 02_menu_online_modes: leaves the screen: Works without a network. Nothing is earned and nothing is...
+PASS  online_modes: every button is a finger wide and inside   t=10,6
+PASS  online_room: every button is a finger wide and inside   t=12,0
+PASS  the pad works in an online match   t=12,5
+PASS  online: 10 buttons, none on another one, none too small    t=12,5
+PASS  the stick runs (6,5 m)   t=19,0
+  TEXT 04_online_match: leaves the screen: Bot Lantern
+PASS  one thumb fires (34 to 28) and turns (-32 degrees)   t=19,9
+  TEXT 05_online_board: on top of each other: Courier | Offline practice
+  TEXT 05_online_board: on top of each other: Bot Lantern | Bot Ember
+  TEXT 06_menu_online_pause: cut off at the side: Assists
+PASS  online_pause: every button is a finger wide and inside   t=21,1

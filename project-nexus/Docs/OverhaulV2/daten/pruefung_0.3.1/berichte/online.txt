@@ -1,0 +1,54 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+no frames
+main thread median not measured, graphics card median not measured, desktop 1920x1200
+memory 653 MiB
+passed 41, failed 0, errors 0
+
+PASS  the title menu opens the online game   t=7,9
+PASS  practice starts its own server   t=9,0
+PASS  Domination: a room opens   t=9,8
+PASS  Domination: the match starts   t=10,3
+  TEXT 04_practice_dom: on top of each other: Bot Hatch | Bot Dorrit
+PASS  Domination: others are visible (10 bodies)   t=31,9
+PASS  Domination: computer players are marked   t=31,9
+PASS  Domination: the own body moves (46 m) and shoots (47)   t=31,9
+PASS  Domination: picture and prediction stay together (0,14 m)   t=31,9
+PASS  Domination: prediction error is small (mean 0,0001 m, max 0,04 m)   t=31,9
+PASS  Domination: the match ends with a result   t=31,9
+PASS  Domination: the result page opens   t=31,9
+  TEXT 06_practice_dom_result: on top of each other: 2 | Your team took zone B
+  TEXT 06_practice_dom_result: on top of each other: 0 | Your team took zone B
+PASS  Domination: practice pays nothing   t=32,0
+PASS  Breakwater: a room opens   t=33,2
+PASS  Breakwater: the match starts   t=33,6
+  TEXT 08_practice_waves: leaves the screen: Bot Jetty
+PASS  Breakwater: others are visible (11 bodies)   t=49,3
+PASS  Breakwater: computer players are marked   t=49,3
+PASS  Breakwater: the own body moves (17 m) and shoots (33)   t=49,3
+PASS  Breakwater: picture and prediction stay together (0,26 m)   t=49,3
+PASS  Breakwater: prediction error is small (mean 0,0002 m, max 0,07 m)   t=49,3
+PASS  Breakwater: the match ends with a result   t=49,3
+PASS  Breakwater: the result page opens   t=49,3
+PASS  Breakwater: practice pays nothing   t=49,3
+PASS  this computer hosts a server   t=50,5
+PASS  a private room has a code   t=51,4
+PASS  a second client joins with the code   t=51,4
+PASS  hosted match: the match starts   t=52,4
+PASS  hosted match: others are visible (10 bodies)   t=77,1
+PASS  hosted match: computer players are marked   t=77,1
+PASS  hosted match: the own body moves (38 m) and shoots (74)   t=77,1
+PASS  hosted match: picture and prediction stay together (0,16 m)   t=77,1
+PASS  hosted match: prediction error is small (mean 0,0000 m, max 0,00 m)   t=77,1
+PASS  hosted match: the match ends with a result   t=77,1
+PASS  hosted match: the result page opens   t=77,1
+  TEXT 15_online_match_result: on top of each other: 2 | Overtime: the next point decides
+PASS  both clients have the same result (EHJBWU-Y6WCK-1 7:8 0:3/2/3 1:2/2/2 2:0/2/0 3:2/1/2 4:1/1/1 5:1/1/1 6:1/1/1 7:1/2/1 8:2/2/2 9:2/1/2)   t=77,1
+PASS  the server pays both   t=77,1
+PASS  the room is back in the lobby   t=82,1
+PASS  friends and party work through the menu   t=83,4
+PASS  buying costs online credits (527 to 347)   t=85,7
+  TEXT 18_online_sell: on top of each other: Rare | Put up for auction
+PASS  the auction is listed   t=88,6
+PASS  the title menu is back   t=91,1
+PASS  the single player hero is back   t=91,1

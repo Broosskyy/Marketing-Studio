@@ -1,0 +1,10 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 1867, median 37,0 ms, p95 56,6 ms, p99 63,4 ms, average fps 26,8, v-sync off
+main thread median 37,7 ms, graphics card median 24,7 ms, desktop 1920x1200
+memory 682 MiB
+passed 3, failed 0, errors 0
+
+PASS  first half of the film: 847 pictures   t=43,1
+PASS  film with sound: 1641 pictures, 55 s   t=77,5
+PASS  the sum of all sounds is never cut off (0 samples at the top, deepest cut of the ceiling -5,6 dB)   t=77,5

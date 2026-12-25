@@ -1,0 +1,55 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 6445, median 17,3 ms, p95 36,8 ms, p99 53,4 ms, average fps 48,1, v-sync off
+main thread median 14,5 ms, graphics card median 7,3 ms, desktop 1920x1200
+memory 687 MiB
+passed 46, failed 0, errors 0
+
+PASS  a new game starts without skills (0)   t=10,3
+PASS  the inventory key opens the skills   t=10,8
+PASS  a skill behind another one is refused   t=10,9
+PASS  a skill without points is refused   t=11,0
+PASS  a power that is not learned cannot be slotted   t=11,2
+PASS  the list of powers can be left   t=11,3
+PASS  levels 1 to 34 pay for all skills (33 points, 33 needed)   t=11,8
+PASS  page Courier: 9 of 9 skills learned by clicking (Second Wind, Steady Hands, Riposte, Slipstream, Breaker Rounds, Lifeline, Meteor, Full Salvo, Ascendant)   t=13,6
+PASS  page Technology: 6 of 6 skills learned by clicking (Wasp, Nano Shell, Long Line, Sentry, Overload, Workshop)   t=14,3
+PASS  page Inner Energy: 6 of 6 skills learned by clicking (Blink Strike, Ember Volley, Steady Breath, Afterimage, Corona, Kindle)   t=15,0
+PASS  page Mystic: 6 of 6 skills learned by clicking (Rime, Storm Chain, Updraft, Splinters, Conductor, Slow Hour)   t=15,7
+PASS  all 27 skills are learned for 33 points   t=15,7
+PASS  all 15 powers are open   t=15,7
+PASS  the list shows all 15 powers   t=15,9
+PASS  the skills are in the save file (27)   t=16,6
+PASS  Tideblade: chain melee_1 > melee_2 > melee_spin > fin_tide, 946 damage   t=20,0
+PASS  Twin Fangs: chain melee_1 > melee_2 > melee_spin > fin_twin, 588 damage   t=23,0
+PASS  Gavel: chain melee_1 > melee_2 > melee_3 > fin_gavel, 1041 damage   t=27,2
+PASS  Bulwark: chain melee_2 > melee_spin > fin_bulwark > melee_1, 1053 damage   t=31,1
+PASS  holding the blade launches (3,9 m) and 3 air blows follow   t=35,3
+PASS  a parry staggers the attacker and opens a counter   t=37,0
+PASS  a parried shot flies back   t=37,6
+PASS  the weapon can be looked over   t=39,9
+PASS  firing ends the inspection   t=40,2
+PASS  burst fires 3 rounds   t=42,3
+PASS  single fires 1 round   t=43,7
+PASS  firing breaks off a reload   t=44,6
+PASS  Technology Seekers: 1266 damage    t=49,6
+PASS  Technology Aegis / EMP: 90 damage dome up   t=54,8
+PASS  Technology Wasp: 384 damage  (without the suit)   t=60,0
+PASS  Technology Nano Shell: 424 damage shell up (without the suit)   t=65,2
+PASS  Technology Sentry: 912 damage  (without the suit)   t=70,6
+PASS  Inner Sunbeam: 1704 damage  (without the suit)   t=75,9
+PASS  Inner Blink Strike: 711 damage  (without the suit)   t=81,0
+  TEXT 20_power_volley: leaves the screen: Prism Shard  ×2
+PASS  Inner Ember Volley: 1038 damage  (without the suit)   t=86,0
+PASS  Inner Corona: 1110 damage  (without the suit)   t=91,2
+PASS  Inner Kindle: 749 damage burning (without the suit)   t=96,6
+PASS  Mystic Gravity Well: 102 damage, lifted 2,4 m  (without the suit)   t=101,8
+  TEXT 24_power_frost: on top of each other: Prism Shard | Loose Voxel
+PASS  Mystic Rime: 306 damage, cold  (without the suit)   t=107,1
+PASS  Mystic Storm Chain: 608 damage  (without the suit)   t=112,1
+PASS  Mystic Updraft: 904 damage, lifted 5,5 m  (without the suit)   t=117,2
+PASS  Mystic Slow Hour: 36 damage time slowed (without the suit)   t=122,3
+PASS  frost and a heavy blow shatter (100 became 280)   t=129,7
+PASS  cold conducts lightning (100 against 169)   t=133,8
+PASS  lightning charges the gravity well   t=135,0
+PASS  beam meets beam and the hero can win it   t=142,2

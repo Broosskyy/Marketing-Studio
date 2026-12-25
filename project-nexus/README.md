@@ -1,8 +1,8 @@
 # Nexus Ascension
 
-Open-World-Actionspiel in Unity 6 (URP, C#), Version 0.3.0. Schauplatz ist die Hafenstadt Meridian, Hauptfigur ist die Kurierin Juno Varr mit dem Exoanzug HALCYON. Modelle, Texturen, Klänge und Musik entstehen mit eigenen Skripten. Fremd sind drei Dinge: das Körpermodell von MakeHuman und die Gesichtsausdrücke von Mika Suominen (beide CC0) als Grundlage aller Menschen und Anzüge sowie die Schriften Jost und Barlow Condensed (SIL Open Font License).
+Open-World-Actionspiel in Unity 6 (URP, C#), Version 0.3.1. Schauplatz ist die Hafenstadt Meridian, Hauptfigur ist die Kurierin Juno Varr mit dem Exoanzug HALCYON. Modelle, Texturen, Klänge und Musik entstehen mit eigenen Skripten. Fremd sind drei Dinge: das Körpermodell von MakeHuman und die Gesichtsausdrücke von Mika Suominen (beide CC0) als Grundlage aller Menschen und Anzüge sowie die Schriften Jost und Barlow Condensed (SIL Open Font License).
 
-**Stand Dezember 2026: Das Spiel läuft in Unity 6000.3.31f1 und als Windows-Build.** Ein Testbot spielt 68 Prüfteile darin durch, macht echte Screenshots und misst Bildzeiten (siehe [Gemessene Bildzeiten](#gemessene-bildzeiten)). Von Menschen ist es noch nicht durchgespielt. Was 0.3.0 gebracht hat und was fehlt, steht im [Ergebnis von Phase 1](Docs/OverhaulV2/PHASE_1_ERGEBNIS.md). Alle Bilder in `Docs/previews` sind weiterhin Blender-Vorschauen der Modelle, echte Spielbilder erzeugt `build.ps1 -Test` in `Unity/Shots`.
+**Stand Dezember 2026: Das Spiel läuft in Unity 6000.3.31f1 und als Windows-Build.** Ein Testbot spielt 70 Prüfteile darin durch, macht echte Screenshots und misst Bildzeiten (siehe [Gemessene Bildzeiten](#gemessene-bildzeiten)). Von Menschen ist es noch nicht durchgespielt. Was 0.3.0 gebracht hat und was fehlt, steht im [Ergebnis von Phase 1](Docs/OverhaulV2/PHASE_1_ERGEBNIS.md). Alle Bilder in `Docs/previews` sind weiterhin Blender-Vorschauen der Modelle, echte Spielbilder erzeugt `build.ps1 -Test` in `Unity/Shots`.
 
 ## Starten
 
@@ -47,13 +47,13 @@ Was erst geplant ist, steht getrennt davon: der aktuelle Vorschlag im [Masterpla
 
 ## Was geprüft ist
 
-„Unity“ meint den fertigen Windows-Build, gespielt vom Testbot auf einem PC (Windows 11, GeForce RTX 5060): 1.623 von 1.647 Prüfungen in 68 Teilen bestanden, alle auf demselben unveränderten Build 0.3.0. Die übrigen 24 stehen einzeln im [Ergebnis von Phase 1](Docs/OverhaulV2/PHASE_1_ERGEBNIS.md). „Simulation“ meint das eigene Programm in `Tools/sim`, das den Spielcode mit vereinfachter Physik ausführt.
+„Unity“ meint den fertigen Windows-Build, gespielt vom Testbot auf einem PC (Windows 11, GeForce RTX 5060): 1.656 von 1.678 Prüfungen in 70 Teilen bestanden, alle auf demselben unveränderten Build 0.3.1. Die übrigen 22 sind aus 0.3.0 bekannt und stehen in den [offenen Punkten](Docs/OverhaulV2/OFFENE_PUNKTE.md), die Berichte in den [Rohdaten](Docs/OverhaulV2/daten/pruefung_0.3.1/LIESMICH.md). „Simulation“ meint das eigene Programm in `Tools/sim`, das den Spielcode mit vereinfachter Physik ausführt.
 
 | Bereich | Umgesetzt | Geprüft |
 |---|---|---|
 | Spielregeln, Wirtschaft, Rätsel, Netzkern | ja | 278 automatische Tests in Unity bestanden, darunter Prüfungen der Modelle |
 | Geschichte, Akt 1 mit Nebengeschichten und zweitem Durchgang | ja | Unity: Kapitel 1 bis 6 (104 Prüfungen), Nebengeschichten (59), Wiederholung (89), dazu die Kapitel 2 bis 6 am Stück mit Niederlagen und Kontrollpunkten (184) |
-| Kampf, Bewegung, Kräfte, Truppen, Postmeister | ja | Unity: 239 von 241 Prüfungen. Das Duell mit dem Postmeister gewinnt ein verwundbarer Bot |
+| Kampf, Bewegung, Kräfte, Truppen, Postmeister | ja | Unity: alle 241 Prüfungen bestanden. Das Duell mit dem Postmeister gewinnt ein verwundbarer Bot |
 | Bewegung, Waffenhaltung, Kamera, Licht | ja | Unity: gemessen, 22 Prüfungen verfehlen den Grenzwert. Vergleiche: [Bewegung](Docs/OverhaulV2/MOVEMENT_AND_ANIMATION_OVERHAUL.md), [Waffen](Docs/OverhaulV2/WEAPON_GRIP_AUDIT.md), [Licht](Docs/OverhaulV2/LIGHTING_AND_GRAPHICS_OVERHAUL.md), [Kamera](Docs/OverhaulV2/CORE_GAMEPLAY_QUALITY.md) |
 | Stadt, Innenräume, Aktivitäten, Menüs, Modi, Figuren | ja | Unity: alle Prüfungen bestanden, Talente und Kräfte dabei mit echten Klicks in den Menüs |
 | Sieben Versuche für fremde Wesen, Fähigkeiten, Welten und Materie | nur im Atelier, kein fertiger Inhalt | Unity: alle 167 Prüfungen bestanden. [Ergebnisse](Docs/OverhaulV2/MULTIVERSE_PILOT_PROJECTS.md) |

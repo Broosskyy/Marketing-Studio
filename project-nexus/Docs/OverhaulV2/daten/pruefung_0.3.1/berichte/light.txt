@@ -1,0 +1,13 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 10720, median 16,7 ms, p95 49,3 ms, p99 117,0 ms, average fps 42,3, v-sync off
+main thread median 13,5 ms, graphics card median 7,6 ms, desktop 1920x1200
+memory 698 MiB
+passed 6, failed 0, errors 0
+
+PASS  the measuring camera shows what the screen shows (screen/camera): plaza_center 13.0 h median 153.6/155.4, bright end 217.8/218.0, nearly black 0.9/0.7 %; plaza_center 22.0 h median 72.3/74.3, bright end 143.0/144.0, nearly black 6.0/4.2 %; home_inside 22.0 h median 57.7/58.2, bright end 138.3/137.2, nearly black 5.2/5.2 %; foundry_inside 22.0 h median 50.6/50.4, bright end 130.7/129.4, nearly black 20.1/19.1 %   t=261,7
+PASS  the brightness slider changes the picture (median 43.8, 76.6, 113.9, bright end 148.2, 161.1, 174.9)   t=261,7
+PASS  brightness was measured: 0 of 145 views have a median below 40   t=261,7
+PASS  light: median at least 40 outside and 45 inside, 145 of 145 views   t=261,7
+PASS  light: at most 35 % nearly black, 145 of 145 views   t=261,7
+PASS  light: at most 2 % blown out, 145 of 145 views   t=261,7

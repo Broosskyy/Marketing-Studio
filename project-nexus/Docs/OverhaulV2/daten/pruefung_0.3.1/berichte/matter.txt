@@ -1,0 +1,27 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 1840, median 16,7 ms, p95 16,7 ms, p99 25,8 ms, average fps 59,1, v-sync off
+main thread median 3,7 ms, graphics card median 3,3 ms, desktop 1920x1200
+memory 665 MiB
+passed 17, failed 0, errors 0
+
+PASS  the proving ground opens   t=12,5
+PASS  the ability breaks the tower wall (24 cells, 19,2 t, None)   t=17,5
+PASS  the tower loses its hold and comes down in 1 parts, 330 cells   t=20,8
+PASS  nothing is lost so far   t=24,4
+PASS  the rubble is gathered: 400,0 t, 8 heaps left   t=24,9
+  bag: plank:50400000,glass:62400000,brick:287200000
+PASS  a bridge stands (32 cells of brick, None)   t=26,4
+PASS  the hero walks over it to the other side (z 30,0, never below the edge: True)   t=28,8
+PASS  a wall stands (None)   t=29,6
+  metal in the bag 31,2 t, strength 95
+PASS  a maul is forged from metal (727 kg, 283 damage, 0,45 blows per second), strength 95 becomes 234   t=31,5
+PASS  the maul breaks stone (83 cells)   t=33,9
+PASS  heat turns earth to brick (25 cells)   t=34,4
+PASS  the changed yard survives saving (913 cells, 1728 bytes)   t=34,8
+PASS  still nothing lost   t=34,8
+PASS  foreign ground and the gate stay whole (Forbidden, Guarded)   t=34,8
+PASS  the place is as before: 970 cells back, 0 left, 0 still different, 12 ms   t=38,0
+PASS  and the matter is accounted for   t=38,0
+  still owed: me grass:21872928,dirt:29394522,metal:727442
+PASS  no errors in the log   t=39,3

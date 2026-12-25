@@ -1,0 +1,22 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 4440, median 20,5 ms, p95 43,1 ms, p99 56,1 ms, average fps 41,5, v-sync off
+main thread median 17,5 ms, graphics card median 6,4 ms, desktop 1920x1200
+memory 690 MiB
+passed 14, failed 0, errors 0
+
+PASS  wind stops when the hero is beaten in flight (volume 0,12 before, 0,00 after 1.6 s)   t=12,1
+PASS  wind of the flight stops in a parked car (volume 0,12 before, 0,00 after 1.6 s)   t=16,5
+PASS  two warnings at the same moment from two sides are both heard   t=17,5
+PASS  no variant of a step comes twice in a row (0 of 40)   t=21,3
+PASS  armoured steps let the ground be heard (stone: step_stone, grass: step_grass+step_stone)   t=27,4
+PASS  a raised guard ends the charged shot (charge 0,57, half a second later 0,00)   t=30,2
+PASS  a late shell leaves the ring of the next one alone (1 of 1 left)   t=31,3
+PASS  a staggered enemy keeps the ring of what is in the air and loses the sign of the blow (1 of 1, 0 of 0)   t=31,3
+PASS  the duel keeps its own music (after 5 s: boss_base)   t=36,9
+PASS  a shock that does not stop the Postmaster leaves his warning up (3 of 3)   t=46,6
+  Skitter from (14, 0, -46) ended at (41,2, -6,6, -85,8) in the sea
+PASS  thrown enemies stay in the world (66 thrown, 0 fell through it, 0 inside walls, 1 into the sea)   t=87,9
+PASS  no loop is left over after a fight (none)   t=115,0
+PASS  time and attack slots are free again (scale 1,00, slots 0)   t=115,0
+PASS  no light is left over (4 before, 4 after)   t=115,0

@@ -44,6 +44,14 @@ Rohdaten: [0.2.3](daten/light_vorher.csv), [0.2.4](daten/light_nachher_0.2.4.csv
 **Noch nicht erreicht:**
 
 - **Gegner heben sich nicht überall ab:** In 93 von 108 Ansichten ist der Unterschied zum Hintergrund groß genug, in 15 nicht. Elf davon sind nachts um 22 Uhr: Concord-Platz, Altstadt, Wohnblöcke, Hafen, Zollhof, das Lager in der Schlucht, das Dach der Post und die Bahnhofshalle. Am Tag betrifft es einzelne Ansichten in den Wohnblöcken, im Lager, in der Bahnhofshalle und in der Kuppel. Von Lauf zu Lauf wechseln einige davon, die Zahl blieb zweimal bei 15.
+  **In 0.3.1 verbessert:** Nachts bekommen Figuren im Freien mehr Licht und eine hellere Kante, die Umgebung bleibt gleich. Auf demselben Build verglichen, jetzt ohne die Motte im Bild, die vorher vor dem Gegner herumflog:
+
+  | | ohne das Zusatzlicht | 0.3.1 |
+  |---|---|---|
+  | alle Ansichten | 95 von 108 | **98 von 108** |
+  | nur nachts | 26 von 36 | **30 von 36** |
+
+  Offen sind nachts noch Concord-Platz, Zollhof und Dach der Post auf 15 m, das Werk auf 15 und 30 m sowie zu jeder Uhrzeit die Bahnhofshalle auf 5 m. Zwischen zwei Durchgängen schwankt das Ergebnis um etwa eine Ansicht.
 - **Drei Orte haben nachts noch große dunkle Flächen:** Straße vor der Wohnung 32 %, Tresor 31 %, Teehaus 26 %. Der Grenzwert liegt bei 35 %.
 
 Im Grenzwert sind außerdem 134 weitere Ansichten, die nicht zur Vergleichsreihe gehören.

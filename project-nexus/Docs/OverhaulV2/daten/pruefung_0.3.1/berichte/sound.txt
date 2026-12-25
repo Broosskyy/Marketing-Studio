@@ -1,0 +1,40 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 14801, median 16,7 ms, p95 16,9 ms, p99 24,9 ms, average fps 59,0, v-sync off
+main thread median 6,4 ms, graphics card median 4,7 ms, desktop 1920x1200
+memory 685 MiB
+passed 28, failed 0, errors 0
+
+  audio 48000 Hz, buffer 512 samples x 4 (10,7 ms per block), 56 real voices, 40 in the pool
+  found: a wall to run along True, a ledge True, a roof True
+PASS  juno, walk: 11 feet down, 11 steps heard, 0 doubled, 0 without a foot, body layer 11   t=20,1
+PASS  juno, run: 8 feet down, 8 steps heard, 0 doubled, 0 without a foot, body layer 8   t=24,4
+PASS  juno, sprint: 9 feet down, 9 steps heard, 0 doubled, 0 without a foot, body layer 9   t=28,6
+PASS  juno, crouch: 7 feet down, 7 steps heard, 0 doubled, 0 without a foot, body layer 7   t=32,8
+PASS  juno: sliding is heard (0,31) and ends (0,00)   t=42,0
+PASS  juno: running along a wall has steps (6)   t=47,2
+PASS  halcyon, walk: 11 feet down, 11 steps heard, 0 doubled, 0 without a foot, body layer 11   t=57,3
+PASS  halcyon, run: 7 feet down, 7 steps heard, 0 doubled, 0 without a foot, body layer 7   t=61,5
+PASS  halcyon, sprint: 9 feet down, 9 steps heard, 0 doubled, 0 without a foot, body layer 9   t=65,7
+PASS  halcyon, crouch: 7 feet down, 7 steps heard, 0 doubled, 0 without a foot, body layer 7   t=70,0
+PASS  halcyon: sliding is heard (0,32) and ends (0,00)   t=79,1
+PASS  halcyon: running along a wall has steps (7)   t=84,3
+PASS  basalt, walk: 10 feet down, 10 steps heard, 0 doubled, 0 without a foot, body layer 10   t=94,4
+PASS  basalt, run: 6 feet down, 6 steps heard, 0 doubled, 0 without a foot, body layer 6   t=98,6
+PASS  basalt, sprint: 8 feet down, 8 steps heard, 0 doubled, 0 without a foot, body layer 8   t=102,8
+PASS  basalt, crouch: 5 feet down, 5 steps heard, 0 doubled, 0 without a foot, body layer 5   t=107,0
+PASS  basalt: sliding is heard (0,36) and ends (0,00)   t=116,2
+PASS  basalt: running along a wall has steps (5)   t=121,4
+PASS  flight: wind 0,50 and engines 0,45 at speed, wind 0,00 when hovering   t=130,5
+  stages of the change: core 125,16, helmet 127,03, ignite 127,30; sounds suit_start 0,00, suit_plate 0,48, suit_plate 0,55, step_stone 0,87, body_servo 0,87, suit_chest 0,88, suit_plate 1,17, suit_plate 1,23, suit_plate 1,35, suit_plate 1,42, suit_plate 1,57, suit_plate 1,65, suit_plate 1,72, suit_plate 1,88, suit_plate 2,02, suit_plate 2,08, suit_plate 2,20, suit_plate 2,27, suit_plate 2,35, helmet_close 2,37, suit_ignite 2,63
+PASS  arclight: charging is heard (charge_arclight)   t=174,0
+PASS  water is heard at the shore (0,48) and not on the square (0,00)   t=253,8
+PASS  it blows on a roof 86 m up (0,29) and not on the square (0,00)   t=258,5
+  walls: open 0 walls, loudness 0,08; behind the house 1 walls, loudness 0,04
+PASS  a house swallows sound (1 walls, 0,08 in front of it, 0,04 behind)   t=260,0
+PASS  in a crowd of sounds (39 of 40 voices busy) every warning gets a voice (8 of 8, refused 0)   t=261,7
+PASS  every action has its sound (none is silent)   t=261,7
+PASS  no sound name without a file (none)   t=261,7
+PASS  no variant twice in a row (0 of 1084)   t=261,7
+PASS  step to first sample in the mixer: 16 ms on average, 27 ms in the worst twentieth (97 steps; the call alone 7,2 and 17,2 ms; the way through the sound card is not measured)   t=261,7
+  loops at the end: loop_portal_loop 2, loop_city_loop 1; refused voices Ui 0 Speech 0 Warn 0 Hero 0 Weapon 10 Impact 23 Boom 18 Creature 13 Step 12 Body 29 World 0 Handling 0

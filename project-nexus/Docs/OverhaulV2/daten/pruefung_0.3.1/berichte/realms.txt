@@ -1,0 +1,48 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 3738, median 16,7 ms, p95 16,8 ms, p99 29,2 ms, average fps 57,2, v-sync off
+main thread median 4,8 ms, graphics card median 3,5 ms, desktop 1920x1200
+memory 684 MiB
+passed 25, failed 0, errors 0
+
+PASS  an ability is resting before the journey (seekers 5,6 s)   t=13,0
+PASS  too far from the gate: refused   t=14,2
+PASS  a way that begins elsewhere: refused   t=14,2
+  first drawing of the shaders of the realms: longest frame 37 ms
+PASS  Meridian to the Terraces   t=16,0
+PASS  Terraces: level, gear, tasks and money are the same   t=16,0
+PASS  Terraces: health 69, charge 0,37, form Overdrive 18,9 s, resting abilities run on in the being's own time   t=16,0
+PASS  ground of the Terraces can be taken (43 cells, 60,2 t, None)   t=17,0
+PASS  Terraces to the Pebble   t=19,3
+PASS  what is earned while the gate opens comes along (5 credits, looked twice: True)   t=19,3
+PASS  Pebble: level, gear, tasks and money are the same   t=19,3
+PASS  Pebble: health 75, charge 0,37, form Overdrive 15,9 s, resting abilities run on in the being's own time   t=19,3
+PASS  matter of an own world stays there beyond the weekly amount (60,2 t dug, 5,0 t carried, 55,2 t stayed)   t=19,3
+PASS  a jump goes higher: 2,3 m in the city, 10,6 m here   t=24,8
+PASS  once around the Pebble on foot: 185 m in 15 s, 0 jumps over obstacles, 100 % of the time on the ground, 0,0 s in flight , hero stays within 0,0 cm of the top, worst frame 19 ms   t=39,9
+PASS  the Pebble can be dug (88 cells, None)   t=39,9
+PASS  back in the city with nothing of the realms in memory   t=40,4
+PASS  loaded: same realm, 0,000 m from the old place, health 57, charge 0,37, 88 of 88 changed cells, bag the same   t=42,4
+  save of the realms: 1240 bytes in all, ground of the Pebble 252 bytes for 88 cells
+PASS  straight after a hit: refused   t=43,0
+PASS  Pebble to Meridian   t=50,1
+PASS  everything came home   t=50,1
+PASS  gravity, sky and light of the city are back   t=50,1
+PASS  a jump in the city is as before (2,33 and 2,33 m)   t=52,3
+way;first time;ready s;preparing the realm on the main thread ms;worst frame before ms;change ms;writing both saves ms;worst frame of the second after ms;at s
+terraces_in;yes;0.27;7.9;30.8;8.6;12.7;53.4;0.09
+pebble_in;yes;0.02;1.2;16.7;2.6;13.3;284.0;0.31
+pebble_home;yes;0.02;0.0;16.7;0.5;6.8;30.1;0.07
+pebble_direct;no;0.02;5.6;16.7;0.7;5.6;34.6;0.05
+pebble_home;no;0.02;0.0;16.7;0.4;5.3;35.8;0.10
+pebble_direct;no;0.02;5.6;16.7;1.6;6.1;34.3;0.05
+pebble_home;no;0.02;0.0;16.7;0.5;7.0;32.2;0.10
+pebble_direct;no;0.02;5.6;16.7;0.8;6.2;35.8;0.05
+pebble_home;no;0.02;0.0;16.7;0.5;6.1;37.6;0.10
+pebble_direct;no;0.02;5.6;16.7;0.9;7.6;35.8;0.05
+pebble_home;no;0.02;0.0;16.7;0.7;6.0;27.6;0.09
+pebble_direct;no;0.02;5.6;16.7;0.7;7.3;32.9;0.05
+pebble_home;no;0.02;0.0;16.7;0.4;5.4;33.8;0.10
+PASS  11 journeys, none failed   t=68,7
+PASS  a realm chosen in the Atelier is entered, its panel is closed (screen none, in pebble)   t=73,8
+PASS  no errors in the log   t=73,8

@@ -4,7 +4,7 @@ Stand 25. Dezember 2026. Alles Messbare ist gemessen. Was fehlt, ist dein Urteil
 
 ## 1. Neu in 0.3.1, am besten zuerst
 
-Am PC: `NexusAscension-Test-0.3.1.zip` entpacken, `NexusAscension.exe` starten, im Titelbild „Neue Geschichte“ wählen. **Achtung:** Eine neue Geschichte ersetzt deinen Spielstand. Der alte bleibt als `nexus_save.json.old` im Ordner `%USERPROFILE%\AppData\LocalLow\Meridian Works\Nexus Ascension` liegen. Willst du später dort weiterspielen, kopiere vorher den ganzen Ordner.
+Am PC: `NexusAscension-Test-0.3.1.zip` entpacken, `NexusAscension.exe` starten, im Titelbild „Neue Geschichte“ wählen. **Achtung:** Eine neue Geschichte ersetzt deinen Spielstand. Der alte bleibt mit der Endung `.old` im Ordner `%USERPROFILE%\AppData\LocalLow\Meridian Works\Nexus Ascension` liegen. Willst du später dort weiterspielen, kopiere vorher den ganzen Ordner.
 
 | Was du tust | Frage |
 |---|---|
@@ -16,13 +16,13 @@ Am PC: `NexusAscension-Test-0.3.1.zip` entpacken, `NexusAscension.exe` starten, 
 
 ## 2. Ansehen, geht am Handy
 
-Sobald das Portal online ist: Unter **Freigaben** warten 21 Inhalte mit je einer Frage. Du antwortest mit Freigeben, Ändern oder Ablehnen, gern mit einem Satz dazu.
+Sobald das Portal online ist: Unter **Freigaben** warten 22 Inhalte mit je einer Frage. Du antwortest mit Freigeben, Ändern oder Ablehnen, gern mit einem Satz dazu.
 
 | Thema | Fragen | Worum es geht |
 |---|---|---|
 | Richtung | 7 | Spielbeginn, die ersten drei fremden Wesen, die zweite Welt mit ihrem Gegenstück, die Bildsprache |
 | Halt 1 | 1 | [die fünf Entscheidungen](ENTSCHEIDUNGEN_HALT_1.md) auf einen Blick, „alles wie empfohlen“ genügt als Antwort |
-| Vergleiche | 5 | Bewegung, Waffenhaltung, Nahkampf, Kamera und Licht, jeweils alt gegen neu |
+| Vergleiche | 6 | Neues in 0.3.1, Bewegung, Waffenhaltung, Nahkampf, Kamera und Licht, jeweils alt gegen neu |
 | Film | 1 | knapp eine Minute mit Ton |
 | Piloten | 6 | ob die technischen Versuche als Grundlage taugen |
 | Spielgefühl | 1 | dein Eindruck nach dem Spielen, siehe unten |

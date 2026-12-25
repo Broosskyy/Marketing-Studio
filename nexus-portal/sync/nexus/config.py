@@ -12,7 +12,7 @@ ORIGINS = ('spielbild', 'konzept', 'rendering', 'demonstrator', 'messung', 'text
 STAGES = ('implementiert', 'teilweise', 'vorbereitet', 'geplant')
 MATURITY = ('zwischenstand', 'final')
 DEFAULTS = {
-    'adresse': '', 'wurzeln': [], 'fertig': ['0.2', '0.2.3', '0.2.4', '0.3.0'], 'ffmpeg': '',
+    'adresse': '', 'wurzeln': [], 'fertig': ['0.2', '0.2.3', '0.2.4', '0.3.0', '0.3.1'], 'ffmpeg': '',
     'grenze_mb': 800, 'warnung_mb': 600, 'prozesse': 3, 'ruhezeit_s': 30,
 }
 

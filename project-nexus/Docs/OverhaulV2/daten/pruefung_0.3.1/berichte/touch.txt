@@ -1,0 +1,64 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1800x810, quality Medium
+frames 13584, median 16,7 ms, p95 16,7 ms, p99 16,9 ms, average fps 59,8, v-sync off
+main thread median 5,5 ms, graphics card median 1,6 ms, desktop 1920x1200
+memory 636 MiB
+passed 56, failed 0, errors 0
+
+  screen 1800x810, 2,11 pixels per dp, 853x384 dp, class Strong, level Medium, a simulation on Windows and not a phone
+PASS  the game takes this start for a handheld   t=7,9
+PASS  the pad is hidden in the menu   t=8,0
+PASS  a cutscene shows only the button to skip it   t=11,1
+PASS  a tap skips the cutscene   t=11,2
+PASS  on foot: 15 buttons, none on another one, none too small    t=11,8
+PASS  the stick walks to the edge (15 m)   t=14,2
+PASS  pushing the stick over its rim sprints   t=14,2
+PASS  lifting the thumb stops everything   t=14,2
+PASS  a tapped button leaves its bubbles open   t=14,7
+PASS  the second tap puts the suit on   t=17,1
+PASS  on foot with the suit: 17 buttons, none on another one, none too small    t=17,1
+PASS  jumping in the air starts the flight (tap 3)   t=18,0
+PASS  flying: 17 buttons, none on another one, none too small    t=18,0
+PASS  stick and thumb fly to the plaza (26 m away)   t=19,8
+PASS  creatures are defeated with fingers (11)   t=38,1
+PASS  the swarm step completes   t=38,1
+PASS  holding the button rises (42 m)   t=41,2
+PASS  both thumbs dive and the landing counts   t=42,8
+PASS  the boss is defeated with fingers (116 s, invulnerable test hero)   t=164,5
+PASS  powers went off through the bubbles (seekers sunbeam well aegis)   t=164,5
+PASS  the button for things in reach appears at the chest   t=170,8
+PASS  the chest gives its content   t=174,9
+PASS  the bag opens the inventory   t=175,0
+PASS  a skill is learned with a finger (Second Wind)   t=175,9
+PASS  the opening is finished with fingers only   t=176,4
+PASS  the board at the end of the chapter is there and can be read   t=176,4
+PASS  the scene after the chapter is over   t=179,3
+PASS  a tap boards the car   t=181,2
+PASS  car: 9 buttons, none on another one, none too small    t=181,7
+PASS  gas under one thumb, steering under the other (157 km/h)   t=186,7
+PASS  the second pedal brakes (61 km/h)   t=187,7
+PASS  the same button leaves the car   t=187,8
+PASS  Bastion: boarded by tapping   t=189,3
+PASS  Bastion: 6 buttons, none on another one, none too small    t=189,8
+PASS  Bastion: moves with the stick (19,0 m)   t=192,4
+PASS  Colossus: boarded by tapping   t=193,9
+PASS  Colossus: 8 buttons, none on another one, none too small    t=194,4
+PASS  Colossus: moves with the stick (18,4 m)   t=197,0
+PASS  Sandpiper Board: boarded by tapping   t=198,3
+PASS  Sandpiper Board: 5 buttons, none on another one, none too small    t=198,8
+PASS  Sandpiper Board: moves with the stick (40,6 m)   t=201,4
+PASS  a double tap locks on   t=202,8
+PASS  a tap aims, the next one stops   t=203,6
+PASS  building: 10 buttons, none on another one, none too small    t=206,0
+PASS  holding the button takes blocks (7)   t=210,6
+PASS  a tap starts the arcade machine   t=213,5
+PASS  the stick moves in the arcade game   t=216,5
+PASS  the arcade can be left   t=216,6
+PASS  tapping goes on in a conversation   t=221,2
+PASS  answers are high enough for a finger (2, 49 dp)   t=221,7
+PASS  an answer is given with a finger   t=222,2
+PASS  leaving the app pauses and lets go of everything   t=223,4
+PASS  heat lowers frame rate or picture (60 to 30 fps, 779 to 561 lines)   t=235,1
+PASS  it comes back when the device is cool (60 fps)   t=235,1
+PASS  a memory warning gives back textures (0 to 1)   t=235,2
+PASS  buttons answer with a tick (1480)   t=235,2

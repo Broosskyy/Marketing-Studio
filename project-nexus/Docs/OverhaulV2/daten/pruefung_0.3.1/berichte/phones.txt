@@ -1,0 +1,27 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1800x810, quality High
+frames 5528, median 16,7 ms, p95 16,7 ms, p99 17,0 ms, average fps 54,4, v-sync off
+main thread median 4,7 ms, graphics card median 1,4 ms, desktop 1920x1200
+memory 622 MiB
+passed 2, failed 0, errors 0
+
+  measured on Windows, not on a phone
+place;profile;picture;draw calls;state changes;triangles;shadow casters;textures MB;all textures full MB;graphics MB;process MB;script MB;frame ms;cpu ms;gpu ms
+plaza;Very low;1174x528;1820;55;582577;197;137;0;0;1216;22;3131.3;4.0;1.0
+plaza;Low;1453x654;2547;64;1125803;485;195;195;0;1201;23;16.7;3.7;0.8
+plaza;Medium;1732x779;3014;73;1338609;862;195;195;0;1166;23;16.7;4.2;1.3
+plaza;High;1800x810;3752;84;1623920;1415;195;195;0;1187;23;16.7;4.2;1.5
+above the city;Very low;1174x528;3401;71;1187627;387;137;137;0;1176;25;16.7;3.7;0.8
+above the city;Low;1453x654;3879;83;1348022;428;195;195;0;1187;24;16.7;3.6;1.0
+above the city;Medium;1732x779;4261;89;1617249;748;195;195;0;1189;24;16.7;3.9;1.5
+above the city;High;1800x810;5515;93;1966325;1641;195;195;0;1229;26;16.7;4.1;1.7
+market;Very low;1174x528;3693;91;1657183;499;137;137;0;1219;26;16.7;4.8;1.1
+market;Low;1453x654;3838;94;1695866;552;195;195;0;1232;27;16.7;6.2;1.7
+market;Medium;1732x779;4431;103;2149730;953;195;195;0;1234;26;16.7;4.7;1.7
+market;High;1800x810;5323;117;2568903;1291;195;195;0;1252;25;16.7;4.8;2.0
+fight;Very low;1174x528;2895;98;1156725;679;137;137;0;1246;26;16.8;5.3;0.6
+fight;Low;1453x654;3121;104;1266327;810;195;195;0;1255;27;16.7;6.2;1.3
+fight;Medium;1732x779;3784;122;1502404;1326;195;195;0;1262;28;16.7;5.1;1.4
+fight;High;1800x810;4565;132;1737784;1881;195;195;0;1270;28;16.7;4.7;1.6
+PASS  a lower profile never draws more triangles   t=109,8
+PASS  a lower profile never needs more texture memory   t=109,8

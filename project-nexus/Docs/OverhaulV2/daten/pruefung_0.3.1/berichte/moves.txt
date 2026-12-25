@@ -1,0 +1,34 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 3184, median 17,7 ms, p95 36,3 ms, p99 52,4 ms, average fps 48,1, v-sync off
+main thread median 13,0 ms, graphics card median 7,4 ms, desktop 1920x1200
+memory 677 MiB
+passed 27, failed 0, errors 0
+
+PASS  the plaza has a free straight   t=10,2
+PASS  sprint builds up over 0,19 s   t=10,8
+PASS  braking from a sprint takes 1,0 m   t=11,6
+PASS  a sprint turns into a slide   t=12,6
+PASS  the slide carries 6,8 m   t=13,3
+PASS  crouch walk is slow and low (2,4 m/s)   t=13,9
+PASS  standing up again   t=14,2
+PASS  Civilian: jump 1,1 m, double jump 2,1 m   t=17,8
+PASS  Civilian: a low wall is climbed (1,1 m up)   t=19,3
+PASS  Civilian: a ledge is climbed (2,2 m up)   t=21,2
+PASS  Civilian: a wall to run along exists   t=21,2
+PASS  Civilian: wall run for 0,43 s on side 1 and a jump off it   t=23,7
+PASS  Civilian: a roof edge within reach exists   t=23,7
+PASS  Civilian: the grapple line pulls up 8,7 m, standing 7,7 m higher (edge 8,1 m)   t=27,0
+PASS  Suit: jump 2,3 m, double jump 4,2 m   t=30,5
+PASS  Suit: a low wall is climbed (1,1 m up)   t=32,0
+PASS  Suit: a ledge is climbed (1,2 m up)   t=33,9
+PASS  Suit: a wall to run along exists   t=33,9
+PASS  Suit: wall run for 0,44 s on side 1 and a jump off it   t=36,3
+PASS  Suit: a roof edge within reach exists   t=36,4
+PASS  Suit: the grapple line pulls up 8,7 m, standing 7,7 m higher (edge 8,1 m)   t=39,7
+PASS  climbing onto a moving lift ends on it (8 of 8)   t=64,5
+PASS  a hard landing on the move becomes a roll and keeps 6,8 m/s   t=66,1
+PASS  a dive ends in a shockwave   t=67,8
+PASS  Ascended: jump 2,3 m, double jump 4,3 m   t=71,5
+PASS  Ascended: a wall to run along exists   t=71,5
+PASS  Ascended: wall run for 0,47 s on side 1 and a jump off it   t=73,9

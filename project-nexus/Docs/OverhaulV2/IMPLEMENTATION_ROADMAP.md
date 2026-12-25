@@ -44,7 +44,7 @@ Was davon erreicht ist und was nicht, steht mit allen Messwerten in [PHASE_1_ERG
 
 ## Version 0.3.1: Ruhiger Einstieg
 
-Verbesserungen am vorhandenen Spiel, für die keine Antwort aus Halt 1 nötig ist. Neue Welten, Figuren und Geschichten sind nicht dabei.
+Verbesserungen am vorhandenen Spiel, für die keine Antwort aus Halt 1 nötig ist. Neue Welten, Figuren und Geschichten sind nicht dabei. **Alle vier Pakete sind umgesetzt und geprüft (25. Dezember 2026).** Ob der Einstieg jetzt verständlich ist, können nur Menschen sagen.
 
 | Paket | Inhalt | Fertig, wenn |
 |---|---|---|

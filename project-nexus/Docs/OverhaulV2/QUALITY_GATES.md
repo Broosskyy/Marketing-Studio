@@ -10,14 +10,14 @@
 | **Ü** spielerisch überzeugend | Menschen, die weiterspielen wollen |
 | **F** freigegeben | du |
 
-**Stand 0.3.0, 25. Dezember 2026:**
+**Stand 0.3.1, 25. Dezember 2026:**
 
 | Bereich | T | V | K | Ü | F |
 |---|:-:|:-:|:-:|:-:|:-:|
 | Bewegung zu Fuß | ja | überwiegend, unebener Boden und Treppen nicht | offen | offen, vorher nein | nein |
 | Waffenhaltung | ja | überwiegend, 22 von 759 Haltungen nicht | – | offen, vorher nein | nein |
 | Licht am Tag, außen | ja | überwiegend | offen | offen | nein |
-| Licht nachts und innen | ja | überwiegend, Gegner in 15 von 108 Ansichten schlecht zu sehen | offen | offen | nein |
+| Licht nachts und innen | ja | überwiegend, Gegner in 10 von 108 Ansichten schlecht zu sehen | offen | offen | nein |
 | Kamera | ja | überwiegend, in der engen Spielhalle springt sie noch | offen | offen | nein |
 | Bedienung mit Tastatur und Controller | ja | ja | offen | offen | nein |
 | Bedienung am Handy | nur auf dem PC nachgestellt | teilweise | offen | offen | nein |

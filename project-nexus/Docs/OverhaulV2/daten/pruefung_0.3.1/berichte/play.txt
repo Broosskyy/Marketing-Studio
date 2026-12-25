@@ -1,0 +1,20 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 16789, median 16,8 ms, p95 29,5 ms, p99 41,5 ms, average fps 50,1, v-sync off
+main thread median 12,9 ms, graphics card median 7,7 ms, desktop 1920x1200
+memory 694 MiB
+passed 10, failed 0, errors 0
+
+PASS  the arcade machine can be used   t=13,2
+PASS  the arcade game can be won (1 tries)   t=99,3
+PASS  control returns after the arcade   t=99,3
+  TEXT 03_race_grid: on top of each other: One lap, sixteen gates | 3
+PASS  the race can be finished (0:46.41, gate 1)   t=149,7
+PASS  the Kite Line can be finished (0 falls)   t=206,3
+PASS  the arena can be started   t=207,3
+  TEXT 06_arena: leaves the screen: 2 × Loose Voxel  ×2
+  TEXT 06_arena: leaves the screen: +104 credits
+PASS  all six arena waves can be cleared (invulnerable test hero)   t=333,6
+PASS  blocks can be placed   t=341,2
+PASS  the Terraces are stored   t=342,7
+PASS  the Terraces load again unchanged   t=345,7

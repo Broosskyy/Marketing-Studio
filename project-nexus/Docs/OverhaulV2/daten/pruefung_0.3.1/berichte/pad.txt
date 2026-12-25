@@ -1,0 +1,67 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 2245, median 16,7 ms, p95 24,6 ms, p99 53,8 ms, average fps 54,4, v-sync off
+main thread median 9,3 ms, graphics card median 6,3 ms, desktop 1920x1200
+memory 671 MiB
+passed 60, failed 0, errors 0
+
+PASS  title: 4 of 4 elements can be reached with a pad   t=11,5
+PASS  title: the marked element stays in sight for 4 steps   t=11,5
+PASS  begin: 4 of 4 elements can be reached with a pad   t=12,2
+PASS  begin: the marked element stays in sight for 2 steps   t=12,2
+PASS  modes: 9 of 9 elements can be reached with a pad   t=13,0
+PASS  modes: the marked element stays in sight for 3 steps   t=13,0
+PASS  pause: 9 of 9 elements can be reached with a pad   t=14,2
+PASS  pause: the marked element stays in sight for 9 steps   t=14,2
+PASS  help: 10 of 10 elements can be reached with a pad   t=15,5
+PASS  help: the marked element stays in sight for 9 steps   t=15,5
+PASS  inventory: 30 of 30 elements can be reached with a pad   t=17,4
+PASS  inventory: the marked element stays in sight for 16 steps   t=17,4
+PASS  skills: 20 of 20 elements can be reached with a pad   t=17,9
+PASS  skills: the marked element stays in sight for 1 steps   t=17,9
+PASS  choice of a power: 16 of 16 elements can be reached with a pad   t=18,7
+PASS  choice of a power: the marked element stays in sight for 6 steps   t=18,7
+PASS  shop: 26 of 26 elements can be reached with a pad   t=19,5
+PASS  shop: the marked element stays in sight for 2 steps   t=19,5
+PASS  craft: 15 of 15 elements can be reached with a pad   t=20,3
+PASS  craft: the marked element stays in sight for 3 steps   t=20,3
+PASS  map: 29 of 29 elements can be reached with a pad   t=23,3
+PASS  map: the marked element stays in sight for 28 steps   t=23,3
+PASS  journal: 12 of 12 elements can be reached with a pad   t=23,9
+PASS  journal: the marked element stays in sight for 1 steps   t=23,9
+PASS  collection: 22 of 22 elements can be reached with a pad   t=24,7
+PASS  collection: the marked element stays in sight for 3 steps   t=24,7
+PASS  training: 30 of 30 elements can be reached with a pad   t=26,5
+PASS  training: the marked element stays in sight for 11 steps   t=26,5
+PASS  settings Game: 22 of 22 elements can be reached with a pad   t=28,2
+PASS  settings Game: the marked element stays in sight for 7 steps   t=28,2
+PASS  settings Controls: 26 of 26 elements can be reached with a pad   t=28,8
+PASS  settings Controls: the marked element stays in sight for 3 steps   t=28,8
+PASS  settings Keys: 40 of 40 elements can be reached with a pad   t=30,4
+PASS  settings Keys: the marked element stays in sight for 15 steps   t=30,4
+PASS  settings Picture: 33 of 33 elements can be reached with a pad   t=30,8
+PASS  settings Picture: the marked element stays in sight for 1 steps   t=30,8
+PASS  settings Sound: 11 of 11 elements can be reached with a pad   t=31,3
+PASS  settings Sound: the marked element stays in sight for 2 steps   t=31,3
+PASS  settings Access: 25 of 25 elements can be reached with a pad   t=31,7
+PASS  settings Access: the marked element stays in sight for 2 steps   t=31,7
+PASS  settings About: 8 of 8 elements can be reached with a pad   t=32,1
+PASS  settings About: the marked element stays in sight for 1 steps   t=32,1
+PASS  choosing a page keeps the mark on it (settings_Access)   t=32,3
+PASS  the text size is chosen with the pad and the mark stays on it (1, choice_Larger "Larger")   t=32,6
+PASS  a slider follows the pad and keeps the mark (1,00 to 0,90)   t=32,9
+PASS  a note can be seen while a menu is open (Screens, 1,0)   t=33,2
+PASS  the keys page and the hints use the same names   t=33,3
+PASS  a question is open and its mark is inside (cancel)   t=33,5
+PASS  the mark cannot leave the question   t=34,0
+PASS  B answers the question with no and leaves the settings open (settings)   t=34,2
+PASS  B leaves the settings (title)   t=34,5
+PASS  Esc closes the list of powers and not the inventory (inventory)   t=34,8
+PASS  atelier: 411 of 411 elements can be reached with a pad   t=41,9
+PASS  atelier: the marked element stays in sight for 60 steps   t=41,9
+PASS  Esc leaves the Atelier (game)   t=42,2
+PASS  character editor: 11 of 11 elements can be reached with a pad   t=45,3
+PASS  character editor: the marked element stays in sight for 4 steps   t=45,3
+PASS  B leaves the character editor (game)   t=45,3
+PASS  A on "Resume" closes the menu and the hero does not jump (0,00 m)   t=48,2
+PASS  hints name the buttons of the pad (A, D-pad up)   t=48,2
