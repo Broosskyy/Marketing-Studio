@@ -24,6 +24,8 @@ namespace Nexus
         public bool Risen { get; private set; }
         public bool Shielded => shield;
         /// <summary>The cold light of those with nobody inside. The warm one belongs to people.</summary>
+        /// <summary>Lighter than what hangs on the walls: it has to stand out under trees.</summary>
+        static Material Steel => PilotMats.Of("hm_suitsteel", "#5A6B88", "brushed", .5f, .55f, .55f, "#A9BCDA", 1);
         public static Color Soul => Kit.Hex("#7C6BFF", 2.6f);
         /// <summary>One of many in a battle: does not rise a second time and leaves nothing behind.</summary>
         public bool Common;
@@ -39,10 +41,12 @@ namespace Nexus
             Make_ = next; bool axe = Make_ == Kind_.Axe, debt = Make_ == Kind_.Collector;
             Name = debt ? "The Collector" : axe ? "Empty Axeman" : "Empty Guard"; Pixel = false; Max = debt ? 680 : axe ? 380 : 270; Size = .48f; Height = 1.9f; Pace = debt ? 5 : axe ? 3.6f : 4.3f; Weight = axe || debt ? 2 : 1.5f; Tier = debt ? 3 : 2; Sense = 34;
             M = Kit.Spawn("heroes/base_m1", transform); Harren.Bare(M); rig = Rig.On(M, Gaits.Get("knight").Vary(GetInstanceID() & 15)); rig.Event += OnAnim;
-            suit = Garb.Armour(M, debt ? Garb.Iron : Garb.Old, Garb.Brass, Harren.Ember, debt || axe); if (debt) Garb.Cape(M, Garb.Cloth(0), .95f);
+            suit = Garb.Armour(M, debt ? Garb.Iron : Steel, Garb.Brass, Harren.Ember, debt || axe); if (debt) Garb.Cape(M, Garb.Cloth(0), .95f);
             weapon = Garb.Fit(Garb.Arm(axe ? "axe" : "sword", M.Bone("hand_r"), !debt));
             if (!axe) { shield = Garb.Fit(Garb.Arm("kite", M.Bone("fore_l"), !debt)); guard = debt ? 150 : 85; Shield(); }
             weapon.localRotation = Quaternion.Euler(90, 0, 0);
+            // The cold edge is the mark of this side, as the warm one is of the village.
+            { var e = new Forge(); Garb.Pipe(e, new[] { new Vector3(0, .22f, 0), new Vector3(0, .55f, 0), new Vector3(0, .92f, 0) }, k => .024f-.010f*k, 6, 6); e.Make("edge", weapon, Harren.Ember).localPosition = Vector3.zero; }
             // The pieces belong to the model from here on: hits light them up, the picture of the last moment includes them.
             var own = new List<NxModel.Part>(suit.Count+2); foreach (var p in suit) own.Add(Part(p.R)); own.Add(Part(weapon.GetComponent<Renderer>())); if (shield) own.Add(Part(shield.GetComponent<Renderer>())); M.parts = own.ToArray();
             loose = new Loose[suit.Count]; side = Kit.Chance(.5f) ? 1 : -1; t = Kit.R(-.4f, .4f); if (debt) transform.localScale = Vector3.one*1.14f;

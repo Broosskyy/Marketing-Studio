@@ -209,10 +209,18 @@ namespace Nexus
                 shot.FovA = 33;
                 shot.FovB = 30;
             }
+            // A wall right behind the camera would push it into the face. Then the other shoulder is the better one.
+            if (Room(shot.LookA, shot.A) < .8f)
+            {
+                Vector3 n = right.normalized, a = shot.A-n*2*Vector3.Dot(shot.A-shot.LookA, n), b = shot.B-n*2*Vector3.Dot(shot.B-shot.LookB, n);
+                if (Room(shot.LookA, a) > Room(shot.LookA, shot.A)) { shot.A = a; shot.B = b; }
+            }
             shot.A = Clear(shot.LookA, shot.A);
             shot.B = Clear(shot.LookB, shot.B);
             Cam.Direct(null, shot);
         }
+        /// <summary>Share of the way to the camera that is free.</summary>
+        static float Room(Vector3 from, Vector3 to) => (Clear(from, to)-from).magnitude/Mathf.Max(.01f, (to-from).magnitude);
         static Vector3 Clear(Vector3 from, Vector3 to)
         {
             Vector3 d = to-from;

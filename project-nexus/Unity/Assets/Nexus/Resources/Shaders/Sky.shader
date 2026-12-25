@@ -75,12 +75,12 @@ Shader "Nexus/Sky"
             {
                 float3 d = normalize(i.dir), sun = _NxSunDir.xyz; float y = d.y, night = _NxWeather.z*_NxWeather.z, isMoon = _NxSunDir.w, grey = saturate((1-_NxCloud.y)/.35);
                 float3 col = lerp(_NxSkyLow.rgb, _NxSkyMid.rgb, smoothstep(-.02, .22, y)); col = lerp(col, _NxSkyTop.rgb, smoothstep(.12, .85, y));
-                float s = saturate(dot(d, sun)), day = 1-isMoon, globe = 0; float3 whirl = 0, distant = 0;
+                float s = saturate(dot(d, sun)), day = 1-isMoon, globe = 0; float3 whirl = 0, distant = 0; float dusk = lerp(1, .38, day);   // by day the whirl is a pale turn in the blue, not a second sun
                 // Light scatters more along the horizon when the sun is low.
                 float low = saturate(1-sun.y*3); col += _NxSunColor.rgb*day*(pow(s, 6)*.10+pow(s, 48)*.35+low*exp(-abs(y)*9)*pow(s, 3)*.35);
                 float3 bodies = day*(1-grey)*_NxSunColor.rgb*(smoothstep(.99945, .9998, s)*30+pow(s, 1400)*3); float moonCover = 0;
                 [branch] if (_NxPlanet.w > .001 && y > -.02) { float3 p = Planet(d, globe); float k = globe*(.35+.65*night); col = lerp(col, col*.55, k*(1-grey)); bodies = lerp(bodies, 0, globe); distant = p*(1-grey*.8); }
-                [branch] if (_NxWhirl.w > .001) { whirl = Whirl(d)*_NxWhirlTint.w*smoothstep(-.02, .10, y); col = lerp(col, col*float3(.42, .30, .72), saturate(whirl.x*1.1)); col += _NxWhirlTint.rgb*(whirl.x*.75+whirl.y*1.6)+float3(1, .35, .95)*(whirl.x*whirl.x*.35)+whirl.y*float3(.9, .8, 1.1)*.8; }
+                [branch] if (_NxWhirl.w > .001) { whirl = Whirl(d)*_NxWhirlTint.w*smoothstep(-.02, .10, y); col = lerp(col, col*float3(.42, .30, .72), saturate(whirl.x*1.1)); col += _NxWhirlTint.rgb*(whirl.x*.75+whirl.y*1.6*dusk)+float3(1, .35, .95)*(whirl.x*whirl.x*.35)+whirl.y*float3(.9, .8, 1.1)*.8*dusk; }
                 if (night > .02 && y > -.02) { float3 stars = Stars(d, night)*(1-globe); float3 moon = isMoon > .5 ? Moon(d, sun, moonCover)*night : 0; bodies += stars*(1-moonCover)+moon; }
                 float hidden = 0;
                 if (y > .012)

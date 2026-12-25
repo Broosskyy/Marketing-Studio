@@ -97,6 +97,8 @@ ALL = [meadow, path, cobble, rockface, field, tile, stone, daub, beam, thatch, f
 def slim():
     """Smaller files: half size where nobody sees it (the five ground textures share one array and stay at 1024), and no bits that the compression of the graphics card throws away anyway. Can run again without loss."""
     import glob; T = os.path.join(ROOT, 'Unity/Assets/Nexus/Resources/Textures/'); a = b = 0
+    for n in ('cobble', 'path', 'rock'):   # mask of the ground textures when a model wears them: no metal, shade from the light and dark of the colour, half gloss like the others
+        g = np.asarray(Image.open(T+f'harren_{n}_A.png').convert('L').resize((256, 256), Image.BOX))/255.; g = np.clip(.5+(g-g.mean())*2.2, 0, 1); Image.fromarray((np.stack([0*g+1, np.clip(.62+.6*g, 0, 1), g, 0*g+.5], 2)*255).astype(np.uint8), 'RGBA').save(T+f'harren_{n}_M.png', optimize=True)
     for f in glob.glob(T+'harren_*_?.png')+glob.glob(T+'leaf_harren_fir_?.png'):
         n = os.path.basename(f)[:-4]; a += os.path.getsize(f)
         if n == 'harren_map_M': b += os.path.getsize(f); continue

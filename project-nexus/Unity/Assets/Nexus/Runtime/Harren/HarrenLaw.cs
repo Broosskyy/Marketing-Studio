@@ -148,7 +148,7 @@ namespace Nexus
         void LateUpdate()
         {
             var h = Game.Hero; var o = Law.On ? Law.Book.Now : null; float dt = Time.deltaTime; bool see = o != null && h && !h.Dead;
-            if (crown.gameObject.activeSelf != see) crown.gameObject.SetActive(see);
+            bool wear = see && !Conversation.Active; if (crown.gameObject.activeSelf != wear) crown.gameObject.SetActive(wear);
             bool show = see && Game.State == Mode.Play && !Cam.Directing && !Conversation.Active && !Hud.Blocking; group.alpha = Mathf.MoveTowards(group.alpha, show ? 1 : 0, Time.unscaledDeltaTime*4);
             if (!see) { shown = null; return; }
             var tone = Law.Tone(o); float k = Law.Book.Strength, bad = Law.Book.Strain;

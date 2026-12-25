@@ -8,7 +8,8 @@ namespace Nexus
     {
         static Material Wood => PilotMats.Of("hm_wood", "#6A4A30", "wood", .6f, 0, .22f, "#94704B", .5f);
         static Material Rock => PilotMats.Of("hm_stone", "#8A8478", "limestone", .6f, 0, .2f, "#B5AE9F", .5f);
-        Vector3 Floor(Vector3 p) => Kit.Ground(p, out var g, 6, 14) ? g.point : p;
+        // First what lies right under the point: from high above one would find the bridge and not the place under it.
+        Vector3 Floor(Vector3 p) => Kit.Ground(p, out var g, 1.2f, 2.5f) || Kit.Ground(p, out g, 6, 14) ? g.point : p;
 
         /// <summary>What makes a camp out of tents: a fire that burns and somebody's washing.</summary>
         void Camp(string anchor, int n)
