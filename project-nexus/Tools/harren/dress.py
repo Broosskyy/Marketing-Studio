@@ -1,0 +1,119 @@
+"""Everything small in Harrenmark: market, streets, castle yard, farms, camps, moor, forest floor. Called by layout.py."""
+from plan import *
+import bridge
+def all_(L):
+    rng = np.random.default_rng(8); I = L.inst; light = L.light; WARM = (1, .66, .34)
+    def at(n, o, yaw, x, z, a=0, s=1, k=2, v=None, y=None, dy=0): q = put(o, yaw, x, z); I(n, q[0], q[1], yaw+a, s, y, v, k, dy); return q
+    def glow(q, y, r=10, p=2.4, c=WARM): light(q[0], y, q[1], r, p, c)
+    mk = lambda n, x, z, a=0, s=1, k=2, v=None, y=None, dy=0: at(n, MO, MYAW, x, z, a, s, k, v, y, dy)
+    AW = [None, 'harren_cloth_red>harren_cloth_blue', 'harren_cloth_red>harren_cloth_gold', 'harren_cloth_red>harren_cloth_green']
+    # ---- market
+    for x, z, a, t, c in ((-6.3, 7.6, 78, 0, 0), (-6.6, 12.2, 92, 2, 1), (-6.2, 19.0, 104, 1, 2), (6.6, 6.8, 282, 3, 3), (6.9, 11.4, 268, 0, 2), (6.5, 16.4, 262, 1, 0), (5.6, 24.6, 236, 2, 3), (-6.4, 25.6, 112, 3, 1)): q = mk(f'stall_{t}', x, z, a, 1, 2, AW[c]); L.SPOTS.append(dict(k=1, p=[round(float(v), 2) for v in (put(q, MYAW+a, 0, -.75)[0], L.Y(*q), put(q, MYAW+a, 0, -.75)[1])], yaw=round((MYAW+a) % 360, 1))); glow(q, L.Y(*q)+2.0, 6, 1.8)
+    q = M(1.2, 17.4); I('well', q[0], q[1], MYAW+20, 1, None, None, 1); q = M(-1.0, 25.); I('planter', q[0], q[1], 0, 1, None, None, 1); I('tree_linden', q[0], q[1], 40, .82, None, None, 1, .35)
+    for x, z, a in ((-4.2, 3.6, 0), (4.4, 9.2, 180), (-4.2, 15.6, 0), (4.3, 20.6, 180), (-3.4, 30., 0), (4.6, -2.4, 180)): q = mk('lamppost', x, z, a); q = put(MO, MYAW, x+(.5 if a == 0 else -.5), z); glow(q, L.Y(*q)+2.6, 13, 3.0)
+    base = L.Y(*M(0, 12))
+    for (x0, y0, z0), (x1, y1, z1), n in (((-8.2, 6.4, 3.5), (8.3, 6.6, 5.6), 17), ((8.3, 6.4, 8.6), (-8.2, 6.5, 11.6), 17), ((-8.2, 6.3, 16.4), (8.3, 6.5, 15.2), 17), ((8.3, 6.5, 21.2), (-8.4, 6.3, 23.4), 17), ((-8.0, 6.3, 29), (8.0, 6.4, 27), 17)):
+        a, b = M(x0, z0), M(x1, z1); d = b-a; l = np.hypot(*d); I(f'string_{n}', a[0], a[1], math.degrees(math.atan2(-d[1], d[0])), l/n, base+y0-.4, None, 2); [glow(a+d*t, base+5.0, 9, 1.5) for t in (.25, .75)]
+    for n, x, z, a in (('cart_0', -5.9, 3.4, 20), ('goods', 6.0, 3.2, -14), ('sacks', 6.9, 9.0, 40), ('bench', 1.6, 24.4, 90), ('bench', -1.0, 27.9, 0), ('goods', -7.0, 22.3, 80), ('sacks', -7.0, 9.9, 12), ('cart_1', 7.3, 20.6, 170), ('bench', 3.8, 17.6, 270)): mk(n, x, z, a)
+    for (x, z, a) in ((1.6, 24.4, 90), (3.8, 17.6, 270)): q = M(x, z); L.SPOTS.append(dict(k=0, p=[round(float(q[0]), 2), round(L.Y(*q)+.02, 2), round(float(q[1]), 2)], yaw=round((MYAW+a) % 360, 1)))
+    for x, z, a in ((-2.4, 9.6, 60), (2.6, 13.6, 200), (-1.8, 20.4, 120)):
+        for s in (-.55, .55): q = put(M(x, z), MYAW+a, 0, s); L.SPOTS.append(dict(k=2, p=[round(float(q[0]), 2), round(L.Y(*q), 2), round(float(q[1]), 2)], yaw=round((MYAW+a+(180 if s > 0 else 0)) % 360, 1)))
+    x, z, yaw, w, d = L.BIG['tavern']; T_ = lambda a, b: put((x, z), yaw, a, b)
+    for lx in (-3.6, 3.7): q = T_(lx, d/2+1.7); I('tables', q[0], q[1], yaw+90*(0), 1, None, None, 2)
+    ty = L.Y(*T_(0, d/2+.5))+.1; [glow(T_(a, .8), ty+2.2, 7.5, 2.4) for a in (-2.4, 2.4)]; glow(T_(w/2-1.4, .9), ty+.9, 5, 2.6, (1, .5, .2))
+    x, z, yaw, w, d = L.BIG['church']; C_ = lambda a, b: put((x, z), yaw, a, b); cy = L.Y(*C_(0, d/2+.5))+.1; [glow(C_(0, b), cy+4.4, 9, 2.6) for b in (-4.5, 0, 4.5)]; glow(C_(0, -9), cy+2.6, 6, 2.2); glow(C_(0, 14.6), cy+3.2, 8, 2.)
+    for a, b, t in ((7.8, 6, 'tree_linden'), (-8.4, -3, 'tree_oak_b'), (7.6, -8, 'tree_birch_a')): q = C_(a, b); I(t, q[0], q[1], a*40, .8, None, None, 1, -.1)
+    for k in range(9): q = C_(-7.2-1.5*(k % 2), -11+k*2.0); I('rock_c', q[0], q[1], yaw+4*k, .5, None, None, 3, -.05)
+    x, z, yaw, w, d = L.BIG['smithy']; q = put((x, z), yaw, 4.9, -2.4); sy = L.Y(*put((x, z), yaw, 0, d/2+.5))+.1; glow(q, sy+1.6, 8, 3.4, (1, .46, .16)); q = put((x, z), yaw, 3.2, 3.2); glow(q, sy+2.5, 7, 1.8); at('cart_1', (x, z), yaw, 8., 2.2, 15); at('woodpile', (x, z), yaw, 4.6, -5.2, 180)
+    # ---- houses: lamps, banners, barrels, wood, gardens
+    occ = list(L.PLACED)
+    from shapely.geometry import Point
+    from shapely.ops import unary_union
+    town = unary_union([p.buffer(.05) for p in occ]); street = unary_union(list(L.STREET.values()))
+    for k, (n, x, y, z, yaw, w, d, ww, dd) in enumerate(L.HOUSES):
+        if n in L.BIG: continue
+        P = lambda a, b: put((x, z), yaw, a, b); fr = d/2+.02; r = rng.random(6); kd = int(n[-2:]); fl = L.houses.TYPES[kd]['floors']
+        if r[0] < .5: s = 1 if r[1] < .5 else -1; q = P(s*(w/2-.42), fr); I('bracket', q[0], q[1], yaw, 1, y+2.35, None, 2); q = P(s*(w/2-.42), fr+.7); glow(q, y+2.1, 9, 2.0)
+        if r[2] < .30 and fl > 1: j = L.houses.TYPES[kd].get('jet', .35); s = -1 if r[1] < .5 else 1; q = P(s*(w/2-.1), d/2+j+.02); I('banner_wall', q[0], q[1], yaw, .8, y+2.6*1.08+2.35, AW[int(rng.integers(4))], 2)
+        for t in range(3):   # things along the front and the sides
+            th = ('goods', 'sacks', 'bench', 'woodpile', 'rock_c', 'goods')[int(rng.integers(6))]; side = rng.random()
+            if side < .5: a, b, tr = (rng.choice([-1, 1])*(w/2-1.0), d/2+.62, 0)
+            else: a, b, tr = (rng.choice([-1, 1])*(ww/2+.65), rng.uniform(-d/4, d/4), 90)
+            if th == 'rock_c': th = 'sacks'
+            q = P(a, b); c = Point(*q).buffer(.75)
+            if c.intersects(street) or c.intersects(unary_union([o for o in occ if o.distance(Point(*q)) < 3 and not o.contains(Point(x, z))] or [Point(9e5, 9e5)])): continue
+            I(th, q[0], q[1], yaw+tr, 1, None, None, 3); occ.append(c)
+        for a, b in ((-1.8, -dd/2-2.2), (1.8, -dd/2-2.2)):
+            q = P(a, b); c = Point(*q).buffer(1.8)
+            if c.intersects(street) or any(c.intersects(o) for o in occ) or RIVER.near(np.array([q[0]]), np.array([q[1]]))[0][0] < 26: continue
+            occ.append(c)
+            if rng.random() < .55: I('garden', q[0], q[1], yaw, 1, None, None, 3); [I('wattle', *(P(a+u, b+v)), yaw+t, 1, None, None, 3, -.05) for u, v, t in ((-1, -1.35, 0), (1, -1.35, 0), (-1.95, -.3, 90), (1.95, -.3, 90))]
+            else: I(rng.choice(['tree_apple', 'tree_birch_b', 'tree_linden']), q[0], q[1], k*50, rng.uniform(.6, .85), None, None, 1, -.1)
+    # laundry over narrow lanes between neighbours
+    # ---- bridge
+    for s in (-1, 1):
+        for k in range(4): zz = bridge.CZ[k]+(bridge.SP+bridge.PI_)/2; q = BRIDGE+rot(BYAW) @ np.array([s*(bridge.W/2-.18), zz]); light(q[0], float(bridge.DECK(zz))+2.8, q[1], 13, 2.6, WARM)
+    # ---- castle
+    cs = lambda n, x, z, a=0, k=2, v=None, s=1, dy=0: at(n, CH, CASTLE_YAW, x, z, a, s, k, v, CASTLE_Y+dy)
+    for n, x, z, a in (('castle_wall', 0, 0, 0), ('castle_tower', -9, 2, 130), ('castle_hall', 17.2, 11.1, 238.5), ('castle_knights', -10.6, 18.5, 152.3), ('castle_stable', -20.6, -10.4, 119)): cs(n, x, z, a, 0)
+    cs('well', 2, 6, 10, 1); cs('tree_linden', 6.5, 17.5, 0, 1, None, .75, -.1)
+    for n, x, z, a in (('target', 24, -4, 250), ('target', 23, -7, 250), ('cart_0', -14, -13.5, 70), ('goods', -3.5, -16, 200), ('goods', 8, 10.5, 60), ('sacks', 22, 1, 30), ('woodpile', -21.5, 8.5, 100), ('bench', 1.5, 13, 0), ('haystack', -23.5, .5, 0), ('lamppost', -1.5, -10, 0), ('lamppost', 9.5, -6, 180), ('lamppost', 5, 3, 90), ('lamppost', -5, 11, 200), ('garden', -1, 21, 0)): cs(n, x, z, a)
+    for x, z in ((-1, -10), (9, -6), (5, 2.5), (-5.2, 11)): glow(put(CH, CASTLE_YAW, x, z), CASTLE_Y+2.6, 14, 3.0)
+    for s in (-1, 1): glow(put(CH, CASTLE_YAW, 5+s*2.3, -31), CASTLE_Y+3.6, 12, 2.8)
+    H = put(CH, CASTLE_YAW, 17.2, 11.1); [glow(put(H, CASTLE_YAW+238.5, a, .4), CASTLE_Y+2.9, 9, 2.6) for a in (-4.6, 0, 4.6)]; glow(put(H, CASTLE_YAW+238.5, -7.6, -1), CASTLE_Y+1.2, 6, 2.6, (1, .5, .2)); tw = put(CH, CASTLE_YAW, -9, 2); [glow(tw, CASTLE_Y+y, 7, 2.0) for y in (3, 8, 13, 18, 23)]; glow(tw, CASTLE_Y+30.4, 11, 2.6)
+    # ---- stones of the oaths
+    I('oathstone', 17, -9, 250, 1, None, None, 1); b = L.BIG['church']; q = put((b[0], b[1]), b[2], 10.5, 12); I('oathstone', q[0], q[1], 0, 1, None, None, 1); q = put(CH, CASTLE_YAW, 17, -9); I('oathstone', q[0], q[1], 300, 1, CASTLE_Y, None, 1)
+    # ---- post station on the hill
+    I('station', 14.2, -24, 270, 1, None, None, 1); sy = L.Y(10, -24)+.1; glow((13.4, -24.4), sy+2.3, 7, 2.4); glow((9.3, -22.4), sy+2.4, 9, 2.2); glow((14.4, -20.6), sy+.9, 5, 2.4, (1, .5, .2))
+    for n, x, z, a, k in (('signpost', 3.4, -13, 20, 2), ('cart_1', 7.4, -33.5, 60, 2), ('woodpile', 14.5, -30.6, 180, 2), ('goods', 9.2, -28.2, 260, 2), ('gatepost', -4.2, -13.5, 0, 2), ('gatepost', 3.9, -10.5, 0, 2), ('rock_b', -15, -20, 40, 1), ('rock_a', -13, -33, 100, 1), ('bench', -9, -11.5, 200, 2), ('lamppost', 4.6, -20, 180, 2), ('rocks', -11, -26, 0, 3)): I(n, x, z, a, 1, None, None, k, -.05)
+    glow((4.1, -20), sy+2.6, 13, 3); I('tree_oak_a', -14.5, -12, 60, 1.15, None, None, 1, -.2)
+    for x0, z0, x1, z1 in ((-8, -6.5, -26, -14), (22, -36, 16, -46), (-26, -14, -27, -34)):
+        n = int(math.hypot(x1-x0, z1-z0)/2.4); a = math.degrees(math.atan2(-(z1-z0), x1-x0)); [I('fence', x0+(x1-x0)*(j+.5)/n, z0+(z1-z0)*(j+.5)/n, a, 1, None, None, 3) for j in range(n)]
+    # ---- fences beside the roads through the fields, on one side or the other
+    for name, off, a, b in (('road_hill', 3.3, 120, 215), ('road_hill', -3.1, 200, 285), ('road_fields', 3.0, 20, 120), ('road_ferry', -2.9, 20, 110), ('road_castle', 4.6, 10, 60), ('road_far', 3.4, 20, 150), ('road_forest', 3.0, 5, 50)):
+        l = ROADS[name]['line']; s = a
+        while s < min(b, l.L-3):
+            p, t = l.at(s), l.dir(s); n = np.array([t[1], -t[0]]); q = p+n*off
+            if (s % 37) > 6: I('fence', q[0], q[1], math.degrees(math.atan2(-t[1], t[0])), 1, None, None, 3)
+            s += 2.4
+    # ---- farms and windmills
+    for cx, cz, a in ((-128, 178, 40), (212, 230, 170)):
+        P = lambda x, z: put((cx, cz), a, x, z)
+        for n, x, z, t, k, s in (('farm_0', -7.5, -4, 0, 1, 1), ('farm_1', 6.5, -5.5, 0, 1, 1), ('haystack', 0, -9, 0, 2, 1), ('haystack', 3.2, -11, 0, 2, .85), ('cart_0', 1.5, 1.5, 200, 2, 1), ('woodpile', 13.4, -5, 90, 3, 1), ('garden', -7, 8, 0, 3, 1), ('garden', -3.5, 8, 0, 3, 1), ('well', 6, 5, 0, 2, .9), ('tree_apple', 11, 4, 0, 1, 1.1), ('tree_apple', 13, 9, 90, 1, 1), ('tree_oak_c', -14, 4, 20, 1, .9), ('goods', 6.5, -.9, 0, 3, 1)): q = P(x, z); I(n, q[0], q[1], a+t, s, None, None, k, -.04)
+        for j in range(7): q = P(-9+2.4*j, 11); I('fence', q[0], q[1], a, 1, None, None, 3)
+        q = P(0, 1); light(q[0], L.Y(*q)+2.6, q[1], 9, 1.6, WARM)
+    for x, z, a in ((-250, 330, 150), (300, 470, 200), (-62, 128, 200)): I('windmill', x, z, a, 1.1, None, None, 1, -.1)
+    for k in range(400):   # sheaves and hay on the bare fields
+        x, z = rng.uniform(-300, 330), rng.uniform(50, 330); c, e = crop(np.array([x]), np.array([z]))
+        if c[0] == 2 and e[0] > 4: I('sheaves' if k % 5 else 'haystack', x, z, k*31, rng.uniform(.8, 1.05), None, None, 2, -.03)
+    for x, z in ((104, 118), (-70, 210), (150, 172)): I('scarecrow', x, z, 30+x, 1.05, None, None, 2)
+    # ---- mill
+    q = lambda x, z: put(MILL, MILLYAW, x, z); I('mill', MILL[0], MILL[1], MILLYAW, 1, None, None, 1); my = L.Y(*MILL)+.1; glow(q(-.9, .4), my+2.3, 7, 2.4); glow(q(0, 5.4), my+2.6, 9, 2)
+    for n, x, z, a in (('cart_1', 6.8, 3.5, 30), ('sacks', 2.9, 5.6, 0), ('sacks', -3.4, 5.5, 60), ('goods', -6.2, 1, 90), ('lamppost', 3.8, 9.2, 180), ('bench', -2.7, 5.3, 0), ('woodpile', 7.0, -1.5, 90)): p = q(x, z); I(n, p[0], p[1], MILLYAW+a, 1, None, None, 2)
+    # ---- ferry
+    s = RIVER.near(FERRY[:1], FERRY[1:])[1][0]; d = RIVER.at(s)-FERRY; a = math.degrees(math.atan2(d[0], d[1])); p = put(FERRY, a, 0, 2.2); I('jetty', p[0], p[1], a, 1, .55, None, 1); p = put(FERRY, a, 0, 12.4); I('raft', p[0], p[1], a, 1, .06, None, 1); p = put(FERRY, a, 3.4, 8.6); I('rowboat', p[0], p[1], a+80, 1, -.12, None, 2); p = put(FERRY, a, -6, -8.5); I('farm_2', p[0], p[1], a+90, 1, None, None, 1, .05); p = put(FERRY, a, 2.6, -2); I('signpost', p[0], p[1], a, 1, None, None, 2); p = put(FERRY, a, -1.15, 8.8); light(p[0], 2.0, p[1], 10, 2.2, WARM)
+    for off, side in ((-22, 1), (26, -1), (40, 1)): s0 = RIVER.near(BRIDGE[:1], BRIDGE[1:])[1][0]; p, t = RIVER.at(s0+off), RIVER.dir(s0+off); q = p+np.array([t[1], -t[0]])*15*side; I('rowboat', q[0], q[1], math.degrees(math.atan2(t[0], t[1]))+12, 1, -.12, None, 2)
+    # ---- moor
+    pts = curve([(212, 95), (232, 91), (250, 99), (268, 86), (284, 68), (296, 56)], 4.); y0 = None
+    for k in range(len(pts)-1):
+        p, q = pts[k], pts[k+1]; c = (p+q)/2; g = max(L.Y(*p), L.Y(*q), L.Y(*c))+.10; y = max(.62, g) if y0 is None else max(.62, g, y0-.25); y0 = y; I('boardwalk', c[0], c[1], math.degrees(math.atan2(q[0]-p[0], q[1]-p[1])), 1, y, None, 2)
+        if k % 3 == 1: t = (q-p)/np.hypot(*(q-p)); n = np.array([t[1], -t[0]])*(1.15 if k % 2 else -1.15); w = c+n; I('marsh_lamp', w[0], w[1], math.degrees(math.atan2(-n[0], -n[1]))-90, 1, None, None, 2); light(w[0], L.Y(*w)+2.0, w[1], 11, 2.4, (.72, 1, .62))
+    for k in range(60):
+        a, r = rng.random()*6.28, rng.uniform(12, 76); x, z = MOOR[0]+math.cos(a)*r, MOOR[1]+math.sin(a)*r
+        if np.min(np.hypot(pts[:, 0]-x, pts[:, 1]-z)) > 3 and L.Y(x, z) > .15: I(rng.choice(['tree_birch_b', 'stump', 'log', 'rock_a', 'bush_b', 'rocks'], p=[.34, .14, .14, .1, .18, .1]), x, z, k*47, rng.uniform(.6, .95), None, None, 2, -.1)
+    # ---- camps, ruin, glade
+    for x, z, a in CAMPS:
+        P = lambda u, v: put((x, z), a, u, v); q = P(0, 4); I('campfire', q[0], q[1], a, 1, None, None, 2); glow(q, L.Y(*q)+1.0, 11, 3.2, (1, .5, .2))
+        for n, u, v, t in (('tent', -5, 1.5, 60), ('tent', 4.6, .4, -40), ('goods', 0, -2.4, 10), ('woodpile', 6.6, 5.5, 80), ('cart_1', -6.4, 7.0, 130)): q = P(u, v); I(n, q[0], q[1], a+t, 1, None, None, 2)
+    I('ruin', RUIN[0], RUIN[1], 180, 1, None, None, 0, .05); [I(n, RUIN[0]+x, RUIN[1]+z, t, s, None, None, 1, -.2) for n, x, z, t, s in (('gatepost', -6.5, -19, 0, 1), ('gatepost', -.5, -19.5, 0, 1), ('rock_b', 16, 9, 30, 1), ('rock_a', -15, -9, 60, 1), ('rock_a', 9, -15, 160, .8), ('tree_oak_c', -16, 8, 40, 1), ('tree_birch_a', 17, -6, 0, 1))]; light(RUIN[0], L.Y(*RUIN)+1.6, RUIN[1], 12, 1.8, (.5, 1, .85))
+    I('tree_hollow', -140, 520, 90, 1.05, None, None, 1, -.1); [I('rock_c', GLADE[0]+math.sin(a)*8.5, GLADE[1]+math.cos(a)*8.5, a*57, 1.25, None, None, 2, -.1) for a in np.arange(9)*.698]; I('stump', GLADE[0], GLADE[1], 0, 1.6, None, None, 2)
+    # ---- roads: signposts and shrines
+    for n, x, z, a in (('signpost', -37.5, 160.5, 10), ('signpost', *(BB+BDIR*13+np.array([6.5, -1])), 40), ('signpost', 101.5, 446, 60), ('signpost', 246, 556, 0), ('signpost', -43, 349, 80), ('signpost', 216, 101, 0), ('shrine', -46.5, 118, 90), ('shrine', 132.5, 476, 250), ('shrine', -88, 478, 100), ('shrine', 26, 176, 200), ('gatepost', *(put((70, 398), 0, -4.4, 2)), 0), ('gatepost', *(put((70, 398), 0, 4.4, -2)), 0)): I(n, x, z, a, 1, None, None, 2)
+    # ---- forest floor, foot of the rock, banks
+    n = 26000; x, z = rng.uniform(-430, 440, n), rng.uniform(40, 860, n); w = wood(x, z); r = roads_d(x, z); p = w*np.exp(-np.maximum(r, 0)/38)*.40; ok = (r > .8) & (rng.random(n) < p); ys = height(x, z)
+    for i in np.flatnonzero(ok): I(rng.choice(['fern_bush', 'mushrooms', 'rock_c', 'rocks', 'stump', 'log', 'bush_b'], p=[.55, .08, .09, .07, .05, .05, .11]), x[i], z[i], i*37, rng.uniform(.75, 1.25), ys[i]-.04, None, 3)
+    a = rng.random(260)*6.28; r = rng.uniform(56, 88, 260); X, Z = CH[0]+np.cos(a)*r, CH[1]+np.sin(a)*r; f = np.minimum(roads_d(X, Z)-2.4, town_d(X, Z)-66); [I(rng.choice(['rock_a', 'rock_b', 'rock_c', 'rocks'], p=[.3, .3, .2, .2]), X[i], Z[i], i*71, rng.uniform(.7, 1.6), None, None, 2, -.35) for i in np.flatnonzero(f > 0)]
+    s = rng.uniform(300, RIVER.L-300, 420); sd = rng.choice([-1, 1], 420)
+    for i in range(420):
+        p, t = RIVER.at(s[i]), RIVER.dir(s[i]); q = p+np.array([t[1], -t[0]])*sd[i]*rng.uniform(15.5, 20)
+        if abs(q[0]) < 450 and np.hypot(*(q-BRIDGE)) > 9 and np.hypot(*(q-MILL)) > 11 and np.hypot(*(q-FERRY)) > 8: I(rng.choice(['rocks', 'rock_c', 'rock_a']), q[0], q[1], i*53, rng.uniform(.6, 1.2), None, None, 3, -.15)

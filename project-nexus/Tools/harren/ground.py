@@ -21,7 +21,7 @@ def yards(x, z):
     return smooth(72, 56, town_d(x, z)+16*(nfbm(x/12, z/12, 0, 3, 61)-.5))*(.25+.75*smooth(.42, .58, nfbm(x/9, z/9, 0, 3, 62)))
 def map_texture(n=1024):
     x, z = np.meshgrid(X0+(np.arange(n)+.5)/n*SIZE, Z0+(np.arange(n)+.5)/n*SIZE); e = lambda d, r=4.: np.clip(.5-d/(2*r), 0, 1); c, lim = crop(x, z); w = np.where(c == 1, -lim, 9); k = np.where((c == 2), -lim, 9); w = gaussian_filter(np.clip(w, -9, 9), .7); k = gaussian_filter(np.clip(k, -9, 9), .7)
-    A = np.stack([np.maximum(e(path_d(x, z)), yards(x, z)*.62), e(cobble_d(x, z)), e(w), e(k)], 2); Image.fromarray(np.round(A[::-1]*255).astype(np.uint8)).save(RES+'/Textures/harren_map_A.png', optimize=True); print('map texture')
+    A = np.stack([np.maximum(e(path_d(x, z)), yards(x, z)*.62), e(cobble_d(x, z)), e(w), e(k)], 2); Image.fromarray(np.round(A[::-1]*255).astype(np.uint8)).save(RES+'/Textures/harren_map_M.png', optimize=True); print('map texture')
 def grass_bytes(n=1024):
     a = np.arange(n)/(n-1); x, z = np.meshgrid(X0+a*SIZE, Z0+a*SIZE); y = height(x, z); d = RIVER.near(x, z)[0]; c, lim = crop(x, z); k = np.zeros(x.shape, np.uint8); m = np.ones(x.shape); path = np.minimum(path_d(x, z), cobble_d(x, z)); town = town_d(x, z); f = nfbm(x/26, z/26, 0, 3, 71)
     k[f > .585] = 2; k[(c == 3)] = 2; k[c == 1] = 1; m = np.where(c == 1, smooth(0, .8, lim), m); m = np.where(c == 3, .85, m); k[c == 2] = 255; reed = (y > -.55) & (y < .75) & ((d < 24) | (np.hypot(x-MOOR[0], z-MOOR[1]) < 84)) & (nfbm(x/11, z/11, 0, 2, 72) > .47); k[reed] = 3

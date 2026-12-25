@@ -17,18 +17,18 @@ namespace Nexus
         /// <summary>Name, camera from and to in the metres of the country. The second number is the height above the ground (or above the floor that lies there).</summary>
         static readonly (string name, Vector3 from, Vector3 to)[] outlooks =
         {
-            ("valley", new Vector3(-9, 2.2f, -13), new Vector3(66, 14, 330)),
+            ("valley", new Vector3(-10, 2.2f, 8), new Vector3(84, 6, 350)),
             ("hillroad", new Vector3(47, 1.8f, 59), new Vector3(-4, 4, 236)),
             ("bridge", new Vector3(-41, 1.7f, 205), new Vector3(8, 5, 246)),
             ("deck", new Vector3(-10.5f, 1.75f, 215), new Vector3(30, 12, 300)),
-            ("market", new Vector3(41.2f, 1.75f, 318.7f), new Vector3(70, 7.6f, 341)),
-            ("square", new Vector3(71.5f, 1.8f, 337.5f), new Vector3(42, 7.6f, 322)),
-            ("street", new Vector3(24, 1.75f, 323), new Vector3(-26, 8.4f, 336)),
-            ("church", new Vector3(30, 1.8f, 344), new Vector3(2, 15, 353)),
-            ("mill", new Vector3(75, 1.8f, 222), new Vector3(95, 5, 233)),
-            ("castle", new Vector3(203, 1.8f, 399), new Vector3(163, 53, 377)),
-            ("yard", new Vector3(173, 1.8f, 391), new Vector3(160, 50, 362)),
-            ("tower", new Vector3(157, 1.8f, 366), new Vector3(20, 5, 260)),
+            ("market", new Vector3(31.1f, 1.75f, 315.9f), new Vector3(47.1f, 9.6f, 326.1f)),
+            ("square", new Vector3(61, 1.8f, 330.4f), new Vector3(32.3f, 9, 319.5f)),
+            ("street", new Vector3(17, 1.75f, 321.4f), new Vector3(-26, 9, 336)),
+            ("church", new Vector3(21.5f, 1.8f, 350), new Vector3(2, 15, 353)),
+            ("mill", new Vector3(80, 1.8f, 189), new Vector3(93, 5, 231)),
+            ("castle", new Vector3(179.5f, 1.8f, 415), new Vector3(167, 52, 388)),
+            ("yard", new Vector3(169.8f, 1.8f, 394), new Vector3(171, 55, 366)),
+            ("tower", new Vector3(167.8f, 1.75f, 364.3f), new Vector3(20, 5, 285)),
             ("wood", new Vector3(-81, 1.8f, 497), new Vector3(-98, 6, 575)),
             ("moor", new Vector3(208, 1.9f, 93), new Vector3(275, 2, 74)),
             ("ruin", new Vector3(271, 1.8f, 616), new Vector3(278, 17, 650)),
@@ -61,7 +61,7 @@ namespace Nexus
                 Harren.Prepare(p);
                 yield return null;
                 Physics.SyncTransforms();
-                Vector3 high = p+Vector3.up*(v.name == "tower" ? 72 : v.name == "castle" || v.name == "yard" ? 60 : v.name == "valley" ? 60 : 9);
+                Vector3 high = p+Vector3.up*(v.name == "tower" ? 72 : v.name == "castle" || v.name == "yard" ? 44 : Harren.I.Ground(v.from.x, v.from.z).height+(v.name == "deck" ? 9 : 2.4f));
                 float floor = Physics.Raycast(high, Vector3.down, out var ground, 90, L.Solid, QueryTriggerInteraction.Ignore) ? ground.point.y : 0;
                 Check($"{v.name}: there is a floor at {floor:0.0} m", ground.collider);
                 h.Teleport(new Vector3(p.x, floor+.1f, p.z)+back*1.2f, 0);

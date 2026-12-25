@@ -41,7 +41,7 @@ def town_y(x, z): return 6.3+(z-300)*.030+(x-40)*.012
 
 ROADS = {}   # name -> dict(line, half width, kind, y)
 def road(name, pts, w, kind='dirt', pin0=None, pin1=None, grade=.17, soft=7.): ROADS[name] = dict(line=Line(pts), w=w, kind=kind, pin0=pin0, pin1=pin1, grade=grade, soft=soft)
-road('road_hill', [(-2, -30), (0, -14), (3, 4), (20, 20), (42, 32), (54, 50), (38, 68), (8, 75), (-24, 86), (-42, 106), (-42, 132), (-32, 164), tuple(BA-BDIR*14), tuple(BA)], 1.7, pin0=40.2, pin1=BEND, grade=.2)
+road('road_hill', [(-2, -30), (0, -14), (3, 4), (20, 20), (42, 32), (54, 50), (38, 68), (8, 75), (-24, 86), (-42, 106), (-42, 132), (-32, 164), tuple(BA-BDIR*14), tuple(BA)], 1.7, pin0=40.2, pin1=BEND, grade=.2, soft=15.)
 road('road_town', [tuple(BB), tuple(BB+BDIR*12), (22, 288), tuple(M(-1, -9)), tuple(M(0, 4))], 2.5, 'cobble', pin0=BEND, soft=6)
 road('street_north', [tuple(M(-3, 22)), tuple(M(-9, 33)), (62, 372), (70, 398)], 2.2, 'cobble')
 road('street_west', [tuple(M(-3, 0)), (12, 322), (-14, 330), (-40, 346)], 2.1, 'cobble')
@@ -62,7 +62,7 @@ WALKS = ('road_town', 'street_north', 'street_west', 'street_ring', 'street_chur
 FERRY = (lambda s: RIVER.at(s)+(lambda t: np.array([t[1], -t[0]])*np.sign(-t[0]*1.))(RIVER.dir(s))*18.5)(RIVER.near(np.array([-150.]), np.array([325.]))[1][0])
 MILL = (lambda s: (RIVER.at(s), RIVER.dir(s)))(RIVER.near(np.array([92.]), np.array([210.]))[1][0]); _n = np.array([-MILL[1][1], MILL[1][0]]); _n = _n*np.sign(_n[1]); MILL = MILL[0]+_n*22.; MILLYAW = math.degrees(math.atan2(_n[0], _n[1]))   # wheel side towards the river
 MOOR = np.array([262., 78.]); RUIN = np.array([276., 646.]); GLADE = np.array([-98., 622.]); FIELD = np.array([112., 104.])
-SITES = [(0, -26, 24, 38, 40.2), (CH[0], CH[1], 33, 41, CASTLE_Y), (GLADE[0], GLADE[1], 15, 28, None), (RUIN[0], RUIN[1], 24, 40, None), (MILL[0], MILL[1], 9, 17, 2.6), (-214, 196, 11, 20, None), (-30, 772, 12, 22, None), (330, 330, 12, 22, None), (-140, 520, 6, 12, None), (300, 470, 8, 16, None), (-250, 330, 9, 16, None)]
+SITES = [(0, -26, 24, 38, 40.2), (CH[0], CH[1], 33, 41, CASTLE_Y), (GLADE[0], GLADE[1], 15, 28, None), (RUIN[0], RUIN[1], 24, 40, None), (MILL[0], MILL[1], 9, 17, 2.6), (-214, 196, 11, 20, None), (-30, 772, 12, 22, None), (330, 330, 12, 22, None), (-128, 178, 17, 28, None), (212, 230, 14, 25, None), (-140, 520, 6, 12, None), (300, 470, 8, 16, None), (-250, 330, 9, 16, None)]
 CAMPS = [(-214, 196, 40), (-30, 772, 200), (330, 330, 250)]
 
 def natural(x, z):
@@ -73,7 +73,9 @@ def natural(x, z):
     y = np.maximum(y, 1.1+.35*(y-1.1)); y = y+36.5*np.exp(-((x+6)/78)**2-(np.where(z > -4, z+4, 0)/50)**2)+1.3*(nfbm(x/24, z/24, 0, 3, 5)-.5)*smooth(6, 30, r)
     q = np.hypot(x-MOOR[0], z-MOOR[1])*(1+.35*(nfbm(x/50, z/50, 0, 2, 31)-.5)); mo = smooth(84, 56, q); y = y*(1-mo)+mo*(.35+2.4*(nfbm(x/13, z/13, 0, 3, 33)-.52))
     t = smooth(78, 58, town_d(x, z)); y = y*(1-t)+t*(town_y(x, z)+.25*(nfbm(x/14, z/14, 0, 2, 41)-.5))
-    c = np.hypot(x-CH[0], (z-CH[1])*1.03)*(1+.30*(nfbm(x/42, z/42, 0, 3, 2)-.5)); k = smooth(88, 44, c); led = (np.floor(k*5+nfbm(x/16, z/16, 0, 3, 7)*1.5)+smooth(.55, .95, (k*5+nfbm(x/16, z/16, 0, 3, 7)*1.5) % 1))/5.8; k = np.where(k < 1, np.clip(led*.55*smooth(0, .15, k)+k*.45, 0, 1), 1); y = y+(CASTLE_Y-y)*k+4.5*(nfbm(x/9, z/9, 0, 4, 4)-.5)*smooth(92, 74, c)*smooth(42, 52, c)
+    # The rock of the castle: buttresses and gullies running down, a few broken ledges, scree at the foot.
+    c = np.hypot(x-CH[0], (z-CH[1])*1.03); an = np.arctan2(x-CH[0], z-CH[1]); near = c < 110; rib = np.abs(nfbm(np.cos(an)*4.2+x/60, np.sin(an)*4.2+z/60, 0, 3, 2)-.5)*2; cg = c+15*(rib-.45)*smooth(40, 58, c)+7*(nfbm(x/19, z/19, 0, 3, 6)-.5)*smooth(40, 52, c); k = .80*smooth(74, 44, cg)+.20*smooth(94, 60, cg)
+    q = k*4.2+nfbm(x/30, z/30, 0, 3, 7)*2.6; led = (np.floor(q)+smooth(.45, .95, q % 1)-nfbm(x/30, z/30, 0, 3, 7)*2.6)/4.2; k = np.where(k < 1, np.clip(k+(led-k)*.55*smooth(.05, .3, k)*smooth(1, .85, k), 0, 1), 1); y = y+(CASTLE_Y-y)*k+(5.*(nfbm(x/9, z/9, 0, 4, 4)-.5)+2.2*(nfbm(x/3.2, z/3.2, 0, 2, 14)-.5))*smooth(92, 74, c)*smooth(42, 52, c)
     return y+(np.minimum(y, -2.8+np.maximum(d-10, 0)*.42*(1+.35*(nfbm(x/18, z/18, 0, 2, 1)-.5)))-y)*smooth(95, 30, d)
 def _profile(r):
     L = r['line']; g = r['grade']; y = natural(L.P[:, 0], L.P[:, 1])
@@ -108,7 +110,7 @@ def height(x, z):
     W = np.zeros(x.shape); V = np.zeros(x.shape); K = np.zeros(x.shape)
     for r in ROADS.values():
         d, s = r['line'].near(x, z); k = smooth(r['w']+r['soft'], r['w']+.5, d); h = np.interp(s, r['line'].s, r['y']); w = k**2+1e-9; V += w*h; W += w; K = np.maximum(K, k)
-    y = y*(1-K)+K*V/np.maximum(W, 1e-9); b = under_bridge(x, z); return np.where(b > 0, np.minimum(y, y*(1-b)+b*(-2.8+np.maximum(RIVER.near(x, z)[0]-10, 0)*.42)), y)
+    y = y*(1-K)+K*V/np.maximum(W, 1e-9); l = np.stack([x-MILL[0], z-MILL[1]], -1) @ rot(MILLYAW); race = smooth(-4.6, -5.4, l[..., 1])*smooth(-15, -12, l[..., 1])*smooth(7.5, 5., np.abs(l[..., 0])); y = y+(np.minimum(y, -1.5)-y)*race; b = under_bridge(x, z); return np.where(b > 0, np.minimum(y, y*(1-b)+b*(-2.8+np.maximum(RIVER.near(x, z)[0]-10, 0)*.42)), y)
 def under_bridge(x, z):
     """Close to the crossing the road runs on the bridge, the ground below keeps the bed of the river."""
     q = (np.stack([x, z], -1)-BRIDGE); a = np.abs(q @ BDIR); return smooth(BHALF-1.5, BHALF-5, a)*(np.abs(q @ np.array([BDIR[1], -BDIR[0]])) < 40)

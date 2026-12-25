@@ -59,19 +59,19 @@ Shader "Nexus/Ground"
                 float inside = step(0, i.uv.x)*step(i.uv.x, 1)*step(0, i.uv.y)*step(i.uv.y, 1); float4 map = TAP(_MainTex, i.uv)*inside; float wood = i.color.g, dry = i.color.b, far = i.color.a;
                 // Meadow: two sizes against the repetition, large patches of another green.
                 float4 g = TAP(_GrassA, q*.21), g2 = TAP(_GrassA, q.yx*.037+.3); float big = NxNoise(float3(q*.021, 2)), mid = NxNoise(float3(q*.13, 5));
-                float3 lush = float3(.150, .235, .050), hay = float3(.33, .31, .105), floor_ = float3(.110, .092, .045);
+                float3 lush = float3(.080, .140, .034), hay = float3(.185, .180, .068), floor_ = float3(.110, .092, .045);
                 float3 col = lerp(lush, hay, saturate(dry*.9+big*.8-.75+mid*.25)); col = lerp(col, floor_*(.8+.5*mid), saturate(wood*1.5-.25+(mid-.5)*.5)*.85); col *= g.rgb*1.25*lerp(1, g2.rgb*1.3, .6)*lerp(.82, 1.1, mid);
-                float h = g.a, smooth_ = .16; float3 t = UnpackNormalScale(TAP(_GrassN, q*.21), .9*saturate(1.4-away/90));
+                float h = g.a, smooth_ = .16; float3 t = UnpackNormalScale(TAP(_GrassN, q*.21), .55*saturate(1.4-away/90));
                 // Clover and earth, wheat
                 float2 fq = float2(q.x*.8776+q.y*.4794, -q.x*.4794+q.y*.8776); float4 f = TAP(_FieldA, fq*.25); float fw = Edge(map.a, f.a, h, .35); col = lerp(col, float3(.21, .135, .075)*f.rgb*1.3, fw); h = lerp(h, f.a, fw); t = lerp(t, UnpackNormalScale(TAP(_FieldN, fq*.25), 1), fw);
-                float ww = Edge(map.b, f.a, h, .45); float wave = NxNoise(float3(fq.x*.9, fq.y*.12, 3))*.5+NxNoise(float3(q*.35, 7))*.5; float3 corn = lerp(float3(.56, .37, .10), float3(.80, .58, .20), wave)*lerp(1, f.rgb*1.25, .6); col = lerp(col, corn, ww); h = lerp(h, f.a, ww);
-                float4 d = TAP(_PathA, q*.29); float dw = Edge(map.r, d.a, h, .30); col = lerp(col, float3(.31, .22, .13)*d.rgb*1.25*lerp(.8, 1.12, mid), dw); h = lerp(h, d.a, dw); t = lerp(t, UnpackNormalScale(TAP(_PathN, q*.29), 1), dw);
-                float4 c = TAP(_CobbleA, q*.36); float cw = Edge(map.g, c.a, h, .22); float grime = smoothstep(.55, .8, NxNoise(float3(q*.45, 9))*.6+mid*.5); float3 stone = float3(.36, .325, .275)*c.rgb*1.25*lerp(.82, 1.1, NxNoise(float3(q*.8, 11))); stone = lerp(stone, float3(.13, .16, .055), grime*saturate(1.1-c.a*1.5)*.9); col = lerp(col, stone, cw); h = lerp(h, c.a, cw); t = lerp(t, UnpackNormalScale(TAP(_CobbleN, q*.36), 1.1), cw); smooth_ = lerp(smooth_, .30+.15*c.a, cw);
+                float ww = Edge(map.b, f.a, h, .45); float wave = NxNoise(float3(fq.x*.9, fq.y*.12, 3))*.5+NxNoise(float3(q*.35, 7))*.5; float3 corn = lerp(float3(.40, .265, .075), float3(.60, .43, .15), wave)*lerp(1, f.rgb*1.25, .6); col = lerp(col, corn, ww); h = lerp(h, f.a, ww);
+                float4 d = TAP(_PathA, q*.29); float dw = Edge(map.r, d.a, h, .30); col = lerp(col, float3(.25, .18, .108)*d.rgb*1.25*lerp(.8, 1.12, mid), dw); h = lerp(h, d.a, dw); t = lerp(t, UnpackNormalScale(TAP(_PathN, q*.29), 1), dw);
+                float4 c = TAP(_CobbleA, q*.50); float cw = Edge(map.g, c.a, h, .22); float grime = smoothstep(.55, .8, NxNoise(float3(q*.45, 9))*.6+mid*.5); float3 stone = float3(.265, .238, .20)*c.rgb*1.25*lerp(.82, 1.1, NxNoise(float3(q*.8, 11))); stone = lerp(stone, float3(.13, .16, .055), grime*saturate(1.1-c.a*1.5)*.9); col = lerp(col, stone, cw); h = lerp(h, c.a, cw); t = lerp(t, UnpackNormalScale(TAP(_CobbleN, q*.50), 1.1), cw); smooth_ = lerp(smooth_, .30+.15*c.a, cw);
                 // Banks: wet sand and silt just above the water, dark below.
                 float level = i.positionWS.y+(mid-.5)*.5; float bank = smoothstep(1.05, .45, level)*(1-far)*saturate(1-cw); col = lerp(col, float3(.25, .20, .125)*d.rgb*1.2, bank*.85); float wet = smoothstep(.40, .02, level)*(1-far); col *= lerp(1, .55, wet); smooth_ = lerp(smooth_, .62, wet*.8);
                 float3 N = normalize(float3(n.xz+t.xy*n.y, n.y*max(t.z, .1)).xzy);
                 // Rock where nothing holds on
-                float slope = 1-n.y; float rw = smoothstep(.20, .34, slope+(NxNoise(p*.35)-.5)*.16+(1-h)*.04)*saturate(1-cw-dw*.8);
+                float slope = 1-n.y; float rw = smoothstep(.27, .42, slope+(NxNoise(p*.35)-.5)*.16+(1-h)*.04)*saturate(1-cw-dw*.8);
                 if (rw > .004)
                 {
                     float3 b = pow(abs(n), 4); b /= b.x+b.y+b.z; float s = .11; float4 rx = TAP(_RockA, p.zy*s), ry = TAP(_RockA, p.xz*s), rz = TAP(_RockA, p.xy*s); float4 r = rx*b.x+ry*b.y+rz*b.z; float3 a = UnpackNormalScale(TAP(_RockN, p.zy*s), 1.3), k = UnpackNormalScale(TAP(_RockN, p.xy*s), 1.3), o = UnpackNormalScale(TAP(_RockN, p.xz*s), 1.3);
