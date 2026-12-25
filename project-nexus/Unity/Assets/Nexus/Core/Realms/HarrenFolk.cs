@@ -40,7 +40,7 @@ namespace Nexus
                 Day = new[] { new Stay(5, "ferry", 0, 2.2f, 180, "idle"), new Stay(21, "tavern", 3.4f, 2.4f, 250, "talk"), new Stay(23.5f, "ferry", 1, 3, 90, "sit") } },
             new Person { Id = "Berta", Job = "Smith", Body = "base_f2", Hair = "crop", Wear = "c_worker", Skin = 4, HairColour = 9, Eyes = 2, Height = 1.05f, Garb = "leather", Gait = "fighter",
                 Day = new[] { new Stay(6, "smithy", 0, 2.6f, 0, "cast_one"), new Stay(19.5f, "tavern", -.6f, 2.4f, 120, "talk"), new Stay(22.5f, "smithy", 1.6f, 3, -30, "idle") } },
-            new Person { Id = "Oswin", Job = "Innkeeper of the Drowned Bell", Body = "base_m2", Hair = "curls", Wear = "c_worker", Skin = 6, HairColour = 1, Eyes = 0, Garb = "apron:4 cap:0",
+            new Person { Id = "Oswin", Job = "Innkeeper of the Drowned Bell", Body = "base_m2", Hair = "curls", Wear = "c_worker", Skin = 6, HairColour = 1, Eyes = 0, Garb = "apron:4",
                 Day = new[] { new Stay(8, "tavern", .4f, 1.6f, 0, "idle"), new Stay(11, "market", 4.4f, 1, 250, "inspect"), new Stay(12.5f, "tavern", .4f, 1.6f, 0, "talk"), new Stay(2, "tavern", .4f, 1.6f, 0, "idle") } },
             new Person { Id = "Liesl", Job = "Student in her ninth year", Body = "base_f1", Hair = "long", Wear = "c_jogger", Skin = 2, HairColour = 4, Eyes = 3, Garb = "robe:5 pointed:2 belt", Gait = "mage",
                 Day = new[] { new Stay(9, "academy_ruin", 2, 5, 0, "inspect"), new Stay(19, "tavern", 4.6f, 4, 220, "sit"), new Stay(23, "academy_ruin", 2, 5, 0, "cast_one") } },

@@ -47,8 +47,8 @@ Shader "Nexus/Crystal"
                 float t = _Time.y, beat = .82+.18*sin(t*1.1+dot(i.positionWS, .37)), deep = 0, vein = 0, near = saturate(1-distance(i.positionWS, _WorldSpaceCameraPos)/45);
                 [unroll] for (int k = 0; k < 3; k++) { float3 q = p+dir*(.05+.13*k); deep += NxNoise(q*2.6+float3(0, -t*.05, k*3))*(.5-.12*k); vein += Veins(q*(3.4-k*.7)+float3(0, -t*.06, k*7), .035+.02*k)*(1-.28*k); }
                 vein *= lerp(.5, 1, near); float f = pow(1-saturate(dot(n, v)), 2.4), through = pow(saturate(dot(-v, _MainLightPosition.xyz)*.6+.4), 3), inner = saturate(deep*1.5-.42), facet = saturate(dot(n, normalize(float3(.45, .62, -.38)))*.5+.5); facet *= facet;
-                float3 glow = _Emission.rgb, hot = lerp(glow, dot(glow, .333)*1.6+glow*.4, .55); s.albedo = s.albedo*(.22+.5*facet); s.metallic = 0; s.smoothness = max(s.smoothness, .90); s.occlusion = lerp(1, s.occlusion, .5);
-                s.emission += ((glow*(.05+inner*inner*.95)+hot*vein*.55)*lerp(.30, 1.25, facet)+glow*(f*.85+i.color.g*step(i.color.g, .98)*.4*near))*beat*(1+_State.w*2.5)*_Scroll.z; s.emission += _Color.rgb*_MainLightColor.rgb*through*.30; s.emission += glow*.25*sin(f*9+float3(0, 2.1, 4.2))*f;
+                float3 glow = _Emission.rgb, hot = lerp(glow, dot(glow, .333)*1.6+glow*.4, .55); s.albedo = s.albedo*(.10+.75*facet); s.metallic = 0; s.smoothness = max(s.smoothness, .90); s.occlusion = lerp(1, s.occlusion, .5);
+                s.emission += ((glow*(.04+inner*inner*.55)+hot*vein*.26)*lerp(.16, 1.15, facet)+glow*(f*.38+i.color.g*step(i.color.g, .98)*.4*near))*beat*(1+_State.w*2.5)*_Scroll.z; s.emission += _Color.rgb*_MainLightColor.rgb*through*.12; s.emission += glow*.25*sin(f*9+float3(0, 2.1, 4.2))*f;
                 half4 c = NxLight(i, s, v); c.rgb = NxFog(c.rgb, i.positionWS); return half4(c.rgb, 1);
             }
             ENDHLSL
