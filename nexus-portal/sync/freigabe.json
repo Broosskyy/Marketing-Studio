@@ -1,14 +1,14 @@
 {
- "hinweis": "Erlaubnisliste. Hochgeladen wird nur, was eine Regel nennt. Muster gelten innerhalb der Quelle: {name} fängt ein Stück des Dateinamens, {name:zahl} nur Ziffern, * steht für beliebiges innerhalb eines Ordners. In Titeln: {name} das Gefangene, {name|liste} das deutsche Wort aus woerter.liste, {name|liste!} nur wenn es dort steht, sonst gilt die Regel nicht. Die erste passende Regel zählt. eigen=false: Die Datei wird nur zusammen mit einem Eintrag gezeigt, der sie nennt. immer=true: jede Änderung ergibt eine neue Fassung, auch eine kaum sichtbare.",
+ "hinweis": "Erlaubnisliste. Hochgeladen wird nur, was eine Regel nennt. Muster gelten innerhalb der Quelle: {name} fängt ein Stück des Dateinamens, {name:zahl} nur Ziffern, * steht für beliebiges innerhalb eines Ordners. In Titeln: {name} das Gefangene, {name|liste} das deutsche Wort aus woerter.liste, {name|liste!} nur wenn es dort steht, sonst gilt die Regel nicht. Die erste passende Regel zählt. eigen=false: Die Datei wird nur zusammen mit einem Eintrag gezeigt, der sie nennt. immer=true: jede Änderung ergibt eine neue Fassung, auch eine kaum sichtbare. Hat eine Quelle mehrere Pfade, gilt der erste, den es gibt.",
  "quellen": {
   "dokumente": {"wurzel": "projekt", "pfad": "Docs/OverhaulV2", "fassung": "@projekt"},
   "handbuch": {"wurzel": "projekt", "pfad": "Docs", "fassung": "@projekt"},
   "vorschau": {"wurzel": "projekt", "pfad": "Docs/previews", "fassung": "0.2.4"},
   "runde": {"wurzel": "projekt", "pfad": "Unity/Shots", "fassung": "@projekt", "nach": "2026-12-24T12:00", "bericht": true},
-  "alt024": {"wurzel": "haupt", "pfad": "Unity/Shots", "fassung": "0.2.4", "vor": "2026-12-24T00:00", "bericht": true},
+  "alt024": {"wurzel": "haupt", "pfad": ["Unity/Builds/Archiv-0.2.4/Shots", "Unity/Shots"], "fassung": "0.2.4", "vor": "2026-12-24T00:00", "bericht": true},
   "alt023": {"wurzel": "haupt", "pfad": "Unity/Builds/Archiv-0.2.3/Shots", "fassung": "0.2.3"},
   "filme": {"wurzel": "haupt", "pfad": ".pipeline", "fassung": "@projekt"},
-  "filme_alt": {"wurzel": "haupt", "pfad": "Unity/Shots/video", "fassung": "0.2.4"},
+  "filme_alt": {"wurzel": "haupt", "pfad": ["Unity/Builds/Archiv-0.2.4/Shots/video", "Unity/Shots/video"], "fassung": "0.2.4"},
   "messwerte": {"wurzel": "projekt", "pfad": "Docs/OverhaulV2/daten", "fassung": "@projekt"},
   "bildzeiten": {"wurzel": "haupt", "pfad": ".pipeline/messung", "fassung": "@projekt"}
  },

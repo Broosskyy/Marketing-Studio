@@ -8,6 +8,16 @@
 2. In `einstellungen.json` unter `adresse` die Adresse des Portals eintragen.
 3. In `schluessel.txt` den Schlüssel des Werkzeugs ablegen, denselben wie `NEXUS_SYNC_KEY` auf dem Server.
 
+Weitere Einstellungen: `wurzeln` sind die Projektordner, der erste mit einem Ordner `Docs` liefert Dokumente und Prüfrunde, der letzte die Archive. `fertig` nennt die abgeschlossenen Versionen: Steht eine Version dort, gelten ihre Inhalte als final, vorher als Zwischenstand. `grenze_mb`, `warnung_mb`, `prozesse` und `ruhezeit_s` begrenzen Speicher, Rechenlast und Wartezeit, `ffmpeg` darf leer bleiben, wenn es im Suchpfad liegt.
+
+Nach dem Zusammenführen spielen neue Prüfrunden in `project-nexus/Unity/Shots`. Dort liegen noch die Bilder und Berichte von 0.2.4. Sie gehören vorher nach `Unity/Builds/Archiv-0.2.4/Shots`, sonst fehlen den Vergleichen die alten Werte. Das Werkzeug sucht zuerst dort.
+
+## Von selbst nach einem Build oder einer Prüfrunde
+
+Ans Ende des Skripts, das den Build oder die Runde startet:
+
+    nexus-sync.cmd nach-pruefung <Projektordner>/Unity/Shots
+
 ## Befehle
 
 | Befehl | Was er tut |

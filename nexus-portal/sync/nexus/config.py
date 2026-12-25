@@ -83,7 +83,8 @@ class Sources:
         self.named = {}
         for name, s in rules['quellen'].items():
             base = self.project if s.get('wurzel', 'projekt') == 'projekt' else self.main
-            self.named[name] = dict(s, folder=base/s['pfad'])
+            places = [base/p for p in (s['pfad'] if isinstance(s['pfad'], list) else [s['pfad']])]
+            self.named[name] = dict(s, folder=next((p for p in places if p.is_dir()), places[-1]))
         self.version = project_version(self.project)
 
     def folder(self, name):
