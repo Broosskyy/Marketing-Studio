@@ -17,6 +17,8 @@ from .guard import Refused
 PICTURES = ('.png', '.jpg', '.jpeg', '.webp')
 RUNNING = 'Prüfteil ohne fertigen Bericht'
 MISSING = 'In den Unterlagen steht dazu nichts.'
+# Entries that only hold others together. The portal shows what is in them and links them in the headings.
+COLLECTIONS = re.compile(r'(figuren-(konzepte|spiel|pilotwesen)|familie-\w+|welten-konzepte|kraefte)\Z')
 
 
 class Media:
@@ -274,6 +276,9 @@ class Catalog:
             if item.parent and item.parent not in self.items:
                 item.parent = None
         self.board = self.guard.tree(self.board, 'Startseite')
+        for item in self.items.values():
+            if COLLECTIONS.match(item.id):
+                item.data['collection'] = True
         for n, q in enumerate(self.rules.get('entscheidungen', [])):
             if q['inhalt'] in self.items:
                 self.items[q['inhalt']].data.update(decide=q['frage'], decide_sort=n)

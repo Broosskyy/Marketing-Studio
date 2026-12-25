@@ -26,12 +26,16 @@ const families = (items) => {
   return out;
 };
 
+// Every single entry of a section, however deep it lies. Entries that only hold others together become links.
+const single = (item) => item.kind === 'eintrag' && !item.data.collection;
+
 export const contents = view((ctx) => ({
   title: 'Inhalte', active: '/inhalte',
   body: h`<div class="stueck-kopf"><h1>Inhalte</h1><p class="leise">Zwölf Bereiche. Jeder hat seine Farbe und seine Kante, daran erkennst du ihn überall wieder.</p></div>
 <ul class="schicht-liste">${Object.entries(SECTIONS).map(([name, s], i) => {
     const all = name === 'medien' ? ctx.lib.items.filter((x) => ['bild', 'video'].includes(x.kind)) : name === 'vergleiche' ? ctx.lib.items.filter((x) => x.kind === 'vergleich') : ctx.lib.section(name);
-    const top = ['medien', 'vergleiche'].includes(name) ? all : all.filter((x) => !x.parent);
+    const entries = all.filter(single);
+    const top = ['medien', 'vergleiche'].includes(name) ? all : entries.length > 1 && name !== 'dokumente' && name !== 'qualitaet' && name !== 'builds' ? entries : all.filter((x) => !x.parent);
     return h`<li><a class="schicht z${12 - i}" href="/${name}" data-welt="${name}">${icon(name)}<div><b>${s.title}</b><small>${top.length ? s.text : 'Noch leer'}</small></div><span class="schicht-n">${top.length || ''}</span></a></li>`;
   })}</ul>`,
 }));
@@ -39,7 +43,9 @@ export const contents = view((ctx) => ({
 export const section = (name) => view(async (ctx) => {
   const { lib, query } = ctx;
   const all = lib.section(name).filter((i) => !i.parent || !lib.get(i.parent));
-  const entries = all.filter((i) => i.kind === 'eintrag').map((i) => dressed(lib, i));
+  const entries = lib.section(name).filter(single).map((i) => dressed(lib, i));
+  const collections = lib.section(name).filter((i) => i.kind === 'eintrag' && i.data.collection);
+  const holder = (title) => collections.find((c) => c.parent && c.data.family === title);
   const sheets = all.filter((i) => ['bild', 'video'].includes(i.kind));
   const others = all.filter((i) => !['eintrag', 'bild', 'video'].includes(i.kind));
   const groups = families(entries);
@@ -64,9 +70,10 @@ ${stages.length > 1 && chips([{ href: withQuery(ctx, { stand: null }), text: 'Je
     ...stages.map((s) => ({ href: withQuery(ctx, { stand: s }), text: STAGES[s], on: stage === s, n: entries.filter((i) => i.stage === s).length }))], 'Umsetzungsstand')}
 ${entries.length > 0 && !shown.length && h`<p class="leise">Dazu passt gerade nichts.</p>`}
 ${name === 'piloten' ? pilots(ctx, shown, urls)
-    : groups.size > 1 && !family ? [...families(shown)].map(([title, list], g) => h`<section data-gruppe>${heading(title)}${cardsWith(list, urls, wide, note, g ? 0 : 4)}</section>`)
+    : groups.size > 1 || [...groups.keys()].some(holder) ? [...families(shown)].map(([title, list], g) => h`<section data-gruppe>${heading(title, holder(title) ? { href: `/i/${holder(title).id}`, more: 'Zur Familie' } : undefined)}${cardsWith(list, urls, wide, note, g ? 0 : 4)}</section>`)
       : shown.length > 0 && cardsWith(shown, urls, wide, note, 4)}
 ${compared.length > 1 && compare(ctx, compared, urls)}
+${collections.some((c) => !c.parent) && !family && !stage && h`<section>${heading('Sammlungen')}<ul class="liste">${collections.filter((c) => !c.parent).map((i) => row(i))}</ul></section>`}
 ${sheets.length > 0 && h`<section>${heading('Bögen und Übersichten')}${cards(sheets, urls, { fit: true, className: 'gross' })}</section>`}
 ${others.length > 0 && h`<section>${heading('Dazu gehört')}<ul class="liste">${others.map((i) => row(i))}</ul></section>`}`,
   };

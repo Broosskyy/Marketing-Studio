@@ -60,6 +60,16 @@ for (const kind of KINDS_OF_STORE) {
       assert.doesNotMatch(await p.text('GET', '/freigaben', { cookie: phone }), /data-id="frage"/);
     });
 
+    test('a section shows every single entry, collections are only links', async () => {
+      const entry = (id, more) => picture(id, { section: 'figuren', kind: 'eintrag', ...more });
+      await p.bring(entry('alle', { data: { collection: true, family: 'Entwürfe' } }), entry('sippe', { parent: 'alle', data: { collection: true, family: 'Seltsames' } }), entry('tief', { parent: 'sippe', data: { family: 'Seltsames' } }));
+      const page = await p.text('GET', '/figuren', { cookie: phone });
+      assert.match(page, /<article[^>]*data-id="tief"/);
+      assert.doesNotMatch(page, /<article[^>]*data-id="(alle|sippe)"/);
+      assert.match(page, /href="\/i\/sippe"/);
+      assert.match(page, /href="\/i\/alle"/);
+    });
+
     test('a wish for a change needs words, and the next revision says it is done', async () => {
       assert.equal((await p.judge(phone, { item: 'b', rev: 1, status: 'ueberarbeitung' })).code, 400);
       assert.equal((await p.judge(phone, { item: 'b', rev: 1, status: 'ueberarbeitung', text: 'Heller', x: 0.25, y: 0.123456 })).status, 'ueberarbeitung');
