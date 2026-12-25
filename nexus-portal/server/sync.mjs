@@ -15,8 +15,11 @@ export const ID = /^[a-z0-9][a-z0-9._-]{0,119}$/;
 const TEXT_LIMITS = { title: 300, summary: 4000, body: 1_000_000, version: 60, parent: 120, note: 4000 };
 const ONE_OF = { section: SECTIONS, kind: KINDS, origin: ORIGINS, stage: STAGES, maturity: MATURITIES };
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+function isText(v) { return typeof v === 'string' || typeof v === 'number'; }
 const isTime = (v) => typeof v === 'string' && Number.isFinite(Date.parse(v));
 // Drive letters, UNC paths and home folders do not belong into the portal.
+// Lists the pages walk through. Checked here, so that one odd content never takes a whole page down.
+const LISTS = { pairs: isObject, metrics: isObject, rows: isObject, facts: isObject, compare: isObject, changes: isText, problems: isText };
 const LOCAL_PATH = /^(?:[a-z]:|[\\/~])|\\|(?:^|\/)\.\.(?:\/|$)/i;
 
 function readItem(raw, problems) {
@@ -49,6 +52,7 @@ function readItem(raw, problems) {
   if (!isObject(data)) bad('data', 'muss ein Objekt sein');
   else if (JSON.stringify(data).length > 400_000) bad('data', 'zu groß');
   else if (data.path !== undefined && data.path !== null && (typeof data.path !== 'string' || LOCAL_PATH.test(data.path))) bad('data.path', 'nur ein Pfad innerhalb des Projekts mit /');
+  else for (const [name, fits] of Object.entries(LISTS)) if (data[name] !== undefined && data[name] !== null && !(Array.isArray(data[name]) && data[name].every(fits))) bad(`data.${name}`, fits === isText ? 'muss eine Liste aus Texten sein' : 'muss eine Liste aus Objekten sein');
   item.data = data;
   if (raw.captured_at && !isTime(raw.captured_at)) bad('captured_at', 'keine Zeitangabe');
   else item.captured_at = raw.captured_at ? new Date(raw.captured_at).toISOString() : null;

@@ -3,6 +3,7 @@ import { compareVersions, count, dateShort } from '../format.mjs';
 import { cards, chips, empty, icon, plate, pictureOf } from '../layout.mjs';
 import { KINDS, ORIGINS, SECTIONS } from '../words.mjs';
 import { STATUS } from '../status.mjs';
+import { json } from '../http.mjs';
 import { searchBox, urlsFor, view, withQuery } from './shared.mjs';
 
 const PER_PAGE = 150;
@@ -71,8 +72,8 @@ export async function viewerData(ctx) {
     const f = item.files[role];
     return f && urls[f.path] ? { url: urls[f.path], type: f.type, bytes: f.bytes, w: f.w, h: f.h, seconds: f.seconds, fps: f.fps, audio: f.audio } : null;
   };
-  return Response.json(items.map((i) => ({
+  return json(items.map((i) => ({
     id: i.id, rev: i.rev, title: i.title, kind: KINDS[i.kind], origin: ORIGINS[i.origin] ?? null, status: i.state.status, statusText: STATUS[i.state.status],
     version: i.version, page: `/i/${i.id}`, thumb: file(i, 'thumb'), view: file(i, 'view'), full: file(i, 'full'), video: file(i, 'video'), poster: file(i, 'poster'),
-  })), { headers: { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
+  })));
 }

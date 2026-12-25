@@ -124,6 +124,7 @@ Fehler kommen als `{"error":"<kennung>","message":"<Satz>", …}`: 400 (falscher
 - **Neue Fassung** nur bei neuem `sha`. Ändern sich bei gleichem `sha` nur Beschriftungen, wird die laufende Fassung ergänzt (`updated`). `sha` bildet das Werkzeug aus allem, was beurteilt wird: Dateien, Text, Messwerte.
 - `plan` nennt nur Dateien, die im Speicher noch fehlen. Hochgeladen wird mit `PUT` und genau den genannten Kopfzeilen.
 - `commit` lehnt das ganze Päckchen ab, wenn eine Datei fehlt oder eine andere Größe hat.
+- Die Listen in `data` werden geprüft: `pairs`, `metrics`, `rows`, `facts`, `compare` sind Listen aus Objekten, `changes` und `problems` Listen aus Texten. Sonst 400.
 - **Startseite** (`board`), ersetzt den vorigen Stand vollständig, jedes Feld ist freiwillig:
 
 ```

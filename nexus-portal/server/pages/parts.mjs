@@ -1,6 +1,6 @@
 // Larger pieces used by the private pages and by the public review packs.
 import { h } from '../html.mjs';
-import { bytes, number, seconds } from '../format.mjs';
+import { bytes, number, seconds, time } from '../format.mjs';
 import { altText, icon, image, pictureOf, table } from '../layout.mjs';
 
 const ENDING = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'video/mp4': 'mp4', 'text/csv': 'csv', 'application/json': 'json' };
@@ -56,7 +56,7 @@ export function buildFacts(item) {
   return h`${facts([
     { name: 'Version', value: d.version ?? item.version },
     { name: 'Gerät', value: d.platform },
-    { name: 'Gebaut', value: d.built_at ? new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Berlin' }).format(new Date(d.built_at)) : null },
+    { name: 'Gebaut', value: d.built_at ? time(d.built_at) : null },
     { name: 'Größe', value: d.bytes ? bytes(d.bytes) : null },
     { name: 'Prüfsumme', value: d.sha256 ? h`<code class="summe">${d.sha256}</code>` : null },
   ])}
