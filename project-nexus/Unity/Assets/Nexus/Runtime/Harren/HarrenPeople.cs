@@ -61,12 +61,15 @@ namespace Nexus
             }
         }
         /// <summary>Clothes for those without a name. Eight sets on eight bodies, turned against each other, so that a street never repeats itself.</summary>
-        static readonly string[] sets = { "robe:1 belt hooddown:4", "tabard:3 cap:4", "robe:4 apron:7", "cape:5 hat:0", "robe:0 hood:4 belt", "apron:7 straw:0", "robe:3 straw:1 belt", "cloak:6 hood:6", "robe:2 belt", "tabard:1 hat:2 cape:4", "skirt:5 collar:7 belt" };
+        static readonly string[] sets = { "robe:1 belt hooddown:4", "tabard:3 cap:4", "robe:4 apron:7", "robe:5 cape:5 hat:0", "robe:0 hood:4 belt", "robe:1 apron:7 straw:0", "robe:3 straw:1 belt", "cloak:6 hood:6", "robe:2 belt", "tabard:1 hat:2 cape:4", "skirt:5 collar:7 belt" };
         public static NxModel Neighbour(int i, Transform parent) => Villager(i, parent);
+        static readonly Color[] linens = { new Color(.80f, .74f, .62f), new Color(.52f, .42f, .30f), new Color(.36f, .44f, .52f), new Color(.62f, .50f, .28f), new Color(.44f, .30f, .26f) };
         static NxModel Villager(int i, Transform parent)
         {
             var m = Kit.Spawn("heroes/citizen_"+(char)('a'+i%8), parent);
             Persona.Recolour(m, i+40);
+            // What the city wears in neon is linen and wool here.
+            var linen = linens[i%linens.Length]; foreach (var c in m.Mine) if (c && c.HasProperty("_ColorA") && (c.name.Contains("_top") || c.name.Contains("_coat") || c.name.Contains("_jacket"))) { c.SetColor("_ColorA", linen); c.SetColor("_ColorB", linen*.8f); }
             Wear(m, sets[(i*5+i/8)%sets.Length]);
             return m;
         }

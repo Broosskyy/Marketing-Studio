@@ -217,7 +217,7 @@ namespace Nexus
         void Discover(Vector3 p, float dt)
         {
             // New places wait until the fight is over.
-            if ((lookAround -= dt) > 0 || Tense) return;
+            if ((lookAround -= dt) > 0 || Tense || Cam.Directing || Conversation.Active) return;
             lookAround = .5f;
             for (int i = 0; i < HarrenPlan.Places.Length; i++)
             {
