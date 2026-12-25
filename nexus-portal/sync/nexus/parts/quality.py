@@ -14,6 +14,7 @@ NAMES = {'opening': 'Eröffnung', 'city': 'Stadt', 'districts': 'Viertel und Rä
          'hands': 'Hände online und beim Postmeister', 'light': 'Helligkeit', 'views': 'Weitere Blickpunkte', 'sight': 'Gegner sichtbar', 'moods': 'Lichtstimmungen', 'fields': 'Grafikstufen wirken', 'uhd': '4K-Aufnahmen', 'camera': 'Kamera an Wänden und Ecken', 'camerarooms': 'Kamera in Räumen', 'camerafights': 'Kamera im Kampf', 'cameraviews': 'Kamera je Lage und Größe',
          'controls': 'Steuerung', 'pad': 'Menüs mit Controller', 'play': 'Freies Spiel', 'modes': 'Spielarten', 'menus': 'Menüs', 'person': 'Charaktereditor', 'texts': 'Texte in beiden Sprachen', 'sound': 'Klang', 'touch': 'Bedienung mit den Fingern', 'touchmenu': 'Menüs mit den Fingern', 'touchnet': 'Online mit den Fingern', 'phones': 'Grafikstufen für Handys',
          'online': 'Online', 'pilota': 'Pilot A', 'pilotb': 'Pilot B', 'realms': 'Pilot C: Weltwechsel', 'matter': 'Pilot D: Materie', 'matterbench': 'Pilot D: Kosten', 'pilote': 'Pilot E', 'pilotf': 'Pilot F', 'pilotg': 'Pilot G', 'farout': 'Pilot G: weit vom Nullpunkt'}
+MEASURING = ('gait', 'grips', 'reel', 'light')           # parts that measure and hardly check anything, the documents count them apart
 TIMED = [('city', 'Stadt'), ('districts', 'Viertel'), ('opening', 'Eröffnung')]
 TABLES = [('harmonie.csv', 'Pilot E: heben sich die Figuren vom Hintergrund ab?', 'e', 'Neun Figuren in drei Bildsprachen, je bei Mittag, Dämmerung und Nacht.'), ('weltwechsel.csv', 'Pilot C: Dauer der Weltwechsel', 'c', 'Zeit vom Betreten eines Tors bis zur anderen Welt, längste Bilder davor und danach.'),
           ('techniken.csv', 'Pilot D: Vergleich der Techniken für zerstörbare Dinge', 'd', 'Rechenzeit, Speicher und Datenmenge je Technik.'), ('viele_kloetze.csv', 'Pilot D: viele Klötze auf einmal', 'd', 'Rechenzeit bei bis zu 100.000 Klötzen.'), ('nachladen.csv', 'Pilot D: Gelände beim schnellen Flug nachladen', 'd', 'Wie schnell das Gelände bei verschiedenem Tempo fertig wird.'),
@@ -101,22 +102,39 @@ def timing_state(c):
     return 'einzeln gemessen, siehe Messwerte.' if rows else 'noch nicht gemessen. Die Zeiten aus den Prüfläufen zählen nicht, weil nebenher andere Programme gerechnet haben.'
 
 
+AUDIT = 'CURRENT_STATE_AUDIT.md'
+
+
+def frame_times(c):
+    """{version: {part: (middle, 95 %, 99 %)}} from the table of the audit. The reports in the archives are no source for this: some of those runs shared the PC with others."""
+    out = {}
+    for r in md.table(c.document(AUDIT), 'Teil', '0.2.3', '0.2.4'):
+        for head, cell in r.items():
+            m, v = re.match(r'\d+(?:\.\d+)+', head), re.findall(r'\d+(?:,\d+)?', cell)
+            part = next((p for p, name in TIMED if name == md.clean(r['Teil'])), None)
+            if m and part and len(v) == 3:
+                out.setdefault(m[0], {})[part] = tuple(float(x.replace(',', '.')) for x in v)
+    return out
+
+
 def timing(c, version, found, sort):
-    metrics = []
+    metrics, known = [], frame_times(c).get(version, {})
     for part, name in TIMED:
-        r = found.get(part)
-        if not r or not r.frames:
+        if part not in known:
+            continue
+        r, source = found.get(part), f'Docs/OverhaulV2/{AUDIT}'
+        for k, (word, limit) in enumerate((('Mitte', None), ('95 %', 16.7), ('99 %', 25))):
+            metrics.append({'name': f'{name}: Bildzeit, {word}', 'value': known[part][k], 'unit': 'ms', 'better': 'low', 'limit': limit, 'source': source})
+        if not r or tuple(r.frames or ()) != known[part]:       # another run than the one in the table
             continue
         source = f'Bericht des Teils {part}, Version {version}'
-        for k, (word, limit) in enumerate((('Mitte', None), ('95 %', 16.7), ('99 %', 25))):
-            metrics.append({'name': f'{name}: Bildzeit, {word}', 'value': r.frames[k], 'unit': 'ms', 'better': 'low', 'limit': limit, 'source': source})
         if r.threads:
             metrics.append({'name': f'{name}: Hauptprozess', 'value': r.threads[0], 'unit': 'ms', 'better': 'low', 'limit': None, 'source': source})
             metrics.append({'name': f'{name}: Grafikkarte', 'value': r.threads[1], 'unit': 'ms', 'better': 'low', 'limit': None, 'source': source})
         if r.memory:
             metrics.append({'name': f'{name}: Arbeitsspeicher', 'value': r.memory, 'unit': 'MiB', 'better': 'low', 'limit': None, 'source': source})
     if metrics:
-        c.add(f'messung-bildzeiten-{version}', 'qualitaet', 'messung', f'Bildzeiten der Version {version}', origin='messung', stage='implementiert', version=version, sort=sort, captured=reports.iso(max(found[p].time for p, _ in TIMED if p in found)), tags=['Leistung', version], data={'metrics': metrics, 'build': version},
+        c.add(f'messung-bildzeiten-{version}', 'qualitaet', 'messung', f'Bildzeiten der Version {version}', origin='messung', stage='implementiert', version=version, sort=sort, captured=reports.iso(c.changed(c.docs/AUDIT)), tags=['Leistung', version], data={'metrics': metrics, 'build': version},
               summary='16,7 ms je Bild sind 60 Bilder je Sekunde.', body='Gemessen auf einem PC mit RTX 5060 in 1920 × 1080, Stufe Ultra, einzeln gespielt. Das Ziel „95 % unter 16,7 ms, 99 % unter 25 ms“ aus der [Qualitätssicherung](QUALITY_GATES.md) gilt für die niedrigere Stufe High. Auf anderen PCs ist nichts gemessen.', base='Docs/OverhaulV2')
 
 
@@ -212,11 +230,14 @@ def build(c):
 
 def rerun(c):
     """The folder of 0.2.4 is also used for later runs. Parts that were played again are missing here, and the document says how many there were."""
-    m = re.search(r'\| (\d+) Spielteile \| (\d+) Prüfungen bestanden, (\d+) fehlgeschlagen', c.document('CURRENT_STATE_AUDIT.md'))
-    n = sum(r.done for r in c.reports.get('alt024', {}).values())
-    if not m or int(m.group(1)) <= n:
-        return ''
-    return f' Vollständig waren es {m.group(1)} Teile mit {m.group(2)} bestandenen und {m.group(3)} fehlgeschlagenen Prüfungen. {int(m.group(1))-n} davon wurden später noch einmal gespielt, ihre alten Berichte gibt es nicht mehr. In der Tabelle stehen die erhaltenen {n}.'
+    text = c.document(AUDIT)
+    m = re.search(r'\| (\d+) Spielteile \| (\d+) Prüfungen bestanden, (\d+) fehlgeschlagen', text)
+    kept = {p: r for p, r in c.reports.get('alt024', {}).items() if r.done and p not in MEASURING}
+    more = re.search(r'^`gait`, .*$', text, re.M)
+    out = '' if not more else ' '+more[0]
+    if m and int(m[1]) > len(kept):
+        out += f'\n\nVollständig waren es {m[1]} Spielteile mit {m[2]} bestandenen und {m[3]} fehlgeschlagenen Prüfungen. {int(m[1])-len(kept)} davon wurden später noch einmal gespielt, ihre alten Berichte gibt es nicht mehr. In der Tabelle stehen die {len(kept)} erhaltenen und die Messteile.'
+    return out
 
 
 __all__ = ['build']

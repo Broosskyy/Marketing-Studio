@@ -139,15 +139,14 @@ def reload(c):
 
 def frames(c):
     """Frame times of the versions that were measured alone. The new version only joins when it has been measured alone, too."""
-    a, b = quality.old_reports(c), c.reports.get('alt024', {})
-    metrics = []
+    times, metrics = quality.frame_times(c), []
+    a, b = times.get('0.2.3', {}), times.get('0.2.4', {})
     for part, name in quality.TIMED:
-        x, y = a.get(part), b.get(part)
-        if x and y and x.frames and y.frames:
-            for k, word in enumerate(('Mitte', '95 %', '99 %')):
-                metrics.append({'name': f'{name}: Bildzeit, {word}', 'before': x.frames[k], 'after': y.frames[k], 'unit': 'ms', 'better': 'low', 'source': f'Berichte des Teils {part}'})
+        for k, word in enumerate(('Mitte', '95 %', '99 %') if part in a and part in b else ()):
+            metrics.append({'name': f'{name}: Bildzeit, {word}', 'before': a[part][k], 'after': b[part][k], 'unit': 'ms', 'better': 'low', 'source': f'Docs/OverhaulV2/{quality.AUDIT}'})
+    judged = re.search(r'^Die Unterschiede liegen im Bereich normaler Schwankung[^\n]*', c.document(quality.AUDIT), re.M)
     if metrics:
-        c.add('vergleich-bildzeiten', 'vergleiche', 'vergleich', 'Bildzeiten: 0.2.3 und 0.2.4', origin='messung', stage='implementiert', version='0.2.4', sort=5, captured=reports.iso(max(r.time for r in b.values())), summary='Kein echter Unterschied: Beide liegen im Bereich normaler Schwankung zwischen zwei Läufen.', tags=['Leistung', '0.2.3', '0.2.4'],
+        c.add('vergleich-bildzeiten', 'vergleiche', 'vergleich', 'Bildzeiten: 0.2.3 und 0.2.4', origin='messung', stage='implementiert', version='0.2.4', sort=5, captured=reports.iso(c.changed(c.docs/quality.AUDIT)), summary=judged[0] if judged else 'Drei Teile des Spiels, beide Versionen einzeln gemessen.', tags=['Leistung', '0.2.3', '0.2.4'],
               body=f'16,7 ms je Bild sind 60 Bilder je Sekunde. „95 %“ heißt: 95 von 100 Bildern waren schneller. Gemessen auf einem PC mit RTX 5060 in 1920 × 1080, Stufe Ultra.\n\n**{c.version}:** '+quality.timing_state(c), data={'metrics': metrics})
 
 

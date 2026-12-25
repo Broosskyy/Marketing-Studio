@@ -414,6 +414,16 @@ class Content(unittest.TestCase):
             if i.kind == 'build':
                 self.assertIsNone(i.data.get('download'), i.id)
 
+    def test_numbers_are_those_of_the_documents(self):
+        """Frame times come from the runs that were alone on the PC, tests from the reports, and what is missing is said."""
+        audit = self.c.document('CURRENT_STATE_AUDIT.md')
+        first = self.items['vergleich-bildzeiten'].data['metrics'][0]
+        self.assertIn(f'| Stadt | {first["before"]}'.replace('.', ',')+' /', audit)
+        whole = re.search(r'(\d+) in 0\.2\.3, (\d+) in 0\.2\.4', audit)
+        count = lambda id: sum(r['passed'] for r in self.items[id].data['rows'])
+        self.assertEqual(count('pruefung-0.2.3'), int(whole[1]))
+        self.assertTrue(count('pruefung-0.2.4') >= int(whole[2]) or f'{whole[2]} bestandenen' in self.items['pruefung-0.2.4'].body)
+
     def test_no_android_build(self):
         self.assertFalse([i.id for i in self.items.values() if i.kind == 'build' and i.data.get('platform', '').lower() == 'android'])
 
