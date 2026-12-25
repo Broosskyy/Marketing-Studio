@@ -18,6 +18,7 @@ Node 24, sonst nichts. Das Portal läuft dann unter `http://127.0.0.1:4317` und 
 |---|---|
 | `portal-start.cmd` | startet das Portal unsichtbar im Hintergrund und nennt die Adresse fürs Handy |
 | `portal-link.cmd` | startet es, wenn nötig, und zeigt einen einmaligen Anmeldelink mit QR-Code |
+| `portal-passwort.cmd` | öffnet das Portal im Browser dieses PCs, dort lässt sich das Passwort festlegen |
 | `portal-stopp.cmd` | beendet es |
 
 Dasselbe geht mit `node heimnetz.mjs start`, `stopp` und `stand`. Der Dienst lauscht nur auf der Adresse dieses PCs im Heimnetz und auf dem PC selbst, und er antwortet nur Geräten aus demselben Netz. Es gibt keine Portfreigabe. Inhalte liegen in `project-nexus/.pipeline/portal/daten`, nicht in Git.

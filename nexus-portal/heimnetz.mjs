@@ -1,4 +1,4 @@
-// The portal in the home network, without any service outside: node heimnetz.mjs start | stopp | stand | link
+// The portal in the home network, without any service outside: node heimnetz.mjs start | stopp | stand | passwort
 // Only the own network gets an answer. There is no https at home, so whoever is in this network could read along.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, readFileSync } from 'node:fs';
@@ -64,12 +64,23 @@ async function stop() {
   return true;
 }
 
+// On this PC the way in is one press: a fresh link for the browser here, from there the settings with the password.
+async function here() {
+  const { adresse } = await start();
+  const answer = await ask('/api/sync/pair', { method: 'POST', headers: { authorization: `Bearer ${readFileSync(join(settings, 'schluessel.txt'), 'utf8').trim()}`, 'content-type': 'application/json' }, body: '{"hours":1}' });
+  if (!answer?.ok) throw new Error('Das Portal gibt gerade keinen Anmeldelink aus.');
+  const { url } = await answer.json();
+  if (!process.env.NEXUS_NICHT_OEFFNEN) spawn('explorer.exe', [url], { detached: true, stdio: 'ignore' }).unref();
+  return `Im Browser geht jetzt das Portal auf.\n1. "Dieses Gerät verbinden" anklicken\n2. In der grünen Meldung auf "Einstellungen" klicken\n3. Passwort zweimal eingeben, mindestens 10 Zeichen\nDanach am Handy ${adresse} öffnen und mit dem Passwort anmelden.\n\nGeht kein Browser auf, diesen Link öffnen:\n${url}`;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const what = process.argv[2] ?? 'start';
   try {
     if (what === 'start') { const s = await start(); console.log(`Portal läuft: ${s.adresse}\nAm Handy im selben WLAN öffnen. Neues Handy: portal-link.cmd`); }
     else if (what === 'stopp') console.log(await stop() ? 'Portal ist beendet.' : 'Das Portal lief nicht.');
     else if (what === 'stand') { const s = await running(); console.log(s ? `Portal läuft: ${s.adresse}, ${s.speicher_mb} MB Arbeitsspeicher` : 'Das Portal läuft nicht.'); }
-    else throw new Error('Aufruf: node heimnetz.mjs start | stopp | stand');
+    else if (what === 'passwort') console.log(await here());
+    else throw new Error('Aufruf: node heimnetz.mjs start | stopp | stand | passwort');
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }

@@ -36,7 +36,14 @@ async function staticFile(path) {
 // Only these names count: a foreign page that points its own name at this PC gets nothing.
 const HOSTS = new Set([`127.0.0.1:${port}`, `localhost:${port}`, home && `${address}:${port}`]);
 
+// At home a short record helps when a phone does not get in. Only the first part of an address: the rest may be a key.
+const note = (req, res) => res.on('finish', () => {
+  const first = `/${req.url.split(/[/?]/)[1] ?? ''}`;
+  if (!['/static', '/lokal', '/heim', '/api'].includes(first)) console.log(new Date().toLocaleTimeString('de-DE'), String(req.socket.remoteAddress).replace(/^::ffff:/, ''), req.method, first, res.statusCode);
+});
+
 async function answer(req, res) {
+  if (home) note(req, res);
   try {
     if (!HOSTS.has(req.headers.host) || (home && !inNetwork(req.socket.remoteAddress, home))) {
       res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' });

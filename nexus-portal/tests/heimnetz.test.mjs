@@ -69,6 +69,16 @@ describe('at home', { skip: home ? false : 'kein Heimnetz' }, () => {
     for (const f of seen.items.flatMap((i) => i.files)) { assert.ok(f.url.startsWith(base), f.url); assert.equal((await fetch(f.url)).status, 200); }
   });
 
+  test('a password set on one device opens the portal on the next one', async () => {
+    const send = (path, form, own) => fetch(base + path, { method: 'POST', redirect: 'manual', headers: { origin: base, 'content-type': 'application/x-www-form-urlencoded', ...(own && { cookie }) }, body: new URLSearchParams(form).toString() });
+    assert.match(await (await phone('/einstellungen')).text(), /name="neu"[\s\S]*name="nochmal"/);
+    assert.match((await send('/aktion/passwort', { user: 'nexus', neu: 'nur-zur-probe-1', nochmal: 'nur-zur-probe-1' }, true)).headers.get('location'), /gut=passwort/);
+    const other = await send('/anmelden', { user: 'nexus', weiter: '/', passwort: 'nur-zur-probe-1' });
+    assert.equal(other.status, 303);
+    assert.match(other.headers.get('set-cookie'), /^nexus-heim=/);
+    assert.equal((await send('/anmelden', { user: 'nexus', weiter: '/', passwort: 'falsch-falsch' })).status, 403);
+  });
+
   test('foreign names, foreign pages and no session get nothing', async () => {
     const foreign = await new Promise((done, no) => request({ host: home.address, port: PORT, path: '/', headers: { host: 'boese.example' } }, (r) => { r.resume(); done(r.statusCode); }).on('error', no).end());
     assert.equal(foreign, 403);
