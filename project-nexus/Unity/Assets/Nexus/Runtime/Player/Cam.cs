@@ -270,7 +270,7 @@ namespace Nexus
             if (h.WallSide != 0) return CameraModes.Wall;
             if (h.Sliding) return CameraModes.Slide;
             if (h.Crouched) return CameraModes.Crouch;
-            if (large is BridgeToll t && t.Phase < 3 && t.Doing != BridgeToll.Act.Stuck && h.Grounded) return CameraModes.Deck;
+            if (large is BridgeToll t && t.Doing != BridgeToll.Act.Stuck && h.Grounded) return CameraModes.Deck;
             if (large is Mawgrid || large is BridgeToll) return CameraModes.Giant;
             if (h.Lock != null && h.Lock.Alive) return CameraModes.Lock;
             if (large != null) return CameraModes.Boss;
