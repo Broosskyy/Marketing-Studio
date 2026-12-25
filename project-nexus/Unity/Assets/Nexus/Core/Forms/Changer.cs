@@ -74,7 +74,7 @@ namespace Nexus
             if (f.NeedsGround && !a.Ground) return Refusal.Ground;
             if (f.Body != null && f.Body != "armour" && a.FreeHeight > 0)
             {
-                var b = BodyPlans.Get(f.Body);
+                var b = Bodies.Get(f.Body) ?? BodyPlans.Get(f.Body);
                 if (b.Height > a.FreeHeight || b.Radius > a.FreeRadius) return Refusal.Room;
             }
             return Refusal.None;

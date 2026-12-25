@@ -10,13 +10,16 @@ namespace Nexus
     {
         [Serializable] class Inst { public string m; public float[] p; public float yaw, s = 1; public string v; public int t; } [Serializable] class Kind { public string m; public int k; } [Serializable] class FarDef { public string n; public int t, x, z; } [Serializable] class Anch { public string name; public float[] p; public float yaw; } [Serializable] public class PathDef { public string name, kind; public bool closed; public float width; public float[] pts; [NonSerialized] public Vector3[] P; [NonSerialized] public float[] D; [NonSerialized] public float Length; } [Serializable] class Lit { public float[] p, color; public float range, intensity; } [Serializable] class ZoneDef { public string name; public float[] c, size; } [Serializable] public class SpotDef { public int k; public float[] p; public float yaw; }
         [Serializable] class Layout { public Inst[] instances; public Anch[] anchors; public PathDef[] paths; public Lit[] lights; public SpotDef[] spots; public ZoneDef[] zones; public Kind[] kinds; public FarDef[] far; }
-        public const float Water = -4.5f; public static World I; public static float Progress; public static bool Ready; static Layout data; static readonly Dictionary<string, (Vector3 p, float yaw)> anchors = new Dictionary<string, (Vector3, float)>(); static readonly Dictionary<string, PathDef> paths = new Dictionary<string, PathDef>(); public Transform City, Showroom;
+        /// <summary>Surface of the open water where the hero is, and how far below it nobody can stand any more.</summary>
+        public static float Water = Sea, Deep = 3; public const float Sea = -4.5f; public static World I; public static float Progress; public static bool Ready; static Layout data; static readonly Dictionary<string, (Vector3 p, float yaw)> anchors = new Dictionary<string, (Vector3, float)>(); static readonly Dictionary<string, PathDef> paths = new Dictionary<string, PathDef>(); public Transform City, Showroom;
         public Transform Below;
+        /// <summary>Another country, far in the north of the scene. It brings its own streamer.</summary>
+        public Transform Beyond;
         public Streamer Stream;
         Lamps lamps;
         public static readonly List<NxModel> Named = new List<NxModel>(); public static int Triangles;
 
-        public static void Create(Transform root) { I = new GameObject("World").AddComponent<World>(); I.transform.SetParent(root, false); Ready = false; Progress = 0; Named.Clear(); }
+        public static void Create(Transform root) { I = new GameObject("World").AddComponent<World>(); I.transform.SetParent(root, false); Ready = false; Progress = 0; Water = Sea; Deep = 3; Named.Clear(); }
         static Vector3 V(float[] a) => new Vector3(a[0], a[1], a[2]);
         void OnDestroy() => Stream?.Close();
         public IEnumerator Load()
@@ -31,6 +34,8 @@ namespace Nexus
             City = Kit.Child(transform, "City");
             Showroom = Kit.Child(transform, "Showroom");
             Below = Kit.Child(transform, "Below");
+            Beyond = Kit.Child(transform, "Beyond");
+            Beyond.gameObject.SetActive(false);
             Stream = new Streamer(transform);
             var kinds = new Dictionary<string, int>();
             foreach (var k in data.kinds ?? new Kind[0]) kinds[k.m] = k.k;
@@ -81,7 +86,8 @@ namespace Nexus
             {
                 if (root.gameObject.activeSelf != (a || b)) root.gameObject.SetActive(a || b);
             }
-            Set(City, Mathf.Abs(hero.x) <= 1000, Mathf.Abs(eye.x) <= 1000);
+            Set(City, Mathf.Abs(hero.x) <= 1000 && hero.z < HarrenPlan.Border, Mathf.Abs(eye.x) <= 1000 && eye.z < HarrenPlan.Border);
+            Set(Beyond, hero.z > HarrenPlan.Border, eye.z > HarrenPlan.Border);
             Set(Showroom, hero.x > 1000, eye.x > 1000);
             Set(Below, hero.x < -2500, eye.x < -2500);
         }
@@ -91,6 +97,7 @@ namespace Nexus
         {
             if (!I || I.Stream == null) return;
             I.Switch(p, Cam.View ? Cam.Position : p);
+            if (p.z > HarrenPlan.Border) { Harren.Prepare(p); return; }
             if (!I.Stream.Has(p)) I.Stream.Need(p, 3);
         }
 
@@ -142,6 +149,9 @@ namespace Nexus
         /// <summary>Places where people sit, sell, talk and work.</summary>
         public static SpotDef[] Spots => data?.spots ?? new SpotDef[0];
 
+        /// <summary>A country beyond the city adds its places and ways, so that everything that asks for an anchor finds them too.</summary>
+        public static void Join(string name, Vector3 p, float yaw) => anchors[name] = (p, yaw);
+        public static void Join(PathDef p) { Measure(p); paths[p.name] = p; }
         public static bool Has(string a) => anchors.ContainsKey(a); public static Vector3 At(string a) => anchors.TryGetValue(a, out var v) ? v.p : Vector3.zero; public static float Yaw(string a) => anchors.TryGetValue(a, out var v) ? v.yaw : 0;
         /// <summary>Anchor position dropped onto the ground.</summary>
         public static Vector3 On(string a) { var p = At(a); Prepare(p); return Kit.Ground(p, out var h, 1.5f, 6) ? h.point : p; }
@@ -162,6 +172,7 @@ namespace Nexus
 
         public static string Place(Vector3 p)
         {
+            if (p.z > HarrenPlan.Border) return Harren.Place(p);
             foreach (var (zone, title) in places)
                 if (In(zone, p)) return Loc.T(title);
             return Loc.T("Outskirts");

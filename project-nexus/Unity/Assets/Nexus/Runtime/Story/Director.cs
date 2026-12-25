@@ -375,6 +375,7 @@ namespace Nexus
                 b.transform.localScale = new Vector3(.6f, .6f, 12);
                 offers.Add(o);
             }
+            if (Harren.Inside) { shown = null; return; }      // over there the country has its own goals
             if (Activities.I.HasJob || C.Next == null) return;
             string s = C.Next.Id;
             if (shown == s) return;

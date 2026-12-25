@@ -15,7 +15,7 @@ namespace Nexus
     {
         sealed class Plate { public Transform T; public Vector3 Home, From; public Quaternion Turn; public float Delay, K, Spin; public bool Locked, Weapon, Wing; public int Side, Row; }
         public Rig Rig { get; private set; } NxModel civ, armor; readonly List<Plate> plates = new List<Plate>(); string armorId; float t = -1, dir, dissolve, over, wing, hit, energy, aura; bool faded; public bool Busy => t >= 0; public bool Worn { get; private set; }
-        public float Thrust, Fold = 1; readonly List<Transform> nozzles = new List<Transform>(), flames = new List<Transform>(); readonly List<TrailRenderer> trails = new List<TrailRenderer>(); GameObject shell, halo; Light glow; AudioSource thruster, hum; int auraKind; float auraNext; int trailStyle; Transform packCore; Looks.Paint paint; public Color Glow => paint?.Glow ?? Color.cyan;
+        public float Thrust, Fold = 1, Melt; readonly List<Transform> nozzles = new List<Transform>(), flames = new List<Transform>(); readonly List<TrailRenderer> trails = new List<TrailRenderer>(); GameObject shell, halo; Light glow; AudioSource thruster, hum; int auraKind; float auraNext; int trailStyle; Transform packCore; Looks.Paint paint; public Color Glow => paint?.Glow ?? Color.cyan;
 
         public static Suit Create(Transform hero)
         {
@@ -62,7 +62,7 @@ namespace Nexus
 
         void Apply()
         {
-            bool body = !faded; civ.State(new Vector4(1-dissolve, hit, 0, 0), new Color(.6f, 2.6f, 2.2f)); foreach (var p in civ.parts) if (p.renderer) p.renderer.enabled = body && dissolve < .995f; if (!armor) return; armor.State(new Vector4(dissolve, hit, energy, over*.35f), paint.Glow.linear*3); foreach (var p in armor.parts) if (p.renderer) { bool skin = p.renderer is SkinnedMeshRenderer; p.renderer.enabled = body && (skin ? dissolve > .005f : p.renderer.transform.localScale.x > .02f); }
+            bool body = !faded; float stay = 1-Melt; civ.State(new Vector4((1-dissolve)*stay, hit, 0, 0), Melt > 0 ? new Color(3, 1.5f, .5f) : new Color(.6f, 2.6f, 2.2f)); foreach (var p in civ.parts) if (p.renderer) p.renderer.enabled = body && dissolve < .995f && Melt < .995f; if (!armor) return; armor.State(new Vector4(dissolve*stay, hit, energy, over*.35f), paint.Glow.linear*3); foreach (var p in armor.parts) if (p.renderer) { bool skin = p.renderer is SkinnedMeshRenderer; p.renderer.enabled = body && Melt < .995f && (skin ? dissolve > .005f : p.renderer.transform.localScale.x > .02f); }
         }
 
         static readonly Vector3 Pack = new Vector3(0, .06f, -.22f);

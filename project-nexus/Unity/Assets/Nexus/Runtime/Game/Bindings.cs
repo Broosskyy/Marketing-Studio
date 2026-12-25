@@ -16,7 +16,7 @@ namespace Nexus
     /// </summary>
     public static partial class Controls
     {
-        public static readonly (string id, string label)[] Rebindable = { ("jump", "Jump / rise"), ("fly", "Flight on / off"), ("boost", "Sprint / boost"), ("dash", "Dash"), ("down", "Slide / descend"), ("fire", "Fire"), ("aim", "Aim"), ("melee", "Melee"), ("block", "Block / parry"), ("reload", "Reload"), ("swap", "Next weapon"), ("form", "Weapon form"), ("use", "Interact"), ("suit", "Suit up"), ("overdrive", "Overdrive"), ("ascend", "Ascend"), ("skill1", "Power 1"), ("skill2", "Power 2"), ("skill3", "Power 3"), ("skill4", "Power 4"), ("ultimate", "Ultimate"), ("grenade", "Grenade"), ("heal", "Med gel"), ("slow", "Slow time"), ("lock", "Lock on"), ("grapple", "Grapple line"), ("shoulder", "Swap shoulder"), ("inspect", "Inspect weapon"), ("map", "Map"), ("inventory", "Inventory"), ("emote", "Emote") };
+        public static readonly (string id, string label)[] Rebindable = { ("jump", "Jump / rise"), ("fly", "Flight on / off"), ("boost", "Sprint / boost"), ("dash", "Dash"), ("down", "Slide / descend"), ("fire", "Fire"), ("aim", "Aim"), ("melee", "Melee"), ("block", "Block / parry"), ("reload", "Reload"), ("swap", "Next weapon"), ("form", "Weapon form"), ("use", "Interact"), ("suit", "Suit up"), ("beings", "Choose a form"), ("overdrive", "Overdrive"), ("ascend", "Ascend"), ("skill1", "Power 1"), ("skill2", "Power 2"), ("skill3", "Power 3"), ("skill4", "Power 4"), ("ultimate", "Ultimate"), ("grenade", "Grenade"), ("heal", "Med gel"), ("slow", "Slow time"), ("lock", "Lock on"), ("grapple", "Grapple line"), ("shoulder", "Swap shoulder"), ("inspect", "Inspect weapon"), ("map", "Map"), ("inventory", "Inventory"), ("emote", "Emote") };
         const string Store = "nexus.keys", None = "";
         /// <summary>Index of the keyboard and of the pad binding of every action.</summary>
         static readonly Dictionary<string, (int key, int pad)> places = new Dictionary<string, (int, int)>();
@@ -80,6 +80,7 @@ namespace Nexus
             B("grapple", "<Keyboard>/capsLock", None, "<Mouse>/backButton");
             B("shoulder", "<Keyboard>/o", None, "<Mouse>/forwardButton");
             B("inspect", "<Keyboard>/y");
+            B("beings", "<Keyboard>/j");
             foreach (var a in Map.actions) cache[a.name] = a;
             Recall();
             Map.Enable();

@@ -59,7 +59,10 @@
   { "file": "Runtime/World/Meter.cs", "text": "^Nexus light meter$", "why": "name of a render pass" },
   { "file": "Runtime/UI/ScreensControls.cs", "text": "^yyyy-MM-dd", "why": "file names" },
   { "file": "Runtime/UI/ScreensBench.cs", "text": "^three bodies$", "why": "file name of the pictures" },
-  { "file": "Runtime/Play/Bench.cs", "text": "^ffmpeg ", "why": "command file next to the pictures of a film" }
+  { "file": "Runtime/Play/Bench.cs", "text": "^ffmpeg ", "why": "command file next to the pictures of a film" },
+  { "text": "^(robe|tabard|apron|cape|cloak|leather|skirt|hood|hooddown|collar|hat|cap|belt|bag|kettle|straw|pointed)(:\\d)?( [a-z]+(:\\d)?)*$", "why": "clothes of Harrenmark, one word per piece" },
+  { "file": "Runtime/World/Meadow.cs", "text": "^(meadow|grass) ", "why": "names of textures and meshes" },
+  { "file": "Runtime/Kit/Kit.cs", "text": "^(Ground|Path|Rock|Field|Fall|_|A|N|_\\{0\\}[AN])$", "why": "names of shader properties" }
  ],
  "enums": {"Rarity": "rarity of items", "SkillPath": "paths of the skill tree", "Block": "blocks of the Terraces"},
  "filled_lines": {

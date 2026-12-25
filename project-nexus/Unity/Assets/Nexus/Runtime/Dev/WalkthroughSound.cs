@@ -438,7 +438,7 @@ namespace Nexus
         }
 
         // ---------------------------------------------------------------- film with sound
-        bool rolling;
+        bool rolling, held;
         int pictured, topped;
         /// <summary>One picture and its samples per frame. The engine runs in steps of a thirtieth of a second and renders the sound for exactly that time.</summary>
         IEnumerator FilmCrew()
@@ -478,11 +478,14 @@ namespace Nexus
                     AudioRenderer.Render(b);
                     for (int i = 0; i < n; i++)
                     {
+                        if (held) break;
                         if (Mathf.Abs(b[i]) >= .999f) topped++;
                         file.Write((short)(Mathf.Clamp(b[i], -1, 1)*32767));
                     }
-                    written += n*2;
+                    if (!held) written += n*2;
                 }
+                // Between two scenes: the game goes on, nothing is kept.
+                if (held) { yield return null; continue; }
                 ScreenCapture.CaptureScreenshotIntoRenderTexture(full);
                 // The picture comes upside down on Direct3D.
                 Graphics.Blit(full, small, new Vector2(1, SystemInfo.graphicsUVStartsAtTop ? -1 : 1), new Vector2(0, SystemInfo.graphicsUVStartsAtTop ? 1 : 0));
