@@ -69,6 +69,8 @@ def open_picture(path):
     try:
         im = Image.open(path)
         im.load()
+    except FileNotFoundError:
+        raise
     except (OSError, ValueError, SyntaxError) as e:
         raise Bad(f'Bild nicht lesbar ({type(e).__name__})') from e
     if im.width < 32 or im.height < 32:

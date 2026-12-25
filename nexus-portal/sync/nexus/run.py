@@ -37,7 +37,7 @@ class Job:
 
     def __init__(self, item, source, mark, meta):
         self.item, self.source, self.sha, self.meta = item, source, mark, meta
-        self.files, self.face, self.convert, self.state, self.bytes = [], None, False, 'neu', 0
+        self.files, self.face, self.convert, self.state, self.bytes, self.failed = [], None, False, 'neu', 0, False
 
 
 class Run:
@@ -157,7 +157,8 @@ class Run:
                 e = 'ist gerade verschwunden, der nächste Lauf holt es nach' if isinstance(e, FileNotFoundError) else e
                 with self.lock:
                     self.bad.append(f'{m.shown}: {e}')
-                if item.kind in ('bild', 'video'):
+                job.failed = True
+                if item.kind in ('bild', 'video') or old and old['files']:        # better the last picture than none
                     return False
                 continue
             files += made
@@ -201,7 +202,8 @@ class Run:
             for name in ('created', 'revised', 'updated', 'unchanged'):
                 self.count[name] += len(result[name])
             for j in jobs:
-                self.state.items[j.item.id] = {'sha': j.sha, 'meta': j.meta, 'files': j.files, 'face': j.face, 'source': j.source, 'text': j.judged, 'section': j.item.section, 'title': j.item.title, 'maturity': j.item.maturity, 'path': j.item.media.shown if j.item.media else None}
+                # Without its picture a content is not done: the next run tries again.
+                self.state.items[j.item.id] = {'sha': '' if j.failed else j.sha, 'meta': j.meta, 'files': j.files, 'face': j.face, 'source': None if j.failed else j.source, 'text': j.judged, 'section': j.item.section, 'title': j.item.title, 'maturity': j.item.maturity, 'path': j.item.media.shown if j.item.media else None}
             self.state.save()
         finally:
             shutil.rmtree(self.converter.work, ignore_errors=True)

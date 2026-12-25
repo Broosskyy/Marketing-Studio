@@ -218,6 +218,32 @@ class Runs(unittest.TestCase):
         good, n = self.go(self.item('a', bad, 'bild'), self.item('b'))
         self.assertEqual((sorted(self.portal.items), len(self.last.bad)), (['b'], 1))
 
+    def test_entry_gets_its_picture_later(self):
+        """An entry whose picture cannot be read right now comes without it, and the next run adds it."""
+        bad = self.dir/'a.png'
+        bad.write_bytes(b'\x89PNG kein Bild')
+        self.go(self.item('a', bad))
+        self.assertEqual(self.portal.items['a']['files'], [])
+        self.go(self.item('a', self.picture('a.png')))
+        self.assertEqual(len(self.portal.items['a']['files']), 3)
+
+    def test_entry_keeps_its_old_picture_when_the_new_one_is_broken(self):
+        self.go(self.item('a', self.picture('a.png')))
+        (self.dir/'a.png').write_bytes(b'\x89PNG kein Bild')
+        self.go(self.item('a', self.dir/'a.png'))
+        self.assertEqual((len(self.portal.items['a']['files']), len(self.portal.revs['a']), len(self.last.bad)), (3, 1, 1))
+
+    def test_same_picture_after_a_failure_is_no_second_revision(self):
+        p = self.picture('a.png')
+        real, media.open_picture = media.open_picture, lambda path: (_ for _ in ()).throw(FileNotFoundError(path))
+        try:
+            self.go(self.item('a', p))
+        finally:
+            media.open_picture = real
+        self.assertEqual(self.portal.items['a']['files'], [])
+        _, n = self.go(self.item('a', p))
+        self.assertEqual((n['updated'], len(self.portal.items['a']['files'])), (1, 3))
+
     def test_same_original_in_two_contents(self):
         p = self.picture('a.png')
         self.go(self.item('a', p), self.item('b', p))

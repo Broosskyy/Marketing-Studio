@@ -45,6 +45,10 @@ def arguments(argv):
     return p.parse_args(argv)
 
 
+def some(n, one, more):
+    return f'{n} {one if n == 1 else more}'
+
+
 def collect(settings, log, shots=None):
     """Settings and rules become the catalogue. `shots`: folder of a test round, then its project comes first."""
     if shots:
@@ -73,20 +77,20 @@ def report(c, jobs, run, log, short=False):
             for why, n in out.most_common():
                 log(f'  {n:>5}  {why}')
     if c.waiting:
-        log(f'{len(c.waiting)} Dateien werden gerade geschrieben und kommen beim nächsten Lauf dran.')
+        log(some(len(c.waiting), 'Datei wird gerade geschrieben und kommt', 'Dateien werden gerade geschrieben und kommen')+' beim nächsten Lauf dran.')
     if run.waits:
-        log(f'{len(run.waits)} Inhalte bleiben, wie sie sind: Ihr Prüfteil läuft gerade noch einmal.')
+        log(some(len(run.waits), 'Inhalt bleibt, wie er ist', 'Inhalte bleiben, wie sie sind')+': Der Prüfteil dazu läuft gerade noch einmal.')
     for where, what in c.guard.notes:
         log.only(f'{where}: {what}')
     if c.guard.notes:
-        log(f'In {len({w for w, _ in c.guard.notes})} Texten wurden Pfade des PCs entfernt.')
+        log('In '+some(len({w for w, _ in c.guard.notes}), 'Text', 'Texten')+' wurden Pfade des PCs entfernt.')
     for x in c.problems:
         log('Achtung: '+x)
     gone = run.gone()
     if gone and c.left[catalog.RUNNING]:
-        log(f'{len(gone)} Inhalte fehlen am PC gerade, weil eine Prüfrunde läuft. Im Portal bleiben sie stehen.')
+        log(some(len(gone), 'Inhalt fehlt', 'Inhalte fehlen')+' am PC gerade, weil eine Prüfrunde läuft. Im Portal bleibt alles stehen.')
     elif gone:
-        log(f'{len(gone)} Inhalte im Portal gibt es am PC nicht mehr. Ausblenden mit: nexus-sync aufraeumen')
+        log(some(len(gone), 'Inhalt', 'Inhalte')+' im Portal gibt es am PC nicht mehr. Ausblenden mit: nexus-sync aufraeumen')
         for i in gone:
             log.only('  nicht mehr da: '+i)
 
@@ -120,7 +124,7 @@ def synchronise(settings, args, log, shots=None):
         n = run.count
         log(f'Fertig: {n["created"]} neu, {n["revised"]} neue Fassungen, {n["updated"]} nur Text geändert, {n["unchanged"]} unverändert. {run.uploads} Dateien, {size(run.sent)} hochgeladen.')
         if run.kept:
-            log(f'{len(run.kept)} Bilder sind fast unverändert und behielten ihre bisherige Fassung.')
+            log(some(len(run.kept), 'Bild ist fast unverändert und behielt seine', 'Bilder sind fast unverändert und behielten ihre')+' bisherige Fassung.')
             log.only('  '+', '.join(run.kept))
         return 1 if run.errors else 0
 
@@ -168,7 +172,7 @@ def main(argv=None):
         elif args.befehl == 'rueckmeldungen':
             data, new = feedback.fetch(portal, settings, State(settings.home, settings.address))
             n = Counter(r['status'] for r in new)
-            log(f'{len(new)} neue Rückmeldungen: {n["freigegeben"]} Freigaben, {n["ueberarbeitung"]} Änderungswünsche, {n["abgelehnt"]} abgelehnt, {len(new)-n["freigegeben"]-n["ueberarbeitung"]-n["abgelehnt"]} Kommentare und anderes.')
+            log(some(len(new), 'neue Rückmeldung', 'neue Rückmeldungen')+f': {some(n["freigegeben"], "Freigabe", "Freigaben")}, {some(n["ueberarbeitung"], "Änderungswunsch", "Änderungswünsche")}, {n["abgelehnt"]} abgelehnt, {len(new)-n["freigegeben"]-n["ueberarbeitung"]-n["abgelehnt"]} Kommentare und anderes.')
             log(f'Alles zum Nachlesen: {settings.home/"rueckmeldungen.md"}')
         elif args.befehl == 'antwort':
             if len(args.rest) < 2:

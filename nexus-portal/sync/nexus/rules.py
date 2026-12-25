@@ -9,7 +9,7 @@ from .config import CODE, KINDS, MATURITY, ORIGINS, PARTS, STAGES
 def load(path=None):
     rules = json.loads((path or CODE/'freigabe.json').read_text(encoding='utf-8'))
     for n, r in enumerate(rules['regeln']):
-        r['_muster'] = pattern(r['muster'])
+        r['_nummer'], r['_muster'] = n, pattern(r['muster'])
         r['_quellen'] = r['quelle'] if isinstance(r['quelle'], list) else [r['quelle']]
         for key, allowed in (('abschnitt', PARTS), ('art', KINDS), ('herkunft', ORIGINS), ('stand', STAGES)):
             if r.get(key) not in allowed:

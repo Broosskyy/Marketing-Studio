@@ -221,7 +221,7 @@ class Catalog:
 
     def pictures(self):
         """Every allowed picture that stands on its own becomes a content of its own, in the words of its rule."""
-        number = 0
+        place = Counter()        # counted per rule: one more picture somewhere must not move all the others
         for source, found in self.files.items():
             for rel, m in found.items():
                 if isinstance(m, str):
@@ -240,12 +240,12 @@ class Catalog:
                     if self.items[id].media is not m:
                         self.unused['zweite Aufnahme derselben Stelle'] += 1
                     continue
-                number += 1
                 r = m.match
+                place[r['_nummer']] += 1
                 parent = r.parent if r.parent != id else None
                 film = {'path': m.path} if r['art'] == 'video' else None
                 self.add(id, r['abschnitt'], r['art'], r.title[:1].upper()+r.title[1:], media=self.media(source, rel, film), summary=self.captions.get(m.shown) or r.summary, parent=parent, tags=list(r['schlagworte'] or []),
-                         sort=1000+number, data={'group': allow.fill(r['gruppe'], r.found, self.rules['woerter']) if r['gruppe'] else None})
+                         sort=round(1000+r['_nummer']+place[r['_nummer']]/1000, 3), data={'group': allow.fill(r['gruppe'], r.found, self.rules['woerter']) if r['gruppe'] else None})
         for source, found in self.files.items():
             for rel, m in found.items():
                 if isinstance(m, Media) and not m.match.own and (source, rel) not in self.used and m.kind == 'picture' and m.match['art'] == 'bild':
