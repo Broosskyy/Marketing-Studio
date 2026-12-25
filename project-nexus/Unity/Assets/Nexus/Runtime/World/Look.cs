@@ -14,6 +14,7 @@ namespace Nexus
     ///   Look.Exposure = 2;               a flash that fades, limited so that a fight stays readable
     ///   Look.Now                         current state of the air, Look.Night 0..1
     ///   Look.Preset = "elven_forest";    sky and mood of a region from Data/light.json instead of the hour, "" ends it
+    ///   Climate.Set("harrenmark", 3);    the air of another place, see Climate
     /// </summary>
     public sealed class Look : MonoBehaviour
     {
@@ -88,6 +89,7 @@ namespace Nexus
             Preset = "";
             Watch = null;
             Ambience.Load();
+            Climate.Load();
             Studio = false;
             Weather = Sky.Clear;
             Drift = true;
@@ -101,6 +103,7 @@ namespace Nexus
         void Build()
         {
             keys = SkyKey.Day();
+            Climate.Changed += Moved;
             mood = moodTo = Mood.Named("city");
             meter = Meter.Create();
             nextDrift = 300;
@@ -352,12 +355,25 @@ namespace Nexus
         }
 
         // ---------------------------------------------------------------- every frame
-        void Update() => Tick(Time.deltaTime);
-        void OnDestroy() => meter?.Dispose();
+        void Update()
+        {
+#if !NEXUS_SIM
+            if (Settings.PerfPanel && UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.f4Key.wasPressedThisFrame) Climate.Old = !Climate.Old;
+#endif
+            Tick(Time.deltaTime);
+        }
+        void OnDestroy()
+        {
+            meter?.Dispose();
+            Climate.Changed -= Moved;
+        }
+        /// <summary>Another place or another picture: the mood of the place counts from now on.</summary>
+        void Moved() { nextMood = 0; nextProbe = nextEnvironment = 0; }
 
         void Tick(float dt)
         {
             Hour = Mathf.Repeat(Hour+dt*Rate, 24);
+            Climate.Tick(dt);
             Drifting(dt);
             if (dt > 0) Now = Air.Toward(Now, Air.Of[Weather], dt);
             Wet = Now.Wet;
@@ -379,26 +395,15 @@ namespace Nexus
             if (Weather != drifted) { drifted = Weather; nextDrift = 360; }
             bool busy = Rift > 0 || Life.Panic || Mawgrid.Now || Game.State != Mode.Play;
             if (busy || (nextDrift -= dt) > 0) return;
-            nextDrift = Kit.R(200, 420);
-            Weather = drifted = Next(Weather);
-        }
-        static Sky Next(Sky now)
-        {
-            switch (now)
-            {
-                case Sky.Clear: return Kit.Pick(Sky.Haze, Sky.Overcast, Sky.Overcast);
-                case Sky.Haze: return Kit.Pick(Sky.Clear, Sky.Clear, Sky.Overcast);
-                case Sky.Overcast: return Kit.Pick(Sky.Clear, Sky.Clear, Sky.Rain);
-                case Sky.Rain: return Kit.Pick(Sky.Overcast, Sky.Overcast, Sky.Storm);
-                case Sky.Storm: return Sky.Rain;
-                default: return Sky.Clear;
-            }
+            nextDrift = Climate.Pause;
+            Weather = drifted = Climate.Next(Weather);
         }
 
         void District(Vector3 cam, float dt)
         {
-            bool switched = Preset != preset;
-            if ((nextMood -= dt) <= 0 || switched) { nextMood = .5f; moodTo = Preset.Length > 0 ? Mood.Named(Preset) : World.Ready && !Studio ? Mood.At(cam) : Mood.Named("city"); }
+            bool switched = Preset != preset || Climate.Jumped;
+            Climate.Jumped = false;
+            if ((nextMood -= dt) <= 0 || switched) { nextMood = .5f; moodTo = Preset.Length > 0 ? Mood.Named(Preset) : Studio || !World.Ready ? Mood.Named("city") : Climate.Mood.Length > 0 ? Mood.Named(Climate.Mood) : Mood.At(cam); }
             mood = switched ? moodTo : Mood.Toward(mood, moodTo, 1-Mathf.Exp(-dt*.8f));
             if (!switched) return;
             preset = Preset;
@@ -410,11 +415,28 @@ namespace Nexus
         {
             float hour = Buried ? BuriedHour : Hour;
             var region = mood.Preset;
-            var k = region != null ? SkyKey.Of(region.sky) : SkyKey.At(keys, hour);
-            bool day = region != null ? region.night < .7f : hour > SunUp && hour < SunDown;
-            Night = day ? Mathf.Max(Mathf.InverseLerp(7.2f, SunUp, hour), Mathf.InverseLerp(18.6f, SunDown, hour)) : 1;
-            float arc = day ? (hour-SunUp)/(SunDown-SunUp) : Mathf.Repeat(hour-SunDown, 24)/(24-SunDown+SunUp);
-            var direction = Quaternion.Euler(Mathf.Lerp(8, 172, arc), 118, 0);
+            // The halls below and the atelier were lit with the sky of 0.3.1 and keep it.
+            bool classic = Climate.Old || Buried || Studio;
+            var air = Climate.Now;
+            var k = region != null ? SkyKey.Of(region.sky) : classic ? SkyKey.At(keys, hour) : Climate.At(hour);
+            bool day;
+            float arc;
+            Quaternion direction;
+            if (classic || region != null)
+            {
+                day = region != null ? region.night < .7f : hour > SunUp && hour < SunDown;
+                Night = day ? Mathf.Max(Mathf.InverseLerp(7.2f, SunUp, hour), Mathf.InverseLerp(18.6f, SunDown, hour)) : 1;
+                arc = day ? (hour-SunUp)/(SunDown-SunUp) : Mathf.Repeat(hour-SunDown, 24)/(24-SunDown+SunUp);
+                direction = Quaternion.Euler(Mathf.Lerp(8, 172, arc), 118, 0);
+            }
+            else
+            {
+                var path = Climate.Sun(hour);
+                day = path.Day;
+                arc = path.Arc;
+                Night = path.Night;
+                direction = path.Turn;
+            }
             // The light changes hands between sun and moon. It fades out first, so nobody sees the shadows jump.
             float handover = Mathf.Clamp01(Mathf.Min(arc, 1-arc)*26);
             if (region != null) { Night = region.night; direction = Quaternion.Euler(region.height, region.turn, 0); handover = 1; }
@@ -451,14 +473,16 @@ namespace Nexus
             Vector("_NxSkyMid", mid);
             Vector("_NxSkyLow", low);
             Vector("_NxSunColor", sunColour*Mathf.Max(.25f, power*.6f));
-            Vector("_NxCloud", new Vector4(region != null ? region.cover : Now.Cover, 1-grey*.35f, flash, Now.Fold));
+            Vector("_NxCloud", new Vector4(region != null ? region.cover : classic ? Now.Cover : Mathf.Clamp01(Now.Cover+air.Cover), 1-grey*.35f, flash, Now.Fold));
             Vector("_NxCloudShadow", new Vector4(clouds.x, clouds.y, 1/CloudSize, Studio ? 0 : Now.CloudShadow*(1-Night)));
             Vector("_NxRift", new Vector4(RiftDir.x, RiftDir.y, RiftDir.z, Rift));
             Vector("_NxFogColor", Studio ? Kit.Hex("#20242C") : Color.Lerp(fog, Ambience.Here.Fog, Ambience.Here.Haze*Ambience.Here.Inside));
             Vector("_NxFogSun", glow);
-            Vector("_NxFogParams", new Vector4(Studio ? .0004f : k.Density*Now.Fog, .0045f, 0, 8));
-            float dawn = Mathf.Clamp01(1-Mathf.Abs(Hour-6.6f)/1.8f);
-            Vector("_NxMist", new Vector4(Studio ? 0 : (Now.Mist+(region != null ? region.mist : dawn*.45f))*.010f, .09f, -3, 0));
+            Vector("_NxFogParams", new Vector4(Studio ? .0004f : k.Density*Now.Fog, classic ? .0045f : air.Layer, classic ? 0 : air.Ground, 8));
+            // w tells the shaders whether they draw the new picture or the one of 0.3.1.
+            Vector("_NxAirTint", classic || region != null ? new Vector4(1, 1, 1, classic ? 0 : 1) : new Vector4(air.Extinct.r, air.Extinct.g, air.Extinct.b, 1));
+            float dawn = classic ? Mathf.Clamp01(1-Mathf.Abs(Hour-6.6f)/1.8f)*.45f : Climate.Dawn(Hour);
+            Vector("_NxMist", new Vector4(Studio ? 0 : (Now.Mist+(region != null ? region.mist : dawn))*.010f, .09f, classic ? -3 : air.Ground-3, 0));
             Vector("_NxWeather", new Vector4(Studio ? 0 : Wet, Now.Wind, Studio ? 0 : Night, Studio ? 0 : Now.Rain));
             Vector("_NxSunDir", new Vector4(toLight.x, toLight.y, toLight.z, day || Studio ? 0 : 1));   // w tells the sky shader to draw the moon
             var p = Profiles.Now;
@@ -479,6 +503,17 @@ namespace Nexus
                 Exposure = mood.Exposure+Night*(g.night+mood.Dark)+Now.Light, Low = g.low, High = g.high, Meter = Mathf.Lerp(g.meterDay, g.meterNight, Night), Warm = mood.Warm, Tint = mood.Tint, Contrast = mood.Contrast, Colour = mood.Colour,
                 Figure = mood.Figure*Mathf.Lerp(.35f, 1, Night), Fog = Color.white*.5f,
             };
+            if (!Climate.Old && !Buried && !Studio && mood.Preset == null)
+            {
+                // By day the place has its own colours, the night keeps what was measured for it.
+                var c = Climate.Now;
+                float day = 1-Night;
+                open.Warm = Mathf.Lerp(open.Warm, open.Warm*c.Warmth+c.Warm, day);
+                open.Tint = Mathf.Lerp(open.Tint, open.Tint*c.Warmth, day);
+                open.Contrast += c.Contrast*day;
+                open.Colour += c.Colour*day;
+                open.Split = c.Split*Mathf.Lerp(1, .35f, Night)*(1-Now.Grey*.5f);
+            }
             if (Studio && Showroom.I) Ambience.Stage = Mathf.MoveTowards(Ambience.Stage, stage[Mathf.Clamp(Showroom.I.Light, 0, stage.Length-1)], Time.unscaledDeltaTime*2);
             int tier = Profiles.Now.Tier;
             return Ambience.Tick(cam, Time.unscaledDeltaTime, open, tier == 0 ? 3 : tier == 1 ? 5 : 8);
@@ -603,6 +638,17 @@ namespace Nexus
             tone.gamma.value = new Vector4(1, 1, 1, Settings.Brightness/bend-1);
             grade.postExposure.value = Mathf.Clamp(g.exposure+here.Exposure+Auto+Exposure, -.8f, 1.8f)+hold;
             bloom.intensity.value = g.bloom*Mathf.Lerp(1, .8f, Mathf.Clamp01(Exposure))+Now.Fold*.10f;
+            // Shadows lean toward the sky, lights toward the sun. Only in the open and never in the old picture.
+#if !NEXUS_SIM
+            parts.active = g.shadow != 0 || here.Split > .01f;
+            if (parts.active)
+            {
+                // Only the colour moves, a tint must not make shadows darker. The volume wants gamma values.
+                Vector4 Lean(Color c, float w) { c = Color.Lerp(Color.white, c/Mathf.Max(.05f, Ambience.Lum(c)), here.Split).gamma; return new Vector4(c.r, c.g, c.b, w); }
+                parts.shadows.value = Lean(Climate.Now.Shadow, g.shadow);
+                parts.highlights.Override(Lean(Climate.Now.Light, 0));
+            }
+#endif
             white.temperature.value = here.Warm-Now.Grey*6*(1-here.Inside);
             white.tint.value = here.Tint+Now.Fold*10;
         }

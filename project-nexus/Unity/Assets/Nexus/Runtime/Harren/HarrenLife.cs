@@ -1,0 +1,24 @@
+using UnityEngine;
+
+namespace Nexus
+{
+    /// <summary>What is going on in Harrenmark while the hero is there: the one place that calls everything else.</summary>
+    public sealed partial class Harren
+    {
+        /// <summary>The music of the country.</summary>
+        public void Tune() { Sfx.Song("explore_base", "explore_top"); Sfx.Intensity(0); }
+        void Begin() { shownStep = null; }
+
+        partial void Furnish() { Doors(); Desk(); Settle(); }
+        partial void Enter() { shownStep = null; }
+        partial void Exit() { Hud.Objective(null, null); }
+        partial void Live(Hero h, float dt)
+        {
+            Discover(h.transform.position, dt);
+            Souls(h, dt);
+            Scenes(h, dt);
+            Objective();
+            if (letter && letter.gameObject.activeSelf != (Step == 0)) letter.gameObject.SetActive(Step == 0);
+        }
+    }
+}

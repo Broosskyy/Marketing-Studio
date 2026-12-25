@@ -39,8 +39,12 @@ namespace Nexus
         };
         public static string Name(string who) => names.TryGetValue(who, out var n) ? Loc.T(n) : who;
 
+        /// <summary>People of another country bring their own bodies. Null for somebody who is not from there.</summary>
+        public static Func<string, Transform, NxModel> Foreign;
         public static NxModel Spawn(string who, Transform parent)
         {
+            var guest = Foreign?.Invoke(who, parent);
+            if (guest) return guest;
             if (who == "Nine")
             {
                 var d = Kit.Spawn("creatures/cinder_hornet", parent);

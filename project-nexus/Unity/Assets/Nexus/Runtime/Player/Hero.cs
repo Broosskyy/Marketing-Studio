@@ -120,7 +120,7 @@ namespace Nexus
             regenWait -= dt; if (regenWait <= 0 && Rules.Now.Regen) { Shield = Mathf.Min(MaxShield, Shield+26*dt); if (!Armored) Health = Mathf.Min(MaxHealth, Health+6*dt); } if (!boosting && !Blade.Blocking) Energy = Mathf.Min(MaxEnergy, Energy+(Form == Form.Ascended ? 34 : 17)*core.B*(Game.Profile.Has("i_flow") ? 1.25f : 1)*dt); if (Game.Dev) { Ult = 1; Energy = MaxEnergy; }
             if (Riding) { transform.rotation = seat.rotation; transform.position = seat.position-seat.up*(Rig.Base == "drive" ? .38f : 0); Suit.Fold = 1; Rig.Tick(dt); Suit.Tick(dt, this); return; }
             Commands(); Footfall(dt); Guns.Tick(dt); Blade.Tick(dt); Powers.Tick(dt); Motor(dt); Animate(dt); Suit.Tick(dt, this); Guns.Late(dt); Blade.Late(dt); HookLate();
-            if (Grounded && (safeTime += dt) > 1 && transform.position.y > World.Water+.5f) { safeTime = 0; if (Kit.Ground(transform.position, out _, .5f, 1.5f)) Safe = transform.position; } if (transform.position.y < World.Water-3 || transform.position.y < -80) Splash();
+            if (Grounded && (safeTime += dt) > 1 && transform.position.y > World.Water+.5f) { safeTime = 0; if (Kit.Ground(transform.position, out _, .5f, 1.5f)) Safe = transform.position; } if (transform.position.y < World.Water-World.Deep || transform.position.y < -80) Splash();
         }
         void Splash() { Fx.Emit(Puff.Smoke, transform.position+Vector3.up*3, Vector3.up, .4f, 20, 7, 1.4f, 1.1f, new Color(.85f, .93f, .95f, .8f)); if (Armored) { Flying = true; Velocity = Vector3.up*16; transform.position = new Vector3(transform.position.x, World.Water+.3f, transform.position.z); Physics.SyncTransforms(); } else { Teleport(Safe, face); Hud.Note("Swimming is not part of the job"); } }
 
