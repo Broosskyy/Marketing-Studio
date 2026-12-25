@@ -13,10 +13,9 @@ def broad(name, seed, h, spread=.5, bare=.26, green='harren_oak', bark='bark', r
     rng = R(seed); k = 7; y = np.linspace(0, 1, k); a = rng.random()*6.28; w = np.cumsum(rng.normal(0, .05, (k, 2)), 0)*h*.10; T0 = np.stack([w[:, 0]+math.cos(a)*lean*h*y**1.5, y*h*.82-.25, w[:, 1]+math.sin(a)*lean*h*y**1.5], 1)[None]; T0[0, 0, [0, 2]] = 0; R0 = (r*((1-y)**.75*.88+.12)*(1+.75*np.exp(-y*20)))[None]
     A, RA, LA = children(rng, T0, R0, n1, bare, .97, 60, spread, lambda t: .45+.75*np.sin(np.clip((t-bare)/(1-bare), 0, 1)**.7*pi*.86+.25), 6, .32, .13, .55, .03, Lbase=np.array([h*.82])); B, RB, LB = children(rng, A, RA, n2, .3, 1, 46, .5, lambda t: 1.15-.6*t, 4, .2, .16, .55, .012)
     tips = np.concatenate([B[:, 1:].reshape(-1, 3), A[:, 3:].reshape(-1, 3), T0[0, -2:]]); c = np.array([T0[0, -1, 0]*.7, h*(.5+bare*.42), T0[0, -1, 2]*.7]); ext = np.maximum(np.percentile(np.abs(tips-c), 96, axis=0), 1)+size*.4; L = []; col = [box_col('trunk', (r*1.7, h*.5, r*1.7), (T0[0, 1, 0]*.4, h*.25-.2, T0[0, 1, 2]*.4))]
-    for lv, (n, sz, sg) in enumerate(((cards, size, (9, 5, 3)), (int(cards*dense2), size*1.75, (5, 3, 0)))):
+    for lv, (n, sz, sg) in enumerate(((int(cards*1.45), size*.84, (9, 5, 3)), (int(cards*dense2), size*1.6, (5, 3, 0)))):
         m = Model((bark, stems(T0, R0, sg[0])), (bark, stems(A if lv == 0 else A[:, ::2], RA if lv == 0 else RA[:, ::2], sg[1]))); sg[2] and m.add(bark, stems(B, RB, 3)); i = rng.integers(0, len(tips), n); P = tips[i]+rng.normal(0, size*.28, (n, 3)); D = P-c+rng.normal(0, .5, (n, 3))*np.linalg.norm(ext)*.35; m.add(green, crown_shade(wind_cards(rng, P, D, sz, c), c, ext)); L.append(m)
-    f = Model((bark, stems(T0[:, ::2], R0[:, ::2], 4))); far = 'harren_crown' if green != 'harren_oak_dark' else 'harren_crown_dark'
-    for q in range(4): b = lump(seed+q, c+np.array([math.cos(q*1.6+seed)*ext[0]*.42, (q-1.4)*ext[1]*.30, math.sin(q*1.6+seed)*ext[2]*.42]), ext*(.62, .52, .62), 1); b.c[:, 0] = .45+.55*smooth(-.6, .8, (b.v[:, 1]-c[1])/ext[1]); b.c[:, 1] = 0; b.c[:, 2] = rng.random(); b.c[:, 3] = 0; f.add(far, b)
+    f = Model((bark, stems(T0[:, ::2], R0[:, ::2], 4))); n = 74; i = rng.permutation(len(tips))[:n] if len(tips) >= n else rng.integers(0, len(tips), n); P = c+(tips[i]-c)*.86; D = P-c+rng.normal(0, .8, (n, 3)); f.add(green, crown_shade(wind_cards(rng, P, D, size*2.7, c), c, ext))
     L.append(f); fin(name, L, col); return ext
 def fin(name, L, col):
     """Trees keep their own shade in the crown; the wood gets a plain one."""
@@ -25,16 +24,23 @@ def fin(name, L, col):
             if n in ('bark', 'harren_bark_white'): x.c = np.ones((len(x.v), 4), np.float32); x.c[:, 0] = np.clip(.45+.12*x.v[:, 1], .45, .9); x.c[:, 1:] = (0, .5, 0)
     write(name, L, col, rays=0, keepc=True)
 def spruce(name, seed, h, spread=.21, green='harren_fir', rows=17, per=7, r=.2):
-    rng = R(seed); T0 = np.array([[[0, -.3, 0], [.05, h*.4, .03], [0, h*.98, 0]]]); R0 = np.array([[r*1.3, r*.75, .03]]); L = []; far = None
-    for lv, (ro, pe, w) in enumerate(((rows, per, .74), (max(7, int(rows*.6)), 6, 1.0))):
-        P, D, S, sh = [], [], [], []
+    """Whorls of boughs that hang a little. Close by every bough is three narrow cards, so nothing looks like one big leaf."""
+    rng = R(seed); T0 = np.array([[[0, -.3, 0], [.05, h*.4, .03], [0, h*.98, 0]]]); R0 = np.array([[r*1.3, r*.75, .03]]); L = []
+    for lv, (ro, pe, w) in enumerate(((int(rows*1.15), per, .52), (int(rows*.95), 6, .80))):
+        P, D, S = [], [], []
         for k in range(ro):
-            u = k/(ro-1); t = .07+.89*(1-(1-u)**1.55); ln = h*spread*(1-t)**.8+.42
-            for q in range(max(3, int(pe*(1-t*.5)))): a = q/max(3, int(pe*(1-t*.5)))*6.283+k*2.4+rng.normal(0, .2); d = -.52-.35*t**2+rng.normal(0, .08)+(.16 if q % 2 else 0); P.append((0, h*t, 0)); D.append((math.cos(a), d, math.sin(a))); S.append(ln*rng.uniform(.85, 1.15))
-        P, D, S = np.array(P), np.array(D), np.array(S); D /= np.linalg.norm(D, axis=1, keepdims=True); up = np.array([0, 1., 0]); rt = np.cross(up, D); rt /= np.linalg.norm(rt, axis=1, keepdims=True); n = np.cross(D, rt); s = S[:, None]; W = rt*s*w*.5; mid = P+D*s*.55-n*s*0; e = P+D*s*1.05-up*s*.16; v = np.stack([P-W, P+W, mid+W-n*s*.10, mid-W-n*s*.10, e+W, e-W, mid], 1); uv = np.array([[0, 0], [1, 0], [1, .52], [0, .52], [1, 1], [0, 1], [.5, .52]]); f = np.array([[0, 1, 6], [1, 2, 6], [0, 6, 3], [3, 6, 5], [6, 4, 5], [6, 2, 4]]); i = np.arange(len(P))[:, None, None]*7; nn = np.repeat((n*.75+D*.35)[:, None], 7, 1); nn[:, [0, 3, 5]] -= rt[:, None]*.35; nn[:, [1, 2, 4]] += rt[:, None]*.35; nn /= np.linalg.norm(nn, axis=2, keepdims=True); c = np.zeros((len(P), 7, 4)); c[..., 0] = np.array([.35, .35, .72, .72, 1, 1, .7]); c[..., 2] = rng.random((len(P), 1)); L.append(Model(('bark', stems(T0, R0, 7 if lv == 0 else 4)), (green, Mesh(v.reshape(-1, 3), (f[None]+i).reshape(-1, 3), nn.reshape(-1, 3), np.tile(uv, (len(P), 1)), c.reshape(-1, 4)))))
-    f = Model()
-    for k in range(3): y0 = h*(.08+.28*k); q = cone(h*spread*(1.12-.32*k), h*(.46 if k < 2 else .37), y0, 7, k); q.c[:, 0] = np.where(q.v[:, 1] < y0+.1, .55, .95); q.c[:, 1] = 0; q.c[:, 2] = .5; q.c[:, 3] = 0; f.add('harren_crown_fir', q)
-    L.append(f); fin(name, L, [box_col('trunk', (r*2, h*.4, r*2), (0, h*.2-.2, 0))])
+            u = k/(ro-1); t = .07+.90*(1-(1-u)**1.5); ln = h*spread*(1-t)**.8+.38; n_ = max(4, int(round(pe*(1-t*.45))))
+            for q in range(n_):
+                a = q/n_*6.283+k*2.4+rng.normal(0, .22); d = -.42-.35*t**2+rng.normal(0, .10)+(.20 if q % 2 else 0); b = np.array([0, h*t+rng.normal(0, .06), 0]); v = np.array([math.cos(a), d, math.sin(a)]); l = ln*rng.uniform(.80, 1.16); P.append(b); D.append(v); S.append(l)
+                if lv == 0 and ln > 1.1:
+                    for s_ in (-1, 1): a2 = a+s_*rng.uniform(.50, .72); P.append(b+v*l*.26); D.append(np.array([math.cos(a2), d-.10, math.sin(a2)])); S.append(l*rng.uniform(.56, .68))
+        P, D, S = np.array(P), np.array(D), np.array(S); D /= np.linalg.norm(D, axis=1, keepdims=True); up = np.array([0, 1., 0]); rt = np.cross(up, D); rt /= np.linalg.norm(rt, axis=1, keepdims=True); ro_ = rng.normal(0, .28, len(P))[:, None]; rt = rt*np.cos(ro_)+np.cross(D, rt)*np.sin(ro_); n = np.cross(D, rt); n *= np.sign(n[:, 1:2]); s = S[:, None]; W = rt*s*w*.5; mid = P+D*s*.55+n*s*.05; e = P+D*s*1.03-up*s*.17; v = np.stack([P-W, P+W, mid+W-n*s*.13, mid-W-n*s*.13, e+W*.8, e-W*.8, mid], 1); uv = np.array([[0, 0], [1, 0], [1, .52], [0, .52], [1, 1], [0, 1], [.5, .52]]); f = np.array([[0, 1, 6], [1, 2, 6], [0, 6, 3], [3, 6, 5], [6, 4, 5], [6, 2, 4]]) if lv < 2 else np.array([[0, 1, 4], [0, 4, 5]]); i = np.arange(len(P))[:, None, None]*7
+        o = D*[1, 0, 1]; nn = np.repeat((n*.45+o*.65+up*.15)[:, None], 7, 1); nn[:, [0, 3, 5]] -= rt[:, None]*.3; nn[:, [1, 2, 4]] += rt[:, None]*.3; nn /= np.linalg.norm(nn, axis=2, keepdims=True); c = np.zeros((len(P), 7, 4)); c[..., 0] = np.array([.30, .30, .70, .70, 1, 1, .62]); c[..., 2] = rng.random((len(P), 1)); L.append(Model(('bark', stems(T0, R0, (7, 4, 3)[lv])), (green, Mesh(v.reshape(-1, 3), (f[None]+i).reshape(-1, 3), nn.reshape(-1, 3), np.tile(uv, (len(P), 1)), c.reshape(-1, 4)))))
+    f = Model(('bark', stems(T0, R0*1.2, 3)))
+    for k in range(4):
+        y0 = h*(.05+.215*k); rr = h*spread*(1.10-.25*k); a = np.arange(12)*pi/6+k*.8; q_ = np.where(np.arange(12) % 2, .72, 1.05)*rr; V = np.stack([np.cos(a)*q_, y0-np.where(np.arange(12) % 2, -.05, .05)*h*.4, np.sin(a)*q_], 1); V = np.concatenate([V, [[0, y0+h*(.36 if k < 3 else .30), 0]]]); n = np.stack([np.cos(a)*.88, 0*a+.42, np.sin(a)*.88], 1); q = Mesh(V, [[i, 12, (i+1) % 12] for i in range(12)], np.concatenate([n, [[0, 1, 0]]]), np.stack([V[:, 0]+V[:, 2], V[:, 1]], 1)); q.c = np.ones((13, 4), np.float32); q.c[:, 0] = np.r_[np.where(np.arange(12) % 2, .42, .85), .75]; q.c[:, 1:] = (0, .5, 0); f.add('harren_crown_fir', q)
+    L.append(f)
+    fin(name, L, [box_col('trunk', (r*2, h*.4, r*2), (0, h*.2-.2, 0))])
 def cone(r, h, y, seg=7, turn=0):
     a = np.linspace(0, 2*pi, seg, endpoint=False)+turn; v = np.concatenate([np.stack([np.cos(a)*r, np.full(seg, y), np.sin(a)*r], 1), [[0, y+h, 0]]]); f = [[i, seg, (i+1) % seg] for i in range(seg)]; n = np.concatenate([np.stack([np.cos(a)*.85, np.full(seg, .5), np.sin(a)*.85], 1), [[0, 1, 0]]]); return Mesh(v, f, n/np.linalg.norm(n, axis=1, keepdims=True), np.stack([v[:, 0]+v[:, 2], v[:, 1]], 1))
 def bush(name, seed, r=1., h=1.1, green='harren_oak', cards=70, size=.75, flower=None):

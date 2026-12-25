@@ -31,11 +31,11 @@ def moved(cols, M, tag=''):
         p = M[:3, :3] @ np.array(c['p'])+M[:3, 3]; x2, y2, z2, w2 = c['r']; x1, y1, z1, w1 = Q; r = [w1*x2+x1*w2+y1*z2-z1*y2, w1*y2-x1*z2+y1*w2+z1*x2, w1*z2+x1*y2-y1*x2+z1*w2, w1*w2-x1*x2-y1*y2-z1*z2]; m = c['mesh']; out.append(dict(name=c['name']+tag, mesh=Mesh(m.v*s, m.f, m.n) if s != 1 else m, kind=c['kind'], p=[float(k) for k in p], r=[float(k) for k in r]))
     return out
 
-def write(name, lods, cols=(), rays=40, dist=2.5, floor=True, folder='harren', occ=None, keepc=False, sockets=(), collide0=False, base='lod'):
+def write(name, lods, cols=(), rays=40, dist=2.5, floor=True, folder='harren', occ=None, keepc=False, sockets=(), collide0=False, base='lod', coarse=1):
     """lods: list of vista Models (1 to 3). keepc: vertex colours are finished already. collide0: the first level is its own collider (ground)."""
     buf = bytearray(); meshes = []; nodes = []; tri = []
     def put(nm, m, subs, rgba):
-        off = len(buf); u = np.concatenate([q32(m.v, 1/1024), q32(m.n, 1/128), q32(m.uv, 1/512)], 1); K = np.concatenate([u.view('<u4').reshape(len(u), -1), rgba.view('<u4').reshape(-1, 1)], 1); K, first, inv = np.unique(K, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); rank = np.argsort(np.argsort(first)); o = np.argsort(first); K = K[o]; I = rank[inv][m.f]
+        off = len(buf); u = np.concatenate([q32(m.v, coarse/1024), q32(m.n, min(coarse, 8)/128), q32(m.uv, min(coarse, 16)/512)], 1); K = np.concatenate([u.view('<u4').reshape(len(u), -1), rgba.view('<u4').reshape(-1, 1)], 1); K, first, inv = np.unique(K, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); rank = np.argsort(np.argsort(first)); o = np.argsort(first); K = K[o]; I = rank[inv][m.f]
         buf.extend(K[:, :3].tobytes()+K[:, 3:6].tobytes()+K[:, 6:8].tobytes()+K[:, 8].tobytes()+I.astype('<u4').tobytes()); meshes.append(dict(name=nm, verts=len(K), indices=int(I.size), offset=off, skinned=False, subs=subs)); return len(meshes)-1
     for k, mo in enumerate(lods):
         if mo is None: continue

@@ -7,7 +7,7 @@ from shapely.ops import unary_union
 from shapely import affinity
 I, ANCH, PATHS, LIGHTS, SPOTS, ZONES, KIND, FAR = [], [], [], [], [], [], {}, []
 def inst(m, x, z, yaw=0, s=1, y=None, v=None, k=None, dy=0):
-    y = Y(x, z)+dy if y is None else y; e = dict(m='harren/'+m, p=[round(float(x), 3), round(float(y), 3), round(float(z), 3)], yaw=round(float(yaw) % 360, 2), s=round(float(s), 3)); v and e.update(v=v); I.append(e); k is not None and KIND.__setitem__('harren/'+m, k); return y
+    y = Y(x, z)+dy if y is None else y; e = dict(m='harren/'+m, p=[round(float(x), 3), round(float(y), 3), round(float(z), 3)], yaw=round(float(yaw) % 360, 2), s=round(float(s), 3)); v and e.update(v=v); I.append(e); k is not None and KIND.setdefault('harren/'+m, k); return y
 def anchor(n, x, z, yaw=0, y=None): ANCH.append(dict(name=n, p=[round(float(x), 2), round(float(Y(x, z) if y is None else y), 2), round(float(z), 2)], yaw=round(float(yaw) % 360, 1)))
 def light(x, y, z, rng=11, power=2.6, col=(1, .70, .38)): LIGHTS.append(dict(p=[round(float(q), 2) for q in (x, y, z)], color=list(col), range=rng, intensity=power))
 def rect(x, z, yaw, w, d, grow=0): c = rot(yaw); return Polygon([np.array([x, z])+c @ np.array([a*(w/2+grow), b*(d/2+grow)]) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
@@ -94,6 +94,4 @@ if __name__ == '__main__':
     import time; t = time.time()
     for n, ox, oz in tiles(only=()): inst(n, ox, oz, 0, 1, 0., None, 0)
     inst('rim', 0, 0, 0, 1, 0., None, 0); inst('water', 0, 0, 0, 1, 0., None, 0); inst('bridge', *BRIDGE, BYAW, 1, 0., None, 0); town()
-    try: import dress; dress.all_(sys.modules['__main__'])
-    except ImportError: pass
-    anchors(); zones(); nature(); write_json(); print(round(time.time()-t), 's')
+    import dress, far; dress.all_(sys.modules['__main__']); anchors(); zones(); nature(); FAR.extend(far.blocks(I, KIND)); write_json(); print(round(time.time()-t), 's')

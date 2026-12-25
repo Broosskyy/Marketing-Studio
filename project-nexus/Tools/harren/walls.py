@@ -68,7 +68,7 @@ def heap(m, mat, M, a, b, h, r, n=None):
     """Fruit, loaves and other small round goods."""
     rng = m.rng
     if m.lv == 2: bx(m, mat, a*2, h, b*2, M=M); return
-    n = n or int(a*b*4/(r*r*2.9)); n = n if m.lv == 0 else n//2; k = int(math.sqrt(n*a/b))+1; o = ico(1 if m.lv == 0 and r > .05 else 0); P = []
+    n = n or int(a*b*4/(r*r*2.9)); n = n if m.lv == 0 else n//2; k = int(math.sqrt(n*a/b))+1; o = ico(1 if m.lv == 0 and r > .08 else 0); P = []
     for i in range(n): u, v = (i % k+.5)/k*2-1, (i//k+.5)/max(1, math.ceil(n/k))*2-1; P.append((u*(a-r)+rng.normal(0, r*.2), h*(1-u*u)*(1-v*v)+rng.uniform(0, r*.3), v*(b-r)+rng.normal(0, r*.2)))
     q = many(o, [T(p, rng.random()*360, np.array([1, .85, 1])*r*rng.uniform(.88, 1.12)*(1 if m.lv == 0 else 1.35)) for p in P]); q.c[:, 1] = 0; q.c[:, 2] = np.repeat(rng.random(len(P)), len(o.v)); m.add(mat, q, M)
 def table(m, M, w=1.9, d=.8, h=.76, cols=None):
