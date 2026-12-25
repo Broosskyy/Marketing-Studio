@@ -1146,7 +1146,7 @@ Anlass: „Ja, bereite Render vor und bau danach die Google-Käufe ein." Version
 - **Getrennt gebaut:** Nur die Online-Ausgabe enthält den Baustein und die Kauf-Berechtigung.
 - **Nebenbei:** Die fertige Android-App nimmt keine Server-Adresse mehr per Startoption an.
 
-- **Geprüft:** GEPRUEFT109
+- **Geprüft:** Server-Tests auf SQLite und Postgres, die Nachbildung von Render, das Server-Paket, 15 Punkte Kaufablauf mit einem Ersatz für Google, sechs Android-Emulatoren (zwei davon mit dem Google-Baustein), beide AAB-Ausgaben. Der erste Lauf mit dem Baustein schlug fehl, weil Android die Test-Adresse nicht an das Spiel weitergab. Behoben und erneut geprüft.
 - **Nicht geprüft:** Render selbst und ein Kauf bei Google. Beides braucht deine Konten.
 - **Spielstände:** kein neues Feld.
 
@@ -1164,6 +1164,6 @@ Anlass: „Bessere Pakete, Battle Pass, etc., Event-Pakete, Aktionspakete, Werbu
 - **„ANZIEHEN"** direkt am gekauften Set.
 - **Bestehende Server** bekommen die neuen Angebote einmal dazu. Geänderte Preise und gelöschte Pakete bleiben, wie sie sind.
 - **Offline-Ausgabe:** zeigt davon nichts.
-- **Geprüft:** GEPRUEFT110
+- **Geprüft:** Spieltest 1616 Punkte, Online-Durchlauf 73, Kaufablauf 15, Dashboard 22, Server-Tests auf SQLite und Postgres, Layout in Deutsch und Englisch auf vier Bildschirmgrößen, Windows-, Android- und Browser-Bau, sechs Android-Emulatoren.
 - **Nicht geprüft:** Aktionspreise bei Google selbst. Das braucht dein Play-Konto.
 - **Spielstände:** kein neues Feld. Die Premium-Stufen haben sich verschoben, verkauft war davon noch nichts.

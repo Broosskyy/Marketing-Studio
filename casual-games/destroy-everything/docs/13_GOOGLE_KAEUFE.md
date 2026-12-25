@@ -77,6 +77,11 @@ Erstatten machst du immer in der Play Console. Das Dashboard nimmt nur den Look 
 
 ## Geprüft und nicht geprüft
 
-GEPRUEFT
+**Geprüft (25.12.2026):**
+
+- Kaufablauf im echten Spiel mit echtem Server und einem Ersatz für Google (15 Punkte): kaufen, abbrechen, später bezahlen, Server weg, wiederherstellen, fremdes Spielkonto.
+- Server-Tests auf SQLite und Postgres, auch für Sets, Aktionen, Event-Pakete und Erstattungen.
+- Online-Ausgabe mit dem Google-Baustein auf Android 11 und 14 (Emulator): Sie startet, fragt Google und zeigt die Antwort. Dort war kein Google-Konto angemeldet, darum hieß die Antwort „nicht verfügbar".
+- Das AAB der Online-Ausgabe hat die Kauf-Berechtigung, das der Offline-Ausgabe nicht.
 
 **Nicht geprüft:** ein Kauf bei Google selbst, auch kein Testkauf. Das geht erst mit deinem Play-Konto. Auch die Namen der Menüs in der Play Console können inzwischen anders lauten.
