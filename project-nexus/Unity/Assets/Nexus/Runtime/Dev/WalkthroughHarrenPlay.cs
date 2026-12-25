@@ -147,7 +147,7 @@ namespace Nexus
             if (pictures) { yield return Wait(1.6f); yield return Shot("toll_wakes"); yield return Wait(2.2f); yield return Shot("toll_rises"); yield return Wait(1.9f); yield return Shot("toll_stands"); yield return Wait(2.2f); yield return Shot("toll_face"); }
             while (Time.realtimeSinceStartup-began < 600)
             {
-                var b = BridgeToll.Now; float dt = Time.unscaledDeltaTime; jump -= dt; heal -= dt; if (h.Health < h.MaxHealth*.45f && heal <= 0) { heal = 3; Controls.Press("heal"); } if (h.Dead) { if (!down) falls++; down = true; Controls.LetGo(); yield return null; continue; } down = false;
+                var b = BridgeToll.Now; float dt = Clock; jump -= dt; heal -= dt; if (h.Health < h.MaxHealth*.45f && heal <= 0) { heal = 3; Controls.Press("heal"); } if (h.Dead) { if (!down) falls++; down = true; Controls.LetGo(); yield return null; continue; } down = false;
                 if (!b) { Controls.LetGo(); yield return WalkTo(Harren.At("bridge_mid"), 4, 12); yield return null; continue; }
                 if (b.Doing == BridgeToll.Act.Kneel) break; if (Cam.Directing) { Controls.LetGo(); yield return null; continue; }
                 phase[b.Phase] += dt; worst = Mathf.Max(worst, Time.unscaledDeltaTime);
