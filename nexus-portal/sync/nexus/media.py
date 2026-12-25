@@ -1,4 +1,5 @@
 """Pictures and films in the sizes the portal wants. Nothing is written next to the originals, results go to a working folder and are deleted after the upload."""
+import base64
 import hashlib
 import io
 import json
@@ -6,7 +7,7 @@ import shutil
 import threading
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from .config import Stop
 
@@ -14,12 +15,23 @@ EDITION = '1'                 # change it when the conversion changes: everythin
 THUMB, VIEW = 480, 1600
 FULL_MAX = 4_000_000
 VIDEO_MAX = 45_000_000
+RATE = 6_000_000              # bits per second of a film at most, enough for 1080 lines and quick to start on a phone
 TYPES = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.mp4': 'video/mp4', '.csv': 'text/csv; charset=utf-8', '.json': 'application/json'}
 Image.MAX_IMAGE_PIXELS = 250_000_000
 
 
 class Bad(Exception):
     """A file that is no use: broken, empty, one colour."""
+
+
+def fingerprint(spec):
+    """Name for the content of a film that lies there as single pictures: sizes of the pictures and of the sound. Reading thousands of files would take minutes."""
+    h = hashlib.sha256()
+    for n in range(spec['count']):
+        h.update(b'%d,' % Path(str(spec['frames']) % (spec['number']+n)).stat().st_size)
+    for f in spec.get('sound') or []:
+        h.update(digest(f).encode())
+    return h.hexdigest()
 
 
 def digest(path):
@@ -70,14 +82,20 @@ def flat(im):
     return hi-lo < 4
 
 
+FACE = (48, 27)
+
+
 def face(im):
-    """Tiny grey copy, enough to tell whether two pictures show nearly the same."""
-    return list(im.convert('L').resize((24, 14), Image.BOX).tobytes())
+    """Tiny grey copy as text, enough to tell whether two pictures show nearly the same."""
+    return base64.b64encode(im.convert('L').resize(FACE, Image.BOX).tobytes()).decode()
 
 
-def alike(a, b, limit=2.0):
-    """Nearly the same picture: mean difference of the tiny copies below `limit` of 255."""
-    return bool(a and b) and len(a) == len(b) and sum(abs(x-y) for x, y in zip(a, b))/len(a) < limit
+def alike(a, b, mean=1.5, single=14):
+    """Nearly the same picture: neither the mean nor any single spot of the tiny copies differs much (of 255)."""
+    if not a or not b or len(a) != len(b):
+        return False
+    d = [abs(x-y) for x, y in zip(base64.b64decode(a), base64.b64decode(b))]
+    return sum(d)/len(d) < mean and max(d) < single
 
 
 def scaled(im, width, top=16000):
@@ -102,6 +120,19 @@ def thumb(im):
     if im.height > im.width*1.6:
         im = im.crop((0, 0, im.width, round(im.width*1.25)))
     return webp(scaled(im, THUMB), 74)
+
+
+def labels(w, h, words):
+    """Transparent picture with one word in the corner of the upper and of the lower half, and a line between them."""
+    im = Image.new('RGBA', (w, h))
+    d, font = ImageDraw.Draw(im), ImageFont.load_default(size=round(w/30))
+    for n, word in enumerate(words):
+        x, y = round(w/60), round(h/2*n+w/60)
+        a, b, c, e = d.textbbox((x+12, y+8), word, font=font)
+        d.rounded_rectangle((a-12, b-8, c+12, e+8), 8, fill=(12, 14, 20, 210))
+        d.text((x+12, y+8), word, font=font, fill=(240, 236, 226, 255))
+    d.rectangle((0, h//2-1, w, h//2+1), fill=(12, 14, 20, 255))
+    return im
 
 
 class Set:
@@ -176,37 +207,55 @@ class Converter:
         return dict(w=v['width'], h=v['height'], fps=a/b if b else 30, seconds=float(d['format']['duration']), audio=any(x['codec_type'] == 'audio' for x in d['streams']))
 
     def video(self, spec):
-        """spec: path, optional start and end in seconds. Or frames (pattern of ffmpeg), first, count, fps."""
+        """spec: `path` of a film, or `frames` (pattern such as film_%04d.jpg), `number` of the first picture, `count`, `fps` and `sound` (sound files, one after the other).
+        Optional: `start` and `end` in seconds, `height` and `rate` (upper limits for size and bits per second), `below` (a second spec that is shown under the first one, in step), `words` (a label for each of the two), `poster` (part of the film)."""
         self.quiet.wait()
         with self.film:
             return self._video(spec)
 
-    def _video(self, spec):
+    def _open(self, spec, n):
+        """(arguments for ffmpeg, facts, label of the sound or None, filter of the sound) of one source that becomes input number n."""
+        start = spec.get('start') or 0
         if spec.get('frames'):
-            seconds, audio, fps = spec['count']/spec['fps'], False, spec['fps']
-            source = ['-framerate', str(fps), '-start_number', str(spec['first']), '-i', str(spec['frames'])]
-            with Image.open(str(spec['frames']) % spec['first']) as im:
+            fps, sound = spec['fps'], spec.get('sound') or []
+            with Image.open(str(spec['frames']) % spec['number']) as im:
                 w, h = im.size
-            cut = ['-frames:v', str(spec['count'])]
-        else:
-            info = self.probe(spec['path'])
-            start, end = spec.get('start') or 0, min(spec.get('end') or info['seconds'], info['seconds'])
-            seconds, audio, fps, w, h = end-start, info['audio'], info['fps'], info['w'], info['h']
-            source = (['-ss', f'{start:.3f}'] if start else [])+['-i', str(spec['path'])]
-            cut = ['-t', f'{seconds:.3f}']
+            info = dict(w=w, h=h, fps=fps, seconds=spec['count']/fps, audio=bool(sound))
+            args = ['-framerate', str(fps), '-start_number', str(spec['number']+round(start*fps)), '-i', str(spec['frames'])]
+            for f in sound:
+                args += ['-i', str(f)]
+            return args, info, ''.join(f'[{n+1+k}:a]' for k in range(len(sound)))+f'concat=n={len(sound)}:v=0:a=1,atrim=start={start:.4f},asetpts=PTS-STARTPTS[a]' if sound else ''
+        info = self.probe(spec['path'])
+        return [*(['-ss', f'{start:.3f}'] if start else []), '-i', str(spec['path'])], info, f'[{n}:a:0]anull[a]' if info['audio'] else ''
+
+    def _video(self, spec):
+        source, info, sound = self._open(spec, 0)
+        start, end = spec.get('start') or 0, min(spec.get('end') or info['seconds'], info['seconds'])
+        seconds, audio, fps, w, h = end-start, info['audio'], info['fps'], info['w'], info['h']
+        words, before = self.work/f'worte_{threading.get_ident()}.png', '[0:v]'
+        if spec.get('below'):
+            n = source.count('-i')
+            more, _, _ = self._open(spec['below'], n)
+            source += [*more, '-i', str(words)]
+            before = f'[{n}:v]scale={w}:{h}[u];[0:v][u]vstack[s];[s][{source.count("-i")-1}:v]overlay=0:0,'
+            h *= 2
         if seconds < .5:
             raise Bad('Film kürzer als eine halbe Sekunde')
         out = self.work/f'film_{threading.get_ident()}.mp4'
         self.work.mkdir(parents=True, exist_ok=True)
+        if spec.get('below'):
+            labels(w, h, spec['words']).save(words)
         try:
-            for height in [x for x in (1080, 720) if x < h] or [h]:
-                high = min(h, height) if h > 1080 or height < 1080 else h
-                rate = VIDEO_MAX*8*.9/seconds-(160_000 if audio else 0)
-                k = high/h
+            most = min(h, spec.get('height') or 1080)
+            for height in sorted({most, min(most, 720)}, reverse=True):
+                rate = min(VIDEO_MAX*8*.9/seconds-(160_000 if audio else 0), spec.get('rate') or RATE)
+                if height > 720 and rate < 3_000_000:
+                    continue
+                k = height/h
                 size = (round(w*k/2)*2, round(h*k/2)*2)
-                command = [self.ffmpeg, '-v', 'error', '-y', *source, *cut, '-map_metadata', '-1', '-map', '0:v:0', *(['-map', '0:a:0', '-c:a', 'aac', '-b:a', '160k'] if audio else []),
-                           '-vf', f'scale={size[0]}:{size[1]}:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'medium', '-crf', '23',
-                           '-maxrate', f'{min(rate, 9_000_000):.0f}', '-bufsize', f'{min(rate, 9_000_000)*2:.0f}', '-threads', '2', '-movflags', '+faststart', str(out)]
+                command = [self.ffmpeg, '-v', 'error', '-y', *source, '-t', f'{seconds:.3f}', '-map_metadata', '-1', '-filter_complex', f'{before}scale={size[0]}:{size[1]}:flags=lanczos,format=yuv420p[v]'+(';'+sound if sound else ''), '-map', '[v]', *(['-map', '[a]', '-c:a', 'aac', '-b:a', '160k'] if audio else []),
+                           '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'medium', '-crf', '23',
+                           '-maxrate', f'{rate:.0f}', '-bufsize', f'{rate*2:.0f}', '-threads', '2', '-movflags', '+faststart', str(out)]
                 code, _, err = self.quiet.run(command)
                 if code:
                     raise Bad('ffmpeg: '+(err.strip().splitlines() or ['unbekannter Fehler'])[-1][:160])
@@ -226,13 +275,14 @@ class Converter:
             return s.write(self.work), face(im)
         finally:
             out.unlink(missing_ok=True)
+            words.unlink(missing_ok=True)
 
-    def table(self, path):
-        """Measured values as a file to download."""
+    def table(self, paths):
+        """Measured values as a file to download. Several tables with the same head become one."""
+        data = b''
+        for path in paths:
+            text = Path(path).read_bytes()
+            data += text if not data else b'\n'.join(text.splitlines()[1:])+b'\n'
         s = Set()
-        s.add('data', Path(path).suffix.lower(), Path(path).read_bytes())
+        s.add('data', Path(paths[0]).suffix.lower(), data)
         return s.write(self.work), None
-
-    def drop(self, files):
-        for f in {x['path'].split('/')[0] for x in files}:
-            shutil.rmtree(self.work/f, ignore_errors=True)

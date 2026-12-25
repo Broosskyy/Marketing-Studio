@@ -16,8 +16,11 @@ POSES = {'ready': 'bereit', 'walk': 'Gehen', 'run': 'Laufen', 'sprint': 'Sprint'
 def tables(c):
     """(old rows, new rows, file of the new ones). The new ones come from the last round once it is complete, else from the audit."""
     old = c.media('messwerte', 'grips_vorher.csv')
+    parts = [c.media('runde', f'grips_{b}/grips.csv') for b in BODIES]
     new = c.media('runde', 'grips/grips.csv') or c.media('messwerte', 'grips_nachher.csv')
-    return reports.grips(old.path) if old else [], reports.grips(new.path) if new else [], new, old
+    if all(parts) and (new is None or new.source != 'runde' or parts[0].time > new.time):
+        new = parts[0].together(parts, 'Unity/Shots/grips_juno, grips_halcyon, grips_basalt: grips.csv')
+    return reports.grips(old.path) if old else [], [r for f in new.files for r in reports.grips(f)] if new else [], new, old
 
 
 def german(x, digits=1):
@@ -54,7 +57,7 @@ def guns(c, old, new, source):
         else:
             lines += ['## Haltung', MISSING]
         lines += mentioned(doc, g['Name'])
-        c.add(f'waffe-{g["Id"]}', 'waffen', 'eintrag', g['Name'], media=c.media('vorschau', f'weapon_{g["Id"]}.png'), stage='implementiert', sort=n, summary=g['Text'], body='\n\n'.join(lines), base=BASE, tags=['Schusswaffe'],
+        c.add('waffe-'+g['Id'].replace('_', '-'), 'waffen', 'eintrag', g['Name'], media=c.media('vorschau', f'weapon_{g["Id"]}.png'), stage='implementiert', sort=n, summary=g['Text'], body='\n\n'.join(lines), judge=[g['Text']], base=BASE, tags=['Schusswaffe'],
               data={'family': 'Schusswaffen', 'facts': facts(('Schaden je Treffer', num(g.get('Damage'))), ('Schüsse je Minute', num(g.get('Rpm'))), ('Magazin', num(g.get('Mag'))), ('Nachladen', num(g.get('Reload'), ' s')), ('Reichweite', num(g.get('Range'), ' m')),
                     ('Feuerart', FIRE.get(g.get('Mode'), g.get('Mode'))), ('Seltenheit', RARITY.get(g['Rarity'])), ('Preis im Spiel', num(g['Price'])), ('Haltungen im Grenzwert', f'{len(good)} von {len(mine)}' if mine else 'nicht gemessen'))})
 
@@ -91,7 +94,7 @@ def blades(c):
             lines += ['## Haltung', f'**In 0.2.4:** {r["0.2.4"]}\n\n**In 0.3:** {r["0.3"]}\n\n**Sieht noch nicht gut aus:** {r["Sieht noch nicht gut aus"] or "nichts notiert"}']
         if mine:
             lines.append(f'{len(good)} von {len(mine)} geprüften Schlägen in Ordnung. Datei: `{source.shown}`.')
-        c.add(f'waffe-{i["Id"]}', 'waffen', 'eintrag', i['Name'], media=c.media('vorschau', f'weapon_{i["Id"]}.png'), stage='implementiert', sort=n, summary=i['Text'], body='\n\n'.join(lines), tags=['Nahkampf'],
+        c.add(f'waffe-{i["Id"]}', 'waffen', 'eintrag', i['Name'], media=c.media('vorschau', f'weapon_{i["Id"]}.png'), stage='implementiert', sort=n, summary=i['Text'], body='\n\n'.join(lines), judge=[i['Text']], tags=['Nahkampf'],
               data={'family': 'Nahkampfwaffen', 'facts': facts(('Schaden', num(i['Values'][0]) if i['Values'] else None), ('Reichweite', num(i['Values'][1], ' m') if len(i['Values']) > 1 else None), ('Seltenheit', RARITY.get(i['Rarity'])), ('Preis im Spiel', num(i['Price'])),
                     ('Geprüfte Schläge', f'{len(good)} von {len(mine)} in Ordnung' if mine else None))})
     names = c.game.showroom()
@@ -111,8 +114,7 @@ def problems(c):
         about = next((i for name, i in game.items() if name in what.lower()), None)
         title = re.split(r'(?<=[^\d]):\s|, vor allem|, statt|, Daumen', what)[0]
         c.add(f'problem-waffe-{md.slug(title)[:60]}', 'waffen', 'problem', title[:1].upper()+title[1:], origin='text', stage='implementiert', version=c.version, sort=60+n, summary=f'{what}. {how[:1].upper()+how[1:]}.' if title != what else how[:1].upper()+how[1:]+'.',
-              parent='waffe-'+about if about else 'waffen-haltung', captured=reports.iso(c.changed(c.docs/DOC)), tags=['Offen'], data={'state': 'offen'})
-    c.board.setdefault('problems', []).extend({'title': 'Waffen: '+c.items[i].title, 'text': c.items[i].summary, 'item': i} for i in list(c.items) if i.startswith('problem-waffe-') and rows and c.items[i].sort < 63)
+              parent='waffe-'+about.replace('_', '-') if about else 'waffen-haltung', captured=reports.iso(c.changed(c.docs/DOC)), tags=['Offen'], data={'state': 'offen'})
 
 
 def overall(c, old, new, source, before):

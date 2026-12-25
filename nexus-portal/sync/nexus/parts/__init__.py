@@ -1,4 +1,4 @@
-"""Builders of the catalogue, one per area. Later ones may use what earlier ones added."""
-from . import figures, gear, pilots, starts, weapons, worlds
+"""Builders of the portal's parts, in this order: whoever is a parent comes before its children."""
+from . import builds, comparisons, documents, figures, films, gear, pilots, quality, starts, weapons, worlds
 
-ORDER = [figures.build, worlds.build, pilots.build, starts.build, weapons.build, gear.build]
+ORDER = [figures.build, worlds.build, pilots.build, starts.build, weapons.build, gear.build, films.build, comparisons.build, quality.build, documents.build, builds.build]

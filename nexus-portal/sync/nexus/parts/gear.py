@@ -60,7 +60,7 @@ def powers(c):
         media = c.find('runde', rf'powers/\d+_power_{p["Id"]}\.png')
         r = ready.get(p['Id'])
         body = p['Text']+(f'\n\n## Umzug auf das neue System\n\n**Vollständig beschreibbar:** {r[0]}. **Was fehlt:** {r[1] if r[1] not in ("–", "-") else "nichts"}.' if r else '')
-        c.add('kraft-'+p['Id'], 'faehigkeiten', 'eintrag', p['Name'], media=media, origin=None if media else 'text', stage='implementiert', sort=10+n, parent='kraefte', summary=p['Text'], body=body, tags=['Kraft', path, 'Im Spiel'],
+        c.add('kraft-'+p['Id'].replace('_', '-'), 'faehigkeiten', 'eintrag', p['Name'], media=media, origin=None if media else 'text', stage='implementiert', sort=10+n, parent='kraefte', summary=p['Text'], body=body, tags=['Kraft', path, 'Im Spiel'],
               data={'family': 'Kräfte: '+path, 'facts': facts(('Pfad', path), ('Kosten', num(p['Cost']) if p.get('Cost') else None), ('Wartezeit', num(p['Wait'], ' s') if p.get('Wait') else None), ('Schaden', num(p['Damage']) if p.get('Damage') else None))})
     c.add('wirkungen', 'faehigkeiten', 'eintrag', 'Wirkungen und Effekte', media=c.media('vorschau', 'shader_fx.png'), stage='implementiert', sort=60, summary='Strahlen, Blitze, Explosionen und Oberflächen, einzeln aufgenommen.', tags=['Effekte', 'Im Spiel'], data={'family': 'Wirkungen'})
 
@@ -72,7 +72,7 @@ def pilot_powers(c):
         id = name.lower().replace(' ', '_')
         k = known.get(id, {})
         media = c.find('runde', rf'pilotf/\d+_{id}_2_act\.png')
-        c.add('pilotkraft-'+id, 'faehigkeiten', 'eintrag', name, media=media, origin='demonstrator', stage='teilweise', sort=40+n, parent='pilot-f', summary=md.clean(k.get('Wirkung', ''))[:1].upper()+md.clean(k.get('Wirkung', ''))[1:]+'.' if k else MISSING,
+        c.add('pilotkraft-'+id.replace('_', '-'), 'faehigkeiten', 'eintrag', name, media=media, origin='demonstrator', stage='teilweise', sort=40+n, parent='pilot-f', summary=md.clean(k.get('Wirkung', ''))[:1].upper()+md.clean(k.get('Wirkung', ''))[1:]+'.' if k else MISSING,
               body='\n\n'.join(f'**{a}:** {k[b]}' for a, b in (('Ansatz', 'Ansatz'), ('Wirkung', 'Wirkung'), ('Was bleibt', 'Was bleibt liegen')) if k.get(b))+'\n\nNur im Atelier zu sehen, im normalen Spiel nicht. Zahlen aus dem [Bericht zu Pilot F](daten/pilot_F.md), sie sind nicht ausgewogen.', base='Docs/OverhaulV2',
               tags=['Pilot', md.clean(r['Familie'])], data={'family': 'Fähigkeiten aus Pilot F', 'facts': facts(('Wesen', md.clean(r['Wesen'])), ('Art', md.clean(r['Familie'])), ('Bereit, wirkt, danach', md.clean(r['bereit / wirkt / danach'])), ('Schaden auf 3 Ziele', md.clean(r['Schaden auf 3 Ziele'])), ('Verschoben', md.clean(r['verschoben'])))})
 

@@ -43,7 +43,7 @@ def build(c):
         if missing:
             lines.append(missing.group(0))
         c.add(f'pilot-{letter.lower()}', 'piloten', 'eintrag', f'Pilot {letter}: {name}' if name else f'Pilot {letter}', media=c.find('runde', FIRST[letter]), origin='demonstrator', stage='teilweise', sort=1+n,
-              summary=md.clean(o.get('Antwort bisher', '')) or md.headline(text), body='\n\n'.join(lines), tags=['Pilot', name], captured=reports.iso(c.changed(c.docs/f'daten/pilot_{letter}.md')),
+              summary=md.clean(o.get('Antwort bisher', '')) or md.headline(text), body='\n\n'.join(lines), judge=[md.clean(o.get('Antwort bisher', '')), report], tags=['Pilot', name], captured=reports.iso(c.changed(c.docs/f'daten/pilot_{letter}.md')),
               data={'path': f'Docs/OverhaulV2/daten/pilot_{letter}.md', 'code': letter, 'family': 'Piloten', 'facts': facts(('Frage', md.clean(md.labelled(text, 'Frage'))), ('Im Atelier', 'spielbar'), ('Im normalen Spiel', 'nicht erreichbar'),
                     ('Nicht bewiesen', md.short(not_proven, 220)), ('Nächster Schritt', md.clean(p.get('Folge für den Plan', ''))))})
         c.caption('Docs/OverhaulV2/daten', text)

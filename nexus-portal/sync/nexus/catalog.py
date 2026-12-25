@@ -23,20 +23,28 @@ class Media:
 
     def __init__(self, path, match, source, relative, shown, video=None):
         self.path, self.match, self.source, self.relative, self.shown, self.video = Path(path), match, source, relative, shown, video
-        self.kind = 'video' if video else 'table' if self.path.suffix.lower() in ('.csv', '.json') else 'picture'
+        self.kind = 'video' if video else {'.csv': 'table', '.json': 'table', '.md': 'text', '.txt': 'text'}.get(self.path.suffix.lower(), 'picture')
         self.always = bool(match['immer'])
         self.time = self.path.stat().st_mtime
+        self.files = [self.path]
+
+    def together(self, others, shown):
+        """One table out of several with the same head."""
+        m = Media(self.path, self.match, self.source, self.relative, shown)
+        m.files, m.time = [o.path for o in others], max(o.time for o in others)
+        return m
 
 
 class Item:
     FIELDS = ('id', 'section', 'kind', 'title', 'summary', 'body', 'tags', 'origin', 'stage', 'maturity', 'version', 'parent', 'sort', 'data', 'captured_at')
 
-    def __init__(self, media=None, table=None, note=None, **fields):
+    def __init__(self, media=None, table=None, note=None, judge=None, **fields):
+        """`judge`: what a judgement of the owner is about, when that is less than everything. Only a change of it makes a new revision, the rest is simply updated."""
         for name in self.FIELDS:
             setattr(self, name, fields.get(name))
         self.tags = [t for t in dict.fromkeys(self.tags or []) if t]
         self.data = {k: v for k, v in (self.data or {}).items() if v not in (None, '', [])}
-        self.media, self.table, self.note = media, table, note
+        self.media, self.table, self.note, self.judge = media, table, note, judge
 
     def fields(self):
         return {name: getattr(self, name) for name in self.FIELDS}
@@ -235,7 +243,7 @@ class Catalog:
                          sort=1000+number, data={'group': allow.fill(r['gruppe'], r.found, self.rules['woerter']) if r['gruppe'] else None})
         for source, found in self.files.items():
             for rel, m in found.items():
-                if isinstance(m, Media) and not m.match.own and (source, rel) not in self.used and m.kind == 'picture' and source not in ('filme',):
+                if isinstance(m, Media) and not m.match.own and (source, rel) not in self.used and m.kind == 'picture' and m.match['art'] == 'bild':
                     self.unused['erlaubt, aber von keinem Eintrag gebraucht'] += 1
 
     def finish(self):
@@ -250,7 +258,7 @@ class Catalog:
                 item.data = self.guard.tree(item.data, item.id)
                 item.tags = self.guard.tree(item.tags, item.id)
                 if item.table:
-                    text = item.table.path.read_text(encoding='utf-8-sig', errors='replace')
+                    text = ''.join(f.read_text(encoding='utf-8-sig', errors='replace') for f in item.table.files)
                     if self.guard.text(text, item.id) != text:
                         raise Refused('Pfad des PCs in der Tabelle')
             except Refused as e:

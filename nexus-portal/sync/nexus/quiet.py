@@ -61,3 +61,9 @@ class Quiet:
                     call = ctypes.windll.ntdll.NtSuspendProcess if now else ctypes.windll.ntdll.NtResumeProcess
                     call(int(p._handle))
                     held_now = now
+
+
+def rest(seconds, say):
+    """Gives the last files of a test round the time that the tool asks for before it touches a file."""
+    say(f'Warte {seconds} s, bis die letzten Dateien fertig geschrieben sind.')
+    time.sleep(seconds)
