@@ -53,6 +53,21 @@ Verbesserungen am vorhandenen Spiel, für die keine Antwort aus Halt 1 nötig is
 | Riss | ruhiger dunkler Boden statt bunter Felder | Gegner, Warnkreise und Boss sich abheben |
 | Gegner | Breacher und Engineer zielen sichtbar, nachts hellere Kanten | die Bilder es zeigen und mehr Ansichten die Schwelle erreichen als in 0.3.0 |
 
+## Version 0.3.2: Fehler am vorhandenen Spiel
+
+Mech läuft nicht mehr in Häuser, Füße sinken nicht mehr ein, BASALT hält die Waffen besser. Geprüft wurden die betroffenen Teile und die ganze Kampagne, nicht alle 70 Teile: [Rohdaten](daten/pruefung_0.3.2/LIESMICH.md).
+
+## Version 0.4.0: Das Tor (in Arbeit)
+
+**Auftrag vom 25. Dezember 2026:** wieder sichtbare Fortschritte am Spiel. Noch nicht freigegebene Entwürfe dürfen als gekennzeichnete, abschaltbare Prototypen ins Spiel. Halt 1 bleibt offen, nichts davon ist damit endgültig entschieden.
+
+| Paket | Inhalt |
+|---|---|
+| Harrenmark | zweite Welt, durch ein Tor in Meridian erreichbar: Marktstadt, Burg, Wald, Brücke, Inseln |
+| Inhalt dort | eigene Gegner, erster Eid, Boss, Geheimnisse, Musik |
+| Wesen | Perlenschnur, Umlauf und Eidritterin als spielbare Verwandlungen |
+| Bild | Klima je Welt, Himmel, Wetter, Wiesen, Kantenlicht, Stufe für 4K |
+
 ## Piloten, alle sieben ausgewertet
 
 | Pilot | Frage | Bestanden, wenn | Ergebnis | Folge für den Plan |

@@ -1,6 +1,6 @@
 # Nexus Ascension
 
-Open-World-Actionspiel in Unity 6 (URP, C#), Version 0.3.1. Schauplatz ist die Hafenstadt Meridian, Hauptfigur ist die Kurierin Juno Varr mit dem Exoanzug HALCYON. Modelle, Texturen, Klänge und Musik entstehen mit eigenen Skripten. Fremd sind drei Dinge: das Körpermodell von MakeHuman und die Gesichtsausdrücke von Mika Suominen (beide CC0) als Grundlage aller Menschen und Anzüge sowie die Schriften Jost und Barlow Condensed (SIL Open Font License).
+Open-World-Actionspiel in Unity 6 (URP, C#), Version 0.3.2. Schauplatz ist die Hafenstadt Meridian, Hauptfigur ist die Kurierin Juno Varr mit dem Exoanzug HALCYON. Modelle, Texturen, Klänge und Musik entstehen mit eigenen Skripten. Fremd sind drei Dinge: das Körpermodell von MakeHuman und die Gesichtsausdrücke von Mika Suominen (beide CC0) als Grundlage aller Menschen und Anzüge sowie die Schriften Jost und Barlow Condensed (SIL Open Font License).
 
 **Stand Dezember 2026: Das Spiel läuft in Unity 6000.3.31f1 und als Windows-Build.** Ein Testbot spielt 70 Prüfteile darin durch, macht echte Screenshots und misst Bildzeiten (siehe [Gemessene Bildzeiten](#gemessene-bildzeiten)). Von Menschen ist es noch nicht durchgespielt. Was 0.3.0 gebracht hat und was fehlt, steht im [Ergebnis von Phase 1](Docs/OverhaulV2/PHASE_1_ERGEBNIS.md). Alle Bilder in `Docs/previews` sind weiterhin Blender-Vorschauen der Modelle, echte Spielbilder erzeugt `build.ps1 -Test` in `Unity/Shots`.
 
@@ -47,7 +47,7 @@ Was erst geplant ist, steht getrennt davon: der aktuelle Vorschlag im [Masterpla
 
 ## Was geprüft ist
 
-„Unity“ meint den fertigen Windows-Build, gespielt vom Testbot auf einem PC (Windows 11, GeForce RTX 5060): 1.656 von 1.678 Prüfungen in 70 Teilen bestanden, alle auf demselben unveränderten Build 0.3.1. Die übrigen 22 sind aus 0.3.0 bekannt und stehen in den [offenen Punkten](Docs/OverhaulV2/OFFENE_PUNKTE.md), die Berichte in den [Rohdaten](Docs/OverhaulV2/daten/pruefung_0.3.1/LIESMICH.md). „Simulation“ meint das eigene Programm in `Tools/sim`, das den Spielcode mit vereinfachter Physik ausführt.
+„Unity“ meint den fertigen Windows-Build, gespielt vom Testbot auf einem PC (Windows 11, GeForce RTX 5060): 1.656 von 1.678 Prüfungen in 70 Teilen bestanden, alle auf demselben unveränderten Build 0.3.1. Für 0.3.2 liefen die 24 betroffenen Teile und die ganze Kampagne neu: [Rohdaten 0.3.2](Docs/OverhaulV2/daten/pruefung_0.3.2/LIESMICH.md). Was nicht bestanden ist, steht in den [offenen Punkten](Docs/OverhaulV2/OFFENE_PUNKTE.md), die Berichte von 0.3.1 in den [Rohdaten](Docs/OverhaulV2/daten/pruefung_0.3.1/LIESMICH.md). „Simulation“ meint das eigene Programm in `Tools/sim`, das den Spielcode mit vereinfachter Physik ausführt.
 
 | Bereich | Umgesetzt | Geprüft |
 |---|---|---|

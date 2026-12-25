@@ -10,12 +10,12 @@
 | **Ü** spielerisch überzeugend | Menschen, die weiterspielen wollen |
 | **F** freigegeben | du |
 
-**Stand 0.3.1, 25. Dezember 2026:**
+**Stand 0.3.2, 25. Dezember 2026:** Licht, Kamera im Raum, Bedienung und Handy zuletzt in 0.3.1 gemessen, dort hat 0.3.2 nichts geändert.
 
 | Bereich | T | V | K | Ü | F |
 |---|:-:|:-:|:-:|:-:|:-:|
-| Bewegung zu Fuß | ja | überwiegend, unebener Boden und Treppen nicht | offen | offen, vorher nein | nein |
-| Waffenhaltung | ja | überwiegend, 22 von 759 Haltungen nicht | – | offen, vorher nein | nein |
+| Bewegung zu Fuß | ja | überwiegend, Ruck beim Tempowechsel nicht | offen | offen, vorher nein | nein |
+| Waffenhaltung | ja | überwiegend, BASALT in 10 von 264 Haltungen nicht | – | offen, vorher nein | nein |
 | Licht am Tag, außen | ja | überwiegend | offen | offen | nein |
 | Licht nachts und innen | ja | überwiegend, Gegner in 10 von 108 Ansichten schlecht zu sehen | offen | offen | nein |
 | Kamera | ja | überwiegend, in der engen Spielhalle springt sie noch | offen | offen | nein |

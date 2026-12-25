@@ -146,16 +146,31 @@ Die Matrix zeichnet `Tools/grip_matrix.py` aus der Tabelle.
 - **Behoben:** Der Breacher hält die Schrotflinte beim Vorrücken waagerecht am Schild vorbei auf den Spieler, der Engineer zielt auch im Laufen. Vorher kam die Waffe erst für den Augenblick des Schusses hoch.
 - **Versucht und verworfen:** BASALT mit weiter ausgestelltem Ellbogen und mit weiter innen liegender Schulterstütze, je vier Waffen in 24 Bewegungen. Vorher waren 16 von 96 Haltungen fehlerhaft, danach 17 und 19: Der Schaft kommt beim Zielen etwas frei, dafür steckt die LONGSHORE beim Sprint tiefer im Arm. Eine Lösung braucht einen schmaleren Oberarm am Modell oder eine eigene Haltung für diesen Körper.
 
+## In 0.3.2 verbessert
+
+BASALT legt den Schaft an einer anderen Stelle der Schulter an, höher als bisher. Ausgewählt aus fünf gemessenen Lagen. Elf Schusswaffen in je 24 Haltungen, gleiche Prüfung:
+
+| BASALT | 0.3.1 | 0.3.2 |
+|---|---|---|
+| fehlerhafte Haltungen von 264 | 19 | 10 |
+| GRAVEL | 5, bis 25,2 mm | 5, bis 20,6 mm, aber in anderen Haltungen |
+| TRIAD Form 2 | 8, bis 40,8 mm | 2, bis 11,1 mm |
+| LONGSHORE | 2, bis 10,8 mm | 1, beim Abheben noch in der Hand statt auf dem Rücken |
+| ARCLIGHT | 2, bis 16,4 mm | 0 |
+| LARK und LARK Evolution | je 1, dazu Unterarm verdreht | je 1, bis 11,4 mm |
+
+Im direkten Bildvergleich ist der Unterschied klein. Die Tabellen weiter oben zeigen den Stand 0.3.0.
+
 ## Offen
 
 **Sieht noch schlecht aus oder ist messbar falsch**
 
 | Was | Wie schlimm |
 |---|---|
-| **TRIAD Form 2 bei BASALT:** Der Schaft steckt beim Zielen im rechten Oberarm | bis 41 mm. In der eigenen Kamera verdeckt, weil das Fernrohr die Waffe ausblendet. Für Mitspieler und im Fotomodus dürfte es sichtbar sein, dort nicht nachgesehen |
-| GRAVEL und LONGSHORE bei BASALT: dasselbe | 26 und 11 mm |
+| **TRIAD Form 2 bei BASALT:** Der Schaft steckt beim Zielen nach oben und unten im rechten Oberarm | bis 11 mm. In der eigenen Kamera verdeckt, weil das Fernrohr die Waffe ausblendet. Für Mitspieler und im Fotomodus dürfte es sichtbar sein, dort nicht nachgesehen |
+| GRAVEL bei BASALT: dasselbe beim Gehen, Zielen nach unten und Betrachten, dazu verliert die linke Hand beim Nachladen den Griff | bis 21 und 22 mm |
 | GRAVEL bei HALCYON: Linke Hand verliert beim Springen und Ausweichen die Pumpe | 22 und 29 mm |
-| LARK bei BASALT, Betrachten von der anderen Seite: Unterarm verdreht | 64° statt 60° |
+| LARK bei BASALT, Betrachten von der anderen Seite: steckt im Arm | 11 mm |
 | Die Stulpen von BASALT sind dicker als die Lücke zwischen Arm und Waffe | in fast allen Nahaufnahmen eng |
 | Linke Hand liegt von unten am Vordergriff, Daumen und Finger stehen teils ab, statt zu greifen | bei LARK, GRAVEL, LONGSHORE und ARCLIGHT sichtbar |
 | Arme beim Zielen fast gestreckt, vor allem bei Juno | wirkt steif, dafür gibt es keinen Grenzwert |
