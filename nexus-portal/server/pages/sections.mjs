@@ -64,15 +64,15 @@ ${stages.length > 1 && chips([{ href: withQuery(ctx, { stand: null }), text: 'Je
     ...stages.map((s) => ({ href: withQuery(ctx, { stand: s }), text: STAGES[s], on: stage === s, n: entries.filter((i) => i.stage === s).length }))], 'Umsetzungsstand')}
 ${entries.length > 0 && !shown.length && h`<p class="leise">Dazu passt gerade nichts.</p>`}
 ${name === 'piloten' ? pilots(ctx, shown, urls)
-    : groups.size > 1 && !family ? [...families(shown)].map(([title, list]) => h`<section data-gruppe>${heading(title)}${cardsWith(list, urls, wide, note)}</section>`)
-      : shown.length > 0 && cardsWith(shown, urls, wide, note)}
+    : groups.size > 1 && !family ? [...families(shown)].map(([title, list], g) => h`<section data-gruppe>${heading(title)}${cardsWith(list, urls, wide, note, g ? 0 : 4)}</section>`)
+      : shown.length > 0 && cardsWith(shown, urls, wide, note, 4)}
 ${compared.length > 1 && compare(ctx, compared, urls)}
 ${sheets.length > 0 && h`<section>${heading('Bögen und Übersichten')}${cards(sheets, urls, { fit: true, className: 'gross' })}</section>`}
 ${others.length > 0 && h`<section>${heading('Dazu gehört')}<ul class="liste">${others.map((i) => row(i))}</ul></section>`}`,
   };
 });
 
-const cardsWith = (list, urls, wide, note) => cards(list, urls, { note, className: wide ? 'breit' : '' });
+const cardsWith = (list, urls, wide, note, first) => cards(list, urls, { note, first, className: wide ? 'breit' : '' });
 
 export const row = (item, side = null) => h`<li><a class="zeile" href="/i/${item.id}" data-welt="${item.section}">${icon(item.kind === 'problem' ? 'warnung' : item.section)}<div><b>${item.title}</b>${item.summary && h`<small>${item.summary.slice(0, 160)}${item.summary.length > 160 && ' …'}</small>`}</div>${side ?? statusLabel(item.state.status, { short: true })}</a></li>`;
 

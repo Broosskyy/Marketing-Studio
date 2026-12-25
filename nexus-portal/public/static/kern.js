@@ -177,10 +177,10 @@
   document.addEventListener('change', (event) => { if (event.target.matches('[data-sofort]')) event.target.form.requestSubmit(); });
 
   document.addEventListener('submit', async (event) => {
-    const { frage } = event.target.dataset;
+    const { frage, ja } = event.target.dataset;
     if (!frage || event.target.dataset.sicher) return;
     event.preventDefault();
-    if (await ask(frage, 'Ja')) { event.target.dataset.sicher = '1'; event.target.requestSubmit(); }
+    if (await ask(frage, ja || 'Ja')) { event.target.dataset.sicher = '1'; event.target.requestSubmit(); }
   });
 
   // The date only matters together with its choice.

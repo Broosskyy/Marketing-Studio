@@ -1,7 +1,7 @@
 // The page of one content, in its current or an earlier revision.
 import { h } from '../html.mjs';
 import { HttpError } from '../http.mjs';
-import { bytes, count, date, meters, number, time } from '../format.mjs';
+import { bytes, count, date, dateShort, meters, number, time } from '../format.mjs';
 import { cards, dataBlock, heading, icon, image, labels, pictureOf, statusLabel } from '../layout.mjs';
 import { GROUPS, KINDS, MATURITIES, ORIGINS, SECTIONS, SEVERITIES, STAGES } from '../words.mjs';
 import { STATUS } from '../status.mjs';
@@ -156,7 +156,7 @@ export const revisionsPage = view(async (ctx) => {
   const [before, after] = [itemAt(now, ra), itemAt(now, rb)];
   const urls = await urlsOf(ctx, [before, after]);
   const seen = pictureOf(before, 'view') || before.files.video || pictureOf(after, 'view') || after.files.video;
-  const select = (name, on, label) => h`<label class="feld">${label}<select name="${name}" data-sofort>${now.revs.map((r) => h`<option value="${r.rev}"${r.rev === on && h` selected`}>Fassung ${r.rev}, ${date(r.created_at)}</option>`)}</select></label>`;
+  const select = (name, on, label) => h`<label class="feld">${label}<select name="${name}" data-sofort>${now.revs.map((r) => h`<option value="${r.rev}"${r.rev === on && h` selected`}>Fassung ${r.rev}, ${dateShort(r.created_at)}</option>`)}</select></label>`;
   const metrics = (after.data.metrics ?? []).map((m) => {
     const first = (before.data.metrics ?? []).find((o) => o.name === m.name && o.unit === m.unit);
     return Number.isFinite(m.value) && Number.isFinite(first?.value) ? { ...m, before: first.value, after: m.value } : null;

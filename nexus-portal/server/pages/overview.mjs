@@ -28,7 +28,9 @@ export const overview = view(async (ctx) => {
   const answers = since ? lib.items.flatMap((i) => i.reviews.filter((r) => r.by === 'claude' && Date.parse(r.created_at) > since).map((r) => ({ item: i, r }))) : [];
   const newPictures = news.filter((i) => coverOf(lib, i)).slice(0, 14);
 
-  const lead = (newPictures.find((i) => i.kind === 'bild' && i.files.view) ?? media.find((i) => i.files.view)) || null;
+  // The large picture at the top: the newest one that is not a very tall sheet.
+  const fits = (i) => i.kind === 'bild' && i.files.view && !(i.files.view.w / i.files.view.h < 0.7);
+  const lead = newPictures.find(fits) ?? media.find(fits) ?? media.find((i) => i.files.view) ?? null;
   const recent = media.filter((i) => i !== lead).slice(0, 12);
   const shown = newPictures.filter((i) => i !== lead).map((i) => dressed(lib, i));
   const wait = queue(lib);
@@ -62,7 +64,7 @@ ${ctx.query.get('willkommen') && h`<p class="meldung gut" role="status">${icon('
   ${(board.summary || phase.text) && h`<p class="lage-text">${board.summary ?? phase.text}</p>`}
 </section>
 ${wait.length > 0 ? h`<a class="wartet" href="/freigaben/einzeln">${icon('freigegeben')}<div><b>${count(wait.length, 'Inhalt wartet', 'Inhalte warten')} auf dich</b><span>${[
-    ['ueberarbeitet', 'überarbeitet'], ['offen', 'neue Fassungen'], ['neu', 'neu'],
+    ['ueberarbeitet', 'überarbeitet'], ['offen', 'mit neuer Fassung'], ['neu', 'neu'],
   ].map(([s, text]) => [wait.filter((i) => i.state.status === s).length, text]).filter(([n]) => n).map(([n, text]) => `${n} ${text}`).join(', ')}</span></div>${icon('rechts')}</a>` : lib.items.length > 0 && h`<p class="meldung gut">${icon('freigegeben')}<span>Alles beurteilt. Gerade wartet nichts auf dich.</span></p>`}
 ${!lib.items.length && empty('Noch wurde nichts synchronisiert. Sobald das Werkzeug am PC einmal gelaufen ist, erscheinen hier Bilder, Videos und Berichte.')}
 

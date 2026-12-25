@@ -227,7 +227,7 @@ h1.vor + .meldung, .stueck-kopf + .meldung { margin-top: 14px; }
 .arbeit li > .i { position: absolute; left: 0; top: 14px; width: 20px; height: 20px; }
 .arbeit li p { color: var(--creme-2); font-size: 16px; line-height: 1.4; margin-top: 2px; }
 .arbeit b { font-weight: 600; }
-.arbeit b > a, .arbeit li > a, .eintrag-zeile b > a, .balken-kopf b > a { display: inline-block; padding: 10px 0; margin: -10px 0; min-width: 44px; }
+.arbeit b > a, .arbeit li > a, .eintrag-zeile b > a, .balken-kopf b > a { display: inline-block; padding: 12px 0; margin: -12px 0; min-width: 44px; }
 .falten { border-bottom: 1px solid var(--linie); }
 .falten > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer; font-weight: 600; font-size: 19px; list-style: none; }
 .falten > summary::-webkit-details-marker { display: none; }

@@ -38,7 +38,7 @@ ${has && !free && h`<div class="feld"><label for="alt">Bisheriges Passwort</labe
 <button class="knopf" type="submit">${icon('schluessel')}${has ? 'Passwort ändern' : 'Passwort festlegen'}</button></form></section>
 <section id="geraete">${heading('Geräte mit Zugang')}
 ${devices.map((d) => h`<div class="eintrag-zeile"><div><b>${icon('geraet')} ${d.name}</b><small>${d.via === 'koppeln' ? 'Per Kopplungslink' : 'Per Passwort'} seit ${date(d.created_at)}, zuletzt ${ago(d.last_seen, ctx.now)}</small></div>
-${d.id === ctx.device.id ? h`<span class="schild h-spielbild">Dieses Gerät</span>` : h`<form method="post" action="/aktion/geraet" data-frage="${d.name} abmelden?"><input type="hidden" name="id" value="${d.id}"><button class="knopf klein" type="submit">Abmelden</button></form>`}</div>`)}
+${d.id === ctx.device.id ? h`<span class="schild h-spielbild">Dieses Gerät</span>` : h`<form method="post" action="/aktion/geraet" data-frage="${d.name} abmelden?" data-ja="Abmelden"><input type="hidden" name="id" value="${d.id}"><button class="knopf klein" type="submit">Abmelden</button></form>`}</div>`)}
 <form method="post" action="/abmelden" class="knopf-reihe"><button class="knopf" type="submit">${icon('abmelden')}Dieses Gerät abmelden</button></form>
 <p class="leise absatz">Neues Gerät ohne Passwort: am PC einen Kopplungslink erzeugen und auf dem Gerät öffnen.</p></section>
 <section>${heading('Synchronisierung')}
