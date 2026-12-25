@@ -81,7 +81,7 @@ namespace Nexus
         public void Release() { Now = null; Held = Strain = 0; Fallen = 0; Kept = false; }
         public void Foe() { if (Now != null) Fallen++; }
         /// <summary>How far on the way to being kept for good, 0 to 1.</summary>
-        public float Way => Now == null ? 0 : Kept ? 1 : Math.Min(Held/Now.Keep, Now.Foes == 0 ? 1 : (Held/Now.Keep+Math.Min(1, Fallen/(float)Now.Foes))*.5f);
+        public float Way => Now == null ? 0 : Kept ? 1 : Math.Min(Held/Now.Keep, Now.Foes == 0 ? 1 : (Math.Min(1, Held/Now.Keep)+Math.Min(1, Fallen/(float)Now.Foes))*.5f);
 
         /// <summary>How much this moment strains the word: an amount at once and an amount per second.</summary>
         static (float at, float rate) Weigh(Oath o, in Conduct d)
