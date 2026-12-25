@@ -11,7 +11,7 @@ namespace Nexus
     public sealed partial class Harren
     {
         /// <summary>One of the hidden things was found.</summary>
-        void Found(int n, string what)
+        internal void Found(int n, string what)
         {
             if (!Game.Profile.Raise("hm_secret_"+n)) return; int all = Secrets; Sfx.Ui("stinger_anomaly", .7f); Hud.Banner(Loc.F("{0} OF {1} SECRETS", all, Hidden), what); Game.Profile.Learn(60); if (all == Hidden && Game.Profile.Raise("hm_curious")) { Game.Profile.Earn(600); Hud.Loot(Loc.T("Title: Curious Beyond Reason"), Looks.Rarity(Rarity.Epic), true); }
             Game.Save();
@@ -151,7 +151,7 @@ namespace Nexus
                 w.T.position = p; w.T.rotation = Cam.View.transform.rotation;
             }
         }
-        void Treasure() => Harren.I.Chest(Harren.On("secret_3"), Harren.Yaw("secret_3"), "hm_chest_3", 3, () => Harren.I.Find(3, "The shy light was telling the truth"));
+        void Treasure() => Harren.I.Chest(Harren.On("secret_3"), Harren.Yaw("secret_3"), "hm_chest_3", 3, () => Harren.I.Found(3, "The shy light was telling the truth"));
     }
 
     /// <summary>The Postman's Round: fourteen wreaths over the valley, in the suit, on wings or in whatever flies. The last postman still holds the record.</summary>
@@ -201,7 +201,7 @@ namespace Nexus
             var f = new Forge(); f.Skin((a, b) => { float w = a*Mathf.PI*2, u = (b-.5f)*Mathf.PI; return new Vector3(Mathf.Sin(w)*Mathf.Cos(u), Mathf.Sin(u)*.85f, Mathf.Cos(w)*Mathf.Cos(u))*.21f; }, 20, 14, inside: Vector3.zero); f.Slot = 1; var ring = new Vector3[13]; for (int k = 0; k < 13; k++) { float a = k*Mathf.PI/6; ring[k] = new Vector3(Mathf.Sin(a)*.215f, 0, Mathf.Cos(a)*.215f); } Garb.Pipe(f, ring, k => .028f, 7, 36);
             bead = Garb.Fit(f.Make("bead", transform, PilotMats.Of("hm_glassbead", "#2E7FA8", null, 1, 0, .95f, null, 0, 0, "surface", "#3FB6E8", 1.6f), Garb.Brass)); p = way[0]; take = Use.Add(way[way.Count-1]+Vector3.up*.4f, 2.2f, "Put the bead on the string", Threaded, () => Home && !Game.Profile.Flag("hm_secret_2"));
         }
-        void Threaded() { Use.All.Remove(take); Fx.Explode(p, 2, Boom.Gold, false); Fx.Emit(Puff.Glow, p, Vector3.up, .8f, 50, 4, .16f, 2, new Color(.35f, .8f, 1)); bead.gameObject.SetActive(false); Harren.I.Find(2, "One bead back on the string. The others have noticed"); StartCoroutine(Later()); }
+        void Threaded() { Use.All.Remove(take); Fx.Explode(p, 2, Boom.Gold, false); Fx.Emit(Puff.Glow, p, Vector3.up, .8f, 50, 4, .16f, 2, new Color(.35f, .8f, 1)); bead.gameObject.SetActive(false); Harren.I.Found(2, "One bead back on the string. The others have noticed"); StartCoroutine(Later()); }
         System.Collections.IEnumerator Later() { yield return new WaitForSeconds(2.6f); Harren.I.Reward("beads"); }
         void Update()
         {
@@ -247,7 +247,6 @@ namespace Nexus
 
     public sealed partial class Harren
     {
-        public void Find(int n, string what) => Found(n, what);
         public void Loose(int n)
         {
             if (Game.Profile.Flag("hm_chest_5")) return; Vector3 p = On("secret_5"); float yaw = Yaw("secret_5"); LooseStones.Make(root, p, yaw, Rock, () => Chest(p, yaw+180, "hm_chest_5", 3, () => Found(5, "The king's emergency cheese. It has survived him")));
