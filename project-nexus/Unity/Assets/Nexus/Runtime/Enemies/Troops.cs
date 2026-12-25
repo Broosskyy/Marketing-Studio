@@ -175,7 +175,7 @@ namespace Nexus
         }
         void Push(float dt)
         {
-            aiming = guard <= 0;
+            aiming = guard <= 0 || Eyes && Far < 18;            // the gun comes past the edge of the plate, so one sees whom he means
             if (Far > 4) Go(aim.Center, guard > 0 ? .8f : 1, dt);
             else Brake(dt);
             if (Far < 2.7f && t > .5f && Token(1.5f))
@@ -235,7 +235,7 @@ namespace Nexus
             hands.OneHand = guard > 0;
             bool up = guard > 0 && Mood == GuardMood.Fight && stun <= 0;
             hands.Guard = Mathf.MoveTowards(hands.Guard, up && state != 2 ? 1 : up ? .35f : 0, dt*4);
-            swing = Kit.Damp(swing, state == 2 ? 0 : aiming ? -40 : -6, 12, dt);
+            swing = Kit.Damp(swing, state == 2 ? 0 : state == 1 ? -40 : aiming ? -20 : -6, 12, dt);
             hands.Facing = transform.rotation*Quaternion.Euler(0, swing, 0)*Vector3.forward;
         }
 
@@ -455,7 +455,7 @@ namespace Nexus
         }
         void Go(float dt)
         {
-            aiming = false;
+            aiming = Eyes && Far < 40;
             low = false;
             if (!Go(Spot, 1, dt) && t < 5) return;
             state = 1;

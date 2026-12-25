@@ -53,7 +53,7 @@ namespace Nexus
         IEnumerator Modes()
         {
             int bugs = errors;
-            foreach (var s in new[] { "title", "collection" })
+            foreach (var s in new[] { "title", "begin", "modes", "collection" })
             {
                 Hud.Open(s, null);
                 yield return null;

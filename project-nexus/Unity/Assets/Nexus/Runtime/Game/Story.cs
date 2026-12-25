@@ -6,9 +6,9 @@ using UnityEngine;
 namespace Nexus
 {
     /// <summary>Directs the opening, the Fold event over the plaza and the boss, then hands the city to the player.</summary>
-    public sealed class Story : MonoBehaviour
+    public sealed partial class Story : MonoBehaviour
     {
-        public static Story I; Quest quest; public Quest Quest => quest; public bool Running => quest != null && !quest.Done; bool gear = true; Transform chest; float started; int wave; Vector3 Plaza => World.On("plaza_center"); public float Best; float talk;
+        public static Story I; Quest quest; public Quest Quest => quest; public bool Running => quest != null && !quest.Done; bool gear = true; Transform chest; float started; Vector3 Plaza => World.On("plaza_center"); public float Best; float talk;
         public static void Create(Transform root) { I = new GameObject("Story").AddComponent<Story>(); I.transform.SetParent(root, false); I.title = true; Director.Create(I.transform); } bool title; float orbit;
         
         /// <summary>What the story currently permits: the suit is locked before the first suit-up and in the Undercroft, the energy form until chapter four unlocks it.</summary>
@@ -28,33 +28,43 @@ namespace Nexus
 
         public void Opening()
         {
-            title = false; gear = false; wave = 0; broken = false; quest = Nexus.StoryQuests.Opening(); quest.Entered += Enter; quest.Finished += s => { Game.Profile.Earn(s.Credits); if (s.Xp > 0) Game.Profile.Learn(s.Xp); Sfx.Ui("ui_objective", .7f); }; quest.Completed += Done; started = Time.time; Look.Hour = 17.35f; Look.Weather = Sky.Clear; Life.Panic = false; Sfx.Song("explore_base", "explore_top"); var h = Game.Hero; Vector3 p = h.transform.position; h.Rig.Play("idle", 0);
-            Cam.Direct(() => { Controls.Locked = false; Cam.Yaw = 180; Cam.Pitch = 4; Cam.Snap(); quest.Begin(); Hud.Say("Juno", "Forty-one parcels, one lunch break, zero crashes. Halcyon, tell me that was the last one.", 5.5f); StartCoroutine(Later(6, () => Hud.Say("Halcyon", "One left. Concord Plaza. The straight route is down.", 4.5f))); },
+            title = false; gear = false; broken = false; Fresh(); bool late = Late; Late = false; quest = Nexus.StoryQuests.Opening(); quest.Entered += Enter; quest.Finished += s => { Game.Profile.Earn(s.Credits); if (s.Xp > 0) Game.Profile.Learn(s.Xp); Sfx.Ui("ui_objective", .7f); }; quest.Completed += Done; started = Time.time; Look.Hour = 17.35f; Look.Weather = Sky.Clear; Life.Panic = false; Sfx.Song("explore_base", "explore_top"); var h = Game.Hero; Vector3 p = h.transform.position; h.Rig.Play("idle", 0);
+            if (late) { Straight(h); return; }
+            Cam.Direct(() => { Controls.Locked = false; Cam.Yaw = 180; Cam.Pitch = 4; Cam.Snap(); quest.Begin(); Hud.Say("Juno", "Forty-one parcels, one lunch break, zero crashes. Halcyon, tell me that was the last one.", 5.5f); StartCoroutine(Later(6, () => { if (Step("deck") || Step("suit")) Hud.Say("Halcyon", "One left. Concord Plaza. The straight route is down.", 4.5f); })); },
                 new Cam.Shot { A = new Vector3(150, 62, -230), B = new Vector3(96, 88, -150), LookA = new Vector3(0, 70, 0), LookB = new Vector3(0, 90, 60), Time = 5, FovA = 52, FovB = 46 }, new Cam.Shot { A = new Vector3(-46, 26, -36), B = new Vector3(-22, 20, 4), LookA = new Vector3(0, 28, 60), LookB = new Vector3(6, 60, 120), Time = 4.4f, FovA = 58, FovB = 50 }, new Cam.Shot { A = p+new Vector3(3.4f, 1.1f, -4.8f), B = p+new Vector3(1.7f, 1.5f, -2.6f), LookA = p+Vector3.up*1.25f, LookB = p+Vector3.up*1.5f, Time = 4.2f, FovA = 40, FovB = 34 }); Hud.Say("", "Meridian. Nineteen years after the Fold.", 6.5f);
+        }
+        /// <summary>For players who know their way: the suit is on, the sky opens at once. What the skipped steps would have paid is paid.</summary>
+        void Straight(Hero h)
+        {
+            gear = true;
+            h.Change(Form.Suit, true);
+            Controls.Locked = false;
+            Cam.Yaw = 180;
+            Cam.Pitch = 4;
+            Cam.Snap();
+            int at = 0;
+            while (quest.Steps[at].Id != "rift") { Game.Profile.Earn(quest.Steps[at].Credits); Game.Profile.Learn(quest.Steps[at].Xp); at++; }
+            quest.Begin(at);
+            Hud.Help("[jump] in the air starts flight  ·  [boost] boost");
         }
         IEnumerator Later(float s, Action a) { yield return new WaitForSeconds(s); a(); }
         void Enter(Step s)
         {
-            Hud.Objective(s.Title, s.Hint); switch (s.Id)
+            Stage(s.Id); Hud.Objective(s.Title, s.Hint); switch (s.Id)
             {
-                case "suit": gear = true; Hud.Help("[suit] suit up"); break; case "jump": Hud.Help("[jump] in the air starts flight  ·  [fly] flight on / off"); Hud.Say("Halcyon", "Seals closed. Wings are yours.", 3.5f); break; case "fly": Hud.Help("[boost] boost  ·  [jump] rise  ·  [down] descend  ·  [dash] dash"); break;
-                case "rift": Hud.Help(""); StartCoroutine(RiftOpens()); break; case "swarm": Hud.Help("[aim] aim  ·  [fire] fire  ·  [melee] melee  ·  [skill1] first power  ·  [lock] lock on"); StartCoroutine(Swarm()); Hud.Say("Juno", "Those are game pieces. Why are game pieces eating the fountain?", 4.5f); break; case "slam": Hud.Help("Gain height, then hold [down] and [boost], or press [down] while falling"); Hud.Say("Halcyon", "Something large is coming through. Clear the square first. From above.", 5); break;
+                case "suit": gear = true; Hud.Help("[suit] suit up"); break; case "jump": Hud.Help("[jump] in the air starts flight"); Hud.Say("Halcyon", "Seals closed. Wings are yours.", 3.5f); break; case "fly": Hud.Help("[boost] boost  ·  [jump] rise  ·  [down] descend"); break;
+                case "rift": Hud.Help(""); StartCoroutine(RiftOpens()); break; case "swarm": StartCoroutine(Swarm()); Hud.Say("Juno", "Those are game pieces. Why are game pieces eating the fountain?", 4.5f); break; case "slam": Hud.Help("Gain height, then hold [down] and [boost], or press [down] while falling"); Hud.Say("Halcyon", "Something large is coming through. Clear the square first. From above.", 5); break;
                 case "maw": Hud.Help(""); StartCoroutine(Boss()); break; case "loot": Reward(); break; case "upgrade": Hud.Help("[inventory] opens inventory and skills. The workbench is in the Parcel Garage"); Hud.Say("Halcyon", "That core is worth a year of rent. Spend it before the district council hears of it.", 5.5f); break;
             }
         }
         IEnumerator RiftOpens()
         {
-            yield return new WaitForSeconds(1.2f); Life.Panic = true; Vector3 at = Plaza+Vector3.up*78; Anomaly.Tear(at, 62); Sfx.Ui("stinger_anomaly"); Sfx.Play("thunder", at, 1, 1, 120); Look.Weather = Sky.Storm; Cam.Quake(Game.Hero.Center, .6f, 60); Vector3 c = Game.Hero.Center; bool far = (at-c).magnitude > 60; if (far) { Vector3 d = (at-c).normalized, s = Vector3.Cross(Vector3.up, d); Game.Hero.Invulnerable = 6; Cam.Direct(() => { Controls.Locked = false; Cam.Face(at-Game.Hero.Center); Cam.Snap(); }, new Cam.Shot { A = c-d*5+s*2+Vector3.up*1.2f, B = c-d*7+s*3+Vector3.up*2, LookA = at, LookB = at, Time = 2.6f, FovA = 60, FovB = 44 }, new Cam.Shot { A = at+new Vector3(48, -58, -70), B = at+new Vector3(30, -62, -60), LookA = at, LookB = at+Vector3.down*30, Time = 3, FovA = 62, FovB = 56 }); } Hud.Banner("REALITY ANOMALY", "Concord Plaza"); Anomaly.Grow(Plaza, 62, 14); Sfx.Song("combat_base", "combat_top"); Sfx.Intensity(.3f); yield return new WaitForSeconds(3); Hud.Say("Juno", "The Fold. Not again. Not over my lunch spot.", 4);
-        }
-        IEnumerator Swarm()
-        {
-            Vector3 c = Plaza; T At<T>(float a, float r, float y = 0) where T : Foe { Vector3 p = c+Quaternion.Euler(0, a, 0)*Vector3.forward*r; if (y <= 0 && Kit.Ground(p, out var g, 8, 20)) p = g.point; else p += Vector3.up*y; var f = Foe.Spawn<T>(p, a+180); f.Awake = true; f.Sense = 200; return f; }
-            for (int i = 0; i < 5; i++) { At<Skitter>(i*72, 13); yield return new WaitForSeconds(.18f); } for (int i = 0; i < 3; i++) { At<Kite>(i*120+30, 20, 16); yield return new WaitForSeconds(.25f); } while (Foe.All.Count > 4) yield return new WaitForSeconds(.3f); if (Step("swarm")) { At<Lancer>(60, 17); At<Lancer>(240, 17); yield return new WaitForSeconds(1); for (int i = 0; i < 4; i++) { At<Skitter>(i*90+20, 15); yield return new WaitForSeconds(.15f); } } while (Foe.All.Count > 3 && Step("swarm")) yield return new WaitForSeconds(.3f); if (Step("swarm")) { At<Brute>(180, 19); Hud.Say("Halcyon", "Heavy unit. It guards its front. Break the shield or go around.", 4.5f); for (int i = 0; i < 2; i++) At<Kite>(i*180, 20, 14); } while (Step("swarm")) { if (Foe.All.Count < 3) At<Skitter>(Kit.R(0, 360), 15); yield return new WaitForSeconds(1.2f); }
+            yield return new WaitForSeconds(1.2f); Life.Panic = true; Vector3 at = Plaza+Vector3.up*78; Anomaly.Tear(at, 62); Sfx.Ui("stinger_anomaly"); Sfx.Play("thunder", at, 1, 1, 120); Look.Weather = Sky.Storm; Cam.Quake(Game.Hero.Center, .6f, 60); Vector3 c = Game.Hero.Center; bool far = (at-c).magnitude > 60; if (far) { Vector3 d = (at-c).normalized, s = Vector3.Cross(Vector3.up, d); Game.Hero.Invulnerable = 6; Cam.Direct(() => { Controls.Locked = false; Cam.Face(at-Game.Hero.Center); Cam.Snap(); }, new Cam.Shot { A = c-d*5+s*2+Vector3.up*1.2f, B = c-d*7+s*3+Vector3.up*2, LookA = at, LookB = at, Time = 2.6f, FovA = 60, FovB = 44 }, new Cam.Shot { A = at+new Vector3(48, -58, -70), B = at+new Vector3(30, -62, -60), LookA = at, LookB = at+Vector3.down*30, Time = 3, FovA = 62, FovB = 56 }); } Hud.Banner("REALITY ANOMALY", Gentle ? "" : "Concord Plaza"); Anomaly.Grow(Plaza, 62, 14); Sfx.Song("combat_base", "combat_top"); Sfx.Intensity(.3f); yield return new WaitForSeconds(3); Hud.Say("Juno", "The Fold. Not again. Not over my lunch spot.", 4);
         }
         bool Step(string id) => quest != null && quest.Now?.Id == id;
         IEnumerator Boss()
         {
-            yield return new WaitForSeconds(1); foreach (var f in Foe.All.ToArray()) f.Take(new Hit { Damage = 9999, Dir = Vector3.up, Point = f.Center }); Sfx.Song("boss_base", "boss_top"); Sfx.Intensity(.55f); Vector3 b = World.On("boss_spawn"); var h = Game.Hero; if ((h.transform.position-b).magnitude < 20) h.Teleport(Safe(b+Vector3.back*34), 0); var m = Mawgrid.Spawn(b, 180); m.Fallen = Fallen; h.Invulnerable = 6; Cam.Direct(() => { Controls.Locked = false; Cam.Face(b+Vector3.up*6-Game.Hero.Center); Cam.Snap(); Hud.Boss(true); }, new Cam.Shot { A = b+new Vector3(18, 3, -30), B = b+new Vector3(15, 2.4f, -27), LookA = b+Vector3.up*34, LookB = b+Vector3.up*5, Time = 1.5f, FovA = 66, FovB = 60 }, new Cam.Shot { A = b+new Vector3(9, 3, -24), B = b+new Vector3(4, 3.4f, -20), LookA = b+Vector3.up*6, LookB = b+Vector3.up*6.4f, Time = 3, FovA = 52, FovB = 46 }); yield return new WaitForSeconds(2.2f); Hud.Banner("MAWGRID", "Eater of labyrinths"); yield return new WaitForSeconds(3.5f); Hud.Say("Halcyon", "Its armour is fed by four pylons on the back. Air superiority would help.", 5);
+            yield return new WaitForSeconds(1); foreach (var f in Foe.All.ToArray()) f.Take(new Hit { Damage = 9999, Dir = Vector3.up, Point = f.Center }); Sfx.Song("boss_base", "boss_top"); Sfx.Intensity(.55f); Vector3 b = World.On("boss_spawn"); var h = Game.Hero; if ((h.transform.position-b).magnitude < 20) h.Teleport(Safe(b+Vector3.back*34), 0); var m = Mawgrid.Spawn(b, 180); m.Fallen = Fallen; h.Invulnerable = 6; Cam.Direct(() => { Controls.Locked = false; Cam.Face(b+Vector3.up*6-Game.Hero.Center); Cam.Snap(); Hud.Boss(true); }, new Cam.Shot { A = b+new Vector3(18, 3, -30), B = b+new Vector3(15, 2.4f, -27), LookA = b+Vector3.up*34, LookB = b+Vector3.up*5, Time = 1.5f, FovA = 66, FovB = 60 }, new Cam.Shot { A = b+new Vector3(9, 3, -24), B = b+new Vector3(4, 3.4f, -20), LookA = b+Vector3.up*6, LookB = b+Vector3.up*6.4f, Time = 3, FovA = 52, FovB = 46 }); yield return new WaitForSeconds(2.2f); Hud.Banner("MAWGRID", "Eater of labyrinths"); yield return new WaitForSeconds(3.5f); Hud.Say("Halcyon", "Its armour feeds on the pylons. Take them from above.", 5);
         }
         static Vector3 Safe(Vector3 p) => Kit.Ground(p, out var g, 20, 40) ? g.point+Vector3.up*.1f : p;
         void Fallen()
@@ -106,7 +116,7 @@ namespace Nexus
         public void Skip() { StopAllCoroutines(); Hud.Say("", "", 0); Cam.Skip(); quest = null; foreach (var f in Foe.All.ToArray()) f.Take(new Hit { Damage = 9999, Dir = Vector3.up }); if (Mawgrid.Now) Destroy(Mawgrid.Now.gameObject); Hud.Boss(false); Hud.Objective(null, null); Anomaly.Close(); Anomaly.Shrink(); Look.Weather = Sky.Clear; Controls.Locked = false; Game.Profile.Raise("opening_done"); Director.C.Pass("ch1"); Free(); Game.Music(); }
         void Update()
         {
-            if (title && Game.State == Mode.Menu) { orbit += Time.unscaledDeltaTime*3; Quaternion q = Quaternion.Euler(0, orbit+200, 0); Cam.Free = false; Cam.View.transform.position = new Vector3(0, 92+Mathf.Sin(orbit*.05f)*14, 20)+q*Vector3.back*170; Cam.View.transform.rotation = Quaternion.LookRotation(new Vector3(0, 78, 40)-Cam.View.transform.position)*Quaternion.Euler(0, -9, 0); Cam.View.fieldOfView = 46; Cam.Title = true; return; } Cam.Title = false; if (quest == null || quest.Done || !Game.Hero) return; var h = Game.Hero; broken |= h.Dead; var s = quest.Now; Vector3 p = h.transform.position; if (s.Id == "deck" && Kit.Flat(p-World.On("start_roof")).magnitude < 5) quest.Report("edge"); if (s.Id == "rift" && Anomaly.Open && Kit.Flat(p-Plaza).magnitude < 70) quest.Report("rift"); if (s.Id == "suit" && h.Armored) quest.Report("suit"); if (s.Id == "jump" && (h.Flying || h.Armored && p.y < World.At("start_roof").y-15)) quest.Report("airborne"); if (s.Id == "fly" && h.Flying && (h.Velocity.magnitude > 34 || Kit.Flat(p-Plaza).magnitude < 60)) quest.Report("boosted");
+            if (title && Game.State == Mode.Menu) { orbit += Time.unscaledDeltaTime*3; Quaternion q = Quaternion.Euler(0, orbit+200, 0); Cam.Free = false; Cam.View.transform.position = new Vector3(0, 92+Mathf.Sin(orbit*.05f)*14, 20)+q*Vector3.back*170; Cam.View.transform.rotation = Quaternion.LookRotation(new Vector3(0, 78, 40)-Cam.View.transform.position)*Quaternion.Euler(0, -9, 0); Cam.View.fieldOfView = 46; Cam.Title = true; return; } Cam.Title = false; if (quest == null || quest.Done || !Game.Hero) return; var h = Game.Hero; broken |= h.Dead; var s = quest.Now; if (s != null) { Used(h); Help(s, h, Time.deltaTime); } Vector3 p = h.transform.position; if (s.Id == "deck" && Kit.Flat(p-World.On("start_roof")).magnitude < 5) quest.Report("edge"); if (s.Id == "rift" && Anomaly.Open && Kit.Flat(p-Plaza).magnitude < 70) quest.Report("rift"); if (s.Id == "suit" && h.Armored) quest.Report("suit"); if (s.Id == "jump" && (h.Flying || h.Armored && p.y < World.At("start_roof").y-15)) quest.Report("airborne"); if (s.Id == "fly" && h.Flying && (h.Velocity.magnitude > 34 || Kit.Flat(p-Plaza).magnitude < 60)) quest.Report("boosted");
         }
     }
 

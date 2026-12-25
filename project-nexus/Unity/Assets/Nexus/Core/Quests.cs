@@ -30,9 +30,9 @@ namespace Nexus
             new Step { Id = "jump", Title = "Leave the deck", Hint = "Jump off the Spindle", Event = "airborne" },
             new Step { Id = "fly", Title = "Kitesail", Hint = "Hold flight and boost through the city", Event = "boosted", Xp = 60 },
             new Step { Id = "rift", Title = "The sky opens", Hint = "Fly to the disturbance above the plaza", Event = "rift", Anchor = "plaza_center" },
-            new Step { Id = "swarm", Title = "Clear the avenue", Hint = "Defeat the invading creatures", Event = "kill", Need = 10, Credits = 150, Xp = 120 },
+            new Step { Id = "swarm", Title = "Clear the avenue", Hint = "Defeat the invading creatures", Event = "kill", Need = 11, Credits = 150, Xp = 120 },
             new Step { Id = "slam", Title = "Come down hard", Hint = "Dive and slam into the ground", Event = "slam", Xp = 60 },
-            new Step { Id = "maw", Title = "Mawgrid", Hint = "Break the pylons on its back, then its core", Event = "boss", Credits = 900, Xp = 600, Anchor = "boss_spawn" },
+            new Step { Id = "maw", Title = "Mawgrid", Hint = "Bring it down", Event = "boss", Credits = 900, Xp = 600, Anchor = "boss_spawn" },
             new Step { Id = "loot", Title = "What it left behind", Hint = "Open the chest on the plaza", Event = "chest", Credits = 100, Anchor = "plaza_center" },
             new Step { Id = "upgrade", Title = "Spend it well", Hint = "Buy, craft or equip an upgrade", Event = "upgrade", Xp = 80, Anchor = "workbench" });
     }

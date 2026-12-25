@@ -133,6 +133,7 @@ namespace Nexus
             yield return For(() => false, 2);
             if (Argument("-nexus-loc") == "de") Loc.Use("de");
             string server = Argument("-nexus-server");
+            yield return Press("More modes");
             yield return Press("Online");
             Check("the title menu opens the online game", NetPlay.Active && NetPlay.I.Screens.Page == "home");
             yield return Shot("online_home");

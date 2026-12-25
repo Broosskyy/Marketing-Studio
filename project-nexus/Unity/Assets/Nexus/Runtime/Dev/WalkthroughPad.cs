@@ -86,7 +86,7 @@ namespace Nexus
             yield return Wait(.5f);
 
             // ---- every screen can be reached
-            foreach (var (screen, arg) in new[] { ("title", null), ("pause", null), ("help", null), ("inventory", null), ("shop", null), ("craft", "bench"), ("map", null), ("journal", null), ("collection", (string)null) })
+            foreach (var (screen, arg) in new[] { ("title", null), ("begin", null), ("modes", null), ("pause", null), ("help", null), ("inventory", null), ("shop", null), ("craft", "bench"), ("map", null), ("journal", null), ("collection", (string)null) })
             {
                 Hud.Open(screen, arg);
                 yield return Walkable(screen);

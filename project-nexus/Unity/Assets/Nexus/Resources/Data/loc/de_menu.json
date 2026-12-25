@@ -339,6 +339,18 @@
 {
 "en": "Fold wraith",
 "de": "Fold-Geist"
-}
+},
+  { "en": "More modes", "de": "Weitere Modi" },
+  { "en": "None of them touches your story.", "de": "Deine Geschichte bleibt davon unberührt." },
+  { "en": "Duels and teams on a server", "de": "Duelle und Teams auf einem Server" },
+  { "en": "Waves together with others", "de": "Wellen gemeinsam mit anderen" },
+  { "en": "How do you want to start?", "de": "Wie möchtest du beginnen?" },
+  { "en": "You can change the hints later in the settings.", "de": "Die Hinweise kannst du später in den Einstellungen ändern." },
+  { "en": "Step by step", "de": "Schritt für Schritt" },
+  { "en": "One new thing at a time. Best for a first visit.", "de": "Immer nur eine neue Sache. Am besten beim ersten Mal." },
+  { "en": "I know games like this", "de": "Ich kenne solche Spiele" },
+  { "en": "The same story, without hints about the controls.", "de": "Dieselbe Geschichte, ohne Hinweise zur Steuerung." },
+  { "en": "Straight into the fight", "de": "Direkt in den Kampf" },
+  { "en": "The suit is on and the sky opens.", "de": "Der Anzug sitzt, und der Himmel öffnet sich." }
 ]
 }

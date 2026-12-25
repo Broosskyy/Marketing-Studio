@@ -43,5 +43,5 @@ float3 NxCorner(float a, float3 albedo)
 // Fill and edge light that keep a figure apart from what is behind it. It scales with the light of the place, so nobody glows.
 float3 NxFigureFill(float3 n, float3 v) { return _NxFigure.rgb*(.35+.65*saturate(dot(n, v))); }
 // Far away a thin edge falls between the pixels, so it gets wider there.
-float3 NxFigureRim(float3 n, float3 v, float3 p) { float r = pow(1-saturate(dot(n, v)), lerp(3, 1.5, saturate((distance(p, _WorldSpaceCameraPos)-4)/20))); return _NxFigure.rgb*(_NxFigure.w*r*saturate(.55+.45*n.y)); }
+float3 NxFigureRim(float3 n, float3 v, float3 p) { float r = pow(1-saturate(dot(n, v)), lerp(3, 1.5, saturate((distance(p, _WorldSpaceCameraPos)-4)/20))); float field = _NxAnomaly.w > .01 ? saturate((_NxAnomaly.w-distance(p, _NxAnomaly.xyz))/4) : 0; return _NxFigure.rgb*(_NxFigure.w*r*saturate(.55+.45*n.y))+float3(.34, .62, .78)*(field*r*.55); }
 #endif

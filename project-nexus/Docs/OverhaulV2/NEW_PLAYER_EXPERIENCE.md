@@ -106,12 +106,12 @@ Nach jeder Änderung an Texten gehört `py -3.14 Tools/loc_check.py` dazu. Das P
 
 | Paket | Inhalt | Umfang |
 |---|---|---|
-| N1 | Hinweis-System, gut lesbar, Symbole je Eingabegerät. **Umgesetzt** sind die Regeln 1 (nur ein Hinweis, ohne die Pause von 90 Sekunden), 3, 4, 5 und 7. Regel 6 fehlt | M |
-| N2 | Anzeige stufenweise freischalten | M |
+| N1 | Hinweis-System, gut lesbar, Symbole je Eingabegerät. **Umgesetzt** sind die Regeln 1 (nur ein Hinweis, ohne die Pause von 90 Sekunden), 3, 4, 5, 6 und 7. Der Leuchtpfad aus Regel 6 ist eine Lichtsäule am Ziel | M |
+| N2 | Anzeige stufenweise freischalten. **Umgesetzt in 0.3.1** für die heutige Eröffnung | M |
 | N3 | Akt 0: Wohnung, Altstadt, zwei Diebe, Dachweg | L |
 | N4 | Riss und Mawgrid neu eingebettet, Phase 2 später | M |
-| N5 | Ruhigerer Boden im Riss, klare Umrisse der Gegner | S |
-| N6 | Titelbild und Modi freischalten | S |
+| N5 | Ruhigerer Boden im Riss, klare Umrisse der Gegner. **Umgesetzt in 0.3.1** | S |
+| N6 | Titelbild aufräumen. **Umgesetzt in 0.3.1:** höchstens fünf Knöpfe, alles andere unter „Weitere Modi“. Dort bleibt es von Anfang an erreichbar, damit du und Tester nichts erst freispielen müssen | S |
 | N7 | Lexikon (gemeinsam mit U3). **Umgesetzt** als Hilfe im Pausenmenü | M |
 | N8 | Drei Trainer | M |
 | N10 | Fehlende deutsche Sätze, dazu ein Test, der jeden Satz ohne Eintrag meldet. **Umgesetzt** | S |

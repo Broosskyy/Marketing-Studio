@@ -308,7 +308,10 @@ namespace Nexus
             // Figures get a share of the light on the walls around them, a little cooler than the room, so they stay part of the picture.
             Vector3 wall = inside != null ? (Vector3)inside.Side : ((Vector3)Open[0]+(Vector3)Open[1]+(Vector3)Open[4]+(Vector3)Open[5])*.25f;
             float f = g.figure*Here.Figure*(inside != null && inside.Def.stage ? Stage : 1);
-            Shader.SetGlobalVector(FigureId, new Vector4(wall.x*f, wall.y*f, wall.z*f, g.rim/Mathf.Max(.1f, g.figure)));
+            // At night bodies and walls have the same brightness. There figures get more of the light and a stronger edge, or nobody sees who comes.
+            float dark = inside == null && !Look.Studio ? Look.Night : 0, edge = g.rim*(1+.5f*dark);
+            f *= 1+.7f*dark;
+            Shader.SetGlobalVector(FigureId, new Vector4(wall.x*f, wall.y*f, wall.z*f, edge/Mathf.Max(.1f, g.figure)));
             return other;
         }
         public static bool Jumped;

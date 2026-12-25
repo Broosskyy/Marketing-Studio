@@ -255,6 +255,12 @@ namespace Nexus
         {
             Hud.Open("title", null);
             yield return Legible("title");
+            foreach (var page in new[] { "begin", "modes" })
+            {
+                Hud.Open(page, null);
+                yield return Legible(page);
+            }
+            Hud.Open("title", null);
             // what the title says about a save that could not be used
             foreach (var s in new[] { "Your save comes from a newer version of the game. A copy was kept.", "Your save was missing or damaged. The last backup was loaded.", "Your save was damaged and cannot be loaded. A copy was kept." })
             {

@@ -4,6 +4,7 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MotionVectorsCommon.hlsl"
+float4 _NxAnomaly;                              // field of the invading reality: xyz centre, w radius. The light of figures needs it too
 #include "NexusLight.hlsl"
 
 // Shared by all Nexus shaders: scene values, noise, fog, the anomaly, sun with cloud and contact shadow, state effects.
@@ -11,7 +12,6 @@
 
 // Scene wide values written by Look, Anomaly and World.
 float4 _NxFogColor, _NxFogSun, _NxFogParams;   // params: density, height falloff, base height, sun power
-float4 _NxAnomaly;                              // xyz centre, w radius
 float4 _NxAnomalyParams;                        // x strength, y cell size, z time
 float4 _NxWeather;                              // x wetness, y wind, z night 0..1, w falling rain 0..1
 float4 _NxSunDir;                               // direction to the light, w 1 = it is the moon
@@ -61,12 +61,17 @@ float NxAnomalyMask(float3 p)
 void NxApplyAnomaly(float3 p, float3 n, inout float3 albedo, inout float metallic, inout float smoothness, inout float3 emission)
 {
     float m = NxAnomalyMask(p); if (m <= 0) return;
-    float c = _NxAnomalyParams.y; float3 q = p/c, id = floor(q+n*.01); float r = NxHash3(id+floor(_Time.y*.35+NxHash3(id)*9)*.13);
-    float lum = dot(albedo, float3(.3,.6,.1)); int k = (int)(r*23); float3 pal = k < 6 ? NxPalette[k] : lerp(NxPalette[5]*.5, NxPalette[5]*1.6, floor(lum*4)/4);
-    float3 f = abs(frac(q)-.5)*2; f = lerp(f, 0, step(.5, abs(n))); float grid = step(.88, max(f.x, max(f.y, f.z)));
-    float front = saturate(1-(_NxAnomaly.w-length(p-_NxAnomaly.xyz))/5);
-    albedo = lerp(albedo, pal*(1-grid*.85), m); metallic = lerp(metallic, 0, m); smoothness = lerp(smoothness, .55, m);
-    emission = lerp(emission, pal*(k < 6 ? .55 : .04)*(1-grid)+NxPalette[1]*front*front*3*(1-grid), m);
+    // Loud at the front, calm behind it: the ground turns into a dark board on which fighters and warning circles stand out. Trees, lamps and walls keep more of the colours.
+    float c = _NxAnomalyParams.y, inside = _NxAnomaly.w-length(p-_NxAnomaly.xyz), front = saturate(1-inside/5), loud = saturate(1-inside/15), plane = step(.7, n.y);
+    float3 q = p/c, id = floor(q+n*.01); float r = NxHash3(id+floor(_Time.y*.35+NxHash3(id)*9)*.13), share = lerp(lerp(.13, .008, plane), .36, loud*loud);
+    float lum = dot(albedo, float3(.3,.6,.1)); bool glow = r < share; float3 pal = glow ? NxPalette[min((int)(r/share*5), 4)] : lerp(NxPalette[5]*.35, NxPalette[5]*lerp(1.6, .95, plane), floor(lum*4)/4);
+    float3 away = step(.5, abs(n)), wide = fwidth(q); float fine = saturate(1.4-max(wide.x, max(wide.y, wide.z))*2.2);
+    float3 f = lerp(abs(frac(q)-.5)*2, 0, away); float grid = step(.88, max(f.x, max(f.y, f.z)))*fine;
+    // every tenth line carries light, a slow wave runs along it from the middle to the front
+    float3 tile = lerp(abs(frac(q*.1)-.5)*20, 0, away); float board = plane*smoothstep(9.72-max(wide.x, wide.z)*1.5, 9.86, max(tile.x, max(tile.y, tile.z)));
+    float wave = frac(length(p-_NxAnomaly.xyz)*.021-_Time.y*.16); wave = wave*wave*wave;
+    albedo = lerp(albedo, pal*(1-grid*(glow ? .85 : .6)), m); metallic = lerp(metallic, 0, m); smoothness = lerp(smoothness, .5, m);
+    emission = lerp(emission, pal*(glow ? lerp(.30, .55, loud) : .03)*(1-grid)+lerp(NxPalette[5]*2.2, NxPalette[1]*.55, wave)*board*(.35+wave)+NxPalette[1]*front*front*3*(1-grid), m);
 }
 
 

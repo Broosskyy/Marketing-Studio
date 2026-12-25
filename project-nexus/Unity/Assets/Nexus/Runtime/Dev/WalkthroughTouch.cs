@@ -198,6 +198,8 @@ namespace Nexus
             yield return Poke(() => Labelled("Start the story") ?? Labelled("New story"), "Start the story");
             yield return Wait(.5f);
             if (Labelled("Start over")) yield return Poke("Start over");
+            yield return Wait(.3f);
+            yield return Poke("Step by step");
             yield return Until(() => Game.State == Mode.Play && Cam.Directing, 8);
         }
 
@@ -753,6 +755,8 @@ namespace Nexus
             }
             Hud.Open("title", null);
             yield return Wait(.3f);
+            yield return Poke("More modes");
+            yield return Page("modes");
             yield return Poke("Collection");
             yield return Page("collection");
             Hud.Open("title", null);

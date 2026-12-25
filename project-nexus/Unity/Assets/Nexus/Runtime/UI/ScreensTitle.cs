@@ -31,25 +31,67 @@ namespace Nexus
             if (Game.HasSave) Big("Continue", "arrow", () => { Hide(); Game.Continue(); });
             Big(Game.HasSave ? "New story" : "Start the story", "wing", () =>
             {
-                if (Game.HasSave) Confirm("Start over?", "Your current save is replaced. One backup copy stays on disk.", "Start over", Begin);
-                else Begin();
+                if (Game.HasSave) Confirm("Start over?", "Your current save is replaced. One backup copy stays on disk.", "Start over", () => Show("begin", null));
+                else Show("begin", null);
             });
-            Big("Online", "rift", () => { Hide(); NetPlay.Open(); });
-            Big("Co-op", "shield", () => { Hide(); NetPlay.Open("waves"); });
+            Big("More modes", "cube", () => Show("modes", null));
             Big("Settings", "gear", () => { from = "title"; Show("settings", null); });
             if (!Device.Handheld && Application.platform != RuntimePlatform.WebGLPlayer) Big("Quit", "dash", () => { Game.Save(); Application.Quit(); });
 
-            var grid = Ui.Box(root).At(0, .5f, 620, 218, 700, 420, 0, 1);
+            Ui.Text(root, Loc.F("Prototype {0}", Application.version), 22, Ui.Cream, TextAnchor.LowerLeft, false, false, true).At(0, 0, 122, 44, 800, 30);
+            entry = first;
+        }
+
+        /// <summary>The city behind a page of the title stays visible, only the side with the text gets shade.</summary>
+        void Page(string title, string text)
+        {
+            Ui.Img(root, Ui.Soft, new Color(.02f, .035f, .055f, .92f)).At(0, .5f, -700, 0, 3000, 2600, 0, .5f);
+            Ui.Text(root, title, 76, Ui.Cream, TextAnchor.LowerLeft, true, true).At(0, .5f, 122, 300, 1300, 90, 0, 0);
+            Ui.Text(root, text, 28, Ui.Cream, TextAnchor.UpperLeft, false, false, true).At(0, .5f, 124, 292, 1200, 36, 0, 1);
+            var b = Ui.Button(root, "Back", Back, null, 26, TextAnchor.MiddleCenter);
+            b.R.At(0, .5f, 122, -300, 220, 58, 0, 1);
+            b.B.name = "back";
+        }
+
+        /// <summary>How a new story starts: with every hint, without hints or right where the fight begins.</summary>
+        void Beginning()
+        {
+            Page("How do you want to start?", "You can change the hints later in the settings.");
+            int n = 0;
+            void Card(string text, string hint, string icon, Action act)
+            {
+                var b = Ui.Button(root, null, act);
+                b.B.name = "begin_"+n;
+                b.R.At(0, .5f, 122+n*400, 210, 380, 400, 0, 1);
+                Ui.Glyph(b.R, icon, Ui.Amber).At(0, 1, 30, -34, 72, 72);
+                Ui.Text(b.R, text, 36, Ui.Cream, TextAnchor.UpperLeft, false, true).Wrap().At(0, 1, 30, -134, 326, 90);
+                Ui.Text(b.R, hint, 26, Ui.Muted, TextAnchor.UpperLeft).Wrap().At(0, 1, 30, -232, 326, 150);
+                if (n++ == 0) entry = b.R.gameObject;
+            }
+            void Hints_(bool on) { if (on == Access.Hints < 2) return; Access.Hints = on ? 1 : 2; Settings.Save(); }
+            Card("Step by step", "One new thing at a time. Best for a first visit.", "wing", () => { Hints_(true); Begin(); });
+            Card("I know games like this", "The same story, without hints about the controls.", "form", () => { Hints_(false); Begin(); });
+            Card("Straight into the fight", "The suit is on and the sky opens.", "sword", () => { Story.Late = true; Begin(); });
+        }
+
+        /// <summary>Everything that is not the story.</summary>
+        void Modes()
+        {
+            Page("More modes", "None of them touches your story.");
+            var grid = Ui.Box(root).At(0, .5f, 122, 218, 940, 420, 0, 1);
             int n = 0;
             void Tile(string text, string hint, string icon, Action act)
             {
                 var b = Ui.Button(grid, null, act);
-                b.R.At(0, 1, n%3*232, -(n/3)*204, 220, 192);
+                b.R.At(0, 1, n%4*232, -(n/4)*204, 220, 192);
+                if (n == 0) entry = b.R.gameObject;
                 Ui.Glyph(b.R, icon, Ui.Amber).At(.5f, 1, 0, -24, 54, 54);
                 Ui.Text(b.R, text, 27, Ui.Cream, TextAnchor.MiddleCenter, false, true).At(.5f, 1, 0, -88, 206, 32);
                 Ui.Text(b.R, hint, 21, Ui.Muted, TextAnchor.UpperCenter).Wrap().At(.5f, 1, 0, -122, 196, 60);
                 n++;
             }
+            Tile("Online", "Duels and teams on a server", "rift", () => { Hide(); NetPlay.Open(); });
+            Tile("Co-op", "Waves together with others", "shield", () => { Hide(); NetPlay.Open("waves"); });
             Tile("Training", "Opponents, powers and combos", "sword", () => { Hide(); FreePlay.Begin(FreePlay.Kind.Training); });
             Tile("Creative", "Build an island of your own", "cube", () => { Hide(); FreePlay.Begin(FreePlay.Kind.Creative); });
             Tile("Arcade", "Lamplighter on the old cabinet", "coin", () => { Hide(); FreePlay.Begin(FreePlay.Kind.Arcade); });
@@ -64,8 +106,6 @@ namespace Nexus
                 else Game.Continue();
                 Showroom.I.Enter();
             });
-            Ui.Text(root, Loc.F("Prototype {0}", Application.version), 22, Ui.Cream, TextAnchor.LowerLeft, false, false, true).At(0, 0, 122, 44, 800, 30);
-            entry = first;
         }
 
         void Training()

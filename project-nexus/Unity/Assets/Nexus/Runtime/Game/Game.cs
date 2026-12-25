@@ -34,7 +34,7 @@ namespace Nexus
         }
         void Setup()
         {
-            Vector3 deck = Deck(); Hero = Hero.Create(deck, 180); real.Gained += (d, n) => { }; real.LevelUp += l => { Hud.Banner("LEVEL "+l, "+1 skill point  ·  +100 credits"); Sfx.Ui("ui_levelup"); }; for (int i = 1; i <= 20; i++) if (World.Has("crate_"+i)) Crate.Make(World.On("crate_"+i), World.Yaw("crate_"+i), World.I.City);
+            Vector3 deck = Deck(); Hero = Hero.Create(deck, 180); real.Gained += (d, n) => { }; real.LevelUp += l => { Hud.Level(l); Sfx.Ui("ui_levelup"); }; for (int i = 1; i <= 20; i++) if (World.Has("crate_"+i)) Crate.Make(World.On("crate_"+i), World.Yaw("crate_"+i), World.I.City);
             Car = Vehicle.Make<Car>("Kestrel", World.On("car_spawn")+Vector3.up*.4f, World.Yaw("car_spawn")); if (Kit.Has("vehicles/sprinter")) Vehicle.Make<Kart>("Sprinter", World.On("kart_spawn")+Vector3.up*.3f, World.Yaw("kart_spawn")); if (Kit.Has("vehicles/bastion")) Vehicle.Make<Tank>("Bastion", World.On("tank_spawn"), World.Yaw("tank_spawn")); if (Kit.Has("vehicles/colossus")) Vehicle.Make<Mech>("Colossus", World.On("mech_spawn"), World.Yaw("mech_spawn")); Vector3 bp = World.On("plaza_center")+new Vector3(-16, .3f, 32); if (Kit.Has("vehicles/hoverboard")) Vehicle.Make<Board>("Sandpiper", bp, 180);
             Use.Add(World.At("workbench")+Vector3.up, 3.2f, "Workbench: craft and upgrade", () => Hud.Open("craft", "bench")); Mark.Add("bench", "Parcel Garage", "wrench", World.At("workbench"), new Color(1, .7f, .3f)); Use.Add(World.At("shop_counter")+Vector3.up, 3.4f, "Harbour Market: buy and sell", () => Hud.Open("shop", null)); Mark.Add("shop", "Harbour Market", "bag", World.At("shop_counter"), new Color(.5f, .85f, .7f)); foreach (var m in World.Named) if (m) { var t = m.transform; if (m.name == "vending_machine") Use.Add(t.position+Vector3.up, 2.3f, "Med Gel, 40 credits", () => { if (Profile.Spend(40)) { Profile.Add("medgel"); Hud.Loot("Med Gel", Looks.Rarity(Rarity.Common)); Sfx.Play("buy", t.position); } else { Hud.Note("Not enough credits"); Sfx.Ui("ui_error"); } }); else if (m.name == "holo_terminal" && t.parent == World.I.City) Use.Add(t.position+Vector3.up, 2.6f, "City map", () => Hud.Open("map", null)); }
             Race.Create(transform); Parkour.Create(transform); Arcade.Create(transform); VoxelZone.Create(transform); Showroom.Create(transform); Activities.Create(transform); RealmStage.Create(transform);
@@ -47,7 +47,7 @@ namespace Nexus
         public static bool Direct;
         public static void NewGame() { var old = real.Data; try { Box.Retire(); } catch (Exception e) { Debug.LogWarning("Nexus: "+e.Message); } real = new Profile(); real.Data.custom = old.custom; real.Data.person = old.person; Combine(); Settings.Fit(); Hero.Refit(); Hero.Change(Form.Civilian, true); Hero.Teleport(Deck(), 180); State = Mode.Play; Story.I.Opening(); }
         public static void Continue() { State = Mode.Play; if (Profile.Flag("opening_done")) { Vector3 p = World.On("plaza_center")+new Vector3(0, 0, 30); Hero.Teleport(p, 180); Hero.Change(Form.Suit, true); Music(); Story.I.Free(); } else { Hero.Teleport(Deck(), 180); Story.I.Opening(); } }
-        static void Combine() { real.LevelUp += l => { Hud.Banner("LEVEL "+l, "+1 skill point  ·  +100 credits"); Sfx.Ui("ui_levelup"); }; Hero.Watch(); }
+        static void Combine() { real.LevelUp += l => { Hud.Level(l); Sfx.Ui("ui_levelup"); }; Hero.Watch(); }
         public static bool HasSave => Box.Exists;
         static void LoadSave()
         {
