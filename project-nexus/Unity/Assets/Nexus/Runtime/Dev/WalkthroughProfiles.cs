@@ -69,6 +69,8 @@ namespace Nexus
                 ["Vegetation"] = () => World.I.Stream.Tally().hidden,
                 ["Grass"] = () => Meadow.Built,
                 ["GrassFar"] = () => Meadow.Reach,
+                ["Mirror"] = () => Weather.MirrorSteps,
+                ["Clouds"] = () => Shader.GetGlobalTexture("_NxDomeNew") is Texture t && t ? t.width : 0,
                 ["Dither"] = () => G("_NxDither").x,
                 ["Refraction"] = () => G("_NxQuality").x+(A().supportsCameraOpaqueTexture ? 1 : 0),
                 ["Blur"] = () => Lens<MotionBlur>().active ? 1 : 0,

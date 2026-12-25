@@ -60,6 +60,7 @@ namespace Nexus
                     Look.Hour = when[x].hour;
                     Look.Set(when[x].sky, true);
                     yield return Calm();
+                    yield return Until(() => Look.CloudsReady, 3);
                     yield return Wait(when[x].sky == Sky.Rain ? 2.2f : 1.4f);
                     Follow();
                     eye.fieldOfView = 60;

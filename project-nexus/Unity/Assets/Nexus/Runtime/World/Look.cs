@@ -72,7 +72,22 @@ namespace Nexus
         int seen, jumps, probing = -1;
         Vector3 probeAt;
         string preset = "";
-        Vector2 clouds;
+        Vector2 clouds, drift;
+#if !NEXUS_SIM
+        Clouds dome;
+        Weather falling;
+#endif
+        float boomAt = -1;
+        Vector3 boom;
+        /// <summary>The clouds in the sky fit to the hour and the weather. Pictures of a test wait for it.</summary>
+        public static bool CloudsReady
+        {
+#if NEXUS_SIM
+            get => true;
+#else
+            get => !me || me.dome == null || Climate.Old || me.dome.Ready;
+#endif
+        }
         float nextProbe, nextEnvironment, thunder, nextMood, nextDrift, flash, windWay;
         bool lawns;
         Sky drifted;
@@ -110,6 +125,10 @@ namespace Nexus
             nextDrift = 300;
             Shader.SetGlobalTexture("_NxNoiseTex", NoiseTexture());
             BuildSky();
+#if !NEXUS_SIM
+            dome = Clouds.Create();
+            falling = Nexus.Weather.Create();
+#endif
             BuildGrading();
             BuildParticles();
             BuildShafts();
@@ -317,6 +336,9 @@ namespace Nexus
             if (!atOnce) return;
             Now = Air.Of[weather];
             me.Tick(0);
+#if !NEXUS_SIM
+            me.dome?.Hurry();
+#endif
         }
 
         /// <summary>Called by Settings.Apply.</summary>
@@ -366,6 +388,10 @@ namespace Nexus
         void OnDestroy()
         {
             meter?.Dispose();
+#if !NEXUS_SIM
+            dome?.Dispose();
+            falling?.Dispose();
+#endif
             Climate.Changed -= Moved;
         }
         /// <summary>Another place or another picture: the mood of the place counts from now on.</summary>
@@ -399,7 +425,7 @@ namespace Nexus
         {
             if (!Drift || Studio) return;
             if (Weather != drifted) { drifted = Weather; nextDrift = 360; }
-            bool busy = Rift > 0 || Life.Panic || Mawgrid.Now || Game.State != Mode.Play;
+            bool busy = Nexus.Weather.Hold || Rift > 0 || Life.Panic || Mawgrid.Now || Game.State != Mode.Play;
             if (busy || (nextDrift -= dt) > 0) return;
             nextDrift = Climate.Pause;
             Weather = drifted = Climate.Next(Weather);
@@ -413,6 +439,9 @@ namespace Nexus
             mood = switched ? moodTo : Mood.Toward(mood, moodTo, 1-Mathf.Exp(-dt*.8f));
             if (!switched) return;
             preset = Preset;
+#if !NEXUS_SIM
+            dome?.Hurry();
+#endif
             Ambience.Snap();
             nextProbe = nextEnvironment = 0;
         }
@@ -473,14 +502,16 @@ namespace Nexus
 
             Vector3 toLight = -sun.transform.forward;
             Ambience.Sky(top, mid, low, fog, sunColour*power, toLight, Night, mood);
-            clouds += new Vector2(.7f, .35f)*(dt*(1+Now.Wind*5)/CloudSize*6);
-            clouds = new Vector2(Mathf.Repeat(clouds.x, 1), Mathf.Repeat(clouds.y, 1));
+            float size = classic || region != null ? CloudSize : air.Size;
+            drift += new Vector2(.7f, .35f)*(dt*(1+Now.Wind*5)/size*6);
+            // Every fourth repeat is the same again, see NxCloudField.
+            clouds = new Vector2(Mathf.Repeat(drift.x, 4), Mathf.Repeat(drift.y, 4));
             Vector("_NxSkyTop", top);
             Vector("_NxSkyMid", mid);
             Vector("_NxSkyLow", low);
             Vector("_NxSunColor", sunColour*Mathf.Max(.25f, power*.6f));
             Vector("_NxCloud", new Vector4(region != null ? region.cover : classic ? Now.Cover : Mathf.Clamp01(Now.Cover+air.Cover), 1-grey*.35f, flash, Now.Fold));
-            Vector("_NxCloudShadow", new Vector4(clouds.x, clouds.y, 1/CloudSize, Studio ? 0 : Now.CloudShadow*(1-Night)));
+            Vector("_NxCloudShadow", new Vector4(clouds.x, clouds.y, 1/size, Studio ? 0 : Now.CloudShadow*(1-Night)));
             Vector("_NxRift", new Vector4(RiftDir.x, RiftDir.y, RiftDir.z, Rift));
             Vector("_NxFogColor", Studio ? Kit.Hex("#20242C") : Color.Lerp(fog, Ambience.Here.Fog, Ambience.Here.Haze*Ambience.Here.Inside));
             Vector("_NxFogSun", glow);
@@ -492,6 +523,12 @@ namespace Nexus
             Vector("_NxWeather", new Vector4(Studio ? 0 : Wet, Now.Wind, Studio ? 0 : Night, Studio ? 0 : Now.Rain));
             Vector("_NxSunDir", new Vector4(toLight.x, toLight.y, toLight.z, day || Studio ? 0 : 1));   // w tells the sky shader to draw the moon
             var p = Profiles.Now;
+            // Wet air and a low sun behind the viewer: a rainbow while the shower moves off.
+            float bow = classic || region != null || !day ? 0 : Mathf.Clamp01(Wet*1.6f)*Mathf.Clamp01(1-Now.Rain*2.2f)*(1-grey)*(1-Night)*Mathf.InverseLerp(.72f, .5f, toLight.y)*Mathf.Clamp01(Now.Mist*3+.35f);
+            Vector("_NxSkyMore", new Vector4(air.Cirrus*(1-grey*.6f), air.Stars, air.MoonSize, bow));
+#if !NEXUS_SIM
+            if (!classic && dome != null) dome.Tick(dt, Cam.View ? Cam.View.transform.position : Vector3.zero, drift, size, region != null ? 1 : air.Tower);
+#endif
             Vector("_NxShafts", new Vector4(Studio ? .15f : Now.Shafts*(region != null ? region.shafts : 1)*Mathf.Lerp(1, .5f, Night), p.ShaftSteps, 140, .6f));
             Vector("_NxDither", new Vector4(dither, p.Dither > 0 ? Time.frameCount%8*5.588f : 0, 0, 0));
         }
@@ -531,7 +568,13 @@ namespace Nexus
             float now = Time.unscaledTime;
             bool late = Mathf.Abs(Mathf.DeltaAngle(Hour*15, probeHour*15)) > 9;
             if (late) probeHour = Hour;
-            if (late && Mathf.Abs(Mathf.DeltaAngle(Hour*15, hourWas*15)) > 9) Ambience.Snap();   // the hours were skipped, the eye has had its time
+            if (late && Mathf.Abs(Mathf.DeltaAngle(Hour*15, hourWas*15)) > 9)
+            {
+                Ambience.Snap();   // the hours were skipped, the eye has had its time
+#if !NEXUS_SIM
+                dome?.Hurry();
+#endif
+            }
             hourWas = Hour;
             if (now > nextEnvironment || late) { nextEnvironment = now+12; DynamicGI.UpdateEnvironment(); }
             if (!probe.enabled) { Ambience.Mirror = Ambience.Open[0].w; return; }
@@ -579,7 +622,15 @@ namespace Nexus
         void Falling(Vector3 cam)
         {
             var e = rain.emission;
-            e.rateOverTime = Studio ? 0 : 2600*Now.Rain*Mathf.Min(1, Fx.Density);
+            bool own = false;
+#if !NEXUS_SIM
+            if (falling != null)
+            {
+                own = !Climate.Old;
+                falling.Tick(Time.deltaTime, cam, Now, Night, Climate.Old || Studio || Buried);
+            }
+#endif
+            e.rateOverTime = Studio || own ? 0 : 2600*Now.Rain*Mathf.Min(1, Fx.Density);
             rain.transform.position = cam+Vector3.up*14;
             var f = flakes.emission;
             f.rateOverTime = Studio ? 0 : 46*Now.Fold*Mathf.Min(1, Fx.Density);
@@ -591,7 +642,8 @@ namespace Nexus
             bool city = Vector3.Distance(Kit.Flat(cam), Vector3.zero) < 420, wild = city && cam.z > 235;
             float step = Time.unscaledDeltaTime*.6f;
             void Level(AudioSource s, float v) { if (s) s.volume = Mathf.MoveTowards(s.volume, v*Sfx.Effects, step); }
-            Level(rainLoop, city ? Now.Rain*.6f : 0);
+            // Under a roof the rain is heard, but duller.
+            Level(rainLoop, city || Climate.Mood.Length > 0 ? Now.Rain*(Nexus.Weather.Roofed ? .34f : .6f) : 0);
             Level(cityLoop, city && !wild ? .42f*Mathf.Lerp(1, .4f, Mathf.Clamp01(cam.y/160)) : 0);
             Level(wildLoop, wild ? .5f : 0);
         }
@@ -599,6 +651,7 @@ namespace Nexus
         void Lightning(Vector3 cam)
         {
             flash = Mathf.MoveTowards(flash, 0, Time.deltaTime*4);
+            if (boomAt > 0 && Time.time > boomAt) { boomAt = -1; Sfx.Play("thunder", boom, 1, 1, 90); }
             bool storm = Weather == Sky.Storm && Now.Rain > .5f, fold = Weather == Sky.Fold && Now.Fold > .6f;
             if (!storm && !fold || Studio || Time.time < thunder) return;
             thunder = Time.time+Kit.R(6, 16)*(fold ? 1.6f : 1);
@@ -606,7 +659,9 @@ namespace Nexus
             at.y = 0;
             flash = 1;
             Fx.Lightning(at+Vector3.up*320, at, 16, fold ? Fx.Magenta : Color.white*3, fold ? Fx.Cyan : Kit.Hex("#9FC0FF", 2), .28f);
-            Sfx.Play("thunder", at, 1, 1, 90);
+            // Sound needs its time: a second for every 340 metres.
+            boom = at;
+            boomAt = Time.time+Kit.Flat(at-cam).magnitude/340;
         }
 
         void Lamps()
