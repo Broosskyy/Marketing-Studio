@@ -6,7 +6,7 @@ def shard(l, r, seed=0, n=6):
     """One crystal, standing: six sides, the tip a little off the middle."""
     g = R(seed); a = np.arange(n)*2*pi/n+g.random()*2; q = 1+g.normal(0, .10, n); lo = np.stack([np.cos(a)*r*.80*q, 0*a-.1*l, np.sin(a)*r*.80*q], 1); up = np.stack([np.cos(a)*r*q, l*(.72+.07*np.cos(a+seed)), np.sin(a)*r*q], 1); t = np.array([[r*.25, l, r*.1]]); V_ = np.concatenate([lo, up, t]); f = []
     for i in range(n): j = (i+1) % n; f += [[i, n+i, n+j], [i, n+j, j], [n+i, 2*n, n+j]]
-    m = Mesh(V_, f); c = np.ones((len(V_), 4), np.float32); c[:, 0] = np.r_[np.full(n, .45), np.ones(n+1)]; c[:, 1] = np.r_[np.zeros(n), np.ones(n+1)*.9]; m.c = c; m = m.flat(); m.uv = np.stack([m.v[:, 0]+m.v[:, 2], m.v[:, 1]], 1).astype(np.float32); return m
+    m = Mesh(V_, f); c = np.ones((len(V_), 4), np.float32); c[:, 0] = np.r_[np.full(n, .45), np.ones(n+1)]; c[:, 1] = np.r_[np.zeros(n), np.full(n, .12), .7]; m.c = c; m = m.flat(); m.uv = np.stack([m.v[:, 0]+m.v[:, 2], m.v[:, 1]], 1).astype(np.float32); return m
 def cluster(m, cols, seed, n, l, mat=CR, small=None):
     g = R(seed); k = n if m.lv == 0 else max(3, int(n*.6)) if m.lv == 1 else 3
     for i in range(k): a = i*2.4+g.random(); d = 0 if i == 0 else (.25+.5*g.random())*l*.55; le = l*(1 if i == 0 else g.uniform(.32, .75)); m.add((small or mat) if i % 3 == 2 else mat, shard(le, le*.17+.02, seed*10+i, 6 if m.lv < 2 else 4), T((math.cos(a)*d, -.05, math.sin(a)*d), -math.degrees(a)+90, 1, (0 if i == 0 else g.uniform(16, 42))+g.normal(0, 4)))

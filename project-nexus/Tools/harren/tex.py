@@ -94,5 +94,15 @@ def materials():
          entry('harren_crystal', '8a5cf0', smooth=.92, glow=1.5, em='6a2cff', wear=.8, wearc='e6d4ff'), entry('harren_crystal_blue', '4aa8f4', smooth=.92, glow=1.5, em='1478ff', wear=.8, wearc='d4f2ff'), entry('harren_crystal_gold', 'ffc060', smooth=.9, glow=2.4, em='ff8a1e', wear=.8, wearc='fff0c8'), entry('harren_gilt', 'd9a441', metallic=.95, smooth=.66, wear=.5, wearc='ffe2a0'), entry('harren_fall', '9ecbdb', shader='fall', glow=1.6, em='ff9a3c'), entry('harren_blossom', 'ffaad2', 'leaf', 1, .06, 'foliage', cutout=True, wind=.6), entry('harren_rock', 'a59c88', P('rock'), 5, .18), entry('harren_bark', '6e5a44', 'bark', 1.6, .14), entry('harren_earth', '5a4430', P('path'), 2, .1), entry('harren_cobble', 'c9bda8', P('cobble'), 2, .24), entry('harren_petal_red', 'd2342c', smooth=.2), entry('harren_petal_rose', 'ea8fa4', smooth=.2), entry('harren_petal_gold', 'f0b838', smooth=.2), entry('harren_hay', 'd2b468', P('thatch'), 1.2, .08), entry('harren_bread', 'c08a4a', 'dirt', .5, .25), entry('harren_apple', 'b8301e', smooth=.55), entry('harren_green', '7d9a3a', smooth=.45), entry('harren_seam', '3a3020', glow=8, em='ffd9a0')]
     f = os.path.join(ROOT, 'Unity/Assets/Nexus/Resources/Data/materials.json'); s = open(f, encoding='utf8').read(); k = s.find(',\n{\n"name": "harren_'); s = s[:k] if k >= 0 else s.rstrip()[:-1].rstrip()[:-1].rstrip(); s += ',\n'+',\n'.join('{\n'+json.dumps(e, indent=0)[2:] for e in E)+'\n]\n}'; json.loads(s); open(f, 'w', encoding='utf8', newline='\n').write(s); print(len(E), 'materials')
 ALL = [meadow, path, cobble, rockface, field, tile, stone, daub, beam, thatch, fir]
+def slim():
+    """Smaller files: half size where nobody sees it (the five ground textures share one array and stay at 1024), and no bits that the compression of the graphics card throws away anyway. Can run again without loss."""
+    import glob; T = os.path.join(ROOT, 'Unity/Assets/Nexus/Resources/Textures/'); a = b = 0
+    for f in glob.glob(T+'harren_*_?.png')+glob.glob(T+'leaf_harren_fir_?.png'):
+        n = os.path.basename(f)[:-4]; a += os.path.getsize(f)
+        if n == 'harren_map_M': b += os.path.getsize(f); continue
+        im = Image.open(f); im.load(); small = any(q in n for q in ('thatch', 'daub', 'beam_M', 'stone_M', 'tile_M', 'fir_M', 'fir_N'))
+        if small and im.width > 512: im = im.resize((512, 512), Image.LANCZOS)
+        q = np.asarray(im).copy(); k = 4 if n.endswith('_A') else 2 if n.endswith('_N') else 1; q[..., :3] = np.minimum((q[..., :3].astype(int)+k//2)//k*k, 255 if k == 1 else 256-k); Image.fromarray(q, im.mode).save(f, optimize=True); b += os.path.getsize(f)
+    print('textures', a >> 20, '->', b >> 20, 'MiB')
 if __name__ == '__main__':
-    import textures; [f() for f in ALL if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]]; materials()
+    import textures; [f() for f in ALL if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]]; materials(); slim()
