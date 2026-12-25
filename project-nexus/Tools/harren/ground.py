@@ -18,7 +18,7 @@ def path_d(x, z):
     return np.minimum(b+w*.7, np.minimum(np.hypot(x-GLADE[0], z-GLADE[1])-3+w, np.hypot(x-MILL[0], z-MILL[1])-9+w*2))
 def yards(x, z):
     """Trodden earth between the houses, 0..1."""
-    return smooth(72, 56, town_d(x, z)+16*(nfbm(x/12, z/12, 0, 3, 61)-.5))*(.25+.75*smooth(.42, .58, nfbm(x/9, z/9, 0, 3, 62)))
+    return smooth(72, 56, town_d(x, z)+16*(nfbm(x/12, z/12, 0, 3, 61)-.5))*(.25+.75*smooth(.36, .50, nfbm(x/9, z/9, 0, 3, 62)))
 def map_texture(n=1024):
     x, z = np.meshgrid(X0+(np.arange(n)+.5)/n*SIZE, Z0+(np.arange(n)+.5)/n*SIZE); e = lambda d, r=4.: np.clip(.5-d/(2*r), 0, 1); c, lim = crop(x, z); w = np.where(c == 1, -lim, 9); k = np.where((c == 2), -lim, 9); w = gaussian_filter(np.clip(w, -9, 9), .7); k = gaussian_filter(np.clip(k, -9, 9), .7)
     A = np.stack([np.maximum(e(path_d(x, z)), yards(x, z)*.62), e(cobble_d(x, z)), e(w), e(k)], 2); Image.fromarray(np.round(A[::-1]*255).astype(np.uint8)).save(RES+'/Textures/harren_map_M.png', optimize=True); print('map texture')
@@ -56,15 +56,17 @@ def tiles(only=None):
     return r
 def far_height(x, z):
     """Land outside the grid: goes on, then the mountains."""
-    y = height(x, z); d = np.hypot(x, z-440); a = np.arctan2(x, z-440); q = nfbm(x/620+7.7, z/620, 0, 7, 3, .52, True); w = nfbm(x/1500+3, z/1500, 0, 3, 8); peak = .55+.75*np.exp(-((a+.16)/.20)**2)+.35*np.exp(-((a-1.1)/.3)**2)+.25*np.exp(-((a+1.5)/.35)**2); lift = smooth(900, 1900, d)*(1-.5*smooth(2100, 2500, d)); return y+(560*q**1.6+150*w)*peak*lift*1.15
+    y = height(x, z); d = np.hypot(x, z-440); a = np.arctan2(x, z-440); q = nfbm(x/620+7.7, z/620, 0, 7, 3, .52, True); w = nfbm(x/1500+3, z/1500, 0, 3, 8); peak = .55+.75*np.exp(-((a+.16)/.20)**2)+.35*np.exp(-((a-1.1)/.3)**2)+.25*np.exp(-((a+1.5)/.35)**2); lift = smooth(900, 1900, d)*(1-.5*smooth(2100, 2500, d)); r = 1-np.abs(2*nfbm(x/260+3.1, z/260, 0, 5, 9, .5)-1); return y+((560*q**1.6+150*w)*peak*1.15+(r-.72)*230*(.35+.65*peak))*lift
 def rim():
     """One closed ring around the grid, cells grow outwards. Ends behind the view."""
-    n = 192; t = np.linspace(-1, 1, n//4+1)[:-1]; o = np.ones_like(t); S = np.concatenate([np.stack([t, -o], 1), np.stack([o, t], 1), np.stack([-t, o], 1), np.stack([-o, -t], 1)]); S = np.concatenate([S, S[:1]]); P = []
-    for k in range(34): e = (k/33)**1.35; ci = S/np.linalg.norm(S, axis=1, keepdims=True); r = 640+e*1800; P.append(np.where(e < .001, S*640, (S*(1-smooth(0, .35, e))[..., None]+ci*1.12*smooth(0, .35, e)[..., None])*r))
+    n = 384; t = np.linspace(-1, 1, n//4+1)[:-1]; o = np.ones_like(t); S = np.concatenate([np.stack([t, -o], 1), np.stack([o, t], 1), np.stack([-t, o], 1), np.stack([-o, -t], 1)]); S = np.concatenate([S, S[:1]]); P = []
+    for k in range(56): e = (k/55)**1.35; ci = S/np.linalg.norm(S, axis=1, keepdims=True); r = 640+e*1800; P.append(np.where(e < .001, S*640, (S*(1-smooth(0, .35, e))[..., None]+ci*1.12*smooth(0, .35, e)[..., None])*r))
     P = np.array(P); x, z = P[..., 0], P[..., 1]+Z0+SIZE/2; y = far_height(x, z); y[0] -= .35; dx = 6; nn = np.stack([far_height(x-dx, z)-far_height(x+dx, z), np.full(x.shape, 2.*dx), far_height(x, z-dx)-far_height(x, z+dx)], -1); nn /= np.linalg.norm(nn, axis=-1, keepdims=True); c = colours(x, z, y); c[..., 1] = np.where(np.hypot(x, z-440) < 1500, c[..., 1], 0); c[..., 3] = smooth(900, 1200, np.hypot(x, z-440)); m = grid(x, z, y, nn, c, 0, 0); write('rim', [Model(('harren_ground', m))], rays=0, keepc=True, base='terrain')
 def water():
     L = RIVER; s = np.arange(0, L.L, 7.); P = np.array([L.at(a) for a in s]); D = np.array([L.dir(a) for a in s]); N = np.stack([-D[:, 1], D[:, 0]], 1); o = np.array([-34, -20, -10, 0, 10, 20, 34.]); x = P[:, :1]+N[:, :1]*o; z = P[:, 1:]+N[:, 1:]*o; c = np.ones(x.shape+(4,)); n = np.zeros(x.shape+(3,)); n[..., 1] = 1; k = np.hypot(x, z-440).min(1) < 1300; m = grid(x[k], z[k], 0*x[k], n[k], c[k], 0, 0); q = np.linspace(-88, 88, 23); a, b = np.meshgrid(MOOR[0]+q, MOOR[1]+q); n = np.zeros(a.shape+(3,)); n[..., 1] = 1; p = grid(a, b, 0*a, n, np.ones(a.shape+(4,)), 0, 0); f = np.hypot(p.v[:, 0]-MOOR[0], p.v[:, 2]-MOOR[1]) < 90; p.f = p.f[f[p.f].all(1)]
     # The strip is the river, the disc is the moor. They do not overlap: the river lies 60 m off.
     dr = RIVER.near(p.v[:, 0], p.v[:, 2])[0]; p.f = p.f[(dr > 36)[p.f].all(1)]; write('water', [Model(('harren_water', join([m, p])))], rays=0, keepc=True)
 if __name__ == '__main__':
-    import time; t = time.time(); map_texture(); grass_bytes(); water(); rim(); tiles(); print('ground', round(time.time()-t), 's')
+    import time; t = time.time(); map_texture(); rim()
+    if 'quick' not in sys.argv: grass_bytes(); water(); tiles()
+    print('ground', round(time.time()-t), 's')

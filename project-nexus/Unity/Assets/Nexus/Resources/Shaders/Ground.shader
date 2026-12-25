@@ -71,14 +71,14 @@ Shader "Nexus/Ground"
                 float level = i.positionWS.y+(mid-.5)*.5; float bank = smoothstep(1.05, .45, level)*(1-far)*saturate(1-cw); col = lerp(col, float3(.25, .20, .125)*d.rgb*1.2, bank*.85); float wet = smoothstep(.40, .02, level)*(1-far); col *= lerp(1, .55, wet); smooth_ = lerp(smooth_, .62, wet*.8);
                 float3 N = normalize(float3(n.xz+t.xy*n.y, n.y*max(t.z, .1)).xzy);
                 // Rock where nothing holds on
-                float slope = 1-n.y; float rw = smoothstep(.27, .42, slope+(NxNoise(p*.35)-.5)*.16+(1-h)*.04)*saturate(1-cw-dw*.8);
+                float slope = 1-n.y; float rw = smoothstep(.27-.17*far, .42-.20*far, slope+(NxNoise(p*.35)-.5)*.16+(1-h)*.04)*saturate(1-cw-dw*.8);
                 if (rw > .004)
                 {
                     float3 b = pow(abs(n), 4); b /= b.x+b.y+b.z; float s = .11; float4 rx = TAP(_RockA, p.zy*s), ry = TAP(_RockA, p.xz*s), rz = TAP(_RockA, p.xy*s); float4 r = rx*b.x+ry*b.y+rz*b.z; float3 a = UnpackNormalScale(TAP(_RockN, p.zy*s), 1.3), k = UnpackNormalScale(TAP(_RockN, p.xy*s), 1.3), o = UnpackNormalScale(TAP(_RockN, p.xz*s), 1.3);
                     float3 rn = normalize(float3(0, a.y, a.x)*b.x+float3(o.x, 0, o.y)*b.y+float3(k.x, k.y, 0)*b.z+n); float band = NxNoise(float3(p.xz*.03, p.y*.55)); float3 gray = lerp(float3(.26, .235, .19), float3(.42, .385, .31), band)*r.rgb*1.3; float moss = smoothstep(.45, .75, n.y+(mid-.5)*.5+(.5-r.a)*.3); gray = lerp(gray, col*.8, moss*.75*(1-far)); gray = lerp(gray, float3(.20, .205, .215)*r.rgb*1.5*lerp(.75, 1.15, band), far);
                     col = lerp(col, gray, rw); N = normalize(lerp(N, rn, rw)); smooth_ = lerp(smooth_, .22, rw); h = lerp(h, r.a, rw);
                 }
-                float snow = far*smoothstep(255, 345, i.positionWS.y+(big-.5)*120+n.y*60)*smoothstep(.45, .72, n.y); col = lerp(col, float3(.80, .85, .92), snow); col = lerp(col, float3(.13, .16, .10), far*(1-snow)*(1-rw)*.55);
+                float drift = NxNoise(float3(q*.034, 4))*.6+NxNoise(float3(q*.11, 6))*.4; float snow = far*smoothstep(235, 330, i.positionWS.y+(big-.5)*90+(drift-.5)*150+n.y*60)*smoothstep(.58, .80, n.y+(drift-.5)*.22); col = lerp(col, float3(.80, .85, .92), snow); col = lerp(col, float3(.13, .16, .10), far*(1-snow)*(1-rw)*.55);
                 NxSurface s; s.albedo = col*lerp(.62, 1, i.color.r)*_Color.rgb; s.metallic = 0; s.smoothness = smooth_; s.occlusion = i.color.r*lerp(.55, 1, saturate(h*1.6))*lerp(1, .8, wood); s.alpha = 1; s.coat = 0; s.emission = 0; s.normalWS = N;
                 float wetness = _NxWeather.x*saturate(.35+n.y); if (wetness > .001) { float lv = NxNoise(float3(q*.35, 3))*.75+NxNoise(float3(q*1.3, 8))*.25, puddle = smoothstep(.70-.16*_NxWeather.x, .78-.16*_NxWeather.x, lv+(.5-h)*.1)*step(.96, n.y)*max(cw, dw); s.albedo *= 1-.4*wetness; s.smoothness = lerp(s.smoothness, lerp(.55, .97, puddle), wetness*lerp(.6, 1, puddle)); s.normalWS = normalize(lerp(s.normalWS, n, puddle*wetness)); }
                 NxApplyAnomaly(i.positionWS, n, s.albedo, s.metallic, s.smoothness, s.emission);
