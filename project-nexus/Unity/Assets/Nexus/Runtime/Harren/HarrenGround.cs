@@ -44,6 +44,9 @@ namespace Nexus
                     });
                     while (!task.IsCompleted) yield return null;
                     (height, grows, amount) = task.Result;
+                    yield return null;
+                    // The grass asks in the metres of the scene.
+                    Meadow.Create(root, new Bounds(Origin+new Vector3(0, 20, 440), new Vector3(Span, 240, Span)), (x, z) => { var g = Ground(x-Origin.x, z-Origin.z); return (g.height+Origin.y, g.kind, g.kind == 255 ? 0 : g.amount); }, "harrenmark");
                 }
                 else Debug.LogError("Nexus: Data/harren_ground is too short");
             }

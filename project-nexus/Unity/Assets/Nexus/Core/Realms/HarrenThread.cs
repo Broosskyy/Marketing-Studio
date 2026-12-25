@@ -17,7 +17,7 @@ namespace Nexus
             new Step { Id = "letter", Title = "The last letter", Hint = "Look around in the old post station", Anchor = "post_station", Event = "letter", Credits = 40, Xp = 40 },
             new Step { Id = "edda", Title = "Eleven years late", Hint = "Bring the letter to Edda Korn at the market of Eichfurt", Who = "Edda", Event = "talk_edda", Credits = 120, Xp = 80 },
             new Step { Id = "captain", Title = "A very small guard", Hint = "Ask Captain Stahl at the castle gate about the bridge", Who = "Ruprecht", Event = "talk_ruprecht", Credits = 80, Xp = 60 },
-            new Step { Id = "oath", Title = "A word with weight", Hint = "Give your word at an oath stone", Anchor = "oath_stone_1", Event = "sworn", Credits = 80, Xp = 80 },
+            new Step { Id = "oath", Title = "A word with weight", Hint = "Give your word at an oath stone", Anchor = "oath_stone_3", Event = "sworn", Credits = 80, Xp = 80 },
             new Step { Id = "mill", Title = "Iron at the door", Hint = "Help Wendel at the mill against the empty suits", Anchor = "mill", Event = "mill", Credits = 220, Xp = 160 },
             new Step { Id = "stone", Title = "What the king promised", Hint = "Read the king's stone in the castle court", Who = "Ruprecht", Anchor = "castle_yard", Event = "talk_stone", Credits = 120, Xp = 80 },
             new Step { Id = "bridge", Title = "The Bridge Toll", Hint = "Step onto the King's Bridge", Anchor = "bridge_mid", Event = "bridge", Credits = 900, Xp = 600 },

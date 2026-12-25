@@ -25,7 +25,7 @@ namespace Nexus
                 .Say("Juno", "He says the bridge is counting.")
                 .Say("Ruprecht", "It is. Since autumn the empty suits walk out of my own armoury and collect. A door. A left boot. A wedding. Whatever somebody promised and did not give.", "talk")
                 .Say("Juno", "They collected a wedding?")
-                .Say("Ruprecht", "The groom was relieved. That is not the point! I will show you the king's stone. But first I must know that you can hold a word. Give one at an oath stone. There is one down by the river road.")
+                .Say("Ruprecht", "The groom was relieved. That is not the point! I will show you the king's stone. But first I must know that you can hold a word. Give one at an oath stone. There is one behind me in the court. It is older than the castle, and stricter.")
                 .Say("Halcyon", "And if we break it?")
                 .Say("Ruprecht", "Then somebody comes to collect. You will hear him. He clanks."),
             new Talk("toll_sworn")
