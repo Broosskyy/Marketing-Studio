@@ -4291,6 +4291,1686 @@
 "alpha": 1,
 "cutout": false,
 "wind": 0
+},
+{
+"name": "harren_ground",
+"color": [
+1.0,
+1.0,
+1.0
+],
+"tex": "harren",
+"tile": 1.0,
+"metallic": 0,
+"smoothness": 0.25,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+1.0,
+1.0,
+1.0
+],
+"wear": 0,
+"shader": "ground",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_water",
+"color": [
+0.08627450980392157,
+0.2196078431372549,
+0.22745098039215686
+],
+"tex": "",
+"tile": 1.0,
+"metallic": 0,
+"smoothness": 0.95,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.08627450980392157,
+0.2196078431372549,
+0.22745098039215686
+],
+"wear": 0,
+"shader": "water",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_timber",
+"color": [
+0.41568627450980394,
+0.2901960784313726,
+0.19607843137254902
+],
+"tex": "harren_beam",
+"tile": 2,
+"metallic": 0,
+"smoothness": 0.22,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5411764705882353,
+0.41568627450980394,
+0.2901960784313726
+],
+"wear": 0.5,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_timber_dark",
+"color": [
+0.27450980392156865,
+0.18823529411764706,
+0.13333333333333333
+],
+"tex": "harren_beam",
+"tile": 2,
+"metallic": 0,
+"smoothness": 0.22,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.27450980392156865,
+0.18823529411764706,
+0.13333333333333333
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_timber_grey",
+"color": [
+0.5607843137254902,
+0.5176470588235295,
+0.4549019607843137
+],
+"tex": "harren_beam",
+"tile": 2,
+"metallic": 0,
+"smoothness": 0.18,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5607843137254902,
+0.5176470588235295,
+0.4549019607843137
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_plank",
+"color": [
+0.5529411764705883,
+0.41568627450980394,
+0.2823529411764706
+],
+"tex": "wood",
+"tile": 1.5,
+"metallic": 0,
+"smoothness": 0.22,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5529411764705883,
+0.41568627450980394,
+0.2823529411764706
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_plank_grey",
+"color": [
+0.5764705882352941,
+0.5372549019607843,
+0.47843137254901963
+],
+"tex": "wood",
+"tile": 1.5,
+"metallic": 0,
+"smoothness": 0.18,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5764705882352941,
+0.5372549019607843,
+0.47843137254901963
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_plank_dark",
+"color": [
+0.3607843137254902,
+0.2549019607843137,
+0.17254901960784313
+],
+"tex": "wood",
+"tile": 1.5,
+"metallic": 0,
+"smoothness": 0.25,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.3607843137254902,
+0.2549019607843137,
+0.17254901960784313
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_plaster",
+"color": [
+0.9529411764705882,
+0.9098039215686274,
+0.8156862745098039
+],
+"tex": "harren_daub",
+"tile": 3,
+"metallic": 0,
+"smoothness": 0.16,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.9529411764705882,
+0.9098039215686274,
+0.8156862745098039
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_plaster_ochre",
+"color": [
+0.9254901960784314,
+0.788235294117647,
+0.5490196078431373
+],
+"tex": "harren_daub",
+"tile": 3,
+"metallic": 0,
+"smoothness": 0.16,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.9254901960784314,
+0.788235294117647,
+0.5490196078431373
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_plaster_rose",
+"color": [
+0.9019607843137255,
+0.7058823529411765,
+0.6039215686274509
+],
+"tex": "harren_daub",
+"tile": 3,
+"metallic": 0,
+"smoothness": 0.16,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.9019607843137255,
+0.7058823529411765,
+0.6039215686274509
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_plaster_grey",
+"color": [
+0.8509803921568627,
+0.8235294117647058,
+0.7529411764705882
+],
+"tex": "harren_daub",
+"tile": 3,
+"metallic": 0,
+"smoothness": 0.16,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8509803921568627,
+0.8235294117647058,
+0.7529411764705882
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_plaster_green",
+"color": [
+0.8117647058823529,
+0.8392156862745098,
+0.7058823529411765
+],
+"tex": "harren_daub",
+"tile": 3,
+"metallic": 0,
+"smoothness": 0.16,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8117647058823529,
+0.8392156862745098,
+0.7058823529411765
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_plaster_blue",
+"color": [
+0.7372549019607844,
+0.796078431372549,
+0.8235294117647058
+],
+"tex": "harren_daub",
+"tile": 3,
+"metallic": 0,
+"smoothness": 0.16,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7372549019607844,
+0.796078431372549,
+0.8235294117647058
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_stone",
+"color": [
+0.7607843137254902,
+0.7058823529411765,
+0.6039215686274509
+],
+"tex": "harren_stone",
+"tile": 2.4,
+"metallic": 0,
+"smoothness": 0.22,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7607843137254902,
+0.7058823529411765,
+0.6039215686274509
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_stone_big",
+"color": [
+0.7764705882352941,
+0.7294117647058823,
+0.6352941176470588
+],
+"tex": "harren_stone",
+"tile": 4.2,
+"metallic": 0,
+"smoothness": 0.22,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7764705882352941,
+0.7294117647058823,
+0.6352941176470588
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_stone_dark",
+"color": [
+0.6039215686274509,
+0.5607843137254902,
+0.49411764705882355
+],
+"tex": "harren_stone",
+"tile": 2.4,
+"metallic": 0,
+"smoothness": 0.22,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.6039215686274509,
+0.5607843137254902,
+0.49411764705882355
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_trim",
+"color": [
+0.8470588235294118,
+0.8,
+0.6980392156862745
+],
+"tex": "limestone",
+"tile": 4,
+"metallic": 0,
+"smoothness": 0.24,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8470588235294118,
+0.8,
+0.6980392156862745
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_flag",
+"color": [
+0.7019607843137254,
+0.6549019607843137,
+0.5607843137254902
+],
+"tex": "paving",
+"tile": 3,
+"metallic": 0,
+"smoothness": 0.3,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7019607843137254,
+0.6549019607843137,
+0.5607843137254902
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_tile",
+"color": [
+0.6980392156862745,
+0.36470588235294116,
+0.23921568627450981
+],
+"tex": "harren_tile",
+"tile": 1.8,
+"metallic": 0,
+"smoothness": 0.26,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.6980392156862745,
+0.36470588235294116,
+0.23921568627450981
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_tile_old",
+"color": [
+0.6431372549019608,
+0.37254901960784315,
+0.27058823529411763
+],
+"tex": "harren_tile",
+"tile": 1.8,
+"metallic": 0,
+"smoothness": 0.24,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.6431372549019608,
+0.37254901960784315,
+0.27058823529411763
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_tile_brown",
+"color": [
+0.5803921568627451,
+0.3764705882352941,
+0.24705882352941178
+],
+"tex": "harren_tile",
+"tile": 1.8,
+"metallic": 0,
+"smoothness": 0.24,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5803921568627451,
+0.3764705882352941,
+0.24705882352941178
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_slate",
+"color": [
+0.43529411764705883,
+0.47058823529411764,
+0.5176470588235295
+],
+"tex": "harren_tile",
+"tile": 1.8,
+"metallic": 0,
+"smoothness": 0.42,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.43529411764705883,
+0.47058823529411764,
+0.5176470588235295
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_slate_blue",
+"color": [
+0.3686274509803922,
+0.43529411764705883,
+0.5490196078431373
+],
+"tex": "harren_tile",
+"tile": 2.4,
+"metallic": 0,
+"smoothness": 0.42,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.3686274509803922,
+0.43529411764705883,
+0.5490196078431373
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_shingle",
+"color": [
+0.5764705882352941,
+0.5019607843137255,
+0.41568627450980394
+],
+"tex": "slate",
+"tile": 1.6,
+"metallic": 0,
+"smoothness": 0.16,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.5764705882352941,
+0.5019607843137255,
+0.41568627450980394
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_thatch",
+"color": [
+0.8117647058823529,
+0.6823529411764706,
+0.41568627450980394
+],
+"tex": "harren_thatch",
+"tile": 2,
+"metallic": 0,
+"smoothness": 0.1,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8117647058823529,
+0.6823529411764706,
+0.41568627450980394
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_window",
+"color": [
+0.16470588235294117,
+0.1411764705882353,
+0.10980392156862745
+],
+"tex": "",
+"tile": 1.0,
+"metallic": 0,
+"smoothness": 0.95,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.16470588235294117,
+0.1411764705882353,
+0.10980392156862745
+],
+"wear": 0,
+"shader": "window",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_lamp",
+"color": [
+0.22745098039215686,
+0.14901960784313725,
+0.07058823529411765
+],
+"tex": "",
+"tile": 1.0,
+"metallic": 0,
+"smoothness": 0.25,
+"bump": 1,
+"coat": 0,
+"glow": 9,
+"emission": [
+1.0,
+0.7058823529411765,
+0.3686274509803922
+],
+"wearColor": [
+0.22745098039215686,
+0.14901960784313725,
+0.07058823529411765
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_fairy",
+"color": [
+0.22745098039215686,
+0.16470588235294117,
+0.08627450980392157
+],
+"tex": "",
+"tile": 1.0,
+"metallic": 0,
+"smoothness": 0.25,
+"bump": 1,
+"coat": 0,
+"glow": 12,
+"emission": [
+1.0,
+0.7607843137254902,
+0.47843137254901963
+],
+"wearColor": [
+0.22745098039215686,
+0.16470588235294117,
+0.08627450980392157
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_iron",
+"color": [
+0.20392156862745098,
+0.19215686274509805,
+0.1843137254901961
+],
+"tex": "brushed",
+"tile": 1,
+"metallic": 0.85,
+"smoothness": 0.42,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.20392156862745098,
+0.19215686274509805,
+0.1843137254901961
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_brass",
+"color": [
+0.7843137254901961,
+0.6039215686274509,
+0.2823529411764706
+],
+"tex": "brushed",
+"tile": 1,
+"metallic": 1,
+"smoothness": 0.66,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7843137254901961,
+0.6039215686274509,
+0.2823529411764706
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_rope",
+"color": [
+0.6901960784313725,
+0.6039215686274509,
+0.4235294117647059
+],
+"tex": "fabric",
+"tile": 0.3,
+"metallic": 0,
+"smoothness": 0.1,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.6901960784313725,
+0.6039215686274509,
+0.4235294117647059
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_cloth",
+"color": [
+0.9254901960784314,
+0.8862745098039215,
+0.8
+],
+"tex": "fabric",
+"tile": 0.8,
+"metallic": 0,
+"smoothness": 0.12,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.9254901960784314,
+0.8862745098039215,
+0.8
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_cloth_red",
+"color": [
+0.7098039215686275,
+0.20392156862745098,
+0.16470588235294117
+],
+"tex": "fabric",
+"tile": 0.8,
+"metallic": 0,
+"smoothness": 0.12,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7098039215686275,
+0.20392156862745098,
+0.16470588235294117
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_cloth_blue",
+"color": [
+0.1843137254901961,
+0.32941176470588235,
+0.5333333333333333
+],
+"tex": "fabric",
+"tile": 0.8,
+"metallic": 0,
+"smoothness": 0.12,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.1843137254901961,
+0.32941176470588235,
+0.5333333333333333
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_cloth_gold",
+"color": [
+0.8509803921568627,
+0.6274509803921569,
+0.1803921568627451
+],
+"tex": "fabric",
+"tile": 0.8,
+"metallic": 0,
+"smoothness": 0.12,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8509803921568627,
+0.6274509803921569,
+0.1803921568627451
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_cloth_green",
+"color": [
+0.30196078431372547,
+0.42745098039215684,
+0.22745098039215686
+],
+"tex": "fabric",
+"tile": 0.8,
+"metallic": 0,
+"smoothness": 0.12,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.30196078431372547,
+0.42745098039215684,
+0.22745098039215686
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_sack",
+"color": [
+0.7254901960784313,
+0.611764705882353,
+0.41568627450980394
+],
+"tex": "fabric",
+"tile": 0.5,
+"metallic": 0,
+"smoothness": 0.1,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7254901960784313,
+0.611764705882353,
+0.41568627450980394
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_oak",
+"color": [
+0.43529411764705883,
+0.5607843137254902,
+0.20784313725490197
+],
+"tex": "leaf",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.3,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.43529411764705883,
+0.5607843137254902,
+0.20784313725490197
+],
+"wear": 0,
+"shader": "foliage",
+"alpha": 1,
+"cutout": true,
+"wind": 0.6
+},
+{
+"name": "harren_oak_dark",
+"color": [
+0.3215686274509804,
+0.4588235294117647,
+0.1803921568627451
+],
+"tex": "leaf",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.3,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.3215686274509804,
+0.4588235294117647,
+0.1803921568627451
+],
+"wear": 0,
+"shader": "foliage",
+"alpha": 1,
+"cutout": true,
+"wind": 0.6
+},
+{
+"name": "harren_birch",
+"color": [
+0.6039215686274509,
+0.6784313725490196,
+0.27450980392156865
+],
+"tex": "leaf",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.3,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.6039215686274509,
+0.6784313725490196,
+0.27450980392156865
+],
+"wear": 0,
+"shader": "foliage",
+"alpha": 1,
+"cutout": true,
+"wind": 0.8
+},
+{
+"name": "harren_fir",
+"color": [
+0.2901960784313726,
+0.41568627450980394,
+0.24313725490196078
+],
+"tex": "leaf_harren_fir",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.22,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.2901960784313726,
+0.41568627450980394,
+0.24313725490196078
+],
+"wear": 0,
+"shader": "foliage",
+"alpha": 1,
+"cutout": true,
+"wind": 0.35
+},
+{
+"name": "harren_ivy",
+"color": [
+0.27058823529411763,
+0.41568627450980394,
+0.17254901960784313
+],
+"tex": "leaf",
+"tile": 0.6,
+"metallic": 0,
+"smoothness": 0.35,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.27058823529411763,
+0.41568627450980394,
+0.17254901960784313
+],
+"wear": 0,
+"shader": "foliage",
+"alpha": 1,
+"cutout": true,
+"wind": 0.1
+},
+{
+"name": "harren_crown",
+"color": [
+0.30980392156862746,
+0.41568627450980394,
+0.17254901960784313
+],
+"tex": "grass",
+"tile": 3,
+"metallic": 0,
+"smoothness": 0.1,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.30980392156862746,
+0.41568627450980394,
+0.17254901960784313
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_crown_dark",
+"color": [
+0.23137254901960785,
+0.3333333333333333,
+0.14901960784313725
+],
+"tex": "grass",
+"tile": 3,
+"metallic": 0,
+"smoothness": 0.1,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.23137254901960785,
+0.3333333333333333,
+0.14901960784313725
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_crown_fir",
+"color": [
+0.2,
+0.28627450980392155,
+0.17254901960784313
+],
+"tex": "grass",
+"tile": 3,
+"metallic": 0,
+"smoothness": 0.1,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.2,
+0.28627450980392155,
+0.17254901960784313
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_bark_white",
+"color": [
+0.8392156862745098,
+0.8235294117647058,
+0.7764705882352941
+],
+"tex": "bark",
+"tile": 1.5,
+"metallic": 0,
+"smoothness": 0.25,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8392156862745098,
+0.8235294117647058,
+0.7764705882352941
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_cobble",
+"color": [
+0.788235294117647,
+0.7411764705882353,
+0.6588235294117647
+],
+"tex": "harren_cobble",
+"tile": 3.2,
+"metallic": 0,
+"smoothness": 0.24,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.788235294117647,
+0.7411764705882353,
+0.6588235294117647
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_petal_red",
+"color": [
+0.8235294117647058,
+0.20392156862745098,
+0.17254901960784313
+],
+"tex": "",
+"tile": 1.0,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8235294117647058,
+0.20392156862745098,
+0.17254901960784313
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_petal_rose",
+"color": [
+0.9176470588235294,
+0.5607843137254902,
+0.6431372549019608
+],
+"tex": "",
+"tile": 1.0,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.9176470588235294,
+0.5607843137254902,
+0.6431372549019608
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_petal_gold",
+"color": [
+0.9411764705882353,
+0.7215686274509804,
+0.2196078431372549
+],
+"tex": "",
+"tile": 1.0,
+"metallic": 0,
+"smoothness": 0.2,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.9411764705882353,
+0.7215686274509804,
+0.2196078431372549
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_hay",
+"color": [
+0.8235294117647058,
+0.7058823529411765,
+0.40784313725490196
+],
+"tex": "harren_thatch",
+"tile": 1.2,
+"metallic": 0,
+"smoothness": 0.08,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.8235294117647058,
+0.7058823529411765,
+0.40784313725490196
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_bread",
+"color": [
+0.7529411764705882,
+0.5411764705882353,
+0.2901960784313726
+],
+"tex": "dirt",
+"tile": 0.5,
+"metallic": 0,
+"smoothness": 0.25,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7529411764705882,
+0.5411764705882353,
+0.2901960784313726
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_apple",
+"color": [
+0.7215686274509804,
+0.18823529411764706,
+0.11764705882352941
+],
+"tex": "",
+"tile": 1.0,
+"metallic": 0,
+"smoothness": 0.55,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.7215686274509804,
+0.18823529411764706,
+0.11764705882352941
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_green",
+"color": [
+0.49019607843137253,
+0.6039215686274509,
+0.22745098039215686
+],
+"tex": "",
+"tile": 1.0,
+"metallic": 0,
+"smoothness": 0.45,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+0.49019607843137253,
+0.6039215686274509,
+0.22745098039215686
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_seam",
+"color": [
+0.22745098039215686,
+0.18823529411764706,
+0.12549019607843137
+],
+"tex": "",
+"tile": 1.0,
+"metallic": 0,
+"smoothness": 0.25,
+"bump": 1,
+"coat": 0,
+"glow": 8,
+"emission": [
+1.0,
+0.8509803921568627,
+0.6274509803921569
+],
+"wearColor": [
+0.22745098039215686,
+0.18823529411764706,
+0.12549019607843137
+],
+"wear": 0,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
 }
 ]
 }
