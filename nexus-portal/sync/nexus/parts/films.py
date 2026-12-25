@@ -1,5 +1,6 @@
 """Groups of pictures from the running game, the chapters of the campaign, and all films cut into scenes."""
 import re
+import wave
 
 from .. import md, reports
 from ..catalog import MISSING, facts
@@ -30,7 +31,19 @@ def single(c, source, folder):
     if len(numbers) < 300 or numbers[-1]-numbers[0] != len(numbers)-1:
         return None
     first = c.media(source, f'{folder}/film_{numbers[0]:04d}.jpg')
+    # A longer recording that lay here before leaves its last pictures behind. They are older than the first one of this film.
+    began = first.time-1
+    numbers = numbers[:next((k for k, n in enumerate(numbers) if (first.path.parent/f'film_{n:04d}.jpg').stat().st_mtime < began), len(numbers))]
     return first, {'frames': first.path.parent/'film_%04d.jpg', 'number': numbers[0], 'count': len(numbers), 'fps': FPS}
+
+
+def heard(files):
+    """Seconds of sound in all files together."""
+    total = 0
+    for f in files:
+        with wave.open(str(f), 'rb') as w:
+            total += w.getnframes()/w.getframerate()
+    return total
 
 
 def groups(c):
@@ -70,6 +83,8 @@ def fight(c):
         media, spec = new
         spec['sound'] = [m.path for m in (c.media('runde', 'film/film_a.wav'), c.media('runde', 'film/film.wav')) if m]
         at, when, where = cuts(c.media('runde', 'film/cuts.csv')), None, ('runde', media.relative)
+        if abs(heard(spec['sound'])-spec['count']/FPS) > .5:
+            c.problems.append(f'film-kampf: {spec["count"]/FPS:.0f} Sekunden Bild, aber {heard(spec["sound"]):.0f} Sekunden Ton')
     else:
         media = c.media('filme', FIGHT+'kampf_nachher_0.3.mp4')
         if not media:

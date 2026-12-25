@@ -167,6 +167,7 @@
   {"quelle": "runde", "muster": "reel/film_{n:zahl}.jpg", "abschnitt": "medien", "art": "video", "herkunft": "spielbild", "stand": "implementiert", "eigen": false},
   {"quelle": "runde", "muster": "film/film_{n:zahl}.jpg", "abschnitt": "medien", "art": "video", "herkunft": "spielbild", "stand": "implementiert", "eigen": false},
   {"quelle": "runde", "muster": "film/film{teil}.wav", "abschnitt": "medien", "art": "video", "herkunft": "spielbild", "stand": "implementiert", "eigen": false},
+  {"quelle": "runde", "muster": "film/film.wav", "abschnitt": "medien", "art": "video", "herkunft": "spielbild", "stand": "implementiert", "eigen": false},
   {"quelle": "filme_alt", "muster": "nexus_gameplay.mp4", "abschnitt": "medien", "art": "video", "herkunft": "spielbild", "stand": "implementiert", "eigen": false, "fassung": "0.2"},
   {"quelle": "dokumente", "muster": "archiv/{name}.md", "abschnitt": "dokumente", "art": "dokument", "herkunft": "text", "eigen": false, "stand": "geplant", "titel": "{name|archiv!}"},
   {"quelle": "dokumente", "muster": "figuren/PRUEFTABELLE.md", "abschnitt": "dokumente", "art": "dokument", "herkunft": "text", "eigen": false, "stand": "geplant", "titel": "Prüftabelle"},

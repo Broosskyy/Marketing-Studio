@@ -20,6 +20,7 @@ from PIL import Image                                                         # 
 import fake                                                                   # noqa: E402
 from nexus import api, catalog, config, feedback, media, qr, quiet, rules     # noqa: E402
 from nexus.config import Stop                                                 # noqa: E402
+from nexus.parts import films                                                 # noqa: E402
 from nexus.guard import Guard, Refused                                        # noqa: E402
 from nexus.run import MB, Run, batches                                        # noqa: E402
 from nexus.state import Busy, Lock, State                                     # noqa: E402
@@ -433,6 +434,19 @@ SETTINGS = project()
 
 
 @unittest.skipUnless(SETTINGS, 'Projektordner fehlt')
+class Films(unittest.TestCase):
+    def test_leftovers_of_a_longer_recording_stay_out(self):
+        d = Path(tempfile.mkdtemp(prefix='nxt-'))
+        self.addCleanup(shutil.rmtree, d, True)
+        now = time.time()
+        for n in range(340):
+            (d/f'film_{n:04d}.jpg').write_bytes(b'x')
+            os.utime(d/f'film_{n:04d}.jpg', (now+n/100, now+n/100) if n < 310 else (now-900, now-900))
+        media = {f'film/film_{n:04d}.jpg': catalog.Media(d/f'film_{n:04d}.jpg', {'immer': False}, 'runde', f'film/film_{n:04d}.jpg', 'x') for n in range(340)}
+        c = type('C', (), {'files': {'runde': media}, 'media': lambda self, s, rel: self.files[s][rel]})()
+        self.assertEqual(films.single(c, 'runde', 'film')[1]['count'], 310)
+
+
 class Content(unittest.TestCase):
     """The catalogue made from the real documents. The numbers are those that the documents name themselves."""
 
