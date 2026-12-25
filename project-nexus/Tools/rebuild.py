@@ -35,13 +35,13 @@ def stages():
         + J('weapons', n['weapons'], '--nop') + J('creatures', n['creatures'], '--nop')
         + J('city_houses', n['houses']) + J('city_land', n['land']) + J('city_towers', n['towers']) + J('city_nature', n['nature']) + J('city_props', n['props'])
         + J('city_places', n['places']) + J('city_places2', ['foundry', 'tech_dome', 'metro_entry', 'uc_water']) + J('city_props2', n['props2']) + J('city_quarter', n['quarter']) + J('city_works', n['works'])
-        + J('city_gorge', ['terrain', 'bridges', 'isles', 'scar', 'falls', 'props'])
+        + J('city_gorge', ['terrain', 'bridges', 'isles', 'scar', 'props'])
         + [('city_birds', ['city_birds.py']), ('city_streets', ['city_streets.py']), ('city_props2:rail', ['city_props2.py', 'rail']), ('city_nature:big', ['city_nature.py', 'big'])]
         + [('audio', ['../Audio/build.py', '-j', str(max(2, A.jobs//3))])],
         [('city_mats:trim', ['city_mats.py', 'trim']), ('city_shore', ['city_shore.py']), ('city_layout', ['city_layout.py'])],
         [('city_ground2:'+i, ['city_ground2.py', i]) for i in isles()],                    # needs city_pits.json from the first layout
         [('city_layout:2', ['city_layout.py'])],                                            # again, now that things can stand on the ground pieces
-        [('city_far', ['city_far.py'])],
+        [('city_far', ['city_far.py']), ('gorge_falls', ['../Tools/sky/gorge_falls.py'])],
         [('map', ['ui/map.py']), ('items', ['ui/items.py'])],
     ]
 
