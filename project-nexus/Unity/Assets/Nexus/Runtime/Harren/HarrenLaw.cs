@@ -125,7 +125,7 @@ namespace Nexus
     /// <summary>What one sees of a word: a crown of short strokes behind the shoulders, motes that rise from the ground, and a small quiet display.</summary>
     public sealed class OathSight : MonoBehaviour
     {
-        Transform crown; MeshRenderer strokes; Oath shown; float turn, fresh, puff; Image ring, icon, strain; Text title, rule; CanvasGroup group;
+        Transform crown; MeshRenderer strokes; Oath shown; float turn, fresh, puff, worn, size; bool good; Image ring, icon, strain; Text title, rule; CanvasGroup group;
         public static void Create(Transform root)
         {
             var s = new GameObject("OathSight").AddComponent<OathSight>(); s.transform.SetParent(root, false); s.Build();
@@ -148,16 +148,17 @@ namespace Nexus
         void LateUpdate()
         {
             var h = Game.Hero; var o = Law.On ? Law.Book.Now : null; float dt = Time.deltaTime; bool see = o != null && h && !h.Dead;
-            bool wear = see && !Conversation.Active; if (crown.gameObject.activeSelf != wear) crown.gameObject.SetActive(wear);
+            // Large for some seconds after the word, when it trembles and when it is kept for good. Otherwise the little lights around the feet are enough.
+            if (Law.On && Law.Book.Strain > .1f) worn = Mathf.Max(worn, 1.5f); if (Law.On && Law.Book.Kept != good) { good = !good; if (good) worn = 6; } worn -= dt; size = Mathf.MoveTowards(size, worn > 0 ? 1 : 0, dt*.8f); bool wear = see && size > .01f && !Conversation.Active && !Cam.Directing; if (crown.gameObject.activeSelf != wear) crown.gameObject.SetActive(wear);
             bool show = see && Game.State == Mode.Play && !Cam.Directing && !Conversation.Active && !Hud.Blocking; group.alpha = Mathf.MoveTowards(group.alpha, show ? 1 : 0, Time.unscaledDeltaTime*4);
             if (!see) { shown = null; return; }
             var tone = Law.Tone(o); float k = Law.Book.Strength, bad = Law.Book.Strain;
-            if (o != shown) { shown = o; fresh = 11; title.text = Loc.T(o.Name); rule.text = Loc.T(o.Vow)+"  "+Loc.T(o.Rule); icon.sprite = Ui.Icon(Sign(o.Id)); strokes.sharedMaterial = PilotMats.Of("hm_oath_"+o.Id, "#201C18", null, 1, 0, .3f, null, 0, 0, "surface", Ui.Hex(tone), 4.5f); }
+            if (o != shown) { shown = o; fresh = 11; title.text = Loc.T(o.Name); rule.text = Loc.T(o.Vow)+"  "+Loc.T(o.Rule); icon.sprite = Ui.Icon(Sign(o.Id)); worn = 7; strokes.sharedMaterial = PilotMats.Of("hm_oath_"+o.Id, "#201C18", null, 1, 0, .3f, null, 0, 0, "surface", Ui.Hex(tone), 4.5f); }
             fresh -= dt; if (bad > .25f) fresh = Mathf.Max(fresh, 2); rule.color = new Color(Ui.Muted.r, Ui.Muted.g, Ui.Muted.b, Mathf.Clamp01(fresh)); title.color = Color.Lerp(Ui.Cream, Ui.Coral, bad);
             ring.fillAmount = Law.Book.Kept ? 1 : Law.Book.Way; ring.color = Law.Book.Kept ? Color.Lerp(tone, Color.white, .35f+.2f*Mathf.Sin(Time.time*2)) : tone; icon.color = Color.Lerp(tone, Ui.Coral, bad); strain.R().sizeDelta = new Vector2(240*bad, 4);
             // Behind the shoulders, larger with time, and it trembles when the word does.
             turn += dt*(9+60*bad); Vector3 back = -h.transform.forward, p = h.Center+Vector3.up*.42f+back*.34f; if (bad > 0) p += Random.insideUnitSphere*(.03f*bad);
-            crown.SetPositionAndRotation(p, Quaternion.LookRotation(-back, Vector3.up)*Quaternion.Euler(0, 0, turn)); crown.localScale = Vector3.one*Mathf.Lerp(.72f, 1.28f, k)*(1+.02f*Mathf.Sin(Time.time*2.2f));
+            crown.SetPositionAndRotation(p, Quaternion.LookRotation(-back, Vector3.up)*Quaternion.Euler(0, 0, turn)); crown.localScale = Vector3.one*(Mathf.Lerp(.55f, .8f, k)*Mathf.SmoothStep(0, 1, size))*(1+.02f*Mathf.Sin(Time.time*2.2f));
             if ((puff -= dt) <= 0) { puff = Mathf.Lerp(.3f, .1f, k); var r = Random.insideUnitCircle*.6f; Fx.Emit(Puff.Glow, h.transform.position+new Vector3(r.x, .1f, r.y), Vector3.up, .1f, 1, .9f, .09f+.05f*k, 1.7f, Color.Lerp(tone, Ui.Coral, bad)); }
         }
     }
