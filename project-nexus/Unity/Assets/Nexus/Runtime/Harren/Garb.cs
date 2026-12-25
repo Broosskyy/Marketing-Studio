@@ -46,7 +46,7 @@ namespace Nexus
             return t;
         }
         /// <summary>A pipe along a line of points that is seen from outside.</summary>
-        static void Pipe(Forge f, Vector3[] path, System.Func<float, float> radius, int around, int along, System.Func<float, float, float> dent = null)
+        public static void Pipe(Forge f, Vector3[] path, System.Func<float, float> radius, int around, int along, System.Func<float, float, float> dent = null)
         {
             Vector3 P(float s) { s = Mathf.Clamp01(s)*(path.Length-1); int i = Mathf.Min(path.Length-2, (int)s); float k = s-i; Vector3 a = path[Mathf.Max(0, i-1)], b = path[i], d = path[i+1], g = path[Mathf.Min(path.Length-1, i+2)]; return .5f*(2*b+(d-a)*k+(2*a-5*b+4*d-g)*k*k+(3*b-a-3*d+g)*k*k*k); }
             Vector3 up = Mathf.Abs((path[path.Length-1]-path[0]).normalized.y) > .75f ? Vector3.forward : Vector3.up;

@@ -7,7 +7,7 @@ namespace Nexus
     /// <summary>Harrenmark, first part: the gate, the crossing, walking, saving, dying, travelling and coming back.</summary>
     public sealed partial class Walkthrough
     {
-        IEnumerator HarrenPart(string p) => p == "harrenviews" ? HarrenViews() : p == "harrenway" ? HarrenWay() : p == "harren" ? HarrenPlay() : p == "harrenboss" ? HarrenBoss() : p == "harrenlook" ? HarrenLook() : p == "harrenfolk" ? HarrenFolkPart() : null;
+        IEnumerator HarrenPart(string p) => p == "harrenviews" ? HarrenViews() : p == "harrenway" ? HarrenWay() : p == "harren" ? HarrenPlay() : p == "harrenboss" ? HarrenBoss() : p == "harrenlook" ? HarrenLook() : p == "harrenfolk" ? HarrenFolkPart() : p == "harrenfoes" ? HarrenFoes() : null;
 
         /// <summary>To the plaza, up to the gate, and over with the use key.</summary>
         IEnumerator CrossOver()
@@ -76,6 +76,7 @@ namespace Nexus
         /// <summary>On foot along the way from the post station to the market, as somebody who follows the path does.</summary>
         IEnumerator WalkAlong(Vector3 goal, float max)
         {
+            if (World.Path("hm_road_hill") != null) { yield return Roadwise(goal, max); yield break; }
             var h = Game.Hero; var w = HarrenPlan.Way; float began = Time.realtimeSinceStartup;
             Vector3 P(int i) { Vector3 p = Harren.Out(w[i*2], 0, w[i*2+1]); p.y = goal.y; return p; }
             int n = w.Length/2, from = 0, to = 0; float a = 9e9f, b = 9e9f;

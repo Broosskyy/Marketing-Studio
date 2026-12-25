@@ -36,7 +36,5 @@ namespace Nexus
             if (!Game.Profile.Raise("hm_gift_"+id)) return;
             Sfx.Ui("stinger_victory"); Hud.Loot(Loc.T(id == "oathknight" ? "Three words kept: the Oath Knight" : id == "beads" ? "The string of beads knows you now" : "What the academy left behind"), Looks.Rarity(Rarity.Epic), true);
         }
-        /// <summary>A broken word is a debt. Somebody with nobody inside comes for it, alone and in the open.</summary>
-        public void Collect(Hero h) { }
     }
 }
