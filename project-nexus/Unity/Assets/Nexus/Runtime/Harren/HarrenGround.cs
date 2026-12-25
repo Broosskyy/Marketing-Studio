@@ -14,6 +14,7 @@ namespace Nexus
         /// <summary>Is there a finished table of the ground?</summary>
         public bool Surveyed => height != null;
 
+        bool mown; float lineX, lineZ;
         /// <summary>Height, kind of growth (0 meadow, 1 wheat, 2 flowers, 3 reed, 255 nothing) and amount at a point in the metres of the country.</summary>
         public (float height, int kind, float amount) Ground(float x, float z)
         {
@@ -23,7 +24,7 @@ namespace Nexus
             fx -= ix; fz -= iz;
             float h = Mathf.Lerp(Mathf.Lerp(height[i], height[i+1], fx), Mathf.Lerp(height[i+Grid], height[i+Grid+1], fx), fz);
             // The field of the line is mown: whoever fights there is seen down to the boots.
-            float lx = x-HarrenPlan.LineX, lz = z-HarrenPlan.LineZ, far = lx*lx+lz*lz; const float R = HarrenPlan.LineR;
+            if (!mown) { mown = true; Vector3 at = Has("line_field") ? At("line_field")-Origin : new Vector3(HarrenPlan.LineX, 0, HarrenPlan.LineZ); lineX = at.x; lineZ = at.z; } float lx = x-lineX, lz = z-lineZ, far = lx*lx+lz*lz; const float R = HarrenPlan.LineR;
             if (far < R*R && grows[n] != 255) return (h, 0, far < (R-6)*(R-6) ? .16f : .4f);
             return (h, grows[n], amount[n]/255f);
         }

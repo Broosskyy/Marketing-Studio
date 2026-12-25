@@ -9,7 +9,7 @@ namespace Nexus
     /// </summary>
     public sealed class Isles : MonoBehaviour
     {
-        const float Limit = 26, Reach = 6.5f;
+        const float Limit = 16, Reach = 6.5f;
         readonly Transform[] chimes = new Transform[3]; readonly float[] ring = new float[3]; readonly bool[] sung = new bool[3]; float t = -1; bool ready; int count; Transform[][] pipes;
         public bool Active => t >= 0; public int Count => count; public bool Sung(int i) => sung[i]; public Vector3 Chime(int i) => chimes[i] ? chimes[i].position+Vector3.up*2.6f : Vector3.zero; public static bool There => Harren.Has("isle_1") && Harren.Has("isle_2") && Harren.Has("isle_3");
 
@@ -36,7 +36,7 @@ namespace Nexus
         {
             if (sung[i]) return; sung[i] = true; count++; ring[i] = 4; Vector3 p = Chime(i); for (int k = 0; k < 3; k++) Sfx.Play("hm_bell", p, .5f, 2f+.5f*k+.25f*i, 60, 0); Fx.Ring(p, Vector3.up, 1, 18, 1.4f, Fx.White, Fx.Teal, .05f); Fx.Emit(Puff.Glow, p, Vector3.up, .8f, 40, 5, .2f, 2.4f, Fx.Teal);
             if (count == 1) { t = 0; Hud.Banner("THE THREE WINDS", "Ring all three chimes before the first one falls silent"); Game.Status = () => Loc.F("Chimes {0}/3   {1:0.0} s", count, Mathf.Max(0, Limit-t)); }
-            for (int k = 0; k < 3; k++) if (!sung[k]) Fx.Beam(p, Chime(k), .5f, 2.4f, Fx.Teal*.5f, Fx.Teal*.12f); if (count < 3) return;
+            for (int k = 0; k < 3; k++) if (!sung[k]) Fx.Beam(p+Vector3.up*3, Chime(k), .10f, 2.4f, Fx.Teal*.4f, Fx.Teal*.08f); if (count < 3) return;
             bool first = Game.Profile.Raise("hm_winds"), best = Game.Profile.Beat("hm_winds", t, true); int pay = first ? 400 : 90; Game.Profile.Earn(pay); Hud.Gain(pay); Game.Profile.Learn(first ? 180 : 40); Hud.Banner(Loc.F("{0:0.0} SECONDS", t), first ? "The three winds know your name now" : best ? "Your best flight so far" : "The winds enjoyed it"); Sfx.Ui("stinger_victory", .7f); if (first) { Hud.Loot(Loc.T("Title: Friend of the Three Winds"), Looks.Rarity(Rarity.Epic), true); Harren.I.Chest(Harren.On("isle_"+(i+1)), Harren.Yaw("isle_"+(i+1)), "hm_chest_winds", 3); } Game.Save(); End();
         }
         void Update()

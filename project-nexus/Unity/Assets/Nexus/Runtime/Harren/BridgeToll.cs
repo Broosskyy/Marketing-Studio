@@ -29,7 +29,8 @@ namespace Nexus
         public int Lamps { get { int n = 0; foreach (var l in lamps) if (l && l.Alive) n++; return n; } }
         /// <summary>For tests: where to stand, and what to aim at.</summary>
         public ITarget Weak { get { foreach (var a in arms) if (a.Part.Alive) return a.Part; foreach (var l in lamps) if (l && l.Alive) return l; return heart && heart.Alive ? heart : null; } }
-        public Vector3 Palm => arms[1].Hand.position;
+        /// <summary>Where one stands to put a coin into the open hand: in front of its fingers.</summary>
+        public Vector3 Palm => B(-.3f, Road(8)+.2f, 8);
 
         public int Side => 1; public bool Alive => this && !beaten && Doing != Act.Rise && Doing != Act.Loom; public Vector3 Center => torso ? torso.TransformPoint(new Vector3(0, 5, 0)) : transform.position; public float Radius => 7; public int Surface => 2;
         bool beaten; float t, age, flash, warn, wait, tide, note; int count, turn; bool struck; Vector3 o, leanTo, aimAt, spot, stand; Quaternion q, face; float droop, high = -26, low = -26; TollHand[] hands; TollBell heart; TollSign sign; AudioSource hum;
@@ -273,18 +274,18 @@ namespace Nexus
         void Bow()
         {
             beaten = true; reached = 1; Open = 0; foreach (var h in hands) h.Open = 0; Go(Act.Kneel); Telegraph.Cancel(this, true); Telegraph.Cancel(sign, true); Ring(1.2f, .8f); Sfx.Play("boss_death", Center, .7f, .7f, 60); Sfx.Intensity(0); Game.Slow(.3f, 1.2f); Hud.Boss(false); Hud.Objective("The Bridge Toll", "Pay the toll");
-            pay = Use.Add(Vector3.zero, 5.5f, "Pay the toll", Pay, () => Doing == Act.Kneel && t > 2.6f, arms[1].Hand); var m = Mark.Add("hm_pay", "Pay the toll", "star", spot, new Color(1, .86f, .55f), () => Doing == Act.Kneel); m.T = arms[1].Hand;
+            pay = Use.Add(Palm+Vector3.up*1.2f, 4.2f, "Pay the toll", Pay, () => Doing == Act.Kneel && t > 2.6f); var m = Mark.Add("hm_pay", "Pay the toll", "star", spot, new Color(1, .86f, .55f), () => Doing == Act.Kneel); m.T = arms[1].Hand;
         }
         Use pay;
         void Kneel(float dt)
         {
             // Low over the roadway, one hand for support, the other one open.
-            high = Mathf.MoveTowards(high, -8.5f, dt*4); stand = B(0, 0, 30); leanTo = new Vector3(24, 0, 0); droop = 6; var a = arms[0]; a.Goal = B(4.6f, Road(17)+2, 17); a.GoalQ = face*Quaternion.Euler(16, 0, 0); a = arms[1]; a.Goal = B(-.3f, Road(13)+1.3f, 13); a.GoalQ = face*Quaternion.Euler(0, 0, 180); a.Haste = .8f; if (hum) hum.volume *= .5f;
+            high = Mathf.MoveTowards(high, -8.5f, dt*4); stand = B(0, 0, 30); leanTo = new Vector3(24, 0, 0); droop = 6; var a = arms[0]; a.Goal = B(4.6f, Road(17)+2, 17); a.GoalQ = face*Quaternion.Euler(16, 0, 0); a = arms[1]; a.Goal = B(-.3f, Road(15)+1.3f, 15.5f); a.GoalQ = face*Quaternion.Euler(0, 0, 180); a.Haste = .8f; if (hum) hum.volume *= .5f;
         }
         void Pay()
         {
             Use.All.Remove(pay); Mark.All.RemoveAll(m => m.Id == "hm_pay"); Go(Act.Paid); H.Velocity = Vector3.zero; Vector3 p = arms[1].Hand.position; Game.Profile.Spend(1); Sfx.Ui("coin"); Fx.Emit(Puff.Glow, p+Vector3.up, Vector3.up, .5f, 30, 2.4f, .16f, 1.8f, Fx.Amber); Fx.Light(p+Vector3.up*2, Fx.Amber, 24, 14, 1.6f); Hud.Say("Halcyon", Loc.T("All that. For one coin."), 3.4f);
-            Cam.Direct(() => Conversation.Play(HarrenTalks.Get("toll_down"), new List<Actor>(), () => { paid = true; t = 0; }), new Cam.Shot { A = B(-3.2f, Road(9)+2.1f, 6.5f), B = B(-2.6f, Road(9)+1.8f, 8), LookA = B(0, Road(14)+1.4f, 14.5f), LookB = B(0, Road(14)+3.4f, 18), Time = 4.4f, FovA = 48, FovB = 42 });
+            Cam.Direct(() => Conversation.Play(HarrenTalks.Get("toll_down"), new List<Actor>(), () => { paid = true; t = 0; }), new Cam.Shot { A = B(-3.6f, Road(1)+1.7f, 1.5f), B = B(-3.2f, Road(3)+1.5f, 3), LookA = B(.4f, Road(12)+3, 14), LookB = B(.6f, Road(14)+6.5f, 22), Time = 4.6f, FovA = 58, FovB = 54 });
         }
         bool paid, lit;
         void Paid(float dt)
