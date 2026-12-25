@@ -77,6 +77,8 @@ Blade NxBlade(GrassIn i)
 
     float macro = NxNoise(float3(root.x, ground, root.y)*.23)*.6+NxNoise(float3(root.x, ground, root.y)*1.7)*.4; float3 low = _KindRoot[kind].rgb*lerp(.86, 1.06, macro), high = lerp(_KindTip[kind].rgb, _KindTip[kind].rgb*float3(1.18, 1.06, .72), patchy)*lerp(.82, 1.16, r.y);
     if (q.y < _KindDry[kind].w*(.4+1.2*patchy)) high = _KindDry[kind].rgb*lerp(.85, 1.1, r.y);
+    // Whole patches are lusher or drier, that is what a meadow looks like from a hill.
+    float dry = smoothstep(.45, .8, NxNoise(float3(root*.031, 2))*.65+NxNoise(float3(root*.13, 4))*.35); high = lerp(high*float3(.88, .98, .92), high*float3(1.22, 1.08, .80), dry);
     float dark = lerp(.42, .85, saturate(d/70)); b.colour = lerp(low*lerp(dark, 1, smoothstep(0, .55, t)), high, smoothstep(.12, 1, t)); b.colour *= 1-.25*press; b.gloss = kb.w*t;
     int petal = (int)(saturate(NxNoise(float3(root*.17, 9))*1.5-.25)*(NX_KINDS-1)+q.y*1.3)%NX_KINDS; float3 bloom = _Bloom[petal].rgb*lerp(.85, 1.1, r.y);
     if (i.part.x > .5) b.colour = lerp(float3(.62, .36, .05), bloom, saturate(i.at.y*1.2)); else if (stem && _Bloom[0].w > .5) b.colour = lerp(b.colour, bloom, smoothstep(.45, .8, t)*.85);
@@ -88,7 +90,7 @@ GrassOut GrassVertex(GrassIn i)
 {
     GrassOut o = (GrassOut)0; Blade b = NxBlade(i); if (b.gone) { o.positionCS = float4(2, 2, 2, 1); return o; }
     o.positionWS = b.p; o.positionCS = TransformWorldToHClip(b.p); float3 v = normalize(_WorldSpaceCameraPos-b.p), l = _MainLightPosition.xyz;
-    NxAmbient a = NxAmbientAt(b.p, b.n); float3 colour = b.colour*(1-.30*_NxWeather.x), light = a.light; float open = lerp(.55, 1, b.t);
+    NxAmbient a = NxAmbientAt(b.p, b.n); float wet = _NxWeather.x > .01 ? _NxWeather.x*NxOpenSky(b.p) : 0; float3 colour = b.colour*(1-.30*wet), light = a.light; float open = lerp(.55, 1, b.t);
     #if defined(_ADDITIONAL_LIGHTS)
     // Lamps per vertex, enough for something as thin as a blade.
     InputData inputData = (InputData)0; inputData.positionWS = b.p; inputData.normalWS = b.n; float2 uv = o.positionCS.xy/max(o.positionCS.w, 1e-3)*.5+.5;
@@ -100,7 +102,7 @@ GrassOut GrassVertex(GrassIn i)
         Light lamp = GetAdditionalPerObjectLight(lightIndex, b.p); light += lamp.color*min(lamp.distanceAttenuation, NX_LAMP_MOST)*(.35+.65*saturate(dot(b.n, lamp.direction)));
     LIGHT_LOOP_END
     #endif
-    o.shade = colour*light*open; float through = pow(saturate(dot(-v, l)), 4)*b.t, glint = pow(saturate(dot(b.n, normalize(l+v))), 24)*(b.gloss+_NxWeather.x*.35);
+    o.shade = colour*light*open; float through = pow(saturate(dot(-v, l)), 4)*b.t, glint = pow(saturate(dot(b.n, normalize(l+v))), 24)*(b.gloss+wet*.35);
     o.sun = (colour*(saturate(dot(b.n, l))*.96+through*float3(1.15, 1.25, .45))+glint*.35)*_MainLightColor.rgb*NxCloudShade(b.p)*a.sun*lerp(.62, 1, b.t);
     float3 none = NxFog(0, b.p); o.fogAdd = none; o.fogMul = NxFog(1, b.p)-none; return o;
 }
@@ -115,7 +117,8 @@ half4 GrassFragment(GrassOut i) : SV_Target
     return half4((i.shade+i.sun*lit)*i.fogMul+i.fogAdd, 1);
 }
 struct GrassDepth { float4 positionCS : SV_POSITION; half3 normalWS : TEXCOORD0; };
-GrassDepth GrassDepthVertex(GrassIn i) { GrassDepth o = (GrassDepth)0; Blade b = NxBlade(i); o.normalWS = float3(0, 1, 0); o.positionCS = b.gone ? float4(2, 2, 2, 1) : TransformWorldToHClip(b.p); return o; }
+// The normal is not quite upright, so that Wet.shader does not take a lawn for a puddle.
+GrassDepth GrassDepthVertex(GrassIn i) { GrassDepth o = (GrassDepth)0; Blade b = NxBlade(i); o.normalWS = float3(.35, .94, 0); o.positionCS = b.gone ? float4(2, 2, 2, 1) : TransformWorldToHClip(b.p); return o; }
 half4 GrassDepthFragment(GrassDepth i) : SV_Target { return i.positionCS.z; }
 half4 GrassNormalsFragment(GrassDepth i) : SV_Target { return half4(i.normalWS, 0); }
 #endif

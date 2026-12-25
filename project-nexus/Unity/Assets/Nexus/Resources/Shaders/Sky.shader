@@ -12,6 +12,16 @@ Shader "Nexus/Sky"
             #include "Nexus.hlsl"
             float4 _NxSkyTop, _NxSkyMid, _NxSkyLow, _NxSunColor;
             float4 _NxRift;   // direction to the tear, w openness
+            float4 _NxSkyMore;   // thin high clouds, stars, size of the moon
+            TEXTURE2D(_NxDomeOld); TEXTURE2D(_NxDomeNew); SAMPLER(sampler_NxDomeNew);   // the clouds, see Clouds.shader
+            float4 _NxDome, _NxDomeA, _NxDomeB;   // x there are pictures, y fade from the old to the new one; way from the camera to the point each was seen from
+
+            // The picture was taken from another point and at another time: the layer is moved by the wind and by the way of the camera.
+            float2 Dome(float3 d, float2 way)
+            {
+                float up = max(NX_CLOUD_HEIGHT+260-_WorldSpaceCameraPos.y, 60); float3 p = float3(_WorldSpaceCameraPos.xz+d.xz*up/max(d.y, .012)+way, NX_CLOUD_HEIGHT+260).xzy; p = normalize(p);
+                return float2(atan2(p.z, p.x)/6.2831853, sqrt(saturate(p.y)));
+            }
 
             struct V2F { float4 positionCS : SV_POSITION; float3 dir : TEXCOORD0; };
             V2F Vertex(float4 p : POSITION) { V2F o; o.positionCS = TransformObjectToHClip(p.xyz); o.dir = p.xyz; return o; }
@@ -22,13 +32,13 @@ Shader "Nexus/Sky"
                 float s = NxStars(d*62, .11)*1.4+NxStars(d*118+9, .10)*.7; float3 tint = lerp(float3(1, .82, .66), float3(.70, .84, 1.15), NxHash3(floor(d*62)));
                 float along = dot(d, normalize(float3(.45, .35, -.82))), band = exp(-along*along*16), dust = NxFbm(d*4+float3(5, 0, 0)), knots = NxFbm(d*11);
                 float3 milky = lerp(float3(.05, .06, .12), float3(.13, .12, .17), knots)*band*smoothstep(.30, .75, dust)*1.3;
-                return (s*tint*(1+band)+milky)*night*smoothstep(.0, .25, d.y);
+                return (s*tint*(1+band)+milky)*night*smoothstep(.0, .25, d.y)*(_NxAirTint.w > .5 ? _NxSkyMore.y : 1);
             }
 
             // The moon is a lit ball with maria, only drawn while the light source is the moon.
             float3 Moon(float3 d, float3 m, out float cover)
             {
-                float3 x = normalize(cross(float3(0, 1, 0), m)), y = cross(m, x); float2 q = float2(dot(d, x), dot(d, y))/.026; float r = dot(q, q); float front = step(0, dot(d, m)); cover = smoothstep(1.06, .94, r)*front;
+                float3 x = normalize(cross(float3(0, 1, 0), m)), y = cross(m, x); float2 q = float2(dot(d, x), dot(d, y))/(.026*(_NxAirTint.w > .5 ? _NxSkyMore.z : 1)); float r = dot(q, q); float front = step(0, dot(d, m)); cover = smoothstep(1.06, .94, r)*front;
                 float glow = pow(saturate(dot(d, m)), 700)*.10+pow(saturate(dot(d, m)), 60)*.025; if (r > 1.1 || front < .5) return float3(.62, .74, 1)*glow;
                 float3 n = float3(q, -sqrt(saturate(1-r))); float light = smoothstep(-.12, .35, dot(n, normalize(float3(.62, .22, -.75)))); float maria = smoothstep(.42, .62, NxFbm(n*2.1+4)); float craters = NxFbm(n*9);
                 return float3(1.0, .98, .92)*(light*lerp(1.5, .85, maria)*(.8+.4*craters)+.02)*cover+float3(.62, .74, 1)*glow;
@@ -48,8 +58,23 @@ Shader "Nexus/Sky"
                 {
                     // High thin streaks, then the main layer with its lit edge and its shaded belly.
                     float fade = smoothstep(.012, .15, y); float2 hi = d.xz/(y+.09)*.16+_NxCloudShadow.xy*.6; float4 c1 = SAMPLE_TEXTURE2D_LOD(_NxNoiseTex, sampler_NxNoiseTex, hi, 0), c2 = SAMPLE_TEXTURE2D_LOD(_NxNoiseTex, sampler_NxNoiseTex, hi*2.7+.3, 0);
-                    float thin = smoothstep(.45, .95, c1.b*.7+c2.b*.3)*(.25+.45*_NxCloud.x)*fade; float3 lit = _NxSunColor.rgb*(isMoon > .5 ? .10 : .42)+_NxSkyLow.rgb*.55;
+                    float thin = smoothstep(.45, .95, c1.b*.7+c2.b*.3)*(.25+.45*_NxCloud.x)*fade; if (_NxAirTint.w > .5) thin = smoothstep(.40, 1, c1.b*.55+c2.b*.25+c2.r*.25)*_NxSkyMore.x*fade; float3 lit = _NxSunColor.rgb*(isMoon > .5 ? .10 : .42)+_NxSkyLow.rgb*.55;
                     col = lerp(col, lit+_NxSkyMid.rgb*.25+_NxSunColor.rgb*pow(s, 10)*.4*day, thin*.55); hidden = thin*.5;
+                    [branch] if (_NxAirTint.w > .5 && _NxDome.x > .5)
+                    {
+                        float2 at = Dome(d, _NxDomeB.xy); float4 c = SAMPLE_TEXTURE2D_LOD(_NxDomeNew, sampler_NxDomeNew, at, 0);
+                        if (_NxDome.y < .999) { float2 was = Dome(d, _NxDomeA.xy); float4 o = SAMPLE_TEXTURE2D_LOD(_NxDomeOld, sampler_NxDomeNew, was, 0); float w = lerp(o.a, c.a, _NxDome.y); c.rgb = lerp(o.rgb*o.a, c.rgb*c.a, _NxDome.y)/max(w, 1e-3); c.a = w; }
+                        if (c.a > .003)
+                        {
+                            float full = isMoon > .5 ? .38 : 1; float3 cl = _NxSunColor.rgb*c.r*full+(_NxSkyMid.rgb*.55+_NxSkyLow.rgb*.25)*c.g;
+                            cl = lerp(cl, _NxFogColor.rgb*.25+_NxSkyMid.rgb*(.30+.55*c.g)+_NxSkyLow.rgb*.15, grey*.75);
+                            cl += _NxSunColor.rgb*full*pow(s, 10)*(1-c.a)*c.a*2.2*(1-grey); cl += float3(.55, .65, 1)*_NxCloud.z*(.25+.75*c.g);
+                            // Far clouds sink into the haze of the horizon.
+                            float gone = 1-exp(-c.b*16000*(.00006+_NxFogParams.x*.12)); cl = lerp(cl, _NxSkyLow.rgb*.9+_NxFogSun.rgb*pow(s, _NxFogParams.w)*.5, gone);
+                            cl = lerp(cl, cl*float3(.95, .62, 1.25)+float3(.05, .0, .10), _NxCloud.w); float k = c.a*smoothstep(.012, .05, y); col = lerp(col, cl, k); hidden = max(hidden, k);
+                        }
+                    }
+                    else {
                     float2 uv = (_WorldSpaceCameraPos.xz+d.xz/(y+.035)*max(NX_CLOUD_HEIGHT-_WorldSpaceCameraPos.y, 50))*_NxCloudShadow.z+_NxCloudShadow.xy; float lod = saturate(1-y*3)*2;
                     float a = lerp(NxCloudAt(uv, lod), 1, smoothstep(.75, 1, _NxCloud.x)*.85); float4 fine = SAMPLE_TEXTURE2D_LOD(_NxNoiseTex, sampler_NxNoiseTex, uv*4.3+_NxCloudShadow.xy*2, lod); a = saturate(a-(1-fine.g*.6-fine.r*.4)*.55*(1-a)*step(.001, a)*(1-.8*saturate(_NxCloud.x*2-1)));
                     if (a > .001)
@@ -58,7 +83,7 @@ Shader "Nexus/Sky"
                         float3 dark = (_NxSkyMid.rgb*.62+_NxSkyTop.rgb*.22)*belly, bright = lit*1.25; float3 cl = lerp(dark, bright, light)*_NxCloud.y;
                         cl += _NxSunColor.rgb*day*pow(s, 12)*(1-a)*1.3*_NxCloud.y; cl += float3(.55, .65, 1)*_NxCloud.z*(.25+.75*fine.r)*1.2;   // silver lining, lightning
                         cl = lerp(cl, cl*float3(.95, .62, 1.25)+float3(.05, .0, .10), _NxCloud.w); float k = a*fade*.96; col = lerp(col, cl, k); hidden = max(hidden, k);
-                    }
+                    } }
                 }
                 col += bodies*(1-hidden);
                 if (_NxCloud.w > .01 && y > .05) // Fold weather: a few squares of the other reality hang in the air
@@ -70,6 +95,12 @@ Shader "Nexus/Sky"
                     float3 r = normalize(_NxRift.xyz), u = normalize(cross(float3(0, 1, 0), r)), w = cross(r, u); float2 q = float2(dot(d, u), dot(d, w))/max(dot(d, r), .05); float2 c = floor(q*70)/70; float f = step(0, dot(d, r));
                     float shape = abs(c.x+.10*sin(c.y*9+1)+.05*sin(c.y*31))-(.02+.17*_NxRift.w*saturate(1-abs(c.y)*1.5)*(.6+.8*NxHash(c*13))); float in_ = step(shape, 0)*f; float rim = saturate(1-abs(shape)*22)*f*_NxRift.w;
                     float r2 = NxHash(floor(q*35)+floor(_Time.y*6)*.1); float3 pal = NxPalette[(int)(NxHash(floor(q*35)+2)*5)]; col = lerp(col, float3(.02, .005, .06)+pal*step(.86, r2)*2.4, in_); col += rim*float3(.25, 1.9, 2.4)*(.7+.3*sin(_Time.y*9)); col += float3(.9, .05, .45)*exp(-abs(q.x)*5)*exp(-abs(q.y)*2)*_NxRift.w*.5*f;
+                }
+                [branch] if (_NxSkyMore.w > .01)
+                {
+                    // A rainbow stands opposite the sun, red outside, the faint second one the other way round.
+                    float c = degrees(acos(clamp(dot(d, -sun), -1, 1))), b1 = (c-40.6)/2.2, b2 = (53.4-c)/3.2; float3 h1 = saturate(1-abs(b1-float3(.85, .52, .18))*3.2)*step(0, b1)*step(b1, 1.2), h2 = saturate(1-abs(b2-float3(.85, .52, .18))*3.2)*step(0, b2)*step(b2, 1.2);
+                    col += (h1*.30+h2*.07+step(c, 40.8)*.018)*_NxSkyMore.w*_NxSunColor.rgb*smoothstep(-.02, .08, y)*(1-hidden*.6);
                 }
                 // Haze and mist rise a little above the horizon.
                 float haze = saturate(1-exp(-(_NxFogParams.x*900+_NxMist.x*160)*exp(-max(y, 0)*14))); col = lerp(col, _NxFogColor.rgb+_NxFogSun.rgb*pow(s, _NxFogParams.w), haze*.8);

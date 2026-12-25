@@ -142,6 +142,45 @@ void NxShiny(float3 p, inout float3 n, float3 v, float mask, inout float3 albedo
 }
 
 struct NxSurface { float3 albedo; float metallic, smoothness, occlusion, alpha, coat; float3 normalWS, emission; };
+
+// Fallen leaves in the open, in drifts as the wind leaves them. Drawn into the ground, so they cost no geometry.
+void NxLitter(float3 p, float d, float drift, inout NxSurface s)
+{
+    float density = _NxLeafA.w*smoothstep(.42, .72, drift)*.55*smoothstep(38, 24, d); if (density < .004 || _NxRoofAt.z < .5) return; float open = NxOpenSky(p); if (open < .1) return;
+    float px = d*.0016;
+    [loop] for (int k = 0; k < 2; k++)
+    {
+        float2 q = p.xz*(3.1+k*1.3)+k*7.7, c = floor(q), f = q-c-.5; float h = NxHash(c+k*31), h2 = NxHash(c.yx+17.3), h3 = NxHash(c+91.7); if (h > density*open) continue;
+        float2 o = f-(float2(h2, h3)-.5)*.5; float sn, cs; sincos(h3*40+h2*6, sn, cs); o = float2(o.x*cs-o.y*sn, o.x*sn+o.y*cs)/(3.1+k*1.3); float l = .050+.028*h2, x = abs(o.x)/l, w = l*.52*(1-x*x)*(1+.22*sin(o.x*190)*step(.5, h3));
+        float in_ = smoothstep(px+.0015, -.0005, abs(o.y)-w)*step(x, 1), rib = smoothstep(.0035, .001, abs(o.y))*saturate(1-d/7); float3 leaf = lerp(_NxLeafA.rgb, _NxLeafB.rgb, h2)*lerp(.62, 1.15, h3)*(1-.35*rib);
+        s.albedo = lerp(s.albedo, leaf, in_*.95); s.smoothness = lerp(s.smoothness, .28, in_); s.normalWS = normalize(lerp(s.normalWS, float3(sn*.25*sign(o.y), 1, cs*.25*sign(o.y)), in_*.8));
+    }
+}
+// What years do to a surface: large stains so that no two places look the same, a second look at the texture against its repetition, dirt that climbs up from the ground, streaks below edges, fine grain close to the eye.
+void NxAged(NxVaryings i, float3 n, float3 t, float3 b, float2 uv, inout NxSurface s)
+{
+    float3 p = i.positionWS; float d = distance(p, _WorldSpaceCameraPos), flat_ = smoothstep(.75, .95, n.y), wall = 1-smoothstep(.2, .5, abs(n.y)); if (s.metallic > .6 || _Detail.y > .05) return;   // metal and everything with a coat of paint: cars move, and stains fixed in the world would run over them
+    #ifndef NX_FOLIAGE
+    // Ground: broad worn and stained areas, cooler where it is dark.
+    [branch] if (flat_ > .01)
+    {
+        float4 a = SAMPLE_TEXTURE2D(_NxNoiseTex, sampler_NxNoiseTex, p.xz*.0041+.13), c = SAMPLE_TEXTURE2D(_NxNoiseTex, sampler_NxNoiseTex, p.zx*.021+.4), e = SAMPLE_TEXTURE2D(_NxNoiseTex, sampler_NxNoiseTex, p.xz*.13);
+        float broad = a.r*.6+c.r*.4, spots = smoothstep(.62, .80, c.g*.6+e.r*.4); float3 other = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv.yx*.29+.37).rgb; float seen = dot(other, float3(.3, .6, .1));
+        s.albedo *= lerp(1, lerp(.80, 1.14, smoothstep(.25, .75, broad))*lerp(1, seen*1.45+.02, .40), flat_); s.albedo *= lerp(1, lerp(float3(.90, .95, 1.03), float3(1.04, 1, .94), smoothstep(.3, .7, broad)), flat_);
+        s.albedo *= 1-.26*spots*flat_; s.smoothness = saturate(s.smoothness*lerp(1, lerp(.75, 1.35, c.r), flat_));
+        [branch] if (_NxLeafA.w > .01 && flat_ > .9 && d < 38 && _NxQuality.w > .5) NxLitter(p, d, a.g*.5+e.g*.5, s);
+    }
+    // Walls: dirt from the splashing rain at the foot, long faint streaks further up.
+    [branch] if (wall > .01)
+    {
+        float along = p.x+p.z; float4 a = SAMPLE_TEXTURE2D(_NxNoiseTex, sampler_NxNoiseTex, float2(along*.11, p.y*.05)), c = SAMPLE_TEXTURE2D(_NxNoiseTex, sampler_NxNoiseTex, float2(along*.31, p.y*.012+.3));
+        float foot = saturate(1-i.positionOS.y/(.35+a.r*1.3))*step(-.4, i.positionOS.y); foot *= foot; float streak = smoothstep(.55, .85, c.r)*.5+smoothstep(.6, .9, a.g)*.3;
+        s.albedo *= lerp(1, float3(.60, .55, .48), foot*.62*wall); s.albedo *= 1-.20*streak*wall; s.albedo *= lerp(1, lerp(.90, 1.08, a.r), wall); s.smoothness *= 1-.4*foot*wall;
+    }
+    #endif
+    // Grain of the material where the texture runs out of detail.
+    [branch] if (d < 9 && _NxQuality.w > .5) { float3 g = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv*5.3+.2), _Surface.z); s.normalWS = normalize(s.normalWS+(t*g.x+b*g.y)*.45*saturate((9-d)/6)); }
+}
 NxSurface NxEvaluate(NxVaryings i, float3 viewWS)
 {
     NxSurface s; float2 uv = i.uv*_Surface.w+_Scroll.xy*_Time.y; float edge; NxClipReveal(i.positionOS, edge);
@@ -157,11 +196,12 @@ NxSurface NxEvaluate(NxVaryings i, float3 viewWS)
     float macro = NxNoise(i.positionWS*.23)*.6+NxNoise(i.positionWS*1.7)*.4; s.albedo *= lerp(.86, 1.06, macro); s.albedo *= lerp(float3(.72, .68, .63), 1, saturate(ao*1.25)); s.smoothness *= lerp(.75, 1, ao);
     s.emission = _Emission.rgb;
     #ifdef NX_WORLD
-    float up = saturate(s.normalWS.y), wetness = _NxWeather.x*saturate(.35+up);
+    [branch] if (_NxAirTint.w > .5) NxAged(i, n, t, b, uv, s);
+    float up = saturate(s.normalWS.y), wetness = _NxWeather.x*saturate(.35+up); if (wetness > .001) wetness *= NxOpenSky(i.positionWS);
     if (wetness > .001)
     {
         // A film of water darkens and polishes everything, flat ground collects puddles that fill with the rain.
-        float level = NxNoise(float3(i.positionWS.xz*.35, 3))*.75+NxNoise(float3(i.positionWS.xz*1.3, 8))*.25, puddle = smoothstep(.70-.16*_NxWeather.x, .78-.16*_NxWeather.x, level)*step(.96, i.normalWS.y);
+        float puddle = NxPuddle(i.positionWS.xz)*step(.96, i.normalWS.y);
         s.albedo *= 1-.45*wetness; s.metallic *= 1-puddle*wetness*.8; s.smoothness = lerp(s.smoothness, lerp(.78, .97, puddle), wetness*lerp(.7, 1, puddle)); float3 flatN = i.normalWS;
         if (_NxQuality.z > .5 && _NxWeather.w > .01 && puddle > .01) { float2 r = NxRipples(i.positionWS.xz, _NxWeather.w)*saturate(1-distance(i.positionWS, _WorldSpaceCameraPos)/28); flatN = normalize(flatN+float3(r.x, 0, r.y)*.22); }
         s.normalWS = normalize(lerp(s.normalWS, flatN, puddle*wetness));
@@ -192,11 +232,19 @@ half4 NxForward(NxVaryings i) : SV_Target
 }
 
 NxVaryings NxShadowVertex(NxAttributes i) { NxVaryings o = NxVertex(i); o.positionCS = NxShadowClip(o.positionWS, o.normalWS); return o; }
+#ifdef NX_CUTOUT
+// A clump of leaves is one card. Smaller leaves cut into it from the border and tear holes, so the outline is no longer that of a card.
+float NxLeafAlpha(float2 uv)
+{
+    uv *= _Surface.w; float a = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).a; if (_NxAirTint.w < .5 || _Detail.z < .01) return a;
+    float2 q = float2(uv.x*.8-uv.y*.6, uv.x*.6+uv.y*.8)*2.6; float small = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, q).a, open = SAMPLE_TEXTURE2D_LOD(_NxNoiseTex, sampler_NxNoiseTex, uv*.9+.21, 0).g; return a*lerp(1, small, smoothstep(.42, .62, open));
+}
+#endif
 void NxAlphaClip(NxVaryings i)
 {
     float e; NxClipReveal(i.positionOS, e);
     #ifdef NX_CUTOUT
-    clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv*_Surface.w).a-_Detail.w);
+    clip(NxLeafAlpha(i.uv)-_Detail.w);
     #endif
 }
 half4 NxDepthFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NX_LENS(i) NxPeek(i.positionWS, i.positionCS.xy); NxOwnBody(i.positionCS.xy); NxAlphaClip(i); return i.positionCS.z; }
@@ -204,7 +252,7 @@ float4 NxMotionFragment(NxMotionVaryings i) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(i); float e; NxClipReveal(i.positionOS, e);
     #ifdef NX_CUTOUT
-    clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv*_Surface.w).a-_Detail.w);
+    clip(NxLeafAlpha(i.uv)-_Detail.w);
     #endif
     return NxMotionOutput(i);
 }

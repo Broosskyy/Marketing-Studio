@@ -1,33 +1,33 @@
 {"places": [
 {"id": "meridian", "rise": 6, "set": 19.8, "height": 52, "turn": 196, "moon": 46,
  "warmth": 0.35, "warm": 1, "contrast": 3, "colour": 5, "shadow": "#DCE8FF", "light": "#FFF8EE", "split": 0.75,
- "size": 2300, "tower": 1.0, "cirrus": 0.55, "cover": 0.02,
+ "size": 3000, "tower": 1.0, "cirrus": 0.35, "cover": -0.12,
  "extinct": "#9CC8FF", "layer": 0.0052, "ground": 0, "mist": 0.45, "mistHour": 6.8, "stars": 1, "moonSize": 1, "wind": 1, "shafts": 1,
- "paint": [{"mat": "meadow", "color": "#83A55E"}, {"mat": "grass", "color": "#78A158"}, {"mat": "grassblade", "color": "#86A04C"}],
+ "paint": [{"mat": "meadow", "color": "#5A7646"}, {"mat": "grass", "color": "#567444"}, {"mat": "grassblade", "color": "#6C8446"}],
  "leaves": 0.55, "pollen": 0.25, "leaf": "#C8742C", "leaf2": "#D8A0A0",
  "clear": 5, "haze": 1.5, "overcast": 2, "rain": 1.6, "storm": 0.5, "shortest": 200, "longest": 420,
  "keys": [
- {"h": 0, "sun": "#8FB0F0", "power": 0.62, "top": "#111E46", "mid": "#263C70", "low": "#3D5080", "fog": "#24345A", "haze": "#2E4070", "glow": 0.3, "density": 0.001},
- {"h": 5.2, "sun": "#9CB2E6", "power": 0.6, "top": "#1A2B58", "mid": "#4A5888", "low": "#B0808A", "fog": "#525C7E", "haze": "#C08070", "glow": 0.4, "density": 0.0013},
+ {"h": 0, "sun": "#8FB0F0", "power": 0.82, "top": "#111E46", "mid": "#2A427B", "low": "#43588D", "fog": "#24345A", "haze": "#2E4070", "glow": 0.3, "density": 0.001},
+ {"h": 5.2, "sun": "#9CB2E6", "power": 0.82, "top": "#1A2B58", "mid": "#4A5888", "low": "#B0808A", "fog": "#525C7E", "haze": "#C08070", "glow": 0.4, "density": 0.0013},
  {"h": 6.3, "sun": "#FF9462", "power": 1.1, "top": "#2C4E8C", "mid": "#8C94B8", "low": "#FFB890", "fog": "#A09AAE", "haze": "#FF9A68", "glow": 0.9, "density": 0.0013},
  {"h": 7.6, "sun": "#FFCC98", "power": 2.2, "top": "#2A64AE", "mid": "#80ACD6", "low": "#F2DAC2", "fog": "#ACC2D4", "haze": "#FFCC98", "glow": 0.55, "density": 0.001},
  {"h": 11, "sun": "#FFF3E0", "power": 3.0, "top": "#1A58AE", "mid": "#5A9CDA", "low": "#C0DCEE", "fog": "#9CBEDC", "haze": "#FFF2DC", "glow": 0.22, "density": 0.00065},
  {"h": 15, "sun": "#FFEACA", "power": 2.9, "top": "#1C57A9", "mid": "#629DD4", "low": "#CEDDE6", "fog": "#A2BDD4", "haze": "#FFE6BC", "glow": 0.32, "density": 0.0007},
  {"h": 17.4, "sun": "#FFCB8E", "power": 2.6, "top": "#285AA2", "mid": "#82A8CE", "low": "#FFDEB4", "fog": "#B6B9C2", "haze": "#FFC07C", "glow": 0.75, "density": 0.0009},
- {"h": 18.7, "sun": "#FF9E5C", "power": 1.95, "top": "#294A8E", "mid": "#8C8CB2", "low": "#FFB67C", "fog": "#9C8C9C", "haze": "#FF9450", "glow": 1.0, "density": 0.0011},
+ {"h": 18.7, "sun": "#FF9E5C", "power": 1.95, "top": "#294A8E", "mid": "#8E95B6", "low": "#FFB67C", "fog": "#9C8C9C", "haze": "#FF9450", "glow": 1.0, "density": 0.0011},
  {"h": 19.6, "sun": "#FF7048", "power": 0.9, "top": "#223876", "mid": "#745F90", "low": "#F48A6E", "fog": "#726080", "haze": "#FF6E50", "glow": 0.75, "density": 0.0012},
- {"h": 20.6, "sun": "#98ACE8", "power": 0.62, "top": "#152350", "mid": "#364478", "low": "#62588A", "fog": "#344068", "haze": "#403C66", "glow": 0.3, "density": 0.0011},
- {"h": 24, "sun": "#8FB0F0", "power": 0.62, "top": "#111E46", "mid": "#263C70", "low": "#3D5080", "fog": "#24345A", "haze": "#2E4070", "glow": 0.3, "density": 0.001}
+ {"h": 20.6, "sun": "#98ACE8", "power": 0.82, "top": "#152350", "mid": "#3B4B84", "low": "#6C6198", "fog": "#344068", "haze": "#403C66", "glow": 0.3, "density": 0.0011},
+ {"h": 24, "sun": "#8FB0F0", "power": 0.82, "top": "#111E46", "mid": "#2A427B", "low": "#43588D", "fog": "#24345A", "haze": "#2E4070", "glow": 0.3, "density": 0.001}
  ]},
 {"id": "harrenmark", "mood": "harrenmark", "rise": 5.2, "set": 20.8, "height": 58, "turn": 158, "moon": 40,
  "warmth": 1, "warm": 1, "contrast": 3, "colour": 4, "shadow": "#DEEAFF", "light": "#FFF6E4", "split": 0.7,
- "size": 2900, "tower": 1.35, "cirrus": 0.3, "cover": 0.05,
+ "size": 3400, "tower": 1.3, "cirrus": 0.22, "cover": -0.08,
  "extinct": "#A4CCFF", "layer": 0.0034, "ground": 0, "mist": 0.75, "mistHour": 6.2, "stars": 1.35, "moonSize": 1.15, "wind": 1.25, "shafts": 1.2,
  "leaves": 0.12, "pollen": 1, "leaf": "#8FA848", "leaf2": "#E8E4D0",
  "clear": 7, "haze": 1, "overcast": 1.5, "rain": 1, "storm": 0.5, "shortest": 240, "longest": 480,
  "keys": [
- {"h": 0, "sun": "#9CB6F4", "power": 0.62, "top": "#0F1C46", "mid": "#23407A", "low": "#40588C", "fog": "#24385E", "haze": "#34487C", "glow": 0.3, "density": 0.0007},
- {"h": 4.4, "sun": "#A0B4E8", "power": 0.58, "top": "#1A3064", "mid": "#4A6494", "low": "#B48C98", "fog": "#56688C", "haze": "#C48C7C", "glow": 0.4, "density": 0.0009},
+ {"h": 0, "sun": "#9CB6F4", "power": 0.82, "top": "#0F1C46", "mid": "#264686", "low": "#46619A", "fog": "#24385E", "haze": "#34487C", "glow": 0.3, "density": 0.0007},
+ {"h": 4.4, "sun": "#A0B4E8", "power": 0.82, "top": "#1A3064", "mid": "#516EA3", "low": "#C69AA7", "fog": "#56688C", "haze": "#C48C7C", "glow": 0.4, "density": 0.0009},
  {"h": 5.6, "sun": "#FF9C68", "power": 1.1, "top": "#2F5A9C", "mid": "#94A8C8", "low": "#FFC49C", "fog": "#AEB0BE", "haze": "#FFA874", "glow": 0.9, "density": 0.001},
  {"h": 7, "sun": "#FFD4A0", "power": 2.2, "top": "#2A6CBE", "mid": "#84B8E2", "low": "#F6E2C8", "fog": "#B4CCDC", "haze": "#FFD8A4", "glow": 0.55, "density": 0.0008},
  {"h": 11, "sun": "#FFF6E6", "power": 3.05, "top": "#1C5EC0", "mid": "#5FA8EA", "low": "#C8E4F6", "fog": "#A2C8E8", "haze": "#FFF6E2", "glow": 0.2, "density": 0.00045},
@@ -35,7 +35,7 @@
  {"h": 18, "sun": "#FFCE88", "power": 2.7, "top": "#2A60AC", "mid": "#88B0D4", "low": "#FFE2B0", "fog": "#C0C4C0", "haze": "#FFCA7C", "glow": 0.8, "density": 0.0007},
  {"h": 19.6, "sun": "#FFA254", "power": 2.0, "top": "#2B4F98", "mid": "#8E92B8", "low": "#FFBC78", "fog": "#A8969C", "haze": "#FF9C4C", "glow": 1.05, "density": 0.0009},
  {"h": 20.5, "sun": "#FF7848", "power": 0.95, "top": "#203E84", "mid": "#6A689C", "low": "#F29678", "fog": "#6E6A8C", "haze": "#FF7C54", "glow": 0.75, "density": 0.0009},
- {"h": 21.6, "sun": "#9CB0EC", "power": 0.62, "top": "#142A62", "mid": "#355290", "low": "#7A7AAA", "fog": "#3C4E7C", "haze": "#58548C", "glow": 0.3, "density": 0.0008},
- {"h": 24, "sun": "#9CB6F4", "power": 0.62, "top": "#0F1C46", "mid": "#23407A", "low": "#40588C", "fog": "#24385E", "haze": "#34487C", "glow": 0.3, "density": 0.0007}
+ {"h": 21.6, "sun": "#9CB0EC", "power": 0.82, "top": "#142A62", "mid": "#3A5A9E", "low": "#8686BB", "fog": "#3C4E7C", "haze": "#58548C", "glow": 0.3, "density": 0.0008},
+ {"h": 24, "sun": "#9CB6F4", "power": 0.82, "top": "#0F1C46", "mid": "#264686", "low": "#46619A", "fog": "#24385E", "haze": "#34487C", "glow": 0.3, "density": 0.0007}
  ]}
 ]}

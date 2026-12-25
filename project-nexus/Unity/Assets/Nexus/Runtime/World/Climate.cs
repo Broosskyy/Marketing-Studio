@@ -207,12 +207,14 @@ namespace Nexus
         public static Sky Next(Sky now)
         {
             var d = to.Def;
+            // Haze belongs to the morning, thunder to the late afternoon.
+            float morning = Look.Hour > 4.5f && Look.Hour < 9 ? 2.5f : 1, sultry = Look.Hour > 14 && Look.Hour < 20 ? 1.8f : .5f;
             switch (now)
             {
-                case Sky.Clear: return Draw((Sky.Haze, d.haze), (Sky.Overcast, d.overcast));
+                case Sky.Clear: return Draw((Sky.Haze, d.haze*morning), (Sky.Overcast, d.overcast));
                 case Sky.Haze: return Draw((Sky.Clear, d.clear), (Sky.Overcast, d.overcast));
                 case Sky.Overcast: return Draw((Sky.Clear, d.clear), (Sky.Rain, d.rain*2));
-                case Sky.Rain: return Draw((Sky.Overcast, d.overcast), (Sky.Clear, d.clear*.4f), (Sky.Storm, d.storm));
+                case Sky.Rain: return Draw((Sky.Overcast, d.overcast), (Sky.Clear, d.clear*.4f), (Sky.Storm, d.storm*sultry));
                 case Sky.Storm: return Sky.Rain;
                 default: return Sky.Clear;
             }
