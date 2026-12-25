@@ -90,7 +90,7 @@ class Run:
             except FileNotFoundError:           # a test round is just replacing it, the next run brings it
                 self.waits.append(item.id)
                 continue
-            judged = item.judge if item.judge is not None else [item.body, None if item.kind in ('bild', 'video') else item.summary, {k: v for k, v in item.data.items() if k not in ('path', 'group')} if item.kind not in ('bild', 'video') else None]
+            judged = item.judge if item.judge is not None else [item.body, None if item.kind in ('bild', 'video') else item.summary, {k: v for k, v in item.data.items() if k not in ('path', 'group', 'decide', 'decide_sort')} if item.kind not in ('bild', 'video') else None]
             meta = sha({k: getattr(item, k) for k in FIELDS})
             job = Job(item, source, sha(source, judged), meta)
             done = [self.state.done.get(s) for s in source]

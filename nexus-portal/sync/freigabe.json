@@ -27,6 +27,28 @@
   {"quelle": ["runde", "alt024"], "muster": "troops/{nr:zahl}_role_{wer}.png", "grund": "Die eigene Figur verdeckt den Gegner"},
   {"quelle": ["runde", "alt024"], "muster": "signs/{nr:zahl}_sign_warden_burst.png", "grund": "Die eigene Figur verdeckt den Gegner"}
  ],
+ "entscheidungen": [
+   {"inhalt": "dokument-entscheidungen-halt-1", "frage": "Fünf Fragen, von denen die nächste Produktion abhängt. Antworte im Kommentar, zum Beispiel: „1: 4, 2: A, 3: A1 K2 L6, 4: ja, 5: ja“ oder „alles wie empfohlen“."},
+   {"inhalt": "einstieg-empfehlung", "frage": "Soll das Spiel so beginnen?"},
+   {"inhalt": "figur-a1", "frage": "Vorgeschlagen als eines der ersten drei neuen Wesen. Soll die Eidritterin zuerst richtig spielbar werden?"},
+   {"inhalt": "figur-k2", "frage": "Vorgeschlagen als eines der ersten drei neuen Wesen. Soll die Perlenschnur zuerst richtig spielbar werden?"},
+   {"inhalt": "figur-l6", "frage": "Vorgeschlagen als eines der ersten drei neuen Wesen. Soll der Umlauf zuerst richtig spielbar werden?"},
+   {"inhalt": "region-harrenmark", "frage": "Vorgeschlagen als zweite Welt nach Meridian. Einverstanden?"},
+   {"inhalt": "universum-setzland", "frage": "Vorgeschlagen als fremdes Gegenstück zu Harrenmark. Einverstanden?"},
+   {"inhalt": "pilot-e", "frage": "Welche Bildsprache soll für alle Welten gelten, A Werkstück oder B Gemalt? Schreib es in den Kommentar."},
+   {"inhalt": "pilot-a", "frage": "Überzeugt dich dieser Versuch so weit, dass wir darauf aufbauen?"},
+   {"inhalt": "pilot-b", "frage": "Überzeugt dich dieser Versuch so weit, dass wir darauf aufbauen?"},
+   {"inhalt": "pilot-c", "frage": "Überzeugt dich dieser Versuch so weit, dass wir darauf aufbauen?"},
+   {"inhalt": "pilot-d", "frage": "Überzeugt dich dieser Versuch so weit, dass wir darauf aufbauen?"},
+   {"inhalt": "pilot-f", "frage": "Überzeugt dich dieser Versuch so weit, dass wir darauf aufbauen?"},
+   {"inhalt": "pilot-g", "frage": "Überzeugt dich dieser Versuch so weit, dass wir darauf aufbauen?"},
+   {"inhalt": "vergleich-bewegung", "frage": "Sieht das Laufen jetzt richtig aus?"},
+   {"inhalt": "vergleich-waffenhaltung", "frage": "Liegen die Waffen jetzt richtig in den Händen? Die offenen Fälle stehen dabei."},
+   {"inhalt": "vergleich-nahkampf", "frage": "Wirken die Schläge jetzt überzeugend?"},
+   {"inhalt": "vergleich-kamera", "frage": "Ist die Kamera so angenehm?"},
+   {"inhalt": "vergleich-licht", "frage": "Ist die Nacht jetzt hell genug und die Stimmung noch da?"},
+   {"inhalt": "film-kampf", "frage": "Bitte mit Ton ansehen: Wie wirken Kampf und Klang auf dich?"}
+ ],
  "regeln": [
   {"quelle": "dokumente", "muster": "figuren/familie_{x}.jpg", "abschnitt": "figuren", "art": "bild", "herkunft": "konzept", "stand": "geplant", "eigen": false},
   {"quelle": "dokumente", "muster": "figuren/pilot_{nr}_ansichten.jpg", "abschnitt": "figuren", "art": "bild", "herkunft": "konzept", "stand": "geplant", "kennung": "figur-{nr}-ansichten", "titel": "{nr}: Ansichten", "text": "Entwurf in mehreren Ansichten.", "zu": "figur-{nr}", "gruppe": "ansichten"},

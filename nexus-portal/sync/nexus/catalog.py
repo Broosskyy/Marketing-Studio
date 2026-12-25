@@ -274,6 +274,11 @@ class Catalog:
             if item.parent and item.parent not in self.items:
                 item.parent = None
         self.board = self.guard.tree(self.board, 'Startseite')
+        for n, q in enumerate(self.rules.get('entscheidungen', [])):
+            if q['inhalt'] in self.items:
+                self.items[q['inhalt']].data.update(decide=q['frage'], decide_sort=n)
+            else:
+                self.problems.append(f'freigabe.json, entscheidungen: Den Inhalt {q["inhalt"]} gibt es nicht')
         return self
 
 

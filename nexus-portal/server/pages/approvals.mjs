@@ -8,13 +8,14 @@ import { STATUS } from '../status.mjs';
 import { videoTag } from './parts.mjs';
 import { reviewBar, reviewForm } from './item.mjs';
 import { row } from './sections.mjs';
-import { dressed, queue, urlsFor, view, withQuery } from './shared.mjs';
+import { dressed, judgeable, queue, urlsFor, view, withQuery } from './shared.mjs';
 
 function selected(ctx) {
   const { lib, query } = ctx;
   const section = SECTIONS[query.get('bereich')] ? query.get('bereich') : null;
   const status = STATUS[query.get('stand')] ? query.get('stand') : null;
-  return { section, status, list: queue(lib).filter((i) => (!section || i.section === section) && (!status || i.state.status === status)) };
+  // Without a filter only what needs the owner, with one everything that can be judged and has this status.
+  return { section, status, list: queue(lib, status ? judgeable : undefined).filter((i) => (!section || i.section === section) && (!status || i.state.status === status)) };
 }
 
 const suffix = ({ section, status }, more = {}) => {
@@ -25,6 +26,7 @@ const suffix = ({ section, status }, more = {}) => {
 export const approvals = view(async (ctx) => {
   const { lib } = ctx;
   const all = queue(lib);
+  const every = queue(lib, judgeable);
   const pick = selected(ctx);
   const done = lib.items.filter((i) => !i.state.derived && ['freigegeben', 'abgelehnt', 'ueberarbeitung'].includes(i.state.status))
     .sort((a, b) => Date.parse(b.state.review.created_at) - Date.parse(a.state.review.created_at));
@@ -34,8 +36,8 @@ export const approvals = view(async (ctx) => {
   const urls = await urlsFor(ctx, shown);
   const seen = shown.filter((i) => pictureOf(i));
   const bare = shown.filter((i) => !pictureOf(i));
-  const amount = (s) => (['freigegeben', 'abgelehnt', 'ueberarbeitung'].includes(s) ? done : all).filter((i) => i.state.status === s && (!pick.section || i.section === pick.section)).length;
-  const sections = Object.keys(SECTIONS).filter((s) => (settled ? done : all).some((i) => i.section === s));
+  const amount = (s) => (['freigegeben', 'abgelehnt', 'ueberarbeitung'].includes(s) ? done : every).filter((i) => i.state.status === s && (!pick.section || i.section === pick.section)).length;
+  const sections = Object.keys(SECTIONS).filter((s) => (settled ? done : pick.status ? every : all).some((i) => i.section === s));
   return {
     title: 'Freigaben', active: '/freigaben',
     body: h`<div class="stueck-kopf"><h1>Freigaben</h1><p class="leise">Jede Beurteilung gilt für genau eine Fassung.</p></div>
@@ -73,6 +75,7 @@ export const single = view(async (ctx) => {
 <div class="einzeln-text"><h1><a href="/i/${now.id}">${now.title}</a></h1>
 <div class="karte-zeile">${statusLabel(now.state.status)}<span class="leise">${KINDS[now.kind]}, Fassung ${now.rev}</span>${stageLabel(now.stage)}</div>
 ${wish && h`<p><b>Dein Wunsch vom ${date(wish.created_at)}:</b> ${wish.text ?? 'ohne Text'}</p>`}
+${now.data.decide && h`<p class="frage">${now.data.decide}</p>`}
 ${now.revs.at(-1)?.note && h`<p>${now.revs.at(-1).note}</p>`}
 ${now.summary && h`<p>${now.summary}</p>`}
 <p class="knopf-reihe"><a class="knopf klein" href="${next(now.id)}" data-weiter-knopf>${icon('rechts')}Überspringen</a>${now.rev > 1 && h`<a class="knopf klein" href="/i/${now.id}/fassungen">${icon('vergleiche')}Mit Fassung ${now.rev - 1} vergleichen</a>`}</p></div>

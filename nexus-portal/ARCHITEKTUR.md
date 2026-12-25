@@ -61,6 +61,7 @@ Die Edge Function besitzt den Dienstschlüssel von Supabase selbst, er wird nirg
 - `maturity`: `zwischenstand` `final`
 - `id`: Kleinbuchstaben, Ziffern, `.`, `_`, `-`, 1 bis 120 Zeichen, beginnt mit Buchstabe oder Ziffer
 - `data.path` (alle Arten, freiwillig): Pfad der Quelle innerhalb des Projekts mit `/`, nie mit Laufwerk. Verweise und Bilder in Dokumenten (`[x](MASTERPLAN.md)`, `![](bilder/a.jpg)`) werden darüber aufgelöst: relativ zu `data.path` des Dokuments, Ziel ist der Inhalt mit diesem `data.path`.
+- `data.decide` (freiwillig): die Frage an den Besitzer, höchstens 400 Zeichen, `data.decide_sort`: ihre Reihenfolge. Steht in `sync/freigabe.json` unter `entscheidungen`. In der Warteschlange „Freigaben“ steht nur, was eine Frage hat, was nach einem Änderungswunsch überarbeitet wurde und was nach einer Beurteilung eine neue Fassung bekam. Alles andere Neue zeigt der Filter „Neu“.
 - Dateirollen in `files`: `thumb` (≤ 480 px breit, WebP) `view` (≤ 1600 px, WebP) `full` (volle Auflösung) `video` (H.264, faststart) `poster` `data` (CSV/JSON)
   `[{"role","path","type","bytes","w","h","seconds","fps","audio"}]` (`seconds`, `fps`, `audio: true|false` nur bei Videos), Pfad im Speicher `<sha256 der ersten 16 Stellen>/<rolle>.<endung>`: gleicher Inhalt, gleicher Pfad, kein doppeltes Hochladen.
 - `kind=vergleich`: `data.pairs` = `[{"before": <item>, "after": <item>, "label"}]`, `data.metrics` = `[{"name","before","after","unit","better":"low|high","source"}]`. Messwerte kommen immer aus einer Datei und nennen sie.

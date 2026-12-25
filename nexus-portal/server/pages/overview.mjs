@@ -63,9 +63,9 @@ ${ctx.query.get('willkommen') && h`<p class="meldung gut" role="status">${icon('
   <p class="lage-sync">${phase.done ?? 0} von ${phase.total} Schritten fertig</p>`}
   ${(board.summary || phase.text) && h`<p class="lage-text">${board.summary ?? phase.text}</p>`}
 </section>
-${wait.length > 0 ? h`<a class="wartet" href="/freigaben/einzeln">${icon('freigegeben')}<div><b>${count(wait.length, 'Inhalt wartet', 'Inhalte warten')} auf dich</b><span>${[
-    ['ueberarbeitet', 'überarbeitet'], ['offen', 'mit neuer Fassung'], ['neu', 'neu'],
-  ].map(([s, text]) => [wait.filter((i) => i.state.status === s).length, text]).filter(([n]) => n).map(([n, text]) => `${n} ${text}`).join(', ')}</span></div>${icon('rechts')}</a>` : lib.items.length > 0 && h`<p class="meldung gut">${icon('freigegeben')}<span>Alles beurteilt. Gerade wartet nichts auf dich.</span></p>`}
+${wait.length > 0 ? h`<a class="wartet" href="/freigaben/einzeln">${icon('freigegeben')}<div><b>${count(wait.length, 'Entscheidung wartet', 'Entscheidungen warten')} auf dich</b><span>${[
+    ['ueberarbeitet', 'überarbeitet'], ['offen', 'mit neuer Fassung'], ['neu', 'noch nicht beurteilt'],
+  ].map(([s, text]) => [wait.filter((i) => i.state.status === s).length, text]).filter(([n]) => n).map(([n, text]) => `${n} ${text}`).join(', ')}</span></div>${icon('rechts')}</a>` : lib.items.length > 0 && h`<p class="meldung gut">${icon('freigegeben')}<span>Gerade wartet keine Entscheidung auf dich.</span></p>`}
 ${!lib.items.length && empty('Noch wurde nichts synchronisiert. Sobald das Werkzeug am PC einmal gelaufen ist, erscheinen hier Bilder, Videos und Berichte.')}
 
 ${lead && h`<section aria-label="Neuestes Bild"><div class="aufmacher">${card(lead, urls, { fit: true, eager: true, large: true, note: h`<span class="leise">${when(lead.revised_at, ctx.now)}</span>` })}</div></section>`}

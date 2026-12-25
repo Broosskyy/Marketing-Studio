@@ -119,6 +119,7 @@ ${full && urls[full.path] && h`<button class="knopf klein" type="button" data-te
 <a class="knopf klein" href="${downloadUrl(urls[full.path], fileName(item, full))}" download>${icon('laden')}Original, ${bytes(full.bytes)}</a>`}
 <a class="knopf klein" href="/pakete/neu?items=${item.id}">${icon('pakete')}Paket</a></div>`}
 ${labels(item)}
+${item.data.decide && h`<p class="frage absatz">${item.data.decide}</p>`}
 ${item.summary && !(item.kind === 'dokument' && text) && h`<p class="lang absatz">${item.summary}</p>`}
 ${facts([Number.isFinite(item.data.size_m) && { name: 'Größe', value: meters(item.data.size_m) }, item.data.family && item.kind !== 'dokument' && { name: 'Familie', value: item.data.family }, ...(item.data.facts ?? []), ...(item.data.compare ?? [])].filter(Boolean))}
 ${item.kind === 'problem' && h`<p class="absatz"><span class="schild">${icon(item.data.state === 'geloest' ? 'bestanden' : 'warnung')}${item.data.state === 'geloest' ? 'Gelöst' : 'Offen'}</span> ${item.data.severity && h`<span class="schild">${SEVERITIES[item.data.severity]}</span>`}</p>`}

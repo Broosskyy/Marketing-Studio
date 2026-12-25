@@ -50,6 +50,7 @@ function readItem(raw, problems) {
   item.sort = raw.sort ?? null;
   const data = raw.data ?? {};
   if (!isObject(data)) bad('data', 'muss ein Objekt sein');
+  else if (data.decide !== undefined && data.decide !== null && (typeof data.decide !== 'string' || data.decide.length > 400)) bad('data.decide', 'muss ein Text mit höchstens 400 Zeichen sein');
   else if (JSON.stringify(data).length > 400_000) bad('data', 'zu groß');
   else if (data.path !== undefined && data.path !== null && (typeof data.path !== 'string' || LOCAL_PATH.test(data.path))) bad('data.path', 'nur ein Pfad innerhalb des Projekts mit /');
   else for (const [name, fits] of Object.entries(LISTS)) if (data[name] !== undefined && data[name] !== null && !(Array.isArray(data[name]) && data[name].every(fits))) bad(`data.${name}`, fits === isText ? 'muss eine Liste aus Texten sein' : 'muss eine Liste aus Objekten sein');

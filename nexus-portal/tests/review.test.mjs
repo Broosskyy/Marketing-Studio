@@ -48,6 +48,18 @@ for (const kind of KINDS_OF_STORE) {
       assert.match(old.message, /für sie zählt das nicht/);
     });
 
+    test('only questions and what was judged before wait for the owner', async () => {
+      await p.bring(picture('still'), picture('frage', { data: { decide: 'Soll das so bleiben?', decide_sort: 0 } }));
+      const queue = await p.text('GET', '/freigaben', { cookie: phone });
+      assert.match(queue, /data-id="frage"/);
+      assert.doesNotMatch(queue, /data-id="still"/);
+      assert.match(await p.text('GET', '/freigaben?stand=neu', { cookie: phone }), /data-id="still"/, 'everything new stays within reach');
+      assert.match(await p.text('GET', '/freigaben/einzeln?i=frage', { cookie: phone }), /Soll das so bleiben\?/);
+      assert.match(await p.text('GET', '/i/frage', { cookie: phone }), /Soll das so bleiben\?/);
+      await p.judge(phone, { item: 'frage', rev: 1, status: 'freigegeben' });
+      assert.doesNotMatch(await p.text('GET', '/freigaben', { cookie: phone }), /data-id="frage"/);
+    });
+
     test('a wish for a change needs words, and the next revision says it is done', async () => {
       assert.equal((await p.judge(phone, { item: 'b', rev: 1, status: 'ueberarbeitung' })).code, 400);
       assert.equal((await p.judge(phone, { item: 'b', rev: 1, status: 'ueberarbeitung', text: 'Heller', x: 0.25, y: 0.123456 })).status, 'ueberarbeitung');

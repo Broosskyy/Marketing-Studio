@@ -11,13 +11,15 @@ const VISIT_GAP = 30 * 60_000;
 const REVIEWED = new Set(['eintrag', 'bild', 'video', 'vergleich', 'dokument', 'build']);
 const ORDER = { ueberarbeitet: 0, offen: 1, neu: 2, in_pruefung: 3 };
 
-export const waiting = (item) => REVIEWED.has(item.kind) && WAITING.has(item.state.status);
+export const judgeable = (item) => REVIEWED.has(item.kind) && WAITING.has(item.state.status);
+// Only what needs the owner waits: a question was asked, a wish is done, or something already judged has changed since.
+export const waiting = (item) => judgeable(item) && Boolean(item.data.decide || item.state.status === 'ueberarbeitet' || item.reviews.some((r) => r.by === 'owner' && r.status));
 
 // What can be judged at a glance comes first, reading comes last.
 const LOOK = ['eintrag', 'vergleich', 'video', 'bild', 'build', 'dokument'];
-export function queue(lib) {
-  return lib.items.filter(waiting).sort((a, b) => a.spaeter - b.spaeter
-    || ORDER[a.state.status] - ORDER[b.state.status] || LOOK.indexOf(a.kind) - LOOK.indexOf(b.kind) || Date.parse(b.revised_at) - Date.parse(a.revised_at) || a.sort - b.sort || a.id.localeCompare(b.id));
+export function queue(lib, which = waiting) {
+  return lib.items.filter(which).sort((a, b) => a.spaeter - b.spaeter
+    || ORDER[a.state.status] - ORDER[b.state.status] || (a.data.decide_sort ?? 1e6) - (b.data.decide_sort ?? 1e6) || LOOK.indexOf(a.kind) - LOOK.indexOf(b.kind) || Date.parse(b.revised_at) - Date.parse(a.revised_at) || a.sort - b.sort || a.id.localeCompare(b.id));
 }
 
 // A visit ends after half an hour without a page. "Since the last visit" counts from the end of the one before.
