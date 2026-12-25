@@ -141,7 +141,7 @@ namespace Nexus
                 case "lock": { Vector3[] at = { new Vector3(0, .5f, .15f), new Vector3(0, 1.15f, .25f), new Vector3(.32f, 1.5f, 0), new Vector3(-.32f, 1.5f, 0) }; Vector3 q = root.TransformPoint(at[locks%4]); locks++; Sfx.Play("oath_lock", q, .9f, .9f+.05f*locks, 9); Fx.Flare(q, 1.5f, .12f, Gold, Fx.White); Fx.Emit(Puff.Spark, q, root.forward+Vector3.up*.5f, .9f, 9, 5, .045f, .35f, Gold); break; }
                 case "seal": Sfx.Play("oath_seal", Mid, 1, 1, 14); Fx.Flare(root.TransformPoint(new Vector3(0, 1.36f, .3f)), 2.4f, .25f, Gold, Fx.White); lightK = 3; break;
                 case "shield": Sfx.Play("oath_lock", shield.transform.position, 1, .72f, 10); Fx.Flare(shield.transform.position, 2.2f, .18f, Gold, Fx.White); Fx.Emit(Puff.Spark, shield.transform.position, root.forward, .9f, 12, 5, .05f, .4f, Gold); break;
-                case "sword": Sfx.Play("oath_draw", Mid, 1, 1, 12); rig.Do("ultimate_release", 1.25f, false, .3f); Charge = 1; break;
+                case "sword": Sfx.Play("oath_draw", Mid, 1, 1, 12); rig.Do("melee_3", 1.1f); Charge = 1; break;
                 case "done":
                     if (Leaving) { Sfx.Play("oath_lock", Mid, .5f, .6f); break; } K = 1; Sfx.Play("oath_wave", Mid, 1, 1, 16); Fx.Wave(Pos+Vector3.up*.15f, 6.5f, .6f, Gold*.6f, Fx.White); Fx.Shock(Pos, 6.5f, .7f, Gold*.8f); Fx.Smoke(Pos, 1.1f, new Color(.75f, .7f, .62f, .5f), 7, 1.4f); Fx.Emit(Puff.Spark, Pos+Vector3.up*.2f, Vector3.up, 1, 26, 8, .06f, .6f, Gold, 1.2f); cape.Lift = 1; if (Live) Cam.Quake(Mid, .3f, 24); lightK = 2.6f; break;
                 case "open": Sfx.Play("oath_open", Mid, 1, 1, 12); Fx.Flare(c, 2.6f, .25f, Gold, Fx.White); Fx.Emit(Puff.Spark, c, Vector3.up, 1, 20, 5, .05f, .6f, Gold, .4f); break;

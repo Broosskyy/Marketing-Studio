@@ -30,7 +30,7 @@ namespace Nexus
             var f = new Forge(); Vector3 p = Harren.On("isle_1")+Quaternion.Euler(0, Harren.Yaw("isle_1"), 0)*new Vector3(-2.4f, 0, .6f); if (Kit.Ground(p, out var g, 3, 5)) p = g.point; f.At(new Vector3(0, .74f, 0)).Solid(Forge.Column(14, .56f, .56f, -.03f, .03f), .012f); f.At(new Vector3(0, .36f, 0)).Solid(Forge.Column(10, .09f, .06f, -.36f, .36f), .02f); foreach (int s in new[] { -1, 1 }) f.At(new Vector3(.95f*s, .23f, 0)).Solid(Forge.Column(10, .24f, .20f, -.23f, .23f), .02f);
             f.Slot = 1; foreach (int s in new[] { -1, 1 }) f.At(new Vector3(.27f*s, .79f, .1f)).Turn(b => new Vector2(.035f+.018f*b, .09f*b), 14, 6); f.At(new Vector3(0, .77f, -.16f)).Turn(b => new Vector2(Mathf.Lerp(.05f, .09f, Mathf.Sin(b*Mathf.PI)), .22f*b), 16, 10); f.Slot = 2; f.At(new Vector3(.02f, .772f, .30f), Quaternion.Euler(0, 14, 0)).Solid(Forge.Block(new Vector3(.11f, .003f, .075f)), .001f);
             var t = Garb.Fit(f.Make("table", transform, PilotMats.Of("hm_wood", "#6A4A30", "wood", .6f, 0, .22f, "#94704B", .5f), Garb.Brass, PilotMats.Of("hm_paper", "#E6D8B8", null, 1, 0, .1f))); t.SetPositionAndRotation(p, Quaternion.Euler(0, Harren.Yaw("isle_1")+20, 0)); var c = t.gameObject.AddComponent<BoxCollider>(); c.center = Vector3.up*.4f; c.size = new Vector3(1.1f, .8f, 1.1f);
-            Use.Add(p+Vector3.up, 2.4f, "Look at the table", () => { Harren.I.Found(7, "A table for two, and one cup is still warm"); Hud.Say("Halcyon", Loc.T("The note says: \"I waited until the tea was ready. I will wait again tomorrow.\" It is dated tomorrow."), 7); }, () => Harren.Inside);
+            seat = p; Use.Add(p+Vector3.up, 2.9f, "Look at the table", () => { Harren.I.Found(7, "A table for two, and one cup is still warm"); Hud.Say("Halcyon", Loc.T("The note says: \"I waited until the tea was ready. I will wait again tomorrow.\" It is dated tomorrow."), 7); }, () => Harren.Inside);
         }
         public void Sing(int i)
         {
@@ -39,9 +39,12 @@ namespace Nexus
             for (int k = 0; k < 3; k++) if (!sung[k]) Fx.Beam(p+Vector3.up*3, Chime(k), .10f, 2.4f, Fx.Teal*.4f, Fx.Teal*.08f); if (count < 3) return;
             bool first = Game.Profile.Raise("hm_winds"), best = Game.Profile.Beat("hm_winds", t, true); int pay = first ? 400 : 90; Game.Profile.Earn(pay); Hud.Gain(pay); Game.Profile.Learn(first ? 180 : 40); Hud.Banner(Loc.F("{0:0.0} SECONDS", t), first ? "The three winds know your name now" : best ? "Your best flight so far" : "The winds enjoyed it"); Sfx.Ui("stinger_victory", .7f); if (first) { Hud.Loot(Loc.T("Title: Friend of the Three Winds"), Looks.Rarity(Rarity.Epic), true); Harren.I.Chest(Harren.On("isle_"+(i+1)), Harren.Yaw("isle_"+(i+1)), "hm_chest_winds", 3); } Game.Save(); End();
         }
+        Vector3 seat; float steam;
         void Update()
         {
             var h = Game.Hero; if (!Harren.Inside || !h) { if (Active) End(); return; } if (!ready) { if (!Harren.Crossing) Fill(); return; } if (!chimes[0]) return; float dt = Time.deltaTime;
+            // One cup is still warm: the steam can be seen from the chime.
+            if ((steam -= dt) < 0 && (h.Center-seat).sqrMagnitude < 2500) { steam = .16f; Fx.Emit(Puff.Smoke, seat+Vector3.up*.95f, Vector3.up, .1f, 1, .35f, .16f, 2.2f, new Color(1, .96f, .88f, .5f)); }
             for (int i = 0; i < 3; i++)
             {
                 float d = (h.Center-Chime(i)).sqrMagnitude; if (d > 40000 && ring[i] <= 0) continue;

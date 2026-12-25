@@ -21,6 +21,7 @@ namespace Nexus
                 yield return Wait(.5f); yield return Shot("folk_"+p.Id); Cam.Skip(); yield return null;
             }
             // a row of villagers and armour on the open field
+            if (Harren.Has("line_field")) { h.Teleport(Harren.On("line_field")+Vector3.up*.2f, 0); yield return Wait(1.5f); }
             var row = new GameObject("row").transform; Vector3 o = h.transform.position+new Vector3(0, 0, 9); var names = new List<Rig>();
             for (int i = 0; i < 11; i++) { var m = Harren.Sample(i, row); Vector3 q = o+new Vector3((i-5)*1.05f, 2, 0); if (Kit.Ground(q, out var g, 3, 20)) q = g.point; m.transform.SetPositionAndRotation(q, Quaternion.Euler(0, 180, 0)); var r = Rig.On(m); r.Play("idle", 0); names.Add(r); }
             for (int turn = 0; turn < 2; turn++)

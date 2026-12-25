@@ -42,7 +42,7 @@ namespace Nexus
                 Climb = .8f, Vault = .6f, Hard = 16, Keep = .7f, Hurt = 0, Roll = 0, Thud = 2.4f, Slam = 1.8f,
             };
             var v = new VoiceDef { Step = "ember_step", StepVolume = .8f, Ground = .9f, GroundPitch = .7f, Rustle = "ember_grind", RustleVolume = .35f, Land = "ember_land", LandHeavy = "ember_land", LandHard = 10, Slide = "slide_heavy", Dash = "ember_swing", DashPitch = .9f };
-            Add(new BodyPlan { Id = "ember", Name = "Emberheart", Weight = WeightClass.Giant, Height = 1.8f, Radius = .34f, Mass = 900, Move = m, Voice = v, Gait = Gaits.Get("golem"), Camera = new CameraDef { Height = 3.0f, Distance = 7.2f, Side = 1.1f, AimDistance = 5.6f, AimSide = 1.6f, FlyDistance = 9, Near = 2.2f } },
+            Add(new BodyPlan { Id = "ember", Name = "Emberheart", Weight = WeightClass.Giant, Height = 1.8f, Radius = .34f, Mass = 900, Move = m, Voice = v, Gait = Gaits.Get("golem"), Camera = new CameraDef { Height = 3.1f, Distance = 8.8f, Side = 1.2f, AimDistance = 6.8f, AimSide = 1.6f, FlyDistance = 9, Near = 2.2f } },
                 new BodySocket { Id = "hand", Bone = "hand_r", For = SocketFor.Wield | SocketFor.Arm, Ways = new[] { Carry.Hand }, X = .60f, Y = .42f, Z = .1f, Reach = 1.6f, Bear = 4 }, Sockets.Core(.62f, "chest"),
                 Sockets.On("back", "chest", SocketFor.Trunk | SocketFor.Store | SocketFor.Drape, 0, .70f, -.4f, 1.2f, 1), Sockets.On("crown", "head", SocketFor.Crown | SocketFor.Emit, 0, .98f, .3f));
         }

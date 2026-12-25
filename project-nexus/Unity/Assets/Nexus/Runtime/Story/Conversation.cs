@@ -217,8 +217,27 @@ namespace Nexus
             }
             shot.A = Clear(shot.LookA, shot.A);
             shot.B = Clear(shot.LookB, shot.B);
+            // Never closer than an arm to a head: in a narrow place both are seen from further away, from the side that has the most room.
+            if (Mathf.Min(Mathf.Min((shot.A-s).magnitude, (shot.B-s).magnitude), Mathf.Min((shot.A-o).magnitude, (shot.B-o).magnitude)) < .9f)
+            {
+                Vector3 mid = (s+o)*.5f, best = shot.A; float far = 0;
+                for (int i = 0; i < 6; i++)
+                {
+                    Vector3 to = Clear(mid, mid+Quaternion.AngleAxis(new[] { 0, 180, 40, -40, 140, -140 }[i], Vector3.up)*right.normalized*3.6f+Vector3.up*(i < 2 ? .4f : .7f));
+                    float m = Mathf.Min((to-s).magnitude, (to-o).magnitude);
+                    if (m > far+.15f) { far = m; best = to; }
+                }
+                shot.A = best;
+                shot.B = Vector3.Lerp(best, mid, .06f);
+                shot.LookA = shot.LookB = Vector3.Lerp(mid, s, .35f)-Vector3.up*.12f;
+                shot.FovA = 44;
+                shot.FovB = 42;
+            }
+            Face = s;
             Cam.Direct(null, shot);
         }
+        /// <summary>Head of whoever speaks. Lamps right beside it are turned down meanwhile.</summary>
+        public static Vector3 Face { get; private set; }
         /// <summary>Share of the way to the camera that is free.</summary>
         static float Room(Vector3 from, Vector3 to) => (Clear(from, to)-from).magnitude/Mathf.Max(.01f, (to-from).magnitude);
         static Vector3 Clear(Vector3 from, Vector3 to)
