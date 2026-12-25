@@ -40,7 +40,7 @@ Shader "Nexus/Cloud"
                 [loop] for (int s = 0; s < most; s++)
                 {
                     if (t >= end || cover > .985) break; float3 p = o+dir*t; float d = Body(p); if (d > .12) { t += d-.06; continue; }
-                    float n = Tear(p), edge = d+(n-.30)*_Puff.y*1.7+(1-rev)*(.25+n*.75); float dens = saturate(-edge*7); float walk = clamp(abs(edge)*.6, .035, .10);
+                    float n = Tear(p), edge = d+(n-.30)*_Puff.y*1.7+(1-rev)*(.25+n*.75); float dens = saturate(-edge*11); float walk = clamp(abs(edge)*.6, .035, .10);
                     if (dens > .002)
                     {
                         // The sun has to come through what lies between: one look toward it is enough.
