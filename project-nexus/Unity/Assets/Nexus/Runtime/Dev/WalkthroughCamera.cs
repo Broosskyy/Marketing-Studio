@@ -534,7 +534,7 @@ namespace Nexus
         IEnumerator Lifts()
         {
             var h = Game.Hero;
-            Vector3 at = World.On("plaza_center")+new Vector3(14, 0, 24);
+            Vector3 at = World.On("plaza_center")+new Vector3(14, 0, 2);
             foreach (Vector3 by in new[] { Vector3.up*7, Vector3.right*9, new Vector3(5, 4, 3) })
             {
                 var plate = Kit.Spawn("city/pk_mover", null).transform;
@@ -658,12 +658,12 @@ namespace Nexus
                 if (Wanted("mirror") && name == "suit") yield return Scene("beside a mirror", Mirrors());
                 if (Wanted("street"))
                 {
-                    yield return Place(World.On("plaza_center")+new Vector3(0, 0, 34), Vector3.forward);
+                    yield return Place(World.On("plaza_center")+new Vector3(0, 0, 2), Vector3.forward);
                     yield return Scene("street "+name, Street(name == "heavy" ? 25 : 30));
                 }
             }
             yield return Dress(Form.Suit, "halcyon");
-            Vector3 open = World.On("plaza_center")+new Vector3(0, 0, 34);
+            Vector3 open = World.On("plaza_center")+new Vector3(0, 0, 2);
             if (Wanted("fight"))
             {
                 yield return Place(open, Vector3.forward);

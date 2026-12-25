@@ -11,7 +11,7 @@ namespace Nexus
         IEnumerator Troops()
         {
             var h = Game.Hero;
-            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
+            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 2);
             Game.God = true;
             yield return Stealth(at);
             yield return Hearing(at);

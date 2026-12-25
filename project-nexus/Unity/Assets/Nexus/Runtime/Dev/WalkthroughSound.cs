@@ -243,7 +243,7 @@ namespace Nexus
             h.Change(Form.Suit, true);
 
             // ---- weapons: every gun shoots, loads, runs dry; every blade cuts air and metal
-            Vector3 square = World.On("plaza_center")+new Vector3(0, 0, 34);
+            Vector3 square = World.On("plaza_center")+new Vector3(0, 0, 2);
             foreach (var g in Catalog.All.Where(x => x.Slot == Slot.Weapon).ToList())
             {
                 Game.Profile.Add(g.Id, 1, true);

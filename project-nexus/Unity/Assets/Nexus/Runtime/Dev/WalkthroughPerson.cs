@@ -9,7 +9,7 @@ namespace Nexus
         /// <summary>Character editor: every body with every hairstyle and outfit, face sliders, all buttons, the hero with an own look.</summary>
         IEnumerator Person()
         {
-            Game.Hero.Teleport(World.On("plaza_center")+Vector3.forward*30, 0); yield return Wait(.5f); int bugs = errors; var S = Showroom.I; S.Tailor(); yield return Wait(2); Check("character editor opens", Hud.Screen == "person" && S.Draft != null);
+            Game.Hero.Teleport(World.On("plaza_center")+Vector3.forward*2, 0); yield return Wait(.5f); int bugs = errors; var S = Showroom.I; S.Tailor(); yield return Wait(2); Check("character editor opens", Hud.Screen == "person" && S.Draft != null);
             S.Custom = true; foreach (var b in PersonLook.Bodies)
             {
                 S.Draft.body = b.Id; S.Draft.Clean(); S.Fit(); yield return null; var m = S.Shown; Check($"{b.Id} is there", m && m.nodes.Any(n => n.name == "head")); if (!m) continue; string missing = "";

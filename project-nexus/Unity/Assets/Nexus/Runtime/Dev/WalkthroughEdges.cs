@@ -19,7 +19,7 @@ namespace Nexus
 
         IEnumerator Edges()
         {
-            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
+            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 2);
             yield return Bright(at, 12);
             Game.Profile.Unequip(Slot.Pet);     // the moth shoots at everybody near and its hits would be taken for blows behind the back
             var t = new StringBuilder(EdgeHead);

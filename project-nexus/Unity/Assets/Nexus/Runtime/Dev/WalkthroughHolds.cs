@@ -29,7 +29,7 @@ namespace Nexus
 
         IEnumerator Holds()
         {
-            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
+            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 2);
             yield return Bright(at, 12);
             Eye(420, 420, 26);
             settle = 1;                                       // the first picture after a jump of the camera is blurred

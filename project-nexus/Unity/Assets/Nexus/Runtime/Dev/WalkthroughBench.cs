@@ -12,7 +12,7 @@ namespace Nexus
         IEnumerator TestBench()
         {
             var S = Showroom.I; var B = Bench.I; int bugs = errors;
-            Game.Hero.Teleport(World.On("plaza_center")+Vector3.forward*30, 0);
+            Game.Hero.Teleport(World.On("plaza_center")+Vector3.forward*2, 0);
             yield return Wait(.5f);
             S.Enter();
             yield return Wait(2);

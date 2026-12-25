@@ -14,7 +14,7 @@ namespace Nexus
     {
         IEnumerator HandsPart()
         {
-            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
+            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 2);
             yield return Bright(at, 12);
             Eye(420, 420, 30);
             settle = 1;

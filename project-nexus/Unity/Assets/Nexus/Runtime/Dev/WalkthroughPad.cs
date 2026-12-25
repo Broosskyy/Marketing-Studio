@@ -76,7 +76,7 @@ namespace Nexus
         IEnumerator PadMenus()
         {
             Game.God = true;
-            Game.Hero.Teleport(World.On("plaza_center")+Vector3.forward*30, 0);
+            Game.Hero.Teleport(World.On("plaza_center")+Vector3.forward*2, 0);
             var p = Game.Profile;
             foreach (var d in Catalog.All) if (!p.Owns(d.Id)) p.Add(d.Id, 1, true);       // long lists; nothing about unlocking is claimed here
             // the window of a test run is rarely the active one, devices would sleep then
@@ -196,7 +196,7 @@ namespace Nexus
             yield return Wait(1.5f);
 
             // ---- the pad button that closes a menu does nothing in the game
-            Game.Hero.Teleport(World.On("plaza_center")+Vector3.forward*30, 0);
+            Game.Hero.Teleport(World.On("plaza_center")+Vector3.forward*2, 0);
             yield return Wait(.6f);
             Hud.Open("pause", null);
             yield return null;

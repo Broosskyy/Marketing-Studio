@@ -27,7 +27,7 @@ namespace Nexus
         {
             var h = Game.Hero;
             Game.God = true;
-            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
+            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 2);
             var pictured = new HashSet<string>();
             Game.Profile.Unequip(Slot.Pet);
             Telegraph.Records.Clear();
@@ -273,7 +273,7 @@ namespace Nexus
         IEnumerator BlowPart()
         {
             var h = Game.Hero;
-            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
+            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 2);
             Game.God = true;
             Game.Profile.Unequip(Slot.Pet);     // the moth hits the same enemy and would mix with the blow that is looked at
             var graded = new List<string>();
@@ -443,7 +443,7 @@ namespace Nexus
         {
             var h = Game.Hero;
             Game.God = false;
-            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
+            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 2);
             var fights = new (string name, Action spawn)[]
             {
                 ("pixel creatures", () => { Up<Skitter>(-5, 16); Up<Skitter>(0, 18); Up<Skitter>(5, 16); Up<Lancer>(-8, 22); Up<Lancer>(8, 22); Up<Kite>(0, 22, 8); Up<Brute>(3, 26); }),

@@ -32,7 +32,7 @@ namespace Nexus
             Game.God = true;
             Game.Profile.Unequip(Slot.Pet);
             Gone();
-            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
+            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 2);
             if (Kit.Ground(at, out var g, 4, 8)) at = g.point;
             yield return Place(at-Vector3.forward*30, Vector3.back);
             float shake = Settings.Shake;

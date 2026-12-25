@@ -21,7 +21,7 @@ namespace Nexus
         IEnumerator Grips()
         {
             var h = Game.Hero;
-            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 34);
+            Vector3 at = World.On("plaza_center")+new Vector3(0, 0, 2);
             yield return Bright(at, 12);
             Eye(400, 400, 30);
             RenderPipelineManager.beginCameraRendering += Shown;
