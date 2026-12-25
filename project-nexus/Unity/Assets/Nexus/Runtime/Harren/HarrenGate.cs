@@ -55,6 +55,7 @@ namespace Nexus
             foreach (var r in gate.GetComponentsInChildren<MeshRenderer>()) if (r.name == "banners" || r.name == "seal") r.gameObject.layer = gate.gameObject.layer;
         }
 
+        float quiet;
         /// <summary>Near the gate: get the country ready, let the disc breathe, and once show that it woke.</summary>
         void Threshold(Hero h)
         {
@@ -67,7 +68,9 @@ namespace Nexus
             if (!open || Game.State != Mode.Play) return;
             if (d < Near) Wake();
             if (hum == null && d < 60) { hum = Sfx.Loop("portal_loop", cityGate.transform, 6); hum.volume = .35f*Sfx.Effects; }
-            if (shown || d > 48 || Director.Busy || Busy(h) || Cam.Directing || Conversation.Active || Hud.Blocking || Game.Profile.Flag("hm_gate")) return;
+            // A chapter that has just ended keeps its last moment: the gate waits for some quiet.
+            if (Director.Busy) quiet = Time.time+12;
+            if (shown || d > 48 || Time.time < quiet || Director.Busy || Busy(h) || Cam.Directing || Conversation.Active || Hud.Blocking || Game.Profile.Flag("hm_gate")) return;
             shown = true;
             Game.Profile.Raise("hm_gate");
             StartCoroutine(Awaken());
