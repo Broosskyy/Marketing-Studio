@@ -9,7 +9,7 @@ namespace Nexus
         /// <summary>0..1 how hot it is, and how far the crust is closed.</summary>
         public float Heat { get; private set; } public float Crust { get; private set; }
         static readonly List<ITarget> near = new List<ITarget>(); readonly List<ITarget> split = new List<ITarget>();
-        public override float Pace => Now == null ? Guarding ? .4f : 1 : Now == Def.Ultimate || Now.Id == "fissure" || Now.Id == "boulder" ? 0 : Now.Heavy ? .15f : .35f;
+        public override float Pace => Now == null ? Guarding ? .4f : Chase : Now == Def.Ultimate || Now.Id == "fissure" || Now.Id == "boulder" ? 0 : Now.Heavy ? .15f : .35f;
 
         /// <summary>A loose stone: in the hand, on its way, or flying to its place when the giant puts itself together.</summary>
         sealed class Rock { public Transform T; public NxModel M; public TrailRenderer Trail; public int Kind; public float Life, Age, Size; public Vector3 V, From, At; public BeingAct Act; public float Damage; public void Free() { Kind = 0; if (T) T.gameObject.SetActive(false); } }
@@ -21,15 +21,16 @@ namespace Nexus
         }
 
         void Swing(string clip, float hit) => rig.Do(clip, Mathf.Clamp(Telegraph.Moment(clip, "hit")/Mathf.Max(.05f, hit), .4f, 2));
-        void Step_(float reach, float push) { float gap = Turn(reach+2.4f); if (gap > reach-1.6f) H.Velocity += Ahead*Mathf.Min((gap-reach+2)*3.5f, push); }
+        protected override float Hunter => .55f;
+        void Step_(float reach, float push) { float gap = Turn(reach+3.6f); if (gap > reach-1.6f) H.Velocity += Ahead*Mathf.Min((gap-reach+2)*3.5f, push); }
         protected override void Start(BeingAct a)
         {
             glow = Mathf.Max(glow, a.Heavy ? 1.9f : 1.4f);
             switch (a.Id)
             {
-                case "fist_right": Step_(a.Reach, 7); Swing("heavy_1", a.Hit); Sfx.Play("ember_swing", Mid, .9f, 1, 9); break;
-                case "fist_left": Step_(a.Reach, 7); Swing("heavy_2", a.Hit); Sfx.Play("ember_swing", Mid, .9f, .92f, 9); break;
-                case "hammer": Step_(a.Reach, 8); Swing("heavy_3", a.Hit); Sfx.Play("ember_swing", Mid, 1, .75f, 11); break;
+                case "fist_right": Step_(a.Reach, 10); Swing("heavy_1", a.Hit); Sfx.Play("ember_swing", Mid, .9f, 1, 9); break;
+                case "fist_left": Step_(a.Reach, 10); Swing("heavy_2", a.Hit); Sfx.Play("ember_swing", Mid, .9f, .92f, 9); break;
+                case "hammer": Step_(a.Reach, 11); Swing("heavy_3", a.Hit); Sfx.Play("ember_swing", Mid, 1, .75f, 11); break;
                 case "fissure": Turn(a.Reach); Swing("boss_stamp", a.Hit); Sfx.Play("ember_swing", Mid, .9f, .7f, 10); break;
                 case "boulder":
                     {
