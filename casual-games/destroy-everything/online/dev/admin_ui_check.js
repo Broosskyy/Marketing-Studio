@@ -80,6 +80,20 @@ function totp(secret, step) {
   await open('support', 'offen'); await shot('support'); await page.click('tbody tr.click >> nth=0'); await page.waitForSelector('textarea[aria-label=Antwort]');
   await page.fill('textarea[aria-label=Antwort]', 'Antwort aus dem UI-Test'); await page.click('button:text("Antworten")'); await page.waitForSelector('.bubble.support >> text=Antwort aus dem UI-Test');
   await shot('ticket'); expect(true, 'support request answered');
+  // price promotion on a package, ready-made event with its theme
+  await open('products', 'Neues Paket');
+  const row = 'tr:has-text("set_neon")';
+  await page.click(`${row} button:text-is("Aktion")`); await page.fill('dialog [name=price]', '5,99'); await page.click('#dialog-ok'); await page.waitForTimeout(400);
+  expect(!(await page.textContent(row)).includes('5,99'), 'a promotion above the normal price is refused');
+  errors.splice(errors.findIndex((e) => String(e).includes('400')), 1);  // the browser notes the refusal that was wanted here
+  await open('products', 'Neues Paket');
+  await page.click(`${row} button:text-is("Aktion")`); await page.fill('dialog [name=price]', '2,99'); await shot('promotion'); await page.click('#dialog-ok'); await page.waitForSelector(`${row}:has-text("Aktion 2,99")`);
+  await page.click(`${row} button:text("Aktion beenden")`); await page.waitForFunction(() => ![...document.querySelectorAll('tr')].some((r) => r.textContent.includes('set_neon') && r.textContent.includes('2,99')));
+  expect((await page.textContent('tr:has-text("event_winter")')).includes('Winter'), 'promotion started and ended, event package names its theme');
+  await open('events', 'Neues Event'); await page.click('button:text("Vorlage Winter-Event")');
+  expect(await page.inputValue('dialog [name=theme]') === 'winter' && (await page.inputValue('dialog [name=title_de]')) === 'Winter-Event' && (await page.inputValue('dialog [name=ends]')) > (await page.inputValue('dialog [name=starts]')), 'event template fills in the form');
+  await shot('event_template'); await page.click('#dialog-ok'); await page.waitForSelector('tr:has-text("Winter-Event"):has-text("+25 %")');
+  await page.click('tr:has-text("Winter-Event") button:text("Löschen")'); await page.click('#dialog-ok'); await page.waitForTimeout(400);
   await open('events', 'Neues Event'); await page.click('button:text("Neues Event")'); await page.fill('dialog [name=title_de]', 'UI-Event'); await page.fill('dialog [name=title_en]', 'UI event'); await page.fill('dialog [name=coin_bonus]', '25');
   await page.click('#dialog-ok'); await page.waitForSelector('tr:has-text("UI-Event"):has-text("+25 %")');
   await page.click('tr:has-text("UI-Event") button:text("Löschen")'); await page.click('#dialog-ok'); await page.waitForTimeout(500);

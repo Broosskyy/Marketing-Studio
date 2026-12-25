@@ -43,7 +43,7 @@ SAVE_KEEP = 10            # revisions kept per player (older ones are removed)
 
 CONFIG_DEFAULTS = {
     "maintenance": False, "news_de": "", "news_en": "",
-    "shop_enabled": False, "ads_enabled": False,
+    "shop_enabled": False, "spotlight": True, "ads_enabled": False,
     "ad_cap_revive": 10, "ad_cap_double_coins": 5,
     "latest_code": 0, "min_code": 0, "latest_version": "", "url_android": "", "url_web": "", "url_play": "", "url_ios": "",
     "support_email": "", "legal_imprint": "", "legal_privacy": "",
@@ -91,13 +91,13 @@ def set_config(db,changes):
 def public_config(db,now):
     c=config(db)
     return {"maintenance":c["maintenance"],"news":{"de":c["news_de"],"en":c["news_en"]},
-        "shop_enabled":c["shop_enabled"],"ads_enabled":c["ads_enabled"],"events":community.live_events(db,now),
+        "shop_enabled":c["shop_enabled"],"spotlight":store.spotlight(db,now) if c["shop_enabled"] and c["spotlight"] else [],"ads_enabled":c["ads_enabled"],"events":community.live_events(db,now),
         "google_client_id":google_api.client_id(),"min_code":c["min_code"]}
 
 def site_info(db,now,realtime):
     """Everything the website shows without signing in. Empty links mean: not available yet."""
     c=config(db)
-    catalogue=[{k:p[k] for k in ("id","title_de","title_en","text_de","text_en","pay","price","items","coins","crystals","scrap","badge")} for p in store.products(db) if store.on_sale(p,now)]
+    catalogue=[{k:p[k] for k in ("id","title_de","title_en","text_de","text_en","pay","price","items","coins","crystals","scrap","badge","theme","ends","was")} for p in store.offers(db,now)]
     return {"downloads":{"web":c["url_web"],"play":c["url_play"],"apk":c["url_android"],"ios":c["url_ios"]},"version":c["latest_version"],
         "news":{"de":c["news_de"],"en":c["news_en"]},"events":community.live_events(db,now),"support_email":c["support_email"],
         "legal":{"imprint":c["legal_imprint"],"privacy":c["legal_privacy"]},"google_client_id":google_api.client_id(),
@@ -262,8 +262,8 @@ def _shop(db,method,path,body,pid,now,test_payments,checked):
             "products":store.shop_view(db,pid,now,have) if settings["shop_enabled"] else [],"owned":have}
     if method=="POST" and path in ("/shop/order","/shop/claim"):
         if not settings["shop_enabled"]: fail(403,"Shop is closed")
-        entry=store.product(db,body.get("product"))
-        if not entry or not store.on_sale(entry,now): fail(400,"Unknown product")
+        entry=store.offer(db,body.get("product"),now)
+        if not entry: fail(400,"Unknown product")
         if (entry["pay"]=="eur")!=(path=="/shop/order"): fail(400,"Wrong way to buy this product")
         if entry["items"] and all(i in have for i in entry["items"]) and not any(entry[c] for c in store.CURRENCIES): fail(409,"Already owned")
         if store.bought_count(db,pid,entry["id"])>=entry["per_player"]: fail(409,"Limit reached for this offer")

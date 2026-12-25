@@ -7,6 +7,7 @@ signal sound(kind: String)
 signal boss_requested
 signal gift_requested(id: int)
 signal pay_requested(offer: Dictionary)
+signal wear_requested(items: Array)
 signal rules_opened
 
 const SafeArea = preload("res://core/safe_area.gd")
@@ -16,6 +17,7 @@ const Cosmetics = preload("res://core/cosmetics.gd")
 const Art = preload("res://ui/arcade_art.gd")
 const AtlasSkin = preload("res://ui/world_eater_skin.gd")
 const Look = preload("res://ui/cosmetic_art.gd")
+const ShopPage = preload("res://ui/online_shop.gd")
 const ArenaField = preload("res://ui/online_arena_field.gd")
 const LiveLink = preload("res://core/live_link.gd")
 const Clip = preload("res://core/clipboard.gd")
@@ -85,6 +87,8 @@ var wallet_provider: Callable
 var billing: Node:
 	set(value):
 		billing = value
+		if billing.told.is_connected(_tell):
+			return
 		billing.changed.connect(_billing_changed)
 		billing.told.connect(_tell)
 		billing.refused.connect(_failed)
@@ -92,6 +96,8 @@ var billing: Node:
 			sound.emit("purchase")
 			if visible and current_page==SHOP:
 				_load_page())
+var shop_page: ShopPage = ShopPage.new(self)
+var effects_on := true
 var current_page := 0
 var fight_tab := "arena"
 var board := "score_week"
@@ -863,105 +869,11 @@ func _delete_account() -> void:
 
 # ---------- shop ----------
 func _build_shop() -> void:
-	var shop: Dictionary = state.get("shop",{})
-	if shop.is_empty():
-		_text(_card(),say("Loading offers…","Angebote werden geladen…"),18,SOFT)
-		return
-	if wallet_provider.is_valid():
-		var wallet: Dictionary = wallet_provider.call()
-		var purse := _row(_card())
-		for entry in [["coins","loot_coins"],["crystals","loot_crystals"]]:
-			_picture(purse,AtlasSkin.art(entry[1]),36)
-			_text(purse,number(wallet.get(entry[0],0)),21,GOLD)
-	if shop.get("test_payments",false):
-		_text(_card(DANGER,Color("#33201f")),say("TEST SERVER: purchases here are only a test. No real money is charged.","TESTSERVER: Käufe sind hier nur ein Test. Es wird kein echtes Geld abgebucht."),18,Color("#ffc9b8"))
-	if not shop.get("enabled",false) or shop.get("products",[]).is_empty():
-		_text(_card(),say("There are no offers right now.","Gerade gibt es keine Angebote."),19,SOFT)
-		return
-	for offer in shop.products:
-		var done: bool = offer.get("owned",false) or int(offer.get("left",1))<=0
-		var card := _card(SPEND if not done else Color("#33445f"))
-		var head := _row(card)
-		_head(head,_words(offer,"title"),_words(offer,"title"))
-		var badge := {"new":say("NEW","NEU"),"popular":say("POPULAR","BELIEBT"),"limited":say("LIMITED","BEGRENZT")}.get(str(offer.get("badge","")),"") as String
-		if badge!="":
-			var ribbon := _text(head,badge,17,CLAIM)
-			ribbon.size_flags_horizontal = Control.SIZE_SHRINK_END
-			ribbon.autowrap_mode = TextServer.AUTOWRAP_OFF
-		if _words(offer,"text")!="":
-			_text(card,_words(offer,"text"),17,SOFT)
-		_content(card,offer,88)
-		if int(offer.get("ends",0))>0:
-			_text(card,say("until %s","bis %s") % date_text(offer.ends),17,SOFT)
-		_build_price(card,offer,done,shop)
-	if billing!=null and billing.available() and str(shop.get("payments",""))=="google":
-		var again := _card()
-		_text(again,say("New phone or a purchase is missing?","Neues Handy oder ein Kauf fehlt?"),17,SOFT)
-		_act(again,"RESTORE PURCHASES","KÄUFE WIEDERHERSTELLEN",billing.restore)
-	_text(_card(),say("Purchases change your look only, never your strength. Prices include VAT.","Käufe ändern nur dein Aussehen, nie deine Stärke. Preise inklusive Mehrwertsteuer."),17,SOFT)
-
-func price_text(offer: Dictionary) -> String:
-	match str(offer.pay):
-		"eur":
-			var amount := "%d.%02d" % [int(offer.price)/100,int(offer.price)%100]
-			return amount.replace(".",",")+" €" if german else "€"+amount
-		"coins": return number(offer.price)+" "+say("coins","Münzen")
-		"crystals": return number(offer.price)+" "+say("crystals","Kristalle")
-	return say("FREE","GRATIS")
-
-func _build_price(card: Container, offer: Dictionary, done: bool, shop: Dictionary) -> void:
-	if done:
-		var text := ["OWNED","IM BESITZ"] if offer.get("owned",false) else ["ALREADY USED","SCHON GENUTZT"]
-		_off(_act(card,text[0],text[1],func() -> void: pass))
-		return
-	var price := price_text(offer)
-	if offer.pay=="eur":
-		if shop.get("test_payments",false):
-			_act(card,"TEST PURCHASE • "+price,"TESTKAUF • "+price,_buy_test.bind(offer),SPEND)
-		elif str(shop.get("payments",""))=="google" and billing!=null:
-			_build_google_price(card,offer,price,str(shop.get("account_tag","")))
-		else:
-			# The server does not sell for real money yet: show the price, promise nothing.
-			_off(_act(card,price+" • NOT YET AVAILABLE",price+" • NOCH NICHT VERFÜGBAR",func() -> void: pass))
-		return
-	var wallet: Dictionary = wallet_provider.call() if wallet_provider.is_valid() else {}
-	var button := _act(card,price,price,func() -> void: pay_requested.emit(offer),CLAIM if offer.pay=="free" else SPEND)
-	if offer.pay!="free" and int(wallet.get(offer.pay,0))<int(offer.price):
-		button.text += " • "+say("NOT ENOUGH","ZU WENIG")
-		_off(button)
-
-# Google's own price is the one that is charged, so it is the one on the button.
-const GOOGLE_STATES := {
-	"app":["ONLY IN THE ANDROID APP","NUR IN DER ANDROID-APP"],"pending":["PAYMENT PENDING","ZAHLUNG AUSSTEHEND"],
-	"checking":["CHECKING PAYMENT…","ZAHLUNG WIRD GEPRÜFT …"],"unreachable":["GOOGLE PLAY NOT AVAILABLE","GOOGLE PLAY NICHT VERFÜGBAR"],
-	"unknown":["NOT AVAILABLE RIGHT NOW","GERADE NICHT VERFÜGBAR"],"loading":["LOADING PRICE…","PREIS WIRD GELADEN …"]}
-
-func _build_google_price(card: Container, offer: Dictionary, price: String, account_tag: String) -> void:
-	var play_id := str(offer.get("play_id",""))
-	var now: String = billing.offer_state(play_id)
-	if now=="buy":
-		var real := str(billing.prices[play_id].text)
-		_act(card,"BUY • "+real,"KAUFEN • "+real,_buy_google.bind(offer,account_tag),SPEND)
-		return
-	var words: Array = GOOGLE_STATES.get(now,GOOGLE_STATES.unknown)
-	var front := price+" • " if now=="app" else ""
-	_off(_act(card,front+words[0],front+words[1],func() -> void: pass))
-
-# The order goes to our server first: it knows whether the offer still exists and is not owned yet.
-func _buy_google(offer: Dictionary, account_tag: String) -> void:
-	_ask("/shop/order",{"product":offer.id,"price":int(offer.price)},func(order: Dictionary) -> void:
-		billing.buy(str(order.play_id),account_tag))
+	shop_page.build()
 
 func _billing_changed() -> void:
 	if visible and current_page==SHOP and state.has("shop") and not _writing():
 		_refresh()
-
-func _buy_test(offer: Dictionary) -> void:
-	_ask("/shop/order",{"product":offer.id,"price":int(offer.price)},func(order: Dictionary) -> void:
-		_ask("/shop/test/complete",{"order":order.order},func(_answer: Dictionary) -> void:
-			sound.emit("purchase")
-			_tell("Test purchase done. The look is ready to wear.","Testkauf fertig. Der Look liegt im Kleiderschrank.")
-			_load_page()))
 
 # ---------- friends ----------
 # One player: name, a short line, and a fold-out with everything that can be done.

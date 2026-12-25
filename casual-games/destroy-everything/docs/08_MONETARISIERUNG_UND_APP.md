@@ -22,7 +22,7 @@ Stand 22.12.2026. Dies ist ein **Plan**, nichts davon ist live. Im Spiel gibt es
 
 Nicht empfohlen: Münzpakete, Energie-/Wartesysteme, Abos zum Start, Werbebanner.
 
-**Pass:** Die Premium-Spur enthält seit Paket 91 nur noch Aussehen (alle fünf Stufen ein Look), keine Münzen und keine Helden-EP mehr. Damit ist sie fair verkaufbar.
+**Pass:** Die Premium-Spur enthält seit Paket 91 nur noch Aussehen (seit Paket 110 acht Looks auf den Stufen 1, 5, 10, 15, 18, 22, 26 und 30), keine Münzen und keine Helden-EP mehr. Damit ist sie fair verkaufbar.
 
 ### Katalog im Spiel (Paket 91, `core/cosmetics.gd`)
 
@@ -30,12 +30,15 @@ Nicht empfohlen: Münzpakete, Energie-/Wartesysteme, Abos zum Start, Werbebanner
 
 | Produkt (geplant) | Preisvorschlag | Inhalt |
 |---|---|---|
-| Unterstützer-Paket | 3,99 € | Skin Gründer, Laser Regenbogen, Aura Goldkreis |
-| Skin Neon / Magma / Chrom | je 1,99 € | ein Mech-Skin |
-| Explosion Neon | 1,99 € | eine Explosion |
-| Destroyer Pass Premium | 4,99 € | sechs Looks: Skins und Explosionen Leere und Königlich, Laser Leere, Aura Leere |
+| Destroyer Pass Premium | 4,99 € | acht Looks: die Reihen Leere und Königlich, je Mech, Explosion, Laser und Aura |
+| Unterstützer-Paket | 3,99 € | Mech Gründer, Laser Regenbogen, Aura Goldkreis, Abzeichen |
+| Solar-Set | 4,99 € | Mech, Explosion, Laser, Aura |
+| Neon-, Magma-, Chrom-Set | je 3,99 € | Mech, Explosion, Laser, Aura (einzeln zusammen 5,97 €) |
+| Sammler-Paket | 8,99 € | alle drei Sets (als Sets zusammen 11,97 €) |
+| Einzelteile Neon, Magma, Chrom | je 1,99 € | Mech-Skin oder Explosion oder Laser mit Aura |
+| Event-Sets Winter, Frühling, Sommer, Halloween | je 3,99 € | Mech, Explosion, Aura; der Laser dazu ist ein Geschenk |
 
-Nur gegen erspielte Münzen, Kristalle, Ziele oder Pass-Stufen gibt es alles andere. „Shiny“ wird mit 10 Siegen im jeweiligen Skin erspielt und nie verkauft. Preise und Kennungen stehen gleichlautend in `online/services.py`; ein Test vergleicht beide.
+Nur gegen erspielte Münzen, Kristalle, Ziele oder Pass-Stufen gibt es alles andere. „Shiny“ wird mit 10 Siegen im jeweiligen Skin erspielt und nie verkauft. Preise und Kennungen stehen gleichlautend in `online/store.py`; ein Test vergleicht beide.
 
 ## 3. Grobe Einnahmen-Schätzung (nur Annahmen!)
 
@@ -148,7 +151,7 @@ Ein eigenes Konto mit E-Mail und Passwort wird **nicht** empfohlen. Es bräuchte
 - Höchstgrenzen pro Tag.
 
 **Käufe**
-- Google Play Billing über das offizielle Godot-Plugin (godot-sdk-integrations, Version für Godot 4.8 prüfen).
+- **Eingebaut seit Paket 109** (nur Online-Ausgabe, verkauft wird noch nichts): `docs/13_GOOGLE_KAEUFE.md`.
 - **Serverseitige Prüfung:** Ein kleiner Server fragt bei Google (Play Developer API) nach, ob der Kauf echt ist, und speichert die Freischaltung an der Spieler-ID.
 - Jede Bestätigung nur einmal verbuchen.
 - Erstattungen werden berücksichtigt.

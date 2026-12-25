@@ -11,12 +11,16 @@ const Hero = preload("res://core/hero_progress.gd")
 const ArenaLevels = preload("res://core/arena_levels.gd")
 # Shiny: win this many World Eater runs in a skin and it starts to sparkle, for good.
 const SHINY_WINS := 10
+# Offers of the first catalogue with their proposed prices; the same list as STARTER in online/store.py.
 const PRODUCTS := {
-	"supporter_pack": {"name":"Supporter Pack","price":"3.99 EUR","cents":399},
-	"skin_neon": {"name":"Neon","price":"1.99 EUR","cents":199},
-	"skin_magma": {"name":"Magma","price":"1.99 EUR","cents":199},
-	"skin_chrome": {"name":"Chrome","price":"1.99 EUR","cents":199},
-	"fx_neon": {"name":"Neon","price":"1.99 EUR","cents":199}}
+	"pass_premium_s1": {"cents":499},"supporter_pack": {"cents":399},
+	"set_solar": {"cents":499},"set_neon": {"cents":399},"set_magma": {"cents":399},"set_chrome": {"cents":399},"collector_pack": {"cents":899},
+	"skin_neon": {"cents":199},"skin_magma": {"cents":199},"skin_chrome": {"cents":199},
+	"fx_neon": {"cents":199},"fx_magma": {"cents":199},"fx_chrome": {"cents":199},
+	"glow_neon": {"cents":199},"glow_magma": {"cents":199},"glow_chrome": {"cents":199},
+	"event_winter": {"cents":399},"event_blossom": {"cents":399},"event_summer": {"cents":399},"event_halloween": {"cents":399}}
+# Looks that come with a live event: a set in the shop and one part of it as a gift.
+const SEASONS := {"winter":"Winter event","blossom":"Spring event","summer":"Summer event","halloween":"Halloween event"}
 # Rounds of the Destroyer Pass after its last tier: this many bonus chests make one round.
 const ROUND_CHESTS := 20
 # Goals: save counter and amount.
@@ -44,7 +48,12 @@ const ITEMS := {
 	"mech_magma": {"kind":"mech","art":"magma","name":"Magma","how":"store","product":"skin_magma"},
 	"mech_chrome": {"kind":"mech","art":"chrome","name":"Chrome","how":"store","product":"skin_chrome"},
 	"mech_founder": {"kind":"mech","art":"founder","name":"Founder","how":"store","product":"supporter_pack"},
-	"mech_void": {"kind":"mech","art":"void","name":"Void","how":"premium","tier":10},
+	"mech_solar": {"kind":"mech","art":"solar","name":"Solar","how":"store","product":"set_solar"},
+	"mech_winter": {"kind":"mech","art":"winter","name":"Winter","how":"store","product":"event_winter","season":"winter"},
+	"mech_blossom": {"kind":"mech","art":"blossom","name":"Cherry blossom","how":"store","product":"event_blossom","season":"blossom"},
+	"mech_summer": {"kind":"mech","art":"summer","name":"Summer","how":"store","product":"event_summer","season":"summer"},
+	"mech_halloween": {"kind":"mech","art":"halloween","name":"Halloween","how":"store","product":"event_halloween","season":"halloween"},
+	"mech_void": {"kind":"mech","art":"void","name":"Void","how":"premium","tier":5},
 	"mech_royal": {"kind":"mech","art":"royal","name":"Royal","how":"premium","tier":30},
 	"blast_original": {"kind":"blast","art":"","name":"Original","how":"start"},
 	"blast_plasma": {"kind":"blast","art":"plasma","name":"Plasma","how":"coins","cost":15000},
@@ -53,8 +62,15 @@ const ITEMS := {
 	"blast_crystal": {"kind":"blast","art":"crystal","name":"Crystal","how":"crystals","cost":140},
 	"blast_emerald": {"kind":"blast","art":"emerald","name":"Emerald","how":"rounds","round":2},
 	"blast_neon": {"kind":"blast","art":"neon","name":"Neon","how":"store","product":"fx_neon"},
-	"blast_void": {"kind":"blast","art":"void","name":"Void","how":"premium","tier":15},
-	"blast_royal": {"kind":"blast","art":"royal","name":"Royal","how":"premium","tier":25},
+	"blast_magma": {"kind":"blast","art":"magma","name":"Magma","how":"store","product":"fx_magma"},
+	"blast_chrome": {"kind":"blast","art":"chrome","name":"Chrome","how":"store","product":"fx_chrome"},
+	"blast_solar": {"kind":"blast","art":"solar","name":"Solar","how":"store","product":"set_solar"},
+	"blast_winter": {"kind":"blast","art":"winter","name":"Winter","how":"store","product":"event_winter","season":"winter"},
+	"blast_blossom": {"kind":"blast","art":"blossom","name":"Cherry blossom","how":"store","product":"event_blossom","season":"blossom"},
+	"blast_summer": {"kind":"blast","art":"summer","name":"Summer","how":"store","product":"event_summer","season":"summer"},
+	"blast_halloween": {"kind":"blast","art":"halloween","name":"Halloween","how":"store","product":"event_halloween","season":"halloween"},
+	"blast_void": {"kind":"blast","art":"void","name":"Void","how":"premium","tier":10},
+	"blast_royal": {"kind":"blast","art":"royal","name":"Royal","how":"premium","tier":26},
 	"beam_original": {"kind":"beam","art":"","name":"Original","how":"start","color":"#59e6ff"},
 	"beam_toxic": {"kind":"beam","art":"toxic","name":"Toxic","how":"coins","cost":8000,"color":"#9dff2e"},
 	"beam_gold": {"kind":"beam","art":"gold","name":"Gold","how":"crystals","cost":30,"color":"#ffd23c"},
@@ -62,7 +78,16 @@ const ITEMS := {
 	"beam_crystal": {"kind":"beam","art":"crystal","name":"Crystal","how":"crystals","cost":90,"color":"#b9a4ff"},
 	"beam_emerald": {"kind":"beam","art":"emerald","name":"Emerald","how":"rounds","round":1,"color":"#2fe08c"},
 	"beam_rainbow": {"kind":"beam","art":"rainbow","name":"Rainbow","how":"store","product":"supporter_pack","color":"#ff6a6a"},
-	"beam_void": {"kind":"beam","art":"void","name":"Void","how":"premium","tier":5,"color":"#9a5cff"},
+	"beam_neon": {"kind":"beam","art":"neon","name":"Neon","how":"store","product":"glow_neon","color":"#ff2bd6"},
+	"beam_magma": {"kind":"beam","art":"magma","name":"Magma","how":"store","product":"glow_magma","color":"#ff6a1e"},
+	"beam_chrome": {"kind":"beam","art":"chrome","name":"Chrome","how":"store","product":"glow_chrome","color":"#e3efff"},
+	"beam_solar": {"kind":"beam","art":"solar","name":"Solar","how":"store","product":"set_solar","color":"#ffc23c"},
+	"beam_winter": {"kind":"beam","art":"winter","name":"Winter","how":"store","product":"gift_winter","season":"winter","color":"#ff5a5a"},
+	"beam_blossom": {"kind":"beam","art":"blossom","name":"Cherry blossom","how":"store","product":"gift_blossom","season":"blossom","color":"#ff9cc8"},
+	"beam_summer": {"kind":"beam","art":"summer","name":"Summer","how":"store","product":"gift_summer","season":"summer","color":"#2fe0d0"},
+	"beam_halloween": {"kind":"beam","art":"halloween","name":"Halloween","how":"store","product":"gift_halloween","season":"halloween","color":"#ff8a1e"},
+	"beam_void": {"kind":"beam","art":"void","name":"Void","how":"premium","tier":1,"color":"#9a5cff"},
+	"beam_royal": {"kind":"beam","art":"royal","name":"Royal","how":"premium","tier":18,"color":"#5b9bff"},
 	"aura_original": {"kind":"aura","art":"","name":"None","how":"start","color":"#59e6ff"},
 	"aura_ember": {"kind":"aura","art":"ember","name":"Embers","how":"coins","cost":12000,"color":"#ff8a2e"},
 	"aura_ice": {"kind":"aura","art":"ice","name":"Ice ring","how":"crystals","cost":50,"color":"#a6ecff"},
@@ -72,7 +97,16 @@ const ITEMS := {
 	"aura_crystal": {"kind":"aura","art":"crystal","name":"Crystal","how":"crystals","cost":180,"color":"#8feaf0"},
 	"aura_emerald": {"kind":"aura","art":"emerald","name":"Emerald","how":"rounds","round":3,"color":"#2fe08c"},
 	"aura_crown": {"kind":"aura","art":"crown","name":"Golden orbit","how":"store","product":"supporter_pack","color":"#ffc23c"},
-	"aura_void": {"kind":"aura","art":"void","name":"Void","how":"premium","tier":20,"color":"#9a5cff"}}
+	"aura_neon": {"kind":"aura","art":"neon","name":"Neon","how":"store","product":"glow_neon","color":"#2bf5ff"},
+	"aura_magma": {"kind":"aura","art":"magma","name":"Magma","how":"store","product":"glow_magma","color":"#ff6a1e"},
+	"aura_chrome": {"kind":"aura","art":"chrome","name":"Chrome","how":"store","product":"glow_chrome","color":"#c9dcf2"},
+	"aura_solar": {"kind":"aura","art":"solar","name":"Solar","how":"store","product":"set_solar","color":"#ffb02e"},
+	"aura_winter": {"kind":"aura","art":"winter","name":"Winter","how":"store","product":"event_winter","season":"winter","color":"#eaf6ff"},
+	"aura_blossom": {"kind":"aura","art":"blossom","name":"Cherry blossom","how":"store","product":"event_blossom","season":"blossom","color":"#ffa8cf"},
+	"aura_summer": {"kind":"aura","art":"summer","name":"Summer","how":"store","product":"event_summer","season":"summer","color":"#4fe3e0"},
+	"aura_halloween": {"kind":"aura","art":"halloween","name":"Halloween","how":"store","product":"event_halloween","season":"halloween","color":"#b06bff"},
+	"aura_void": {"kind":"aura","art":"void","name":"Void","how":"premium","tier":15,"color":"#9a5cff"},
+	"aura_royal": {"kind":"aura","art":"royal","name":"Royal","how":"premium","tier":22,"color":"#ffd76a"}}
 const PASS_SKINS := ["mech_original","mech_frost","mech_nova","mech_gold"]
 
 # Looks and passes the server confirmed for the signed-in account (purchase, code, gift). Filled only by
@@ -222,7 +256,16 @@ static func owned_ids(data: Dictionary) -> Array[String]:
 			ids.append(id)
 	return ids
 
-# What the premium track of the pass is planned to hold: looks only.
+# Every look on the premium track, in the order of its tiers.
+static func premium_looks() -> Array[String]:
+	var ids: Array[String] = []
+	for id in ITEMS:
+		if ITEMS[id].how=="premium":
+			ids.append(id)
+	ids.sort_custom(func(a: String, b: String) -> bool: return int(ITEMS[a].tier)<int(ITEMS[b].tier))
+	return ids
+
+# What the premium track of the pass holds: looks only.
 static func premium_item(tier: int) -> String:
 	for id in ITEMS:
 		if ITEMS[id].how=="premium" and int(ITEMS[id].tier)==tier:

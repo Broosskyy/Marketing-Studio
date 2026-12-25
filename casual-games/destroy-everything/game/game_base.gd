@@ -30,6 +30,7 @@ const RushView = preload("res://ui/destroyer_rush_view.gd")
 const TowerDefenseView = preload("res://ui/tower_defense_view.gd")
 const EaterView = preload("res://ui/world_eater_view.gd")
 const OnlineView = preload("res://ui/online_view.gd")
+const ShopPage = preload("res://ui/online_shop.gd")
 const OnlineClient = preload("res://core/online_client.gd")
 const Billing = preload("res://core/billing.gd")
 const BuildInfo = preload("res://core/build_info.gd")
@@ -37,6 +38,9 @@ var online_view: Control
 var online_client: Node
 var billing: Node
 var online_button: Button
+var offer_button: Button
+var offer_shown := ""
+var online_shown := BuildInfo.online_available()   # shop hints and premium track (tools/online_demo.gd switches them on)
 var eater_view: Control
 var rush_view: Control
 var td_view: Control
@@ -84,7 +88,7 @@ var pass_rows: VBoxContainer
 var pass_summary: Label
 var pass_progress: ProgressBar
 var pass_claim_all: Button
-var pass_show_premium := false
+var pass_premium_box: VBoxContainer
 var pass_shop_button: Button
 var pass_premium_cards: Array[PanelContainer] = []
 var pass_button: Button

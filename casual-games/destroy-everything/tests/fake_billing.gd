@@ -34,7 +34,7 @@ func queryProductDetails(ids: PackedStringArray, type: String) -> void:
 			details.append({"product_id":id,"one_time_purchase_offer_details_list":[
 				{"formatted_price":"9,99 €","price_amount_micros":9990000,"purchase_option_id":"full","offer_id":null,"rental_details":null},
 				{"formatted_price":"0,10 €","price_amount_micros":100000,"purchase_option_id":"rent","offer_id":null,"rental_details":{"start_time_millis":"P1D"}},
-				{"formatted_price":known[id],"price_amount_micros":2190000,"purchase_option_id":"buy","offer_id":null,"rental_details":null}]})
+				{"formatted_price":known[id],"price_amount_micros":2190000,"price_currency_code":"EUR","purchase_option_id":"buy","offer_id":null,"rental_details":null}]})
 	query_product_details_response.emit({"response_code":0,"debug_message":"","product_details":details,"unfetched_products":[]})
 
 func queryPurchases(type: String, _suspended: bool) -> void:

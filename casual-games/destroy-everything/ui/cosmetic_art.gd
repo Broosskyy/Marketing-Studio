@@ -49,7 +49,35 @@ static func beam(look: String, clock: float = 0.0) -> Color:
 		return Color.from_hsv(fmod(clock*0.55,1.0),0.75,1.0)
 	if look=="beam_crystal":
 		return Color("#5ff5dc").lerp(Color("#d07bff"),0.5+0.5*sin(clock*3.0))
+	if BLENDS.has(look):
+		return Color(BLENDS[look][0]).lerp(Color(BLENDS[look][1]),0.5+0.5*sin(clock*3.4))
 	return color(look)
+
+# Lasers that swing between two colours.
+const BLENDS := {"beam_neon":["#ff2bd6","#2bf5ff"],"beam_magma":["#ff3c14","#ffc23c"],"beam_chrome":["#ffffff","#8fb4dc"],"beam_solar":["#ffe27a","#ff8a1e"],
+	"beam_winter":["#ff4a4a","#ffffff"],"beam_blossom":["#ff8fc2","#fff0f7"],"beam_summer":["#1fd6cf","#ffb35c"],"beam_halloween":["#ff8a1e","#9a4dff"],"beam_royal":["#4f8dff","#ffd76a"]}
+
+# ---------- shapes shared by the auras and the explosions ----------
+static func draw_flake(canvas: CanvasItem, at: Vector2, arm: float, turn: float, tone: Color) -> void:
+	for i in range(3):
+		var way := Vector2.from_angle(turn+float(i)*TAU/6.0)*arm
+		canvas.draw_line(at-way,at+way,tone,maxf(1.5,arm*0.16),true)
+		for side in [-1.0,1.0]:
+			var fork: Vector2 = at+way*0.55*side
+			var out: Vector2 = way*0.38*side
+			canvas.draw_line(fork,fork+out.rotated(0.9),tone,maxf(1.0,arm*0.11),true)
+			canvas.draw_line(fork,fork+out.rotated(-0.9),tone,maxf(1.0,arm*0.11),true)
+
+static func draw_petal(canvas: CanvasItem, at: Vector2, arm: float, turn: float, tone: Color) -> void:
+	var way := Vector2.from_angle(turn)*arm
+	var side := way.orthogonal()
+	canvas.draw_colored_polygon(PackedVector2Array([at-way,at-way*0.2+side*0.55,at+way*0.75+side*0.42,at+way*0.55,at+way*0.75-side*0.42,at-way*0.2-side*0.55]),tone)
+
+static func draw_bat(canvas: CanvasItem, at: Vector2, span: float, beat: float, tone: Color) -> void:
+	var lift := span*0.3*(0.35+0.65*beat)
+	for side in [-1.0,1.0]:
+		canvas.draw_colored_polygon(PackedVector2Array([at+Vector2(0,-span*0.12),at+Vector2(side*span*0.5,-span*0.18-lift),at+Vector2(side*span,-lift*0.6),at+Vector2(side*span*0.72,span*0.16-lift*0.4),at+Vector2(side*span*0.42,span*0.06),at+Vector2(side*span*0.14,span*0.26)]),tone)
+	canvas.draw_circle(at,span*0.17,tone)
 
 static func color(look: String) -> Color:
 	return Color(String(Items.ITEMS.get(look,{}).get("color","#59e6ff")))
@@ -95,6 +123,34 @@ static func aura_picture(look: String) -> Texture2D:
 		"aura_void":
 			for i in range(3):
 				shapes += '<path d="M80 12 C124 14 146 52 134 88 C132 54 112 34 80 34Z" transform="rotate(%d 80 80)" fill="%s"/>' % [i*120,tone]
+		"aura_neon":
+			for i in range(3):
+				shapes += '<rect x="34" y="34" width="92" height="92" transform="rotate(%d 80 80)" fill="none" stroke="%s" stroke-width="5"/>' % [i*30,tone if i%2==0 else "#ff2bd6"]
+		"aura_magma":
+			for i in range(7):
+				shapes += '<path d="M80 8 92 24 86 42 74 42 68 24Z" transform="rotate(%d 80 80)" fill="%s" stroke="#ffd45a" stroke-width="3"/>' % [i*51,tone]
+		"aura_chrome":
+			for i in range(3):
+				shapes += '<path d="M80 10 A70 70 0 0 1 141 45 L124 55 A50 50 0 0 0 80 30Z" transform="rotate(%d 80 80)" fill="%s" stroke="#ffffff" stroke-width="3"/>' % [i*120,tone]
+		"aura_solar":
+			for i in range(16):
+				shapes += '<path d="M80 %d 87 38 73 38Z" transform="rotate(%s 80 80)" fill="%s"/>' % [2 if i%2==0 else 14,str(i*22.5),tone if i%2==0 else "#ffe58a"]
+			shapes += '<circle cx="80" cy="80" r="46" fill="none" stroke="#ffe58a" stroke-width="5"/>'
+		"aura_royal":
+			for i in range(6):
+				shapes += '<path d="M62 34 58 10 72 20 80 4 88 20 102 10 98 34Z" transform="rotate(%d 80 80)" fill="%s" stroke="#5b9bff" stroke-width="3"/>' % [i*60,tone]
+		"aura_winter":
+			for i in range(6):
+				shapes += '<g transform="rotate(%d 80 80) translate(80 22)" stroke="%s" stroke-width="4" stroke-linecap="round"><path d="M0 -16V16M-14 -8 14 8M-14 8 14 -8"/></g>' % [i*60,tone]
+		"aura_blossom":
+			for i in range(8):
+				shapes += '<path d="M80 4 C94 10 94 30 80 38 C66 30 66 10 80 4Z" transform="rotate(%d 80 80)" fill="%s" stroke="#fff0f7" stroke-width="3"/>' % [i*45,tone]
+		"aura_summer":
+			for i in range(5):
+				shapes += '<path d="M46 26 C58 8 82 6 92 22 C80 16 72 24 80 34 C68 40 54 36 46 26Z" transform="rotate(%d 80 80)" fill="%s" stroke="#f0fffb" stroke-width="3"/>' % [i*72,tone]
+		"aura_halloween":
+			for i in range(5):
+				shapes += '<path d="M80 12 C90 2 104 6 108 18 C100 16 96 22 94 28 C88 22 84 26 80 32 C76 26 72 22 66 28 C64 22 60 16 52 18 C56 6 70 2 80 12Z" transform="rotate(%d 80 80)" fill="%s" stroke="#ff9a2e" stroke-width="2"/>' % [i*72,tone]
 		_:
 			tone = "#6d7f9c"
 			shapes = '<path d="M46 46 114 114" stroke="#6d7f9c" stroke-width="10" stroke-linecap="round"/>'
@@ -172,6 +228,50 @@ static func draw_shards(canvas: CanvasItem, look: String, at: Vector2, extent: f
 				var spot := at+Vector2.from_angle(turn+float(i)*TAU/6.0)*extent*(0.35+out*0.9)
 				var arm := extent*0.17*fade+2.0
 				canvas.draw_colored_polygon(PackedVector2Array([spot+Vector2(0,-arm),spot+Vector2(arm*0.22,-arm*0.22),spot+Vector2(arm,0),spot+Vector2(arm*0.22,arm*0.22),spot+Vector2(0,arm),spot+Vector2(-arm*0.22,arm*0.22),spot+Vector2(-arm,0),spot+Vector2(-arm*0.22,-arm*0.22)]),Color(1.0,0.88,0.45,fade))
+		"blast_magma":
+			# Heavy drops that fall in an arc.
+			for i in range(10):
+				var way := Vector2.from_angle(turn+float(i)*TAU/10.0)
+				var spot := at+way*extent*(0.3+out*(1.0 if i%2==0 else 0.7))+Vector2(0,extent*0.6*age*age)
+				canvas.draw_circle(spot,extent*(0.10 if i%2==0 else 0.07)*(1.0-age*0.5),Color(0.95,0.25,0.05,fade))
+				canvas.draw_circle(spot,extent*0.045*(1.0-age*0.5),Color(1.0,0.86,0.4,fade))
+		"blast_chrome":
+			# Polished plates that flip over.
+			for i in range(8):
+				var way := Vector2.from_angle(turn+float(i)*TAU/8.0)
+				var mid := at+way*extent*(0.3+out*0.95)
+				var flat := 0.25+0.75*absf(cos(age*9.0+float(i)*1.3))
+				var long := way.rotated(age*3.0)*extent*0.15
+				var side := long.orthogonal()*flat*0.7
+				canvas.draw_colored_polygon(PackedVector2Array([mid+long+side,mid+long-side,mid-long-side,mid-long+side]),Color(0.75+0.25*flat,0.84+0.16*flat,1.0,fade))
+		"blast_solar":
+			for i in range(14):
+				var way := Vector2.from_angle(turn+float(i)*TAU/14.0)
+				var side := way.orthogonal()*extent*0.05*fade
+				var from := at+way*extent*(0.2+out*0.5)
+				canvas.draw_colored_polygon(PackedVector2Array([from+side,from+way*extent*(0.75 if i%2==0 else 0.45),from-side]),Color(1.0,0.86 if i%2==0 else 0.6,0.35,fade))
+		"blast_winter":
+			for i in range(8):
+				var way := Vector2.from_angle(turn+float(i)*TAU/8.0)
+				draw_flake(canvas,at+way*extent*(0.35+out*(0.95 if i%2==0 else 0.65))+Vector2(0,extent*0.2*age),extent*0.14,turn+age*2.0,Color(0.95,0.99,1.0,fade))
+		"blast_blossom":
+			for i in range(11):
+				var way := Vector2.from_angle(turn+float(i)*TAU/11.0)
+				draw_petal(canvas,at+way*extent*(0.3+out*(1.0 if i%2==0 else 0.7))+Vector2(sin(age*7.0+float(i))*extent*0.1,0),extent*0.12,turn+float(i)+age*5.0,Color(1.0,0.66 if i%2==0 else 0.86,0.82 if i%2==0 else 0.93,fade))
+		"blast_summer":
+			for i in range(10):
+				var way := Vector2.from_angle(turn+float(i)*TAU/10.0)
+				var spot := at+way*extent*(0.3+out*0.95)+Vector2(0,extent*0.4*age*age)
+				if i%2==0:
+					canvas.draw_circle(spot,extent*0.08*(1.0-age*0.4),Color(0.2,0.86,0.86,fade))
+					canvas.draw_circle(spot-Vector2.ONE*extent*0.025,extent*0.028,Color(1,1,1,fade))
+				else:
+					draw_spark(canvas,spot,extent*0.16*fade+1.0,Color(1.0,0.76,0.36,fade))
+		"blast_halloween":
+			for i in range(6):
+				var way := Vector2.from_angle(turn+float(i)*TAU/6.0)
+				draw_bat(canvas,at+way*extent*(0.3+out*1.05)-Vector2(0,extent*0.25*age),extent*0.24,sin(age*22.0+float(i)),Color(0.45,0.16,0.78,fade) if i%2==0 else Color(1.0,0.55,0.1,fade))
+
 
 # Aura under the mech. Stays close to the body and see-through, so it is never mistaken for a danger zone.
 static func draw_aura(canvas: CanvasItem, look: String, at: Vector2, radius: float, clock: float, still: bool) -> void:
@@ -247,6 +347,84 @@ static func draw_aura(canvas: CanvasItem, look: String, at: Vector2, radius: flo
 				for k in range(6):
 					var way := Vector2.from_angle(start+float(k)*0.22)
 					canvas.draw_circle(at+way*radius*(1.65-0.10*float(k)),radius*(0.16-0.02*float(k)),Color(tone.lightened(0.1*float(k)),0.75-0.09*float(k)))
+		"aura_neon":
+			# Two frames that turn against each other.
+			for i in range(2):
+				var corners := PackedVector2Array()
+				for k in range(5):
+					corners.append(at+Vector2.from_angle(t*(0.9 if i==0 else -0.9)+float(i)*0.4+float(k)*TAU/4.0)*radius*1.62)
+				var ink := Color(tone,0.9) if i==0 else Color(1.0,0.17,0.84,0.9)
+				canvas.draw_polyline(corners,Color(ink,0.28),9,true)
+				canvas.draw_polyline(corners,ink,3,true)
+		"aura_magma":
+			canvas.draw_arc(at,radius*1.42,0,TAU,40,Color(tone,0.55),5,true)
+			canvas.draw_arc(at,radius*1.42,0,TAU,40,Color(1.0,0.86,0.4,0.7),2,true)
+			for i in range(7):
+				var way := Vector2.from_angle(t*0.4+float(i)*TAU/7.0)
+				var side := way.orthogonal()*radius*0.15
+				var spot := at+way*radius*(1.42+0.06*sin(t*3.0+float(i)*2.0))
+				canvas.draw_colored_polygon(PackedVector2Array([spot+way*radius*0.26,spot+side,spot-way*radius*0.12,spot-side]),Color(0.24,0.08,0.05,0.9))
+				canvas.draw_line(spot-way*radius*0.08,spot+way*radius*0.18,Color(1.0,0.72,0.2,0.95),3,true)
+		"aura_chrome":
+			# Polished arcs; a highlight runs around them.
+			for i in range(3):
+				var start := t*0.7+float(i)*TAU/3.0
+				canvas.draw_arc(at,radius*1.5,start,start+1.5,14,Color(tone,0.85),radius*0.16,true)
+				canvas.draw_arc(at,radius*1.55,start,start+1.5,14,Color(1,1,1,0.8),2,true)
+			var shine := t*2.6
+			canvas.draw_arc(at,radius*1.5,shine,shine+0.35,6,Color(1,1,1,0.95),radius*0.18,true)
+		"aura_solar":
+			# Corona: rays that flicker, a bright rim and small flares.
+			for i in range(16):
+				var way := Vector2.from_angle(t*0.25+float(i)*TAU/16.0)
+				var side := way.orthogonal()*radius*0.10
+				var far := radius*(1.55+(0.32 if i%2==0 else 0.12)+0.12*sin(t*4.0+float(i)*1.7))
+				canvas.draw_colored_polygon(PackedVector2Array([at+way*radius*1.2+side,at+way*far,at+way*radius*1.2-side]),Color(tone,0.75) if i%2==0 else Color(1.0,0.92,0.55,0.75))
+			canvas.draw_arc(at,radius*1.22,0,TAU,44,Color(1.0,0.94,0.66,0.85),4,true)
+			for i in range(3):
+				draw_spark(canvas,at+Vector2.from_angle(-t*0.9+float(i)*TAU/3.0)*radius*1.75,radius*0.22,Color(1,1,0.86,0.95))
+		"aura_royal":
+			# Small crowns on a blue ring.
+			canvas.draw_arc(at,radius*1.45,0,TAU,44,Color(0.36,0.61,1.0,0.75),4,true)
+			for i in range(6):
+				var way := Vector2.from_angle(t*0.5+float(i)*TAU/6.0)
+				var side := way.orthogonal()*radius*0.2
+				var foot := at+way*radius*1.42
+				canvas.draw_colored_polygon(PackedVector2Array([foot-side,foot-side*1.15+way*radius*0.30,foot-side*0.5+way*radius*0.16,foot+way*radius*0.38,foot+side*0.5+way*radius*0.16,foot+side*1.15+way*radius*0.30,foot+side]),Color(tone,0.95))
+		"aura_winter":
+			for i in range(6):
+				var way := Vector2.from_angle(t*0.45+float(i)*TAU/6.0)
+				draw_flake(canvas,at+way*radius*1.5,radius*0.24,-t*0.8,Color(tone,0.95))
+			for i in range(8):
+				var fall := fmod(t*0.3+float(i)*0.29,1.0)
+				canvas.draw_circle(at+Vector2(sin(float(i)*2.1+t*0.7)*radius*1.2,radius*(-1.3+2.6*fall)),radius*0.05+1.0,Color(1,1,1,sin(fall*PI)*0.9))
+		"aura_blossom":
+			for i in range(10):
+				var way := Vector2.from_angle(t*0.6+float(i)*TAU/10.0)
+				var spot := at+way*radius*(1.42+0.18*sin(t*1.6+float(i)*2.4))
+				draw_petal(canvas,spot,radius*(0.20 if i%2==0 else 0.14),t*1.3+float(i)*1.9,Color(tone,0.95) if i%2==0 else Color(1.0,0.90,0.95,0.95))
+		"aura_summer":
+			# Waves that roll around the mech, with sun glints.
+			for i in range(5):
+				var start := t*0.9+float(i)*TAU/5.0
+				var crest := PackedVector2Array()
+				for k in range(9):
+					var along := float(k)/8.0
+					crest.append(at+Vector2.from_angle(start+along*0.95)*radius*(1.34+0.34*sin(along*PI*0.85)))
+				for k in range(8,-1,-1):
+					var along := float(k)/8.0
+					crest.append(at+Vector2.from_angle(start+along*0.95)*radius*(1.28+0.06*along))
+				canvas.draw_colored_polygon(crest,Color(tone,0.7))
+				canvas.draw_polyline(crest.slice(0,9),Color(0.94,1.0,0.98,0.95),3,true)
+			for i in range(4):
+				var beat := 0.8 if still else maxf(0.0,sin(t*2.4+float(i)*1.6))
+				draw_spark(canvas,at+Vector2.from_angle(float(i)*TAU/4.0+0.5)*radius*1.75,radius*0.2*beat+0.5,Color(1.0,0.86,0.45,beat))
+		"aura_halloween":
+			canvas.draw_arc(at,radius*1.32,0,TAU,40,Color(1.0,0.55,0.1,0.55),3,true)
+			for i in range(5):
+				var way := Vector2.from_angle(t*1.1+float(i)*TAU/5.0)
+				draw_bat(canvas,at+way*radius*(1.5+0.08*sin(t*3.0+float(i))),radius*0.34,0.4 if still else sin(t*9.0+float(i)*1.4),Color(tone,0.95))
+
 
 static func draw_spark(canvas: CanvasItem, at: Vector2, arm: float, tone: Color) -> void:
 	var thin := arm*0.2

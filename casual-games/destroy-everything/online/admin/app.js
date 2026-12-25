@@ -76,7 +76,7 @@ function ask(title, fields, okText = "OK", danger = false) {
     const dialog = $("dialog");
     $("dialog-title").textContent = title;
     const body = $("dialog-body");
-    body.replaceChildren(...fields.map((f) => f.node || h("label", {}, f.label, f.type === "textarea" ? h("textarea", { name: f.name, required: f.required, maxlength: f.max || 500 }, f.value || "") : f.type === "select" ? h("select", { name: f.name }, f.options.map((o) => h("option", { value: o }, o))) : h("input", { name: f.name, type: f.type || "text", value: f.value || "", required: f.required, minlength: f.min, maxlength: f.max, autocomplete: f.type === "password" ? "new-password" : "off" }))));
+    body.replaceChildren(...fields.map((f) => f.node || h("label", {}, f.label, f.type === "textarea" ? h("textarea", { name: f.name, required: f.required, maxlength: f.max || 500 }, f.value || "") : f.type === "select" ? h("select", { name: f.name }, f.options.map((o) => (Array.isArray(o) ? o : [o, o])).map(([v, t]) => h("option", { value: v, selected: v === f.value }, t))) : h("input", { name: f.name, type: f.type || "text", value: f.value || "", required: f.required, minlength: f.min, maxlength: f.max, autocomplete: f.type === "password" ? "new-password" : "off" }))));
     $("dialog-error").textContent = "";
     const ok = $("dialog-ok");
     ok.textContent = okText;
@@ -343,7 +343,7 @@ const RENDER = {
         field("maintenance", "Wartungsmodus (Spieler können sich nicht anmelden)", "bool"),
         field("news_de", "Neuigkeit im Spiel (Deutsch)", "textarea"), field("news_en", "Neuigkeit im Spiel (Englisch)", "textarea")),
       h("div", { class: "card" }, h("h2", {}, "Einnahmen"),
-        field("shop_enabled", "Shop geöffnet", "bool"), field("ads_enabled", "Belohnungsvideos erlaubt", "bool"),
+        field("shop_enabled", "Shop geöffnet", "bool"), field("spotlight", "Hinweis auf Angebote im Hauptmenü (eine Zeile, kein Fenster)", "bool"), field("ads_enabled", "Belohnungsvideos erlaubt", "bool"),
         field("ad_cap_revive", "Tageslimit Wiederbeleben", "number"), field("ad_cap_double_coins", "Tageslimit ×2 Münzen", "number"),
         h("p", { class: "muted" }, test_payments ? "Testzahlungen sind an (Startoption --test-payments)." : "Testzahlungen sind aus.")),
       h("div", { class: "card" }, h("h2", {}, "Downloads (Webseite und Update-Hinweis)"),

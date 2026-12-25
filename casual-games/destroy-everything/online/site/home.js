@@ -57,6 +57,7 @@ function showInfo(info) {
   $("#offers").hidden = !offers.length;
   $("#offer-grid").replaceChildren(...offers.map((p) => h("div", { class: "panel offer" }, h("div", { class: "row" }, p.items.filter(hasPicture).map((id) => h("img", { src: `/img/looks/${id}.webp`, alt: info.looks[id][lang], width: 74, height: 74, loading: "lazy" }))),
     h("h3", {}, pick(p, "title")), pick(p, "text") ? h("p", { class: "soft" }, pick(p, "text")) : null, amounts(p) ? h("p", {}, amounts(p)) : null,
-    h("span", { class: "price" }, p.pay === "eur" ? money(p.price) : p.pay === "free" ? say("gratis", "free") : `${number(p.price)} ${p.pay === "coins" ? say("Münzen", "coins") : say("Kristalle", "crystals")}`))));
+    p.ends ? h("p", { class: "soft" }, say("bis ", "until ") + when(p.ends)) : null,
+    p.was ? h("s", { class: "soft" }, p.pay === "eur" ? money(p.was) : number(p.was)) : null, h("span", { class: "price" }, p.pay === "eur" ? money(p.price) : p.pay === "free" ? say("gratis", "free") : `${number(p.price)} ${p.pay === "coins" ? say("Münzen", "coins") : say("Kristalle", "crystals")}`))));
 }
 document.addEventListener("language", () => { setScene(); siteInfo.then(showInfo); });

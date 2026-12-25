@@ -29,7 +29,7 @@ var state := "off":                 # off (no plugin), idle, connecting, ready, 
 		if value!=state:
 			print("Google Play: ",value)
 		state = value
-var prices: Dictionary = {}         # Google product id -> {text, option, offer}
+var prices: Dictionary = {}         # Google product id -> {text, option, offer, micros, currency}
 var asked: Array[String] = []       # product ids Google was asked for
 var waiting: Dictionary = {}        # product id -> true: payment not finished yet
 var receipts: Dictionary = {}       # purchase token -> product id, still to be confirmed by our server
@@ -148,7 +148,7 @@ func _got_products(answer: Dictionary) -> void:
 			if offer.get("rental_details")==null and (best.is_empty() or int(offer.get("price_amount_micros",0))<int(best.price_amount_micros)):
 				best = offer
 		if not best.is_empty():
-			found[str(product.get("product_id",""))] = {"text":str(best.get("formatted_price","")),"option":_word(best.get("purchase_option_id")),"offer":_word(best.get("offer_id"))}
+			found[str(product.get("product_id",""))] = {"text":str(best.get("formatted_price","")),"option":_word(best.get("purchase_option_id")),"offer":_word(best.get("offer_id")),"micros":int(best.get("price_amount_micros",0)),"currency":str(best.get("price_currency_code",""))}
 	prices = found
 	changed.emit()
 

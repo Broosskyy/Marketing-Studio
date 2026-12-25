@@ -266,7 +266,8 @@ def _business(game,db,method,path,body,admin,now,q):
     # ----- shop -----
     if get and path=="/admin/api/products":
         sold={r[0]:(r[1],r[2]) for r in db.execute("SELECT product,COUNT(*),SUM(CASE WHEN currency='EUR' THEN price_cents ELSE 0 END) FROM orders WHERE status='paid' GROUP BY product")}
-        return {"products":[dict(p,on_sale=bool(store.on_sale(p,now)),sold=sold.get(p["id"],(0,0))[0],revenue_cents=sold.get(p["id"],(0,0))[1]) for p in store.products(db)],
+        running=store.themes(db,now); waiting={r[0] for r in db.execute("SELECT DISTINCT theme FROM events WHERE active=1 AND theme<>'' AND starts>?",(now,))}
+        return {"products":[dict(p,on_sale=bool(store.on_sale(p,now,running)),promo=store.in_promo(p,now),theme_planned=p["theme"] in waiting,sold=sold.get(p["id"],(0,0))[0],revenue_cents=sold.get(p["id"],(0,0))[1]) for p in store.products(db)],
             "items":store.ITEMS,"limits":store.CURRENCY_LIMIT,"shop_enabled":services.config(db)["shop_enabled"],"test_payments":game.test_payments,"play_ready":google_api.play_ready()}
     if post and path=="/admin/api/product/save":
         _need(admin,"admin")
@@ -567,6 +568,7 @@ def dispatch(game,db,method,path,body,token,now,query):
         _need(admin,"admin")
         changes=services.clean_config(body.get("changes"))
         before=services.config(db)
+        if changes.get("shop_enabled") and not services.config(db)["shop_enabled"]: store.shop_opened(db,now)
         services.set_config(db,changes)
         audit(db,admin,"config","config",{k:[before[k],v] for k,v in changes.items() if before[k]!=v})
         return {"config":services.config(db)}

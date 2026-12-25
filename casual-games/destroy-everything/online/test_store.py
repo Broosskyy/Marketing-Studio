@@ -55,7 +55,7 @@ class LookTests(Base):
 
 class ShopTests(Base):
     def test_catalogue_is_editable(self):
-        self.assertEqual(len(self.admin("products")["products"]),6)
+        self.assertEqual(len(self.admin("products")["products"]),len(store.STARTER))
         self.admin("product/save",dict(PACKAGE,create=True))
         shop={p["id"]:p for p in self.get("/shop",self.a)["products"]}
         self.assertEqual((shop["starter_pack"]["price"],shop["starter_pack"]["items"],shop["starter_pack"]["left"]),(299,["mech_neon","blast_neon"],1))
@@ -99,6 +99,100 @@ class ShopTests(Base):
         self.now+=3600
         self.code(400,self.post,"/shop/claim",{"product":"weekend_box"},self.b)
         self.code(400,self.post,"/shop/claim",{"product":"skin_neon"},self.b)        # money products need an order
+
+    def again(self,seconds):
+        """Time goes by; long pauses end the sessions, so everybody signs in again."""
+        self.now+=seconds
+        self.a=self.post("/login",{"name":"Alice","password":"correct-password"})["token"]
+        self.owner=self.post("/admin/api/login",{"name":"owner1","password":"owner-password-123"})["token"]
+
+    def shop(self,token=None): return {p["id"]:p for p in self.get("/shop",token or self.a)["products"]}
+
+    def test_sets_say_what_the_parts_cost(self):
+        shop=self.shop()
+        price=lambda pid: sum(shop[i]["price"] for i in shop[pid]["separately"])
+        self.assertEqual(sorted(shop["set_neon"]["separately"]),["fx_neon","glow_neon","skin_neon"])
+        self.assertEqual(price("set_neon"),597)
+        # the cheapest other way counts: three sets, not nine single parts
+        self.assertEqual(sorted(shop["collector_pack"]["separately"]),["set_chrome","set_magma","set_neon"])
+        for pid in ("set_solar","supporter_pack","pass_premium_s1","skin_neon"): self.assertEqual(shop[pid]["separately"],[],pid)
+        # one part is no longer sold: nothing to compare with
+        self.admin("product/delete",{"id":"glow_neon"})
+        self.assertEqual(self.shop()["set_neon"]["separately"],[])
+        # no set may cost more than its parts
+        self.admin("product/save",dict(self.admin_product("set_magma"),price=699))
+        self.assertEqual(self.shop()["set_magma"]["separately"],[])
+
+    def admin_product(self,pid): return next(p for p in self.admin("products")["products"] if p["id"]==pid)
+
+    def test_price_promotion(self):
+        base=self.admin_product("set_neon"); day=86400
+        for bad in ({"promo_price":399},{"promo_price":20},{"promo_ends":self.now+32*day},{"promo_ends":self.now+60}):
+            self.code(400,self.admin,"product/save",dict(base,**dict({"promo_price":299,"promo_starts":self.now,"promo_ends":self.now+7*day},**bad)))
+        # The shop opened only now: cheaper, but no old price to cross out.
+        self.admin("product/save",dict(base,promo_price=299,promo_starts=self.now,promo_ends=self.now+7*day))
+        offer=self.shop()["set_neon"]
+        self.assertEqual((offer["price"],offer["promo"],offer["was"],offer["promo_ends"]),(299,True,0,self.now+7*day))
+        self.code(409,self.post,"/shop/order",{"product":"set_neon","price":399},self.a)
+        order=self.post("/shop/order",{"product":"set_neon","price":299},self.a)
+        self.assertEqual(order["price_cents"],299)
+        self.again(7*day)
+        offer=self.shop()["set_neon"]
+        self.assertEqual((offer["price"],offer["promo"]),(399,False))
+        # Too soon after the last promotion: 299 was the lowest price of the 30 days before.
+        self.admin("product/save",dict(base,promo_price=349,promo_starts=self.now+10*day,promo_ends=self.now+12*day))
+        self.again(11*day)
+        self.assertEqual(self.shop()["set_neon"]["was"],0)
+        # making it longer keeps its answer
+        self.admin("product/save",dict(self.admin_product("set_neon"),promo_ends=self.now+3*day))
+        self.again(3*day)
+        # A steady price for 30 days may be crossed out.
+        self.admin("product/save",dict(base,promo_price=299,promo_starts=self.now+31*day,promo_ends=self.now+33*day))
+        self.again(32*day)
+        self.assertEqual((self.shop()["set_neon"]["price"],self.shop()["set_neon"]["was"]),(299,399))
+        # Raising the price first and lowering it again shows no saving.
+        self.admin("product/save",dict(self.admin_product("skin_neon"),price=499))
+        self.admin("product/save",dict(self.admin_product("skin_neon"),promo_price=199,promo_starts=self.now,promo_ends=self.now+day))
+        self.assertEqual((self.shop()["skin_neon"]["price"],self.shop()["skin_neon"]["was"]),(199,0))
+        self.assertEqual(self.get("/config")["spotlight"][0]["why"],"promo")
+
+    def test_event_offers_follow_the_event(self):
+        event={"title_de":"Winter","title_en":"Winter","starts":self.now+3600,"ends":self.now+3*86400,"coin_bonus":0,"theme":"winter"}
+        self.assertNotIn("event_winter",self.shop())
+        self.code(400,self.admin,"event/save",dict(event,theme="easter"))
+        self.code(400,self.admin,"product/save",dict(PACKAGE,theme="easter"))
+        number=self.admin("event/save",event)["id"]
+        self.assertNotIn("event_winter",self.shop()); self.assertTrue(self.admin_product("event_winter")["theme_planned"])
+        self.again(3600)
+        shop=self.shop()
+        self.assertEqual((shop["event_winter"]["ends"],shop["gift_winter"]["pay"]),(event["ends"],"free")); self.assertNotIn("event_summer",shop)
+        self.assertEqual([x["why"] for x in self.get("/config")["spotlight"]],["gift","event","new"])
+        self.assertEqual([p["ends"] for p in self.get("/site")["products"] if p["id"]=="event_winter"],[event["ends"]])
+        self.post("/shop/claim",{"product":"gift_winter","price":0},self.a)
+        self.code(409,self.post,"/shop/claim",{"product":"gift_winter","price":0},self.a)
+        self.claim_all(self.a)
+        self.assertEqual(self.get("/shop",self.a)["owned"],["beam_winter"])
+        self.admin("config",{"changes":{"spotlight":False}}); self.assertEqual(self.get("/config")["spotlight"],[])
+        self.admin("config",{"changes":{"spotlight":True}})
+        self.admin("event/save",dict(event,id=number,active=False))
+        self.assertNotIn("event_winter",self.shop())
+        self.code(400,self.post,"/shop/order",{"product":"event_winter"},self.a)
+        self.admin("event/save",dict(event,id=number)); self.again(event["ends"]-self.now)
+        self.assertNotIn("event_winter",self.shop())
+        # what was collected stays
+        self.assertEqual(self.get("/shop",self.a)["owned"],["beam_winter"])
+
+    def test_older_database_gets_the_new_offers_once(self):
+        with self.game.connect() as db:
+            db.execute("DELETE FROM products WHERE id NOT IN (%s)" % ",".join("?"*len(store.FIRST)),store.FIRST)
+            db.execute("DELETE FROM products WHERE id='skin_magma'"); db.execute("UPDATE products SET price=149 WHERE id='skin_neon'")
+            db.execute("DELETE FROM config WHERE key='catalogue_sets'")
+            store.migrate(db,self.now); store.migrate(db,self.now)
+            there={p["id"]:p for p in store.products(db)}
+            self.assertEqual(set(there),{p[0] for p in store.STARTER}-{"skin_magma"})
+            self.assertEqual(there["skin_neon"]["price"],149)
+            db.execute("DELETE FROM products WHERE id='set_solar'"); store.migrate(db,self.now)
+            self.assertIsNone(store.product(db,"set_solar"))
 
     def test_refund_keeps_looks_from_other_sources(self):
         self.admin("gift/send",{"player":self.pid(self.a),"title_de":"Danke","title_en":"Thanks","items":["beam_rainbow"]})

@@ -40,6 +40,11 @@ SKINS = {
     "master": {"a":["#3a0610","#a3142a","#f04a48","#ffc9b0"],"b":["#7a4a08","#e8a526","#ffe58a","#fffdf0"],"metal":["#1a1216","#4e4048","#b9a6a6"],"glow":"#6dffce","pattern":"trim","depth":1.25,"aura":"#ffb347"},
     "crystal":{"a":["#0b2f45","#1597a6","#86f3e4","#ffffff"],"b":["#53209a","#b45cff","#f0c6ff","#ffffff"],"metal":["#15203a","#46618f","#b9cdf0"],"glow":"#ff8ef2","pattern":"shards","depth":1.15,"aura":"#7ff0ff","aura_power":0.7},
     "emerald":{"a":["#02291a","#08794a","#35d68b","#d2ffe6"],"b":["#6e4a08","#e0a92a","#ffe894","#fffdf0"],"metal":["#10120f","#3a3f38","#9fa89a"],"glow":"#fff08a","pattern":"trim","depth":1.3,"aura":"#2fe08c"},
+    "solar":  {"a":["#4a0f02","#d8480c","#ffb02e","#fff6cf"],"b":["#6b0f1c","#ff5a2a","#ffe28a","#ffffff"],"metal":["#1b0f1e","#4d3350","#b39ab0"],"glow":"#fffbe0","pattern":"trim","aura":"#ff9a2e","aura_power":0.75},
+    "winter": {"a":["#5c0b18","#c4202f","#ff6a5c","#ffe0d6"],"b":["#8fa9c4","#e6f1fb","#ffffff","#ffffff"],"metal":["#12301f","#2f7a4c","#a6e0b4"],"glow":"#ffe9a0","pattern":"stripes"},
+    "halloween":{"a":["#5a1c02","#d9630a","#ffa733","#ffe6a8"],"b":["#120a1e","#2c1648","#5b2f8f","#9a6bd1"],"metal":["#0f0b16","#352945","#8674a0"],"glow":"#a6ff3d","pattern":"stripes","aura":"#7a35c9","aura_power":0.6},
+    "summer": {"a":["#07424f","#0fa6ad","#5fe9d4","#eafff6"],"b":["#a3264d","#ff6f61","#ffc56b","#fff2cf"],"metal":["#1d2a3a","#5a7890","#d9e8ef"],"glow":"#fff27a","pattern":"stars"},
+    "blossom":{"a":["#6b2447","#e07aa8","#ffc9de","#ffffff"],"b":["#8c3a5e","#ffa8c9","#ffeaf3","#ffffff"],"metal":["#2b2030","#6e5670","#cdb6c8"],"glow":"#9dffcf","pattern":"shards","depth":0.95},
 }
 # Explosions: fire colours dark -> hot, smoke colours dark -> light.
 BLASTS = {
@@ -51,6 +56,13 @@ BLASTS = {
     "royal":    {"fire":["#8a4d00","#ffb21f","#fff09a","#ffffff"],"smoke":["#5e5a6e","#b9b6c9","#ffffff"]},
     "crystal":  {"fire":["#5a1fa8","#c46bff","#9ff8ea","#ffffff"],"smoke":["#0d2b40","#2f8fa6","#c0fff4"]},
     "emerald":  {"fire":["#04502f","#17c777","#ffe98a","#ffffff"],"smoke":["#0c1f17","#3a6b52","#a9d8bf"]},
+    "magma":    {"fire":["#5e0a02","#f03c0a","#ffb52e","#fffbd8"],"smoke":["#120a09","#3a1c15","#8a4a38"]},
+    "chrome":   {"fire":["#3b5570","#9fb8cf","#eaf4ff","#ffffff"],"smoke":["#141c26","#4b5e72","#b9cbdc"]},
+    "solar":    {"fire":["#8a1c00","#ff7a14","#ffe66b","#ffffff"],"smoke":["#3a1020","#8a3348","#ffb38a"]},
+    "winter":   {"fire":["#9c1026","#f0414e","#ffd9d0","#ffffff"],"smoke":["#1c5236","#5fae7c","#eaffef"]},
+    "halloween":{"fire":["#6b1e00","#ff7a12","#ffd06b","#ffffff"],"smoke":["#170a2b","#4a1f80","#9ae04a"]},
+    "summer":   {"fire":["#0a6b78","#19c9c0","#fff08a","#ffffff"],"smoke":["#8c2a50","#ff7f6b","#ffd9a0"]},
+    "blossom":  {"fire":["#b03a72","#ff8fbd","#ffe0ec","#ffffff"],"smoke":["#3c5a44","#8fc79a","#f0fff2"]},
 }
 
 def rgb(text): return np.array([int(text[i:i+2],16) for i in (1,3,5)],float)/255.0

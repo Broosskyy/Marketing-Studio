@@ -48,13 +48,12 @@ Eine Webfassung wird immer ganz oder gar nicht gespeichert. Dateien zweier Fassu
 3. **Server aufsetzen** (nach deiner Freigabe der Kosten): Server und Adresse mieten, dann nach `docs/12_RENDER.md`. Verschlüsselung, Sicherungen, Updates und Zwei-Faktor-Anmeldung sind im Paket enthalten. Die Startliste im Dashboard zeigt, was noch fehlt.
 4. **Rechtliches für online:** Datenschutzerklärung (Entwurf: `docs/store/DATENSCHUTZ_ONLINE.md`), Impressum, Nutzungsbedingungen, Formular „Datensicherheit“ bei Google.
 5. **Online-Ausgabe** erst in der Testspur, dann als Update für alle.
-6. **Echte Käufe** zuletzt: Google-Billing-Baustein in die App, Produkte in der Play Console, Dienstkonto für die Serverprüfung.
+6. **Echte Käufe** zuletzt: Produkte in der Play Console und Schlüssel für den Server (`docs/13_GOOGLE_KAEUFE.md`). Der Baustein in der App ist fertig.
 
 ## Was für die Online-Ausgabe noch fehlt
 
-- Ein öffentlicher Server. Bisher läuft er nur lokal und in Tests. Live-Arenen brauchen einen dauerhaft laufenden Server, Vercel reicht dafür nicht. Das fertige Paket dafür liegt bereit (`docs/11_SERVER.md`).
+- Ein öffentlicher Server. Bisher läuft er nur lokal und in Tests. Live-Arenen brauchen einen dauerhaft laufenden Server, Vercel reicht dafür nicht. Das fertige Paket dafür liegt bereit (`docs/12_RENDER.md`, zweiter Weg: `docs/11_SERVER.md`).
 - Ein Test der Live-Arena mit echten Menschen, echten Handys und Mobilfunk. Bisher: Bots, Desktop, Browser und eine künstlich verzögerte Leitung.
-- Der Google-Billing-Baustein in der App. Bis dahin gibt es nur Testzahlungen, und die sind auf einem öffentlichen Server aus.
-- Google-Anmeldung und Kaufprüfung sind gegen nachgebaute Google-Antworten getestet, nicht gegen Google selbst.
+- Google-Anmeldung und Käufe sind gegen ein nachgebautes Google getestet, nicht gegen Google selbst. Dafür braucht es dein Play-Konto.
 - E-Mail-Versand. Ein vergessenes Passwort lässt sich mit dem Wiederherstellungscode oder über den Support zurücksetzen.
 - Punkte und Boss-Schaden meldet das Spiel selbst. Der Server begrenzt sie auf mögliche Werte, kann aber nicht jeden Betrug erkennen.

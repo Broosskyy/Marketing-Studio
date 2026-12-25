@@ -2,7 +2,7 @@ extends RefCounted
 # Fills the online pages with example answers, without any server. For tools/layout_check.gd -- online.
 # Long names and big numbers on purpose: the page has to cope with the widest case.
 const LONG := "Wummsmeister_1234567"
-const SCREENS := ["signin","recovery","home","shop","friends","person","guild","guild_list","duel","duel_run","live","search","search_team","not_offered","elsewhere","nolobby","lobby","countdown","arena","arena_team","arena_down","arena_signs","boss","result","result_team","result_lost","ranks","board_arena"]
+const SCREENS := ["menu","pass","signin","recovery","home","shop","friends","person","guild","guild_list","duel","duel_run","live","search","search_team","not_offered","elsewhere","nolobby","lobby","countdown","arena","arena_team","arena_down","arena_signs","boss","result","result_team","result_lost","ranks","board_arena"]
 
 static func fighter(id: int, name: String, at: Vector2, hp: int, more: Dictionary = {}) -> Dictionary:
 	var player := {"id":id,"name":name,"x":at.x,"y":at.y,"hp":hp,"seq":900,"team":(id+1)%2,"kills":12,"deaths":11,"left":false,"look":{"mech":"mech_neon"} if id==1 else {}}
@@ -34,10 +34,20 @@ static func show(game: Node, name: String) -> void:
 	net.request = HTTPRequest.new() if net.request==null else net.request
 	net.active = {"path":"/blocked","quiet":true,"token":"","auth":false,"done":Callable()}
 	net.queue.clear()
-	net.config = {"news":{"de":"Am Wochenende gibt es doppelte Münzen!","en":"Double coins this weekend!"},"events":[{"title_de":"Münzfest","title_en":"Coin fest","text_de":"Mehr Münzen in jeder Runde","text_en":"More coins in every run","starts":1,"ends":4102444800,"coin_bonus":50}],"min_code":0}
+	net.config = {"news":{"de":"Am Wochenende gibt es doppelte Münzen!","en":"Double coins this weekend!"},"events":[{"title_de":"Münzfest","title_en":"Coin fest","text_de":"Mehr Münzen in jeder Runde","text_en":"More coins in every run","starts":1,"ends":4102444800,"coin_bonus":50}],"min_code":0,"spotlight":[{"id":"a","title_de":"Kirschblüten-Gründerpaket XL","title_en":"Cherry blossom founder pack","items":["mech_blossom"],"ends":4102444800,"why":"promo"}]}
 	net.me = {"inbox":3}
 	net.player_name = LONG
 	net.token = "" if name=="signin" else "demo"
+	game.online_shown = name in ["menu","pass"]
+	if game.online_shown:
+		# The menu with its line for an offer, and the pass with the premium track.
+		net.seen = []
+		game._show_menu()
+		if name=="pass":
+			game._open_pass()
+			game.pass_page = 2
+			game._apply_pass_page()
+		return
 	view.endpoint.hide()
 	view.poll.stop()
 	view.arena_timer.stop()
@@ -49,10 +59,16 @@ static func show(game: Node, name: String) -> void:
 	view.arena_gift = false
 	view.arena_elsewhere = name=="elsewhere"
 	view.opened_person = 0
+	view.shop_page.singles_open = true
 	var wide := [{"id":3,"name":"Anna_77","state":"incoming"},{"id":4,"name":LONG,"state":"accepted"},{"id":5,"name":"Ben","state":"outgoing"}]
 	view.state = {
 		"inbox":{"gifts":[{"id":7,"title_de":"Willkommen","title_en":"Welcome","text_de":"Schön, dass du da bist","text_en":"Good to have you here","items":["mech_frost","aura_ice"],"coins":25000,"crystals":50,"scrap":400},{"id":8,"title_de":"Live-Arena 1/3","title_en":"Live arena 1/3","text_de":"","text_en":"","items":[],"coins":800,"crystals":0,"scrap":0}]},
-		"shop":{"enabled":true,"test_payments":true,"payments":"","products":[{"id":"a","title_de":"Gründerpaket","title_en":"Founder pack","text_de":"Mech und Aura","text_en":"Mech and aura","pay":"eur","price":1299,"items":["mech_frost","aura_ice","supporter"],"coins":0,"crystals":0,"scrap":0,"badge":"new","ends":4102444800,"left":1,"owned":false},{"id":"b","title_de":"Kiste","title_en":"Crate","text_de":"","text_en":"","pay":"coins","price":999999999,"items":[],"coins":0,"crystals":0,"scrap":50,"badge":"","ends":0,"left":1,"owned":false}]},
+		"shop":{"enabled":true,"test_payments":true,"payments":"test","products":[
+			{"id":"gift","title_de":"Frühlings-Geschenk","title_en":"Spring gift","text_de":"Der Blüten-Laser als Geschenk zum Event.","text_en":"The blossom laser as a gift for the event.","pay":"free","price":0,"items":["beam_blossom"],"coins":0,"crystals":0,"scrap":0,"badge":"","theme":"blossom","ends":4102444800,"left":1,"owned":false},
+			{"id":"a","title_de":"Kirschblüten-Gründerpaket XL","title_en":"Cherry blossom founder pack","text_de":"Mech und Aura","text_en":"Mech and aura","pay":"eur","price":1299,"was":1999,"promo":true,"promo_ends":4102444800,"separately":["one","one"],"items":["mech_blossom","aura_blossom","supporter"],"coins":0,"crystals":0,"scrap":0,"badge":"new","ends":4102444800,"left":1,"owned":false},
+			{"id":"pass_premium_s1","title_de":"Destroyer Pass Premium (Saison 1)","title_en":"Destroyer Pass Premium (Season 1)","text_de":"Acht zusätzliche Looks auf der Premium-Spur, der erste sofort.","text_en":"Eight extra looks on the premium track, the first one at once.","pay":"eur","price":499,"items":["pass_premium_s1"],"coins":0,"crystals":0,"scrap":0,"badge":"popular","ends":0,"left":1,"owned":false},
+			{"id":"one","title_de":"Laser und Aura Magma","title_en":"Magma laser and aura","text_de":"","text_en":"","pay":"eur","price":999,"items":["beam_magma","aura_magma"],"coins":0,"crystals":0,"scrap":0,"badge":"","ends":0,"left":1,"owned":false},
+			{"id":"b","title_de":"Kiste","title_en":"Crate","text_de":"","text_en":"","pay":"coins","price":999999999,"items":[],"coins":0,"crystals":0,"scrap":50,"badge":"","ends":0,"left":1,"owned":false}]},
 		"friends":{"friends":wide},"blocks":{"blocked":[{"id":6,"name":"Zoe_X"}]},
 		"invites":[{"id":3,"name":LONG}] if name=="nolobby" else [],
 		"guild":{"guild":{"id":1,"name":"Abrisskommando Nord 24","role":"leader","you":9,"about":"Los","approval":true},"roster":[{"id":9,"name":LONG,"role":"leader","damage":1234567,"active_today":true},{"id":10,"name":"Cleo","role":"officer","damage":0,"active_today":false}],"posts":[{"id":5,"player":10,"name":"Cleo","at":1700000000,"text":"Boss?"}],"requests":[{"id":11,"name":LONG}],"week":{"damage":170000,"goals":[60000,200000,500000],"rewards":[{"coins":1000},{"crystals":3},{"crystals":6}],"claimed":[true,false,false],"ready":[true,false,false]}},

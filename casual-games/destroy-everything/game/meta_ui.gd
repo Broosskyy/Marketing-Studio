@@ -188,21 +188,11 @@ func _build_pass_dialog() -> void:
 	pass_claim_all = _button("CLAIM ALL FREE REWARDS",_claim_all_pass)
 	Art.action(pass_claim_all,MENU_CLAIM)
 	content.add_child(pass_claim_all)
-	var premium_toggle := CheckButton.new()
-	premium_toggle.text = "Show the premium looks" if BuildInfo.online_available() else "Show premium preview (purchases disabled)"
-	premium_toggle.custom_minimum_size.y = 46
-	premium_toggle.add_theme_font_size_override("font_size",18)
-	premium_toggle.set_pressed_no_signal(pass_show_premium)
-	premium_toggle.toggled.connect(_toggle_pass_premium)
-	content.add_child(premium_toggle)
 	# The offline edition sells nothing, so it does not show what it cannot give.
-	premium_toggle.visible = BuildInfo.online_available()
-	pass_shop_button = _button("ONLINE SHOP",func() -> void:
-		pass_dialog.hide()
-		_open_online_shop())
-	Art.action(pass_shop_button,MENU_SPEND)
-	pass_shop_button.hide()
-	content.add_child(pass_shop_button)
+	pass_premium_box = VBoxContainer.new()
+	pass_premium_box.add_theme_constant_override("separation",6)
+	pass_premium_box.visible = online_shown
+	content.add_child(pass_premium_box)
 	var page_nav := HBoxContainer.new()
 	content.add_child(page_nav)
 	pass_previous = _button("‹",_change_pass_page.bind(-1))
@@ -321,6 +311,7 @@ func _refresh_pass() -> void:
 	var available := Pass.claimable_count(state)
 	pass_claim_all.text = tr("CLAIM ALL FREE REWARDS (%d)") % available
 	pass_claim_all.disabled = available==0
+	_refresh_pass_premium(level)
 	pass_premium_cards.clear()
 	for child in pass_rows.get_children():
 		pass_rows.remove_child(child)
@@ -354,17 +345,19 @@ func _refresh_pass() -> void:
 		claim.disabled = not reachable or claimed
 		Art.action(claim, MENU_CLAIM)
 		free_column.add_child(claim)
+		var premium := String(Pass.reward(tier,true).item)
+		if premium=="" or not online_shown:
+			continue
 		var premium_panel := PanelContainer.new()
 		premium_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		premium_panel.add_theme_stylebox_override("panel",AtlasSkin.frame("premium_cell",Art.panel(Color("#192c43"),Color("#b28ae6"),10)))
+		premium_panel.add_theme_stylebox_override("panel",AtlasSkin.frame("premium_cell",Art.panel(Color("#33260f"),MENU_CLAIM,10)))
 		row.add_child(premium_panel)
 		pass_premium_cards.append(premium_panel)
-		premium_panel.visible = pass_show_premium
 		var paid_column := VBoxContainer.new()
 		premium_panel.add_child(paid_column)
 		paid_column.add_child(_illustrated_label(generated_rewards[2], tr("PREMIUM"), 17))
-		paid_column.add_child(_pass_reward_chips(tier,true))
-		var locked := _label("" if Pass.reward(tier,true).item=="" else _premium_note(Pass.reward(tier,true).item,tier), 17)
+		paid_column.add_child(_look_preview(premium,84))
+		var locked := _label(_premium_note(premium,tier), 17)
 		locked.add_theme_color_override("font_color", Color("#e6bc69"))
 		paid_column.add_child(locked)
 	_add_pass_rounds()
@@ -424,11 +417,27 @@ func _premium_note(item: String, tier: int) -> String:
 	return tr("With Premium Pass") if BuildInfo.online_available() else tr("Not available")
 
 
-func _toggle_pass_premium(enabled: bool) -> void:
-	pass_show_premium = enabled
-	pass_shop_button.visible = enabled and BuildInfo.online_available() and not Cosmetics.PASS_PREMIUM in Cosmetics.entitled
-	for panel in pass_premium_cards:
-		panel.visible = enabled
+# The premium looks in one row above the tiers, with one button: to the offer, or to the wardrobe.
+func _refresh_pass_premium(level: int) -> void:
+	pass_premium_box.visible = online_shown
+	if not online_shown:
+		return
+	for child in pass_premium_box.get_children():
+		pass_premium_box.remove_child(child)
+		child.queue_free()
+	var bought := Cosmetics.PASS_PREMIUM in Cosmetics.entitled
+	var title := _label(tr("PREMIUM TRACK: YOURS") if bought else tr("PREMIUM TRACK: %d extra looks, no end date") % Cosmetics.premium_looks().size(),19)
+	title.add_theme_color_override("font_color",Color("#ffe39a"))
+	pass_premium_box.add_child(title)
+	ShopPage.pass_strip(pass_premium_box,level,bought,data.language=="de",true)
+	pass_shop_button = _button("TO THE WARDROBE" if bought else "SEE THE PREMIUM PASS",func() -> void:
+		pass_dialog.hide()
+		if bought:
+			_open_wardrobe()
+		else:
+			_open_online_shop(Cosmetics.PASS_PREMIUM))
+	Art.action(pass_shop_button,MENU_NEUTRAL if bought else MENU_SPEND)
+	pass_premium_box.add_child(pass_shop_button)
 
 
 func _claim_all_pass() -> void:

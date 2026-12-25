@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS scores(
 CREATE INDEX IF NOT EXISTS score_top ON scores(board,period,value DESC);
 CREATE TABLE IF NOT EXISTS events(
  id INTEGER PRIMARY KEY, title_de TEXT NOT NULL, title_en TEXT NOT NULL, text_de TEXT NOT NULL DEFAULT '', text_en TEXT NOT NULL DEFAULT '',
- starts INTEGER NOT NULL, ends INTEGER NOT NULL, coin_bonus INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1);
+ starts INTEGER NOT NULL, ends INTEGER NOT NULL, coin_bonus INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, theme TEXT NOT NULL DEFAULT '');
 """
 TOPICS = ("account","purchase","bug","idea","other")
 REASONS = ("name","insult","cheating","spam","other")
@@ -62,6 +62,7 @@ def migrate(db):
     db.executescript(dbx.schema(SCHEMA,getattr(db,"postgres",False)))
     dbx.add_column(db,"guilds","about","TEXT NOT NULL DEFAULT ''")
     dbx.add_column(db,"guilds","approval","INTEGER NOT NULL DEFAULT 0")
+    dbx.add_column(db,"events","theme","TEXT NOT NULL DEFAULT ''")
 
 def forget(db,pid):
     """Account deletion: everything the player wrote or did here goes too."""
@@ -289,7 +290,7 @@ def arena_done(db,result,now):
 # ---------- live events ----------
 def live_events(db,now):
     """Running and coming events (next 14 days)."""
-    rows=db.execute("SELECT id,title_de,title_en,text_de,text_en,starts,ends,coin_bonus FROM events WHERE active=1 AND ends>? AND starts<=? ORDER BY starts LIMIT 10",(now,now+14*86400)).fetchall()
+    rows=db.execute("SELECT id,title_de,title_en,text_de,text_en,starts,ends,coin_bonus,theme FROM events WHERE active=1 AND ends>? AND starts<=? ORDER BY starts LIMIT 10",(now,now+14*86400)).fetchall()
     return [dict(r,running=r["starts"]<=now) for r in rows]
 
 def clean_event(body):
@@ -300,6 +301,8 @@ def clean_event(body):
     if not 3600<=result["ends"]-result["starts"]<=31*86400: fail(400,"An event lasts between one hour and 31 days")
     if type(body.get("coin_bonus",0)) is not int or not 0<=body.get("coin_bonus",0)<=100: fail(400,"coin_bonus: whole number from 0 to 100")
     result["coin_bonus"]=body.get("coin_bonus",0)
+    result["theme"]=body.get("theme","")
+    if result["theme"] not in ("",)+store.THEMES: fail(400,"Unknown theme")
     if type(body.get("active",True)) is not bool: fail(400,"active must be true or false")
     result["active"]=int(body.get("active",True))
     return result

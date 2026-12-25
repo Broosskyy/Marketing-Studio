@@ -1124,3 +1124,46 @@ Anlass: „Erstelle mir ein paar Teaser, Trailer und Gameplay-Videos mit allem D
 - **Wiederholbar:** `tools/reels/` nimmt auf, schneidet auf den Takt, mischt und prüft. Die Videos selbst liegen nicht im Repository.
 - **Dabei gefunden und behoben:** Der deutsche Boss-Hinweis war im Spielfeld abgeschnitten („… IN BEWEGUN"). Er heißt jetzt „BOSS KOMMT • BLEIB IN BEWEGUNG", und zu lange Hinweise werden kleiner statt abgeschnitten.
 - **Spielstände:** kein neues Feld.
+
+## Paket 109 · Render vorbereitet, Google-Käufe eingebaut (25.12.2026)
+
+Anlass: „Ja, bereite Render vor und bau danach die Google-Käufe ein." Version bleibt 1.0.0-beta.4. **Gemietet, veröffentlicht und verkauft ist nichts.**
+
+**Render** (`docs/12_RENDER.md`)
+- **Eine Datei für alles:** `online/render.yaml` beschreibt Server, Webseite, Dashboard und Datenbank in Frankfurt. Neue Fassungen gehen nur per Knopfdruck live.
+- **Update ohne Rauswurf:** Render startet die neue Fassung neben der alten. Die alte merkt das jetzt, schickt wartende Spieler hinüber und lässt laufende Kämpfe zu Ende gehen.
+- **Absturz gefunden und behoben:** Jede Anmeldung behielt 16 MB Speicher. Mit den 512 MB von Render wäre der Server nach rund 30 Anmeldungen abgestürzt. Jetzt braucht er mit 40 Spielern in zehn Live-Arenen rund 45 MB.
+- **Abgewiesene Verbindungen behoben:** Der Server ließ nur fünf gleichzeitig ankommende Verbindungen warten, jetzt 256.
+- **Datenbank entlastet:** Fertige Verbindungen werden wieder benutzt, statt jedes Mal neu geöffnet zu werden.
+- **Besucher werden auch hinter Render unterschieden**, erfundene Adressen helfen nicht. Die Startliste im Dashboard zeigt, ob es klappt.
+- **Prüfung:** `online/dev/render_check.py` spielt Render mit denselben kleinen Größen nach, samt Update mitten im Kampf (18 Punkte). Läuft auch auf GitHub.
+
+**Käufe** (`docs/13_GOOGLE_KAEUFE.md`)
+- **Im Shop:** Knopf mit dem echten Preis von Google, klare Zustände (ausstehend, wird geprüft, nicht verfügbar, nur in der App) und „KÄUFE WIEDERHERSTELLEN".
+- **Bezahlt heißt bekommen:** Die Quittung wird so lange eingereicht, bis der Server sie bestätigt hat. Auch wenn die Bestellung verloren ging, das Angebot vorbei ist oder der Shop gerade zu hat.
+- **Erstattungen:** Der Server fragt Google jede Stunde und nimmt erstattete Looks wieder weg.
+- **Testkäufe** zählen nicht als Einnahme. Jede Google-Produkt-ID gehört zu genau einem Paket.
+- **Getrennt gebaut:** Nur die Online-Ausgabe enthält den Baustein und die Kauf-Berechtigung.
+- **Nebenbei:** Die fertige Android-App nimmt keine Server-Adresse mehr per Startoption an.
+
+- **Geprüft:** GEPRUEFT109
+- **Nicht geprüft:** Render selbst und ein Kauf bei Google. Beides braucht deine Konten.
+- **Spielstände:** kein neues Feld.
+
+## Paket 110 · Bessere Pakete, Battle Pass, Events und Aktionen (25.12.2026)
+
+Anlass: „Bessere Pakete, Battle Pass, etc., Event-Pakete, Aktionspakete, Werbung etc." Version bleibt 1.0.0-beta.4. **Verkauft und veröffentlicht ist nichts.**
+
+- **Neue Looks (30):** fünf Mech-Stile (Solar, Winter, Kirschblüte, Sommer, Halloween), sieben Explosionen, neun Laser, neun Auren. Alle mit eigener Zeichnung und Bewegung, ohne Text im Bild.
+- **Sets:** Mech, Explosion, Laser und Aura im selben Stil, dazu ein Sammler-Paket. Jedes Set lässt sich im Shop in Bewegung ansehen. Der Preis der Einzelteile steht nur da, wenn das Set wirklich billiger ist.
+- **Battle Pass:** Premium-Spur mit acht statt sechs Looks, der erste ab Stufe 1. Die Pass-Seite zeigt alle acht oben auf einen Blick, der Shop sagt, wie viele davon sofort dir gehören. Kein Ablaufdatum.
+- **Event-Pakete:** hängen am Live-Event. Vier Vorlagen im Dashboard füllen alles aus. Zu jedem Event gibt es einen Laser als Geschenk.
+- **Aktionen:** Preis für eine Zeit senken, höchstens 31 Tage. Ein durchgestrichener Preis erscheint nur, wenn er 30 Tage lang galt. Bei Google zählt nur, was Google wirklich weniger verlangt.
+- **Werbung im Spiel:** eine ruhige Zeile im Hauptmenü für Geschenk, Event, Aktion oder Neues. Kein Fenster, weg nach dem ersten Ansehen, abschaltbar. Belohnungsvideos sind damit nicht gemeint und bleiben aus.
+- **Nicht doppelt zahlen:** Wer ein Teil schon hat, sieht das und muss den Kauf noch einmal bestätigen.
+- **„ANZIEHEN"** direkt am gekauften Set.
+- **Bestehende Server** bekommen die neuen Angebote einmal dazu. Geänderte Preise und gelöschte Pakete bleiben, wie sie sind.
+- **Offline-Ausgabe:** zeigt davon nichts.
+- **Geprüft:** GEPRUEFT110
+- **Nicht geprüft:** Aktionspreise bei Google selbst. Das braucht dein Play-Konto.
+- **Spielstände:** kein neues Feld. Die Premium-Stufen haben sich verschoben, verkauft war davon noch nichts.

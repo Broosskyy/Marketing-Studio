@@ -48,9 +48,10 @@ func _build_online() -> void:
 	online_view.sound.connect(_play_impact)
 	online_view.save_provider = _cloud_save_data
 	online_view.save_applier = _apply_cloud_save
-	online_view.wallet_provider = func() -> Dictionary: return {"coins":int(data.coins),"crystals":int(data.hero.crystals)}
+	online_view.wallet_provider = func() -> Dictionary: return {"coins":int(data.coins),"crystals":int(data.hero.crystals),"pass_tier":Pass.unlocked(data.destroyer_pass)}
 	online_view.gift_requested.connect(_claim_gift)
 	online_view.pay_requested.connect(_pay_offer)
+	online_view.wear_requested.connect(_wear_bought)
 	online_view.boss_requested.connect(func() -> void:
 		_open_eater()
 		eater_view._pick_mode(12))
@@ -145,7 +146,22 @@ func _report_eater_online(run: RefCounted) -> void:
 		online_client.report_score("score_week",int(run.score))
 
 
-func _open_online_shop() -> void:
+# "Wear it" on an offer that is owned: puts on every part, one per kind.
+func _wear_bought(items: Array) -> void:
+	var worn := {}
+	_change_looks(func() -> bool:
+		for id in items:
+			if Cosmetics.ITEMS.has(id) and not worn.has(Cosmetics.ITEMS[id].kind) and Cosmetics.equip(data,id):
+				worn[Cosmetics.ITEMS[id].kind] = true
+		return not worn.is_empty(),"purchase")
+	if not worn.is_empty():
+		online_view._tell("Done. Your mech wears it now.","Fertig. Dein Mech trägt es jetzt.")
+		_send_look()
+
+
+# offer: scrolls to this one.
+func _open_online_shop(offer: String = "") -> void:
+	online_view.shop_page.wanted = offer
 	if is_instance_valid(shop_dialog):
 		shop_dialog.hide()
 	online_view.current_page = OnlineView.SHOP
@@ -159,6 +175,7 @@ func _open_online() -> void:
 	menu_layer.hide()
 	root_column.hide()
 	online_view.arena_field.calm = not bool(data.effects)
+	online_view.effects_on = bool(data.effects)
 	online_view.open(String(data.language))
 	_send_look()
 

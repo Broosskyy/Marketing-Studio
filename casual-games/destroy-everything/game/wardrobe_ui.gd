@@ -12,7 +12,7 @@ var wardrobe_kind := "mech"
 var wardrobe_try := {}
 var style_stage: Control
 
-func _open_online_shop() -> void:
+func _open_online_shop(_offer: String = "") -> void:
 	pass
 
 
@@ -81,6 +81,8 @@ func _change_looks(change: Callable, sound: String) -> void:
 func _look_source(id: String) -> String:
 	var item: Dictionary = Cosmetics.ITEMS[id]
 	if BuildInfo.online_available():
+		if item.has("season"):
+			return tr("%s: a set in the shop, one part as a gift") % tr(String(Cosmetics.SEASONS[item.season]))
 		match String(item.how):
 			"store": return tr("From the online shop, a code or a gift")
 			"premium": return tr("Premium Pass from the online shop, tier %d") % int(item.tier)
@@ -89,6 +91,11 @@ func _look_source(id: String) -> String:
 		"rounds": return tr("Destroyer Pass: finish round %d after tier 30") % int(item.round)
 		"pass": return tr("Free in the Destroyer Pass at tier %d") % int(item.tier)
 	return ""
+
+
+# Where the shop page should open for a look.
+func _offer_of(id: String) -> String:
+	return Cosmetics.PASS_PREMIUM if Cosmetics.ITEMS[id].how=="premium" else String(Cosmetics.ITEMS[id].get("product",""))
 
 
 # Looks that only the online shop will hand out stay out of sight in the offline edition, unless owned.
@@ -170,7 +177,7 @@ func _build_wardrobe_head(id: String) -> void:
 		button = _button(tr("TO THE PASS"),_open_pass_from_shop)
 		Art.action(button,MENU_NEUTRAL)
 	elif item.how in ["store","premium"] and BuildInfo.online_available():
-		button = _button(tr("ONLINE SHOP"),_open_online_shop)
+		button = _button(tr("ONLINE SHOP"),_open_online_shop.bind(_offer_of(id)))
 		Art.action(button,MENU_SPEND)
 	else:
 		button = _button(tr("LOCKED"),_try_look.bind(id))

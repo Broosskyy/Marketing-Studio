@@ -51,7 +51,7 @@ Tests gegen Postgres: `DESTROY_TEST_DATABASE_URL=postgresql://… python3 -m uni
 ### Bevor das öffentlich gehen kann (nicht erledigt, braucht deine Freigabe)
 - Hosting: geplant ist Render (`render.yaml`, Anleitung `docs/12_RENDER.md`). Vercel (ohne Live-Arenen) und ein eigener Server (`docs/11_SERVER.md`) sind auch vorbereitet. Kosten werden vorher geklärt.
 - E-Mail für Passwort-Vergessen fehlt. Bis dahin setzt der Support das Passwort im Dashboard zurück.
-- Zugangsdaten für Google-Anmeldung und Kaufprüfung, Google-Billing-Baustein in der App, AdMob-Serverbestätigung.
+- Zugangsdaten für Google-Anmeldung und Käufe (`docs/13_GOOGLE_KAEUFE.md`), AdMob-Serverbestätigung.
 - Datenschutzerklärung und Impressum anpassen.
 - `--test-payments` nie auf einem öffentlichen Server verwenden.
 

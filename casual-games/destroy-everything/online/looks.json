@@ -104,6 +104,41 @@
   "de": "Gründer",
   "how": "store"
  },
+ "mech_solar": {
+  "kind": "mech",
+  "art": "solar",
+  "en": "Solar",
+  "de": "Solar",
+  "how": "store"
+ },
+ "mech_winter": {
+  "kind": "mech",
+  "art": "winter",
+  "en": "Winter",
+  "de": "Winter",
+  "how": "store"
+ },
+ "mech_blossom": {
+  "kind": "mech",
+  "art": "blossom",
+  "en": "Cherry blossom",
+  "de": "Kirschblüte",
+  "how": "store"
+ },
+ "mech_summer": {
+  "kind": "mech",
+  "art": "summer",
+  "en": "Summer",
+  "de": "Sommer",
+  "how": "store"
+ },
+ "mech_halloween": {
+  "kind": "mech",
+  "art": "halloween",
+  "en": "Halloween",
+  "de": "Halloween",
+  "how": "store"
+ },
  "mech_void": {
   "kind": "mech",
   "art": "void",
@@ -165,6 +200,55 @@
   "art": "neon",
   "en": "Neon",
   "de": "Neon",
+  "how": "store"
+ },
+ "blast_magma": {
+  "kind": "blast",
+  "art": "magma",
+  "en": "Magma",
+  "de": "Magma",
+  "how": "store"
+ },
+ "blast_chrome": {
+  "kind": "blast",
+  "art": "chrome",
+  "en": "Chrome",
+  "de": "Chrom",
+  "how": "store"
+ },
+ "blast_solar": {
+  "kind": "blast",
+  "art": "solar",
+  "en": "Solar",
+  "de": "Solar",
+  "how": "store"
+ },
+ "blast_winter": {
+  "kind": "blast",
+  "art": "winter",
+  "en": "Winter",
+  "de": "Winter",
+  "how": "store"
+ },
+ "blast_blossom": {
+  "kind": "blast",
+  "art": "blossom",
+  "en": "Cherry blossom",
+  "de": "Kirschblüte",
+  "how": "store"
+ },
+ "blast_summer": {
+  "kind": "blast",
+  "art": "summer",
+  "en": "Summer",
+  "de": "Sommer",
+  "how": "store"
+ },
+ "blast_halloween": {
+  "kind": "blast",
+  "art": "halloween",
+  "en": "Halloween",
+  "de": "Halloween",
   "how": "store"
  },
  "blast_void": {
@@ -237,6 +321,70 @@
   "how": "store",
   "color": "#ff6a6a"
  },
+ "beam_neon": {
+  "kind": "beam",
+  "art": "neon",
+  "en": "Neon",
+  "de": "Neon",
+  "how": "store",
+  "color": "#ff2bd6"
+ },
+ "beam_magma": {
+  "kind": "beam",
+  "art": "magma",
+  "en": "Magma",
+  "de": "Magma",
+  "how": "store",
+  "color": "#ff6a1e"
+ },
+ "beam_chrome": {
+  "kind": "beam",
+  "art": "chrome",
+  "en": "Chrome",
+  "de": "Chrom",
+  "how": "store",
+  "color": "#e3efff"
+ },
+ "beam_solar": {
+  "kind": "beam",
+  "art": "solar",
+  "en": "Solar",
+  "de": "Solar",
+  "how": "store",
+  "color": "#ffc23c"
+ },
+ "beam_winter": {
+  "kind": "beam",
+  "art": "winter",
+  "en": "Winter",
+  "de": "Winter",
+  "how": "store",
+  "color": "#ff5a5a"
+ },
+ "beam_blossom": {
+  "kind": "beam",
+  "art": "blossom",
+  "en": "Cherry blossom",
+  "de": "Kirschblüte",
+  "how": "store",
+  "color": "#ff9cc8"
+ },
+ "beam_summer": {
+  "kind": "beam",
+  "art": "summer",
+  "en": "Summer",
+  "de": "Sommer",
+  "how": "store",
+  "color": "#2fe0d0"
+ },
+ "beam_halloween": {
+  "kind": "beam",
+  "art": "halloween",
+  "en": "Halloween",
+  "de": "Halloween",
+  "how": "store",
+  "color": "#ff8a1e"
+ },
  "beam_void": {
   "kind": "beam",
   "art": "void",
@@ -244,6 +392,14 @@
   "de": "Leere",
   "how": "premium",
   "color": "#9a5cff"
+ },
+ "beam_royal": {
+  "kind": "beam",
+  "art": "royal",
+  "en": "Royal",
+  "de": "Königlich",
+  "how": "premium",
+  "color": "#5b9bff"
  },
  "aura_original": {
   "kind": "aura",
@@ -317,6 +473,70 @@
   "how": "store",
   "color": "#ffc23c"
  },
+ "aura_neon": {
+  "kind": "aura",
+  "art": "neon",
+  "en": "Neon",
+  "de": "Neon",
+  "how": "store",
+  "color": "#2bf5ff"
+ },
+ "aura_magma": {
+  "kind": "aura",
+  "art": "magma",
+  "en": "Magma",
+  "de": "Magma",
+  "how": "store",
+  "color": "#ff6a1e"
+ },
+ "aura_chrome": {
+  "kind": "aura",
+  "art": "chrome",
+  "en": "Chrome",
+  "de": "Chrom",
+  "how": "store",
+  "color": "#c9dcf2"
+ },
+ "aura_solar": {
+  "kind": "aura",
+  "art": "solar",
+  "en": "Solar",
+  "de": "Solar",
+  "how": "store",
+  "color": "#ffb02e"
+ },
+ "aura_winter": {
+  "kind": "aura",
+  "art": "winter",
+  "en": "Winter",
+  "de": "Winter",
+  "how": "store",
+  "color": "#eaf6ff"
+ },
+ "aura_blossom": {
+  "kind": "aura",
+  "art": "blossom",
+  "en": "Cherry blossom",
+  "de": "Kirschblüte",
+  "how": "store",
+  "color": "#ffa8cf"
+ },
+ "aura_summer": {
+  "kind": "aura",
+  "art": "summer",
+  "en": "Summer",
+  "de": "Sommer",
+  "how": "store",
+  "color": "#4fe3e0"
+ },
+ "aura_halloween": {
+  "kind": "aura",
+  "art": "halloween",
+  "en": "Halloween",
+  "de": "Halloween",
+  "how": "store",
+  "color": "#b06bff"
+ },
  "aura_void": {
   "kind": "aura",
   "art": "void",
@@ -324,5 +544,13 @@
   "de": "Leere",
   "how": "premium",
   "color": "#9a5cff"
+ },
+ "aura_royal": {
+  "kind": "aura",
+  "art": "royal",
+  "en": "Royal",
+  "de": "Königlich",
+  "how": "premium",
+  "color": "#ffd76a"
  }
 }

@@ -540,6 +540,13 @@ func _build_menu() -> void:
 		Art.action(online_main,Color("#9b6dff"))
 		AtlasSkin.icon(online_main,"nav_records",36)
 		hero_row.add_child(online_main)
+	# One quiet line for a gift, an event, a promotion or a new set. Never a window, gone once seen.
+	offer_button = _button("",func() -> void: _open_online_shop(offer_shown))
+	offer_button.custom_minimum_size.y = 56
+	offer_button.add_theme_font_size_override("font_size",18)
+	offer_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	offer_button.hide()
+	menu_feature.add_child(offer_button)
 	next_goal_button = _button("",_follow_next_goal)
 	next_goal_button.custom_minimum_size.y = 52
 	next_goal_button.add_theme_font_size_override("font_size",18)
@@ -744,6 +751,7 @@ func _refresh_menu_summary() -> void:
 		version_label.text = "V%s  •  %s  •  %s" % [BuildInfo.VERSION,tr(BuildInfo.CHANNEL),tr("Online") if BuildInfo.online_available() else tr("No purchases")]
 	if is_instance_valid(online_button) and is_instance_valid(online_client):
 		online_button.text = "ONLINE"+(" (%d)" % online_client.unread() if online_client.unread()>0 else "")
+	_refresh_offer_line()
 	if menu_mode_stats.size()!=5 or menu_resource_labels.size()!=4:
 		return
 	var tier := Pass.unlocked(data.destroyer_pass)
@@ -1291,6 +1299,29 @@ func _on_update_checked(info: Dictionary) -> void:
 	online_client.update = info
 	if is_instance_valid(next_goal_button):
 		_refresh_menu_summary()
+
+func _refresh_offer_line() -> void:
+	# New players first get to know the game.
+	if not is_instance_valid(offer_button) or not is_instance_valid(online_client):
+		return
+	var offer: Dictionary = online_client.spotlight() if online_shown and Unlocks.wins(data)>0 else {}
+	offer_button.visible = not offer.is_empty()
+	offer_shown = str(offer.get("id",""))
+	if offer.is_empty():
+		return
+	var gift: bool = offer.get("why","")=="gift"
+	var front: String = {"gift":tr("GIFT"),"event":tr("EVENT"),"promo":tr("SALE")}.get(str(offer.get("why","")),tr("NEW"))
+	var ends := int(offer.get("ends",0))
+	offer_button.text = "%s • %s" % [front,str(offer.get("title_de" if data.language=="de" else "title_en",""))]
+	if ends>0:
+		online_view.german = data.language=="de"
+		offer_button.text += " • "+tr("until %s") % online_view.date_text(ends)
+	Art.action(offer_button,MENU_CLAIM if gift else MENU_SPEND)
+	var shown: Array = offer.items.filter(func(id): return Cosmetics.ITEMS.has(id))
+	offer_button.icon = Look.picture(shown[0],"player_mk3") if not shown.is_empty() else AtlasSkin.art("pass_badge")
+	offer_button.expand_icon = true
+	offer_button.add_theme_constant_override("icon_max_width",44)
+
 
 func _refresh_next_goal(rewards_ready: int) -> void:
 	var goal := _next_goal(rewards_ready)

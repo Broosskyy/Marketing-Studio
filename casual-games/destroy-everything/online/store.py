@@ -20,7 +20,9 @@ CREATE TABLE IF NOT EXISTS products(
  coins INTEGER NOT NULL DEFAULT 0, crystals INTEGER NOT NULL DEFAULT 0, scrap INTEGER NOT NULL DEFAULT 0,
  badge TEXT NOT NULL DEFAULT '', sort INTEGER NOT NULL DEFAULT 100, active INTEGER NOT NULL DEFAULT 0,
  starts INTEGER NOT NULL DEFAULT 0, ends INTEGER NOT NULL DEFAULT 0, per_player INTEGER NOT NULL DEFAULT 1,
- play_id TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0);
+ play_id TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0,
+ theme TEXT NOT NULL DEFAULT '', promo_price INTEGER NOT NULL DEFAULT 0, promo_starts INTEGER NOT NULL DEFAULT 0, promo_ends INTEGER NOT NULL DEFAULT 0,
+ price_since INTEGER NOT NULL DEFAULT 0, promo_last INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS vouchers(
  code TEXT PRIMARY KEY, title TEXT NOT NULL, items TEXT NOT NULL DEFAULT '[]',
  coins INTEGER NOT NULL DEFAULT 0, crystals INTEGER NOT NULL DEFAULT 0, scrap INTEGER NOT NULL DEFAULT 0,
@@ -54,15 +56,41 @@ CURRENCIES = ("coins","crystals","scrap")
 CURRENCY_LIMIT = {"coins":100_000,"crystals":500,"scrap":1000}
 MAX_ITEMS = 12
 
+# Live events can carry a theme; offers with the same theme are in the shop exactly as long as the event runs.
+THEMES = ("winter","blossom","summer","halloween")
+PROMO_DAYS = 31           # longest price promotion
+STEADY = 30*86400         # the old price is only crossed out if it was the price for the 30 days before
+
 # First catalogue (prices: docs/08_MONETARISIERUNG_UND_APP.md). Only used once, for an empty database.
+# id, name de/en, text de/en, cents (0 = free), contents, badge, theme
 STARTER = [
-    ("supporter_pack","Unterstützer-Paket","Supporter Pack","Gründer-Mech, Regenbogen-Laser, Goldkreis und Abzeichen.","Founder mech, rainbow laser, golden orbit and badge.",399,["supporter","mech_founder","beam_rainbow","aura_crown"],"popular"),
-    ("skin_neon","Mech-Skin Neon","Mech skin Neon","","",199,["mech_neon"],""),
-    ("skin_magma","Mech-Skin Magma","Mech skin Magma","","",199,["mech_magma"],""),
-    ("skin_chrome","Mech-Skin Chrom","Mech skin Chrome","","",199,["mech_chrome"],""),
-    ("fx_neon","Explosion Neon","Neon explosion","","",199,["blast_neon"],""),
-    ("pass_premium_s1","Destroyer Pass Premium (Saison 1)","Destroyer Pass Premium (Season 1)","Zusätzliche Looks auf der Premium-Spur. Keine Stärke.","Extra looks on the premium track. No power.",499,["pass_premium_s1"],""),
+    ("pass_premium_s1","Destroyer Pass Premium (Saison 1)","Destroyer Pass Premium (Season 1)","Acht zusätzliche Looks auf der Premium-Spur, der erste sofort. Schon erreichte Stufen zählen gleich mit. Kein Ablaufdatum.","Eight extra looks on the premium track, the first one at once. Tiers you already reached count right away. No end date.",499,["pass_premium_s1"],"",""),
+    ("supporter_pack","Unterstützer-Paket","Supporter Pack","Gründer-Mech, Regenbogen-Laser, Goldkreis und Abzeichen.","Founder mech, rainbow laser, golden orbit and badge.",399,["supporter","mech_founder","beam_rainbow","aura_crown"],"popular",""),
+    ("set_solar","Solar-Set","Solar Set","Mech, Explosion, Laser und Sonnenkranz. Gibt es nur als Set.","Mech, explosion, laser and sun corona. Only sold as a set.",499,["mech_solar","blast_solar","beam_solar","aura_solar"],"new",""),
+    ("set_neon","Neon-Set","Neon Set","Mech, Explosion, Laser und Aura im selben Stil.","Mech, explosion, laser and aura in one style.",399,["mech_neon","blast_neon","beam_neon","aura_neon"],"",""),
+    ("set_magma","Magma-Set","Magma Set","Mech, Explosion, Laser und Aura im selben Stil.","Mech, explosion, laser and aura in one style.",399,["mech_magma","blast_magma","beam_magma","aura_magma"],"",""),
+    ("set_chrome","Chrom-Set","Chrome Set","Mech, Explosion, Laser und Aura im selben Stil.","Mech, explosion, laser and aura in one style.",399,["mech_chrome","blast_chrome","beam_chrome","aura_chrome"],"",""),
+    ("collector_pack","Sammler-Paket","Collector Pack","Die drei Sets Neon, Magma und Chrom zusammen: zwölf Looks.","The Neon, Magma and Chrome sets together: twelve looks.",899,["mech_neon","blast_neon","beam_neon","aura_neon","mech_magma","blast_magma","beam_magma","aura_magma","mech_chrome","blast_chrome","beam_chrome","aura_chrome"],"",""),
+    ("skin_neon","Mech-Skin Neon","Mech skin Neon","","",199,["mech_neon"],"",""),
+    ("skin_magma","Mech-Skin Magma","Mech skin Magma","","",199,["mech_magma"],"",""),
+    ("skin_chrome","Mech-Skin Chrom","Mech skin Chrome","","",199,["mech_chrome"],"",""),
+    ("fx_neon","Explosion Neon","Neon explosion","","",199,["blast_neon"],"",""),
+    ("fx_magma","Explosion Magma","Magma explosion","","",199,["blast_magma"],"",""),
+    ("fx_chrome","Explosion Chrom","Chrome explosion","","",199,["blast_chrome"],"",""),
+    ("glow_neon","Laser und Aura Neon","Neon laser and aura","","",199,["beam_neon","aura_neon"],"",""),
+    ("glow_magma","Laser und Aura Magma","Magma laser and aura","","",199,["beam_magma","aura_magma"],"",""),
+    ("glow_chrome","Laser und Aura Chrom","Chrome laser and aura","","",199,["beam_chrome","aura_chrome"],"",""),
+    ("gift_winter","Winter-Geschenk","Winter gift","Der Winter-Laser als Geschenk zum Event.","The winter laser as a gift for the event.",0,["beam_winter"],"","winter"),
+    ("event_winter","Winter-Set","Winter Set","Mech, Explosion und Schneeflocken-Aura.","Mech, explosion and snowflake aura.",399,["mech_winter","blast_winter","aura_winter"],"","winter"),
+    ("gift_blossom","Frühlings-Geschenk","Spring gift","Der Blüten-Laser als Geschenk zum Event.","The blossom laser as a gift for the event.",0,["beam_blossom"],"","blossom"),
+    ("event_blossom","Kirschblüten-Set","Cherry Blossom Set","Mech, Explosion und Blüten-Aura.","Mech, explosion and petal aura.",399,["mech_blossom","blast_blossom","aura_blossom"],"","blossom"),
+    ("gift_summer","Sommer-Geschenk","Summer gift","Der Sommer-Laser als Geschenk zum Event.","The summer laser as a gift for the event.",0,["beam_summer"],"","summer"),
+    ("event_summer","Sommer-Set","Summer Set","Mech, Explosion und Wellen-Aura.","Mech, explosion and wave aura.",399,["mech_summer","blast_summer","aura_summer"],"","summer"),
+    ("gift_halloween","Halloween-Geschenk","Halloween gift","Der Halloween-Laser als Geschenk zum Event.","The Halloween laser as a gift for the event.",0,["beam_halloween"],"","halloween"),
+    ("event_halloween","Halloween-Set","Halloween Set","Mech, Explosion und Fledermaus-Aura.","Mech, explosion and bat aura.",399,["mech_halloween","blast_halloween","aura_halloween"],"","halloween"),
 ]
+# Offers of the very first catalogue. A database from that time gets the others once, when it is next opened.
+FIRST = ("supporter_pack","skin_neon","skin_magma","skin_chrome","fx_neon","pass_premium_s1")
 
 # ---------- worn look (what other players see) ----------
 LOOK_KINDS = ("mech","beam","aura")
@@ -103,11 +131,16 @@ def migrate(db,now):
         for row in db.execute("SELECT player FROM entitlements WHERE item=?",(old,)).fetchall():
             db.execute("DELETE FROM entitlements WHERE item=? AND player=?",(new,row[0]))
             db.execute("UPDATE entitlements SET item=? WHERE item=? AND player=?",(new,old,row[0]))
-    if not db.execute("SELECT value FROM config WHERE key='catalogue_started'").fetchone():
-        for sort,(pid,de,en,text_de,text_en,price,items,badge) in enumerate(STARTER):
-            db.execute("INSERT OR IGNORE INTO products(id,title_de,title_en,text_de,text_en,pay,price,items,badge,sort,active,play_id,created,updated) VALUES(?,?,?,?,?,'eur',?,?,?,?,1,?,?,?)",
-                (pid,de,en,text_de,text_en,price,json.dumps(items),badge,10*(sort+1),pid,now,now))
-        db.execute("INSERT INTO config(key,value) VALUES('catalogue_started','true')")
+    for column in ("promo_price","promo_starts","promo_ends","price_since","promo_last"): dbx.add_column(db,"products",column,"INTEGER NOT NULL DEFAULT 0")
+    dbx.add_column(db,"products","theme","TEXT NOT NULL DEFAULT ''")
+    done={r[0] for r in db.execute("SELECT key FROM config WHERE key IN ('catalogue_started','catalogue_sets')")}
+    for sort,(pid,de,en,text_de,text_en,price,items,badge,theme) in enumerate(STARTER):
+        # What the owner deleted or changed stays that way: every offer is put in only once.
+        if ("catalogue_started" if pid in FIRST else "catalogue_sets") in done: continue
+        db.execute("INSERT OR IGNORE INTO products(id,title_de,title_en,text_de,text_en,pay,price,items,badge,theme,sort,active,play_id,created,updated,price_since) VALUES(?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?)",
+            (pid,de,en,text_de,text_en,"eur" if price else "free",price,json.dumps(items),badge,theme,10*(sort+1),pid,now,now,now))
+    for key in ("catalogue_started","catalogue_sets"):
+        if key not in done: db.execute("INSERT INTO config(key,value) VALUES(?,'true')",(key,))
 
 # ---------- checks ----------
 def _text(value,name,limit,required=False):
@@ -153,13 +186,20 @@ def clean_product(body):
     result["active"]=int(body.get("active",False))
     for name in ("starts","ends"): result[name]=_number(body.get(name,0),name,0,4_102_444_800)
     if result["ends"] and result["ends"]<=result["starts"]: fail(400,"The end must be after the start")
+    result["theme"]=body.get("theme","")
+    if result["theme"] not in ("",)+THEMES: fail(400,"Unknown theme")
+    for name in ("promo_price","promo_starts","promo_ends"): result[name]=_number(body.get(name,0),name,0,4_102_444_800)
+    if result["promo_price"]:
+        if result["pay"]=="free" or not (49 if result["pay"]=="eur" else 1)<=result["promo_price"]<result["price"]: fail(400,"The promotion price must be lower than the normal price")
+        if not 3600<=result["promo_ends"]-result["promo_starts"]<=PROMO_DAYS*86400: fail(400,"A promotion lasts between one hour and 31 days")
+    else: result["promo_starts"]=result["promo_ends"]=0
     result["play_id"]=_text(body.get("play_id",""),"play_id",80) or pid
     if not re.fullmatch(r"[a-z0-9][a-z0-9_.]{2,79}",result["play_id"]): fail(400,"Invalid Google Play product ID")
     return result
 
 # ---------- products ----------
 def product_view(row):
-    result={k:row[k] for k in ("id","title_de","title_en","text_de","text_en","pay","price","coins","crystals","scrap","badge","sort","starts","ends","per_player","play_id")}
+    result={k:row[k] for k in ("id","title_de","title_en","text_de","text_en","pay","price","coins","crystals","scrap","badge","sort","starts","ends","per_player","play_id","theme","promo_price","promo_starts","promo_ends","price_since","promo_last")}
     result["items"]=json.loads(row["items"]); result["active"]=bool(row["active"])
     return result
 
@@ -170,8 +210,68 @@ def product(db,pid):
     row=db.execute("SELECT * FROM products WHERE id=?",(pid,)).fetchone() if isinstance(pid,str) and len(pid)<=40 else None
     return product_view(row) if row else None
 
-def on_sale(entry,now):
-    return entry["active"] and entry["starts"]<=now and (not entry["ends"] or now<entry["ends"])
+def themes(db,now):
+    """Themes of the live events that run right now, with the time they end."""
+    result={}
+    for theme,ends in db.execute("SELECT theme,ends FROM events WHERE active=1 AND theme<>'' AND starts<=? AND ends>?",(now,now)).fetchall(): result[theme]=max(ends,result.get(theme,0))
+    return result
+
+def on_sale(entry,now,running):
+    return entry["active"] and entry["starts"]<=now and (not entry["ends"] or now<entry["ends"]) and (not entry["theme"] or entry["theme"] in running)
+
+def in_promo(entry,now):
+    return bool(entry["promo_price"]) and entry["promo_starts"]<=now<entry["promo_ends"]
+
+def as_offered(entry,now,running):
+    """The offer as it is sold right now: promotion price, real end date. was: the normal price, only if it
+    really was the price for the 30 days before the promotion (otherwise nothing may be crossed out)."""
+    offer={k:v for k,v in entry.items() if not k.startswith("promo_") and k not in ("active","price_since")}
+    if entry["theme"]:
+        event_ends=running.get(entry["theme"],0); offer["ends"]=min(offer["ends"] or event_ends,event_ends)
+    offer["promo"]=in_promo(entry,now); offer["was"]=0
+    if offer["promo"]:
+        offer["price"]=entry["promo_price"]; offer["promo_ends"]=min(entry["promo_ends"],offer["ends"] or entry["promo_ends"])
+        steady=max(entry["price_since"],entry["starts"],entry["promo_last"])
+        if not entry["theme"] and steady and entry["promo_starts"]-steady>=STEADY: offer["was"]=entry["price"]
+    return offer
+
+def offers(db,now):
+    running=themes(db,now)
+    return [as_offered(p,now,running) for p in products(db) if on_sale(p,now,running)]
+
+def offer(db,pid,now):
+    entry=product(db,pid); running=themes(db,now)
+    return as_offered(entry,now,running) if entry and on_sale(entry,now,running) else None
+
+def separately(entry,catalogue):
+    """The cheapest way to buy the same looks in smaller offers: their IDs, or nothing if that is not possible."""
+    if entry["pay"]!="eur" or len(entry["items"])<2: return []
+    wanted=frozenset(entry["items"])
+    parts=[(o["price"],o["id"],frozenset(o["items"])) for o in catalogue if o["pay"]=="eur" and o["id"]!=entry["id"] and o["items"] and frozenset(o["items"])<wanted]
+    best={frozenset():(0,[])}
+    def cheapest(rest):
+        if rest not in best:
+            first=min(rest); found=None
+            for price,pid,items in parts:
+                if first in items and items<=rest:
+                    more=cheapest(rest-items)
+                    if more and (found is None or price+more[0]<found[0]): found=(price+more[0],[pid]+more[1])
+            best[rest]=found
+        return best[rest]
+    result=cheapest(wanted)
+    return result[1] if result and result[0]>entry["price"] else []
+
+def spotlight(db,now):
+    """What the game may point to on its menu: gift, event, promotion, new. Never more than four."""
+    found=[]
+    for entry in offers(db,now):
+        reason="gift" if entry["pay"]=="free" else "event" if entry["theme"] else "promo" if entry["promo"] else "new" if entry["badge"]=="new" else ""
+        if reason: found.append(dict({k:entry[k] for k in ("id","title_de","title_en","pay","price","items","ends")},why=reason,ends=entry.get("promo_ends") or entry["ends"]))
+    return sorted(found,key=lambda x: ("gift","event","promo","new").index(x["why"]))[:4]
+
+def shop_opened(db,now):
+    """Prices count from the moment players can really buy (see STEADY)."""
+    db.execute("UPDATE products SET price_since=?",(now,))
 
 def save_product(db,body,now):
     entry=clean_product(body)
@@ -179,7 +279,12 @@ def save_product(db,body,now):
     if body.get("create") is True and before: fail(409,"Product ID already exists")
     # Google only tells us its own product ID: one ID, one offer. Otherwise a cheap one could pay for an expensive one.
     if entry["pay"]=="eur" and db.execute("SELECT 1 FROM products WHERE pay='eur' AND play_id=? AND id<>?",(entry["play_id"],entry["id"])).fetchone(): fail(409,"Another offer already uses this Google Play product ID")
-    columns=("title_de","title_en","text_de","text_en","pay","price","coins","crystals","scrap","badge","sort","active","starts","ends","per_player","play_id")
+    columns=("title_de","title_en","text_de","text_en","pay","price","coins","crystals","scrap","badge","sort","active","starts","ends","per_player","play_id","theme","promo_price","promo_starts","promo_ends","price_since","promo_last")
+    same_price=before and before["price"]==entry["price"] and before["pay"]==entry["pay"] and before["active"]
+    entry["price_since"]=before["price_since"] if same_price else now
+    # A promotion that already ran counts as the last lower price, unless this only makes it longer or shorter.
+    ran=before and before["promo_price"] and before["promo_starts"]<=now and before["promo_starts"]!=entry["promo_starts"]
+    entry["promo_last"]=min(before["promo_ends"],now) if ran else before["promo_last"] if before else 0
     values=[entry[c] for c in columns]+[json.dumps(entry["items"]),now]
     if before: db.execute("UPDATE products SET %s,items=?,updated=? WHERE id=?" % ",".join(c+"=?" for c in columns),values+[entry["id"]])
     else: db.execute("INSERT INTO products(%s,items,updated,created,id) VALUES(%s)" % (",".join(columns),",".join("?"*(len(columns)+4))),values+[now,entry["id"]])
@@ -196,12 +301,11 @@ def bought_count(db,pid,product_id):
     return db.execute("SELECT COUNT(*) FROM orders WHERE player=? AND product=? AND status='paid'",(pid,product_id)).fetchone()[0]
 
 def shop_view(db,pid,now,have):
-    result=[]
-    for entry in products(db):
-        if not on_sale(entry,now): continue
+    result=[]; catalogue=offers(db,now)
+    for entry in catalogue:
         has_all=bool(entry["items"]) and all(i in have for i in entry["items"]) and not any(entry[c] for c in CURRENCIES)
         left=max(0,entry["per_player"]-bought_count(db,pid,entry["id"]))
-        result.append(dict({k:v for k,v in entry.items() if k not in ("active","sort")},left=0 if has_all else left,owned=has_all or (entry["pay"]=="eur" and left==0)))
+        result.append(dict({k:v for k,v in entry.items() if k!="sort"},left=0 if has_all else left,owned=has_all or (entry["pay"]=="eur" and left==0),separately=separately(entry,catalogue)))
     return result
 
 def new_order(db,pid,entry,provider,status,now):

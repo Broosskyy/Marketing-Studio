@@ -61,6 +61,7 @@ func _run() -> void:
 	game.add_child(game.billing)
 	game.billing.setup(game.online_client,google)
 	view.billing = game.billing
+	view.shop_page.singles_open = true
 	game._open_online()
 	await _idle()
 	var stamp := Time.get_ticks_usec()%100000000
@@ -79,7 +80,7 @@ func _run() -> void:
 	google.bought[0].purchase_state = 1
 	game.billing.look()
 	await _idle()
-	check(game.Cosmetics.owned(game.data,"mech_neon") and _button("IM BESITZ")!=null and game.billing.receipts.is_empty(),"paid later: the look arrives by itself")
+	check(game.Cosmetics.owned(game.data,"mech_neon") and _button("ANZIEHEN")!=null and game.billing.receipts.is_empty(),"paid later: the look arrives by itself")
 	check(view.status.text.contains("Kleiderschrank"),"and says so")
 	google.bought[0].is_acknowledged = true
 

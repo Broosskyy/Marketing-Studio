@@ -25,6 +25,7 @@ var me: Dictionary = {}
 var config: Dictionary = {}
 var update: Dictionary = {}
 var sent_look: Dictionary = {}
+var seen: Array = []            # offers the player has already looked at (id and end), so the menu stays quiet
 var request: HTTPRequest
 var queue: Array[Dictionary] = []
 var active: Dictionary = {}
@@ -49,6 +50,8 @@ func setup(address: String) -> void:
 	if not _valid_device(device):
 		device = "app-" + Crypto.new().generate_random_bytes(16).hex_encode()
 	stay = stored.get("stay",true) == true
+	if stored.get("seen") is Array:
+		seen = stored.seen.filter(func(key): return key is String).slice(-SEEN_LIMIT)
 	if str(stored.get("server","")) == base:
 		token = str(stored.get("token","")).left(128)
 		player_name = str(stored.get("name","")).left(20)
@@ -68,7 +71,7 @@ func store() -> void:
 	var file := FileAccess.open(FILE, FileAccess.WRITE)
 	if file == null:
 		return
-	file.store_string(JSON.stringify({"device":device,"server":base,"stay":stay,"token":token if stay else "","name":player_name if stay else "","owned":Cosmetics.entitled,"rev":cloud_rev}))
+	file.store_string(JSON.stringify({"device":device,"server":base,"stay":stay,"token":token if stay else "","name":player_name if stay else "","owned":Cosmetics.entitled,"rev":cloud_rev,"seen":seen}))
 	file.close()
 
 func set_cloud_rev(value: int) -> void:
@@ -195,6 +198,35 @@ func unread() -> int:
 func running_events(now: int = int(Time.get_unix_time_from_system())) -> Array:
 	var events: Variant = config.get("events",[])
 	return (events as Array).filter(func(e): return e is Dictionary and int(e.get("starts",0)) <= now and int(e.get("ends",0)) > now) if events is Array else []
+
+# ---------- what the shop wants to point out ----------
+const SEEN_LIMIT := 60
+
+static func offer_key(offer: Dictionary) -> String:
+	return "%s:%d" % [str(offer.get("id","")).left(40),int(offer.get("promo_ends",offer.get("ends",0)))]
+
+# One offer for the line on the menu, or nothing. Gifts stay until they are collected, everything else
+# is shown until the player has seen the shop once. Owned looks never show up.
+func spotlight(now: int = int(Time.get_unix_time_from_system())) -> Dictionary:
+	var list: Variant = config.get("spotlight",[])
+	if not list is Array or too_old():
+		return {}
+	for offer in list:
+		if not offer is Dictionary or not offer.get("items") is Array:
+			continue
+		var ends := int(offer.get("ends",0))
+		if (ends>0 and ends<=now) or offer.items.all(func(id): return id in Cosmetics.entitled) and not offer.items.is_empty():
+			continue
+		if offer.get("why","")=="gift" or not offer_key(offer) in seen:
+			return offer
+	return {}
+
+func offers_seen(offers: Array) -> void:
+	var fresh := offers.map(func(offer): return offer_key(offer)).filter(func(key): return key not in seen)
+	if fresh.is_empty():
+		return
+	seen = (seen+fresh).slice(-SEEN_LIMIT)
+	store()
 
 # Extra coins in percent for signed-in players while an event runs.
 func coin_bonus(now: int = int(Time.get_unix_time_from_system())) -> int:

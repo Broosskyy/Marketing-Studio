@@ -4014,11 +4014,12 @@ func _run() -> void:
 	check(all_pass_reward.count==9 and all_pass_save.coins==5500 and all_pass_save.hero.xp==825 and all_pass_save.hero.chests==2 and all_pass_save.destroyer_pass.skin_mask==3,"bulk pass rewards and skin exact")
 	check(game.Pass.claim_all(all_pass_save).count==0 and game.Pass.claimable_count(all_pass_save.destroyer_pass)==0,"bulk pass cannot double claim")
 	game._refresh_pass()
-	game._toggle_pass_premium(false)
-	check(not game.pass_premium_cards[0].visible,"free pass default hides disabled premium")
-	game._toggle_pass_premium(true)
-	check(game.pass_premium_cards[0].visible,"premium preview remains accessible")
-	game._toggle_pass_premium(false)
+	check(game.pass_premium_cards.is_empty() and not game.pass_premium_box.visible and game.pass_premium_box.get_child_count()==0 and not game.offer_button.visible,"offline edition: the pass shows no premium track it cannot give")
+	var strip_home := VBoxContainer.new()
+	game.add_child(strip_home)
+	var strip: Container = game.ShopPage.pass_strip(strip_home,10,false,true)
+	check(strip.get_child_count()==8 and strip.find_children("*","Label",true,false).map(func(label): return label.text)==["Stufe 1","Stufe 5","Stufe 10","Stufe 15","Stufe 18","Stufe 22","Stufe 26","Stufe 30"],"premium track: eight looks with their tiers, the first one at once")
+	strip_home.free()
 	game.data = game.Store.defaults()
 	game.data.coins = 1234
 	game.data.stage = 12
@@ -4422,6 +4423,7 @@ func _run() -> void:
 	check(home_text.contains("Willkommen") and home_text.contains("+1.000") and home_text.contains("ABHOLEN") and home_text.contains("GELESEN") and home_text.contains("Gutscheincode") and home_text.contains("JETZT SICHERN"),"signed-in start page: inbox, code, cloud save")
 	var offers := [{"id":"a","title_de":"Paket A","title_en":"Pack A","text_de":"","text_en":"","pay":"eur","price":299,"items":["mech_frost","aura_ice"],"coins":0,"crystals":0,"scrap":0,"badge":"new","ends":0,"left":1,"owned":false},{"id":"b","title_de":"Kiste B","title_en":"Crate B","text_de":"","text_en":"","pay":"coins","price":999999999,"items":[],"coins":0,"crystals":0,"scrap":50,"badge":"","ends":0,"left":1,"owned":false},{"id":"c","title_de":"Paket C","title_en":"Pack C","text_de":"","text_en":"","pay":"eur","price":199,"items":["mech_neon"],"coins":0,"crystals":0,"scrap":0,"badge":"","ends":0,"left":0,"owned":true}]
 	ov.state.shop = {"enabled":true,"test_payments":false,"payments":"","products":offers}
+	ov.shop_page.singles_open = true
 	ov._select_page(ov.SHOP)
 	var shop_text: String = texts.call()
 	var shop_off: int = ov.actions.filter(func(button): return button.disabled).size()
@@ -4429,6 +4431,77 @@ func _run() -> void:
 	ov.state.shop.test_payments = true
 	ov._refresh()
 	check(texts.call().contains("TESTKAUF • 2,99 €") and texts.call().contains("Es wird kein echtes Geld abgebucht"),"test purchases are labelled as tests")
+	# Sections, true price comparisons, and nothing called cheaper that is not.
+	var shop_offer := func(id: String, price: int, items: Array, more: Dictionary = {}) -> Dictionary:
+		var entry := {"id":id,"play_id":id,"title_de":id.to_upper(),"title_en":id,"text_de":"","text_en":"","pay":"eur","price":price,"items":items,"coins":0,"crystals":0,"scrap":0,"badge":"","ends":0,"left":1,"owned":false,"theme":"","promo":false,"was":0,"separately":[]}
+		entry.merge(more,true)
+		return entry
+	var parts := [shop_offer.call("skin_neon",199,["mech_neon"]),shop_offer.call("fx_neon",199,["blast_neon"]),shop_offer.call("glow_neon",199,["beam_neon","aura_neon"])]
+	var neon: Dictionary = shop_offer.call("set_neon",399,["mech_neon","blast_neon","beam_neon","aura_neon"],{"separately":["skin_neon","fx_neon","glow_neon"]})
+	ov.state.shop = {"enabled":true,"test_payments":true,"payments":"test","products":[neon,shop_offer.call("pass_premium_s1",499,["pass_premium_s1"])]+parts+[shop_offer.call("event_winter",399,["mech_winter","blast_winter","aura_winter"],{"theme":"winter","ends":4102444800}),shop_offer.call("gift_winter",0,["beam_winter"],{"theme":"winter","pay":"free","ends":4102444800})]}
+	ov.shop_page.singles_open = false
+	ov._refresh()
+	shop_text = texts.call()
+	check(shop_text.contains("NUR FÜR KURZE ZEIT") and shop_text.find("EVENT_WINTER")<shop_text.find("PASS_PREMIUM_S1") and shop_text.find("PASS_PREMIUM_S1")<shop_text.find("SET_NEON") and shop_text.contains("ABHOLEN • GRATIS") and shop_text.contains("EINZELTEILE (3)") and not shop_text.contains("SKIN_NEON"),"shop: events first, then pass and sets; single parts wait behind one button")
+	check(shop_text.contains("Einzeln gekauft: 5,97 €") and ov.find_children("*","Control",true,false).filter(func(node): return node.has_method("show_look") and node.is_inside_tree()).size()==1,"shop: a set names the price of its parts and one set shows itself in action")
+	ov.shop_page.wanted = "fx_neon"
+	ov._refresh()
+	check(texts.call().contains("SKIN_NEON") and ov.shop_page.wanted=="","shop: opens the single parts when somebody comes for one")
+	neon.merge({"promo":true,"price":299,"was":399,"promo_ends":4102444800},true)
+	ov._refresh()
+	shop_text = texts.call()
+	check(shop_text.contains("AKTION") and shop_text.contains("TESTKAUF • 2,99 €") and ov.find_children("*","RichTextLabel",true,false).any(func(node): return node.text.contains("[s]3,99 €[/s]")),"shop: a promotion shows the old price if the server vouches for it")
+	neon.was = 0
+	ov._refresh()
+	check(ov.find_children("*","RichTextLabel",true,false).is_empty() and texts.call().contains("AKTION"),"shop: no crossed-out price without 30 days at the old one")
+	# With Google the price on the button is Google's: a promotion that Google does not know is none.
+	var own_billing: Node = ov.billing
+	var play = load("res://tests/fake_billing.gd").new()
+	play.known = {"set_neon":"3,99 €","skin_neon":"1,99 €","fx_neon":"1,99 €","glow_neon":"1,99 €"}
+	var with_google: Node = game.Billing.new()
+	game.add_child(with_google)
+	with_google.setup(net,play)
+	ov.billing = with_google
+	ov.state.shop.merge({"test_payments":false,"payments":"google"},true)
+	neon.was = 399
+	with_google.ask_prices(["set_neon","skin_neon","fx_neon","glow_neon"])
+	for i in range(4):
+		await process_frame
+	with_google.prices.set_neon.micros = 3990000
+	ov._refresh()
+	shop_text = texts.call()
+	check(shop_text.contains("KAUFEN • 3,99 €") and not shop_text.contains("AKTION") and ov.find_children("*","RichTextLabel",true,false).is_empty() and shop_text.contains("Einzeln gekauft: 6,57 €"),"shop: a promotion Google does not charge is not shown as one")
+	with_google.prices.set_neon.micros = 2990000
+	ov._refresh()
+	check(texts.call().contains("AKTION") and not ov.find_children("*","RichTextLabel",true,false).is_empty(),"shop: once Google charges less, it is")
+	with_google.prices.skin_neon.currency = "CHF"
+	check(ov.shop_page.separate_text(neon)=="","shop: prices in different currencies are never added up")
+	ov.billing = own_billing
+	with_google.queue_free()
+	ov.state.shop.merge({"test_payments":true,"payments":"test"},true)
+	game.Cosmetics.entitled = ["mech_neon"]
+	ov._refresh()
+	net.queue.clear()
+	ov.shop_page._buy_test(neon)
+	check(texts.call().contains("1 von 4 Teilen hast du schon") and net.queue.is_empty() and ov.status.text.contains("Tippe nochmal"),"shop: whoever owns a part is asked again before paying")
+	ov.shop_page._buy_test(neon)
+	check(net.queue.size()==1 and net.queue[0].path=="/shop/order","shop: the second tap orders")
+	net.queue.clear()
+	# The line on the menu: gift until collected, the rest until the shop was seen, owned things never.
+	net.seen = []
+	net.config.spotlight = [{"id":"gift_winter","pay":"free","items":["beam_winter"],"ends":4102444800,"why":"gift"},{"id":"set_solar","items":["mech_solar"],"ends":0,"why":"new"}]
+	var first_hint: String = net.spotlight().get("id","")
+	net.offers_seen([{"id":"gift_winter","ends":4102444800}])
+	var gift_hint: String = net.spotlight().get("id","")
+	game.Cosmetics.entitled = ["beam_winter"]
+	var next_hint: String = net.spotlight().get("id","")
+	net.offers_seen([{"id":"set_solar","ends":0}])
+	check(first_hint=="gift_winter" and gift_hint=="gift_winter" and next_hint=="set_solar" and net.spotlight().is_empty(),"menu line: gift first, then what is new, then silence")
+	net.seen = []
+	net.config.spotlight = [{"id":"late","items":["mech_solar"],"ends":5,"why":"event"}]
+	check(net.spotlight().is_empty(),"menu line: nothing that is over")
+	net.config.erase("spotlight")
+	game.Cosmetics.entitled = []
 	ov.state.friends = {"friends":[{"id":3,"name":"Anna","state":"incoming"},{"id":4,"name":"Ben","state":"accepted"}]}
 	ov._select_page(ov.FRIENDS)
 	ov.opened_person = 4
@@ -4624,7 +4697,7 @@ func _run() -> void:
 	game.data.cosmetics.mech = "mech_original"
 	var before_owned: bool = game.Cosmetics.owned(game.data,"mech_neon") or game.Cosmetics.equip(game.data,"mech_neon")
 	net.set_owned(["mech_neon","unknown",5,"pass_premium_s1"])
-	var premium_ok: bool = game.Cosmetics.owned(game.data,"aura_void")==(int(game.data.destroyer_pass.xp)>=2000)
+	var premium_ok: bool = game.Cosmetics.owned(game.data,"aura_void")==(int(game.data.destroyer_pass.xp)>=1500)
 	var wears: bool = game.Cosmetics.equip(game.data,"mech_neon")
 	var kept: Dictionary = game.Cosmetics.clean(JSON.parse_string(JSON.stringify(game.data.cosmetics)),game.data)
 	net.sign_out()
@@ -4990,7 +5063,7 @@ func _wardrobe_checks(game) -> void:
 	save.destroyer_pass.bonus_xp = 4*game.Pass.round_goal()
 	save.destroyer_pass.bonus_claimed = 4*Items.ROUND_CHESTS
 	var paid := ids.filter(func(id): return Items.ITEMS[id].how in ["store","premium"])
-	check(paid.size()>=8 and paid.all(func(id): return not Items.owned(save,id) and not Items.buy(save,id) and not Items.equip(save,id)),"wardrobe: paid looks cannot be obtained in this build, not even with a full save")
+	check(paid.size()>=38 and paid.all(func(id): return not Items.owned(save,id) and not Items.buy(save,id) and not Items.equip(save,id)),"wardrobe: paid looks cannot be obtained in this build, not even with a full save")
 	var earned := ids.filter(func(id): return Items.ITEMS[id].how not in ["store","premium"])
 	for id in earned:
 		if not Items.owned(save,id):
