@@ -70,12 +70,13 @@ namespace Nexus
         }
 
         /// <summary>Close and at playing distance, at noon, in the evening and at night.</summary>
+        static float Wide(string id) => id == "ember" ? 2.2f : id == "orbit" ? 2.3f : id == "oathknight" ? 1.3f : id == "cloud" ? 1.25f : 1;
         IEnumerator BeingLook(BeingDef d)
         {
             var h = Game.Hero; yield return Place(Yard, Vector3.forward); yield return Choose(d.Id); Check($"{d.Id}: chosen on the wheel", h.Shaped && h.Guise.Id == d.Id);
             foreach (var (name, hour) in new[] { ("noon", 12.5f), ("evening", 19.1f), ("night", 23f) })
             {
-                BeingHour(hour); yield return Wait(1.2f); foreach (var (view, yaw, dist, pitch) in new[] { ("near", 150f, 2.6f, 6f), ("side", 80f, 4.2f, 8f) }) { Cam.Orbit = true; Cam.OrbitAt = h.Center-Vector3.up*.15f; Cam.OrbitYaw = h.transform.eulerAngles.y+yaw; Cam.OrbitPitch = pitch; Cam.OrbitDist = dist; yield return Wait(.5f); yield return Shot($"{d.Id}_{name}_{view}"); }
+                BeingHour(hour); yield return Wait(1.2f); foreach (var (view, yaw, dist, pitch) in new[] { ("near", 150f, 2.6f, 6f), ("side", 80f, 4.2f, 8f) }) { Cam.Orbit = true; float wide = Wide(d.Id); Cam.OrbitAt = h.Center+Vector3.up*(d.Id == "ember" ? 1.1f : d.Id == "orbit" ? .8f : d.Id is "oathknight" or "cloud" ? .15f : -.15f); Cam.OrbitYaw = h.transform.eulerAngles.y+yaw; Cam.OrbitPitch = pitch; Cam.OrbitDist = dist*wide; yield return Wait(.5f); yield return Shot($"{d.Id}_{name}_{view}"); }
                 Cam.Orbit = false; Cam.Snap(); yield return Wait(.5f); yield return Shot($"{d.Id}_{name}_play");
             }
             BeingHour(15);
@@ -83,15 +84,15 @@ namespace Nexus
         IEnumerator BeingMoves(BeingDef d)
         {
             var h = Game.Hero; yield return Place(Yard, Vector3.back); if (!h.Shaped || h.Guise.Id != d.Id) yield return Choose(d.Id); BeingHour(15); Vector3 from = h.transform.position;
-            Controls.AutoMove = Vector2.up; yield return Wait(1.1f); yield return Shot(d.Id+"_run"); Check($"{d.Id}: runs ({(h.transform.position-from).magnitude:0.0} m)", (h.transform.position-from).magnitude > 4); Controls.Keep("boost", true); yield return Wait(1.3f); yield return Shot(d.Id+"_sprint"); Check($"{d.Id}: sprints at {h.Speed:0.0} m/s", h.Speed > d.Body.Move.Run);
-            Controls.Press("jump"); yield return Wait(.28f); yield return Shot(d.Id+"_jump"); Controls.Press("jump"); yield return Wait(1.2f); Controls.LetGo(); yield return Wait(.8f); yield return Shot(d.Id+"_stop"); Controls.Press("dash"); yield return Wait(.12f); yield return Shot(d.Id+"_dash"); yield return Wait(.6f);
+            int stomps = (h.Guise as EmberGuise)?.Stomps ?? 0; Controls.AutoMove = Vector2.up; yield return Wait(1.1f); yield return Shot(d.Id+"_run"); Check($"{d.Id}: runs ({(h.transform.position-from).magnitude:0.0} m)", (h.transform.position-from).magnitude > 4); Controls.Keep("boost", true); yield return Wait(1.3f); yield return Shot(d.Id+"_sprint"); Check($"{d.Id}: sprints at {h.Speed:0.0} m/s", h.Speed > d.Body.Move.Run);
+            Controls.Press("jump"); yield return Wait(.28f); yield return Shot(d.Id+"_jump"); Controls.Press("jump"); yield return Wait(1.2f); Controls.LetGo(); yield return Wait(.8f); yield return Shot(d.Id+"_stop"); if (h.Guise is EmberGuise giant) { Check($"{d.Id}: its feet come down with weight ({giant.Stomps-stomps} times)", giant.Stomps-stomps > 4); stomps = giant.Stomps; } Controls.Press("dash"); yield return Wait(.12f); yield return Shot(d.Id+"_dash"); yield return Wait(.6f); if (h.Guise is EmberGuise slid) Check($"{d.Id}: a dash tears the ground open ({slid.Stomps-stomps} times)", slid.Stomps-stomps > 1);
             if ((d.Form.Can & Can.Climb) != 0)
             {
                 // The nearest straight wall of the square, found by looking around.
                 float best = 99; Vector3 dir = Vector3.forward; RaycastHit wall = default; for (int i = 0; i < 48; i++) { Vector3 v = Quaternion.Euler(0, i*7.5f, 0)*Vector3.forward; if (Physics.Raycast(Yard+Vector3.up*1.2f, v, out var w, 80, L.Sight, QueryTriggerInteraction.Ignore) && Mathf.Abs(w.normal.y) < .05f && Physics.Raycast(w.point+w.normal*.6f+Vector3.up*5, -w.normal, 1, L.Sight, QueryTriggerInteraction.Ignore) && w.distance < best) { best = w.distance; dir = -w.normal; wall = w; } }
                 if (best < 99) { yield return Place(wall.point+wall.normal*2.2f-Vector3.up*1.1f, dir); float y = h.transform.position.y, top = y; Controls.AutoMove = Vector2.up; yield return Wait(1.1f); yield return Shot(d.Id+"_climb"); bool on = h.Crawling; float t = 0; while (t < 6) { t += Time.unscaledDeltaTime; top = Mathf.Max(top, h.transform.position.y); yield return null; } Controls.LetGo(); Check($"{d.Id}: goes up a wall ({top-y:0.0} m, on it {on})", top-y > 4); yield return Shot(d.Id+"_roof"); }
             }
-            if ((d.Form.Can & Can.Fly) != 0) { yield return Place(Yard, Vector3.back); Controls.Press("fly"); yield return Wait(.8f); yield return Shot(d.Id+"_hover"); Controls.AutoMove = Vector2.up; Controls.Keep("boost", true); yield return Wait(1.6f); yield return Shot(d.Id+"_fly"); Check($"{d.Id}: flies at {h.Velocity.magnitude:0} m/s", h.Flying && h.Velocity.magnitude > 15); Controls.LetGo(); yield return Wait(1.2f); Controls.Press("fly"); yield return Until(() => h.Grounded, 8); }
+            if ((d.Form.Can & Can.Fly) != 0) { yield return Place(Yard, Vector3.back); Controls.Press("fly"); yield return Wait(.8f); yield return Shot(d.Id+"_hover"); Cam.Pitch = -9; Controls.AutoMove = Vector2.up; Controls.Keep("boost", true); yield return Wait(1.6f); yield return Shot(d.Id+"_fly"); Check($"{d.Id}: flies at {h.Velocity.magnitude:0} m/s", h.Flying && h.Velocity.magnitude > 15); Controls.LetGo(); yield return Wait(1.2f); Controls.Press("fly"); yield return Until(() => h.Grounded, 8); }
             yield return Place(Yard, Vector3.forward); h.Health = h.MaxHealth*.12f; h.Shield = 0; yield return Wait(1); yield return Shot(d.Id+"_weak"); h.Health = h.MaxHealth; Controls.Keep("block", true); yield return Wait(.6f); yield return Shot(d.Id+"_guard"); Controls.Keep("block", false);
             Controls.Press("suit"); yield return Wait(.45f); yield return Shot(d.Id+"_back"); yield return Until(() => !h.Shifting, 4); Check($"{d.Id}: a tap is the way back", h.Guise == null && !h.Shaped); yield return Shot(d.Id+"_juno");
         }

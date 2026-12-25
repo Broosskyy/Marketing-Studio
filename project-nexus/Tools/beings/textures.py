@@ -164,6 +164,43 @@ def ringed():
 def lava():
     d1, d2, n = vor(P * 3.1 + .5 * fbm(P * 4)[..., None]); e = d2 - d1; f = fbm(P * 12); save('lava', mix(C('#7a2a0c'), C('#1d1614'), sst(.03, .14, e)) * (.7 + .6 * f)[..., None], sst(.02, .2, e) * .07 + f * .02, 0, 1, .3)
 
+# ---- flat things: the cloth of the knight and her mail. Row 0 is the upper edge.
+def flat(name, col, h, metal, occ, smooth, step, wrap=True):
+    """h in the same unit as step, the width of one pixel."""
+    f = f'{OUT}being_{name}_'; one = np.ones(h.shape); Image.fromarray((np.clip(col, 0, 1) * 255 + .5).astype(np.uint8)).save(f + 'A.png', optimize=True)
+    dx, dy = ((np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2) if wrap else (np.gradient(h, axis=1), np.gradient(h, axis=0)); n = np.stack([-dx / step, dy / step, one], -1); n /= np.sqrt((n ** 2).sum(-1))[..., None]; Image.fromarray(((n * .5 + .5) * 255 + .5).astype(np.uint8)).save(f + 'N.png', optimize=True)
+    g = (h - h.min()) / max(np.ptp(h), 1e-9); m = np.stack([one * metal, one * occ, g, np.clip(one * smooth, 0, 1)], -1); Image.fromarray((m * 255 + .5).astype(np.uint8), 'RGBA').resize((h.shape[1] // 2, h.shape[0] // 2), Image.BOX).save(f + 'M.png', optimize=True); print(name, flush=True)
+
+
+def grid(w, h): x, y = np.meshgrid((np.arange(w) + .5) / w, (np.arange(h) + .5) / h); return x, y
+
+
+@tex
+def mail():
+    """rings of 8 mm, each through four others; one tile is 16 rings"""
+    n = 512; x, y = grid(n, n); k = 16; h = np.zeros((n, n)) - 1; rnd = np.random.default_rng(4).random((k, k * 2))
+    for r in range(k * 2):
+        for c in (-1, 0, 1):
+            u = x * k - (.5 if r % 2 else 0); i = np.floor(u) + c; v = y * k * 2 - r - .5; v = (v + k) % (2 * k) - k; dx = u - i - .5; dy = v / 2
+            d = np.abs(np.sqrt(dx ** 2 + (dy * 1.12) ** 2) - .42); lean = (.16 if r % 2 else -.16) * dx / .42; z = np.where(d < .115, np.sqrt(np.maximum(.115 ** 2 - d ** 2, 0)) + lean, -1); h = np.maximum(h, z)
+    e = np.clip((h + .16) / .30, 0, 1); hole = h < -.5; h = np.where(hole, -.22, h); col = mix(C('#4b4f57'), C('#c3c9d1'), e) * np.where(hole, .22, 1.)[..., None]; flat('mail', col, h, .95, np.where(hole, .25, .55 + .45 * e), np.where(hole, .1, .62), 16 / n)
+
+
+def cloth(name, w, h, wide, main, edge, line, border, seed):
+    """wide: metres across. A woven sheet with a broad border at the sides and the hem, a gold line, and small knots sewn into the border."""
+    x, y = grid(w, h); tall = wide * h / w; X, Y_ = x * wide, y * tall; q = np.stack([X * 9, Y_ * 9, X * 0 + seed], -1); f = fbm(q, 5); d = np.minimum(np.minimum(X, wide - X), tall - Y_); t = 420; weave = np.maximum(np.sin(X * np.pi * t) * np.sign(np.sin(Y_ * np.pi * t * .5)), 0) * .5 + np.maximum(np.sin(Y_ * np.pi * t) * -np.sign(np.sin(X * np.pi * t * .5)), 0) * .5
+    b = sst(.0012, -.0012, d - border); col = mix(C(main) * 1., C(edge) * 1., b) * (.93 + .12 * f)[..., None]; low = sst(.80, 1., y); col = col * (1 - .22 * low * fbm(q * 2.4, 4, 5))[..., None]; g = np.zeros((h, w))
+    for at, r in ((border, .0065), (border * .16, .0045)): g = np.maximum(g, np.sqrt(np.maximum(1 - ((d - at) / r) ** 2, 0)))
+    # knots along the border: loops of cord, one after the other
+    along = np.where(tall - Y_ < np.minimum(X, wide - X), X, Y_); m = border * .58; c = border * .62; u = (along / c) % 1 - .5; v = (d - m) / c; a = np.abs(np.sqrt(u ** 2 + (v * 1.1) ** 2) - .27); cross = np.minimum(np.abs(u - v * .8), np.abs(u + v * .8)); cross = np.where(np.abs(v) < .46, cross, 9); s_ = np.minimum(a, cross) * c; g = np.maximum(g, np.sqrt(np.maximum(1 - (s_ / .0038) ** 2, 0)) * (d < border * .97)); g = g * (.78 + .22 * np.sin((X + Y_) * 1500)); on = sst(.05, .30, g); col = mix(col, C(line) * (.62 + .5 * g)[..., None], on)
+    flat(name, col, weave * .00035 + f * .0012 + g * .0032, on * .75, 1 - .25 * on * (1 - g), .20 + .42 * on, wide / w, False)
+
+
+@tex
+def cape(): cloth('cape', 512, 1024, .56, '#22329a', '#141d5c', '#f0b23c', .066, 2)
+@tex
+def tabard(): cloth('tabard', 256, 768, .23, '#8e161a', '#5e0d12', '#f0b23c', .036, 5)
+
 
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: ALL[n]()

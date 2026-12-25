@@ -130,8 +130,8 @@ namespace Nexus
                 night = Mine(new Material(Kit.Sh("Eclipse"))); corona = Mine(new Material(night)); corona.SetFloat("_Mode", 1); corona.SetFloat("_Src", 1); corona.SetFloat("_Dst", 1); corona.SetFloat("_Test", 4); corona.SetFloat("_Cull", 0); corona.renderQueue = 2990; dark = M("being_night", Fx.Sphere); dark.sharedMaterial = night; dark.transform.localScale = Vector3.one*60; crown = M("being_corona", Fx.Quad); crown.sharedMaterial = corona;
             }
             float end = a.Hit+a.Beats*a.Every, come = Kit.Ease(T/a.Hit), go = 1-Mathf.Clamp01((T-end)/.18f); swell = come*go; lift = 1.5f*come*go; Dim(come*go*(Access.Calm ? .6f : 1)); glowUp = Mathf.Max(glowUp, .5f*come);
-            Vector3 eye = Cam.Position, view = (eye-C).normalized, sun = C+view*1.25f; Farther = 5.5f*come*go; G[Moon] = Vector3.Lerp(Seat(Moon, 1), sun, come*go); own[Moon] = 16; for (int i = 0; i < N; i++) if (i != Moon) { G[i] = Seat(i, 1+1.6f*come*go); ang[i] += dt*2.5f; own[i] = 9; }
-            dark.transform.position = eye; float r = Size[Moon]*(1+swell*3.2f); crown.transform.SetPositionAndRotation(P[Moon]-view*r*.2f, Quaternion.LookRotation(-view)); crown.transform.localScale = Vector3.one*r*2/.60f;
+            Vector3 eye = Cam.Position, view = (eye-C).normalized, sun = C+view*1.7f; Farther = 6.5f*come*go; G[Moon] = Vector3.Lerp(Seat(Moon, 1), sun, come*go); own[Moon] = 16; for (int i = 0; i < N; i++) if (i != Moon) { G[i] = Seat(i, 1+1.6f*come*go); ang[i] += dt*2.5f; own[i] = 9; }
+            dark.transform.position = eye; float r = Size[Moon]*(1+swell*1.9f); crown.transform.SetPositionAndRotation(P[Moon]-view*r*.2f, Quaternion.LookRotation(-view)); crown.transform.localScale = Vector3.one*r*2/.60f;
         }
         void Lifted(BeingAct a)
         {

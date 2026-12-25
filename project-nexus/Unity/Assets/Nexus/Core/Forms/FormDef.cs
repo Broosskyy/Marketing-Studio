@@ -88,6 +88,9 @@ namespace Nexus
             // Beings that can be played, see Roster. They fight with what they are, and every one of them lacks something the others have.
             Add(new FormDef { Id = "beads", Net = 10, Name = "String of Beads", Kind = FormKind.Creature, Body = "beads", Way = "thread", Gear = GearMode.Hidden, Weapons = false, Rest = 1.5f, Can = Can.Jump | Can.Climb | Can.Dash | Can.Squeeze });
             Add(new FormDef { Id = "orbit", Net = 11, Name = "Orbit", Kind = FormKind.Creature, Body = "orbit", Way = "capture", Gear = GearMode.Hidden, Weapons = false, Rest = 1.5f, Can = Can.Jump | Can.Fly | Can.Hover | Can.Dash });
+            Add(new FormDef { Id = "oathknight", Net = 12, Name = "Oath Knight", Kind = FormKind.Creature, Body = "oathknight", Way = "oath", Gear = GearMode.Hidden, Weapons = false, Rest = 1.5f, Can = Can.Jump | Can.Dash });
+            Add(new FormDef { Id = "ember", Net = 13, Name = "Emberheart", Kind = FormKind.Creature, Body = "ember", Way = "crust", Gear = GearMode.Hidden, Weapons = false, Rest = 1.5f, Can = Can.Jump | Can.Dash });
+            Add(new FormDef { Id = "cloud", Net = 14, Name = "Fairweather", Kind = FormKind.Creature, Body = "cloud", Way = "mist", Gear = GearMode.Hidden, Weapons = false, Rest = 1.5f, Can = Can.Jump | Can.Fly | Can.Hover | Can.Dash });
         }
 
         public static void Add(FormDef f)
