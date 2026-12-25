@@ -136,10 +136,17 @@ namespace Nexus
         }
         /// <summary>Speed of a clip, held back where a faster one would come before anybody can answer.</summary>
         public static float Fair(string id, string clip, string what, float rate) => Mathf.Min(rate, Moment(clip, what)/(Attacks.Least(Attacks.Get(id))+.03f));     // two pictures to spare
-        /// <summary>The enemy was stopped: the sign goes, nothing will come.</summary>
-        public static void Cancel(Component by)
+        /// <summary>
+        /// The attack is broken off. A ring for something that is in the air already stays, because that comes down all the same; air takes it away as well,
+        /// for whoever takes the shells away.
+        /// </summary>
+        public static void Cancel(Component by, bool air = false)
         {
-            for (int i = Live.Count-1; i >= 0; i--) if (Live[i].By == by) me.Drop(i);
+            for (int i = Live.Count-1; i >= 0; i--)
+            {
+                var s = Live[i];
+                if (s.By == by && (air || !s.Flat || s.Tied || s.Lane)) me.Drop(i);
+            }
         }
         /// <summary>The attack comes now. Keeps the record that the table of the test bot reads.</summary>
         public static void Strike(Component by, string id, Vector3? at = null)

@@ -124,6 +124,31 @@ namespace Nexus
             gapTo = room-rest;
             return room < dist-.01f*unit ? room+Way(lens, back, dist-room, Ball, Walls | Bodies, own) : dist;
         }
+        /// <summary>
+        /// A large enemy or a vehicle has come between lens and hero, or the hero has rushed past it. Coming in front of it at once would be a jump of some metres,
+        /// so the lens stays where it is while it has room there, and swings aside meanwhile. Half a second at most, the giant longer: it is drawn open between
+        /// lens and hero. When the lens itself meets an enemy on that way, it slides around it like around the small ones.
+        /// </summary>
+        bool Barred(Vector3 from, Vector3 back, float hard, Transform own)
+        {
+            brush = null;
+            if (hard >= boom.X-.3f*unit || !blocker) return false;
+            int layer = blocker.gameObject.layer;
+            Vector3 lens = from+back*boom.X;
+            // Rushing past a pillar or through a gate: gone again after some pictures. Not so when the wall is seen from one side only, then the lens is in a house.
+            bool rush = layer != L.Foe && layer != L.Vehicle && went.sqrMagnitude > 400*unit*unit;
+            if (rush) return barT < .2f && !Touches(lens, Ball*.95f, Walls | Bodies, own) && Physics.Linecast(lens, from, L.Sight, QueryTriggerInteraction.Ignore) && Physics.Linecast(from, lens, L.Sight, QueryTriggerInteraction.Ignore);
+            if (layer != L.Foe && layer != L.Vehicle) return false;
+            bool sheer = Mawgrid.Now && blocker.transform.IsChildOf(Mawgrid.Now.transform);
+            if (!sheer && barT > .5f) return false;
+            if (Way(from, back, boom.X, Ball, L.Sight, own) < boom.X-.01f*unit) return false;
+            if (!Touches(lens, Ball*.95f, Walls | Bodies, own)) return true;
+            brush = Ride ? null : blocker.GetComponentInParent<Foe>();
+            return brush && !Touches(lens, Ball*.95f, Walls, own);
+        }
+        float barT;
+        /// <summary>The large enemy the lens is sliding around.</summary>
+        Foe brush;
         /// <summary>From where to where the post is in the way, both 0 if there is none.</summary>
         float gapFrom, gapTo;
         /// <summary>How wide something may be that the lens looks past, compared with a person: a large vehicle is seen on both sides of a larger thing.</summary>
@@ -236,16 +261,26 @@ namespace Nexus
             struck = null;
             float hard = Sight(from, back, dist, dt <= 0 ? dist : boom.X, own), gap0 = gapFrom, gap1 = gapTo;
             blocker = struck;
-            if (dt > 0 && hard < boom.X-.25f*unit)
+            // First of all the lens stays, only without room there it steps aside.
+            bool barred = dt > 0 && Barred(from, back, hard, own);
+            if (!barred && dt > 0 && hard < boom.X-.25f*unit)
             {
                 hard = Hold(from, q, hard, own, ref back);
                 gap0 = gapFrom;
                 gap1 = gapTo;
             }
+            barT = barred ? barT+dt : Mathf.Max(0, barT-dt*2);
+            if (barred)
+            {
+                gap0 = hard;
+                gap1 = boom.X-Way(from+back*boom.X, -back, boom.X, Ball, Walls | Bodies, own);
+                hard = boom.X;
+            }
             float shut = Shut(from, back, hard, own), goal = Mathf.Min(Mathf.Min(hard, later), Mathf.Min(shut, Behind(from, back, dist)));
             // Whoever stands still behind a post would stay hidden: then the lens does come in front of it.
             pastT = gap1 > 0 && Mathf.Abs(yawV.X) < 30 && pace.sqrMagnitude < 1 ? pastT+dt : 0;
-            if (pastT > .5f) goal = Mathf.Min(goal, gap0);
+            if (barred) goal = Mathf.Max(goal, gap1);
+            else if (pastT > .5f) goal = Mathf.Min(goal, gap0);
             // A goal inside of the thing the lens looks past is none: it stays beyond it, otherwise it would have to come through to the front.
             else if (goal > gap0 && goal < gap1 && boom.X >= gap1-.02f*unit) goal = gap1;
             aimed = goal;
@@ -492,7 +527,7 @@ namespace Nexus
             float near = 25*unit*unit;
             foreach (var f in Foe.All)
             {
-                if (!f || !f.Alive || Wide(f) || (f.transform.position-p).sqrMagnitude > near) continue;
+                if (!f || !f.Alive || Wide(f) && f != brush || (f.transform.position-p).sqrMagnitude > near) continue;
                 Vector3 d = p-Middle(f, p);
                 float l = d.magnitude, keep = f.Radius*.85f+(f.Flier ? 1.1f : .7f)*unit;
                 if (l >= keep) continue;
@@ -505,7 +540,7 @@ namespace Nexus
             // What is too quick for that must not reach the lens either.
             foreach (var f in Foe.All)
             {
-                if (!f || !f.Alive || Wide(f) || (f.transform.position-p).sqrMagnitude > near) continue;
+                if (!f || !f.Alive || Wide(f) && f != brush || (f.transform.position-p).sqrMagnitude > near) continue;
                 Vector3 m = Middle(f, p), d = p-m;
                 float l = d.magnitude, keep = f.Radius*.85f+Ball*.9f;
                 if (l < keep) p = Aside_(p, (l > .01f ? d/l : Vector3.up)*(keep-l), own);

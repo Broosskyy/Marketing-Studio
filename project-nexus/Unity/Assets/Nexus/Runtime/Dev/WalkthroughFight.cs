@@ -165,10 +165,25 @@ namespace Nexus
             yield return Until(() => Postmaster.Now && Postmaster.Now.Awake, 10);
             var bot = new Duelist();
             float began = Time.time, move = 0;
+            int duels = 1;
             IEnumerator Fence()
             {
-                while (!over && Postmaster.Now)
+                while (true)
                 {
+                    if (over || !Postmaster.Now)
+                    {
+                        // Which attack comes next is up to him, and now and then he falls before he has shown all eight. Then once more from the start.
+                        if (++duels > 3) yield break;
+                        Duel.Cancel();
+                        yield return Wait(2);
+                        h.Change(Form.Suit, true);
+                        yield return Place(roof+Quaternion.Euler(0, yaw, 0)*Vector3.forward*-10, Quaternion.Euler(0, yaw, 0)*Vector3.forward);
+                        over = false;
+                        Duel.Begin(roof, yaw, () => over = true);
+                        yield return Until(() => Postmaster.Now && Postmaster.Now.Awake, 10);
+                        began = Time.time;
+                        continue;
+                    }
                     // In the air he may finish what he does there, otherwise the shots bring him down before the dive.
                     bool stand = Time.time-began > 45 && !Telegraph.Records.Any(r => r.Def.Id == "postmaster.lunge");
                     if (stand && Time.time > move)
@@ -184,7 +199,7 @@ namespace Nexus
                 }
             }
             var arm = StartCoroutine(Fence());
-            yield return watch("postmaster", 240, () => !over && Postmaster.Now, () => Postmaster.Now ? Postmaster.Now.Center : roof, _ => { }, 2);
+            yield return watch("postmaster", 480, () => duels <= 3, () => Postmaster.Now ? Postmaster.Now.Center : roof, _ => { }, 2);
             StopCoroutine(arm);
             Duel.Cancel();
             Gone();

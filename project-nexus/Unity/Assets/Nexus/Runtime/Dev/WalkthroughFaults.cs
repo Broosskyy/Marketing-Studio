@@ -187,7 +187,14 @@ namespace Nexus
             Telegraph.Strike(by, "mawgrid.rain", a);
             yield return null;
             Check($"a late shell leaves the ring of the next one alone ({Telegraph.Live.Count(s => s.By == by && !s.Struck)} of 1 left)", Telegraph.Live.Count(s => s.By == by && !s.Struck) == 1);
+            // Staggered in the middle of an attack: what he was about to do is over, what he has thrown still comes down and keeps its ring.
+            Telegraph.Cancel(by, true);
+            Telegraph.Mark(by, "mawgrid.rain", a, -1, 1.2f, false);
+            Telegraph.Mark(by, "mawgrid.stomp", b, -1, 1.2f, false, true);
             Telegraph.Cancel(by);
+            int air = Telegraph.Live.Count(s => s.By == by && s.Def.Id == "mawgrid.rain"), body = Telegraph.Live.Count(s => s.By == by && s.Def.Id == "mawgrid.stomp");
+            Check($"a staggered enemy keeps the ring of what is in the air and loses the sign of the blow ({air} of 1, {body} of 0)", air == 1 && body == 0);
+            Telegraph.Cancel(by, true);
             Gone();
         }
 

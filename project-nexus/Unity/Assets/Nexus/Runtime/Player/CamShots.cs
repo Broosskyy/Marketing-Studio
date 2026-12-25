@@ -100,6 +100,7 @@ namespace Nexus
             I.flyY.Set(0);
             I.flyZ.Set(0);
             Game.Hero.Fade(false);
+            Solid();
         }
         /// <summary>One step of the free camera. Refused when it would end too close to a wall. Whoever starts close to one gets away from it.</summary>
         static bool Move(ref Vector3 p, Vector3 d)

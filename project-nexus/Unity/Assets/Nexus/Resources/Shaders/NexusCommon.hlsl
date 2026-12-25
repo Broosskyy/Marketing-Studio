@@ -76,6 +76,11 @@ float NxIgn(float2 pixel) { return frac(52.9829189*frac(dot(pixel+_NxDither.y, f
 float _NxNearBy;
 void NxNear(float4 pixel) { float k = _NxNearBy > 0 ? _NxNearBy : 1, w = pixel.w/k; if (w < .6) clip(smoothstep(.18, .6, w)-NxIgn(pixel.xy)-.001); }
 
+// The hero's own body with everything that hangs on it, when a wall leaves the lens no room behind it: _NxOwn is the share that is not drawn then.
+// Whose body it is says a bit of the rendering layers, see NxModel.Layer.
+float _NxOwn;
+void NxOwnBody(float2 pixel) { if (_NxOwn > .001 && (asuint(unity_RenderingLayer.x) & 0x100u) != 0) clip(1-_NxOwn-NxIgn(pixel)-.001); }
+
 // Cloud thickness at a point of the layer. Sky and cloud shadow share it, so a shadow lies where a cloud stands.
 #define NX_CLOUD_HEIGHT 900
 float NxCloudAt(float2 uv, float lod)

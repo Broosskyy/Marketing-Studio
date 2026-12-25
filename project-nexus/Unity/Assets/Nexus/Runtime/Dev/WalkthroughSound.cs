@@ -577,6 +577,9 @@ namespace Nexus
                 yield return null;
             }
             Gone();
+            // The blade fight may end inside the ring of the gate, and there is no flying in there: cut.
+            h.Teleport(a+d*2+Vector3.up*.1f, Angle(d));
+            Cam.Yaw = Angle(d);
             Scene("flight");
             Controls.LetGo();
             h.TakeOff();

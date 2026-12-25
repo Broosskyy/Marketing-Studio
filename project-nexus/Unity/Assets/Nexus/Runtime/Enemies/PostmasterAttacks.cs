@@ -394,6 +394,7 @@ namespace Nexus
             Kill(ref beam);
             FrankMark.Clear();
             Posting.Clear();
+            Telegraph.Cancel(this, true);
             trail.emitting = false;
         }
     }

@@ -156,6 +156,7 @@ namespace Nexus
             {
                 // Whoever looked through a scope just now is a whole person in the next shot.
                 if (!away && h && !Ride) Through(h, false, false);
+                Solid();
                 away = true;
                 if (Title) return;
                 if (directing) Shoot(dt);
@@ -351,6 +352,7 @@ namespace Nexus
             Vector3 head = h.transform.position+Vector3.up*(h.Low ? up.X : body.Height+.06f*unit);
             bool eye = scope && far.X < body.AimDistance*.6f;
             Through(h, eye || Vector3.Distance(transform.position, head) < body.Near*.36f, eye);
+            Thin(h, !scope, dt);
         }
         /// <summary>Another size of body: the lens comes as close as the body is small, near plane and dissolving of what is right before it go along.</summary>
         static void Scale(float to)
@@ -360,6 +362,27 @@ namespace Nexus
             View.nearClipPlane = (Application.isMobilePlatform ? .12f : .1f)*Mathf.Min(1, unit);
             Shader.SetGlobalFloat("_NxNearBy", Mathf.Min(1, unit));
         }
+        /// <summary>
+        /// Pressed against the hero by a wall the lens would see nothing but the back of the suit and what hangs on it. Body and gear are drawn in a thin pattern
+        /// then: the outline stays, the way ahead can be seen.
+        /// </summary>
+        void Thin(Hero h, bool on, float dt)
+        {
+            Vector3 foot = h.transform.position, lens = transform.position;
+            float tall = h.Low ? up.X : h.Body.Height;
+            Vector3 near = new Vector3(foot.x, Mathf.Clamp(lens.y, foot.y+.2f*tall, foot.y+.95f*tall), foot.z);
+            float to = on ? .8f*Mathf.InverseLerp(1.2f, .75f, Vector3.Distance(lens, near)/unit) : 0;
+            Thinned = dt <= 0 ? to : Kit.Damp(Thinned, to, 11, dt);
+            Shader.SetGlobalFloat("_NxOwn", Thinned < .01f ? 0 : Thinned);
+        }
+        static void Solid()
+        {
+            if (Thinned == 0) return;
+            Thinned = 0;
+            Shader.SetGlobalFloat("_NxOwn", 0);
+        }
+        /// <summary>Share of the own body that is not drawn, 0 to 0.8.</summary>
+        public static float Thinned { get; private set; }
         bool eyed;
         /// <summary>The body is not drawn while the lens is inside the head, the weapon not while the view goes through its scope.</summary>
         void Through(Hero h, bool body, bool gun)
@@ -405,6 +428,7 @@ namespace Nexus
 
         void Drive(float dt)
         {
+            Solid();
             Scale(1);
             Vector3 at = Ride.position;
             var body = Ride.GetComponentInParent<Rigidbody>();

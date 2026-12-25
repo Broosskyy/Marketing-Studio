@@ -22,7 +22,7 @@ namespace Nexus
         static readonly Dictionary<string, string[]> CameraParts = new()
         {
             ["camera"] = new[] { "walls", "corners" }, ["camerarooms"] = new[] { "rooms", "mirror", "street" },
-            ["camerafights"] = new[] { "fight", "lock", "postmaster", "mawgrid", "air", "lifts", "drive" }, ["cameraviews"] = new[] { "sizes", "talks", "states", "modes" },
+            ["camerafights"] = new[] { "fight", "lock", "postmaster", "mawgrid", "air", "arch", "lifts", "drive" }, ["cameraviews"] = new[] { "sizes", "talks", "states", "modes" },
         };
         string[] course;
 
@@ -488,6 +488,49 @@ namespace Nexus
             }
             Controls.LetGo();
         }
+        /// <summary>
+        /// Taking off inside the ring of the Atelier gate, as in the film of 0.3: the hero is caught in the curve of the stone and the lens has no room behind him.
+        /// What counts is that the own back does not fill the picture.
+        /// </summary>
+        IEnumerator Arch()
+        {
+            var h = Game.Hero;
+            // The ring stands four metres behind the anchor, 2.9 m of radius, its middle 4 m over the ground.
+            Vector3 front = Quaternion.Euler(0, World.Yaw("showroom_portal"), 0)*Vector3.forward, gate = World.At("showroom_portal")-front*4;
+            if (!Physics.CheckSphere(gate+Vector3.up*7.3f, .5f, L.Sight)) { front = -front; gate = World.At("showroom_portal")-front*4; }
+            Check("the ring of the gate is where the scene expects it", Physics.CheckSphere(gate+Vector3.up*7.3f, .5f, L.Sight));
+            int all = 0, near = 0, dense = 0, shot = 0;
+            float thin = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 along = Quaternion.Euler(0, i < 4 ? 90 : -90, 0)*front, d = Quaternion.Euler(0, new[] { 0, 12, -12, 28 }[i%4], 0)*along, from = gate-along*(i%2)+Vector3.up*1.2f;
+                yield return Place(Kit.Ground(from+Vector3.up, out var g, 1.5f, 4) ? g.point : from, d);
+                h.TakeOff();
+                yield return Wait(.5f);
+                Controls.AutoMove = Vector2.up;
+                Controls.Keep("boost", true);
+                float close = 0;
+                for (float t = 0; t < 3; t += Clock)
+                {
+                    Cam.Pitch = -24;
+                    h.Energy = h.MaxEnergy;
+                    yield return null;
+                    Vector3 lens = Cam.View.transform.position, foot = h.transform.position;
+                    float gap = Vector3.Distance(lens, new Vector3(foot.x, Mathf.Clamp(lens.y, foot.y+.3f, foot.y+1.7f), foot.z));
+                    all++;
+                    close = gap < .8f ? close+Clock : 0;
+                    thin = Mathf.Max(thin, Cam.Thinned);
+                    if (gap >= .8f) continue;
+                    near++;
+                    if (close > .25f && Cam.Thinned < .6f && Watcher.Shown(h)) dense++;
+                    if (close > .5f && shot < 4) { shot++; yield return Shot($"arch_{i}"); close = -9; }
+                }
+                Controls.LetGo();
+                if (h.Flying) Controls.Press("fly");
+                yield return Wait(.6f);
+            }
+            Check($"under the arch the own back never fills the picture (lens closer than .8 m in {near} of {all} pictures, body drawn solid in {dense} of them, thinnest {100*thin:0} %)", dense == 0);
+        }
         IEnumerator Lifts()
         {
             var h = Game.Hero;
@@ -634,6 +677,7 @@ namespace Nexus
                 if (h.Flying) Controls.Press("fly");
                 yield return Wait(2);
             }
+            if (Wanted("arch")) yield return Arch();
             if (Wanted("lifts")) yield return Scene("on moving plates", Lifts());
             if (Wanted("drive"))
             {

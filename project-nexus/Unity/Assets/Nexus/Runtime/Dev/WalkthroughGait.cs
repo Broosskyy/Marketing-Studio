@@ -95,7 +95,8 @@ namespace Nexus
                     Controls.AutoMove = c.move;
                     yield return new WaitForSeconds(1);
                     // As long as there is room: a sprint needs fifteen metres per second.
-                    yield return Watch(c.boost ? 2 : 3);
+                    // Fifty steps in a minute are two or three in three seconds, too few to count a pace.
+                    yield return Watch(c.boost ? 2 : c.n == "hardly walk" ? 7 : 3);
                     Controls.LetGo();
                     Row(name, c.n);
                     float share = m.Slide/Mathf.Max(.1f, speed)*100;

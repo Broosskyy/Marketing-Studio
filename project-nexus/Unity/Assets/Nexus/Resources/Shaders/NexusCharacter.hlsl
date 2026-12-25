@@ -73,6 +73,7 @@ void NxCharRevealAt(float3 positionOS, float4 pixel, out float edge)
 {
     edge = 0;
     NxNear(pixel);
+    NxOwnBody(pixel.xy);
     float rev = NxReveal();
     if (rev >= .999) return;
     float n = NxFbm(positionOS*16)*.75+NxHash3(floor(positionOS*42))*.25;

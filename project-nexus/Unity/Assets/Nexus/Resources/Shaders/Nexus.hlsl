@@ -187,7 +187,7 @@ half4 NxLight(NxVaryings i, NxSurface s, float3 viewWS)
 }
 half4 NxForward(NxVaryings i) : SV_Target
 {
-    UNITY_SETUP_INSTANCE_ID(i); NX_LENS(i) NxPeek(i.positionWS, i.positionCS.xy); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); NxSurface s = NxEvaluate(i, v);
+    UNITY_SETUP_INSTANCE_ID(i); NX_LENS(i) NxPeek(i.positionWS, i.positionCS.xy); NxOwnBody(i.positionCS.xy); float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS); NxSurface s = NxEvaluate(i, v);
     half4 c = NxLight(i, s, v); c.rgb = NxFog(c.rgb, i.positionWS); return c;
 }
 
@@ -199,7 +199,7 @@ void NxAlphaClip(NxVaryings i)
     clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv*_Surface.w).a-_Detail.w);
     #endif
 }
-half4 NxDepthFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NX_LENS(i) NxPeek(i.positionWS, i.positionCS.xy); NxAlphaClip(i); return i.positionCS.z; }
+half4 NxDepthFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NX_LENS(i) NxPeek(i.positionWS, i.positionCS.xy); NxOwnBody(i.positionCS.xy); NxAlphaClip(i); return i.positionCS.z; }
 float4 NxMotionFragment(NxMotionVaryings i) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(i); float e; NxClipReveal(i.positionOS, e);
@@ -208,5 +208,5 @@ float4 NxMotionFragment(NxMotionVaryings i) : SV_Target
     #endif
     return NxMotionOutput(i);
 }
-half4 NxDepthNormalsFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NX_LENS(i) NxPeek(i.positionWS, i.positionCS.xy); NxAlphaClip(i); return half4(NxUnit(i.normalWS), 0); }
+half4 NxDepthNormalsFragment(NxVaryings i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); NX_LENS(i) NxPeek(i.positionWS, i.positionCS.xy); NxOwnBody(i.positionCS.xy); NxAlphaClip(i); return half4(NxUnit(i.normalWS), 0); }
 #endif
