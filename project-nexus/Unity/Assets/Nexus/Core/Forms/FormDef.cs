@@ -85,6 +85,9 @@ namespace Nexus
             Add(new FormDef { Id = "suit", Net = 1, Name = "Suit", Kind = FormKind.Armour, Body = "armour", Base = "self", Can = people | Can.Fly | Can.Hover });
             Add(new FormDef { Id = "overdrive", Net = 2, Name = "Overdrive", Kind = FormKind.Surge, Base = "suit", Way = "flare", Lasts = 22, Needs = .6f, Takes = .6f, Can = people | Can.Fly | Can.Hover });
             Add(new FormDef { Id = "ascended", Net = 3, Name = "Ascended", Kind = FormKind.Ultimate, Base = "suit", Way = "ascend", Lasts = 18, Can = people | Can.Fly | Can.Hover });
+            // Beings that can be played, see Roster. They fight with what they are, and every one of them lacks something the others have.
+            Add(new FormDef { Id = "beads", Net = 10, Name = "String of Beads", Kind = FormKind.Creature, Body = "beads", Way = "thread", Gear = GearMode.Hidden, Weapons = false, Rest = 1.5f, Can = Can.Jump | Can.Climb | Can.Dash | Can.Squeeze });
+            Add(new FormDef { Id = "orbit", Net = 11, Name = "Orbit", Kind = FormKind.Creature, Body = "orbit", Way = "capture", Gear = GearMode.Hidden, Weapons = false, Rest = 1.5f, Can = Can.Jump | Can.Fly | Can.Hover | Can.Dash });
         }
 
         public static void Add(FormDef f)

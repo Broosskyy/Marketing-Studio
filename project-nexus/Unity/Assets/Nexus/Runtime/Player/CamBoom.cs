@@ -139,7 +139,7 @@ namespace Nexus
             bool rush = layer != L.Foe && layer != L.Vehicle && went.sqrMagnitude > 400*unit*unit;
             if (rush) return barT < .2f && !Touches(lens, Ball*.95f, Walls | Bodies, own) && Physics.Linecast(lens, from, L.Sight, QueryTriggerInteraction.Ignore) && Physics.Linecast(from, lens, L.Sight, QueryTriggerInteraction.Ignore);
             if (layer != L.Foe && layer != L.Vehicle) return false;
-            bool sheer = Mawgrid.Now && blocker.transform.IsChildOf(Mawgrid.Now.transform);
+            bool sheer = Mawgrid.Now && blocker.transform.IsChildOf(Mawgrid.Now.transform) || BridgeToll.Now && blocker.transform.IsChildOf(BridgeToll.Now.transform);
             if (!sheer && barT > .5f) return false;
             if (Way(from, back, boom.X, Ball, L.Sight, own) < boom.X-.01f*unit) return false;
             if (!Touches(lens, Ball*.95f, Walls | Bodies, own)) return true;

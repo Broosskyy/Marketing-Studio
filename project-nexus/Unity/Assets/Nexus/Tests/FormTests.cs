@@ -30,7 +30,7 @@ namespace Nexus.Tests
             {
                 Assert.IsTrue(Shifts.Has(f.Way), f.Id+" "+f.Way);
                 if (f.Base != null) Assert.IsTrue(Forms.Has(f.Base), f.Id);
-                if (f.Body != null && f.Body != "armour") Assert.IsTrue(BodyPlans.Has(f.Body), f.Id);
+                if (f.Body != null && f.Body != "armour") Assert.IsTrue(Bodies.Has(f.Body), f.Id);
                 Assert.AreSame(f, Forms.Get(f.Net));
             }
             Assert.AreEqual(Forms.All.Count, Forms.All.Select(f => f.Net).Distinct().Count());

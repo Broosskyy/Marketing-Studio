@@ -67,7 +67,7 @@ namespace Nexus
                 if (Skills.Of(path).Any(s => p.Has(s.Id))) b.Paths.Add(path.ToString().ToLowerInvariant());
             for (int i = 0; i < PowerBook.Slots; i++) b.Abilities.Add(PowerBook.Slot(p, i));
             foreach (var d in PowerBook.All) if (!b.Abilities.Contains(d.Id) && PowerBook.Known(p, d.Id)) b.Abilities.Add(d.Id);
-            foreach (var f in Nexus.Forms.All) if (f.Ready) b.Forms.Add(f.Id);
+            foreach (var f in Nexus.Forms.All) if (f.Ready && (!Roster.Has(f.Id) || Roster.Owned(p, f.Id))) b.Forms.Add(f.Id);
             foreach (var s in new[] { Slot.Paint, Slot.Shiny, Slot.Aura, Slot.Trail, Slot.Impact }) { string id = p.Worn(s); if (id != null) b.Looks[s.ToString().ToLowerInvariant()] = id; }
             b.Pools["energy"] = 100;
             if (armour != null) b.Wear(armour, "chest");

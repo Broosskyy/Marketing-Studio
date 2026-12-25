@@ -94,13 +94,15 @@ namespace Nexus
                 default: return false;
             }
         }
+        /// <summary>While the wheel of the forms is open, only its own keys and the way go on.</summary>
+        static bool Choosing(string n) => FormWheel.Shown && n != "suit" && n != "beings" && n != "jump" && n != "boost" && n != "pause";
         static bool Pressed(string n) => cache.TryGetValue(n, out var a) && a.WasPressedThisFrame();
 
         public static bool Down(string n)
         {
             if (syntheticDown.Contains(n)) return true;
             // The press that closed a menu or a film is used up, it must not make the hero jump as well.
-            if (locked || Map == null || freed == Time.frameCount) return false;
+            if (locked || Map == null || freed == Time.frameCount || Choosing(n)) return false;
             if (TouchDown.Contains(n)) return true;
             if (Combo)
             {
@@ -112,7 +114,7 @@ namespace Nexus
         public static bool Held(string n)
         {
             if (synthetic.Contains(n)) return true;
-            if (locked || Map == null) return false;
+            if (locked || Map == null || Choosing(n)) return false;
             if (TouchHeld.Contains(n)) return true;
             if (Combo)
             {
@@ -147,7 +149,7 @@ namespace Nexus
             get
             {
                 if (AutoLook.HasValue) return AutoLook.Value*Cam.Step;
-                if (locked || Map == null) return Vector2.zero;
+                if (locked || Map == null || FormWheel.Shown) return Vector2.zero;
                 Vector2 m = Vector2.zero;
                 if (Cursor.lockState == CursorLockMode.Locked || Application.isMobilePlatform) m = cache["look"].ReadValue<Vector2>()*(.085f*Settings.Sensitivity);
                 var s = cache["stick"].ReadValue<Vector2>();

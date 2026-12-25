@@ -75,11 +75,13 @@ namespace Nexus
             }
             if (def.Id == "tideblade" || def.Id == "twinfangs") hum = Sfx.Loop("blade_loop", hold, 3);
         }
+        bool Hammer => def.Id == "gavel" || def.Id == TollGavel.Id;
         NxModel Make(Transform at)
         {
             int paint = (int)(Catalog.Get(Game.Profile.Worn(Slot.Paint))?.A ?? 0), shiny = (int)(Catalog.Get(Game.Profile.Worn(Slot.Shiny))?.A ?? 0);
             var m = Kit.Spawn(def.Model, at, Looks.Suit(paint, shiny));
             m.Layer(L.Hero);
+            if (def.Id == TollGavel.Id) TollGavel.Dress(m);
             foreach (var c in m.GetComponentsInChildren<Collider>()) Destroy(c);
             m.gameObject.SetActive(!hidden);
             return m;
@@ -87,7 +89,7 @@ namespace Nexus
         TrailRenderer Edge(NxModel m)
         {
             var t = m.Node("trail_b") ?? m.Node("muzzle") ?? m.transform;
-            var r = Fx.Trail(Kit.Child(t, "edge"), .22f, .55f, Fx.White, def.Id == "gavel" ? Fx.Amber : Fx.Teal);
+            var r = Fx.Trail(Kit.Child(t, "edge"), .22f, .55f, Fx.White, Hammer ? Fx.Amber : Fx.Teal);
             r.emitting = false;
             r.minVertexDistance = .04f;
             return r;
@@ -204,9 +206,9 @@ namespace Nexus
             int s = step;
             step = (step+1)%4;
             if (s == 3) Begin(Move.Finisher, Finisher(), 1, t);
-            else Begin(Move.Chain, s == 0 ? "melee_1" : s == 1 ? "melee_2" : def.Id == "gavel" ? "melee_3" : "melee_spin", 1, t);
+            else Begin(Move.Chain, s == 0 ? "melee_1" : s == 1 ? "melee_2" : Hammer ? "melee_3" : "melee_spin", 1, t);
         }
-        string Finisher() => def.Id == "tideblade" ? "fin_tide" : def.Id == "twinfangs" ? "fin_twin" : def.Id == "gavel" ? "fin_gavel" : def.Id == "bulwark" ? "fin_bulwark" : "melee_3";
+        string Finisher() => def.Id == "tideblade" ? "fin_tide" : def.Id == "twinfangs" ? "fin_twin" : Hammer ? "fin_gavel" : def.Id == "bulwark" ? "fin_bulwark" : "melee_3";
         void Air(ITarget t)
         {
             airStep = airStep%3+1;
@@ -268,7 +270,7 @@ namespace Nexus
         public void OnAnim(string e)
         {
             if (def == null) return;
-            if (e == "swing") Sfx.Play(def.Id == "gavel" ? "swing_heavy" : "swing", hero.Center, .7f);
+            if (e == "swing") Sfx.Play(Hammer ? "swing_heavy" : "swing", hero.Center, .7f);
             if (e == "grab") Sfx.Play("cloth", hero.Center);
             if (e == "down") FinishTakedown();
             if (e == "hit" && clip != null && swing > 0) Strike();
@@ -303,8 +305,8 @@ namespace Nexus
             Vector3 across = hero.transform.right*(clip == "melee_1" || clip == "air_1" ? -.7f : clip == "melee_2" || clip == "air_2" ? .7f : 0);
             var h = new Hit
             {
-                Damage = dmg, Kind = def.Id == "gavel" || move == Move.Kick ? Element.Impact : Element.Blade, Dir = (d+across).normalized, Normal = -d, Point = p,
-                FromHero = true, Crit = last, Stagger = move == Move.Kick ? 110 : last ? 90 : 38, Push = Push(last), Heavy = last || def.Id == "gavel", GuardBreak = move == Move.Kick || move == Move.Counter,
+                Damage = dmg, Kind = Hammer || move == Move.Kick ? Element.Impact : Element.Blade, Dir = (d+across).normalized, Normal = -d, Point = p,
+                FromHero = true, Crit = last, Stagger = move == Move.Kick ? 110 : last ? 90 : 38, Push = Push(last), Heavy = last || Hammer, GuardBreak = move == Move.Kick || move == Move.Counter,
             };
             var foe = t as Foe;
             if (foe && move == Move.Launch && foe.Toss(9.5f)) h.Push = 0;
@@ -324,6 +326,7 @@ namespace Nexus
             if (move == Move.Launch) Launches++;
             Sfx.Play(move == Move.Kick ? "hit_metal" : "blade_hit", c, .7f);      // pause, camera and vibration follow from the blow itself, see Impact.Land
             if (Game.Profile.Has("lifeline")) hero.Heal(6*near.Count);
+            if (def.Id == TollGavel.Id && last) TollGavel.Ring(hero, c, near[0], dmg);
             if (def.Id == "twinfangs" && last) hero.Powers.Chain(near[0], dmg*.6f, 3);
         }
         /// <summary>Go up with the launched enemy.</summary>

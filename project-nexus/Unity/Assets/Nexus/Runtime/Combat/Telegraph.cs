@@ -258,7 +258,7 @@ namespace Nexus
         }
         void Draw(Sign s, Transform eye)
         {
-            float k = Mathf.Clamp01(s.Age/s.Span), rim = .09f;
+            float k = Mathf.Clamp01(s.Age/s.Span), rim = .09f, near = 1;
             int kind = (int)s.Def.Kind;
             Color c = Tone(s.Def.Kind).linear;
             float bright = Access.Calm ? .9f : 1.5f;
@@ -289,6 +289,8 @@ namespace Nexus
                     float far = to.magnitude;
                     // In front of the body, and never smaller than the eye can catch at a distance.
                     p += to/Mathf.Max(.1f, far)*Mathf.Min(Wide(s.By)+.25f, far*.4f);
+                    // Close to the lens a sign would cover the one who strikes: it thins out there, the mark on the ground stays.
+                    near = Mathf.Lerp(.28f, 1, Mathf.InverseLerp(2.2f, 6.5f, far));
                     s.T.position = Clear(p, eye, Mathf.Clamp(s.Size, far*.046f, far*.22f)*.4f);
                     s.T.rotation = eye.rotation;
                     s.T.localScale = Vector3.one*Mathf.Clamp(s.Size, far*.046f, far*.22f)*(1+.25f*Mathf.Max(0, .12f-s.Age)/.12f);
@@ -296,9 +298,9 @@ namespace Nexus
             }
             block.Clear();
             Color a = c*bright;
-            a.a = Mathf.Clamp01(s.Age*14)*Mathf.Clamp01((s.Span+.12f-s.Age)*9);
+            a.a = Mathf.Clamp01(s.Age*14)*Mathf.Clamp01((s.Span+.12f-s.Age)*9)*near;
             block.SetColor(A, a);
-            block.SetColor(B, c*bright*.55f);
+            block.SetColor(B, c*bright*.55f*near);
             block.SetVector(P, new Vector4(kind, k, rim, 0));
             s.R.SetPropertyBlock(block);
         }

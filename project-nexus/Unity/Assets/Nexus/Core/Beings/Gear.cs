@@ -101,7 +101,7 @@ namespace Nexus
             void K(string id, GearType t, float length, float mass) => known[id] = Make(id, t, length, mass);
             K("vesper", GearType.Gun, .27f, 1.1f); K("sirocco", GearType.Gun, .45f, 2.4f); K("lark", GearType.Gun, .82f, 3.7f); K("lark_evo", GearType.EnergyGun, .95f, 4.1f); K("gravel", GearType.Gun, .95f, 4.2f);
             K("longshore", GearType.Gun, 1.35f, 7.5f); K("helix", GearType.EnergyGun, .95f, 8.5f); K("arclight", GearType.EnergyGun, 1.3f, 9.8f); K("triad", GearType.EnergyGun, .95f, 5.2f);
-            K("tideblade", GearType.Sword, 1.1f, 1.4f); K("twinfangs", GearType.Sword, .6f, 1.1f); K("gavel", GearType.Hammer, 1.35f, 11); K("bulwark", GearType.Shield, .8f, 5); K("halcyon", GearType.Exosuit, 1.8f, 78); K("basalt", GearType.Exosuit, 1.85f, 248);
+            K("tideblade", GearType.Sword, 1.1f, 1.4f); K("twinfangs", GearType.Sword, .6f, 1.1f); K("gavel", GearType.Hammer, 1.35f, 11); K("tollgavel", GearType.Hammer, 1.35f, 14); K("bulwark", GearType.Shield, .8f, 5); K("halcyon", GearType.Exosuit, 1.8f, 78); K("basalt", GearType.Exosuit, 1.85f, 248);
         }
         static GearDef Make(string id, GearType t, float length = 0, float mass = -1)
         {

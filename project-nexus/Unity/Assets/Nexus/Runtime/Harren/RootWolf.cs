@@ -32,7 +32,7 @@ namespace Nexus
 
         protected override void Setup()
         {
-            Old = nextOld; pack = nextPack ?? new Pack(); Name = Old ? "Old Rootwolf" : "Rootwolf"; Pixel = false; Max = Old ? 300 : 105; Size = Old ? .72f : .55f; Height = Old ? 1.4f : 1.05f; Pace = Old ? 10.5f : 11.5f; Weight = Old ? 2 : 1; Tier = Old ? 3 : 1; Sense = 42;
+            Old = nextOld; pack = nextPack ?? new Pack(); Name = Old ? "Old Rootwolf" : "Rootwolf"; Pixel = false; Max = Old ? 480 : 135; Size = Old ? .72f : .55f; Height = Old ? 1.4f : 1.05f; Pace = Old ? 10.5f : 11.5f; Weight = Old ? 2 : 1; Tier = Old ? 3 : 1; Sense = 42;
             M = Kit.Spawn("creatures/brass_hound", transform); Harren.Bare(M); body = M.Node("body"); home = body.localPosition; neck = M.Node("neck"); head = M.Node("head"); jaw = M.Node("jaw");
             for (int i = 0; i < 4; i++) { thigh[i] = M.Node("thigh_"+Legs[i]); shin[i] = M.Node("shin_"+Legs[i]); } for (int i = 0; i < 3; i++) tail[i] = M.Node("tail_"+(i+1));
             Grow(); if (Old) M.transform.localScale = Vector3.one*1.32f; side = Kit.Chance(.5f) ? 1 : -1; t = Kit.R(0, 1.2f);

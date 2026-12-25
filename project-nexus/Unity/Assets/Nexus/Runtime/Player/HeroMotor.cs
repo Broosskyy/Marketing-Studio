@@ -55,7 +55,7 @@ namespace Nexus
             landLock -= dt;
             dashReady -= dt;
             Carried = Vector3.zero;
-            aims = Guns.CanAim && Controls.Held("aim") && !Busy && slide <= 0 && climb <= 0;
+            aims = (Shaped ? Guise.Def.Far != null && !Guise.Guarding : Guns.CanAim) && Controls.Held("aim") && !Busy && slide <= 0 && climb <= 0;
             // A press waits a moment for its chance: a jump just before the ground, a dash just before the last one has cooled down, a slide just before landing.
             jump.Tick(dt);
             evade.Tick(dt);
@@ -80,7 +80,8 @@ namespace Nexus
                 dt -= part;
                 if (dash > 0 || dt < 1e-5f) return;
             }
-            if (Armored && !Busy && (Controls.Down("fly") || !Grounded && airTime > .15f && Controls.Down("jump") && jumps <= 0 && WallSide == 0 && !Flying))
+            if (Shaped && Crawl(dt, wish, mag)) return;
+            if (Winged && !Busy && (Controls.Down("fly") || !Grounded && airTime > .15f && Controls.Down("jump") && jumps <= 0 && WallSide == 0 && !Flying))
             {
                 if (Flying) Flying = false;
                 else TakeOff();
@@ -150,6 +151,7 @@ namespace Nexus
             if (Crouched) top = b.Crouch;
             if (Aiming || Blade.Blocking) top = b.Aim;
             if (Blade.Swinging) top *= .35f;
+            if (Guise != null) top *= Shifting ? stages[stage].Move : Guise.Pace;
             if (slide <= 0 && low.Waits && Speed > 6.5f)
             {
                 low.Drop();
@@ -210,6 +212,7 @@ namespace Nexus
             Grounded = false;
             airTime = 0;
             Rig.Play("jump", .06f);
+            if (Shaped) { Guise.Moved("jump"); return; }
             Sfx.Play(Armored ? "thruster_boost" : "cloth", transform.position, Armored ? .35f : .5f, Armored ? 1.4f : 1);
             if (Armored) Fx.Emit(Puff.Smoke, transform.position, Vector3.down, .5f, 5, 2.4f, .5f, .6f, new Color(.9f, .88f, .84f, .5f));
         }
@@ -227,7 +230,7 @@ namespace Nexus
                 slamming = true;
                 low.Drop();
                 Rig.Do("air_slam");
-                Sfx.Play("swing_heavy", Center);
+                if (Shaped) Guise.Moved("slam"); else Sfx.Play("swing_heavy", Center);
             }
             if (slamming) { Dive(dt, wish); return; }
 
@@ -256,6 +259,7 @@ namespace Nexus
             if (mag > .2f) f = wish*Mathf.Max(f.magnitude, 6);
             Velocity = new Vector3(f.x, b.AirJump, f.z);
             Rig.Do("air_roll", 1.1f);
+            if (Shaped) { Guise.Moved("again"); return; }
             Sfx.Play("thruster_boost", transform.position, .5f, 1.2f);
             Fx.Ring(transform.position, Vector3.up, .2f, 1.3f, .35f, Fx.Teal, Fx.Amber);
         }
@@ -271,6 +275,7 @@ namespace Nexus
         bool WallRun(float dt, Vector3 wish, float mag, ref Vector3 f, ref float g)
         {
             var b = Body.Move;
+            if (b.WallTime <= 0) { wallN = Vector3.zero; return false; }
             if (mag < .4f || f.magnitude < 5 || airTime < .15f || wallTime > b.WallTime)
             {
                 if (wallTime < b.WallTime || Grounded) wallTime = Mathf.Max(0, wallTime-dt*2);
@@ -375,6 +380,7 @@ namespace Nexus
             if (!Grounded) dashes--;
             Energy -= b.DashCost;
             slide = 0;
+            if (Shaped) { Guise.Break(); Guise.Moved("dash"); return; }
             if (Armored)
             {
                 Rig.Do("dash", 1.2f*.19f/b.DashTime);
@@ -396,7 +402,7 @@ namespace Nexus
             bool g = Grounded;
             if (g) Velocity.y = Mathf.Min(Velocity.y, 0);
             Sweep(Velocity*dt+(g ? Vector3.down*2*dt : Vector3.zero), g);
-            if (Armored) Fx.Emit(Puff.Glow, Center, Vector3.up, 1, 2, .5f, .6f, .3f, Fx.Teal);
+            if (Armored && !Shaped) Fx.Emit(Puff.Glow, Center, Vector3.up, 1, 2, .5f, .6f, .3f, Fx.Teal);
             if (dash > 1e-5f) return;
             dash = 0;
             Velocity = dashDir*(Flying ? b.DashFly : Grounded ? b.DashOut : b.DashAir);
@@ -420,7 +426,7 @@ namespace Nexus
         // ---- flight
         public void TakeOff()
         {
-            if (!Armored) return;
+            if (!Winged) return;
             if (!Rules.Now.Flight)
             {
                 Hud.Note(Loc.T("Flight is off in this mode"));
@@ -440,7 +446,7 @@ namespace Nexus
             else Velocity *= .7f;
             airTime = 0;
             boostTime = 0;
-            Sfx.Play("thruster_start", Center);
+            if (Shaped) Guise.Moved("takeoff"); else Sfx.Play("thruster_start", Center);
             Game.Report("airborne");
         }
         void Fly(float dt, float mag)
@@ -458,7 +464,7 @@ namespace Nexus
             {
                 if (boostTime == 0)
                 {
-                    Sfx.Play("thruster_boost", Center);
+                    if (Shaped) Guise.Moved("boost"); else Sfx.Play("thruster_boost", Center);
                     Fx.Warp(Center, 4, .4f, .07f);
                     Cam.Punch(-1.2f);
                 }
@@ -563,8 +569,10 @@ namespace Nexus
                 Slam(h, Mathf.InverseLerp(20, 75, v));
                 return;
             }
+            if (Shaped) Guise.Moved("land", v);
             Velocity = Kit.Flat(Velocity)*(v > b.Hard ? b.Keep : 1);
-            if (v > b.Hard)
+            if (Shaped) { if (v > b.Hard) Cam.Punch(b.Thud); }
+            else if (v > b.Hard)
             {
                 Rig.Do("land");
                 Sfx.Play(v > 20 || b.Thud > 1.4f ? "land_heavy" : "land_soft", h.point, 1, Mathf.Lerp(1, .85f, b.Thud-1));

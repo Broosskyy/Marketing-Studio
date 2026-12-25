@@ -251,12 +251,12 @@ namespace Nexus
                 if (d < 484) foes++;
                 if (f.Tier >= 3 && (large == null || f.Radius > large.Radius)) large = f;
             }
-            if (Mawgrid.Now && Mawgrid.Now.Alive && (Mawgrid.Now.transform.position-h.transform.position).sqrMagnitude < 4900) large = Mawgrid.Now;
+            if (Mawgrid.Now && Mawgrid.Now.Alive && (Mawgrid.Now.transform.position-h.transform.position).sqrMagnitude < 4900) large = Mawgrid.Now; if (BridgeToll.Now && BridgeToll.Now.Alive) large = BridgeToll.Now;
         }
         CameraMode Choose(Hero h)
         {
             if (h.Dead) return CameraModes.Down;
-            if (h.Suit.Busy || changing) return CameraModes.Change;
+            if (h.Suit.Busy || h.Shifting || changing) return CameraModes.Change;
             if (h.Aiming)
             {
                 var w = h.Guns.Def;
@@ -270,7 +270,7 @@ namespace Nexus
             if (h.WallSide != 0) return CameraModes.Wall;
             if (h.Sliding) return CameraModes.Slide;
             if (h.Crouched) return CameraModes.Crouch;
-            if (large is Mawgrid) return CameraModes.Giant;
+            if (large is Mawgrid || large is BridgeToll) return CameraModes.Giant;
             if (h.Lock != null && h.Lock.Alive) return CameraModes.Lock;
             if (large != null) return CameraModes.Boss;
             if (h.Blade.Swinging) return CameraModes.Melee;
@@ -320,7 +320,7 @@ namespace Nexus
             float speed = h.Velocity.magnitude, boost = Mathf.InverseLerp(h.Body.Move.Fly*.92f, h.Body.Move.BoostMost*.9f, speed), motion = Access.Still ? .2f : 1, zoom = h.Guns.Zoom;
             bool aim = m.Base == CameraBase.Aim, scope = m == CameraModes.Scope;
 
-            float dist = (aim ? body.AimDistance : m.Base == CameraBase.Fly ? body.FlyDistance+boost*body.FlyMore : body.Distance)*m.Distance+m.More;
+            float dist = (aim ? body.AimDistance : m.Base == CameraBase.Fly ? body.FlyDistance+boost*body.FlyMore : body.Distance)*m.Distance+m.More+(h.Guise?.Farther ?? 0);
             if (!aim) dist *= distances[Mathf.Clamp(Settings.CamDistance, 0, 2)];
             if (m == CameraModes.Boss && large != null) dist += Mathf.Clamp((large.Radius-.8f)*1.1f, 0, 3);
             // From the view of a giant to the one over the shoulder is a long way: it takes longer instead of getting faster.

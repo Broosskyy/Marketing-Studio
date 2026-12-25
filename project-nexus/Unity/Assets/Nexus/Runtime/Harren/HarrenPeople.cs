@@ -62,6 +62,7 @@ namespace Nexus
         }
         /// <summary>Clothes for those without a name. Eight sets on eight bodies, turned against each other, so that a street never repeats itself.</summary>
         static readonly string[] sets = { "robe:1 belt hooddown:4", "tabard:3 cap:4", "robe:4 apron:7", "cape:5 hat:0", "robe:0 hood:4 belt", "apron:7 straw:0", "robe:3 straw:1 belt", "cloak:6 hood:6", "robe:2 belt", "tabard:1 hat:2 cape:4", "skirt:5 collar:7 belt" };
+        public static NxModel Neighbour(int i, Transform parent) => Villager(i, parent);
         static NxModel Villager(int i, Transform parent)
         {
             var m = Kit.Spawn("heroes/citizen_"+(char)('a'+i%8), parent);
@@ -80,7 +81,7 @@ namespace Nexus
         /// <summary>Nothing of the body is left to see, only its bones move.</summary>
         public static void Bare(NxModel m) { foreach (var p in m.parts) if (p.renderer) p.renderer.enabled = false; }
         /// <summary>What glows inside the armour.</summary>
-        public static Material Ember => PilotMats.Of("hm_ember", "#FFB35A", null, 1, 0, .2f, null, 0, 0, "surface", "#FF9A3C", 5);
+        public static Material Ember => PilotMats.Of("hm_ember", "#A79BFF", null, 1, 0, .2f, null, 0, 0, "surface", "#6E5CFF", 6);
 
         // ---------------------------------------------------------------- who is there
         void Settle()

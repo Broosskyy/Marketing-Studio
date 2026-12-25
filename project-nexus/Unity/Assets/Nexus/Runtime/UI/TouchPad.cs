@@ -50,7 +50,7 @@ namespace Nexus
 
         const float Dead = .12f, SprintOn = 1.3f, SprintOff = 1.1f, PerDp = .42f, Slip = 1.18f;
         static readonly Color Dark = new Color(.045f, .065f, .09f, .55f), Edge = new Color(1, .92f, .78f, .4f), Press = new Color(1, .69f, .29f, .62f);
-        static readonly string[] powers = { "skill1", "skill2", "skill3", "skill4" }, forms = { "suit", "overdrive", "ascend", "emote", "shoulder" }, kit = { "heal", "grenade", "slow", "lock", "form" };
+        static readonly string[] powers = { "skill1", "skill2", "skill3", "skill4" }, forms = { "suit", "beings", "overdrive", "ascend", "emote", "shoulder" }, kit = { "heal", "grenade", "slow", "lock", "form" };
 
         Canvas canvas;
         CanvasScaler scaler;
@@ -312,8 +312,8 @@ namespace Nexus
             {
                 case "use": return Use.Now != null || h.Riding;
                 case "horn": case "brake": return true;
-                case "fly": return stand == Stand.Car ? Vehicle.Now is Car c && c.CanHover : h.Armored && r.Flight;
-                case "reload": return stand == Stand.Car ? Vehicle.Now.transform.up.y < .5f : h.Guns.Def != null && (h.Guns.Reloading || h.Guns.Ammo < h.Guns.Def.Mag);
+                case "fly": return stand == Stand.Car ? Vehicle.Now is Car c && c.CanHover : h.Winged && r.Flight;
+                case "reload": if (h.Shaped) return false; return stand == Stand.Car ? Vehicle.Now.transform.up.y < .5f : h.Guns.Def != null && (h.Guns.Reloading || h.Guns.Ammo < h.Guns.Def.Mag);
                 case "power": return Open(powers) > 0;
                 case "skill1": case "skill2": case "skill3": case "skill4": return Ready(id);
                 case "forms": return Open(forms) > 0;
@@ -334,12 +334,13 @@ namespace Nexus
             {
                 case "skill1": case "skill2": case "skill3": case "skill4":
                     int i = id[5]-'1';
-                    var s = h.Powers.Skills[i];
+                    var s = h.SlotAt(i);
                     return i < r.PowerSlots && s != null && (h.Armored || !s.Def.Suit);
                 case "suit": return h.Armored || r.Suit && Game.Allow("suit");
-                case "overdrive": return h.Armored && r.Forms;
-                case "ascend": return h.Armored && r.Forms && Game.Allow("ascend");
-                case "slow": return h.Armored && r.SlowTime;
+                case "beings": return Beings.Any;
+                case "overdrive": return h.Armored && h.Guise == null && r.Forms;
+                case "ascend": return h.Armored && h.Guise == null && r.Forms && Game.Allow("ascend");
+                case "slow": return h.Armored && h.Guise == null && r.SlowTime;
                 case "heal": return Game.Profile.Count("medgel") > 0;
                 case "form": return h.Guns.ItemId == "triad";
                 case "emote": return h.Grounded && h.Form == Form.Civilian;
@@ -543,7 +544,7 @@ namespace Nexus
                 if (Lasts(over.Id)) Hold(f, over.Id);
             }
         }
-        static bool Lasts(string id) => id.StartsWith("skill") && Game.Hero && Game.Hero.Powers.Skills[id[5]-'1'].Def.Mode == CastMode.Hold;
+        static bool Lasts(string id) => id.StartsWith("skill") && Game.Hero && Game.Hero.SlotAt(id[5]-'1')?.Def?.Mode == CastMode.Hold;
 
         void End(Finger f, bool cancelled)
         {
@@ -605,7 +606,8 @@ namespace Nexus
                 case "overdrive": return "core";
                 case "ascend": return "aura";
                 case "shoulder": return "eye";
-                default: return id.StartsWith("skill") ? Game.Hero.Powers.Skills[id[5]-'1'].Icon : id;
+                case "beings": return "swap";
+                default: return id.StartsWith("skill") ? Game.Hero.SlotAt(id[5]-'1')?.Icon : id;
             }
         }
 
@@ -716,7 +718,7 @@ namespace Nexus
                 case "aim": if (h.Aiming) k.Ring.color = Ui.Teal; break;
                 case "forms": if (h.Form == Form.Overdrive || h.Form == Form.Ascended) k.Ring.color = Ui.Amber; break;
                 case "skill1": case "skill2": case "skill3": case "skill4":
-                    var s = h.Powers.Skills[k.Id[5]-'1'];
+                    var s = h.SlotAt(k.Id[5]-'1'); if (s == null) break;
                     float full = s.Wait*h.Cooldown*Rules.Now.PowerWait;
                     k.Fill.fillAmount = Game.Dev || full <= 0 ? 0 : Mathf.Clamp01(s.Left/full);
                     k.Icon.sprite = Ui.Icon(s.Icon);

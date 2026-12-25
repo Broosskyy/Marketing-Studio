@@ -23,6 +23,10 @@ namespace Nexus
         /// <summary>Has already risen once, or was not given the time to.</summary>
         public bool Risen { get; private set; }
         public bool Shielded => shield;
+        /// <summary>The cold light of those with nobody inside. The warm one belongs to people.</summary>
+        public static Color Soul => Kit.Hex("#7C6BFF", 2.6f);
+        /// <summary>One of many in a battle: does not rise a second time and leaves nothing behind.</summary>
+        public bool Common;
         Act act; float t, warn, side = 1, guard, floor, waited, cover; int blow, blows; bool struck;
         Rig rig; List<Garb.Piece> suit; Loose[] loose; Transform weapon, shield, ember; Vector3 line;
 
@@ -33,7 +37,7 @@ namespace Nexus
         protected override void Setup()
         {
             Make_ = next; bool axe = Make_ == Kind_.Axe, debt = Make_ == Kind_.Collector;
-            Name = debt ? "The Collector" : axe ? "Empty Axeman" : "Empty Guard"; Pixel = false; Max = debt ? 420 : axe ? 260 : 190; Size = .48f; Height = 1.9f; Pace = debt ? 5 : axe ? 3.6f : 4.3f; Weight = axe || debt ? 2 : 1.5f; Tier = debt ? 3 : 2; Sense = 34;
+            Name = debt ? "The Collector" : axe ? "Empty Axeman" : "Empty Guard"; Pixel = false; Max = debt ? 680 : axe ? 380 : 270; Size = .48f; Height = 1.9f; Pace = debt ? 5 : axe ? 3.6f : 4.3f; Weight = axe || debt ? 2 : 1.5f; Tier = debt ? 3 : 2; Sense = 34;
             M = Kit.Spawn("heroes/base_m1", transform); Harren.Bare(M); rig = Rig.On(M, Gaits.Get("knight").Vary(GetInstanceID() & 15)); rig.Event += OnAnim;
             suit = Garb.Armour(M, debt ? Garb.Iron : Garb.Old, Garb.Brass, Harren.Ember, debt || axe); if (debt) Garb.Cape(M, Garb.Cloth(0), .95f);
             weapon = Garb.Fit(Garb.Arm(axe ? "axe" : "sword", M.Bone("hand_r"), !debt));
@@ -55,7 +59,7 @@ namespace Nexus
         // ---------------------------------------------------------------- what it wants
         protected override void Think(float dt)
         {
-            t += dt; waited += dt;
+            t += dt; waited += dt; if (aim != null && !(aim is Hero)) { Scuffle(dt); return; }
             switch (act)
             {
                 case Act.Stalk: Stalk(dt); break;
@@ -66,6 +70,12 @@ namespace Nexus
                 case Act.Rest: Brake(dt); Face(To, 2, dt); if (t > warn) { Enter(Act.Stalk); waited = Kit.R(0, .5f); if (Kit.Chance(.5f)) side = -side; } break;
                 default: Brake(dt); break;
             }
+        }
+        /// <summary>Against somebody from the line: plain blows without signs, so that every sign on the field is meant for the hero.</summary>
+        void Scuffle(float dt)
+        {
+            if (act != Act.Stalk && act != Act.Apart && act != Act.Join) { Telegraph.Cancel(this); Done(0); act = Act.Stalk; }
+            float far = Kit.Flat(To).magnitude; Face(To, 7, dt); if (far > 1.9f) { Walk(To, far > 7 ? 1.1f : .8f, dt, false); return; } Brake(dt); if (waited < 0 || rig.Acting) return; waited = -Kit.R(1.4f, 2.6f); rig.Speed = 1; rig.Do(Make_ == Kind_.Axe ? "heavy_1" : Kit.Chance(.5f) ? "melee_1" : "melee_2", .85f);
         }
         void Stalk(float dt)
         {
@@ -97,6 +107,7 @@ namespace Nexus
         {
             if (e == "step_r" || e == "step_l") { if ((Cam.Position-transform.position).sqrMagnitude < 700 && !Apart) Sfx.Play("body_heavy", transform.position, .32f, Kit.R(1.1f, 1.25f), 5, .05f); return; }
             if (e == "swing") { Sfx.Play(Make_ == Kind_.Axe ? "swing_heavy" : "swing", Center, .6f, .9f); return; }
+            if (e == "hit" && aim is Defender d) { if (stun <= 0 && (d.transform.position-transform.position).sqrMagnitude < 8) { Vector3 to = Kit.Flat(d.transform.position-transform.position).normalized; d.Take(new Hit { Damage = Make_ == Kind_.Sword ? 13 : 22, Dir = to, Point = d.Center-to*.3f }); } return; }
             if (e != "hit" || struck || stun > 0) return;
             if (act == Act.Blow) Blow(Make_ == Kind_.Axe ? "suit.sweep" : "suit.cut"); else if (act == Act.Bash) Blow("suit.bash"); else if (act == Act.Fell) Blow("suit.fell");
         }
@@ -105,7 +116,7 @@ namespace Nexus
             struck = true; t = warn; rig.Speed = 1; Telegraph.Strike(this, id);
             if (id == "suit.fell")
             {
-                Vector3 p = Ahead(2.1f); if (Kit.Ground(p, out var g, 2, 4)) p = g.point; Fx.Ring(p, Vector3.up, .4f, 3.4f, .45f, Fx.White, Fx.Amber, .12f); Fx.Emit(Puff.Dust, p, Vector3.up, .8f, 14, 5, 1, 1.1f, new Color(.62f, .54f, .42f, .6f)); Fx.Emit(Puff.Chip, p, Vector3.up, .7f, 12, 7, .1f, 1, new Color(.4f, .33f, .25f, 1)); Fx.Scorch(p, Vector3.up, 2.2f, Color.black, 9); Cam.Quake(p, .32f, 18); Sfx.Play("hammer_slam", p, .8f, 1.1f, 10);
+                Vector3 p = Ahead(2.1f); if (Kit.Ground(p, out var g, 2, 4)) p = g.point; Fx.Ring(p, Vector3.up, .4f, 3.4f, .45f, Fx.White, Soul, .12f); Fx.Emit(Puff.Dust, p, Vector3.up, .8f, 14, 5, 1, 1.1f, new Color(.62f, .54f, .42f, .6f)); Fx.Emit(Puff.Chip, p, Vector3.up, .7f, 12, 7, .1f, 1, new Color(.4f, .33f, .25f, 1)); Fx.Scorch(p, Vector3.up, 2.2f, Color.black, 9); Cam.Quake(p, .32f, 18); Sfx.Play("hammer_slam", p, .8f, 1.1f, 10);
                 if (Game.Hero && Game.Hero.Center.y < p.y+2) Strike(p+Vector3.up*.6f, id); return;
             }
             Strike(Center+transform.forward*(id == "suit.sweep" ? 1.1f : .95f), id);
@@ -121,7 +132,8 @@ namespace Nexus
         // ---------------------------------------------------------------- what it takes
         public override bool Take(Hit h)
         {
-            if (act == Act.Join) return false;
+            // The moment of falling apart belongs to the eye: nothing counts until the pieces lie.
+            if (act == Act.Join || act == Act.Apart && t < .7f) return false;
             bool front = Vector3.Dot(Kit.Flat(-h.Dir).normalized, transform.forward) > .35f;
             if (shield && front && stun <= 0 && !Apart && (act == Act.Stalk || act == Act.Rest) && h.Kind != Element.Gravity)
             {
@@ -134,7 +146,7 @@ namespace Nexus
         void Unshield() { var s = shield; shield = null; Debris.Throw(s, transform.forward*3+Vector3.up*5+Random.insideUnitSphere, 6); Sfx.Play("shield_break", Center, .7f, .8f); Hud.Note("Guard broken"); }
         protected override void Struck(Hit h, Vector3 l)
         {
-            if (Apart) { Fx.Emit(Puff.Spark, ember.position, Vector3.up, 1, 8, 6, .05f, .5f, Fx.Amber); return; }
+            if (Apart) { Fx.Emit(Puff.Spark, ember.position, Vector3.up, 1, 8, 6, .05f, .5f, Soul); return; }
             rig.Jolt(h.Dir, Mathf.Clamp(h.Stagger/80+h.Push*.03f, .06f, .9f)); if (h.Stagger < 14 || act == Act.Blow || act == Act.Fell || act == Act.Bash) return;
             rig.Do(Mathf.Abs(l.x) > Mathf.Abs(l.z) ? l.x < 0 ? "reel_right" : "reel_left" : l.z < 0 ? "reel_front" : "reel_back", 1.1f, h.Stagger < 40);
         }
@@ -144,7 +156,7 @@ namespace Nexus
         /// <summary>The first defeat is only an argument.</summary>
         protected override void Fall(Hit h)
         {
-            if (!Risen && !Apart && h.Damage < 9000) { Scatter(h); return; }
+            if (!Risen && !Apart && h.Damage < 9000 && !Common) { Scatter(h); return; }
             base.Fall(h);
         }
         void Scatter(Hit h)
@@ -170,19 +182,19 @@ namespace Nexus
                     l.V.y -= 18*dt; if (mid.y-half < floor && l.V.y < 0) { l.V = new Vector3(l.V.x*.4f, l.V.y < -2 ? -l.V.y*.25f : 0, l.V.z*.4f); l.Spin *= .35f; if (l.V.y < .3f && mid.y-half < floor) l.P.y += (floor-(mid.y-half))*Mathf.Min(1, dt*12); }
                     l.P += l.V*dt; var turn = Quaternion.AngleAxis(l.Spin*dt, l.Axis); l.P = mid+l.V*dt+turn*(l.P-l.V*dt-mid); l.Q = turn*l.Q; p.T.SetPositionAndRotation(l.P, l.Q);
                 }
-                float beat = .85f+.25f*Mathf.Sin(age*(6+t*3)); ember.position = transform.position+Vector3.up*(.55f+.1f*Mathf.Sin(age*2.4f)); ember.localScale = Vector3.one*beat; if (Kit.Chance(dt*14)) Fx.Emit(Puff.Glow, ember.position, Vector3.up, .6f, 1, 1.4f, .14f, .9f, Fx.Amber, .2f);
+                float beat = .85f+.25f*Mathf.Sin(age*(6+t*3)); ember.position = transform.position+Vector3.up*(.55f+.1f*Mathf.Sin(age*2.4f)); ember.localScale = Vector3.one*beat; if (Kit.Chance(dt*14)) Fx.Emit(Puff.Glow, ember.position, Vector3.up, .6f, 1, 1.4f, .14f, .9f, Soul, .2f);
                 if (t < Mend) return;
-                Enter(Act.Join); for (int i = 0; i < suit.Count; i++) { loose[i].P0 = suit[i].T.position; loose[i].Q0 = suit[i].T.rotation; } Sfx.Play("servo_heavy", Center, .7f, .6f); Fx.Light(Center, Fx.Amber, 18, 8, .8f); return;
+                Enter(Act.Join); for (int i = 0; i < suit.Count; i++) { loose[i].P0 = suit[i].T.position; loose[i].Q0 = suit[i].T.rotation; } Sfx.Play("servo_heavy", Center, .7f, .6f); Fx.Light(Center, Soul, 18, 8, .8f); return;
             }
             bool all = true;
             for (int i = 0; i < suit.Count; i++)
             {
                 var p = suit[i]; if (p.T.parent == p.Bone) continue; float k = Mathf.Clamp01((t-loose[i].Delay)/(Joining-.35f)); Vector3 to = p.Bone.TransformPoint(p.P); Quaternion q = p.Bone.rotation*p.Q; float e = Kit.Ease(k);
                 p.T.SetPositionAndRotation(Vector3.Lerp(loose[i].P0, to, e)+Vector3.up*.5f*Mathf.Sin(e*Mathf.PI), Quaternion.Slerp(loose[i].Q0, q, e)); if (k < 1) { all = false; continue; }
-                p.T.SetParent(p.Bone, false); p.T.localPosition = p.P; p.T.localRotation = p.Q; Fx.Emit(Puff.Spark, p.R.bounds.center, Vector3.up, 1, 3, 3, .04f, .3f, Fx.Amber); if (i%4 == 0) Sfx.Play("suit_plate", Center, .5f, Kit.R(.9f, 1.2f), 8, .02f);
+                p.T.SetParent(p.Bone, false); p.T.localPosition = p.P; p.T.localRotation = p.Q; Fx.Emit(Puff.Spark, p.R.bounds.center, Vector3.up, 1, 3, 3, .04f, .3f, Soul); if (i%4 == 0) Sfx.Play("suit_plate", Center, .5f, Kit.R(.9f, 1.2f), 8, .02f);
             }
             if (!all) return;
-            ember.gameObject.SetActive(false); weapon.gameObject.SetActive(true); Health = Max*.42f; Enter(Act.Rest); warn = .5f; Fx.Ring(transform.position, Vector3.up, .4f, 4, .5f, Fx.White, Fx.Amber, .1f);
+            ember.gameObject.SetActive(false); weapon.gameObject.SetActive(true); Health = Max*.42f; Enter(Act.Rest); warn = .5f; Fx.Ring(transform.position, Vector3.up, .4f, 4, .5f, Fx.White, Soul, .1f);
         }
 
         // ---------------------------------------------------------------- how it moves
@@ -195,12 +207,13 @@ namespace Nexus
             rig.Hold(act_ && Awake && !rig.Acting ? shield ? "shield_hold" : Make_ == Kind_.Axe ? "heavy_ready" : "melee_ready" : null, 1, .18f); rig.LocalVelocity = l; rig.Tick(dt); if (!shield) return;
             cover = Mathf.MoveTowards(cover, Awake && act_ && (act == Act.Stalk || act == Act.Bash || act == Act.Rest) ? 1 : 0, dt*4); Shield();
         }
-        protected override void Arrive() { Fx.Emit(Puff.Glow, Center, Vector3.up, .8f, 12, 2, .16f, 1, Fx.Amber, .5f); }
+        protected override void Arrive() { Fx.Emit(Puff.Glow, Center, Vector3.up, .8f, 12, 2, .16f, 1, Soul, .5f); }
         protected override void Alert() => Sfx.Play("suit_plate", Center, .8f, .7f);
 
+        protected override void Drops() { if (!Common || Kit.Chance(.12f)) base.Drops(); }
         protected override bool Collapse(Hit h)
         {
-            Fx.Emit(Puff.Glow, Center, Vector3.up, .5f, 26, 3.4f, .2f, 2, Fx.Amber, .4f); Fx.Light(Center, Fx.Amber, 16, 9, .5f); Sfx.Play("crash", Center, .6f, 1.2f, 12); Sfx.Play("suit_plate", Center, .9f, .6f, 9, 0);
+            Fx.Emit(Puff.Glow, Center, Vector3.up, .5f, 26, 3.4f, .2f, 2, Soul, .4f); Fx.Light(Center, Soul, 16, 9, .5f); Sfx.Play("crash", Center, .6f, 1.2f, 12); Sfx.Play("suit_plate", Center, .9f, .6f, 9, 0);
             // The large pieces stay for a moment, the small ones go out with the light.
             foreach (var p in suit) if (p.T.name == "helmet" || p.T.name == "breast" || p.T.name == "greave" || p.T.name == "bracer") Debris.Throw(p.T, Kit.Flat(p.T.position-Center)*2+h.Dir*Kit.R(1, 3.5f)+Vector3.up*Kit.R(2, 5), 7, 3); else if (p.T.parent != p.Bone) Destroy(p.T.gameObject);
             if (weapon && weapon.gameObject.activeSelf) Debris.Throw(weapon, h.Dir*2+Vector3.up*4, 7, 2); return true;
