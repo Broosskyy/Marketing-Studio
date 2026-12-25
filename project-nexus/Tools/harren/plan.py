@@ -65,6 +65,23 @@ MOOR = np.array([262., 78.]); RUIN = np.array([276., 646.]); GLADE = np.array([-
 SITES = [(0, -26, 24, 38, 40.2), (CH[0], CH[1], 33, 41, CASTLE_Y), (GLADE[0], GLADE[1], 15, 28, None), (RUIN[0], RUIN[1], 24, 40, None), (MILL[0], MILL[1], 9, 17, 2.6), (-214, 196, 11, 20, None), (-30, 772, 12, 22, None), (330, 330, 12, 22, None), (-128, 178, 17, 28, None), (212, 230, 14, 25, None), (-140, 520, 6, 12, None), (300, 470, 8, 16, None), (-250, 330, 9, 16, None)]
 CAMPS = [(-214, 196, 40), (-30, 772, 200), (330, 330, 250)]
 
+FALLYAW = 189.; FALLS = dict(y0=41.75, lip=47.6, ledge=54.2, y1=23.0, lip2=60.0, basin=69.5, y2=7.4)   # water of the castle rock: heights of the levels, distance of the edges from the middle of the castle
+BROOK = dict(line=Line([put(CH, FALLYAW, 0, 77), put(CH, FALLYAW, 3, 90), put(CH, FALLYAW, -5, 108), put(CH, FALLYAW, 4, 126), put(CH, FALLYAW, 1, 143), put(CH, FALLYAW, 3, 158)]), y=None)
+def _falls(x, z, y):
+    """Gorge of the falls in the south face of the rock: stream on top, cliff, ledge with a pool, cliff, basin, and the bed of the brook."""
+    q = np.stack([x-CH[0], z-CH[1]], -1) @ rot(FALLYAW); u, r = q[..., 0], q[..., 1]; near = (np.abs(u) < 40) & (r > 25) & (r < 100); F = FALLS
+    if near.any():
+        n1 = nfbm(x/7, z/7, 0, 4, 91)-.5; n2 = nfbm(x/2.6, z/2.6, 0, 3, 92)-.5; a = np.abs(u)+7*n1; rr = r+2.6*n1*smooth(1.5, 6, np.abs(u))+1.0*n2*smooth(2, 4, np.abs(u)); t = np.interp(rr, [30, F['lip'], F['lip']+1.9, F['ledge']+3.5, F['lip2'], F['lip2']+1.9, 84, 90], [CASTLE_Y, 41.9, F['y1']+.3, F['y1']+.2, F['y1']+.5, F['y2']+.7, F['y2']+.9, F['y2']+.9])+1.6*n2*smooth(3, 6, np.abs(u))
+        w = smooth(17, 10.5, a)*smooth(32, 37, r)*smooth(88, 79, r)*near; y = y*(1-w)+t*w; y = np.where(near & (r > 28) & (r < F['lip']+.8), np.minimum(y, F['y0']-.35+np.maximum(np.abs(u)-2.0+n2, 0)*.8), y)
+        for c, y0, a, b in ((F['ledge'], F['y1'], 7.6, 5.2), (F['basin'], F['y2'], 10.2, 8.8)): e = np.hypot(u/a, (r-c)/b)+.25*n1; y = np.where(near, np.minimum(y, y0-1.1+np.clip(e-.55, 0, 1.2)*2.6+np.maximum(e-1.1, 0)*60), y); y = np.where(near & (np.abs(e-1.08) < .14) & ~((np.abs(u) < 4) & (r > c)), np.maximum(y, y0+.12), y)
+    if BROOK['y'] is not None:
+        l = BROOK['line']; d, s = l.near(x, z); S = np.interp(s, l.s, BROOK['y']); n2 = nfbm(x/3, z/3, 0, 2, 93)-.5; k = smooth(9, 3.4, d); y = np.where(d < 9, y*(1-k)+k*np.where(S > .25, np.maximum(np.minimum(y, S+.5+(d-2)*.2), S+.12), np.minimum(y, S+.5+(d-2)*.2)), y); y = np.where(d < 9, np.minimum(y, S-.55+np.maximum(d-1.2+n2, 0)*.62), y)
+    return y
+def falls_ground(x, z, y):
+    """Only the points near the falls and the brook are worked on, the rest of the country stays as it is."""
+    k = (x > 95) & (x < 205) & (z > 195) & (z < 352)
+    if not k.any(): return y
+    y = np.array(y, float); y[k] = _falls(x[k], z[k], y[k]); return y
 def natural(x, z):
     """Rolling land with the river, the hill of the post station and the castle rock, before anybody built here."""
     x, z = np.asarray(x, float), np.asarray(z, float); r = np.hypot(x, z); d = RIVER.near(x, z)[0]
@@ -95,7 +112,7 @@ def _init():
     """Heights along the roads. A road that starts on another one takes over its height."""
     global _ready
     if _ready: return
-    _ready = True; done = []
+    _ready = True; done = []; p = BROOK['line'].P; g = height_(p[:, 0], p[:, 1]); y = np.minimum.accumulate(np.minimum(g-.5, FALLS['y2'])); y = np.maximum(gaussian_filter1d(y, 5, mode='nearest'), .02); y = np.minimum(np.minimum.accumulate(y), FALLS['y2']-.02); BROOK['y'] = y
     for n, r in ROADS.items():
         for e in ('pin0', 'pin1'):
             p = r['line'].P[0 if e == 'pin0' else -1]
@@ -103,6 +120,10 @@ def _init():
                 q = ROADS[m]; d, s = q['line'].near(p[:1], p[1:])
                 if r[e] is None and d[0] < 3: r[e] = float(np.interp(s[0], q['line'].s, q['y']))
         r['y'] = _profile(r); done.append(n)
+def height_(x, z):
+    y = natural(x, z)
+    for cx, cz, a, b, h in SITES: d = np.hypot(x-cx, z-cz); k = smooth(b, a, d); y = y+((site_y(cx, cz) if h is None else h)-y)*k
+    return y
 def height(x, z):
     """Final ground."""
     _init(); x, z = np.asarray(x, float), np.asarray(z, float); y = natural(x, z)
@@ -110,7 +131,7 @@ def height(x, z):
     W = np.zeros(x.shape); V = np.zeros(x.shape); K = np.zeros(x.shape)
     for r in ROADS.values():
         d, s = r['line'].near(x, z); k = smooth(r['w']+r['soft'], r['w']+.5, d); h = np.interp(s, r['line'].s, r['y']); w = k**2+1e-9; V += w*h; W += w; K = np.maximum(K, k)
-    y = y*(1-K)+K*V/np.maximum(W, 1e-9); l = np.stack([x-MILL[0], z-MILL[1]], -1) @ rot(MILLYAW); race = smooth(-4.6, -5.4, l[..., 1])*smooth(-15, -12, l[..., 1])*smooth(7.5, 5., np.abs(l[..., 0])); y = y+(np.minimum(y, -1.5)-y)*race; b = under_bridge(x, z); return np.where(b > 0, np.minimum(y, y*(1-b)+b*(-2.8+np.maximum(RIVER.near(x, z)[0]-10, 0)*.42)), y)
+    y = y*(1-K)+K*V/np.maximum(W, 1e-9); y = falls_ground(x, z, y); l = np.stack([x-MILL[0], z-MILL[1]], -1) @ rot(MILLYAW); race = smooth(-4.6, -5.4, l[..., 1])*smooth(-15, -12, l[..., 1])*smooth(7.5, 5., np.abs(l[..., 0])); y = y+(np.minimum(y, -1.5)-y)*race; b = under_bridge(x, z); return np.where(b > 0, np.minimum(y, y*(1-b)+b*(-2.8+np.maximum(RIVER.near(x, z)[0]-10, 0)*.42)), y)
 def under_bridge(x, z):
     """Close to the crossing the road runs on the bridge, the ground below keeps the bed of the river."""
     q = (np.stack([x, z], -1)-BRIDGE); a = np.abs(q @ BDIR); return smooth(BHALF-1.5, BHALF-5, a)*(np.abs(q @ np.array([BDIR[1], -BDIR[0]])) < 40)
@@ -127,8 +148,8 @@ def roads_d(x, z, names=None):
 def crop(x, z):
     """0 none, 1 wheat, 2 dark earth, 3 clover. Second value: metres to the edge of the field."""
     i, e = fieldid(x, z); k = np.array([1, 2, 3, 1, 1, 3, 2, 1, 0, 1])[(vnoise(i*1.7+.5, i*.31)*997).astype(int) % 10]; d = RIVER.near(x, z)[0]
-    lim = np.minimum.reduce([e-1.3, town_d(x, z)-88, np.hypot(x-CH[0], z-CH[1])-112, d-34, np.hypot(x-MOOR[0], z-MOOR[1])-92, roads_d(x, z)-1.6]+[np.hypot(x-c[0], z-c[1])-c[3] for c in SITES]); lim = np.minimum(lim, np.where(z < 60, (np.hypot(x+6, (z+4)*1.3)-118), 99)); lim = np.minimum(lim, (430-z)); ok = nfbm(x/420+5, z/420, 0, 2, 6) > .36; return np.where((lim > 0) & ok, k, 0), lim
+    lim = np.minimum.reduce([e-1.3, town_d(x, z)-88, np.hypot(x-CH[0], z-CH[1])-112, d-34, np.hypot(x-MOOR[0], z-MOOR[1])-92, roads_d(x, z)-1.6, BROOK['line'].near(x, z)[0]-6, np.hypot(x-put(CH, FALLYAW, 0, 70)[0], z-put(CH, FALLYAW, 0, 70)[1])-24]+[np.hypot(x-c[0], z-c[1])-c[3] for c in SITES]); lim = np.minimum(lim, np.where(z < 60, (np.hypot(x+6, (z+4)*1.3)-118), 99)); lim = np.minimum(lim, (430-z)); ok = nfbm(x/420+5, z/420, 0, 2, 6) > .36; return np.where((lim > 0) & ok, k, 0), lim
 def wood(x, z):
     """Density of the forest 0..1: Whisper Wood in the north-west, groves elsewhere."""
     f = nfbm(x/120+2, z/120, 0, 4, 12); w = smooth(-.09, .09, f-.60+.42*smooth(10, -70, x-.12*(z-430))*smooth(425, 500, z)-.30*smooth(120, 60, np.hypot(x-60, z-330)-60)+.5*smooth(380, 520, np.hypot(x, (z-370)*.85))+.35*smooth(-40, -90, z))
-    keep = np.minimum.reduce([town_d(x, z)-80, np.hypot(x-CH[0], z-CH[1])-92, RIVER.near(x, z)[0]-24, np.hypot(x-MOOR[0], z-MOOR[1])-86, roads_d(x, z)-2.4]+[np.hypot(x-c[0], z-c[1])-c[2]-3 for c in SITES]); hill = np.where((z < 80) & (z > -60), np.hypot((x+4)/1.1, (z+4)/1.2)-62, 99); c, e = crop(x, z); return w*smooth(0, 5, np.minimum(keep, hill))*(c == 0)*smooth(120, 60, 0*x)
+    keep = np.minimum.reduce([town_d(x, z)-80, np.hypot(x-CH[0], z-CH[1])-92, RIVER.near(x, z)[0]-24, np.hypot(x-MOOR[0], z-MOOR[1])-86, roads_d(x, z)-2.4, BROOK['line'].near(x, z)[0]-5]+[np.hypot(x-c[0], z-c[1])-c[2]-3 for c in SITES]); hill = np.where((z < 80) & (z > -60), np.hypot((x+4)/1.1, (z+4)/1.2)-62, 99); c, e = crop(x, z); return w*smooth(0, 5, np.minimum(keep, hill))*(c == 0)*smooth(120, 60, 0*x)

@@ -20,6 +20,23 @@ def round_tower(m, cols, x, z, r, h, rh, cone=True, y0=-7., slits=3, seed=0, ban
             if m.lv < 2: bx(m, 'harren_trim', .62, 1.5, .1, (0, y-.2, 0), M=F, sides='swet')
             pane(m, F, 0, y, .32, 1.05, .08) if lit else face(m, IR, F, -.14, y, .14, y+1.05, .08)
     cols is not None and cols.append(mesh_col('tower', lathe([(.01, y0), (r*1.03, y0), (r*1.03, h+1.4), (.01, h+1.5 if not cone else h+rh)], 12).at(M=M), True))
+def turret_(m, x, z, r, h, k):
+    """Small round turret that grows out of the side of a tall tower."""
+    n = (14, 9, 6)[m.lv]; a = k*2.1; M = T((x+math.sin(a)*r*1.05, h*.52, z+math.cos(a)*r*1.05)); q = lathe([(1.55, 6.4), (1.25, 7.0), (.70, 9.6), (.04, 12.6)], n); q.uv = np.stack([q.uv[:, 0], -q.v[:, 1]*1.1], 1).astype(np.float32); m.add('harren_trim', lathe([(.05, -2.0), (.6, -1.1), (1.15, -.2), (1.2, 0)], n), M); m.add(S_, lathe([(1.12, 0), (1.12, 6.5)], n), M); m.add(SL, q, M); m.lv < 2 and (m.add('harren_plank_dark', lathe([(1.05, 6.5), (1.55, 6.4)], n), M), m.add('harren_brass', ball(.12, 1, (0, 12.7, 0)), M)); [pane(m, M @ T(yaw=b), 0, 3.4, .34, 1.1, 1.14) for b in (30, 150, 270)]
+def keep(m, cols):
+    """The high keep behind the hall: a square tower with four corner turrets and a slender lantern tower on top. Closed."""
+    lv = m.lv; w, H = 8.2, 33.
+    for s in range(4):
+        F = T(yaw=90*s) @ T((0, 0, w/2)); face(m, S_, F, -w/2, -6, w/2, H, 0, (s*5., 0), (2.2, 6, 0)[lv])
+        for y in (9.5, 20.5, H-1.0): lv < 2 and bx(m, 'harren_trim', w+.3, .34, .22, (0, y, .08), M=F, sides='stb')
+        for y in (5.5, 12.5, 16.5, 24., 28.):
+            for x in (-1.9, 1.9): lv < 2 and bx(m, 'harren_trim', 1.0, .16, .22, (x, y-.16, .08), M=F, sides='sewtb'); pane(m, F, x, y, .62, 1.9, .05)
+        bx(m, 'harren_trim', w+1.4, .5, .75, (0, H-.4, .30), M=F, sides='sewb'); bx(m, S_, w+1.4, 1.1, .5, (0, H, .40), M=F, sides='nsewt'); [bx(m, S_, .9, .9, .5, (x, H+1.1, .40), M=F, sides='nsewt') for x in (-2.8, -.95, .95, 2.8)]
+        lv < 2 and s in (0, 2, 3) and hanging(m, F @ T((0, 19.6, .02)), 1.7, 6.0, ('harren_cloth_red', None, 'harren_cloth_blue', 'harren_cloth_red')[s])
+        c = T(yaw=90*s+45) @ T((0, 0, w*.707+.1)); n = (16, 10, 6)[lv]; m.add('harren_trim', lathe([(.05, H-9.4), (.9, H-8.2), (1.62, H-6.8), (1.66, H-6.5)], n), c); m.add(S_, lathe([(1.55, H-6.5), (1.55, H+3.4)], n), c); q = lathe([(2.15, H+3.2), (1.7, H+4.0), (.95, H+7.8), (.05, H+13.2)], n); q.uv = np.stack([q.uv[:, 0], -q.v[:, 1]*1.1], 1).astype(np.float32); m.add(SL, q, c); lv < 2 and (m.add('harren_plank_dark', lathe([(1.5, H+3.45), (2.15, H+3.2)], n), c), m.add('harren_brass', ball(.15, 1, (0, H+13.3, 0)), c)); pane(m, c, 0, H, .4, 1.4, 1.58)
+    floor(m, 'harren_flag', w+1.2, w+1.2, H+.05); n = (20, 12, 8)[lv]; m.add(S_, lathe([(2.7, H), (2.6, H+12.0)], n)); m.add('harren_trim', lathe([(2.6, H+11.2), (3.2, H+12.2), (3.2, H+12.6), (2.6, H+12.6)], n)); q = lathe([(3.7, H+12.4), (2.9, H+13.6), (1.65, H+20.), (.5, H+27.5), (.05, H+31.)], n); q.uv = np.stack([q.uv[:, 0], -q.v[:, 1]*1.1], 1).astype(np.float32); m.add(SL, q); lv < 2 and m.add('harren_plank_dark', lathe([(2.6, H+12.7), (3.7, H+12.4)], n)); m.add('harren_brass', ball(.34, 1, (0, H+31.2, 0))); m.add(IR, cyl(.06, 3.6, 5).at(0, H+31.2, 0)); m.add('harren_cloth_gold', pennant(3.2, 1.3, 1), T((0, H+34.6, 0), 65))
+    for k in range(8): F = T(yaw=45*k) @ T((0, 0, 2.62)); [pane(m, F, 0, y, .55, 2.0, .06) for y in (H+3.4, H+8.0) if (k+(y > H+5)) % 2 == 0]
+    bcol(cols, 'keep', (w+.1, H+7.4, w+.1), (0, (H-6)/2+.6, 0)); bcol(cols, 'keep', (5.4, 14, 5.4), (0, H+6, 0)); cols is not None and cols.append(mesh_col('keep', lathe([(3.6, H+12.4), (1.65, H+20), (.05, H+31)], 10), True))
 def pennant(l, h, seed=0, both=True):
     """Flag in the wind, both sides."""
     x = np.linspace(0, 1, 9); X, V_ = np.meshgrid(x, [0, 1]); W = np.sin(X*7+seed)*.12*X; Y = -(V_*h)*(1-X*.55)-X*h*.12+(-.0); g = grid_mesh(X*l, Y, W, np.stack([X*l, V_*h], 2)); n = np.stack([-np.gradient(W, axis=1).ravel()*4, 0*W.ravel(), np.ones(W.size)], 1); n /= np.linalg.norm(n, axis=1, keepdims=True); a = Mesh(g.v, g.f, n, g.uv); b = Mesh(g.v, g.f, -n, g.uv); return join([a, b])
@@ -37,10 +54,10 @@ def curtain(m, cols):
         if lv < 2: bx(m, 'harren_trim', L, .24, .16, (0, H-.35, .04), M=F, sides='stb'); bx(m, 'harren_trim', L, .3, .2, (0, -.1, .05), M=F, sides='st'); [(bx(m, 'harren_trim', .5, 1.5, .08, (x, 3.3, 0), M=F, sides='swet'), face(m, IR, F, x-.1, 3.5, x+.1, 4.6, .1)) for x in np.arange(-L/2+5, L/2-4, 5.5)]
         bcol(cols, 'wall', (L, H+7, 1.9), (0, (H-7)/2, -.95), F); bcol(cols, 'parapet', (L, 1.9, .55), (0, H+.95, -.275), F)
         if lv == 0 and 0 < k < 7: G = F @ T((0, 0, -1.9), 180); [(m.add('harren_ivy', tuft(m, 'l', np.stack([m.rng.normal(x, .9, 26), np.abs(m.rng.normal(0, 2.0, 26)), np.full(26, .06)], 1), .5), G)) for x in (L*.22,) if k % 2]
-    spec = {1: (3.2, 13.5, 8.5), 2: (3.6, 15.5, 9.5), 3: (3.1, 12.5, 8.), 4: (3.4, 14.5, 9.), 5: (3.2, 12.8, 8.2), 6: (3.7, 16.5, 10.), 7: (3.2, 13.2, 8.4)}
-    for k, (r, h, rh) in spec.items(): round_tower(m, cols, V[k][0], V[k][1], r, h, rh, True, seed=k, banner=('harren_cloth_red', 'harren_cloth_gold', 'harren_cloth_blue')[k % 3])
+    spec = {1: (3.2, 15.5, 11.5), 2: (3.7, 20.5, 14.5), 3: (3.1, 16.5, 12.), 4: (3.6, 27.0, 17.), 5: (3.4, 21.5, 15.), 6: (3.8, 24.0, 16.5), 7: (3.2, 16.2, 12.)}
+    for k, (r, h, rh) in spec.items(): h > 20 and turret_(m, V[k][0], V[k][1], r, h, k); round_tower(m, cols, V[k][0], V[k][1], r, h, rh, True, seed=k, banner=('harren_cloth_red', 'harren_cloth_gold', 'harren_cloth_blue')[k % 3])
     # gatehouse with two towers
-    for s in (-1, 1): round_tower(m, cols, GX+s*5.0, GZ-.2, 2.9, 12.2, 7.6, True, seed=8+s)
+    for s in (-1, 1): round_tower(m, cols, GX+s*5.0, GZ-.2, 2.9, 14.6, 11.5, True, seed=8+s)
     for z, yaw, arc in ((GZ-2.2, 180, 1), (GZ+3.6, 0, 1)): E = T((GX, 0, z), yaw); wallm(m, S_, E, 7.4, 10.6, .9, [(0, -.6, 3.7, 5.4, 'arch'), (-1.5, 6.6, .8, 1.7, 'lancet'), (1.5, 6.6, .8, 1.7, 'lancet')], cols, y0=-.6, ring=.4); merlons(m, E, 7.4, 10.6); bx(m, 'harren_trim', 7.4, .26, .2, (0, 6.0, .06), M=E, sides='stb'); yaw == 180 and (hanging(m, E @ T((0, 9.9, .02)), 1.15, 3.6, 'harren_cloth_red'), [lampion(m, E @ T((q*2.3, 4.2, .35)), 1.2) for q in (-1, 1)])
     for s in (-1, 1): bx(m, ST2, .5, 5.6, 4.2, (GX+s*2.1, -.5, GZ+.7), sides='ew'); bcol(cols, 'wall', (1.6, 6, 4.2), (GX+s*2.7, 2.4, GZ+.7)); bx(m, S_, .4, 5.6, 5.8, (GX+s*3.5, 5.0, GZ+.7), sides='ew')
     floor(m, 'harren_plank_dark', 3.8, 4.2, 4.86, (GX, GZ+.7), up=-1); floor(m, 'harren_flag', 7.2, 5.6, 10.0, (GX, GZ+.7)); floor(m, 'harren_cobble', 3.8, 6.0, .03, (GX, GZ+.7)); bcol(cols, 'roof', (7.2, .5, 5.8), (GX, 10., GZ+.7))
@@ -65,7 +82,7 @@ def great(m, cols):
     if cols is not None:
         for k in range(16): F = T(yaw=360*k/16) @ T((0, 0, R1-.2)); bcol(cols, 'parapet', (2*R1*math.tan(pi/16), 1.35, .42), (0, TH+.62, 0), F); bcol(cols, 'gallery', (2*R1*math.tan(pi/16), .4, R1-R0), (0, TH-.2, -(R1-R0)/2+.2), F)
     for k in range(8): F = T(yaw=45*k+22.5) @ T((0, 0, r-.5)); bx(m, DKT, .24, 3.3, .24, (0, TH, 0), M=F); bcol(cols, 'post', (.26, 3.3, .26), (0, TH+1.65, 0), F); lv == 0 and [bx(m, DKT, .12, 1.0, .12, (q*.35, TH+2.5, 0), M=F, roll=-q*40) for q in (-1, 1)]
-    q = lathe([(r*1.36, TH+2.95), (r*1.02, TH+4.0), (r*.56, TH+9.0), (.06, TH+15.2)], n); q.uv = np.stack([q.uv[:, 0], -q.v[:, 1]*1.1], 1).astype(np.float32); m.add(SL, q); m.add('harren_plank_dark', lathe([(.02, TH+3.4), (r*1.0, TH+3.2), (r*1.36, TH+2.95)], n)); m.add('harren_brass', ball(.24, 1, (0, TH+15.35, 0))); m.add(IR, cyl(.05, 3.2, 5).at(0, TH+15.3, 0)); m.add('harren_cloth_red', pennant(2.6, 1.1, 2), T((0, TH+18.3, 0), 65))
+    q = lathe([(r*1.36, TH+2.95), (r*1.02, TH+4.0), (r*.58, TH+10.5), (.24, TH+20.5), (.05, TH+23.0)], n); q.uv = np.stack([q.uv[:, 0], -q.v[:, 1]*1.1], 1).astype(np.float32); m.add(SL, q); m.add('harren_plank_dark', lathe([(.02, TH+3.4), (r*1.0, TH+3.2), (r*1.36, TH+2.95)], n)); m.add('harren_brass', ball(.30, 1, (0, TH+23.1, 0))); m.add(IR, cyl(.05, 3.4, 5).at(0, TH+23.1, 0)); m.add('harren_cloth_red', pennant(2.6, 1.1, 2), T((0, TH+26.3, 0), 65))
     if lv: face(m, 'harren_plank_dark', T((0, 0, r-.3)), -.65, 0, .65, 2.3) if lv == 1 else None; return
     # winding stair: 3.5 m a turn round a post
     per = 20; turn = 3.5; total = TH/turn; k_ = int(round(total*per)); rise = TH/k_; a0 = 2*pi/N*0+.0; r0, r1 = .55, R0+.02
@@ -97,5 +114,5 @@ def lump(m, k):
     v = ico(2 if m.lv == 0 else 1); f = 1+.35*(nfbm(v.v[:, 0]*3+k, v.v[:, 1]*3, v.v[:, 2]*3, 2, k)-.5); q = Mesh(v.v*f[:, None]*[.85, .7, .8], v.f); q.uv = np.stack([q.v[:, 0]+q.v[:, 1], q.v[:, 2]], 1).astype(np.float32); return q
 if __name__ == '__main__':
     a = sys.argv[1:]
-    for n, f in dict(castle_wall=curtain, castle_tower=great, castle_hall=hall, castle_knights=knights, castle_stable=stable).items():
+    for n, f in dict(castle_wall=curtain, castle_tower=great, castle_hall=hall, castle_knights=knights, castle_stable=stable, castle_keep=keep).items():
         if not a or n in a: out(n, f, rays=32, dist=3.2)

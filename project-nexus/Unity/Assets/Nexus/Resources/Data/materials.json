@@ -5703,6 +5703,186 @@
 "wind": 0
 },
 {
+"name": "harren_crystal",
+"color": [
+0.5411764705882353,
+0.3607843137254902,
+0.9411764705882353
+],
+"tex": "",
+"tile": 1.0,
+"metallic": 0,
+"smoothness": 0.92,
+"bump": 1,
+"coat": 0,
+"glow": 1.5,
+"emission": [
+0.41568627450980394,
+0.17254901960784313,
+1.0
+],
+"wearColor": [
+0.9019607843137255,
+0.8313725490196079,
+1.0
+],
+"wear": 0.8,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_crystal_blue",
+"color": [
+0.2901960784313726,
+0.6588235294117647,
+0.9568627450980393
+],
+"tex": "",
+"tile": 1.0,
+"metallic": 0,
+"smoothness": 0.92,
+"bump": 1,
+"coat": 0,
+"glow": 1.5,
+"emission": [
+0.0784313725490196,
+0.47058823529411764,
+1.0
+],
+"wearColor": [
+0.8313725490196079,
+0.9490196078431372,
+1.0
+],
+"wear": 0.8,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_crystal_gold",
+"color": [
+1.0,
+0.7529411764705882,
+0.3764705882352941
+],
+"tex": "",
+"tile": 1.0,
+"metallic": 0,
+"smoothness": 0.9,
+"bump": 1,
+"coat": 0,
+"glow": 2.4,
+"emission": [
+1.0,
+0.5411764705882353,
+0.11764705882352941
+],
+"wearColor": [
+1.0,
+0.9411764705882353,
+0.7843137254901961
+],
+"wear": 0.8,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_gilt",
+"color": [
+0.8509803921568627,
+0.6431372549019608,
+0.2549019607843137
+],
+"tex": "",
+"tile": 1.0,
+"metallic": 0.95,
+"smoothness": 0.66,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+1.0,
+0.8862745098039215,
+0.6274509803921569
+],
+"wear": 0.5,
+"shader": "surface",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_fall",
+"color": [
+0.6196078431372549,
+0.796078431372549,
+0.8588235294117647
+],
+"tex": "",
+"tile": 1.0,
+"metallic": 0,
+"smoothness": 0.25,
+"bump": 1,
+"coat": 0,
+"glow": 1.6,
+"emission": [
+1.0,
+0.6039215686274509,
+0.23529411764705882
+],
+"wearColor": [
+0.6196078431372549,
+0.796078431372549,
+0.8588235294117647
+],
+"wear": 0,
+"shader": "fall",
+"alpha": 1,
+"cutout": false,
+"wind": 0
+},
+{
+"name": "harren_blossom",
+"color": [
+1.0,
+0.6666666666666666,
+0.8235294117647058
+],
+"tex": "leaf",
+"tile": 1,
+"metallic": 0,
+"smoothness": 0.06,
+"bump": 1,
+"coat": 0,
+"glow": 0,
+"emission": [
+0.0,
+0.0,
+0.0
+],
+"wearColor": [
+1.0,
+0.6666666666666666,
+0.8235294117647058
+],
+"wear": 0,
+"shader": "foliage",
+"alpha": 1,
+"cutout": true,
+"wind": 0.6
+},
+{
 "name": "harren_rock",
 "color": [
 0.6470588235294118,

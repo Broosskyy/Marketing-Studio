@@ -67,6 +67,8 @@ def water():
     # The strip is the river, the disc is the moor. They do not overlap: the river lies 60 m off.
     dr = RIVER.near(p.v[:, 0], p.v[:, 2])[0]; p.f = p.f[(dr > 36)[p.f].all(1)]; write('water', [Model(('harren_water', join([m, p])))], rays=0, keepc=True)
 if __name__ == '__main__':
-    import time; t = time.time(); map_texture(); rim()
+    import time; t = time.time(); some = [q for q in sys.argv[1:] if q.startswith('land_')]   # names of tiles: only these
+    if some: tiles(some); sys.exit()
+    map_texture(); rim()
     if 'quick' not in sys.argv: grass_bytes(); water(); tiles()
     print('ground', round(time.time()-t), 's')
