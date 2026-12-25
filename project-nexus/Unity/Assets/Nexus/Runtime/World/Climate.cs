@@ -32,6 +32,16 @@ namespace Nexus
             /// <summary>Morning mist and its hour.</summary>
             public float mist = .45f, mistHour = 6.6f;
             public float stars = 1, moonSize = 1, wind = 1, shafts = 1;
+            /// <summary>Colour of everything that lies in shadow, strength of the bright edge around figures.</summary>
+            public string shade = "#FFFFFF";
+            public float rim = 1;
+            /// <summary>The planet with rings: radius in degrees (0 none), where it stands, colour of the ball and of the rings.</summary>
+            public float planet, planetSide = 30, planetUp = 20;
+            public string planetColor = "#8E7CE0", ringColor = "#E8C8A8";
+            /// <summary>A slow whirl in the sky above a point of the world (metres, w its radius) and how strong it is. Sparks rise around "spark", w is how far.</summary>
+            public Vector4 whirl, spark;
+            public float whirlPower;
+            public string whirlColor = "#8A3CFF";
             /// <summary>What drifts through the air, 0 to 1, and the two colours of the leaves.</summary>
             public float leaves, pollen;
             public string leaf = "#C8742C", leaf2 = "#D8A0A0";
@@ -55,14 +65,19 @@ namespace Nexus
         /// <summary>One place, ready to be used and blended.</summary>
         public struct State
         {
-            public float Warmth, Warm, Contrast, Colour, Split, Size, Tower, Cirrus, Cover, Layer, Ground, Mist, Stars, MoonSize, Wind, Shafts, Leaves, Pollen;
-            public Color Shadow, Light, Extinct, Leaf, Leaf2;
+            public float Warmth, Warm, Contrast, Colour, Split, Size, Tower, Cirrus, Cover, Layer, Ground, Mist, Stars, MoonSize, Wind, Shafts, Leaves, Pollen, Rim, Planet, WhirlPower;
+            public Color Shadow, Light, Extinct, Leaf, Leaf2, Shade, Ball, Ring, WhirlColour;
+            public Vector3 PlanetAt;
+            public Vector4 Whirl, Spark;
 
             public static State Of(ClimateTable.Place p) => new State
             {
                 Warmth = p.warmth, Warm = p.warm, Contrast = p.contrast, Colour = p.colour, Split = p.split, Size = p.size, Tower = p.tower, Cirrus = p.cirrus, Cover = p.cover, Layer = p.layer, Ground = p.ground, Mist = p.mist, Stars = p.stars,
                 MoonSize = p.moonSize, Wind = p.wind, Shafts = p.shafts, Leaves = p.leaves, Pollen = p.pollen, Shadow = Kit.Hex(p.shadow), Light = Kit.Hex(p.light), Extinct = Kit.Hex(p.extinct), Leaf = Kit.Hex(p.leaf), Leaf2 = Kit.Hex(p.leaf2),
+                Rim = p.rim, Planet = p.planet, WhirlPower = p.whirlPower, Shade = Kit.Hex(p.shade), Ball = Kit.Hex(p.planetColor), Ring = Kit.Hex(p.ringColor), WhirlColour = Kit.Hex(p.whirlColor), Whirl = p.whirl, Spark = p.spark,
+                PlanetAt = Quaternion.Euler(-p.planetUp, p.planetSide, 0)*Vector3.forward,
             };
+            static float Swap(float a, float b, float k) => k < .5f ? a*(1-k*2) : b*(k*2-1);
             public static State Mix(in State a, in State b, float k)
             {
                 float M(float x, float y) => x+(y-x)*k;
@@ -71,7 +86,10 @@ namespace Nexus
                     Warmth = M(a.Warmth, b.Warmth), Warm = M(a.Warm, b.Warm), Contrast = M(a.Contrast, b.Contrast), Colour = M(a.Colour, b.Colour), Split = M(a.Split, b.Split), Size = k < .5f ? a.Size : b.Size, Tower = M(a.Tower, b.Tower),
                     Cirrus = M(a.Cirrus, b.Cirrus), Cover = M(a.Cover, b.Cover), Layer = M(a.Layer, b.Layer), Ground = M(a.Ground, b.Ground), Mist = M(a.Mist, b.Mist), Stars = M(a.Stars, b.Stars), MoonSize = M(a.MoonSize, b.MoonSize), Wind = M(a.Wind, b.Wind),
                     Shafts = M(a.Shafts, b.Shafts), Leaves = M(a.Leaves, b.Leaves), Pollen = M(a.Pollen, b.Pollen), Shadow = Color.Lerp(a.Shadow, b.Shadow, k), Light = Color.Lerp(a.Light, b.Light, k), Extinct = Color.Lerp(a.Extinct, b.Extinct, k),
-                    Leaf = Color.Lerp(a.Leaf, b.Leaf, k), Leaf2 = Color.Lerp(a.Leaf2, b.Leaf2, k),
+                    Leaf = Color.Lerp(a.Leaf, b.Leaf, k), Leaf2 = Color.Lerp(a.Leaf2, b.Leaf2, k), Shade = Color.Lerp(a.Shade, b.Shade, k), Rim = M(a.Rim, b.Rim),
+                    // Things that stand at a place of the sky fade out and in again, they do not wander.
+                    Planet = Swap(a.Planet, b.Planet, k), WhirlPower = Swap(a.WhirlPower, b.WhirlPower, k), Ball = k < .5f ? a.Ball : b.Ball, Ring = k < .5f ? a.Ring : b.Ring, WhirlColour = k < .5f ? a.WhirlColour : b.WhirlColour,
+                    PlanetAt = k < .5f ? a.PlanetAt : b.PlanetAt, Whirl = k < .5f ? a.Whirl : b.Whirl, Spark = k < .5f ? a.Spark : b.Spark,
                 };
             }
         }

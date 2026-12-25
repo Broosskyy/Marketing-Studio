@@ -1,5 +1,5 @@
 // Everything that falls or drifts, without a particle system: every quad of one mesh finds its own place in a box that moves with the camera and wraps around.
-// _Mode.x: 0 rain, 1 splashes on the ground, 2 leaves, 3 pollen and dust, 4 snow, 5 fireflies. Nothing falls below a roof, see the roof map of Weather.cs.
+// _Mode.x: 0 rain, 1 splashes on the ground, 2 leaves, 3 pollen and dust, 4 snow, 5 fireflies, 6 sparks. Nothing falls below a roof, see the roof map of Weather.cs.
 Shader "Nexus/Weather"
 {
     SubShader
@@ -41,7 +41,7 @@ Shader "Nexus/Weather"
                 float3 light = air.light; float3 sun = _MainLightColor.rgb*lit;
                 if (mode == 0)
                 {
-                    up = normalize(_Slant.xyz); side = normalize(cross(up, v)); float len = lerp(.35, .75, h.y); p += up*at.y*len*.5+side*at.x*max(size, d*.0011); fade *= saturate(d*.6-.2)*lerp(.55, .22, saturate(d/22));
+                    up = normalize(_Slant.xyz); side = normalize(cross(up, v)); float len = lerp(.35, .75, h.y); p += up*at.y*len*.5+side*at.x*max(size, d*.0011); fade *= saturate(d*.45-.9)*lerp(.55, .22, saturate(d/22));
                     o.colour = half4((light*1.1+_NxFogColor.rgb+sun*(.10+forward*.8))*.55, fade);
                 }
                 else if (mode == 1)
@@ -54,14 +54,15 @@ Shader "Nexus/Weather"
                 }
                 else if (mode == 2)
                 {
-                    float t = _Time.y; p.xz += float2(sin(t*.9+h.x*40), cos(t*.7+h.y*40))*.35; float3 axis = normalize(h-.5+.01); float turn = t*(1.5+h.z*2.5)+h.x*20, c = cos(turn), s = sin(turn);
-                    side = float3(c, s*axis.y, s*axis.x); up = normalize(cross(side, axis)); side = normalize(side); p += (side*at.x*.6+up*at.y)*size*lerp(.7, 1.3, h.y); float3 n = normalize(cross(side, up)); float face = abs(dot(n, _MainLightPosition.xyz));
-                    o.colour = half4(lerp(_TintA.rgb, _TintB.rgb, step(.5, h.z))*lerp(.75, 1.2, h.x)*(light+sun*(face*.8+forward*.6)), fade*saturate(d*.7-.3));
+                    // Only where trees stand: the coarse level of the map knows them in a circle of about ten metres.
+                    float t = _Time.y; float2 tree = _NxDriftAt.w > .5 && eye.z < 1000 ? NxDrift(p.xz, 3.4)*3.2 : .5; if (frac(pick*977) > tree.x+tree.y) return o; bool petal = h.z*(tree.x+tree.y) < tree.x; p.xz += float2(sin(t*.9+h.x*40), cos(t*.7+h.y*40))*.35; float3 axis = normalize(h-.5+.01); float turn = t*(1.5+h.z*2.5)+h.x*20, c = cos(turn), s = sin(turn);
+                    side = float3(c, s*axis.y, s*axis.x); up = normalize(cross(side, axis)); side = normalize(side); p += (side*at.x*.6+up*at.y)*size*(petal ? .38 : .75)*lerp(.8, 1.2, h.y); float3 n = normalize(cross(side, up)); float face = abs(dot(n, _MainLightPosition.xyz));
+                    o.colour = half4((petal ? _TintB.rgb : _TintA.rgb)*lerp(.75, 1.2, h.x)*(light+sun*(face*.8+forward*.6)), fade*saturate(d*.7-.3));
                 }
                 else
                 {
                     float t = _Time.y; p += float3(sin(t*.5+h.x*50), sin(t*.37+h.y*50), cos(t*.43+h.z*50))*.4; side = normalize(cross(float3(0, 1, 0), v)); up = cross(v, side); float r = max(size*lerp(.6, 1.4, h.y), d*.0009); p += (side*at.x+up*at.y)*r;
-                    if (mode == 5) { float glow = pow(saturate(sin(t*(.9+h.x)+h.y*60)), 5); o.colour = half4(_TintB.rgb*glow, fade*glow*.9); } else if (mode == 4) o.colour = half4((light*1.2+sun*.5), fade*.9); else o.colour = half4(_TintA.rgb*(light*.35+sun*(.25+forward*3)), fade*saturate(d*.5-.2)*lerp(.25, .8, forward));
+                    if (mode == 6) { float glow = .55+.45*sin(t*(3+h.x*5)+h.y*60); o.colour = half4(lerp(_TintB.rgb, float3(2.2, 1.5, 2.6), step(.8, h.z))*glow, fade*glow*saturate(d*.6-.4)); } else if (mode == 5) { float glow = pow(saturate(sin(t*(.9+h.x)+h.y*60)), 5); o.colour = half4(_TintB.rgb*glow, fade*glow*.9); } else if (mode == 4) o.colour = half4((light*1.2+sun*.5), fade*.9); else o.colour = half4(_TintA.rgb*(light*.35+sun*(.25+forward*3)), fade*saturate(d*.5-.2)*lerp(.25, .8, forward));
                 }
                 o.uv = at.xy; o.eye = mode == 1 ? at.z : 2; o.positionCS = TransformWorldToHClip(p); float3 none = NxFog(0, p); o.colour.rgb = o.colour.rgb*(NxFog(1, p)-none)+none; return o;
             }
