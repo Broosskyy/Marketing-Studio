@@ -6,6 +6,8 @@ import re
 import shutil
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from collections import Counter
 from pathlib import Path
@@ -329,6 +331,43 @@ class Pictures(unittest.TestCase):
         files, _ = self.converter.picture(self.dir/'a.jpg')
         full = next(f for f in files if f['role'] == 'full')
         self.assertEqual((self.dir/'arbeit'/full['path']).read_bytes(), (self.dir/'a.jpg').read_bytes())
+
+
+class Measuring(unittest.TestCase):
+    """The queue of the game locks a byte in every lane when somebody measures alone."""
+    HOLD = """import msvcrt, sys
+files = [open(sys.argv[1]+'/'+n, 'w+b') for n in sys.argv[2:]]
+for f in files: msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+print('zu', flush=True); sys.stdin.readline()"""
+
+    def hold(self, folder, names):
+        p = quiet.subprocess.Popen([sys.executable, '-c', self.HOLD, folder, *names], stdin=-1, stdout=-1, text=True)
+        self.assertEqual(p.stdout.readline().strip(), 'zu')
+        return p
+
+    def test_only_all_lanes_together_mean_a_measurement(self):
+        with tempfile.TemporaryDirectory() as d:
+            for names, expected in ((quiet.LANES[:4], False), (quiet.LANES, True)):
+                p = self.hold(d, names)
+                self.assertEqual(quiet.measuring(d), expected)
+                p.communicate('\n')
+            self.assertFalse(quiet.measuring(d))
+
+    def test_a_conversion_stands_still_meanwhile(self):
+        with tempfile.TemporaryDirectory() as d:
+            p, ticks = self.hold(d, quiet.LANES), Path(d)/'takt.txt'
+            work = 'import sys, time\nfor n in range(50):\n    open(sys.argv[1], "a").write("x"); time.sleep(.1)'
+            done = []        # the python of an environment only starts another one, ffmpeg is a single process: so the real one is used here
+            t = threading.Thread(target=lambda: done.append(quiet.Quiet(d, lambda *_: None).run([sys._base_executable, '-c', work, str(ticks)])))
+            t.start()
+            time.sleep(4)
+            before = ticks.stat().st_size
+            time.sleep(2)
+            self.assertEqual(ticks.stat().st_size, before)
+            self.assertLess(before, 50)
+            p.communicate('\n')
+            t.join(30)
+            self.assertEqual((done[0][0], ticks.stat().st_size), (0, 50))
 
 
 class Codes(unittest.TestCase):
