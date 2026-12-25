@@ -7,7 +7,7 @@ namespace Nexus
     /// Bodies of every kind. BodyPlans holds the people whose movement is tuned by hand, this adds bodies that are no people and bodies made to a size.
     /// Kept apart on purpose until the hero controller can be anything: everything in BodyPlans has to master the walls and gaps of the city.
     /// </summary>
-    public static class Bodies
+    public static partial class Bodies
     {
         static readonly Dictionary<string, BodyPlan> more = new Dictionary<string, BodyPlan>();
         static readonly Dictionary<(string, int), BodyPlan> grown = new Dictionary<(string, int), BodyPlan>();
@@ -46,6 +46,7 @@ namespace Nexus
             Add(new BodyPlan { Id = "tor", Name = "Tor", Skeleton = "parts", Weight = WeightClass.Giant, Height = 30, Radius = 5.5f, Mass = 160000, Move = Pace(4.2f, 6.4f, 5, 30), Camera = View(30) },
                 Sockets.Grip("grip_r", "hand_r", .30f, .36f), Sockets.Grip("grip_l", "hand_l", -.30f, .36f), Sockets.On("head", "head", SocketFor.Crown | SocketFor.Emit, 0, .9f, .06f), Sockets.On("chest", "chest", SocketFor.Trunk, 0, .68f, .1f),
                 Sockets.On("back", "chest", SocketFor.Store | SocketFor.Drape, 0, .74f, -.1f, .9f), Sockets.On("legs", "foot_r", SocketFor.Leg, .1f, .05f, 0), Sockets.Core(.66f, "chest"));
+            Playable();
         }
 
         static void Add(BodyPlan b, params BodySocket[] s)

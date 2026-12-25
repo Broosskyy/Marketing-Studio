@@ -31,9 +31,13 @@ namespace Nexus
             });
         }
         /// <summary>A being or a title that somebody earned here.</summary>
+        /// <summary>What was earned before the form existed is handed over on the next visit.</summary>
+        static void Owed() { foreach (var id in gifts) if (Game.Profile.Flag("hm_gift_"+id) && !Beings.Has(id)) Beings.Unlock(id); }
+        static readonly string[] gifts = { "oathknight", "beads", "orbit" };
         public void Reward(string id)
         {
             if (!Game.Profile.Raise("hm_gift_"+id)) return;
+            if (Beings.Unlock(id)) return;
             Sfx.Ui("stinger_victory"); Hud.Loot(Loc.T(id == "oathknight" ? "Three words kept: the Oath Knight" : id == "beads" ? "The string of beads knows you now" : "What the academy left behind"), Looks.Rarity(Rarity.Epic), true);
         }
     }

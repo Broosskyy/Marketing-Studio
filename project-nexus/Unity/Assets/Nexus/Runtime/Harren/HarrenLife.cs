@@ -10,7 +10,7 @@ namespace Nexus
         void Begin() { shownStep = null; }
 
         partial void Furnish() { Doors(); Desk(); Settle(); Stones(); Muster(); OathSight.Create(transform); }
-        partial void Enter() { shownStep = null; Law.Resume(); }
+        partial void Enter() { shownStep = null; Law.Resume(); Owed(); }
         partial void Exit() { Law.Rest(); Scatter(); Lost(); Hud.Objective(null, null); }
         partial void Live(Hero h, float dt)
         {
