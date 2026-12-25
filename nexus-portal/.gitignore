@@ -1,0 +1,4 @@
+.daten/
+.env*
+.vercel/
+node_modules/

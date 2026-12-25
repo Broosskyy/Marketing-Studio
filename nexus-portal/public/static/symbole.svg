@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="miter" stroke-linecap="butt">
+<symbol id="uebersicht" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M6 9.5V20h12V9.5M10 20v-6h4v6"/></symbol>
+<symbol id="inhalte" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5-9 4.5zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></symbol>
+<symbol id="freigaben" viewBox="0 0 24 24"><path d="M12 3l2.3 2 3-.4.9 2.9 2.7 1.4-1 2.9 1 2.8-2.7 1.4-.9 2.9-3-.4L12 20.6l-2.3-2.1-3 .4-.9-2.9-2.7-1.4 1-2.8-1-2.9 2.7-1.4.9-2.9 3 .4zM8.5 12l2.5 2.5 4.5-5"/></symbol>
+<symbol id="pakete" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9M7.5 5.2l9 4.6v3.4"/></symbol>
+<symbol id="suche" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></symbol>
+<symbol id="einstellungen" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+<symbol id="figuren" viewBox="0 0 24 24"><circle cx="8" cy="7" r="3.5"/><path d="M2.5 20v-4l3-3h5l3 3v4M16 4h5v5h-5zM15 20v-7h7v7"/></symbol>
+<symbol id="welten" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.8 14.5 9 10l4 3.5 3-2.5 4.3 3"/></symbol>
+<symbol id="piloten" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.5 9.5L6 21h12l1.5-2.5L14 9V3M7.5 15h9"/></symbol>
+<symbol id="einstiege" viewBox="0 0 24 24"><path d="M5 21V10a7 7 0 0 1 14 0v11M3 21h18M9.5 21v-8.5a2.5 2.5 0 0 1 5 0V21"/></symbol>
+<symbol id="waffen" viewBox="0 0 24 24"><path d="M20.5 3.5 9 15M20.5 3.5l-1 5L11 17M20.5 3.5l-5 1L7 13M5 13l6 6M8 16l-4.5 4.5"/></symbol>
+<symbol id="ausruestung" viewBox="0 0 24 24"><path d="M8 4 4 6v5l2 1v8h12v-8l2-1V6l-4-2-2 3h-4zM6 15h12"/></symbol>
+<symbol id="medien" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5"/><circle cx="16" cy="9" r="1.5"/></symbol>
+<symbol id="vergleiche" viewBox="0 0 24 24"><path d="M12 3v18M3 6h6v12H3M21 6h-6v12h6"/><path d="M6 10v4M18 10v4"/></symbol>
+<symbol id="faehigkeiten" viewBox="0 0 24 24"><path d="M13 2.5 5 13.5h6l-1 8 9-12h-6.5z"/></symbol>
+<symbol id="qualitaet" viewBox="0 0 24 24"><path d="M2.5 15.5 15.5 2.5l6 6-13 13zM6 12l2 2M9 9l3 3M12 6l2 2"/></symbol>
+<symbol id="dokumente" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM15 3v4h4M8.5 11.5h7M8.5 14.5h7M8.5 17.5h4"/></symbol>
+<symbol id="builds" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9.7h18M3 14.3h18M9 5v4.7M15 9.7v4.6M9 14.3V19"/></symbol>
+<symbol id="spielbild" viewBox="0 0 24 24"><path d="M7 7h10l3.5 4v5.5L18 18l-3-3H9l-3 3-2.5-1.5V11zM8 9.5v4M6 11.5h4"/><path d="M15.5 11.5h.01M17.5 13h.01" stroke-width="2.6"/></symbol>
+<symbol id="konzept" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4M5 15l4 4"/></symbol>
+<symbol id="rendering" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+<symbol id="demonstrator" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.5 9.5L6 21h12l1.5-2.5L14 9V3M7.5 15h9"/></symbol>
+<symbol id="messung" viewBox="0 0 24 24"><path d="M2.5 15.5 15.5 2.5l6 6-13 13zM6 12l2 2M9 9l3 3M12 6l2 2"/></symbol>
+<symbol id="text" viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h9"/></symbol>
+<symbol id="implementiert" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z"/></symbol>
+<symbol id="teilweise" viewBox="0 0 24 24"><path d="M4 5h6v5H4zM14 5h6v5h-6z"/><path fill="currentColor" stroke="none" d="M3 13h8v7H3zM13 13h8v7h-8z"/></symbol>
+<symbol id="vorbereitet" viewBox="0 0 24 24"><path d="M4 5h6v5H4zM14 5h6v5h-6zM14 14h6v5h-6z"/><path fill="currentColor" stroke="none" d="M3 13h8v7H3z"/></symbol>
+<symbol id="geplant" viewBox="0 0 24 24"><path d="M4 5h6v5H4zM14 5h6v5h-6zM14 14h6v5h-6zM4 14h6v5H4z" stroke-dasharray="2.2 2.2"/></symbol>
+<symbol id="zwischenstand" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path fill="currentColor" stroke="none" d="M12 3.5a8.5 8.5 0 0 0 0 17z"/></symbol>
+<symbol id="final" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 2.5 21.5 12 12 21.5 2.5 12z"/></symbol>
+<symbol id="neu" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 2.5l2.4 7.1 7.1 2.4-7.1 2.4L12 21.5l-2.4-7.1L2.5 12l7.1-2.4z"/></symbol>
+<symbol id="offen" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></symbol>
+<symbol id="in_pruefung" viewBox="0 0 24 24"><path d="M2.5 12 7 7.5l5-1.5 5 1.5 4.5 4.5-4.5 4.5-5 1.5-5-1.5z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+<symbol id="freigegeben" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 2l2.6 2.2 3.3-.4 1 3.2 3 1.5-1.1 3.1 1.1 3.1-3 1.5-1 3.2-3.3-.4L12 21.2 9.4 19l-3.3.4-1-3.2-3-1.5 1.1-3.1L2.1 8.5l3-1.5 1-3.2 3.3.4z"/><path stroke="var(--i-innen,#141d33)" stroke-width="2.4" d="M7.8 11.8l3 3 5.4-6"/></symbol>
+<symbol id="abgelehnt" viewBox="0 0 24 24"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM8.5 8.5l7 7M15.5 8.5l-7 7"/></symbol>
+<symbol id="ueberarbeitung" viewBox="0 0 24 24"><path d="M4 4v6h6M4.5 9.5A8.3 8.3 0 1 1 3.8 14M12 8v5M12 16.2h.01"/></symbol>
+<symbol id="ueberarbeitet" viewBox="0 0 24 24"><path d="M4 4v6h6M4.5 9.5A8.3 8.3 0 1 1 3.8 14M8.5 12.5l2.5 2.5 4.5-5"/></symbol>
+<symbol id="bestanden" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 12.5l2.8 2.8L16 9"/></symbol>
+<symbol id="fehlgeschlagen" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3 3h18v18H3z"/><path stroke="var(--i-innen,#141d33)" stroke-width="2.4" d="M8 8l8 8M16 8l-8 8"/></symbol>
+<symbol id="nicht_getestet" viewBox="0 0 24 24"><path d="M4 4h16v16H4z" stroke-dasharray="3 2.33"/><path d="M8.5 12h7"/></symbol>
+<symbol id="vorbereitet_test" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path fill="currentColor" stroke="none" d="M10 10h4v4h-4z"/></symbol>
+<symbol id="kommentar" viewBox="0 0 24 24"><path d="M3 4h18v12H11l-5 5v-5H3zM7.5 8.5h9M7.5 11.5h6"/></symbol>
+<symbol id="favorit" viewBox="0 0 24 24"><path d="M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/></symbol>
+<symbol id="favorit_an" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 2.5l2.9 6 6.6.9-4.8 4.5 1.2 6.6L12 17.2l-5.9 3.3 1.2-6.6L2.5 9.4l6.6-.9z"/></symbol>
+<symbol id="spaeter" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></symbol>
+<symbol id="spaeter_an" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 2.5h14v20l-7-6-7 6z"/></symbol>
+<symbol id="teilen" viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M6 11H4v10h16V11h-2"/></symbol>
+<symbol id="laden" viewBox="0 0 24 24"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M4 17v4h16v-4"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 .4l3-3a4.2 4.2 0 0 0-6-6l-1.5 1.5M14 10a4 4 0 0 0-6-.4l-3 3a4.2 4.2 0 0 0 6 6l1.5-1.5"/></symbol>
+<symbol id="vollbild" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="zu" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+<symbol id="links" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></symbol>
+<symbol id="rechts" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></symbol>
+<symbol id="runter" viewBox="0 0 24 24"><path d="M4 9l8 8 8-8"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+<symbol id="filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v7l-4-2v-5z"/></symbol>
+<symbol id="auswahl" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></symbol>
+<symbol id="auswahl_an" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3 3h18v18H3z"/><path stroke="var(--i-innen,#141d33)" stroke-width="2.4" d="M7.5 12.5l3 3 6-7"/></symbol>
+<symbol id="bogen" viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 14h7v6H3zM14 14h7v6h-7z"/></symbol>
+<symbol id="kopieren" viewBox="0 0 24 24"><path d="M8 8h13v13H8zM16 8V3H3v13h5"/></symbol>
+<symbol id="abspielen" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3.5 20 12 6 20.5z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+<symbol id="bild_vor" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4l9 8-9 8z"/><path d="M18 4v16"/></symbol>
+<symbol id="bild_zurueck" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M19 4l-9 8 9 8z"/><path d="M6 4v16"/></symbol>
+<symbol id="ton_an" viewBox="0 0 24 24"><path d="M4 9h4l5-5v16l-5-5H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+<symbol id="ton" viewBox="0 0 24 24"><path d="M4 9h4l5-5v16l-5-5H4zM16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></symbol>
+<symbol id="ton_aus" viewBox="0 0 24 24"><path d="M4 9h4l5-5v16l-5-5H4zM16.5 9.5l5 5M21.5 9.5l-5 5"/></symbol>
+<symbol id="ton_ohne" viewBox="0 0 24 24"><path d="M4 9h4l5-5v16l-5-5H4z" stroke-dasharray="2.5 2"/></symbol>
+<symbol id="neben" viewBox="0 0 24 24"><path d="M3 5h8v14H3zM13 5h8v14h-8z"/></symbol>
+<symbol id="schieber" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM12 3v18M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></symbol>
+<symbol id="wechsel" viewBox="0 0 24 24"><path d="M3 8h13v12H3zM8 8V4h13v12h-5"/></symbol>
+<symbol id="schleife" viewBox="0 0 24 24"><path d="M4 11V8l3-3h11M15 2l3.5 3L15 8M20 13v3l-3 3H6M9 22l-3.5-3L9 16"/></symbol>
+<symbol id="marke" viewBox="0 0 24 24"><path d="M12 21.5 6 13a7 7 0 1 1 12 0z"/><circle cx="12" cy="9" r="2.2"/></symbol>
+<symbol id="geraet" viewBox="0 0 24 24"><path d="M7 2.5h10v19H7zM10.5 18.5h3"/></symbol>
+<symbol id="schluessel" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.5 11.5 20 3M16 7l3 3M13.5 9.5l2 2"/></symbol>
+<symbol id="warnung" viewBox="0 0 24 24"><path d="M12 3 22 20.5H2zM12 9.5v5M12 17.5h.01"/></symbol>
+<symbol id="uhr" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
+<symbol id="verlauf" viewBox="0 0 24 24"><path d="M3 20h18M4 15l5-5 4 3 7-8"/></symbol>
+<symbol id="extern" viewBox="0 0 24 24"><path d="M13 4h7v7M20 4l-9 9M9 5H4v15h15v-5"/></symbol>
+<symbol id="mehr" viewBox="0 0 24 24"><path d="M3.5 12h3M10.5 12h3M17.5 12h3" stroke-width="3"/></symbol>
+<symbol id="abmelden" viewBox="0 0 24 24"><path d="M14 4H4v16h10M9 12h12M17 8l4 4-4 4"/></symbol>
+</svg>

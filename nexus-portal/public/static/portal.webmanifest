@@ -1,0 +1,19 @@
+{
+  "name": "Nexus Ascension Portal",
+  "short_name": "Nexus",
+  "lang": "de",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f1629",
+  "theme_color": "#0f1629",
+  "icons": [
+    { "src": "/static/zeichen-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/zeichen-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/static/zeichen.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Freigaben", "url": "/freigaben/einzeln" },
+    { "name": "Bilder und Videos", "url": "/medien" }
+  ]
+}

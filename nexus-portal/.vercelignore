@@ -1,0 +1,8 @@
+.daten
+.env*
+tests
+tools
+sync
+supabase
+dev.mjs
+*.md

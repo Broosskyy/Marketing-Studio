@@ -1,0 +1,49 @@
+# Abgleich mit dem Portal
+
+`nexus-sync.cmd` bringt Bilder, Filme, Berichte, Messwerte und Dokumente von Nexus Ascension ins Portal. Es braucht nur das Python des Projekts (mit PIL) und ffmpeg.
+
+## Einmal einrichten
+
+1. `nexus-sync einrichten` legt den Einstellungsordner `project-nexus/.pipeline/portal` an. Er liegt nicht im Git.
+2. In `einstellungen.json` unter `adresse` die Adresse des Portals eintragen.
+3. In `schluessel.txt` den Schlüssel des Werkzeugs ablegen, denselben wie `NEXUS_SYNC_KEY` auf dem Server.
+
+Weitere Einstellungen: `wurzeln` sind die Projektordner, der erste mit einem Ordner `Docs` liefert Dokumente und Prüfrunde, der letzte die Archive. `fertig` nennt die abgeschlossenen Versionen: Steht eine Version dort, gelten ihre Inhalte als final, vorher als Zwischenstand. `grenze_mb`, `warnung_mb`, `prozesse` und `ruhezeit_s` begrenzen Speicher, Rechenlast und Wartezeit, `ffmpeg` darf leer bleiben, wenn es im Suchpfad liegt.
+
+Nach dem Zusammenführen spielen neue Prüfrunden in `project-nexus/Unity/Shots`. Dort liegen noch die Bilder und Berichte von 0.2.4. Sie gehören vorher nach `Unity/Builds/Archiv-0.2.4/Shots`, sonst fehlen den Vergleichen die alten Werte. Das Werkzeug sucht zuerst dort.
+
+## Von selbst nach einem Build oder einer Prüfrunde
+
+Ans Ende des Skripts, das den Build oder die Runde startet:
+
+    nexus-sync.cmd nach-pruefung <Projektordner>/Unity/Shots
+
+## Befehle
+
+| Befehl | Was er tut |
+|---|---|
+| `nexus-sync` | sucht, wandelt um und lädt hoch, was neu ist |
+| `nexus-sync --probe` | zeigt nur, was geschehen würde |
+| `nexus-sync --nur waffen` | nur ein Bereich |
+| `nexus-sync --ja` | auch dann, wenn das Portal über 600 MB käme. Bei 800 MB ist immer Schluss |
+| `nexus-sync --alle-bilder` | auch fast unveränderte Bilder als neue Fassung |
+| `nexus-sync kopplung` | einmaliger Link für ein neues Handy, auch als QR-Code |
+| `nexus-sync rueckmeldungen` | schreibt Freigaben, Änderungswünsche und Kommentare in `rueckmeldungen.md` und `.json` |
+| `nexus-sync antwort <inhalt> <text>` | antwortet zu einem Inhalt, mit `--ueberarbeitet` gilt der Wunsch als erledigt |
+| `nexus-sync speicher` | Belegung im Portal und am PC |
+| `nexus-sync aufraeumen` | blendet aus, was es am PC nicht mehr gibt. Gelöscht wird nichts |
+| `nexus-sync neu-aufbauen` | vergisst den gemerkten Stand und gleicht alles neu ab |
+| `nexus-sync nach-pruefung <Shots-Ordner>` | für das Ende eines Builds oder einer Prüfrunde. Endet immer ohne Fehlerwert, damit das Portal nie einen Build aufhält |
+
+## Was hochgeladen wird
+
+Nur, was in `freigabe.json` steht. Jede Regel nennt Quelle, Muster, Bereich, Art, Herkunft, Stand und Titel. Alles andere wird gezählt und bleibt am PC. Danach prüft `nexus/guard.py` noch einmal: Schlüssel, Namen, Adressen und Protokolle halten einen Inhalt an, Pfade des PCs werden aus Texten entfernt und das steht im Protokoll.
+
+Neue Bilder einer Prüfrunde kommen über die Regeln von selbst hinein, sobald der Bericht ihres Teils fertig ist. Bilder, die sich kaum verändert haben, behalten ihre Fassung und damit ihre Freigabe.
+
+## Aufbau
+
+- `nexus/catalog.py` sammelt die Inhalte, `nexus/parts/` liest dafür die Dokumente und Berichte.
+- `nexus/run.py` vergleicht mit dem letzten Stand, wandelt um (`media.py`) und lädt hoch (`api.py`), in kleinen Päckchen. Nach einer Unterbrechung geht es beim letzten Päckchen weiter.
+- `nexus/quiet.py` wartet, solange eine Messung des Spiels allein laufen will.
+- Tests: `python -m unittest discover -s tests` in diesem Ordner.
