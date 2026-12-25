@@ -1,7 +1,8 @@
 #!/bin/sh
 # Brings new documents and pictures into the private portal after a commit. Runs apart and never holds a commit back.
 # Copy to .git/hooks/post-commit. Without an address in the settings nothing happens. Remove it there to switch it off.
-[ "$(git rev-parse --absolute-git-dir)" = "$(cd "$(git rev-parse --git-common-dir)" && git rev-parse --absolute-git-dir)" ] || exit 0
+# Only the main working copy. Second work trees hold unfinished work. (Git sets GIT_DIR here, so asking again inside the common folder would not tell them apart.)
+[ "$(git rev-parse --path-format=absolute --git-dir)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ] || exit 0
 root=$(git rev-parse --show-toplevel)
 tool="$root/nexus-portal/sync/nexus-sync.cmd"
 [ -f "$tool" ] || exit 0

@@ -56,6 +56,8 @@ def collect(settings, log, shots=None):
         root = folder.parent.parent
         if folder.name != 'Shots' or not (root/'Docs').is_dir():
             raise Stop('nach-pruefung erwartet den Ordner „Unity/Shots“ eines Projektordners, in dem auch „Docs“ liegt.')
+        if settings.roots and root not in [r.resolve() for r in settings.roots]:
+            raise Stop('Dieser Ordner steht nicht unter „wurzeln“ in einstellungen.json. Unfertiges aus anderen Arbeitsordnern kommt nicht ins Portal.')
         settings.roots = [root, *(r for r in settings.roots if r.resolve() != root)]
     found = rules.load()
     sources = Sources(settings, found)

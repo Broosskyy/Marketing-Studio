@@ -62,8 +62,11 @@ def versions(c):
     audit = c.document('CURRENT_STATE_AUDIT.md')
     # ---- the present one, and the last finished one while the present one is still in progress
     kept = c.sources.previous if c.sources.previous not in ('0.2.4', '0.2.3') else None
+    # everything finished before that and still in the archive, newest first
+    more = [v for v in reversed(c.settings['fertig']) if v not in ('0.2', '0.2.3', '0.2.4', c.version, kept) and (home/f'Archiv-{v}'/'Windows').is_dir()]
+    earlier = [(1.6+k/100, v, home/f'Archiv-{v}'/'Windows', reports.collect(home/f'Archiv-{v}'/'Shots', None, None)) for k, v in enumerate(more)]
     best = False                                    # one version is the recommended one, the newest finished with a ZIP
-    for sort, version, folder, found in ((1, c.version, c.sources.build, c.reports.get('runde', {})), (1.5, kept, home/f'Archiv-{kept}'/'Windows', c.older.get('runde', {}))):
+    for sort, version, folder, found in ((1, c.version, c.sources.build, c.reports.get('runde', {})), (1.5, kept, home/f'Archiv-{kept}'/'Windows', c.older.get('runde', {})), *earlier):
         if version is None:
             continue
         built = reports.built(folder)
