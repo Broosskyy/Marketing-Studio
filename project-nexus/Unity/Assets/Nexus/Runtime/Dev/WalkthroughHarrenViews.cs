@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Nexus
 {
     /// <summary>
-    /// Part "harrenviews": sixteen fixed viewpoints at eye level in Harrenmark at noon, in the evening and at night, 1920 x 1080, to compare one state of the country with the next.
+    /// Part "harrenviews": nineteen fixed viewpoints at eye level in Harrenmark at noon, in the evening and at night, 1920 x 1080, to compare one state of the country with the next.
     /// -nexus-views 1,5,7 takes only some of them, -nexus-moods noon,night only some hours.
     /// </summary>
     public sealed partial class Walkthrough
@@ -32,6 +32,9 @@ namespace Nexus
             ("wood", new Vector3(-81, 1.8f, 497), new Vector3(-98, 6, 575)),
             ("moor", new Vector3(208, 1.9f, 93), new Vector3(275, 2, 74)),
             ("ruin", new Vector3(271, 1.8f, 616), new Vector3(278, 17, 650)),
+            ("ring", new Vector3(-7, 1.8f, 2), new Vector3(2, 51, -40)),
+            ("falls", new Vector3(141.6f, 1.8f, 262.3f), new Vector3(155.6f, 27, 312.7f)),
+            ("isle", new Vector3(-66, 1.8f, 66), new Vector3(110, 66, 300)),
             ("fields", new Vector3(75, 1.8f, 149), new Vector3(62, 14, 330)),
         };
 
@@ -61,7 +64,7 @@ namespace Nexus
                 Harren.Prepare(p);
                 yield return null;
                 Physics.SyncTransforms();
-                Vector3 high = p+Vector3.up*(v.name == "tower" ? 72 : v.name == "castle" || v.name == "yard" ? 44 : Harren.I.Ground(v.from.x, v.from.z).height+(v.name == "deck" ? 9 : 2.4f));
+                Vector3 high = p+Vector3.up*(v.name == "tower" ? 72 : v.name == "isle" ? 63 : v.name == "castle" || v.name == "yard" ? 44 : Harren.I.Ground(v.from.x, v.from.z).height+(v.name == "deck" ? 9 : 2.4f));
                 float floor = Physics.Raycast(high, Vector3.down, out var ground, 90, L.Solid, QueryTriggerInteraction.Ignore) ? ground.point.y : 0;
                 Check($"{v.name}: there is a floor at {floor:0.0} m", ground.collider);
                 h.Teleport(new Vector3(p.x, floor+.1f, p.z)+back*1.2f, 0);

@@ -55,7 +55,7 @@ def all_(L):
         for k in range(4): zz = bridge.CZ[k]+(bridge.SP+bridge.PI_)/2; q = BRIDGE+rot(BYAW) @ np.array([s*(bridge.W/2-.18), zz]); light(q[0], float(bridge.DECK(zz))+2.8, q[1], 13, 2.6, WARM)
     # ---- castle
     cs = lambda n, x, z, a=0, k=2, v=None, s=1, dy=0: at(n, CH, CASTLE_YAW, x, z, a, s, k, v, CASTLE_Y+dy)
-    for n, x, z, a in (('castle_wall', 0, 0, 0), ('castle_tower', -9, 2, 130), ('castle_hall', 17.2, 11.1, 238.5), ('castle_knights', -10.6, 18.5, 152.3), ('castle_stable', -20.6, -10.4, 119)): cs(n, x, z, a, 0)
+    for n, x, z, a in (('castle_wall', 0, 0, 0), ('castle_tower', -9, 2, 130), ('castle_hall', 17.2, 11.1, 238.5), ('castle_knights', -10.6, 18.5, 152.3), ('castle_stable', -20.6, -10.4, 119), ('castle_keep', 8.1, 31.6, 12.8)): cs(n, x, z, a, 0)
     cs('well', 2, 6, 10, 1); cs('tree_linden', 6.5, 17.5, 0, 1, None, .75, -.1)
     for n, x, z, a in (('target', 24, -4, 250), ('target', 23, -7, 250), ('cart_0', -14, -13.5, 70), ('goods', -3.5, -16, 200), ('goods', 8, 10.5, 60), ('sacks', 22, 1, 30), ('woodpile', -21.5, 8.5, 100), ('bench', 1.5, 13, 0), ('haystack', -23.5, .5, 0), ('lamppost', -1.5, -10, 0), ('lamppost', 9.5, -6, 180), ('lamppost', 5, 3, 90), ('lamppost', -5, 11, 200), ('garden', -1, 21, 0)): cs(n, x, z, a)
     for x, z in ((-1, -10), (9, -6), (5, 2.5), (-5.2, 11)): glow(put(CH, CASTLE_YAW, x, z), CASTLE_Y+2.6, 14, 3.0)
@@ -107,6 +107,41 @@ def all_(L):
         for n, u, v, t in (('tent', -5, 1.5, 60), ('tent', 4.6, .4, -40), ('goods', 0, -2.4, 10), ('woodpile', 6.6, 5.5, 80), ('cart_1', -6.4, 7.0, 130)): q = P(u, v); I(n, q[0], q[1], a+t, 1, None, None, 2)
     I('ruin', RUIN[0], RUIN[1], 180, 1, None, None, 0, .05); [I(n, RUIN[0]+x, RUIN[1]+z, t, s, None, None, 1, -.2) for n, x, z, t, s in (('gatepost', -6.5, -19, 0, 1), ('gatepost', -.5, -19.5, 0, 1), ('rock_b', 16, 9, 30, 1), ('rock_a', -15, -9, 60, 1), ('rock_a', 9, -15, 160, .8), ('tree_oak_c', -16, 8, 40, 1), ('tree_birch_a', 17, -6, 0, 1))]; light(RUIN[0], L.Y(*RUIN)+1.6, RUIN[1], 12, 1.8, (.5, 1, .85))
     I('tree_hollow', -140, 520, 90, 1.05, None, None, 1, -.1); [I('rock_c', GLADE[0]+math.sin(a)*8.5, GLADE[1]+math.cos(a)*8.5, a*57, 1.25, None, None, 2, -.1) for a in np.arange(9)*.698]; I('stump', GLADE[0]+2.6, GLADE[1]+1.5, 0, 1.6, None, None, 2)
+    # ---- height and wonder: ring gate, isles, falls, crystals, blossom
+    I('ring_gate', 0, -40, 0, 1, None, None, 0); gy = L.Y(0, -40); [light(x, gy+y, -38, 16, 2.4, (1, .62, .28)) for x, y in ((-9, 4), (9, 4), (0, 22))]
+    I('falls', CH[0], CH[1], FALLYAW, 1, 0., None, 0); q = put(CH, FALLYAW, 0, 66); light(q[0], FALLS['y2']+3, q[1], 16, 1.4, (.55, .8, 1))
+    import wonder; spec = {k[0]: k for k in wonder.ISLES}; L.TOPS = {}
+    def isle(n, x, y, z, yaw, s, things=()):
+        I(n, x, z, yaw, s, y, None, 0); seed, r = spec[n][1], spec[n][2]
+        for m, a, b, t, sc, k in things: h = float(wonder.isle_top(seed, r, np.array([a]), np.array([b]))[0][0]); q = put((x, z), yaw, a*s, b*s); I(m, q[0], q[1], yaw+t, sc, y+h*s-.06, None, k)
+        return y+float(wonder.isle_top(seed, r, np.array([0.]), np.array([0.]))[0][0])*s
+    BL, BM = 'tree_blossom_a', 'tree_blossom_b'
+    L.TOPS['isle_1'] = (-64, isle('isle_a', -64, 57.5, 74, 0, 1, ((BL, -5.5, 4, 0, 1, 1), (BM, 5.5, -5.5, 80, 1, 1), ('ruin_arch', 1.5, 6.5, 10, 1, 1), ('crystal_d', 6.5, 3.5, 0, 1, 1), ('rock_b', -7, -4, 30, .8, 1), ('fern_bush', 3, 3, 0, 1, 2), ('fern_bush', -3, 7, 90, 1.1, 2), ('bush_rose', -2, -7, 0, 1, 2))), 74, 150)
+    L.TOPS['isle_2'] = (222, isle('isle_b', 222, 96, 286, 60, 1, (('tree_oak_a', -7, 3, 0, .9, 1), (BL, 7, 6, 50, 1.1, 1), ('ruin_arch', 0, 8, -20, 1.25, 1), ('crystal_a', 7.5, -5, 0, 1, 1), ('crystal_b', -8, -5, 40, 1.2, 1), ('rock_a', -3, -9, 0, .8, 1), ('rocks', 3, -7, 0, 1, 2), ('bush_rose', 4, 2, 0, 1, 2), ('fern_bush', -4, 8, 0, 1, 2))), 286, 20)
+    L.TOPS['isle_3'] = (58, isle('isle_c', 58, 82, 196, 200, 1, ((BL, -6, -3, 0, 1.15, 1), (BM, 4, 7, 90, 1.1, 1), ('ruin_arch', 5, -4, 60, 1.1, 1), ('crystal_b', -4, 7, 0, 1.3, 1), ('shrine', 0, 5, 180, 1, 1), ('rock_c', 7, 3, 0, 1, 2), ('fern_bush', -7, 3, 0, 1, 2), ('bush_rose', 2, -8, 0, 1, 2))), 196, 340)
+    isle('isle_d', -150, 118, 330, 30, 1, (('tree_oak_a', -8, 6, 0, 1.1, 1), ('tree_oak_c', 9, 9, 40, 1, 1), (BL, 2, -10, 0, 1.3, 1), ('tree_fir_a', -14, -6, 0, .9, 1), ('tree_fir_b', -11, -10, 0, .9, 1), ('ruin_arch', 6, 0, 0, 2.2, 1), ('crystal_a', 14, -6, 0, 1.6, 1)))
+    isle('isle_d', 372, 150, 470, 200, 1.25, (('tree_fir_a', -8, 6, 0, 1.1, 1), ('tree_fir_a', 9, 9, 40, 1.2, 1), ('tree_fir_b', 2, -10, 0, 1.3, 1), (BL, -12, -6, 0, 1.4, 1), ('castle_keep', 4, 0, 40, .7, 1), ('crystal_a', 12, -9, 0, 2, 1)))
+    isle('isle_e', 20, 172, 560, 90, 1.3, (('tree_oak_a', -7, 5, 0, 1.2, 1), (BL, 8, -6, 0, 1.4, 1), ('ruin_arch', 2, 6, 40, 2.4, 1), ('tree_fir_a', -9, -7, 0, 1, 1)))
+    isle('isle_e', -300, 156, 560, 250, 1.1, (('tree_fir_a', -7, 5, 0, 1.2, 1), ('tree_fir_b', 8, -6, 0, 1.2, 1), ('tree_oak_c', 2, 6, 40, 1, 1)))
+    isle('isle_b', -205, 92, 120, 140, .9, ((BL, -5, 5, 0, 1, 1), ('tree_birch_a', 6, 3, 0, 1, 1), ('crystal_b', 0, -8, 0, 1.6, 1)))
+    isle('isle_a', 330, 104, 200, 80, 1.1, (('tree_oak_b', -4, 4, 0, 1, 1), (BM, 5, -4, 0, 1.2, 1), ('crystal_d', 0, 8, 0, 1.4, 1)))
+    # steps in the air from the brow of the hill to the first isle
+    p0, p1 = np.array([-22., 5.]), np.array([-56.5, 62.5]); g0 = L.Y(*p0)+.35; n = 14
+    for k in range(n): t = (k+.35)/n; q = p0+(p1-p0)*t+np.array([.85, .52])*(1.5*math.sin(k*1.9)); I(('skystone_a', 'skystone_b', 'skystone_c')[k % 3], q[0], q[1], k*77, 1, g0+(57.2-g0)*min(1, t*1.03), None, 1)
+    for k, (a, b) in enumerate(((232, 250), (205, 256), (240, 322), (84, 176), (34, 214), (80, 214), (-128, 300), (-176, 352), (190, 262))): I(('skystone_b', 'skystone_a', 'skystone_c')[k % 3], a, b, k*50, rng.uniform(1, 2.1), (90, 84, 104, 76, 88, 80, 112, 124, 78)[k], None, 1)
+    # crystals and rocks along the ways, blossom near the town, on the hill and at the falls
+    def beside(name, step, lo, hi, what, off=(1.6, 5.5), sc=(.8, 1.3), k=2, dy=-.08, pr=1.):
+        l = ROADS[name]['line']; w = ROADS[name]['w']; s = lo*l.L
+        while s < hi*l.L:
+            s += step*rng.uniform(.6, 1.4); p, t = l.at(min(s, l.L-1)), l.dir(min(s, l.L-1)); q = p+np.array([t[1], -t[0]])*rng.choice([-1, 1])*(w+rng.uniform(*off))
+            if rng.random() < pr and roads_d(q[:1], q[1:])[0] > .9 and L.Y(*q) > .4 and not town.buffer(1.2).contains(Point(*q)): I(rng.choice(what), q[0], q[1], rng.uniform(0, 360), rng.uniform(*sc), None, None, k, dy)
+    for r in ('road_hill', 'road_forest', 'road_deep', 'road_far', 'road_fields', 'road_ferry', 'road_castle', 'road_ruin'): beside(r, 26, .06, .97, ['crystal_b', 'crystal_c', 'crystal_c', 'crystal_d'], (1.4, 6), (.7, 1.3)); beside(r, 11, .03, .99, ['rock_a', 'rock_b', 'rock_c', 'rocks', 'rock_c', 'fern_bush'], (1.8, 6), (.6, 1.2))
+    for r, st in (('road_town', 16), ('road_hill', 34), ('road_castle', 22), ('road_mill', 20)): beside(r, st, .02, .8, [BL, BM], (2.6, 5.5), (.85, 1.2), 1, -.15)
+    for x, z, t, m, s in ((-15.5, 3.5, 0, BL, 1.05), (17.5, -7.5, 200, BM, 1.1), (-19, -31, 100, BL, 1), (19, -42, 60, BM, 1.1), (8.8, 8.4, 0, 'crystal_b', 1.1), (-4.6, 3.8, 90, 'crystal_c', 1.2), (-17.4, -40, 30, 'crystal_a', .9), (17.2, -37.6, 200, 'crystal_a', .8), (7.6, 4.6, 40, 'rock_c', 1), (-9.5, 5.4, 120, 'rock_b', .7)): I(m, x, z, t, s, None, None, 1, -.12)
+    for u, r_, m, s in ((13, 72, BL, 1.1), (-13.5, 74, BM, 1.1), (14, 82, 'crystal_a', 1), (-11, 80, 'crystal_b', 1.2), (9.8, 55, BM, .8), (-9.6, 53.5, 'crystal_d', 1), (6, 81, 'rock_a', .8), (-7.5, 83, 'rock_c', 1), (6.5, 96, BL, 1.05), (-5.5, 101, BM, 1.1), (5.5, 118, BM, 1), (-6, 131, BL, 1)): q = put(CH, FALLYAW, u, r_); I(m, q[0], q[1], u*40, s, None, None, 1, -.2)
+    for s in np.arange(4, BROOK['line'].L-14, 3.1): p, t = BROOK['line'].at(s), BROOK['line'].dir(s); q = p+np.array([t[1], -t[0]])*rng.choice([-1, 1])*rng.uniform(2.1, 3.4); I(rng.choice(['rock_c', 'rocks', 'fern_bush']), q[0], q[1], s*71, rng.uniform(.5, .95), None, None, 3, -.12)
+    p, t = BROOK['line'].at(33), BROOK['line'].dir(33); [I('boardwalk', *(p+np.array([t[1], -t[0]])*o), math.degrees(math.atan2(t[1], -t[0])), 1, float(np.interp(33, BROOK['line'].s, BROOK['y']))+.75, None, 2) for o in (-2., 0., 2.)]
+    for x, z, m in ((MOOR[0]-30, MOOR[1]+34, 'crystal_a'), (MOOR[0]+20, MOOR[1]-40, 'crystal_a'), (RUIN[0]+13, RUIN[1]-9, 'crystal_a'), (RUIN[0]-12, RUIN[1]+4, 'crystal_d'), (GLADE[0]+10, GLADE[1]+5, 'crystal_a'), (GLADE[0]-9, GLADE[1]-8, 'crystal_b'), (-146, 512, 'crystal_d')): I(m, x, z, x, 1.1, None, None, 1, -.1); light(x, L.Y(x, z)+1.6, z, 9, 1.6, (1, .66, .3) if m == 'crystal_d' else (.62, .45, 1))
     # ---- roads: signposts and shrines
     for n, x, z, a in (('signpost', -37.5, 160.5, 10), ('signpost', *(BB+BDIR*13+np.array([6.5, -1])), 40), ('signpost', 101.5, 446, 60), ('signpost', 246, 556, 0), ('signpost', -43, 349, 80), ('signpost', 216, 101, 0), ('shrine', -46.5, 118, 90), ('shrine', 132.5, 476, 250), ('shrine', -88, 478, 100), ('shrine', 26, 176, 200), ('gatepost', *(put((70, 398), 0, -4.4, 2)), 0), ('gatepost', *(put((70, 398), 0, 4.4, -2)), 0)): I(n, x, z, a, 1, None, None, 2)
     # ---- forest floor, foot of the rock, banks

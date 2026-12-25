@@ -43,7 +43,7 @@ def write(name, lods, cols=(), rays=40, dist=2.5, floor=True, folder='harren', o
         for n, m in mo.parts:
             m = fixed(m)
             if not len(m.f): continue
-            if not keepc: c = np.zeros((len(m.v), 4), np.float32); c[:, 2] = m.c[:, 2] if getattr(m, 'c', None) is not None and (m.c[:, 2] != 1).any() else rng.random(); c[:, 3] = 0; c[:, 1] = np.where(m.c[:, 1] == 1, 0, m.c[:, 1]); m = Mesh(m.v, m.f, m.n, m.uv, c)
+            if not keepc and n != 'harren_fall': c = np.zeros((len(m.v), 4), np.float32); c[:, 2] = m.c[:, 2] if getattr(m, 'c', None) is not None and (m.c[:, 2] != 1).any() else rng.random(); c[:, 3] = 0; c[:, 1] = np.where(m.c[:, 1] == 1, 0, m.c[:, 1]); m = Mesh(m.v, m.f, m.n, m.uv, c)
             ms.setdefault(n, []).append(m)
         names = sorted(ms); js = [join(ms[n]) for n in names]; J = join(js); subs = []; s = 0
         for n, j in zip(names, js): subs.append(dict(mat=n, first=int(s*3), count=int(len(j.f)*3))); s += len(j.f)
@@ -54,6 +54,7 @@ def write(name, lods, cols=(), rays=40, dist=2.5, floor=True, folder='harren', o
             key = np.concatenate([np.round(J.v, 2), np.round(J.n, 1)], 1); _, fi, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); C[:, 0] = shade(J.v[fi].astype(float), J.n[fi].astype(float), O, rays if k == 0 else max(rays//2, 12), dist)[inv.ravel()]
             C[:, 0] = .12+.88*C[:, 0]
         elif not keepc: C[:, 0] = 1
+        own = np.concatenate([np.full(len(j.v), n == 'harren_fall') for n, j in zip(names, js)]); C[own] = J.c[own]
         rgba = np.round(np.clip(C, 0, 1)*255).astype(np.uint8).copy(); i = put(base+'%d' % k, J, subs, rgba); lod = k if len(lods) > 1 else -1; nodes.append(dict(name=base+'%d' % k, parent=-1, p=[0, 0, 0], r=[0, 0, 0, 1], mesh=i, lod=lod, collider='mesh' if collide0 and k == 0 else 'none')); tri.append(len(J.f))
     seen = {}
     for c in cols:
