@@ -21,7 +21,7 @@ namespace Nexus
         IEnumerator BeingsRun()
         {
             var h = Game.Hero; Game.Profile.Unequip(Slot.Pet); BeingHour(15); StartCoroutine(Watch_()); string only = Argument("-nexus-who"); Beings.Found += id => log.AppendLine($"  found {id}");
-            if (Doing("rules")) yield return BeingRules();
+            yield return GateFirst(); if (Doing("rules")) yield return BeingRules();
             if (Doing("menu")) { Hud.Open("beings", null); yield return Wait(1); yield return Shot("page_locked"); Hud.Close(); yield return Wait(.4f); }
             foreach (var d in Roster.All.ToArray())
             {
@@ -63,11 +63,18 @@ namespace Nexus
             Hud.Close(); Showroom.I.Try(d.Id); yield return Until(() => h.Shaped && !h.Shifting, 9); Check($"{d.Id}: tried from the Atelier", h.Shaped && h.Guise.Id == d.Id && Beings.Trial); yield return Choose("juno"); Beings.Trial = false; if (Hud.Screen != null) Hud.Close();
         }
         IEnumerator Tap_(string name) { var o = GameObject.Find(name); var b = o ? o.GetComponent<UnityEngine.UI.Button>() : null; if (!b || !b.interactable) { Check($"the button {name} can be pressed", false); yield break; } b.onClick.Invoke(); yield return null; }
-        static Vector3 Yard => World.On("plaza_center")+new Vector3(-6, 0, 0);
+        static Vector3 Yard => World.On("plaza_center")+new Vector3(-6, 0, -10);
 
+        /// <summary>The gate to Harrenmark shows once that it woke, as soon as somebody comes within 48 m, and holds the camera for it. That is seen through first, like a player would, so that it does not fall into a test.</summary>
+        IEnumerator GateFirst()
+        {
+            if (!Prototypes.On || Game.Profile.Flag("hm_gate")) yield break; yield return Place(Yard+Vector3.forward*8, Vector3.forward); float t = 0; while (t < 5 && !Game.Profile.Flag("hm_gate")) { t += Time.unscaledDeltaTime; yield return null; }
+            t = 0; float calm = 0; while (t < 25 && calm < 1.5f) { t += Time.unscaledDeltaTime; calm = Cam.Directing || Controls.Locked || Conversation.Active ? 0 : calm+Time.unscaledDeltaTime; yield return null; } log.AppendLine($"  the gate has had its scene: {Game.Profile.Flag("hm_gate")}, {Num(t, "0.0")} s");
+        }
         IEnumerator BeingRules()
         {
             var h = Game.Hero; yield return Place(Yard, Vector3.forward); foreach (var b in Roster.All) if (Beings.Has(b.Id)) { log.AppendLine($"  {b.Id} was there already"); yield break; }
+            float free = 0; while (free < 3 && !Controls.Locked) { free += Time.unscaledDeltaTime; yield return null; } Check($"no scene takes the controls on this stage ({Num(free, "0.0")} s, {Num(Vector3.Distance(new Vector3(0, .12f, 84), h.transform.position), "0")} m to the gate of Harrenmark)", free >= 3);
             Check("nothing found: the key is the old one, no wheel", !Beings.Any && Beings.Why("beads") == "Not found yet" && !h.Become("beads")); Controls.Keep("suit", true); yield return Wait(.5f); Controls.Keep("suit", false); Check("held without a being the key puts the suit on or off at once", !FormWheel.Shown && h.Busy); yield return Until(() => !h.Busy && !h.Suit.Busy, 6);
         }
 
@@ -123,7 +130,7 @@ namespace Nexus
         /// </summary>
         IEnumerator BeingsFilm()
         {
-            var h = Game.Hero; Game.Profile.Unequip(Slot.Pet); Game.God = true; Gone(); yield return Place(Yard, Vector3.forward); if (h.Guise != null) yield return Choose("juno"); yield return Wait(1);
+            var h = Game.Hero; Game.Profile.Unequip(Slot.Pet); Game.God = true; Gone(); yield return GateFirst(); yield return Place(Yard, Vector3.forward); if (h.Guise != null) yield return Choose("juno"); yield return Wait(1);
             var cuts = new StringBuilder("scene;start;end\n"); string only = Argument("-nexus-who"); int view = 0; float turn = 0, near = 1; pictured = topped = 0;
             // 0: from behind as in play. 1: half from the front, slowly around it. 2: from the side, so that the enemy does not hide the blow.
             void See() { Cam.Orbit = view > 0; if (view == 0) return; bool giant = h.Guise is EmberGuise; Cam.OrbitAt = h.Center+(view == 2 ? h.transform.forward*1.8f : Vector3.zero)+Vector3.up*(giant ? 1.0f : .15f); Cam.OrbitYaw = h.transform.eulerAngles.y+(view == 1 ? 152-turn*9 : 58+turn*5); Cam.OrbitPitch = view == 1 ? 5 : 12; Cam.OrbitDist = (view == 1 ? 5.2f : 7.6f)*near; }
@@ -137,7 +144,7 @@ namespace Nexus
             rolling = true; var crew = StartCoroutine(FilmCrew()); yield return null;
             foreach (var (id, hour) in new[] { ("beads", 15.5f), ("orbit", 21.8f), ("oathknight", 18.7f), ("ember", 20.4f) })
             {
-                var d = Roster.Get(id); if (d == null || only != null && !only.Split(',').Contains(id)) continue; near = id == "ember" ? 2.2f : id == "orbit" ? 1.4f : 1.05f;
+                var d = Roster.Get(id); if (d == null || only != null && !only.Split(',').Contains(id)) continue; Beings.Unlock(id); near = id == "ember" ? 2.2f : id == "orbit" ? 1.4f : 1.05f;
                 yield return Cut(1, hour); yield return Take(id+" change", 2.7f, t => { if (t == 0) h.Become(id); }); yield return Until(() => !h.Shifting, 3); bool there = h.Shaped && h.Guise.Id == id;
                 yield return Cut(0, hour); bool jumped = false; yield return Take(id+" run", 2.8f, t => { Controls.AutoMove = Vector2.up; Controls.Keep("boost", t > .9f); if (t > 1.7f && !jumped) { jumped = true; Controls.Press("jump"); } });
                 yield return Cut(2, hour, 3, 4.4f); yield return Take(id+" blows", 2.6f, t => Controls.Keep("fire", t < 2));
@@ -157,14 +164,14 @@ namespace Nexus
             var h = Game.Hero; BeingHour(15); var times = new List<float>(); var lost = new List<float>();
             for (int round = 0; round < 3; round++)
             {
-                yield return Place(Yard, Vector3.forward); if (!h.Shaped || h.Guise.Id != d.Id) yield return Choose(d.Id); h.Health = h.MaxHealth; h.Shield = h.MaxShield; h.Energy = h.MaxEnergy; h.Ult = 0; foreach (var k in h.Guise.Skills) k.Left = 0; int landed = h.Guise.Landed; var g = Group(); float t = 0, worst = 1, skill = 2; int next = 1; bool pictured = false;
+                yield return Place(Yard, Vector3.forward); if (!h.Shaped || h.Guise.Id != d.Id) yield return Choose(d.Id); h.Health = h.MaxHealth; h.Shield = h.MaxShield; h.Energy = h.MaxEnergy; h.Ult = 0; foreach (var k in h.Guise.Skills) k.Left = 0; int landed = h.Guise.Landed; var g = Group(); float t = 0, worst = 1, skill = 2; int next = 1; bool pictured = false; float near_ = 0, locked = 0, idle = 0, slow = 0; int seen = landed;
                 while (g.Any(f => f && f.Alive) && t < 70 && !h.Dead)
                 {
-                    t += Time.deltaTime; worst = Mathf.Min(worst, h.Health/h.MaxHealth); Foe near = null; float best = 9e9f; foreach (var f in g) if (f && f.Alive) { float m = (f.Center-h.Center).sqrMagnitude; if (m < best) { best = m; near = f; } } if (!near) break; best = Mathf.Sqrt(best); Aim(near.Center);
+                    t += Time.deltaTime; worst = Mathf.Min(worst, h.Health/h.MaxHealth); if (Controls.Locked) locked += Time.deltaTime; if (Time.unscaledDeltaTime > .05f) slow += Time.deltaTime; if (h.Guise != null && h.Guise.Landed != seen) { seen = h.Guise.Landed; idle = 0; } else if ((idle += Time.deltaTime) > 8) { idle = 0; log.AppendLine($"    8 s without a blow: hero {h.transform.position}, left {string.Join(" ", g.Where(f => f && f.Alive).Select(f => $"{f.GetType().Name} {f.transform.position} {(f.Center-h.Center).magnitude:0.0} m"))}, doing {h.Guise?.Now?.Id}"); } Foe near = null; float best = 9e9f; foreach (var f in g) if (f && f.Alive) { float m = (f.Center-h.Center).sqrMagnitude; if (m < best) { best = m; near = f; } } if (!near) break; best = Mathf.Sqrt(best); if (best < d.Chain[0].Reach+.8f) near_ += Time.deltaTime; Aim(near.Center);
                     float want = d.Chain[0].Reach*.75f; Controls.AutoMove = best > want ? Vector2.up : best < want*.4f ? Vector2.down : new Vector2(Mathf.Sin(t*.8f)*.5f, 0); Controls.Keep("boost", best > want+7); Controls.Keep("fire", best < want+1.4f); bool warned = Telegraph.Live.Any(s => s.Age > s.Span*.5f && (s.T.position-h.Center).magnitude < 7); Controls.Keep("block", warned && h.Guise != null && h.Guise.Now == null);
                     if ((skill -= Time.deltaTime) < 0 && best < 9) { skill = 1.6f; Controls.Press("skill"+next); next = next%3+1; } if (h.Ult >= 1 && best < 8) Controls.Press("ultimate"); if (!pictured && t > 3 && best < 5) { pictured = true; yield return Shot($"{d.Id}_fight_{round}"); } yield return null;
                 }
-                Controls.LetGo(); times.Add(t); lost.Add(1-worst); log.AppendLine($"  {d.Id} round {round+1}: {Num(t, "0.0")} s, {(h.Guise != null ? h.Guise.Landed-landed : 0)} blows landed, least life {worst:0%}{(h.Dead ? ", beaten" : "")}"); if (h.Dead) yield return Until(() => !h.Dead, 6); yield return Wait(.6f);
+                Controls.LetGo(); times.Add(t); lost.Add(1-worst); log.AppendLine($"  {d.Id} round {round+1}: {Num(t, "0.0")} s, {(h.Guise != null ? h.Guise.Landed-landed : 0)} blows landed, in reach {Num(near_, "0.0")} s, controls locked {Num(locked, "0.0")} s, pictures over 50 ms {Num(slow, "0.0")} s, least life {worst:0%}{(h.Dead ? ", beaten" : "")}"); if (h.Dead) yield return Until(() => !h.Dead, 6); yield return Wait(.6f);
             }
             Check($"{d.Id}: ends a normal group ({string.Join(", ", times.Select(x => Num(x, "0.0")))} s, took {lost.Average():0%} of its life)", times.Count(x => x < 69) == 3); fights.Add((d.Id, times.Average(), lost.Average()));
         }
