@@ -1,0 +1,21 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 24275, median 16,7 ms, p95 21,6 ms, p99 136,7 ms, average fps 51,4, v-sync off
+main thread median 11,9 ms, graphics card median 8,4 ms, desktop 1920x1200
+memory 647 MiB
+passed 8, failed 6, errors 0
+
+PASS  depth on basalt vesper is really measured: 178677 points of the figure, 5433 of the weapon, pushed into the chest it reads 107.3 mm   t=14,2
+PASS  vesper sits right on basalt in 24 motions   t=50,9
+PASS  depth on basalt lark is really measured: 182011 points of the figure, 10756 of the weapon, pushed into the chest it reads 101.3 mm   t=55,9
+FAIL  lark sits right on basalt in 24 motions   look_b: wrist wrung 64.4, in the body, body in juno/arm_r__arm_inner_r (1016) at 9 14 21, upper arm r 72% 52 mm 10.5   t=95,8   [step / , hero (0.00, 0.12, 79.00) v 0 flying False form Civilian health 100 energy 60 dead False, foes 3, locked False, scale 1]
+FAIL  lark_evo sits right on basalt in 24 motions   look_b: wrist wrung 64.3, in the body, body in juno/arm_r__arm_inner_r (1016) at 9 14 21, upper arm r 72% 51 mm 12.0   t=137,0   [step / , hero (0.00, 0.12, 79.00) v 0 flying False form Civilian health 100 energy 60 dead False, foes 3, locked False, scale 1]
+PASS  sirocco sits right on basalt in 24 motions   t=177,0
+FAIL  gravel sits right on basalt in 24 motions   aim: in the body, body in basalt/undersuit (12906) at 10 21 20, upper arm r 67% 18 mm 21.4 | aim_down: in the body, body in juno/arm_r__arm_inner_r (1016) at 10 20 16, upper arm r 54% 54 mm 18.9 | aim_side: in the body, body in basalt/undersuit (12906) at 11 21 19, upper arm r 65% 17 mm 26.1 | shot: in the body, body in basalt/undersuit (12906) at 10 21 20, upper arm r 67% 18 mm 22.8 | reload_78: left wrist 35.4 | hover_aim: in the body, body in basalt/undersuit (12906) at 10 21 20, upper arm r 66% 17 mm 24.0   t=220,0   [step / , hero (0.00, 0.12, 79.00) v 0 flying False form Civilian health 100 energy 60 dead False, foes 3, locked False, scale 1]
+FAIL  longshore sits right on basalt in 24 motions   aim: in the body, body in juno/arm_r__arm_inner_r (1016) at 12 19 18, upper arm r 57% 56 mm 10.8 | aim_down: in the body, body in juno/arm_r__arm_inner_r (1016) at 12 19 18, upper arm r 58% 55 mm 10.1   t=263,4   [step / , hero (0.00, 0.12, 79.00) v 0 flying False form Civilian health 100 energy 60 dead False, foes 0, locked False, scale 1]
+PASS  helix sits right on basalt in 24 motions   t=305,3
+FAIL  arclight sits right on basalt in 24 motions   look_b: in the body, body in juno/chest__chest_slab_r (5894) at 7 14 19, upper arm r 70% 47 mm 16.4   t=354,6   [step / , hero (0.00, 0.12, 79.00) v 0 flying False form Civilian health 100 energy 60 dead False, foes 0, locked False, scale 1]
+PASS  triad sits right on basalt in 24 motions   t=395,8
+FAIL  triad_2 sits right on basalt in 24 motions   sprint: in the body, stock in basalt/undersuit (12906) at 10 7 20, upper arm r 58% 25 mm 11.8 | aim: in the body, stock in basalt/undersuit (12906) at 12 21 19, upper arm r 49% 15 mm 40.8 | aim_up: in the body, stock in basalt/undersuit (12906) at 12 21 20, upper arm r 45% 24 mm 35.2 | aim_down: in the body, stock in basalt/undersuit (12906) at 12 21 18, upper arm r 52% 18 mm 31.4 | aim_side: in the body, stock in basalt/undersuit (12906) at 12 21 19, upper arm r 49% 15 mm 40.5 | shot: in the body, stock in basalt/undersuit (12906) at 12 21 19, upper arm r 51% 15 mm 40.5 | hover_aim: in the body, stock in basalt/undersuit (12906) at 12 20 20, upper arm r 52% 13 mm 33.6   t=438,6   [step / , hero (0.00, 0.12, 79.00) v 0 flying False form Civilian health 100 energy 60 dead False, foes 0, locked False, scale 1]
+PASS  triad_3 sits right on basalt in 24 motions   t=480,5
+PASS  the body under test was always the wanted one   t=480,5

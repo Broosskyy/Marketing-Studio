@@ -1,0 +1,21 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 21806, median 16,7 ms, p95 22,2 ms, p99 100,5 ms, average fps 52,0, v-sync off
+main thread median 11,5 ms, graphics card median 8,3 ms, desktop 1920x1200
+memory 651 MiB
+passed 12, failed 2, errors 0
+
+PASS  depth on juno vesper is really measured: 54494 points of the figure, 5433 of the weapon, pushed into the chest it reads 109.3 mm, the drawn eye is 7.3 mm from the bone's   t=13,7
+PASS  vesper sits right on juno in 21 motions   t=46,5
+PASS  depth on juno lark is really measured: 54492 points of the figure, 10756 of the weapon, pushed into the chest it reads 100.6 mm, the drawn eye is 7.5 mm from the bone's   t=50,4
+PASS  lark sits right on juno in 21 motions   t=85,9
+PASS  lark_evo sits right on juno in 21 motions   t=122,8
+PASS  sirocco sits right on juno in 21 motions   t=157,9
+FAIL  gravel sits right on juno in 21 motions   aim_down: in the body, body in juno/gear (16525) at 7 23 9, trunk, nearest upper arm r 27% 103 mm 16.5   t=195,9   [step / , hero (3.09, 0.14, 79.00) v 0 flying False form Suit health 220 energy 130 dead False, foes 0, locked False, scale 1]
+FAIL  longshore sits right on juno in 21 motions   sprint: in the body, body in juno/jacket (9328) at 9 10 17, upper arm r 69% 55 mm 11.8   t=234,4   [step / , hero (3.09, 0.14, 79.00) v 0 flying False form Suit health 220 energy 130 dead False, foes 0, locked False, scale 1]
+PASS  helix sits right on juno in 21 motions   t=272,4
+PASS  arclight sits right on juno in 21 motions   t=316,4
+PASS  triad sits right on juno in 21 motions   t=352,9
+PASS  triad_2 sits right on juno in 21 motions   t=390,5
+PASS  triad_3 sits right on juno in 21 motions   t=428,5
+PASS  the body under test was always the wanted one   t=428,5

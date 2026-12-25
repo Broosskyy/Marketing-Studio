@@ -4,7 +4,7 @@
   "dokumente": {"wurzel": "projekt", "pfad": "Docs/OverhaulV2", "fassung": "@projekt"},
   "handbuch": {"wurzel": "projekt", "pfad": "Docs", "fassung": "@projekt"},
   "vorschau": {"wurzel": "projekt", "pfad": "Docs/previews", "fassung": "0.2.4"},
-  "runde": {"wurzel": "projekt", "pfad": "Unity/Shots", "fassung": "@projekt", "nach": "2026-12-24T12:00", "bericht": true},
+  "runde": {"wurzel": "projekt", "pfad": ["Unity/Builds/Archiv-{version}/Shots", "Unity/Shots"], "fassung": "@projekt", "nach": "2026-12-24T12:00", "bericht": true},
   "alt024": {"wurzel": "haupt", "pfad": ["Unity/Builds/Archiv-0.2.4/Shots", "Unity/Shots"], "fassung": "0.2.4", "vor": "2026-12-24T00:00", "bericht": true},
   "alt023": {"wurzel": "haupt", "pfad": "Unity/Builds/Archiv-0.2.3/Shots", "fassung": "0.2.3"},
   "filme": {"wurzel": "haupt", "pfad": ".pipeline", "fassung": "@projekt"},

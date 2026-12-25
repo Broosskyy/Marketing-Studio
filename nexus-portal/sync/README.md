@@ -10,7 +10,7 @@
 
 Weitere Einstellungen: `wurzeln` sind die Projektordner, der erste mit einem Ordner `Docs` liefert Dokumente und Prüfrunde, der letzte die Archive. `fertig` nennt die abgeschlossenen Versionen: Steht eine Version dort, gelten ihre Inhalte als final, vorher als Zwischenstand. `grenze_mb`, `warnung_mb`, `prozesse` und `ruhezeit_s` begrenzen Speicher, Rechenlast und Wartezeit, `ffmpeg` darf leer bleiben, wenn es im Suchpfad liegt.
 
-Nach dem Zusammenführen spielen neue Prüfrunden in `project-nexus/Unity/Shots`. Dort liegen noch die Bilder und Berichte von 0.2.4. Sie gehören vorher nach `Unity/Builds/Archiv-0.2.4/Shots`, sonst fehlen den Vergleichen die alten Werte. Das Werkzeug sucht zuerst dort.
+Eine abgeschlossene Version kommt mit Build und Bildern nach `Unity/Builds/Archiv-<Version>/Windows` und `…/Shots`. Gibt es diesen Ordner für die Version des Projekts, liest das Werkzeug Prüfrunde und Build nur von dort. Ein späterer Versuchsbuild in `Unity/Builds/Windows` gilt deshalb nie als die fertige Version. Trägt das Projekt eine neue Versionsnummer, zählt wieder `Unity/Shots`.
 
 ## Von selbst nach einem Build oder einer Prüfrunde
 

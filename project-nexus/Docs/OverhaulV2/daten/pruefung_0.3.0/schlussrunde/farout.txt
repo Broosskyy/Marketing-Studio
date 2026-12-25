@@ -1,0 +1,23 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 585, median 16,7 ms, p95 20,6 ms, p99 40,8 ms, average fps 57,4, v-sync off
+main thread median 6,4 ms, graphics card median 4,8 ms, desktop 1920x1200
+memory 675 MiB
+passed 1, failed 0, errors 0
+
+# steps of the floats, a walk of 5 m with the character controller at 60 steps per second, a stack of five boxes after 3 s, and one picture against the same picture at the origin
+distance m;smallest step mm;walk error mm;uneven steps %;stack drift mm;stack stands;twenty dice of 10 cm: still lying on the ground;speed of the dice at rest mm/s;picture mean difference 0-255;pixels off by more than 16 %
+0;0.000;0.0;0.0;23.1;yes;20;0.0;0.00;0.0
+0;0.000;0.0;0.0;24.0;yes;20;0.0;0.06;0.0
+1000;0.061;0.0;0.1;24.2;yes;20;0.0;0.95;0.0
+2000;0.122;0.0;0.4;15.5;yes;20;0.0;0.73;0.0
+5000;0.488;0.0;1.0;30.6;yes;20;0.0;0.39;0.0
+10000;0.977;0.0;1.5;12.7;yes;20;0.0;0.75;0.0
+20000;1.953;0.0;5.8;11.6;yes;20;0.0;0.81;0.1
+50000;3.906;0.0;10.4;24.0;yes;20;0.0;6.73;23.5
+100000;7.813;0.0;15.9;7.7;yes;20;0.0;4.14;3.2
+200000;15.625;0.0;23.4;7.7;yes;20;0.0;0.82;1.0
+500000;31.250;0.0;93.5;17.9;yes;20;0.0;4.39;6.2
+1000000;62.500;0.0;165.8;18.0;yes;20;0.0;5.98;11.2
+  steps of a walk get uneven by more than 5 % from 20000 m, the picture differs in more than 1 % of its pixels from 50000 m
+PASS  the test ran at all distances   t=18,4

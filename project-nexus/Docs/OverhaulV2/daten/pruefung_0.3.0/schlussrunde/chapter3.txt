@@ -1,0 +1,25 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 5847, median 18,7 ms, p95 45,1 ms, p99 58,7 ms, average fps 43,2, v-sync off
+main thread median 14,5 ms, graphics card median 7,4 ms, desktop 1920x1200
+memory 687 MiB
+passed 16, failed 0, errors 0
+
+PASS  "Chapter 3:" can be used   t=44,5
+PASS  ch3 starts from its place in the city   t=44,9
+PASS  step ch3/gate   t=44,9
+  TEXT 02_ch3_gate: leaves the screen: Get into the customs yard
+  TEXT 02_ch3_gate: leaves the screen: Closed for Eleven Years
+PASS  6 guards are tied up from behind without an alarm   t=46,7
+PASS  step ch3/yard   t=54,9
+PASS  "Cut the ropes" can be used   t=70,4
+PASS  "Cut the ropes" can be used   t=83,1
+PASS  "Cut the ropes" can be used   t=100,8
+PASS  "Read the freight list" can be used   t=114,7
+PASS  step ch3/vault   t=115,6
+PASS  "Open the vault" can be used   t=123,6
+PASS  step ch3/out   t=127,5
+PASS  quiet stays quiet   t=127,5
+PASS  ch3 ends with a result   t=142,2
+PASS  ch3: no label of the result runs into its value   t=143,2
+PASS  control returns after ch3   t=143,8

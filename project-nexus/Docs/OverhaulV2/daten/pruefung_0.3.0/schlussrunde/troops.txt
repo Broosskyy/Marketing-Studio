@@ -1,0 +1,31 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 9523, median 16,9 ms, p95 34,4 ms, p99 46,3 ms, average fps 49,7, v-sync off
+main thread median 13,5 ms, graphics card median 7,2 ms, desktop 1920x1200
+memory 662 MiB
+passed 21, failed 0, errors 0
+
+PASS  the squad walks its route (2,8 m, Patrol)   t=17,6
+PASS  takedown from behind while crouched, the others noticed nothing (2 left)   t=28,7
+PASS  standing in view at 13 m: recognised after 0,7 s, suspicion first True, alarm raised True   t=29,8
+PASS  the whole squad joins   t=31,4
+PASS  after losing sight they search (Search, Search)   t=42,3
+PASS  and return to the route   t=58,3
+PASS  slow steps stay unheard, running is heard (Suspicious)   t=62,1
+PASS  Trooper: 14 shots, clips back cover guard mantle move point sneak   t=72,8
+PASS  Breacher: 24 shots, clips back guard mantle move point shield_hold   t=87,2
+PASS  Marksman: 2 shots, clips aim_kneel back guard mantle move point   t=101,6
+PASS  Engineer: 13 shots, clips back deploy guard mantle move point throw   t=112,6
+PASS  a breacher without a shield still rams (shield broken True, now Fight)   t=124,6
+  TEXT 08_surrender: leaves the screen: Prism Shard
+PASS  two leaders down breaks the nerve: 1 of 2 give up, morale 0,09   t=127,1
+PASS  the squad reports that it is done   t=127,3
+PASS  those who gave up are recalled   t=135,4
+PASS  a squad of five is beaten in 7 s, 0 defeats, lowest health and shield 100 %   t=143,3
+  TEXT 10_hound_leap: leaves the screen: +41 credits
+PASS  the hound attacks (125 damage), overheats (True, heat 0,82) and lies open (160 from 100)   t=156,4
+PASS  frost quenches the furnace   t=161,0
+PASS  the wraith: bullet 15 of 100, lightning 100, hits with squares and blades for 249   t=188,2
+PASS  elite kinds: Plated Lancer Plated: health 170 to 289, 40 became 6; Charged Lancer Charged: health 170 to 289, 40 became 40; Mending Lancer Mending: health 170 to 289, 40 became 40; Swift Lancer Swift: health 170 to 289, 40 became 40; Volatile Skitter Volatile: health 70 to 119, 40 became 40   t=195,3
+  TEXT 14_camp: leaves the screen: +45 credits
+PASS  camp with 4 enemies cleared in 6 s   t=203,9

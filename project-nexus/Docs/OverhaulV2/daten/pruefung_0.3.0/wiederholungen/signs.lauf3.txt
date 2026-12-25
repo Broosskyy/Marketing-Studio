@@ -1,0 +1,33 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 28634, median 16,7 ms, p95 39,0 ms, p99 56,1 ms, average fps 48,3, v-sync off
+main thread median 10,6 ms, graphics card median 5,7 ms, desktop 1920x1200
+memory 680 MiB
+passed 20, failed 1, errors 0
+
+PASS  skitter: every attack is announced (leap 3x, 3 s)   t=13,7
+PASS  lancer: every attack is announced (charge 3x, 13 s)   t=28,2
+PASS  kite: every attack is announced (volley 7x, dive 3x, 29 s)   t=58,4
+PASS  brute: every attack is announced (slam 5x, throw 3x, 38 s)   t=97,7
+PASS  warden: every attack is announced (burst 3x, 9 s)   t=108,0
+PASS  hornet: every attack is announced (burst 16x, missile 3x, 65 s)   t=174,2
+PASS  trooper: every attack is announced (burst 3x, 7 s)   t=182,8
+PASS  breacher: every attack is announced (blast 4x, bash 3x, 20 s)   t=204,1
+PASS  marksman: every attack is announced (shot 3x, 12 s)   t=217,7
+PASS  engineer: every attack is announced (grenade 3x, pistol 7x, 21 s)   t=239,8
+PASS  turret: every attack is announced (burst 5x, 0 s)   t=241,0
+PASS  hound: every attack is announced (pounce 3x, breath 3x, 24 s)   t=265,9
+PASS  wraith: every attack is announced (cut 3x, marks 6x, 25 s)   t=291,9
+PASS  elite: every attack is announced (nova 1x, burst 1x, 8 s)   t=300,9
+  TEXT 24_sign_behind: leaves the screen: 2 × Loose Voxel
+  TEXT 24_sign_behind: leaves the screen: Prism Shard
+  TEXT 24_sign_behind: leaves the screen: +40 credits
+PASS  an attack from behind shows an arrow at the edge (True) and takes a little longer (True)   t=304,0
+PASS  nine enemies around the hero: at most 4 attack at once (allowed 4)   t=329,5
+PASS  postmaster: every attack is announced (stamp 3x, sweep 2x, lunge 2x, cards 10x, beam 4x, dive 4x, post 23x, vent 5x, 97 s)   t=428,8
+PASS  mawgrid: every attack is announced (charge 1x, bite 11x, stomp 5x, tail 4x, beam 6x, volley 1x, rain 1x, dive 1x, 162 s)   t=599,5
+PASS  no sign hides behind the hero (65 of 29475 pictures)   t=601,4
+  935 announced attacks, 74 of them while the machine stuttered: not judged
+  seen only while the machine stuttered: wraith.cut, wraith.marks, postmaster.stamp
+FAIL  every announced attack gives a fair warning (engineer.grenade 0,42 of 0,70, mawgrid.rain 0,15 of 0,71)   t=601,4   [step / , hero (-11.78, 0.02, -20.52) v 0 flying False form Suit health 220 energy 130 dead False, foes 0, locked False, scale 1]
+PASS  no attack came without a sign (none)   t=601,4

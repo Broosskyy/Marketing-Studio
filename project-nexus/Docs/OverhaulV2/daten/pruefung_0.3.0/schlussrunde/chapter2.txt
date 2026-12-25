@@ -1,0 +1,23 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 10815, median 17,2 ms, p95 36,9 ms, p99 51,3 ms, average fps 46,6, v-sync off
+main thread median 12,6 ms, graphics card median 7,8 ms, desktop 1920x1200
+memory 674 MiB
+passed 16, failed 0, errors 0
+
+PASS  "Chapter 2:" can be used   t=18,0
+PASS  ch2 starts from its place in the city   t=18,3
+PASS  step ch2/garage   t=21,2
+PASS  "Look into locker 44" can be used   t=39,6
+PASS  the locker is optional and found   t=40,7
+PASS  "Read the scanner" can be used   t=57,5
+PASS  step ch2/drive   t=59,4
+PASS  the car can be boarded   t=76,1
+PASS  step ch2/chase   t=91,7
+PASS  losing the van: the mission fails   t=103,9
+PASS  losing the van: the checkpoint is loaded   t=106,5
+PASS  a car in the water comes back onto the road beside it (0,0 m, height 0,4)   t=107,0
+PASS  the van is stopped (bot moved 7, 68 s lost at 40 m with a wrecked car, van 10 %, 43 s)   t=221,2
+PASS  ch2 ends with a result   t=238,4
+PASS  ch2: no label of the result runs into its value   t=239,4
+PASS  control returns after ch2   t=240,0

@@ -1,0 +1,77 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 4079, median 16,7 ms, p95 35,9 ms, p99 125,2 ms, average fps 47,1, v-sync off
+main thread median 7,2 ms, graphics card median 5,2 ms, desktop 1920x1200
+memory 671 MiB
+passed 7, failed 0, errors 0
+
+PASS  the pilot e opens   t=13,2
+PASS  the hero of the game waits outside and is not lost   t=13,2
+PASS  the shared scene stands   t=13,2
+  city/lane_arch: 8.2 x 7.5 x 2.4 m at (-11.0, 9.6)
+  city/market_stall: 2.8 x 2.8 x 3.9 m at (-14.0, 4.6)
+  city/lamp_lane: 0.4 x 4.1 x 0.4 m at (-7.4, 7.4)
+  city/bench: 1.9 x 0.9 x 0.7 m at (-10.2, 7.4)
+  city/crate: 1.4 x 1.0 x 1.4 m at (-12.6, 7.6)
+  city/barrel_stack: 2.3 x 1.3 x 1.3 m at (-13.8, 8.0)
+  city/flower_bed: 1.9 x 0.9 x 4.5 m at (-7.6, 3.0)
+  terrace: 11.0 x 12.0 x 10.0 m at (7.2, 4.0)
+  city/gorge_shrine: 6.8 x 5.6 x 5.3 m at (0.0, 15.5)
+  city/cairn: 1.9 x 3.1 x 1.9 m at (4.4, 11.4)
+  city/cairn: 1.4 x 2.5 x 1.3 m at (-4.6, 12.2)
+  heroes/basalt: 2.1 x 2.3 x 1.5 m at (-4.1, 3.2)
+  heroes/citizen_c: 2.1 x 2.5 x 2.0 m at (-8.7, 4.1)
+  creatures/brass_hound: 0.6 x 1.2 x 1.9 m at (-1.6, 2.6)
+  creatures/px_lancer: 2.4 x 2.3 x 2.6 m at (4.6, 3.0)
+  creatures/motte_pixel: 0.5 x 0.2 x 0.5 m at (1.9, -3.3)
+  creatures/px_brute: 4.6 x 3.6 x 3.9 m at (11.6, 8.2)
+  vehicles/kestrel: 4.8 x 1.2 x 4.4 m at (-10.6, 0.2)
+PASS  beings of at least seven kinds of picture stand in one scene (15 in 9)   t=13,2
+=     frame time in the scene, median 16.7 ms, p95 16.7 ms at 1920 x 1080
+=     A midday: 12 of 15 stand out from what is behind them
+=     A afternoon: 13 of 15 stand out from what is behind them
+=     A dusk: 13 of 15 stand out from what is behind them
+=     A night: 13 of 15 stand out from what is behind them
+=     A_fired midday: 12 of 15 stand out from what is behind them
+=     A_fired afternoon: 13 of 15 stand out from what is behind them
+=     A_fired dusk: 13 of 15 stand out from what is behind them
+=     A_fired night: 13 of 15 stand out from what is behind them
+=     B midday: 12 of 15 stand out from what is behind them
+=     B afternoon: 13 of 15 stand out from what is behind them
+=     B dusk: 13 of 15 stand out from what is behind them
+=     B night: 12 of 15 stand out from what is behind them
+  hard to see: Rill A midday (difference 10,7, brightness 105 on 119, outline 48 %, 45467 pixels)
+  hard to see: Murmur A midday (difference 6,1, brightness 107 on 106, outline 23 %, 31715 pixels)
+  hard to see: Lancer A midday (difference 10,4, brightness 108 on 114, outline 56 %, 39218 pixels)
+  hard to see: Murmur A afternoon (difference 5,9, brightness 107 on 104, outline 25 %, 30947 pixels)
+  hard to see: Lancer A afternoon (difference 8,4, brightness 106 on 111, outline 56 %, 39218 pixels)
+  hard to see: Murmur A dusk (difference 8,1, brightness 78 on 73, outline 22 %, 31818 pixels)
+  hard to see: Lancer A dusk (difference 11,2, brightness 101 on 89, outline 57 %, 39218 pixels)
+  hard to see: Rill A night (difference 10,3, brightness 70 on 64, outline 32 %, 44859 pixels)
+  hard to see: Murmur A night (difference 6,6, brightness 56 on 50, outline 13 %, 30803 pixels)
+  hard to see: Rill A_fired midday (difference 10,7, brightness 105 on 119, outline 45 %, 45114 pixels)
+  hard to see: Murmur A_fired midday (difference 5,3, brightness 103 on 104, outline 24 %, 32083 pixels)
+  hard to see: Lancer A_fired midday (difference 13,5, brightness 102 on 114, outline 51 %, 39218 pixels)
+  hard to see: Murmur A_fired afternoon (difference 5,3, brightness 104 on 102, outline 24 %, 30594 pixels)
+  hard to see: Lancer A_fired afternoon (difference 11,9, brightness 99 on 113, outline 54 %, 39218 pixels)
+  hard to see: Murmur A_fired dusk (difference 8,1, brightness 78 on 71, outline 23 %, 31409 pixels)
+  hard to see: Lancer A_fired dusk (difference 11,8, brightness 91 on 91, outline 52 %, 39218 pixels)
+  hard to see: Rill A_fired night (difference 10,0, brightness 69 on 64, outline 29 %, 44876 pixels)
+  hard to see: Murmur A_fired night (difference 7,2, brightness 54 on 47, outline 15 %, 30706 pixels)
+  hard to see: Rill B midday (difference 10,0, brightness 102 on 116, outline 51 %, 44867 pixels)
+  hard to see: Murmur B midday (difference 7,1, brightness 105 on 101, outline 24 %, 30799 pixels)
+  hard to see: Lancer B midday (difference 12,1, brightness 99 on 113, outline 53 %, 39218 pixels)
+  hard to see: Murmur B afternoon (difference 6,4, brightness 104 on 101, outline 25 %, 31244 pixels)
+  hard to see: Lancer B afternoon (difference 11,1, brightness 99 on 110, outline 57 %, 39218 pixels)
+  hard to see: Murmur B dusk (difference 10,8, brightness 79 on 67, outline 20 %, 29761 pixels)
+  hard to see: Lancer B dusk (difference 11,7, brightness 88 on 88, outline 55 %, 39218 pixels)
+  hard to see: Juno B night (difference 12,6, brightness 40 on 52, outline 43 %, 13228 pixels)
+  hard to see: Rill B night (difference 12,0, brightness 69 on 60, outline 29 %, 45526 pixels)
+  hard to see: Murmur B night (difference 6,7, brightness 51 on 45, outline 13 %, 32047 pixels)
+=     A: brighter than the light of the place at night: Motte 3,3, Brute 3,2
+=     A_fired: brighter than the light of the place at night: nobody
+=     B: brighter than the light of the place at night: nobody
+=     swarm and water, without a firm outline: hard to see in 18 of 24 views. They need a core or an edge of their own
+PASS  at most one in ten views of a firm body is hard to see (10 of 156)   t=93,4
+PASS  fired beings of the grid stand in the light of the place   t=93,4
+PASS  leaving gives the hero, the view and the sky back   t=94,7

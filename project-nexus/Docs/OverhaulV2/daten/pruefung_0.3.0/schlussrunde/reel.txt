@@ -1,0 +1,14 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 4905, median 32,4 ms, p95 41,4 ms, p99 51,8 ms, average fps 35,5, v-sync off
+main thread median 32,2 ms, graphics card median 14,2 ms, desktop 1920x1200
+memory 645 MiB
+passed 7, failed 0, errors 0
+
+PASS  juno climbs the wall of the gym   t=117,8
+PASS  juno swings to the platform   t=122,5
+PASS  halcyon climbs the wall of the gym   t=130,8
+PASS  halcyon swings to the platform   t=135,5
+PASS  basalt climbs the wall of the gym   t=139,5
+PASS  basalt swings to the platform   t=144,2
+PASS  the movement film has 3671 pictures   t=146,2

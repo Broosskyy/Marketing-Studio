@@ -1,0 +1,11 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 2415, median 16,7 ms, p95 28,7 ms, p99 52,3 ms, average fps 51,9, v-sync off
+main thread median 7,8 ms, graphics card median 5,6 ms, desktop 1920x1200
+memory 655 MiB
+passed 4, failed 0, errors 0
+
+PASS  the Kestrel drives   t=23,6
+PASS  the Terraces load   t=37,1
+PASS  mining gives blocks   t=40,1
+PASS  saving works   t=54,6

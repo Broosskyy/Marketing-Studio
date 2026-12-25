@@ -1,0 +1,29 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 50334, median 16,7 ms, p95 18,4 ms, p99 25,1 ms, average fps 58,8, v-sync off
+main thread median 7,7 ms, graphics card median 4,4 ms, desktop 1920x1200
+memory 669 MiB
+passed 20, failed 1, errors 0
+
+PASS  skitter: every attack is announced (leap 3x, 4 s)   t=13,8
+PASS  lancer: every attack is announced (charge 3x, 13 s)   t=28,2
+PASS  kite: every attack is announced (volley 3x, dive 3x, 13 s)   t=42,4
+PASS  brute: every attack is announced (slam 3x, throw 3x, 28 s)   t=71,9
+PASS  warden: every attack is announced (burst 3x, 9 s)   t=82,3
+PASS  hornet: every attack is announced (burst 14x, missile 3x, 60 s)   t=143,8
+PASS  trooper: every attack is announced (burst 3x, 11 s)   t=156,0
+PASS  breacher: every attack is announced (blast 4x, bash 3x, 20 s)   t=177,1
+PASS  marksman: every attack is announced (shot 3x, 12 s)   t=190,7
+PASS  engineer: every attack is announced (grenade 3x, pistol 7x, 20 s)   t=212,1
+PASS  turret: every attack is announced (burst 5x, 0 s)   t=213,3
+PASS  hound: every attack is announced (pounce 5x, breath 3x, 30 s)   t=245,6
+PASS  wraith: every attack is announced (cut 4x, marks 3x, 24 s)   t=270,9
+PASS  elite: every attack is announced (nova 1x, burst 1x, 8 s)   t=279,9
+PASS  an attack from behind shows an arrow at the edge (True) and takes a little longer (True)   t=282,9
+PASS  nine enemies around the hero: at most 4 attack at once (allowed 4)   t=308,3
+PASS  postmaster: every attack is announced (stamp 8x, sweep 13x, lunge 1x, cards 54x, beam 10x, dive 9x, post 120x, vent 16x, 339 s)   t=653,6
+PASS  mawgrid: every attack is announced (charge 1x, bite 5x, stomp 1x, tail 2x, beam 10x, volley 7x, rain 72x, dive 1x, 199 s)   t=861,5
+PASS  no sign hides behind the hero (165 of 32544 pictures)   t=863,3
+  1078 announced attacks, 4 of them while the machine stuttered: not judged
+FAIL  every announced attack gives a fair warning (engineer.grenade 0,44 of 0,70)   t=863,3   [step / , hero (11.66, 0.14, 11.29) v 0 flying False form Suit health 232 energy 130 dead False, foes 0, locked False, scale 1]
+PASS  no attack came without a sign (none)   t=863,3

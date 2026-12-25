@@ -1,6 +1,6 @@
 # Umsetzungsplan
 
-Stand 24. Dezember 2026, neu gefasst nach der Ausrichtung auf ein gemeinsames Multiversum ([frühere Fassung](archiv/IMPLEMENTATION_ROADMAP_vor_Multiversum.md)). Überblick und Entscheidungen: [MASTERPLAN.md](MASTERPLAN.md).
+Stand 25. Dezember 2026, neu gefasst nach der Ausrichtung auf ein gemeinsames Multiversum ([frühere Fassung](archiv/IMPLEMENTATION_ROADMAP_vor_Multiversum.md)). Überblick und Entscheidungen: [MASTERPLAN.md](MASTERPLAN.md).
 
 Umfang als Vergleich untereinander: **S** klein, **M** mittel, **L** groß, **XL** wird vor Beginn weiter zerlegt. Zeiten stehen hier bewusst keine.
 
@@ -25,7 +25,11 @@ Forschung F: beginnt mit Messungen aus Pilot D, hält nie eine Phase auf
 2. **Weltpakete vor der zweiten großen Welt.** Heute steckt alles in einem Paket, und jede Welt würde jeden Build vergrößern.
 3. **Besitz, Rechte und Rückweg vor gemeinsamem Bauen.** Das lässt sich in gespeicherte Welten nicht nachträglich einziehen.
 
-## Phase 1: Kernspiel (0.3), freigegeben und in Arbeit
+## Phase 1: Kernspiel (0.3), umgesetzt und gemessen, noch nicht von dir abgenommen
+
+Was davon erreicht ist und was nicht, steht mit allen Messwerten in [PHASE_1_ERGEBNIS.md](PHASE_1_ERGEBNIS.md). Die bekannten Mängel sind für 0.3.1 und 0.4.0 vorgemerkt: [OFFENE_PUNKTE.md](OFFENE_PUNKTE.md).
+
+**Pause, vom Besitzer festgelegt am 25. Dezember 2026:** Größere neue Spielinhalte ruhen, bis er 0.3.0 gesehen und gespielt hat. Die nächste Phase baut auf dieser Abnahme auf, nicht allein auf automatischen Messwerten.
 
 | Paket | Fertig, wenn |
 |---|---|

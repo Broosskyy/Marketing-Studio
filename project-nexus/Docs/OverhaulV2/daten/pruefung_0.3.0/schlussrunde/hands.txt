@@ -1,0 +1,11 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 16012, median 7,4 ms, p95 10,7 ms, p99 47,1 ms, average fps 108,9, v-sync off
+main thread median 7,4 ms, graphics card median 4,3 ms, desktop 1920x1200
+memory 654 MiB
+passed 3, failed 1, errors 0
+
+PASS  online players hold their weapons like the hero (120 poses)   t=126,0
+PASS  the Postmaster keeps both hands on his hammer in 16 moments of his strikes   t=142,6
+FAIL  holding costs at most 153 us a frame and leaves no garbage (lark ready 113 us, 0 KB | lark aim 108 us, 0 KB | gravel aim 107 us, 0 KB | gavel block 153 us, 0 KB | twinfangs drawn 14 us, 0 KB; memory over 2000 runs)   t=154,7   [step / , hero (0.00, 0.14, 79.00) v 0 flying False form Suit health 220 energy 130 dead False, foes 1, locked False, scale 1]
+PASS  the body under test was always the wanted one   t=154,7

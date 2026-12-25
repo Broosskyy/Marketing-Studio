@@ -1,0 +1,72 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 7292, median 18,0 ms, p95 43,8 ms, p99 66,8 ms, average fps 43,9, v-sync off
+main thread median 14,4 ms, graphics card median 6,3 ms, desktop 1920x1200
+memory 658 MiB
+passed 65, failed 0, errors 0
+
+PASS  oldtown_center: stands on the ground, 44 people around, streaming finished   t=18,8
+PASS  oldtown_center: the place of arrival is free   t=18,8
+PASS  blocks_center: stands on the ground, 44 people around, streaming finished   t=20,5
+PASS  blocks_center: the place of arrival is free   t=20,5
+PASS  station_center: stands on the ground, 44 people around, streaming finished   t=22,2
+PASS  station_center: the place of arrival is free   t=22,2
+PASS  harbour_center: stands on the ground, 44 people around, streaming finished   t=23,9
+PASS  harbour_center: the place of arrival is free   t=23,9
+PASS  customs_yard: stands on the ground, 44 people around, streaming finished   t=25,5
+PASS  customs_yard: the place of arrival is free   t=25,5
+PASS  works_center: stands on the ground, 44 people around, streaming finished   t=27,2
+PASS  works_center: the place of arrival is free   t=27,2
+PASS  tech_center: stands on the ground, 44 people around, streaming finished   t=28,8
+PASS  tech_center: the place of arrival is free   t=28,8
+PASS  customs_vault: hero stays inside   t=30,5
+PASS  customs_vault: the place of arrival is free   t=30,5
+PASS  customs_office: hero stays inside   t=32,1
+PASS  customs_office: the place of arrival is free   t=32,1
+PASS  customs_roof: hero stays inside   t=33,8
+PASS  customs_roof: the place of arrival is free   t=33,8
+PASS  station_inside: hero stays inside   t=35,4
+PASS  station_inside: the place of arrival is free   t=35,4
+PASS  station_gallery: hero stays inside   t=37,1
+PASS  station_gallery: the place of arrival is free   t=37,1
+PASS  station_platform: hero stays inside   t=38,7
+PASS  station_platform: the place of arrival is free   t=38,7
+PASS  tea_inside: hero stays inside   t=40,3
+PASS  tea_inside: the place of arrival is free   t=40,3
+PASS  home_inside: hero stays inside   t=42,0
+PASS  home_inside: the place of arrival is free   t=42,0
+PASS  lab_inside: hero stays inside   t=43,7
+PASS  lab_inside: the place of arrival is free   t=43,7
+PASS  lab_upper: hero stays inside   t=45,4
+PASS  lab_upper: the place of arrival is free   t=45,4
+PASS  foundry_inside: hero stays inside   t=47,0
+PASS  foundry_inside: the place of arrival is free   t=47,0
+PASS  foundry_catwalk: hero stays inside   t=48,6
+PASS  foundry_catwalk: the place of arrival is free   t=48,6
+PASS  dome_inside: hero stays inside   t=50,2
+PASS  dome_inside: the place of arrival is free   t=50,2
+PASS  post_roof: hero stays inside   t=51,9
+PASS  post_roof: the place of arrival is free   t=51,9
+PASS  undercroft_start: hero stays inside   t=53,5
+PASS  undercroft_start: the place of arrival is free   t=53,5
+PASS  undercroft_engine: hero stays inside   t=55,1
+PASS  light below the city does not follow the night above (0,71 and 0,71)   t=57,9
+PASS  the night above stays a night (0,21)   t=60,2
+PASS  the door of the tea house opens and lets the hero in   t=62,8
+PASS  the vault door exists and stays locked   t=64,4
+PASS  the station lift carries the hero up (9,2 m)   t=69,7
+PASS  the metro can be used   t=71,3
+PASS  the hero stands in the metro hall   t=72,9
+PASS  the train arrives in another quarter (Train to Station Square)   t=75,0
+PASS  the chase route can be driven (1234 of 1272 m in 73 s, up to 2,6 m off the line, 1 times held up)   t=148,6
+PASS  the hero reaches the Sunder Gorge in flight   t=158,2
+PASS  the hero reaches the island of the scar   t=161,7
+PASS  gorge_start: hero stands   t=163,3
+PASS  gorge_bridge_1: hero stands   t=164,9
+PASS  gorge_camp: hero stands   t=166,6
+PASS  gorge_shrine: hero stands   t=168,2
+PASS  gorge_isle_1: hero stands   t=169,8
+PASS  gorge_lookout: hero stands   t=171,4
+PASS  rising air lifts the hero (70 m)   t=179,0
+PASS  the first shard can be reached   t=180,6
+PASS  a found shard counts once   t=181,1

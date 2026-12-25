@@ -1,0 +1,8 @@
+﻿scene;pictures;in a wall;in a body;player seen %;points of the body seen %;largest jump m;jumps over 0.5 m;turned by itself deg;trembling mm;largest trembling mm;boss and player in the picture %;back to a wall %;player seen with these %;player seen, with elbows %;stood aside;camera ms;camera ms at most;situations
+rooms person;3189;4;0;99.9;90.9;0.206;0;0.0;23.8;538.6;;1.0;99.9;99.9;21;0.204;7.64;explore
+street person;1265;0;0;99.9;99.5;0.102;0;0.0;20.9;374.2;;0.0;99.9;99.9;18;0.219;7.02;explore sprint climb
+rooms suit;2778;1;0;99.7;89.8;0.172;0;0.0;42.3;1610.2;;0.9;99.7;99.7;18;0.274;7.40;explore
+beside a mirror;1919;0;0;99.4;93.4;0.266;0;0.0;18.3;283.5;;6.1;97.9;99.4;10;0.240;5.43;explore
+street suit;1402;0;0;100.0;99.9;0.275;0;0.1;19.1;682.9;;0.0;100.0;100.0;10;0.199;6.85;explore sprint climb
+rooms heavy;2725;8;0;99.8;90.9;0.434;0;0.0;46.6;1037.0;;1.0;99.6;99.8;10;0.264;11.14;explore climb
+street heavy;901;0;0;100.0;99.7;0.234;0;0.3;38.7;831.1;;0.8;99.4;100.0;0;0.239;4.51;explore sprint wall

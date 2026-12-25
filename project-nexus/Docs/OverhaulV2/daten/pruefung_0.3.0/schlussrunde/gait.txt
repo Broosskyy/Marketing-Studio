@@ -1,0 +1,14 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 12287, median 16,7 ms, p95 21,8 ms, p99 31,0 ms, average fps 57,8, v-sync off
+main thread median 8,5 ms, graphics card median 6,3 ms, desktop 1920x1200
+memory 645 MiB
+passed 5, failed 0, errors 0
+
+  juno jump running: foot 0 tip 1.7 cm at 0.05 s, stands k 0.00 phase 0.45 duty 0.55 foot 0.03 -0.24 -0.13 yaw 15 pitch -18 heel up 0 leg 0.96 from hip -0.05 -0.82 -0.07 knee 0.80 -0.09 0.59 trust 0.66 free 0.00 placed 0.29 drop 0.00 hump 0.00 rise 0.00 hips turned 0 stands: jump, body at 0,14 m, falling with 0,0 m/s at the end
+  halcyon jump running: foot 0 tip 1.0 cm at 0.03 s, stands k 0.00 phase 0.43 duty 0.40 foot 0.00 -0.26 -0.13 yaw 13 pitch -15 heel up 0 leg 0.94 from hip -0.08 -0.80 -0.06 knee 0.80 -0.12 0.58 trust 0.13 free 0.00 placed 0.53 drop 0.00 hump 0.00 rise -0.02 hips turned 0 stands: jump, body at 0,14 m, falling with 0,0 m/s at the end
+PASS  the hero's feet slide at most 5 % ahead and 8 % sideways, aiming and crouched   t=220,7
+PASS  no sole goes deeper than 1 cm into the ground   t=220,7
+PASS  no body turns faster than 720 degrees per second   t=220,7
+PASS  steps per minute fit speed and leg   t=220,7
+PASS  the three bodies walk differently: running 184, 178 and 156 steps per minute   t=220,7

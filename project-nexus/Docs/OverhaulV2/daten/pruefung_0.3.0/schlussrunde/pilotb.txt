@@ -1,0 +1,25 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 5455, median 16,7 ms, p95 16,7 ms, p99 18,4 ms, average fps 58,8, v-sync off
+main thread median 5,1 ms, graphics card median 4,1 ms, desktop 1920x1200
+memory 698 MiB
+passed 10, failed 0, errors 0
+
+PASS  the pilot b opens   t=13,2
+PASS  the hero of the game waits outside and is not lost   t=13,2
+=     Sedge alone, 20.0 s: dealt 352 (17.6 a second), took 58, by ability: rootrise 304, lantern_oath 48
+PASS  Sedge hurts the opponent with its own abilities   t=33,4
+=     Tessel alone, 20.0 s: dealt 448 (22.4 a second), took 379, by ability: closing_figure 221, small_eclipse 227
+PASS  Tessel hurts the opponent with its own abilities   t=53,6
+=     Gimbal alone, 20.0 s: dealt 1578 (78.9 a second), took 76, by ability: stitchline 153, seeker 1425
+PASS  Gimbal hurts the opponent with its own abilities   t=73,8
+PASS  no ability is shared by two of them   t=73,8
+=     Sedge used rootrise, lantern_oath
+=     Tor used borrowed_ground, strike
+=     Tessel used closing_figure, small_eclipse
+=     Gimbal used stitchline, seekers
+PASS  player, helpers and opponent cast through the same class   t=73,8
+=     together: won after 24.3 s, Sedge 132/400, dealt 530, Tessel 42/400, dealt 621, Gimbal 400/400, dealt 1449
+PASS  the three together win against the giant   t=98,3
+PASS  nothing went wrong on the way   t=99,5
+PASS  leaving gives the hero, the view and the sky back   t=100,9

@@ -1,0 +1,70 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 20819, median 16,7 ms, p95 19,4 ms, p99 27,1 ms, average fps 58,4, v-sync off
+main thread median 8,6 ms, graphics card median 5,5 ms, desktop 1920x1200
+memory 662 MiB
+passed 20, failed 3, errors 0
+
+  8 walls, 6 corners
+  rooms person: hero not seen (0 of 7 points, drawn True) from (-99.01, 1.45, 52.64), hero (-96.50, 0.19, 53.40), yaw 81 pitch -8, boom 2,61 of 3,10, hand 0,79, swing 0 0, place 3, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms person: hero not seen (0 of 7 points, drawn True) from (-98.96, 1.48, 52.84), hero (-96.50, 0.19, 53.40), yaw 83 pitch -7, boom 2,53 of 3,10, hand 0,75, swing 3 0, place 3, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms person: hero not seen (0 of 7 points, drawn True) from (-98.70, 1.62, 53.26), hero (-96.50, 0.19, 53.40), yaw 92 pitch -4, boom 2,19 of 3,10, hand 0,47, swing 0 0, place -1, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms person: hero not seen (0 of 7 points, drawn True) from (-98.70, 1.63, 53.26), hero (-96.50, 0.19, 53.40), yaw 95 pitch -3, boom 2,18 of 3,10, hand 0,35, swing -4 0, place -1, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms person: hero hidden in 0 pictures by a lens closer than .8 m, in 4 by something in between, in 0 by standing outside the picture
+  street person: hero not seen (1 of 7 points, drawn True) from (-47.83, 1.86, 104.90), hero (-48.89, 0.14, 101.54), yaw -162 pitch 2, boom 3,25 of 3,25, hand 0,81, swing 5 0, place -1, lift 0,00, given way 0,00, in the way col_street_lamp, sprint, v 8,6
+  street person: hero hidden in 0 pictures by a lens closer than .8 m, in 1 by something in between, in 0 by standing outside the picture
+  rooms suit: hero not seen (0 of 7 points, drawn True) from (-99.51, 1.29, 52.22), hero (-96.50, 0.19, 53.40), yaw 79 pitch -9, boom 3,22 of 3,70, hand 0,56, swing -5 0, place 1, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms suit: hero not seen (0 of 7 points, drawn True) from (-99.54, 1.32, 52.30), hero (-96.50, 0.19, 53.40), yaw 80 pitch -8, boom 3,22 of 3,70, hand 0,50, swing -6 0, place 1, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms suit: hero not seen (0 of 7 points, drawn True) from (-99.55, 1.35, 52.31), hero (-96.50, 0.19, 53.40), yaw 82 pitch -8, boom 3,22 of 3,70, hand 0,47, swing -8 0, place 1, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms suit: hero not seen (0 of 7 points, drawn True) from (-99.56, 1.38, 52.32), hero (-96.50, 0.19, 53.40), yaw 84 pitch -7, boom 3,22 of 3,70, hand 0,45, swing -9 0, place -1, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms suit: hero not seen (0 of 7 points, drawn True) from (-99.58, 1.41, 52.37), hero (-96.50, 0.19, 53.40), yaw 85 pitch -6, boom 3,22 of 3,70, hand 0,45, swing -10 0, place -1, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms suit: hero not seen (0 of 7 points, drawn True) from (-99.62, 1.46, 52.47), hero (-96.50, 0.19, 53.40), yaw 88 pitch -5, boom 3,22 of 3,70, hand 0,45, swing -11 0, place -1, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms suit: hero not seen (0 of 7 points, drawn True) from (-99.66, 1.50, 52.57), hero (-96.50, 0.19, 53.40), yaw 90 pitch -5, boom 3,22 of 3,70, hand 0,44, swing -11 0, place -1, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms suit: hero not seen (0 of 7 points, drawn True) from (-99.65, 1.52, 52.69), hero (-96.50, 0.19, 53.40), yaw 91 pitch -4, boom 3,19 of 3,70, hand 0,40, swing -11 0, place -1, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms suit: hero hidden in 0 pictures by a lens closer than .8 m, in 21 by something in between, in 0 by standing outside the picture
+PASS  at the foot of undercroft_mirror_1 the camera stands behind the hero (3,7 m)   t=194,1
+PASS  at the foot of undercroft_mirror_4 the camera stands behind the hero (3,7 m)   t=213,8
+  beside a mirror: hero not seen (1 of 7 points, drawn True) from (-3014.88, 2.40, -21.05), hero (-3015.20, 1.02, -20.80), yaw 338 pitch -28, boom 0,38 of 3,70, hand 0,33, swing -6 0, place 4, lift 0,00, given way 0,00, in the way turn, explore, v 0,0
+  beside a mirror: hero not seen (1 of 7 points, drawn True) from (-3014.95, 2.39, -21.08), hero (-3015.20, 1.02, -20.80), yaw 339 pitch -27, boom 0,38 of 3,70, hand 0,26, swing -1 0, place 4, lift 0,00, given way 0,00, in the way turn, explore, v 0,0
+  beside a mirror: hero not seen (1 of 7 points, drawn True) from (-3015.01, 2.38, -21.12), hero (-3015.20, 1.02, -20.80), yaw 341 pitch -27, boom 0,40 of 3,70, hand 0,21, swing 4 0, place 4, lift 0,00, given way 0,00, in the way turn, explore, v 0,0
+  beside a mirror: hero not seen (1 of 7 points, drawn True) from (-3015.05, 2.36, -21.17), hero (-3015.20, 1.02, -20.80), yaw 342 pitch -27, boom 0,44 of 3,70, hand 0,17, swing 7 0, place -1, lift 0,00, given way 0,00, in the way turn, explore, v 0,0
+  beside a mirror: hero not seen (1 of 7 points, drawn True) from (-2985.19, 5.41, 23.02), hero (-2984.80, 4.02, 22.80), yaw 157 pitch -28, boom 0,38 of 3,70, hand 0,41, swing -11 0, place 4, lift 0,00, given way 0,00, in the way turn, explore, v 0,0
+  beside a mirror: hero not seen (1 of 7 points, drawn True) from (-2985.11, 5.40, 23.06), hero (-2984.80, 4.02, 22.80), yaw 159 pitch -27, boom 0,38 of 3,70, hand 0,33, swing -6 0, place 4, lift 0,00, given way 0,00, in the way turn, explore, v 0,0
+  beside a mirror: hero not seen (1 of 7 points, drawn True) from (-2985.05, 5.39, 23.09), hero (-2984.80, 4.02, 22.80), yaw 160 pitch -27, boom 0,39 of 3,70, hand 0,26, swing -1 0, place 4, lift 0,00, given way 0,00, in the way turn, explore, v 0,0
+  beside a mirror: hero not seen (1 of 7 points, drawn True) from (-2984.99, 5.38, 23.13), hero (-2984.80, 4.02, 22.80), yaw 162 pitch -27, boom 0,40 of 3,70, hand 0,21, swing 3 0, place 4, lift 0,00, given way 0,00, in the way turn, explore, v 0,0
+  beside a mirror: hero hidden in 9 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+  street suit: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+  rooms heavy: camera in a wall at (70.90, 0.76, -234.53), hero (70.00, 0.19, -233.00), yaw -23 pitch -32, boom 2,04 of 4,10, hand 0,40, swing 0 0, place -1, lift 0,00, given way 0,00, in the way col_market_hall, explore
+  rooms heavy: camera in a wall at (70.82, 0.78, -234.52), hero (70.00, 0.19, -233.00), yaw -21 pitch -32, boom 1,99 of 4,10, hand 0,35, swing 0 0, place -1, lift 0,00, given way 0,00, in the way col_market_hall, explore
+  rooms heavy: camera in a wall at (70.74, 0.79, -234.52), hero (70.00, 0.19, -233.00), yaw -20 pitch -32, boom 1,96 of 4,10, hand 0,30, swing 0 0, place -1, lift 0,00, given way 0,00, in the way col_market_hall, explore
+  rooms heavy: camera in a wall at (70.66, 0.80, -234.51), hero (70.00, 0.19, -233.00), yaw -18 pitch -32, boom 1,92 of 4,10, hand 0,26, swing 0 0, place -1, lift 0,00, given way 0,00, in the way col_market_hall, explore
+  rooms heavy: camera in a wall at (70.60, 0.82, -234.49), hero (70.00, 0.19, -233.00), yaw -17 pitch -32, boom 1,87 of 4,10, hand 0,23, swing 0 0, place -1, lift 0,00, given way 0,00, in the way col_shop_counter, explore
+  rooms heavy: camera jumps 1,16 m from (-94.95, 2.73, 55.79) to (-95.45, 2.30, 54.69), hero (-96.50, 0.19, 53.40), turn 1,6, boom 1,74 of 4,10, hand 0,23, swing 4 13, place 4, lift 0,00, given way 0,00, in the way col_arcade_cabinet, explore, v 0,0
+  rooms heavy: hero not seen (0 of 7 points, drawn True) from (-99.71, 1.74, 52.26), hero (-96.50, 0.19, 53.40), yaw 95 pitch -3, boom 3,22 of 4,10, hand 0,94, swing -16 0, place 3, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms heavy: hero not seen (0 of 7 points, drawn True) from (-99.33, 1.78, 52.79), hero (-96.50, 0.19, 53.40), yaw 97 pitch -2, boom 2,77 of 4,10, hand 0,78, swing -10 0, place 3, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms heavy: hero not seen (0 of 7 points, drawn True) from (-99.04, 1.79, 53.15), hero (-96.50, 0.19, 53.40), yaw 99 pitch -2, boom 2,49 of 4,10, hand 0,62, swing -6 0, place -1, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms heavy: hero not seen (0 of 7 points, drawn True) from (-98.86, 1.80, 53.25), hero (-96.50, 0.19, 53.40), yaw 101 pitch -1, boom 2,32 of 4,10, hand 0,46, swing -8 0, place -1, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms heavy: camera jumps 0,82 m from (-98.86, 1.80, 53.25) to (-97.69, 1.84, 53.23), hero (-96.50, 0.19, 53.40), turn 2,1, boom 1,15 of 4,10, hand 0,34, swing -12 1, place 2, lift 0,00, given way 0,00, in the way col_arcade_hall, explore, v 0,0
+  rooms heavy: hero hidden in 0 pictures by a lens closer than .8 m, in 4 by something in between, in 0 by standing outside the picture
+  street heavy: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+PASS  rooms person: camera never in a wall or a body (0 and 0 of 3841 pictures)   t=364,5
+PASS  rooms person: the player is seen in 99,9 % of the pictures (middle of the body only: 99,9 %)   t=364,5
+PASS  rooms person: largest jump of the camera 0,19 m   t=364,5
+PASS  street person: camera never in a wall or a body (0 and 0 of 1740 pictures)   t=364,5
+PASS  street person: the player is seen in 99,9 % of the pictures (middle of the body only: 99,9 %)   t=364,5
+PASS  street person: largest jump of the camera 0,24 m   t=364,5
+PASS  rooms suit: camera never in a wall or a body (0 and 0 of 3857 pictures)   t=364,5
+FAIL  rooms suit: the player is seen in 99,5 % of the pictures (middle of the body only: 99,4 %)   t=364,5   [step / , hero (-11.62, 0.02, 107.00) v 0 flying False form Suit health 220 energy 119 dead False, foes 0, locked False, scale 1]
+PASS  rooms suit: largest jump of the camera 0,29 m   t=364,5
+PASS  beside a mirror: camera never in a wall or a body (0 and 0 of 2020 pictures)   t=364,5
+PASS  beside a mirror: the player is seen in 99,5 % of the pictures (middle of the body only: 99,5 %)   t=364,5
+PASS  beside a mirror: largest jump of the camera 0,26 m   t=364,5
+PASS  street suit: camera never in a wall or a body (0 and 0 of 1762 pictures)   t=364,5
+PASS  street suit: the player is seen in 100,0 % of the pictures (middle of the body only: 100,0 %)   t=364,5
+PASS  street suit: largest jump of the camera 0,15 m   t=364,5
+FAIL  rooms heavy: camera never in a wall or a body (8 and 0 of 3874 pictures)   t=364,5   [step / , hero (-11.62, 0.02, 107.00) v 0 flying False form Suit health 220 energy 119 dead False, foes 0, locked False, scale 1]
+PASS  rooms heavy: the player is seen in 99,9 % of the pictures (middle of the body only: 99,9 %)   t=364,5
+FAIL  rooms heavy: largest jump of the camera 1,16 m   t=364,5   [step / , hero (-11.62, 0.02, 107.00) v 0 flying False form Suit health 220 energy 119 dead False, foes 0, locked False, scale 1]
+PASS  street heavy: camera never in a wall or a body (0 and 0 of 1500 pictures)   t=364,5
+PASS  street heavy: the player is seen in 100,0 % of the pictures (middle of the body only: 100,0 %)   t=364,5
+PASS  street heavy: largest jump of the camera 0,18 m   t=364,5

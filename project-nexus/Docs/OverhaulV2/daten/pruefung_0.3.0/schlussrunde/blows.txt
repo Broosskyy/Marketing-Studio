@@ -1,0 +1,37 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 4646, median 17,8 ms, p95 91,1 ms, p99 130,8 ms, average fps 38,4, v-sync off
+main thread median 15,8 ms, graphics card median 8,0 ms, desktop 1920x1200
+memory 647 MiB
+passed 30, failed 0, errors 0
+
+PASS  gun_light: Light (was Light)   t=17,0
+PASS  gun_weakspot: Critical (was Critical)   t=20,0
+PASS  gun_person: Light (was Light)   t=23,1
+PASS  blade_medium: Medium (was Medium)   t=26,1
+PASS  blade_heavy: Heavy (was Heavy)   t=29,2
+PASS  kill: Kill (was Kill)   t=32,9
+PASS  kill_person: Kill (was Kill)   t=36,4
+PASS  shield: Shield (was Shield)   t=39,5
+PASS  shield_arm: Shield (was Shield)   t=42,6
+PASS  armour: Armour (was Armour)   t=45,8
+PASS  immune: Immune (was Immune)   t=48,9
+PASS  power_energy: Medium (was Medium)   t=51,8
+PASS  power_blast: Medium (was Medium)   t=54,7
+PASS  power_shock: Medium (was Medium)   t=57,6
+PASS  power_frost: Medium (was Medium)   t=60,4
+PASS  power_gravity: Medium (was Medium)   t=63,2
+PASS  power_time: Medium (was Medium)   t=66,0
+PASS  a heavy blow moves everybody away from it: skitter 6,3 m, lancer 0,8 m, lancer_back 0,9 m, trooper 5,4 m, brute 0,1 m   t=93,0
+PASS  light ones fly further than heavy ones   t=93,0
+PASS  ten fast hits make one figure (1 on screen, it says 140 of 140)   t=95,9
+PASS  figures can be switched off (0 on screen)   t=97,3
+PASS  hero, parried: Parried (was Parried)   t=105,5
+PASS  hero, blocked: Blocked (was Blocked)   t=108,9
+PASS  hero, ring_in_parry_window: Blocked (was Blocked)   t=111,5
+PASS  hero, guard_broken: Broken (was Broken)   t=114,9
+PASS  hero, guard_empty: Broken (was Broken)   t=118,1
+PASS  hero, shield_holds: Medium (was Medium)   t=120,7
+PASS  hero, shield_gone: Medium (was Medium)   t=123,2
+PASS  hero, body: Medium (was Medium)   t=125,7
+PASS  hero, downed: Kill (was Kill)   t=128,6

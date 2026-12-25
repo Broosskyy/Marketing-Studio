@@ -1,0 +1,57 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1800x810, quality Medium
+no frames
+main thread median not measured, graphics card median not measured, desktop 1920x1200
+memory 589 MiB
+passed 45, failed 0, errors 0
+
+  screen 1800x810, 2,11 pixels per dp, 853x384 dp, class Strong, level Medium, a simulation on Windows and not a phone
+PASS  the game takes this start for a handheld   t=7,7
+PASS  5.5 inch, 16:9 (640x360 dp): 12 variants without overlaps (0) or parts outside (0), the longest way of a thumb is 359 dp (Fly swap)   t=7,7
+PASS  6.1 inch, 19.5:9 (780x360 dp): 12 variants without overlaps (0) or parts outside (0), the longest way of a thumb is 387 dp (Foot skill4)   t=7,7
+PASS  6.5 inch, 20:9 (819x384 dp): 12 variants without overlaps (0) or parts outside (0), the longest way of a thumb is 387 dp (Foot skill4)   t=7,8
+PASS  7 inch, 21:9 (960x411 dp): 12 variants without overlaps (0) or parts outside (0), the longest way of a thumb is 387 dp (Foot skill4)   t=7,8
+PASS  8 inch tablet (960x600 dp): 12 variants without overlaps (0) or parts outside (0), the longest way of a thumb is 457 dp (Foot skill4)   t=7,8
+PASS  11 inch tablet (1280x800 dp): 12 variants without overlaps (0) or parts outside (0), the longest way of a thumb is 457 dp (Foot skill4)   t=7,8
+PASS  title: every button is a finger wide and inside   t=8,4
+PASS  nothing of the pad is left in the menu   t=8,4
+PASS  settings_game: every button is a finger wide and inside   t=19,9
+PASS  settings_controls: every button is a finger wide and inside   t=20,7
+PASS  settings_keys: every button is a finger wide and inside   t=21,5
+PASS  settings_picture: every button is a finger wide and inside   t=22,3
+PASS  settings_sound: every button is a finger wide and inside   t=23,5
+PASS  settings_access: every button is a finger wide and inside   t=24,3
+PASS  settings_about: every button is a finger wide and inside   t=25,0
+PASS  settings_touch: every button is a finger wide and inside   t=26,2
+PASS  a drag that starts on a button scrolls (1,00 to 0,75) and does not press it   t=27,4
+PASS  a slider follows the finger (look speed 1,0 to 1,9)   t=28,5
+PASS  the editor opens   t=40,1
+PASS  a button is dragged to another place ((781.20, 152.00) to (631.20, 302.00))   t=40,5
+PASS  the editor closes   t=40,7
+PASS  the place is still there after loading the settings (Foot.jump:-150,150;)   t=40,7
+PASS  one tap brings the usual places back   t=51,9
+PASS  eight situations can be changed, the controls of the editor cover no button   t=54,1
+PASS  the editor closes again   t=54,3
+PASS  collection: every button is a finger wide and inside   t=55,4
+PASS  skip: every button is a finger wide and inside   t=56,7
+PASS  pad_right: 17 buttons, none on another one, none too small    t=58,8
+PASS  pad_left: 17 buttons, none on another one, none too small    t=59,2
+PASS  pad_four_powers: 20 buttons, none on another one, none too small    t=59,6
+PASS  the button in the corner pauses   t=60,0
+PASS  pause: every button is a finger wide and inside   t=60,6
+PASS  map: every button is a finger wide and inside   t=72,5
+PASS  a tap on the map picks a place in the list (Metro: Station Square, Fold Ring: arena) and does not travel   t=73,4
+PASS  inventory: every button is a finger wide and inside   t=74,5
+PASS  skills: every button is a finger wide and inside   t=75,3
+PASS  powers: every button is a finger wide and inside   t=76,5
+  TEXT 26_menu_shop: on top of each other: Gravel | Courier sidearm. Quick to draw, honest at close range. Ma...
+  TEXT 26_menu_shop: on top of each other: Owned | Courier sidearm. Quick to draw, honest at close range. Ma...
+PASS  shop: every button is a finger wide and inside   t=77,6
+PASS  craft: every button is a finger wide and inside   t=78,6
+PASS  journal: every button is a finger wide and inside   t=79,5
+PASS  help: every button is a finger wide and inside   t=80,5
+  TEXT 30_menu_atelier: too long for its box (123 x 96, letters 20 of 24): Dev mode in the city: off
+  TEXT 30_menu_atelier: outside of its button: Dev mode in the city: off
+PASS  atelier: every button is a finger wide and inside   t=85,1
+PASS  person: every button is a finger wide and inside   t=92,7
+PASS  training: every button is a finger wide and inside   t=99,4

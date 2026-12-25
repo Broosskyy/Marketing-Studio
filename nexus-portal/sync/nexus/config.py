@@ -80,12 +80,19 @@ class Sources:
             raise Stop('Kein Projektordner gefunden. In einstellungen.json unter "wurzeln" steht kein Ordner, der "Docs" enthält.')
         self.project = roots[0]
         self.main = roots[-1]
+        self.version = project_version(self.project)
         self.named = {}
         for name, s in rules['quellen'].items():
             base = self.project if s.get('wurzel', 'projekt') == 'projekt' else self.main
-            places = [base/p for p in (s['pfad'] if isinstance(s['pfad'], list) else [s['pfad']])]
+            places = [base/p.replace('{version}', self.version) for p in (s['pfad'] if isinstance(s['pfad'], list) else [s['pfad']])]
             self.named[name] = dict(s, folder=next((p for p in places if p.is_dir()), places[-1]))
-        self.version = project_version(self.project)
+
+    @property
+    def build(self):
+        """The Windows build of the present version: the kept one as soon as the version is in the archive, so that a later trial build never passes for it."""
+        builds = self.project/'Unity'/'Builds'
+        kept = builds/f'Archiv-{self.version}'/'Windows'
+        return kept if kept.is_dir() else builds/'Windows'
 
     def folder(self, name):
         return self.named[name]['folder']

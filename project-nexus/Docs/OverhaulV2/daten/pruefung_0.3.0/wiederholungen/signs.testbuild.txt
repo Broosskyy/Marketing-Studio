@@ -1,0 +1,29 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 28336, median 16,7 ms, p95 17,0 ms, p99 21,9 ms, average fps 59,5, v-sync off
+main thread median 8,3 ms, graphics card median 4,5 ms, desktop 1920x1200
+memory 677 MiB
+passed 21, failed 0, errors 0
+
+PASS  skitter: every attack is announced (leap 3x, 3 s)   t=13,7
+PASS  lancer: every attack is announced (charge 3x, 13 s)   t=28,0
+PASS  kite: every attack is announced (volley 4x, dive 3x, 17 s)   t=46,4
+PASS  brute: every attack is announced (slam 3x, throw 3x, 29 s)   t=76,2
+PASS  warden: every attack is announced (burst 3x, 8 s)   t=85,0
+PASS  hornet: every attack is announced (burst 7x, missile 3x, 33 s)   t=119,0
+PASS  trooper: every attack is announced (burst 3x, 9 s)   t=129,4
+PASS  breacher: every attack is announced (blast 4x, bash 3x, 20 s)   t=150,4
+PASS  marksman: every attack is announced (shot 3x, 13 s)   t=165,0
+PASS  engineer: every attack is announced (grenade 3x, pistol 7x, 20 s)   t=186,3
+PASS  turret: every attack is announced (burst 3x, 7 s)   t=195,0
+PASS  hound: every attack is announced (pounce 3x, breath 3x, 22 s)   t=217,7
+PASS  wraith: every attack is announced (cut 3x, marks 12x, 35 s)   t=253,9
+PASS  elite: every attack is announced (nova 1x, burst 1x, 8 s)   t=262,9
+PASS  an attack from behind shows an arrow at the edge (True) and takes a little longer (True)   t=265,8
+PASS  nine enemies around the hero: at most 4 attack at once (allowed 4)   t=291,2
+PASS  postmaster: every attack is announced (stamp 2x, sweep 2x, lunge 2x, cards 11x, beam 3x, dive 3x, post 12x, vent 2x, 64 s)   t=356,5
+PASS  mawgrid: every attack is announced (charge 1x, bite 6x, stomp 1x, tail 4x, beam 4x, volley 1x, rain 18x, dive 1x, 117 s)   t=482,6
+PASS  no sign hides behind the hero (47 of 20591 pictures)   t=484,5
+  650 announced attacks, 1 of them while the machine stuttered: not judged
+PASS  every announced attack gives a fair warning (all)   t=484,5
+PASS  no attack came without a sign (none)   t=484,5

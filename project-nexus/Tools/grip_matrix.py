@@ -8,7 +8,7 @@ COLS = [('weapon turned in the hand deg', 8, 'Schräg', '°'), ('right palm mm',
         ('left wrist deg', 35, 'Gelenk l.', '°'), ('muzzle off target deg', 1, 'Lauf', '°'), ('deepest in the body mm', 10, 'Tiefe', ''),
         ('hand off its arm mm', 1, 'Arm', ''), ('wrist wrung deg', 60, 'Drehung', '°')]
 NAMES = dict(ready='bereit', walk='gehen', run='laufen', sprint='sprinten', crouch='ducken', jump='springen', dodge='ausweichen', aim='zielen', aim_up='hoch', aim_down='tief', aim_side='seitwärts', shot='Schuss',
-             reload_10='Laden 10', reload_20='Laden 20', reload_35='Laden 35', reload_50='Laden 50', reload_60='Laden 60', reload_78='Laden 78', hover='schweben', hover_aim='schw. zielen', fly='fliegen', change='verwandeln')
+             reload_10='Laden 10', reload_20='Laden 20', reload_35='Laden 35', reload_50='Laden 50', reload_60='Laden 60', reload_78='Laden 78', hover='schweben', hover_aim='schw. zielen', fly='fliegen', look_a='ansehen 1', look_b='ansehen 2', change='verwandeln')
 
 
 def font(size, bold=False):

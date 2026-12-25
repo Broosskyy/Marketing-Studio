@@ -1,0 +1,73 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 5847, median 16,7 ms, p95 16,7 ms, p99 18,1 ms, average fps 58,8, v-sync off
+main thread median 5,1 ms, graphics card median 4,2 ms, desktop 1920x1200
+memory 686 MiB
+passed 36, failed 0, errors 0
+
+PASS  the Atelier lists the five pilots   t=12,2
+PASS  the pilot a opens   t=15,6
+PASS  the hero of the game waits outside and is not lost   t=15,6
+PASS  at least five completely different beings stand on one field   t=15,6
+PASS  all of them are the same class with another plan   t=15,6
+PASS  every body has its own look   t=15,6
+=     Juno: human, 1.8 m, 62 kg, Flesh, run 5.2 m/s, sockets juno 11, abilities storm corona, renderers 23, triangles 205280
+=     Tessel: geometric, 2.1 m, 260 kg, Crystal, run 4.6 m/s, sockets tessel 7, abilities closing_figure, renderers 27, triangles 5486
+=     Murmur: swarm, 1.9 m, 9 kg, Swarm, run 6.2 m/s, sockets murmur 2, abilities thousand_errands, renderers 1, triangles 3360
+=     Rill: liquid, 1.7 m, 190 kg, Liquid, run 5.4 m/s, sockets rill 4, abilities undertow, renderers 17, triangles 16740
+=     Thimble: smallfolk, 0.3 m, 0.6 kg, Metal, run 2.1 m/s, sockets thimble 6, abilities loud_little, renderers 9, triangles 28036
+=     Sedge: plant, 2.5 m, 210 kg, Plant, run 5.7 m/s, sockets sedge 7, abilities rootrise lantern_oath, renderers 25, triangles 23740
+PASS  Juno moves in its own way   t=19,8
+PASS  Juno is hurt and stays a body   t=20,9
+=     Juno: speed reached 5.2 of 5.2 m/s, leap 1.2 m
+PASS  Tessel moves in its own way   t=23,1
+PASS  Tessel is hurt and stays a body   t=24,4
+=     Tessel: speed reached 4.6 of 4.6 m/s, leap 1.4 m
+PASS  Murmur moves in its own way   t=26,6
+PASS  Murmur is hurt and stays a body   t=29,7
+=     Murmur: speed reached 6.2 of 6.2 m/s, leap 1.9 m
+PASS  Rill moves in its own way   t=31,9
+PASS  Rill is hurt and stays a body   t=32,9
+=     Rill: speed reached 5.4 of 5.4 m/s, leap 1.0 m
+PASS  Thimble moves in its own way   t=35,1
+PASS  Thimble is hurt and stays a body   t=36,1
+=     Thimble: speed reached 2.1 of 2.1 m/s, leap 0.2 m
+PASS  Sedge moves in its own way   t=38,3
+PASS  Sedge is hurt and stays a body   t=39,6
+=     Sedge: speed reached 5.7 of 5.7 m/s, leap 1.9 m
+=     course Juno: gate 1.8 s, wall 3.8 s, trench 5.6 s, climbing
+=     course Tessel: gate no, wall no, trench no, on foot
+PASS  Tessel does not fit through the low gate   t=60,0
+=     course Murmur: gate 1.0 s, wall 2.0 s, trench 3.4 s, flying
+PASS  Murmur gets through the low gate   t=63,4
+=     course Rill: gate 1.8 s, wall 3.6 s, trench 5.0 s, flat climbing
+PASS  Rill gets through the low gate   t=68,4
+=     course Thimble: gate 2.5 s, wall 7.7 s, trench 12.8 s, flat climbing
+PASS  Thimble gets through the low gate   t=81,2
+=     course Sedge: gate 1.7 s, wall 3.3 s, trench 4.8 s, climbing
+PASS  Juno casts Storm Chain   t=87,7
+=     Juno: Storm Chain did 108 damage, target moved 0.0 m
+PASS  Tessel casts Closing Figure   t=90,7
+=     Tessel: Closing Figure did 121 damage, target moved 0.0 m
+PASS  Murmur casts A Thousand Errands   t=94,1
+=     Murmur: A Thousand Errands did 84 damage, target moved 0.0 m
+PASS  Rill casts Undertow   t=96,4
+=     Rill: Undertow did 59 damage, target moved 0.6 m
+PASS  Thimble casts Loud Little   t=98,3
+=     Thimble: Loud Little did 57 damage, target moved 1.4 m
+PASS  Sedge casts Rootrise   t=101,2
+=     Sedge: Rootrise did 82 damage, target moved 0.0 m
+=     Juno (1.8 m) fills 49 % of the picture height, near plane 0.120 m
+PASS  Juno is neither a dot nor a wall in its own view   t=102,7
+=     Tessel (2.1 m) fills 47 % of the picture height, near plane 0.140 m
+PASS  Tessel is neither a dot nor a wall in its own view   t=103,4
+=     Murmur (1.9 m) fills 49 % of the picture height, near plane 0.127 m
+PASS  Murmur is neither a dot nor a wall in its own view   t=104,1
+=     Rill (1.7 m) fills 47 % of the picture height, near plane 0.113 m
+PASS  Rill is neither a dot nor a wall in its own view   t=104,8
+=     Thimble (0.3 m) fills 47 % of the picture height, near plane 0.020 m
+PASS  Thimble is neither a dot nor a wall in its own view   t=105,5
+=     Sedge (2.5 m) fills 47 % of the picture height, near plane 0.167 m
+PASS  Sedge is neither a dot nor a wall in its own view   t=106,2
+PASS  nothing went wrong on the way   t=106,2
+PASS  leaving gives the hero, the view and the sky back   t=107,6

@@ -1,0 +1,53 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+no frames
+main thread median not measured, graphics card median not measured, desktop 1920x1200
+memory 634 MiB
+passed 41, failed 0, errors 0
+
+PASS  the title menu opens the online game   t=7,4
+PASS  practice starts its own server   t=8,2
+PASS  Domination: a room opens   t=9,1
+PASS  Domination: the match starts   t=9,5
+  TEXT 04_practice_dom: on top of each other: Bot Cobble | Bot Mortar
+PASS  Domination: others are visible (10 bodies)   t=25,2
+PASS  Domination: computer players are marked   t=25,2
+PASS  Domination: the own body moves (44 m) and shoots (38)   t=25,2
+PASS  Domination: picture and prediction stay together (0,27 m)   t=25,2
+PASS  Domination: prediction error is small (mean 0,0000 m, max 0,01 m)   t=25,2
+PASS  Domination: the match ends with a result   t=25,2
+PASS  Domination: the result page opens   t=25,2
+PASS  Domination: practice pays nothing   t=25,2
+PASS  Breakwater: a room opens   t=26,4
+PASS  Breakwater: the match starts   t=26,9
+PASS  Breakwater: others are visible (11 bodies)   t=42,5
+PASS  Breakwater: computer players are marked   t=42,5
+PASS  Breakwater: the own body moves (10 m) and shoots (36)   t=42,5
+PASS  Breakwater: picture and prediction stay together (0,05 m)   t=42,5
+PASS  Breakwater: prediction error is small (mean 0,0002 m, max 0,08 m)   t=42,5
+PASS  Breakwater: the match ends with a result   t=42,5
+PASS  Breakwater: the result page opens   t=42,5
+PASS  Breakwater: practice pays nothing   t=42,5
+PASS  this computer hosts a server   t=43,8
+PASS  a private room has a code   t=44,6
+PASS  a second client joins with the code   t=44,7
+PASS  hosted match: the match starts   t=45,6
+PASS  hosted match: others are visible (10 bodies)   t=70,6
+PASS  hosted match: computer players are marked   t=70,6
+PASS  hosted match: the own body moves (33 m) and shoots (73)   t=70,6
+PASS  hosted match: picture and prediction stay together (0,12 m)   t=70,6
+PASS  hosted match: prediction error is small (mean 0,0001 m, max 0,05 m)   t=70,6
+PASS  hosted match: the match ends with a result   t=70,6
+PASS  hosted match: the result page opens   t=70,6
+  TEXT 15_online_match_result: on top of each other: 2 | Wren
+  TEXT 15_online_match_result: on top of each other: 3 | Overtime: the next point decides
+  TEXT 15_online_match_result: on top of each other: Overtime: the next point decides | 1
+PASS  both clients have the same result (YBHCLL-MPSQF-1 8:7 0:3/1/3 1:2/2/2 2:2/1/2 3:4/1/4 4:0/1/0 5:0/2/0 6:3/2/3 7:0/2/0 8:0/2/0 9:1/1/1)   t=70,6
+PASS  the server pays both   t=70,6
+PASS  the room is back in the lobby   t=75,5
+PASS  friends and party work through the menu   t=76,8
+PASS  buying costs online credits (587 to 407)   t=79,1
+  TEXT 18_online_sell: on top of each other: Rare | Put up for auction
+PASS  the auction is listed   t=82,0
+PASS  the title menu is back   t=84,5
+PASS  the single player hero is back   t=84,5

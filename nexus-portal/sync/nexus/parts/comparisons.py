@@ -137,6 +137,9 @@ def reload(c):
               body='In 0.2.4 wurden zwei Augenblicke des Nachladens gemessen, heute sind es sechs. Verglichen ist jeweils der schlechteste. Die linke Hand fehlt in diesem Vergleich: Sie verlässt die Waffe heute absichtlich, um das Magazin zu holen, ihr Abstand sagt deshalb nichts über einen Fehler aus.', tags=['Waffen', '0.2.4', c.version], data={'metrics': metrics})
 
 
+UNLIKE = ('show',)      # these parts load other things in every version, their times say nothing about faster or slower
+
+
 def frames(c):
     """Frame times of the versions that were measured alone. The new version only joins when it has been measured alone, too."""
     times, metrics = quality.frame_times(c), []
@@ -148,6 +151,20 @@ def frames(c):
     if metrics:
         c.add('vergleich-bildzeiten', 'vergleiche', 'vergleich', 'Bildzeiten: 0.2.3 und 0.2.4', origin='messung', stage='implementiert', version='0.2.4', sort=5, captured=reports.iso(c.changed(c.docs/quality.AUDIT)), summary=judged[0] if judged else 'Drei Teile des Spiels, beide Versionen einzeln gemessen.', tags=['Leistung', '0.2.3', '0.2.4'],
               body=f'16,7 ms je Bild sind 60 Bilder je Sekunde. „95 %“ heißt: 95 von 100 Bildern waren schneller. Gemessen auf einem PC mit RTX 5060 in 1920 × 1080, Stufe Ultra.\n\n**{c.version}:** '+quality.timing_state(c), data={'metrics': metrics})
+    now = quality.timed_groups(quality.alone(c)[0])
+    before = quality.timed_groups(quality.alone(c, '0.2.4')[0]) if c.version != '0.2.4' else {}
+    metrics, files = [], quality.alone(c)[1]
+    for (part, level), runs in now.items():
+        old = before.get((part, level))
+        if not old or part in UNLIKE:
+            continue
+        for column, word in (('median ms', 'Mitte'), ('p95 ms', '95 %'), ('p99 ms', '99 %')):
+            x, y = quality.middle(old, column), quality.middle(runs, column)
+            if x is not None and y is not None:
+                metrics.append({'name': f'{dict(quality.TIMED).get(part, quality.NAMES.get(part, part))}: Bildzeit, {word}', 'before': x, 'after': y, 'unit': 'ms', 'better': 'low', 'source': quality.origin(runs)+' je Version'})
+    if metrics:
+        c.add('vergleich-bildzeiten-neu', 'vergleiche', 'vergleich', f'Bildzeiten: 0.2.4 und {short(c.version)}', origin='messung', stage='implementiert', version=c.version, sort=4, captured=reports.iso(max(m.time for m in files)), summary='Beide Versionen abwechselnd auf demselben PC gemessen, sonst lief nichts.', tags=['Leistung', '0.2.4', c.version],
+              body='16,7 ms je Bild sind 60 Bilder je Sekunde. „95 %“ heißt: 95 von 100 Bildern waren schneller. Gemessen auf einem PC mit RTX 5060 in 1920 × 1080, Stufe Ultra. Kämpfe verlaufen jedes Mal etwas anders. Das Atelier fehlt hier, weil der Prüfteil in beiden Versionen verschieden viele Modelle lädt.', data={'metrics': metrics})
 
 
 def build(c):

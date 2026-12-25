@@ -10,7 +10,7 @@ FIRST = {'A': r'pilota/\d+_lineup\.png', 'B': r'pilotb/\d+_together\.png', 'C': 
 
 def last_round(c, parts):
     """One sentence per part of the last test round. A report from before the build is called that."""
-    built = reports.built(c.sources.project/'Unity')
+    built = reports.built(c.sources.build)
     out = []
     for p in parts:
         r = c.report(p)

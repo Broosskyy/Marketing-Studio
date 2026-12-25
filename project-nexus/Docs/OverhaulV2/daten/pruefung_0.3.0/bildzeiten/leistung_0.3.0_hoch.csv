@@ -1,0 +1,5 @@
+build;part;level;quality;run;median ms;p95 ms;p99 ms;main thread ms;graphics card ms;memory MiB
+0.3.0;districts;3;High;0;5.4;11.2;14.0;4.7;3.1;642
+0.3.0;districts;3;High;1;5.3;11.4;14.6;4.7;3.0;638
+0.3.0;opening;3;High;0;8.1;11.3;14.8;7.3;3.3;676
+0.3.0;opening;3;High;1;8.0;11.7;15.2;7.0;3.2;675

@@ -1,0 +1,99 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 15443, median 16,7 ms, p95 50,5 ms, p99 144,8 ms, average fps 41,1, v-sync off
+main thread median 14,0 ms, graphics card median 7,8 ms, desktop 1920x1200
+memory 933 MiB
+passed 90, failed 0, errors 0
+
+PASS  en: the page Game of the settings has its own title (Game)   t=18,2
+PASS  en: the page Controls of the settings has its own title (Controls)   t=18,5
+PASS  en: the page Keys of the settings has its own title (Keys)   t=19,5
+PASS  en: the page Picture of the settings has its own title (Picture)   t=20,4
+PASS  en: the page Sound of the settings has its own title (Sound)   t=20,7
+PASS  en: the page Access of the settings has its own title (Accessibility)   t=21,2
+PASS  en: the page About of the settings has its own title (About)   t=21,6
+PASS  en: the first hint of a line appears alone: [move] drive   t=89,4
+PASS  en: the first hint of a line appears alone: [move] drive   t=90,3
+PASS  en: the first hint of a line appears alone: [move] drive   t=91,1
+PASS  en: the first hint of a line appears alone: [move] walk   t=92,0
+PASS  en: the first hint of a line appears alone: [move] ride   t=92,8
+PASS  en: the first hint of a line appears alone: [jump] jump, again in the air   t=93,7
+PASS  en: the first hint of a line appears alone: [fire] mine   t=94,5
+PASS  en: the first hint of a line appears alone: [move] move   t=95,4
+PASS  en: the first hint of a line appears alone: [suit] suit up   t=96,3
+PASS  en: the first hint of a line appears alone: [jump] in the air starts flight   t=97,1
+PASS  en: the first hint of a line appears alone: [boost] boost   t=98,0
+PASS  en: the first hint of a line appears alone: [aim] aim   t=98,9
+PASS  en: the first hint of a line appears alone: [inventory] opens inventory and skills. The workbench is in the Parcel Garage   t=99,7
+PASS  en: the first hint of a line appears alone: [jump] skip   t=100,6
+PASS  en: the first hint of a line appears alone: [ascend] calls the Ascended form once the ultimate charge is high enough   t=101,4
+PASS  en: the first hint of a line appears alone: [use] board the car   t=102,3
+PASS  en: the first hint of a line appears alone: [boost] boost   t=103,1
+PASS  en: the first hint of a line appears alone: [Suit]   t=107,5
+PASS  en: the first hint of a line appears alone: [Jump]   t=111,1
+PASS  en: the first hint of a line appears alone: [Flight]   t=112,0
+PASS  en: the first hint of a line appears alone: [Hand]   t=112,9
+PASS  en: the first hint of a line appears alone: [Boost]   t=113,7
+PASS  en: the first hint of a line appears alone: [Ascend]   t=114,6
+PASS  en: the first hint of a line appears alone: [Bag]   t=115,4
+PASS  en: the first hint of a line appears alone: [Map]   t=116,3
+PASS  en: the first hint of a line appears alone: [Aim]   t=117,1
+PASS  en: the first hint of a line appears alone: [Fire]   t=118,0
+PASS  en: the first hint of a line appears alone: [Blade]   t=118,8
+PASS  en: the first hint of a line appears alone: [Dash]   t=119,7
+PASS  en: the page of the test bench opens   t=194,5
+PASS  every sound and model has a name   t=195,6
+PASS  en: pilot a opens   t=199,8
+PASS  en: pilot b opens   t=201,3
+PASS  en: pilot e opens   t=202,6
+PASS  en: pilot f opens   t=204,0
+PASS  en: pilot g opens   t=205,4
+PASS  en: the proving ground opens   t=209,2
+  English: fading while the picture was taken: Your save was damaged and cannot be loaded. A copy was kept. (1) | Meridian (1)
+PASS  English: 15620 texts in 679 states at 1920x1080, text size 0, smallest letters 21,0 (Every model, effect and sound), weakest contrast 3,3 (Ultra)   t=210,3
+PASS  de: the page Game of the settings has its own title (Spiel)   t=212,6
+PASS  de: the page Controls of the settings has its own title (Steuerung)   t=212,9
+PASS  de: the page Keys of the settings has its own title (Tasten)   t=213,4
+PASS  de: the page Picture of the settings has its own title (Bild)   t=213,9
+PASS  de: the page Sound of the settings has its own title (Ton)   t=214,1
+PASS  de: the page Access of the settings has its own title (Bedienhilfen)   t=214,4
+PASS  de: the page About of the settings has its own title (Über das Spiel)   t=214,7
+PASS  de: the first hint of a line appears alone: [move] fahren   t=289,5
+PASS  de: the first hint of a line appears alone: [move] fahren   t=290,3
+PASS  de: the first hint of a line appears alone: [move] fahren   t=291,2
+PASS  de: the first hint of a line appears alone: [move] gehen   t=292,0
+PASS  de: the first hint of a line appears alone: [move] fahren   t=292,9
+PASS  de: the first hint of a line appears alone: [jump] springen, in der Luft noch einmal   t=293,7
+PASS  de: the first hint of a line appears alone: [fire] abbauen   t=297,1
+PASS  de: the first hint of a line appears alone: [move] bewegen   t=298,0
+PASS  de: the first hint of a line appears alone: [suit] Anzug anlegen   t=298,8
+PASS  de: the first hint of a line appears alone: [jump] in der Luft startet den Flug   t=299,7
+PASS  de: the first hint of a line appears alone: [boost] Schub   t=300,5
+PASS  de: the first hint of a line appears alone: [aim] zielen   t=301,4
+PASS  de: the first hint of a line appears alone: [inventory] öffnet Inventar und Fertigkeiten. Die Werkbank steht in der Paketgarage   t=302,3
+PASS  de: the first hint of a line appears alone: [jump] überspringen   t=303,1
+PASS  de: the first hint of a line appears alone: [ascend] ruft die Energieform, sobald genug Ultimate-Ladung da ist   t=303,9
+PASS  de: the first hint of a line appears alone: [use] ins Auto einsteigen   t=304,8
+PASS  de: the first hint of a line appears alone: [boost] Schub   t=305,6
+PASS  de: the first hint of a line appears alone: [Anzug]   t=306,6
+PASS  de: the first hint of a line appears alone: [Springen]   t=307,4
+PASS  de: the first hint of a line appears alone: [Flug]   t=308,3
+PASS  de: the first hint of a line appears alone: [Hand]   t=309,1
+PASS  de: the first hint of a line appears alone: [Schub]   t=309,9
+PASS  de: the first hint of a line appears alone: [Aufstieg]   t=310,8
+PASS  de: the first hint of a line appears alone: [Tasche]   t=311,6
+PASS  de: the first hint of a line appears alone: [Karte]   t=312,5
+PASS  de: the first hint of a line appears alone: [Zielen]   t=313,3
+PASS  de: the first hint of a line appears alone: [Feuer]   t=314,1
+PASS  de: the first hint of a line appears alone: [Klinge]   t=315,0
+PASS  de: the first hint of a line appears alone: [Ausweichen]   t=315,8
+PASS  de: the page of the test bench opens   t=373,7
+PASS  every sound and model has a name   t=374,7
+PASS  de: pilot a opens   t=378,3
+PASS  de: pilot b opens   t=379,6
+PASS  de: pilot e opens   t=380,8
+PASS  de: pilot f opens   t=382,1
+PASS  de: pilot g opens   t=383,4
+PASS  de: the proving ground opens   t=386,9
+  Deutsch: fading while the picture was taken: Dein Spielstand ist beschädigt und lässt sich nicht laden... (1) | Fahrzeug aus dem Wasser geborgen (1)
+PASS  Deutsch: 15620 texts in 680 states at 1920x1080, text size 0, smallest letters 21,0 (Gegner, Kräfte und Kombos), weakest contrast 3,3 (Ultra)   t=387,9

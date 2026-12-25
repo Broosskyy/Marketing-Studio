@@ -1,0 +1,8 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 601, median 16,7 ms, p95 29,3 ms, p99 87,6 ms, average fps 48,4, v-sync off
+main thread median 17,3 ms, graphics card median 6,3 ms, desktop 1920x1200
+memory 674 MiB
+passed 1, failed 0, errors 0
+
+PASS  54 strips were drawn   t=20,7

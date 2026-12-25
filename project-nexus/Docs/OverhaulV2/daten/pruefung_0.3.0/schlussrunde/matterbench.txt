@@ -1,0 +1,151 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 4975, median 16,7 ms, p95 16,7 ms, p99 30,6 ms, average fps 54,0, v-sync off
+main thread median 3,3 ms, graphics card median 2,6 ms, desktop 1920x1200
+memory 681 MiB
+passed 14, failed 0, errors 0
+
+  AMD Ryzen 5 5500 , 12 threads, NVIDIA GeForce RTX 5060, measured under load beside other work
+PASS  blocks: restored   t=20,9
+PASS  smooth: restored   t=28,8
+# AMD Ryzen 5 5500 , 12 threads, NVIDIA GeForce RTX 5060, measured under load beside other work
+technique;what;value;unit
+blocks;chunks shown;39;count
+blocks;ground of one chunk;0.56;ms
+blocks;corners per shown chunk;2857;count
+blocks;triangles per shown chunk;1428;count
+blocks;mesh memory per shown chunk;117.2;KB
+blocks;cells in memory per chunk;8.0;KB
+blocks;draw calls for the whole ruin, shadows included;162;count
+blocks;main thread per frame, more than an empty sky;-0.89;ms
+blocks;graphics card per frame, more than an empty sky;-1.73;ms
+blocks;cells changed per blow of 2.2 m;38;count
+blocks;rules per blow (rights, hold, history);0.59;ms
+blocks;chunks redrawn per blow;3.3;count
+blocks;copy per chunk;0.030;ms
+blocks;mesh per chunk;0.183;ms
+blocks;upload per chunk;0.016;ms
+blocks;collider per chunk;0.221;ms
+blocks;assign per chunk;0.014;ms
+blocks;whole blow at once on the main thread, median;1.52;ms
+blocks;whole blow at once on the main thread, worst;12.63;ms
+blocks;network: request;17;bytes
+blocks;network: changed cells;51;bytes
+blocks;save after all blows;2368;bytes
+blocks;save per changed cell;1.55;bytes
+blocks;with worker threads: blow to finished picture and collider, median;50;ms
+blocks;physics: turning all 39 colliders as one body;0.115;ms
+blocks;2000 rays against the ground;2.52;ms
+blocks;restore of everything;13.41;ms
+smooth;chunks shown;40;count
+smooth;ground of one chunk;16.56;ms
+smooth;corners per shown chunk;908;count
+smooth;triangles per shown chunk;784;count
+smooth;mesh memory per shown chunk;41.1;KB
+smooth;cells in memory per chunk;8.0;KB
+smooth;draw calls for the whole ruin, shadows included;170;count
+smooth;main thread per frame, more than an empty sky;-0.97;ms
+smooth;graphics card per frame, more than an empty sky;-1.62;ms
+smooth;cells changed per blow of 2.2 m;58;count
+smooth;rules per blow (rights, hold, history);0.55;ms
+smooth;chunks redrawn per blow;3.4;count
+smooth;copy per chunk;0.035;ms
+smooth;mesh per chunk;0.670;ms
+smooth;upload per chunk;0.020;ms
+smooth;collider per chunk;0.158;ms
+smooth;assign per chunk;0.022;ms
+smooth;whole blow at once on the main thread, median;3.13;ms
+smooth;whole blow at once on the main thread, worst;7.41;ms
+smooth;network: request;17;bytes
+smooth;network: changed cells;157;bytes
+smooth;save after all blows;6365;bytes
+smooth;save per changed cell;2.86;bytes
+smooth;with worker threads: blow to finished picture and collider, median;50;ms
+smooth;physics: turning all 40 colliders as one body;0.116;ms
+smooth;2000 rays against the ground;1.37;ms
+smooth;restore of everything;2.75;ms
+pieces 30;cutting, once and beforehand;19.3;ms
+pieces 30;mesh memory;108.3;KB
+pieces 30;triangles;600;count
+pieces 30;blow of 2.2 m on the main thread;5.87;ms
+pieces 30;pieces that come loose;3;count
+pieces 30;draw calls broken, more than whole;129;count
+pieces 30;physics step while they fall, mean of the first 50;0.39;ms
+pieces 30;physics step, worst;2.47;ms
+pieces 30;seconds until all sleep (-1: not within 6);0.4;s
+pieces 30;network: which pieces are loose;4;bytes
+pieces 30;network: where they came to rest;30;bytes
+pieces 60;cutting, once and beforehand;7.2;ms
+pieces 60;mesh memory;255.6;KB
+pieces 60;triangles;1456;count
+pieces 60;blow of 2.2 m on the main thread;2.84;ms
+pieces 60;pieces that come loose;10;count
+pieces 60;draw calls broken, more than whole;252;count
+pieces 60;physics step while they fall, mean of the first 50;0.18;ms
+pieces 60;physics step, worst;0.48;ms
+pieces 60;seconds until all sleep (-1: not within 6);2.1;s
+pieces 60;network: which pieces are loose;8;bytes
+pieces 60;network: where they came to rest;100;bytes
+pieces 150;cutting, once and beforehand;22.8;ms
+pieces 150;mesh memory;735.8;KB
+pieces 150;triangles;4276;count
+pieces 150;blow of 2.2 m on the main thread;7.56;ms
+pieces 150;pieces that come loose;32;count
+pieces 150;draw calls broken, more than whole;622;count
+pieces 150;physics step while they fall, mean of the first 50;0.24;ms
+pieces 150;physics step, worst;0.52;ms
+pieces 150;seconds until all sleep (-1: not within 6);4.5;s
+pieces 150;network: which pieces are loose;19;bytes
+pieces 150;network: where they came to rest;320;bytes
+pieces 400;cutting, once and beforehand;75.2;ms
+pieces 400;mesh memory;2314.1;KB
+pieces 400;triangles;13714;count
+pieces 400;blow of 2.2 m on the main thread;22.37;ms
+pieces 400;pieces that come loose;84;count
+pieces 400;draw calls broken, more than whole;1594;count
+pieces 400;physics step while they fall, mean of the first 50;0.38;ms
+pieces 400;physics step, worst;0.85;ms
+pieces 400;seconds until all sleep (-1: not within 6);4.3;s
+pieces 400;network: which pieces are loose;50;bytes
+pieces 400;network: where they came to rest;840;bytes
+PASS  1000 objects: they are drawn   t=39,2
+PASS  1000 instanced: they are drawn   t=41,8
+PASS  1000 chunks: they are drawn   t=44,4
+PASS  1000 chunks far, two metre cells: they are drawn   t=46,9
+PASS  10000 objects: they are drawn   t=49,6
+PASS  10000 instanced: they are drawn   t=52,1
+PASS  10000 chunks: they are drawn   t=54,7
+PASS  10000 chunks far, two metre cells: they are drawn   t=57,2
+PASS  50000 instanced: they are drawn   t=59,9
+PASS  50000 chunks: they are drawn   t=62,6
+PASS  50000 chunks far, two metre cells: they are drawn   t=65,2
+# AMD Ryzen 5 5500 , 12 threads, NVIDIA GeForce RTX 5060, measured under load beside other work
+blocks;how;main thread per frame ms;graphics card per frame ms;draw calls;set pass calls
+1000;objects;2.90;2.11;4398;63
+1000;instanced;2.58;2.10;1;48
+1000;chunks;2.51;2.04;9;48
+1000;chunks far, two metre cells;2.50;2.00;6;49
+10000;objects;6.42;2.56;39547;104
+10000;instanced;2.79;2.65;110;49
+10000;chunks;2.51;2.19;159;48
+10000;chunks far, two metre cells;2.49;2.04;30;48
+50000;instanced;3.27;4.78;571;49
+50000;chunks;2.54;2.85;290;48
+50000;chunks far, two metre cells;2.48;2.16;34;49
+# AMD Ryzen 5 5500 , 12 threads, NVIDIA GeForce RTX 5060, measured under load beside other work, view radius 96 m, 8 chunks in work at once, 2 ms of the main thread per frame
+speed m/s;chunks made per second;most waiting;main thread per frame ms;longest frame ms;chunks at once;mesh memory MB;ground complete ahead
+7;14;16;2.9;16.8;157;2.8;yes
+40;73;16;3.0;16.8;189;3.1;yes
+120;219;50;3.4;17.0;453;7.8;yes
+340;53;786;2.9;16.7;201;3.4;no, 97 % of frames with a hole 48 m ahead
+# AMD Ryzen 5 5500 , 12 threads, NVIDIA GeForce RTX 5060, measured under load beside other work
+what;cells;edge of a cell on a planet of 6000 km radius km;one step ms;strike ms;save bytes
+planet;1536;543;0.029;0.55;8906
+planet;6144;271;0.126;0.21;33289
+planet;24576;136;0.540;0.79;114862
+planet;98304;68;2.094;3.07;382302
+planet;393216;34;8.092;12.11;1256213
+heat in a cube of 64 m with cells of 4 m;4096;;0.021;;
+heat in a cube of 64 m with cells of 2 m;32768;;0.144;;
+heat in a cube of 64 m with cells of 1 m;262144;;1.268;;
+PASS  no errors in the log   t=100,9

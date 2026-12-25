@@ -30,7 +30,7 @@ Stand 24. Dezember 2026. Ersetzt die Fassung vom 23. Dezember ([Archiv](archiv/M
 | Fähigkeiten | ① 15 Kräfte, 27 Talente | ④ Pilot F: eine Schnittstelle für alle Arten | ③ vorhandene Kräfte umstellen ⑤ Familien nach und nach | ⑥ Fähigkeiten kombinieren ⑦ eigene bauen |
 | Kampf, Gegner, Bosse | ① Trupps, Elite, drei Bosse | ② Trefferwirkung, Ton ④ Pilot B: drei Wesen, ein Gegner; Pilot G: 0,3 bis 30 m | ⑤ Bosse mit eigenen Regeln | ⑥ Titanen, gegnerische Zivilisationen |
 | Waffen, Ausrüstung | ① neun Schusswaffen, vier Nahkampfwaffen, 14 Gegenstandsarten | ② Griffe, Halterungen ④ Tragen ohne Hände | ⑤ sichtbare Ausrüstung, Qualität, Sets | ⑥ wachsende Artefakte |
-| Verwandlungen | ① vier Zustände | ② Regelkern für beliebige Formen (113 Einheitentests bestanden, noch nicht ans Spiel angeschlossen) | ③ Anschluss ⑤ ausgewählte Piloten | ⑥ Formen zum Bauen, Reisen, Erkunden |
+| Verwandlungen | ① vier Zustände | ② Regelkern für beliebige Formen (Einheitentests bestanden, noch nicht ans Spiel angeschlossen) | ③ Anschluss ⑤ ausgewählte Piloten | ⑥ Formen zum Bauen, Reisen, Erkunden |
 | Welten, Dimensionen | ① Meridian mit Umland, Terrassen, sechs Kapitel | ④ Pilot C: Wechsel ohne Verlust | ③ Pakete je Welt statt eines Blocks ⑤ zweite vollwertige Welt | ⑥ Welten beeinflussen sich ⑦ veränderbare Naturgesetze |
 | Bauen, Zerstören | ① Insel aus 64 × 48 × 64 Blöcken | ④ Pilot D: abbauen, sammeln, Neues daraus machen | ⑤ Bauorte in den Welten | ⑥ eigene Welten teilen ⑦ Planeten, neue Realitäten |
 | Physik | ① Kollision, Fahrzeuge | ④ Kosten von Trümmern und Größen messen | ⑤ zerstörbare Bereiche | ⑦ Zerstörung im großen Maßstab |

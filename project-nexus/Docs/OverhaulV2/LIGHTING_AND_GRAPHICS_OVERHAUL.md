@@ -2,6 +2,53 @@
 
 Gemessen im echten Windows-Build, Profil *Ultra*, 29 Orte zu fünf Uhrzeiten, dieselben Kameras vorher und nachher. Wert = mittlere Helligkeit (Median) von 0 bis 255. Unter 40 erkennt man Wege und Gegner nur noch schwer.
 
+<!-- 0.3 -->
+## Ergebnis in 0.3
+
+**49 zu dunkle Ansichten in 0.2.3, 41 in 0.2.4, 0 in 0.3**, jeweils von 145. Mehr als 30 % fast schwarze Fläche haben noch 2 statt 52 Ansichten.
+
+| Ort | 13 Uhr 0.2.3 | 13 Uhr 0.3 | 22 Uhr 0.2.3 | 22 Uhr 0.2.4 | 22 Uhr 0.3 | fast schwarz 22 Uhr, 0.3 |
+|---|---:|---:|---:|---:|---:|---:|
+| Concord-Platz | 156 | 148 | 26 | 38 | 69 | 3 % |
+| Altstadt | 160 | 153 | 16 | 20 | 49 | 8 % |
+| Wohnblöcke | 155 | 146 | 34 | 22 | 61 | 8 % |
+| Bahnhofsplatz | 118 | 124 | 34 | 32 | 70 | 23 % |
+| Hafen | 97 | 121 | 16 | 18 | 54 | 10 % |
+| Zollhof | 128 | 131 | 21 | 18 | 53 | 4 % |
+| Werke | 150 | 148 | 18 | 24 | 51 | 16 % |
+| Technikviertel | 173 | 159 | 52 | 36 | 68 | 5 % |
+| Straße vor der Wohnung | 56 | 76 | 15 | 5 | 44 | 32 % |
+| Wildnis | 134 | 129 | 19 | 27 | 58 | 2 % |
+| Schlucht, Eingang | 121 | 129 | 9 | 9 | 55 | 1 % |
+| Schlucht, Lager | 138 | 134 | 8 | 7 | 44 | 3 % |
+| Paketgarage | 101 | 98 | 76 | 77 | 89 | 4 % |
+| Spielhalle | 60 | 61 | 36 | 26 | 55 | 22 % |
+| Laden | 93 | 87 | 24 | 26 | 67 | 6 % |
+| Wohnung | 61 | 75 | 52 | 48 | 61 | 3 % |
+| Teehaus | 57 | 56 | 49 | 51 | 47 | 26 % |
+| Zollamt | 49 | 64 | 36 | 30 | 50 | 4 % |
+| Tresor | 51 | 66 | 35 | 40 | 60 | 31 % |
+| Bahnhofshalle | 95 | 101 | 15 | 19 | 81 | 7 % |
+| Bahnsteig | 29 | 74 | 7 | 4 | 55 | 18 % |
+| Labor | 141 | 110 | 77 | 64 | 90 | 6 % |
+| Gießerei | 19 | 95 | 3 | 5 | 73 | 13 % |
+| Kuppel | 32 | 66 | 5 | 4 | 48 | 2 % |
+| Metro | 65 | 74 | 34 | 67 | 74 | 2 % |
+| Undercroft, Eingang | 46 | 58 | 11 | 44 | 58 | 21 % |
+| Undercroft, Ventil | 46 | 54 | 6 | 55 | 54 | 2 % |
+| Undercroft, Spiegel | 38 | 47 | 7 | 35 | 46 | 23 % |
+| Undercroft, Maschine | 54 | 55 | 15 | 55 | 55 | 12 % |
+
+Rohdaten: [0.2.3](daten/light_vorher.csv), [0.2.4](daten/light_nachher_0.2.4.csv), [0.3](daten/light_0.3.csv).
+
+**Noch nicht erreicht:**
+
+- **Gegner heben sich nicht überall ab:** In 93 von 108 Ansichten ist der Unterschied zum Hintergrund groß genug, in 15 nicht. Elf davon sind nachts um 22 Uhr: Concord-Platz, Altstadt, Wohnblöcke, Hafen, Zollhof, das Lager in der Schlucht, das Dach der Post und die Bahnhofshalle. Am Tag betrifft es einzelne Ansichten in den Wohnblöcken, im Lager, in der Bahnhofshalle und in der Kuppel. Von Lauf zu Lauf wechseln einige davon, die Zahl blieb zweimal bei 15.
+- **Drei Orte haben nachts noch große dunkle Flächen:** Straße vor der Wohnung 32 %, Tresor 31 %, Teehaus 26 %. Der Grenzwert liegt bei 35 %.
+
+Im Grenzwert sind außerdem 134 weitere Ansichten, die nicht zur Vergleichsreihe gehören.
+<!-- /0.3 -->
+
 ## Ergebnis
 
 **49 von 145 Ansichten waren zu dunkel, in 0.2.4 sind es 41.** Der Unterschied kommt vom behobenen Fehler unter der Stadt. Alles andere ist noch so dunkel wie vorher und wird in Phase 1 bearbeitet. Kleine Unterschiede bei den übrigen Orten sind Schwankungen durch Wolken, Verkehr und Leuchtbilder, keine Verbesserung.

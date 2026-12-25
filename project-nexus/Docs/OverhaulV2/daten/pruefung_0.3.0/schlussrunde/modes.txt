@@ -1,0 +1,38 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 1465, median 16,7 ms, p95 26,6 ms, p99 66,7 ms, average fps 53,0, v-sync off
+main thread median 8,3 ms, graphics card median 10,4 ms, desktop 1920x1200
+memory 654 MiB
+passed 31, failed 0, errors 0
+
+PASS  title opens   t=12,5
+PASS  collection opens   t=12,7
+PASS  training opens its settings   t=14,8
+PASS  tactical rules forbid flight   t=15,3
+PASS  training opens every power (27 skills)   t=16,6
+PASS  three opponents in the ring: Skitter (3, damage so far 23)   t=17,8
+PASS  three opponents in the ring: Lancer (3, damage so far 32)   t=19,0
+PASS  three opponents in the ring: Kite (3, damage so far 41)   t=20,3
+PASS  three opponents in the ring: Brute (3, damage so far 59)   t=21,5
+PASS  three opponents in the ring: Trooper (3, damage so far 59)   t=22,7
+PASS  three opponents in the ring: Breacher (3, damage so far 59)   t=24,0
+PASS  three opponents in the ring: Marksman (3, damage so far 59)   t=25,2
+PASS  three opponents in the ring: Engineer (3, damage so far 59)   t=26,5
+PASS  three opponents in the ring: Warden (3, damage so far 18)   t=27,7
+PASS  three opponents in the ring: Hornet (3, damage so far 27)   t=28,9
+PASS  three opponents in the ring: Brass hound (3, damage so far 36)   t=30,1
+PASS  three opponents in the ring: Fold wraith (3, damage so far 39)   t=31,3
+PASS  damage is measured (18 for 18 lost)   t=31,6
+PASS  opponents stand still when asked to   t=31,6
+PASS  training leaves the story profile alone   t=31,6
+PASS  creative island is entered   t=35,0
+PASS  creative island is saved   t=35,0
+PASS  creative mode has plenty of material   t=35,0
+PASS  creative mode leaves the story profile alone   t=35,0
+PASS  journal opens   t=37,1
+PASS  settings appear in German   t=37,6
+PASS  aiming stays on after one press   t=38,0
+PASS  a second press ends it   t=38,0
+PASS  colours and text size change   t=38,0
+PASS  and change back   t=38,0
+PASS  menus and modes ran without an error   t=38,0

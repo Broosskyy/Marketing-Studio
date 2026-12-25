@@ -1,8 +1,8 @@
 # Nexus Ascension
 
-Open-World-Actionspiel in Unity 6 (URP, C#), Version 0.2.4. Schauplatz ist die Hafenstadt Meridian, Hauptfigur ist die Kurierin Juno Varr mit dem Exoanzug HALCYON. Modelle, Texturen, Klänge und Musik entstehen mit eigenen Skripten. Fremd sind drei Dinge: das Körpermodell von MakeHuman und die Gesichtsausdrücke von Mika Suominen (beide CC0) als Grundlage aller Menschen und Anzüge sowie die Schriften Jost und Barlow Condensed (SIL Open Font License).
+Open-World-Actionspiel in Unity 6 (URP, C#), Version 0.3.0. Schauplatz ist die Hafenstadt Meridian, Hauptfigur ist die Kurierin Juno Varr mit dem Exoanzug HALCYON. Modelle, Texturen, Klänge und Musik entstehen mit eigenen Skripten. Fremd sind drei Dinge: das Körpermodell von MakeHuman und die Gesichtsausdrücke von Mika Suominen (beide CC0) als Grundlage aller Menschen und Anzüge sowie die Schriften Jost und Barlow Condensed (SIL Open Font License).
 
-**Stand Dezember 2026: Das Spiel läuft in Unity 6000.3.31f1 und als Windows-Build.** Ein Testbot spielt alle 21 Testteile darin durch, macht echte Screenshots und misst Bildzeiten (siehe [Gemessene Bildzeiten](#gemessene-bildzeiten)). Von Menschen ist es noch nicht durchgespielt. Alle Bilder in `Docs/previews` sind weiterhin Blender-Vorschauen der Modelle, echte Spielbilder erzeugt `build.ps1 -Test` in `Unity/Shots`.
+**Stand Dezember 2026: Das Spiel läuft in Unity 6000.3.31f1 und als Windows-Build.** Ein Testbot spielt 68 Prüfteile darin durch, macht echte Screenshots und misst Bildzeiten (siehe [Gemessene Bildzeiten](#gemessene-bildzeiten)). Von Menschen ist es noch nicht durchgespielt. Was 0.3.0 gebracht hat und was fehlt, steht im [Ergebnis von Phase 1](Docs/OverhaulV2/PHASE_1_ERGEBNIS.md). Alle Bilder in `Docs/previews` sind weiterhin Blender-Vorschauen der Modelle, echte Spielbilder erzeugt `build.ps1 -Test` in `Unity/Shots`.
 
 ## Starten
 
@@ -47,19 +47,21 @@ Was erst geplant ist, steht getrennt davon: der aktuelle Vorschlag im [Masterpla
 
 ## Was geprüft ist
 
-„Unity“ meint den fertigen Windows-Build, gespielt vom Testbot auf einem PC (Windows 11, GeForce RTX 5060): 574 Prüfungen in 21 Teilen bestanden, alle auf demselben Build 0.2.4. „Simulation“ meint das eigene Programm in `Tools/sim`, das den Spielcode mit vereinfachter Physik ausführt.
+„Unity“ meint den fertigen Windows-Build, gespielt vom Testbot auf einem PC (Windows 11, GeForce RTX 5060): 1.623 von 1.647 Prüfungen in 68 Teilen bestanden, alle auf demselben unveränderten Build 0.3.0. Die übrigen 24 stehen einzeln im [Ergebnis von Phase 1](Docs/OverhaulV2/PHASE_1_ERGEBNIS.md). „Simulation“ meint das eigene Programm in `Tools/sim`, das den Spielcode mit vereinfachter Physik ausführt.
 
 | Bereich | Umgesetzt | Geprüft |
 |---|---|---|
-| Spielregeln, Wirtschaft, Rätsel, Netzkern | ja | 105 automatische Tests in Unity bestanden, darunter Prüfungen der Modelle |
-| Geschichte, Akt 1 mit Nebengeschichten und zweitem Durchgang | ja | Unity: Kapitel 1 bis 6 (104 Prüfungen), Nebengeschichten (59), Wiederholung (89) |
-| Kampf, Bewegung, Kräfte, Truppen, Postmeister | ja | Unity: 135 Prüfungen. Das Duell mit dem Postmeister gewinnt ein verwundbarer Bot |
-| Stadt, Innenräume, Aktivitäten, Menüs, Modi, Figuren, Effekte | ja | Unity: 187 Prüfungen, Talente und Kräfte dabei mit echten Klicks in den Menüs |
-| Online-Modus | fünf Modi, Konten, Handel | Simulation: 41 Prüfungen. Dazu getrennte Server- und Clientprozesse auf einem Rechner mit künstlicher Verzögerung und Paketverlust, Absturztest. Nie über ein echtes Netz |
+| Spielregeln, Wirtschaft, Rätsel, Netzkern | ja | 278 automatische Tests in Unity bestanden, darunter Prüfungen der Modelle |
+| Geschichte, Akt 1 mit Nebengeschichten und zweitem Durchgang | ja | Unity: Kapitel 1 bis 6 (104 Prüfungen), Nebengeschichten (59), Wiederholung (89), dazu die Kapitel 2 bis 6 am Stück mit Niederlagen und Kontrollpunkten (184) |
+| Kampf, Bewegung, Kräfte, Truppen, Postmeister | ja | Unity: 239 von 241 Prüfungen. Das Duell mit dem Postmeister gewinnt ein verwundbarer Bot |
+| Bewegung, Waffenhaltung, Kamera, Licht | ja | Unity: gemessen, 22 Prüfungen verfehlen den Grenzwert. Vergleiche: [Bewegung](Docs/OverhaulV2/MOVEMENT_AND_ANIMATION_OVERHAUL.md), [Waffen](Docs/OverhaulV2/WEAPON_GRIP_AUDIT.md), [Licht](Docs/OverhaulV2/LIGHTING_AND_GRAPHICS_OVERHAUL.md), [Kamera](Docs/OverhaulV2/CORE_GAMEPLAY_QUALITY.md) |
+| Stadt, Innenräume, Aktivitäten, Menüs, Modi, Figuren | ja | Unity: alle Prüfungen bestanden, Talente und Kräfte dabei mit echten Klicks in den Menüs |
+| Sieben Versuche für fremde Wesen, Fähigkeiten, Welten und Materie | nur im Atelier, kein fertiger Inhalt | Unity: alle 167 Prüfungen bestanden. [Ergebnisse](Docs/OverhaulV2/MULTIVERSE_PILOT_PROJECTS.md) |
+| Online-Modus | fünf Modi, Konten, Handel | Unity: 41 Prüfungen auf einem Rechner. Dazu getrennte Server- und Clientprozesse auf einem Rechner mit künstlicher Verzögerung und Paketverlust, Absturztest. Nie über ein echtes Netz |
 | Shader | ja | in Unity kompiliert, Aussehen anhand der Screenshots geprüft |
-| Geräusche und Musik | ja | nie angehört. Gesprochene Dialoge fehlen, es gibt Untertitel und Lippenbewegung |
-| Touch und Controller | ja, Touch nicht im Online-Modus | ohne Gerät ungetestet |
-| Leistung und Grafikprofile | ja | Stufe Ultra auf einem PC gemessen. Schwächere Grafikkarten, Laptops und Handys: nicht gemessen |
+| Geräusche und Musik | ja | von keinem Menschen angehört. Technisch geprüft: Schritte passen zu den Füßen, nichts ist übersteuert. Gesprochene Dialoge fehlen, es gibt Untertitel und Lippenbewegung |
+| Touch und Controller | ja | auf dem PC nachgestellt, 112 Prüfungen für Touch. Mit echtem Handy oder Controller ungetestet |
+| Leistung und Grafikprofile | ja | alle sieben Stufen auf einem PC gemessen. Schwächere Grafikkarten, Laptops und Handys: nicht gemessen |
 | Übersetzung | Deutsch und Englisch vollständig | Quelltext: kein Text ohne Eintrag (`Tools/loc_check.py`). Unity: Prüfteil `texts` liest alle Menüs, Anzeigen und Dialoge in beiden Sprachen. Von Menschen noch nicht gelesen |
 | Windows-Build | ja | gebaut und gespielt |
 | Builds für Android und Browser | Skripte vorhanden | **noch nie gebaut** |
@@ -69,20 +71,20 @@ Wie schwer und wie lang sich das Spiel für Menschen anfühlt, ist offen. In den
 
 ## Gemessene Bildzeiten
 
-Windows-Build, 1920 × 1080, Stufe Ultra, ohne V-Sync, GeForce RTX 5060, ein Lauf je Teil mit Version 0.2.3. „p99“ heißt: 99 von 100 Bildern waren schneller fertig. Zwischen zwei Läufen schwanken die Werte um rund ein bis zwei Millisekunden.
+Windows-Build von Version 0.3.0, 1920 × 1080, Stufe Ultra, ohne V-Sync, GeForce RTX 5060, sonst lief nichts am PC. „p99“ heißt: 99 von 100 Bildern waren schneller fertig. Bei mehreren Läufen steht hier der mittlere.
 
-| Bereich | Mittelwert (Median) | p95 | p99 |
-|---|---|---|---|
-| Stadt | 4,6 ms | 11,0 ms | 15,1 ms |
-| Orte und Innenräume | 6,0 ms | 14,4 ms | 18,7 ms |
-| Eröffnung mit Flug und Boss Mawgrid | 7,6 ms | 18,2 ms | 21,5 ms |
-| Waffen, Fähigkeiten, Fahrzeuge | 8,2 ms | 11,9 ms | 18,5 ms |
-| Truppenkampf | 8,6 ms | 13,4 ms | 19,5 ms |
-| Duell mit dem Postmeister | 10,5 ms | 17,2 ms | 20,3 ms |
-| Kapitel 3 | 7,9 ms | 18,3 ms | 21,6 ms |
-| Atelier, Laden neuer Modelle | 4,0 ms | 6,8 ms | 56,2 ms |
+| Bereich | Läufe | Median | p95 | p99 |
+|---|---|---|---|---|
+| Stadt | 3 | 4,6 ms | 10,0 ms | 14,9 ms |
+| Orte und Innenräume | 3 | 6,2 ms | 14,6 ms | 19,4 ms |
+| Eröffnung mit Flug und Boss Mawgrid | 3 | 9,1 ms | 16,7 ms | 20,9 ms |
+| Waffen, Fähigkeiten, Fahrzeuge | 1 | 8,6 ms | 10,2 ms | 18,2 ms |
+| Truppenkampf | 1 | 8,8 ms | 12,2 ms | 18,2 ms |
+| Duell mit dem Postmeister | 1 | 10,4 ms | 15,1 ms | 19,3 ms |
+| Kapitel 3 | 1 | 7,6 ms | 18,7 ms | 22,5 ms |
+| Atelier, Laden neuer Modelle | 3 | 4,3 ms | 7,0 ms | 82,4 ms |
 
-60 Bilder pro Sekunde (16,7 ms) hält das Spiel damit meistens, in Kämpfen fallen einzelne Bilder darunter. Gebremst wird vom Hauptprozessor, nicht von der Grafikkarte. Beim Wechsel der Modelle im Atelier ruckelt es sichtbar.
+Auf der Stufe Hoch bleiben in Stadt, Innenräumen und Eröffnung 95 von 100 Bildern unter 12 ms und 99 von 100 unter 16 ms, das reicht für 60 Bilder pro Sekunde (16,7 ms). Auf Ultra fallen einzelne Bilder darunter. Gebremst wird vom Hauptprozessor, nicht von der Grafikkarte. Beim Wechsel der Modelle im Atelier ruckelt es sichtbar. Den Vergleich mit 0.2.4 und alle Stufen zeigt [Kerngefühl und Leistung](Docs/OverhaulV2/CORE_GAMEPLAY_QUALITY.md#leistung).
 
 ## Vorher und nachher
 

@@ -1,0 +1,8 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 7081, median 17,4 ms, p95 53,1 ms, p99 87,4 ms, average fps 41,4, v-sync off
+main thread median 15,2 ms, graphics card median 7,0 ms, desktop 1920x1200
+memory 724 MiB
+passed 0, failed 1, errors 0
+
+FAIL  enemies stand out from what is behind them (difference 20 in brightness or 14 in colour, on average or along 60 % of the outline) in 93 of 108 views, on average alone in 64; weak: plaza_center 22.0h 15 m 52.5/56.4 outline 48.3 %, plaza_center 22.0h 30 m 51.9/61.3 outline 35.7 %, oldtown_center 22.0h 15 m 67.6/75.8 outline 40.5 %, blocks_center 13.0h 30 m 90.5/106.0 outline 44.2 %, blocks_center 22.0h 30 m 66.0/50.8 outline 30.8 %, harbour_center 22.0h 5 m 63.7/55.6 outline 49.6 %, harbour_center 22.0h 15 m 63.6/60.3 outline 50.9 %, customs_yard 22.0h 5 m 72.9/62.2 outline 48.7 %, customs_yard 22.0h 15 m 66.7/68.7 outline 56.3 %, gorge_camp 17.4h 30 m 86.0/93.7 outline 41.5 %, gorge_camp 22.0h 30 m 71.8/75.9 outline 49.2 %, post_roof 22.0h 15 m 68.1/69.0 outline 57.4 %, station_inside 13.0h 5 m 70.2/75.9 outline 51.3 %, station_inside 22.0h 5 m 81.2/74.4 outline 58.5 %, dome_inside 17.4h 15 m 85.3/96.6 outline 56.7 %   t=179,6   [step / , hero (-3003.00, 1.02, -46.00) v 0 flying False form Suit health 220 energy 130 dead False, foes 0, locked False, scale 1]

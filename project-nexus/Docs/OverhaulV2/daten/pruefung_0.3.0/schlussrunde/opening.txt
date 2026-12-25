@@ -1,0 +1,24 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 9339, median 18,9 ms, p95 42,0 ms, p99 56,6 ms, average fps 43,5, v-sync off
+main thread median 17,6 ms, graphics card median 6,8 ms, desktop 1920x1200
+memory 708 MiB
+passed 13, failed 0, errors 0
+
+PASS  intro ends and control is returned   t=21,8
+PASS  reaching the edge advances the quest   t=25,9
+PASS  suit-up completes   t=28,3
+PASS  flight starts from the roof   t=31,4
+PASS  the anomaly opens   t=34,2
+PASS  creatures can be defeated   t=43,9
+PASS  swarm step completes   t=43,9
+  TEXT 10_combat: leaves the screen: Skitter defeated
+  TEXT 11_slam: on top of each other: Skitter defeated | Skitter defeated
+  TEXT 11_slam: on top of each other: Skitter defeated | Lancer defeated
+  TEXT 11_slam: on top of each other: Lancer defeated | Skitter defeated
+PASS  landing shockwave counts   t=47,6
+PASS  Mawgrid appears   t=53,0
+PASS  boss reaches phase two (invulnerable test hero)   t=189,6
+PASS  boss can be defeated (invulnerable test hero)   t=213,9
+PASS  chest gives loot   t=221,1
+PASS  opening is stored as finished   t=222,8

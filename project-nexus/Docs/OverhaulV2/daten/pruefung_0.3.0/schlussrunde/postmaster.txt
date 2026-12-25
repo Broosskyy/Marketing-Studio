@@ -1,0 +1,11 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 12862, median 16,7 ms, p95 25,6 ms, p99 33,9 ms, average fps 54,9, v-sync off
+main thread median 12,9 ms, graphics card median 6,3 ms, desktop 1920x1200
+memory 674 MiB
+passed 3, failed 0, errors 0
+
+  TEXT 02_post_enter: on top of each other: 434 m | Forty-one parcels, one lunch break, zero crashes. Halcyon...
+PASS  the vulnerable bot wins 3 of 3 duels: won in 75 s, lowest 63 %, 5 openings, 2 parries, 329 damage taken (Lunge 42 Stamp 138 Stalk 33 Sweep 38 Hover 48 Cards 30), flying 44 % of the time, 8,1 m away, dealt in % (Stalk 18 Lunge 17 Stamp 4 Open 23 Sweep 5 Rise 5 Hover 10 Dive 0 Call 10 Cards 2 Beam 6); won in 75 s, lowest 80 %, 6 openings, 2 parries, 162 damage taken (Cards 71 Rise 6 Hover 43 Stalk 42), flying 36 % of the time, 8,4 m away, dealt in % (Stalk 20 Cards 13 Stamp 4 Lunge 10 Open 40 Rise 0 Hover 6 Dive 2 Call 5); won in 73 s, lowest 84 %, 7 openings, 0 parries, 126 damage taken (Cards 59 Rise 6 Hover 15 Open 28 Stalk 6 Call 6 Lunge 6), fell off the roof 1x and flew back 1x, flying 59 % of the time, 7,9 m away, dealt in % (Stalk 18 Cards 7 Sweep 2 Lunge 13 Open 44 Rise 4 Hover 6 Call 7)   t=242,0
+PASS  attacks seen: Enter Stalk Lunge Stamp Open Sweep Rise Hover Dive Call Cards Beam   t=242,0
+PASS  the duel can be repeated   t=242,0

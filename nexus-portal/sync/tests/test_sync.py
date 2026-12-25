@@ -489,6 +489,16 @@ class Content(unittest.TestCase):
         self.assertEqual(count('pruefung-0.2.3'), int(whole[1]))
         self.assertTrue(count('pruefung-0.2.4') >= int(whole[2]) or f'{whole[2]} bestandenen' in self.items['pruefung-0.2.4'].body)
 
+    def test_new_frame_times_compare_like_with_like(self):
+        """Limits only at the level they are meant for, no comparison of parts that load other things in every version."""
+        i = self.items.get('vergleich-bildzeiten-neu')
+        if not i:
+            self.skipTest('the present version has not been measured beside 0.2.4')
+        self.assertFalse([m['name'] for m in i.data['metrics'] if m['name'].startswith('Atelier')])
+        self.assertTrue(all(m['before'] and m['after'] for m in i.data['metrics']))
+        for m in self.items[f'messung-bildzeiten-{self.c.version}'].data['metrics']:
+            self.assertEqual(m['limit'] is not None, 'Stufe Hoch: Bildzeit, 9' in m['name'], m['name'])
+
     def test_no_android_build(self):
         self.assertFalse([i.id for i in self.items.values() if i.kind == 'build' and i.data.get('platform', '').lower() == 'android'])
 

@@ -1,8 +1,8 @@
 # Waffen in der Hand: Prüfung und Lösung
 
-**Stand:** 24. Dezember 2026, Fassung 0.3 in Arbeit, Zweig `p1/grips`. Gemessen im Windows-Build dieses Zweigs, nicht auf Android: Schusswaffen und Nahaufnahmen auf `be7c18a`, Klingen auf `f8a01cd`. Dazwischen änderte sich nur die Trefferregel der Klingen.
+**Stand:** 25. Dezember 2026, Version 0.3.0. Schusswaffen und Klingen gemessen im endgültigen Windows-Build (`93b6a30`), nicht auf Android. Die Nahaufnahmen stammen von einem früheren Stand desselben Tages (`be7c18a`), die Griffdaten sind seitdem unverändert.
 
-**Kurz:** Die Hände liegen jetzt an den Griffen und der Schaft an der Schulter, bei Juno, HALCYON, BASALT, Gegnern, Postmaster und Mitspielern. 730 von 759 geprüften Haltungen halten alle Grenzwerte ein, 29 nicht. **Freigegeben ist nichts davon:** Das kann nur ein Mensch, der die Bilder und das Spiel ansieht.
+**Kurz:** Die Hände liegen jetzt an den Griffen und der Schaft an der Schulter, bei Juno, HALCYON, BASALT, Gegnern, Postmaster und Mitspielern. 737 von 759 geprüften Haltungen halten alle Grenzwerte ein, 22 nicht. **Freigegeben ist nichts davon:** Das kann nur ein Mensch, der die Bilder und das Spiel ansieht.
 
 ## Was falsch war und was heute gilt
 
@@ -26,33 +26,32 @@ Der Fehler mit der Hand steckt **auch in der veröffentlichten Fassung 0.2.4**. 
 
 | Wert | 0.2.4, schlechtester | 0.3, 95 % liegen unter | 0.3, schlechtester | Ziel |
 |---|---:|---:|---:|---:|
-| Waffe schräg in der Hand | 64° | 4,4° | 7,9° | 8° |
+| Waffe schräg in der Hand | 64° | 4,5° | 7,9° | 8° |
 | Rechte Handfläche zum Griff | 44 mm | 0 mm | 0 mm | 15 mm |
 | Linke Handfläche zum Kontakt, auch beim Nachladen | 650 mm | 0 mm | 29 mm | 20 mm |
 | Schaft zur Schultertasche beim Zielen | nicht gemessen | 22 mm | 22 mm | 25 mm |
-| Handgelenk gebeugt | 49° | 28° | 30° | 35° |
+| Handgelenk gebeugt | 49° | 27° | 35,4° | 35° |
 | Mündung zum Ziel | 5° | 0,0° | 0,0° | 1° |
-| Waffe im Körper | nicht gemessen | 9 mm | 41 mm | 10 mm |
+| Waffe im Körper | nicht gemessen | 8 mm | 41 mm | 10 mm |
 
-Gezählt sind drei Körper, elf Waffen-Zustände und je 21 bis 24 Haltungen. Die alten Werte stammen aus 396 Messungen mit zwölf Haltungen. Beim Schuss selbst weicht die Mündung bis 1,1° ab, das ist der Rückstoß. Während sich die Rüstung aufbaut, steckt die Waffe kurz bis 18 mm im Körper. Diese Haltung bewertet die Prüfung nicht. Die 0 mm der rechten Hand folgen aus der Bauweise: Die Waffe wird in die Hand gelegt. Ob die Finger gut schließen, zeigen nur die Bilder. In Bewegung schwanken die Werte von Lauf zu Lauf, beim Sprint bis 15 mm.
+Gezählt sind drei Körper, elf Waffen-Zustände und je 21 bis 24 Haltungen. Die alten Werte stammen aus 396 Messungen mit zwölf Haltungen. Beim Schuss selbst weicht die Mündung bis 1,2° ab, das ist der Rückstoß. Während sich die Rüstung aufbaut, steckt die Waffe kurz bis 17 mm im Körper. Diese Haltung bewertet die Prüfung nicht. Die 0 mm der rechten Hand folgen aus der Bauweise: Die Waffe wird in die Hand gelegt. Ob die Finger gut schließen, zeigen nur die Bilder. In Bewegung schwanken die Werte von Lauf zu Lauf, beim Sprint bis 15 mm.
 
 **Nicht im Grenzwert:**
 
 | Waffe | Körper | Was | Haltung | Schlechtester Wert |
 |---|---|---|---|---:|
-| GRAVEL | Juno | steckt im Körper | Zielen tief | 16,4 mm |
-| TRIAD Form 3 | Juno | steckt im Körper | Ausweichen | 12,1 mm |
-| GRAVEL | HALCYON | linke Handfläche | Ausweichen, Sprung | 29,3 mm |
+| GRAVEL | Juno | steckt im Körper | Zielen tief | 16,5 mm |
+| LONGSHORE | Juno | steckt im Körper | Sprint | 11,8 mm |
+| GRAVEL | HALCYON | linke Handfläche | Ausweichen, Sprung | 29,1 mm |
 | LARK | BASALT | steckt im Körper | Betrachten 2 | 10,5 mm |
 | LARK | BASALT | Unterarm verdreht | Betrachten 2 | 64,4° |
-| LARK, Evolution | BASALT | steckt im Körper | Betrachten 2 | 11,0 mm |
-| LARK, Evolution | BASALT | Unterarm verdreht | Betrachten 2 | 64,5° |
-| GRAVEL | BASALT | steckt im Körper | Schuss, Zielen seitwärts, Schweben und Zielen, Zielen, Zielen tief, Ausweichen, Sprint | 22,7 mm |
-| LONGSHORE | BASALT | steckt im Körper | Sprint, Zielen, Laufen, Zielen tief | 26,5 mm |
-| ARCLIGHT | BASALT | steckt im Körper | Betrachten 2, Laufen, Zielen tief | 16,6 mm |
-| TRIAD | BASALT | steckt im Körper | Sprint | 10,6 mm |
-| TRIAD Form 2 | BASALT | linke Handfläche | Gehen | 20,7 mm |
-| TRIAD Form 2 | BASALT | steckt im Körper | Zielen, Zielen seitwärts, Zielen hoch, Schweben und Zielen, Schuss, Zielen tief, Sprint | 40,8 mm |
+| LARK, Evolution | BASALT | steckt im Körper | Betrachten 2 | 12,0 mm |
+| LARK, Evolution | BASALT | Unterarm verdreht | Betrachten 2 | 64,3° |
+| GRAVEL | BASALT | steckt im Körper | Zielen seitwärts, Schweben und Zielen, Schuss, Zielen, Zielen tief | 26,1 mm |
+| GRAVEL | BASALT | linkes Handgelenk | Nachladen 78 % | 35,4° |
+| LONGSHORE | BASALT | steckt im Körper | Zielen, Zielen tief | 10,8 mm |
+| ARCLIGHT | BASALT | steckt im Körper | Betrachten 2 | 16,4 mm |
+| TRIAD Form 2 | BASALT | steckt im Körper | Zielen, Zielen seitwärts, Schuss, Zielen hoch, Schweben und Zielen, Zielen tief, Sprint | 40,8 mm |
 
 **Die Tiefenmessung war viermal blind und meldete 0 mm.** Zuletzt bei LONGSHORE und TRIAD Form 2, weil das Zielfernrohr die Waffe ausblendet. Seitdem gilt „nicht messbar“ als Fehler, und bei jedem Körper werden zur Gegenprobe zwei Waffen absichtlich in die Brust geschoben. Die Messung zeigt dort 87 bis 109 mm.
 
@@ -62,7 +61,7 @@ Jede Zelle als Zahl: [grips_nachher.csv](daten/grips_nachher.csv). Stand davor: 
 
 ## Nahkampf
 
-Alle 96 Schläge (vier Waffen, drei Körper, je acht) treffen das Ziel mit der sichtbaren Klinge, höchstens 178 mm daneben. Erlaubt sind 300 mm Zugabe zur Klinge. Niemand hinter dem Helden wird getroffen, außer bei Rundumschlägen. Mit einem Ruckler vor jedem Schlag (16 Schläge) und an einem Körper ohne Hände (8 Schläge) treffen auch alle, höchstens 267 mm daneben.
+Alle 96 Schläge (vier Waffen, drei Körper, je acht) treffen das Ziel mit der sichtbaren Klinge, höchstens 217 mm daneben. Erlaubt sind 300 mm Zugabe zur Klinge. Niemand hinter dem Helden wird getroffen, außer bei Rundumschlägen. Mit einem Ruckler vor jedem Schlag (16 Schläge) und an einem Körper ohne Hände (8 Schläge) treffen auch alle, höchstens 284 mm daneben.
 
 | Waffe | 0.2.4 | 0.3 | Sieht noch nicht gut aus |
 |---|---|---|---|
@@ -149,9 +148,9 @@ Die Matrix zeichnet `Tools/grip_matrix.py` aus der Tabelle.
 | Was | Wie schlimm |
 |---|---|
 | **TRIAD Form 2 bei BASALT:** Der Schaft steckt beim Zielen im rechten Oberarm | bis 41 mm. In der eigenen Kamera verdeckt, weil das Fernrohr die Waffe ausblendet. Für Mitspieler und im Fotomodus dürfte es sichtbar sein, dort nicht nachgesehen |
-| GRAVEL und LONGSHORE bei BASALT: dasselbe | 23 und 27 mm |
-| GRAVEL bei HALCYON: Linke Hand verliert beim Springen und Ausweichen die Pumpe | 24 und 29 mm |
-| LARK bei BASALT, Betrachten von der anderen Seite: Unterarm verdreht | 65° statt 60° |
+| GRAVEL und LONGSHORE bei BASALT: dasselbe | 26 und 11 mm |
+| GRAVEL bei HALCYON: Linke Hand verliert beim Springen und Ausweichen die Pumpe | 22 und 29 mm |
+| LARK bei BASALT, Betrachten von der anderen Seite: Unterarm verdreht | 64° statt 60° |
 | Die Stulpen von BASALT sind dicker als die Lücke zwischen Arm und Waffe | in fast allen Nahaufnahmen eng |
 | Linke Hand liegt von unten am Vordergriff, Daumen und Finger stehen teils ab, statt zu greifen | bei LARK, GRAVEL, LONGSHORE und ARCLIGHT sichtbar |
 | Arme beim Zielen fast gestreckt, vor allem bei Juno | wirkt steif, dafür gibt es keinen Grenzwert |

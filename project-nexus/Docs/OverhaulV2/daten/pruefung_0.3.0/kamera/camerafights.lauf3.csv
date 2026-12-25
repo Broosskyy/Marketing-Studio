@@ -1,0 +1,12 @@
+﻿scene;pictures;in a wall;in a body;player seen %;points of the body seen %;largest jump m;jumps over 0.5 m;turned by itself deg;trembling mm;largest trembling mm;boss and player in the picture %;back to a wall %;player seen with these %;player seen, with elbows %;stood aside;camera ms;camera ms at most;situations
+fight in the open;1762;0;0;98.4;85.3;0.406;0;0.0;33.7;612.2;;0.0;98.4;98.4;74;0.356;4.02;explore boss aim
+fight at a wall;1732;0;2;99.2;85.9;0.416;0;0.0;42.9;1066.5;;0.5;99.1;99.4;60;0.343;3.41;explore boss aim
+locked on;598;0;0;100.0;100.0;0.010;0;0.0;3.2;85.6;100.0;0.0;100.0;100.0;38;0.130;3.30;lock
+duel;2356;0;0;99.9;82.4;0.242;0;0.0;27.4;533.3;98.9;1.1;99.9;100.0;38;0.306;2.86;boss aim
+giant;2678;0;1;92.1;79.6;0.405;0;0.0;81.4;1444.2;93.6;0.0;92.1;94.4;37;0.344;3.69;giant aim
+flight between houses;2662;0;0;100.0;98.9;0.270;0;0.6;11.5;627.5;;0.0;100.0;100.0;4;0.151;3.45;explore fly fast
+on moving plates;1070;0;0;100.0;91.5;0.050;0;0.0;0.8;66.9;;0.0;100.0;100.0;1;0.127;3.24;explore
+Kestrel;903;0;0;100.0;100.0;0.262;0;4.4;11.7;1559.1;;0.0;100.0;100.0;1;0.115;1.27;ride explore
+Bastion;611;0;0;100.0;74.9;0.190;0;0.8;13.8;2515.2;;0.0;100.0;100.0;0;0.081;2.22;ride explore
+Colossus;613;0;0;71.2;71.0;0.364;0;2.1;27.7;3016.2;;0.0;71.2;78.1;0;0.127;0.48;ride explore
+Sandpiper Board;612;0;0;100.0;99.5;0.057;0;5.7;7.3;383.7;;0.0;100.0;100.0;0;0.088;0.39;ride explore

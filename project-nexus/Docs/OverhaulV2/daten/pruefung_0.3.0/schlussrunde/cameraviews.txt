@@ -1,0 +1,59 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 12252, median 16,7 ms, p95 18,6 ms, p99 28,8 ms, average fps 58,5, v-sync off
+main thread median 8,9 ms, graphics card median 5,9 ms, desktop 1920x1200
+memory 659 MiB
+passed 13, failed 0, errors 0
+
+  8 walls, 6 corners
+  0,3 m, square: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+  0,3 m, street: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+  0,8 m, square: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+  0,8 m, street: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+  3,0 m, square: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+  3,0 m, street: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+  6,0 m, square: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+  6,0 m, street: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+  12,0 m, square: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+  12,0 m, street: camera in a wall at (32.62, 4.18, 70.71), hero (17.68, 0.03, 67.68), yaw 264 pitch -23, boom 16,31 of 16,46, hand 0,59, swing 0 0, place -1, lift 0,00, given way 0,00, in the way col_portal_gate, explore
+  12,0 m, street: hero not seen (0 of 7 points, drawn True) from (32.62, 4.18, 70.71), hero (17.68, 0.03, 67.68), yaw 264 pitch -23, boom 16,31 of 16,46, hand 0,59, swing 0 0, place -1, lift 0,00, given way 0,00, in the way col_portal_gate, explore, v 0,0
+  12,0 m, street: hero not seen (0 of 7 points, drawn True) from (32.73, 4.33, 70.41), hero (17.68, 0.03, 67.68), yaw 265 pitch -23, boom 16,30 of 16,46, hand 0,62, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, explore, v 0,0
+  12,0 m, street: hero not seen (0 of 7 points, drawn True) from (32.66, 4.56, 70.10), hero (17.68, 0.03, 67.68), yaw 267 pitch -22, boom 16,09 of 16,46, hand 0,65, swing 0 0, place -1, lift 0,00, given way 0,00, in the way col_portal_gate, explore, v 0,0
+  12,0 m, street: hero hidden in 0 pictures by a lens closer than .8 m, in 3 by something in between, in 0 by standing outside the picture
+  25,0 m, square: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+  TEXT 12_size_2500cm_square: on top of each other: Somebody is calling for help. Close by. | 13 m
+  25,0 m, street: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+PASS  talks: camera never in a wall or a head (0 and 0 of 4137 pictures)    t=162,8
+PASS  talks: a face is seen in 100,0 % of the pictures   t=162,8
+PASS  the camera is level right after a teleport out of a curve (was -10,8, is 0,0 degrees)   t=165,2
+PASS  getting into a vehicle ends the lock   t=167,0
+PASS  the lock ends with a defeat   t=171,9
+PASS  a directed shot runs and locks the controls   t=173,1
+PASS  after a directed shot the picture is back at once (opening 68 -> 68)   t=173,6
+PASS  a directed shot that begins in a scope shows the hero (hidden in the scope True, seen in the shot True)   t=175,8
+  TEXT 27_mode_explore: leaves the screen: +37 credits
+  TEXT 41_mode_boss: on top of each other: Prism Shard | +18 credits
+  TEXT 43_mode_wall: leaves the screen: 2 × Loose Voxel
+PASS  photo mode flies (13,9 m, free True), stays out of walls (0 pictures inside), leaves the hero where they are (0,018 m) and gives the picture back (3,7 m, free False)   t=213,8
+PASS  every situation has its picture   t=216,5
+  all situations: hero not seen (1 of 7 points, drawn True) from (0.10, 1.83, 78.65), hero (0.00, 0.14, 79.00), yaw 0 pitch 8, boom 0,37 of 0,37, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, explore, v 0,0
+  all situations: hero not seen (1 of 7 points, drawn True) from (0.12, 1.85, 78.48), hero (0.00, 0.14, 79.00), yaw 0 pitch 8, boom 0,54 of 0,54, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, explore, v 0,0
+  all situations: hero not seen (1 of 7 points, drawn True) from (0.14, 1.89, 78.25), hero (0.00, 0.14, 79.00), yaw 0 pitch 8, boom 0,77 of 0,77, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, explore, v 0,0
+  all situations: hero not seen (1 of 7 points, drawn True) from (0.16, 1.92, 78.00), hero (0.00, 0.14, 79.00), yaw 0 pitch 8, boom 1,03 of 1,03, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, explore, v 0,0
+  all situations: hero not seen (1 of 7 points, drawn True) from (0.19, 1.96, 77.73), hero (0.00, 0.14, 79.00), yaw 0 pitch 8, boom 1,30 of 1,30, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, explore, v 0,0
+  all situations: hero hidden in 2 pictures by a lens closer than .8 m, in 0 by something in between, in 3 by standing outside the picture
+  0,3 m, square: 0 of 311 pictures in a wall, seen in 100,0 %, largest jump 0,00 m, for a person that would be 0,00 m
+  0,3 m, street: 0 of 310 pictures in a wall, seen in 100,0 %, largest jump 0,00 m, for a person that would be 0,00 m
+  0,8 m, square: 0 of 309 pictures in a wall, seen in 100,0 %, largest jump 0,00 m, for a person that would be 0,00 m
+  0,8 m, street: 0 of 308 pictures in a wall, seen in 100,0 %, largest jump 0,00 m, for a person that would be 0,00 m
+  3,0 m, square: 0 of 304 pictures in a wall, seen in 100,0 %, largest jump 0,00 m, for a person that would be 0,00 m
+  3,0 m, street: 0 of 311 pictures in a wall, seen in 100,0 %, largest jump 0,00 m, for a person that would be 0,00 m
+  6,0 m, square: 0 of 312 pictures in a wall, seen in 100,0 %, largest jump 0,00 m, for a person that would be 0,00 m
+  6,0 m, street: 0 of 302 pictures in a wall, seen in 100,0 %, largest jump 0,00 m, for a person that would be 0,00 m
+  12,0 m, square: 0 of 312 pictures in a wall, seen in 100,0 %, largest jump 1,07 m, for a person that would be 0,16 m
+  12,0 m, street: 1 of 310 pictures in a wall, seen in 99,0 %, largest jump 1,18 m, for a person that would be 0,18 m
+  25,0 m, square: 0 of 307 pictures in a wall, seen in 100,0 %, largest jump 0,00 m, for a person that would be 0,00 m
+  25,0 m, street: 0 of 298 pictures in a wall, seen in 100,0 %, largest jump 0,03 m, for a person that would be 0,00 m
+PASS  all situations: camera never in a wall or a body (0 and 0 of 1470 pictures)   t=217,3
+PASS  all situations: the player is seen in 99,6 % of the pictures (middle of the body only: 99,6 %)   t=217,3
+PASS  all situations: largest jump of the camera 0,37 m   t=217,3

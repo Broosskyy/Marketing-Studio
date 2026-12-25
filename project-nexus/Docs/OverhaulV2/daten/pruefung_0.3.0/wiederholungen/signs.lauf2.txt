@@ -1,0 +1,33 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 50029, median 16,7 ms, p95 31,7 ms, p99 47,3 ms, average fps 53,2, v-sync off
+main thread median 7,9 ms, graphics card median 4,5 ms, desktop 1920x1200
+memory 681 MiB
+passed 19, failed 2, errors 0
+
+PASS  skitter: every attack is announced (leap 3x, 3 s)   t=13,7
+PASS  lancer: every attack is announced (charge 3x, 13 s)   t=27,9
+PASS  kite: every attack is announced (volley 4x, dive 3x, 18 s)   t=47,5
+PASS  brute: every attack is announced (slam 3x, throw 3x, 29 s)   t=77,7
+PASS  warden: every attack is announced (burst 3x, 9 s)   t=87,9
+PASS  hornet: every attack is announced (burst 5x, missile 3x, 26 s)   t=115,3
+PASS  trooper: every attack is announced (burst 3x, 8 s)   t=124,1
+PASS  breacher: every attack is announced (blast 4x, bash 3x, 20 s)   t=145,4
+PASS  marksman: every attack is announced (shot 3x, 13 s)   t=159,6
+PASS  engineer: every attack is announced (grenade 3x, pistol 7x, 19 s)   t=180,3
+PASS  turret: every attack is announced (burst 5x, 0 s)   t=181,4
+PASS  hound: every attack is announced (pounce 3x, breath 3x, 23 s)   t=205,6
+PASS  wraith: every attack is announced (cut 3x, marks 6x, 24 s)   t=231,0
+PASS  elite: every attack is announced (nova 1x, burst 1x, 8 s)   t=240,1
+  TEXT 24_sign_behind: leaves the screen: +38 credits
+  TEXT 24_sign_behind: leaves the screen: Prism Shard
+PASS  an attack from behind shows an arrow at the edge (True) and takes a little longer (True)   t=243,4
+PASS  nine enemies around the hero: at most 4 attack at once (allowed 4)   t=268,9
+  TEXT 26_sign_postmaster_lunge: on top of each other: Aurel Vane in the CINDERMAIL | The Postmaster
+PASS  postmaster: every attack is announced (stamp 16x, sweep 37x, lunge 2x, cards 47x, beam 17x, dive 15x, post 144x, vent 18x, 403 s)   t=677,4
+FAIL  mawgrid: every attack is announced (charge 0x, bite 11x, stomp 6x, tail 9x, beam 10x, volley 2x, rain 98x, dive 5x, 260 s)   t=946,2   [step / , hero (-32.87, 0.14, 79.28) v 0 flying False form Suit health 232 energy 130 dead False, foes 8, locked False, scale 1]
+PASS  no sign hides behind the hero (89 of 35988 pictures)   t=948,0
+  1282 announced attacks, 91 of them while the machine stuttered: not judged
+  seen only while the machine stuttered: breacher.bash, elite.nova, elite.burst
+FAIL  every announced attack gives a fair warning (mawgrid.rain 0,03 of 0,71)   t=948,0   [step / , hero (-32.87, 0.14, 79.28) v 0 flying False form Suit health 232 energy 130 dead False, foes 0, locked False, scale 1]
+PASS  no attack came without a sign (none)   t=948,0

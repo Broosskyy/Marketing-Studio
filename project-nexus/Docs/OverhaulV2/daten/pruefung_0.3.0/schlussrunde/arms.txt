@@ -1,0 +1,47 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 4740, median 17,3 ms, p95 32,8 ms, p99 46,5 ms, average fps 50,1, v-sync off
+main thread median 14,4 ms, graphics card median 7,7 ms, desktop 1920x1200
+memory 678 MiB
+passed 38, failed 0, errors 0
+
+PASS  ability Seekers starts   t=10,9
+PASS  ability Sunbeam starts   t=13,9
+PASS  ability Aegis / EMP starts   t=15,5
+  TEXT 04_ability_skill3: on top of each other: One left. Concord Plaza. The straight route is down. | 13 m
+PASS  ability Gravity Well starts   t=17,7
+PASS  slow motion runs   t=21,5
+PASS  slow motion ends   t=21,9
+PASS  weapon Vesper does damage   t=25,2
+PASS  weapon Lark does damage   t=28,9
+PASS  weapon Lark Aurelia does damage   t=32,5
+PASS  weapon Sirocco does damage   t=36,1
+PASS  weapon Gravel does damage   t=39,7
+PASS  weapon Longshore does damage   t=43,3
+PASS  weapon Helix does damage   t=47,0
+PASS  weapon Arclight does damage   t=50,6
+PASS  weapon Triad does damage   t=54,2
+PASS  blade Tideblade hits   t=57,2
+PASS  blade Twin Fangs hits   t=59,9
+PASS  blade Gavel hits   t=62,5
+PASS  blade Bulwark hits   t=65,1
+PASS  suit-up into Halcyon   t=67,9
+PASS  suit-up into Basalt   t=70,7
+  TEXT 07_suit_basalt: leaves the screen: +33 credits
+PASS  the energy form is reached   t=70,8
+PASS  the ultimate starts and lifts the hero   t=73,3
+PASS  the ultimate defeats enemies   t=76,7
+PASS  Sprinter Kart can be boarded   t=78,4
+PASS  Sprinter Kart moves (68 m, 87 km/h)   t=82,4
+PASS  Sprinter Kart can be left   t=82,9
+PASS  Bastion can be boarded   t=83,5
+PASS  Bastion moves (34 m, 36 km/h)   t=87,6
+PASS  Bastion can be left   t=88,1
+PASS  Colossus can be boarded   t=88,7
+PASS  Colossus moves (26 m, 29 km/h)   t=92,8
+PASS  Colossus can be left   t=93,3
+PASS  Sandpiper Board can be boarded   t=93,9
+PASS  Sandpiper Board moves (75 m, 79 km/h)   t=98,0
+PASS  Sandpiper Board can be left   t=98,5
+PASS  the hero can be defeated   t=99,1
+PASS  the hero returns after defeat   t=102,8

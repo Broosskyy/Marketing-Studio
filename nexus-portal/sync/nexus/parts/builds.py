@@ -61,8 +61,8 @@ def versions(c):
     home = c.sources.main/'Unity'/'Builds'
     audit = c.document('CURRENT_STATE_AUDIT.md')
     # ---- the present one
-    built = reports.built(c.sources.project/'Unity')
-    folder = c.sources.project/'Unity'/'Builds'/'Windows'
+    built = reports.built(c.sources.build)
+    folder = c.sources.build
     lies = c.media('filme', f'liesmich_{c.version}.txt')
     text = umlauts(c, lies.path.read_text(encoding='utf-8-sig')) if lies else ''
     ready = c.version in c.settings['fertig']
@@ -115,7 +115,7 @@ CHOICES = {2: 'dokument-multiverse-lore-and-cosmology', 3: 'dokument-nexus-art-d
 def board(c):
     """What the start page says. Everything is read from the plan, the decisions and the last test round."""
     road, master = c.document('IMPLEMENTATION_ROADMAP.md'), c.document('MASTERPLAN.md')
-    built = reports.built(c.sources.project/'Unity')
+    built = reports.built(c.sources.build)
     found = {p: r for p, r in c.reports.get('runde', {}).items() if r.done and built and r.time >= built}
     head = next((md.clean(t) for t, _ in md.sections(road, 2) if md.clean(t).startswith('Phase 1')), 'Phase 1')
     good = [p for p in quality.ORDER if p in found and found[p].result == 'bestanden']

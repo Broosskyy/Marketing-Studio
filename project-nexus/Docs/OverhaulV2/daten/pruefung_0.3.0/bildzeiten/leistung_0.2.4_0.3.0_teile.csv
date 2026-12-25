@@ -1,0 +1,11 @@
+build;part;level;quality;run;median ms;p95 ms;p99 ms;main thread ms;graphics card ms;memory MiB
+0.2.4;powers;4;Ultra;0;7.4;9.2;16.3;6.4;4.3;660
+0.3.0;powers;4;Ultra;0;8.6;10.2;18.2;6.7;4.5;663
+0.2.4;troops;4;Ultra;0;8.4;11.9;18.7;6.0;4.4;656
+0.3.0;troops;4;Ultra;0;8.8;12.2;18.2;6.6;4.6;668
+0.2.4;postmaster;4;Ultra;0;10.0;16.2;20.6;7.5;4.1;675
+0.3.0;postmaster;4;Ultra;0;10.4;15.1;19.3;8.3;4.2;670
+0.2.4;chapter3;4;Ultra;0;7.8;18.2;21.7;7.3;4.0;651
+0.3.0;chapter3;4;Ultra;0;7.6;18.7;22.5;6.5;4.0;666
+0.2.4;show;4;Ultra;0;3.9;6.4;56.0;3.5;3.0;677
+0.3.0;show;4;Ultra;0;4.3;7.0;83.2;4.7;3.0;684

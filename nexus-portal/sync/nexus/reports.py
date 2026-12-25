@@ -32,9 +32,9 @@ def value(row, name):
         return None
 
 
-def built(unity):
-    """Time of the newest part of the Windows build below a Unity folder, None without a build."""
-    b = Path(unity)/'Builds'/'Windows'
+def built(folder):
+    """Time of the newest part of a Windows build, None without a build."""
+    b = Path(folder)
     data = b/'NexusAscension_Data'
     files = [b/'NexusAscension.exe', *(data/'Managed').glob('Nexus*.dll'), *data.glob('*.assets')]
     times = [f.stat().st_mtime for f in files if f.exists()]

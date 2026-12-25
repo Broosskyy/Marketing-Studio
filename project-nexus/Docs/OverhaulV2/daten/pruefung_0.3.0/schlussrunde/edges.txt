@@ -1,0 +1,45 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 6480, median 16,7 ms, p95 24,3 ms, p99 34,3 ms, average fps 56,6, v-sync off
+main thread median 6,7 ms, graphics card median 4,6 ms, desktop 1920x1200
+memory 645 MiB
+passed 38, failed 0, errors 0
+
+PASS  tideblade on juno: 8 of 8 blows (melee_1, melee_2, melee_spin, fin_tide) land with the visible edge, furthest 149 mm from the body   t=20,7
+PASS  tideblade on juno: nobody is struck behind the back or out of reach   t=20,7
+PASS  twinfangs on juno: 8 of 8 blows (melee_1, melee_2, melee_spin, fin_twin) land with the visible edge, furthest 215 mm from the body   t=26,5
+PASS  twinfangs on juno: nobody is struck behind the back or out of reach   t=26,5
+PASS  gavel on juno: 8 of 8 blows (melee_1, melee_2, melee_3, fin_gavel) land with the visible edge, furthest 217 mm from the body   t=36,1
+PASS  gavel on juno: nobody is struck behind the back or out of reach   t=36,1
+PASS  gavel on juno: both hands stay on the handle through every blow, left palm at most 0 mm away   t=36,1
+PASS  bulwark on juno: 8 of 8 blows (melee_1, melee_2, melee_spin, fin_bulwark) land with the visible edge, furthest 204 mm from the body   t=43,0
+PASS  bulwark on juno: nobody is struck behind the back or out of reach   t=43,0
+PASS  tideblade on halcyon: 8 of 8 blows (melee_1, melee_2, melee_spin, fin_tide) land with the visible edge, furthest 201 mm from the body   t=50,0
+PASS  tideblade on halcyon: nobody is struck behind the back or out of reach   t=50,0
+PASS  twinfangs on halcyon: 8 of 8 blows (melee_1, melee_2, melee_spin, fin_twin) land with the visible edge, furthest 111 mm from the body   t=55,6
+PASS  twinfangs on halcyon: nobody is struck behind the back or out of reach   t=55,6
+PASS  gavel on halcyon: 8 of 8 blows (melee_1, melee_2, melee_3, fin_gavel) land with the visible edge, furthest 37 mm from the body   t=65,2
+PASS  gavel on halcyon: nobody is struck behind the back or out of reach   t=65,2
+PASS  gavel on halcyon: both hands stay on the handle through every blow, left palm at most 0 mm away   t=65,2
+PASS  bulwark on halcyon: 8 of 8 blows (melee_1, melee_2, melee_spin, fin_bulwark) land with the visible edge, furthest 139 mm from the body   t=72,0
+PASS  bulwark on halcyon: nobody is struck behind the back or out of reach   t=72,0
+PASS  tideblade on basalt: 8 of 8 blows (melee_1, melee_2, melee_spin, fin_tide) land with the visible edge, furthest 0 mm from the body   t=79,1
+PASS  tideblade on basalt: nobody is struck behind the back or out of reach   t=79,1
+PASS  twinfangs on basalt: 8 of 8 blows (melee_1, melee_2, melee_spin, fin_twin) land with the visible edge, furthest 73 mm from the body   t=84,7
+PASS  twinfangs on basalt: nobody is struck behind the back or out of reach   t=84,7
+PASS  gavel on basalt: 8 of 8 blows (melee_1, melee_2, melee_3, fin_gavel) land with the visible edge, furthest 25 mm from the body   t=94,2
+PASS  gavel on basalt: nobody is struck behind the back or out of reach   t=94,2
+PASS  gavel on basalt: both hands stay on the handle through every blow, left palm at most 1 mm away   t=94,2
+PASS  bulwark on basalt: 8 of 8 blows (melee_1, melee_2, melee_spin, fin_bulwark) land with the visible edge, furthest 140 mm from the body   t=101,0
+PASS  bulwark on basalt: nobody is struck behind the back or out of reach   t=101,0
+PASS  tideblade on basalt, a hitch before every blow: 8 of 8 blows (melee_1, melee_2, melee_spin, fin_tide) land with the visible edge, furthest 263 mm from the body   t=107,3
+PASS  tideblade on basalt, a hitch before every blow: nobody is struck behind the back or out of reach   t=107,3
+PASS  bulwark on basalt, a hitch before every blow: 8 of 8 blows (melee_1, melee_2, melee_spin, fin_bulwark) land with the visible edge, furthest 222 mm from the body   t=113,4
+PASS  bulwark on basalt, a hitch before every blow: nobody is struck behind the back or out of reach   t=113,4
+PASS  without hands: a mount holds the rifle, muzzle 0,0 degrees off the target, the shots hit   t=117,0
+PASS  tideblade on no hands: 4 of 4 blows (melee_1, melee_2, melee_spin, fin_tide) land with the visible edge, furthest 284 mm from the body   t=120,5
+PASS  tideblade on no hands: nobody is struck behind the back or out of reach   t=120,5
+PASS  gavel on no hands: 4 of 4 blows (melee_1, melee_2, melee_3, fin_gavel) land with the visible edge, furthest 93 mm from the body   t=125,5
+PASS  gavel on no hands: nobody is struck behind the back or out of reach   t=125,5
+PASS  gavel on no hands: both hands stay on the handle through every blow, left palm at most 0 mm away   t=125,5
+PASS  the body under test was always the wanted one   t=125,5

@@ -59,7 +59,7 @@ def archived(c, version, found, note, sort):
 
 def current(c):
     """Results of the last build, and apart from them what ran before it."""
-    built = reports.built(c.sources.project/'Unity')
+    built = reports.built(c.sources.build)
     found = c.reports.get('runde', {})
     after = c.window('runde')[1] or 0
     fresh = sorted_parts({p: r for p, r in found.items() if r.done and built and r.time >= built})
@@ -85,12 +85,12 @@ def current(c):
 
 # ---- measured values
 
-def alone(c):
-    """Rows of the frame time tables that were measured with nothing else running, for the present version."""
+def alone(c, version=None):
+    """Rows of the frame time tables that were measured with nothing else running, for the present version or another one."""
     out, files = [], []
     for rel, m in c.files.get('bildzeiten', {}).items():
         if hasattr(m, 'path'):
-            mine = [r for r in reports.rows(m.path) if c.version in (r.get('build') or '')]
+            mine = [dict(r, file=m.path.name) for r in reports.rows(m.path) if (version or c.version) in (r.get('build') or '')]
             if mine:
                 out += mine
                 files.append(m)
@@ -138,21 +138,43 @@ def timing(c, version, found, sort):
               summary='16,7 ms je Bild sind 60 Bilder je Sekunde.', body='Gemessen auf einem PC mit RTX 5060 in 1920 × 1080, Stufe Ultra, einzeln gespielt. Das Ziel „95 % unter 16,7 ms, 99 % unter 25 ms“ aus der [Qualitätssicherung](QUALITY_GATES.md) gilt für die niedrigere Stufe High. Auf anderen PCs ist nichts gemessen.', base='Docs/OverhaulV2')
 
 
+LEVELS = {'Very low': 'Sehr niedrig', 'Low': 'Niedrig', 'Medium': 'Mittel', 'High': 'Hoch', 'Ultra': 'Ultra', 'Extreme': 'Extrem', 'Cinematic': 'Kino'}
+GOAL = 'High'                                            # the level the limits of QUALITY_GATES.md are meant for
+
+
+def timed_groups(rows):
+    """{(part, level): runs}. Measured in several rounds: the round with the most runs counts, they are never mixed."""
+    rounds, groups = {}, {}
+    for r in rows:
+        rounds.setdefault((r['part'], r.get('quality') or r.get('level'), r['file']), []).append(r)
+    for (part, level, _), runs in rounds.items():
+        if len(runs) > len(groups.get((part, level), ())):
+            groups[part, level] = runs
+    return groups
+
+
+def origin(runs):
+    return f'{runs[0]["file"]}, {len(runs)} {"Lauf" if len(runs) == 1 else "Läufe"}'
+
+
+def middle(runs, column):
+    v = [x for x in (reports.value(r, column) for r in runs) if x is not None]
+    return round(statistics.median(v), 1) if v else None
+
+
 def timing_now(c):
     rows, files = alone(c)
-    groups = {}
-    for r in rows:
-        groups.setdefault((r['part'], r.get('quality') or r.get('level')), []).append(r)
+    groups = timed_groups(rows)
     metrics, names = [], dict(TIMED)
     several = len({q for _, q in groups}) > 1
     for (part, level), runs in groups.items():
-        name = names.get(part, NAMES.get(part, part))+(f', Stufe {level}' if several else '')
+        name = names.get(part, NAMES.get(part, part))+(f', Stufe {LEVELS.get(level, level)}' if several else '')
         for column, word, unit, limit in (('median ms', 'Bildzeit, Mitte', 'ms', None), ('p95 ms', 'Bildzeit, 95 %', 'ms', 16.7), ('p99 ms', 'Bildzeit, 99 %', 'ms', 25), ('main thread ms', 'Hauptprozess', 'ms', None), ('graphics card ms', 'Grafikkarte', 'ms', None), ('memory MiB', 'Arbeitsspeicher', 'MiB', None)):
-            v = [x for x in (reports.value(r, column) for r in runs) if x is not None]
-            if v:
-                metrics.append({'name': f'{name}: {word}', 'value': round(statistics.median(v), 1), 'unit': unit, 'better': 'low', 'limit': limit, 'source': ', '.join(m.path.name for m in files)})
+            v = middle(runs, column)
+            if v is not None:
+                metrics.append({'name': f'{name}: {word}', 'value': v, 'unit': unit, 'better': 'low', 'limit': limit if level == GOAL else None, 'source': origin(runs)})
     c.add(f'messung-bildzeiten-{c.version}', 'qualitaet', 'messung', f'Bildzeiten der Version {c.version}', origin='messung', stage='implementiert' if metrics else 'geplant', version=c.version, sort=10, captured=reports.iso(max(m.time for m in files)) if files else None, tags=['Leistung', c.version], table=files[0] if files else None,
-          summary='Mehrmals einzeln gemessen, gezeigt ist der mittlere Lauf.' if metrics else 'Noch nicht gemessen.', body='Gemessen, während nichts anderes lief, auf einem PC mit RTX 5060. Jeder Teil lief mehrmals.' if metrics else f'Version {c.version}: '+timing_state(c), data={'metrics': metrics, 'build': c.version})
+          summary='Einzeln gemessen, bei mehreren Läufen ist der mittlere gezeigt.' if metrics else 'Noch nicht gemessen.', body='Gemessen, während nichts anderes lief, auf einem PC mit RTX 5060 in 1920 × 1080. Wie oft ein Teil lief, steht bei der Quelle. Das Ziel „95 % unter 16,7 ms, 99 % unter 25 ms“ gilt für die Stufe Hoch.' if metrics else f'Version {c.version}: '+timing_state(c), data={'metrics': metrics, 'build': c.version})
 
 
 def values(c):

@@ -1,0 +1,10 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 3617, median 21,2 ms, p95 44,7 ms, p99 63,7 ms, average fps 40,7, v-sync off
+main thread median 19,2 ms, graphics card median 8,1 ms, desktop 1920x1200
+memory 675 MiB
+passed 3, failed 0, errors 0
+
+PASS  a hero that can be hurt wins 4 of 4 fights: pixel creatures: 7 enemies, 0 left after 9 s, 0 defeats, lowest 100 %, at most 2 attackers; squad: 5 enemies, 0 left after 18 s, 0 defeats, lowest 84 %, at most 4 attackers; everybody at once, hard: 12 enemies, 0 left after 41 s, 2 defeats, lowest 1 %, at most 5 attackers; machines and beasts: 4 enemies, 0 left after 12 s, 0 defeats, lowest 79 %, at most 2 attackers   t=111,0
+PASS  the hero was hurt (945), parried 3, blocked 0, guard broken 0   t=111,0
+PASS  nearly all damage belongs to an announced attack (0 of 945 does not)   t=111,0

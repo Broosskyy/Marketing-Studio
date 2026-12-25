@@ -1,0 +1,15 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 5837, median 16,7 ms, p95 26,2 ms, p99 93,1 ms, average fps 53,1, v-sync off
+main thread median 10,5 ms, graphics card median 7,8 ms, desktop 1920x1200
+memory 648 MiB
+passed 7, failed 0, errors 0
+
+  outline shared by two kinds: first version 59 % on average, 74 % at most (first_plasma and first_void); now 21 % and 43 % (fire and gold); movement of the street 1,2 %
+PASS  explosions differ in outline, not only in colour (two share 21 % on average, 43 % at most: fire and gold)   t=110,2
+PASS  the measure finds the first version too much alike (59 % on average, 74 % at most)   t=110,2
+PASS  half a second after an explosion nothing is burnt out (fire: 0,0 % of the picture)   t=110,2
+PASS  an explosion of 2.6 m at 12 m leaves the picture readable (shock: 15 % at most)   t=110,2
+PASS  every element has an explosion in the air, too (66 surfaces, budget 120)   t=110,4
+PASS  nothing of it is left over (0 surfaces, 0 before)   t=114,4
+PASS  the dome does not hide hero and enemy at night (slot 2, dome True, the middle of the picture gets 13 of 255 brighter)   t=119,1

@@ -1,0 +1,9 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 2559, median 16,7 ms, p95 26,7 ms, p99 71,1 ms, average fps 52,7, v-sync off
+main thread median 7,8 ms, graphics card median 7,3 ms, desktop 1920x1200
+memory 649 MiB
+passed 2, failed 0, errors 0
+
+PASS  7 light presets are readable on 3 places   t=60,9
+PASS  the presets look different, closest are holy_city and coast with a colour distance of 10,4   t=60,9

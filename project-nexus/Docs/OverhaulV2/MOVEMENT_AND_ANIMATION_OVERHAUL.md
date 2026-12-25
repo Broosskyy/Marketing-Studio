@@ -2,6 +2,40 @@
 
 **Höchste Priorität in Phase 1.** Grundlage: Messung im echten Windows-Build, rund 1.330 Filmbilder je Kamera und Durchsicht des Codes. Vorher-Video: `Unity/Shots/video/bewegung_vorher_0.2.3.mp4` (liegt nur lokal, 32 MB).
 
+<!-- 0.3 -->
+## Ergebnis in 0.3
+
+Derselbe Prüfteil, dieselbe Strecke, dieselbe Rechenweise wie bei der Messung von 0.2.3. Verglichen wird nach **Tempo**: Ein halb gedrückter Stick bedeutet heute ein anderes Tempo als damals.
+
+| Bewegung | Tempo m/s, Juno | Juno 0.2.3 | Juno 0.3 | HALCYON 0.2.3 | HALCYON 0.3 | BASALT 0.2.3 | BASALT 0.3 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| ganz langsam gehen | 0,3 / 0,3 | 75 % | 10 % | 58 % | 11 % | 63 % | 9 % |
+| gehen | 1,3 / 1,3 | 18 % | 10 % | 22 % | 7 % | 21 % | 3 % |
+| schnell gehen | – / 2,6 | – | 2 % | – | 2 % | – | 4 % |
+| laufen | 5,2 / 5,2 | 17 % | 2 % | 9 % | 2 % | 8 % | 4 % |
+| sprinten | 8,6 / 8,6 | 3 % | 1 % | 9 % | 1 % | 9 % | 2 % |
+| schleichen | 2,4 / 2,4 | 48 % | 6 % | 48 % | 9 % | 49 % | 5 % |
+| zielen, vorwärts | 3,4 / 3,4 | 41 % | 2 % | 41 % | 2 % | 41 % | 3 % |
+| zielen, schräg vor | 3,3 / 3,4 | 72 % | 2 % | 72 % | 3 % | 72 % | 4 % |
+| zielen, nach rechts | 3,4 / 3,4 | 116 % | 3 % | 116 % | 3 % | 116 % | 2 % |
+| zielen, nach links | 3,4 / 3,4 | 116 % | 3 % | 116 % | 2 % | 116 % | 2 % |
+| zielen, schräg zurück | 3,3 / 3,4 | 71 % | 1 % | 71 % | 1 % | 71 % | 1 % |
+| zielen, rückwärts | 3,4 / 3,4 | 36 % | 1 % | 35 % | 2 % | 35 % | 1 % |
+
+- **Der mittlere von 33 Messwerten sinkt von 48,1 auf 2,4 %**, der schlechteste von 116,3 auf 10,9 %.
+- Die alte Rechenweise zählt das Abrollen des Fußes mit. Deshalb bleibt beim Gehen ein Rest. Eine genauere, die Ferse, Ballen und Zehen einzeln verfolgt, kommt beim Gehen auf 0,9 % (Juno).
+- **Drei verschiedene Gangarten:** Schritte je Minute beim Laufen: Juno 184, HALCYON 178, BASALT 156. Beim Sprinten: Juno 221, HALCYON 225, BASALT 195. Vorher liefen HALCYON und BASALT gleich schnell und hoben die Füße gleich hoch.
+- Rohdaten: [vorher](daten/gait_vorher.csv), [0.3](daten/gait_0.3.csv).
+
+**Noch nicht gut, vom Prüfteil `stride` gemessen:**
+
+- **Füße tauchen in unebenen Boden ein:** Juno bis 2,7 cm, HALCYON bis 3,5 cm, zwei Passanten- und Gegnerkörper bis 2,5 cm. Auf Treppen sind es bis 2,0 cm (BASALT). Erlaubt ist 1 cm.
+- **Beinruck beim schnellen Wechsel des Tempos:** Der Unterschenkel dreht bei BASALT kurz mit 3242 Grad je Sekunde, bei einem Passanten mit 2984. Beim normalen Laufen und Sprinten sind es höchstens 2584 und 2230.
+- **HALCYON federt noch nicht deutlich genug:** Beim Laufen ist er 42 % der Zeit in der Luft, BASALT 38 %. Geplant waren mindestens 5 Prozentpunkte Abstand.
+
+**Von keinem Menschen beurteilt:** ob es sich gut anfühlt.
+<!-- /0.3 -->
+
 ## Dein Eindruck stimmt, und man kann ihn messen
 
 „Fuß rutscht“ heißt: So schnell bewegt sich der aufgesetzte Fuß über den Boden. Bei einem Menschen ist das nahe null.

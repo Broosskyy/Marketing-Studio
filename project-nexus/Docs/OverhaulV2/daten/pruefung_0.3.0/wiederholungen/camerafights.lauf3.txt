@@ -1,0 +1,105 @@
+Project Nexus walkthrough
+Unity 6000.3.31f1, WindowsPlayer, NVIDIA GeForce RTX 5060 (Direct3D12), 1920x1080, quality Ultra
+frames 19080, median 16,7 ms, p95 18,6 ms, p99 26,9 ms, average fps 58,8, v-sync off
+main thread median 11,8 ms, graphics card median 6,3 ms, desktop 1920x1200
+memory 671 MiB
+passed 36, failed 3, errors 0
+
+  8 walls, 6 corners
+  fight in the open: hero not seen (2 of 7 points, drawn True) from (-3.34, 2.09, 79.55), hero (-2.26, 0.14, 74.41), yaw 167 pitch 2, boom 4,98 of 5,02, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, boss, v 46,0
+  fight in the open: hero not seen (1 of 7 points, drawn True) from (4.58, 2.19, 74.37), hero (1.35, 0.14, 73.44), yaw -97 pitch 5, boom 3,29 of 5,24, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, boss, v 1,5
+  fight in the open: hero not seen (0 of 7 points, drawn True) from (4.62, 2.30, 74.44), hero (1.33, 0.14, 73.45), yaw -98 pitch 7, boom 3,38 of 5,25, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, boss, v 1,5
+  fight in the open: hero not seen (0 of 7 points, drawn True) from (4.64, 2.41, 74.56), hero (1.30, 0.14, 73.47), yaw -100 pitch 9, boom 3,48 of 5,26, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, boss, v 1,6
+  fight in the open: hero not seen (1 of 7 points, drawn True) from (-4.61, 4.94, 77.78), hero (-5.60, 1.36, 73.03), yaw -167 pitch 23, boom 4,87 of 5,32, hand 0,36, swing 0 0, place -1, lift 0,01, given way 0,00, in the way nothing, boss, v 11,8
+  fight in the open: hero not seen (0 of 7 points, drawn True) from (-4.66, 4.97, 77.60), hero (-5.69, 1.32, 72.86), yaw -167 pitch 23, boom 4,89 of 5,32, hand 0,31, swing 0 0, place -1, lift 0,01, given way 0,00, in the way nothing, boss, v 11,6
+  fight in the open: hero not seen (0 of 7 points, drawn True) from (-4.73, 4.95, 77.31), hero (-5.78, 1.28, 72.69), yaw -166 pitch 24, boom 4,79 of 5,32, hand 0,27, swing 0 0, place -1, lift 0,01, given way 0,00, in the way nothing, boss, v 11,4
+  fight in the open: hero not seen (0 of 7 points, drawn True) from (-4.84, 4.86, 76.90), hero (-5.88, 1.23, 72.54), yaw -166 pitch 24, boom 4,54 of 5,32, hand 0,25, swing 0 0, place -1, lift 0,01, given way 0,00, in the way nothing, boss, v 11,3
+  fight in the open: hero hidden in 0 pictures by a lens closer than .8 m, in 28 by something in between, in 0 by standing outside the picture
+  fight at a wall: hero not seen (2 of 7 points, drawn True) from (63.05, 1.90, 47.43), hero (62.87, 0.14, 42.14), yaw -181 pitch 0, boom 5,27 of 5,32, hand 1,00, swing 6 0, place -1, lift 0,00, given way 0,00, in the way col_tree_ginkgo, boss, v 5,1
+  fight at a wall: hero not seen (1 of 7 points, drawn True) from (62.82, 1.90, 47.42), hero (62.79, 0.14, 42.12), yaw -181 pitch 0, boom 5,27 of 5,32, hand 1,00, swing 5 0, place -1, lift 0,00, given way 0,00, in the way col_tree_ginkgo, boss, v 5,0
+  fight at a wall: hero not seen (0 of 7 points, drawn True) from (58.66, 2.33, 35.48), hero (61.54, 0.63, 35.33), yaw -255 pitch 2, boom 2,19 of 5,32, hand 1,00, swing -2 0, place 1, lift 0,00, given way 0,00, in the way nothing, boss, v 31,2
+  fight at a wall: hero not seen (0 of 7 points, drawn True) from (59.16, 2.36, 35.24), hero (62.04, 0.63, 35.18), yaw -256 pitch 2, boom 2,19 of 5,32, hand 0,95, swing -5 0, place 1, lift 0,00, given way 0,00, in the way nothing, boss, v 30,8
+  fight at a wall: hero not seen (0 of 7 points, drawn True) from (59.88, 2.39, 34.97), hero (62.53, 0.63, 35.05), yaw -257 pitch 3, boom 1,96 of 5,32, hand 0,86, swing -7 0, place 1, lift 0,00, given way 0,00, in the way nothing, boss, v 30,4
+  fight at a wall: camera in Brute at (60.72, 2.41, 34.72), hero (63.02, 0.62, 34.91), boom 1,62 of 5,32, hand 0,80, swing -9 0, place -1, lift 0,00, given way 0,00, in the way nothing, boss
+  fight at a wall: hero not seen (0 of 7 points, drawn True) from (60.72, 2.41, 34.72), hero (63.02, 0.62, 34.91), yaw -259 pitch 4, boom 1,62 of 5,32, hand 0,80, swing -9 0, place -1, lift 0,00, given way 0,00, in the way nothing, boss, v 30,1
+  fight at a wall: camera in Brute at (61.23, 2.46, 34.50), hero (63.50, 0.60, 34.79), boom 1,62 of 5,32, hand 0,75, swing -10 0, place -1, lift 0,00, given way 0,00, in the way nothing, boss
+  fight at a wall: hero not seen (0 of 7 points, drawn True) from (61.64, 2.70, 33.62), hero (63.98, 0.58, 34.67), yaw -266 pitch 8, boom 1,57 of 5,32, hand 0,71, swing -10 0, place -1, lift 0,00, given way 0,08, in the way Brute, boss, v 29,4
+  fight at a wall: hero not seen (2 of 7 points, drawn True) from (60.21, 3.25, 34.65), hero (64.34, 0.14, 31.34), yaw -593 pitch 15, boom 5,32 of 5,32, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way col_tree_plane, boss, v 46,0
+  fight at a wall: hero hidden in 0 pictures by a lens closer than .8 m, in 11 by something in between, in 0 by standing outside the picture
+PASS  the lock takes the enemy in front   t=76,0
+  locked on: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+  duel: not both in the picture, opponent (1.02, 0.43) at 7,0 m, hero (0.12, 0.17), yaw -315 pitch 6, boom 1,75 of 1,75, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, aim
+  duel: not both in the picture, opponent (1.05, 0.44) at 7,6 m, hero (0.11, 0.16), yaw -312 pitch 7, boom 1,75 of 1,75, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, aim
+  duel: not both in the picture, opponent (1.04, 0.45) at 7,9 m, hero (0.13, 0.15), yaw -309 pitch 7, boom 1,75 of 1,75, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, aim
+  duel: not both in the picture, opponent (1.01, 0.46) at 8,0 m, hero (0.16, 0.15), yaw -305 pitch 7, boom 1,75 of 1,75, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, aim
+  duel: not both in the picture, opponent (0.45, -0.04) at 2,8 m, hero (0.43, 0.41), yaw -213 pitch 37, boom 4,44 of 4,44, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, boss
+  duel: not both in the picture, opponent (0.44, -0.10) at 3,2 m, hero (0.45, 0.42), yaw -216 pitch 40, boom 4,44 of 4,44, hand 1,00, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, boss
+  duel: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+  giant: not both in the picture, opponent (0.58, 0.51) at 6,3 m, hero (0.13, -0.09), yaw 24 pitch -19, boom 1,15 of 8,10, hand 0,06, swing -25 2, place 3, lift 0,00, given way 0,00, in the way hull, giant
+  giant: hero not seen (1 of 7 points, drawn True) from (-1.08, 1.66, 39.89), hero (-1.33, 0.14, 40.98), yaw 25 pitch -19, boom 0,94 of 8,10, hand 0,08, swing -24 2, place 3, lift 0,00, given way 0,00, in the way hull, giant, v 5,5
+  giant: not both in the picture, opponent (0.58, 0.51) at 6,3 m, hero (0.10, -0.26), yaw 25 pitch -19, boom 0,94 of 8,10, hand 0,08, swing -24 2, place 3, lift 0,00, given way 0,00, in the way hull, giant
+  giant: hero not seen (1 of 7 points, drawn True) from (-1.22, 1.70, 40.08), hero (-1.40, 0.14, 41.03), yaw 26 pitch -19, boom 0,81 of 8,10, hand 0,10, swing -20 2, place 3, lift 0,00, given way 0,00, in the way hull, giant, v 5,3
+  giant: not both in the picture, opponent (0.59, 0.51) at 6,3 m, hero (0.09, -0.42), yaw 26 pitch -19, boom 0,81 of 8,10, hand 0,10, swing -20 2, place 3, lift 0,00, given way 0,00, in the way hull, giant
+  giant: hero not seen (1 of 7 points, drawn True) from (-1.33, 1.72, 40.24), hero (-1.47, 0.14, 41.09), yaw 28 pitch -20, boom 0,70 of 8,10, hand 0,13, swing -16 1, place 3, lift 0,00, given way 0,00, in the way hull, giant, v 5,2
+  giant: not both in the picture, opponent (0.59, 0.51) at 6,3 m, hero (0.07, -0.58), yaw 28 pitch -20, boom 0,70 of 8,10, hand 0,13, swing -16 1, place 3, lift 0,00, given way 0,00, in the way hull, giant
+  giant: hero not seen (1 of 7 points, drawn True) from (-1.41, 1.74, 40.37), hero (-1.53, 0.14, 41.15), yaw 29 pitch -20, boom 0,61 of 8,10, hand 0,16, swing -12 2, place 2, lift 0,00, given way 0,00, in the way hull, giant, v 5,1
+  giant: not both in the picture, opponent (0.59, 0.51) at 6,4 m, hero (0.01, -0.78), yaw 29 pitch -20, boom 0,61 of 8,10, hand 0,16, swing -12 2, place 2, lift 0,00, given way 0,00, in the way hull, giant
+  giant: hero not seen (1 of 7 points, drawn True) from (-1.47, 1.77, 40.49), hero (-1.59, 0.14, 41.21), yaw 31 pitch -20, boom 0,54 of 8,10, hand 0,20, swing -9 3, place 2, lift 0,00, given way 0,00, in the way hull, giant, v 5,0
+  giant: not both in the picture, opponent (0.58, 0.51) at 6,4 m, hero (-0.07, -1.05), yaw 31 pitch -20, boom 0,54 of 8,10, hand 0,20, swing -9 3, place 2, lift 0,00, given way 0,00, in the way hull, giant
+  giant: hero not seen (1 of 7 points, drawn True) from (-1.51, 1.79, 40.58), hero (-1.65, 0.14, 41.27), yaw 32 pitch -20, boom 0,49 of 8,10, hand 0,24, swing -7 4, place 2, lift 0,00, given way 0,00, in the way hull, giant, v 5,0
+  giant: hero not seen (0 of 7 points, drawn True) from (-1.58, 1.84, 40.65), hero (-1.70, 0.14, 41.33), yaw 34 pitch -20, boom 0,45 of 8,10, hand 0,28, swing -5 5, place 2, lift 0,00, given way 0,00, in the way hull, giant, v 4,9
+  giant: hero not seen (0 of 7 points, drawn True) from (-1.66, 1.83, 40.74), hero (-1.75, 0.14, 41.38), yaw 35 pitch -20, boom 0,44 of 8,10, hand 0,32, swing -4 6, place 2, lift 0,00, given way 0,00, in the way hull, giant, v 4,8
+  giant: camera in hull at (-8.42, 0.97, 46.08), hero (-6.66, 0.14, 45.73), boom 1,69 of 1,75, hand 0,89, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, aim
+  giant: hero hidden in 45 pictures by a lens closer than .8 m, in 0 by something in between, in 105 by standing outside the picture
+  flight between houses: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+PASS  the ring of the gate is where the scene expects it   t=228,8
+PASS  under the arch the own back never fills the picture (lens closer than .8 m in 731 of 1407 pictures, body drawn solid in 0 of them, thinnest 80 %)   t=264,7
+  on moving plates: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+PASS  Kestrel: whoever gets out does not stand behind a wall, vehicle (-137.6, 1.4, 14.9), hero (-137.2, 1.4, 16.4)   t=300,4
+  Kestrel: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+PASS  Bastion: whoever gets out does not stand behind a wall, vehicle (-144.0, 1.3, 59.7), hero (-146.5, 1.2, 59.7)   t=311,3
+  Bastion: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+PASS  Colossus: whoever gets out does not stand behind a wall, vehicle (-138.3, 1.3, 12.4), hero (-136.6, 1.4, 14.7)   t=322,1
+  Colossus: hero not seen (0 of 7 points, drawn True) from (-143.94, 8.22, 3.26), hero (-136.64, 0.17, 14.67), yaw 93 pitch 6, boom 10,74 of 11,12, hand 0,80, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, ride, v 0,0
+  Colossus: hero not seen (0 of 7 points, drawn True) from (-144.09, 8.13, 3.40), hero (-136.64, 0.17, 14.67), yaw 93 pitch 6, boom 10,74 of 11,00, hand 0,76, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, ride, v 0,0
+  Colossus: hero not seen (0 of 7 points, drawn True) from (-144.27, 8.03, 3.58), hero (-136.64, 0.14, 14.67), yaw 93 pitch 6, boom 10,74 of 10,85, hand 0,73, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, ride, v 0,0
+  Colossus: hero not seen (0 of 7 points, drawn True) from (-144.45, 7.90, 3.85), hero (-136.64, 0.14, 14.67), yaw 93 pitch 6, boom 10,68 of 10,68, hand 0,70, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, ride, v 0,0
+  Colossus: hero not seen (1 of 7 points, drawn True) from (-144.55, 7.73, 4.25), hero (-136.64, 0.14, 14.67), yaw 93 pitch 6, boom 10,49 of 10,49, hand 0,69, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, ride, v 0,0
+  Colossus: hero not seen (1 of 7 points, drawn True) from (-144.74, 6.33, 7.54), hero (-136.64, 0.14, 14.67), yaw 93 pitch 6, boom 8,86 of 8,86, hand 0,72, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, explore, v 0,0
+  Colossus: hero not seen (0 of 7 points, drawn True) from (-144.67, 6.13, 7.99), hero (-136.64, 0.14, 14.67), yaw 93 pitch 6, boom 8,63 of 8,63, hand 0,74, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, explore, v 0,0
+  Colossus: hero not seen (0 of 7 points, drawn True) from (-144.58, 5.92, 8.43), hero (-136.64, 0.14, 14.67), yaw 93 pitch 6, boom 8,39 of 8,39, hand 0,75, swing 0 0, place -1, lift 0,00, given way 0,00, in the way nothing, explore, v 0,0
+  Colossus: hero hidden in 0 pictures by a lens closer than .8 m, in 16 by something in between, in 0 by standing outside the picture
+PASS  Sandpiper Board: whoever gets out does not stand behind a wall, vehicle (-138.4, 1.7, -35.2), hero (-138.4, 2.0, -35.2)   t=333,0
+  Sandpiper Board: hero hidden in 0 pictures by a lens closer than .8 m, in 0 by something in between, in 0 by standing outside the picture
+PASS  fight in the open: camera never in a wall or a body (0 and 0 of 1762 pictures)   t=334,2
+PASS  fight in the open: the player is seen in 98,4 % of the pictures (middle of the body only: 98,4 %)   t=334,2
+PASS  fight in the open: largest jump of the camera 0,41 m   t=334,2
+FAIL  fight at a wall: camera never in a wall or a body (0 and 2 of 1732 pictures)   t=334,2   [step / , hero (-138.43, 0.62, -35.17) v 0 flying False form Suit health 220 energy 130 dead False, foes 0, locked False, scale 1]
+PASS  fight at a wall: the player is seen in 99,4 % of the pictures (middle of the body only: 99,2 %)   t=334,2
+PASS  fight at a wall: largest jump of the camera 0,42 m   t=334,2
+PASS  locked on: camera never in a wall or a body (0 and 0 of 598 pictures)   t=334,2
+PASS  locked on: the player is seen in 100,0 % of the pictures (middle of the body only: 100,0 %)   t=334,2
+PASS  locked on: largest jump of the camera 0,01 m   t=334,2
+PASS  locked on: opponent and player together in 100 % of the pictures   t=334,2
+PASS  duel: camera never in a wall or a body (0 and 0 of 2356 pictures)   t=334,2
+PASS  duel: the player is seen in 100,0 % of the pictures (middle of the body only: 99,9 %)   t=334,2
+PASS  duel: largest jump of the camera 0,24 m   t=334,2
+PASS  duel: opponent and player together in 99 % of the pictures   t=334,2
+FAIL  giant: camera never in a wall or a body (0 and 1 of 2678 pictures)   t=334,2   [step / , hero (-138.43, 0.62, -35.17) v 0 flying False form Suit health 220 energy 130 dead False, foes 0, locked False, scale 1]
+FAIL  giant: the player is seen in 94,4 % of the pictures (middle of the body only: 92,1 %)   t=334,2   [step / , hero (-138.43, 0.62, -35.17) v 0 flying False form Suit health 220 energy 130 dead False, foes 0, locked False, scale 1]
+PASS  giant: largest jump of the camera 0,41 m   t=334,2
+PASS  giant: opponent and player together in 94 % of the pictures   t=334,2
+PASS  flight between houses: camera never in a wall or a body (0 and 0 of 2662 pictures)   t=334,2
+PASS  flight between houses: the player is seen in 100,0 % of the pictures (middle of the body only: 100,0 %)   t=334,2
+PASS  flight between houses: largest jump of the camera 0,27 m   t=334,2
+PASS  on moving plates: camera never in a wall or a body (0 and 0 of 1070 pictures)   t=334,2
+PASS  on moving plates: the player is seen in 100,0 % of the pictures (middle of the body only: 100,0 %)   t=334,2
+PASS  on moving plates: largest jump of the camera 0,05 m   t=334,2
+PASS  Kestrel: camera never in a wall or a body (0 and 0 of 903 pictures)   t=334,2
+PASS  Kestrel: largest jump of the camera 0,26 m   t=334,2
+PASS  Bastion: camera never in a wall or a body (0 and 0 of 611 pictures)   t=334,2
+PASS  Bastion: largest jump of the camera 0,19 m   t=334,2
+PASS  Colossus: camera never in a wall or a body (0 and 0 of 613 pictures)   t=334,2
+PASS  Colossus: largest jump of the camera 0,36 m   t=334,2
+PASS  Sandpiper Board: camera never in a wall or a body (0 and 0 of 612 pictures)   t=334,2
+PASS  Sandpiper Board: largest jump of the camera 0,06 m   t=334,2
