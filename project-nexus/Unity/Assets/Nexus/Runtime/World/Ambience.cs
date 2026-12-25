@@ -309,11 +309,13 @@ namespace Nexus
             Vector3 wall = inside != null ? (Vector3)inside.Side : ((Vector3)Open[0]+(Vector3)Open[1]+(Vector3)Open[4]+(Vector3)Open[5])*.25f;
             float f = g.figure*Here.Figure*(inside != null && inside.Def.stage ? Stage : 1);
             // At night bodies and walls have the same brightness. There figures get more of the light and a stronger edge, or nobody sees who comes.
-            float dark = inside == null && !Look.Studio ? Look.Night : 0, edge = g.rim*(1+.5f*dark);
-            f *= 1+.7f*dark;
+            float dark = inside == null && !Look.Studio ? Look.Night : 0, edge = g.rim*(1+.5f*dark*Lift);
+            f *= 1+.7f*dark*Lift;
             Shader.SetGlobalVector(FigureId, new Vector4(wall.x*f, wall.y*f, wall.z*f, edge/Mathf.Max(.1f, g.figure)));
             return other;
         }
+        /// <summary>How much of the extra light figures get at night. Tests compare values, the game leaves it at 1.</summary>
+        public static float Lift = 1;
         public static bool Jumped;
         /// <summary>Share of the light without direction on the stage of the atelier. A silhouette needs a dark room.</summary>
         public static float Stage = 1;

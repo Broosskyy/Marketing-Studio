@@ -141,6 +141,11 @@ Griff, Vordergriff, Schaft und Magazin sind nur für Hände nötig. Wer eine neu
 
 Die Matrix zeichnet `Tools/grip_matrix.py` aus der Tabelle.
 
+## In 0.3.1 behoben und versucht
+
+- **Behoben:** Der Breacher hält die Schrotflinte beim Vorrücken waagerecht am Schild vorbei auf den Spieler, der Engineer zielt auch im Laufen. Vorher kam die Waffe erst für den Augenblick des Schusses hoch.
+- **Versucht und verworfen:** BASALT mit weiter ausgestelltem Ellbogen und mit weiter innen liegender Schulterstütze, je vier Waffen in 24 Bewegungen. Vorher waren 16 von 96 Haltungen fehlerhaft, danach 17 und 19: Der Schaft kommt beim Zielen etwas frei, dafür steckt die LONGSHORE beim Sprint tiefer im Arm. Eine Lösung braucht einen schmaleren Oberarm am Modell oder eine eigene Haltung für diesen Körper.
+
 ## Offen
 
 **Sieht noch schlecht aus oder ist messbar falsch**
@@ -155,7 +160,6 @@ Die Matrix zeichnet `Tools/grip_matrix.py` aus der Tabelle.
 | Linke Hand liegt von unten am Vordergriff, Daumen und Finger stehen teils ab, statt zu greifen | bei LARK, GRAVEL, LONGSHORE und ARCLIGHT sichtbar |
 | Arme beim Zielen fast gestreckt, vor allem bei Juno | wirkt steif, dafür gibt es keinen Grenzwert |
 | Auge und Visierlinie liegen auseinander | im Mittel 104 mm, höchstens 163 mm. Dafür gibt es keinen Grenzwert |
-| Breacher hält die Schrotflinte hinter dem Schild fast senkrecht | er zielt sichtbar nicht. Auch der Engineer hält die Pistole im Bild „Zielen“ gesenkt |
 | Rechenzeit des Griffs je Figur und Bild | 212 bis 559 µs auf dem PC bei Last durch andere Spiele. **Ziel von 150 µs verfehlt**, in Ruhe nicht nachgemessen |
 
 **Nicht geprüft**

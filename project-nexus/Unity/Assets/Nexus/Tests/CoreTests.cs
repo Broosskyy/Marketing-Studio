@@ -53,7 +53,7 @@ namespace Nexus.Tests
         {
             string was = Loc.Language;
             Loc.Use("de");
-            foreach (var s in new[] { "Destroy the pylons on its back", "The core is open", "Bait a bite, then strike the core", "Take it out of the sky" }) Assert.AreNotEqual(s, Loc.T(s));
+            foreach (var s in new[] { "Destroy the pylons on its back", "Core exposed", "The armour is failing", "Bait a bite, then strike the core", "Take it out of the sky" }) Assert.AreNotEqual(s, Loc.T(s));
             Loc.Use(was);
         }
     }

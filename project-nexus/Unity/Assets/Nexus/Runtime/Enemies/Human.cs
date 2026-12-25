@@ -536,6 +536,8 @@ namespace Nexus
             bool act = !seized && downT <= 0 && Mood != GuardMood.Surrender && lifted <= 0 && !(Airborne && stun > 0);
             Base(l, speed, act);
             bool up = act && Mood == GuardMood.Fight && stun <= 0;
+            // Whoever points at the hero for the others aims afterwards, one hand cannot do both.
+            bool aiming = this.aiming && rig.Act?.name != "point";
             bool walks = act && speed > .35f;
             rig.Hold(up && aiming ? AimClip : up && speed > .5f ? "ready" : walks && armed && Mood == GuardMood.Patrol && speed < 2.2f ? "patrol" : null, 1, .15f);
             Vector3 to = To;

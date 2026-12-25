@@ -29,6 +29,7 @@
  ],
  "entscheidungen": [
    {"inhalt": "dokument-entscheidungen-halt-1", "frage": "Fünf Fragen, von denen die nächste Produktion abhängt. Antworte im Kommentar, zum Beispiel: „1: 4, 2: A, 3: A1 K2 L6, 4: ja, 5: ja“ oder „alles wie empfohlen“."},
+   {"inhalt": "neu-0.3.1", "frage": "Ist der Anfang jetzt ruhiger und der Kampf im Riss besser zu lesen?"},
    {"inhalt": "build-0.3.0", "frage": "Hast du 0.3.0 gespielt? Schreib in den Kommentar, wie sich Laufen, Fliegen, Kämpfen und die Kamera anfühlen. Stichworte reichen."},
    {"inhalt": "einstieg-empfehlung", "frage": "Soll das Spiel so beginnen?"},
    {"inhalt": "figur-a1", "frage": "Vorgeschlagen als eines der ersten drei neuen Wesen. Soll die Eidritterin zuerst richtig spielbar werden?"},
@@ -69,6 +70,7 @@
   {"quelle": "dokumente", "muster": "einstiege/bogen_einstiege.jpg", "abschnitt": "einstiege", "art": "bild", "herkunft": "konzept", "stand": "geplant", "kennung": "einstiege-bogen", "titel": "Alle sechs Einstiege auf einem Bogen", "text": "Die Bilderfolgen der sechs Vorschläge untereinander."},
   {"quelle": "dokumente", "muster": "einstiege/{bild}.jpg", "abschnitt": "einstiege", "art": "bild", "herkunft": "konzept", "stand": "geplant", "eigen": false},
   {"quelle": "dokumente", "muster": "bilder/eroeffnung.jpg", "abschnitt": "einstiege", "art": "bild", "herkunft": "spielbild", "stand": "implementiert", "kennung": "einstieg-heute-bogen", "titel": "Die Eröffnung, wie sie heute im Spiel ist", "text": "Bogen aus dem laufenden Spiel.", "zu": "einstieg-heute", "gruppe": "ablauf"},
+  {"quelle": "dokumente", "muster": "bilder/neu_{v}_{was}.jpg", "abschnitt": "vergleiche", "art": "bild", "herkunft": "spielbild", "stand": "implementiert", "kennung": "neu-{v}-{was}", "titel": "Neu in {v}: {was|neu!}", "text": "Aufnahme aus dem laufenden Spiel. Oben, wo es sie gibt, die Version davor.", "zu": "neu-{v}", "gruppe": "ansichten"},
   {"quelle": "dokumente", "muster": "bilder/kamera_vorher_nachher.jpg", "abschnitt": "vergleiche", "art": "bild", "herkunft": "spielbild", "stand": "implementiert", "kennung": "bogen-kamera", "titel": "Kamera vorher und nachher", "text": "Dieselben Stellen im Spiel mit der alten und der neuen Kamera.", "zu": "vergleich-kamera", "gruppe": "ansichten"},
   {"quelle": "dokumente", "muster": "bilder/licht_vorher.jpg", "abschnitt": "vergleiche", "art": "bild", "herkunft": "spielbild", "stand": "implementiert", "fassung": "0.2.3", "kennung": "bogen-licht-0.2.3", "titel": "Licht in 0.2.3: alle Orte und Uhrzeiten", "text": "Bogen aus dem Spiel, vor der Änderung am Licht.", "zu": "vergleich-licht", "gruppe": "ansichten"},
   {"quelle": "dokumente", "muster": "bilder/licht_nachher_0.2.4.jpg", "abschnitt": "vergleiche", "art": "bild", "herkunft": "spielbild", "stand": "implementiert", "fassung": "0.2.4", "kennung": "bogen-licht-0.2.4", "titel": "Licht in 0.2.4: alle Orte und Uhrzeiten", "text": "Bogen aus dem Spiel, nach der Änderung am Licht.", "zu": "vergleich-licht", "gruppe": "ansichten"},
@@ -204,6 +206,7 @@
   "atelier": {"halcyon": "HALCYON", "mawgrid": "Mawgrid", "kestrel": "Kestrel", "arclight": "Arclight"},
   "atelier_zu": {"halcyon": "ausruestung-halcyon", "mawgrid": "gegner-mawgrid", "kestrel": "fahrzeug-kestrel", "arclight": "waffe-arclight"},
   "menue": {"inventory": "Inventar", "map": "Karte", "shop": "Laden", "workbench": "Werkbank", "settings": "Einstellungen"},
+  "neu": {"titel": "Titelbild", "beginn": "drei Arten zu beginnen", "modi": "Weitere Modi", "schnellstart": "Direkt in den Kampf", "dach": "Start auf dem Dach", "flug": "erster Flug", "riss": "der Schwarm", "gruppe": "kleine Gruppen im Riss", "kampf": "Kampf im Riss", "landung": "Schlag auf den Boden", "boss": "Kampf gegen Mawgrid", "boss_zwei": "Mawgrid, zweite Form", "belohnung": "Belohnung", "breacher": "Breacher zielt", "engineer": "Engineer zielt", "nacht": "Gegner bei Nacht"},
   "menue2": {"menu_title": "Hauptmenü", "menu_collection": "Sammlung", "menu_training": "Training", "menu_journal": "Tagebuch", "menu_pause": "Pause", "difficulty_locked": "Schwierigkeit", "about": "Über das Spiel"},
   "form": {"civilian": "Juno in Kurierkleidung", "suit": "Anzug", "overdrive": "Überladung", "ascended": "Aufgestiegen"},
   "fahrt": {"sprinter": "Sprinter-Kart", "bastion": "Panzer Bastion", "colossus": "Mech Colossus", "sandpiper": "Sandpiper-Board"},

@@ -1,10 +1,10 @@
-# Offene Punkte nach 0.3.0
+# Offene Punkte nach 0.3.1
 
 Stand 25. Dezember 2026. **Kein kritischer Fehler bekannt:** In 68 Prüfteilen gab es keinen Absturz und keinen verlorenen Spielstand, und die Kampagne lässt sich bis zum Ende von Akt 1 spielen. Alles hier ist bekannt und bewusst nicht mehr in 0.3.0 behoben.
 
-**Als Nächstes entscheidest du.** Größere neue Inhalte ruhen, bis du 0.3.0 gespielt und angesehen hast. Womit du anfangen kannst, steht in [deiner Abnahmeliste](ABNAHME.md). Deine Rückmeldung kann die Reihenfolge hier komplett ändern.
+**Neue Welten, Figuren und die endgültige Geschichte warten auf deine Entscheidung.** Am vorhandenen Spiel geht es ohne Pause weiter. Womit du anfangen kannst, steht in [deiner Abnahmeliste](ABNAHME.md). Deine Rückmeldung kann die Reihenfolge hier komplett ändern.
 
-## Für 0.3.1: Fehler im bestehenden Spiel
+## Als Nächstes: Fehler im bestehenden Spiel
 
 | Bereich | Was | Was du davon merkst |
 |---|---|---|
@@ -14,7 +14,7 @@ Stand 25. Dezember 2026. **Kein kritischer Fehler bekannt:** In 68 Prüfteilen g
 | Kamera | Tresen im Markt ist von außen durchlässig, das Modell muss geändert werden | mit BASALT kurz ein Blick in die Wand |
 | Waffen | BASALT hält GRAVEL, LONGSHORE, ARCLIGHT, TRIAD Form 2 und LARK nicht sauber | Waffe steckt im Arm oder ist verdreht |
 | Waffen | Juno mit GRAVEL und LONGSHORE knapp daneben, HALCYON verliert beim Ausweichen die Pumpe der GRAVEL | Hand löst sich kurz |
-| Waffen | Arme und Finger wirken beim Zielen gestreckt. Breacher hält die Schrotflinte fast senkrecht, Engineer senkt die Pistole | sieht steif aus |
+| Waffen | Arme und Finger wirken beim Zielen gestreckt | sieht steif aus |
 | Bewegung | Füße sinken auf Treppen und unebenem Boden bis 3,5 cm ein | sichtbar, wenn man hinschaut |
 | Bewegung | Unterschenkel ruckt bei schnellem Tempowechsel. HALCYON federt kaum mehr als BASALT | kleiner Ruck, Anzüge fühlen sich ähnlich an |
 | Licht | Gegner heben sich in 15 von 108 Ansichten zu wenig ab, elf davon nachts | Gegner spät zu sehen |
@@ -31,7 +31,7 @@ Stand 25. Dezember 2026. **Kein kritischer Fehler bekannt:** In 68 Prüfteilen g
 
 | Was | Hängt an |
 |---|---|
-| Neuer Spielbeginn. Der heutige erklärt zu viel auf einmal | deiner Wahl unter den sechs Einstiegen |
+| Ganz neuer Spielbeginn. Der heutige ist in 0.3.1 ruhiger geworden, erzählt aber dieselbe Geschichte | deiner Wahl unter den sechs Einstiegen |
 | Geschichte und Bildsprache | [Entscheidungen zu Halt 1](ENTSCHEIDUNGEN_HALT_1.md) |
 | Erste drei fremde Wesen und zweite Welt | denselben Entscheidungen |
 | Verwandlungen in beliebige Formen ins Spiel bringen | den drei Wesen |

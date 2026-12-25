@@ -20,6 +20,18 @@ Der heutige Ablauf im echten Build, von einem Testspieler ohne Pausen gespielt: 
 
 **Leselast, im deutschen Spiel gezählt:** 217 neue Wörter in der ersten Minute nach dem Titelbild, 177 davon in nur 30 Sekunden, während man zum ersten Mal fliegt und kämpft. Einheiten wie „km/h“ sind nicht mitgezählt. Angenehm mitlesen lassen sich im Kampf vielleicht 40 je Minute. Tabelle: [leselast_eroeffnung_de.csv](daten/leselast_eroeffnung_de.csv). Der Testspieler ist schneller als ein Mensch, der Text kommt aber auch bei Menschen an diesen Stellen auf einmal.
 
+**Was 0.3.1 geändert hat,** beide Versionen mit demselben Zähler gemessen, je ein Durchgang:
+
+| | 0.3.0 | 0.3.1 |
+|---|---|---|
+| Wörter auf dem Titelbild | 43 | 11 |
+| erste Minute | 246 | 219 |
+| vollste 30 Sekunden | 196 | 143 |
+| höchstens gleichzeitig | 51 | 39 |
+| ganze Eröffnung | 443 | 414 |
+
+Das ist ruhiger, aber **noch weit vom Ziel von 40 Wörtern je Minute entfernt.** Der Rest steckt in den Sätzen der Figuren und in der Geschichte selbst. Ihn nimmt erst ein neuer Einstieg heraus.
+
 **Schwierigkeit:** Ein verwundbarer Testspieler besiegt Mawgrid ohne Niederlage in 119 Sekunden. Zu schwer ist die Eröffnung also nicht, sie ist zu viel auf einmal.
 
 Dazu kommt, was man auf den Bildern sieht: Die Hinweiszeile ist sehr klein und liegt teils unter dem Untertitel. Der Boden im Kampf ist ein Teppich aus Farbflächen, in dem Gegner untergehen. Gleichzeitig laufen Stufenaufstieg, Beute, Bosstitel und Dialog.
@@ -137,7 +149,7 @@ Stand: Vorschlag zur Entscheidung. **Nichts davon ist gebaut, und nichts davon v
 
 ## Was für alle sechs gilt
 
-- Höchstens eine neue Eingabe je Minute (Umsehen und Gehen am Anfang zählen nicht mit) und höchstens 40 neue Wörter je Minute. Heute sind es 217 in der ersten Minute.
+- Höchstens eine neue Eingabe je Minute (Umsehen und Gehen am Anfang zählen nicht mit) und höchstens 40 neue Wörter je Minute. Heute sind es rund 220 in der ersten Minute.
 - Keine Lebensanzeige, keine Stufen, keine Beute, bevor sie gebraucht werden.
 - In den ersten zehn Minuten kommen diese Wörter nicht vor: Halcyon, Boost, Fold, Energie, Stufe, Talent.
 - Fünf der sechs enden an derselben Stelle: Juno hat den warmen Brief, und Kapitel 1 „Zurück an Absender“ beginnt. Nur bei Nummer 4 ist der Anschluss noch nicht gelöst. Die gebaute Geschichte und die Stadt bleiben in jedem Fall.

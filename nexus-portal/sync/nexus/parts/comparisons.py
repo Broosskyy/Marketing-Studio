@@ -29,6 +29,16 @@ def pictures(c):
                   body='Zwei Aufnahmen aus verschiedenen Läufen: Wolken, Verkehr und Passanten stehen deshalb nicht gleich. Verglichen wird das Bild des Ortes, nicht der Augenblick.')
 
 
+def news(c):
+    """What a small version changed, old above new. The sheets hang below this entry, their names say which version they belong to."""
+    sheets = sorted(rel for rel in c.files['dokumente'] if re.match(r'bilder/neu_[\d.]+_\w+\.jpg$', rel))
+    versions = sorted({rel.split('_')[1] for rel in sheets}, key=lambda v: [int(x) for x in v.split('.')])
+    for n, v in enumerate(reversed(versions)):
+        first = next((rel for rel in sheets if rel == f'bilder/neu_{v}_kampf.jpg'), next(rel for rel in sheets if rel.split('_')[1] == v))
+        c.add('neu-'+v, 'vergleiche', 'vergleich', f'Neu in {v}', media=c.media('dokumente', first), sort=n-9, version=v, tags=['Bilder', v], summary='Dieselben Augenblicke, oben die Version davor, unten die neue.',
+              body='Aufnahmen aus zwei Läufen desselben Testspielers. Wolken, Verkehr und Gegner stehen deshalb nicht an derselben Stelle.')
+
+
 def short(version):
     return '.'.join(version.split('.')[:2])        # 0.3 for every step of 0.3
 
@@ -168,6 +178,7 @@ def frames(c):
 
 
 def build(c):
+    news(c)
     movement(c)
     light(c)
     camera(c)

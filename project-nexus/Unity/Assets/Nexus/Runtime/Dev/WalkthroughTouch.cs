@@ -755,6 +755,10 @@ namespace Nexus
             }
             Hud.Open("title", null);
             yield return Wait(.3f);
+            Hud.Open("begin", null);
+            yield return Page("begin");
+            Hud.Open("title", null);
+            yield return Wait(.3f);
             yield return Poke("More modes");
             yield return Page("modes");
             yield return Poke("Collection");
@@ -826,6 +830,7 @@ namespace Nexus
         // ---- online
         IEnumerator TouchNet()
         {
+            yield return Poke("More modes");
             yield return Poke("Online");
             yield return For(() => NetPlay.Active, 3);
             yield return Page("online", "Online");

@@ -271,6 +271,11 @@ namespace Nexus
             yield return Bright(World.On("plaza_center"), 12);
             Eye(960, 540, 60);
             settle = 6;
+            Game.Profile.Unequip(Slot.Pet);     // the moth flies through the picture and hides the enemy or its background
+            // -nexus-lift 0 measures without the extra light at night, 1 is the game
+            string[] a = Environment.GetCommandLineArgs();
+            int o = Array.IndexOf(a, "-nexus-lift");
+            Ambience.Lift = o >= 0 && o+1 < a.Length ? float.Parse(a[o+1], System.Globalization.CultureInfo.InvariantCulture) : 1;
             var t = new StringBuilder("place;hour;distance m;pixels;figure brightness;surround brightness;difference;colour difference (Lab);figure nearly black %;outline that stands out %\n");
             var sheet = new Sheet(hours.Length*far.Length, fronts.Length, 240, 270);
             var small = new Texture2D(240, 270, TextureFormat.RGB24, false);

@@ -49,7 +49,7 @@ namespace Nexus
             Ui.Text(root, title, 76, Ui.Cream, TextAnchor.LowerLeft, true, true).At(0, .5f, 122, 300, 1300, 90, 0, 0);
             Ui.Text(root, text, 28, Ui.Cream, TextAnchor.UpperLeft, false, false, true).At(0, .5f, 124, 292, 1200, 36, 0, 1);
             var b = Ui.Button(root, "Back", Back, null, 26, TextAnchor.MiddleCenter);
-            b.R.At(0, .5f, 122, -300, 220, 58, 0, 1);
+            b.R.At(0, .5f, 122, -214, 220, 58, 0, 1);     // close to the cards: on a phone it grows to the size of a finger
             b.B.name = "back";
         }
 
