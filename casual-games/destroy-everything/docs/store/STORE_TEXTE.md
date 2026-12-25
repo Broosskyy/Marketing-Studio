@@ -13,7 +13,7 @@ Du steuerst einen kleinen Zerstörer-Mech – und alles, was kleiner ist als du,
 WORLD EATER – DER KERN
 • Sechs Regionen mit eigenen Gefahren: Schrottplatz, Reaktor, Hafen, Frost, Magma und Neon City
 • Sechs Bosse mit mehreren Phasen und angekündigten Angriffen – lerne die Muster und weiche aus
-• Je Region 10 Level mit bis zu 3 Sternen
+• Je Region 20 Level mit bis zu 3 Sternen, danach Meisterlevel mit zwei Regeln auf einmal
 • Kettenreaktionen: Sprengstoff und Batterien reißen ganze Straßenzüge mit
 • Upgrades und Fusionen in jedem Lauf – kein Lauf spielt sich gleich
 

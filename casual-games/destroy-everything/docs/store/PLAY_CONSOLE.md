@@ -1,6 +1,6 @@
 # Play Console: Schritt für Schritt bis zum geschlossenen Test
 
-Stand 23.12.2026, für die Offline-Ausgabe 1.0.0-beta.4. Alle Antworten passen zu diesem Build. Google ändert Namen und Reihenfolge der Menüs ab und zu; maßgeblich ist, was die Console anzeigt.
+Stand 25.12.2026, für die Offline-Ausgabe 1.0.0-beta.4. Alle Antworten passen zu diesem Build. Google ändert Namen und Reihenfolge der Menüs ab und zu; maßgeblich ist, was die Console anzeigt.
 
 **Was hier ✅ trägt, ist fertig. Was 👤 trägt, kannst nur du tun.**
 
@@ -8,11 +8,24 @@ Stand 23.12.2026, für die Offline-Ausgabe 1.0.0-beta.4. Alle Antworten passen z
 | | Schritt | Wo |
 |---|---|---|
 | 👤 | Entwicklerkonto anlegen (einmalig 25 $, Ausweisprüfung kann einige Tage dauern) | play.google.com/console |
-| 👤 | Upload-Schlüssel erzeugen und als drei Geheimnisse hinterlegen: `DE_UPLOAD_KEYSTORE_BASE64`, `DE_UPLOAD_KEY_ALIAS`, `DE_UPLOAD_KEY_PASSWORD` (Befehl in `docs/08_MONETARISIERUNG_UND_APP.md`) | GitHub → Settings → Secrets and variables → Actions → **Secrets** |
+| 👤 | Handy bestätigen: Neue Privatkonten müssen zeigen, dass sie ein echtes Android-Handy haben (ab Android 10, nicht gerootet). QR-Code auf der Startseite scannen, in der App „Play Console“ auf „Bestätigen“ tippen | Play Console → Startseite |
+| 👤 | Händlerstatus angeben (Pflicht, für neue Konten sofort), siehe unten | Play Console |
+| 👤 | Upload-Schlüssel erzeugen und als drei Geheimnisse hinterlegen: `DE_UPLOAD_KEYSTORE_BASE64`, `DE_UPLOAD_KEY_ALIAS`, `DE_UPLOAD_KEY_PASSWORD` (Befehle unten) | GitHub → Settings → Secrets and variables → Actions → **Secrets** |
 | 👤 | Drei Angaben hinterlegen: `DE_CONTROLLER` (Name und ladungsfähige Anschrift), `DE_CONTACT` (E-Mail), `DE_PRIVACY_URL` (Adresse aus Schritt 2) | ebenda → **Variables** |
 
 - Name, Anschrift und E-Mail stehen danach öffentlich in der Datenschutzerklärung. Wer seine Privatadresse nicht zeigen will, klärt das vorher (z. B. Geschäftsadresse).
-- Den Schlüssel zweimal sichern. Geht er verloren, kann Google den Upload-Schlüssel auf Antrag zurücksetzen; das dauert.
+- **Paketname:** `com.broosskyy.destroyeverything`. Nach dem ersten Hochladen lässt er sich nie mehr ändern.
+- **Händlerstatus:** Google fragt, ob du mit deinen Apps Geld verdienst oder verdienen willst (Käufe, Werbung, Preis). Als Händler zeigt Google Play deine Anschrift und Telefonnummer öffentlich, laut Google ab 01.03.2027. Falsche Angaben verstoßen gegen den Vertrag mit Google. Die Offline-Ausgabe verkauft nichts, geplant sind Käufe aber: im Zweifel vorher beraten lassen und den Status ändern, bevor Käufe oder Werbung dazukommen.
+
+**Upload-Schlüssel erzeugen (Windows, PowerShell; vorher Java 17 installieren, z. B. Temurin):**
+```powershell
+cd $HOME
+keytool -genkeypair -v -keystore upload.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10000
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\upload.keystore")) | Set-Clipboard
+```
+Danach liegt der Wert für `DE_UPLOAD_KEYSTORE_BASE64` in der Zwischenablage. `DE_UPLOAD_KEY_ALIAS` ist `upload`, `DE_UPLOAD_KEY_PASSWORD` ist das eben gewählte Passwort. Auf Mac und Linux: derselbe erste Befehl, dann `base64 < upload.keystore | tr -d '\n'`.
+
+- Schlüssel und Passwort niemals in einen Chat, eine E-Mail oder ins Repository. Den Schlüssel zweimal sichern. Geht er verloren, kann Google den Upload-Schlüssel auf Antrag zurücksetzen; das dauert.
 
 ## 2. Datenschutzerklärung online stellen
 - ✅ Der Web-Build schreibt `datenschutz.html` neben das Spiel, sobald `DE_CONTROLLER` und `DE_CONTACT` gesetzt sind. Text: `DATENSCHUTZ.md` (Entwurf, keine Rechtsberatung).
@@ -66,4 +79,4 @@ Stand 23.12.2026, für die Offline-Ausgabe 1.0.0-beta.4. Alle Antworten passen z
 - Ohne Upload-Schlüssel bekommt jede APK einen neuen Wegwerf-Schlüssel und lässt sich nicht über die alte installieren.
 - Google führt eine Prüfpflicht für Entwickler auch außerhalb des Play Store ein: seit 30.09.2026 in Brasilien, Indonesien, Singapur und Thailand, 2027 weltweit. Dafür brauchst du ein geprüftes Entwicklerkonto und einen registrierten Paketnamen; mit der Anlage im Play Store erledigst du beides an einer Stelle.
 
-Quellen (Google, abgerufen am 23.12.2026): [Testpflicht für neue private Konten](https://support.google.com/googleplay/android-developer/answer/14151465), [App zur Prüfung vorbereiten](https://support.google.com/googleplay/android-developer/answer/9859455), [Nutzerdaten und Datenschutzerklärung](https://support.google.com/googleplay/android-developer/answer/10144311), [Prüfpflicht für Entwickler](https://developer.android.com/developer-verification).
+Quellen (Google; 23.12.2026, Handy-Bestätigung und Händlerstatus am 25.12.2026 über die Websuche): [Handy bestätigen](https://support.google.com/googleplay/android-developer/answer/14316361), [Händlerstatus](https://support.google.com/googleplay/android-developer/answer/17594752), [Testpflicht für neue private Konten](https://support.google.com/googleplay/android-developer/answer/14151465), [App zur Prüfung vorbereiten](https://support.google.com/googleplay/android-developer/answer/9859455), [Nutzerdaten und Datenschutzerklärung](https://support.google.com/googleplay/android-developer/answer/10144311), [Prüfpflicht für Entwickler](https://developer.android.com/developer-verification).
