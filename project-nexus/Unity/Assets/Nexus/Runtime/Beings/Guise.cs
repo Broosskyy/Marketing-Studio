@@ -43,6 +43,13 @@ namespace Nexus
         public virtual bool Flies => false; public virtual bool Climbs => false; public virtual float ClimbSpeed => 5;
         /// <summary>Speed on the ground while something is done.</summary>
         public virtual float Pace => Now == null ? Guarding ? .5f : 1 : .4f;
+        /// <summary>How much faster a heavy body gets while it runs straight at an enemy. Without it whoever only fights close by never catches a foe that backs away.</summary>
+        protected virtual float Hunter => 0; protected float Chase { get; private set; } = 1; float seek; bool hunting;
+        void Hunt(float dt)
+        {
+            if (Hunter <= 0) return; if ((seek -= dt) < 0) { seek = .1f; Vector3 v = Kit.Flat(H.Velocity); var t = Now == null && !Guarding && v.sqrMagnitude > 6 ? Combat.Seek(H.Center, v.normalized, 26, 35) : null; hunting = t != null && Kit.Flat(t.Center-H.Center).magnitude-t.Radius > Def.Chain[0].Reach*.7f; }
+            Chase = Mathf.MoveTowards(Chase, hunting ? 1+Hunter : 1, dt*(hunting ? 1.4f : 4));
+        }
         /// <summary>The way it wants to look, in degrees, or null when the movement decides.</summary>
         public float? Facing;
         public bool Guarding { get; protected set; } protected float GuardT; public virtual bool Parrying => false;
@@ -58,7 +65,7 @@ namespace Nexus
         public virtual void Fight(float dt)
         {
             foreach (var s in Skills) s.Left = Mathf.Max(0, s.Left-dt);
-            chain -= dt; again.Tick(dt); if (chain <= 0 && Now == null) step = 0;
+            Hunt(dt); chain -= dt; again.Tick(dt); if (chain <= 0 && Now == null) step = 0;
             bool open = !H.Busy && !Controls.Locked;
             if (Controls.Down("fire") || Controls.Down("melee")) again.Hit(.28f);
             if (Now != null) Go(dt);

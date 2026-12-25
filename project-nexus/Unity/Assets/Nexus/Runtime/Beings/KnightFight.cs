@@ -9,20 +9,21 @@ namespace Nexus
         /// <summary>0..1, light in the blade. Full, the last blow of the chain sends it out.</summary>
         public float Charge { get; private set; }
         bool ramming; readonly List<ITarget> run = new List<ITarget>(); static readonly List<ITarget> near = new List<ITarget>(); float circle; int beat; Vector3 heart; Vector3 aim;
-        public override float Pace => Now == null ? Guarding ? .5f : 1 : Now.Id == "ram" || Now.Id == "verdict" ? 0 : Now == Def.Ultimate ? 0 : Now.Heavy ? .22f : .38f;
+        public override float Pace => Now == null ? Guarding ? .5f : Chase : Now.Id == "ram" || Now.Id == "verdict" ? 0 : Now == Def.Ultimate ? 0 : Now.Heavy ? .22f : .38f;
 
+        protected override float Hunter => .45f;
         /// <summary>A clip runs as fast as its blow has to land.</summary>
         void Swing(string clip, float hit, string mark = "hit") => rig.Do(clip, Mathf.Clamp(Telegraph.Moment(clip, mark)/Mathf.Max(.05f, hit), .45f, 2.2f));
-        void Close_In(float reach, float push) { float gap = Turn(reach+2.6f); if (gap > reach-1.5f) H.Velocity += Ahead*Mathf.Min((gap-reach+1.9f)*4, push); else if (gap < 0) H.Velocity += Ahead*2.5f; }
+        void Close_In(float reach, float push) { float gap = Turn(reach+4); if (gap > reach-1.5f) H.Velocity += Ahead*Mathf.Min((gap-reach+1.9f)*4, push); else if (gap < 0) H.Velocity += Ahead*2.5f; }
 
         protected override void Start(BeingAct a)
         {
             cutting = false; ramming = false;
             switch (a.Id)
             {
-                case "cut_down": Close_In(a.Reach, 9); Swing("melee_1", a.Hit); Sfx.Play("oath_swing", Mid, .9f, 1, 8); break;
-                case "cut_back": Close_In(a.Reach, 9); Swing("melee_2", a.Hit); Sfx.Play("oath_swing", Mid, .9f, 1.1f, 8); break;
-                case "cut_over": Close_In(a.Reach, 11); Swing("melee_3", a.Hit); Sfx.Play("oath_heavy", Mid, 1, 1, 10); break;
+                case "cut_down": Close_In(a.Reach, 14); Swing("melee_1", a.Hit); Sfx.Play("oath_swing", Mid, .9f, 1, 8); break;
+                case "cut_back": Close_In(a.Reach, 14); Swing("melee_2", a.Hit); Sfx.Play("oath_swing", Mid, .9f, 1.1f, 8); break;
+                case "cut_over": Close_In(a.Reach, 15); Swing("melee_3", a.Hit); Sfx.Play("oath_heavy", Mid, 1, 1, 10); break;
                 case "ram": Facing = Cam.Yaw; Turn(a.Reach+3); run.Clear(); ramming = true; Swing("shield_bash", .5f); Sfx.Play("oath_ram", Mid, 1, 1, 14); lightK = 2.4f; cape.Lift = .5f; break;
                 case "verdict":
                     {
