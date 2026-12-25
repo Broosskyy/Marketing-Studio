@@ -13,7 +13,7 @@ namespace Nexus
         {
             if (all != null) return;
             all = new Dictionary<string, Talk>();
-            foreach (var t in Way().Concat(People()).Concat(Toll())) all.Add(t.Id, t.Number());
+            foreach (var t in Way().Concat(People()).Concat(Toll()).Concat(Stones())) all.Add(t.Id, t.Number());
         }
 
         static Talk[] Way() => new[]
@@ -28,7 +28,5 @@ namespace Nexus
                 .Say("Halcyon", "The last entry in the book is a promise. The page after it is torn out. I do not think that is a coincidence. I only half know what a promise weighs here.")
                 .Say("Juno", "Then let's ask someone. There's a town."),
         };
-        static Talk[] People() => new Talk[0];
-        static Talk[] Toll() => new Talk[0];
     }
 }

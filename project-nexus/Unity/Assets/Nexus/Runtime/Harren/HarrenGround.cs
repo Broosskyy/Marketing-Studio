@@ -70,6 +70,7 @@ namespace Nexus
             var w = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(w.GetComponent<Collider>()); w.name = "river"; w.transform.SetParent(root, false); w.transform.localPosition = new Vector3(0, 0, 300); w.transform.localRotation = Quaternion.Euler(90, 0, 0); w.transform.localScale = Vector3.one*1500; w.GetComponent<MeshRenderer>().sharedMaterial = Kit.Mat("water");
             var f = new Forge(); Vector3 p0 = World.At("hm_bridge_a")-Origin, p1 = World.At("hm_bridge_b")-Origin; var turn = Quaternion.LookRotation(Kit.Flat(p1-p0));
             for (int i = 0; i < 12; i++) { float s = (i+.5f)/12; Vector3 p = Vector3.Lerp(p0, p1, s)+Vector3.up*(Mathf.Sin(s*Mathf.PI)*1.6f-.4f); f.Random = i*.37f%1; f.At(p, turn).Solid(Forge.Block(new Vector3(2.6f, .5f, 1.75f)), .06f); foreach (int e in new[] { -1, 1 }) f.At(p+turn*Vector3.right*2.4f*e+Vector3.up*.9f, turn).Solid(Forge.Block(new Vector3(.25f, .5f, 1.72f)), .05f); }
+            for (int k = 0; k < 3; k++) { var ring = new System.Collections.Generic.List<float>(); for (int i = 0; i < 24; i++) { float turned = i*Mathf.PI/12, x = 48+Mathf.Sin(turned)*(14+9*k), z = 332+Mathf.Cos(turned)*(12+8*k); ring.Add(x); ring.Add(HarrenPlan.Height(x, z)); ring.Add(z); } Add("walk_plain_"+k, "walk", true, 1.5f, ring.ToArray()); }
             var b = f.Make("bridge_plain", root, Kit.Mat("limestone")); b.gameObject.AddComponent<MeshCollider>();
         }
 

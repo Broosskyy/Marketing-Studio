@@ -25,7 +25,7 @@ namespace Nexus
             cityGate = Kit.Spawn("city/portal_gate", Door, Quaternion.Euler(0, 180, 0), World.I.City);
             cityDisc = Disc(cityGate);
             Seal(cityGate.transform);
-            Use.Add(Door+Vector3.back*1.6f+Vector3.up*1.2f, 4, () => Loc.T("Cross over to")+" "+Prototypes.Label("Harrenmark"), () => Go(), () => Open && !Inside && !crossing);
+            Use.Add(Door+Vector3.back*1.6f+Vector3.up*1.2f, 4, () => Loc.T("Cross over to")+" Harrenmark", () => Go(), () => Open && !Inside && !crossing);
             Mark.Add("harren", "Gate to Harrenmark", "rift", Door, new Color(1, .72f, .36f), () => Open);
         }
         static Material Disc(NxModel gate)

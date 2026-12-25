@@ -43,6 +43,17 @@ namespace Nexus
     /// </summary>
     public sealed class Crowd
     {
+        /// <summary>What a crowd is made of: its walking lines, its places, how many, how they look and what they say. Null for the city itself.</summary>
+        public sealed class Folk
+        {
+            public string Walk = "walk";
+            public World.SpotDef[] Spots;
+            public int[] Budget = budget;
+            public System.Func<int, Transform, NxModel> Make;
+            public string[] Names, Lines, Trade;
+        }
+        readonly Folk folk;
+        readonly Transform home;
         struct Seat
         {
             public World.PathDef Path;
@@ -66,13 +77,17 @@ namespace Nexus
         public IReadOnlyList<Citizen> People => people;
         public float Range => range[Mathf.Clamp(Settings.Quality, 0, 4)];
 
-        public Crowd(Transform root)
+        public Crowd(Transform root, Folk folk = null)
         {
-            spots = World.Spots;
+            this.folk = folk;
+            home = root;
+            spots = folk?.Spots ?? World.Spots;
             taken = new bool[spots.Length];
-            foreach (var p in World.Paths("walk"))
+            foreach (var p in World.Paths(folk?.Walk ?? "walk"))
                 for (float d = 3; d < p.Length; d += 14) Add(new Seat { Path = p, D = d, Spot = -1, P = World.Along(p, d, out _) });
             for (int i = 0; i < spots.Length; i++) Add(new Seat { Spot = i, P = new Vector3(spots[i].p[0], spots[i].p[1], spots[i].p[2]) });
+            // The city fills while it loads. Elsewhere one person is made per frame, so that nobody notices.
+            if (folk != null) return;
             int n = budget[Mathf.Clamp(Settings.Quality, 0, 4)];
             for (int i = 0; i < n; i++) people.Add(Citizen.Make(root, i));
         }
@@ -105,6 +120,12 @@ namespace Nexus
         {
             bool jumped = (eye-nearAt).sqrMagnitude > 80*80;
             Collect(eye);
+            if (folk != null && people.Count < folk.Budget[Mathf.Clamp(Settings.Quality, 0, 4)])
+            {
+                var c = Citizen.Make(home, people.Count, folk);
+                people.Add(c);
+                if (people.Count <= folk.Budget[Mathf.Clamp(Settings.Quality, 0, 4)]*DayPlan.Crowd(Look.Hour)) Place(c, eye, true);
+            }
             thinkNext -= dt;
             if (jumped) foreach (var c in people) Place(c, eye, true);
             else if (thinkNext <= 0 && people.Count > 0)
@@ -173,12 +194,12 @@ namespace Nexus
         }
 
         /// <summary>Closest walking line to a point, used by people who leave their place in a hurry.</summary>
-        public static World.PathDef Closest(Vector3 p, out float at)
+        public static World.PathDef Closest(Vector3 p, out float at, string kind = "walk")
         {
             World.PathDef best = null;
             float d = 60*60;
             at = 0;
-            foreach (var path in World.Paths("walk"))
+            foreach (var path in World.Paths(kind))
             {
                 if ((path.P[0]-p).magnitude > path.Length+60) continue;
                 float a = World.Nearest(path, p);
@@ -244,20 +265,23 @@ namespace Nexus
 
         /// <summary>Most people walk like people, some quicker, some with broad shoulders, some quietly. Everybody gets small differences on top.</summary>
         static readonly string[] ways = { "human", "light", "human", "fighter", "human", "mage", "human", "human", "light", "human", "mage" };
-        Citizen(Transform root, int i)
+        readonly Crowd.Folk folk;
+        Citizen(Transform root, int i, Crowd.Folk folk)
         {
-            m = Kit.Spawn("heroes/citizen_"+(char)('a'+i%8), root);
-            if (i >= 8) Persona.Recolour(m, i);          // other hair, skin and cloth on the same bodies
+            this.folk = folk;
+            m = folk?.Make != null ? folk.Make(i, root) : Kit.Spawn("heroes/citizen_"+(char)('a'+i%8), root);
+            if (i >= 8 && folk?.Make == null) Persona.Recolour(m, i);          // other hair, skin and cloth on the same bodies
             t = m.transform;
             t.localScale = Vector3.one*Kit.R(.94f, 1.05f);
             rig = Rig.On(m, Gaits.Get(ways[i%ways.Length]).Vary(i));
             speed = Kit.R(1.1f, 1.75f);
-            name = names[i%names.Length];
+            var called = folk?.Names ?? names;
+            name = called[i%called.Length];
             Use.Add(Vector3.up, 2.2f, () => Loc.T("Talk"), Talk, () => Active && shown && !Afraid, t);
             Hide();
         }
 
-        public static Citizen Make(Transform root, int i) => new Citizen(root, i);
+        public static Citizen Make(Transform root, int i, Crowd.Folk folk = null) => new Citizen(root, i, folk);
 
         public void Hide()
         {
@@ -271,7 +295,8 @@ namespace Nexus
         {
             if (shown == on) return;
             shown = on;
-            m.Show(on);
+            // Clothes that hang on the bones are not part of the model: with them everything goes.
+            if (folk != null) t.gameObject.SetActive(on); else m.Show(on);
         }
 
         public void Stroll(World.PathDef p, float at)
@@ -319,7 +344,7 @@ namespace Nexus
         {
             watch = 4;
             if (act != "sit") rig.Do("talk");
-            var set = kind == Nexus.Spot.Vendor && Spot >= 0 ? trade : Lines;
+            var set = kind == Nexus.Spot.Vendor && Spot >= 0 ? folk?.Trade ?? trade : folk?.Lines ?? Lines;
             Hud.Say(name, Loc.T(set[line++%set.Length]), 5);
             Game.Report("talk");
         }
@@ -330,7 +355,7 @@ namespace Nexus
             fear = Kit.R(5, 8);
             if (path == null)
             {
-                path = Crowd.Closest(t.position, out d);
+                path = Crowd.Closest(t.position, out d, folk?.Walk ?? "walk");
                 side = 0;
                 if (path == null) return;
             }

@@ -98,6 +98,12 @@ namespace Nexus
             f.Slot = 0; if (pouch) { f.At(new Vector3(.165f, .955f, .055f), Quaternion.Euler(0, 62, 0)).Solid(Forge.Block(new Vector3(.055f, .055f, .028f)), .018f); f.At(new Vector3(.17f, .985f, .062f), Quaternion.Euler(12, 62, 0)).Solid(Forge.Block(new Vector3(.058f, .022f, .032f)), .010f); }
             Hang(m, "hips", "belt", f, Leather, Brass);
         }
+        /// <summary>The bag of a courier: a strap over the shoulder and leather at the hip.</summary>
+        public static void Bag(NxModel m)
+        {
+            var f = new Forge(); f.Skin((a, b) => { float w = a*Mathf.PI*2; Vector3 p = new Vector3(Mathf.Sin(w)*.20f, 1.24f+Mathf.Sin(w)*-.22f, Mathf.Cos(w)*.165f-.01f); return p+new Vector3(.7f, .7f, 0)*(b-.5f)*.05f; }, 30, 1, null, true); Hang(m, "chest", "strap", f, Leather);
+            f.At(new Vector3(-.225f, .92f, .02f), Quaternion.Euler(0, 90, 4)).Solid(Forge.Block(new Vector3(.15f, .12f, .05f)), .02f); f.At(new Vector3(-.255f, .97f, .02f), Quaternion.Euler(0, 90, 10)).Solid(Forge.Block(new Vector3(.155f, .075f, .03f)), .014f); f.Slot = 1; f.At(new Vector3(-.29f, .925f, .02f)).Solid(Forge.Block(new Vector3(.006f, .02f, .022f)), .004f); Hang(m, "hips", "bag", f, Leather, Brass);
+        }
         /// <summary>Hood with a collar over the shoulders. It hides the hair of the figure.</summary>
         public static void Hood(NxModel m, Material cloth, bool up = true)
         {

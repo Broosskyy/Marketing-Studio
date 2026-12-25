@@ -7,7 +7,7 @@ namespace Nexus
     /// <summary>Harrenmark, first part: the gate, the crossing, walking, saving, dying, travelling and coming back.</summary>
     public sealed partial class Walkthrough
     {
-        IEnumerator HarrenPart(string p) => p == "harrenway" ? HarrenWay() : p == "harren" ? HarrenPlay() : p == "harrenboss" ? HarrenBoss() : p == "harrenlook" ? HarrenLook() : null;
+        IEnumerator HarrenPart(string p) => p == "harrenway" ? HarrenWay() : p == "harren" ? HarrenPlay() : p == "harrenboss" ? HarrenBoss() : p == "harrenlook" ? HarrenLook() : p == "harrenfolk" ? HarrenFolkPart() : null;
 
         /// <summary>To the plaza, up to the gate, and over with the use key.</summary>
         IEnumerator CrossOver()
@@ -84,8 +84,6 @@ namespace Nexus
             for (int i = from; i != to; i += step) yield return WalkTo(P(i+step), 4, 20);
             yield return WalkTo(goal, 3, Mathf.Max(5, max-(Time.realtimeSinceStartup-began)));
         }
-        IEnumerator HarrenPlay() { yield return null; }
-        IEnumerator HarrenBoss() { yield return null; }
         /// <summary>Pictures of every place at noon, in the evening and at night.</summary>
         IEnumerator HarrenLook()
         {
