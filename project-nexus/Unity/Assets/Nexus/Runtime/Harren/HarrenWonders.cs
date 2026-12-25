@@ -6,23 +6,24 @@ namespace Nexus
 {
     /// <summary>
     /// What nobody asks for and what is worth a detour: three bells, lights on the moor, a round through wreaths in the air, the captain's bet,
-    /// a rattling bead in the lanes, and six places that keep something for the curious.
+    /// a rattling bead in the lanes, and seven places that keep something for the curious.
     /// </summary>
     public sealed partial class Harren
     {
-        /// <summary>One of the six hidden things was found.</summary>
+        /// <summary>One of the hidden things was found.</summary>
         void Found(int n, string what)
         {
-            if (!Game.Profile.Raise("hm_secret_"+n)) return; int all = Secrets; Sfx.Ui("stinger_anomaly", .7f); Hud.Banner(Loc.F("{0} OF 6 SECRETS", all), what); Game.Profile.Learn(60); if (all == 6 && Game.Profile.Raise("hm_curious")) { Game.Profile.Earn(600); Hud.Loot(Loc.T("Title: Curious Beyond Reason"), Looks.Rarity(Rarity.Epic), true); }
+            if (!Game.Profile.Raise("hm_secret_"+n)) return; int all = Secrets; Sfx.Ui("stinger_anomaly", .7f); Hud.Banner(Loc.F("{0} OF {1} SECRETS", all, Hidden), what); Game.Profile.Learn(60); if (all == Hidden && Game.Profile.Raise("hm_curious")) { Game.Profile.Earn(600); Hud.Loot(Loc.T("Title: Curious Beyond Reason"), Looks.Rarity(Rarity.Epic), true); }
             Game.Save();
         }
-        public static int Secrets { get { int n = 0; for (int i = 1; i <= 6; i++) if (Game.Profile.Flag("hm_secret_"+i)) n++; return n; } }
+        static int Hidden => Isles.There ? 7 : 6;
+        public static int Secrets { get { int n = 0; for (int i = 1; i <= Hidden; i++) if (Game.Profile.Flag("hm_secret_"+i)) n++; return n; } }
 
         void Wonders()
         {
             Bells(); Belated(); Orrery(); Hollow(); Board();
             Chest(On("secret_1"), Yaw("secret_1"), "hm_chest_1", 2, () => Found(1, "The bridge was hiding its savings"));
-            gameObject.AddComponent<Wisps>(); gameObject.AddComponent<Wreaths>(); gameObject.AddComponent<Bead>(); gameObject.AddComponent<TowerBet>(); gameObject.AddComponent<Battle>();
+            gameObject.AddComponent<Wisps>(); gameObject.AddComponent<Wreaths>(); gameObject.AddComponent<Bead>(); gameObject.AddComponent<TowerBet>(); gameObject.AddComponent<Battle>(); gameObject.AddComponent<Isles>();
         }
 
         // ---------------------------------------------------------------- three bells

@@ -47,7 +47,7 @@ namespace Nexus
 
         public static void Create(Transform parent)
         {
-            I = new GameObject("Harren").AddComponent<Harren>();
+            I = new GameObject("Harren").AddComponent<Harren>(); I.gameObject.AddComponent<HarrenPlaza>();
             I.transform.SetParent(parent, false);
             I.Gate();
         }

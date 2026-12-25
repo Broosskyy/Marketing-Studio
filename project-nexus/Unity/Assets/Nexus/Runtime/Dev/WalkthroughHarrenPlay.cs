@@ -73,7 +73,23 @@ namespace Nexus
             Cam.Face(h.transform.forward); yield return Wait(1.2f); yield return Shot("cart"); Look.Drift = true;
         }
 
-        IEnumerator HarrenPlay() { yield return null; }
+        /// <summary>The main thread from the plaza to the last talk, on foot and with the real controls. Nothing is given to the bot; it may fall and come back.</summary>
+        IEnumerator HarrenPlay()
+        {
+            var h = Game.Hero; float began = Time.realtimeSinceStartup; h.Teleport(World.On("plaza_center")+new Vector3(-6, 0, 16), 0); yield return Wait(.5f); yield return Until(() => Cam.Directing, 6); yield return Until(() => !Cam.Directing, 9); yield return CrossOver(); yield return Until(() => !Harren.Crossing && !Cam.Directing, 30); yield return Wait(1);
+            IEnumerator Reach(string who, string shot) { yield return Until(() => Harren.Person(who) && Harren.Person(who).gameObject.activeSelf || Harren.I.Goal.HasValue, 5); var g = Harren.I.Goal; if (g.HasValue) yield return Roadwise(g.Value, 170); yield return Until(() => Harren.Person(who) && Harren.Person(who).gameObject.activeSelf, 8); var a = Harren.Person(who); if (a) yield return WalkTo(a.transform.position, 1.9f, 14); yield return Wait(.3f); int was = Harren.Step; Controls.Press("use"); yield return Until(() => Conversation.Active, 4); yield return Wait(1.6f); yield return Shot(shot); yield return Chat(0); yield return Wait(1); Check($"talk with {who} moves the thread on", Harren.Step > was); }
+            // the letter
+            Vector3 desk = Harren.I.Goal ?? Harren.On("post_station"); yield return WalkTo(desk, 2.6f, 20); var u = Use.All.Find(x => x.Label() == "Take the letter"); if (u != null) yield return WalkTo(u.At, 1.7f, 10); yield return Shot("play_station"); Controls.Press("use"); yield return Wait(1); Check("the letter is found", Harren.Step == 1);
+            yield return Reach("Edda", "play_edda"); yield return Reach("Ruprecht", "play_ruprecht");
+            // a word at the stone
+            Vector3 stone = Harren.On("oath_stone_3"); yield return WalkTo(stone, 2.4f, 40); yield return Wait(.3f); Controls.Press("use"); yield return Until(() => Conversation.Active, 4); yield return Chat(0); yield return Wait(2); yield return Shot("play_oath"); Check("the word is given", Law.Book.Now != null && Harren.Step == 4);
+            // iron at the door
+            yield return Roadwise(Harren.On("mill"), 200); yield return Wait(1); yield return Shot("play_mill"); StartCoroutine(Later("play_mill_fight", 4)); yield return Fight(() => Harren.Step > 4 || Conversation.Active, 120); Controls.LetGo(); yield return Until(() => Conversation.Active || Harren.Step > 4, 12); yield return Chat(0); yield return Wait(1); Check("the mill is free", Harren.Step == 5);
+            // the king's stone, the bridge, the end
+            yield return Reach("Ruprecht", "play_stone"); yield return Until(() => BridgeToll.Waiting && !Cam.Directing, 16); yield return Shot("play_titan"); h.Heal(0); yield return Roadwise(Harren.On("bridge_b"), 170); yield return TollFight(false); yield return Reach("Edda", "play_home"); Check($"the whole thread can be played ({(Time.realtimeSinceStartup-began)/60:0.0} min)", Harren.Step >= HarrenThread.Steps.Length);
+            // and Meridian afterwards
+            yield return Wait(1.5f); h.Teleport(Harren.On("gate")+Quaternion.Euler(0, Harren.Yaw("gate"), 0)*Vector3.forward*2.5f, Harren.Yaw("gate")+180); yield return Wait(.6f); Controls.Press("use"); yield return Until(() => !Harren.Inside && !Harren.Crossing, 25); yield return Wait(2.5f); h.Teleport(HarrenPlaza.At+new Vector3(-4, .3f, -10), 25); Cam.Face(new Vector3(5, 0, 10)); yield return Wait(1.6f); yield return Shot("play_plaza"); var stall = Harren.I.GetComponent<HarrenPlaza>(); Check("traders of Harrenmark stand on the plaza", stall && stall.Standing);
+        }
         /// <summary>The whole village against the suits. The bot fights with everybody else.</summary>
         IEnumerator HarrenLine()
         {
