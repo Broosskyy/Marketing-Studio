@@ -55,8 +55,8 @@ def onto(n, pts, d, far=.35, sink=.0015):
     for _ in range(90): e = n.ev(p+d*t[:, None]); go &= t < 2*far; t += np.where(go, np.clip(e, -.01, .02)*.8, 0)
     return p+d*(t+sink)[:, None]
 def knot(k=1.):
-    """The sign of the oath: one loop, two ends that cross and stay together."""
-    return [[(.108*np.sin(t)*k, .10*k+.108*np.cos(t)*k) for t in np.linspace(.35, 5.93, 26)]]+[[(x*k, z*k) for x, z in spline_([(s*.04, .200), (0, .10), (-s*.024, -.06), (0, -.30)])] for s in (1, -1)]
+    """The sign of the oath: three promises, three rings that hold each other."""
+    return [[((.066*np.sin(a)+.098*np.sin(t))*k, (.015+.066*np.cos(a)+.098*np.cos(t))*k) for t in np.linspace(0, 2*np.pi, 34)] for a in (0, 2.0944, 4.18879)]
 def spline_(p, n=6): from sd import spline; return [(x, z) for x, _, z in spline(np.array([(x, 0, z) for x, z in p], float), n)]
 def slab(z0, z1, y=0): return box((0, y, (z0+z1)/2), (1, 1, (z1-z0)/2))
 
@@ -70,7 +70,10 @@ def body(P):
     thick = cuirass(P, 1.071, 1.467, .0415, ridge=.022); f.on(trunk, .0095).add(I(.002, thick, slab(1.068, 1.096)), 'brass')
     # two broad gold bands run from the waist up over the breast to the shoulders and frame the sign
     for s in (1, -1): f.on(trunk, .0095).add(tube(onto(shell, [(s*(.030+.105*t**1.5), 0, 1.10+.32*t) for t in np.linspace(0, 1, 12)], (0, -1, 0)), [.0085, .012, .013, .010], smooth=4), 'brass'); f.add(tube(onto(shell, [(s*(.05+.10*t**1.2), 0, 1.12+.28*t) for t in np.linspace(0, 1, 10)], (0, 1, 0)), .010, smooth=4), 'brass')
-    f.on('chest', .0075).add(U(.003, *[tube(onto(shell, [(x, 0, 1.318+z) for x, z in q], (0, -1, 0)), .0068) for q in knot(.44)]), 'glow')
+    f.on('chest', .0062).add(U(.002, *[tube(onto(shell, [(x, 0, 1.318+z) for x, z in q], (0, -1, 0)), .0078) for q in knot(.62)]), 'brass'); f.on('chest', .0045).add(U(.001, *[tube(onto(shell, [(x, 0, 1.318+z) for x, z in q], (0, -1, 0))+V(0, -.0062, 0), .0032) for q in knot(.62)]), 'glow')
+    # the same sign on her back, on a round boss between the two halves of the cape, and the clasps they hang from
+    back = lambda q, d, w, z=1.375: tube(onto(shell, [(x, 0, z+y) for x, y in q], (0, 1, 0))+V(0, d, 0), w); circ = lambda r_, x=0, n=30: [(x+r_*np.sin(t), r_*np.cos(t)) for t in np.linspace(0, 2*np.pi, n)]
+    f.on('chest', .0085).add(U(.003, back(circ(.088), .004, .0095), back(circ(.070), .002, .0045)), 'brass'); f.on('chest', .0058).add(U(.002, *[back(q, .003, .0062) for q in knot(.36)]), 'brass'); f.on('chest', .0042).add(U(.001, *[back(q, .0086, .0026) for q in knot(.36)]), 'glow')
     f.on('chest', .0095).add(Shell(ell((0, P.J['neck_01'][1]+.002, 1.500), (.122, .122, .075)), .0045) & slab(1.462, 1.530), 'steel'); f.add(Shell(ell((0, P.J['neck_01'][1]+.002, 1.500), (.122, .122, .075)), .0085) & slab(1.518, 1.533), 'brass')
     zf = lambda i: 1.060-.040*i
     for i in range(3):
@@ -83,12 +86,12 @@ def body(P):
     for q, s in (('r', 1), ('l', -1)):
         a, b = P.jp['upperarm_'+q], P.jp['lowerarm_'+q]; d = nrm(b-a); out = V(s, 0, 0); at = lambda v, q=q, a=a, d=d: (lambda t: {'arm_'+q: .50+.45*t, 'clav_'+q: .50-.45*t})(np.clip(((v-a)@d-.02)/.09, 0, 1))
         # three shells, each larger and steeper than the one below: the shoulder rises outwards like a wing that is about to open
-        for i, (r, lift, tilt, off) in enumerate(((.104, -.050, 58, .050), (.128, -.008, 40, .034), (.150, .030, 20, .006))):
+        for i, (r, lift, tilt, off) in enumerate(((.116, -.056, 58, .062), (.146, -.010, 40, .052), (.176, .034, 20, .034))):
             D = rot(y=s*tilt); c = a+out*off+V(0, -.004, lift); dome = lambda t: ell((0, 0, 0), (r, r*1.06, r*.74)).shell(t); low = -.012 if i < 2 else -.004; col = ('steel', 'dark', 'red' if q == 'l' else 'steel')[i]
             f.on(at, .0135, True).add(C(.002, dome(.0040), box((0, 0, -1+low), (1, 1, 1))).at(c, D), col); f.on(at, .0095).add(C(.002, dome(.0085), box((0, 0, -1+low), (1, 1, 1)), box((0, 0, 1+low+.017), (1, 1, 1))).at(c, D), 'brass')
             if i == 2:
                 # the blade on top, and light in the groove under it
-                f.on(at, .0095).add(U(.004, *[ext([(s*x*e, z*e+.012*(e < 1)) for x, z in ((-.085, .070), (-.020, .118), (.055, .150), (.150, .235), (.128, .130), (.138, .060), (.05, .05))], .0085, r=.002, R=np.stack([V(1, 0, 0), V(0, 0, 1), V(0, -1, 0)], 1)).at((0, y, 0)) for y, e in ((-.066, .80), (0, 1.), (.066, .80))]).at(c, D), 'brass'); m_ = C(.002, dome(.0040), box((0, 0, -1+low), (1, 1, 1))).at(c, D); f.on(at, .0075).add(tube([c+D@V(s*(.060+.0*t), r*1.06*np.sin(t)*.80, r*.74*np.sqrt(max(0, 1-(.060/r)**2-(np.sin(t)*.80)**2))+.002) for t in np.linspace(-1.0, 1.0, 11)], .0052), 'glow')
+                f.on(at, .0095).add(U(.004, *[ext([(s*x*e, z*e+.012*(e < 1)) for x, z in ((-.095, .085), (-.020, .138), (.070, .178), (.190, .290), (.158, .160), (.166, .070), (.05, .06))], .0085, r=.002, R=np.stack([V(1, 0, 0), V(0, 0, 1), V(0, -1, 0)], 1)).at((0, y, 0)) for y, e in ((-.066, .80), (0, 1.), (.066, .80))]).at(c, D), 'brass'); m_ = C(.002, dome(.0040), box((0, 0, -1+low), (1, 1, 1))).at(c, D); f.on(at, .0075).add(tube([c+D@V(s*(.060+.0*t), r*1.06*np.sin(t)*.80, r*.74*np.sqrt(max(0, 1-(.060/r)**2-(np.sin(t)*.80)**2))+.002) for t in np.linspace(-1.0, 1.0, 11)], .0052), 'glow')
         c, R = P.limb('lowerarm_'+q); f.on(lambda v, q=q: {'fore_'+q: .65, 'arm_'+q: .35}, .0115).add(U(0, C(.003, ell((0, .008, 0), (.064, .064, .072)).shell(.0038), box((0, -1.0, 0), (1, 1, 1)))).at(c, R), 'steel'); f.add(ext([(-.055, -.03), (-.115, .045), (-.030, .050)], .0060, R=np.stack([V(0, -1, 0), V(0, 0, 1), V(-1, 0, 0)], 1)).at(c, R), 'brass')
         f.on('fore_'+q, .0125); n = len(f.parts); gauntlet(f, P, q, 'steel', 'leather', flare=.040, off=.020); L = np.linalg.norm(P.jp['hand_'+q]-P.jp['lowerarm_'+q])
         # glove and fingers bend with the hand
@@ -106,14 +109,14 @@ def body(P):
     helm(f, P); return f
 def helm(f, P):
     """Open in front, so that she keeps her face. Cheek plates, a gold brow with a stone, a comb of blades and a plume that runs down the back."""
-    h = P.head; lo, hi = h.lo, h.hi; c = V(0, (lo[1]+hi[1])/2, 0); top = P.height; HX = np.stack([V(0, 1, 0), V(0, 0, 1), V(1, 0, 0)], 1); m_ = V(0, P.at('head', (0, .0, .10))[1], top-.108); o = ell((0, m_[1]-.004, m_[2]), (.094, .120, .124)); q = U(.05, o, ell((0, m_[1]-.026, m_[2]-.082), (.084, .090, .070)))
+    h = P.head; lo, hi = h.lo, h.hi; c = V(0, (lo[1]+hi[1])/2, 0); top = P.height; HX = np.stack([V(0, 1, 0), V(0, 0, 1), V(1, 0, 0)], 1); m_ = V(0, P.at('head', (0, .0, .10))[1], top-.108); o = ell((0, m_[1]-.004, m_[2]), (.101, .128, .131)); q = U(.05, o, ell((0, m_[1]-.026, m_[2]-.082), (.084, .090, .070)))
     face = ext([(-.060, top-.250), (-.043, top-.150), (-.072, top-.112), (-.066, top-.078), (0, top-.056), (.066, top-.078), (.072, top-.112), (.043, top-.150), (.060, top-.250), (.040, top-.40), (-.040, top-.40)], .30, R=np.stack([V(1, 0, 0), V(0, 0, 1), V(0, -1, 0)], 1), c=(0, .32, 0)); neck = slab(-1, top-.262)
     f.on('head', .0105).add(C(.002, q.shell(.0042), face, neck), 'steel'); f.on('head', .0085).add(C(.001, I(0, C(.002, q.shell(.0078), face, neck), U(0, face.grow(.011), slab(top-.262, top-.247))), box((0, -.93, 0), (0, 0, 0))), 'brass')
-    comb = lambda w, d: ext([(-.118, top-.175), (-.170, top-.030), (-.115, top+.052), (-.020, top+.088), (.078, top+.074), (.140, top-.012), (.118, top-.070), (.090, top-.030), (.02, top+.012), (-.060, top-.004), (-.100, top-.070)], w, R=HX, c=(0, m_[1]-.004+d, 0)); f.add(comb(.0062, 0), 'brass')
-    for s in (1, -1): f.add(ext([(.052, top-.118), (.010, top-.060), (-.060, top+.012), (-.150, top+.060), (-.105, top-.020), (-.132, top-.030), (-.070, top-.088), (-.050, top-.130)], .0050, R=HX@rot(y=0)).at((s*.104, m_[1]-.004, 0), rot(z=s*16)), 'brass')
+    comb = lambda w, d: ext([(-.118, top-.175), (-.196, top-.020), (-.140, top+.092), (-.026, top+.142), (.092, top+.118), (.158, top+.004), (.118, top-.070), (.090, top-.030), (.02, top+.012), (-.060, top-.004), (-.100, top-.070)], w, R=HX, c=(0, m_[1]-.004+d, 0)); f.add(comb(.0062, 0), 'brass')
+    for s in (1, -1): f.add(ext([(.052, top-.118), (.010, top-.050), (-.066, top+.046), (-.190, top+.128), (-.128, top+.006), (-.166, top-.004), (-.070, top-.088), (-.050, top-.130)], .0050, R=HX@rot(y=0)).at((s*.111, m_[1]-.004, 0), rot(z=s*16)), 'brass')
     f.on('head', .0065).add(ell((0, m_[1]+.124, top-.050), (.013, .008, .021)), 'glow')
     # the plume
-    p0 = V(0, m_[1]-.060, top+.030); f.on('head', .0135).add(Disp(tube([p0, p0+V(0, -.075, .072), p0+V(0, -.165, .058), p0+V(0, -.235, -.030), p0+V(0, -.262, -.150), p0+V(0, -.255, -.270)], [.020, .034, .042, .040, .030, .006], .01, smooth=6), 'sin(p.x*260.+p.y*24.)*sin(p.z*30.+p.y*50.+p.x*90.)', .0045, .7), 'plume')
+    p0 = V(0, m_[1]-.050, top+.070); f.on('head', .0135).add(Disp(tube([p0, p0+V(0, -.085, .100), p0+V(0, -.200, .095), p0+V(0, -.300, -.005), p0+V(0, -.350, -.150), p0+V(0, -.345, -.330)], [.024, .044, .056, .054, .040, .008], .01, smooth=6), 'sin(p.x*260.+p.y*24.)*sin(p.z*30.+p.y*50.+p.x*90.)', .0045, .7), 'plume')
 def turned(parts, R): return [(n.at((0, 0, 0), R), m_, b, c, i) for n, m_, b, c, i in parts]
 def blade():
     """Grip along z like every blade of the game, edges to +-y, the hand holds it 2.6 cm below the guard. Wide enough to be seen from ten metres, with a river of light down the middle."""
@@ -129,7 +132,7 @@ def plate():
     f.add(I(.003, skin(.007), shape(.985)), 'red'); f.on(None, .0125).add(C(.001, I(.003, skin(.0135), shape(1.)), shape(.900)), 'steel'); f.on(None, .0095).add(C(.001, I(.002, skin(.0165), shape(.915)), shape(.878)), 'brass')
     # rays of gold from the middle to the corners, a round boss, and the sign on it
     for x, z in ((.255, .455), (-.255, .455), (.215, -.215), (-.215, -.215)): f.on(None, .0095).add(tube([surf(x*t, z*t+.06*(1-t), .006) for t in np.linspace(.62, 1., 6)], [.017, .009]), 'brass')
-    f.on(None, .0095).add(U(.002, *[tube([surf(rr*np.sin(t), .06+rr*np.cos(t), .008) for t in np.linspace(0, 2*np.pi, 40)], w) for rr, w in ((.190, .0110), (.160, .0050))]), 'brass'); f.on(None, .0085).add(U(.004, *[tube([surf(x, z+.045, .012) for x, z in q], .0125) for q in knot(1.)]), 'glow')
+    f.on(None, .0095).add(U(.002, *[tube([surf(rr*np.sin(t), .06+rr*np.cos(t), .008) for t in np.linspace(0, 2*np.pi, 40)], w) for rr, w in ((.190, .0110), (.160, .0050))]), 'brass'); f.on(None, .0075).add(U(.003, *[tube([surf(x, z+.045, .010) for x, z in q], .0115) for q in knot(.80)]), 'brass'); f.on(None, .0050).add(U(.001, *[tube([surf(x, z+.045, .0195) for x, z in q], .0042) for q in knot(.80)]), 'glow')
     f.on(None, .0085).add(balls([surf(s*x, z, .015) for s in (1, -1) for x, z in ((.302, .50), (.296, .28), (.276, .02), (.240, -.24), (.110, -.555))], .0125), 'brass'); f.on(None, .011).add(tube([V(-.10, -.030, 0), V(-.05, -.062, 0), V(.05, -.062, 0), V(.10, -.030, 0)], .011, smooth=8), 'leather'); return [(n.at((0, .075, -.02)), m_, b, c, i) for n, m_, b, c, i in f.parts]
 
 # ---------------------------------------------------------------- to a file

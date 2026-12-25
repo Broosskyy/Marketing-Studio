@@ -10,7 +10,7 @@ namespace Nexus
     public sealed partial class KnightGuise : Guise
     {
         const float Tall = 1.07f;
-        Transform root; NxModel person, armour, sword, shield; Rig rig; Grip hands; Drapery cape, tabard; Ribbon arc; Light lamp; Transform tip, hilt; readonly Vector3[] capeAt = new Vector3[7], capeRest = new Vector3[7], tabAt = new Vector3[3], tabRest = new Vector3[3];
+        Transform root; NxModel person, armour, sword, shield; Rig rig; Grip hands; Drapery cape, cape2, tabard; Ribbon arc; Light lamp; Transform tip, hilt; readonly Vector3[] capeAt = new Vector3[13], capeRest = new Vector3[26], tabAt = new Vector3[3], tabRest = new Vector3[3];
         readonly List<(Material M, int Kind)> skins = new List<(Material, int)>(); readonly List<Material> lights = new List<Material>(); Material blade, band; float bear, air, guardUp, lightK = 1, came = 1, swordCame = 1, shieldCame = 1, stagger, idleT; bool wasFirm = true, clothes = true; Vector3 local; public Rig Rig => rig;
         static readonly Color Gold = new Color(3.4f, 2.05f, .62f), Pale = new Color(3.2f, 2.7f, 1.8f), Sore = new Color(3, .55f, .18f);
 
@@ -46,33 +46,42 @@ namespace Nexus
 
             // Cloth hangs from places on the bones, taken while she still stands in the pose she was made in.
             Vector3 Rest(Transform bone, float x, float y, float z) => bone.InverseTransformPoint(root.TransformPoint(new Vector3(x, y, z)));
-            for (int i = 0; i < 7; i++) { float a = Mathf.Lerp(-1, 1, i/6f); capeRest[i] = Rest(rig.Chest, a*.235f, 1.485f+.018f*(1-a*a), -.185f+.075f*a*a); } for (int i = 0; i < 3; i++) tabRest[i] = Rest(rig.Hips, (1-i)*.075f, 1.035f, .262f);
+            // Two halves, gathered into folds at the shoulders and open in the middle: back plates, sign and legs stay in sight.
+            for (int i = 0; i < 26; i++) { float x = i < 13 ? Mathf.Lerp(.085f, .225f, i/12f) : Mathf.Lerp(-.225f, -.085f, (i-13)/12f), a = x/.235f, fold = (i%13%4) switch { 1 => 1, 3 => -1, _ => 0 }; capeRest[i] = Rest(rig.Chest, x, 1.478f+.018f*(1-a*a), -.200f+.080f*a*a+fold*.020f); } for (int i = 0; i < 3; i++) tabRest[i] = Rest(rig.Hips, (1-i)*.075f, 1.035f, .262f);
             Transform B(string n) => rig.Joint(n) ? rig.Joint(n) : rig.Hips; Drapery.Bone Cap(Transform a, Vector3 x, Transform b, Vector3 y, float r) => new Drapery.Bone { A = a, B = b, At = a.InverseTransformPoint(root.TransformPoint(x)), To = b.InverseTransformPoint(root.TransformPoint(y)), R = r*Tall };
             Vector3 J(string n) => root.InverseTransformPoint(B(n).position); string[] q = { "r", "l" }; var body = new List<Drapery.Bone>(); foreach (var k in q) { float sx = k == "r" ? 1 : -1; body.Add(Cap(rig.Chest, new Vector3(sx*.085f, 1.40f, -.02f), rig.Hips, new Vector3(sx*.095f, .93f, -.03f), .185f)); body.Add(Cap(B("thigh_"+k), J("thigh_"+k), B("shin_"+k), J("shin_"+k), .125f)); body.Add(Cap(B("shin_"+k), J("shin_"+k), B("foot_"+k), J("foot_"+k), .105f)); body.Add(Cap(B("arm_"+k), J("arm_"+k)+new Vector3(sx*.02f, .02f, 0), B("fore_"+k), J("fore_"+k), .115f)); }
-            var glow = Mine(Of("oath_glow")); lights.Add(glow); Vector2[][] sign = Sign(.5f, .42f, .52f, .40f); cape = new Drapery(Space, "cape", 15, 19, .50f*Tall, 1.18f, 1.30f*Tall, 1, body.ToArray(), Mine(BeingMats.Of("cape", .24f, 0, 0, 1)), Mine(PilotMats.Of("oath_lining", "#7A1218", "fabric", .25f, 0, .22f)), glow, sign, .013f);
+            var glow = Mine(Of("oath_glow")); lights.Add(glow); Drapery Half(string name) => new Drapery(Space, name, 13, 17, .195f*Tall, .40f, 1.13f*Tall, 1, body.ToArray(), Mine(BeingMats.Of("cape", .24f, 0, 0, 1)), Mine(PilotMats.Of("oath_lining", "#7A1218", "fabric", .25f, 0, .22f)), null, null, .013f) { Fold = .84f }; cape = Half("cape_r"); cape2 = Half("cape_l");
             tabard = new Drapery(Space, "tabard", 6, 11, .16f, .23f, .66f*Tall, 1, new[] { body[1], body[5], body[2], body[6] }, Mine(BeingMats.Of("tabard", .3f, 0, 0, 1)), Mine(PilotMats.Of("oath_lining", "#7A1218", "fabric", .25f, 0, .22f)), glow, Sign(.5f, .42f, .85f, .34f), .008f);
             band = Mine(new Material(Kit.Sh("Aura"))); band.SetFloat("_Mode", 3); band.SetFloat("_Cull", 0); band.SetFloat("_Sharp", 2.6f); band.SetColor("_Dark", new Color(0, 0, 0, .25f)); band.renderQueue = 3010; arc = new Ribbon(Space, band);
             lamp = Kit.Child(Space, "lamp").gameObject.AddComponent<Light>(); lamp.type = LightType.Point; lamp.range = 4.5f; lamp.color = new Color(1, .74f, .36f); lamp.shadows = LightShadows.None; lamp.intensity = 0;
             if (Live) foreach (var m in new[] { person, armour, sword, shield }) m.Layer(L.Hero); rig.Play("idle_knight", 0); Visible(!Hidden); Matter(Stage ? 1 : 0);
         }
-        /// <summary>The sign of the oath in the coordinates of a cloth: one loop, two ends that cross.</summary>
+        /// <summary>The sign of the oath in the coordinates of a cloth: three rings that hold each other.</summary>
         static Vector2[][] Sign(float cx, float cy, float wide, float high)
         {
-            var o = new Vector2[3][]; o[0] = new Vector2[24]; for (int i = 0; i < 24; i++) { float t = Mathf.Lerp(.35f, 5.93f, i/23f); o[0][i] = new Vector2(cx+.36f*Mathf.Sin(t)*wide, cy-(.17f+.30f*Mathf.Cos(t))*high); }
-            for (int s = 0; s < 2; s++) { float k = s == 0 ? 1 : -1; o[s+1] = new Vector2[12]; for (int i = 0; i < 12; i++) { float u = i/11f, x = u < .4f ? Mathf.Lerp(.14f, 0, u/.4f) : -.075f*Mathf.Sin((u-.4f)/.6f*Mathf.PI); o[s+1][i] = new Vector2(cx+k*x*wide, cy-(.47f-1.13f*u)*high); } }
+            var o = new Vector2[3][]; for (int s = 0; s < 3; s++) { o[s] = new Vector2[27]; float a = s*Mathf.PI*2/3; for (int i = 0; i < 27; i++) { float t = i*Mathf.PI*2/26; o[s][i] = new Vector2(cx+.36f*(.56f*Mathf.Sin(a)+.84f*Mathf.Sin(t))*wide, cy-.30f*(.56f*Mathf.Cos(a)+.84f*Mathf.Cos(t))*high); } }
             return o;
         }
 
         // ---- every frame
         protected override void Move(float dt)
         {
-            root.SetPositionAndRotation(Pos, Me.rotation); if (dt > 0) { Body_(Mathf.Min(dt, .05f)); Promise(dt); } if (K < 1) Change(dt); else if (came < 1 || swordCame < 1 || shieldCame < 1) { came = swordCame = shieldCame = 1; Matter(1); }
+            root.SetPositionAndRotation(Pos, Me.rotation); if (dt > 0) { Body_(Mathf.Min(dt, .05f)); Promise(dt); } Farther = K < 1 ? -1.5f*Mathf.Sin(Mathf.Clamp01(K*1.15f)*Mathf.PI) : 0; if (K < 1) Change(dt); else if (came < 1 || swordCame < 1 || shieldCame < 1) { came = swordCame = shieldCame = 1; Matter(1); }
             rig.Tick(dt); if (guardUp > .02f) { var w = Quaternion.LookRotation(hands.Facing, Vector3.up); shield.transform.rotation = Quaternion.Slerp(shield.transform.rotation, w, guardUp*.85f); }
-            for (int i = 0; i < 7; i++) capeAt[i] = rig.Chest.TransformPoint(capeRest[i]); for (int i = 0; i < 3; i++) tabAt[i] = rig.Hips.TransformPoint(tabRest[i]); float floor = Pos.y+.02f; bool near = !Live || (Cam.Position-Pos).sqrMagnitude < 2500;
-            if (clothes && near && dt > 0) { cape.Gale = Mathf.MoveTowards(cape.Gale, 1+3.5f*(K < 1 ? 1 : 0)+(Firm ? 0 : .8f), dt*6); cape.Tick(dt, capeAt, floor, Vector3.down*.96f-root.forward*.28f); tabard.Tick(dt, tabAt, floor, Vector3.down); }
+            Bear(dt); for (int i = 0; i < 3; i++) tabAt[i] = rig.Hips.TransformPoint(tabRest[i]); float floor = Pos.y+.02f; bool near = !Live || (Cam.Position-Pos).sqrMagnitude < 2500;
+            if (clothes && near && dt > 0) { float gale = Mathf.MoveTowards(cape.Gale, 1+3*(K < 1 ? 1 : 0)+(Firm ? 0 : .8f)+.10f*Fast, dt*6); cape2.Lift = cape.Lift; for (int h = 0; h < 2; h++) { var d = h == 0 ? cape : cape2; d.Gale = gale; d.Aside = root.right*(h == 0 ? 2.4f : -2.4f); for (int i = 0; i < 13; i++) capeAt[i] = rig.Chest.TransformPoint(capeRest[h*13+i]); d.Tick(dt, capeAt, floor, Vector3.down*.96f-root.forward*.28f); } tabard.Tick(dt, tabAt, floor, Vector3.down); }
             Shine(dt); bool cuts = On && Now != null && cutting; band.SetColor("_A", Color.Lerp(new Color(1.5f, 1.35f, 1.1f), Gold*1.25f, .35f+.65f*Charge)); band.SetColor("_B", Color.Lerp(new Color(1.2f, 1.3f, 1.5f), Pale*1.4f, Charge)); arc.Tick(hilt.position, tip.position, cuts, dt);
         }
-        bool cutting;
+        bool cutting; float carry; Transform upper;
+        /// <summary>Between blows the sword stands up and out beside the shoulder, so that its light is part of her outline from every side. While running it lies further back.</summary>
+        void Bear(float dt)
+        {
+            carry = Mathf.MoveTowards(carry, Now == null && rig.Act == null && !Guarding && !ramming && circle <= 0 && K >= 1 && Weak < .3f ? 1 : 0, dt*(Now == null ? 3.5f : 12)); if (carry <= 0) return; if (!upper) upper = rig.Joint("arm_r"); var hand = rig.HandR; if (!upper || !hand) return;
+            float k = Kit.Ease(carry), run = Mathf.InverseLerp(1, 8, Fast); var t = sword.transform; Vector3 at = hand.InverseTransformPoint(t.position); var turn = Quaternion.Inverse(hand.rotation)*t.rotation; upper.rotation = Quaternion.AngleAxis(15*k, root.forward)*upper.rotation;
+            Vector3 way = (root.right*.52f+Vector3.up*Mathf.Lerp(.84f, .50f, run)-root.forward*Mathf.Lerp(.16f, .62f, run)).normalized; hand.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(hand.rotation*turn*Vector3.forward, way), k)*hand.rotation; t.SetPositionAndRotation(hand.TransformPoint(at), hand.rotation*turn);
+            // light runs up the blade
+            if (!Hidden && Live && Random.value < dt*7) Fx.Emit(Puff.Spark, hilt.position, t.forward, 0, 1, 3.4f, .05f, .34f, Pale, 0);
+        }
         void Body_(float dt)
         {
             Vector3 v = Kit.Flat(Vel); local = Quaternion.Inverse(Me.rotation)*v; float sp = v.magnitude; bool firm = Firm; stagger = Mathf.MoveTowards(stagger, 0, dt); rig.LocalVelocity = local; rig.Feet = firm;
@@ -90,8 +99,8 @@ namespace Nexus
         /// <summary>The light in the sign is her life, the light in the blade is what blows and parries have put into it.</summary>
         void Shine(float dt)
         {
-            float beat = Weak > 0 ? .45f+.55f*Mathf.Abs(Mathf.Sin(Clock*(3+4*Weak))) : .9f+.1f*Mathf.Sin(Clock*1.7f); float ready = Live && H.Ult >= 1 ? .5f+.3f*Mathf.Sin(Clock*4) : 0; lightK = Kit.Damp(lightK, 1, 4, dt); Color c = Color.Lerp(Gold, Sore, Weak)*beat*(.95f*lightK+ready)*Mathf.Clamp01(came*3-2); foreach (var m in lights) m.SetColor(Kit.EmissionId, c);
-            float hot = Charge*Charge; if (blade) blade.SetColor(Kit.EmissionId, Color.Lerp(Gold*.35f, Pale*2.4f, hot)*(Charge >= 1 ? .85f+.25f*Mathf.Sin(Clock*9) : 1)*swordCame); lamp.transform.position = Vector3.Lerp(hilt.position, tip.position, .5f); lamp.intensity = Hidden ? 0 : (1.1f*hot+.7f*(lightK-1))*3*swordCame; lamp.enabled = lamp.intensity > .02f;
+            float beat = Weak > 0 ? .45f+.55f*Mathf.Abs(Mathf.Sin(Clock*(3+4*Weak))) : .9f+.1f*Mathf.Sin(Clock*1.7f); float ready = Live && H.Ult >= 1 ? .5f+.3f*Mathf.Sin(Clock*4) : 0; lightK = Kit.Damp(lightK, 1, 4, dt); Color c = Color.Lerp(Gold, Sore, Weak)*beat*(.30f+.40f*(lightK-1)+.35f*Charge+.6f*ready)*Mathf.Clamp01(came*3-2); foreach (var m in lights) m.SetColor(Kit.EmissionId, c);
+            float hot = Charge*Charge; if (blade) blade.SetColor(Kit.EmissionId, Color.Lerp(Gold*(.62f+.18f*Mathf.Sin(Clock*2.2f)), Pale*2.4f, hot)*(Charge >= 1 ? .85f+.25f*Mathf.Sin(Clock*9) : 1)*swordCame); lamp.transform.position = Vector3.Lerp(hilt.position, tip.position, .5f); lamp.intensity = Hidden ? 0 : (1.1f*hot+.7f*(lightK-1))*3*swordCame; lamp.enabled = lamp.intensity > .02f;
             if (Charge >= 1 && !Hidden && K >= 1 && Random.value < dt*22) Fx.Emit(Puff.Spark, Vector3.Lerp(hilt.position, tip.position, Random.value), Vector3.up, .6f, 1, 1.4f, .035f, .5f, Gold);
         }
 
@@ -100,7 +109,7 @@ namespace Nexus
         void Matter(float k)
         {
             came = k; foreach (var (m, o) in skins) { float a = o*.145f, x = Mathf.Clamp01((k-a)/.24f); m.SetVector(Kit.StateId, new Vector4(x >= 1 ? 1 : x, 0, 0, 0)); m.SetColor(Kit.RevealId, Gold); }
-            sword.State(new Vector4(swordCame, 0, 0, 0), Gold); shield.State(new Vector4(shieldCame, 0, 0, 0), Gold); bool show = !Hidden && k > .5f; clothes = show; if (cape.Skin.enabled != show) { cape.Skin.enabled = show; cape.Clear(); } if (tabard.Skin.enabled != show) { tabard.Skin.enabled = show; tabard.Clear(); }
+            sword.State(new Vector4(swordCame, 0, 0, 0), Gold); shield.State(new Vector4(shieldCame, 0, 0, 0), Gold); bool show = !Hidden && k > .5f; clothes = show; if (cape.Skin.enabled != show) { cape.Skin.enabled = cape2.Skin.enabled = show; cape.Clear(); cape2.Clear(); } if (tabard.Skin.enabled != show) { tabard.Skin.enabled = show; tabard.Clear(); }
         }
         Transform seal; Material sealSkin;
         void Seal(float power, float size, float turn)
@@ -169,8 +178,8 @@ namespace Nexus
         protected override void Lit(Vector4 s) { foreach (var (m, _) in skins) if (m.name.IndexOf("glow") < 0) m.SetVector(Kit.StateId, s); shield.State(s); }
         protected override void Visible(bool on)
         {
-            foreach (var m in new[] { person, armour, sword, shield }) if (m) m.Show(on); if (cape != null) { cape.Skin.enabled = on && came > .5f; tabard.Skin.enabled = on && came > .5f; clothes = cape.Skin.enabled; if (!on) { cape.Clear(); tabard.Clear(); } } if (lamp) lamp.enabled = false; if (seal && !on) seal.gameObject.SetActive(false);
+            foreach (var m in new[] { person, armour, sword, shield }) if (m) m.Show(on); if (cape != null) { cape.Skin.enabled = cape2.Skin.enabled = on && came > .5f; tabard.Skin.enabled = on && came > .5f; clothes = cape.Skin.enabled; if (!on) { cape.Clear(); cape2.Clear(); tabard.Clear(); } } if (lamp) lamp.enabled = false; if (seal && !on) seal.gameObject.SetActive(false);
         }
-        public override void Drop() { circle = 0; Close(); cape?.Drop(); tabard?.Drop(); arc?.Drop(); base.Drop(); }
+        public override void Drop() { circle = 0; Close(); cape?.Drop(); cape2?.Drop(); tabard?.Drop(); arc?.Drop(); base.Drop(); }
     }
 }

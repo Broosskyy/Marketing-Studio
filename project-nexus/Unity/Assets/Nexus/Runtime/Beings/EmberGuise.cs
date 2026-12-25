@@ -13,7 +13,7 @@ namespace Nexus
         const float Tall = 4.1f;
         Transform root; NxModel body; Rig rig; Light lamp; readonly List<(Material M, int Kind)> skins = new List<(Material, int)>(); readonly List<Material> magma = new List<Material>(); Material eye;
         float size = 1, room = 1, roomT, came = 1, air, stagger, glow = 1, footR = 1, footL = 1; bool wasFirm = true, upR, upL; public Rig Rig => rig;
-        static readonly Color Hot = new Color(3.2f, .80f, .09f), White = new Color(4.6f, 2.9f, 1.1f), Dull = new Color(.85f, .10f, .012f), Ash = new Color(.34f, .31f, .33f, .5f);
+        static readonly Color Hot = new Color(3.1f, .56f, .045f), White = new Color(4.2f, 1.7f, .34f), Dull = new Color(.85f, .10f, .012f), Ash = new Color(.34f, .31f, .33f, .5f);
 
         public static Material Of(string slot)
         {
@@ -21,7 +21,7 @@ namespace Nexus
             {
                 case "crust": return PilotMats.Of("ember_crust", "#4A4654", "rock", .55f, .05f, .40f, "#A79AA0", .8f);
                 case "column": return PilotMats.Of("ember_column", "#7C7788", "rock", .8f, .05f, .34f, "#C9BFC4", .8f);
-                case "magma": return PilotMats.Of("ember_magma", "#1A0703", null, 1, 0, .35f, null, 0, 0, "surface", "#FF5A10", 2.4f);
+                case "magma": return PilotMats.Of("ember_magma", "#1A0703", null, 1, 0, .35f, null, 0, 0, "surface", "#FF4408", 1.7f);
                 case "eye": return PilotMats.Of("ember_eye", "#FFE9B0", null, 1, 0, .4f, null, 0, 0, "surface", "#FFE08A", 4.5f);
             }
             return PilotMats.Iron;
@@ -40,8 +40,8 @@ namespace Nexus
         // ---- every frame
         protected override void Move(float dt)
         {
-            if (dt > 0) { Room(dt); Body_(Mathf.Min(dt, .05f)); } if (K < 1) Change(dt); else if (came < 1) Matter(1);
-            float s = size*(K < 1 ? grow : 1); root.SetPositionAndRotation(Pos, Me.rotation); root.localScale = Vector3.one*s; rig.Tick(dt); if (dt > 0) { Rocks(dt); Pillars(dt); Shine(dt); if (Live && K >= 1) { Tread(rig.FootR, footR, ref upR); Tread(rig.FootL, footL, ref upL); } }
+            if (dt > 0) { Room(dt); Body_(Mathf.Min(dt, .05f)); } Farther = K < 1 ? -2.4f*(1-K) : erupt > 0 ? 1.6f : 0; if (K < 1) Change(dt); else if (came < 1) Matter(1);
+            float s = size*(K < 1 ? grow : 1); root.SetPositionAndRotation(Pos, Me.rotation); root.localScale = Vector3.one*s; rig.Tick(dt); if (dt > 0) { Plough(dt); Rocks(dt); Pillars(dt); Shine(dt); if (Live && K >= 1) { Tread(rig.FootR, footR, ref upR); Tread(rig.FootL, footL, ref upL); } }
         }
         /// <summary>Nothing of it reaches through a ceiling: what is above decides how tall it stands.</summary>
         void Room(float dt)
@@ -50,8 +50,22 @@ namespace Nexus
         }
         void Tread(Transform foot, float rest, ref bool up)
         {
-            float y = root.InverseTransformPoint(foot.position).y-rest; if (y > .13f) { up = true; return; } if (!up || y > .05f || !Firm) return; up = false; Vector3 p = foot.position; p.y = Pos.y; float hard = Mathf.InverseLerp(1, 8, Fast);
-            Fx.Smoke(p, .45f+.35f*hard, Ash, 3, .9f); if (hard > .4f) Fx.Emit(Puff.Chip, p, Vector3.up, .7f, 3, 3.5f, .05f, .8f, Color.white, .3f); Cam.Quake(p, .05f+.07f*hard, 12);
+            float y = root.InverseTransformPoint(foot.position).y-rest; if (y > .11f) { up = true; return; } if (!up || y > .055f || !Firm) return; up = false; Vector3 p = foot.position; p.y = Pos.y; float hard = Mathf.InverseLerp(1, 8, Fast);
+            Stomp(p, .35f+.65f*hard);
+        }
+        /// <summary>How often a foot has come down with weight, for the tests.</summary>
+        public int Stomps { get; private set; } float dashing; Vector3 dashAt;
+        /// <summary>Nine hundred kilograms on one foot: dust that is pressed out sideways, chips, a crack that glows and goes out, a short shake. k 0..1.</summary>
+        void Stomp(Vector3 p, float k)
+        {
+            Stomps++; Vector3 n = Vector3.up; if (Kit.Ground(p+Vector3.up*.5f, out var g, .2f, 2)) { p = g.point; n = g.normal; } Fx.Scorch(p, n, (1.1f+1.3f*k)*size, Hot*(.35f+.5f*k), 2.2f+1.6f*k);
+            for (int i = 0; i < 5; i++) { float a = i*1.2566f+Clock*3; Fx.Smoke(p+new Vector3(Mathf.Cos(a), .12f, Mathf.Sin(a))*(.45f+.35f*k), .42f+.45f*k, Ash, 1, .8f+.5f*k); }
+            Fx.Emit(Puff.Chip, p, n, .8f, 2+(int)(6*k), 3+2.5f*k, .055f, .9f, Color.white, .45f); if (k > .6f) Fx.Shock(p, 1.6f+1.4f*k, .3f, Ash*.8f); Cam.Quake(p, .10f+.16f*k, 26); glow = Mathf.Max(glow, 1+.35f*k);
+        }
+        /// <summary>A dash is a slide of rock: it tears the ground open as long as it lasts.</summary>
+        void Plough(float dt)
+        {
+            if (dashing <= 0) return; dashing -= dt; if ((Pos-dashAt).sqrMagnitude > 1.2f && Firm) { dashAt = Pos; Stomp(Pos, .7f); } if (dashing <= 0 && Firm) Stomp(Pos+Me.forward*.7f, 1);
         }
         void Body_(float dt)
         {
@@ -68,7 +82,7 @@ namespace Nexus
         void Shine(float dt)
         {
             float beat = Weak > 0 ? Mathf.Lerp(1, .25f+.75f*Mathf.Pow(Mathf.Abs(Mathf.Sin(Clock*(2+3*Weak))), 2), Weak) : .88f+.12f*Mathf.Sin(Clock*1.3f); glow = Kit.Damp(glow, 1, 3.5f, dt); float ready = Live && H.Ult >= 1 ? .35f+.25f*Mathf.Sin(Clock*3) : 0, open = (1-.62f*Crust)*glow*beat+ready+.5f*Heat;
-            Color c = Color.Lerp(Color.Lerp(Dull, Hot, .55f+.45f*open), White, Mathf.Clamp01(Heat*.7f+(glow-1)*.35f))*Mathf.Max(.12f, open)*fire; foreach (var m in magma) { m.SetColor(Kit.EmissionId, c); if (K >= 1 && Flash <= 0) { m.SetVector(Kit.StateId, new Vector4(1, 0, .55f+.45f*Heat, 0)); m.SetColor(Kit.RevealId, new Color(2.4f, 1.1f, .22f)*(.4f+open)*fire); } }
+            Color c = Color.Lerp(Color.Lerp(Dull, Hot, .55f+.45f*open), White, Mathf.Clamp01(Heat*.7f+(glow-1)*.35f))*Mathf.Max(.12f, open)*fire; foreach (var m in magma) { m.SetColor(Kit.EmissionId, c); if (K >= 1 && Flash <= 0) { m.SetVector(Kit.StateId, new Vector4(1, 0, .55f+.45f*Heat, 0)); m.SetColor(Kit.RevealId, new Color(2.7f, .95f, .12f)*(.35f+open)*fire); } }
             if (eye) eye.SetColor(Kit.EmissionId, Color.Lerp(new Color(5, 3.4f, 1.3f), White, Heat)*(.35f+.65f*beat)*fire); lamp.transform.position = root.TransformPoint(new Vector3(0, 2.3f, 1.1f)); lamp.intensity = Hidden ? 0 : (1.0f+2.2f*Heat+1.4f*(glow-1))*(1-.5f*Crust)*fire*came*2; lamp.enabled = lamp.intensity > .02f;
             if (Hidden || K < 1 || !Live && Random.value > .3f) return; if (Random.value < dt*(4+30*Heat)) Fx.Emit(Puff.Spark, Pipe(), Vector3.up, .35f, 1, 1.6f+2*Heat, .05f, 1.2f, Hot, .3f); if (Random.value < dt*(1.2f+7*Heat)) Fx.Smoke(Pipe(), .28f+.3f*Heat, new Color(.30f, .28f, .32f, .28f), 1, 1.6f);
         }
@@ -86,7 +100,7 @@ namespace Nexus
         void Change(float dt)
         {
             float p = K; if (Leaving) { float u = Kit.Ease(p*1.5f); Matter(1-u); grow = 1-.45f*u; fire = 1-u*.6f; return; }
-            float g = Mathf.InverseLerp(0, In0, p), stones = Mathf.InverseLerp(In0, In1, p); Matter(p < In0 ? 0 : Mathf.Max(.02f, stones)); grow = Mathf.Lerp(.42f, 1, Kit.Ease(Mathf.InverseLerp(In0, 1, p))); fire = 1; if (dt <= 0) return;
+            float g = Mathf.InverseLerp(0, In0, p), stones = Mathf.InverseLerp(In0, In1, p); Matter(p < In0 ? 0 : Mathf.Max(.02f, stones)); grow = Mathf.Lerp(.42f, 1, Kit.Ease(Mathf.InverseLerp(In0, .86f, p))); fire = 1; if (p > In0) glow = Mathf.Max(glow, 2.4f); if (dt <= 0) return;
             if (p < In0) { for (int i = 0; i < 2; i++) { float a = Random.value*6.283f, r = Kit.R(.4f, 3.2f); Vector3 q = Pos+new Vector3(Mathf.Cos(a)*r, .05f, Mathf.Sin(a)*r); Fx.Emit(Puff.Spark, q, Vector3.up, .3f, 1, 2.5f+3*g, .06f, .6f, Hot); } if (Random.value < dt*16) Fx.Smoke(Pos+Random.insideUnitSphere*1.8f, .5f, Ash, 2, 1); }
         }
         public override void Mark(string name)
@@ -122,7 +136,7 @@ namespace Nexus
             switch (what)
             {
                 case "jump": rig.Play("air_up_heavy", .1f); Fx.Smoke(Pos, .9f, Ash, 5, 1); Fx.Emit(Puff.Chip, Pos, Vector3.up, .8f, 8, 5, .07f, .9f, Color.white, .5f); Cam.Quake(Mid, .1f, 12); break;
-                case "dash": rig.Do("shield_bash", 1.5f, true); Fx.Smoke(Pos, .9f, Ash, 5, .9f); glow = 1.8f; break;
+                case "dash": rig.Do("shield_bash", 1.5f, true); dashing = .42f; dashAt = Pos; Stomp(Pos-Me.forward*.5f, 1); Sfx.Play("ember_stamp", Mid, .7f, 1.15f, 14); glow = 1.8f; break;
                 case "land": if (how > 6) { float k = Mathf.InverseLerp(6, 20, how); Fx.Smoke(Pos, .9f+k, Ash, 6, 1.2f); Fx.Shock(Pos, 2+3*k, .4f, Hot*k); Fx.Emit(Puff.Chip, Pos, Vector3.up, .9f, 12, 6, .08f, 1, Color.white, .8f); Cam.Quake(Mid, .2f+.3f*k, 20); } break;
                 case "guard": Sfx.Play("ember_block", Mid, .6f, .8f, 8); break;
             }
