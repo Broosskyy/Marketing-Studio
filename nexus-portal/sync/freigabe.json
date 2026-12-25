@@ -1,6 +1,7 @@
 {
  "hinweis": "Erlaubnisliste. Hochgeladen wird nur, was eine Regel nennt. Muster gelten innerhalb der Quelle: {name} fängt ein Stück des Dateinamens, {name:zahl} nur Ziffern, * steht für beliebiges innerhalb eines Ordners. In Titeln: {name} das Gefangene, {name|liste} das deutsche Wort aus woerter.liste, {name|liste!} nur wenn es dort steht, sonst gilt die Regel nicht. Die erste passende Regel zählt. eigen=false: Die Datei wird nur zusammen mit einem Eintrag gezeigt, der sie nennt. immer=true: jede Änderung ergibt eine neue Fassung, auch eine kaum sichtbare. Hat eine Quelle mehrere Pfade, gilt der erste, den es gibt.",
  "quellen": {
+  "entwicklung": {"wurzel": "haupt", "pfad": ".pipeline/vorschau", "fassung": "@vorschau"},
   "dokumente": {"wurzel": "projekt", "pfad": "Docs/OverhaulV2", "fassung": "@projekt"},
   "handbuch": {"wurzel": "projekt", "pfad": "Docs", "fassung": "@projekt"},
   "vorschau": {"wurzel": "projekt", "pfad": "Docs/previews", "fassung": "0.2.4"},
@@ -52,6 +53,8 @@
    {"inhalt": "film-kampf", "frage": "Bitte mit Ton ansehen: Wie wirken Kampf und Klang auf dich?"}
  ],
  "regeln": [
+  {"quelle": "entwicklung", "muster": "{name}.jpg", "abschnitt": "vorschau", "art": "bild", "herkunft": "spielbild", "stand": "teilweise", "eigen": false},
+  {"quelle": "entwicklung", "muster": "{name}.mp4", "abschnitt": "vorschau", "art": "video", "herkunft": "spielbild", "stand": "teilweise", "eigen": false},
   {"quelle": "dokumente", "muster": "figuren/familie_{x}.jpg", "abschnitt": "figuren", "art": "bild", "herkunft": "konzept", "stand": "geplant", "eigen": false},
   {"quelle": "dokumente", "muster": "figuren/pilot_{nr}_ansichten.jpg", "abschnitt": "figuren", "art": "bild", "herkunft": "konzept", "stand": "geplant", "kennung": "figur-{nr}-ansichten", "titel": "{nr}: Ansichten", "text": "Entwurf in mehreren Ansichten.", "zu": "figur-{nr}", "gruppe": "ansichten"},
   {"quelle": "dokumente", "muster": "figuren/pilot_{nr}_verwandlung.jpg", "abschnitt": "figuren", "art": "bild", "herkunft": "konzept", "stand": "geplant", "kennung": "figur-{nr}-verwandlung", "titel": "{nr}: Verwandlung", "text": "Entwurf der Verwandlung in Stufen.", "zu": "figur-{nr}", "gruppe": "verwandlung"},

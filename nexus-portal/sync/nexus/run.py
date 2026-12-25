@@ -18,7 +18,7 @@ BATCH, BATCH_TEXT = 24, 2_500_000
 MB = 1_000_000                 # the portal shows its budget the same way
 SPARE = 10*MB                  # made free on top, so that not every batch has to ask
 FIELDS = ('section', 'kind', 'title', 'summary', 'body', 'tags', 'origin', 'stage', 'maturity', 'version', 'parent', 'sort', 'data', 'captured_at')
-NAMES = {'figuren': 'Figuren', 'welten': 'Welten', 'piloten': 'Piloten', 'einstiege': 'Einstiege', 'waffen': 'Waffen', 'ausruestung': 'Ausrüstung', 'medien': 'Medien', 'vergleiche': 'Vergleiche', 'faehigkeiten': 'Fähigkeiten', 'qualitaet': 'Qualität', 'dokumente': 'Dokumente', 'builds': 'Builds'}
+NAMES = {'vorschau': 'Entwicklungsvorschau', 'figuren': 'Figuren', 'welten': 'Welten', 'piloten': 'Piloten', 'einstiege': 'Einstiege', 'waffen': 'Waffen', 'ausruestung': 'Ausrüstung', 'medien': 'Medien', 'vergleiche': 'Vergleiche', 'faehigkeiten': 'Fähigkeiten', 'qualitaet': 'Qualität', 'dokumente': 'Dokumente', 'builds': 'Builds'}
 
 
 def sha(*values):

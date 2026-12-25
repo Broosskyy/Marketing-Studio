@@ -16,7 +16,7 @@ test('an empty portal', async () => {
     assert.equal(response.status, 200, path);
     const text = await response.text();
     assert.doesNotMatch(visible(text), LEFTOVER, path);
-    if (/^\/(figuren|welten|piloten|einstiege|waffen|ausruestung|faehigkeiten|medien|vergleiche|qualitaet|dokumente|builds)$/.test(path)) {
+    if (/^\/(vorschau|figuren|welten|piloten|einstiege|waffen|ausruestung|faehigkeiten|medien|vergleiche|qualitaet|dokumente|builds)$/.test(path)) {
       assert.match(text, /[Nn]och (nichts|kein)|[Kk]eine? /, path);
       assert.doesNotMatch(text, /<img/, `${path}: nothing that looks like content`);
     }
@@ -28,7 +28,7 @@ test('contents that only say the least', async () => {
   const p = await openPortal();
   const film = file('video', 'x');
   const bare = (id, section, kind) => ({ id, section, kind, title: id, sha: sha(id) });
-  const ids = ['figuren', 'welten', 'piloten', 'einstiege', 'waffen', 'ausruestung', 'faehigkeiten'].map((s) => bare(`e.${s}`, s, 'eintrag'));
+  const ids = ['vorschau', 'figuren', 'welten', 'piloten', 'einstiege', 'waffen', 'ausruestung', 'faehigkeiten'].map((s) => bare(`e.${s}`, s, 'eintrag'));
   const more = [bare('v', 'vergleiche', 'vergleich'), bare('m', 'qualitaet', 'messung'), bare('p', 'qualitaet', 'pruefung'), bare('x', 'qualitaet', 'problem'), bare('d', 'dokumente', 'dokument'), bare('b', 'builds', 'build')];
   await p.bring(...ids, ...more, { item: { ...bare('f', 'medien', 'video'), files: [film.entry] }, bodies: [film] }, picture('nur.bild', { origin: null, stage: null, version: null }),
     { ...bare('v2', 'vergleiche', 'vergleich'), data: { pairs: [{ before: 'weg', after: 'nur.bild' }, { before: 'weg', after: 'auch.weg' }, {}], metrics: [{ name: 'a' }] } },

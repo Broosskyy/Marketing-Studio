@@ -40,7 +40,7 @@ export const ROUTES = [
   // private
   route('GET', '/', overview),
   route('GET', '/inhalte', contents),
-  ...['figuren', 'welten', 'piloten', 'einstiege', 'waffen', 'ausruestung', 'faehigkeiten'].map((name) => route('GET', `/${name}`, section(name))),
+  ...['vorschau', 'figuren', 'welten', 'piloten', 'einstiege', 'waffen', 'ausruestung', 'faehigkeiten'].map((name) => route('GET', `/${name}`, section(name))),
   route('GET', '/medien', media),
   route('GET', '/vergleiche', comparisons),
   route('GET', '/qualitaet', quality),

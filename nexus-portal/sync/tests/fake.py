@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KEY = 'ein-schluessel-nur-fuer-die-tests'
 ID, PATH = re.compile(r'^[a-z0-9][a-z0-9._-]{0,119}$'), re.compile(r'^[0-9a-f]{16}/[a-z]{1,16}\.[a-z0-9]{2,5}$')
-SECTIONS = 'figuren welten piloten einstiege waffen ausruestung medien vergleiche faehigkeiten qualitaet dokumente builds'.split()
+SECTIONS = 'vorschau figuren welten piloten einstiege waffen ausruestung medien vergleiche faehigkeiten qualitaet dokumente builds'.split()
 KINDS = 'eintrag bild video vergleich dokument messung pruefung build problem'.split()
 ORIGINS = 'spielbild konzept rendering demonstrator messung text'.split()
 STAGES = 'implementiert teilweise vorbereitet geplant'.split()

@@ -9,6 +9,8 @@ const line = (w, h, d, width = 1) => svg(w, h, `<path d="${d}" fill="none" strok
 
 // colour, edge (tile width, shape hanging down from y 0), material (pattern on the plate)
 const WORLDS = {
+  // a gate: arches with light between them
+  vorschau: ['#8f9ce0', [56, 'M0 0h56v5h-8a20 9 0 0 1-40 0H0z'], line(56, 28, 'M8 28a20 20 0 0 1 40 0M16 28a12 12 0 0 1 24 0')],
   // heads of all kinds: round, square, pointed
   figuren: ['#d9825b', [96, 'M0 0h96v6H88a8 8 0 0 1-16 0H60v8H46V6H34l-8 9-8-9H0z'], line(12, 12, 'M0 3h6M6 9h6M3 6v6M9 0v6')],
   welten: ['#93b262', [120, 'M0 0h120v5c-14 0-16 8-30 8S70 4 54 4 32 11 20 11 8 5 0 5z'], line(120, 40, 'M0 10c20 0 20 9 40 9s20-9 40-9 20 9 40 9M0 30c20 0 20 9 40 9s20-9 40-9 20 9 40 9')],
@@ -26,7 +28,7 @@ const WORLDS = {
 
 let out = readFileSync(new URL('./portal.css', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 out += '\n/* one block per section, written by tools/stil.mjs */\n';
-out += Array.from({ length: 12 }, (_, i) => `.z${i + 1}{z-index:${i + 1}}`).join('') + '\n';
+out += Array.from({ length: 13 }, (_, i) => `.z${i + 1}{z-index:${i + 1}}`).join('') + '\n';
 for (const [name, [colour, [width, shape], stuff]] of Object.entries(WORLDS)) {
   out += `[data-welt="${name}"]{--farbe:${colour};--kante:${cut(width, shape)};--kante-b:${width}px;--stoff:${stuff}}\n`;
 }

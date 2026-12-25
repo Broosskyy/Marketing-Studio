@@ -20,7 +20,7 @@ from PIL import Image                                                         # 
 import fake                                                                   # noqa: E402
 from nexus import api, catalog, config, feedback, media, qr, quiet, rules     # noqa: E402
 from nexus.config import Stop                                                 # noqa: E402
-from nexus.parts import films                                                 # noqa: E402
+from nexus.parts import films, preview                                                 # noqa: E402
 from nexus.guard import Guard, Refused                                        # noqa: E402
 from nexus.run import MB, Run, batches                                        # noqa: E402
 from nexus.state import Busy, Lock, State                                     # noqa: E402
@@ -463,6 +463,31 @@ class Versions(unittest.TestCase):
             self.assertNotIn('opening/07_flight.png', have)
             self.assertEqual(have.get('modes/02_menu_title.png'), '0.3.0')
             self.assertEqual((c.report('modes').passed, sorted(c.reports['runde'])), (1, ['opening']))
+
+
+class Preview(unittest.TestCase):
+    def test_next_version_stands_apart_from_the_finished_one(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)/'project-nexus'
+            (root/'Docs').mkdir(parents=True)
+            (root/'Unity/ProjectSettings').mkdir(parents=True)
+            (root/'Unity/ProjectSettings/ProjectSettings.asset').write_text('  bundleVersion: 0.4.0\n', encoding='utf-8')
+            folder = root/'.pipeline/vorschau'
+            folder.mkdir(parents=True)
+            for name in ('tal.jpg', 'nicht_genannt.jpg', 'kampf.mp4'):
+                Image.new('RGB', (8, 8)).save(folder/name, 'JPEG')
+                os.utime(folder/name, (time.time()-600,)*2)
+            (folder/'vorschau.json').write_text(json.dumps({'version': '0.4.0', 'eintraege': [{'id': 'harrenmark', 'gruppe': 'Welten', 'titel': 'Harrenmark', 'text': 'Zweite Welt.', 'offen': ['Wasserfall zu dünn'],
+                'aufnahmen': [{'datei': 'tal.jpg', 'titel': 'Tal'}, {'datei': 'kampf.mp4', 'titel': 'Kampf'}, {'datei': 'weg.jpg', 'titel': 'Weg'}]}]}), encoding='utf-8')
+            settings = config.Settings(Path(t)/'portal')
+            settings.roots, settings.data['stand'] = [root], '0.3.2'
+            c = catalog.Catalog(settings, config.Sources(settings, RULES), RULES, Guard(), lambda *_: None)
+            self.assertEqual(c.version, '0.3.2')
+            preview.build(c)
+            self.assertEqual({i.id: (i.section, i.kind, i.version, i.maturity) for i in c.items.values()}, {
+                'vorschau-harrenmark': ('vorschau', 'eintrag', '0.4.0', 'zwischenstand'), 'vorschau-tal': ('vorschau', 'bild', '0.4.0', 'zwischenstand'), 'vorschau-kampf-film': ('vorschau', 'video', '0.4.0', 'zwischenstand')})
+            self.assertIn('Wasserfall', c.items['vorschau-harrenmark'].body)
+            self.assertIn('weg.jpg', c.problems[0])
 
 
 class Films(unittest.TestCase):

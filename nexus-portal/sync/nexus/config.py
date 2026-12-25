@@ -6,13 +6,14 @@ import subprocess
 from pathlib import Path
 
 CODE = Path(__file__).resolve().parent.parent
-PARTS = ('figuren', 'welten', 'piloten', 'einstiege', 'waffen', 'ausruestung', 'medien', 'vergleiche', 'faehigkeiten', 'qualitaet', 'dokumente', 'builds')
+PARTS = ('vorschau', 'figuren', 'welten', 'piloten', 'einstiege', 'waffen', 'ausruestung', 'medien', 'vergleiche', 'faehigkeiten', 'qualitaet', 'dokumente', 'builds')
 KINDS = ('eintrag', 'bild', 'video', 'vergleich', 'dokument', 'messung', 'pruefung', 'build', 'problem')
 ORIGINS = ('spielbild', 'konzept', 'rendering', 'demonstrator', 'messung', 'text')
 STAGES = ('implementiert', 'teilweise', 'vorbereitet', 'geplant')
 MATURITY = ('zwischenstand', 'final')
 DEFAULTS = {
     'adresse': '', 'wurzeln': [], 'fertig': ['0.2', '0.2.3', '0.2.4', '0.3.0', '0.3.1', '0.3.2'], 'ffmpeg': '',
+    'stand': '',      # While a new version is being built: the finished one that all sections but the preview go on showing.
     'grenze_mb': 800, 'warnung_mb': 600, 'prozesse': 3, 'ruhezeit_s': 30,
 }
 
@@ -80,7 +81,7 @@ class Sources:
             raise Stop('Kein Projektordner gefunden. In einstellungen.json unter "wurzeln" steht kein Ordner, der "Docs" enthält.')
         self.project = roots[0]
         self.main = roots[-1]
-        self.version = project_version(self.project)
+        self.version = settings['stand'] or project_version(self.project)
         # The last finished version. What was not played again since then keeps its picture and its version number.
         self.previous = next((v for v in reversed(settings['fertig']) if v != self.version and (self.main/'Unity'/'Builds'/f'Archiv-{v}'/'Shots').is_dir()), None)
         self.named = {}

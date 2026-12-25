@@ -5,8 +5,9 @@ import { card, cards, chips, empty, heading, icon, image, plate, table, stageLab
 import { SECTIONS, STAGES } from '../words.mjs';
 import { below, dressed, narrow, searchBox, urlsFor, view, withQuery } from './shared.mjs';
 
-const WIDE = new Set(['welten', 'piloten', 'einstiege', 'faehigkeiten']);
+const WIDE = new Set(['vorschau', 'welten', 'piloten', 'einstiege', 'faehigkeiten']);
 const NOTHING = {
+  vorschau: 'Noch keine Aufnahmen aus der laufenden Entwicklung synchronisiert.',
   figuren: 'Noch keine Figuren synchronisiert.',
   welten: 'Noch keine Welten synchronisiert.',
   piloten: 'Noch keine Piloten synchronisiert.',
@@ -31,12 +32,12 @@ const single = (item) => item.kind === 'eintrag' && !item.data.collection;
 
 export const contents = view((ctx) => ({
   title: 'Inhalte', active: '/inhalte',
-  body: h`<div class="stueck-kopf"><h1>Inhalte</h1><p class="leise">Zwölf Bereiche. Jeder hat seine Farbe und seine Kante, daran erkennst du ihn überall wieder.</p></div>
+  body: h`<div class="stueck-kopf"><h1>Inhalte</h1><p class="leise">Dreizehn Bereiche. Jeder hat seine Farbe und seine Kante, daran erkennst du ihn überall wieder.</p></div>
 <ul class="schicht-liste">${Object.entries(SECTIONS).map(([name, s], i) => {
     const all = name === 'medien' ? ctx.lib.items.filter((x) => ['bild', 'video'].includes(x.kind)) : name === 'vergleiche' ? ctx.lib.items.filter((x) => x.kind === 'vergleich') : ctx.lib.section(name);
     const entries = all.filter(single);
     const top = ['medien', 'vergleiche'].includes(name) ? all : entries.length > 1 && name !== 'dokumente' && name !== 'qualitaet' && name !== 'builds' ? entries : all.filter((x) => !x.parent);
-    return h`<li><a class="schicht z${12 - i}" href="/${name}" data-welt="${name}">${icon(name)}<div><b>${s.title}</b><small>${top.length ? s.text : 'Noch leer'}</small></div><span class="schicht-n">${top.length || ''}</span></a></li>`;
+    return h`<li><a class="schicht z${13 - i}" href="/${name}" data-welt="${name}">${icon(name)}<div><b>${s.title}</b><small>${top.length ? s.text : 'Noch leer'}</small></div><span class="schicht-n">${top.length || ''}</span></a></li>`;
   })}</ul>`,
 }));
 

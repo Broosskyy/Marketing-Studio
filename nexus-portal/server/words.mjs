@@ -1,6 +1,7 @@
 // Fixed values of the contract and how they are called on the pages.
 
 export const SECTIONS = {
+  vorschau: { title: '0.4.0 – Entwicklungsvorschau', one: 'Vorschau', text: 'Zwischenstand aus dem laufenden Spiel, noch nicht fertig. Der abgeschlossene Stand bleibt in den anderen Bereichen.' },
   figuren: { title: 'Figuren', one: 'Figur', text: 'Alle spielbaren Wesen und Begegnungen, nach Familien geordnet.' },
   welten: { title: 'Welten', one: 'Welt', text: 'Universen, Regionen und gemeinsame Szenen.' },
   piloten: { title: 'Piloten', one: 'Pilot', text: 'Sieben technische Proben. Jede beantwortet eine Frage.' },

@@ -54,7 +54,7 @@ Die Edge Function besitzt den Dienstschlüssel von Supabase selbst, er wird nirg
 
 ### Feste Werte
 
-- `section`: `figuren` `welten` `piloten` `einstiege` `waffen` `ausruestung` `medien` `vergleiche` `faehigkeiten` `qualitaet` `dokumente` `builds`
+- `section`: `vorschau` (Zwischenstand der nächsten Version, siehe `sync/nexus/parts/preview.py`) `figuren` `welten` `piloten` `einstiege` `waffen` `ausruestung` `medien` `vergleiche` `faehigkeiten` `qualitaet` `dokumente` `builds`
 - `kind`: `eintrag` (Figur, Welt, Pilot … mit Unterinhalten) `bild` `video` `vergleich` `dokument` `messung` `pruefung` `build` `problem`
 - `origin`: `spielbild` `konzept` `rendering` `demonstrator` `messung` `text`
 - `stage`: `implementiert` `teilweise` `vorbereitet` `geplant`

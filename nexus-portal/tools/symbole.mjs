@@ -10,6 +10,7 @@ const icons = {
   suche: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/>',
   einstellungen: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>',
   // sections
+  vorschau: '<circle cx="12" cy="11" r="8"/><circle cx="12" cy="11" r="4.500"/><path d="M6 21h12M8 17.900 7 21M16 17.900l1 3.100"/>',
   figuren: '<circle cx="8" cy="7" r="3.500"/><path d="M2.500 20v-4l3-3h5l3 3v4M16 4h5v5h-5zM15 20v-7h7v7"/>',
   welten: '<circle cx="12" cy="12" r="8.500"/><path d="M3.800 14.500 9 10l4 3.500 3-2.500 4.300 3"/>',
   piloten: '<path d="M9 3h6M10 3v6l-5.500 9.500L6 21h12l1.500-2.500L14 9V3M7.500 15h9"/>',

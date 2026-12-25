@@ -83,7 +83,7 @@ describe('pages with hostile contents', () => {
     const facts = { family: EVIL, code: EVIL.slice(0, 20), facts: [{ name: EVIL, value: EVIL }], compare: [{ name: EVIL, value: EVIL }], group: EVIL };
     const items = [
       picture('bild.eins', { title: EVIL, summary: EVIL, data: { ...facts, path: 'Docs/a.jpg' } }), picture('bild.zwei', { title: EVIL }),
-      ...['figuren', 'welten', 'piloten', 'einstiege', 'waffen', 'ausruestung', 'faehigkeiten'].map((section) => evil(`e.${section}`, { section, kind: 'eintrag', data: facts })),
+      ...['vorschau', 'figuren', 'welten', 'piloten', 'einstiege', 'waffen', 'ausruestung', 'faehigkeiten'].map((section) => evil(`e.${section}`, { section, kind: 'eintrag', data: facts })),
       evil('d.eins', { section: 'dokumente', kind: 'dokument', data: { path: 'Docs/a.md' } }),
       evil('v.eins', { section: 'vergleiche', kind: 'vergleich', data: { pairs: [{ before: 'bild.eins', after: 'bild.zwei', label: EVIL }], metrics: [{ name: EVIL, before: 1, after: EVIL, unit: EVIL, better: 'low', source: EVIL }] } }),
       evil('p.eins', { section: 'qualitaet', kind: 'pruefung', data: { build: EVIL, rows: [{ part: EVIL, passed: 1, failed: 2, errors: 0, result: 'fehlgeschlagen' }, { part: EVIL, passed: EVIL, failed: null, errors: {}, result: EVIL }] } }),

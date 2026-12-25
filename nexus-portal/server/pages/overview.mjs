@@ -66,6 +66,7 @@ ${ctx.query.get('willkommen') && h`<p class="meldung gut" role="status">${icon('
 ${wait.length > 0 ? h`<a class="wartet" href="/freigaben/einzeln">${icon('freigegeben')}<div><b>${count(wait.length, 'Entscheidung wartet', 'Entscheidungen warten')} auf dich</b><span>${[
     ['ueberarbeitet', 'überarbeitet'], ['offen', 'mit neuer Fassung'], ['neu', 'noch nicht beurteilt'],
   ].map(([s, text]) => [wait.filter((i) => i.state.status === s).length, text]).filter(([n]) => n).map(([n, text]) => `${n} ${text}`).join(', ')}</span></div>${icon('rechts')}</a>` : lib.items.length > 0 && h`<p class="meldung gut">${icon('freigegeben')}<span>Gerade wartet keine Entscheidung auf dich.</span></p>`}
+${lib.section('vorschau').length > 0 && h`<a class="wartet" href="/vorschau">${icon('vorschau')}<div><b>0.4.0 – Entwicklungsvorschau</b><span>${count(lib.section('vorschau').filter((i) => i.kind === 'bild').length, 'Bild', 'Bilder')} und ${count(lib.section('vorschau').filter((i) => i.kind === 'video').length, 'Video', 'Videos')} aus dem laufenden Spiel</span></div>${icon('rechts')}</a>`}
 ${!lib.items.length && empty('Noch wurde nichts synchronisiert. Sobald das Werkzeug am PC einmal gelaufen ist, erscheinen hier Bilder, Videos und Berichte.')}
 
 ${lead && h`<section aria-label="Neuestes Bild"><div class="aufmacher">${card(lead, urls, { fit: true, eager: true, large: true, note: h`<span class="leise">${when(lead.revised_at, ctx.now)}</span>` })}</div></section>`}
