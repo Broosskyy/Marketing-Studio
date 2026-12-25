@@ -25,12 +25,12 @@ Shader "Nexus/Sky"
                 float3 P = _NxPlanet.xyz; float R = _NxPlanet.w, b = dot(d, P); cover = 0; if (b < 1-R*R*4.2) return 0;
                 float3 x = normalize(cross(float3(0, 1, 0), P)), y = cross(P, x), N = normalize(y*.86-P*.36+x*.34), L = normalize(x*.72+y*.42-P*.48); float disc = R*R-(1-b*b), px = max(fwidth(disc), 1e-6), ball = smoothstep(-px, px, disc), t = b-sqrt(max(disc, 0)); float3 n = normalize(d*t-P);
                 float lat = dot(n, N), warp = NxFbm(n*3.4+2)-.5, bands = NxNoise(float3(lat*9+warp*1.3, 1.5, 4))*.6+NxNoise(float3(lat*26+warp*2.4, 7.5, 2))*.4; float3 tint = lerp(_NxPlanetBall.rgb*.62, _NxPlanetRing.rgb*.9, smoothstep(.30, .72, bands));
-                float ndl = dot(n, L), light = smoothstep(-.15, .75, ndl), air = pow(1-saturate(dot(n, -d)), 2.6); float3 col = tint*light*1.35+float3(.48, .52, 1)*air*smoothstep(-.35, .6, ndl)*.9; col *= ball; cover = ball;
+                float ndl = dot(n, L), light = smoothstep(-.15, .75, ndl), air = pow(1-saturate(dot(n, -d)), 2.6); float3 col = tint*light*1.35+tint*float3(.10, .11, .20)+float3(.48, .52, 1)*air*smoothstep(-.35, .6, ndl)*.9; col *= ball; cover = ball;
                 float down = dot(d, N), s = dot(P, N)/(abs(down) < 1e-4 ? 1e-4 : down); float3 h = d*s-P; float rho = length(h)/R, w = max(fwidth(rho), .004);
                 if (s > 0 && rho < 2.4)
                 {
-                    float grain = NxNoise(float3(rho*17, 3, 9))*.55+NxNoise(float3(rho*47, 5, 1))*.45, gap = 1-smoothstep(.05+w, .02, abs(rho-1.84))*.85, a = smoothstep(1.32-w, 1.42+w, rho)*smoothstep(2.28+w, 2.16-w, rho)*lerp(.25, .95, grain)*gap;
-                    float along = dot(h, L), shade = along < 0 ? smoothstep(R*.96, R*1.04, length(h-L*along)) : 1; if (s > t && ball > .5) a = 0; float3 ring = _NxPlanetRing.rgb*(.10+shade*(.75+.5*grain)); col = lerp(col, ring, a); cover = max(cover, a*.8);
+                    float grain = NxNoise(float3(rho*17, 3, 9))*.55+NxNoise(float3(rho*47, 5, 1))*.45, gap = 1-smoothstep(.05+w, .02, abs(rho-1.84))*.85, a = smoothstep(1.32-w, 1.42+w, rho)*smoothstep(2.28+w, 2.16-w, rho)*lerp(.62, .92, grain)*gap;
+                    float along = dot(h, L), shade = along < 0 ? smoothstep(R*.96, R*1.04, length(h-L*along)) : 1; if (s > t && ball > .5) a = 0; float3 ring = _NxPlanetRing.rgb*(.12+shade*(.42+.30*grain)); col = lerp(col, ring, a); cover = max(cover, a*.8);
                 }
                 return col*_NxPlanetBall.w;
             }
@@ -75,11 +75,11 @@ Shader "Nexus/Sky"
             {
                 float3 d = normalize(i.dir), sun = _NxSunDir.xyz; float y = d.y, night = _NxWeather.z*_NxWeather.z, isMoon = _NxSunDir.w, grey = saturate((1-_NxCloud.y)/.35);
                 float3 col = lerp(_NxSkyLow.rgb, _NxSkyMid.rgb, smoothstep(-.02, .22, y)); col = lerp(col, _NxSkyTop.rgb, smoothstep(.12, .85, y));
-                float s = saturate(dot(d, sun)), day = 1-isMoon;
+                float s = saturate(dot(d, sun)), day = 1-isMoon, globe = 0; float3 whirl = 0, distant = 0;
                 // Light scatters more along the horizon when the sun is low.
                 float low = saturate(1-sun.y*3); col += _NxSunColor.rgb*day*(pow(s, 6)*.10+pow(s, 48)*.35+low*exp(-abs(y)*9)*pow(s, 3)*.35);
                 float3 bodies = day*(1-grey)*_NxSunColor.rgb*(smoothstep(.99945, .9998, s)*30+pow(s, 1400)*3); float moonCover = 0;
-                float globe = 0; float3 whirl = 0; [branch] if (_NxPlanet.w > .001 && y > -.02) { float3 p = Planet(d, globe); float k = globe*(.35+.65*night); col = lerp(col, col*.55, k*(1-grey)); bodies = lerp(bodies, 0, globe)+p*(1-grey*.8); }
+                [branch] if (_NxPlanet.w > .001 && y > -.02) { float3 p = Planet(d, globe); float k = globe*(.35+.65*night); col = lerp(col, col*.55, k*(1-grey)); bodies = lerp(bodies, 0, globe); distant = p*(1-grey*.8); }
                 [branch] if (_NxWhirl.w > .001) { whirl = Whirl(d)*_NxWhirlTint.w*smoothstep(-.02, .10, y); col = lerp(col, col*float3(.42, .30, .72), saturate(whirl.x*1.1)); col += _NxWhirlTint.rgb*(whirl.x*.75+whirl.y*1.6)+float3(1, .35, .95)*(whirl.x*whirl.x*.35)+whirl.y*float3(.9, .8, 1.1)*.8; }
                 if (night > .02 && y > -.02) { float3 stars = Stars(d, night)*(1-globe); float3 moon = isMoon > .5 ? Moon(d, sun, moonCover)*night : 0; bodies += stars*(1-moonCover)+moon; }
                 float hidden = 0;
@@ -114,7 +114,8 @@ Shader "Nexus/Sky"
                         cl = lerp(cl, cl*float3(.95, .62, 1.25)+float3(.05, .0, .10), _NxCloud.w); float k = a*fade*.96; col = lerp(col, cl, k); hidden = max(hidden, k);
                     } }
                 }
-                col += bodies*(1-hidden);
+                // Clouds veil the planet, they do not cut it: its light still comes through their thinner parts.
+                col += bodies*(1-hidden)+distant*(1-.86*hidden*hidden);
                 if (_NxCloud.w > .01 && y > .05) // Fold weather: a few squares of the other reality hang in the air
                 {
                     float2 q = d.xz/(y+.25)*9+_Time.y*.02, id = floor(q), f = abs(frac(q)-.5); float h = NxHash(id), on = step(.955, h)*step(max(f.x, f.y), .30+.12*sin(_Time.y*.7+h*50))*_NxCloud.w; col = lerp(col, NxPalette[(int)(NxHash(id+4)*5)]*(.35+.9*night), on*.38*smoothstep(.05, .3, y));

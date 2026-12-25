@@ -1,5 +1,9 @@
+using System;
+using System.IO;
+using System.IO.Compression;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Object = UnityEngine.Object;
 
 namespace Nexus
 {
@@ -31,6 +35,7 @@ namespace Nexus
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         readonly Vector3[] ways = new Vector3[Kinds];
         readonly Texture2D roof;
+        Texture2D drift;
         readonly float[] heights = new float[Side*Side];
         readonly Vector2Int[] known = new Vector2Int[Side*Side];
         readonly Vector2Int[] order = new Vector2Int[Side*Side];
@@ -54,6 +59,26 @@ namespace Nexus
             roof.Apply(false);
             Shader.SetGlobalTexture("_NxRoof", roof);
             Shader.SetGlobalVector(roofId, Vector4.zero);
+            Drifts();
+        }
+
+        /// <summary>Where petals and leaves gather in Meridian, computed by Tools/sky/drift.py from the trees and kerbs. Outside of it nothing lies on the ground.</summary>
+        void Drifts()
+        {
+            Shader.SetGlobalVector("_NxDriftAt", Vector4.zero);
+            var t = Resources.Load<TextAsset>("Data/meridian_drift");
+            if (!t) { Kit.Lack("Data/meridian_drift"); return; }
+            byte[] b = t.bytes;
+            int n = BitConverter.ToInt32(b, 4);
+            var raw = new byte[n*n*2];
+            using (var s = new DeflateStream(new MemoryStream(b, 20, b.Length-20), CompressionMode.Decompress))
+                for (int at = 0, got; at < raw.Length && (got = s.Read(raw, at, raw.Length-at)) > 0; at += got) { }
+            drift = new Texture2D(n, n, TextureFormat.RG16, true, true) { name = "drifts", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+            drift.SetPixelData(raw, 0);
+            drift.Apply(true, true);
+            Shader.SetGlobalTexture("_NxDrift", drift);
+            Shader.SetGlobalVector("_NxDriftAt", new Vector4(BitConverter.ToSingle(b, 8), BitConverter.ToSingle(b, 12), 1/BitConverter.ToSingle(b, 16), 1));
+            Resources.UnloadAsset(t);
         }
 
         public static Weather Create()
@@ -67,7 +92,7 @@ namespace Nexus
         }
         public void Dispose()
         {
-            foreach (var o in new Object[] { drops, wet, many, few, screen, roof }) Object.Destroy(o);
+            foreach (var o in new Object[] { drops, wet, many, few, screen, roof, drift }) Object.Destroy(o);
             Shader.SetGlobalVector(roofId, Vector4.zero);
         }
 
@@ -100,7 +125,7 @@ namespace Nexus
             bool sky = air.Rain > .01f || air.Wet > .02f || Snow > 0;
             bool litter = place.Leaves > .01f && p.Surfaces >= 60;
             Roofs(cam, sky ? p.Tier == 0 ? 16 : 40 : litter ? 24 : 0, sky || litter);
-            Vector4 one = place.Leaf.linear, two = place.Leaf2.linear;
+            Vector4 one = place.Leaf, two = place.Leaf2;
             one.w = litter ? place.Leaves : 0;
             Shader.SetGlobalVector("_NxLeafA", one);
             Shader.SetGlobalVector("_NxLeafB", two);
@@ -117,7 +142,7 @@ namespace Nexus
                 Draw(many, Flake, snow*amount*.5f, .022f, new Vector3(36, 20, 36), 3, Vector3.up, Color.white, Color.white, cam);
             }
             float dry = 1-Mathf.Clamp01(air.Rain*2);
-            float leaves = place.Leaves*dry*Mathf.Lerp(.35f, 1, air.Wind*2)*amount*.42f;
+            float leaves = place.Leaves*dry*Mathf.Lerp(.35f, 1, air.Wind*2)*amount*.5f;
             if (leaves > .004f)
             {
                 Move(Leaf, dt, blow*2.6f+Vector3.down*.55f);

@@ -25,6 +25,8 @@ float4 _NxContact;                              // x strength (0 = off), y lengt
 float4 _NxDither;                               // x width of dithered edges, y frame offset
 float4 _NxAirTint;                              // rgb what haze takes away first, w 1 = the new picture, 0 = the one of 0.3.1
 TEXTURE2D(_NxNoiseTex); SAMPLER(sampler_NxNoiseTex);   // tiling: R billow, G fine billow, B streaks, A white noise
+TEXTURE2D(_NxDrift); SAMPLER(sampler_NxDrift); float4 _NxDriftAt;   // where petals (r) and leaves (g) gather: corner, 1/size, 1 = there is a map
+float2 NxDrift(float2 p, float lod) { if (_NxDriftAt.w < .5) return 0; float2 uv = (p-_NxDriftAt.xy)*_NxDriftAt.z; return any(abs(uv-.5) > .5) ? 0 : SAMPLE_TEXTURE2D_LOD(_NxDrift, sampler_NxDrift, uv, lod).rg; }
 float4 _NxLeafA, _NxLeafB;                             // the two colours of the leaves on the ground, w how many
 TEXTURE2D(_NxRoof); float4 _NxRoofAt, _NxRoofEye;      // height of whatever lies on top, see Weather.cs: metres per texel, size, 1 = there is a map; the point it lies around
 

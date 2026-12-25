@@ -31,7 +31,7 @@ NxVaryings NxVertex(NxAttributes i)
     NxVaryings o = (NxVaryings)0; UNITY_SETUP_INSTANCE_ID(i); UNITY_TRANSFER_INSTANCE_ID(i, o); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
     float3 p = TransformObjectToWorld(i.positionOS.xyz);
     #ifdef NX_FOLIAGE
-    p = NxWind(p, _Detail.z*saturate(i.positionOS.y*.35));
+    p = NxWind(p, max(_Detail.z, 0)*saturate(i.positionOS.y*.35));   // below zero marks natural stone, see NxAged
     float3 away = p-_NxPlayer.xyz; float push = saturate(1-length(away)/1.3)*saturate(1.5-i.positionOS.y); p.xz += normalize(away.xz+1e-4)*push*.45; p.y -= push*.2;
     #endif
     // Materialisation: vertices fly in along their normal while the reveal front passes.
@@ -146,13 +146,14 @@ struct NxSurface { float3 albedo; float metallic, smoothness, occlusion, alpha, 
 // Fallen leaves in the open, in drifts as the wind leaves them. Drawn into the ground, so they cost no geometry.
 void NxLitter(float3 p, float d, float drift, inout NxSurface s)
 {
-    float density = _NxLeafA.w*smoothstep(.42, .72, drift)*.55*smoothstep(38, 24, d); if (density < .004 || _NxRoofAt.z < .5) return; float open = NxOpenSky(p); if (open < .1) return;
-    float px = d*.0016;
-    [loop] for (int k = 0; k < 2; k++)
+    if (_NxRoofAt.z < .5) return; float2 lies = NxDrift(p.xz, 0); float all = lies.x+lies.y; if (all < .02) return; float open = NxOpenSky(p); if (open < .1) return;
+    // Near the trunks and at the kerbs they lie close, further out only single ones. Rain washes half of them away and darkens the rest.
+    float density = saturate(all*lerp(.35, 1.35, smoothstep(.35, .65, drift)))*.72*smoothstep(38, 20, d)*(1-.5*_NxWeather.w), px = d*.0016, wet = 1-.35*_NxWeather.x;
+    [loop] for (int k = 0; k < 3; k++)
     {
-        float2 q = p.xz*(3.1+k*1.3)+k*7.7, c = floor(q), f = q-c-.5; float h = NxHash(c+k*31), h2 = NxHash(c.yx+17.3), h3 = NxHash(c+91.7); if (h > density*open) continue;
-        float2 o = f-(float2(h2, h3)-.5)*.5; float sn, cs; sincos(h3*40+h2*6, sn, cs); o = float2(o.x*cs-o.y*sn, o.x*sn+o.y*cs)/(3.1+k*1.3); float l = .050+.028*h2, x = abs(o.x)/l, w = l*.52*(1-x*x)*(1+.22*sin(o.x*190)*step(.5, h3));
-        float in_ = smoothstep(px+.0015, -.0005, abs(o.y)-w)*step(x, 1), rib = smoothstep(.0035, .001, abs(o.y))*saturate(1-d/7); float3 leaf = lerp(_NxLeafA.rgb, _NxLeafB.rgb, h2)*lerp(.62, 1.15, h3)*(1-.35*rib);
+        float grid = 6.5+k*2.3; float2 q = p.xz*grid+k*7.7, c = floor(q), f = q-c-.5; float h = NxHash(c+k*31), h2 = NxHash(c.yx+17.3), h3 = NxHash(c+91.7); if (h > density*open) continue;
+        float2 o = f-(float2(h2, h3)-.5)*.5; float sn, cs; sincos(h3*40+h2*6, sn, cs); o = float2(o.x*cs-o.y*sn, o.x*sn+o.y*cs)/grid; bool petal = NxHash(c+3.3)*all < lies.x; float l = petal ? .017+.008*h2 : .030+.014*h2, x = abs(o.x)/l, w = l*(petal ? .72 : .55)*(1-x*x);
+        float in_ = smoothstep(px+.0015, -.0005, abs(o.y)-w)*step(x, 1), rib = smoothstep(.0035, .001, abs(o.y))*saturate(1-d/7); float3 leaf = (petal ? _NxLeafB.rgb : _NxLeafA.rgb)*lerp(.60, 1.10, h3)*(1-.35*rib)*wet;
         s.albedo = lerp(s.albedo, leaf, in_*.95); s.smoothness = lerp(s.smoothness, .28, in_); s.normalWS = normalize(lerp(s.normalWS, float3(sn*.25*sign(o.y), 1, cs*.25*sign(o.y)), in_*.8));
     }
 }
@@ -161,6 +162,16 @@ void NxAged(NxVaryings i, float3 n, float3 t, float3 b, float2 uv, inout NxSurfa
 {
     float3 p = i.positionWS; float d = distance(p, _WorldSpaceCameraPos), flat_ = smoothstep(.75, .95, n.y), wall = 1-smoothstep(.2, .5, abs(n.y)); if (s.metallic > .6 || _Detail.y > .05) return;   // metal and everything with a coat of paint: cars move, and stains fixed in the world would run over them
     #ifndef NX_FOLIAGE
+    // Natural stone: the drawn cracks repeat, so they fade into a larger look at the same texture that lies crosswise. Layers run through the whole cliff, moss sits on ledges and in damp stripes.
+    [branch] if (_Detail.z < -.5)
+    {
+        float3 w3 = n*n; float2 far_ = p.zy*w3.x+p.xz*w3.y+p.xy*w3.z; float4 a = SAMPLE_TEXTURE2D(_NxNoiseTex, sampler_NxNoiseTex, far_*.013+.2), c = SAMPLE_TEXTURE2D(_NxNoiseTex, sampler_NxNoiseTex, far_.yx*.061);
+        float3 big = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv.yx*.23+.4).rgb, mid = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, float2(uv.x*.62+uv.y*.31, uv.y*.62-uv.x*.31)).rgb;
+        s.albedo = lerp(s.albedo, _Color.rgb*(big*.75+mid*.55+.02)*.8, .70*lerp(.7, 1, smoothstep(.35, .65, a.r))); s.normalWS = normalize(lerp(s.normalWS, n, .45));
+        float layer = NxNoise(float3(p.y*.55+a.r*5, 2, a.g*2))*.6+NxNoise(float3(p.y*1.9+c.r*2, 7, 1))*.4; s.albedo *= lerp(.76, 1.16, smoothstep(.25, .75, layer))*lerp(float3(.93, .97, 1.03), float3(1.07, 1, .91), smoothstep(.3, .7, a.g*.5+c.r*.5));
+        float damp_ = SAMPLE_TEXTURE2D(_NxNoiseTex, sampler_NxNoiseTex, float2((p.x+p.z)*.07, p.y*.009)).r, moss = saturate(smoothstep(.12, .62, n.y+(c.g-.5)*.5)*.85*smoothstep(.30, .55, a.g+c.r*.2)+smoothstep(.60, .80, damp_)*.55*smoothstep(.45, .65, c.r)); s.albedo = lerp(s.albedo, lerp(float3(.075, .115, .030), float3(.16, .20, .055), c.g), moss*.85); s.smoothness *= 1-.6*moss;
+        flat_ = 0; wall = 0;
+    }
     // Ground: broad worn and stained areas, cooler where it is dark.
     [branch] if (flat_ > .01)
     {

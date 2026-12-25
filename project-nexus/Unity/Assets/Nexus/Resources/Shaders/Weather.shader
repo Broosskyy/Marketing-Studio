@@ -54,9 +54,10 @@ Shader "Nexus/Weather"
                 }
                 else if (mode == 2)
                 {
-                    float t = _Time.y; p.xz += float2(sin(t*.9+h.x*40), cos(t*.7+h.y*40))*.35; float3 axis = normalize(h-.5+.01); float turn = t*(1.5+h.z*2.5)+h.x*20, c = cos(turn), s = sin(turn);
-                    side = float3(c, s*axis.y, s*axis.x); up = normalize(cross(side, axis)); side = normalize(side); p += (side*at.x*.6+up*at.y)*size*lerp(.7, 1.3, h.y); float3 n = normalize(cross(side, up)); float face = abs(dot(n, _MainLightPosition.xyz));
-                    o.colour = half4(lerp(_TintA.rgb, _TintB.rgb, step(.5, h.z))*lerp(.75, 1.2, h.x)*(light+sun*(face*.8+forward*.6)), fade*saturate(d*.7-.3));
+                    // Only where trees stand: the coarse level of the map knows them in a circle of about ten metres.
+                    float t = _Time.y; float2 tree = _NxDriftAt.w > .5 && eye.z < 1000 ? NxDrift(p.xz, 3.4)*3.2 : .5; if (frac(pick*977) > tree.x+tree.y) return o; bool petal = h.z*(tree.x+tree.y) < tree.x; p.xz += float2(sin(t*.9+h.x*40), cos(t*.7+h.y*40))*.35; float3 axis = normalize(h-.5+.01); float turn = t*(1.5+h.z*2.5)+h.x*20, c = cos(turn), s = sin(turn);
+                    side = float3(c, s*axis.y, s*axis.x); up = normalize(cross(side, axis)); side = normalize(side); p += (side*at.x*.6+up*at.y)*size*(petal ? .38 : .75)*lerp(.8, 1.2, h.y); float3 n = normalize(cross(side, up)); float face = abs(dot(n, _MainLightPosition.xyz));
+                    o.colour = half4((petal ? _TintB.rgb : _TintA.rgb)*lerp(.75, 1.2, h.x)*(light+sun*(face*.8+forward*.6)), fade*saturate(d*.7-.3));
                 }
                 else
                 {
