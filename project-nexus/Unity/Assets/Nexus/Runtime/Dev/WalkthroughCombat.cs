@@ -326,7 +326,8 @@ namespace Nexus
         {
             var h = Game.Hero;
             h.Change(Form.Suit, true);
-            Vector3 p = World.On("plaza_center")+new Vector3(0, 0, 34);
+            // Twelve metres before the usual place: a fall of 16 m carries eight metres on, and there the rim of the fountain begins.
+            Vector3 p = World.On("plaza_center")+new Vector3(0, 0, 22);
             yield return Place(p, Vector3.forward);
             int rolls = h.Rolls;
             h.Teleport(p+Vector3.up*16, 0);

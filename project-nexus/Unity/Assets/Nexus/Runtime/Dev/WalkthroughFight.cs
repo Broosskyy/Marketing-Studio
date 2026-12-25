@@ -244,7 +244,8 @@ namespace Nexus
                 var r = Telegraph.Records.Where(x => x.Def.Id == a.Id && x.Hitch <= .05f).Select(x => x.Waited).ToList();
                 float least = Attacks.Least(a);
                 t.AppendLine(string.Join(";", a.Id, a.Kind, looks[(int)a.Kind], cues_[(int)a.Kind], Telegraph.Records.Count(x => x.Def.Id == a.Id), Num(a.Warn), r.Count > 0 ? Num(r.Min()) : "-", r.Count > 0 ? Num(r.Average()) : "-", Num(least), Num(a.Damage, "0"), Num(a.Speed, "0"), Num(a.Radius, "0.0"), a.Parry ? "yes" : "no", a.Block ? "yes" : "no"));
-                if (r.Count > 0 && r.Min() < least-.034f) bad.Add($"{a.Id} {r.Min():0.00} of {least:0.00}");
+                // Planned longer than it was: the thing met something on its way, or Gone() of this very test took it out of the air. The latter is no mistake of the game.
+                if (r.Count > 0 && r.Min() < least-.034f) bad.Add($"{a.Id} {r.Min():0.00} of {least:0.00}, planned {Telegraph.Records.Where(x => x.Def.Id == a.Id && x.Hitch <= .05f).OrderBy(x => x.Waited).First().Planned:0.00}");
             }
             Table("attacks", t);
             var open = Attacks.All.Where(a => Telegraph.Records.Any(x => x.Def.Id == a.Id) && !Telegraph.Records.Any(x => x.Def.Id == a.Id && x.Hitch <= .05f)).Select(a => a.Id).ToList();
