@@ -1,34 +1,35 @@
 """Height and wonder: floating islands, stepping stones in the air, the great ring gate, crystals, the falls of the castle rock."""
 from walls import *
-CR, CB, CG = 'harren_crystal', 'harren_crystal_blue', 'harren_crystal_gold'
+CR, CB, CG = 'crystal_glow', 'crystal_glow_blue', 'crystal_glow_gold'
 GO, S_ = 'harren_gilt', 'harren_stone_big'
 def shard(l, r, seed=0, n=6):
     """One crystal, standing: six sides, the tip a little off the middle."""
     g = R(seed); a = np.arange(n)*2*pi/n+g.random()*2; q = 1+g.normal(0, .10, n); lo = np.stack([np.cos(a)*r*.80*q, 0*a-.1*l, np.sin(a)*r*.80*q], 1); up = np.stack([np.cos(a)*r*q, l*(.72+.07*np.cos(a+seed)), np.sin(a)*r*q], 1); t = np.array([[r*.25, l, r*.1]]); V_ = np.concatenate([lo, up, t]); f = []
     for i in range(n): j = (i+1) % n; f += [[i, n+i, n+j], [i, n+j, j], [n+i, 2*n, n+j]]
-    m = Mesh(V_, f); c = np.ones((len(V_), 4), np.float32); c[:, 0] = np.r_[np.full(n, .45), np.ones(n+1)]; c[:, 1] = np.r_[np.zeros(n), np.ones(n+1)*.9]; m.c = c; m = m.flat(); m.uv = np.stack([m.v[:, 0]+m.v[:, 2], m.v[:, 1]], 1).astype(np.float32); return m
+    m = Mesh(V_, f); c = np.ones((len(V_), 4), np.float32); c[:, 0] = np.r_[np.full(n, .45), np.ones(n+1)]; c[:, 1] = np.r_[np.zeros(n), np.full(n, .12), .7]; m.c = c; m = m.flat(); m.uv = np.stack([m.v[:, 0]+m.v[:, 2], m.v[:, 1]], 1).astype(np.float32); return m
 def cluster(m, cols, seed, n, l, mat=CR, small=None):
     g = R(seed); k = n if m.lv == 0 else max(3, int(n*.6)) if m.lv == 1 else 3
     for i in range(k): a = i*2.4+g.random(); d = 0 if i == 0 else (.25+.5*g.random())*l*.55; le = l*(1 if i == 0 else g.uniform(.32, .75)); m.add((small or mat) if i % 3 == 2 else mat, shard(le, le*.17+.02, seed*10+i, 6 if m.lv < 2 else 4), T((math.cos(a)*d, -.05, math.sin(a)*d), -math.degrees(a)+90, 1, (0 if i == 0 else g.uniform(16, 42))+g.normal(0, 4)))
     m.lv < 2 and [m.add('harren_rock', Mesh(ico(1).v*[l*.16, l*.09, l*.13], ico(1).f), T((math.cos(q)*l*.42, 0, math.sin(q)*l*.42), q*57)) for q in (g.random(5)*6.28)]; l > .9 and bcol(cols, 'crystal', (l*.42, l*.8, l*.42), (0, l*.38, 0))
+SHAPE = {4: (1.22, .84, .05), 6: (1.45, .70, .06), 7: (.9, 1.1, .16), 8: (1.0, 1.0, .22)}   # by seed: length, width, lobes of the outline; the islands 1..3 stay round, things stand on them
 def isle_top(seed, R_, x, z):
     """Height of the grass on an island and the distance of its rim in this direction."""
-    a = np.arctan2(z, x); rim = R_*(.86+.42*(nfbm(np.cos(a)*1.1+seed*3.1, np.sin(a)*1.1+seed, 0, 3, 40+seed)-.5)*2*.8); q = np.hypot(x, z)/rim; return R_*.10*(nfbm(np.asarray(x)/R_*1.3+seed, np.asarray(z)/R_*1.3, 0, 3, 50+seed)-.5)*2*np.clip(1.25-q, 0, 1)+R_*.035*np.clip(1-q, 0, 1)-.10*R_*np.clip((q-.90)/.10, 0, 1)**2, rim
-def isle(name, seed, R_, H, falls=(), glow=CR, dry=.35):
+    a = np.arctan2(z, x); rim = R_*(.86+.42*(nfbm(np.cos(a)*1.1+seed*3.1, np.sin(a)*1.1+seed, 0, 3, 40+seed)-.5)*2*.8); ex, ez, lo = SHAPE.get(seed, (1, 1, 0)); rim = rim/np.hypot(np.cos(a)/ex, np.sin(a)/ez)*(1+lo*np.cos(3*a+seed)); q = np.hypot(x, z)/rim; return R_*.10*(nfbm(np.asarray(x)/R_*1.3+seed, np.asarray(z)/R_*1.3, 0, 3, 50+seed)-.5)*2*np.clip(1.25-q, 0, 1)+R_*.035*np.clip(1-q, 0, 1)-.10*R_*np.clip((q-.90)/.10, 0, 1)**2, rim
+def isle(name, seed, R_, H, falls=(), glow=CR, pr=.72, split=1.1, lean=.18, dry=.35):
     """Grass above, torn rock below that runs out in several points, crystals in the cracks, water over the edge."""
     L = []; C = []
     for lv in range(3):
-        m = Lod(lv); m.rng = R(seed*7+lv); n = (72, 36, 16)[lv]; ra = (12, 7, 3)[lv]; rb = (16, 9, 4)[lv]; n, ra, rb = (n, ra, rb) if R_ > 5 else ((30, 18, 10)[lv], (4, 3, 2)[lv], (9, 6, 3)[lv]); a = np.linspace(0, 2*pi, n+1); cs, sn = np.cos(a), np.sin(a)
+        m = Lod(lv); m.rng = R(seed*7+lv); n = (72, 36, 16)[lv]; ra = (12, 7, 3)[lv]; rb = (16, 9, 4)[lv]; n, ra, rb = (n, ra, rb) if R_ > 5 else ((30, 18, 10)[lv], (4, 3, 2)[lv], (9, 6, 3)[lv]); n, ra, rb = ((116, 50, 20)[lv], (18, 9, 4)[lv], (24, 11, 5)[lv]) if R_ > 30 else (n, ra, rb); fw = .27*R_; a = np.linspace(0, 2*pi, n+1); cs, sn = np.cos(a), np.sin(a)
         def fin(X, Yy, Z, nrm, wood):
             c = np.ones(X.shape+(4,), np.float32); c[..., 0] = wood[0]; c[..., 1] = wood[1]; c[..., 2] = dry; c[..., 3] = 0; i = np.arange(X.shape[0]-1)[:, None]*X.shape[1]+np.arange(X.shape[1]-1); w = X.shape[1]; f = np.concatenate([np.stack([i, i+1, i+w+1], 2).reshape(-1, 3), np.stack([i, i+w+1, i+w], 2).reshape(-1, 3)]); v = np.stack([X, Yy, Z], 2).reshape(-1, 3); me = Mesh(v, f, None, np.full((len(v), 2), -1.)); N = me.n.reshape(X.shape+(3,)); N[:, 0] = N[:, -1] = (N[:, 0]+N[:, -1])/2; N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9); sg = np.sign((N*nrm).sum()) or 1; N = N*sg; f = f if sg > 0 else f[:, ::-1]; me = Mesh(v, f, N.reshape(-1, 3), np.full((len(v), 2), -1.), c.reshape(-1, 4)); p, q_, r_ = (v[f[:, k_]] for k_ in range(3)); bad = (np.cross(q_-p, r_-p)*me.n[f].sum(1)).sum(1) <= 0; x = Mesh(me.v, f[bad], me.n, me.uv, me.c); me.f = f[~bad]; return join([me, x.flat()]) if bad.any() else me
         _, rim = isle_top(seed, R_, cs, sn); q = np.linspace(0, 1, ra+1)[:, None]**.8; X, Z = q*rim*cs, q*rim*sn; Yt, _ = isle_top(seed, R_, X, Z)
-        for fa in falls: d = np.abs((a-fa+pi) % (2*pi)-pi)*rim; Yt = Yt-np.where(q > .35, 1, 0)*np.clip(1.5-d[None], 0, 1)*.45
+        for fa in falls: d = np.abs((a-fa+pi) % (2*pi)-pi)*rim; Yt = Yt-np.where(q > .35, 1, 0)*np.clip(fw/2+.7-d[None], 0, 1)*.45
         top = fin(X, Yt, Z, np.array([0, 1., 0]), (np.ones(X.shape), np.zeros(X.shape)))
-        t = np.linspace(0, 1, rb+1)[:, None]; g1 = nfbm(cs*2.2+seed, sn*2.2, 0, 3, 60+seed); deep = H*(.45+1.1*np.clip((g1-.32)*2.0, 0, 1)); k = (1-t**1.15)**.72*(1+.10*np.sin(t*21+g1*9)*(1-t)*np.clip(t*7, 0, 1)*(lv < 2)); nz = nfbm(cs*3.3+t*2.1, sn*3.3+seed, t*3., 3, 70+seed)-.5; rr = rim*k*(1+.42*nz*np.sin(np.pi*np.clip(t*1.1, 0, 1))); Xb, Zb = rr*cs, rr*sn; off = (.18*R_*t**2, -.12*R_*t**2); Yb = Yt[-1]-deep*t**1.05; Yb[-1] = (Yt[-1]-deep).mean(); Xb = Xb+off[0]; Zb = Zb+off[1]; bot = fin(Xb, Yb, Zb, np.stack([cs*np.ones(Xb.shape), 0*Xb, sn*np.ones(Xb.shape)], 2), (np.clip(.95-.5*t, .4, 1)*np.ones(Xb.shape), np.zeros(Xb.shape)))
+        t = np.linspace(0, 1, rb+1)[:, None]; g1 = nfbm(cs*2.2+seed, sn*2.2, 0, 3, 60+seed); deep = H*(.45+split*np.clip((g1-.32)*2.0, 0, 1)); k = (1-t**1.15)**pr*(1+.10*np.sin(t*21+g1*9)*(1-t)*np.clip(t*7, 0, 1)*(lv < 2)); nz = nfbm(cs*3.3+t*2.1, sn*3.3+seed, t*3., 3, 70+seed)-.5; rr = rim*k*(1+.42*nz*np.sin(np.pi*np.clip(t*1.1, 0, 1))); Xb, Zb = rr*cs, rr*sn; off = (lean*R_*t**2, -.66*lean*R_*t**2); Yb = Yt[-1]-deep*t**1.05; Yb[-1] = (Yt[-1]-deep).mean(); Xb = Xb+off[0]; Zb = Zb+off[1]; bot = fin(Xb, Yb, Zb, np.stack([cs*np.ones(Xb.shape), 0*Xb, sn*np.ones(Xb.shape)], 2), (np.clip(.95-.5*t, .4, 1)*np.ones(Xb.shape), np.zeros(Xb.shape)))
         m.add('harren_ground', top); m.add('harren_ground', bot)
         g = R(seed+90)
         for i in range((9, 6, 3)[lv]): j = g.integers(0, n); u = int(rb*g.uniform(.25, .8)); p = np.array([Xb[u, j], Yb[u, j], Zb[u, j]]); l = R_*g.uniform(.10, .26); m.add((glow, CB)[i % 3 == 2], shard(l, l*.17, seed+i, 6 if lv < 2 else 4), T(tuple(p*[.96, 1, .96]), -math.degrees(a[j])+90, 1, 130+g.normal(0, 18)))
-        for s, fa in enumerate(falls): j = int(np.argmin(np.abs((a-fa+pi) % (2*pi)-pi))); M = T((X[-1, j]*.985, Yt[-1, j]+.30, Z[-1, j]*.985), 90-math.degrees(fa)); fall(m, M, 1.6*R_/14, .8, R_*2.3, end=0, seed=s); m.add('harren_water', grid_mesh(*(lambda A, B: (A, 0*A+Yt[-1, j]+.32, B))(*np.meshgrid(np.array([-.75, .75])*R_/14, np.linspace(-R_*.42, .05, 5))), None), T((X[-1, j]*.985, 0, Z[-1, j]*.985), 90-math.degrees(fa)))
+        for s, fa in enumerate(falls): j = int(np.argmin(np.abs((a-fa+pi) % (2*pi)-pi))); M = T((X[-1, j]*.985, Yt[-1, j]+.30, Z[-1, j]*.985), 90-math.degrees(fa)); fall(m, M, fw, 1.2, R_*2.3, end=.15, seed=s, foam=.75); mist(m, M @ T((0, -R_*2.15, 1.6)), fw*.95, fw*1.7, .7, 3); mist(m, M @ T((0, -R_*1.5, 1.4)), fw*.6, fw*1.2, .4, 2); m.add('harren_water', grid_mesh(*(lambda A, B: (A, 0*A+Yt[-1, j]+.32, B))(*np.meshgrid(np.array([-.5, .5])*fw, np.linspace(-R_*.42, .05, 5))), None), T((X[-1, j]*.985, 0, Z[-1, j]*.985), 90-math.degrees(fa)))
         L.append(m)
         if lv == 0: C = [mesh_col('isle', join([Mesh(q_.v, q_.f, q_.n) for q_ in (top, bot)]))]
     write(name, L, C, rays=0, keepc=True, base='terrain')
@@ -77,16 +78,17 @@ def falls(m, cols):
     """Water of the rock in local metres: +z leads away from the castle, y is the height of the country. Outlet, upper stream, fall, pool, fall, basin."""
     Y(0, 0); F = FALLS; lv = m.lv; seg = (24, 14, 8)[lv]
     def pool(cz, y, rx, rz): q = lathe([(1, 0), (.55, 0), (.001, 0)], seg); q.v = q.v*[rx, 1, rz]+[0, y, cz]; q.v = q.v.astype(np.float32); q.n = np.tile([0, 1., 0], (len(q.v), 1)).astype(np.float32); m.add('harren_water', q)
-    X, Z = np.meshgrid(np.array([-3.2, 0, 3.2]), np.linspace(29.6, F['lip'], 5)); m.add('harren_water', up_grid(X, 0*X+F['y0'], Z, np.stack([X, Z], 2)))
-    pool(F['ledge'], F['y1'], 8.6, 5.7); pool(F['basin'], F['y2'], 12.0, 10.5)
-    fall(m, T((0, F['y0']+.04, F['lip']-.2)), 5.8, 1.6, F['y0']-F['y1']+.3, seed=1); fall(m, T((5.2, F['y0']-3.5, F['lip']+.9), 6), 1.0, .7, F['y0']-F['y1']-3.2, seed=2, end=.7); fall(m, T((-4.8, F['y0']-6, F['lip']+.9), -8), .8, .6, F['y0']-F['y1']-5.7, seed=5, end=.7)
-    fall(m, T((0, F['y1']+.04, F['lip2']-.2)), 8.0, 1.5, F['y1']-F['y2']+.3, seed=3); fall(m, T((6.0, F['y1']-.3, F['lip2']+.3), 8), 1.3, .7, F['y1']-F['y2'], seed=4, end=.8)
-    mist(m, T((0, F['y1'], F['lip']+3.2)), 6.5, 6.5, .55); mist(m, T((0, F['y2'], F['lip2']+3.6)), 10, 8.5, .65); mist(m, T((0, F['y2'], F['basin']+4)), 11, 4, .32, 3)
+    X, Z = np.meshgrid(np.array([-1., 0, 1.]), np.linspace(29.6, F['lip'], 7)); X = X*(3.2+3.0*smooth(34, 45, Z)); m.add('harren_water', up_grid(X, 0*X+F['y0'], Z, np.stack([X, Z], 2)))
+    pool(F['ledge'], F['y1'], 10.9, 5.7); pool(F['basin'], F['y2'], 13.8, 10.5)
+    fall(m, T((0, F['y0']+.04, F['lip']-.2)), 11.0, 1.6, F['y0']-F['y1']+.3, seed=1, foam=.8); fall(m, T((7.4, F['y0']-3.5, F['lip']+.9), 6), 1.8, .7, F['y0']-F['y1']-3.2, seed=2, end=.7); fall(m, T((-7.2, F['y0']-6, F['lip']+.9), -8), 1.5, .6, F['y0']-F['y1']-5.7, seed=5, end=.7)
+    fall(m, T((0, F['y1']+.04, F['lip2']-.2)), 14.5, 1.5, F['y1']-F['y2']+.3, seed=3, foam=.8); fall(m, T((9.4, F['y1']-.3, F['lip2']+.3), 8), 2.0, .7, F['y1']-F['y2'], seed=4, end=.8)
+    mist(m, T((0, F['y1'], F['lip']+3.2)), 10, 9, .75); mist(m, T((0, F['y2'], F['lip2']+3.6)), 15, 13, .9); mist(m, T((0, F['y2'], F['basin']+4)), 16, 6, .45, 3)
     E = T((0, F['y0']-.9, 30.3)); wallm(m, S_, E, 6.4, 5.2, 1.2, [(0, 0, 3.4, 3.2, 'arch')], None, ring=.4); face(m, 'harren_iron', E @ T((0, 0, -1.1)), -1.8, 0, 1.8, 3.4)
     lv < 2 and [bx(m, 'harren_iron', .09, 3.2, .09, (x, 0, -.5), M=E) for x in np.linspace(-1.4, 1.4, 6)]; bcol(cols, 'outlet', (6.4, 6, 1.4), (0, F['y0']+1.6, 29.7))
     # the brook down to the river
     b = BROOK; s = np.arange(0, b['line'].L+.1, (2.5, 4, 8)[lv]); P = np.array([b['line'].at(q) for q in s]); D = np.array([b['line'].dir(q) for q in s]); N = np.stack([D[:, 1], -D[:, 0]], 1); o = np.array([-2.4, 0, 2.4]); A = P[:, None]+N[:, None]*o[None, :, None]; Q = (A-CH) @ rot(FALLYAW); y = np.repeat(np.interp(s, b['line'].s, b['y'])[:, None], 3, 1); m.add('harren_water', up_grid(Q[..., 0], y, Q[..., 1], np.stack([Q[..., 0], Q[..., 1]], 2)))
-ISLES = [('isle_a', 1, 13., 15., (.5,), CG), ('isle_b', 2, 16., 21., (3.9, 1.2), CR), ('isle_c', 3, 14.5, 18., (5.0,), CB), ('isle_d', 4, 25., 34., (4.4, 1.9), CR), ('isle_e', 6, 20., 26., (4.9,), CB), ('skystone_a', 11, 2.1, 3.0, (), CG), ('skystone_b', 12, 2.4, 3.8, (), CB), ('skystone_c', 13, 1.9, 2.6, (), CR)]
+ISLES = [('isle_a', 1, 13., 8.5, (.5,), CG, .42, .9, .06), ('isle_b', 2, 16., 21., (3.9, 1.2), CR), ('isle_c', 3, 14.5, 27., (5.0,), CB, 1.25, .5, .34), ('isle_d', 4, 40., 40., (4.62, 3.3), CR, .60, 1.2, .10), ('isle_e', 6, 21., 13., (4.9,), CB, .50, 1.5, -.12), ('isle_f', 7, 8.5, 24., (4.2,), CR, 1.0, .35, -.30), ('isle_g', 8, 24., 24., (4.5, 2.2), CG, .85, 1.6, .02),
+         ('skystone_a', 11, 2.1, 3.0, (), CG), ('skystone_b', 12, 2.4, 3.8, (), CB), ('skystone_c', 13, 1.9, 2.6, (), CR)]
 if __name__ == '__main__':
     a = sys.argv[1:]; w = lambda n: not a or any(n.startswith(q) for q in a)
     for q in ISLES: w(q[0]) and isle(*q)

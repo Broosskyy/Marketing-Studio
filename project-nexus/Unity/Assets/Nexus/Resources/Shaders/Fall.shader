@@ -39,13 +39,13 @@ Shader "Nexus/Fall"
                     // Streaks of three widths that fall faster the further they are down.
                     float v = i.uv.y, run = t*5.5+i.c.b*9; float2 q = float2(i.uv.x+sin(v*.35+t)*.12, sqrt(max(v, 0)+1)*3.2-run*.62);
                     float s = NxNoise(float3(q.x*2.4, q.y*.55, i.c.b*7))*.5+NxNoise(float3(q.x*6.5, q.y*1.1, 3+t*.2))*.32+NxNoise(float3(q.x*17, q.y*2.3, 8))*.18;
-                    float foam = smoothstep(.42-.22*i.c.r, .74-.18*i.c.r, s); col = lerp(_Color.rgb*float3(.42, .66, .72), 1, foam)*light*1.15;
-                    a = lerp(.38, .96, foam)*i.c.a; a *= smoothstep(.0, .25, i.c.a+s*.6-.25);
+                    float foam = smoothstep(.42-.22*i.c.r, .74-.18*i.c.r, s); col = lerp(_Color.rgb*float3(.42, .66, .72), 1, foam)*light*1.7;
+                    a = lerp(.55, .98, foam)*i.c.a; a *= smoothstep(.0, .25, i.c.a+s*.6-.25);
                 }
                 else if (i.c.g < .75)
                 {
                     float m = NxNoise(float3(i.positionWS.x*.35, i.positionWS.y*.30-t*.45, i.positionWS.z*.35+t*.12))*.6+NxNoise(float3(i.positionWS.xz*.9, i.positionWS.y*.8-t*.9).xzy)*.4; float2 e = i.uv-.5;
-                    a = smoothstep(.30, .75, m)*smoothstep(.5, .12, length(e))*i.c.a*saturate(deep*.5)*saturate((self-1)*.4); col = light*1.1;
+                    a = smoothstep(.30, .75, m)*smoothstep(.5, .12, length(e))*i.c.a*saturate(deep*.5)*saturate((self-1)*.4); col = light*1.35;
                 }
                 else
                 {

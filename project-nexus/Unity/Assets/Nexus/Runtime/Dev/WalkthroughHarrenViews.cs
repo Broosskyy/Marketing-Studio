@@ -28,13 +28,14 @@ namespace Nexus
             ("mill", new Vector3(80, 1.8f, 189), new Vector3(93, 5, 231)),
             ("castle", new Vector3(179.5f, 1.8f, 415), new Vector3(167, 52, 388)),
             ("yard", new Vector3(169.8f, 1.8f, 394), new Vector3(171, 55, 366)),
-            ("tower", new Vector3(167.8f, 1.75f, 364.3f), new Vector3(20, 5, 285)),
+            ("tower", new Vector3(167.8f, 1.75f, 364.3f), new Vector3(0, 58, -40)),
             ("wood", new Vector3(-81, 1.8f, 497), new Vector3(-98, 6, 575)),
             ("moor", new Vector3(208, 1.9f, 93), new Vector3(275, 2, 74)),
             ("ruin", new Vector3(271, 1.8f, 616), new Vector3(278, 17, 650)),
             ("ring", new Vector3(-7, 1.8f, 2), new Vector3(2, 51, -40)),
             ("falls", new Vector3(141.6f, 1.8f, 262.3f), new Vector3(155.6f, 27, 312.7f)),
             ("isle", new Vector3(-66, 1.8f, 66), new Vector3(110, 66, 300)),
+            ("line", new Vector3(-90, 1.8f, 388), new Vector3(165, 50, 372)),
             ("fields", new Vector3(75, 1.8f, 149), new Vector3(62, 14, 330)),
         };
 
