@@ -811,7 +811,7 @@ func _update_scene_fx(dt: float) -> void:
 		if run.overlord:
 			art = overlord_art
 			name = say("THE OVERLORD","DER OVERLORD")
-		_notice(name,say("BOSS INCOMING • KEEP MOVING","BOSS IM ANMARSCH • IN BEWEGUNG BLEIBEN"),art,2.4)
+		_notice(name,say("BOSS INCOMING • KEEP MOVING","BOSS KOMMT • BLEIB IN BEWEGUNG"),art,2.4)
 		sfx.play("boss_alarm")
 		if not reduced:
 			boss_alarm = 1.8
@@ -1016,7 +1016,10 @@ func _draw_notice() -> void:
 	var text_width := width-inset-8
 	var title_size := 21 if text_width>=280 else 16
 	field.draw_string(font,box.position+Vector2(inset,32),intro_title,HORIZONTAL_ALIGNMENT_LEFT,text_width,title_size,Color(1,0.86,0.57,alpha))
-	field.draw_string(font,box.position+Vector2(inset,58),intro_subtitle,HORIZONTAL_ALIGNMENT_LEFT,text_width,TEXT_MIN,Color(0.81,0.9,1,alpha))
+	# Narrow arenas: smaller letters instead of a sentence that is cut off.
+	var needed := font.get_string_size(intro_subtitle,HORIZONTAL_ALIGNMENT_LEFT,-1,TEXT_MIN).x
+	var small := TEXT_MIN if needed<=text_width else maxi(13,floori(float(TEXT_MIN)*text_width/needed))
+	field.draw_string(font,box.position+Vector2(inset,58),intro_subtitle,HORIZONTAL_ALIGNMENT_LEFT,text_width,small,Color(0.81,0.9,1,alpha))
 
 func _apply_asset_kit() -> void:
 	# The original model and its IDs remain unchanged; only the artwork is replaced.

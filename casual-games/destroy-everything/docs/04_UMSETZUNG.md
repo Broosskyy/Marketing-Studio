@@ -1114,3 +1114,13 @@ Anlass: „Weitermachen". Bisher gab es im Mehrspieler nur einen Platz, und Mits
 - **Browser:** Online-Ausgabe über eine verschlüsselte Dauerverbindung gespielt (Magmaschmiede): 20,4 Schritte pro Sekunde, Neuverbindung nach Abbruch. Einmalige Prüfung.
 - **Nicht geprüft:** echte Menschen, echte Handys, Mobilfunk. Die Balance stammt von Bots, die neuen Töne sind gemessen, aber nicht von einem Menschen angehört.
 - **Geprüft:** Spieltest 1602, Online-Gesamttest 73, Server 19/36/13/17/16/22/5, Online-Seiten in drei Größen und mit zwei Kamera-Aussparungen, Sprachscan Deutsch und Englisch, Webseite, Dashboard 19, Web-Ausgabe: erster Aufruf 10/10, Update 10/10, Spielstand-Umzug 9/9, App-Wechsel 9/9.
+
+## Paket 108 · Sieben Instagram-Reels aus echtem Gameplay (25.12.2026)
+
+Anlass: „Erstelle mir ein paar Teaser, Trailer und Gameplay-Videos mit allem Drum und Dran, so dass ich es nur noch posten muss auf Insta." Version bleibt 1.0.0-beta.4. **Veröffentlicht oder gepostet ist nichts.**
+
+- **Sieben Reels** (1080x1920, 30 Bilder pro Sekunde): „Klein wird riesig", Boss-Teaser, Trailer, ein ganzer Lauf, „Welcher Skin?", drei Bosse, Tower Defense. Dazu sieben Titelbilder, ein Profilbild und fertige Texte mit je fünf Hashtags (`docs/social/INSTAGRAM.md`).
+- **Alles aus dem Spiel selbst:** Ein Bot spielt nach den normalen Regeln, Musik und Geräusche stammen aus dem Spiel. Gezeigt wird nur, was in der veröffentlichten Offline-Fassung steckt: kein Mehrspieler, kein Kauf-Skin, kein Verweis auf den Play Store.
+- **Wiederholbar:** `tools/reels/` nimmt auf, schneidet auf den Takt, mischt und prüft. Die Videos selbst liegen nicht im Repository.
+- **Dabei gefunden und behoben:** Der deutsche Boss-Hinweis war im Spielfeld abgeschnitten („… IN BEWEGUN"). Er heißt jetzt „BOSS KOMMT • BLEIB IN BEWEGUNG", und zu lange Hinweise werden kleiner statt abgeschnitten.
+- **Spielstände:** kein neues Feld.

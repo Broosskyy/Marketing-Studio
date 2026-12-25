@@ -1,0 +1,24 @@
+# Instagram-Reels aus echtem Gameplay
+
+Erzeugt die sieben Reels, die Titelbilder und das Profilbild. Alles entsteht aus dem Spiel selbst: Ein Bot spielt nach
+den normalen Regeln, Godot zeichnet Bild für Bild auf (nie in Echtzeit, daher immer ruckelfrei), Musik und Geräusche
+kommen aus dem Spiel. Fertige Texte stehen in `docs/social/INSTAGRAM.md`.
+
+```bash
+export GODOT=/pfad/zu/godot REEL_WORK=/tmp/destroy-reels
+tools/reels/reels.sh setup                      # Kopie des Projekts, Bildebenen, Profilbild
+tools/reels/reels.sh record                     # alle Szenen aus jobs.txt (etwa 15 Minuten auf 4 Kernen)
+tools/reels/reels.sh covers                     # Titelbilder
+tools/reels/reels.sh render grow boss trailer run skins bosses defense
+tools/reels/reels.sh check /tmp/destroy-reels/out/*.mp4
+```
+
+- `jobs.txt`: eine Zeile je Szene. Gleiche Werte ergeben immer denselben Lauf, deshalb lässt sich derselbe Moment mit
+  verschiedenen Skins aufnehmen. `reels.sh try region=0 stage=4 seed=6 …` spielt eine Szene ohne Bild und sagt, wie der
+  Bosskampf ausgeht.
+- `edits.py`: der Schnitt. Zeiten der Aufnahme in Sekunden, alles andere in Taktschlägen der Musik.
+- `kit.py`: Schrift, Endkarte, Musik, Mischung (-14 LUFS), 1080x1920 mit 30 Bildern pro Sekunde.
+- Wichtiges bleibt zwischen y=270 und y=1500, darüber und darunter liegen Instagrams eigene Knöpfe und Texte.
+
+Regeln: nur Inhalte zeigen, die in der veröffentlichten Fassung wirklich stecken. Kein Mehrspieler-Bild, solange er nicht
+live ist, kein Verweis auf den Play Store vor der Veröffentlichung dort. Videos und Aufnahmen gehören nicht ins Repository.

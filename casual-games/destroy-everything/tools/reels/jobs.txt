@@ -1,0 +1,24 @@
+full region=0 seed=7 secs=90 after=3.2 pick=0.75
+td1 scene=td region=4 from=0 secs=13
+td2 scene=td region=4 from=9 secs=9
+w_reactor region=1 seed=3 level=12 from=3 secs=6 clean=1 zoom=1.3 pick=0
+w_harbor region=2 seed=9 level=12 from=5 secs=6 clean=1 zoom=1.3 pick=0
+w_frost region=4 seed=6 level=15 from=8 secs=6 clean=1 zoom=1.3 pick=0
+w_magma region=5 seed=5 level=15 from=7 secs=6 clean=1 zoom=1.3 pick=0
+w_neon region=16 seed=7 level=18 from=9 secs=6 clean=1 zoom=1.3 pick=0
+s_orig region=16 seed=7 level=18 from=13.5 secs=9 clean=1 zoom=1.45 pick=0
+s_frost region=16 seed=7 level=18 from=13.5 secs=9 clean=1 zoom=1.45 pick=0 mech=mech_frost aura=aura_ice blast=blast_frost
+s_shadow region=16 seed=7 level=18 from=13.5 secs=9 clean=1 zoom=1.45 pick=0 mech=mech_shadow aura=aura_storm blast=blast_plasma beam=beam_pink
+s_gold region=16 seed=7 level=18 from=13.5 secs=9 clean=1 zoom=1.45 pick=0 mech=mech_gold aura=aura_hero beam=beam_gold blast=blast_fireworks
+s_emerald region=16 seed=7 level=18 from=13.5 secs=9 clean=1 zoom=1.45 pick=0 mech=mech_emerald aura=aura_emerald beam=beam_emerald blast=blast_emerald
+grow region=0 seed=7 secs=13 clean=1 zoom=1.65 zoom2=1.25 pick=0
+chain region=0 seed=8 from=7.4 secs=7 clean=1 zoom=1.3 pick=0
+td4 scene=td region=4 from=15 secs=60 after=2.6 speed=3
+b_scrap region=0 stage=4 level=16 seed=6 gear=2 from=37 secs=40 after=1.2 clean=1 zoom=0.95 pick=0
+b_frost region=4 stage=4 level=22 seed=4 gear=2 from=54 secs=40 after=1.2 clean=1 zoom=0.95 pick=0 mech=mech_frost aura=aura_ice blast=blast_frost
+b_reactor region=1 stage=6 level=16 seed=4 gear=2 from=39 secs=40 after=1.2 clean=1 zoom=0.95 pick=0
+b_harbor region=2 stage=6 level=18 seed=4 gear=2 from=39 secs=6 clean=1 zoom=0.95 pick=0
+b_neon region=16 stage=6 level=24 seed=6 gear=2 from=57 secs=6 clean=1 zoom=0.95 pick=0 mech=mech_shadow beam=beam_pink aura=aura_storm
+b_magma region=5 stage=9 level=24 gear=2 seed=16 from=54 secs=40 after=1.2 clean=1 zoom=0.95 pick=0 mech=mech_gold blast=blast_plasma beam=beam_gold wide=3300 side=0.22
+weekly region=12 seed=2951 level=20 gear=2 from=6.2 secs=6 clean=1 zoom=0.95 pick=0 mech=mech_gold beam=beam_gold blast=blast_plasma
+dungeon region=11 seed=5 level=20 gear=2 from=8 secs=5 clean=1 zoom=1.15 pick=0 mech=mech_shadow beam=beam_pink aura=aura_storm
